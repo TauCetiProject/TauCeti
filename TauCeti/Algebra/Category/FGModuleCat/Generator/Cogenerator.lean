@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 
 import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Finiteness.Nakayama
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.RingTheory.SimpleModule.Basic
@@ -275,12 +276,8 @@ variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 ideal domain. -/
 theorem _root_.FGModuleCat.nonempty_retract_of_projective (P : FGModuleCat.{u} R) [Projective P]
     (hP : Indecomposable P) : Nonempty (Retract P (FGModuleCat.of R R)) := by
-  -- `P` embeds into a free module, so it is torsion-free and hence free.
+  -- `P` is projective, hence flat and torsion-free, and therefore free.
   have := FGModuleCat.moduleProjective_of_projective P
-  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R P›
-  have := Function.Injective.moduleIsTorsionFree s
-    (Function.LeftInverse.injective (g := Finsupp.linearCombination R id) (LinearMap.congr_fun hs))
-    (LinearMap.map_smul s)
   let b := Module.Free.chooseBasis R P
   obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R P) := by
     by_contra h
