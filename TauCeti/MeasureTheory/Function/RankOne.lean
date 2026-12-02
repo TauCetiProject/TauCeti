@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
@@ -68,6 +69,14 @@ theorem AEStronglyMeasurable.rankOne (hy : AEStronglyMeasurable y μ)
   funext t
   ext v
   simp
+
+/-- A rank-one field `t ↦ |x(t)⟩⟨x(t)|` is integrable exactly when the squared norm of `x`
+is integrable. -/
+theorem AEStronglyMeasurable.integrable_rankOne_self_iff (hx : AEStronglyMeasurable x μ) :
+    Integrable (fun t ↦ InnerProductSpace.rankOne 𝕜 (x t) (x t)) μ ↔
+      Integrable (fun t ↦ ‖x t‖ ^ 2) μ := by
+  rw [← integrable_norm_iff (hx.rankOne hx)]
+  simp only [norm_rankOne, pow_two]
 
 /-- Strong measurability of normalized rank-one operators, including zeros of the input vector. -/
 theorem AEStronglyMeasurable.rankOneDivNormSq (hy : AEStronglyMeasurable y μ)
