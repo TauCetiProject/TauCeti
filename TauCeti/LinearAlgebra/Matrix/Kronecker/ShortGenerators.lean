@@ -34,13 +34,13 @@ variable {ι : Type*} [Fintype ι] {a : ι → Type*}
 /-- A tensor coordinate space is spanned by vectors passing every local integrality test and
     every conjugated size test, if each factor has a spanning family passing the corresponding
     tests in that factor. Locally, `A l i` changes coordinates before testing membership in
-    `O l`. At a conjugate, the bound is on the absolute Gram value, which is the squared norm
-    for a positive definite Gram matrix. The bound for the product is the product of the bounds
-    for the factors, with no loss from their dimensions. -/
-theorem span_integral_short_kroneckerPi {R : Type*} [NormedCommRing R] [NormOneClass R]
-    [StarMul R] [DecidableEq ι] [∀ i, Fintype (a i)] {Λ Ξ : Type*}
+    `O l` in the coefficient ring `R`. For each `σ s : R →+* S`, the size test bounds the
+    absolute Gram value in `S` after applying `σ s` to the coefficients. The bound for the
+    product is the product of the bounds for the factors, with no loss from their dimensions. -/
+theorem span_integral_short_kroneckerPi_eq_top {R S : Type*} [CommRing R] [NormedCommRing S]
+    [NormOneClass S] [StarMul S] [DecidableEq ι] [∀ i, Fintype (a i)] {Λ Ξ : Type*}
     (O : Λ → Subring R) (A : Λ → ∀ i, Matrix (a i) (a i) R)
-    (G : ∀ i, Matrix (a i) (a i) R) (σ : Ξ → R →+* R) (B : ι → ℝ)
+    (G : ∀ i, Matrix (a i) (a i) S) (σ : Ξ → R →+* S) (B : ι → ℝ)
     {γ : ι → Type*} (v : ∀ i, γ i → (a i → R))
     (hv : ∀ i, Submodule.span R (Set.range (v i)) = ⊤)
     (hint : ∀ i t l j, (A l i *ᵥ v i t) j ∈ O l)
