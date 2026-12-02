@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Logic.Function.Update
+import TauCeti.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
 # Parameterized and cube pointwise `L²` Sobolev inequalities
@@ -47,13 +48,6 @@ open MeasureTheory Function Set ENNReal Fintype Measure
 namespace TauCeti
 
 /-! ### Parameterized 1D pointwise `L²` inequality -/
-
-private theorem lintegral_mul_add_mul {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {c₁ c₂ : ℝ} {f g : α → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, ENNReal.ofReal c₁ * (f x + ENNReal.ofReal c₂ * g x) ∂μ =
-      ENNReal.ofReal c₁ * ((∫⁻ x, f x ∂μ) + ENNReal.ofReal c₂ * ∫⁻ x, g x ∂μ) := by
-  rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hf,
-    lintegral_const_mul' _ _ ofReal_ne_top]
 
 /-- **Parameterized 1D pointwise `L²` Sobolev inequality.** Let `(Ω, σ)` be an `SFinite` measure
 space, `E` a real seminormed space with `[OpensMeasurableSpace E]`, `a < b`, and `t ∈ [a, b]`.
@@ -99,42 +93,9 @@ theorem lintegral_eNorm_sq_le_setLIntegral_mul_lintegral_eNorm_sq_add_lintegral 
         have hg_s : Measurable fun ω : Ω ↦ ‖g s ω‖ₑ ^ 2 := by
           have : Measurable fun ω : Ω ↦ g s ω := hg.comp measurable_prodMk_left
           fun_prop
-        exact lintegral_mul_add_mul hg_s
+        exact lintegral_mul_add_mul ofReal_ne_top ofReal_ne_top hg_s.aemeasurable
 
 /-! ### Iterated pointwise `L²` inequality on a cube -/
-
-private theorem lintegral_mul_add_mul_sum {α L : Type*} [MeasurableSpace α] [Fintype L]
-    {μ : Measure α} {c₁ c₂ : ℝ} {f : α → ℝ≥0∞} {g : L → α → ℝ≥0∞}
-    (hf : Measurable f) (hg : ∀ l : L, Measurable (g l)) :
-    ∫⁻ x, ENNReal.ofReal c₁ * (f x + ENNReal.ofReal c₂ * ∑ l : L, g l x) ∂μ =
-      ENNReal.ofReal c₁ * ((∫⁻ x, f x ∂μ) + ENNReal.ofReal c₂ * ∑ l : L, ∫⁻ x, g l x ∂μ) := by
-  rw [lintegral_mul_add_mul hf, lintegral_finsetSum _ fun l _ ↦ hg l]
-
-private theorem lintegral_ofReal_sum_mul_norm_sq_le {Ω E L : Type*} [MeasurableSpace Ω]
-    {σ : Measure Ω} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [Fintype L] {h : L → Ω → E} (hh : ∀ l : L, Measurable (h l)) {ε Λ : ℝ} :
-    ENNReal.ofReal (ε ^ 2) * ∫⁻ ω : Ω, ENNReal.ofReal ((∑ l : L, Λ * ‖h l ω‖) ^ 2) ∂σ ≤
-      ENNReal.ofReal (ε ^ 2 * Fintype.card L * Λ ^ 2) * ∑ l : L, ∫⁻ ω : Ω, ‖h l ω‖ₑ ^ 2 ∂σ := by
-  have hpt (ω : Ω) : ENNReal.ofReal ((∑ l : L, Λ * ‖h l ω‖) ^ 2) ≤
-      ENNReal.ofReal (Fintype.card L * Λ ^ 2) * ∑ l : L, ‖h l ω‖ₑ ^ 2 := by
-    have hsq : (∑ l : L, Λ * ‖h l ω‖) ^ 2 ≤ (Fintype.card L * Λ ^ 2) * ∑ l : L, ‖h l ω‖ ^ 2 := by
-      have := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun l : L ↦ Λ * ‖h l ω‖)
-      simpa only [Finset.card_univ, mul_pow, ← Finset.mul_sum, mul_assoc] using this
-    refine (ofReal_mono hsq).trans_eq ?_
-    have hcard_nonneg : (0 : ℝ) ≤ Fintype.card L * Λ ^ 2 := by positivity
-    simp [ofReal_mul hcard_nonneg,
-      ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _), ofReal_pow (norm_nonneg _), ofReal_norm]
-  have hf_meas (l : L) : Measurable fun ω : Ω ↦ ‖h l ω‖ₑ ^ 2 := by
-    have := hh l
-    fun_prop
-  calc ENNReal.ofReal (ε ^ 2) * ∫⁻ ω, ENNReal.ofReal ((∑ l : L, Λ * ‖h l ω‖) ^ 2) ∂σ
-      ≤ ENNReal.ofReal (ε ^ 2) *
-          (ENNReal.ofReal (Fintype.card L * Λ ^ 2) * ∑ l : L, ∫⁻ ω, ‖h l ω‖ₑ ^ 2 ∂σ) := by
-        gcongr
-        exact (lintegral_mono hpt).trans_eq (by
-          rw [lintegral_const_mul' _ _ ofReal_ne_top,
-            lintegral_finsetSum _ fun l _ ↦ hf_meas l])
-    _ = _ := by rw [← mul_assoc, ← ofReal_mul (sq_nonneg ε), mul_assoc]
 
 private theorem lmarginal_eNorm_sq_step {L D : Type*} [Fintype L] [DecidableEq D]
     {μ : D → Measure ℝ} {normSq : List L → (D → ℝ) → ℝ≥0∞}
@@ -162,11 +123,13 @@ private theorem lmarginal_eNorm_sq_step {L D : Type*} [Fintype L] [DecidableEq D
             ENNReal.ofReal (ε ^ 2 * Fintype.card L * Λ ^ 2) *
               ∑ l : L, (∫⋯∫⁻_s, (fun z ↦ ∫⁻ t, normSq (l :: i) (update z d t) ∂μ d) ∂μ) x) := by
         simp only [lmarginal]
-        rw [← lintegral_mul_add_mul_sum (hslice i) (fun l ↦ hslice (l :: i)), hpi]
+        rw [← lintegral_mul_add_mul_finsetSum ofReal_ne_top ofReal_ne_top (hslice i).aemeasurable
+          (fun l _ ↦ (hslice (l :: i)).aemeasurable), hpi]
         refine setLIntegral_mono' (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc) fun y hy ↦ ?_
         refine (hstep y fun j ↦ hy j (mem_univ j)).trans_eq ?_
-        exact lintegral_mul_add_mul_sum ((hmeas i).comp (measurable_update _))
-          (fun l ↦ (hmeas (l :: i)).comp (measurable_update _))
+        exact lintegral_mul_add_mul_finsetSum ofReal_ne_top ofReal_ne_top
+          ((hmeas i).comp (measurable_update _)).aemeasurable
+          (fun l _ ↦ ((hmeas (l :: i)).comp (measurable_update _)).aemeasurable)
     _ ≤ ENNReal.ofReal (2 / ε) *
           (M + ENNReal.ofReal (ε ^ 2 * Fintype.card L * Λ ^ 2) * ∑ _l : L, M) := by
         gcongr with l; exact hcons l
@@ -238,9 +201,20 @@ private theorem lintegral_eNorm_sq_le_lmarginal_ofReal_pow_mul {Ω E L D : Type*
             ∫⁻ ω : Ω, ENNReal.ofReal ((∑ l : L, Λ * ‖f (l :: i) (update z d r) ω‖) ^ 2) ∂σ) := by
       simpa only [normSq, hupd, add_sub_cancel_left] using h
     refine htrace.trans (setLIntegral_mono' measurableSet_Icc fun r _ ↦
-      mul_le_mul_right (add_le_add_right
-        (lintegral_ofReal_sum_mul_norm_sq_le
-          (fun l ↦ (hslice_meas (l :: i)).comp (measurable_prodMk_left (x := r)))) _) _)
+      mul_le_mul_right (add_le_add_right ?_ _) _)
+    have hcs := lintegral_ofReal_finsetSum_mul_norm_sq_le (μ := σ) (s := Finset.univ)
+      (h := fun l ω ↦ f (l :: i) (update z d r) ω) (fun l _ ↦ by
+        have : Measurable fun ω : Ω ↦ f (l :: i) (update z d r) ω :=
+          (hslice_meas (l :: i)).comp (measurable_prodMk_left (x := r))
+        exact (by fun_prop :
+          Measurable fun ω : Ω ↦ ‖f (l :: i) (update z d r) ω‖ₑ ^ 2).aemeasurable) Λ
+    calc ENNReal.ofReal (ε ^ 2) *
+          ∫⁻ ω, ENNReal.ofReal ((∑ l : L, Λ * ‖f (l :: i) (update z d r) ω‖) ^ 2) ∂σ
+      _ ≤ ENNReal.ofReal (ε ^ 2) *
+          (ENNReal.ofReal (Fintype.card L * Λ ^ 2) *
+            ∑ l : L, ∫⁻ ω, ‖f (l :: i) (update z d r) ω‖ₑ ^ 2 ∂σ) := by
+          gcongr; simpa only [Finset.card_univ] using hcs
+      _ = _ := by rw [← mul_assoc, ← ofReal_mul (sq_nonneg ε), mul_assoc]
 
 /-- **Pointwise `L²` Sobolev inequality on a cube.** Let `D` and `L` be finite types, `σ` an
 `SFinite` measure on `Ω`, and `E` a real seminormed space with `[OpensMeasurableSpace E]`. For
