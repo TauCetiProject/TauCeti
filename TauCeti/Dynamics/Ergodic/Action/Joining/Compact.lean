@@ -31,8 +31,8 @@ this set is nonempty: it contains the product joining.
 * `TauCeti.isClosed_setOf_isJoiningSMul`: for continuous actions on pseudometrizable spaces, one
   of them second-countable, the joinings form a closed set of probability measures.
 * `TauCeti.isCompact_setOf_isJoiningSMul`: on compact metrizable spaces they form a compact set.
-* `TauCeti.nonempty_setOf_isJoiningSMul`: if `μ` and `ν` are invariant, the set of joinings
-  contains the product joining.
+* `TauCeti.nonempty_setOf_isJoiningSMul`: if `μ` and `ν` are invariant probability measures, the
+  set of joinings is nonempty.
 -/
 
 public section
@@ -105,10 +105,11 @@ end Topology
 variable (M μ ν)
 
 /-- **Nonemptiness.** If the probability measures `μ` and `ν` are invariant, the set of joinings
-of `μ` and `ν` contains the product joining `μ.prod ν`. -/
+of `μ` and `ν` is nonempty. The product joining `μ.prod ν` is a joining by
+`TauCeti.IsJoiningSMul.prod`. -/
 @[to_additive /-- **Nonemptiness.** If the probability measures `μ` and `ν` are invariant under
-the additive actions, the set of joinings of `μ` and `ν` contains the product joining
-`μ.prod ν`. -/]
+the additive actions, the set of joinings of `μ` and `ν` is nonempty. The product joining
+`μ.prod ν` is a joining by `TauCeti.IsJoiningVAdd.prod`. -/]
 theorem nonempty_setOf_isJoiningSMul [SMul M X] [SMul M Y] [MeasurableConstSMul M X]
     [MeasurableConstSMul M Y] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     [SMulInvariantMeasure M X μ] [SMulInvariantMeasure M Y ν] :
