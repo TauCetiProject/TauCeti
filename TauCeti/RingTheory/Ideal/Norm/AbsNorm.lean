@@ -87,6 +87,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   ideal is unchanged by transporting it along a ring isomorphism, in either direction.
 * `Ideal.absNorm_map_of_ringEquiv_eq_natCard`: the absolute norm of an ideal transported from an
   arbitrary commutative ring is the cardinality of the original quotient.
+* `Ideal.absNorm_ne_zero_of_mem_factors`: a prime factor of an ideal with finite quotient has
+  nonzero absolute norm.
 * `Ideal.natCast_absNorm_ne_zero`, `IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_ne_zero`:
   in a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal, in particular
   of a height-one prime, stays nonzero when cast into characteristic zero.
@@ -115,11 +117,19 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   nonnegative product generate ideals with absolute norms congruent modulo `m`.
 * `Submodule.cardQuot_span_singleton_smul`: `#(M ⧸ R • (a • s)) = #(R ⧸ (a)) * #(M ⧸ R • s)` for
   `s ≠ 0` in a torsion-free module `M`.
+* `Submodule.cardQuot_eq_index`: `S.cardQuot` is the index of `S.toAddSubgroup`.
 -/
 
 public section
 
 namespace Submodule
+
+/-- The quotient cardinality `Submodule.cardQuot` of a submodule equals the index of its underlying
+additive subgroup. -/
+theorem cardQuot_eq_index {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) : S.cardQuot = S.toAddSubgroup.index :=
+  -- `Submodule.cardQuot` is defined as `S.toAddSubgroup.index`.
+  rfl
 
 /-- The cardinality of the quotient of `p` by a submodule `N` of `p` is the index of the image of
 `N` in `p`, as additive subgroups of the ambient module. -/
@@ -363,6 +373,15 @@ theorem absNorm_map_of_ringEquiv_eq_natCard {A : Type*} [CommRing A] [Infinite R
     absNorm (I.map e) = Nat.card (A ⧸ I) := by
   rw [absNorm_eq_natCard]
   exact Nat.card_congr (Ideal.quotientEquiv I _ (RingEquivClass.toRingEquiv e) rfl).toEquiv.symm
+
+open UniqueFactorizationMonoid in
+/-- A prime factor of an ideal with finite quotient has nonzero absolute norm. -/
+theorem absNorm_ne_zero_of_mem_factors (I : Ideal R) {P : Ideal R} [Finite (R ⧸ I)]
+    (hP : P ∈ factors I) : absNorm P ≠ 0 := by
+  have hI : absNorm I ≠ 0 := by
+    rw [absNorm_of_ne_bot (ne_zero_of_mem_factors hP)]
+    exact Submodule.cardQuot_ne_zero I
+  exact ne_zero_of_dvd_ne_zero hI (map_dvd absNorm (dvd_of_mem_factors hP))
 
 /-- In a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal stays
 nonzero when cast into any `AddMonoidWithOne` of characteristic zero, such as `ℝ` or `ℂ`. -/

@@ -154,19 +154,14 @@ private theorem exists_basis_and_phase [IsZLattice ℝ Λ.toIntSubmodule] :
     ∃ ω₁ ω₂ : ℂ, ω₁ ∈ Λ ∧ ω₂ ∈ Λ ∧ (conj ω₁ * ω₂).im ≠ 0 ∧
       (∀ g ∈ Λ, ∃ a b : ℤ, g = a * ω₁ + b * ω₂) ∧
       ∃ c : ℂ →L[ℝ] ℝ, c ω₁ = 1 / 2 ∧ c ω₂ = 0 := by
-  obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
-  have hmem {x : ℂ} : x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
-    rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
-      AddSubgroup.toIntSubmodule_toAddSubgroup]
-  have hc (i j : Fin 2) : L.basis.coord i (L.basis j) = if j = i then 1 else 0 := by
-    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  refine ⟨L.ω₁, L.ω₂, hmem.2 ⟨1, 0, by simp⟩, hmem.2 ⟨0, 1, by simp⟩,
+  obtain ⟨L, hmem⟩ := Λ.exists_periodPair_mem_iff_of_isZLattice
+  refine ⟨L.ω₁, L.ω₂, (hmem _).2 ⟨1, 0, by simp⟩, (hmem _).2 ⟨0, 1, by simp⟩,
     linearIndependent_pair_iff_im_conj_mul_ne_zero.1 L.indep, fun g hg ↦ ?_,
     (1 / 2 : ℝ) • LinearMap.toContinuousLinearMap (L.basis.coord 0), ?_, ?_⟩
-  · obtain ⟨m, n, h⟩ := hmem.1 hg
+  · obtain ⟨m, n, h⟩ := (hmem _).1 hg
     exact ⟨m, n, h.symm⟩
-  · simpa using hc 0 0
-  · simpa using hc 0 1
+  · simpa using L.basis.repr_self_apply 0 0
+  · simpa using L.basis.repr_self_apply 1 0
 
 /-! ### The index -/
 
