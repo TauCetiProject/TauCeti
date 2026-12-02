@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -329,8 +330,13 @@ theorem HasSmoothPositiveDensity.exists_eq_withDensity [IsManifold 𝓘(ℝ, E) 
   -- Read in the chart, `ρ μ` has density `(ρ ∘ e⁻¹) w`.
   have hh : ContinuousOn (fun y ↦ ρ (e.symm y)) e.target :=
     hρc.comp_continuousOn e.continuousOn_symm
-  have hmap := map_withDensity_restrict_chartAt_source hw.continuousOn hh
-    (fun y _ ↦ (hρpos (e.symm y)).le) hwμ
+  have hmap : ((μ.restrict e.source).withDensity
+        fun z ↦ ENNReal.ofReal (ρ (e.symm (e z)))).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ (e.symm y) * w y) := by
+    have key := map_withDensity_restrict_extChartAt_source (I := 𝓘(ℝ, E)) (x := x) (μ := μ)
+      (ν := volume) (w := w) (h := fun y ↦ ρ (e.symm y))
+    rw [extChartAt_modelWithCornersSelf_eq] at key
+    exact key hw.continuousOn hh (fun y _ ↦ (hρpos (e.symm y)).le) hwμ
   have hcongr : ((μ.restrict e.source).withDensity fun z ↦ ENNReal.ofReal (ρ (e.symm (e z)))) =
       (μ.restrict e.source).withDensity fun z ↦ ENNReal.ofReal (ρ z) :=
     withDensity_congr_ae <| (ae_restrict_mem hsrc).mono fun z hz ↦ by simp only [e.left_inv hz]

@@ -523,18 +523,6 @@ local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
-/-- With respect to the Riemannian volume, differentiation along a smooth vector field has a formal
-transpose of order at most one. -/
-private theorem exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume
-    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
-    ∃ D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ 1,
-      (vectorFieldDerivation X : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯).IsFormalTranspose D'
-        (riemannianVolume I M) :=
-  ⟨_, formalTranspose_riemannianVolume_mem_differentialOperators
-      (Derivation.mem_differentialOperators_one _),
-    isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators
-      (Derivation.mem_differentialOperators_one _)⟩
-
 /-- **Formal adjoints of differential operators.** With respect to the Riemannian volume, every
 differential operator between smooth Riemannian vector bundles of finite rank has a formal
 adjoint. -/
