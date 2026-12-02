@@ -554,20 +554,22 @@ diffeomorphism, and let `i j = σ⁻¹ ∘ i' j`, so that the family `i` exhibit
 Morse–Bott function (`TauCeti.IsMorseBottFamily.comp_diffeomorph`). Give the normal bundles of the
 pieces smooth fibre metrics `g j` and `g' j` that correspond under the normal maps induced by `dσ`,
 as `TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric` pulls `g' j` back to one, and
-suppose that the negative normal spaces have local frames indexed by finite types `κ j`, so that
-they form negative normal bundles `ν⁻ j` for `f ∘ σ` and `ν'⁻ j` for `f`, of rank `|κ j|`. Let
+suppose that the negative normal spaces of the pieces for `f` have local frames indexed by finite
+types `κ j`. Then so do those for `f ∘ σ`, whose pieces have the same indices
+(`TauCeti.IsMorseBottFamily.index_comp_diffeomorph`), so that they form negative normal bundles
+`ν⁻ j` for `f ∘ σ` and `ν'⁻ j` for `f`, of rank `|κ j|`. Let
 `a : ℤ → ℝ` be monotone and let `a q < c < a (q + 1)`, where `q = pq.2`, be such that the band
 `f⁻¹[a q, a (q + 1)]` is compact and every critical point of `f` in it lies on the level `c`. Let
-`Θ j` be any Morse–Bott normal forms of `f` along the pieces on the level `c`.
+`Θ j` be any Morse–Bott normal forms of `f` along the pieces on the level `c`. Fix a commutative
+ring `K`, `ℤ` included, and a degree `d` with `p + q = -d`, where `(p, q) = pq`.
 
 Then there is an `ε₀ > 0` with the following property. For every `0 < ε < ε₀` with
 `[c - ε, c + ε] ⊆ [a q, a (q + 1)]`, the negative disc bundles `D_ε(ν'⁻ j)` lie in the sources of
 the `Θ j`, and the characteristic maps of the `Θ j` decompose the homology
-`H_d({f ≤ c + ε}, {f ≤ c - ε}; K)` across the level, over every commutative ring `K`, `ℤ` included.
-Read the objects at `(p, q)`, `p + q = -d`, of the first pages of the spectral sequences of the
-sublevel filtrations of `f ∘ σ` and of `f` through the critical parts of the bands
-(`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars`) and then through Bott's
-descriptions `⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν⁻ j) ⊗ K)` and
+`H_d({f ≤ c + ε}, {f ≤ c - ε}; K)` across the level. Read the objects at `(p, q)` of the first
+pages of the spectral sequences of the sublevel filtrations of `f ∘ σ` and of `f` through the
+critical parts of the bands (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars`) and
+then through Bott's descriptions `⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν⁻ j) ⊗ K)` and
 `⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν'⁻ j) ⊗ K)` given by the characteristic maps of the pullbacks
 `σ⁻¹ ∘ Θ j ∘ dσ` and of the `Θ j`
 (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs`, in the namespace
@@ -603,13 +605,6 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
         (g' j).inner s ((i j).normalMap (i' j) (u := fun s ↦ s) hn hn (.of_eq (hi j)) v)
           ((i j).normalMap (i' j) (u := fun s ↦ s) hn hn (.of_eq (hi j)) w) = (g j).inner s v w)
     {κ : ι → Type u} [∀ j, Fintype (κ j)]
-    (hV : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      ∀ j, HasLocalSubbundleFrames (P j) (κ j)
-        (((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold
-          j).negativeNormalSpace hn (g j).toRiemannianMetric))
     (hV' : letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
         fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
       letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
@@ -638,6 +633,20 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
       fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
     letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
       fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+    -- The pieces of `f ∘ σ` have the indices of those of `f`, so their negative normal spaces have
+    -- frames indexed by `κ j` too.
+    have hV : ∀ j, HasLocalSubbundleFrames (P j) (κ j)
+        (((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold
+          j).negativeNormalSpace hn (g j).toRiemannianMetric) := fun j ↦
+      ((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold j
+        |>.hasLocalSubbundleFrames_negativeNormalSpace hn (h.contMDiff.comp (σ.contMDiff.of_le hm))
+          (hdim j) (g j) fun s ↦
+          ((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).manifoldMorseIndex_eq_index hn j
+            s).trans <| (h.index_comp_diffeomorph σ hm hn (fun j ↦ (hi j).symm) j).trans <|
+            (h.manifoldMorseIndex_eq_index hn j s).symm.trans <|
+            IsNondegenerateCriticalSubmanifold.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames
+              hn (h.isNondegenerateCriticalSubmanifold j) _ (hV' j) s).of_equiv
+        (Fintype.equivFin (κ j)).symm
     letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ) fun s ↦
         ((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold
           j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
@@ -780,6 +789,7 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
   have _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
   let _ (j : ι) := (i' j).normalSpaceFiberBundle hn (hdim' j)
   have _ (j : ι) := (i' j).normalSpaceVectorBundle hn (hdim' j)
+  intro hV
   let _ (j : ι) := subbundleTopology (P j) (F' := κ j → ℝ)
     (((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold
       j).negativeNormalSpace hn (g j).toRiemannianMetric)
