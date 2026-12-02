@@ -74,15 +74,16 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 * `TauCeti.fourier_apply_ne_zero`, `TauCeti.fourier_neg_mul_fourier`: the monomials vanish
   nowhere, and `fourier (-n)` is the pointwise inverse of `fourier n`.
 * `TauCeti.star_fourier_mul_fourier`: `fourier n` is unitary in `C(AddCircle T, ℂ)`.
-* `TauCeti.fourier_one_coe_apply`, `TauCeti.fourier_neg_one_coe_apply`: the first harmonics
-  `fourier (±1)` evaluated at a real point, in terms of the cosine and sine of `2π t / T`.
+* `TauCeti.fourier_coe_apply_eq_cos_add_sin`, `TauCeti.fourier_neg_coe_apply_eq_cos_sub_sin`: the
+  harmonics `fourier (±n)` evaluated at a real point, in terms of the cosine and sine of
+  `2π n t / T`.
 * `TauCeti.fourier_apply_eq_coe_toCircle_zpow`: `fourier n` is the `n`-th power of the point of
   the unit circle, and `TauCeti.coe_toCircle_coe_eq_circleMap` identifies that point with
   `circleMap 0 1 θ` for the period `2π`.
-* `TauCeti.exists_polynomial_of_mem_span_fourier`: every trigonometric polynomial on `AddCircle T`
-  factors as `fourier (-N) x * P.eval (fourier 1 x)`.
-* `ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero`: a continuous function on the circle all
-  of whose Fourier coefficients vanish is the zero function.
+* `TauCeti.mem_span_fourier_iff_exists_polynomial`: the trigonometric polynomials on
+  `AddCircle T` are exactly the functions `x ↦ fourier (-N) x * P.eval (fourier 1 x)`.
+* `ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero`: a continuous function on the circle is
+  the zero function exactly when all of its Fourier coefficients vanish.
 * `AddChar.exists_fourierAddChar_eq`: **every continuous additive character of the circle is a
   Fourier monomial.**
 * `AddChar.norm_apply_eq_one_of_continuous`: consequently a continuous additive character of the
@@ -149,8 +150,9 @@ namespace TauCeti
 
 /-- **Distinct indices give distinct Fourier monomials.** At the point `T / 2 / (m - n)` the two
 monomials `fourier m` and `fourier n` differ by `Complex.exp (π * I) = -1`, so they are already
-different there. Only `T ≠ 0` is needed: for `T = 0` the circle is trivial and every monomial is
-the constant `1`. -/
+different there. Only `T ≠ 0` is needed. For `T = 0` the circle `AddCircle 0` is a copy of `ℝ`,
+but `AddCircle.toCircle` rescales by `2π / T`, which is `0` there, so every monomial is the
+constant `1`. -/
 theorem fourier_injective (hT : T ≠ 0) : Function.Injective (AddCircle.fourier (T := T)) := by
   intro m n hmn
   by_contra hne
@@ -187,23 +189,23 @@ theorem injective_exp_intCast_mul_mul_I :
   | H x => rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, key,
       key]; exact congrFun h x
 
-/-- The Fourier monomial of frequency `1` in terms of the cosine and sine of `2π t / T`. -/
-theorem fourier_one_coe_apply (t : ℝ) :
-    AddCircle.fourier 1 (t : AddCircle T) =
-      Real.cos (2 * Real.pi * t / T) + Real.sin (2 * Real.pi * t / T) * Complex.I := by
-  have : 2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) * t / (T : ℂ) =
-      ((2 * Real.pi * t / T : ℝ) : ℂ) * Complex.I := by
+/-- The Fourier monomial of frequency `n` in terms of the cosine and sine of `2π n t / T`. -/
+theorem fourier_coe_apply_eq_cos_add_sin (n : ℤ) (t : ℝ) :
+    AddCircle.fourier n (t : AddCircle T) =
+      Real.cos (2 * Real.pi * n * t / T) + Real.sin (2 * Real.pi * n * t / T) * Complex.I := by
+  have : 2 * Real.pi * Complex.I * n * t / (T : ℂ) =
+      ((2 * Real.pi * n * t / T : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring
   rw [AddCircle.fourier_coe_apply, this, Complex.exp_mul_I]
   simp
 
-/-- The Fourier monomial of frequency `-1` in terms of the cosine and sine of `2π t / T`. -/
-theorem fourier_neg_one_coe_apply (t : ℝ) :
-    AddCircle.fourier (-1) (t : AddCircle T) =
-      Real.cos (2 * Real.pi * t / T) - Real.sin (2 * Real.pi * t / T) * Complex.I := by
-  have : 2 * Real.pi * Complex.I * ((-1 : ℤ) : ℂ) * t / (T : ℂ) =
-      ((-(2 * Real.pi * t / T)) : ℝ) * Complex.I := by
+/-- The Fourier monomial of frequency `-n` in terms of the cosine and sine of `2π n t / T`. -/
+theorem fourier_neg_coe_apply_eq_cos_sub_sin (n : ℤ) (t : ℝ) :
+    AddCircle.fourier (-n) (t : AddCircle T) =
+      Real.cos (2 * Real.pi * n * t / T) - Real.sin (2 * Real.pi * n * t / T) * Complex.I := by
+  have : 2 * Real.pi * Complex.I * ((-n : ℤ) : ℂ) * t / (T : ℂ) =
+      ((-(2 * Real.pi * n * t / T)) : ℝ) * Complex.I := by
     push_cast
     ring
   rw [AddCircle.fourier_coe_apply, this, Complex.exp_mul_I]
@@ -298,33 +300,47 @@ theorem fourierAddChar_injective (hT : T ≠ 0) :
     Function.Injective (fourierAddChar (T := T)) := fun _ _ h =>
   fourier_injective hT (ContinuousMap.ext fun x => DFunLike.congr_fun h x)
 
-/-- Every trigonometric polynomial on `AddCircle T` has the form
+/-- The trigonometric polynomials on `AddCircle T` are exactly the functions of the form
 `x ↦ fourier (-N) x * P.eval (fourier 1 x)` for some `N : ℕ` and `P : Polynomial ℂ`. -/
-theorem exists_polynomial_of_mem_span_fourier
-    {q : C(AddCircle T, ℂ)} (hq : q ∈ Submodule.span ℂ (Set.range (AddCircle.fourier (T := T)))) :
-    ∃ (N : ℕ) (P : Polynomial ℂ), ∀ x,
+theorem mem_span_fourier_iff_exists_polynomial {q : C(AddCircle T, ℂ)} :
+    q ∈ Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) ↔
+      ∃ (N : ℕ) (P : Polynomial ℂ), ∀ x,
         q x = AddCircle.fourier (-N) x * P.eval (AddCircle.fourier 1 x) := by
-  rw [Finsupp.mem_span_range_iff_exists_finsupp] at hq
-  obtain ⟨c, rfl⟩ := hq
-  let N : ℕ := c.support.sup fun k => (-k).toNat
-  let P : Polynomial ℂ := ∑ k ∈ c.support, Polynomial.C (c k) * Polynomial.X ^ (k + N).toNat
-  have heval (z : ℂ) : P.eval z = ∑ k ∈ c.support, c k * z ^ (k + N).toNat := by
-    simp [P, Polynomial.eval_finsetSum]
-  refine ⟨N, P, fun x => ?_⟩
-  rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, heval, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [ContinuousMap.smul_apply, smul_eq_mul]
-  have hkN : 0 ≤ k + (N : ℤ) := by
-    have hle : (-k).toNat ≤ N := Finset.le_sup (f := fun k : ℤ => (-k).toNat) hk
-    omega
-  rw [← ContinuousMap.pow_apply, fourier_one_pow, Int.toNat_of_nonneg hkN,
-    mul_left_comm (AddCircle.fourier (T := T) (-↑N) x), ← AddCircle.fourier_add]
-  have hsub : -(N : ℤ) + (k + N) = k := by omega
-  rw [hsub]
+  constructor
+  · intro hq
+    rw [Finsupp.mem_span_range_iff_exists_finsupp] at hq
+    obtain ⟨c, rfl⟩ := hq
+    let N : ℕ := c.support.sup fun k => (-k).toNat
+    let P : Polynomial ℂ := ∑ k ∈ c.support, Polynomial.C (c k) * Polynomial.X ^ (k + N).toNat
+    have heval (z : ℂ) : P.eval z = ∑ k ∈ c.support, c k * z ^ (k + N).toNat := by
+      simp [P, Polynomial.eval_finsetSum]
+    refine ⟨N, P, fun x => ?_⟩
+    rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, heval, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    simp only [ContinuousMap.smul_apply, smul_eq_mul]
+    have hkN : 0 ≤ k + (N : ℤ) := by
+      have hle : (-k).toNat ≤ N := Finset.le_sup (f := fun k : ℤ => (-k).toNat) hk
+      omega
+    rw [fourier_one_pow_apply, Int.toNat_of_nonneg hkN,
+      mul_left_comm (AddCircle.fourier (T := T) (-↑N) x), ← AddCircle.fourier_add]
+    have hsub : -(N : ℤ) + (k + N) = k := by omega
+    rw [hsub]
+  · rintro ⟨N, P, hP⟩
+    -- `fourier (-N) * P (fourier 1)` is the combination `∑ₖ P.coeff k • fourier (k - N)`.
+    have hq : q = ∑ k ∈ P.support, P.coeff k • AddCircle.fourier ((k : ℤ) - N) := by
+      ext x
+      rw [hP, Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.mul_sum, ContinuousMap.coe_sum,
+        Finset.sum_apply]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [ContinuousMap.smul_apply, smul_eq_mul, fourier_one_pow_apply, mul_left_comm,
+        ← AddCircle.fourier_add, neg_add_eq_sub]
+    rw [hq]
+    exact Submodule.sum_mem _ fun k _ =>
+      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
 
 /-- A trigonometric polynomial is continuous. -/
-theorem continuous_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (s : Finset ℤ) (c : ℤ → E) :
+theorem continuous_sum_fourier_smul {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+    [ContinuousAdd E] [SMul ℂ E] [ContinuousSMul ℂ E] (s : Finset ℤ) (c : ℤ → E) :
     Continuous fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n := by
   fun_prop
 
@@ -336,12 +352,13 @@ variable [Fact (0 < T)]
 
 namespace ContinuousMap
 
-/-- **A continuous function on the circle with vanishing Fourier coefficients is zero.** The
-separation statement for the Fourier coefficients of a continuous function, at the level of
+/-- **A continuous function on the circle is zero exactly when its Fourier coefficients vanish.**
+The separation statement for the Fourier coefficients of a continuous function, at the level of
 `C(AddCircle T, ℂ)` rather than of `L²`; it is what makes a nonzero continuous function have a
 nonzero Fourier coefficient. -/
-theorem eq_zero_of_forall_fourierCoeff_eq_zero (F : C(AddCircle T, ℂ))
-    (h : ∀ n : ℤ, AddCircle.fourierCoeff (⇑F) n = 0) : F = 0 := by
+theorem eq_zero_iff_forall_fourierCoeff_eq_zero (F : C(AddCircle T, ℂ)) :
+    F = 0 ↔ ∀ n : ℤ, AddCircle.fourierCoeff (⇑F) n = 0 := by
+  refine ⟨fun h n => by simp [h, AddCircle.fourierCoeff], fun h => ?_⟩
   refine ContinuousMap.toLp_injective (𝕜 := ℂ) (p := 2) haarAddCircle ?_
   refine AddCircle.fourierBasis.repr.injective ?_
   rw [map_zero, map_zero]
@@ -796,20 +813,13 @@ only hypothesis: no unitarity is assumed, and none is needed. Together with
 `ℤ`, which is the content of `TauCeti.fourierPontryaginDualEquiv`. -/
 theorem exists_fourierAddChar_eq (χ : AddChar (AddCircle T) ℂ) (hχ : Continuous χ) :
     ∃ n : ℤ, fourierAddChar n = χ := by
-  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeff (⇑(⟨χ, hχ⟩ : C(AddCircle T, ℂ))) n
-      = ∫ x : AddCircle T, AddCircle.fourier (-n) x * χ x ∂haarAddCircle := fun _ => by
-    simp only [AddCircle.fourierCoeff, ContinuousMap.coe_mk, smul_eq_mul]
-  have hFne : (⟨χ, hχ⟩ : C(AddCircle T, ℂ)) ≠ 0 := by
-    intro h
-    have hzero := DFunLike.congr_fun h (0 : AddCircle T)
-    simp at hzero
+  have hFne : (⟨χ, hχ⟩ : C(AddCircle T, ℂ)) ≠ 0 := fun h => by
+    simpa using DFunLike.congr_fun h (0 : AddCircle T)
   obtain ⟨n, hn⟩ : ∃ n : ℤ, ∫ x : AddCircle T,
       AddCircle.fourier (-n) x * χ x ∂haarAddCircle ≠ 0 := by
-    by_contra hcon
-    refine hFne (ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero ⟨χ, hχ⟩ fun n => ?_)
-    rw [hcoeff n]
-    by_contra hne
-    exact hcon ⟨n, hne⟩
+    by_contra! hcon
+    refine hFne ((ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero _).2 fun n => ?_)
+    simpa only [AddCircle.fourierCoeff, ContinuousMap.coe_mk, smul_eq_mul] using hcon n
   refine ⟨n, AddChar.ext _ _ fun y => ?_⟩
   have hfactor : (∫ x : AddCircle T, AddCircle.fourier (-n) x * χ x ∂haarAddCircle)
       = (AddCircle.fourier (-n) y * χ y) * ∫ x : AddCircle T,
@@ -826,13 +836,8 @@ theorem exists_fourierAddChar_eq (χ : AddChar (AddCircle T) ℂ) (hχ : Continu
           integral_const_mul _ _
   have hone : AddCircle.fourier (-n) y * χ y = 1 :=
     mul_right_cancel₀ hn (by rw [one_mul]; exact hfactor.symm)
-  have hprod : AddCircle.fourier (-n) y * AddCircle.fourier n y = 1 := by
-    rw [← AddCircle.fourier_add, neg_add_cancel]
-    exact AddCircle.fourier_zero
-  have hne0 : AddCircle.fourier (-n) y ≠ 0 := by
-    rw [AddCircle.fourier_apply]
-    exact Circle.coe_ne_zero _
-  exact mul_left_cancel₀ hne0 (hprod.trans hone.symm)
+  exact mul_left_cancel₀ (fourier_apply_ne_zero (-n) y)
+    ((fourier_neg_mul_fourier n y).trans hone.symm)
 
 /-- The Fourier index of a continuous additive character of the circle is unique. -/
 theorem existsUnique_fourierAddChar_eq (χ : AddChar (AddCircle T) ℂ) (hχ : Continuous χ) :
@@ -881,9 +886,9 @@ theorem existsUnique_circle_eq_zpow (χ : Circle →ₜ* Circle) :
 factors through the power map `z ↦ zⁿ` exactly when it is `z ↦ z^(n k)` for some integer `k`:
 the characters of the target circle pull back to the characters whose exponent is divisible by
 `n`. -/
-theorem exists_eq_comp_id_pow_iff (χ : Circle →ₜ* Circle) (n : ℕ) :
+theorem exists_eq_comp_id_pow_iff (χ : Circle →ₜ* Circle) (n : ℤ) :
     (∃ ψ : Circle →ₜ* Circle, χ = ψ.comp (ContinuousMonoidHom.id Circle ^ n)) ↔
-      ∃ k : ℤ, ∀ z : Circle, χ z = z ^ ((n : ℤ) * k) := by
+      ∃ k : ℤ, ∀ z : Circle, χ z = z ^ (n * k) := by
   constructor
   · rintro ⟨ψ, rfl⟩
     obtain ⟨k, hk, -⟩ := existsUnique_circle_eq_zpow ψ
