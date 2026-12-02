@@ -47,8 +47,8 @@ zero set of a Seiberg–Witten section, is asymptotically the same in both tubes
 * `TauCeti.normalDilationMap_normalDilationMap`, `TauCeti.normalDilationMap_comp`: the dilations
   form an action of the multiplicative monoid, and conjugation respects composition for `a ≠ 0`.
 * `TauCeti.eventually_exists_isOpen_contDiffOn_normalDilationMap`: if `g` is `Cⁿ` on an open set
-  `Ω`, then for small `a` the dilations are `Cⁿ` on a neighbourhood of every compact set over the
-  zero section in `Ω`.
+  `Ω`, then for every compact set `K` over the zero section in `Ω`, once `a` is small the
+  dilations are `Cⁿ` on an open set containing `K`.
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen`: if `g` is `C^(i+1)`
   on an open set `Ω` and maps the zero section into itself, the `i`-th derivatives of the
   dilations converge to those of `g_N`, uniformly on compact sets over the zero section in `Ω`.

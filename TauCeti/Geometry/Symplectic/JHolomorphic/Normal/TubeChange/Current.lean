@@ -43,7 +43,8 @@ as `a → 0`, uniformly over normal currents supported in a fixed compact set `K
 Here `T (ω)` is read as the pushforward `id_# T` along the identity, a current on the same open
 set `Ω'` of `E × N` as `(g_a)_# T`. So for currents supported in `K` with bounded masses and
 boundary masses, the weak limits on each test form are the same in the dilated coordinates of both
-tubes, and their supports agree up to an arbitrarily small thickening.
+tubes, and the support of `(g_a)_# T` lies in an arbitrarily small thickening of the support of
+`T`.
 
 The estimates are the homotopy estimate for pushforwards of normal currents
 (`Distribution.norm_lipschitzPushforward_sub_le`), applied to `g_a` and the identity: on `K` the
