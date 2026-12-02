@@ -273,7 +273,8 @@ theorem detLineEquivOfBijectiveProd_eq_trans_detLineCongr {V' : Type*} [AddCommG
   refine LinearEquiv.toLinearMap_injective (TensorProduct.ext ?_)
   refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
     fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
-  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply,
     coe_detLineEquivOfBijectiveProd_tmul f g' h' u φ 0, LinearEquiv.coe_detLineCongr,
     coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0, map_smul, ExteriorAlgebra.map_apply_ιMulti]
   congr 2
