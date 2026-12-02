@@ -262,8 +262,7 @@ theorem quasiIso_total_map_of_finite_antidiagonals (φ : K ⟶ L)
   · -- The columns of `K` are the rows of its flip, whose antidiagonals are those of `K` reversed.
     have := quasiIso_total_map_of_rows_of_finite_antidiagonals ((flipFunctor C _ _).map φ)
       (finite_antidiagonals_flip hK) (finite_antidiagonals_flip hL) hφ
-    rwa [← quasiIso_iff_comp_right _ (L.totalFlipIso (ComplexShape.up ℤ)).hom,
-      total_map_flip_totalFlipIso_hom, quasiIso_iff_comp_left] at this
+    exact (quasiIso_total_map_flip_iff φ _).1 this
   · exact quasiIso_total_map_of_rows_of_finite_antidiagonals φ hK hL hφ
 
 end HomologicalComplex₂

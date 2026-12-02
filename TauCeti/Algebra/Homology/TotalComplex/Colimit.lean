@@ -163,6 +163,20 @@ private lemma finite_antidiagonals_stupidTruncGESequence_obj
     ((HomologicalComplex.eval C _ (n - p)).mapIso
       (asIso ((kernel.ι (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1)))).f p))))⟩
 
+/-- The truncations `σ^{≥ -m} K` of a double complex `K` vanishing on each antidiagonal in all
+large columns have direct-sum total complexes, and so has the point of their colimit cocone. -/
+private lemma hasTotal_stupidTruncGESequence
+    (K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
+    [K.HasTotal (ComplexShape.up ℤ)]
+    (hb : ∀ n : ℤ, ∃ b : ℤ, ∀ p, b < p → IsZero ((K.X p).X (n - p))) :
+    (∀ m, HomologicalComplex₂.HasTotal ((CochainComplex.stupidTruncGESequence K).obj m)
+      (ComplexShape.up ℤ)) ∧
+    HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone K).pt
+      (ComplexShape.up ℤ) :=
+  ⟨fun m ↦ hasTotal_of_finite_antidiagonals _
+      (finite_antidiagonals_stupidTruncGESequence_obj K hb m),
+    inferInstanceAs (K.HasTotal _)⟩
+
 /-- The brutal truncation `σ^{≥ -m} φ` of a morphism `φ` of double complexes to the columns
 `≥ -m` is a quasi-isomorphism on every column when `φ` is: in the columns `≥ -m` it is `φ`, and
 in the others its source and target vanish. -/
@@ -202,10 +216,7 @@ private lemma acyclic_total_of_bounded_of_columns
   have hiso (m : ℕ) (p : ℤ) (hp : -(m : ℤ) ≤ p) : IsIso ((ι m).f p) :=
     CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K _ (by omega)
   have hfin := finite_antidiagonals_stupidTruncGESequence_obj K hb
-  have : ∀ m, HomologicalComplex₂.HasTotal (G.obj m) (ComplexShape.up ℤ) := fun m ↦
-    hasTotal_of_finite_antidiagonals _ (hfin m)
-  have : HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone K).pt
-      (ComplexShape.up ℤ) := inferInstanceAs (K.HasTotal _)
+  obtain ⟨hG, hpt⟩ := hasTotal_stupidTruncGESequence K hb
   have hc := (CochainComplex.isColimitStupidTruncGESequenceCocone K).totalComplex
     (ComplexShape.up ℤ)
   -- the total complexes of the truncations are acyclic, and cohomology commutes with their
@@ -235,14 +246,8 @@ private lemma quasiIso_total_map_of_bounded_of_columns
   -- antidiagonals, so that they are quasi-isomorphisms on totals by the finite case
   have hfinK := finite_antidiagonals_stupidTruncGESequence_obj K hK
   have hfinL := finite_antidiagonals_stupidTruncGESequence_obj L hL
-  have : ∀ m, HomologicalComplex₂.HasTotal ((CochainComplex.stupidTruncGESequence K).obj m)
-      (ComplexShape.up ℤ) := fun m ↦ hasTotal_of_finite_antidiagonals _ (hfinK m)
-  have : ∀ m, HomologicalComplex₂.HasTotal ((CochainComplex.stupidTruncGESequence L).obj m)
-      (ComplexShape.up ℤ) := fun m ↦ hasTotal_of_finite_antidiagonals _ (hfinL m)
-  have : HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone K).pt
-      (ComplexShape.up ℤ) := inferInstanceAs (K.HasTotal _)
-  have : HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone L).pt
-      (ComplexShape.up ℤ) := inferInstanceAs (L.HasTotal _)
+  obtain ⟨hKm, hKpt⟩ := hasTotal_stupidTruncGESequence K hK
+  obtain ⟨hLm, hLpt⟩ := hasTotal_stupidTruncGESequence L hL
   have (m : ℕ) : QuasiIso ((NatTrans.totalComplex (ComplexShape.up ℤ)
       (CochainComplex.stupidTruncGESequenceMap φ)).app m) :=
     quasiIso_total_map_of_finite_antidiagonals _ (hfinK m) (hfinL m)
@@ -301,7 +306,6 @@ theorem quasiIso_total_map_of_bounded
     have := quasiIso_total_map_of_bounded_of_columns ((flipFunctor C _ _).map φ) hφ
       (fun n ↦ (hb n).imp fun _ h q hq ↦ (h q hq).1)
       (fun n ↦ (hb n).imp fun _ h q hq ↦ (h q hq).2)
-    rwa [← quasiIso_iff_comp_right _ (L.totalFlipIso (ComplexShape.up ℤ)).hom,
-      total_map_flip_totalFlipIso_hom, quasiIso_iff_comp_left] at this
+    exact (quasiIso_total_map_flip_iff φ _).1 this
 
 end HomologicalComplex₂
