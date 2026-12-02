@@ -11,6 +11,8 @@ public import TauCeti.Topology.VectorBundle.Orientation.PositiveSection
 import TauCeti.LinearAlgebra.Orientation.Basis
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
 /-!
 # Orientations of a line bundle and of its dual
@@ -53,25 +55,6 @@ variable {B : Type*} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [No
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
-
-/-- A nonzero vector `w` of a line, or its opposite, is positive for a given orientation. -/
-private theorem exists_basis_orientation_eq_or_neg {W : Type*} [AddCommGroup W] [Module ℝ W]
-    (hW : finrank ℝ W = 1) (o : Orientation ℝ W ι) {w : W} (hw : w ≠ 0) :
-    (∃ β : Basis ι ℝ W, β default = w ∧ β.orientation = o) ∨
-      ∃ β : Basis ι ℝ W, β default = -w ∧ β.orientation = o := by
-  let β := FiniteDimensional.basisSingleton ι hW w hw
-  rcases β.orientation_eq_or_eq_neg o with h | h
-  · exact .inl ⟨β, FiniteDimensional.basisSingleton_apply .., h.symm⟩
-  · refine .inr ⟨FiniteDimensional.basisSingleton ι hW (-w) (neg_ne_zero.2 hw),
-      FiniteDimensional.basisSingleton_apply .., ?_⟩
-    rw [orientation_basisSingleton_neg, h]
-
-/-- On a line, a nonzero functional does not vanish at a nonzero vector. -/
-private theorem apply_ne_zero {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    (hW : finrank ℝ W = 1) {f : W →L[ℝ] ℝ} (hf : f ≠ 0) {w : W} (hw : w ≠ 0) : f w ≠ 0 := by
-  let β := FiniteDimensional.basisSingleton Unit hW w hw
-  refine fun h ↦ hf (ContinuousLinearMap.coe_injective (β.ext fun i ↦ ?_))
-  simp [β, h]
 
 /-- **The pairing of two local sections keeps its sign.** If a section `f` of `E*` and a section
 `s` of `E` are continuous on a neighbourhood of `b` and `f b (s b) ≠ 0`, then near `b` the pairing
@@ -117,8 +100,11 @@ private theorem exists_continuousOn_dual_section_basis_orientation_eq (hF : finr
     exact hβ ▸ β.ne_zero default
   have hfb : e.symmL ℝ b w ≠ 0 := by
     rw [e.symmL_apply hb]
-    exact (e.continuousLinearEquivAt ℝ b hb).symm.map_ne_zero_iff.2 hw
-  have hc := apply_ne_zero ((VectorBundle.finrank_eq ℝ F E b).trans hF) hfb hsb
+    exact (e.symm_apply_ne_zero_iff ℝ hb).2 hw
+  have hc : e.symmL ℝ b w (s b) ≠ 0 :=
+    apply_ne_zero_of_finrank_eq_one (f := (e.symmL ℝ b w : E b →ₗ[ℝ] ℝ))
+      ((VectorBundle.finrank_eq ℝ F E b).trans hF)
+      (fun h ↦ hfb (ContinuousLinearMap.ext (LinearMap.congr_fun h))) hsb
   refine ⟨{y | 0 < e.symmL ℝ b w (s b) * e.symmL ℝ y w (s y)} ∩ (U ∩ e.baseSet),
     inter_mem (eventually_pos_mul_apply hUe ((e.continuousOn_mk_symmL w).mono
       inter_subset_right) (hs.mono inter_subset_left) hc) hUe,
@@ -126,9 +112,10 @@ private theorem exists_continuousOn_dual_section_basis_orientation_eq (hF : finr
     (e.continuousOn_mk_symmL _).mono (inter_subset_right.trans inter_subset_right),
     fun y ⟨hy, hyU, _⟩ ↦ ?_⟩
   have hy' : 0 < e.symmL ℝ y (e.symmL ℝ b w (s b) • w) (s y) := by
-    rw [map_smul]
+    rw [map_smul, smul_apply, smul_eq_mul]
     exact hy
-  have hfy : e.symmL ℝ y (e.symmL ℝ b w (s b) • w) ≠ 0 := fun h ↦ hy'.ne' (by rw [h]; rfl)
+  have hfy : e.symmL ℝ y (e.symmL ℝ b w (s b) • w) ≠ 0 :=
+    fun h ↦ hy'.ne' (by rw [h, zero_apply])
   rcases exists_basis_orientation_eq_or_neg
       ((VectorBundle.finrank_eq ℝ (F →L[ℝ] ℝ) (fun b ↦ E b →L[ℝ] Trivial B ℝ b) y).trans hF')
       (o' y) hfy
@@ -166,8 +153,11 @@ private theorem exists_continuousOn_section_basis_orientation_eq_of_dual (hF : f
     exact hβ ▸ β.ne_zero default
   have hsb : e.symmL ℝ b v ≠ 0 := by
     rw [e.symmL_apply hb]
-    exact (e.continuousLinearEquivAt ℝ b hb).symm.map_ne_zero_iff.2 hv
-  have hc := apply_ne_zero ((VectorBundle.finrank_eq ℝ F E b).trans hF) hfb hsb
+    exact (e.symm_apply_ne_zero_iff ℝ hb).2 hv
+  have hc : f b (e.symmL ℝ b v) ≠ 0 :=
+    apply_ne_zero_of_finrank_eq_one (f := (f b : E b →ₗ[ℝ] ℝ))
+      ((VectorBundle.finrank_eq ℝ F E b).trans hF)
+      (fun h ↦ hfb (ContinuousLinearMap.ext (LinearMap.congr_fun h))) hsb
   refine ⟨{y | 0 < f b (e.symmL ℝ b v) * f y (e.symmL ℝ y v)} ∩ (U ∩ e.baseSet),
     inter_mem (eventually_pos_mul_apply hUe (hf.mono inter_subset_left)
       ((e.continuousOn_mk_symmL v).mono inter_subset_right) hc) hUe,
@@ -175,7 +165,7 @@ private theorem exists_continuousOn_section_basis_orientation_eq_of_dual (hF : f
     (e.continuousOn_mk_symmL _).mono (inter_subset_right.trans inter_subset_right),
     fun y ⟨hy, hyU, _⟩ ↦ ?_⟩
   have hy' : 0 < f y (e.symmL ℝ y (f b (e.symmL ℝ b v) • v)) := by
-    rw [map_smul, map_smul]
+    rw [map_smul, map_smul, smul_eq_mul]
     exact hy
   have hsy : e.symmL ℝ y (f b (e.symmL ℝ b v) • v) ≠ 0 := fun h ↦ hy'.ne' (by rw [h, map_zero])
   rcases exists_basis_orientation_eq_or_neg ((VectorBundle.finrank_eq ℝ F E y).trans hF) (o y) hsy

@@ -93,16 +93,6 @@ open CotangentBundle
 
 namespace IsContMDiffDistribution
 
-/-- The quotient `T_x M ⧸ D x` by a distribution of rank `k` on a manifold of dimension `k + r`
-has dimension `r`. -/
-theorem finrank_quotient [IsManifold I 1 M] {n : ℕ∞ω} {r : ℕ} (hD : IsContMDiffDistribution I n k D)
-    (hr : k + r = finrank ℝ E) (x : M) : finrank ℝ (TangentSpace I x ⧸ D x) = r := by
-  have := (D x).finrank_quotient_add_finrank
-  -- The tangent space at `x` is the model space `E`.
-  have hE : finrank ℝ (TangentSpace I x) = finrank ℝ E := rfl
-  rw [hD.finrank_eq x, hE] at this
-  omega
-
 variable [IsManifold I ∞ M] (hD : IsContMDiffDistribution I ∞ k D) (hk : k + 1 = finrank ℝ E)
 
 /-- **Orientations of the quotient line and of the annihilator line correspond.** An orientation
