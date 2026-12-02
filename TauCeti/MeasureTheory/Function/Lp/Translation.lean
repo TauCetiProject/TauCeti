@@ -18,6 +18,8 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -67,6 +69,8 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.eLpNorm_comp_add_right`: translation invariance of the `Lᵖ` seminorm.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
+* `TauCeti.eLpNorm_sum_comp_add_le`: a sum of translates `∑_{i ∈ s} g(· + v i)` has `Lᵖ` seminorm
+  at most `N ^ (1/p - 1)₊ #s ‖g‖_p`, where `N` is the number of distinct shifts.
 * `ContDiff.setLIntegral_enorm_comp_add_sub_rpow_le`,
   `ContDiff.eLpNorm_comp_add_sub_le_eLpNorm_fderiv_apply`: the local translation estimate,
   bounding the increment on a set `K` by the directional derivative on a set containing the
@@ -461,6 +465,58 @@ theorem Integrable.tendsto_integral_norm_translate_sub
     (hk.continuous_integral_norm_translate_sub b).continuousAt.tendsto.comp hc
 
 end MeasureTheory
+
+namespace TauCeti
+
+open Finset in
+/-- **A sum of translates** is controlled by its number of terms and its number of distinct shifts:
+`‖∑_{i ∈ s} g(· + v i)‖_p ≤ N ^ (1/p - 1)₊ #s ‖g‖_p` with `N = #(s.image v)`, for a
+translation-invariant measure. Translates with equal shifts add up without loss, and the
+`ρ`-triangle inequality, `ρ = min 1 p`, over the `N` distinct shifts costs the factor
+`N ^ (1/p - 1)₊`, which is `1` for `1 ≤ p`. -/
+theorem eLpNorm_sum_comp_add_le {G F : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G]
+    [NormedAddCommGroup F] {μ : Measure G} [μ.IsAddRightInvariant] {p : ℝ≥0∞} [DecidableEq G]
+    {ι : Type*} (g : G → F) (s : Finset ι) (v : ι → G) :
+    eLpNorm (∑ i ∈ s, fun x ↦ g (x + v i)) p μ ≤
+      (#(s.image v) : ℝ≥0∞) ^ (p⁻¹ - 1).toReal * #s * eLpNorm g p μ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · by_cases hg : AEStronglyMeasurable g μ
+    · rw [eLpNorm_exponent_zero (Finset.aestronglyMeasurable_sum (f := fun i x ↦ g (x + v i)) _
+        fun i _ ↦ hg.comp_measurePreserving (measurePreserving_add_right μ (v i)))]
+      exact bot_le
+    · rcases s.eq_empty_or_nonempty with rfl | hs
+      · simp
+      · simp [eLpNorm_of_not_aestronglyMeasurable hg, hs.ne_empty]
+  set ρ := (min 1 p).toReal
+  have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
+  have hρ1 : ρ ≤ 1 := by simpa using ENNReal.toReal_mono ENNReal.one_ne_top (min_le_left 1 p)
+  -- The multiplicities `n w` of the shifts `w` satisfy `∑ n w ^ ρ ≤ (N ^ (1/ρ - 1) ∑ n w) ^ ρ`,
+  -- Hölder's inequality for the `N` numbers `n w ^ ρ` and the exponent `1/ρ ≥ 1`.
+  have hcount : ∑ w ∈ s.image v, (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ ≤
+      ((#(s.image v) : ℝ≥0∞) ^ (ρ⁻¹ - 1) * #s) ^ ρ := by
+    have h := ENNReal.rpow_sum_le_const_mul_sum_rpow (s.image v)
+      (fun w ↦ (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ) ((one_le_inv₀ hρ).2 hρ1)
+    simp only [← ENNReal.rpow_mul, mul_inv_cancel₀ hρ.ne', ENNReal.rpow_one] at h
+    rw [← Nat.cast_sum, ← card_eq_sum_card_image] at h
+    calc _ = ((∑ w ∈ s.image v, (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ) ^ ρ⁻¹) ^ ρ := by
+          rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hρ.ne', ENNReal.rpow_one]
+      _ ≤ _ := ENNReal.rpow_le_rpow h hρ.le
+  rw [← ENNReal.toReal_min_one_inv_sub_one hp, ← ENNReal.rpow_le_rpow_iff hρ,
+    sum_comp (fun w x ↦ g (x + w)) v]
+  calc eLpNorm (∑ w ∈ s.image v, #{i ∈ s | v i = w} • fun x ↦ g (x + w)) p μ ^ ρ
+      ≤ ∑ w ∈ s.image v, eLpNorm (#{i ∈ s | v i = w} • fun x ↦ g (x + w)) p μ ^ ρ :=
+        eLpNorm_sum_rpow_min_le hp _ _
+    _ ≤ ∑ w ∈ s.image v, (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ * eLpNorm g p μ ^ ρ := by
+        gcongr with w
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ hρ.le, ← eLpNorm_comp_add_right g w]
+        gcongr
+        exact eLpNorm_nsmul_le _ _
+    _ ≤ ((#(s.image v) : ℝ≥0∞) ^ (ρ⁻¹ - 1) * #s) ^ ρ * eLpNorm g p μ ^ ρ := by
+        rw [← sum_mul]
+        gcongr
+    _ = _ := (ENNReal.mul_rpow_of_nonneg _ _ hρ.le).symm
+
+end TauCeti
 
 section Calculus
 
