@@ -95,6 +95,12 @@ theorem parametrization_def {M F : Type*} [SMul ℝ F] (f : M → F)
     parametrization f p = (p.1 : ℝ) • f p.2 :=
   (rfl)
 
+/-- The radius-one slice of a cone parametrization is its link map. -/
+@[simp]
+theorem parametrization_one {M F : Type*} [MulAction ℝ F] (f : M → F) (x : M) :
+    parametrization f (⟨1, by simp⟩, x) = f x := by
+  simp [parametrization_def]
+
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

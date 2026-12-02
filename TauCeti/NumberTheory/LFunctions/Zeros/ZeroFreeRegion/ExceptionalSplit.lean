@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Dirichlet
 
@@ -29,22 +30,20 @@ namespace TauCeti.LFunctions
 /-- A point within `c / log (q * (T + 2))` of the line `re = 1`, at height `|ρ.im| ≤ T`, lies in
 the classical region `1 - d / log (q * (|ρ.im| + 3)) ≤ re` for every width `d ≥ 2 * c`. The
 factor of two covers the change from `+ 3` in the zero-free region to `+ 2` in the height
-estimates for the explicit formula, via `q * (|ρ.im| + 3) ≤ (q * (T + 2)) ^ 2`. -/
+estimates for the explicit formula, by doubling the logarithmic scale at `T + 1`. -/
 theorem mem_classical_region_of_height {q c d T : ℝ} {ρ : ℂ} (hq : 1 ≤ q) (hc : 0 ≤ c)
     (hcd : 2 * c ≤ d) (hT : |ρ.im| ≤ T) (hre : 1 - c / Real.log (q * (T + 2)) ≤ ρ.re) :
     1 - d / Real.log (q * (|ρ.im| + 3)) ≤ ρ.re := by
   have hT₀ : 0 ≤ T := (abs_nonneg _).trans hT
-  have h : q * (|ρ.im| + 3) ≤ (q * (T + 2)) * (q * (T + 2)) := by
-    calc
-      _ ≤ q * (T + 3) := by gcongr
-      _ ≤ q * ((T + 2) * (T + 2)) := by gcongr; nlinarith
-      _ = (q * (T + 2)) * (T + 2) := by ring
-      _ ≤ _ := by gcongr; nlinarith
   have hp : 1 < q * (|ρ.im| + 3) := by nlinarith [abs_nonneg ρ.im]
   have hb : 1 < q * (T + 2) := by nlinarith
-  have hb₀ : q * (T + 2) ≠ 0 := ne_of_gt (zero_lt_one.trans hb)
-  have hlog : Real.log (q * (|ρ.im| + 3)) ≤ 2 * Real.log (q * (T + 2)) := by
-    simpa only [Real.log_mul hb₀ hb₀, two_mul] using Real.log_le_log (zero_lt_one.trans hp) h
+  have hlog : Real.log (q * (|ρ.im| + 3)) ≤ 2 * Real.log (q * (T + 2)) := calc
+    _ ≤ Real.log (q * (2 * (T + 1) + 1)) :=
+      Real.log_le_log (zero_lt_one.trans hp)
+        (mul_le_mul_of_nonneg_left (by linarith) (zero_le_one.trans hq))
+    _ ≤ _ := by
+      simpa only [add_assoc, one_add_one_eq_two] using
+        Real.log_mul_two_mul_add_le hq (r := T + 1) (c := 1) (by linarith) le_rfl
   have hdiv : c / Real.log (q * (T + 2)) ≤ d / Real.log (q * (|ρ.im| + 3)) := by
     rw [div_le_div_iff₀ (Real.log_pos hb) (Real.log_pos hp)]
     nlinarith [mul_le_mul_of_nonneg_left hlog hc,

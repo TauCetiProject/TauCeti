@@ -52,8 +52,6 @@ theorem exists_exceptionalPair_split :
   have hca : c ≤ a := by simp [c]
   refine ⟨c, hc, hca.trans ha₃, fun q _ ↦ ?_⟩
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
-  have hcut : 1 - a / log (q : ℝ) ≤ 1 - c / log (q : ℝ) :=
-    sub_le_sub_left (div_le_div_of_nonneg_right hca (log_nonneg hq)) 1
   let S := {p : DirichletCharacter ℂ q × ℝ | p.1.IsExceptionalPair c p.2}
   have hS : S.Subsingleton := huniq (by simp [c]) q
   have hex : ∃ e : Option (DirichletCharacter ℂ q × ℝ), ∀ p, e = some p ↔ p ∈ S := by
@@ -63,9 +61,9 @@ theorem exists_exceptionalPair_split :
   obtain ⟨e, he⟩ := hex
   refine ⟨e, fun χ β ↦ he (χ, β), ?_, ?_⟩
   · intro χ β h
-    have hp : χ.IsExceptionalPair c β := (he (χ, β)).mp h
+    have hp := ((he (χ, β)).mp h).mono_width hca
     obtain ⟨_, hv, hsimple, -⟩ := hsplit q χ hp.ne_one
-    have hvβ := (hv β).mpr ⟨hcut.trans_lt hp.cutoff_lt, hp.LFunction_eq_zero⟩
+    have hvβ := (hv β).mpr ⟨hp.cutoff_lt, hp.LFunction_eq_zero⟩
     obtain ⟨-, hl, hu, hm⟩ := hsimple β hvβ
     exact ⟨⟨hl, hu⟩, hm⟩
   · intro χ ρ T hT hz hexcl
