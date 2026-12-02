@@ -94,6 +94,11 @@ namespace TauCeti.SeibergWitten
 
 /-! ### One slice -/
 
+/-- A function bounded by a weight that vanishes is zero. -/
+private theorem eq_zero_of_forall_abs_le {g : ℂ → ℝ} {K : ℝ≥0} (hK : K = 0)
+    (hgK : ∀ w, |g w| ≤ K) (w : ℂ) : g w = 0 :=
+  abs_nonpos_iff.1 (by simpa [hK] using hgK w)
+
 /-- **A bounded-Lipschitz comparison tested with a weight.** Let the normalized slice
 `f dλ / 2π` on the closed disc of radius `R` be within `ε` of the counting measure of a multiset
 `S`, against every `1`-Lipschitz function bounded by `1`. Then against a `K`-Lipschitz function
@@ -103,20 +108,13 @@ theorem abs_inv_mul_setIntegral_mul_sub_sum_map_le_mul {f : ℂ → ℝ} {R ε :
       |(2 * π)⁻¹ * (∫ w in closedBall 0 R, f w * g w) - (S.map g).sum| ≤ ε)
     {g : ℂ → ℝ} {K : ℝ≥0} (hg : LipschitzWith K g) (hgK : ∀ w, |g w| ≤ K) :
     |(2 * π)⁻¹ * (∫ w in closedBall 0 R, f w * g w) - (S.map g).sum| ≤ ε * K := by
-  rcases eq_or_ne K 0 with rfl | hK
-  · -- A function bounded by `0` vanishes.
-    have hg₀ : g = 0 := funext fun w ↦ abs_nonpos_iff.1 (by simpa using hgK w)
-    simp [hg₀]
+  rcases eq_or_ne K 0 with hK | hK
+  · simp [eq_zero_of_forall_abs_le hK hgK, hK]
   have hK₀ : (0 : ℝ) < K := by positivity
   -- Apply the comparison to `g / K`, which is `1`-Lipschitz and bounded by `1`.
   have h := hS (fun w ↦ (K : ℝ)⁻¹ * g w)
-    (LipschitzWith.of_dist_le_mul fun w w' ↦ by
-      rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, abs_of_pos hK₀, NNReal.coe_one, one_mul,
-        inv_mul_le_iff₀ hK₀, ← Real.dist_eq]
-      exact hg.dist_le_mul w w')
-    fun w ↦ by
-      rw [abs_mul, abs_inv, abs_of_pos hK₀, inv_mul_le_iff₀ hK₀, mul_one]
-      exact hgK w
+    (((lipschitzWith_smul (K : ℝ)⁻¹).comp hg).weaken (by simp [hK]))
+    fun w ↦ by simpa [abs_mul, abs_of_pos hK₀] using inv_mul_le_one_of_le₀ (hgK w) hK₀.le
   have hscale : (2 * π)⁻¹ * (∫ w in closedBall 0 R, f w * ((K : ℝ)⁻¹ * g w)) -
       (S.map fun w ↦ (K : ℝ)⁻¹ * g w).sum =
         (K : ℝ)⁻¹ * ((2 * π)⁻¹ * (∫ w in closedBall 0 R, f w * g w) - (S.map g).sum) := by
@@ -167,8 +165,8 @@ theorem eventually_forall_abs_inv_mul_setIntegral_mul_sub_sum_map_roots_le {ι X
       hqc hpq hd₀] with i hfi hmassi hnegi hvari hrel z hz g hg hg₁
   have h₁ := hmoment _ (hfi z hz) (hmassi z hz) (hnegi z hz) (hvari z hz) g hg hg₁
   -- Over `ℂ` the monic polynomial `q z` of degree `m` has exactly `m` roots.
-  have hcard : Multiset.card (q z).roots = m := by
-    rw [← (IsAlgClosed.splits (q z)).natDegree_eq_card_roots, (hq z hz).2]
+  have hcard : Multiset.card (q z).roots = m :=
+    IsAlgClosed.card_roots_eq_natDegree.trans (hq z hz).2
   have h₂ := Multiset.Rel.norm_sum_map_sub_sum_map_le hg
     ((hrel z hz).mono fun a _ b _ hab ↦ (dist_eq_norm a b).trans_le hab.le)
   rw [hcard, NNReal.coe_one, one_mul, Real.norm_eq_abs] at h₂
@@ -229,7 +227,7 @@ private theorem eventually_forall_abs_inv_mul_integral_mul_sub_sum_map_roots_le 
   · rw [integral_mul_eq_setIntegral_mul hψR z]
     exact abs_inv_mul_setIntegral_mul_sub_sum_map_le_mul (hi z hz) (hψ z) (hψK z)
   · -- Off `s` the test function vanishes over `z`.
-    have hψ₀ : ∀ w, ψ (z, w) = 0 := fun w ↦ abs_nonpos_iff.1 (by simpa [hKs z hz] using hψK z w)
+    have hψ₀ : ∀ w, ψ (z, w) = 0 := eq_zero_of_forall_abs_le (hKs z hz) (hψK z)
     simp [hψ₀, hKs z hz]
 
 section Tube
@@ -282,15 +280,15 @@ theorem integrable_sum_map_roots {ι : Type*} {l : Filter ι} [l.NeBot] {F : ι 
   -- The integrand is bounded by `m K z`.
   refine (hK.const_mul m).mono' hL (ae_of_all _ fun z ↦ ?_)
   by_cases hz : z ∈ s
-  · have hcard : Multiset.card (q z).roots = m := by
-      rw [← (IsAlgClosed.splits (q z)).natDegree_eq_card_roots, (hq z hz).2]
+  · have hcard : Multiset.card (q z).roots = m :=
+      IsAlgClosed.card_roots_eq_natDegree.trans (hq z hz).2
     calc ‖L z‖ = |((q z).roots.map fun w ↦ ψ (z, w)).sum| := Real.norm_eq_abs _
       _ ≤ (((q z).roots.map fun w ↦ ψ (z, w)).map abs).sum := Multiset.abs_sum_le_sum_abs
       _ ≤ ((q z).roots.map fun _ ↦ (K z : ℝ)).sum := by
           rw [Multiset.map_map]
           exact Multiset.sum_map_le_sum_map _ _ fun w _ ↦ hψK z w
       _ = m * K z := by simp [hcard]
-  · have hψ₀ : ∀ w, ψ (z, w) = 0 := fun w ↦ abs_nonpos_iff.1 (by simpa [hKs z hz] using hψK z w)
+  · have hψ₀ : ∀ w, ψ (z, w) = 0 := eq_zero_of_forall_abs_le (hKs z hz) (hψK z)
     simp [L, hψ₀, hKs z hz]
 
 /-- **The normalized current converges to the root multigraph.** Along a filter `l`, let `F i`
