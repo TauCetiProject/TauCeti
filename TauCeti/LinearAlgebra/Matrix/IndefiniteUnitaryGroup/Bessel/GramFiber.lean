@@ -46,22 +46,12 @@ local notation "G" => unitaryGroupOf J
 local notation "S" => frameFixingSubgroup r T
 local notation "mat" => fun g : G ↦ (g.val : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
 local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
-  id (besselFrame (ϱ := r) (κ := κ))
-
-private theorem mul_frameColumns (A : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
-    A * E = A.submatrix id besselFrame := by
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply]
-
-private theorem frameColumns_conjTranspose_mul (A : Matrix (BesselIndex r κ) Fidx ℂ) :
-    Eᴴ * A = A.submatrix besselFrame id := by
-  rw [conjTranspose_submatrix, conjTranspose_one]
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply]
+  (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
 
 private theorem frameColumns_gram (g : G) :
     Eᴴ * J * (mat g * E) = frameGram T (mat g) := by
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, mul_frameColumns, frameColumns_conjTranspose_mul]
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, Matrix.mul_submatrix_one (Equiv.refl _),
+    conjTranspose_submatrix, conjTranspose_one, Matrix.one_submatrix_mul _ (Equiv.refl _)]
   ext i j
   simp
 
@@ -71,7 +61,7 @@ private theorem frameColumns_gram_self :
 
 private theorem mem_frameFixingSubgroup_iff_mul_frameColumns {g : G} :
     g ∈ S ↔ mat g * E = E := by
-  rw [mul_frameColumns, mem_frameFixingSubgroup]
+  rw [Matrix.mul_submatrix_one (Equiv.refl _), mem_frameFixingSubgroup]
   constructor
   · intro h
     ext i j
@@ -145,15 +135,10 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
         have him := congrArg Complex.im he
         norm_num [Complex.star_def] at him⟩ (hli A hdet) (hli B (hab ▸ hdet)) hab
     have hcols : mat a * fromCols E (mat g * E) = fromCols E (mat h * E) := ha
-    rw [Matrix.mul_fromCols] at hcols
-    have ha₀ : mat a * E = E := by
-      ext i j
-      simpa only [Matrix.fromCols_apply_inl] using congr_fun (congr_fun hcols i) (Sum.inl j)
+    rw [Matrix.mul_fromCols, Matrix.fromCols_ext_iff] at hcols
     have ha₁ : mat (a * g) * E = mat h * E := by
-      simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
-      ext i j
-      simpa only [Matrix.fromCols_apply_inr] using congr_fun (congr_fun hcols i) (Sum.inr j)
-    refine ⟨a, mem_frameFixingSubgroup_iff_mul_frameColumns.2 ha₀,
+      simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc] using hcols.2
+    refine ⟨a, mem_frameFixingSubgroup_iff_mul_frameColumns.2 hcols.1,
       (a * g)⁻¹ * h, mem_frameFixingSubgroup_iff_mul_frameColumns.2 ?_, ?_⟩
     · have hcancel : mat ((a * g)⁻¹) * mat (a * g) = 1 := by
         rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel]

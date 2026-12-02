@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 
 /-!
@@ -33,15 +34,12 @@ def IsHermitian.signedHermitianSpace {J : Matrix n n R} (hJ : J.IsHermitian)
     SignedHermitianSpace R (n → R) (starRingEnd R) 1 where
   form := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) J
   form_swap x y := by
-    simp only [toLinearMapₛₗ₂'_apply, starRingEnd_apply, RingHom.id_apply, smul_eq_mul, one_smul]
-    rw [star_sum]
-    rw [Finset.sum_comm]
-    congr 1
-    ext i
-    rw [star_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [star_mul, star_mul, star_star, ← hJ.apply j i]
-    ring
+    have hJ' : (J.map (starRingEnd R))ᵀ = (1 : R) • J := by
+      change Jᴴ = (1 : R) • J
+      rw [one_smul, hJ.eq]
+    simpa only [toLinearMapₛₗ₂'_apply, starRingEnd_apply, RingHom.id_apply, smul_eq_mul, one_smul,
+      one_mul, dotProduct, mulVec, Function.comp_apply, Finset.mul_sum, ← mul_assoc, mul_right_comm]
+      using comp_dotProduct_mulVec_swap (σ := starRingEnd R) star_involutive hJ' (one_mul _) x y
   separatingLeft x hx := by
     have hv : star x ᵥ* J = 0 := dotProduct_eq_zero_iff.mp fun y ↦ by
       rw [← dotProduct_mulVec]
