@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
-import TauCeti.Algebra.Module.Equiv.Length
+import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.RamificationInertia.Unramified
 
@@ -307,11 +307,17 @@ private theorem ramificationIdx_maximalIdealOfLocalization :
     ← Ideal.over_def (maximalIdealOfLocalization P Rₚ Q hker hL) (maximalIdeal Rₚ),
     ← Ideal.over_def Q P]
   congr 1
-  refine (localizationRingEquiv P Rₚ Q hker hL).length_quotient_eq _ _ ?_
-  rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P Rₚ, Ideal.map_map, Ideal.map_map]
-  congr 1
-  ext r
-  exact (localizationRingEquiv_algebraMap P Rₚ Q hker hL r).symm
+  have hmap : ((maximalIdeal Rₚ).map (algebraMap Rₚ
+      (Localization.AtPrime (maximalIdealOfLocalization P Rₚ Q hker hL)))).map
+        (localizationRingEquiv P Rₚ Q hker hL).toRingHom = P.map (algebraMap R _) := by
+    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P Rₚ, Ideal.map_map, Ideal.map_map]
+    congr 1
+    ext r
+    exact localizationRingEquiv_algebraMap P Rₚ Q hker hL r
+  rw [← hmap, Ideal.length_quotient_map_of_surjective _
+    (ψ := (localizationRingEquiv P Rₚ Q hker hL).toRingHom)
+    (localizationRingEquiv P Rₚ Q hker hL).surjective, RingEquiv.toRingHom_eq_coe,
+    RingHom.ker_coe_equiv, sup_bot_eq]
 
 /-- The residue field extension of `B` at `𝔐` over `Rₚ` is that of `S` at `Q` over `R`, so one is
 separable iff the other is. -/
