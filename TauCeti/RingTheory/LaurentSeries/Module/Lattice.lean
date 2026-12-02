@@ -216,21 +216,6 @@ instance latticeQuotientPowerSeriesScalarTower (a b : ℤ) :
   inferInstanceAs (IsScalarTower R R⟦X⟧ (powerSeriesLattice R V a ⧸
     (powerSeriesLattice R V b).comap (powerSeriesLattice R V a).subtype))
 
-/-- The identity `R⟦X⟧`-linear equivalence from the quotient of `powerSeriesLattice R V a`
-by `powerSeriesLattice R V b` to the coefficient-linear jet `latticeQuotient R V a b`. -/
-noncomputable def powerSeriesLatticeQuotientEquiv (a b : ℤ) :
-    (powerSeriesLattice R V a ⧸
-      (powerSeriesLattice R V b).comap (powerSeriesLattice R V a).subtype) ≃ₗ[R⟦X⟧]
-        latticeQuotient R V a b :=
-  LinearEquiv.refl _ _
-
-/-- The comparison of the two quotient presentations preserves representatives. -/
-@[simp]
-theorem powerSeriesLatticeQuotientEquiv_mk (a b : ℤ) (f : powerSeriesLattice R V a) :
-    powerSeriesLatticeQuotientEquiv R V a b (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk (⟨f.val, (mem_powerSeriesLattice R V).mp f.property⟩ : lattice R V a) :=
-  (rfl)
-
 /-- The power-series action on a finite jet can be computed on any representative. -/
 @[simp]
 theorem smul_latticeQuotient_mk (a b : ℤ) (p : R⟦X⟧) (f : lattice R V a) :

@@ -168,7 +168,7 @@ theorem submoduleOfXSMulMem_restrictScalars {W : Submodule R⟦X⟧ M}
 /-- A finitely generated `R⟦X⟧`-submodule whose elements are killed by powers of `X` is finitely
 generated over `R`: it is spanned by the `X ^ i • x` with `x` among its generators and `i` below
 an exponent killing `x`. -/
-theorem fg_restrictScalars_of_fg {W : Submodule R⟦X⟧ M}
+theorem fg_restrictScalars_of_fg_of_forall_X_pow_smul_eq_zero {W : Submodule R⟦X⟧ M}
     (hk : ∀ w ∈ W, ∃ k : ℕ, (X ^ k : R⟦X⟧) • w = 0) (hW : W.FG) : (W.restrictScalars R).FG := by
   let : Module R[X] M := Module.compHom M (algebraMap R[X] R⟦X⟧)
   have : IsScalarTower R[X] R⟦X⟧ M := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
@@ -179,29 +179,24 @@ theorem fg_restrictScalars_of_fg {W : Submodule R⟦X⟧ M}
   let W' := W.restrictScalars R[X]
   have hW' : W'.FG := by
     obtain ⟨s, hs⟩ := hW
-    refine ⟨s, le_antisymm (Submodule.span_le.mpr ?_) ?_⟩
-    · intro x hx
-      -- Restriction of scalars retains the carrier, so use the power-series generating set.
+    let P := Submodule.span R[X] (s : Set M)
+    have hPW : P ≤ W' := Submodule.span_le.mpr fun x hx ↦ by
+      -- Restriction of scalars retains the carrier of the power-series submodule.
       change x ∈ W
       rw [← hs]
       exact Submodule.subset_span hx
-    · let P := Submodule.span R[X] (s : Set M)
-      have hP : ∀ w ∈ P.restrictScalars R, (X : R⟦X⟧) • w ∈ P.restrictScalars R := by
-        intro w hw
-        have h := P.smul_mem Polynomial.X hw
-        -- The polynomial action is restriction along the power-series algebra map.
-        change (algebraMap R[X] R⟦X⟧ Polynomial.X) • w ∈ P at h
-        simpa [algebraMap_apply'] using h
-      have hPW : P ≤ W' := Submodule.span_le.mpr fun x hx ↦ by
-        -- Restriction of scalars retains the carrier of the power-series submodule.
-        change x ∈ W
-        rw [← hs]
-        exact Submodule.subset_span hx
-      have hspan : W ≤ submoduleOfXSMulMem (W := P.restrictScalars R)
-          (fun w hw ↦ hk w (hPW hw)) hP := by
-        rw [← hs]
-        exact Submodule.span_le.mpr fun x hx ↦ Submodule.subset_span hx
-      exact hspan
+    refine ⟨s, le_antisymm hPW ?_⟩
+    have hP : ∀ w ∈ P.restrictScalars R, (X : R⟦X⟧) • w ∈ P.restrictScalars R := by
+      intro w hw
+      have h := P.smul_mem Polynomial.X hw
+      -- The polynomial action is restriction along the power-series algebra map.
+      change (algebraMap R[X] R⟦X⟧ Polynomial.X) • w ∈ P at h
+      simpa [algebraMap_apply'] using h
+    -- Both scalar restrictions retain their carriers; use power-series closure of `P`.
+    change W ≤ submoduleOfXSMulMem (W := P.restrictScalars R)
+      (fun w hw ↦ hk w (hPW hw)) hP
+    rw [← hs]
+    exact Submodule.span_le.mpr fun x hx ↦ Submodule.subset_span hx
   exact TauCeti.Algebra.fg_restrictScalars_of_forall_pow_smul_eq_zero
     (Polynomial.adjoin_X (R := R)) hW' (fun y hy ↦ by
       obtain ⟨k, hky⟩ := hk y hy
@@ -287,8 +282,7 @@ theorem koszulDiff_injective {k : ℕ} (hk : ∀ q : Q, (X ^ k : R⟦X⟧) • q
   set x : Module.End R⟦X⟧ (R⟦X⟧ ⊗[R] Q) := f.baseChange R⟦X⟧
   set y : Module.End R⟦X⟧ (R⟦X⟧ ⊗[R] Q) := (X : R⟦X⟧) • 1
   have hf (n : ℕ) (q : Q) : (f ^ n) q = (X ^ n : R⟦X⟧) • q := by
-    rw [← map_pow (Algebra.lsmul R R Q) (X : R⟦X⟧) n]
-    rfl
+    simp [f, ← map_pow]
   have hfk : f ^ k = 0 := LinearMap.ext fun q ↦ by simp [hf, hk]
   have hxk : x ^ k = 0 := by
     rw [← LinearMap.baseChange_pow, hfk, LinearMap.baseChange_zero]
