@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MilnorK.Homogeneous
 public import TauCeti.RingTheory.MilnorK.PolynomialFiltration.Basic
 public import TauCeti.RingTheory.MilnorK.RatFunc
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Data.List.OfFn
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
@@ -93,23 +94,34 @@ variable {F : Type*} [Field F] {π : F[X]} {d : ℕ}
 
 /-! ### Representatives of residue classes modulo `π` -/
 
+/-- The bridge between `F[X] ⧸ Ideal.span {π}`, on which the residues and sections are stated,
+and Mathlib's `AdjoinRoot π`, which carries the representatives modulo `π` and, for irreducible
+`π`, the field structure. The two rings are equal by definition of `AdjoinRoot`; this is the only
+place in the file where that identification is used, and every `AdjoinRoot` fact is read through
+`toAdjoinRoot` and `toAdjoinRoot_mk`. -/
+private def toAdjoinRoot (π : F[X]) : (F[X] ⧸ Ideal.span {π}) ≃+* AdjoinRoot π :=
+  RingEquiv.refl _
+
+private theorem toAdjoinRoot_mk (p : F[X]) :
+    toAdjoinRoot π (Ideal.Quotient.mk (Ideal.span {π}) p) = AdjoinRoot.mk π p :=
+  rfl
+
 /-- The representative `p %ₘ π` of a residue class `p` modulo a monic `π`: Mathlib's
-`AdjoinRoot.modByMonicHom`, read on `F[X] ⧸ Ideal.span {π}`, which is by definition
-`AdjoinRoot π`. -/
+`AdjoinRoot.modByMonicHom`, read through `toAdjoinRoot`. -/
 private def rep (hm : π.Monic) (x : F[X] ⧸ Ideal.span {π}) : F[X] :=
-  AdjoinRoot.modByMonicHom hm x
+  AdjoinRoot.modByMonicHom hm (toAdjoinRoot π x)
 
 private theorem rep_mk_eq (hm : π.Monic) (p : F[X]) :
-    rep hm (Ideal.Quotient.mk (Ideal.span {π}) p) = p %ₘ π :=
-  AdjoinRoot.modByMonicHom_mk hm p
+    rep hm (Ideal.Quotient.mk (Ideal.span {π}) p) = p %ₘ π := by
+  rw [rep, toAdjoinRoot_mk, AdjoinRoot.modByMonicHom_mk]
 
 private theorem mk_rep (hm : π.Monic) (x : F[X] ⧸ Ideal.span {π}) :
     Ideal.Quotient.mk (Ideal.span {π}) (rep hm x) = x :=
-  AdjoinRoot.mk_leftInverse hm x
+  (toAdjoinRoot π).injective (by rw [toAdjoinRoot_mk, rep, AdjoinRoot.mk_leftInverse hm])
 
 private theorem rep_add (hm : π.Monic) (x y : F[X] ⧸ Ideal.span {π}) :
-    rep hm (x + y) = rep hm x + rep hm y :=
-  map_add (AdjoinRoot.modByMonicHom hm) x y
+    rep hm (x + y) = rep hm x + rep hm y := by
+  simp only [rep, map_add]
 
 private theorem natDegree_rep_le (hm : π.Monic) (hd : π.natDegree = d + 1)
     (x : F[X] ⧸ Ideal.span {π}) : (rep hm x).natDegree ≤ d := by
@@ -127,8 +139,8 @@ private theorem rep_mk (hm : π.Monic) (hd : π.natDegree = d + 1) {p : F[X]}
 /-- The unit of `F(t)` given by the representative of a unit modulo `π`. -/
 private def repUnit (hm : π.Monic) (hd : π.natDegree = d + 1)
     (x : (F[X] ⧸ Ideal.span {π})ˣ) : (RatFunc F)ˣ :=
-  haveI : Nontrivial (F[X] ⧸ Ideal.span {π}) :=
-    AdjoinRoot.nontrivial π (natDegree_pos_iff_degree_pos.1 (by omega)).ne'
+  haveI : Nontrivial (F[X] ⧸ Ideal.span {π}) := Ideal.Quotient.nontrivial_iff.2
+    (Ideal.span_singleton_ne_top fun h ↦ by have := natDegree_eq_zero_of_isUnit h; omega)
   RatFunc.polyUnit (rep hm x) fun h ↦ x.ne_zero (by rw [← mk_rep hm x, h, map_zero])
 
 private theorem coe_repUnit (hm : π.Monic) (hd : π.natDegree = d + 1)
@@ -230,11 +242,6 @@ abbrev polynomialFiltrationGradedPiece (n d : ℕ) : Type _ :=
   polynomialFiltration F n (d + 1) ⧸
     (polynomialFiltration F n d).submoduleOf (polynomialFiltration F n (d + 1))
 
-/-- Membership in `Submodule.submoduleOf` is membership of the underlying element. -/
-private theorem mem_submoduleOf {p q : Submodule ℤ (MilnorK (RatFunc F))} {x : q} :
-    x ∈ p.submoduleOf q ↔ (x : MilnorK (RatFunc F)) ∈ p :=
-  Iff.rfl
-
 private theorem symbol_ofFn_append_mem (hm : π.Monic) (hd : π.natDegree = d + 1) {n : ℕ}
     (g : Fin n → (F[X] ⧸ Ideal.span {π})ˣ) :
     symbol (List.ofFn (fun i ↦ repUnit hm hd (g i)) ++ [RatFunc.polyUnit π hm.ne_zero]) ∈
@@ -267,7 +274,7 @@ private theorem sectionFun_mul (hm : π.Monic) (hd : π.natDegree = d + 1) {n : 
     rintro _ ⟨j, rfl⟩
     exact repUnit_mem hm hd _
   rw [sectionFun, sectionFun, sectionFun, ← Submodule.Quotient.mk_add, Submodule.Quotient.eq,
-    mem_submoduleOf]
+    Submodule.mem_submoduleOf]
   simp only [Submodule.coe_sub, Submodule.coe_add, hupd, List.ofFn_update, hab, List.append_assoc,
     List.cons_append, symbol_append_cons_mul]
   rw [add_sub_cancel_left]
@@ -292,7 +299,7 @@ private theorem sectionFun_of_add_eq_one (hm : π.Monic) (hd : π.natDegree = d 
       repUnit hm hd (g ⟨i + 1, hi⟩) = 1 := by
     rw [coe_repUnit, coe_repUnit, ← map_add, ← rep_add, h, ← map_one (Ideal.Quotient.mk _),
       rep_mk hm hd (by simp), map_one]
-  rw [sectionFun, Submodule.Quotient.mk_eq_zero, mem_submoduleOf]
+  rw [sectionFun, Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf]
   simp only [symbol_append,
     symbol_ofFn_eq_zero_of_add_eq_one (fun j ↦ repUnit hm hd (g j)) i hi hrep, zero_mul, zero_mem]
 
@@ -370,7 +377,8 @@ def polynomialFiltrationResidue (hi : Irreducible π) (hd : d < π.natDegree) (n
     fun x ↦ ratFuncResidue_mem_degree hi (polynomialFiltration_le_degree _ _ x.property)) (by
       rintro ⟨x, hx⟩ hx'
       ext
-      exact ratFuncResidue_eq_zero_of_mem_polynomialFiltration hi hd (mem_submoduleOf.1 hx'))
+      exact ratFuncResidue_eq_zero_of_mem_polynomialFiltration hi hd
+        (Submodule.mem_submoduleOf.1 hx'))
 
 @[simp]
 theorem coe_polynomialFiltrationResidue_mk (hi : Irreducible π) (hd : d < π.natDegree)
@@ -460,11 +468,11 @@ private theorem mk_symbol_mem_range_sumSection (n d : ℕ) {l : List (RatFunc F)
   have ha0 (i : Fin l.length) : a i ≠ 0 := by
     rintro h
     exact (l.get i).ne_zero (by rw [← hau, h, map_zero])
-  -- `F[X] ⧸ (π)` is `AdjoinRoot π`, a field, in which the class of `a i` is nonzero.
+  -- The class of `a i` is nonzero in the field `AdjoinRoot π`.
   have : Fact (Irreducible π) := ⟨hi⟩
-  have hg (i : Fin l.length) : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (a i)) :=
-    (isUnit_iff_ne_zero (G₀ := AdjoinRoot π)).2
-      (AdjoinRoot.mk_ne_zero_of_natDegree_lt hm (ha0 i) (by have := ha i; omega))
+  have hg (i : Fin l.length) : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (a i)) := by
+    rw [← isUnit_map_iff (toAdjoinRoot π), toAdjoinRoot_mk, isUnit_iff_ne_zero]
+    exact AdjoinRoot.mk_ne_zero_of_natDegree_lt hm (ha0 i) (by have := ha i; omega)
   let g (i : Fin l.length) : (F[X] ⧸ Ideal.span {π})ˣ := (hg i).unit
   refine ⟨DirectSum.lof ℤ _
     (fun π : {π : F[X] // π.Monic ∧ Irreducible π ∧ π.natDegree = d + 1} ↦
@@ -486,9 +494,10 @@ private theorem sumSection_surjective (n d : ℕ) : Function.Surjective (sumSect
     exact hz'
   refine (polynomialFiltration_succ n d).le.trans (sup_le ?_ (Submodule.span_le.2 ?_))
   · intro x hx
-    refine ⟨⟨x, polynomialFiltration_mono (n + 1) d.le_succ hx⟩, ?_, rfl⟩
+    have hx' := polynomialFiltration_mono (n + 1) d.le_succ hx
+    refine ⟨⟨x, hx'⟩, ?_, rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply,
-      (Submodule.Quotient.mk_eq_zero _).2 (mem_submoduleOf.2 hx)]
+      (Submodule.Quotient.mk_eq_zero _).2 ((Submodule.mem_submoduleOf (x := ⟨x, hx'⟩)).2 hx)]
     exact zero_mem _
   · rintro _ ⟨l, ⟨hl, hlu⟩, u, hu, rfl⟩
     have hmem : symbol (l ++ [u]) ∈ polynomialFiltration F (n + 1) (d + 1) :=

@@ -220,7 +220,7 @@ fields. -/
 private theorem residue_eq_cast {P Q : Place F (RatFunc F)} (h : P = Q) (x : P.integers)
     (hx : (x : RatFunc F) ∈ Q.integers) :
     IsLocalRing.residue Q.integers ⟨x, hx⟩ =
-      AlgEquiv.cast (R := F) (A := Place.ResidueField) h (IsLocalRing.residue P.integers x) := by
+      cast (congrArg Place.ResidueField h) (IsLocalRing.residue P.integers x) := by
   subst h
   rfl
 
@@ -229,15 +229,21 @@ private theorem residueFieldToQuotient_residue (hi : Irreducible π) (a : F[X])
     (ha : algebraMap F[X] (RatFunc F) a ∈ (adicOfIrreducible hi).valuation.valuationSubring) :
     residueFieldToQuotient hi (IsLocalRing.residue _ ⟨algebraMap F[X] (RatFunc F) a, ha⟩) =
       Ideal.Quotient.mk _ a := by
-  rw [residueFieldToQuotient, RingEquiv.trans_apply, residueFieldEquivValuationSubring_symm_residue,
-    AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_eq, adicOfIrreducibleResidueFieldEquiv_mk]
+  -- The only step not handled by `simp`: the place of `π` is `ofPrime` of its height-one prime,
+  -- so reduction at it is reduction at `ofPrime` followed by a cast of residue fields.
   have hx : ((algebraMap F[X] (ofPrime F (RatFunc F)
       (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hi)).integers a : RatFunc F)) =
       algebraMap F[X] (RatFunc F) a :=
     (IsScalarTower.algebraMap_apply F[X] _ (RatFunc F) a).symm
-  rw [algebraMap_residueField, ← residue_eq_cast (adicOfIrreducible_def hi).symm _
-    (by rw [hx, integers_def]; exact ha)]
-  exact congrArg _ (Subtype.ext hx.symm)
+  have key : IsLocalRing.residue (adicOfIrreducible hi).integers
+      ⟨algebraMap F[X] (RatFunc F) a, by rw [integers_def]; exact ha⟩ =
+      cast (congrArg Place.ResidueField (adicOfIrreducible_def hi).symm)
+        (algebraMap F[X] (ofPrime F (RatFunc F)
+          (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hi)).ResidueField a) := by
+    rw [algebraMap_residueField, ← residue_eq_cast (adicOfIrreducible_def hi).symm _
+      (by rw [hx, integers_def]; exact ha)]
+    exact congrArg _ (Subtype.ext hx.symm)
+  simpa [residueFieldToQuotient, AlgEquiv.symm_apply_eq] using key
 
 /-- The reduced unit part at `π` of a polynomial `a` prime to `π` is the class of `a` modulo
 `π`. -/
@@ -285,7 +291,7 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
     (t : (RatFunc F)ˣ) (ht : algebraMap F[X] (RatFunc F) π = t) :
     ratFuncResidue F hi (symbol (List.ofFn u ++ [t])) = symbol (List.ofFn g) := by
   have : Nontrivial (F[X] ⧸ Ideal.span {π}) :=
-    AdjoinRoot.nontrivial π (degree_pos_of_irreducible hi).ne'
+    Ideal.Quotient.nontrivial_iff.2 (Ideal.span_singleton_ne_top hi.not_isUnit)
   have hord (i : Fin n) : (adicOfIrreducible hi).valuation.ord (u i : RatFunc F) = 0 := by
     rw [Place.ord_valuation, ← hu]
     refine ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd hi fun h ↦ (g i).ne_zero ?_
