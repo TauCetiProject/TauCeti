@@ -18,12 +18,12 @@ The period can be any positive real number. These are estimates for periodic loo
 they do not assert invertibility of a differential operator on an entire cylinder.
 
 The weighted coefficient `S - δ J` is the end-operator perturbation occurring in Floer theory.
+The Sobolev realization is the existing `CircleSobolev.loopOperator`; the uniformity follows
+from operator-norm continuity and compactness.
 
 The file also records the parameter derivative of `ζ ↦ ζ' - S ν ζ` along a family of loops that
 is differentiable in the uniform norm (`TauCeti.CircleSobolev.hasDerivAt_loopOperator`): it is
 minus multiplication by the derivative of the loops.
-The Sobolev realization is the existing `CircleSobolev.loopOperator`; the uniformity follows
-from operator-norm continuity and compactness.
 
 ## References
 

@@ -79,9 +79,7 @@ theorem hasCompactResolvent_domainOperator_I_smul_loopOperator
 
 /-- **The asymptotic operator has an invertible shift.** If every `S_t` is infinitesimally
 symplectic, then `c₀ ι - A` is invertible from `H¹(F)` onto `H⁰(F)` for some real `c₀`, where
-`A = J₀ (d/dt - S_t)` and `ι : H¹(F) → H⁰(F)` is the inclusion. The real eigenvalues of the
-symmetric pencil `A x = c ι x` are countable, and off them `c ι - A` is minus the asymptotic
-operator of the loop `S - c J₀`, injective and Fredholm of index zero. No nondegeneracy of `S` is
+`A = J₀ (d/dt - S_t)` and `ι : H¹(F) → H⁰(F)` is the inclusion. No nondegeneracy of `S` is
 assumed: this is the invertible shift through which the spectral flow of a path of asymptotic
 operators on the common domain `H¹(F)` is defined. -/
 theorem exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator
@@ -90,6 +88,8 @@ theorem exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator
       I • loopOperator T S).IsInvertible := by
   set ι := (inclusion (E := F) zero_le_one).restrictScalars ℝ
   set B := I • loopOperator T S
+  -- The real eigenvalues of the symmetric pencil `A x = c ι x` are countable; off them `c ι - A`
+  -- is minus the asymptotic operator of the loop `S - c J₀`, injective and Fredholm of index zero.
   have hcount := ContinuousLinearMap.countable_setOf_exists_ne_zero_apply_eq_ofReal_smul
     (𝕜 := ℝ) (ι := ι) (B := B) (isCompactOperator_inclusion (E := F) zero_lt_one)
     (real_inner_I_smul_loopOperator_comm T S hS)

@@ -13,11 +13,16 @@ public import TauCeti.Geometry.Symplectic.ConleyZehnder.Crossing
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Crossing
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Algebra.Order.Group.Pointwise.Interval
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.Family
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
 import TauCeti.Geometry.Symplectic.ConleyZehnder.Homotopy
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ConleyZehnder
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
 # The regular-crossing formula for the asymptotic operators of periodic orbits
@@ -42,7 +47,9 @@ the Conley–Zehnder index of their propagators.
 
 * **Crossings are fixed vectors of the return maps.** The kernel of `A_μ` is the space of periodic
   solutions of `ζ' = S μ t ζ`, identified with the fixed vectors of `Ψ_μ(1)` by evaluation at `0`
-  (`TauCeti.CircleSobolev.kerLoopOperatorEquiv`), and every `A_μ` has an invertible real shift
+  (`TauCeti.CircleSobolev.kerLoopOperatorEquiv`, and
+  `TauCeti.CircleSobolev.ker_I_smul_loopOperator_eq_bot_iff`), and every `A_μ` has an invertible
+  real shift
   `c ι - A_μ` (`TauCeti.CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator`).
 * **The two crossing forms agree up to sign.** The parameter derivative of `A_μ` is
   `-J₀ ∂_μ S μ` (`TauCeti.CircleSobolev.hasDerivAt_loopOperator`), so the spectral crossing form
@@ -106,62 +113,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
 
-omit [FiniteDimensional ℂ F] in
-/-- Multiplying an operator into `H⁰(F)` by `I` does not change its kernel. -/
-private theorem ker_I_smul (L : CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) :
-    (I • L).ker = L.ker := by
-  ext x
-  simp
-
-omit [FiniteDimensional ℂ F] in
-/-- The kernel of `1 - f` is the space of fixed vectors of `f`. -/
-private theorem ker_one_sub_eq_eigenspace (f : F →ₗ[ℝ] F) :
-    LinearMap.ker (1 - f) = End.eigenspace f 1 := by
-  ext v
-  simp [sub_eq_zero, eq_comm (a := v)]
-
-section Family
-
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-
-omit [FiniteDimensional ℂ F] in
-/-- A differentiable family of loops is continuous. -/
-private theorem continuous_of_hasDerivAt {S S' : ℝ → C(AddCircle (1 : ℝ), X)}
-    (hd : ∀ μ, HasDerivAt S (S' μ) μ) : Continuous S :=
-  -- `hd` is stated with the compact-open instances of `C(AddCircle 1, X)`; `exact` matches them
-  -- with the normed instances `HasDerivAt.continuousAt` asks for.
-  continuous_iff_continuousAt.2 fun ν ↦ by
-    exact HasDerivAt.continuousAt (F := C(AddCircle (1 : ℝ), X)) (hd ν)
-
-omit [FiniteDimensional ℂ F] [NormedSpace ℝ X] in
-/-- A continuous family of loops, read on the real line, is jointly continuous. -/
-private theorem continuous_uncurry_apply_coe {S : ℝ → C(AddCircle (1 : ℝ), X)}
-    (h : Continuous S) : Continuous (uncurry fun (ν r : ℝ) ↦ S ν r) :=
-  continuous_eval.comp ((h.comp continuous_fst).prodMk ((AddCircle.continuous_mk' 1).comp
-    continuous_snd))
-
-omit [FiniteDimensional ℂ F] in
-/-- A family of loops differentiable in the uniform norm is differentiable at every point. -/
-private theorem hasDerivAt_apply_coe {S S' : ℝ → C(AddCircle (1 : ℝ), X)}
-    (hd : ∀ μ, HasDerivAt S (S' μ) μ) (ν r : ℝ) :
-    HasDerivAt (fun ν ↦ S ν r) (S' ν r) ν := by
-  -- As in `continuous_of_hasDerivAt`, `by exact` matches the instances of `hd` with the normed
-  -- ones of `HasFDerivAt.comp_hasDerivAt`.
-  have h := ((ContinuousMap.evalCLM (R := ℝ) (M := X) (r : AddCircle (1 : ℝ))).hasFDerivAt
-    (x := S ν)).comp_hasDerivAt (f := S) ν (by exact hd ν)
-  exact h
-
-end Family
-
-/-- The asymptotic operator of a loop is injective exactly when the return map of its propagator
-has no fixed vector. -/
-private theorem ker_I_smul_loopOperator_eq_bot_iff (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) :
-    (I • CircleSobolev.loopOperator 1 S).ker = ⊥ ↔
-      ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  rw [ker_I_smul, End.hasEigenvalue_iff, not_not, ← ker_one_sub_eq_eigenspace,
-    ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-  exact (CircleSobolev.kerLoopOperatorEquiv 1 S).subsingleton_congr
-
 /-- **The crossing form of the asymptotic operators as an integral.** For a loop `S'` and
 `a ∈ H¹`, with continuous representative `ζ`, the real `H⁰` inner product of `-J₀ S' a` with `a` is
 `∫₀¹ ω₀(ζ, S' t ζ) dt`, for `ω₀ = Im ⟪·, ·⟫`. -/
@@ -175,10 +126,7 @@ private theorem real_inner_neg_I_smul_mulLoop_inclusion
   rw [neg_apply, smul_apply,
     CircleSobolev.mulLoop_apply, ContinuousLinearMap.coe_restrictScalars',
     ← CircleSobolev.ofContinuousMap_toContinuousMap 1 (by norm_num) a, ← map_smul, ← map_neg,
-    CircleSobolev.real_inner_ofContinuousMap,
-    show (AddCircle.haarAddCircle : MeasureTheory.Measure (AddCircle (1 : ℝ))) =
-      MeasureTheory.volume by
-        rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul],
+    CircleSobolev.real_inner_ofContinuousMap, UnitAddCircle.haarAddCircle_eq_volume,
     ← AddCircle.intervalIntegral_preimage 1 0, zero_add]
   -- Pointwise, `Re ⟪-i w, z⟫ = Im ⟪z, w⟫`.
   refine intervalIntegral.integral_congr fun r _ ↦ ?_
@@ -212,12 +160,12 @@ theorem equivalent_domainCrossingForm_I_smul_loopOperator_neg_crossingForm
   set L := CircleSobolev.loopOperator 1 (S μ)
   -- The kernel of `A_μ` is the space of fixed vectors of the return map.
   let e : (I • L).ker ≃ₗ[ℝ] End.eigenspace (Ψ : F →ₗ[ℝ] F) 1 :=
-    ((LinearEquiv.ofEq _ _ (ker_I_smul L)).trans
+    ((LinearEquiv.ofEq _ _ (ContinuousLinearMap.ker_I_smul L)).trans
       (CircleSobolev.kerLoopOperatorEquiv 1 (S μ))).trans
-      (LinearEquiv.ofEq _ _ (ker_one_sub_eq_eigenspace _))
+      (LinearEquiv.ofEq _ _ (End.ker_one_sub_eq_eigenspace_one _))
   refine ⟨⟨e, fun x ↦ ?_⟩⟩
   obtain ⟨a, ha⟩ := x
-  have hLa : a ∈ L.ker := by rwa [← ker_I_smul L]
+  have hLa : a ∈ L.ker := by rwa [← ContinuousLinearMap.ker_I_smul L]
   set ζ := CircleSobolev.toContinuousMap 1 (s := 1) (by norm_num) a
   have he : (e ⟨a, ha⟩ : F) = ζ 0 := CircleSobolev.coe_kerLoopOperatorEquiv_apply 1 (S μ) _
   set v := ζ 0
@@ -233,14 +181,17 @@ theorem equivalent_domainCrossingForm_I_smul_loopOperator_neg_crossingForm
     simpa [ω, imInnerSymplecticForm_apply] using hS r u w
   have key := apply_deriv_dysonSeriesLeft_apply_eq_integral_symplecticForm (ω := ω)
     (S := fun ν r ↦ S ν r) (S' := fun ν r ↦ S' ν r)
-    (continuous_uncurry_apply_coe (continuous_of_hasDerivAt hd))
-    (continuous_uncurry_apply_coe hS') (hasDerivAt_apply_coe hd) hskew hv
+    (AddCircle.continuous_uncurry_apply_coe
+      (ContinuousMap.continuous_of_forall_hasDerivAt hd))
+    (AddCircle.continuous_uncurry_apply_coe hS')
+    (fun ν r ↦ ContinuousMap.hasDerivAt_apply (hd ν) (r : AddCircle (1 : ℝ))) hskew hv
   -- The crossing form of the operators at `a`, by Parseval's identity.
   have hinner := real_inner_neg_I_smul_mulLoop_inclusion S' μ a
-  have he' : ((e : _ ≃ₗ[ℝ] _).toFun ⟨a, ha⟩ : F) = v := he
-  rw [ContinuousLinearMap.domainCrossingForm_apply, hinner]
+  -- The isometry field states the comparison through `e.toFun`; `LinearEquiv.toFun_eq_coe` turns
+  -- it into the coercion of `e`, which `he` evaluates.
+  rw [ContinuousLinearMap.domainCrossingForm_apply, hinner, LinearEquiv.toFun_eq_coe]
   calc _ = ω v (Ψ' v) := by
-        simp only [neg_apply, SymplecticForm.crossingForm_apply, he']
+        simp only [neg_apply, SymplecticForm.crossingForm_apply, he]
         exact ω.isAlt.neg_eq _ _
     _ = _ := by
         refine key.trans (intervalIntegral.integral_congr fun r _ ↦ ?_)
@@ -294,7 +245,8 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_finsum
     (fun μ hμ ↦ CircleSobolev.real_inner_I_smul_loopOperator_comm 1 (S μ) (hS μ hμ))
     (fun μ hμ ↦
       CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator 1 (hS μ hμ))
-    ((ker_I_smul_loopOperator_eq_bot_iff _).2 ha) ((ker_I_smul_loopOperator_eq_bot_iff _).2 hb)
+    ((CircleSobolev.ker_I_smul_loopOperator_eq_bot_iff 1 _).2 ha)
+    ((CircleSobolev.ker_I_smul_loopOperator_eq_bot_iff 1 _).2 hb)
     (fun μ _ _ ↦ hderiv μ) fun μ hμ hk ↦ ?_]
   · -- The spectral crossing form is minus the Conley–Zehnder crossing form.
     refine finsum_mem_congr rfl fun μ hμ ↦ ?_
@@ -302,32 +254,7 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_finsum
   · obtain ⟨e⟩ := hequiv μ hμ
     refine e.nondegenerate_iff.2 ((QuadraticMap.nondegenerate_neg _).2 (hreg μ hμ ?_))
     by_contra h
-    exact hk ((ker_I_smul_loopOperator_eq_bot_iff _).2 h)
-
-/-- The affine reparametrization `s ↦ a + s (b - a)` maps `(0, 1)` onto `(a, b)`. -/
-private theorem bijOn_add_mul_sub_Ioo {a b : ℝ} (hab : a < b) :
-    BijOn (fun s : ℝ ↦ a + s * (b - a)) (Ioo 0 1) (Ioo a b) := by
-  have hd : 0 < b - a := sub_pos.2 hab
-  refine ⟨fun s hs ↦ ⟨?_, ?_⟩, fun s _ s' _ h ↦ ?_,
-    fun μ hμ ↦ ⟨(μ - a) / (b - a), ⟨?_, ?_⟩, ?_⟩⟩
-  · nlinarith [hs.1]
-  · nlinarith [hs.2]
-  · exact mul_right_cancel₀ hd.ne' (add_left_cancel h)
-  · exact div_pos (sub_pos.2 hμ.1) hd
-  · exact (div_lt_one hd).2 (by linarith [hμ.2])
-  · simp [div_mul_cancel₀ _ hd.ne']
-
-omit [FiniteDimensional ℂ F] in
-/-- Away from the crossings the crossing form has signature `0`. -/
-private theorem sigPos_sub_sigNeg_crossingForm_eq_zero (ω : SymplecticForm F) {A : F →L[ℝ] F}
-    (hA : ¬ End.HasEigenvalue (A : F →ₗ[ℝ] F) 1) (A' : F →L[ℝ] F) :
-    (sigPos (ω.crossingForm (A : F →ₗ[ℝ] F) (A' : F →ₗ[ℝ] F)) : ℤ) -
-      sigNeg (ω.crossingForm (A : F →ₗ[ℝ] F) (A' : F →ₗ[ℝ] F)) = 0 := by
-  have h0 : finrank ℝ (End.eigenspace (A : F →ₗ[ℝ] F) 1) = 0 := by
-    rw [End.hasEigenvalue_iff, not_not] at hA
-    rw [hA, finrank_bot]
-  rw [QuadraticForm.sigPos_eq_zero_of_finrank_eq_zero _ h0,
-    QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ h0, Nat.cast_zero, sub_zero]
+    exact hk ((CircleSobolev.ker_I_smul_loopOperator_eq_bot_iff 1 _).2 h)
 
 /-- The return maps of a `C¹` family of loops are differentiable in the parameter. -/
 private theorem hasDerivAt_dysonSeriesLeft_one {S S' : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
@@ -335,28 +262,11 @@ private theorem hasDerivAt_dysonSeriesLeft_one {S S' : ℝ → C(AddCircle (1 : 
     HasDerivAt (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1)
       (deriv (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1) μ) μ :=
   (hasDerivAt_dysonSeriesLeft_parameter (p := fun ν r ↦ S ν r) (p' := fun ν r ↦ S' ν r)
-    (continuous_uncurry_apply_coe (continuous_of_hasDerivAt hd))
-    (continuous_uncurry_apply_coe hS') (hasDerivAt_apply_coe hd) μ 1).differentiableAt.hasDerivAt
-
-omit [FiniteDimensional ℂ F] in
-/-- Scaling the derivative scales the crossing form. -/
-private theorem crossingForm_smul_eq (ω : SymplecticForm F) (A A' : F →L[ℝ] F) (c : ℝ) :
-    ω.crossingForm (A : F →ₗ[ℝ] F) ((c • A' : F →L[ℝ] F) : F →ₗ[ℝ] F) =
-      c • ω.crossingForm (A : F →ₗ[ℝ] F) (A' : F →ₗ[ℝ] F) := by
-  ext v
-  simp [SymplecticForm.crossingForm_apply]
-
-omit [FiniteDimensional ℂ F] in
-/-- Scaling the derivative by a positive number does not change the signature of the crossing
-form. -/
-private theorem sigPos_sub_sigNeg_crossingForm_smul (ω : SymplecticForm F) (A A' : F →L[ℝ] F)
-    {c : ℝ} (hc : 0 < c) :
-    (sigPos (ω.crossingForm (A : F →ₗ[ℝ] F) ((c • A' : F →L[ℝ] F) : F →ₗ[ℝ] F)) : ℤ) -
-        sigNeg (ω.crossingForm (A : F →ₗ[ℝ] F) ((c • A' : F →L[ℝ] F) : F →ₗ[ℝ] F)) =
-      (sigPos (ω.crossingForm (A : F →ₗ[ℝ] F) (A' : F →ₗ[ℝ] F)) : ℤ) -
-        sigNeg (ω.crossingForm (A : F →ₗ[ℝ] F) (A' : F →ₗ[ℝ] F)) := by
-  rw [crossingForm_smul_eq, QuadraticForm.sigPos_smul_of_pos _ hc,
-    QuadraticForm.sigNeg_smul_of_pos _ hc]
+    (AddCircle.continuous_uncurry_apply_coe
+      (ContinuousMap.continuous_of_forall_hasDerivAt hd))
+    (AddCircle.continuous_uncurry_apply_coe hS')
+    (fun ν r ↦ ContinuousMap.hasDerivAt_apply (hd ν) (r : AddCircle (1 : ℝ))) μ
+    1).differentiableAt.hasDerivAt
 
 /-- **The spectral flow of the asymptotic operators is the Conley–Zehnder index of the return
 maps.** Under the hypotheses of `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_finsum`,
@@ -393,22 +303,31 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex
       sigNeg ((imInnerSymplecticForm F).crossingForm
         ((dysonSeriesLeft (fun r : ℝ ↦ S μ r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F)
         ((deriv (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1) μ : F →L[ℝ] F) : F →ₗ[ℝ] F))
-  have hcd (s : ℝ) : HasDerivAt (fun s : ℝ ↦ a + s * (b - a)) (b - a) s :=
-    (((hasDerivAt_id' s).mul_const (b - a)).const_add a).congr_deriv (one_mul _)
-  have hbij := bijOn_add_mul_sub_Ioo hab
   have hend (μ : ℝ) (hμ : ¬ End.HasEigenvalue
       ((dysonSeriesLeft (fun r : ℝ ↦ S μ r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) : Γ μ = 0 :=
-    sigPos_sub_sigNeg_crossingForm_eq_zero _ hμ _
-  -- Along the segment, the derivative of the return maps is `b - a` times that in the parameter.
-  have hscale (s : ℝ) : _ = Γ (a + s * (b - a)) :=
-    sigPos_sub_sigNeg_crossingForm_smul _ _ _ hd'
+    SymplecticForm.sigPos_sub_sigNeg_crossingForm_eq_zero _ hμ _
+  -- Along the segment the derivative of the return maps is scaled by `b - a`, keeping signatures.
+  have hscale (s : ℝ) :
+      (sigPos ((imInnerSymplecticForm F).crossingForm
+          ((dysonSeriesLeft (fun r : ℝ ↦ S (a + s * (b - a)) r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F)
+          (((b - a) • deriv (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1) (a + s * (b - a)) :
+            F →L[ℝ] F) : F →ₗ[ℝ] F)) : ℤ) -
+        sigNeg ((imInnerSymplecticForm F).crossingForm
+          ((dysonSeriesLeft (fun r : ℝ ↦ S (a + s * (b - a)) r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F)
+          (((b - a) • deriv (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1) (a + s * (b - a)) :
+            F →L[ℝ] F) : F →ₗ[ℝ] F)) =
+      Γ (a + s * (b - a)) := by
+    rw [ContinuousLinearMap.toLinearMap_smul,
+      SymplecticForm.sigPos_crossingForm_smul_of_pos _ _ _ hd',
+      SymplecticForm.sigNeg_crossingForm_smul_of_pos _ _ _ hd']
   have hsum : ∑ᶠ s ∈ Ioo (0 : ℝ) 1, Γ (a + s * (b - a)) = ∑ᶠ μ ∈ Ioo a b, Γ μ :=
-    finsum_mem_eq_of_bijOn _ hbij fun _ _ ↦ rfl
+    finsum_mem_eq_of_bijOn _ (bijOn_add_mul_sub_Ioo hab) fun _ _ ↦ rfl
   rw [(imInnerSymplecticForm F).conleyZehnderIndex_eq_neg_crossingForm_add_finsum R hR
       (f := fun s ↦ dysonSeriesLeft (fun r : ℝ ↦ S (a + s * (b - a)) r) 1)
       (f' := fun s ↦ (b - a) • deriv (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1)
         (a + s * (b - a))) hRf
-      (fun s _ _ ↦ ((hasDerivAt_dysonSeriesLeft_one hd hS' _).scomp s (hcd s)).hasDerivWithinAt)
+      (fun s _ _ ↦ ((hasDerivAt_dysonSeriesLeft_one hd hS' _).scomp s
+        ((hasDerivAt_mul_const (b - a)).const_add a)).hasDerivWithinAt)
       fun s hs hE ↦ ?_,
     domainSpectralFlow_I_smul_loopOperator_eq_finsum hS hd hS' hab.le ha hb hreg]
   · simp only [hscale]
@@ -417,12 +336,13 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex
     simp_rw [← finsum_neg_distrib]
     exact congrArg _ (finsum_congr fun μ ↦ finsum_congr fun _ ↦ by simp only [Γ]; ring)
   · -- Every crossing is interior and regular.
-    rw [crossingForm_smul_eq, QuadraticMap.nondegenerate_smul_iff (IsUnit.mk0 _ hd'.ne')]
+    rw [ContinuousLinearMap.toLinearMap_smul, SymplecticForm.crossingForm_smul,
+      QuadraticMap.nondegenerate_smul_iff (IsUnit.mk0 _ hd'.ne')]
     rcases hs.1.eq_or_lt with rfl | hs₀
     · exact absurd (by simpa using hE) ha
     rcases hs.2.eq_or_lt with rfl | hs₁
     · exact absurd (by simpa using hE) hb
-    exact hreg _ (hbij.mapsTo ⟨hs₀, hs₁⟩) hE
+    exact hreg _ ((bijOn_add_mul_sub_Ioo hab).mapsTo ⟨hs₀, hs₁⟩) hE
 
 /-- **The spectral flow of the asymptotic operators is a Conley–Zehnder difference.** Under the
 hypotheses of `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_finsum`, let `Ψ₀` and `Ψ₁`
@@ -458,36 +378,15 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub
       Ioo_self, finsum_mem_empty, (imInnerSymplecticForm F).conleyZehnderIndex_congr Ψ₀ Ψ₁ hΨ₀
         fun t ↦ by rw [h₀, h₁]]
     simp
-  set ω := imInnerSymplecticForm F
   -- The square of propagators along the segment of parameters from `a` to `b`.
-  have hmem (s : unitInterval) : a + s * (b - a) ∈ Icc a b :=
-    ⟨by nlinarith [unitInterval.nonneg s], by nlinarith [unitInterval.le_one s]⟩
-  have hSc : Continuous (uncurry fun (ν r : ℝ) ↦ S ν r) :=
-    continuous_uncurry_apply_coe (continuous_of_hasDerivAt hd)
-  let G : C(unitInterval × unitInterval, F →L[ℝ] F) :=
-    ⟨fun p ↦ dysonSeriesLeft (fun r : ℝ ↦ S (a + p.1 * (b - a)) r) p.2,
-      (continuous_parametric_dysonSeriesLeft (p := fun ε r ↦ S ε r) hSc).comp
-        ((continuous_const.add ((continuous_subtypeVal.comp continuous_fst).mul
-          continuous_const)).prodMk (continuous_subtypeVal.comp continuous_snd))⟩
-  have hG (p : unitInterval × unitInterval) (u v : F) : ω (G p u) (G p v) = ω u v := by
-    change ω (dysonSeriesLeft (fun r : ℝ ↦ S (a + p.1 * (b - a)) r) p.2 u)
-      (dysonSeriesLeft (fun r : ℝ ↦ S (a + p.1 * (b - a)) r) p.2 v) = ω u v
-    have hB (u w : F) : ω.toBilinForm.toContinuousBilinearMap u w = ω u w :=
-      LinearMap.toContinuousBilinearMap_apply _ _ _
-    simpa only [hB] using apply_dysonSeriesLeft_apply_dysonSeriesLeft
-      (AddCircle.continuous_comp_coe (S (a + p.1 * (b - a))))
-      ω.toBilinForm.toContinuousBilinearMap (fun r u w ↦ by
-        simpa only [hB, ω, imInnerSymplecticForm_apply] using hS _ (hmem p.1) r u w) p.2 u v
-  -- Its edge at time `1`, the path of return maps.
-  let R : Path B₀ B₁ :=
-    { toFun := fun s ↦ G (s, 1)
-      continuous_toFun := G.continuous.comp (continuous_id.prodMk continuous_const)
-      source' := by simpa [G] using (h₀ 1).symm
-      target' := by simpa [G] using (h₁ 1).symm }
-  rw [ω.conleyZehnderIndex_eq_add_of_forall_eq_one Ψ₀ Ψ₁ R G hG (fun t ↦ by simp [G, h₀])
-      (fun t ↦ by simp [G, h₁]) (fun s ↦ rfl) fun s ↦ dysonSeriesLeft_zero _,
-    add_sub_cancel_left]
-  exact domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex hS hd hS' hab ha hb hreg R _
-    fun s ↦ rfl
+  obtain ⟨R, hR, hRf, h⟩ := exists_conleyZehnderIndex_sub_conleyZehnderIndex_eq
+    (ω := imInnerSymplecticForm F) (p := fun ν r ↦ S ν r)
+    (AddCircle.continuous_uncurry_apply_coe
+      (ContinuousMap.continuous_of_forall_hasDerivAt hd)) hab.le
+    (fun ε hε r u w ↦ by simpa only [imInnerSymplecticForm_apply] using hS ε hε r u w)
+    Ψ₀ Ψ₁ hΨ₀ hΨ₁ h₀ h₁
+  rw [h]
+  exact domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex hS hd hS' hab ha hb hreg R hR
+    hRf
 
 end TauCeti.Floer
