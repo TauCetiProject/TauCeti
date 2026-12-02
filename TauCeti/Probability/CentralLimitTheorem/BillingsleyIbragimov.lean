@@ -162,19 +162,6 @@ private lemma lintegral_sq_sup_nnnorm_inv_sqrt_mul_le {X : ℕ → Ω → ℝ}
 
 /-! ### The Billingsley–Ibragimov theorem -/
 
-/-- A martingale difference sequence `X` divided by `√n` in row `n` is a martingale difference
-array with rows of length `n`. -/
-private lemma isMartingaleDiffArray_inv_sqrt_mul {ℱ : Filtration ℕ m₀} {X : ℕ → Ω → ℝ}
-    (hadapt : ∀ j, StronglyMeasurable[ℱ (j + 1)] (X j)) (hint : ∀ j, Integrable (X j) μ)
-    (hmds : ∀ j, μ[X j | ℱ j] =ᵐ[μ] 0) :
-    IsMartingaleDiffArray μ (fun _ ↦ ℱ) (fun n ↦ n) fun n j ω ↦ (√n)⁻¹ * X j ω where
-  stronglyMeasurable n j _ := (hadapt j).const_mul _
-  integrable n j _ := (hint j).const_mul _
-  condExp_eq_zero n j _ := by
-    have hsmul : (fun ω ↦ (√n)⁻¹ * X j ω) = (√n)⁻¹ • X j := funext fun ω ↦ (smul_eq_mul _ _).symm
-    filter_upwards [condExp_smul (μ := μ) (√n)⁻¹ (X j) (ℱ j), hmds j] with ω h₁ h₂
-    rw [hsmul, h₁, Pi.smul_apply, h₂, Pi.zero_apply, smul_zero]
-
 /-- **The Billingsley–Ibragimov central limit theorem.** Let `X j` be `ℱ (j + 1)`-measurable with
 `E[X j | ℱ j] = 0` for every `j`, and `X 0` square integrable. If the one-sided shift of `ℕ → ℝ`
 is ergodic for the path law of `X` (so that `X` is stationary and ergodic), then
@@ -192,8 +179,8 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_of_ergodic [IsProbabilityMeasure 
   have hid (j : ℕ) : IdentDistrib (X j) (X 0) μ μ :=
     identDistrib_of_measurePreserving_shift (fun i ↦ (hmeas i).aemeasurable)
       herg.toMeasurePreserving j
-  have hY := isMartingaleDiffArray_inv_sqrt_mul hadapt
-    (fun j ↦ ((hid j).symm.memLp_snd hL2).integrable one_le_two) hmds
+  have hY := isMartingaleDiffArray_const_mul hadapt
+    (fun j ↦ ((hid j).symm.memLp_snd hL2).integrable one_le_two) hmds (fun n ↦ n) fun n ↦ (√n)⁻¹
   have hV := ae_tendsto_inv_mul_sum_sq hmeas hL2 herg
   -- The hypotheses of McLeish's theorem: the row maxima, bounded in `L²` and tending to `0`, and
   -- the sums of squares, which are the averages `n⁻¹ ∑_{j < n} (X j) ^ 2`.
