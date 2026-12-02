@@ -468,6 +468,19 @@ theorem signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne
     hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r = 0 :=
   dite_eq_right hpqr
 
+/-- Along a diagonal coefficient `Δ(p, q, r)`, which vanishes unless `ind p = ind q + ind r`, the
+sign `(-1) ^ (ind q + ind r)` is `(-1) ^ ind p`. -/
+theorem neg_one_pow_add_mul_signedMorseDiagonalCoeff (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂) :
+    (-1 : ℤ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) *
+        hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r =
+      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ p *
+        hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r := by
+  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r
+  · rw [h]
+  · rw [signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne h, mul_zero, mul_zero]
+
 /-- **Reversing orientations changes the signs of the coefficients.** Reversing the orientations of
 `𝔬₀`, `𝔬₁` and `𝔬₂` at the critical points of `S₀`, `S₁` and `S₂` multiplies the coefficient of
 `q ⊗ r` in the image of `p` by `-1` for `p ∈ S₀`, by `-1` for `q ∈ S₁` and by `-1` for
