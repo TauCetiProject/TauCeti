@@ -28,9 +28,9 @@ ring of characteristic two these are the `A∞` relations of a bimodule: every K
 `±1`, hence `1`. They are the type `AA` bimodules of bordered Heegaard Floer homology over `𝔽₂`,
 such as the bimodule `CFAA` of a three-manifold with two parametrized boundary components. The
 generic `A∞` bimodules of Tau Ceti (`TauCeti.AInfinityBimodule`) are `ℤ`-graded with operations of
-degree `1 - i - j`, which an ungraded differential cannot carry; this file is their ungraded,
-characteristic-free specialization, in the same way as `TauCeti.UngradedAInfinityRightModule`
-specializes `TauCeti.AInfinityRightModule`.
+degree `1 - i - j`, which an ungraded differential cannot carry; this file is their ungraded
+analogue, whose relations agree with the `A∞` relations in characteristic two. No comparison map
+from `TauCeti.AInfinityBimodule` is constructed here.
 
 The terms of the relation that do not compose two operations are those of the relations of the
 one-sided modules: with the left inputs fixed, the operations form a family of multilinear maps
@@ -41,9 +41,11 @@ composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
 
 * **Forgetting the left action.** The operations with no left input, `m_{0,1,j}`, form an `A∞`
   right module over `A` (`TauCeti.UngradedAInfinityBimodule.toRightModule`): the relations with
-  `i = 0` are those of a right module. In particular the box tensor product of a type `AA`
-  bimodule with a type `D` structure over `A` has the differential of
-  `TauCeti.TypeDStructure.typeABoxDifferential`.
+  `i = 0` are those of a right module
+  (`TauCeti.ungradedBimoduleStasheffComp_zero_left`). In particular, forgetting the left action,
+  the box tensor product of the underlying right module with a type `D` structure over `A` is
+  available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
+  bimodule itself, with its residual left action, is not constructed here.
 * **Differential bimodules.** A `(B, A)`-bimodule `M` with a square-zero map `dM` satisfying the
   Leibniz rules `dM (b • m) = b • dM m + dB b • m` and `dM (m • a) = dM m • a + m • dA a` is an
   `A∞` bimodule over a ring of characteristic two, with `m_{0,1,0} = dM`, `m_{1,1,0}` and
@@ -53,9 +55,9 @@ composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
   and their commutation, and the others hold trivially. In particular an ungraded differential
   algebra is an `A∞` bimodule over itself
   (`TauCeti.IsUngradedDGAlgebra.toUngradedAInfinityBimodule`), the identity type `AA` bimodule.
-  Its right module is the differential module of
-  `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`
-  (`TauCeti.IsUngradedDGRightModule.toRightModule_toUngradedAInfinityBimodule`).
+  The operations with no left input are those of the differential right module
+  `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`, so its right module is that
+  module (`TauCeti.IsUngradedDGRightModule.toRightModule_toUngradedAInfinityBimodule`).
 
 ## Main definitions
 
@@ -131,6 +133,32 @@ theorem ungradedBimoduleLeftFamily_apply (j : ℕ) (a : Fin j → A) (n : ℕ) (
     ungradedBimoduleLeftFamily act j a n b = act n j b a :=
   (rfl)
 
+/-- With no left inputs, the composite terms of the bimodule relation are those of the right-module
+relation of the operations `m_{0,1,j}`. -/
+theorem ungradedBimoduleStasheffComp_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleStasheffComp act 0 j b a m =
+      ungradedStasheffComp (fun n => act 0 n b) j a m := by
+  rw [ungradedBimoduleStasheffComp_def, Fin.sum_univ_one, ungradedStasheffComp_def]
+  -- The two sides differ only in their empty tuples of left inputs, which `congr!` identifies
+  -- as elements of the subsingleton `Fin 0 → B`.
+  congr!
+
+/-- With no left inputs, the bimodule relation is the right-module relation of the operations
+`m_{0,1,j}`: the differential and product terms in the left inputs are empty sums. -/
+private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (j : ℕ)
+    (b : Fin 0 → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleStasheffComp act 0 j b a m +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily act j a) dB 0 b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily act j a) 0 b m +
+        ungradedStasheffDiff (fun n => act 0 n b) dA j a m +
+        ungradedStasheffMul (fun n => act 0 n b) j a m =
+      ungradedStasheffComp (fun n => act 0 n b) j a m +
+        ungradedStasheffDiff (fun n => act 0 n b) dA j a m +
+        ungradedStasheffMul (fun n => act 0 n b) j a m := by
+  rw [ungradedBimoduleStasheffComp_zero_left, ungradedStasheffMul_zero_apply, add_zero,
+    ungradedStasheffDiff_def (ungradedBimoduleLeftFamily act j a), Fin.sum_univ_zero,
+    LinearMap.zero_apply, add_zero]
+
 end Stasheff
 
 /-- An **ungraded `A∞` bimodule** `_B M_A`, left over the algebra `B` with differential `dB` and
@@ -166,14 +194,9 @@ input form an `A∞` right module over `A`. The relations with no left input are
 module, the terms in the left inputs being empty sums. -/
 noncomputable def toRightModule : UngradedAInfinityRightModule dA M where
   act n := Mm.act 0 n Fin.elim0
-  stasheff n a m := by
-    have h := Mm.stasheff 0 n Fin.elim0 a m
-    simp only [ungradedStasheffDiff_apply, Fin.sum_univ_zero, ungradedStasheffMul_zero_apply,
-      add_zero, ungradedBimoduleStasheffComp_def] at h
-    rw [← h, ungradedStasheffComp_def, ungradedStasheffDiff_apply, Fin.sum_univ_one]
-    -- The two sides differ only in their empty tuples of left inputs, which `congr!` identifies
-    -- as elements of the subsingleton `Fin 0 → B`.
-    congr!
+  stasheff n a m :=
+    (ungradedBimoduleStasheff_zero_left Mm.act dB dA n Fin.elim0 a m).symm.trans
+      (Mm.stasheff 0 n Fin.elim0 a m)
 
 /-- The operations of the underlying right module are the operations with no left input. -/
 @[simp]
@@ -244,111 +267,120 @@ end UngradedAInfinityBimodule
 namespace IsUngradedDGRightModule
 
 variable [Module B M] [IsScalarTower R B M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  {dB : B →ₗ[R] B} {dA : A →ₗ[R] A} {dM : M →ₗ[R] M}
 
-/-- The operations of a differential bimodule: `m_{0,1,0} = dM`, `m_{1,1,0}` is the left action,
-`m_{0,1,1}` is the right action, and all other operations vanish. -/
-private noncomputable def dgBimoduleAct (dM : M →ₗ[R] M) :
+/-- The operations of a differential bimodule: the operations `m_{0,1,j}` with no left input are
+those of the differential right module `toUngradedAInfinityRightModule` (`dM`, the right action,
+and zero), `m_{1,1,0}` is the left action, and all other operations vanish. -/
+private noncomputable def dgBimoduleAct [CharP R 2] (hM : IsUngradedDGRightModule dA dM) :
     (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M))
-  | 0, 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _
-      (MultilinearMap.constOfIsEmpty (RingHom.id R) _ dM)
+  | 0, j => MultilinearMap.constOfIsEmpty (RingHom.id R) _ (hM.toUngradedAInfinityRightModule.act j)
   | 1, 0 => MultilinearMap.ofSubsingleton (RingHom.id R) B _ 0
       ((MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 => A)
           (M →ₗ[R] M)).toLinearMap ∘ₗ
         (Algebra.lsmul R R M).toLinearMap)
-  | 0, 1 => MultilinearMap.constOfIsEmpty (RingHom.id R) _
-      (MultilinearMap.ofSubsingleton (RingHom.id R) A (M →ₗ[R] M) 0
-        ((Algebra.lsmul R R M).toLinearMap ∘ₗ (opLinearEquiv R).toLinearMap))
   | _, _ => 0
 
-private theorem dgBimoduleAct_apply_of_eq_zero_zero (dM : M →ₗ[R] M) {i j : ℕ} (hi : i = 0)
-    (hj : j = 0) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    dgBimoduleAct (R := R) dM i j b a m = dM m := by
+/-- The operations `m_{0,1,j}` of a differential bimodule at an index that is not syntactically a
+numeral, as needed after expanding the sums of the relations; the value comes from the right
+module. -/
+private theorem dgBimoduleAct_apply_of_eq_zero_zero [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    {i j : ℕ} (hi : i = 0) (hj : j = 0) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    dgBimoduleAct hM i j b a m = dM m := by
+  subst hi hj
+  exact hM.toUngradedAInfinityRightModule_act_zero a m
+
+private theorem dgBimoduleAct_apply_of_eq_zero_one [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    {i j : ℕ} (hi : i = 0) (hj : j = 1) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    dgBimoduleAct hM i j b a m = op (a ⟨0, by omega⟩) • m := by
+  subst hi hj
+  exact hM.toUngradedAInfinityRightModule_act_one a m
+
+private theorem dgBimoduleAct_apply_of_eq_one_zero [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    {i j : ℕ} (hi : i = 1) (hj : j = 0) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    dgBimoduleAct hM i j b a m = b ⟨0, by omega⟩ • m := by
   subst hi hj
   rfl
 
-private theorem dgBimoduleAct_apply_of_eq_one_zero (dM : M →ₗ[R] M) {i j : ℕ} (hi : i = 1)
-    (hj : j = 0) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    dgBimoduleAct (R := R) dM i j b a m = b ⟨0, by omega⟩ • m := by
-  subst hi hj
-  rfl
-
-private theorem dgBimoduleAct_apply_of_eq_zero_one (dM : M →ₗ[R] M) {i j : ℕ} (hi : i = 0)
-    (hj : j = 1) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    dgBimoduleAct (R := R) dM i j b a m = op (a ⟨0, by omega⟩) • m := by
-  subst hi hj
-  rfl
-
-private theorem dgBimoduleAct_eq_zero_of_two_le (dM : M →ₗ[R] M) {i j : ℕ} (h : 2 ≤ i + j) :
-    dgBimoduleAct (R := R) (A := A) (B := B) dM i j = 0 := by
+private theorem dgBimoduleAct_eq_zero_of_two_le [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    {i j : ℕ} (h : 2 ≤ i + j) : dgBimoduleAct (B := B) hM i j = 0 := by
   match i, j, h with
   | n + 2, j, _ => rfl
   | 1, n + 1, _ => rfl
-  | 0, n + 2, _ => rfl
+  | 0, n + 2, _ =>
+    ext b a m
+    exact congrArg (· a m) (hM.toUngradedAInfinityRightModule_act_add_two n)
 
-private theorem dgBimoduleAct_apply_of_two_le (dM : M →ₗ[R] M) {i j : ℕ} (h : 2 ≤ i + j)
-    (b : Fin i → B) (a : Fin j → A) (m : M) : dgBimoduleAct (R := R) dM i j b a m = 0 := by
-  rw [dgBimoduleAct_eq_zero_of_two_le dM h]
+private theorem dgBimoduleAct_apply_of_two_le [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    {i j : ℕ} (h : 2 ≤ i + j) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    dgBimoduleAct hM i j b a m = 0 := by
+  rw [dgBimoduleAct_eq_zero_of_two_le hM h]
   rfl
 
 /-- The relations of a differential bimodule with at least three algebra inputs hold trivially:
 every term involves an operation with at least two algebra inputs. -/
-private theorem dgBimoduleAct_stasheff_of_three_le {dB : B →ₗ[R] B} {dA : A →ₗ[R] A}
-    {dM : M →ₗ[R] M} {i j : ℕ} (hij : 3 ≤ i + j) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleStasheffComp (dgBimoduleAct dM) i j b a m +
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct dM) j a) dB i b m +
-        ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct dM) j a) i b m +
-        ungradedStasheffDiff (fun n => dgBimoduleAct dM i n b) dA j a m +
-        ungradedStasheffMul (fun n => dgBimoduleAct dM i n b) j a m = 0 := by
-  have hcomp : ungradedBimoduleStasheffComp (dgBimoduleAct dM) i j b a m = 0 :=
+private theorem dgBimoduleAct_stasheff_of_three_le [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    {i j : ℕ} (hij : 3 ≤ i + j) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleStasheffComp (dgBimoduleAct hM) i j b a m +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) i b m +
+        ungradedStasheffDiff (fun n => dgBimoduleAct hM i n b) dA j a m +
+        ungradedStasheffMul (fun n => dgBimoduleAct hM i n b) j a m = 0 := by
+  have hcomp : ungradedBimoduleStasheffComp (dgBimoduleAct hM) i j b a m = 0 :=
     sum_eq_zero fun p _ => sum_eq_zero fun q _ => by
       have := p.isLt
       have := q.isLt
       rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
-      · exact dgBimoduleAct_apply_of_two_le dM h _ _ _
-      · rw [dgBimoduleAct_apply_of_two_le dM (by omega) _ _ m, map_zero]
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct dM) j a) dB i b m
+      · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
+      · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
+  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m
       = 0 := by
     rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le dM (by omega) _ _ _
-  have hdA : ungradedStasheffDiff (fun n => dgBimoduleAct dM i n b) dA j a m = 0 := by
+    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
+  have hdA : ungradedStasheffDiff (fun n => dgBimoduleAct hM i n b) dA j a m = 0 := by
     rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le dM (by omega) _ _ _
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct dM) j a) i b m
+    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
+  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) i b m
       = 0 := by
     cases i with
     | zero => exact ungradedStasheffMul_zero_apply _ _ _
     | succ k =>
       rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le dM (by omega) _ _ _
-  have hmA : ungradedStasheffMul (fun n => dgBimoduleAct dM i n b) j a m = 0 := by
+      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
+  have hmA : ungradedStasheffMul (fun n => dgBimoduleAct hM i n b) j a m = 0 := by
     cases j with
     | zero => exact ungradedStasheffMul_zero_apply _ _ _
     | succ k =>
       rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le dM (by omega) _ _ _
+      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
   rw [hcomp, hdB, hdA, hmB, hmA, add_zero, add_zero, add_zero, add_zero]
 
-variable [SMulCommClass B Aᵐᵒᵖ M] {dB : B →ₗ[R] B} {dA : A →ₗ[R] A} {dM : M →ₗ[R] M}
+variable [SMulCommClass B Aᵐᵒᵖ M]
 
 /-- **A differential bimodule is an `A∞` bimodule**, over a ring of characteristic two. Let `M` be
 a `(B, A)`-bimodule, the right action written as an action of `Aᵐᵒᵖ`, with a differential `dM`
 satisfying the Leibniz rule `dM (m • a) = dM m • a + m • dA a` of a differential right module and
 the Leibniz rule `dM (b • m) = b • dM m + dB b • m` for the left action. Its operations are
 `m_{0,1,0} = dM`, the left action `m_{1,1,0}(b, m) = b • m`, the right action
-`m_{0,1,1}(m, a) = m • a`, and `m_{i,1,j} = 0` for `i + j ≥ 2`. The relation with no inputs says
-that `dM` squares to zero, those with one input are the Leibniz rules, those with two inputs are
-the associativity of the two actions and their commutation, and the others hold trivially. -/
+`m_{0,1,1}(m, a) = m • a`, and `m_{i,1,j} = 0` for `i + j ≥ 2`. The operations with no left input
+are those of `toUngradedAInfinityRightModule`, whose relations are the relations with no left
+input. Those with one left input are the left Leibniz rule and the commutation of the two
+actions, the one with two left inputs is associativity of the left action, and the others hold
+trivially. -/
 noncomputable def toUngradedAInfinityBimodule [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
     (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) :
     UngradedAInfinityBimodule dB dA M where
-  act := dgBimoduleAct dM
+  act := dgBimoduleAct hM
   stasheff i j b a m := by
     have h2 (x : M) : x + x = 0 := add_self_eq_zero_of_charTwo R x
+    rcases Nat.eq_zero_or_pos i with rfl | hi
+    · exact (ungradedBimoduleStasheff_zero_left _ dB dA j b a m).trans
+        (hM.toUngradedAInfinityRightModule.stasheff j a m)
     rcases le_or_gt 3 (i + j) with hij | hij
-    · exact dgBimoduleAct_stasheff_of_three_le hij b a m
-    have hi : i ≤ 2 := by omega
-    have hj : j ≤ 2 := by omega
+    · exact dgBimoduleAct_stasheff_of_three_le hM hij b a m
+    have hi' : i ≤ 2 := by omega
+    have hj : j ≤ 1 := by omega
     interval_cases i <;> interval_cases j <;> (try omega) <;>
       simp (disch := omega) only [ungradedBimoduleStasheffComp_def, ungradedStasheffDiff_apply,
         ungradedStasheffMul_succ_apply, ungradedStasheffMul_zero_apply, Fin.sum_univ_succ,
@@ -356,24 +388,28 @@ noncomputable def toUngradedAInfinityBimodule [CharP R 2] (hM : IsUngradedDGRigh
         dgBimoduleAct_apply_of_eq_zero_zero, dgBimoduleAct_apply_of_eq_one_zero,
         dgBimoduleAct_apply_of_eq_zero_one, dgBimoduleAct_apply_of_two_le, map_zero, add_zero,
         zero_add, Fin.zero_eta, Fin.mk_one, Function.update_self]
-    -- The cases `(i, j) = (0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (2, 0)`: `dM² = 0`, the two
-    -- Leibniz rules, associativity of the two actions and their commutation.
-    · exact hM.map_map m
-    · rw [hM.map_smul, ← add_assoc, h2, zero_add, h2]
-    · rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, Fin.castSucc_zero, Fin.succ_zero_eq_one, op_mul,
-        mul_smul, h2]
+    -- The cases `(i, j) = (1, 0), (1, 1), (2, 0)`: the left Leibniz rule, the commutation of the
+    -- two actions and associativity of the left action.
     · rw [hL, add_right_comm (b 0 • dM m), h2, zero_add, h2]
     · rw [smul_comm (b 0) (op (a 0)) m, h2]
     · rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, Fin.castSucc_zero, Fin.succ_zero_eq_one,
         mul_smul, h2]
 
+/-- The operations with no left input of a differential bimodule viewed as an `A∞` bimodule are
+those of the differential right module viewed as an `A∞` module. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_zero_left [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) (j : ℕ) (b : Fin 0 → B)
+    (a : Fin j → A) :
+    (hM.toUngradedAInfinityBimodule hL).act 0 j b a = hM.toUngradedAInfinityRightModule.act j a :=
+  (rfl)
+
 /-- The operation `m_{0,1,0}` of a differential bimodule viewed as an `A∞` bimodule is its
 differential. -/
-@[simp]
 theorem toUngradedAInfinityBimodule_act_zero_zero [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
     (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) (b : Fin 0 → B) (a : Fin 0 → A)
     (m : M) : (hM.toUngradedAInfinityBimodule hL).act 0 0 b a m = dM m :=
-  (rfl)
+  hM.toUngradedAInfinityRightModule_act_zero a m
 
 /-- The operation `m_{1,1,0}` of a differential bimodule viewed as an `A∞` bimodule is its left
 action. -/
@@ -385,11 +421,33 @@ theorem toUngradedAInfinityBimodule_act_one_zero [CharP R 2] (hM : IsUngradedDGR
 
 /-- The operation `m_{0,1,1}` of a differential bimodule viewed as an `A∞` bimodule is its right
 action. -/
-@[simp]
 theorem toUngradedAInfinityBimodule_act_zero_one [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
     (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) (b : Fin 0 → B) (a : Fin 1 → A)
     (m : M) : (hM.toUngradedAInfinityBimodule hL).act 0 1 b a m = op (a 0) • m :=
+  hM.toUngradedAInfinityRightModule_act_one a m
+
+/-- The operations `m_{i+2,1,j}` of a differential bimodule viewed as an `A∞` bimodule vanish. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_add_two [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
+    (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) (i j : ℕ) :
+    (hM.toUngradedAInfinityBimodule hL).act (i + 2) j = 0 :=
   (rfl)
+
+/-- The operations `m_{1,1,j+1}` of a differential bimodule viewed as an `A∞` bimodule vanish. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_one_add_one [CharP R 2]
+    (hM : IsUngradedDGRightModule dA dM)
+    (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) (j : ℕ) :
+    (hM.toUngradedAInfinityBimodule hL).act 1 (j + 1) = 0 :=
+  (rfl)
+
+/-- The operations `m_{0,1,j+2}` of a differential bimodule viewed as an `A∞` bimodule vanish. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_zero_add_two [CharP R 2]
+    (hM : IsUngradedDGRightModule dA dM)
+    (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) (j : ℕ) :
+    (hM.toUngradedAInfinityBimodule hL).act 0 (j + 2) = 0 :=
+  dgBimoduleAct_eq_zero_of_two_le hM (by omega)
 
 /-- The operations `m_{i,1,j}`, `i + j ≥ 2`, of a differential bimodule viewed as an `A∞` bimodule
 vanish. -/
@@ -397,23 +455,15 @@ theorem toUngradedAInfinityBimodule_act_eq_zero_of_two_le [CharP R 2]
     (hM : IsUngradedDGRightModule dA dM)
     (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) {i j : ℕ} (hij : 2 ≤ i + j) :
     (hM.toUngradedAInfinityBimodule hL).act i j = 0 :=
-  dgBimoduleAct_eq_zero_of_two_le dM hij
+  dgBimoduleAct_eq_zero_of_two_le hM hij
 
 /-- The right module underlying a differential bimodule viewed as an `A∞` bimodule is the
 differential right module viewed as an `A∞` module. -/
 @[simp]
 theorem toRightModule_toUngradedAInfinityBimodule [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
     (hL : ∀ (b : B) (m : M), dM (b • m) = b • dM m + dB b • m) :
-    (hM.toUngradedAInfinityBimodule hL).toRightModule = hM.toUngradedAInfinityRightModule := by
-  ext n a m
-  rw [UngradedAInfinityBimodule.toRightModule_act]
-  match n with
-  | 0 => simp
-  | 1 => simp
-  | n + 2 =>
-    rw [toUngradedAInfinityBimodule_act_eq_zero_of_two_le hM hL (by omega),
-      toUngradedAInfinityRightModule_act_add_two]
-    rfl
+    (hM.toUngradedAInfinityBimodule hL).toRightModule = hM.toUngradedAInfinityRightModule :=
+  (rfl)
 
 /-- A differential bimodule viewed as an `A∞` bimodule is strictly unital for all families of
 elements: its operations `m_{i,1,j}`, `i + j ≥ 2`, vanish. -/
@@ -429,20 +479,33 @@ namespace IsUngradedDGAlgebra
 
 variable {d : A →ₗ[R] A}
 
+/-- The Leibniz rule of an ungraded differential algebra for its left action on itself, in the
+form required of a differential bimodule
+(`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule`). -/
+theorem map_smul_left (hd : IsUngradedDGAlgebra d) (a x : A) : d (a • x) = a • d x + d a • x := by
+  rw [smul_eq_mul, smul_eq_mul, smul_eq_mul, hd.map_mul, add_comm]
+
 /-- **The identity type `AA` bimodule.** Over a ring of characteristic two, an ungraded
 differential algebra `(A, d)` is an `A∞` bimodule over itself, with `m_{0,1,0} = d`,
 `m_{1,1,0}(a, x) = a * x`, `m_{0,1,1}(x, a) = x * a`, and all other operations zero. -/
 noncomputable def toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d) :
     UngradedAInfinityBimodule d d A :=
-  hd.isUngradedDGRightModule.toUngradedAInfinityBimodule fun a x => by
-    rw [smul_eq_mul, smul_eq_mul, smul_eq_mul, hd.map_mul, add_comm]
+  hd.isUngradedDGRightModule.toUngradedAInfinityBimodule hd.map_smul_left
+
+/-- The identity type `AA` bimodule is the differential bimodule `A` over itself, so the API of
+`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule` (vanishing of the higher operations,
+strict unitality, the underlying right module) applies to it. -/
+theorem toUngradedAInfinityBimodule_eq [CharP R 2] (hd : IsUngradedDGAlgebra d) :
+    hd.toUngradedAInfinityBimodule =
+      hd.isUngradedDGRightModule.toUngradedAInfinityBimodule hd.map_smul_left :=
+  (rfl)
 
 /-- The operation `m_{0,1,0}` of a differential algebra viewed as an `A∞` bimodule over itself is
 its differential. -/
 @[simp]
 theorem toUngradedAInfinityBimodule_act_zero_zero [CharP R 2] (hd : IsUngradedDGAlgebra d)
     (b a : Fin 0 → A) (x : A) : hd.toUngradedAInfinityBimodule.act 0 0 b a x = d x :=
-  (rfl)
+  IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_zero _ _ b a x
 
 /-- The operations `m_{1,1,0}` and `m_{0,1,1}` of a differential algebra viewed as an `A∞`
 bimodule over itself are left and right multiplication. -/
@@ -456,7 +519,7 @@ theorem toUngradedAInfinityBimodule_act_one_zero [CharP R 2] (hd : IsUngradedDGA
 theorem toUngradedAInfinityBimodule_act_zero_one [CharP R 2] (hd : IsUngradedDGAlgebra d)
     (b : Fin 0 → A) (a : Fin 1 → A) (x : A) :
     hd.toUngradedAInfinityBimodule.act 0 1 b a x = x * a 0 :=
-  (rfl)
+  IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_one _ _ b a x
 
 end IsUngradedDGAlgebra
 
