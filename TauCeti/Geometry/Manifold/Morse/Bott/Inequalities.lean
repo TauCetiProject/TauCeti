@@ -870,6 +870,34 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_orientation {n : ℕ}
   h.exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass hn K hdim
     (h.exists_isThomClass_of_orientation hn K hdim g hr o) hdimn
 
+/-- **A Morse–Bott function with oriented negative normal bundles and pieces of even index is
+perfect.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact
+boundaryless manifold, the piece `S j` having even index `r j`, let `g j` be smooth fibre metrics on
+the normal bundles of the pieces, and suppose that the negative normal bundle of every piece
+relative to `g j` is oriented. Let `K` be any field, such as `ℚ`. If the odd Betti numbers of every
+piece over `K` vanish, then `bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces of
+index at most `n`. -/
+theorem bettiNumber_eq_sum_of_even_of_orientation (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
+    (h.sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_orientation hn K hdim g hr o)
+    (sum_bettiNumber_eq_zero_or_eq_zero_of_even K heven hodd)) n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers vanish for oriented negative normal bundles and pieces of even index.**
+Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless
+manifold, the piece `S j` having even index `r j`, and suppose that the negative normal bundle of
+every piece relative to smooth fibre metrics `g j` is oriented. Let `K` be any field. If the odd
+Betti numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_even_of_orientation (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {n : ℕ} (hn' : Odd n) :
+    bettiNumber K M n = 0 := by
+  have : Finite ι := h.finite
+  have := Fintype.ofFinite ι
+  rw [h.bettiNumber_eq_sum_of_even_of_orientation hn K hdim g hr o heven hodd n,
+    sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
+
 end Orientation
 
 /-! #### Simply connected critical submanifolds -/
