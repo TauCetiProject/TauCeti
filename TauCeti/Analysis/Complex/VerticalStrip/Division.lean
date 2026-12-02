@@ -22,23 +22,22 @@ is controlled on vertical strips by `μ` on slightly wider strips, with the same
   `p_{M,r}(ν) ≤ (1 + 2 ‖v‖) ^ |r| p_{M + 2 ‖v‖, r}(μ)`
 
 for every width `M` and every real exponent `r`, where `p_{M,r}` is
-`TauCeti.verticalStripSeminorm` and `v` is any **real** vector with `L v = 1`. Dividing by
+`TauCeti.eVerticalStripSeminorm` and `v` is any **real** vector with `L v = 1`. Dividing by
 `L z - c` therefore costs a bounded widening of the strip and a constant, but no polynomial
 weight. When `L z = ∑ i, ℓ i * z i` has real coefficients the transverse vector can be taken along
 a largest coefficient, and the widening is `2 / ‖ℓ‖`.
 
 This is the division step in the analysis of difference operators on spectral symbols: for an
 affine reflection `s` with equation `ℓ_s`, the divided difference `(μ - μ ∘ s) / ℓ_s` is entire,
-and it inherits the strip estimates of `μ`. Moderate and rapid symbols are therefore preserved by
-division by `ℓ_s`.
+and it inherits the strip estimates of its numerator `μ - μ ∘ s`, on strips widened by `2 ‖v‖`.
 
 ## Main results
 
-* `TauCeti.verticalStripSeminorm_le_of_eq_apply_sub_mul`: if `μ = (L - c) ν` with `ν` entire, then
+* `TauCeti.eVerticalStripSeminorm_le_of_eq_apply_sub_mul`: if `μ = (L - c) ν` with `ν` entire, then
   `p_{M,r}(ν) ≤ (1 + 2 ‖v‖) ^ |r| p_{M + 2 ‖v‖, r}(μ)`.
-* `Differentiable.exists_eq_apply_sub_mul_verticalStripSeminorm_le`: an entire `μ` vanishing on
+* `Differentiable.exists_eq_apply_sub_mul_eVerticalStripSeminorm_le`: an entire `μ` vanishing on
   `L z = c` is `(L z - c) ν z` for an entire `ν` satisfying these estimates.
-* `Differentiable.exists_eq_sum_mul_sub_mul_verticalStripSeminorm_le`: the same for a hyperplane
+* `Differentiable.exists_eq_sum_mul_sub_mul_eVerticalStripSeminorm_le`: the same for a hyperplane
   `∑ i, ℓ i * z i = c` with real coefficients `ℓ ≠ 0`, with widening `2 / ‖ℓ‖`.
 
 ## Implementation notes
@@ -67,33 +66,7 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Moving `z` by `w • v`, with `v` real and `‖w‖ ≤ 2`, stays in the strip widened by `2 ‖v‖` and
-changes the weight `(1 + ‖z‖) ^ r` by at most the factor `(1 + 2 ‖v‖) ^ |r|`. -/
-private theorem re_and_weight_le_of_norm_le (z : ι → ℂ) (v : ι → ℝ) {M : ℝ}
-    (hz : ‖fun i ↦ (z i).re‖ ≤ M) (r : ℝ) {w : ℂ} (hw : ‖w‖ ≤ 2) :
-    ‖fun i ↦ ((z + w • fun i ↦ (v i : ℂ)) i).re‖ ≤ M + 2 * ‖v‖ ∧
-      (1 + ‖z‖) ^ r ≤ (1 + 2 * ‖v‖) ^ |r| * (1 + ‖z + w • fun i ↦ (v i : ℂ)‖) ^ r := by
-  have hV : ‖w • fun i ↦ (v i : ℂ)‖ ≤ 2 * ‖v‖ := by
-    rw [norm_smul]
-    refine mul_le_mul hw ((pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun i ↦ ?_)
-      (norm_nonneg _) zero_le_two
-    rw [Complex.norm_real]
-    exact norm_le_pi_norm v i
-  refine ⟨?_, ?_⟩
-  · have hre : (fun i ↦ ((z + w • fun i ↦ (v i : ℂ)) i).re) = (fun i ↦ (z i).re) + w.re • v := by
-      ext i
-      simp
-    rw [hre]
-    refine (norm_add_le _ _).trans (add_le_add hz ?_)
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right ((Complex.abs_re_le_norm w).trans hw) (norm_nonneg v)
-  · have h := one_add_norm_add_rpow_le_mul r (-(w • fun i ↦ (v i : ℂ)))
-      (z + w • fun i ↦ (v i : ℂ))
-    rw [neg_add_cancel_comm_assoc, norm_neg] at h
-    exact h.trans (mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg r)) (by positivity))
-
-/-- The pointwise form of `verticalStripSeminorm_le_of_eq_apply_sub_mul`: a bound `C` for
+/-- The pointwise form of `eVerticalStripSeminorm_le_of_eq_apply_sub_mul`: a bound `C` for
 `‖μ z‖ (1 + ‖z‖) ^ r` on the strip of width `M + 2 ‖v‖` gives the bound `(1 + 2 ‖v‖) ^ |r| C` for
 `‖ν z‖ (1 + ‖z‖) ^ r` on the strip of width `M`. -/
 private theorem norm_mul_rpow_le_of_eq_apply_sub_mul {L : StrongDual ℂ (ι → ℂ)} {v : ι → ℝ}
@@ -107,7 +80,19 @@ private theorem norm_mul_rpow_le_of_eq_apply_sub_mul {L : StrongDual ℂ (ι →
   have hW : 0 < (1 + ‖z‖) ^ r := Real.rpow_pos_of_pos (by positivity) r
   -- Along the transverse line, `μ` is bounded on the wider strip, with the weight taken at `z`.
   have hline (w : ℂ) (hw : ‖w‖ ≤ 2) : ‖μ (z + w • V)‖ * (1 + ‖z‖) ^ r ≤ K * C := by
-    obtain ⟨hre, hwt⟩ := re_and_weight_le_of_norm_le z v hz r hw
+    have hV : ‖w • V‖ ≤ 2 * ‖v‖ := by
+      rw [norm_smul]
+      gcongr
+      exact (pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun i ↦ by
+        simpa [V] using norm_le_pi_norm v i
+    have hVre : ‖fun i ↦ ((w • V) i).re‖ ≤ 2 * ‖v‖ :=
+      ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ (Real.norm_eq_abs _).symm ▸
+        (Complex.abs_re_le_norm _).trans (norm_le_pi_norm (w • V) i)).trans hV
+    obtain ⟨hre, hwt⟩ := norm_re_add_le_and_rpow_le_mul hz (w • V) r
+    replace hre : ‖fun i ↦ ((z + w • V) i).re‖ ≤ M + 2 * ‖v‖ := hre.trans (by gcongr)
+    replace hwt : (1 + ‖z‖) ^ r ≤ K * (1 + ‖z + w • V‖) ^ r :=
+      hwt.trans (mul_le_mul_of_nonneg_right
+        (Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg r)) (by positivity))
     calc ‖μ (z + w • V)‖ * (1 + ‖z‖) ^ r
         ≤ ‖μ (z + w • V)‖ * (K * (1 + ‖z + w • V‖) ^ r) :=
           mul_le_mul_of_nonneg_left hwt (norm_nonneg _)
@@ -146,18 +131,18 @@ entire, then for every width `M` and every real exponent `r`,
   `p_{M,r}(ν) ≤ (1 + 2 ‖v‖) ^ |r| p_{M + 2 ‖v‖, r}(μ)`.
 
 The strip is widened by `2 ‖v‖` and the exponent is unchanged. -/
-theorem verticalStripSeminorm_le_of_eq_apply_sub_mul {L : StrongDual ℂ (ι → ℂ)} {v : ι → ℝ}
+theorem eVerticalStripSeminorm_le_of_eq_apply_sub_mul {L : StrongDual ℂ (ι → ℂ)} {v : ι → ℝ}
     (hv : L (fun i ↦ (v i : ℂ)) = 1) {c : ℂ} {μ ν : (ι → ℂ) → ℂ} (hν : Differentiable ℂ ν)
     (hμν : ∀ z, μ z = (L z - c) * ν z) (M r : ℝ) :
-    verticalStripSeminorm M r ν ≤
-      ENNReal.ofReal ((1 + 2 * ‖v‖) ^ |r|) * verticalStripSeminorm (M + 2 * ‖v‖) r μ := by
-  rcases eq_or_ne (verticalStripSeminorm (M + 2 * ‖v‖) r μ) ∞ with h | h
+    eVerticalStripSeminorm M r ν ≤
+      ENNReal.ofReal ((1 + 2 * ‖v‖) ^ |r|) * eVerticalStripSeminorm (M + 2 * ‖v‖) r μ := by
+  rcases eq_or_ne (eVerticalStripSeminorm (M + 2 * ‖v‖) r μ) ∞ with h | h
   · rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (by positivity) _)).ne']
     exact le_top
   · rw [← ENNReal.ofReal_toReal h, ← ENNReal.ofReal_mul (by positivity),
-      verticalStripSeminorm_le_ofReal_iff (by positivity)]
+      eVerticalStripSeminorm_le_ofReal_iff (by positivity)]
     exact fun z hz ↦ norm_mul_rpow_le_of_eq_apply_sub_mul hv hν hμν
-      (fun z' hz' ↦ norm_mul_rpow_le_toReal_verticalStripSeminorm h hz') hz
+      (fun z' hz' ↦ norm_mul_rpow_le_toReal_eVerticalStripSeminorm h hz') hz
 
 end TauCeti
 
@@ -174,14 +159,14 @@ hyperplane `L z = c` is `(L z - c) ν z` for an entire `ν` with
   `p_{M,r}(ν) ≤ (1 + 2 ‖v‖) ^ |r| p_{M + 2 ‖v‖, r}(μ)`
 
 for every width `M` and every real exponent `r`. -/
-theorem exists_eq_apply_sub_mul_verticalStripSeminorm_le {μ : (ι → ℂ) → ℂ}
+theorem exists_eq_apply_sub_mul_eVerticalStripSeminorm_le {μ : (ι → ℂ) → ℂ}
     (hμ : Differentiable ℂ μ) {L : StrongDual ℂ (ι → ℂ)} {v : ι → ℝ}
     (hv : L (fun i ↦ (v i : ℂ)) = 1) {c : ℂ} (hc : ∀ z, L z = c → μ z = 0) :
     ∃ ν : (ι → ℂ) → ℂ, Differentiable ℂ ν ∧ (∀ z, μ z = (L z - c) * ν z) ∧
-      ∀ M r : ℝ, verticalStripSeminorm M r ν ≤
-        ENNReal.ofReal ((1 + 2 * ‖v‖) ^ |r|) * verticalStripSeminorm (M + 2 * ‖v‖) r μ := by
+      ∀ M r : ℝ, eVerticalStripSeminorm M r ν ≤
+        ENNReal.ofReal ((1 + 2 * ‖v‖) ^ |r|) * eVerticalStripSeminorm (M + 2 * ‖v‖) r μ := by
   obtain ⟨ν, hν, hμν⟩ := hμ.exists_differentiable_eq_apply_sub_mul L hc
-  exact ⟨ν, hν, hμν, verticalStripSeminorm_le_of_eq_apply_sub_mul hv hν hμν⟩
+  exact ⟨ν, hν, hμν, eVerticalStripSeminorm_le_of_eq_apply_sub_mul hv hν hμν⟩
 
 /-- **Division by a real affine form with strip estimates.** For real coefficients `ℓ ≠ 0`, an
 entire function `μ` vanishing on the hyperplane `∑ i, ℓ i * z i = c` is
@@ -190,20 +175,20 @@ entire function `μ` vanishing on the hyperplane `∑ i, ℓ i * z i = c` is
   `p_{M,r}(ν) ≤ (1 + 2 / ‖ℓ‖) ^ |r| p_{M + 2 / ‖ℓ‖, r}(μ)`
 
 for every width `M` and every real exponent `r`. -/
-theorem exists_eq_sum_mul_sub_mul_verticalStripSeminorm_le {μ : (ι → ℂ) → ℂ}
+theorem exists_eq_sum_mul_sub_mul_eVerticalStripSeminorm_le {μ : (ι → ℂ) → ℂ}
     (hμ : Differentiable ℂ μ) {ℓ : ι → ℝ} (hℓ : ℓ ≠ 0) {c : ℂ}
     (hc : ∀ z, ∑ i, (ℓ i : ℂ) * z i = c → μ z = 0) :
     ∃ ν : (ι → ℂ) → ℂ, Differentiable ℂ ν ∧ (∀ z, μ z = (∑ i, (ℓ i : ℂ) * z i - c) * ν z) ∧
-      ∀ M r : ℝ, verticalStripSeminorm M r ν ≤
-        ENNReal.ofReal ((1 + 2 / ‖ℓ‖) ^ |r|) * verticalStripSeminorm (M + 2 / ‖ℓ‖) r μ := by
+      ∀ M r : ℝ, eVerticalStripSeminorm M r ν ≤
+        ENNReal.ofReal ((1 + 2 / ‖ℓ‖) ^ |r|) * eVerticalStripSeminorm (M + 2 / ‖ℓ‖) r μ := by
   classical
   -- A coordinate `j` where `|ℓ j| = ‖ℓ‖`; the transverse vector is `(ℓ j)⁻¹ eⱼ`.
-  have hne : (Finset.univ : Finset ι).Nonempty := by
-    obtain ⟨i, -⟩ := Function.ne_iff.1 hℓ
-    exact ⟨i, Finset.mem_univ i⟩
-  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup _ hne fun i ↦ ‖ℓ i‖₊
-  have hj' : ‖ℓ‖ = |ℓ j| := by
-    rw [← Real.norm_eq_abs, ← coe_nnNorm, ← coe_nnNorm, Pi.nnNorm_def, hj]
+  have : Nonempty ι := let ⟨i, _⟩ := Function.ne_iff.1 hℓ; ⟨i⟩
+  obtain ⟨j, hj⟩ := Finite.exists_max fun i ↦ |ℓ i|
+  have hj' : ‖ℓ‖ = |ℓ j| :=
+    le_antisymm
+      ((pi_norm_le_iff_of_nonneg (abs_nonneg _)).2 fun i ↦ (Real.norm_eq_abs _).symm ▸ hj i)
+      ((Real.norm_eq_abs _).symm ▸ norm_le_pi_norm ℓ j)
   have hℓj : ℓ j ≠ 0 := by
     rw [← abs_ne_zero, ← hj']
     exact norm_ne_zero_iff.2 hℓ
@@ -215,9 +200,10 @@ theorem exists_eq_sum_mul_sub_mul_verticalStripSeminorm_le {μ : (ι → ℂ) �
     rw [hLz, Finset.sum_eq_single j (fun i _ hi ↦ by simp [v, hi]) (by simp)]
     simp [v, hℓj]
   have hnv : 2 * ‖v‖ = 2 / ‖ℓ‖ := by
-    rw [Pi.norm_single, hj', norm_inv, Real.norm_eq_abs, div_eq_mul_inv]
+    rw [Pi.norm_single, hj']
+    simp [div_eq_mul_inv]
   obtain ⟨ν, hν, hμν, hest⟩ :=
-    hμ.exists_eq_apply_sub_mul_verticalStripSeminorm_le hv (c := c) fun z hz ↦ hc z (hLz z ▸ hz)
+    hμ.exists_eq_apply_sub_mul_eVerticalStripSeminorm_le hv (c := c) fun z hz ↦ hc z (hLz z ▸ hz)
   refine ⟨ν, hν, fun z ↦ hLz z ▸ hμν z, fun M r ↦ ?_⟩
   simpa only [hnv] using hest M r
 

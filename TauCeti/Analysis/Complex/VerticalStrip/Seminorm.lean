@@ -31,15 +31,15 @@ every real exponent before any finiteness is imposed.
 
 ## Main declarations
 
-* `TauCeti.verticalStripSeminorm M r μ`: the extended seminorm `p_{M,r}(μ)`.
-* `TauCeti.verticalStripSeminorm_le_iff`, `TauCeti.verticalStripSeminorm_le_ofReal_iff`: a bound
+* `TauCeti.eVerticalStripSeminorm M r μ`: the extended seminorm `p_{M,r}(μ)`.
+* `TauCeti.eVerticalStripSeminorm_le_iff`, `TauCeti.eVerticalStripSeminorm_le_ofReal_iff`: a bound
   on `p_{M,r}(μ)` is a pointwise bound on the strip.
-* `TauCeti.verticalStripSeminorm_mono`: `p_{M,r}` increases with the width and the exponent.
-* `TauCeti.verticalStripSeminorm_add_le`, `TauCeti.verticalStripSeminorm_const_mul`: `p_{M,r}` is an
-  extended seminorm.
-* `TauCeti.verticalStripSeminorm_mul_le`: `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`.
-* `TauCeti.verticalStripSeminorm_comp_add_le`: translating by `a` widens the strip by `‖Re a‖` and
-  costs the factor `(1 + ‖a‖) ^ |r|`.
+* `TauCeti.eVerticalStripSeminorm_mono`: `p_{M,r}` increases with the width and the exponent.
+* `TauCeti.eVerticalStripSeminorm_add_le`, `TauCeti.eVerticalStripSeminorm_const_mul`: `p_{M,r}`
+  is an extended seminorm.
+* `TauCeti.eVerticalStripSeminorm_mul_le`: `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`.
+* `TauCeti.norm_re_add_le_and_rpow_le_mul`, `TauCeti.eVerticalStripSeminorm_comp_add_le`:
+  translating by `a` widens the strip by `‖Re a‖` and costs the factor `(1 + ‖a‖) ^ |r|`.
 
 ## References
 
@@ -56,102 +56,111 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The **vertical strip seminorm** `p_{M,r}(μ) = sup_{‖Re z‖ ≤ M} ‖μ z‖ (1 + ‖z‖) ^ r` of a
-function `μ : (ι → ℂ) → ℂ`, with values in `ℝ≥0∞`. Here `Re z = (Re zᵢ)ᵢ`, both norms are sup
-norms, and the exponent `r` is any real number. -/
-noncomputable def verticalStripSeminorm (M r : ℝ) (μ : (ι → ℂ) → ℂ) : ℝ≥0∞ :=
+/-- The extended **vertical strip seminorm** `p_{M,r}(μ) = sup_{‖Re z‖ ≤ M} ‖μ z‖ (1 + ‖z‖) ^ r`
+of a function `μ : (ι → ℂ) → ℂ`, with values in `ℝ≥0∞`. Here `Re z = (Re zᵢ)ᵢ`, both norms are
+sup norms, and the exponent `r` is any real number. -/
+noncomputable def eVerticalStripSeminorm (M r : ℝ) (μ : (ι → ℂ) → ℂ) : ℝ≥0∞ :=
   ⨆ (z : ι → ℂ) (_ : ‖fun i ↦ (z i).re‖ ≤ M), ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r)
 
 variable {M M' r r' : ℝ} {μ ν : (ι → ℂ) → ℂ}
 
-theorem verticalStripSeminorm_def (M r : ℝ) (μ : (ι → ℂ) → ℂ) :
-    verticalStripSeminorm M r μ =
+theorem eVerticalStripSeminorm_def (M r : ℝ) (μ : (ι → ℂ) → ℂ) :
+    eVerticalStripSeminorm M r μ =
       ⨆ (z : ι → ℂ) (_ : ‖fun i ↦ (z i).re‖ ≤ M), ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r) := by
-  rw [verticalStripSeminorm]
+  rw [eVerticalStripSeminorm]
 
 /-- Each point of the strip contributes to the seminorm. -/
-theorem ofReal_le_verticalStripSeminorm {z : ι → ℂ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) :
-    ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r) ≤ verticalStripSeminorm M r μ :=
+theorem ofReal_le_eVerticalStripSeminorm {z : ι → ℂ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) :
+    ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r) ≤ eVerticalStripSeminorm M r μ :=
   le_iSup₂ (f := fun z (_ : ‖fun i ↦ (z i).re‖ ≤ M) ↦ ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r)) z hz
 
-theorem verticalStripSeminorm_le_iff {C : ℝ≥0∞} :
-    verticalStripSeminorm M r μ ≤ C ↔
+theorem eVerticalStripSeminorm_le_iff {C : ℝ≥0∞} :
+    eVerticalStripSeminorm M r μ ≤ C ↔
       ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r) ≤ C :=
   iSup₂_le_iff
 
 /-- For a real bound `C ≥ 0`, `p_{M,r}(μ) ≤ C` means `‖μ z‖ (1 + ‖z‖) ^ r ≤ C` on the strip. -/
-theorem verticalStripSeminorm_le_ofReal_iff {C : ℝ} (hC : 0 ≤ C) :
-    verticalStripSeminorm M r μ ≤ ENNReal.ofReal C ↔
+theorem eVerticalStripSeminorm_le_ofReal_iff {C : ℝ} (hC : 0 ≤ C) :
+    eVerticalStripSeminorm M r μ ≤ ENNReal.ofReal C ↔
       ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ * (1 + ‖z‖) ^ r ≤ C := by
-  simp only [verticalStripSeminorm_le_iff, ENNReal.ofReal_le_ofReal_iff hC]
+  simp only [eVerticalStripSeminorm_le_iff, ENNReal.ofReal_le_ofReal_iff hC]
 
 /-- A finite seminorm bounds the weighted function pointwise on the strip. -/
-theorem norm_mul_rpow_le_toReal_verticalStripSeminorm (h : verticalStripSeminorm M r μ ≠ ∞)
+theorem norm_mul_rpow_le_toReal_eVerticalStripSeminorm (h : eVerticalStripSeminorm M r μ ≠ ∞)
     {z : ι → ℂ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) :
-    ‖μ z‖ * (1 + ‖z‖) ^ r ≤ (verticalStripSeminorm M r μ).toReal :=
-  (ENNReal.ofReal_le_iff_le_toReal h).1 (ofReal_le_verticalStripSeminorm hz)
+    ‖μ z‖ * (1 + ‖z‖) ^ r ≤ (eVerticalStripSeminorm M r μ).toReal :=
+  (ENNReal.ofReal_le_iff_le_toReal h).1 (ofReal_le_eVerticalStripSeminorm hz)
 
 /-- The seminorm increases with the width of the strip and with the exponent. -/
-theorem verticalStripSeminorm_mono (hM : M ≤ M') (hr : r ≤ r') :
-    verticalStripSeminorm M r μ ≤ verticalStripSeminorm M' r' μ :=
-  verticalStripSeminorm_le_iff.2 fun z hz ↦ (ENNReal.ofReal_le_ofReal
+theorem eVerticalStripSeminorm_mono (hM : M ≤ M') (hr : r ≤ r') :
+    eVerticalStripSeminorm M r μ ≤ eVerticalStripSeminorm M' r' μ :=
+  eVerticalStripSeminorm_le_iff.2 fun z hz ↦ (ENNReal.ofReal_le_ofReal
     (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le
       (le_add_of_nonneg_right (norm_nonneg z)) hr) (norm_nonneg _))).trans
-    (ofReal_le_verticalStripSeminorm (hz.trans hM))
+    (ofReal_le_eVerticalStripSeminorm (hz.trans hM))
 
 @[simp]
-theorem verticalStripSeminorm_zero (M r : ℝ) :
-    verticalStripSeminorm M r (0 : (ι → ℂ) → ℂ) = 0 := by
-  simp [verticalStripSeminorm_def]
+theorem eVerticalStripSeminorm_zero (M r : ℝ) :
+    eVerticalStripSeminorm M r (0 : (ι → ℂ) → ℂ) = 0 := by
+  simp [eVerticalStripSeminorm_def]
 
 @[simp]
-theorem verticalStripSeminorm_neg (M r : ℝ) (μ : (ι → ℂ) → ℂ) :
-    verticalStripSeminorm M r (-μ) = verticalStripSeminorm M r μ := by
-  simp [verticalStripSeminorm_def]
+theorem eVerticalStripSeminorm_neg (M r : ℝ) (μ : (ι → ℂ) → ℂ) :
+    eVerticalStripSeminorm M r (-μ) = eVerticalStripSeminorm M r μ := by
+  simp [eVerticalStripSeminorm_def]
 
-theorem verticalStripSeminorm_add_le (M r : ℝ) (μ ν : (ι → ℂ) → ℂ) :
-    verticalStripSeminorm M r (μ + ν) ≤ verticalStripSeminorm M r μ + verticalStripSeminorm M r ν :=
-  verticalStripSeminorm_le_iff.2 fun z hz ↦ by
+theorem eVerticalStripSeminorm_add_le (M r : ℝ) (μ ν : (ι → ℂ) → ℂ) :
+    eVerticalStripSeminorm M r (μ + ν) ≤
+      eVerticalStripSeminorm M r μ + eVerticalStripSeminorm M r ν :=
+  eVerticalStripSeminorm_le_iff.2 fun z hz ↦ by
     calc ENNReal.ofReal (‖(μ + ν) z‖ * (1 + ‖z‖) ^ r)
         ≤ ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r + ‖ν z‖ * (1 + ‖z‖) ^ r) :=
           ENNReal.ofReal_le_ofReal (by rw [← add_mul]; gcongr; exact norm_add_le _ _)
       _ ≤ _ := by
           rw [ENNReal.ofReal_add (by positivity) (by positivity)]
-          exact add_le_add (ofReal_le_verticalStripSeminorm hz) (ofReal_le_verticalStripSeminorm hz)
+          exact add_le_add (ofReal_le_eVerticalStripSeminorm hz)
+            (ofReal_le_eVerticalStripSeminorm hz)
 
-theorem verticalStripSeminorm_const_mul (M r : ℝ) (c : ℂ) (μ : (ι → ℂ) → ℂ) :
-    verticalStripSeminorm M r (fun z ↦ c * μ z) = ‖c‖ₑ * verticalStripSeminorm M r μ := by
-  simp only [verticalStripSeminorm_def, ENNReal.mul_iSup, norm_mul, mul_assoc]
+theorem eVerticalStripSeminorm_const_mul (M r : ℝ) (c : ℂ) (μ : (ι → ℂ) → ℂ) :
+    eVerticalStripSeminorm M r (fun z ↦ c * μ z) = ‖c‖ₑ * eVerticalStripSeminorm M r μ := by
+  simp only [eVerticalStripSeminorm_def, ENNReal.mul_iSup, norm_mul, mul_assoc]
   refine iSup_congr fun z ↦ iSup_congr fun _ ↦ ?_
   rw [ENNReal.ofReal_mul (norm_nonneg c), ofReal_norm]
 
 /-- **Submultiplicativity.** `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`. -/
-theorem verticalStripSeminorm_mul_le (M r s : ℝ) (μ ν : (ι → ℂ) → ℂ) :
-    verticalStripSeminorm M (r + s) (μ * ν) ≤
-      verticalStripSeminorm M r μ * verticalStripSeminorm M s ν :=
-  verticalStripSeminorm_le_iff.2 fun z hz ↦ by
+theorem eVerticalStripSeminorm_mul_le (M r s : ℝ) (μ ν : (ι → ℂ) → ℂ) :
+    eVerticalStripSeminorm M (r + s) (μ * ν) ≤
+      eVerticalStripSeminorm M r μ * eVerticalStripSeminorm M s ν :=
+  eVerticalStripSeminorm_le_iff.2 fun z hz ↦ by
     have h : ‖(μ * ν) z‖ * (1 + ‖z‖) ^ (r + s) =
         (‖μ z‖ * (1 + ‖z‖) ^ r) * (‖ν z‖ * (1 + ‖z‖) ^ s) := by
       rw [Pi.mul_apply, norm_mul, Real.rpow_add (by positivity)]
       ring
     rw [h, ENNReal.ofReal_mul (by positivity)]
-    exact mul_le_mul' (ofReal_le_verticalStripSeminorm hz) (ofReal_le_verticalStripSeminorm hz)
+    exact mul_le_mul' (ofReal_le_eVerticalStripSeminorm hz) (ofReal_le_eVerticalStripSeminorm hz)
+
+/-- Translating a point `z` of the strip of width `M` by `a` lands in the strip of width
+`M + ‖Re a‖`, and changes the weight `(1 + ‖z‖) ^ r` by at most the factor `(1 + ‖a‖) ^ |r|`. -/
+theorem norm_re_add_le_and_rpow_le_mul {z : ι → ℂ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) (a : ι → ℂ)
+    (r : ℝ) :
+    ‖fun i ↦ ((z + a) i).re‖ ≤ M + ‖fun i ↦ (a i).re‖ ∧
+      (1 + ‖z‖) ^ r ≤ (1 + ‖a‖) ^ |r| * (1 + ‖z + a‖) ^ r := by
+  refine ⟨?_, ?_⟩
+  · have h := norm_add_le (fun i ↦ (z i).re) (fun i ↦ (a i).re)
+    simp only [Pi.add_apply, Complex.add_re]
+    exact h.trans (by gcongr)
+  · -- Peetre's inequality moves the weight from `z` to `z + a`.
+    simpa [norm_neg] using one_add_norm_add_rpow_le_mul r (-a) (z + a)
 
 /-- **Translation.** Translating by `a` widens the strip by `‖Re a‖` and costs the factor
 `(1 + ‖a‖) ^ |r|`: `p_{M,r}(μ(· + a)) ≤ (1 + ‖a‖) ^ |r| p_{M + ‖Re a‖, r}(μ)`. A purely imaginary
 `a` does not widen the strip. -/
-theorem verticalStripSeminorm_comp_add_le (M r : ℝ) (μ : (ι → ℂ) → ℂ) (a : ι → ℂ) :
-    verticalStripSeminorm M r (fun z ↦ μ (z + a)) ≤
+theorem eVerticalStripSeminorm_comp_add_le (M r : ℝ) (μ : (ι → ℂ) → ℂ) (a : ι → ℂ) :
+    eVerticalStripSeminorm M r (fun z ↦ μ (z + a)) ≤
       ENNReal.ofReal ((1 + ‖a‖) ^ |r|) *
-        verticalStripSeminorm (M + ‖fun i ↦ (a i).re‖) r μ :=
-  verticalStripSeminorm_le_iff.2 fun z hz ↦ by
-    have hre : ‖fun i ↦ ((z + a) i).re‖ ≤ M + ‖fun i ↦ (a i).re‖ := by
-      have h := norm_add_le (fun i ↦ (z i).re) (fun i ↦ (a i).re)
-      simp only [Pi.add_apply, Complex.add_re]
-      exact h.trans (by gcongr)
-    -- Peetre's inequality moves the weight from `z` to `z + a`.
-    have hw : (1 + ‖z‖) ^ r ≤ (1 + ‖a‖) ^ |r| * (1 + ‖z + a‖) ^ r := by
-      simpa [norm_neg] using one_add_norm_add_rpow_le_mul r (-a) (z + a)
+        eVerticalStripSeminorm (M + ‖fun i ↦ (a i).re‖) r μ :=
+  eVerticalStripSeminorm_le_iff.2 fun z hz ↦ by
+    obtain ⟨hre, hw⟩ := norm_re_add_le_and_rpow_le_mul hz a r
     calc ENNReal.ofReal (‖μ (z + a)‖ * (1 + ‖z‖) ^ r)
         ≤ ENNReal.ofReal ((1 + ‖a‖) ^ |r| * (‖μ (z + a)‖ * (1 + ‖z + a‖) ^ r)) :=
           ENNReal.ofReal_le_ofReal (by
@@ -160,6 +169,6 @@ theorem verticalStripSeminorm_comp_add_le (M r : ℝ) (μ : (ι → ℂ) → ℂ
       _ ≤ _ := by
           rw [ENNReal.ofReal_mul (by positivity)]
           gcongr
-          exact ofReal_le_verticalStripSeminorm hre
+          exact ofReal_le_eVerticalStripSeminorm hre
 
 end TauCeti
