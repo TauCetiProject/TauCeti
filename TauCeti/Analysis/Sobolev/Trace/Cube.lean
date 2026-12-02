@@ -133,7 +133,7 @@ private theorem eNorm_sq_le_setLIntegral_sobolevTrace_Icc_real {g b_deriv : ℝ 
     (hderiv : ∀ s ∈ Ioo a b, ∃ c : ℝ, HasDerivAt g c s ∧ |c| ≤ b_deriv s) (ht : t ∈ Icc a b) :
     ‖g t‖ₑ ^ 2 ≤ ∫⁻ s : ℝ in Icc a b,
       ENNReal.ofReal (2 / (b - a) * (g s ^ 2 + (b - a) ^ 2 * b_deriv s ^ 2)) := by
-  set L : ℝ := b - a
+  set L : ℝ := b - a with hL_def
   have hL : 0 < L := sub_pos.mpr hab
   have hright : ENNReal.ofReal ((b - t) / L) * ‖g t‖ₑ ^ 2 ≤
       ∫⁻ s : ℝ in Icc t b, ENNReal.ofReal (2 / L * (g s ^ 2 + L ^ 2 * b_deriv s ^ 2)) :=
@@ -161,9 +161,9 @@ private theorem eNorm_sq_le_setLIntegral_sobolevTrace_Icc_real {g b_deriv : ℝ 
           (fun s ↦ ENNReal.ofReal (2 / L * (g s ^ 2 + L ^ 2 * b_deriv s ^ 2))) (Icc a t)
     simpa [sub_neg_eq_add, neg_add_eq_sub, hmeas_eq] using hneg
   have hsum_coeff : ENNReal.ofReal ((t - a) / L) + ENNReal.ofReal ((b - t) / L) = 1 := by
+    have hsum_len : t - a + (b - t) = L := by rw [hL_def]; ring
     rw [← ofReal_add (div_nonneg (sub_nonneg.mpr ht.1) hL.le)
-      (div_nonneg (sub_nonneg.mpr ht.2) hL.le), ← add_div,
-      show t - a + (b - t) = L by ring, div_self hL.ne', ofReal_one]
+      (div_nonneg (sub_nonneg.mpr ht.2) hL.le), ← add_div, hsum_len, div_self hL.ne', ofReal_one]
   calc ‖g t‖ₑ ^ 2 = (ENNReal.ofReal ((t - a) / L) + ENNReal.ofReal ((b - t) / L)) * ‖g t‖ₑ ^ 2 := by
         rw [hsum_coeff, one_mul]
     _ = ENNReal.ofReal ((t - a) / L) * ‖g t‖ₑ ^ 2 + ENNReal.ofReal ((b - t) / L) * ‖g t‖ₑ ^ 2 :=
@@ -248,7 +248,8 @@ theorem lintegral_eNorm_sq_le_setLIntegral_sobolevTrace {Ω E : Type*} [Measurab
             ENNReal.ofReal (2 / (b - a) * (‖g s ω‖ ^ 2 + (b - a) ^ 2 * B s ω ^ 2)) =
               ENNReal.ofReal (2 / (b - a)) *
                 (‖g s ω‖ₑ ^ 2 + ENNReal.ofReal ((b - a) ^ 2) * ENNReal.ofReal (B s ω ^ 2)) := by
-          simp [ofReal_mul (show (0 : ℝ) ≤ 2 / (b - a) by positivity),
+          have h2L : (0 : ℝ) ≤ 2 / (b - a) := by positivity
+          simp [ofReal_mul h2L,
             ofReal_add (sq_nonneg _) (mul_nonneg (sq_nonneg _) (sq_nonneg _)),
             ofReal_mul (sq_nonneg (b - a)), ofReal_pow (norm_nonneg _), ofReal_norm]
         simp_rw [hpt]
@@ -289,7 +290,8 @@ private theorem lintegral_ofReal_sum_mul_norm_sq_le {Ω E L : Type*} [Measurable
       have := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun l : L ↦ Λ * ‖h l ω‖)
       simpa only [Finset.card_univ, mul_pow, ← Finset.mul_sum, mul_assoc] using this
     refine (ofReal_mono hsq).trans_eq ?_
-    simp [ofReal_mul (show (0 : ℝ) ≤ Fintype.card L * Λ ^ 2 by positivity),
+    have hcard_nonneg : (0 : ℝ) ≤ Fintype.card L * Λ ^ 2 := by positivity
+    simp [ofReal_mul hcard_nonneg,
       ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _), ofReal_pow (norm_nonneg _), ofReal_norm]
   have hf_meas (l : L) : Measurable fun ω : Ω ↦ ‖h l ω‖ₑ ^ 2 := by
     have := hh l
@@ -343,11 +345,11 @@ private theorem lmarginal_sobolevTrace_step {L D : Type*} [Fintype L] [Decidable
               Fintype.card L) := by
           have hreal : 2 / ε * (1 + (ε * Fintype.card L * Λ) ^ 2) =
               2 / ε * (1 + (ε ^ 2 * Fintype.card L * Λ ^ 2) * Fintype.card L) := by ring
+          have h2ε : (0 : ℝ) ≤ 2 / ε := by positivity
+          have hinner : (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 := by positivity
+          have hprod : (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 * Fintype.card L := by positivity
           rw [hreal]
-          simp [ofReal_mul (show (0 : ℝ) ≤ 2 / ε by positivity),
-            ofReal_add zero_le_one (show (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 * Fintype.card L
-              by positivity),
-            ofReal_mul (show (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 by positivity)]
+          simp [ofReal_mul h2ε, ofReal_add zero_le_one hprod, ofReal_mul hinner]
         rw [hcoeff, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
 
