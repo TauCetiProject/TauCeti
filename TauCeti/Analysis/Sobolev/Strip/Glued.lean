@@ -214,8 +214,7 @@ theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
     (hQ'n.trans_eq Q.opNorm_prod_zero)⟩
-  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_right,
-    ← ContinuousLinearMap.comp_assoc]
+  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_comp]
 
 end Translation
 
@@ -790,8 +789,7 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
   refine ⟨R₀, fun R hR ↦ ?_⟩
   obtain ⟨Q, hQ, hQn⟩ := hR₀ R hR
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
-  · rw [← hQ, gluedStabilizer_zero, ContinuousLinearMap.coprod_zero_right,
-      ← ContinuousLinearMap.comp_assoc]
+  · rw [← hQ, gluedStabilizer_zero, ContinuousLinearMap.coprod_zero_comp]
   · rw [← Q₁.opNorm_prod_zero (G := Unit), ← Q₂.opNorm_prod_zero (G := Unit)]
     exact Q.opNorm_fst_comp_le.trans hQn
 

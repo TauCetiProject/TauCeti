@@ -62,9 +62,9 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   (`eventually_norm_floerSobolevOperator_preglue_le`).
 * **Uniformly bounded right inverses.** On the ends, the coefficient fields of `D_u` and `D_v`
   converge uniformly to that of the linearized operator along the stationary cylinder over `x`.
-  Stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish beyond a fixed `|s|`, so
-  that `(ξ, σ) ↦ D_u ξ + ι₁ σ` and `(ξ, σ) ↦ D_v ξ + ι₂ σ` have bounded linear right inverses `Q₁`
-  and `Q₂`. The linear gluing estimate
+  Stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish for `s > T` and for
+  `s < -T` respectively, so that `(ξ, σ) ↦ D_u ξ + ι₁ σ` and `(ξ, σ) ↦ D_v ξ + ι₂ σ` have
+  bounded linear right inverses `Q₁` and `Q₂`. The linear gluing estimate
   `TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff` gives
   the stabilized operators of the glued coefficient fields right inverses of norm at most
   `4 (‖Q₁‖ + ‖Q₂‖)`, and since the stabilized operator
@@ -93,8 +93,9 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   solutions glued near `w_R` are modelled on, has dimension `dim ker D_u + dim ker D_v`.
 * **The kernel along the pre-glued map.** On `W^{1,2}`, suppose moreover that the stabilized
   operators of `D_u` and `D_v` have finite-dimensional kernels `E₁` and `E₂`; for regular
-  trajectories the stabilizers can be zero, and `Eᵢ` is then a copy of the kernel of `D_u` or
-  `D_v`. For every large `R` the kernel of `A'_R` is a copy of `E₁ × E₂`: the gluing map
+  trajectories the stabilizers can be the zero maps on the zero space (`Sᵢ = Unit`), and `Eᵢ` is
+  then a copy of the kernel of `D_u` or `D_v`. For every large `R` the kernel of `A'_R` is a copy
+  of `E₁ × E₂`: the gluing map
   `TauCeti.CylinderSobolev.gluingKerMap` of the glued coefficient field, followed by the
   projection `ξ ↦ ξ - Q' (A'_R ξ)` along the range of a right inverse `Q'` of `A'_R`, is a linear
   bijection from `E₁ × E₂` onto the kernel of `A'_R`, for all right inverses of norm at most a
@@ -833,8 +834,7 @@ theorem eventually_exists_rightInverse_floerSobolevOperator_preglue (ω : Symple
     (by rw [coprod_zero_comp_prod_zero, hQu]) (by rw [coprod_zero_comp_prod_zero, hQv])]
     with R ⟨Q, hQ, hQn⟩
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
-  · rw [← hQ, StripSobolev.gluedStabilizer_zero, coprod_zero_right,
-      ← ContinuousLinearMap.comp_assoc]
+  · rw [← hQ, StripSobolev.gluedStabilizer_zero, coprod_zero_comp]
   · rw [← Qu.opNorm_prod_zero (G := Unit), ← Qv.opNorm_prod_zero (G := Unit)]
     exact Q.opNorm_fst_comp_le.trans hQn
 
@@ -917,7 +917,8 @@ variable {S₁ S₂ : Type*} [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [N
 `TauCeti.SymplecticForm.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue` on
 `W^{1,2}`, suppose that the stabilized operators `(ξ, σ) ↦ D_u ξ + ι₁ σ` and
 `(ξ, σ) ↦ D_v ξ + ι₂ σ` have finite-dimensional kernels `E₁` and `E₂`; for regular trajectories the
-stabilizers can be zero, and then `Eᵢ` is a copy of the kernel of `D_u` or `D_v`. Let `A_R` be
+stabilizers can be the zero maps on the zero space (`Sᵢ = Unit`), and then `Eᵢ` is a copy of the
+kernel of `D_u` or `D_v`. Let `A_R` be
 the stabilized operator of the glued coefficient field and
 `A'_R (ξ, σ₁, σ₂) = D_{w_R} ξ + j_R (σ₁, σ₂)` the stabilized operator along the pre-glued map
 `w_R`. Then for every bound `C` and every large gluing parameter `R`, the kernel of `A'_R` is a
