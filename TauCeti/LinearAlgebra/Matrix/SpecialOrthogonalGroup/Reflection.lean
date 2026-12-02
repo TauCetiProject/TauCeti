@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 
@@ -48,6 +49,8 @@ the products of two reflections.
 * `TauCeti.reflectionMatrix`: the matrix of a reflection, with its normalizing scalar as data.
 * `TauCeti.exists_mem_orthogonalGroup_mulVec_eq_smul_single`: Householder reflections carry a
   vector over a linearly ordered field to a multiple of a basis vector of the same length.
+* `TauCeti.exists_mem_specialOrthogonalGroup_mulVec_eq_smul_single`: in dimension at least two,
+  the same transport by a special orthogonal matrix.
 * `TauCeti.reflectionPair`: the product of two reflections, as a special orthogonal matrix.
 * `TauCeti.toMatrix'_reflection`: `reflectionMatrix` is the coordinate matrix of the reflection
   of the standard quadratic form.
@@ -209,6 +212,27 @@ theorem exists_mem_orthogonalGroup_mulVec_eq_smul_single {K : Type*} [Field K] [
     rw [hdd]
     field_simp
   rw [reflectionMatrix_mulVec, htc, one_smul, sub_sub_cancel]
+
+variable [Fintype n] in
+/-- **Special orthogonal Householder transport.** Over a linearly ordered field, in dimension at
+least two, if `s * s = c ⬝ᵥ c` then some special orthogonal matrix carries `c` to `s` times the
+basis vector at `i₀`: follow a Householder reflection by the reflection in a second basis vector,
+which fixes the one at `i₀`, when the determinant needs correcting. -/
+theorem exists_mem_specialOrthogonalGroup_mulVec_eq_smul_single [Nontrivial n] {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] {c : n → K} {s : K} (hs : s * s = c ⬝ᵥ c)
+    (i₀ : n) : ∃ A ∈ Matrix.specialOrthogonalGroup n K, A *ᵥ c = s • Pi.single i₀ 1 := by
+  obtain ⟨A, hA, hAc⟩ := exists_mem_orthogonalGroup_mulVec_eq_smul_single hs i₀
+  rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup hA with hdet | hdet
+  · exact ⟨A, Matrix.mem_specialOrthogonalGroup_iff.2 ⟨hA, hdet⟩, hAc⟩
+  -- Reflect in a basis vector `e_j` with `j ≠ i₀`, which fixes `e_{i₀}`.
+  obtain ⟨j, hj⟩ := exists_ne i₀
+  have hc : (2 : K) * (Pi.single j 1 ⬝ᵥ Pi.single j 1) = 2 := by simp
+  refine ⟨reflectionMatrix (Pi.single j 1) 2 * A,
+    Matrix.mem_specialOrthogonalGroup_iff.2
+      ⟨mul_mem (reflectionMatrix_mem_orthogonalGroup hc) hA, ?_⟩, ?_⟩
+  · rw [det_mul, det_reflectionMatrix hc, hdet, neg_mul_neg, one_mul]
+  · rw [← mulVec_mulVec, hAc, mulVec_smul, reflectionMatrix_mulVec]
+    simp [hj.symm]
 
 /-! ### Products of two reflections -/
 
