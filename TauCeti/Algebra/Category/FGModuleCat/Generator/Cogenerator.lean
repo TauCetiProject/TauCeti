@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Finiteness.Nakayama
-import TauCeti.Algebra.Category.FGModuleCat.Zero
+import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Subalgebra.Center
 import TauCeti.RingTheory.Artinian.Subalgebra
@@ -286,26 +286,12 @@ variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 ideal domain. -/
 theorem _root_.FGModuleCat.nonempty_iso_of_projective (P : FGModuleCat.{u} R) [Projective P]
     (hP : Indecomposable P) : Nonempty (P ≅ FGModuleCat.of R R) := by
-  -- `P` is projective, hence flat and torsion-free, and therefore free.
+  -- `P` is projective, hence flat and torsion-free, and therefore free; an indecomposable free
+  -- module is isomorphic to the ring.
   have := FGModuleCat.moduleProjective_of_projective P
-  let b := Module.Free.chooseBasis R P
-  obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R P) := by
-    by_contra h
-    have : IsEmpty (Module.Free.ChooseBasisIndex R P) := not_nonempty_iff.1 h
-    exact hP.1 (FGModuleCat.isZero_iff_subsingleton.2 b.repr.toEquiv.subsingleton)
-  -- A basis vector spans a direct summand isomorphic to `R`, which is everything.
-  let j : FGModuleCat.of R R ⟶ P := FGModuleCat.ofHom (LinearMap.toSpanSingleton R P (b i))
-  let ρ : P ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (b.coord i)
-  have hjρ : j ≫ ρ = 𝟙 _ := FGModuleCat.hom_ext (LinearMap.ext fun n ↦ by
-    -- Composition of morphisms built by `FGModuleCat.ofHom` is composition of linear maps; the
-    -- simp lemma `FGModuleCat.hom_hom_ofHom` does not fire on `FGModuleCat.of R R`.
-    change b.coord i (LinearMap.toSpanSingleton R P (b i) n) = n
-    simp)
-  have : IsIso (j ≫ ρ) := hjρ ▸ inferInstance
-  have := isIso_of_isIso_comp
-    (fun (h : 𝟙 (FGModuleCat.of R R) = 0) ↦ one_ne_zero congr(($h).hom.hom (1 : R)))
-    (fun _ he ↦ idempotent_eq_zero_or_id_of_indecomposable hP he) j ρ this
-  exact ⟨(asIso j).symm⟩
+  obtain ⟨e⟩ := ((indecomposable_iff_isIndecomposableModule P.obj).1
+    ((FGModuleCat.indecomposable_obj_iff P).2 hP)).nonempty_linearEquiv_of_free
+  exact ⟨e.toFGModuleCatIso⟩
 
 end PrincipalIdealRing
 
