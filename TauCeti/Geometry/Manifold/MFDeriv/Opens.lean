@@ -18,7 +18,10 @@ source, or following a map into an open target by the inclusion, does not change
 applied to a tangent vector. Differentiability itself is local, so a map and its restriction to
 an open source have vanishing differentials at the same points, with no differentiability
 assumption. The same holds for the differential `mvfderiv` of a vector-valued function
-(`TauCeti.Manifold.mvfderiv_comp_subtype_val`), and the differential of a `C¹` map on an open
+(`TauCeti.Manifold.mvfderiv_comp_subtype_val`). Conversely, extending a map on an open subset to
+the whole manifold, by arbitrary values off the subset, changes neither its smoothness nor its
+differential at the points of the subset (`TauCeti.Manifold.contMDiffAt_extend_subtype_val_iff`,
+`TauCeti.Manifold.mvfderiv_extend_subtype_val`). The differential of a `C¹` map on an open
 subset of a normed space depends continuously on the point
 (`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). Likewise the restriction
 `f⁻¹(U) → U` of a map to the preimage of an open subset has the differential of the map
@@ -91,6 +94,24 @@ theorem mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F] [NormedSpac
   -- The tangent spaces at `x` in `U` and at `(x : N)` in `N` are both the model space `E'`, and
   -- `fromTangentSpace` is the identity of it at either base point.
   rfl
+
+/-- Extending a map `f` on an open subset `U` to the whole manifold, by any values `g` off `U`,
+does not change its smoothness at the points of `U`. -/
+theorem contMDiffAt_extend_subtype_val_iff {n : WithTop ℕ∞} {U : Opens N} {f : U → M}
+    {g : N → M} {x : U} :
+    ContMDiffAt J I n (Function.extend Subtype.val f g) (x : N) ↔ ContMDiffAt J I n f x := by
+  rw [← contMDiffAt_subtype_iff]
+  exact iff_of_eq (congrArg (ContMDiffAt J I n · x)
+    (funext (Subtype.val_injective.extend_apply f g)))
+
+/-- Extending a vector-valued function `f` on an open subset `U` to the whole manifold, by any
+values `g` off `U`, does not change its differential at the points of `U`. No differentiability is
+assumed. -/
+theorem mvfderiv_extend_subtype_val {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {U : Opens N} (f : U → F) (g : N → F) (x : U) :
+    mvfderiv J (Function.extend Subtype.val f g) (x : N) = mvfderiv J f x := by
+  rw [← mvfderiv_comp_subtype_val]
+  exact congrArg (mvfderiv J · x) (funext (Subtype.val_injective.extend_apply f g))
 
 /-- The differential of a `C¹` map `a` on an open subset `U` of a normed space depends
 continuously on the point of `U`, as a continuous linear map `E →L[𝕜] F`. -/

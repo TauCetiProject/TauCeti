@@ -283,6 +283,12 @@ lemma equivProjectivization_symm_toGL_smul (γ : SL(2, K)) (p : ℙ K (Fin 2 →
   -- representatives by the underlying matrix.
   rfl
 
+/-- The inverse of `OnePoint.equivProjectivization` intertwines the actions of `GL(2, K)` on
+`ℙ K (Fin 2 → K)` and on `OnePoint K`. -/
+lemma equivProjectivization_symm_smul (g : GL (Fin 2) K) (p : ℙ K (Fin 2 → K)) :
+    (equivProjectivization K).symm (g • p) = g • (equivProjectivization K).symm p := by
+  rw [Equiv.smul_def (equivProjectivization K), Equiv.apply_symm_apply]
+
 /-- **`GL(2, K)` acts 2-transitively on the projective line**: any two distinct points of
 `OnePoint K` are carried to any two distinct points by some Möbius transformation. This is
 Mathlib's 2-transitivity of `SL(2, K)` on `ℙ K (Fin 2 → K)`, transported along

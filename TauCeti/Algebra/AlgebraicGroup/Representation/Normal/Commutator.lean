@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.Weights
 import Mathlib.LinearAlgebra.Determinant
+import TauCeti.RepresentationTheory.Charpoly
 
 /-!
 # Joint weights of the commutator subgroup
@@ -56,11 +57,12 @@ private theorem commutator_weight_pow_finrank_eq_one
       σ n = (χ.val n : k) • (1 : Module.End k W.toSubmodule) := by
     ext v
     exact (mem_normalWeightSubcomodule _ χ v).mp v.property n
-  let δ := (Units.map (LinearMap.det : Module.End k W.toSubmodule →* k)).comp σ.asGroupHom
+  let δ := σ.detChar
   have hdet : LinearMap.det (σ ⁅g, h⁆) = 1 := by
     have heq : δ ⁅g, h⁆ = 1 := by
       rw [map_commutatorElement]
       exact Commute.commutator_eq (Commute.all _ _)
+    rw [← σ.coe_detChar_apply]
     exact congrArg Units.val heq
   rw [hscalar ⟨⁅g, h⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top g)
     (Subgroup.mem_top h)⟩, LinearMap.det_smul, map_one, mul_one] at hdet

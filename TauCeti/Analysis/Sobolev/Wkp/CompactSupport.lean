@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ApproximateIdentity
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 
@@ -26,6 +28,10 @@ expanding smooth cutoffs approximates it in `W^{k,p}(Ω)` by elements vanishing 
 `Ω` outside compact subsets of `E`. Combined with Meyers–Serrin smooth density on `Ω`, such
 bounded-support elements are dense in `W^{k,p}(Ω)` without any boundedness or boundary regularity
 assumption on `Ω` (`TauCeti.Wkp.dense_exists_isCompact_value_ae_eq_zero`).
+
+Away from the boundary every element of `W^{k,p}(Ω)` is a whole-space Sobolev function: on an open
+set `Q` with compact closure inside `Ω` it agrees with an element of `W^{k,p}(E)`, its product with
+a smooth cutoff extended by zero (`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`).
 
 ## References
 
@@ -210,6 +216,26 @@ theorem dense_exists_isCompact_value_ae_eq_zero (hp : p ≠ ∞) (k : ℕ) :
   have hcl := closure_minimal hsub isClosed_closure
   rw [(dense_contDiffOn_representatives (mu := mu) (Omega := Omega) hp k).closure_eq] at hcl
   exact hcl (mem_univ u)
+
+/-- **Localization away from the boundary.** An element `u` of `W^{k,p}(Ω)` agrees on an open set
+`Q` with compact closure inside `Ω` with an element of `W^{k,p}(E)`: the product of `u` with a
+smooth cutoff equal to `1` near `closure Q`, extended by zero. No regularity of `∂Ω` is assumed. -/
+theorem exists_value_ae_eq_of_isCompact_closure {Q : Opens E}
+    (hQc : IsCompact (closure (Q : Set E))) (hQΩ : closure (Q : Set E) ⊆ Omega) {k : ℕ}
+    (u : Wkp mu Omega p k) :
+    ∃ g : Wkp mu ⊤ p k, (value k g : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] value k u := by
+  obtain ⟨ψ, hψ, -, hψ1, hψc, hψΩ⟩ := hQc.exists_contDiff_cutoff_eventuallyEq_one Omega.isOpen hQΩ
+  obtain ⟨u', hu'⟩ := exists_value_ae_eq_mul_of_hasCompactSupport k hψ hψc u
+  obtain ⟨g, hg⟩ := exists_value_ae_eq_indicator_of_isClosed (V := ⊤) (isClosed_tsupport ψ)
+    (inter_subset_right.trans hψΩ) k u' (by
+      filter_upwards [hu'] with x hx hxK
+      rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
+  have hQ : (Q : Set E) ⊆ Omega := subset_closure.trans hQΩ
+  refine ⟨g, ?_⟩
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 le_top) hg,
+    ae_restrict_of_ae_restrict_of_subset hQ hu',
+    ae_restrict_mem Q.isOpen.measurableSet] with x h₁ h₂ hxQ
+  rw [h₁, indicator_of_mem (hQ hxQ), h₂, (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
 
 end TauCeti.Wkp
 
