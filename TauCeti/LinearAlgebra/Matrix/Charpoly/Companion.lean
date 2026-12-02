@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.RingTheory.AdjoinRoot
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
 /-!
 # The companion matrix of a polynomial
@@ -139,6 +140,16 @@ theorem charpoly_companion (hp : p.Monic) : p.companion.charpoly = p := by
   rw [← leftMulMatrix_root_eq_companion hp]
   exact (charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hp)).trans
     (AdjoinRoot.minpoly_root_of_monic hp)
+
+/-- The companion matrix of a product has the same power traces as the block diagonal
+matrix of the two companion matrices. -/
+theorem trace_companion_mul_pow {g h : R[X]} (hg : g.Monic) (hh : h.Monic) (j : ℕ) :
+    ((g * h).companion ^ j).trace = (g.companion ^ j).trace + (h.companion ^ j).trace := by
+  let B := fromBlocks g.companion 0 0 h.companion
+  have hc : (g * h).companion.charpoly = B.charpoly := by
+    simp [B, charpoly_fromBlocks_zero₂₁, Polynomial.charpoly_companion, hg, hh, hg.mul hh]
+  rw [Matrix.trace_pow_eq_of_charpoly_eq hc j]
+  simp [B, Matrix.fromBlocks_diagonal_pow, Matrix.trace_fromBlocks]
 
 /-- The determinant of the companion matrix of a monic polynomial `p` of natural degree `d` is
 `(-1) ^ d * p.coeff 0`. -/

@@ -88,7 +88,6 @@ theorem coeff_lSeries_addCharTrace_eq_zero {F K : Type*} [Field F] [Finite F] [S
     ← AddChar.map_add_eq_mul]
   have he := AdjoinRoot.trace_mk_add_monomial_modulus (monic_monicOfCoeff c) hpos
     (by simpa using hd) a
-  dsimp only at he
   rw [natDegree_monicOfCoeff] at he
   rw [he]
   congr 1
@@ -98,7 +97,7 @@ theorem coeff_lSeries_addCharTrace_eq_zero {F K : Type*} [Field F] [Finite F] [S
   rw [ha, sub_neg_eq_add, add_comm]
 
 /-- The additive character sum has an `L`-polynomial of degree strictly less than `deg f`. -/
-theorem lSeries_addCharTrace {F K : Type*} [Field F] [Finite F] [Semiring K]
+theorem exists_degree_lt_coe_eq_lSeries_addCharTrace {F K : Type*} [Field F] [Finite F] [Semiring K]
     [IsRightCancelMulZero K] {ψ : AddChar F K} (hψ : ψ ≠ 1) {f : F[X]}
     (hn : (f.natDegree : F) ≠ 0) :
     ∃ P : K[X], P.degree < f.natDegree ∧ (P : PowerSeries K) = lSeries (addCharTrace ψ f) :=

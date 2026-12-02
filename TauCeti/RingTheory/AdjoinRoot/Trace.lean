@@ -35,6 +35,8 @@ theorem trace_mk_eq_trace_aeval_companion {g : R[X]} (hg : g.Monic) (f : R[X]) :
     Algebra.trace R (AdjoinRoot g) (mk g f) = (aeval g.companion f).trace := by
   rw [Algebra.trace_eq_matrix_trace (powerBasis' hg).basis, ← aeval_eq,
     ← aeval_algHom_apply, Polynomial.leftMulMatrix_root_eq_companion hg]
+  -- The power basis of a monic polynomial has dimension g.natDegree by definition, so
+  -- its trace and the companion trace sum over the same finite index type.
   rfl
 
 /-- In any domain where the monic modulus splits, the trace is the sum of the values of
@@ -46,16 +48,6 @@ theorem map_trace_mk_eq_sum_roots_of_splits {S : Type*} [CommRing S] [IsDomain S
     rw [Matrix.charpoly_map, Polynomial.charpoly_companion hg]
   rw [trace_mk_eq_trace_aeval_companion hg, AddMonoidHom.map_trace, ← Matrix.aeval_map,
     Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits (hc ▸ hs), hc]
-
-/-- The companion matrix of a product has the same power traces as the block diagonal
-matrix of the two companion matrices. -/
-private theorem trace_companion_mul_pow {g h : R[X]} (hg : g.Monic) (hh : h.Monic) (j : ℕ) :
-    ((g * h).companion ^ j).trace = (g.companion ^ j).trace + (h.companion ^ j).trace := by
-  let B := fromBlocks g.companion 0 0 h.companion
-  have hc : (g * h).companion.charpoly = B.charpoly := by
-    simp [B, charpoly_fromBlocks_zero₂₁, Polynomial.charpoly_companion, hg, hh, hg.mul hh]
-  rw [Matrix.trace_pow_eq_of_charpoly_eq hc j]
-  simp [B, Matrix.fromBlocks_diagonal_pow, Matrix.trace_fromBlocks]
 
 /-- The trace modulo a product of monic polynomials is the sum of the two traces,
 including when the factors have common roots. -/
@@ -117,10 +109,10 @@ theorem trace_mk_sub_of_reverse_coeff_eq {g h : R[X]} (hg : g.Monic) (hh : h.Mon
 subtracts `f.leadingCoeff * deg f * a` from the trace of `f`. -/
 theorem trace_mk_add_monomial_modulus {g f : R[X]} (hg : g.Monic) (hn : 0 < f.natDegree)
     (hd : f.natDegree ≤ g.natDegree) (a : R) :
-    let g' := g + monomial (g.natDegree - f.natDegree) a
-    Algebra.trace R (AdjoinRoot g') (mk g' f) =
+    Algebra.trace R (AdjoinRoot (g + monomial (g.natDegree - f.natDegree) a))
+      (mk (g + monomial (g.natDegree - f.natDegree) a) f) =
       Algebra.trace R (AdjoinRoot g) (mk g f) - f.leadingCoeff * f.natDegree * a := by
-  let p := monomial (g.natDegree - f.natDegree) a
+  set p := monomial (g.natDegree - f.natDegree) a
   have hp : p.natDegree < g.natDegree :=
     (natDegree_monomial_le _).trans_lt (by omega)
   have hd' : (g + p).natDegree = g.natDegree := natDegree_add_eq_left_of_natDegree_lt hp
@@ -132,8 +124,6 @@ theorem trace_mk_add_monomial_modulus {g f : R[X]} (hg : g.Monic) (hn : 0 < f.na
   have he := trace_mk_sub_of_reverse_coeff_eq (f := f) (hg.add_of_left (degree_lt_degree hp)) hg hd'
     (fun i hi ↦ by simpa [hi.ne] using hc i hi.le)
   simp only [hc _ le_rfl, ite_true] at he
-  dsimp only
-  change Algebra.trace R (AdjoinRoot (g + p)) (mk (g + p) f) = _
   linear_combination he
 
 end AdjoinRoot
