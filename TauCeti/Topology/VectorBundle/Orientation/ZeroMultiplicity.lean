@@ -129,8 +129,7 @@ the oriented plane bundle `E` along a map `g : X → B`, carrying the complex or
 the orientation of every fibre. The frame is a map of pairs
 `(X × ℂ, X × (ℂ ∖ {0})) ⟶ (E, E₀)`, `(x, w) ↦ Φ x w`, and it pulls the Thom class back to the
 generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, pulled back along the
-projection to `ℂ`: both classes restrict on the fibre over each `x` to that generator, and a class
-of the Thom pair of the product bundle `X × ℂ` is determined by these restrictions. -/
+projection to `ℂ`. -/
 theorem singularCohomologyMap_frame_thomClass {X : Type} [TopologicalSpace X] (g : X → B)
     (Φ : ∀ x, ℂ ≃L[ℝ] E (g x))
     (hΦ : Continuous fun q : X × ℂ ↦ TotalSpace.mk' ℂ (g q.1) (Φ q.1 q.2))
@@ -144,15 +143,21 @@ theorem singularCohomologyMap_frame_thomClass {X : Type} [TopologicalSpace X] (g
         (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
   set Ψ : prodThomPair X ℂ ⟶ thomPair ℂ E := TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hΦ⟩)
     fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq)
-  have key : ∀ u v : (prodThomPair X ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2,
-      (∀ x, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) 2 u =
-        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) 2 v) → u = v :=
-    Complex.finrank_real_complex ▸ fun u v h ↦ singularCohomology_prodThomPair_ext h
-  refine key _ _ fun x ↦ ?_
+  -- Classes of the Thom pair in the top degree are determined on the fibres; the degree
+  -- `finrank ℝ ℂ` of that statement is `2` only propositionally.
+  have key {d : ℕ} (hd : finrank ℝ ℂ = d)
+      {u v : (prodThomPair X ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) d}
+      (h : ∀ x, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d u =
+        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d v) : u = v := by
+    subst hd
+    exact singularCohomology_prodThomPair_ext h
+  refine key Complex.finrank_real_complex fun x ↦ ?_
   have hb := FiberBundle.mem_baseSet_trivializationAt' (F := ℂ) (E := E) (g x)
   set eb := (trivializationAt ℂ E (g x)).continuousLinearEquivAt ℝ (g x) hb
-  -- On the fibre over `x`, the frame is the linear isomorphism `Φ x` onto the fibre over `g x`.
+  -- On the fibre over `x`, the frame is the linear isomorphism `Φ x` onto the fibre over `g x`:
+  -- both composites send `w` to `(x, w)`, then to `Φ x w` in the fibre over `g x`. The maps of
+  -- pairs involved do not expose their bodies, so each step cites its evaluation lemma.
   have hfib : prodThomPairFiberMap ℂ x ≫ Ψ =
       (Φ x).complZeroPairIso.hom ≫ fiberThomPairMap ℂ E (g x) :=
     TopPair.hom_ext_of_fst _ (TopCat.ext fun w ↦
@@ -193,6 +198,8 @@ theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass_eq_zeroClass {X : Ty
   -- the projection to `ℂ` is `c`.
   let J : TopPair.ofSubset (Sᶜ : Set (TopCat.of X)) ⟶ prodThomPair X ℂ :=
     TopPair.ofSubsetMap (TopCat.ofHom ⟨fun x ↦ (x, c x), by fun_prop⟩) fun x hx ↦ hcS x hx
+  -- On the ambient spaces, `J` followed by the frame is `x ↦ Φ x (c x)`, which is `ψ` by `hc`, and
+  -- `J` followed by the projection is `x ↦ (x, c x).2 = c x`.
   have hJΨ : J ≫ TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hΦ⟩)
       (fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq)) =
       thomPairMapOfNeZero ψ hS :=

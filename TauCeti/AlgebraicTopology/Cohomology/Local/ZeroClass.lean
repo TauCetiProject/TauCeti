@@ -40,7 +40,7 @@ the zeros of `g` along a disc:
   the fundamental class along the zero set to the local degree of the function at the origin
   (`ContinuousMap.kronecker_zeroClass_fundamentalClassOn`).
 
-The last statement is the local model for the line bundle of a divisor with multiplicities. A
+The multiplicity law is the local model for the line bundle of a divisor with multiplicities. A
 section `α` of a complex line which, in a local trivialization, is `u * g ^ m` with `u` vanishing
 nowhere, vanishes to order `m` along the zero set of `g`, and its relative Euler class there is `m`
 times the zero class of the defining function `g`. Summing over components through the locality

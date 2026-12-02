@@ -369,11 +369,12 @@ theorem sectionZeroCharge_eq_kronecker_thomClass (α : C(Y, TotalSpace ℂ E)) {
     ext z
     rw [Set.mem_ofPred_eq, ← hcα z, Set.mem_preimage, Set.mem_preimage, Set.mem_singleton_iff,
       ContinuousMap.id_apply, (φ z).map_eq_zero_iff]
-  -- Transport the compactness and nonvanishing hypotheses along this equality of sets.
+  -- Replace the zero set of `α ∘ σ` by that of `c` in the goal and in the hypotheses it depends on.
   clear hK
-  revert h hcS
-  rw [hS]
-  intro h _
+  generalize {z | (α (σ z)).snd = 0} = S at h hcS hS ⊢
+  subst hS
+  -- `(ContinuousMap.id ℂ).comp c` is `c` by definition (`ContinuousMap.id_comp`), so this is the
+  -- pairing for the zero charge of `c`.
   exact (ContinuousMap.id ℂ).zeroCharge_eq_kronecker_zeroClass h
 
 end ContinuousMap
