@@ -563,8 +563,13 @@ theorem quantumDividedPower_e_mul_simpleK {i : ι} (hq : q ^ D.symmetrizer i ≠
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleK D q i =
       ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m •
         (simpleK D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-  rw [simpleK_def, k_mul_quantumDividedPower_e, zpow_pairing_simpleTorus, D.cartan_apply_self,
-    smul_smul, ← mul_pow, ← zpow_add₀ hq, neg_add_cancel, zpow_zero, one_pow, one_smul]
+  have h := k_mul_quantumDividedPower_e D q (q ^ D.symmetrizer i) (D.simpleTorus i) i m
+  rw [zpow_pairing_simpleTorus, D.cartan_apply_self, ← simpleK_def] at h
+  have hexp :
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m * ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m = 1 := by
+    rw [← mul_pow, ← zpow_add₀ hq]; simp
+  linear_combination (norm := module) -(((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m • h) -
+    hexp • (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleK D q i)
 
 /-- Moving `Kᵢ⁻¹` left past a divided power of `Eᵢ`. -/
 theorem quantumDividedPower_e_mul_simpleKInv {i : ι} (hq : q ^ D.symmetrizer i ≠ 0)
@@ -572,9 +577,14 @@ theorem quantumDividedPower_e_mul_simpleKInv {i : ι} (hq : q ^ D.symmetrizer i 
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleKInv D q i =
       ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m •
         (simpleKInv D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-  rw [simpleKInv_def, k_mul_quantumDividedPower_e, map_neg, zpow_neg, zpow_pairing_simpleTorus,
-    D.cartan_apply_self, smul_smul, ← mul_pow, ← zpow_neg, ← zpow_add₀ hq, add_neg_cancel,
-    zpow_zero, one_pow, one_smul]
+  have h := k_mul_quantumDividedPower_e D q (q ^ D.symmetrizer i) (-D.simpleTorus i) i m
+  rw [map_neg, zpow_neg, zpow_pairing_simpleTorus, D.cartan_apply_self, ← zpow_neg,
+    ← simpleKInv_def] at h
+  have hexp :
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m * ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m = 1 := by
+    rw [← mul_pow, ← zpow_add₀ hq]; simp
+  linear_combination (norm := module) -(((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m • h) -
+    hexp • (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleKInv D q i)
 
 /-- The rank-one commutator
 `Eᵢ^(m+1) Fᵢ - Fᵢ Eᵢ^(m+1) = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/

@@ -205,16 +205,23 @@ private theorem braidImage_commutator_self_self (i : ι) :
         braidImage D q i (.f i) * braidImage D q i (.e i) =
       (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
         (braidImage D q i (.k (D.simpleTorus i)) - braidImage D q i (.k (-D.simpleTorus i))) := by
-  have hKEF : simpleKInv D q i * e D q i * (f D q i * simpleK D q i) = e D q i * f D q i := by
+  have hKEF : simpleKInv D q i * (e D q i * (f D q i * simpleK D q i)) =
+      e D q i * f D q i := by
     rcases eq_or_ne (q ^ D.symmetrizer i) 0 with hq | hq
     · obtain rfl := (pow_eq_zero_iff'.mp hq).1; simp
-    rw [simpleKInv_mul_e, f_mul_simpleK, D.cartan_apply_self, smul_mul_smul_comm, mul_assoc,
-      ← mul_assoc (simpleKInv D q i), simpleKInv_mul_simpleK, one_mul, ← zpow_add₀ hq,
-      neg_add_cancel, zpow_zero, one_smul]
+    have hexp : (q ^ D.symmetrizer i) ^ (-2 : ℤ) * (q ^ D.symmetrizer i) ^ (2 : ℤ) = 1 := by
+      rw [← zpow_add₀ hq]; simp
+    have hKE := simpleKInv_mul_e D q i i
+    have hFK := f_mul_simpleK D q i i
+    rw [D.cartan_apply_self] at hKE hFK
+    rw [← mul_assoc, hKE, hFK]
+    simp only [smul_mul_smul_comm, mul_assoc, simpleKInv_mul_simpleK_assoc]
+    linear_combination (norm := module) hexp • (e D q i * f D q i)
+  have hEF := e_mul_f_sub_f_mul_e_self D q i
   rw [braidImage_e_self, braidImage_f_self, braidImage_k, braidImage_k, map_neg,
-    D.coreflection_simpleTorus_self, neg_neg, neg_mul_neg, neg_mul_neg, mul_assoc (f D q i),
-    simpleK_mul_simpleKInv_assoc, hKEF, ← simpleK_def, ← simpleKInv_def, ← neg_sub,
-    e_mul_f_sub_f_mul_e_self, ← smul_neg, neg_sub]
+    D.coreflection_simpleTorus_self, neg_neg, ← simpleK_def, ← simpleKInv_def]
+  simp only [neg_mul_neg, mul_assoc, simpleK_mul_simpleKInv_assoc, hKEF]
+  linear_combination (norm := module) -hEF
 
 private theorem braidImage_commutator_self_of_ne {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
@@ -282,10 +289,17 @@ private theorem commute_fK_adStringF_top {i j : ι} (hij : i ≠ j)
     Commute (f D q i * simpleK D q i) (adStringF D q i j (-D.cartan i j).toNat) := by
   have hq : q ^ D.symmetrizer i ≠ 0 :=
     ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac
-  rw [Commute, SemiconjBy, mul_assoc, simpleK_mul_adStringF, mul_smul_comm, ← mul_assoc,
-    f_mul_adStringF_top hij hfac, smul_mul_assoc, smul_smul, ← zpow_add₀ hq,
-    D.natCast_toNat_neg_cartan hij, show -(D.cartan i j + 2 * -D.cartan i j) + -D.cartan i j = 0
-      by ring, zpow_zero, one_smul, mul_assoc]
+  have hexp : (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) *
+      (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) = 1 := by
+    rw [← zpow_add₀ hq, D.natCast_toNat_neg_cartan hij]; ring_nf; simp
+  have e1 := congrArg (f D q i * ·) (simpleK_mul_adStringF (D := D) (q := q) i j
+    (-D.cartan i j).toNat)
+  have e2 := congrArg (· * simpleK D q i) (f_mul_adStringF_top hij hfac)
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc] at e1 e2
+  rw [Commute, SemiconjBy, mul_assoc]
+  linear_combination (norm := module) e1 +
+    (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) • e2 +
+    hexp • (adStringF D q i j (-D.cartan i j).toNat * (f D q i * simpleK D q i))
 
 omit [DecidableEq ι] in
 private theorem commute_adStringE_top_kInvE {i j : ι} (hij : i ≠ j)
@@ -293,11 +307,18 @@ private theorem commute_adStringE_top_kInvE {i j : ι} (hij : i ≠ j)
     Commute (adStringE D q i j (-D.cartan i j).toNat) (simpleKInv D q i * e D q i) := by
   have hq : q ^ D.symmetrizer i ≠ 0 :=
     ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac
+  have hexp : (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) *
+      (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) = 1 := by
+    rw [← zpow_add₀ hq, D.natCast_toNat_neg_cartan hij]; ring_nf; simp
+  have e1 := congrArg (simpleKInv D q i * ·) (e_mul_adStringE_top hij hfac)
+  have e2 := congrArg (· * e D q i) (simpleKInv_mul_adStringE (D := D) (q := q) i j
+    (-D.cartan i j).toNat)
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc] at e1 e2
   refine Commute.symm ?_
-  rw [Commute, SemiconjBy, mul_assoc, e_mul_adStringE_top hij hfac, mul_smul_comm, ← mul_assoc,
-    simpleKInv_mul_adStringE, smul_mul_assoc, smul_smul, ← zpow_add₀ hq,
-    D.natCast_toNat_neg_cartan hij, show -D.cartan i j + -(D.cartan i j + 2 * -D.cartan i j) = 0
-      by ring, zpow_zero, one_smul, mul_assoc]
+  rw [Commute, SemiconjBy, mul_assoc]
+  linear_combination (norm := module) e1 +
+    (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) • e2 +
+    hexp • (adStringE D q i j (-D.cartan i j).toNat * (simpleKInv D q i * e D q i))
 
 /-- `Tᵢ` respects the relation `[Eⱼ, Fₗ] = 0` for `j ≠ l`. -/
 theorem braidImage_commutator_ne (i : ι) {j l : ι} (hjl : j ≠ l)
