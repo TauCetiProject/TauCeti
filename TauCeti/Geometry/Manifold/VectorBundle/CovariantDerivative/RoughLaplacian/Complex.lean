@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Energy
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
@@ -42,9 +43,10 @@ products and the Riemannian volume `dV`,
 `0 ≤ re ∫ ⟪∇*∇ u, u⟫ dV`
 (`CovariantDerivative.re_integral_inner_complexSmoothRoughLaplacian_nonneg`).
 Both follow from the corresponding statements for the real parts of the Hermitian inner products
-(`CovariantDerivative.IsMetricCompatible.integral_inner_roughLaplacian_left_eq_right`,
-`CovariantDerivative.IsMetricCompatible.integral_inner_roughLaplacian_self_nonneg`), since the
-imaginary part of `⟪a, b⟫` is `-re ⟪a, i b⟫` and `∇*∇` commutes with `i`. So the positive connection
+(`CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothRoughLaplacian`,
+`CovariantDerivative.IsMetricCompatible.integral_inner_roughLaplacian_self_nonneg`): for a
+complex-linear operator, real formal self-adjointness is Hermitian formal self-adjointness
+(`LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq`). So the positive connection
 Laplacian `1 + ∇*∇` is formally self-adjoint as well
 (`CovariantDerivative.integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right`).
 
@@ -205,27 +207,11 @@ theorem integral_inner_complexSmoothRoughLaplacian_left_eq_right (u v : Cₛ^∞
         ∂riemannianVolume I M =
       ∫ x, ⟪u x, cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ v x⟫_ℂ
         ∂riemannianVolume I M := by
-  set L := cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ
-  have hint := integrable_inner_complex_riemannianVolume hE
+  -- The real formal self-adjointness of `∇*∇` for the real parts of the Hermitian metric gives the
+  -- Hermitian identity.
   let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  -- The real parts of the Hermitian inner products are the real inner products, for which `∇*∇`
-  -- is formally self-adjoint.
-  have hre (a b : Cₛ^∞⟮I; V, E⟯) :
-      ∫ x, RCLike.re ⟪L a x, b x⟫_ℂ ∂riemannianVolume I M =
-        ∫ x, RCLike.re ⟪a x, L b x⟫_ℂ ∂riemannianVolume I M := by
-    simp only [← real_inner_eq_re_inner ℂ, L, complexSmoothRoughLaplacian_apply]
-    exact hcov.integral_inner_roughLaplacian_left_eq_right a.contMDiff b.contMDiff
-      isClosed_closure.isCompact
-  -- The imaginary parts are real parts after multiplying the second section by `i`.
-  have him (a b : Cₛ^∞⟮I; V, E⟯) (x : M) :
-      RCLike.im ⟪a x, b x⟫_ℂ = -RCLike.re ⟪a x, (Complex.I • b) x⟫_ℂ := by
-    simp [inner_smul_right]
-  refine RCLike.ext ?_ ?_
-  · rw [← integral_re (hint _ _), ← integral_re (hint _ _)]
-    exact hre u v
-  · rw [← integral_im (hint _ _), ← integral_im (hint _ _)]
-    simp only [him, integral_neg, ← L.map_smul]
-    rw [hre]
+  exact (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hE hE).1
+    (by simpa using hcov.isFormalAdjoint_smoothRoughLaplacian) u v
 
 include hJ hE hcov in
 /-- **The rough Laplacian is nonnegative**: `0 ≤ re ∫ ⟪∇*∇ u, u⟫ dV` for every smooth section `u`,
