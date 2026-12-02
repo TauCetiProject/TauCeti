@@ -49,8 +49,8 @@ noncomputable instance instAddCommGroup : AddCommGroup (FullCartan Y Φ) :=
 noncomputable def equivProd : FullCartan Y Φ ≃ₗ[ℤ] Y × (Φ →₀ ℤ) := LinearEquiv.refl ℤ _
 
 /--
-The Cartan generator $`H_y` of $`y \in Y`, as a {lean}`ℤ`-linear embedding into
-{lean}`FullCartan Y Φ`.
+The {lean}`ℤ`-linear embedding of {lean}`Y` into {lean}`FullCartan Y Φ` sending $`y \in Y` to its
+Cartan generator $`H_y`, represented by $`(y, 0)`.
 -/
 noncomputable def cartan : Y →ₗ[ℤ] FullCartan Y Φ :=
   (equivProd Y Φ).symm.toLinearMap ∘ₗ LinearMap.inl ℤ Y (Φ →₀ ℤ)
@@ -177,7 +177,12 @@ private theorem jacobi_gen_gen (u v : Y ⊕ Φ) (z : FullCartan Y Φ) :
     · exact hjacobi a b c
   simpa using congr($key z)
 
-/-- *Generator reduction for the Jacobi identity on {lean}`FullCartan Y Φ`.* -/
+/--
+*Generator reduction for the Jacobi identity on {lean}`FullCartan Y Φ`.* The bracket
+{lean}`bracketBilin w rb` satisfies the Jacobi identity once {lean}`rb` is antisymmetric, each
+$`\mathrm{rb}(a, b)` has weight $`w_a + w_b` under every Cartan generator, and the Jacobi identity
+holds on every triple of root generators.
+-/
 theorem bracketBilin_jacobi (x y z : FullCartan Y Φ) :
     bracketBilin w rb x (bracketBilin w rb y z) + bracketBilin w rb y (bracketBilin w rb z x) +
       bracketBilin w rb z (bracketBilin w rb x y) = 0 := by
@@ -199,7 +204,10 @@ theorem bracketBilin_jacobi (x y z : FullCartan Y Φ) :
       fun a ↦ by simpa [gen] using h₂ (.inr a) y z
   simpa [add_rotate] using congr($key x)
 
-/-- The Leibniz form of the Jacobi identity for {lean}`bracketBilin w rb`. -/
+/--
+The Leibniz form of the Jacobi identity for {lean}`bracketBilin w rb`, under the same
+antisymmetry, weight and root-triple hypotheses as {name}`bracketBilin_jacobi`.
+-/
 theorem bracketBilin_leibniz (x y z : FullCartan Y Φ) :
     bracketBilin w rb x (bracketBilin w rb y z) =
       bracketBilin w rb (bracketBilin w rb x y) z +
