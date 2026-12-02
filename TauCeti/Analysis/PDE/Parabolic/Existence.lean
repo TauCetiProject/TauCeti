@@ -678,6 +678,14 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {A : ℝ → V →L[ℝ] StrongDual ℝ V}
   {f : ℝ → StrongDual ℝ V} {a b α β Λ : ℝ}
 
+/-- Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` remains true if `β` is replaced by a larger
+`β'`. -/
+theorem ae_garding_mono {μ : Measure ℝ} {β' : ℝ}
+    (hA : ∀ᵐ t ∂μ, ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v) (hβ : β ≤ β') :
+    ∀ᵐ t ∂μ, ∀ v, α * ‖v‖ ^ 2 - β' * ‖ι v‖ ^ 2 ≤ A t v v := by
+  filter_upwards [hA] with t ht v
+  exact (sub_le_sub_left (mul_le_mul_of_nonneg_right hβ (sq_nonneg _)) _).trans (ht v)
+
 /-- If Gårding's inequality holds almost everywhere on a nonempty interval `(a, b)`, then it holds
 at some time, so its shift is a coercive form on `V`. -/
 theorem exists_isCoercive_of_ae_garding (hab : a < b) (hα : 0 < α)
