@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Naturality
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.DiscSpherePair
 public import TauCeti.Geometry.Manifold.Morse.SpectralSequence
+import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Family
 
 /-!
 # The twisted homology across a Morse–Bott level under diffeomorphisms
@@ -59,6 +60,14 @@ the negative normal bundles:
 The identifications `φ j`, as continuous linear equivalences of the fibres, are
 `negativeNormalSpaceEquivOfDiffeomorph`.
 
+For a Morse–Bott function, given by a family `i'` exhibiting `f` as one
+(`TauCeti.IsMorseBottFamily`), the decomposition hypothesis is discharged: for any smooth normal
+forms `Θ j` of `f` along the pieces on a critical level `c` that is the only critical value of a
+compact band `f⁻¹[a q, a (q + 1)]`, every small `ε` puts `[c - ε, c + ε]` inside the band and the
+negative disc bundles `D_ε(f)` inside the sources of the `Θ j`, the characteristic maps then
+decompose the homology across the level, and the square of first pages holds
+(`TauCeti.IsMorseBottFamily.exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality`).
+
 Over `ℤ` the twisted groups can have torsion, such as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative
 normal line, so these squares say more than any comparison of ranks.
 
@@ -73,6 +82,12 @@ In the namespace `TauCeti.SmoothEmbedding`:
   twisted description of the homology across a Morse–Bott level is natural under diffeomorphisms.
 * `filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp`: so is its reading on the
   first page of the critical-band spectral sequence.
+
+In the namespace `TauCeti.IsMorseBottFamily`:
+
+* `exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality`: for a Morse–Bott function
+  and any smooth normal forms along the pieces on a critical level, the first-page square holds at
+  every small size of the negative disc bundles.
 
 ## References
 
@@ -509,3 +524,289 @@ theorem filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp
       hn hn' hnr hnr' hdim hdim' σ hm hm2 hσi h h' hg Θ hV hV' hε hΘc hΘf K o d hψ]
 
 end TauCeti.SmoothEmbedding
+
+/-! ### Morse–Bott families
+
+For a Morse–Bott function, the pieces on a critical level, their normal forms and the sizes for
+which the characteristic maps decompose the homology across the level are all supplied by the
+family, so the naturality square of the first page holds for every small size without a
+decomposition hypothesis. -/
+
+namespace TauCeti.IsMorseBottFamily
+
+open SmoothEmbedding
+
+variable {E M E' M' : Type u} {H H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless] [TopologicalSpace M'] [ChartedSpace H' M']
+  [IsManifold I' ∞ M']
+  {ι : Type*} {F G P P' : ι → Type*} {S : ι → Type u}
+  [∀ j, NormedAddCommGroup (F j)] [∀ j, NormedSpace ℝ (F j)] [∀ j, FiniteDimensional ℝ (F j)]
+  [∀ j, TopologicalSpace (G j)] {J : ∀ j, ModelWithCorners ℝ (F j) (G j)}
+  [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (G j) (S j)] [∀ j, IsManifold (J j) ∞ (S j)]
+  [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)] [∀ j, FiniteDimensional ℝ (P j)]
+  [∀ j, NormedAddCommGroup (P' j)] [∀ j, NormedSpace ℝ (P' j)] [∀ j, FiniteDimensional ℝ (P' j)]
+  {f : M' → ℝ} {i : ∀ j, SmoothEmbedding (J j) I ∞ (S j) M}
+  {i' : ∀ j, SmoothEmbedding (J j) I' ∞ (S j) M'} {m : ℕ∞ω}
+
+/-- **The first page of the critical-band spectral sequence of a Morse–Bott function is natural
+under diffeomorphisms.** Let `σ : M → M'` be a smooth diffeomorphism and let the family `i'`
+exhibit `f : M' → ℝ` as a Morse–Bott function, so that the family `i` with `i' j = σ ∘ i j`
+exhibits `f ∘ σ` as one (`TauCeti.IsMorseBottFamily.comp_diffeomorph`). Let `g' j` be smooth fibre
+metrics on the normal bundles of the pieces of `i'`, and `g j` fibre metrics on those of `i`
+corresponding to them under the normal maps induced by `dσ`, such as their pullbacks
+(`TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric`). Let the negative normal spaces
+have local frames indexed by finite types `κ j`, so that they form the negative normal bundles
+`ν⁻ j` of `f ∘ σ` and `ν'⁻ j` of `f`. Let `a : ℤ → ℝ` be monotone and `a q < c < a (q + 1)` such
+that the band `f⁻¹[a q, a (q + 1)]` is compact with `c` its only critical value, and let `Θ j` be
+smooth Morse–Bott normal forms of `f` along the pieces on the level `c`, defined on the zero
+sections with `f (Θ j v) = c + ½ Hessₛ (v, v)` on their sources, as
+`exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq` provides (in the namespace
+`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`).
+
+Then there is `ε₀ > 0`, independent of the coefficients and the degree, such that for every
+`0 < ε < ε₀`, every commutative ring `K`, `ℤ` included, and every `d`, the following hold. The
+interval `[c - ε, c + ε]` lies in `[a q, a (q + 1)]`, the negative disc bundles `D_ε j` of `f`
+lie in the sources of the `Θ j`, and the characteristic maps of the `Θ j` decompose
+`H_d({f ≤ c + ε}, {f ≤ c - ε}; K)`. Read the objects at `(p, q)`, `p + q = -d`, on the first
+pages of `f` and of `f ∘ σ` through the collar identifications
+(`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars`) and then through Bott's
+descriptions `⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν'⁻ j) ⊗ K)` and
+`⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν⁻ j) ⊗ K)`
+(`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs`, in the namespace
+`TauCeti.VectorBundleOrientationCover`), given by the characteristic maps of the `Θ j` and of
+their pullbacks `σ⁻¹ ∘ Θ j ∘ dσ`. Under these identifications the isomorphism of spectral
+sequences induced by `σ` (`TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`) is the direct
+sum of the changes of coefficients along the isomorphisms `o(ν⁻ j) ≅ o(ν'⁻ j)` of orientation
+local systems induced by `dσ`. No orientation of the negative normal bundles is assumed. -/
+theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Space M']
+    (hn : (∞ : ℕ∞ω) ≠ 0) (h : IsMorseBottFamily i' f) (σ : M ≃ₘ^m⟮I, I'⟯ M') (hm : ∞ ≤ m)
+    (hi : ∀ j, ⇑(i' j) = σ ∘ i j) (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (F j))
+    (g : ∀ j, RiemannianMetric fun s ↦ (i j).isImmersion.NormalSpace s hn)
+    {κ : ι → Type u} [∀ j, Fintype (κ j)]
+    (hV : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      ∀ j, HasLocalSubbundleFrames (P j) (κ j)
+        (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+          hn (g j)))
+    (hdim' : ∀ j, finrank ℝ (P' j) = finrank ℝ E' - finrank ℝ (F j))
+    (g' : letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+      letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn)
+    (hV' : letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+      letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+      ∀ j, HasLocalSubbundleFrames (P' j) (κ j)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g' j).toRiemannianMetric))
+    (hg : letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+      letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+      ∀ j s v w, (g' j).inner s
+          ((i j).normalMap (i' j) (u := fun s ↦ s) hn hn (.of_eq (hi j).symm) v)
+          ((i j).normalMap (i' j) (u := fun s ↦ s) hn hn (.of_eq (hi j).symm) w) =
+        (g j).inner s v w)
+    {a : ℤ → ℝ} (ha : Monotone a) (pq : ℤ × ℤ) {c : ℝ} (hc : c ∈ Ioo (a pq.2) (a (pq.2 + 1)))
+    (hcompact : IsCompact (f ⁻¹' Icc (a pq.2) (a (pq.2 + 1))))
+    (hcrit : ∀ x ∈ criticalPoints I' f, f x ∈ Icc (a pq.2) (a (pq.2 + 1)) → f x = c)
+    (Θ : letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+      ∀ j : {j // ∀ s, f (i' j s) = c}, PartialDiffeomorph ((J j.val).prod 𝓘(ℝ, P' j.val)) I'
+        (TotalSpace (P' j.val) fun s ↦ (i' j.val).isImmersion.NormalSpace s hn) M' ∞)
+    (hΘz : ∀ j s, zeroSection (P' j.val) (fun s ↦ (i' j.val).isImmersion.NormalSpace s hn) s ∈
+      (Θ j).source)
+    (hΘi : ∀ j s,
+      Θ j (zeroSection (P' j.val) (fun s ↦ (i' j.val).isImmersion.NormalSpace s hn) s) = i' j.val s)
+    (hΘf : ∀ j, ∀ x ∈ (Θ j).source, f (Θ j x) =
+      c + 2⁻¹ * (h.isNondegenerateCriticalSubmanifold j.val).normalHessian hn x.proj x.snd x.snd) :
+    haveI : T2Space M := σ.toHomeomorph.isEmbedding.t2Space
+    haveI : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+    haveI : IsManifold I' (∞ + 1) M' := .of_le (n := ∞) (by simp)
+    haveI : ∀ j, IsManifold (J j) (∞ + 1) (S j) := fun j ↦ .of_le (n := ∞) (by simp)
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    haveI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+    haveI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ) fun s ↦
+        ((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+          hn (g j) s) :=
+      fun j ↦ subbundleTopology (P j)
+        (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+          hn (g j))
+    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g' j).toRiemannianMetric s) :=
+      fun j ↦ subbundleTopology (P' j)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g' j).toRiemannianMetric)
+    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+        ((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+          hn (g j) s :=
+      fun j ↦ (hV j).fiberBundle
+    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+        ((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+          hn (g j) s :=
+      fun j ↦ (hV j).vectorBundle
+    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g' j).toRiemannianMetric s :=
+      fun j ↦ (hV' j).fiberBundle
+    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g' j).toRiemannianMetric s :=
+      fun j ↦ (hV' j).vectorBundle
+    -- The pieces on the level `c` lie in the compact band, so they are finitely many.
+    haveI : Finite {j // ∀ s, f (i' j s) = c} :=
+      h.finite_subtype_of_forall_apply_eq hcompact (Ioo_subset_Icc_self hc) fun _ ↦ id
+    ∃ ε₀ > 0, ∀ ε (hε : 0 < ε), ε < ε₀ →
+      ∃ (hs : a pq.2 ≤ c - ε) (ht : c + ε ≤ a (pq.2 + 1))
+        (hD : ∀ j : {j // ∀ s, f (i' j s) = c},
+          (h.isNondegenerateCriticalSubmanifold j.val).negativeDiscBundle hn (P' j.val)
+            (g' j.val).toRiemannianMetric ε ⊆ (Θ j).source),
+      ∀ (K : Type u) [CommRing K] (o : ∀ j, Orientation ℝ (κ j → ℝ) (Fin (Fintype.card (κ j))))
+        (d : ℕ) (hpq : pq.1 + pq.2 = -d),
+      ∃ (hψ : IsIso (biproduct.desc fun j : {j // ∀ s, f (i' j s) = c} ↦
+          TopPair.singularHomologyMap
+            ((h.isNondegenerateCriticalSubmanifold j.val).negativeDiscCharacteristicMap hn
+              (g' j.val).toRiemannianMetric (κ j.val → ℝ) hε
+              ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx))
+            (ModuleCat.of K K) d)),
+        haveI := hψ
+        haveI := isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_comp
+          (i := fun j : {j // ∀ s, f (i' j s) = c} ↦ i j.val) (r := ∞) (g := fun j ↦ g j.val)
+          (g' := fun j ↦ (g' j.val).toRiemannianMetric) hn hn (by simp) (by simp)
+          (fun j ↦ hdim j.val) (fun j ↦ hdim' j.val) σ (by simpa using hm)
+          (le_trans (by simp) hm) (fun j ↦ (hi j.val).symm)
+          (fun j ↦ (h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j.val)
+          (fun j ↦ h.isNondegenerateCriticalSubmanifold j.val) (fun j ↦ hg j.val) Θ
+          (fun j ↦ hV j.val) (fun j ↦ hV' j.val) hε
+          (fun j ↦ (Θ j).contMDiffOn.continuousOn.mono (hD j))
+          (fun j x hx ↦ hΘf j x (hD j hx)) K d hψ
+        ((filteredSpaceSpectralSequenceSublevelCompIso (ModuleCat.of K K) (f' := f) σ.toHomeomorph
+              ha).hom.hom 2 le_rfl).f pq ≫
+            (filteredSpaceSpectralSequenceFirstPageXIsoOfCollars (ModuleCat.of K K) h.contMDiff ha
+              pq d hpq hcompact hs (by linarith) ht fun x hx hfx ↦ by
+                rw [hcrit x hx hfx]; exact ⟨by linarith, by linarith⟩).hom ≫
+            (singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
+              (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K
+              (fun j ↦ o j.val)
+              (fun j ↦ IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn
+                (h.isNondegenerateCriticalSubmanifold j.val).toIsCriticalSubmanifold
+                (g' j.val).toRiemannianMetric (by simp)
+                (fun s ↦ (h.contMDiff (i' j.val s)).of_le (by simp)) (hdim' j.val) hε)
+              (fun _ ↦ finrank_fintype_fun_eq_card ℝ)
+              (fun j ↦ (h.isNondegenerateCriticalSubmanifold j.val).negativeDiscCharacteristicMap hn
+                (g' j.val).toRiemannianMetric (κ j.val → ℝ) hε
+                ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx))
+              d).hom =
+          (filteredSpaceSpectralSequenceFirstPageXIsoOfCollars (ModuleCat.of K K)
+              (h.contMDiff.comp (σ.contMDiff.of_le hm)) ha pq d hpq
+              (σ.toHomeomorph.isCompact_preimage.2 hcompact) hs (by linarith) ht
+              fun x hx hfx ↦ by
+                rw [Function.comp_apply, hcrit (σ x)
+                  (((σ.isLocalDiffeomorph x).mem_criticalPoints_comp_iff
+                    (le_trans (by simp) hm)).1 hx) hfx]
+                exact ⟨by linarith, by linarith⟩).hom ≫
+            (singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
+              (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K
+              (fun j ↦ o j.val)
+              (fun j ↦ IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn
+                ((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold
+                  j.val).toIsCriticalSubmanifold (g j.val) (by simp)
+                (fun s ↦ ((h.comp_diffeomorph σ hm hn hi).contMDiff (i j.val s)).of_le (by simp))
+                (hdim j.val) hε)
+              (fun _ ↦ finrank_fintype_fun_eq_card ℝ)
+              (fun j ↦ ((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold
+                  j.val).negativeDiscCharacteristicMap hn (g j.val) (κ j.val → ℝ) hε
+                (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold
+                  j.val).continuousOn_comapNormalBundlePartialDiffeomorph_negativeDiscBundle hn hn
+                  (r := ∞) (g := g j.val) (g' := (g' j.val).toRiemannianMetric)
+                  (by simp) (by simp) (hdim j.val) (hdim' j.val) σ (by simpa using hm)
+                  (le_trans (by simp) hm) (hi j.val).symm
+                  (h.isNondegenerateCriticalSubmanifold j.val).toIsCriticalSubmanifold (Θ j)
+                  (hg j.val) ((Θ j).contMDiffOn.continuousOn.mono (hD j)))
+                (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold
+                  j.val).comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle
+                  hn hn (r := ∞) (g := g j.val) (g' := (g' j.val).toRiemannianMetric)
+                  (by simp) (by simp) (hdim j.val) (hdim' j.val) σ (by simpa using hm)
+                  (le_trans (by simp) hm) (hi j.val).symm
+                  (h.isNondegenerateCriticalSubmanifold j.val).toIsCriticalSubmanifold (Θ j)
+                  (hg j.val) fun x hx ↦ hΘf j x (hD j hx)))
+              d).hom ≫
+            biproduct.map fun j : {j : {j // ∀ s, f (i' j s) = c} // Fintype.card (κ j.val) ≤ d} ↦
+              twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise K _ _
+                (φ := negativeNormalSpaceEquivOfDiffeomorph
+                  (i := fun j : {j // ∀ s, f (i' j s) = c} ↦ i j.val) (i' := fun j ↦ i' j.val)
+                  hn hn σ (le_trans (by simp) hm) (fun j ↦ (hi j.val).symm)
+                  (fun j ↦ (h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j.val)
+                  (fun j ↦ h.isNondegenerateCriticalSubmanifold j.val)
+                  (fun j ↦ g j.val) (fun j ↦ (g' j.val).toRiemannianMetric) j.val)
+                (continuous_negativeNormalSpaceEquivOfDiffeomorph
+                  (i := fun j : {j // ∀ s, f (i' j s) = c} ↦ i j.val) (i' := fun j ↦ i' j.val)
+                  (g := fun j ↦ g j.val) (g' := fun j ↦ (g' j.val).toRiemannianMetric) hn hn σ
+                  (le_trans (by simp) hm) (fun j ↦ (hi j.val).symm)
+                  (fun j ↦ (h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j.val)
+                  (fun j ↦ h.isNondegenerateCriticalSubmanifold j.val) (fun j ↦ hg j.val)
+                  (P j.val.val) (P' j.val.val) j.val _)).inv
+                (d - Fintype.card (κ j.val.val)) := by
+  have : T2Space M := σ.toHomeomorph.isEmbedding.t2Space
+  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+  have : IsManifold I' (∞ + 1) M' := .of_le (n := ∞) (by simp)
+  have (j : ι) : IsManifold (J j) (∞ + 1) (S j) := .of_le (n := ∞) (by simp)
+  let _ (j : ι) := (i' j).normalSpaceFiberBundle hn (hdim' j)
+  have _ (j : ι) := (i' j).normalSpaceVectorBundle hn (hdim' j)
+  -- The pieces on the level `c` lie in the compact band, so they are finitely many and compact.
+  have hcI : c ∈ Icc (a pq.2) (a (pq.2 + 1)) := Ioo_subset_Icc_self hc
+  have : Finite {j // ∀ s, f (i' j s) = c} :=
+    h.finite_subtype_of_forall_apply_eq hcompact hcI fun _ ↦ id
+  have (j : {j // ∀ s, f (i' j s) = c}) : CompactSpace (S j.val) :=
+    h.compactSpace_of_forall_apply_eq hcompact hcI j.property
+  -- For small sizes the characteristic maps of the normal forms decompose the band of `f`.
+  obtain ⟨ε₀, hε₀, hmain⟩ :=
+    exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap
+      (i := fun j : {j // ∀ s, f (i' j s) = c} ↦ i' j.val) hn
+      (fun j ↦ h.isNondegenerateCriticalSubmanifold j.val) h.contMDiff
+      (fun j k hjk ↦ h.pairwise_disjoint_range fun he ↦ hjk (Subtype.ext he))
+      (fun j ↦ hdim' j.val) (fun j ↦ g' j.val)
+      (fun j ↦ (h.isNondegenerateCriticalSubmanifold j.val)
+        |>.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn (g' j.val).toRiemannianMetric
+          (hV' j.val))
+      (fun j ↦ κ j.val → ℝ) Θ hΘz hΘi hΘf
+  -- Take `ε₀` small enough that `[c - ε, c + ε]` lies in the band as well.
+  refine ⟨min ε₀ (min (c - a pq.2) (a (pq.2 + 1) - c)),
+    lt_min hε₀ (lt_min (by linarith [hc.1]) (by linarith [hc.2])), fun ε hε hεε₀ ↦ ?_⟩
+  have hs : a pq.2 ≤ c - ε := by
+    linarith [hεε₀.trans_le ((min_le_right _ _).trans (min_le_left _ _))]
+  have ht : c + ε ≤ a (pq.2 + 1) := by
+    linarith [hεε₀.trans_le ((min_le_right _ _).trans (min_le_right _ _))]
+  obtain ⟨hD, hψ⟩ := hmain ε hε (hεε₀.trans_le (min_le_left _ _))
+    (hcompact.of_isClosed_subset (isClosed_Icc.preimage h.contMDiff.continuous)
+      (preimage_mono (Icc_subset_Icc hs ht)))
+    fun x ⟨hx, hfx⟩ ↦ h.mem_iUnion_range_of_apply_eq hn hx
+      (hcrit x hx ⟨hs.trans hfx.1, hfx.2.trans ht⟩)
+  refine ⟨hs, ht, hD, fun K _ o d hpq ↦ ⟨hψ (ModuleCat.of K K) d, ?_⟩⟩
+  -- The square is the first-page naturality of the pieces on the level, at this size.
+  exact filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp
+    (i := fun j : {j // ∀ s, f (i' j s) = c} ↦ i j.val) (r := ∞) (g := fun j ↦ g j.val)
+    (g' := fun j ↦ (g' j.val).toRiemannianMetric)
+    hn hn (by simp) (by simp) (fun j ↦ hdim j.val) (fun j ↦ hdim' j.val) σ (by simpa using hm)
+    (le_trans (by simp) hm) (fun j ↦ (hi j.val).symm)
+    (fun j ↦ (h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j.val)
+    (fun j ↦ h.isNondegenerateCriticalSubmanifold j.val) (fun j ↦ hg j.val) Θ
+    (fun j ↦ hV j.val) (fun j ↦ hV' j.val) hε
+    (fun j ↦ (Θ j).contMDiffOn.continuousOn.mono (hD j)) (fun j x hx ↦ hΘf j x (hD j hx)) K
+    (fun j ↦ o j.val) hm h.contMDiff ha pq d hpq hcompact hs ht
+    (fun x hx hfx ↦ by rw [hcrit x hx hfx]; exact ⟨by linarith, by linarith⟩)
+    (hψ (ModuleCat.of K K) d)
+
+end TauCeti.IsMorseBottFamily
