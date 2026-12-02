@@ -27,7 +27,7 @@ namespace Polynomial
 
 /-- A positive Hasse derivative of the relative trace polynomial has degree at most the
 order of differentiation times the original degree, independently of the extension degree. -/
-theorem natDegree_hasseDeriv_frobeniusTracePoly_le {R : Type*} [CommRing R] [IsDomain R]
+theorem natDegree_hasseDeriv_frobeniusTracePoly_le {R : Type*} [CommSemiring R]
     (p : ℕ) [ExpChar R p] (a n : ℕ) (f : R[X]) {ℓ : ℕ} (hℓ : 0 < ℓ) :
     (hasseDeriv ℓ (frobeniusTracePoly (p ^ a) n f)).natDegree ≤ ℓ * f.natDegree := by
   rw [frobeniusTracePoly_eq_sum, map_sum]
