@@ -8,19 +8,20 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Group.Measure
-import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.Opposite
+import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.RepresentationTheory.Continuous.Average
 
 /-!
 # Bessel averages of matrix coefficients
 
 A scalar matrix coefficient on `G` can be averaged along a homomorphism `j : S →* G`
-against the inverse of a unitary action of `S`. The average is covariant for left
-translation along `j`. An absolute orbital mass bound gives boundedness and justifies
-interchanging the subgroup average with a reproducing right convolution. In the Bessel
-model the action restricts to the Bessel character on the unipotent subgroup and to
-the specified type on the compact factor.
+against the inverse of a unitary action of `S`. For a right-invariant averaging measure,
+the average is covariant under left translation along `j`. Absolute integrability of the
+orbital translates and a uniform bound on their masses suffice to interchange the subgroup
+average with an integrable reproducing right convolution kernel. In the Bessel model the
+action restricts to the Bessel character on the unipotent subgroup and to the specified
+type on the compact factor.
 
 The normalization and the change of variables follow `New.DiscreteSeries.besselAverage` and
 `New.DiscreteSeries.convolve_besselAverage` in `New/Spanning/Bessel/Average.lean` and
@@ -49,62 +50,132 @@ theorem besselAverage_def (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗ�
     (c : G → ℂ) (v : E) (x y : G) :
     besselAverage ν j ρ c v x y = ∫ s, c (x⁻¹ * j s * y) • ρ s⁻¹ v ∂ν := (rfl)
 
-/-- The norm of the average is at most the absolute orbital mass times the norm of the vector. -/
+/-- Scaling the coefficient scales the Bessel average by the same scalar. -/
+theorem besselAverage_smul_coeff (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
+    (a : ℂ) (c : G → ℂ) (v : E) (x y : G) :
+    besselAverage ν j ρ (a • c) v x y = a • besselAverage ν j ρ c v x y := by
+  simp only [besselAverage_def, Pi.smul_apply, smul_eq_mul, mul_smul, integral_smul]
+
+/-- Scaling the input vector scales the Bessel average by the same scalar. -/
+theorem besselAverage_smul_vector (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
+    (a : ℂ) (c : G → ℂ) (v : E) (x y : G) :
+    besselAverage ν j ρ c (a • v) x y = a • besselAverage ν j ρ c v x y := by
+  simp only [besselAverage_def, map_smul, smul_comm (c _) a, integral_smul]
+
+/-- The Bessel average of the zero coefficient is zero. -/
+@[simp] theorem besselAverage_zero_coeff (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
+    (v : E) (x y : G) : besselAverage ν j ρ 0 v x y = 0 := by
+  simp [besselAverage_def]
+
+/-- The Bessel average of the zero vector is zero. -/
+@[simp] theorem besselAverage_zero_vector (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
+    (c : G → ℂ) (x y : G) : besselAverage ν j ρ c 0 x y = 0 := by
+  simp [besselAverage_def]
+
+omit [MeasurableSpace S] in
+private theorem norm_besselAverage_integrand (ρ : S →* E ≃ₗᵢ[ℂ] E) (s : S) (a : ℂ) (v : E) :
+    ‖a • ρ s⁻¹ v‖ = ‖a‖ * ‖v‖ := by
+  rw [norm_smul, LinearIsometryEquiv.norm_map]
+
+/-- The norm of the average is at most the Bochner integral of the coefficient norm times the
+norm of the vector. This bound uses Lean's total integral and does not assert integrability. -/
 theorem norm_besselAverage_le (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
     (c : G → ℂ) (v : E) (x y : G) :
     ‖besselAverage ν j ρ c v x y‖ ≤ (∫ s, ‖c (x⁻¹ * j s * y)‖ ∂ν) * ‖v‖ := by
   rw [besselAverage_def, ← integral_mul_const]
-  simpa only [norm_smul, LinearIsometryEquiv.norm_map] using
+  simpa only [norm_besselAverage_integrand] using
     norm_integral_le_integral_norm (μ := ν) (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v)
 
+open MulOpposite in
 /-- Left translation by `j t` acts on the Bessel average by `ρ t`. Right invariance of `ν`
-is used to replace the integration variable `s` by `s * t`. -/
+becomes left invariance on the opposite group. -/
 @[simp] theorem besselAverage_mul [MeasurableMul S] (ν : Measure S) [Measure.IsMulRightInvariant ν]
     (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E) (c : G → ℂ) (v : E) (x y : G) (t : S) :
     besselAverage ν j ρ c v x (j t * y) = ρ t (besselAverage ν j ρ c v x y) := by
-  let F (s : S) := c (x⁻¹ * j s * y) • ρ s⁻¹ v
-  calc
-    _ = ∫ s, ρ t (F (s * t)) ∂ν := by
-      rw [besselAverage_def]
-      apply integral_congr_ae
-      refine Filter.Eventually.of_forall fun s ↦ ?_
-      have hmul : ρ t * ρ (s * t)⁻¹ = ρ s⁻¹ := by rw [← map_mul]; simp
-      have hρ : ρ t (ρ (s * t)⁻¹ v) = ρ s⁻¹ v := by
-        simpa only [LinearIsometryEquiv.coe_mul, Function.comp_apply] using
-          DFunLike.congr_fun hmul v
-      simp only [F, map_smul, hρ, map_mul, mul_assoc]
-    _ = ∫ s, ρ t (F s) ∂ν := integral_mul_right_eq_self (μ := ν) (fun s ↦ ρ t (F s)) t
-    _ = _ := by
-      simpa only [besselAverage_def, F, LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
-        (ρ t).toContinuousLinearEquiv.integral_comp_comm (μ := ν) F
+  let ι : Sᵐᵒᵖ →* S := (MulEquiv.inv' S).symm.toMonoidHom
+  let : MulAction Sᵐᵒᵖ G := MulAction.compHom G (j.comp ι)
+  let σ : ContRepresentation ℝ Sᵐᵒᵖ E :=
+    ⟨{ toFun := fun s ↦ (ρ (ι s)).toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ
+       map_one' := by ext w; simp [ι]
+       map_mul' := by intro a b; ext w; simp [map_mul] }⟩
+  let opMeas : S ≃ᵐ Sᵐᵒᵖ := ⟨opEquiv, measurable_mul_op, measurable_mul_unop⟩
+  have hsmul (s : Sᵐᵒᵖ) (z : G) : s • z = j (unop s)⁻¹ * z := rfl
+  have hσ (s : Sᵐᵒᵖ) (w : E) : σ s w = ρ (unop s)⁻¹ w := rfl
+  have hop (s : S) : opMeas s = op s := rfl
+  have h := σ.integral_apply_inv_smul_smul (Measure.map op ν)
+    (fun z : G ↦ c (x⁻¹ * z) • v) (op t⁻¹) y
+  rw [show Measure.map op ν = Measure.map opMeas ν from rfl, integral_map_equiv,
+    integral_map_equiv] at h
+  simpa only [hsmul, hσ, hop, unop_op, unop_inv, inv_inv, map_smul, besselAverage_def,
+    mul_assoc] using h
 
 variable {ν : Measure S} {j : S →* G} {ρ : S →* E ≃ₗᵢ[ℂ] E} {c : G → ℂ} {v : E}
 
 /-- Absolute convergence of the orbital integral of `c` implies absolute convergence of
-its vector-valued average. Only the orbit of the chosen vector needs to be measurable. -/
+its vector-valued average. The orbit of the chosen vector need only be a.e. strongly measurable. -/
 theorem integrable_besselAverage_integrand (x y : G)
     (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
     (h : Integrable (fun s ↦ c (x⁻¹ * j s * y)) ν) :
     Integrable (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v) ν := by
-  exact (h.norm.mul_const ‖v‖).mono' (h.aestronglyMeasurable.smul hv)
-    (Filter.Eventually.of_forall fun _ ↦ by simp [norm_smul])
+  exact h.smul_bdd ‖v‖ hv
+    (Filter.Eventually.of_forall fun s ↦ (LinearIsometryEquiv.norm_map (ρ s⁻¹) v).le)
 
 variable [MeasurableSpace G] [MeasurableMul₂ G]
 
 /-- The Bessel average is strongly measurable in the ambient group variable. -/
 theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j) (hc : Measurable c)
-    (hv : StronglyMeasurable fun s : S ↦ ρ s⁻¹ v) :
+    (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν) :
     StronglyMeasurable (besselAverage ν j ρ c v x) := by
   have harg : Measurable (fun p : S × G ↦ x⁻¹ * j p.1 * p.2) :=
     (measurable_const.mul (hj.comp measurable_fst)).mul measurable_snd
-  have hF : StronglyMeasurable (fun p : S × G ↦ c (x⁻¹ * j p.1 * p.2) • ρ p.1⁻¹ v) :=
-    (hc.comp harg).stronglyMeasurable.smul (hv.comp_measurable measurable_fst)
-  rw [funext (besselAverage_def ν j ρ c v x)]
-  exact hF.integral_prod_left' (μ := ν)
+  have hF : StronglyMeasurable (fun p : S × G ↦ c (x⁻¹ * j p.1 * p.2) • hv.mk _ p.1) :=
+    (hc.comp harg).stronglyMeasurable.smul (hv.stronglyMeasurable_mk.comp_measurable measurable_fst)
+  convert hF.integral_prod_left' (μ := ν) using 1
+  funext y
+  exact integral_congr_ae (hv.ae_eq_mk.mono fun s hs ↦ congrArg (c (x⁻¹ * j s * y) • ·) hs)
 
-/-- An integrable right-convolution kernel which reproduces `c` also reproduces its Bessel
-average, if the translates of `c` have uniformly bounded absolute orbital mass. The weight
-`e` in this formula is the kernel evaluated at the inverse of the convolution variable. -/
+/-- A reproducing right-convolution kernel reproduces the Bessel average at `y` if the orbital
+translates at `y * g` are absolutely integrable for almost every `g` and their masses are
+integrable against the kernel norm. The weight `e` is the kernel at the inverse argument. -/
+theorem integral_smul_besselAverage_eq_of_integrable_mass [SFinite ν]
+    (μ : Measure G) [SFinite μ] {e : G → ℂ} (x y : G)
+    (hj : Measurable j) (hc : Measurable c) (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
+    (he : AEStronglyMeasurable e μ)
+    (horbit : ∀ᵐ g ∂μ, Integrable (fun s ↦ c (x⁻¹ * j s * (y * g))) ν)
+    (hmass : Integrable (fun g ↦ ‖e g‖ * ∫ s, ‖c (x⁻¹ * j s * (y * g))‖ ∂ν) μ)
+    (hrepro : ∀ z, (∫ g, e g * c (z * g) ∂μ) = c z) :
+    (∫ g, e g • besselAverage ν j ρ c v x (y * g) ∂μ) = besselAverage ν j ρ c v x y := by
+  by_cases hE : ¬CompleteSpace E
+  · simp only [besselAverage_def, integral_of_not_completeSpace hE]
+  have : CompleteSpace E := not_not.mp hE
+  let F (g : G) (s : S) : E := (e g * c (x⁻¹ * j s * (y * g))) • ρ s⁻¹ v
+  have hmeas : AEStronglyMeasurable (fun p : G × S ↦ F p.1 p.2) (μ.prod ν) := by
+    have harg : Measurable (fun p : G × S ↦ x⁻¹ * j p.2 * (y * p.1)) :=
+      (measurable_const.mul (hj.comp measurable_snd)).mul (measurable_const.mul measurable_fst)
+    exact (he.comp_fst.mul (hc.comp harg).aestronglyMeasurable).smul hv.comp_snd
+  have hF : Integrable (fun p : G × S ↦ F p.1 p.2) (μ.prod ν) := by
+    apply (integrable_norm_iff hmeas).mp
+    refine (integrable_and_integral_prod_le hmeas.norm
+      (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) (hmass.mul_const ‖v‖) ?_).1
+    filter_upwards [horbit] with g hg
+    refine ⟨?_, le_of_eq ?_⟩
+    · simpa only [F, mul_smul] using
+        ((integrable_besselAverage_integrand x (y * g) hv hg).fun_smul (e g)).norm
+    · simp only [F, mul_smul, norm_smul (e g), norm_besselAverage_integrand,
+        integral_const_mul, integral_mul_const, mul_assoc]
+  calc
+    _ = ∫ g, ∫ s, F g s ∂ν ∂μ := by simp only [F, besselAverage_def, mul_smul, integral_smul]
+    _ = ∫ s, ∫ g, F g s ∂μ ∂ν := integral_integral_swap hF
+    _ = _ := by
+      rw [besselAverage_def]
+      apply integral_congr_ae
+      refine Filter.Eventually.of_forall fun s ↦ ?_
+      simpa only [F, integral_smul_const, mul_assoc] using
+        congrArg (fun a : ℂ ↦ a • ρ s⁻¹ v) (hrepro (x⁻¹ * j s * y))
+
+/-- An integrable reproducing right-convolution kernel also reproduces the Bessel average when
+all orbital translates of the coefficient are absolutely integrable with uniformly bounded
+masses. The weight `e` is the kernel at the inverse argument. -/
 theorem integral_smul_besselAverage_eq [SFinite ν]
     (μ : Measure G) [SFinite μ] {e : G → ℂ} (x y : G)
     (hj : Measurable j) (hc : Measurable c) (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
@@ -112,39 +183,15 @@ theorem integral_smul_besselAverage_eq [SFinite ν]
     {C : ℝ} (hmass : ∀ z, (∫ s, ‖c (x⁻¹ * j s * z)‖ ∂ν) ≤ C)
     (hrepro : ∀ z, (∫ g, e g * c (z * g) ∂μ) = c z) :
     (∫ g, e g • besselAverage ν j ρ c v x (y * g) ∂μ) = besselAverage ν j ρ c v x y := by
-  by_cases hE : ¬CompleteSpace E
-  · simp only [besselAverage_def, integral_of_not_completeSpace hE]
-  have : CompleteSpace E := not_not.mp hE
-  let F (s : S) (g : G) : E := (e g * c (x⁻¹ * j s * (y * g))) • ρ s⁻¹ v
-  have hmeas : AEStronglyMeasurable (fun p : S × G ↦ F p.1 p.2) (ν.prod μ) := by
-    have harg : Measurable (fun p : S × G ↦ x⁻¹ * j p.1 * (y * p.2)) :=
-      (measurable_const.mul (hj.comp measurable_fst)).mul (measurable_const.mul measurable_snd)
-    exact (he.aestronglyMeasurable.comp_snd.mul (hc.comp harg).aestronglyMeasurable).smul
-      hv.comp_fst
-  have hF : Integrable (fun p : S × G ↦ F p.1 p.2) (ν.prod μ) := by
-    refine (integrable_prod_iff' hmeas).mpr ⟨Filter.Eventually.of_forall fun g ↦ ?_, ?_⟩
-    · simpa only [F, mul_smul] using
-        (integrable_besselAverage_integrand x (y * g) hv (horbit _)).fun_smul (e g)
-    · refine (he.norm.mul_const (C * ‖v‖)).mono' hmeas.prod_swap.norm.integral_prod_right' ?_
-      refine Filter.Eventually.of_forall fun g ↦ ?_
-      have hnonneg : 0 ≤ ∫ s, ‖c (x⁻¹ * j s * (y * g))‖ ∂ν :=
-        integral_nonneg fun _ ↦ norm_nonneg _
-      simp only [F, norm_smul, LinearIsometryEquiv.norm_map, norm_mul, integral_mul_const,
-        integral_const_mul, Real.norm_of_nonneg (norm_nonneg (e g)),
-        Real.norm_of_nonneg (norm_nonneg v), Real.norm_of_nonneg hnonneg]
-      calc
-        (‖e g‖ * ∫ s, ‖c (x⁻¹ * j s * (y * g))‖ ∂ν) * ‖v‖ ≤ (‖e g‖ * C) * ‖v‖ := by
-          gcongr
-          exact hmass _
-        _ = ‖e g‖ * (C * ‖v‖) := mul_assoc ..
-  calc
-    _ = ∫ g, ∫ s, F s g ∂ν ∂μ := by simp only [F, besselAverage_def, mul_smul, integral_smul]
-    _ = ∫ s, ∫ g, F s g ∂μ ∂ν := integral_integral_swap hF.swap
-    _ = _ := by
-      rw [besselAverage_def]
-      apply integral_congr_ae
-      refine Filter.Eventually.of_forall fun s ↦ ?_
-      simpa only [F, integral_smul_const, mul_assoc] using
-        congrArg (fun a : ℂ ↦ a • ρ s⁻¹ v) (hrepro (x⁻¹ * j s * y))
+  have harg : Measurable (fun p : S × G ↦ x⁻¹ * j p.1 * (y * p.2)) :=
+    (measurable_const.mul (hj.comp measurable_fst)).mul (measurable_const.mul measurable_snd)
+  have hmeas := (hc.comp harg).stronglyMeasurable.norm.integral_prod_left' (μ := ν)
+  refine integral_smul_besselAverage_eq_of_integrable_mass μ x y hj hc hv he.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun g ↦ horbit (y * g))
+    ((he.norm.mul_const C).mono' (he.aestronglyMeasurable.norm.mul hmeas.aestronglyMeasurable) ?_)
+    hrepro
+  refine Filter.Eventually.of_forall fun g ↦ ?_
+  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (integral_nonneg fun _ ↦ norm_nonneg _))]
+  exact mul_le_mul_of_nonneg_left (hmass _) (norm_nonneg _)
 
 end TauCeti
