@@ -15,7 +15,7 @@ import TauCeti.GroupTheory.Divisible.Extension
 For a representation `ρ` of a group `G` on a `k`-module `V` over a commutative semiring `k` and
 `v : V`, the elements of `G` acting on `v` by a unit scalar form a subgroup
 `Representation.eigenSubgroup ρ v`. Over a field `k`, `g ∈ ρ.eigenSubgroup v` iff `∃ c : k,
-ρ g v = c • v` (since `ρ g` is invertible for `v ≠ 0`, and `1 • 0 = 0` for `v = 0`).
+ρ g v = c • v` (no nonzero or unit condition on the scalar is needed).
 
 When `c ↦ c • v` is injective, the unique unit eigenvalue defines a linear character
 `Representation.eigenCharacter ρ hv : ρ.eigenSubgroup v →* kˣ`. When `G` is commutative and `kˣ`
@@ -73,11 +73,9 @@ def eigenSubgroup (v : V) : Subgroup G where
     rintro g ⟨c, hc⟩
     refine ⟨c⁻¹, ?_⟩
     calc
-      ρ g⁻¹ v = ρ g⁻¹ (((c⁻¹ : kˣ) : k) • ((c : k) • v)) := by
-        rw [smul_smul, Units.inv_mul, one_smul]
-      _ = ((c⁻¹ : kˣ) : k) • ρ g⁻¹ (ρ g v) := by rw [← hc, map_smul]
-      _ = ((c⁻¹ : kˣ) : k) • v := by
-        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+      ρ g⁻¹ v = ((c⁻¹ : kˣ) : k) • ρ g⁻¹ (ρ g v) := by
+        rw [hc, ← map_smul, smul_smul, Units.inv_mul, one_smul]
+      _ = ((c⁻¹ : kˣ) : k) • v := by rw [ρ.inv_self_apply]
 
 /-- An element of `G` lies in `ρ.eigenSubgroup v` iff it acts on `v` by a unit scalar. -/
 @[simp]
@@ -98,30 +96,20 @@ theorem eigenSubgroup_comp {H : Type*} [Group H] (f : H →* G) (v : V) :
 /-- The linear character on `ρ.eigenSubgroup v` sending each element to its unique unit eigenvalue
 on `v`, assuming `c ↦ c • v` is injective. -/
 noncomputable def eigenCharacter {v : V} (hv : Function.Injective (· • v : k → V)) :
-    ρ.eigenSubgroup v →* kˣ where
-  toFun g := Classical.choose (ρ.mem_eigenSubgroup_iff.mp g.property)
-  map_one' := Units.ext <| hv <| by
-    simpa using
-      (Classical.choose_spec (ρ.mem_eigenSubgroup_iff.mp (ρ.eigenSubgroup v).one_mem)).symm
-  map_mul' g h := Units.ext <| hv <| by
-    set cgh : kˣ := Classical.choose (ρ.mem_eigenSubgroup_iff.mp (g * h).property)
-    set cg : kˣ := Classical.choose (ρ.mem_eigenSubgroup_iff.mp g.property)
-    set ch : kˣ := Classical.choose (ρ.mem_eigenSubgroup_iff.mp h.property)
-    have hgh : ρ (g * h : G) v = (cgh : k) • v :=
-      Classical.choose_spec (ρ.mem_eigenSubgroup_iff.mp (g * h).property)
-    have hg : ρ (g : G) v = (cg : k) • v :=
-      Classical.choose_spec (ρ.mem_eigenSubgroup_iff.mp g.property)
-    have hh : ρ (h : G) v = (ch : k) • v :=
-      Classical.choose_spec (ρ.mem_eigenSubgroup_iff.mp h.property)
-    calc
-      (cgh : k) • v = ρ g (ρ h v) := by rw [← hgh, map_mul, mul_apply_eq_comp]
-      _ = ((cg * ch : kˣ) : k) • v := by
-        rw [hh, map_smul, hg, Units.val_mul, mul_comm, smul_smul]
+    ρ.eigenSubgroup v →* kˣ :=
+  let c (g : ρ.eigenSubgroup v) : kˣ := Classical.choose g.property
+  have hc (g : ρ.eigenSubgroup v) : ρ g v = (c g : k) • v := Classical.choose_spec g.property
+  { toFun := c
+    map_one' := Units.ext <| hv <| by simpa using (hc 1).symm
+    map_mul' g h := Units.ext <| hv <| by
+      dsimp only
+      rw [← hc (g * h), Subgroup.coe_mul, map_mul, mul_apply_eq_comp, hc h, map_smul, hc g,
+        Units.val_mul, mul_comm, smul_smul] }
 
 /-- Every element of `ρ.eigenSubgroup v` acts on `v` through `ρ.eigenCharacter hv`. -/
 theorem eigenCharacter_apply_smul {v : V} (hv : Function.Injective (· • v : k → V))
     (g : ρ.eigenSubgroup v) : (ρ.eigenCharacter hv g : k) • v = ρ g v :=
-  (Classical.choose_spec (ρ.mem_eigenSubgroup_iff.mp g.property)).symm
+  (Classical.choose_spec g.property).symm
 
 /-- If `g ∈ ρ.eigenSubgroup v` acts on `v` by `c`, then `ρ.eigenCharacter hv g` equals `c`. -/
 theorem coe_eigenCharacter_eq_of_apply_eq_smul {v : V} (hv : Function.Injective (· • v : k → V))
@@ -150,7 +138,8 @@ section Field
 
 variable {k G V : Type*} [Field k] [AddCommMonoid V] [Module k V]
 
-/-- Over a field, `g ∈ ρ.eigenSubgroup v` iff `v` is an eigenvector of `ρ g`. -/
+/-- Over a field, `g ∈ ρ.eigenSubgroup v` iff `ρ g v = c • v` for some scalar `c : k`
+(no unit or nonzero condition is needed; for `v = 0` both sides always hold). -/
 theorem mem_eigenSubgroup_iff_exists_smul [Group G] (ρ : Representation k G V) {v : V} {g : G} :
     g ∈ ρ.eigenSubgroup v ↔ ∃ c : k, ρ g v = c • v := by
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, hc⟩, fun ⟨c, hc⟩ ↦ ?_⟩
@@ -158,11 +147,7 @@ theorem mem_eigenSubgroup_iff_exists_smul [Group G] (ρ : Representation k G V) 
   · exact ⟨1, by simp [hv]⟩
   · refine ⟨Units.mk0 c ?_, hc⟩
     rintro rfl
-    apply hv
-    calc
-      v = ρ g⁻¹ (ρ g v) := by
-        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-      _ = 0 := by simp [hc]
+    exact hv (by simpa [hc] using (ρ.inv_self_apply g v).symm)
 
 /-- Over a field `k` with divisible unit group (`RootableBy kˣ ℕ`), for a commutative group `G` and
 `v ≠ 0`, some linear character `χ : G →* kˣ` agrees with every scalar eigenvalue of `G` on `v`. -/
