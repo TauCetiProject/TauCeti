@@ -35,6 +35,8 @@ category is symmetric monoidal, `M.dual` is also a left dual of `M`.
 * `TauCeti.FrobeniusModuleCat.dual`: the dual of a finite projective linearized Frobenius module.
 * `TauCeti.FrobeniusModuleCat.exactPairingDual`: the exact pairing of `M` with `M.dual`, and the
   resulting `HasRightDual` instance.
+* `TauCeti.FrobeniusModuleCat.hasLeftDual` gives `M.dual` as a left dual of `M` via the braiding
+  (`TauCeti.FrobeniusModuleCat.leftDual_eq`).
 
 ## Main results
 

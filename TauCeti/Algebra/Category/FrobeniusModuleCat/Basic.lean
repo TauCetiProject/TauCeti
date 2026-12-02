@@ -42,8 +42,8 @@ category is symmetric monoidal: the tensor product of two linearized Frobenius m
   module.
 * `TauCeti.FrobeniusModuleCat.ofFrobenius`: the linearized Frobenius module defined by a
   semilinear map with bijective linearization.
-* `TauCeti.FrobeniusModuleCat.forget σ`: the faithful functor to `ModuleCat S`.
-* The monoidal structure on `TauCeti.FrobeniusModuleCat σ`, lifting that of `ModuleCat S`.
+* `TauCeti.FrobeniusModuleCat.forget σ`: the faithful braided monoidal functor to `ModuleCat S`.
+* The symmetric monoidal structure on `TauCeti.FrobeniusModuleCat σ`, lifting that of `ModuleCat S`.
 
 ## Main results
 
@@ -480,8 +480,8 @@ noncomputable instance : BraidedCategory (FrobeniusModuleCat σ) :=
   .ofFaithful (forget σ)
     (fun M N ↦ isoMkOfFrobenius (β_ M.carrier N.carrier) fun x ↦ by
       -- The carriers of `M ⊗ N` and `N ⊗ M` are `M.carrier ⊗ N.carrier` and
-      -- `N.carrier ⊗ M.carrier` only up to unfolding the induced monoidal structure, so `rfl`
-      -- bridges the `TensorProduct.map_comm` application.
+      -- `N.carrier ⊗ M.carrier` after unfolding the induced monoidal structure. This identifies the
+      -- braiding on carriers with the tensor swap in `TensorProduct.map_comm`.
       rw [tensor_frobenius, tensor_frobenius]
       exact (TensorProduct.map_comm N.frobenius M.frobenius x).symm)
     fun _ _ ↦ by

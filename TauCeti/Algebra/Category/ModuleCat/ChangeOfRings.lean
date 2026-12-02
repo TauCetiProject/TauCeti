@@ -370,6 +370,12 @@ instance projective_extendScalars_obj (M : ModuleCat.{w} R) [Module.Projective R
   exact Module.Projective.of_equiv
     (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
 
+/-- Extension of scalars of a free module is free. -/
+instance free_extendScalars_obj (M : ModuleCat.{w} R) [Module.Free R M] :
+    Module.Free S ((extendScalars f).obj M) := by
+  let _ : Algebra R S := f.toAlgebra
+  exact Module.Free.of_equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
+
 end FiniteProjective
 
 section Flat

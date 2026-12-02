@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 
 /-!
 # Full subcategories of linearized Frobenius modules
@@ -22,7 +24,8 @@ underlying `S`-module:
   modules;
 * `TauCeti.FrobeniusModuleCat.isFiniteFree σ`: finite free linearized Frobenius modules.
 
-Over a field, the three subcategories coincide. Each contains the unit module `(S, σ)` and is
+Over a local ring the finite projective and finite free subcategories coincide. Over a field all
+three coincide. Each contains the unit module `(S, σ)` and is
 closed under tensor products, so each full subcategory inherits a symmetric monoidal structure from
 `TauCeti.FrobeniusModuleCat σ` whose inclusion is symmetric monoidal. Moreover, the dual of a finite
 projective (respectively finite free) linearized Frobenius module is again finite projective
@@ -106,11 +109,8 @@ instance (M : (isFiniteFree σ).FullSubcategory) : Module.Free S M.obj.carrier :
 
 instance : (isFinite σ).IsStableUnderRetracts where
   of_retract {M N} h hN := by
-    have : Module.Finite S N.carrier := isFinite_iff.mp hN
-    have hs : h.r.hom.f.hom ∘ₗ h.i.hom.f.hom = LinearMap.id := by
-      rw [← ModuleCat.hom_comp, ← comp_hom_f, h.retract, id_hom_f, ModuleCat.hom_id]
-    exact isFinite_iff.mpr
-      (Module.Finite.of_surjective h.r.hom.f.hom fun x ↦ ⟨h.i.hom.f x, congr($hs x)⟩)
+    rw [isFinite_eq_inverseImage] at hN ⊢
+    exact (ModuleCat.isFG S).prop_of_retract (h.map (forget σ)) hN
 
 instance : (isFiniteProjective σ).IsStableUnderRetracts where
   of_retract {M N} h hN := by
@@ -141,6 +141,15 @@ variable (σ) in
 theorem isFiniteFree_le_isFinite : isFiniteFree σ ≤ isFinite σ :=
   (isFiniteFree_le_isFiniteProjective σ).trans (isFiniteProjective_le_isFinite σ)
 
+variable (σ) in
+/-- Over a local ring, finite projective linearized Frobenius modules are finite free. -/
+theorem isFiniteProjective_eq_isFiniteFree [IsLocalRing S] :
+    isFiniteProjective σ = isFiniteFree σ :=
+  le_antisymm (fun M hM ↦ by
+    obtain ⟨hfin, hproj⟩ := isFiniteProjective_iff.mp hM
+    exact isFiniteFree_iff.mpr ⟨hfin, Module.free_of_flat_of_isLocalRing⟩)
+    (isFiniteFree_le_isFiniteProjective σ)
+
 section Field
 
 variable {K : Type u} [Field K] (σK : K →+* K)
@@ -151,13 +160,8 @@ theorem isFinite_eq_isFiniteProjective : isFinite σK = isFiniteProjective σK :
   exact ⟨fun h ↦ ⟨h, inferInstance⟩, fun h ↦ h.1⟩
 
 /-- Over a field, every finite linearized Frobenius module is finite free. -/
-theorem isFinite_eq_isFiniteFree : isFinite σK = isFiniteFree σK := by
-  ext M
-  exact ⟨fun h ↦ ⟨h, inferInstance⟩, fun h ↦ h.1⟩
-
-/-- Over a field, every finite projective linearized Frobenius module is finite free. -/
-theorem isFiniteProjective_eq_isFiniteFree : isFiniteProjective σK = isFiniteFree σK :=
-  (isFinite_eq_isFiniteProjective σK).symm.trans (isFinite_eq_isFiniteFree σK)
+theorem isFinite_eq_isFiniteFree : isFinite σK = isFiniteFree σK :=
+  (isFinite_eq_isFiniteProjective σK).trans (isFiniteProjective_eq_isFiniteFree σK)
 
 end Field
 
