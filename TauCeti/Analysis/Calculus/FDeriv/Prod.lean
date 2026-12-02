@@ -140,6 +140,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `x ↦ f (x, u x)`.
 * `HasFDerivAt.superposition`: the chain rule for a superposition `x ↦ A x (u x)` in terms of the
   partial derivatives of `A`.
+* `TauCeti.fderiv_comp_snd_prodMk`: the chain rule along a graph `w ↦ f (w.2, u w)` over the
+  second factor of a product.
 * `TauCeti.norm_fderiv_comp_graph_le`: the derivative along a graph has norm at most
   `‖Df‖ max 1 ‖Du‖`.
 * `TauCeti.exists_bound_norm_fderiv_comp_graph`: along maps with values in a compact set and
@@ -388,6 +390,16 @@ theorem fderiv_comp_graph_apply {u : E → F} {f : E × F → G} (hu : Different
   rw [(hf.hasFDerivAt.comp_graph hu.hasFDerivAt).fderiv, fderiv_slice_right hf,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_add]
   simp
+
+/-- **The chain rule along a graph over the second factor.** If `f` is differentiable at
+`(z.2, u z)` and `u` at `z`, then the derivative of `w ↦ f (w.2, u w)` at `z` is that of `f`
+composed with the derivative `v ↦ (v.2, du(v))` of `w ↦ (w.2, u w)`. -/
+theorem fderiv_comp_snd_prodMk {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {f : F × H → G} {u : E × F → H} {z : E × F} (hf : DifferentiableAt 𝕜 f (z.2, u z))
+    (hu : DifferentiableAt 𝕜 u z) :
+    fderiv 𝕜 (fun w ↦ f (w.2, u w)) z =
+      (fderiv 𝕜 f (z.2, u z)).comp ((ContinuousLinearMap.snd 𝕜 E F).prod (fderiv 𝕜 u z)) :=
+  (hf.hasFDerivAt.comp z (hasFDerivAt_snd.prodMk hu.hasFDerivAt)).fderiv
 
 /-- The derivative of `fun x ↦ f (x, u x)` has norm at most `‖Df‖ max 1 ‖Du‖`. -/
 theorem norm_fderiv_comp_graph_le {u : E → F} {f : E × F → G} (hu : DifferentiableAt 𝕜 u a)
