@@ -397,7 +397,7 @@ theorem substituteVars_singleton_true_map (w : List ((X ⊕ A) × Bool)) :
   rw [substituteVars, flatMap_substituteLetter_map]
   conv_rhs => rw [← flatMap_substituteLetter_singleton_true w]
   refine flatMap_substituteLetter_congr ?_
-  rintro ⟨x | a, b⟩ _ <;> rfl
+  rintro ⟨x | a, b⟩ _ <;> simp
 
 /-- Substitute words over `B^{±1}` for the letters of a word in variables `X` and letters of `A`,
 without free reduction, keeping the variables: a letter `a` becomes `ψ a`, its inverse becomes the
@@ -461,7 +461,7 @@ theorem substituteConsts_congr {ψ ψ' : A → List (B × Bool)} {w : List ((X �
   rw [substituteConsts_def, substituteConsts_def]
   refine flatMap_substituteLetter_congr ?_
   rintro ⟨x | a, b⟩ hy
-  · rfl
+  · simp
   · simp [h a b hy]
 
 /-- Substitution for the letters commutes with formal inverses. -/
@@ -499,9 +499,10 @@ theorem length_substituteConsts_le {k : ℕ} {w : List ((X ⊕ A) × Bool)}
 @[simp]
 theorem substituteConsts_singleton_true (w : List ((X ⊕ A) × Bool)) :
     substituteConsts (fun a => [(a, true)]) w = w := by
+  rw [substituteConsts_def]
   conv_rhs => rw [← flatMap_substituteLetter_singleton_true w]
   refine flatMap_substituteLetter_congr ?_
-  rintro ⟨x | a, b⟩ _ <;> rfl
+  rintro ⟨x | a, b⟩ _ <;> simp
 
 /-- Substituting words for the letters twice is substituting the substituted words. -/
 @[simp]
