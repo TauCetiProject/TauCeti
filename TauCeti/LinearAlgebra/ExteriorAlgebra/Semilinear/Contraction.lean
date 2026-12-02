@@ -34,9 +34,10 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_eq_zero_of_fst_eq_zero`,
   `ExteriorAlgebra.semilinearContraction_inr_comp`,
   `ExteriorAlgebra.semilinearContraction_inr`,
+  `ExteriorAlgebra.semilinearContraction_map`,
   `ExteriorAlgebra.semilinearContraction_map_smul`: semilinear contraction on exterior algebras,
-  its graded Leibniz rule, vanishing when the scalar component is zero, and weight-1 scaling
-  equivariance.
+  its graded Leibniz rule, vanishing when the scalar component is zero, precomposition with
+  `ExteriorAlgebra.map`, and weight-1 scaling equivariance.
 
 ## Provenance
 
@@ -51,7 +52,7 @@ public section
 
 open CliffordAlgebra
 
-universe u₁ u₂ v₁ v₂
+universe u₁ u₂ v₁ v₂ v₃
 
 namespace ExteriorAlgebra
 
@@ -140,10 +141,18 @@ theorem semilinearContraction_inr (x : ExteriorAlgebra R M) :
     semilinearContraction (LinearMap.inr R R M) x = 0 :=
   semilinearContraction_eq_zero_of_fst_eq_zero _ (fun _ ↦ rfl) x
 
+/-- Precomposing `semilinearContraction φ` with `ExteriorAlgebra.map g` gives
+`semilinearContraction (φ ∘ₛₗ g)`. -/
+@[simp]
+theorem semilinearContraction_map {M₁ : Type v₃} [AddCommGroup M₁] [Module R M₁]
+    (φ : M₁ →ₛₗ[a] R' × M') (g : M →ₗ[R] M₁) (x : ExteriorAlgebra R M) :
+    semilinearContraction φ (ExteriorAlgebra.map g x) =
+      semilinearContraction (φ ∘ₛₗ g) x := by
+  simp [semilinearContraction_apply]
+
 /-- **Weight-1 scaling equivariance for semilinear exterior contraction.** Precomposing
 `semilinearContraction φ` with the exterior algebra endomorphism induced by `m ↦ r • m` equals
 postcomposing with `a r • ExteriorAlgebra.map (a r • LinearMap.id)`. -/
-@[simp]
 theorem semilinearContraction_map_smul (φ : M →ₛₗ[a] R' × M') (r : R)
     (x : ExteriorAlgebra R M) :
     semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =

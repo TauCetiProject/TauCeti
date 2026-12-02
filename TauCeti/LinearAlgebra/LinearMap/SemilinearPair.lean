@@ -22,11 +22,13 @@ underlies the 1-cocycle law for semilinear contraction on exterior algebras.
 
 ## Main definitions
 
-* `LinearMap.pairComp`, `LinearMap.pairComp_apply_fst`, `LinearMap.pairComp_apply_snd`: twisted
-  composition of pair maps `M →ₛₗ[a] R' × M'` and `M' →ₛₗ[b] R'' × M''`.
+* `LinearMap.pairComp`: twisted composition of pair maps `M →ₛₗ[a] R' × M'` and
+  `M' →ₛₗ[b] R'' × M''`.
 
 ## Main results
 
+* `LinearMap.pairComp_apply_fst`, `LinearMap.pairComp_apply_snd`: scalar and module components
+  of `ψ.pairComp φ`.
 * `LinearMap.snd_comp_pairComp`: the module component of `ψ.pairComp φ` is
   `(LinearMap.snd ∘ₛₗ ψ) ∘ₛₗ (LinearMap.snd ∘ₛₗ φ)`.
 * `LinearMap.pairComp_inr`, `LinearMap.inr_pairComp`, `LinearMap.pairComp_assoc`: unit and
@@ -83,16 +85,19 @@ theorem snd_comp_pairComp {a : R →+* R'} {b : R' →+* R''} {c : R →+* R''}
   ext m
   simp
 
+/-- `LinearMap.inr R R M` is a right unit for `LinearMap.pairComp`. -/
 @[simp]
 theorem pairComp_inr {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
     φ.pairComp (LinearMap.inr R R M) = φ := by
   ext m <;> simp
 
+/-- `LinearMap.inr R' R' M'` is a left unit for `LinearMap.pairComp`. -/
 @[simp]
 theorem inr_pairComp {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
     (LinearMap.inr R' R' M').pairComp φ = φ := by
   ext m <;> simp
 
+/-- `LinearMap.pairComp` is associative for compatible `RingHomCompTriple` instances. -/
 @[simp]
 theorem pairComp_assoc {a : R →+* R'} {b : R' →+* R''} {c : R'' →+* R'''}
     {ab : R →+* R''} {bc : R' →+* R'''} {abc : R →+* R'''}

@@ -168,13 +168,10 @@ theorem map_semilinearMap (g : M' →ₗ[R'] M'') (f : M →ₛₗ[a] M') (x : E
 theorem semilinearMap_map {M₁ : Type v₃} [AddCommGroup M₁] [Module R M₁]
     (f : M₁ →ₛₗ[a] M') (g : M →ₗ[R] M₁) (x : ExteriorAlgebra R M) :
     semilinearMap f (ExteriorAlgebra.map g x) = semilinearMap (f ∘ₛₗ g) x := by
-  have h : ExteriorAlgebra.map g x = semilinearMap g x :=
-    congrArg (fun k ↦ k x) (semilinearMap_linearMap g).symm
-  rw [h, ← semilinearMap_comp_apply]
+  simpa [semilinearMap_linearMap] using (semilinearMap_comp_apply f g x).symm
 
 /-- For any semilinear map `f : M →ₛₗ[a] M'`, `semilinearMap f` intertwines module scaling
 `ExteriorAlgebra.map (r • LinearMap.id)` with `ExteriorAlgebra.map (a r • LinearMap.id)`. -/
-@[simp]
 theorem semilinearMap_map_smul (f : M →ₛₗ[a] M') (r : R) (x : ExteriorAlgebra R M) :
     semilinearMap f (ExteriorAlgebra.map (r • LinearMap.id) x) =
       ExteriorAlgebra.map (a r • LinearMap.id) (semilinearMap f x) := by
