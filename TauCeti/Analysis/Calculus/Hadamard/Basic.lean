@@ -32,7 +32,9 @@ derivative of `f` along the segment from `x` to `y` with the weight of Taylor's 
 Evaluated on `n + 1` copies of `y - x`, it is the remainder of the Taylor expansion of order `n`
 of `f` at `x`, and it depends smoothly on `y`. Expanding the increment in a basis turns this
 remainder into a combination of products of `n + 1` coordinate functions vanishing at `x`, which
-is how the powers of the vanishing ideal of a point are described by vanishing derivatives.
+is how the powers of the vanishing ideal of a point are described by vanishing derivatives. In one
+variable, a function vanishing to second order at `0` is `a ^ 2 • Q a` for a smooth `Q`
+(`ContDiff.exists_contDiff_eq_sq_smul`).
 -/
 
 public section
@@ -304,3 +306,23 @@ theorem ContDiff.eq_sum_add_taylorRemainderFactor_apply [CompleteSpace F] {f : E
     (ContinuousMultilinearMap.apply ℝ (fun _ : Fin (n + 1) ↦ E) F fun _ ↦ y - x)
     (fun t ↦ (1 - t) ^ n) (iteratedFDeriv ℝ (n + 1) f) x (y - x) (hcont.intervalIntegrable 0 1)
   simpa using hApply.symm
+
+/-- A function `ℝ → F` of class `C^(m + 3)` vanishing to second order at `0` is `a ^ 2 • Q a` with
+`Q` of class `C^(m + 1)` and `2 • Q 0 = f''(0)`: `Q a` is the Taylor remainder factor of order `1`
+at `0` evaluated on two copies of `1`. -/
+theorem ContDiff.exists_contDiff_eq_sq_smul [CompleteSpace F] {m : ℕ} {f : ℝ → F}
+    (hf : ContDiff ℝ (m + 3 : ℕ) f) (h0 : f 0 = 0) (h1 : deriv f 0 = 0) :
+    ∃ Q : ℝ → F, ContDiff ℝ (m + 1 : ℕ) Q ∧ (∀ a, f a = a ^ 2 • Q a) ∧
+      (2 : ℝ) • Q 0 = deriv (deriv f) 0 := by
+  refine ⟨fun a ↦ taylorRemainderFactor 1 f 0 a (fun _ ↦ 1), ?_, fun a ↦ ?_, ?_⟩
+  · exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 2 ↦ ℝ) F (fun _ ↦ 1)).contDiff.comp
+      (hf.contDiff_taylorRemainderFactor (k := (m + 1 : ℕ)) (n := 1) 0)
+  · have h := (hf.of_le (by exact_mod_cast (by omega : 2 ≤ m + 3))
+      ).eq_sum_add_taylorRemainderFactor_apply (n := 1) 0 a
+    have hm : taylorRemainderFactor 1 f 0 a (fun _ ↦ a) =
+        a ^ 2 • taylorRemainderFactor 1 f 0 a (fun _ ↦ 1) := by
+      simpa [sq] using (taylorRemainderFactor 1 f 0 a).map_smul_univ (fun _ ↦ a) (fun _ ↦ 1)
+    simpa [Finset.sum_range_succ, h0, iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, h1, hm]
+      using h
+  · simp only [taylorRemainderFactor_self]
+    simp [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, iteratedDeriv_succ, smul_smul]
