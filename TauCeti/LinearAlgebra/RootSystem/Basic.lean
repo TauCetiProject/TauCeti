@@ -29,6 +29,8 @@ theory.
   order.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
   pointwise.
+* `RootPairing.toLinearMap_coreflection_of_mem_corootKer`: every coreflection preserves the
+  pairing with an element of `P.corootKer`.
 * `RootPairing.reflection_apply_eq_self_iff`: when `2` is not a zero divisor, a root reflection
   fixes a weight exactly when its coroot vanishes on it.
 -/
@@ -92,6 +94,13 @@ variable {P}
 theorem reflection_apply_eq_self_of_mem_corootKer {x : M} (hx : x ∈ P.corootKer) (i : ι) :
     P.reflection i x = x := by
   rw [reflection_apply, mem_corootKer.mp hx i, zero_smul, sub_zero]
+
+/-- Every coreflection preserves the pairing with an element of `P.corootKer`. -/
+theorem toLinearMap_coreflection_of_mem_corootKer {x : M} (hx : x ∈ P.corootKer) (i : ι)
+    (y : N) : P.toLinearMap x (P.coreflection i y) = P.toLinearMap x y := by
+  have h := mem_corootKer.mp hx i
+  rw [coroot', LinearMap.flip_apply] at h
+  rw [coreflection_apply, map_sub, map_smul, h, smul_zero, sub_zero]
 
 end CorootKer
 

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.RootPairing
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic
 import TauCeti.Algebra.Group.Submonoid.Closure
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 
 /-!
 # The classical root datum of type `Dₙ` on `ℤⁿ`
@@ -32,6 +33,10 @@ a base of type `A₁ × A₁` and `A₃`.
 
 * `TauCeti.DynkinType.typeDClassicalRootDatum`: the root datum.
 * `TauCeti.DynkinType.flip_typeDClassicalRootDatum`: it is its own dual.
+* `TauCeti.DynkinType.typeDClassicalRootDatum_reflection_apply`: the reflection in a root `x` is
+  `y ↦ y - (y ⬝ᵥ x) x`.
+* `TauCeti.DynkinType.dotProduct_self_typeDClassicalRootDatum_reflection`: the reflections preserve
+  the dot product.
 * `TauCeti.DynkinType.typeDClassicalBase`: the Bourbaki base for `2 ≤ n`.
 
 ## References
@@ -96,6 +101,21 @@ theorem flip_typeDClassicalRootDatum :
     rw [RootPairing.flip_root, typeDClassicalRootDatum_coroot, typeDClassicalRootDatum_root]
   · exact congrArg Set.range (funext fun x => by
       rw [RootPairing.flip_coroot, typeDClassicalRootDatum_root, typeDClassicalRootDatum_coroot])
+
+/-- The reflection of the type `Dₙ` root datum in a root `x` is `y ↦ y - (y ⬝ᵥ x) x`. -/
+theorem typeDClassicalRootDatum_reflection_apply (x : TypeDRoot n) (y : Fin n → ℤ) :
+    (typeDClassicalRootDatum n).reflection x y = y - (y ⬝ᵥ x.val) • x.val := by
+  simp [RootPairing.reflection_apply]
+
+/-- The reflections of the type `Dₙ` root datum preserve the dot product: the Weyl group is
+orthogonal. -/
+@[simp]
+theorem dotProduct_self_typeDClassicalRootDatum_reflection (x : TypeDRoot n) (y : Fin n → ℤ) :
+    (typeDClassicalRootDatum n).reflection x y ⬝ᵥ (typeDClassicalRootDatum n).reflection x y =
+      y ⬝ᵥ y := by
+  have h := reflect_vecMul_dotProduct_self (M := 1) isSymm_one (u := x.val)
+    (by rw [vecMul_one]; exact x.property) y
+  simpa only [vecMul_one, typeDClassicalRootDatum_reflection_apply] using h
 
 /-! ### The Bourbaki base -/
 

@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Data.Int.SumSquares
 
 /-!
 # Dot products
@@ -54,6 +56,10 @@ two values at the differences divided by `ρ`.
   skew-hermitian `S`.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `Matrix.dotProduct_self_nonneg`: over an ordered ring `v ⬝ᵥ v` is nonnegative.
+* `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
+  one are the signed
+  coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are `2 |ι|` of them and
+  they sum to zero.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
 * `TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero`: over a field in which `2 ≠ 0`,
@@ -153,6 +159,63 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
 theorem Matrix.dotProduct_self_nonneg {n R : Type*} [Fintype n] [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+namespace TauCeti
+
+open Finset
+
+variable (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- The `2 |ι|` **signed coordinate vectors** `±eₐ` of `ι → ℤ`: the integral vectors of norm one
+(`TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`). -/
+def signedCoordinateVectors : Finset (ι → ℤ) :=
+  univ.image (Pi.single · 1) ∪ univ.image (-Pi.single · 1)
+
+variable {ι}
+
+/-- A vector is a signed coordinate vector exactly when it is `eₐ` or `-eₐ`. -/
+theorem mem_signedCoordinateVectors {v : ι → ℤ} :
+    v ∈ signedCoordinateVectors ι ↔ ∃ a, v = Pi.single a 1 ∨ v = -Pi.single a 1 := by
+  simp only [signedCoordinateVectors, mem_union, mem_image, mem_univ, true_and]
+  exact ⟨fun h ↦ h.elim (fun ⟨a, ha⟩ ↦ ⟨a, .inl ha.symm⟩) fun ⟨a, ha⟩ ↦ ⟨a, .inr ha.symm⟩,
+    fun ⟨a, ha⟩ ↦ ha.imp (fun h ↦ ⟨a, h.symm⟩) fun h ↦ ⟨a, h.symm⟩⟩
+
+/-- **The signed coordinate vectors are the integral vectors of norm one.** -/
+theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} :
+    v ∈ signedCoordinateVectors ι ↔ v ⬝ᵥ v = 1 := by
+  rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
+  simp only [sq]
+
+/-- The zero vector is not a signed coordinate vector. -/
+@[simp]
+theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordinateVectors ι := by
+  rw [mem_signedCoordinateVectors_iff_dotProduct_self_eq_one, dotProduct_zero]
+  exact zero_ne_one
+
+/-- The coordinate vectors `eₐ` and the negated coordinate vectors `-e_b`, the two halves of the
+signed coordinate vectors, are disjoint. -/
+private theorem disjoint_image_single_image_neg_single :
+    Disjoint (univ.image (Pi.single · 1) : Finset (ι → ℤ)) (univ.image (-Pi.single · 1)) := by
+  simp only [disjoint_left, mem_image, mem_univ, true_and]
+  rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
+  exact single_ne_neg_single (by decide) a b hb.symm
+
+/-- There are `2 |ι|` signed coordinate vectors. -/
+@[simp]
+theorem card_signedCoordinateVectors : #(signedCoordinateVectors ι) = 2 * Fintype.card ι := by
+  rw [signedCoordinateVectors, card_union_of_disjoint disjoint_image_single_image_neg_single]
+  simp [card_image_of_injective _ (Pi.single_left_injective one_ne_zero),
+    card_image_of_injective _ (neg_single_left_injective (one_ne_zero (α := ℤ))), two_mul]
+
+/-- The signed coordinate vectors sum to zero. -/
+@[simp]
+theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 0 := by
+  rw [signedCoordinateVectors, sum_union disjoint_image_single_image_neg_single,
+    sum_image (Pi.single_left_injective one_ne_zero).injOn,
+    sum_image (neg_single_left_injective one_ne_zero).injOn]
+  simp
+
+end TauCeti
 
 /-- **Scaling by a matrix and by its transpose transforms the dot product.** If `A` sends `x` to
 `a • x'` and `Aᵀ` sends `y'` to `b • y`, then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`. For the
