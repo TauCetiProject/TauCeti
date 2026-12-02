@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
-import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
 # Admissible data for the signed prime sum
@@ -146,20 +145,8 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
   have hm₂ : 2 ≤ (2 : ℕ) ^ e := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ (2 : ℕ)) he
   have hm'' : ((2 ^ e : ℕ) : ℝ) ≤ 2 * √(x : ℝ) := by simpa using hm'.le
   have hxx₁' := (Nat.le_self_pow (by decide : (10 ^ 6 : ℕ) ≠ 0) x).trans hxx₁
-  let W := (x : ℝ) ^ (ε / 6)
-  have hW₆ : W ^ 6 = (x : ℝ) ^ ε := by
-    rw [← rpow_mul_natCast (Nat.cast_nonneg x)]
-    congr 1
-    norm_num
-  have hlo : W ^ 6 ≤ log b := hW₆.trans_le hlogb
-  have hW : 1 ≤ W := one_le_rpow (by exact_mod_cast hxpos) (by positivity)
-  have hwiden : W ≤ √(log b) :=
-    (le_sqrt (zero_le_one.trans hW) ((by positivity : 0 ≤ W ^ 6).trans hlo)).2
-      ((pow_le_pow_right₀ hW (by decide : 2 ≤ 6)).trans hlo)
-  obtain ⟨p₀, p₁, hpq, hp, hq, hpQ, hqQ, hpI, hqI, ⟨z, hz⟩, N, hN, hNQ, hNI, w, hw⟩ :=
-    hx (22 * e) (2 ^ e) b x₁ B hq₂ hm₂ hm'' hxx₁' hlo (hW₆ ▸ hlogb')
-  have hz' : z * ringOfIntegersComplexConj P.baseField z = (p₀ : 𝓞 P.baseField) * p₁ := by
-    rw [← z.intCast_norm_eq_mul_complexConj, hz, Int.cast_mul, Int.cast_natCast, Int.cast_natCast]
+  obtain ⟨p₀, p₁, hpq, hp, hq, hpQ, hqQ, hpI, hqI, ⟨z, hz⟩, N, hN, hNQ, hNI, hwidth, w, hw⟩ :=
+    hx (22 * e) (2 ^ e) b x₁ B hq₂ hm₂ hm'' hxx₁' hlogb hlogb'
   exact ⟨{
     x₁ := x₁, b := b, e := e, e' := e', bPlaces := B, p₀ := p₀, p₁ := p₁, N := N,
     πM := z, πN := w, x_pos := hxpos, x₁_pos := hx₁pos, b_pos := hbpos, constant_le := hC,
@@ -168,8 +155,8 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
     rank_mem := ⟨hr.1.2, hr'.le⟩, exponent_le := hs, order_mul_dvd_b := hb.1.1, isSparse := hSparse,
     bPlaces_class := hclass, towerDeg_le := hcard, p₀_ne_p₁ := hpq, prime_p₀ := hp, prime_p₁ := hq,
     prime_N := hN, p₀_modEq := hpQ, p₁_modEq := hqQ, N_modEq := hNQ, p₀_mem := hpI, p₁_mem := hqI,
-    πM_mul_conj := hz', πN_mul_conj := hw,
-    log_N_mem := ⟨hNI.1, hNI.2.trans (add_le_add_right hwiden _)⟩ },
+    πM_mul_conj := hz, πN_mul_conj := hw,
+    log_N_mem := ⟨hNI.1, hNI.2.trans (add_le_add_right hwidth _)⟩ },
     hx₁, hb, hm, hr, hlogx₁, hlogb, hlogb'⟩
 
 end Parameters

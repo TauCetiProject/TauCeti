@@ -36,7 +36,10 @@ Reassociating `(E × F) × G` as `E × (F × G)` carries the product orientation
 `o × (o' × o'')` (`Orientation.map_prodAssoc_prod`, inverse form
 `Orientation.map_prodAssoc_symm_prod`): both list the bases of the three factors in the same order.
 Moving the first factor of `E × (F × G)` past the second, to `F × (E × G)`, multiplies the product
-orientation by `(-1) ^ (m * n)` (`Orientation.map_prodAssoc_symm_trans_prodComm_prod`).
+orientation by `(-1) ^ (m * n)` (`Orientation.map_prodAssoc_symm_trans_prodComm_prod`), and so
+exchanging the middle factors of `(E × F) × (G × H)` multiplies the product orientation by
+`(-1) ^ (n * p)`, where `n` and `p` are the dimensions of `F` and `G`
+(`Orientation.map_prodProdProdComm_prod`).
 -/
 
 public section
@@ -470,6 +473,32 @@ theorem map_prodAssoc_symm_trans_prodComm_prod (o : Orientation R E (Fin m))
     map_refl, Equiv.refl_apply, prod_units_smul_left, prod_reindex_finCongr_left, map_reindex,
     map_units_smul, map_reindex, map_prodAssoc_prod]
   simp only [reindex_units_smul, reindex_finCongr_reindex_finCongr]
+
+variable {H : Type*} [AddCommGroup H] [Module R H] [Module.Free R H] [Module.Finite R H] {q : ℕ}
+
+/-- **Exchanging the middle factors.** Exchanging the middle factors of `(E × F) × (G × H)` carries
+the product orientation `(o₁ × o₂) × (o₃ × o₄)` to `(-1) ^ (n * p)` times `(o₁ × o₃) × (o₂ × o₄)`,
+where `n` and `p` are the dimensions of `F` and `G`. The index types are identified through
+`m + p + (n + q) = m + n + (p + q)`. -/
+theorem map_prodProdProdComm_prod (o₁ : Orientation R E (Fin m)) (o₂ : Orientation R F (Fin n))
+    (o₃ : Orientation R G (Fin p)) (o₄ : Orientation R H (Fin q)) (hm : Module.finrank R E = m)
+    (hn : Module.finrank R F = n) (hp : Module.finrank R G = p) (hq : Module.finrank R H = q) :
+    Orientation.map (Fin (m + n + (p + q))) (LinearEquiv.prodProdProdComm R E F G H)
+        (prod (prod o₁ o₂ hm hn) (prod o₃ o₄ hp hq) (by rw [Module.finrank_prod, hm, hn])
+          (by rw [Module.finrank_prod, hp, hq])) =
+      (-1 : Rˣ) ^ (n * p) • Orientation.reindex R ((E × G) × F × H) (finCongr (by omega))
+        (prod (prod o₁ o₃ hm hp) (prod o₂ o₄ hn hq) (by rw [Module.finrank_prod, hm, hp])
+          (by rw [Module.finrank_prod, hn, hq])) := by
+  -- Through reassociations, the exchange moves `F` past `G` in `F × (G × H)`.
+  have he : LinearEquiv.prodProdProdComm R E F G H = (LinearEquiv.prodAssoc R E F (G × H)).trans
+      (((LinearEquiv.refl R E).prodCongr (((LinearEquiv.prodAssoc R F G H).symm.trans
+        ((LinearEquiv.prodComm R F G).prodCongr (LinearEquiv.refl R H))).trans
+          (LinearEquiv.prodAssoc R G F H))).trans (LinearEquiv.prodAssoc R E G (F × H)).symm) :=
+    LinearEquiv.ext fun _ ↦ rfl
+  rw [he, map_trans, map_trans, map_prodAssoc_prod, map_reindex, map_prod, map_refl,
+    Equiv.refl_apply, map_prodAssoc_symm_trans_prodComm_prod, prod_units_smul_right,
+    prod_reindex_finCongr_right, reindex_units_smul, reindex_finCongr_reindex_finCongr,
+    map_units_smul, map_reindex, map_prodAssoc_symm_prod, reindex_finCongr_reindex_finCongr]
 
 section Field
 

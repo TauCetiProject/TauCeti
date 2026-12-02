@@ -51,14 +51,14 @@ These are statements about classes in `ℤ² / ⟨u, v⟩` only. Informally, thr
 of `ℤ² / ⟨u, v⟩` with `H₁` of the represented manifold and Ozsváth and Szabó's correspondence
 between `ε` and spin^c structures, they say that distinct generators lie in distinct spin^c
 structures, so that no Whitney disc joins two of them, and that each spin^c structure carries
-exactly one generator; neither the identification nor the correspondence is formalized here.
+exactly one generator; the correspondence is not formalized here.
 
 These are the geometric counterparts, for these diagrams, of the statements about the incidence
 data `TauCeti.HeegaardRegionSystem.lensSpace` proved in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram`; the two diagrams are compared in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.StraightDiagram`. The identification of `ℤ² / ⟨u, v⟩`
-with the first homology of the represented three-manifold, by the Mayer–Vietoris sequence, is not
-formalized here.
+with the first homology of the represented three-manifold, by the Mayer–Vietoris sequence, is made
+for `u = (1, 0)` and `v = (q, p)` in `TauCeti.LowDimTopology.Heegaard.DehnFilling.Diagram`.
 
 For the lens space diagram, `u = (1, 0)` and `v = (q, p)` with `p ≠ 0` coprime to `q`,
 `ℤ² / ⟨u, v⟩` is `ℤ/p` through the second coordinate (`TauCeti.lensQuotientEquiv`). The

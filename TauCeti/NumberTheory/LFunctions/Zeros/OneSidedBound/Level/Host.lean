@@ -15,7 +15,6 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LogarithmicWindow
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
-import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
 # The auxiliary prime pair and the host level prime
@@ -40,45 +39,37 @@ namespace TauCeti.OneSidedBound.Parameters
 /-- At the two-cutoff scale, `b` is at least `2π` and at least the cyclotomic conductor. -/
 private theorem eventually_host_level_scale_bounds (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x : ℕ in atTop,
-      let W := (x : ℝ) ^ (ε / 6)
-      ∀ s b : ℕ, P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → W ^ 6 ≤ log b →
+      ∀ s b : ℕ, P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → (x : ℝ) ^ ε ≤ log b →
         2 * π ≤ (b : ℝ) ∧ P.q₁ s * P.d ≤ b := by
-  have hWtop := (tendsto_rpow_atTop (by positivity : 0 < ε / 6)).comp
-    (tendsto_natCast_atTop_atTop (R := ℝ))
+  have htop := (tendsto_rpow_atTop hε).comp (tendsto_natCast_atTop_atTop (R := ℝ))
   have hlog := ((isLittleO_log_rpow_atTop hε).const_mul_left
     (33 * (P.q₀ * P.d : ℕ) : ℝ)).eventuallyLE
-  filter_upwards [hWtop.eventually_ge_atTop 22, tendsto_natCast_atTop_atTop.eventually hlog,
-    eventually_ge_atTop (1 : ℕ)] with x hW hlogx hx W s b hs hlo
-  have hW' : 22 ≤ W := hW
-  have hW₆ : 22 ≤ W ^ 6 := hW'.trans (by
-    simpa using pow_le_pow_right₀ (by linarith : 1 ≤ W) (by decide : 1 ≤ 6))
+  filter_upwards [htop.eventually_ge_atTop 8, tendsto_natCast_atTop_atTop.eventually hlog,
+    eventually_ge_atTop (1 : ℕ)] with x hxε hlogx hx s b hs hlo
+  have hlarge : 8 ≤ log b := hxε.trans hlo
   have hb : 0 < (b : ℝ) := by
     by_contra! h
-    rw [le_antisymm h (Nat.cast_nonneg b), log_zero] at hlo
+    rw [le_antisymm h (Nat.cast_nonneg b), log_zero] at hlarge
     linarith
   have hxR : 0 < (x : ℝ) := by exact_mod_cast (zero_lt_one.trans_le hx)
-  have hpow : W ^ 6 = (x : ℝ) ^ ε := by
-    rw [← rpow_mul_natCast hxR.le]
-    congr 1
-    push_cast
-    ring
   have hs' : (P.q₂ s : ℝ) ≤ (x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ) := by exact_mod_cast hs
   rw [norm_of_nonneg (mul_nonneg (by positivity) (log_nonneg (by exact_mod_cast hx))),
     norm_of_nonneg (rpow_nonneg hxR.le _)] at hlogx
   have hq₂ : (P.q₂ s : ℝ) ≤ b := hs'.trans <| (log_le_log_iff (pow_pos hxR _) hb).mp <| by
     rw [log_pow, Nat.cast_mul, Nat.cast_ofNat]
-    exact hlogx.trans (hpow.ge.trans hlo)
+    exact hlogx.trans hlo
   have hq₂' : P.q₂ s ≤ b := by exact_mod_cast hq₂
   have hq₂pos : 0 < P.q₂ s := by
     rw [P.q₂_def]
     exact pow_pos (Nat.mul_pos P.q₀_pos P.prime_d.pos) _
-  exact ⟨by linarith only [hW₆, Real.pi_lt_four, log_le_sub_one_of_pos hb, hlo],
+  exact ⟨by linarith only [hlarge, Real.pi_lt_four, log_le_sub_one_of_pos hb],
     (Nat.le_of_dvd hq₂pos (P.q₁_mul_d_dvd_q₂ s)).trans hq₂'⟩
 
 /-- For sufficiently large `x`, put `W = x^(ε/6)`. If the tower modulus `q₂(s)` satisfies
 its polynomial bound in `x`, the chain length satisfies `2 ≤ m ≤ 2√x`, and the cutoffs satisfy
-`x ≤ x₁` and `W^6 ≤ log b ≤ W^6 + 1`, there are two distinct auxiliary primes in `[b^10, b^11]`
-and a host level prime `N` with `log N ∈ [U, U + W]`. The endpoint `U` is `ThetaLift.logLevelMin`
+`x ≤ x₁` and `x^ε ≤ log b ≤ x^ε + 1`, there are two distinct auxiliary primes in `[b^10, b^11]`
+and a host level prime `N` with `log N ∈ [U, U + W]` and `W ≤ √(log b)`.
+The endpoint `U` is `ThetaLift.logLevelMin`
 applied to the chain length, mean log of the two-cutoff weights, auxiliary prime product,
 host root discriminant, and `log b`. All three primes are `1` modulo `q₂(s)^2`. The auxiliary
 product is an integral norm from `ℚ(√-d)`; `N` is a conjugate product of an integer in
@@ -89,15 +80,16 @@ theorem eventually_exists_auxiliary_prime_pair_and_host_level_prime_with_norms
       let W := (x : ℝ) ^ (ε / 6)
       ∀ (s m b x₁ : ℕ) (B : Finset (ZMod (P.q₁ s))ˣ),
         P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → 2 ≤ m → (m : ℝ) ≤ 2 * √(x : ℝ) → x ≤ x₁ →
-        W ^ 6 ≤ log b → log b ≤ W ^ 6 + 1 →
+        (x : ℝ) ^ ε ≤ log b → log b ≤ (x : ℝ) ^ ε + 1 →
         ∃ p₀ p₁ : ℕ, p₀ ≠ p₁ ∧ p₀.Prime ∧ p₁.Prime ∧
           p₀ ≡ 1 [MOD P.q₂ s ^ 2] ∧ p₁ ≡ 1 [MOD P.q₂ s ^ 2] ∧
           p₀ ∈ Icc (b ^ 10) (b ^ 11) ∧ p₁ ∈ Icc (b ^ 10) (b ^ 11) ∧
-          (∃ z : 𝓞 P.baseField, Algebra.norm ℤ z = (p₀ : ℤ) * p₁) ∧
+          (∃ z : 𝓞 P.baseField,
+            z * ringOfIntegersComplexConj P.baseField z = (p₀ : 𝓞 P.baseField) * p₁) ∧
           let U := ThetaLift.logLevelMin m
             (𝔼 v, log ((if v ∈ B then b else x * b / x₁ : ℕ) : ℝ))
             ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b)
-          ∃ N : ℕ, N.Prime ∧ N ≡ 1 [MOD P.q₂ s ^ 2] ∧ log N ∈ Icc U (U + W) ∧
+          ∃ N : ℕ, N.Prime ∧ N ≡ 1 [MOD P.q₂ s ^ 2] ∧ log N ∈ Icc U (U + W) ∧ W ≤ √(log b) ∧
             ∃ z : 𝓞 (P.hostField s), z * ringOfIntegersComplexConj (P.hostField s) z = N := by
   obtain ⟨A, hA⟩ := exists_nat_ge ((66 * P.q₀ * P.d : ℝ) / (ε / 6))
   have hA' : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A := by
@@ -111,18 +103,21 @@ theorem eventually_exists_auxiliary_prime_pair_and_host_level_prime_with_norms
     hWtop.eventually (eventually_exists_auxiliary_prime_pair_norm P.baseField)] with
       x hscale hend hwin hwindow hpair W s m b x₁ B hs hm hmx hx₁ hlo hhi
   obtain ⟨hb, hcond⟩ := hscale s b hs hlo
-  obtain ⟨hW, _, _, hbW⟩ := hwindow (log b) hlo hhi
+  have hpow : W ^ 6 = (x : ℝ) ^ ε := by
+    rw [← rpow_mul_natCast (Nat.cast_nonneg x)]
+    congr 1
+    norm_num
+  have hlo' := hpow.trans_le hlo
+  have hhi' : log b ≤ W ^ 6 + 1 := hpow ▸ hhi
+  obtain ⟨hW, _, _, hbW⟩ := hwindow (log b) hlo' hhi'
   have hdvd : P.q₁ s * P.d ∣ P.q₂ s ^ 2 := (P.q₁_mul_d_dvd_q₂ s).trans (dvd_pow_self _ (by decide))
   have hQ : (discr P.baseField).natAbs ∣ P.q₂ s ^ 2 := by
     simpa only [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast] using
       (dvd_mul_left P.d (P.q₁ s)).trans hdvd
   have hwin' (U : ℝ) (hU : U ∈ Icc W (W ^ (A + 7))) :=
     hwin s hs U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩
-  obtain ⟨p₀, p₁, hp, hp₀, hp₁, hq₀, hq₁, hI₀, hI₁, z, hz⟩ := hpair b (P.q₂ s ^ 2) hlo hbW hQ
+  obtain ⟨p₀, p₁, hp, hp₀, hp₁, hq₀, hq₁, hI₀, hI₁, z, hz⟩ := hpair b (P.q₂ s ^ 2) hlo' hbW hQ
     (fun U hU ↦ hwin' U ⟨hU.1, hU.2.trans (pow_le_pow_right₀ hW (by omega))⟩)
-  refine ⟨p₀, p₁, hp, hp₀, hp₁, hq₀, hq₁, hI₀, hI₁, ⟨z, ?_⟩, ?_⟩
-  · apply (Int.cast_injective (α := 𝓞 P.baseField))
-    simpa only [z.intCast_norm_eq_mul_complexConj, Int.cast_mul, Int.cast_natCast] using hz
   have hD := P.rootDiscr_mem_Icc s (P.hostField s) P.discr_baseField
   have hD' : rootDiscr (P.hostField s) ∈ Icc 1 (b : ℝ) :=
     ⟨hD.1, hD.2.trans (by exact_mod_cast hcond)⟩
@@ -130,9 +125,11 @@ theorem eventually_exists_auxiliary_prime_pair_and_host_level_prime_with_norms
     (p₀ := (p₀ : ℝ)) (p₁ := (p₁ : ℝ))
     ⟨by exact_mod_cast hI₀.1, by exact_mod_cast hI₀.2⟩
     ⟨by exact_mod_cast hI₁.1, by exact_mod_cast hI₁.2⟩
-  have hU' := (hend s m (log b) _ hs (by omega) hmx hlo hhi hU.1 hU.2).1
+  obtain ⟨hU', hwidth, _⟩ := hend s m (log b) _ hs (by omega) hmx hlo' hhi' hU.1 hU.2
   have hfour : 4 ∣ P.q₁ s := P.four_dvd_q₀.trans (P.q₀_dvd_q₁ s)
-  exact ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq (P.isPrimitiveRoot_hostRoot s)
-    (P.q₁_pos s) hfour ((hfour.trans (dvd_mul_right _ _)).trans hdvd) hU' hwin'
+  obtain ⟨N, hN, hNQ, hNI, w, hw⟩ := ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq
+    (P.isPrimitiveRoot_hostRoot s) (P.q₁_pos s) hfour ((hfour.trans (dvd_mul_right _ _)).trans hdvd)
+    hU' hwin'
+  exact ⟨p₀, p₁, hp, hp₀, hp₁, hq₀, hq₁, hI₀, hI₁, ⟨z, hz⟩, N, hN, hNQ, hNI, hwidth, w, hw⟩
 
 end TauCeti.OneSidedBound.Parameters

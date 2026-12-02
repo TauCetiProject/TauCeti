@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
 # Elliptic operators between vector bundles on a compact manifold are Fredholm
@@ -51,7 +52,10 @@ Sobolev scale: if `x ∈ H^s(M; E)` and `P x ∈ H^{u - m}(M; F)`, then `x = Q (
 `H^u(M; E)` (`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`). The
 inclusions `H^u ⊆ H^s` are injective with dense range and intertwine the two extensions of `P`, so
 the abstract comparison `ContinuousLinearMap.IsFredholm.index_eq_of_regularity` applies: the
-inclusion identifies the kernels, the ranges correspond, and the index does not depend on `s`.
+inclusion identifies the kernels, the ranges correspond, and the index does not depend on `s`. A
+solution `x ∈ H^s(M; E)` of `P x = f` for a smooth section `f` lies in every `H^u(M; E)`, so it is
+a smooth section (`TauCeti.mem_range_toSectionChartSobolevSpace_iff`,
+`TauCeti.IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq`).
 
 **Independence of the chart and frame data.** The Sobolev spaces of two families of data are
 isomorphic through `TauCeti.sectionChartSobolevSpaceCongr`, which transports one extension of `P`
@@ -70,6 +74,8 @@ to the other, so the index does not depend on the data either.
   the elliptic estimate `‖x‖_{H^s} ≤ C (‖P x‖_{H^{s - m}} + ‖x‖_{H^r})` for `r ≤ s`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`: elliptic regularity,
   if `x ∈ H^s(M; E)` and `P x ∈ H^{u - m}(M; F)` for `s ≤ u`, then `x ∈ H^u(M; E)`.
+* `TauCeti.IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq`: if `x ∈ H^s(M; E)`
+  and `P x` is a smooth section `f`, then `x` is a smooth solution of `P u = f`.
 * `TauCeti.IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension`,
   `TauCeti.IsSectionClassicalElliptic.comap_range_sectionChartSobolevExtension`: the kernel and the
   range of `P` do not depend on the Sobolev order.
@@ -315,6 +321,30 @@ theorem IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension [Compact
       hρψ hsu (by linarith : s - m ≤ u - m) le_rfl le_rfl))
     (sectionChartSobolevInclusion_injective he' φ t' χ hχ b' _)
     fun _ _ h ↦ hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ hsu h
+
+/-- **Sobolev solutions of `P u = f` are smooth for smooth `f`.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`. If
+`x ∈ H^s(M; E)` and `P x` is a smooth section `f` of `F`, then `x` is a smooth section `u` of `E`
+with `P u = f`. -/
+theorem IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s : ℝ}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b s} {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hx : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) x =
+      toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m) f) :
+    ∃ u, toSectionChartSobolevSpace he ψ t ρ hρ b s u = x ∧ P u = f := by
+  have hT := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he') (φ := φ)
+    (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ (le_refl (s - m))
+  -- `P x = f` lies in every `H^{a - m}(M; F)`, so `x` lies in every `H^a(M; E)` and is smooth.
+  obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a ha ↦
+    hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ ha
+      (y := toSectionChartSobolevSpace he' φ t' χ hχ b' (a - m) f)
+      (by rw [LinearMap.rangeClosureMap_toRangeClosure]; exact hx)
+  exact ⟨u, rfl, toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ (s - m)
+    ((hT u).symm.trans hx)⟩
 
 /-- **Solvability does not depend on the Sobolev order.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and let

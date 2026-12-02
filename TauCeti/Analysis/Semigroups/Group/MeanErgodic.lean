@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Group.Eigenspace
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.Analysis.InnerProductSpace.MeanErgodic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Semigroups.Group.PhaseShift.Unitary
 
 /-!
@@ -268,15 +269,8 @@ theorem tendsto_twistedAverage_starProjection [CompleteSpace H] (hU : U.IsUnitar
   have h := (hU.phaseShift ω).tendsto_average_starProjection v
   -- `eigenspace` is not `@[expose]` across `module` boundaries, so `rfl` cannot unfold it here;
   -- transport `starProjection` along `eigenspace_eq_fixedSubmodule_phaseShift`.
-  have hproj : ((U.phaseShift hU.isComplexLinear ω).fixedSubmodule
-      (hU.phaseShift ω).isComplexLinear).starProjection v =
-      (U.eigenspace hU.isComplexLinear ω).starProjection v := by
-    have hcongr : ∀ {K₁ K₂ : Submodule ℂ H} [K₁.HasOrthogonalProjection]
-        [K₂.HasOrthogonalProjection], K₁ = K₂ → K₁.starProjection v = K₂.starProjection v := by
-      rintro K₁ _ _ _ rfl
-      rfl
-    exact hcongr (U.eigenspace_eq_fixedSubmodule_phaseShift hU.isComplexLinear ω).symm
-  rw [hproj] at h
+  rw [Submodule.starProjection_congr
+    (U.eigenspace_eq_fixedSubmodule_phaseShift hU.isComplexLinear ω).symm] at h
   refine h.congr fun T ↦ ?_
   congr 1
   refine intervalIntegral.integral_congr fun t _ ↦ ?_

@@ -23,9 +23,10 @@ zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an i
 hypothesis `‖r‖ < 1`, in any normed ring with summable geometric series, the series
 `∑ (n + c) ^ k * r ^ n` is summable. Summability of `∑ n * f n * r ^ n` and `∑ f n * r ^ n`
 yields summability of `∑ (n + 1) * f n * r ^ (n + 1)`. On the closed unit ball away from `1`, the
-geometric partial sums are bounded by `2 / ‖x - 1‖`. **Dirichlet's test** holds for coefficients
-of bounded variation tending to zero: their products with a sequence of bounded partial sums have
-Cauchy partial sums.
+geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed division algebra the
+Cesàro means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to zero. **Dirichlet's test**
+holds for coefficients of bounded variation tending to zero: their products with a sequence of
+bounded partial sums have Cauchy partial sums.
 For convergent weighted series, `norm_sub_sum_Icc_smul_le_of_tendsto` uses the finite Abel
 inequality `norm_sum_Ioc_smul_le` to bound the tail after `K` terms by `2 B w (K + 1)`.
 
@@ -180,6 +181,20 @@ theorem norm_geom_sum_le {D : Type*} [NormedDivisionRing D] {x : D} (hx : ‖x�
       · rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hx
       · simp
     _ = 2 := one_add_one_eq_two
+
+/-- On the closed unit ball of a real normed division algebra, away from `1`, the Cesàro
+means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to `0`, since the partial sums stay
+bounded by `norm_geom_sum_le`. -/
+theorem tendsto_inv_natCast_smul_geom_sum {D : Type*} [NormedDivisionRing D] [NormedSpace ℝ D]
+    {x : D} (hx : ‖x‖ ≤ 1) (hx1 : x ≠ 1) :
+    Filter.Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ • ∑ i ∈ Finset.range N, x ^ i) Filter.atTop
+      (nhds 0) := by
+  refine squeeze_zero_norm (a := fun N : ℕ ↦ (N : ℝ)⁻¹ * (2 / ‖x - 1‖)) (fun N ↦ ?_) ?_
+  · rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    gcongr
+    exact norm_geom_sum_le hx hx1 N
+  · simpa using
+      (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).mul_const (2 / ‖x - 1‖)
 
 /-- **Dirichlet's test** for coefficients of bounded variation. If `f n → 0`, the series of the
 differences `‖f (n + 1) - f n‖` converges, and the partial sums of `z` are bounded, then the
