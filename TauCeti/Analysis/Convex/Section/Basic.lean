@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Topology.Algebra.Group.Defs
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Order.OrderClosed
-import Mathlib.Topology.Algebra.Group.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Module
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Abel
 
 /-!
 # Sections of convex functions
@@ -31,11 +28,14 @@ sections. Positive rescaling and linear coordinate changes give the exact unit-h
 normalization identity. A supporting slope is required for the nonpositive-height emptiness
 statement, but not for convexity or the normalization identities.
 
-The scalars form a linearly ordered commutative ring `𝕜`, which must be a field for the two
-statements that divide by a height or a chord length; in the Monge–Ampère application
-`𝕜 = ℝ`. The function takes values in `𝕜` on its specified domain; no extension outside the
-domain is used. For an extended-real convex potential one can take its real representative on
-the interior of its effective domain.
+Each statement assumes only the structure on the scalars `𝕜` that it uses. Most hold over a
+partially ordered ring; the emptiness criterion, openness and the frontier identity need a
+linear order, and the two statements that divide by a height or a chord length need a division
+ring or a field. The topological statements ask only for an order-closed topology on `𝕜`, with
+no continuity of its addition. In the Monge–Ampère application `𝕜 = ℝ`. The function takes
+values in `𝕜` on its specified domain; no extension outside the domain is used. For an
+extended-real convex potential one can take its real representative on the interior of its
+effective domain.
 
 ## References
 
@@ -92,25 +92,91 @@ theorem continuousOn_closure_convexSection_add_linearMap [TopologicalSpace E]
 
 end Semiring
 
-section OrderedCommRing
+section Preorder
 
-variable {𝕜 E F : Type*} [CommRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-  [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
-  {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h k : 𝕜}
+variable {𝕜 E : Type*} [Semiring 𝕜] [Preorder 𝕜] [AddLeftMono 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  {Ω : Set E} {u : E → 𝕜} {x : E} {ℓ : E →ₗ[𝕜] 𝕜} {h k : 𝕜}
+
+/-- Increasing the height enlarges a section. -/
+@[gcongr]
+theorem convexSection_mono_height (hhk : h ≤ k) :
+    convexSection Ω u x ℓ h ⊆ convexSection Ω u x ℓ k :=
+  fun _ hy ↦ ⟨hy.1, hy.2.trans_le (by gcongr)⟩
+
+/-- A section of height at most `H` lies in the section of height `H`, so it inherits its
+boundedness and the inclusion of its closure in the domain. -/
+theorem isBounded_convexSection_and_closure_subset_of_le [TopologicalSpace E] [Bornology E]
+    {H : 𝕜} (hhH : h ≤ H)
+    (hH : Bornology.IsBounded (convexSection Ω u x ℓ H) ∧ closure (convexSection Ω u x ℓ H) ⊆ Ω) :
+    Bornology.IsBounded (convexSection Ω u x ℓ h) ∧ closure (convexSection Ω u x ℓ h) ⊆ Ω :=
+  ⟨hH.1.subset (convexSection_mono_height hhH),
+    (closure_mono (convexSection_mono_height hhH)).trans hH.2⟩
+
+end Preorder
+
+section CommSemiring
+
+variable {𝕜 E : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  {Ω : Set E} {u : E → 𝕜} {x : E} {ℓ : E →ₗ[𝕜] 𝕜} {h : 𝕜}
+
+/-- Positive rescaling of the potential, slope and height preserves a section. -/
+theorem convexSection_mul_pos [PosMulStrictMono 𝕜] [PosMulReflectLT 𝕜] {a : 𝕜} (ha : 0 < a) :
+    convexSection Ω (fun y ↦ a * u y) x (a • ℓ) (a * h) =
+      convexSection Ω u x ℓ h := by
+  ext y
+  simp only [mem_convexSection_iff, LinearMap.smul_apply, smul_eq_mul]
+  rw [← mul_add, ← mul_add, mul_lt_mul_iff_right₀ ha]
+
+end CommSemiring
+
+section OrderedRing
+
+variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h : 𝕜}
+
+omit [IsOrderedAddMonoid 𝕜] in
+/-- The defining bound of a section, with the slope evaluated at the point. -/
+private theorem mem_convexSection_iff_lt_add :
+    y ∈ convexSection Ω u x ℓ h ↔ y ∈ Ω ∧ u y < ℓ y + (u x - ℓ x + h) := by
+  rw [mem_convexSection_iff, map_sub, show u x + (ℓ y - ℓ x) + h = ℓ y + (u x - ℓ x + h) by abel]
 
 /-- A section is the strict sublevel set of the potential minus the slope on its domain. -/
 theorem convexSection_eq_sep_sub :
     convexSection Ω u x ℓ h = {y ∈ Ω | (u - ℓ) y < u x - ℓ x + h} := by
   ext y
-  simp only [mem_convexSection_iff, mem_ofPred_eq, Pi.sub_apply, map_sub]
-  constructor <;> rintro ⟨hy, hb⟩ <;> exact ⟨hy, by linarith⟩
+  simp only [mem_convexSection_iff_lt_add, mem_ofPred_eq, Pi.sub_apply, sub_lt_iff_lt_add']
 
-/-- Increasing the height enlarges a section. -/
-@[gcongr]
-theorem convexSection_mono_height (hhk : h ≤ k) :
-    convexSection Ω u x ℓ h ⊆ convexSection Ω u x ℓ k := by
-  intro y hy
-  exact ⟨hy.1, hy.2.trans_le (add_le_add_right hhk _)⟩
+/-- If `u y` lies above the plane through `(x, u x)` with slope `ℓ` (the supporting plane at `x`),
+then a section `convexSection Ω u x ℓ h` containing `y` has positive height `h`. -/
+theorem pos_of_mem_convexSection (hℓy : u x + (ℓ y - ℓ x) ≤ u y)
+    (hy : y ∈ convexSection Ω u x ℓ h) : 0 < h := by
+  have hb := hy.2
+  rw [map_sub] at hb
+  exact (lt_add_iff_pos_right _).1 (hℓy.trans_lt hb)
+
+/-- A supporting slope gives a nonempty section exactly at positive heights. -/
+theorem convexSection_nonempty_iff (hx : x ∈ Ω)
+    (hℓ : ∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) :
+    (convexSection Ω u x ℓ h).Nonempty ↔ 0 < h := by
+  constructor
+  · rintro ⟨y, hy⟩
+    exact pos_of_mem_convexSection (hℓ y hy.1) hy
+  · intro hh
+    exact ⟨x, by simp [mem_convexSection_iff, hx, hh]⟩
+
+/-- Adding an affine function to the potential and its linear part to the slope preserves
+every section. -/
+@[simp]
+theorem convexSection_add_affine (L : E →ₗ[𝕜] 𝕜) (c : 𝕜) :
+    convexSection Ω (fun y ↦ u y + L y + c) x (ℓ + L) h =
+      convexSection Ω u x ℓ h := by
+  ext y
+  simp only [mem_convexSection_iff_lt_add, LinearMap.add_apply]
+  refine and_congr_right fun _ ↦ ?_
+  convert (add_lt_add_iff_right (L y + c) :
+    u y + (L y + c) < ℓ y + (u x - ℓ x + h) + (L y + c) ↔ _) using 2 <;> abel
+
+variable [PosMulStrictMono 𝕜]
 
 /-- A section of a convex function is convex, even when the slope is not supporting. -/
 theorem convex_convexSection (hu : ConvexOn 𝕜 Ω u) : Convex 𝕜 (convexSection Ω u x ℓ h) := by
@@ -124,23 +190,32 @@ theorem convexOn_convexSection_add_linearMap (hu : ConvexOn 𝕜 Ω u) (L : E �
   ((hu.subset convexSection_subset (convex_convexSection hu)).add
     (L.convexOn (convex_convexSection hu))).add_const c
 
-/-- If `u y` lies above the plane through `(x, u x)` with slope `ℓ` (the supporting plane at `x`),
-then a section `convexSection Ω u x ℓ h` containing `y` has positive height `h`. -/
-theorem pos_of_mem_convexSection (hℓy : u x + (ℓ y - ℓ x) ≤ u y)
-    (hy : y ∈ convexSection Ω u x ℓ h) : 0 < h := by
-  have hb := hy.2
-  simp only [map_sub] at hb
-  linarith
+/-- Contracting a section by a positive factor at most one about its center contracts its
+height by the same factor. This uses convexity and does not require a supporting slope. -/
+theorem smul_sub_add_mem_convexSection (hu : ConvexOn 𝕜 Ω u) (hx : x ∈ Ω)
+    (hy : y ∈ convexSection Ω u x ℓ h) {t : 𝕜} (ht : 0 < t) (ht1 : t ≤ 1) :
+    t • (y - x) + x ∈ convexSection Ω u x ℓ (t * h) := by
+  have hid : t • (y - x) + x = (1 - t) • x + t • y := by
+    rw [smul_sub, sub_smul, one_smul]
+    abel
+  have ht1' : 0 ≤ 1 - t := sub_nonneg.2 ht1
+  refine ⟨hid ▸ hu.1 hx hy.1 ht1' ht.le (sub_add_cancel 1 t), ?_⟩
+  calc u (t • (y - x) + x) = u ((1 - t) • x + t • y) := by rw [hid]
+    _ ≤ (1 - t) * u x + t * u y := by
+      simpa only [smul_eq_mul] using hu.2 hx hy.1 ht1' ht.le (sub_add_cancel 1 t)
+    _ < (1 - t) * u x + t * (u x + ℓ (y - x) + h) := by
+      gcongr
+      exact hy.2
+    _ = u x + ℓ (t • (y - x) + x - x) + t * h := by
+      rw [add_sub_cancel_right, map_smul, smul_eq_mul, sub_mul, one_mul, mul_add, mul_add]
+      abel
 
-/-- A supporting slope gives a nonempty section exactly at positive heights. -/
-theorem convexSection_nonempty_iff (hx : x ∈ Ω)
-    (hℓ : ∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) :
-    (convexSection Ω u x ℓ h).Nonempty ↔ 0 < h := by
-  constructor
-  · rintro ⟨y, hy⟩
-    exact pos_of_mem_convexSection (hℓ y hy.1) hy
-  · intro hh
-    exact ⟨x, by simp [mem_convexSection_iff, hx, hh]⟩
+end OrderedRing
+
+section LinearOrderedRing
+
+variable {𝕜 E : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h : 𝕜}
 
 /-- At a supporting slope, precisely the nonpositive heights give an empty section. -/
 theorem convexSection_eq_empty_iff (hx : x ∈ Ω)
@@ -148,73 +223,50 @@ theorem convexSection_eq_empty_iff (hx : x ∈ Ω)
     convexSection Ω u x ℓ h = ∅ ↔ h ≤ 0 := by
   rw [← not_nonempty_iff_eq_empty, convexSection_nonempty_iff hx hℓ, not_lt]
 
-/-- Contracting a section by a positive factor at most one about its center contracts its
-height by the same factor. This uses convexity and does not require a supporting slope. -/
-theorem smul_sub_add_mem_convexSection (hu : ConvexOn 𝕜 Ω u) (hx : x ∈ Ω)
-    (hy : y ∈ convexSection Ω u x ℓ h) {t : 𝕜} (ht : 0 < t) (ht1 : t ≤ 1) :
-    t • (y - x) + x ∈ convexSection Ω u x ℓ (t * h) := by
-  have hid : t • (y - x) + x = (1 - t) • x + t • y := by
-    module
-  rw [hid]
-  refine ⟨hu.1 hx hy.1 (by linarith) ht.le (by ring), ?_⟩
-  have hconv := hu.2 hx hy.1 (show 0 ≤ 1 - t by linarith) ht.le (by ring : 1 - t + t = 1)
-  have hstrict := mul_lt_mul_of_pos_left hy.2 ht
-  simp only [map_sub] at hstrict
-  simp only [smul_eq_mul] at hconv
-  simp only [map_sub, map_add, map_smul, smul_eq_mul]
-  nlinarith
-
-/-- Adding an affine function to the potential and its linear part to the slope preserves
-every section. -/
-@[simp]
-theorem convexSection_add_affine (L : E →ₗ[𝕜] 𝕜) (c : 𝕜) :
-    convexSection Ω (fun y ↦ u y + L y + c) x (ℓ + L) h =
-      convexSection Ω u x ℓ h := by
-  ext y
-  simp only [mem_convexSection_iff, LinearMap.add_apply, map_sub]
-  constructor <;> rintro ⟨hy, hb⟩ <;> exact ⟨hy, by linarith⟩
-
-/-- Positive rescaling of the potential, slope and height preserves a section. -/
-theorem convexSection_mul_pos {a : 𝕜} (ha : 0 < a) :
-    convexSection Ω (fun y ↦ a * u y) x (a • ℓ) (a * h) =
-      convexSection Ω u x ℓ h := by
-  ext y
-  simp only [mem_convexSection_iff, LinearMap.smul_apply, smul_eq_mul]
-  rw [← mul_add, ← mul_add, mul_lt_mul_iff_right₀ ha]
-
 section Topology
 
+variable [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜]
+
+/-- In a linearly ordered additive group with an order-closed topology, `a < b + d` is an open
+condition on `(a, b)`, even when translation by `d` is not continuous. -/
+private theorem isOpen_lt_add_const (d : 𝕜) : IsOpen {p : 𝕜 × 𝕜 | p.1 < p.2 + d} := by
+  refine isOpen_iff_mem_nhds.2 fun p hp ↦ ?_
+  by_cases hm : ∃ m, p.1 < m ∧ m < p.2 + d
+  · obtain ⟨m, hm₁, hm₂⟩ := hm
+    filter_upwards [prod_mem_nhds (Iio_mem_nhds hm₁) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hm₂))]
+      with q ⟨hq₁, hq₂⟩
+    exact lt_trans hq₁ (sub_lt_iff_lt_add.1 hq₂)
+  · filter_upwards [prod_mem_nhds (Iio_mem_nhds hp) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hp))]
+      with q ⟨hq₁, hq₂⟩
+    exact (not_lt.1 fun h ↦ hm ⟨q.1, h, hq₁⟩).trans_lt (sub_lt_iff_lt_add.1 hq₂)
+
 variable [TopologicalSpace E]
-
-/-- A section of height at most `H` lies in the section of height `H`, so it inherits its
-boundedness and the inclusion of its closure in the domain. -/
-theorem isBounded_convexSection_and_closure_subset_of_le [Bornology E] {H : 𝕜} (hhH : h ≤ H)
-    (hH : Bornology.IsBounded (convexSection Ω u x ℓ H) ∧ closure (convexSection Ω u x ℓ H) ⊆ Ω) :
-    Bornology.IsBounded (convexSection Ω u x ℓ h) ∧ closure (convexSection Ω u x ℓ h) ⊆ Ω :=
-  ⟨hH.1.subset (convexSection_mono_height hhH),
-    (closure_mono (convexSection_mono_height hhH)).trans hH.2⟩
-
-variable [TopologicalSpace 𝕜] [ContinuousSub 𝕜] [OrderClosedTopology 𝕜]
 
 /-- Sections of a continuous potential on an open domain are open when the slope is
 continuous. Convexity is not needed for this assertion. -/
 theorem isOpen_convexSection (hΩ : IsOpen Ω) (hu : ContinuousOn u Ω) (hℓ : Continuous ℓ) :
     IsOpen (convexSection Ω u x ℓ h) := by
-  rw [convexSection_eq_sep_sub]
-  exact (hu.sub hℓ.continuousOn).isOpen_inter_preimage hΩ isOpen_Iio
+  have hS : convexSection Ω u x ℓ h =
+      Ω ∩ (fun y ↦ (u y, ℓ y)) ⁻¹' {p | p.1 < p.2 + (u x - ℓ x + h)} :=
+    ext fun _ ↦ mem_convexSection_iff_lt_add
+  rw [hS]
+  exact (hu.prodMk hℓ.continuousOn).isOpen_inter_preimage hΩ (isOpen_lt_add_const _)
 
 /-- Within the domain, the closure of a section satisfies the non-strict bound of the same
 height. Continuity is needed only on the domain, which need not be closed. -/
 theorem closure_convexSection_inter_subset (hu : ContinuousOn u Ω) (hℓ : Continuous ℓ) :
     closure (convexSection Ω u x ℓ h) ∩ Ω ⊆ {y ∈ Ω | u y ≤ u x + ℓ (y - x) + h} := by
   rintro y ⟨hy, hyΩ⟩
-  have hsub : convexSection Ω u x ℓ h ⊆ Ω := convexSection_subset
-  rw [convexSection_eq_sep_sub] at hy hsub
-  have hbound : (u - ℓ) y ≤ u x - ℓ x + h :=
-    ContinuousWithinAt.closure_le hy (((hu.sub hℓ.continuousOn) y hyΩ).mono hsub)
-      continuousWithinAt_const (fun _ hz ↦ hz.2.le)
-  simp only [Pi.sub_apply] at hbound
-  exact ⟨hyΩ, by rw [map_sub]; linarith⟩
+  have hC : IsClosed {p : 𝕜 × 𝕜 | p.1 ≤ p.2 + (u x - ℓ x + h)} := by
+    simpa only [compl_ofPred, preimage_ofPred_eq, Prod.fst_swap, Prod.snd_swap, not_lt,
+      add_neg_le_iff_le_add] using
+      ((isOpen_lt_add_const (-(u x - ℓ x + h))).preimage continuous_swap).isClosed_compl
+  have hle := hC.closure_subset
+    ((((hu.prodMk hℓ.continuousOn) y hyΩ).mono convexSection_subset).mem_closure hy
+      fun _ hz ↦ (mem_convexSection_iff_lt_add.1 hz).2.le)
+  refine ⟨hyΩ, ?_⟩
+  rw [map_sub, show u x + (ℓ y - ℓ x) + h = ℓ y + (u x - ℓ x + h) by abel]
+  exact hle
 
 /-- On an open domain of a continuous potential, at a frontier point of a section that lies in
 the domain, the potential equals the plane through `(x, u x)` with slope `ℓ`, raised by the
@@ -228,35 +280,13 @@ theorem eq_of_mem_frontier_convexSection (hΩ : IsOpen Ω) (hu : ContinuousOn u 
 
 end Topology
 
-end OrderedCommRing
+end LinearOrderedRing
 
-section OrderedField
+section DivisionRing
 
-variable {𝕜 E F : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-  [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
-  {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h k : 𝕜}
-
-/-- **Engulfing along a chord.** Let `m` be a supporting slope at `y`, and let `y` lie above the
-plane through `x` with slope `ℓ`. If `z ∈ S(x, h)` and the chord from `z` through `y`, extended
-beyond `y` by `t > 0` times its length, ends in `S(x, k)`, then `z` lies in the section at `y`
-with slope `m` and height `h + k / t`. No convexity is needed: the supporting plane at `y` lies
-below the potential at the end of the chord. -/
-theorem mem_convexSection_of_add_smul_sub_mem {m : E →ₗ[𝕜] 𝕜} {z : E} {t : 𝕜}
-    (hℓy : u x + (ℓ y - ℓ x) ≤ u y) (hm : ∀ p ∈ Ω, u y + (m p - m y) ≤ u p)
-    (hz : z ∈ convexSection Ω u x ℓ h) (ht : 0 < t)
-    (hw : y + t • (y - z) ∈ convexSection Ω u x ℓ k) :
-    z ∈ convexSection Ω u y m (h + k / t) := by
-  have hmw := hm _ hw.1
-  have hwk := hw.2
-  have hzh := hz.2
-  simp only [map_add, map_sub, map_smul, smul_eq_mul] at hmw hwk hzh
-  -- The plane at `y` lies below `u` at the end of the chord, which bounds `m (y - z)`.
-  have key : (m y - m z) - (ℓ y - ℓ z) < k / t := by
-    rw [lt_div_iff₀ ht]
-    nlinarith
-  refine ⟨hz.1, ?_⟩
-  rw [map_sub]
-  linarith
+variable {𝕜 E F : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
+  [MulPosReflectLT 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+  {Ω : Set E} {u : E → 𝕜} {x : E} {ℓ : E →ₗ[𝕜] 𝕜} {h : 𝕜}
 
 /-- Subtracting the supporting plane, dividing by the positive height, and using coordinates
 `y = x + A z` turns a section into a section centered at zero, with zero slope and height one.
@@ -268,9 +298,50 @@ theorem convexSection_normalize (A : F →ₗ[𝕜] E) (hh : 0 < h) :
   ext z
   simp only [mem_convexSection_iff, mem_preimage, map_zero, add_zero, sub_self,
     zero_div, LinearMap.zero_apply, zero_add, add_sub_cancel_left]
-  rw [div_lt_iff₀ hh]
-  constructor <;> rintro ⟨hz, hb⟩ <;> exact ⟨hz, by linarith⟩
+  rw [div_lt_iff₀ hh, one_mul, sub_sub, sub_lt_iff_lt_add, add_comm h]
 
-end OrderedField
+end DivisionRing
+
+section Field
+
+variable {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜] [MulPosReflectLT 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] {Ω : Set E} {u : E → 𝕜} {x y : E} {ℓ : E →ₗ[𝕜] 𝕜} {h k : 𝕜}
+
+/-- **Engulfing along a chord.** Let `m` be a supporting slope at `y`, and let `y` lie above the
+plane through `x` with slope `ℓ`. If `z ∈ S(x, h)` and the chord from `z` through `y`, extended
+beyond `y` by `t > 0` times its length, ends in `S(x, k)`, then `z` lies in the section at `y`
+with slope `m` and height `h + k / t`. No convexity is needed: the supporting plane at `y` lies
+below the potential at the end of the chord. -/
+theorem mem_convexSection_of_add_smul_sub_mem {m : E →ₗ[𝕜] 𝕜} {z : E} {t : 𝕜}
+    (hℓy : u x + (ℓ y - ℓ x) ≤ u y) (hm : ∀ p ∈ Ω, u y + (m p - m y) ≤ u p)
+    (hz : z ∈ convexSection Ω u x ℓ h) (ht : 0 < t)
+    (hw : y + t • (y - z) ∈ convexSection Ω u x ℓ k) :
+    z ∈ convexSection Ω u y m (h + k / t) := by
+  -- The plane at `y` lies below `u` at the end of the chord, which bounds `m (y - z)`.
+  have hchord : u y + t * m (y - z) < u y + (t * ℓ (y - z) + k) :=
+    calc u y + t * m (y - z) = u y + (m (y + t • (y - z)) - m y) := by
+          rw [map_add, map_smul, smul_eq_mul, add_sub_cancel_left]
+      _ ≤ u (y + t • (y - z)) := hm _ hw.1
+      _ < u x + ℓ (y + t • (y - z) - x) + k := hw.2
+      _ = u x + (ℓ y - ℓ x) + (t * ℓ (y - z) + k) := by
+          simp only [map_add, map_sub, map_smul, smul_eq_mul, mul_sub]
+          abel
+      _ ≤ u y + (t * ℓ (y - z) + k) := by gcongr
+  have key : m (y - z) - ℓ (y - z) < k / t := by
+    rw [lt_div_iff₀ ht, sub_mul, sub_lt_iff_lt_add', mul_comm, mul_comm (ℓ (y - z))]
+    exact lt_of_add_lt_add_left hchord
+  refine ⟨hz.1, ?_⟩
+  calc u z < u x + ℓ (z - x) + h := hz.2
+    _ = u x + (ℓ y - ℓ x) + (h - ℓ (y - z)) := by
+        simp only [map_sub]
+        abel
+    _ ≤ u y + (h - ℓ (y - z)) := by gcongr
+    _ < u y + (h - ℓ (y - z)) + (k / t - (m (y - z) - ℓ (y - z))) :=
+        lt_add_of_pos_right _ (sub_pos.2 key)
+    _ = u y + m (z - y) + (h + k / t) := by
+        simp only [map_sub]
+        abel
+
+end Field
 
 end TauCeti
