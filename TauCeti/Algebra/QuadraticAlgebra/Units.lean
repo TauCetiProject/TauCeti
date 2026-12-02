@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -17,7 +17,6 @@ using `QuadraticAlgebra.mem_unitary`; `omegaUnit_coe_inv` computes its inverse a
 If `2 ≠ 0` in the base ring,
 `isPrimitiveRoot_omega_neg_one_zero` and `isPrimitiveRoot_omega_neg_one_one` give its orders
 at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API.
-The same hypothesis transfers `NeZero (2)` to any quadratic algebra.
 -/
 
 public section
@@ -42,10 +41,6 @@ theorem omegaUnit_coe (b : R) : (omegaUnit b : QuadraticAlgebra R (-1) b) = ω :
 @[simp]
 theorem omegaUnit_coe_inv (b : R) : (↑((omegaUnit b)⁻¹) : QuadraticAlgebra R (-1) b) = star ω := by
   rw [omegaUnit, Unitary.val_inv_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
-
-/-- Nonvanishing of `2` in the base ring implies nonvanishing in the quadratic algebra. -/
-instance [NeZero (2 : R)] (a b : R) : NeZero (2 : QuadraticAlgebra R a b) :=
-  ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = -1` has order four. -/
 theorem isPrimitiveRoot_omega_neg_one_zero [NeZero (2 : R)] :
