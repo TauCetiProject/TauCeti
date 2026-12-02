@@ -49,7 +49,7 @@ property `TauCeti.Algebra.WeilRestriction.homEquiv`.
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, §7.6.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Opposite
 open scoped TensorProduct DualNumber Polynomial
@@ -64,8 +64,9 @@ variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
 
 /-- **Weil restriction** of presheaves on algebraic affine sites along `A → B`: precomposition
 with the base-change functor `T ↦ B ⊗[A] T`, as a functor from presheaves on `(CommAlgCat B)ᵒᵖ`
-to presheaves on `(CommAlgCat A)ᵒᵖ`. -/
-noncomputable def weilRestrictionFunctor :
+to presheaves on `(CommAlgCat A)ᵒᵖ`. Its body is exposed because the values of a Weil
+restriction are, definitionally, values of `F` at base-changed algebras. -/
+@[expose] noncomputable def weilRestrictionFunctor :
     ((CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u) ⥤ ((CommAlgCat.{u} A)ᵒᵖᵒᵖ ⥤ Type u) :=
   (Functor.whiskeringLeft _ _ _).obj (CommAlgCat.extendScalars.{u, u, u} A B).op.op
 
@@ -77,6 +78,11 @@ noncomputable abbrev weilRestriction (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Typ
 
 variable {A B}
 
+/-- Weil restriction of a presheaf is its precomposition with base change. -/
+lemma weilRestrictionFunctor_obj (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u) :
+    (weilRestrictionFunctor A B).obj F = (CommAlgCat.extendScalars.{u, u, u} A B).op.op ⋙ F :=
+  (rfl)
+
 /-- The value of the Weil restriction of `F` at the `A`-algebra `T` is the value of `F` at
 `B ⊗[A] T`. -/
 lemma weilRestriction_obj (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u) (T : CommAlgCat.{u} A) :
@@ -86,6 +92,7 @@ lemma weilRestriction_obj (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u) (T : C
 
 /-- An `A`-algebra map `g : T ⟶ T'` acts on the Weil restriction of `F` through the base-changed
 map `B ⊗[A] T → B ⊗[A] T'`. -/
+@[simp]
 lemma weilRestriction_map (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u) {T T' : CommAlgCat.{u} A}
     (g : T ⟶ T') :
     (weilRestriction A B F).map g.op.op =
@@ -93,6 +100,7 @@ lemma weilRestriction_map (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u) {T T' 
   (rfl)
 
 /-- Weil restriction of a morphism of presheaves is its whiskering by base change. -/
+@[simp]
 lemma weilRestrictionFunctor_map_app {F G : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u} (α : F ⟶ G)
     (T : (CommAlgCat.{u} A)ᵒᵖᵒᵖ) :
     ((weilRestrictionFunctor A B).map α).app T =
@@ -106,6 +114,23 @@ noncomputable def weilRestrictionBasePointsEquiv (F : (CommAlgCat.{u} B)ᵒᵖ�
     (weilRestriction A B F).obj (op (op (CommAlgCat.of A A))) ≃
       F.obj (op (op (CommAlgCat.of B B))) :=
   (F.mapIso (CommAlgCat.extendScalarsObjSelfIso A B).op.op).toEquiv
+
+/-- `weilRestrictionBasePointsEquiv` acts through `B ⊗[A] A → B`, `b ⊗ a ↦ a • b`. -/
+@[simp]
+lemma weilRestrictionBasePointsEquiv_apply (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u)
+    (x : (weilRestriction A B F).obj (op (op (CommAlgCat.of A A)))) :
+    weilRestrictionBasePointsEquiv F x =
+      F.map (CommAlgCat.extendScalarsObjSelfIso A B).hom.op.op x :=
+  (rfl)
+
+/-- The inverse of `weilRestrictionBasePointsEquiv` acts through `B → B ⊗[A] A`,
+`b ↦ b ⊗ 1`. -/
+@[simp]
+lemma weilRestrictionBasePointsEquiv_symm_apply (F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u)
+    (y : F.obj (op (op (CommAlgCat.of B B)))) :
+    (weilRestrictionBasePointsEquiv F).symm y =
+      F.map (CommAlgCat.extendScalarsObjSelfIso A B).inv.op.op y :=
+  (rfl)
 
 end Functor
 
@@ -216,7 +241,7 @@ variable (A : Type u) [CommRing A]
 /-- For an `A`-algebra `T`, the `T`-points of the affine plane `h_{A[X₀, X₁]}` are the
 `T`-points of the Weil restriction of the affine line `h_{A[ε][X]}` along `A → A[ε]`: the pair
 `(t₀, t₁)` corresponds to the point `t = t₀ + t₁ε` of `A[ε] ⊗[A] T`. -/
-noncomputable def dualNumberAffineLineHomEquiv (T : Type u) [CommRing T] [Algebra A T] :
+noncomputable def dualNumberAffineLineHomEquiv (T : Type*) [CommRing T] [Algebra A T] :
     (MvPolynomial (Fin 2) A →ₐ[A] T) ≃ (A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T) where
   toFun g := Polynomial.aeval
     ((1 : A[ε]) ⊗ₜ g (MvPolynomial.X 0) + ε ⊗ₜ g (MvPolynomial.X 1))
@@ -236,7 +261,7 @@ noncomputable def dualNumberAffineLineHomEquiv (T : Type u) [CommRing T] [Algebr
 /-- The point of the Weil restriction of the affine line corresponding to `(t₀, t₁)` is
 `t = t₀ + t₁ε`. -/
 @[simp]
-lemma dualNumberAffineLineHomEquiv_apply_X (T : Type u) [CommRing T] [Algebra A T]
+lemma dualNumberAffineLineHomEquiv_apply_X (T : Type*) [CommRing T] [Algebra A T]
     (g : MvPolynomial (Fin 2) A →ₐ[A] T) :
     dualNumberAffineLineHomEquiv A T g Polynomial.X =
       (1 : A[ε]) ⊗ₜ g (MvPolynomial.X 0) + ε ⊗ₜ g (MvPolynomial.X 1) := by
@@ -244,7 +269,7 @@ lemma dualNumberAffineLineHomEquiv_apply_X (T : Type u) [CommRing T] [Algebra A 
 
 /-- Conversely, the first coordinate of a point `t = t₀ + t₁ε` of the Weil restriction of the
 affine line is `t₀`. -/
-lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type u) [CommRing T] [Algebra A T]
+lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type*) [CommRing T] [Algebra A T]
     {t₀ t₁ : T} {f : A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T}
     (hf : f Polynomial.X = (1 : A[ε]) ⊗ₜ t₀ + ε ⊗ₜ t₁) :
     (dualNumberAffineLineHomEquiv A T).symm f (MvPolynomial.X 0) = t₀ := by
@@ -252,7 +277,7 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type u) [CommRing T] [
 
 /-- Conversely, the second coordinate of a point `t = t₀ + t₁ε` of the Weil restriction of the
 affine line is `t₁`. -/
-lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type u) [CommRing T] [Algebra A T]
+lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type*) [CommRing T] [Algebra A T]
     {t₀ t₁ : T} {f : A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T}
     (hf : f Polynomial.X = (1 : A[ε]) ⊗ₜ t₀ + ε ⊗ₜ t₁) :
     (dualNumberAffineLineHomEquiv A T).symm f (MvPolynomial.X 1) = t₁ := by
@@ -260,7 +285,7 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type u) [CommRing T] [A
 
 variable {A} in
 /-- `dualNumberAffineLineHomEquiv` is natural in the `A`-algebra `T`. -/
-lemma dualNumberAffineLineHomEquiv_comp {T T' : Type u} [CommRing T] [Algebra A T]
+lemma dualNumberAffineLineHomEquiv_comp {T T' : Type*} [CommRing T] [Algebra A T]
     [CommRing T'] [Algebra A T'] (g : MvPolynomial (Fin 2) A →ₐ[A] T) (h : T →ₐ[A] T') :
     dualNumberAffineLineHomEquiv A T' (h.comp g) =
       (Algebra.TensorProduct.map (AlgHom.id A[ε] A[ε]) h).comp
