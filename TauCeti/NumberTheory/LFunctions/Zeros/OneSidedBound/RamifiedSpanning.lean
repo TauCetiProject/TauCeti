@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FixedSubmodule
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Spanning
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Spanning.Basic
 import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension
 
 /-!
