@@ -23,6 +23,9 @@ indexed by.
 
 ## Main results
 
+* `TopologicalSpace.Opens.infLELeftContinuousMap` and
+  `TopologicalSpace.Opens.infLERightContinuousMap`: the bundled continuous inclusions of an
+  open intersection into its two open sets.
 * `TopologicalSpace.IsTopologicalBasis.isBasis_opens` : a basis presented as a family of sets
   yields one presented as a family of `Opens`.
 * `TopologicalSpace.Opens.isClosed_setOf_not_exists` : the points with no open neighbourhood
@@ -52,6 +55,7 @@ indexed by.
   open set has a neighbourhood inside it which is a finite union of basis members.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
+* `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
 -/
 
 public section
@@ -74,6 +78,14 @@ end TopologicalSpace.IsTopologicalBasis
 namespace TopologicalSpace.Opens
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- The inclusion of an open intersection into its first open set. -/
+abbrev infLELeftContinuousMap (U V : Opens X) : C(↥(U ⊓ V), U) :=
+  ContinuousMap.inclusion Set.inter_subset_left
+
+/-- The inclusion of an open intersection into its second open set. -/
+abbrev infLERightContinuousMap (U V : Opens X) : C(↥(U ⊓ V), V) :=
+  ContinuousMap.inclusion Set.inter_subset_right
 
 /-- The interior of the underlying set of an open set is that open set. -/
 @[simp]
@@ -205,6 +217,11 @@ theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}
   · exact Finset.sup_le fun V hV ↦ by
       obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hV
       exact W.property.2
+
+/-- Adjoining `⊥` to a basis of opens gives a basis. -/
+theorem insert_bot (hB : Opens.IsBasis B) : Opens.IsBasis (insert ⊥ B) := by
+  rw [Opens.IsBasis, Set.image_insert_eq, Opens.coe_bot]
+  exact hB.insert_empty
 
 end TopologicalSpace.Opens.IsBasis
 
