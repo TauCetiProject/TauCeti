@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
-public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Degree
+public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 
 /-!
 # The relative Euler class of a section vanishing to order `m`

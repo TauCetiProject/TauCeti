@@ -73,6 +73,10 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
 * `TauCeti.orientedFiberGenerator`: the generator of `Hᵣ(E_b, E_b ∖ {0}; K)` over any ring `K`
   attached to an orientation of the fibre `E_b`, normalized by an orientation `ω` of the model
   fibre.
+* `TauCeti.VectorBundleOrientation.fiberCoord`: the fibre coordinate `x ↦ (e (s x)).2` of a
+  section `s` in a linear trivialization `e`, on a set `U` inside its base set.
+* `TauCeti.VectorBundleOrientation.sectionThomPairOverMap`: a section nonzero off a set `S ⊆ U`,
+  as a map of pairs `(U, U ∖ S) ⟶ (E|_U, E₀|_U)` into the Thom pair of `E` over `U`.
 
 ## Main results
 
@@ -127,6 +131,10 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
 * `TauCeti.VectorBundleOrientation.singularCohomologyMap_negThomPairMap_thomClass`: in odd rank,
   fibrewise negation carries it to the Thom class of the opposite orientation.
 * `TauCeti.VectorBundleOrientation.isThomClass_thomClass`: it is a Thom class.
+* `TauCeti.VectorBundleOrientation.sectionThomPairOverMap_comp`: followed by the inclusion into
+  the Thom pair of `E`, the section on `U` is `TauCeti.thomPairMapOfNeZero` of its restriction;
+  `TauCeti.VectorBundleOrientation.sectionThomPairOverMap_comp_thomPairOverIso`: read in a linear
+  trivialization `e`, it is the fibre coordinate of the section.
 
 ## References
 
@@ -970,5 +978,95 @@ theorem isThomClass_thomClass :
     ).toLinearEquiv.span_singleton_apply_eq_top_iff.2 (Orientation.span_localCohomologyClass _ _)
 
 end ThomClass
+
+section SectionThomPairOverMap
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {s : ∀ b, E b} (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b))
+  (e : Trivialization F (π F E)) [e.IsLinear ℝ]
+
+/-- The fibre coordinate `x ↦ (e (s x)).2` of a section `s` in a trivialization `e`, on a set `U`
+inside the base set of `e`. -/
+@[expose] def fiberCoord {U : Set B} (hUe : U ⊆ e.baseSet) : C(U, F) :=
+  ⟨fun x ↦ (e (TotalSpace.mk' F x.val (s x.val))).2,
+    continuous_snd.comp ((e.continuousOn.comp_continuous (hs.comp continuous_subtypeVal)
+      fun x ↦ e.mem_source.2 (hUe x.property)))⟩
+
+omit [NormedSpace ℝ F] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] [e.IsLinear ℝ] in
+@[simp]
+theorem fiberCoord_apply {U : Set B} (hUe : U ⊆ e.baseSet) (x : U) :
+    fiberCoord hs e hUe x = (e (TotalSpace.mk' F x.val (s x.val))).2 :=
+  (rfl)
+
+omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] in
+/-- The fibre coordinate vanishes exactly where the section does. -/
+theorem fiberCoord_eq_zero_iff {U : Set B} (hUe : U ⊆ e.baseSet) (x : U) :
+    fiberCoord hs e hUe x = 0 ↔ s x.val = 0 :=
+  e.snd_apply_eq_zero_iff ℝ (v := TotalSpace.mk' F x.val (s x.val)) (hUe x.property)
+
+/-- The section `s` on `U`, nonzero off a set `S ⊆ U`, as a map of pairs
+`(U, U ∖ S) ⟶ (E|_U, E₀|_U)` into the Thom pair of `E` over `U`. -/
+def sectionThomPairOverMap {U : Set B} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0) :
+    TopPair.ofSubset (Sᶜ : Set (TopCat.of U)) ⟶ thomPairOver F E U :=
+  TopPair.ofHom
+    (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' F x.val (s x.val), x.property⟩,
+      (hs.comp continuous_subtypeVal).subtype_mk _⟩)
+    (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' F x.val.val (s x.val.val), x.val.property,
+      mem_zeroSectionCompl.2 (hS x.val x.property)⟩,
+      ((hs.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)⟩)
+    (by ext; rfl)
+
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
+  [FiberBundle F E] [VectorBundle ℝ F E] in
+@[simp]
+theorem sectionThomPairOverMap_fst_apply {U : Set B} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0)
+    (x : (TopPair.ofSubset (Sᶜ : Set (TopCat.of U))).fst) :
+    TopPair.Hom.fst (sectionThomPairOverMap hs hS) x =
+      ⟨TotalSpace.mk' F (Subtype.val x) (s (Subtype.val x)), Subtype.property x⟩ :=
+  (rfl)
+
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
+  [FiberBundle F E] [VectorBundle ℝ F E] in
+@[simp]
+theorem sectionThomPairOverMap_snd_apply {U : Set B} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0)
+    (x : (TopPair.ofSubset (Sᶜ : Set (TopCat.of U))).snd) :
+    TopPair.Hom.snd (sectionThomPairOverMap hs hS) x =
+      ⟨TotalSpace.mk' F x.val.val (s x.val.val), x.val.property,
+        mem_zeroSectionCompl.2 (hS x.val x.property)⟩ :=
+  (rfl)
+
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
+  [FiberBundle F E] [VectorBundle ℝ F E] in
+/-- Followed by the inclusion of the Thom pair over `U` into the Thom pair of `E`, the section
+`s` on `U` is the map of pairs `(U, U ∖ S) ⟶ (E, E₀)` of its restriction to `U`. -/
+theorem sectionThomPairOverMap_comp {U : Set B} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0) :
+    sectionThomPairOverMap hs hS ≫ thomPairOverMap F E (subset_univ U) ≫
+        (thomPairOverUnivIso F E).hom =
+      thomPairMapOfNeZero ⟨fun x : U ↦ TotalSpace.mk' F x.val (s x.val),
+        hs.comp continuous_subtypeVal⟩ hS :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, sectionThomPairOverMap_fst_apply, thomPairOverMap_fst_apply,
+      thomPairOverUnivIso_hom_fst_apply, thomPairMapOfNeZero_fst]
+    rfl)
+
+omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] in
+/-- Read in the trivialization `e`, the section `s` on `U` is its fibre coordinate, as a map of
+pairs `(U, U ∖ S) ⟶ (F, F ∖ {0})`. -/
+theorem sectionThomPairOverMap_comp_thomPairOverIso {U : Set B} {S : Set U}
+    (hS : ∀ x ∉ S, s x.val ≠ 0) (hUe : U ⊆ e.baseSet) :
+    sectionThomPairOverMap hs hS ≫ (e.thomPairOverIso ℝ hUe).hom ≫ prodThomPairSnd U F =
+      TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hUe))
+        fun x hx ↦ (fiberCoord_eq_zero_iff hs e hUe x).not.2 (hS x hx) :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, sectionThomPairOverMap_fst_apply,
+      Trivialization.thomPairOverIso_hom_fst_apply, prodThomPairSnd_fst_apply]
+    exact (TopPair.ofSubsetMap_fst_apply (TopCat.ofHom (fiberCoord hs e hUe)) _ x).symm)
+
+end SectionThomPairOverMap
 
 end TauCeti.VectorBundleOrientation

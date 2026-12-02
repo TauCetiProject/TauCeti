@@ -45,12 +45,9 @@ second statement composes the first with the action of a map on local homology a
 has invertible derivative
 (`TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt`).
 
-## Main definitions
-
-* `TauCeti.VectorBundleOrientation.fiberCoord`: the fibre coordinate of a section in a
-  trivialization.
-* `TauCeti.VectorBundleOrientation.sectionThomPairOverMap`: a section nonzero off a set `S ⊆ U`,
-  as a map of pairs `(U, U ∖ S) ⟶ (E|_U, E₀|_U)` into the Thom pair of `E` over `U`.
+The fibre coordinate (`TauCeti.VectorBundleOrientation.fiberCoord`) and the section as a map of
+pairs into the Thom pair over `U` (`TauCeti.VectorBundleOrientation.sectionThomPairOverMap`) are
+defined with the Thom class, in `TauCeti.Topology.VectorBundle.Orientation.ThomClass`.
 
 ## Main results
 
@@ -89,26 +86,6 @@ variable {M E' : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E']
   (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
   (e : Trivialization F (π F E)) [e.IsLinear ℝ]
 
-/-- The fibre coordinate `x ↦ (e (s x)).2` of a section `s` in a trivialization `e`, on an open
-set `U` inside the base set of `e`. -/
-def fiberCoord {U : Set M} (hUe : U ⊆ e.baseSet) : C(U, F) :=
-  ⟨fun x ↦ (e (TotalSpace.mk' F x.val (s x.val))).2,
-    continuous_snd.comp ((e.continuousOn.comp_continuous (hs.comp continuous_subtypeVal)
-      fun x ↦ e.mem_source.2 (hUe x.property)))⟩
-
-omit [T2Space M] [NormedSpace ℝ F] [∀ x, AddCommMonoid (E x)] [∀ x, Module ℝ (E x)]
-  [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [e.IsLinear ℝ] in
-@[simp]
-theorem fiberCoord_apply {U : Set M} (hUe : U ⊆ e.baseSet) (x : U) :
-    fiberCoord hs e hUe x = (e (TotalSpace.mk' F x.val (s x.val))).2 :=
-  (rfl)
-
-omit [T2Space M] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- The fibre coordinate vanishes exactly where the section does. -/
-theorem fiberCoord_eq_zero_iff {U : Set M} (hUe : U ⊆ e.baseSet) (x : U) :
-    fiberCoord hs e hUe x = 0 ↔ s x.val = 0 :=
-  e.snd_apply_eq_zero_iff ℝ (v := TotalSpace.mk' F x.val (s x.val)) (hUe x.property)
-
 omit [T2Space M] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] in
 /-- On a neighbourhood containing no other zero of `s`, the fibre coordinate is a map of pairs
 `(U, U ∖ {z}) ⟶ (F, F ∖ {0})`. -/
@@ -116,57 +93,6 @@ theorem fiberCoord_preimage_subset {z : M} {U : Set M} (hz : z ∈ U)
     (hUz : ∀ x ∈ U, s x = 0 → x = z) (hUe : U ⊆ e.baseSet) :
     fiberCoord hs e hUe ⁻¹' {0} ⊆ {⟨z, hz⟩} := fun x hx ↦
   Subtype.ext (hUz x.val x.property ((fiberCoord_eq_zero_iff hs e hUe x).1 hx))
-
-omit [T2Space M] in
-/-- The section `s` on `U`, nonzero off a set `S ⊆ U`, as a map of pairs
-`(U, U ∖ S) ⟶ (E|_U, E₀|_U)` into the Thom pair of `E` over `U`. -/
-def sectionThomPairOverMap {U : Set M} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0) :
-    TopPair.ofSubset (Sᶜ : Set (TopCat.of U)) ⟶ thomPairOver F E U :=
-  TopPair.ofHom
-    (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' F x.val (s x.val), x.property⟩,
-      (hs.comp continuous_subtypeVal).subtype_mk _⟩)
-    (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' F x.val.val (s x.val.val), x.val.property,
-      mem_zeroSectionCompl.2 (hS x.val x.property)⟩,
-      ((hs.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)⟩)
-    (by ext; rfl)
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
-  [FiberBundle F E] [T2Space M] [VectorBundle ℝ F E] in
-/-- Followed by the inclusion of the Thom pair over `U` into the Thom pair of `E`, the section
-`s` on `U` is the map of pairs `(U, U ∖ S) ⟶ (E, E₀)` of its restriction to `U`. -/
-theorem sectionThomPairOverMap_comp {U : Set M} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0) :
-    sectionThomPairOverMap hs hS ≫ thomPairOverMap F E (subset_univ U) ≫
-        (thomPairOverUnivIso F E).hom =
-      thomPairMapOfNeZero ⟨fun x : U ↦ TotalSpace.mk' F x.val (s x.val),
-        hs.comp continuous_subtypeVal⟩ hS :=
-  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
-    -- The carriers of the pairs agree with `U` and the subspaces of the total space only up to
-    -- unfolding, so `rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]` leaves the
-    -- evaluation lemmas unable to match; split the composite into its evaluations instead.
-    change TopPair.Hom.fst (thomPairOverUnivIso F E).hom (TopPair.Hom.fst
-      (thomPairOverMap F E (subset_univ U))
-        (TopPair.Hom.fst (sectionThomPairOverMap hs hS) x)) = _
-    erw [thomPairOverMap_fst_apply, thomPairOverUnivIso_hom_fst_apply,
-      thomPairMapOfNeZero_fst_apply]
-    rfl)
-
-omit [T2Space M] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- Read in the trivialization `e`, the section `s` on `U` is its fibre coordinate, as a map of
-pairs `(U, U ∖ S) ⟶ (F, F ∖ {0})`. -/
-theorem sectionThomPairOverMap_comp_thomPairOverIso {U : Set M} {S : Set U}
-    (hS : ∀ x ∉ S, s x.val ≠ 0) (hUe : U ⊆ e.baseSet) :
-    sectionThomPairOverMap hs hS ≫ (e.thomPairOverIso ℝ hUe).hom ≫ prodThomPairSnd U F =
-      TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hUe))
-        fun x hx ↦ (fiberCoord_eq_zero_iff hs e hUe x).not.2 (hS x hx) :=
-  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
-    -- The carriers of the pairs agree with `U`, `F` and the subspaces of the total space only up
-    -- to unfolding, so `rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]` leaves the
-    -- evaluation lemmas unable to match; split the composite into its evaluations instead.
-    change TopPair.Hom.fst (prodThomPairSnd U F) (TopPair.Hom.fst (e.thomPairOverIso ℝ hUe).hom
-      (TopPair.Hom.fst (sectionThomPairOverMap hs hS) x)) = _
-    erw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply,
-      Trivialization.thomPairOverIso_hom_fst_apply]
-    rfl)
 
 /-- **The local index as a pairing in the fibre.** In a linear trivialization `e` reading the
 orientation of every fibre over an isolating neighbourhood `U` of `z` as the orientation `ω` of
