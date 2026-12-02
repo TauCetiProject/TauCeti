@@ -32,6 +32,9 @@ of `S`, one direction per theorem.
   commutative rings and takes that bound as a hypothesis.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
+* `TauCeti.IsFractionRing.unitsMapEquiv_ringEquivOfRingEquiv_symm`: the isomorphism of unit groups
+  induced by Mathlib's `IsFractionRing.ringEquivOfRingEquiv h` has inverse the one induced by
+  `IsFractionRing.ringEquivOfRingEquiv h.symm`.
 -/
 
 public section
@@ -64,6 +67,21 @@ theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFrac
   refine ⟨Submodule.Quotient.mk ((algebraMap R K a)⁻¹ * v), ?_⟩
   dsimp only
   rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
+
+section RingEquiv
+
+variable {A B K L : Type*} [CommRing A] [CommRing B] [CommRing K] [CommRing L]
+  [Algebra A K] [IsFractionRing A K] [Algebra B L] [IsFractionRing B L]
+
+/-- The isomorphism of unit groups induced by `IsFractionRing.ringEquivOfRingEquiv h : K ≃+* L`
+has inverse the one induced by `IsFractionRing.ringEquivOfRingEquiv h.symm`. This is Mathlib's
+`IsFractionRing.ringEquivOfRingEquiv_symm` one level up, on units. -/
+theorem unitsMapEquiv_ringEquivOfRingEquiv_symm (h : A ≃+* B) :
+    (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := L) h).toMulEquiv).symm =
+      Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := L) (L := K) h.symm).toMulEquiv :=
+  rfl
+
+end RingEquiv
 
 end TauCeti.IsFractionRing
 

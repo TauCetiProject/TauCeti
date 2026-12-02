@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 
@@ -29,6 +30,8 @@ the latter computes the power classes of units of that algebra one field factor 
 
 * `QuotientGroup.pow_eq_one_quotient_range_powMonoidHom`: every `n`-th power class is killed by
   `n`.
+* `QuotientGroup.congrRangePowMonoidHom_algEquiv_mk`: along the units of an algebra automorphism
+  `σ`, the induced map on power classes is the action `u ↦ σ • u` on representatives.
 
 ## Provenance
 
@@ -38,7 +41,8 @@ Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 `Units.modPow` abbreviation. Mathlib's `QuotientGroup.mulEquivPiModRangePowMonoidHom` and
 `MulEquiv.piUnits` do the work of the source's `Units.modPow.piEquiv`; what is left here is the
 transport along an equivalence and the composition of those two.
-`QuotientGroup.pow_eq_one_quotient_range_powMonoidHom` is not from the source.
+`QuotientGroup.pow_eq_one_quotient_range_powMonoidHom` and
+`QuotientGroup.congrRangePowMonoidHom_algEquiv_mk` are not from the source.
 -/
 
 public section
@@ -63,6 +67,16 @@ lemma congrRangePowMonoidHom_mk (e : G ≃* H) (n : ℕ) (g : G) :
 lemma congrRangePowMonoidHom_symm (e : G ≃* H) (n : ℕ) :
     (congrRangePowMonoidHom e n).symm = congrRangePowMonoidHom e.symm n := by
   rw [congrRangePowMonoidHom, QuotientGroup.congr_symm, congrRangePowMonoidHom]
+
+/-- For an algebra automorphism `σ` of a commutative semiring `A`, such as an element of a Galois
+group, the map induced on power classes of units sends the class of `u` to the class of `σ • u`,
+for Mathlib's action of `A ≃ₐ[F] A` on `Aˣ`. -/
+lemma congrRangePowMonoidHom_algEquiv_mk {F A : Type*} [CommSemiring F] [CommSemiring A]
+    [Algebra F A] (σ : A ≃ₐ[F] A) (n : ℕ) (u : Aˣ) :
+    congrRangePowMonoidHom (Units.mapEquiv σ.toRingEquiv.toMulEquiv) n (QuotientGroup.mk u) =
+      QuotientGroup.mk (σ • u) := by
+  rw [congrRangePowMonoidHom_mk, AlgEquiv.smul_units_def]
+  exact congrArg QuotientGroup.mk (Units.ext (by simp))
 
 /-- Every class modulo the subgroup of `n`-th powers is killed by `n`. -/
 @[simp]

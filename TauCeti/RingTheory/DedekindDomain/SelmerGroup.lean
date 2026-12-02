@@ -24,6 +24,8 @@ a representative.
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk`: the valuation mod `n` of the class
+  of a unit is its valuation reduced mod `n`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`: the class of a unit
   has trivial `v`-adic `valuationOfNeZeroMod n` exactly when `n` divides its `v`-adic valuation.
 * `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`: if the `v`-adic valuation of
@@ -51,6 +53,17 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
+/-- The `v`-adic valuation mod `n` of the class of a unit `u` in `Kˣ ⧸ (Kˣ)ⁿ` is the `v`-adic
+valuation of `u` reduced mod `n`. This is the defining equation of Mathlib's
+`valuationOfNeZeroMod`, which passes between `Multiplicative (ℤ ⧸ _)` and `Multiplicative ℤ ⧸ _`
+by defeq; stating it once here keeps that unfolding out of every proof that evaluates it. It is
+not a `simp` lemma, so that `valuationOfNeZeroMod_mk_eq_one_iff` below stays in `simp` normal
+form. -/
+theorem valuationOfNeZeroMod_mk (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
+    v.valuationOfNeZeroMod n (QuotientGroup.mk u) =
+      Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod n) :=
+  rfl
+
 /-- The class of a unit `u` in `Kˣ ⧸ (Kˣ)ⁿ` has trivial `v`-adic valuation mod `n` exactly when
 `n` divides the `v`-adic valuation of `u`. Membership in `IsDedekindDomain.selmerGroup` is the
 conjunction of these conditions over the primes away from `S`, so this is what expresses that
@@ -59,15 +72,7 @@ membership as an arithmetic condition on a representative. -/
 theorem valuationOfNeZeroMod_mk_eq_one_iff (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
     v.valuationOfNeZeroMod n (QuotientGroup.mk u) = 1 ↔
       (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  -- `erw`, not `rw`, for the reason Mathlib records at `valuationOfNeZeroMod` itself: that
-  -- definition passes between `Multiplicative (ℤ ⧸ _)` and `Multiplicative ℤ ⧸ _` by defeq, so
-  -- the two `MonoidHom`s are not syntactically composable. Mathlib's own
-  -- `valuation_of_unit_mod_eq` unfolds it the same way.
-  erw [valuationOfNeZeroMod, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, EmbeddingLike.map_eq_one_iff]
-  refine (QuotientGroup.eq_one_iff _).trans ?_
-  rw [Multiplicative.mem_toSubgroup, AddSubgroup.mem_zmultiples_iff]
-  exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [← hk]; ring⟩, fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; ring⟩⟩
+  rw [valuationOfNeZeroMod_mk, ofAdd_eq_one, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- If the valuation of a unit `u` is the `n`-th power of the valuation of a unit `z`, then the
 `v`-adic order of `u` is divisible by `n`. -/
