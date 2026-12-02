@@ -250,6 +250,27 @@ theorem proj_distributionOpensDiffeomorph_symm :
         ⟨p.val.proj, (hD.mem_distributionOpens U).1 p.property⟩ :=
   fun _ ↦ rfl
 
+/-- The diffeomorphism from the total space of `D|_U` onto the part of `D` over `U` sends a vector
+`u` of `D|_U` over `x ∈ U` to its image under `TauCeti.distributionOpensEquiv`. -/
+@[simp]
+theorem coe_distributionOpensDiffeomorph_mk (x : U)
+    (u : (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) :
+    letI := (hD.comap_mfderiv_subtypeVal U).fiberBundle
+    letI := hD.fiberBundle
+    (hD.distributionOpensDiffeomorph U ⟨x, u⟩ : TotalSpace (Fin k → 𝕜) fun x : M ↦ D x) =
+      ⟨x, distributionOpensEquiv D x u⟩ :=
+  coe_distributionOpensDiffeomorph_apply _
+
+/-- The inverse of the diffeomorphism from the total space of `D|_U` onto the part of `D` over `U`
+sends a vector `u` of `D` over `x ∈ U` to its preimage under `TauCeti.distributionOpensEquiv`. -/
+@[simp]
+theorem distributionOpensDiffeomorph_symm_mk (x : U) (u : D x) :
+    letI := (hD.comap_mfderiv_subtypeVal U).fiberBundle
+    letI := hD.fiberBundle
+    (hD.distributionOpensDiffeomorph U).symm ⟨⟨x, u⟩, (hD.mem_distributionOpens U).2 x.property⟩ =
+      ⟨x, (distributionOpensEquiv D x).symm u⟩ :=
+  distributionOpensDiffeomorph_symm_apply _
+
 end Diffeomorph
 
 end IsContMDiffDistribution

@@ -35,8 +35,9 @@ restriction to `U`, which is again a contact structure
 At the level of bundles, the Levi form of `D|_U` is a `C^n` isomorphism of vector bundles
 `D|_U ≅ Hom(D|_U, TU ⧸ D|_U)` exactly when the Levi form of `D` is nondegenerate at every point of
 `U` (`TauCeti.exists_bundleDiffeomorph_distributionLeviFormL_comap_mfderiv_subtypeVal_iff`). No
-condition is imposed off `U`: a distribution whose Levi form is nondegenerate on an open set, a
-contact structure there, has the bundle isomorphism `ξ ≅ Hom(ξ, L)` over that set.
+condition is imposed off `U`: a distribution whose Levi form is nondegenerate on an open set has
+the bundle isomorphism `D|_U ≅ Hom(D|_U, TU ⧸ D|_U)` over that set. For a real hyperplane field
+(corank `r = 1`), such as a contact structure on `U`, the target `TU ⧸ D|_U` is the contact line.
 
 ## Main results
 
