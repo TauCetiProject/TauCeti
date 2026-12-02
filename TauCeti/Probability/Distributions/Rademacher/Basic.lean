@@ -17,7 +17,7 @@ import TauCeti.Probability.Distributions.Bernoulli.Cdf
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
 and moment- and characteristic-function formulas, and the fact that a variable with this law is
-almost surely `±1`. Its expectation is zero by `HasLaw.integral_rademacher_mean`.
+almost surely `±1`.
 -/
 
 public section
@@ -183,13 +183,6 @@ theorem integral_pow_rademacherMeasure (n : ℕ) :
 @[simp]
 theorem integral_id_rademacherMeasure : ∫ x, x ∂rademacherMeasure = 0 := by
   simpa using integral_pow_rademacherMeasure 1
-
-/-- A real-valued random variable with Rademacher law has mean zero. -/
-theorem _root_.ProbabilityTheory.HasLaw.integral_rademacher_mean
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {X : Ω → ℝ} (hX : HasLaw X rademacherMeasure μ) :
-    ∫ ω, X ω ∂μ = 0 :=
-  hX.integral_eq.trans integral_id_rademacherMeasure
 
 /-- The variance of the Rademacher law is one. -/
 @[simp]

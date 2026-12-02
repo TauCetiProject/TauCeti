@@ -5,20 +5,21 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Rademacher.Independence
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Moments.QuadraticForm.SecondMoment
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.DotProduct
 
 /-!
-# Hutchinson's identities for random signs
+# Hutchinson variance for random signs
 
-For coordinates with law `rademacherMeasure`, `integral_rademacher_quadraticForm` proves
-unbiasedness of the trace estimator under pairwise independence. With jointly independent
-coordinates, `iIndepFun.integral_rademacher_pair_mul_pair` gives the mixed fourth moments used
-by `iIndepFun.variance_rademacher_quadraticForm` to compute the variance for symmetric matrices.
+For symmetric matrices, `iIndepFun.variance_rademacher_quadraticForm` computes the
+variance of the trace estimator for independent coordinates with law `rademacherMeasure`.
+It uses `iIndepFun.integral_norm_sum_mul_star_mul_sq_of_distinct_unordered_pairs`.
 
-The trace and variance formulas are Hutchinson’s identities; see Avron and Toledo,
-*Randomized algorithms for estimating the trace of an implicit symmetric positive
-semi-definite matrix*, J. ACM 58 (2011), Article 8, Lemma 1.
+See Avron and Toledo, *Randomized algorithms for estimating the trace of an implicit symmetric
+positive semi-definite matrix*, J. ACM 58 (2011), Article 8, Lemma 1.
 -/
 
 public section
@@ -28,70 +29,11 @@ noncomputable section
 open MeasureTheory ProbabilityTheory
 open scoped Matrix
 
-namespace TauCeti.Probability
-
-variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {z : Ω → ι → ℝ}
-
-/-- Hutchinson's trace estimator for `A` is unbiased when the coordinates of `z` are
-pairwise independent with Rademacher law (Avron–Toledo, Lemma 1). -/
-theorem integral_rademacher_quadraticForm [Fintype ι]
-    (hind : Pairwise fun i j ↦ IndepFun (fun ω ↦ z ω i) (fun ω ↦ z ω j) μ)
-    (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ) (A : Matrix ι ι ℝ) :
-    ∫ ω, z ω ⬝ᵥ (A *ᵥ z ω) ∂μ = A.trace := by
-  have hmean (i : ι) := (hz i).integral_rademacher_mean
-  have hsquare (i : ι) : ∫ ω, ‖z ω i‖ ^ 2 ∂μ = 1 := by
-    have hcomp := (hz i).integral_comp (f := fun x ↦ ‖x‖ ^ 2) (by fun_prop)
-    simp only [Function.comp_def] at hcomp
-    rw [hcomp, integral_congr_ae
-        (.of_forall fun x ↦ by rw [Real.norm_eq_abs, sq_abs]), integral_pow_rademacherMeasure]
-    norm_num
-  have h := (integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun hind
-    (fun i ↦ (hz i).integrable (integrable_rademacherMeasure _))
-    (fun i ↦ (hz i).integrable_comp (f := fun x ↦ ‖x‖ ^ 2) (integrable_rademacherMeasure _))
-    hmean A).2
-  simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq, Matrix.trace, Matrix.diag_apply,
-    hsquare, mul_one] using h
-
-end TauCeti.Probability
-
 namespace ProbabilityTheory.iIndepFun
 
 open TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {z : Ω → ι → ℝ}
-
-open Classical in
-/-- In the variance expansion, only the terms indexed by `p` and `p.swap` contribute
-to the mixed moment with the off-diagonal term indexed by `p`. -/
-private theorem sum_integral_rademacher_mul_mul [Fintype ι]
-    (hind : iIndepFun (fun i ω ↦ z ω i) μ)
-    (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ) (A : Matrix ι ι ℝ)
-    {p : ι × ι} (hp : p ∈ (Finset.univ : Finset ι).offDiag) :
-    (∑ q ∈ (Finset.univ : Finset ι).offDiag,
-      ∫ ω, (A p.1 p.2 * (z ω p.1 * z ω p.2)) * (A q.1 q.2 * (z ω q.1 * z ω q.2)) ∂μ) =
-      A p.1 p.2 * (A p.1 p.2 + A p.2 p.1) := by
-  have hne := (Finset.mem_offDiag.mp hp).2.2
-  have hswap : p.swap ∈ (Finset.univ : Finset ι).offDiag :=
-    Finset.mem_offDiag.mpr ⟨Finset.mem_univ _, Finset.mem_univ _, hne.symm⟩
-  have hmoment (q : ι × ι) :
-      (∫ ω, (A p.1 p.2 * (z ω p.1 * z ω p.2)) * (A q.1 q.2 * (z ω q.1 * z ω q.2)) ∂μ) =
-        (if q = p then A p.1 p.2 * A q.1 q.2 else 0) +
-          (if q = p.swap then A p.1 p.2 * A q.1 q.2 else 0) := by
-    have hfactor (ω : Ω) :
-        (A p.1 p.2 * (z ω p.1 * z ω p.2)) * (A q.1 q.2 * (z ω q.1 * z ω q.2)) =
-          (A p.1 p.2 * A q.1 q.2) * ((z ω p.1 * z ω p.2) * (z ω q.1 * z ω q.2)) := by
-      ring
-    have hmatch : (p.1 = q.1 ∧ p.2 = q.2) ∨ (p.1 = q.2 ∧ p.2 = q.1) ↔
-        q = p ∨ q = p.swap := by
-      simp only [Prod.ext_iff, Prod.fst_swap, Prod.snd_swap]
-      grind
-    rw [integral_congr_ae (.of_forall hfactor), integral_const_mul,
-      hind.integral_rademacher_pair_mul_pair hz hne]
-    simp only [hmatch]
-    have hps : p ≠ p.swap := fun he ↦ hne (congrArg Prod.fst he)
-    by_cases hqp : q = p <;> by_cases hqs : q = p.swap <;> simp_all
-  simp only [hmoment, Finset.sum_add_distrib, Finset.sum_ite_eq', hp, hswap, ite_true,
-    Prod.fst_swap, Prod.snd_swap, mul_add]
 
 /-- For symmetric `A`, Hutchinson's trace estimator with independent Rademacher coordinates
 has variance twice the sum of the squares of the off-diagonal entries (Avron–Toledo, Lemma 1). -/
@@ -103,44 +45,53 @@ theorem variance_rademacher_quadraticForm [Fintype ι]
       2 * ((∑ i, ∑ j, A i j ^ 2) - ∑ i, A i i ^ 2) := by
   classical
   let := hind.isProbabilityMeasure
-  let s := (Finset.univ : Finset ι).offDiag
-  let g (p : ι × ι) (ω : Ω) := A p.1 p.2 * (z ω p.1 * z ω p.2)
+  let _ := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  let s : Finset (ι × ι) := Finset.univ.filter fun p ↦ p.1 < p.2
   have hm (i : ι) := (hz i).aemeasurable
-  have hnorm (i : ι) : ∀ᵐ ω ∂μ, ‖z ω i‖ = 1 := by
-    filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hz i).map_eq]
-      with ω hω
-    rcases hω with hω | hω <;> simp [hω]
-  have hsplit (f : ι × ι → ℝ) : (∑ i, ∑ j, f (i, j)) =
-      (∑ i, f (i, i)) + ∑ p ∈ s, f p := by
-    rw [← Finset.sum_product', ← Finset.diag_union_offDiag, Finset.sum_union
-      (Finset.disjoint_diag_offDiag _), Finset.sum_diag]
-  have hc : ∀ᵐ ω ∂μ, z ω ⬝ᵥ (A *ᵥ z ω) - A.trace = ∑ p ∈ s, g p ω := by
+  have hnorm (i : ι) : ∀ᵐ ω ∂μ, ‖z ω i‖ = 1 :=
+    (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hz i).map_eq).mono fun ω hω ↦ by
+      rcases hω with hω | hω <;> simp [hω]
+  have hsquare (i : ι) : ∫ ω, ‖z ω i‖ ^ 2 ∂μ = 1 := by
+    rw [integral_congr_ae ((hnorm i).mono fun ω hω ↦ by rw [hω, one_pow])]; simp
+  have hmean (i : ι) : ∫ ω, z ω i ∂μ = 0 :=
+    (hz i).integral_eq.trans integral_id_rademacherMeasure
+  have hint (i : ι) : Integrable (fun ω ↦ ‖z ω i‖ ^ 2) μ :=
+    (hz i).integrable_comp (f := fun x ↦ ‖x‖ ^ 2) (integrable_rademacherMeasure _)
+  have htrace : ∫ ω, z ω ⬝ᵥ (A *ᵥ z ω) ∂μ = A.trace := by
+    have h := (TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun
+      (fun _ _ hij ↦ hind.indepFun hij)
+      (fun i ↦ (hz i).integrable (integrable_rademacherMeasure _)) hint hmean A).2
+    simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq, Matrix.trace, Matrix.diag_apply,
+      hsquare, mul_one] using h
+  have hc : ∀ᵐ ω ∂μ, z ω ⬝ᵥ (A *ᵥ z ω) - A.trace =
+      ∑ p ∈ s, (2 • A) p.1 p.2 * (z ω p.1 * z ω p.2) := by
     filter_upwards [ae_all_iff.2 hnorm] with ω hw
-    simpa only [star_trivial, Matrix.trace, Matrix.diag_apply, RCLike.ofReal_real_eq_id,
-      id_eq, mul_one, hw, one_pow, sub_self, mul_zero, Finset.sum_const_zero, add_zero, g, s]
-      using A.star_dotProduct_mulVec_sub_sum_diag_eq (z ω) (fun _ ↦ 1)
-  have hg (p q : ι × ι) : Integrable (fun ω ↦ g p ω * g q ω) μ := by
-    refine Integrable.of_bound (by dsimp only [g]; fun_prop)
-      (‖A p.1 p.2‖ * ‖A q.1 q.2‖) ?_
-    filter_upwards [ae_all_iff.2 hnorm] with ω hw
-    simp only [g, norm_mul, hw, mul_one]
-    exact le_rfl
-  have hpair (p : ι × ι) (hp : p ∈ s) :
-      ∑ q ∈ s, (∫ ω, g p ω * g q ω ∂μ) = 2 * A p.1 p.2 ^ 2 := by
-    rw [hind.sum_integral_rademacher_mul_mul hz A hp, hA.apply p.1 p.2]
-    ring
-  have hc_sq : ∀ᵐ ω ∂μ, (z ω ⬝ᵥ (A *ᵥ z ω) - A.trace) ^ 2 =
-      ∑ p ∈ s, ∑ q ∈ s, g p ω * g q ω :=
-    hc.mono fun ω hω ↦ by
-      rw [hω, pow_two, Finset.sum_mul]
-      simp only [Finset.mul_sum]
-  rw [variance_eq_integral (by fun_prop),
-    integral_rademacher_quadraticForm (fun _ _ hij ↦ hind.indepFun hij) hz,
-    integral_congr_ae hc_sq,
-    integral_finsetSum _ (fun p _ ↦ integrable_finsetSum _ fun q _ ↦ hg p q)]
-  simp_rw [integral_finsetSum _ (fun q _ ↦ hg _ q)]
-  rw [Finset.sum_congr rfl hpair, ← Finset.mul_sum, hsplit (fun p ↦ A p.1 p.2 ^ 2)]
-  congr 1
-  abel
+    calc
+      _ = ∑ p ∈ (Finset.univ : Finset ι).offDiag, A p.1 p.2 * (z ω p.1 * z ω p.2) := by
+        simpa only [star_trivial, Matrix.trace, Matrix.diag_apply, RCLike.ofReal_real_eq_id,
+          id_eq, mul_one, hw, one_pow, sub_self, mul_zero, Finset.sum_const_zero, add_zero]
+          using A.star_dotProduct_mulVec_sub_sum_diag_eq (z ω) (fun _ ↦ 1)
+      _ = _ := by
+        rw [TauCeti.sum_offDiag_eq_sum_lt_add_swap, Finset.univ_product_univ]
+        refine Finset.sum_congr rfl fun p _ ↦ ?_
+        -- Symmetry makes the two orientations contribute the same term.
+        rw [Prod.fst_swap, Prod.snd_swap, hA.apply p.1 p.2, mul_comm (z ω p.2),
+          Matrix.smul_apply, two_nsmul, add_mul]
+  have hlt (p : ι × ι) (hp : p ∈ s) : p.1 < p.2 := (Finset.mem_filter.mp hp).2
+  have hsecond := (hind.precomp Subtype.val_injective)
+    |>.integral_norm_sum_mul_star_mul_sq_of_distinct_unordered_pairs
+      (X := fun i ω ↦ z ω i) (t := Set.univ)
+      (fun i ↦ (memLp_two_iff_integrable_sq_norm (hm i).aestronglyMeasurable).2 (hint i))
+      (fun i ↦ hmean i) (2 • A) s (fun _ _ ↦ ⟨Set.mem_univ _, Set.mem_univ _⟩)
+      (fun p hp ↦ (hlt p hp).ne) (fun p hp hswap ↦ (hlt p hp).not_gt (hlt p.swap hswap))
+  have hsplit := TauCeti.sum_symmetric_pairs (fun i j ↦ A i j ^ 2)
+    (fun i j ↦ congrArg (· ^ 2) (hA.apply j i))
+  rw [variance_eq_integral (by fun_prop), htrace, hsplit, add_sub_cancel_left,
+    ← Finset.sum_subtype s (by simp [s]) (fun p ↦ A p.1 p.2 ^ 2)]
+  have hc_sq := hc.mono fun ω hω ↦ congrArg (‖·‖ ^ 2) hω
+  simp only [hsquare, mul_one] at hsecond
+  simp only [star_trivial, Real.norm_eq_abs, sq_abs, Matrix.smul_apply, two_nsmul] at hc_sq hsecond
+  rw [integral_congr_ae hc_sq, hsecond, two_nsmul, ← Finset.sum_add_distrib, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun p _ ↦ by ring
 
 end ProbabilityTheory.iIndepFun
