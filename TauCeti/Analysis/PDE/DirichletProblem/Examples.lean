@@ -66,8 +66,10 @@ private theorem intervalDirichletFluxConst_const_Ioo_zero_one (hc : 0 < c) :
     intervalDirichletFluxConst 0 1 0 0 (fun t => t) (fun _ => c) = 1 / 2 := by
   rw [intervalDirichletFluxConst_def, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_const_mul]
-  simp
+  simp only [sub_self, zero_add, integral_id, setIntegral_const,
+    Real.volume_real_Ioo_of_le zero_le_one, smul_eq_mul]
   field_simp
+  norm_num
 
 /-- **The solution of `-(c u')' = 1` on `(0, 1)`.** Let `c > 0`. A solution with zero boundary
 values has the continuous representative `ū(y) = y (1 - y) / (2 c)`. -/
@@ -82,13 +84,12 @@ private theorem intervalRepresentativeL_eq_of_forall_setIntegral_mul_eq (hc : 0 
     (ae_of_all _ fun _ => ⟨le_rfl, le_rfl⟩) (f := fun _ => 1) (F := fun _ => 0)
     (integrableOn_const measure_Ioo_lt_top.ne) (integrableOn_const measure_Ioo_lt_top.ne)
     (fun φ => by simpa using hu φ) y
-  simp only [h, htr, intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one, add_zero,
-    intervalDirichletSlope_def, intervalDirichletFluxConst_const_Ioo_zero_one hc, zero_add]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub intervalIntegrable_const
-    intervalIntegral.intervalIntegrable_id, integral_id, intervalIntegral.integral_const,
-    smul_eq_mul]
+  rw [h, htr]
+  -- `simp` rewrites the primitive `fun t => (∫ s in 0..t, 1) + 0` to `fun t => t` before it
+  -- reaches the flux constant, so `intervalDirichletFluxConst_const_Ioo_zero_one` applies.
+  simp [intervalDirichletSlope_def, intervalDirichletFluxConst_const_Ioo_zero_one hc,
+    intervalIntegral.integral_sub intervalIntegrable_const intervalIntegral.intervalIntegrable_id]
   field_simp
-  ring
 
 /-- A solution of `-(c u')' = 1` on `(0, 1)` with zero boundary values exists. -/
 private theorem exists_intervalTraceL_eq_zero_and_forall_setIntegral_mul_eq (hc : 0 < c) :
