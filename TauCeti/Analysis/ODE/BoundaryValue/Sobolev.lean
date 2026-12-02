@@ -95,6 +95,8 @@ compact, which is `TauCeti.PathSobolev.isCompactOperator_valueL` in
   `Ψ(1) F₀ ∩ F₁ = 0`.
 * `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff`: it is invertible exactly when
   `Ψ(1) F₀ ∩ F₁ = 0`, if `dim F₀ + dim F₁ = dim X`.
+* `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff_injective`: it is then invertible
+  as soon as it is injective.
 * `TauCeti.PathSobolev.exists_continuous_and_valueL_ae_eq`: every element of `H1` has a
   continuous representative.
 * `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_zero`: `d/dt` is invertible on
@@ -603,6 +605,17 @@ theorem isInvertible_boundaryValueOperator_iff {A : Lp (X →L[ℝ] X) ∞ μ₁
       Disjoint (F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X)) F₁ :=
   ⟨fun h ↦ disjoint_map_dysonSeriesLeft_of_injective hA hS h.injective,
     fun hP ↦ isInvertible_boundaryValueOperator hA hS hP hdim⟩
+
+/-- **The Fredholm alternative for the boundary value operator.** Let `S` be a continuous path
+representing the coefficient `A`, and suppose that `dim F₀ + dim F₁ = dim X`. Then the boundary
+value operator `(w, w') ↦ w' - A w` from `H1 F₀ F₁` to `L²((0, 1], X)` is invertible as soon as it
+is injective. -/
+theorem isInvertible_boundaryValueOperator_iff_injective {A : Lp (X →L[ℝ] X) ∞ μ₁}
+    {S : ℝ → X →L[ℝ] X} (hA : A =ᵐ[μ₁] S) (hS : Continuous S)
+    (hdim : Module.finrank ℝ F₀ + Module.finrank ℝ F₁ = Module.finrank ℝ X) :
+    (boundaryValueOperator F₀ F₁ A).IsInvertible ↔ Injective (boundaryValueOperator F₀ F₁ A) :=
+  ⟨fun h ↦ h.injective, fun h ↦ (isInvertible_boundaryValueOperator_iff hA hS hdim).2
+    (disjoint_map_dysonSeriesLeft_of_injective hA hS h)⟩
 
 /-! ### Transverse boundary conditions -/
 
