@@ -24,6 +24,8 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
   inclusion.
 * `CommAlgCat.sqZeroExtMap`: functoriality in `M`, with `sqZeroExtMap_id` and
   `sqZeroExtMap_comp`.
+* `CommAlgCat.sqZeroExtBaseChange`: functoriality in the pair `(A, M)`, for an algebra map
+  `φ : A ⟶ A'` and an additive map `M → M'` compatible with `φ`.
 -/
 
 public section
@@ -97,5 +99,91 @@ lemma sqZeroExtMap_zero :
     sqZeroExtMap (0 : M →ₗ[A] N) = sqZeroExtFst A M ≫ sqZeroExtInl A N := by
   refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ TrivSqZeroExt.ext ?_ ?_) <;> simp
 
+
+section BaseChange
+
+variable {A A' A'' : CommAlgCat.{u} R} {M M' M'' N N' : Type u}
+  [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [Module R M]
+  [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
+  [AddCommGroup N] [Module A N] [Module Aᵐᵒᵖ N] [IsCentralScalar A N] [Module R N]
+  [IsScalarTower R A N] [IsScalarTower R Aᵐᵒᵖ N]
+  [AddCommGroup M'] [Module A' M'] [Module A'ᵐᵒᵖ M'] [IsCentralScalar A' M'] [Module R M']
+  [IsScalarTower R A' M'] [IsScalarTower R A'ᵐᵒᵖ M']
+  [AddCommGroup N'] [Module A' N'] [Module A'ᵐᵒᵖ N'] [IsCentralScalar A' N'] [Module R N']
+  [IsScalarTower R A' N'] [IsScalarTower R A'ᵐᵒᵖ N']
+  [AddCommGroup M''] [Module A'' M''] [Module A''ᵐᵒᵖ M''] [IsCentralScalar A'' M'']
+  [Module R M''] [IsScalarTower R A'' M''] [IsScalarTower R A''ᵐᵒᵖ M'']
+
+/-- The morphism `A ⊕ M → A' ⊕ M'`, `(a, m) ↦ (φ a, g m)`, induced by an algebra map
+`φ : A ⟶ A'` and an additive map `g : M → M'` with `g (a • m) = φ a • g m`. -/
+def sqZeroExtBaseChange (φ : A ⟶ A') (g : M →+ M') (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) :
+    sqZeroExt A M ⟶ sqZeroExt A' M' :=
+  CommAlgCat.ofHom
+    { toFun z := inl (φ z.fst) + inr (g z.snd)
+      map_one' := by ext <;> simp
+      map_mul' z w := by ext <;> simp [hg, add_comm]
+      map_zero' := by ext <;> simp
+      map_add' z w := by ext <;> simp [add_add_add_comm]
+      commutes' r := by ext <;> simp [algebraMap_eq_inl'] }
+
+@[simp]
+lemma sqZeroExtBaseChange_apply (φ : A ⟶ A') (g : M →+ M')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) (z : sqZeroExt A M) :
+    (sqZeroExtBaseChange φ g hg).hom z = inl (φ.hom (fst z)) + inr (g (snd z)) := by
+  rw [sqZeroExtBaseChange, CommAlgCat.hom_ofHom]
+  rfl
+
+/-- Base change lies over `φ`. -/
+@[simp]
+lemma sqZeroExtBaseChange_fst (φ : A ⟶ A') (g : M →+ M')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) :
+    sqZeroExtBaseChange φ g hg ≫ sqZeroExtFst A' M' = sqZeroExtFst A M ≫ φ := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  simp only [hom_comp, AlgHom.comp_apply]
+  rw [sqZeroExtBaseChange_apply]
+  simp
+
+/-- Base change restricts to `φ` on the copies of `A` and `A'`. -/
+@[simp]
+lemma sqZeroExtInl_baseChange (φ : A ⟶ A') (g : M →+ M')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) :
+    sqZeroExtInl A M ≫ sqZeroExtBaseChange φ g hg = φ ≫ sqZeroExtInl A' M' := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  simp only [hom_comp, AlgHom.comp_apply]
+  repeat rw [sqZeroExtBaseChange_apply]
+  ext <;> simp
+
+/-- Base change commutes with the morphisms induced by compatible linear maps. -/
+lemma sqZeroExtMap_baseChange (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' →ₗ[A'] N'}
+    (g : M →+ M') (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
+    (g' : N →+ N') (hg' : ∀ (a : A) (n : N), g' (a • n) = φ a • g' n)
+    (h : ∀ m, g' (f m) = f' (g m)) :
+    sqZeroExtMap f ≫ sqZeroExtBaseChange φ g' hg' =
+      sqZeroExtBaseChange φ g hg ≫ sqZeroExtMap f' := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  simp only [hom_comp, AlgHom.comp_apply]
+  repeat rw [sqZeroExtBaseChange_apply]
+  ext <;> simp [h]
+
+/-- Base change along the identity is the identity. -/
+@[simp]
+lemma sqZeroExtBaseChange_id :
+    sqZeroExtBaseChange (𝟙 A) (AddMonoidHom.id M) (fun _ _ ↦ by simp) = 𝟙 _ := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  rw [sqZeroExtBaseChange_apply]
+  ext <;> simp
+
+/-- Base change is compatible with composition. -/
+lemma sqZeroExtBaseChange_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') (g : M →+ M') (g' : M' →+ M'')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
+    (hg' : ∀ (a : A') (m : M'), g' (a • m) = ψ a • g' m) :
+    sqZeroExtBaseChange φ g hg ≫ sqZeroExtBaseChange ψ g' hg' =
+      sqZeroExtBaseChange (φ ≫ ψ) (g'.comp g) (fun a m ↦ by simp [hg, hg']) := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  simp only [hom_comp, AlgHom.comp_apply]
+  repeat rw [sqZeroExtBaseChange_apply]
+  ext <;> simp
+
+end BaseChange
 
 end CommAlgCat
