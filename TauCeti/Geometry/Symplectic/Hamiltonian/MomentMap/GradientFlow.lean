@@ -73,8 +73,7 @@ holds near `C`, the results on Łojasiewicz critical sets of
 `TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Retraction` apply. The trajectories converge to their
 limits locally uniformly on the stable stratum, hence uniformly on its compact subsets, the limit
 map is continuous there, and when `C` consists of critical points the stable stratum strong
-deformation retracts onto `C` by the limit map
-(`exists_strong_deformation_retraction_negGradientStableSet`).
+deformation retracts onto `C` (`exists_strong_deformation_retraction_negGradientStableSet`).
 
 ## Main results
 
@@ -256,9 +255,12 @@ theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt [Nonempty M] 
         ENNReal.ofReal ε := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
+    (h.contMDiff_norm_apply_sq T).of_le (by simp)
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   exact exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hC hCb hc (by norm_num) hloj hx hε
+    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
+    (by norm_num) hloj hx hε
 
 /-- **Trajectories of the norm square of a torus moment map converge uniformly on compact subsets
 of a stable stratum.** In the setting of
@@ -274,9 +276,12 @@ theorem eventually_forall_riemannianEDist_lt [Nonempty M] {K : Set M} (hK : IsCo
         ENNReal.ofReal ε := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
+    (h.contMDiff_norm_apply_sq T).of_le (by simp)
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   exact eventually_forall_riemannianEDist_lt_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hC hCb hc (by norm_num) hloj hK hKS hε
+    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
+    (by norm_num) hloj hK hKS hε
 
 /-- **The limit map of the norm square of a torus moment map is continuous on a stable
 stratum.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`, the map
@@ -288,15 +293,18 @@ theorem continuousOn_limUnder_negGradientStableSet [Nonempty M] :
       (negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C) := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
+    (h.contMDiff_norm_apply_sq T).of_le (by simp)
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   exact continuousOn_limUnder_negGradientStableSet_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hC hCb hc (by norm_num) hloj
+    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
+    (by norm_num) hloj
 
 /-- **A stable stratum of the norm square of a torus moment map deformation retracts onto its
 critical set.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`,
 let `C` consist of critical points of `f = ‖T ∘ μ‖²`, such as a compact connected component of
 the critical set on which `f` is constant. Then the stable stratum of `C` strong deformation
-retracts onto `C`, by the map sending a point to the limit of its trajectory of `-grad f`. -/
+retracts onto `C`. -/
 theorem exists_strong_deformation_retraction_negGradientStableSet
     (hCcrit : C ⊆ criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)) :
     ∃ r : C(negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C, C),
@@ -310,9 +318,12 @@ theorem exists_strong_deformation_retraction_negGradientStableSet
         {x | (x : M) ∈ C} := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
+    (h.contMDiff_norm_apply_sq T).of_le (by simp)
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   exact exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hC hCb hc (by norm_num) hloj hCcrit
+    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
+    (by norm_num) hloj hCcrit
 
 end Flow
 

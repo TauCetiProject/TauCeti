@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -87,6 +88,13 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   converges to a critical point when only finitely many critical points lie in the trap.
 * `TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`: every forward negative
   gradient trajectory of a proper Morse function bounded below converges to a critical point.
+* `TauCeti.maximalIntegralCurve_neg_mgradient_eq_self`: the trajectory through a critical point is
+  constant.
+* `TauCeti.negGradientStableSet`: the stable set of a set `C`, the points whose trajectory
+  converges to a point of `C`; `TauCeti.limUnder_mem_of_mem_negGradientStableSet` and
+  `TauCeti.tendsto_limUnder_of_mem_negGradientStableSet` describe the limit of such a trajectory,
+  and `TauCeti.subset_negGradientStableSet` shows that a set of critical points lies in its own
+  stable set.
 
 ## References
 
@@ -476,5 +484,67 @@ theorem IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient
     (hp.isCompact_preimage isCompact_Icc) hmem hf2
     (hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc))
   exact ⟨p, hp.1, htend⟩
+
+/-- **The trajectory through a critical point is constant.** For a `C²` function and a `C¹`
+metric, the maximal integral curve of `-grad f` through a critical point `p` of `f` stays at `p`. -/
+theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2 f) {p : M}
+    (hp : p ∈ criticalPoints I f) (t : ℝ) : maximalIntegralCurve (-mgradient I f) p t = p := by
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  rw [← flowOf_apply]
+  refine flowOf_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf) ?_ t
+  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]
+
+/-! ### The stable set of a set for the negative gradient flow -/
+
+section StableSet
+
+omit [T2Space M] [BoundarylessManifold I M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+
+variable {C : Set M}
+
+variable (I) in
+/-- The **stable set** of a set `C` for the negative gradient flow of `f`: the points whose maximal
+integral curve of `-grad f` converges to a point of `C`. -/
+def negGradientStableSet (f : M → ℝ) (C : Set M) : Set M :=
+  {x | ∃ p ∈ C, Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)}
+
+@[simp]
+theorem mem_negGradientStableSet :
+    x ∈ negGradientStableSet I f C ↔
+      ∃ p ∈ C, Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) :=
+  Iff.rfl
+
+/-- Enlarging `C` enlarges its stable set. -/
+@[gcongr]
+theorem negGradientStableSet_mono {C' : Set M} (h : C ⊆ C') :
+    negGradientStableSet I f C ⊆ negGradientStableSet I f C' := fun _ ⟨p, hp, hx⟩ ↦
+  ⟨p, h hp, hx⟩
+
+/-- The limit of the trajectory through a point of the stable set of `C` lies in `C`. -/
+theorem limUnder_mem_of_mem_negGradientStableSet [T2Space M] [Nonempty M]
+    (hx : x ∈ negGradientStableSet I f C) :
+    limUnder atTop (maximalIntegralCurve (-mgradient I f) x) ∈ C := by
+  obtain ⟨p, hp, hxp⟩ := hx
+  rwa [hxp.limUnder_eq]
+
+/-- The trajectory through a point of the stable set of `C` converges to its limit. -/
+theorem tendsto_limUnder_of_mem_negGradientStableSet [Nonempty M]
+    (hx : x ∈ negGradientStableSet I f C) :
+    Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop
+      (𝓝 (limUnder atTop (maximalIntegralCurve (-mgradient I f) x))) := by
+  obtain ⟨p, -, hxp⟩ := hx
+  exact tendsto_nhds_limUnder ⟨p, hxp⟩
+
+/-- For a `C²` function and a `C¹` metric, a set of critical points of `f` lies in its own stable
+set: the trajectory through a critical point is constant. -/
+theorem subset_negGradientStableSet [T2Space M] [BoundarylessManifold I M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hC : C ⊆ criticalPoints I f) :
+    C ⊆ negGradientStableSet I f C := fun p hp ↦
+  ⟨p, hp, tendsto_const_nhds.congr fun t ↦
+    (maximalIntegralCurve_neg_mgradient_eq_self hf (hC hp) t).symm⟩
+
+end StableSet
 
 end TauCeti
