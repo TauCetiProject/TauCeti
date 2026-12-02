@@ -19,7 +19,9 @@ fibre `F × (E →L[𝕜] F)`, the value and the chart derivative of a local rep
 section, with the first-order chain and product rules as coordinate changes. The bundle of
 `r`-jets `TauCeti.JetBundle` at `r = 1` has fibre the symmetric `1`-jets
 `TauCeti.SymmetricJet 𝕜 E F 1`, the components of order zero and one of a local representative,
-with the coordinate changes of symmetric jets. This file shows that they agree.
+with the coordinate changes of symmetric jets. This file shows that they agree. Below, `J₁V`
+denotes the bundle of `1`-jets `JetBundle I F V 1` and `J¹V` the first-jet bundle
+`FirstJetBundle I F V`.
 
 The fibres are identified by `TauCeti.SymmetricJet.oneEquiv`, which reads the component of order
 zero as a vector and the component of order one as a continuous linear map. It intertwines the
@@ -41,9 +43,10 @@ with value zero and derivative `L` (`TauCeti.JetBundle.firstJetBundleEquiv_ofTop
 the two inclusions of `Hom(TₓM, Vₓ)`, whose images are the kernel of the truncation to order zero
 (`TauCeti.JetBundle.range_ofTop`) and the kernel of the projection to `V`
 (`TauCeti.FirstJetBundle.range_ofDeriv`), and it identifies the exact sequences
-`0 → Hom(TM, V) → J¹V → V → 0` of the two constructions. The inverse forms are
-`TauCeti.JetBundle.firstJetBundleEquiv_symm_jet`, `TauCeti.JetBundle.value_firstJetBundleEquiv_symm`
-and `TauCeti.JetBundle.firstJetBundleEquiv_symm_ofDeriv`.
+`0 → Hom(TM, V) → J₁V → V → 0` and `0 → Hom(TM, V) → J¹V → V → 0` of the two constructions.
+The inverse forms are `TauCeti.JetBundle.firstJetBundleEquiv_symm_jet`,
+`TauCeti.JetBundle.value_firstJetBundleEquiv_symm` and
+`TauCeti.JetBundle.firstJetBundleEquiv_symm_ofDeriv`.
 
 ## References
 
@@ -224,32 +227,6 @@ end Equiv
 
 /-! ### Smoothness -/
 
-omit [I.Boundaryless] in
-/-- A constant fibre map `φ` between two vector bundle cores over `M`, which have the same chart
-domains and both use the chart at each point, is a `C^n` section of the hom bundle as soon as it
-intertwines the coordinate changes: in the preferred trivializations at `x₀` it is `φ` near `x₀`.
-This is shared by `contMDiff_firstJetBundleEquiv` and `contMDiff_firstJetBundleEquiv_symm`. -/
-private theorem contMDiff_hom_const_of_coordChange {F₁ F₂ : Type*} [NormedAddCommGroup F₁]
-    [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {n : ℕ∞ω}
-    (Z₁ : VectorBundleCore 𝕜 M F₁ M) (Z₂ : VectorBundleCore 𝕜 M F₂ M)
-    (h₁ : ∀ x, Z₁.indexAt x = x) (h₂ : ∀ x, Z₂.indexAt x = x) (hbase : Z₂.baseSet = Z₁.baseSet)
-    (φ : F₁ →L[𝕜] F₂) (hφ : ∀ {i j y : M} (v : F₁), y ∈ Z₁.baseSet i → y ∈ Z₁.baseSet j →
-      Z₂.coordChange i j y (φ v) = φ (Z₁.coordChange i j y v)) :
-    ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
-      (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun x ↦ Z₁.Fiber x →L[𝕜] Z₂.Fiber x) x φ) := by
-  have hself (x : M) : x ∈ Z₁.baseSet x := by simpa only [h₁] using Z₁.mem_baseSet_at x
-  refine contMDiff_hom_bundle_of_inCoordinates_eq_const (V := Z₁.Fiber) (W := Z₂.Fiber)
-    (c := fun _ ↦ φ) fun x₀ y hy _ ↦ ?_
-  -- The preferred trivialization of a core at `x₀` has base set `Z₁.baseSet (Z₁.indexAt x₀)`.
-  have hy : y ∈ Z₁.baseSet x₀ := by rw [← h₁ x₀]; exact hy
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  refine (congrArg (fun T ↦ T v) (Z₁.inCoordinates_eq Z₂ (x₀ := x₀) (y₀ := x₀) φ
-    (by rwa [h₁]) (by rwa [h₂, hbase]))).trans ?_
-  simp only [ContinuousLinearMap.comp_apply, h₁, h₂]
-  -- The coordinate change back to the chart at `x₀` undoes the one to the chart at `y`.
-  rw [hφ _ (hself y) hy, Z₁.coordChange_comp _ _ _ y ⟨⟨hy, hself y⟩, hy⟩ v,
-    Z₁.coordChange_self _ y hy v]
-
 /-- **`firstJetBundleEquiv` is a `C^n` bundle morphism.** For a `C^(n+1)` vector bundle over a
 `C^(n+1)` manifold, the fibre maps `J₁V → J¹V` form a `C^n` section of `Hom(J₁V, J¹V)`: in the
 preferred trivializations at any point they are the constant map `SymmetricJet.oneEquiv`. -/
@@ -263,7 +240,7 @@ theorem contMDiff_firstJetBundleEquiv {n : ℕ∞ω} [IsManifold I (n + 1) M]
         (firstJetBundleEquiv I F V x : JetBundle I F V 1 x →L[𝕜] FirstJetBundle I F V x)) := by
   have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
-  refine contMDiff_hom_const_of_coordChange (I := I) (jetBundleCore I F V 1)
+  refine (jetBundleCore I F V 1).contMDiff_hom_const_of_coordChange (I := I)
     (firstJetBundleCore I F V) (jetBundleCore_indexAt I F V 1) (firstJetBundleCore_indexAt I F V)
     (by rw [jetBundleCore_baseSet, firstJetBundleCore_baseSet]) (oneEquiv 𝕜 E F : _ →L[𝕜] _)
     fun A hi hj ↦ ?_
@@ -285,7 +262,7 @@ theorem contMDiff_firstJetBundleEquiv_symm {n : ℕ∞ω} [IsManifold I (n + 1) 
           FirstJetBundle I F V x →L[𝕜] JetBundle I F V 1 x)) := by
   have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
-  refine contMDiff_hom_const_of_coordChange (I := I) (firstJetBundleCore I F V)
+  refine (firstJetBundleCore I F V).contMDiff_hom_const_of_coordChange (I := I)
     (jetBundleCore I F V 1) (firstJetBundleCore_indexAt I F V) (jetBundleCore_indexAt I F V 1)
     (by rw [jetBundleCore_baseSet, firstJetBundleCore_baseSet])
     ((oneEquiv 𝕜 E F).symm : _ →L[𝕜] _) fun p hi hj ↦ ?_
