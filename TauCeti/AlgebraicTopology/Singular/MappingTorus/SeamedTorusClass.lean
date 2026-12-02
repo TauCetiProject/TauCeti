@@ -50,6 +50,20 @@ reversed, so its torus class is minus the image of the torus class of the loop
 (`TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`). This is the sign by which the
 periods of the Floer theory of `φ⁻¹` are read from those of `φ`.
 
+Reflecting the loop coordinate, `s ↦ γ_{-s}`, is a different operation. In the Floer theory of a
+symplectomorphism it relates two sign conventions for cylinders `u(s, t)`: the reflection
+`v(s, t) = u(-s, t)` exchanges the Floer equations of an almost complex structure and of its
+negative, and the two conventions read swept tori on differently ordered parameter tori. The
+reflected loop, read with its loop coordinate first as `(s, t) ↦ mk φ (γ_{-s} t) t`, sweeps
+exactly the torus class of the loop, read with the circle coordinate first
+(`TauCeti.SeamedPath.singularHomologyMap_sectionFamily_comp_neg_eq_torusClassHom`): the two
+parametrizations differ by the quarter turn `(s, t) ↦ (t, -s)` of the parameter torus, of
+Jacobian determinant `+1`, which preserves its class
+(`TauCeti.singularHomologyMap_prodSwap_comp_prodMap_neg_addCircleProdFundamentalClass`). Read with
+the circle coordinate first, as `(t, s) ↦ mk φ (γ_{-s} t) t`, the reflected loop sweeps minus the
+torus class, since `(t, s) ↦ (t, -s)` reverses the orientation:
+`TauCeti.SeamedPath.singularHomologyMap_sectionFamily_comp_neg_comp_prodSwap_eq_neg_torusClassHom`.
+
 ## Main definitions
 
 * `TauCeti.SeamedPath.torusClassHom φ γ`: the torus class `π₁(SeamedPath φ, γ) → H₂(Y_φ; ℤ)` of
@@ -66,6 +80,10 @@ periods of the Floer theory of `φ⁻¹` are read from those of `φ`.
   of the torus class of a loop of seamed paths is the class of its loop of start points.
 * `TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`: reversing time in a loop of
   seamed paths negates its torus class, read through `Y_φ ≃ₜ Y_{φ⁻¹}`.
+* `TauCeti.SeamedPath.singularHomologyMap_sectionFamily_comp_neg_eq_torusClassHom`:
+  the reflected loop, read loop coordinate first, sweeps the torus class of the loop.
+* The reflected loop, read circle coordinate first, sweeps minus the torus class of the loop:
+  `TauCeti.SeamedPath.singularHomologyMap_sectionFamily_comp_neg_comp_prodSwap_eq_neg_torusClassHom`
 
 ## References
 
@@ -201,5 +219,59 @@ theorem torusClassHom_symm_ofMul_map_symmHomeomorph (γ : SeamedPath φ)
     ← torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ] at hmap
   -- The class of the image loop is the image of the class (`HomotopyGroup.map_mk`).
   exact hmap
+
+/-- **The reflected loop, read loop coordinate first, sweeps the torus class.** Let `p` be a loop
+of `φ`-seamed paths at `γ`, parametrized by the circle as `ℓ`, and `s ↦ ℓ (-s)` the reflected
+circle. Its family of sections `(s, t) ↦ mk φ (ℓ (-s) t) t`, on the parameter torus in the order
+`(s, t)`, carries the class of the parameter torus to the torus class of `p`, which reads the
+unreflected loop in the order `(t, s)`. The two parametrizations differ by the quarter turn
+`(s, t) ↦ (t, -s)`, which preserves the class. -/
+theorem singularHomologyMap_sectionFamily_comp_neg_eq_torusClassHom
+    {γ : SeamedPath φ} (p : Ω^ (Fin 1) (SeamedPath φ) γ) (ℓ : C(UnitAddCircle, SeamedPath φ))
+    (hℓ : ∀ t : unitInterval, ℓ (t : ℝ) = p (fun _ ↦ t)) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        (sectionFamily φ (ℓ.comp (Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle))))
+        (addCircleProdFundamentalClass 1 1) =
+      torusClassHom φ γ (Additive.ofMul ⟦p⟧) := by
+  have hmap : sectionFamily φ
+      (ℓ.comp (Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle))) =
+      ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap).comp
+        ((ContinuousMap.prodSwap : C(UnitAddCircle × UnitAddCircle, _)).comp
+          ((Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle)).prodMap
+            (ContinuousMap.id UnitAddCircle))) := by
+    ext ⟨s, t⟩
+    simp
+  rw [hmap, ContinuousMap.singularHomologyMap_comp,
+    singularHomologyMap_prodSwap_comp_prodMap_neg_addCircleProdFundamentalClass,
+    torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ]
+
+/-- **The reflected loop, read circle coordinate first, sweeps the opposite class.** For a loop `p`
+of `φ`-seamed paths at `γ`, parametrized by the circle as `ℓ`, the family of sections of the
+reflected circle `s ↦ ℓ (-s)`, read in the order `(t, s)` as `(t, s) ↦ mk φ (ℓ (-s) t) t`, carries
+the class of the parameter torus to minus the torus class of `p`: it differs from the torus swept
+by `p` in this order by the reflection `(t, s) ↦ (t, -s)`. -/
+theorem singularHomologyMap_sectionFamily_comp_neg_comp_prodSwap_eq_neg_torusClassHom
+    {γ : SeamedPath φ} (p : Ω^ (Fin 1) (SeamedPath φ) γ) (ℓ : C(UnitAddCircle, SeamedPath φ))
+    (hℓ : ∀ t : unitInterval, ℓ (t : ℝ) = p (fun _ ↦ t)) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        ((sectionFamily φ
+          (ℓ.comp (Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle)))).comp
+            ContinuousMap.prodSwap)
+        (addCircleProdFundamentalClass 1 1) =
+      -torusClassHom φ γ (Additive.ofMul ⟦p⟧) := by
+  have hmap : (sectionFamily φ
+      (ℓ.comp (Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle)))).comp
+        ContinuousMap.prodSwap =
+      ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap).comp
+        ((ContinuousMap.id UnitAddCircle).prodMap
+          (Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle))) := by
+    ext ⟨t, s⟩
+    simp
+  rw [hmap, ContinuousMap.singularHomologyMap_comp,
+    singularHomologyMap_prodMap_id_neg_addCircleProdFundamentalClass, map_neg,
+    torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ]
+  -- the two negations are taken in the same homology group, presented through the singular
+  -- chains `singularChains ℤ` on the left and the singular homology functor on the right
+  rfl
 
 end TauCeti.SeamedPath
