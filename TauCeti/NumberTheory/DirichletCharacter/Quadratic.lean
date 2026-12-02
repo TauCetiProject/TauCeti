@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Quadratic Dirichlet characters under level changes and products, and at a prime level
@@ -43,6 +45,10 @@ have absolute value one.
   quadratic character is quadratic.
 * `DirichletCharacter.isQuadratic_iff_eq_one_or_eq_quadraticChar`: at a prime level, the quadratic
   characters are the principal one and the Legendre character.
+* `DirichletCharacter.isPrimitive_quadraticChar`: the Legendre character of odd prime level is
+  primitive.
+* `DirichletCharacter.even_quadraticChar_iff`: the Legendre character of odd prime level is even
+  exactly when the prime is `1` modulo `4`.
 * `DirichletCharacter.conductor_changeLevel_quadraticChar`: for odd `p`, with values in a
   nontrivial ring of characteristic other than `2`, the Legendre character lifted to a nonzero
   multiple of `p` has conductor `p`.
@@ -53,6 +59,10 @@ have absolute value one.
 
 H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I. Classical Theory*,
 Cambridge University Press, 2007, §9.3, pp. 295–296.
+
+M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
+sums*, Ann. of Math. 191 (2020). The second case in the proof of Proposition 6.1
+(p. 372) applies the primitivity of the Legendre character at an odd prime level.
 -/
 
 public section
@@ -130,6 +140,25 @@ section Prime
 
 variable {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
 
+/-- The Legendre character modulo an odd prime `p` is primitive. Bennett–Siksek use this fact in
+the second case of the proof of Proposition 6.1 (p. 372). -/
+theorem isPrimitive_quadraticChar (hp2 : p ≠ 2) : IsPrimitive (quadraticChar (ZMod p)) := by
+  have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+  exact isPrimitive_of_ne_one_of_prime (Fact.out : p.Prime) (quadraticChar_ne_one hchar)
+
+/-- For an odd prime `p`, the Legendre character modulo `p` is even exactly when `p` is `1`
+modulo `4`. -/
+@[simp]
+theorem even_quadraticChar_iff (hp2 : p ≠ 2) : Even (quadraticChar (ZMod p)) ↔ p % 4 = 1 := by
+  have hp : p.Prime := Fact.out
+  have hmod : p % 4 = 1 ∨ p % 4 = 3 :=
+    Nat.odd_mod_four_iff.mp (hp.eq_two_or_odd.resolve_left hp2)
+  rw [Even, quadraticChar_neg_one (by rwa [ZMod.ringChar_zmod_n]), ZMod.card]
+  rcases hmod with h | h
+  · simp only [ZMod.χ₄_nat_one_mod_four h, h]
+  · rw [ZMod.χ₄_nat_three_mod_four h, h]
+    decide
+
 /-- **The quadratic characters at a prime level.** A quadratic Dirichlet character modulo a prime
 `p` is either principal or the Legendre character `quadraticChar (ZMod p)`, with values pushed to
 `R`. -/
@@ -170,15 +199,6 @@ theorem isQuadratic_iff_eq_one_or_eq_quadraticChar (ψ : DirichletCharacter R p)
     · exact quadraticChar_isQuadratic _ |>.comp _
 
 /-- For an odd prime `p`, the Legendre character with values in a nontrivial ring `R` of
-characteristic other than `2` is not principal. -/
-theorem quadraticChar_ringHomComp_ne_one [Nontrivial R] (hR : ringChar R ≠ 2) (hp2 : p ≠ 2) :
-    (quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R) ≠ 1 := by
-  obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one' (F := ZMod p) (by rwa [ZMod.ringChar_zmod_n])
-  refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
-  rw [MulChar.ringHomComp_apply, ha, map_neg, map_one]
-  exact mt neg_one_eq_one_iff.mp hR
-
-/-- For an odd prime `p`, the Legendre character with values in a nontrivial ring `R` of
 characteristic other than `2`, lifted to any nonzero multiple `N` of `p`, has conductor `p`. -/
 theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 2) (hp2 : p ≠ 2)
     {N : ℕ} [NeZero N] (h : p ∣ N) :
@@ -187,7 +207,8 @@ theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [conductor_changeLevel]
   refine ((Nat.dvd_prime hp).mp (conductor_dvd_level _)).resolve_left fun h1 ↦ ?_
-  exact quadraticChar_ringHomComp_ne_one hR hp2 (eq_one_iff_conductor_eq_one.mpr h1)
+  exact TauCeti.quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n]) hR
+    (eq_one_iff_conductor_eq_one.mpr h1)
 
 end Prime
 

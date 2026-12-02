@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Ring
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Map
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Product
 
 /-!
 # The product of class-indexed counts does not depend on the auxiliary data
@@ -38,17 +39,12 @@ continuation maps, since the ends of the path do not move. This file proves:
   (`TauCeti.Floer.novikovProductOfMatrix_coefficientComparison_sub_mem_coboundaries`), so the two
   products induce the same product on cohomology
   (`TauCeti.Floer.cohomologyProduct_kernelProduct_coefficientComparison_eq`).
-* **The unit.** On a single complex, if the combination `e` of the counts `E` of rigid PSS planes
-  for the first choice is a left unit of `⋆` up to coboundaries, and the combination `e'` of the
-  counts `E'` for the second choice is a right unit of `⋆'`, then `e - e'` is a coboundary
-  (`coordinates_symm_coefficientComparison_sub_mem_coboundaries`):
-  `[e] = [e] ⋆' [e'] = [e] ⋆ [e'] = [e']`. No family joining the two PSS data is needed. With
-  `Q = Q'` and `K = 0` this says that the unit class does not depend on the PSS data, or on the
-  cycle representing the fundamental class that constrains the planes.
-* **The cohomology ring.** When both choices satisfy the hypotheses of
-  `TauCeti.Floer.cohomologyGRingOfCounts`, the two graded ring structures on the degree-wise
-  cohomology are equal (`TauCeti.Floer.cohomologyGRingOfCounts_eq`): the cohomology ring does not
-  depend on the auxiliary data.
+
+On a single complex, these give that the unit class and the graded cohomology ring of
+`TauCeti.Floer.cohomologyGRingOfCounts` do not depend on the auxiliary data:
+`TauCeti.Floer.coordinates_symm_coefficientComparison_sub_mem_coboundaries_zero` (the unit, from
+`[e] = [e] ⋆' [e'] = [e] ⋆ [e'] = [e']`) and `TauCeti.Floer.cohomologyGRingOfCounts_eq_of_homotopy`
+(the ring), both in `TauCeti.Geometry.Symplectic.Floer.Cap.Ring`.
 
 The count identity, index conditions and potential bounds are the hypotheses the compactified
 moduli spaces of the family are to supply; no moduli space, orientation or count is constructed
@@ -263,160 +259,5 @@ theorem cohomologyProduct_kernelProduct_coefficientComparison_eq
 end Cohomology
 
 end Product
-
-section Ring
-
-variable [CommRing R] {ι : Type*} [Fintype ι] {P : ι → Type*}
-  [∀ i, AddTorsor (PeriodGroup ω c) (P i)] (r : ∀ i, P i) {F : (Σ i, P i) → ℝ}
-  (hF : ∀ i γ (D : P i), F ⟨i, γ +ᵥ D⟩ = F ⟨i, D⟩ - (-area ω c) γ)
-  {μ : (Σ i, P i) → ℤ} (hμ : ∀ i γ (D : P i), μ ⟨i, γ +ᵥ D⟩ = degree ω c γ + μ ⟨i, D⟩)
-  (n : ℤ) (D : ι → ι → NovikovSeries R G ωG) {C : ℝ}
-  (hδ : ∀ p p', mapKernelOfMatrix r r (fun i k => coefficientComparison q hq (D i k)) p p' ≠ 0 →
-    F p' ≤ F p + C)
-  (Q Q' : ι → ι → ι → NovikovSeries R G ωG) {CQ CQ' : ℝ}
-  (hnQ : ∀ p₁ p₂ p₀,
-    kernelOfMatrix r r r (fun i j k => coefficientComparison q hq (Q i j k)) p₁ p₂ p₀ ≠ 0 →
-      F p₀ ≤ F p₁ + F p₂ + CQ)
-  (hnQ' : ∀ p₁ p₂ p₀,
-    kernelOfMatrix r r r (fun i j k => coefficientComparison q hq (Q' i j k)) p₁ p₂ p₀ ≠ 0 →
-      F p₀ ≤ F p₁ + F p₂ + CQ')
-  (hpath : ∃ K : ι → ι → ι → NovikovSeries R G ωG,
-    (∀ i j l, ∀ A ∈ (K i j l).support,
-      μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + μ ⟨j, r j⟩ - n + 1) ∧
-    ∀ i j l, Q i j l - Q' i j l =
-      ∑ m, K i j m * D m l + ∑ m, D i m * K m j l +
-        negOnePowCast R (n - μ ⟨i, r i⟩) • ∑ m, D j m * K i m l)
-
-include hμ hpath in
-/-- On a single complex, products of counts joined by a path of auxiliary data differ by a
-coboundary on cocycles. -/
-private theorem kernelProduct_sub_kernelProduct_mem_coboundaries {e f : ℤ}
-    {a b : NovikovModule R F}
-    (ha : a ∈ (kernelMap hδ (mapKernelOfMatrix_mem hF r r _)).cocycles
-      (gradeBy R F fun p => n - μ p) e)
-    (hb : b ∈ (kernelMap hδ (mapKernelOfMatrix_mem hF r r _)).cocycles
-      (gradeBy R F fun p => n - μ p) f) :
-    kernelProduct hnQ (kernelOfMatrix_mem hF r r r _) a b -
-        kernelProduct hnQ' (kernelOfMatrix_mem hF r r r _) a b ∈
-      (kernelMap hδ (mapKernelOfMatrix_mem hF r r _)).coboundaries
-        (gradeBy R F fun p => n - μ p) (e + f) := by
-  obtain ⟨K, hK, hKid⟩ := hpath
-  rw [← novikovProductOfMatrix_eq_kernelProduct hF hF hF r r r _ hnQ,
-    ← novikovProductOfMatrix_eq_kernelProduct hF hF hF r r r _ hnQ']
-  exact novikovProductOfMatrix_coefficientComparison_sub_mem_coboundaries q hq r r r hF hF hF hμ
-    Q Q' K D D D n hμ hμ hK hKid hδ hδ hδ ha hb
-
-variable
-  (hQ : ∀ i j k, ∀ A ∈ (Q i j k).support,
-    μ ⟨k, r k⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + μ ⟨j, r j⟩ - n)
-  (hQ' : ∀ i j k, ∀ A ∈ (Q' i j k).support,
-    μ ⟨k, r k⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + μ ⟨j, r j⟩ - n)
-  (hL : ∀ i j l, ∑ k, Q i j k * D k l =
-    ∑ k, D i k * Q k j l + negOnePowCast R (n - μ ⟨i, r i⟩) • ∑ k, D j k * Q i k l)
-  (hL' : ∀ i j l, ∑ k, Q' i j k * D k l =
-    ∑ k, D i k * Q' k j l + negOnePowCast R (n - μ ⟨i, r i⟩) • ∑ k, D j k * Q' i k l)
-  (E E' : ι → NovikovSeries R G ωG)
-  (hE : ∀ i, ∀ A ∈ (E i).support, μ ⟨i, r i⟩ - degree ω c (q A) = n)
-  (hE' : ∀ i, ∀ A ∈ (E' i).support, μ ⟨i, r i⟩ - degree ω c (q A) = n)
-  (hED : ∀ l, ∑ i, E i * D i l = 0) (hED' : ∀ l, ∑ i, E' i * D i l = 0)
-  [DecidableEq ι]
-  (hone_mul : ∃ K : ι → ι → NovikovSeries R G ωG,
-    (∀ j l, ∀ A ∈ (K j l).support, μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨j, r j⟩ + 1) ∧
-    ∀ j l, ∑ i, E i * Q i j l - (1 : Matrix ι ι (NovikovSeries R G ωG)) j l =
-      ∑ m, K j m * D m l + ∑ m, D j m * K m l)
-  (hone_mul' : ∃ K : ι → ι → NovikovSeries R G ωG,
-    (∀ j l, ∀ A ∈ (K j l).support, μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨j, r j⟩ + 1) ∧
-    ∀ j l, ∑ i, E' i * Q' i j l - (1 : Matrix ι ι (NovikovSeries R G ωG)) j l =
-      ∑ m, K j m * D m l + ∑ m, D j m * K m l)
-  (hmul_one : ∃ K : ι → ι → NovikovSeries R G ωG,
-    (∀ i l, ∀ A ∈ (K i l).support, μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + 1) ∧
-    ∀ i l, ∑ j, E j * Q i j l - (1 : Matrix ι ι (NovikovSeries R G ωG)) i l =
-      ∑ m, K i m * D m l + ∑ m, D i m * K m l)
-  (hmul_one' : ∃ K : ι → ι → NovikovSeries R G ωG,
-    (∀ i l, ∀ A ∈ (K i l).support, μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + 1) ∧
-    ∀ i l, ∑ j, E' j * Q' i j l - (1 : Matrix ι ι (NovikovSeries R G ωG)) i l =
-      ∑ m, K i m * D m l + ∑ m, D i m * K m l)
-
-include hμ hnQ hnQ' hpath hE hED hQ' hL' hE' hED' hone_mul hmul_one' in
-/-- **The unit does not depend on the auxiliary data.** Let `e` and `e'` be the combinations of
-the counts `E` and `E'` of rigid PSS planes for two choices of auxiliary data, with products `⋆`
-and `⋆'` of the counts `Q` and `Q'` joined by a path of auxiliary data as in
-`TauCeti.Floer.novikovProductOfMatrix_coefficientComparison_sub_mem_coboundaries`. If `e` is a left
-unit of `⋆` up to coboundaries (`hone_mul`) and `e'` a right unit of `⋆'` (`hmul_one'`), each
-through the family gluing a PSS plane into an input, then `e - e'` is a coboundary:
-`[e] = [e] ⋆' [e'] = [e] ⋆ [e'] = [e']`. -/
-theorem coordinates_symm_coefficientComparison_sub_mem_coboundaries :
-    ((coordinates hF r).symm fun i => coefficientComparison q hq (E i)) -
-        ((coordinates hF r).symm fun i => coefficientComparison q hq (E' i)) ∈
-      (kernelMap hδ (mapKernelOfMatrix_mem hF r r _)).coboundaries
-        (gradeBy R F fun p => n - μ p) 0 :=
-  LinearMap.sub_mem_coboundaries_of_mul_sub_mem_coboundaries
-    (kernelProduct hnQ (kernelOfMatrix_mem hF r r r _)) _
-    (coordinates_symm_coefficientComparison_mem_cocycles_zero q hq r hF hμ n D hδ E hE hED)
-    (kernelProduct_coordinates_symm_sub_mem_coboundaries_right r q hq hF r hF hμ D hδ Q hnQ E
-      hone_mul)
-    (kernelProduct hnQ' (kernelOfMatrix_mem hF r r r _))
-    (kernelProduct_coefficientComparison_mem_cochain_gradeBy q hq r hF hμ n Q' hnQ' hQ')
-    (kernelMap_kernelProduct_coefficientComparison_self_eq_add q hq r hF hμ n D hδ Q' hnQ' hL')
-    _ (coordinates_symm_coefficientComparison_mem_cocycles_zero q hq r hF hμ n D hδ E' hE' hED')
-    (kernelProduct_coordinates_symm_sub_mem_coboundaries_left r q hq hF r hF hμ D hδ Q' hnQ' E'
-      hmul_one')
-    (fun ha hb => kernelProduct_sub_kernelProduct_mem_coboundaries q hq r hF hμ n D hδ Q Q' hnQ
-      hnQ' hpath ha hb)
-
-variable
-  (hassoc : ∃ K : ι → ι → ι → ι → NovikovSeries R G ωG,
-    (∀ i j k l, ∀ A ∈ (K i j k l).support,
-      μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + μ ⟨j, r j⟩ + μ ⟨k, r k⟩ - 2 * n + 1) ∧
-    ∀ i j k l, ∑ t, Q i j t * Q t k l - ∑ u, Q j k u * Q i u l =
-      ∑ m, K i j k m * D m l + ∑ m, D i m * K m j k l +
-        negOnePowCast R (n - μ ⟨i, r i⟩) • ∑ m, D j m * K i m k l +
-        negOnePowCast R (n - μ ⟨i, r i⟩ + (n - μ ⟨j, r j⟩)) • ∑ m, D k m * K i j m l)
-  (hassoc' : ∃ K : ι → ι → ι → ι → NovikovSeries R G ωG,
-    (∀ i j k l, ∀ A ∈ (K i j k l).support,
-      μ ⟨l, r l⟩ - degree ω c (q A) = μ ⟨i, r i⟩ + μ ⟨j, r j⟩ + μ ⟨k, r k⟩ - 2 * n + 1) ∧
-    ∀ i j k l, ∑ t, Q' i j t * Q' t k l - ∑ u, Q' j k u * Q' i u l =
-      ∑ m, K i j k m * D m l + ∑ m, D i m * K m j k l +
-        negOnePowCast R (n - μ ⟨i, r i⟩) • ∑ m, D j m * K i m k l +
-        negOnePowCast R (n - μ ⟨i, r i⟩ + (n - μ ⟨j, r j⟩)) • ∑ m, D k m * K i j m l)
-
-include hpath in
-/-- **The cohomology ring does not depend on the auxiliary data.** Let two choices of auxiliary
-data with the same ends give counts `Q`, `E` and `Q'`, `E'` of rigid pairs of pants and PSS planes
-on the same complex, each satisfying the hypotheses of `TauCeti.Floer.cohomologyGRingOfCounts`. If
-the products are joined by a path of auxiliary data, whose rigid members `K` lower the cochain
-degree by one and satisfy the identity of
-`TauCeti.Floer.novikovProductOfMatrix_coefficientComparison_sub_eq_add` (`hpath`), then the two
-graded ring structures on the degree-wise cohomology of the cylinder differential are equal: the
-products and the units on cohomology coincide. -/
-theorem cohomologyGRingOfCounts_eq :
-    cohomologyGRingOfCounts q hq r hF hμ n D hδ Q hnQ hQ hL E hE hED hone_mul hmul_one hassoc =
-      cohomologyGRingOfCounts q hq r hF hμ n D hδ Q' hnQ' hQ' hL' E' hE' hED' hone_mul' hmul_one'
-        hassoc' :=
-  LinearMap.cohomologyGRing_eq_of_sub_mem_coboundaries
-    (kernelProduct hnQ (kernelOfMatrix_mem hF r r r _))
-    (kernelProduct_coefficientComparison_mem_cochain_gradeBy q hq r hF hμ n Q hnQ hQ)
-    (kernelMap_kernelProduct_coefficientComparison_self_eq_add q hq r hF hμ n D hδ Q hnQ hL)
-    _ (coordinates_symm_coefficientComparison_mem_cocycles_zero q hq r hF hμ n D hδ E hE hED)
-    (kernelProduct_coordinates_symm_sub_mem_coboundaries_right r q hq hF r hF hμ D hδ Q hnQ E
-      hone_mul)
-    (kernelProduct_coordinates_symm_sub_mem_coboundaries_left r q hq hF r hF hμ D hδ Q hnQ E
-      hmul_one)
-    (kernelProduct_kernelProduct_coefficientComparison_sub_mem_coboundaries q hq r hF hμ n D hδ Q
-      hnQ hassoc)
-    (kernelProduct hnQ' (kernelOfMatrix_mem hF r r r _))
-    (kernelProduct_coefficientComparison_mem_cochain_gradeBy q hq r hF hμ n Q' hnQ' hQ')
-    (kernelMap_kernelProduct_coefficientComparison_self_eq_add q hq r hF hμ n D hδ Q' hnQ' hL')
-    _ (coordinates_symm_coefficientComparison_mem_cocycles_zero q hq r hF hμ n D hδ E' hE' hED')
-    (kernelProduct_coordinates_symm_sub_mem_coboundaries_right r q hq hF r hF hμ D hδ Q' hnQ' E'
-      hone_mul')
-    (kernelProduct_coordinates_symm_sub_mem_coboundaries_left r q hq hF r hF hμ D hδ Q' hnQ' E'
-      hmul_one')
-    (kernelProduct_kernelProduct_coefficientComparison_sub_mem_coboundaries q hq r hF hμ n D hδ Q'
-      hnQ' hassoc')
-    fun ha hb => kernelProduct_sub_kernelProduct_mem_coboundaries q hq r hF hμ n D hδ Q Q' hnQ hnQ'
-      hpath ha hb
-
-end Ring
 
 end TauCeti.Floer

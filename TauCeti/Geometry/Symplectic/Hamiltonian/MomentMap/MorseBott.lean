@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
+public import TauCeti.Geometry.Manifold.Morse.Bott.Intrinsic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Submanifold
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson
@@ -50,7 +50,14 @@ For a compact group `G` acting on a σ-compact manifold, averaging a Riemannian 
 gives an invariant one (`TauCeti.exists_contMDiffRiemannianMetric_inner_mfderiv`), so no metric
 needs to be supplied: every component of the moment map of a compact symplectic action, in
 particular of a Hamiltonian torus action, is Morse–Bott
-(`exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace`). For a torus
+(`exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace`). Since the sets
+`M^{T_ξ}_d` partition the critical set, every critical point lies on one of these critical
+submanifolds, so `μ^ξ` is then a Morse–Bott function in the intrinsic sense of
+`TauCeti.IsMorseBott` (`isMorseBott`): near each critical point a smooth chart flattens the critical
+set onto a linear subspace, whose preimage under the derivative of the chart is the kernel of the
+Hessian. By `TauCeti.IsMorseBott.exists_isMorseBottFamily`, the connected components of
+`M^{T_ξ}` then form a Morse–Bott family of `μ^ξ`, to which the Morse–Bott inequalities and the
+Euler characteristic formula apply. For a torus
 `T` and a generic `ξ`, `T_ξ = T`; when `T_ξ = G`, the critical submanifolds are the sets `M^G_d`,
 the unions of the `d`-dimensional components of the fixed-point set `M^G`.
 
@@ -94,6 +101,8 @@ Unless otherwise noted, declarations are in the namespace `TauCeti.SmoothTwoForm
 * `exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank_of_compactSpace`,
   `exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace`: the same for
   a compact group acting on a σ-compact manifold, without a metric.
+* `isMorseBott`: for a compact group acting on a σ-compact manifold modelled on a
+  finite-dimensional space, every component `μ^ξ` is a Morse–Bott function.
 * `exists_isNondegenerateCriticalSubmanifold_orbit`: if a closed subgroup commuting with `T_ξ` has
   finitely many orbits on the critical set of `μ^ξ`, each of these orbits is a Morse–Bott critical
   submanifold of `μ^ξ`.
@@ -430,6 +439,32 @@ theorem exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compac
                 fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) (y : M) :=
   of_forall_riemannianBundle_inner_mfderiv I G fun hG ↦
     h.exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank hσ (fun a _ ↦ hG a) hL
+
+/-- **The components of the moment map of a compact group action are Morse–Bott functions.** For
+a compact Lie group `G` acting smoothly on a σ-compact manifold with a nondegenerate two-form `σ`
+and moment map `μ`, and for every `ξ` in the Lie algebra, the component `μ^ξ` is a Morse–Bott
+function: near each critical point a smooth chart flattens the critical set, the fixed set of the
+closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}`, onto a linear subspace whose preimage under the derivative
+of the chart is the kernel of the Hessian of `μ^ξ` at each critical point of the chart. -/
+theorem isMorseBott [CompactSpace G] [SigmaCompactSpace M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
+    IsMorseBott 𝓘(ℝ, E') fun y ↦ μ y ξ := by
+  have : IsManifold 𝓘(ℝ, E') 2 M := .of_le (n := ∞) (by simp)
+  refine ⟨h.contMDiff ξ, fun x hx ↦ ?_⟩
+  -- A critical point lies on one of the Morse–Bott critical submanifolds `M^{T_ξ}_d`.
+  obtain ⟨d, hd⟩ := mem_iUnion.1 (h.criticalPoints_eq_iUnion_fixedPointsOfFinrank hσ ξ ▸ hx)
+  -- The fixed tangent subspace at `x`, of dimension `d`, is a subspace of the model `E'`, which is
+  -- the tangent space `T_x M` by definition.
+  let L : Submodule ℝ E' := fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) x
+  obtain ⟨C, -, hemb, hcrit, -⟩ :=
+    h.exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace hσ
+      (L := L) (mem_fixedPointsOfFinrank.1 hd).2
+  -- The charted-space structure `C` on `M^{T_ξ}_d` is only given by the existential above, so
+  -- instance search cannot find it: install it as a local instance.
+  let := C
+  simpa only [SmoothEmbedding.coe_ofIsSmoothEmbedding] using
+    hcrit.exists_sliceChart le_rfl ⟨x, hd⟩
 
 /-- **Orbits of a centralizing subgroup on the critical set are Morse–Bott.** Let a compact Lie
 group `G` act smoothly on a σ-compact manifold with a nondegenerate two-form `σ` and moment map

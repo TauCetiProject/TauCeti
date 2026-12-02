@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ShortComplex.Injective
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 
 /-!
 # Naturality of the low-degree Leray map
 
-A morphism between two short exact sequences with injective middle terms commutes with the
-first non-edge map of the Leray sequence, in its cokernel presentation.
+A morphism between two short exact sequences with injective middle terms commutes with
+`Sheaf.H.lerayFiveTermMap`, the map `H¹(D, F) ⟶ H⁰(C, R¹ f_* F)` constructed from an injective
+presentation `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` for the five-term sequence of the Leray spectral sequence. This
+gives naturality of `Sheaf.H.lerayFiveTermMap` in the coefficient sheaf and its independence of the
+injective presentation.
 -/
 
 public section
@@ -60,5 +64,18 @@ theorem lerayFiveTermCokernelMap_naturality (hS : S.ShortExact) (hT : T.ShortExa
   obtain ⟨y, rfl⟩ := δ_surjective hS 0 1 rfl inferInstance x
   rw [← δ_naturality 0 1 rfl hS hT φ, lerayFiveTermCokernelMap_δ, lerayFiveTermCokernelMap_δ]
   exact lerayFiveTermAux_naturality adj c φ y
+
+variable [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{w})]
+
+/-- The Leray map is natural in the coefficient sheaf, for any injective
+presentations of its source and target. -/
+theorem lerayFiveTermMap_naturality
+    (hS : S.ShortExact) (hT : T.ShortExact) [Injective S.X₂] [Injective T.X₂]
+    (f : S.X₁ ⟶ T.X₁) (x : H S.X₁ 1) :
+    lerayFiveTermMap adj c hT (H.map f 1 x) =
+      H.map ((pf.rightDerived 1).map f) 0 (lerayFiveTermMap adj c hS x) := by
+  obtain ⟨φ, rfl⟩ : ∃ φ : S ⟶ T, φ.τ₁ = f := ⟨hS.homOfInjective f, hS.homOfInjective_τ₁ f⟩
+  simp only [lerayFiveTermMap_apply_cokernel, lerayFiveTermCokernelMap_naturality adj c hS hT φ,
+    ← H.map_comp_apply, pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
 
 end CategoryTheory.Sheaf.H

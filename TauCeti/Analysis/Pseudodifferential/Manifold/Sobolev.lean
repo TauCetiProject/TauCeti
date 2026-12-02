@@ -79,6 +79,10 @@ symbol with compact spatial support
 * `TauCeti.chartSobolevExtension_add_of_mem`, `TauCeti.chartSobolevExtension_sub_of_mem` and
   `TauCeti.chartSobolevExtension_sum_of_mem`: the extension of a sum, a difference or a finite sum
   is the sum, the difference or the sum of the extensions.
+* `TauCeti.exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le`: for a symbol
+  `T` of order `m` with compact spatial support and cutoffs `ψ`, `θ` in a chart `e`, the operator
+  `u ↦ (θ · Op(T) (ψ · (u ∘ e⁻¹))) ∘ e` is bounded from order `r` to order `r - m` in the chart
+  Sobolev norms, with a constant proportional to `‖Op(T)‖_{H^r → H^{r - m}}`.
 
 ## References
 
@@ -343,5 +347,51 @@ theorem chartSobolevExtension_sum_of_mem {α : Type*} (S : Finset α)
       chartSobolevExtension_toChartSobolevSpace_of_mem (hA k hk) hψ ht u
 
 end Extension
+
+/-! ### Chart localizations of symbols -/
+
+/-- **A chart-localized symbol of order `m` loses `m` orders on `M`.** For a symbol `T` of order
+`m` vanishing outside a compact set, a cutoff `θ` in a chart `e` and a cutoff `ψ` in the same
+chart, the operator `u ↦ (θ · Op(T) (ψ · (u ∘ e⁻¹))) ∘ e` is bounded from the chart Sobolev norm
+of order `r` to that of order `r - m`, with a constant `C ‖Op(T)‖_{H^r → H^{r - m}}`, where `C`
+depends on the charts, the cutoffs, `r` and `m`, but not on `T` or `u`. -/
+theorem exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le
+    {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (φ i) 1 x = 1)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {m : ℝ} (r : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (T : Symbol n ℂ ℂ m) (hT : T.HasCompactSpatialSupport) u,
+      ‖chartReading hc φ (r - m) (e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
+          (quantizeSchwartzValue T.coefficient (e.cutoffPushforwardSchwartz he ψ u))
+          (Symbol.contDiff_quantizeSchwartzValue _ _)))‖ ≤
+        C * ‖T.quantizeSobolev hT r‖ * ‖chartReading hc φ r u‖ := by
+  obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_complexCutoffPullback_le hc φ he θ (r - m)
+  obtain ⟨C₂, hC₂⟩ := exists_norm_chartReading_le hc φ (fun _ : Unit ↦ he) (fun _ ↦ ψ) hφ r
+  refine ⟨|C₁| * |C₂|, by positivity, fun T hT u ↦ ?_⟩
+  set us := e.cutoffPushforwardSchwartz he ψ u
+  set v := (hT.hasCompactSupport_quantizeSchwartzValue us).toSchwartzMap
+    (T.contDiff_quantizeSchwartzValue us)
+  have hv : ContMDiffMap.ofContDiff (quantizeSchwartzValue T.coefficient us)
+      (Symbol.contDiff_quantizeSchwartzValue _ _) = ContMDiffMap.ofContDiff v (v.smooth ⊤) := by
+    ext y
+    simp [v]
+  -- `‖Op(T) us‖_{H^{r - m}} ≤ ‖Op(T)‖ ‖us‖_{H^r}`, and `us` is one chart reading of `u`.
+  have hop : ‖SchwartzMap.toBesselPotentialSpaceCLM (r - m) 2 v‖ ≤
+      ‖T.quantizeSobolev hT r‖ * ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 us‖ := by
+    have h := (T.quantizeSobolev hT r).le_opNorm (SchwartzMap.toBesselPotentialSpaceCLM r 2 us)
+    rwa [hT.quantizeSobolev_toBesselPotentialSpaceCLM] at h
+  have hus : ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 us‖ ≤ |C₂| * ‖chartReading hc φ r u‖ := by
+    have h := (PiLp.norm_apply_le (chartReading (fun _ : Unit ↦ he) (fun _ ↦ ψ) r u) ()).trans
+      ((hC₂ u).trans (mul_le_mul_of_nonneg_right (le_abs_self C₂) (norm_nonneg _)))
+    rwa [chartReading_apply] at h
+  rw [hv]
+  calc _ ≤ |C₁| * ‖SchwartzMap.toBesselPotentialSpaceCLM (r - m) 2 v‖ :=
+        (hC₁ v).trans (mul_le_mul_of_nonneg_right (le_abs_self C₁) (norm_nonneg _))
+    _ ≤ |C₁| * (‖T.quantizeSobolev hT r‖ * (|C₂| * ‖chartReading hc φ r u‖)) :=
+        mul_le_mul_of_nonneg_left (hop.trans (mul_le_mul_of_nonneg_left hus (norm_nonneg _)))
+          (abs_nonneg _)
+    _ = |C₁| * |C₂| * ‖T.quantizeSobolev hT r‖ * ‖chartReading hc φ r u‖ := by ring
 
 end TauCeti

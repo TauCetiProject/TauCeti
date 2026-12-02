@@ -22,6 +22,7 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
 
 ## Main declarations
 
+* `Submodule.subquotientEquivOfEqTop`: a subquotient `↥P ⧸ Q` with `P = ⊤` is `M ⧸ Q`.
 * `Submodule.iccOrderIsoQuotientOfMapEq`: the interval/quotient correspondence for a
   specified copy of the lower endpoint inside the upper endpoint.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
@@ -87,6 +88,22 @@ noncomputable def subquotientEquivOfEq
     (subquotientEquivOfEq A B A' B' hA hB).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (⟨x, hB ▸ x.property⟩ : B) := by
   subst hA hB
+  rfl
+
+/-- A subquotient `↥P ⧸ Q` whose ambient submodule `P` is `⊤` is the quotient `M ⧸ Q`. -/
+noncomputable def subquotientEquivOfEqTop
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {P : Submodule R M} (Q : Submodule R M) (hP : P = ⊤) :
+    (↥P ⧸ Submodule.comap P.subtype Q) ≃ₗ[R] M ⧸ Q := by
+  subst hP
+  exact Submodule.Quotient.equiv _ _ Submodule.topEquiv (by ext; simp)
+
+/-- `Submodule.subquotientEquivOfEqTop` sends the class of `x` to the class of `x` in `M ⧸ Q`. -/
+@[simp] theorem subquotientEquivOfEqTop_mk
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {P : Submodule R M} (Q : Submodule R M) (hP : P = ⊤) (x : P) :
+    subquotientEquivOfEqTop Q hP (Submodule.Quotient.mk x) = Submodule.Quotient.mk (x : M) := by
+  subst hP
   rfl
 
 section QuotientInterval

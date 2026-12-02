@@ -14,6 +14,7 @@ import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
@@ -259,19 +260,18 @@ theorem not_memWkpLoc_ball_inter_setOf_im_nonneg_indicator_im_pos_comp_I_mul (k 
 
 /-! ### A square-root profile on the half-disc -/
 
-/-- The open upper half-plane. -/
-private def openUpperHalfPlane : Opens ℂ := ⟨{z | 0 < z.im}, isOpen_lt continuous_const
-  Complex.continuous_im⟩
-
 private theorem hasWeakFDerivOn_sqrt_im :
-    HasWeakFDerivOn volume openUpperHalfPlane (fun z : ℂ => √z.im)
+    HasWeakFDerivOn volume upperHalfPlaneOpens (fun z : ℂ => √z.im)
       (fun z => (1 / (2 * √z.im)) • Complex.imCLM) := by
-  have hD : ContinuousOn (fun z : ℂ => (1 / (2 * √z.im)) • Complex.imCLM) {z | 0 < z.im} := by
-    fun_prop (disch := exact fun z hz => mul_ne_zero two_ne_zero (Real.sqrt_pos.2 hz).ne')
+  have hne : ∀ z ∈ (upperHalfPlaneOpens : Set ℂ), 2 * √z.im ≠ 0 := fun z hz =>
+    mul_ne_zero two_ne_zero (Real.sqrt_pos.2 (mem_upperHalfPlaneOpens.1 hz)).ne'
+  have hD : ContinuousOn (fun z : ℂ => (1 / (2 * √z.im)) • Complex.imCLM)
+      (upperHalfPlaneOpens : Set ℂ) := by
+    fun_prop (disch := exact hne)
   exact hasWeakFDerivOn_of_hasFDerivAt_off_countable countable_empty
     (by fun_prop : Continuous fun z : ℂ => √z.im).continuousOn
-    (hD.locallyIntegrableOn openUpperHalfPlane.isOpen.measurableSet)
-    fun z hz => Complex.imCLM.hasFDerivAt.sqrt hz.1.ne'
+    (hD.locallyIntegrableOn upperHalfPlaneOpens.isOpen.measurableSet)
+    fun z hz => Complex.imCLM.hasFDerivAt.sqrt (mem_upperHalfPlaneOpens.1 hz.1).ne'
 
 /-- On the closed upper half-disc `ball 0 1 ∩ {z | 0 ≤ z.im}`, the map `z ↦ √z.im` is in the
 local class `W^{1,p}` exactly when `p < 2`. The `Lᵖ` bounds are imposed on compact sets reaching
@@ -286,7 +286,7 @@ theorem memWkpLoc_sqrt_im_iff :
   have hDU : HasWeakFDerivOn volume (Opens.interior U) (fun z : ℂ => √z.im) D :=
     hasWeakFDerivOn_sqrt_im.mono fun z hz => by
       rw [Opens.mem_interior, hint] at hz
-      exact hz.2
+      exact mem_upperHalfPlaneOpens.2 hz.2
   constructor
   · intro h
     by_contra hp
@@ -374,7 +374,8 @@ theorem memWkpLoc_sqrt_im_ball_inter_im_pos :
   set V : Set ℂ := ball (0 : ℂ) 1 ∩ {z | 0 < z.im}
   refine memWkpLoc_succ_iff.2
     ⟨(by fun_prop : Continuous fun z : ℂ => √z.im).continuousOn.memLpLoc, _,
-      hasWeakFDerivOn_sqrt_im.mono fun z hz => (interior_subset (s := V) hz).2,
+      hasWeakFDerivOn_sqrt_im.mono fun z hz =>
+        mem_upperHalfPlaneOpens.2 (interior_subset (s := V) hz).2,
       memWkpLoc_zero_iff.2 (ContinuousOn.memLpLoc ?_)⟩
   fun_prop (disch := exact fun z hz => mul_ne_zero two_ne_zero (Real.sqrt_pos.2 hz.2).ne')
 

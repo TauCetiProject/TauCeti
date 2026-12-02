@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Degree.Continuous
 public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Stokes
 public import TauCeti.Geometry.Manifold.RegularValue.Fibre
 import TauCeti.Geometry.Manifold.Boundary.SmoothMap
+import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -44,6 +46,8 @@ cylinder `M × [0, 1]`, proved there directly.
   `TauCeti.degreeAtRegularValue_boundaryOrientation_comp_subtypeVal_eq_zero`: the restriction of a
   proper smooth map to the oriented boundary has degree zero, and signed count zero over every
   regular value.
+* `TauCeti.continuousDegree_boundaryOrientation_comp_subtypeVal_eq_zero`: a continuous map
+  extending across a compact oriented manifold has degree zero on its outward-oriented boundary.
 * `TauCeti.degree_eq_of_cobordism`: the two ends of an oriented cobordism over `N` have the same
   degree.
 
@@ -110,6 +114,20 @@ theorem degreeAtRegularValue_boundaryOrientation_comp_subtypeVal_eq_zero
   rw [← degree_eq_degreeAtRegularValue (boundaryOrientation o) o' hF.comp_subtypeVal_boundary
     hFp.comp_subtypeVal_boundary hy,
     degree_boundaryOrientation_comp_subtypeVal_eq_zero o o' hF hFp]
+
+/-- A continuous map extending across a compact oriented manifold has continuous degree zero on
+its outward-oriented boundary. -/
+theorem continuousDegree_boundaryOrientation_comp_subtypeVal_eq_zero
+    [CompactSpace W] [J.Boundaryless]
+    (o : Manifold.Orientation (𝓡∂ (n + 1)) W (Fin (n + 1)))
+    (o' : Manifold.Orientation J N (Fin n)) (F : C(W, N)) :
+    continuousDegree (boundaryOrientation o) o'
+      (F.comp (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).boundary W))) = 0 := by
+  obtain ⟨G, hG, hFG⟩ := F.exists_contMDiff_homotopic_of_isCompact_closure_range
+    (I := 𝓡∂ (n + 1)) (J := J) ⊤ (isCompact_range F.continuous).closure
+  exact (continuousDegree_eq_degree_of_homotopic (boundaryOrientation o) o'
+    hG.comp_subtypeVal_boundary (hFG.comp (.refl _))).trans
+      (degree_boundaryOrientation_comp_subtypeVal_eq_zero o o' hG hG.continuous.isProperMap)
 
 /-- **Cobordism invariance of the degree.** Let `F : W → N` be a proper smooth map from an
 oriented manifold with boundary of dimension `n + 1` to a connected oriented boundaryless manifold

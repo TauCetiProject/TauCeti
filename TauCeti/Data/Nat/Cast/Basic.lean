@@ -9,14 +9,16 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Nat.Cast.Basic
 
 /-!
-# Casting natural remainders and products, and vanishing numerals
+# Unary numerals, casting natural remainders and products, and vanishing numerals
 
+In an additive monoid with one, the unary numeral `Nat.unaryCast n` is the cast `(n : R)`.
 The remainder identity `n = c * (n / c) + n % c` can be rearranged using subtraction
 after casting to a ring, including when `c = 0`. In a semiring without zero divisors, the numeral
 `4 = 2 * 2` vanishes exactly when `2` does.
 
 ## Main results
 
+* `Nat.unaryCast_eq_cast`: the unary numeral `((0 + 1) + ⋯) + 1` is the cast of `n`.
 * `Nat.cast_mod_eq_sub_mul_div`: `((n % c : ℕ) : R) = n - c * (n / c : ℕ)`.
 * `Nat.cast_prod_pow_sub_pow`: cast a product of differences of powers using
   `Nat.cast_sub` and a zero factor when the index reaches the leading exponent.
@@ -28,6 +30,13 @@ after casting to a ring, including when `c = 0`. In a semiring without zero divi
 public section
 
 namespace Nat
+
+/-- In an additive monoid with one, the unary numeral `((0 + 1) + ⋯) + 1` is the cast of `n`. -/
+@[simp]
+theorem unaryCast_eq_cast {R : Type*} [AddMonoidWithOne R] (n : ℕ) : (Nat.unaryCast n : R) = n := by
+  induction n with
+  | zero => simp [Nat.unaryCast]
+  | succ n ih => simp [Nat.unaryCast, ih]
 
 /-- A natural remainder cast into a ring is the dividend minus the divisor times the quotient. -/
 theorem cast_mod_eq_sub_mul_div {R : Type*} [NonAssocRing R] (n c : ℕ) :

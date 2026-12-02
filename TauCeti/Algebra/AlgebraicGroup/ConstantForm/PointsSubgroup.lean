@@ -23,7 +23,8 @@ group schemes specialize, for instance `TauCeti.AntidiagonalSpecialOrthogonal.po
 
 ## Main declarations
 
-* `TauCeti.ConstantForm.pointsSubgroup`: the subgroup of `GL_ι(A)` preserving `C`.
+* `TauCeti.ConstantForm.pointsSubgroup`: the subgroup of `GL_ι(A)` preserving `C`, closed under
+  products by `TauCeti.ConstantForm.mul_mul_mul_transpose_mul`.
 * `TauCeti.ConstantForm.map_mem_pointsSubgroup`: entrywise mapping along a ring homomorphism
   preserves membership, with `C` replaced by `C.map f`.
 
@@ -45,16 +46,21 @@ section CommSemiring
 
 variable {A : Type*} [CommSemiring A]
 
+omit [DecidableEq ι] in
+/-- The matrices `g` with `g C gᵀ = C` are closed under products. -/
+theorem mul_mul_mul_transpose_mul {C a b : Matrix ι ι A} (ha : a * C * aᵀ = C)
+    (hb : b * C * bᵀ = C) : a * b * C * (a * b)ᵀ = C :=
+  calc a * b * C * (a * b)ᵀ = a * (b * C * bᵀ) * aᵀ := by
+        simp only [transpose_mul, Matrix.mul_assoc]
+    _ = C := by rw [hb, ha]
+
 /-- **The matrices preserving a constant form**: the invertible matrices `g` with `g C gᵀ = C`,
 in the row convention of `TauCeti.ConstantForm`. -/
 def pointsSubgroup (C : Matrix ι ι A) : Subgroup (GL ι A) where
   carrier := {g | (g : Matrix ι ι A) * C * (g : Matrix ι ι A)ᵀ = C}
   mul_mem' {g h} hg hh := by
-    simp only [Set.mem_ofPred_eq, Units.val_mul, transpose_mul] at hg hh ⊢
-    calc _ = (g : Matrix ι ι A) * ((h : Matrix ι ι A) * C * (h : Matrix ι ι A)ᵀ) *
-            (g : Matrix ι ι A)ᵀ := by
-          simp only [Matrix.mul_assoc]
-      _ = C := by rw [hh, hg]
+    simp only [Set.mem_ofPred_eq, Units.val_mul] at hg hh ⊢
+    exact mul_mul_mul_transpose_mul hg hh
   one_mem' := by
     simp only [Set.mem_ofPred_eq, Units.val_one, transpose_one, Matrix.one_mul, Matrix.mul_one]
   inv_mem' {g} hg := by

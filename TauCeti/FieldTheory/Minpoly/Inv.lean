@@ -33,6 +33,7 @@ the nonreciprocal algebraic integers.
 ## Main results
 
 * `TauCeti.minpoly.inv`: `minpoly K x⁻¹ = C (P(0))⁻¹ * P*` for `x ≠ 0`, where `P = minpoly K x`.
+* `IsConjRoot.inv`: inversion preserves conjugacy over a field.
 * `TauCeti.isConjRoot_inv_iff_reverse_minpoly_eq_or_eq_neg`: over an integrally closed domain
   `R` with fraction field `K`, an integral `x ≠ 0` is conjugate over `K` to `x⁻¹` exactly when
   `P* = P` or `P* = -P`, where `P = minpoly R x`.
@@ -99,6 +100,15 @@ theorem reverse_eq_neg_iff {R L : Type*} [CommRing R] [IsDomain R] [CommRing L] 
     ring
 
 end minpoly
+
+/-- Inversion preserves conjugacy: if `y` is conjugate to `x` over `K`, then `y⁻¹` is conjugate
+to `x⁻¹`. -/
+theorem _root_.IsConjRoot.inv {K L : Type*} [Field K] [Field L] [Algebra K L] {x y : L}
+    (h : IsConjRoot K x y) : IsConjRoot K x⁻¹ y⁻¹ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [h.eq_zero, inv_zero]
+  rw [isConjRoot_def, TauCeti.minpoly.inv hx, TauCeti.minpoly.inv (h.ne_zero hx),
+    isConjRoot_def.mp h]
 
 section IsIntegrallyClosed
 

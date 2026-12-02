@@ -453,19 +453,12 @@ section SecondPage
 variable (R : Type u) [Ring R] (hp : serreFibrations p)
 
 variable (p C) in
-/-- The triple `(p⁻¹(X¹), p⁻¹(X⁰), p⁻¹(X⁻¹))` of the first three stages of the skeletal
-filtration. -/
-private abbrev skeletonTriple : TopTriple.{u} :=
-  TopTriple.ofInclusions (preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C 0))
-    (preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C 1))
-
-variable (p C) in
 /-- The connecting map `Hq+1(p⁻¹(X¹), p⁻¹(X⁰)) ⟶ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹))` of the triple of the first
 three stages of the skeletal filtration. -/
 private def skeletonδ (q : ℕ) :
     (preimageSkeletonPair p C 1).singularHomology (ModuleCat.of R R) (q + 1) ⟶
       (preimageSkeletonPair p C 0).singularHomology (ModuleCat.of R R) q :=
-  (skeletonTriple p C).singularHomologyδ (ModuleCat.of R R) (q + 1) q
+  (preimageSkeletonTriple p C 0).singularHomologyδ (ModuleCat.of R R) (q + 1) q
 
 omit [T2Space B] in
 /-- The fibre inclusions into the pullback `Pⱼ` at the two ends of a `1`-cell differ by the
@@ -533,8 +526,8 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_δ (q : ℕ) (j :
     (cellDiskPullbackPair p C 1 j).singularHomologyMap (cellDiskPullbackPairMap p C 1 j)
         (ModuleCat.of R R) (q + 1) ≫ skeletonδ p C R q =
       cellBoundaryδ p R q j ≫ cellBoundaryProj p R q j := by
-  have h₁ := (skeletonTriple p C).singularHomologyδ_eq_comp_singularHomologyπ (ModuleCat.of R R)
-    (q + 1) q
+  have h₁ := (preimageSkeletonTriple p C 0).singularHomologyδ_eq_comp_singularHomologyπ
+    (ModuleCat.of R R) (q + 1) q
   have h₂ := TopPair.singularHomologyδ_naturality (R := ModuleCat.of R R)
     (cellDiskPullbackPairMap p C 1 j) (q + 1) q
   refine (congrArg (_ ≫ ·) (h₁ : skeletonδ p C R q = _)).trans ?_

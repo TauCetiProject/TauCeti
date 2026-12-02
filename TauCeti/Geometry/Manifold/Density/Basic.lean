@@ -127,6 +127,17 @@ theorem toDensity_smul (c : ℝ) (φ : RoughForm I M ℝ m) (o : Manifold.Orient
   simp only [toDensity, Pi.smul_apply, ContinuousAlternatingMap.toAlternatingMap_smul,
     AlternatingMap.toDensity_smul]
 
+/-- The density of a top form multiplied pointwise by a function is the density multiplied
+pointwise by that function. -/
+@[simp]
+theorem toDensity_fun_smul (f : M → ℝ) (φ : RoughForm I M ℝ m)
+    (o : Manifold.Orientation I M (Fin m)) :
+    RoughForm.toDensity (fun x ↦ f x • φ x) o = fun x ↦ f x • φ.toDensity o x := by
+  funext x
+  have := o.fact_finrank_tangentSpace x
+  simp only [toDensity, ContinuousAlternatingMap.toAlternatingMap_smul,
+    AlternatingMap.toDensity_smul]
+
 /-- The density of the zero top form is zero. -/
 @[simp]
 theorem toDensity_zero (o : Manifold.Orientation I M (Fin m)) :

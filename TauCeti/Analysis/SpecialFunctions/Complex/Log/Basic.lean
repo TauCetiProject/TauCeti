@@ -26,12 +26,16 @@ sum of arguments eventually stays in `(-π, π]` and the principal logarithm spl
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
+  the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
   `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
+* `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
+  `Complex.log (t + z) - Complex.log t → 0` as the real variable `t → +∞`.
 -/
 
 public section
@@ -57,6 +61,13 @@ theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
   have hy₀ : y ≠ 0 := fun h ↦ hy.ne' (by rw [h, zero_re])
   exact (log_div_eq_sub_log_iff hx₀ hy₀).2 <|
     (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
+
+/-- The principal logarithm of `-z` is that of `z` minus `π I` exactly when the argument drops by
+`π`, that is, when `z` lies in the open upper half-plane or on the negative real axis. -/
+theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
+    log (-z) = log z - π * I ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  rw [← arg_neg_eq_arg_sub_pi_iff, Complex.ext_iff]
+  simp [log_re, log_im]
 
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/
@@ -90,6 +101,23 @@ theorem eventually_log_mul_one_add {α : Type*} {l : Filter α} (p₀ : ℂ)
   have hε1 : ε ≤ π - p₀.arg := min_le_left _ _
   have hε2 : ε ≤ p₀.arg + π := min_le_right _ _
   exact ⟨by linarith, by linarith⟩
+
+/-- A fixed complex shift does not change the principal logarithm at `+∞`: for every `z : ℂ`,
+`log (t + z) - log t → 0` as the real variable `t → +∞`. -/
+theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ log ((t : ℂ) + z) - log (t : ℂ)) atTop (𝓝 0) := by
+  have h₁ : Tendsto (fun t : ℝ ↦ 1 + z * (t : ℂ)⁻¹) atTop (𝓝 1) := by
+    simpa using (tendsto_inv_atTop_zero.ofReal.const_mul z).const_add 1
+  have h₂ : Tendsto (fun t : ℝ ↦ log (1 + z * (t : ℂ)⁻¹)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (continuousAt_clog one_mem_slitPlane).tendsto.comp h₁
+  refine h₂.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, h₁.eventually_ne one_ne_zero] with t ht hne
+  -- factor out the positive real `t`, so that `log_ofReal_mul` splits the logarithm
+  have hfac : (t : ℂ) + z = t * (1 + z * (t : ℂ)⁻¹) := by
+    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
+    field_simp
+  rw [hfac, log_ofReal_mul ht hne, ofReal_log ht.le]
+  ring
 
 end Complex
 

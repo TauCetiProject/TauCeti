@@ -303,10 +303,12 @@ theorem restrictedRootSpace_zero_splitCartanSubmodule (he : Function.Injective e
 theorem isMaximalAbelianInP_splitCartanSubmodule (he : Function.Injective e) :
     ((so' p q ℝ).restrictNegConjTranspose fun _ ↦ conjTranspose_mem_so').IsMaximalAbelianInP
       (splitCartanSubmodule e) := by
-  refine LieEquiv.isMaximalAbelianInP_iff.mpr ⟨⟨splitCartanSubmodule_le_cartanP e,
-    fun _ hx _ hy ↦ lie_eq_zero_of_mem_splitCartanSubmodule he hx hy⟩, fun 𝔟 h𝔟 hle Y hY ↦ ?_⟩
-  rw [eq_sum_smul_splitCartanElement_of_mem_cartanP (h𝔟.1 hY) fun i ↦
-    h𝔟.2 _ (hle (splitCartanElement_mem_splitCartanSubmodule e i)) Y hY]
+  refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
+    .mk (splitCartanSubmodule_le_cartanP e)
+      (fun _ hx _ hy ↦ lie_eq_zero_of_mem_splitCartanSubmodule he hx hy)
+      fun 𝔟 h𝔟p h𝔟ab hle Y hY ↦ ?_
+  rw [eq_sum_smul_splitCartanElement_of_mem_cartanP (h𝔟p hY) fun i ↦
+    h𝔟ab _ (hle (splitCartanElement_mem_splitCartanSubmodule e i)) Y hY]
   exact (mem_splitCartanSubmodule_iff e).mpr ⟨_, rfl⟩
 
 /-- **`𝔪 = 0`** when `e` is injective and at most one index of `q` lies outside its range. -/

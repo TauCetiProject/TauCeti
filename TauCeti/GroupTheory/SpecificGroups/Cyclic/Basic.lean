@@ -15,7 +15,7 @@ For `n ≠ 0`, this file gives the standard computable enumeration of
 It also records that `Multiplicative.ofAdd 1` generates `Multiplicative ℤ` and has infinite order,
 that the `n`-th powers of `Multiplicative ℤ` are the multiples of `n`, that an element corresponding
 to `1` under an equivalence with `Multiplicative ℤ` generates its group (and, more precisely, which
-elements generate it or have finite order), and reindexes finite sums
+elements generate it or have finite order), and reindexes finite products and sums
 by the powers of a generator.
 
 ## Main definitions
@@ -34,10 +34,14 @@ by the powers of a generator.
   group iff it is sent to `±1`.
 * `MulEquiv.isOfFinOrder_iff_toAdd_eq_zero`: under such an equivalence, an element has finite order
   iff it is sent to `0`.
-* `TauCeti.sum_range_orderOf_eq_sum`: summing over powers of a generator enumerates a finite group.
+* `TauCeti.prod_range_orderOf_eq_prod`, `TauCeti.sum_range_orderOf_eq_sum`: multiplying or
+  summing over powers of a generator enumerates a finite group.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
+* `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
+  commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
+  elements.
 
 ## References
 
@@ -48,15 +52,18 @@ public section
 
 namespace TauCeti
 
-/-- Summing a function over the powers `1, g, …, gⁿ⁻¹` of a generator of a finite cyclic group
-is the sum over the whole group, where `n = orderOf g`. -/
-theorem sum_range_orderOf_eq_sum {G M : Type*} [Group G] [Fintype G] [AddCommMonoid M]
+/-- Multiplying a function over the powers `1, g, …, gⁿ⁻¹` of a generator of a finite cyclic group
+is the product over the whole group, where `n = orderOf g`. -/
+@[to_additive (dont_translate := G) sum_range_orderOf_eq_sum
+  /-- Summing a function over the powers `1, g, …, gⁿ⁻¹` of a generator of a finite cyclic group
+  is the sum over the whole group, where `n = orderOf g`. -/]
+theorem prod_range_orderOf_eq_prod {G M : Type*} [Group G] [Fintype G] [CommMonoid M]
     (g : G) (hg : ∀ x : G, x ∈ Subgroup.zpowers g) (f : G → M) :
-    ∑ i ∈ Finset.range (orderOf g), f (g ^ i) = ∑ x : G, f x := by
-  rw [← Fin.sum_univ_eq_sum_range]
+    ∏ i ∈ Finset.range (orderOf g), f (g ^ i) = ∏ x : G, f x := by
+  rw [← Fin.prod_univ_eq_prod_range]
   simpa only [Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply, finEquivZPowers_apply] using
     (((finEquivZPowers (isOfFinOrder_of_finite g)).trans
-      (Equiv.subtypeUnivEquiv hg)).sum_comp f)
+      (Equiv.subtypeUnivEquiv hg)).prod_comp f)
 
 /-- For `n ≠ 0`, the standard computable enumeration of the finite cyclic group
 `Multiplicative (ZMod n)`. For `n = 0`, this list is empty. -/
@@ -138,3 +145,31 @@ theorem exists_monoidHom_apply_eq_of_orderOf_dvd_natCard {G M : Type*} [Group G]
     monoidHomOfForallMemZpowers_apply_gen hgen hord⟩
 
 end IsCyclic
+
+namespace Subgroup
+
+/-- **Torsion through a cyclic quotient.** Let `T` be a subgroup of a finite commutative group `G`
+with `G ⧸ T` cyclic. A subgroup `H` all of whose elements satisfy `x ^ e = 1`, with `e > 0`, has at
+most `Nat.card T * e` elements: the kernel of `H → G ⧸ T` lies in `T`, and its image lies in the
+`e`-torsion of the cyclic group `G ⧸ T`, which has at most `e` elements. -/
+theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite G]
+    {T H : Subgroup G} [IsCyclic (G ⧸ T)] {e : ℕ} (he : 0 < e) (hH : ∀ x ∈ H, x ^ e = 1) :
+    Nat.card H ≤ Nat.card T * e := by
+  let f := (QuotientGroup.mk' T).comp H.subtype
+  have hker : Nat.card f.ker ≤ Nat.card T := by
+    refine Nat.card_le_card_of_injective (fun x : f.ker ↦ (⟨x.val.val, ?_⟩ : T)) ?_
+    · simpa only [f, MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
+        QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] using x.property
+    · intro x y hxy
+      exact Subtype.ext (Subtype.ext (congrArg (fun z : T ↦ z.val) hxy))
+  have hrange : Nat.card f.range ≤ e := by
+    have hle : f.range ≤ (powMonoidHom (α := G ⧸ T) e).ker := by
+      rintro _ ⟨x, rfl⟩
+      have hx : (x : G) ^ e = 1 := hH x x.property
+      simp only [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow, f, MonoidHom.comp_apply,
+        Subgroup.coe_subtype, hx, map_one]
+    exact (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle)).trans
+      ((IsCyclic.card_powMonoidHom_ker (G ⧸ T) e).trans_le (Nat.gcd_le_right _ he))
+  exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
+
+end Subgroup

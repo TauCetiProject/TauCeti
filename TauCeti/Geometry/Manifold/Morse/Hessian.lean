@@ -229,6 +229,36 @@ theorem criticalHessian_const (c : ℝ) : criticalHessian I (fun _ : M ↦ c) x 
   -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
   exact h
 
+/-- Scaling the function scales the critical Hessian. No regularity of `f` is needed. -/
+@[simp]
+theorem criticalHessian_const_smul (c : ℝ) :
+    criticalHessian I (c • f) x = c • criticalHessian I f x := by
+  have hfun : (c • f) ∘ (extChartAt I x).symm = c • (f ∘ (extChartAt I x).symm) := rfl
+  rw [criticalHessian_def, criticalHessian_def, hfun]
+  -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
+  exact fderiv_fderiv_const_smul c _ _
+
+/-- Adding a constant to the function does not change the critical Hessian. -/
+@[simp]
+theorem criticalHessian_add_const (c : ℝ) :
+    criticalHessian I (fun y ↦ f y + c) x = criticalHessian I f x := by
+  have hfd : fderiv ℝ ((fun y ↦ f y + c) ∘ (extChartAt I x).symm) =
+      fderiv ℝ (f ∘ (extChartAt I x).symm) :=
+    funext fun _ ↦ fderiv_add_const (f := f ∘ (extChartAt I x).symm) c
+  rw [criticalHessian_def, criticalHessian_def, hfd]
+
+/-- **The critical Hessian is additive** on functions whose coordinate expressions in the preferred
+chart at `x` are `C²` at the chart image of `x`. -/
+theorem criticalHessian_add (hf : ContDiffAt ℝ 2 (f ∘ (extChartAt I x).symm) (extChartAt I x x))
+    (hg : ContDiffAt ℝ 2 (g ∘ (extChartAt I x).symm) (extChartAt I x x)) :
+    criticalHessian I (f + g) x = criticalHessian I f x + criticalHessian I g x := by
+  have hfun : (f + g) ∘ (extChartAt I x).symm =
+      f ∘ (extChartAt I x).symm + g ∘ (extChartAt I x).symm := rfl
+  rw [criticalHessian_def, criticalHessian_def, criticalHessian_def, hfun,
+    fderiv_fderiv_add hf hg]
+  -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
+  rfl
+
 /-- At an interior local minimum of a `C¹` function, the critical Hessian is nonnegative
 on the diagonal. No metric, finite dimensionality, or global smooth atlas is required. -/
 theorem _root_.ContMDiffAt.criticalHessian_self_nonneg_of_isLocalMin

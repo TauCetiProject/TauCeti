@@ -48,6 +48,8 @@ change semisimplicity (`MonoidHom.isSemisimpleRepresentation_comp_surjective_iff
   a surjective intertwining map from a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
+* `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
+  preserves and reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
@@ -92,6 +94,12 @@ theorem Representation.IntertwiningMap.isSemisimpleRepresentation_range
     f.range.toRepresentation.IsSemisimpleRepresentation :=
   (f.codRestrict f.range fun w ↦ ⟨w, rfl⟩).isSemisimpleRepresentation_of_surjective
     fun ⟨_, w, hw⟩ ↦ ⟨w, Subtype.ext ((f.codRestrict_apply_coe _ _ w).trans hw)⟩
+
+/-- An equivalence of representations preserves and reflects semisimplicity. -/
+theorem Representation.Equiv.isSemisimpleRepresentation_iff {σ : Representation k G V}
+    (e : σ.Equiv ρ) : σ.IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation :=
+  ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
+    fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation

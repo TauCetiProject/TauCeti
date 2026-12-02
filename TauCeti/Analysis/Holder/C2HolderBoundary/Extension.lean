@@ -14,7 +14,9 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.GraphFlattening.Extension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Holder.GraphFlattening
 import TauCeti.Analysis.Holder.LipschitzDomain
+import TauCeti.Analysis.Holder.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Topology.ClusterSet
@@ -31,6 +33,13 @@ on all of `E`. In particular every element of `C^{2,α}(Ω)` is such a restricti
 bounded and `α > 0`. This is the qualitative form of Gilbarg–Trudinger's extension lemma for
 `C^{k,α}` domains.
 
+For `C¹` functions with Hölder derivative the extension keeps the Hölder bound: if `u` is `C¹` on
+`Ω`, has limits at the frontier and its derivative is `β`-Hölder on `Ω` near every point of
+`closure Ω`, `0 < β ≤ 1`, then `u` is the restriction to `Ω` of a `C¹` function on the whole space
+whose derivative is `β`-Hölder on a ball around every point. This is the form in which a
+coefficient field such as `x ↦ A(x, u(x))`, built from a solution `u` that is `C^{1,β}` up to the
+boundary, becomes a `C^{1,β}` field on a neighbourhood of `closure Ω`.
+
 Its use is to apply estimates proved for functions that are `C²` on a neighbourhood of
 `closure Ω`, such as the global Schauder estimate on a bounded domain with `C^{2,α}` boundary in
 `TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.BoundedDomain`, to functions that are only
@@ -46,6 +55,9 @@ known on `Ω`, such as the elements of `C^{2,α}(Ω)`.
 * `Set.HasC2HolderBoundary.exists_contDiff_eqOn_of_tendsto`: a function `C²` on `Ω` whose value and
   first and second derivatives have limits at every frontier point agrees on `Ω` with a function
   that is `C²` on `E`.
+* `Set.HasC2HolderBoundary.exists_contDiff_eqOn_and_holderOnWith_fderiv`: a function `C¹` on `Ω`
+  with limits at the frontier and `β`-Hölder derivative near every point of `closure Ω` agrees on
+  `Ω` with a function that is `C¹` on `E` with `β`-Hölder derivative near every point.
 * `TauCeti.CkHolderSpaceOn.exists_contDiff_eq`: on a bounded `Ω` and for `α > 0`, every element of
   `C^{2,α}(Ω)` is the restriction of a function that is `C²` on `E`.
 * `TauCeti.CkHolderSpaceOn.exists_contDiff_eq_of_mem_vanishingOnFrontierSubmodule`: if the element
@@ -67,6 +79,13 @@ hyperplane, and the shear `y ↦ y + γ y ν` flattens it to a half-space.
   (`TauCeti.exists_contDiff_eventually_eq_of_contDiffOn_setOf_le_inner`). On `Ω` the function
   extends itself. A smooth partition of unity glues these local extensions
   (`IsClosed.exists_contMDiffMap_eqOn`).
+* **Hölder derivatives.** For a `C¹` function the two-term reflection suffices, and its derivative
+  is `β`-Hölder near the flattened boundary when that of the flattened function is
+  (`TauCeti.HalfSpaceExtension.exists_local_contDiff_holderOnWith_extension_halfSpace`). The
+  flattening shear and its inverse are `C²`, so composing with them and with their derivatives keeps
+  the Hölder bounds (`TauCeti.exists_contDiffOn_holderOnWith_fderiv_eqOn_setOf_le_inner`), and the
+  partition of unity of `IsClosed.exists_contDiff_eqOn_and_holderOnWith_fderiv` glues the local
+  extensions.
 
 ## References
 
@@ -201,6 +220,99 @@ theorem exists_contDiff_eqOn_of_tendsto [FiniteDimensional ℝ E] (h : Ω.HasC2H
   obtain ⟨w, hw, hwu⟩ := h.exists_contDiff_eqOn_closure le_rfl (h.contDiffOn_extendFrom hu h₀ h₁ h₂)
   exact ⟨w, hw, fun x hx => (hwu (subset_closure hx)).trans
     (extendFrom_extends hu.continuousOn x hx)⟩
+
+/-- A function that is `C¹` on a set `Ω` with `C^{2,α}` boundary, with limits at the frontier and
+derivative `β`-Hölder on `Ω` near every point of `closure Ω`, `0 < β`, extends to a `C¹` function
+on `closure Ω`: its continuous extension `extendFrom Ω u` has derivative `extendFrom Ω (fderiv ℝ u)`
+within `closure Ω`, and that derivative is `β`-Hölder on `closure Ω` near every point of it. -/
+private theorem contDiffOn_extendFrom_and_holderOnWith [CompleteSpace F]
+    (h : Ω.HasC2HolderBoundary α) {β : ℝ≥0} (hβ0 : 0 < β) {u : E → F}
+    (hu : ContDiffOn ℝ 1 u Ω) (h₀ : ∀ x ∈ frontier Ω, ∃ L, Tendsto u (𝓝[Ω] x) (𝓝 L))
+    (hH : ∀ x ∈ closure Ω, ∃ r > 0, ∃ C, HolderOnWith C β (fderiv ℝ u) (ball x r ∩ Ω)) :
+    ContDiffOn ℝ 1 (extendFrom Ω u) (closure Ω) ∧ (∀ x ∈ closure Ω,
+      HasFDerivWithinAt (extendFrom Ω u) (extendFrom Ω (fderiv ℝ u) x) (closure Ω) x) ∧
+      ∀ x ∈ closure Ω, ∃ r > 0, ∃ C,
+        HolderOnWith C β (extendFrom Ω (fderiv ℝ u)) (ball x r ∩ closure Ω) := by
+  have hΩ := h.isOpen
+  set D := extendFrom Ω (fderiv ℝ u)
+  have hu₁ : ContinuousOn (fderiv ℝ u) Ω := hu.continuousOn_fderiv_of_isOpen hΩ le_rfl
+  have heq₀ : EqOn (extendFrom Ω u) u Ω := extendFrom_extends hu.continuousOn
+  have heq₁ : EqOn D (fderiv ℝ u) Ω := extendFrom_extends hu₁
+  -- The Hölder bounds give limits of the derivative at the frontier.
+  have h₁ (x : E) (hx : x ∈ frontier Ω) : ∃ L, Tendsto (fderiv ℝ u) (𝓝[Ω] x) (𝓝 L) := by
+    obtain ⟨r, hr, C, hC⟩ := hH x (frontier_subset_closure hx)
+    have := hC.tendsto_extendFrom hβ0
+      (isOpen_ball.inter_closure ⟨mem_ball_self hr, frontier_subset_closure hx⟩)
+    exact ⟨_, by rwa [nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds
+      (ball_mem_nhds x hr))] at this⟩
+  have hc₀ := hu.continuousOn.continuousOn_extendFrom_closure h₀
+  have hc₁ := hu₁.continuousOn_extendFrom_closure h₁
+  have hd₀ (x : E) (hx : x ∈ Ω) : HasFDerivAt (extendFrom Ω u) (D x) x := by
+    rw [heq₁ hx]
+    exact ((hu.differentiableOn one_ne_zero x hx).differentiableAt (hΩ.mem_nhds hx)).hasFDerivAt
+      |>.congr_of_eventuallyEq (eventually_of_mem (hΩ.mem_nhds hx) heq₀)
+  have hderiv (x : E) (hx : x ∈ closure Ω) :
+      HasFDerivWithinAt (extendFrom Ω u) (D x) (closure Ω) x :=
+    h.hasFDerivWithinAt_closure hc₀ hc₁ hd₀ hx
+  refine ⟨?_, hderiv, fun x hx => ?_⟩
+  · rw [← zero_add (1 : WithTop ℕ∞), contDiffOn_succ_iff_hasFDerivWithinAt (by simp)]
+    exact fun x hx => ⟨closure Ω, by rw [insert_eq_of_mem hx]; exact self_mem_nhdsWithin,
+      by simp, _, hderiv, contDiffOn_zero.2 hc₁⟩
+  -- `D` is `β`-Hölder near every point of `closure Ω`, up to the frontier.
+  obtain ⟨r, hr, C, hC⟩ := hH x hx
+  exact ⟨r, hr, C, (hC.congr (heq₁.symm.mono inter_subset_right)).of_subset_closure
+    isOpen_ball.inter_closure fun y hy => (hc₁ y hy.2).mono (inter_subset_right.trans
+      subset_closure)⟩
+
+/-- **Extension of `C^{1,β}` functions from a domain with `C^{2,α}` boundary.** In a
+finite-dimensional space, let `u` be `C¹` on a set `Ω` with `C^{2,α}` boundary, with a limit at
+every frontier point, and suppose that near every point of `closure Ω` the derivative of `u` is
+`β`-Hölder on `Ω`, where `0 < β ≤ 1`. Then `u` is the restriction to `Ω` of a function `w` that is
+`C¹` on the whole space and whose derivative is `β`-Hölder on a ball around every point. This is
+the extension lemma for `C^{1,β}` functions on `C^{2,α}` domains (Gilbarg–Trudinger, Lemma 6.37,
+for `k = 1`), with local Hölder bounds. -/
+theorem exists_contDiff_eqOn_and_holderOnWith_fderiv [FiniteDimensional ℝ E] [CompleteSpace F]
+    (h : Ω.HasC2HolderBoundary α) {β : ℝ≥0} (hβ0 : 0 < β) (hβ1 : β ≤ 1) {u : E → F}
+    (hu : ContDiffOn ℝ 1 u Ω) (h₀ : ∀ x ∈ frontier Ω, ∃ L, Tendsto u (𝓝[Ω] x) (𝓝 L))
+    (hH : ∀ x ∈ closure Ω, ∃ r > 0, ∃ C, HolderOnWith C β (fderiv ℝ u) (ball x r ∩ Ω)) :
+    ∃ w : E → F, ContDiff ℝ 1 w ∧ EqOn w u Ω ∧
+      ∀ x, ∃ r > 0, ∃ C, HolderOnWith C β (fderiv ℝ w) (ball x r) := by
+  have hΩ := h.isOpen
+  obtain ⟨hū, hderiv, hDH⟩ := h.contDiffOn_extendFrom_and_holderOnWith hβ0 hu h₀ hH
+  have heq₀ : EqOn (extendFrom Ω u) u Ω := extendFrom_extends hu.continuousOn
+  -- Near every point of `closure Ω`, `extendFrom Ω u` has a local `C^{1,β}` extension.
+  have hloc (x : E) (hx : x ∈ closure Ω) : ∃ U ∈ 𝓝 x, ∃ g : E → F, ContDiffOn ℝ 1 g U ∧
+      (∃ C, HolderOnWith C β (fderiv ℝ g) U) ∧ EqOn g (extendFrom Ω u) (closure Ω ∩ U) := by
+    rcases (closure_eq_self_union_frontier Ω).subset hx with hxΩ | hxf
+    -- On `Ω`, `u` extends itself.
+    · obtain ⟨r, hr, C, hC⟩ := hH x hx
+      exact ⟨ball x r ∩ Ω, inter_mem (ball_mem_nhds x hr) (hΩ.mem_nhds hxΩ), u,
+        hu.mono inter_subset_right, ⟨C, hC⟩, fun y hy => (heq₀ hy.2.2).symm⟩
+    -- At the frontier, extend across the graph of a boundary patch.
+    obtain ⟨ν, γ, r, hν, hγ, hγν, hr, -, hcl, hxγ⟩ := h.exists_patch hxf
+    obtain ⟨r', hr', C, hC⟩ := hDH x hx
+    have hVcl : ball x (min r r') ∩ {y | γ y ≤ ⟪y, ν⟫_ℝ} ⊆ ball x r ∩ closure Ω := fun y hy =>
+      hcl.symm.subset ⟨ball_subset_ball (min_le_left _ _) hy.1, hy.2⟩
+    have hDR (y : E) (hy : y ∈ ball x (min r r') ∩ {y | γ y ≤ ⟪y, ν⟫_ℝ}) :
+        HasFDerivWithinAt (extendFrom Ω u) (extendFrom Ω (fderiv ℝ u) y)
+          {y | γ y ≤ ⟪y, ν⟫_ℝ} y := by
+      have hyb : ball x r ∈ 𝓝 y := isOpen_ball.mem_nhds (ball_subset_ball (min_le_left _ _) hy.1)
+      -- Near `y`, `closure Ω` is the closed region above the graph.
+      have hR : closure Ω =ᶠ[𝓝 y] {y | γ y ≤ ⟪y, ν⟫_ℝ} := by
+        filter_upwards [hyb] with z hz
+        exact ⟨fun h => (hcl.subset ⟨hz, h⟩).2, fun h => (hcl.symm.subset ⟨hz, h⟩).2⟩
+      exact (hasFDerivWithinAt_congr_set hR).1 (hderiv y (hVcl hy).2)
+    obtain ⟨U, hU, g, hg, hgH, hgu⟩ :=
+      TauCeti.exists_contDiffOn_holderOnWith_fderiv_eqOn_setOf_le_inner hν hγ hγν isOpen_ball
+      (hū.mono fun y hy => (hVcl hy).2) hDR hβ1
+      (hC.mono fun y hy => ⟨ball_subset_ball (min_le_right _ _) hy.1, (hVcl hy).2⟩)
+      (mem_ball_self (lt_min hr hr')) hxγ
+    exact ⟨U ∩ ball x r, inter_mem hU (ball_mem_nhds x hr), g, hg.mono inter_subset_left,
+      hgH.imp fun K hK => hK.mono inter_subset_left,
+      fun y hy => hgu ⟨hy.2.1, (hcl.subset ⟨hy.2.2, hy.1⟩).2⟩⟩
+  obtain ⟨w, hw, hwu, hwH⟩ :=
+    isClosed_closure.exists_contDiff_eqOn_and_holderOnWith_fderiv hβ1 hloc
+  exact ⟨w, hw, fun y hy => (hwu (subset_closure hy)).trans (heq₀ hy), hwH⟩
 
 end Set.HasC2HolderBoundary
 

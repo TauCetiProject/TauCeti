@@ -22,12 +22,15 @@ on edges.
 The window of a graph on `ℕ` spanned by the first `n` labels is the pullback along `Fin.val`; it
 is how a graph on an infinite label set is read as a finite sample. A graph is also recorded by
 its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges of `G` by
-`SimpleGraph.Iso.mapEdgeSet`.
+`SimpleGraph.Iso.mapEdgeSet`. When `G` has finitely many edges, an injective endomorphism of `G`
+reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoOfBijective`).
 
 ## Main definitions
 
 * `SimpleGraph.restrictFin` — the initial `n`-label window of a graph on `ℕ`;
 * `SimpleGraph.adjArray` — the Boolean adjacency array of a graph;
+* `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
+  as an automorphism;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it.
 
@@ -35,6 +38,8 @@ its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges
 
 * `SimpleGraph.comap_eq_iff_inf_map_top` — prescribing a pullback along an embedding is
   prescribing the intersection with the window;
+* `SimpleGraph.commonNeighbors_comap`: the common neighbours in a pullback are the preimage of
+  the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
@@ -42,6 +47,8 @@ its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges
 * `SimpleGraph.adjArray_injective` — a graph is determined by its adjacency array;
 * `SimpleGraph.Hom.mapDart_symm` — a graph homomorphism commutes with reversing a dart;
 * `SimpleGraph.Hom.mapDart_id`, `SimpleGraph.Hom.mapDart_comp` — mapping darts is functorial;
+* `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
+  many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex.
 -/
@@ -57,6 +64,12 @@ graph with the window seen by the embedding. -/
 theorem comap_eq_iff_inf_map_top (f : V ↪ W) (G : SimpleGraph W) (H : SimpleGraph V) :
     G.comap ⇑f = H ↔ G ⊓ (⊤ : SimpleGraph V).map ⇑f = H.map ⇑f := by
   rw [← (map_injective f).eq_iff, G.map_comap_eq_inf f]
+
+/-- The common neighbours of `v` and `w` in `G.comap f` are the preimage under `f` of the common
+neighbours of `f v` and `f w` in `G`. -/
+theorem commonNeighbors_comap (G : SimpleGraph W) (f : V → W) (v w : V) :
+    (G.comap f).commonNeighbors v w = f ⁻¹' G.commonNeighbors (f v) (f w) :=
+  rfl
 
 /-- Pushing a graph forward along any map commutes with joins: an edge of the image of `G ⊔ H`
 is the image of an edge of `G` or of an edge of `H`. -/
@@ -139,6 +152,29 @@ theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDar
 theorem mapDart_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : SimpleGraph X}
     (g : H →g I) (f : G →g H) (d : G.Dart) :
     (g.comp f).mapDart d = g.mapDart (f.mapDart d) :=
+  (rfl)
+
+/-- An injective endomorphism of a graph with finitely many edges reflects adjacency. -/
+@[simp]
+theorem map_adj_iff_of_injective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Injective f) {u v : V} : G.Adj (f u) (f v) ↔ G.Adj u v := by
+  refine ⟨fun h => ?_, f.map_adj⟩
+  -- `f` maps the finite edge set injectively into itself, so every edge is an image.
+  obtain ⟨e, he⟩ := Finite.injective_iff_surjective.mp (mapEdgeSet.injective f hf)
+    ⟨s(f u, f v), h⟩
+  have hev : (e : Sym2 V) = s(u, v) :=
+    Sym2.map.injective hf (by simpa using congrArg Subtype.val he)
+  simpa [hev] using e.property
+
+/-- A bijective endomorphism of a graph with finitely many edges, as an automorphism. -/
+noncomputable def isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) : G ≃g G :=
+  .ofBijective f hf fun _ _ => f.map_adj_iff_of_injective hf.injective
+
+/-- The automorphism `f.isoOfBijective hf` acts on vertices as `f`. -/
+@[simp]
+theorem coe_isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) : ⇑(f.isoOfBijective hf) = f :=
   (rfl)
 
 end Hom

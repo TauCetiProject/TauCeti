@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.PDE.FullyNonlinear.AdmissiblePair.Operator
 public import TauCeti.Analysis.Calculus.Hadamard.Convex
+public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Matrix
 import TauCeti.Analysis.Convex.SpectralFunction
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralGradient
@@ -23,6 +24,14 @@ spectral function is given by integrating its derivative along the segment. The 
 functional depends continuously on the endpoints. Its strict rank-one positivity uses
 `Matrix.fderiv_spectralFunction_selfAdjoint_apply_eq_re_trace`, Lewis's derivative formula.
 
+For eigenvalues relative to a positive definite metric `G`, the same linearization is taken
+between the matrices normalized by the inverse square root of `G`
+(`Matrix.relativeHermitianMatrix`) and precomposed with this normalization
+(`TauCeti.relativeSpectralLinearization`). It again evaluates on `B - A` as a difference of
+admissible values, is strictly positive on rank-one directions, and depends continuously on
+`(G, A, B)`. This is the coefficient of the linear equation satisfied by the difference of two
+solutions of a fully nonlinear equation in eigenvalues relative to a varying metric.
+
 ## References
 
 * A. S. Lewis, *Derivatives of spectral functions*, Math. Oper. Res. **21** (1996), 576–588,
@@ -34,7 +43,7 @@ public section
 noncomputable section
 
 open AffineMap MeasureTheory Set
-open scoped ComplexOrder InnerProductSpace Matrix Matrix.Norms.Frobenius Topology
+open scoped ComplexOrder InnerProductSpace Matrix Matrix.Norms.Frobenius MatrixOrder Topology
 
 namespace TauCeti
 
@@ -169,5 +178,97 @@ theorem IsAdmissiblePair.admissibleSpectralLinearization_rankOne_pos
     (hd.clm_apply continuousOn_const)
     (fun t ht ↦ (hp t (Ioc_subset_Icc_self ht)).le)
     ⟨0, ⟨le_rfl, zero_le_one⟩, hp 0 ⟨le_rfl, zero_le_one⟩⟩
+
+/-! ### Linearization relative to a metric -/
+
+/-- The average derivative of an admissible function of the eigenvalues relative to the metric
+with Gram matrix `G`, along the segment from `A` to `B`: the linearization between the normalized
+matrices `Matrix.relativeHermitianMatrix G A` and `Matrix.relativeHermitianMatrix G B`, applied
+after normalizing the direction in the same way. -/
+def relativeSpectralLinearization
+    (Γ : Set (Fin (Fintype.card ι) → ℝ)) (f : (Fin (Fintype.card ι) → ℝ) → ℝ)
+    (G : Matrix ι ι 𝕜) (A B : Hermitian) : Hermitian →L[ℝ] ℝ :=
+  (admissibleSpectralLinearization Γ f (Matrix.relativeHermitianMatrix G A)
+    (Matrix.relativeHermitianMatrix G B)).comp
+    (LinearMap.toContinuousLinearMap (Matrix.selfAdjointConjugate ℝ ((CFC.sqrt G)⁻¹)ᴴ))
+
+/-- The relative linearization applies the linearization between the normalized endpoints to the
+normalized direction. -/
+theorem relativeSpectralLinearization_apply
+    (Γ : Set (Fin (Fintype.card ι) → ℝ)) (f : (Fin (Fintype.card ι) → ℝ) → ℝ)
+    (G : Matrix ι ι 𝕜) (A B H : Hermitian) :
+    relativeSpectralLinearization Γ f G A B H =
+      admissibleSpectralLinearization Γ f (Matrix.relativeHermitianMatrix G A)
+        (Matrix.relativeHermitianMatrix G B) (Matrix.relativeHermitianMatrix G H) := by
+  rw [relativeSpectralLinearization, ContinuousLinearMap.comp_apply,
+    Matrix.toContinuousLinearMap_selfAdjointConjugate_apply]
+
+/-- The relative linearization evaluates on `B - A` as the difference of the admissible values of
+the relative spectra of `B` and `A`. -/
+theorem IsAdmissiblePair.relativeSpectralLinearization_sub
+    (hf : IsAdmissiblePair Γ f) (hconv : Convex ℝ Γ) {G : Matrix ι ι 𝕜} {A B : Hermitian}
+    (hA : (Matrix.relativeHermitianMatrix G A).property.isHermitian.eigenvalues₀ ∈ Γ)
+    (hB : (Matrix.relativeHermitianMatrix G B).property.isHermitian.eigenvalues₀ ∈ Γ) :
+    relativeSpectralLinearization Γ f G A B (B - A) =
+      f (Matrix.relativeHermitianMatrix G B).property.isHermitian.eigenvalues₀ -
+        f (Matrix.relativeHermitianMatrix G A).property.isHermitian.eigenvalues₀ := by
+  rw [relativeSpectralLinearization_apply, Matrix.relativeHermitianMatrix_sub]
+  exact hf.admissibleSpectralLinearization_sub hconv hA hB
+
+/-- For a positive definite metric, the relative linearization is strictly positive on nonzero
+rank-one positive semidefinite directions. -/
+theorem IsAdmissiblePair.relativeSpectralLinearization_rankOne_pos
+    (hf : IsAdmissiblePair Γ f) (hconv : Convex ℝ Γ) {G : Matrix ι ι 𝕜} (hG : G.PosDef)
+    {A B : Hermitian}
+    (hA : (Matrix.relativeHermitianMatrix G A).property.isHermitian.eigenvalues₀ ∈ Γ)
+    (hB : (Matrix.relativeHermitianMatrix G B).property.isHermitian.eigenvalues₀ ∈ Γ)
+    {v : ι → 𝕜} (hv : v ≠ 0) :
+    0 < relativeSpectralLinearization Γ f G A B
+      ⟨Matrix.vecMulVec v (star v),
+      (Matrix.posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩ := by
+  let N : Matrix ι ι 𝕜 := ((CFC.sqrt G)⁻¹)ᴴ
+  have hN : IsUnit N := by
+    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_conjTranspose, isUnit_star,
+      Matrix.isUnit_nonsing_inv_det_iff]
+    exact hG.isUnit_det_sqrt
+  have hw : N *ᵥ v ≠ 0 := fun h ↦
+    hv (Matrix.mulVec_injective_iff_isUnit.mpr hN (h.trans (Matrix.mulVec_zero N).symm))
+  have hH : Matrix.relativeHermitianMatrix G
+      ⟨Matrix.vecMulVec v (star v),
+        (Matrix.posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩ =
+      ⟨Matrix.vecMulVec (N *ᵥ v) (star (N *ᵥ v)),
+        (Matrix.posSemidef_vecMulVec_self_star _).isHermitian.isSelfAdjoint⟩ :=
+    Subtype.ext (Matrix.coe_relativeHermitianMatrix_vecMulVec G v)
+  rw [relativeSpectralLinearization_apply, hH]
+  exact hf.admissibleSpectralLinearization_rankOne_pos hconv hA hB hw
+
+/-- The relative linearization depends continuously on the metric and the two endpoints, where
+the metric is positive definite and both relative spectra are admissible. -/
+theorem IsAdmissiblePair.continuousOn_relativeSpectralLinearization
+    (hf : IsAdmissiblePair Γ f) (hconv : Convex ℝ Γ) :
+    ContinuousOn
+      (fun p : Matrix ι ι 𝕜 × Hermitian × Hermitian ↦
+        relativeSpectralLinearization Γ f p.1 p.2.1 p.2.2)
+      {p | p.1.PosDef ∧
+        (Matrix.relativeHermitianMatrix p.1 p.2.1).property.isHermitian.eigenvalues₀ ∈ Γ ∧
+        (Matrix.relativeHermitianMatrix p.1 p.2.2).property.isHermitian.eigenvalues₀ ∈ Γ} := by
+  set S := {p : Matrix ι ι 𝕜 × Hermitian × Hermitian | p.1.PosDef ∧
+    (Matrix.relativeHermitianMatrix p.1 p.2.1).property.isHermitian.eigenvalues₀ ∈ Γ ∧
+    (Matrix.relativeHermitianMatrix p.1 p.2.2).property.isHermitian.eigenvalues₀ ∈ Γ}
+  have hrel (g : Matrix ι ι 𝕜 × Hermitian × Hermitian → Hermitian) (hg : Continuous g) :
+      ContinuousOn (fun p ↦ Matrix.relativeHermitianMatrix p.1 (g p)) S :=
+    Matrix.continuousOn_relativeHermitianMatrix.comp (continuous_fst.prodMk hg).continuousOn
+      fun _ hp ↦ ⟨hp.1, Set.mem_univ _⟩
+  have hlin : ContinuousOn (fun p : Matrix ι ι 𝕜 × Hermitian × Hermitian ↦
+      admissibleSpectralLinearization Γ f (Matrix.relativeHermitianMatrix p.1 p.2.1)
+        (Matrix.relativeHermitianMatrix p.1 p.2.2)) S :=
+    (hf.continuousOn_admissibleSpectralLinearization hconv).comp
+      ((hrel _ (continuous_fst.comp continuous_snd)).prodMk
+        (hrel _ (continuous_snd.comp continuous_snd))) fun _ hp ↦ ⟨hp.2.1, hp.2.2⟩
+  have hnorm : ContinuousOn (fun p : Matrix ι ι 𝕜 × Hermitian × Hermitian ↦
+      LinearMap.toContinuousLinearMap (Matrix.selfAdjointConjugate ℝ ((CFC.sqrt p.1)⁻¹)ᴴ)) S := by
+    refine continuousOn_clm_apply.mpr fun H ↦ (hrel (fun _ ↦ H) continuous_const).congr ?_
+    exact fun p _ ↦ Matrix.toContinuousLinearMap_selfAdjointConjugate_apply p.1 H
+  exact hlin.clm_comp hnorm
 
 end TauCeti

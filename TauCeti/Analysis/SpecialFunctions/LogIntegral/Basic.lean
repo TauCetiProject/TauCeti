@@ -43,6 +43,8 @@ the fundamental theorem of calculus applied to `t ↦ t / log t`, together with 
 * `TauCeti.Real.hasDerivAt_logIntegral`, `TauCeti.Real.deriv_logIntegral` —
   its derivative `(log x)⁻¹` for `x > 1`.
 * `TauCeti.Real.le_logIntegral` — the elementary lower bound `(x - 2) / log x ≤ Li x`.
+* `TauCeti.Real.logIntegral_le_sub_div_log_two` — the elementary upper bound
+  `Li x ≤ (x - 2) / log 2` for `x > 1`.
 * `TauCeti.Real.logIntegral_eq_div_log_sub_add`,
   `TauCeti.Real.logIntegral_eq_mul_sum_sub_mul_sum_add_mul_integral`,
   `TauCeti.Real.isBigO_logIntegral_sub_mul_sum` — the antiderivative identity, exact `n`-fold
@@ -57,6 +59,9 @@ the fundamental theorem of calculus applied to `t ↦ t / log t`, together with 
   is the increment of `x ↦ Li x - x / log x` from `a` to `b`.
 * `TauCeti.Real.integral_div_mul_log_sq_eq_sub_add` — subtracting `δ t` from the integrand of
   `∫ t in a..b, F t / (t * log t ^ 2)` splits off `δ * ∫ t in a..b, (log t ^ 2)⁻¹`.
+* `TauCeti.Real.sub_eq_div_log_sub_add_integral` — integration by parts against `1 / log t`: if
+  `A′ = D` and `B′ = D / log`, then `B x - B u` is `A / log` between the endpoints plus
+  `∫ t in u..x, A t / (t * log t ^ 2)`.
 * `TauCeti.Real.integral_div_mul_log_sq_le_integral_div_log_sq`,
   `TauCeti.Real.neg_integral_div_log_sq_le_integral_div_mul_log_sq` — one-sided comparisons of
   `∫ t in a..b, f t / (t * log t ^ 2)` with `∫ t in a..b, g t / log t ^ 2` from `f t ≤ t g t` and
@@ -156,6 +161,16 @@ theorem logIntegral_nonneg {x : ℝ} (hx : 2 ≤ x) : 0 ≤ logIntegral x := by
 theorem le_logIntegral {x : ℝ} (hx : 2 ≤ x) : (x - 2) / Real.log x ≤ logIntegral x := by
   rw [logIntegral_def]
   simpa using le_integral_inv_log_pow 1 one_lt_two hx
+
+/-- The elementary upper bound `Li x ≤ (x - 2) / log 2` for `x > 1`, by monotonicity of the
+logarithm. For `1 < x < 2` both sides are negative. -/
+theorem logIntegral_le_sub_div_log_two {x : ℝ} (hx : 1 < x) :
+    logIntegral x ≤ (x - 2) / Real.log 2 := by
+  rw [logIntegral_def]
+  rcases le_total 2 x with h | h
+  · simpa using integral_inv_log_pow_le 1 one_lt_two h
+  · rw [intervalIntegral.integral_symm, neg_le, ← neg_div, neg_sub]
+    simpa using le_integral_inv_log_pow 1 hx h
 
 /-! ### The asymptotic `Li x ~ x / log x` -/
 
@@ -271,6 +286,33 @@ theorem integral_div_mul_log_sq_eq_sub_add {F : ℝ → ℝ} (δ : ℝ) {a b : �
   have hlt : Real.log t ≠ 0 := (Real.log_pos ht1).ne'
   field_simp
   ring
+
+/-- **Integration by parts against `1 / log t`.** Let `A` and `B` be primitives of a density `D`
+and of `D / log` on the interior of the interval between `u > 1` and `x > 1`, continuous on the
+closed interval. Then the increment `B x - B u` is `A / log` evaluated between the endpoints, plus
+`∫ t in u..x, A t / (t * log t ^ 2)`. The hypotheses already make this last integrand interval
+integrable, so callers need not supply integrability of either `D` or `D / log`. -/
+theorem sub_eq_div_log_sub_add_integral {A B D : ℝ → ℝ} {u x : ℝ} (hu : 1 < u) (hx : 1 < x)
+    (hAc : ContinuousOn A (uIcc u x)) (hBc : ContinuousOn B (uIcc u x))
+    (hA : ∀ t ∈ Ioo (min u x) (max u x), HasDerivAt A (D t) t)
+    (hB : ∀ t ∈ Ioo (min u x) (max u x), HasDerivAt B (D t / Real.log t) t) :
+    B x - B u = A x / Real.log x - A u / Real.log u +
+      ∫ t in u..x, A t / (t * Real.log t ^ 2) := by
+  have hsub : uIcc u x ⊆ Ioi 1 := ordConnected_Ioi.uIcc_subset hu hx
+  have hint := intervalIntegrable_div_mul_log_sq hu hx hAc.intervalIntegrable
+  have hcont : ContinuousOn (fun t ↦ B t - A t / Real.log t) (uIcc u x) :=
+    hBc.sub (hAc.div (Real.continuousOn_log.mono fun t ht ↦ (zero_lt_one.trans (hsub ht)).ne')
+      fun t ht ↦ (Real.log_pos (hsub ht)).ne')
+  have hder (t : ℝ) (ht : t ∈ Ioo (min u x) (max u x)) :
+      HasDerivWithinAt (fun t ↦ B t - A t / Real.log t) (A t / (t * Real.log t ^ 2)) (Ioi t) t := by
+    have ht₁ : 1 < t := hsub (Ioo_subset_Icc_self ht)
+    have hmul : HasDerivAt (fun t ↦ A t / Real.log t)
+        (D t / Real.log t - A t / (t * Real.log t ^ 2)) t := by
+      simpa only [div_eq_mul_inv, mul_inv, neg_mul, mul_neg, mul_assoc, ← sub_eq_add_neg] using
+        (hA t ht).fun_mul (Real.hasDerivAt_inv_log (by linarith : t ≠ 0) ht₁.ne'
+          (by linarith : t ≠ -1))
+    simpa only [sub_sub_cancel] using ((hB t ht).fun_sub hmul).hasDerivWithinAt
+  linarith [intervalIntegral.integral_eq_sub_of_hasDeriv_right hcont hder hint]
 
 /-- **Comparison of weighted integrals.**  If `f t ≤ t g t` on `[a, b]` with `1 < a ≤ b`, then
 `∫ t in a..b, f t / (t log² t) ≤ ∫ t in a..b, g t / log² t`. -/

@@ -297,6 +297,20 @@ theorem NatTrans.leftDerived_zero_comp_fromLeftDerivedZero {F G : C ⥤ D} [F.Ad
   erw [HomologicalComplex.homologyι_naturality_assoc, h]
   rfl
 
+/-- **Left derived natural transformations on a projective resolution.** For a projective
+resolution `P` of `X`, through the identifications `P.isoLeftDerivedObj`, the component at `X` of
+the natural transformation induced by `α : F ⟶ G` is the map induced by `α` on the homology of
+`F(P)` and `G(P)`. -/
+@[reassoc]
+lemma ProjectiveResolution.leftDerived_app_comp_isoLeftDerivedObj_hom {F G : C ⥤ D} [F.Additive]
+    [G.Additive] (α : F ⟶ G) {X : C} (P : ProjectiveResolution X) (n : ℕ) :
+    (NatTrans.leftDerived α n).app X ≫ (P.isoLeftDerivedObj G n).hom =
+      (P.isoLeftDerivedObj F n).hom ≫
+        HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex α _).app P.complex) n := by
+  rw [P.leftDerived_app_eq, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  -- `homologyMap` is the action of the homology functor on morphisms by definition.
+  rfl
+
 /-- **The comparison `F.leftDerived 0 ⟶ F` on a projective resolution.** For a projective
 resolution `P` of `X`, a cycle of `F(P)` in degree `0`, identified with a class of
 `(F.leftDerived 0).obj X` through `P.isoLeftDerivedObj F 0`, is sent by `F.fromLeftDerivedZero` to

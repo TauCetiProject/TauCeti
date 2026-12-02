@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import TauCeti.Analysis.PDE.Vortex.Dilation.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.Euclidean.Four
@@ -76,6 +77,9 @@ with its base and normal planes swapped. The derivative along `v` of a function 
 the sum of the derivatives of its base and normal slices along `w(v)` and `z(v)`
 (`fderiv_comp_baseCoord_normalCoord_apply`). The frame coordinates `y ↦ (w(y), z(y))` identify `V`
 isometrically with the `L²` product `ℂ × ℂ` (`baseNormalCoordEquiv`, `baseNormalCoordHomeomorph`).
+The normal dilation along the two-dimensional normal plane `span {e₂, e₃}`
+(`Submodule.normalDilation`, `finrank_span_normal`) fixes `w` and multiplies `z` by its factor
+(`baseCoord_normalDilation`, `normalCoord_normalDilation`): it rescales the normal coordinate.
 
 For a solution `(b, α u₀)` that is not assumed base independent:
 
@@ -463,6 +467,50 @@ theorem norm_normalCoord (y : V) :
   rw [← ha, ← hc]
   ring
 
+omit [FiniteDimensional ℝ V] in
+variable (e) in
+/-- The normal plane `span {e₂, e₃}` of the frame is two-dimensional. -/
+theorem finrank_span_normal : finrank ℝ (Submodule.span ℝ {e 2, e 3}) = 2 := by
+  have hsub : ({e 2, e 3} : Set V) ⊆ Set.range e := by
+    simp [Set.insert_subset_iff]
+  rw [finrank_span_set_eq_ncard (e.orthonormal.linearIndependent.linearIndepOn_id.mono hsub),
+    Set.ncard_pair (e.orthonormal.linearIndependent.injective.ne (by decide))]
+
+omit [FiniteDimensional ℝ V] in
+/-- The base coordinate vanishes on the normal plane `span {e₂, e₃}`. -/
+private theorem baseCoord_eq_zero_of_mem_span {v : V} (hv : v ∈ Submodule.span ℝ {e 2, e 3}) :
+    baseCoord e v = 0 := by
+  obtain ⟨a, c, rfl⟩ := Submodule.mem_span_pair.1 hv
+  simp [baseCoord_apply_two, baseCoord_apply_three]
+
+omit [FiniteDimensional ℝ V] in
+/-- The normal coordinate vanishes on the orthogonal complement of the normal plane. -/
+private theorem normalCoord_eq_zero_of_mem_orthogonal {v : V}
+    (hv : v ∈ (Submodule.span ℝ {e 2, e 3})ᗮ) : normalCoord e v = 0 := by
+  have h₂ := Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (by simp) : e 2 ∈ Submodule.span ℝ {e 2, e 3}) hv
+  have h₃ := Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (by simp) : e 3 ∈ Submodule.span ℝ {e 2, e 3}) hv
+  apply Complex.ext <;> simp [h₂, h₃]
+
+/-- **The normal dilation along the normal plane fixes the base coordinate.** -/
+theorem baseCoord_normalDilation (t : ℝ) (y : V) :
+    baseCoord e ((Submodule.span ℝ {e 2, e 3}).normalDilation t y) = baseCoord e y := by
+  set K := Submodule.span ℝ {e 2, e 3}
+  conv_rhs => rw [← K.starProjection_add_starProjection_orthogonal y]
+  rw [Submodule.normalDilation_apply, map_add, map_add, map_smul,
+    baseCoord_eq_zero_of_mem_span (K.starProjection_apply_mem y), smul_zero, add_zero, zero_add]
+
+/-- **The normal dilation along the normal plane by `t` multiplies the normal coordinate by
+`t`.** So `y ↦ (w(y), z(y) / h)`, the frame coordinates in the normal coordinate rescaled by
+`h ≠ 0`, are the frame coordinates of the normal dilation by `h⁻¹`. -/
+theorem normalCoord_normalDilation (t : ℝ) (y : V) :
+    normalCoord e ((Submodule.span ℝ {e 2, e 3}).normalDilation t y) = t • normalCoord e y := by
+  set K := Submodule.span ℝ {e 2, e 3}
+  conv_rhs => rw [← K.starProjection_add_starProjection_orthogonal y]
+  rw [Submodule.normalDilation_apply, map_add, map_add, map_smul,
+    normalCoord_eq_zero_of_mem_orthogonal (Kᗮ.starProjection_apply_mem y), add_zero, zero_add]
+
 /-- **`∂bar_a α` of a pulled-back field**: in a unitary frame,
 `∂bar_a α (v) = conj (z v) (E₁ + i E₂)`, where `z` is the normal coordinate and `E₁`, `E₂` are the
 complex-equation defects of the plane field at the normal coordinate of the point. -/
@@ -587,12 +635,9 @@ theorem sum_covariantDeriv_smul_ι_apply_eq_zero_and_add_hodgeStar_eq_iff {r : �
       simp at hu₀₁
     simpa using hu
   have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
-  have hω₀ : J.kahlerForm ≠ 0 := by
-    intro h
-    have h2 := AlmostComplexStructure.norm_kahlerForm_sq_eq_two (J := J)
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
-    rw [h, norm_zero] at h2
-    norm_num at h2
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  have hω₀ := AlmostComplexStructure.kahlerForm_ne_zero
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
   -- The self-dual part of `c e₂ ∧ e₃` is `c ω`, since `⋆(e₂ ∧ e₃) = e₀ ∧ e₁`.
   have hsd (c : ℝ) : c • ιMulti ℝ 2 ![e 2, e 3] + o.hodgeStar hkl (c • ιMulti ℝ 2 ![e 2, e 3]) =
       c • J.kahlerForm := by

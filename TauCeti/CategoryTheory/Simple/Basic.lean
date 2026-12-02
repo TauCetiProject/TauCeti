@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Simple
+public import Mathlib.CategoryTheory.Subobject.Limits
 
 /-!
 # Simple objects: non-simplicity witnesses and simple summands
@@ -14,7 +15,8 @@ Mathlib's `CategoryTheory.Simple X` says that a monomorphism into `X` is an isom
 when it is nonzero. This file records the contrapositive used to split a non-simple object: a
 nonzero object which is not simple receives a nonzero monomorphism that is not an isomorphism,
 that is, it has a nonzero proper subobject. It also shows that a nonzero object decomposed as a
-coproduct of simple objects receives a nonzero morphism from one of the summands.
+coproduct of simple objects receives a nonzero morphism from one of the summands. Finally, the
+image subobject of a morphism from a simple object is an atom exactly when the morphism is nonzero.
 
 ## Main results
 
@@ -22,6 +24,8 @@ coproduct of simple objects receives a nonzero morphism from one of the summands
   the target of a nonzero monomorphism which is not an isomorphism.
 * `TauCeti.exists_simple_hom_ne_zero_of_iso_sigma`: a nonzero object that decomposes as a
   coproduct of simple objects receives a nonzero morphism from a simple object.
+* `TauCeti.isAtom_imageSubobject_iff_ne_zero_from_simple`: the image of a morphism from a simple
+  object is an atom of the subobject lattice exactly when the morphism is nonzero.
 -/
 
 public section
@@ -53,5 +57,22 @@ theorem exists_simple_hom_ne_zero_of_iso_sigma {Y : C} (hY : ¬IsZero Y) {ι : T
   -- The inclusion of a summand is nonzero: the projection `Sigma.π a i` is a retraction of it.
   refine ⟨a i, ha i, Sigma.ι a i ≫ e.inv, fun h ↦ CategoryTheory.id_ne_zero (a i) ?_⟩
   simpa using h =≫ (e.hom ≫ Sigma.π a i)
+
+section Preadditive
+
+variable {D : Type*} [Category* D] [Preadditive D] [HasZeroObject D]
+
+/-- The image of a morphism from a simple object is a simple subobject exactly when the morphism
+is nonzero. -/
+@[simp]
+theorem isAtom_imageSubobject_iff_ne_zero_from_simple {X Y : D} [Simple X] (f : X ⟶ Y)
+    [HasKernel f] [HasImage f] :
+    IsAtom (imageSubobject f) ↔ f ≠ 0 := by
+  refine ⟨fun h hf ↦ h.1 (by subst hf; exact imageSubobject_zero), fun hf ↦ ?_⟩
+  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
+  rw [imageSubobject_mono]
+  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
+
+end Preadditive
 
 end TauCeti

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Symplectic and almost complex geometry on surfaces
@@ -45,6 +46,9 @@ form. So such a surface is orientable exactly when it carries a symplectic form.
   smooth two-form is symplectic exactly when it vanishes nowhere.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_eq_ofTopForm`: on a surface, the symplectic
   orientation of an area form is its orientation as a top form.
+* `TauCeti.SmoothTwoForm.Tames.exists_nonneg_eval₂_map_eq_mul`: on a surface, a linear map between
+  tangent spaces intertwining a tamed structure pulls the taming form back to a nonnegative
+  multiple of itself.
 * `TauCeti.exists_isSymplectic_orientation_eq_of_finrank_eq_two`: every orientation of a
   Hausdorff σ-compact surface is the symplectic orientation of an area form.
 * `TauCeti.orientable_iff_exists_isSymplectic_of_finrank_eq_two`: a Hausdorff σ-compact surface
@@ -123,6 +127,19 @@ theorem IsNondegenerate.orientation_eq_ofTopForm [FiniteDimensional ℝ E] (hσ 
     simpa only [symplecticFormAt_apply, SmoothBundleForm.eval₂_apply] using h
   rw [← hb, Manifold.Orientation.orientation_eq_orientationAt_ofTopForm_iff]
   exact hpos
+
+/-- **Maps intertwining a tamed structure on a surface.** A linear map
+`T : T_x M → T_y M` intertwining an almost complex structure `J` tamed by `σ`, for instance
+the derivative of a holomorphic map, pulls `σ` at `y` back to a nonnegative multiple of `σ`
+at `x`. -/
+theorem Tames.exists_nonneg_eval₂_map_eq_mul {J : SmoothAlmostComplexStructure I M}
+    (h : σ.Tames J) (hE : Module.finrank ℝ E = 2) {x y : M}
+    (T : TangentSpace I x →L[ℝ] TangentSpace I y) (hT : ∀ u, T (J x u) = J y (T u)) :
+    ∃ c, 0 ≤ c ∧ ∀ v v', σ.eval₂ y (T v) (T v') = c * σ.eval₂ x v v' := by
+  have hx := tames_iff.1 h x
+  have hy := h.eval₂_nonneg y
+  simp only [SmoothBundleForm.eval₂_apply] at hx hy ⊢
+  exact (σ.val x).exists_nonneg_apply_map_eq_mul hE (σ.val y) hx hy T hT
 
 end SmoothTwoForm
 

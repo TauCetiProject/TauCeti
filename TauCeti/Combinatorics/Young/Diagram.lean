@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Counting the cells of a Young diagram by rows
@@ -41,7 +42,10 @@ row lengths of its Young diagram.
 Reading the rows also describes containment: one diagram is contained in another exactly when
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`).  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).
+containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
+positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
+are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
+(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`).
 
 Rows also describe prepending full columns.  If `μ` and `ν` have at most `N` rows and
 `ν.rowLen i = μ.rowLen i + d` for every `i < N`, then `ν` is `μ` with `d` columns of the full
@@ -290,6 +294,42 @@ theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :
     k ≤ ν.rowLen i ↔ ∀ j < k, ((i, j) : ℕ × ℕ) ∈ ν :=
   ⟨fun h _ hj => mem_iff_lt_rowLen.mpr (hj.trans_le h),
     fun h => le_of_forall_lt fun j hj => mem_iff_lt_rowLen.mp (h j hj)⟩
+
+open Finset in
+/-- Every column of a Young diagram has positive height. -/
+@[simp]
+theorem card_filter_colLen_eq_zero (μ : YoungDiagram) :
+    #{j : Fin (μ.rowLen 0) | μ.colLen j = 0} = 0 := by
+  refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j _ => ?_)
+  have h0 : (0, (j : ℕ)) ∈ μ := mem_iff_lt_rowLen.mpr j.isLt
+  rw [mem_iff_lt_colLen] at h0
+  omega
+
+open Finset in
+/-- **The columns of a given height.** The columns of height `m + 1` of a Young diagram `μ` are
+the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`, so there are
+`μ.rowLen m - μ.rowLen (m + 1)` of them. -/
+@[simp]
+theorem card_filter_colLen_eq_rowLen_sub (μ : YoungDiagram) (m : ℕ) :
+    #{j : Fin (μ.rowLen 0) | μ.colLen j = m + 1} = μ.rowLen m - μ.rowLen (m + 1) := by
+  -- the columns of height `m + 1` are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
+  rw [← card_map Fin.valEmbedding, ← Nat.card_Ico]
+  congr 1
+  ext c
+  simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    have h1 : (m, (j : ℕ)) ∈ μ := mem_iff_lt_colLen.mpr (by omega)
+    have h2 : (m + 1, (j : ℕ)) ∉ μ := fun h => by rw [mem_iff_lt_colLen] at h; omega
+    rw [mem_iff_lt_rowLen] at h1 h2
+    exact ⟨not_lt.mp h2, h1⟩
+  · rintro ⟨h1, h2⟩
+    refine ⟨⟨c, h2.trans_le (μ.rowLen_anti 0 m (Nat.zero_le m))⟩, ?_, rfl⟩
+    have h1' : (m + 1, c) ∉ μ := fun h => by rw [mem_iff_lt_rowLen] at h; omega
+    have h2' : (m, c) ∈ μ := mem_iff_lt_rowLen.mpr h2
+    rw [mem_iff_lt_colLen] at h1' h2'
+    have hc : μ.colLen c = m + 1 := by omega
+    simpa only [Fin.val_mk] using hc
 
 /-- A Young diagram has finitely many sub-diagrams, each being determined by its set of cells. -/
 theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by

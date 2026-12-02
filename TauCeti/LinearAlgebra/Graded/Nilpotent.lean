@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.Module.Submodule.Lattice
+public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.RingTheory.Nilpotent.Defs
 
 /-!
@@ -20,14 +23,23 @@ finiteness assumption on `M` itself. This applies for instance to the raising an
 operators of a finite-support integer-graded vector space.
 
 More generally, an endomorphism that strictly raises the degree, sending each piece into the sum
-of the pieces of higher degree without being homogeneous, is nilpotent for the same reason.
+of the pieces of higher degree without being homogeneous, is nilpotent for the same reason. Without
+exhaustiveness, one of its powers still kills every piece.
+
+The same argument, applied to left multiplication, shows that in a semiring graded by submodules
+`E a * E b ≤ E (a + b)` with finitely many nonzero pieces, every element of positive degree is
+nilpotent.
 
 ## Main results
 
+* `LinearMap.exists_iSup_le_ker_pow_of_le_comap_iSup_lt`: an endomorphism that strictly raises the
+  degree of a finite-support `ℤ`-grading kills every piece after finitely many steps.
 * `LinearMap.isNilpotent_of_le_comap_iSup_lt`: an endomorphism that strictly raises the degree of
   an exhaustive finite-support `ℤ`-grading is nilpotent.
 * `LinearMap.IsHomogeneous.isNilpotent`: an endomorphism of nonzero degree for an
   exhaustive finite-support `ℤ`-grading is nilpotent.
+* `Submodule.isNilpotent_of_mem_iSup_pos`: in a semiring with a finite-support `ℤ`-grading by
+  submodules, every element of positive degree is nilpotent.
 -/
 
 public section
@@ -36,12 +48,13 @@ namespace LinearMap
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {𝒜 : ℤ → Submodule R M}
 
-/-- An endomorphism that strictly raises the degree of an exhaustive `ℤ`-grading with finitely
-many nonzero pieces is nilpotent: if it sends each piece `𝒜 p` into the sum of the pieces of degree
-greater than `p`, a long enough power carries everything past the top of the support. -/
-theorem isNilpotent_of_le_comap_iSup_lt (h𝒜 : ⨆ a, 𝒜 a = ⊤) (hfin : {a | 𝒜 a ≠ ⊥}.Finite)
+/-- An endomorphism that strictly raises the degree of a `ℤ`-grading with finitely many nonzero
+pieces kills all the pieces after finitely many steps: if it sends each piece `𝒜 p` into the sum of
+the pieces of degree greater than `p`, one power of it carries every piece past the top of the
+support. The grading need not be exhaustive. -/
+theorem exists_iSup_le_ker_pow_of_le_comap_iSup_lt (hfin : {a | 𝒜 a ≠ ⊥}.Finite)
     {f : Module.End R M} (hf : ∀ p, 𝒜 p ≤ (⨆ (q) (_ : p < q), 𝒜 q).comap f) :
-    IsNilpotent f := by
+    ∃ n : ℕ, ⨆ a, 𝒜 a ≤ ker (f ^ n) := by
   -- `F n` is the sum of the pieces of degree at least `n`, and `f` maps it into `F (n + 1)`.
   set F : ℤ → Submodule R M := fun n ↦ ⨆ (q) (_ : n ≤ q), 𝒜 q
   have hstep (n : ℤ) : F n ≤ (F (n + 1)).comap f :=
@@ -54,20 +67,28 @@ theorem isNilpotent_of_le_comap_iSup_lt (h𝒜 : ⨆ a, 𝒜 a = ⊤) (hfin : {a
       intro v hv
       rw [Submodule.mem_comap, pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← add_assoc]
       exact hstep _ (ih hv)
-  -- the support lies in `[lo, hi]`, so `F lo = ⊤` and `F (hi + 1) = ⊥`
+  -- the support lies in `[lo, hi]`, so every piece lies in `F lo`, and `F (hi + 1) = ⊥`
   obtain ⟨hi, hhi⟩ := hfin.bddAbove
   obtain ⟨lo, hlo⟩ := hfin.bddBelow
   have hbot {p : ℤ} (hp : p ∉ {a | 𝒜 a ≠ ⊥}) : 𝒜 p = ⊥ := by simpa using hp
-  have htop : F lo = ⊤ := eq_top_iff.mpr <| h𝒜 ▸ iSup_le fun p ↦ by
+  have hle : ⨆ a, 𝒜 a ≤ F lo := iSup_le fun p ↦ by
     by_cases hp : lo ≤ p
     · exact le_iSup₂_of_le p hp le_rfl
     · exact (hbot fun h ↦ hp (hlo h)).le.trans bot_le
   have hFbot : F (lo + (hi + 1 - lo).toNat) = ⊥ :=
     eq_bot_iff.mpr <| iSup₂_le fun p hp ↦ (hbot fun h ↦ by have := hhi h; omega).le
-  refine ⟨(hi + 1 - lo).toNat, LinearMap.ext fun v ↦ ?_⟩
-  have hv := hpow (hi + 1 - lo).toNat lo (htop ▸ Submodule.mem_top : v ∈ F lo)
-  rw [Submodule.mem_comap, hFbot, Submodule.mem_bot] at hv
-  simpa using hv
+  refine ⟨(hi + 1 - lo).toNat, fun v hv ↦ ?_⟩
+  have hv := hpow (hi + 1 - lo).toNat lo (hle hv)
+  rwa [Submodule.mem_comap, hFbot, Submodule.mem_bot] at hv
+
+/-- An endomorphism that strictly raises the degree of an exhaustive `ℤ`-grading with finitely
+many nonzero pieces is nilpotent: if it sends each piece `𝒜 p` into the sum of the pieces of degree
+greater than `p`, a long enough power carries everything past the top of the support. -/
+theorem isNilpotent_of_le_comap_iSup_lt (h𝒜 : ⨆ a, 𝒜 a = ⊤) (hfin : {a | 𝒜 a ≠ ⊥}.Finite)
+    {f : Module.End R M} (hf : ∀ p, 𝒜 p ≤ (⨆ (q) (_ : p < q), 𝒜 q).comap f) :
+    IsNilpotent f := by
+  obtain ⟨n, hn⟩ := exists_iSup_le_ker_pow_of_le_comap_iSup_lt hfin hf
+  exact ⟨n, ker_eq_top.mp (top_le_iff.mp (h𝒜 ▸ hn))⟩
 
 /-- An endomorphism of nonzero degree for an exhaustive `ℤ`-grading with finitely many nonzero
 pieces is nilpotent. -/
@@ -85,3 +106,37 @@ theorem IsHomogeneous.isNilpotent (h𝒜 : ⨆ a, 𝒜 a = ⊤) (hfin : {a | �
       le_iSup₂_of_le (f := fun q (_ : p < q) ↦ 𝒜 q) (p + c) (by omega) le_rfl (hf.map_mem hx)
 
 end LinearMap
+
+namespace Submodule
+
+variable {R A : Type*} [Semiring R] [Semiring A] [Module R A] [IsScalarTower R A A]
+  {E : ℤ → Submodule R A}
+
+/-- **Elements of positive degree are nilpotent.** In a semiring with a `ℤ`-grading by
+submodules `E` that multiply as `E a * E b ≤ E (a + b)` and of which only finitely many are
+nonzero, every element of the sum of the pieces of positive degree is nilpotent: left
+multiplication by it strictly raises the degree, so one of its powers kills every piece, and in
+particular the element itself. The grading need not be exhaustive, and the scalars need not
+commute with `A`, so that `E` may for instance consist of left ideals. -/
+theorem isNilpotent_of_mem_iSup_pos (hmul : ∀ a b, E a * E b ≤ E (a + b))
+    (hfin : {a | E a ≠ ⊥}.Finite) {x : A} (hx : x ∈ ⨆ (k : ℤ) (_ : 0 < k), E k) :
+    IsNilpotent x := by
+  -- left multiplication by `x` is only additive, so view the pieces as additive submonoids
+  have hf (p : ℤ) : (E p).restrictScalars ℕ ≤
+      (⨆ (q) (_ : p < q), (E q).restrictScalars ℕ).comap (LinearMap.mulLeft ℕ x) := fun y hy ↦ by
+    simp only [mem_comap, ← restrictScalars_iSup, restrictScalars_mem,
+      LinearMap.mulLeft_apply] at hy ⊢
+    refine (?_ : (⨆ (k : ℤ) (_ : 0 < k), E k) * E p ≤ ⨆ (q) (_ : p < q), E q)
+      (mul_mem_mul hx hy)
+    simp only [iSup_mul]
+    exact iSup₂_le fun k hk ↦ (hmul k p).trans <|
+      le_iSup₂_of_le (f := fun q (_ : p < q) ↦ E q) (k + p) (by omega) le_rfl
+  obtain ⟨n, hn⟩ := LinearMap.exists_iSup_le_ker_pow_of_le_comap_iSup_lt
+    (by simpa only [ne_eq, restrictScalars_eq_bot_iff] using hfin) hf
+  have hx' := hn <| by
+    rw [← restrictScalars_iSup, restrictScalars_mem]
+    exact (iSup₂_le fun k _ ↦ le_iSup E k : ⨆ (k : ℤ) (_ : 0 < k), E k ≤ ⨆ a, E a) hx
+  rw [LinearMap.mem_ker, LinearMap.pow_mulLeft, LinearMap.mulLeft_apply, ← pow_succ] at hx'
+  exact ⟨n + 1, hx'⟩
+
+end Submodule

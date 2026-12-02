@@ -108,7 +108,7 @@ private theorem morseLevelPoint_comp_chain (hf : IsMorse 𝓘(ℝ, E) f)
     (fun j h ↦ hreg' i' ⟨x j, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc j)⟩ h.symm)
     (by rw [hx0]; exact (hc' i').2) (by rw [hxk]; exact (hc' i').1)
   obtain ⟨t, ht⟩ :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hxne j) (hz j) hlo hhi).exists
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hz j) hlo hhi).exists
   have h := hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hw (Or.inr ⟨j, t, rfl⟩)
   rw [ht] at h
   exact ⟨by rw [h, ht], j, t, h.symm⟩

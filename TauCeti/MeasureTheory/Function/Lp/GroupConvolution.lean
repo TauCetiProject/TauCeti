@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Function.Lp.Order
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Group.Convolution.Support
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -267,20 +268,16 @@ theorem convolutionL_toL1_ae_eq [CompleteSpace E] {h : G → 𝕜} {f : G → E}
       (hasCompactSupport_integral_of_inv_mul_mem μ hhs hfs hFsupp)
   refine (L1.integrable_coeFn _).ae_eq_of_forall_setIntegral_eq _ _ hint fun s _ _ => ?_
   -- Integration over `s` is a continuous linear functional on `L¹`.
-  let T : Lp E 1 μ →L[𝕜] E :=
-    (L1.integralCLM' (μ := μ.restrict s) 𝕜).comp (LpToLpRestrictCLM G E 𝕜 μ 1 s)
-  have hT (u : Lp E 1 μ) : T u = ∫ x in s, u x ∂μ := by
-    rw [ContinuousLinearMap.comp_apply, ← L1.integral_eq', L1.integral_eq_integral]
-    exact integral_congr_ae (LpToLpRestrictCLM_coeFn 𝕜 s u)
   have hL (y : G) : ∫ x in s, leftTranslation μ 1 𝕜 y (hfi.toL1 f) x ∂μ =
       ∫ x in s, f (y⁻¹ * x) ∂μ := by
     refine integral_congr_ae (ae_restrict_of_ae ?_)
     filter_upwards [coeFn_leftTranslation (𝕜 := 𝕜) y (hfi.toL1 f),
       (measurePreserving_mul_left μ y⁻¹).quasiMeasurePreserving.ae hfi.coeFn_toL1] with x h₁ h₂
     exact h₁.trans h₂
-  rw [← hT, convolutionL_toL1 hhi,
-    ← T.integral_comp_comm (integrable_smul_leftTranslation ENNReal.one_ne_top hhi _)]
-  simp_rw [map_smul, hT, hL, ← integral_smul]
+  rw [← L1.setIntegralCLM_apply (𝕜 := 𝕜), convolutionL_toL1 hhi,
+    ← (L1.setIntegralCLM (μ := μ) (E := E) 𝕜 s).integral_comp_comm
+      (integrable_smul_leftTranslation ENNReal.one_ne_top hhi _)]
+  simp_rw [map_smul, L1.setIntegralCLM_apply, hL, ← integral_smul]
   -- Fubini's theorem for the compactly supported continuous integrand `(y, x) ↦ F x y`.
   exact integral_integral_swap_of_hasCompactSupport (f := fun y x => F x y)
     (hFc.comp continuous_swap) (hFs.comp_homeomorph (Homeomorph.prodComm G G))

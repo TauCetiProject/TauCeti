@@ -14,12 +14,12 @@ public import TauCeti.Algebra.Algebra.Operations
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
-public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
@@ -43,14 +43,14 @@ setting `Xᵢ = 1` and the other coordinate to `X`, identifies it with the polyn
 the fraction `p / Xᵢⁿ` of a form `p` of degree `n` goes to `p` with `Xᵢ = 1`.
 Each chart `Spec R[X] ⟶ ℙ¹_R` is a schematically dense open immersion over any ring.
 The projective line `ℙ¹_R` is proper over `R`, as the Proj of the symmetric algebra of a finite
-module
-(`TauCeti.SymmetricAlgebra.instIsProperOver`), and smooth of relative dimension one over `R`, since
-each chart is the affine line `Spec R[X]`; it is integral when `R` is a domain, and its local
-rings are regular when `R` is a regular ring. Its formation commutes with every change of base
-ring `R → S`: `ℙ¹_S` is the fibre product `ℙ¹_R ×_{Spec R} Spec S`, and each chart `Spec S[X]` of
-`ℙ¹_S` is the preimage of the corresponding chart `Spec R[X]` of `ℙ¹_R`. Over a domain, its function
-field is the fraction field `R(X)` of the ring `R[X]` of functions on the chart `D₊(X₀)`, the
-function `X₁ / X₀` on that chart going to `X`.
+module (`TauCeti.SymmetricAlgebra.instIsProperOver`), and smooth of relative dimension one over
+`R`, as the case `n = 1` of the smoothness of `ℙⁿ_R`
+(`TauCeti.SymmetricAlgebra.instSmoothOfRelativeDimensionOverFin`); it is integral when `R` is a
+domain, and its local rings are regular when `R` is a regular ring. Its formation commutes with
+every change of base ring `R → S`: `ℙ¹_S` is the fibre product `ℙ¹_R ×_{Spec R} Spec S`, and each
+chart `Spec S[X]` of `ℙ¹_S` is the preimage of the corresponding chart `Spec R[X]` of `ℙ¹_R`.
+Over a domain, its function field is the fraction field `R(X)` of the ring `R[X]` of functions on
+the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
 
 ## Main definitions
 
@@ -107,9 +107,6 @@ function `X₁ / X₀` on that chart going to `X`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isIntegral`: `ℙ¹_R` is integral over a domain.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isRegularLocalRing_stalk`: its local rings are
   regular over a regular ring.
-* `TauCeti.AlgebraicGeometry.projectiveLine.smoothOfRelativeDimension`: `ℙ¹_R` is smooth of
-  relative dimension one over `Spec R`, so in particular it is smooth
-  (`TauCeti.AlgebraicGeometry.projectiveLine.smooth`) and locally of finite presentation.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isPullback_baseChangeProjection`: `ℙ¹_S` is the base
   change of `ℙ¹_R` along `Spec S ⟶ Spec R`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isPullback_polynomialChartι_baseChangeProjection`:
@@ -281,20 +278,40 @@ theorem exists_eq_coord_pow_mul_add_coord_pow_mul_add {m k l : ℕ} (hk : k = l 
     rw [LinearMap.mulLeft_apply, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
     ring
 
+/-- The homogeneous coordinate `Xᵢ` is the symmetric algebra image of the `i`-th standard basis
+vector. -/
+private theorem coord_eq_ι_basisFun (i : Fin 2) :
+    coord R i = _root_.SymmetricAlgebra.ι R (Fin 2 → R) (Pi.basisFun R (Fin 2) i) := by
+  rw [Pi.basisFun_apply, coord]
+
+/-- The polynomial ring `R[Xⱼ : j ≠ i]` in the single variable `X_{i.rev}` is `R[X]`. -/
+private noncomputable def mvPolynomialEquiv (i : Fin 2) :
+    MvPolynomial {j : Fin 2 // j ≠ i} R ≃ₐ[R] R[X] :=
+  -- `i.rev` is the only element of `Fin 2` other than `i`
+  letI : Unique {j : Fin 2 // j ≠ i} :=
+    ⟨⟨⟨i.rev, by fin_cases i <;> decide⟩⟩, by revert i; decide⟩
+  MvPolynomial.uniqueAlgEquiv R _
+
 /-- **Dehomogenization** at `Xᵢ`: the `R`-algebra map `R[X₀, X₁] → R[X]` setting `Xᵢ = 1` and the
-other homogeneous coordinate to `X`. -/
+other homogeneous coordinate to `X`. It is the dehomogenization
+`Module.Basis.symmetricAlgebraDehomogenize` at the standard basis vector `eᵢ`, with its single
+variable `X_{i.rev}` renamed `X`. -/
 noncomputable def dehomogenize (i : Fin 2) : _root_.SymmetricAlgebra R (Fin 2 → R) →ₐ[R] R[X] :=
-  _root_.SymmetricAlgebra.lift ((Pi.basisFun R (Fin 2)).constr R fun j ↦ if j = i then 1 else X)
+  (mvPolynomialEquiv R i).toAlgHom.comp ((Pi.basisFun R (Fin 2)).symmetricAlgebraDehomogenize i)
 
 /-- Dehomogenization at `Xᵢ` sends `Xᵢ` to `1`. -/
 @[simp]
 theorem dehomogenize_coord_self (i : Fin 2) : dehomogenize R i (coord R i) = 1 := by
-  fin_cases i <;> simp [dehomogenize, coord]
+  rw [dehomogenize, AlgHom.comp_apply, coord_eq_ι_basisFun,
+    Module.Basis.symmetricAlgebraDehomogenize_ι_self, map_one]
 
 /-- Dehomogenization at `Xᵢ` sends the other homogeneous coordinate to `X`. -/
 @[simp]
 theorem dehomogenize_coord_rev (i : Fin 2) : dehomogenize R i (coord R i.rev) = X := by
-  fin_cases i <;> simp [dehomogenize, coord]
+  have h := (Pi.basisFun R (Fin 2)).symmetricAlgebraDehomogenize_ι i
+    ⟨i.rev, by fin_cases i <;> decide⟩
+  rw [dehomogenize, AlgHom.comp_apply, coord_eq_ι_basisFun, h]
+  simp [mvPolynomialEquiv]
 
 /-- Dehomogenizing a form of degree `j` gives a polynomial of degree at most `j`. -/
 theorem natDegree_dehomogenize_le (i : Fin 2) {j : ℕ} {p : _root_.SymmetricAlgebra R (Fin 2 → R)}
@@ -315,69 +332,20 @@ theorem natDegree_dehomogenize_le (i : Fin 2) {j : ℕ} {p : _root_.SymmetricAlg
 
 /-! ### The standard affine charts -/
 
-/-- Dehomogenization inverts `Xᵢ`, so it induces a map out of the chart ring
-`R[X₀, X₁]_(Xᵢ)`. -/
-private theorem isUnit_dehomogenize_coord (i : Fin 2) : IsUnit (dehomogenize R i (coord R i)) := by
-  simp
-
-/-- The map `R[X₀, X₁]_(Xᵢ) → R[X]`, `p / Xᵢⁿ ↦ p(Xᵢ = 1)`, induced by dehomogenization. -/
-private noncomputable def awayToPolynomial (i : Fin 2) : Away 𝒜 (coord R i) →ₐ[R] R[X] where
-  __ := Away.lift 𝒜 (dehomogenize R i).toRingHom (isUnit_dehomogenize_coord R i)
-  commutes' c := by
-    rw [HomogeneousLocalization.algebraMap_eq_comp, RingHom.comp_apply,
-      ← HomogeneousLocalization.algebraMap_eq]
-    -- the constants of the chart ring are the fractions `c / Xᵢ⁰`
-    exact (Away.lift_algebraMap _ _ _).trans (by simp)
-
-private theorem awayToPolynomial_mk (i : Fin 2) {n : ℕ}
-    {a : _root_.SymmetricAlgebra R (Fin 2 → R)} (ha : a ∈ 𝒜 (n • 1)) :
-    awayToPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a := by
-  simp [awayToPolynomial]
-
-/-- The map `R[X] → R[X₀, X₁]_(Xᵢ)` sending `X` to the other coordinate over `Xᵢ`. -/
-private noncomputable def polynomialToAway (i : Fin 2) : R[X] →ₐ[R] Away 𝒜 (coord R i) :=
-  aeval (Away.mk 𝒜 (coord_mem R i) 1 (coord R i.rev) (by simpa using coord_mem R i.rev))
-
-/-- Rehomogenizing the dehomogenization of a form `a` of degree `n` gives back `a / Xᵢⁿ`, read in
-the localization away from `Xᵢ`. Both sides are algebra maps of `a` agreeing, up to the factor
-`Xᵢ⁻¹`, on the linear forms. -/
-private theorem val_polynomialToAway_dehomogenize (i : Fin 2) {n : ℕ}
-    {a : _root_.SymmetricAlgebra R (Fin 2 → R)} (ha : a ∈ 𝒜 n) :
-    (polynomialToAway R i (dehomogenize R i a)).val =
-      IsLocalization.Away.invSelf (coord R i) ^ n *
-        algebraMap _ (Localization.Away (coord R i)) a := by
-  let f := IsScalarTower.toAlgHom R (_root_.SymmetricAlgebra R (Fin 2 → R))
-    (Localization.Away (coord R i))
-  let g := (IsScalarTower.toAlgHom R (Away 𝒜 (coord R i)) (Localization.Away (coord R i))).comp
-    ((polynomialToAway R i).comp (dehomogenize R i))
-  refine AlgHom.apply_eq_pow_mul_of_forall_ι_eq f g _ (fun m ↦ ?_) ha
-  have h1 := TauCeti.Localization.mk'_pow_eq_invSelf_pow_mul (S := Localization.Away (coord R i))
-    (coord R i.rev) (coord R i) 1
-  simp only [g, f, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
-    ι_eq_smul_coord_add_smul_coord R i m, map_add, map_smul, dehomogenize_coord_self,
-    dehomogenize_coord_rev, polynomialToAway, aeval_X, map_one]
-  rw [HomogeneousLocalization.algebraMap_apply, Away.val_mk, Localization.mk_eq_mk', h1, pow_one,
-    mul_add, mul_smul_comm, mul_smul_comm, mul_comm _ (algebraMap _ _ (coord R i)),
-    IsLocalization.Away.mul_invSelf]
-
 /-- **The chart ring of `D₊(Xᵢ)` is a polynomial ring**: dehomogenization identifies the
-degree-zero part `R[X₀, X₁]_(Xᵢ)` of the localization away from `Xᵢ` with `R[X]`. -/
+degree-zero part `R[X₀, X₁]_(Xᵢ)` of the localization away from `Xᵢ` with `R[X]`. This is the
+chart isomorphism `Module.Basis.symmetricAlgebraAwayEquiv` at the standard basis vector `eᵢ`, with
+its single variable renamed `X`. -/
 noncomputable def awayEquivPolynomial (i : Fin 2) : Away 𝒜 (coord R i) ≃ₐ[R] R[X] :=
-  AlgEquiv.ofAlgHom (awayToPolynomial R i) (polynomialToAway R i)
-    (Polynomial.algHom_ext (by simp [polynomialToAway, awayToPolynomial_mk]))
-    (AlgHom.ext fun z ↦ by
-      obtain ⟨n, a, ha, rfl⟩ := Away.mk_surjective 𝒜 (coord_mem R i) z
-      apply HomogeneousLocalization.val_injective
-      simp only [AlgHom.comp_apply, awayToPolynomial_mk, AlgHom.id_apply, Away.val_mk]
-      rw [val_polynomialToAway_dehomogenize R i (by simpa using ha), Localization.mk_eq_mk',
-        TauCeti.Localization.mk'_pow_eq_invSelf_pow_mul])
+  ((Away.equivOfEq 𝒜 (coord_eq_ι_basisFun R i)).trans
+    ((Pi.basisFun R (Fin 2)).symmetricAlgebraAwayEquiv i)).trans (mvPolynomialEquiv R i)
 
 /-- The chart isomorphism sends `p / Xᵢⁿ` to the dehomogenization of `p`. -/
 @[simp]
 theorem awayEquivPolynomial_mk (i : Fin 2) {n : ℕ} {a : _root_.SymmetricAlgebra R (Fin 2 → R)}
     (ha : a ∈ 𝒜 (n • 1)) :
-    awayEquivPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a :=
-  awayToPolynomial_mk R i ha
+    awayEquivPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a := by
+  simp [awayEquivPolynomial, dehomogenize]
 
 /-- **Dehomogenization is injective on forms of a fixed degree**: a form of degree `j` vanishes
 once it does after setting `Xᵢ = 1`. -/
@@ -418,8 +386,8 @@ theorem eq_zero_of_coord_pow_mul_eq {m k k' j' : ℕ} (hk' : j' + m + 2 = k')
 @[simp]
 theorem awayEquivPolynomial_symm_X (i : Fin 2) :
     (awayEquivPolynomial R i).symm X =
-      Away.mk 𝒜 (coord_mem R i) 1 (coord R i.rev) (by simpa using coord_mem R i.rev) :=
-  aeval_X _
+      Away.mk 𝒜 (coord_mem R i) 1 (coord R i.rev) (by simpa using coord_mem R i.rev) := by
+  rw [AlgEquiv.symm_apply_eq, awayEquivPolynomial_mk, dehomogenize_coord_rev]
 
 /-- The open immersion of the standard affine chart `D₊(Xᵢ) = Spec R[X₀, X₁]_(Xᵢ)` into the
 projective line. -/
@@ -764,20 +732,7 @@ theorem chartSectionsEquiv_awayToSection (i : Fin 2) (a : Away 𝒜 (coord R i))
       ← CommRingCat.comp_apply (Proj.awayToSection 𝒜 _), h, Iso.inv_hom_id_apply]
     rw [← image_awayι_top]
     exact (Scheme.Hom.preimage_image_eq _ _).ge
-  -- `awayToSection` is invertible, and a left inverse is `awayι` followed by `Γ(Spec -) ≅ -`
-  intro e
-  have := (Proj.basicOpenIsoAway 𝒜 _ (coord_mem R i) one_pos).isIso_hom
-  rw [Proj.basicOpenIsoAway_hom] at this
-  rw [← IsIso.eq_inv_comp, Iso.eq_comp_inv]
-  refine IsIso.eq_inv_of_inv_hom_id ?_
-  rw [← cancel_mono (Proj.basicOpen 𝒜 (coord R i)).topIso.inv]
-  simp only [Category.assoc, Category.id_comp]
-  rw [← Proj.basicOpenToSpec_app_top, ← Proj.basicOpenIsoSpec_hom 𝒜 _ (coord_mem R i) one_pos,
-    Scheme.Hom.app_eq_appLE]
-  -- composing the chart with `D₊(Xᵢ) ≅ Spec R[X₀, X₁]_(Xᵢ)` gives the inclusion of `D₊(Xᵢ)`
-  refine (Scheme.Hom.appLE_comp_appLE _ (awayι R i) _ ⊤ _ e le_rfl).trans ?_
-  simp only [awayι, Proj.awayι, Iso.hom_inv_id_assoc]
-  rfl
+  exact fun _ ↦ Proj.awayToSection_comp_awayι_appLE (coord_mem R i) one_pos
 
 /-- On the chart `D₊(Xᵢ)`, the functions on `Spec R` pulled back along the structure morphism are
 the fractions `c / 1` of the constants. -/
@@ -828,41 +783,6 @@ theorem val_map_baseRingToGlobalSections (r : R) (U : (projectiveLine R).Opens) 
     IsScalarTower.algebraMap_apply _ _ _ r
   rw [HomogeneousLocalization.val_algebraMap, hR, hR]
   exact IsLocalization.map_eq _ _
-
-/-! ### Smoothness -/
-
-/-- The chart ring `R[X₀, X₁]_(Xᵢ)` is standard smooth of relative dimension one over `R`: it is
-the polynomial ring `R[X]` (`awayEquivPolynomial`). -/
-instance isStandardSmoothOfRelativeDimension_away (i : Fin 2) :
-    Algebra.IsStandardSmoothOfRelativeDimension 1 R (Away 𝒜 (coord R i)) := by
-  have := Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial R PUnit.{u + 1}
-  rw [Nat.card_unique] at this
-  exact .of_algEquiv 1
-    ((MvPolynomial.uniqueAlgEquiv (R := R) PUnit.{u + 1}).trans (awayEquivPolynomial R i).symm)
-
-/-- On the chart `D₊(Xᵢ)`, the structure morphism of the projective line is smooth of relative
-dimension one. -/
-theorem smoothOfRelativeDimension_awayι (i : Fin 2) :
-    SmoothOfRelativeDimension 1 (awayι R i ≫ (projectiveLine R ↘ Spec (.of R))) := by
-  rw [awayι_over, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1)]
-  exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
-    ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap 1).mpr inferInstance)
-
-/-- **The projective line is smooth of relative dimension one** over `Spec R`: it is covered by
-the two charts `D₊(Xᵢ)`, each of which is the affine line `Spec R[X]` over `Spec R`. -/
-instance smoothOfRelativeDimension :
-    SmoothOfRelativeDimension 1 (projectiveLine R ↘ Spec (.of R)) := by
-  let 𝒰 : (projectiveLine R).OpenCover :=
-    Scheme.Cover.mkOfCovers (Fin 2) _ (awayι R) (exists_eq_awayι R)
-  have (i : 𝒰.I₀) : IsAffine (𝒰.X i) := inferInstanceAs (IsAffine (Spec _))
-  exact HasRingHomProperty.of_source_openCover (P := @SmoothOfRelativeDimension 1) 𝒰
-    fun i ↦ (HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension 1)).mp
-      (smoothOfRelativeDimension_awayι R i)
-
-/-- The projective line is smooth over `Spec R`; in particular it is locally of finite
-presentation over `Spec R`. -/
-instance smooth : Smooth (projectiveLine R ↘ Spec (.of R)) :=
-  SmoothOfRelativeDimension.smooth 1 _
 
 /-! ### Base change -/
 
@@ -1236,6 +1156,26 @@ lemma polynomialPoint_zero :
   have h : Polynomial.eval₂RingHom (RingHom.id R) (0 : R) = Polynomial.evalRingHom 0 := by
     ext <;> simp
   rw [h]
+
+/-- A polynomial chart point lies in its own chart. -/
+@[simp↓]
+lemma polynomialPoint_mem_range_polynomialChartι (f : R →+* A) (i : Fin 2) (a : A)
+    (x : Spec (.of A)) : polynomialPoint R f i a x ∈ Set.range (polynomialChartι R i) := by
+  rw [polynomialPoint_def, Scheme.Hom.comp_apply]
+  exact ⟨_, rfl⟩
+
+/-- The point with normalized coordinate `a` in the chart `D₊(Xᵢ)` lies, at `x`, in the other
+chart `D₊(Xⱼ)` exactly when `a` does not vanish at `x`. -/
+@[simp↓]
+lemma polynomialPoint_mem_range_polynomialChartι_iff_of_ne (f : R →+* A) {i j : Fin 2}
+    (hij : i ≠ j) (a : A) (x : Spec (.of A)) :
+    polynomialPoint R f i a x ∈ Set.range (polynomialChartι R j) ↔ a ∉ x.asIdeal := by
+  obtain rfl : j = i.rev := by revert i j; decide
+  -- `comap_asIdeal` is instantiated explicitly because `x` is a point of `Spec`, whose carrier
+  -- is only definitionally `PrimeSpectrum`, so the bare pattern does not match.
+  rw [polynomialPoint_def, Scheme.Hom.comp_apply, polynomialChartι_mem_range_iff, Spec.map_apply,
+    CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal (eval₂RingHom f a) x, Ideal.mem_comap,
+    coe_eval₂RingHom, eval₂_X]
 
 /-- The native projective line, regarded as an object of the category over `Spec R`. -/
 noncomputable abbrev toOver : Over (Spec (.of R)) :=

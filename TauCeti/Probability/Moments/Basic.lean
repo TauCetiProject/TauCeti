@@ -26,6 +26,10 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   moment-generating function of any real-valued statistic equals `1` at zero.
 * `TauCeti.isFiniteMeasure_of_zero_mem_integrableExpSet`: a measure with an exponential moment at
   `0` is finite.
+* `ProbabilityTheory.HasLaw.mgf_eq`: a moment-generating function can be computed on the law of a
+  random variable.
+* `ProbabilityTheory.HasLaw.cgf_eq`: a cumulant-generating function can be computed on the law of a
+  random variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
 * `TauCeti.mgf_lt_one_of_nonneg_of_neg`: under a probability measure, the moment-generating
@@ -65,6 +69,16 @@ open MeasureTheory ProbabilityTheory
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- A random variable with a given law has the same moment-generating function as that law. -/
+theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
+    mgf X μ t = mgf id ν t := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
+
+/-- A random variable with a given law has the same cumulant-generating function as that law. -/
+theorem _root_.ProbabilityTheory.HasLaw.cgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
+    cgf X μ t = cgf id ν t := by
+  rw [cgf, cgf, hX.mgf_eq]
 
 /-- A measure is a probability measure if the moment-generating function of any real-valued
 statistic equals `1` at zero. -/

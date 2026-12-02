@@ -46,9 +46,12 @@ makes its section an epimorphism as well (`CategoryTheory.IsIso.of_epi_section`)
 * `TauCeti.IsEssentialEpi`: `π` is an epimorphism, and every morphism into its source whose
   composite with `π` is an epimorphism is already one. An essential epimorphism from a projective
   object is a projective cover.
+* `TauCeti.HasProjectiveCover`: an object admits a projective cover.
 
 ## Main results
 
+* `TauCeti.isEssentialEpi_iff_right_minimal`: an epimorphism from a projective object is
+  essential precisely when every endomorphism of its source fixing it is invertible.
 * `TauCeti.IsEssentialEpi.isIso_of_isSplitEpi`: an essential epimorphism that splits is an
   isomorphism; hence `TauCeti.IsEssentialEpi.isIso_of_projective_target`, a projective object is
   its own projective cover.
@@ -81,6 +84,8 @@ same reason.
   Algebras, Vol. 1*, LMS Student Texts 65, CUP (2006), I.5.
 * F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., Springer GTM 13
   (1992), §17.
+* H. Krause, *Krull-Schmidt categories and projective covers*, Expo. Math. 33 (2015),
+  535–549, Lemma 3.4.
 -/
 
 public section
@@ -106,6 +111,16 @@ structure IsEssentialEpi {P M : C} (π : P ⟶ M) : Prop where
   epi : Epi π
   /-- A morphism into the source is an epimorphism as soon as its composite with `π` is one. -/
   epi_of_epi_comp {X : C} (g : X ⟶ P) : Epi (g ≫ π) → Epi g
+
+/-- An object has a projective cover if it admits an essential epimorphism from a
+projective object. -/
+def HasProjectiveCover (M : C) : Prop :=
+  ∃ (P : C) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π
+
+/-- A projective cover is an essential epimorphism with projective source. -/
+theorem hasProjectiveCover_iff (M : C) :
+    HasProjectiveCover M ↔ ∃ (P : C) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π :=
+  (Iff.rfl)
 
 /-- An isomorphism is an essential epimorphism: composing with it changes nothing. -/
 theorem isEssentialEpi_of_isIso {P M : C} (f : P ⟶ M) [IsIso f] : IsEssentialEpi f where
@@ -173,5 +188,15 @@ theorem exists_comp_eq_and_isSplitEpi {P M : C} [Projective P] {π : P ⟶ M}
   exact ⟨_, hcomp, .mk' ⟨Projective.factorThru (𝟙 P) _, Projective.factorThru_comp _ _⟩⟩
 
 end IsEssentialEpi
+
+/-- An epimorphism from a projective object is essential precisely when it is right minimal:
+every endomorphism of its source that fixes it is invertible. -/
+theorem isEssentialEpi_iff_right_minimal {P M : C} [Projective P] (π : P ⟶ M) [Epi π] :
+    IsEssentialEpi π ↔ ∀ u : P ⟶ P, u ≫ π = π → IsIso u := by
+  refine ⟨fun h _ hu ↦ h.isIso_of_comp_eq h hu, fun h ↦ ⟨inferInstance, ?_⟩⟩
+  intro X g hg
+  obtain ⟨s, hs⟩ := Projective.factors π (g ≫ π)
+  have : IsIso (s ≫ g) := h _ (by simpa only [Category.assoc] using hs)
+  exact epi_of_epi s g
 
 end TauCeti

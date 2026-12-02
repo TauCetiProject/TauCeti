@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Contact covectors
@@ -320,11 +321,9 @@ theorem separatingLeft_symplectizationForm_iff :
     refine ⟨ha, fun v hv ↦ ?_⟩
     -- `B v` vanishes on `ker a`, so it is a multiple `c • a`, and `(-c, v)` is orthogonal to
     -- everything.
-    have hspan : B v ∈ Submodule.span K (Set.range fun _ : Unit ↦ a) :=
-      mem_span_of_iInf_ker_le_ker fun w hw ↦ LinearMap.mem_ker.2 <| by
-        simpa using hv ⟨w, (Submodule.mem_iInf _).1 hw ()⟩
-    rw [Set.range_const] at hspan
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hspan
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
+      (Module.Dual.mem_span_singleton_of_ker_le_ker fun w hw ↦ LinearMap.mem_ker.2 <| by
+        simpa using hv ⟨w, hw⟩)
     have h0 := h (-c, v) fun y ↦ by
       simp only [symplectizationForm_apply, LinearMap.mem_ker.1 v.property, ← hc,
           LinearMap.smul_apply,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
@@ -93,5 +94,21 @@ instance preservesFiniteColimits_ι [HasCokernels C] [P.IsClosedUnderCokernels] 
   Functor.preservesFiniteColimits_of_preservesCokernels P.ι
 
 end ExactInclusion
+
+/-- Closure under finite coproducts and cokernels implies closure under finite colimits. -/
+theorem isClosedUnderFiniteColimits_of_isClosedUnderCokernels
+    {C : Type*} [Category* C] [Preadditive C] [HasFiniteCoproducts C] [HasCokernels C]
+    (P : ObjectProperty C) [P.IsClosedUnderFiniteCoproducts] [P.IsClosedUnderCokernels] :
+    P.IsClosedUnderFiniteColimits where
+  isClosedUnderColimitsOfShape J _ _ := by
+    let : HasBinaryBiproducts P.FullSubcategory := .of_hasBinaryCoproducts
+    let : HasCoequalizers P.FullSubcategory := Preadditive.hasCoequalizers_of_hasCokernels
+    let : HasFiniteColimits P.FullSubcategory :=
+      hasFiniteColimits_of_hasCoequalizers_and_finite_coproducts
+    have := P.preservesCokernels_ι
+    have := Functor.preservesCoequalizers_of_preservesCokernels P.ι
+    have : PreservesFiniteCoproducts P.ι := ⟨fun _ ↦ inferInstance⟩
+    have := preservesFiniteColimits_of_preservesCoequalizers_and_finiteCoproducts P.ι
+    exact P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι J
 
 end CategoryTheory.ObjectProperty

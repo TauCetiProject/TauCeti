@@ -80,6 +80,33 @@ theorem le_rect_iff {μ : YoungDiagram} {d m : ℕ} :
     exact mem_rect.mpr ⟨(lt_colLen_zero_of_mem hc).trans_le hd,
       (hrow.trans_le (μ.rowLen_anti 0 c.1 c.1.zero_le)).trans_le hm⟩
 
+/-- Diagrams in a one-row rectangle are indexed by their number of cells. -/
+def rectOneEquivFin (m : ℕ) : Set.Iic (rect 1 m) ≃ Fin (m + 1) where
+  toFun μ := ⟨μ.val.card, by
+    rw [card_eq_rowLen_of_colLen_le_one (le_rect_iff.mp μ.property).1]
+    have := (le_rect_iff.mp μ.property).2
+    omega⟩
+  invFun i := ⟨rect 1 i.val, le_rect_iff.mpr
+    ⟨by simp [colLen_rect]; split_ifs <;> omega,
+      by simp [rowLen_rect]; omega⟩⟩
+  left_inv μ := by
+    apply Subtype.ext
+    apply rowLen_injective
+    funext j
+    have hrow := (le_rect_iff.mp μ.property).1
+    by_cases hj : j = 0
+    · subst j
+      simp [card_eq_rowLen_of_colLen_le_one hrow]
+    · rw [rowLen_rect, ite_eq_right (by omega),
+        rowLen_eq_zero_iff.mpr (by omega : μ.val.colLen 0 ≤ j)]
+  right_inv i := by apply Fin.ext; simp
+
+@[simp] theorem rectOneEquivFin_apply_val (m : ℕ) (μ : Set.Iic (rect 1 m)) :
+    (rectOneEquivFin m μ).val = μ.val.card := (rfl)
+
+@[simp] theorem rectOneEquivFin_symm_apply_val (m : ℕ) (i : Fin (m + 1)) :
+    ((rectOneEquivFin m).symm i).val = rect 1 i.val := (rfl)
+
 end YoungDiagram
 
 namespace TauCeti.BoundedSSYT

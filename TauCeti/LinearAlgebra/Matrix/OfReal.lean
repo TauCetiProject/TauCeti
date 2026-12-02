@@ -38,6 +38,8 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
+* `Matrix.det_ne_zero_of_forall_eq_mul_ofReal`: a nonzero complex multiple of a real matrix with
+  nonzero determinant has nonzero determinant.
 * `Matrix.map_re_conjTranspose_mul_self_mul_map_ofReal`: the real Gram matrix of `M N` for a real
   matrix `N` is `Nᵀ Re (Mᴴ M) N`.
 * `Matrix.map_im_conjTranspose_mul_self_mul_map_ofReal`: likewise, the imaginary part of the Gram
@@ -122,6 +124,14 @@ theorem isUnit_map_ofReal_iff [Fintype n] [DecidableEq n] {M : Matrix n n ℝ} :
 theorem det_map_ofReal [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) :
     (M.map ((↑) : ℝ → ℂ)).det = M.det :=
   (Complex.ofRealHom.map_det M).symm
+
+/-- A complex matrix whose entries are `c ≠ 0` times those of a real matrix with nonzero
+determinant has nonzero determinant. -/
+theorem det_ne_zero_of_forall_eq_mul_ofReal [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+    {B : Matrix n n ℝ} {c : ℂ} (hc : c ≠ 0) (h : ∀ i j, A i j = c * B i j) (hB : B.det ≠ 0) :
+    A.det ≠ 0 := by
+  rw [show A = c • B.map ((↑) : ℝ → ℂ) from ext fun i j ↦ by simp [h], det_smul, det_map_ofReal]
+  exact mul_ne_zero (pow_ne_zero _ hc) (Complex.ofReal_ne_zero.2 hB)
 
 /-- The real Gram matrix `Re ((M N)ᴴ (M N))` of the columns of `M N`, for a real matrix `N`, is
 `Nᵀ Re (Mᴴ M) N`. -/

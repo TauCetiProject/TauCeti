@@ -36,18 +36,22 @@ Mathlib's instances make the factorization `V → Γ_f` quasi-compact and domina
 that `Γ_f` is supported on the closure of the image of `V`, and Tau Ceti's
 `Scheme.Hom.isIntegral_image` (same file) gives that `Γ_f` is integral when `X` is integral.
 
-For `W` reduced, a morphism from an open of `W` into `X × Y` whose restriction to a dense open of
-`W` is `γ_f` after some morphism has its scheme-theoretic image inside `Γ_f`
-(`AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le_of_homOfLE_comp_eq`), since kernels can
-be compared on a dense open (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq`). In
-particular, for `X` reduced and `Y` separated, a morphism into `X × Y` which, on a dense open
-`U ⊆ X`, is the graph of the restriction of `f` to `U` has its image inside `Γ_f`
-(`AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le`), as the representative of `f` is the
-restriction of `toPartialMap` (`AlgebraicGeometry.Scheme.RationalMap.representative_hom_eq`).
+A morphism `a : U ⟶ X × Y` such that `i ≫ a` is `γ_f` after some morphism, for a
+scheme-theoretically dominant `i : V ⟶ U` (for instance the inclusion of an open dense in a reduced
+open `U`), has its scheme-theoretic image inside `Γ_f`
+(`AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le_of_comp_eq`), since kernels can be compared
+along a scheme-theoretically dominant morphism
+(`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq`). In particular, let `r` be any partial map
+representing `f` and `U ⊆ X` a reduced open contained in the domain of `r`. A morphism with source
+`U` that is the graph of the restriction of `r` to all of `U` has its image inside `Γ_f`
+(`AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le`): its restriction to `U ∩ W`, for a
+dense open `W` on which `r` and the representative of `f` agree, factors through `γ_f`, and
+`U ∩ W` is dense in `U`.
 
-For `X` reduced, `Γ_f` does not depend on the representative: the graph of any partial map
-representing `f` has the same kernel as `γ_f`. If moreover `Y` is separated and `f` is a rational
-map over a separated base `S`, then `γ_f` factors through the closed subscheme `X ×_S Y` of
+When `X` is reduced, or more generally when the domains of the representative and of a partial map
+`g` representing `f` are, `Γ_f` does not depend on the representative: the graph of `g` has the
+same kernel as `γ_f`. For `X` reduced, `Y` separated and `f` a rational map over a separated base
+`S`, `γ_f` factors through the closed subscheme `X ×_S Y` of
 `X × Y`, and `Γ_f` is the graph closure over `S` of the representative of `f` on its domain of
 definition. The graph closure API then gives the properties of the first projection: `π_1` is
 proper when `Y` is proper over `S`, an isomorphism over the domain of definition of `f` when the
@@ -78,10 +82,12 @@ Noetherian and `Y` separated, so all the hypotheses above hold.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le_of_homOfLE_comp_eq`: a morphism which,
-  on a dense open, is `γ_f` after some morphism has its image inside `Γ_f`.
-* `AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le`: a morphism agreeing on a dense open
-  with the graph of the restriction of `f` has its image inside `Γ_f`.
+* `AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le_of_comp_eq`: a morphism which, after a
+  scheme-theoretically dominant morphism into its source, is `γ_f` after some morphism has its
+  image inside `Γ_f`.
+* `AlgebraicGeometry.Scheme.RationalMap.ker_graphLift_le`: for a partial map `r` representing `f`
+  and a reduced open `U` contained in the domain of `r`, a morphism with source `U` that is the
+  graph of the restriction of `r` to all of `U` has its image inside `Γ_f`.
 * `AlgebraicGeometry.Scheme.RationalMap.isIntegral_graph`: the graph of a rational map out of an
   integral scheme is integral when `γ_f` is quasi-compact, for instance when `X` is Noetherian.
 * `AlgebraicGeometry.Scheme.RationalMap.ker_opensGraph_eq_ker_graphLift`: independence of the
@@ -178,24 +184,22 @@ instance isIntegral_graph [IsIntegral X] [QuasiCompact (graphLift f)] : IsIntegr
 theorem ker_graphι : (graphι f).ker = (graphLift f).ker := by
   rw [graphι, Hom.imageι, IdealSheafData.ker_subschemeι]
 
-section Representative
-
-variable [IsReduced X]
-
-/-- **Independence of the representative.** For `X` reduced, the graph of every partial map `g`
-representing `f` has the same kernel as `γ_f`, so the same scheme-theoretic image `Γ_f`. -/
-theorem ker_opensGraph_eq_ker_graphLift (g : X.PartialMap Y) (hg : g.toRationalMap = f) :
+/-- **Independence of the representative.** If the domains of a partial map `g` representing `f`
+and of the representative of `f` are reduced (for instance if `X` is), the graph of `g` has the
+same kernel as `γ_f`, so the same scheme-theoretic image `Γ_f`. -/
+theorem ker_opensGraph_eq_ker_graphLift (g : X.PartialMap Y) [IsReduced g.domain]
+    [IsReduced f.representative.domain] (hg : g.toRationalMap = f) :
     (opensGraph (terminal.from X) (terminal.from Y) g.domain g.hom
       (terminal.hom_ext _ _)).ker = (graphLift f).ker := by
   -- `g` and the representative of `f` agree on a dense open `W`, and restricting a graph to a
-  -- dense open does not change its kernel
+  -- dense open of a reduced open does not change its kernel
   obtain ⟨W, hW, hWg, hWf, e⟩ :=
     PartialMap.toRationalMap_eq_iff.mp (hg.trans f.toRationalMap_representative.symm)
-  rw [graphLift, ← ker_opensGraph_homOfLE_comp hW hWg, ← ker_opensGraph_homOfLE_comp hW hWf]
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE (fun x _ ↦ hW x) hWg
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE (fun x _ ↦ hW x) hWf
+  rw [graphLift, ← ker_opensGraph_homOfLE_comp hWg, ← ker_opensGraph_homOfLE_comp hWf]
   rw [PartialMap.restrict_hom, PartialMap.restrict_hom] at e
   congr 2
-
-end Representative
 
 section Base
 
@@ -407,30 +411,37 @@ theorem graph_isIntegral_and_projections {K : Type u} [Field K] (sX : X ⟶ Spec
   exact ⟨inferInstance, topologicalKrullDim_graph f sX sY, isProper_graphFst f sX sY,
     inferInstance, fun _ ↦ (surjective_graphSnd f sX sY).surj⟩
 
-/-- For `X` reduced, let `a : U ⟶ Y × T` be a morphism out of an open `U ⊆ X` whose restriction
-to a dense open `V ⊆ U` is `γ_h` after some `m : V ⟶ V_h`, where `(V_h, g)` is the representative
-of `h : Y ⤏ T`. Then `a` has kernel containing that of `γ_h`: its image lies in the graph `Γ_h`. -/
-theorem ker_graphLift_le_of_homOfLE_comp_eq {X Y T : Scheme.{u}} [IsReduced X] (h : Y ⤏ T)
-    {U V : X.Opens} (hV : Dense (V : Set X)) (hVU : V ≤ U)
-    (a : U.toScheme ⟶ pullback (terminal.from Y) (terminal.from T))
-    (m : V.toScheme ⟶ h.representative.domain)
-    (hfst : X.homOfLE hVU ≫ a ≫ pullback.fst _ _ = m ≫ h.representative.domain.ι)
-    (hsnd : X.homOfLE hVU ≫ a ≫ pullback.snd _ _ = m ≫ h.representative.hom) :
+/-- Let `a : U ⟶ Y × T` be a morphism such that `i ≫ a` is `γ_h` after some `m : V ⟶ V_h`, for
+a scheme-theoretically dominant `i : V ⟶ U`, where `(V_h, g)` is the representative of
+`h : Y ⤏ T`. Then `a` has kernel containing that of `γ_h`: its image lies in the graph `Γ_h`. -/
+theorem ker_graphLift_le_of_comp_eq {Y T U V : Scheme.{u}} (h : Y ⤏ T) (i : V ⟶ U)
+    [IsSchemeTheoreticallyDominant i] (a : U ⟶ pullback (terminal.from Y) (terminal.from T))
+    (m : V ⟶ h.representative.domain)
+    (hfst : i ≫ a ≫ pullback.fst _ _ = m ≫ h.representative.domain.ι)
+    (hsnd : i ≫ a ≫ pullback.snd _ _ = m ≫ h.representative.hom) :
     (graphLift h).ker ≤ a.ker :=
-  Hom.ker_le_ker_of_homOfLE_comp_eq hV hVU a m _
+  Hom.ker_le_ker_of_comp_eq i a m _
     (pullback.hom_ext (by simpa using hfst) (by simpa using hsnd))
 
-/-- For `X` reduced, let `c` be a morphism out of a dense open `U ⊆ X` and `p : Q ⟶ X × T` a
-morphism such that `c ≫ p` is the graph of the restriction of `h : X ⤏ T` to `U`. Then `c ≫ p`
-has kernel containing that of `γ_h`: its image lies in the graph `Γ_h`. -/
-theorem ker_graphLift_le {X T Q : Scheme.{u}} [IsReduced X] [T.IsSeparated] (h : X ⤏ T)
-    {U : X.Opens} (hU : Dense (U : Set X)) (hUh : U ≤ h.toPartialMap.domain)
+/-- Let `r` be a partial map representing `h : X ⤏ T`, and `U` a reduced open contained in the
+domain of `r`. Let `c` be a morphism with source `U` and `p : Q ⟶ X × T` a morphism such that
+`c ≫ p` is the graph of the restriction of `r` to all of `U`. Then `c ≫ p` has kernel containing
+that of `γ_h`: its image lies in the graph `Γ_h`. -/
+theorem ker_graphLift_le {X T Q : Scheme.{u}} (h : X ⤏ T) (r : X.PartialMap T)
+    (hr : r.toRationalMap = h) {U : X.Opens} [IsReduced U] (hUr : U ≤ r.domain)
     (c : U.toScheme ⟶ Q) (p : Q ⟶ pullback (terminal.from X) (terminal.from T))
     (hc : c ≫ p ≫ pullback.fst _ _ = U.ι)
-    (hc' : c ≫ p ≫ pullback.snd _ _ = X.homOfLE hUh ≫ h.toPartialMap.hom) :
-    (graphLift h).ker ≤ (c ≫ p).ker :=
-  ker_graphLift_le_of_homOfLE_comp_eq h
-    (hU.inter_of_isOpen_left h.representative.dense_domain U.isOpen) inf_le_left _
-    (X.homOfLE inf_le_right) (by simp [hc]) (by simp [hc', representative_hom_eq h])
+    (hc' : c ≫ p ≫ pullback.snd _ _ = X.homOfLE hUr ≫ r.hom) :
+    (graphLift h).ker ≤ (c ≫ p).ker := by
+  -- `r` and the representative of `h` agree on a dense open `W`, and `U ∩ W` is dense in `U`
+  obtain ⟨W, hW, hWr, hWh, e⟩ :=
+    PartialMap.toRationalMap_eq_iff.mp (hr.trans h.toRationalMap_representative.symm)
+  rw [PartialMap.restrict_hom, PartialMap.restrict_hom] at e
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE (hW.open_subset_closure_inter U.isOpen)
+    (inf_le_left : U ⊓ W ≤ U)
+  refine ker_graphLift_le_of_comp_eq h (X.homOfLE inf_le_left) _
+    (X.homOfLE (inf_le_right.trans hWh)) (by simp [hc]) ?_
+  rw [Category.assoc, hc', Scheme.homOfLE_homOfLE_assoc]
+  simpa using X.homOfLE (inf_le_right : U ⊓ W ≤ W) ≫= e
 
 end AlgebraicGeometry.Scheme.RationalMap

@@ -72,6 +72,12 @@ The parametrized sum is the sum of their face chains, with the sign `-1` on the 
 the signs `(-1) ^ (ind x - ind z)` and `(-1) ^ (ind x - indQ w)` on the two kinds of faces; the
 twisting and continuation chain systems are fixed and represent their own classes.
 
+It applies finally to cell chain systems
+(`TauCeti.CellChainSystem.exists_isRepresenting_of_faces`). The boundary of a compactified unstable
+manifold `U x` has the faces `M x y × U y`, a broken trajectory from `x` to `y` followed by a
+half-trajectory leaving `y`, and the cell sum is the sum of their face chains, with no sign; the
+twisting chain system of the trajectory spaces is fixed and represents its own classes.
+
 ## Main results
 
 * `TauCeti.isRepresentingCycle_of_forall_isCubicalRepresentative`: a cycle of `A` which, modulo
@@ -87,6 +93,8 @@ twisting and continuation chain systems are fixed and represent their own classe
   chain systems between two representing twisting chain systems.
 * `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_faces`: the same for parametrized
   chain systems between two representing continuation chain systems.
+* `TauCeti.CellChainSystem.exists_isRepresenting_of_faces`: the same for cell chain systems over a
+  representing twisting chain system.
 
 ## References
 
@@ -96,7 +104,7 @@ twisting and continuation chain systems are fixed and represent their own classe
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 5, the twisting
   cocycle, and Chapter 6, the continuation morphisms between twisting cocycles and the homotopies
-  between them.
+  between them, and Chapter 7, the Latour cells.
 -/
 
 public section
@@ -1009,5 +1017,129 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_faces (hS : S.IsReprese
         (hface' x w.val y w.prop.1 w.prop.2 a ha)
 
 end Parametrized
+
+section Cell
+
+variable {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)} {S : TwistingChainSystem ind ι k}
+  {B : ∀ x, Set (U x)}
+  {ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat}
+
+/-- The cell sum of `x` of chains `σ` with representatives `a y` of `s x y` and `b y` of `σ y` is
+the push-forward from the boundary `B x` of the sum over the faces of the cross products
+`a y × b y`, carried to `B x` by the composition maps. -/
+private theorem cellChainSum_eq_sum_face {σ : ∀ x, normalizedCubicalChainAlgebra (U x) k}
+    (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) k (-ind x)) {x : P}
+    (hκB : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x}, ∀ p, κ x y.val p ∈ B x)
+    (a : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x},
+      NormalizedCubicalChain (M x y.val) k (ind x - ind y.val - 1).toNat)
+    (ha : ∀ y, cubicalChainLof _ k _ (a y) = S.chain x y.val)
+    (b : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x},
+      NormalizedCubicalChain (U y.val) k (ind y.val).toNat)
+    (hb : ∀ y, cubicalChainLof _ k _ (b y) = σ y.val) {n : ℕ}
+    (hpq : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x},
+      (ind x - ind y.val - 1).toNat + (ind y.val).toNat = n) :
+    cellChainSum κ k S.chain σ x = cubicalChainLof (U x) k n
+      (map k (ContinuousMap.subtypeVal (B x)) n (∑ y,
+        map k ((κ x y.val).codRestrict (B x) (hκB y)) n
+          (cast k (hpq y) (crossProduct _ _ k _ _ (a y) (b y))))) := by
+  rw [cellChainSum_eq_sum_subtype S.mem_graded hσ, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [← ha y, ← hb y, cubicalChainSumPairing_lof_lof_eq_subtypeVal _ _ (hκB y) (hpq y)]
+
+/-- **Representing cell chain systems from a face-by-face condition.** Let `S` be a twisting chain
+system representing classes `μ x y` of `H_{ind x - ind y - 1}(M x y, A x y)`, and let `ν x` be
+classes of `H_{ind x}(U x, B x)`. Suppose that:
+
+* each boundary `B x` is a compact Hausdorff space charted on a finite-dimensional real normed
+  space `E x`, of dimension `ind x - 1` whenever `0 < ind x`, so that `B x` is then a closed
+  topological manifold of that dimension;
+* the composition maps `κ x y : M x y × U y → U x` are associative and, for `0 ≤ ind y < ind x`,
+  land in `B x`;
+* the sets `V x y`, the interiors of the faces, are together dense in `B x`, the face of every
+  other `y'` misses `V x y`, and `κ x y` carries `A x y × U y ∪ M x y × B y` off `V x y`;
+* at each point `a` of the interior `V x y` of a face, the cross product of `μ x y` and `ν y`,
+  pushed forward along `κ x y` to the local homology `H(B x, B x ∖ {a})`, is the image of the
+  boundary `∂ ν x ∈ H(B x)`.
+
+Then some cell chain system over `S` represents the classes `ν`. For the fundamental classes rel
+boundary of the compactified unstable manifolds of a Morse function, the last condition compares
+the boundary orientation of each face with its product orientation; no condition is imposed at the
+corners (BDHO, Chapter 7, the Latour cells). -/
+theorem CellChainSystem.exists_isRepresenting_of_faces (hS : S.IsRepresenting A μ)
+    {E : P → Type u} [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)]
+    [∀ x, FiniteDimensional ℝ (E x)] [∀ x, T2Space (B x)] [∀ x, CompactSpace (B x)]
+    [∀ x, ChartedSpace (E x) (B x)]
+    (hE : ∀ x, 0 < ind x → Module.finrank ℝ (E x) = (ind x - 1).toNat)
+    (hκ : ∀ x y z (a : M x y) (b : M y z) (c : U z),
+      κ x z (ι x y z (a, b), c) = κ x y (a, κ y z (b, c)))
+    (hκB : ∀ x y, 0 ≤ ind y → ind y < ind x → ∀ p, κ x y p ∈ B x)
+    (V : ∀ x, P → Set (U x))
+    (hV : ∀ x, 0 < ind x →
+      Dense {a : B x | ∃ y, 0 ≤ ind y ∧ ind y < ind x ∧ (a : U x) ∈ V x y})
+    (hVκ : ∀ x y y', 0 ≤ ind y' → ind y' < ind x → y' ≠ y →
+      Disjoint (Set.range (κ x y')) (V x y))
+    (hVB : ∀ x y (h₀ : 0 ≤ ind y) (hyx : ind y < ind x),
+      Set.MapsTo (TopCat.ofHom
+          (X := ↑((TopPair.ofSubset (A x y)).fst ⊗ (TopPair.ofSubset (B y)).fst))
+          ((κ x y).codRestrict (B x) (hκB x y h₀ hyx)))
+        ((TopPair.ofSubset (A x y)).prodSubspace (TopPair.ofSubset (B y)))
+        (Subtype.val ⁻¹' V x y)ᶜ)
+    (hface : ∀ x y (h₀ : 0 ≤ ind y) (hyx : ind y < ind x) (a : B x) (ha : (a : U x) ∈ V x y),
+      (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
+          (TopPair.ofSubsetMap _ ((hVB x y h₀ hyx).mono_right
+            (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 ha)))))
+          (ind x - 1).toNat).hom
+        ((HomologicalComplex.homologyMap
+          ((TopPair.ofSubset (A x y)).cubicalChainComplexProdComparison k
+            (TopPair.ofSubset (B y))) (ind x - 1).toNat).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ _ _ _ (by omega) ≫
+            cubicalHomologyKunnethPair k _ _ _).hom (μ x y ⊗ₜ ν y))) =
+        (HomologicalComplex.homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
+          (TopPair.ofSubset ({a}ᶜ : Set (B x))).map)) (ind x - 1).toNat).hom
+          (((TopPair.ofSubset (B x)).cubicalHomologyδ k _ _).hom (ν x))) :
+    ∃ C : CellChainSystem κ S, C.IsRepresenting B ν := by
+  refine CellChainSystem.exists_isRepresenting κ S fun σ x m hm hσ hd ↦ ?_
+  obtain rfl : m = (ind x - 1).toNat := by omega
+  -- The faces of `B x` are indexed by the cells `y` with `0 ≤ ind y < ind x`.
+  let T := {y : P // 0 ≤ ind y ∧ ind y < ind x}
+  have hpq (y : T) : (ind x - ind y.val - 1).toNat + (ind y.val).toNat = (ind x - 1).toNat := by
+    omega
+  -- Relative cycles representing the classes of the two factors of each face.
+  choose a ha hra using fun y : T ↦
+    (isRepresentingChain_iff _ _).1 ((S.isRepresenting_iff μ).1 hS x y.val y.prop.2)
+  choose b hb hrb using fun y : T ↦
+    (isRepresentingChain_iff _ _).1 ((hd y.val y.prop.2).2 y.prop.1)
+  -- The face maps `M x y × U y → B x`.
+  let g (y : T) : C(M x y.val × U y.val, B x) :=
+    (κ x y.val).codRestrict (B x) (hκB x y.val y.prop.1 y.prop.2)
+  have hgκ (y : T) : Set.range (g y) ⊆ Subtype.val ⁻¹' Set.range (κ x y.val) :=
+    Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
+  -- The face chains: the cross products of the representatives, carried to `B x`.
+  let c (y : T) : NormalizedCubicalChain (B x) k (ind x - 1).toNat :=
+    map k (g y) _ (cast k (hpq y) (crossProduct _ _ k _ _ (a y) (b y)))
+  -- The cell sum is the sum of the face chains, pushed forward from the boundary.
+  have hsum := cellChainSum_eq_sum_face hσ (fun y ↦ hκB x y.val y.prop.1 y.prop.2) a ha b hb hpq
+  rw [hsum]
+  refine isRepresentingCycle_map_sum (hE x (by omega)) c ?_
+    (F := fun y ↦ (Set.range (g y) : Set (B x)))
+    (U := fun y ↦ (Subtype.val ⁻¹' V x y.val : Set (B x)))
+    (fun y ↦ map_mem_supportedIn_range k (g y) _)
+    (fun y y' hy ↦ ((hVκ x y.val y'.val y'.prop.1 y'.prop.2 fun h ↦ hy (Subtype.ext h)).preimage
+      _).mono_left (hgκ y'))
+    (Dense.mono ?_ (hV x (by omega))) (fun y a ha ↦ ?_)
+  · -- The sum of the face chains, pushed forward to `U x`, is the cell sum, a cycle.
+    rw [← hsum]
+    exact cubicalChainDifferential_cellChainSum S (hκ x) fun y hy ↦ (hd y hy).1
+  · rintro a ⟨y, h₀, hyx, ha⟩
+    exact Set.mem_iUnion.2 ⟨⟨y, h₀, hyx⟩, ha⟩
+  · -- The cross product of the representatives of the two factors, carried to the face,
+    -- represents the image of `∂ ν x`. The helper types the pair of `{a}ᶜ` through `TopCat.of`,
+    -- which unfolds to the pair in `hface`.
+    have h := isCubicalRepresentative_map_crossProduct (hpq y) (hra y) (hrb y) (g y)
+      ((hVB x y.val y.prop.1 y.prop.2).mono_right
+        (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 ha)))
+    rwa [hface x y.val y.prop.1 y.prop.2 a ha] at h
+
+end Cell
 
 end TauCeti

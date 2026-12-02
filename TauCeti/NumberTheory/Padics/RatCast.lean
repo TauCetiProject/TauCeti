@@ -33,6 +33,9 @@ difference has `p`-power denominator and is a `p`-adic integer.
   is a `p`-adic integer at every prime.
 * `Padic.den_eq_one_of_pow_mul_eq_of_norm_rat_le_one`: a `p`-adic integer whose product with a
   power of `p` is an integer is an integer.
+* `TauCeti.ratCircleToPadicQuotient`, `TauCeti.ratCircleToPadicQuotient_coe`: rational inclusion
+  induces an additive map from the full rational circle to `ℚ_p/ℤ_p`, with its equation on
+  rational representatives.
 * `Padic.addCircle_coe_eq_coe_of_eq_add_algebraMap`: two rational numbers agree in `ℚ/ℤ` when their
   difference has `p`-power denominator and lies in `ℤ_p`.
 -/
@@ -132,3 +135,27 @@ theorem exists_nat_eq_pow_mul (k : Nat.Primes → ℕ)
           (p.property.dvd_of_dvd_pow hpq))).symm
 
 end Padic
+
+namespace TauCeti
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- Rational inclusion induces an additive map from `ℚ/ℤ` to `ℚ_p/ℤ_p`. -/
+noncomputable def ratCircleToPadicQuotient :
+    AddCircle (1 : ℚ) →+ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]) :=
+  QuotientAddGroup.lift (AddSubgroup.zmultiples (1 : ℚ))
+    ((1 : Submodule ℤ_[p] ℚ_[p]).mkQ.toAddMonoidHom.comp
+      (Rat.castHom ℚ_[p]).toAddMonoidHom) <| by
+    rw [AddSubgroup.zmultiples_le, AddMonoidHom.mem_ker]
+    simpa [AddMonoidHom.comp_apply] using
+      (Submodule.Quotient.mk_eq_zero (1 : Submodule ℤ_[p] ℚ_[p])).mpr
+        (Submodule.mem_one.mpr ⟨1, map_one (algebraMap ℤ_[p] ℚ_[p])⟩)
+
+/-- The canonical map sends a rational class to its class in `ℚ_p/ℤ_p`. -/
+@[simp]
+theorem ratCircleToPadicQuotient_coe (q : ℚ) :
+    ratCircleToPadicQuotient p (q : AddCircle (1 : ℚ)) =
+      Submodule.Quotient.mk (q : ℚ_[p]) := by
+  simp [ratCircleToPadicQuotient, QuotientAddGroup.lift_mk, AddMonoidHom.comp_apply]
+
+end TauCeti

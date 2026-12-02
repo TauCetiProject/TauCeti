@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -28,9 +29,9 @@ real part of every spectral value below by the coercivity constant.
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
-For an operator on a real inner product space, the quadratic form `⟪T v, v⟫` is bounded by
-`‖T‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_le`), and the form `⟪S (A v), v⟫` of `S`
-against `A` by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`). Two consequences
+For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
+bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
+general bound `ContinuousLinearMap.abs_re_inner_map_self_le_opNorm`. Two consequences
 bound the change of this form under a perturbation of `A`
 (`ContinuousLinearMap.inner_apply_apply_sub_le`) and bound below the form
 `⟪S (A v), v⟫ - ½ ⟪D v, v⟫` that appears when integrating against a family of quadratic forms
@@ -186,16 +187,12 @@ section Real
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- The quadratic form of a bounded operator `T` is bounded by `‖T‖ ‖v‖²`. -/
-theorem abs_inner_apply_le (T : F →L[ℝ] F) (v : F) : |⟪T v, v⟫_ℝ| ≤ ‖T‖ * ‖v‖ ^ 2 :=
-  calc |⟪T v, v⟫_ℝ| ≤ ‖T v‖ * ‖v‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖T‖ * ‖v‖ * ‖v‖ := by gcongr; exact T.le_opNorm v
-    _ = ‖T‖ * ‖v‖ ^ 2 := by ring
-
 /-- The quadratic form of `S` against `A` is bounded by `‖S‖ ‖A‖ ‖v‖²`. -/
 theorem abs_inner_apply_apply_le (S A : F →L[ℝ] F) (v : F) :
     |⟪S (A v), v⟫_ℝ| ≤ ‖S‖ * ‖A‖ * ‖v‖ ^ 2 :=
-  ((S.comp A).abs_inner_apply_le v).trans
+  (show |⟪S (A v), v⟫_ℝ| ≤ ‖S.comp A‖ * ‖v‖ ^ 2 by
+    simpa only [RCLike.re_to_real, comp_apply] using
+      (S.comp A).abs_re_inner_map_self_le_opNorm v).trans
     (mul_le_mul_of_nonneg_right (S.opNorm_comp_le A) (sq_nonneg _))
 
 /-- The quadratic form of `S` against `B` differs from that against `A` by at most
@@ -212,7 +209,8 @@ theorem inner_apply_apply_sub_le (S A B : F →L[ℝ] F) (v : F) :
 theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
     -((‖S‖ * ‖A‖ + ‖D‖ / 2) * ‖v‖ ^ 2) ≤ ⟪S (A v), v⟫_ℝ - ⟪D v, v⟫_ℝ / 2 := by
   have h₁ := neg_le_of_abs_le (S.abs_inner_apply_apply_le A v)
-  have h₂ := le_of_abs_le (D.abs_inner_apply_le v)
+  have h₂ := le_of_abs_le (D.abs_re_inner_map_self_le_opNorm v)
+  rw [RCLike.re_to_real] at h₂
   linarith
 
 end Real
@@ -279,8 +277,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 theorem sub_norm_mul_norm_sq_le_inner {A : F →L[ℝ] F} {κ : ℝ}
     (hA : ∀ v, κ * ‖v‖ ^ 2 ≤ inner ℝ (A v) v) (D : F →L[ℝ] F) (v : F) :
     (κ - ‖D - A‖) * ‖v‖ ^ 2 ≤ inner ℝ (D v) v := by
-  have h₁ : -(‖D - A‖ * ‖v‖ ^ 2) ≤ inner ℝ ((D - A) v) v :=
-    neg_le_of_abs_le ((D - A).abs_inner_apply_le v)
+  have h₁ : -(‖D - A‖ * ‖v‖ ^ 2) ≤ inner ℝ ((D - A) v) v := by
+    simpa only [RCLike.re_to_real] using
+      neg_le_of_abs_le ((D - A).abs_re_inner_map_self_le_opNorm v)
   have h₂ : inner ℝ (D v) v = inner ℝ (A v) v + inner ℝ ((D - A) v) v := by
     rw [← inner_add_left]; simp
   nlinarith [hA v]

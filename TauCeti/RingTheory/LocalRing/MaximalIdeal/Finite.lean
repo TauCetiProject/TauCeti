@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.LocalRing.Quotient
 
@@ -15,12 +17,16 @@ import Mathlib.RingTheory.LocalRing.Quotient
 
 For a module-finite algebra `R → S` of commutative local rings, the quotient `S ⧸ 𝔪(R) S` is a
 finite-dimensional algebra over the residue field `R ⧸ 𝔪(R)`, hence Artinian, so some positive
-power of the maximal ideal `𝔪(S)` vanishes in `S ⧸ 𝔪(R) S`.
+power of the maximal ideal `𝔪(S)` vanishes in `S ⧸ 𝔪(R) S`. When `R` is Noetherian, Krull's
+intersection theorem then shows that an element of `S` approximable from `R` modulo every power of
+`𝔪(S)` comes from `R`.
 
 ## Main results
 
 * `TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map`: some positive power of `𝔪(S)` lies in
   `𝔪(R) S`.
+* `TauCeti.IsLocalRing.mem_range_algebraMap_of_forall_exists_sub_mem_pow`: an element of a finite
+  local algebra approximable from `R` modulo every power of `𝔪(S)` comes from `R`.
 -/
 
 public section
@@ -48,5 +54,37 @@ theorem exists_maximalIdeal_pow_le_map {R S : Type*} [CommRing R] [CommRing S] [
     _root_.IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient
       (R := S) (I := (maximalIdeal R).map (algebraMap R S))
   exact ⟨max n 1, le_max_right n 1, (Ideal.pow_le_pow_right (le_max_left n 1)).trans hn⟩
+
+/-- **Elements approximable from `R` to every order come from `R`.** Let `S` be a finite algebra
+over a Noetherian local ring `R`, with `S` local. If for every `k` some `c ∈ R` has
+`s - c ∈ 𝔪(S) ^ (k + 1)`, then `s` lies in the image of `R`. -/
+theorem mem_range_algebraMap_of_forall_exists_sub_mem_pow {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] [Algebra R S] [IsNoetherianRing R] [Module.Finite R S] {s : S}
+    (h : ∀ k : ℕ, ∃ c : R, s - algebraMap R S c ∈ maximalIdeal S ^ (k + 1)) :
+    s ∈ Set.range (algebraMap R S) := by
+  -- Some power of `𝔪(S)` lies in `𝔪(R) S`, so the class of `s` in the finite `R`-module `S ⧸ R`
+  -- lies in every `𝔪(R)ᵏ (S ⧸ R)`, which is zero by Krull's intersection theorem.
+  obtain ⟨N, -, hN⟩ := exists_maximalIdeal_pow_le_map (R := R) (S := S)
+  set P := LinearMap.range (Algebra.linearMap R S)
+  have hmem : P.mkQ s ∈ (⨅ k : ℕ, maximalIdeal R ^ k • ⊤ : Submodule R (S ⧸ P)) := by
+    refine Submodule.mem_iInf _ |>.mpr fun k ↦ ?_
+    obtain ⟨c, hc⟩ := h (N * k)
+    have hck : s - algebraMap R S c ∈ (maximalIdeal R ^ k • ⊤ : Submodule R S) := by
+      rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_pow]
+      refine Ideal.pow_right_mono hN k ?_
+      rw [← pow_mul]
+      exact Ideal.pow_le_pow_right (Nat.le_succ _) hc
+    have hle : (maximalIdeal R ^ k • ⊤ : Submodule R S).map P.mkQ ≤ maximalIdeal R ^ k • ⊤ := by
+      rw [Submodule.map_smul'']
+      exact smul_mono_right _ le_top
+    have hsc : P.mkQ s = P.mkQ (s - algebraMap R S c) := by
+      have hc0 : P.mkQ (algebraMap R S c) = 0 :=
+        (Submodule.Quotient.mk_eq_zero P).mpr
+          (LinearMap.mem_range.mpr ⟨c, by rw [Algebra.linearMap_apply]⟩)
+      rw [map_sub, hc0, sub_zero]
+    exact hsc ▸ hle (Submodule.mem_map_of_mem hck)
+  rw [Ideal.iInf_pow_smul_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal R).ne_top,
+    Submodule.mem_bot, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
+  simpa only [P, LinearMap.mem_range, Algebra.linearMap_apply, Set.mem_range] using hmem
 
 end TauCeti.IsLocalRing

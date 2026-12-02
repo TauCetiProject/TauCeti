@@ -14,22 +14,27 @@ import Mathlib.Tactic.IntervalCases
 Mathlib's `Nat.totient_eq_one_iff` says that `φ(n) = 1` exactly for `n = 1` and `n = 2`. This file
 specialises it to prime powers: `φ(p ^ k) = 1` exactly when `k = 0`, or `p = 2` and `k = 1`. It
 also lists the `n` with `φ(n) ≤ 2`, which are the orders of the roots of unity of degree at most
-two over `ℚ`. It also writes Mathlib's product formula `Nat.totient_eq_mul_prod_factors` in
-the reciprocal form used for Euler products over a field of characteristic zero. The totients
-of the positive powers of a prime are strictly increasing.
+two over `ℚ`. Mathlib's product formula `Nat.totient_eq_mul_prod_factors`,
+`φ(n) = n ∏_{p ∣ n} (1 - p⁻¹)`, is stated in `ℚ`; this file extends its reciprocal form
+`∏_{p ∣ n} (1 - p⁻¹)⁻¹ = n / φ(n)`, used for Euler products, to any field in which `n` does not
+vanish. It also shows `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`, so that the totients of the
+positive powers of any `n > 1` are strictly increasing.
 
 ## Main results
 
-* `Nat.strictMono_totient_prime_pow_succ`: `φ(p ^ (k + 1))` strictly increases with `k`
-  for prime `p`.
 * `TauCeti.Nat.totient_prime_pow_eq_one_iff`: for a prime `p`, `φ(p ^ k) = 1` iff `k = 0`, or
   `p = 2` and `k = 1`.
 * `TauCeti.Nat.totient_le_two_iff`: `φ(n) ≤ 2` iff `n ∈ {0, 1, 2, 3, 4, 6}`.
-* `TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient`: for `n ≠ 0`,
-  `∏_{p ∣ n} (1 - 1 / p)⁻¹ = n / φ(n)`.
-* `TauCeti.Nat.pow_dvd_totient_pow_succ`: `ℓ ^ m ∣ φ(ℓ ^ (m + 1))` for every `ℓ`.
+* `Nat.cast_totient_mul_prod_primeFactors`: Mathlib's `Nat.totient_mul_prod_primeFactors`,
+  `φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring.
+* `TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient`: if `n` is nonzero in the field `K`, then
+  `∏_{p ∣ n} (1 - p⁻¹)⁻¹ = n / φ(n)` in `K`.
 * `Nat.totient_mul_of_primeFactors_subset`: if `k` introduces no new prime factors into `n`,
   then `φ(nk) = k φ(n)`.
+* `Nat.totient_pow_succ`: `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`.
+* `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
+* `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
+  `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
 -/
 
 public section
@@ -73,35 +78,42 @@ theorem totient_le_two_iff {n : ℕ} :
       (by decide)
   interval_cases a <;> interval_cases b <;> revert h <;> decide
 
-/-- The Euler factor of the primes of `n` is `n / φ(n)`: the reciprocal form of Mathlib's
-`Nat.totient_eq_mul_prod_factors`, in any field of characteristic zero. -/
-theorem prod_inv_one_sub_inv_eq_div_totient {K : Type*} [Field K] [CharZero K] {n : ℕ}
-    (hn : n ≠ 0) : ∏ p ∈ n.primeFactors, (1 - (p : K)⁻¹)⁻¹ = n / n.totient := by
-  have h := congrArg (Rat.cast : ℚ → K) (Nat.totient_eq_mul_prod_factors n)
+/-- Mathlib's Euler product formula `Nat.totient_mul_prod_primeFactors`,
+`φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring, with each factor `p - 1`
+taken in the ring. -/
+theorem _root_.Nat.cast_totient_mul_prod_primeFactors {R : Type*} [CommRing R] (n : ℕ) :
+    (n.totient : R) * ∏ p ∈ n.primeFactors, (p : R) =
+      n * ∏ p ∈ n.primeFactors, ((p : R) - 1) := by
+  have h := congrArg (Nat.cast : ℕ → R) (Nat.totient_mul_prod_primeFactors n)
   push_cast at h
-  rw [Finset.prod_inv_distrib, h, div_mul_cancel_left₀ (Nat.cast_ne_zero.mpr hn)]
+  rwa [Finset.prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)] at h
 
-/-- `ℓ ^ m ∣ φ(ℓ ^ (m + 1))` for every `ℓ`, not only for primes as in Mathlib's
-`Nat.totient_prime_pow_succ`. -/
-theorem pow_dvd_totient_pow_succ (ℓ m : ℕ) : ℓ ^ m ∣ (ℓ ^ (m + 1)).totient := by
-  induction m with
-  | zero => exact one_dvd _
-  | succ m ih =>
-    rw [pow_succ' ℓ (m + 1), Nat.totient_mul_of_dvd (dvd_pow_self ℓ m.succ_ne_zero)]
-    simpa only [pow_succ'] using mul_dvd_mul_left ℓ ih
+/-- The product of the Euler factors `(1 - p⁻¹)⁻¹` over the distinct primes `p` dividing `n` is
+`n / φ(n)`. Mathlib's `Nat.totient_eq_mul_prod_factors` gives the reciprocal formula
+`φ(n) = n ∏_{p ∣ n} (1 - p⁻¹)` in `ℚ`; this extends it to any field `K` in which `n` does not
+vanish. The proof casts Mathlib's natural-number identity `Nat.totient_mul_prod_primeFactors`
+into `K`, as `Nat.cast_totient_mul_prod_primeFactors`. -/
+theorem prod_inv_one_sub_inv_eq_div_totient {K : Type*} [Field K] {n : ℕ} (hn : (n : K) ≠ 0) :
+    ∏ p ∈ n.primeFactors, (1 - (p : K)⁻¹)⁻¹ = n / n.totient := by
+  -- The primes of `n` do not vanish in `K`, since `n` does not.
+  have hp : ∏ p ∈ n.primeFactors, (p : K) ≠ 0 := by
+    rw [← Nat.cast_prod]
+    exact ne_zero_of_dvd_ne_zero hn (Nat.cast_dvd_cast (Nat.prod_primeFactors_dvd n))
+  have h : (n.totient : K) / n =
+      (∏ p ∈ n.primeFactors, ((p : K) - 1)) / ∏ p ∈ n.primeFactors, (p : K) :=
+    (div_eq_div_iff hn hp).2 (by rw [Nat.cast_totient_mul_prod_primeFactors, mul_comm])
+  rw [← inv_div (n.totient : K), h, inv_div, ← Finset.prod_div_distrib]
+  refine Finset.prod_congr rfl fun p hp' ↦ ?_
+  rw [← one_div (p : K), one_sub_div (Finset.prod_ne_zero_iff.1 hp p hp'), inv_div]
 
 end TauCeti.Nat
 
 namespace Nat
 
-/-- The totients of the positive powers of a prime are strictly increasing. -/
-theorem strictMono_totient_prime_pow_succ {p : ℕ} (hp : p.Prime) :
-    StrictMono fun k : ℕ ↦ (p ^ (k + 1)).totient := by
-  simp only [totient_prime_pow_succ hp]
-  exact (pow_right_strictMono₀ hp.one_lt).mul_const (Nat.sub_pos_of_lt hp.one_lt)
-
 /-- Multiplying `n` by a factor `k` supported on the primes of `n` multiplies its totient by `k`.
-The formula includes `n = 0` and `k = 0`. -/
+The formula includes `n = 0` and `k = 0`. For nonzero `n` and `k`, the subset hypothesis means
+that `n * k` and `n` have the same prime factors, so Mathlib's Euler product formula
+`Nat.totient_eq_div_primeFactors_mul` expands both totients over the same primes. -/
 theorem totient_mul_of_primeFactors_subset {n k : ℕ} (h : k.primeFactors ⊆ n.primeFactors) :
     (n * k).totient = k * n.totient := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -109,15 +121,34 @@ theorem totient_mul_of_primeFactors_subset {n k : ℕ} (h : k.primeFactors ⊆ n
   rcases eq_or_ne k 0 with rfl | hk
   · simp
   have hs : (n * k).primeFactors = n.primeFactors := by
-    rw [Nat.primeFactors_mul hn hk, Finset.union_eq_left.mpr h]
-  have hpos : 0 < ∏ p ∈ n.primeFactors, p :=
-    Nat.pos_of_dvd_of_pos (Nat.prod_primeFactors_dvd n) (Nat.pos_of_ne_zero hn)
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc
-    (n * k).totient * ∏ p ∈ n.primeFactors, p = (n * k) * ∏ p ∈ n.primeFactors, (p - 1) := by
-      simpa only [hs] using Nat.totient_mul_prod_primeFactors (n * k)
-    _ = k * (n * ∏ p ∈ n.primeFactors, (p - 1)) := by ac_rfl
-    _ = (k * n.totient) * ∏ p ∈ n.primeFactors, p := by
-      rw [mul_assoc k, Nat.totient_mul_prod_primeFactors]
+    rw [primeFactors_mul hn hk, Finset.union_eq_left.mpr h]
+  calc (n * k).totient
+      = k * n / (∏ p ∈ n.primeFactors, p) * ∏ p ∈ n.primeFactors, (p - 1) := by
+        rw [totient_eq_div_primeFactors_mul, hs, mul_comm n k]
+    _ = k * ((n / ∏ p ∈ n.primeFactors, p) * ∏ p ∈ n.primeFactors, (p - 1)) := by
+        -- The product of the primes of `n` divides `n`.
+        rw [Nat.mul_div_assoc k (prod_primeFactors_dvd n), mul_assoc]
+    _ = k * n.totient := by rw [totient_eq_div_primeFactors_mul n]
+
+/-- `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`, not only for primes as in Mathlib's
+`Nat.totient_prime_pow_succ`. -/
+theorem totient_pow_succ (ℓ m : ℕ) : (ℓ ^ (m + 1)).totient = ℓ ^ m * ℓ.totient := by
+  rw [pow_succ', totient_mul_of_primeFactors_subset]
+  cases m <;> simp [primeFactors_pow_succ]
+
+/-- The totients of the positive powers of any `n > 1` are strictly increasing. -/
+theorem strictMono_totient_pow_succ {n : ℕ} (hn : 1 < n) :
+    StrictMono fun k : ℕ ↦ (n ^ (k + 1)).totient := by
+  simp only [totient_pow_succ]
+  exact (pow_right_strictMono₀ hn).mul_const (totient_pos.2 (zero_lt_one.trans hn))
+
+/-- For coprime `m` and `n`, `m n / φ(m n) = (m / φ(m)) (n / φ(n))` in a division semiring: the
+quotient `n / φ(n)` is multiplicative on coprime arguments. -/
+theorem Coprime.mul_div_totient_mul {K : Type*} [DivisionSemiring K] {m n : ℕ}
+    (h : m.Coprime n) :
+    ((m * n : ℕ) : K) / (m * n).totient = (m : K) / m.totient * ((n : K) / n.totient) := by
+  rw [totient_mul h]
+  push_cast
+  exact (cast_commute _ _).mul_div_mul_comm (cast_commute _ _).inv_right₀
 
 end Nat

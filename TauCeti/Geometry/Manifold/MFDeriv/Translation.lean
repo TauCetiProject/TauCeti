@@ -26,6 +26,8 @@ derivative is constant.
 
 * `TauCeti.mfderiv_comp_add_right`, `HasMFDerivAt.comp_add_right`: the derivative of a translate
   of `u` is the translate of the derivative of `u`.
+* `TauCeti.mfderiv_comp_neg`: the derivative of the reflection `w ↦ u (-w)` at `z` is minus the
+  derivative of `u` at `-z`.
 * `MDifferentiableAt.hasMFDerivAt_comp_add_smul`,
   `MDifferentiableAt.mfderiv_comp_add_smul_apply_one`: the derivative of `u` along the line
   `t ↦ z + t • v` is the derivative of `u` in the direction `v`.
@@ -61,6 +63,24 @@ theorem mfderiv_comp_add_right (u : E → M) (z c : E) :
     simpa [Function.comp_def] using
       h.comp (z + c) (differentiableAt_id.sub_const c).mdifferentiableAt
   rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
+  rfl
+
+/-- The derivative of the reflection `w ↦ u (-w)` at `z` is minus the derivative of `u` at
+`-z`. -/
+theorem mfderiv_comp_neg (u : E → M) (z : E) :
+    mfderiv 𝓘(ℝ, E) I (fun w ↦ u (-w)) z = -mfderiv 𝓘(ℝ, E) I u (-z) := by
+  by_cases hu : MDifferentiableAt 𝓘(ℝ, E) I u (-z)
+  · refine (hu.hasMFDerivAt.comp z (hasFDerivAt_id z).neg.hasMFDerivAt).mfderiv.trans ?_
+    ext v
+    exact map_neg (mfderiv 𝓘(ℝ, E) I u (-z)) v
+  -- Otherwise neither side is differentiable, since `u` is the reflection of `w ↦ u (-w)`, and
+  -- both derivatives vanish.
+  have hu' : ¬MDifferentiableAt 𝓘(ℝ, E) I (fun w ↦ u (-w)) z := fun h ↦ hu <| by
+    rw [← neg_neg z] at h
+    simpa [Function.comp_def] using h.comp (-z) differentiableAt_id.neg.mdifferentiableAt
+  rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu',
+    neg_zero]
+  -- The two zero maps differ only in how the tangent spaces at `u (-z)` are written.
   rfl
 
 end TauCeti

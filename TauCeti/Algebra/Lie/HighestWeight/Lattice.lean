@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.Basis
 public import TauCeti.Algebra.Lie.HighestWeight.FiniteDimensional
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.HighestWeight
 public import Mathlib.Algebra.Module.Lattice.Full
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Orbit.HighestWeight
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Orbit.Weight
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 
@@ -141,7 +142,7 @@ theorem isFullLattice_highestWeightLattice (hlam : IsDominantIntegral b.base lam
   let := finiteDimensional_irreducibleQuotient_of_isDominantIntegral hlam
   obtain ⟨wt, hwt⟩ := b.exists_isCartanWeightVector_generator lam hlam.isIntegralWeight
   have : Submodule.IsLattice ℚ (b.highestWeightLattice lam) := Submodule.IsLattice.of_fg ℚ
-    (b.fg_orbitOfRep_kostantForm_singleton _ hwt (b.representation_e_generator lam))
+    (b.fg_orbitOfRep_kostantForm hwt (b.representation_e_generator lam))
   exact ⟨b.span_highestWeightLattice_eq_top lam⟩
 
 include hH in
