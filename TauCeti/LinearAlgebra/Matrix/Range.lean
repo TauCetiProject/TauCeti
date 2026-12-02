@@ -84,7 +84,7 @@ vanishing on the range is a dot product with such a `z`.
   `Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col`: over a field, a matrix with
   independent columns has a left inverse, and so does its product with an invertible matrix over
   an algebra.
-* `Submodule.exists_matrix_leftInv_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
+* `Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
   admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`: cancel an injective left factor even for
   matrices with an empty output-column index type.
@@ -135,7 +135,10 @@ theorem col_mem_range_mulVecLin (L : Matrix m ι R) (j : ι) :
   exact ⟨Pi.single j 1, by rw [mulVecLin_apply, mulVec_single_one]⟩
 
 /-- The product `A * y` vanishes if and only if the column span of `y` lies in the kernel of
-`A.mulVecLin`. -/
+`A.mulVecLin`. Adapted from `New.Filling.mul_eq_zero_of_colSpan_le_ker` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem mul_eq_zero_iff_range_mulVecLin_le_ker {σ : Type*} [Fintype κ]
     {A : Matrix σ ι R} {y : Matrix ι κ R} :
     A * y = 0 ↔ LinearMap.range y.mulVecLin ≤ LinearMap.ker A.mulVecLin := by
@@ -258,8 +261,11 @@ theorem exists_mul_map_mul_eq_one_of_linearIndependent_col {A : Type*} [CommRing
 omit [Fintype n] in
 /-- For a finite index type `m`, every subspace `L` of `m → K` has a basis matrix
 `y : Matrix m (Fin (Module.finrank K L)) K` admitting a left inverse `l` (`l * y = 1`) and having
-column span `L`. -/
-theorem _root_.Submodule.exists_matrix_leftInv_range_mulVecLin_eq (L : Submodule K (m → K)) :
+column span `L`. Factored out of the proof of `New.Filling.exists_isKernelExtension` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem _root_.Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq (L : Submodule K (m → K)) :
     ∃ (y : Matrix m (Fin (Module.finrank K L)) K) (l : Matrix (Fin (Module.finrank K L)) m K),
       l * y = 1 ∧ LinearMap.range y.mulVecLin = L := by
   classical

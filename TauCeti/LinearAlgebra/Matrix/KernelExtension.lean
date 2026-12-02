@@ -29,7 +29,7 @@ sum `LinearMap.range x.mulVecLin ⊔ (L ⊓ LinearMap.ker A.mulVecLin)`
 `L ⊓ LinearMap.ker A.mulVecLin` (`Matrix.range_mulVecLin_fromCols_eq_of_range_eq_inf_ker`).
 
 Over a field `K` and a finite index type `P`, applying
-`Submodule.exists_matrix_leftInv_range_mulVecLin_eq` to `L ⊓ LinearMap.ker A.mulVecLin` when
+`Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq` to `L ⊓ LinearMap.ker A.mulVecLin` when
 `(A * x).det ≠ 0` yields `Matrix.exists_isKernelExtension`: the columns of `x` extend to a
 left-invertible basis `fromCols x y` of `L` by a basis `y` of `L ⊓ LinearMap.ker A.mulVecLin`.
 
@@ -46,7 +46,8 @@ left-invertible basis `fromCols x y` of `L` by a basis `y` of `L ⊓ LinearMap.k
 * `Matrix.fromRows_mul_fromCols_eq_one_of_mul_eq_zero`: explicit left inverse of `fromCols x y`
   (over any ring `R`).
 * `Matrix.sup_inf_ker_eq_of_mul_eq_one`, `Matrix.range_mulVecLin_fromCols_eq_of_range_eq_inf_ker`:
-  internal direct-sum splitting and column span of `fromCols x y` (over any commutative ring `R`).
+  sum decomposition `L = range x ⊔ (L ⊓ ker A)` and column span of `fromCols x y` (over any
+  commutative ring `R`).
 * `Matrix.IsKernelExtension.range_le`, `Matrix.IsKernelExtension.mul_eq_zero`,
   `Matrix.IsKernelExtension.eq_zero_of_mulVec_mem`: derived properties of a kernel extension.
 * `Matrix.exists_isKernelExtension`: existence of a kernel extension `y` whenever `(A * x).det ≠ 0`
@@ -54,10 +55,14 @@ left-invertible basis `fromCols x y` of `L` by a basis `y` of `L ⊓ LinearMap.k
 
 ## Provenance
 
-Adapted from `New.Filling.mul_eq_zero_of_colSpan_le_ker`, `New.Filling.IsKernelExtension`, and
-`New.Filling.exists_isKernelExtension` in `src/New/Spanning/RemainingTerms/SiegelLemma.lean` of
+Adapted from `New.Filling.IsKernelExtension` and `New.Filling.exists_isKernelExtension` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision
-`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). The
+helpers `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker` (adapted from
+`New.Filling.mul_eq_zero_of_colSpan_le_ker`) and
+`Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq` live in
+`TauCeti.LinearAlgebra.Matrix.Range`, where they carry their own credit.
 -/
 
 public section
@@ -124,7 +129,7 @@ theorem fromRows_mul_fromCols_eq_one_of_mul_eq_zero [Fintype σ] [Fintype P]
 
 end Ring
 
-/-! ### Direct-sum splitting over a commutative ring -/
+/-! ### Sum decomposition over a commutative ring -/
 
 section CommRing
 
@@ -172,9 +177,9 @@ structure IsKernelExtension [Fintype σ] [DecidableEq σ] (A : Matrix σ P K) (x
   /-- The number of columns of `y` is the dimension of `L ⊓ ker A`. -/
   finrank_eq : finrank K ↥(L ⊓ LinearMap.ker A.mulVecLin) = s
   /-- The combined matrix `fromCols x y` admits a left inverse. -/
-  exists_leftInv : ∃ M : Matrix (σ ⊕ Fin s) P K, M * fromCols x y = 1
+  exists_mul_eq_one : ∃ M : Matrix (σ ⊕ Fin s) P K, M * fromCols x y = 1
   /-- The columns of `x` and `y` together span `L`. -/
-  range_fromCols : LinearMap.range (fromCols x y).mulVecLin = L
+  range_mulVecLin_fromCols : LinearMap.range (fromCols x y).mulVecLin = L
   /-- The columns of `y` span `L ⊓ ker A`. -/
   range_mulVecLin_eq_inf_ker : LinearMap.range y.mulVecLin = L ⊓ LinearMap.ker A.mulVecLin
 
@@ -196,7 +201,7 @@ of `x`. -/
 theorem eq_zero_of_mulVec_mem (h : IsKernelExtension A x L y) (t : Fin s → K)
     (ht : y *ᵥ t ∈ LinearMap.range x.mulVecLin) : t = 0 := by
   obtain ⟨r, hr⟩ := ht
-  obtain ⟨M, hM⟩ := h.exists_leftInv
+  obtain ⟨M, hM⟩ := h.exists_mul_eq_one
   have hzero : fromCols x y *ᵥ Sum.elim r (-t) = 0 := by
     rw [fromCols_mulVec_sumElim, mulVec_neg, ← mulVecLin_apply, hr, add_neg_cancel]
   have hcomb : Sum.elim r (-t) = 0 :=
@@ -212,14 +217,15 @@ theorem exists_isKernelExtension [Fintype σ] [DecidableEq σ]
     {A : Matrix σ P K} {x : Matrix P σ K} (h_det : (A * x).det ≠ 0)
     {L : Submodule K (P → K)} (hL : LinearMap.range x.mulVecLin ≤ L) :
     ∃ (s : ℕ) (y : Matrix P (Fin s) K), IsKernelExtension A x L y := by
-  obtain ⟨y, l, hl, hy⟩ := (L ⊓ LinearMap.ker A.mulVecLin).exists_matrix_leftInv_range_mulVecLin_eq
+  obtain ⟨y, l, hl, hy⟩ :=
+    (L ⊓ LinearMap.ker A.mulVecLin).exists_matrix_mul_eq_one_range_mulVecLin_eq
   have hu : (A * x)⁻¹ * (A * x) = 1 := nonsing_inv_mul (A * x) (isUnit_iff_ne_zero.mpr h_det)
   have hAy : A * y = 0 :=
     mul_eq_zero_iff_range_mulVecLin_le_ker.mpr (hy.le.trans inf_le_right)
   exact ⟨_, y,
     { finrank_eq := rfl
-      exists_leftInv := ⟨_, fromRows_mul_fromCols_eq_one_of_mul_eq_zero hu hAy hl⟩
-      range_fromCols := range_mulVecLin_fromCols_eq_of_range_eq_inf_ker hu hL hy
+      exists_mul_eq_one := ⟨_, fromRows_mul_fromCols_eq_one_of_mul_eq_zero hu hAy hl⟩
+      range_mulVecLin_fromCols := range_mulVecLin_fromCols_eq_of_range_eq_inf_ker hu hL hy
       range_mulVecLin_eq_inf_ker := hy }⟩
 
 end Field
