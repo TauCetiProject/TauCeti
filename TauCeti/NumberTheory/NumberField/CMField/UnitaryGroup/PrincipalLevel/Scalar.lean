@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 
 /-!
@@ -120,9 +121,7 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
   refine ⟨z, haux, ?_, fun i ↦ ?_⟩
   · intro v hv hvc
     have he : ((z : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = (x : (𝔸ᶠ[E])ˣ) := by
-      have he := congrArg Units.val hz
-      change ((↑(Unitary.toUnits z) : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = _ at he
-      rwa [Unitary.val_toUnits_apply] at he
+      simpa [Units.coe_map, Unitary.val_toUnits_apply] using congrArg Units.val hz
     rw [he]
     simpa only [coe_unitsProj_apply, Units.val_one] using congrArg Units.val (hsupp v hv hvc)
   have hpow : IsLocalRing.residue _ (integralProj E w (↑(z ^ i) : integralAdeles (𝓞 E) E)) = 1 ↔
