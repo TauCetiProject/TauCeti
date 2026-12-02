@@ -26,8 +26,10 @@ are continuous for the discrete topology twists over every `A` at once. This giv
 isomorphisms between the framed lifting functors, and between the deformation functors, of `ρbar`
 and of its twist by the reduction of `μ` to `k`, matching the fixed-determinant subfunctors for
 `χ` and `μ ^ n χ`. These are the functor-level form of the twisting isomorphisms between the
-corresponding representing rings. A residually trivial `μ` twists the deformation problems of
-`ρbar` into themselves; in rank two it changes a fixed determinant `χ` into `μ² χ`.
+corresponding representing rings. A residually trivial `μ` gives automorphisms of the framed
+lifting functor and of the deformation functor of `ρbar`, carrying the subfunctors with determinant
+`χ` onto those with determinant `μ ^ n χ`; in rank two it changes a fixed determinant `χ` into
+`μ² χ`.
 
 The target residual representation is an explicit argument `ρbar'` together with a proof that it
 is the twist of `ρbar`, so that twisting by a residually trivial character stays among the lifts
@@ -123,7 +125,10 @@ theorem twist_twist (μ ν : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
 theorem twist_smul (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar')
     (a : A.strictKernel n) (ρ : Lift ρbar A) : twist μ hμ h (a • ρ) = a • twist μ hμ h ρ :=
-  ext fun g ↦ (μ.conj_charTwist_apply ρ.toMonoidHom (a : GL n A.obj.left) g).symm
+  ext fun g ↦ by
+    rw [twist_apply, smul_apply, smul_apply, twist_apply, ← mul_assoc (a : GL n A.obj.left),
+      ← GeneralLinearGroup.scalar_commute]
+    simp only [mul_assoc]
 
 /-- Twisting commutes with pushforward along a morphism `f` of `C_Λ`, the character being pushed
 forward along `f` as well. -/
@@ -136,20 +141,14 @@ theorem map_twist (f : A ⟶ B) (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConst
   subst hf
   exact ext fun g ↦ by simp [GeneralLinearGroup.map_scalar]
 
-omit [TopologicalSpace G] in
-/-- Twisting the twist `ρbar'` of `ρbar` by the reduction of `μ⁻¹` recovers `ρbar`. -/
-private theorem charTwist_inv_eq {μ : G →* A.obj.leftˣ}
-    (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar') :
-    ((Units.map (A.augmentation : A.obj.left →* k)).comp μ⁻¹).charTwist ρbar' = ρbar := by
-  rw [← h, MonoidHom.comp_inv, MonoidHom.charTwist_inv_charTwist]
-
 /-- Twisting by a locally constant character `μ` is a bijection from the lifts of `ρbar` to the
 lifts of its twist `ρbar'`; its inverse is twisting by `μ⁻¹`. -/
 def twistEquiv (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar') :
     Lift ρbar A ≃ Lift ρbar' A where
   toFun := twist μ hμ h
-  invFun := twist μ⁻¹ (funext (MonoidHom.inv_apply μ) ▸ hμ.inv) (charTwist_inv_eq h)
+  invFun := twist μ⁻¹ (funext (MonoidHom.inv_apply μ) ▸ hμ.inv)
+    (by rw [MonoidHom.comp_inv]; exact MonoidHom.charTwist_inv_of_charTwist_eq h)
   left_inv ρ := ext fun g ↦ by simp [← mul_assoc]
   right_inv ρ := ext fun g ↦ by simp [← mul_assoc]
 
@@ -159,11 +158,12 @@ theorem twistEquiv_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (ρ : Lift ρbar A) : twistEquiv μ hμ h ρ = twist μ hμ h ρ :=
   (rfl)
 
+@[simp]
 theorem twistEquiv_symm_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar')
-    (hμ' : IsLocallyConstant μ⁻¹)
-    (h' : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ⁻¹).charTwist ρbar' = ρbar)
-    (ρ : Lift ρbar' A) : (twistEquiv μ hμ h).symm ρ = twist μ⁻¹ hμ' h' ρ :=
+    (ρ : Lift ρbar' A) :
+    (twistEquiv μ hμ h).symm ρ = twist μ⁻¹ (funext (MonoidHom.inv_apply μ) ▸ hμ.inv)
+      (by rw [MonoidHom.comp_inv]; exact MonoidHom.charTwist_inv_of_charTwist_eq h) ρ :=
   (rfl)
 
 /-- **Twisting changes the determinant.** If `χ'_A = μ ^ n χ_A`, twisting by `μ` carries the lifts
@@ -253,11 +253,12 @@ theorem twistEquiv_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (c : StrictClass ρbar A) : twistEquiv μ hμ h c = twist μ hμ h c :=
   (rfl)
 
+@[simp]
 theorem twistEquiv_symm_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar')
-    (hμ' : IsLocallyConstant μ⁻¹)
-    (h' : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ⁻¹).charTwist ρbar' = ρbar)
-    (c : StrictClass ρbar' A) : (twistEquiv μ hμ h).symm c = twist μ⁻¹ hμ' h' c :=
+    (c : StrictClass ρbar' A) :
+    (twistEquiv μ hμ h).symm c = twist μ⁻¹ (funext (MonoidHom.inv_apply μ) ▸ hμ.inv)
+      (by rw [MonoidHom.comp_inv]; exact MonoidHom.charTwist_inv_of_charTwist_eq h) c :=
   (rfl)
 
 end StrictClass
@@ -305,8 +306,13 @@ variable (Λ) in
 @[simp]
 theorem liftFunctorTwistIso_inv_app_apply (A : ArtinLocalAlg Λ k) (ρ : Lift ρbar' A) :
     (liftFunctorTwistIso Λ μ hμ h).inv.app A ρ =
-      (Lift.twistEquiv _ (hμ A) (charTwist_comp_algebraMap_eq h A)).symm ρ :=
-  (rfl)
+      Lift.twist ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp μ)⁻¹
+        (funext (MonoidHom.inv_apply
+          ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp μ)) ▸ (hμ A).inv)
+        (by
+          rw [MonoidHom.comp_inv]
+          exact MonoidHom.charTwist_inv_of_charTwist_eq (charTwist_comp_algebraMap_eq h A)) ρ :=
+  Lift.twistEquiv_symm_apply _ (hμ A) (charTwist_comp_algebraMap_eq h A) ρ
 
 variable (Λ) in
 /-- Twisting by a character `μ : G →* Λˣ` whose images in all objects of `C_Λ` are continuous for
@@ -333,8 +339,13 @@ variable (Λ) in
 theorem strictClassFunctorTwistIso_inv_app_apply (A : ArtinLocalAlg Λ k)
     (c : StrictClass ρbar' A) :
     (strictClassFunctorTwistIso Λ μ hμ h).inv.app A c =
-      (StrictClass.twistEquiv _ (hμ A) (charTwist_comp_algebraMap_eq h A)).symm c :=
-  (rfl)
+      StrictClass.twist ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp μ)⁻¹
+        (funext (MonoidHom.inv_apply
+          ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp μ)) ▸ (hμ A).inv)
+        (by
+          rw [MonoidHom.comp_inv]
+          exact MonoidHom.charTwist_inv_of_charTwist_eq (charTwist_comp_algebraMap_eq h A)) c :=
+  StrictClass.twistEquiv_symm_apply _ (hμ A) (charTwist_comp_algebraMap_eq h A) c
 
 variable (χ : G →* Λˣ)
 

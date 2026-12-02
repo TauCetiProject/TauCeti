@@ -24,8 +24,8 @@ Twisting is an action of the character group: twisting by `1` changes nothing, a
 `ψ` and then by `χ` is twisting by `χ * ψ`. It commutes with conjugation by a fixed matrix and
 with change of coefficients along a ring homomorphism, and it multiplies traces by `χ` and
 determinants by `χ ^ card n`. Twisting the representations of Galois groups that occur in
-deformation theory by characters identifies deformation problems of `ρbar` and of its twists
-(`TauCeti.RingTheory.Deformation.Twist`).
+deformation theory by characters identifies the framed lifting and deformation functors (with
+fixed determinant) of `ρbar` and of its twists (`TauCeti.RingTheory.Deformation.Twist`).
 
 ## Main definitions
 
@@ -37,7 +37,7 @@ deformation theory by characters identifies deformation problems of `ρbar` and 
 * `MonoidHom.coe_charTwist_apply`: the matrix of `χ.charTwist ρ g` is `χ g • ρ g`.
 * `MonoidHom.charTwist_one` and `MonoidHom.charTwist_charTwist`: twisting is an action of the
   character group; in particular twisting by `χ⁻¹` undoes twisting by `χ`
-  (`MonoidHom.charTwist_inv_charTwist`).
+  (`MonoidHom.charTwist_inv_charTwist`, `MonoidHom.charTwist_inv_of_charTwist_eq`).
 * `MonoidHom.det_charTwist_apply`: twisting multiplies the determinant by `χ ^ card n`.
 * `MonoidHom.trace_charTwist_apply`: twisting multiplies the trace by `χ`.
 * `MonoidHom.map_charTwist_apply`: twisting commutes with change of coefficients.
@@ -74,8 +74,8 @@ theorem coe_charTwist : ⇑(χ.charTwist ρ) = ⇑(GeneralLinearGroup.scalar n) 
 @[simp]
 theorem coe_charTwist_apply (g : G) :
     ((χ.charTwist ρ g : GL n R) : Matrix n n R) = (χ g : R) • (ρ g : Matrix n n R) := by
-  rw [charTwist_apply, Units.val_mul, GeneralLinearGroup.coe_scalar, smul_eq_diagonal_mul]
-  rfl
+  rw [charTwist_apply, Units.val_mul, GeneralLinearGroup.coe_scalar, smul_eq_diagonal_mul,
+    scalar_apply]
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
@@ -94,6 +94,11 @@ theorem charTwist_inv_charTwist : χ⁻¹.charTwist (χ.charTwist ρ) = ρ :=
 /-- Twisting by `χ` undoes twisting by `χ⁻¹`. -/
 theorem charTwist_charTwist_inv : χ.charTwist (χ⁻¹.charTwist ρ) = ρ :=
   ext fun g ↦ by simp [charTwist_apply]
+
+/-- If twisting `ρ` by `χ` gives `ρ'`, then twisting `ρ'` by `χ⁻¹` gives back `ρ`. -/
+theorem charTwist_inv_of_charTwist_eq {χ : G →* Rˣ} {ρ ρ' : G →* GL n R}
+    (h : χ.charTwist ρ = ρ') : χ⁻¹.charTwist ρ' = ρ :=
+  h ▸ charTwist_inv_charTwist χ ρ
 
 /-- Twisting by `χ` multiplies the determinant by `χ ^ card n`. -/
 @[simp]
