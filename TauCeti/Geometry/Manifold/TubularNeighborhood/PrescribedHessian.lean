@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Riemannian
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Fiber
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
 /-!
@@ -103,24 +104,26 @@ omit [I.Boundaryless] [IsManifold I ∞ M] [FiniteDimensional ℝ E'] [J.Boundar
   [IsManifold J ∞ Q] [T2Space M]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : M ↦ TangentSpace I y)] in
 /-- A symmetric bilinear form which vanishes on the tangent range takes the same values on a
-vector and on its orthogonal projection to the normal directions. -/
+vector and on its orthogonal projection to the normal directions: the case of
+`Submodule.apply_starProjection_orthogonal_apply_starProjection_orthogonal` with the
+vanishing hypothesis stated on the image of the differential of `i`. -/
 private theorem apply_starProjection_orthogonal {q : Q}
     {B : TangentSpace I (i q) →L[ℝ] TangentSpace I (i q) →L[ℝ] ℝ}
     (hsymm : ∀ v w, B v w = B w v) (hker : ∀ u w, B (mfderiv J I i q u) w = 0)
     (v w : TangentSpace I (i q)) :
     B ((i.isImmersion.tangentRange q (by simp))ᗮ.starProjection v)
-        ((i.isImmersion.tangentRange q (by simp))ᗮ.starProjection w) = B v w := by
-  set K := i.isImmersion.tangentRange q (by simp)
-  have hK (k : TangentSpace I (i q)) (hk : k ∈ K) (x) : B k x = 0 := by
-    obtain ⟨u, rfl⟩ := hk
-    exact hker u x
-  have hv := K.starProjection_add_starProjection_orthogonal v
-  have hw := K.starProjection_add_starProjection_orthogonal w
-  conv_rhs => rw [← hv, ← hw]
-  simp only [map_add, add_apply, hK _ (K.starProjection_apply_mem v),
-    zero_add]
-  rw [hsymm _ (K.starProjection w), hK _ (K.starProjection_apply_mem w), zero_add,
-    hsymm]
+        ((i.isImmersion.tangentRange q (by simp))ᗮ.starProjection w) = B v w :=
+  Submodule.apply_starProjection_orthogonal_apply_starProjection_orthogonal
+    (by rintro _ ⟨u, rfl⟩ y; exact hker u y)
+    (by rintro _ ⟨u, rfl⟩ x; rw [hsymm]; exact hker u x) v w
+
+/-- `v ↦ B v v / 2` is the quadratic map of the bilinear map `2⁻¹ • B`, the form in which its
+derivatives are computed by `ContinuousLinearMap.fderiv_apply_self` and
+`ContinuousLinearMap.fderiv_fderiv_apply_self`. -/
+private theorem fun_apply_self_div_two {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) : (fun v ↦ B v v / 2) = fun v ↦ ((2 : ℝ)⁻¹ • B) v v := by
+  ext v
+  simp [div_eq_inv_mul]
 
 /-- `∞ ≠ 0` in `ℕ∞ω`, the regularity of the embeddings considered here. -/
 private theorem infty_ne_zero : (∞ : ℕ∞ω) ≠ 0 := by simp
@@ -256,9 +259,7 @@ private theorem eventually_comp_normalExp_eq
       ⟨q, i.isImmersion.normalClass q infty_ne_zero v⟩ :=
     Φ.toPartialEquiv.left_inv hv
   rw [hχv, one_mul, ← hΦ, hinv, normalQuadratic_normalClass i S hsymm hker,
-    ContinuousLinearMap.bilinearComp_apply]
-  -- The inclusion `W.subtypeL` is by definition the coercion of `W`.
-  rfl
+    ContinuousLinearMap.bilinearComp_apply, Submodule.subtypeL_apply]
 
 omit [I.Boundaryless] [J.Boundaryless] [T2Space M]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : M ↦ TangentSpace I y)] in
@@ -339,8 +340,7 @@ private theorem mvfderiv_eq_zero_of_comp_normalExp_eventuallyEq {G : M → ℝ}
     have hγ := (i.contMDiffAt_normalExp_fiber_zero (P := P) infty_ne_zero q).mdifferentiableAt
       (by simp)
     have hquad (C : Kᗮ →L[ℝ] Kᗮ →L[ℝ] ℝ) : fderiv ℝ (fun v : Kᗮ ↦ C v v / 2) 0 = 0 := by
-      rw [show (fun v : Kᗮ ↦ C v v / 2) = fun v ↦ ((2 : ℝ)⁻¹ • C) v v by
-        ext v; simp [div_eq_inv_mul], ContinuousLinearMap.fderiv_apply_self]
+      rw [fun_apply_self_div_two, ContinuousLinearMap.fderiv_apply_self]
       simp
     -- The chain rule along the normal exponential, stated at a variable base point `x` so that
     -- the dependent tangent spaces at `exp_{i q} 0` and at `i q` can be identified by `subst`.
@@ -400,17 +400,15 @@ private theorem criticalHessian_eq_of_comp_normalExp_eventuallyEq {G : M → ℝ
   -- The second derivative of `v ↦ B v v / 2` is `B`, for the symmetric restriction `B` of `S q`.
   set B := (S q).bilinearComp Kᗮ.subtypeL Kᗮ.subtypeL
   have hB : fderiv ℝ (fderiv ℝ fun v : Kᗮ ↦ B v v / 2) 0 = B := by
-    rw [show (fun v : Kᗮ ↦ B v v / 2) = fun v ↦ ((2 : ℝ)⁻¹ • B) v v by
-      ext v; simp [div_eq_inv_mul], ContinuousLinearMap.fderiv_fderiv_apply_self]
+    rw [fun_apply_self_div_two, ContinuousLinearMap.fderiv_fderiv_apply_self]
     ext v v'
     simp only [add_apply, ContinuousLinearMap.flip_apply, smul_apply, smul_eq_mul, B,
       ContinuousLinearMap.bilinearComp_apply, hsymm q (Kᗮ.subtypeL v')]
     ring
   refine (congrArg (fun L : Kᗮ →L[ℝ] Kᗮ →L[ℝ] ℝ ↦
     L (Kᗮ.orthogonalProjectionOnto w) (Kᗮ.orthogonalProjectionOnto w')) hB).trans ?_
-  rw [ContinuousLinearMap.bilinearComp_apply, Kᗮ.starProjection_apply, Kᗮ.starProjection_apply]
-  -- The inclusion `Kᗮ.subtypeL` is by definition the coercion of `Kᗮ`.
-  rfl
+  rw [ContinuousLinearMap.bilinearComp_apply, Kᗮ.starProjection_apply, Kᗮ.starProjection_apply,
+    Submodule.subtypeL_apply, Submodule.subtypeL_apply]
 
 /-- The construction with an auxiliary Riemannian metric on `M` and a nonempty source. -/
 private theorem exists_contMDiff_uncurry_criticalHessian_eq_of_riemannian
@@ -457,13 +455,9 @@ private theorem exists_contMDiff_uncurry_criticalHessian_eq_of_riemannian
     hG.comp (contMDiff_const (c := t).prodMk contMDiff_id)
   -- `G` vanishes along `i`, where the fibrewise quadratic function vanishes.
   have hval (t : T) (q : Q) : G t (i q) = 0 := by
-    -- Unfold the local definition of `G`.
-    change χ (i q) * normalQuadratic P i S (t, Φ.symm (i q)) = 0
-    rw [hinv, normalQuadratic]
-    -- The fibre value of the zero section is the zero of the fibre over `q`.
-    change χ (i q) * (S t q (i.normalRepresentative q infty_ne_zero 0)
-      (i.normalRepresentative q infty_ne_zero 0) / 2) = 0
-    simp
+    simp only [G]
+    rw [hinv, normalQuadratic, zeroSection_snd, map_zero, map_zero, zero_div,
+      mul_zero]
   have hslice (t : T) := eventually_comp_normalExp_eq i S hdim hsymm hker hχ1 Φ hzero hΦ t
   exact ⟨G, hG, fun t q ↦ ⟨hval t q,
     mvfderiv_eq_zero_of_comp_normalExp_eventuallyEq P i (hGt t) (hval t) (hslice t q),
