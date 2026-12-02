@@ -132,7 +132,7 @@ theorem AddChar.map_neg_apply {I G M : Type*} [AddGroup I] [AddMonoid G] [CommGr
 
 /-- A family of additive characters with trivial common kernel induces an injective evaluation
 homomorphism. -/
-theorem AddChar.injective_pi_toAddMonoidHom_of_separates {I G M : Type*} [AddGroup G] [Group M]
+theorem AddChar.injective_pi_toAddMonoidHom_of_separates {I G M : Type*} [AddGroup G] [Monoid M]
     {χ : I → AddChar G M} (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
     Function.Injective (AddMonoidHom.pi fun i ↦ (χ i).toAddMonoidHom) :=
   (injective_iff_map_eq_zero _).mpr fun x hx ↦
@@ -140,7 +140,7 @@ theorem AddChar.injective_pi_toAddMonoidHom_of_separates {I G M : Type*} [AddGro
 
 /-- A family of additive characters on an additive group whose common kernel is trivial separates
 distinct points. -/
-theorem AddChar.exists_ne_of_separates {I G M : Type*} [AddGroup G] [Group M]
+theorem AddChar.exists_ne_of_separates {I G M : Type*} [AddGroup G] [Monoid M]
     {χ : I → AddChar G M} (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) {x y : G}
     (hxy : x ≠ y) : ∃ i : I, χ i x ≠ χ i y := by
   simpa [Function.ne_iff] using (injective_pi_toAddMonoidHom_of_separates hsep).ne hxy

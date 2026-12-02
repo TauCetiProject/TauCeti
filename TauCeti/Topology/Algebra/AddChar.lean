@@ -43,7 +43,7 @@ a continuous character is continuous.
 * `AddChar.addCharContinuousMap`: the bundled continuous lift of an additive character family.
 * `AddChar.continuous_inv`: the inverse `x ↦ ψ (-x)` of a continuous character is continuous.
 * `AddChar.isClosedEmbedding_pi_toAddMonoidHom_of_separates`: on a compact additive group, a
-  point-separating family of continuous additive characters into a Hausdorff topological group
+  point-separating family of continuous additive characters into a Hausdorff topological monoid
   induces a closed embedding via `AddMonoidHom.pi`.
 -/
 
@@ -94,10 +94,10 @@ theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [Cont
   (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
 
 /-- On a compact additive group `G`, a point-separating family of continuous additive characters
-into a Hausdorff topological group `M` induces a closed embedding via
+into a Hausdorff topological monoid `M` induces a closed embedding via
 `AddMonoidHom.pi (fun i ↦ (χ i).toAddMonoidHom)`. -/
 theorem isClosedEmbedding_pi_toAddMonoidHom_of_separates {G I M : Type*} [AddGroup G]
-    [TopologicalSpace G] [CompactSpace G] [Group M] [TopologicalSpace M] [T2Space M]
+    [TopologicalSpace G] [CompactSpace G] [Monoid M] [TopologicalSpace M] [T2Space M]
     {χ : I → AddChar G M} (hcont : ∀ i : I, Continuous (χ i))
     (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
     Topology.IsClosedEmbedding (AddMonoidHom.pi fun i ↦ (χ i).toAddMonoidHom) := by
