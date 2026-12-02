@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.AddCharacter.Trace
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import TauCeti.NumberTheory.AddCharacter.LiftTrace
+import TauCeti.Algebra.Group.AddChar.Basic
 
 /-!
 # The canonical additive character of a finite field
@@ -65,6 +66,20 @@ relations `AddChar.sum_mulShift`.
 public section
 
 open Complex
+
+/-- A finite field admitting a nontrivial additive character into a domain has cardinality
+nonzero in that domain. -/
+theorem AddChar.natCard_ne_zero {F R : Type*} [Field F] [Finite F] [CommRing R] [IsDomain R]
+    (ψ : AddChar F R) (hψ : ψ ≠ 1) : (Nat.card F : R) ≠ 0 := by
+  let := Fintype.ofFinite F
+  obtain ⟨n, hp, hcard⟩ := FiniteField.card F (ringChar F)
+  have : Fact (ringChar F).Prime := ⟨hp⟩
+  have : NeZero (ringChar F) := ⟨hp.ne_zero⟩
+  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.mp hψ
+  have hr : IsPrimitiveRoot (ψ x) (ringChar F) := IsPrimitiveRoot.iff_orderOf.mpr <|
+    orderOf_eq_prime (ψ.pow_char_eq_one (ringChar F) x) hx
+  rw [Nat.card_eq_fintype_card, hcard, Nat.cast_pow]
+  exact pow_ne_zero _ hr.neZero'.out
 
 namespace TauCeti.FiniteField
 
