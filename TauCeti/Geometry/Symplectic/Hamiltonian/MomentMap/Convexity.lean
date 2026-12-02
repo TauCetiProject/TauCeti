@@ -95,9 +95,9 @@ on `T_x M` (`TauCeti.SmoothTwoForm.IsMomentMap.map_nhds_eq_nhdsWithin_vadd_isotr
 All declarations except `TauCeti.localCone` and its membership lemmas are in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `exists_weightChart_stabilizer`: the weight chart of the stabilizer at a point, in which the
-  restriction of `μ` to the isotropy algebra is the weight model and the derivative of `μ` is onto
-  the annihilator of the isotropy algebra.
+* `exists_weightChart_stabilizer`: the weight chart of the stabilizer at a point, a symplectic chart
+  in which the stabilizer acts through characters, the restriction of `μ` to the isotropy algebra
+  is the weight model and the derivative of `μ` is onto the annihilator of the isotropy algebra.
 * `exists_isConvexChart`: every point lies in a convexity chart of a moment map of a compact
   commutative Lie group.
 * `TauCeti.localCone`: the local cone `C_x` at `x`, described by the Hessians at `x` of the
@@ -478,6 +478,8 @@ map `μ`, and let `x ∈ M`, with stabilizer `G_x` and isotropy algebra `𝔤_x`
 continuous characters `χₖ : G_x → S¹` with weights `βₖ ∈ 𝔤_x*`, `χₖ (exp ξ) = e^{i βₖ(ξ)}` for
 `ξ ∈ 𝔤_x`, and a chart of `M` at `x` with values in `ℂⁿ = ℝⁿ × ℝⁿ`, sending `x` to `0`, such that:
 
+* its source is `G_x`-invariant and `g ∈ G_x` acts in it by the rotation `zₖ ↦ χₖ(g) zₖ`;
+* it pulls the standard symplectic form back to `σ`;
 * `μ = μ(x) + μ_β` on `𝔤_x`, over the source of the chart, where `μ_β` is the weight model moment
   map;
 * the derivative at `0` of `μ ∘ chart⁻¹`, read in the continuous dual `𝔤*`, is onto the covectors
@@ -485,8 +487,10 @@ continuous characters `χₖ : G_x → S¹` with weights `βₖ ∈ 𝔤_x*`, `�
 * this derivative vanishes on the vectors whose coordinates of weight zero vanish.
 
 Here `𝔤_x` is given as a subspace `F` of the model space of `𝔤`, the image of the Lie algebra of
-`G_x`, and the chart is the weight normal form of `G_x` at its fixed point `x`
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`). -/
+`G_x`. By the first three properties the chart is a weight chart of `G_x` at its fixed point `x`:
+symplectic coordinates in which `G_x` acts through the characters `χₖ`, as in the weight normal
+form `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`. The other properties of that
+normal form, such as the image of the chart being a ball, are not recorded here. -/
 theorem exists_weightChart_stabilizer [T2Space G]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -499,6 +503,10 @@ theorem exists_weightChart_stabilizer [T2Space G]
       (∀ k (g : MulAction.stabilizer G x) (η : F),
         (g : G) = mulInvariantExp (I := I) (η : E) → χ k g = Circle.exp (β k η)) ∧
       x ∈ chart.source ∧ chart x = 0 ∧
+      (∀ g : MulAction.stabilizer G x, ∀ y ∈ chart.source, (g : G) • y ∈ chart.source ∧
+        chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y)) ∧
+      (∀ y ∈ chart.source, ∀ v w : TangentSpace I' y,
+        σ.eval₂ y v w = stdSymplecticForm (mvfderiv I' chart y v) (mvfderiv I' chart y w)) ∧
       (∀ y ∈ chart.source, ∀ η : F,
         μ y (η : E) = μ x (η : E) + weightMomentMap β (chart y) η) ∧
       (∀ ν : StrongDual ℝ E, (∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
@@ -544,9 +552,9 @@ theorem exists_weightChart_stabilizer [T2Space G]
   have hfix (g : MulAction.stabilizer G x) (g' : G) : g • g' • x = g' • x := by
     rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul, MulAction.mem_stabilizer_iff.1 g.property]
   refine ⟨n, F, fun k ↦ (β' k).comp es, χ, chart, fun ξ ↦ ?_, fun k g η hg ↦ ?_, hxc, hcx,
-    fun y hy η ↦ ?_, fun ν hν ↦ exists_fderiv_comp_symm_eq h hσ hxc hcx hν, fun w hw ↦
-      fderiv_comp_symm_eq_zero (F := H) h hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2) hfix
-        (hform x hxc) fun k hk ↦ hw k ?_⟩
+    hequiv, hform, fun y hy η ↦ ?_, fun ν hν ↦ exists_fderiv_comp_symm_eq h hσ hxc hcx hν,
+    fun w hw ↦ fderiv_comp_symm_eq_zero (F := H) h hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2)
+      hfix (hform x hxc) fun k hk ↦ hw k ?_⟩
   · rw [← LieSubalgebra.mem_toSubmodule, ← hrange, LinearMap.mem_range]
     exact Iff.rfl
   · -- The inclusion `G_x → G` intertwines the exponentials, so `g` is the exponential in `G_x`.
@@ -574,22 +582,36 @@ private theorem exists_isConvexChart_and_map_nhds_eq [T2Space G]
     map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 x) =
       𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ localCone I' μ x]
         (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∧
-    ∃ (n : ℕ) (χ : Fin n → MulAction.stabilizer G x →ₜ* Circle) (β : Fin n → StrongDual ℝ E),
+    ∃ (n : ℕ) (χ : Fin n → MulAction.stabilizer G x →ₜ* Circle) (β : Fin n → StrongDual ℝ E)
+      (chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+        M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞),
       (∀ k (g : MulAction.stabilizer G x),
         ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
           (g : G) = mulInvariantExp (I := I) ξ → χ k g = Circle.exp (β k ξ)) ∧
+      x ∈ chart.source ∧ chart x = 0 ∧
+      (∀ g : MulAction.stabilizer G x, ∀ y ∈ chart.source, (g : G) • y ∈ chart.source ∧
+        chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y)) ∧
+      (∀ y ∈ chart.source, ∀ v w : TangentSpace I' y,
+        σ.eval₂ y v w = stdSymplecticForm (mvfderiv I' chart y v) (mvfderiv I' chart y w)) ∧
+      (∀ y ∈ chart.source, ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
+        μ y ξ = μ x ξ + weightMomentMap β (chart y) ξ) ∧
       localCone I' μ x =
         {ν | ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0} +
           range (weightMomentMap β) := by
-  obtain ⟨n, F, β, χ, chart, hiso, hχ, hx, hcx, hμ, hrange, hvan⟩ :=
+  obtain ⟨n, F, β, χ, chart, hiso, hχ, hx, hcx, hequiv, hform, hμ, hrange, hvan⟩ :=
     h.exists_weightChart_stabilizer hσ hG x
   obtain ⟨hU, hmap, β', hβ'ι, hβ'⟩ :=
     h.exists_isConvexChart_and_map_nhds_eq_of_weightChart (ι := F.subtypeL)
       Subtype.val_injective (fun ξ ↦ (hiso ξ).trans
         ⟨fun hξ ↦ ⟨⟨ξ, hξ⟩, rfl⟩, by rintro ⟨η, rfl⟩; exact η.property⟩) hx hcx hrange hvan hμ
-  refine ⟨hU, hmap, n, χ, β', fun k g ξ hξ hg ↦ ?_, hβ'⟩
-  have hξF := (hiso ξ).1 hξ
-  exact (hχ k g ⟨ξ, hξF⟩ hg).trans congr(Circle.exp $((hβ'ι k ⟨ξ, hξF⟩).symm))
+  refine ⟨hU, hmap, n, χ, β', chart, fun k g ξ hξ hg ↦ ?_, hx, hcx, hequiv, hform,
+    fun y hy ξ hξ ↦ ?_, hβ'⟩
+  · have hξF := (hiso ξ).1 hξ
+    exact (hχ k g ⟨ξ, hξF⟩ hg).trans congr(Circle.exp $((hβ'ι k ⟨ξ, hξF⟩).symm))
+  · -- On `𝔤_x` the `β'ₖ` are the weights `βₖ` of the chart.
+    refine (hμ y hy ⟨ξ, (hiso ξ).1 hξ⟩).trans (congrArg _ ?_)
+    rw [weightMomentMap_apply β' _ ξ]
+    simp [← hβ'ι]
 
 /-- **Convexity charts of a torus moment map.** Let a compact commutative Lie group `G` act
 smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`,
@@ -638,16 +660,27 @@ of `𝔤_x` plus the cone spanned by the negatives `-βₖ`: the image of the we
 `μ_β`. This is the description `𝔤_x^⊥ + cone{-βₖ}` of the local cone of Hilgert, Neeb and Plank.
 In particular `βₖ(ξ) ∈ ℤ` whenever `ξ ∈ 𝔤_x` and `exp (2π ξ) = 1`.
 
-The `χₖ` are the characters of `G_x` in a weight chart at `x`, and the `βₖ` extend their weights
-to `𝔤` through a left inverse of the inclusion of `𝔤_x`. -/
+The `χₖ` are the characters of `G_x` in a weight chart at `x`, and the `βₖ` extend its weights to
+`𝔤`: there is a chart of `M` at `x` with values in `ℂⁿ = ℝⁿ × ℝⁿ`, sending `x` to `0`, whose source
+is `G_x`-invariant, in which `g ∈ G_x` acts by the rotation `zₖ ↦ χₖ(g) zₖ`, which pulls the
+standard symplectic form back to `σ`, and over whose source `μ = μ(x) + μ_β` on `𝔤_x`. -/
 theorem exists_localCone_eq_add_range_weightMomentMap [T2Space G]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
-    ∃ (n : ℕ) (χ : Fin n → MulAction.stabilizer G x →ₜ* Circle) (β : Fin n → StrongDual ℝ E),
+    ∃ (n : ℕ) (χ : Fin n → MulAction.stabilizer G x →ₜ* Circle) (β : Fin n → StrongDual ℝ E)
+      (chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+        M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞),
       (∀ k (g : MulAction.stabilizer G x),
         ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
           (g : G) = mulInvariantExp (I := I) ξ → χ k g = Circle.exp (β k ξ)) ∧
+      x ∈ chart.source ∧ chart x = 0 ∧
+      (∀ g : MulAction.stabilizer G x, ∀ y ∈ chart.source, (g : G) • y ∈ chart.source ∧
+        chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y)) ∧
+      (∀ y ∈ chart.source, ∀ v w : TangentSpace I' y,
+        σ.eval₂ y v w = stdSymplecticForm (mvfderiv I' chart y v) (mvfderiv I' chart y w)) ∧
+      (∀ y ∈ chart.source, ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
+        μ y ξ = μ x ξ + weightMomentMap β (chart y) ξ) ∧
       localCone I' μ x =
         {ν | ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0} +
           range (weightMomentMap β) :=
