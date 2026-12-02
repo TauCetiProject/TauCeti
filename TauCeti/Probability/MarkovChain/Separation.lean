@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Invariance
@@ -238,21 +239,28 @@ theorem sepDist_two_mul_le [IsMarkovKernel κ] [IsProbabilityMeasure π]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [div_eq_div_iff (hpos' y).ne' (hpos' z).ne']
     linear_combination ((κ ^ t) x).real {z} * hdb z y
-  -- The overlap of the two `t`-step laws is at least `1 - D(t)`.
-  have hm : 1 - κ.tvBetweenStarts t ≤
-      ∑ z, min (((κ ^ t) x).real {z}) (((κ ^ t) y).real {z}) := by
-    rw [sum_min_measureReal_singleton (by simp), probReal_univ]
+  -- The common part `ρ` of the two `t`-step laws has mass at least `1 - D(t)`.
+  set ρ := (κ ^ t) x ⊓ (κ ^ t) y
+  have : IsFiniteMeasure ρ := isFiniteMeasure_of_le _ inf_le_left
+  have hm : 1 - κ.tvBetweenStarts t ≤ ρ.real univ := by
+    have h := congrArg ENNReal.toReal
+      (etvDist_eq_two_mul_measure_univ_sub_inf (μ := (κ ^ t) x) (ν := (κ ^ t) y) (by simp))
+    rw [← ofReal_tvDist, ENNReal.toReal_ofReal tvDist_nonneg, measure_univ, ENNReal.toReal_mul,
+      ENNReal.toReal_sub_of_le ((Measure.le_iff'.1 inf_le_left univ).trans_eq measure_univ)
+        ENNReal.one_ne_top] at h
+    simp only [ENNReal.toReal_ofNat, ENNReal.toReal_one, ← measureReal_def] at h
     linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) x y]
-  -- By Sedrakyan's lemma, the squared overlap is at most `κ^(2t)(x, y) / π {y}`.
-  have hcs : (∑ z, min (((κ ^ t) x).real {z}) (((κ ^ t) y).real {z})) ^ 2 ≤
+  -- By Sedrakyan's lemma, the squared mass of `ρ` is at most `κ^(2t)(x, y) / π {y}`.
+  have hcs : ρ.real univ ^ 2 ≤
       ∑ z, ((κ ^ t) x).real {z} * ((κ ^ t) y).real {z} / π.real {z} := by
-    have h := Finset.sq_sum_div_le_sum_sq_div Finset.univ
-      (fun z ↦ min (((κ ^ t) x).real {z}) (((κ ^ t) y).real {z})) fun z _ ↦ hpos' z
-    rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ, div_one] at h
+    have h := Finset.sq_sum_div_le_sum_sq_div Finset.univ (fun z ↦ ρ.real {z})
+      fun z _ ↦ hpos' z
+    simp only [sum_measureReal_singleton, Finset.coe_univ, probReal_univ, div_one] at h
     refine h.trans (Finset.sum_le_sum fun z _ ↦ div_le_div_of_nonneg_right ?_ (hpos' z).le)
     rw [sq]
-    exact mul_le_mul (min_le_left _ _) (min_le_right _ _)
-      (le_min measureReal_nonneg measureReal_nonneg) measureReal_nonneg
+    exact mul_le_mul (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.le_iff'.1 inf_le_left _))
+      (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.le_iff'.1 inf_le_right _))
+      measureReal_nonneg measureReal_nonneg
   rw [hexp]
   nlinarith [pow_le_pow_left₀ (sub_nonneg.mpr tvBetweenStarts_le_one) hm 2]
 

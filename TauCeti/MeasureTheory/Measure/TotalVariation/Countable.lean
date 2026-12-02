@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
-import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -51,10 +50,7 @@ probability measures is at most two, not one.
   `MeasureTheory.etvDist_eq_two_mul_sum_singleton`: for a finite measure and a measure of the same
   total mass, extended total variation distance is twice the sum of the truncated singleton
   differences;
-* `MeasureTheory.sum_min_measureReal_singleton`: on a finite type, the overlap
-  `∑ x, min (μ {x}) (ν {x})` of two measures of equal mass is the total mass minus half the
-  distance;
-* `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a finite type, if
+* `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a countable type, if
   `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
   `μ` and `ν` is at most `s`.
 
@@ -245,43 +241,38 @@ end Excess
 
 section Overlap
 
-variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {μ ν : Measure α}
+variable {α : Type*} [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]
+  {μ ν : Measure α}
 
-/-- **Overlap and total variation.** On a finite type, for a finite measure `μ` and a measure `ν`
-of the same total mass (e.g. two probability measures), the overlap `∑ x, min (μ {x}) (ν {x})`
-is the total mass minus half the total variation distance. -/
-theorem sum_min_measureReal_singleton [Fintype α] [IsFiniteMeasure μ]
-    (h : μ Set.univ = ν Set.univ) :
-    ∑ x, min (μ.real {x}) (ν.real {x}) = μ.real Set.univ - tvDist μ ν / 2 := by
-  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
-  have huniv : ν.real Set.univ = μ.real Set.univ := by simp only [measureReal_def, h]
-  have hμ : ∑ x, μ.real {x} = μ.real Set.univ := by
-    rw [sum_measureReal_singleton, Finset.coe_univ]
-  have hν : ∑ x, ν.real {x} = μ.real Set.univ := by
-    rw [sum_measureReal_singleton, Finset.coe_univ, huniv]
-  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, ← Finset.sub_sum_min_eq_sum_abs_div_two hμ hν]
-  ring
-
-/-- **Total variation from a pointwise minorization.** On a finite type, if the probability
+/-- **Total variation from a pointwise minorization.** On a countable type, if the probability
 measure `μ` dominates `(1 - s) • ν` at every point, then half the total variation distance between
 `μ` and the probability measure `ν` is at most `s`. The hypothesis forces `0 ≤ s`. -/
-theorem tvDist_div_two_le_of_forall_one_sub_mul_le [Finite α] [IsProbabilityMeasure μ]
+theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {s : ℝ} (h : ∀ x, (1 - s) * ν.real {x} ≤ μ.real {x}) :
     tvDist μ ν / 2 ≤ s := by
-  have := Fintype.ofFinite α
-  have hμ : ∑ x, μ.real {x} = 1 := by simp
-  have hν : ∑ x, ν.real {x} = 1 := by simp
-  -- Summing the pointwise deficits `ν {x} - μ {x} ≤ s * ν {x}` gives `0 ≤ s`.
-  have hs : 0 ≤ s := by
-    have hsum := Finset.sum_le_sum fun x (_ : x ∈ Finset.univ) ↦
-      (by linarith [h x] : ν.real {x} - μ.real {x} ≤ s * ν.real {x})
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hμ, hν] at hsum
-    linarith
-  -- The overlap with `ν` is at least `1 - s`, since `(1 - s) ν {x}` lies below both masses.
-  have hmin := Finset.sum_le_sum fun x (_ : x ∈ Finset.univ) ↦
-    le_min (h x) (mul_le_of_le_one_left measureReal_nonneg (sub_le_self 1 hs))
-  rw [← Finset.mul_sum, hν, sum_min_measureReal_singleton (by simp), probReal_univ] at hmin
-  linarith
+  set c := ENNReal.ofReal (1 - s)
+  -- Summing the pointwise bound over the points of a measurable set gives `c • ν ≤ μ`.
+  have hμ : c • ν ≤ μ := by
+    refine Measure.le_iff.2 fun A hA ↦ ?_
+    rw [← Measure.tsum_indicator_apply_singleton _ A hA,
+      ← Measure.tsum_indicator_apply_singleton μ A hA]
+    refine tsum_le_tsum fun x ↦ Set.indicator_le_indicator ?_
+    rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
+      ← ENNReal.ofReal_mul' measureReal_nonneg]
+    exact ENNReal.ofReal_le_ofReal (h x)
+  -- Evaluating at `univ` gives `c ≤ 1`, that is `0 ≤ s`, so `c • ν` also lies below `ν`.
+  have hc : c ≤ 1 := by simpa [c] using Measure.le_iff'.1 hμ Set.univ
+  have hs : 0 ≤ s := by linarith [ENNReal.ofReal_le_one.1 hc]
+  have hν : c • ν ≤ ν := Measure.le_iff'.2 fun A ↦ mul_le_of_le_one_left' hc
+  -- The common part `μ ⊓ ν` has mass at least `c`, so `etvDist μ ν ≤ 2 (1 - c) ≤ 2 s`.
+  have hinf : c ≤ (μ ⊓ ν) Set.univ := by
+    simpa [c] using Measure.le_iff'.1 (le_inf hμ hν) Set.univ
+  rw [div_le_iff₀ two_pos, ← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hs zero_le_two),
+    ofReal_tvDist, etvDist_eq_two_mul_measure_univ_sub_inf (by simp), measure_univ, mul_comm s,
+    ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  gcongr
+  refine (tsub_le_tsub_left hinf 1).trans (tsub_le_iff_right.2 ?_)
+  simpa using ENNReal.ofReal_add_le (p := s) (q := 1 - s)
 
 end Overlap
 
