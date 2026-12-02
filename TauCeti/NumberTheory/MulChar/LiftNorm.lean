@@ -231,6 +231,21 @@ noncomputable def liftNormPowEqOneEquiv {d : ℕ} (hd : d ∣ Nat.card F - 1) :
       obtain ⟨χ₀, hχ₀, h⟩ := exists_liftNorm_eq_of_pow_eq_one hd χ.property
       exact ⟨⟨χ₀, hχ₀⟩, Subtype.ext h⟩⟩
 
+/-- The forward map on torsion characters takes the norm lift. -/
+@[simp]
+theorem coe_liftNormPowEqOneEquiv_apply {d : ℕ} (hd : d ∣ Nat.card F - 1)
+    (χ : {χ : MulChar F R // χ ^ d = 1}) :
+    (liftNormPowEqOneEquiv (E := E) hd χ).val = χ.val.liftNorm E := by
+  unfold liftNormPowEqOneEquiv
+  rfl
+
+/-- Lifting the inverse image recovers the given torsion character. -/
+@[simp]
+theorem liftNorm_liftNormPowEqOneEquiv_symm_apply {d : ℕ} (hd : d ∣ Nat.card F - 1)
+    (χ : {χ : MulChar E R // χ ^ d = 1}) :
+    ((liftNormPowEqOneEquiv hd).symm χ).val.liftNorm E = χ.val :=
+  congrArg Subtype.val ((liftNormPowEqOneEquiv hd).apply_symm_apply χ)
+
 open Finset in
 /-- Reindex a sum over the `d`-torsion characters of `E` by their unique norm preimages. -/
 theorem sum_filter_liftNorm_of_dvd {A : Type*} [AddCommMonoid A]
@@ -241,7 +256,8 @@ theorem sum_filter_liftNorm_of_dvd {A : Type*} [AddCommMonoid A]
       ∑ χ : MulChar E R with χ ^ d = 1, φ χ := by
   rw [sum_subtype _ (p := fun χ : MulChar F R ↦ χ ^ d = 1) (by simp) _,
     sum_subtype _ (p := fun χ : MulChar E R ↦ χ ^ d = 1) (by simp) _]
-  exact Fintype.sum_equiv (liftNormPowEqOneEquiv hd) _ _ fun _ ↦ rfl
+  exact Fintype.sum_equiv (liftNormPowEqOneEquiv hd) _ _ fun χ ↦
+    congrArg φ (coe_liftNormPowEqOneEquiv_apply hd χ).symm
 
 end Field
 
