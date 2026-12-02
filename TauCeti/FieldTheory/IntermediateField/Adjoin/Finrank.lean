@@ -36,6 +36,7 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 * `IntermediateField.finrank_biSup_le_prod`, `IntermediateField.finrank_iSup_le_prod`:
   `[⨆ i, Eᵢ : K] ≤ ∏ i, [Eᵢ : K]` for finitely many intermediate fields `Eᵢ`.
 * `IntermediateField.finrank_adjoin_range_le_prod`: `[K(x₁, …, xₙ) : K] ≤ ∏ i, deg xᵢ`.
+* `IntermediateField.extendScalars_sup_right_eq_adjoin`: `D(A)` is `A ⊔ D` viewed over `D`.
 * `IntermediateField.relfinrank_sup_le_finrank`: `[C(M) : C] ≤ [M : K]` for any intermediate
   field `C` and finite `M`.
 * `IntermediateField.relfinrank_sup_le_of_le`: if `A ≤ B` with `[B : A]` finite, then
@@ -93,17 +94,17 @@ theorem finrank_adjoin_range_le_prod [Fintype ι] (x : ι → L) :
 
 section Tower
 
-/-- Extending scalars from `C` to its compositum with `M` amounts to adjoining `M` to `C`. -/
-theorem extendScalars_sup_left_eq_adjoin (C M : IntermediateField K L) :
-    extendScalars (le_sup_left : C ≤ C ⊔ M) = adjoin C (M : Set L) :=
-  restrictScalars_injective K <| by
-    rw [extendScalars_restrictScalars, restrictScalars_adjoin_eq_sup, adjoin_self]
+/-- Extending scalars from `D` to its compositum with `A` amounts to adjoining `A` to `D`. -/
+theorem extendScalars_sup_right_eq_adjoin (A D : IntermediateField K L) :
+    extendScalars (le_sup_right : D ≤ A ⊔ D) = adjoin D (A : Set L) := by
+  apply restrictScalars_injective K
+  rw [extendScalars_restrictScalars, restrictScalars_adjoin_eq_sup, sup_comm, adjoin_self]
 
 /-- Adjoining a finite extension `M` to any intermediate field `C` gives an extension of `C` of
 degree at most `[M : K]`. Neither normality of `M` nor finiteness of `C` is needed. -/
 theorem relfinrank_sup_le_finrank (C M : IntermediateField K L) [FiniteDimensional K M] :
     C.relfinrank (C ⊔ M) ≤ finrank K M := by
-  rw [relfinrank_eq_finrank_of_le le_sup_left, extendScalars_sup_left_eq_adjoin]
+  rw [sup_comm, relfinrank_eq_finrank_of_le le_sup_right, extendScalars_sup_right_eq_adjoin]
   exact Cardinal.toNat_le_toNat (adjoin_rank_le_of_isAlgebraic_right C M)
     (Module.rank_lt_aleph0 K M)
 
