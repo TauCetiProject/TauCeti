@@ -6,41 +6,55 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 
 /-!
 # Characteristic polynomials of polynomial evaluations
 
-`LinearMap.charpoly_aeval_eq_of_charpoly_eq` uses the matrix resultant formula to show
-that the characteristic polynomial of a polynomial in an endomorphism depends only on
-the original characteristic polynomial.
+`LinearMap.charpoly_aeval_eq_resultant_of_basis` transports
+`Matrix.charpoly_aeval_eq_resultant` along a finite basis. The basis-free formula
+`LinearMap.charpoly_aeval_eq_resultant` yields `LinearMap.charpoly_aeval_eq_of_charpoly_eq`
+for endomorphisms of finite free modules over the same commutative ring.
 -/
 
 public section
 
-open Module Polynomial
+open Polynomial
 
 namespace LinearMap
 
-/-- Endomorphisms `f` and `g` with the same characteristic polynomial have the same
-characteristic polynomial after evaluating any polynomial `p` in them. -/
+/-- For a finite basis `b`, the characteristic polynomial of `aeval f p` is a resultant
+with degree bounds given by the size of `b` and an upper bound on `p.natDegree`. -/
+theorem charpoly_aeval_eq_resultant_of_basis {R V ι : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V] [Fintype ι]
+    (f : V →ₗ[R] V) (b : Module.Basis ι R V) (p : R[X]) {m : ℕ} (hm : p.natDegree ≤ m) :
+    (aeval f p).charpoly = (f.charpoly.map C).resultant (C X - p.map C) (Fintype.card ι) m := by
+  classical
+  have he : toMatrix b b (aeval f p) = aeval (toMatrix b b f) p :=
+    (aeval_algHom_apply (toMatrixAlgEquiv b) f p).symm
+  rw [← charpoly_toMatrix (aeval f p) b, he, Matrix.charpoly_aeval_eq_resultant _ _ hm,
+    charpoly_toMatrix]
+
+/-- On a finite free module over a commutative ring, the characteristic polynomial of
+`aeval f p` is a resultant with degree bounds `f.charpoly.natDegree` and `m`, where
+`p.natDegree ≤ m`. -/
+theorem charpoly_aeval_eq_resultant {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+    (f : V →ₗ[R] V) (p : R[X]) {m : ℕ} (hm : p.natDegree ≤ m) :
+    (aeval f p).charpoly = (f.charpoly.map C).resultant (C X - p.map C) f.charpoly.natDegree m := by
+  nontriviality R
+  rw [f.charpoly_aeval_eq_resultant_of_basis (Module.finBasis R V) p hm,
+    charpoly_natDegree, Fintype.card_fin]
+
+/-- Endomorphisms `f` and `g` of finite free modules over the same commutative ring with
+equal characteristic polynomials still have equal characteristic polynomials after
+evaluating the same polynomial `p` in both. -/
 theorem charpoly_aeval_eq_of_charpoly_eq {R V W : Type*} [CommRing R]
     [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
     [AddCommGroup W] [Module R W] [Module.Free R W] [Module.Finite R W]
-    {f : End R V} {g : End R W} (h : f.charpoly = g.charpoly) (p : R[X]) :
+    (f : V →ₗ[R] V) {g : W →ₗ[R] W} (h : f.charpoly = g.charpoly) (p : R[X]) :
     (aeval f p).charpoly = (aeval g p).charpoly := by
-  classical
-  nontriviality R
-  have hdim : finrank R V = finrank R W := by
-    simpa only [charpoly_natDegree] using congrArg Polynomial.natDegree h
-  let b := Module.finBasis R V
-  let c := Module.finBasisOfFinrankEq R W hdim.symm
-  have hf : toMatrix b b (aeval f p) = aeval (toMatrix b b f) p :=
-    (aeval_algHom_apply (toMatrixAlgEquiv b) f p).symm
-  have hg : toMatrix c c (aeval g p) = aeval (toMatrix c c g) p :=
-    (aeval_algHom_apply (toMatrixAlgEquiv c) g p).symm
-  rw [← charpoly_toMatrix (aeval f p) b, ← charpoly_toMatrix (aeval g p) c, hf, hg]
-  rw [Matrix.charpoly_aeval_eq_resultant _ _ le_rfl,
-    Matrix.charpoly_aeval_eq_resultant _ _ le_rfl, charpoly_toMatrix, charpoly_toMatrix, h]
+  rw [f.charpoly_aeval_eq_resultant p le_rfl, g.charpoly_aeval_eq_resultant p le_rfl, h]
 
 end LinearMap

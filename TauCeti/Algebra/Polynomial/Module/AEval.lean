@@ -6,30 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Module.AEval
-public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Polynomial evaluation modules
 
-`LinearMap.conj_aeval` identifies evaluation at an endomorphism with scalar multiplication
-on its associated polynomial module.
+`Module.AEval.conj_aeval_eq_lsmul` transports the action of a polynomial evaluation to
+scalar multiplication on the associated polynomial module using `Module.AEval.of_aeval_smul`.
 -/
 
 public section
 
 open Module Polynomial
 
-namespace LinearMap
+namespace Module.AEval
 
-/-- Transporting evaluation of `p` at `f` along `AEval'.of f` gives scalar multiplication
-by `p` on `AEval' f`. -/
+/-- Transporting the action of `aeval a p` along `AEval.of R M a` gives scalar multiplication
+by `p` on `AEval R M a`. -/
 @[simp]
-theorem conj_aeval {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    (f : M →ₗ[R] M) (p : R[X]) :
-    (AEval'.of f).conj (aeval f p) = Algebra.lsmul R R (AEval' f) p := by
-  apply LinearMap.ext
-  intro x
-  simp only [LinearEquiv.conj_apply_apply, Algebra.lsmul_coe]
-  rw [← Module.End.smul_def (aeval f p), AEval.of_aeval_smul, LinearEquiv.apply_symm_apply]
+theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+    (a : A) (p : R[X]) :
+    (AEval.of R M a).conj (Algebra.lsmul R R M (aeval a p)) =
+      Algebra.lsmul R R (AEval R M a) p := by
+  ext x
+  rw [LinearEquiv.conj_apply_apply, Algebra.lsmul_coe, Algebra.lsmul_coe,
+    AEval.of_aeval_smul, LinearEquiv.apply_symm_apply]
 
-end LinearMap
+end Module.AEval
