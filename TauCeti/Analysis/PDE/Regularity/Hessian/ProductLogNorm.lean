@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
@@ -48,7 +47,7 @@ gradients at `t e₁` and `-t e₁` differ by `2 t |log t|` in the direction `e�
 `2 t` apart. Any distributional solution `v` of `Δv = f` near the origin differs from
 `u` by a weakly harmonic function, which is smooth by Weyl's lemma, so `v` cannot have a Lipschitz
 gradient near the origin either
-(`TauCeti.PDE.not_exists_lipschitzOnWith_fderiv_of_integral_laplacian_smul_eq`).
+(`not_exists_lipschitzOnWith_fderiv_integral_laplacian_smul_eq_laplacianProductLogNorm`).
 
 So the `W^{2,p}` theory of strong solutions stops short of `p = ∞` for a single datum, not only in
 the failure of a uniform estimate
@@ -81,7 +80,7 @@ noncomputable section
 namespace TauCeti.PDE
 
 open InnerProductSpace MeasureTheory Metric Set Filter Topology TopologicalSpace
-open scoped Laplacian Gradient Distributions NNReal
+open scoped Laplacian Distributions NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -405,15 +404,8 @@ variable [FiniteDimensional ℝ E]
 
 private theorem laplacian_cross {e : Fin 2 → E} (he : Orthonormal ℝ e) (x : E) :
     Δ (cross e) x = 0 := by
-  -- Polarization: `⟪e₀, x⟫ ⟪e₁, x⟫ = (⟪e₀ + e₁, x⟫² - ⟪e₀ - e₁, x⟫²) / 4`.
-  have h : cross e = (1 / 4 : ℝ) • fun y : E ↦ ⟪e 0 + e 1, y⟫_ℝ ^ 2 - ⟪e 0 - e 1, y⟫_ℝ ^ 2 := by
-    funext y
-    simp only [cross, Pi.smul_apply, smul_eq_mul, inner_add_left, inner_sub_left]
-    ring
-  have h01 : ⟪e 0, e 1⟫_ℝ = 0 := he.2 (by decide)
-  rw [h, laplacian_smul _ ((contDiff_inner_sq _).sub (contDiff_inner_sq _)).contDiffAt,
-    laplacian_inner_sq_sub_inner_sq, norm_add_sq_real, norm_sub_sq_real, h01]
-  simp
+  unfold cross
+  rw [laplacian_inner_mul_inner, he.2 (by decide : (0 : Fin 2) ≠ 1), mul_zero]
 
 /-- **The Laplacian of the approximant** `uₜ(x) = h(x) G(‖x‖² + t)`: since `h` is harmonic and
 homogeneous of degree `2`, `Δuₜ = h (4 ‖x‖² G''(s) + (2n + 8) G'(s))` with `s = ‖x‖² + t`. -/
@@ -424,23 +416,9 @@ private theorem laplacian_approx {e : Fin 2 → E} (he : Orthonormal ℝ e) {t :
   have hρ : ContDiffAt ℝ 2 ρ (‖x‖ ^ 2) :=
     (contDiffAt_G hs.ne').comp (‖x‖ ^ 2) (contDiffAt_id.add contDiffAt_const)
   have hρ' : deriv ρ = fun r ↦ deriv G (r + t) := funext fun r ↦ deriv_comp_add_const G t r
-  have hR : ContDiffAt ℝ 2 (fun y : E ↦ ρ (‖y‖ ^ 2)) x :=
-    hρ.comp x (contDiff_norm_sq ℝ).contDiffAt
-  have hRd : HasFDerivAt (fun y : E ↦ ρ (‖y‖ ^ 2)) (deriv ρ (‖x‖ ^ 2) • (2 : ℝ) • innerSL ℝ x)
-      x := by
-    have hn := (hasStrictFDerivAt_norm_sq x).hasFDerivAt
-    rw [← ofNat_smul_eq_nsmul ℝ 2] at hn
-    exact (hρ.differentiableAt two_ne_zero).hasDerivAt.comp_hasFDerivAt x hn
-  -- The cross term, by Euler's identity `⟪∇h, x⟫ = 2 h`.
-  have hinner : ⟪∇ (cross e) x, ∇ (fun y : E ↦ ρ (‖y‖ ^ 2)) x⟫_ℝ =
-      4 * deriv ρ (‖x‖ ^ 2) * cross e x := by
-    rw [real_inner_comm, inner_gradient_left, hRd.fderiv]
-    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
-    rw [real_inner_comm, inner_gradient_left, fderiv_cross_self]
-    ring
   have happrox : approx e t = fun y ↦ cross e y * ρ (‖y‖ ^ 2) := rfl
-  rw [happrox, (contDiff_cross e).contDiffAt.laplacian_fun_mul hR, hρ.laplacian_comp_norm_sq,
-    hinner, laplacian_cross he, hρ', deriv_comp_add_const, deriv_deriv_G]
+  rw [happrox, (contDiff_cross e).contDiffAt.laplacian_mul_comp_norm_sq hρ, fderiv_cross_self,
+    laplacian_cross he, hρ', deriv_comp_add_const, deriv_deriv_G]
   simp only [deriv_G, approxLaplacian]
   field_simp
   ring
@@ -526,8 +504,8 @@ variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasur
 (`TauCeti.PDE.abs_laplacianProductLogNorm_le`), but if `Ω` is an open set containing the origin,
 no distributional solution `v` of `Δv = f` on `Ω` is differentiable with Lipschitz derivative on a
 neighbourhood of the origin. Hence a bounded Laplacian does not give `W^{2,∞}` regularity. -/
-theorem not_exists_lipschitzOnWith_fderiv_of_integral_laplacian_smul_eq {e : Fin 2 → E}
-    (he : Orthonormal ℝ e) {Ω : Opens E} (h0 : (0 : E) ∈ Ω) :
+theorem not_exists_lipschitzOnWith_fderiv_integral_laplacian_smul_eq_laplacianProductLogNorm
+    {e : Fin 2 → E} (he : Orthonormal ℝ e) {Ω : Opens E} (h0 : (0 : E) ∈ Ω) :
     ¬ ∃ v : E → ℝ, (∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • v x ∂μ =
         ∫ x, (φ : E → ℝ) x • laplacianProductLogNorm e x ∂μ) ∧
       ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : E), DifferentiableOn ℝ v U ∧ LipschitzOnWith K (fderiv ℝ v) U := by
