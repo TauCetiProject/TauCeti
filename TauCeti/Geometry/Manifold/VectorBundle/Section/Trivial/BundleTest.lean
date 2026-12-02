@@ -97,7 +97,8 @@ section HasCompactSupport
 omit [CompactSpace M] in
 /-- On any manifold, a bundle test of the trivial bundle with fibre `F` is continuous as a map
 `M → F`. -/
-theorem continuous (s : BundleTest I F (Bundle.Trivial M F)) : Continuous fun x ↦ s x :=
+@[fun_prop]
+protected theorem continuous (s : BundleTest I F (Bundle.Trivial M F)) : Continuous fun x ↦ s x :=
   (trivialEquiv ((ofCompactlySupported I F _).symm s).val).contMDiff.continuous.congr
     fun x ↦ by simp
 
