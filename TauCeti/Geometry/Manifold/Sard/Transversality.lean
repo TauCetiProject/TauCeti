@@ -46,6 +46,16 @@ also allows `M` to have boundary; that case is not covered here.
 For maps between normed spaces, the corresponding statement is
 `TauCeti.addHaar_setOf_not_isRegularIncidenceParameter_eq_zero`.
 
+**Transversality to an arbitrary map.** When the family is a submersion in the parameter wherever
+it meets `g`, the embedding hypothesis on `g` can be dropped, at the cost of a countability
+assumption on `Z` (`ContMDiff.isNullSet_setOf_exists_not_transverse_of_surjective`). The pair
+`(F (x, s), g z)` is then a family of maps `M × Z → N × N` transverse to the diagonal of `N × N`,
+which is an embedding, and its slices are transverse to the diagonal exactly where the slices of
+`F` are transverse to `g`. Two consequences: when `dim M + dim Z < dim N`, generic slices miss `g`
+altogether (`ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt`), and in general the incidence
+set `{(x, z) | F (x, s) = g z}` of a generic slice is an embedded manifold of dimension
+`dim M + dim Z - dim N` (`ContMDiff.isNullSet_setOf_not_exists_isManifold_isSmoothEmbedding`).
+
 ## Main results
 
 * `TauCeti.isRegularPoint_snd_fst_transverseFiberProduct_iff`: a point of the fibre product is a
@@ -54,6 +64,12 @@ For maps between normed spaces, the corresponding statement is
   to `g` form a null set.
 * `ContMDiff.dense_setOf_forall_transverse`: the parameters whose slice is transverse to `g` are
   dense.
+* `ContMDiff.isNullSet_setOf_exists_not_transverse_of_surjective`: the same null set for a family
+  that is a submersion in the parameter, against any map `g`.
+* `ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt`: generic slices miss a map whose
+  dimension is too small.
+* `ContMDiff.isNullSet_setOf_not_exists_isManifold_isSmoothEmbedding`: generic incidence sets are
+  embedded manifolds of the expected dimension.
 
 ## References
 
@@ -225,5 +241,190 @@ theorem _root_.ContMDiff.dense_setOf_forall_transverse [LindelofSpace M]
   convert (hF.isNullSet_setOf_exists_not_transverse hg hgi hk htrans).dense_compl using 1
   ext s
   simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
+
+omit [IN.Boundaryless] [FiniteDimensional ℝ EN] in
+/-- The differential of the diagonal `y ↦ (y, y)` is the diagonal of the tangent space.
+`TauCeti.SmoothEmbedding.mfderiv_diagonal` states this for smooth manifolds; here `N` is only a
+`C^n` manifold. -/
+private theorem mfderiv_diag_apply (y : N) (v : TangentSpace IN y) :
+    mfderiv IN (IN.prod IN) (fun y : N ↦ (y, y)) y v = (v, v) := by
+  have h : HasMFDerivAt IN (IN.prod IN) (fun y : N ↦ (y, y)) y
+      ((ContinuousLinearMap.id ℝ (TangentSpace IN y)).prod
+        (ContinuousLinearMap.id ℝ (TangentSpace IN y))) :=
+    (hasMFDerivAt_id y).prodMk (hasMFDerivAt_id y)
+  rw [h.mfderiv]
+  rfl
+
+omit [IM.Boundaryless] [IS.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EM]
+  [FiniteDimensional ℝ ES] [FiniteDimensional ℝ EZ] [IsManifold IM n M] [IsManifold IS n S]
+  [IsManifold IN n N] [IsManifold IZ n Z] [IN.Boundaryless] [FiniteDimensional ℝ EN] in
+/-- If `F` is a submersion in the parameter at `(x, s)`, the family `(F (x, s), g z)` of maps
+`M × Z → N × N` is transverse to the diagonal at `((x, z), s)`: the parameter directions give
+every vector `(a - b, 0)`, and the diagonal gives `(b, b)`. The point `y` of the diagonal enters
+only through the identification of tangent spaces. -/
+private theorem sup_range_mfderiv_prodMk_eq_top (hn0 : n ≠ 0)
+    (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g) {x : M} {z : Z} {s : S}
+    (y : N) (hsurj : Surjective (mfderiv IS IN (fun s ↦ F (x, s)) s)) :
+    (mfderiv ((IM.prod IZ).prod IS) (IN.prod IN)
+        (fun q : (M × Z) × S ↦ (F (q.1.1, q.2), g q.1.2)) ((x, z), s)).range ⊔
+      (((tangentSpaceCast (IN.prod IN) (y, y) (F (x, s), g z)).toContinuousLinearMap).comp
+        (mfderiv IN (IN.prod IN) (fun y : N ↦ (y, y)) y)).range = ⊤ := by
+  have hG : ContMDiff ((IM.prod IZ).prod IS) (IN.prod IN) n
+      fun q : (M × Z) × S ↦ (F (q.1.1, q.2), g q.1.2) :=
+    (hF.comp (contMDiff_fst.fst.prodMk contMDiff_snd)).prodMk (hg.comp contMDiff_fst.snd)
+  have hFs : MDifferentiableAt IS IN (fun s ↦ F (x, s)) s :=
+    ((hF.comp (contMDiff_const.prodMk contMDiff_id)) s).mdifferentiableAt hn0
+  -- Along the parameter, the family moves only its first component.
+  have hpar (w : TangentSpace IS s) :
+      mfderiv ((IM.prod IZ).prod IS) (IN.prod IN)
+        (fun q : (M × Z) × S ↦ (F (q.1.1, q.2), g q.1.2)) ((x, z), s) (0, w) =
+      (mfderiv IS IN (fun s ↦ F (x, s)) s w, 0) := by
+    have hc := mfderiv_comp_apply (x := s) (f := fun s' : S ↦ ((x, z), s'))
+      ((hG _).mdifferentiableAt hn0) (mdifferentiableAt_const.prodMk mdifferentiableAt_id) w
+    have hs : HasMFDerivAt IS (IN.prod IN) (fun s' : S ↦ (F (x, s'), g z)) s
+        ((mfderiv IS IN (fun s ↦ F (x, s)) s).prod 0) :=
+      hFs.hasMFDerivAt.prodMk (hasMFDerivAt_const (g z) s)
+    rw [mfderiv_prod_right] at hc
+    exact hc.symm.trans (congrArg (fun L ↦ L w) hs.mfderiv)
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨w, hw⟩ := hsurj (v.1 - v.2)
+  refine Submodule.mem_sup.2 ⟨(v.1 - v.2, 0), ⟨(0, w), (hpar w).trans (Prod.ext hw rfl)⟩,
+    (v.2, v.2), ⟨v.2, ?_⟩, Prod.ext (sub_add_cancel v.1 v.2) (zero_add v.2)⟩
+  exact congrArg (tangentSpaceCast (IN.prod IN) (y, y) (F (x, s), g z)) (mfderiv_diag_apply y v.2)
+
+omit [IM.Boundaryless] [IS.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EM]
+  [FiniteDimensional ℝ ES] [FiniteDimensional ℝ EZ] [IsManifold IM n M] [IsManifold IS n S]
+  [IsManifold IN n N] [IsManifold IZ n Z] [IN.Boundaryless] [FiniteDimensional ℝ EN] in
+/-- If the slice `(x, z) ↦ (F (x, s), g z)` is transverse to the diagonal of `N × N` at a point
+`(x, z)` with `F (x, s) = g z`, then the slice `F (·, s)` is transverse to `g` there: a vector `a`
+is `dF u₁ + dg (-u₂)` when `(a, 0) = (dF u₁, dg u₂) + (c, c)`. -/
+private theorem sup_range_mfderiv_eq_top_of_sup_range_mfderiv_prodMk_eq_top (hn0 : n ≠ 0)
+    (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g) {x : M} {z : Z} {s : S}
+    (hsl : (mfderiv (IM.prod IZ) (IN.prod IN) (fun q : M × Z ↦ (F (q.1, s), g q.2)) (x, z)).range ⊔
+      (((tangentSpaceCast (IN.prod IN) (F (x, s), F (x, s)) (F (x, s), g z)).toContinuousLinearMap
+        ).comp (mfderiv IN (IN.prod IN) (fun y : N ↦ (y, y)) (F (x, s)))).range = ⊤) :
+    (mfderiv IM IN (fun x ↦ F (x, s)) x).range ⊔
+      (((tangentSpaceCast IN (g z) (F (x, s))).toContinuousLinearMap).comp
+        (mfderiv IZ IN g z)).range = ⊤ := by
+  have hFx : MDifferentiableAt IM IN (fun x ↦ F (x, s)) x :=
+    ((hF.comp (contMDiff_id.prodMk contMDiff_const)) x).mdifferentiableAt hn0
+  -- The slice has differential `(u₁, u₂) ↦ (dF u₁, dg u₂)`.
+  have hslice : HasMFDerivAt (IM.prod IZ) (IN.prod IN) (fun q : M × Z ↦ (F (q.1, s), g q.2)) (x, z)
+      (((mfderiv IM IN (fun x ↦ F (x, s)) x).comp
+          (ContinuousLinearMap.fst ℝ (TangentSpace IM x) (TangentSpace IZ z))).prod
+        ((mfderiv IZ IN g z).comp
+          (ContinuousLinearMap.snd ℝ (TangentSpace IM x) (TangentSpace IZ z)))) :=
+    (hFx.hasMFDerivAt.comp (x, z) (hasMFDerivAt_fst (x, z))).prodMk
+      (((hg z).mdifferentiableAt hn0).hasMFDerivAt.comp (x, z) (hasMFDerivAt_snd (x, z)))
+  refine eq_top_iff.2 fun a _ ↦ ?_
+  obtain ⟨_, ⟨u, rfl⟩, _, ⟨c, rfl⟩, hsum⟩ :=
+    Submodule.mem_sup.1 (Submodule.eq_top_iff'.1 hsl (a, 0))
+  rw [hslice.mfderiv] at hsum
+  -- Read off the two components of `hsum`; the casts and the projections of the product maps
+  -- are definitional.
+  have e₁ := congrArg Prod.fst (mfderiv_diag_apply (F (x, s)) c)
+  have e₂ := congrArg Prod.snd (mfderiv_diag_apply (F (x, s)) c)
+  have h₁ : mfderiv IM IN (fun x ↦ F (x, s)) x u.1 + c = a :=
+    (congrArg (mfderiv IM IN (fun x ↦ F (x, s)) x u.1 + ·) e₁).symm.trans (congrArg Prod.fst hsum)
+  have h₂ : tangentSpaceCast IN (g z) (F (x, s)) (mfderiv IZ IN g z u.2) + c = 0 :=
+    (congrArg (tangentSpaceCast IN (g z) (F (x, s)) (mfderiv IZ IN g z u.2) + ·) e₂).symm.trans
+      (congrArg Prod.snd hsum)
+  refine Submodule.mem_sup.2 ⟨_, ⟨u.1, rfl⟩, _, ⟨-u.2, rfl⟩, ?_⟩
+  rw [← h₁, eq_neg_of_add_eq_zero_right h₂]
+  congr 1
+  exact (map_neg _ u.2).trans rfl
+
+/-- **Parametric transversality to an arbitrary map.** Let `M`, `S`, `N` and `Z` be manifolds
+without boundary, with `M` and `Z` second countable, let `F : M × S → N` be a `C^n` family of
+maps and `g : Z → N` a `C^n` map, where `n > dim M + dim Z - dim N`, `n ≥ 1`. Suppose that the
+family is a submersion in the parameter wherever it meets `g`: `s ↦ F (x, s)` has surjective
+differential at `s` whenever `F (x, s) = g z`. Then the parameters `s` for which the slice
+`F (·, s)` is not transverse to `g` form a null set of `S`.
+
+Here `g` need not be an embedding, unlike in `ContMDiff.isNullSet_setOf_exists_not_transverse`:
+the pair `(F (x, s), g z)` is a family of maps `M × Z → N × N`, which is transverse to the
+diagonal of `N × N` because the parameter directions alone already fill out the first factor, and
+the diagonal is an embedding. A slice of this family is transverse to the diagonal exactly when
+the slice `F (·, s)` is transverse to `g`. -/
+theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_surjective
+    [SecondCountableTopology M] [SecondCountableTopology Z] [MeasurableSpace ES] [BorelSpace ES]
+    (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g)
+    (hk : ((finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hsurj : ∀ x s z, F (x, s) = g z → Surjective (mfderiv IS IN (fun s ↦ F (x, s)) s)) :
+    IsNullSet IS {s | ∃ p : M × Z, F (p.1, s) = g p.2 ∧
+      (mfderiv IM IN (fun x ↦ F (x, s)) p.1).range ⊔
+        (((tangentSpaceCast IN (g p.2) (F (p.1, s))).toContinuousLinearMap).comp
+          (mfderiv IZ IN g p.2)).range ≠ ⊤} := by
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact absurd hk (by norm_num)
+  have hk' : ((finrank ℝ (EM × EZ) + finrank ℝ EN - finrank ℝ (EN × EN) + 1 : ℕ) : ℕ∞ω) ≤ n := by
+    refine le_trans (le_of_eq ?_) hk
+    simp only [finrank_prod]
+    congr 2
+    omega
+  -- Apply the embedded theorem to the family `(F, g)` and the diagonal of `N × N`.
+  refine (ContMDiff.isNullSet_setOf_exists_not_transverse
+    ((hF.comp (contMDiff_fst.fst.prodMk contMDiff_snd)).prodMk (hg.comp contMDiff_fst.snd))
+    (contMDiff_id.prodMk contMDiff_id) (isEmbedding_graph continuous_id) hk'
+    fun p hp ↦ sup_range_mfderiv_prodMk_eq_top hn0 hF hg p.2
+      (hsurj _ _ _ ((Prod.mk.inj hp).1.trans (Prod.mk.inj hp).2.symm))).mono ?_
+  rintro s ⟨⟨x, z⟩, hxz, hne⟩
+  refine ⟨((x, z), F (x, s)), by simp [hxz], fun hsl ↦ hne ?_⟩
+  dsimp only at hxz hsl ⊢
+  exact sup_range_mfderiv_eq_top_of_sup_range_mfderiv_prodMk_eq_top hn0 hF hg hsl
+
+/-- **Generic slices miss a map of small dimension.** Let `F : M × S → N` be a `C^n` family of
+maps, `n ≥ 1`, and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and
+`dim M + dim Z < dim N`. If the family is a submersion in the parameter wherever it meets `g`, then
+the parameters `s` for which the slice `F (·, s)` meets `g` form a null set of `S`. At a
+transverse meeting point the images of the two differentials would span the tangent space of `N`,
+which needs `dim M + dim Z ≥ dim N`. -/
+theorem _root_.ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt
+    [SecondCountableTopology M] [SecondCountableTopology Z] [MeasurableSpace ES] [BorelSpace ES]
+    (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g) (hn : 1 ≤ n)
+    (hdim : finrank ℝ EM + finrank ℝ EZ < finrank ℝ EN)
+    (hsurj : ∀ x s z, F (x, s) = g z → Surjective (mfderiv IS IN (fun s ↦ F (x, s)) s)) :
+    IsNullSet IS {s | ∃ p : M × Z, F (p.1, s) = g p.2} := by
+  have hk : ((finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN + 1 : ℕ) : ℕ∞ω) ≤ n := by
+    rwa [Nat.sub_eq_zero_of_le hdim.le, zero_add, Nat.cast_one]
+  refine (hF.isNullSet_setOf_exists_not_transverse_of_surjective hg hk hsurj).mono ?_
+  rintro s ⟨p, hp⟩
+  refine ⟨p, hp, fun htop ↦ hdim.not_ge ?_⟩
+  -- The two images span a space of dimension at most `dim M + dim Z`.
+  calc finrank ℝ EN = finrank ℝ (⊤ : Submodule ℝ (TangentSpace IN (F (p.1, s)))) :=
+        (finrank_top ℝ _).symm
+    _ ≤ _ := by rw [← htop]; exact Submodule.finrank_add_le_finrank_add_finrank _ _
+    _ ≤ finrank ℝ EM + finrank ℝ EZ :=
+        add_le_add (LinearMap.finrank_range_le _) (LinearMap.finrank_range_le _)
+
+/-- **Generic incidence sets are manifolds of the expected dimension.** Let `F : M × S → N` be a
+`C^n` family of maps and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and
+`n > dim M + dim Z - dim N`, `n ≥ 1`. If the family is a submersion in the parameter wherever it
+meets `g`, then for all parameters `s` outside a null set of `S` the incidence set
+`{(x, z) | F (x, s) = g z}` is a `C^n` manifold of dimension `dim M + dim Z - dim N`, embedded in
+`M × Z`: its atlas is the transverse fibre product atlas of the slice `F (·, s)` and `g`
+(`TauCeti.exists_isManifold_transverseFiberProduct_isSmoothEmbedding`). -/
+theorem _root_.ContMDiff.isNullSet_setOf_not_exists_isManifold_isSmoothEmbedding
+    [SecondCountableTopology M] [SecondCountableTopology Z] [MeasurableSpace ES] [BorelSpace ES]
+    (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g)
+    (hk : ((finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hsurj : ∀ x s z, F (x, s) = g z → Surjective (mfderiv IS IN (fun s ↦ F (x, s)) s)) :
+    IsNullSet IS {s | ¬ ∃ cs : ChartedSpace (Fin (finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN) → ℝ)
+        {p : M × Z // F (p.1, s) = g p.2},
+      letI := cs
+      IsManifold 𝓘(ℝ, Fin (finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN) → ℝ) n
+        {p : M × Z // F (p.1, s) = g p.2} ∧
+      Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin (finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN) → ℝ)
+        (IM.prod IZ) n (Subtype.val : {p : M × Z // F (p.1, s) = g p.2} → M × Z)} := by
+  have hn : 1 ≤ n := le_trans (by exact_mod_cast Nat.le_add_left 1 _) hk
+  refine (hF.isNullSet_setOf_exists_not_transverse_of_surjective hg hk hsurj).mono fun s hs ↦ ?_
+  by_contra hgood
+  refine hs ?_
+  obtain ⟨cs, hman, hemb, -⟩ := exists_isManifold_transverseFiberProduct_isSmoothEmbedding hn
+    (hF.comp (contMDiff_id.prodMk contMDiff_const)) hg fun p hp ↦ by
+      by_contra hne
+      exact hgood ⟨p, hp, hne⟩
+  exact ⟨cs, hman, hemb⟩
 
 end TauCeti
