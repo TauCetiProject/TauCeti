@@ -434,7 +434,7 @@ theorem
       (fun j ↦ ?_) k)
   rw [ENat.card_eq_coe_natCard, RealProjectiveSpace.nat_card_cell_cwComplex,
     criticalCount_projectivization_real_eq_ite hc]
-  split_ifs <;> rfl
+  split_ifs <;> simp
 
 end Projective
 
