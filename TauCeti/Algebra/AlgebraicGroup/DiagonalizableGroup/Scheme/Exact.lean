@@ -23,8 +23,9 @@ character groups into exact sequences of group schemes over `Spec R`:
 * if `G → H → K → 1` is exact, then `D(K) ⟶ D(H)` is the kernel of `D(H) ⟶ D(G)`: the square
   formed with the unit section of `D(G)` is a pullback of group schemes.
 
-No hypothesis is put on `R` or on the characteristic: for the `n`-th power map of `ℤ`, the
-kernel of `t ↦ tⁿ` on `𝔾ₘ` is `μₙ = Spec R[t]/(tⁿ - 1)`, also when `n` is not invertible in `R`.
+No hypothesis is put on `R` or on the characteristic: for `n ≠ 0` and the `n`-th power map of
+`ℤ`, the kernel of `t ↦ tⁿ` on `𝔾ₘ = D(ℤ)` is `D(ℤ/n) = Spec R[ℤ/n]` (which is
+`μₙ = Spec R[t]/(tⁿ - 1)` for `n ≥ 1`), also when `n` is not invertible in `R`.
 
 ## Main declarations
 
@@ -64,11 +65,9 @@ private theorem flat_and_surjective_groupSchemeMap_iff_faithfullyFlat (φ : G �
   generalize groupScheme R G = Y at hG ⊢
   subst hH hG
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-  -- The underlying scheme morphism of `hopfSpec` of a Hopf-algebra map is by definition `Spec.map`
-  -- of its ring map; Mathlib has no unfolding lemma for it.
-  change Flat (Spec.map (CommRingCat.ofHom (MonoidAlgebra.mapDomainRingHom R φ.hom.hom))) ∧
-      Surjective (Spec.map (CommRingCat.ofHom (MonoidAlgebra.mapDomainRingHom R φ.hom.hom))) ↔ _
-  rw [flat_and_surjective_SpecMap_iff, CommRingCat.hom_ofHom]
+  rw [hopfSpec_map_hom_hom_left]
+  -- The ring map underlying `coordinateMap R φ` is the group-algebra map, by definition.
+  exact flat_and_surjective_SpecMap_iff _
 
 /-- An injective homomorphism `φ : G → H` of character groups induces a flat morphism
 `D(H) ⟶ D(G)`. -/
@@ -92,22 +91,6 @@ theorem flat_and_surjective_groupSchemeMap_iff [Nontrivial R] (φ : G ⟶ H) :
   rw [flat_and_surjective_groupSchemeMap_iff_faithfullyFlat,
     MonoidAlgebra.faithfullyFlat_mapDomainRingHom_iff]
 
-/-- For `G → H → K → 1` exact, the Hopf ideal cutting out `D(K)` in `D(H)` is the kernel Hopf
-ideal of `R[G] → R[H]`. -/
-private theorem kerOfSurjective_coordinateMap_eq_kernelHopfIdeal (p : G ⟶ H) (q : H ⟶ K)
-    (hq : Function.Surjective q.hom.hom) (hpq : p.hom.hom.range = q.hom.hom.ker) :
-    HopfIdeal.kerOfSurjective (coordinateMap R q).hom.hom
-        (coordinateMap_surjective_of_surjective R q hq) =
-      CommHopfAlgCat.kernelHopfIdeal (coordinateMap R p).hom := by
-  ext x
-  -- `coordinateMap` is the abbreviation `ofHom` of the group-algebra map.
-  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, HopfIdeal.kerOfSurjective_toIdeal,
-    show (coordinateMap R p).hom =
-      CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p.hom.hom) from rfl,
-    kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R _ _ hpq]
-  -- Both sides are now membership in the kernel of the same group-algebra map `R[H] → R[K]`.
-  rfl
-
 /-- The kernel square of an exact sequence `G → H → K → 1` of character groups: `D(K)` is the
 fibre of `D(H) ⟶ D(G)` over the unit section, embedded by `D(K) ⟶ D(H)`. -/
 theorem isPullback_groupSchemeMap_of_exact (p : G ⟶ H) (q : H ⟶ K)
@@ -116,7 +99,7 @@ theorem isPullback_groupSchemeMap_of_exact (p : G ⟶ H) (q : H ⟶ K)
       (0 : Grp.trivial _ ⟶ groupScheme R G) := by
   let e := CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq (coordinateMap R q).hom
     (coordinateMap_surjective_of_surjective R q hq)
-    (kerOfSurjective_coordinateMap_eq_kernelHopfIdeal R p q hq hpq)
+    (kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p.hom.hom q.hom.hom hq hpq).symm
   refine (CommHopfAlgCat.isPullback_kernelSpec (coordinateMap R p).hom).of_iso
     (((hopfSpec (CommRingCat.of R)).mapIso e.op).symm ≪≫ eqToIso (groupScheme_def R K).symm)
     (eqToIso (groupScheme_def R H).symm) (Iso.refl _) (eqToIso (groupScheme_def R G).symm)

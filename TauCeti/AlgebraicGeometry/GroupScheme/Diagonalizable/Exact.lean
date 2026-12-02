@@ -27,10 +27,10 @@ contravariant exact functor of the finitely generated abelian group `M`, over ev
   the quotient map.
 
 So a short exact sequence `0 → L → M → P → 0` gives a kernel `D(P) ⟶ D(M)` of the faithfully
-flat `D(M) ⟶ D(L)`. For the multiplication by `n` on `ℤ`, this says that `t ↦ tⁿ` is a faithfully
-flat endomorphism of `𝔾_m` with kernel `μ_n = D_S(ℤ/n)`, whether or not `n` is invertible on `S`.
-The kernel statement needs no injectivity: for `φ : ℤ → 0`, `D(φ)` is the unit section `S ⟶ 𝔾_m`,
-with kernel `D_S(0)`, and it is not flat.
+flat `D(M) ⟶ D(L)`. For the multiplication by `n ≠ 0` on `ℤ`, this says that `t ↦ tⁿ` is a
+faithfully flat endomorphism of `𝔾_m = D_S(ℤ)` with kernel `D_S(ℤ/n)`, whether or not `n` is
+invertible on `S`. The kernel statement needs no injectivity: for `φ : ℤ → 0`, `D(φ)` is the unit
+section `S ⟶ 𝔾_m`, with kernel `D_S(0)`, and it is not flat in general.
 
 Over `Spec ℤ` these are `TauCeti.DiagonalizableGroup.flat_groupSchemeMap_of_injective`,
 `TauCeti.DiagonalizableGroup.surjective_groupSchemeMap_of_injective` and
@@ -93,7 +93,9 @@ private theorem isPullback_diagonalizableMap_of_exact {φ : N →+ M} {ψ : M �
   have hsq := (DiagonalizableGroup.isPullback_groupSchemeMap_of_exact (ULift.{u} ℤ)
     (FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative φ))
     (FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative ψ)) hψ
-    (SetLike.ext fun x ↦ (h x).symm)).map (Over.pullback (specULiftZIsTerminal.from S)).mapGrp
+    (by rw [FGCommGrpCat.hom_hom_ofHom, FGCommGrpCat.hom_hom_ofHom,
+      MonoidHom.coe_toMultiplicative_range, MonoidHom.coe_toMultiplicative_ker,
+      AddMonoidHom.exact_iff.1 h])).map (Over.pullback (specULiftZIsTerminal.from S)).mapGrp
   rw [Functor.map_zero, Functor.map_zero] at hsq
   rwa [diagonalizableMap_def, diagonalizableMap_def]
 

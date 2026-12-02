@@ -79,11 +79,8 @@ theorem isShortExact_mapDomainBialgHom (hp : Function.Injective p)
     exact fun y ↦ (MonoidAlgebra.mapDomain_surjective hq y).imp fun x hx ↦
       (MonoidAlgebra.mapDomainRingHom_apply R q x).trans hx
   ker_eq := by
-    rw [kernelHopfIdeal_mapDomainBialgHom_toIdeal, ofHom_mapDomainBialgHom_toRingHom]
-    exact (MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom R p q
-      (congrArg Subgroup.toSubmonoid hpq)).symm.trans
-        (MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom R p _
-          (congrArg Subgroup.toSubmonoid (QuotientGroup.ker_mk' p.range).symm))
+    rw [kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p q hpq,
+      ofHom_mapDomainBialgHom_toRingHom]
 
 /-- Over a nonzero commutative ring, the diagonalizable groups `D(N) → D(M) → D(L)` form a short
 exact sequence exactly when `1 → L → M → N → 1` is a short exact sequence of commutative

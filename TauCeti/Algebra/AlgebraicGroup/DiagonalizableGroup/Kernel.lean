@@ -68,20 +68,19 @@ theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal :
   kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p _
     (QuotientGroup.ker_mk' p.range).symm
 
-/-- The Hopf ideal defining a diagonalizable-group kernel agrees with the Hopf kernel
-of the surjective map onto the character-cokernel group algebra. -/
-private theorem kernelHopfIdeal_mapDomainBialgHom :
+/-- If `q : N →* Q` is surjective with `range p = ker q`, the Hopf ideal defining the kernel of
+`D(N) → D(M)` is the Hopf kernel of the surjective coordinate map `R[N] → R[Q]` induced by `q`. -/
+theorem kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker {Q : Type v} [CommGroup Q]
+    (q : N →* Q) (hq : Function.Surjective q) (hpq : p.range = q.ker) :
     CommHopfAlgCat.kernelHopfIdeal
         (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) =
-      HopfIdeal.kerOfSurjective
-        (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range))
-        (by exact MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective p.range)) := by
+      HopfIdeal.kerOfSurjective (MonoidAlgebra.mapDomainBialgHom R q)
+        (by exact MonoidAlgebra.mapDomain_surjective hq) := by
   ext x
   rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal,
-    kernelHopfIdeal_mapDomainBialgHom_toIdeal]
-  exact (HopfIdeal.mem_kerOfSurjective
-    (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range))
-    (by exact MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective p.range))).symm
+    kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p q hpq]
+  exact (HopfIdeal.mem_kerOfSurjective (MonoidAlgebra.mapDomainBialgHom R q)
+    (by exact MonoidAlgebra.mapDomain_surjective hq)).symm
 
 /-- The coordinate Hopf algebra of the kernel of `D(N) → D(M)` is the group algebra
 of the cokernel of `M → N`. -/
@@ -93,7 +92,8 @@ noncomputable def kernelCoordinateIso :
   CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq
     (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)))
     (by exact MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective p.range))
-    (kernelHopfIdeal_mapDomainBialgHom R p).symm
+    (kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p _ (QuotientGroup.mk'_surjective p.range)
+      (QuotientGroup.ker_mk' p.range).symm).symm
 
 /-- The kernel identification commutes with the maps from the ambient coordinate algebra. -/
 @[simp]
