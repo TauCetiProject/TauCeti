@@ -42,15 +42,20 @@ def levelPrimePlaces : Finset (HeightOneSpectrum (𝓞 E)) := by
   letI : Fact D.N.Prime := ⟨D.prime_N⟩
   exact (heightOneSpectrumPrimesOverFinset E D.N).filter (fun w ↦ D.πN ∈ w.asIdeal)
 
+/-- An ideal of the host containing the level factor `πN` also contains the rational level
+prime `N`. -/
+theorem natCast_levelPrime_mem_of_πN_mem {I : Ideal (𝓞 E)}
+    (h : D.πN ∈ I) : (D.N : 𝓞 E) ∈ I := by
+  rw [← D.πN_mul_conj]
+  exact I.mul_mem_right _ h
+
 /-- A place belongs to the level factor exactly when its prime ideal contains `πN`. -/
 @[simp] theorem mem_levelPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ D.levelPrimePlaces ↔ D.πN ∈ w.asIdeal := by
   classical
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   rw [levelPrimePlaces, Finset.mem_filter, mem_heightOneSpectrumPrimesOverFinset_iff]
-  refine and_iff_right_of_imp fun hw ↦ ?_
-  rw [← D.πN_mul_conj]
-  exact w.asIdeal.mul_mem_right _ hw
+  exact and_iff_right_of_imp D.natCast_levelPrime_mem_of_πN_mem
 
 /-- Every place of the level factor lies over the rational level prime. -/
 theorem liesOver_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
