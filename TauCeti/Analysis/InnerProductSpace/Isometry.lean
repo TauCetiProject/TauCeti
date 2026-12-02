@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
-# A distance-preserving map fixing the origin preserves the inner product
+# Maps preserving distances or inner products
 
 Mathlib knows that a *linear* isometry preserves the inner product
 (`LinearIsometry.inner_map_map`), and, through the Mazur--Ulam theorem
@@ -23,15 +23,23 @@ are preserved: the two norms because `0 ∈ s` is a fixed point, so `‖g z‖ =
 and the third by hypothesis. Nothing about linearity, surjectivity, or continuity enters, and the
 conclusion is available point by point on `s` rather than only after an extension.
 
+A map that preserves the real inner product of every pair of points, into a normed space, is
+linear, again with no linearity, continuity or surjectivity assumed. The reason is that the
+squared norm of the defect `g (a • z + b • w) - a • g z - b • g w` expands into inner products of
+values of `g`, which equal the corresponding inner products in the source, where the defect is
+`0`. This is what makes an isonormal process linear in `L²`
+(`TauCeti.IsIsonormal.ae_eq_add`).
+
 ## Main results
 
-* `TauCeti.norm_map_of_dist_map_eq` — such a map preserves norms.
+* `TauCeti.norm_map_of_dist_map_eq` — a map fixing the origin and preserving distances on `s`
+  preserves norms on `s`.
 * `TauCeti.real_inner_map_map_of_dist_map_eq` — such a map preserves the real inner product.
 * `TauCeti.map_smul_add_smul_of_inner_map_map` — a map preserving the real inner product into a
   normed space is linear, again with no linearity or continuity assumed.
 
-This feeds the classification of the distance-preserving self-maps of a disc of `ℂ` about the
-origin, and that of the isometries of the Poincaré disc. There the map is given only on
+The first two feed the classification of the distance-preserving self-maps of a disc of `ℂ`
+about the origin, and that of the isometries of the Poincaré disc. There the map is given only on
 an open ball, and is assumed neither linear nor bijective; Mazur--Ulam asks for an isometric
 equivalence of the whole space, so none of its hypotheses are on hand, and this polarisation is
 what replaces it.
