@@ -38,9 +38,10 @@ complete list of linear characters.
 
 * `TauCeti.card_monoidHom_eq_card_abelianization`: **the linear characters of a finite group are
   counted by its abelianization.**
-* `CommGroup.card_monoidHom_not_le_ker`: for a finite commutative group `G` and a subgroup `H`,
-  the characters of `G` that are nontrivial on `H` are `#G - #(G ⧸ H)` in number, since those
-  trivial on `H` are the characters of `G ⧸ H` (Mathlib's `CommGroup.card_domRestrictHom_ker`).
+* `CommGroup.card_monoidHom_le_ker`, `CommGroup.card_monoidHom_not_le_ker`: for a finite
+  commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
+  `#(G ⧸ H)` in number, since they are the characters of `G ⧸ H` (Mathlib's
+  `CommGroup.card_domRestrictHom_ker`), and those nontrivial on `H` are `#G - #(G ⧸ H)`.
 * `CommGroup.finsum_domRestrictHom`: for a subgroup `H` of a finite commutative group `G`, a
   function of the restriction to `H`, summed over the characters of `G`, is `#(G ⧸ H)` times its
   sum over the characters of `H`.
@@ -77,6 +78,14 @@ namespace CommGroup
 variable {G : Type*} (M : Type*) [CommGroup G] [Finite G] [CommMonoid M]
   [HasEnoughRootsOfUnity M (Monoid.exponent G)]
 
+/-- **The characters trivial on a subgroup.** If `M` has enough roots of unity, the
+homomorphisms `G →* Mˣ` of a finite commutative group that are trivial on a subgroup `H` are
+`#(G ⧸ H)` in number: they are the kernel of restriction to `H`. -/
+theorem card_monoidHom_le_ker (H : Subgroup G) :
+    Nat.card {φ : G →* Mˣ // H ≤ φ.ker} = Nat.card (G ⧸ H) := by
+  rw [← card_domRestrictHom_ker M H]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by simp [IsConcreteLE.le_iff])
+
 /-- **The characters nontrivial on a subgroup.** If `M` has enough roots of unity, the
 homomorphisms `G →* Mˣ` of a finite commutative group that are not trivial on a subgroup `H` are
 `#G - #(G ⧸ H)` in number: those trivial on `H` are the characters of `G ⧸ H`. -/
@@ -84,10 +93,8 @@ theorem card_monoidHom_not_le_ker (H : Subgroup G) :
     Nat.card {φ : G →* Mˣ // ¬H ≤ φ.ker} = Nat.card G - Nat.card (G ⧸ H) := by
   classical
   have := Fintype.ofFinite (G →* Mˣ)
-  have hle : Nat.card {φ : G →* Mˣ // H ≤ φ.ker} = Nat.card (G ⧸ H) := by
-    rw [← card_domRestrictHom_ker M H]
-    exact Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by simp [IsConcreteLE.le_iff])
-  rw [← card_monoidHom_of_hasEnoughRootsOfUnity G M, ← hle, Nat.card_eq_fintype_card,
+  rw [← card_monoidHom_of_hasEnoughRootsOfUnity G M, ← card_monoidHom_le_ker M H,
+    Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
 
 /-- **Summing over characters through a restriction.** If `M` has enough roots of unity, every

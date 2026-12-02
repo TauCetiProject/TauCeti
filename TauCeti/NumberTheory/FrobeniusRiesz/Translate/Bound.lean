@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Primitive.CyclicFamily.Bas
 public import TauCeti.NumberTheory.FrobeniusRiesz.CharacterAverage
 import Mathlib.Basic.Complex.BigOperators
 import Mathlib.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.FiniteAbelian.Duality
 import TauCeti.NumberTheory.DirichletCharacter.Primitive.Riesz.ScaleBounds
 import TauCeti.NumberTheory.FrobeniusRiesz.Top.Comparison
 import TauCeti.NumberTheory.FrobeniusRiesz.Translate.Average
@@ -36,6 +37,27 @@ open scoped BigOperators ComplexConjugate
 namespace MonoidHom
 
 variable {N : ℕ} [NeZero N] {G κ : Type*} [CommGroup G]
+
+open scoped Classical in
+/-- The compensated Frobenius Riesz sums at the translates are the real parts of the character
+averages, so the bound `Err` at every translate bounds their average. -/
+private theorem re_expect_sum_frobeniusRieszCharAverage_le {ι : Type*} [Fintype ι] [Nonempty ι]
+    [Fintype G] (f : (ZMod N)ˣ →* G) (hf : Function.Surjective f) (q : G →* ℂˣ) (hq : q * q = 1)
+    {c : G} (hc : q c ≠ 1) (S : Finset G) (steps : Finset κ) (a : G → ℝ)
+    (w : ι → G → κ → G → ℝ) {Err : ℝ} (hS : ∀ t ∈ S, t ∈ q.ker)
+    (hw : ∀ u t, t ∈ S → ∀ j ∈ steps, ∀ h ∈ q.ker, 0 < w u t j h)
+    (hErr : ∀ u, ∑ t ∈ S, ∑ j ∈ steps,
+      (2 * f.frobeniusRieszSum (univ.filter fun g ↦ q g ≠ 1)
+          (fun g ↦ w u t j (c * t * g)) (a t) - (f.frobeniusRieszMainTerm q (w u t j) (a t)).re)
+        ≤ Err) :
+    (𝔼 u, ∑ t ∈ S, ∑ j ∈ steps,
+      f.frobeniusRieszCharAverage q (c * t) (w u t j) (a t)).re ≤ Err := by
+  simp only [Complex.re_expect, Complex.re_sum]
+  refine expect_le univ_nonempty fun u _ ↦ (le_of_eq ?_).trans (hErr u)
+  refine sum_congr rfl fun t ht ↦ sum_congr rfl fun j hj ↦ ?_
+  rw [← f.two_mul_frobeniusRieszSum_sub_frobeniusRieszMainTerm hf q hq
+    (by simpa [map_mul, mem_ker.mp (hS t ht)] using hc) (hw u t ht j hj) (a t)]
+  simp only [Complex.sub_re, ← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.ofReal_re]
 
 open scoped Classical in
 private theorem translate_projection [Fintype G] (f : (ZMod N)ˣ →* G) (hf : Function.Surjective f)
@@ -90,14 +112,7 @@ private theorem translate_projection [Fintype G] (f : (ZMod N)ˣ →* G) (hf : F
     simp only [hchar, χ₀, MonoidHom.comp_apply, Units.coeHom_apply, Complex.sub_re,
       ← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← Complex.ofReal_div, Complex.re_ofReal_mul,
       Complex.re_sum] at hlower
-    have hupper : (𝔼 u : H, ∑ t ∈ S, ∑ j ∈ steps,
-        f.frobeniusRieszCharAverage q (c * t) (w u t j) (a t)).re ≤ Err := by
-      simp only [Complex.re_expect, Complex.re_sum]
-      refine expect_le univ_nonempty fun u _ ↦ (le_of_eq ?_).trans (hErr u)
-      refine sum_congr rfl fun t ht ↦ sum_congr rfl fun j hj ↦ ?_
-      rw [← f.two_mul_frobeniusRieszSum_sub_frobeniusRieszMainTerm hf q hq
-        (by simpa [map_mul, mem_ker.mp (hS t ht)] using hc) (hw u t ht j hj) (a t)]
-      simp only [Complex.sub_re, ← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.ofReal_re]
+    have hupper := re_expect_sum_frobeniusRieszCharAverage_le f hf q hq hc S steps a w hS hw hErr
     have hlo := (neg_le_abs _).trans hlower
     dsimp only [J, R] at hlo ⊢
     linarith only [hlo, hupper]
@@ -186,17 +201,6 @@ private theorem exists_top_characters [Finite G] (f : (ZMod N)ˣ →* G) (hf : F
     rw [← ht, hL _ (hKI hχ), he, one_apply, Units.val_one, one_apply]
 
 open scoped Classical in
--- At most `|G / H|` characters of `G` are trivial on `H`, by duality.
-private theorem card_filter_le_ker_le [Finite G] (H : Subgroup G) :
-    (univ.filter fun χ : G →* ℂˣ ↦ H ≤ χ.ker).card ≤ Nat.card (G ⧸ H) := by
-  let P := (CommGroup.subgroupOrderIsoSubgroupMonoidHom G ℂ H).ofDual
-  have he : (univ.filter fun χ : G →* ℂˣ ↦ H ≤ χ.ker) = (P : Set (G →* ℂˣ)).toFinset := by
-    ext χ
-    simp [P, mem_ker, IsConcreteLE.le_iff]
-  rw [he, Set.toFinset_card, ← Nat.card_eq_fintype_card]
-  exact (CommGroup.card_subgroupOrderIsoSubgroupMonoidHom (M := ℂ) H).le
-
-open scoped Classical in
 private theorem cyclic_top_bound (ψ₀ : PrimitiveDirichletCharacter) {C ε : ℝ}
     (hε : -(1 / 2) < ε) :
     ∃ x₀ : ℝ, 3 ≤ x₀ ∧ ∀ x ≥ x₀, ∀ {N : ℕ} [NeZero N] {G : Type*} [CommGroup G] [Fintype G]
@@ -240,7 +244,9 @@ private theorem cyclic_top_bound (ψ₀ : PrimitiveDirichletCharacter) {C ε : �
     simpa only [U, ← hψ, K, mem_filter, mem_univ, true_and] using he
   have hcard : Fintype.card Q = U.card := by rwa [← Nat.card_eq_fintype_card]
   obtain ⟨hKI, L, hL, htriv⟩ := exists_top_characters f hf ψ A H hHψ hdetect
-  have hI : I.card ≤ 4 * U.card := (card_filter_le_ker_le H).trans hidx
+  have hI : I.card ≤ 4 * U.card := by
+    rwa [← CommGroup.card_monoidHom_le_ker ℂ H, Nat.card_eq_fintype_card, Fintype.card_subtype]
+      at hidx
   have herr (χ : G →* ℂˣ) (hχ : χ ∈ I) {y : ℝ} (hy : |y - x| ≤ 1) :=
     hR (F χ) (by linarith) hy (fun hnot _ ↦
       hlog χ (mem_filter.mp hχ).2 (fun hpow ↦ hnot ((hK χ).mp (mem_filter.mpr ⟨mem_univ _, hpow⟩))))
