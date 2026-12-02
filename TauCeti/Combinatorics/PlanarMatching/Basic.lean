@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ChordDiagram
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
+public import TauCeti.Combinatorics.NoncrossingPartition.Reverse
 public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
 import TauCeti.Data.Fin.Basic
 
@@ -53,6 +54,9 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 * `TauCeti.PerfectMatching.noncrossingPairingEquiv_rotate`: the equivalence with noncrossing
   pair partitions intertwines `PlanarMatching.rotate` and `NoncrossingPartition.rotate`, which
   preserves the pair condition by `TauCeti.NoncrossingPartition.isPairing_rotate`.
+* `TauCeti.PerfectMatching.noncrossingPairingEquiv_reflect`: the same equivalence intertwines
+  `PlanarMatching.reflect` and `NoncrossingPartition.reverse`, using
+  `NoncrossingPartition.isPairing_reverse_iff` to stay in the pairing subtype.
 
 ## References
 
@@ -367,6 +371,26 @@ theorem noncrossingPairingEquiv_rotate {k : ℕ} (D : PlanarMatching k) :
   simp only [noncrossingPairingEquiv_apply_coe, NoncrossingPartition.mem_part_rotate,
     Equiv.symm_apply_apply, part_toFinpartition, h, Finset.mem_insert, Finset.mem_singleton,
     Equiv.apply_eq_iff_eq]
+
+/-- The equivalence `noncrossingPairingEquiv` takes reflection of a planar matching to
+`NoncrossingPartition.reverse` of its noncrossing pair partition. -/
+@[simp]
+theorem noncrossingPairingEquiv_reflect {k : ℕ} (D : PlanarMatching k) :
+    noncrossingPairingEquiv (PlanarMatching.reflect k D) =
+      ⟨NoncrossingPartition.reverse k (noncrossingPairingEquiv D).val,
+        NoncrossingPartition.isPairing_reverse_iff.mpr (noncrossingPairingEquiv D).prop⟩ := by
+  apply Subtype.ext
+  apply Subtype.ext
+  apply Finpartition.ext_of_part
+  intro a _
+  apply Finset.ext
+  intro b
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective a
+  obtain ⟨j, rfl⟩ := Fin.rev_surjective b
+  have hmatch : (PlanarMatching.reflect k D).val.val i.rev = (D.val.val i).rev := by
+    simpa only [Fin.revPerm_apply] using PlanarMatching.reflect_apply_val_apply D i
+  simp only [NoncrossingPartition.mem_part_reverse_iff, noncrossingPairingEquiv_apply_coe,
+    part_toFinpartition, hmatch, Finset.mem_insert, Finset.mem_singleton, Fin.rev_inj]
 
 end PerfectMatching
 
