@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.ConstantNullity
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
+import Mathlib.Analysis.Normed.Operator.Fredholm.Open
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Free endpoint variables along parameter families
@@ -69,21 +68,6 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-section EndTail
-
-variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
-  [NormedSpace ℝ H] {w χ : ℝ → ℝ} {ι : D →L[ℝ] H} {C ε : ℝ}
-
-/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ`. -/
-private theorem memLp_endTailBound (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) (hε : 0 < ε) (p : ℝ≥0∞) :
-    MemLp (fun s ↦ Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) p := by
-  refine MemLp.add ?_ ((memLp_exp_neg_mul_abs hε p).const_mul C)
-  exact ((hw.rexp.mul (hχ.continuous_deriv le_rfl).abs).mul continuous_const)
-    |>.memLp_of_hasCompactSupport (hχ'.comp_left abs_zero).mul_left.mul_right
-
-end EndTail
-
 section Family
 
 variable {X D H : Type*} [TopologicalSpace X] [NormedAddCommGroup D] [NormedSpace ℝ D]
@@ -99,7 +83,7 @@ within `S` at `x₀ ∈ S` for every `s`. If the free variables `u x i ∈ ker A
 `p`. -/
 theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p : ℝ≥0∞} (hp : p ≠ ∞)
     (hw : Continuous w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
-    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x, Continuous (A x))
+    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x ∈ S, Continuous (A x))
     (hAx : ∀ s, ContinuousWithinAt (fun x ↦ A x s) S x₀) {u : X → κ → D}
     (hu : ∀ i, ContinuousWithinAt (fun x ↦ u x i) S x₀) (hx₀ : x₀ ∈ S)
     (hAu : ∀ x ∈ S, ∀ i, A₀ x i (u x i) = 0) (hε : 0 < ε)
@@ -112,7 +96,7 @@ theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p
   set g : ℝ → ℝ := fun s ↦ ∑ i, (Real.exp (w s) * |deriv (χ i) s| * ‖ι‖ +
     |C| * Real.exp (-(ε * |s|)))
   have hg : MemLp g p := memLp_finsetSum _ fun i _ ↦
-    memLp_endTailBound (ι := ι) (C := |C|) hw (hχ i) (hχ' i) hε p
+    memLp_endTail_bound (ι := ι) (C := |C|) hw (hχ i) (hχ' i) hε p
   have hg0 (s : ℝ) : 0 ≤ g s := Finset.sum_nonneg fun i _ ↦ by positivity
   set B : ℝ := ∑ i, (‖u x₀ i‖ + 1)
   have hB (i : κ) : ‖u x₀ i‖ + 1 ≤ B :=
@@ -128,17 +112,17 @@ theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p
   have hnear : ∀ᶠ x in 𝓝[S] x₀, x ∈ S ∧ ∀ i, ‖u x i‖ ≤ B :=
     eventually_mem_nhdsWithin.and (eventually_all.2 fun i ↦
       ((hu i).norm.eventually_lt_const (lt_add_one _)).mono fun x hx ↦ hx.le.trans (hB i))
-  refine tendsto_eLpNorm_sub_of_ae_tendsto (C := (2 * B).toNNReal) hp
-    (.of_forall fun x ↦ (continuous_finsetSum _ fun i _ ↦
-      continuous_endTail hw (hχ i) (hA x) _).aestronglyMeasurable) hg
+  have hB0 : 0 ≤ B := Finset.sum_nonneg fun i _ ↦ by positivity
+  refine tendsto_eLpNorm_sub_of_ae_tendsto (C := NNReal.mk (2 * B) (by positivity)) hp
+    (eventually_mem_nhdsWithin.mono fun x hx ↦ (continuous_finsetSum _ fun i _ ↦
+      continuous_endTail hw (hχ i) (hA x hx) _).aestronglyMeasurable) hg
     (hnear.mono fun x ⟨hx, hux⟩ ↦ .of_forall fun s ↦ ?_) (.of_forall fun s ↦ ?_)
   · -- Domination by `2 B g`.
     have hle := (norm_sub_le _ _).trans (add_le_add (hbound x hx hux s)
       (hbound x₀ hx₀ (fun i ↦ (le_add_of_nonneg_right zero_le_one).trans (hB i)) s))
-    rw [← two_mul, ← mul_assoc] at hle
-    rw [Real.eNorm_eq_ofReal (hg0 s), ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal',
-      ← ENNReal.ofReal_mul (le_max_right _ _), ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hle.trans (by gcongr; exact le_max_left _ _))
+    rw [Real.eNorm_eq_ofReal (hg0 s), ← ofReal_norm, ← ENNReal.ofReal_eq_coe_nnreal,
+      ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (hle.trans_eq (by ring))
   · -- Pointwise convergence: each end tail is continuous in the parameter.
     refine tendsto_finsetSum _ fun i _ ↦ ?_
     simp only [endTail_apply]
@@ -160,7 +144,7 @@ variables at the ends are continuous on `S`, with values in the kernels of the a
 to `Lᵖ(ℝ, H)` depend continuously on `x ∈ S`, for every finite `p`. -/
 theorem continuous_endTailL_comp_piMap_rangeRestrict [FirstCountableTopology X] (hp : p ≠ ∞)
     (hw : Continuous w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
-    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x, Continuous (A x))
+    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x ∈ S, Continuous (A x))
     (hAs : ∀ s, ContinuousOn (fun x ↦ A x s) S) (hP : ∀ i, ContinuousOn (fun x ↦ P x i) S)
     (hAP : ∀ x ∈ S, ∀ i, A₀ x i ∘L P x i = 0) (hε : 0 < ε)
     (htail : ∀ x ∈ S, ∀ i s,
@@ -180,10 +164,9 @@ theorem continuous_endTailL_comp_piMap_rangeRestrict [FirstCountableTopology X] 
     (fun x hx i ↦ by simpa using congr($(hAP x hx i) (v i))) hε htail
   rw [tendsto_nhdsWithin_iff_subtype x₀.property] at hlim
   refine hlim.congr fun x ↦ ?_
-  rw [Set.domRestrict_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    eLpNorm_congr_ae ((endTailL_apply_ae (hmem x) _).sub (endTailL_apply_ae (hmem x₀) _)),
-    Opens.coe_top, Measure.restrict_univ]
-  simp only [ContinuousLinearMap.coe_piMap', Pi.map_apply,
+  simp only [Set.domRestrict_apply, ContinuousLinearMap.comp_apply]
+  rw [eLpNorm_congr_ae ((endTailL_apply_ae (hmem x) _).sub (endTailL_apply_ae (hmem x₀) _))]
+  simp only [Opens.coe_top, Measure.restrict_univ, ContinuousLinearMap.coe_piMap', Pi.map_apply,
     ContinuousLinearMap.coe_codRestrict_apply]
 
 /-- **The extended operators of a parameter family are continuous.** Under the hypotheses of
@@ -193,7 +176,7 @@ coefficients `AL x` depend continuously on `x ∈ S` in `L∞`, the extended ope
 and free variables `Π i, V i` and `Lᵖ(ℝ, H)`, depend continuously on `x ∈ S`. -/
 theorem continuous_coprod_endTailL_comp_piMap_rangeRestrict [FirstCountableTopology X]
     [CompleteSpace H] (hp : p ≠ ∞) (hw : Continuous w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
-    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x, Continuous (A x))
+    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x ∈ S, Continuous (A x))
     (hAs : ∀ s, ContinuousOn (fun x ↦ A x s) S) (hP : ∀ i, ContinuousOn (fun x ↦ P x i) S)
     (hAP : ∀ x ∈ S, ∀ i, A₀ x i ∘L P x i = 0) (hε : 0 < ε)
     (htail : ∀ x ∈ S, ∀ i s,
@@ -216,7 +199,7 @@ with the same index. -/
 theorem eventually_isFredholm_and_index_eq_coprod_endTailL_comp
     [FirstCountableTopology X] [CompleteSpace D] [CompleteSpace H] (hp : p ≠ ∞)
     (hw : Continuous w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
-    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x, Continuous (A x))
+    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x ∈ S, Continuous (A x))
     (hAs : ∀ s, ContinuousOn (fun x ↦ A x s) S) (hP : ∀ i, ContinuousOn (fun x ↦ P x i) S)
     (hAP : ∀ x ∈ S, ∀ i, A₀ x i ∘L P x i = 0) (hε : 0 < ε)
     (htail : ∀ x ∈ S, ∀ i s,

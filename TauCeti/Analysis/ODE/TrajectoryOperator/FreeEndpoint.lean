@@ -161,40 +161,6 @@ theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : C
   hw.rexp.smul (((hχ.continuous_deriv le_rfl).smul continuous_const).add
     (hχ.continuous.smul (hA.clm_apply continuous_const)))
 
-/-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
-the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
-two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
-theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
-    (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
-    (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
-    MemLp (endTail w χ ι A v) p := by
-  -- The derivative of the cutoff contributes a compactly supported continuous term.
-  have h₁ : MemLp (fun s ↦ (Real.exp (w s) * deriv χ s) • ι v) p :=
-    ((hw.rexp.mul (hχ.continuous_deriv le_rfl)).smul continuous_const).memLp_of_hasCompactSupport
-      (hχ'.mul_left.smul_right)
-  -- The cutoff itself contributes a term dominated by the two-sided exponential.
-  have h₂ : MemLp (fun s ↦ (Real.exp (w s) * χ s) • A s v) p := by
-    refine ((memLp_exp_neg_mul_abs hε p).const_mul (C * ‖v‖)).of_le
-      ((hw.rexp.mul hχ.continuous).smul (hA.clm_apply continuous_const)).aestronglyMeasurable
-      (.of_forall fun s ↦ ?_)
-    have hAv : A s v = (A s - A₀) v := by simp [hv]
-    rw [hAv]
-    simp only [norm_smul, Real.norm_eq_abs, abs_mul, Real.abs_exp, abs_norm]
-    calc Real.exp (w s) * |χ s| * ‖(A s - A₀) v‖
-        ≤ Real.exp (w s) * |χ s| * (‖A s - A₀‖ * ‖v‖) := by
-          gcongr
-          exact (A s - A₀).le_opNorm v
-      _ = Real.exp (w s) * |χ s| * ‖A s - A₀‖ * ‖v‖ := by ring
-      _ ≤ C * Real.exp (-(ε * |s|)) * ‖v‖ := mul_le_mul_of_nonneg_right (htail s) (norm_nonneg v)
-      _ ≤ |C| * ‖v‖ * Real.exp (-(ε * |s|)) := by
-          rw [mul_right_comm]
-          gcongr
-          exact le_abs_self C
-  refine (h₁.add h₂).congr_norm (continuous_endTail hw hχ hA v).aestronglyMeasurable
-    (.of_forall fun s ↦ ?_)
-  simp [endTail_apply, smul_add, mul_smul]
-
 /-- **The pointwise bound on an end tail.** Let `A₀` be the limit of `A` at an end and
 `v ∈ ker A₀`. Under the weighted-tail condition `exp w * |χ| * ‖A - A₀‖ ≤ C exp (-ε |s|)`, the end
 tail of `v` at `s` is at most `(exp (w s) * |χ' s| * ‖ι‖ + C exp (-ε |s|)) * ‖v‖`: the derivative of
@@ -216,6 +182,27 @@ theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {C ε :
     _ ≤ Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ + C * Real.exp (-(ε * |s|)) * ‖v‖ :=
         (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right (htail s) (norm_nonneg v))
     _ = _ := by ring
+
+/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ`. -/
+theorem memLp_endTail_bound (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+    (hχ' : HasCompactSupport (deriv χ)) {C ε : ℝ} (hε : 0 < ε) (p : ℝ≥0∞) :
+    MemLp (fun s ↦ Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) p :=
+  (((hw.rexp.mul (hχ.continuous_deriv le_rfl).abs).mul continuous_const)
+    |>.memLp_of_hasCompactSupport (hχ'.comp_left abs_zero).mul_left.mul_right).add
+    ((memLp_exp_neg_mul_abs hε p).const_mul C)
+
+/-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
+the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
+two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
+theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
+    (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
+    (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
+    MemLp (endTail w χ ι A v) p :=
+  ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p).mul_const ‖v‖).of_le
+    (continuous_endTail hw hχ hA v).aestronglyMeasurable (.of_forall fun s ↦
+      (norm_endTail_le hv (fun s ↦ (htail s).trans (by gcongr; exact le_abs_self C)) s).trans
+        (le_abs_self _))
 
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
 `χ` with `|χ| ≤ 1`, the weight grows at most like `δ |s| + c` and `‖A - A₀‖` decays like
