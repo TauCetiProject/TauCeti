@@ -41,8 +41,10 @@ structure IsAbsolutelyIrreducible (ρ : Representation k G V) : Prop where
   /-- The operators `ρ g` span `Module.End k V`. -/
   span_range_eq_top : Submodule.span k (Set.range ρ) = ⊤
 
-/-- Absolute irreducibility is equivalent to positive `Module.finrank` and full image span. -/
-@[simp] theorem isAbsolutelyIrreducible_iff {ρ : Representation k G V} :
+/-- Absolute irreducibility is equivalent to positive `Module.finrank` and full image span. This is
+intentionally not a simp lemma, so `simp` preserves the abstraction of `IsAbsolutelyIrreducible`. -/
+-- Keep this out of the simp set: rewriting the predicate loses its abstraction.
+theorem isAbsolutelyIrreducible_iff {ρ : Representation k G V} :
     ρ.IsAbsolutelyIrreducible ↔
       0 < Module.finrank k V ∧ Submodule.span k (Set.range ρ) = ⊤ :=
   ⟨fun h => ⟨h.finrank_pos, h.span_range_eq_top⟩, fun h => ⟨h.1, h.2⟩⟩
