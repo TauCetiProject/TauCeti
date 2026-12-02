@@ -42,9 +42,9 @@ partition counts are piecewise polynomial.
   most one `1`, at most one `-1` and zeros elsewhere are totally unimodular.
 * `Matrix.isTotallyUnimodular_of_col_eq_indicator_ordConnected`: matrices whose columns are
   indicators of order-connected sets of rows are totally unimodular.
-* `Matrix.isUnit_det_of_mem_range_signType_cast` and
-  `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a nonzero determinant in the range of
-  `SignType.cast`, such as a nonzero square minor of a totally unimodular matrix, is a unit.
+* `SignType.isUnit_of_mem_range_cast` and `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a
+  nonzero element of the range of `SignType.cast`, such as a nonzero square minor of a totally
+  unimodular matrix, is a unit.
 
 ## References
 
@@ -56,6 +56,15 @@ partition counts are piecewise polynomial.
 public section
 
 open Function
+
+/-- A nonzero element of the range of `SignType.cast`, that is `1` or `-1`, is a unit. -/
+theorem SignType.isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R]
+    {r : R} (h : r ∈ Set.range SignType.cast) (h0 : r ≠ 0) : IsUnit r := by
+  obtain ⟨s, rfl⟩ := h
+  rcases s with _ | _ | _
+  · exact absurd rfl h0
+  · simp
+  · simp
 
 namespace Matrix
 
@@ -224,21 +233,10 @@ theorem isTotallyUnimodular_of_col_eq_indicator_ordConnected [LinearOrder m] {A 
   · exact ⟨s, by simp [h]⟩
   · exact ⟨-s, by simp [h]⟩
 
-/-- A square matrix whose determinant is a nonzero element of the range of `SignType.cast`, that
-is `1` or `-1`, has unit determinant. -/
-theorem isUnit_det_of_mem_range_signType_cast {k : Type*} [Fintype k] [DecidableEq k]
-    {A : Matrix k k R} (h : A.det ∈ Set.range SignType.cast) (h0 : A.det ≠ 0) : IsUnit A.det := by
-  obtain ⟨s, hs⟩ := h
-  rw [← hs] at h0 ⊢
-  rcases s with _ | _ | _
-  · exact absurd rfl h0
-  · simp
-  · simp
-
 /-- A nonsingular square submatrix of a totally unimodular matrix has unit determinant. -/
 theorem IsTotallyUnimodular.isUnit_det_submatrix {A : Matrix m n R} (hA : A.IsTotallyUnimodular)
     {k : Type*} [Fintype k] [DecidableEq k] {f : k → m} {g : k → n}
     (h : (A.submatrix f g).det ≠ 0) : IsUnit (A.submatrix f g).det :=
-  isUnit_det_of_mem_range_signType_cast ((isTotallyUnimodular_iff_fintype A).1 hA k f g) h
+  SignType.isUnit_of_mem_range_cast ((isTotallyUnimodular_iff_fintype A).1 hA k f g) h
 
 end Matrix

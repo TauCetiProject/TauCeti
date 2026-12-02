@@ -170,7 +170,7 @@ theorem exists_natCast_mulVec_eq_of_nonneg [Fintype κ] [DecidableEq κ] (A : Ma
   -- The integer square submatrix `N` on the columns `e` has determinant `±1`.
   set N := A.submatrix id e
   have hdet : IsUnit N.det :=
-    isUnit_det_of_mem_range_signType_cast (hunit e e.injective) e.det_submatrix_ne_zero
+    SignType.isUnit_of_mem_range_cast (hunit e e.injective) e.det_submatrix_ne_zero
   -- By Cramer's rule `z` is the integer vector `N⁻¹ *ᵥ b`, which is therefore nonnegative.
   have hzN : z = fun k => ((N⁻¹ *ᵥ b) k : K) := (map_intCast_mulVec_eq_intCast_iff hdet).1 hzb
   have hN : ∀ k, 0 ≤ (N⁻¹ *ᵥ b) k := fun k => by
