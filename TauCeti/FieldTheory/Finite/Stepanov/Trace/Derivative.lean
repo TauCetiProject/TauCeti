@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Finite.Stepanov.TraceAuxiliary
+public import TauCeti.FieldTheory.Finite.Stepanov.Trace.Auxiliary
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.Polynomial.Expand
 

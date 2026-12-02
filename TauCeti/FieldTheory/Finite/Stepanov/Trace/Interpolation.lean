@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Finite.Stepanov.TraceDerivative
+public import TauCeti.FieldTheory.Finite.Stepanov.Trace.Derivative
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.FieldTheory.Finite.Polynomial
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
