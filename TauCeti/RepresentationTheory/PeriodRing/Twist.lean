@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
 # Twists of period invariants and admissibility by scalar characters
@@ -18,9 +19,9 @@ bijectivity of Fontaine's comparison map. Scalar-character representations with 
 
 ## Main definitions and results
 
-* `Representation.smul_zpow_eq_algebraMap_zpow_mul`, `Representation.periodAction_smul_of_twist`,
-  `Representation.periodAction_smul_inv_of_twist`, `Representation.periodInvariantsTwist`,
-  `Representation.coe_periodInvariantsTwist`, `Representation.coe_periodInvariantsTwist_symm`
+* `Representation.periodAction_smul_of_twist`, `Representation.periodAction_smul_inv_of_twist`,
+  `Representation.periodInvariantsTwist`, `Representation.coe_periodInvariantsTwist`,
+  `Representation.coe_periodInvariantsTwist_symm`
 * `Representation.periodComparison_lTensor_periodInvariantsTwist`,
   `Representation.periodComparison_bijective_iff_of_twist`,
   `Representation.periodComparison_bijective_iff_of_zpow_twist`,
@@ -44,18 +45,6 @@ open Module TensorProduct
 open scoped TensorProduct
 
 namespace Representation
-
-/-- If `t ∈ Bˣ` satisfies `g • t = χ(g) · t`, then `t ^ c` satisfies `g • t ^ c = χ(g) ^ c · t ^ c`
-for every integer `c`. -/
-theorem smul_zpow_eq_algebraMap_zpow_mul {F G B : Type*} [CommSemiring F] [CommSemiring B]
-    [Algebra F B] [Monoid G] [MulSemiringAction G B] {χ : G → Fˣ} {t : Bˣ}
-    (ht : ∀ g : G, g • (t : B) = algebraMap F B (χ g : F) * t) (c : ℤ) (g : G) :
-    g • ((t ^ c : Bˣ) : B) = algebraMap F B ((χ g ^ c : Fˣ) : F) * ((t ^ c : Bˣ) : B) := by
-  have hpow := congrArg (· ^ c) (Units.ext (ht g) :
-    Units.map (MulSemiringAction.toRingHom G B g).toMonoidHom t =
-      Units.map (algebraMap F B).toMonoidHom (χ g) * t)
-  rw [← map_zpow, mul_zpow, ← map_zpow] at hpow
-  exact congrArg Units.val hpow
 
 variable {F G B V : Type*} [Field F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
@@ -140,7 +129,9 @@ theorem periodComparison_bijective_iff_of_zpow_twist (ρ σ : Representation F G
     {t : Bˣ} (ht : ∀ g : G, g • (t : B) = algebraMap F B (χ g : F) * t) (c : ℤ)
     (hσ : ∀ (g : G) (v : V), σ g v = ((χ g ^ c : Fˣ) : F) • ρ g v) :
     Function.Bijective (σ.periodComparison B E) ↔ Function.Bijective (ρ.periodComparison B E) :=
-  periodComparison_bijective_iff_of_twist ρ σ (smul_zpow_eq_algebraMap_zpow_mul ht c) hσ
+  periodComparison_bijective_iff_of_twist ρ σ (fun g ↦ by
+    simpa [← map_zpow] using TauCeti.smul_val_zpow_eq_of_smul_eq
+      (u := Units.map (algebraMap F B).toMonoidHom (χ g)) (ht g) c) hσ
 
 /-- A scalar-character representation admitting a period unit has a surjective comparison map. -/
 theorem periodComparison_surjective_of_smul (ρ : Representation F G V) {χ : G → F} {u : Bˣ}
@@ -175,6 +166,8 @@ theorem periodComparison_bijective_of_zpow_smul {E : Type*} [Field E] [Algebra E
     (ht : ∀ g : G, g • (t : B) = algebraMap F B (χ g : F) * t) (c : ℤ)
     (hρ : ∀ (g : G) (v : V), ρ g v = ((χ g ^ c : Fˣ) : F) • v) :
     Function.Bijective (ρ.periodComparison B E) :=
-  periodComparison_bijective_of_smul ρ h (smul_zpow_eq_algebraMap_zpow_mul ht c) hρ
+  periodComparison_bijective_of_smul ρ h (fun g ↦ by
+    simpa [← map_zpow] using TauCeti.smul_val_zpow_eq_of_smul_eq
+      (u := Units.map (algebraMap F B).toMonoidHom (χ g)) (ht g) c) hρ
 
 end Representation
