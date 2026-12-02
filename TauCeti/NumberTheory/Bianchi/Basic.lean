@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
@@ -25,16 +24,15 @@ For an ideal `I` of `𝓞 F`, `bianchiGamma F ι I` is the image of the kernel o
 `SL(2, 𝓞 F) → SL(2, 𝓞 F ⧸ I)`. It is normal in the Bianchi group by
 `bianchiGamma_normal_subgroupOf_bianchi`.
 
-The named instances of the imaginary quadratic fields are `GaussianField` and
-`EisensteinField`, modeled by the fourth and third cyclotomic fields over `ℚ`.
-Their complex embeddings `gaussianEmbedding` and `eisensteinEmbedding` are chosen via
-`IsAlgClosed.lift`. The chosen integral primitive roots `gaussianI` and `eisensteinOmega`
-satisfy `gaussianI_sq` and `eisensteinOmega_sq_add_self_add_one`.
-
 These algebraic constructions require no degree or signature assumption. Their classical
 geometric application is to imaginary quadratic fields. For `e : K ≃+* F`, the embedding
 `ι.comp e.toRingHom` of `K` gives the same Bianchi group as `ι` on `F`. The corresponding levels
 are related by `RingOfIntegers.mapRingEquiv e`.
+
+The named imaginary quadratic fields are `GaussianField` and `EisensteinField`, modeled by the
+fourth and third cyclotomic fields over `ℚ`. Their complex embeddings `gaussianEmbedding` and
+`eisensteinEmbedding` are chosen via `IsAlgClosed.lift`. The chosen integral primitive roots
+`gaussianI` and `eisensteinOmega` satisfy `gaussianI_sq` and `eisensteinOmega_sq_add_self_add_one`.
 
 The congruence subgroup is defined using reduction in the special linear group. Over a quotient
 ring the centre can contain scalars other than `±1`, so reduction in the projective special
@@ -51,6 +49,11 @@ namespace TauCeti
 /-- The Gaussian field `ℚ(i)`, modeled as the fourth cyclotomic field over `ℚ`. -/
 abbrev GaussianField := CyclotomicField 4 ℚ
 
+/-- The order-four cyclotomic structure on `GaussianField`, which instance search does not
+find through `CyclotomicField.isCyclotomicExtension`. -/
+instance : IsCyclotomicExtension {4} ℚ GaussianField :=
+  CyclotomicField.isCyclotomicExtension 4 ℚ
+
 /-- The chosen complex embedding of `GaussianField` given by `IsAlgClosed.lift`. -/
 noncomputable def gaussianEmbedding : GaussianField →+* ℂ :=
   (IsAlgClosed.lift : GaussianField →ₐ[ℚ] ℂ).toRingHom
@@ -62,20 +65,30 @@ noncomputable def gaussianEmbedding : GaussianField →+* ℂ :=
 
 /-- The chosen primitive fourth root of unity in the ring of integers of `GaussianField`. -/
 noncomputable def gaussianI : 𝓞 GaussianField :=
-  letI : IsCyclotomicExtension {4} ℚ GaussianField := CyclotomicField.isCyclotomicExtension 4 ℚ
   (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger
 
+/-- The image of `gaussianI` in `GaussianField` is the chosen cyclotomic generator. -/
+@[simp] theorem coe_gaussianI :
+    (gaussianI : GaussianField) = IsCyclotomicExtension.zeta 4 ℚ GaussianField := by
+  rw [gaussianI, IsPrimitiveRoot.coe_toInteger]
+
 /-- The distinguished Gaussian integer is a primitive fourth root of unity. -/
-theorem gaussianI_isPrimitiveRoot : IsPrimitiveRoot gaussianI 4 := by
-  let : IsCyclotomicExtension {4} ℚ GaussianField := CyclotomicField.isCyclotomicExtension 4 ℚ
-  exact (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger_isPrimitiveRoot
+theorem isPrimitiveRoot_gaussianI : IsPrimitiveRoot gaussianI 4 := by
+  rw [← IsPrimitiveRoot.map_iff_of_injective RingOfIntegers.coe_injective,
+    ← RingOfIntegers.coe_eq_algebraMap, coe_gaussianI]
+  exact IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField
 
 /-- The Gaussian integer `gaussianI` squares to `-1`. -/
 @[simp] theorem gaussianI_sq : gaussianI ^ 2 = -1 := by
-  exact gaussianI_isPrimitiveRoot.sq_eq_neg_one
+  exact isPrimitiveRoot_gaussianI.sq_eq_neg_one
 
 /-- The Eisenstein field `ℚ(ω)`, modeled as the third cyclotomic field over `ℚ`. -/
 abbrev EisensteinField := CyclotomicField 3 ℚ
+
+/-- The order-three cyclotomic structure on `EisensteinField`, which instance search does not
+find through `CyclotomicField.isCyclotomicExtension`. -/
+instance : IsCyclotomicExtension {3} ℚ EisensteinField :=
+  CyclotomicField.isCyclotomicExtension 3 ℚ
 
 /-- The chosen complex embedding of `EisensteinField` given by `IsAlgClosed.lift`. -/
 noncomputable def eisensteinEmbedding : EisensteinField →+* ℂ :=
@@ -88,15 +101,24 @@ noncomputable def eisensteinEmbedding : EisensteinField →+* ℂ :=
 
 /-- The chosen primitive third root of unity in the ring of integers of `EisensteinField`. -/
 noncomputable def eisensteinOmega : 𝓞 EisensteinField :=
-  letI : IsCyclotomicExtension {3} ℚ EisensteinField := CyclotomicField.isCyclotomicExtension 3 ℚ
   (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger
+
+/-- The image of `eisensteinOmega` in `EisensteinField` is the chosen cyclotomic generator. -/
+@[simp] theorem coe_eisensteinOmega :
+    (eisensteinOmega : EisensteinField) = IsCyclotomicExtension.zeta 3 ℚ EisensteinField := by
+  rw [eisensteinOmega, IsPrimitiveRoot.coe_toInteger]
+
+/-- The distinguished Eisenstein integer is a primitive third root of unity. -/
+theorem isPrimitiveRoot_eisensteinOmega : IsPrimitiveRoot eisensteinOmega 3 := by
+  rw [← IsPrimitiveRoot.map_iff_of_injective RingOfIntegers.coe_injective,
+    ← RingOfIntegers.coe_eq_algebraMap, coe_eisensteinOmega]
+  exact IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField
 
 /-- The Eisenstein integer `eisensteinOmega` is a root of `X ^ 2 + X + 1`. -/
 @[simp] theorem eisensteinOmega_sq_add_self_add_one :
-    eisensteinOmega ^ 2 + eisensteinOmega + 1 = 0 := by
-  let : IsCyclotomicExtension {3} ℚ EisensteinField := CyclotomicField.isCyclotomicExtension 3 ℚ
-  exact IsCyclotomicExtension.Rat.Three.eta_sq_add_eta_add_one
-    (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField)
+    eisensteinOmega ^ 2 + eisensteinOmega + 1 = 0 := calc
+  _ = 1 + eisensteinOmega + eisensteinOmega ^ 2 := by ac_rfl
+  _ = 0 := isPrimitiveRoot_eisensteinOmega.one_add_add_sq
 
 variable (F : Type*) [Field F] (ι : F →+* ℂ)
 
