@@ -36,6 +36,7 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
 
 * `AddMonoidAlgebra.gradeBy_eq_supported`: the piece of grade `i` consists of the elements
   supported on `f ⁻¹' {i}`.
+* `AddMonoidAlgebra.gradeBy_eq_bot`: the piece of a grade that no element of `M` has vanishes.
 * `AddMonoidAlgebra.basisGradeBy`: the basis of the piece of grade `i` given by the elements
   `single m 1` with `f m = i`.
 * `AddMonoidAlgebra.finrank_gradeBy`: the rank of the piece of grade `i` is the number of
@@ -73,6 +74,12 @@ theorem gradeBy_eq_supported (f : M → ι) (i : ι) :
     gradeBy R f i = supported R R (f ⁻¹' {i}) := by
   ext x
   rw [mem_gradeBy_iff, mem_supported]
+
+/-- The piece of grade `i` of `R[M]` vanishes when no element of `M` has grade `i`. -/
+theorem gradeBy_eq_bot {f : M → ι} {i : ι} (h : ∀ m, f m ≠ i) : gradeBy R f i = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun a ha ↦ by
+    rw [← coeff_inj, coeff_zero, ← Finsupp.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
+    exact fun m hm ↦ h m (ha m hm)
 
 /-- The piece of grade `i` of `R[M]` for the grading by `f` has a basis indexed by the fibre
 `f ⁻¹' {i}`, consisting of the elements `single m 1` with `f m = i`. -/
