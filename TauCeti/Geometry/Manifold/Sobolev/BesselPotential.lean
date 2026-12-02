@@ -25,6 +25,8 @@ Taking `q = 2` or `p = 2` compares the two scales.
 
 ## Main results
 
+* `TauCeti.natCast_mul_inv_sub_inv_le_natCast`: for `1 ≤ p ≤ ∞`, the exponent terms
+  `n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` are at most `n`.
 * `TauCeti.exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le`: in one chart, the
   `H^{σ,p}` norm of the reading controls its `H^{τ,q}` norm.
 * `TauCeti.exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_toChartSobolevSpace`: the `L²` Sobolev
@@ -65,6 +67,24 @@ theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
     ψ.hasCompactSupport.isCompact hp hp_top hq hq_top hτσ
     (by rwa [finrank_euclideanSpace_fin])).imp fun _ hC u ↦
       hC _ (support_cutoffPushforwardSchwartz_subset he ψ u)
+
+/-- **The exponent terms are at most `n`.** For `1 ≤ p ≤ ∞`, the exponent terms
+`n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` are at most `n`. So a loss of `n` orders always meets
+the exponent conditions of the comparisons below between the `L²` Sobolev norm and the `H^{σ,p}`
+norms of the chart readings (which need `1 < p < ∞`). -/
+theorem natCast_mul_inv_sub_inv_le_natCast (n : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
+      (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hp0 : 0 ≤ p.toReal⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
+  have hp1 : p.toReal⁻¹ ≤ 1 := by
+    rcases eq_or_ne p ⊤ with rfl | hp_top
+    · simp
+    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp)
+  rw [ENNReal.toReal_ofNat]
+  constructor
+  · nlinarith [mul_nonneg hn hp0]
+  · nlinarith [mul_le_mul_of_nonneg_left hp1 hn]
 
 variable {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
