@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.Convex.Sequence.Face
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
-public import TauCeti.RingTheory.PowerSeries.Radius
+
 import TauCeti.Analysis.Convex.Sequence.Regularity
 
 /-!
