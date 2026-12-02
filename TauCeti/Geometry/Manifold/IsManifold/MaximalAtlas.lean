@@ -28,12 +28,6 @@ finite smooth partition of unity each of whose pieces lies in the source of a ch
 given chart `e` over a compact subset of its target
 (`IsCompact.exists_smoothPartition_mem_maximalAtlas_eqOn_symm`).
 
-Any open neighbourhood `U` of a point `x` contains the source of a chart of the maximal atlas at
-`x`, the preferred chart at `x` restricted to `U`
-(`OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset`); translating it gives a chart of
-the maximal atlas centred at `x`, with `e x = 0`
-(`OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero`).
-
 Such charts see two distant regions of `M` at once. Since chart compressions of operators are
 taken in every chart of the maximal atlas, this lets a statement made in all charts control how an
 operator connects two distant points: this is how the composition of pseudodifferential operators
@@ -49,41 +43,9 @@ universe u
 
 namespace OpenPartialHomeomorph
 
-/-- A chart of the maximal atlas at `x` whose source lies in a given open neighbourhood `U` of `x`:
-the preferred chart at `x`, restricted to `U`. -/
-theorem exists_mem_maximalAtlas_source_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
-    {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    {n : WithTop ℕ∞} [IsManifold I n M] {x : M} {U : Set M} (hU : IsOpen U) (hx : x ∈ U) :
-    ∃ c : OpenPartialHomeomorph M H,
-      c ∈ IsManifold.maximalAtlas I n M ∧ x ∈ c.source ∧ c.source ⊆ U := by
-  refine ⟨_, restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hU, ?_⟩
-  rw [restr_source' _ _ hU]
-  exact ⟨⟨mem_chart_source H x, hx⟩, fun _ hy ↦ hy.2⟩
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {n : WithTop ℕ∞}
   [IsManifold 𝓘(𝕜, E) n M]
-
-/-- **Centred charts.** Every point `x` is the centre of a chart `e` of the maximal atlas, with
-`e x = 0` and source inside any prescribed neighbourhood of `x`: a chart of the maximal atlas with
-source in that neighbourhood, translated by `-e x`. -/
-theorem exists_mem_maximalAtlas_apply_eq_zero (x : M) {W : Set M} (hW : W ∈ nhds x) :
-    ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, x ∈ e.source ∧ e x = 0 ∧ e.source ⊆ W := by
-  obtain ⟨U, hUW, hU, hxU⟩ := mem_nhds_iff.1 hW
-  obtain ⟨c, hc, hxc, hcU⟩ :=
-    exists_mem_maximalAtlas_source_subset (I := 𝓘(𝕜, E)) (n := n) hU hxU
-  let e := c.transHomeomorph (Homeomorph.addRight (-c x))
-  have he : ∀ y, e y = c y + -c x := fun _ ↦ rfl
-  have hesymm : ∀ t, e.symm t = c.symm (t - -c x) := fun t ↦ by
-    simp [e, Homeomorph.addRight_symm]
-  refine ⟨e, e.mem_maximalAtlas_of_contMDiffOn ?_ ?_, hxc, by simp [he], hcU.trans hUW⟩
-  · exact ((contDiff_id.add contDiff_const).contMDiff.comp_contMDiffOn
-      (contMDiffOn_of_mem_maximalAtlas hc)).congr fun y _ ↦ he y
-  · refine ((contMDiffOn_symm_of_mem_maximalAtlas hc).comp
-      (contDiff_id.sub contDiff_const).contMDiff.contMDiffOn fun t ht ↦ ?_).congr
-      fun t _ ↦ hesymm t
-    simpa [e, Homeomorph.addRight_symm] using ht
 
 /-- **Joining two charts with disjoint sources.** Two charts of the maximal atlas with disjoint
 sources and bounded targets are the restrictions of a single chart `e` of the maximal atlas, with

@@ -164,6 +164,9 @@ theorem ind {p : CoincidentBranchQuotient I u → Prop} (h : ∀ z, p (mk I u z)
 instance [CompactSpace S] : CompactSpace (CoincidentBranchQuotient I u) :=
   inferInstanceAs (CompactSpace (Quot _))
 
+instance [PreconnectedSpace S] : PreconnectedSpace (CoincidentBranchQuotient I u) :=
+  ⟨(mk_surjective (I := I) (u := u)).range_eq ▸ isPreconnected_range continuous_mk⟩
+
 instance [ConnectedSpace S] : ConnectedSpace (CoincidentBranchQuotient I u) :=
   mk_surjective.connectedSpace continuous_mk
 
