@@ -15,9 +15,7 @@ public import TauCeti.FieldTheory.IntermediateField.Lift
 For finite abelian extensions and prime `p`, `le_primarySubfield_iff` identifies
 `primarySubfield` as the maximal subextension of `p`-power degree via Mathlib's Galois
 correspondence. Its `finrank` is the `ordProj` of the full `finrank`
-(`finrank_primarySubfield`), so `primarySubfield_eq_bot_iff_not_dvd` detects when it is bottom
-by divisibility of the finite extension degree. For nonprime `p` or infinite-dimensional
-extensions it is bottom.
+(`finrank_primarySubfield`). For nonprime `p` or infinite-dimensional extensions it is bottom.
 `AlgHom.map_primarySubfield_eq_inf` and `IntermediateField.lift_primarySubfield_eq_inf`
 describe restriction to subextensions using Mathlib's intermediate-field maps.
 -/
@@ -126,14 +124,6 @@ instance finiteDimensional_primarySubfield (p : ℕ) : FiniteDimensional K (prim
 @[simp] theorem primarySubfield_eq_bot_iff {p : ℕ} :
     primarySubfield K L p = ⊥ ↔ ordProj[p] (Module.finrank K L) = 1 := by
   rw [← finrank_primarySubfield, IntermediateField.finrank_eq_one_iff]
-
-/-- For prime `p`, the primary subfield is bottom exactly when `p` does not divide the
-finite extension degree. -/
-theorem primarySubfield_eq_bot_iff_not_dvd [FiniteDimensional K L] {p : ℕ} (hp : p.Prime) :
-    primarySubfield K L p = ⊥ ↔ ¬ p ∣ Module.finrank K L := by
-  rw [primarySubfield_eq_bot_iff, pow_eq_one_iff_right hp.ne_one,
-    Nat.factorization_eq_zero_iff]
-  simp only [hp, Module.finrank_pos.ne', not_true_eq_false, or_false, false_or]
 
 end TauCeti
 

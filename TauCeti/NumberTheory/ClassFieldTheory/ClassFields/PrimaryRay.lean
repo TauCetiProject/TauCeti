@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.Abelian.PrimarySubfield
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
 
 /-!
 # Primary layers of ray class fields
@@ -17,8 +18,10 @@ modulus of a prime ideal `q` not dividing `p`, and `K(1)` at the trivial modulus
 Using `primarySubfield`, `le_primaryRayClassField_iff` characterizes the contained
 subfields by their `p`-power degree and `primaryRayClassField_mono` gives inclusions
 for dividing moduli. Using `finrank_rayClassField`, `finrank_primaryRayClassField`
-computes the degree as the `ordProj` of the ray class number, and
-`primaryRayClassField_eq_bot_iff_not_dvd` detects triviality by divisibility.
+computes the degree as the `ordProj` of the ray class number.
+Using `finrank_hilbertClassField_rayClassField`,
+`finrank_primaryRayClassField_one_primaryRayClassField` computes the relative degree over the
+primary layer of the Hilbert class field from the kernel of `rayClassToClassGroup`.
 -/
 
 public section
@@ -102,11 +105,31 @@ is one. -/
     primaryRayClassField 𝔪 p = ⊥ ↔ ordProj[p] (Nat.card (RayClassGroup 𝔪)) = 1 := by
   rw [← finrank_primaryRayClassField, IntermediateField.finrank_eq_one_iff]
 
-/-- For prime `p`, the primary ray class field is `⊥` exactly when `p` does not divide the
-order of `RayClassGroup 𝔪`. -/
-theorem primaryRayClassField_eq_bot_iff_not_dvd {𝔪 : Modulus K} {p : ℕ} (hp : p.Prime) :
-    primaryRayClassField 𝔪 p = ⊥ ↔ ¬ p ∣ Nat.card (RayClassGroup 𝔪) := by
-  rw [primaryRayClassField_eq_bot_iff, ← finrank_rayClassField, ← primarySubfield_eq_bot_iff,
-    primarySubfield_eq_bot_iff_not_dvd hp]
+/-- The degree of the primary ray class field over the primary Hilbert class field is
+the `ordProj` at `p` of the order of the kernel of `rayClassToClassGroup` (the `p`-part when
+`p` is prime).
+The algebra structure on the upper field is induced by modulus divisibility. -/
+theorem finrank_primaryRayClassField_one_primaryRayClassField (𝔪 : Modulus K) (p : ℕ) :
+    @Module.finrank (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)
+      _ _ (inclusion (primaryRayClassField_mono (Modulus.one_dvd 𝔪) p)).toAlgebra.toModule =
+      ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
+  let inst : Algebra (hilbertClassField K) (rayClassField 𝔪) :=
+    (inclusion (hilbertClassField_le_rayClassField 𝔪)).toAlgebra
+  have : IsScalarTower K (hilbertClassField K) (rayClassField 𝔪) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have hfull := finrank_rayClassField_mul_card (Modulus.one K) 𝔪
+  rw [finrank_hilbertClassField_rayClassField, mul_comm] at hfull
+  let instPrimary : Algebra (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p) :=
+    (inclusion (primaryRayClassField_mono (Modulus.one_dvd 𝔪) p)).toAlgebra
+  have : IsScalarTower K (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Module.Free K (primaryRayClassField (Modulus.one K) p) := .of_divisionRing ..
+  have : Module.Free (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p) :=
+    .of_divisionRing ..
+  have hprimary := Module.finrank_mul_finrank K
+    (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)
+  rw [finrank_primaryRayClassField, finrank_primaryRayClassField, ← hfull,
+    Nat.ordProj_mul p Nat.card_pos.ne' Nat.card_pos.ne'] at hprimary
+  exact Nat.eq_of_mul_eq_mul_left (Nat.ordProj_pos _ _) hprimary
 
 end TauCeti.ClassFieldTheory
