@@ -87,6 +87,8 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
 
 * `TauCeti.TypeDAStructure.rTensor`: the type `DA` bimodule `P ⊗ [I_C]` over `B ⊗ C` and `A ⊗ C`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDD`: the type `DD` structure `P ⊠ N` over `B` and `C`.
+* `TauCeti.TypeDAStructure.boxTensorTypeDDEquiv`: the generators of `(P ⊗ [I_C]) ⊠_I N` are those
+  of `P ⊠ N`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDDMorphism`: the morphism `P ⊠ F` from `P ⊠ N` to
   `P ⊠ N'`.
 * `TauCeti.TypeDAHom.rTensor` and `TauCeti.TypeDAHom.Homotopy.rTensor`: the extensions
@@ -531,13 +533,26 @@ variable [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] {T : Type*} [Decida
 
 /-- The generators `(y ⊗ u) ⊗ x` of `(P ⊗ [I_C]) ⊠_I N` are the generators `y ⊗ x` with matching
 idempotents of `A`, the idempotent `u` of `C` being that of `x`. -/
-private def boxTensorTypeDDEquiv :
+def boxTensorTypeDDEquiv :
     {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2} ≃
       {p : Y × X // idemA p.1 = (N.idem p.2).1} where
   toFun p := ⟨(p.val.1.1, p.val.2), congrArg Prod.fst p.property⟩
   invFun p := ⟨((p.val.1, (N.idem p.val.2).2), p.val.2), Prod.ext p.property rfl⟩
   left_inv p := Subtype.ext (Prod.ext (Prod.ext rfl (congrArg Prod.snd p.property).symm) rfl)
   right_inv _ := rfl
+
+omit [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] [DecidableEq T] [DecidableEq X] in
+@[simp]
+theorem coe_boxTensorTypeDDEquiv_apply
+    (p : {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2}) :
+    (boxTensorTypeDDEquiv N p : Y × X) = (p.val.1.1, p.val.2) :=
+  (rfl)
+
+omit [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] [DecidableEq T] [DecidableEq X] in
+@[simp]
+theorem coe_boxTensorTypeDDEquiv_symm_apply (p : {p : Y × X // idemA p.1 = (N.idem p.2).1}) :
+    ((boxTensorTypeDDEquiv N).symm p : (Y × U) × X) = ((p.val.1, (N.idem p.val.2).2), p.val.2) :=
+  (rfl)
 
 /-- **The box tensor product `P ⊠ N` of a type `DA` bimodule with a type `DD` structure.** For a
 type `DA` bimodule `^B P_A` compatible with right idempotents `idemA`, and a type `DD` structure
@@ -647,8 +662,9 @@ variable [DecidableEq U] [DecidableEq T] {idemA P N N' hC hι hιι hsum}
   {hP : P.IsRightIdemCompatible ιA idemA} {hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0}
   {hdB : IsUngradedDGAlgebra dB} {hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0}
 
-/-- `P ⊠ N` is the relabelled box tensor product over the idempotents of `P ⊗ [I_C]` with `N`. -/
-private theorem boxTensorTypeDD_eq_reindex (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+/-- `P ⊠ N` is the box tensor product over the idempotents of `A ⊗ C` of `P ⊗ [I_C]` with `N`,
+relabelled along `TauCeti.TypeDAStructure.boxTensorTypeDDEquiv`. -/
+theorem boxTensorTypeDD_eq_reindex (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h =
       ((P.rTensor ιC hC hι hιι hsum).boxTensorTypeD N (hP.rTensor hιo)
         (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo) (hdB.tensorProduct hC)
