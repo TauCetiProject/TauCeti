@@ -288,6 +288,23 @@ theorem ofFrobenius_linearization_hom :
 
 end OfFrobenius
 
+/-- The semilinear Frobenius of a linearized module has invertible linearization. -/
+instance (M : FrobeniusModuleCat σ) :
+    IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ _ _).symm M.frobenius) := by
+  rw [← M.linearization_hom_eq]
+  infer_instance
+
+/-- Reconstructing a linearized module from its semilinear Frobenius recovers the module. -/
+@[simp] theorem ofFrobenius_frobenius (M : FrobeniusModuleCat σ) :
+    ofFrobenius M.carrier M.frobenius = M := by
+  obtain ⟨V, L⟩ := M
+  -- The constructor ofFrobenius keeps V definitionally and packages its linearization
+  -- with asIso, so congrArg reduces structure equality to equality of those isomorphisms.
+  apply congrArg (FrobeniusModuleCat.mk V)
+  apply Iso.ext
+  rw [asIso_hom]
+  exact (linearization_hom_eq (mk V L)).symm
+
 section Monoidal
 
 open Functor.OplaxMonoidal
