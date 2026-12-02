@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.UnitaryWeight
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitaryWeight
 
@@ -15,7 +14,8 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitaryWeig
 Omit the primes of the finite conductor and, optionally, another finite set of primes. The
 partial product of a Hecke character's unitary part is the Dirichlet series of its restricted
 ideal weight. In particular, cancellation of the primitive ideal weight suffices to continue
-all these partial products across `Re s = 1`, independently of the choice of uniformizers.
+all these partial products analytically to a neighbourhood of `s = 1`, independently of the
+choice of uniformizers.
 
 This is the Euler product used in Tate's thesis (1950) and in
 `New.IsHeckeOfType.exists_analyticAt_one_eulerProd` of lsernau/grh-lean (`72fead1`,
@@ -69,12 +69,11 @@ theorem exists_analyticAt_one_eqOn_primeEulerProduct_of_hasCancellation (χ : He
     ∃ F : ℂ → ℂ, AnalyticAt ℂ F 1 ∧ Set.EqOn F
       (primeEulerProduct (fun v ↦ if v ∈ S ∨ v.asIdeal ∣ χ.finiteConductor then 0
         else (χ.unitaryPart.finiteComponent v (u v) : ℂ))) {s | 1 < s.re} := by
-  let w := χ.unitaryIdealWeight.restrictAway _ S.finite_toSet
-  refine ⟨continuedLFunctionOfWeight w, ?_, fun s hs ↦ ?_⟩
-  · have hdiff := differentiableOn_continuedLFunctionOfWeight (hχ.restrictAway _ S.finite_toSet)
-    exact hdiff.analyticAt ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-      (by simpa using cancellationExponent_lt_one (K := K)))
-  · exact (continuedLFunctionOfWeight_eq_LSeries w hs).trans
-      (χ.LSeries_normCoeff_restrictAway_eq_primeEulerProduct S u hu hs)
+  obtain ⟨F, hF, hEq⟩ :=
+    UnitaryIdealWeight.exists_analyticAt_one_eqOn_primeEulerProduct_of_hasCancellation
+      (hχ.restrictAway _ S.finite_toSet)
+  refine ⟨F, hF, hEq.trans fun s hs ↦ ?_⟩
+  rw [← UnitaryIdealWeight.LSeries_normCoeff_eq_primeEulerProduct _ hs]
+  exact χ.LSeries_normCoeff_restrictAway_eq_primeEulerProduct S u hu hs
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

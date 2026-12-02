@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.BoundedCoefficients
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 
 /-!
 # Euler products of unitary ideal weights
 
 Regrouping the ideal series by the absolute norm preserves its prime Euler product. This
 identifies the ordinary Dirichlet series used for analytic continuation with the product whose
-prime coefficients occur in prime-density estimates.
+prime coefficients occur in prime-density estimates. If the weight has cancellation, the
+resulting Euler product has an analytic continuation at `s = 1`.
 -/
 
 public section
@@ -37,5 +38,18 @@ theorem LSeries_normCoeff_eq_primeEulerProduct (χ : UnitaryIdealWeight K) {s : 
     (fun I ↦ ?_)
   rw [idealTerm_def, toIdealArithmeticFunction_apply,
     MultiplicativeIdealWeight.coe_toMonoidWithZeroHom]
+
+/-- For a unitary ideal weight with cancellation, its prime Euler product on `Re s > 1`
+admits an analytic continuation at `s = 1`. -/
+theorem exists_analyticAt_one_eqOn_primeEulerProduct_of_hasCancellation {w : UnitaryIdealWeight K}
+    (hw : HasCancellation w) :
+    ∃ F : ℂ → ℂ, AnalyticAt ℂ F 1 ∧
+      Set.EqOn F (primeEulerProduct (fun v ↦ w.val v.asIdeal)) {s | 1 < s.re} := by
+  refine ⟨continuedLFunctionOfWeight w, ?_, fun s hs ↦ ?_⟩
+  · exact (differentiableOn_continuedLFunctionOfWeight hw).analyticAt
+      ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds
+        (by simpa using cancellationExponent_lt_one (K := K)))
+  · exact (continuedLFunctionOfWeight_eq_LSeries w hs).trans
+      (w.LSeries_normCoeff_eq_primeEulerProduct hs)
 
 end TauCeti.UnitaryIdealWeight
