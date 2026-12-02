@@ -24,9 +24,10 @@ half-disc `TauCeti.euclideanHalfDisc r = ball 0 r ∩ {x | 0 < x 1}` with normal
 * `TauCeti.euclideanHalfDisc`: the Euclidean half-disc, with its membership, boundedness,
   monotonicity and convexity lemmas.
 * `TauCeti.euclideanHalfDiscChart`: an affine isometry `WithLp 2 (ℝ × ℝ) ≃ᵃⁱ[ℝ] ℝ²` fixing the
-  origin, sending the normal coordinate `x.fst` to `x 1`, and pulling `euclideanHalfDisc r` back
+  origin, sending the normal coordinate `x.fst` to `x 1` and the tangential coordinate `x.snd` to
+  `x 0`, and pulling `euclideanHalfDisc r` back
   to `halfDisc r` (`TauCeti.halfDisc_eq_preimage_euclideanHalfDisc`).
-* `TauCeti.W1p.eq_zero_on_flat_of_mem_w1p0Submodule_of_continuousOn`: a `W^{1,2}_0` function on
+* `TauCeti.W1p.eq_zero_on_flat_of_mem_w1p0Submodule_of_continuousOn`: a `W^{1,p}_0` function on
   `euclideanHalfDisc R` with a representative continuous on the closed half-disc of radius
   `r ≤ R` vanishes on its flat segment.
 * `TauCeti.exists_contDiffOn_ball_eqOn_of_contDiffOn_closure_euclideanHalfDisc`: a function `Cⁿ`
@@ -110,6 +111,14 @@ theorem euclideanHalfDiscChart_apply_one (x : WithLp 2 (ℝ × ℝ)) :
     LinearIsometryEquiv.coe_toAffineIsometryEquiv]
   simp [Complex.orthonormalBasisOneI_repr_apply]
 
+/-- The chart sends the tangential coordinate `x.snd` of `halfDisc` to the coordinate `x 0`. -/
+@[simp]
+theorem euclideanHalfDiscChart_apply_zero (x : WithLp 2 (ℝ × ℝ)) :
+    euclideanHalfDiscChart x 0 = x.snd := by
+  rw [euclideanHalfDiscChart, AffineIsometryEquiv.coe_trans, Function.comp_apply,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv]
+  simp [Complex.orthonormalBasisOneI_repr_apply]
+
 /-- The chart preserves the norm. -/
 @[simp]
 theorem norm_euclideanHalfDiscChart (x : WithLp 2 (ℝ × ℝ)) :
@@ -117,6 +126,11 @@ theorem norm_euclideanHalfDiscChart (x : WithLp 2 (ℝ × ℝ)) :
   rw [euclideanHalfDiscChart, AffineIsometryEquiv.coe_trans, Function.comp_apply,
     LinearIsometryEquiv.coe_toAffineIsometryEquiv, LinearIsometryEquiv.norm_map]
   simpa using norm_halfDiscChart_symm_sub 0 x
+
+/-- The chart fixes the origin. -/
+@[simp]
+theorem euclideanHalfDiscChart_zero : euclideanHalfDiscChart 0 = 0 :=
+  norm_eq_zero.1 (by rw [norm_euclideanHalfDiscChart, norm_zero])
 
 /-- The chart pulls the Euclidean half-disc back to the product half-disc. -/
 theorem halfDisc_eq_preimage_euclideanHalfDisc (r : ℝ) :
@@ -128,19 +142,20 @@ theorem halfDisc_eq_preimage_euclideanHalfDisc (r : ℝ) :
 
 /-! ### Vanishing on the flat segment -/
 
-/-- **A `W^{1,2}_0` function vanishes on the flat segment.** If `w ∈ W^{1,2}_0` of the Euclidean
+/-- **A `W^{1,p}_0` function vanishes on the flat segment.** For `p < ∞`, if `w ∈ W^{1,p}_0` of
+the Euclidean
 half-disc of radius `R` agrees almost everywhere on the smaller half-disc of radius `r ≤ R` with a
 function `f` continuous on its closure, then `f` vanishes on the flat segment of radius `r`. -/
-theorem W1p.eq_zero_on_flat_of_mem_w1p0Submodule_of_continuousOn {R r : ℝ} (hr : 0 < r)
-    (hrR : r ≤ R) {w : W1p volume (euclideanHalfDisc R) 2}
-    (hw : w ∈ w1p0Submodule volume (euclideanHalfDisc R) 2) {f : E₂ → ℝ}
+theorem W1p.eq_zero_on_flat_of_mem_w1p0Submodule_of_continuousOn {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ⊤) {R r : ℝ} (hr : 0 < r)
+    (hrR : r ≤ R) {w : W1p volume (euclideanHalfDisc R) p}
+    (hw : w ∈ w1p0Submodule volume (euclideanHalfDisc R) p) {f : E₂ → ℝ}
     (hf : ContinuousOn f (closure (euclideanHalfDisc r : Set E₂)))
     (hwf : W1p.value w =ᵐ[volume.restrict (euclideanHalfDisc r)] f)
     {x : E₂} (hx : x ∈ closedBall 0 r) (hx0 : x 1 = 0) : f x = 0 := by
   let e := euclideanHalfDiscChart
-  have hp : (2 : ℝ≥0∞) ≠ ⊤ := by norm_num
   let w' := W1p.compAffineIsometryEquivL e (halfDisc_eq_preimage_euclideanHalfDisc R) w
-  have hw' : w' ∈ w1p0Submodule volume (halfDisc R) 2 :=
+  have hw' : w' ∈ w1p0Submodule volume (halfDisc R) p :=
     W1p.compAffineIsometryEquivL_mem_w1p0Submodule e (halfDisc_eq_preimage_euclideanHalfDisc R) hw
   let u := W1p.restrictL (halfDisc_mono hrR) w'
   have hu : u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r :=

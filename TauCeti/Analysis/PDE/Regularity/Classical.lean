@@ -117,13 +117,9 @@ theorem _root_.ContDiffOn.divMatrixGradient_eq_neg_of_forall_energyFormH1_eq
     (hu : ∀ φ : 𝓓(Omega, ℝ),
       energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) = ∫ x in Omega, f x * φ x ∂mu) :
     ∀ x ∈ Omega, divMatrixGradient a g x = -f x := by
-  have hD : ContinuousOn (divMatrixGradient a g) Omega := by
-    rw [funext (divMatrixGradient_def a g)]
-    refine continuousOn_finsetSum _ fun i _ => ?_
-    exact (((hq i).continuousOn_fderiv_of_isOpen Omega.isOpen le_rfl).clm_apply
-      continuousOn_const).congr fun x hx =>
-        (((hq i).differentiableOn one_ne_zero).differentiableAt
-          (Omega.isOpen.mem_nhds hx)).lineDeriv_eq_fderiv
+  have hD : ContinuousOn (divMatrixGradient a g) Omega :=
+    (contDiffOn_divMatrixGradient_of_conormal (k := 0) Omega.isOpen
+      (by simpa using hq)).continuousOn
   have hDl : LocallyIntegrableOn (divMatrixGradient a g) Omega mu :=
     hD.locallyIntegrableOn Omega.isOpen.measurableSet
   have hfl : LocallyIntegrableOn f Omega mu := hf.locallyIntegrableOn Omega.isOpen.measurableSet

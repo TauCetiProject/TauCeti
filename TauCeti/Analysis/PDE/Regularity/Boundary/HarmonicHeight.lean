@@ -52,23 +52,25 @@ private theorem closure_euclideanHalfDisc_subset (hRU : closedBall 0 R ⊆ U) :
     closure (euclideanHalfDisc R : Set E₂) ⊆ U :=
   (closure_euclideanHalfDisc_subset_closedBall R).trans hRU
 
+/-- Continuity of the coefficient matrix on the closed half-disc, from its smooth entries. -/
+private theorem continuousOn_harmonicHeight_coeff (hRU : closedBall 0 R ⊆ U)
+    (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) U) :
+    ContinuousOn a (closure (euclideanHalfDisc R : Set E₂)) :=
+  continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
+    (ha i j).continuousOn.mono (closure_euclideanHalfDisc_subset hRU)
+
 private theorem memLp_harmonicHeight_energy (hRU : closedBall 0 R ⊆ U)
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) U) :
     MemLp (fun x ↦ energyIntegrand (a x) 0 0) (∞ : ℝ≥0∞)
-      (volume.restrict (euclideanHalfDisc R)) := by
-  have hA : ContinuousOn a (closure (euclideanHalfDisc R : Set E₂)) :=
-    continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
-      (ha i j).continuousOn.mono (closure_euclideanHalfDisc_subset hRU)
-  exact memLp_energyIntegrand_of_continuousOn (isBounded_euclideanHalfDisc R).isCompact_closure
-    hA continuousOn_const continuousOn_const
+      (volume.restrict (euclideanHalfDisc R)) :=
+  memLp_energyIntegrand_of_continuousOn (isBounded_euclideanHalfDisc R).isCompact_closure
+    (continuousOn_harmonicHeight_coeff hRU ha) continuousOn_const continuousOn_const
 
 private theorem harmonicHeight_coeff_measurable (hRU : closedBall 0 R ⊆ U)
     (ha : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) U) :
-    AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)) := by
-  have haCont : ContinuousOn a (euclideanHalfDisc R : Set E₂) :=
-    continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
-      (ha i j).continuousOn.mono (subset_closure.trans (closure_euclideanHalfDisc_subset hRU))
-  exact haCont.aestronglyMeasurable (euclideanHalfDisc R).isOpen.measurableSet
+    AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)) :=
+  ((continuousOn_harmonicHeight_coeff hRU ha).mono subset_closure).aestronglyMeasurable
+    (euclideanHalfDisc R).isOpen.measurableSet
 
 private theorem harmonicHeight_coercive {lam Lam : ℝ}
     (ha : AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)))
@@ -79,33 +81,6 @@ private theorem harmonicHeight_coercive {lam Lam : ℝ}
     ha aestronglyMeasurable_const aestronglyMeasurable_const
     (by simp) (by simp) (by simp) (euclideanHalfDisc_subset_ball R)
     (by simpa using hEll.pos) hcoeff
-
-/-- For an almost-everywhere strongly measurable uniformly elliptic coefficient field
-on the Euclidean half-disc, the weak Dirichlet height has the boundary class of the
-normal coordinate. -/
-theorem exists_weak_harmonicHeight {lam Lam : ℝ}
-    (ha : AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)))
-    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam) :
-    let Ω := euclideanHalfDisc R
-    ∃ v g : W1p volume Ω 2, v - g ∈ w1p0Submodule volume Ω 2 ∧
-      (W1p.value g =ᵐ[volume.restrict Ω] fun x ↦ x 1) ∧
-      (W1p.gradient g =ᵐ[volume.restrict Ω] fun _ ↦ EuclideanSpace.single 1 1) ∧
-      ∀ w : W1p0 volume Ω 2, energyFormH1 a 0 0 v (w : W1p volume Ω 2) = 0 := by
-  intro Ω
-  have hcoeff := memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0)
-    hEll.upper_nonneg ha aestronglyMeasurable_const aestronglyMeasurable_const
-    (fun _ hx ↦ hEll.upper_bound hx) (by simp) (by simp)
-  have hCoer := harmonicHeight_coercive ha hEll hcoeff
-  let e : E₂ := EuclideanSpace.single 1 1
-  obtain ⟨g, hg, hg'⟩ := W1p.exists_value_gradient_ae_eq_continuousLinearMap
-    (mu := volume) (p := 2) (isBounded_euclideanHalfDisc R) (InnerProductSpace.toDual ℝ E₂ e)
-  let v := dirichletSolutionWithLiftingL hcoeff hCoer (g, 0)
-  refine ⟨v, g, dirichletSolutionWithLiftingL_sub_mem hcoeff hCoer g 0, ?_, ?_, ?_⟩
-  · refine hg.trans (.of_forall fun x ↦ ?_)
-    simp [e, EuclideanSpace.inner_single_left]
-  · simpa only [e, LinearIsometryEquiv.symm_apply_apply] using hg'
-  · intro w
-    simp [v]
 
 /-! ### The normal coordinate -/
 
@@ -126,13 +101,41 @@ private theorem fderiv_normalCoord :
     fderiv ℝ (fun x : E₂ ↦ x 1) = fun _ ↦ EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2) :=
   funext fun _ ↦ (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).fderiv
 
-private theorem gradient_normalCoord : ∇ (fun x : E₂ ↦ x 1) = fun _ ↦ heightNormal := by
-  ext x : 1
-  apply (InnerProductSpace.toDual ℝ E₂).injective
-  rw [toDual_gradient, fderiv_normalCoord, heightNormal_dual]
+private theorem gradient_normalCoord : ∇ (fun x : E₂ ↦ x 1) = fun _ ↦ heightNormal :=
+  funext fun x ↦ gradient_euclideanSpace_apply 1 x
 
 private theorem contDiff_normalCoord : ContDiff ℝ ∞ (fun x : E₂ ↦ x 1) :=
   (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff
+
+/-- **The weak harmonic height.** For an almost-everywhere strongly measurable uniformly
+elliptic coefficient field `a` on the Euclidean half-disc `Ω`, there are `v, g ∈ W^{1,2}(Ω)` such
+that `g` represents the normal coordinate `x ↦ x 1` (its value is `x 1` and its gradient is `e₁`
+almost everywhere), `v - g ∈ W^{1,2}_0(Ω)`, and `energyFormH1 a 0 0 v w = 0` for every
+`w ∈ W^{1,2}_0(Ω)`. That is, `v` weakly solves `div(a ∇v) = 0` with boundary values `x 1`. -/
+theorem exists_weak_harmonicHeight {lam Lam : ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict (euclideanHalfDisc R)))
+    (hEll : UniformlyEllipticOn (euclideanHalfDisc R : Set E₂) a lam Lam) :
+    let Ω := euclideanHalfDisc R
+    ∃ v g : W1p volume Ω 2, v - g ∈ w1p0Submodule volume Ω 2 ∧
+      (W1p.value g =ᵐ[volume.restrict Ω] fun x ↦ x 1) ∧
+      (W1p.gradient g =ᵐ[volume.restrict Ω] fun _ ↦ EuclideanSpace.single 1 1) ∧
+      ∀ w : W1p0 volume Ω 2, energyFormH1 a 0 0 v (w : W1p volume Ω 2) = 0 := by
+  intro Ω
+  have hcoeff := memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0)
+    hEll.upper_nonneg ha aestronglyMeasurable_const aestronglyMeasurable_const
+    (fun _ hx ↦ hEll.upper_bound hx) (by simp) (by simp)
+  have hCoer := harmonicHeight_coercive ha hEll hcoeff
+  obtain ⟨g, hg, hg'⟩ := W1p.exists_value_gradient_ae_eq_continuousLinearMap
+    (mu := volume) (p := 2) (isBounded_euclideanHalfDisc R)
+    (InnerProductSpace.toDual ℝ E₂ heightNormal)
+  let v := dirichletSolutionWithLiftingL hcoeff hCoer (g, 0)
+  refine ⟨v, g, dirichletSolutionWithLiftingL_sub_mem hcoeff hCoer g 0, ?_, ?_, ?_⟩
+  · refine hg.trans (.of_forall fun x ↦ ?_)
+    rw [heightNormal_dual]
+    rfl
+  · simpa only [heightNormal, LinearIsometryEquiv.symm_apply_apply] using hg'
+  · intro w
+    simp [v]
 
 /-- The conormal components of the normal coordinate are as smooth as the coefficients. -/
 private theorem contDiffOn_conormal_normalCoord {k : WithTop ℕ∞} {s : Set E₂}
@@ -186,10 +189,9 @@ private theorem exists_smooth_harmonicHeight_correction {lam Lam : ℝ} (hR : 0 
   let H : Opens E₂ := ⟨{x | 0 < x 1}, isOpen_lt continuous_const (EuclideanSpace.proj 1).continuous⟩
   let B : Opens E₂ := ⟨ball 0 R, isOpen_ball⟩
   let V : Opens E₂ := ⟨ball 0 (R / 2), isOpen_ball⟩
-  let ν : E₂ := EuclideanSpace.single 1 1
   let F := divMatrixGradient a fun x : E₂ ↦ x 1
-  have hH (z : E₂) : z ∈ H ↔ 0 < inner ℝ z ν := by
-    simp [H, ν, EuclideanSpace.inner_single_right]
+  have hH (z : E₂) : z ∈ H ↔ 0 < inner ℝ z heightNormal := by
+    simp [H, heightNormal, EuclideanSpace.inner_single_right]
   have hDB : (D : Set E₂) ∩ B = (H : Set E₂) ∩ B := by
     simp only [D, H, B, coe_euclideanHalfDisc, Opens.coe_mk]
     rw [inter_comm (ball _ _) _, inter_assoc, inter_self]
@@ -508,7 +510,7 @@ theorem exists_smooth_harmonicHeight {lam Lam : ℝ} (hR : 0 < R) (hU : IsOpen U
     rw [Pi.sub_apply, h₂] at h₁
     linarith
   have hseam (x : E₂) (hx : x ∈ ball 0 ρ) (h0 : x 1 = 0) : V x = 0 := by
-    have h := W1p.eq_zero_on_flat_of_mem_w1p0Submodule_of_continuousOn (by linarith)
+    have h := W1p.eq_zero_on_flat_of_mem_w1p0Submodule_of_continuousOn (by norm_num) (by linarith)
       (by linarith) hw hf.continuousOn hwf
       (ball_subset_closedBall (ball_subset_ball hρR.le hx)) h0
     simp only [V, hFf ⟨hx, h0.ge⟩, h, h0, zero_add]
