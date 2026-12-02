@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.HiddenMarkovModel.Basic
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 
@@ -19,11 +20,12 @@ then multiplies by the emission density of the new state. Summing over the termi
 gives the observation likelihood. With general emission densities this quantity is a density
 relative to the observation reference measure and can exceed one.
 
-The terminal-state sum in `HMM.forward_eq_tsum` and the unrestricted sum in
+The terminal-state sum in `HMM.forward_eq_tsum_jointDensity` and the unrestricted sum in
 `HMM.likelihood_eq_tsum_jointDensity` are over hidden records of length `n + 1`.
 
-For finite hidden state spaces, `HMM.likelihood_eq_matrix` evaluates the recursion by an ordered
-product of transition and diagonal emission matrices, with a row vector for the initial weights.
+For finite hidden state spaces, `HMM.likelihood_eq_vecMul_dotProduct_one` evaluates the
+recursion by an ordered product of transition and diagonal emission matrices, with a row
+vector for the initial weights.
 
 ## References
 
@@ -51,7 +53,7 @@ def forward : ℕ → S → ℝ≥0∞
 @[simp] theorem forward_zero (s : S) :
     M.forward y 0 s = M.init s * M.dens s (y 0) := by rfl
 
-theorem forward_succ (n : ℕ) (s : S) :
+@[simp] theorem forward_succ (n : ℕ) (s : S) :
     M.forward y (n + 1) s = (∑' r, M.forward y n r * M.trans r s) * M.dens s (y (n + 1)) := by
   rfl
 
@@ -79,21 +81,16 @@ private theorem recordWeight_snoc {n : ℕ} (x : Fin (n + 1) → S) (s : S) :
   rw [M.jointDensity_congr (x' := fun t ↦ x (Fin.clamp t n)) (y' := y)
     (fun t ht ↦ by simp [hold t ht]) (fun _ _ ↦ rfl)]
 
-private theorem tsum_snoc {n : ℕ} (H : (Fin (n + 1) → S) → ℝ≥0∞) :
-    (∑' x, H x) = ∑' s : S, ∑' x : Fin n → S, H (Fin.snoc x s) :=
-  ((Fin.snocEquiv (fun _ : Fin (n + 1) ↦ S)).tsum_eq H).symm.trans
-    (tsum_prod (f := fun s x ↦ H (Fin.snoc x s)))
-
 private theorem sum_weight_last (n : ℕ) (F : S → ℝ≥0∞) :
     (∑' x : Fin (n + 1) → S, recordWeight M y x * F (x (Fin.last n))) =
       ∑' s, M.forward y n s * F s := by
   classical
   induction n generalizing F with
   | zero =>
-    rw [tsum_snoc]
+    rw [ENNReal.tsum_fin_succ_snoc]
     simp [recordWeight, Fin.clamp, Fin.snoc]
   | succ n ih =>
-    rw [tsum_snoc]
+    rw [ENNReal.tsum_fin_succ_snoc]
     apply tsum_congr
     intro s
     simp only [Fin.snoc_last, recordWeight_snoc, mul_assoc]
@@ -102,13 +99,13 @@ private theorem sum_weight_last (n : ℕ) (F : S → ℝ≥0∞) :
 
 /-- The state-specific forward weight is the sum of the joint densities of exactly the state
 records ending at that state. -/
-theorem forward_eq_tsum (n : ℕ) (s : S) :
+theorem forward_eq_tsum_jointDensity (n : ℕ) (s : S) :
     M.forward y n s = ∑' x : {x : Fin (n + 1) → S // x (Fin.last n) = s},
       M.jointDensity (fun t ↦ x.val (Fin.clamp t n)) y n := by
   classical
   have h := sum_weight_last M y n (fun r ↦ if r = s then 1 else 0)
   rw [tsum_eq_single s (fun r hr ↦ by simp [hr])] at h
-  simp at h
+  simp only [ite_true, mul_one, apply_ite, mul_zero] at h
   exact h.symm.trans (tsum_subtype {x : Fin (n + 1) → S | x (Fin.last n) = s}
     (recordWeight M y)).symm
 
@@ -135,11 +132,11 @@ theorem forward_eq_vecMul [Fintype S] [DecidableEq S] (n : ℕ) :
     rw [← ih, ← vecMul_vecMul]
     funext s
     rw [vecMul_diagonal, forward_succ, tsum_fintype]
-    rfl
+    simp only [vecMul, dotProduct, Matrix.of_apply]
 
 /-- The finite-state observation likelihood is the row-matrix product for the forward weights
 paired with the all-ones vector. -/
-theorem likelihood_eq_matrix [Fintype S] [DecidableEq S] (n : ℕ) :
+theorem likelihood_eq_vecMul_dotProduct_one [Fintype S] [DecidableEq S] (n : ℕ) :
     M.likelihood y n = ((fun s ↦ M.init s * M.dens s (y 0)) ᵥ*
       (List.ofFn fun t : Fin n ↦
         Matrix.of (fun r s ↦ M.trans r s) *

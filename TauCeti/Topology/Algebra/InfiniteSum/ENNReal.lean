@@ -129,3 +129,9 @@ theorem ENNReal.tsum_encard_sep_eq_mul {α β : Type*} (A : Set α) (f : α → 
       ∑' _ : {x ∈ A | f x = j}, w j :=
     (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) fun x ↦ f x = j).tsum_eq fun _ ↦ w j
   rw [tsum_congr hconst, heq, ENNReal.tsum_set_const]
+
+/-- Split a sum over finite tuples by their last coordinate. -/
+theorem ENNReal.tsum_fin_succ_snoc {S : Type*} {n : ℕ} (H : (Fin (n + 1) → S) → ℝ≥0∞) :
+    (∑' x, H x) = ∑' s : S, ∑' x : Fin n → S, H (Fin.snoc x s) :=
+  ((Fin.snocEquiv (fun _ : Fin (n + 1) ↦ S)).tsum_eq H).symm.trans
+    (tsum_prod (f := fun s x ↦ H (Fin.snoc x s)))
