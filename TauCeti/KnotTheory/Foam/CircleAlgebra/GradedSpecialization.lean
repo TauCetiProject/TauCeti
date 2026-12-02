@@ -43,13 +43,6 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
 namespace Specialization
 
-/-- The Chern-presentation equivalence `baseChangeEquiv`, as an `S`-linear equivalence. -/
-def baseChangeSLinearEquiv : S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a ≃ₗ[S]
-    Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) where
-  __ := (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toEquiv
-  map_add' := map_add baseChangeEquiv
-  map_smul' := map_smul baseChangeEquiv
-
 /-- The Chern-presentation equivalence `baseChangeEquiv`, as an `R`-linear equivalence. -/
 def baseChangeLinearEquiv : S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a ≃ₗ[R]
     Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) where

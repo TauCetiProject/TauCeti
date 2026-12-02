@@ -128,6 +128,16 @@ def baseChangeEquiv [Algebra (MvPolynomial (Fin N) R) S] :
       (Ideal.quotientEquivAlg _ _
         (MvPolynomial.algebraTensorAlgEquiv (MvPolynomial (Fin N) R) S) baseChangeIdeal)
 
+/-- The Chern-presentation equivalence `baseChangeEquiv`, as an `S`-linear equivalence. It is built
+from the underlying equivalence because `AlgEquiv.toLinearEquiv` does not elaborate through the
+module structure of the quotient `Specialization`. -/
+def baseChangeSLinearEquiv [Algebra (MvPolynomial (Fin N) R) S] :
+    S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a ≃ₗ[S]
+      Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) where
+  __ := (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toEquiv
+  map_add' := map_add baseChangeEquiv
+  map_smul' := map_smul baseChangeEquiv
+
 /-- On a pure tensor of a polynomial class, the comparison substitutes the coefficients
 and multiplies by the scalar in the left tensor factor. -/
 @[simp] theorem baseChangeEquiv_tmul_mk [Algebra (MvPolynomial (Fin N) R) S]
