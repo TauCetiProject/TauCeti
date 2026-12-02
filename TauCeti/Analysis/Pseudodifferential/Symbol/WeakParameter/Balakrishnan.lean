@@ -12,13 +12,13 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Measurable
-import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 
 /-!
@@ -58,11 +58,14 @@ quantized integral with the operator power `A^{-σ}` is not made here.
 ## Main declarations
 
 * `TauCeti.WeakParameterSymbol.HasParameterDecay`: `r a` is weakly parameter-dependent of order
-  `m - d`; it is preserved by the linear operations.
+  `m - d`; it is preserved by the linear operations, finite sums, derivatives in the position and
+  the frequency, and pointwise composition with any symbol on either side.
 * `TauCeti.WeakParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt` of order `m - d σ`, with its
   coefficient (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`) and mixed derivatives
-  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`.
+  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, depends
+  only on the coefficients of `a`, and takes finite sums of symbols of different orders to the sums
+  of their integrals (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_sum`).
 * `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: where `a(x, ξ, -t⁻¹)`
   inverts `(A + t) / t` along the axis, for a strictly positive operator `A` on a Hilbert space, the
   integral is `A ^ (-σ)`.
@@ -229,6 +232,63 @@ theorem hasParameterDecay_normalizedResolvent [CompleteSpace V] {p : Symbol n V 
     (normalizedResolvent p hp).HasParameterDecay :=
   ⟨inclusion (by simp) le_rfl (resolvent p hp), fun q r ↦ by
     rw [coefficient_inclusion, coefficient_resolvent_eq_smul]⟩
+
+/-- Finite sums of symbols decaying in the parameter decay in the parameter. -/
+theorem HasParameterDecay.sum {ι : Type*} (s : Finset ι) {a : ι → WeakParameterSymbol n R V W d m}
+    (ha : ∀ i ∈ s, (a i).HasParameterDecay) : (∑ i ∈ s, a i).HasParameterDecay :=
+  Finset.sum_induction a HasParameterDecay (fun _ _ ↦ HasParameterDecay.add)
+    hasParameterDecay_zero ha
+
+section Comp
+
+variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {m' : ℝ}
+
+/-- The pointwise composition `b ∘ a` decays in the parameter if the left factor `b` does. -/
+theorem HasParameterDecay.comp_left {b : WeakParameterSymbol n R W U d m'}
+    (hb : b.HasParameterDecay) (a : WeakParameterSymbol n R V W d m) :
+    (b.comp a).HasParameterDecay := by
+  obtain ⟨c, hc⟩ := hb
+  exact ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl (c.comp a), fun q r ↦ by
+    rw [coefficient_inclusion, coefficient_comp, coefficient_comp, hc,
+      ContinuousLinearMap.smul_comp]⟩
+
+/-- The pointwise composition `b ∘ a` decays in the parameter if the right factor `a` does. -/
+theorem HasParameterDecay.comp_right (b : WeakParameterSymbol n R W U d m')
+    {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) :
+    (b.comp a).HasParameterDecay := by
+  obtain ⟨c, hc⟩ := ha
+  exact ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl (b.comp c), fun q r ↦ by
+    rw [coefficient_inclusion, coefficient_comp, coefficient_comp, hc,
+      ContinuousLinearMap.comp_smul]⟩
+
+end Comp
+
+section Deriv
+
+variable [CompleteSpace W]
+
+/-- The frequency derivative `∂_{ξ_l} a` of a symbol decaying in the parameter decays in the
+parameter: `r ∂_{ξ_l} a = ∂_{ξ_l} (r a)`. -/
+theorem HasParameterDecay.frequencyDeriv (l : Fin n) {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasParameterDecay) : (frequencyDeriv l a).HasParameterDecay := by
+  obtain ⟨c, hc⟩ := ha
+  refine ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl
+    (WeakParameterSymbol.frequencyDeriv l c), fun q r ↦ ?_⟩
+  rw [coefficient_inclusion, coefficient_frequencyDeriv, coefficient_frequencyDeriv]
+  simp_rw [hc]
+  exact congrFun (coordinateDeriv_const_smul [l] (fun η ↦ a.coefficient (q.1, η) r) r) q.2
+
+/-- The position derivative `∂_{x_l} a` of a symbol decaying in the parameter decays in the
+parameter: `r ∂_{x_l} a = ∂_{x_l} (r a)`. -/
+theorem HasParameterDecay.spatialDeriv (l : Fin n) {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasParameterDecay) : (spatialDeriv l a).HasParameterDecay := by
+  obtain ⟨c, hc⟩ := ha
+  refine ⟨WeakParameterSymbol.spatialDeriv l c, fun q r ↦ ?_⟩
+  rw [coefficient_spatialDeriv, coefficient_spatialDeriv]
+  simp_rw [hc]
+  exact congrFun (coordinateDeriv_const_smul [l] (fun y ↦ a.coefficient (y, q.2) r) r) q.1
+
+end Deriv
 
 end Decay
 
@@ -530,6 +590,32 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParame
   Symbol.ext <| funext fun p ↦ by
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
+
+/-- The Balakrishnan integral depends only on the coefficients: symbols with the same
+coefficients, possibly of different frequency orders, have integrals with the same coefficients. -/
+theorem coefficient_balakrishnanIntegral_congr {m' : ℝ} {a : WeakParameterSymbol n R V W d m}
+    {a' : WeakParameterSymbol n R V W d m'} (ha : a.HasParameterDecay)
+    (ha' : a'.HasParameterDecay) (h : a.coefficient = a'.coefficient) :
+    (balakrishnanIntegral hR hσ0 hσ1 ha).coefficient =
+      (balakrishnanIntegral hR hσ0 hσ1 ha').coefficient :=
+  funext fun q ↦ by simp only [coefficient_balakrishnanIntegral, h]
+
+/-- **The Balakrishnan integral of a finite sum.** For symbols `aᵢ` of frequency orders `mᵢ ≤ m`
+decaying in the parameter, the Balakrishnan integral of `∑ᵢ aᵢ`, a symbol of order `m - d σ`, is the
+sum of the integrals of the `aᵢ`, of orders `mᵢ - d σ`. -/
+theorem balakrishnanIntegral_sum {ι : Type*} (s : Finset ι) {mᵢ : ι → ℝ} (h : ∀ i, mᵢ i ≤ m)
+    {a : ∀ i, WeakParameterSymbol n R V W d (mᵢ i)} (ha : ∀ i, (a i).HasParameterDecay) :
+    balakrishnanIntegral hR hσ0 hσ1 (HasParameterDecay.sum s fun i _ ↦ (ha i).inclusion (h i)) =
+      ∑ i ∈ s, Symbol.inclusion (by linarith [h i]) (balakrishnanIntegral hR hσ0 hσ1 (ha i)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact Symbol.ext (funext fun q ↦ by simp)
+  | insert i s hi ih =>
+    refine Symbol.ext ?_
+    have hs := HasParameterDecay.sum s fun i _ ↦ (ha i).inclusion (h i)
+    rw [coefficient_balakrishnanIntegral_congr hR hσ0 hσ1 _ (((ha i).inclusion (h i)).add hs)
+      (by rw [Finset.sum_insert hi]), balakrishnanIntegral_add hR hσ0 hσ1 ((ha i).inclusion (h i))
+      hs, balakrishnanIntegral_inclusion, ih, Finset.sum_insert hi]
 
 end Linear
 
