@@ -139,19 +139,8 @@ theorem exists_frozen_ball_inter_of_norm_matrixBilinearForm_sub_le
   have hA' : UniformlyEllipticOn (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam :=
     hBset ▸ hA
   -- The replacement `w` of `u` on `B_r⁺` for the frozen operator.
-  obtain ⟨w, ⟨hwu, hw⟩, -⟩ :=
-    UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-      (Omega := B) (b := 0) (c := 0) hA' aestronglyMeasurable_const aestronglyMeasurable_const
-      aestronglyMeasurable_const (beta := 0) (fun _ _ => by simp) (gamma := 0)
-      (fun _ _ => by simp) (fun _ _ => le_rfl) (hBset.trans_subset inter_subset_left)
-      (by simpa using hA.pos) 0 (W1p.restrictL hBU u)
-  have hw0 : ∀ v : W1p0 volume B 2,
-      energyFormH1 (fun _ => A) 0 0 w (v : W1p volume B 2) = 0 := fun v => by
-    rw [hw v, zero_apply]
-  have huw : W1p.restrictL hBU u - w ∈ w1p0Submodule volume B 2 := by
-    have h := (ClosedSubmodule.mem_toSubmodule_iff (w - W1p.restrictL hBU u)
-      (w1p0Submodule volume B 2)).2 hwu
-    exact (ClosedSubmodule.mem_toSubmodule_iff _ _).1 (sub_mem_comm_iff.1 h)
+  obtain ⟨w, huw, hw0⟩ := hA'.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero
+    aestronglyMeasurable_const (hBset.trans_subset inter_subset_left) (W1p.restrictL hBU u)
   obtain ⟨W, hW0, hWB⟩ := exists_restrictL_eq_of_sub_mem_w1p0Submodule hu0 hball hBU huw
   refine ⟨W, hW0, fun v => ?_, ?_⟩
   · rw [hWB]

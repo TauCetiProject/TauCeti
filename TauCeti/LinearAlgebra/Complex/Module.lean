@@ -27,8 +27,9 @@ A real-linear map is unchanged by conjugating its argument exactly when it vanis
 squaring to `-1`, satisfies `L (b * I) = A (L b)` for every `b`
 (`LinearMap.apply_mul_I_eq_of_apply_I_eq`), so it vanishes once it vanishes at one nonzero point
 (`LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero`), and a real-linear map intertwines
-multiplication by `I` with such an `A` exactly when `L 1 + A (L I) = 0`
-(`LinearMap.forall_apply_I_mul_eq_iff`).
+multiplication by `I` with such an `A` exactly when `L I = A (L 1)`
+(`LinearMap.forall_apply_I_mul_eq_iff_apply_I_eq`), or equivalently when
+`L 1 + A (L I) = 0` (`LinearMap.forall_apply_I_mul_eq_iff`).
 A real linear functional on `ℂ` killing a unit vector `τ` is a multiple of the cross product
 `w ↦ (conj τ * w).im` with `τ` (`LinearMap.apply_eq_mul_im_conj_mul`), and this cross product,
 measured from a base point, commutes with affine combinations
@@ -122,6 +123,30 @@ lemma re_smul_add_im_smul {V : Type*} [AddCommGroup V] [Module ℝ V] [Module �
 
 end Complex
 
+namespace Submodule
+
+/-- A real submodule of a complex module is the restriction of scalars of a complex submodule
+exactly when it is closed under multiplication by `Complex.I`. -/
+theorem exists_restrictScalars_eq_iff_I_smul_mem {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [Module ℂ V] [IsScalarTower ℝ ℂ V] (P : Submodule ℝ V) :
+    (∃ Q : Submodule ℂ V, Q.restrictScalars ℝ = P) ↔ ∀ z ∈ P, Complex.I • z ∈ P := by
+  constructor
+  · rintro ⟨Q, rfl⟩ z hz
+    simpa only [restrictScalars_mem] using Q.smul_mem Complex.I
+      ((restrictScalars_mem ℝ Q z).1 hz)
+  · intro h
+    let Q : Submodule ℂ V :=
+      { P.toAddSubmonoid with
+        smul_mem' := fun c z hz ↦ by
+          rw [← Complex.re_smul_add_im_smul c z]
+          exact P.add_mem (P.smul_mem c.re hz) (P.smul_mem c.im (h z hz)) }
+    refine ⟨Q, Submodule.ext fun z ↦ ?_⟩
+    -- Q and P have the same underlying additive submonoid.
+    rw [restrictScalars_mem]
+    rfl
+
+end Submodule
+
 namespace Module.Basis
 
 /-- A vector lies in the real span of a complex basis exactly when its coordinates are real. -/
@@ -188,16 +213,30 @@ theorem eq_zero_of_apply_I_eq_of_apply_eq_zero {F : Type*} [AddCommGroup F] [Mod
   simp [-real_smul, h, hwI]
 
 /-- A real-linear map `L` out of the complex plane intertwines multiplication by `I` with an
+endomorphism `A` squaring to `-1` exactly when `L I = A (L 1)`. -/
+@[simp]
+theorem forall_apply_I_mul_eq_iff_apply_I_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (L : ℂ →ₗ[ℝ] F) {A : F →ₗ[ℝ] F} (hA : ∀ v, A (A v) = -v) :
+    (∀ w, L (I * w) = A (L w)) ↔ L I = A (L 1) := by
+  refine ⟨?_, ?_⟩
+  · intro h
+    rw [← mul_one I, h 1]
+  · intro h w
+    rw [mul_comm]
+    exact L.apply_mul_I_eq_of_apply_I_eq h hA w
+
+/-- A real-linear map `L` out of the complex plane intertwines multiplication by `I` with an
 endomorphism `A` squaring to `-1` exactly when `L 1 + A (L I) = 0`: the value at `I` is then
 determined by the value at `1`. -/
 theorem forall_apply_I_mul_eq_iff {F : Type*} [AddCommGroup F] [Module ℝ F]
     (L : ℂ →ₗ[ℝ] F) {A : F →ₗ[ℝ] F} (hA : ∀ v, A (A v) = -v) :
     (∀ w, L (I * w) = A (L w)) ↔ L 1 + A (L I) = 0 := by
-  refine ⟨fun h => ?_, fun h w => ?_⟩
-  · rw [← mul_one I, h 1, hA, add_neg_cancel]
-  · have hI : L I = A (L 1) := by rw [eq_neg_of_add_eq_zero_left h, map_neg, hA, neg_neg]
-    rw [mul_comm]
-    exact L.apply_mul_I_eq_of_apply_I_eq hI hA w
+  rw [L.forall_apply_I_mul_eq_iff_apply_I_eq hA]
+  constructor
+  · intro h
+    rw [h, hA, add_neg_cancel]
+  · intro h
+    rw [eq_neg_of_add_eq_zero_left h, map_neg, hA, neg_neg]
 
 /-- A real-bilinear map on the complex plane is unchanged by conjugating both arguments exactly
 when `B 1 I = B I 1 = 0`. -/

@@ -39,10 +39,13 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 ## Main results
 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
+* `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
+  unless every factor is a probability measure.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
 * `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
+* `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
 -/
 
 public section
@@ -56,6 +59,12 @@ namespace TauCeti
 namespace MeasureTheory
 
 namespace Measure
+
+/-- The product `Measure.infinitePi μ` is `0` unless every `μ i` is a probability measure. -/
+theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
+  rw [Measure.infinitePi, dite_eq_right h]
 
 /-- **Splitting off the coordinate `none` of an infinite product measure.** Under the product of
 probability measures indexed by `Option ι`, the coordinate at `none` and the family of coordinates
@@ -155,5 +164,20 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- **Two distinct coordinates of an infinite product measure are independent**: the event
+`{ε | ε i ∈ a ∧ ε j ∈ b}` has mass `μ i a * μ j b`. -/
+theorem infinitePi_real_setOf_mem_and_mem {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {i j : ι} (hij : i ≠ j) {a : Set (X i)} {b : Set (X j)} (ha : MeasurableSet a)
+    (hb : MeasurableSet b) :
+    (Measure.infinitePi μ).real {ε | ε i ∈ a ∧ ε j ∈ b} = (μ i).real a * (μ j).real b := by
+  have hmp : MeasurePreserving (fun ε : ∀ i, X i => (ε i, ε j)) (Measure.infinitePi μ)
+      ((μ i).prod (μ j)) :=
+    ⟨by fun_prop, Measure.infinitePi_map_eval_prod hij⟩
+  have hset : {ε : ∀ i, X i | ε i ∈ a ∧ ε j ∈ b} = (fun ε => (ε i, ε j)) ⁻¹' (a ×ˢ b) := by
+    ext
+    simp
+  rw [hset, hmp.measureReal_preimage (ha.prod hb).nullMeasurableSet, measureReal_prod_prod]
 
 end TauCeti

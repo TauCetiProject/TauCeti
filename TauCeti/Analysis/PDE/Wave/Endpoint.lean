@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Strichartz.Endpoint
+public import TauCeti.Analysis.PDE.Strichartz.Admissible
 public import TauCeti.Analysis.PDE.Wave.Strichartz
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.PDE.Strichartz.Retarded
@@ -39,7 +39,9 @@ at most every exponent `r` beyond the endpoint, `1 + (n - 1) / r < (n - 1) / 2`
 `1 + (n - 1) / r ≤ (n - 1) / 2` (`TauCeti.exists_waveEndpoint_le_of_le`). The power of `2^j` is
 the one dictated by scaling, as at the non-endpoint pairs of `TauCeti.Analysis.PDE.Wave.Strichartz`.
 
-In dimension `3` the boundary pair with `q = 2` is `(2, ∞)`, which is excluded; there the time
+In dimension `3` the boundary pair with `q = 2` is `(2, ∞)`, which is excluded, and below
+dimension `3` there is no pair with `q = 2`: a pair `(2, r)` with `r ≠ 0` and `r < ∞` exists only
+in dimension `n ≥ 4` (`TauCeti.three_lt_of_le_endpoint_of_ne_top`). In dimension `3` the time
 decay `|t|^(-1)` of the dispersive estimate is not integrable at infinity, and the argument below
 needs a decay rate above `1`.
 
@@ -58,20 +60,17 @@ estimate with the endpoint pair on both sides.
 ## The argument
 
 This is the endpoint theorem of Keel and Tao, applied with the decay rate `σ = (n - 1) / 2 > 1`
-to the time-rescaled family `V(t) = W₊(μ t) Pⱼ` with `μ = 2^{2jγ}`: the region estimate
-`TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_endpoint_of_four_thirds` on the whole plane
-bounds the pairings, and `TauCeti.enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le` turns
-that into the dual estimate. The constant depends only on the constants of three bounds, and the
-rescaling makes all three independent of `j`:
+to the time-rescaled family `V(t) = W₊(μ t) Pⱼ` with `μ = 2^{2jγ}`: the endpoint bilinear estimate
+of a dispersive family, `TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_dispersive`, on the
+whole plane bounds the pairings, and `TauCeti.enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le`
+turns that into the dual estimate. The constant depends only on the constants of two bounds, and
+the rescaling makes both independent of `j`:
 
 * `‖V(t)‖ ≤ sup |ψ|`;
 * the time pairings `V(s) V(t)* = W₊(μ (s - t)) Pⱼ Pⱼ*` are bounded from `L¹` to `L^∞` by
   `C 2^{jn} (1 + 2^j μ |s - t|)^(-σ) ≤ C 2^{jn} (2^j μ)^(-σ) |s - t|^(-σ) = C |s - t|^(-σ)`
   (`TauCeti.exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top`),
-  since `σ (1 + 2γ) = n`;
-* the non-endpoint dual estimate at the wave-admissible pair `(4, r₄)` on the boundary line,
-  `‖∫ Pⱼ* W₊(-s) G(s) ds‖ ≤ K 2^{jγ/2} ‖G‖_{L^{4/3}_t L^{b}_x}` with `b = r₄'`, becomes after the
-  substitution `s = μ t` the same estimate for `V` with constant `K 2^{jγ/2} μ^{-1/4} = K`.
+  since `σ (1 + 2γ) = n`.
 
 Undoing the rescaling costs `μ^{1/2} = 2^{jγ}`: the substitution multiplies the dual integral by
 `μ` and the `L²_t` norm by at most `μ^{-1/2}` (`MeasureTheory.Measure.eLpNorm_comp_inv_smul`).
@@ -144,80 +143,6 @@ private theorem exists_eLpNorm_halfWavePropagator_mul_comp_apply_adjoint_le_top
     abs_of_pos (by positivity), neg_div]
   exact ENNReal.ofReal_le_ofReal (mul_pow_mul_one_add_rpow_le hn (zpow_pos two_pos j) hC0.le hst')
 
-/-- The non-endpoint dual estimate at the wave-admissible pair `(4, r₄)` on the boundary line,
-`1 / r₄ = 1/2 - 1/(2 (n - 1))`, with dual exponent `b`, `1 / b = 1/2 + 1/(2 (n - 1))`. Its power
-of `2^j` is `2^{jκ/4}` with `κ = (n + 1) / (n - 1)`. -/
-private theorem exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_four
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
-    (hn : 1 < Module.finrank ℝ E) :
-    ∃ K : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
-      ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
-        ‖∫ s, Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ (-s) (F s))‖ₑ ≤
-          K * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) + 1) /
-            ((Module.finrank ℝ E : ℝ) - 1) / 4)) *
-            eLpNorm (fun s ↦ eLpNorm (F s)
-              (ENNReal.ofReal (2⁻¹ + (2 * ((Module.finrank ℝ E : ℝ) - 1))⁻¹))⁻¹ volume)
-              ((4 / 3 : ℝ≥0) : ℝ≥0∞) volume := by
-  set n : ℝ := (Module.finrank ℝ E : ℝ) with hn_def
-  have hn2 : (2 : ℝ) ≤ n := by simp only [n]; exact_mod_cast hn
-  have hn1 : 0 < n - 1 := by linarith
-  have hxp : 0 ≤ 2⁻¹ + (2 * (n - 1))⁻¹ := by positivity
-  have hxm : 0 ≤ 2⁻¹ - (2 * (n - 1))⁻¹ := by
-    rw [sub_nonneg]; exact inv_anti₀ two_pos (by linarith)
-  set r₄ : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ - (2 * (n - 1))⁻¹))⁻¹
-  have : (ENNReal.ofReal (2⁻¹ + (2 * (n - 1))⁻¹))⁻¹.HolderConjugate r₄ :=
-    ENNReal.holderConjugate_iff.2 (by
-      rw [inv_inv, inv_inv, ← ENNReal.ofReal_add hxp hxm, add_add_sub_cancel]
-      norm_num)
-  have hr₄inv : (r₄⁻¹).toReal = 2⁻¹ - (2 * (n - 1))⁻¹ := by
-    rw [inv_inv, ENNReal.toReal_ofReal hxm]
-  obtain ⟨K, hK⟩ := exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le hψ hψc
-    hψ0 (p := 4 / 3) (q := 4) (r := r₄) (r' := (ENNReal.ofReal (2⁻¹ + (2 * (n - 1))⁻¹))⁻¹)
-    (by norm_num)
-    (by rw [← NNReal.holderConjugate_coe_iff, Real.holderConjugate_iff]; norm_num)
-    (le_of_eq (by rw [← hn_def, hr₄inv]; push_cast; field_simp; ring))
-  refine ⟨K, fun j m hm F hF ↦ (hK j m hm F hF).trans_eq ?_⟩
-  rw [← hn_def, hr₄inv, show n / 2 - n * (2⁻¹ - (2 * (n - 1))⁻¹) - 1 / ((4 : ℝ≥0) : ℝ) =
-    (n + 1) / (n - 1) / 4 by push_cast; field_simp; ring]
-
-/-- After the substitution `s = c^κ t`, the dual estimate `hK`, whose constant carries the factor
-`c^{κ/4}`, holds for `V(t) = W₊(c^κ t) T` with the constant `K`: the substitution contributes
-`c^{-κ}` and the `L^{4/3}_t` norm `c^{3κ/4}`. -/
-private theorem enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_mul_le {c κ : ℝ}
-    (hc : 0 < c) {b : ℝ≥0∞} {K : ℝ≥0} {m : Lp ℂ ∞ (volume : Measure E)}
-    (hK : ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
-        ‖∫ s, Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ (-s) (F s))‖ₑ ≤
-          K * ENNReal.ofReal (c ^ (κ / 4)) *
-            eLpNorm (fun s ↦ eLpNorm (F s) b volume) ((4 / 3 : ℝ≥0) : ℝ≥0∞) volume)
-    {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : AEStronglyMeasurable G) :
-    ‖∫ t, Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ (-(c ^ κ * t)) (G t))‖ₑ ≤
-      K * eLpNorm (fun t ↦ eLpNorm (G t) b volume) ((4 / 3 : ℝ≥0) : ℝ≥0∞) volume := by
-  have hμ : 0 < c ^ κ := Real.rpow_pos_of_pos hc κ
-  have hμ' : (c ^ κ)⁻¹ ≠ 0 := inv_ne_zero hμ.ne'
-  -- The substituted forcing `G ((c^κ)⁻¹ ·)`.
-  rw [show (∫ t, Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ (-(c ^ κ * t)) (G t))) =
-      |(c ^ κ)⁻¹| • ∫ s, Lp.fourierMultiplierCLM ℂ (star m)
-        (halfWavePropagator ℂ (-s) (G ((c ^ κ)⁻¹ * s))) by
-    rw [← Measure.integral_comp_mul_left]
-    simp only [← mul_assoc, inv_mul_cancel₀ hμ.ne', one_mul], eNorm_smul]
-  have hdil := Measure.eLpNorm_comp_inv_smul volume (fun s ↦ eLpNorm (G s) b volume) hμ.ne'
-    ((4 / 3 : ℝ≥0) : ℝ≥0∞)
-  simp only [smul_eq_mul, Module.finrank_self, Nat.cast_one, abs_of_pos hμ] at hdil
-  refine (mul_le_mul_of_nonneg_left (hK (fun s ↦ G ((c ^ κ)⁻¹ * s))
-    (hG.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_smul volume hμ')))
-      zero_le).trans_eq ?_
-  rw [hdil, abs_inv, abs_of_pos hμ, Real.eNorm_eq_ofReal (inv_nonneg.2 hμ.le),
-    show (1 : ℝ) / ((4 / 3 : ℝ≥0) : ℝ≥0∞).toReal = 3 / 4 by norm_num]
-  have hconst : (c ^ κ)⁻¹ * c ^ (κ / 4) * (c ^ κ) ^ ((3 : ℝ) / 4) = 1 := by
-    rw [← Real.rpow_neg hc.le, ← Real.rpow_mul hc.le, ← Real.rpow_add hc, ← Real.rpow_add hc,
-      show -κ + κ / 4 + κ * (3 / 4) = 0 by ring, Real.rpow_zero]
-  calc _ = K * (ENNReal.ofReal ((c ^ κ)⁻¹ * c ^ (κ / 4) * (c ^ κ) ^ ((3 : ℝ) / 4)) *
-        eLpNorm (fun t ↦ eLpNorm (G t) b volume) ((4 / 3 : ℝ≥0) : ℝ≥0∞) volume) := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
-        ring
-    _ = _ := by rw [hconst, ENNReal.ofReal_one, one_mul]
-
 /-- Undoing the time rescaling `t = c^κ s` in an `L²_t` norm costs `c^{κ/2}`:
 `‖c^κ‖ C ‖h (c^κ ·)‖₂ = C c^{κ/2} ‖h‖₂`. -/
 private theorem enorm_rpow_mul_eLpNorm_comp_mul_left {c κ : ℝ} (hc : 0 < c) (C : ℝ≥0∞)
@@ -242,20 +167,6 @@ private theorem toReal_inv_eq_of_endpoint {n : ℝ} (hn : 1 < n)
   have : n - 1 ≠ 0 := by linarith
   field_simp
   linarith
-
-/-- At the endpoint `1 + (n - 1) / r = (n - 1) / 2`, the Hölder conjugate `r'` of `r` satisfies
-`1 / r' = ((n - 1) / 2 + 1) / (2 ((n - 1) / 2))`, the exponent of the abstract endpoint theorem
-with `σ = (n - 1) / 2`. -/
-private theorem toReal_inv_holderConjugate_eq_of_endpoint {n : ℝ}
-    (hr : 1 + (n - 1) * (r⁻¹).toReal = (n - 1) / 2) :
-    r'.toReal⁻¹ = ((n - 1) / 2 + 1) / (2 * ((n - 1) / 2)) := by
-  have hn : n - 1 ≠ 0 := fun h ↦ by rw [h] at hr; norm_num at hr
-  have h := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one r' r)
-  rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r' r))
-    (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r r')), ENNReal.toReal_one] at h
-  rw [← ENNReal.toReal_inv, show r'⁻¹.toReal = 1 - (r⁻¹).toReal by linarith]
-  field_simp
-  linear_combination -2 * hr
 
 /-- The endpoint exponent `r = 2 (n - 1) / (n - 3)` of the wave equation in dimension `n > 3`,
 given by `1 + (n - 1) / r = (n - 1) / 2`, satisfies `2 ≤ r < ∞`. -/
@@ -295,6 +206,18 @@ theorem exists_waveEndpoint_le_of_le {n : ℝ} (hn : 3 < n) (hr0 : r ≠ 0)
     (hr : 1 + (n - 1) * (r⁻¹).toReal ≤ (n - 1) / 2) :
     ∃ r₀ : ℝ≥0∞, 1 + (n - 1) * (r₀⁻¹).toReal = (n - 1) / 2 ∧ r₀ ≤ r :=
   hr.lt_or_eq.elim (exists_waveEndpoint_le hn hr0) fun h ↦ ⟨r, h, le_rfl⟩
+
+/-- In dimension `n ≥ 1`, a pair `(2, r)` with `r ≠ 0` and `r < ∞` on or beyond the endpoint line,
+`1 + (n - 1) / r ≤ (n - 1) / 2`, exists only when `n > 3`: for `n = 3` the inequality forces
+`1 / r = 0`, and for `n < 3` it has no solution. -/
+theorem three_lt_of_le_endpoint_of_ne_top {n : ℝ} (hn : 1 ≤ n) (hr0 : r ≠ 0)
+    (hr_top : r ≠ (∞ : ℝ≥0∞)) (hr : 1 + (n - 1) * (r⁻¹).toReal ≤ (n - 1) / 2) : 3 < n := by
+  have hx : 0 < (r⁻¹).toReal :=
+    ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hr_top) (ENNReal.inv_ne_top.2 hr0)
+  have h3 : 3 ≤ n := by nlinarith
+  rcases h3.lt_or_eq with h | rfl
+  · exact h
+  · linarith
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- In positive dimension `n`, a wave-admissible pair `2 / q + (n - 1) / r ≤ (n - 1) / 2` with
@@ -337,21 +260,15 @@ private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_co
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn' : 3 < n := by simp only [n]; exact_mod_cast hn
-  have hn1 : 0 < n - 1 := by linarith
-  -- The exponents of the abstract endpoint theorem, with `σ = (n - 1) / 2`.
-  have hxp : 0 ≤ 2⁻¹ + (2 * (n - 1))⁻¹ := by positivity
-  have hbinv : ((ENNReal.ofReal (2⁻¹ + (2 * (n - 1))⁻¹))⁻¹).toReal⁻¹ = 2⁻¹ + (2 * (n - 1))⁻¹ := by
-    rw [ENNReal.toReal_inv, inv_inv, ENNReal.toReal_ofReal hxp]
   obtain ⟨A, hA⟩ :=
     exists_eLpNorm_halfWavePropagator_mul_comp_apply_adjoint_le_top hψ hψc hψ0 (by omega)
-  obtain ⟨K, hK⟩ :=
-    exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_four hψ hψc hψ0 (by omega)
   obtain ⟨B, hB⟩ := hψ.continuous.bounded_above_of_compact_support hψc
-  obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_endpoint_of_four_thirds
-    (𝕜 := ℂ) (H := Lp ℂ 2 (volume : Measure E)) (E := ℂ) (μ := (volume : Measure E))
-    (σ := (n - 1) / 2) (b := (ENNReal.ofReal (2⁻¹ + (2 * (n - 1))⁻¹))⁻¹) (r' := r')
-    (by linarith) (by rw [hbinv]; ring)
-    (toReal_inv_holderConjugate_eq_of_endpoint hr) A B.toNNReal K
+  -- The endpoint bilinear estimate of a dispersive family, with `σ = (n - 1) / 2`.
+  obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_dispersive
+    (H := Lp ℂ 2 (volume : Measure E)) (μ := (volume : Measure E)) (σ := (n - 1) / 2) (r' := r')
+    (by linarith)
+    (toReal_inv_holderConjugate_eq_of_endpoint (r := r) (by linear_combination hr / 2))
+    A B.toNNReal
   refine ⟨C, fun j m hm R hR F G hF hG ↦ ?_⟩
   have hV (t : ℝ) (g : Lp ℂ 2 (volume : Measure E)) :
       ((halfWavePropagator ℂ (((2 : ℝ) ^ j) ^ ((n + 1) / (n - 1)) * t) ∘L
@@ -366,10 +283,6 @@ private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_co
         (norm_halfWavePropagator_comp_fourierMultiplierCLM_le (B := B)
           (hm.mono fun ξ h ↦ h ▸ hB _) _))
     (hA j m hm)
-    (fun G hG _ ↦ by
-      simp_rw [hV]
-      exact enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_mul_le
-        (zpow_pos two_pos j) (hK j m hm) hG)
     (fun G hG ↦ by
       simp_rw [hV, halfWavePropagator_def]
       exact (Lp.fourierMultiplierCLM ℂ (star m)).continuous.comp_aestronglyMeasurable

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
@@ -31,7 +31,7 @@ the upper bound uses the compositum formula.
 
 public section
 
-open NumberField Real
+open NumberField
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -52,60 +52,12 @@ theorem pow_le_rootDiscr (P : Parameters) {E : Type*} [Field E] [NumberField E]
     _ ≤ 2 ^ s := by rwa [← pow_mul]
   exact (by exact_mod_cast hx : (x : ℝ) ^ 11 ≤ 2 ^ s).trans hdisc
 
-/-- The cyclotomic level times the base discriminant fits into the upper scale `x^12`. -/
-theorem d_mul_q₁_le_pow_twelve (P : Parameters) {s : ℕ} {x : ℝ}
-    (hlog : 10 ^ 14 * max (P.q₀ : ℝ) P.d ≤ log x)
-    (hdyadic : (2 : ℝ) ^ s ≤ 2 ^ 22 * x ^ 11) : (P.d : ℝ) * P.q₁ s ≤ x ^ 12 := by
-  have hodd : Odd (11 : ℕ) := by decide
-  have hx : 0 < x := hodd.pow_pos_iff.mp
-    (pos_of_mul_pos_right ((by positivity : (0 : ℝ) < 2 ^ s).trans_le hdyadic) (by positivity))
-  have hd₁ : (1 : ℝ) ≤ P.d := by exact_mod_cast P.prime_d.one_le
-  have hQ := (mul_le_mul_of_nonneg_left (le_max_left (P.q₀ : ℝ) (P.d : ℝ))
-    (by norm_num : 0 ≤ (10 : ℝ) ^ 14)).trans hlog
-  have hD := (mul_le_mul_of_nonneg_left (le_max_right (P.q₀ : ℝ) (P.d : ℝ))
-    (by norm_num : 0 ≤ (10 : ℝ) ^ 14)).trans hlog
-  have hlog₆ : 6 ≤ log x := by linarith
-  have hlog₁ : 1 ≤ log x := by linarith
-  have hs := towerExponent_le hlog₆ hdyadic
-  have hL : l₀ s ≤ 81 * (s + 1) := by
-    rcases eq_or_ne s 0 with rfl | hs₀
-    · norm_num [l₀_def]
-    · exact (l₀_le hs₀).trans (by omega)
-  have hL' : (l₀ s : ℝ) ≤ (81 * 33) * log x := by
-    have h := Nat.cast_le (α := ℝ).mpr hL
-    push_cast at h
-    linarith
-  have hlog₀ : 0 ≤ log x := zero_le_one.trans hlog₁
-  have hx₄ : log x ^ 4 / 24 ≤ x := by
-    have h := Real.pow_div_factorial_le_exp (log x) hlog₀ 4
-    norm_num [Real.exp_log hx, Nat.factorial] at h
-    exact h
-  have hbudget : (P.d : ℝ) * P.q₀ * (3 * (81 * 33) * (2 : ℝ) ^ 22) * log x ≤ x := by
-    calc
-      _ ≤ (log x / 10 ^ 14) * (log x / 10 ^ 14) *
-          (3 * (81 * 33) * (2 : ℝ) ^ 22) * log x := by gcongr <;> linarith
-      _ = (3 * (81 * 33) * 2 ^ 22 / (10 : ℝ) ^ 28) * log x ^ 3 := by ring
-      _ ≤ log x ^ 3 / 24 := by
-        rw [div_eq_inv_mul (log x ^ 3)]
-        exact mul_le_mul_of_nonneg_right (by norm_num) (pow_nonneg hlog₀ _)
-      _ ≤ log x ^ 4 / 24 :=
-        div_le_div_of_nonneg_right (pow_le_pow_right₀ hlog₁ (by decide)) (by norm_num)
-      _ ≤ x := hx₄
-  rw [q₁_def, towerDeg_def]
-  push_cast
-  calc
-    _ ≤ (P.d : ℝ) * (P.q₀ * (3 * ((81 * 33) * log x) * (2 ^ 22 * x ^ 11))) := by gcongr
-    _ = ((P.d : ℝ) * P.q₀ * (3 * (81 * 33) * (2 : ℝ) ^ 22) * log x) * x ^ 11 := by ring
-    _ ≤ x ^ 12 := by simpa only [← pow_succ' x 11] using
-      mul_le_mul_of_nonneg_right hbudget (pow_nonneg hx.le 11)
-
 /-- At the prime-sum scale `x`, the cyclotomic host has root discriminant at most `x^12`.
-The logarithmic separation follows from `1 < b`, `(log b)^100 ≤ x`, and
-`log (log b) ≥ 10^12 * max q₀ d`. -/
+A polynomial lower bound on `x` in the base parameters suffices. -/
 theorem rootDiscr_le_pow_twelve (P : Parameters) (K E : Type*) [Field K] [Field E]
     [NumberField K] [NumberField E] [Algebra K E]
     {s : ℕ} [IsCyclotomicExtension {P.q₁ s} K E] (hK : (discr K).natAbs = P.d) {x : ℝ}
-    (hlog : 10 ^ 14 * max (P.q₀ : ℝ) P.d ≤ log x)
+    (hscale : (max (10 ^ 12) (max (P.q₀ : ℝ) P.d)) ^ 4 ≤ x)
     (hdyadic : (2 : ℝ) ^ s ≤ 2 ^ 22 * x ^ 11) : rootDiscr E ≤ x ^ 12 := by
   have hq : (discr K).natAbs.Coprime (P.q₁ s) := hK ▸ (P.coprime_q₁_d s).symm
   have hbase : rootDiscr K ≤ P.d := hK ▸ TauCeti.NumberField.rootDiscr_le_natAbs_discr K
@@ -115,6 +67,6 @@ theorem rootDiscr_le_pow_twelve (P : Parameters) (K E : Type*) [Field K] [Field 
     CyclotomicField.isCyclotomicExtension (P.q₁ s) ℚ
   have hc := IsCyclotomicExtension.Rat.rootDiscr_le (P.q₁ s) (CyclotomicField (P.q₁ s) ℚ)
   exact (mul_le_mul hbase hc (by rw [rootDiscr_def]; positivity) (Nat.cast_nonneg _)).trans
-    (P.d_mul_q₁_le_pow_twelve hlog hdyadic)
+    (P.d_mul_q₁_le_pow_twelve hscale hdyadic)
 
 end TauCeti.OneSidedBound.Parameters

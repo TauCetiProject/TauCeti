@@ -45,6 +45,9 @@ If moreover the seminorm is power-multiplicative, the `p`-th power map raises a 
 binomial coefficients are divisible by `p`. Hence an element whose `p`-power powers `y ^ p ^ n`
 tend to `1` lies strictly within distance one of `1`.
 
+In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and `‖x y‖ > 1`, then
+`‖x‖ = ‖y‖`, so a norm above one is the square root of `‖x y‖`.
+
 ## Main results
 
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
@@ -55,6 +58,8 @@ tend to `1` lies strictly within distance one of `1`.
   `‖x * m‖ = ‖x‖` for every `x` and every natural number `m` coprime to `n`.
 * `IsUltrametricDist.norm_natCast_eq_one_of_coprime`: if `‖n‖ < 1` with `‖1‖ = 1`, every natural
   number coprime to `n` has norm one.
+* `IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one`: if `‖x + y‖ ≤ 1` and `1 < ‖x y‖`
+  for a multiplicative seminorm, then `‖x‖² = ‖x y‖`.
 * `IsUltrametricDist.norm_choose_prime_pow_succ`: if a prime `p` has `‖p‖ < 1`, the binomial
   coefficient `(p ^ (k + 1)).choose (p ^ k)` has the norm of `p`.
 * `TauCeti.norm_one_add_pow_prime_sub_one`, `TauCeti.norm_one_add_pow_prime_pow_sub_one`: for a
@@ -176,6 +181,20 @@ theorem IsUltrametricDist.norm_natCast_eq_one_of_coprime {R : Type*} [Seminormed
     [NormOneClass R] [IsUltrametricDist R] {n m : ℕ} (hnR : ‖(n : R)‖ < 1) (hnm : n.Coprime m) :
     ‖(m : R)‖ = 1 := by
   simpa using norm_mul_natCast_eq_of_coprime hnR hnm (1 : R)
+
+/-- In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and `1 < ‖x y‖`, then
+`‖x‖ = ‖y‖`, so `‖x‖² = ‖x y‖`. -/
+theorem IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one {R : Type*} [SeminormedRing R]
+    [NormMulClass R] [IsUltrametricDist R] {x y : R} (h_add : ‖x + y‖ ≤ 1)
+    (h_mul : 1 < ‖x * y‖) : ‖x‖ ^ 2 = ‖x * y‖ := by
+  -- one of the two norms exceeds `1`, so the sum is shorter than the longer side
+  have h_max : ‖x + y‖ < max ‖x‖ ‖y‖ := by
+    refine h_add.trans_lt (lt_max_iff.mpr ?_)
+    by_contra! h
+    rw [norm_mul] at h_mul
+    nlinarith [norm_nonneg x, norm_nonneg y]
+  have h_eq := norm_eq_of_add_norm_lt_max h_max
+  rw [norm_mul, ← h_eq, sq]
 
 namespace TauCeti
 

@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
 import TauCeti.Analysis.Calculus.Morse.Bott.Perturbation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Perturbation
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
@@ -30,8 +33,20 @@ neighbourhood depends only on `f`, `i` and `Θ`, not on `φ`. So when `φ` is a 
 every critical point of `f + φ ∘ p` near `i(S)` is nondegenerate, and there is one of index `j + λ`
 for each critical point of `φ` of index `j`, where `λ` is the index of the critical submanifold.
 This is the local step in perturbing a Morse–Bott function into a Morse function by Morse functions
-on its critical submanifolds; globally `φ ∘ p` is cut off away from `i(S)` and multiplied by a small
-constant.
+on its critical submanifolds.
+
+Globally, `φ ∘ p` is cut off away from `i(S)` and multiplied by a small constant. Let the critical
+points of `f` lie on a family of Morse–Bott critical submanifolds `i a`, with partial
+diffeomorphisms `Θ a` as above, let `φ a` be functions on their sources, and let `g` be a
+compactly supported `C¹` function equal near each `i a` to `φ a ∘ proj ∘ (Θ a)⁻¹`. Near the images
+the local step applies to `f + ε • g` for every `ε ≠ 0`, with the same neighbourhood for all `ε`.
+Away from them `f` has no critical points, and on the compact remaining part of the support of `g`
+neither has `f + ε • g` for small `ε`, by the stability of regular points
+(`IsCompact.eventually_disjoint_criticalPoints_add_smul`). So for small `ε ≠ 0` the critical
+points of `f + ε • g` are the points `i a s` with `s` critical for `φ a`, nondegenerate when `φ a`
+is Morse, and for `ε > 0` of index `ind_{φ a}(s) + λ_a`. Such a `g`, namely
+`∑ a, ρ a • (φ a ∘ proj ∘ (Θ a)⁻¹)` for smooth cutoffs `ρ a`, exists for finitely many compact
+critical submanifolds with disjoint images.
 
 The statement is first proved on the total space of a vector bundle `E → B` for a function `g`
 whose zero section is a nondegenerate critical submanifold: at each zero vector `0_b`, `g` is `C²`
@@ -67,6 +82,19 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
   `i`, the critical points of `f + φ ∘ proj ∘ Θ⁻¹` are the points `i s` with `s` critical for `φ`.
 * `isManifoldNondegenerateCriticalPoint_add_comp_iff` and `manifoldMorseIndex_add_comp`: their
   nondegeneracy and Morse indices.
+* `exists_isOpen_inter_criticalPoints_add_smul_eq`,
+  `isManifoldNondegenerateCriticalPoint_add_smul_iff` and `manifoldMorseIndex_add_smul`: the same
+  for `f + ε • g`, where `g` agrees with `φ ∘ proj ∘ Θ⁻¹` near `i`.
+
+Globally:
+
+* `TauCeti.eventually_criticalPoints_add_smul_eq`: for small `ε ≠ 0`, the critical points of a
+  cutoff perturbation `f + ε • g` of a Morse–Bott function are the points `i a s` with `s` critical
+  for `φ a`.
+* `TauCeti.eventually_isMorse_add_smul`: when every `φ a` is a Morse function, `f + ε • g` is a
+  Morse function for small `ε ≠ 0`.
+* `TauCeti.exists_contMDiff_hasCompactSupport_eventuallyEq_comp_proj`: the cutoff perturbation `g`
+  exists for finitely many compact critical submanifolds with disjoint images.
 
 ## References
 
@@ -320,6 +348,18 @@ private theorem add_comp_eventuallyEq (φ : S → ℝ) {x : TotalSpace F V} (hx 
   rw [show Θ.symm (Θ y) = y from Θ.toPartialEquiv.left_inv hy]
 
 
+omit [I.Boundaryless] [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J 2 S]
+  [FiniteDimensional ℝ F] [∀ s, AddCommGroup (V s)] [∀ s, Module ℝ (V s)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle 2 F V J] in
+/-- Where `g` agrees with `φ ∘ proj ∘ Θ⁻¹`, the perturbation `f + ε • g` agrees with
+`f + (ε • φ) ∘ proj ∘ Θ⁻¹`. -/
+private theorem add_smul_eventuallyEq {φ : S → ℝ} {g : M → ℝ} {x : M}
+    (hg : g =ᶠ[𝓝 x] fun y ↦ φ (Θ.symm y).proj) (ε : ℝ) :
+    f + ε • g =ᶠ[𝓝 x] fun y ↦ f y + (ε • φ) (Θ.symm y).proj := by
+  filter_upwards [hg] with y hy
+  rw [Pi.add_apply, Pi.smul_apply, Pi.smul_apply, hy]
+
+
 namespace SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
 variable (h : i.IsNondegenerateCriticalSubmanifold f) (hm : 2 ≤ m)
@@ -455,8 +495,220 @@ theorem manifoldMorseIndex_add_comp (s : S) {φ : S → ℝ} (hφ : ContMDiffAt 
       (hg s) hcrit hφ, hloc.manifoldMorseIndex_comp hm (hΘi s ▸ h.contMDiffAt s)
       (hΘi s ▸ h.mem_criticalPoints s)]
 
+omit [FiniteDimensional ℝ E'] in
+/-- **Critical points of a cutoff perturbation near a Morse–Bott critical submanifold.** With `i`
+and `Θ` as in `exists_isOpen_forall_mem_criticalPoints_add_comp_iff`, let `φ` be a differentiable
+function on `S` and `g` a function on `M` which near the image of `i` is the extension
+`φ ∘ proj ∘ Θ⁻¹` of `φ` constant along the fibres of `Θ`. Then there is an open neighbourhood `U`
+of the image of `i` in which, for every `ε ≠ 0`, the critical points of `f + ε • g` are exactly
+the points `i s` with `s` critical for `φ`. -/
+theorem exists_isOpen_inter_criticalPoints_add_smul_eq {φ : S → ℝ}
+    (hφ : MDifferentiable J 𝓘(ℝ) φ) {g : M → ℝ}
+    (hg : g =ᶠ[𝓝ˢ (range i)] fun y ↦ φ (Θ.symm y).proj) :
+    ∃ U : Set M, IsOpen U ∧ range i ⊆ U ∧
+      ∀ ε : ℝ, ε ≠ 0 → U ∩ criticalPoints I (f + ε • g) = i '' criticalPoints J φ := by
+  obtain ⟨U₀, hU₀o, hiU₀, -, hU₀⟩ :=
+    exists_isOpen_forall_mem_criticalPoints_add_comp_iff h hm hΘ hΘi
+  obtain ⟨W, hWo, hiW, hW⟩ := mem_nhdsSet_iff_exists.1 hg
+  refine ⟨U₀ ∩ W, hU₀o.inter hWo, subset_inter hiU₀ hiW, fun ε hε ↦ ?_⟩
+  -- On `U₀ ∩ W` the perturbation is `f + (ε • φ) ∘ proj ∘ Θ⁻¹`, whose critical points in `U₀` are
+  -- the points `i s` with `s` critical for `ε • φ`, that is for `φ`.
+  have hcrit {x : M} (hx : x ∈ U₀ ∩ W) :
+      x ∈ criticalPoints I (f + ε • g) ↔ x ∈ i '' criticalPoints J φ := by
+    rw [(add_smul_eventuallyEq (eventually_of_mem (hWo.mem_nhds hx.2) hW)
+      ε).mem_criticalPoints_iff, hU₀ x hx.1 _ ((hφ _).const_smul ε), criticalPoints_const_smul hε]
+  ext x
+  refine ⟨fun hx ↦ (hcrit hx.1).1 hx.2, fun hx ↦ ?_⟩
+  have hr := image_subset_range _ _ hx
+  exact ⟨⟨hiU₀ hr, hiW hr⟩, (hcrit ⟨hiU₀ hr, hiW hr⟩).2 hx⟩
+
+/-- **Nondegenerate critical points of a cutoff perturbation.** With `i` and `Θ` as in
+`exists_isOpen_forall_mem_criticalPoints_add_comp_iff`, if `φ` is `C²` at `s` and `g` agrees near
+`i s` with `φ ∘ proj ∘ Θ⁻¹`, then for every `ε ≠ 0` the point `i s` is a nondegenerate critical
+point of `f + ε • g` exactly when `s` is a nondegenerate critical point of `φ`. -/
+theorem isManifoldNondegenerateCriticalPoint_add_smul_iff (s : S) {φ : S → ℝ}
+    (hφ : ContMDiffAt J 𝓘(ℝ) 2 φ s) {g : M → ℝ}
+    (hg : g =ᶠ[𝓝 (i s)] fun y ↦ φ (Θ.symm y).proj) {ε : ℝ} (hε : ε ≠ 0) :
+    IsManifoldNondegenerateCriticalPoint I (f + ε • g) (i s) ↔
+      IsManifoldNondegenerateCriticalPoint J φ s := by
+  -- `ε • φ` is `(ε • ·) ∘ φ` pointwise.
+  have hεφ : ContMDiffAt J 𝓘(ℝ) 2 (ε • φ) s := (contDiff_const_smul ε).comp_contMDiffAt hφ
+  rw [(add_smul_eventuallyEq hg ε).isManifoldNondegenerateCriticalPoint_iff,
+    isManifoldNondegenerateCriticalPoint_add_comp_iff h hm hΘ hΘi s hεφ,
+    isManifoldNondegenerateCriticalPoint_const_smul_iff hε]
+
+/-- **The Morse index of a cutoff perturbation.** With `i` and `Θ` as in
+`exists_isOpen_forall_mem_criticalPoints_add_comp_iff`, if `s` is a critical point of a function
+`φ` which is `C²` there, and `g` agrees near `i s` with `φ ∘ proj ∘ Θ⁻¹`, then for every `ε > 0`
+the Morse index of `f + ε • g` at `i s` is the Morse index of `φ` at `s` plus that of `f` at `i s`,
+the rank of the negative normal bundle of the critical submanifold. -/
+theorem manifoldMorseIndex_add_smul (s : S) {φ : S → ℝ} (hφ : ContMDiffAt J 𝓘(ℝ) 2 φ s)
+    (hs : s ∈ criticalPoints J φ) {g : M → ℝ} (hg : g =ᶠ[𝓝 (i s)] fun y ↦ φ (Θ.symm y).proj)
+    {ε : ℝ} (hε : 0 < ε) :
+    manifoldMorseIndex I (f + ε • g) (i s) =
+      manifoldMorseIndex J φ s + manifoldMorseIndex I f (i s) := by
+  -- `ε • φ` is `(ε • ·) ∘ φ` pointwise.
+  have hεφ : ContMDiffAt J 𝓘(ℝ) 2 (ε • φ) s := (contDiff_const_smul ε).comp_contMDiffAt hφ
+  rw [manifoldMorseIndex_congr_of_eventuallyEq (add_smul_eventuallyEq hg ε),
+    manifoldMorseIndex_add_comp h hm hΘ hΘi s hεφ (by rwa [criticalPoints_const_smul hε.ne']),
+    manifoldMorseIndex_smul_of_pos hε]
+
 end SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
 end Submanifold
+
+/-! ### Globally: perturbing a Morse–Bott function into a Morse function -/
+
+section Global
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M]
+  {ι : Type*} {E' : ι → Type*} [∀ a, NormedAddCommGroup (E' a)] [∀ a, NormedSpace ℝ (E' a)]
+  {H' : ι → Type*} [∀ a, TopologicalSpace (H' a)] {J : ∀ a, ModelWithCorners ℝ (E' a) (H' a)}
+  [∀ a, (J a).Boundaryless] {S : ι → Type*} [∀ a, TopologicalSpace (S a)]
+  [∀ a, ChartedSpace (H' a) (S a)] [∀ a, IsManifold (J a) 2 (S a)]
+  {F : ι → Type*} [∀ a, NormedAddCommGroup (F a)] [∀ a, NormedSpace ℝ (F a)]
+  [∀ a, FiniteDimensional ℝ (F a)] {V : ∀ a, S a → Type*}
+  [∀ a, TopologicalSpace (TotalSpace (F a) (V a))] [∀ a (s : S a), AddCommGroup (V a s)]
+  [∀ a (s : S a), Module ℝ (V a s)] [∀ a (s : S a), TopologicalSpace (V a s)]
+  [∀ a, FiberBundle (F a) (V a)] [∀ a, VectorBundle ℝ (F a) (V a)]
+  [∀ a, ContMDiffVectorBundle 2 (F a) (V a) (J a)]
+  {n m : ℕ∞ω} {i : ∀ a, SmoothEmbedding (J a) I n (S a) M} {f g : M → ℝ}
+  {Θ : ∀ a, PartialDiffeomorph ((J a).prod 𝓘(ℝ, F a)) I (TotalSpace (F a) (V a)) M m}
+  {φ : ∀ a, S a → ℝ}
+
+/-- **Critical points of a small cutoff perturbation of a Morse–Bott function.** Let `f` be a `C¹`
+function on a boundaryless manifold whose critical points all lie on a family of nondegenerate
+critical submanifolds `i a : S a → M`, each with a `C^m` partial diffeomorphism `Θ a`, `m ≥ 2`,
+from the total space of a vector bundle over `S a` sending each zero vector `0_s` to `i a s`, such
+as a tubular neighbourhood. Let `φ a` be differentiable functions on the `S a`, and let `g` be a
+compactly supported `C¹` function which near each `i a` is the extension `φ a ∘ proj ∘ (Θ a)⁻¹`
+of `φ a` constant along the fibres of `Θ a`, such as `∑ a, ρ a • (φ a ∘ proj ∘ (Θ a)⁻¹)` for cutoff
+functions `ρ a` equal to `1` near the image of `i a`. Then for every small enough `ε ≠ 0` the
+critical points of `f + ε • g` are exactly the points `i a s` with `s` critical for `φ a`. -/
+theorem eventually_criticalPoints_add_smul_eq
+    (h : ∀ a, (i a).IsNondegenerateCriticalSubmanifold f) (hm : 2 ≤ m)
+    (hΘ : ∀ a s, zeroSection (F a) (V a) s ∈ (Θ a).source)
+    (hΘi : ∀ a s, Θ a (zeroSection (F a) (V a) s) = i a s)
+    (hcrit : criticalPoints I f ⊆ ⋃ a, range (i a)) (hf : ContMDiff I 𝓘(ℝ) 1 f)
+    (hg : ContMDiff I 𝓘(ℝ) 1 g) (hgc : HasCompactSupport g)
+    (hφ : ∀ a, MDifferentiable (J a) 𝓘(ℝ) (φ a))
+    (hgφ : ∀ a, g =ᶠ[𝓝ˢ (range (i a))] fun y ↦ φ a ((Θ a).symm y).proj) :
+    ∀ᶠ ε in 𝓝[≠] (0 : ℝ),
+      criticalPoints I (f + ε • g) = ⋃ a, i a '' criticalPoints (J a) (φ a) := by
+  choose U hUo hiU hU using fun a ↦
+    (h a).exists_isOpen_inter_criticalPoints_add_smul_eq hm (hΘ a) (hΘi a) (hφ a) (hgφ a)
+  -- Away from the neighbourhoods `U a`, `f` has no critical point, and neither has `f + ε • g`
+  -- for small `ε`: on the compact part of the support of `g` by the stability of regular points,
+  -- and off the support of `g` because `f + ε • g` agrees with `f` there.
+  have hK : Disjoint (tsupport g \ ⋃ a, U a) (criticalPoints I f) :=
+    disjoint_left.2 fun x hx hxc ↦ hx.2 (iUnion_mono (fun a ↦ hiU a) (hcrit hxc))
+  filter_upwards [((hgc.diff (isOpen_iUnion hUo)).eventually_disjoint_criticalPoints_add_smul
+    (fun x _ ↦ hf x) (fun x _ ↦ hg x) hK).filter_mono nhdsWithin_le_nhds,
+    eventually_mem_nhdsWithin.mono fun _ ↦ mem_compl_singleton_iff.1] with ε hεK hε
+  ext x
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · by_cases hxU : x ∈ ⋃ a, U a
+    · obtain ⟨a, hxa⟩ := mem_iUnion.1 hxU
+      exact mem_iUnion.2 ⟨a, hU a ε hε ▸ ⟨hxa, hx⟩⟩
+    by_cases hxg : x ∈ tsupport g
+    · exact (disjoint_left.1 hεK ⟨hxg, hxU⟩ hx).elim
+    -- Off the support of `g`, the point `x` would be a critical point of `f`.
+    have heq : f + ε • g =ᶠ[𝓝 x] f := by
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hxg] with y hy
+      simp [hy]
+    exact (hxU (iUnion_mono (fun a ↦ hiU a) (hcrit (heq.mem_criticalPoints_iff.1 hx)))).elim
+  · simp only [mem_iUnion]
+    rintro ⟨a, hx⟩
+    exact (hU a ε hε ▸ hx).2
+
+/-- **A small cutoff perturbation of a Morse–Bott function by Morse functions is Morse.** With
+`f`, `i`, `Θ` and `g` as in `TauCeti.eventually_criticalPoints_add_smul_eq`, if `f` and `g` are
+smooth and each `φ a` is a Morse function on `S a`, then `f + ε • g` is a Morse function for every
+small enough `ε ≠ 0`. Its critical points are the points `i a s` with `s` critical for `φ a`
+(`TauCeti.eventually_criticalPoints_add_smul_eq`), and for `ε > 0` the Morse index at `i a s` is the
+Morse index of `φ a` at `s` plus that of `f`, the rank of the negative normal bundle of `i a`
+(`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.manifoldMorseIndex_add_smul`). -/
+theorem eventually_isMorse_add_smul [∀ a, FiniteDimensional ℝ (E' a)]
+    (h : ∀ a, (i a).IsNondegenerateCriticalSubmanifold f) (hm : 2 ≤ m)
+    (hΘ : ∀ a s, zeroSection (F a) (V a) s ∈ (Θ a).source)
+    (hΘi : ∀ a s, Θ a (zeroSection (F a) (V a) s) = i a s)
+    (hcrit : criticalPoints I f ⊆ ⋃ a, range (i a)) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hg : ContMDiff I 𝓘(ℝ) ∞ g) (hgc : HasCompactSupport g) (hφ : ∀ a, IsMorse (J a) (φ a))
+    (hgφ : ∀ a, g =ᶠ[𝓝ˢ (range (i a))] fun y ↦ φ a ((Θ a).symm y).proj) :
+    ∀ᶠ ε in 𝓝[≠] (0 : ℝ), IsMorse I (f + ε • g) := by
+  filter_upwards [eventually_criticalPoints_add_smul_eq h hm hΘ hΘi hcrit (hf.of_le (by simp))
+    (hg.of_le (by simp)) hgc (fun a ↦ (hφ a).contMDiff.mdifferentiable (by simp)) hgφ,
+    eventually_mem_nhdsWithin.mono fun _ ↦ mem_compl_singleton_iff.1] with ε hcritε hε
+  -- `ε • g` is `(ε • ·) ∘ g` pointwise.
+  have hεg : ContMDiff I 𝓘(ℝ) ∞ (ε • g) := (contDiff_const_smul ε).comp_contMDiff hg
+  refine isMorse_iff.2 ⟨hf.add hεg, fun x hx ↦ ?_⟩
+  have hx' : x ∈ criticalPoints I (f + ε • g) := by
+    rwa [mem_criticalPoints_iff_mfderiv_eq_zero, mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm]
+  rw [hcritε] at hx'
+  obtain ⟨a, s, hs, rfl⟩ := mem_iUnion.1 hx'
+  have hφs := (hφ a).contMDiff s
+  exact ((h a).isManifoldNondegenerateCriticalPoint_add_smul_iff hm (hΘ a) (hΘi a) s
+    (hφs.of_le (by simp)) ((hgφ a).filter_mono (nhds_le_nhdsSet (mem_range_self s))) hε).2
+    ((hφ a).isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 hs))
+
+omit [I.Boundaryless] [IsManifold I 1 M] [∀ a, (J a).Boundaryless] [∀ a, IsManifold (J a) 2 (S a)]
+  [∀ a, FiniteDimensional ℝ (F a)] [∀ a (s : S a), Module ℝ (V a s)]
+  [∀ a, VectorBundle ℝ (F a) (V a)] [∀ a, ContMDiffVectorBundle 2 (F a) (V a) (J a)] in
+/-- **Cutoff perturbations exist.** Let `i a : S a → M` be finitely many embeddings of compact
+manifolds with pairwise disjoint images in a Hausdorff manifold modelled on a finite-dimensional
+space, each with a smooth partial diffeomorphism `Θ a` from the total space of a vector bundle over
+`S a` sending each zero vector `0_s` to `i a s`. For smooth functions `φ a` on the `S a` there is
+a smooth compactly supported function `g` on `M` which near each `i a` is the extension
+`φ a ∘ proj ∘ (Θ a)⁻¹` of `φ a` constant along the fibres of `Θ a`: namely
+`∑ a, ρ a • (φ a ∘ proj ∘ (Θ a)⁻¹)` for smooth cutoffs `ρ a` equal to `1` near the image of `i a`
+and supported in the target of `Θ a`, away from the other images. This is the perturbation of
+`TauCeti.eventually_criticalPoints_add_smul_eq` and `TauCeti.eventually_isMorse_add_smul`. -/
+theorem exists_contMDiff_hasCompactSupport_eventuallyEq_comp_proj [Finite ι] [T2Space M]
+    [FiniteDimensional ℝ E] [IsManifold I ∞ M] [∀ a, CompactSpace (S a)] (hm : ∞ ≤ m)
+    (hΘ : ∀ a s, zeroSection (F a) (V a) s ∈ (Θ a).source)
+    (hΘi : ∀ a s, Θ a (zeroSection (F a) (V a) s) = i a s)
+    (hdisj : Pairwise (Disjoint on fun a ↦ range (i a)))
+    (hφ : ∀ a, ContMDiff (J a) 𝓘(ℝ) ∞ (φ a)) :
+    ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ g ∧ HasCompactSupport g ∧
+      ∀ a, g =ᶠ[𝓝ˢ (range (i a))] fun y ↦ φ a ((Θ a).symm y).proj := by
+  have := Fintype.ofFinite ι
+  have hK (a : ι) : IsCompact (range (i a)) := isCompact_range (i a).isEmbedding.continuous
+  -- Each image `i a` lies in the open set `O a` of points of the target of `Θ a` not on the other
+  -- images, so it has a smooth cutoff `ρ a`, equal to `1` near it and compactly supported in
+  -- `O a`.
+  set O : ι → Set M := fun a ↦ (Θ a).target \ ⋃ b ∈ ({a}ᶜ : Set ι), range (i b)
+  have hO (a : ι) : IsOpen (O a) :=
+    (Θ a).open_target.sdiff ((toFinite _).isClosed_biUnion fun b _ ↦ (hK b).isClosed)
+  have hKO (a : ι) : range (i a) ⊆ O a := by
+    rintro _ ⟨s, rfl⟩
+    refine ⟨hΘi a s ▸ (Θ a).map_source (hΘ a s), fun hx ↦ ?_⟩
+    obtain ⟨b, hb, hxb⟩ := mem_iUnion₂.1 hx
+    exact disjoint_left.1 (hdisj (Ne.symm hb)) (mem_range_self s) hxb
+  choose ρ hρ hρ1 hρc hρO _ using fun a ↦
+    (hK a).exists_contMDiff_one_nhds_tsupport_subset I (hO a) (hKO a)
+  have hψ (a : ι) : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ φ a ((Θ a).symm y).proj) (Θ a).target :=
+    (hφ a).comp_contMDiffOn ((contMDiff_proj (V a)).comp_contMDiffOn
+      ((Θ a).symm.contMDiffOn.of_le hm))
+  refine ⟨fun y ↦ ∑ a, ρ a y • φ a ((Θ a).symm y).proj,
+    ContMDiff.sum fun a _ ↦ (hψ a).contMDiff_smul_of_tsupport_subset (Θ a).open_target
+      (hρ a).contMDiffOn ((hρO a).trans sdiff_subset), ?_, fun a ↦ ?_⟩
+  · -- The sum vanishes off the compact union of the supports of the cutoffs.
+    refine HasCompactSupport.intro' (isCompact_iUnion hρc) (isClosed_iUnion_of_finite fun a ↦
+      isClosed_tsupport (ρ a)) fun y hy ↦ Finset.sum_eq_zero fun a _ ↦ ?_
+    rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (mem_iUnion_of_mem a h), zero_smul]
+  · -- Near the image of `i a`, the cutoff `ρ a` is `1` and every other cutoff is `0`.
+    have h0 (b : ι) : ∀ᶠ y in 𝓝ˢ (range (i a)), b ≠ a → ρ b y = 0 := by
+      by_cases hb : b = a
+      · exact .of_forall fun _ h ↦ (h hb).elim
+      filter_upwards [(isClosed_tsupport (ρ b)).isOpen_compl.mem_nhdsSet.2 fun x hx hxb ↦
+        (hρO b hxb).2 (mem_biUnion (mem_compl_singleton_iff.2 (Ne.symm hb)) hx)] with y hy
+      exact fun _ ↦ image_eq_zero_of_notMem_tsupport hy
+    filter_upwards [hρ1 a, eventually_all.2 h0] with y h1 h0
+    rw [Finset.sum_eq_single a (fun b _ hb ↦ by rw [h0 b hb, zero_smul]) (by simp), h1, one_smul]
+
+end Global
 
 end TauCeti

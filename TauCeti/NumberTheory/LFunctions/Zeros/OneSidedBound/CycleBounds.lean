@@ -60,11 +60,9 @@ theorem cutoff_pow_l₀_le_sqrt {x₁ b : ℝ} {s : ℕ} (hx₁ : 0 < x₁)
     (hb : log x₁ ^ 6 ≤ log b) :
     x₁ ^ (3 * l₀ s ^ 2) ≤ √b := by
   refine cutoff_pow_le_sqrt_of_le_log hx₁ hlog ?_ hb₀ hb
-  by_cases h : s = 0
-  · subst s
-    have hl : (l₀ 0 : ℝ) = 81 := by norm_num [l₀_def]
-    linarith
-  · exact (by exact_mod_cast l₀_le h : (l₀ s : ℝ) ≤ 81 * s).trans (by gcongr)
+  have hbound : (l₀ s : ℝ) ≤ 81 * max 1 (s : ℝ) := by
+    exact_mod_cast l₀_le_mul_max s
+  exact hbound.trans (mul_le_mul_of_nonneg_left (max_le (by linarith) hs) (by norm_num))
 
 /-- The orbit length forces the residue size to dominate the fourth power of the
 jet order `x * b`. Only `p ≥ 3`, rather than primality, is needed. -/

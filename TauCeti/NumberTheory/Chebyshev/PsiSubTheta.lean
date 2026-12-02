@@ -93,6 +93,9 @@ between bounds for `ψ` and for `θ`:
   `Chebyshev.psi_sub_theta_le_mul_rpow_sum_mul`,
   `Chebyshev.mul_le_theta_of_exp_le_of_le_psi`: general-input transfer bounds of Broadbent, Kadiri,
   Lumley, Ng, and Wilk.
+* `Chebyshev.norm_sum_Ioc_vonMangoldt_smul_sub_le`: for coefficients of norm at most `1` at the
+  proper prime powers of `(y, x]`, replacing `Λ` by `log` at the primes changes a weighted sum by
+  at most the prime-power mass `(ψ(x) − θ(x)) − (ψ(y) − θ(y))`.
 
 ## References
 
@@ -910,5 +913,46 @@ theorem mul_le_theta_of_exp_le_of_le_psi {a c₀ b x : ℝ} (hbx : exp b ≤ x)
   rw [hexp _ (-b / 2) (by ring), hexp _ (-(2 * b) / 3) (by ring),
     hexp _ (-(4 * b) / 5) (by ring)] at h
   linarith
+
+/-! ### The prime-power mass of an interval -/
+
+section Interval
+
+open scoped ArithmeticFunction.vonMangoldt
+
+/-- **Replacing `Λ` by `log` at the primes costs the prime-power mass.** For `y ≤ x` and
+coefficients `b` of norm at most `1` at the proper prime powers `y < n ≤ x`, the sum of
+`Λ(n) b(n)` over the integers `y < n ≤ x` differs from the sum of `(log p) b(p)` over the primes
+`y < p ≤ x` by at most `(ψ(x) - θ(x)) - (ψ(y) - θ(y))`, the von Mangoldt mass of the proper prime
+powers in `(y, x]`. Nothing is assumed about `b` at the primes, where the two sums agree. -/
+theorem norm_sum_Ioc_vonMangoldt_smul_sub_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {b : ℕ → E} {y x : ℝ} (hyx : y ≤ x)
+    (hb : ∀ n ∈ Ioc ⌊y⌋₊ ⌊x⌋₊, ¬n.Prime → IsPrimePow n → ‖b n‖ ≤ 1) :
+    ‖∑ n ∈ Ioc ⌊y⌋₊ ⌊x⌋₊, Λ n • b n -
+        ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, log p • b p‖ ≤
+      ψ x - θ x - (ψ y - θ y) := by
+  have hprime : ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, log p • b p =
+      ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, Λ p • b p :=
+    sum_congr rfl fun p hp ↦ by
+      rw [ArithmeticFunction.vonMangoldt_apply_prime (mem_filter.1 hp).2]
+  have hθ : θ x - θ y = ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, Λ p := by
+    rw [theta_sub_theta_eq_sum_Ioc hyx]
+    exact sum_congr rfl fun p hp ↦
+      (ArithmeticFunction.vonMangoldt_apply_prime (mem_filter.1 hp).2).symm
+  have h1 := sum_filter_add_sum_filter_not (Ioc ⌊y⌋₊ ⌊x⌋₊) Nat.Prime fun n ↦ Λ n • b n
+  have h2 := sum_filter_add_sum_filter_not (Ioc ⌊y⌋₊ ⌊x⌋₊) Nat.Prime fun n ↦ Λ n
+  rw [← psi_sub_psi_eq_sum_Ioc hyx, ← hθ] at h2
+  rw [hprime, ← h1, add_sub_cancel_left]
+  calc ‖∑ n ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter (fun n ↦ ¬n.Prime), Λ n • b n‖
+      ≤ ∑ n ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter (fun n ↦ ¬n.Prime), ‖Λ n • b n‖ := norm_sum_le _ _
+    _ ≤ ∑ n ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter (fun n ↦ ¬n.Prime), Λ n := sum_le_sum fun n hn ↦ by
+        obtain ⟨hn, hnp⟩ := mem_filter.1 hn
+        rw [norm_smul, norm_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
+        by_cases hpp : IsPrimePow n
+        · exact mul_le_of_le_one_right ArithmeticFunction.vonMangoldt_nonneg (hb n hn hnp hpp)
+        · rw [ArithmeticFunction.vonMangoldt_eq_zero_iff.2 hpp, zero_mul]
+    _ = ψ x - θ x - (ψ y - θ y) := by linarith
+
+end Interval
 
 end Chebyshev

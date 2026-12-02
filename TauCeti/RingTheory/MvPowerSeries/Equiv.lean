@@ -33,6 +33,7 @@ identification of restricted series in two families of variables with iterated r
 * `PowerSeries.coeff_toMvPowerSeries`: the coefficients of `w.toMvPowerSeries i`.
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
+* `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
   `MvPowerSeries.optionEquivLeft`.
 * `MvPowerSeries.sumAlgEquiv`: the algebra isomorphism
@@ -116,6 +117,13 @@ omit [DecidableEq σ] in
 theorem map_toMvPowerSeries {S : Type*} [CommSemiring S] (φ : R →+* S) (i : σ) (w : PowerSeries R) :
     MvPowerSeries.map φ (w.toMvPowerSeries i) = (PowerSeries.map φ w).toMvPowerSeries i := by
   simp only [toMvPowerSeries_apply, PowerSeries.map, ← MvPowerSeries.rename_map]
+
+omit [DecidableEq σ] in
+/-- Viewing a one-variable power series in the only variable of `Unit` does nothing. -/
+@[simp]
+theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
+  rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
 
 end PowerSeries
 

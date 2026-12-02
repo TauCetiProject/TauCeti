@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.Distribution
 public import Mathlib.Analysis.Distribution.Support
+public import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.Support
@@ -58,6 +59,9 @@ continuous linear maps of the values act functorially.
   `Distribution.mapCLM_restrictScalars_symm_mapCLM`: complex-linear maps of the values; on
   complex distributions they are scalar multiplications, they commute with complex scalar
   multiples, and complex isomorphisms are undone by their inverses.
+* `Distribution.mapCLM_eq_re_inner_add_I_smul_re_inner`: for values in a complete complex inner
+  product space, the component of a distribution along a functional `ℓ` is
+  `Re ⟪w, T⟫ + i Re ⟪i w, T⟫`, for the vector `w` representing `ℓ`.
 
 ## References
 
@@ -205,7 +209,7 @@ theorem exists_norm_complexPairing_le (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
     (hK : (K : Set E) ⊆ Ω) :
     ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
       (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T.complexPairing φ‖ ≤ C * M := by
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hK
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_apply_le hK
   refine ⟨N, 2 * C, by positivity, fun φ hφ M hM hφM => ?_⟩
   -- The real and imaginary parts of `φ` satisfy the same support condition and bounds.
   have hpart (L : ℂ →L[ℝ] ℝ) (hL : ‖L‖ ≤ 1) : ‖T (postcompCLM (𝕜 := ℝ) L φ)‖ ≤ C * M := by
@@ -307,6 +311,29 @@ theorem mapCLM_restrictScalars_smul (A : F →L[ℂ] F') (c : ℂ) (T : 𝓓'^{n
   simp
 
 end ComplexValues
+
+/-! ### Components of distributions with values in an inner product space -/
+
+section InnerProductValues
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+
+/-- The component of an `F`-valued distribution `T` along a functional `ℓ` on `F` is
+`Re ⟪w, T⟫ + i Re ⟪i w, T⟫`, for the vector `w` representing `ℓ`. -/
+theorem mapCLM_eq_re_inner_add_I_smul_re_inner (ℓ : F →L[ℂ] ℂ) (T : 𝓓'^{n}(Ω, F)) :
+    mapCLM (ℓ.restrictScalars ℝ) T =
+      mapCLM (ofRealCLM ∘L reCLM)
+          (mapCLM ((innerSL ℂ ((InnerProductSpace.toDual ℂ F).symm ℓ)).restrictScalars ℝ) T) +
+        I • mapCLM (ofRealCLM ∘L reCLM) (mapCLM
+          ((innerSL ℂ (I • (InnerProductSpace.toDual ℂ F).symm ℓ)).restrictScalars ℝ) T) := by
+  ext φ
+  simp only [mapCLM_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply, innerSL_apply_apply,
+    FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+    inner_smul_left, conj_I, InnerProductSpace.toDual_symm_apply]
+  apply Complex.ext <;> simp
+
+end InnerProductValues
 
 section Series
 

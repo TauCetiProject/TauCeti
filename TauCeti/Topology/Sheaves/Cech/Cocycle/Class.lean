@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
+public import TauCeti.Topology.Sheaves.Cech.Cofinal
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+
+/-!
+# Classes of degree one Čech cocycles in the Čech cohomology of a space
+
+Let `P` be a presheaf of modules on a topological space `X`. A one-cocycle `c` of `P` for an open
+cover `U` of `X` has a class in the degree one cohomology `H¹(U, P)` of the Čech complex of the
+cover (`TauCeti.Topology.CechOne.toHomology`), and through the structure map
+`TauCeti.Topology.toCechCohomology` a class in the Čech cohomology `H¹(X, P)`, the colimit of the
+`H¹(U, P)` over all open covers. This file describes when that class vanishes.
+
+* The colimit is filtered, so if the class of `c` in `H¹(X, P)` vanishes, then the restriction of
+  `c` to some point-neighbourhood refinement of `U` is a coboundary
+  (`TauCeti.Topology.CechOne.exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero`).
+* For a sheaf `F`, a cocycle which becomes a coboundary on a refinement is already a coboundary
+  (`TauCeti.Topology.CechOne.exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁`). Hence the map
+  `H¹(U, F) → H¹(X, F)` is injective for every open cover `U`: the class of `c` in `H¹(X, F)`
+  vanishes exactly when `c` is a coboundary for `U`
+  (`TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`).
+
+So for a sheaf, a cocycle on any cover which is not a coboundary there stays nonzero in the
+cover-independent Čech cohomology, and the vanishing of a class in `H¹(X, F)` can be tested on any
+single cover carrying a representative.
+
+## Main results
+
+* `TauCeti.Topology.CechOne.exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero`: a cocycle
+  whose class in the Čech cohomology of `X` vanishes is a coboundary on some refinement.
+* `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`: for a sheaf, the class of a
+  cocycle in the Čech cohomology of `X` vanishes exactly when it is a coboundary.
+
+## References
+
+* O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981,
+  §12, Lemma 12.4 and the remark after Definition 12.5 (the maps `H¹(U, F) → H¹(X, F)` are
+  injective).
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits Opposite TopologicalSpace TauCeti.CategoryTheory
+
+universe v u r
+
+namespace TauCeti.Topology.CechOne
+
+variable {X : TopCat.{u}} {R : Type r} [Ring R]
+
+/-- **A cocycle whose Čech class vanishes is a coboundary on a refinement.** If the class of a
+one-cocycle `c` of a presheaf of modules `P` for an open cover `U` of `X` vanishes in the degree
+one Čech cohomology of `X`, then the restriction of `c` along some point-neighbourhood refinement
+`φ` of `U` is the coboundary of a zero-cochain. -/
+theorem exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero
+    {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R} {ι : Type u} {U : ι → Opens X}
+    (hU : IsOpenCover U) {c : cocycles₁ P U}
+    (h : (toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app P (toHomology P U c) = 0) :
+    ∃ (V : PointOpenCover X) (φ : V.toFormalCoproduct ⟶ FormalCoproduct.mk ι U)
+      (b : ∀ x, P.obj (op (V.opens x))), d₀₁ P V.opens b = cochainsMap₁ φ c := by
+  obtain ⟨V₀, ⟨φ₀⟩⟩ := PointOpenCover.exists_refinement U hU
+  -- the class of `c` restricted to `V₀` dies in the filtered colimit, hence on a finer cover
+  let D := (cechCohomologyDiagram (ModuleCat.{max u v} R) PointOpenCover.toFormalCoproduct
+    (fun _ _ h ↦ h) 1).flip.obj P
+  have ha : colimit.ι D V₀ (toHomology P V₀.opens (cocyclesMap₁ φ₀ c)) = 0 := by
+    rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ₀ hU V₀.isOpenCover,
+      ConcreteCategory.comp_apply, toCechCohomology_opens, cechCohomologyι_app] at h
+    rw [toHomology_cocyclesMap₁]
+    exact h
+  -- the forgetful functor preserves the filtered colimit over the point-neighbourhood covers
+  have := preservesFilteredColimitsOfSize_shrink.{u, v, u, v} (forget (ModuleCat.{max u v} R))
+  obtain ⟨V, ψ, hψ⟩ := Concrete.colimit_rep_eq_zero.{v, u} R D V₀ _ ha
+  obtain ⟨χ⟩ := leOfHom ψ
+  rw [cechCohomologyDiagram_flip_obj_map _ _ _ P ψ χ] at hψ
+  have hχ : toHomology P V.opens (cocyclesMap₁ χ (cocyclesMap₁ φ₀ c)) = 0 := by
+    rw [toHomology_cocyclesMap₁]
+    -- `hψ` is this statement, with the value of the diagram at `V` not unfolded to the
+    -- cohomology of the Čech complex of `V`
+    exact hψ
+  obtain ⟨b, hb⟩ := (toHomology_eq_zero_iff _ _ _).1 hχ
+  refine ⟨V, χ ≫ φ₀, b, ?_⟩
+  rw [hb, cocyclesMap₁_apply_coe, cocyclesMap₁_apply_coe, cochainsMap₁_comp,
+    LinearMap.comp_apply]
+
+/-- **For a sheaf, the Čech class of a cocycle vanishes exactly when it is a coboundary.** Let `F`
+be a sheaf of modules on `X` and `c` a one-cocycle of `F` for an open cover `U` of `X`. Its class
+in the degree one Čech cohomology of `X` vanishes if and only if `c` is the coboundary of a
+zero-cochain for `U`: the map `H¹(U, F) → H¹(X, F)` is injective. -/
+theorem toCechCohomology_toHomology_eq_zero_iff (F : TopCat.Sheaf (ModuleCat.{max u v} R) X)
+    {ι : Type u} {U : ι → Opens X} (hU : IsOpenCover U) (c : cocycles₁ F.obj U) :
+    (toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app F.obj (toHomology F.obj U c) = 0 ↔
+      ∃ a, d₀₁ F.obj U a = c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨V, φ, b, hb⟩ := exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero hU h
+    exact exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ F V.isOpenCover φ c.property hb
+  · rw [(toHomology_eq_zero_iff _ _ _).2 h, map_zero]
+
+end TauCeti.Topology.CechOne

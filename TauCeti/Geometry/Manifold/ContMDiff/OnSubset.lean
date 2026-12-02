@@ -63,6 +63,14 @@ def ContMDiffOnSubset {s : Set E} (f : s → M) : Prop :=
   ∀ x : s, ∃ U ∈ 𝓝 (x : E), ∃ g : E → M, ContMDiffOn 𝓘(𝕜, E) I n g U ∧
     ∀ y : s, (y : E) ∈ U → g y = f y
 
+/-- The public characterization of the opaque subset regularity predicate. A map is `C^n`
+on a subset if around every point it agrees on the subset with an ambient `C^n` extension. -/
+theorem contMDiffOnSubset_def {s : Set E} {f : s → M} :
+    ContMDiffOnSubset I n f ↔
+      ∀ x : s, ∃ U ∈ 𝓝 (x : E), ∃ g : E → M, ContMDiffOn 𝓘(𝕜, E) I n g U ∧
+        ∀ y : s, (y : E) ∈ U → g y = f y :=
+  Iff.rfl
+
 namespace ContMDiffOnSubset
 
 variable {s : Set E} {t : Set E'} {f : s → M}

@@ -135,10 +135,9 @@ theorem map_ringEquiv (f : A →+* B) (z : FrobeniusInverted p A) :
 
 /-- `W(f)[1/F]` is surjective when `f` is. -/
 theorem map_surjective (f : A →+* B) (hf : Function.Surjective f) :
-    Function.Surjective (map (p := p) f) :=
-  (RingHom.IterateColimit.map_surjective_iff _ _).2 fun y ↦
-    let ⟨x, hx⟩ := WittVector.map_surjective f hf y
-    ⟨0, x, hx.symm⟩
+    Function.Surjective (map (p := p) f) := by
+  rw [map_eq_iterateColimit_map]
+  exact RingHom.IterateColimit.map_surjective _ (WittVector.map_surjective f hf)
 
 /-! ### Characteristic `p` -/
 

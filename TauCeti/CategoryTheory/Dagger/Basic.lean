@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Basic
+public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.CategoryTheory.Linear.Basic
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Dagger categories
@@ -20,7 +22,9 @@ categorical isomorphisms. Isometries `v`, with `v ≫ dagger v = 𝟙`, that hav
 range projection `dagger v ≫ v` differ by a unique unitary. A dagger category has unitary
 splittings, `TauCeti.HasUnitarySplittings`, when every self-adjoint idempotent is the range
 projection of an isometry. Endomorphisms inherit the usual algebraic star structures, with
-Mathlib's operator-order multiplication on `CategoryTheory.End`.
+Mathlib's operator-order multiplication on `CategoryTheory.End`, unitary object isomorphisms
+conjugate endomorphism algebras by star-algebra equivalences (`CategoryTheory.Iso.endStarAlgEquiv`),
+and induced and full subcategories inherit the dagger and its additive and scalar compatibilities.
 -/
 
 public section
@@ -182,6 +186,30 @@ class DaggerLinear (R : Type w) [Semiring R] [Star R]
 export DaggerLinear (dagger_smul)
 attribute [simp, grind =] dagger_smul
 
+section Semilinear
+
+variable (R : Type w) [CommSemiring R] [StarRing R] [Preadditive C] [Linear R C]
+  [DaggerPreadditive C] [DaggerLinear R C]
+
+/-- The dagger as a conjugate-linear equivalence between opposite Hom modules. -/
+def daggerLinearEquiv (A B : C) : (A ⟶ B) ≃ₛₗ[starRingEnd R] (B ⟶ A) where
+  __ := daggerAddEquiv A B
+  map_smul' := dagger_smul
+
+/-- Evaluation of the conjugate-linear dagger equivalence. -/
+@[simp] theorem daggerLinearEquiv_apply (f : X ⟶ Y) :
+    daggerLinearEquiv R X Y f = dagger f := (rfl)
+
+/-- The inverse conjugate-linear dagger equivalence reverses its endpoints. -/
+@[simp] theorem daggerLinearEquiv_symm :
+    (daggerLinearEquiv R X Y).symm = daggerLinearEquiv R Y X := (rfl)
+
+/-- Forgetting scalar linearity recovers the additive dagger equivalence. -/
+@[simp] theorem daggerLinearEquiv_toAddEquiv :
+    (daggerLinearEquiv R X Y).toAddEquiv = daggerAddEquiv X Y := (rfl)
+
+end Semilinear
+
 /-- An arrow is unitary when its dagger is its two-sided inverse. -/
 def IsUnitary (f : X ⟶ Y) : Prop :=
   f ≫ dagger f = 𝟙 X ∧ dagger f ≫ f = 𝟙 Y
@@ -295,27 +323,6 @@ theorem hasUnitarySplittings_iff : HasUnitarySplittings C ↔
 
 end TauCeti
 
-namespace CategoryTheory.Iso
-
-open TauCeti
-
-variable {C : Type u} [Category.{v} C] [DaggerCategory C] {X Y : C}
-
-/-- An isomorphism is unitary precisely when its inverse is its dagger. -/
-theorem isUnitary_hom_iff (e : X ≅ Y) : IsUnitary e.hom ↔ dagger e.hom = e.inv := by
-  constructor
-  · intro h
-    exact (cancel_epi e.hom).mp (h.1.trans e.hom_inv_id.symm)
-  · intro h
-    simp [isUnitary_iff, h]
-
-/-- The inverse of a unitary isomorphism is its dagger. -/
-theorem dagger_hom_eq_inv_of_isUnitary (e : X ≅ Y) (h : IsUnitary e.hom) :
-    dagger e.hom = e.inv :=
-  e.isUnitary_hom_iff.mp h
-
-end CategoryTheory.Iso
-
 namespace CategoryTheory.End
 
 open TauCeti
@@ -328,6 +335,9 @@ instance daggerStar : Star (End X) where
 
 /-- The endomorphism star acts by the dagger on its underlying arrow. -/
 @[simp, grind =] theorem star_asHom (f : End X) : (star f).asHom = dagger f.asHom := (rfl)
+
+/-- Bundling the dagger of an endomorphism arrow gives the star of the bundled endomorphism. -/
+@[simp, grind =] theorem of_dagger (f : X ⟶ X) : End.of (dagger f) = star (End.of f) := (rfl)
 
 /-- The endomorphism dagger is involutive. -/
 instance daggerInvolutiveStar : InvolutiveStar (End X) where
@@ -347,3 +357,131 @@ instance {R : Type w} [Semiring R] [Star R] [Preadditive C] [Linear R C]
   star_smul r f := by ext; simp
 
 end CategoryTheory.End
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [DaggerCategory C] {X Y : C}
+
+/-- An isomorphism is unitary precisely when its inverse is its dagger. -/
+theorem isUnitary_hom_iff (e : X ≅ Y) : IsUnitary e.hom ↔ dagger e.hom = e.inv := by
+  constructor
+  · intro h
+    exact (cancel_epi e.hom).mp (h.1.trans e.hom_inv_id.symm)
+  · intro h
+    simp [isUnitary_iff, h]
+
+/-- The inverse of a unitary isomorphism is its dagger. -/
+theorem dagger_hom_eq_inv_of_isUnitary (e : X ≅ Y) (h : IsUnitary e.hom) :
+    dagger e.hom = e.inv :=
+  e.isUnitary_hom_iff.mp h
+
+section EndStarAlgEquiv
+
+variable (R : Type w) [Semiring R] [Preadditive C] [CategoryTheory.Linear R C]
+
+/-- A unitary isomorphism between objects conjugates their endomorphism star-algebras by a
+star-algebra equivalence. -/
+def endStarAlgEquiv (e : X ≅ Y) (he : IsUnitary e.hom) :
+    End X ≃⋆ₐ[R] End Y where
+  __ := e.endRingEquiv
+  map_smul' r f := by ext; simp
+  map_star' f := by
+    ext
+    simp [← e.dagger_hom_eq_inv_of_isUnitary he]
+
+/-- Forgetting linearity and star from `CategoryTheory.Iso.endStarAlgEquiv` recovers
+`CategoryTheory.Iso.endRingEquiv`. -/
+@[simp] theorem toRingEquiv_endStarAlgEquiv (e : X ≅ Y) (he : IsUnitary e.hom) :
+    (e.endStarAlgEquiv R he).toRingEquiv = e.endRingEquiv := (rfl)
+
+/-- Conjugation by a unitary isomorphism acts as `dagger e.hom ≫ f.asHom ≫ e.hom`. -/
+@[simp, grind =] theorem endStarAlgEquiv_apply_asHom (e : X ≅ Y)
+    (he : IsUnitary e.hom) (f : End X) :
+    (e.endStarAlgEquiv R he f).asHom = dagger e.hom ≫ f.asHom ≫ e.hom := by
+  rw [e.dagger_hom_eq_inv_of_isUnitary he]
+  exact e.endRingEquiv_apply_asHom f
+
+/-- Inverse conjugation by a unitary isomorphism acts as `e.hom ≫ g.asHom ≫ dagger e.hom`. -/
+@[simp, grind =] theorem endStarAlgEquiv_symm_apply_asHom (e : X ≅ Y)
+    (he : IsUnitary e.hom) (g : End Y) :
+    ((e.endStarAlgEquiv R he).symm g).asHom = e.hom ≫ g.asHom ≫ dagger e.hom := by
+  have h := congrArg End.asHom ((e.endStarAlgEquiv R he).apply_symm_apply g)
+  rw [endStarAlgEquiv_apply_asHom, e.dagger_hom_eq_inv_of_isUnitary he] at h
+  rw [e.dagger_hom_eq_inv_of_isUnitary he, ← h]
+  simp
+
+end EndStarAlgEquiv
+
+end CategoryTheory.Iso
+
+namespace CategoryTheory.InducedCategory
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [DaggerCategory C] {D : Type w}
+
+/-- A category induced along a map on objects inherits the ambient dagger. -/
+instance instDaggerCategory (F : D → C) : DaggerCategory (InducedCategory C F) where
+  dagger f := homMk (dagger f.hom)
+  dagger_id _ := by ext; simp
+  dagger_comp _ _ := by ext; simp
+  dagger_dagger _ := by ext; simp
+
+/-- The underlying arrow of a dagger in an induced category is the dagger of the underlying
+arrow. -/
+@[simp, grind =] theorem dagger_hom {F : D → C} {X Y : InducedCategory C F} (f : X ⟶ Y) :
+    (dagger f).hom = dagger f.hom := (rfl)
+
+/-- Bundling an arrow in an induced category commutes with taking daggers. -/
+@[simp, grind =] theorem homMk_dagger {F : D → C} {X Y : InducedCategory C F} (f : F X ⟶ F Y) :
+    homMk (F := F) (dagger f) = dagger (homMk (F := F) f) := (rfl)
+
+/-- An induced category inherits additive compatibility of the ambient dagger. -/
+instance instDaggerPreadditive (F : D → C) [Preadditive C] [DaggerPreadditive C] :
+    DaggerPreadditive (InducedCategory C F) where
+  dagger_add f g := hom_ext (dagger_add f.hom g.hom)
+
+/-- An induced category inherits conjugate-linear compatibility of the ambient dagger. -/
+instance instDaggerLinear {R : Type*} [Semiring R] [Star R] (F : D → C)
+    [Preadditive C] [Linear R C] [DaggerLinear R C] :
+    DaggerLinear R (InducedCategory C F) where
+  dagger_smul r f := hom_ext (dagger_smul r f.hom)
+
+end CategoryTheory.InducedCategory
+
+namespace CategoryTheory.ObjectProperty
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [DaggerCategory C]
+
+/-- A full subcategory inherits the ambient dagger. -/
+instance instDaggerCategoryFullSubcategory (P : ObjectProperty C) :
+    DaggerCategory P.FullSubcategory :=
+  InducedCategory.instDaggerCategory FullSubcategory.obj
+
+/-- The underlying arrow of a dagger in a full subcategory is the dagger of the underlying
+arrow. -/
+@[simp, grind =] theorem dagger_hom {P : ObjectProperty C} {X Y : P.FullSubcategory} (f : X ⟶ Y) :
+    (dagger f).hom = dagger f.hom := (rfl)
+
+/-- Bundling an arrow in a full subcategory commutes with taking daggers. -/
+@[simp, grind =] theorem homMk_dagger {P : ObjectProperty C} {X Y : P.FullSubcategory}
+    (f : X.obj ⟶ Y.obj) :
+    homMk (dagger f) = dagger (homMk f : X ⟶ Y) := (rfl)
+
+/-- A full subcategory inherits additive compatibility of the ambient dagger. -/
+instance instDaggerPreadditiveFullSubcategory (P : ObjectProperty C)
+    [Preadditive C] [DaggerPreadditive C] :
+    DaggerPreadditive P.FullSubcategory :=
+  InducedCategory.instDaggerPreadditive FullSubcategory.obj
+
+/-- A full subcategory inherits conjugate-linear compatibility of the ambient dagger. -/
+instance instDaggerLinearFullSubcategory {R : Type w} [Semiring R] [Star R] (P : ObjectProperty C)
+    [Preadditive C] [Linear R C] [DaggerLinear R C] :
+    DaggerLinear R P.FullSubcategory :=
+  InducedCategory.instDaggerLinear FullSubcategory.obj
+
+end CategoryTheory.ObjectProperty

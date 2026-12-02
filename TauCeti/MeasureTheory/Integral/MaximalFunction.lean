@@ -35,6 +35,10 @@ import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
+-- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
+-- differentiation theorem along balls, `MeasureTheory.Measure.ae_tendsto_setLAverage_ball`, is used
+-- only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+import TauCeti.MeasureTheory.Covering.DensityTheorem
 
 /-!
 # The Hardy–Littlewood maximal function
@@ -139,6 +143,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
 * `TauCeti.maximalFunction_comp_add_right`, `TauCeti.maximalFunction_comp_smul`: `M` commutes with
   translations and, for an additive Haar measure, with dilations, so the constants of the maximal
   inequalities cannot depend on position or scale.
+* `TauCeti.ae_enorm_le_maximalFunction`: `‖f‖ₑ ≤ M f` almost everywhere, by Lebesgue's
+  differentiation theorem.
 * `TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero`: `M f` vanishes nowhere unless `f = 0`
   almost everywhere.
 * `TauCeti.lowerSemicontinuous_maximalFunction`, `TauCeti.measurable_maximalFunction`: the
@@ -880,6 +886,36 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
     le_antisymm (hx₀ ▸ setLAverage_le_maximalFunction μ f x₀ hn) bot_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
+
+/-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
+centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
+needed. -/
+theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
+    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
+  -- Lebesgue's differentiation theorem needs a finite integral, so it is applied to the
+  -- truncations `min ‖f‖ₑ k` restricted to the balls `ball 0 N`.
+  have hkN (k N : ℕ) :
+      ∀ᵐ x ∂μ, x ∈ ball (0 : E) N → min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
+    set g : E → ℝ≥0∞ := (ball (0 : E) N).indicator fun y => min ‖f y‖ₑ k
+    have hg_le (y : E) : g y ≤ ‖f y‖ₑ := (indicator_le_self _ _ y).trans (min_le_left _ _)
+    have hg_int : ∫⁻ y, g y ∂μ ≠ ∞ := by
+      refine ne_top_of_le_ne_top (b := ∫⁻ _ in ball (0 : E) N, (k : ℝ≥0∞) ∂μ) ?_ ?_
+      · rw [setLIntegral_const]
+        exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top k) measure_ball_lt_top.ne
+      · rw [lintegral_indicator measurableSet_ball]
+        exact setLIntegral_mono measurable_const fun _ _ => min_le_right _ _
+    filter_upwards [μ.ae_tendsto_setLAverage_ball
+      ((hf.min aemeasurable_const).indicator measurableSet_ball) hg_int] with x hx hxN
+    rw [← indicator_of_mem hxN fun y => min ‖f y‖ₑ (k : ℝ≥0∞)]
+    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
+    exact (setLAverage_mono_ae _ (.of_forall hg_le)).trans
+      (setLAverage_le_maximalFunction μ f x hr)
+  filter_upwards [ae_all_iff.2 fun k => ae_all_iff.2 (hkN k)] with x hx
+  obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k N (mem_ball_zero_iff.2 hN))
 
 section Weighted
 

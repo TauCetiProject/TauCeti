@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 public import TauCeti.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Cones and radial extensions over maps on the unit sphere
@@ -97,9 +98,8 @@ theorem sphereCone_smul_coe {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) :
     sphereCone f (r • (u : E)) = r • f u := by
   rcases hr.eq_or_lt with rfl | hr
   · simp
-  have hu : ‖(u : E)‖ = 1 := norm_eq_of_mem_sphere u
-  have hne : r • (u : E) ≠ 0 := smul_ne_zero hr.ne' (norm_ne_zero_iff.1 (by simp [hu]))
-  have hn : ‖r • (u : E)‖ = r := by rw [norm_smul, hu, mul_one, Real.norm_of_nonneg hr.le]
+  have hn : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere hr.le u
+  have hne : r • (u : E) ≠ 0 := norm_ne_zero_iff.1 (hn.trans_ne hr.ne')
   rw [sphereCone_of_ne_zero hne, hn]
   congr 2
   ext

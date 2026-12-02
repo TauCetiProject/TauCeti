@@ -185,7 +185,7 @@ theorem linearIndependent_canonicalEmbedding_comp_iff {α : ι → K} :
     LinearIndependent ℂ (canonicalEmbedding K ∘ α) ↔ LinearIndependent ℚ α := by
   have hcard : Nat.card (K →ₐ[ℚ] ℂ) = finrank ℚ K := by
     rw [Nat.card_eq_fintype_card, AlgHom.card]
-  rw [← Algebra.linearIndependent_embeddingsMatrix_row_iff (F := ℚ) (Ω := ℂ) hcard]
+  rw [← Algebra.linearIndependent_embeddingsMatrix_row_iff (F := ℚ) (Ω := ℂ) hcard.ge]
   -- The conjugate vectors are the rows of the embeddings matrix, read through
   -- `K →+* ℂ ≃ K →ₐ[ℚ] ℂ`.
   let e := LinearEquiv.funCongrLeft ℂ ℂ (RingHom.equivRatAlgHom K ℂ)

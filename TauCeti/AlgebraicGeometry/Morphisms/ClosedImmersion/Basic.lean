@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -27,6 +28,8 @@ The inclusion of an open subscheme is a closed immersion exactly when its underl
 closed (an instance when closedness is recorded by `Fact`), so every member of a
 pairwise-disjoint open cover has a closed-immersion inclusion.
 These inclusions support clopen decompositions.
+An immersion which is both open and closed has a bundled clopen range
+(`AlgebraicGeometry.Scheme.Hom.clopensRange`).
 -/
 
 public section
@@ -78,21 +81,38 @@ instance AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift {X Y Z : Sch
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+open TopologicalSpace
+
+/-- The range of a scheme morphism which is both an open and a closed immersion. -/
+def clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s] [IsClosedImmersion s] :
+    Clopens X :=
+  ⟨s.opensRange, by rw [coe_opensRange]; exact s.isClosedEmbedding.isClosed_range,
+    s.opensRange.isOpen⟩
+
+/-- The open underlying the clopen range is the open range. -/
+@[simp]
+theorem clopensRange_toOpens {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
+    [IsClosedImmersion s] : s.clopensRange.toOpens = s.opensRange :=
+  (rfl)
+
+/-- The set underlying the clopen range is the range on points. -/
+@[simp]
+theorem coe_clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
+    [IsClosedImmersion s] : (s.clopensRange : Set X) = Set.range s :=
+  coe_opensRange s
+
+/-- Membership in the clopen range is membership in the range on points. -/
+@[simp]
+theorem mem_clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
+    [IsClosedImmersion s] {x : X} : x ∈ s.clopensRange ↔ x ∈ Set.range s := by
+  rw [← SetLike.mem_coe, coe_clopensRange]
+
 /-- A closed immersion preserves the height of points for the specialization order, that is, the
-dimension of the closure of a point: the specializations of `f x` all lie in the closed image of
-`f`, and `f` is an embedding. -/
+dimension of the closure of a point, since its underlying map is a closed embedding. -/
 @[simp]
 theorem height_apply_eq_height {X Y : Scheme} (f : X ⟶ Y) [IsClosedImmersion f] (x : X) :
-    Order.height (f x) = Order.height x := by
-  have hemb := f.isClosedEmbedding
-  have hle : ∀ a b : X, f a ≤ f b ↔ a ≤ b := fun a b ↦ hemb.isInducing.specializes_iff
-  have hmono : StrictMono f := fun a b hab ↦ by
-    simpa only [lt_iff_le_not_ge, hle] using hab
-  refine (Order.height_eq_of_strictMono f hmono (fun a b hb ↦ ?_) x).symm
-  obtain ⟨a', rfl⟩ : b ∈ Set.range f := hemb.isClosed_range.closure_subset
-    (closure_mono (Set.singleton_subset_iff.mpr (Set.mem_range_self a))
-      (specializes_iff_mem_closure.mp hb.le))
-  exact ⟨a', by simpa only [lt_iff_le_not_ge, hle] using hb, rfl⟩
+    Order.height (f x) = Order.height x :=
+  f.isClosedEmbedding.height_apply_eq_height x
 
 end AlgebraicGeometry.Scheme.Hom
 

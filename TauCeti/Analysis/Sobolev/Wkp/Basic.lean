@@ -357,6 +357,17 @@ theorem iteratedGradient_neg_ae (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
   rw [iteratedGradient_neg]
   exact Lp.coeFn_neg (iteratedGradient k u)
 
+/-- On a set `s` of finite measure, the highest weak derivative of `u ∈ W^{k+1,p}(Ω)` lies in
+`L^q(s ∩ Ω)` for every `q ≤ p`. -/
+theorem memLp_iteratedGradient_inter (k : ℕ) (u : Wkp mu Omega p (k + 1)) {s : Set E}
+    (hs : mu s ≠ ⊤) {q : ENNReal} (hqp : q ≤ p) :
+    MemLp (iteratedGradient k u : E → IteratedGradient E k) q (mu.restrict (s ∩ Omega)) := by
+  have : IsFiniteMeasure (mu.restrict (s ∩ Omega)) :=
+    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top hs).ne
+  have h := (Lp.memLp (iteratedGradient k u)).restrict s
+  rw [Measure.restrict_restrict' Omega.isOpen.measurableSet] at h
+  exact h.mono_exponent hqp
+
 /-- The value of a sum of two Sobolev functions is almost everywhere the sum of their values. -/
 theorem value_add_ae (k : ℕ) (u v : Wkp mu Omega p k) :
     ⇑(value k (u + v)) =ᵐ[mu.restrict Omega] ⇑(value k u) + ⇑(value k v) := by
@@ -415,6 +426,22 @@ theorem value_zero (u : Wkp mu Omega p 0) : value 0 u = u :=
 theorem value_succ (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     value (k + 1) u = value k (lowerOrder k u) :=
   (rfl)
+
+/-- A function agreeing almost everywhere with the value of an element of `W^{k+1,p}(Ω)` agrees
+almost everywhere with the value of an element of `W^{k,p}(Ω)`, its lower-order part. -/
+theorem exists_value_ae_eq_of_succ {k : ℕ} {ν : Measure E} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p (k + 1), (value (k + 1) u : E → ℝ) =ᵐ[ν] f) :
+    ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[ν] f :=
+  let ⟨u, hu⟩ := h
+  ⟨lowerOrder k u, by rwa [← value_succ]⟩
+
+/-- A function agreeing almost everywhere on `Ω` with the value of an element of `W^{k,p}(Ω)` lies
+in `Lᵖ(Ω)`. -/
+theorem memLp_of_exists_value_ae_eq {k : ℕ} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    MemLp f p (mu.restrict Omega) :=
+  let ⟨u, hu⟩ := h
+  (Lp.memLp (value k u)).ae_eq hu
 
 /-- Convergence in `W^{k,p}(Ω)` gives convergence of the values in `Lᵖ(Ω)`. -/
 theorem tendsto_value {α : Type*} {l : Filter α} {k : ℕ} {u : α → Wkp mu Omega p k}

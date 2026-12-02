@@ -18,6 +18,8 @@ expansion estimate behind the topological entropy of the doubling map.
 
 ## Main results
 
+* `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
+  absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
 * `AddCircle.norm_nsmul_of_mul_norm_le`: `‖n • x‖ = n * ‖x‖` when `n * ‖x‖ ≤ |p| / 2`.
 * `AddCircle.exists_le_norm_two_pow_nsmul`: a nonzero point killed by `2 ^ n` has a multiple
   `2 ^ k • x`, `k < n`, of norm at least `|p| / 4`.
@@ -29,19 +31,22 @@ namespace AddCircle
 
 variable {p : ℝ}
 
+/-- Every point on the circle has a real representative of minimal absolute value. -/
+theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle p) :
+    ∃ t : ℝ, (t : AddCircle p) = x ∧ |t| = ‖x‖ := by
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective x
+  refine ⟨y - round (p⁻¹ * y) * p, ?_, (norm_eq p).symm⟩
+  rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
+  exact ⟨round (p⁻¹ * y), zsmul_eq_mul _ _⟩
+
 /-- Multiplying a point `x` of the circle by `n` multiplies its norm by `n`, as long as
 `n * ‖x‖` is at most half the period. -/
 theorem norm_nsmul_of_mul_norm_le {x : AddCircle p} {n : ℕ} (h : n * ‖x‖ ≤ |p| / 2) :
     ‖n • x‖ = n * ‖x‖ := by
-  induction x using QuotientAddGroup.induction_on with | H t => ?_
-  set s := t - round (p⁻¹ * t) * p
-  have hst : (s : AddCircle p) = t := by
-    rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
-    exact ⟨round (p⁻¹ * t), by simp⟩
-  have hs : ‖(t : AddCircle p)‖ = |s| := norm_eq p
+  obtain ⟨s, hs, hnorm⟩ := x.exists_coe_eq_and_abs_eq_norm
   have habs : |(n : ℝ) * s| = n * |s| := by rw [abs_mul, Nat.abs_cast]
-  rw [hs, ← habs] at h
-  rw [hs, ← habs, ← hst, ← coe_nsmul, nsmul_eq_mul]
+  rw [← hnorm, ← habs] at h
+  rw [← hnorm, ← habs, ← hs, ← coe_nsmul, nsmul_eq_mul]
   rcases eq_or_ne p 0 with rfl | hp
   · exact norm_eq_of_zero
   · exact (norm_coe_eq_abs_iff p hp).mpr h

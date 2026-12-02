@@ -42,6 +42,8 @@ adjoint module this applies to the minimal ideals of a Lie algebra with trivial 
   cyclic Lie module is proper if and only if it misses the generator.
 * `TauCeti.lieSpan_apply_eq_top_of_lieSpan_eq_top`: the image of a generator of a cyclic Lie module
   under a surjective morphism of Lie modules, such as a quotient map, generates the target.
+* `TauCeti.apply_ne_zero_of_lieSpan_eq_top_of_surjective`: a surjective morphism of Lie modules onto
+  a nonzero module does not kill a generator.
 * `TauCeti.eq_zero_of_apply_notMem_of_apply_mem`: a morphism of Lie modules out of an irreducible
   module that does not land inside a Lie submodule `D` sends only zero into `D`.
 * `TauCeti.isIrreducible_quotient_iff_isCoatom`: the quotient of a Lie module by a Lie submodule is
@@ -114,6 +116,17 @@ theorem lieSpan_apply_eq_top_of_lieSpan_eq_top {M₂ : Type*} [AddCommGroup M₂
   refine eq_top_iff.mpr fun q _ ↦ ?_
   obtain ⟨m, rfl⟩ := hf q
   exact LieSubmodule.mem_comap.mp (hcomap (hgen ▸ LieSubmodule.mem_top m))
+
+/-- **A surjection onto a nonzero module does not kill a generator.** If `v` generates `M` and
+`f : M →ₗ⁅R,L⁆ M₂` is surjective onto a nontrivial module, then `f v ≠ 0`, since `f v` generates
+`M₂` (`TauCeti.lieSpan_apply_eq_top_of_lieSpan_eq_top`). -/
+theorem apply_ne_zero_of_lieSpan_eq_top_of_surjective {M₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [LieRingModule L M₂] [Nontrivial M₂] {v : M} (hgen : LieSubmodule.lieSpan R L {v} = ⊤)
+    {f : M →ₗ⁅R,L⁆ M₂} (hf : Function.Surjective f) : f v ≠ 0 := by
+  intro h
+  have hgen' := lieSpan_apply_eq_top_of_lieSpan_eq_top hgen hf
+  rw [h, (LieSubmodule.lieSpan_eq_bot_iff R L M₂).mpr (by simp)] at hgen'
+  exact bot_ne_top hgen'
 
 /-- **A Lie module map out of an irreducible module sends only zero into a submodule it does not
 land in.** If `M` is irreducible, `f : M →ₗ⁅R,L⁆ M₂`, and `D` is a Lie submodule of `M₂` with

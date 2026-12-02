@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
@@ -14,7 +15,8 @@ import TauCeti.Analysis.Normed.Operator.Norming
 # Spaces with a separable dual
 
 A real or complex normed space whose dual is separable is itself separable. The converse fails:
-`ℓ¹` is separable while its dual `ℓ^∞` is not.
+`ℓ¹` is separable while its dual `ℓ^∞` is not. For Hilbert spaces the converse holds, by the Riesz
+isometry (`TauCeti.separableSpace_strongDual`).
 
 Separability of the dual is the hypothesis of the theorem that separable dual spaces have the
 Radon–Nikodým property. Its proof tests dual-valued functions against a countable dense subset of
@@ -64,5 +66,12 @@ theorem separableSpace_of_separableSpace_strongDual [SeparableSpace (StrongDual 
   have hKu : (K : Set E) = univ := eq_univ_of_forall hK
   rw [hKu] at hsep
   exact isSeparable_univ_iff.1 hsep
+
+/-- The dual of a separable Hilbert space is separable. -/
+instance separableSpace_strongDual {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] [SeparableSpace E] :
+    SeparableSpace (StrongDual 𝕜 E) :=
+  (InnerProductSpace.toDual 𝕜 E).surjective.denseRange.separableSpace
+    (InnerProductSpace.toDual 𝕜 E).continuous
 
 end TauCeti

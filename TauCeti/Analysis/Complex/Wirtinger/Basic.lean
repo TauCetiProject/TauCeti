@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -67,6 +68,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   and `\bar∂` up to conjugation, so `conj ∘ g` has vanishing `∂` whenever `g` is holomorphic.
 * `TauCeti.wirtingerDeriv_smul_apply`, `TauCeti.conjWirtingerDeriv_smul_apply`: the product rules
   `∂(c g) = c ∂g + (∂c) g` and `\bar∂(c g) = c \bar∂g + (\bar∂c) g` for a complex-valued factor `c`.
+* `TauCeti.conjWirtingerDeriv_smul_apply_of_tsupport_subset`: for a real `C¹` cutoff `ψ` supported
+  in an open set on which `g` is `C¹`, `\bar∂(ψ g) = ψ \bar∂g + (\bar∂ψ) g` on the whole space.
 * `TauCeti.norm_wirtingerDeriv_smul_sub_smul_le`,
   `TauCeti.norm_conjWirtingerDeriv_smul_sub_smul_le`: for a real factor `χ`,
   `‖∂(χ u)(x) v - χ ∂u(x) v‖ ≤ ‖Dχ(x)‖ ‖v‖ ‖u(x)‖`, and likewise for `\bar∂`.
@@ -512,6 +515,32 @@ theorem conjWirtingerDeriv_smul_apply {c : V → ℂ} {g : V → W} {x : V}
     Pi.smul_apply, ContinuousLinearMap.smulRight_apply]
   module
 
+/-- Off the topological support of a real function `ψ`, the conjugate Wirtinger derivative of its
+complexification vanishes. -/
+theorem conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport {ψ : V → ℝ} {x : V}
+    (hx : x ∉ tsupport ψ) : conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) x = 0 :=
+  conjWirtingerDeriv_of_notMem_tsupport fun h ↦
+    hx (tsupport_comp_subset (g := ((↑) : ℝ → ℂ)) ofReal_zero ψ h)
+
+/-- **The product rule for a cutoff.** If `g` is `C¹` on an open set `U` containing the support
+of a real `C¹` cutoff `ψ`, then `\bar∂(ψ g) = ψ \bar∂g + (\bar∂ψ) g` on the whole space: off `U`
+both sides vanish. -/
+theorem conjWirtingerDeriv_smul_apply_of_tsupport_subset {ψ : V → ℝ} {g : V → W} {U : Set V}
+    (hU : IsOpen U) (hψ : ContDiff ℝ 1 ψ) (hψU : tsupport ψ ⊆ U) (hg : ContDiffOn ℝ 1 g U)
+    (x v : V) :
+    conjWirtingerDeriv (fun y ↦ ψ y • g y) x v =
+      ψ x • conjWirtingerDeriv g x v + conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) x v • g x := by
+  by_cases hx : x ∈ U
+  · have hsm : (fun y ↦ ψ y • g y) = fun y ↦ (ψ y : ℂ) • g y := funext fun y ↦ (coe_smul _ _).symm
+    have hψd : DifferentiableAt ℝ (fun y ↦ (ψ y : ℂ)) x :=
+      (ofRealCLM.contDiff.comp hψ).differentiable one_ne_zero x
+    rw [hsm, conjWirtingerDeriv_smul_apply hψd
+      ((hg.differentiableOn one_ne_zero x hx).differentiableAt (hU.mem_nhds hx)), coe_smul]
+  · have hψx : x ∉ tsupport ψ := fun h ↦ hx (hψU h)
+    rw [conjWirtingerDeriv_of_notMem_tsupport fun h ↦ hψx (tsupport_smul_subset_left _ _ h),
+      conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hψx, image_eq_zero_of_notMem_tsupport hψx]
+    simp
+
 /-- Against a real factor `χ`, `∂(χ u)` differs from `χ ∂u` by `(∂χ) u`, whose norm is at most
 `‖Dχ‖ ‖v‖ ‖u‖`. -/
 theorem norm_wirtingerDeriv_smul_sub_smul_le {χ : V → ℝ} {u : V → W} {x : V}
@@ -622,6 +651,45 @@ theorem _root_.ContinuousLinearEquiv.conjWirtingerDeriv_comp_left_apply {X : Typ
   rw [conjWirtingerDeriv_apply, h, ContinuousLinearMap.complexAntilinearPartL_apply_apply,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (E := X), e.map_smul, e.map_add, e.map_smul]
   simp
+
+open ContinuousLinearMap in
+/-- The conjugate Wirtinger derivative obeys the Leibniz rule for evaluation of
+a varying complex-linear map on a varying vector. -/
+theorem conjWirtingerDeriv_clm_apply {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {T : ℂ → E →L[ℂ] F} {u : ℂ → E} {z w : ℂ}
+    (hT : DifferentiableAt ℝ T z) (hu : DifferentiableAt ℝ u z) :
+    conjWirtingerDeriv (fun y ↦ T y (u y)) z w =
+      T z (conjWirtingerDeriv u z w) + conjWirtingerDeriv T z w (u z) := by
+  let R := (restrictScalarsL ℂ E F ℝ ℂ).restrictScalars ℝ
+  have hR (L : E →L[ℂ] F) (v : E) : R L v = L v := rfl
+  have hRT : DifferentiableAt ℝ (R ∘ T) z := R.differentiableAt.comp z hT
+  have hEq : (fun y ↦ T y (u y)) = fun y ↦ (R ∘ T) y (u y) := rfl
+  rw [hEq, conjWirtingerDeriv_apply, fderiv_clm_apply hRT hu,
+    fderiv_comp z R.differentiableAt hT, R.fderiv]
+  simp only [conjWirtingerDeriv_apply, add_apply, comp_apply, flip_apply, Function.comp_apply,
+    hR, smul_apply, map_add, map_smul, smul_add]
+  abel
+
+open ContinuousLinearMap in
+/-- If a section and its imaginary multiple solve a real-linear Cauchy–Riemann equation,
+the real-linear coefficient acts on that section through its complex-linear part. -/
+theorem conjWirtingerDeriv_add_complexLinearPart_eq_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {C : ℂ → E →L[ℝ] E}
+    {u : ℂ → E} {z : ℂ}
+    (h : conjWirtingerDeriv u z 1 + C z (u z) = 0)
+    (hI : conjWirtingerDeriv (Complex.I • u) z 1 + C z (Complex.I • u z) = 0) :
+    conjWirtingerDeriv u z 1 + (C z).complexLinearPart (u z) = 0 := by
+  rw [conjWirtingerDeriv_const_smul, smul_apply] at hI
+  have h₂ := congrArg (fun x : E ↦ Complex.I • x) hI
+  simp only [smul_add, smul_smul, I_mul_I, neg_one_smul, smul_zero] at h₂
+  have hC : (C z).complexLinearPart (u z) = -conjWirtingerDeriv u z 1 := by
+    have hh : I • C z (I • u z) = conjWirtingerDeriv u z 1 :=
+      (eq_of_neg_add_eq_zero h₂).symm
+    rw [ContinuousLinearMap.complexLinearPart_apply,
+      eq_neg_of_add_eq_zero_right h, hh, sub_eq_add_neg, ← two_smul ℝ, smul_smul,
+      inv_mul_cancel₀ (by norm_num : (2 : ℝ) ≠ 0), one_smul]
+  rw [hC, add_neg_cancel]
 
 section Mul
 

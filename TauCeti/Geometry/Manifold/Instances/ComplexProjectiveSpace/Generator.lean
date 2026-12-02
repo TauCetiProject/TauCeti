@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Circle.Degree.Square
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 
 /-!

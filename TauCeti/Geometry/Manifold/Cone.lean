@@ -5,16 +5,20 @@ Authors: Yangyang Li, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Inner
 
 /-!
 # The positive-radius parametrization of a cone
 
 This file constructs the open radial domain `radiusDomain`, its unit coordinate vector
 `radialVector`, and the cone parametrization `(r, x) ↦ r • f x`, with smoothness and
-differential formulas. These supply the calculus for studying the regular part of a cone over
+differential formulas. For a link of locally constant unit length, the cone
+differential pairs the radial and link components orthogonally. These formulas apply to the
+regular part of a cone over
 an immersion.
 The intrinsic metric is constructed separately in `TauCeti.Geometry.Manifold.Riemannian.Cone`.
 
@@ -23,8 +27,8 @@ Adapted from Yangyang Li's formalization, ported by Riccardo Brasca.
 
 public noncomputable section
 
-open Bundle Manifold Set TopologicalSpace
-open scoped ContDiff TauCeti
+open Bundle Filter Manifold Set TopologicalSpace
+open scoped ContDiff InnerProductSpace TauCeti Topology
 
 namespace TauCeti.Manifold.Cone
 
@@ -91,11 +95,21 @@ theorem parametrization_def {M F : Type*} [SMul ℝ F] (f : M → F)
     parametrization f p = (p.1 : ℝ) • f p.2 :=
   (rfl)
 
+/-- The radius-one slice of a cone parametrization is its link map. -/
+@[simp]
+theorem parametrization_one {M F : Type*} [MulAction ℝ F] (f : M → F) (x : M) :
+    parametrization f (⟨1, by simp⟩, x) = f x := by
+  simp [parametrization_def]
+
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+
+section Differential
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- Local smoothness of a cone parametrization follows from local smoothness of its link. -/
 theorem contMDiffAt_parametrization {f : M → F} {p : radiusDomain × M} {k : ℕ∞ω}
@@ -161,5 +175,30 @@ theorem mvfderiv_parametrization_link {f : M → F} {p : radiusDomain × M}
       ((tangentSpaceProdEquiv p).symm (0, w)) = (p.1 : ℝ) • mvfderiv I f p.2 w := by
   rw [mvfderiv_parametrization_apply hf, ContinuousLinearEquiv.apply_symm_apply]
   simp only [map_zero, zero_smul, add_zero]
+
+end Differential
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- At a point where the link has unit length locally, the cone pullback
+pairs radial components with the flat real metric and link components with
+the link pullback metric multiplied by the squared radius. -/
+theorem inner_mvfderiv_parametrization
+    {f : M → F} {p : radiusDomain × M} (hf : MDifferentiableAt I 𝓘(ℝ, F) f p.2)
+    (h_unit : ∀ᶠ y in 𝓝 p.2, ‖f y‖ = 1) (v w : TangentSpace (𝓘(ℝ).prod I) p) :
+    ⟪mvfderiv (𝓘(ℝ).prod I) (parametrization f) p v,
+        mvfderiv (𝓘(ℝ).prod I) (parametrization f) p w⟫_ℝ =
+      mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1 *
+        mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p w).1 +
+      (p.1 : ℝ) ^ 2 * ⟪mvfderiv I f p.2 (tangentSpaceProdEquiv p v).2,
+        mvfderiv I f p.2 (tangentSpaceProdEquiv p w).2⟫_ℝ := by
+  have hz (a : TangentSpace I p.2) : ⟪f p.2, mvfderiv I f p.2 a⟫_ℝ = 0 :=
+    inner_mvfderiv_eq_zero_of_eventually_norm_eq hf h_unit a
+  have hz' (a : TangentSpace I p.2) : ⟪mvfderiv I f p.2 a, f p.2⟫_ℝ = 0 :=
+    (real_inner_comm _ _).trans (hz a)
+  simp only [mvfderiv_parametrization_apply hf, inner_add_left, inner_add_right,
+    real_inner_smul_left, real_inner_smul_right, hz, hz', mul_zero, add_zero, zero_add,
+    real_inner_self_eq_norm_sq, h_unit.self_of_nhds, one_pow, mul_one]
+  ring
 
 end TauCeti.Manifold.Cone

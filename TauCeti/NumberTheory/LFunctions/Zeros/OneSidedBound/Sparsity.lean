@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerUnits
 import Mathlib.Data.Int.Order.Units
 import TauCeti.Combinatorics.Additive.NoRelation
 import TauCeti.Data.ZMod.SignedPowers
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SparseExponents
 
 /-!
 # Sparse families of cyclotomic place labels
@@ -24,6 +25,8 @@ requirement on `Φ_b` while preserving sparsity up to the required prime cutoff.
 
 The cardinality bound comes from `exists_eq_and_eq_of_add_mul_modEq` and is preserved on passing
 to labels by `Parameters.injOn_neg_pow_towerUnit`.
+`Parameters.exists_large_sparse_tower_places` uses `exists_large_sparse_exponents` to give
+a cardinality bound in terms of the tower degree and the loss scale `W`.
 
 The sparsity condition and construction follow `New.Parameters.IsSparse` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` and `New.Parameters.exists_large_isSparse` in
@@ -153,6 +156,25 @@ theorem isSparse_neg_pow_towerUnit_image {s L : ℕ} {S : Set ℕ}
       ((Nat.mul_le_mul (by omega) (by omega)).trans_lt hsize) hmean'
       ⟨(ε : ℤ), (ε' : ℤ), hε ε, hε ε', hg ▸ hab, hg ▸ hac⟩
 
+/-- A finite set of exponents below `2 ^ s` with no nontrivial short modular mean yields an
+equally large sparse family of labels in class `-1` modulo `q₀` at any cutoff with
+`2 * l₀ s * (L + 1) < 2 ^ s`. -/
+private theorem exists_sparse_place_labels_of_mean {s L : ℕ} {S : Finset ℕ}
+    (hsize : 2 * l₀ s * (L + 1) < 2 ^ s)
+    (hS : ∀ e ∈ S, e < 2 ^ s)
+    (hmean : ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, ∀ i j : ℕ, 0 < i → 0 < j → i + j ≤ 2 * l₀ s →
+      (i + j) * b ≡ i * a + j * c [MOD 2 ^ s] → a = b) :
+    ∃ T : Finset (ZMod (P.q₁ s))ˣ, P.IsSparse s L T ∧
+      (∀ σ ∈ T, ZMod.unitsMap (P.q₀_dvd_q₁ s) σ = -1) ∧ #T = #S := by
+  let f := fun e : ℕ ↦ -(P.towerUnit s ^ e)
+  have hinj : Set.InjOn f S := (P.injOn_neg_pow_towerUnit s).mono
+    (fun e he ↦ Set.mem_Iio.mpr (hS e he))
+  refine ⟨S.image f, ?_, ?_, card_image_of_injOn hinj⟩
+  · rw [coe_image]
+    exact P.isSparse_neg_pow_towerUnit_image hsize hmean
+  · exact Finset.forall_mem_image.mpr fun {e} _ ↦
+      P.unitsMap_neg_pow_towerUnit (dvd_mul_left _ _) (P.q₀_dvd_q₁ s) e
+
 /-- For a Behrend digit box of dimension `n` and side length `H` fitting below `2 ^ s`,
 there is a sparse family of labels of class `-1` modulo `q₀`, with at least
 `H ^ n / (n * H ^ 2)` members. -/
@@ -162,18 +184,27 @@ theorem exists_large_sparse_place_labels {s L n H : ℕ} (hbox : (2 * l₀ s * H
       ∀ σ ∈ T, ZMod.unitsMap (P.q₀_dvd_q₁ s) σ = -1 := by
   have hbase : 0 < 2 * l₀ s := by rw [l₀_def]; positivity
   obtain ⟨S, hS, hcard, hmean⟩ := exists_eq_and_eq_of_add_mul_modEq hbase hbox
-  classical
-  let f := fun e : ℕ ↦ -(P.towerUnit s ^ e)
-  have hinj : Set.InjOn f S := (P.injOn_neg_pow_towerUnit s).mono
-    (fun e he ↦ Set.mem_Iio.mpr (hS e he))
-  refine ⟨S.image f, ?_, ?_, ?_⟩
-  · rw [card_image_of_injOn hinj]
-    exact_mod_cast hcard
-  · rw [coe_image]
-    exact P.isSparse_neg_pow_towerUnit_image hsize
-      (fun a ha b hb c hc i j hi hj hij h ↦ (hmean a ha b hb c hc i j hi hj hij h).1)
-  · intro σ hσ
-    obtain ⟨e, _, rfl⟩ := mem_image.mp hσ
-    exact P.unitsMap_neg_pow_towerUnit (dvd_mul_left _ _) (P.q₀_dvd_q₁ s) e
+  obtain ⟨T, hT, hclass, hcard_eq⟩ := P.exists_sparse_place_labels_of_mean hsize hS
+    (fun a ha b hb c hc i j hi hj hij h ↦ (hmean a ha b hb c hc i j hi hj hij h).1)
+  rw [← hcard_eq] at hcard
+  exact ⟨T, by exact_mod_cast hcard, hT, hclass⟩
+
+/-- If `(2 * l₀ s) ^ (n + 1) ≤ W`, `2 ^ s ≤ W ^ (n + 2)`, and
+`2 * l₀ s * (L + 1) < 2 ^ s`, there is a sparse family of labels of class `-1` modulo `q₀` whose
+cardinality times `W ^ 6` covers the tower degree. This is the loss bound of the sparse
+place construction in `New.Parameters.exists_isSparse` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_large_sparse_tower_places {s n L : ℕ} {W : ℝ}
+    (ho : (2 : ℝ) ^ s ≤ W ^ (n + 2)) (hbase : (2 * (l₀ s : ℝ)) ^ (n + 1) ≤ W)
+    (hsize : 2 * l₀ s * (L + 1) < 2 ^ s) :
+    ∃ S : Finset (ZMod (P.q₁ s))ˣ, P.IsSparse s L S ∧
+      (∀ x ∈ S, ZMod.unitsMap (P.q₀_dvd_q₁ s) x = -1) ∧
+      (towerDeg s : ℝ) ≤ S.card * W ^ 6 := by
+  obtain ⟨A, hA, hcard, hmean⟩ := exists_large_sparse_exponents (Nat.succ_pos n) ho hbase
+  obtain ⟨S, hS, hclass, hcard_eq⟩ := P.exists_sparse_place_labels_of_mean hsize hA
+    (fun a ha b hb c hc i j hi hj hij h ↦ (hmean a ha b hb c hc i j hi hj hij h).1)
+  rw [← hcard_eq] at hcard
+  exact ⟨S, hS, hclass, hcard⟩
 
 end TauCeti.OneSidedBound.Parameters

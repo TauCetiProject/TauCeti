@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Rect
+public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Plucker.Basic
 public import TauCeti.RingTheory.MvPolynomial.SAGBI.Basic

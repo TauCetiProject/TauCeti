@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Divisibility
 public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.RingTheory.Valuation.AddValuation
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
 /-!

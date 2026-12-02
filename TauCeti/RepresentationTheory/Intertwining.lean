@@ -66,8 +66,9 @@ taking invariants under it.
   by the original intertwining map on the underlying types.
 * `Representation.IntertwiningMap.stabilizer_apply_eq_of_injective`: an injective intertwining
   map preserves stabilizers exactly, not only up to the inclusion `IntertwiningMap.stabilizer_le`.
-* `Representation.IntertwiningMap.apply_asAlgebraHom`: an intertwining map commutes with the
-  action of the monoid algebra, not only with that of the group elements.
+* `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
+  an intertwining map or equivalence commutes with the action of the monoid algebra, not only
+  with that of the group elements.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
@@ -346,6 +347,18 @@ end Representation
 
 namespace Representation.Equiv
 
+section Refl
+
+variable {A G V : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+  (ρ : Representation A G V)
+
+/-- The inverse of the identity equivalence of a representation is the identity equivalence. -/
+@[simp]
+theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
+  (rfl)
+
+end Refl
+
 section Product
 
 variable {A G V V' W W' : Type*} [Semiring A] [Monoid G]
@@ -561,6 +574,21 @@ theorem intertwiningMapCongr_symm_apply (e₁ : Equiv ρ ρ') (e₂ : Equiv σ �
   (rfl)
 
 end Congr
+
+section MonoidAlgebra
+
+variable {A G V W : Type*} [CommSemiring A] [Monoid G]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- **An equivalence of representations commutes with the action of the monoid algebra**, not only
+with that of the group elements. -/
+@[simp]
+theorem apply_asAlgebraHom (e : Equiv ρ σ) (r : MonoidAlgebra A G) (v : V) :
+    e (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (e v) :=
+  e.toIntertwiningMap.apply_asAlgebraHom r v
+
+end MonoidAlgebra
 
 end Representation.Equiv
 

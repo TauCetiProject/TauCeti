@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.HermitianSignature.Metabolic
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Metabolic
 public import TauCeti.KnotTheory.TristramLevine.Alexander
 
 /-!

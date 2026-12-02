@@ -99,6 +99,8 @@ This file supplies general constructions for Lie modules that are missing from M
   a vector annihilated by the Lie algebra is trivial.
 * `LinearMap.ext_on_of_lieSpan_eq_top`: a linear map carrying the action of each `x` to that of
   `φ x` is determined on a set generating its source as a Lie module.
+* `LieModuleHom.ext_of_lieSpan_eq_top`: a morphism of Lie modules is determined on a set
+  generating its source.
 * `LieEquiv.apply_mem_center_iff`, `LieEquiv.centerCongr`, `LieEquiv.coe_centerCongr`,
   `LieEquiv.centerCongr_symm`, `LieEquiv.involutive_centerCongr`: a Lie equivalence transports
   membership in the centre and induces an equivalence between centres.
@@ -679,6 +681,20 @@ theorem map_lie_swap {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [
     _ = ⁅f w, f v⁆ := lie_skew (f w) (f v)
 
 end LinearMap
+
+namespace LieModuleHom
+
+/-- **A morphism of Lie modules is determined on a generating set**: two morphisms that agree on a
+set generating their source as a Lie module are equal. -/
+theorem ext_of_lieSpan_eq_top {R L M N : Type*} [CommRing R] [LieRing L] [AddCommGroup M]
+    [Module R M] [LieRingModule L M] [AddCommGroup N] [Module R N] [LieRingModule L N]
+    {s : Set M} (hs : LieSubmodule.lieSpan R L s = ⊤) {f g : M →ₗ⁅R,L⁆ N}
+    (h : Set.EqOn f g s) : f = g := by
+  have key : (f : M →ₗ[R] N) = g :=
+    LinearMap.ext_on_of_lieSpan_eq_top hs _root_.id f.map_lie g.map_lie h
+  exact LieModuleHom.ext fun m ↦ LinearMap.congr_fun key m
+
+end LieModuleHom
 
 namespace LieIdeal
 

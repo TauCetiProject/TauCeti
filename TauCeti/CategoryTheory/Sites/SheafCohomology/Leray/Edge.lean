@@ -51,7 +51,7 @@ with the edge of a filtered injective-resolution complex is a separate compariso
   map of the identity is the identity, and edge maps compose along composite morphisms.
 * `CategoryTheory.Sheaf.H.addEquiv₀_lerayEdge`, `CategoryTheory.Sheaf.H.lerayEdge_zero_bijective`,
   `CategoryTheory.Sheaf.H.lerayEdgeZeroEquiv`: the edge map in degree zero.
-* `CategoryTheory.Sheaf.H.lerayEdge_one_δ_cokernelSequence`: the edge map in degree one on the
+* `CategoryTheory.Sheaf.H.lerayEdge_δ_cokernelSequence`: the edge map on the
   connecting map of `0 ⟶ f_* F ⟶ f_* I ⟶ f_* I / f_* F ⟶ 0`.
 * `CategoryTheory.Sheaf.H.lerayEdge_one_injective`: the edge map is injective in degree one.
 * `CategoryTheory.Sheaf.H.lerayEdge_succ_injective`,
@@ -210,15 +210,16 @@ lemma lerayEdge_lerayEdgeZeroEquiv_symm [IsIso c] {F : Sheaf K AddCommGrpCat.{w}
 end
 
 /-- For a short exact sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` of abelian sheaves on `(D, K)` and a left exact
-`f_*`, the edge map in degree one on a class `δ v`, for the short exact sequence
-`0 ⟶ f_* F ⟶ f_* I ⟶ f_* I / f_* F ⟶ 0`, is `δ` of the edge map in degree zero on the image of
-`v` in `H⁰(C, f_* Q)`. -/
-lemma lerayEdge_one_δ_cokernelSequence [pf.Additive] [PreservesFiniteLimits pf]
+`f_*`, the edge map on a class `δ v`, for the short exact sequence
+`0 ⟶ f_* F ⟶ f_* I ⟶ f_* I / f_* F ⟶ 0`, is `δ` of the edge map on the image of
+`v` in the cohomology of `f_* Q`. -/
+lemma lerayEdge_δ_cokernelSequence [pf.Additive] [PreservesFiniteLimits pf]
     {S : ShortComplex (Sheaf K AddCommGrpCat.{w})} (hS : S.ShortExact)
-    (v : H (cokernel (pf.map S.f)) 0) :
-    lerayEdge adj c S.X₁ 1
-        (H.δ (have := hS.mono_f; TauCeti.cokernelSequence_shortExact (pf.map S.f)) 0 1 rfl v) =
-      H.δ hS 0 1 rfl (lerayEdge adj c S.X₃ 0 (H.map (pf.cokernelMapFToMapX₃ S) 0 v)) := by
+    (n : ℕ) (v : H (cokernel (pf.map S.f)) n) :
+    lerayEdge adj c S.X₁ (n + 1)
+        (H.δ (have := hS.mono_f; TauCeti.cokernelSequence_shortExact (pf.map S.f))
+          n (n + 1) rfl v) =
+      H.δ hS n (n + 1) rfl (lerayEdge adj c S.X₃ n (H.map (pf.cokernelMapFToMapX₃ S) n v)) := by
   have := hS.mono_f
   let φ : (ShortComplex.mk (pf.map S.f) (cokernel.π (pf.map S.f))
       (cokernel.condition _)).map pb ⟶ S :=
@@ -230,9 +231,9 @@ lemma lerayEdge_one_δ_cokernelSequence [pf.Additive] [PreservesFiniteLimits pf]
         dsimp only [ShortComplex.map_g]
         rw [← pb.map_comp_assoc, Functor.π_cokernelMapFToMapX₃]
         exact (adj.counit.naturality S.g).symm }
-  -- The edge map in degree one is `H.map (counit) ∘ pullback` by definition.
+  -- The edge map is `H.map (counit) ∘ pullback` by definition.
   rw [lerayEdge_apply adj c (F := S.X₃), pullback_naturality, ← H.map_comp_apply]
-  exact map_pullback_δ pb c (TauCeti.cokernelSequence_shortExact (pf.map S.f)) hS φ 0 1 rfl v
+  exact map_pullback_δ pb c (TauCeti.cokernelSequence_shortExact (pf.map S.f)) hS φ n (n + 1) rfl v
 
 /-- When the comparison `c` of constant sheaves is an isomorphism, the edge map is injective in
 degree one: `H¹(C, f_* F) ⟶ H¹(D, F)` is the first map of the five-term exact sequence of the
@@ -251,7 +252,7 @@ lemma lerayEdge_one_injective [IsIso c] [EnoughInjectives (Sheaf K AddCommGrpCat
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   have := subsingleton_H_succ_obj_of_injective adj (Injective.under F) 0
   obtain ⟨v, rfl⟩ := δ_surjective hT 0 1 rfl this x
-  rw [lerayEdge_one_δ_cokernelSequence adj c hS v] at hx
+  rw [lerayEdge_δ_cokernelSequence adj c hS 0 v] at hx
   -- The image of `v` in `H⁰(D, Q)` lifts to `H⁰(D, I) ≅ H⁰(C, f_* I)`, so `v` comes from `f_* I`.
   obtain ⟨z, hz⟩ := (exact_map_δ hS 0 1 rfl _).1 hx
   obtain ⟨z, rfl⟩ := (lerayEdge_zero_bijective adj c _).2 z

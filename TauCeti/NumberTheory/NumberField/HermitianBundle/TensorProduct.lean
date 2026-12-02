@@ -205,6 +205,15 @@ def tensorLId : IsometryEquiv ((trivial K).tmul h) h where
 theorem tensorLId_apply_tmul (a : 𝓞 K) (x : E) : tensorLId h (a ⊗ₜ x) = a • x :=
   (rfl)
 
+@[simp]
+theorem toLinearEquiv_tensorLId : (tensorLId h).toLinearEquiv = TensorProduct.lid (𝓞 K) E :=
+  (rfl)
+
+@[simp]
+theorem tensorLId_symm_apply (x : E) : (tensorLId h).symm x = 1 ⊗ₜ x := by
+  rw [← IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.toLinearEquiv_symm,
+    toLinearEquiv_tensorLId, TensorProduct.lid_symm_apply]
+
 /-- The tensor product `E ⊗ Ō_K` is isometric to `E`, through `x ⊗ a ↦ a • x`. -/
 def tensorRId : IsometryEquiv (h.tmul (trivial K)) h where
   toLinearEquiv := TensorProduct.rid (𝓞 K) E
@@ -215,6 +224,15 @@ def tensorRId : IsometryEquiv (h.tmul (trivial K)) h where
 @[simp]
 theorem tensorRId_apply_tmul (x : E) (a : 𝓞 K) : tensorRId h (x ⊗ₜ a) = a • x :=
   (rfl)
+
+@[simp]
+theorem toLinearEquiv_tensorRId : (tensorRId h).toLinearEquiv = TensorProduct.rid (𝓞 K) E :=
+  (rfl)
+
+@[simp]
+theorem tensorRId_symm_apply (x : E) : (tensorRId h).symm x = x ⊗ₜ 1 := by
+  rw [← IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.toLinearEquiv_symm,
+    toLinearEquiv_tensorRId, TensorProduct.rid_symm_apply]
 
 end NumberField
 

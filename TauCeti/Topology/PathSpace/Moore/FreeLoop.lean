@@ -26,6 +26,13 @@ the subspace `𝓛₀X = contractibleLoops X`; for a path-connected `X` it is th
 constant loop, and the constant loops `X → 𝓛₀X` are again a closed embedding
 (`isClosedEmbedding_constContractible`).
 
+A continuous map `f : X → Y` induces the **free loop map** `𝓛f : 𝓛X → 𝓛Y`, `γ ↦ f ∘ γ`, keeping
+lengths (`TauCeti.MooreFreeLoopSpace.map`). It is functorial, commutes with the base point and the
+constant loops, extends the Moore loop map of based loops and preserves contractible loops. Local
+systems on a free loop space are transferred along such maps; for instance the bundle projection
+of a cotangent bundle `T^*Q → Q` induces `𝓛T^*Q → 𝓛Q`, along which local systems on `𝓛Q` are
+pulled back to coefficients for the symplectic homology of `T^*Q`.
+
 ## Main definitions
 
 * `TauCeti.MooreFreeLoopSpace X`: the free Moore loops `𝓛X`, with `basepoint` (`basepointMap`) and
@@ -39,6 +46,7 @@ constant loop, and the constant loops `X → 𝓛₀X` are again a closed embedd
 * `TauCeti.MooreFreeLoopSpace.contractibleLoops X`: the contractible free loops `𝓛₀X`, with
   `basepointContractible` and `TauCeti.MooreFreeLoopSpace.constContractible x`
   (`constContractibleMap`), the constant loop at `x` as a point of `𝓛₀X`.
+* `TauCeti.MooreFreeLoopSpace.map f`: the free loop map `𝓛X → 𝓛Y` of `f : C(X, Y)`.
 
 ## Main results
 
@@ -50,6 +58,9 @@ constant loop, and the constant loops `X → 𝓛₀X` are again a closed embedd
 * `TauCeti.MooreFreeLoopSpace.contractibleLoops_eq_pathComponent`,
   `TauCeti.MooreFreeLoopSpace.isPathConnected_contractibleLoops`: for a path-connected `X`, the
   contractible loops are the path component of any constant loop, hence path connected.
+* `TauCeti.MooreFreeLoopSpace.map_comp`, `TauCeti.MooreFreeLoopSpace.map_id`: the free loop map is
+  functorial.
+* `TauCeti.MooreFreeLoopSpace.mapsTo_contractibleLoops`: it preserves contractible loops.
 
 ## References
 
@@ -410,6 +421,73 @@ def constContractibleMap : C(X, contractibleLoops X) :=
 theorem constContractibleMap_apply (x : X) :
     constContractibleMap X x = constContractible x :=
   (rfl)
+
+/-! ### Free loop maps -/
+
+variable {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- The **free loop map** `𝓛f : 𝓛X → 𝓛Y` of a continuous map `f : X → Y`: a free Moore loop is
+sent to its image under `f`, of the same length. -/
+def map (f : C(X, Y)) : C(MooreFreeLoopSpace X, MooreFreeLoopSpace Y) where
+  toFun γ := ⟨γ.toMoorePath.map f, by simp [γ.target_eq_source]⟩
+  continuous_toFun := isEmbedding_toMoorePath.continuous_iff.2 <|
+    (MoorePath.continuous_map f).comp continuous_toMoorePath
+
+@[simp]
+theorem toMoorePath_map (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
+    (map f γ).toMoorePath = γ.toMoorePath.map f :=
+  (rfl)
+
+@[simp]
+theorem basepoint_map (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
+    (map f γ).basepoint = f γ.basepoint := by
+  rw [← source_toMoorePath, toMoorePath_map, MoorePath.source_map, source_toMoorePath]
+
+@[simp]
+theorem length_map (f : C(X, Y)) (γ : MooreFreeLoopSpace X) : (map f γ).length = γ.length := by
+  rw [← length_toMoorePath, toMoorePath_map, MoorePath.length_map, length_toMoorePath]
+
+/-- The free loop map sends a constant loop to the constant loop at the image point. -/
+@[simp]
+theorem map_const (f : C(X, Y)) (x : X) : map f (const x) = const (f x) :=
+  ext <| by rw [toMoorePath_map, toMoorePath_const, toMoorePath_const, MoorePath.map_refl]
+
+/-- The free loop map commutes with the inclusions of the constant loops. -/
+@[simp]
+theorem map_comp_constMap (f : C(X, Y)) : (map f).comp (constMap X) = (constMap Y).comp f :=
+  ContinuousMap.ext fun x ↦ map_const f x
+
+/-- The free loop map commutes with evaluation at the base point. -/
+@[simp]
+theorem basepointMap_comp_map (f : C(X, Y)) :
+    (basepointMap Y).comp (map f) = f.comp (basepointMap X) :=
+  ContinuousMap.ext fun γ ↦ basepoint_map f γ
+
+/-- The free loop map of the identity is the identity. -/
+@[simp]
+theorem map_id : map (.id X) = .id (MooreFreeLoopSpace X) :=
+  ContinuousMap.ext fun γ ↦ ext (MoorePath.map_id γ.toMoorePath)
+
+/-- The free loop map of a composite is the composite of the free loop maps, applied to a loop. -/
+@[simp]
+theorem map_map (g : C(Y, Z)) (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
+    map g (map f γ) = map (g.comp f) γ :=
+  ext (MoorePath.map_map g f γ.toMoorePath)
+
+/-- The free loop map of a composite is the composite of the free loop maps. -/
+theorem map_comp (g : C(Y, Z)) (f : C(X, Y)) : map (g.comp f) = (map g).comp (map f) :=
+  ContinuousMap.ext fun γ ↦ ext (MoorePath.map_map g f γ.toMoorePath).symm
+
+/-- The free loop map extends the Moore loop map of based loops. -/
+@[simp]
+theorem _root_.TauCeti.MooreLoopSpace.toFreeLoop_map {x : X} {y : Y} (f : C(X, Y)) (hf : f x = y)
+    (γ : MooreLoopSpace X x) : (MooreLoopSpace.map f hf γ).toFreeLoop = map f γ.toFreeLoop :=
+  ext <| by simp
+
+/-- The free loop map sends contractible loops to contractible loops. -/
+theorem mapsTo_contractibleLoops (f : C(X, Y)) :
+    Set.MapsTo (map f) (contractibleLoops X) (contractibleLoops Y) := fun _ ⟨x, hx⟩ ↦
+  ⟨f x, by simpa using hx.map (map f).continuous⟩
 
 end MooreFreeLoopSpace
 

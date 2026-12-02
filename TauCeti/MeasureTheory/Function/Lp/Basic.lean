@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
+import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -16,7 +18,10 @@ Mathlib provides `MeasureTheory.MemLp.toLp_zero`, `MeasureTheory.MemLp.toLp_add`
 `MeasureTheory.Lp.coeFn_finsetSum`, as well as `MeasureTheory.memLp_finsetSum` and
 `MeasureTheory.memLp_finsetSum'`. This file records the companion identities identifying the `Lp`
 class of a finite sum of `Lᵖ` functions with the sum of their `Lp` classes, for any `MemLp`
-witness on the sum, and registers `Unique (Lp E p (0 : Measure α))` on the zero measure.
+witness on the sum, and registers `Unique (Lp E p (0 : Measure α))` on the zero measure. More
+generally, for `0 < p < ∞`, `Lp E p μ` is zero exactly when `E` is zero or every measurable set of
+finite measure is null; the nontriviality criterion adapts Mathlib's
+`MeasureTheory.nontrivial_Lp_real_of_nontrivial_Lp`.
 
 Mathlib describes the representatives of sums, negatives and scalar multiples in `Lᵖ` almost
 everywhere (`MeasureTheory.Lp.coeFn_add` and its siblings); this file records the forms that
@@ -33,6 +38,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 
 ## Main declarations
 
+* `MeasureTheory.MemLp.toLp_count_apply`: over counting measure, `MemLp.toLp` evaluates
+  pointwise.
 * `MeasureTheory.MemLp.toLp_finsetSum'`: `hsum.toLp (∑ i ∈ s, f i) = ∑ i ∈ s, (hf i).toLp (f i)`.
 * `MeasureTheory.MemLp.toLp_finsetSum`:
   `hsum.toLp (fun x ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, (hf i).toLp (f i)`.
@@ -48,6 +55,9 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   reconstruction is scalar multiplication.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
+* `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
+  `ContinuousLinearMap.compLp_smul`: composition with a continuous semilinear map is semilinear
+  on `Lp` classes.
 * `ContinuousLinearMap.compLp_compLp`, `ContinuousLinearMap.compLpL_comp_compLpL`,
   `ContinuousLinearMap.compLpL_compLpL`: composition laws for `compLp` and `compLpL`.
 * `ContinuousLinearMap.compLpL_comp_compLpL_eq`: two composites of `compLpL` operators agree when
@@ -57,6 +67,11 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `LinearIsometry.toContinuousLinearMap_compLpₗᵢ`: postcomposition of `Lp` classes by a
   semilinear isometry (`LinearIsometry.compLpₗᵢ`) underlies `ContinuousLinearMap.compLpL`.
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
+* `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
+  nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
+* `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`,
+  an `Lᵖ` function vanishes almost everywhere on a set whose measurable subsets all have measure
+  `0` or `∞`.
 * `MeasureTheory.Lp.ofRealLI`, `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`: scalar inclusion
   and real/imaginary parts on `Lp 𝕜 p μ` for an `RCLike` field `𝕜`.
 -/
@@ -66,6 +81,15 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory.MemLp
+
+/-- Evaluating the `Lp` class of a function on counting measure at any point returns its
+pointwise value. -/
+@[simp]
+theorem toLp_count_apply {α E : Type*} {_ : MeasurableSpace α}
+    [NormedAddCommGroup E] {p : ℝ≥0∞} {f : α → E} (hf : MemLp f p (Measure.count : Measure α))
+    (x : α) :
+    hf.toLp f x = f x :=
+  Measure.ae_count_iff.mp hf.coeFn_toLp x
 
 variable {α E ι : Type*} {_ : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
   {p : ℝ≥0∞} {s : Finset ι} {f : ι → α → E}
@@ -139,6 +163,23 @@ theorem zero_compLp (f : Lp E p μ) : (0 : E →SL[σ] F).compLp f = 0 := by
   ext1
   filter_upwards [(0 : E →SL[σ] F).coeFn_compLp f, Lp.coeFn_zero F p μ] with x hx h0
   rw [hx, h0, zero_apply, Pi.zero_apply]
+
+/-- Composing the zero `Lp` class with a continuous semilinear map gives zero. -/
+@[simp]
+theorem compLp_zero (L : E →SL[σ] F) : L.compLp (0 : Lp E p μ) = 0 :=
+  map_zero (L.compLpₗ p μ)
+
+/-- Composition with a continuous semilinear map is additive on `Lp` classes. -/
+@[simp]
+theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f + g) = L.compLp f + L.compLp g :=
+  map_add (L.compLpₗ p μ) f g
+
+/-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
+@[simp]
+theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
+    L.compLp (c • f) = σ c • L.compLp f :=
+  map_smulₛₗ (L.compLpₗ p μ) c f
 
 end Apply
 
@@ -286,6 +327,69 @@ instance instUniqueZero {α E : Type*} {_ : MeasurableSpace α} [NormedAddCommGr
     {p : ℝ≥0∞} : Unique (Lp E p (0 : Measure α)) where
   default := 0
   uniq _ := Lp.ext (by rw [Filter.EventuallyEq, ae_zero]; exact Filter.eventually_bot)
+
+end MeasureTheory.Lp
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
+
+/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
+measurable set has finite positive measure. -/
+theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Nontrivial (Lp E p μ) ↔ Nontrivial E ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ := by
+  constructor
+  · intro h
+    refine ⟨?_, ?_⟩
+    · by_contra hE
+      rw [not_nontrivial_iff_subsingleton] at hE
+      obtain ⟨f, g, hfg⟩ := h
+      exact hfg (Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _))
+    obtain ⟨f, hf⟩ := exists_ne (0 : Lp E p μ)
+    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
+      |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
+    exact ⟨s, hs, hμs0.ne', hμs.ne⟩
+  · rintro ⟨_, s, hs, hμs0, hμs⟩
+    obtain ⟨c, hc⟩ := exists_ne (0 : E)
+    refine ⟨indicatorConstLp p hs hμs c, indicatorConstLp p .empty (by simp) c, ?_⟩
+    rwa [Ne, indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
+
+/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
+measurable set of finite measure is null. -/
+theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Subsingleton (Lp E p μ) ↔
+      Subsingleton E ∨ ∀ s, MeasurableSet s → μ s ≠ ∞ → μ s = 0 := by
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp]
+  push Not
+  rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
+  exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
+
+end TauCeti
+
+namespace MeasureTheory.MemLp
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
+
+/-- **Purely infinite sets carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`,
+`0 < p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
+have measure `0` or `∞`. -/
+theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top {f : α → E} (hf : MemLp f p μ)
+    (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
+    (h : ∀ t ⊆ s, MeasurableSet t → μ t = 0 ∨ μ t = ∞) : f =ᵐ[μ.restrict s] 0 := by
+  -- A nonzero `Lᵖ` function on `s` sees a measurable set of finite positive measure in `s`.
+  by_contra hne
+  obtain ⟨t, ht, ht0, htfin⟩ :=
+    ((hf.restrict s).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
+  rw [Measure.restrict_apply ht] at ht0 htfin
+  obtain ⟨u, hut, hu, hμu⟩ := (ht.nullMeasurableSet.inter hs).exists_measurable_subset_ae_eq
+  rw [← measure_congr hμu] at ht0 htfin
+  exact (h u (hut.trans Set.inter_subset_right) hu).elim ht0.ne' htfin.ne
+
+end MeasureTheory.MemLp
+
+namespace MeasureTheory.Lp
 
 section RCLike
 

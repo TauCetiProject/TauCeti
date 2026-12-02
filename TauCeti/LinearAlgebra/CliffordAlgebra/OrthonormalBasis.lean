@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
--- Private: the Clifford multiplication and ordered-product formulas are used only inside proofs.
+-- Private: the Clifford multiplication and ordered-product formulas, and the expansion of a
+-- complex-valued covector in an orthonormal basis, are used only inside proofs.
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
@@ -157,14 +159,11 @@ theorem sum_smul_map_ι_apply_eq_add {W : Type*} [AddCommGroup W] [Module ℂ W]
     [IsScalarTower ℝ ℂ W] (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W) {L : V → ℂ} {g₁ p : V}
     (h₁ : ∀ v, ⟪g₁, v⟫ = (L v).re) (h₂ : ∀ v, ⟪p, v⟫ = (L v).im) (ψ : W) :
     ∑ i, L (b i) • ρ (CliffordAlgebra.ι Q (b i)) ψ =
-      ρ (CliffordAlgebra.ι Q g₁) ψ + Complex.I • ρ (CliffordAlgebra.ι Q p) ψ := by
-  rw [b.map_ι_apply_eq_sum ρ g₁, b.map_ι_apply_eq_sum ρ p, Finset.smul_sum,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [real_inner_comm, h₁, real_inner_comm, h₂, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
-  conv_lhs => rw [← Complex.re_add_im (L (b i))]
-  simp [add_smul, mul_comm]
+      ρ (CliffordAlgebra.ι Q g₁) ψ + Complex.I • ρ (CliffordAlgebra.ι Q p) ψ :=
+  b.sum_smul_apply_eq_add
+    { toFun w := ρ (CliffordAlgebra.ι Q w) ψ
+      map_add' w w' := by simp
+      map_smul' r w := by simp } h₁ h₂
 
 section Module
 

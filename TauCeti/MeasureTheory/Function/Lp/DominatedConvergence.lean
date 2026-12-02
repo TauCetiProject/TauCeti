@@ -10,10 +10,10 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Dominated convergence in `Lᵖ`
@@ -28,19 +28,22 @@ In `Lp`, functions dominated by the norm of their almost everywhere limit conver
 The file also records the reverse Fatou lemma for `Lᵖ` seminorms over sets: the `Lᵖ` seminorms of
 a function over measurable sets `s n` have limit superior at most its `Lᵖ` seminorm over
 `limsup s n`, the set of points lying in infinitely many `s n`.
+The results on `Lᵖ` seminorms over sets only need a topology and an extended norm on the codomain.
 
 ## Main declarations
 
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
+* `TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem`: for a finite exponent, the `Lᵖ`
+  norms of a function over sets that almost every point eventually leaves tend to zero.
 * `TauCeti.tendsto_eLpNorm_restrict_Ioo`: for a finite exponent, the `Lᵖ` norm of a function on
   the unit interval `(t, t + 1)` tends to zero as `t` tends to infinity in either direction.
 * `TauCeti.tendsto_eLpNorm_restrict_closedBall`: for a finite exponent and a measure vanishing on
   points, the `Lᵖ` norm of a function on the closed ball of radius `r` about a point tends to zero
   with `r`.
 * `TauCeti.limsup_eLpNorm_restrict_le`: `limsup ‖g‖_{Lᵖ(s n)} ≤ ‖g‖_{Lᵖ(limsup s n)}` for
-  `0 < p < ∞` when the `s n` lie in a set `t` with `g ∈ Lᵖ(t)`.
+  `p < ∞` when the `s n` lie in a set `t` with `g ∈ Lᵖ(t)`.
 -/
 
 public section
@@ -115,81 +118,103 @@ theorem tendsto_toLp_of_ae_tendsto_of_norm_le {α ι E : Type*} [MeasurableSpace
       gcongr
       exact eNorm_le_iff_norm_le.2 hx
 
+/-- For `0 < q < ∞` and `g ∈ Lᵖ(μ)`, one measurable function `h` with finite integral computes
+every restricted seminorm: `eLpNorm g q (μ.restrict s) = (∫⁻ x in s, h x ∂μ) ^ (1 / q.toReal)`
+for each null measurable set `s`. It is a measurable minorant of `‖g‖ₑ ^ q` with the same set
+integrals, so no measurability or continuity of the extended norm on the codomain is needed. -/
+private theorem exists_measurable_eLpNorm_restrict_eq {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [TopologicalSpace F] [ENorm F] {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ∞)
+    {g : α → F} (hg : MemLp g q μ) :
+    ∃ h : α → ℝ≥0∞, Measurable h ∧ ∫⁻ x, h x ∂μ ≠ ∞ ∧ ∀ s, NullMeasurableSet s μ →
+      eLpNorm g q (μ.restrict s) = (∫⁻ x in s, h x ∂μ) ^ (1 / q.toReal) := by
+  have hfin := (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hg.eLpNorm_lt_top).ne
+  obtain ⟨h, hm, hle, heq⟩ := exists_measurable_le_setLIntegral_eq_of_integrable hfin
+  refine ⟨h, hm, ne_top_of_le_ne_top hfin (lintegral_mono hle), fun s hs ↦ ?_⟩
+  -- `heq` only covers measurable sets, so restrict to the measurable hull `toMeasurable μ s`
+  -- instead, which is almost everywhere equal to `s`.
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hg.aestronglyMeasurable.restrict,
+    ← Measure.restrict_congr_set hs.toMeasurable_ae_eq, heq _ (measurableSet_toMeasurable _ _)]
+
+/-- For a finite exponent `q`, the `Lᵖ` seminorms of `g` over sets `s i` tend to zero along `l`
+when almost every point eventually lies outside the sets `s i`. The sets only need to be null
+measurable eventually along `l`, and `g` may take values in any topological space with an
+extended norm. -/
+theorem tendsto_eLpNorm_restrict_of_ae_eventually_notMem {α ι F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [TopologicalSpace F] [ENorm F] {l : Filter ι} [l.IsCountablyGenerated]
+    {q : ℝ≥0∞} (hq : q ≠ ∞) {g : α → F} (hg : MemLp g q μ) {s : ι → Set α}
+    (hs : ∀ᶠ i in l, NullMeasurableSet (s i) μ) (hout : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∉ s i) :
+    Tendsto (fun i ↦ eLpNorm g q (μ.restrict (s i))) l (𝓝 0) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · exact tendsto_const_nhds.congr fun i ↦
+      (eLpNorm_exponent_zero hg.aestronglyMeasurable.restrict).symm
+  obtain ⟨h, hm, hfin, heq⟩ := exists_measurable_eLpNorm_restrict_eq hq0 hq hg
+  have hlint : Tendsto (fun i ↦ ∫⁻ x, (s i).indicator h x ∂μ) l (𝓝 0) := by
+    simpa only [lintegral_zero] using tendsto_lintegral_filter_of_dominated_convergence'
+      (f := fun _ ↦ 0) h (hs.mono fun i hi ↦ hm.aemeasurable.indicator₀ hi)
+      (.of_forall fun i ↦ .of_forall (Set.indicator_le_self _ _)) hfin
+      (hout.mono fun x hx ↦ tendsto_const_nhds.congr' <|
+        hx.mono fun i hi ↦ (Set.indicator_of_notMem hi _).symm)
+  have hrpow := hlint.ennrpow_const (1 / q.toReal)
+  rw [ENNReal.zero_rpow_of_pos (one_div_pos.2 (ENNReal.toReal_pos hq0 hq))] at hrpow
+  refine hrpow.congr' (hs.mono fun i hi ↦ ?_)
+  dsimp only
+  rw [heq _ hi, lintegral_indicator₀ hi]
+
 /-- For a finite exponent `q`, the `Lᵖ` norm of a function on the unit interval `(t, t + 1)`
 tends to zero as `t` tends to infinity in either direction. -/
-theorem tendsto_eLpNorm_restrict_Ioo {F : Type*} [NormedAddCommGroup F] {μ : Measure ℝ}
+theorem tendsto_eLpNorm_restrict_Ioo {F : Type*} [TopologicalSpace F] [ENorm F] {μ : Measure ℝ}
     {q : ℝ≥0∞} (hq : q ≠ ∞) {g : ℝ → F} (hg : MemLp g q μ) :
-    Tendsto (fun t ↦ eLpNorm g q (μ.restrict (Set.Ioo t (t + 1)))) (cocompact ℝ) (𝓝 0) := by
-  have : (cocompact ℝ).IsCountablyGenerated := by
-    rw [cocompact_eq_atBot_atTop]
-    infer_instance
-  -- Every point `x` leaves `(t, t + 1)` once `t ∉ [x - 1, x]`.
-  have hout (x : ℝ) : ∀ᶠ t in cocompact ℝ, x ∉ Set.Ioo t (t + 1) :=
-    Filter.mem_of_superset (isCompact_Icc (a := x - 1) (b := x)).compl_mem_cocompact
-      fun t ht hx ↦ ht ⟨by linarith [hx.2], hx.1.le⟩
-  have h := tendsto_eLpNorm_sub_of_ae_tendsto (m := μ) (l := cocompact ℝ) (C := 1) hq
-    (f := fun t ↦ (Set.Ioo t (t + 1)).indicator g) (g := 0)
-    (Eventually.of_forall fun t ↦ hg.aestronglyMeasurable.indicator measurableSet_Ioo)
-    hg
-    (Eventually.of_forall fun t ↦ Eventually.of_forall fun x ↦ by
-      rw [Pi.zero_apply, sub_zero, ENNReal.coe_one, one_mul]
-      exact eNorm_indicator_le_eNorm_self _ x)
-    (Eventually.of_forall fun x ↦ tendsto_const_nhds.congr' <|
-      (hout x).mono fun t ht ↦ (Set.indicator_of_notMem ht g).symm)
-  simpa only [sub_zero,
-    eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioo.nullMeasurableSet] using h
+    Tendsto (fun t ↦ eLpNorm g q (μ.restrict (Set.Ioo t (t + 1)))) (cocompact ℝ) (𝓝 0) :=
+  tendsto_eLpNorm_restrict_of_ae_eventually_notMem hq hg
+    (.of_forall fun _ ↦ measurableSet_Ioo.nullMeasurableSet)
+    -- Every point `x` leaves `(t, t + 1)` once `t ∉ [x - 1, x]`.
+    (.of_forall fun x ↦ Filter.mem_of_superset
+      (isCompact_Icc (a := x - 1) (b := x)).compl_mem_cocompact
+      fun t ht hx ↦ ht ⟨by linarith [hx.2], hx.1.le⟩)
 
 /-- For a finite exponent `q` and a measure vanishing on points, the `Lᵖ` norm of a function on the
 closed ball of radius `r` about a point tends to zero as `r → 0`: off the centre, a point leaves
-the ball once `r` is below its distance to the centre, so the cut-off functions tend to zero
-almost everywhere, dominated by the function itself. -/
+the ball once `r` is below its distance to the centre. -/
 theorem tendsto_eLpNorm_restrict_closedBall {α F : Type*} [MetricSpace α] [MeasurableSpace α]
-    [OpensMeasurableSpace α] {μ : Measure α} [NullSingletonClass μ] [NormedAddCommGroup F]
-    {q : ℝ≥0∞} (hq : q ≠ ∞) {g : α → F} (hg : MemLp g q μ) (x : α) :
+    [OpensMeasurableSpace α] {μ : Measure α} [NullSingletonClass μ] [TopologicalSpace F]
+    [ENorm F] {q : ℝ≥0∞} (hq : q ≠ ∞) {g : α → F} (hg : MemLp g q μ) (x : α) :
     Tendsto (fun r ↦ eLpNorm g q (μ.restrict (Metric.closedBall x r))) (𝓝 0) (𝓝 0) := by
+  refine tendsto_eLpNorm_restrict_of_ae_eventually_notMem hq hg
+    (.of_forall fun _ ↦ Metric.isClosed_closedBall.measurableSet.nullMeasurableSet) ?_
   -- almost every point differs from the centre, and leaves the shrinking balls
   have hne : ∀ᵐ y ∂μ, y ≠ x := by
     rw [ae_iff]
     simp
-  have hlim : ∀ᵐ y ∂μ, Tendsto (fun r ↦ (Metric.closedBall x r).indicator g y) (𝓝 0)
-      (𝓝 ((0 : α → F) y)) := by
-    filter_upwards [hne] with y hy
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [gt_mem_nhds (dist_pos.2 hy)] with r hr
-    rw [Set.indicator_of_notMem fun h ↦ not_le.2 hr (Metric.mem_closedBall.1 h), Pi.zero_apply]
-  have h := tendsto_eLpNorm_sub_of_ae_tendsto (m := μ) (l := 𝓝 (0 : ℝ)) (C := 1) hq
-    (f := fun r ↦ (Metric.closedBall x r).indicator g) (g := 0)
-    (Eventually.of_forall fun r ↦
-      hg.aestronglyMeasurable.indicator Metric.isClosed_closedBall.measurableSet)
-    hg
-    (Eventually.of_forall fun r ↦ Eventually.of_forall fun y ↦ by
-      rw [Pi.zero_apply, sub_zero, ENNReal.coe_one, one_mul]
-      exact eNorm_indicator_le_eNorm_self _ y)
-    hlim
-  simpa only [sub_zero, eLpNorm_indicator_eq_eLpNorm_restrict
-    Metric.isClosed_closedBall.measurableSet.nullMeasurableSet] using h
+  filter_upwards [hne] with y hy
+  filter_upwards [gt_mem_nhds (dist_pos.2 hy)] with r hr
+  exact fun h ↦ not_le.2 hr (Metric.mem_closedBall.1 h)
 
-/-- **The reverse Fatou lemma for `Lᵖ` seminorms over sets.** Let `0 < p < ∞`, let the sets `s n`
+/-- **The reverse Fatou lemma for `Lᵖ` seminorms over sets.** Let `p < ∞`, let the sets `s n`
 be measurable and contained in `t`, and let `g ∈ Lᵖ(t)`. Then the limit superior of the `Lᵖ`
 seminorms of `g` over `s n` is at most its `Lᵖ` seminorm over `limsup s n`. -/
 theorem limsup_eLpNorm_restrict_le {α E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup E] {g : α → E} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : p ≠ ∞) {s : ℕ → Set α}
+    [TopologicalSpace E] [ENorm E] {g : α → E} {p : ℝ≥0∞} (hptop : p ≠ ∞) {s : ℕ → Set α}
     {t : Set α} (hg : MemLp g p (μ.restrict t))
     (hs : ∀ n, MeasurableSet (s n)) (hst : ∀ n, s n ⊆ t) :
     limsup (fun n ↦ eLpNorm g p (μ.restrict (s n))) atTop ≤
       eLpNorm g p (μ.restrict (limsup s atTop)) := by
   have hlim : limsup s atTop ⊆ t := fun x hx ↦
     (Filter.mem_limsup_iff_frequently_mem.1 hx).exists.elim fun n hn ↦ hst n hn
-  have heq {u : Set α} (hu : u ⊆ t) : eLpNorm g p (μ.restrict u) =
-      (∫⁻ x in u, ‖g x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop (hg.aestronglyMeasurable.mono_set hu)
-  simp_rw [heq (hst _), heq hlim]
+  rcases eq_or_ne p 0 with rfl | hp0
+  · have h0 : (fun n ↦ eLpNorm g 0 (μ.restrict (s n))) = fun _ ↦ 0 :=
+      funext fun n ↦ eLpNorm_exponent_zero (hg.aestronglyMeasurable.mono_set (hst n))
+    simp [h0]
+  obtain ⟨h, hm, hfin, heq⟩ := exists_measurable_eLpNorm_restrict_eq hp0 hptop hg
+  -- Over a measurable subset of `t`, restricting `μ.restrict t` is restricting `μ`.
+  have heq' {u : Set α} (hu : u ⊆ t) (hum : MeasurableSet u) :
+      eLpNorm g p (μ.restrict u) = (∫⁻ x in u, h x ∂μ) ^ (1 / p.toReal) := by
+    rw [← Measure.restrict_restrict_of_subset hu, heq _ hum.nullMeasurableSet]
+  simp_rw [heq' (hst _) (hs _), heq' hlim (MeasurableSet.measurableSet_limsup hs)]
   have hpos : 0 ≤ 1 / p.toReal := by positivity
   have hmap := (ENNReal.monotone_rpow_of_nonneg hpos).map_limsup_of_continuousAt (F := atTop)
-    (fun n ↦ ∫⁻ x in s n, ‖g x‖ₑ ^ p.toReal ∂μ) ENNReal.continuous_rpow_const.continuousAt
+    (fun n ↦ ∫⁻ x in s n, h x ∂μ) ENNReal.continuous_rpow_const.continuousAt
   rw [Function.comp_def] at hmap
   rw [← hmap]
-  exact ENNReal.rpow_le_rpow (limsup_setLIntegral_le (hg.aestronglyMeasurable.eNorm.pow_const _)
-    hs hst (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hptop hg.eLpNorm_lt_top).ne) hpos
+  exact ENNReal.rpow_le_rpow (limsup_setLIntegral_le hm.aemeasurable hs hst hfin) hpos
 
 end TauCeti

@@ -202,15 +202,17 @@ theorem DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum [CompleteSpace E] {H 
 namespace TauCeti
 
 /-- The Fourier coefficients of the boundary defect `θ ↦ e^{ikθ} conj (T(e^{iθ})) - T(e^{iθ})` of a
-continuous function `T` are `conj (a (k - n)) - a n`, where `a` are the Fourier coefficients of
-`θ ↦ T(e^{iθ})` on `[0, 2π]`. -/
-theorem fourierCoeffOn_circleMap_zpow_mul_conj_sub {T : ℂ → ℂ} (hT : Continuous T) (k n : ℤ) :
+function `T` continuous on the unit circle are `conj (a (k - n)) - a n`, where `a` are the Fourier
+coefficients of `θ ↦ T(e^{iθ})` on `[0, 2π]`. -/
+theorem fourierCoeffOn_circleMap_zpow_mul_conj_sub {T : ℂ → ℂ}
+    (hT : ContinuousOn T (sphere (0 : ℂ) 1)) (k n : ℤ) :
     fourierCoeffOn Real.two_pi_pos
       (fun θ ↦ circleMap 0 1 θ ^ k * conj (T (circleMap 0 1 θ)) - T (circleMap 0 1 θ)) n =
       conj (fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) (k - n)) -
         fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) n := by
   have hTc : Continuous fun x : AddCircle (2 * π) ↦ T (AddCircle.toCircle x) :=
-    continuous_comp_toCircle (hT.comp (continuous_circleMap 0 1))
+    continuous_comp_toCircle
+      (hT.comp_continuous (continuous_circleMap 0 1) (circleMap_mem_sphere 0 zero_le_one))
   have hTc' : Continuous fun x : AddCircle (2 * π) ↦
       fourier k x * conj (T (AddCircle.toCircle x)) :=
     (map_continuous (fourier k)).mul (continuous_conj.comp hTc)

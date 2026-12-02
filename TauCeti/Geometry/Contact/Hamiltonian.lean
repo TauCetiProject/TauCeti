@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Geometry.Contact.Flat
 public import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -47,7 +51,11 @@ Hamiltonian of the Reeb vector field is the constant `1`: more generally `X_c = 
 constant `c` (`TauCeti.SmoothForm.IsContactForm.contactHamiltonianVectorField_const`). The
 contact Hamiltonian vector field of a `C^(n+1)` function is a `C^n` vector field
 (`TauCeti.SmoothForm.IsContactForm.contMDiff_contactHamiltonianVectorField`), as is its Reeb
-derivative `R_α f` (`TauCeti.SmoothForm.IsContactForm.contMDiff_mvfderiv_reebVectorField`).
+derivative `R_α f` (`TauCeti.SmoothForm.IsContactForm.contMDiff_mvfderiv_reebVectorField`). The
+same holds jointly for a jointly `C^(n+1)` family of functions over a parameter manifold, such as a
+time-dependent Hamiltonian
+(`TauCeti.SmoothForm.IsContactForm.contMDiff_contactHamiltonianVectorField_uncurry`,
+`TauCeti.SmoothForm.IsContactForm.contMDiff_mvfderiv_reebVectorField_uncurry`).
 
 Unlike a symplectic Hamiltonian, a contact Hamiltonian need not be conserved: along `X_f` it
 changes by `df(X_f) = (R_α f) f`, so it is conserved exactly where `(R_α f) f = 0`
@@ -66,6 +74,8 @@ contact form, `X_f` vanishes exactly where `f` vanishes and `df` vanishes on `ξ
 * `TauCeti.SmoothForm.IsContactForm.contactHamiltonianVectorField_eq_zero_iff`: the zeros of `X_f`.
 * `TauCeti.SmoothForm.IsContactHamiltonianVectorField.contMDiff`: a contact Hamiltonian vector
   field of a `C^(n+1)` function is `C^n`.
+* `TauCeti.SmoothForm.IsContactForm.contMDiff_contactHamiltonianVectorField_uncurry`: joint
+  regularity of the contact Hamiltonian vector fields of a family of functions.
 * `TauCeti.SmoothForm.IsContactHamiltonianVectorField.mlieDerivForm_eq`: `L_X α = (R_α f) α`.
 * `TauCeti.SmoothForm.IsContactHamiltonianVectorField.mlieBracket_mem_kerDistribution`:
   infinitesimal preservation of the contact distribution.
@@ -570,6 +580,60 @@ theorem mdifferentiable_contactHamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ
       (fun y ↦ (α.contactHamiltonianVectorField f y : TangentBundle I M)) :=
   (hα.contMDiff_contactHamiltonianVectorField (n := 1) (by simp)
     (by norm_num [hf])).mdifferentiable one_ne_zero
+
+/-! ### Families of contact Hamiltonians -/
+
+section Family
+
+open Function
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
+  {n : WithTop ℕ∞} {G : N → M → ℝ}
+
+/-- **The Reeb derivatives of a family of functions.** For a contact form `α` and a family of
+functions `G : N → M → ℝ` which is jointly `C^(n+1)`, the derivatives `(a, x) ↦ (R_α G_a)(x)` of
+its members along the Reeb vector field form a jointly `C^n` function, for `n ≤ ∞`. -/
+theorem contMDiff_mvfderiv_reebVectorField_uncurry (hn : n ≤ ∞)
+    (hG : ContMDiff (J.prod I) 𝓘(ℝ) (n + 1) (uncurry G)) :
+    ContMDiff (J.prod I) 𝓘(ℝ) n
+      fun q : N × M ↦ mvfderiv I (G q.1) q.2 (α.reebVectorField q.2) :=
+  fun q ↦ (hG.contMDiff_totalSpaceMk_mvfderiv_uncurry q).clm_bundle_apply_scalar
+    (((hα.contMDiff_reebVectorField.of_le hn) q.2).comp q contMDiffAt_snd)
+
+/-- **Regularity of families of contact Hamiltonian vector fields.** For a contact form `α` and a
+family of functions `G : N → M → ℝ` which is jointly `C^(n+1)`, the contact Hamiltonian vector
+fields `(a, x) ↦ X_{G_a}(x)` form a jointly `C^n` map into the tangent bundle, for `n ≤ ∞`. For
+`N = ℝ` this is the regularity in time and space of the contact Hamiltonian vector field of a
+time-dependent Hamiltonian. -/
+theorem contMDiff_contactHamiltonianVectorField_uncurry (hn : n ≤ ∞)
+    (hG : ContMDiff (J.prod I) 𝓘(ℝ) (n + 1) (uncurry G)) :
+    ContMDiff (J.prod I) I.tangent n fun q : N × M ↦
+      (⟨q.2, α.contactHamiltonianVectorField (G q.1) q.2⟩ : TangentBundle I M) := by
+  intro q
+  simp only [contactHamiltonianVectorField_def]
+  -- The covector `(G_a + R_α G_a) α - dG_a` is jointly `C^n` along the projection to `M`.
+  have hc : ContMDiffAt (J.prod I) 𝓘(ℝ) n
+      (fun q : N × M ↦ G q.1 q.2 + mvfderiv I (G q.1) q.2 (α.reebVectorField q.2)) q :=
+    ((hG q).of_le le_self_add).add (hα.contMDiff_mvfderiv_reebVectorField_uncurry hn hG q)
+  have hcov : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n (fun q : N × M ↦
+      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun z : M ↦ TangentSpace I z →L[ℝ] ℝ) q.2
+        ((G q.1 q.2 + mvfderiv I (G q.1) q.2 (α.reebVectorField q.2)) •
+            degreeOneEquiv α q.2 - mvfderiv I (G q.1) q.2)) q :=
+    (hc.smul_totalSpace ((((degreeOneEquiv α).contMDiff q.2).of_le hn).comp q
+      contMDiffAt_snd)).sub_sectionAlong
+        (hG.contMDiff_totalSpaceMk_mvfderiv_uncurry q)
+  -- Apply the inverse contact flat map, which is smooth where `α` is contact.
+  have hflat : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞ (fun q : N × M ↦
+      TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) q.2
+        (α.contactFlat q.2)) q :=
+    (contMDiff_contactFlat α q.2).comp q contMDiffAt_snd
+  exact ((ContMDiffAt.clm_bundle_inverse (b := Prod.snd) (ϕ := fun q : N × M ↦ α.contactFlat q.2)
+    hflat (isInvertible_contactFlat_of_isContactFormAt
+      (isContactForm_iff_forall_isContactFormAt.1 hα q.2))).of_le hn).clm_bundle_apply hcov
+
+end Family
 
 /-- **The multiplier of a contact vector field.** For a contact form `α` and a vector field `X`
 differentiable at `x` with `α(X) = f`, if `L_X α = c α` at `x`, then `c = R_α f` at `x`. -/

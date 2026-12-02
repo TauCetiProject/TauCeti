@@ -564,13 +564,13 @@ private theorem exists_adapted_basis {B : LieSubalgebra K L} {ι : Type w₁} [L
       change (bA (toLex (Sum.inl i)) : L) = v i
       simp [bA, f, bV, Basis.span_apply hv i]⟩
 
-/-- The `OrderEmbedding.subtype` form of `Finsupp.mapDomain_subtypeDomain_subtype`: an exponent
+/-- The `OrderEmbedding.subtype` form of `Finsupp.mapDomain_subtypeDomain_eq_self_iff`: an exponent
 vector supported on `s` is the push-forward of its restriction along the inclusion `s ↪o ι`. -/
 private theorem mapDomain_subtypeDomain_orderEmbedding_subtype {ι : Type*} [LinearOrder ι]
     {s : Set ι} {α : ι →₀ ℕ} (hα : ↑α.support ⊆ s) :
     (α.subtypeDomain (· ∈ s)).mapDomain (OrderEmbedding.subtype (· ∈ s)) = α := by
   rw [OrderEmbedding.coe_subtype]
-  exact Finsupp.mapDomain_subtypeDomain_subtype hα
+  exact Finsupp.mapDomain_subtypeDomain_eq_self_iff.2 hα
 
 /-- The complement monomial of the extension by zero of an exponent vector supported on `s` is
 the ordered monomial in `v`, when the basis `bA` of the complement restricts to `v` along the order

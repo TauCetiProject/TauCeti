@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Perfection
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
@@ -48,6 +49,8 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
   `frobeniusModPow`, as divisibility conditions.
 * `TauCeti.frobeniusModPow_injective`: `frobeniusModPow` is injective when `A` is integrally closed
   in an algebra in which `ϖ` is a unit.
+* `TauCeti.frobeniusModPow_surjective_of_isLocalization_atPrime`: surjectivity of
+  `frobeniusModPow` passes to the localization at a prime containing `ϖ`.
 * `TauCeti.surjective_pow_modP_iff`, `TauCeti.surjective_frobenius_modP_iff`: the `p`-th power map
   (Frobenius) on `ModP A p = A ⧸ p` is surjective exactly when every element of `A` is a `p`-th
   power modulo `p`.
@@ -208,6 +211,37 @@ theorem frobeniusModPow_injective {B : Type*} [CommRing B] [Algebra A B]
     Function.Injective (frobeniusModPow p h) :=
   (frobeniusModPow_injective_iff h).mpr fun _ ↦
     (IsIntegrallyClosedIn.pow_dvd_pow_iff (NeZero.ne p) hϖ).mp
+
+/-- Surjectivity of Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` passes to the localization `S` of `A` at a
+prime `𝔮` containing `ϖ`. -/
+theorem frobeniusModPow_surjective_of_isLocalization_atPrime
+    (hsurj : Function.Surjective (frobeniusModPow p h)) {q : Ideal A} [q.IsPrime] (hq : ϖ ∈ q)
+    {S : Type*} [CommRing S] [Algebra A S] [IsLocalization.AtPrime S q]
+    (h' : algebraMap A S ϖ ^ p ∣ (p : S)) : Function.Surjective (frobeniusModPow p h') := by
+  -- If `x ≡ a ^ p` and `s ≡ b ^ p` modulo `ϖ ^ p` with `s ∉ 𝔮`, then `b ∉ 𝔮` and
+  -- `x / s ≡ (a / b) ^ p`.
+  have hp := (Fact.out : p.Prime)
+  have hA := (frobeniusModPow_surjective_iff h).mp hsurj
+  refine (frobeniusModPow_surjective_iff h').mpr fun z ↦ ?_
+  obtain ⟨⟨x, s⟩, hz : z * algebraMap A S s = algebraMap A S x⟩ :=
+    IsLocalization.surj q.primeCompl z
+  obtain ⟨a, c, hc⟩ := hA x
+  obtain ⟨b, d, hd⟩ := hA s
+  have hb : b ∈ q.primeCompl := fun hb ↦ s.property <| by
+    rw [← sub_add_cancel (s : A) (b ^ p), hd]
+    exact q.add_mem (q.mul_mem_right _ (q.pow_mem_of_mem hq p hp.pos))
+      (q.pow_mem_of_mem hb p hp.pos)
+  have hw : (IsLocalization.mk' S a ⟨b, hb⟩ * algebraMap A S b) ^ p = algebraMap A S a ^ p := by
+    rw [IsLocalization.mk'_spec]
+  refine ⟨IsLocalization.mk' S a ⟨b, hb⟩, ?_⟩
+  -- After multiplying by the unit `s * b ^ p`, the difference is `x b ^ p - a ^ p s`.
+  rw [← (IsLocalization.map_units S (s * ⟨b, hb⟩ ^ p)).dvd_mul_right]
+  refine ⟨algebraMap A S c * algebraMap A S b ^ p - algebraMap A S a ^ p * algebraMap A S d, ?_⟩
+  have hc' := congrArg (algebraMap A S) hc
+  have hd' := congrArg (algebraMap A S) hd
+  simp only [map_sub, map_mul, map_pow, Submonoid.coe_mul, SubmonoidClass.coe_pow] at hc' hd' ⊢
+  linear_combination algebraMap A S b ^ p * hz - algebraMap A S s * hw +
+    algebraMap A S b ^ p * hc' - algebraMap A S a ^ p * hd'
 
 omit [Fact p.Prime] in
 variable (A) in

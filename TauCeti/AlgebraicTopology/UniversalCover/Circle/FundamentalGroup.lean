@@ -10,7 +10,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.AddCircle
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.FundamentalGroup.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
@@ -67,6 +67,8 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
 * `AddCircle.zpowers_eq_top_iff_isUnit_windingNumber`,
   `AddCircle.isOfFinOrder_iff_windingNumber_eq_zero`: for a positive period, a loop class generates
   `π₁(AddCircle p, x)` iff its winding number is `±1`, and has finite order iff it is `0`.
+* `AddCircle.windingNumber_mapOfEq_homeomorphAddCircle`: rescaling the period preserves winding
+  numbers.
 * `AddCircle.windingNumberIso_fundamentalGroupMulEquivOfPath`: changing the basepoint along a
   path preserves Mathlib's winding number. This is the circle case of
   `IsAddQuotientCoveringMap.fundamentalGroupEquiv_fundamentalGroupMulEquivOfPath`.
@@ -92,8 +94,9 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
 * `Circle.mem_range_mapOfEq_pow_iff`: its image consists of the classes whose degree is divisible
   by `n`.
 * `Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one`,
-  `Circle.homotopic_trans_of_degree_map_eq`: for a map `d : X → Circle` injective on
-  fundamental groups, the degree of the image of a loop detects generators and conjugate loops.
+  `Circle.fromPath_eq_zpow_of_degree_map_eq_one`, `Circle.homotopic_trans_of_degree_map_eq`: for
+  a map `d : X → Circle` injective on fundamental groups, the degree of the image of a loop detects
+  generators, powers of a generator and conjugate loops.
 
 ## References
 
@@ -384,6 +387,36 @@ theorem windingNumberIso_fundamentalGroupMulEquivOfPath [Fact (0 < p)] {a b : Ad
   rw [hq.fundamentalGroupEquiv_eq _ (hq.isCoveringMap.monodromy (.mk δ) ea),
     hq.fundamentalGroupEquiv_fundamentalGroupMulEquivOfPath]
 
+/-- **Rescaling the circle preserves winding numbers**: the homeomorphism `ℝ ⧸ pℤ ≃ₜ ℝ ⧸ qℤ`,
+`x ↦ x q / p`, of two circles of positive periods induces on fundamental groups a map preserving
+the winding number. -/
+theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] [hq : Fact (0 < q)]
+    {x : AddCircle p} {y : AddCircle q} (h : homeomorphAddCircle p q hp.out.ne' hq.out.ne' x = y)
+    (g : FundamentalGroup (AddCircle p) x) :
+    windingNumber (FundamentalGroup.mapOfEq
+        (homeomorphAddCircle p q hp.out.ne' hq.out.ne' : C(AddCircle p, AddCircle q)) h g) =
+      windingNumber g := by
+  subst h
+  -- A lift `f` of a loop of `ℝ ⧸ pℤ` rescales to the lift `f q / p` of its image, and the winding
+  -- number is the displacement of the lift divided by the period.
+  obtain ⟨γ, rfl⟩ : ∃ γ : Path x x, FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
+    ⟨_, FundamentalGroup.fromPath_mk_out g⟩
+  obtain ⟨e, he⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨f, hf, -⟩ := (isAddQuotientCoveringMap_coe p).isCoveringMap.exists_path_lifts
+    γ.toContinuousMap e (by simpa using he.symm)
+  have h₁ := windingNumber_eq_div γ f hf
+  have h₂ := windingNumber_eq_div (γ.map (homeomorphAddCircle p q hp.out.ne' hq.out.ne').continuous)
+    ⟨fun t ↦ f t * (p⁻¹ * q), by fun_prop⟩ (by
+      funext t
+      simp only [Function.comp_apply, ContinuousMap.coe_mk, Path.map_coe]
+      rw [← homeomorphAddCircle_apply_mk]
+      exact congrArg _ (congrFun hf t))
+  rw [← Int.cast_inj (α := ℝ), FundamentalGroup.mapOfEq_apply]
+  refine (h₂.trans ?_).trans h₁.symm
+  have := hq.out.ne'
+  simp only [ContinuousMap.coe_mk]
+  field_simp
+
 end AddCircle
 
 namespace UnitAddCircle
@@ -521,6 +554,10 @@ theorem fundamentalGroupMulEquiv_expLoop :
 /-- The fundamental group of the circle is torsion-free, being isomorphic to `ℤ`. -/
 instance (x : Circle) : IsMulTorsionFree (FundamentalGroup Circle x) :=
   (fundamentalGroupMulEquiv x).injective.isMulTorsionFree (fundamentalGroupMulEquiv x).toMonoidHom
+
+/-- The fundamental group of the circle is commutative, being isomorphic to `ℤ`. -/
+instance (x : Circle) : IsMulCommutative (FundamentalGroup Circle x) :=
+  (fundamentalGroupMulEquiv x).isMulCommutative.2 inferInstance
 
 /-- **A loop generates `π₁(S¹)` iff its degree is `±1`.** -/
 theorem zpowers_fromPath_eq_top_iff {x : Circle} (γ : Path x x) :
@@ -688,6 +725,19 @@ theorem zpowers_fromPath_eq_top_of_degree_map_eq_one {x : X}
     ⟨(fundamentalGroupMulEquiv _ (FundamentalGroup.map d x g)).toAdd,
       hd ((fundamentalGroupMulEquiv _).injective ?_)⟩
   rw [map_zpow, map_zpow, h, ← ofAdd_zsmul, zsmul_one, Int.cast_id, ofAdd_toAdd]
+
+/-- **A loop is the power of a loop of degree one given by its degree.** If `d : X → Circle`
+induces an injection of fundamental groups at `x`, and the image under `d` of a loop `γ` at `x`
+has degree `1`, then the class of every loop `ℓ` at `x` is the `k`-th power of the class of `γ`,
+where `k` is the degree of the image of `ℓ` under `d`. -/
+theorem fromPath_eq_zpow_of_degree_map_eq_one {x : X}
+    (hd : Function.Injective (FundamentalGroup.map d x)) {γ : Path x x}
+    (hγ : degree (γ.map d.continuous) = 1) (ℓ : Path x x) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk ℓ) =
+      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) ^ degree (ℓ.map d.continuous) := by
+  rw [← hd.eq_iff, ← (fundamentalGroupMulEquiv _).injective.eq_iff, map_zpow, map_zpow,
+    FundamentalGroup.map_fromPath, FundamentalGroup.map_fromPath, fundamentalGroupMulEquiv_fromPath,
+    fundamentalGroupMulEquiv_fromPath, hγ, ← ofAdd_zsmul, smul_eq_mul, mul_one]
 
 /-- **Loops whose images have the same degree are conjugate.** If `d : X → Circle` induces an
 injection of fundamental groups at `x`, and the images under `d` of a loop `γ` at `x` and a loop

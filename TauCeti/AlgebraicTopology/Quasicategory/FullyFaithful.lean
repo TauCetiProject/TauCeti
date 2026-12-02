@@ -98,22 +98,6 @@ namespace rightMappingSpace
 
 open Limits MorphismProperty
 
-/-- For a trivial fibration `p : X ⟶ Y`, the relative slice map
-`X_{/σ} ⟶ X_{/∅} ×_{Y_{/∅}} Y_{/σ ≫ p}` along the empty diagram is a trivial fibration: by the
-universal property of slices, it lifts against `∂Δ[n] ⟶ Δ[n]` because `p` lifts against the
-pushout-join `(∂Δ[n] ⋆ Δ[0]) ∪ Δ[n] ⟶ Δ[n] ⋆ Δ[0]`, a monomorphism. -/
-private lemma rlp_restrictionMap_bot {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
-    (σ : Δ[0] ⟶ X) :
-    (monomorphisms SSet.{u}).rlp
-      (slice.restrictionMap (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι p σ) := by
-  rw [rlp_monomorphisms]
-  rintro _ _ _ ⟨n⟩
-  have := hp _ (monomorphisms.infer_property
-    (Subcomplex.unionJoin ∂Δ[n] (⊥ : (Δ[0] : SSet.{u}).Subcomplex)).ι)
-  exact (slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout ∂Δ[n].ι _ p
-    (Subcomplex.unionJoin.isPushout _ _) (Subcomplex.unionJoin.ι₁_ι _ _)
-    (Subcomplex.unionJoin.ι₂_ι _ _)).2 this σ
-
 -- The inclusion of a right mapping space into its slice, used in the base-change square.
 private noncomputable def fiberToSlice (x y : X _⦋0⦌) :
     (X.rightMappingSpace x y : SSet.{u}) ⟶ slice (yonedaEquiv.symm y) :=
@@ -209,7 +193,8 @@ private lemma isPullback_map (p : X ⟶ Y) (x y : X _⦋0⦌) :
 monomorphisms since the pushout-joins of monomorphisms with `∅ ⟶ Δ[0]` are monomorphisms. -/
 theorem rlp_map {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p) (x y : X _⦋0⦌) :
     (monomorphisms SSet.{u}).rlp (map x y p) :=
-  MorphismProperty.of_isPullback (isPullback_map p x y) (rlp_restrictionMap_bot hp _)
+  MorphismProperty.of_isPullback (isPullback_map p x y)
+    (slice.rlp_restrictionMap_of_rlp_monomorphisms ⊥ hp _)
 
 end rightMappingSpace
 

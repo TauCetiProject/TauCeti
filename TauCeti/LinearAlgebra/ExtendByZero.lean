@@ -16,7 +16,8 @@ to the `i`-th coordinate. Along `Fin.castSucc` it views `M^N` as the coordinate 
 `M^(N + 1)` with vanishing last coordinate, `v ↦ Fin.snoc v 0`, and `Fin.init` inverts it.
 Along `Fin.succ` it is the coordinate shift `e_i ↦ e_(i + 1)`, which together with the first
 basis vector `e₀ = Pi.single 0 1` splits `R^(N + 1)`: every vector is its first coordinate times
-`e₀` plus the shift of its tail.
+`e₀` plus the shift of its tail. Along the inclusion `Subtype.val` of a set `s`, the extension of
+the restriction of a function `v` to `s` agrees with `v` on `s`.
 -/
 
 public section
@@ -35,6 +36,11 @@ theorem linearMap_apply_of_injective {ι κ : Type*} {e : ι → κ} (he : Injec
 theorem linearMap_apply_of_notMem_range {ι κ : Type*} {e : ι → κ} (v : ι → M)
     {j : κ} (hj : j ∉ Set.range e) : linearMap R M e v j = 0 :=
   Function.extend_apply' v (0 : κ → M) j hj
+
+/-- Extension by zero from a set `s` of the restriction of `v` to `s` agrees with `v` on `s`. -/
+theorem linearMap_val_apply_of_domRestrict_eq {α : Type*} {s : Set α} {g : s → M} {v : α → M}
+    (hv : s.domRestrict v = g) {a : α} (ha : a ∈ s) : linearMap R M Subtype.val g a = v a := by
+  rw [linearMap_apply, Function.extend_val_apply ha, ← hv, Set.domRestrict_apply]
 
 /-- Extension by zero along an injective index map sends the basis vector at `i` to the basis
 vector at `e i`. -/

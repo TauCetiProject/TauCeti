@@ -28,6 +28,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
 
 * `TauCeti.axisRotationGroup`: the rotations of `ℝ³` fixing `e₀`, a copy of `SO(2)`.
 * `TauCeti.axisRotationAngle`: the angle `SO(2) → U(1)` of a rotation about the first axis.
+* `TauCeti.axisPlaneInclusion`: the plane `⟨e₁, e₂⟩` as the complex line `ℂ`,
+  `w ↦ Re w e₁ + Im w e₂`.
 
 ## Main results
 
@@ -35,6 +37,9 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
   `TauCeti.axisRotation_apply_two`: a rotation about the first axis fixes the `e₀`-coordinate and
   turns the `e₁`- and `e₂`-coordinates by its angle.
 * `TauCeti.continuous_axisRotationAngle`: the angle is continuous.
+* `TauCeti.range_axisPlaneInclusion`, `TauCeti.axisRotation_axisPlaneInclusion`: the image of
+  `axisPlaneInclusion` is the plane orthogonal to `e₀`, on which a rotation about the first axis
+  is multiplication by its angle.
 -/
 
 public section
@@ -219,5 +224,75 @@ theorem continuous_axisRotationAngle : Continuous axisRotationAngle := by
     (Complex.equivRealProdCLM.symm.continuous.comp (hre.prodMk him)).congr fun g ↦
       Complex.ext (by simp) (by simp)
   exact continuous_induced_rng.2 hc
+
+/-! ### The plane orthogonal to the axis as a complex line -/
+
+/-- **The plane `⟨e₁, e₂⟩` as a complex line**: the real linear inclusion `ℂ → ℝ³`,
+`w ↦ Re w e₁ + Im w e₂`. Its image is the plane orthogonal to `e₀`
+(`TauCeti.range_axisPlaneInclusion`), and a rotation about the first axis acts on it as
+multiplication by its angle (`TauCeti.axisRotation_axisPlaneInclusion`). -/
+def axisPlaneInclusion : ℂ →L[ℝ] ℝ³ :=
+  Complex.reCLM.smulRight (EuclideanSpace.single 1 1) +
+    Complex.imCLM.smulRight (EuclideanSpace.single 2 1)
+
+/-- The `e₀`-coordinate of `axisPlaneInclusion w` vanishes. -/
+@[simp]
+theorem axisPlaneInclusion_apply_zero (w : ℂ) : axisPlaneInclusion w 0 = 0 := by
+  simp [axisPlaneInclusion]
+
+/-- The `e₁`-coordinate of `axisPlaneInclusion w` is `Re w`. -/
+@[simp]
+theorem axisPlaneInclusion_apply_one (w : ℂ) : axisPlaneInclusion w 1 = w.re := by
+  simp [axisPlaneInclusion]
+
+/-- The `e₂`-coordinate of `axisPlaneInclusion w` is `Im w`. -/
+@[simp]
+theorem axisPlaneInclusion_apply_two (w : ℂ) : axisPlaneInclusion w 2 = w.im := by
+  simp [axisPlaneInclusion]
+
+/-- `axisPlaneInclusion` sends `1` to `e₁`. -/
+@[simp]
+theorem axisPlaneInclusion_one : axisPlaneInclusion 1 = EuclideanSpace.single 1 1 := by
+  simp [axisPlaneInclusion]
+
+/-- `axisPlaneInclusion` sends `i` to `e₂`. -/
+@[simp]
+theorem axisPlaneInclusion_I : axisPlaneInclusion Complex.I = EuclideanSpace.single 2 1 := by
+  simp [axisPlaneInclusion]
+
+/-- A vector of `ℝ³` with vanishing `e₀`-coordinate is `axisPlaneInclusion` of its `e₁`- and
+`e₂`-coordinates. -/
+theorem axisPlaneInclusion_eq_of_apply_zero {v : ℝ³} (hv : v 0 = 0) :
+    axisPlaneInclusion ⟨v 1, v 2⟩ = v := by
+  ext i
+  fin_cases i <;> simp [hv]
+
+/-- `axisPlaneInclusion` is injective. -/
+theorem axisPlaneInclusion_injective : Function.Injective axisPlaneInclusion :=
+  fun w w' h ↦ Complex.ext
+    (by simpa using congrArg (fun v : ℝ³ ↦ v 1) h) (by simpa using congrArg (fun v : ℝ³ ↦ v 2) h)
+
+/-- **The image of `axisPlaneInclusion` is the plane orthogonal to the first axis.** -/
+theorem range_axisPlaneInclusion :
+    LinearMap.range (axisPlaneInclusion : ℂ →ₗ[ℝ] ℝ³) =
+      (ℝ ∙ EuclideanSpace.single (0 : Fin 3) (1 : ℝ))ᗮ := by
+  ext v
+  rw [LinearMap.mem_range, Submodule.mem_orthogonal_singleton_iff_inner_right,
+    EuclideanSpace.inner_single_left]
+  simp only [map_one, one_mul, ContinuousLinearMap.coe_coe]
+  refine ⟨?_, fun hv ↦ ⟨_, axisPlaneInclusion_eq_of_apply_zero (by simpa using hv)⟩⟩
+  rintro ⟨w, rfl⟩
+  simp
+
+/-- **A rotation about the first axis turns the plane `⟨e₁, e₂⟩` by its angle**: on the image of
+`axisPlaneInclusion` it is multiplication by `axisRotationAngle g`. -/
+theorem axisRotation_axisPlaneInclusion (g : axisRotationGroup) (w : ℂ) :
+    (g : ℝ³ →L[ℝ] ℝ³) (axisPlaneInclusion w) = axisPlaneInclusion (axisRotationAngle g * w) := by
+  ext i
+  fin_cases i
+  · simp
+  · simp [axisRotation_apply_one]
+  · simp [axisRotation_apply_two]
+    ring
 
 end TauCeti

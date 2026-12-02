@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
+public import TauCeti.Algebra.LieRinehartAlgebra.Cohomology
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
 public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
@@ -226,7 +227,6 @@ private theorem toLieCochain_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ 
 
 /-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.lieDeriv` with
 the Lie-algebra action `⁅·, ·⁆` on `ℝ`-multilinear Lie-algebra cochains. -/
-@[simp]
 theorem restrictScalars_cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
     (A.cochainEquiv k (A.lieDeriv k a φ)).restrictScalars ℝ =
       ⁅A.sectionsEquiv.symm a, (A.cochainEquiv k φ).restrictScalars ℝ⁆ := by
@@ -324,7 +324,6 @@ def extDeriv (k : ℕ) : Ω[k] →ₗ[ℝ] Ω[k + 1] where
 
 /-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.extDeriv` with
 the Lie-algebra Chevalley–Eilenberg differential `LieModule.Cohomology.d`. -/
-@[simp]
 theorem restrictScalars_cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
     (A.cochainEquiv (k + 1) (A.extDeriv k φ)).restrictScalars ℝ =
       LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k
@@ -335,7 +334,7 @@ theorem restrictScalars_cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
 private theorem toLieCochain_extDeriv (k : ℕ) (φ : Ω[k]) :
     A.toLieCochain (k + 1) (A.extDeriv k φ) =
       LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k φ) := by
-  simp [toLieCochain_def]
+  simp [toLieCochain_def, restrictScalars_cochainEquiv_extDeriv]
 
 /-- `A.extDeriv` commutes with degree transport. -/
 theorem extDeriv_cast {k l : ℕ} (h : k = l) (φ : Ω[k]) :
@@ -763,6 +762,100 @@ theorem extDeriv_smul_apply {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) (x
           (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
   simpa [-LinearEquiv.cast_apply, ContMDiffSection.cast_apply] using
     congr($(A.extDeriv_smul f φ) x v)
+
+/-- `A.cochainEquiv` intertwines `A.lieDeriv` with `LieRinehartAlgebra.Cohomology.lieDeriv` on the
+Lie–Rinehart algebra `A.Sections`. -/
+@[simp]
+theorem cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.cochainEquiv k (A.lieDeriv k a φ) =
+      LieRinehartAlgebra.Cohomology.lieDeriv ℝ (A.sectionsEquiv.symm a) (A.cochainEquiv k φ) :=
+  AlternatingMap.restrictScalars_injective ℝ <| by
+    simp only [A.restrictScalars_cochainEquiv_lieDeriv,
+      LieRinehartAlgebra.Cohomology.restrictScalars_lieDeriv]
+
+/-- `A.cochainEquiv` intertwines `A.extDeriv` with `LieRinehartAlgebra.Cohomology.d` on the
+Lie–Rinehart algebra `A.Sections`. -/
+@[simp]
+theorem cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
+    A.cochainEquiv (k + 1) (A.extDeriv k φ) =
+      LieRinehartAlgebra.Cohomology.d ℝ C^∞⟮I, M; ℝ⟯ A.Sections k (A.cochainEquiv k φ) :=
+  AlternatingMap.restrictScalars_injective ℝ <| by
+    simp only [A.restrictScalars_cochainEquiv_extDeriv,
+      LieRinehartAlgebra.Cohomology.restrictScalars_d]
+
+/-- The Chevalley–Eilenberg cochain complex `A.cochainComplex` of a Lie algebroid `A` is
+canonically isomorphic to the Lie–Rinehart cochain complex of `(ℝ, C^∞⟮I, M; ℝ⟯, A.Sections)`. -/
+def lieRinehartCochainComplexIso :
+    A.cochainComplex ≅
+      LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun k ↦ A.cochainComplexXIso k ≪≫
+      ((A.cochainEquiv k).restrictScalars ℝ).toModuleIso ≪≫
+      (LieRinehartAlgebra.Cohomology.cochainComplexXIso ℝ C^∞⟮I, M; ℝ⟯ A.Sections k).symm) <| by
+    rintro k _ rfl
+    have hcomm :
+        ((A.cochainEquiv k).restrictScalars ℝ).toModuleIso.hom ≫
+            ModuleCat.ofHom (LieRinehartAlgebra.Cohomology.d ℝ C^∞⟮I, M; ℝ⟯ A.Sections k) =
+          ModuleCat.ofHom (A.extDeriv k) ≫
+            ((A.cochainEquiv (k + 1)).restrictScalars ℝ).toModuleIso.hom := by
+      ext φ : 2
+      exact (A.cochainEquiv_extDeriv k φ).symm
+    rw [(Iso.eq_comp_inv _).mpr (LieRinehartAlgebra.Cohomology.cochainComplex_d_succ ℝ
+        C^∞⟮I, M; ℝ⟯ A.Sections k),
+      (Iso.eq_comp_inv _).mpr (A.cochainComplex_d_succ k)]
+    simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm]
+
+/-- On degree-`k` components, `A.lieRinehartCochainComplexIso.hom.f k` applies `A.cochainEquiv k`
+between `cochainComplexXIso` and `LieRinehartAlgebra.Cohomology.cochainComplexXIso`. -/
+@[simp]
+theorem lieRinehartCochainComplexIso_hom_f_apply (k : ℕ) (φ : A.cochainComplex.X k) :
+    A.lieRinehartCochainComplexIso.hom.f k φ =
+      (LieRinehartAlgebra.Cohomology.cochainComplexXIso ℝ C^∞⟮I, M; ℝ⟯ A.Sections k).inv
+        (A.cochainEquiv k ((A.cochainComplexXIso k).hom φ)) := by
+  simp [lieRinehartCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f]
+
+/-- On degree-`k` components, `A.lieRinehartCochainComplexIso.inv.f k` applies
+`(A.cochainEquiv k).symm` between `LieRinehartAlgebra.Cohomology.cochainComplexXIso` and
+`cochainComplexXIso`. -/
+@[simp]
+theorem lieRinehartCochainComplexIso_inv_f_apply (k : ℕ)
+    (η : (LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).X k) :
+    A.lieRinehartCochainComplexIso.inv.f k η =
+      (A.cochainComplexXIso k).inv
+        ((A.cochainEquiv k).symm
+          ((LieRinehartAlgebra.Cohomology.cochainComplexXIso ℝ C^∞⟮I, M; ℝ⟯
+            A.Sections k).hom η)) := by
+  simp [lieRinehartCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_inv_f]
+
+/-- The `k`-th Lie algebroid cohomology `A.cohomology k` is canonically isomorphic to the `k`-th
+Lie–Rinehart cohomology of `(ℝ, C^∞⟮I, M; ℝ⟯, A.Sections)`. -/
+def lieRinehartCohomologyIso (k : ℕ) :
+    A.cohomology k ≅ LieRinehartAlgebra.Cohomology.cohomology ℝ C^∞⟮I, M; ℝ⟯ A.Sections k :=
+  (HomologicalComplex.homologyFunctor _ _ k).mapIso A.lieRinehartCochainComplexIso
+
+/-- `A.lieRinehartCohomologyIso k` sends the cohomology class of a cycle `z` to the cohomology
+class of `cyclesMap A.lieRinehartCochainComplexIso.hom k z`. -/
+@[simp]
+theorem lieRinehartCohomologyIso_hom_homologyπ (k : ℕ) (z : A.cochainComplex.cycles k) :
+    (A.lieRinehartCohomologyIso k).hom (A.cochainComplex.homologyπ k z) =
+      (LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).homologyπ k
+        (HomologicalComplex.cyclesMap A.lieRinehartCochainComplexIso.hom k z) := by
+  rw [lieRinehartCohomologyIso, Functor.mapIso_hom, HomologicalComplex.homologyFunctor_map,
+    ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
+    ConcreteCategory.comp_apply]
+
+/-- The inverse of `A.lieRinehartCohomologyIso k` sends the cohomology class of a cycle `z` to the
+cohomology class of `cyclesMap A.lieRinehartCochainComplexIso.inv k z`. -/
+@[simp]
+theorem lieRinehartCohomologyIso_inv_homologyπ (k : ℕ)
+    (z : (LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).cycles k) :
+    (A.lieRinehartCohomologyIso k).inv
+        ((LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).homologyπ k z) =
+      A.cochainComplex.homologyπ k
+        (HomologicalComplex.cyclesMap A.lieRinehartCochainComplexIso.inv k z) := by
+  rw [lieRinehartCohomologyIso, Functor.mapIso_inv, HomologicalComplex.homologyFunctor_map,
+    ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
+    ConcreteCategory.comp_apply]
 
 end General
 

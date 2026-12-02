@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Addition
 
 /-!
 # Reduced sigma functions of complex lattices
@@ -16,6 +18,15 @@ where `s₂` removes the complex-linear part of the quasi-period map. Its transf
 involves only the Hermitian form `π conj(l) z / area(ℂ/Λ)` and a sign that is `1` exactly
 on `2Λ` and `-1` otherwise. It is entire, odd, has derivative one at zero, and has simple
 zeros exactly on the lattice. Both the correction and the function depend only on the lattice.
+
+In the language of Appell–Humbert data, reduced sigma is a theta function of degree one for the
+datum `(H, ε)` of the lattice (`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`); it is the
+sigma function `σ_Λ` of the lattice, the only such theta function with derivative `1` at `0`
+(proved in the file `TauCeti/Analysis/Complex/AppellHumbert/LatticeSigma.lean`). From the
+formulas for the Weierstrass product it inherits the addition formula
+`σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`
+(`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`) and the duplication formula
+`σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`).
 
 ## References
 
@@ -146,5 +157,60 @@ theorem analyticOrderAt_reducedSigma_coe (l : L.lattice) :
   rw [reducedSigma_eq_mul, analyticOrderAt_mul he (L.differentiable_weierstrassSigma.analyticAt l),
     he.analyticOrderAt_eq_zero.mpr (exp_ne_zero _), L.analyticOrderAt_weierstrassSigma_coe,
     zero_add]
+
+/-! ### Reduced sigma as a theta function; addition and duplication -/
+
+/-- **Reduced sigma is a theta function of degree one for the sign `ε`**: it lies in the theta
+space of the Appell–Humbert datum `(H, ε)` of the lattice (`ZLattice.sigmaSignData`), whose factor
+of automorphy is `ε (l) exp (π (z conj(l) + |l|² / 2) / A)`. This is the transformation law
+`PeriodPair.reducedSigma_add_coe` in the language of Appell–Humbert data. -/
+theorem reducedSigma_mem_thetaSpace_sigmaSignData :
+    L.reducedSigma ∈ (ZLattice.sigmaSignData L.lattice).thetaSpace := by
+  refine (TauCeti.AppellHumbertData.mem_thetaSpace_iff _).mpr
+    ⟨L.differentiable_reducedSigma, fun l z ↦ ?_⟩
+  have h_exp : exp ((Real.pi / ZLattice.covolume L.lattice : ℝ) * conj (l : ℂ) * (z + l / 2)) =
+      exp (Real.pi * (z * conj (l : ℂ) + ‖(l : ℂ)‖ ^ 2 / 2) / ZLattice.covolume L.lattice) := by
+    rw [← mul_conj']
+    congr 1
+    push_cast
+    ring
+  rw [ZLattice.factor_sigmaSignData, ← h_exp]
+  by_cases hl : (l : ℂ) / 2 ∈ L.lattice
+  · simp [L.reducedSigma_add_coe_of_div_two_mem z hl, ZLattice.sigmaSign_of_div_two_mem hl]
+  · simp [L.reducedSigma_add_coe_of_div_two_notMem z hl, ZLattice.sigmaSign_of_div_two_notMem hl]
+
+/-- **The addition formula of reduced sigma**: for `u, v ∉ Λ`,
+`σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`. The Gaussian factors on both sides are
+`exp (-s₂ (u² + v²))`, so this is `PeriodPair.weierstrassSigma_add_mul_weierstrassSigma_sub`. -/
+theorem reducedSigma_add_mul_reducedSigma_sub {u v : ℂ} (hu : u ∉ L.lattice)
+    (hv : v ∉ L.lattice) :
+    L.reducedSigma (u + v) * L.reducedSigma (u - v) =
+      (℘[L] v - ℘[L] u) * L.reducedSigma u ^ 2 * L.reducedSigma v ^ 2 := by
+  have he : exp (-(L.sigmaCorrection * (u + v) ^ 2 / 2)) *
+      exp (-(L.sigmaCorrection * (u - v) ^ 2 / 2)) =
+      exp (-(L.sigmaCorrection * u ^ 2 / 2)) ^ 2 * exp (-(L.sigmaCorrection * v ^ 2 / 2)) ^ 2 := by
+    rw [← exp_add, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
+    congr 1
+    push_cast
+    ring
+  simp only [reducedSigma_def]
+  linear_combination L.weierstrassSigma (u + v) * L.weierstrassSigma (u - v) * he +
+    exp (-(L.sigmaCorrection * u ^ 2 / 2)) ^ 2 * exp (-(L.sigmaCorrection * v ^ 2 / 2)) ^ 2 *
+      L.weierstrassSigma_add_mul_weierstrassSigma_sub hu hv
+
+/-- **The duplication formula of reduced sigma**: `σ(2 z) = -℘′(z) σ(z)⁴` for every `z`. The
+Gaussian factors on both sides are `exp (-2 s₂ z²)`, so this is
+`PeriodPair.weierstrassSigma_two_mul`. -/
+theorem reducedSigma_two_mul (z : ℂ) :
+    L.reducedSigma (2 * z) = -℘'[L] z * L.reducedSigma z ^ 4 := by
+  have he : exp (-(L.sigmaCorrection * (2 * z) ^ 2 / 2)) =
+      exp (-(L.sigmaCorrection * z ^ 2 / 2)) ^ 4 := by
+    rw [← exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  simp only [reducedSigma_def]
+  linear_combination L.weierstrassSigma (2 * z) * he +
+    exp (-(L.sigmaCorrection * z ^ 2 / 2)) ^ 4 * L.weierstrassSigma_two_mul z
 
 end PeriodPair

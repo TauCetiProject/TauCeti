@@ -39,7 +39,10 @@ projectivity, provided the cokernel of `H_d(X, B) ⟶ H_d(X, A)` has projective 
 one, for instance over hereditary coefficient categories
 (`TopTriple.projective_singularHomology_totalPair`). When morphisms into `Hₙ(X, B)` and
 `Hₙ₊₁(X, B)` split `H_*(X, B) ⟶ H_*(X, A)` up to isomorphism, the triple sequence splits as a
-binary biproduct (`TopTriple.isIso_biprod_desc_singularHomology`).
+binary biproduct (`TopTriple.isIso_biprod_desc_singularHomology`). For nested subspaces
+`s ⊆ s' ⊆ t ⊆ r`, the connecting morphisms of the triples `(r, t, s)` and `(r, t, s')` differ by the
+map `H(t, s) ⟶ H(t, s')`
+(`TopTriple.singularHomologyδ_comp_singularHomologyMap_totalToOuter`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -346,6 +349,29 @@ lemma singularHomologyδ_naturality {T T' : TopTriple.{w}} (φ : T ⟶ T') (R : 
     (singularChainComplexShortComplexMap φ R)
     (T.shortExact_singularChainComplexShortComplex R)
     (T'.shortExact_singularChainComplexShortComplex R) n m (by simpa)
+
+/-- **Enlarging the smallest subspace of a triple.** For nested subspaces `s ⊆ s' ⊆ t ⊆ r`, the
+connecting morphism `Hₙ(r, t) ⟶ Hₘ(t, s)` of the triple `(r, t, s)`, followed by the map
+`Hₘ(t, s) ⟶ Hₘ(t, s')` induced by the identity of `t`, is the connecting morphism of the triple
+`(r, t, s')`. Both are the connecting morphism of the pair `(r, t)` followed by the map from the
+homology of `t`. -/
+@[reassoc]
+lemma singularHomologyδ_comp_singularHomologyMap_totalToOuter {X : TopCat.{w}}
+    {s s' t r : Set X} (hss' : s ⊆ s') (hs't : s' ⊆ t) (htr : t ⊆ r) (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    (ofInclusions (hss'.trans hs't) htr).singularHomologyδ R n m h ≫
+        TopPair.singularHomologyMap (totalToOuter.app (ofInclusions hss' hs't)) R m =
+      (ofInclusions hs't htr).singularHomologyδ R n m h := by
+  have hπ := TopPair.singularHomologyπ_naturality (R := R)
+    (f := totalToOuter.app (ofInclusions hss' hs't)) (n := m)
+  rw [totalToOuter_app_fst] at hπ
+  rw [singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h,
+    singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h]
+  -- The homology of `t` is the target of `δ` and the source of `π` only up to unfolding, so the
+  -- composite is reassociated as a term.
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hπ.symm.trans ((congrArg (· ≫ _)
+    ((congrArg (SSet.homologyMap · R m) (TopCat.toSSet.map_id _)).trans
+      (SSet.homologyMap_id _ R m))).trans (Category.id_comp _))))
 
 /-- **Projectivity of relative homology glues across a triple**: in degree `d`, if the
 connecting morphism `H_{d+1}(X, A) ⟶ H_d(A, B)` vanishes (for instance when `H_{d+1}(X, A) = 0`),

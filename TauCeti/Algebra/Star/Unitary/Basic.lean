@@ -26,7 +26,9 @@ For a subgroup `H` of the units `Mˣ` of a star monoid `M`, the unitary part `H.
 subgroup of `unitary M` consisting of the unitary elements whose unit lies in `H`. For a subgroup
 `H` of `GL(n, 𝕜)` this is `K_H = H ∩ U(n)` viewed inside the unitary group, the compact factor of
 the Cartan decomposition of `H`. The same elements also form the subgroup
-`(unitarySubgroup Mˣ).subgroupOf H` of `H`, and both have the same image in `Mˣ`.
+`(unitarySubgroup Mˣ).subgroupOf H` of `H`, and both have the same image in `Mˣ`; the two are
+isomorphic. For a subgroup `H` of a star group stable under `star`, `g ↦ (star g)⁻¹` restricts to
+an involutive automorphism of `H` whose fixed points are the unitary elements of `H`.
 
 ## Main definitions and results
 
@@ -44,12 +46,19 @@ the Cartan decomposition of `H`. The same elements also form the subgroup
   for a homomorphism `φ` each of whose values commutes with the adjoint of every value.
 * `Units.mem_unitary_iff_star_eq_inv`: a unit `u` is unitary if and only if `star u = u⁻¹`
   in `R`.
+* `TauCeti.starInv`: the involutive automorphism `g ↦ (star g)⁻¹` of a star group, whose fixed
+  points are the unitary subgroup (`TauCeti.mem_unitarySubgroup_iff_starInv_eq`).
 * `Subgroup.unitaryInfEquiv`: the unitary elements of a subgroup `H` of `Mˣ` are the unitary
   elements of `M` whose unit lies in `H`.
 * `Subgroup.unitaryPart`: the unitary part of a subgroup of units, with `Subgroup.mem_unitaryPart`
   and `Subgroup.coe_unitaryPart`.
 * `Subgroup.map_subtype_unitarySubgroup_subgroupOf`: the unitary part of `H` and the unitary
   elements of `H` have the same image in `Mˣ`.
+* `Subgroup.unitarySubgroupSubgroupOfEquiv`: the unitary elements of `H`, a subgroup of `H`, are
+  isomorphic to the unitary part of `H`, keeping the underlying elements.
+* `Subgroup.restrictStarInv`: the involutive automorphism `h ↦ (star h)⁻¹` of a subgroup `H`
+  stable under `star`, whose fixed points are the unitary elements of `H`
+  (`Subgroup.restrictStarInv_eq_self_iff`).
 -/
 
 public section
@@ -162,6 +171,47 @@ theorem coe_unitarySubgroupUnitsEquiv_symm_apply {M : Type*} [Monoid M] [StarMul
   exact (val_unitarySubgroupUnitsEquiv_symm_apply_coe u).trans
     (Unitary.val_toUnits_apply u).symm
 
+section StarInv
+
+variable (G : Type*) [Group G] [StarMul G]
+
+/-- The involutive automorphism `g ↦ (star g)⁻¹` of a star group, such as the Cartan involution
+`g ↦ (gᴴ)⁻¹` of `GL n 𝕜`. -/
+def starInv : G ≃* G where
+  toFun g := (star g)⁻¹
+  invFun g := (star g)⁻¹
+  left_inv g := by simp only [star_inv, star_star, inv_inv]
+  right_inv g := by simp only [star_inv, star_star, inv_inv]
+  map_mul' g h := by rw [star_mul, mul_inv_rev]
+
+variable {G}
+
+/-- `TauCeti.starInv` sends `g` to `(star g)⁻¹`. -/
+@[simp]
+theorem starInv_apply (g : G) : starInv G g = (star g)⁻¹ :=
+  (rfl)
+
+/-- `TauCeti.starInv` is its own inverse. -/
+@[simp]
+theorem starInv_symm : (starInv G).symm = starInv G :=
+  (rfl)
+
+/-- `TauCeti.starInv` is involutive. -/
+theorem starInv_starInv (g : G) : starInv G (starInv G g) = g :=
+  (starInv G).symm_apply_apply g
+
+/-- The fixed points of `g ↦ (star g)⁻¹` are the unitary elements. -/
+theorem mem_unitarySubgroup_iff_starInv_eq (g : G) :
+    g ∈ unitarySubgroup G ↔ starInv G g = g := by
+  rw [starInv_apply, mem_unitarySubgroup_iff, Unitary.mem_iff, inv_eq_iff_eq_inv]
+  constructor
+  · rintro ⟨h, -⟩
+    exact eq_inv_of_mul_eq_one_left h
+  · intro h
+    exact ⟨by rw [h, inv_mul_cancel], by rw [h, mul_inv_cancel]⟩
+
+end StarInv
+
 end TauCeti
 
 namespace Subgroup
@@ -227,6 +277,79 @@ theorem map_subtype_unitarySubgroup_subgroupOf :
   · rintro ⟨k, hk, rfl⟩
     rw [← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply]
     exact ⟨SetLike.coe_mem _, (TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply k).symm ▸ hk⟩
+
+variable (H) in
+/-- The unitary elements of `H`, a subgroup `(unitarySubgroup Mˣ).subgroupOf H` of `H`, are
+isomorphic to the unitary part of `H`, a subgroup of `unitary M`, keeping the underlying elements
+of `M`. -/
+def unitarySubgroupSubgroupOfEquiv : (unitarySubgroup Mˣ).subgroupOf H ≃* H.unitaryPart where
+  toFun k := ⟨unitarySubgroupUnitsEquiv ⟨k, mem_subgroupOf.1 k.property⟩, by
+    rw [mem_unitaryPart, ← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply,
+      MulEquiv.symm_apply_apply]
+    exact (k : H).property⟩
+  invFun u := ⟨⟨Unitary.toUnits u, mem_unitaryPart.1 u.property⟩, mem_subgroupOf.2 <| by
+    rw [Subgroup.coe_mk, ← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply]
+    exact (unitarySubgroupUnitsEquiv.symm (u : unitary M)).property⟩
+  left_inv k := by
+    ext
+    simp
+  right_inv u := by
+    ext
+    simp
+  map_mul' k l := by
+    ext
+    simp
+
+/-- `unitarySubgroupSubgroupOfEquiv` keeps the underlying element of `M`. -/
+@[simp]
+theorem coe_unitarySubgroupSubgroupOfEquiv_apply (k : (unitarySubgroup Mˣ).subgroupOf H) :
+    ((H.unitarySubgroupSubgroupOfEquiv k : unitary M) : M) = (((k : H) : Mˣ) : M) :=
+  (rfl)
+
+/-- The inverse of `unitarySubgroupSubgroupOfEquiv` is the canonical unitary inclusion. -/
+@[simp]
+theorem coe_unitarySubgroupSubgroupOfEquiv_symm_apply (u : H.unitaryPart) :
+    ((H.unitarySubgroupSubgroupOfEquiv.symm u : H) : Mˣ) = Unitary.toUnits (u : unitary M) :=
+  (rfl)
+
+section StarInv
+
+variable {G : Type*} [Group G] [StarMul G] (H : Subgroup G) (hstar : ∀ g ∈ H, star g ∈ H)
+
+/-- The involutive automorphism `h ↦ (star h)⁻¹` of a subgroup `H` of a star group stable under
+`star`, the restriction of `TauCeti.starInv` to `H`. For a subgroup of `GL n 𝕜` stable under the
+conjugate transpose it is the Cartan involution `h ↦ (hᴴ)⁻¹` of `H`. -/
+def restrictStarInv : H ≃* H where
+  toFun h := ⟨(star (h : G))⁻¹, H.inv_mem (hstar h h.property)⟩
+  invFun h := ⟨(star (h : G))⁻¹, H.inv_mem (hstar h h.property)⟩
+  left_inv h := Subtype.ext (TauCeti.starInv_starInv (h : G))
+  right_inv h := Subtype.ext (TauCeti.starInv_starInv (h : G))
+  map_mul' g h := Subtype.ext (map_mul (TauCeti.starInv G) (g : G) h)
+
+variable {H}
+
+/-- `Subgroup.restrictStarInv` sends `h` to `(star h)⁻¹`. -/
+@[simp]
+theorem coe_restrictStarInv_apply (h : H) : (H.restrictStarInv hstar h : G) = (star (h : G))⁻¹ :=
+  (rfl)
+
+/-- `Subgroup.restrictStarInv` is its own inverse. -/
+@[simp]
+theorem restrictStarInv_symm : (H.restrictStarInv hstar).symm = H.restrictStarInv hstar :=
+  (rfl)
+
+/-- `Subgroup.restrictStarInv` is involutive. -/
+theorem restrictStarInv_restrictStarInv (h : H) :
+    H.restrictStarInv hstar (H.restrictStarInv hstar h) = h :=
+  (H.restrictStarInv hstar).symm_apply_apply h
+
+/-- The fixed points of `h ↦ (star h)⁻¹` on `H` are the unitary elements of `H`. -/
+theorem restrictStarInv_eq_self_iff (h : H) :
+    H.restrictStarInv hstar h = h ↔ h ∈ (unitarySubgroup G).subgroupOf H := by
+  rw [mem_subgroupOf, TauCeti.mem_unitarySubgroup_iff_starInv_eq, Subtype.ext_iff,
+    coe_restrictStarInv_apply, TauCeti.starInv_apply]
+
+end StarInv
 
 end Subgroup
 

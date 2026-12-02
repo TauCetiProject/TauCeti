@@ -39,8 +39,9 @@ product, acts without signs.
 Characteristic two is needed only of the module, not of the scalars: the identities below assume
 that every element of `M` is its own additive inverse, which holds over a ring of characteristic two
 (`TauCeti.add_self_eq_zero_of_charTwo`) and also, for instance, for a module of `𝔽₂`-valued
-cochains regarded over `ℤ`. A tensor power with at least one factor then inherits the property
-(`PiTensorProduct.add_self_eq_zero`), so terms appearing twice cancel.
+cochains regarded over `ℤ`. A tensor power with at least one factor then inherits the property,
+since `2` annihilates it (`PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero`), so terms
+appearing twice cancel.
 
 Contractions also pass to a tensor product of a dependent family. If each `h i` is a homotopy
 with `d i * h i + h i * d i = 1 - e i`, where `e i` commutes with `d i` (typically the composite
@@ -554,7 +555,9 @@ private theorem slotSum_slotHomotopy_cross (hM : ∀ i (m : M i), m + m = 0)
         PiTensorProduct.map (update (fun _ ↦ LinearMap.id) k (d k)) = 0 := by
   rw [← PiTensorProduct.map_mul, ← PiTensorProduct.map_mul]
   refine (congrArg (· + _) (congrArg PiTensorProduct.map (funext fun j ↦ ?_))).trans
-    (LinearMap.ext fun x ↦ PiTensorProduct.add_self_eq_zero _ i (hM i))
+    (LinearMap.ext fun x ↦ (two_smul R _).symm.trans <|
+      PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero _ i fun m ↦
+        (two_smul R m).trans (hM i m))
   rcases eq_or_ne j k with rfl | hjk
   · simp only [update_self, update_of_ne hki]
     split_ifs

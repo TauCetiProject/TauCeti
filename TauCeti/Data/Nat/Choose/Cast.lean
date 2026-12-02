@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Defs
+public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Cast.Commute
 import Mathlib.Data.Rat.Cast.CharZero
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,8 +20,11 @@ The factorial quotient formula for a binomial coefficient gives identities betwe
 inverse factorials in a characteristic-zero division semiring. These are the scalar identities
 used in the multiplication and binomial formulas for divided powers.
 
-In any ring, `Nat.cast_choose_mul_sub` casts the recurrence `Nat.choose_succ_right_eq` with the
-subtraction `n - k` taken in the ring.
+In any non-associative ring, `Nat.cast_choose_mul_sub` casts the recurrence
+`Nat.choose_succ_right_eq` with the subtraction `n - k` taken in the ring.
+
+In an ordered semiring of characteristic zero, `Nat.cast_choose_mul_choose_lt_sq_iff` states the
+strict log-concavity of consecutive binomial coefficients.
 
 In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_choose` and
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
@@ -29,15 +35,36 @@ public section
 
 namespace Nat
 
-/-- The binomial identity `(n choose k) (n - k) = (k + 1) (n choose (k + 1))` in a ring. When
-`n < k` both sides vanish. -/
-theorem cast_choose_mul_sub {R : Type*} [Ring R] (n k : ℕ) :
+/-- The binomial identity `(n choose k) (n - k) = (k + 1) (n choose (k + 1))` in a
+non-associative ring. When `n < k` both sides vanish. -/
+theorem cast_choose_mul_sub {R : Type*} [NonAssocRing R] (n k : ℕ) :
     (n.choose k : R) * ((n : R) - k) = ((k : R) + 1) * (n.choose (k + 1) : R) := by
   rcases le_or_gt k n with h | h
   · rw [← cast_sub h, ← cast_mul, ← choose_succ_right_eq, cast_mul,
       cast_succ]
     exact (cast_commute _ _).eq
   · simp [choose_eq_zero_of_lt h, choose_eq_zero_of_lt (h.trans (lt_succ_self k))]
+
+/-- Strict log-concavity of consecutive binomial coefficients in an ordered semiring of
+characteristic zero: `C(n, j) C(n, j + 2) < C(n, j + 1) ^ 2` exactly when `j + 1 ≤ n`. When
+`n < j + 1` the right side vanishes. -/
+theorem cast_choose_mul_choose_lt_sq_iff {R : Type*} [Semiring R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [CharZero R] {n j : ℕ} :
+    (n.choose j : R) * n.choose (j + 2) < (n.choose (j + 1) : R) ^ 2 ↔ j + 1 ≤ n := by
+  norm_cast
+  refine ⟨fun h ↦ ?_, fun hj ↦ ?_⟩
+  · by_contra! hn
+    simp [choose_eq_zero_of_lt hn] at h
+  obtain ⟨q, rfl⟩ := exists_add_of_le hj
+  have h₁ : (j + 1 + q).choose (j + 1) * (j + 1) = (j + 1 + q).choose j * (q + 1) := by
+    rw [choose_succ_right_eq, show j + 1 + q - j = q + 1 by omega]
+  have h₂ : (j + 1 + q).choose (j + 2) * (j + 2) = (j + 1 + q).choose (j + 1) * q := by
+    rw [choose_succ_right_eq, Nat.add_sub_cancel_left]
+  refine lt_of_mul_lt_mul_right (a := (q + 1) * (j + 2)) ?_ (zero_le _)
+  calc
+    _ = ((j + 1 + q).choose j * (q + 1)) * ((j + 1 + q).choose (j + 2) * (j + 2)) := by ring
+    _ = (j + 1 + q).choose (j + 1) ^ 2 * ((j + 1) * q) := by rw [← h₁, h₂]; ring
+    _ < _ := Nat.mul_lt_mul_of_pos_left (by nlinarith) (pow_pos (choose_pos hj) 2)
 
 section DivisionSemiring
 

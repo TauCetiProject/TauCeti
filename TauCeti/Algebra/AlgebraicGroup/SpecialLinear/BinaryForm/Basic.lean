@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Coaction
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
@@ -417,10 +417,18 @@ private theorem coeffAction_eq (g : WithConv (coordinateHopfAlgebra R 2 →ₐ[R
   have h : Comodule.endOfPoint (MvPolynomial (Fin 2) R) g.ofConv (1 ⊗ₜ f) =
       ∑ l ∈ Finset.range (i + 1),
         (((-1) ^ l * (i.choose l : R)) • X ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l * w) := by
+    have hX : MvPolynomial.map (algebraMap R R[X]) u -
+          MvPolynomial.C X * MvPolynomial.map (algebraMap R R[X]) v =
+        MvPolynomial.map (algebraMap R R[X]) u +
+          MvPolynomial.C (-X) * MvPolynomial.map (algebraMap R R[X]) v := by
+      rw [map_neg]; ring
     apply (MvPolynomial.algebraTensorAlgEquiv R R[X]).injective
-    rw [hf, ← MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow, map_sum, map_sum,
+    have hl (l : ℕ) :
+        (i.choose l : R) • (-X : R[X]) ^ l = ((-1) ^ l * (i.choose l : R)) • X ^ l := by
+      simp only [Algebra.smul_def, map_mul, map_pow, map_neg, map_one]; ring
+    rw [hf, hX, ← MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow, map_sum, map_sum,
       Finset.sum_mul]
-    simp only [MvPolynomial.algebraTensorAlgEquiv_tmul, map_mul, smul_mul_assoc]
+    simp only [hl, MvPolynomial.algebraTensorAlgEquiv_tmul, map_mul, smul_mul_assoc]
   simp only [coeffAction, LinearMap.coe_comp, Function.comp_apply, TensorProduct.mk_apply,
     LinearMap.restrictScalars_apply, h, map_sum, LinearMap.rTensor_tmul, lcoeff_apply,
     AddMonoidAlgebra.coeff_smul_apply, coeff_X_pow, smul_eq_mul, mul_ite, mul_one, mul_zero,

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
+public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Algebra.Polynomial.XPow.Regular
+import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Bass's three-term determinant formula
@@ -27,6 +30,9 @@ multiplied form avoids the negative exponent `e - n` of the usual statement for 
 and `S P = X A - X² D`. The reversal matrix contributes `det (1 - X J) = cᵉ`, and `c` is regular
 in `R[X]`, so it can be cancelled.
 
+For a `(q + 1)`-regular graph with `q ≥ 1`, `D - 1 = q` and `n ≤ e`, so for the Hashimoto matrix
+`B` the formula reads `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`.
+
 ## Main results
 
 * `SimpleGraph.bass_determinant_formula_of_add_dartSymmMatrix_eq`: **Bass's three-term formula**
@@ -36,6 +42,10 @@ in `R[X]`, so it can be cancelled.
   cancellation when `n ≤ e`.
 * `SimpleGraph.one_sub_X_sq_pow_mul_charpolyRev_of_add_dartSymmMatrix_eq_of_le_card`: the formula
   after cancellation when `e ≤ n`.
+* `SimpleGraph.charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree`: for a
+  `(q + 1)`-regular graph with `q ≥ 1`, `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`.
+* `SimpleGraph.det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree`: its evaluation
+  `det (1 - u B) = (1 - u²) ^ (e - n) det ((1 + q u²) - u A)` at every `u : R`.
 
 ## References
 
@@ -132,5 +142,49 @@ theorem one_sub_X_sq_pow_mul_charpolyRev_of_add_dartSymmMatrix_eq_of_le_card
   rw [← hc.left.eq_iff]
   rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' h,
     bass_determinant_formula_of_add_dartSymmMatrix_eq G hM]
+
+/-! ### Regular graphs -/
+
+section Regular
+
+variable {G} {q : ℕ}
+
+/-- **Bass's formula for a regular graph.** If `G` is `(q + 1)`-regular with `q ≥ 1`, then over
+every commutative ring `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`, where `B` is
+the Hashimoto matrix, `n` the number of vertices, `e` the number of edges and `A` the adjacency
+matrix. -/
+theorem charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree
+    (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) :
+    (G.hashimotoMatrix R).charpolyRev = (1 - X ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
+      (scalar V (1 + (q : R[X]) * X ^ 2) - (X : R[X]) • G.adjMatrix R[X]).det := by
+  rw [charpolyRev_eq_of_add_dartSymmMatrix_eq_of_card_le G hashimotoMatrix_add_dartSymmMatrix
+    (hG.card_le_card_edgeFinset (by omega)), hG.degMatrix_eq R[X]]
+  congr 2
+  rw [← diagonal_natCast, scalar_apply, ← smul_one_eq_diagonal, ← smul_one_eq_diagonal]
+  simp only [Nat.cast_add, Nat.cast_one, add_smul, one_smul, add_sub_cancel_right, smul_smul,
+    mul_comm (X ^ 2 : R[X])]
+  abel
+
+/-- **The determinant `det (1 - u B)` of a regular graph.** If `G` is `(q + 1)`-regular with
+`q ≥ 1`, then for every `u` in a commutative ring,
+`det (1 - u B) = (1 - u²) ^ (e - n) det ((1 + q u²) - u A)`, where `B` is the Hashimoto matrix,
+`n` the number of vertices, `e` the number of edges and `A` the adjacency matrix. -/
+theorem det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree
+    (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) (u : R) :
+    (1 - u • G.hashimotoMatrix R).det = (1 - u ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
+      (scalar V (1 + q * u ^ 2) - u • G.adjMatrix R).det := by
+  -- Evaluation at `u` maps the polynomial vertex matrix to the vertex matrix at `u`.
+  have hA : (evalRingHom u).mapMatrix
+      (scalar V (1 + (q : R[X]) * X ^ 2) - (X : R[X]) • G.adjMatrix R[X]) =
+        scalar V (1 + q * u ^ 2) - u • G.adjMatrix R := by
+    ext i j
+    simp [diagonal_apply, adjMatrix_apply, apply_ite (eval u)]
+  rw [← eval_charpolyRev_eq_det_one_sub_smul,
+    charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree hG hq, eval_mul]
+  congr 1
+  · simp
+  · rw [← coe_evalRingHom, RingHom.map_det, hA]
+
+end Regular
 
 end SimpleGraph

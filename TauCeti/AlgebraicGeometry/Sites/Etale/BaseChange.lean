@@ -33,7 +33,8 @@ Grothendieck topology on `Y.Etale`; if `f` is also a monomorphism (for instance 
 `f.smallEtaleBaseChange` is isomorphic to the constant functor at `Etale.mk (𝟙 X)`.
 
 We also give projection lemmas for `smallEtaleBaseChangeCongr` and for `smallEtaleBaseChangeComp`
-along an arbitrary factorization `fg = f ≫ g`, and the induced equivalence
+along an arbitrary factorization `fg = f ≫ g`, the action of `smallEtaleBaseChangeComp` on lifts
+into pullbacks, and the induced equivalence
 `f.smallEtaleEquivOfIsIso` along an isomorphism. The pseudofunctorial coherence laws,
 commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
 `TauCeti/AlgebraicGeometry/Sites/Etale/Pseudofunctor.lean`.
@@ -127,6 +128,24 @@ square over `Y`. -/
 theorem isPullback_smallEtaleBaseChange_obj (V : Y.Etale) :
     IsPullback (pullback.fst V.hom f) (f.smallEtaleBaseChange.obj V).hom V.hom f :=
   IsPullback.of_hasPullback V.hom f
+
+/-- Base change identifies the identity neighbourhood at the target with the
+identity neighbourhood at the source. -/
+noncomputable def smallEtaleBaseChangeObjIdIso (f : X ⟶ Y) :
+    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) := by
+  let V := Etale.mk (𝟙 Y)
+  have : IsIso V.hom := (inferInstance : IsIso (𝟙 Y))
+  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
+    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
+  let e : (f.smallEtaleBaseChange.obj V).left ≅ X :=
+    @asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso
+  exact MorphismProperty.Over.isoMk e (Category.comp_id _)
+
+/-- The forward identity-neighbourhood comparison is the second pullback projection. -/
+@[simp]
+theorem smallEtaleBaseChangeObjIdIso_hom_left (f : X ⟶ Y) :
+    (f.smallEtaleBaseChangeObjIdIso.hom).left = pullback.snd (𝟙 Y) f :=
+  (rfl)
 
 /-- For any morphism `φ : W ⟶ V` in `Y.Etale`, `(f.smallEtaleBaseChange.map φ).left` fits into a
 pullback square with `φ.left` along the first projections to `W.left` and `V.left`. -/
@@ -459,6 +478,25 @@ theorem smallEtaleBaseChangeComp_inv_app_left_snd {X Y Z : Scheme.{u}} (f : X �
     dsimp% ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ pullback.snd V.hom fg =
       pullback.snd (pullback.snd V.hom g) f :=
   MorphismProperty.Over.w ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V)
+
+/-- The forward component of `f.smallEtaleBaseChangeComp g` at `V : Z.Etale` sends the lift
+`(v, x)` into the single pullback `V ×_Z X` to the lift `(z, x)` into the iterated pullback
+`(V ×_Z Y) ×_Y X`, for any `z` with projections `v` and `x ≫ f`. -/
+theorem pullback_lift_smallEtaleBaseChangeComp_hom_app_left {W X Y Z : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ Z) (V : Z.Etale) (v : W ⟶ V.left) (x : W ⟶ X) (z : W ⟶ pullback V.hom g)
+    (hz₁ : z ≫ pullback.fst V.hom g = v) (hz₂ : z ≫ pullback.snd V.hom g = x ≫ f)
+    (hv : v ≫ V.hom = x ≫ (f ≫ g)) :
+    pullback.lift v x hv ≫ ((f.smallEtaleBaseChangeComp g).hom.app V).left =
+      pullback.lift z x hz₂ := by
+  -- Name the component with plain pullbacks as source and target, so that `simp` can
+  -- reassociate it with the pullback projections.
+  let φ : pullback V.hom (f ≫ g) ⟶ pullback (pullback.snd V.hom g) f :=
+    ((f.smallEtaleBaseChangeComp g).hom.app V).left
+  have hφ : φ = (pullbackLeftPullbackSndIso V.hom g f).inv :=
+    smallEtaleBaseChangeComp_hom_app_left f g V
+  change _ ≫ φ = _
+  rw [hφ]
+  refine pullback.hom_ext (pullback.hom_ext ?_ ?_) ?_ <;> simp [hz₁, hz₂]
 
 -- Exposed so that `f.smallEtaleEquivOfIsIso.functor` and `.inverse` unfold to
 -- `f.smallEtaleBaseChange` and `(inv f).smallEtaleBaseChange` in the dependent types of

@@ -76,6 +76,27 @@ open Module Module.Basis
 
 namespace LinearMap
 
+/-- The characteristic polynomial factors over two invariant complementary submodules. -/
+theorem charpoly_eq_mul_restrict_of_isCompl
+    {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+    (f : End R V) {U W : Submodule R V}
+    [Module.Free R U] [Module.Finite R U] [Module.Free R W] [Module.Finite R W]
+    (hUW : IsCompl U W)
+    (hU : ∀ x ∈ U, f x ∈ U) (hW : ∀ x ∈ W, f x ∈ W) :
+    f.charpoly = (f.restrict hU).charpoly * (f.restrict hW).charpoly := by
+  let e := Submodule.prodEquivOfIsCompl U W hUW
+  have he : e.conj ((f.restrict hU).prodMap (f.restrict hW)) = f := by
+    ext x
+    obtain ⟨y, rfl⟩ := e.surjective x
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      LinearEquiv.symm_apply_apply]
+    simp only [e, Submodule.coe_prodEquivOfIsCompl', LinearMap.prodMap_apply,
+      LinearMap.coe_restrict_apply, map_add]
+  calc
+    f.charpoly = (e.conj ((f.restrict hU).prodMap (f.restrict hW))).charpoly :=
+      congrArg LinearMap.charpoly he.symm
+    _ = _ := by rw [LinearEquiv.charpoly_conj, charpoly_prodMap]
+
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
   [Module.Finite R V] (W : Submodule R V) [Module.Free R W] [Module.Finite R W]
   [Module.Free R (V ⧸ W)] [Module.Finite R (V ⧸ W)]

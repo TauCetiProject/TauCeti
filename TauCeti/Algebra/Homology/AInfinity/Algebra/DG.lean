@@ -45,6 +45,8 @@ vanish.
 * `TauCeti.IsNonUnitalDGAlgebra.toAInfinityAlgebra_m_one_apply`,
   `toAInfinityAlgebra_m_two_apply`, and `toAInfinityAlgebra_m_of_three_le`: its operations are the
   differential, the product, and zero.
+* `TauCeti.IsNonUnitalDGAlgebra.mem_toAInfinityAlgebra_grading_piece`: its homogeneous elements
+  are those of the DG algebra.
 * `TauCeti.IsNonUnitalDGAlgebra.toAInfinityAlgebra_taylor`: its Taylor map is the differential on
   single letters and the signed product on two-letter words.
 * `TauCeti.IsDGAlgebra.strictUnit_one`: the unit of a DG algebra is a strict unit.
@@ -174,6 +176,13 @@ noncomputable def toAInfinityAlgebra (h : IsNonUnitalDGAlgebra 𝒜 d) : AInfini
 theorem toAInfinityAlgebra_grading (h : IsNonUnitalDGAlgebra 𝒜 d) :
     h.toAInfinityAlgebra.grading = InternalGrading.ofDecomposition 𝒜 := by
   rw [toAInfinityAlgebra, AInfinityAlgebra.ofStasheff_grading]
+
+/-- The homogeneous elements of degree `p` for the grading of the `A∞` algebra of a nonunital DG
+algebra are the elements of `𝒜 p`. Not `@[simp]`: `simp` already proves it from
+`toAInfinityAlgebra_grading` and `InternalGrading.ofDecomposition_piece`. -/
+theorem mem_toAInfinityAlgebra_grading_piece (h : IsNonUnitalDGAlgebra 𝒜 d) {p : ℤ} {a : A} :
+    a ∈ h.toAInfinityAlgebra.grading.piece p ↔ a ∈ 𝒜 p := by
+  rw [toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece]
 
 /-- The unary operation of the `A∞` algebra of a nonunital DG algebra is the differential. -/
 @[simp]

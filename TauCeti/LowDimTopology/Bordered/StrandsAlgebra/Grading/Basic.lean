@@ -17,6 +17,7 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Differential
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Horizontal
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The grading of the strands algebra
@@ -99,6 +100,8 @@ product.
 * `TauCeti.StrandGradingGroup.mem_zpowers_lambda_iff`: the elements of `G'(n)` with zero class
   are the powers of `λ`.
 * `TauCeti.StrandDiagram.grading_trans`: the grading is multiplicative on composable diagrams.
+* `TauCeti.StrandDiagram.grading_single_eq_mul`: the grading of a single strand is the product of
+  the gradings of its two halves at an intermediate point.
 * `TauCeti.StrandDiagram.grading_idOn`: the identity diagrams have grading `1`.
 * `TauCeti.StrandDiagram.grading_mem_gPrime`: every grading of a diagram lies in `G'(n)`.
 * `TauCeti.StrandDiagram.grading_eq_lambda_zpow_mul`: diagrams with the same ends differ in
@@ -363,6 +366,19 @@ theorem inv_maslov (g : StrandGradingGroup α) :
 theorem inv_boundary (g : StrandGradingGroup α) : g⁻¹.boundary = -g.boundary :=
   (rfl)
 
+/-- The boundary of a power is the multiple of the boundary: the boundary is a homomorphism to
+the group of boundaries. -/
+@[simp]
+theorem pow_boundary (g : StrandGradingGroup α) (n : ℕ) : (g ^ n).boundary = n • g.boundary := by
+  rw [boundary, boundary, ← FactorSet.rightHom_apply, map_pow, FactorSet.rightHom_apply,
+    toAdd_pow]
+
+/-- The boundary of an integer power is the multiple of the boundary. -/
+@[simp]
+theorem zpow_boundary (g : StrandGradingGroup α) (n : ℤ) : (g ^ n).boundary = n • g.boundary := by
+  rw [boundary, boundary, ← FactorSet.rightHom_apply, map_zpow, FactorSet.rightHom_apply,
+    toAdd_zpow]
+
 /-- The central element `λ = (1, 0)` of the grading group, the image of `1` under the inclusion
 of the Maslov component, which shifts the Maslov component by one. The differential of the
 strands algebra has degree `λ⁻¹`. -/
@@ -395,6 +411,17 @@ theorem mul_lambda_zpow (g : StrandGradingGroup α) (n : ℤ) :
 /-- `λ` is central. -/
 theorem lambda_mem_center : (lambda : StrandGradingGroup α) ∈ Subgroup.center _ :=
   (FactorSet.range_inl_le_center_iff _).2 trivialMulDistribMulAction_smul ⟨_, rfl⟩
+
+/-- `λ` commutes with every element of the grading group. -/
+theorem commute_lambda (g : StrandGradingGroup α) : Commute lambda g :=
+  (Subgroup.mem_center_iff.1 lambda_mem_center g).symm
+
+/-- Since `λ` is central, the action of `λ⁻¹` commutes with the action of any element of the
+grading group. -/
+theorem smul_lambda_inv_smul_comm {T : Type*} [MulAction (StrandGradingGroup α) T]
+    (g : StrandGradingGroup α) (t : T) :
+    g • (lambda⁻¹ : StrandGradingGroup α) • t = (lambda⁻¹ : StrandGradingGroup α) • g • t := by
+  rw [smul_smul, smul_smul, (commute_lambda g).inv_left.symm.eq]
 
 /-- The grading group `G'(n)` of Lipshitz, Ozsváth and Thurston, for `α = Fin n`: the subgroup of
 the elements `(j, β)` with boundary of total sum zero and `j ≡ ε(β) (mod 1)`, where `ε(β)` is a
@@ -442,14 +469,10 @@ theorem mem_gPrime_iff_sum_sq {g : StrandGradingGroup α} :
 theorem exists_maslov_eq_of_mem_gPrime {g : StrandGradingGroup α} (hg : g ∈ gPrime) :
     ∃ k : ℤ, g.maslov = k / 2 := by
   obtain ⟨⟨k, hk⟩, hs⟩ := mem_gPrime_iff_sum_sq.1 hg
-  choose m hm using fun x ↦ Int.even_mul_pred_self (g.boundary x)
-  have hsq : ∑ x, g.boundary x ^ 2 = 2 * ∑ x, m x := by
-    rw [← zero_add (2 * _), ← hs, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    linear_combination hm x
-  have hsq' : ∑ x, (g.boundary x : ℚ) ^ 2 = 2 * ∑ x, m x := by exact_mod_cast hsq
-  refine ⟨2 * k + ∑ x, m x, ?_⟩
-  rw [hk, hsq']
+  obtain ⟨m, hm⟩ := (Int.even_sum_sq_iff Finset.univ g.boundary).2 (by simp [hs])
+  have hsq : ∑ x, (g.boundary x : ℚ) ^ 2 = m + m := by exact_mod_cast hm
+  refine ⟨2 * k + m, ?_⟩
+  rw [hk, hsq]
   push_cast
   ring
 
@@ -761,6 +784,12 @@ theorem grading_trans {φ ψ : StrandDiagram α} (h : φ.Composable ψ) :
       linking_boundary, ← h.target_eq, map_add, Finset.sum_add_distrib, Nat.cast_add]
     ring
   · simp [boundary_trans_of_target_eq h.target_eq]
+
+/-- The grading of the single strand from `k` to `j` is the product of the gradings of the single
+strands from `k` to `i` and from `i` to `j`, for `k ≤ i ≤ j`. -/
+theorem grading_single_eq_mul {k i j : α} (hki : k ≤ i) (hij : i ≤ j) :
+    (single k j (hki.trans hij)).grading = (single k i hki).grading * (single i j hij).grading := by
+  rw [← grading_trans (composable_single_single hki hij), single_trans_single]
 
 /-- **Diagrams with the same ends differ in grading by a power of `λ`.** Two diagrams with the
 same starting and end points have the same class, and their gradings differ by `λ` raised to the

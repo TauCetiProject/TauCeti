@@ -50,6 +50,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   detection in terms of the convolution-group action.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq`: base-valued points
   detect fixed vectors over an algebraically closed base field.
+* `TauCeti.Subcomodule.ofBasePointsStable`: over an algebraically closed field, a subspace stable
+  under every base-valued point, as a subcomodule.
 * `Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresentation_stable` and
   `TauCeti.Comodule.hasNonzeroWeightVector_of_basePointsRepresentation_stable`: a nonzero vector
   spanning a point-stable line is a weight vector.
@@ -61,6 +63,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 public section
 
 open scoped TensorProduct
+
+universe u v w x y
 
 namespace TauCeti
 
@@ -91,8 +95,6 @@ lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
     ((pointsRepresentation V).asGroupHom g) : A ⊗[R] V →ₗ[A] A ⊗[R] V) = _
   rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
     Representation.asGroupHom_apply, pointsRepresentation_apply]
-
-universe u v w x y
 
 section BasePointsRepresentation
 
@@ -276,6 +278,47 @@ theorem coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq [IsAlgClosed k]
 
 end FixedVectorDetection
 
+end Comodule
+
+namespace Subcomodule
+
+variable {k H M : Type*}
+variable [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  [IsReduced H] [AddCommGroup M] [Module k M] [Comodule k H M]
+
+/-- A subspace stable under every base-valued point is a subcomodule, for a reduced Hopf algebra
+of finite type over an algebraically closed field. -/
+noncomputable def ofBasePointsStable (W : Submodule k M)
+    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
+      Comodule.basePointsRepresentation (H := H) M g m ∈ W) :
+    Subcomodule k H M :=
+  ofEndOfPointStable (K := k) W fun g m hm ↦ by
+    rw [Comodule.endOfPoint_tmul, one_smul,
+      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
+    exact Submodule.tmul_mem_baseChange_of_mem _ (hW (WithConv.toConv g) hm)
+
+/-- The point-stable subcomodule has the prescribed underlying subspace. -/
+@[simp]
+theorem ofBasePointsStable_toSubmodule (W : Submodule k M)
+    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
+      Comodule.basePointsRepresentation (H := H) M g m ∈ W) :
+    (ofBasePointsStable W hW).toSubmodule = W :=
+  ofEndOfPointStable_toSubmodule _ _
+
+/-- Membership in the point-stable subcomodule is membership in the prescribed subspace. -/
+@[simp]
+theorem mem_ofBasePointsStable (W : Submodule k M)
+    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
+      Comodule.basePointsRepresentation (H := H) M g m ∈ W) {m : M} :
+    m ∈ ofBasePointsStable W hW ↔ m ∈ W :=
+  mem_ofEndOfPointStable _ _
+
+end Subcomodule
+
+namespace Comodule
+
+open _root_.Coalgebra WithConv _root_.TensorProduct
+
 section StableLineDetection
 
 variable {k : Type u} {H : Type v} {M : Type w}
@@ -290,15 +333,9 @@ theorem _root_.Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresenta
     (hact : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ p →
       basePointsRepresentation (R := k) (H := H) M g m ∈ p) :
     ∃ c : GroupLike k H, v ∈ _root_.GroupLike.weightSpace (M := M) c := by
-  have hstable : ∀ (g : H →ₐ[k] k) {m : M}, m ∈ p →
-      Comodule.endOfPoint M g ((1 : k) ⊗ₜ[k] m) ∈ p.baseChange k := by
-    intro g m hm
-    rw [endOfPoint_tmul, one_smul,
-      endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    exact Submodule.tmul_mem_baseChange_of_mem _ (hact (toConv g) hm)
   obtain ⟨c, hc, hcoact⟩ := exists_isGroupLikeElem_coact_eq_tmul_of_toSubmodule_eq_span
-    (Subcomodule.ofEndOfPointStable (K := k) p hstable) hv
-    ((Subcomodule.ofEndOfPointStable_toSubmodule (K := k) p hstable).trans hspan)
+    (Subcomodule.ofBasePointsStable p hact) hv
+    ((Subcomodule.ofBasePointsStable_toSubmodule p hact).trans hspan)
   exact ⟨⟨c, hc⟩, _root_.GroupLike.mem_weightSpace.mpr hcoact⟩
 
 /-- A nonzero vector spanning a submodule preserved by every base-valued point is a weight

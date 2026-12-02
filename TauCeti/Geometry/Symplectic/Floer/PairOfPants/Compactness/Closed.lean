@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Compactness of Floer pairs of pants in a closed manifold
@@ -72,6 +75,10 @@ the bubbling points to their images under `g`, and
 `exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add` moves the bounds on the
 energy densities to bounds near every other point of the image of the window, through the Jacobian
 of `g`.
+In the namespace `TauCeti.Floer`, every point at least `T + 2` out along an end lies in the image
+of an end window under some such `g` (`exists_mem_image_positiveEndChart_add`), and locally uniform
+convergence of the readings `fₙ ∘ g` on a window off a finite set gives locally uniform convergence
+of the `fₙ` on its image under `g` (`exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add`).
 
 The regularity of the limits, the bubbles at the points of `Z` and the assembly of the limits at the
 ends into a broken configuration are not treated here.
@@ -295,6 +302,46 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbati
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
+namespace TauCeti.Floer
+
+/-- A point at least `T + 2` out along the end `q` lies in the image of an end window under
+`y ↦ φ'_q(y + (m, 0))` for some `m ∈ ℕ`. -/
+theorem exists_mem_image_positiveEndChart_add {q : Puncture} {z : ℝ × ℝ}
+    (hz : equivRealProdCLM.symm z ≠ q.endCenter) {T : ℝ}
+    (hT : T + 2 ≤ (positiveEndCoord q z).1) :
+    ∃ (m : ℕ) (b : Bool),
+      z ∈ (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' endWindow T b := by
+  set s := (positiveEndCoord q z).1
+  set t := (positiveEndCoord q z).2
+  have hzc : positiveEndChart q (s, t) = z := positiveEndChart_positiveEndCoord q hz
+  -- Translate `(s, t)` into an end window, using that `φ'_q` has period one in `t`.
+  obtain ⟨m, k, b, hy⟩ := exists_sub_mem_endWindow (by linarith : T + 1 < s) t
+  have hper : Periodic (fun t ↦ positiveEndChart q (s, t)) 1 := positiveEndChart_add_one q s
+  exact ⟨m, b, (s - m, t - k), hy, by simpa [hzc] using hper.sub_int_mul_eq k (x := t)⟩
+
+/-- **Convergence on a window of an end, read on the domain.** Let `g(y) = φ'_q(y + (m, 0))` be the
+translated positive end chart of the end `q`, and let `Ω` be an open window whose translate by
+`(m, 0)` lies in a band of angular width one beyond `0`. If the readings `fₙ ∘ g` converge locally
+uniformly on `Ω \ Z`, then the `fₙ` converge locally uniformly on `g(Ω) \ g(Z)`. -/
+theorem exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add {α : Type*}
+    [UniformSpace α] {q : Puncture} {m : ℕ} {T t₀ : ℝ} {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
+    (hΩT : ∀ z ∈ Ω, z + ((m : ℝ), 0) ∈ Ioi (max T 0) ×ˢ Ioo t₀ (t₀ + 1)) {Z : Finset (ℝ × ℝ)}
+    (hZ : ↑Z ⊆ Ω) {f : ℕ → ℝ × ℝ → α} {v : ℝ × ℝ → α}
+    (hv : TendstoLocallyUniformlyOn (fun n z ↦ f n (positiveEndChart q (z + ((m : ℝ), 0)))) v
+      atTop (Ω \ ↑Z)) :
+    ∃ v' : ℝ × ℝ → α, TendstoLocallyUniformlyOn f v' atTop
+      ((fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' Ω \
+        (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z) := by
+  have hinj : InjOn (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) Ω := fun a ha b hb hab ↦
+    add_right_cancel (injOn_positiveEndChart q t₀ ⟨mem_univ _, Ioo_subset_Ico_self (hΩT a ha).2⟩
+      ⟨mem_univ _, Ioo_subset_Ico_self (hΩT b hb).2⟩ hab)
+  rw [← hinj.image_sdiff_subset hZ]
+  exact ⟨_, hv.image_of_isOpenMap (hΩ.sdiff Z.finite_toSet.isClosed)
+    ((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight _).isOpenMap)
+    (hinj.mono sdiff_subset)⟩
+
+end TauCeti.Floer
+
 namespace TauCeti.SmoothTwoForm
 
 open Floer
@@ -380,41 +427,26 @@ theorem exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add
       ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
         (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) x ≤ A := by
-  set g : ℝ × ℝ → ℝ × ℝ := fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))
-  have hgo : IsOpenMap g := (isOpenMap_positiveEndChart q).comp (Homeomorph.addRight _).isOpenMap
   rintro _ ⟨⟨ζ, hζ, rfl⟩, hζZ⟩
-  -- A compact neighbourhood of `ζ` off the bubbling points, on which the end readings are bounded.
-  obtain ⟨L, hL, hLΩ, hLc⟩ := local_compact_nhds
-    ((hΩ.sdiff Z.finite_toSet.isClosed).mem_nhds ⟨hζ, fun h ↦ hζZ ⟨ζ, h, rfl⟩⟩)
-  obtain ⟨A, hA⟩ := hbd L hLc hLΩ
-  -- The Jacobian of the translated end chart is bounded below on it by some `c > 0`.
+  -- The Jacobian of the translated end chart is a continuous positive weight.
   have hdet : Continuous fun y : ℝ × ℝ ↦ (fderiv ℝ (positiveEndChart q) (y + ((m : ℝ), 0))).det :=
     ContinuousLinearMap.continuous_det.comp
       (((contDiff_positiveEndChart q 1).continuous_fderiv one_ne_zero).comp
         (continuous_id.add continuous_const))
-  obtain ⟨c, hc, hcL⟩ : ∃ c > 0, ∀ y ∈ L,
-      c ≤ (fderiv ℝ (positiveEndChart q) (y + ((m : ℝ), 0))).det := by
-    obtain ⟨y₀, -, hmin⟩ := hLc.exists_isMinOn ⟨ζ, mem_of_mem_nhds hL⟩ hdet.continuousOn
-    exact ⟨_, det_fderiv_positiveEndChart_pos q _, fun y hy ↦ hmin hy⟩
-  refine ⟨g '' L, mem_of_superset ((hgo _ isOpen_interior).mem_nhds
-    (mem_image_of_mem g (mem_interior_iff_mem_nhds.2 hL))) (image_mono interior_subset),
-    max A 0 / c, .of_forall fun n ↦ ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  have hyΩ := hΩT y (hLΩ hy).1
-  have hyU : g y ∈ U (φ n) := hUq _ _ hyΩ.1
+  refine forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul
+    (hΩ.sdiff Z.finite_toSet.isClosed)
+    ((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight ((m : ℝ), (0 : ℝ))).isOpenMap)
+    hdet.continuousOn (fun y _ ↦ det_fderiv_positiveEndChart_pos q _) (fun C hC hCΩ ↦ ?_) _
+    ⟨ζ, ⟨hζ, fun h ↦ hζZ ⟨ζ, h, rfl⟩⟩, rfl⟩
+  obtain ⟨A, hA⟩ := hbd C hC hCΩ
+  refine ⟨A, .of_forall fun n y hy ↦ ?_⟩
+  have hyΩ := hΩT y (hCΩ hy).1
+  have hyU : positiveEndChart q (y + ((m : ℝ), 0)) ∈ U (φ n) := hUq _ _ hyΩ.1
   -- The energy density of the end reading is the Jacobian times that of `u`.
   have h := SmoothTwoForm.floerEnergyDensity_comp_positiveEndChart (ω := ω) (T₀ := T)
     (fun w x hw ↦ hKH (φ n) w x (hT.trans hw)) hH hHd (u := u (φ n))
     ((le_max_left _ _).trans hyΩ.1.le) ((hu _ _ hyU).mdifferentiableAt ((hU _).mem_nhds hyU))
   rw [← ω.floerEnergyDensity_cylindrical_comp_add_right] at h
-  have hAy : (fderiv ℝ (positiveEndChart q) (y + ((m : ℝ), 0))).det * ω.floerEnergyDensity
-      (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) (g y) ≤ max A 0 :=
-    h ▸ (hA n y hy).trans (le_max_left _ _)
-  rcases lt_or_ge (ω.floerEnergyDensity (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) (g y)) 0 with h0 | h0
-  · exact h0.le.trans (div_nonneg (le_max_right _ _) hc.le)
-  · rw [le_div_iff₀ hc, mul_comm]
-    exact (mul_le_mul_of_nonneg_right (hcL y hy) h0).trans hAy
+  exact h ▸ hA n y hy
 
 end TauCeti.SmoothTwoForm

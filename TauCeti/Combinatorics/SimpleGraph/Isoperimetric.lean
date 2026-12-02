@@ -47,6 +47,8 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
   is connected.
 * `SimpleGraph.isoperimetricConstant_le_minDegree`: `h(G) ≤ δ(G)`.
 * `SimpleGraph.isoperimetricConstant_mono`: adding edges does not decrease `h`.
+* `SimpleGraph.card_edgeBoundary_le_maxDegree_mul`: if every edge leaving `S` ends in `T`, then
+  `|∂S| ≤ Δ(G) |T|`.
 * `SimpleGraph.isoperimetricConstant_top`: `h(Kₙ) = ⌈n/2⌉` for `n ≥ 2`.
 * `SimpleGraph.isoperimetricConstant_cycleGraph`: `h(Cₙ) = 2/⌊n/2⌋` for `n ≥ 3`.
 
@@ -126,6 +128,24 @@ theorem edgeBoundary_singleton (v : V) :
 @[simp]
 theorem card_edgeBoundary_singleton (v : V) : #(G.edgeBoundary {v}) = G.degree v := by
   rw [edgeBoundary_singleton, card_map, card_neighborFinset_eq_degree]
+
+/-- If every edge leaving `S` ends in `T`, then `|∂S| ≤ Δ(G) |T|`, where `Δ(G)` is the maximum
+degree: each vertex of `T` is the end of at most `Δ(G)` pairs of `∂S`. -/
+theorem card_edgeBoundary_le_maxDegree_mul {S T : Finset V}
+    (h : ∀ a b, a ∈ S → b ∉ S → G.Adj a b → b ∈ T) :
+    #(G.edgeBoundary S) ≤ G.maxDegree * #T := by
+  refine card_le_mul_card_image_of_maps_to (f := Prod.snd)
+    (fun p hp ↦ h _ _ (mem_edgeBoundary.1 hp).1 (mem_edgeBoundary.1 hp).2.1
+      (mem_edgeBoundary.1 hp).2.2) _ fun b _ ↦ ?_
+  calc #{p ∈ G.edgeBoundary S | p.2 = b}
+      ≤ #(G.neighborFinset b) := by
+        refine card_le_card_of_injOn Prod.fst (fun p hp ↦ ?_) fun p hp q hq hpq ↦ ?_
+        · simp only [coe_filter, Set.mem_ofPred_eq, mem_edgeBoundary] at hp
+          simpa [← hp.2] using hp.1.2.2.symm
+        · simp only [coe_filter, Set.mem_ofPred_eq] at hp hq
+          exact Prod.ext hpq (hp.2.trans hq.2.symm)
+    _ = G.degree b := card_neighborFinset_eq_degree G b
+    _ ≤ G.maxDegree := G.degree_le_maxDegree b
 
 /-- The size of the edge boundary of `S` is the unit cut capacity of `S`: the number of edges
 of `G` crossing the cut. -/

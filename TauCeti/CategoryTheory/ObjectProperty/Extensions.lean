@@ -11,9 +11,13 @@ public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Weak Serre subcategories, five-term exact sequences and closed classes
+
+In a preadditive category, an extension-closed property containing zero is closed under
+isomorphisms, and under finite products when the category has them.
 
 Let `P` be a property of objects of an abelian category which is closed under kernels, cokernels
 and extensions; such a `P` is called a weak Serre subcategory. If `A ⟶ B ⟶ M ⟶ D ⟶ E` is exact at
@@ -52,6 +56,30 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 open Limits
+
+/-- An extension-closed property containing zero is closed under isomorphisms: an object
+isomorphic to `X` is the middle term of a split short exact sequence from a zero object to `X`. -/
+theorem isClosedUnderIsomorphisms_of_isClosedUnderExtensions {C : Type*} [Category* C]
+    [Preadditive C] (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderExtensions] :
+    P.IsClosedUnderIsomorphisms := by
+  refine ⟨fun {X Y} e hX ↦ ?_⟩
+  obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+  have : HasZeroObject C := ⟨Z, hZ⟩
+  let S := ShortComplex.mk (0 : Z ⟶ Y) e.inv (by simp)
+  exact P.prop_X₂_of_shortExact
+    ((ShortComplex.Splitting.ofIsZeroOfIsIso S hZ
+      (inferInstanceAs (IsIso e.inv))).shortExact) hPZ hX
+
+/-- An extension-closed property containing zero is closed under finite products. -/
+instance isClosedUnderFiniteProducts_of_isClosedUnderExtensions {C : Type*} [Category* C]
+    [Preadditive C] [HasFiniteProducts C] (P : ObjectProperty C)
+    [P.ContainsZero] [P.IsClosedUnderExtensions] : P.IsClosedUnderFiniteProducts := by
+  have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
+  have : P.IsClosedUnderIsomorphisms := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+  have : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+  have : P.IsClosedUnderBinaryProducts :=
+    P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ hX hY ↦ P.prop_biprod hX hY
+  exact .mk'
 
 variable {C : Type*} [Category* C] [Abelian C] (P : ObjectProperty C)
   [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions]

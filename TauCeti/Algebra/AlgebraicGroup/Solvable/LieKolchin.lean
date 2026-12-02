@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Derived.Connected
 import TauCeti.Algebra.AlgebraicGroup.Derived.PointClosure
 import TauCeti.Algebra.AlgebraicGroup.Derived.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
 import TauCeti.Algebra.Coalgebra.Comodule.Flag.Extension
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
@@ -74,6 +75,8 @@ commutator subgroup, and hence yields an ambient weight vector.
   an upper-triangular basis whose first vector spans a prescribed one-dimensional subcomodule.
 * `exists_basis_coefficientMatrix_isUpperTriangular_of_geometricallySolvable`: the same theorem
   stated with the geometric connectedness and solvability object properties.
+* `TauCeti.Comodule.exists_weightVector_mod_of_isSolvable`: for subrepresentations `N < O`, a
+  vector of `O` outside `N` that is a weight vector modulo `N`.
 
 The corresponding declarations taking `I` and `hID` apply to any closed subgroup containing the
 derived subgroup.
@@ -476,6 +479,38 @@ theorem exists_basis_coefficientMatrix_isUpperTriangular_of_geometricallySolvabl
         ∀ i, IsGroupLikeElem k (coefficientMatrix (C := H) b i i) := by
   exact exists_basis_coefficientMatrix_isUpperTriangular_of_weight_vectors
     fun _ _ _ _ _ _ ↦ hasNonzeroWeightVector_of_geometricallySolvable hconn hsolv
+
+/-- **Lie--Kolchin modulo a subrepresentation.** For subrepresentations `N < O` of a
+finite-dimensional representation of a reduced connected solvable affine group, some `v ∈ O`
+outside `N` is a weight vector modulo `N`: every rational point moves `v` to a multiple of `v`
+modulo `N`, through a group-like weight. It lifts a weight vector of `O / N`. -/
+theorem exists_weightVector_mod_of_isSolvable
+    [FiniteDimensional k M] [ConnectedSpace (PrimeSpectrum H)]
+    [Group.IsSolvable (WithConv (H →ₐ[k] k))] (N O : Subcomodule k H M)
+    (hNO : N.toSubmodule < O.toSubmodule) :
+    ∃ v ∈ O, v ∉ N ∧ ∃ c : H, IsGroupLikeElem k c ∧ ∀ g : WithConv (H →ₐ[k] k),
+      basePointsRepresentation (H := H) M g v - g.ofConv c • v ∈ N := by
+  have : Module.Finite k O := O.finite
+  let K := N.comap O.subtype
+  have hK : K.toSubmodule ≠ ⊤ := by
+    rw [Subcomodule.comap_toSubmodule, Subcomodule.subtype_toLinearMap]
+    exact fun h ↦ hNO.not_ge (Submodule.comap_subtype_eq_top.1 h)
+  have : Nontrivial (O ⧸ K.toSubmodule) := Submodule.Quotient.nontrivial_iff.mpr hK
+  obtain ⟨q, c, hq, hc, hcoact⟩ :=
+    (hasNonzeroWeightVector_iff (k := k) (C := H)).mp
+      (hasNonzeroWeightVector_of_isSolvable (k := k) (H := H) (M := O ⧸ K.toSubmodule))
+  obtain ⟨v, rfl⟩ := K.mkQ_surjective q
+  refine ⟨v, v.property, fun hvN ↦ hq ((K.mkQ_eq_zero_iff v).mpr ?_), c, hc, fun g ↦ ?_⟩
+  · simpa only [K, Subcomodule.mem_comap, Subcomodule.subtype_apply] using hvN
+  have hw : K.mkQ v ∈ GroupLike.weightSpace (M := O ⧸ K.toSubmodule) ⟨c, hc⟩ :=
+    GroupLike.mem_weightSpace.mpr hcoact
+  have e : K.mkQ (basePointsRepresentation (H := H) O g v) = g.ofConv c • K.mkQ v := by
+    rw [Hom.map_basePointsRepresentation, basePointsRepresentation_apply_of_mem_weightSpace g hw]
+  rw [K.mkQ_apply, K.mkQ_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq] at e
+  have hmem : basePointsRepresentation (H := H) O g v - g.ofConv c • v ∈ K := by
+    simpa only [Subcomodule.mem_toSubmodule] using e
+  simpa only [K, Subcomodule.mem_comap, Subcomodule.subtype_apply, AddSubgroupClass.coe_sub,
+    SetLike.val_smul, Subcomodule.coe_basePointsRepresentation] using hmem
 
 end Comodule
 

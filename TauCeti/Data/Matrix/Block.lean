@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.Data.Fin.Parity
 
 /-!
 # Products, powers and idempotents of block matrices
@@ -48,6 +49,10 @@ blocks. Its off-diagonal block is the finite convolution of the powers of the tw
 blocks with the original off-diagonal block. This holds over semirings, including zeroth powers
 and empty blocks.
 
+In a block matrix `fromBlocks 0 B C 0` with zero diagonal blocks, a step of nonzero weight switches
+between the two blocks of indices, so a walk whose steps all have nonzero weight alternates between
+them.
+
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
@@ -64,6 +69,9 @@ and empty blocks.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
 * `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
+* `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
+  nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
+  times.
 * `Matrix.fromBlocks₁₁NonUnitalStarAlgHom`: the corner embedding `y ↦ fromBlocks y 0 0 0` as a
   non-unital `⋆`-algebra homomorphism.
 * `AlgHom.fromBlocks ρ₁ ρ₂`: the block-diagonal representation `x ↦ diag(ρ₁ x, ρ₂ x)` of two
@@ -88,6 +96,8 @@ and empty blocks.
 
 * B. Blackadar, *K-Theory for Operator Algebras*, Chapter III, §4.
 * J. Rosenberg, *Algebraic K-Theory and Its Applications*, Chapter 1.
+* The alternation of walks in `fromBlocks 0 B C 0` follows the parity lemma of the closed Tau Ceti
+  pull request [#45943](https://github.com/TauCetiProject/TauCeti/pull/45943).
 -/
 
 namespace Matrix
@@ -334,6 +344,19 @@ public theorem fromBlocks_zero₂₁_pow {R m n : Type*} [Semiring R]
       have := Finset.mem_range.mp hi
       omega
     rw [Matrix.mul_assoc, ← pow_succ, hidx]
+
+/-- **Walks of nonzero weight in a block matrix with zero diagonal blocks alternate.** If every
+step of `w` has nonzero weight in `fromBlocks 0 B C 0`, then each step switches between the blocks
+`m` and `n`, so `w t` is in the block of `w 0` exactly when `t` is even. -/
+public theorem isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero {m n α : Type*} [Zero α]
+    {B : Matrix m n α} {C : Matrix n m α} {k : ℕ} {w : Fin (k + 1) → m ⊕ n}
+    (hw : ∀ t : Fin k, fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) ≠ 0) (t : Fin (k + 1)) :
+    (w t).isLeft = (w 0).isLeft ↔ Even (t : ℕ) := by
+  refine Fin.apply_eq_apply_zero_iff_even (b := fun t ↦ (w t).isLeft) (fun t ↦ ?_) t
+  -- Reverting the weight hypothesis lets the case split on both endpoints rewrite it too.
+  have ht := hw t
+  revert ht
+  rcases w t.castSucc with a | a <;> rcases w t.succ with b | b <;> simp
 
 /-- `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism on a finite dependent family of
 square matrix algebras over an `R`-algebra `α`. -/

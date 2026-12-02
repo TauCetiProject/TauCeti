@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.SemiFredholm
 
 /-!
 # Compactness of the capped comparison family
@@ -52,8 +53,9 @@ parameters converge to some `R₀ ∈ C` and which converges locally uniformly o
 **The pole `∞`.** The plane chart misses the pole `∞`, which is covered by the chart `y ↦ y⁻¹`.
 Outside a disc whose radius depends only on a bound for the neck lengths over `C`, the datum `K_R`
 vanishes and `J_R` is `J₀` (`TauCeti.Floer.cappedPerturbation_eq_zero_of_lt_norm`,
-`TauCeti.Floer.cappedAlmostComplex_eq_base_of_lt_norm`), so the solutions are `J₀`-holomorphic
-there and their area outside the disc is at most their energy
+`TauCeti.Floer.cappedAlmostComplex_eq_base_of_lt_norm`; uniformly over `C`,
+`TauCeti.SymplecticForm.exists_pos_forall_cappedComparison_eq_of_lt_norm`), so the solutions
+are `J₀`-holomorphic there and their area outside the disc is at most their energy
 (`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`). The compactness
 theorem at infinity of `TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity` then applies
 (`exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComparison_inv`): there are
@@ -97,8 +99,9 @@ compactness theorem in a closed manifold over a compact parameter window (in the
 `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`)
 applies to the family: the Hamiltonian vector fields of `K_R`, read in the charts of `M`, are `C²`
-jointly in `(R, z)` and the chart coordinate
-(`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`), and the
+jointly in `(R, z)` and the chart coordinate (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation`), and the
 structures read in the charts are assumed `C²`, as for a single datum. The result (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison`)
@@ -113,8 +116,9 @@ the target point (`TauCeti.SmoothTwoForm.Compatible.contMDiff_cappedComparisonAl
 The same conclusion therefore holds with no regularity hypothesis on the structures (in the
 namespace `TauCeti.SmoothTwoForm.Compatible`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison`).
-Near the pole `∞` the data are standard, and
-the compactness theorem at infinity in a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
+Near the pole `∞` the data are standard (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+`exists_pos_forall_cappedComparison_eq_of_lt_norm`), and the compactness theorem at infinity in
+a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv`) gives
 the same conclusion in the chart `y ↦ y⁻¹`, the pole included
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_inv`, in
@@ -248,19 +252,14 @@ theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) ≤
           A + 2 * ∑ q, B q := by
   -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  set T : ℝ := 2 * Real.exp (2 * Real.pi * (L₀ + 3))
+  obtain ⟨T, hT, hT'⟩ := ω.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) h₀ hJ hC
   set S : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ
   have hstd {R : ℝ} (hR : R ∈ C) {z : ℝ × ℝ} (hz : z ∈ S) (x : V) :
       cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0 ∧
-        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x = J₀ := by
-    have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-    have hz' : T < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
-    rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
-    exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hz' x,
-      cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hz' x⟩
-  refine ⟨T, by positivity, fun R u A hR hu hfl hint harea ↦ ?_⟩
+        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x = J₀ :=
+    have h := hT' R hR _ (by simpa [S] using hz)
+    ⟨h.1 x, h.2 x⟩
+  refine ⟨T, hT, fun R u A hR hu hfl hint harea ↦ ?_⟩
   -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
   have hzero {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :
       (fun x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x v) =
@@ -403,6 +402,35 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
 
 end TauCeti.SymplecticForm
 
+namespace TauCeti.SmoothTwoForm.Compatible
+
+open Floer
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I (⊤ : ℕ∞) M]
+  {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {H : Puncture → ℝ → M → ℝ}
+
+/-- Over a compact window `C` of parameters, the data of the capped comparison family in a manifold
+are standard outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R`
+vanishes and the structure `J_R` is the base structure `J₀`. -/
+theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    {C : Set ℝ} (hC : IsCompact C) :
+    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
+      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+        h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
+  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
+    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
+  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
+  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
+  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
+  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
+    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
+      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
+
+end TauCeti.SmoothTwoForm.Compatible
+
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
@@ -412,6 +440,20 @@ variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V} {H : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+
+/-- **The Hamiltonian vector fields of the capped comparison family are `C²` in every chart.** For
+period-one `C³` Hamiltonians `H_q`, the Hamiltonian vector field of each component
+`(R, z) ↦ K_R(z)(w)` of the family, read in the real coordinates `(R, z) ∈ ℝ × (ℝ × ℝ)` and in the
+chart of `M` at `α`, is `C²` on the whole parameter space times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun (p : ℝ × (ℝ × ℝ)) y ↦
+      cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+    (fun _ _ _ ↦ (contMDiff_cappedComparisonPerturbation_apply (n := 3) hH hHs w
+      ).contMDiffAt) α
 
 /-- **Solutions of the capped comparison family in a symplectic chart of a manifold converge off
 finitely many bubbling points.** Let `ω` be a nondegenerate two-form on `M`, let `H_q` be
@@ -602,16 +644,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  -- Each component `(R, z) ↦ K_R(z)(w)` of the family is `C³` jointly in the parameter, the
-  -- domain point and the target point, so its Hamiltonian vector field is `C²` in every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1) (uncurry fun p x ↦
-        cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    (((contMDiff_cappedComparisonPerturbation (n := (2 : ℕ∞) + 1) hH
-      fun q ↦ (hHs q).of_le (by norm_num)).comp
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))).clm_apply
-      contMDiff_const).contMDiffAt
+  -- The Hamiltonian vector fields of the family are `C²` in every chart, over all parameters.
+  have hX (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α).mono
+      (prod_mono (subset_univ W) subset_rfl)
   have hJt (R : ℝ) (w : ℂ) (x : M) :=
     h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R w x
   obtain ⟨δ, hδ, hconv⟩ :=
@@ -621,8 +657,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (J := fun R z ↦ (h₀.cappedComparisonAlmostComplex J hJ R
         (equivRealProdCLM.symm z)).almostComplexStructureAt)
       he he_inj hW hC hD hCDW hJR
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun p _ x ↦ hK 1 p x)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun p _ x ↦ hK Complex.I p x)
+      (hX 1) (hX Complex.I)
       (fun R _ z _ x ↦ hJt R _ x) hc hJc hLs hLt
   refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl hint hcurv harea ↦ ?_⟩
   -- The Floer energy over `Ω` is at most the energy over the plane, which exceeds the area by at
@@ -699,24 +734,17 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappe
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ w (φ n) z) atTop (𝓝 (v z)) := by
   -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  set T : ℝ := 2 * Real.exp (2 * Real.pi * (L₀ + 3))
+  obtain ⟨T, hT, hT'⟩ := h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) J hJ hC
   set S : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ
   have hstd {R : ℝ} (hR : R ∈ C) {z : ℝ × ℝ} (hz : z ∈ S) :
       (∀ x, cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0) ∧
-        h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀ := by
-    have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-    have hz' : T < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
-    rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-    exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hz',
-      h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
-        (notMem_truncation_of_lt_norm (by linarith) hz')⟩
+        h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀ :=
+    hT' R hR _ (by simpa [S] using hz)
   have hJt (R : ℝ) (w : ℂ) (x : M) :=
     h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R w x
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv
     J₀ (fun x ↦ (h₀.compatibleAt x).tames) he he_inj hc hJc T
-  refine ⟨T⁻¹, inv_pos.2 (by positivity), δ, hδ,
+  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ,
     fun Ω R u w A hΩ hΩρ hRC hu hfl hint hcurv harea hw hwu ↦ ?_⟩
   -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
   have hzero (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :

@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Area
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Hopf reduction: the reduced spaces of `ℂ²` by the diagonal circle
@@ -209,8 +210,7 @@ theorem range_sqrt_two_mul_smul_coe_sphere_eq_setOf_half_norm_sq_eq {c : ℝ} (h
   simp only [Set.mem_range, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨z, rfl⟩
-    rw [norm_smul, norm_eq_of_mem_sphere z, mul_one, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      Real.sq_sqrt (by positivity)]
+    rw [norm_smul_of_mem_sphere (Real.sqrt_nonneg _) z, Real.sq_sqrt (by positivity)]
     ring
   · intro hx
     rcases eq_or_lt_of_le hc with rfl | hc

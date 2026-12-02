@@ -427,6 +427,24 @@ theorem liftRestrict_base_apply (f : X ⟶ Y) {O : Opens X.obj} {U : Opens Y.obj
     (liftRestrict f hOU).hom.base x = ⟨f.hom.base x.val, hOU x.property⟩ := by
   rw [liftRestrict_hom, PreAdicSpace.Hom.liftRestrict_base_apply]
 
+/-- Restrictions of composable morphisms compose to the restriction of the composite. -/
+@[reassoc (attr := simp)]
+theorem liftRestrict_comp_liftRestrict (f : X ⟶ Y) (g : Y ⟶ Z) {O : Opens X.obj}
+    {U : Opens Y.obj} {V : Opens Z.obj} (hOU : O ≤ (Opens.map f.hom.base).obj U)
+    (hUV : U ≤ (Opens.map g.hom.base).obj V) :
+    liftRestrict f hOU ≫ liftRestrict g hUV =
+      liftRestrict (f ≫ g) (hOU.trans ((Opens.map f.hom.base).monotone hUV)) :=
+  liftRestrict_uniq _ _ _ (by simp)
+
+/-- If `g` is a left inverse of `f`, then the restriction of `g` is a left inverse of the
+restriction of `f`. -/
+theorem liftRestrict_comp_liftRestrict_eq_id (f : X ⟶ Y) (g : Y ⟶ X) (hfg : f ≫ g = 𝟙 X)
+    {O : Opens X.obj} {U : Opens Y.obj} (hOU : O ≤ (Opens.map f.hom.base).obj U)
+    (hUO : U ≤ (Opens.map g.hom.base).obj O) :
+    liftRestrict f hOU ≫ liftRestrict g hUO = 𝟙 _ := by
+  rw [liftRestrict_comp_liftRestrict]
+  exact (liftRestrict_uniq _ _ _ (by simp [hfg])).symm
+
 open Limits
 
 /-- Open immersions of adic spaces are stable under composition. -/

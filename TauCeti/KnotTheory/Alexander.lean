@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # The Alexander polynomial of a Seifert matrix
@@ -432,16 +433,13 @@ the entries of the underlying matrix. -/
 @[simp]
 theorem map_alexander {S : Type*} [CommRing S] (g : R →+* S) (V : Matrix ι ι R) :
     AddMonoidAlgebra.mapRingHom ℤ g (alexander V) = alexander (V.map g) := by
-  have hT (n : ℤ) : AddMonoidAlgebra.mapRingHom ℤ g (T n) = T n := by
-    simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
-  have hC (r : R) : AddMonoidAlgebra.mapRingHom ℤ g (C r) = C (g r) := by
-    rw [← single_eq_C, AddMonoidAlgebra.mapRingHom_single, single_eq_C]
   have hmatrix : (alexanderMatrix V).map (AddMonoidAlgebra.mapRingHom ℤ g) =
       alexanderMatrix (V.map g) := by
     ext i j
-    simp only [Matrix.map_apply, alexanderMatrix_apply, map_sub, map_mul, hT, hC]
+    simp only [Matrix.map_apply, alexanderMatrix_apply, map_sub, map_mul, mapRingHom_T,
+      mapRingHom_C]
   rw [alexander_def, map_mul, RingHom.map_det, RingHom.mapMatrix_apply, hmatrix,
-    alexander_def, hT]
+    alexander_def, mapRingHom_T]
 
 /-- The value of the normalized Alexander polynomial at a unit parameter, expressed
 as the determinant of the evaluated Alexander matrix. -/
