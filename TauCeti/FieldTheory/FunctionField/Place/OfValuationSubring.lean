@@ -45,6 +45,9 @@ unit. That is exactly Mathlib's `HasUnitMulPowIrreducibleFactorization`.
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.isTrivialOn_or_existsUnique_integers_comap_eq`:
   every place of an extension field is trivial on `F` or contracts to the valuation ring of a
   unique place of `F / k`.
+* `TauCeti.Place.isCoatom_integers_toSubring`: the ring of a place is maximal among proper subrings
+  of `F`, using Mathlib’s `ValuationSubring.ofSubring` and
+  `ValuationSubring.eq_self_or_eq_top_of_le`.
 
 ## Implementation notes
 
@@ -269,6 +272,23 @@ theorem isDiscreteValuationRing_of_isFunctionField (hF : IsFunctionField k F)
 /-! ### The place of a valuation subring -/
 
 namespace Place
+
+/-- The valuation ring of a place is a maximal proper subring of the ambient field:
+any strict overring of `P.integers.toSubring` is all of `F` (Stichtenoth, Theorem 1.1.13(d)). -/
+theorem isCoatom_integers_toSubring (P : Place k F) : IsCoatom P.integers.toSubring := by
+  refine ⟨?_, fun S hS ↦ ?_⟩
+  · intro h
+    apply P.integers_ne_top
+    exact ValuationSubring.toSubring_injective (h.trans ValuationSubring.toSubring_top.symm)
+  · have hInv (x : F) : x ∈ S ∨ x⁻¹ ∈ S :=
+      (P.integers.mem_or_inv_mem x).imp (fun hx ↦ hS.le hx) (fun hx ↦ hS.le hx)
+    let A := ValuationSubring.ofSubring S hInv
+    have hSubring : A.toSubring = S := ValuationSubring.ofSubring_toSubring S hInv
+    have hA : P.integers ≤ A := fun {x} hx ↦
+      (ValuationSubring.mem_ofSubring S hInv x).2 (hS.le hx)
+    rcases P.integers.eq_self_or_eq_top_of_le hA with h | h
+    · exact (hS.ne ((congrArg ValuationSubring.toSubring h).trans hSubring)).elim
+    · rw [← hSubring, h, ValuationSubring.toSubring_top]
 
 /-- The valuation subring of the adic valuation of the maximal ideal of a discrete valuation
 subring `A` of `F` is `A` itself. This is Mathlib's
