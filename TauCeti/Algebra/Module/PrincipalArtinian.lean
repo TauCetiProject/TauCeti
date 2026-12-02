@@ -99,13 +99,10 @@ theorem exists_isCompl_span_singleton (hϖ : maximalIdeal R = Ideal.span {ϖ})
     (hn : IsNilpotent ϖ) {m : ℕ} (hM : IsTorsionBy R M (ϖ ^ m)) {x : M}
     (hx : ϖ ^ (m - 1) • x ≠ 0) : ∃ N : Submodule R M, IsCompl (R ∙ x) N := by
   set k := nilpotencyClass ϖ
-  have hmk : m ≤ k := by
-    by_contra h
-    exact hx (by rw [pow_eq_zero_of_le (by omega) (pow_nilpotencyClass hn), zero_smul])
   -- multiplication by `ϖ ^ (k - m)` embeds `R ∙ x ≃ R ⧸ (ϖ ^ m)` into `R`
   have hker : Ideal.torsionOf R M x = LinearMap.ker (LinearMap.mulRight R (ϖ ^ (k - m))) := by
     ext r
-    simp [torsionOf_eq_span_pow hϖ (@hM x) hx, k, mul_pow_sub_eq_zero_iff_dvd hϖ hn hmk,
+    simp [torsionOf_eq_span_pow hϖ (@hM x) hx, k, mul_pow_sub_eq_zero_iff_dvd hϖ hn,
       Ideal.mem_span_singleton]
   let φ : (R ∙ x) →ₗ[R] R := (Ideal.torsionOf R M x).liftQ _ hker.le ∘ₗ
     (Ideal.quotTorsionOfEquivSpanSingleton R M x).symm.toLinearMap
@@ -118,7 +115,7 @@ theorem exists_isCompl_span_singleton (hϖ : maximalIdeal R = Ideal.span {ϖ})
     simp [φ, this, -Ideal.Quotient.mk_eq_mk]
   -- the image of `φ` is the `ϖ ^ m`-torsion of `R`
   have hrange (y : R) (hy : ϖ ^ m * y = 0) : y ∈ LinearMap.range φ := by
-    obtain ⟨s, rfl⟩ := (mul_pow_eq_zero_iff_dvd hϖ hn hmk).mp (by rwa [mul_comm])
+    obtain ⟨s, rfl⟩ := (mul_pow_eq_zero_iff_dvd hϖ hn).mp (by rwa [mul_comm])
     exact ⟨s • ⟨x, mem_span_singleton_self x⟩, by rw [map_smul, hφx, smul_eq_mul, mul_comm]⟩
   -- extend `φ` to `M` by self-injectivity; the extension lands in the image of `φ`
   obtain ⟨ψ, hψ⟩ := (moduleBaer_self hϖ hn).extension_property (R ∙ x).subtype
@@ -224,18 +221,17 @@ for `i ≤ k`. -/
 theorem length_torsionBy_self (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsNilpotent ϖ)
     {i : ℕ} (hi : i ≤ nilpotencyClass ϖ) : length R (torsionBy R R (ϖ ^ i)) = i := by
   set k := nilpotencyClass ϖ
-  have hk0 : 0 < k := pos_nilpotencyClass_iff.mpr hn
-  have hmem (j : ℕ) (hj : j ≤ k) (r : R) : r ∈ torsionBy R R (ϖ ^ j) ↔ ϖ ^ (k - j) ∣ r := by
-    rw [mem_torsionBy_iff, smul_eq_mul, mul_comm, mul_pow_eq_zero_iff_dvd hϖ hn hj]
+  have hmem (j : ℕ) (r : R) : r ∈ torsionBy R R (ϖ ^ j) ↔ ϖ ^ (k - j) ∣ r := by
+    rw [mem_torsionBy_iff, smul_eq_mul, mul_comm, mul_pow_eq_zero_iff_dvd hϖ hn]
   -- `R[ϖ]` is the image of multiplication by `ϖ ^ (k - 1)`, whose kernel is `𝔪`
   have h1 : length R (torsionBy R R ϖ) = 1 := by
     let f := LinearMap.toSpanSingleton R R (ϖ ^ (k - 1))
     have hker : LinearMap.ker f = maximalIdeal R := by
       ext r
-      simp [f, k, mul_pow_sub_eq_zero_iff_dvd hϖ hn hk0, mem_maximalIdeal_iff_dvd hϖ]
+      simp [f, k, mul_pow_sub_eq_zero_iff_dvd hϖ hn, mem_maximalIdeal_iff_dvd hϖ]
     have hrange : LinearMap.range f = torsionBy R R ϖ := by
       ext r
-      rw [← pow_one ϖ, hmem 1 hk0, LinearMap.mem_range, dvd_iff_exists_eq_mul_left]
+      rw [← pow_one ϖ, hmem 1, LinearMap.mem_range, dvd_iff_exists_eq_mul_left]
       exact exists_congr fun y ↦ by simp [f, eq_comm]
     rw [← hrange, ← f.quotKerEquivRange.length_eq, hker, Ideal.length_quotient_eq_one]
   induction i with
@@ -250,13 +246,13 @@ theorem length_torsionBy_self (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsN
       rw [show k - (i + 1) + 1 = k - i by omega]
     have hrange : LinearMap.range g = torsionBy R R (ϖ ^ i) := by
       ext r
-      rw [hmem i (by omega), LinearMap.mem_range]
+      rw [hmem i, LinearMap.mem_range]
       constructor
       · rintro ⟨⟨z, hz⟩, rfl⟩
-        obtain ⟨s, rfl⟩ := (hmem (i + 1) hi z).mp hz
+        obtain ⟨s, rfl⟩ := (hmem (i + 1) z).mp hz
         exact ⟨s, hg s hz⟩
       · rintro ⟨s, rfl⟩
-        exact ⟨_, hg s ((hmem _ hi _).mpr (dvd_mul_right _ _))⟩
+        exact ⟨_, hg s ((hmem _ _).mpr (dvd_mul_right _ _))⟩
     have hker : (LinearMap.ker g).map (torsionBy R R (ϖ ^ (i + 1))).subtype = torsionBy R R ϖ := by
       ext r
       simp only [mem_map, LinearMap.mem_ker, subtype_apply, Subtype.exists, mem_torsionBy_iff,
