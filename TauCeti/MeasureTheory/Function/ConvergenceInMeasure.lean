@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
-import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Moments.Chebyshev
 
@@ -802,8 +802,7 @@ theorem eventuallyEq_measure_lintegral_of_ae_prod {α β ι : Type*}
       fun i ↦ ν {y | ε ≤ ∫⁻ x, g i x y ∂μ} := by
   refine hfg.mono fun i hi ↦ measure_congr ?_
   have hsec : ∀ᵐ y ∂ν, (fun x ↦ f i x y) =ᵐ[μ] fun x ↦ g i x y :=
-    Measure.ae_ae_of_ae_prod <| (Measure.measurePreserving_swap (μ := ν)
-      (ν := μ)).quasiMeasurePreserving.ae_eq_comp hi
+    Measure.ae_ae_snd_of_ae_prod μ ν hi
   filter_upwards [hsec] with y hy
   rw [lintegral_congr_ae hy]
 

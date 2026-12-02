@@ -42,10 +42,10 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   martingale.
 * `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq`,
   `TauCeti.Probability.IsItoIntegral.integral_sq`, `eLpNorm_sub_eq`,
-  `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `memLp_sub_restrict`, `setIntegral_sq_sub`,
+  `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `memLp_sub_restrict`, `setIntegral_sub_sq`,
   `integral_sub_sq`, `predictableMeasure_withDensity_Ioc_prod`,
   `predictableMeasure_withDensity_Ioc_prod_min`, `eq_predictableMeasure_withDensity_iff`,
-  `condExp_sq_sub`: `L²(P)` membership (including restricted `(s, t]`-increment membership), the
+  `condExp_sub_sq`: `L²(P)` membership (including restricted `(s, t]`-increment membership), the
   Itô isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, set-integral,
   conditional-expectation, and elementary-strategy comparison forms) under finite-horizon square
   integrability, and the weighted predictable-measure rectangle formula (both bounded and
@@ -397,7 +397,7 @@ theorem memLp_sub_restrict (hI : IsItoIntegral ℱ P W H I)
 measurable event `A`, the set integral of `(I t - I s)²` over `A` equals the expected square energy
 of `H` over `(s, t] × A`, requiring square integrability only on `(s, t] × A` and without
 assuming path continuity of `W` or adaptedness of `I`. -/
-theorem setIntegral_sq_sub (hI : IsItoIntegral ℱ P W H I)
+theorem setIntegral_sub_sq (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
     {A : Set Ω} (hA : MeasurableSet[ℱ s] A)
     (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ A))) :
@@ -424,7 +424,7 @@ theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ univ))) :
     ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
       ∫ p, (Ioc s t).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
-  have h := hI.setIntegral_sq_sub hW hst MeasurableSet.univ hH
+  have h := hI.setIntegral_sub_sq hW hst MeasurableSet.univ hH
   rw [setIntegral_univ, ← integral_indicator
     ((measurableSet_Ioc (a := s) (b := t)).prod MeasurableSet.univ)] at h
   refine h.trans (integral_congr_ae (.of_forall fun ⟨u, ω⟩ ↦ ?_))
@@ -461,7 +461,7 @@ theorem predictableMeasure_withDensity_Ioc_prod (hI : IsItoIntegral ℱ P W H I)
     setLIntegral_trim_ae ℱ.predictable_le_prod hm.aemeasurable hS, hres]
   simp_rw [Real.enorm_sq_eq_ofReal_sq]
   rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _),
-    hI.setIntegral_sq_sub hW hst hA hH]
+    hI.setIntegral_sub_sq hW hst hA hH]
 
 /-- For any `s ≤ t`, `T : ℝ≥0`, and `ℱ s`-measurable event `A`, the weighted predictable measure
 `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` assigns to the predictable
@@ -540,7 +540,7 @@ theorem eq_predictableMeasure_withDensity_iff (hI : IsItoIntegral ℱ P W H I)
 `E[(I t - I s)² | ℱ s] = E[∫_(s, t] H u ^ 2 du | ℱ s]` almost surely, requiring square
 integrability only on `(s, t]` and without assuming path continuity of `W` or adaptedness of `I`.
 -/
-theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
+theorem condExp_sub_sq (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
     (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ univ))) :
     P[fun ω ↦ (I t ω - I s ω) ^ 2 | ℱ s] =ᵐ[P]
@@ -559,7 +559,7 @@ theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
       (((timeMeasure t).restrict (Ioc s t)).prod (P.restrict A)) :=
     hprod_int.mono_measure (Measure.prod_mono le_rfl Measure.restrict_le_self)
   rw [setIntegral_condExp (ℱ.le s) hprod_int.integral_prod_right hA,
-    hI.setIntegral_sq_sub hW hst hA
+    hI.setIntegral_sub_sq hW hst hA
       (hH.mono_measure (Measure.restrict_mono (prod_mono Subset.rfl (subset_univ A)) le_rfl)),
     ← Measure.prod_restrict (Ioc s t) A, integral_prod_symm _ hA_int]
 
