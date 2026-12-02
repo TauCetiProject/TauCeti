@@ -28,23 +28,17 @@ variable {C : Type u} [Category.{v} C] {P : ObjectProperty C}
 
 /-- A right `P`-approximation has source in `P` and factors all maps from objects in `P` to its
 target. -/
-@[expose]
+@[expose, to_dual (reorder := X M) IsLeftApproximation
+  /-- A left `P`-approximation has target in `P` and factors all maps from its source to objects in
+  `P`. -/]
 def IsRightApproximation (P : ObjectProperty C) {X M : C} (f : X ⟶ M) : Prop :=
   P X ∧ ∀ (Y : C), P Y → ∀ g : Y ⟶ M, ∃ h : Y ⟶ X, h ≫ f = g
 
-/-- A left `P`-approximation has target in `P` and factors all maps from its source to objects in
-`P`. -/
-@[expose]
-def IsLeftApproximation (P : ObjectProperty C) {M X : C} (f : M ⟶ X) : Prop :=
-  P X ∧ ∀ (Y : C), P Y → ∀ g : M ⟶ Y, ∃ h : X ⟶ Y, f ≫ h = g
-
 /-- The identity on an object in `P` is a right approximation. -/
+@[to_dual isLeftApproximation_id
+  /-- The identity on an object in `P` is a left approximation. -/]
 theorem isRightApproximation_id {X : C} (hX : P X) : P.IsRightApproximation (𝟙 X) :=
   ⟨hX, fun _ _ g ↦ ⟨g, Category.comp_id g⟩⟩
-
-/-- The identity on an object in `P` is a left approximation. -/
-theorem isLeftApproximation_id {X : C} (hX : P X) : P.IsLeftApproximation (𝟙 X) :=
-  ⟨hX, fun _ _ g ↦ ⟨g, Category.id_comp g⟩⟩
 
 /-- Passing to the opposite category turns left approximations into right approximations. -/
 @[simp]
@@ -54,30 +48,23 @@ theorem isRightApproximation_op_iff {M X : C} (f : M ⟶ X) :
   · rintro ⟨hX, hf⟩
     refine ⟨hX, fun Y hY g ↦ ?_⟩
     obtain ⟨h, hh⟩ := hf (Opposite.op Y) hY g.op
-    refine ⟨h.unop, ?_⟩
-    simpa only [unop_comp, Quiver.Hom.unop_op] using congrArg Quiver.Hom.unop hh
+    exact ⟨h.unop, congrArg Quiver.Hom.unop hh⟩
   · rintro ⟨hX, hf⟩
     refine ⟨hX, fun Y hY g ↦ ?_⟩
     obtain ⟨h, hh⟩ := hf Y.unop hY g.unop
-    exact ⟨h.op, by simpa only [op_comp, Quiver.Hom.op_unop] using congrArg Quiver.Hom.op hh⟩
+    exact ⟨h.op, congrArg Quiver.Hom.op hh⟩
 
 /-- A morphism with source in `P` is a right approximation if a right approximation factors
 through it. -/
+@[to_dual (reorder := X Y M)
+  /-- A morphism with target in `P` is a left approximation if a left approximation factors
+  through it. -/]
 theorem IsRightApproximation.of_factors {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}
     (hf : P.IsRightApproximation f) (hY : P Y) {a : X ⟶ Y} (ha : a ≫ g = f) :
     P.IsRightApproximation g := by
   refine ⟨hY, fun Z hZ g ↦ ?_⟩
   obtain ⟨h, hh⟩ := hf.2 Z hZ g
   exact ⟨h ≫ a, by rw [Category.assoc, ha, hh]⟩
-
-/-- A morphism with target in `P` is a left approximation if a left approximation factors
-through it. -/
-theorem IsLeftApproximation.of_factors {M X Y : C} {f : M ⟶ X} {g : M ⟶ Y}
-    (hf : P.IsLeftApproximation f) (hY : P Y) {a : Y ⟶ X} (ha : g ≫ a = f) :
-    P.IsLeftApproximation g := by
-  refine ⟨hY, fun Z hZ g ↦ ?_⟩
-  obtain ⟨h, hh⟩ := hf.2 Z hZ g
-  exact ⟨a ≫ h, by rw [← Category.assoc, ha, hh]⟩
 
 /-- Minimal right approximations of the same object are isomorphic over that object. -/
 theorem IsRightApproximation.exists_iso_of_minimal {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}
@@ -92,10 +79,9 @@ theorem IsRightApproximation.exists_iso_of_minimal {X Y M : C} {f : X ⟶ M} {g 
 theorem IsLeftApproximation.exists_iso_of_minimal {M X Y : C} {f : M ⟶ X} {g : M ⟶ Y}
     (hf : P.IsLeftApproximation f) (hg : P.IsLeftApproximation g)
     (hmf : IsLeftMinimal f) (hmg : IsLeftMinimal g) : ∃ e : X ≅ Y, f ≫ e.hom = g := by
-  obtain ⟨e, he⟩ := ((isRightApproximation_op_iff g).2 hg).exists_iso_of_minimal
-    ((isRightApproximation_op_iff f).2 hf) ((isRightMinimal_op_iff g).2 hmg)
-    ((isRightMinimal_op_iff f).2 hmf)
-  refine ⟨e.unop, ?_⟩
-  simpa only [Iso.unop_hom, unop_comp, Quiver.Hom.unop_op] using congrArg Quiver.Hom.unop he
+  rw [← isRightApproximation_op_iff] at hf hg
+  rw [← isRightMinimal_op_iff] at hmf hmg
+  obtain ⟨e, he⟩ := hg.exists_iso_of_minimal hf hmg hmf
+  exact ⟨e.unop, congrArg Quiver.Hom.unop he⟩
 
 end CategoryTheory.ObjectProperty

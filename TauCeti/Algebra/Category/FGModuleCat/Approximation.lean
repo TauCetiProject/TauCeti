@@ -43,7 +43,7 @@ private def liftRetract {X : FGModuleCat.{v} A} {Y : ModuleCat.{v} A}
     Retract (⟨Y, (ModuleCat.isFG A).prop_of_retract r X.property⟩ : FGModuleCat.{v} A) X where
   i := ObjectProperty.homMk r.i
   r := ObjectProperty.homMk r.r
-  retract := (ObjectProperty.ι _).map_injective r.retract
+  retract := ObjectProperty.hom_ext _ r.retract
 
 variable {P : ObjectProperty (FGModuleCat.{v} A)} [P.IsStableUnderRetracts]
   {X M : FGModuleCat.{v} A}
@@ -57,12 +57,10 @@ theorem exists_isRightApproximation_isRightMinimal {f : X ⟶ M}
         IsRightMinimal (r.i ≫ f) := by
   obtain ⟨Y, r, hr, hmin⟩ := ModuleCat.exists_retract_right_minimal f.hom hX
   let r' := liftRetract r
-  have hr' : r'.r ≫ r'.i ≫ f = f := (ObjectProperty.ι _).map_injective hr
+  have hr' : r'.r ≫ r'.i ≫ f = f := ObjectProperty.hom_ext _ hr
   refine ⟨_, r', hr', hf.of_factors (P.prop_of_retract r' hf.1) hr', ?_⟩
   intro b hb
-  have : IsIso ((ObjectProperty.ι _).map b) :=
-    hmin _ (congrArg (ObjectProperty.ι _).map hb)
-  exact isIso_of_fully_faithful (ObjectProperty.ι _) b
+  exact (ObjectProperty.isIso_hom_iff b).mp (hmin b.hom (congr($(hb).hom)))
 
 /-- A left approximation with finite-length target corestricts to a minimal left
 approximation on a direct summand. The original approximation factors through the corestriction. -/
@@ -73,12 +71,10 @@ theorem exists_isLeftApproximation_isLeftMinimal {f : M ⟶ X}
         IsLeftMinimal (f ≫ r.r) := by
   obtain ⟨Y, r, hr, hmin⟩ := ModuleCat.exists_retract_left_minimal f.hom hX
   let r' := liftRetract r
-  have hr' : f ≫ r'.r ≫ r'.i = f := (ObjectProperty.ι _).map_injective hr
+  have hr' : f ≫ r'.r ≫ r'.i = f := ObjectProperty.hom_ext _ hr
   refine ⟨_, r', hr', hf.of_factors (P.prop_of_retract r' hf.1)
     (by simpa only [Category.assoc] using hr'), ?_⟩
   intro b hb
-  have : IsIso ((ObjectProperty.ι _).map b) :=
-    hmin _ (congrArg (ObjectProperty.ι _).map hb)
-  exact isIso_of_fully_faithful (ObjectProperty.ι _) b
+  exact (ObjectProperty.isIso_hom_iff b).mp (hmin b.hom (congr($(hb).hom)))
 
 end FGModuleCat
