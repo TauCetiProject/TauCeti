@@ -44,6 +44,18 @@ open scoped Polynomial.Bivariate
 
 namespace Polynomial
 
+/-- Substituting a polynomial into a bivariate polynomial costs at most its outer degree
+times the degree of the argument, in addition to the largest coefficient degree. -/
+theorem natDegree_eval_le_of_coeff_natDegree_le {R : Type*} [Semiring R] (A : R[X][Y])
+    (g : R[X]) {D : ℕ} (hD : ∀ j, (A.coeff j).natDegree ≤ D) :
+    (A.eval g).natDegree ≤ D + A.natDegree * g.natDegree := by
+  rw [eval_eq_sum_range]
+  apply natDegree_sum_le_of_forall_le
+  intro j hj
+  apply (natDegree_mul_le ..).trans
+  exact Nat.add_le_add (hD j) ((natDegree_pow_le ..).trans
+    (Nat.mul_le_mul_right _ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))))
+
 /-- Evaluating a bivariate polynomial at `(x, y)` evaluates its coefficients at `x` and the
 resulting polynomial at `y`. -/
 theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
