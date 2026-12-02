@@ -91,7 +91,7 @@ private theorem sum_lintegral_ofReal_exp_mul_sub_sub_one_le {ι : Type*} {X : ι
       ≤ ∑ i ∈ s, (ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ) :=
-          Finset.sum_le_sum fun i hi ↦ TauCeti.lintegral_ofReal_exp_mul_sub_sub_one_le (hX i hi) ht
+          Finset.sum_le_sum fun i hi ↦ (hX i hi).lintegral_ofReal_exp_mul_sub_sub_one_le ht
     _ = ENNReal.ofReal (t ^ 2 / 2) * ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ := by
@@ -122,7 +122,7 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     TauCeti.HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) v c μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
-    ((MeasureTheory.memLp_two_iff_lintegral_ofReal_sq_ne_top (hX i hi)).2
+    ((hX i hi).memLp_two_iff_lintegral_ofReal_sq_ne_top.2
       (((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2).trans_lt
         ENNReal.coe_lt_top).ne).integrable one_le_two
   rw [TauCeti.hasSubgammaMGF_iff]
@@ -146,7 +146,7 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
   refine ⟨h_indep.integrable_exp_mul_sum_sub_const hexp_int, ?_⟩
   have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
-    TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one prob_le_one (hXi_int i hi)
+    TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one prob_le_one (hXi_int i hi)
   refine (h_indep.mgf_sum_sub_const_le_exp_sum hX hcoord).trans (Real.exp_le_exp.2 ?_)
   have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
       ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by

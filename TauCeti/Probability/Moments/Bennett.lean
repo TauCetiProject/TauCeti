@@ -19,12 +19,13 @@ surely for some `b : ℝ`, and let `∑ᵢ E Xᵢ² ≤ v`. When `b ≠ 0`, Benn
 moment-generating function of the centred sum `S = ∑ᵢ (Xᵢ - E Xᵢ)` at `t ≥ 0` by
 `exp (v / b² * (exp (b * t) - b * t - 1))`. Its upper tail bound holds for every `b : ℝ` and `ε ≥ 0`
 as `exp (-(v / b² * bennettH (b * ε / v)))`, where `Real.bennettH` is defined in
-`TauCeti.Analysis.SpecialFunctions.Log.Bennett`. At `ε = 0`, `bennettH 0 = 0` yields `1` without
-division by zero; when `b = 0` (for `v > 0`) or `v = 0` (for `b, ε > 0`), division by zero makes
-the bound degenerate to `≤ 1` rather than the sub-Gaussian limit (`b → 0`) or `0` (`v → 0⁺`). When
-`b < 0` and `1 + b * ε / v ≤ 0` with `v, ε > 0`, the tail event is null; `Real.bennettH` is
-evaluated outside `[-1, ∞)` under Mathlib's `Real.log` convention only when `1 + b * ε / v < 0`
-(where the right-hand side can exceed `1`).
+`TauCeti.Analysis.SpecialFunctions.Log.Bennett`. At `ε = 0` (for `b ≠ 0` and `v > 0`),
+`bennettH 0 = 0` yields `1` without division by zero; when `b = 0` (for `v, ε > 0`) or `v = 0`
+(for `b, ε > 0`), division by zero makes the bound degenerate to `≤ 1` rather than the
+sub-Gaussian limit (`b → 0`) or `0` (`v → 0⁺`). When `b < 0` and `1 + b * ε / v ≤ 0` with
+`v, ε > 0`, the tail event is null; `Real.bennettH` is evaluated outside `[-1, ∞)` under
+Mathlib's `Real.log` convention only when `1 + b * ε / v < 0` (where the right-hand side can
+exceed `1`).
 
 ## Main results
 
@@ -83,7 +84,7 @@ theorem mgf_sub_integral_le_bennett {Ω : Type*} {_ : MeasurableSpace Ω} {μ : 
         (∫ ω, Y ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1) := by
       rw [integral_mul_const, integral_div]
     linarith
-  exact (TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one hμ hYi).trans
+  exact (TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one hμ hYi).trans
     (Real.exp_le_exp.2 hint_le)
 
 end MeasureTheory.MemLp
@@ -156,9 +157,9 @@ private theorem ae_sum_sub_lt_of_nonpos {ι : Type*} {X : ι → Ω → ℝ} {μ
     nlinarith [div_mul_cancel₀ (b * ε) hvpos.ne']
   linarith
 
-/-- Bennett's upper tail inequality. At `ε = 0`, `bennettH 0 = 0` yields `1` without division by
-zero; when `b = 0` or `v = 0`, division by zero makes the right-hand side degenerate to `1`. When
-`b < 0` and `1 + b * ε / v ≤ 0` with `v, ε > 0`, the tail event is null; `Real.bennettH` is
+/-- Bennett's upper tail inequality. At `ε = 0` (for `b ≠ 0` and `v > 0`), `bennettH 0 = 0`
+yields `1` without division by zero; when `b = 0` or `v = 0`, division by zero makes the
+right-hand side degenerate to `1`. When `b < 0` and `1 + b * ε / v ≤ 0` with `v, ε > 0`, the tail
 evaluated outside `[-1, ∞)` using Mathlib's `Real.log` convention only when `1 + b * ε / v < 0`
 (where the right-hand side can exceed `1`). -/
 theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measure Ω}

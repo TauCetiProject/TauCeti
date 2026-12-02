@@ -55,7 +55,7 @@ In the other direction, the lower bound gives
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
-  Independence*, Oxford University Press (2013), §2.8.
+  Independence*, Oxford University Press (2013), §§2.7–2.8.
 * R. Vershynin, *High-Dimensional Probability: An Introduction with Applications in Data Science*,
   Cambridge University Press (2018), §§2.7, 6.2.
 -/

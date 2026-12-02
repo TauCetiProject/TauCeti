@@ -67,9 +67,9 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
-* `TauCeti.lintegral_ofReal_exp_mul_sub_sub_one_le`: Lebesgue-integral exponential remainder series
-  bound for `0 ≤ t`.
-* `TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one`: centred MGF bound by
+* `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le`: Lebesgue-integral exponential remainder
+  series bound for `0 ≤ t`.
+* `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
   `exp (E (exp (t * Y) - t * Y - 1))`.
 -/
 
@@ -333,7 +333,8 @@ open scoped Nat ENNReal
 
 /-- Lebesgue-integral exponential remainder series bound for an almost everywhere measurable
 random variable at any `0 ≤ t`. -/
-theorem lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 ≤ t) :
+theorem _root_.AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeasurable X μ)
+    {t : ℝ} (ht : 0 ≤ t) :
     ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω) - t * X ω - 1) ∂μ ≤
       ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
         ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
@@ -365,7 +366,7 @@ theorem lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeasurable X μ) {t : �
 moment-generating function of `Y - E Y` at `t` is bounded above by
 `exp (E (exp (t * Y) - t * Y - 1))`. No exponential integrability of `Y` is assumed because `mgf`
 defaults to `0 ≤ Real.exp (...)` when `exp (t * Y)` is not integrable. -/
-theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hμ : μ Set.univ ≤ 1)
+theorem mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one (hμ : μ Set.univ ≤ 1)
     {Y : Ω → ℝ} {t : ℝ} (hY : Integrable Y μ) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ) := by

@@ -42,7 +42,7 @@ generalizing the `c = 0` one-sided sub-Gaussian class (the `t ≥ 0` restriction
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
-  Independence*, Oxford University Press (2013), §2.4.
+  Independence*, Oxford University Press (2013), §§2.4–2.5.
 -/
 
 public section
