@@ -525,6 +525,38 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_comp_eq [T2Spac
       (coe_negativeBlockContinuousLinearEquiv_apply hn _) hρ hρ R n]
   simp only [Category.assoc, IsIso.hom_inv_id_assoc]
 
+/-- For a smooth function `f` and two smooth fibre metrics `g` and `g'`, where the negative normal
+spaces of `g'` have continuous local frames indexed by a finite type `κ`, the projection
+`B : ν⁻_g ≃ ν⁻_{g'}` along the positive normal bundle of `g'` (`negativeNormalSpaceEquiv`) is
+continuous on the total spaces, whatever model fibre `F''` labels them. This is
+`continuous_negativeNormalSpaceEquiv`, with the Morse index read off the frames
+(`manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames`). -/
+theorem continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g g' : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
+    (hV' : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
+    (F'' : Type*) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    Continuous fun v : TotalSpace F'' (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+      TotalSpace.mk' F'' (E := fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s)
+        v.proj ((h.negativeNormalSpaceEquiv hn g.toRiemannianMetric g'.toRiemannianMetric
+          v.proj).toContinuousLinearEquiv v.snd) := by
+  have := Fintype.ofFinite κ
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have : IsManifold J (∞ + 1) S := .of_le (n := ∞) (by simp)
+  exact h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
+    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
+    (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV')
+
 /-- **Changing the fibre metric changes the characteristic map of a Morse–Bott normal form on
 homology by the identification of the negative normal bundles.** Let `i` be a compact
 nondegenerate critical submanifold of a smooth function `f` on a boundaryless manifold, and let `g`
@@ -603,9 +635,8 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
             TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S)
               (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
                 g'.toRiemannianMetric s).toContinuousLinearEquiv)
-              (h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-                (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
-                (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV'))) R n ≫
+              (h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g'
+                hV' _)) R n ≫
               inv (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ') R n) ≫
                 TopPair.singularHomologyMap
                   (h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (κ → ℝ) hε hΘc'

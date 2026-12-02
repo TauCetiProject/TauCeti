@@ -155,6 +155,8 @@ theorem exists_inv_comp_negativeDiscCharacteristicMap_eq_twistedHomologyCoeffici
     letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
     letI := hV'.fiberBundle
     haveI := hV'.vectorBundle
+    haveI hκ : Fintype.card (Fin (Fintype.card κ)) = finrank ℝ (κ → ℝ) :=
+      (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm
     ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O ∧
       h.negativeDiscBundle hn P g'.toRiemannianMetric δ ⊆ O ∧
       ∀ ε (hε : 0 < ε), ε ≤ δ →
@@ -170,20 +172,17 @@ theorem exists_inv_comp_negativeDiscCharacteristicMap_eq_twistedHomologyCoeffici
         haveI : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
         haveI : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
         (gaugeDiscSpherePairSingularHomologyIsoTwistedHomology
-            ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o hρ p).inv ≫
+            hκ K o hρ p).inv ≫
           TopPair.singularHomologyMap
             (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (κ → ℝ) hε hΘc hΘf)
             (ModuleCat.of K K) (p + finrank ℝ (κ → ℝ)) =
-        twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise K
-            ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm)
-            ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm)
+        twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise K hκ hκ
             (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
               g'.toRiemannianMetric s).toContinuousLinearEquiv)
-            (h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-              (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
-              (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV'))).inv p ≫
+            (h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g' hV'
+              _)).inv p ≫
           (gaugeDiscSpherePairSingularHomologyIsoTwistedHomology
-            ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o hρ' p).inv ≫
+            hκ K o hρ' p).inv ≫
             TopPair.singularHomologyMap
               (h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (κ → ℝ) hε hΘc' hΘf')
               (ModuleCat.of K K) (p + finrank ℝ (κ → ℝ)) := by
@@ -213,9 +212,8 @@ theorem exists_inv_comp_negativeDiscCharacteristicMap_eq_twistedHomologyCoeffici
     thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairMapOfFiberwise hκ
       (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
         g'.toRiemannianMetric s).toContinuousLinearEquiv)
-      (h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-        (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
-        (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV')) K o p
+      (h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g' hV' _)
+      K o p
   rw [Iso.inv_comp_eq, hχ ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ',
     gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom, Category.assoc,
     ← reassoc_of% hnat, hT', Category.assoc, Iso.hom_inv_id_assoc]
@@ -296,9 +294,8 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_hom_comp
   -- `B` is a homeomorphism of the Thom pairs, so `j_* ≫ B_* ≫ j'_*⁻¹` is an isomorphism.
   let φ (s : S) := (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
     g'.toRiemannianMetric s).toContinuousLinearEquiv
-  have hB := h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g (F'' := κ → ℝ)
-    (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV')
+  have hB :=
+    h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g' hV' (κ → ℝ)
   have := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ R n
   have := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ' R n
   refine ⟨asIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n) ≪≫
@@ -385,6 +382,8 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
     letI : ∀ j, FiberBundle (κ j → ℝ)
         fun s ↦ (h j).negativeNormalSpace hn (g' j).toRiemannianMetric s :=
       fun j ↦ (hV' j).fiberBundle
+    haveI hκ : ∀ j, Fintype.card (Fin (Fintype.card (κ j))) = finrank ℝ (κ j → ℝ) :=
+      fun _ ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm
     ∃ δ > 0, (∀ j, (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric δ ⊆ O j ∧
         (h j).negativeDiscBundle hn (P j) (g' j).toRiemannianMetric δ ⊆ O j) ∧
       ∀ ε (hε : 0 < ε), ε ≤ δ →
@@ -416,22 +415,18 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
           ((h j).negativeDiscCharacteristicMap hn (g' j).toRiemannianMetric (κ j → ℝ) hε (hΘc' j)
             (hΘf' j)) (ModuleCat.of K K) d),
           (singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
-              (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o hρ
+              hκ K o hρ
               (fun _ ↦ finrank_fintype_fun_eq_card ℝ)
               (fun j ↦ (h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (κ j → ℝ) hε
                 (hΘc j) (hΘf j)) d).hom ≫
             biproduct.map (fun j : {j // Fintype.card (κ j) ≤ d} ↦
-              twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise K
-                ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm)
-                ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm)
+              twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise K (hκ j) (hκ j)
                 (φ := fun s ↦ ((h j).negativeNormalSpaceEquiv hn (g j).toRiemannianMetric
                   (g' j).toRiemannianMetric s).toContinuousLinearEquiv)
-                ((h j).continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-                  (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) (g' j) (g j)
-                  ((h j).manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _
-                    (hV' j)))).inv (d - Fintype.card (κ j))) =
+                ((h j).continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs
+                  (hdim j) (g j) (g' j) (hV' j) _)).inv (d - Fintype.card (κ j))) =
           (singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
-              (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o hρ'
+              hκ K o hρ'
               (fun _ ↦ finrank_fintype_fun_eq_card ℝ)
               (fun j ↦ (h j).negativeDiscCharacteristicMap hn (g' j).toRiemannianMetric (κ j → ℝ)
                 hε (hΘc' j) (hΘf' j)) d).hom := by
@@ -480,9 +475,8 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
         (hΘc j) (hΘf₁ j))
       (φ := fun j s ↦ ((h j).negativeNormalSpaceEquiv hn (g j).toRiemannianMetric
         (g' j).toRiemannianMetric s).toContinuousLinearEquiv)
-      (fun j ↦ (h j).continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-        (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) (g' j) (g j)
-        ((h j).manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ (hV' j)))
+      (fun j ↦ (h j).continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs
+        (hdim j) (g j) (g' j) (hV' j) _)
       (𝟙 _) d fun j _ ↦ by
         rw [Category.comp_id]
         exact htw j ε hε (hεδ.trans (hδj j).2) (hΘc j) (hΘf₁ j) (hΘc' j) (hΘf' j) (hρ j) (hρ' j)
