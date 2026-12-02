@@ -173,6 +173,13 @@ theorem AEStronglyMeasurableSection.sub (hs : AEStronglyMeasurableSection 𝕜 F
     AEStronglyMeasurableSection 𝕜 F μ (fun x ↦ s x - t x) :=
   fun e _ ↦ ((hs e).sub (ht e)).congr (.of_forall fun x ↦ by simp)
 
+/-- A finite sum of a.e.-strongly measurable sections is a.e.-strongly measurable. -/
+theorem AEStronglyMeasurableSection.sum {ι : Type*} (I : Finset ι) {s : ι → ∀ x, E x}
+    (hs : ∀ i ∈ I, AEStronglyMeasurableSection 𝕜 F μ (s i)) :
+    AEStronglyMeasurableSection 𝕜 F μ (fun x ↦ ∑ i ∈ I, s i x) :=
+  fun e _ ↦ (I.aestronglyMeasurable_fun_sum fun i hi ↦ hs i hi e).congr
+    (.of_forall fun x ↦ by simp)
+
 /-- The section equal to `s` on a measurable set `A` and to `t` off it is a.e.-strongly measurable
 when `s` and `t` are. -/
 theorem AEStronglyMeasurableSection.piecewise {A : Set B} [DecidablePred (· ∈ A)]

@@ -209,6 +209,12 @@ theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Fl
     ϕ.reverse t = ϕ (-t) :=
   (rfl)
 
+/-- The reversed flow, as a function of time, is `t ↦ ϕ (-t)`. Unlike `coe_reverse_apply`, this
+rewrites the coerced flow as a whole, so `rw` can use it under a binder over the time. -/
+theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
+  funext ϕ.coe_reverse_apply
+
 /-- The reversed flow is the time change by `-1`. -/
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :
     ϕ.reverse = ϕ.timeChange (-1) :=

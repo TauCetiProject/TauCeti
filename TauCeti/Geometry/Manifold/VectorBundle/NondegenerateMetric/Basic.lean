@@ -520,6 +520,25 @@ theorem toNondegenerateMetric_ofLE
     (g.ofLE h).toNondegenerateMetric = g.toNondegenerateMetric.ofLE h :=
   Manifold.ContMDiffNondegenerateMetric.ext fun _ _ _ ↦ by simp
 
+/-- A Riemannian metric has a positive chart metric on the chart target. -/
+theorem chartMetric_pos
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    {x₀ : M} {z : E} (hz : z ∈ (extChartAt I x₀).target) {v : E} (hv : v ≠ 0) :
+    0 < g.toNondegenerateMetric.chartMetric x₀ z v v := by
+  let e := trivializationAt E (TangentSpace I) x₀
+  let x := (extChartAt I x₀).symm z
+  have hbase : x ∈ e.baseSet :=
+    TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
+  rw [Manifold.ContMDiffNondegenerateMetric.chartMetric_apply _ hz,
+    toNondegenerateMetric_apply]
+  apply g.pos
+  intro hzero
+  apply hv
+  have hinj := (e.continuousLinearEquivAt ℝ x hbase).symm.injective
+  apply hinj
+  simpa only [map_zero, Trivialization.symm_continuousLinearEquivAt_eq,
+    Trivialization.symmL_apply _ hbase] using hzero
+
 open TopologicalSpace in
 /-- On an open subset of a normed space, the chart metric of a metric at a point of the subset is
 the value of the metric there. -/

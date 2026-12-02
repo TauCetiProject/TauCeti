@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Sigma0
+public import TauCeti.LinearAlgebra.Matrix.Sigma0.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Moebius.Basic
 import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.Analysis.Normed.Ring.UnitBall

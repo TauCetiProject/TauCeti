@@ -20,8 +20,9 @@ The canonical product orientation places the first factor before the second. Its
 uses relative basis signs and actual product-basis determinants, including empty factor bases.
 It is compatible with scaling either factor by a unit and with recasting the index types of the
 factors (`Orientation.prod_units_smul_left`, `Orientation.prod_reindex_finCongr`, and their
-one-sided versions). A zero-dimensional factor contributes only its sign relative to the empty
-basis: the product is the other factor carried into `E × F`
+one-sided versions), and it determines each factor given the other (`Orientation.prod_inj_left`,
+`Orientation.prod_inj_right`). A zero-dimensional factor contributes only its sign relative to the
+empty basis: the product is the other factor carried into `E × F`
 (`Orientation.reindex_prod_of_left_eq_zero`, `Orientation.reindex_prod_of_right_eq_zero`).
 
 Lower triangular shears preserve every orientation of a finite-dimensional product over an
@@ -35,7 +36,10 @@ Reassociating `(E × F) × G` as `E × (F × G)` carries the product orientation
 `o × (o' × o'')` (`Orientation.map_prodAssoc_prod`, inverse form
 `Orientation.map_prodAssoc_symm_prod`): both list the bases of the three factors in the same order.
 Moving the first factor of `E × (F × G)` past the second, to `F × (E × G)`, multiplies the product
-orientation by `(-1) ^ (m * n)` (`Orientation.map_prodAssoc_symm_trans_prodComm_prod`).
+orientation by `(-1) ^ (m * n)` (`Orientation.map_prodAssoc_symm_trans_prodComm_prod`), and so
+exchanging the middle factors of `(E × F) × (G × H)` multiplies the product orientation by
+`(-1) ^ (n * p)`, where `n` and `p` are the dimensions of `F` and `G`
+(`Orientation.map_prodProdProdComm_prod`).
 -/
 
 public section
@@ -182,6 +186,30 @@ theorem prod_neg_neg (o : Orientation R E (Fin m)) (p : Orientation R F (Fin n))
     prod (-o) (-p) hm hn = prod o p hm hn := by
   rw [prod_neg_left, prod_neg_right]
   exact neg_neg (prod o p hm hn)
+
+/-- The product orientation determines its first factor. -/
+@[simp]
+theorem prod_inj_left {o o' : Orientation R E (Fin m)} (p : Orientation R F (Fin n))
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o' p hm hn ↔ o = o' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
+  obtain ⟨b⟩ : Nonempty (Basis (Fin m) R E) := ⟨Module.finBasisOfFinrankEq R E hm⟩
+  rcases b.orientation_eq_or_eq_neg o with rfl | rfl <;>
+    rcases b.orientation_eq_or_eq_neg o' with rfl | rfl <;>
+    simp_all [prod_neg_left, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
+
+/-- The product orientation determines its second factor. -/
+@[simp]
+theorem prod_inj_right (o : Orientation R E (Fin m)) {p p' : Orientation R F (Fin n)}
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o p' hm hn ↔ p = p' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
+  obtain ⟨c⟩ : Nonempty (Basis (Fin n) R F) := ⟨Module.finBasisOfFinrankEq R F hn⟩
+  rcases c.orientation_eq_or_eq_neg p with rfl | rfl <;>
+    rcases c.orientation_eq_or_eq_neg p' with rfl | rfl <;>
+    simp_all [prod_neg_right, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
 
 /-- Scaling the first factor by a unit scales the product orientation. -/
 @[simp]
@@ -445,6 +473,32 @@ theorem map_prodAssoc_symm_trans_prodComm_prod (o : Orientation R E (Fin m))
     map_refl, Equiv.refl_apply, prod_units_smul_left, prod_reindex_finCongr_left, map_reindex,
     map_units_smul, map_reindex, map_prodAssoc_prod]
   simp only [reindex_units_smul, reindex_finCongr_reindex_finCongr]
+
+variable {H : Type*} [AddCommGroup H] [Module R H] [Module.Free R H] [Module.Finite R H] {q : ℕ}
+
+/-- **Exchanging the middle factors.** Exchanging the middle factors of `(E × F) × (G × H)` carries
+the product orientation `(o₁ × o₂) × (o₃ × o₄)` to `(-1) ^ (n * p)` times `(o₁ × o₃) × (o₂ × o₄)`,
+where `n` and `p` are the dimensions of `F` and `G`. The index types are identified through
+`m + p + (n + q) = m + n + (p + q)`. -/
+theorem map_prodProdProdComm_prod (o₁ : Orientation R E (Fin m)) (o₂ : Orientation R F (Fin n))
+    (o₃ : Orientation R G (Fin p)) (o₄ : Orientation R H (Fin q)) (hm : Module.finrank R E = m)
+    (hn : Module.finrank R F = n) (hp : Module.finrank R G = p) (hq : Module.finrank R H = q) :
+    Orientation.map (Fin (m + n + (p + q))) (LinearEquiv.prodProdProdComm R E F G H)
+        (prod (prod o₁ o₂ hm hn) (prod o₃ o₄ hp hq) (by rw [Module.finrank_prod, hm, hn])
+          (by rw [Module.finrank_prod, hp, hq])) =
+      (-1 : Rˣ) ^ (n * p) • Orientation.reindex R ((E × G) × F × H) (finCongr (by omega))
+        (prod (prod o₁ o₃ hm hp) (prod o₂ o₄ hn hq) (by rw [Module.finrank_prod, hm, hp])
+          (by rw [Module.finrank_prod, hn, hq])) := by
+  -- Through reassociations, the exchange moves `F` past `G` in `F × (G × H)`.
+  have he : LinearEquiv.prodProdProdComm R E F G H = (LinearEquiv.prodAssoc R E F (G × H)).trans
+      (((LinearEquiv.refl R E).prodCongr (((LinearEquiv.prodAssoc R F G H).symm.trans
+        ((LinearEquiv.prodComm R F G).prodCongr (LinearEquiv.refl R H))).trans
+          (LinearEquiv.prodAssoc R G F H))).trans (LinearEquiv.prodAssoc R E G (F × H)).symm) :=
+    LinearEquiv.ext fun _ ↦ rfl
+  rw [he, map_trans, map_trans, map_prodAssoc_prod, map_reindex, map_prod, map_refl,
+    Equiv.refl_apply, map_prodAssoc_symm_trans_prodComm_prod, prod_units_smul_right,
+    prod_reindex_finCongr_right, reindex_units_smul, reindex_finCongr_reindex_finCongr,
+    map_units_smul, map_reindex, map_prodAssoc_symm_prod, reindex_finCongr_reindex_finCongr]
 
 section Field
 

@@ -523,6 +523,13 @@ theorem meridianDehnFilling_gluing (h : IsSolidTorusNeighborhood f Φ) :
     h.meridianDehnFilling.gluing = Homeomorph.refl _ :=
   (rfl)
 
+/-- The trivial filling fixes every `(p, q)` curve of the boundary torus; in particular it glues
+the meridian `(1, 0)` of the filling solid torus to the `(1, 0)` curve. -/
+theorem meridianDehnFilling_gluing_torusCurve (h : IsSolidTorusNeighborhood f Φ) (p q : ℤ)
+    (t : unitInterval) :
+    h.meridianDehnFilling.gluing (torusCurve p q t) = torusCurve p q t :=
+  (rfl)
+
 /-- In the trivial filling the open exterior is embedded by its inclusion. -/
 @[simp]
 theorem meridianDehnFilling_openExteriorEmbedding (h : IsSolidTorusNeighborhood f Φ) :
