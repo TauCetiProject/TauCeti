@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Hom
 public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Equiv
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import TauCeti.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.CompactlySupported
@@ -31,7 +32,13 @@ star isomorphism `C₀(X, ℂ) ⊗min B ≃⋆ₐ[ℂ] C₀(X, B)`:
   sums `Σᵢ ρᵢ • bᵢ` with compactly supported `ρᵢ`, after cutting `g` off outside a compact set
   (`ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`);
 * `TauCeti.MinTensorProduct.zeroAtInftyEquiv`: the star isomorphism, natural in `B`
-  (`TauCeti.MinTensorProduct.zeroAtInftyEquiv_comp_map_right`).
+  (`TauCeti.MinTensorProduct.zeroAtInftyEquiv_comp_map_right`);
+* `TauCeti.MinTensorProduct.zeroAtInftyProdCoeffEquiv`: for a topological space `Y`, composing
+  with uncurrying `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` gives
+  `C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`, `f ⊗ g ↦ ((x, y) ↦ f x • g y)`, with coefficients in `B`.
+  For `B = ℂ`, `zeroAtInftyProdCoeffEquiv X Y ℂ` is `C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)`,
+  `f ⊗ g ↦ ((x, y) ↦ f x * g y)` (`simpa using zeroAtInftyProdCoeffEquiv_of_tmul_apply f g p`), the
+  locally compact form of `TauCeti.MinTensorProduct.continuousMapProdEquiv`.
 
 This is the locally compact, nonunital form of `TauCeti.MinTensorProduct.continuousMapEquiv`.
 The construction of `TauCeti.zeroAtInftySMulTensorHom` only needs `B` to be a topological star
@@ -249,6 +256,34 @@ theorem zeroAtInftyEquiv_map_right {B' : Type w} [NonUnitalCStarAlgebra B'] (ψ 
   by simpa using DFunLike.congr_fun (DFunLike.congr_fun (zeroAtInftyEquiv_comp_map_right ψ) u) x
 
 end Equiv
+
+section Prod
+
+variable (X : Type u) [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X] (Y : Type v)
+  [TopologicalSpace Y] (B : Type w) [NonUnitalCStarAlgebra B]
+
+/-- **`C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`** with coefficients in `B`,
+`f ⊗ g ↦ ((x, y) ↦ f x • g y)`. For `B = ℂ` it is `C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)`. -/
+def zeroAtInftyProdCoeffEquiv : MinTensorProduct C₀(X, ℂ) C₀(Y, B) ≃⋆ₐ[ℂ] C₀(X × Y, B) :=
+  (zeroAtInftyEquiv X C₀(Y, B)).trans (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv ℂ X Y B)
+
+variable {X Y B}
+
+/-- On the algebraic tensor product, `TauCeti.MinTensorProduct.zeroAtInftyProdCoeffEquiv` is
+`TauCeti.zeroAtInftySMulTensorHom` followed by uncurrying. -/
+@[simp]
+theorem zeroAtInftyProdCoeffEquiv_of (y : C₀(X, ℂ) ⊗[ℂ] C₀(Y, B)) :
+    zeroAtInftyProdCoeffEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) y) =
+      ZeroAtInftyContinuousMap.uncurry (zeroAtInftySMulTensorHom X C₀(Y, B) y) := by
+  ext p
+  simp [zeroAtInftyProdCoeffEquiv]
+
+theorem zeroAtInftyProdCoeffEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, B)) (p : X × Y) :
+    zeroAtInftyProdCoeffEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) (f ⊗ₜ g)) p =
+      f p.1 • g p.2 := by
+  simp
+
+end Prod
 
 end MinTensorProduct
 
