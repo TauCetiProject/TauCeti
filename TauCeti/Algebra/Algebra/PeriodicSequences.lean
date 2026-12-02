@@ -19,8 +19,9 @@ For a commutative semiring `R`, the sequences `ℕ → R` with a positive period
 (`TauCeti.periodicSequences.shift`). The constant sequences are exactly the fixed points of the
 shift (`TauCeti.periodicSequences.shift_eq_self_iff`). Over a commutative ring `S` in which a
 positive integer `p` vanishes, the map `σ - 1` is surjective
-(`TauCeti.periodicSequences.exists_shift_sub_eq`), giving exactness of the short sequence
-`0 → S → periodicSequences S →^{σ - 1} periodicSequences S → 0`.
+(`TauCeti.periodicSequences.exists_shift_sub_eq`), giving the ring-coefficient exact sequence
+`0 → S → periodicSequences S →^{σ - 1} periodicSequences S → 0` (the ring-level base case for
+module-valued Koszul exactness of `σ - 1`).
 
 ## Main definitions
 
