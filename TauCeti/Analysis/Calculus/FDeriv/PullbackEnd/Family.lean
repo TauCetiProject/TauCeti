@@ -126,8 +126,9 @@ private theorem contDiffOn_and_tendstoContDiffAt_of_eqOn
     hA.contDiffAt.tendstoContDiffAt_const
   exact hCompose.congr_of_eqOn (hS.mem_nhds hx) hEq hEq₀
 
-/-- **Pulled-back endomorphism fields converge in moving charts.** On an open window `S` in the
-sources of local diffeomorphisms `e i → e₀`, with images in an open set `T`, `C^(m+1)` convergence
+/-- **Pulled-back endomorphism fields converge in moving charts.** On an open window `S` mapped by
+local diffeomorphisms `e i → e₀` into an open set `T` (not necessarily inside their sources: the
+pullback is defined pointwise from the derivatives), `C^(m+1)` convergence
 of the charts at the points of `S` and of their inverses at the image points, together with `C^m`
 convergence of endomorphism fields `J i → J₀` at the image points, gives `C^m` regularity on `S`
 of the limit pullback and eventually of each pullback, and `C^m` convergence of the pullbacks at
