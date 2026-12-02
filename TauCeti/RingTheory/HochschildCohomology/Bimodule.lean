@@ -84,7 +84,8 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   cocycles are the centre of `A`, so they are one-dimensional for a central algebra with faithful
   scalars (`TauCeti.finrank_hochschildBimoduleCocycles_zero_self_of_isCentral`).
 * `TauCeti.hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty`: with coefficients in
-  `A`, the degree-zero coboundary is `m ↦ (a ↦ a m - m a)`, that is `-ad`.
+  `A`, the degree-zero coboundary is `m ↦ (a ↦ a m - m a)`, that is `-ad`, so its range is the
+  module of inner derivations (`TauCeti.range_hochschildBimoduleCoboundary_zero_self`).
 * `TauCeti.mem_hochschildBimoduleCocycles_one_iff`: the degree-one cocycles are the derivations.
 * `TauCeti.mem_hochschildBimoduleCocycles_two_iff`: the degree-two cocycle identity, explicitly.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
@@ -266,6 +267,17 @@ theorem hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty :
   rw [LinearMap.comp_apply, LinearEquiv.coe_coe, MultilinearMap.constLinearEquivOfIsEmpty_apply,
     hochschildBimoduleCoboundary_constOfIsEmpty]
   simp [Ring.lie_def]
+
+/-- With coefficients in `A` itself, the degree-one Hochschild coboundaries are the inner
+derivations: the range of the degree-zero coboundary is the image of `range (ad)`. -/
+theorem range_hochschildBimoduleCoboundary_zero_self :
+    LinearMap.range (hochschildBimoduleCoboundary R A A 0) =
+      (LinearMap.range (LieAlgebra.ad R A).toLinearMap).map
+        (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A A (0 : Fin 1)).toLinearMap := by
+  rw [← LinearMap.range_comp_of_range_eq_top _ (MultilinearMap.constLinearEquivOfIsEmpty R
+      (RingHom.id R) (fun _ : Fin 0 ↦ A) A).range,
+    hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty, LinearMap.range_comp,
+    LinearMap.range_neg]
 
 end Inner
 

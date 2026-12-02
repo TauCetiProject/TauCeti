@@ -57,10 +57,7 @@ theorem finrank_hochschildBimoduleCocycles_one_matrix :
   | inr h =>
     rw [(isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
       ).hochschildBimoduleCocycles_one_eq_range (Matrix ι ι K),
-      ← LinearMap.range_comp_of_range_eq_top _ (MultilinearMap.constLinearEquivOfIsEmpty K
-        (RingHom.id K) (fun _ : Fin 0 ↦ Matrix ι ι K) (Matrix ι ι K)).range,
-      hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty, LinearMap.range_comp,
-      LinearMap.range_neg, LinearEquiv.finrank_map_eq]
+      range_hochschildBimoduleCoboundary_zero_self, LinearEquiv.finrank_map_eq]
     exact Matrix.finrank_adRange K ι
 
 end TauCeti
