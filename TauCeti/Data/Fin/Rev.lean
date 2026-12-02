@@ -28,6 +28,8 @@ Cast into an additive commutative group with one, the reversal of `i : Fin n` is
 `Fin.neg_one_pow_val_rev_mul` compares the signs `(-1) ^ j` and `(-1) ^ (n - j)` with the
 reversal signs `(-1) ^ n.choose 2` and `(-1) ^ (n + 1).choose 2`, as needed to commute a
 reversal of vertices with a simplicial differential.
+
+`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`.
 -/
 
 public section
@@ -73,5 +75,10 @@ theorem neg_one_pow_val_rev_mul {M : Type*} [Monoid M] [HasDistribNeg M] {n : â„
     have := j.isLt
     simp only [Nat.reduceAdd, Nat.even_iff, Fin.val_rev]
     omega)
+
+/-- At most one index in `Fin n` is fixed by `Fin.rev`. -/
+theorem eq_of_eq_rev_of_eq_rev {n : â„•} {a b : Fin n} (ha : a = a.rev) (hb : b = b.rev) :
+    a = b :=
+  Fin.ext (by grind)
 
 end Fin
