@@ -30,9 +30,8 @@ rectangles.
   the open rectangle.
 * `Complex.notMem_frontier_rectangle_of_mem_Ioo`: conversely, a point of the open rectangle is
   not on its frontier.
-* `Complex.isClosed_rectangle`, `Complex.isCompact_rectangle`, `Complex.convex_rectangle`.
-* `Complex.frontier_rectangle_subset_sdiff`: the frontier of a rectangle avoids every set contained
-  in the open rectangle.
+* `Complex.conj_bijOn_reProdIm_Ioc`: conjugation bijects a half-open product rectangle with
+  its reflection.
 * `Complex.rectangle_ne_closedBall`: a rectangle with distinct opposite corners is not a closed
   disc.
 * `Complex.dist_le_of_mem_rectangle`: two points of `Rectangle z w` are at distance at most
