@@ -49,7 +49,7 @@ C⋆-algebras `AdjointableMap A E E`. Its zero objects are the zero modules.
   and 3.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -78,6 +78,10 @@ namespace HilbertModuleCat
 variable {A : Type u} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
   [PartialOrder A] [Norm A]
 
+variable {X Y Z : HilbertModuleCat.{v} A}
+
+@[expose] section
+
 instance : CoeSort (HilbertModuleCat.{v} A) (Type v) := ⟨carrier⟩
 
 /-- Bundle a complete Hilbert C⋆-module over `A`. -/
@@ -105,8 +109,6 @@ instance : ConcreteCategory (HilbertModuleCat.{v} A) (fun X Y ↦ AdjointableMap
   ofHom := Hom.mk
   id_apply := AdjointableMap.id_apply
   comp_apply f g := AdjointableMap.comp_apply g.hom' f.hom'
-
-variable {X Y Z : HilbertModuleCat.{v} A}
 
 /-- The adjointable operator underlying a categorical morphism. -/
 abbrev Hom.hom (f : X ⟶ Y) : AdjointableMap A X Y := ConcreteCategory.hom f
@@ -175,8 +177,23 @@ instance : AddCommGroup (X ⟶ Y) :=
   hom_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
+instance : Module ℂ (X ⟶ Y) :=
+  hom_injective.module ℂ (⟨⟨Hom.hom, rfl⟩, fun _ _ ↦ rfl⟩ : (X ⟶ Y) →+ AdjointableMap A X Y)
+    fun _ _ ↦ rfl
+
+instance : NormedAddCommGroup (X ⟶ Y) :=
+  .induced (X ⟶ Y) (AdjointableMap A X Y)
+    (⟨⟨Hom.hom, rfl⟩, fun _ _ ↦ rfl⟩ : (X ⟶ Y) →+ AdjointableMap A X Y) hom_injective
+
+/-- The norm of a morphism is the operator norm of its underlying operator. -/
+@[simp] theorem norm_hom (f : X ⟶ Y) : ‖f.hom‖ = ‖f‖ := (rfl)
+
+instance : NormedSpace ℂ (X ⟶ Y) where
+  norm_smul_le c f := norm_smul_le c f.hom
+
+end
+
 /-- Taking underlying operators, as an additive equivalence. -/
-@[simps]
 def homAddEquiv : (X ⟶ Y) ≃+ AdjointableMap A X Y where
   toFun := Hom.hom
   invFun := ofHom
@@ -184,17 +201,12 @@ def homAddEquiv : (X ⟶ Y) ≃+ AdjointableMap A X Y where
   right_inv _ := rfl
   map_add' _ _ := rfl
 
-instance : Module ℂ (X ⟶ Y) :=
-  hom_injective.module ℂ homAddEquiv.toAddMonoidHom fun _ _ ↦ rfl
+/-- Forward evaluation of `HilbertModuleCat.homAddEquiv`. -/
+@[simp] theorem homAddEquiv_apply (f : X ⟶ Y) : homAddEquiv f = f.hom := (rfl)
 
-instance : NormedAddCommGroup (X ⟶ Y) :=
-  .induced (X ⟶ Y) (AdjointableMap A X Y) homAddEquiv.toAddMonoidHom hom_injective
-
-/-- The norm of a morphism is the operator norm of its underlying operator. -/
-@[simp] theorem norm_hom (f : X ⟶ Y) : ‖f.hom‖ = ‖f‖ := (rfl)
-
-instance : NormedSpace ℂ (X ⟶ Y) where
-  norm_smul_le c f := norm_smul_le c f.hom
+/-- Inverse evaluation of `HilbertModuleCat.homAddEquiv`. -/
+@[simp] theorem homAddEquiv_symm_apply (f : AdjointableMap A X Y) :
+    homAddEquiv.symm f = ofHom f := (rfl)
 
 /-- Taking underlying operators, as a linear isometric equivalence. -/
 def homLinearIsometryEquiv : (X ⟶ Y) ≃ₗᵢ[ℂ] AdjointableMap A X Y where
@@ -209,6 +221,8 @@ def homLinearIsometryEquiv : (X ⟶ Y) ≃ₗᵢ[ℂ] AdjointableMap A X Y where
 /-- Inverse evaluation of `HilbertModuleCat.homLinearIsometryEquiv`. -/
 @[simp] theorem homLinearIsometryEquiv_symm_apply (f : AdjointableMap A X Y) :
     homLinearIsometryEquiv.symm f = ofHom f := (rfl)
+
+@[expose] section
 
 /-- The operator norms on a Hom space satisfy the normed-space axioms. -/
 theorem normedSpaceCore (X Y : HilbertModuleCat.{v} A) : NormedSpace.Core ℂ (X ⟶ Y) where
@@ -241,6 +255,8 @@ instance : DaggerPreadditive (HilbertModuleCat.{v} A) where
 
 instance : DaggerLinear ℂ (HilbertModuleCat.{v} A) where
   dagger_smul c f := hom_ext (AdjointableMap.adjoint_smul c f.hom)
+
+end
 
 /-- An arrow is unitary exactly when its underlying operator has its adjoint as two-sided
 inverse. -/
