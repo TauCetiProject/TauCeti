@@ -61,8 +61,6 @@ file does not carry out that comparison for any particular `L`.
   cubical chains to the ordinary simplicial chains.
 * `TauCeti.LocalCoefficientSystem.twistedCubicalToSingularConstantHomotopy k X`: the natural chain
   homotopy from it to `TauCeti.cubicalToSingular`.
-* `TopPair.twistedCubicalChainComplexConstantIso k P`: relative cubical chains with coefficients
-  in the constant system with fibre `k` are the ordinary relative cubical chains.
 * `TopPair.twistedCubicalToSingularRelConstantHomotopy k P`: the chain homotopy between the two
   relative comparisons.
 
@@ -254,58 +252,6 @@ open TauCeti TauCeti.LocalCoefficientSystem
 namespace TopPair
 
 variable (k : Type u) [Ring k] (P : TopPair.{u})
-
-/-- The identification of the restriction of a constant system with the constant system on the
-subspace, on cubical chains. -/
-private def subspaceConstantCubicalChainComplexIso :
-    (P.subspaceSystem ((constantFunctor P.fst).obj (ModuleCat.of k k))
-      ).normalizedTwistedCubicalChainComplex ≅
-      (normalizedCubicalChainComplex.{u} k).obj P.snd :=
-  normalizedTwistedCubicalChainComplexCoefficientIso
-      (pullbackConstantIso P.map.hom (ModuleCat.of k k)) ≪≫
-    normalizedTwistedCubicalChainComplexConstantIso k P.snd
-
-/-- **Relative cubical chains with constant coefficients are ordinary relative cubical chains**:
-the relative cubical chain complex of a pair with coefficients in the constant system with fibre
-`k` is the relative normalized cubical chain complex over `k`. Both are the cokernel of the
-inclusion of the chains of the subspace, identified by
-`TauCeti.LocalCoefficientSystem.normalizedTwistedCubicalChainComplexConstantIso`. -/
-def twistedCubicalChainComplexConstantIso :
-    P.twistedCubicalChainComplex ((constantFunctor P.fst).obj (ModuleCat.of k k)) ≅
-      P.cubicalChainComplex k :=
-  IsColimit.coconePointsIsoOfNatIso (P.isColimitCokernelCoforkTwistedCubicalChainComplex _)
-    (colimit.isColimit _)
-    (parallelPair.ext (subspaceConstantCubicalChainComplexIso k P)
-      (normalizedTwistedCubicalChainComplexConstantIso k P.fst)
-      (by
-        rw [subspaceConstantCubicalChainComplexIso, Iso.trans_hom,
-          normalizedTwistedCubicalChainComplexCoefficientIso_hom, Category.assoc]
-        exact normalizedTwistedCubicalChainComplexConstantIso_hom_naturality (R := k) P.map)
-      -- Both composites are with the zero map of the `parallelPair`, hence zero.
-      (zero_comp.trans comp_zero.symm))
-
-/-- The identification of relative cubical chains with constant coefficients is compatible with
-the quotient maps from the chains of the ambient space. -/
-@[reassoc (attr := simp)]
-theorem twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexConstantIso_hom :
-    P.twistedCubicalChainComplexπ ((constantFunctor P.fst).obj (ModuleCat.of k k)) ≫
-        (P.twistedCubicalChainComplexConstantIso k).hom =
-      (normalizedTwistedCubicalChainComplexConstantIso k P.fst).hom ≫ cokernel.π _ :=
-  IsColimit.comp_coconePointsIsoOfNatIso_hom
-    (P.isColimitCokernelCoforkTwistedCubicalChainComplex _) (colimit.isColimit _) _
-    WalkingParallelPair.one
-
-/-- The inverse identification of relative cubical chains with constant coefficients is compatible
-with the quotient maps from the chains of the ambient space. -/
-@[reassoc]
-theorem cokernel_π_comp_twistedCubicalChainComplexConstantIso_inv :
-    cokernel.π ((normalizedCubicalChainComplex k).map P.map) ≫
-        (P.twistedCubicalChainComplexConstantIso k).inv =
-      (normalizedTwistedCubicalChainComplexConstantIso k P.fst).inv ≫
-        P.twistedCubicalChainComplexπ ((constantFunctor P.fst).obj (ModuleCat.of k k)) := by
-  rw [Iso.comp_inv_eq, Category.assoc,
-    twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexConstantIso_hom,
-    Iso.inv_hom_id_assoc]
 
 /-- **The relative comparisons with and without local coefficients are homotopic** on a constant
 system: read through the identifications of relative chains with constant coefficients with
