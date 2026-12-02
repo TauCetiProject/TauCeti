@@ -30,6 +30,10 @@ noncomputable def closedGridPoint (n : ℕ) (i : Fin (n + 1)) : I :=
   ⟨(i : ℝ) / n, div_nonneg (by positivity) (by positivity),
     div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (by positivity)⟩
 
+/-- The real coordinate of a closed grid node. -/
+@[simp] theorem coe_closedGridPoint (n : ℕ) (i : Fin (n + 1)) :
+    (closedGridPoint n i : ℝ) = (i : ℝ) / n := (rfl)
+
 /-- The nodes of each closed grid are distinct, including the degenerate one-node grid. -/
 theorem closedGridPoint_injective (n : ℕ) : Function.Injective (closedGridPoint n) := by
   cases n with
@@ -39,16 +43,16 @@ theorem closedGridPoint_injective (n : ℕ) : Function.Injective (closedGridPoin
   | succ n =>
     intro i j h
     have e := congrArg Subtype.val h
-    simp only [closedGridPoint, div_left_inj₀ (by positivity : ((n + 1 : ℕ) : ℝ) ≠ 0)] at e
+    simp only [coe_closedGridPoint, div_left_inj₀ (by positivity : ((n + 1 : ℕ) : ℝ) ≠ 0)] at e
     exact Fin.ext (by exact_mod_cast e)
 
 /-- Assigning each equal-mass cell to its grid node moves every point by at most one cell width. -/
 theorem dist_closedGridPoint_cellFin_le (n : ℕ) (x : I) :
     dist x (closedGridPoint n (cellFin (n + 1) x)) ≤ 1 / (n + 1 : ℝ) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa [closedGridPoint, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg x.property.1]
+  · simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg x.property.1]
       using x.property.2
-  let k : ℝ := cellIdx (n + 1) x
+  set k : ℝ := (cellIdx (n + 1) x : ℝ) with hk_def
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
   have hk : k ≤ n := by
     dsimp [k]
@@ -60,8 +64,7 @@ theorem dist_closedGridPoint_cellFin_le (n : ℕ) (x : I) :
   have hy₀ : k / (n + 1) ≤ k / n := div_le_div_of_nonneg_left hk₀ hn' (by linarith)
   have hy₁ : k / n ≤ (k + 1) / (n + 1) := (div_le_div_iff₀ hn' (by positivity)).2 (by nlinarith)
   rw [Subtype.dist_eq, Real.dist_eq]
-  simp only [closedGridPoint, coe_cellFin]
-  change |(x : ℝ) - k / n| ≤ _
+  simp only [coe_closedGridPoint, coe_cellFin, ← hk_def]
   rw [add_div] at hx₁ hy₁
   rw [abs_le]
   constructor <;> linarith
