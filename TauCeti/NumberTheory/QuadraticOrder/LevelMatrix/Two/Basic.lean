@@ -72,8 +72,6 @@ theorem units_map_zmod_two_eisenstein_surjective :
   · refine ⟨omegaUnit 1, Units.ext ?_⟩
     ext <;> simp [mapRingHom, h.1, h.2]
   · refine ⟨omegaUnit 1 ^ 2, Units.ext ?_⟩
-    rw [Units.coe_map, Units.val_pow_eq_pow_val, val_omegaUnit,
-      omega_sq_eq_omega_sub_one_neg_one_one]
-    ext <;> simp [mapRingHom, ZMod.neg_eq_self_mod_two, h.1, h.2]
+    ext <;> simp [mapRingHom, pow_two, ZMod.neg_eq_self_mod_two, h.1, h.2]
 
 end QuadraticAlgebra

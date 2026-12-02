@@ -58,11 +58,14 @@ theorem isPrimitiveRoot_omegaUnit_neg_one_zero : IsPrimitiveRoot (omegaUnit (0 :
     intro h
     have hre := congrArg re h
     norm_num at hre
-  have h₄ : w ^ (2 * 2) = 1 := by
-    rw [pow_mul, hsq]
+  have h₄ : w ^ 4 = 1 := by
+    have hexp : 4 = 2 * 2 := by norm_num
+    rw [hexp, pow_mul, hsq]
     norm_num
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  exact orderOf_eq_prime_pow (p := 2) (n := 1) h₂ h₄
+  have h₂prime : ¬ w ^ 2 ^ 1 = 1 := by simpa using h₂
+  have h₄prime : w ^ 2 ^ (1 + 1) = 1 := by simpa using h₄
+  simpa using orderOf_eq_prime_pow (p := 2) (n := 1) h₂prime h₄prime
 
 /-- The unit `ω` generates the unit group of the Gaussian integers. -/
 theorem zpowers_omegaUnit_neg_one_zero : Subgroup.zpowers (omegaUnit (0 : ℤ)) = ⊤ := by
@@ -81,12 +84,10 @@ theorem isPrimitiveRoot_omegaUnit_neg_one_one : IsPrimitiveRoot (omegaUnit (1 : 
   rw [IsPrimitiveRoot.iff_orderOf, ← orderOf_units, val_omegaUnit]
   let w : QuadraticAlgebra ℤ (-1) 1 := ω
   have hsq : w ^ 2 = w - 1 := omega_sq_eq_omega_sub_one_neg_one_one
-  have hcube : w ^ 3 = -1 := by
-    rw [pow_succ, hsq, sub_mul, one_mul, ← pow_two]
-    rw [hsq]
-    ring
-  have hsix : w ^ (3 * 2) = 1 := by
-    rw [pow_mul, hcube]
+  have hcube : w ^ 3 = -1 := by linear_combination (w + 1) * hsq
+  have hsix : w ^ 6 = 1 := by
+    have hexp : 6 = 3 * 2 := by norm_num
+    rw [hexp, pow_mul, hcube]
     norm_num
   have h₂ : w ^ 2 ≠ 1 := by
     intro h
@@ -100,11 +101,13 @@ theorem isPrimitiveRoot_omegaUnit_neg_one_one : IsPrimitiveRoot (omegaUnit (1 : 
   apply orderOf_eq_of_pow_and_pow_div_prime hsix
   intro p hp hpd
   have hle : p ≤ 6 := Nat.le_of_dvd (by decide) hpd
-  interval_cases p <;> first
-    | exact h₂
-    | exact h₃
-    | exact ((by decide : ¬ Nat.Prime _) hp).elim
-    | exact ((by decide : ¬ _ ∣ _) hpd).elim
+  have hlo : 2 ≤ p := hp.two_le
+  interval_cases p
+  · simpa only [Nat.reduceDiv] using h₃
+  · simpa only [Nat.reduceDiv] using h₂
+  · exact ((by decide : ¬ Nat.Prime 4) hp).elim
+  · exact ((by decide : ¬ 5 ∣ 6) hpd).elim
+  · exact ((by decide : ¬ Nat.Prime 6) hp).elim
 
 /-- The unit `ω` generates the unit group of the Eisenstein integers. -/
 theorem zpowers_omegaUnit_neg_one_one : Subgroup.zpowers (omegaUnit (1 : ℤ)) = ⊤ := by
