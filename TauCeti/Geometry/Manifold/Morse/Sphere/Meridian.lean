@@ -893,6 +893,7 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
   refine ⟨Ψ, fun x ↦ ?_⟩
   obtain ⟨τ, hy⟩ := hΨ x
   have hx := x.property
+  -- `x` is not a critical point, so its orbit is a reparametrized meridian.
   have hcrit := notMem_criticalPoints_of_sphereHeight_mem_Ioo (n := n)
     (hφ.differentiable (by norm_num)) hc₁ hc₂ (fun c hc ↦ (hderiv c hc).ne) hx
   -- The orbit of `x` meets the parallel through the middle of the band in the point of direction
@@ -903,7 +904,7 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
       (√(1 - sphereHeight v x ^ 2))⁻¹ • ((x : E) - sphereHeight v x • (v : E)) := by
     have hyE := congrArg Subtype.val hy
     have hmer := (hΦ x).coe_eq_of_neg_mgradient_comp_sphereHeight hsymm hφ
-      (by rwa [Φ.map_zero_apply]) τ
+      (by rw [Φ.map_zero_apply]; exact hcrit) τ
     simp only [Φ.map_zero_apply] at hmer
     rw [coe_latitude_of_mem v _ hm₁, hmer, hτ] at hyE
     have hpos : √(1 - m ^ 2) ≠ 0 := (Real.sqrt_pos.2 (by nlinarith [hm.1, hm.2])).ne'
