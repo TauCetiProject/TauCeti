@@ -98,9 +98,12 @@ theorem kernelConstant_eq_lintegral_multHaar_one_left
   have h := hK y⁻¹ 1 y (inv_pos.2 hy) one_pos hy
   rw [mul_one, inv_mul_cancel₀ hy.ne', ENNReal.ofReal_inv_of_pos hy, inv_inv] at h
   dsimp only
-  rw [h, Real.inv_rpow hy.le, ← Real.rpow_neg hy.le, ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹,
-    mul_right_comm _ (K 1 y), mul_assoc (ENNReal.ofReal (y ^ p⁻¹)), ← ENNReal.ofReal_rpow_add hy,
-    add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, mul_one, mul_comm]
+  have hinv : ENNReal.ofReal (y ^ (1 - p⁻¹)) * ENNReal.ofReal (y ^ (-(1 - p⁻¹))) = 1 := by
+    rw [← ENNReal.ofReal_rpow_add hy, add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one]
+  rw [h, Real.inv_rpow hy.le, ← Real.rpow_neg hy.le, ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹]
+  calc _ = K 1 y * ENNReal.ofReal (y ^ p⁻¹) *
+        (ENNReal.ofReal (y ^ (1 - p⁻¹)) * ENNReal.ofReal (y ^ (-(1 - p⁻¹)))) := by ring
+    _ = _ := by rw [hinv, mul_one]
 
 /-- **The second form of the constant** (Hardy–Littlewood–Pólya, remark (1) after Theorem 318):
 for a kernel homogeneous of degree `-1` and conjugate exponents `p` and `q`,
@@ -127,12 +130,6 @@ private theorem setLIntegral_Ioi_eq_lintegral_multHaar (h : ℝ → ℝ≥0∞) 
     ∫⁻ x in Ioi 0, h x = ∫⁻ x, ENNReal.ofReal x * h x ∂multHaar := by
   rw [setLIntegral_eq_setLIntegral_multHaar measurableSet_Ioi subset_rfl,
     multHaar_restrict_Ioi_of_nonpos le_rfl]
-
-private theorem aemeasurable_ofReal_rpow_mul {h : ℝ → ℝ≥0∞}
-    (hh : AEMeasurable h (volume.restrict (Ioi 0))) (r : ℝ) :
-    AEMeasurable (fun x ↦ ENNReal.ofReal (x ^ r) * h x) multHaar :=
-  (measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul
-    (hh.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
 
 /-- The kernel `(y, x) ↦ y^(1/p) x^(1 - 1/p) K(x, y)` of Schur's test against `dt / t`: it is
 homogeneous of degree `0` when `K` is homogeneous of degree `-1`. -/
@@ -225,7 +222,8 @@ theorem lintegral_rpow_lintegral_kernel_le (hKm : Measurable (Function.uncurry K
       (hpow hx (f x)).symm)
   rw [hlhs, hrhs]
   refine (lintegral_rpow_lintegral_mul_le (measurable_uncurry_schurKernel hKm p).aemeasurable
-    (aemeasurable_ofReal_rpow_mul hf _)
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
+      hf.aestronglyMeasurable).aemeasurable
     hp (ae_pos_multHaar.mono fun y hy ↦ (lintegral_schurKernel_row hK p hy).le)
     (ae_pos_multHaar.mono fun x hx ↦ (lintegral_schurKernel_col hK p hx).le)).trans_eq ?_
   congr 1
@@ -288,9 +286,15 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
   refine (lintegral_lintegral_mul_mul_le (k := fun x y ↦ schurKernel K p y x)
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
-    (aemeasurable_ofReal_rpow_mul hf _) (aemeasurable_ofReal_rpow_mul hg _) hk hk').trans_eq ?_
-  rw [ENNReal.toReal_ofReal hpq.symm.nonneg, ← ENNReal.rpow_add_of_nonneg _ _
-    (hpq.symm.one_sub_inv ▸ hpq.inv_nonneg) hpq.symm.inv_nonneg, sub_add_cancel, ENNReal.rpow_one]
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
+      hf.aestronglyMeasurable).aemeasurable
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
+      hg.aestronglyMeasurable).aemeasurable
+    hk hk').trans_eq ?_
+  -- The exponents `1 - q⁻¹ = p⁻¹` and `q⁻¹` add up to `1`.
+  rw [ENNReal.toReal_ofReal hpq.symm.nonneg, hpq.symm.one_sub_inv,
+    ← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg, hpq.inv_add_inv_eq_one,
+    ENNReal.rpow_one]
 
 /-- The Hardy kernel `K(x, y) = y⁻¹ 1_{x ≤ y}` has constant `p / (p - 1)`, the constant of Hardy's
 inequality. -/
