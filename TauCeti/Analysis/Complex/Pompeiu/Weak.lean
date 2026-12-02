@@ -276,7 +276,8 @@ private theorem conjWirtingerDeriv_ofReal_smul_apply_one {Ω : Set ℂ} (hΩ : I
     conjWirtingerDeriv (fun z ↦ (φ z : ℂ) • ξ z) z 1 = (φ z : ℂ) • conjWirtingerDeriv ξ z 1 +
       ((2 : ℂ)⁻¹ * (((lineDeriv ℝ φ z 1 : ℝ) : ℂ) + I * ((lineDeriv ℝ φ z I : ℝ) : ℂ))) • ξ z := by
   simp_rw [Complex.coe_smul]
-  rw [conjWirtingerDeriv_smul_apply_of_tsupport_subset hΩ hφ hφΩ hξ,
+  rw [conjWirtingerDeriv_smul_apply_of_tsupport_subset hφ hφΩ
+      fun x hx ↦ (hξ.contDiffAt (hΩ.mem_nhds hx)).differentiableAt one_ne_zero,
     conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv (hφ.differentiable one_ne_zero z),
     smul_eq_mul, mul_one]
 
