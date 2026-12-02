@@ -107,6 +107,18 @@ lemma const_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
     Equiv.apply_symm_apply]
 
 open MonoidalCategory CartesianMonoidalCategory in
+/-- The graph of a constant map at `x` sends a vertex `z` to `(z, x)`. -/
+lemma lift_id_const_app_zero {W : SSet.{u}} (x : X _⦋0⦌) (z : W _⦋0⦌) :
+    (lift (𝟙 W) (const x)).app _ z = (z, x) := by
+  apply Prod.ext
+  · have h := congrArg (fun k ↦ k.app (op ⦋0⦌) z) (lift_fst (𝟙 W) (const x))
+    simp only [NatTrans.comp_app] at h
+    exact h
+  · have h := congrArg (fun k ↦ k.app (op ⦋0⦌) z) (lift_snd (𝟙 W) (const x))
+    simp only [NatTrans.comp_app] at h
+    exact h.trans (by simp [const_app, SimplexCategory.const_eq_id])
+
+open MonoidalCategory CartesianMonoidalCategory in
 /-- The graph `W ⟶ W ⊗ X` of a constant map at a vertex `x` sends a `1`-simplex `e` to the pair
 of `e` and the degenerate edge at `x`. -/
 lemma lift_id_const_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
