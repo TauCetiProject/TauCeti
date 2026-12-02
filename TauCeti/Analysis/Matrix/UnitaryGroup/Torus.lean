@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary
 
@@ -61,6 +62,8 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.exists_isConj_unitaryTorusHom`: every element of `U(n)` is conjugate to
   `diag (z₁, …, zₙ)` for some points `zᵢ` of the circle.
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
+* `Matrix.UnitaryGroup.detCircle_surjective`: for a nonempty index type the determinant of `U(n)`
+  is onto the circle, already on the diagonal matrices `diag (1, …, ζ, …, 1)`.
 
 ## References
 
@@ -260,5 +263,28 @@ theorem coe_detCircleEquivOfUnique_symm_apply (z : Circle) :
     (((detCircleEquivOfUnique n).symm z : unitaryGroup n ℂ) : Matrix n n ℂ) =
       diagonal fun _ ↦ (z : ℂ) :=
   TauCeti.coe_unitaryTorusHom _
+
+/-! ### Surjectivity of the determinant -/
+
+section Determinant
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The diagonal unitary matrix `diag (1, …, ζ, …, 1)`, with `ζ` in position `i`, has
+determinant `ζ`. -/
+@[simp]
+theorem detCircle_unitaryTorusHom_update_one (i : n) (ζ : Circle) :
+    detCircle (TauCeti.unitaryTorusHom n (Function.update 1 i ζ)) = ζ := by
+  refine Circle.ext ?_
+  rw [coe_detCircle, TauCeti.coe_unitaryTorusHom, det_diagonal, ← Circle.coe_prod,
+    Finset.prod_update_of_mem (Finset.mem_univ i)]
+  simp
+
+/-- **The determinant of `U(n)` is onto the circle** for a nonempty index type. -/
+theorem detCircle_surjective [Nonempty n] :
+    Function.Surjective (detCircle : unitaryGroup n ℂ → Circle) := fun ζ ↦
+  ⟨_, detCircle_unitaryTorusHom_update_one (Classical.arbitrary n) ζ⟩
+
+end Determinant
 
 end Matrix.UnitaryGroup
