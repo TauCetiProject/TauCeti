@@ -26,8 +26,9 @@ used to differentiate heat convolutions under the integral sign:
   `‖x‖^α K_t(x) ≤ C t^(α / 2) K_{2t}(x)` with `C` independent of `t > 0`;
 * the sharp Gaussian bounds of orders zero and one,
   `K_t(x) ≤ (4π)^(-n/2) t^(-n/2) exp(-‖x‖² / (8t))` and
-  `‖∇K_t(x)‖ ≤ (4π)^(-n/2) e^(-1/2) t^(-(n+1)/2) exp(-‖x‖² / (8t))`, whose constants are the
-  least possible: the first bound is attained at `x = 0`, the second where `‖x‖ = 2√t`;
+  `‖∇K_t(x)‖ ≤ (4π)^(-n/2) e^(-1/2) t^(-(n+1)/2) exp(-‖x‖² / (8t))`. The constant of the
+  first bound is the least possible, attained at `x = 0`; on a nontrivial space so is the
+  constant of the second, attained where `‖x‖ = 2√t` (on the zero space `∇K_t = 0`);
 * derivatives of every order, against every polynomial weight:
   `(1 + ‖x‖)^p ‖D^k K_t(x)‖ ≤ C K_{2t}(x)` for some `C > 0`, so that each derivative is
   integrable and is dominated, uniformly on translates of any bounded radius, by an integrable
