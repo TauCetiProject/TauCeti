@@ -428,7 +428,12 @@ theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F))
     SchwartzMap.smulLeftCLM ℂ fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)
   set Q : ℤ → 𝓢'(E, F) := fun a ↦ PointwiseConvergenceCLM.precomp F
     (fourierCLM ℂ 𝓢(E, ℂ) ∘L M a ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) u
-  have hQ (a : ℤ) (ψ : 𝓢(E, ℂ)) : Q a ψ = u (𝓕 (M a (P (𝓕⁻ ψ)))) := (rfl)
+  have hQ (a : ℤ) (ψ : 𝓢(E, ℂ)) : Q a ψ = u (𝓕 (M a (P (𝓕⁻ ψ)))) := by
+    simp only [Q, PointwiseConvergenceCLM.precomp_apply]
+    -- `𝓢'(E, F)` is a type synonym of `𝓢(E, ℂ) →L[ℂ] F` with its own coercion to functions, so
+    -- `ContinuousLinearMap.comp_apply` cannot rewrite the outer composition; unfold it by hand.
+    change u ((fourierCLM ℂ 𝓢(E, ℂ) ∘L M a ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) ψ) = _
+    simp only [ContinuousLinearMap.comp_apply, fourierCLM_apply, fourierInvCLM_apply]
   refine ⟨Q, fun a ψ hψ ↦ ?_, ?_⟩
   · -- A test function supported away from the origin has zero jet there.
     have hψ0 : P ψ = 0 := hP0 ψ fun i _ ↦ Function.notMem_support.1 fun h ↦
