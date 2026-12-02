@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Convex.Contractible
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -193,10 +193,6 @@ theorem coe_basePoint :
 @[simp]
 theorem height_basePoint : height (basePoint : UpperHalfSpace E) = 1 :=
   height_mk _ _
-
-/-- The vertical unit vector `(0, 1)`, the base point, has norm `1`. -/
-theorem norm_toLp_zero_one : ‖(WithLp.toLp 2 ((0 : E), (1 : ℝ)) : WithLp 2 (E × ℝ))‖ = 1 := by
-  simp
 
 /-- Two points of the upper half-space with the same horizontal coordinate and the same height
 are equal. -/
@@ -475,18 +471,6 @@ private theorem tangentSpaceCastModel_mfderiv_similarityMap (c : ℝ) (hc : 0 < 
 end NormedSpace
 
 variable [InnerProductSpace ℝ E]
-
-/-- Pairing with the vertical unit vector `(0, 1)`, the base point, reads off the last
-coordinate. -/
-theorem _root_.WithLp.inner_toLp_zero_one_right (p : WithLp 2 (E × ℝ)) :
-    inner ℝ p (WithLp.toLp 2 ((0 : E), (1 : ℝ))) = p.snd := by
-  simp
-
-/-- Pairing the vertical unit vector `(0, 1)`, the base point, with a vector reads off its last
-coordinate. -/
-theorem _root_.WithLp.inner_toLp_zero_one_left (p : WithLp 2 (E × ℝ)) :
-    inner ℝ (WithLp.toLp 2 ((0 : E), (1 : ℝ))) p = p.snd := by
-  simp
 
 /-- The Euclidean metric of `E × ℝ`, restricted to the upper half-space. -/
 private def euclideanMetric :

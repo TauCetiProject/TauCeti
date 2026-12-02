@@ -87,7 +87,8 @@ theorem coshDistBase_eq_cosh_dist (y : UpperHalfSpace E) :
   rw [cosh_dist, height_basePoint, coe_basePoint, dist_eq_norm, coshDistBase_def]
   have hy := height_pos y
   have hn : ‖(y : P) - WithLp.toLp 2 (0, 1)‖ ^ 2 = ‖(y : P)‖ ^ 2 - 2 * height y + 1 := by
-    rw [@norm_sub_sq_real, WithLp.inner_toLp_zero_one_right, snd_coe, norm_toLp_zero_one]
+    rw [@norm_sub_sq_real, WithLp.inner_toLp_zero_one_right, snd_coe,
+      WithLp.norm_toLp_zero_one]
     ring
   rw [hn]
   field_simp
@@ -139,7 +140,10 @@ private theorem hasFDerivAt_model {p : P} (hp : p.snd ≠ 0) :
     simp only [model, Pi.mul_apply]
     ring
   · ext a
-    simp [modelDeriv, model]
+    simp only [modelDeriv, model, smul_apply, sub_apply, coe_innerSL_apply,
+      WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, RCLike.inner_apply, conj_trivial,
+      WithLp.sndL_apply, smul_eq_mul, add_apply, neg_mul, mul_neg, smul_add, nsmul_eq_mul,
+      Nat.cast_ofNat]
     field_simp
     ring
 
@@ -166,7 +170,9 @@ private theorem hasFDerivAt_modelDeriv_apply {p : P} (hp : p.snd ≠ 0) (w : P) 
   · funext q
     rw [Pi.mul_apply, modelDeriv_apply, div_eq_inv_mul]
   · ext a
-    simp
+    simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, RCLike.inner_apply,
+      conj_trivial, sub_apply, smul_apply, coe_innerSL_apply, smul_eq_mul, WithLp.sndL_apply,
+      add_apply, neg_mul, mul_neg]
     ring
 
 /-- The model-space identity behind `Hess u = u g`: the derivative of `p ↦ du_p(b)` in the
@@ -232,8 +238,9 @@ theorem norm_mgradient_coshDistBase_sq (x : UpperHalfSpace E) :
     ‖mgradient J coshDistBase x‖ ^ 2 = coshDistBase x ^ 2 - 1 := by
   have key : ‖(x : P) - coshDistBase x • WithLp.toLp 2 ((0 : E), (1 : ℝ))‖ ^ 2 =
       coshDistBase x ^ 2 - 1 := by
-    rw [@norm_sub_sq_real, norm_smul, real_inner_smul_right, WithLp.inner_toLp_zero_one_right,
-      snd_coe, norm_toLp_zero_one, Real.norm_eq_abs, mul_one, sq_abs]
+    simp only [norm_sub_sq_real, norm_smul, real_inner_smul_right,
+      WithLp.inner_toLp_zero_one_right, snd_coe, WithLp.norm_toLp_zero_one, Real.norm_eq_abs,
+      mul_one, sq_abs]
     linarith [two_mul_height_mul_coshDistBase x]
   rw [mgradient_coshDistBase, norm_def, ContinuousLinearEquiv.apply_symm_apply, norm_smul,
     Real.norm_eq_abs, abs_of_pos (height_pos x), mul_div_cancel_left₀ _ (height_pos x).ne', key]

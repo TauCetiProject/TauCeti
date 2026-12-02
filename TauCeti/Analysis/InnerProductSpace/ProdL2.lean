@@ -371,4 +371,28 @@ end Adjoint
 
 end Block
 
+section VerticalUnit
+
+variable {V : Type*} [NormedAddCommGroup V]
+
+/-- The vertical unit vector `(0, 1)` of `WithLp 2 (V × ℝ)` has norm `1`. -/
+theorem norm_toLp_zero_one : ‖(WithLp.toLp 2 ((0 : V), (1 : ℝ)) : WithLp 2 (V × ℝ))‖ = 1 := by
+  simp
+
+variable [InnerProductSpace ℝ V]
+
+/-- Pairing with the vertical unit vector `(0, 1)` of `WithLp 2 (V × ℝ)` reads off the last
+coordinate. -/
+theorem inner_toLp_zero_one_right (p : WithLp 2 (V × ℝ)) :
+    inner ℝ p (WithLp.toLp 2 ((0 : V), (1 : ℝ))) = p.snd := by
+  simp
+
+/-- Pairing the vertical unit vector `(0, 1)` of `WithLp 2 (V × ℝ)` with a vector reads off its
+last coordinate. -/
+theorem inner_toLp_zero_one_left (p : WithLp 2 (V × ℝ)) :
+    inner ℝ (WithLp.toLp 2 ((0 : V), (1 : ℝ))) p = p.snd := by
+  simp
+
+end VerticalUnit
+
 end WithLp
