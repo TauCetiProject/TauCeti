@@ -65,10 +65,12 @@ half-cylinder `ε s > a` and the datum is `H(t) dt` from `ε s = 2` on.
 * **The formal adjoint.** A covector field `η` is read in end coordinates as the `(0, 1)`-form
   `η' = η (φ ·) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`); for a `C¹` field with compact
   support in the end, `η'` has integrable `W^{1,2}` energy density over the cylinder
-  (`TauCeti.Floer.PSSPlane.integrableOn_sobolevDensity_covectorPullback`). On the part `ε s ≥ 2`
-  of the end, the formal adjoint of the cylindrical end data on `η'` is `det (dφ)` times `D_u^* η`
-  (`TauCeti.SymplecticForm.floerLinearizationAdjoint_covectorPullback_of_chart`). On the
-  positive plane, whose end lies at `s → ∞` in end coordinates, the estimate of the adjoint of a
+  (`TauCeti.Floer.PSSPlane.integrableOn_sobolevDensity_covectorPullback`), and for any `C¹` field
+  with compact support it has integrable density beyond every height of the end of the positive
+  plane (`TauCeti.Floer.PSSPlane.integrableOn_sobolevDensity_covectorPullback_positive`). On the
+  part `ε s ≥ 2` of the end, the formal adjoint of the cylindrical end data on `η'` is `det (dφ)`
+  times `D_u^* η` (`TauCeti.SymplecticForm.floerLinearizationAdjoint_covectorPullback_of_chart`). On
+  the positive plane, whose end lies at `s → ∞` in end coordinates, the estimate of the adjoint of a
   half-cylinder at a nondegenerate orbit then bounds the `W^{1,2}` energy of `η'` by
   `∫ ‖w‖² ‖D_u^* η‖²` over the plane, by
   `exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_positive`.
@@ -853,5 +855,21 @@ theorem integrableOn_sobolevDensity_covectorPullback (p : PSSPlane)
     have h' : η (φ ζ') = 0 := by simpa only [Function.comp_apply, Pi.zero_apply] using h
     exact covectorPullback_eq_zero_of_apply_eq_zero φ J u h'
   rw [sobolevDensity_congr_of_eventuallyEq h0, sobolevDensity_zero]
+
+/-- If `J` is `C¹` along `u` and `u` is `C¹`, a `C¹` covector field `η` with compact support, read
+in the end lift of the positive plane as the pulled-back form, has integrable `W^{1,2}` energy
+density on every half-cylinder `s > R`, `0 ≤ t ≤ 1`: far out on the end it vanishes. -/
+theorem integrableOn_sobolevDensity_covectorPullback_positive {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {u : ℝ × ℝ → V} (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, u z)) (hu : ContDiff ℝ 1 u)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (R : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J u η))
+      (Ioi R ×ˢ Icc (0 : ℝ) 1) := by
+  obtain ⟨N, hN⟩ := positive.exists_eventuallyEq_zero_comp_realChart_cylindricalEndLift hηc
+  exact integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity (contDiff_covectorPullback (n := 1)
+      (contDiff_realChart positive.contDiff_cylindricalEndLift) (fun z _ ↦ hJ z)
+      (fun z _ ↦ hu.contDiffAt) hη (subset_univ _)))
+    (N := N) (fun ζ hζ ↦ (hN ζ (by rwa [endSign_positive, one_mul])).mono fun _ h ↦
+      covectorPullback_eq_zero_of_apply_eq_zero _ _ _ h) R
 
 end TauCeti.Floer.PSSPlane
