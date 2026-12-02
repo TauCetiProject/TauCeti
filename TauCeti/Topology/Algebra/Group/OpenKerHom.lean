@@ -6,38 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.CharacterModule
-public import Mathlib.GroupTheory.Torsion
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Homomorphisms with open kernel and compact `ℚ/ℤ`-character evaluation
 
 For a group `G` with separately continuous multiplication and a commutative group `A`, the
 homomorphisms `χ : G →* A` whose kernel is open form a subgroup `TauCeti.openKerHom G A`.
-When `G` is compact, every homomorphism with open kernel has finite order
-(`MonoidHom.isOfFinOrder_of_isOpen_ker`), every finitely generated subgroup of `openKerHom G A` is
-finite (`TauCeti.finite_closure_openKerHom`), and every homomorphism from the open-kernel
+When `G` is compact, every finitely generated subgroup of `openKerHom G A` is finite
+(`TauCeti.finite_closure_openKerHom`), and every homomorphism from the open-kernel
 `ℚ/ℤ`-characters `openKerHom G (Multiplicative (AddCircle (1 : ℚ)))` to `ℚ/ℤ` is evaluation at a
-point of `G` (`TauCeti.exists_eval_eq_on_finset`, `TauCeti.exists_eval_eq`). Over a nonarchimedean
-group `G`, open-kernel `ℚ/ℤ`-characters separate points from closed kernels of homomorphisms into
-commutative groups (`MonoidHom.exists_isOpen_ker_apply_ne_one_of_notMem_ker`).
+point of `G` (`TauCeti.exists_forall_mem_openKerHom_apply_eq_of_finset`,
+`TauCeti.exists_forall_openKerHom_apply_eq`). Over a nonarchimedean group `G`, open-kernel
+`ℚ/ℤ`-characters separate points from closed kernels of homomorphisms into commutative groups
+(`MonoidHom.exists_isOpen_ker_apply_ne_one_of_notMem_ker`).
 
 ## Main definitions and results
 
 * `TauCeti.openKerHom` and `TauCeti.mem_openKerHom`: the subgroup of homomorphisms `G →* A` with
   open kernel.
-* `MonoidHom.isOfFinOrder_of_isOpen_ker`: every homomorphism with open kernel out of a compact
-  group has finite order.
 * `TauCeti.finite_closure_openKerHom`: any finitely generated subgroup of `openKerHom G A` for a
   compact group `G` is finite.
-* `TauCeti.exists_eval_eq_on_finset` and `TauCeti.exists_eval_eq`: for a compact group `G`, every
-  homomorphism from the open-kernel `ℚ/ℤ`-characters of `G` to `ℚ/ℤ` is evaluation at a point of
-  `G`.
+* `TauCeti.exists_forall_mem_openKerHom_apply_eq_of_finset` and
+  `TauCeti.exists_forall_openKerHom_apply_eq`: for a compact group `G`, every homomorphism from
+  the open-kernel `ℚ/ℤ`-characters of `G` to `ℚ/ℤ` is evaluation at a point of `G`.
 * `MonoidHom.exists_isOpen_ker_apply_ne_one_of_notMem_ker`: in a nonarchimedean group `G`,
   open-kernel `ℚ/ℤ`-characters separate points from closed kernels of homomorphisms into
   commutative groups.
@@ -45,8 +44,8 @@ commutative groups (`MonoidHom.exists_isOpen_ker_apply_ne_one_of_notMem_ker`).
 ## Provenance
 
 Adapted from `New.QZChar.exists_apply_ne_zero_of_notMem_ker`,
-`New.QZChar.isOfFinAddOrder_of_compactSpace`, `New.QZChar.exists_eval_eq_on_finset`, and
-`New.QZChar.exists_eval_eq` in `src/Lib/General/Groups/ProfiniteCharacters.lean` of grh-lean
+`New.QZChar.exists_eval_eq_on_finset`, and `New.QZChar.exists_eval_eq` in
+`src/Lib/General/Groups/ProfiniteCharacters.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
@@ -59,16 +58,6 @@ public section
 open Subgroup QuotientGroup MonoidHom
 
 namespace MonoidHom
-
-/-- Every homomorphism with open kernel out of a compact group has finite order. -/
-theorem isOfFinOrder_of_isOpen_ker {G A : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [CompactSpace G] [CommMonoid A] (χ : G →* A)
-    (hχ : IsOpen (χ.ker : Set G)) : IsOfFinOrder χ := by
-  have : Finite (G ⧸ χ.ker) := Subgroup.quotient_finite_of_isOpen χ.ker hχ
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨χ.ker.index, Nat.pos_of_ne_zero index_ne_zero_of_finite, ?_⟩
-  ext g
-  rw [MonoidHom.pow_apply, ← map_pow, MonoidHom.one_apply, ← mem_ker]
-  exact χ.ker.pow_index_mem g
 
 /-- In a nonarchimedean group `G`, if `f : G →* C` is a homomorphism into a commutative group with
 closed kernel and `σ ∉ f.ker`, then some open-kernel `ℚ/ℤ`-character vanishes on `f.ker` and is
@@ -125,41 +114,9 @@ theorem mem_openKerHom {χ : G →* A} : χ ∈ openKerHom G A ↔ IsOpen (χ.ke
 out of a compact group `G` is finite. -/
 theorem finite_closure_openKerHom [CompactSpace G] (S : Finset (openKerHom G A)) :
     Finite (Subgroup.closure (S : Set (openKerHom G A))) := by
-  classical
-  have hord (χ : S) : 0 < orderOf χ.val := by
-    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1
-      (χ.val.val.isOfFinOrder_of_isOpen_ker (mem_openKerHom.1 χ.val.property))
-    exact (isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, Subtype.ext hpow⟩).orderOf_pos
-  let T := Subgroup.closure (S : Set (openKerHom G A))
-  let Φ : (∀ χ : S, Fin (orderOf χ.val)) → T :=
-    fun e ↦ ∏ χ : S, (⟨χ.val, Subgroup.subset_closure χ.property⟩ : T) ^ (e χ).val
-  have hΦ (e) : (Φ e).val = ∏ χ : S, χ.val ^ (e χ).val := by simp [Φ]
-  have hΦ_surj : Function.Surjective Φ := by
-    rintro ⟨y, hy⟩
-    induction hy using Subgroup.closure_induction with
-    | mem χ hχ =>
-      refine ⟨fun ψ ↦ if ψ = ⟨χ, hχ⟩ then ⟨1 % orderOf ψ.val, Nat.mod_lt _ (hord ψ)⟩
-        else ⟨0, hord ψ⟩, Subtype.ext ?_⟩
-      rw [hΦ, Finset.prod_eq_single ⟨χ, hχ⟩]
-      · simp [pow_mod_orderOf]
-      · exact fun ψ _ hne ↦ by simp [hne]
-      · exact fun h ↦ absurd (Finset.mem_univ _) h
-    | one => exact ⟨fun ψ ↦ ⟨0, hord ψ⟩, Subtype.ext (by simp [hΦ])⟩
-    | mul a b ha hb iha ihb =>
-      obtain ⟨ea, hea⟩ := iha; replace hea : (Φ ea).val = a := congrArg Subtype.val hea
-      obtain ⟨eb, heb⟩ := ihb; replace heb : (Φ eb).val = b := congrArg Subtype.val heb
-      refine ⟨fun ψ ↦ ⟨(ea ψ + eb ψ) % orderOf ψ.val, Nat.mod_lt _ (hord ψ)⟩, Subtype.ext ?_⟩
-      simp only [← hea, ← heb, hΦ, ← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun ψ _ ↦ by rw [← pow_add, pow_mod_orderOf]
-    | inv a ha iha =>
-      obtain ⟨ea, hea⟩ := iha; replace hea : (Φ ea).val = a := congrArg Subtype.val hea
-      let e' : ∀ ψ : S, Fin (orderOf ψ.val) :=
-        fun ψ ↦ ⟨(orderOf ψ.val - (ea ψ).val) % orderOf ψ.val, Nat.mod_lt _ (hord ψ)⟩
-      refine ⟨e', Subtype.ext (eq_inv_of_mul_eq_one_left ?_)⟩
-      simp only [← hea, hΦ, ← Finset.prod_mul_distrib]
-      exact Finset.prod_eq_one fun ψ _ ↦ by
-        rw [pow_mod_orderOf, ← pow_add, Nat.sub_add_cancel (ea ψ).isLt.le, pow_orderOf_eq_one]
-  exact Finite.of_surjective Φ hΦ_surj
+  have htors : IsMulTorsion (openKerHom G A) := fun χ ↦
+    Submonoid.isOfFinOrder_coe.1 (χ.val.isOfFinOrder_of_isOpen_ker (mem_openKerHom.1 χ.property))
+  exact CommGroup.finite_of_fg_isMulTorsion _ (htors.subgroup _)
 
 end OpenKerHom
 
@@ -168,8 +125,8 @@ section CompactEval
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace G]
 
 /-- On any finite set `S` of open-kernel `ℚ/ℤ`-characters of a compact group `G`, every
-homomorphism `t` from the character group to `ℚ/ℤ` is evaluation at some point of `G`. -/
-theorem exists_eval_eq_on_finset
+homomorphism `t` from the character group to `ℚ/ℤ` agrees with evaluation at some point of `G`. -/
+theorem exists_forall_mem_openKerHom_apply_eq_of_finset
     (t : openKerHom G (Multiplicative (AddCircle (1 : ℚ))) →* Multiplicative (AddCircle (1 : ℚ)))
     (S : Finset (openKerHom G (Multiplicative (AddCircle (1 : ℚ))))) :
     ∃ g : G, ∀ χ ∈ S, χ.val g = t χ := by
@@ -179,8 +136,10 @@ theorem exists_eval_eq_on_finset
   have hT_fin : Finite (Additive T) := Finite.of_equiv T Additive.ofMul
   let ev : Additive G →+ CharacterModule (Additive T) :=
     AddMonoidHom.mk'
-      (fun g ↦ AddMonoidHom.mk' (fun χ ↦ (χ.toMul.val.val g.toMul).toAdd) fun _ _ ↦ rfl)
+      (fun g ↦ AddMonoidHom.mk' (fun χ ↦ (χ.toMul.val.val g.toMul).toAdd) fun χ₁ χ₂ ↦ by
+        simp [MonoidHom.mul_apply])
       fun g₁ g₂ ↦ AddMonoidHom.ext fun χ ↦
+        -- `CharacterModule` addition is pointwise on underlying `AddMonoidHom`s.
         congrArg Multiplicative.toAdd (map_mul χ.toMul.val.val g₁.toMul g₂.toMul)
   let E : AddSubgroup (CharacterModule (Additive T)) := ev.range
   have h_inj : Function.Injective (E.subtype.flip : Additive T →+ CharacterModule E) := by
@@ -203,8 +162,8 @@ theorem exists_eval_eq_on_finset
     (DFunLike.congr_fun hg (Additive.ofMul ⟨χ, Subgroup.subset_closure hχ⟩))
 
 /-- For a compact group `G`, every homomorphism from the open-kernel `ℚ/ℤ`-characters of `G` to
-`ℚ/ℤ` is evaluation at some point of `G`. -/
-theorem exists_eval_eq
+`ℚ/ℤ` agrees with evaluation at some point of `G`. -/
+theorem exists_forall_openKerHom_apply_eq
     (t : openKerHom G (Multiplicative (AddCircle (1 : ℚ))) →* Multiplicative (AddCircle (1 : ℚ))) :
     ∃ g : G, ∀ χ : openKerHom G (Multiplicative (AddCircle (1 : ℚ))), χ.val g = t χ := by
   let _ : TopologicalSpace (Multiplicative (AddCircle (1 : ℚ))) := ⊥
@@ -215,7 +174,7 @@ theorem exists_eval_eq
   have hne : (⋂ χ : openKerHom G (Multiplicative (AddCircle (1 : ℚ))),
       {g : G | χ.val g = t χ}).Nonempty :=
     CompactSpace.iInter_nonempty hclosed fun S ↦ by
-      simpa [Set.Nonempty] using exists_eval_eq_on_finset t S
+      simpa [Set.Nonempty] using exists_forall_mem_openKerHom_apply_eq_of_finset t S
   simpa [Set.Nonempty] using hne
 
 end CompactEval
