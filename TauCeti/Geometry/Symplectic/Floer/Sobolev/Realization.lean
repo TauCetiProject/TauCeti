@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.SpectralGap
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -745,10 +746,10 @@ theorem norm_floerWeightedSobolevOperator_sub_le (ω : SymplecticForm V)
   have hMD : ∀ z : ℝ × ℝ, ω.floerJetCoeff J Ks Kt u z - c z.1 • fst ℝ V (V × V) -
       (ω.floerJetCoeff J Ks Kt u z - c' z.1 • fst ℝ V (V × V)) =
         (c' z.1 - c z.1) • fst ℝ V (V × V) := fun z ↦ by module
-  simp only [floerWeightedSobolevOperator_def, ← sub_comp]
-  refine (opNorm_comp_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-    (Submodule.norm_subtypeL_le _)).trans (norm_jetOperator_sub_le_of_ae_norm_sub_le ?_
-      ((abs_nonneg _).trans (hB 0)) (Eventually.of_forall fun z ↦ ?_)))
+  simp only [floerWeightedSobolevOperator_def]
+  refine (norm_comp_subtypeL_sub_comp_subtypeL_le _ _ _).trans
+    (norm_jetOperator_sub_le_of_ae_norm_sub_le ?_ ((abs_nonneg _).trans (hB 0))
+      (Eventually.of_forall fun z ↦ ?_))
   · exact (((hc'.comp measurable_fst).sub (hc.comp measurable_fst)).aestronglyMeasurable.smul
       aestronglyMeasurable_const).congr (Eventually.of_forall fun z ↦ (hMD z).symm)
   · rw [hMD, norm_smul, Real.norm_eq_abs, abs_sub_comm]
