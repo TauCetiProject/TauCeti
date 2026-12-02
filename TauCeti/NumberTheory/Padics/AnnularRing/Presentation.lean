@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.AnnularRing.Basic
 import Mathlib.Data.Finsupp.Interval
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
@@ -64,8 +65,6 @@ namespace TauCeti.AnnularRing
 
 variable {p : ℕ} [Fact p.Prime]
 
-private theorem one_lt_p : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-
 /-! ### Convergence of the coefficient series -/
 
 /-- Exponents bounded in both variables leave finitely many monomials. -/
@@ -105,8 +104,9 @@ private theorem summable_coeff_mul_coeff_T_pow_mul_U_pow (F : MvPowerSeries (Fin
     (m : ℤ) :
     Summable fun n : Fin 2 →₀ ℕ ↦
       MvPowerSeries.coeff n F * ((T : AnnularRing p) ^ n 0 * U ^ n 1).coeff m :=
-  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <| tendsto_zero_of_norm_le_zpow one_lt_p
-    (fun n ↦ norm_mul_coeff_T_pow_mul_U_pow_le _ n m) (tendsto_min_sub_apply_neg_apply m)
+  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
+    tendsto_zero_of_norm_le_zpow one_lt_natCast_p
+      (fun n ↦ norm_mul_coeff_T_pow_mul_U_pow_le _ n m) (tendsto_min_sub_apply_neg_apply m)
 
 /-! ### The comparison map -/
 
@@ -164,8 +164,9 @@ private def pairTerm (F G : MvPowerSeries (Fin 2) ℤ_[p]) (m : ℤ)
 /-- The double series `∑_{a, b} a_a b_b (T ^ (a + b)₀ U ^ (a + b)₁)_m` converges. -/
 private theorem summable_pairTerm (F G : MvPowerSeries (Fin 2) ℤ_[p]) (m : ℤ) :
     Summable (pairTerm F G m) :=
-  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <| tendsto_zero_of_norm_le_zpow one_lt_p
-    (fun x ↦ norm_mul_coeff_T_pow_mul_U_pow_le _ (x.1 + x.2) m) <|
+  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
+    tendsto_zero_of_norm_le_zpow one_lt_natCast_p
+      (fun x ↦ norm_mul_coeff_T_pow_mul_U_pow_le _ (x.1 + x.2) m) <|
     tendsto_atBot.2 fun N ↦ eventually_cofinite.2 <|
       ((finite_setOf_apply_le (m - N).toNat (-N).toNat).prod
         (finite_setOf_apply_le (m - N).toNat (-N).toNat)).subset fun x hx ↦ by
@@ -198,8 +199,8 @@ private theorem summable_tripleTerm (F G : MvPowerSeries (Fin 2) ℤ_[p]) (m : �
   refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
     tendsto_zero_of_norm_le_zpow (g := fun y : ℤ × (Fin 2 →₀ ℕ) × (Fin 2 →₀ ℕ) ↦
       min (y.1 - y.2.1 0) (-(y.2.1 1 : ℤ)) + min (m - y.1 - y.2.2 0) (-(y.2.2 1 : ℤ)))
-      (one_lt_p (p := p)) (fun y ↦ ?_) ?_
-  · rw [zpow_add₀ (zero_lt_one.trans one_lt_p).ne']
+      (one_lt_natCast_p (p := p)) (fun y ↦ ?_) ?_
+  · rw [zpow_add₀ (zero_lt_one.trans one_lt_natCast_p).ne']
     exact (norm_mul_le _ _).trans (mul_le_mul (norm_mul_coeff_T_pow_mul_U_pow_le _ _ _)
       (norm_mul_coeff_T_pow_mul_U_pow_le _ _ _) (norm_nonneg _) (zpow_nonneg (Nat.cast_nonneg _) _))
   · -- Both summands of the exponent are nonpositive, so if it exceeds `N` each of them does,

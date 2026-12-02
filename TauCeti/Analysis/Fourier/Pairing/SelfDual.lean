@@ -92,6 +92,8 @@ points where `f` is continuous. Such a `τ` exists for every nondegenerate `B`
 * `LinearMap.BilinForm.complexSelfDualMeasure_eq_selfDualMeasure`,
   `isAddHaarMeasure_complexSelfDualMeasure`: the complex self-dual measure is the self-dual measure
   of `Tr_{ℂ/ℝ} ∘ B`, an additive Haar measure for nondegenerate `B`.
+* `LinearMap.BilinForm.integrable_complexSelfDualMeasure`: Schwartz functions are integrable for
+  every complex self-dual measure.
 * `LinearMap.BilinForm.complexSelfDualMeasure_compLeft`, `complexSelfDualMeasure_smul`: over `ℂ`
   the factors are `|det A|_ℂ ^ (1 / 2) = |det A|` and `|a|_ℂ ^ (dim V / 2) = |a| ^ dim V`, for the
   normalized absolute value `|z|_ℂ = |z| ^ 2`.
@@ -623,11 +625,12 @@ theorem complexSelfDualMeasure_eq_selfDualMeasure (B : BilinForm ℂ V) :
     B.complexSelfDualMeasure = ((Algebra.trace ℝ ℂ).compBilinForm B).selfDualMeasure := by
   rw [complexSelfDualMeasure]
 
-omit [FiniteDimensional ℂ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The real form `Tr_{ℂ/ℝ} ∘ B` of a nondegenerate complex form is nondegenerate. -/
-private theorem Nondegenerate.trace_compBilinForm {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
-    ((Algebra.trace ℝ ℂ).compBilinForm B).Nondegenerate :=
-  (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
+/-- **Schwartz functions are integrable for every complex self-dual measure**; for a degenerate
+form the complex self-dual measure is zero. -/
+theorem integrable_complexSelfDualMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (B : BilinForm ℂ V) (g : 𝓢(V, G)) : Integrable g B.complexSelfDualMeasure := by
+  rw [complexSelfDualMeasure_eq_selfDualMeasure]
+  exact integrable_selfDualMeasure _ g
 
 /-- The complex self-dual measure of a nondegenerate form is an additive Haar measure. -/
 theorem isAddHaarMeasure_complexSelfDualMeasure {B : BilinForm ℂ V} (hB : B.Nondegenerate) :

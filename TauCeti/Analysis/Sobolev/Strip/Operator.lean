@@ -56,7 +56,9 @@ each geometry supplies its own semi-Fredholm estimate and its own Rellich theore
   stability `ContinuousOn.isFredholm_of_isPreconnected`, which needs the target `L²` space to be a
   Hilbert space, so `W` is an inner product space there. Convergence in `L^∞` along any filter
   follows from uniform closeness on the strip
-  (`TauCeti.StripSobolev.tendsto_eLpNorm_sub_of_forall_dist_lt`).
+  (`TauCeti.StripSobolev.tendsto_eLpNorm_sub_of_forall_dist_lt`), and in particular, for a real
+  parameter, from a bound `dist (M y z) (M x z) ≤ |y - x| B` on the strip
+  (`TauCeti.StripSobolev.tendsto_eLpNorm_sub_of_dist_le`).
 
 ## References
 
@@ -269,6 +271,21 @@ theorem tendsto_eLpNorm_sub_of_forall_dist_lt {X E : Type*} [NormedAddCommGroup 
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
   rw [Pi.sub_apply, ← dist_eq_norm]
   exact (hμ z hz.2).le
+
+/-- **Continuity in `L^∞` from a Lipschitz bound on the strip.** A family of fields `M y` on
+`ℝ × ℝ`, indexed by a real parameter, with `dist (M y z) (M x z) ≤ |y - x| B` on the strip
+`ℝ × [0, 1]` and each `M y - M x` a.e. strongly measurable, tends to `M x` in `L^∞` of the strip
+as `y → x` within any set `s`. -/
+theorem tendsto_eLpNorm_sub_of_dist_le {E : Type*} [NormedAddCommGroup E]
+    {M : ℝ → ℝ × ℝ → E} {x B : ℝ} {s : Set ℝ}
+    (hM : ∀ y, AEStronglyMeasurable (M y - M x) stripMeasure)
+    (h : ∀ y (z : ℝ × ℝ), z.2 ∈ Icc (0 : ℝ) 1 → dist (M y z) (M x z) ≤ |y - x| * B) :
+    Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[s] x) (𝓝 0) := by
+  have hc : Continuous fun y : ℝ ↦ |y - x| * B := by fun_prop
+  refine tendsto_eLpNorm_sub_of_forall_dist_lt (Eventually.of_forall hM) fun r hr ↦ ?_
+  filter_upwards [nhdsWithin_le_nhds ((hc.tendsto' x 0 (by simp)).eventually (Iio_mem_nhds hr))]
+    with y hy z hz
+  exact (h y z hz).trans_lt hy
 
 section Family
 

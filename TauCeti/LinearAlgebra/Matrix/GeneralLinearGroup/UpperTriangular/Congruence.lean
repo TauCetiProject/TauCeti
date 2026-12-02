@@ -229,6 +229,12 @@ theorem upperUnitriangularCongruenceSubgroup_bot :
   simp [Matrix.isUpperUnitriangular_def, Matrix.IsUpperTriangular, Matrix.BlockTriangular,
     sub_eq_zero]
 
+/-- Every upper-unitriangular matrix lies in `upperUnitriangularCongruenceSubgroup m I`. -/
+theorem upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup :
+    upperUnitriangularGroup m R ≤ upperUnitriangularCongruenceSubgroup m I :=
+  upperUnitriangularCongruenceSubgroup_bot (m := m) (R := R) ▸
+    upperUnitriangularCongruenceSubgroup_mono bot_le
+
 /-- Modulo the unit ideal, every invertible matrix is upper triangular. -/
 @[simp]
 theorem upperTriangularCongruenceSubgroup_top :

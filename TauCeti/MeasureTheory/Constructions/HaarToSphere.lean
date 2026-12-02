@@ -68,6 +68,8 @@ Public formalization references:
   shell about the origin in polar coordinates.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
   integrable on a ball about `c` if and only if its radial integrand is integrable.
+* `MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm`: the profile of a
+  locally integrable radial function is locally integrable on `(0, ∞)`.
 * `TauCeti.integrable_iff_integrableOn_Ioi_of_radial`,
   `TauCeti.integral_eq_smul_integral_Ioi_of_radial`,
   `TauCeti.integral_eq_mul_integral_Ioi_of_radial`: integrability and polar-coordinate integral of
@@ -331,6 +333,21 @@ theorem integrableOn_fun_norm_sub_addHaar {f : ℝ → F} {c : E} {r : ℝ} :
     ← (measurePreserving_add_right μ c).integrableOn_comp_preimage
       (measurableEmbedding_addRight c), preimage_add_right_ball, sub_self]
   simp only [Function.comp_def, add_sub_cancel_right]
+
+/-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → F}
+    (hw : LocallyIntegrable (fun x : E ↦ V ‖x‖) μ) : LocallyIntegrableOn V (Ioi 0) := by
+  refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
+  obtain ⟨b, hb⟩ := hKc.bddAbove
+  have hKb : K ⊆ Ioo 0 (b + 1) := fun r hr ↦ ⟨hK hr, (hb hr).trans_lt (lt_add_one b)⟩
+  -- By polar integration, `r ^ (n - 1) • V r` is integrable on `(0, b + 1)`.
+  have hball : IntegrableOn (fun r ↦ r ^ (Module.finrank ℝ E - 1) • V r) K :=
+    ((integrableOn_fun_norm_addHaar μ).1
+      ((hw.integrableOn_isCompact (isCompact_closedBall (0 : E) (b + 1))).mono_set
+        ball_subset_closedBall)).mono_set hKb
+  refine (hball.continuousOn_smul (((continuous_pow (Module.finrank ℝ E - 1)).continuousOn).inv₀
+    fun r hr ↦ pow_ne_zero _ (hK hr).ne') hKc).congr_fun (fun r hr ↦ ?_) hKc.measurableSet
+  simp only [Pi.inv_apply, inv_smul_smul₀ (pow_ne_zero _ (hK hr).ne')]
 
 omit [Nontrivial E] in
 /-- A radial function `g : E → F` is Haar-integrable if and only if its restriction along a unit

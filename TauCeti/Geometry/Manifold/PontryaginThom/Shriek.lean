@@ -52,6 +52,10 @@ This file computes it in the two ways in which Barraud, Damian, Humilière and O
 Together these say that the Poincaré duality form of the shriek map of a closed submanifold is the
 map induced by its collapse onto the Thom space followed by the inverse of the suspension by `o`.
 
+A core that is homotopic to a map missing its image, such as a parallel copy of it, has `f_* x = 0`
+in `H_n(M, M ∖ f(S))`, so the shriek map kills the image of its homology
+(`TauCeti.IsFramedTube.shriek_map_eq_zero_of_homotopic`).
+
 The codimension-zero case `r = 0` of the cap product formula is excluded: the computation inverts
 the Thom isomorphism by the homology Thom map of
 `TopCat.singularCap_singularHomologyCrossRel_of_isZero`, which is only available in positive degree.
@@ -79,6 +83,8 @@ map and the projection formula `TopPair.map_singularCap_absoluteSingularCap`).
 * `TauCeti.IsFramedTube.shriek_singularCap`: `i_!(z ⌢ φ) = (-1)^(r j) i_!(z) ⌢ f^* φ`.
 * `TauCeti.IsFramedTube.shriek_eq_singularCap_symm`: `i_! = (-1)^(r j) D_S ∘ f^* ∘ D_M⁻¹` when
   capping is bijective.
+* `TauCeti.IsFramedTube.shriek_map_eq_zero_of_homotopic`: `i_!(f_* x) = 0` when `f` is homotopic
+  to a map missing `f(S)`.
 * `TauCeti.IsFramedTube.shriek_map_thomCollapse`: `i_!` is the Thom collapse followed by the
   shriek map of the Thom space.
 
@@ -241,6 +247,33 @@ theorem shriek_eq_singularCap_symm (hr₀ : r ≠ 0) {j q m n : ℕ} (hn : r + (
         (h.shriek L hf hr o ho (j + q) n hn z) := by
   conv_lhs => rw [← Equiv.ofBijective_apply_symm_apply _ hD y]
   exact h.shriek_singularCap L hf hr o ho hr₀ hn hm hjm _ z
+
+/-- **The shriek map kills the classes of a core that moves off itself.** If the core `f` is
+homotopic to a map `g` that misses `f(S)`, then `i_!(f_* x) = 0` for every `x ∈ H_n(S; k ⊗ L)`:
+the class `f_* x = g_* x` comes from the complement of `f(S)`, so it vanishes in
+`H_n(M, M ∖ f(S); k ⊗ L)`. -/
+theorem shriek_map_eq_zero_of_homotopic {g : C(S, M)}
+    (H : ContinuousMap.Homotopic ⟨f, h.continuous⟩ g) (hg : ∀ s, g s ∉ range f) (q n : ℕ)
+    (hn : r + q = n)
+    (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)).obj
+      (TopCat.of S)) :
+    h.shriek L hf hr o ho q n hn
+        (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)).map
+          (TopCat.ofHom ⟨f, h.continuous⟩) x) = 0 := by
+  let P := TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ
+  let F := (singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)
+  let g' : TopCat.of S ⟶ P.snd :=
+    TopCat.ofHom ⟨fun s ↦ ⟨g s, hg s⟩, g.continuous.subtype_mk _⟩
+  -- `g` factors through the complement of `f(S)`, so its classes vanish relative to it.
+  have h₀ : (P.singularHomologyπ (C := ModuleCat.{w} k) (𝟙_ _ ⊗ L) n).hom
+      ((F.map (g' ≫ P.map)).hom x) = 0 :=
+    (congrArg (fun φ ↦ (P.singularHomologyπ (C := ModuleCat.{w} k) (𝟙_ _ ⊗ L) n).hom
+      (φ.hom x)) (F.map_comp g' P.map)).trans <|
+      (congrArg (fun φ ↦ φ.hom ((F.map g').hom x))
+        (TopPair.homologyMap_comp_singularHomologyπ P (𝟙_ (ModuleCat.{w} k) ⊗ L) n)).trans
+        (LinearMap.zero_apply _)
+  rw [shriek_apply, ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n H]
+  exact (congrArg _ h₀).trans (map_zero _)
 
 end ShriekMap
 
