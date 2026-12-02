@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithfulLimits
 public import Mathlib.CategoryTheory.Sites.Abelian
@@ -219,3 +220,12 @@ theorem shortExact_map_composeAndSheafify_extendScalars_of_flat
 end RingHom
 
 end
+
+namespace TauCeti.SheafOfModules
+
+/-- Filtered colimits indexed by small categories are exact for sheaves of modules. -/
+instance instAB5OfSizeSmall {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
+    (R : Sheaf J RingCat.{u}) : AB5OfSize.{0, 0} (_root_.SheafOfModules.{u} R) :=
+  AB5OfSize_of_univLE.{0, 0, u, u} _
+
+end TauCeti.SheafOfModules

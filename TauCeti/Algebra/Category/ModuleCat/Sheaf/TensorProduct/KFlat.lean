@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat
 public import TauCeti.Algebra.Homology.CochainComplex.ProjectiveResolution
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
@@ -61,21 +61,6 @@ open CategoryTheory Limits MonoidalCategory
 universe u
 
 open TauCeti.SheafOfModules
-
-namespace SheafOfModules
-
-/-- Filtered colimits indexed by small categories are exact for sheaves of modules. -/
-instance instAB5OfSizeSmall {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-    (R : Sheaf J RingCat.{u}) : AB5OfSize.{0, 0} (SheafOfModules.{u} R) :=
-  AB5OfSize_of_univLE.{0, 0, u, u} _
-
-/-- Countable coproducts of sheaves of modules are exact. -/
-instance instCountableAB4 {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-    (R : Sheaf J RingCat.{u}) : CountableAB4 (SheafOfModules.{u} R) := by
-  have : HasFiniteBiproducts (SheafOfModules.{u} R) := Abelian.hasFiniteBiproducts
-  exact CountableAB4.of_countableAB5 _
-
-end SheafOfModules
 
 namespace CochainComplex
 

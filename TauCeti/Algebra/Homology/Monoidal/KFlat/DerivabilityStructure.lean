@@ -164,7 +164,7 @@ variable {C}
 variable (E : C ⥤ C) (p : E ⟶ 𝟭 C)
   [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
   [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-  [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+  [HasColimitsOfShape (Discrete ℤ) C]
   [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
   [∀ X : C, Epi (p.app X)]
   [∀ X : C, PreservesFiniteLimits (tensorLeft (E.obj X))]

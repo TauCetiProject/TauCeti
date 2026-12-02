@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Free
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.Algebra.Category.ModuleCat.AB

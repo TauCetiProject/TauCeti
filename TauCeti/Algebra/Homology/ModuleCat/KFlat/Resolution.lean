@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Free
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import TauCeti.Algebra.Category.ModuleCat.AB
@@ -37,20 +37,6 @@ public section
 open CategoryTheory Limits
 
 universe u
-
-namespace ModuleCat
-
-variable {R : Type u} [CommRing R]
-
-/-- Tensoring with the free module on the elements of a module preserves finite limits.
-This instance exposes the free object through composition of the forgetful and free functors. -/
-instance preservesFiniteLimits_tensorLeft_forget_comp_free_obj (X : ModuleCat.{u} R) :
-    PreservesFiniteLimits (MonoidalCategory.tensorLeft
-      ((CategoryTheory.forget (ModuleCat.{u} R) ⋙ ModuleCat.free R).obj X)) := by
-  dsimp only [Functor.comp_obj]
-  infer_instance
-
-end ModuleCat
 
 namespace CochainComplex
 

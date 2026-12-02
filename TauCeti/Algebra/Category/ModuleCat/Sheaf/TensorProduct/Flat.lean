@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
-import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.ExactColimits
+import TauCeti.CategoryTheory.Monoidal.Limits
 import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
@@ -44,8 +44,8 @@ they provide flat generators of the category of sheaves of modules, from which f
 of complexes of sheaves of modules are built.
 
 Free module sheaves on arbitrary bases are also flat
-(`SheafOfModules.preservesFiniteLimits_tensorLeft_free`): they are coproducts of the tensor unit,
-and coproducts of sheaves of modules are exact.
+(`TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_free`): they are coproducts of the
+tensor unit, and coproducts of sheaves of modules are exact.
 
 ## References
 
@@ -149,16 +149,12 @@ end PresheafOfModules
 namespace SheafOfModules
 
 /-- A free sheaf of modules is flat, with no finiteness assumption on its basis. -/
-instance preservesFiniteLimits_tensorLeft_free (I : Type u) :
+instance _root_.TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_free (I : Type u) :
     PreservesFiniteLimits (tensorLeft (free (R := ringCatSheaf R) I)) := by
-  let Q : ObjectProperty (SheafOfModules.{u} (ringCatSheaf R)) :=
-    ObjectProperty.preservesFiniteLimits.inverseImage (curriedTensor _)
-  have : PreservesColimitsOfShape (Discrete I)
-      (curriedTensor (SheafOfModules.{u} (ringCatSheaf R))) :=
-    preservesColimitsOfShape_of_evaluation _ _ fun X ↦
-      inferInstanceAs (PreservesColimitsOfShape (Discrete I) (tensorRight X))
-  exact Q.prop_of_isColimit (isColimitFreeCofan I) fun _ ↦
+  have : PreservesFiniteLimits (tensorLeft (𝟙_ (SheafOfModules.{u} (ringCatSheaf R)))) :=
     preservesFiniteLimits_of_natIso (leftUnitorNatIso _).symm
+  exact (isColimitFreeCofan I).preservesFiniteLimits_tensorLeft fun _ ↦
+    (inferInstance : PreservesFiniteLimits (tensorLeft (𝟙_ _)))
 
 /-- The free module sheaf on an object `U` of the site is flat: tensoring with it is exact. -/
 instance preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj (U : C) :

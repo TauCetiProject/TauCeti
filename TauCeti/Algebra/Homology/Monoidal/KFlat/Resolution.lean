@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import TauCeti.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
-import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.ExactColimits
+import TauCeti.CategoryTheory.Monoidal.Limits
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 
 /-!
@@ -295,17 +295,13 @@ public instance preservesFiniteLimits_tensorLeft_kFlatResolution_X [MonoidalCate
   -- flatness of `X` is the property of `tensorLeft X` of preserving finite limits, which is
   -- closed under binary products and sequential colimits of functors
   let Q : ObjectProperty C := ObjectProperty.preservesFiniteLimits.inverseImage (curriedTensor C)
-  -- evaluating `curriedTensor C` at `X` is `tensorRight X` by definition
-  have : PreservesColimitsOfShape ℕ (curriedTensor C) :=
-    preservesColimitsOfShape_of_evaluation _ _ fun X ↦
-      inferInstanceAs (PreservesColimitsOfShape ℕ (tensorRight X))
   have : PreservesBinaryBiproducts (curriedTensor C) :=
     preservesBinaryBiproducts_of_preservesBiproducts _
   have : PreservesLimitsOfShape (Discrete WalkingPair) (curriedTensor C) :=
     preservesBinaryProducts_of_preservesBinaryBiproducts _
   have hQ := kFlatResolution.prop_sequence_obj_X E p K Q fun X ↦
     (inferInstance : PreservesFiniteLimits (tensorLeft (E X)))
-  exact Q.prop_of_isColimit (isColimitOfPreserves (eval C _ n) (colimit.isColimit _))
+  exact (isColimitOfPreserves (eval C _ n) (colimit.isColimit _)).preservesFiniteLimits_tensorLeft
     fun k ↦ hQ k n
 
 end Resolution
@@ -316,42 +312,40 @@ variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D]
   [MonoidalPreadditive D] [∀ K L : CochainComplex D ℤ, HasTensor K L]
   [HasColimitsOfShape ℕ C] [HasColimitsOfShape ℕ D] [HasExactColimitsOfShape ℕ D]
   [∀ X : D, PreservesColimitsOfShape ℕ (tensorRight X)]
-  [HasColimitsOfShape (Discrete ℤ) D] [HasExactColimitsOfShape (Discrete ℤ) D]
+  [HasColimitsOfShape (Discrete ℤ) D]
   [∀ X : D, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
 
 /-- An additive functor preserving sequential colimits sends a cellular resolution to a
-K-flat complex whenever it sends the covering objects to flat objects. No monoidal structure
-on the source or monoidal compatibility of the functor is required. -/
+K-flat complex whenever it sends the covering objects to flat objects. Sequential colimits
+in the target must be exact, and both sequential colimits and countable coproducts must commute
+with tensoring on the right. Exactness of countable coproducts follows from sequential exactness.
+No monoidal structure on the source or monoidal compatibility of the functor is required. -/
 public theorem _root_.CategoryTheory.Functor.isKFlat_map_kFlatResolution (F : C ⥤ D) [F.Additive]
     [PreservesColimitsOfShape ℕ F] (E : C → C) (p : ∀ X, E X ⟶ X)
     [∀ X, PreservesFiniteLimits (tensorLeft (F.obj (E X)))]
     [∀ X, PreservesFiniteColimits (tensorLeft (F.obj (E X)))]
     (K : CochainComplex C ℤ) :
     IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (kFlatResolution E p K)) := by
-  have hgraded (A : ℤ → C) :
-      IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (graded (.up ℤ) fun n ↦ E (A n))) := by
-    have (n : ℤ) : PreservesFiniteLimits (tensorLeft
-        (((F.mapHomologicalComplex (.up ℤ)).obj (graded (.up ℤ) fun n ↦ E (A n))).X n)) := by
-      simp only [Functor.mapHomologicalComplex_obj_X]
-      infer_instance
-    have (n : ℤ) : PreservesFiniteColimits (tensorLeft
-        (((F.mapHomologicalComplex (.up ℤ)).obj (graded (.up ℤ) fun n ↦ E (A n))).X n)) := by
-      simp only [Functor.mapHomologicalComplex_obj_X]
-      infer_instance
-    exact isKFlat_of_d_eq_zero _ fun _ _ ↦ by simp
+  have : HasFiniteBiproducts D := Abelian.hasFiniteBiproducts
+  have : HasColimitsOfShape (Finset (Discrete ℤ)) D :=
+    Functor.Final.hasColimitsOfShape_of_final
+      (IsFiltered.sequentialFunctor (Finset (Discrete ℤ)))
+  have := hasExactColimitsOfShape_of_final D
+    (IsFiltered.sequentialFunctor (Finset (Discrete ℤ)))
+  have := hasExactColimitsOfShape_discrete_of_hasExactColimitsOfShape_finset_discrete D ℤ
   have hstage : ∀ k, IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj
       ((kFlatResolution.sequence E p K).obj k)) := by
     intro k
     induction k with
     | zero =>
       rw [kFlatResolution.sequence_obj_zero]
-      exact hgraded _
+      exact F.isKFlat_map_graded _
     | succ k hk =>
       rw [kFlatResolution.sequence_obj_succ]
       have := hk
       have : IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (graded (.up ℤ) fun n ↦
           E (kFlatResolution.boundaryPairs ((kFlatResolution.toComplex E p K).app k) n))) :=
-        hgraded _
+        F.isKFlat_map_graded _
       exact isKFlat_of_iso (mappingCone.mapHomologicalComplexIso _ F).symm
   have : ∀ k, IsKFlat ((kFlatResolution.sequence E p K ⋙
       F.mapHomologicalComplex (.up ℤ)).obj k) := hstage
@@ -370,7 +364,7 @@ object. -/
 public instance isKFlat_kFlatResolution [MonoidalCategory C] [MonoidalPreadditive C]
     [∀ K L : CochainComplex C ℤ, HasTensor K L]
     [HasExactColimitsOfShape ℕ C] [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-    [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+    [HasColimitsOfShape (Discrete ℤ) C]
     [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
     [∀ X, PreservesFiniteLimits (tensorLeft (E X))]
     [∀ X, PreservesFiniteColimits (tensorLeft (E X))] :
@@ -393,7 +387,7 @@ public theorem exists_quasiIso_isKFlat [MonoidalCategory C] [MonoidalPreadditive
     [∀ K L : CochainComplex C ℤ, HasTensor K L]
     [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
     [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-    [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+    [HasColimitsOfShape (Discrete ℤ) C]
     [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)] (K : CochainComplex C ℤ)
     (hC : ∀ X : C, ∃ (E : C) (p : E ⟶ X), Epi p ∧ PreservesFiniteLimits (tensorLeft E) ∧
       PreservesFiniteColimits (tensorLeft E)) :
@@ -602,7 +596,7 @@ K-flat. -/
 public instance isKFlat_kFlatResolutionFunctor_obj [MonoidalCategory C] [MonoidalPreadditive C]
     [∀ K L : CochainComplex C ℤ, HasTensor K L]
     [HasExactColimitsOfShape ℕ C] [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-    [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+    [HasColimitsOfShape (Discrete ℤ) C]
     [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
     [∀ X : C, PreservesFiniteLimits (tensorLeft (E.obj X))]
     [∀ X : C, PreservesFiniteColimits (tensorLeft (E.obj X))]

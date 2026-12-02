@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
+public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Free K-flat resolutions on an affine scheme
@@ -28,7 +29,8 @@ natural augmentation `CochainComplex.kFlatResolutionNatTrans`.
 
 ## References
 
-* The Stacks Project, Lemma 36.3.9 (Tag 08DX).
+* The Stacks Project, Lemma 36.3.6 (Tag 08DV), preservation of K-flatness under tilde.
+* The Stacks Project, Lemma 36.3.9 (Tag 08DX), the derived tensor application.
 * The Stacks Project, Cohomology on Sites, Section 21.17, Flat resolutions.
 -/
 
@@ -44,29 +46,17 @@ namespace TauCeti.AlgebraicGeometry
 
 variable (R : CommRingCat.{u})
 
-/-- The associated sheaf of an arbitrarily generated free module is flat. -/
-instance preservesFiniteLimits_tensorLeft_tilde_free (I : Type u) :
-    PreservesFiniteLimits
-      (tensorLeft ((tilde.functor R).obj ((ModuleCat.free R).obj I))) := by
-  have : PreservesFiniteLimits
-      (tensorLeft (C := (Spec R).Modules) (_root_.SheafOfModules.free I)) :=
-    _root_.SheafOfModules.preservesFiniteLimits_tensorLeft_free (R := (Spec R).sheaf) I
-  exact preservesFiniteLimits_of_natIso
-    ((curriedTensor (Spec R).Modules).mapIso (tildeFinsupp I).symm)
-
 /-- The degreewise associated sheaf of the native free cellular resolution is K-flat,
 without any boundedness assumption on the input complex. -/
-instance isKFlat_tilde_map_kFlatResolutionFunctor_obj
+instance isKFlat_tildeFunctor_mapHomologicalComplex_kFlatResolutionFunctor_obj
     (K : CochainComplex (ModuleCat.{u} R) ℤ) :
     IsKFlat (((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
       ((kFlatResolutionFunctor
         (forget (ModuleCat.{u} R) ⋙ ModuleCat.free R) (ModuleCat.adj R).counit).obj K)) := by
-  -- `Scheme.Modules` has its own category instance, so apply the site-level instance explicitly.
-  have : AB5OfSize.{0, 0} (Spec R).Modules :=
-    _root_.SheafOfModules.instAB5OfSizeSmall _
   have (X : ModuleCat.{u} R) : PreservesFiniteLimits (tensorLeft
-      ((tilde.functor R).obj ((forget (ModuleCat.{u} R) ⋙ ModuleCat.free R).obj X))) :=
-    preservesFiniteLimits_tensorLeft_tilde_free R X
+      ((tilde.functor R).obj ((forget (ModuleCat.{u} R) ⋙ ModuleCat.free R).obj X))) := by
+    simp only [Functor.comp_obj]
+    exact preservesFiniteLimits_tensorLeft_tilde_free R ((forget (ModuleCat.{u} R)).obj X)
   rw [kFlatResolutionFunctor_obj]
   exact (tilde.functor R).isKFlat_map_kFlatResolution _ _ K
 

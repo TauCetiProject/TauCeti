@@ -11,9 +11,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.KFlat
 # Unbounded affine K-flat resolution checks
 
 These examples exercise the native free cellular resolution and its natural augmentation on
-arbitrary unbounded complexes. The degreewise associated sheaf of a graded free complex is
-K-flat, and the complex with one copy of `ℤ` in every integer degree gives an example unbounded
-in both directions.
+arbitrary unbounded complexes. The degreewise associated sheaf of a complex of free modules with
+zero differentials is K-flat, and the complex with one copy of `ℤ` in every integer degree gives
+an example unbounded in both directions.
 -/
 
 noncomputable section
@@ -52,20 +52,14 @@ example (f : K ⟶ L) :
     let F := (tilde.functor R).mapHomologicalComplex (.up ℤ)
     F.map ((kFlatResolutionFunctor E p).map f) ≫ F.map ((kFlatResolutionNatTrans E p).app L) =
       F.map ((kFlatResolutionNatTrans E p).app K) ≫ F.map f := by
-  dsimp only
-  simp only [← Functor.map_comp, NatTrans.naturality, Functor.id_map]
+  intro E p F
+  exact (Functor.whiskerRight (kFlatResolutionNatTrans E p) F).naturality f
 
 -- Arbitrarily large bases in each degree; no upper or lower support bound.
 example (I : ℤ → Type u) : IsKFlat (((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
     (graded (.up ℤ) fun n ↦ (ModuleCat.free R).obj (I n))) := by
-  have : AB5OfSize.{0, 0} (Spec R).Modules := SheafOfModules.instAB5OfSizeSmall _
-  have (n : ℤ) : PreservesFiniteLimits (tensorLeft
-      ((((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
-        (graded (.up ℤ) fun n ↦ (ModuleCat.free R).obj (I n))).X n)) := by
-    simp only [Functor.mapHomologicalComplex_obj_X]
-    infer_instance
-  exact isKFlat_of_d_eq_zero _ fun _ _ ↦ by
-    simp only [Functor.mapHomologicalComplex_obj_d, Functor.map_zero]
+  have : AB4OfSize.{0} (Spec R).Modules := AB4OfSize_shrink.{0, u} _
+  exact (tilde.functor R).isKFlat_map_graded _
 
 end FreeResolution
 
@@ -78,17 +72,13 @@ example :
       (graded (.up ℤ) fun _ ↦ ModuleCat.of R R)) := by
   intro R
   let := AlgebraicGeometry.instAdditiveModuleCatCarrierModulesSpecFunctor (R := R)
+  let := tildeMonoidal (R := R)
   have : PreservesFiniteLimits (tensorLeft
       (C := (Spec R).Modules) ((tilde.functor R).obj (ModuleCat.of R R))) := by
     have : PreservesFiniteLimits (tensorLeft (𝟙_ (Spec R).Modules)) :=
       preservesFiniteLimits_of_natIso (leftUnitorNatIso _).symm
     exact preservesFiniteLimits_of_natIso
-      ((curriedTensor (Spec R).Modules).mapIso tildeSelf.symm)
-  have : AB5OfSize.{0, 0} (Spec R).Modules := SheafOfModules.instAB5OfSizeSmall _
-  have (n : ℤ) : PreservesFiniteLimits (tensorLeft
-      ((((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
-        (graded (.up ℤ) fun _ ↦ ModuleCat.of R R)).X n)) := by
-    simp only [Functor.mapHomologicalComplex_obj_X]
-    infer_instance
-  exact isKFlat_of_d_eq_zero _ fun _ _ ↦ by
-    simp only [Functor.mapHomologicalComplex_obj_d, Functor.map_zero]
+      ((curriedTensor (Spec R).Modules).mapIso
+        (Functor.Monoidal.εIso (tilde.functor R)))
+  have : AB4OfSize.{0} (Spec R).Modules := AB4OfSize_shrink.{0, 0} _
+  exact (tilde.functor R).isKFlat_map_graded _
