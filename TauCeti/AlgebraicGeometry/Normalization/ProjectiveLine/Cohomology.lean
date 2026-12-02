@@ -214,8 +214,7 @@ theorem globalSectionsEquiv_baseRingToGlobalSections (r : R) :
     CommRingCat.ofHom_apply] at h
   apply Subtype.ext
   rw [coe_globalSectionsEquiv, h]
-  -- Both sides are the image of `r` in `B`, through `A₀` and through `A₀ ∩ A∞` respectively.
-  rfl
+  simp only [Subalgebra.coe_algebraMap, SubalgebraClass.coe_algebraMap]
 
 /-- `globalSectionsEquiv` is `R`-linear for the action of `R` on the global sections of the
 structure sheaf through the pullback of functions. -/
@@ -224,10 +223,8 @@ private noncomputable def unitGlobalSectionsLinearEquiv :
   let e : Γ(Scheme.Modules.unit (projectiveLineNormalization R u), ⊤) ≃+ globalFunctions R u :=
     (globalSectionsEquiv R u).toAddEquiv
   e.toLinearEquiv fun r a ↦ by
-    rw [base_smul_globalSections, Algebra.smul_def,
+    rw [base_smul_globalSections, unit_smul_eq_mul, Algebra.smul_def,
       ← globalSectionsEquiv_baseRingToGlobalSections]
-    -- The structure sheaf acts on its own sections by multiplication of functions, so both sides
-    -- are `globalSectionsEquiv` of the product of the pullback of `r` with `a`.
     exact map_mul (globalSectionsEquiv R u) _ _
 
 /-- **`H⁰(X, 𝒪_X) = A₀ ∩ A∞`** for `X = projectiveLineNormalization R u`, as `R`-modules. -/
@@ -305,14 +302,10 @@ private theorem overlapChartUnitSectionsEquiv_smul (r : R)
     overlapChartUnitSectionsEquiv R u
         (baseRingToGlobalSections R (projectiveLineNormalization R u) r • s) =
       r • overlapChartUnitSectionsEquiv R u s := by
-  rw [Algebra.smul_def, ← overlapChartSectionsEquiv_baseRingToStructurePresheaf R u r,
+  rw [sectionsGlobal_smul, unit_smul_eq_mul, Algebra.smul_def,
+    ← overlapChartSectionsEquiv_baseRingToStructurePresheaf R u r,
     Scheme.baseRingToStructurePresheaf_app, CommRingCat.comp_apply, CommRingCat.ofHom_apply]
-  -- A global function acts on the sections of the structure sheaf by multiplication with its
-  -- restriction, so both sides are `overlapChartSectionsEquiv` of the same product.
-  exact map_mul (overlapChartSectionsEquiv R u)
-    ((projectiveLineNormalization R u).presheaf.map
-      (ιFinite R u ''ᵁ ⊤ ⊓ ιInfinity R u ''ᵁ ⊤).leTop.op
-      (baseRingToGlobalSections R (projectiveLineNormalization R u) r)) s
+  exact map_mul (overlapChartSectionsEquiv R u) _ _
 
 /-- A difference of restrictions of chart functions, read in `A₀∞`, is the difference of their
 readings in `A₀` and `A∞`. -/
@@ -326,9 +319,14 @@ private theorem overlapChartUnitSectionsEquiv_mayerVietorisSectionsDifference
   refine (congrArg (overlapChartUnitSectionsEquiv R u)
     (mayerVietorisSectionsDifference_apply (Scheme.Modules.unit _) _ _ s t)).trans
       ((map_sub (overlapChartUnitSectionsEquiv R u) _ _).trans ?_)
-  -- The restriction maps of the structure sheaf as a module are those of the structure sheaf.
-  exact congrArg₂ (· - ·) (finiteChartRestriction_finiteChartSectionsEquiv R u s).symm
-    (infinityChartRestriction_infinityChartSectionsEquiv R u t).symm
+  -- The restriction maps of the structure sheaf as a module are those of the structure sheaf
+  -- (`presheaf_unit_map_apply`). The restrictions above are stated through the module category,
+  -- where `rw` and `simp` cannot use that lemma, so it is applied as a term.
+  exact congrArg₂ (· - ·)
+    ((congrArg (overlapChartSectionsEquiv R u) (presheaf_unit_map_apply _ s)).trans
+      (finiteChartRestriction_finiteChartSectionsEquiv R u s).symm)
+    ((congrArg (overlapChartSectionsEquiv R u) (presheaf_unit_map_apply _ t)).trans
+      (infinityChartRestriction_infinityChartSectionsEquiv R u t).symm)
 
 /-- **The connecting map `A₀∞ → H¹(X, 𝒪_X)`** of `X = projectiveLineNormalization R u`: an element
 of `A₀∞` is a function on the intersection of the two charts, and is sent to its Mayer–Vietoris
@@ -353,6 +351,9 @@ theorem overlapChartBoundary_apply (a : overlapChart R u) :
       (mayerVietorisBoundaryLinear (Scheme.Modules.unit _) _ _
         (image_ιFinite_top_sup_image_ιInfinity_top R u)
         ((overlapChartSectionsEquiv R u).symm a)) :=
+  -- The definition reads `a` back through a private retyping of `overlapChartSectionsEquiv` as an
+  -- additive equivalence onto the sections of the structure sheaf viewed as a module; this
+  -- statement uses the public equivalence, whose inverse has the same underlying function.
   (rfl)
 
 /-- **The connecting map `A₀∞ → H¹(X, 𝒪_X)` is surjective**: both charts are affine, so they have
