@@ -120,13 +120,13 @@ theorem localIndex_framing_eq_one_or_eq_neg_one (h : IsFramedTube f τ) {s : S}
     (h.isOpenEmbedding_framing hs).isLocalHomeomorph.isLocalHomeomorphOn (mem_univ 0)
 
 include hE in
-/-- **The local index of the collapse at a framed point is the sign of its framing.** Let
-`τ : S × ℝᵏ → Q` be a framed tube in an oriented `k`-manifold around a core `f : S → Q`, and let
-`s` be an isolated point of `S`. Fix an orientation `oV` of `ℝᵏ`. The local index of the collapse
-`Q → Sᵏ` at `f s` is the product of two signs: that of the chart `ℝᵏ → Sᵏ` of the complement of
-the basepoint, comparing `oV` with the orientation of the sphere, and that of the framing
-`v ↦ τ (s, v)` at the origin, comparing `oV` with the orientation of `Q`. The product does not
-depend on `oV`. So the local index is `1` exactly when the framing at `f s` and the chart of the
+/-- **The local index of the collapse at a framed point is the sign of the chart times the sign of
+its framing.** Let `τ : S × ℝᵏ → Q` be a framed tube in an oriented `k`-manifold around a core
+`f : S → Q`, and let `s` be an isolated point of `S`. Fix an orientation `oV` of `ℝᵏ`. The local
+index of the collapse `Q → Sᵏ` at `f s` is the product of two signs: that of the chart `ℝᵏ → Sᵏ` of
+the complement of the basepoint, comparing `oV` with the orientation of the sphere, and that of the
+framing `v ↦ τ (s, v)` at the origin, comparing `oV` with the orientation of `Q`. The product does
+not depend on `oV`. So the local index is `1` exactly when the framing at `f s` and the chart of the
 sphere induce the same orientation on `ℝᵏ`. -/
 theorem localIndex_pontryaginThomSphereMap_eq_localIndex_mul_localIndex (h : IsFramedTube f τ)
     (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) {s : S} (hs : IsOpen ({s} : Set S)) :

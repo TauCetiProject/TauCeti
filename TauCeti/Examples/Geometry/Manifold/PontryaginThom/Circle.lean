@@ -203,11 +203,11 @@ private theorem degree_twoPointTube_false :
   rw [hneg, o.degree_neg_id_of_inner_eq_zero _ rotate inner_rotate, mul_one]
 
 /-- **Two framed points of the circle with framings of the same orientation.** The collapse
-`S¹ → S¹` of the framed tube around `e₀` and `-e₀` given by the right half circle and its
-antipodal image has degree twice the sign of the framing at `e₀`: for an orientation `oV` of `ℝ`,
-twice the product of the signs of the chart `ℝ → S¹` of the complement of the basepoint and of the
-framing `v ↦ twoPointTube (true, v)`. So it is `2` exactly when this framing agrees with the
-orientation of the circle by the chart, and `-2` otherwise. -/
+`S¹ → S¹` of the framed tube around `e₀` and `-e₀` given by the right half circle and its antipodal
+image has degree twice the sign of the framing at `e₀` relative to the chart of the circle: for an
+orientation `oV` of `ℝ`, twice the product of the signs of the chart `ℝ → S¹` of the complement of
+the basepoint and of the framing `v ↦ twoPointTube (true, v)`. So it is `2` exactly when this
+framing agrees with the orientation of the circle by the chart, and `-2` otherwise. -/
 theorem degree_twoPointTube (oV : HomologicalOrientation (Fin 1 → ℝ) (Fin 1 → ℝ) 1) :
     o.degree o finrank_euclideanSpace_fin
         (pontryaginThomSphereMap isFramedTube_twoPointTube.isOpenEmbedding s₀) =
