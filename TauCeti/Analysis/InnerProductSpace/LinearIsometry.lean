@@ -48,7 +48,7 @@ diffeomorphisms.
 * `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
   the scalar line first.
 * `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
-  space of dimension `dim E + 1`.
+  space of dimension `dim E + 1` (`TauCeti.finrank_withLp_real_prod`).
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -456,14 +456,19 @@ theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
     WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
   rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
 
+/-- `ℝ × E` with the `L²` norm has dimension `finrank ℝ E + 1`. -/
+theorem finrank_withLp_real_prod [FiniteDimensional ℝ E] :
+    Module.finrank ℝ (WithLp 2 (ℝ × E)) = Module.finrank ℝ E + 1 := by
+  rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, Module.finrank_prod, Module.finrank_self,
+    add_comm]
+
 /-- A linear isometry of the `L²` product `ℝ × E` onto the Euclidean space `ℝᵐ`, for
 `m = dim E + 1`: the coordinates in an orthonormal basis of the product. This identifies the model
 space `ℝ × E` of Lipschitz domains with a Euclidean space. -/
 def prodEuclideanIsometry [FiniteDimensional ℝ E] {m : ℕ} (hm : Module.finrank ℝ E + 1 = m) :
     WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m) :=
-  ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex (finCongr (by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, Module.finrank_prod, Module.finrank_self,
-      add_comm, hm]))).repr
+  ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex
+    (finCongr (by rw [finrank_withLp_real_prod, hm]))).repr
 
 end TauCeti
 
