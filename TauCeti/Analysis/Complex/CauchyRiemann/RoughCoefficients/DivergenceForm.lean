@@ -391,7 +391,8 @@ private theorem inner_divergenceForm_eq (v : V) (ψ : 𝓓(Ω, ℝ)) (z : ℂ)
   have hsymm : fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w 1) z I =
       fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z 1 := by
     have h := TestFunction.lineDeriv_lineDerivOp_comm ψ 1 I z
-    rwa [TestFunction.lineDeriv_eq_fderiv, TestFunction.lineDeriv_eq_fderiv, hc, hc] at h
+    rwa [TestFunction.lineDeriv_eq_fderiv _ le_top, TestFunction.lineDeriv_eq_fderiv _ le_top,
+      hc, hc] at h
   -- `J (J ξ) = -ξ` wherever the second derivative in `t` does not vanish
   have hJJξ : fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z I * ⟪v, J z (J z (ξ z))⟫_ℝ =
       -(fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z I * ⟪v, ξ z⟫_ℝ) := by
