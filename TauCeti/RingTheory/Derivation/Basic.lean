@@ -18,11 +18,13 @@ numeric literal `(OfNat.ofNat n : A)` with `2 ≤ n` is not syntactically such a
 does not apply that lemma to it. This file adds the literal form `Derivation.map_ofNat`, so that
 `simp` differentiates polynomial expressions with numeric coefficients, for instance partial
 derivatives `MvPolynomial.pderiv i (3 * X 0 ^ 2)`. In characteristic `p`, any derivation also
-annihilates `p`-th powers (`Derivation.map_pow_eq_zero_of_charP`).
+annihilates `p`-th powers (`Derivation.map_pow_eq_zero_of_charP`), so it is linear over them:
+`D (x ^ p * y) = x ^ p • D y` (`Derivation.map_pow_mul_of_charP`).
 
 A derivation differentiates a finite product termwise: `D (∏ i ∈ s, f i)` is the sum over
 `j ∈ s` of `D (f j)` times the product of the other factors. In particular, a derivation `δ`
-with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`.
+with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`, and its `n`-th
+iterate sends it to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`.
 
 Iterates of a derivation remain linear over the scalars, so they commute with finite scalar
 linear combinations. On products they satisfy the general Leibniz rule
@@ -52,9 +54,13 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
 * `Derivation.map_pow_eq_zero_of_charP`: in characteristic `p`, any derivation vanishes on `p`-th
   powers.
+* `Derivation.map_pow_mul_of_charP`: in characteristic `p`, any derivation is linear over `p`-th
+  powers.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
 * `Derivation.apply_prod_pow_of_apply_eq`: a derivation dual to the `i`-th coordinate
   differentiates a monomial in the coordinates by lowering its `i`-th exponent.
+* `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
+  monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
@@ -96,6 +102,11 @@ theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 
 theorem map_pow_eq_zero_of_charP {p : ℕ} [CharP A p] (x : A) : D (x ^ p) = 0 := by
   rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul A, CharP.cast_eq_zero, zero_smul]
 
+/-- In characteristic `p`, any derivation is linear over `p`-th powers:
+`D (x ^ p * y) = x ^ p • D y`. -/
+theorem map_pow_mul_of_charP {p : ℕ} [CharP A p] (x y : A) : D (x ^ p * y) = x ^ p • D y := by
+  rw [leibniz, map_pow_eq_zero_of_charP, smul_zero, add_zero]
+
 /-- **Leibniz rule for finite products**: `D (∏ i ∈ s, f i)` is the sum over `j ∈ s` of
 `D (f j)` times the product of the other factors. -/
 theorem leibniz_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → A) :
@@ -128,6 +139,24 @@ theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
   simp only [ite_true, smul_eq_mul, mul_one, nsmul_eq_mul, Pi.sub_apply,
     Pi.single_eq_same]
   ring
+
+/-- The `n`-th iterate of a derivation dual to the `i`-th coordinate sends a monomial
+`∏ⱼ tⱼ ^ βⱼ` in the coordinates to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`. In particular
+it kills the monomial once `n > βᵢ`. -/
+theorem iterate_apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (δ : Derivation R A A) {t : ι → A} {i : ι} (ht : ∀ j, δ (t j) = if j = i then 1 else 0)
+    (β : ι → ℕ) (n : ℕ) :
+    (⇑δ)^[n] (∏ j, t j ^ β j) =
+      (β i).descFactorial n • ∏ j, t j ^ (β - Pi.single i n : ι → ℕ) j := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hexp : (β - Pi.single i n : ι → ℕ) - Pi.single i 1 = β - Pi.single i (n + 1) := by
+      ext j
+      rcases eq_or_ne j i with rfl | hj <;> simp [*, Nat.sub_sub]
+    rw [Function.iterate_succ_apply', ih, map_nsmul, apply_prod_pow_of_apply_eq δ ht, hexp,
+      smul_smul, Nat.descFactorial_succ]
+    simp [mul_comm]
 
 /-- Iterated differentiation commutes with finite scalar linear combinations. -/
 theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Finset ι)
