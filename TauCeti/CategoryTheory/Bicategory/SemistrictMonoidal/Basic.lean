@@ -316,13 +316,12 @@ laws identifying its source and target. -/
 theorem tensorator_hom_id_left (s : B) (g : s' ⟶ t') :
     (tensorator (𝟙 s) g).hom = eqToHom (by
       rw [tensorRightMap_id, tensorRightMap_id, Strict.comp_id, Strict.id_comp]) := by
-  -- The composition law makes the invertible tensorator idempotent, hence an identity.
+  -- The composition law gives idempotence up to transport; cancel_epi cancels the tensorator.
   have key := tensorator_hom_comp_left (𝟙 s) (𝟙 s) g
   rw [tensorator_hom_congr_left (Strict.id_comp (𝟙 s)),
     whiskerRight_congr (tensorRightMap_id s t'), congr_whiskerLeft (tensorRightMap_id s s')] at key
-  simp only [whiskerLeft_eqToHom, Strict.associator_eqToIso, eqToIso.inv, whiskerRight_id,
-    Strict.rightUnitor_eqToIso, eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
-    id_whiskerLeft, Strict.leftUnitor_eqToIso, eqToHom_whiskerRight] at key
+  simp [Strict.associator_eqToIso, Strict.rightUnitor_eqToIso,
+    Strict.leftUnitor_eqToIso, Category.assoc] at key
   simpa only [cancel_epi, eqToHom_comp_iff, comp_eqToHom_iff, eqToHom_trans] using key.symm
 
 /-- The tensorator of any 1-morphism with an identity is the identity, up to the strict unit
@@ -331,13 +330,13 @@ laws identifying its source and target. -/
 theorem tensorator_hom_id_right (f : s ⟶ t) (s' : B) :
     (tensorator f (𝟙 s')).hom = eqToHom (by
       rw [tensorLeftMap_id, tensorLeftMap_id, Strict.comp_id, Strict.id_comp]) := by
-  -- The composition law makes the invertible tensorator idempotent, hence an identity.
+  -- The composition law gives idempotence up to transport; cancel_epi cancels the tensorator.
   have key := tensorator_hom_comp_right f (𝟙 s') (𝟙 s')
   rw [tensorator_hom_congr_right f (Strict.id_comp (𝟙 s')),
     congr_whiskerLeft (tensorLeftMap_id s s'), whiskerRight_congr (tensorLeftMap_id t s')] at key
-  simp only [whiskerLeft_eqToHom, Strict.associator_eqToIso, eqToIso.inv, whiskerRight_id,
-    Strict.rightUnitor_eqToIso, eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
-    id_whiskerLeft, Strict.leftUnitor_eqToIso, eqToHom_whiskerRight] at key
+  -- Keep the transports: iso naturality would undo tensorator_hom_congr_right.
+  simp [Strict.associator_eqToIso, Strict.rightUnitor_eqToIso,
+    Strict.leftUnitor_eqToIso, Category.assoc, -eqToHom_iso_hom_naturality] at key
   simpa only [cancel_epi, eqToHom_comp_iff, comp_eqToHom_iff, eqToHom_trans] using key.symm
 
 @[simp]

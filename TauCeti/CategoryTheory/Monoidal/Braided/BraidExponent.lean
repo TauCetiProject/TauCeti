@@ -204,6 +204,11 @@ theorem eqToHom_exponent_monoidalSingleObj {a b : MonoidalSingleObj BraidExponen
   subst h
   rfl
 
+private theorem iso_eqToIso_of_exponent_eq_zero
+    {a b : MonoidalSingleObj BraidExponent} {f g : a ⟶ b} (e : f ≅ g) (h : f = g)
+    (he : Hom.exponent e.hom = 0) : e = eqToIso h :=
+  Iso.ext (hom_ext (by simpa using he))
+
 /-- The one-object bicategory of braids modulo exponent sum is strict: the unit and associativity
 isomorphisms of the tensor product are braids of exponent zero. -/
 instance : Bicategory.Strict (MonoidalSingleObj BraidExponent) where
@@ -212,17 +217,10 @@ instance : Bicategory.Strict (MonoidalSingleObj BraidExponent) where
   assoc f g h := BraidExponent.ext
     (Nat.add_assoc (f : BraidExponent).strands (g : BraidExponent).strands
       (h : BraidExponent).strands)
-  -- MonoidalSingleObj uses the monoidal unitors and associator definitionally.
-  -- Their homs are isoOfExponent with exponent zero, which is the final rfl below.
-  leftUnitor_eqToIso _ := Iso.ext (hom_ext (by
-    rw [eqToIso.hom, eqToHom_exponent_monoidalSingleObj]
-    rfl))
-  rightUnitor_eqToIso _ := Iso.ext (hom_ext (by
-    rw [eqToIso.hom, eqToHom_exponent_monoidalSingleObj]
-    rfl))
-  associator_eqToIso _ _ _ := Iso.ext (hom_ext (by
-    rw [eqToIso.hom, eqToHom_exponent_monoidalSingleObj]
-    rfl))
+  -- The bicategory coherence maps are the monoidal ones by definition of MonoidalSingleObj.
+  leftUnitor_eqToIso f := iso_eqToIso_of_exponent_eq_zero _ _ (leftUnitor_hom_exponent f)
+  rightUnitor_eqToIso f := iso_eqToIso_of_exponent_eq_zero _ _ (rightUnitor_hom_exponent f)
+  associator_eqToIso f g h := iso_eqToIso_of_exponent_eq_zero _ _ (associator_hom_exponent f g h)
 
 end BraidExponent
 
