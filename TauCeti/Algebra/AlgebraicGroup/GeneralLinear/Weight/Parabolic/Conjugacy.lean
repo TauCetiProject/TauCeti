@@ -277,9 +277,10 @@ noncomputable def parabolicConjugacyClassEquiv :
           (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) I} where
   toFun J := ⟨Quotient.mk'' (weightParabolicDefiningHopfIdeal k (standardWeight J)), by
     rintro _ ⟨g, rfl⟩
+    simp only [HopfIdeal.smul_eq_conjugate]
     exact (isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal k _).conjugate g⟩
-  invFun O := Quotient.liftOn' O.val parabolicType fun _ _ ⟨g, hg⟩ ↦
-    hg ▸ parabolicType_conjugate _ g
+  invFun O := Quotient.liftOn' O.val parabolicType fun _ _ ⟨g, hg⟩ ↦ by
+    simp only [← hg, HopfIdeal.smul_eq_conjugate, parabolicType_conjugate]
   left_inv := parabolicType_standardWeight
   right_inv := by
     rintro ⟨O, hO⟩
@@ -289,7 +290,7 @@ noncomputable def parabolicConjugacyClassEquiv :
     have hP := HopfIdeal.conjugate_inv_conjugate
       (weightParabolicDefiningHopfIdeal k (standardWeight (parabolicType I))) g
     rw [hg] at hP
-    exact Subtype.ext (Quotient.sound' ⟨g⁻¹, hP⟩)
+    exact Subtype.ext (Quotient.sound' ⟨g⁻¹, (HopfIdeal.smul_eq_conjugate _ _).trans hP⟩)
 
 /-- The conjugacy class labelled by `J` is the class of the standard block parabolic `P_J`. -/
 @[simp]
