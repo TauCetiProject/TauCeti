@@ -101,8 +101,9 @@ theorem fundamentalVectorField_specialOrthogonalGroup
   -- `L : A ↦ A *ᵥ v`.
   let L : Matrix n n ℝ →L[ℝ] n → ℝ :=
     LinearMap.toContinuousLinearMap ((Matrix.mulVecBilin ℝ ℝ).flip v)
-  have h : (fun g : Matrix.specialOrthogonalGroup n ℝ ↦ g • v) = L ∘ Subtype.val :=
-    funext fun _ ↦ (rfl)
+  have h : (fun g : Matrix.specialOrthogonalGroup n ℝ ↦ g • v) = L ∘ Subtype.val := by
+    funext g
+    simp [L, Submonoid.smul_def, Matrix.mulVecBilin_apply]
   rw [fundamentalVectorField_apply, h,
     mfderiv_comp 1 L.mdifferentiableAt
       (Matrix.specialUnitaryGroup.contMDiff_val.mdifferentiableAt (by simp)),
