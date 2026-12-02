@@ -44,6 +44,8 @@ results need only preadditive categories with finite biproducts, without abelian
   preserving finite biproducts, monomorphisms and epimorphisms.
 * `CategoryTheory.Equivalence.subquotientHull_obj_iff`: preservation and reflection of hull
   membership under equivalences.
+* `CategoryTheory.Equivalence.subquotientHull_inverseImage`: the corresponding equality of
+  object properties, for restricting an equivalence to full hull subcategories.
 
 ## References
 
@@ -198,6 +200,13 @@ theorem Equivalence.subquotientHull_obj_iff (E : C ≌ D) (X Y : C) :
   exact subquotientHull.mk
     (i ≫ (biproduct.mapIso (fun _ : ι ↦ (E.unitIso.app X).symm)).hom)
     (p ≫ (E.unitIso.app Y).inv)
+
+/-- Pulling back the hull of an image along an equivalence recovers the original hull. -/
+@[simp]
+theorem Equivalence.subquotientHull_inverseImage (E : C ≌ D) (X : C) :
+    (subquotientHull (E.functor.obj X)).inverseImage E.functor = subquotientHull X := by
+  funext Y
+  exact propext (E.subquotientHull_obj_iff X Y)
 
 end
 
