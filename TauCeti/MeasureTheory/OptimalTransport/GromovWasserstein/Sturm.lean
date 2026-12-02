@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.EMetricSpace.Weak
-import Mathlib.Topology.MetricSpace.Gluing
 import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance
@@ -17,7 +15,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.Transportatio
 Sturm's comparison for the unhalved Gromov–Wasserstein convention follows by bounding the change
 in a pairwise distance by the sum of the two cross distances. Under the product of a probability
 plan with itself each of these has the same seminorm as the original transportation cost. At
-exponent infinity the bound becomes equality: gluing along the support of a near-optimal plan
+exponent infinity, on second-countable metric spaces with measurable opens and a probability first
+marginal, the bound is an equality. Gluing along the support of a near-optimal plan
 provides a metric coupling with half the distortion as its cross-distance bound.
 
 ## References
@@ -34,18 +33,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
-
-/-- Changing both endpoints of a distance changes it by at most their two cross distances. -/
-theorem IsMetricCoupling.edist_edist_le_add {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
-    (x x' : X) (y y' : Y) : edist (edist x x') (edist y y') ≤ f x y + f x' y' := by
-  rw [ENNReal.edist_le_iff_le_add_right]
-  constructor
-  · have h := (hf.edist_left_le x x' y).trans
-      (add_le_add_right (hf.le_add_edist_right x' y y') _)
-    simpa [edist_comm y' y, add_comm, add_left_comm, add_assoc] using h
-  · have h := (hf.edist_right_le x y y').trans
-      (add_le_add_right (hf.le_edist_add_left x x' y') _)
-    simpa [add_comm, add_left_comm, add_assoc] using h
 
 variable [MeasurableSpace X] [MeasurableSpace Y]
   [OpensMeasurableSpace (X × X)] [OpensMeasurableSpace (Y × Y)] [OpensMeasurableSpace (X × Y)]
@@ -98,11 +85,8 @@ theorem gromovWassersteinEDist_dist_le_two_mul_sturmEDist {A B : Type*}
     (μ : Measure A) [IsProbabilityMeasure μ] (ν : Measure B) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     gromovWassersteinEDist p μ (fun z : A × A ↦ dist z.1 z.2) ν (fun z : B × B ↦ dist z.1 z.2) ≤
       2 * sturmEDist p μ ν := by
-  have he (x x' : A) (y y' : B) : edist (edist x x') (edist y y') =
-      edist (dist x x') (dist y y') := by
-    rw [← coe_nnreal_ennreal_nndist x x', ← coe_nnreal_ennreal_nndist y y', ENNReal.edist_coe]
-    simpa only [coe_nndist] using (NNReal.isometry_coe (nndist x x') (nndist y y')).symm
-  simpa only [gromovWassersteinEDist_def, gromovWassersteinDistortion_def, he] using
+  simpa only [gromovWassersteinEDist_def, gromovWassersteinDistortion_def,
+    edist_edist_edist_eq_edist_dist] using
     gromovWassersteinEDist_edist_le_two_mul_sturmEDist μ ν hp
 
 section Infinity
@@ -142,24 +126,16 @@ private theorem sturmEDist_top_le_of_distortion_le [IsProbabilityMeasure π] (h�
     {r : ℝ} (hr : 0 < r) (hD : gromovWassersteinDistortion ∞ (fun z : A × A ↦ dist z.1 z.2)
       (fun z : B × B ↦ dist z.1 z.2) π ≤ ENNReal.ofReal (2 * r)) :
     sturmEDist ∞ μ ν ≤ ENNReal.ofReal r := by
-  have : Nonempty π.support := (Measure.nonempty_support (NeZero.ne π)).to_subtype
-  let L : π.support → A := fun u ↦ u.val.1
-  let R : π.support → B := fun u ↦ u.val.2
-  let _ := glueMetricApprox L R r hr (abs_dist_sub_dist_le_of_mem_support (by positivity) hD)
-  have hl : Isometry (Sum.inl : A → A ⊕ B) := Isometry.of_dist_eq fun _ _ ↦ rfl
-  have hr' : Isometry (Sum.inr : B → A ⊕ B) := Isometry.of_dist_eq fun _ _ ↦ rfl
-  let f (a : A) (b : B) := edist (Sum.inl a : A ⊕ B) (.inr b)
-  have hf : IsMetricCoupling f := IsMetricCoupling.of_isometry hl hr'
+  obtain ⟨f, hf, he⟩ := exists_isMetricCoupling_of_abs_dist_sub_dist_le π.support hr
+    (abs_dist_sub_dist_le_of_mem_support (by positivity) hD)
   refine (sturmEDist_le hf hπ ∞).trans ?_
   rw [eLpNorm_exponent_top hf.continuous.aestronglyMeasurable]
   apply eLpNormEssSup_le_of_ae_eNorm_bound
   filter_upwards [Measure.support_mem_ae (μ := π)] with u hu
-  rw [eNorm_eq_self]
-  change edist (Sum.inl u.1 : A ⊕ B) (.inr u.2) ≤ _
-  rw [edist_dist]
-  exact le_of_eq (congrArg ENNReal.ofReal (glueDist_glued_points L R r ⟨u, hu⟩))
+  simpa only [eNorm_eq_self] using (he ⟨u, hu⟩).le
 
-/-- At exponent infinity the two distances differ by exactly the normalization factor two. -/
+/-- On second-countable metric spaces with measurable opens and a probability first marginal,
+the distances at exponent infinity differ by exactly the normalization factor two. -/
 theorem gromovWassersteinEDist_dist_top_eq_two_mul_sturmEDist (μ : Measure A)
     [IsProbabilityMeasure μ] (ν : Measure B) :
     gromovWassersteinEDist ∞ μ (fun z : A × A ↦ dist z.1 z.2) ν (fun z : B × B ↦ dist z.1 z.2) =
@@ -172,15 +148,17 @@ theorem gromovWassersteinEDist_dist_top_eq_two_mul_sturmEDist (μ : Measure A)
   by_cases htop : δ = ∞
   · simp [htop]
   have hpos := ENNReal.toReal_pos (ne_of_gt (bot_le.trans_lt hδ)) htop
+  have hhalf : ENNReal.ofReal (2 * (δ.toReal / 2)) = δ := by
+    rw [show 2 * (δ.toReal / 2) = δ.toReal by ring, ENNReal.ofReal_toReal htop]
   have hD : gromovWassersteinDistortion ∞ (fun z : A × A ↦ dist z.1 z.2)
       (fun z : B × B ↦ dist z.1 z.2) π ≤ ENNReal.ofReal (2 * (δ.toReal / 2)) := by
-    rw [show 2 * (δ.toReal / 2) = δ.toReal by ring, ENNReal.ofReal_toReal htop]
+    rw [hhalf]
     exact hδ.le
   calc
     _ ≤ 2 * ENNReal.ofReal (δ.toReal / 2) :=
       mul_le_mul_right (sturmEDist_top_le_of_distortion_le hπ (half_pos hpos) hD) _
     _ = δ := by rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num),
-          show 2 * (δ.toReal / 2) = δ.toReal by ring, ENNReal.ofReal_toReal htop]
+          hhalf]
 
 end Infinity
 
