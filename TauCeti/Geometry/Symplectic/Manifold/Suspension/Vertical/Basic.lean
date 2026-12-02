@@ -336,10 +336,7 @@ theorem verticalTorusChernNumber_comp_mk (hσ : SmoothForm.mpullback φ φ.contM
     (fiberForm φ σ hσ) _ (nondegenerate_restrict_bilinFormAt_fiberForm h)
     ((contMDiff_mk φ t).of_le (by simp)) (range_mfderiv_mk φ t) (σ' := σ) (fun x v w ↦ ?_) _
     (fun x v hv ↦ ?_) G G' u hR hT).symm
-  · have hx := congrArg (fun β ↦ SmoothBundleForm.eval₂ β x v w)
-      (mpullback_mk_fiberForm (φ := φ) (σ := σ) (hσ := hσ) t)
-    simp only [SmoothForm.eval₂_mpullback] at hx
-    exact hx
+  · exact eval₂_fiberForm_mfderiv_mk t x v w
   · rw [ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply,
       SmoothAlmostComplexStructure.toContMDiff_apply]
     exact SmoothTwoForm.tames_iff.1 hJ x v hv
