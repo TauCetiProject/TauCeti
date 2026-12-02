@@ -409,16 +409,20 @@ theorem norm_pressureOperator_le_of_ae_eq_rankOne (hp₁ : 1 < p) (hp : p ≠ �
     (hF : F =ᵐ[volume] fun x ↦ rankOne ℝ (u x) (v x)) :
     ‖pressureOperator hp₁ hp F‖ ≤ ‖pressureOperator (E := E) hp₁ hp‖ * (‖u‖ * ‖v‖) := by
   refine ContinuousLinearMap.le_opNorm_of_le (f := pressureOperator (E := E) hp₁ hp) ?_
-  have hnorm : eLpNorm F p volume = eLpNorm ((fun x ↦ ‖u x‖) • fun x ↦ ‖v x‖) p volume := by
-    refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable F)
-      ((Lp.aestronglyMeasurable u).norm.smul (Lp.aestronglyMeasurable v).norm) ?_
-    filter_upwards [hF] with x hx
-    simp [hx]
-  rw [Lp.norm_def, Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_mul, hnorm]
-  refine ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top u) (Lp.eLpNorm_ne_top v)) ?_
-  simpa only [eLpNorm_norm _ (Lp.aestronglyMeasurable _)] using
-    eLpNorm_smul_le_mul_eLpNorm (p := r) (q := s) (r := p) (Lp.aestronglyMeasurable u).norm
-      (Lp.aestronglyMeasurable v).norm
+  -- `F` is the Hölder product of `u` and `v` under the bilinear map `rankOne`, of norm `≤ 1`.
+  -- Instance search finds the norm on `E →L[ℝ] E →L[ℝ] (E →L[ℝ] E)` only once the normed
+  -- structure of the codomain `E →L[ℝ] E` is a local instance.
+  let : NormedAddCommGroup (E →L[ℝ] E) := inferInstance
+  let : NormedSpace ℝ (E →L[ℝ] E) := inferInstance
+  set B : E →L[ℝ] E →L[ℝ] E →L[ℝ] E := rankOne ℝ
+  have hB : ‖B‖ ≤ 1 :=
+    B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using (norm_rankOne x y).le
+  rw [Lp.ext (hF.trans (B.coeFn_holder u v).symm)]
+  have h0 {t : ℝ≥0∞} (f : Lp E t (volume : Measure E)) : 0 ≤ ‖f‖ := by
+    rw [Lp.norm_def]
+    exact ENNReal.toReal_nonneg
+  exact (B.norm_holder_apply_apply_le u v).trans
+    (mul_le_mul_of_nonneg_right (mul_le_of_le_one_left (h0 u) hB) (h0 v))
 
 /-- **The pressure of a tensor product of `L⁴` fields** is square integrable:
 `‖Π(u ⊗ v)‖₂ ≤ d² ‖u‖₄ ‖v‖₄`, where `d` is the dimension of `E`. -/
