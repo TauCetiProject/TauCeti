@@ -86,10 +86,6 @@ open scoped Manifold
 
 namespace TauCeti.Examples.Annulus
 
-private theorem zero_sub_one_zmod_two : (0 : ZMod 2) - 1 = 1 := by decide
-
-private theorem one_add_one_zmod_two : (1 : ZMod 2) + 1 = 0 := by decide
-
 /-! ### The chain of two shears -/
 
 /-- The two factors of the chain: `shearChain 0` is the negative twist
@@ -199,7 +195,8 @@ theorem isStripGenerating_shearChainGenerator (k : ZMod 2) :
     IsStripGenerating (shearChainGenerator k) (shearChain k) univ univ := by
   refine ⟨mapsTo_univ _ _, fun z _ ↦ ?_, fun p _ ↦ hasFDerivAt_shearChainGenerator k p.1 p.2⟩
   rcases k.eq_zero_or_eq_one with rfl | rfl
-  · exact ⟨(z.1, (8 * (z.1 - z.2) - 1) / 6), mem_univ _, by ext <;> simp; ring⟩
+  · exact ⟨(z.1, (8 * (z.1 - z.2) - 1) / 6), mem_univ _,
+      Prod.ext rfl (by simp only [shearChain_zero]; ring)⟩
   · exact ⟨(z.1, z.2 - z.1), mem_univ _, by ext <;> simp⟩
 
 /-! ### Source and target momenta -/
@@ -283,11 +280,11 @@ theorem stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenera
         (stripGeneratingTarget (shearChainGenerator (i - 1)) (q (i - 1), q i)).2 =
       (if i = 0 then -1 else 1) * ((q 1 - q 0 + 1 / 2) / 3) := by
   rcases i.eq_zero_or_eq_one with rfl | rfl
-  · rw [zero_sub_one_zmod_two, zero_add, stripGeneratingSource_shearChainGenerator_zero,
+  · rw [zero_sub, CharTwo.neg_one_eq_one, zero_add, stripGeneratingSource_shearChainGenerator_zero,
       stripGeneratingTarget_shearChainGenerator_one]
     simp only [ite_true]
     ring
-  · rw [one_add_one_zmod_two, sub_self, stripGeneratingSource_shearChainGenerator_one,
+  · rw [CharTwo.add_self_eq_zero, sub_self, stripGeneratingSource_shearChainGenerator_one,
       stripGeneratingTarget_shearChainGenerator_zero]
     simp only [one_ne_zero, ite_false]
     ring
@@ -298,7 +295,7 @@ theorem stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenera
 `W(q) = S₀(q₀, q₁) + S₁(q₁, q₀)` is `1/32 - (d + 1/2)² / 6`. -/
 theorem cyclicAction_shearChainGenerator (q : ZMod 2 → ℝ) :
     cyclicAction shearChainGenerator q = 1 / 32 - (q 1 - q 0 + 1 / 2) ^ 2 / 6 := by
-  simp only [cyclicAction_apply, ZMod.sum_univ_two, zero_add, one_add_one_zmod_two,
+  simp only [cyclicAction_apply, ZMod.sum_univ_two, zero_add, CharTwo.add_self_eq_zero,
     shearChainGenerator_zero, shearChainGenerator_one]
   ring
 
@@ -343,7 +340,7 @@ theorem exists_equiv_periodic_shearChain :
   rcases i.eq_zero_or_eq_one with rfl | rfl
   · rw [zero_add, stripGeneratingSource_shearChainGenerator_zero, Prod.ext_iff]
     exact ⟨rfl, by simp only; linarith⟩
-  · rw [one_add_one_zmod_two, stripGeneratingSource_shearChainGenerator_one, Prod.ext_iff]
+  · rw [CharTwo.add_self_eq_zero, stripGeneratingSource_shearChainGenerator_one, Prod.ext_iff]
     exact ⟨rfl, by simp only; linarith⟩
 
 /-- **Only the diagonal quotient carries the action.** Translating the position `q₁` alone by `1`
