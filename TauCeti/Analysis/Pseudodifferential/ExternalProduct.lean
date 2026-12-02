@@ -86,7 +86,7 @@ uncut block `A` off two cones of angular size `ε`
 analogues on `E × F`, with `ρ² = ‖ξ‖² + ‖η‖²`, of the lifts `HomogeneousSymbol.conicLift` along
 the two projections, which need an inner product space of frequencies. Where a cutoff is not `1`,
 `‖ξ‖ ≤ |ε| ρ`, which gives `‖A_ε - A‖ ≤ C |ε| ^ m ρ ^ m` over compact sets of positions, for
-degree `m ≥ 0` and uniformly in the cutoff and in `ε`
+degree `m ≥ 0` and uniformly in the cutoff and in `ε ≠ 0`
 (`HomogeneousSymbol.exists_norm_coefficient_smallConeExternalProduct_sub_le`). For degree `1`
 this is the bound `O(ε)` on the product cosphere.
 
