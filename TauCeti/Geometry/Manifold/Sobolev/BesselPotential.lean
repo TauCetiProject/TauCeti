@@ -69,9 +69,9 @@ theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
       hC _ (support_cutoffPushforwardSchwartz_subset he ψ u)
 
 /-- **The exponent terms are at most `n`.** For `1 ≤ p ≤ ∞`, the exponent terms
-`n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` are at most `n`. The comparisons below, which need
-`1 < p < ∞`, use this to compare the `L²` Sobolev norm and the `H^{σ,p}` norms of the chart
-readings at a loss of at most `n` orders. -/
+`n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` are at most `n`. So a loss of `n` orders always meets
+the exponent conditions of the comparisons below between the `L²` Sobolev norm and the `H^{σ,p}`
+norms of the chart readings (which need `1 < p < ∞`). -/
 theorem natCast_mul_inv_sub_inv_le_natCast (n : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
       (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
