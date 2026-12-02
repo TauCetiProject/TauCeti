@@ -112,27 +112,6 @@ private theorem exists_pos_two_mul_mul_lt (hα : 0 < α) :
   rw [div_mul_eq_mul_div, ← mul_div_assoc, div_lt_iff₀ (by positivity)]
   nlinarith [mul_nonneg α.coe_nonneg K.coe_nonneg]
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- A positive parameter radius `ρ` whose Lyapunov--Perron bound, and that of every point of the
-closed ball of radius `ρ`, stays strictly inside the ball of confinement of radius `r`. -/
-private theorem exists_pos_lyapunovPerronBound_mul_lt {ε : ℝ≥0} (hsmall : 2 * K * (ε * 2) < α)
-    {r : ℝ} (hr : 0 < r) :
-    ∃ ρ > 0, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ < r ∧
-      ∀ z ∈ closedBall (0 : E) ρ, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖z‖ < r := by
-  obtain ⟨ρ, hρ, hρr⟩ := exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
-  exact ⟨ρ, hρ, hρr, fun z hz ↦ (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hz)
-    (lyapunovPerronBound_nonneg hsmall)).trans_lt hρr⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- The nonlinear remainder `z ↦ V (x + z) - A z` of a field with derivative `A` at `x` has
-derivative zero at the origin. -/
-private theorem hasFDerivAt_remainder_zero (hA : HasFDerivAt V A x) :
-    HasFDerivAt (fun z ↦ V (x + z) - A z) (0 : E →L[ℝ] E) 0 := by
-  have hVx : HasFDerivAt (fun z ↦ V (x + z)) A 0 := by
-    rw [hasFDerivAt_comp_add_left]
-    simpa using hA
-  simpa only [Pi.sub_def, sub_self] using hVx.sub A.hasFDerivAt
-
 /-- Local regularity makes the nonlinear remainder small on a ball and uniformly smooth
 there; the smaller graph-parameter ball stays strictly inside that ball. -/
 private theorem exists_vectorField_remainder_data (hn : 1 ≤ n) (hV : ContDiffAt ℝ n V x)
@@ -149,7 +128,7 @@ private theorem exists_vectorField_remainder_data (hn : 1 ≤ n) (hV : ContDiffA
   have hN : ContDiffAt ℝ n N 0 := by
     have hVx : ContDiffAt ℝ n V (x + 0) := by simpa using hV
     exact (hVx.comp 0 (contDiffAt_const.add contDiffAt_id)).sub A.contDiff.contDiffAt
-  have hN' : HasFDerivAt N (0 : E →L[ℝ] E) 0 := hasFDerivAt_remainder_zero hA
+  have hN' : HasFDerivAt N (0 : E →L[ℝ] E) 0 := hA.hasFDerivAt_comp_add_sub_zero
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_two_mul_mul_lt (K := K) hα
   have hN1 : ContDiffAt ℝ 1 N 0 := hN.of_le (by exact_mod_cast hn)
   obtain ⟨s, hs, hNs⟩ := (hN1.hasStrictFDerivAt hN' one_ne_zero).exists_lipschitzOnWith_of_nnNorm_lt
@@ -322,14 +301,9 @@ private theorem exists_vectorField_remainder_tendsto_data (hU : U ∈ 𝓝 x)
     hgood.mono fun i hi ↦ by
       have hi : good i := hi
       simp [F, F', hi]
-  obtain ⟨ρ, hρ, hρr⟩ := exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
-  have hB : 0 ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) := by
-    have hsmallR : 2 * (K : ℝ) * ((ε : ℝ) * 2) < α := by exact_mod_cast hsmall
-    have := (div_lt_one (NNReal.coe_pos.2 hα)).2 hsmallR
-    exact div_nonneg K.coe_nonneg (by linarith)
-  refine ⟨ε, r, hr, ρ, hρ, F, F', hsmall, hρr, fun z hz ↦
-    (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hz) hB).trans_lt hρr,
-    hN, fun z hz ↦ hNd z (ball_subset_closedBall hz), hN', fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_,
+  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
+  refine ⟨ε, r, hr, ρ, hρ, F, F', hsmall, hρr, hball, hN,
+    fun z hz ↦ hNd z (ball_subset_closedBall hz), hN', fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_,
     fun i ↦ ?_, hconv.congr (hFgood.mono fun i hi ↦ by rw [hi.1]; exact fun _ _ ↦ rfl),
     (hconv'.mono ball_subset_closedBall).congr
       (hFgood.mono fun i hi ↦ by rw [hi.2]; exact fun _ _ ↦ rfl),
@@ -580,7 +554,7 @@ private theorem remainder_vectorFieldFamily (hn : 1 ≤ n)
     (hV'.comp (c₀, 0) (contDiffAt_fst.prodMk ((hxn.comp _ contDiffAt_fst).add contDiffAt_snd))).sub
       (A.contDiff.contDiffAt.comp _ contDiffAt_snd)
   have hG0 : HasFDerivAt (fun z ↦ G (c₀, z)) (0 : E →L[ℝ] E) 0 := by
-    simpa only [G, hxc₀] using hasFDerivAt_remainder_zero hA
+    simpa only [G, hxc₀] using hA.hasFDerivAt_comp_add_sub_zero
   -- The partial derivative of `G` in `z` at `(c₀, 0)` is the derivative of `G (c₀, ·)`, zero.
   have hDinr : fderiv ℝ G (c₀, 0) ∘L .inr ℝ Λ E = 0 :=
     (((hG.differentiableAt hn0).hasFDerivAt).comp (0 : E) (hasFDerivAt_prodMk_right c₀ 0)).unique

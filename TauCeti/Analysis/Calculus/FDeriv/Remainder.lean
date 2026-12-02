@@ -23,6 +23,8 @@ which is the form in which difference quotients are usually compared. For relati
 `HasFDerivWithinAt f L s x`, `HasFDerivWithinAt.exists_ball_remainder_le` extracts the quantitative
 ball bound `‖f y - f x - L (y - x)‖ ≤ ε * ‖y - x‖` on `ball x δ ∩ s`, and
 `HasFDerivWithinAt.exists_ball_dist_le_add_one_mul` deduces the `(‖L‖ + 1)` distance bound at `x`.
+The nonlinear remainder `h ↦ f (x + h) - L h` of `f` at `x` has derivative zero at the origin
+(`HasFDerivAt.hasFDerivAt_comp_add_sub_zero`).
 
 For a family of maps `F p` that is jointly `C¹` at the graph of `x`, the remainder is moreover
 small uniformly over a compact set `K` of parameters `p`, at base points `x p` depending
@@ -99,6 +101,15 @@ theorem _root_.HasFDerivWithinAt.exists_ball_dist_le_add_one_mul {s : Set E}
   obtain ⟨δ, hδ, hδb⟩ := hf.exists_ball_remainder_le zero_lt_one
   exact ⟨δ, hδ, fun y hy hys =>
     L.dist_le_add_one_mul_of_norm_sub_le (by simpa only [one_mul] using hδb y hy hys)⟩
+
+/-- If `f` has derivative `L` at `x`, the nonlinear remainder `h ↦ f (x + h) - L h` of `f` at `x`
+has derivative zero at the origin. -/
+theorem _root_.HasFDerivAt.hasFDerivAt_comp_add_sub_zero (hf : HasFDerivAt f L x) :
+    HasFDerivAt (fun h ↦ f (x + h) - L h) (0 : E →L[𝕜] F) 0 := by
+  have hfx : HasFDerivAt (fun h ↦ f (x + h)) L 0 := by
+    rw [hasFDerivAt_comp_add_left]
+    simpa using hf
+  simpa only [Pi.sub_def, sub_self] using hfx.sub L.hasFDerivAt
 
 end TauCeti
 
