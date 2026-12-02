@@ -11,10 +11,11 @@ import Mathlib.Analysis.ODE.Transform
 /-!
 # Forward solutions of autonomous differential equations
 
-`TauCeti.forwardSolutions` collects the integral curves from a prescribed initial point on
-nonnegative time. `TauCeti.mem_forwardSolutions_shift` uses `IsIntegralCurveOn.comp_add` to
-restart such a curve, and `TauCeti.mem_forwardSolutions_of_isIntegralCurve` restricts a complete
-integral curve to forward time.
+`TauCeti.forwardSolutions` is the set of trajectories from a prescribed initial point on
+nonnegative time. Stability of an equilibrium of `x′ = f x` is quantified over these
+trajectories. Restarting a forward solution at a nonnegative time gives a forward solution
+from the point reached at that time. Every complete integral curve with the prescribed initial
+value belongs to the forward-solution set.
 -/
 
 public section
@@ -41,7 +42,7 @@ theorem mem_forwardSolutions_iff :
 
 /-- Restarting a forward solution at a nonnegative time `s` gives a forward solution
 starting at `γ s`. -/
-theorem mem_forwardSolutions_shift (hγ : γ ∈ forwardSolutions f x) {s : ℝ} (hs : 0 ≤ s) :
+theorem comp_add_mem_forwardSolutions (hγ : γ ∈ forwardSolutions f x) {s : ℝ} (hs : 0 ≤ s) :
     (fun t ↦ γ (t + s)) ∈ forwardSolutions f (γ s) := by
   have hcurve : IsIntegralCurveOn γ (fun _ ↦ f) (Set.Ici 0) :=
     (mem_forwardSolutions_iff.mp hγ).2
