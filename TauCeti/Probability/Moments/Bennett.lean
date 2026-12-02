@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.Bennett
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
@@ -29,6 +30,8 @@ exceed `1`).
 
 ## Main results
 
+* `Real.bennettH_eq_klFun`: Bennett's function is the Kullback–Leibler integrand
+  `InformationTheory.klFun` at `1 + u`;
 * `MeasureTheory.MemLp.mgf_sub_integral_le_bennett`: single-variable Bennett MGF bound;
 * `ProbabilityTheory.iIndepFun.mgf_sum_sub_le_bennett`: Bennett's MGF bound;
 * `ProbabilityTheory.iIndepFun.measureReal_sum_sub_ge_le_bennett`: Bennett's tail inequality.
@@ -46,6 +49,11 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
+
+/-- Bennett's function is the Kullback–Leibler integrand `x * log x + 1 - x` at `x = 1 + u`. -/
+theorem Real.bennettH_eq_klFun (u : ℝ) : u.bennettH = InformationTheory.klFun (1 + u) := by
+  rw [Real.bennettH_def, InformationTheory.klFun_apply]
+  ring
 
 namespace MeasureTheory.MemLp
 
