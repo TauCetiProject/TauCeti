@@ -79,11 +79,8 @@ theorem radical_eq_comap_topologicallyNilpotentIdeal {B : Subring A}
     rw [← pow_succ'] at this
     exact IsTopologicallyNilpotent.of_pow n.succ_ne_zero (by exact_mod_cast this)
   · intro hx
-    -- `IsTopologicallyNilpotent` is defined as convergence of the powers to `0`. The powers of
-    -- `x` also tend to `0` in the subspace topology, so one of them lies in `I`.
-    have hx' : IsTopologicallyNilpotent x := by
-      unfold IsTopologicallyNilpotent at hx ⊢
-      exact IsInducing.subtypeVal.tendsto_nhds_iff.mpr (by simpa [Function.comp_def] using hx)
+    -- `x` is also topologically nilpotent in the subspace topology, so a power of it lies in `I`.
+    have hx' : IsTopologicallyNilpotent x := isTopologicallyNilpotent_mk x.property hx
     exact hx'.exists_pow_mem_of_mem_nhds (hIo.mem_nhds I.zero_mem)
 
 /-! ### The subring `B + A°°` -/
