@@ -168,10 +168,11 @@ theorem toK2_surjective : Function.Surjective (toK2 (K := K)) := by
 order one at `P`, the residue map `∂_P : K₂ᴹ(K) → K₁ᴹ(K_P)` of Milnor K-theory sends the class of
 `α` to `{tame P α}`. The residue does not depend on `t`
 (`Valuation.milnorResidue_eq_milnorResidue`). -/
-theorem map_milnorResidue_toK2 (P : Place k K) {t : Kˣ} (ht : P.valuation.ord (t : K) = 1)
+theorem map_milnorResidue_toK2 (P : Place k K) {t : Kˣ} (ht : P.ord (t : K) = 1)
     (α : SymbolCandidate K) :
     MilnorK.map (P.residueFieldEquivValuationSubring.symm : _ →+* P.ResidueField)
-      (P.valuation.milnorResidue t ht (toK2 α)) = ofUnit (tame P α) := by
+      (P.valuation.milnorResidue t (by rwa [Place.ord_valuation]) (toK2 α)) =
+      ofUnit (tame P α) := by
   induction α using Finsupp.induction_linear with
   | zero => simp
   | add α β hα hβ => rw [map_add, Submodule.coe_add, map_add, map_add, hα, hβ, tame_add, ofUnit_mul]

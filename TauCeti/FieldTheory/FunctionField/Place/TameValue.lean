@@ -78,9 +78,8 @@ theorem tameValue_def (f g : Kˣ) :
 /-- The function `f ^ ord_P g / g ^ ord_P f` entering the tame value has order zero at `P`. -/
 theorem ord_zpow_div_zpow_eq_zero (f g : Kˣ) :
     P.ord ((f ^ P.ord (g : K) / g ^ P.ord (f : K) : Kˣ) : K) = 0 := by
-  rw [Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val, Units.val_zpow_eq_zpow_val,
-    P.ord_div (zpow_ne_zero _ f.ne_zero) (zpow_ne_zero _ g.ne_zero), P.ord_zpow, P.ord_zpow,
-    mul_comm, sub_self]
+  rw [← P.ordAddMonoidHom_apply]
+  simp [mul_comm]
 
 /-- **The defining formula of the tame value**:
 `tameValue P f g = (-1) ^ (ord_P f · ord_P g) · (f ^ ord_P g / g ^ ord_P f)(P)`, where the
@@ -94,8 +93,7 @@ theorem tameValue_eq_residueUnit (f g : Kˣ) :
   have hq := P.ord_zpow_div_zpow_eq_zero f g
   have hunit : P.valuation.tameUnit f g =
       (-1) ^ (P.ord (f : K) * P.ord (g : K)) * (f ^ P.ord (g : K) / g ^ P.ord (f : K)) := by
-    rw [Valuation.tameUnit_def, ord_valuation, ord_valuation, mul_assoc, div_eq_mul_inv,
-      zpow_neg]
+    simp [Valuation.tameUnit_def, ord_valuation, mul_assoc, div_eq_mul_inv]
   rw [tameValue_def, Valuation.tameSymbol_def]
   simp only [hunit]
   rw [← residueUnit_eq_map_unitGroupToResidueFieldUnits P (ord_mul_eq_zero hn hq),
