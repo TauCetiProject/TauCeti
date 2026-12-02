@@ -356,10 +356,7 @@ private theorem morphismDifferential_boundedIncl :
     Matrix.vecMulVec_mul]
   refine Matrix.ext fun x y ↦ ?_
   rcases y with y | j
-  · simp only [Matrix.add_apply, Matrix.fromCols_apply_inl, Matrix.zero_apply, Matrix.sub_apply,
-      Matrix.vecMulVec_apply, Matrix.mulVec_single, Matrix.col_apply, Pi.single_eq_same, mul_one,
-      MulOpposite.op_one, one_smul, sub_add_cancel]
-    exact add_self_eq_zero_of_charTwo R _
+  · simp [Matrix.vecMulVec_apply, add_self_eq_zero_of_charTwo R]
   · simp only [Matrix.add_apply, Matrix.fromCols_apply_inr, Matrix.zero_apply,
       Matrix.vecMulVec_apply, Pi.zero_apply, zero_mul, add_zero]
     -- Both terms are `ρ₁` at `(ξ₀, ν₁)`, since `ρ₁ ι₁ = ρ₁`.
@@ -383,10 +380,7 @@ private theorem morphismDifferential_boundedProj :
     rho₂Row_vecMul_typeD_coeff]
   refine Matrix.ext fun x y ↦ ?_
   rcases x with x | j
-  · simp only [Matrix.add_apply, Matrix.fromRows_apply_inl, Matrix.zero_apply, Matrix.sub_apply,
-      Matrix.vecMulVec_apply, Matrix.mulVec_single, Matrix.col_apply, Pi.single_eq_same, mul_one,
-      MulOpposite.op_one, one_smul, sub_add_cancel]
-    exact add_self_eq_zero_of_charTwo R _
+  · simp [Matrix.vecMulVec_apply, add_self_eq_zero_of_charTwo R]
   · simp only [Matrix.add_apply, Matrix.fromRows_apply_inr, Matrix.zero_apply,
       Matrix.vecMulVec_apply, Pi.zero_apply, mul_zero, zero_add]
     -- Both terms are `ρ₂` at `(ν₀, η₀)`, since `ι₁ ρ₂ = ρ₂`.
