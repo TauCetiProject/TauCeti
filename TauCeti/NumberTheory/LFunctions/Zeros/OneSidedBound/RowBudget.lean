@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 
 /-!
@@ -60,21 +61,9 @@ theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j :
     (k + j * (5 * r + 1)) * (r ^ 8) ^ 2 ≤ D.b := by
   intro r k
   have hx := D.three_pow_eight_le_cutoff
-  have hjx := hj.trans D.chainLength_le_cutoff
   have hr : r ≤ 3 * x ^ 5 := D.rank_mem.2
-  have hr₁ : 1 ≤ r := one_le_pow₀ (by decide : 1 ≤ (3 : ℕ))
-  have hk : k ≤ r := by
-    have hm₁ : 1 ≤ (2 : ℕ) ^ D.e := one_le_pow₀ (by decide)
-    dsimp only [k]
-    omega
-  have hn : k + j * (5 * r + 1) ≤ x ^ 7 := calc
-    _ ≤ r + x * (6 * r) := Nat.add_le_add hk (Nat.mul_le_mul hjx (by omega))
-    _ ≤ x * r + x * (6 * r) := Nat.add_le_add_right (Nat.le_mul_of_pos_left _ D.x_pos) _
-    _ = (7 * x) * r := by ring
-    _ ≤ (7 * x) * (3 * x ^ 5) := Nat.mul_le_mul_left _ hr
-    _ = 21 * x ^ 6 := by ring
-    _ ≤ x ^ 7 := by
-      rw [pow_succ' x 6]; exact Nat.mul_le_mul_right _ (by omega)
+  have hn : k + j * (5 * r + 1) ≤ x ^ 7 :=
+    definiteRank_le_pow_seven (by omega) (hj.trans D.chainLength_le_cutoff) hr
   have hg : r ^ 8 ≤ x ^ 41 := calc
     _ ≤ (3 * x ^ 5) ^ 8 := Nat.pow_le_pow_left hr 8
     _ = 3 ^ 8 * x ^ 40 := by rw [mul_pow, ← pow_mul]

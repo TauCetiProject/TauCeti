@@ -141,6 +141,36 @@ theorem lastRank_mem_Icc {x m r : ℕ} (hx : 0 < x) (hm₁ : √(x : ℝ) ≤ m)
       _ = 42 * (√(x : ℝ) * (x : ℝ) ^ 5) := by ring
       _ ≤ Real.exp 12 * (√(x : ℝ) * (x : ℝ) ^ 5) := by gcongr
 
+/-- At a step `j ≤ x`, the definite rank is at most `x^7` when the target rank is
+at most `3x^5` and `x ≥ 20`. In particular this applies at the final step `j = m`
+when the chain length `m` is at most `x`. -/
+theorem definiteRank_le_pow_seven {x m r j : ℕ} (hx : 20 ≤ x) (hj : j ≤ x)
+    (hr : r ≤ 3 * x ^ 5) : r + 1 - m + j * (5 * r + 1) ≤ x ^ 7 := by
+  have hx₀ : 0 < x := by omega
+  have hx₅ : x ≤ x ^ 5 := Nat.le_self_pow (by decide) x
+  have h₅₆ : x ^ 5 ≤ x ^ 6 := Nat.pow_le_pow_right hx₀ (by decide)
+  calc
+    _ ≤ 3 * x ^ 5 + 1 + x * (5 * (3 * x ^ 5) + 1) :=
+      Nat.add_le_add (by omega) (by gcongr)
+    _ = 3 * x ^ 5 + 1 + 15 * x ^ 6 + x := by ring
+    _ ≤ 20 * x ^ 6 := by omega
+    _ ≤ x ^ 7 := by rw [pow_succ' x 6]; exact Nat.mul_le_mul_right _ hx
+
+/-- The second cutoff `x₁` times the chain length and the cube of the rank fits within the
+large cutoff `b` when `x₁^24 ≤ b`. -/
+theorem mul_rank_pow_three_mul_second_cutoff_le_large_cutoff {x m n x₁ b : ℕ}
+    (hx : 2 ≤ x) (hm : m ≤ 2 * x) (hn : n ≤ x ^ 7) (hxx₁ : x ≤ x₁) (hsep : x₁ ^ 24 ≤ b) :
+    m * n ^ 3 * x₁ ≤ b := by
+  have hbound : m * n ^ 3 ≤ x₁ ^ 23 := calc
+    _ ≤ (2 * x) * (x ^ 7) ^ 3 := by gcongr
+    _ = 2 * x ^ 22 := by ring
+    _ ≤ x ^ 23 := by rw [pow_succ' x 22]; exact Nat.mul_le_mul_right _ hx
+    _ ≤ x₁ ^ 23 := Nat.pow_le_pow_left hxx₁ _
+  calc
+    _ ≤ x₁ ^ 23 * x₁ := Nat.mul_le_mul_right _ hbound
+    _ = x₁ ^ 24 := (pow_succ x₁ 23).symm
+    _ ≤ b := hsep
+
 /-- Scale separation converts the logarithmic bound for the tower exponent into a bound by
 `log x₁`, where `x₁` is the second cutoff. -/
 theorem towerExponent_le_log_cutoff {x x₁ s : ℕ} (hscale : x ^ 1000000 ≤ x₁)
