@@ -116,7 +116,7 @@ theorem funCongrLeft_toAddMonoidHom (e : κ ≃ ι) :
 /-- Swapping the factors of a product and currying, as a linear equivalence: a function on
 `Y × X` is the curried function `x ↦ y ↦ φ (y, x)`. This is `LinearEquiv.curry` precomposed with
 the coordinate transport along `Equiv.prodComm`. -/
-@[expose] def prodCommCurry (X Y : Type*) : (Y × X → M) ≃ₗ[R] X → Y → M where
+def prodCommCurry (X Y : Type*) : (Y × X → M) ≃ₗ[R] X → Y → M where
   toFun φ x y := φ (y, x)
   invFun Φ p := Φ p.2 p.1
   map_add' _ _ := rfl
@@ -127,12 +127,12 @@ the coordinate transport along `Equiv.prodComm`. -/
 @[simp]
 theorem prodCommCurry_apply {X Y : Type*} (φ : Y × X → M) (x : X) (y : Y) :
     prodCommCurry R M X Y φ x y = φ (y, x) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem prodCommCurry_symm_apply {X Y : Type*} (Φ : X → Y → M) :
     (prodCommCurry R M X Y).symm Φ = fun p => Φ p.2 p.1 :=
-  rfl
+  (rfl)
 
 end Coordinates
 
