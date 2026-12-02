@@ -727,11 +727,11 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoL
 /-- **Full-sequence convergence for data on an open product.** This is
 `forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn` for
 data `F n`, `G n` that are `C^ℓ` only on an open product `S ×ˢ T` and converge in `C^ℓ` there to
-`F₀`, `G₀`, with `F n z (u n z)` almost everywhere a complex structure on `Ω`. The solutions `u n` take
-values in a compact `K` over `Ω`, and on each open set with compact closure in `Ω` the weak
-derivatives of the `u n` are bounded in `Lᵖ` uniformly in `n`. Smooth maps `c : ℂ → S` and
+`F₀`, `G₀`, with `F n z (u n z)` almost everywhere a complex structure on `Ω`. The solutions
+`u n` take values in a compact `K` over `Ω`, and on each open set with compact closure in `Ω` the
+weak derivatives of the `u n` are bounded in `Lᵖ` uniformly in `n`. `C^ℓ` maps `c : ℂ → S` and
 `d : V → T` that are the identity on `Ω` and on `K` extend the data to all of `ℂ × V` without
-changing the equations on `Ω`; they only need to be `C^ℓ`. The conclusions are those of the global-data version: uniform
+changing the equations on `Ω`. The conclusions are those of the global-data version: uniform
 `W^(ℓ+1,p)` bounds on sets with compact closure in `Ω`, `C^ℓ` regularity of `v` and the limiting
 equation on `Ω`, and locally uniform convergence on `Ω` of the derivatives through order `ℓ`. -/
 theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn
