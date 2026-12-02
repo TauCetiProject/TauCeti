@@ -8,8 +8,7 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.Ergodic.Action.Mixing.Order
 import TauCeti.Algebra.Group.Action.End
-import TauCeti.Probability.Ergodic.Bernoulli.Action
-import TauCeti.Probability.Ergodic.Bernoulli.Mixing
+import TauCeti.Probability.Ergodic.Bernoulli.Mixing.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.Tail.ProperAction
@@ -96,8 +95,8 @@ theorem isMixingOfOrderSMul_arrowAction_infinitePi_const
     IsMixingOfOrderSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) k := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
   have : SMulInvariantMeasure Γ (ι → S) (Measure.infinitePi fun _ => ν) :=
-    (measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex
-      (σ := fun g i => g⁻¹ • i) (fun g => MulAction.injective g⁻¹) arrowAction_smul_eq_comp).2
+    smulInvariantMeasure_infinitePi_const_of_reindex (σ := fun g i => g⁻¹ • i)
+      (fun g => MulAction.injective g⁻¹) arrowAction_smul_eq_comp
   refine .of_isSetRing isSetRing_measurableCylinders
     ⟨{univ}, countable_singleton _, singleton_subset_iff.2 (univ_mem_measurableCylinders _),
       by simp⟩ generateFrom_measurableCylinders.symm fun A hA ↦ ?_
@@ -109,15 +108,15 @@ theorem isMixingOfOrderSMul_arrowAction_infinitePi_const
       g i • A i = (fun (ω : ι → S) (j : I i) ↦ ω (g i • (j : ι))) ⁻¹' s i := by
     ext ω
     rw [hAeq i, mem_smul_set_iff_inv_smul_mem]
-    simp [cylinder, arrowAction_smul_apply, Finset.restrict_def]
+    simp [mem_cylinder, arrowAction_smul_apply, Finset.restrict_def]
   have hind := (iIndepFun_eval_infinitePi (fun _ : ι ↦ ν)).iIndep_blockSigma
     (B := fun i ↦ g i • (I i : Set ι)) (fun _ _ _ ↦ measurable_pi_apply _) hg
   have hmeas (i : Fin (k + 1)) :
       MeasurableSet[blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι))] (g i • A i) := by
     have hf : Measurable[blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι))]
         (fun (ω : ι → S) (j : I i) ↦ ω (g i • (j : ι))) := by
-      let : MeasurableSpace (ι → S) := blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι))
-      exact Measurable.of_eval fun j : I i ↦
+      exact @Measurable.of_eval _ _ _ (blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι)))
+        _ _ fun j : I i ↦
         measurable_blockSigma_of_mem (Z := fun j (ω : ι → S) ↦ ω j)
           (smul_mem_smul_set (Finset.mem_coe.2 j.property))
     rw [hpre]

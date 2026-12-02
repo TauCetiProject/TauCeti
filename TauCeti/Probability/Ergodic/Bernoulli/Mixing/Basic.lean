@@ -53,6 +53,9 @@ No countability or other hypothesis on the index set or the alphabet is needed.
 
 ## Main results
 
+* `TauCeti.Probability.measurableConstSMul_of_reindex`,
+  `TauCeti.Probability.smulInvariantMeasure_infinitePi_const_of_reindex`: reindexing actions act
+  measurably and, when the reindexing maps are injective, preserve the product measure.
 * `TauCeti.Probability.mixingAlong_infinitePi_const_of_reindex`,
   `TauCeti.Probability.weakMixingSMul_infinitePi_const_of_reindex`: reindexing actions moving
   finite sets off finite sets are mixing and weakly mixing.
@@ -98,13 +101,20 @@ private theorem measurePreserving_smul_infinitePi_const_of_reindex
   rw [show (m • · : (ι → S) → ι → S) = fun x i => x (σ m i) from funext (hsmul m)]
   exact measurePreserving_infinitePi_comp_of_injective (fun _ => ν) (hσ m)
 
-/-- An action by injective reindexing acts measurably and leaves the product measure invariant. -/
-theorem measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex
-    (hσ : ∀ m, Function.Injective (σ m)) (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
-    MeasurableConstSMul M (ι → S) ∧
-      SMulInvariantMeasure M (ι → S) (Measure.infinitePi fun _ => ν) :=
-  have hmp := measurePreserving_smul_infinitePi_const_of_reindex (ν := ν) hσ hsmul
-  ⟨⟨fun m => (hmp m).measurable⟩, ⟨fun m _ hs => (hmp m).measure_preimage hs.nullMeasurableSet⟩⟩
+/-- An action by reindexing, `m • x = x ∘ σ m`, acts measurably on `ι → S`. -/
+theorem measurableConstSMul_of_reindex (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
+    MeasurableConstSMul M (ι → S) :=
+  ⟨fun m => by
+    rw [show (m • · : (ι → S) → ι → S) = fun x i => x (σ m i) from funext (hsmul m)]
+    exact Measurable.of_eval fun i => measurable_pi_apply (σ m i)⟩
+
+/-- An action by injective reindexing, `m • x = x ∘ σ m`, leaves the product measure `ν^{⊗ι}`
+invariant. -/
+theorem smulInvariantMeasure_infinitePi_const_of_reindex (hσ : ∀ m, Function.Injective (σ m))
+    (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
+    SMulInvariantMeasure M (ι → S) (Measure.infinitePi fun _ => ν) :=
+  ⟨fun m _ hs => (measurePreserving_smul_infinitePi_const_of_reindex hσ hsmul m).measure_preimage
+    hs.nullMeasurableSet⟩
 
 /-- **Reindexing actions on a product measure are mixing.** Let `M` act on `ι → S` by reindexing,
 `m • x = x ∘ σ m` with each `σ m` injective, and let `l` be a filter on `M` along which, for all
@@ -115,8 +125,8 @@ theorem mixingAlong_infinitePi_const_of_reindex (hσ : ∀ m, Function.Injective
     (hl : ∀ I J : Finset ι, ∀ᶠ m in l, ∀ j ∈ J, σ m j ∉ I) :
     MixingAlong M (ι → S) (Measure.infinitePi fun _ => ν) l := by
   have hmp := measurePreserving_smul_infinitePi_const_of_reindex (ν := ν) hσ hsmul
-  obtain ⟨_, _⟩ :=
-    measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex (ν := ν) hσ hsmul
+  have := measurableConstSMul_of_reindex hsmul
+  have := smulInvariantMeasure_infinitePi_const_of_reindex (ν := ν) hσ hsmul
   refine .of_isPiSystem generateFrom_measurableCylinders.symm isPiSystem_measurableCylinders ?_
   intro _ hA _ hB
   obtain ⟨I, s, hs, rfl⟩ := (mem_measurableCylinders _).1 hA
@@ -151,8 +161,8 @@ theorem weakMixingSMul_infinitePi_const_of_reindex (hσ : ∀ m, Function.Inject
     (hmove : ∀ I J : Finset ι, ∃ m, ∀ j ∈ J, σ m j ∉ I) :
     WeakMixingSMul M (ι → S) (Measure.infinitePi fun _ => ν) := by
   classical
-  obtain ⟨_, _⟩ :=
-    measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex (ν := ν) hσ hsmul
+  have := measurableConstSMul_of_reindex hsmul
+  have := smulInvariantMeasure_infinitePi_const_of_reindex (ν := ν) hσ hsmul
   -- The sets of `m` sending no `j ∈ J` into `I` form a filter base: the set for
   -- `(I₁ ∪ I₂, J₁ ∪ J₂)` lies in those for `(I₁, J₁)` and `(I₂, J₂)`.
   let l := ⨅ p : Finset ι × Finset ι, 𝓟 {m | ∀ j ∈ p.2, σ m j ∉ p.1}
