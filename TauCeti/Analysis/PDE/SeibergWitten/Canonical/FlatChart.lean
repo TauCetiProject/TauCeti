@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Connection
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
 # The projected Dirac equation for fields in a flat chart
@@ -240,8 +241,9 @@ theorem norm_covariantDBar_le_of_flatDirac_eq_zero
       rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, imCLM_apply])
     hρ hψ (covariantDBar_apply J c α x) hdirac
   have h1 : ‖(u x : W)‖ = 1 := by simpa using hu₁.self_of_nhds
-  have hle := heq.trans_le (norm_sum_ι_apply_le_two_mul_sqrt hQ hρ e _)
-  rw [h1, mul_one] at hle
+  have hle := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e _)
+  rw [h1, mul_one, ← finrank_eq_card_basis e.toBasis, Fact.out (p := finrank ℝ V = 4),
+    Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le] at hle
   linarith
 
 end Dirac
