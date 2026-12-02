@@ -40,9 +40,9 @@ Lambek's criterion this gives the list of equivalent characterizations of flatne
 
 For flat `F`, choose a short exact sequence `0 → K → P → G → 0` with `P` projective. Since
 `Tor₁(P, F) = 0`, `Tor₁(G, F)` is the kernel of `K ⊗_C F → P ⊗_C F`, which vanishes because
-`- ⊗_C F` preserves monomorphisms; dimension shifting along the same sequence gives the
-higher degrees. Conversely, vanishing of `Tor₁(Hom(X, -) ⧸ I, F)` makes `I ⊗_C F → Hom(X, -) ⊗_C F`
-monic by the long exact sequence, which is the ideal test.
+`- ⊗_C F` preserves monomorphisms; dimension shifting (`TauCeti.ModCat.isZero_tor_succ_of_le`)
+gives the higher degrees. Conversely, vanishing of `Tor₁(Hom(X, -) ⧸ I, F)` makes
+`I ⊗_C F → Hom(X, -) ⊗_C F` monic by the long exact sequence, which is the ideal test.
 
 ## References
 
@@ -76,15 +76,8 @@ theorem Flat.isZero_tor_one [F.Flat] (G : ModCat.{v} Cᵒᵖ) :
 
 /-- Positive-degree Tor against a flat left module vanishes. -/
 theorem Flat.isZero_tor_succ [F.Flat] (n : ℕ) (G : ModCat.{v} Cᵒᵖ) :
-    IsZero (((tor (n + 1)).obj G).obj F) := by
-  induction n generalizing G with
-  | zero => exact Flat.isZero_tor_one G
-  | succ n ih =>
-    have hS := Projective.kernelShortComplex_shortExact G
-    -- Dimension shifting: `Tor_{n+2}(P, F) → Tor_{n+2}(G, F) → Tor_{n+1}(K, F)` is exact.
-    exact ((hS.tor_exact F (n + 1)).exact 1).isZero_X₂
-      ((isZero_tor_succ_of_projective_right _ F (n + 1)).eq_of_src _ _)
-      ((ih _).eq_of_tgt _ _)
+    IsZero (((tor (n + 1)).obj G).obj F) :=
+  isZero_tor_succ_of_le Flat.isZero_tor_one n.zero_le G
 
 /-- A module is flat if `Tor₁(Hom(X, -) ⧸ I, F)` vanishes for every finitely generated right
 ideal `I` of a representable `Hom(X, -)`. -/
@@ -112,7 +105,7 @@ theorem flat_iff_forall_isZero_tor_one :
 7. (Lambek's criterion) the dual `Hom_ℤ(F(-), E)` is injective for every injective cogenerator `E`
    of abelian groups;
 8. `Tor_{n+1}(G, F) = 0` for every right module `G` and every `n`. -/
-theorem flat_tfae : List.TFAE [
+theorem flat_tfae (F : ModCat.{v} C) : List.TFAE [
     F.Flat,
     ∀ ⦃X : C⦄ ⦃n : ℕ⦄ ⦃Y : Fin n → C⦄ (β : ∀ j, X ⟶ Y j),
       Mono ((tensor.map (coyonedaSpan β).arrow).app F),
