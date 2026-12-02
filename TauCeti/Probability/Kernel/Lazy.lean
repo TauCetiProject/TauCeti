@@ -87,6 +87,7 @@ theorem inv_two_le_lazyKernel_apply_of_mem (κ : Kernel α α) {x : α} {s : Set
 
 /-- A finite measure is invariant for the lazy version of `κ` exactly when it is invariant
 for `κ`. -/
+@[simp]
 theorem invariant_lazyKernel_iff {κ : Kernel α α} {μ : Measure α} [IsFiniteMeasure μ] :
     (lazyKernel κ).Invariant μ ↔ κ.Invariant μ :=
   invariant_iff_of_apply_eq_smul_dirac_add_smul ENNReal.inv_two_add_inv_two (by simp)
@@ -94,6 +95,7 @@ theorem invariant_lazyKernel_iff {κ : Kernel α α} {μ : Measure α} [IsFinite
 
 /-- The lazy version of `κ` satisfies detailed balance with respect to `π` exactly when `κ`
 does, for every measure `π` and every kernel `κ`. -/
+@[simp]
 theorem isReversible_lazyKernel_iff {κ : Kernel α α} {π : Measure α} :
     (lazyKernel κ).IsReversible π ↔ κ.IsReversible π := by
   have hflux {A B : Set α} (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : Disjoint A B) :
