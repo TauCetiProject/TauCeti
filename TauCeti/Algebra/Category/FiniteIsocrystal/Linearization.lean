@@ -29,8 +29,11 @@ namespace TauCeti.FiniteIsocrystal
 variable {E : Type*} {K : Type u} [CommRing E] [Field K] [Algebra E K] (σ : K ≃ₐ[E] K)
 
 /-- The linearized Frobenius module on the underlying space of a finite isocrystal. -/
+-- Expose the carrier identity used in the types of the Frobenius projection lemmas below.
 @[expose] def toFrobeniusModuleCat {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
     FrobeniusModuleCat (σ : K →+* K) := by
+  -- Supply the ring-equivalence instance explicitly: synthesis does not identify the two
+  -- coercion paths from the algebra automorphism to a ring homomorphism.
   have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap
     (M := D.toModuleCat) (N := D.toModuleCat) σ.toRingEquiv D.frobeniusEquiv
   exact FrobeniusModuleCat.ofFrobenius (σ := σ.toRingEquiv) D.toModuleCat
@@ -50,23 +53,30 @@ variable {E : Type*} {K : Type u} [CommRing E] [Field K] [Algebra E K] (σ : K �
     (FrobeniusModuleCat.toLinearMap_frobeniusEquiv (σ := σ.toRingEquiv)
       D.toFrobeniusModuleCat).symm
 
+/-- A horizontal map of finite isocrystals induces a map of their linearizations. -/
+def toFrobeniusModuleCatMap {σ : K ≃ₐ[E] K} {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
+    D.toFrobeniusModuleCat ⟶ D'.toFrobeniusModuleCat :=
+  FrobeniusModuleCat.homMkOfFrobenius (ModuleCat.ofHom f.hom) fun x ↦ by
+    rw [toFrobeniusModuleCat_frobenius, toFrobeniusModuleCat_frobenius]
+    exact f.hom_frobenius x
+
+@[simp] theorem toFrobeniusModuleCatMap_hom_f {σ : K ≃ₐ[E] K} {D D' : FiniteIsocrystal.{u} σ}
+    (f : D ⟶ D') : (toFrobeniusModuleCatMap f).hom.f = ModuleCat.ofHom f.hom :=
+  FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _
+
 /-- Linearize the semilinear Frobenius of a finite isocrystal, keeping the underlying
 vector spaces and horizontal linear maps. -/
+-- Expose the object map so the public morphism projection lemmas need no carrier transports.
 @[expose] def linearizationFunctor :
     FiniteIsocrystal.{u} σ ⥤ FrobeniusModuleCat (σ : K →+* K) where
   obj D := D.toFrobeniusModuleCat
-  map {D D'} f := FrobeniusModuleCat.homMkOfFrobenius (ModuleCat.ofHom f.hom) fun x ↦ by
-    rw [toFrobeniusModuleCat_frobenius, toFrobeniusModuleCat_frobenius]
-    exact f.hom_frobenius x
+  map f := toFrobeniusModuleCatMap f
   map_id D := FrobeniusModuleCat.hom_ext
-    ((FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _).trans
+    ((toFrobeniusModuleCatMap_hom_f (𝟙 D)).trans
       (FrobeniusModuleCat.id_hom_f D.toFrobeniusModuleCat).symm)
   map_comp f g := by
     apply FrobeniusModuleCat.hom_ext
-    rw [FrobeniusModuleCat.comp_hom_f]
-    -- The constructor keeps the carrier definitionally, so its projection lemma applies.
-    erw [FrobeniusModuleCat.homMkOfFrobenius_hom_f, FrobeniusModuleCat.homMkOfFrobenius_hom_f,
-      FrobeniusModuleCat.homMkOfFrobenius_hom_f]
+    simp only [FrobeniusModuleCat.comp_hom_f, toFrobeniusModuleCatMap_hom_f]
     exact (forget₂ (FiniteIsocrystal σ) (ModuleCat K)).map_comp f g
 
 @[simp] theorem linearizationFunctor_obj (D : FiniteIsocrystal.{u} σ) :
@@ -74,7 +84,7 @@ vector spaces and horizontal linear maps. -/
 
 @[simp] theorem linearizationFunctor_map_hom_f {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
     ((linearizationFunctor σ).map f).hom.f = ModuleCat.ofHom f.hom :=
-  FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _
+  toFrobeniusModuleCatMap_hom_f f
 
 /-- Forgetting the linearization recovers the underlying vector space functor. -/
 @[simp] theorem linearizationFunctor_comp_forget :
@@ -118,6 +128,8 @@ field with an automorphism to come from a finite isocrystal. -/
     let D : FiniteIsocrystal σ :=
       ⟨M.carrier, M.frobenius, M.frobenius_bijective (σ := σ.toRingEquiv)⟩
     refine ⟨D, ⟨FrobeniusModuleCat.isoMkOfFrobenius (Iso.refl M.carrier) fun x ↦ ?_⟩⟩
+    -- The local constructor D has Frobenius M.frobenius definitionally, and the identity
+    -- carrier isomorphism acts as the identity on both sides of the intertwining equation.
     exact DFunLike.congr_fun D.toFrobeniusModuleCat_frobenius x
 
 end TauCeti.FiniteIsocrystal

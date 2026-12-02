@@ -290,6 +290,8 @@ instance (M : FrobeniusModuleCat σ) :
 @[simp] theorem ofFrobenius_frobenius (M : FrobeniusModuleCat σ) :
     ofFrobenius M.carrier M.frobenius = M := by
   obtain ⟨V, L⟩ := M
+  -- The constructor ofFrobenius keeps V definitionally and packages its linearization
+  -- with asIso, so congrArg reduces structure equality to equality of those isomorphisms.
   apply congrArg (FrobeniusModuleCat.mk V)
   apply Iso.ext
   rw [asIso_hom]
