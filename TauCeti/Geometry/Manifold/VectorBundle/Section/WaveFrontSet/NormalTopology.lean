@@ -160,19 +160,6 @@ theorem isOpen_diff_chartCone {Γ : Set (CotangentBundle I M)}
     exact congr_arg η congr($(hc.symm_comp_deriv hys) v)
   simpa only [hpull] using hp
 
-variable (I) in
-/-- The reading `(c_α p.proj, p.snd ∘ D(c_α⁻¹)(c_α p.proj))` of the covectors `p` over the domain
-of the preferred chart `c_α`, with the covector of `E` identified with a vector through the inner
-product. -/
-def chartReadingCovector (α : M) (p : CotangentBundle I M) : E × E :=
-  (scalarDensityChart I α p.proj, readCovector I α p.proj p.snd)
-
-omit [T2Space M] in
-@[simp]
-theorem chartReadingCovector_apply (α : M) (p : CotangentBundle I M) :
-    chartReadingCovector I α p = (scalarDensityChart I α p.proj, readCovector I α p.proj p.snd) :=
-  (rfl)
-
 omit [T2Space M] in
 /-- **The reading of covectors in a chart is continuous** on the covectors over the chart
 domain. -/
@@ -202,7 +189,7 @@ theorem continuousOn_chartReadingCovector (α : M) :
     simp only [Function.comp_def, CotangentBundle.modelSpaceDiffeomorph_apply] at h
     simp only [readCovector_def]
     exact h
-  exact hg.prodMk hsnd
+  exact (hg.prodMk hsnd).congr (.of_forall fun _ ↦ (chartReadingCovector_apply _ _).symm)
 
 end ChartCone
 

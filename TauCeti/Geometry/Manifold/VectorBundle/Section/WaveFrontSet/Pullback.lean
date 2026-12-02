@@ -93,7 +93,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading`: a covector of the
   wave front set of a chart reading is read from a covector of the wave front set.
 * `TauCeti.BundleDistribution.chartCone`: the reading `Γ_α` of a set `Γ` of covectors in the
-  preferred chart at `α`, with
+  preferred chart at `α`, the image of `Γ` under the reading of covectors
+  `TauCeti.BundleDistribution.chartReadingCovector`, with
   `TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`: the wave front set of
   the reading of `T` lies in the reading of the wave front set of `T`.
 * `TauCeti.BundleDistribution.readCovector`: the reading of a single covector in the preferred
@@ -318,14 +319,26 @@ theorem readCovector_smul (α y : Y) (t : ℝ) (ξ : TangentSpace J y →L[ℝ] 
   exact (congrArg (toDual ℝ E').symm (ContinuousLinearMap.smul_comp _ _ _)).trans (map_smul _ _ _)
 
 variable (J) in
+/-- The reading `(c_α p.proj, p.snd ∘ D(c_α⁻¹)(c_α p.proj))` of a covector `p` in the preferred
+chart `c_α`, with the covector of `E'` identified with a vector through the inner product. The
+reading `TauCeti.BundleDistribution.chartCone` of a set of covectors is its image. -/
+def chartReadingCovector (α : Y) (p : CotangentBundle J Y) : E' × E' :=
+  (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd)
+
+omit [T2Space Y] in
+@[simp]
+theorem chartReadingCovector_apply (α : Y) (p : CotangentBundle J Y) :
+    chartReadingCovector J α p = (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd) :=
+  (rfl)
+
+variable (J) in
 /-- The **reading of a set `Γ` of covectors in the preferred chart** `c_α` at `α`: the pairs
 `(c_α y, ξ ∘ D(c_α⁻¹)(c_α y))` for the covectors `ξ ∈ Γ` at the points `y` of the source of `c_α`,
 the covector `ξ ∘ D(c_α⁻¹)(c_α y)` of `E'` being identified with a vector through the inner
 product. This is how wave front sets are read in the chart
 (`TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`). -/
 def chartCone (Γ : Set (CotangentBundle J Y)) (α : Y) : Set (E' × E') :=
-  (fun p : CotangentBundle J Y ↦ (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd)) ''
-    {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
+  chartReadingCovector J α '' {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
 
 omit [T2Space Y] in
 theorem mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α : Y} {q : E' × E'} :
