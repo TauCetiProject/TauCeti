@@ -44,7 +44,7 @@ operator is then onto.
   represented by a covector field `η`, `C²` on `S`, with `D_u^* η = 0` there
   (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`),
   so the cokernel vanishes once `∫_S ‖η‖² ≤ 0` for every such `η`
-  (`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero`, in the
+  (`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos`, in the
   namespace `TauCeti.SymplecticForm`).
 * **The `L²` norm from the energies.** The truncation `S_T` and the images of the bands
   `(T, ∞) × [0, 1)` under the end charts cover `S`
@@ -262,7 +262,7 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
   obtain ⟨B, hB⟩ := exists_forall_norm_le_of_memLp_floerConformalJetCoeff ω hS
     (fun z hz ↦ ((hJ1 z hz).comp₂ contDiffAt_id (hu1 z hz)).continuousAt.continuousWithinAt) hM
   obtain ⟨M, hcut⟩ := exists_cutoff_pairOfPants
-  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos
     isWeight_cylindricalWeight hJ hKs hKt hu hM fun η hη hD hηi ↦ ?_
   -- Cutting `η` off along the height and applying the a priori estimate gives `∫_S ‖η‖² ≤ 0`.
   have hle := ω.setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff hS

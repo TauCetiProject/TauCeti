@@ -668,7 +668,7 @@ theorem orthogonal_range_floerConformalSobolevOperator_positive_eq_bot (ω : Sym
     (fun z ↦ hB z (mem_univ z)) MeasurableSet.empty (N := 0) (fun z hz ↦ absurd hz (notMem_empty z))
     (C := C) (R := R) fun η hη hηc ↦ (hinj hη hηc).trans_eq (by
       rw [Measure.restrict_empty, integral_zero_measure, add_zero])
-  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos
     PSSPlane.isWeight_cylindricalWeight (fun z _ ↦ hJ z) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z)
     (fun z _ ↦ hu.contDiffAt) hM fun η hη hD hηi ↦ ?_
   simpa using hglob (contDiffOn_univ.1 hη) (fun z ↦ hD z (mem_univ z)) (integrableOn_univ.1 hηi)

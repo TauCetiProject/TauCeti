@@ -35,7 +35,7 @@ finite-dimensional
 (`finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setIntegral_norm_sq_le`, in
 the namespace `TauCeti.SymplecticForm`). If instead `∫_U ‖η‖² ≤ 0` for every such `η`, the
 orthogonal complement is zero
-(`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero`, in the same
+(`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos`, in the same
 namespace).
 
 * **Cokernel elements are regular.** An element `h ∈ L²(U, V)` orthogonal to the range of `D_u`
@@ -385,7 +385,7 @@ a map `u` that is `C³` on `U`, and let the coefficient field of `D_u` on confor
 essentially bounded on `U`. Suppose that every covector field `η`, `C²` on `U`, with `D_u^* η = 0`
 on `U` and `‖η‖²` integrable on `U` satisfies `∫_U ‖η‖² ≤ 0`. Then the orthogonal complement of the
 range of the realization `D_u : W^{1,2}_0(U, V) → L²(U, V)` is zero. -/
-theorem orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero
+theorem orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos
     (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
     (hJ : ∀ z ∈ U, ContDiffAt ℝ 3
       (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
