@@ -484,6 +484,23 @@ theorem chartCutoffSection_eq_val_chartTestSection {χ φ : 𝓓(⟨e.target, e.
   · rw [t.chartCutoffSection_apply_of_notMem he hE _ _ hx,
       t.chartTestSection_apply_of_notMem (n := ⊤) e _ hE _ hx]
 
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- **Changing the cutoff of a chart cut-off section.** If `χ = 1` on the support of `φ`, the chart
+cut-off section by `χ` of `φ u` is the chart cut-off section by `φ` of `u`. -/
+theorem chartCutoffSection_smulLeftCLM {χ φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ y ∈ tsupport φ, χ y = 1) (u : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE χ (SchwartzMap.smulLeftCLM F ⇑φ u) =
+      t.chartCutoffSection he hE φ u := by
+  have hφt : (⇑φ : EM → ℝ).HasTemperateGrowth := φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
+  ext x
+  by_cases hx : x ∈ e.source
+  · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hx,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hx, SchwartzMap.smulLeftCLM_apply_apply hφt]
+    by_cases hφ : φ (e x) = 0
+    · simp [hφ]
+    · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
 /-- **A chart cut-off section in a frame.** Let `ρ` be a real smooth function on `M`, supported in
 the base set of `t`, which equals `1` on `e⁻¹(supp ψ)`, and `(bᵢ)` a basis of the model fibre `F`
 with coordinate functionals `bᵢ*`. Then the chart cut-off section of `u` is the sum over `i` of the

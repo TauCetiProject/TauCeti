@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Composition.Compression
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Module.LinearMap.Basic
-import TauCeti.Analysis.Pseudodifferential.Composition.Compression
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -158,11 +158,17 @@ private theorem coefficient_principal_eq_of_coefficient_eq_compress_sub
     ClassicalSymbol.principal_smul, ClassicalSymbol.principal_frequencyDeriv]
   simp [Complex.coe_smul]
 
-/-- Let `c` and `s` be classical symbols of order `m`, `φ` a compactly supported smooth real
-function with `φ = 1` near `y`, and `d` a symbol of order `m - 1`. If `s` has the coefficient
-`φ (c # φ) + d`, then `s` and `c` have the same principal symbol at `y`. -/
-private theorem coefficient_principal_eq_of_coefficient_eq_compress_add
-    (c s : ClassicalSymbol n ℂ ℂ m) (d : Symbol n ℂ ℂ (m - 1))
+section Compress
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
+
+/-- **Compressing by a cutoff equal to one keeps the principal symbol.** Let `c` and `s` be
+classical symbols of order `m`, `φ` a compactly supported smooth real function with `φ = 1` near
+`y`, and `d` a symbol of order `m - 1`. If `s` has the coefficient `φ (c # φ) + d`, then `s` and
+`c` have the same principal symbol at `y`. -/
+theorem coefficient_principal_eq_of_coefficient_eq_compress_add
+    (c s : ClassicalSymbol n V W m) (d : Symbol n V W (m - 1))
     {φ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
     (hs : ∀ p, s.toSymbol.coefficient p =
       (c.toSymbol.compress φ φ hφ hφ hφc).coefficient p + d.coefficient p)
@@ -179,22 +185,23 @@ private theorem coefficient_principal_eq_of_coefficient_eq_compress_add
   rw [hs, hr]
   simp [hφ1, hdφ, add_assoc]
 
-/-- Let `a` and `b` be classical symbols of compact spatial support and `c₀` the classical symbol
-of order `m' + m - 1` of their commutator `a # b - b # a`. If a classical symbol `s` quantizes to
-`u ↦ φ Op(a # b - b # a) (φ u) + Op(d) u`, then `s` has the coefficient `φ (c₀ # φ) + d`. -/
-private theorem coefficient_eq_compress_add_of_sharpCommutator {m m' : ℝ}
-    {a : ClassicalSymbol n ℂ ℂ m'} {b : ClassicalSymbol n ℂ ℂ m}
+/-- **The coefficient of a compressed commutator.** Let `a` and `b` be classical symbols of
+compact spatial support and `c₀` the classical symbol of order `m' + m - 1` of their commutator
+`a # b - b # a`. If a classical symbol `s` quantizes to `u ↦ φ Op(a # b - b # a) (φ u) + Op(d) u`,
+then `s` has the coefficient `φ (c₀ # φ) + d`. -/
+theorem coefficient_eq_compress_add_of_sharpCommutator {m m' : ℝ}
+    {a : ClassicalSymbol n V V m'} {b : ClassicalSymbol n V V m}
     {ha : a.toSymbol.HasCompactSpatialSupport} {hb : b.toSymbol.HasCompactSpatialSupport}
-    {c₀ : ClassicalSymbol n ℂ ℂ (m' + m - 1)}
+    {c₀ : ClassicalSymbol n V V (m' + m - 1)}
     (hc₀ : ClassicalSymbol.inclusion 1 (by simp) c₀ = a.sharpCommutator b ha hb)
-    {s : ClassicalSymbol n ℂ ℂ (m' + m - 1)} {d : Symbol n ℂ ℂ (m' + m - 1 - 1)}
+    {s : ClassicalSymbol n V V (m' + m - 1)} {d : Symbol n V V (m' + m - 1 - 1)}
     {φ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
-    (h : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (z : CoordinateSpace n),
+    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (z : CoordinateSpace n),
       quantizeSchwartzValue s.toSymbol.coefficient u z =
         φ z • (quantizeSchwartzValue (a.sharp b hb).toSymbol.coefficient
-            (SchwartzMap.smulLeftCLM ℂ φ u) z -
+            (SchwartzMap.smulLeftCLM V φ u) z -
           quantizeSchwartzValue (b.sharp a ha).toSymbol.coefficient
-            (SchwartzMap.smulLeftCLM ℂ φ u) z) +
+            (SchwartzMap.smulLeftCLM V φ u) z) +
         quantizeSchwartzValue d.coefficient u z)
     (p : CoordinateSpace n × CoordinateSpace n) :
     s.toSymbol.coefficient p =
@@ -203,7 +210,7 @@ private theorem coefficient_eq_compress_add_of_sharpCommutator {m m' : ℝ}
   have hc₀coef : c₀.toSymbol.coefficient + (b.sharp a ha).toSymbol.coefficient =
       (a.sharp b hb).toSymbol.coefficient := by
     funext z
-    have h := congrArg (fun t : ClassicalSymbol n ℂ ℂ (m' + m) ↦ t.toSymbol.coefficient z) hc₀
+    have h := congrArg (fun t : ClassicalSymbol n V V (m' + m) ↦ t.toSymbol.coefficient z) hc₀
     simp only [ClassicalSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion,
       ClassicalSymbol.coefficient_toSymbol_sharpCommutator] at h
     rw [Pi.add_apply, h, ClassicalSymbol.toSymbol_sharp, ClassicalSymbol.toSymbol_sharp,
@@ -215,6 +222,8 @@ private theorem coefficient_eq_compress_add_of_sharpCommutator {m m' : ℝ}
         Symbol.quantizeSchwartzValue_coefficient_add, Symbol.quantizeSchwartzValue_compress, h,
         ← hc₀coef, Symbol.quantizeSchwartzValue_coefficient_add, add_sub_cancel_right]
   rw [hs, Symbol.coefficient_add, Symbol.coefficient_inclusion, Pi.add_apply]
+
+end Compress
 
 end Euclidean
 

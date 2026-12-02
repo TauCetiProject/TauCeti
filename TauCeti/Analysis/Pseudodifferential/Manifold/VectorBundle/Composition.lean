@@ -27,6 +27,14 @@ This is the bundle form of the scalar `TauCeti.classicalPrincipalSymbol_comp`. I
 scalar case, the principal symbols are linear maps between the fibres, which need not commute, so
 the order of the factors matters.
 
+The file also computes the full symbol of a composition in a chart, beyond its principal part. In
+a chart over whose source the bundles are trivial, let `a` and `b` be the symbols of the chart
+compressions of `R` and `P`, and `X` a cutoff in the chart read on `M`, with the cutoff on the
+input of `R` equal to `1` on the support of `X`. Then `a # b` is the symbol of the chart
+compression of `R ∘ X P`
+(`TauCeti.quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp`), the bundle
+form of `TauCeti.quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_mulLeft_comp`.
+
 ## The argument
 
 The principal symbol is read off from the matrix entries `f ↦ χ ℓ(t'' (R (P (f ψ t⁻¹ v))))` of
@@ -55,6 +63,10 @@ contribute to the principal symbol at `x`.
   composition of the principal symbols.
 * `TauCeti.IsSectionClassicalEllipticAt.comp`, `TauCeti.IsSectionClassicalElliptic.comp`: a
   composition of elliptic operators is elliptic.
+* `TauCeti.quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp`: in a chart
+  over which the bundles are trivial, the composition `a # b` of the symbols of chart compressions
+  of `R` and `P` is the symbol of the chart compression of `R ∘ X P`, where `X` is a cutoff in the
+  chart.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp_eq_id_of_comp_sub_id_mem`: if `Q ∘ P - 1` has
   order `-1`, with orders adding up to `0`, then `σ(Q) ∘ σ(P) = 1` at nonzero covectors.
 * `TauCeti.IsSectionClassicalEllipticAt.of_comp_sub_id_mem`: an operator which is invertible
@@ -357,6 +369,64 @@ theorem IsSectionClassicalElliptic.comp
     IsSectionClassicalElliptic (m' + m) (R ∘ₗ P) :=
   isSectionClassicalElliptic_iff.2 fun x ↦
     (isSectionClassicalElliptic_iff.1 hRe x).comp hR hP (isSectionClassicalElliptic_iff.1 hPe x)
+
+section Chart
+
+open scoped Distributions SchwartzMap
+
+variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (tE : Trivialization V (π V E)) [MemTrivializationAtlas tE] (hE : e.source ⊆ tE.baseSet)
+  (tF : Trivialization W (π W F)) [MemTrivializationAtlas tF] (hF : e.source ⊆ tF.baseSet)
+  (tG : Trivialization U (π U G)) [MemTrivializationAtlas tG]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The chart symbol of `R ∘ X P`.** Let `X` be a cutoff `χ` in the chart target read on `M`,
+`χ ∘ e` on the chart source and `0` off it, and let `χ₂` equal `1` on the support of `χ`. If `a`
+and `b` are the symbols of the chart compressions of `R : Γ(F) → Γ(G)` by `φ`, `χ₂` and of
+`P : Γ(E) → Γ(F)` by `χ`, `ψ`, read in trivializations of `E`, `F` and `G` over the chart source,
+then `a # b` is the symbol of the chart compression of `R ∘ X P` by `φ` and `ψ`: the factor `X`
+keeps the output of `P` inside the chart, where it is read off by `Op(b)`. -/
+theorem quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp
+    {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ₂ : ∀ y ∈ tsupport χ, χ₂ y = 1)
+    {a : ClassicalSymbol n W U m'} {b : ClassicalSymbol n V W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, W)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        φ y • tG.continuousLinearMapAt ℂ (e.symm y)
+          (R (tF.chartCutoffSection he hF χ₂ u) (e.symm y)))
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.toSymbol.coefficient u y =
+        χ y • tF.continuousLinearMapAt ℂ (e.symm y)
+          (P (tE.chartCutoffSection he hE ψ u) (e.symm y)))
+    (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n) :
+    quantizeSchwartzValue (a.sharp b
+        (hasCompactSpatialSupport_of_quantizeSchwartzValue_eq_apply_chartCutoffSection he tE hE tF
+          hb)).toSymbol.coefficient u y =
+      φ y • tG.continuousLinearMapAt ℂ (e.symm y)
+        ((R ∘ₗ (e.complexCutoffPullback he χ 1 • LinearMap.id) ∘ₗ P)
+          (tE.chartCutoffSection he hE ψ u) (e.symm y)) := by
+  rw [ClassicalSymbol.toSymbol_sharp, Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue,
+    ha, LinearMap.comp_apply, LinearMap.comp_apply]
+  -- The section read off from `Op(b) u` by `χ₂` is `X · P (t⁻¹ ((ψ u) ∘ e))`.
+  congr 4
+  ext p
+  rw [LinearMap.smul_apply, LinearMap.id_apply, ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hp : p ∈ e.source
+  · rw [tF.chartCutoffSection_apply_of_mem he hF _ _ hp, HasCompactSupport.toSchwartzMap_toFun,
+      hb, e.left_inv hp, e.complexCutoffPullback_apply_of_mem he _ _ hp]
+    by_cases hχp : χ (e p) = 0
+    · simp [hχp, ← tF.symmL_apply (R := ℂ) (hF hp)]
+    rw [hχ₂ _ (subset_tsupport _ hχp), one_smul,
+      show χ (e p) • tF.continuousLinearMapAt ℂ p (P (tE.chartCutoffSection he hE ψ u) p) =
+        (χ (e p) : ℂ) • tF.continuousLinearMapAt ℂ p (P (tE.chartCutoffSection he hE ψ u) p) from
+        (Complex.coe_smul _ _).symm, tF.symm_apply_smul (hF hp),
+      ← tF.symmL_apply (R := ℂ) (hF hp), tF.symmL_continuousLinearMapAt (hF hp)]
+    simp [Complex.real_smul]
+  · simp [tF.chartCutoffSection_apply_of_notMem he hF _ _ hp,
+      e.complexCutoffPullback_apply_of_notMem he _ _ hp]
+
+end Chart
 
 end Composition
 
