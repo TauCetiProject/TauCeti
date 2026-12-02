@@ -242,3 +242,42 @@ theorem Equiv.exists_isInternal {U : Type*} [AddCommMonoid U] [Module k U]
 end Internal
 
 end Representation
+
+namespace Representation.IntertwiningMap
+
+variable {k G ι : Type*} [CommSemiring k] [Monoid G]
+  {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module k (V i)]
+  {U : Type*} [AddCommMonoid U] [Module k U]
+  (ρ : ∀ i, Representation k G (V i)) (τ : Representation k G U)
+
+/-- Intertwining maps out of a direct sum are identified linearly with families of
+intertwining maps out of the summands. -/
+noncomputable def fromDirectSumLinearEquiv :
+    IntertwiningMap (directSum ρ) τ ≃ₗ[k] ∀ i, IntertwiningMap (ρ i) τ := by
+  classical
+  exact {
+    toFun f i := f.comp (lof ρ i)
+    invFun := directSumToModule
+    left_inv f := directSum_ext fun i ↦ by simp
+    right_inv f := funext fun i ↦ by simp
+    map_add' f g := funext fun i ↦ ext <| LinearMap.ext fun v ↦ by simp
+    map_smul' c f := funext fun i ↦ ext <| LinearMap.ext fun v ↦ by simp }
+
+/-- The component of a map out of a direct sum is its restriction to that summand. -/
+@[simp]
+theorem fromDirectSumLinearEquiv_apply [d : DecidableEq ι]
+    (f : IntertwiningMap (directSum ρ) τ) (i : ι) :
+    fromDirectSumLinearEquiv ρ τ f i = f.comp (lof ρ i) := by
+  have h : d = Classical.decEq ι := Subsingleton.elim _ _
+  subst d
+  rfl
+
+/-- The inverse assembles the given intertwining maps on the summands. -/
+@[simp]
+theorem fromDirectSumLinearEquiv_symm_apply [d : DecidableEq ι] (f : ∀ i, IntertwiningMap (ρ i) τ) :
+    (fromDirectSumLinearEquiv ρ τ).symm f = directSumToModule f := by
+  have h : d = Classical.decEq ι := Subsingleton.elim _ _
+  subst d
+  rfl
+
+end Representation.IntertwiningMap

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Decomposition
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
+import TauCeti.RepresentationTheory.Intertwining.DirectSum
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
@@ -19,9 +20,10 @@ inside the given module. Iterating these unique summands is the construction of 
 lines underlying a Gelfand–Tsetlin basis; choosing vectors and their normalization is additional
 data.
 
-The multiplicity calculation is made in the space of intertwining maps: its dimension is one
-for an interlacing weight and zero otherwise. Consequently every nonzero intertwiner from a
-fixed `V_μ` has the same image.
+The intertwining spaces into and out of the restriction both have dimension one for an
+interlacing weight and zero otherwise. Consequently every nonzero intertwiner from `V_μ` into
+the restriction has the same image, and every nonzero intertwiner in the reverse direction
+has the same kernel.
 
 ## References
 
@@ -77,6 +79,49 @@ theorem finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc
   rw [Finset.sum_coe_sort (interlacingWeights l)
     (fun j : DominantWeight n => if m = j then (1 : ℕ) else 0)]
   simp only [Finset.sum_ite_eq]
+
+/-- The multiplicity of `V_μ` as a quotient of the restriction of `V_λ` to `GL n ℂ`
+is one exactly when `μ` interlaces `λ`, and zero otherwise. -/
+@[simp]
+theorem finrank_intertwiningMap_from_rationalWeylRep_comp_glBlockSucc
+    (l : DominantWeight (n + 1)) (m : DominantWeight n) :
+    finrank ℂ (IntertwiningMap ((rationalWeylRep ℂ (n + 1) l).comp (glBlockSucc ℂ n))
+      (rationalWeylRep ℂ n m)) = if m ∈ interlacingWeights l then 1 else 0 := by
+  classical
+  let _ (j : interlacingWeights l) :
+      AddCommGroup (weylModuleOfShape ℂ n (j : DominantWeight n).detShiftShape).toSubmodule :=
+    inferInstance
+  obtain ⟨br⟩ := nonempty_equiv_rationalWeylRep_comp_glBlockSucc n l
+  let _ : AddCommGroup (weylModuleOfShape ℂ n m.detShiftShape).toSubmodule := inferInstance
+  have := (isRationalRep_rationalWeylRep n m).finite
+  have (j : interlacingWeights l) :
+      Module.Finite ℂ (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) := by
+    have := (isRationalRep_rationalWeylRep n j).finite
+    infer_instance
+  have (j : interlacingWeights l) :
+      Module.Free ℂ (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) :=
+    Module.Free.of_divisionRing ℂ _
+  have hdim (j : interlacingWeights l) :
+      finrank ℂ (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) =
+        if m = (j : DominantWeight n) then 1 else 0 := by
+    by_cases h : m = (j : DominantWeight n)
+    · subst m
+      simp
+    · have hEmpty : IsEmpty ((rationalWeylRep ℂ n j).Equiv (rationalWeylRep ℂ n m)) :=
+        ⟨fun f ↦ h ((nonempty_equiv_rationalWeylRep_iff ℂ).mp ⟨f⟩).symm⟩
+      have := isIrreducible_rationalWeylRep ℂ n j
+      have := isIrreducible_rationalWeylRep ℂ n m
+      have : Subsingleton (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) :=
+        inferInstance
+      simp only [ite_eq_right h, finrank_zero_of_subsingleton]
+  rw [(br.intertwiningMapCongr (Representation.Equiv.refl (rationalWeylRep ℂ n m))).finrank_eq,
+    (IntertwiningMap.fromDirectSumLinearEquiv
+      (fun j : interlacingWeights l ↦ rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)).finrank_eq,
+    Module.finrank_pi_fintype]
+  simp_rw [hdim]
+  rw [Finset.sum_coe_sort (interlacingWeights l)
+    (fun j : DominantWeight n ↦ if m = j then (1 : ℕ) else 0)]
+  simp
 
 /-- An interlacing dominant weight specifies a unique subrepresentation of the restricted Weyl
 module isomorphic to its Weyl module. The subspace is independent of any branching equivalence. -/
