@@ -35,6 +35,12 @@ the two: every bubbling point carries a bubble, whose area is at most the mass l
   set on which it is defined, from energy quantization for the frozen structure `J(z₀, ·)` on the
   compact set `K` containing the solutions
   (`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_ofReal_le_lintegral_eval₂_of_ne`).
+* **Bubbles bounded by the mass** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+  `exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration`). When the
+  energies of the discs about `z₀` converge to a mass `m` plus the energy of a limit on the
+  punctured disc, the area of that bubble is at most `m`
+  (`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`). This is the form in which the bubble enters
+  each piece of a broken limit, such as the pieces at a long-neck end.
 * **Families of data** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration_parametric`).
   The same holds for data `K_p`, `J_p` depending on a parameter `p`, along solutions for
@@ -195,6 +201,72 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_c
     (hhol w).trans (hJ₀z _ _).symm
   exact ⟨φ₁ ∘ φ₂, c', ε, v, hφ₁.comp hφ₂, hε, hc', hε0, hconv, hv, hvK, hhol',
     hκq z₀ (hΩU hz₀) (hv.of_le (by simp)) hvK hhol' hne, harea⟩
+
+/-- **A bubble at an energy concentration point, of area at most the mass lost there.** Under the
+hypotheses of `exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`
+there are quanta `κ z > 0` with the following property. Let `uₙ` be smooth solutions of the Floer
+equation on an open set `Ω ⊆ U`, with values in `K` and continuous energy densities, let energy at
+least `δ > 0` concentrate at `z₀ ∈ Ω`, and let the energies of `uₙ` over small discs about `z₀`
+converge to a mass `m` plus the energy over the punctured disc of a map `v` whose energy density is
+integrable on some punctured disc about `z₀`, as for the limits and masses of Gromov–Floer
+compactness. Then there are a subsequence `φ`, centres `cₙ → z₀`, scales `εₙ > 0` with `εₙ → 0`,
+and a smooth plane `w : ℝ × ℝ → K`, holomorphic for `J(z₀, ·)`, such that the rescaled maps
+`y ↦ u_{φ n}(cₙ + εₙ y)` converge to `w` locally uniformly through `e`, and the area
+`∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ z₀` and `m`. -/
+theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration
+    (hω : ω.IsNondegenerate) (hK : IsCompact K)
+    (he : ∀ x ∈ K, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : InjOn e K)
+    (hJ : ∀ x ∈ K,
+      ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I x J) (U ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x ∈ K,
+      ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x Ks) (U ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x ∈ K,
+      ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x Kt) (U ×ˢ (extChartAt I x).target))
+    (hJt : ∀ z ∈ U, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ U, ∀ x ∈ K, ∀ v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z ∈ U, ∀ x ∈ K, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z ∈ U, ∀ x ∈ K, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (hJ₀ : ∀ z ∈ U, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v) :
+    ∃ κ : ℝ × ℝ → ℝ, (∀ z, 0 < κ z) ∧
+      ∀ ⦃z₀ : ℝ × ℝ⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃δ : ℝ⦄ ⦃v : ℝ × ℝ → M⦄ ⦃m r : ℝ⦄,
+      IsOpen Ω → Ω ⊆ U → z₀ ∈ Ω → 0 < δ → (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) Ω) →
+      (∀ n, MapsTo (u n) Ω K) → (∀ n, ContinuousOn (ω.floerEnergyDensity Ks Kt (u n)) Ω) →
+      (∀ n, ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
+        (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
+      (∀ ρ > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ ρ ∩ Ω, ω.floerEnergyDensity Ks Kt (u n) y) →
+      0 < r → IntegrableOn (ω.floerEnergyDensity Ks Kt v) (ball z₀ r \ {z₀}) →
+      (∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z₀ ε, ω.floerEnergyDensity Ks Kt (u n) y)
+        atTop (𝓝 (m + ∫ y in ball z₀ ε \ {z₀}, ω.floerEnergyDensity Ks Kt v y))) →
+      ∃ (φ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono φ ∧
+        (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z₀) ∧ Tendsto ε atTop (𝓝 0) ∧
+        TendstoLocallyUniformly (fun n y ↦ e (u (φ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧ (∀ y, w y ∈ K) ∧
+        (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+          J z₀ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
+        ENNReal.ofReal (κ z₀) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
+        ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
+  obtain ⟨κ, hκ, hbub⟩ :=
+    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration hK he
+      he_inj hJ hXs hXt hJt hc hJc hBs hBt hJ₀
+  refine ⟨κ, hκ, fun z₀ Ω u δ v m r hΩ hΩU hz₀ hδ hu huK hcont hfl hconc hr hint hm ↦ ?_⟩
+  obtain ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hwK, hhol, hκw, hle⟩ :=
+    hbub hΩ hΩU hz₀ hδ hu huK hcont hfl hconc
+  refine ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hwK, hhol, hκw, ?_⟩
+  -- On a disc whose closure lies in `Ω` the energy densities are continuous, hence integrable,
+  -- and nonnegative, so the area of the bubble is at most the mass `m`.
+  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 hΩ z₀ hz₀
+  have hcl : closedBall z₀ (ρ / 2) ⊆ Ω := (closedBall_subset_ball (half_lt_self hρ)).trans hρΩ
+  exact le_ofReal_of_tendsto_setIntegral_ball isOpen_ball (mem_ball_self (half_pos hρ)) hr hint
+    (fun n ↦ (ContinuousOn.integrableOn_compact (isCompact_closedBall _ _)
+      ((hcont (φ n)).mono hcl)).mono_set ball_subset_closedBall)
+    (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩU (hcl (ball_subset_closedBall hy))) _)
+      (hfl (φ n) y (hcl (ball_subset_closedBall hy))))
+    (hm.mono fun ε hε ↦ hε.comp hφ.tendsto_atTop) hle
 
 /-- **A bubble at an energy concentration point of a family of Floer solutions.** Let the data
 `K_p`, `J_p` depend on a parameter `p` in a finite-dimensional space `P`, with the structures and
@@ -448,7 +520,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
   have hDU' (x : M) : D ×ˢ (extChartAt I x).target ⊆ U ×ˢ (extChartAt I x).target :=
     prod_mono hDU subset_rfl
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration hK he
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration hK he
       he_inj (fun x hx ↦ ((hJ x hx).of_le one_le_two).mono (hDU' x))
       (fun x hx ↦ ((hXs x hx).of_le one_le_two).mono (hDU' x))
       (fun x hx ↦ ((hXt x hx).of_le one_le_two).mono (hDU' x)) hJt hc hJc hBs hBt hJ₀
@@ -457,17 +529,12 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
     hmA⟩ := hacc hΩ hΩD hu huK hfl hcont hint hA
   refine ⟨φ, Z, v, m, hφ, hZΩ, hconc, hv, hvK, hconv, hpt, hdconv, hveq, hdens, hint_v, hδm, hm,
     hmA, fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hwK, hhol, hκw, hwle⟩ :=
-    hbub hΩ hΩD (hZΩ hz) hδ (fun n ↦ hu (φ n)) (fun n ↦ huK _)
-      (fun n ↦ hcont _) (fun n ↦ hfl _) (hconc z hz)
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hwK, hhol, hκw, ?_⟩
-  -- On small discs about `z`, the energies along `φ ∘ ψ` converge to `m z` plus the energy of `v`
-  -- on the punctured disc, which tends to zero with the radius.
+  -- On a punctured disc about `z` avoiding the other bubbling points, the energy density of `v`
+  -- is integrable, so the bubble at `z` has area at most the mass `m z`.
   obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
     exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZΩ hz)
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ (hZΩ hz) hr₀ (hint_v.mono_set hr₀S)
-    (fun n ↦ hint _) (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩD hy) _) (hfl _ y hy))
-    ((hm z hz).mono fun r hr ↦ hr.comp hψ.tendsto_atTop) hwle
+  exact hbub hΩ hΩD (hZΩ hz) hδ (fun n ↦ hu (φ n)) (fun n ↦ huK _) (fun n ↦ hcont _)
+    (fun n ↦ hfl _) (hconc z hz) hr₀ (hint_v.mono_set hr₀S) (hm z hz)
 
 end IsNondegenerate
 
