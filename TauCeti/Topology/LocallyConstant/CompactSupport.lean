@@ -12,6 +12,7 @@ public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Module.Submodule.Range
 
 /-!
@@ -47,6 +48,8 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
   compact open set `K`, a locally constant function with compact support.
 * `LocallyConstant.compactlySupported.smulLocallyConstant F w`: the test function `x ↦ F(x) • w(x)`
   of a scalar test function `F` and a locally constant function `w`.
+* `LocallyConstant.compactlySupported.congrLeft R M e`: transport of test functions along a
+  homeomorphism `e : X ≃ₜ Y`, as a linear equivalence `C_c^∞(X, M) ≃ C_c^∞(Y, M)`.
 
 ## Main results
 
@@ -273,6 +276,33 @@ theorem map_mem_compactlySupported {S N : Type*} [Semiring S] [AddCommMonoid N] 
     {f : LocallyConstant X M} (hf : f ∈ compactlySupported R X M) {g : M → N} (hg : g 0 = 0) :
     f.map g ∈ compactlySupported S X N :=
   mem_compactlySupported.2 ((mem_compactlySupported.1 hf).comp_left hg)
+
+variable (R M) in
+/-- Transport of test functions along a homeomorphism `e : X ≃ₜ Y`, `f ↦ f ∘ e.symm`, as a linear
+equivalence `C_c^∞(X, M) ≃ C_c^∞(Y, M)`: the restriction of `LocallyConstant.congrLeftₗ`. -/
+noncomputable def compactlySupported.congrLeft {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    compactlySupported R X M ≃ₗ[R] compactlySupported R Y M :=
+  (congrLeftₗ R e).ofSubmodules _ _ <| by
+    ext g
+    rw [Submodule.mem_map]
+    refine ⟨?_, fun hg => ⟨(congrLeftₗ R e).symm g, ?_, (congrLeftₗ R e).apply_symm_apply g⟩⟩
+    · rintro ⟨f, hf, rfl⟩
+      exact (mem_compactlySupported.1 hf).comp_homeomorph e.symm
+    · exact (mem_compactlySupported.1 hg).comp_homeomorph e
+
+@[simp]
+theorem compactlySupported.congrLeft_apply_coe {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
+    (f : compactlySupported R X M) (y : Y) :
+    (compactlySupported.congrLeft R M e f : LocallyConstant Y M) y =
+      (f : LocallyConstant X M) (e.symm y) :=
+  (rfl)
+
+@[simp]
+theorem compactlySupported.congrLeft_symm_apply_coe {Y : Type*} [TopologicalSpace Y]
+    (e : X ≃ₜ Y) (g : compactlySupported R Y M) (x : X) :
+    ((compactlySupported.congrLeft R M e).symm g : LocallyConstant X M) x =
+      (g : LocallyConstant Y M) (e x) :=
+  (rfl)
 
 /-- The product `x ↦ F(x) • w(x)` of a scalar test function and a locally constant function is a
 test function. -/
