@@ -131,6 +131,9 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   upper-triangular matrices, paths from `X` to `Y` see the off-diagonal block exactly once.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: the matrix module of `Y × X` is
   the matrix module over `X` of the matrix module of `Y`.
+* `TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply` and
+  `TauCeti.UngradedAInfinityRightModule.twistedDifferential_reindex_apply`: twisted differentials
+  of matrix modules over a product and along a bijection of the indices.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_act`: a unit acting on the output
   of an operation multiplies its last input.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_twistedDifferential` and
@@ -1053,6 +1056,61 @@ theorem matrixAct_prod_apply {n : ℕ} (F : Fin n → Matrix (Y × X) (Y × X) A
     simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
   · refine Finset.sum_eq_zero fun u _ => ?_
     simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+
+/-- **Twisted differentials of the matrix module of a product.** The differential of the matrix
+module of `Y × X` twisted by a matrix `Γ` on `Y × X` is the differential of the matrix module over
+`X` of the matrix module of `Y`, twisted by `Γ` read as a matrix on `X` with entries matrices on
+`Y`. The operations of the two modules correspond (`matrixAct_prod_apply`), so their sums do too,
+finite or not. -/
+theorem twistedDifferential_prod_apply (Γ : Matrix (Y × X) (Y × X) A) (φ : Y × X → M) (y : Y)
+    (z : X) :
+    (Mm.matrix (Y × X)).twistedDifferential Γ φ (y, z) =
+      ((Mm.matrix Y).matrix X).twistedDifferential
+        (Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) (fun x y => φ (y, x)) z y := by
+  -- The identification of the row vectors, `φ ↦ fun x y => φ (y, x)`.
+  let e : (Y × X → M) ≃ₗ[R] X → Y → M :=
+    (LinearEquiv.funCongrLeft R M (Equiv.prodComm X Y)).trans (LinearEquiv.curry R M X Y)
+  have he (ψ : Y × X → M) : e ψ = fun x y => ψ (y, x) := rfl
+  have he' (ψ : X → Y → M) : e.symm ψ = fun p => ψ p.2 p.1 := rfl
+  have hact (n : ℕ) : (((Mm.matrix Y).matrix X).act n fun _ =>
+      Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) =
+      LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).act n fun _ => Γ) := by
+    refine LinearMap.ext fun ψ => funext fun x => funext fun y => ?_
+    rw [LinearEquiv.arrowCongr_apply, he, matrix_act, matrix_act]
+    simp only [matrixAct_prod_apply, he']
+  have key : ((Mm.matrix Y).matrix X).twistedDifferential
+      (Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) =
+      LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).twistedDifferential Γ) := by
+    simp only [twistedDifferential_def, hact]
+    exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
+  rw [key, LinearEquiv.arrowCongr_apply, ← he, LinearEquiv.symm_apply_apply, he]
+
+/-- **Twisted differentials of matrix modules along a bijection of the indices.** Relabelling the
+indices of the matrix module by a bijection `e : X ≃ X'` carries the differential twisted by `Γ`
+to the differential twisted by the relabelled matrix: a path in `X'` is the image of a path in
+`X`. -/
+theorem twistedDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq X'] (e : X ≃ X')
+    (Γ : Matrix X X A) (φ : X → M) (z : X) :
+    (Mm.matrix X').twistedDifferential (Matrix.reindex e e Γ) (φ ∘ e.symm) (e z) =
+      (Mm.matrix X).twistedDifferential Γ φ z := by
+  -- The identification of the row vectors, `φ ↦ φ ∘ e.symm`.
+  let f : (X → M) ≃ₗ[R] X' → M := LinearEquiv.funCongrLeft R M e.symm
+  have hf (ψ : X → M) : f ψ = ψ ∘ e.symm := rfl
+  have hact (n : ℕ) : ((Mm.matrix X').act n fun _ => Matrix.reindex e e Γ) =
+      LinearEquiv.arrowCongr f f ((Mm.matrix X).act n fun _ => Γ) := by
+    refine LinearMap.ext fun ψ => funext fun z' => ?_
+    obtain ⟨z, rfl⟩ := e.surjective z'
+    rw [LinearEquiv.arrowCongr_apply, hf, Function.comp_apply, e.symm_apply_apply, matrix_act,
+      matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => Γ) (fun _ a b => by
+        simp) (fun _ a _ ha => absurd (e.surjective a) ha)]
+    simp only [f, LinearEquiv.funCongrLeft_symm, Equiv.symm_symm, LinearEquiv.funCongrLeft_apply]
+    congr 1
+  have key : (Mm.matrix X').twistedDifferential (Matrix.reindex e e Γ) =
+      LinearEquiv.arrowCongr f f ((Mm.matrix X).twistedDifferential Γ) := by
+    simp only [twistedDifferential_def, hact]
+    exact ((LinearEquiv.arrowCongr f f).toAddEquiv.map_finsum _).symm
+  rw [key, LinearEquiv.arrowCongr_apply, ← hf, LinearEquiv.symm_apply_apply, hf,
+    Function.comp_apply, e.symm_apply_apply]
 
 end Block
 
