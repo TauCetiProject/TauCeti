@@ -24,9 +24,11 @@ universal property and the kernel identification of `TauCeti.CStarPullback`.
 
 * `TauCeti.CStarMappingCone`: the mapping cone, as `CStarPullback φ CStarCone.evalOne`.
 * `TauCeti.CStarMappingCone.map`, `map_id`, `map_comp`: functoriality for commuting squares.
-* `TauCeti.CStarMappingCone.inr`, `mem_range_inr_iff`, `equivKerFstHom`, `fstHom_surjective`,
-  `quotientKerFstHomEquiv`: the extension `0 → CStarSuspension B → C_φ → A → 0`, with inclusion
-  `g ↦ (0, g)` and projection `(a, f) ↦ a`, natural in commuting squares (`map_comp_inr`).
+* `TauCeti.CStarMappingCone.inr`, `mem_range_inr_iff`, `equivKerFstHom`: the extension
+  `0 → CStarSuspension B → C_φ → A → 0`, with inclusion `g ↦ (0, g)` and projection `(a, f) ↦ a`,
+  natural in commuting squares (`map_comp_inr`). Surjectivity of the projection and the quotient
+  `C_φ ⧸ ker fstHom ≅ A` are `CStarPullback.fstHom_surjective φ CStarCone.evalOne_surjective` and
+  `CStarPullback.quotientKerFstHomEquiv φ CStarCone.evalOne_surjective` (with `_mk`).
 * `TauCeti.CStarMappingCone.sectionCLM`, `sectionCP`: the isometric completely positive section
   `a ↦ (a, t ↦ t • φ a)` of the projection, and `sectionCLM_map_mul_eq_iff`: it is multiplicative
   on a pair `(a, b)` exactly when `φ (a * b) = 0`.
@@ -134,9 +136,8 @@ variable (φ : A →⋆ₙₐ[ℂ] B)
 /-- The inclusion `g ↦ (0, g)` of the suspension `CStarSuspension B` into the mapping cone, where
 `g` is viewed in `CStarCone B` through `CStarSuspension.toCone`. -/
 def inr : CStarSuspension B →⋆ₙₐ[ℂ] CStarMappingCone φ :=
-  CStarPullback.lift φ CStarCone.evalOne 0 CStarSuspension.toCone <| by
-    ext g
-    simp
+  (CStarPullback.inr φ CStarCone.evalOne).comp
+    CStarSuspension.equivKerEvalOne.toNonUnitalStarAlgHom
 
 @[simp] theorem fst_inr_apply (g : CStarSuspension B) : (inr φ g).fst = 0 := by
   simp [inr]
@@ -146,20 +147,21 @@ def inr : CStarSuspension B →⋆ₙₐ[ℂ] CStarMappingCone φ :=
   simp [inr]
 
 @[simp] theorem fstHom_comp_inr : (CStarPullback.fstHom φ CStarCone.evalOne).comp (inr φ) = 0 := by
-  ext g
-  simp
+  rw [inr, ← NonUnitalStarAlgHom.comp_assoc, CStarPullback.fstHom_comp_inr]
+  rfl
 
-theorem inr_injective : Function.Injective (inr φ) := fun g₁ g₂ h =>
-  CStarSuspension.toCone_injective (by simpa using congrArg CStarPullback.snd h)
+theorem inr_injective : Function.Injective (inr φ) :=
+  (CStarPullback.inr_injective φ _).comp CStarSuspension.equivKerEvalOne.injective
 
 theorem isometry_inr : Isometry (inr φ) :=
   NonUnitalStarAlgHom.isometry (inr φ) (inr_injective φ)
 
 /-- The kernel of the projection of the mapping cone onto `A` is the range of `inr`. -/
-theorem mem_range_inr_iff {x : CStarMappingCone φ} : x ∈ range (inr φ) ↔ x.fst = 0 := by
-  refine ⟨fun ⟨g, hg⟩ => hg ▸ fst_inr_apply φ g, fun hx => ?_⟩
-  have h1 : x.snd 1 = 0 := by rw [← apply_fst_eq, hx, map_zero]
-  exact ⟨CStarSuspension.ofCone x.snd h1, CStarPullback.ext (by simp [hx]) (by simp)⟩
+theorem mem_range_inr_iff {x : CStarMappingCone φ} : x ∈ range (inr φ) ↔ x.fst = 0 :=
+  ⟨fun ⟨g, hg⟩ => hg ▸ fst_inr_apply φ g, fun hx =>
+    let ⟨b, hb⟩ := (CStarPullback.mem_range_inr_iff φ _).mpr hx
+    let ⟨g, hg⟩ := CStarSuspension.equivKerEvalOne.surjective b
+    ⟨g, (congrArg _ hg).trans hb⟩⟩
 
 /-- The suspension `CStarSuspension B` is `⋆`-isomorphic to the kernel of the projection of the
 mapping cone onto `A`, through `inr`. -/
@@ -168,8 +170,14 @@ def equivKerFstHom :
   CStarSuspension.equivKerEvalOne.trans (CStarPullback.equivKerFstHom φ CStarCone.evalOne)
 
 @[simp] theorem coe_equivKerFstHom_apply (g : CStarSuspension B) :
-    (equivKerFstHom φ g : CStarMappingCone φ) = inr φ g :=
-  CStarPullback.ext (by simp [equivKerFstHom]) (by simp [equivKerFstHom])
+    (equivKerFstHom φ g : CStarMappingCone φ) = inr φ g := by
+  simp [equivKerFstHom, inr]
+
+@[simp] theorem equivKerFstHom_symm_apply
+    (x : TwoSidedIdeal.ker (CStarPullback.fstHom φ CStarCone.evalOne)) (t : Ioo (0 : ℝ) 1) :
+    (equivKerFstHom φ).symm x t =
+      (x : CStarMappingCone φ).snd (Set.inclusion Ioo_subset_Ioc_self t) := by
+  simp [equivKerFstHom]
 
 /-- Naturality of `inr` for a commuting square `ψ ∘ α = β ∘ φ`. -/
 theorem map_comp_inr {ψ : C →⋆ₙₐ[ℂ] D} (α : A →⋆ₙₐ[ℂ] C) (β : B →⋆ₙₐ[ℂ] D)
@@ -179,6 +187,13 @@ theorem map_comp_inr {ψ : C →⋆ₙₐ[ℂ] D} (α : A →⋆ₙₐ[ℂ] C) (
   refine CStarPullback.ext (by simp) ?_
   simpa using DFunLike.congr_fun (CStarSuspension.toCone_comp_map β).symm g
 
+/-- The norm of `(a, t ↦ t • φ a)` in the mapping cone is the norm of `a`. -/
+private theorem norm_mk_linear (a : A) :
+    ‖CStarPullback.mk φ CStarCone.evalOne a (CStarCone.linear (φ a))
+      (CStarCone.evalOne_linear (φ a)).symm‖ = ‖a‖ := by
+  rw [CStarPullback.norm_eq, CStarPullback.fst_mk, CStarPullback.snd_mk, CStarCone.norm_linear]
+  exact max_eq_left (NonUnitalStarAlgHom.norm_apply_le φ a)
+
 /-- The cone section `a ↦ (a, t ↦ t • φ a)` of the projection of the mapping cone onto `A`, as an
 isometric continuous linear map. -/
 def sectionCLM : A →L[ℂ] CStarMappingCone φ :=
@@ -187,9 +202,7 @@ def sectionCLM : A →L[ℂ] CStarMappingCone φ :=
         (CStarCone.evalOne_linear (φ a)).symm
       map_add' a b := CStarPullback.ext (by simp) (by ext t; simp [smul_add])
       map_smul' c a := CStarPullback.ext (by simp) (by ext t; simp [smul_comm (t : ℝ) c]) }
-  { f with
-    cont := (AddMonoidHomClass.isometry_of_norm f fun a => by
-      simp [f, CStarPullback.norm_eq, NonUnitalStarAlgHom.norm_apply_le]).continuous }
+  { f with cont := (AddMonoidHomClass.isometry_of_norm f (norm_mk_linear φ)).continuous }
 
 @[simp] theorem fst_sectionCLM_apply (a : A) : (sectionCLM φ a).fst = a := by
   simp [sectionCLM]
@@ -198,9 +211,8 @@ def sectionCLM : A →L[ℂ] CStarMappingCone φ :=
     (sectionCLM φ a).snd = CStarCone.linear (φ a) := by
   simp [sectionCLM]
 
-@[simp] theorem norm_sectionCLM_apply (a : A) : ‖sectionCLM φ a‖ = ‖a‖ := by
-  rw [CStarPullback.norm_eq, fst_sectionCLM_apply, snd_sectionCLM_apply, CStarCone.norm_linear]
-  exact max_eq_left (NonUnitalStarAlgHom.norm_apply_le φ a)
+@[simp] theorem norm_sectionCLM_apply (a : A) : ‖sectionCLM φ a‖ = ‖a‖ :=
+  norm_mk_linear φ a
 
 theorem isometry_sectionCLM : Isometry (sectionCLM φ) :=
   AddMonoidHomClass.isometry_of_norm (sectionCLM φ) (norm_sectionCLM_apply φ)
@@ -212,22 +224,6 @@ theorem norm_sectionCLM_le_one : ‖sectionCLM φ‖ ≤ 1 :=
 theorem fstHom_sectionCLM_apply (a : A) :
     CStarPullback.fstHom φ CStarCone.evalOne (sectionCLM φ a) = a := by
   simp
-
-/-- The projection of the mapping cone onto `A` is surjective. -/
-theorem fstHom_surjective : Function.Surjective (CStarPullback.fstHom φ CStarCone.evalOne) :=
-  fun a => ⟨sectionCLM φ a, by simp⟩
-
-/-- The quotient of the mapping cone by the kernel of its projection onto `A` is `A`. -/
-def quotientKerFstHomEquiv :
-    CStarMappingCone φ ⧸ TwoSidedIdeal.ker (CStarPullback.fstHom φ CStarCone.evalOne) ≃⋆ₐ[ℂ] A :=
-  CStarPullback.quotientKerFstHomEquiv φ CStarCone.evalOne_surjective
-
-@[simp] theorem quotientKerFstHomEquiv_mk (x : CStarMappingCone φ) :
-    quotientKerFstHomEquiv φ
-        (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (CStarPullback.fstHom φ CStarCone.evalOne))
-          x) =
-      x.fst :=
-  CStarPullback.quotientKerFstHomEquiv_mk φ _ x
 
 /-- The square-root cone element `t ↦ √t • b`, used to write the image of `star R * R` under the
 section as `star S * S`. -/
@@ -248,30 +244,29 @@ private theorem star_sqrtCone_mul_sqrtCone_apply (b₁ b₂ : B) (t : Ioc (0 : �
     star (sqrtCone b₁ t) * sqrtCone b₂ t = (t : ℝ) • (star b₁ * b₂) := by
   simp [sqrtCone_apply, smul_mul_smul_comm, Real.mul_self_sqrt t.property.1.le]
 
+/-- The element `(a, t ↦ √t • φ a)` of the mapping cone. -/
+private def sqrtSection (a : A) : CStarMappingCone φ :=
+  CStarPullback.mk φ CStarCone.evalOne a (sqrtCone (φ a)) (evalOne_sqrtCone _).symm
+
+@[simp] private theorem fst_sqrtSection (a : A) : (sqrtSection φ a).fst = a :=
+  CStarPullback.fst_mk _ _ _
+
+@[simp] private theorem snd_sqrtSection (a : A) : (sqrtSection φ a).snd = sqrtCone (φ a) :=
+  CStarPullback.snd_mk _ _ _
+
 private theorem map_star_mul_self_sectionCLM {k : ℕ} (R : CStarMatrix (Fin k) (Fin k) A) :
     (star R * R).map (sectionCLM φ).toLinearMap =
-      star (CStarMatrix.ofMatrix fun l j =>
-        CStarPullback.mk φ CStarCone.evalOne (R l j) (sqrtCone (φ (R l j)))
-          (evalOne_sqrtCone _).symm) *
-      (CStarMatrix.ofMatrix fun l j =>
-        CStarPullback.mk φ CStarCone.evalOne (R l j) (sqrtCone (φ (R l j)))
-          (evalOne_sqrtCone _).symm) := by
-  set S : CStarMatrix (Fin k) (Fin k) (CStarMappingCone φ) :=
-    CStarMatrix.ofMatrix fun l j =>
-      CStarPullback.mk φ CStarCone.evalOne (R l j) (sqrtCone (φ (R l j)))
-        (evalOne_sqrtCone _).symm
-  have hS (l j : Fin k) : S l j = CStarPullback.mk φ CStarCone.evalOne (R l j)
-      (sqrtCone (φ (R l j))) (evalOne_sqrtCone _).symm := rfl
+      star (R.map (sqrtSection φ)) * R.map (sqrtSection φ) := by
   ext i j : 1
   refine CStarPullback.ext ?_ ?_
-  · simp [CStarMatrix.mul_apply, CStarMatrix.star_apply, hS]
+  · simp [CStarMatrix.mul_apply, CStarMatrix.star_apply]
   · ext t
-    simp [CStarMatrix.mul_apply, CStarMatrix.star_apply, hS, star_sqrtCone_mul_sqrtCone_apply,
+    simp [CStarMatrix.mul_apply, CStarMatrix.star_apply, star_sqrtCone_mul_sqrtCone_apply,
       map_star]
 
 /-- The cone section `a ↦ (a, t ↦ t • φ a)` as a completely positive map. It is contractive, in
 fact isometric (`norm_sectionCLM_apply`). -/
-@[expose] def sectionCP [PartialOrder A] [StarOrderedRing A] : A →CP CStarMappingCone φ where
+def sectionCP [PartialOrder A] [StarOrderedRing A] : A →CP CStarMappingCone φ where
   toLinearMap := (sectionCLM φ).toLinearMap
   map_cstarMatrix_nonneg' k M hM := by
     obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
@@ -279,10 +274,11 @@ fact isometric (`norm_sectionCLM_apply`). -/
 
 @[simp] theorem sectionCP_apply [PartialOrder A] [StarOrderedRing A] (a : A) :
     sectionCP φ a = sectionCLM φ a :=
-  rfl
+  (rfl)
 
-/-- The cone section is not multiplicative: it preserves the product of `a` and `b` if and only if
-`φ (a * b) = 0`, since `(t • φ a) * (t • φ b) = t² • φ (a * b)`. -/
+/-- The cone section preserves the product of `a` and `b` if and only if `φ (a * b) = 0`, since
+`(t • φ a) * (t • φ b) = t² • φ (a * b)`; in particular it is not multiplicative unless `φ`
+vanishes on products. -/
 theorem sectionCLM_map_mul_eq_iff (a b : A) :
     sectionCLM φ (a * b) = sectionCLM φ a * sectionCLM φ b ↔ φ (a * b) = 0 := by
   constructor
@@ -348,6 +344,11 @@ def zeroEquivProd : CStarMappingCone (0 : A →⋆ₙₐ[ℂ] B) ≃⋆ₐ[ℂ] 
 
 @[simp] theorem fst_zeroEquivProd_apply (x : CStarMappingCone (0 : A →⋆ₙₐ[ℂ] B)) :
     (zeroEquivProd A B x).1 = x.fst := by
+  simp [zeroEquivProd]
+
+@[simp] theorem snd_zeroEquivProd_apply (x : CStarMappingCone (0 : A →⋆ₙₐ[ℂ] B))
+    (t : Ioo (0 : ℝ) 1) :
+    (zeroEquivProd A B x).2 t = x.snd (Set.inclusion Ioo_subset_Ioc_self t) := by
   simp [zeroEquivProd]
 
 @[simp] theorem fst_zeroEquivProd_symm_apply (p : A × CStarSuspension B) :
