@@ -105,7 +105,7 @@ theorem exists_finset_submodule_lt_ker_of_not_isNondegenerateHomogeneousSolution
     rintro _ ⟨I, ⟨hI0, hIu⟩, rfl⟩
     obtain ⟨j, hj⟩ := ne_empty_iff_nonempty.mp hI0
     obtain ⟨k, -, hk⟩ := (ssubset_iff_of_subset (subset_univ I)).mp hIu
-    refine IsConcreteLE.lt_iff_le_and_exists.mpr
+    refine lt_iff_le_and_exists_mem_notMem.mpr
       ⟨inf_le_left, _, single_sub_single_mem_ker_fintypeLinearCombination j k, fun hmem ↦ ?_⟩
     -- The form `∑ i ∈ I, aᵢ yᵢ` takes the value `aⱼ aₖ ≠ 0` at the witness.
     have h0 := LinearMap.mem_ker.mp (Submodule.mem_inf.mp hmem).2
@@ -189,7 +189,7 @@ theorem exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem
     · exact hT₀ V (Finset.mem_coe.mp hV)
     -- The line through a normalized nondegenerate solution `y` lies on the hyperplane, and misses
     -- the witness, which vanishes at `l` while `y` does not.
-    refine IsConcreteLE.lt_iff_le_and_exists.mpr
+    refine lt_iff_le_and_exists_mem_notMem.mpr
       ⟨?_, _, single_sub_single_mem_ker_fintypeLinearCombination j k, fun hmem ↦ ?_⟩
     · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
       simpa [Fintype.linearCombination_apply, mul_comm] using hy.sum_eq_zero

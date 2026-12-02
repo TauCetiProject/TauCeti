@@ -231,10 +231,10 @@ theorem coe_orientationCharacter_circleClutchingCore_fromPath_trans {p q : Circl
 example :
     (VectorBundleOrientationCover.freeLoopOrientationCharacter (Fin 2 → ℝ)
       (circleClutchingCore (LinearMap.equivOfDetNeZero (Matrix.toLin' (Matrix.diagonal ![1, -1]))
-        (by simp [LinearMap.det_toLin', Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
+        (by simp [Matrix.det_mulVecLin, Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
       (ι := Fin 2) (by simp) (ContinuousMap.id Circle) : ℤ) = -1 := by
   rw [coe_freeLoopOrientationCharacter_circleClutchingCore_id]
-  simp [ContinuousLinearMap.det, LinearMap.det_toLin', Fin.prod_univ_succ]
+  simp [ContinuousLinearMap.det, Matrix.det_mulVecLin, Fin.prod_univ_succ]
 
 /-- The **rank-three clutching by `diag(1, -1, -1)`** is orientable: its orientation character is
 `1`. -/
@@ -242,9 +242,9 @@ example :
     (VectorBundleOrientationCover.freeLoopOrientationCharacter (Fin 3 → ℝ)
       (circleClutchingCore (LinearMap.equivOfDetNeZero
         (Matrix.toLin' (Matrix.diagonal ![1, -1, -1]))
-        (by simp [LinearMap.det_toLin', Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
+        (by simp [Matrix.det_mulVecLin, Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
       (ι := Fin 3) (by simp) (ContinuousMap.id Circle) : ℤ) = 1 := by
   rw [coe_freeLoopOrientationCharacter_circleClutchingCore_id]
-  simp [ContinuousLinearMap.det, LinearMap.det_toLin', Fin.prod_univ_succ]
+  simp [ContinuousLinearMap.det, Matrix.det_mulVecLin, Fin.prod_univ_succ]
 
 end TauCeti

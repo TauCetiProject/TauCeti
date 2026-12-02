@@ -175,7 +175,8 @@ variable {G P} in
 private noncomputable def liftAux (f : G →* P) :
     ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G) →ₜ* P :=
   ContinuousMonoidHom.comp
-    (ProfiniteGrp.continuousMulEquivLimittoFiniteQuotientFunctor (ProfiniteGrp.of P)).symm
+    (ProfiniteGrp.continuousMulEquivLimittoFiniteQuotientFunctor
+      (ProfiniteGrp.of P)).symm.toContinuousMonoidHom
     (liftToLimit f)
 
 variable {G P} in

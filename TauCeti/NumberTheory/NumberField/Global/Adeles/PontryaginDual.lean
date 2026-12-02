@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.AddChar.Prod
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.PontryaginDual
 
 /-!
@@ -369,7 +369,7 @@ theorem adeleRing_selfDual :
   refine ⟨((Homeomorph.smulOfNeZero a ha).trans (Homeomorph.ofAdd)).trans
     (adeleContinuousMulEquiv K).toHomeomorph, fun x y ↦ ?_, fun y ↦ ?_⟩
   · simp only [Homeomorph.trans_apply, Homeomorph.smulOfNeZero_apply, Homeomorph.ofAdd_apply,
-      ContinuousMulEquiv.toHomeomorph_eq_coe, Homeomorph.coe_ofClass]
+      ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass]
     rw [adeleContinuousMulEquiv_apply_apply, ← PontryaginDual.toAddChar_apply, hψa,
       mulShift_apply, Algebra.smul_def, mul_left_comm]
   · simpa only [PontryaginDual.toAddChar_apply] using

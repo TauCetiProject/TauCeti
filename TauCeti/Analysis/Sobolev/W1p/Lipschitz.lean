@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -24,6 +25,8 @@ Rademacher's theorem, and its derivative is its weak derivative. Hence:
   on `Ω`, then the weak gradient of `u` is the classical gradient `∇G`.
 * `TauCeti.W1p.ae_norm_gradient_le_of_lipschitzOnWith`: if `G` is `K`-Lipschitz on `Ω`, this weak
   gradient is bounded by `K`.
+* `TauCeti.W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith`: multiplication by a bounded
+  Lipschitz function `ψ` preserves `W^{1,p}(Ω)`, and the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`.
 
 This is the Lipschitz counterpart of `TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn` and
 `TauCeti.W1p.gradient_ae_eq_of_contDiffOn`. It applies, for instance, to boundary data of the
@@ -93,5 +96,60 @@ theorem W1p.ae_norm_gradient_le_of_lipschitzOnWith (u : W1p mu Omega p) {G : E �
   have hdual : innerSL ℝ (∇ G x) = fderiv ℝ G x := toDual_gradient
   rw [hx, ← innerSL_apply_norm ℝ, hdual]
   exact norm_fderiv_le_of_lipschitzOn ℝ (Omega.isOpen.mem_nhds hxΩ) hG
+
+/-- **Multiplication by a bounded Lipschitz function.** If `ψ` is Lipschitz and bounded on `Ω`,
+then for every `u ∈ W^{1,p}(Ω)` the product `ψ u` lies in `W^{1,p}(Ω)`, with weak gradient
+`ψ ∇u + u ∇ψ`, where `∇ψ` is the classical gradient, which exists almost everywhere on `Ω` by
+Rademacher's theorem. -/
+theorem W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith {ψ : E → ℝ} {K : ℝ≥0} {M : ℝ}
+    (hψ : LipschitzOnWith K ψ Omega) (hψb : ∀ x ∈ Omega, |ψ x| ≤ M) (u : W1p mu Omega p) :
+    ∃ v : W1p mu Omega p, W1p.value v =ᵐ[mu.restrict Omega] (fun x => ψ x * W1p.value u x) ∧
+      W1p.gradient v =ᵐ[mu.restrict Omega]
+        (fun x => ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x) := by
+  have hΩm : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
+  have hdiff : ∀ᵐ x ∂mu.restrict Omega, DifferentiableAt ℝ ψ x :=
+    (ae_restrict_iff' hΩm).2 (hψ.locallyLipschitzOn.ae_differentiableAt_of_mem Omega.isOpen)
+  have hψm : AEStronglyMeasurable ψ (mu.restrict Omega) := hψ.continuousOn.aestronglyMeasurable hΩm
+  -- The gradient of `ψ` is bounded by `K` wherever `ψ` is differentiable in `Ω`.
+  have hgψ : ∀ᵐ x ∂mu.restrict Omega, ‖∇ ψ x‖ ≤ K := by
+    filter_upwards [ae_restrict_mem hΩm] with x hx
+    rw [_root_.gradient, LinearIsometryEquiv.norm_map]
+    exact norm_fderiv_le_of_lipschitzOn ℝ (Omega.isOpen.mem_nhds hx) hψ
+  have hval : MemLp (fun x => ψ x * W1p.value u x) p (mu.restrict Omega) :=
+    ((Lp.memLp (W1p.value u)).const_mul M).of_le (hψm.mul (Lp.aestronglyMeasurable _)) (by
+      filter_upwards [ae_restrict_mem hΩm] with x hx
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul]
+      exact mul_le_mul_of_nonneg_right ((hψb x hx).trans (le_abs_self M)) (abs_nonneg _))
+  have hgψm : AEStronglyMeasurable (fun x => ∇ ψ x) (mu.restrict Omega) :=
+    (InnerProductSpace.toDual ℝ E).symm.continuous.comp_aestronglyMeasurable
+      (measurable_fderiv ℝ ψ).aestronglyMeasurable
+  have hgrad : MemLp (fun x => ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x) p
+      (mu.restrict Omega) := by
+    refine MemLp.add (((Lp.memLp (W1p.gradient u)).norm.const_mul M).of_le
+      (hψm.smul (Lp.aestronglyMeasurable _)) ?_) (((Lp.memLp (W1p.value u)).const_mul K).of_le
+      (by exact (Lp.aestronglyMeasurable (W1p.value u)).smul hgψm) ?_)
+    · filter_upwards [ae_restrict_mem hΩm] with x hx
+      rw [norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_norm]
+      exact mul_le_mul_of_nonneg_right ((hψb x hx).trans (le_abs_self M)) (norm_nonneg _)
+    · filter_upwards [hgψ] with x hx
+      rw [norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, NNReal.abs_eq, mul_comm]
+      exact mul_le_mul_of_nonneg_right hx (abs_nonneg _)
+  have hW : HasWeakFDerivOn mu Omega (fun x => ψ x * W1p.value u x)
+      (fun x => innerSL ℝ (ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x)) := by
+    rw [hasWeakFDerivOn_iff]
+    intro v
+    refine (((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn v).lipschitzOnWith_smul hψ).congr_ae_deriv
+      ?_
+    filter_upwards [hdiff] with x hx
+    rw [hx.lineDeriv_eq_fderiv, innerSL_apply_apply, innerSL_apply_apply, inner_add_left,
+      inner_smul_left, inner_smul_left, _root_.gradient, InnerProductSpace.toDual_symm_apply]
+    simp only [smul_eq_mul, RCLike.conj_to_real]
+    ring
+  refine ⟨W1p.mk (hval.toLp _) (hgrad.toLp _) ((hW.congr_ae hval.coeFn_toLp.symm).congr_ae_deriv
+    (hgrad.coeFn_toLp.symm.mono fun x hx => congrArg (innerSL ℝ) hx)), ?_, ?_⟩
+  · rw [W1p.value_mk]
+    exact hval.coeFn_toLp
+  · rw [W1p.gradient_mk]
+    exact hgrad.coeFn_toLp
 
 end TauCeti

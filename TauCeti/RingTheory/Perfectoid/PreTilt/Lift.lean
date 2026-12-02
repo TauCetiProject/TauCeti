@@ -265,7 +265,8 @@ private noncomputable def wittVectorAlgHomEquivOfCharP [CharP k p]
   ((wittVectorHomEquiv p k A).subtypeEquiv
       (q := fun g ↦ g.comp (algebraMap (𝕎 (PreTilt R p)) (𝕎 k)) = algebraMap _ A)
       (fun f ↦ (wittVectorHomEquiv_comp_algebraMap_eq_iff hR hk f).symm) |>.trans
-    { toFun g := (⟨g.val, RingHom.congr_fun g.property⟩ : 𝕎 k →ₐ[𝕎 (PreTilt R p)] A)
+    { toFun g := ({ g.val with commutes' := RingHom.congr_fun g.property } :
+        𝕎 k →ₐ[𝕎 (PreTilt R p)] A)
       invFun g := ⟨g, g.comp_algebraMap⟩
       left_inv _ := rfl
       right_inv _ := rfl }).trans

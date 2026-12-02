@@ -22,7 +22,8 @@ discrete coefficients of p-adic twists, parallel to the finite levels `TauCeti.Z
 * `TauCeti.discreteTopology_padicQuotient`: `ℚ_p/ℤ_p` is discrete.
 * `TauCeti.PadicQuotientTwist`: the character twist of `ℚ_p/ℤ_p`, with
   `TauCeti.PadicQuotientTwist.equiv` its additive identification with `ℚ_p/ℤ_p` and
-  `TauCeti.PadicQuotientTwist.val_smul` the action.
+  `TauCeti.PadicQuotientTwist.val_smul` the action; elements in the kernel of `χ` act trivially
+  (`TauCeti.PadicQuotientTwist.smul_eq_self_of_apply_eq_one`).
 -/
 
 public section
@@ -101,6 +102,12 @@ noncomputable instance : SMul G (PadicQuotientTwist χ) where
 @[simp]
 theorem val_smul (g : G) (x : PadicQuotientTwist χ) : (g • x).val = (χ g : ℤ_[p]) • x.val :=
   (rfl)
+
+variable {χ} in
+/-- An element on which `χ` is trivial acts trivially on the twist. -/
+theorem smul_eq_self_of_apply_eq_one {g : G} (h : χ g = 1) (x : PadicQuotientTwist χ) :
+    g • x = x :=
+  PadicQuotientTwist.ext (by rw [val_smul, h, Units.val_one, one_smul])
 
 /-- The action of `G` on the twist through `χ` is distributive. -/
 noncomputable instance : DistribMulAction G (PadicQuotientTwist χ) where

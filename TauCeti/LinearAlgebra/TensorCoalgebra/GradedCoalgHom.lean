@@ -544,8 +544,8 @@ theorem IsCoalgHom.isHomogeneous_linearEquiv_symm {G : InternalGrading R M ℤ}
   obtain ⟨z, hz, hUz⟩ := hw''
   have hez : e z = w := by
     have h := congrArg (ReducedTensorWords.map (R := R) e₁.toLinearMap) hUz
-    rwa [hUdef, LinearMap.comp_apply, map_map_symm, map_map_symm, LinearEquiv.coe_coe] at h
-  rw [← hez, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    rwa [hUdef, LinearMap.comp_apply, map_map_symm, map_map_symm, LinearEquiv.coe_toLinearMap] at h
+  rw [← hez, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact hz
 
 end Inverse

@@ -160,7 +160,6 @@ theorem ext {φ ψ : SmoothBundleForm I F V k}
   exact h x v
 
 /-- The zero form vanishes on every tuple of tangent vectors. -/
-@[simp]
 theorem val_zero_apply (x : M) (v : Fin k → TangentSpace I x) :
     (0 : SmoothBundleForm I F V k).val x v = 0 :=
   (rfl)

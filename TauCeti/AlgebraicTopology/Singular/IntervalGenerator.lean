@@ -84,7 +84,7 @@ lemma toSSetObjEquiv_cubeSimplex_apply (a : Convexity.StdSimplex ℝ (Fin 2)) :
     (cubeBoundaryPair.{w} 1).fst.toSSetObjEquiv _ cubeSimplex a =
       cubePoint (Convexity.StdSimplex.homeomorphI a) := by
   rw [cubeSimplex, TopCat.toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply,
-    ContinuousMap.coe_ofClass, ContinuousMap.coe_mk]
+    Homeomorph.coe_toContinuousMap, ContinuousMap.coe_mk]
 
 lemma δ_one_cubeSimplex :
     (TopCat.toSSet.obj (cubeBoundaryPair.{w} 1).fst).δ 1 cubeSimplex =

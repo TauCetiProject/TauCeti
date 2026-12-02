@@ -115,6 +115,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   rank whose determinant is a non-zero-divisor is injective.
 * `LinearMap.apply_eq_det_smul_of_finrank_eq_one`: on a free module of rank one, an endomorphism
   is multiplication by its determinant.
+* `LinearMap.det_conj'`: the conjugate `e.conj f` by a linear equivalence has the determinant of
+  `f`.
 * `LinearMap.det_eq_of_comp_eq`: endomorphisms intertwined by a linear equivalence have the same
   determinant.
 
@@ -441,6 +443,13 @@ theorem apply_eq_det_smul_of_finrank_eq_one [Module.Free R M] (hM : Module.finra
   obtain ⟨c, rfl, -⟩ := f.existsUnique_eq_smul_id_of_finrank_eq_one hM
   rw [det_smul, det_id, mul_one, hM, pow_one, LinearMap.smul_apply, id_apply]
 
+/-- **Conjugation by a linear isomorphism.** The conjugate `e.conj f` of an endomorphism `f` by a
+linear isomorphism `e : M ≃ N` has the same determinant as `f`. This is Mathlib's
+`LinearMap.det_conj` for `LinearEquiv.conj`, matching `LinearMap.trace_conj'`. -/
+@[simp]
+theorem det_conj' (f : M →ₗ[R] M) (e : M ≃ₗ[R] N) : LinearMap.det (e.conj f) = LinearMap.det f := by
+  rw [LinearEquiv.conj_apply, comp_assoc, det_conj]
+
 /-- **Intertwined endomorphisms have the same determinant.** If a linear equivalence `e`
 intertwines endomorphisms `f` and `g`, that is `e ∘ₗ f = g ∘ₗ e`, then `det f = det g`. This is
 Mathlib's `LinearMap.det_conj` with the conjugation written as a commuting square. -/
@@ -448,6 +457,24 @@ theorem det_eq_of_comp_eq {f : M →ₗ[R] M} {g : N →ₗ[R] N} (e : M ≃ₗ[
     (h : (e : M →ₗ[R] N) ∘ₗ f = g ∘ₗ (e : M →ₗ[R] N)) : LinearMap.det f = LinearMap.det g := by
   rw [← det_conj f e, ← comp_assoc, h, comp_assoc, LinearEquiv.comp_coe, e.symm_trans_self,
     LinearEquiv.refl_toLinearMap, comp_id]
+
+/-- **Block scalar endomorphisms of a product of submodules.** An endomorphism of the product
+`p.prod q` of finite free submodules that multiplies the first component by `a` and the second by
+`b` has determinant `a ^ finrank R p * b ^ finrank R q`. -/
+theorem det_eq_pow_mul_pow_of_coe_apply_eq {V W : Type*} [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] {p : Submodule R V} {q : Submodule R W} [Module.Free R p]
+    [Module.Finite R p] [Module.Free R q] [Module.Finite R q] (f : p.prod q →ₗ[R] p.prod q)
+    (a b : R) (hf : ∀ x, (f x : V × W) = (a • (x : V × W).1, b • (x : V × W).2)) :
+    LinearMap.det f = a ^ Module.finrank R p * b ^ Module.finrank R q := by
+  -- Through `p.prod q ≃ p × q`, `f` is the product of `a • id` and `b • id`.
+  have h : ((Submodule.prodEquiv p q : p.prod q →ₗ[R] p × q)) ∘ₗ f =
+      ((a • LinearMap.id).prodMap (b • LinearMap.id)) ∘ₗ
+        (Submodule.prodEquiv p q : p.prod q →ₗ[R] p × q) := by
+    refine LinearMap.ext fun x ↦ Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+    · simpa using congrArg Prod.fst (hf x)
+    · simpa using congrArg Prod.snd (hf x)
+  rw [det_eq_of_comp_eq _ h, det_prodMap]
+  simp
 
 end LinearMap
 
@@ -564,8 +591,8 @@ in matrix vocabulary. -/
 theorem detRowAlternating_mulVec {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     (M : Matrix ι ι R) (v : ι → ι → R) :
     detRowAlternating (fun i => M *ᵥ v i) = M.det * detRowAlternating v := by
-  simpa only [Pi.basisFun_det, Function.comp_def, toLin'_apply, LinearMap.det_toLin'] using
-    (Pi.basisFun R ι).det_comp (toLin' M) v
+  simpa only [Pi.basisFun_det, Function.comp_def, mulVecLin_apply, Matrix.det_mulVecLin] using
+    (Pi.basisFun R ι).det_comp M.mulVecLin v
 
 /-- **Jacobi's formula for a determinant, in row form.**  Rescale one row of a matrix entry by
 entry along a fixed vector of factors, and sum the resulting determinants over the rows: the

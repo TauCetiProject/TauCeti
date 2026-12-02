@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 
 /-!
@@ -14,21 +15,26 @@ Let `ω` be a nondegenerate two-form on a manifold `M` and let `S = ℂ ∖ {0, 
 pants. This file proves that a finite-energy Floer solution defined on `S` minus a finite set `Z`
 breaks off a `1`-periodic orbit at each end on which the perturbation is `H_q(t) dt` and the
 structures are end structures `J_q(t, ·)` uniformly tame along the end. Such solutions arise as
-limits of Floer pairs of pants off their bubbling points.
+limits of sequences of Floer solutions off their bubbling points; solutions on a larger domain,
+such as the capped plane `ℂ ∖ {0}`, restrict to `S \ Z`.
 
-* **A map defined off finitely many points.** The finite set `Z` lies below some height on the end
-  `q`, so beyond it the end lies in `S \ Z`. A finite-energy Floer solution on `S \ Z` therefore
-  breaks off an orbit at the end `q` by the theorem for maps defined on an open set containing the
-  part `±s > a` of an end
-  (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`), applied to the
-  part of `S \ Z` beyond the heights of the points of `Z`.
-* **Tameness along the end.** That theorem asks for structures that are uniformly tame along the
-  whole end, while families of structures are often only known to be uniformly tame on compact
-  subsets of `S`. Beyond `T₀` on the end `q` the structures are the end structures `J_q(t, ·)`,
-  which are already the structures at the points of one circle `s = max T₀ 0` of the end, a compact
-  subset of `S`; so the end structures are uniformly tame.
+* **The end region off finitely many points.** The finite set `Z` lies below some height `a` on
+  the end `q`, so the part `s > a` of the end lies in an open subset of `S \ Z` on which the
+  positive end coordinate exceeds `a` (`TauCeti.Floer.exists_isOpen_subset_sdiff_forall_lt`).
+* **Tameness along the end.** Families of structures are often only known to be uniformly tame on
+  compact subsets of `S`. Beyond `T₀` on the end `q` the structures are the end structures
+  `J_q(t, ·)`, which are already the structures at the points of one circle `s = max T₀ 0` of the
+  end, a compact subset of `S`; so the end structures are uniformly tame. For the same reason they
+  are as regular in the charts of `M` as the structures over `S`.
+* **A map defined off finitely many points.** On the end region above, the theorem for maps
+  defined on an open set containing the part `±s > a` of an end
+  (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`) applies.
 
 ## Main results
+
+* `TauCeti.Floer.exists_isOpen_subset_sdiff_forall_lt`: the end region of `S \ Z`.
+* `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_endChart`: structures `C^n` in the charts
+  over `S` and cylindrical on an end have end structures `C^n` in the charts.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -50,7 +56,64 @@ open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedS
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
+namespace TauCeti
+
+namespace Floer
+
+/-- **The end region off finitely many points.** For a finite set `Z` and a height `T`, there are
+a height `a ≥ T` and an open subset `U` of `S \ Z`, on which the positive end coordinate of the end
+`q` exceeds `a`, containing the image `φ'_q(ζ)` of every `ζ` with `ζ.1 > a`. -/
+theorem exists_isOpen_subset_sdiff_forall_lt (q : Puncture) (Z : Finset (ℝ × ℝ)) (T : ℝ) :
+    ∃ a, T ≤ a ∧ ∃ U, IsOpen U ∧ U ⊆ thricePuncturedSphereReal \ ↑Z ∧
+      (∀ z ∈ U, a < (positiveEndCoord q z).1) ∧
+      ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U := by
+  -- Beyond the heights of `max T 0` and of the points of `Z`, the end `q` lies in `S \ Z`.
+  obtain ⟨b, hb⟩ := (Z.finite_toSet.image fun z ↦ (positiveEndCoord q z).1).bddAbove
+  set a := max (max T 0) b
+  refine ⟨a, (le_max_left T 0).trans (le_max_left _ b),
+    (thricePuncturedSphereReal \ ↑Z) ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Ioi a,
+    ContinuousOn.isOpen_inter_preimage (fun z hz ↦ (continuousAt_fst_positiveEndCoord q
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.1) q)).continuousWithinAt)
+      (isOpen_thricePuncturedSphereReal.sdiff Z.finite_toSet.isClosed) isOpen_Ioi,
+    inter_subset_left, fun z hz ↦ hz.2, fun ζ hζ ↦ ?_⟩
+  have hζ' := fst_positiveEndCoord_positiveEndChart q ζ
+  refine ⟨⟨positiveEndChart_mem_thricePuncturedSphereReal
+    (((le_max_right T 0).trans (le_max_left _ b)).trans_lt hζ), fun hZ ↦ ?_⟩, ?_⟩
+  · have := hb ⟨_, hZ, rfl⟩
+    simp only [hζ'] at this
+    linarith [le_max_right (max T 0) b]
+  · simpa only [mem_preimage, mem_Ioi, hζ'] using hζ
+
+/-- **Structures cylindrical on an end are as regular as the structures on `S`.** Let `J(z, x)` be
+structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over
+`S = ℂ ∖ {0, 1}` (read in real coordinates). If beyond `T₀` on the end `q` they are end structures
+`J_q(t, x)`, then the end structures are `C^n` in the charts of `M`, as the convergence theorems of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed` require. -/
+theorem contDiffOn_almostComplexInChartAt_of_endChart {E HM M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
+    [TopologicalSpace M] [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] {n : WithTop ℕ∞} {T₀ : ℝ}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    {q : Puncture} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x) (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target) := by
+  -- The end structures are the structures on the circle `s = max T₀ 0` of the end.
+  set f : ℝ × ℝ → ℝ × ℝ := fun z ↦ endChart q (q.endSign * max T₀ 0, z.2)
+  have hfJ : (fun z ↦ J (f z)) = fun z : ℝ × ℝ ↦ Jq z.2 :=
+    funext fun z ↦ funext fun x ↦ hJe _ z.2 x (le_max_left T₀ 0)
+  rw [← hfJ]
+  refine ((hJ α).comp (((contDiff_endChart q n).comp (contDiff_const.prodMk
+    (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
+    (s := univ ×ˢ (extChartAt I α).target) fun w hw ↦
+      ⟨endChart_mem_thricePuncturedSphereReal (z := (q.endSign * max T₀ 0, w.1.2))
+        (by simp [← mul_assoc]), hw.2⟩).congr fun w _ ↦ ?_
+  exact almostComplexInChartAt_comp f w
+
+end Floer
+
+namespace SmoothTwoForm.IsNondegenerate
 
 open Floer
 
@@ -121,37 +184,22 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finse
       ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop ∧
         ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
-  -- Beyond the heights `a` of the points of `Z` and of `max T₀ 0`, the end `q` lies in `S \ Z`.
-  obtain ⟨b, hb⟩ := (Z.finite_toSet.image fun z ↦ (positiveEndCoord q z).1).bddAbove
-  set a := max (max T₀ 0) b
-  set U := (thricePuncturedSphereReal \ ↑Z) ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Ioi a
-  have hU : IsOpen U :=
-    ContinuousOn.isOpen_inter_preimage (fun z hz ↦ (continuousAt_fst_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.1) q)).continuousWithinAt)
-      (isOpen_thricePuncturedSphereReal.sdiff Z.finite_toSet.isClosed) isOpen_Ioi
-  have haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U := fun ζ hζ ↦ by
-    have hζ' := fst_positiveEndCoord_positiveEndChart q ζ
-    refine ⟨⟨positiveEndChart_mem_thricePuncturedSphereReal
-      (((le_max_right T₀ 0).trans (le_max_left _ b)).trans_lt hζ), fun hZ ↦ ?_⟩, ?_⟩
-    · have := hb ⟨_, hZ, rfl⟩
-      simp only [hζ'] at this
-      linarith [le_max_right (max T₀ 0) b]
-    · simpa only [mem_preimage, mem_Ioi, hζ'] using hζ
+  obtain ⟨a, ha, U, hU, hUS, hUa, haU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z (max T₀ 0)
   -- On that part of the end the structures are the end structures, so they are uniformly tame.
   have hJU : ∀ z ∈ U, ∀ v, c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤
       hω.symplecticFormAt (u z) v (J z (u z) v) := fun z hz v ↦ by
-    have ha : max T₀ 0 < (positiveEndCoord q z).1 := (le_max_left _ b).trans_lt hz.2
+    have ha' : max T₀ 0 < (positiveEndCoord q z).1 := ha.trans_lt (hUa z hz)
     have h := hJe _ (q.endSign * (positiveEndCoord q z).2) (u z)
-      ((le_max_left T₀ 0).trans ha.le)
+      ((le_max_left T₀ 0).trans ha'.le)
     rw [← positiveEndChart_mk, Prod.mk.eta,
       positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-        ((le_max_right T₀ 0).trans_lt ha)] at h
+        ((le_max_right T₀ 0).trans_lt ha')] at h
     rw [h]
-    exact hJc _ _ (huB z hz.1) v
+    exact hJc _ _ (huB z (hUS hz)) v
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs he
-    hB he_inj hde hU (hu.mono inter_subset_left) (fun z hz ↦ huB z hz.1) (fun z ↦ J z (u z)) hc
-    hJU (fun z hz ↦ hfloer z hz.1) (ne_top_of_le_ne_top hE (lintegral_mono_set inter_subset_left))
-    haU
+    hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) (fun z ↦ J z (u z)) hc hJU
+    (fun z hz ↦ hfloer z (hUS hz)) (ne_top_of_le_ne_top hE (lintegral_mono_set hUS)) haU
 
+end SmoothTwoForm.IsNondegenerate
 
-end TauCeti.SmoothTwoForm.IsNondegenerate
+end TauCeti

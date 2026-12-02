@@ -129,10 +129,10 @@ estimates do not see the boundary.
 * `TauCeti.PDE.energyFormH1_le_energyFormH1_of_mass_nonneg_ae`: an almost everywhere
   nonnegative mass coefficient increases the energy on the diagonal.
 * `TauCeti.PDE.UniformlyEllipticOn.integrable_matrixBilinearForm_gradient`: the principal
-  density `⟨a ∇u, ∇w⟩` of two Sobolev functions is integrable.
+  density `⟨a ∇u, ∇w⟩` of `u ∈ W^{1,p}(Ω)`, `w ∈ W^{1,q}(Ω)`, `p`, `q` Hölder conjugate, is
+  integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.continuous_energyFormIntegral_jetField_left`: for
-  `v ∈ W^{1,q}(Ω)` the drift- and mass-free form `u ↦ a(u, v)` is continuous on `W^{1,p}(Ω)`,
-  `p` and `q` Hölder conjugate.
+  `v ∈ W^{1,q}(Ω)` the drift- and mass-free form `u ↦ a(u, v)` is continuous on `W^{1,p}(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.norm_energyFormH1_le`: boundedness of the energy form, with
   explicit constant `Λ + β + γ`.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self`: Gårding's inequality on `H¹(Ω)`.
@@ -1204,15 +1204,28 @@ theorem memLp_energyIntegrand_zero_zero
     (fun _x hx eta xi => h.upper_bound hx eta xi) (fun _ _ => by simp) (fun _ _ => by simp)
 
 /-- The density `⟨a ∇u, ∇w⟩` of the principal energy form is integrable on `Ω` for a measurable
-uniformly elliptic `a` and `u, w ∈ H¹(Ω)`. -/
-theorem integrable_matrixBilinearForm_gradient
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u w : W1p mu Omega 2) :
+uniformly elliptic `a`, `u ∈ W^{1,p}(Ω)` and `w ∈ W^{1,q}(Ω)`, by Hölder's inequality. -/
+theorem integrable_matrixBilinearForm_gradient {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u : W1p mu Omega p) (w : W1p mu Omega q) :
     Integrable (fun x => matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x))
-      (mu.restrict Omega) := by
-  simpa using h.integrable_energyIntegrand_jetField ha (b := 0) (c := 0) (beta := 0)
-    (gamma := 0) aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
-    (fun _ _ => by simp) u w
+      (mu.restrict Omega) :=
+  (memLp_top_matrixBilinearForm ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet
+    fun _ hx => h.opNorm_matrixBilinearForm_le hx)).integrable_bilinear_apply
+      (Lp.memLp (W1p.gradient w)) (Lp.memLp (W1p.gradient u))
+
+/-- For uniformly elliptic `a` and `v ∈ W^{1,q}(Ω)`, the field `x ↦ ⟨a(x) ·, ∇v(x)⟩` is `L^q`. -/
+theorem memLp_matrixBilinearForm_gradient {q : ENNReal} [Fact (1 ≤ q)]
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (v : W1p mu Omega q) :
+    MemLp (fun x => matrixBilinearForm (a x) (W1p.gradient v x)) q (mu.restrict Omega) := by
+  refine (Lp.memLp (W1p.gradient v)).of_le_mul (c := Lam)
+    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
+        (Lp.aestronglyMeasurable _))) ?_
+  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+  exact ((matrixBilinearForm (a x)).le_opNorm _).trans
+    (mul_le_mul_of_nonneg_right (h.opNorm_matrixBilinearForm_le hx) (norm_nonneg _))
 
 open scoped ENNReal in
 /-- **Continuity of the energy form across Hölder conjugate exponents.** For a measurable
@@ -1224,17 +1237,9 @@ theorem continuous_energyFormIntegral_jetField_left {p q : ℝ≥0∞} [Fact (1 
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) (v : W1p mu Omega q) :
     Continuous fun u : W1p mu Omega p =>
       energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u) (jetField v) := by
-  -- The field `x ↦ ⟨a(x) ·, ∇v(x)⟩` of linear functionals lies in `L^q(Ω)`.
   set G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] ℝ :=
     fun x => matrixBilinearForm (a x) (W1p.gradient v x)
-  have hG : MemLp G q (mu.restrict Omega) := by
-    refine (Lp.memLp (W1p.gradient v)).of_le_mul (c := Lam)
-      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-        ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
-          (Lp.aestronglyMeasurable _))) ?_
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    exact ((matrixBilinearForm (a x)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (h.opNorm_matrixBilinearForm_le hx) (norm_nonneg _))
+  have hG : MemLp G q (mu.restrict Omega) := h.memLp_matrixBilinearForm_gradient ha v
   -- Integration against it is a continuous linear functional of the gradient.
   set L := (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι →L[ℝ] ℝ)).lpPairing
     (mu.restrict Omega) q p (hG.toLp G)
