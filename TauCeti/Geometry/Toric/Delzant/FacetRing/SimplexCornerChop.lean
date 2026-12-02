@@ -19,11 +19,11 @@ Chopping the corner `0` off the standard simplex of size `a` in `ℝ^κ` at dept
 
 (`TauCeti.Toric.cornerChopNormal (simplexNormal κ) s`,
 `TauCeti.Toric.cornerChopSupport (simplexSupport a) s ε` for the coordinate facets
-`s = Finset.univ.map .some`). It is the moment polytope of the toric symplectic blowup of `ℂPⁿ`,
-`n = #κ`, at the fixed point over the corner, and it is Delzant
-(`TauCeti.Toric.isDelzant_simplex_cornerChop`). This file computes its facet presentation ring
-`TauCeti.Toric.FacetRing`, over any commutative ring `R` of coefficients, together with the class of
-the support constants.
+`s = Finset.univ.map .some`). For `n = #κ ≥ 2` it is Delzant
+(`TauCeti.Toric.isDelzant_simplex_cornerChop`) and it is the moment polytope of the
+toric symplectic blowup of `ℂPⁿ` at the fixed point over the corner. This file computes its facet
+presentation ring `TauCeti.Toric.FacetRing`, over any commutative ring `R` of coefficients,
+together with the class of the support constants.
 
 The facets are indexed by `Option (Option κ)`: the new facet `none`, the slanted facet `some none`
 of the simplex, and the coordinate facets `some (some k)`. Write `E = D none`, `H = D (some none)`
@@ -56,8 +56,8 @@ and `D k = D (some (some k))`.
   (`TauCeti.Toric.pow_smul_sub_smul_simplexCornerChop`), where `xⁿ` corresponds to the point class
   and `(aⁿ - εⁿ) / n!` is the volume of the chopped simplex
   (`TauCeti.Toric.dualMeasure_facetPolyhedron_simplex_cornerChop`). So in this presentation
-  `[ω]ⁿ / n!` is `(2π)ⁿ (aⁿ - εⁿ) / n!` times the point class, matching the symplectic volume of
-  the Delzant quotient
+  `[ω]ⁿ / n!` is `(2π)ⁿ (aⁿ - εⁿ) / n!` times the point class. For `n ≥ 2` this matches the
+  symplectic volume of the Delzant quotient
   (`TauCeti.Toric.liouvilleMeasure_univ_delzantQuotientSymplecticForm_simplex_cornerChop`): blowing
   up removes `(2π ε)ⁿ / n!`.
 
@@ -449,6 +449,21 @@ theorem facetRingSimplexCornerChopEquiv_mk_neg_supportClass (hε : 0 < ε) (hεa
   simp only [map_sub, map_smul]
   simp
 
+/-- In a commutative semiring, if `a b = 0` then the cross terms of `(a + b) ^ m` vanish:
+`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`. -/
+private theorem add_pow_eq_pow_add_pow_of_mul_eq_zero {A : Type*} [CommSemiring A] {a b : A}
+    (h : a * b = 0) {m : ℕ} (hm : m ≠ 0) : (a + b) ^ m = a ^ m + b ^ m := by
+  induction m with
+  | zero => exact absurd rfl hm
+  | succ m ih =>
+    rcases eq_or_ne m 0 with rfl | hm'
+    · simp
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm'
+      have ha : a ^ (k + 1) * b = 0 := by rw [pow_succ, mul_assoc, h, mul_zero]
+      have hb : b ^ (k + 1) * a = 0 := by rw [pow_succ, mul_assoc, mul_comm b, h, mul_zero]
+      rw [pow_succ, ih hm', add_mul, mul_add, mul_add, ha, hb, add_zero, zero_add, ← pow_succ,
+        ← pow_succ]
+
 /-- In `R[x, y] ⧸ (x y, (x - y) ^ n)`, the cross terms of `(r x - s y) ^ m` vanish for `m ≠ 0`,
 since `x y = 0`. -/
 private theorem pow_smul_sub_smul_simplexCornerChop_eq_add (n : ℕ) (r s : R) {m : ℕ} (hm : m ≠ 0) :
@@ -459,22 +474,8 @@ private theorem pow_smul_sub_smul_simplexCornerChop_eq_add (n : ℕ) (r s : R) {
       Ideal.Quotient.mk (simplexCornerChopIdeal R n) (X 1) = 0 := by
     rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.subset_span (by simp)
-  induction m with
-  | zero => exact absurd rfl hm
-  | succ m ih =>
-    rcases eq_or_ne m 0 with rfl | hm'
-    · simp [sub_eq_add_neg, neg_smul]
-    · have hs (r : R) (q : MvPolynomial (Fin 2) R ⧸ simplexCornerChopIdeal R n) :
-          r • q = algebraMap R _ r * q :=
-        Algebra.smul_def r q
-      rw [pow_succ, ih hm']
-      simp only [hs, map_pow, map_neg]
-      obtain ⟨m', rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm'
-      linear_combination
-        (algebraMap R _ r ^ (m' + 1) * Ideal.Quotient.mk _ (X 0) ^ m' *
-            (-algebraMap R _ s) +
-          (-algebraMap R _ s) ^ (m' + 1) * Ideal.Quotient.mk _ (X 1) ^ m' *
-            algebraMap R _ r) * hxy
+  rw [sub_eq_add_neg, ← neg_smul, add_pow_eq_pow_add_pow_of_mul_eq_zero
+    (by rw [smul_mul_smul_comm, hxy, smul_zero]) hm, smul_pow, smul_pow]
 
 /-- **The top power of `a x - ε y`.** In `R[x, y] ⧸ (x y, (x - y) ^ n)`,
 `(r x - s y) ^ n = (rⁿ - sⁿ) xⁿ`. For the support class `a x - ε y` of the chopped simplex
