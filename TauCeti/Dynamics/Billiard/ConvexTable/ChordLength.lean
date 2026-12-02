@@ -90,13 +90,10 @@ theorem chordLength_self (s : ℝ) : T.chordLength s s = 0 := by
 theorem chordLength_add_period_right (s : ℝ) : T.chordLength s (s + ℓ) = 0 := by
   simp [chordLength_def, T.apply_add_period]
 
-/-- Distinct points `γ(s) ≠ γ(s₁)` for `s < s₁ < s + ℓ`. -/
-theorem apply_ne_of_mem_Ioo {s s₁ : ℝ} (h : s₁ ∈ Ioo s (s + ℓ)) : T s₁ ≠ T s := fun he =>
-  h.1.ne' (T.injOn_Ico s ⟨h.1.le, h.2⟩ ⟨le_rfl, lt_add_of_pos_right s Fact.out⟩ he)
-
 /-- The chord length is positive on its domain `s < s₁ < s + ℓ`. -/
-theorem chordLength_pos {s s₁ : ℝ} (h : s₁ ∈ Ioo s (s + ℓ)) : 0 < T.chordLength s s₁ :=
-  norm_pos_iff.2 (sub_ne_zero.2 (T.apply_ne_of_mem_Ioo h))
+theorem chordLength_pos {s s₁ : ℝ} (h : s₁ ∈ Ioo s (s + ℓ)) : 0 < T.chordLength s s₁ := by
+  rw [← T.toStrictConvexBilliardTable_period] at h
+  simpa [chordLength_def, sub_eq_zero] using T.toStrictConvexBilliardTable.apply_ne_of_mem_Ioo h
 
 /-- **The chord length is of class `C^k`** on its domain `{(s, s₁) : s < s₁ < s + ℓ}`. -/
 theorem contDiffOn_chordLength :
@@ -104,7 +101,7 @@ theorem contDiffOn_chordLength :
   intro p hp
   have hd : ContDiff ℝ k (fun p : ℝ × ℝ => T p.2 - T p.1) :=
     (T.contDiff.comp contDiff_snd).sub (T.contDiff.comp contDiff_fst)
-  exact (hd.contDiffAt.norm ℝ (sub_ne_zero.2 (T.apply_ne_of_mem_Ioo hp))).contDiffWithinAt
+  exact (hd.contDiffAt.norm ℝ (norm_pos_iff.1 (T.chordLength_pos hp))).contDiffWithinAt
 
 /-! ### First and mixed derivatives along the graph of the lift -/
 
