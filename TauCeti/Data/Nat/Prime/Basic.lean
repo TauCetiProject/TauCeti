@@ -45,6 +45,8 @@ neither base; this ensures that their ratio modulo the prime is a unit.
   divisors of `a ^ n - b ^ n` with `n > 0` do not divide the product of the bases.
 * `Nat.ne_zero_of_forall_prime_dvd`: if `m ≠ 0` and every prime divisor of `n` divides `m`, then
   `n ≠ 0`.
+* `Nat.pow_sub_one_pos_of_forall_prime_dvd`: if `1 < q` and every prime divisor of `n` divides
+  `q - 1`, then `0 < q ^ n - 1`.
 -/
 
 public section
@@ -117,5 +119,11 @@ theorem ne_zero_of_forall_prime_dvd {m n : ℕ} (hm : m ≠ 0)
   obtain ⟨r, hmr, hrp⟩ := Nat.exists_infinite_primes (m + 1)
   have := Nat.le_of_dvd (Nat.pos_of_ne_zero hm) (h r hrp (dvd_zero r))
   omega
+
+/-- If `1 < q` and every prime divisor of `n` divides `q - 1`, then `0 < q ^ n - 1`. -/
+theorem pow_sub_one_pos_of_forall_prime_dvd {q n : ℕ} (hq : 1 < q)
+    (hdvd : ∀ r, r.Prime → r ∣ n → r ∣ q - 1) : 0 < q ^ n - 1 :=
+  Nat.sub_pos_of_lt
+    (Nat.one_lt_pow (ne_zero_of_forall_prime_dvd (Nat.sub_ne_zero_of_lt hq) hdvd) hq)
 
 end Nat

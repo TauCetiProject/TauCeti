@@ -74,7 +74,6 @@ so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1)
 * `Nat.two_pow_dvd_three_pow_sub_one_iff`: `2 ^ r ∣ 3 ^ r - 1` exactly for `r ∈ {0, 1, 2, 4}`.
 * `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when `a ≡ 1 (mod p)`, and
   `a ≡ 1 (mod 4)` if `p = 2`.
-* `Nat.dvd_geom_sum`: `p ∣ 1 + a + ⋯ + a ^ (p - 1)` whenever `a ≡ 1 (mod p)`.
 * `Nat.geom_sum_not_dvd_prime_pow`: when `1 < a`, `a ≡ 1 (mod p)`, and `a ≡ 1 (mod 4)` if `p = 2`,
   the geometric sum `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime).
 * `TauCeti.exists_modEq_pow_sub_one_eq_mul`: the lift with `b ^ n - 1 = p ^ k * c`, `p ∤ c`.
@@ -208,15 +207,6 @@ theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a �
   rw [pow_dvd_iff_le_emultiplicity, hv] at h'
   exact absurd h' (by norm_num)
 
-/-- If `a ≡ 1 (mod p)`, then `p` divides `1 + a + ⋯ + a ^ (p - 1)`. -/
-theorem dvd_geom_sum {p a : ℕ} (ha : a ≡ 1 [MOD p]) :
-    p ∣ ∑ i ∈ Finset.range p, a ^ i := by
-  rw [Nat.dvd_iff_mod_eq_zero, Finset.sum_nat_mod]
-  have hcongr : ∑ i ∈ Finset.range p, a ^ i % p = ∑ _i ∈ Finset.range p, 1 % p :=
-    Finset.sum_congr rfl fun i _ ↦ by simpa only [Nat.ModEq, one_pow] using ha.pow i
-  rw [hcongr, ← Finset.sum_nat_mod, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one,
-    Nat.mod_self]
-
 /-- If `1 < a`, `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then the geometric sum
 `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime). -/
 theorem geom_sum_not_dvd_prime_pow {a l : ℕ} (k : ℕ) (ha1 : 1 < a) (ha : a ≡ 1 [MOD p])
@@ -227,9 +217,14 @@ theorem geom_sum_not_dvd_prime_pow {a l : ℕ} (k : ℕ) (ha1 : 1 < a) (ha : a �
       _ < ∑ i ∈ Finset.range p, a ^ i :=
         Finset.sum_lt_sum (fun i _ ↦ Nat.one_le_pow i a (by omega))
           ⟨1, Finset.mem_range.mpr hp.out.one_lt, by simpa using ha1⟩
+  have hp_dvd : p ∣ ∑ i ∈ Finset.range p, a ^ i := by
+    have hZ : (p : ℤ) ∣ ∑ i ∈ Finset.range p, (a : ℤ) ^ i * 1 ^ (p - 1 - i) :=
+      dvd_geom_sum₂_self (by simpa using Nat.modEq_iff_dvd.mp ha.symm)
+    simp only [one_pow, mul_one] at hZ
+    exact_mod_cast hZ
   intro hdvd
   obtain rfl : p = l :=
-    Nat.prime_eq_prime_of_dvd_pow hp.out hl ((dvd_geom_sum ha).trans hdvd)
+    Nat.prime_eq_prime_of_dvd_pow hp.out hl (hp_dvd.trans hdvd)
   obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow hp.out).mp hdvd
   match i with
   | 0 => exact hp.out.ne_zero (by simpa [hi] using hp_lt)
