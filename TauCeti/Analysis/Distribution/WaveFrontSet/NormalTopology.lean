@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.LineDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.Gluing
 import TauCeti.Analysis.Distribution.TestFunction.Compact
+import TauCeti.Analysis.Distribution.TestFunction.Montel
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 
 /-!
@@ -73,6 +74,8 @@ an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the
   checked on the restrictions to the members of an open cover of `Ω`.
 * `TauCeti.WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le`: on a compact set of
   test functions, the values of the members of `𝓓'_Γ(Ω)` are bounded by a continuous seminorm.
+  The same holds on a bounded set of test functions supported in a fixed compact set
+  (`TauCeti.WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le_of_isVonNBounded`).
 * `TauCeti.WaveFrontSpace.inclusionCLM`, `TauCeti.WaveFrontSpace.smulLeftCLM`,
   `TauCeti.WaveFrontSpace.lineDerivCLM`, `TauCeti.WaveFrontSpace.restrictCLM`: the
   inclusion for a larger cone, multiplication by a smooth real-valued function, differentiation
@@ -619,6 +622,20 @@ theorem exists_continuous_seminorm_norm_complexPairing_le {Q : Set 𝓓(Ω, ℂ)
         simp [P, complexPairing_apply]
     _ ≤ r / 4 + r / 4 := (norm_add_le _ _).trans (add_le_add h1.le (by simpa using h2.le))
     _ = r / 2 * 1 := by ring
+
+/-- **Distributions on a bounded set of test functions supported in a compact set.** For a von
+Neumann bounded set `S` of smooth functions supported in a compact set `K ⊆ Ω`, `‖T φ‖` is
+bounded, uniformly for `φ ∈ S`, by a continuous seminorm of `T` in `𝓓'_Γ(Ω)`. Such a set is
+relatively compact (`ContDiffMapSupportedIn.isCompact_closure_of_isVonNBounded`), so this follows
+from `TauCeti.WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le`. -/
+theorem exists_continuous_seminorm_norm_complexPairing_le_of_isVonNBounded {K : Compacts E}
+    (hK : (K : Set E) ⊆ Ω) {S : Set 𝓓_{K}(E, ℂ)} (hS : Bornology.IsVonNBounded ℂ S) :
+    ∃ q : Seminorm ℂ (WaveFrontSpace Ω Γ), Continuous q ∧ ∀ u : WaveFrontSpace Ω Γ, ∀ φ ∈ S,
+      ‖u.toDistribution.complexPairing (TestFunction.ofSupportedIn hK φ)‖ ≤ q u := by
+  obtain ⟨q, hq, hqS⟩ := exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ)
+    ((ContDiffMapSupportedIn.isCompact_closure_of_isVonNBounded hS).image
+      (TestFunction.continuous_ofSupportedIn hK))
+  exact ⟨q, hq, fun u φ hφ ↦ hqS u _ (mem_image_of_mem _ (subset_closure hφ))⟩
 
 end Topology
 
