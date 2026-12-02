@@ -302,6 +302,13 @@ lemma reflectionPerm_self_mem_posRoots_iff_mem_negRoots (i : ι) :
     P.reflectionPerm i i ∈ posRoots P b ↔ i ∈ negRoots P b := by
   exact (mem_posRoots P b _).trans (isPos_reflectionPerm_self_iff_mem_negRoots P b i)
 
+/-- The negative of a root `j` is a positive root other than `i` exactly when `j` is a negative
+root other than `-i`. -/
+lemma reflectionPerm_self_mem_posRoots_diff_singleton_iff (i j : ι) :
+    P.reflectionPerm j j ∈ posRoots P b \ {i} ↔ j ∈ negRoots P b \ {P.reflectionPerm i i} := by
+  rw [Set.mem_sdiff, Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_singleton_iff,
+    (reflectionPerm_self_involutive P).eq_iff, reflectionPerm_self_mem_posRoots_iff_mem_negRoots]
+
 /-- Neither set contains a root together with its negative. -/
 lemma reflectionPerm_self_notMem_posRoots {i : ι} (hi : i ∈ posRoots P b) :
     P.reflectionPerm i i ∉ posRoots P b := fun hcon =>
