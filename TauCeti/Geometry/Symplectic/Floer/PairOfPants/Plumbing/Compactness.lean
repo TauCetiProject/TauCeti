@@ -117,9 +117,10 @@ uniformly
 (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plumbedPerturbation`). On
 each piece the data no longer depend on `Lₖ`: on `S_R` a solution `u` for the plumbed perturbation
 solves the Floer equation of the receiving pair of pants, and `u ∘ ψ_L` that of the inserted one
-(`contMDiffOn_and_isComplexLinearMap_receiving` and `contMDiffOn_and_isComplexLinearMap_inserted`
-in the namespace `TauCeti.SmoothTwoForm`). So the elliptic `C¹` convergence theorem for fixed
-data (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn` in the
+(`contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation` and
+`contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap` in the namespace
+`TauCeti.SmoothTwoForm`). So the elliptic `C¹` convergence theorem for fixed data
+(`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn` in the
 namespace `TauCeti.SmoothTwoForm`) applies, with the bounds on the energy densities off the
 bubbling points. A limit must be a Floer solution before the theorems on the convergence of its
 ends to periodic orbits and on the removal of its punctures can be applied to it.
@@ -562,7 +563,7 @@ omit [FiniteDimensional ℝ E] [InnerProductSpace ℝ V] [FiniteDimensional ℝ 
 equation of the plumbed perturbation on the four-punctured sphere `Σ_L`, for structures `Jk`, is
 on every subset `Ω` of the truncation `S_R` of the receiving pair of pants a `Cⁿ` solution of the
 Floer equation of the receiving pair of pants for `Jk`: on `S_R` the two perturbations agree. -/
-theorem _root_.TauCeti.SmoothTwoForm.contMDiffOn_and_isComplexLinearMap_receiving
+theorem _root_.TauCeti.SmoothTwoForm.contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation
     (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hab : Hb q = Ha inf) {R L : ℝ} (hL : 4 < L)
     (hLR : 2 * R + 2 ≤ L) {Ω : Set (ℝ × ℝ)}
     (hΩT : Ω ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
@@ -594,7 +595,7 @@ the Floer equation of the plumbed perturbation on the four-punctured sphere `Σ_
 `Jk`, then on every subset `Ω'` of the truncation `S_R` of the inserted pair of pants the map
 `u ∘ ψ_L` is a `Cⁿ` solution of the Floer equation of the inserted pair of pants for the
 structures `Jk ∘ ψ_L`, since the plumbing map `ψ_L` is holomorphic. -/
-theorem _root_.TauCeti.SmoothTwoForm.contMDiffOn_and_isComplexLinearMap_inserted
+theorem _root_.TauCeti.SmoothTwoForm.contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap
     (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha r)))
@@ -669,7 +670,8 @@ private theorem floer_restrict_receiving (hω : ω.IsNondegenerate) (hq : q ≠ 
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤ E := by
   obtain ⟨hTT₀, hTP, -⟩ := preimage_truncation_max_subset_plumbedSphere hq hL hLR
-  obtain ⟨hub, hflb⟩ := ω.contMDiffOn_and_isComplexLinearMap_receiving hq hab hL hLR hΩT hu hfl
+  obtain ⟨hub, hflb⟩ := ω.contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation hq hab hL hLR
+    hΩT hu hfl
   exact ⟨hub, hflb,
     (hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation_truncationAt hHb
       (fun r ↦ (hHbs r).of_le (by norm_num)) (fun _ ↦ le_max_right R 0)
@@ -722,7 +724,7 @@ private theorem floer_comp_plumbingMap_inserted (hω : ω.IsNondegenerate) (hq :
   obtain ⟨hTT₀, -, hψP⟩ := preimage_truncation_max_subset_plumbedSphere hq hL hLR
   have hψ : ContDiff ℝ 3 (realChart (q.plumbingMap L)) := contDiff_realChart_plumbingMap q L
   have hua := hu.comp hψ.contMDiff.contMDiffOn (mapsTo_preimage _ _)
-  obtain ⟨hua', hfla⟩ := ω.contMDiffOn_and_isComplexLinearMap_inserted hq hHa hHb
+  obtain ⟨hua', hfla⟩ := ω.contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap hq hHa hHb
     (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab hL hLR hΩ'T
     (by norm_num) hu hfl
   refine ⟨hua', hfla,

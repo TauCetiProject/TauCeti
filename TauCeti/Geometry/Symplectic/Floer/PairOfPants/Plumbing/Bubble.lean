@@ -39,8 +39,9 @@ the sequence, and the mass `m z`; on the inserted piece the same holds for the m
 On each piece the data do not depend on the neck length: on `S_R` the plumbed perturbation is the
 perturbation of the receiving pair of pants, and the plumbing map `ψ_L`, which is holomorphic,
 pulls it back to the perturbation of the inserted one (`TauCeti.SmoothTwoForm`,
-`contMDiffOn_and_isComplexLinearMap_receiving` and `contMDiffOn_and_isComplexLinearMap_inserted`).
-So the bubbles of Floer pairs of pants on a truncation
+`contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation` and
+`contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap`). So the bubbles of Floer pairs of
+pants on a truncation
 (`exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncation`, in the same
 namespace) apply on each piece, on the compact truncation `S_R`, where the structures are
 uniformly tame and the Hamiltonian vector fields bounded; they come with the upper bound by the
@@ -258,11 +259,11 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
     hacc hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE
   -- On each piece the solutions are smooth solutions of the Floer equation of that pair of pants,
   -- so each bubbling point carries a bubble whose area is at most the mass lost there.
-  choose hub hflb using fun k ↦ ω.contMDiffOn_and_isComplexLinearMap_receiving hq hab (hL4 k)
-    (hLR k) hΩT (hu k) (hfl k)
-  choose hua hfla using fun k ↦ ω.contMDiffOn_and_isComplexLinearMap_inserted hq hHa hHb
-    (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab (hL4 k)
-    (hLR k) hΩ'T (by simp) (hu k) (hfl k)
+  choose hub hflb using fun k ↦ ω.contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation hq
+    hab (hL4 k) (hLR k) hΩT (hu k) (hfl k)
+  choose hua hfla using fun k ↦ ω.contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap
+    hq hHa hHb (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab
+    (hL4 k) (hLR k) hΩ'T (by simp) (hu k) (hfl k)
   exact ⟨σ, Z, Z', v, v', m, m', hσ, hZΩ, hZΩ', hconc, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm,
     hmE, fun z hz ↦ hbub hΩ hΩT (hZΩ hz) hδ (fun n ↦ hub (σ n))
       (fun n y hy ↦ hJΩ (σ n) y hy ▸ hflb (σ n) y hy) (hconc z hz) hint (hm z hz), hconc', hv',
