@@ -46,40 +46,46 @@ theorem nonorthogonalGraph_baseChange :
   simp
 
 /-- The equivalence of irreducible components under injective extension of scalars. -/
-noncomputable def baseChangeComponentEquiv : P.Component ≃ (P.baseChange S).Component :=
+noncomputable def componentBaseChangeEquiv : P.Component ≃ (P.baseChange S).Component :=
   P.nonorthogonalGraph.connectedComponentEquivOfReachableEq (by rw [nonorthogonalGraph_baseChange])
 
 @[simp]
-theorem baseChangeComponentEquiv_componentOf (i : ι) :
-    P.baseChangeComponentEquiv S (P.componentOf i) = (P.baseChange S).componentOf i :=
+theorem componentBaseChangeEquiv_componentOf (i : ι) :
+    P.componentBaseChangeEquiv S (P.componentOf i) = (P.baseChange S).componentOf i :=
   SimpleGraph.connectedComponentEquivOfReachableEq_mk _ _ i
 
 @[simp]
-theorem baseChangeComponentEquiv_symm_componentOf (i : ι) :
-    (P.baseChangeComponentEquiv S).symm ((P.baseChange S).componentOf i) = P.componentOf i :=
+theorem componentBaseChangeEquiv_symm_componentOf (i : ι) :
+    (P.componentBaseChangeEquiv S).symm ((P.baseChange S).componentOf i) = P.componentOf i :=
   SimpleGraph.connectedComponentEquivOfReachableEq_symm_mk _ _ i
 
 /-- Extension of scalars does not change the set of indices in a component. -/
 @[simp]
-theorem supp_baseChangeComponentEquiv (C : P.Component) :
-    (P.baseChangeComponentEquiv S C).supp = C.supp :=
+theorem supp_componentBaseChangeEquiv (C : P.Component) :
+    (P.componentBaseChangeEquiv S C).supp = C.supp :=
   SimpleGraph.supp_connectedComponentEquivOfReachableEq _ _ C
 
+/-- The component recovered from one after extension of scalars has the same set of indices. -/
+@[simp]
+theorem supp_componentBaseChangeEquiv_symm (D : (P.baseChange S).Component) :
+    ((P.componentBaseChangeEquiv S).symm D).supp = D.supp :=
+  SimpleGraph.supp_connectedComponentEquivOfReachableEq_symm _ _ D
+
 /-- The support equivalence under extension of scalars, preserving the original root indices. -/
-noncomputable def baseChangeComponentSupportEquiv (C : P.Component) :
-    C.supp ≃ (P.baseChangeComponentEquiv S C).supp :=
-  Set.equivOfEq (P.supp_baseChangeComponentEquiv S C).symm
+noncomputable def componentSupportBaseChangeEquiv (C : P.Component) :
+    C.supp ≃ (P.componentBaseChangeEquiv S C).supp :=
+  Set.equivOfEq (P.supp_componentBaseChangeEquiv S C).symm
 
 @[simp]
-theorem coe_baseChangeComponentSupportEquiv (C : P.Component) (i : C.supp) :
-    (P.baseChangeComponentSupportEquiv S C i : ι) = i :=
-  congrArg Subtype.val (Set.equivOfEq_apply _ i)
+theorem coe_componentSupportBaseChangeEquiv (C : P.Component) (i : C.supp) :
+    (P.componentSupportBaseChangeEquiv S C i : ι) = i := by
+  simp [componentSupportBaseChangeEquiv]
 
 @[simp]
-theorem coe_baseChangeComponentSupportEquiv_symm (C : P.Component)
-    (i : (P.baseChangeComponentEquiv S C).supp) :
-    ((P.baseChangeComponentSupportEquiv S C).symm i : ι) = i :=
-  congrArg Subtype.val (Set.equivOfEq_symm_apply _ i)
+theorem coe_componentSupportBaseChangeEquiv_symm (C : P.Component)
+    (i : (P.componentBaseChangeEquiv S C).supp) :
+    ((P.componentSupportBaseChangeEquiv S C).symm i : ι) = i := by
+  simp [componentSupportBaseChangeEquiv]
 
 end BaseChange
 
@@ -100,42 +106,49 @@ theorem nonorthogonalGraph_restrictScalars' :
 
 /-- The equivalence of components under restriction to the root and coroot spans over a
 subfield. -/
-noncomputable def restrictScalarsComponentEquiv : P.Component ≃ (P.restrictScalars' K).Component :=
+noncomputable def componentRestrictScalars'Equiv :
+    P.Component ≃ (P.restrictScalars' K).Component :=
   P.nonorthogonalGraph.connectedComponentEquivOfReachableEq
     (by rw [nonorthogonalGraph_restrictScalars'])
 
 @[simp]
-theorem restrictScalarsComponentEquiv_componentOf (i : ι) :
-    P.restrictScalarsComponentEquiv K (P.componentOf i) = (P.restrictScalars' K).componentOf i :=
+theorem componentRestrictScalars'Equiv_componentOf (i : ι) :
+    P.componentRestrictScalars'Equiv K (P.componentOf i) = (P.restrictScalars' K).componentOf i :=
   SimpleGraph.connectedComponentEquivOfReachableEq_mk _ _ i
 
 @[simp]
-theorem restrictScalarsComponentEquiv_symm_componentOf (i : ι) :
-    (P.restrictScalarsComponentEquiv K).symm ((P.restrictScalars' K).componentOf i) =
+theorem componentRestrictScalars'Equiv_symm_componentOf (i : ι) :
+    (P.componentRestrictScalars'Equiv K).symm ((P.restrictScalars' K).componentOf i) =
       P.componentOf i :=
   SimpleGraph.connectedComponentEquivOfReachableEq_symm_mk _ _ i
 
 /-- Restriction of scalars does not change the set of indices in a component. -/
 @[simp]
-theorem supp_restrictScalarsComponentEquiv (C : P.Component) :
-    (P.restrictScalarsComponentEquiv K C).supp = C.supp :=
+theorem supp_componentRestrictScalars'Equiv (C : P.Component) :
+    (P.componentRestrictScalars'Equiv K C).supp = C.supp :=
   SimpleGraph.supp_connectedComponentEquivOfReachableEq _ _ C
 
+/-- The component recovered from one after restriction of scalars has the same set of indices. -/
+@[simp]
+theorem supp_componentRestrictScalars'Equiv_symm (D : (P.restrictScalars' K).Component) :
+    ((P.componentRestrictScalars'Equiv K).symm D).supp = D.supp :=
+  SimpleGraph.supp_connectedComponentEquivOfReachableEq_symm _ _ D
+
 /-- The support equivalence under restriction of scalars, preserving the original root indices. -/
-noncomputable def restrictScalarsComponentSupportEquiv (C : P.Component) :
-    C.supp ≃ (P.restrictScalarsComponentEquiv K C).supp :=
-  Set.equivOfEq (P.supp_restrictScalarsComponentEquiv K C).symm
+noncomputable def componentSupportRestrictScalars'Equiv (C : P.Component) :
+    C.supp ≃ (P.componentRestrictScalars'Equiv K C).supp :=
+  Set.equivOfEq (P.supp_componentRestrictScalars'Equiv K C).symm
 
 @[simp]
-theorem coe_restrictScalarsComponentSupportEquiv (C : P.Component) (i : C.supp) :
-    (P.restrictScalarsComponentSupportEquiv K C i : ι) = i :=
-  congrArg Subtype.val (Set.equivOfEq_apply _ i)
+theorem coe_componentSupportRestrictScalars'Equiv (C : P.Component) (i : C.supp) :
+    (P.componentSupportRestrictScalars'Equiv K C i : ι) = i := by
+  simp [componentSupportRestrictScalars'Equiv]
 
 @[simp]
-theorem coe_restrictScalarsComponentSupportEquiv_symm (C : P.Component)
-    (i : (P.restrictScalarsComponentEquiv K C).supp) :
-    ((P.restrictScalarsComponentSupportEquiv K C).symm i : ι) = i :=
-  congrArg Subtype.val (Set.equivOfEq_symm_apply _ i)
+theorem coe_componentSupportRestrictScalars'Equiv_symm (C : P.Component)
+    (i : (P.componentRestrictScalars'Equiv K C).supp) :
+    ((P.componentSupportRestrictScalars'Equiv K C).symm i : ι) = i := by
+  simp [componentSupportRestrictScalars'Equiv]
 
 end RestrictScalars
 

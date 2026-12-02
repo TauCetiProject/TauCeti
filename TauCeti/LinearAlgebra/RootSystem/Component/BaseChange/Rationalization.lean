@@ -17,8 +17,9 @@ and support equivalences keep the original root indices, and the integer pairing
 rational component agree with the original integer pairings. This works even when the roots
 do not span the original lattices.
 
-The comparisons compose extension and restriction of scalars using the component transport in
-`TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Basic`.
+The component equivalence composes those for extension and restriction of scalars in
+`TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Basic`; the support equivalence comes from
+the resulting equality of supports.
 
 ## References
 
@@ -38,7 +39,7 @@ variable {ι M N : Type*} [AddCommGroup M] [Module ℤ M] [AddCommGroup N] [Modu
 root and coroot spans. Central directions in the original lattices are allowed. -/
 noncomputable def rationalComponentEquiv :
     P.Component ≃ ((P.baseChange ℚ).restrictScalars' ℚ).Component :=
-  (P.baseChangeComponentEquiv ℚ).trans ((P.baseChange ℚ).restrictScalarsComponentEquiv ℚ)
+  (P.componentBaseChangeEquiv ℚ).trans ((P.baseChange ℚ).componentRestrictScalars'Equiv ℚ)
 
 @[simp]
 theorem rationalComponentEquiv_componentOf (i : ι) :
@@ -58,30 +59,29 @@ theorem supp_rationalComponentEquiv (C : P.Component) :
     (P.rationalComponentEquiv C).supp = C.supp := by
   simp [rationalComponentEquiv]
 
+/-- The integral component recovered from a rational component has the same set of indices. -/
+@[simp]
+theorem supp_rationalComponentEquiv_symm
+    (D : ((P.baseChange ℚ).restrictScalars' ℚ).Component) :
+    (P.rationalComponentEquiv.symm D).supp = D.supp := by
+  simp [rationalComponentEquiv]
+
 /-- The equivalence from an integral component's support to the support of its rational
 component, keeping each original root index. -/
 noncomputable def rationalComponentSupportEquiv (C : P.Component) :
     C.supp ≃ (P.rationalComponentEquiv C).supp :=
-  (P.baseChangeComponentSupportEquiv ℚ C).trans
-    ((P.baseChange ℚ).restrictScalarsComponentSupportEquiv ℚ (P.baseChangeComponentEquiv ℚ C))
+  Set.equivOfEq (P.supp_rationalComponentEquiv C).symm
 
 @[simp]
 theorem coe_rationalComponentSupportEquiv (C : P.Component) (i : C.supp) :
     (P.rationalComponentSupportEquiv C i : ι) = i := by
-  calc
-    _ = ((P.baseChange ℚ).restrictScalarsComponentSupportEquiv ℚ
-        (P.baseChangeComponentEquiv ℚ C) (P.baseChangeComponentSupportEquiv ℚ C i) : ι) :=
-      congrArg Subtype.val (Equiv.trans_apply _ _ i)
-    _ = (P.baseChangeComponentSupportEquiv ℚ C i : ι) :=
-      coe_restrictScalarsComponentSupportEquiv _ _ _ _
-    _ = i := coe_baseChangeComponentSupportEquiv _ _ _ _
+  simp [rationalComponentSupportEquiv]
 
 @[simp]
 theorem coe_rationalComponentSupportEquiv_symm (C : P.Component)
     (i : (P.rationalComponentEquiv C).supp) :
     ((P.rationalComponentSupportEquiv C).symm i : ι) = i := by
-  rw [← coe_rationalComponentSupportEquiv P C ((P.rationalComponentSupportEquiv C).symm i),
-    Equiv.apply_symm_apply]
+  simp [rationalComponentSupportEquiv]
 
 /-- Under the transported support, the integer root-coroot pairings in a rational component
 are the original integer pairings. No integral splitting of the component lattices is needed. -/

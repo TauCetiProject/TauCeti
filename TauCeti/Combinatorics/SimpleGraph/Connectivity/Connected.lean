@@ -67,6 +67,13 @@ the vertex set of a component. -/
   rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.mem_supp_iff,
     ← connectedComponentEquivOfReachableEq_mk G h, Equiv.apply_eq_iff_eq]
 
+/-- The inverse equivalence of connected components between graphs with equal reachability does not
+change the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq_symm {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (D : H.ConnectedComponent) :
+    ((G.connectedComponentEquivOfReachableEq h).symm D).supp = D.supp := by
+  rw [← supp_connectedComponentEquivOfReachableEq G h, Equiv.apply_symm_apply]
+
 /-- **No vertex of a nontrivial connected component is isolated in it.** In a connected component
 with at least two vertices, every vertex is adjacent to another vertex of the component. -/
 theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph V}
