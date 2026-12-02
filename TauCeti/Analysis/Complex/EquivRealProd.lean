@@ -27,7 +27,9 @@ connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean 
 (`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so the disc `‖w‖ ≤ r` lies in the square
 `‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and distances to a
 point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
-`TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`). Punctured neighbourhoods correspond
+`TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`), so discs and punctured discs map into the
+corresponding sup-norm balls (`TauCeti.mapsTo_equivRealProdCLM_ball`,
+`TauCeti.mapsTo_equivRealProdCLM_ball_diff_singleton`). Punctured neighbourhoods correspond
 (`TauCeti.map_equivRealProdCLM_nhdsNE`).
 -/
 
@@ -121,6 +123,22 @@ theorem norm_sub_equivRealProdCLM_symm_le_two_mul (w : ℂ) (p : ℝ × ℝ) :
     ‖w - Complex.equivRealProdCLM.symm p‖ ≤ 2 * ‖Complex.equivRealProdCLM w - p‖ := by
   simpa only [map_sub, ContinuousLinearEquiv.symm_apply_apply] using
     norm_equivRealProdCLM_symm_le_two_mul (Complex.equivRealProdCLM w - p)
+
+/-- The real coordinates map the disc of radius `R` about the point of `ℂ` with real coordinates
+`p` into the sup-norm ball of radius `R` about `p`. -/
+theorem mapsTo_equivRealProdCLM_ball (p : ℝ × ℝ) (R : ℝ) :
+    MapsTo Complex.equivRealProdCLM (Metric.ball (Complex.equivRealProdCLM.symm p) R)
+      (Metric.ball p R) := fun w hw ↦
+  mem_ball_iff_norm.2 ((norm_equivRealProdCLM_sub_le w p).trans_lt (mem_ball_iff_norm.1 hw))
+
+/-- The real coordinates map the punctured disc of radius `R` about the point of `ℂ` with real
+coordinates `p` into the punctured sup-norm ball of radius `R` about `p`. -/
+theorem mapsTo_equivRealProdCLM_ball_diff_singleton (p : ℝ × ℝ) (R : ℝ) :
+    MapsTo Complex.equivRealProdCLM
+      (Metric.ball (Complex.equivRealProdCLM.symm p) R \ {Complex.equivRealProdCLM.symm p})
+      (Metric.ball p R \ {p}) := fun _ hw ↦
+  ⟨mapsTo_equivRealProdCLM_ball p R hw.1, fun h ↦
+    hw.2 (Complex.equivRealProdCLM.symm_apply_eq.2 (mem_singleton_iff.1 h).symm).symm⟩
 
 /-- The real coordinates map the punctured neighbourhoods of the point of `ℂ` with real
 coordinates `p` to the punctured neighbourhoods of `p`. -/
