@@ -300,14 +300,14 @@ theorem cubicalChainAugmentation_comp_dgAlgHom (φ : G →ₜ* G') :
 
 variable (R) in
 /-- **The trivial homomorphism induces the augmentation followed by the unit**: pushing chains
-forward along the trivial homomorphism `G → G` sends a `0`-chain to its augmentation times the unit
-and kills the chains of positive dimension. -/
+forward along the trivial homomorphism `G → G'` sends a `0`-chain to its augmentation times the
+unit and kills the chains of positive dimension. -/
 @[simp]
 theorem cubicalChainDGAlgHom_one :
-    cubicalChainDGAlgHom R (1 : G →ₜ* G) =
-      (cubicalChain_isDGAlgebra G R).unitHom.comp (cubicalChainAugmentation G R) :=
+    cubicalChainDGAlgHom R (1 : G →ₜ* G') =
+      (cubicalChain_isDGAlgebra G' R).unitHom.comp (cubicalChainAugmentation G R) :=
   cubicalChain_dgAlgHom_ext fun n y ↦ by
-    have hc : (1 : G →ₜ* G).toContinuousMap = ContinuousMap.const G 1 :=
+    have hc : (1 : G →ₜ* G').toContinuousMap = ContinuousMap.const G 1 :=
       ContinuousMap.ext fun _ ↦ by simp
     rw [cubicalChainDGAlgHom_lof, DGAlgHom.comp_apply, cubicalChainAugmentation_lof,
       IsDGAlgebra.unitHom_apply, hc]
