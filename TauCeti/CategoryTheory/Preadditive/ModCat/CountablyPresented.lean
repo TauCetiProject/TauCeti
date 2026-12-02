@@ -143,16 +143,15 @@ private lemma isCountablyPresented_cokernel {F₁ F₂ : ModCat.{v} C}
   have : Projective G₁ := Projective.of_isColimit_cofan (coproductIsCoproduct _)
   let g' : G₁ ⟶ G₂ := Projective.factorThru (p₁ ≫ g) p₂
   have hg' : g' ≫ p₂ = p₁ ≫ g := Projective.factorThru_comp _ _
-  let K : κ₂ ⊕ ι₁ → ModCat.{v} C :=
-    fun k ↦ (yoneda C).obj (match k with | Sum.inl j => Y₂ j | Sum.inr a => Z₁ a)
+  let Y' : κ₂ ⊕ ι₁ → C := fun k ↦ Sum.rec Y₂ Z₁ k
+  let K : κ₂ ⊕ ι₁ → ModCat.{v} C := fun k ↦ (yoneda C).obj (Y' k)
   let d : (∐ K) ⟶ G₂ :=
-    Sigma.desc fun k ↦ match k with
-      | Sum.inl j => Sigma.ι (fun j : κ₂ ↦ (yoneda C).obj (Y₂ j)) j ≫ f₂
-      | Sum.inr a => Sigma.ι (fun a : ι₁ ↦ (yoneda C).obj (Z₁ a)) a ≫ g'
+    Sigma.desc fun k ↦ Sum.rec
+      (fun j ↦ Sigma.ι (fun j : κ₂ ↦ (yoneda C).obj (Y₂ j)) j ≫ f₂)
+      (fun a ↦ Sigma.ι (fun a : ι₁ ↦ (yoneda C).obj (Z₁ a)) a ≫ g') k
   have hd : d ≫ p₂ ≫ cokernel.π g = 0 :=
     Sigma.hom_ext _ _ fun k ↦ by cases k <;> simp [d, p₂, reassoc_of% hg']
-  refine ⟨ι₂, κ₂ ⊕ ι₁, hι₂, inferInstance,
-    fun k ↦ match k with | Sum.inl j => Y₂ j | Sum.inr a => Z₁ a, Z₂, d, ⟨?_⟩⟩
+  refine ⟨ι₂, κ₂ ⊕ ι₁, hι₂, inferInstance, Y', Z₂, d, ⟨?_⟩⟩
   refine IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel d)
     (CokernelCofork.IsColimit.ofπ (p₂ ≫ cokernel.π g) hd (fun s hs ↦ ?_) (fun _ _ ↦ ?_)
       (fun _ _ _ hm ↦ ?_))

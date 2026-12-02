@@ -74,22 +74,19 @@ private structure Exhaustion (Y : κ → C) (Z : ι → C)
   fn_comp : ∀ n, fn n ≫ Sigma.map' (Subtype.val : S n → ι) (fun _ ↦ 𝟙 _) =
     Sigma.map' (Subtype.val : T n → κ) (fun _ ↦ 𝟙 _) ≫ f
 
+private noncomputable def finsetExhaustion (α : Type*) [Countable α] :
+    { S : ℕ → Finset α // Monotone S ∧ ∀ a, ∃ n, a ∈ S n } := by
+  classical
+  let K := (Set.countable_univ (α := α)).finiteExhaustion
+  refine ⟨fun n ↦ (K.finite n).toFinset, fun m n hmn a ha ↦
+    (K.finite n).mem_toFinset.2 (K.mono hmn ((K.finite m).mem_toFinset.1 ha)), fun a ↦ ?_⟩
+  obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (K.iUnion_eq.symm ▸ Set.mem_univ a)
+  exact ⟨n, (K.finite n).mem_toFinset.2 hn⟩
+
 private noncomputable def mkExhaustion : Exhaustion Y Z f := by
   classical
-  let Kι := (Set.countable_univ (α := ι)).finiteExhaustion
-  let Kκ := (Set.countable_univ (α := κ)).finiteExhaustion
-  let S₀ (n : ℕ) : Finset ι := (Kι.finite n).toFinset
-  let T (n : ℕ) : Finset κ := (Kκ.finite n).toFinset
-  have hS₀ : Monotone S₀ := fun m n hmn i hi ↦
-    (Kι.finite n).mem_toFinset.2 (Kι.mono hmn ((Kι.finite m).mem_toFinset.1 hi))
-  have hT : Monotone T := fun m n hmn k hk ↦
-    (Kκ.finite n).mem_toFinset.2 (Kκ.mono hmn ((Kκ.finite m).mem_toFinset.1 hk))
-  have hS₀_cov (i : ι) : ∃ n, i ∈ S₀ n := by
-    obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (Kι.iUnion_eq.symm ▸ Set.mem_univ i)
-    exact ⟨n, (Kι.finite n).mem_toFinset.2 hn⟩
-  have hT_cov (k : κ) : ∃ n, k ∈ T n := by
-    obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (Kκ.iUnion_eq.symm ▸ Set.mem_univ k)
-    exact ⟨n, (Kκ.finite n).mem_toFinset.2 hn⟩
+  obtain ⟨S₀, hS₀, hS₀_cov⟩ := finsetExhaustion ι
+  obtain ⟨T, hT, hT_cov⟩ := finsetExhaustion κ
   have hfac (k : κ) :=
     exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor
       (fun i : ι ↦ (yoneda C).obj (Z i)) (isFinitelyGeneratedFunctor_preadditiveYoneda_obj (Y k))
