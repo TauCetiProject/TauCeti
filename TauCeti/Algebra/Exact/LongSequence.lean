@@ -15,7 +15,7 @@ import TauCeti.Algebra.Exact.Pi
 
 A `ℕ`-indexed long exact sequence of additive groups
 `0 → A⁰ → B⁰ → C⁰ → A¹ → B¹ → C¹ → ⋯` is packaged as `TauCeti.LongExactSeq`, together with
-morphisms `TauCeti.LongExactSeq.Hom` commuting with all maps. Commutativity of addition is not
+morphisms `TauCeti.LongExactSeq.IsHom` commuting with all maps. Commutativity of addition is not
 needed anywhere: all diagram chases hold for arbitrary `AddGroup`s.
 
 Prepending a trivial group `PUnit` shifts the three columns cyclically (`LongExactSeq.rotate`),
@@ -25,17 +25,17 @@ and five lemmas to the four lemmas of `Mathlib.Algebra.FiveLemma`, applied in on
 ## Main definitions
 
 * `TauCeti.LongExactSeq`: a `ℕ`-indexed long exact sequence of additive groups.
-* `TauCeti.LongExactSeq.Hom`: a morphism `(a, b, c)` between two long exact sequences.
+* `TauCeti.LongExactSeq.IsHom`: a morphism `(a, b, c)` between two long exact sequences.
 * `TauCeti.LongExactSeq.rotate`, `TauCeti.LongExactSeq.rotateMap`,
-  `TauCeti.LongExactSeq.Hom.rotate`: one-step rotation prepending `0` in degree `0`.
+  `TauCeti.LongExactSeq.IsHom.rotate`: one-step rotation prepending `0` in degree `0`.
 
 ## Main results
 
-* `TauCeti.LongExactSeq.Hom.four_lemma`: if `b` satisfies `BijectiveUpTo · r` and `c` satisfies
+* `TauCeti.LongExactSeq.IsHom.four_lemma`: if `b` satisfies `BijectiveUpTo · r` and `c` satisfies
   `BijectiveUpTo · (r - 1)`, then `a` satisfies `BijectiveUpTo · r`.
-* `TauCeti.LongExactSeq.Hom.five_lemma`: if every `c n` is bijective, then every `b n` is
+* `TauCeti.LongExactSeq.IsHom.five_lemma`: if every `c n` is bijective, then every `b n` is
   bijective if and only if every `a n` is bijective.
-* `TauCeti.LongExactSeq.Hom.bijective_succ_family`: for a family of morphisms into sequences
+* `TauCeti.LongExactSeq.IsHom.bijective_succ_family`: for a family of morphisms into sequences
   `L' i`, if the connecting maps `δ n` are surjective, the product map in `B n` is surjective and
   the product map in `C n` is bijective, then the product map in `A (n + 1)` is bijective.
 
@@ -94,15 +94,15 @@ namespace LongExactSeq
 universe u v
 
 /-- A morphism `(a, b, c)` between two long exact sequences `L` and `L'`. -/
-structure Hom (L : LongExactSeq.{u}) (L' : LongExactSeq.{v})
+structure IsHom (L : LongExactSeq.{u}) (L' : LongExactSeq.{v})
     (a : ∀ n : ℕ, L.A n →+ L'.A n) (b : ∀ n : ℕ, L.B n →+ L'.B n)
     (c : ∀ n : ℕ, L.C n →+ L'.C n) : Prop where
   /-- Commutativity of the `f`-squares. -/
-  comm_f (n : ℕ) (x : L.A n) : b n (L.f n x) = L'.f n (a n x)
+  comm_f_apply (n : ℕ) (x : L.A n) : b n (L.f n x) = L'.f n (a n x)
   /-- Commutativity of the `g`-squares. -/
-  comm_g (n : ℕ) (x : L.B n) : c n (L.g n x) = L'.g n (b n x)
+  comm_g_apply (n : ℕ) (x : L.B n) : c n (L.g n x) = L'.g n (b n x)
   /-- Commutativity of the connecting-map squares. -/
-  comm_delta (n : ℕ) (x : L.C n) : a (n + 1) (L.δ n x) = L'.δ n (c n x)
+  comm_delta_apply (n : ℕ) (x : L.C n) : a (n + 1) (L.δ n x) = L'.δ n (c n x)
 
 /-- One-step rotation of `L`: prepends `0` in degree `0`, placing `(Cⁿ⁻¹, Aⁿ, Bⁿ)` in degree `n`. -/
 @[expose]
@@ -198,55 +198,56 @@ theorem rotateMap_surjective {L : LongExactSeq.{u}} {L' : LongExactSeq.{v}}
   | zero => exact fun _ ↦ ⟨0, rfl⟩
   | succ m => exact hc m rfl
 
-namespace Hom
+namespace IsHom
 
 variable {L : LongExactSeq.{u}} {L' : LongExactSeq.{v}}
   {a : ∀ n : ℕ, L.A n →+ L'.A n} {b : ∀ n : ℕ, L.B n →+ L'.B n}
   {c : ∀ n : ℕ, L.C n →+ L'.C n}
 
 /-- Rotation of a morphism `(a, b, c)` of long exact sequences to `(rotateMap c, a, b)`. -/
-theorem rotate (h : Hom L L' a b c) : Hom L.rotate L'.rotate (rotateMap c) a b where
-  comm_f
+theorem rotate (h : IsHom L L' a b c) : IsHom L.rotate L'.rotate (rotateMap c) a b where
+  comm_f_apply
     | 0, _ => map_zero (a 0)
-    | n + 1, x => h.comm_delta n x
-  comm_g := h.comm_f
-  comm_delta := h.comm_g
+    | n + 1, x => h.comm_delta_apply n x
+  comm_g_apply := h.comm_f_apply
+  comm_delta_apply := h.comm_g_apply
 
 /-- The `f`-squares of a morphism, as an equality of composites. -/
-theorem comp_f (h : Hom L L' a b c) (n : ℕ) : (L'.f n).comp (a n) = (b n).comp (L.f n) :=
-  AddMonoidHom.ext fun x ↦ (h.comm_f n x).symm
+theorem comm_f (h : IsHom L L' a b c) (n : ℕ) : (L'.f n).comp (a n) = (b n).comp (L.f n) :=
+  AddMonoidHom.ext fun x ↦ (h.comm_f_apply n x).symm
 
 /-- The `g`-squares of a morphism, as an equality of composites. -/
-theorem comp_g (h : Hom L L' a b c) (n : ℕ) : (L'.g n).comp (b n) = (c n).comp (L.g n) :=
-  AddMonoidHom.ext fun x ↦ (h.comm_g n x).symm
+theorem comm_g (h : IsHom L L' a b c) (n : ℕ) : (L'.g n).comp (b n) = (c n).comp (L.g n) :=
+  AddMonoidHom.ext fun x ↦ (h.comm_g_apply n x).symm
 
 /-- The connecting-map squares of a morphism, as an equality of composites. -/
-theorem comp_delta (h : Hom L L' a b c) (n : ℕ) :
+theorem comm_delta (h : IsHom L L' a b c) (n : ℕ) :
     (L'.δ n).comp (c n) = (a (n + 1)).comp (L.δ n) :=
-  AddMonoidHom.ext fun x ↦ (h.comm_delta n x).symm
+  AddMonoidHom.ext fun x ↦ (h.comm_delta_apply n x).symm
 
 /-- **Four lemma** for a morphism of long exact sequences: if `b` satisfies `BijectiveUpTo · r`
 and `c` satisfies `BijectiveUpTo · (r - 1)`, then `a` satisfies `BijectiveUpTo · r`. -/
-theorem four_lemma (h : Hom L L' a b c) {r : ℕ} (hb : BijectiveUpTo (fun n ↦ b n) r)
+theorem four_lemma (h : IsHom L L' a b c) {r : ℕ} (hb : BijectiveUpTo (fun n ↦ b n) r)
     (hc : BijectiveUpTo (fun n ↦ c n) (r - 1)) : BijectiveUpTo (fun n ↦ a n) r := by
   refine bijectiveUpTo_def.mpr fun n ↦ ⟨fun hn ↦ ?_, fun hn ↦ ?_⟩
   · have h₂ := h.rotate.rotate
     exact AddMonoidHom.injective_of_surjective_of_injective_of_injective _ _ _ _ _ _ _ _ _
       (rotateMap (L := L.rotate) (L' := L'.rotate) b (n + 1))
-      (h₂.comp_f n) (h₂.comp_g n) (h₂.comp_delta n) (L.rotate.rotate.exact_f_g n)
+      (h₂.comm_f n) (h₂.comm_g n) (h₂.comm_delta n) (L.rotate.rotate.exact_f_g n)
       (L.rotate.rotate.exact_g_delta n) (L'.rotate.rotate.exact_f_g n)
       (rotateMap_surjective _ fun m hm ↦ hb.surjective (by omega))
-      (rotateMap_injective c fun m hm ↦ hc.injective (by omega)) (hb.injective hn)
+      (rotateMap_injective c fun m hm ↦ hc.injective (by omega))
+      ((rotateMap_succ (L := L.rotate) (L' := L'.rotate) b n).symm ▸ hb.injective hn)
   · have h₁ := h.rotate
     exact AddMonoidHom.surjective_of_surjective_of_surjective_of_injective _ _ _ _ _ _ _ _ _
-      (rotateMap c (n + 1)) (h₁.comp_f n) (h₁.comp_g n) (h₁.comp_delta n)
+      (rotateMap c (n + 1)) (h₁.comm_f n) (h₁.comm_g n) (h₁.comm_delta n)
       (L.rotate.exact_g_delta n) (L'.rotate.exact_f_g n) (L'.rotate.exact_g_delta n)
       (rotateMap_surjective c fun m hm ↦ hc.surjective (by omega)) (hb.surjective hn)
-      (hc.injective (by omega))
+      ((rotateMap_succ c n).symm ▸ hc.injective (by omega))
 
 /-- **Five lemma** for a morphism of long exact sequences: if every `c n` is bijective, then
 every `b n` is bijective if and only if every `a n` is bijective. -/
-theorem five_lemma (h : Hom L L' a b c) (hc : ∀ n, Bijective (c n)) :
+theorem five_lemma (h : IsHom L L' a b c) (hc : ∀ n, Bijective (c n)) :
     (∀ n, Bijective (b n)) ↔ ∀ n, Bijective (a n) := by
   refine ⟨fun hb ↦ ?_, fun ha ↦ ?_⟩
   · rw [forall_bijective_iff_forall_bijectiveUpTo] at hb hc ⊢
@@ -258,7 +259,8 @@ theorem five_lemma (h : Hom L L' a b c) (hc : ∀ n, Bijective (c n)) :
         BijectiveUpTo (fun m ↦ rotateMap (L := L.rotate) (L' := L'.rotate) b m) r :=
       h.rotate.rotate.four_lemma (forall_bijective_iff_forall_bijectiveUpTo.mp hc' r)
         (forall_bijective_iff_forall_bijectiveUpTo.mp ha (r - 1))
-    exact fun n ↦ forall_bijective_iff_forall_bijectiveUpTo.mpr hb_upTo (n + 1)
+    exact fun n ↦ rotateMap_succ (L := L.rotate) (L' := L'.rotate) b n ▸
+      forall_bijective_iff_forall_bijectiveUpTo.mpr hb_upTo (n + 1)
 
 /-- For a family of morphisms `(a i, b i, c i) : L → L' i`, if the connecting maps `δ n` are
 surjective in `L` and every `L' i`, the product map into `Π i, (L' i).B n` is surjective and the
@@ -266,7 +268,7 @@ product map into `Π i, (L' i).C n` is bijective, then the product map into
 `Π i, (L' i).A (n + 1)` is bijective. -/
 theorem bijective_succ_family {ι : Type*} {L' : ι → LongExactSeq.{v}} {n : ℕ}
     {a : ∀ i, ∀ n, L.A n →+ (L' i).A n} {b : ∀ i, ∀ n, L.B n →+ (L' i).B n}
-    {c : ∀ i, ∀ n, L.C n →+ (L' i).C n} (hom : ∀ i, Hom L (L' i) (a i) (b i) (c i))
+    {c : ∀ i, ∀ n, L.C n →+ (L' i).C n} (hom : ∀ i, IsHom L (L' i) (a i) (b i) (c i))
     (hb : Surjective (fun x i ↦ b i n x)) (hc : Bijective (fun x i ↦ c i n x))
     (hδ : Surjective (L.δ n)) (hδ' : ∀ i, Surjective ((L' i).δ n)) :
     Bijective (fun x i ↦ a i (n + 1) x) :=
@@ -274,11 +276,11 @@ theorem bijective_succ_family {ι : Type*} {L' : ι → LongExactSeq.{v}} {n : �
     (AddMonoidHom.piMap fun i ↦ (L' i).g n) (AddMonoidHom.piMap fun i ↦ (L' i).δ n)
     (AddMonoidHom.pi fun i ↦ b i n) (AddMonoidHom.pi fun i ↦ c i n)
     (AddMonoidHom.pi fun i ↦ a i (n + 1))
-    (AddMonoidHom.ext fun x ↦ funext fun i ↦ ((hom i).comm_g n x).symm)
-    (AddMonoidHom.ext fun x ↦ funext fun i ↦ ((hom i).comm_delta n x).symm)
+    (AddMonoidHom.ext fun x ↦ funext fun i ↦ ((hom i).comm_g_apply n x).symm)
+    (AddMonoidHom.ext fun x ↦ funext fun i ↦ ((hom i).comm_delta_apply n x).symm)
     (L.exact_g_delta n) (Exact.piMap fun i ↦ (L' i).exact_g_delta n) hb hc hδ (Surjective.piMap hδ')
 
-end Hom
+end IsHom
 
 end LongExactSeq
 
