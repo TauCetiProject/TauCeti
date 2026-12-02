@@ -119,33 +119,49 @@ theorem IsSubcomplex.image {C D : FinitePolyhedralComplex h} (hCD : C.IsSubcompl
   obtain ⟨Q, hQ, rfl⟩ := mem_cells_image.mp hP
   exact mem_cells_image.mpr ⟨Q, hCD hQ, rfl⟩
 
+/-- Transporting a complex and then applying the inverse equivalence recovers the complex. -/
+@[simp]
+theorem image_symm_image (C : FinitePolyhedralComplex h)
+    (e : Toric.IntegralAffineEquiv h h') : (C.image e).image e.symm = C := by
+  rw [image_trans, Toric.IntegralAffineEquiv.self_trans_symm, image_refl]
+
+/-- Transporting back from the target and then forward recovers the target complex. -/
+@[simp]
+theorem image_image_symm (C : FinitePolyhedralComplex h')
+    (e : Toric.IntegralAffineEquiv h h') : (C.image e.symm).image e = C := by
+  rw [image_trans, Toric.IntegralAffineEquiv.symm_trans_self, image_refl]
+
 /-- Transporting a complex along an integral affine equivalence is injective. -/
 theorem image_injective (e : Toric.IntegralAffineEquiv h h') :
-    Function.Injective (fun C : FinitePolyhedralComplex h => C.image e) := by
-  intro C D heq
-  have heq' := congrArg (fun A : FinitePolyhedralComplex h' => A.image e.symm) heq
-  simpa [image_trans] using heq'
+    Function.Injective (fun C : FinitePolyhedralComplex h => C.image e) :=
+  Function.LeftInverse.injective (g := fun D => D.image e.symm) fun C => image_symm_image C e
+
+/-- Two complexes have the same image under one integral affine equivalence iff they agree. -/
+@[simp]
+theorem image_inj {C D : FinitePolyhedralComplex h}
+    (e : Toric.IntegralAffineEquiv h h') : C.image e = D.image e ↔ C = D :=
+  (image_injective e).eq_iff
 
 /-- Integral affine transport reflects weak refinement. -/
 @[simp]
 theorem isWeakRefinement_image_iff {C D : FinitePolyhedralComplex h}
     (e : Toric.IntegralAffineEquiv h h') :
     (C.image e).IsWeakRefinement (D.image e) ↔ C.IsWeakRefinement D :=
-  ⟨fun hCD => by simpa [image_trans] using hCD.image e.symm, fun hCD => hCD.image e⟩
+  ⟨fun hCD => by simpa using hCD.image e.symm, fun hCD => hCD.image e⟩
 
 /-- Integral affine transport reflects subdivision. -/
 @[simp]
 theorem isSubdivision_image_iff {C D : FinitePolyhedralComplex h}
     (e : Toric.IntegralAffineEquiv h h') :
     (C.image e).IsSubdivision (D.image e) ↔ C.IsSubdivision D :=
-  ⟨fun hCD => by simpa [image_trans] using hCD.image e.symm, fun hCD => hCD.image e⟩
+  ⟨fun hCD => by simpa using hCD.image e.symm, fun hCD => hCD.image e⟩
 
 /-- Integral affine transport reflects the subcomplex relation. -/
 @[simp]
 theorem isSubcomplex_image_iff {C D : FinitePolyhedralComplex h}
     (e : Toric.IntegralAffineEquiv h h') :
     (C.image e).IsSubcomplex (D.image e) ↔ C.IsSubcomplex D :=
-  ⟨fun hCD => by simpa [image_trans] using hCD.image e.symm, fun hCD => hCD.image e⟩
+  ⟨fun hCD => by simpa using hCD.image e.symm, fun hCD => hCD.image e⟩
 
 /-- Integral affine transport carries the cells of each ambient codimension to the cells of the
 same codimension of the image complex. -/
