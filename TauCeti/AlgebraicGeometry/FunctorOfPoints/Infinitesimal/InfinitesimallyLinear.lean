@@ -40,7 +40,7 @@ with `M = A²` and `N = A`.
   infinitesimally linear presheaves is `A`-linear.
 * `TauCeti.FunctorOfPoints.isInfinitesimallyLinear_yoneda`: affine functors `h_B` are
   infinitesimally linear.
-* `TauCeti.FunctorOfPoints.tangentSpaceCorepresentableLinearEquiv'`: on `h_B`, the intrinsic
+* `TauCeti.FunctorOfPoints.tangentSpaceCorepresentableLinearEquivIntrinsic`: on `h_B`, the intrinsic
   module structure agrees with the one transported from derivations: the equivalence
   `tangentSpaceCorepresentableEquiv` is `A`-linear for the intrinsic structure. Equivalently,
   `tangentSpaceCorepresentableAddCommGroup_eq` and `tangentSpaceCorepresentableModule_smul_eq`
@@ -54,80 +54,15 @@ every locally representable functor is infinitesimally linear is not proved here
 * M. Demazure and P. Gabriel, *Groupes algébriques*, Tome I, Chapitre II, §4.
 -/
 
-@[expose] public section
+public section
 
-open CategoryTheory Limits Opposite TrivSqZeroExt
+open CategoryTheory Limits Opposite TrivSqZeroExt TauCeti.CommAlgCat
 
 namespace TauCeti.FunctorOfPoints
 
 universe u
 
 variable {R : Type u} [CommRing R]
-
-section SqZeroExt
-
-variable (A : CommAlgCat.{u} R) (M N P : Type u)
-  [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [Module R M]
-  [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
-  [AddCommGroup N] [Module A N] [Module Aᵐᵒᵖ N] [IsCentralScalar A N] [Module R N]
-  [IsScalarTower R A N] [IsScalarTower R Aᵐᵒᵖ N]
-  [AddCommGroup P] [Module A P] [Module Aᵐᵒᵖ P] [IsCentralScalar A P] [Module R P]
-  [IsScalarTower R A P] [IsScalarTower R Aᵐᵒᵖ P]
-
-/-- The trivial square-zero extension `A ⊕ M` as an object of `CommAlgCat R`. -/
-abbrev sqZeroExt : CommAlgCat.{u} R :=
-  CommAlgCat.of R (TrivSqZeroExt A M)
-
-/-- The projection `A ⊕ M → A`, as a morphism of `CommAlgCat R`. -/
-abbrev sqZeroExtFst : sqZeroExt A M ⟶ A :=
-  CommAlgCat.ofHom (fstHom R A M)
-
-/-- The inclusion `A → A ⊕ M`, as a morphism of `CommAlgCat R`. -/
-abbrev sqZeroExtInl : A ⟶ sqZeroExt A M :=
-  CommAlgCat.ofHom (inlAlgHom R A M)
-
-variable {A M N P}
-
-/-- The morphism `A ⊕ M → A ⊕ N` induced by an `A`-linear map `M → N`. -/
-abbrev sqZeroExtMap (f : M →ₗ[A] N) : sqZeroExt A M ⟶ sqZeroExt A N :=
-  CommAlgCat.ofHom ((TrivSqZeroExt.map f).restrictScalars R)
-
-/-- The identity of `M` induces the identity of `A ⊕ M`. -/
-@[simp]
-lemma sqZeroExtMap_id : sqZeroExtMap (LinearMap.id : M →ₗ[A] M) = 𝟙 _ := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ TrivSqZeroExt.ext ?_ ?_) <;> simp
-
-/-- `sqZeroExtMap` is compatible with composition of linear maps. -/
-@[simp]
-lemma sqZeroExtMap_comp (f : M →ₗ[A] N) (g : N →ₗ[A] P) :
-    sqZeroExtMap f ≫ sqZeroExtMap g = sqZeroExtMap (g ∘ₗ f) := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ TrivSqZeroExt.ext ?_ ?_) <;> simp
-
-/-- The morphism induced by a linear map lies over `A`. -/
-@[simp]
-lemma sqZeroExtMap_fst (f : M →ₗ[A] N) :
-    sqZeroExtMap f ≫ sqZeroExtFst A N = sqZeroExtFst A M := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp
-
-/-- The morphism induced by a linear map fixes the copy of `A`. -/
-@[simp]
-lemma sqZeroExtInl_map (f : M →ₗ[A] N) :
-    sqZeroExtInl A M ≫ sqZeroExtMap f = sqZeroExtInl A N := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ TrivSqZeroExt.ext ?_ ?_) <;> simp
-
-/-- The inclusion `A → A ⊕ M` is a section of the projection. -/
-@[simp]
-lemma sqZeroExtInl_fst : sqZeroExtInl A M ≫ sqZeroExtFst A M = 𝟙 A := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp
-
-/-- The zero map `M → N` induces `A ⊕ M → A → A ⊕ N`. -/
-lemma sqZeroExtMap_zero :
-    sqZeroExtMap (0 : M →ₗ[A] N) = sqZeroExtFst A M ≫ sqZeroExtInl A N := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ TrivSqZeroExt.ext ?_ ?_) <;> simp
-
-end SqZeroExt
 
 /-- A presheaf `F` on the algebraic affine site is *infinitesimally linear* if, for every
 `R`-algebra `A` and all finite free `A`-modules `M`, `N`, it sends the square
@@ -167,40 +102,75 @@ lemma map_sqZeroExtMap_apply {A : CommAlgCat.{u} R} {M N P : Type u}
 
 end map
 
+/-- The fold map `A × A → A`, `(m, n) ↦ m + n`; it induces `A[ε₁, ε₂] → A[ε]`, `εᵢ ↦ ε`. -/
+abbrev sqZeroExtFold (A : CommAlgCat.{u} R) : A × A →ₗ[A] A :=
+  LinearMap.fst A A A + LinearMap.snd A A A
+
+namespace IsInfinitesimallyLinear
+
+variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} [IsInfinitesimallyLinear F] {A : CommAlgCat.{u} R}
+  {M N : Type u}
+  [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [Module R M]
+  [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [Module.Free A M] [Module.Finite A M]
+  [AddCommGroup N] [Module A N] [Module Aᵐᵒᵖ N] [IsCentralScalar A N] [Module R N]
+  [IsScalarTower R A N] [IsScalarTower R Aᵐᵒᵖ N] [Module.Free A N] [Module.Finite A N]
+
+/-- Points of `F(A ⊕ (M × N))` agreeing on both projections are equal. -/
+lemma ext_of_fst_snd {u u' : F.obj (op (op (sqZeroExt A (M × N))))}
+    (h₁ : F.map (sqZeroExtMap (LinearMap.fst A M N)).op.op u =
+      F.map (sqZeroExtMap (LinearMap.fst A M N)).op.op u')
+    (h₂ : F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op u =
+      F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op u') : u = u' :=
+  Types.ext_of_isPullback (IsInfinitesimallyLinear.isPullback A M N) h₁ h₂
+
+/-- Points of `F(A ⊕ M)` and `F(A ⊕ N)` over the same point of `F(A)` come from a point of
+`F(A ⊕ (M × N))`. -/
+lemma exists_fst_snd (u₁ : F.obj (op (op (sqZeroExt A M))))
+    (u₂ : F.obj (op (op (sqZeroExt A N))))
+    (h : F.map (sqZeroExtFst A M).op.op u₁ = F.map (sqZeroExtFst A N).op.op u₂) :
+    ∃ u : F.obj (op (op (sqZeroExt A (M × N)))),
+      F.map (sqZeroExtMap (LinearMap.fst A M N)).op.op u = u₁ ∧
+        F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op u = u₂ :=
+  Types.exists_of_isPullback (IsInfinitesimallyLinear.isPullback A M N) u₁ u₂ h
+
+end IsInfinitesimallyLinear
+
 namespace tangentSpace
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {A : CommAlgCat.{u} R} {x : F.obj (op (op A))}
 
 /-- The image of a tangent vector along `A[ε] → A[ε]` induced by an `A`-linear map `A → A`. -/
 def mapLinear (f : A →ₗ[A] A) (v : tangentSpace F x) : tangentSpace F x :=
-  ⟨F.map (sqZeroExtMap f).op.op v.val, by
+  .mk (F.map (sqZeroExtMap f).op.op v.val) (by
     rw [map_op_op_comp_apply, sqZeroExtMap_fst]
-    exact v.map_val⟩
+    exact v.map_val)
 
 /-- The underlying point of `mapLinear f v`. -/
 @[simp]
 lemma mapLinear_val (f : A →ₗ[A] A) (v : tangentSpace F x) :
     (mapLinear f v).val = F.map (sqZeroExtMap f).op.op v.val :=
-  rfl
+  (rfl)
 
 /-- The zero tangent vector: the image of `x` along `A → A[ε]`. -/
 instance : Zero (tangentSpace F x) where
-  zero := ⟨F.map (sqZeroExtInl A A).op.op x, by
+  zero := .mk (F.map (sqZeroExtInl A A).op.op x) (by
     rw [map_op_op_comp_apply, sqZeroExtInl_fst, op_id, op_id, F.map_id]
-    rfl⟩
+    rfl)
 
 /-- The underlying point of the zero tangent vector. -/
+@[simp]
 lemma zero_val : (0 : tangentSpace F x).val = F.map (sqZeroExtInl A A).op.op x :=
-  rfl
+  (rfl)
 
 /-- The scalar action: `a` acts along `A[ε] → A[ε]`, `ε ↦ aε`. -/
 instance : SMul A (tangentSpace F x) where
   smul a v := mapLinear (a • LinearMap.id) v
 
 /-- The underlying point of `a • v`. -/
+@[simp]
 lemma smul_val (a : A) (v : tangentSpace F x) :
     (a • v).val = F.map (sqZeroExtMap (a • LinearMap.id : A →ₗ[A] A)).op.op v.val :=
-  rfl
+  (rfl)
 
 /-- Restricting a tangent vector along the map induced by `0` gives the zero tangent vector. -/
 lemma mapLinear_zero_val (v : tangentSpace F x) :
@@ -213,185 +183,157 @@ lemma mapLinear_id_val (v : tangentSpace F x) :
   rw [sqZeroExtMap_id, op_id, op_id, F.map_id]
   rfl
 
-protected lemma smul_zero' (a : A) : a • (0 : tangentSpace F x) = 0 := by
-  ext
-  rw [smul_val, zero_val, map_op_op_comp_apply, sqZeroExtInl_map]
-
-protected lemma zero_smul' (v : tangentSpace F x) : (0 : A) • v = 0 := by
-  ext
-  rw [smul_val, zero_smul, mapLinear_zero_val]
-
-protected lemma one_smul' (v : tangentSpace F x) : (1 : A) • v = v := by
-  ext
-  rw [smul_val, one_smul, mapLinear_id_val]
-
-protected lemma mul_smul' (a b : A) (v : tangentSpace F x) : (a * b) • v = a • b • v := by
-  ext
-  rw [smul_val, smul_val, smul_val, map_sqZeroExtMap_apply,
-    show (a • LinearMap.id) ∘ₗ (b • LinearMap.id) = (a * b) • (LinearMap.id : A →ₗ[A] A) by
-      ext; simp]
-
 variable [IsInfinitesimallyLinear F]
 
-section pair
-
-variable {M N : Type u}
-  [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [Module R M]
-  [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [Module.Free A M] [Module.Finite A M]
-  [AddCommGroup N] [Module A N] [Module Aᵐᵒᵖ N] [IsCentralScalar A N] [Module R N]
-  [IsScalarTower R A N] [IsScalarTower R Aᵐᵒᵖ N] [Module.Free A N] [Module.Finite A N]
-
-variable (F) in
-/-- Points of `F(A ⊕ (M × N))` agreeing on both projections are equal. -/
-lemma ext_of_fst_snd {u u' : F.obj (op (op (sqZeroExt A (M × N))))}
-    (h₁ : F.map (sqZeroExtMap (LinearMap.fst A M N)).op.op u =
-      F.map (sqZeroExtMap (LinearMap.fst A M N)).op.op u')
-    (h₂ : F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op u =
-      F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op u') : u = u' :=
-  Types.ext_of_isPullback (IsInfinitesimallyLinear.isPullback A M N) h₁ h₂
-
-variable (F) in
-/-- Points of `F(A ⊕ M)` and `F(A ⊕ N)` over the same point of `F(A)` come from a point of
-`F(A ⊕ (M × N))`. -/
-lemma exists_fst_snd (u₁ : F.obj (op (op (sqZeroExt A M))))
-    (u₂ : F.obj (op (op (sqZeroExt A N))))
-    (h : F.map (sqZeroExtFst A M).op.op u₁ = F.map (sqZeroExtFst A N).op.op u₂) :
-    ∃ u : F.obj (op (op (sqZeroExt A (M × N)))),
-      F.map (sqZeroExtMap (LinearMap.fst A M N)).op.op u = u₁ ∧
-        F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op u = u₂ :=
-  Types.exists_of_isPullback (IsInfinitesimallyLinear.isPullback A M N) u₁ u₂ h
-
-end pair
 
 /-- The point of `F(A[ε₁, ε₂])` restricting to the tangent vectors `v` and `w`. -/
 noncomputable def pair (v w : tangentSpace F x) : F.obj (op (op (sqZeroExt A (A × A)))) :=
-  (exists_fst_snd F v.val w.val (v.map_val.trans w.map_val.symm)).choose
+  (IsInfinitesimallyLinear.exists_fst_snd v.val w.val (v.map_val.trans w.map_val.symm)).choose
 
 /-- The first restriction of `pair v w` is `v`. -/
 lemma pair_fst (v w : tangentSpace F x) :
     F.map (sqZeroExtMap (LinearMap.fst A A A)).op.op (pair v w) = v.val :=
-  (exists_fst_snd F v.val w.val (v.map_val.trans w.map_val.symm)).choose_spec.1
+  (IsInfinitesimallyLinear.exists_fst_snd v.val w.val
+    (v.map_val.trans w.map_val.symm)).choose_spec.1
 
 /-- The second restriction of `pair v w` is `w`. -/
 lemma pair_snd (v w : tangentSpace F x) :
     F.map (sqZeroExtMap (LinearMap.snd A A A)).op.op (pair v w) = w.val :=
-  (exists_fst_snd F v.val w.val (v.map_val.trans w.map_val.symm)).choose_spec.2
+  (IsInfinitesimallyLinear.exists_fst_snd v.val w.val
+    (v.map_val.trans w.map_val.symm)).choose_spec.2
 
 /-- `pair v w` is the unique point of `F(A[ε₁, ε₂])` restricting to `v` and `w`. -/
 lemma pair_unique {v w : tangentSpace F x} {u : F.obj (op (op (sqZeroExt A (A × A))))}
     (h₁ : F.map (sqZeroExtMap (LinearMap.fst A A A)).op.op u = v.val)
     (h₂ : F.map (sqZeroExtMap (LinearMap.snd A A A)).op.op u = w.val) : pair v w = u :=
-  ext_of_fst_snd F ((pair_fst v w).trans h₁.symm) ((pair_snd v w).trans h₂.symm)
-
-/-- The fold map `A ⊕ A² → A ⊕ A`, `(m, n) ↦ m + n`. -/
-abbrev fold : A × A →ₗ[A] A :=
-  LinearMap.fst A A A + LinearMap.snd A A A
+  IsInfinitesimallyLinear.ext_of_fst_snd ((pair_fst v w).trans h₁.symm)
+    ((pair_snd v w).trans h₂.symm)
 
 /-- The addition of tangent vectors: the image of `pair v w` along `A[ε₁, ε₂] → A[ε]`,
 `εᵢ ↦ ε`. -/
 noncomputable instance : Add (tangentSpace F x) where
-  add v w := ⟨F.map (sqZeroExtMap fold).op.op (pair v w), by
+  add v w := .mk (F.map (sqZeroExtMap (sqZeroExtFold A)).op.op (pair v w)) (by
     rw [map_op_op_comp_apply, sqZeroExtMap_fst, ← sqZeroExtMap_fst (LinearMap.fst A A A),
       ← map_op_op_comp_apply, pair_fst]
-    exact v.map_val⟩
+    exact v.map_val)
 
 /-- The underlying point of `v + w`. -/
 lemma add_val (v w : tangentSpace F x) :
-    (v + w).val = F.map (sqZeroExtMap fold).op.op (pair v w) :=
-  rfl
+    (v + w).val = F.map (sqZeroExtMap (sqZeroExtFold A)).op.op (pair v w) :=
+  (rfl)
 
 /-- The sum of two tangent vectors computed from any point of `F(A[ε₁, ε₂])` restricting to
 them. -/
 lemma add_val_of_fst_snd {v w : tangentSpace F x} (u : F.obj (op (op (sqZeroExt A (A × A)))))
     (h₁ : F.map (sqZeroExtMap (LinearMap.fst A A A)).op.op u = v.val)
     (h₂ : F.map (sqZeroExtMap (LinearMap.snd A A A)).op.op u = w.val) :
-    (v + w).val = F.map (sqZeroExtMap fold).op.op u := by
+    (v + w).val = F.map (sqZeroExtMap (sqZeroExtFold A)).op.op u := by
   rw [add_val, pair_unique h₁ h₂]
-
-protected lemma add_comm' (v w : tangentSpace F x) : v + w = w + v := by
-  ext
-  let swap : A × A →ₗ[A] A × A := LinearMap.prod (LinearMap.snd A A A) (LinearMap.fst A A A)
-  rw [add_val v w, add_val_of_fst_snd (F.map (sqZeroExtMap swap).op.op (pair v w))
-    (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, pair_snd])
-    (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, pair_fst]),
-    map_sqZeroExtMap_apply, show fold ∘ₗ swap = fold by ext <;> simp [swap, add_comm]]
-
-protected lemma zero_add' (v : tangentSpace F x) : 0 + v = v := by
-  ext
-  rw [add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.inr A A A)).op.op v.val)
-    (by rw [map_sqZeroExtMap_apply, LinearMap.fst_comp_inr, mapLinear_zero_val])
-    (by rw [map_sqZeroExtMap_apply, LinearMap.snd_comp_inr, mapLinear_id_val]),
-    map_sqZeroExtMap_apply, show fold ∘ₗ LinearMap.inr A A A = LinearMap.id by ext; simp,
-    mapLinear_id_val]
-
-protected lemma add_assoc' (u v w : tangentSpace F x) : u + v + w = u + (v + w) := by
-  ext
-  obtain ⟨U, hU₁, hU₂⟩ := exists_fst_snd F (M := A × A) (N := A) (pair u v) w.val (by
-    rw [← sqZeroExtMap_fst (LinearMap.fst A A A), ← map_op_op_comp_apply, pair_fst, u.map_val,
-      w.map_val])
-  have h₁ : F.map (sqZeroExtMap (LinearMap.fst A A A ∘ₗ LinearMap.fst A (A × A) A)).op.op U =
-      u.val := by
-    rw [← map_sqZeroExtMap_apply, hU₁, pair_fst]
-  have h₂ : F.map (sqZeroExtMap (LinearMap.snd A A A ∘ₗ LinearMap.fst A (A × A) A)).op.op U =
-      v.val := by
-    rw [← map_sqZeroExtMap_apply, hU₁, pair_snd]
-  have hvw : (v + w).val = F.map (sqZeroExtMap (fold ∘ₗ LinearMap.prod
-      (LinearMap.snd A A A ∘ₗ LinearMap.fst A (A × A) A) (LinearMap.snd A (A × A) A))).op.op U := by
-    rw [← map_sqZeroExtMap_apply]
-    exact add_val_of_fst_snd _ (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, h₂])
-      (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hU₂])
-  rw [add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.prodMap fold LinearMap.id)).op.op U)
-      (by rw [map_sqZeroExtMap_apply, show LinearMap.fst A A A ∘ₗ fold.prodMap LinearMap.id =
-          fold ∘ₗ LinearMap.fst A (A × A) A by ext <;> simp, ← map_sqZeroExtMap_apply, hU₁,
-        add_val])
-      (by rw [map_sqZeroExtMap_apply, show LinearMap.snd A A A ∘ₗ fold.prodMap LinearMap.id =
-          LinearMap.snd A (A × A) A by ext <;> simp, hU₂]),
-    add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.prod
-        (LinearMap.fst A A A ∘ₗ LinearMap.fst A (A × A) A)
-        (fold ∘ₗ LinearMap.prod (LinearMap.snd A A A ∘ₗ LinearMap.fst A (A × A) A)
-          (LinearMap.snd A (A × A) A)))).op.op U)
-      (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, h₁])
-      (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hvw]),
-    map_sqZeroExtMap_apply, map_sqZeroExtMap_apply]
-  congr 3
-  ext <;> simp
-
-protected lemma smul_add' (a : A) (v w : tangentSpace F x) : a • (v + w) = a • v + a • w := by
-  ext
-  rw [add_val_of_fst_snd (F.map (sqZeroExtMap (a • LinearMap.id : A × A →ₗ[A] A × A)).op.op
-      (pair v w))
-      (by rw [map_sqZeroExtMap_apply, smul_val, ← pair_fst v w, map_sqZeroExtMap_apply]; rfl)
-      (by rw [map_sqZeroExtMap_apply, smul_val, ← pair_snd v w, map_sqZeroExtMap_apply]; rfl),
-    smul_val, add_val, map_sqZeroExtMap_apply, map_sqZeroExtMap_apply,
-    show fold ∘ₗ (a • LinearMap.id) = (a • LinearMap.id) ∘ₗ fold by ext <;> simp]
-
-protected lemma add_smul' (a b : A) (v : tangentSpace F x) : (a + b) • v = a • v + b • v := by
-  ext
-  rw [add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.prod (a • LinearMap.id)
-      (b • LinearMap.id) : A →ₗ[A] A × A)).op.op v.val)
-      (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod]; rfl)
-      (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod]; rfl),
-    smul_val, map_sqZeroExtMap_apply,
-    show fold ∘ₗ LinearMap.prod (a • LinearMap.id) (b • LinearMap.id) = (a + b) • LinearMap.id by
-      ext; simp]
 
 /-- The tangent space of an infinitesimally linear presheaf is an additive commutative monoid. -/
 noncomputable instance : AddCommMonoid (tangentSpace F x) where
-  add_assoc := tangentSpace.add_assoc'
-  zero_add := tangentSpace.zero_add'
-  add_zero v := (tangentSpace.add_comm' v 0).trans (tangentSpace.zero_add' v)
-  add_comm := tangentSpace.add_comm'
+  add_assoc u v w := by
+    -- Infinitesimal linearity for `M = A²` and `N = A` gives a point `U` of `F(A[ε₁, ε₂, ε₃])`
+    -- restricting to `pair u v` and to `w`. Both bracketings of `u + v + w` are restrictions
+    -- of `U`, along `(a, b, c) ↦ (a + b) + c` and `(a, b, c) ↦ a + (b + c)`.
+    ext
+    obtain ⟨U, hU₁, hU₂⟩ := IsInfinitesimallyLinear.exists_fst_snd (M := A × A) (N := A)
+      (pair u v) w.val (by
+        rw [← sqZeroExtMap_fst (LinearMap.fst A A A), ← map_op_op_comp_apply, pair_fst,
+          u.map_val, w.map_val])
+    -- the coordinates `a`, `b`, `c` of `A² × A` and the partial sums `a + b`, `b + c`
+    let a := LinearMap.fst A A A ∘ₗ LinearMap.fst A (A × A) A
+    let b := LinearMap.snd A A A ∘ₗ LinearMap.fst A (A × A) A
+    let c := LinearMap.snd A (A × A) A
+    have ha : F.map (sqZeroExtMap a).op.op U = u.val := by
+      rw [← map_sqZeroExtMap_apply, hU₁, pair_fst]
+    have hb : F.map (sqZeroExtMap b).op.op U = v.val := by
+      rw [← map_sqZeroExtMap_apply, hU₁, pair_snd]
+    have hab : (u + v).val =
+        F.map (sqZeroExtMap (sqZeroExtFold A ∘ₗ LinearMap.fst A (A × A) A)).op.op U := by
+      rw [← map_sqZeroExtMap_apply, hU₁, add_val]
+    have hbc : (v + w).val = F.map (sqZeroExtMap (sqZeroExtFold A ∘ₗ b.prod c)).op.op U := by
+      rw [← map_sqZeroExtMap_apply]
+      exact add_val_of_fst_snd _ (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, hb])
+        (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hU₂])
+    have hsum : sqZeroExtFold A ∘ₗ (sqZeroExtFold A ∘ₗ LinearMap.fst A (A × A) A).prod c =
+        sqZeroExtFold A ∘ₗ a.prod (sqZeroExtFold A ∘ₗ b.prod c) := by
+      ext <;> simp [a, b, c]
+    rw [add_val_of_fst_snd (F.map (sqZeroExtMap
+          ((sqZeroExtFold A ∘ₗ LinearMap.fst A (A × A) A).prod c)).op.op U)
+        (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, hab])
+        (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hU₂]),
+      add_val_of_fst_snd (F.map (sqZeroExtMap (a.prod (sqZeroExtFold A ∘ₗ b.prod c))).op.op U)
+        (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, ha])
+        (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hbc]),
+      map_sqZeroExtMap_apply, map_sqZeroExtMap_apply, hsum]
+  zero_add v := by
+    ext
+    have hinr : sqZeroExtFold A ∘ₗ LinearMap.inr A A A = LinearMap.id := by ext; simp
+    rw [add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.inr A A A)).op.op v.val)
+      (by rw [map_sqZeroExtMap_apply, LinearMap.fst_comp_inr, mapLinear_zero_val])
+      (by rw [map_sqZeroExtMap_apply, LinearMap.snd_comp_inr, mapLinear_id_val]),
+      map_sqZeroExtMap_apply, hinr, mapLinear_id_val]
+  add_zero v := by
+    ext
+    have hinl : sqZeroExtFold A ∘ₗ LinearMap.inl A A A = LinearMap.id := by ext; simp
+    rw [add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.inl A A A)).op.op v.val)
+      (by rw [map_sqZeroExtMap_apply, LinearMap.fst_comp_inl, mapLinear_id_val])
+      (by rw [map_sqZeroExtMap_apply, LinearMap.snd_comp_inl, mapLinear_zero_val]),
+      map_sqZeroExtMap_apply, hinl, mapLinear_id_val]
+  add_comm v w := by
+    ext
+    let swap : A × A →ₗ[A] A × A := LinearMap.prod (LinearMap.snd A A A) (LinearMap.fst A A A)
+    have hswap : sqZeroExtFold A ∘ₗ swap = sqZeroExtFold A := by ext <;> simp [swap, add_comm]
+    rw [add_val v w, add_val_of_fst_snd (F.map (sqZeroExtMap swap).op.op (pair v w))
+      (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, pair_snd])
+      (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, pair_fst]),
+      map_sqZeroExtMap_apply, hswap]
   nsmul := nsmulRec
 
 /-- The intrinsic `A`-module structure on the tangent space of an infinitesimally linear
 presheaf. -/
 noncomputable instance instModule : Module A (tangentSpace F x) where
-  one_smul := tangentSpace.one_smul'
-  mul_smul := tangentSpace.mul_smul'
-  smul_zero := tangentSpace.smul_zero'
-  smul_add := tangentSpace.smul_add'
-  add_smul := tangentSpace.add_smul'
-  zero_smul := tangentSpace.zero_smul'
+  one_smul v := by
+    ext
+    rw [smul_val, one_smul, mapLinear_id_val]
+  mul_smul a b v := by
+    ext
+    rw [smul_val, smul_val, smul_val, map_sqZeroExtMap_apply,
+      show (a • LinearMap.id) ∘ₗ (b • LinearMap.id) = (a * b) • (LinearMap.id : A →ₗ[A] A) by
+        ext; simp]
+  smul_zero a := by
+    ext
+    rw [smul_val, zero_val, map_op_op_comp_apply, sqZeroExtInl_map]
+  smul_add a v w := by
+    ext
+    have hfst : LinearMap.fst A A A ∘ₗ (a • LinearMap.id) =
+        (a • LinearMap.id) ∘ₗ LinearMap.fst A A A := by
+      ext <;> simp
+    have hsnd : LinearMap.snd A A A ∘ₗ (a • LinearMap.id) =
+        (a • LinearMap.id) ∘ₗ LinearMap.snd A A A := by
+      ext <;> simp
+    have hfold : sqZeroExtFold A ∘ₗ (a • LinearMap.id) =
+        (a • LinearMap.id) ∘ₗ sqZeroExtFold A := by
+      ext <;> simp
+    rw [add_val_of_fst_snd (F.map (sqZeroExtMap (a • LinearMap.id : A × A →ₗ[A] A × A)).op.op
+        (pair v w))
+        (by rw [map_sqZeroExtMap_apply, hfst, ← map_sqZeroExtMap_apply, pair_fst, smul_val])
+        (by rw [map_sqZeroExtMap_apply, hsnd, ← map_sqZeroExtMap_apply, pair_snd, smul_val]),
+      smul_val, add_val, map_sqZeroExtMap_apply, map_sqZeroExtMap_apply, hfold]
+  add_smul a b v := by
+    ext
+    have hab : sqZeroExtFold A ∘ₗ LinearMap.prod (a • LinearMap.id) (b • LinearMap.id) =
+        (a + b) • LinearMap.id := by
+      ext; simp
+    rw [add_val_of_fst_snd (F.map (sqZeroExtMap (LinearMap.prod (a • LinearMap.id)
+        (b • LinearMap.id) : A →ₗ[A] A × A)).op.op v.val)
+        (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, smul_val])
+        (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, smul_val]),
+      smul_val, map_sqZeroExtMap_apply, hab]
+  zero_smul v := by
+    ext
+    rw [smul_val, zero_smul, mapLinear_zero_val]
 
 /-- The tangent space of an infinitesimally linear presheaf is an additive commutative group,
 with negation `v ↦ (-1) • v`. -/
@@ -411,15 +353,16 @@ lemma tangentMap_add (α : F ⟶ G) (x : F.obj (op (op A))) (v w : tangentSpace 
   ext
   rw [tangentMap_val, tangentSpace.add_val, NatTrans.naturality_apply,
     tangentSpace.add_val_of_fst_snd (α.app _ (tangentSpace.pair v w))
-      (by rw [← NatTrans.naturality_apply, tangentSpace.pair_fst]; rfl)
-      (by rw [← NatTrans.naturality_apply, tangentSpace.pair_snd]; rfl)]
+      (by rw [← NatTrans.naturality_apply, tangentSpace.pair_fst, tangentMap_val])
+      (by rw [← NatTrans.naturality_apply, tangentSpace.pair_snd, tangentMap_val])]
 
 omit [IsInfinitesimallyLinear F] [IsInfinitesimallyLinear G] in
 /-- The differential of a natural transformation commutes with the scalar action. -/
 lemma tangentMap_smul (α : F ⟶ G) (x : F.obj (op (op A))) (a : A) (v : tangentSpace F x) :
     tangentMap α x (a • v) = a • tangentMap α x v := by
   ext
-  exact NatTrans.naturality_apply α _ v.val
+  rw [tangentMap_val, tangentSpace.smul_val, tangentSpace.smul_val, tangentMap_val,
+    NatTrans.naturality_apply]
 
 /-- The differential of a natural transformation of infinitesimally linear presheaves is
 `A`-linear. -/
@@ -433,7 +376,7 @@ noncomputable def tangentMapLinear (α : F ⟶ G) (x : F.obj (op (op A))) :
 @[simp]
 lemma tangentMapLinear_apply (α : F ⟶ G) (x : F.obj (op (op A))) (v : tangentSpace F x) :
     tangentMapLinear α x v = tangentMap α x v :=
-  rfl
+  (rfl)
 
 end tangentMap
 
@@ -451,13 +394,14 @@ instance isInfinitesimallyLinear_yoneda : IsInfinitesimallyLinear (yoneda.obj (o
     · refine Quiver.Hom.unop_inj (CommAlgCat.hom_ext (AlgHom.ext fun b ↦ ?_))
       have e₁ := congrArg (fun φ : op (sqZeroExt A M) ⟶ op B ↦ φ.unop.hom b) h₁
       have e₂ := congrArg (fun φ : op (sqZeroExt A N) ⟶ op B ↦ φ.unop.hom b) h₂
-      simp only [yoneda_obj_map, Quiver.Hom.unop_op] at e₁ e₂
+      simp only [yoneda_map_op_op_unop, CommAlgCat.hom_comp, AlgHom.comp_apply] at e₁ e₂
       refine TrivSqZeroExt.ext ?_ (Prod.ext ?_ ?_)
       · simpa using congrArg fst e₁
       · simpa using congrArg snd e₁
       · simpa using congrArg snd e₂
     · have hfst (b : B) : fst (ψ₂.unop.hom b) = fst (ψ₁.unop.hom b) := by
-        simpa using congrArg (fun φ : op A ⟶ op B ↦ φ.unop.hom b) h.symm
+        simpa [yoneda_map_op_op_unop] using
+          congrArg (fun φ : op A ⟶ op B ↦ φ.unop.hom b) h.symm
       let φ : B →ₐ[R] TrivSqZeroExt A (M × N) :=
         { toFun b := inl (fst (ψ₁.unop.hom b)) + inr (snd (ψ₁.unop.hom b), snd (ψ₂.unop.hom b))
           map_one' := by ext <;> simp
@@ -483,7 +427,7 @@ lemma tangentSpaceCorepresentableEquiv_add (x : (yoneda.obj (op B)).obj (op (op 
     (tangentSpace.pair_fst v w)
   have e₂ := congrArg (fun φ : op (sqZeroExt A A) ⟶ op B ↦ snd (φ.unop.hom b))
     (tangentSpace.pair_snd v w)
-  simp only [yoneda_obj_map, Quiver.Hom.unop_op] at e₁ e₂
+  simp only [yoneda_map_op_op_unop, CommAlgCat.hom_comp, AlgHom.comp_apply] at e₁ e₂
   simp [tangentSpace.add_val, ← e₁, ← e₂]
 
 /-- The derivation of `a • v` is `a` times the derivation of `v`. -/
@@ -497,7 +441,7 @@ lemma tangentSpaceCorepresentableEquiv_smul (x : (yoneda.obj (op B)).obj (op (op
 /-- **The two module structures agree on representables.** For the intrinsic `A`-module
 structure on the tangent space of the infinitesimally linear functor `h_B`, the equivalence
 `tangentSpaceCorepresentableEquiv` with `Derivation R B A` is `A`-linear. -/
-noncomputable def tangentSpaceCorepresentableLinearEquiv'
+noncomputable def tangentSpaceCorepresentableLinearEquivIntrinsic
     (x : (yoneda.obj (op B)).obj (op (op A))) :
     letI := corepresentablePointAlgebra x
     tangentSpace (yoneda.obj (op B)) x ≃ₗ[A] Derivation R B A :=
@@ -506,22 +450,45 @@ noncomputable def tangentSpaceCorepresentableLinearEquiv'
     map_add' := tangentSpaceCorepresentableEquiv_add x
     map_smul' := tangentSpaceCorepresentableEquiv_smul x }
 
+@[simp]
+lemma tangentSpaceCorepresentableLinearEquivIntrinsic_apply
+    (x : (yoneda.obj (op B)).obj (op (op A))) (v : tangentSpace (yoneda.obj (op B)) x) :
+    tangentSpaceCorepresentableLinearEquivIntrinsic x v = tangentSpaceCorepresentableEquiv x v :=
+  (rfl)
+
+/-- For the intrinsic `A`-module structure, the tangent space of `h_B` at `x` is `A`-linearly
+equivalent to `Ω[B⁄R] →ₗ[B] A`. -/
+noncomputable def tangentSpaceCorepresentableLinearEquivKaehlerIntrinsic
+    (x : (yoneda.obj (op B)).obj (op (op A))) :
+    letI := corepresentablePointAlgebra x
+    tangentSpace (yoneda.obj (op B)) x ≃ₗ[A] (Ω[B⁄R] →ₗ[B] A) :=
+  letI := corepresentablePointAlgebra x
+  (tangentSpaceCorepresentableLinearEquivIntrinsic x).trans
+    (corepresentableDerivationLinearEquivKaehler x)
+
+@[simp]
+lemma tangentSpaceCorepresentableLinearEquivKaehlerIntrinsic_apply
+    (x : (yoneda.obj (op B)).obj (op (op A))) (v : tangentSpace (yoneda.obj (op B)) x) :
+    tangentSpaceCorepresentableLinearEquivKaehlerIntrinsic x v =
+      corepresentableDerivationLinearEquivKaehler x (tangentSpaceCorepresentableEquiv x v) :=
+  (rfl)
+
 /-- The additive structure transported from derivations is the intrinsic one. -/
 lemma tangentSpaceCorepresentableAddCommGroup_eq (x : (yoneda.obj (op B)).obj (op (op A))) :
     tangentSpaceCorepresentableAddCommGroup x =
       (inferInstance : AddCommGroup (tangentSpace (yoneda.obj (op B)) x)) := by
   refine AddCommGroup.ext (funext₂ fun v w ↦ ?_)
   apply (tangentSpaceCorepresentableEquiv x).injective
-  rw [tangentSpaceCorepresentableEquiv_add]
-  exact Equiv.apply_symm_apply _ _
+  rw [Equiv.add_def, Equiv.apply_symm_apply, tangentSpaceCorepresentableEquiv_add]
 
 /-- The scalar action transported from derivations is the intrinsic one. -/
 lemma tangentSpaceCorepresentableModule_smul_eq (x : (yoneda.obj (op B)).obj (op (op A)))
     (a : A) (v : tangentSpace (yoneda.obj (op B)) x) :
     (tangentSpaceCorepresentableModule x).toSMul.smul a v = a • v :=
   (tangentSpaceCorepresentableEquiv x).injective <| by
-    rw [tangentSpaceCorepresentableEquiv_smul]
-    exact Equiv.apply_symm_apply _ _
+    rw [show (tangentSpaceCorepresentableModule x).toSMul.smul a v =
+        (tangentSpaceCorepresentableEquiv x).symm (a • tangentSpaceCorepresentableEquiv x v) from
+      Equiv.smul_def _ _ _, Equiv.apply_symm_apply, tangentSpaceCorepresentableEquiv_smul]
 
 end Corepresentable
 

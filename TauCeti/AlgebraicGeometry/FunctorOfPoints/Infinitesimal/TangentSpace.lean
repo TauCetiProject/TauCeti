@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -16,11 +16,13 @@ public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 For a presheaf `F : (CommAlgCat R)ᵒᵖᵒᵖ ⥤ Type u` on the algebraic affine site, an
 `R`-algebra `A` and a point `x : F(A)`, the tangent space of `F` at `x` is the fibre over `x` of
 the map `F(A[ε]) → F(A)` induced by the projection `π_A : A[ε] → A`, `ε ↦ 0`. Here `A[ε]` is
-Mathlib's `DualNumber A` and `π_A` is `TrivSqZeroExt.fstHom`.
+Mathlib's `DualNumber A` and `π_A` is `TrivSqZeroExt.fstHom`, packaged in `CommAlgCat R` as
+`TauCeti.CommAlgCat.sqZeroExtFst A A`.
 
 ## Main declarations
 
-* `TauCeti.FunctorOfPoints.tangentSpace F x`: the tangent space of `F` at `x`.
+* `TauCeti.FunctorOfPoints.tangentSpace F x`: the tangent space of `F` at `x`, with the
+  constructor `tangentSpace.mk` and the underlying point `tangentSpace.val`.
 * `TauCeti.FunctorOfPoints.tangentMap α x`: the differential of a natural transformation
   `α : F ⟶ G` at `x`, with `tangentMap_id` and `tangentMap_comp`.
 * `TauCeti.FunctorOfPoints.tangentSpaceCorepresentableEquiv`: for the affine functor
@@ -41,9 +43,9 @@ and it is compared with this one on representable functors.
 * M. Demazure and P. Gabriel, *Groupes algébriques*, Tome I, Chapitre II, §4.
 -/
 
-@[expose] public section
+public section
 
-open CategoryTheory Opposite TrivSqZeroExt
+open CategoryTheory Opposite TrivSqZeroExt TauCeti.CommAlgCat
 
 namespace TauCeti.FunctorOfPoints
 
@@ -51,28 +53,38 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
-/-- The projection `π_A : A[ε] → A`, `ε ↦ 0`, as a morphism of `CommAlgCat R`. This is
-Mathlib's `TrivSqZeroExt.fstHom` on `DualNumber A`. -/
-abbrev dualNumberFst (A : CommAlgCat.{u} R) : CommAlgCat.of R (DualNumber A) ⟶ A :=
-  CommAlgCat.ofHom (fstHom R A A)
-
 /-- The tangent space of a presheaf `F` on the algebraic affine site at a point `x : F(A)`:
-the elements of `F(A[ε])` lying over `x` along `π_A : A[ε] → A`. -/
-def tangentSpace (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) {A : CommAlgCat.{u} R}
+the elements of `F(A[ε])` lying over `x` along `π_A : A[ε] → A`, which is
+`TauCeti.CommAlgCat.sqZeroExtFst A A`, that is, `TrivSqZeroExt.fstHom` on `DualNumber A`. -/
+@[expose] def tangentSpace (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) {A : CommAlgCat.{u} R}
     (x : F.obj (op (op A))) : Type u :=
-  {v : F.obj (op (op (CommAlgCat.of R (DualNumber A)))) // F.map (dualNumberFst A).op.op v = x}
+  {v : F.obj (op (op (CommAlgCat.of R (DualNumber A)))) // F.map (sqZeroExtFst A A).op.op v = x}
 
 namespace tangentSpace
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {A : CommAlgCat.{u} R} {x : F.obj (op (op A))}
 
+/-- The tangent vector given by a point of `F(A[ε])` lying over `x`. -/
+@[expose] def mk (v : F.obj (op (op (sqZeroExt A A)))) (h : F.map (sqZeroExtFst A A).op.op v = x) :
+    tangentSpace F x :=
+  ⟨v, h⟩
+
 /-- The underlying point of `F(A[ε])` of a tangent vector. -/
-abbrev val (v : tangentSpace F x) : F.obj (op (op (CommAlgCat.of R (DualNumber A)))) :=
+@[expose] def val (v : tangentSpace F x) : F.obj (op (op (sqZeroExt A A))) :=
   Subtype.val v
 
 /-- A tangent vector lies over its base point. -/
-lemma map_val (v : tangentSpace F x) : F.map (dualNumberFst A).op.op v.val = x :=
+lemma map_val (v : tangentSpace F x) : F.map (sqZeroExtFst A A).op.op v.val = x :=
   Subtype.property v
+
+@[simp]
+lemma mk_val (v : F.obj (op (op (sqZeroExt A A)))) (h : F.map (sqZeroExtFst A A).op.op v = x) :
+    (mk v h).val = v :=
+  (rfl)
+
+@[simp]
+lemma mk_val_map_val (v : tangentSpace F x) : mk v.val v.map_val = v :=
+  (rfl)
 
 @[ext]
 lemma ext {v w : tangentSpace F x} (h : v.val = w.val) : v = w :=
@@ -88,23 +100,24 @@ variable {F G H : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {A : CommAlgCat.{u}
 at `A[ε]`. -/
 def tangentMap (α : F ⟶ G) (x : F.obj (op (op A))) :
     tangentSpace F x → tangentSpace G (α.app _ x) :=
-  fun v ↦ ⟨α.app _ v.val, by rw [← NatTrans.naturality_apply, v.map_val]⟩
+  fun v ↦ .mk (α.app _ v.val) (by rw [← NatTrans.naturality_apply, v.map_val])
 
 @[simp]
 lemma tangentMap_val (α : F ⟶ G) (x : F.obj (op (op A))) (v : tangentSpace F x) :
     (tangentMap α x v).val = α.app _ v.val :=
-  rfl
+  (rfl)
 
 /-- The differential of the identity is the identity. -/
 @[simp]
 lemma tangentMap_id (x : F.obj (op (op A))) (v : tangentSpace F x) :
     tangentMap (𝟙 F) x v = v :=
-  rfl
+  (rfl)
 
 /-- The differential of a composite is the composite of the differentials. -/
+@[simp]
 lemma tangentMap_comp (α : F ⟶ G) (β : G ⟶ H) (x : F.obj (op (op A))) (v : tangentSpace F x) :
     tangentMap (α ≫ β) x v = tangentMap β (α.app _ x) (tangentMap α x v) :=
-  rfl
+  (rfl)
 
 end tangentMap
 
@@ -116,13 +129,21 @@ variable {B A : CommAlgCat.{u} R}
 abbrev corepresentablePoint (x : (yoneda.obj (op B)).obj (op (op A))) : B →ₐ[R] A :=
   x.unop.hom
 
+/-- The action of an algebra map `f` on points of `h_B` is postcomposition with `f`. -/
+@[simp]
+lemma yoneda_map_op_op_unop {X Y : CommAlgCat.{u} R} (f : X ⟶ Y)
+    (ψ : (yoneda.obj (op B)).obj (op (op X))) :
+    ((yoneda.obj (op B)).map f.op.op ψ).unop = ψ.unop ≫ f :=
+  (rfl)
+
 /-- The tangent vectors at `x` of the affine functor `h_B` are the `R`-algebra maps
 `B → A[ε]` lifting `x` along `π_A`. -/
 def tangentSpaceCorepresentableEquivLift (x : (yoneda.obj (op B)).obj (op (op A))) :
     tangentSpace (yoneda.obj (op B)) x ≃
       {ψ : B →ₐ[R] DualNumber A // (fstHom R A A).comp ψ = corepresentablePoint x} where
   toFun v := ⟨v.val.unop.hom, congrArg (fun y : op A ⟶ op B ↦ y.unop.hom) v.map_val⟩
-  invFun ψ := ⟨(CommAlgCat.ofHom ψ.val).op, Quiver.Hom.unop_inj (CommAlgCat.hom_ext ψ.property)⟩
+  invFun ψ := .mk (CommAlgCat.ofHom ψ.val).op
+    (Quiver.Hom.unop_inj (CommAlgCat.hom_ext ψ.property))
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -130,7 +151,7 @@ def tangentSpaceCorepresentableEquivLift (x : (yoneda.obj (op B)).obj (op (op A)
 lemma tangentSpaceCorepresentableEquivLift_apply (x : (yoneda.obj (op B)).obj (op (op A)))
     (v : tangentSpace (yoneda.obj (op B)) x) :
     (tangentSpaceCorepresentableEquivLift x v).val = v.val.unop.hom :=
-  rfl
+  (rfl)
 
 /-- The `B`-algebra structure on `A` through the point `x : B →ₐ[R] A`. Not an instance: it
 depends on the point. -/
@@ -176,6 +197,28 @@ lemma tangentSpaceCorepresentableEquiv_symm_apply (x : (yoneda.obj (op B)).obj (
   · rw [snd_add, snd_inl, snd_inr, zero_add]
     exact derivationToTrivSqZeroExtEquivLift_apply_snd (B := A) d b
 
+/-- The universal property of Kähler differentials, `A`-linearly: for `A` a `B`-algebra through
+the point `x`, derivations `B → A` are `B`-linear maps `Ω[B⁄R] → A`. -/
+noncomputable def corepresentableDerivationLinearEquivKaehler
+    (x : (yoneda.obj (op B)).obj (op (op A))) :
+    letI := corepresentablePointAlgebra x
+    Derivation R B A ≃ₗ[A] (Ω[B⁄R] →ₗ[B] A) :=
+  letI := corepresentablePointAlgebra x
+  haveI := corepresentablePoint_isScalarTower x
+  { (KaehlerDifferential.linearMapEquivDerivation R B).symm with
+    map_smul' a d := (KaehlerDifferential.linearMapEquivDerivation R B).injective <| by
+      ext b
+      simp }
+
+@[simp]
+lemma corepresentableDerivationLinearEquivKaehler_apply_D
+    (x : (yoneda.obj (op B)).obj (op (op A)))
+    (d : letI := corepresentablePointAlgebra x; Derivation R B A) (b : B) :
+    corepresentableDerivationLinearEquivKaehler x d (KaehlerDifferential.D R B b) = d b := by
+  let := corepresentablePointAlgebra x
+  have := corepresentablePoint_isScalarTower x
+  exact Derivation.liftKaehlerDifferential_comp_D _ b
+
 /-- The tangent space of `h_B` at `x : B →ₐ[R] A` is `Ω[B⁄R] →ₗ[B] A`, by the universal
 property of Kähler differentials. -/
 noncomputable def tangentSpaceCorepresentableEquivKaehler
@@ -183,9 +226,16 @@ noncomputable def tangentSpaceCorepresentableEquivKaehler
     letI := corepresentablePointAlgebra x
     tangentSpace (yoneda.obj (op B)) x ≃ (Ω[B⁄R] →ₗ[B] A) :=
   letI := corepresentablePointAlgebra x
-  haveI := corepresentablePoint_isScalarTower x
   (tangentSpaceCorepresentableEquiv x).trans
-    (KaehlerDifferential.linearMapEquivDerivation R B).toEquiv.symm
+    (corepresentableDerivationLinearEquivKaehler x).toEquiv
+
+@[simp]
+lemma tangentSpaceCorepresentableEquivKaehler_apply_D
+    (x : (yoneda.obj (op B)).obj (op (op A))) (v : tangentSpace (yoneda.obj (op B)) x) (b : B) :
+    tangentSpaceCorepresentableEquivKaehler x v (KaehlerDifferential.D R B b) =
+      snd (v.val.unop.hom b) :=
+  (corepresentableDerivationLinearEquivKaehler_apply_D x _ b).trans
+    (tangentSpaceCorepresentableEquiv_apply x v b)
 
 /-- The additive group structure on the tangent space of the affine functor `h_B` at `x`,
 transported from `Derivation R B A` along `tangentSpaceCorepresentableEquiv`. -/
@@ -216,6 +266,12 @@ noncomputable def tangentSpaceCorepresentableLinearEquiv
   letI := tangentSpaceCorepresentableAddCommGroup x
   (tangentSpaceCorepresentableEquiv x).addEquiv.linearEquiv A
 
+@[simp]
+lemma tangentSpaceCorepresentableLinearEquiv_apply (x : (yoneda.obj (op B)).obj (op (op A)))
+    (v : tangentSpace (yoneda.obj (op B)) x) :
+    tangentSpaceCorepresentableLinearEquiv x v = tangentSpaceCorepresentableEquiv x v :=
+  (rfl)
+
 /-- The tangent space of `h_B` at `x` is `A`-linearly equivalent to `Ω[B⁄R] →ₗ[B] A`, for the
 transported module structure `tangentSpaceCorepresentableModule`. -/
 noncomputable def tangentSpaceCorepresentableLinearEquivKaehler
@@ -225,24 +281,16 @@ noncomputable def tangentSpaceCorepresentableLinearEquivKaehler
     letI := tangentSpaceCorepresentableModule x
     tangentSpace (yoneda.obj (op B)) x ≃ₗ[A] (Ω[B⁄R] →ₗ[B] A) :=
   letI := corepresentablePointAlgebra x
-  haveI := corepresentablePoint_isScalarTower x
   letI := tangentSpaceCorepresentableAddCommGroup x
   letI := tangentSpaceCorepresentableModule x
-  (tangentSpaceCorepresentableLinearEquiv x).trans
-    { (KaehlerDifferential.linearMapEquivDerivation R B).symm with
-      map_smul' a d := (KaehlerDifferential.linearMapEquivDerivation R B).injective <| by
-        ext b
-        simp }
+  (tangentSpaceCorepresentableLinearEquiv x).trans (corepresentableDerivationLinearEquivKaehler x)
 
 @[simp]
-lemma tangentSpaceCorepresentableLinearEquivKaehler_apply_D
-    (x : (yoneda.obj (op B)).obj (op (op A))) (v : tangentSpace (yoneda.obj (op B)) x) (b : B) :
-    tangentSpaceCorepresentableLinearEquivKaehler x v (KaehlerDifferential.D R B b) =
-      snd (v.val.unop.hom b) := by
-  let := corepresentablePointAlgebra x
-  have := corepresentablePoint_isScalarTower x
-  exact (Derivation.liftKaehlerDifferential_comp_D _ b).trans
-    (tangentSpaceCorepresentableEquiv_apply x v b)
+lemma tangentSpaceCorepresentableLinearEquivKaehler_apply
+    (x : (yoneda.obj (op B)).obj (op (op A))) (v : tangentSpace (yoneda.obj (op B)) x) :
+    tangentSpaceCorepresentableLinearEquivKaehler x v =
+      tangentSpaceCorepresentableEquivKaehler x v :=
+  (rfl)
 
 end Corepresentable
 
