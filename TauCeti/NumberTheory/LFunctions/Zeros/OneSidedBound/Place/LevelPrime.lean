@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -89,6 +90,12 @@ theorem absNorm_eq_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
   let : NeZero D.N := ⟨D.prime_N.ne_zero⟩
   rw [Ideal.absNorm_eq_natCard, ← Nat.card_congr (D.levelPrimeResidueEquiv ⟨w, hw⟩).toEquiv,
     Nat.card_eq_fintype_card, ZMod.card]
+
+/-- The rational level prime is a uniformizer in each completion above it. -/
+theorem valued_levelPrime_eq_exp_neg_one (w : HeightOneSpectrum (𝓞 E))
+    [w.asIdeal.LiesOver (span {(D.N : ℤ)})] :
+    Valued.v (D.N : w.adicCompletion E) = WithZero.exp (-1) :=
+  w.valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank D.ncard_primesOver_levelPrime
 
 /-- There is one place of the level factor for every infinite place of the host, in
 cardinality. In particular the number of scalar ramification tests is the number of
