@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.Ring.Rat
 public import Mathlib.Order.Monotone.Defs
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Order.Monotone.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -23,8 +24,9 @@ This file records its cast to a characteristic-zero division ring as the corresp
 (`TauCeti.cast_harmonic_eq_sum_range`), so that users need not unfold the definition, and as the
 sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`).
 
-The harmonic numbers increase (`TauCeti.harmonic_mono`), and `H_a - H_b` is at least
-`(a - b) / a` (`TauCeti.natCast_sub_le_mul_harmonic_sub`).
+The harmonic numbers increase (`TauCeti.harmonic_monotone`), and
+`a - b ≤ a * (H_a - H_b)` for all natural `a` and `b`, that is, `H_a - H_b ≥ (a - b) / a` for
+`a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`).
 -/
 
 public section
@@ -51,7 +53,7 @@ theorem cast_harmonic_eq_sum_Ioc {K : Type*} [DivisionRing K] [CharZero K] (n : 
       Finset.sum_Ioc_succ_top n.zero_le, ih]
 
 /-- The harmonic numbers increase. -/
-theorem harmonic_mono : Monotone harmonic :=
+theorem harmonic_monotone : Monotone harmonic :=
   monotone_nat_of_le_succ fun n ↦ by
     rw [harmonic_succ]
     exact le_add_of_nonneg_right (by positivity)
@@ -64,10 +66,10 @@ theorem natCast_sub_le_mul_harmonic_sub (a b : ℕ) :
   · induction a, hba using Nat.le_induction with
     | base => simp
     | succ a hba ih =>
-      have h := sub_nonneg.2 (harmonic_mono hba)
-      have hinv : ((a + 1 : ℕ) : ℚ) * ((a + 1 : ℕ) : ℚ)⁻¹ = 1 := mul_inv_cancel₀ (by positivity)
-      rw [harmonic_succ, add_sub_right_comm, mul_add, hinv]
+      have h := sub_nonneg.2 (harmonic_monotone hba)
+      rw [harmonic_succ]
       push_cast
+      field_simp
       linarith
   · induction b, hab using Nat.le_induction with
     | base => simp

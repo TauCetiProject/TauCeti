@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Harmonic.Defs
-public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.SetFamily.FractionalCover
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.List
@@ -58,6 +57,10 @@ for fractional covers then gives the bound.
 
 * D. P. Williamson and D. B. Shmoys, *The Design of Approximation Algorithms*, Cambridge
   University Press, 2011, §1.6, Theorems 1.11 and 1.12, pp. 25 to 26.
+* D. S. Johnson, *Approximation algorithms for combinatorial problems*, J. Comput. System Sci.
+  9 (1974), 256-278.
+* L. Lovász, *On the ratio of optimal integral and fractional covers*, Discrete Math. 13 (1975),
+  383-390.
 * V. Chvátal, *A greedy heuristic for the set-covering problem*, Math. Oper. Res. 4 (1979),
   233-235.
 -/
@@ -87,10 +90,19 @@ theorem gain_nil : gain S [] j = #(S j) := by
 theorem gain_le_card : gain S l j ≤ #(S j) :=
   card_filter_le _ _
 
+/-- The gain of `j` after `l` is zero exactly when the entries of `l` cover every element of
+`S j`. -/
+theorem gain_eq_zero_iff : gain S l j = 0 ↔ ∀ e ∈ S j, ∃ i ∈ l, e ∈ S i := by
+  simp [gain_def, filter_eq_empty_iff]
+
+/-- The gain of `j` after `l` is positive exactly when some element of `S j` is covered by no
+entry of `l`. -/
+theorem gain_pos_iff : 0 < gain S l j ↔ ∃ e ∈ S j, ∀ i ∈ l, e ∉ S i := by
+  simpa [Nat.pos_iff_ne_zero] using gain_eq_zero_iff.not
+
 /-- The gain of an entry of `l` after `l` is zero. -/
-theorem gain_eq_zero_of_mem (hj : j ∈ l) : gain S l j = 0 := by
-  rw [gain_def, card_eq_zero, filter_eq_empty_iff]
-  exact fun e he h ↦ h j hj he
+theorem gain_eq_zero_of_mem (hj : j ∈ l) : gain S l j = 0 :=
+  gain_eq_zero_iff.2 fun _ he ↦ ⟨j, hj, he⟩
 
 /-- Appending `i` to `l` lowers the gain of `j` by the number of elements of `S j` that `i`
 covers anew after `l`. -/
@@ -154,8 +166,8 @@ theorem IsGreedy.nodup (hl : IsGreedy c S l) : l.Nodup := by
   | nil => exact List.nodup_nil
   | append_singleton l i ih =>
     obtain ⟨hl, hi, -⟩ := isGreedy_append_singleton_iff.1 hl
-    exact List.nodup_append.2 ⟨ih hl, List.nodup_singleton i,
-      by simpa using fun a ha (hai : a = i) ↦ (gain_eq_zero_of_mem (hai ▸ ha)).not_gt hi⟩
+    rw [← List.concat_eq_append, List.nodup_concat]
+    exact ⟨fun h ↦ (gain_eq_zero_of_mem h).not_gt hi, ih hl⟩
 
 /-- The price of the elements newly covered at a greedy step, compared with the cost of the set
 `S j`. If the entry has cost `a` and gain `g`, and `S j` loses `r - r'` of its `r` uncovered
@@ -164,7 +176,8 @@ elements at this step, then the greedy rule `a * r ≤ b * g` bounds their total
 private theorem natCast_sub_mul_div_le_mul_harmonic_sub {g r r' : ℕ} {a b : ℝ} (hb : 0 ≤ b)
     (hab : a * r ≤ b * g) (hr : r' ≤ r) :
     ((r : ℝ) - r') * (a / g) ≤ b * (harmonic r - harmonic r') := by
-  have hH0 : (0 : ℝ) ≤ harmonic r - harmonic r' := by exact_mod_cast sub_nonneg.2 (harmonic_mono hr)
+  have hH0 : (0 : ℝ) ≤ harmonic r - harmonic r' := by
+    exact_mod_cast sub_nonneg.2 (harmonic_monotone hr)
   rcases hr.eq_or_lt with rfl | hlt
   · simp
   rcases Nat.eq_zero_or_pos g with rfl | hg
@@ -206,16 +219,14 @@ theorem IsGreedy.exists_price [Fintype ι] (hc : ∀ j, 0 ≤ c j) (hl : IsGreed
     · have hU : univ.biUnion S ∩ N = N :=
         inter_eq_right.2 (hNi.trans (subset_biUnion_of_mem S (mem_univ i)))
       have hg : (gain S l i : ℝ) ≠ 0 := by exact_mod_cast hi.ne'
-      rw [sum_add_distrib, hysum, sum_ite_mem, hU, sum_const, hNcard, nsmul_eq_mul,
-        mul_div_cancel₀ _ hg]
-      simp
+      simp [sum_add_distrib, hysum, sum_ite_mem, hU, hNcard, mul_div_cancel₀ _ hg]
     · -- `S j` loses the elements of `S j ∩ N` at this step.
       have hjN : S j ∩ N = {e ∈ S j | (∀ k ∈ l, e ∉ S k) ∧ e ∈ S i} := by
         ext e
         simp [hN, and_comm]
       have hgain : (#(S j ∩ N) : ℝ) = gain S l j - gain S (l ++ [i]) j := by
         rw [hjN, ← gain_append_singleton_add_card (i := i), Nat.cast_add, add_sub_cancel_left]
-      rw [sum_add_distrib, sum_ite_mem, sum_const, nsmul_eq_mul, hgain]
+      simp [sum_add_distrib, sum_ite_mem, hgain]
       have hstep := natCast_sub_mul_div_le_mul_harmonic_sub (hc j) (hmin j)
         (gain_append_singleton_le (i := i))
       linarith [hyS j]
@@ -229,9 +240,9 @@ theorem IsGreedy.sum_cost_le_harmonic_mul [Fintype ι] (hc : ∀ j, 0 ≤ c j) {
   rw [← hysum, mul_sum]
   refine (hx.sum_le_sum_mul (c := fun j ↦ harmonic d * c j) (fun e _ ↦ hy0 e)
     fun j ↦ (hyS j).trans ?_).trans_eq (sum_congr rfl fun j _ ↦ mul_assoc _ _ _)
-  have hH : (harmonic #(S j) : ℝ) ≤ harmonic d := by exact_mod_cast harmonic_mono (hd j)
+  have hH : (harmonic #(S j) : ℝ) ≤ harmonic d := by exact_mod_cast harmonic_monotone (hd j)
   have hH0 : (0 : ℝ) ≤ harmonic (gain S l j) := by
-    exact_mod_cast harmonic_mono (Nat.zero_le (gain S l j))
+    exact_mod_cast harmonic_monotone (Nat.zero_le (gain S l j))
   nlinarith [hc j]
 
 /-- The harmonic bound against covers. For nonnegative costs and sets with at most `d`
