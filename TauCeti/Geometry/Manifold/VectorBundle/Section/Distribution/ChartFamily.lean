@@ -59,7 +59,8 @@ where the cutoffs are `1`.
 
 * `TauCeti.chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM`: the change of chart for test
   densities.
-* `TauCeti.scalarDensityChart`, `TauCeti.chartDensityCLM`: the preferred chart at a point, and the
+* `TauCeti.scalarDensityChart`, `TauCeti.chartDensityCLM`: the preferred chart at a point, which
+  sends the point into its target (`TauCeti.extChartAt_mem_scalarDensityChart_target`), and the
   test density `φ |dc_α|` of a test function on its target, with
   `TauCeti.chartDensityCLM_eq_chartDensityCLM_pushforwardCLM` (change of chart) and
   `TauCeti.exists_chartDensityCLM_eq` (test densities supported in a chart come from the chart).
@@ -222,6 +223,12 @@ theorem mapsTo_scalarDensityChart_symm_trans (α β : M) :
       ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).source
       (⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ : Opens E) :=
   fun _ hy ↦ (((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).map_source hy).1
+
+/-- The preferred chart at `α` sends `α` into its target, where it is the extended chart at `α`. -/
+theorem extChartAt_mem_scalarDensityChart_target (α : M) :
+    extChartAt I α α ∈ (scalarDensityChart I α).target := by
+  have hα := (scalarDensityChart I α).map_source (mem_baseSetChart_source _ α)
+  rwa [coe_baseSetChart] at hα
 
 /-! ### Test densities supported in a preferred chart -/
 

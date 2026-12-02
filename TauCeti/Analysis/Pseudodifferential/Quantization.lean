@@ -148,6 +148,13 @@ theorem quantizeSchwartzValue_def (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)
     quantizeSchwartzValue a u x = ∫ ζ, 𝐞 ⟪ζ, x⟫ • a (x, (2 * π) • ζ) (𝓕 u ζ) :=
   (rfl)
 
+/-- Into a space which is not complete, `quantizeSchwartzValue` vanishes because the Bochner
+integral defining it is `0`. -/
+theorem quantizeSchwartzValue_of_not_completeSpace (hW : ¬CompleteSpace W)
+    (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) :
+    quantizeSchwartzValue a u = 0 :=
+  funext fun x ↦ by simp [quantizeSchwartzValue_def, integral_of_not_completeSpace hW]
+
 /-- The quantization at `x` only depends on the frequency slice `ξ ↦ a (x, ξ)` of the coefficient
 at `x`. -/
 theorem quantizeSchwartzValue_congr_left {a b : E × E → V →L[ℂ] W} {x : E}
