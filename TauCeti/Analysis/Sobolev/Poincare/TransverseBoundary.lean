@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Measure.Support
-import TauCeti.Analysis.Sobolev.Trace.Cube
+import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
@@ -27,10 +27,11 @@ inequality (see L. C. Evans, *Partial Differential Equations*, Chapter 5), follo
 Cauchy–Schwarz. It uses Mathlib's
 `eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc` and
 `TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`, in the extended-valued form
-`TauCeti.eNorm_sub_sq_le_lintegral_eNorm_deriv_sq`. Averaging that displacement bound over the
-interval also bounds the value of a path at any time by its value and speed energies, with no
-boundary condition and in any real normed space
-(`TauCeti.ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq`). The additional
+`TauCeti.eNorm_sub_sq_le_lintegral_eNorm_deriv_sq`. The pointwise value-at-any-time bound by value
+and speed energies, with no boundary condition and in any real normed space
+(`TauCeti.ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq`), is derived as a
+corollary of the one-dimensional interval inequality
+`TauCeti.eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq`. The additional
 endpoint estimate comes from the bounded-below property of the injective subtraction map on the
 product of the subspaces.
 -/
@@ -74,7 +75,7 @@ theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {
   have hderiv : ∀ s ∈ Ioo a b, ∃ c : V, HasDerivAt v c s ∧ ‖c‖ ≤ ‖deriv v s‖ := fun s hs ↦
     ⟨deriv v s, ((hv.differentiableOn one_ne_zero s (Ioo_subset_Icc_self hs)).differentiableAt
       (Icc_mem_nhds hs.1 hs.2)).hasDerivAt, le_rfl⟩
-  have htrace := eNorm_sq_le_setLIntegral_sobolevTrace_Icc hab hv.continuousOn hderiv ht
+  have htrace := eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq hab hv.continuousOn hderiv ht
   have hpt (u : ℝ) : ENNReal.ofReal (b - a) *
       ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
       2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2 := by
