@@ -42,9 +42,7 @@ by an open subgroup. More generally, whenever the stabilizer of a single point `
 group `G` with separately continuous multiplication, the orbit map `g ↦ g • x` is locally constant
 (`TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer`, adapted from `New.isLocallyConstant_smul`
 in `src/Lib/ClassField/Places/ProfiniteGalois.lean` of grh-lean, Apache 2.0, Copyright 2026
-Anthropic, PBC) and every point-predicate locus `{g | P (g • x)}` is closed
-(`TauCeti.isClosed_setOf_smul_of_isOpen_stabilizer`, adapted from `New.isClosed_setOf_smul` in
-the same file). Consequently a map between such groups that is compatible with an injective map
+Anthropic, PBC). Consequently a map between such groups that is compatible with an injective map
 of the underlying sets is continuous when the target is compact and acts faithfully
 (`TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer`, adapted from
 `New.continuous_of_equivariant_emb` in the same file). If moreover both groups are compact and
@@ -139,13 +137,6 @@ theorem isLocallyConstant_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G] 
   rintro _ ⟨s, hs, rfl⟩
   rw [mul_smul, MulAction.mem_stabilizer_iff.1 hs]
 
-/-- If the stabilizer of `x` in a group `G` with separately continuous multiplication is open, then
-for every predicate `P : X → Prop` the locus `{g : G | P (g • x)}` is closed. -/
-theorem isClosed_setOf_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G] {x : X}
-    (h : IsOpen (MulAction.stabilizer G x : Set G)) (P : X → Prop) :
-    IsClosed {g : G | P (g • x)} :=
-  isOpen_compl_iff.mp (isLocallyConstant_smul_of_isOpen_stabilizer h {y : X | ¬P y})
-
 /-- The fixing subgroup of a set `S` is closed when the stabilizer of every point of `S` is
 closed. -/
 theorem isClosed_fixingSubgroup_of_isClosed_stabilizer {S : Set X}
@@ -156,6 +147,16 @@ theorem isClosed_fixingSubgroup_of_isClosed_stabilizer {S : Set X}
     simp [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
   rw [h_eq]
   exact isClosed_biInter h
+
+/-- A compact group acting faithfully on a Hausdorff space with open point stabilizers embeds
+as a closed subset of the space of functions `X → X` via its action. -/
+theorem isClosedEmbedding_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G]
+    [CompactSpace G] [FaithfulSMul G X] [TopologicalSpace X] [T2Space X]
+    (h_open : ∀ x : X, IsOpen (MulAction.stabilizer G x : Set G)) :
+    Topology.IsClosedEmbedding fun (g : G) (x : X) ↦ g • x :=
+  Continuous.isClosedEmbedding (continuous_pi fun x ↦
+    (isLocallyConstant_smul_of_isOpen_stabilizer (h_open x)).continuous)
+    fun _ _ h_eq ↦ FaithfulSMul.eq_of_smul_eq_smul (congrFun h_eq)
 
 /-- Let a compact group `G` act faithfully on `X` with open point stabilizers, and let a group `G'`
 act on `Y`. A map `φ : G' → G` compatible with an injective map `j : X → Y`, in the sense
@@ -171,10 +172,7 @@ theorem continuous_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContinuousMul
   -- With `X` discrete, `g ↦ (g • ·)` is a closed embedding of `G` into `X → X`.
   let _ : TopologicalSpace X := ⊥
   have : DiscreteTopology X := ⟨rfl⟩
-  have h_emb : Topology.IsClosedEmbedding fun (g : G) (x : X) ↦ g • x :=
-    Continuous.isClosedEmbedding (continuous_pi fun x ↦
-      (isLocallyConstant_smul_of_isOpen_stabilizer (h_open x)).continuous)
-      fun _ _ h_eq ↦ FaithfulSMul.eq_of_smul_eq_smul (congrFun h_eq)
+  have h_emb := isClosedEmbedding_smul_of_isOpen_stabilizer h_open
   refine h_emb.continuous_iff.mpr (continuous_pi fun x ↦ IsLocallyConstant.continuous ?_)
   have h_const : IsLocallyConstant fun g : G' ↦ j (φ g • x) := by
     simpa only [hφ] using isLocallyConstant_smul_of_isOpen_stabilizer (h_open' x)
@@ -192,9 +190,7 @@ theorem isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContin
   have : T2Space G := by
     let _ : TopologicalSpace X := ⊥
     have : DiscreteTopology X := ⟨rfl⟩
-    exact .of_injective_continuous (f := fun (g : G) (x : X) ↦ g • x)
-      (fun _ _ h_eq ↦ FaithfulSMul.eq_of_smul_eq_smul (congrFun h_eq))
-      (continuous_pi fun x ↦ (isLocallyConstant_smul_of_isOpen_stabilizer (h_open x)).continuous)
+    exact (isClosedEmbedding_smul_of_isOpen_stabilizer h_open).isEmbedding.t2Space
   have h_inj : Function.Injective φ := fun _ _ h_eq ↦
     FaithfulSMul.eq_of_smul_eq_smul fun x ↦ by rw [← hφ, h_eq, hφ]
   exact (continuous_of_smul_eq_smul_of_isOpen_stabilizer h_open Function.injective_id h_open'

@@ -19,47 +19,59 @@ import TauCeti.Topology.Algebra.GroupAction.Discrete
 # Profinite Galois groups
 
 This file axiomatizes an abstract profinite group `Γ` acting on a Galois field extension `Ω / K`
-as its Galois group with open point stabilizers (`TauCeti.IsProGalois Γ K Ω`), unifying
-`Gal(Ω/K)` (`IsProGalois.of_isGalois`) and its closed subgroups `H` acting over their fixed
-fields `FixedPoints.intermediateField H` (`IsProGalois.of_isClosed`).
+as its Galois group with open point stabilizers (`TauCeti.IsProfiniteGaloisGroup Γ K Ω`), unifying
+`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`) and its closed subgroups `H` acting over their
+  fixed
+fields `FixedPoints.intermediateField H` (`IsProfiniteGaloisGroup.of_isClosed`).
 
-Every orbit map `g ↦ g • x` of a group with open stabilizer is locally constant, so maps between
-groups acting with open point stabilizers that are compatible with an injective map of the
-underlying sets are continuous (`TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer`).
-In particular, the canonical action homomorphism `Γ →* Gal(Ω/K)` is a topological group
-isomorphism (`IsProGalois.continuousMulEquivAlgEquiv`), transferring the infinite Galois
-correspondence (`IsProGalois.intermediateFieldEquivClosedSubgroup`,
-`IsProGalois.fixedPoints_fixingSubgroup`, `IsProGalois.fixingSubgroup_fixedPoints`,
-`IsProGalois.finrank_fixedPoints`) and giving unique closed/open embedding restriction maps
-between profinite Galois groups (`IsProGalois.restrictHom`,
-`TauCeti.isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer`,
-`IsProGalois.isOpenEmbedding_of_smul_eq_smul`).
+Every orbit map `g ↦ g • x` of a group with separately continuous multiplication and open
+stabilizer is locally constant. A map between such groups compatible with an injective map of
+the underlying sets is continuous when the target group is compact and acts faithfully
+(`TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer`). In particular, the canonical action
+homomorphism `Γ →* Gal(Ω/K)` is a topological group isomorphism
+(`IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv`), transferring the infinite Galois
+correspondence (`IsProfiniteGaloisGroup.intermediateFieldEquivClosedSubgroup`).
+
+The restriction map along a field embedding is the unique continuous compatible homomorphism
+(`IsProfiniteGaloisGroup.restrictHom`). For two profinite Galois groups acting on the same `Ω`,
+a compatible homomorphism is a closed embedding
+(`TauCeti.isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer`); its range is the fixing
+subgroup of the larger base field `L`, with index `[L : K]`, and it is an open embedding when
+`L / K` is finite (`IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul`).
 
 ## Main definitions and results
 
-* `TauCeti.IsProGalois`: class stating that a profinite group `Γ` acts on a Galois extension
-  `Ω / K` as its Galois group with open stabilizers.
-* `TauCeti.IsProGalois.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies `IsProGalois`.
-* `TauCeti.IsProGalois.of_isClosed`: a closed subgroup `H` of `Γ` satisfies `IsProGalois` over
-  its fixed field `FixedPoints.intermediateField H`.
-* `TauCeti.IsProGalois.continuous_toAlgAut`, `TauCeti.IsProGalois.toAlgAut_surjective`,
-  `TauCeti.IsProGalois.continuousMulEquivAlgEquiv`:
+* `TauCeti.IsProfiniteGaloisGroup`: class stating that a profinite group `Γ` acts on a Galois
+  extension `Ω / K` as its Galois group with open stabilizers.
+* `TauCeti.IsProfiniteGaloisGroup.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies
+  `IsProfiniteGaloisGroup`.
+* `TauCeti.IsProfiniteGaloisGroup.of_isClosed`: a closed subgroup `H` of `Γ` satisfies
+  `IsProfiniteGaloisGroup` over its fixed field `FixedPoints.intermediateField H`.
+* `TauCeti.IsProfiniteGaloisGroup.continuous_toAlgAut`,
+  `TauCeti.IsProfiniteGaloisGroup.toAlgAut_surjective`,
+  `TauCeti.IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv`:
   the canonical map `Γ → Gal(Ω/K)` is a topological group isomorphism.
-* `TauCeti.IsProGalois.exists_apply_smul_eq_of_comp_algebraMap_eq`,
-  `TauCeti.IsProGalois.exists_continuousMonoidHom_restrict`, `TauCeti.IsProGalois.restrictHom`,
-  `TauCeti.IsProGalois.apply_restrictHom_smul`, `TauCeti.IsProGalois.eq_restrictHom`: the unique
+* `TauCeti.IsProfiniteGaloisGroup.exists_apply_smul_eq_of_comp_algebraMap_eq`,
+  `TauCeti.IsProfiniteGaloisGroup.existsUnique_continuousMonoidHom_apply_smul_eq`,
+  `TauCeti.IsProfiniteGaloisGroup.restrictHom`,
+  `TauCeti.IsProfiniteGaloisGroup.apply_restrictHom_smul`,
+  `TauCeti.IsProfiniteGaloisGroup.eq_restrictHom`: the unique
   equivariant restriction map along a field embedding.
-* `TauCeti.IsProGalois.range_eq_fixingSubgroup_of_smul_eq_smul`,
-  `TauCeti.IsProGalois.index_range_eq_finrank_of_smul_eq_smul`,
-  `TauCeti.IsProGalois.isOpenEmbedding_of_smul_eq_smul`: restriction to a smaller base field is a
-  closed embedding onto the fixing subgroup of index `[L : K]`, and an open embedding when `L / K`
-  is finite.
-* `TauCeti.IsProGalois.fixedPoints_fixingSubgroup`,
-  `TauCeti.IsProGalois.fixingSubgroup_fixedPoints`, `TauCeti.IsProGalois.isClosed_fixingSubgroup`,
-  `TauCeti.IsProGalois.isOpen_fixingSubgroup`, `TauCeti.IsProGalois.isOpen_fixingSubgroup_iff`,
-  `TauCeti.IsProGalois.intermediateFieldEquivClosedSubgroup`,
-  `TauCeti.IsProGalois.finrank_fixedPoints`, `TauCeti.IsProGalois.finiteDimensional_fixedPoints`:
-  the infinite Galois correspondence and degree-index equality for `IsProGalois`.
+* `TauCeti.IsProfiniteGaloisGroup.range_eq_fixingSubgroup_of_smul_eq_smul`,
+  `TauCeti.IsProfiniteGaloisGroup.index_range_eq_finrank_of_smul_eq_smul`,
+  `TauCeti.IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul`: restriction to a smaller base
+  field has range the fixing subgroup of index `[L : K]`, and is an open embedding when `L / K`
+  is finite. Closedness follows from
+  `TauCeti.isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer`.
+* `TauCeti.IsProfiniteGaloisGroup.fixedPoints_fixingSubgroup`,
+  `TauCeti.IsProfiniteGaloisGroup.fixingSubgroup_fixedPoints`,
+  `TauCeti.IsProfiniteGaloisGroup.isClosed_fixingSubgroup`,
+  `TauCeti.IsProfiniteGaloisGroup.isOpen_fixingSubgroup`,
+  `TauCeti.IsProfiniteGaloisGroup.isOpen_fixingSubgroup_iff`,
+  `TauCeti.IsProfiniteGaloisGroup.intermediateFieldEquivClosedSubgroup`,
+  `TauCeti.IsProfiniteGaloisGroup.finrank_fixedPoints`,
+  `TauCeti.IsProfiniteGaloisGroup.finiteDimensional_fixedPoints`:
+  the infinite Galois correspondence and degree-index equality for `IsProfiniteGaloisGroup`.
 
 ## Provenance
 
@@ -88,29 +100,30 @@ namespace TauCeti
 
 /-- A profinite group `Γ` acting on a Galois field extension `Ω / K` as its Galois group, with
 open point stabilizers. -/
-class IsProGalois (Γ K Ω : Type*) [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω]
+class IsProfiniteGaloisGroup (Γ K Ω : Type*) [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω]
     [Algebra K Ω] [MulSemiringAction Γ Ω] : Prop extends
     IsGaloisGroup Γ K Ω, IsGalois K Ω, IsTopologicalGroup Γ, CompactSpace Γ, T2Space Γ,
     TotallyDisconnectedSpace Γ where
   /-- The stabilizer of every element of `Ω` is open in `Γ`. -/
   isOpen_stabilizer (x : Ω) : IsOpen (stabilizer Γ x : Set Γ)
 
-namespace IsProGalois
+namespace IsProfiniteGaloisGroup
 
-/-- The Galois group `Gal(Ω/K)` with its Krull topology satisfies `IsProGalois`. -/
+/-- The Galois group `Gal(Ω/K)` with its Krull topology satisfies `IsProfiniteGaloisGroup`. -/
 instance of_isGalois {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω] :
-    IsProGalois Gal(Ω/K) K Ω where
+    IsProfiniteGaloisGroup Gal(Ω/K) K Ω where
   isOpen_stabilizer := stabilizer_isOpen_of_isIntegral
 
 section Basic
 
 variable {Γ : Type*} (K : Type*) {Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω]
-  [Algebra K Ω] [MulSemiringAction Γ Ω] [G : IsProGalois Γ K Ω]
+  [Algebra K Ω] [MulSemiringAction Γ Ω] [G : IsProfiniteGaloisGroup Γ K Ω]
 
-/-- A closed subgroup of a profinite Galois group `Γ` satisfies `IsProGalois` over its fixed
+/-- A closed subgroup of a profinite Galois group `Γ` satisfies `IsProfiniteGaloisGroup` over its
+  fixed
 field. -/
 instance of_isClosed (H : Subgroup Γ) [hH : IsClosed (H : Set Γ)] :
-    IsProGalois H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω where
+    IsProfiniteGaloisGroup H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω where
   isCompact_univ := (isCompact_iff_compactSpace.mp hH.isCompact).isCompact_univ
   isOpen_stabilizer x := by
     have h_eq : (stabilizer H x : Set H) = Subtype.val ⁻¹' (stabilizer Γ x : Set Γ) := by
@@ -189,7 +202,8 @@ theorem exists_apply_smul_eq_of_comp_algebraMap_eq {Ω' : Type*} [Field Ω'] (j 
 multiplication acting on `Ω'`, and a ring homomorphism `j : Ω →+* Ω'` whose image of `K` is fixed
 by `Γ'` and whose image points have open stabilizers in `Γ'`, there is a unique continuous
 homomorphism `φ : Γ' →ₜ* Γ` with `j (φ g • x) = g • j x` for all `g` and `x`. -/
-theorem exists_continuousMonoidHom_restrict {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ']
+theorem existsUnique_continuousMonoidHom_apply_smul_eq
+    {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ']
     [SeparatelyContinuousMul Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
     (h_open' : ∀ x : Ω, IsOpen (stabilizer Γ' (j x) : Set Γ'))
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x)) :
@@ -208,12 +222,12 @@ theorem exists_continuousMonoidHom_restrict {Γ' Ω' : Type*} [Group Γ'] [Topol
 variable (Γ) in
 /-- The restriction homomorphism `Γ' →ₜ* Γ` along a ring homomorphism `j : Ω →+* Ω'`: the unique
 continuous homomorphism with `j (restrictHom Γ j h_open' h_fix g • x) = g • j x` (see
-`exists_continuousMonoidHom_restrict`). -/
+`existsUnique_continuousMonoidHom_apply_smul_eq`). -/
 noncomputable def restrictHom {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ']
     [SeparatelyContinuousMul Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
     (h_open' : ∀ x : Ω, IsOpen (stabilizer Γ' (j x) : Set Γ'))
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x)) : Γ' →ₜ* Γ :=
-  (exists_continuousMonoidHom_restrict (Γ := Γ) j h_open' h_fix).exists.choose
+  (existsUnique_continuousMonoidHom_apply_smul_eq (Γ := Γ) j h_open' h_fix).exists.choose
 
 /-- The restriction homomorphism is compatible with `j`. -/
 @[simp]
@@ -222,7 +236,7 @@ theorem apply_restrictHom_smul {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace �
     (h_open' : ∀ x : Ω, IsOpen (stabilizer Γ' (j x) : Set Γ'))
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x))
     (g : Γ') (x : Ω) : j (restrictHom Γ j h_open' h_fix g • x) = g • j x :=
-  (exists_continuousMonoidHom_restrict j h_open' h_fix).exists.choose_spec g x
+  (existsUnique_continuousMonoidHom_apply_smul_eq j h_open' h_fix).exists.choose_spec g x
 
 /-- Every continuous homomorphism `Γ' →ₜ* Γ` compatible with `j` is the restriction
 homomorphism. -/
@@ -232,7 +246,7 @@ theorem eq_restrictHom {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ']
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x))
     {ψ : Γ' →ₜ* Γ} (hψ : ∀ (g : Γ') (x : Ω), j (ψ g • x) = g • j x) :
     ψ = restrictHom Γ j h_open' h_fix :=
-  (exists_continuousMonoidHom_restrict j h_open' h_fix).unique hψ
+  (existsUnique_continuousMonoidHom_apply_smul_eq j h_open' h_fix).unique hψ
     (apply_restrictHom_smul j h_open' h_fix)
 
 end Basic
@@ -245,7 +259,7 @@ section Restrict
 `Ω / L` into a group `Γ` acting faithfully on `Ω` is the subgroup of `Γ` fixing `L` pointwise. -/
 theorem range_eq_fixingSubgroup_of_smul_eq_smul {Γ Γ' L Ω : Type*} [Group Γ] [Group Γ']
     [TopologicalSpace Γ'] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω]
-    [FaithfulSMul Γ Ω] [MulSemiringAction Γ' Ω] [J : IsProGalois Γ' L Ω] (φ : Γ' →* Γ)
+    [FaithfulSMul Γ Ω] [MulSemiringAction Γ' Ω] [J : IsProfiniteGaloisGroup Γ' L Ω] (φ : Γ' →* Γ)
     (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
     φ.range = fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
   refine le_antisymm ?_ fun g hg ↦ ?_
@@ -266,7 +280,7 @@ theorem range_eq_fixingSubgroup_of_smul_eq_smul {Γ Γ' L Ω : Type*} [Group Γ]
 theorem index_range_eq_finrank_of_smul_eq_smul {Γ Γ' K L Ω : Type*} [Group Γ] [TopologicalSpace Γ]
     [Group Γ'] [TopologicalSpace Γ'] [Field K] [Field L] [Field Ω] [Algebra K Ω] [Algebra L Ω]
     [Algebra K L] [IsScalarTower K L Ω] [MulSemiringAction Γ Ω] [MulSemiringAction Γ' Ω]
-    [G : IsProGalois Γ K Ω] [IsProGalois Γ' L Ω] (φ : Γ' →* Γ)
+    [G : IsProfiniteGaloisGroup Γ K Ω] [IsProfiniteGaloisGroup Γ' L Ω] (φ : Γ' →* Γ)
     (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) : φ.range.index = finrank K L := by
   have := G.faithful
   rw [range_eq_fixingSubgroup_of_smul_eq_smul (L := L) φ hφ,
@@ -276,9 +290,10 @@ theorem index_range_eq_finrank_of_smul_eq_smul {Γ Γ' K L Ω : Type*} [Group Γ
 
 variable {Γ Γ' : Type*} (K : Type*) {Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Group Γ']
   [TopologicalSpace Γ'] [Field K] [Field Ω] [Algebra K Ω] [MulSemiringAction Γ Ω]
-  [G : IsProGalois Γ K Ω]
+  [G : IsProfiniteGaloisGroup Γ K Ω]
 
-variable (L : Type*) [Field L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [J : IsProGalois Γ' L Ω]
+variable (L : Type*) [Field L] [Algebra L Ω] [MulSemiringAction Γ' Ω]
+  [J : IsProfiniteGaloisGroup Γ' L Ω]
 
 include G J in
 /-- For a finite extension `L / K` inside `Ω`, a compatible homomorphism `φ : Γ' →* Γ` is an open
@@ -301,7 +316,7 @@ end Restrict
 section GaloisCorrespondence
 
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
-  [MulSemiringAction Γ Ω] [G : IsProGalois Γ K Ω]
+  [MulSemiringAction Γ Ω] [G : IsProfiniteGaloisGroup Γ K Ω]
 
 include G
 
@@ -338,7 +353,7 @@ theorem isClosed_fixingSubgroup (S : Set Ω) : IsClosed (fixingSubgroup Γ S : S
     (stabilizer Γ x).isClosed_of_isOpen (G.isOpen_stabilizer x)
 
 variable (Γ K Ω) in
-/-- **Infinite Galois correspondence for `IsProGalois`.** The order isomorphism between
+/-- **Infinite Galois correspondence for `IsProfiniteGaloisGroup`.** The order isomorphism between
 intermediate fields of `Ω / K` and closed subgroups of `Γ` (with reverse inclusion). -/
 def intermediateFieldEquivClosedSubgroup : IntermediateField K Ω ≃o (ClosedSubgroup Γ)ᵒᵈ where
   toFun L := OrderDual.toDual ⟨fixingSubgroup Γ (L : Set Ω), isClosed_fixingSubgroup K _⟩
@@ -402,11 +417,11 @@ theorem finrank_fixedPoints (H : Subgroup Γ) [IsClosed (H : Set Γ)] :
 open. -/
 theorem isOpen_fixingSubgroup (L : IntermediateField K Ω) [FiniteDimensional K L] :
     IsOpen (fixingSubgroup Γ (L : Set Ω) : Set Γ) := by
-  have h_eq : (fixingSubgroup Γ (L : Set Ω) : Set Γ) = toAlgAut Γ K Ω ⁻¹' L.fixingSubgroup := by
-    ext g
-    simp [mem_fixingSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff, toAlgAut_apply,
-      toAlgEquiv_apply]
-  rw [h_eq]
+  have h_eq := comap_toAlgAut_fixingSubgroup_fieldRange (Γ := Γ) (K := K) (L := L) (Ω := Ω)
+  -- For an intermediate field, the tower map is its inclusion and has field range `L`.
+  have h_val : toAlgHom K L Ω = L.val := rfl
+  rw [← IsScalarTower.toAlgHom_fieldRange K L Ω, h_val, fieldRange_val] at h_eq
+  rw [← h_eq]
   exact L.fixingSubgroup_isOpen.preimage (continuous_toAlgAut Γ K Ω)
 
 /-- The fixed field of an open subgroup `U` of `Γ` is finite-dimensional over `K`. -/
@@ -427,7 +442,7 @@ theorem isOpen_fixingSubgroup_iff (L : IntermediateField K Ω) :
 
 end GaloisCorrespondence
 
-end IsProGalois
+end IsProfiniteGaloisGroup
 
 end TauCeti
 
