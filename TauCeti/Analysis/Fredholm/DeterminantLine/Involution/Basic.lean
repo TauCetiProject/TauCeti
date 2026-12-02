@@ -58,7 +58,12 @@ torus cut out by a sign character `ι`, the deck transformation is an involution
 the normal operator of the cover, and its `±1`-eigenspaces are the sections twisted by the
 restriction of a character `χ` and by `χ + ι`. The sign of the operator on the cover is therefore
 the product of the signs of the two twisted operators, once the reference orientations at the
-starting point of the path split in the same way.
+starting point of the path split in the same way. For canonical orientations, transported from
+complex-linear references, they do
+(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`, in
+`TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Complex`). Along an equality of operators the
+splitting is natural
+(`TauCeti.map_detLineCongrOfEq_rayOfNeZero_detLineEigenspaceEquiv_symm_tmul`).
 
 ## Main definitions
 
@@ -76,6 +81,8 @@ starting point of the path split in the same way.
   commutes with the splitting.
 * `TauCeti.sign_detLineEquivOfBijective_eq_mul_of_detLineOrientationTransport`: transported
   signs multiply.
+* `TauCeti.map_detLineCongrOfEq_rayOfNeZero_detLineEigenspaceEquiv_symm_tmul`: the splitting is
+  natural along equalities of operators.
 
 ## References
 
@@ -303,22 +310,18 @@ theorem detLineOrientationTransport_detLineEigenspaceEquiv_symm (hσE : Function
       eigenspace (σF : End ℝ F) (-1)).detLine}
     (hv₀ : v₀ ≠ 0) (hv₀' : v₀' ≠ 0) (hu : u ≠ 0) (hu' : u' ≠ 0)
     (htr : detLineOrientationTransport a b (hT.restrictEigenspace hTσ 1)
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).1) (rayOfNeZero ℝ v₀ hv₀) = rayOfNeZero ℝ u hu)
+      (fun t ht ↦ (hF t ht).restrictEigenspace_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀ hv₀) =
+        rayOfNeZero ℝ u hu)
     (htr' : detLineOrientationTransport a b (hT.restrictEigenspace hTσ (-1))
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).2) (rayOfNeZero ℝ v₀' hv₀') = rayOfNeZero ℝ u' hu') :
+      (fun t ht ↦ (hF t ht).restrictEigenspace_neg_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀' hv₀') =
+        rayOfNeZero ℝ u' hu') :
     detLineOrientationTransport a b hT hF
         (rayOfNeZero ℝ ((detLineEigenspaceEquiv (T a) hσE hσF (hTσ a)).symm (v₀ ⊗ₜ v₀'))
           ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hv₀ hv₀'))) =
       rayOfNeZero ℝ ((detLineEigenspaceEquiv (T b) hσE hσF (hTσ b)).symm (u ⊗ₜ u'))
         ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hu hu')) := by
-  have hFp (t : ℝ) (ht : t ∈ uIcc a b) :=
-    ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-      (hTσ t)).1 (hF t ht)).1
-  have hFm (t : ℝ) (ht : t ∈ uIcc a b) :=
-    ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-      (hTσ t)).1 (hF t ht)).2
+  have hFp (t : ℝ) (ht : t ∈ uIcc a b) := (hF t ht).restrictEigenspace_one hσE hσF (hTσ t)
+  have hFm (t : ℝ) (ht : t ∈ uIcc a b) := (hF t ht).restrictEigenspace_neg_one hσE hσF (hTσ t)
   -- Orientation transport along the direct sum of the restrictions splits.
   have hsum := detLineOrientationTransport_prodMap (hT.restrictEigenspace hTσ 1)
     (hT.restrictEigenspace hTσ (-1)) hFp hFm hv₀ hv₀' hu hu' htr htr'
@@ -369,11 +372,11 @@ theorem sign_detLineEquivOfBijective_eq_mul_of_detLineOrientationTransport
       eigenspace (σF : End ℝ F) (-1)).detLine}
     (hv₀ : v₀ ≠ 0) (hv₀' : v₀' ≠ 0) (hu : u ≠ 0) (hu' : u' ≠ 0)
     (htr : detLineOrientationTransport a b (hT.restrictEigenspace hTσ 1)
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).1) (rayOfNeZero ℝ v₀ hv₀) = rayOfNeZero ℝ u hu)
+      (fun t ht ↦ (hF t ht).restrictEigenspace_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀ hv₀) =
+        rayOfNeZero ℝ u hu)
     (htr' : detLineOrientationTransport a b (hT.restrictEigenspace hTσ (-1))
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).2) (rayOfNeZero ℝ v₀' hv₀') = rayOfNeZero ℝ u' hu')
+      (fun t ht ↦ (hF t ht).restrictEigenspace_neg_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀' hv₀') =
+        rayOfNeZero ℝ u' hu')
     (hb : Function.Bijective (T b)) {x : (T b : E →ₗ[ℝ] F).detLine} (hx : x ≠ 0)
     (hxo : rayOfNeZero ℝ x hx = detLineOrientationTransport a b hT hF
       (rayOfNeZero ℝ ((detLineEigenspaceEquiv (T a) hσE hσF (hTσ a)).symm (v₀ ⊗ₜ v₀'))
@@ -395,5 +398,41 @@ theorem sign_detLineEquivOfBijective_eq_mul_of_detLineOrientationTransport
   rw [hrx, LinearEquiv.map_smul, detLineEquivOfBijective_detLineEigenspaceEquiv_symm_tmul,
     smul_eq_mul, sign_mul, sign_mul, sign_pos (inv_pos.2 hr), one_mul]
 
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- **The splitting along equal operators.** Along an equality `T = T'` of operators intertwining
+the involutions, the identification of determinant lines (`LinearMap.detLineCongrOfEq`) carries
+the orientation of the element of `det T` corresponding to `v ⊗ v'` to that of the element of
+`det T'` corresponding to the identified factors. -/
+theorem map_detLineCongrOfEq_rayOfNeZero_detLineEigenspaceEquiv_symm_tmul
+    (hσE : Function.Involutive σE) (hσF : Function.Involutive σF) {T T' : E →L[ℝ] F} (h : T = T')
+    (hT : T.comp σE = σF.comp T) (hT' : T'.comp σE = σF.comp T')
+    [FiniteDimensional ℝ (T.restrictEigenspace hT 1).ker]
+    [FiniteDimensional ℝ (T.restrictEigenspace hT (-1)).ker]
+    [FiniteDimensional ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (T.restrictEigenspace hT 1).range)]
+    [FiniteDimensional ℝ (eigenspace (σF : End ℝ F) (-1) ⧸ (T.restrictEigenspace hT (-1)).range)]
+    [FiniteDimensional ℝ (T'.restrictEigenspace hT' 1).ker]
+    [FiniteDimensional ℝ (T'.restrictEigenspace hT' (-1)).ker]
+    [FiniteDimensional ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (T'.restrictEigenspace hT' 1).range)]
+    [FiniteDimensional ℝ
+      (eigenspace (σF : End ℝ F) (-1) ⧸ (T'.restrictEigenspace hT' (-1)).range)]
+    {v : (T.restrictEigenspace hT 1 : eigenspace (σE : End ℝ E) 1 →ₗ[ℝ]
+      eigenspace (σF : End ℝ F) 1).detLine}
+    {v' : (T.restrictEigenspace hT (-1) : eigenspace (σE : End ℝ E) (-1) →ₗ[ℝ]
+      eigenspace (σF : End ℝ F) (-1)).detLine} (hv : v ≠ 0) (hv' : v' ≠ 0)
+    (hp : (T.restrictEigenspace hT 1 : eigenspace (σE : End ℝ E) 1 →ₗ[ℝ]
+      eigenspace (σF : End ℝ F) 1) = T'.restrictEigenspace hT' 1)
+    (hm : (T.restrictEigenspace hT (-1) : eigenspace (σE : End ℝ E) (-1) →ₗ[ℝ]
+      eigenspace (σF : End ℝ F) (-1)) = T'.restrictEigenspace hT' (-1)) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[ℝ] F ↦ (S : E →ₗ[ℝ] F)) h))
+        (rayOfNeZero ℝ ((detLineEigenspaceEquiv T hσE hσF hT).symm (v ⊗ₜ v'))
+          ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hv hv'))) =
+      rayOfNeZero ℝ ((detLineEigenspaceEquiv T' hσE hσF hT').symm
+          (LinearMap.detLineCongrOfEq hp v ⊗ₜ LinearMap.detLineCongrOfEq hm v'))
+        ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero
+          ((LinearEquiv.map_ne_zero_iff _).2 hv) ((LinearEquiv.map_ne_zero_iff _).2 hv'))) := by
+  subst h
+  simp only [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply,
+    LinearEquiv.refl_apply]
 
 end TauCeti
