@@ -20,7 +20,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
-# Simple Skolem–Mahler–Lech over algebraic fields
+# Simple Skolem–Mahler–Lech for algebraic bases
 
 Over a number field one can complete at a finite place where all the bases have valuation one
 and apply the local finiteness theorem obtained by p-adic interpolation.
@@ -28,7 +28,8 @@ and apply the local finiteness theorem obtained by p-adic interpolation.
 Algebraic bases in a larger field descend to a single number field. A linear functional over
 that number field transfers the coefficients while preserving a nonzero coefficient.
 This yields finiteness for nonzero solutions of nondegenerate linear recurrences with
-separable characteristic polynomial over algebraic extensions of the rationals.
+algebraic coefficients and separable characteristic polynomial over any characteristic-zero
+field.
 
 ## References
 
@@ -110,16 +111,16 @@ namespace LinearRecurrence
 
 open Polynomial
 
-/-- A nonzero sequence satisfying a nondegenerate linear recurrence with separable
-characteristic polynomial over an algebraic extension of `ℚ` has finitely many zeros. -/
+/-- A nonzero sequence over a characteristic-zero field has finitely many zeros if it satisfies
+a nondegenerate linear recurrence with coefficients algebraic over `ℚ` and separable
+characteristic polynomial. -/
 theorem finite_setOf_eq_zero_of_isNondegenerate_of_isAlgebraic {K : Type*} [Field K] [CharZero K]
-    [Algebra.IsAlgebraic ℚ K] (E : LinearRecurrence K) (hnd : E.IsNondegenerate)
-    (hsep : E.charPoly.Separable) {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
+    (E : LinearRecurrence K) (hnd : E.IsNondegenerate) (hsep : E.charPoly.Separable)
+    (hcoeffs : ∀ i, IsAlgebraic ℚ (E.coeffs i)) {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
     {m : ℕ | u m = 0}.Finite := by
   classical
   let L := AlgebraicClosure K
   let f := algebraMap K L
-  have : Algebra.IsAlgebraic ℚ L := .trans ℚ K L
   -- Take the simple-root closed form in the algebraic closure, including nonsplit recurrences.
   let E' : LinearRecurrence L := ⟨E.order, f ∘ E.coeffs⟩
   have hc : E'.charPoly = E.charPoly.map f := by
@@ -150,8 +151,17 @@ theorem finite_setOf_eq_zero_of_isNondegenerate_of_isAlgebraic {K : Type*} [Fiel
     have hzero (i : s) : a i = 0 := congrFun h i
     refine hu0 (funext fun n ↦ f.injective ?_)
     simpa only [hzero, zero_mul, Finset.sum_const_zero, map_zero, Pi.zero_apply] using hsum n
-  have hz := TauCeti.finite_setOf_sum_mul_zpow_eq_zero_of_isAlgebraic
-    (fun i ↦ Algebra.IsAlgebraic.isAlgebraic (w i : L)) hw ha
+  -- Descend the characteristic polynomial to the number field of the recurrence coefficients.
+  obtain ⟨A, hA, c, hc₀⟩ := TauCeti.exists_numberField_comp hcoeffs
+  let E₀ : LinearRecurrence A := ⟨E.order, c⟩
+  have hc₀' (i : Fin E.order) : algebraMap A K (c i) = E.coeffs i := congrFun hc₀ i
+  have hmap : E₀.charPoly.map (algebraMap A K) = E.charPoly := by
+    simp [charPoly, E₀, Polynomial.map_sum, map_monomial, hc₀']
+  have hwAlg (i : s) : IsAlgebraic ℚ (w i : L) := by
+    simp only [w, Units.val_mk0]
+    refine (isAlgebraic_of_mem_rootSet (p := E₀.charPoly) ?_).restrictScalars ℚ
+    simpa only [← hmap, rootSet_map] using hr i
+  have hz := TauCeti.finite_setOf_sum_mul_zpow_eq_zero_of_isAlgebraic hwAlg hw ha
   refine (hz.preimage (Nat.cast_injective (R := ℤ)).injOn).subset fun n hn ↦ ?_
   exact (hsum n).symm.trans ((congrArg f hn).trans (map_zero f))
 
