@@ -31,7 +31,10 @@ of each degree `a` form a complex for the shape `ComplexShape.up A`
 (`TauCeti.gradedMatrixComplexBasis`), on which the differential is given by the rows of `D`
 (`TauCeti.gradedMatrixComplex_d_basis`). Conversely, a complex whose terms have bases indexed by
 the generators of each degree, on which the differential is given by the rows of `D`, is
-isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`).
+isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). When `A` is an
+additive group, `gradedMatrixComplex e D` is exact in degree `a` exactly when every vector on the
+generators of degree `a` killed by the rows of `D` is a combination of the rows of the generators
+of degree `a - 1` (`TauCeti.gradedMatrixComplex_exactAt_iff`).
 
 A degree-preserving matrix `Φ` with `D * Φ = Φ * D'` gives a chain map, again read by rows
 (`TauCeti.gradedMatrixComplexHom`, `TauCeti.gradedMatrixComplexHom_f_basis`). Composition of such
@@ -525,7 +528,7 @@ variable {R : Type u} [CommRing R] {A B : Type*} [AddCommGroup A] [One A] [Decid
 /-- A complex of a graded matrix over an additive group of degrees is exact in degree `a` exactly
 when every vector of degree `a` killed by the rows of `D` is a combination of the rows of the
 generators of degree `a - 1`. -/
-private theorem gradedMatrixComplex_exactAt_iff (a : A) :
+theorem gradedMatrixComplex_exactAt_iff (a : A) :
     (gradedMatrixComplex e D hD hDD).ExactAt a ↔
       ∀ x : {i // e i = a} → R, (∀ k : {k // e k = a + 1}, ∑ i, x i * D i k = 0) →
         ∃ y : {i // e i = a - 1} → R, ∀ k : {k // e k = a}, ∑ i, y i * D i k = x k := by
