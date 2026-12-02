@@ -237,7 +237,7 @@ variable [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸
 
 /-- The complex kernel and cokernel of `F`, for the complex vector space structures induced by `J`
 and `J'`, are finite-dimensional when the real ones are. -/
-private theorem IsComplexLinearMap.finiteDimensional_ker_coker (hF : IsComplexLinearMap J J' F) :
+theorem IsComplexLinearMap.finiteDimensional_ker_coker (hF : IsComplexLinearMap J J' F) :
     letI := J.complexModule
     letI := J'.complexModule
     letI := J.complexModule_isScalarTower

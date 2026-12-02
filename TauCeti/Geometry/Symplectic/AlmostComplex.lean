@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
@@ -55,6 +56,8 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.bilinForm_apply_left_symm`: an alternating form `B` preserved by
   `J` satisfies `B (J v, w) = B (J w, v)`.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
+* `TauCeti.AlmostComplexStructure.restrictEigenspace`: the restriction of `J` to an eigenspace of an
+  endomorphism commuting with it.
 * `TauCeti.IsComplexLinearMap.restrict`: a complex-linear map preserving a `J`-invariant subspace
   restricts to a complex-linear map of the restricted structure.
 * `TauCeti.isComplexLinearMap_comp_iff_of_surjective`: along a complex-linear surjection `F`,
@@ -376,6 +379,21 @@ def restrict (J : AlmostComplexStructure V) (L : Submodule ℝ V) (hL : ∀ x �
 lemma coe_restrict_apply (J : AlmostComplexStructure V) (L : Submodule ℝ V)
     (hL : ∀ x ∈ L, J x ∈ L) (x : L) : (J.restrict L hL x : V) = J x :=
   (rfl)
+
+/-- An almost complex structure `J` commuting with an endomorphism `σ` preserves the eigenspaces of
+`σ`; this is its restriction to the `μ`-eigenspace. -/
+def restrictEigenspace (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) : AlmostComplexStructure (Module.End.eigenspace σ μ) :=
+  J.restrict _ fun x hx ↦ by
+    rw [Module.End.mem_eigenspace_iff] at hx ⊢
+    rw [hσ, hx, J.apply_smul]
+
+/-- The restriction of `J` to an eigenspace acts as `J`. -/
+@[simp]
+theorem coe_restrictEigenspace_apply (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) (x : Module.End.eigenspace σ μ) :
+    (J.restrictEigenspace hσ μ x : V) = J x :=
+  J.coe_restrict_apply _ _ x
 
 /-- The tangent condition at a complex structure `J`: the endomorphisms `Y` with
 `Y J + J Y = 0`. Velocities of families of complex structures through `J` satisfy it
