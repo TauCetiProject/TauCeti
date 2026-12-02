@@ -42,8 +42,8 @@ the components Poisson-commute, and the Hessians of the critical components desc
   `TauCeti.SymplecticForm.hamiltonianEnd_apply_mem_orthogonal`: `A_Q` preserves `U` and `U^ω`.
 * `TauCeti.SymplecticForm.hamiltonianEnd_reducedQuadraticForm_mk`: the Hamiltonian endomorphism
   of the reduced form is `[u] ↦ [A_Q u]`.
-* `TauCeti.SymplecticForm.polar_quadraticPoissonBracket_eq_zero`: the Poisson bracket of two
-  forms that descend again descends.
+* `TauCeti.SymplecticForm.polar_quadraticPoissonBracket_eq_zero_of_mem_orthogonal`: the Poisson
+  bracket of two forms that descend again descends.
 * `TauCeti.SymplecticForm.quadraticPoissonBracket_reducedQuadraticForm`: reduction commutes with
   the Poisson bracket.
 * `TauCeti.SymplecticForm.quadraticPoissonBracket_reducedQuadraticForm_eq_zero`: reductions of
@@ -106,7 +106,8 @@ theorem hamiltonianEnd_reducedQuadraticForm_mk (hU : ω.IsCoisotropic U)
 quadratic forms `Q` and `R` whose polar forms vanish on `U^ω × U`, so does the polar form of their
 Poisson bracket `{Q, R}(v) = ω (A_Q v) (A_R v)`, because `A_Q` and `A_R` preserve `U` and
 `U^ω`. -/
-theorem polar_quadraticPoissonBracket_eq_zero (hU : ω.IsCoisotropic U)
+theorem polar_quadraticPoissonBracket_eq_zero_of_mem_orthogonal
+    (hU : ω.IsCoisotropic U)
     (hQ : ∀ w ∈ U ⊓ ω.orthogonal U, ∀ u ∈ U, QuadraticMap.polar Q w u = 0)
     (hR : ∀ w ∈ U ⊓ ω.orthogonal U, ∀ u ∈ U, QuadraticMap.polar R w u = 0) :
     ∀ w ∈ U ⊓ ω.orthogonal U, ∀ u ∈ U,
@@ -130,7 +131,7 @@ theorem quadraticPoissonBracket_reducedQuadraticForm (hU : ω.IsCoisotropic U)
     (ω.reduction U).quadraticPoissonBracket (ω.reducedQuadraticForm U Q hQ)
         (ω.reducedQuadraticForm U R hR) =
       ω.reducedQuadraticForm U (ω.quadraticPoissonBracket Q R)
-        (ω.polar_quadraticPoissonBracket_eq_zero hU hQ hR) := by
+        (ω.polar_quadraticPoissonBracket_eq_zero_of_mem_orthogonal hU hQ hR) := by
   ext x
   induction x using Submodule.Quotient.induction_on with
   | H u =>

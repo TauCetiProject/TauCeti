@@ -364,9 +364,8 @@ representatives: `polar Q_red [u] [v] = polar Q u v`. -/
 theorem polar_reducedQuadraticForm_mk (Q : QuadraticForm ℝ V)
     (hQ : ∀ w ∈ U ⊓ ω.orthogonal U, ∀ u ∈ U, QuadraticMap.polar Q w u = 0) (u v : U) :
     QuadraticMap.polar (ω.reducedQuadraticForm U Q hQ) (Submodule.Quotient.mk u)
-      (Submodule.Quotient.mk v) = QuadraticMap.polar Q u v := by
-  simp only [QuadraticMap.polar, ← Submodule.Quotient.mk_add, reducedQuadraticForm_mk,
-    Submodule.coe_add]
+      (Submodule.Quotient.mk v) = QuadraticMap.polar Q u v :=
+  QuadraticMap.polar_lift_mk _ _ u v
 
 /-- The induced quadratic form on the reduced space only depends on the values of `Q` on `U`. -/
 theorem reducedQuadraticForm_congr {Q Q' : QuadraticForm ℝ V}
