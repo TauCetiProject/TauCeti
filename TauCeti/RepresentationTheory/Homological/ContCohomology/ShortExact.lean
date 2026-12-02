@@ -125,6 +125,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u vA vB vC vN w
 
 /-! ### Cochain lifting

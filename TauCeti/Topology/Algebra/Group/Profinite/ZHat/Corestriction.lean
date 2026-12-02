@@ -34,7 +34,7 @@ public noncomputable section
 
 namespace TauCeti.zHat
 
-open ContCohomology
+open ContCohomology TauCeti.GroupCohomology
 
 universe u v
 
@@ -103,7 +103,7 @@ end TauCeti.zHat
 
 namespace TauCeti.zHat
 
-open ContCohomology
+open ContCohomology TauCeti.GroupCohomology
 
 universe u
 

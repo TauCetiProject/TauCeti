@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.HerbrandQuotient
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.GaloisCohomology.Inflation
 import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
 import TauCeti.NumberTheory.LocalField.ResidueCorrespondence

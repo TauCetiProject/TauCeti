@@ -67,6 +67,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u v w
 
 /-! ### Stability of cocycles and coboundaries -/

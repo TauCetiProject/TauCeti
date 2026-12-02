@@ -55,6 +55,8 @@ open CategoryTheory
 
 namespace TauCeti.ContCohomology.DiscreteShortExact
 
+open TauCeti.GroupCohomology
+
 open _root_.ContinuousCohomology _root_.TauCeti.ContinuousCohomology
 
 universe u

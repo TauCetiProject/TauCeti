@@ -73,6 +73,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u v
 
 variable {G : Type u} [Group G] {M : Type v}

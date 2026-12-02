@@ -35,6 +35,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe uG uM
 
 section DegreeZero

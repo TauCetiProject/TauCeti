@@ -139,7 +139,7 @@ namespace TauCeti
 
 universe u v w
 
-open ContCohomology Topology
+open ContCohomology GroupCohomology Topology
 
 variable {G : Type u} {M : Type v} [Group G] [TopologicalSpace G] [CommGroup M]
   [TopologicalSpace M] [MulDistribMulAction G M]

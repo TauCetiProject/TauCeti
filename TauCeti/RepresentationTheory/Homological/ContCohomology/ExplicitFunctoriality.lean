@@ -59,6 +59,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe uG uH uM uN uK uP
 
 section Cochains

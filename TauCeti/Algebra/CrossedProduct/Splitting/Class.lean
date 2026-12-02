@@ -11,6 +11,7 @@ public import TauCeti.Algebra.CentralSimple.Splitting
 -- Non-public: the dimension counts and the matrix model of `End_K(Lⁿ)` are used only in proofs.
 import Mathlib.LinearAlgebra.Basis.MulOpposite
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.Algebra.BrauerGroup.Trivial
 
 /-!
@@ -19,7 +20,8 @@ import TauCeti.Algebra.BrauerGroup.Trivial
 Let `L/K` be a finite Galois extension and `A` a finite-dimensional central simple `K`-algebra with
 a splitting `φ : L ⊗[K] A ≃ₐ[L] Mₙ(L)`. This file proves that the crossed product of the cocycle
 `c = cocycleOfSplitting φ` has the Brauer class of `A`, and deduces that every central simple
-algebra split by `L` has the class of a crossed product over `L`.
+algebra split by `L` has the class of a crossed product over `L` — and is isomorphic to a crossed
+product when `[L : K] = deg K A`.
 
 Together with the existence of finite Galois splitting fields, this shows that every Brauer class
 of `K` is the class of a crossed product, i.e. that the crossed-product construction from Galois
@@ -31,6 +33,8 @@ of `K` is the class of a crossed product, i.e. that the crossed-product construc
   cocycle attached to a splitting of `A` has the Brauer class of `A`.
 * `TauCeti.BrauerGroup.exists_crossedProductClass_eq_of_isSplittingField`: every central simple
   algebra split by a finite Galois `L/K` has the Brauer class of a crossed product over `L`.
+* `TauCeti.CrossedProduct.exists_algEquiv_of_isSplittingField`: every central simple algebra split
+  by a Galois extension of degree `deg K A` is isomorphic to a crossed product.
 
 ## References
 
@@ -47,6 +51,8 @@ open Matrix Matrix.GeneralLinearGroup
 universe u
 
 namespace TauCeti
+
+section
 
 -- `A` and `L` live in the universe of `K`: the proof uses the group law of `BrauerGroup.{u, u} K`,
 -- in which the class of `Aᵐᵒᵖ` is the inverse of the class of `A`.
@@ -212,5 +218,26 @@ theorem exists_crossedProductClass_eq_of_isSplittingField (h : Algebra.IsSplitti
   exact ⟨cocycleOfSplitting φ, crossedProductClass_cocycleOfSplitting φ⟩
 
 end BrauerGroup
+
+end
+
+namespace CrossedProduct
+
+/-- **A central simple algebra split by a Galois extension of degree `deg K A` is isomorphic to a
+crossed product.** -/
+theorem exists_algEquiv_of_isSplittingField
+    {K L A : Type u} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+    [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+    (hsplit : Algebra.IsSplittingField K A L) (hdeg : Module.finrank K L = Algebra.deg K A) :
+    ∃ c : TwoCocycle K L, Nonempty (CrossedProduct c ≃ₐ[K] A) := by
+  let _ : FiniteDimensional K A := hsplit.finiteDimensional
+  let _ : FiniteDimensional K L := Module.finite_of_finrank_pos (hdeg ▸ Algebra.deg_pos K A)
+  obtain ⟨c, hc⟩ := BrauerGroup.exists_crossedProductClass_eq_of_isSplittingField hsplit
+  rw [BrauerGroup.crossedProductClass_def] at hc
+  have hfin : Module.finrank K (CrossedProduct c) = Module.finrank K A := by
+    rw [finrank_eq_finrank_sq, hdeg, Algebra.deg_sq K A]
+  exact ⟨c, BrauerGroup.nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq hc hfin⟩
+
+end CrossedProduct
 
 end TauCeti

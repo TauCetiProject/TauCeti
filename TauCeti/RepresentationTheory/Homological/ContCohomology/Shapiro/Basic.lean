@@ -100,6 +100,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u v
 
 section DegreeZero

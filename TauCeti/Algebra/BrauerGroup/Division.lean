@@ -38,6 +38,8 @@ fixes the chosen copy of `K`.
   finite-dimensional central division algebra.
 * `TauCeti.BrauerGroup.nonempty_algEquiv_of_mk_eq_mk`: two central division algebras representing
   the same class are isomorphic over the base field.
+* `TauCeti.BrauerGroup.nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq`: two central simple algebras
+  of equal dimension in the same Brauer class are isomorphic over the base field.
 * `TauCeti.BrauerGroup.isBrauerEquivalent_iff_nonempty_algEquiv`: Brauer equivalence of two
   central division algebras is equivalent to the existence of that algebra isomorphism.
 
@@ -71,14 +73,13 @@ theorem exists_eq_mk_centralDivisionRing (x : BrauerGroup.{u, v} K) :
   | _ A =>
       obtain ⟨n, hn, D, hD, hDalg, hDcentral, hDfinite, -, ⟨e⟩⟩ :=
         IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
+      let _ : NeZero n := hn
       let _ : DivisionRing D := hD
       let _ : Algebra K D := hDalg
       let _ : Algebra.IsCentral K D := hDcentral
       let _ : FiniteDimensional K D := hDfinite
-      refine ⟨D, inferInstance, inferInstance, inferInstance, inferInstance, ?_⟩
-      calc
-        mk A = mk (CSA.matrix (CSA.of K D) n) := mk_eq_mk_of_algEquiv e
-        _ = mk (CSA.of K D) := mk_matrix (K := K) (CSA.of K D) n
+      exact ⟨D, inferInstance, inferInstance, inferInstance, inferInstance,
+        mk_eq_mk_of_algEquiv_matrix (B := CSA.of K D) e⟩
 
 variable {K}
 
@@ -111,6 +112,43 @@ theorem isBrauerEquivalent_iff_nonempty_algEquiv
     IsBrauerEquivalent (CSA.of K D) (CSA.of K E) ↔ Nonempty (D ≃ₐ[K] E) :=
   ⟨fun h ↦ nonempty_algEquiv_of_mk_eq_mk (mk_eq_mk_iff.2 h),
     fun ⟨e⟩ ↦ IsBrauerEquivalent.of_algEquiv K e⟩
+
+/-- **Central simple algebras of the same dimension in the same Brauer class are isomorphic over
+the base field.**
+
+By Wedderburn--Artin, `A ≃ₐ[K] Mₘ(D)` and `B ≃ₐ[K] Mₙ(E)` for central division algebras `D` and
+`E` representing the same Brauer class as `A` and `B`, so `D ≃ₐ[K] E` by
+`TauCeti.BrauerGroup.nonempty_algEquiv_of_mk_eq_mk`. Comparing `K`-dimensions cancels `finrank K D`
+to give `m = n` and hence `A ≃ₐ[K] B`. -/
+theorem nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq
+    {A B : CSA.{u, v} K} (hmk : mk A = mk B) (hfin : Module.finrank K A = Module.finrank K B) :
+    Nonempty (A ≃ₐ[K] B) := by
+  obtain ⟨m, hm, D, hD, hDalg, hDcentral, hDfinite, hAD, ⟨eA⟩⟩ :=
+    IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
+  obtain ⟨n, hn, E, hE, hEalg, hEcentral, hEfinite, hBE, ⟨eB⟩⟩ :=
+    IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K B
+  let _ : NeZero m := hm
+  let _ : NeZero n := hn
+  let _ : DivisionRing D := hD
+  let _ : Algebra K D := hDalg
+  let _ : Algebra.IsCentral K D := hDcentral
+  let _ : FiniteDimensional K D := hDfinite
+  let _ : DivisionRing E := hE
+  let _ : Algebra K E := hEalg
+  let _ : Algebra.IsCentral K E := hEcentral
+  let _ : FiniteDimensional K E := hEfinite
+  have hmkDE : mk (CSA.of K D) = mk (CSA.of K E) :=
+    (mk_eq_mk_of_algEquiv_matrix (B := CSA.of K D) eA).symm.trans
+      (hmk.trans (mk_eq_mk_of_algEquiv_matrix (B := CSA.of K E) eB))
+  obtain ⟨eDE⟩ := nonempty_algEquiv_of_mk_eq_mk hmkDE
+  have hfinmn : m ^ 2 * Module.finrank K D = n ^ 2 * Module.finrank K D := by
+    rw [← hAD, hfin, hBE, eDE.toLinearEquiv.finrank_eq]
+  have hmn : m = n := by
+    have hsq : m ^ 2 = n ^ 2 :=
+      Nat.eq_of_mul_eq_mul_right (Module.finrank_pos (R := K) (M := D)) hfinmn
+    exact Nat.pow_left_injective (by decide : 2 ≠ 0) hsq
+  subst hmn
+  exact ⟨eA.trans ((eDE.mapMatrix).trans eB.symm)⟩
 
 end BrauerGroup
 

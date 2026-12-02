@@ -22,7 +22,7 @@ The neutral class corresponds to zero. In degree zero, the same change of notati
 the fixed subgroups.
 
 The convention in `Cocycle.twist` is `a⁻¹ * c(g) * g • a`. Its additive form is
-`c(g) + (g • a - a)`, so this twist adds the differential `ContCohomology.d0`.
+`c(g) + (g • a - a)`, so this twist adds the differential `TauCeti.GroupCohomology.d0`.
 These comparisons allow abelian cohomology to be used in nonabelian lifting problems.
 
 The comparison is natural: `NonabelianH1.additiveEquiv_map` intertwines the map induced by a
@@ -108,9 +108,9 @@ theorem Cocycle.additiveEquiv_one :
 theorem Cocycle.additiveEquiv_twist [ContinuousSMul G M]
     (c : Cocycle G (Multiplicative M)) (a : Multiplicative M) :
     (additiveEquiv G M (c.twist a) : G → M) =
-      (additiveEquiv G M c : G → M) + ContCohomology.d0 G M a.toAdd := by
+      (additiveEquiv G M c : G → M) + TauCeti.GroupCohomology.d0 G M a.toAdd := by
   ext g
-  simp [ContCohomology.d0_apply, add_comm, add_left_comm, sub_eq_add_neg]
+  simp [TauCeti.GroupCohomology.d0_apply, add_comm, add_left_comm, sub_eq_add_neg]
 
 /-- The gauge relation is precisely equality of the additive cohomology classes. -/
 theorem Cocycle.equiv_iff_H1pi_additiveEquiv_eq [ContinuousSMul G M]
@@ -126,8 +126,8 @@ theorem Cocycle.equiv_iff_H1pi_additiveEquiv_eq [ContinuousSMul G M]
     exact ContCohomology.d0_mem_B1 _
   · intro h
     obtain ⟨m, hm⟩ := ContCohomology.mem_B1_iff.mp h
-    replace hm : ContCohomology.d0 G M m = _ :=
-      funext fun g ↦ (ContCohomology.d0_apply m g).trans (hm g)
+    replace hm : TauCeti.GroupCohomology.d0 G M m = _ :=
+      funext fun g ↦ (TauCeti.GroupCohomology.d0_apply m g).trans (hm g)
     refine ⟨ofAdd (-m), (additiveEquiv G M).injective (Subtype.ext ?_)⟩
     rw [additiveEquiv_twist, toAdd_ofAdd, map_neg, hm, neg_sub, add_sub_cancel]
 

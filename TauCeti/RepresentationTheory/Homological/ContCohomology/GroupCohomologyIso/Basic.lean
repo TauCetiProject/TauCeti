@@ -91,6 +91,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u v w
 
 open CategoryTheory _root_.groupCohomology

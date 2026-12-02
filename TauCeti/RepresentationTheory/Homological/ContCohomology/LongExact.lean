@@ -66,6 +66,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u vA vB vC
 
 /-! ### Coefficient maps on chosen representatives

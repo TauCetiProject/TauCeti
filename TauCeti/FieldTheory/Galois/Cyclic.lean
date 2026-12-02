@@ -44,6 +44,8 @@ end IntermediateField
 
 namespace TauCeti
 
+section FiniteDimensional
+
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 
 /-- If `g` generates the automorphism group of a finite extension `L / K`, then every
@@ -56,5 +58,7 @@ theorem exists_lt_finrank_eq_pow {g : L ≃ₐ[K] L}
   refine ⟨p, lt_of_lt_of_le (Finset.mem_range.1 hp) ?_, hpτ.symm⟩
   rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card]
   exact AlgEquiv.card_le
+
+end FiniteDimensional
 
 end TauCeti

@@ -77,6 +77,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open Filter Topology groupCohomology
 
 universe u v

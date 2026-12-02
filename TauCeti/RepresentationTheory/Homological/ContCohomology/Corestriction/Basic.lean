@@ -98,6 +98,8 @@ open scoped Pointwise
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u v w
 
 variable (G : Type u) [Group G] (M : Type v) [AddCommGroup M] [DistribMulAction G M]

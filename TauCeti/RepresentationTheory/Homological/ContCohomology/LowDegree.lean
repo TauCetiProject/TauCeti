@@ -31,9 +31,8 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 ## Main definitions
 
 * `TauCeti.ContCohomology.C1`, `TauCeti.ContCohomology.C2`: the continuous cochains.
-* `TauCeti.ContCohomology.d0`, `d1`, `d2`: the inhomogeneous differentials, as additive
-  homomorphisms of the ambient function groups.
-* `TauCeti.ContCohomology.Z1`, `Z2`: the continuous cocycles, `Cⁱ ⊓ ker dⁱ`.
+* `TauCeti.ContCohomology.Z1`, `Z2`: the continuous cocycles, `Cⁱ ⊓ ker dⁱ`, built from the
+  shared inhomogeneous differentials `TauCeti.GroupCohomology.d0`, `d1`, `d2`.
 * `TauCeti.ContCohomology.B1`, `B2`: the coboundaries, `range d⁰` and the image `d¹(C¹)` of the
   *continuous* `1`-cochains.
 * `TauCeti.ContCohomology.H0`, `H1`, `H2`, their class maps `H1pi`, `H2pi`, and the discrete
@@ -47,7 +46,6 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 
 ## Main statements
 
-* `TauCeti.ContCohomology.d1_comp_d0` and `TauCeti.ContCohomology.d2_comp_d1`: `d ∘ d = 0`.
 * `TauCeti.ContCohomology.B1_le_Z1` and `TauCeti.ContCohomology.B2_le_Z2`: the form of `d ∘ d = 0`
   that the two quotients need, coboundaries being continuous.
 * `TauCeti.ContCohomology.mem_Z1_of_injective_comp_mem_Z1` and `mem_Z2_of_injective_comp_mem_Z2`:
@@ -78,12 +76,14 @@ The differentials and the cocycle identities follow the conventions of Mathlib's
 (d² f) (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h).
 ```
 
+The differentials themselves (`TauCeti.GroupCohomology.d0`, `d1`, `d2`) live in
+`TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle.lean`.
 The cocycle conditions are spelled by Mathlib's unbundled predicates
 `groupCohomology.IsCocycle₁` and `groupCohomology.IsCocycle₂`, and
-`TauCeti.ContCohomology.d1_apply_eq_zero_iff` and `d2_apply_eq_zero_iff` identify them with the
-vanishing of the differentials, so that `Zⁱ = Cⁱ ⊓ ker dⁱ` — which is how `Z1` and `Z2` are
-*defined*, taking their closure under the group operations from `AddMonoidHom.ker` — is stated in
-that spelling by `mem_Z1_iff` and `mem_Z2_iff`.
+`TauCeti.GroupCohomology.d1_apply_eq_zero_iff` and `TauCeti.GroupCohomology.d2_apply_eq_zero_iff`
+identify them with the vanishing of the differentials, so that `Zⁱ = Cⁱ ⊓ ker dⁱ` — which is how
+`Z1` and `Z2` are *defined*, taking their closure under the group operations from `AddMonoidHom.ker`
+— is stated in that spelling by `mem_Z1_iff` and `mem_Z2_iff`.
 
 Mathlib's bundled `groupCohomology.cocycles₁` and `cocycles₂` are *not* reused here: Mathlib's
 low-degree group cohomology API states them for `Rep k G` with `k` and `G` in a single universe
@@ -124,6 +124,8 @@ sections:
 public section
 
 namespace TauCeti.ContCohomology
+
+open TauCeti.GroupCohomology
 
 universe u v w
 
@@ -175,30 +177,14 @@ section Degree0
 
 variable (G : Type u) (M : Type v) [AddCommGroup M] [DistribSMul G M]
 
-/-- The degree-`0` differential `(d⁰ m) g = g • m - m`. -/
-def d0 : M →+ (G → M) where
-  toFun m := fun g => g • m - m
-  map_zero' := by ext g; simp
-  map_add' m m' := by ext g; simp only [Pi.add_apply, smul_add]; abel
-
 /-- The `1`-coboundaries `B¹ = range d⁰`, defined as an algebraic range. Under a continuous
 action, `TauCeti.ContCohomology.B1_le_C1` shows that these cochains are continuous. -/
-def B1 : AddSubgroup (G → M) := (d0 G M).range
+def B1 : AddSubgroup (G → M) := (TauCeti.GroupCohomology.d0 G M).range
 
 /-- The image of `d⁰` is `B¹`. -/
-theorem range_d0 : (d0 G M).range = B1 G M := (rfl)
+theorem range_d0 : (TauCeti.GroupCohomology.d0 G M).range = B1 G M := (rfl)
 
 variable {G M}
-
-/-- The defining formula for `d⁰`. -/
-@[simp]
-theorem d0_apply (m : M) (g : G) : d0 G M m g = g • m - m := (rfl)
-
-/-- An equivariant additive map commutes with the degree-`0` differential. -/
-theorem map_d0_apply {N : Type w} [AddCommGroup N] [DistribSMul G N] (φ : M →+ N)
-    (hφ : ∀ (g : G) (m : M), φ (g • m) = g • φ m) (m : M) (g : G) :
-    φ (d0 G M m g) = d0 G N (φ m) g := by
-  simp only [d0_apply, map_sub, hφ]
 
 /-- Membership in `B¹` is Mathlib's unbundled `1`-coboundary condition. -/
 @[simp]
@@ -228,114 +214,6 @@ theorem B1_eq_bot_of_smul_eq_self : B1 G M = ⊥ :=
 end TrivialAction
 
 end Degree0
-
-section CocycleConditions
-
-/-! The higher differentials and the cocycle conditions they cut out need a multiplication on `G`
-and no more, which is the level at which Mathlib states `groupCohomology.IsCocycle₁` and
-`IsCocycle₂`. -/
-
-variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
-
-/-- The degree-`1` differential `(d¹ f) (g, h) = g • f h - f (g * h) + f g`. -/
-def d1 : (G → M) →+ (G × G → M) where
-  toFun f := fun q => q.1 • f q.2 - f (q.1 * q.2) + f q.1
-  map_zero' := by ext q; simp
-  map_add' f f' := by ext q; simp only [Pi.add_apply, smul_add]; abel
-
-/-- The degree-`2` differential
-`(d² f) (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h)`. -/
-def d2 : (G × G → M) →+ (G × G × G → M) where
-  toFun f := fun q => q.1 • f (q.2.1, q.2.2) - f (q.1 * q.2.1, q.2.2) + f (q.1, q.2.1 * q.2.2)
-    - f (q.1, q.2.1)
-  map_zero' := by ext q; simp
-  map_add' f f' := by ext q; simp only [Pi.add_apply, smul_add]; abel
-
-variable {G M}
-
-/-- The defining formula for `d¹`. -/
-@[simp]
-theorem d1_apply (f : G → M) (g h : G) : d1 G M f (g, h) = g • f h - f (g * h) + f g := (rfl)
-
-/-- An equivariant additive map commutes with the degree-`1` differential. -/
-theorem map_d1_apply {N : Type w} [AddCommGroup N] [DistribSMul G N] (φ : M →+ N)
-    (hφ : ∀ (g : G) (m : M), φ (g • m) = g • φ m) (f : G → M) (g h : G) :
-    φ (d1 G M f (g, h)) = d1 G N (fun x => φ (f x)) (g, h) := by
-  simp only [d1_apply, map_add, map_sub, hφ]
-
-/-- The defining formula for `d²`. -/
-@[simp]
-theorem d2_apply (f : G × G → M) (g h j : G) :
-    d2 G M f (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h) := (rfl)
-
-/-- A `1`-cochain is killed by `d¹` exactly when it is a `1`-cocycle. Together with Mathlib's
-`AddMonoidHom.mem_ker` this is the description of `ker d¹` that `Z¹` is built from. -/
-@[simp]
-theorem d1_apply_eq_zero_iff {f : G → M} :
-    d1 G M f = 0 ↔ groupCohomology.IsCocycle₁ f := by
-  simp only [funext_iff, Prod.forall, groupCohomology.IsCocycle₁, d1_apply, Pi.zero_apply]
-  exact forall₂_congr fun g h => by rw [sub_add_eq_add_sub, sub_eq_zero, eq_comm]
-
-/-- A `2`-cochain is killed by `d²` exactly when it is a `2`-cocycle. -/
-@[simp]
-theorem d2_apply_eq_zero_iff {f : G × G → M} :
-    d2 G M f = 0 ↔ groupCohomology.IsCocycle₂ f := by
-  simp only [funext_iff, Prod.forall, groupCohomology.IsCocycle₂, d2_apply, Pi.zero_apply]
-  refine forall₃_congr fun g h j => ?_
-  rw [← sub_eq_zero (a := f (g * h, j) + f (g, h)), ← neg_eq_zero]
-  exact Eq.congr_left (by abel)
-
-end CocycleConditions
-
-section ComplexDegreeZero
-
-/-! `d¹ ∘ d⁰ = 0` needs only an associative scalar action, without a unit or associativity
-of the multiplication on `G`. -/
-
-variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
-  [IsScalarTower G G M]
-
-/-- `d¹ ∘ d⁰ = 0`. -/
-theorem d1_comp_d0 : (d1 G M).comp (d0 G M) = 0 := by
-  refine AddMonoidHom.ext fun m => funext fun q => ?_
-  obtain ⟨g, h⟩ := q
-  simp only [AddMonoidHom.coe_comp, Function.comp_apply, d1_apply, d0_apply,
-    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, ← smul_assoc, smul_eq_mul]
-  abel
-
-variable {G M}
-
-/-- `d¹ ∘ d⁰ = 0`, evaluated at a `0`-cochain. -/
-@[simp]
-theorem d1_comp_d0_apply (m : M) : d1 G M (d0 G M m) = 0 :=
-  DFunLike.congr_fun (d1_comp_d0 G M) m
-
-end ComplexDegreeZero
-
-section ComplexDegreeOne
-
-/-! `d² ∘ d¹ = 0` additionally needs associativity of the multiplication on `G`. -/
-
-variable (G : Type u) [Semigroup G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
-  [IsScalarTower G G M]
-
-/-- `d² ∘ d¹ = 0`. -/
-theorem d2_comp_d1 : (d2 G M).comp (d1 G M) = 0 := by
-  refine AddMonoidHom.ext fun f => funext fun q => ?_
-  obtain ⟨g, h, j⟩ := q
-  simp only [AddMonoidHom.coe_comp, Function.comp_apply, d2_apply, d1_apply,
-    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, smul_add, ← smul_assoc, smul_eq_mul,
-    mul_assoc]
-  abel
-
-variable {G M}
-
-/-- `d² ∘ d¹ = 0`, evaluated at a `1`-cochain. -/
-@[simp]
-theorem d2_comp_d1_apply (f : G → M) : d2 G M (d1 G M f) = 0 :=
-  DFunLike.congr_fun (d2_comp_d1 G M) f
-
-end ComplexDegreeOne
 
 section Invariants
 
@@ -582,32 +460,9 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [Fintype G]
 /-- The additive map sending a finite-group `2`-cocycle `f` to the invariant
 `∑ x, f (x, g)` obtained by summing it over its first argument. -/
 def sumCocycle (g : G) : Z2 G M →+ H0 G M where
-  toFun f := ⟨∑ x : G, (f : G × G → M) (x, g), by
-    rw [FixedPoints.mem_addSubgroup]
-    intro y
-    have hf := (mem_Z2_iff.mp f.property).2
-    calc
-      y • ∑ x : G, (f : G × G → M) (x, g) =
-          ∑ x : G, y • (f : G × G → M) (x, g) := by rw [Finset.smul_sum]
-      _ = ∑ x : G, ((f : G × G → M) (y * x, g) +
-          (f : G × G → M) (y, x) - (f : G × G → M) (y, x * g)) := by
-        apply Finset.sum_congr rfl
-        intro x _
-        have h := hf y x g
-        rw [eq_sub_iff_add_eq]
-        exact h.symm
-      _ = (∑ x : G, (f : G × G → M) (y * x, g)) +
-          ∑ x : G, (f : G × G → M) (y, x) -
-            ∑ x : G, (f : G × G → M) (y, x * g) := by
-        simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-      _ = ∑ x : G, (f : G × G → M) (x, g) := by
-        have hleft : (∑ x : G, (f : G × G → M) (y * x, g)) =
-            ∑ x : G, (f : G × G → M) (x, g) :=
-          Fintype.sum_bijective _ (Group.mulLeft_bijective y) _ _ (fun _ ↦ rfl)
-        have hright : (∑ x : G, (f : G × G → M) (y, x * g)) =
-            ∑ x : G, (f : G × G → M) (y, x) :=
-          Fintype.sum_bijective _ (Group.mulRight_bijective g) _ _ (fun _ ↦ rfl)
-        rw [hleft, hright, add_sub_cancel_right]⟩
+  toFun f := ⟨∑ x : G, (f : G × G → M) (x, g),
+    (FixedPoints.mem_addSubgroup G M _).2 fun y ↦
+      smul_sum_apply_eq_of_isCocycle₂ g (mem_Z2_iff.mp f.property).2 y⟩
   map_zero' := Subtype.ext (by simp)
   map_add' f f' := Subtype.ext (by simp [Finset.sum_add_distrib])
 
@@ -670,8 +525,9 @@ variable {G : Type u} [TopologicalSpace G]
   {M : Type v} [AddCommGroup M] [TopologicalSpace M] [DistribSMul G M] [ContinuousSMul G M]
 
 /-- Every `1`-coboundary is continuous. -/
-theorem continuous_d0_apply [ContinuousSub M] (m : M) : Continuous (d0 G M m) :=
-  (continuous_id.smul continuous_const).sub continuous_const
+theorem continuous_d0_apply [ContinuousSub M] (m : M) : Continuous (d0 G M m) := by
+  rw [show d0 G M m = fun g ↦ g • m - m from funext (d0_apply m)]
+  exact (continuous_id.smul continuous_const).sub continuous_const
 
 variable [IsTopologicalAddGroup M] (G M)
 
@@ -693,12 +549,14 @@ variable {G : Type u} [Mul G] [TopologicalSpace G] [ContinuousMul G]
 
 /-- `d¹` preserves continuity. -/
 theorem continuous_d1_apply [ContinuousSub M] {f : G → M} (hf : Continuous f) :
-    Continuous (d1 G M f) :=
+    Continuous (d1 G M f) := by
   have : ContinuousAdd M := ⟨by
     have h : Continuous fun p : M × M => p.1 - (0 - p.2) :=
       continuous_fst.sub (continuous_const.sub continuous_snd)
     simpa using h⟩
-  ((continuous_fst.smul (hf.comp continuous_snd)).sub
+  rw [show d1 G M f = fun q ↦ q.1 • f q.2 - f (q.1 * q.2) + f q.1 from
+    funext fun q ↦ d1_apply f q.1 q.2]
+  exact ((continuous_fst.smul (hf.comp continuous_snd)).sub
     (hf.comp (continuous_fst.mul continuous_snd))).add (hf.comp continuous_fst)
 
 variable [IsTopologicalAddGroup M] (G M)

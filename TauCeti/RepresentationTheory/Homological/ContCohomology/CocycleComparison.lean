@@ -35,6 +35,8 @@ open CategoryTheory
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe u
 
 variable (G M : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]

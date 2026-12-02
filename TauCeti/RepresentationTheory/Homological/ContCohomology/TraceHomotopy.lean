@@ -81,6 +81,8 @@ open groupCohomology
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 section Algebraic
 
 variable {G A M : Type*} [Group G] [Fintype G] [Semiring A] [MulSemiringAction G A]
