@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -87,6 +88,8 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_mul`: the principal part of a product.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_comp`: the chain rule for
   `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied to `F ∘ f` with scalar `F`.
+* `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_fin_one`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` on
+  the line `ℝ¹`, applied to a function of the coordinate.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_log`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied
   to a logarithm.
 * `TauCeti.PDE.exp_mul_sum_mul_fderiv_fderiv_add_fderiv_add_mul_eq`: conjugation of
@@ -370,6 +373,24 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_comp (A : Matrix ι ι ℝ) {F : ℝ �
   refine congrArg (· + _) <| Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` on the line.** On `ℝ¹ = EuclideanSpace ℝ (Fin 1)`, for
+a function `f` of one variable, the operator with `1 × 1` coefficient matrix `A` and drift `v`
+sends `y ↦ f (y 0)` to `A₀₀ f'' + v₀ f'` at `x 0`. No differentiability of `f` is needed, since
+the coordinate is a linear equivalence (`ContinuousLinearEquiv.fderiv_fderiv_comp_right_apply`). -/
+theorem sum_mul_fderiv_fderiv_add_fderiv_fin_one (A : Matrix (Fin 1) (Fin 1) ℝ) (f : ℝ → ℝ)
+    (x v : EuclideanSpace ℝ (Fin 1)) :
+    ∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ (Fin 1) ↦ f (y 0)) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+      fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ f (y 0)) x v =
+      A 0 0 * deriv (deriv f) (x 0) + v 0 * deriv f (x 0) := by
+  -- The coordinate `y ↦ y 0` is the linear equivalence `PiLp.equivOfUnique`.
+  have he : (fun y : EuclideanSpace ℝ (Fin 1) ↦ f (y 0)) =
+      f ∘ PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ := by
+    funext y
+    simp
+  rw [he, ContinuousLinearEquiv.comp_right_fderiv]
+  simp [ContinuousLinearEquiv.fderiv_fderiv_comp_right_apply, mul_comm]
 
 /-- **The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied to a logarithm.** For a function `f` that is `C²`
 at `x` with `f x ≠ 0`, with `L = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`,
