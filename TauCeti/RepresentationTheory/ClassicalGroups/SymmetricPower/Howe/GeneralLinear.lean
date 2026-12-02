@@ -26,6 +26,13 @@ unitarian trick transports the compact decomposition of
 ## References
 
 * R. Howe, *Perspectives on invariant theory*, Israel Math. Conf. Proc. 8 (1995), §2.1.
+* The decomposition with irreducible, pairwise inequivalent summands is
+  `GlobalTheory.Published.GLHoweDuality`, stated through `GlobalTheory.GLDuality.DualAlong`, in
+  Levent Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet L-functions,
+  <https://github.com/leanprover-community/riemann-hypothesis>, commit `9c9f665`, in
+  `src/Development/AbelianVarietyTheory/PublishedTheorems/TwistedTraceFormula/`
+  `IrreducibleDistinctUnitary.lean`. Here it is obtained from the compact decomposition by Weyl's
+  unitarian trick.
 -/
 
 public section

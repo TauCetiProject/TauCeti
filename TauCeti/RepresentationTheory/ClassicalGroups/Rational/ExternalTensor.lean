@@ -23,16 +23,6 @@ open Representation TauCeti.Matrix.GeneralLinearGroup
 
 namespace TauCeti
 
-/-- The trivial action of a complex general linear group on a finite-dimensional space is
-polynomial: all its matrix entries are constant. -/
-theorem isPolynomialRep_trivial (n : ℕ) (V : Type*) [AddCommMonoid V] [Module ℂ V]
-    [Module.Finite ℂ V] : IsPolynomialRep (trivial ℂ (GL (Fin n) ℂ) V) := by
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℂ
-  let b := Module.finBasis ℂ V
-  refine (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mpr fun i j ↦ ?_
-  refine mem_polynomialFunctions.mpr ⟨MvPolynomial.C (b.repr (b j) i), fun g ↦ ?_⟩
-  simp [LinearMap.toMatrix_apply]
-
 namespace IsPolynomialRep
 
 variable {n : ℕ} {G V W : Type*} [Monoid G] [AddCommMonoid V] [Module ℂ V]
