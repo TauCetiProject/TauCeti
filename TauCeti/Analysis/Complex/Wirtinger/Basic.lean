@@ -71,6 +71,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   `∂(c g) = c ∂g + (∂c) g` and `\bar∂(c g) = c \bar∂g + (\bar∂c) g` for a complex-valued factor `c`.
 * `TauCeti.conjWirtingerDeriv_smul_apply_of_tsupport_subset`: for a real `C¹` cutoff `ψ` supported
   in a set on which `g` is differentiable, `\bar∂(ψ g) = ψ \bar∂g + (\bar∂ψ) g` on the whole space.
+  `TauCeti.conjWirtingerDeriv_ofReal_smul_apply_one` writes `\bar∂ψ` in one variable with the
+  directional derivatives of `ψ`.
 * `TauCeti.norm_wirtingerDeriv_smul_sub_smul_le`,
   `TauCeti.norm_conjWirtingerDeriv_smul_sub_smul_le`: for a real factor `χ`,
   `‖∂(χ u)(x) v - χ ∂u(x) v‖ ≤ ‖Dχ(x)‖ ‖v‖ ‖u(x)‖`, and likewise for `\bar∂`.
@@ -557,6 +559,18 @@ theorem conjWirtingerDeriv_smul_apply_of_tsupport_subset {ψ : V → ℝ} {g : V
     rw [conjWirtingerDeriv_of_notMem_tsupport fun h ↦ hψx (tsupport_smul_subset_left _ _ h),
       conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hψx, image_eq_zero_of_notMem_tsupport hψx]
     simp
+
+/-- In one variable, the product rule for a cutoff with `\bar∂φ` written through the directional
+derivatives of `φ`: if `ξ` is real differentiable at every point of a set `Ω` containing the
+support of a real `C¹` cutoff `φ`, then `\bar∂(φ ξ) = φ \bar∂ξ + 2⁻¹ (∂ₛφ + i ∂ₜφ) ξ`. -/
+theorem conjWirtingerDeriv_ofReal_smul_apply_one {Ω : Set ℂ} {φ : ℂ → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hφΩ : tsupport φ ⊆ Ω) {ξ : ℂ → W} (hξ : ∀ x ∈ Ω, DifferentiableAt ℝ ξ x) (z : ℂ) :
+    conjWirtingerDeriv (fun z ↦ (φ z : ℂ) • ξ z) z 1 = (φ z : ℂ) • conjWirtingerDeriv ξ z 1 +
+      ((2 : ℂ)⁻¹ * (((lineDeriv ℝ φ z 1 : ℝ) : ℂ) + I * ((lineDeriv ℝ φ z I : ℝ) : ℂ))) • ξ z := by
+  simp_rw [Complex.coe_smul]
+  rw [conjWirtingerDeriv_smul_apply_of_tsupport_subset hφ hφΩ hξ,
+    conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv (hφ.differentiable one_ne_zero z),
+    smul_eq_mul, mul_one]
 
 /-- Against a real factor `χ`, `∂(χ u)` differs from `χ ∂u` by `(∂χ) u`, whose norm is at most
 `‖Dχ‖ ‖v‖ ‖u‖`. -/

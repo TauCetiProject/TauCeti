@@ -131,9 +131,8 @@ theorem hasWeakConjWirtingerDerivOn_of_differentiableAt [CompleteSpace F] {Ω : 
   have hformula (z : ℂ) : conjWirtingerDeriv (fun z ↦ (φ : ℂ → ℝ) z • u z) z 1 =
       (φ : ℂ → ℝ) z • conjWirtingerDeriv u z 1 + (2 : ℂ)⁻¹ •
         (lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z + I • (lineDeriv ℝ (φ : ℂ → ℝ) z I • u z)) := by
-    rw [conjWirtingerDeriv_smul_apply_of_tsupport_subset hφ φ.tsupport_subset hu,
-      conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv (hφ.differentiable one_ne_zero z)]
-    simp only [smul_eq_mul, mul_one, ← Complex.coe_smul]
+    simp only [← Complex.coe_smul]
+    rw [conjWirtingerDeriv_ofReal_smul_apply_one hφ φ.tsupport_subset hu]
     module
   -- integrate the product rule
   have h1 : Integrable fun z ↦ lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z :=
