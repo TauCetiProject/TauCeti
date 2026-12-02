@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.Map
 
 /-!
@@ -16,9 +17,10 @@ Mathlib's `TensorPower.mulEquiv` identifies `⨂[R]^k M ⊗[R] ⨂[R]^m M` with 
 file records the inverse operation: `TensorPower.splitAt` cuts a tensor power of length `n` after
 its first `k` factors, landing in `⨂[R]^k M ⊗[R] ⨂[R]^(n - k) M`, together with its value on pure
 tensors, the fact that it is injective, and the unit and associativity laws of the inverse of
-`TensorPower.mulEquiv`. It also identifies the first tensor power with the underlying module (and
-hence `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M`), describes tensor-power maps in degrees `0` and
-`1`, and shows that `TensorPower.mulEquiv` is natural with respect to tensor-power maps.
+`TensorPower.mulEquiv`. It also identifies the first tensor power with the underlying module,
+identifies `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M` by appending one factor via
+`PiTensorProduct.finSnocEquiv`, describes tensor-power maps in degrees `0` and `1`, and shows that
+`TensorPower.mulEquiv` is natural with respect to tensor-power maps.
 
 ## Main definitions
 
@@ -69,15 +71,13 @@ theorem oneEquiv_symm_apply (a : M) :
 
 /-- Appending one factor to a tensor power: `⨂[R]^n M ⊗[R] M ≃ ⨂[R]^(n + 1) M`. -/
 noncomputable def succEquiv (n : ℕ) : TensorPower R n M ⊗[R] M ≃ₗ[R] TensorPower R (n + 1) M :=
-  TensorProduct.congr (.refl R _) (oneEquiv R M).symm ≪≫ₗ _root_.TensorPower.mulEquiv
+  PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ M)
 
 /-- Appending a letter to a pure tensor word gives the pure tensor of the extended word. -/
 @[simp]
 theorem succEquiv_tprod_tmul (n : ℕ) (x : Fin n → M) (m : M) :
-    succEquiv R M n (PiTensorProduct.tprod R x ⊗ₜ m) = PiTensorProduct.tprod R (Fin.snoc x m) := by
-  rw [succEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
-    oneEquiv_symm_apply, ← _root_.TensorPower.gMul_def, _root_.TensorPower.tprod_mul_tprod,
-    Fin.append_right_eq_snoc]
+    succEquiv R M n (PiTensorProduct.tprod R x ⊗ₜ m) = PiTensorProduct.tprod R (Fin.snoc x m) :=
+  PiTensorProduct.finSnocEquiv_tmul R (fun _ : Fin (n + 1) ↦ M) x m
 
 section map
 
