@@ -971,7 +971,8 @@ theorem twistedDifferential_matrix_reindex_apply {X' : Type*} [Fintype X'] [Deci
   -- The identification of the row vectors, `φ ↦ φ ∘ e.symm`.
   let eL : (X → M) ≃ₗ[R] X' → M := LinearEquiv.funCongrLeft R M e.symm
   have heL (φ : X → M) : eL φ = φ ∘ e.symm := by
-    simp [eL, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft]
+    funext x'
+    simp [eL, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
   have heL' (Φ : X' → M) : eL.symm Φ = Φ ∘ e :=
     eL.symm_apply_eq.mpr (by rw [heL, Function.comp_assoc, e.self_comp_symm, Function.comp_id])
   have key : (Mm.matrix X').twistedDifferential (Matrix.reindex e e F) =
