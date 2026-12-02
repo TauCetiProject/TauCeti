@@ -41,15 +41,16 @@ CW complex `⋃ₙ ℝPⁿ`; both are `K(ℤ/2, 1)` spaces.
 * `TauCeti.InfiniteRealProjectiveSpace`: the antipodal quotient of the unit sphere of `ℓ²(ℕ, ℝ)`.
 * `TauCeti.InfiniteRealProjectiveSpace.mk`: the quotient map from the sphere.
 * `TauCeti.InfiniteRealProjectiveSpace.lift`: an antipodal-invariant function on the sphere,
-  descended to `ℝP^∞`; `TauCeti.InfiniteRealProjectiveSpace.inductionOn` is the matching induction
-  principle.
+  descended to `ℝP^∞`, with uniqueness `TauCeti.InfiniteRealProjectiveSpace.lift_unique`;
+  `TauCeti.InfiniteRealProjectiveSpace.inductionOn` is the matching induction principle.
 
 ## Main results
 
 * `TauCeti.InfiniteRealProjectiveSpace.mk_eq_mk_iff`: two unit vectors define the same point
   exactly when they are equal or antipodal.
 * `TauCeti.InfiniteRealProjectiveSpace.isQuotientCoveringMap_mk`: the quotient map is a quotient
-  covering map with group `ℤˣ`.
+  covering map with group `ℤˣ` (in particular a quotient map,
+  `TauCeti.InfiniteRealProjectiveSpace.isQuotientMap_mk`).
 * `TauCeti.InfiniteRealProjectiveSpace.isEilenbergMacLaneSpaceOne`,
   `TauCeti.InfiniteRealProjectiveSpace.isEilenbergMacLaneSpaceOne_zmod`: `ℝP^∞` is a `K(ℤ/2, 1)`.
 * `TauCeti.InfiniteRealProjectiveSpace.not_subsingleton_singularHomology_one_zmod_two`:
@@ -130,9 +131,22 @@ protected theorem lift_mk {α : Sort*} (f : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → �
     (x : sphere (0 : ℓ^2(ℕ, ℝ)) 1) : InfiniteRealProjectiveSpace.lift f h (mk x) = f x :=
   (rfl)
 
+/-- A function out of `ℝP^∞` agreeing with an antipodal-invariant function on representatives is
+its lift. -/
+protected theorem lift_unique {α : Sort*} (f : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → α)
+    (h : ∀ x, f (-x) = f x) (g : InfiniteRealProjectiveSpace → α) (hg : ∀ x, g (mk x) = f x) :
+    g = InfiniteRealProjectiveSpace.lift f h := by
+  funext x
+  exact InfiniteRealProjectiveSpace.inductionOn x fun y ↦
+    (hg y).trans (InfiniteRealProjectiveSpace.lift_mk f h y).symm
+
+/-- The quotient map from the sphere to `ℝP^∞` is a quotient map. -/
+theorem isQuotientMap_mk : Topology.IsQuotientMap mk :=
+  isQuotientCoveringMap_mk.toIsQuotientMap
+
 /-- The quotient map from the sphere to `ℝP^∞` is continuous. -/
 theorem continuous_mk : Continuous mk :=
-  isQuotientCoveringMap_mk.continuous
+  isQuotientMap_mk.continuous
 
 /-- `ℝP^∞` is path-connected, as a continuous image of the contractible sphere `S^∞`. -/
 instance instPathConnectedSpace : PathConnectedSpace InfiniteRealProjectiveSpace :=
