@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Froben
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
-import Mathlib.Analysis.Complex.Basic
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 
 /-!
@@ -23,9 +22,10 @@ subgroup `P_b = TauCeti.blockTriangularGroup k b` of `GL n k`, with diagonal blo
 
 By Frobenius reciprocity in the Hall algebra
 (`TauCeti.HallAlgebra.expect_toClassFunction_prod_rankPart`) and for induced class functions
-(`TauCeti.frobenius_reciprocity_classFunction`), the restriction to `GL n k` of the Hall-algebra
-product `∏ a ∈ s, rankPart #{i | b i = a} (F a)` agrees pointwise with the induced class function
-`P_b.indClassFun (fun p ↦ ∏ a ∈ s, (F a)(p_a))`
+(`TauCeti.characterPairing_ind`), together with nondegeneracy of `ClassFunction.characterPairing`
+(`TauCeti.ClassFunction.characterPairing_nondegenerate`), the restriction to `GL n k` of the
+Hall-algebra product `∏ a ∈ s, rankPart #{i | b i = a} (F a)` agrees pointwise with the induced
+class function `P_b.indClassFun (fun p ↦ ∏ a ∈ s, (F a)(p_a))`
 (`TauCeti.HallAlgebra.toClassFunction_prod_rankPart_eq_indClassFun`).
 
 When each `F a` is a determinant character `(χ a).detChar` for `χ : ι → MulChar k ℂ`, this class
@@ -60,7 +60,7 @@ at the identity matrix is the parabolic index `[GL n k : P_b]`
 
 public section
 
-open Matrix TauCeti.SimilarityClass ComplexConjugate
+open Matrix
 open scoped BigOperators
 
 namespace TauCeti.HallAlgebra
@@ -84,36 +84,20 @@ theorem toClassFunction_prod_rankPart_eq_indClassFun {n : Type*} [Fintype n] [De
         (BlockTriangularGroup.diagBlock b a p), ClassFunction.mem_iff.mpr fun p q ↦
       Finset.prod_congr rfl fun a _ ↦ by
         rw [map_mul, map_mul, map_inv]; exact ClassFunction.apply_conj _ _ _⟩
-  let rhs : ClassFunction ℂ (GL n k) := P.indClassFunction f
   have hG : IsUnit (Nat.card (GL n k) : ℂ) :=
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  have h_pair (Y : ClassFunction ℂ (GL n k)) :
-      𝔼 g : GL n k, conj (lhs.val g) * Y.val g = 𝔼 g : GL n k, conj (rhs.val g) * Y.val g := by
-    rw [expect_toClassFunction_prod_rankPart b F hs Y]
-    let Y' : ClassFunction ℂ (GL n k) :=
-      ⟨fun g ↦ conj (Y.val g⁻¹), ClassFunction.mem_iff.mpr fun g h ↦ by
-        simp only [_root_.mul_inv_rev, inv_inv]
-        rw [← mul_assoc, ClassFunction.apply_conj]⟩
-    have hrec := congrArg (starRingEnd ℂ) (frobenius_reciprocity_classFunction hG f Y')
-    simp only [map_mul, map_inv₀, map_natCast, map_sum, Y', starRingEnd_self_apply, inv_inv] at hrec
-    rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, div_eq_inv_mul,
-      div_eq_inv_mul, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-    convert hrec.symm using 2
-    exact Finset.sum_congr rfl fun g _ ↦ by rw [Subgroup.indClassFunction_apply]
-  have h_zero : ∑ g : GL n k, (Complex.normSq (lhs.val g - rhs.val g) : ℂ) = 0 := by
-    have h_diff := sub_eq_zero.mpr (h_pair (lhs - rhs))
-    rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, ← sub_div,
-      div_eq_zero_iff] at h_diff
-    have h_sum := h_diff.resolve_right (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
-    rw [← Finset.sum_sub_distrib] at h_sum
-    refine (Finset.sum_congr rfl fun g _ ↦ ?_).trans h_sum
-    rw [← Complex.mul_conj, mul_comm, map_sub, sub_mul]; rfl
-  have h_real : ∑ g : GL n k, Complex.normSq (lhs.val g - rhs.val g) = 0 := by exact_mod_cast h_zero
-  funext g
-  have hg := sub_eq_zero.mp (Complex.normSq_eq_zero.mp
-    ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Complex.normSq_nonneg _).mp h_real g
-      (Finset.mem_univ g)))
-  exact hg.trans (Subgroup.indClassFunction_apply P f g)
+  let _ : Invertible (Nat.card (GL n k) : ℂ) := hG.invertible
+  have heq : lhs = P.indClassFunction f := by
+    refine sub_eq_zero.mp (ClassFunction.characterPairing_nondegenerate.left _ fun Z ↦ ?_)
+    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, characterPairing_ind hG f Z,
+      ClassFunction.characterPairing_apply, ClassFunction.characterPairing_apply]
+    have hrec := congrArg (starRingEnd ℂ) (expect_toClassFunction_prod_rankPart b F hs
+      (ClassFunction.map (starRingEnd ℂ) (ClassFunction.invMap Z)))
+    simp only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul, map_mul, map_inv₀, map_natCast,
+      map_sum, ClassFunction.map_apply, ClassFunction.invMap_apply, starRingEnd_self_apply] at hrec
+    simpa only [lhs, f, P, Nat.card_eq_fintype_card, ClassFunction.comap_apply,
+      Subgroup.coe_subtype, Subgroup.coe_inv] using hrec
+  exact (congrArg Subtype.val heq).trans (funext (Subgroup.indClassFunction_apply P f))
 
 /-- For multiplicative characters `χ : ι → MulChar k ℂ`, the restriction to `GL n k` of the
 Hall-algebra product of `(χ a).detChar` in the block sizes of `b` is the character of the
