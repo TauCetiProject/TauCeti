@@ -70,11 +70,13 @@ complex, the parity complex with no generators, whose torsion is `1`
   order of the generators.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_diagonal_mul_mul_diagonal`: nor on the
   reference lifts.
-* `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`: nor on the sign of the generator `g`.
+* `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`: nor on the sign of the generator `g`
+  (`TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator` for the class).
 * `TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`: the torsion is `0` when the
   numbers of even and odd generators differ.
 * `TauCeti.NovikovSeries.parityComplexTorsion_eq_one_of_isEmpty`: the torsion of the parity
-  complex with no generators is `1`.
+  complex with no generators is `1`
+  (`TauCeti.NovikovSeries.parityComplexTorsionClass_eq_one_of_isEmpty` for the class).
 
 ## References
 
@@ -209,12 +211,24 @@ theorem parityComplexTorsion_eq_one_of_isEmpty [IsEmpty ι]
     (by simpa using (Fintype.card_congr (o 0)).symm)
     (by simpa using (Fintype.card_congr (o 1)).symm)
 
+/-- The class of the torsion of the parity complex with no generators is `1`. -/
+theorem parityComplexTorsionClass_eq_one_of_isEmpty [IsEmpty ι] :
+    parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q = 1 := by
+  rw [parityComplexTorsionClass, parityComplexTorsion_eq_one_of_isEmpty, _root_.map_one]
+
 /-- **The torsion does not depend on the sign of the generator `g`** of the image of `ψ`. -/
 theorem parityComplexTorsion_neg_generator
     (o : ∀ a : ZMod 2, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n a)) :
     parityComplexTorsion ψ (-g) deg D (fun h ↦ by simpa using hg h) hψ hD hDD Q o =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q o :=
   parityComplexTorsion_congr ψ Q (parityMatrix_neg_generator ψ g deg D) _ _ _ _ o
+
+/-- The class of the torsion does not depend on the sign of the generator `g` of the image
+of `ψ`. -/
+theorem parityComplexTorsionClass_neg_generator :
+    parityComplexTorsionClass ψ (-g) deg D (fun h ↦ by simpa using hg h) hψ hD hDD Q =
+      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+  rw [parityComplexTorsionClass, parityComplexTorsion_neg_generator, parityComplexTorsionClass]
 
 /-- **The torsion does not depend on the reference lifts.** Moving the reference lift of each
 generator `i` by a deck transformation `s i`, which conjugates `D` by the diagonal monomials
