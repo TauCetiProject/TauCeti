@@ -47,7 +47,7 @@ open PrimePadicIso
 of auxiliary theta-lift forms. There is one ratio product for each square of the `m × m`
 transfer grid, with at most `5 * r` factors per product. The twist-modulus factor incurs no
 height cost at embeddings whose prime is coprime to the modulus. -/
-theorem heightLe_auxiliary_inverse_norm_square {κ : Type*} {x x₁ b m r : ℕ}
+theorem heightLe_auxiliary_inv_norm_sq {κ : Type*} {x x₁ b m r : ℕ}
     {N : PrimePadicIso → ℕ} {γ : PrimePadicIso → ℂ} (e : ℚ)
     (B : Fin m × Fin m → Finset κ) (F : (Fin m × Fin m) → κ → PrimePadicIso → ℝ)
     (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι))
