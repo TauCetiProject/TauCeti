@@ -93,6 +93,13 @@ lemma XIsoHomologyOfDEqZero_hom (K : HomologicalComplex C c) (i : ι) [K.HasHomo
       K.homologyπ i := by
   simp [XIsoHomologyOfDEqZero]
 
+/-- The isomorphism `K.XIsoHomologyOfDEqZero i h₁ h₂` sends a cycle to its homology class. -/
+@[reassoc]
+lemma iCycles_XIsoHomologyOfDEqZero_hom (K : HomologicalComplex C c) (i : ι) [K.HasHomology i]
+    (h₁ : K.d (c.prev i) i = 0) (h₂ : K.d i (c.next i) = 0) :
+    K.iCycles i ≫ (K.XIsoHomologyOfDEqZero i h₁ h₂).hom = K.homologyπ i := by
+  simp [XIsoHomologyOfDEqZero]
+
 /-- The inverse of `K.XIsoHomologyOfDEqZero i h₁ h₂` sends a homology class to its unique
 representing cycle, viewed as a term. -/
 @[reassoc, simp]

@@ -11,6 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `SubMulAction` carries the action on the nonzero vectors.
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+-- `Subgroup.index` and `MulAction.index_stabilizer_of_transitive` occur in the stabilizer-index
+-- formula below.
+public import Mathlib.GroupTheory.Index
 -- `Nat.card` occurs in the count below.
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: `Set.ncard_compl` removes the zero vector, inside the count only.
@@ -53,6 +56,21 @@ surjective in small cases; the two-dimensional worked case, `GL₂(𝔽₂) ≅ 
   two elements, there are three nonzero vectors.
 * `TauCeti.exists_smul_eq_of_ne_zero` and `TauCeti.isPretransitive_nonzeroVectors`: over a
   division ring the action on the nonzero vectors is transitive.
+* `TauCeti.orbit_eq_compl_zero`: over a division ring, the `GL n D`-orbit of any nonzero vector is
+  `{0}ᶜ`.
+* `TauCeti.index_stabilizer_vector_eq_card_pow_sub_one`: over a division ring `D`, the stabilizer
+  in `GL n D` of a nonzero vector has index `Nat.card D ^ Fintype.card n - 1` (counting the
+  nonzero vectors when `D` is finite, and equal to `0` when `D` is infinite since `Subgroup.index`
+  returns `0` for an infinite quotient).
+
+## Provenance
+
+`TauCeti.orbit_eq_compl_zero` and `TauCeti.index_stabilizer_vector_eq_card_pow_sub_one` are
+adapted from `New.index_stabilizer_GL_vector` in
+`grh/src/Lib/General/LinearAlgebra/TensorChains.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/TensorChains.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from finite fields to
+arbitrary division rings.
 -/
 
 public section
@@ -141,6 +159,27 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
 /-- The action of `GL n D` on the nonzero vectors of `n → D` is transitive. -/
 instance isPretransitive_nonzeroVectors : MulAction.IsPretransitive (GL n D) (nonzeroVectors n D) :=
   ⟨fun v w ↦ (exists_smul_eq_of_ne_zero v.property w.property).imp fun _ hg ↦ Subtype.ext hg⟩
+
+/-- The orbit of a nonzero vector `u : n → D` under `GL n D` is the set `{0}ᶜ` of all nonzero
+vectors. -/
+theorem orbit_eq_compl_zero {u : n → D} (hu : u ≠ 0) :
+    MulAction.orbit (GL n D) u = {0}ᶜ := by
+  refine Set.Subset.antisymm ?_ fun v hv ↦ ?_
+  · rintro _ ⟨g, rfl⟩
+    exact (smul_ne_zero_iff_ne g).mpr hu
+  · exact MulAction.mem_orbit_iff.mpr
+      (exists_smul_eq_of_ne_zero hu
+        (by simpa only [Set.mem_compl_iff, Set.mem_singleton_iff] using hv))
+
+/-- Over a division ring `D`, the stabilizer in `GL n D` of a nonzero vector `u : n → D` has index
+`Nat.card D ^ Fintype.card n - 1`: when `D` is finite this counts the nonzero vectors in `n → D`,
+and when `D` is infinite both sides are `0` (`Subgroup.index` returns `0` for an infinite
+quotient). -/
+theorem index_stabilizer_vector_eq_card_pow_sub_one {u : n → D} (hu : u ≠ 0) :
+    (MulAction.stabilizer (GL n D) u).index = Nat.card D ^ Fintype.card n - 1 := by
+  rw [← SubMulAction.stabilizer_of_subMul (⟨u, hu⟩ : nonzeroVectors n D),
+    MulAction.index_stabilizer_of_transitive, natCard_nonzeroVectors,
+    Nat.card_eq_fintype_card (α := n)]
 
 end DivisionRing
 

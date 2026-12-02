@@ -23,8 +23,9 @@ Such contractions extract coordinates and test tensor identities, supporting com
 arguments about coactions and weight spaces. The file also proves the tensor identity that makes
 the Casimir element of a trace commute with multiplication, and writes every tensor as a sum of
 pure tensors over a finite spanning family of the right factor. It also expands pure tensors
-with a multiset sum in one factor. Finally, it shows that a scalar action which can be moved
-across `M ⊗[R] N` can also be moved across `M ⊗[R] (N ⊗[K] P)`.
+with a multiset sum in one factor, and pure tensors of two finite linear combinations. Finally,
+it shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
+`M ⊗[R] (N ⊗[K] P)`.
 
 ## Main declarations
 
@@ -58,6 +59,8 @@ across `M ⊗[R] N` can also be moved across `M ⊗[R] (N ⊗[K] P)`.
   multiplication.
 * `TensorProduct.tmul_multiset_sum`, `TensorProduct.multiset_sum_tmul`: a pure tensor with a
   multiset sum in one factor is the sum of the pure tensors.
+* `TensorProduct.sum_smul_tmul_sum_smul`: the pure tensor of two finite linear combinations is
+  the double sum `∑ᵢ ∑ⱼ (aᵢ * bⱼ) • (xᵢ ⊗ yⱼ)`.
 * `TensorProduct.map_neg_left` and `TensorProduct.map_neg_right`: negating either argument of
   `TensorProduct.map` negates the tensor-product map.
 * `TensorProduct.exists_eq_sum_tmul_of_span_eq_top`: over a finite spanning family of the right
@@ -431,6 +434,16 @@ the multiset version of `TensorProduct.sum_tmul`. -/
 theorem multiset_sum_tmul (s : Multiset M) (n : N) :
     s.sum ⊗ₜ[R] n = (s.map (· ⊗ₜ[R] n)).sum :=
   map_multiset_sum ((mk R M N).flip n) s
+
+/-- The pure tensor of two finite linear combinations is the double sum of the products of the
+coefficients times the pure tensors of the vectors. This is the expansion of a pure tensor of two
+vectors written in bases, or in local frames, of the factors. -/
+theorem sum_smul_tmul_sum_smul {ι κ : Type*} (s : Finset ι) (t : Finset κ) (a : ι → R)
+    (x : ι → M) (b : κ → R) (y : κ → N) :
+    (∑ i ∈ s, a i • x i) ⊗ₜ[R] (∑ j ∈ t, b j • y j) =
+      ∑ i ∈ s, ∑ j ∈ t, (a i * b j) • (x i ⊗ₜ[R] y j) := by
+  rw [sum_tmul]
+  simp only [tmul_sum, smul_tmul_smul]
 
 /-- If a finite family `n` spans `N`, then every element of `M ⊗[R] N` is `∑ j, mⱼ ⊗ nⱼ` for some
 family `m` of elements of `M`. -/
