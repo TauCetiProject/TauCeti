@@ -31,6 +31,11 @@ antisymmetric in its last two arguments
 `b(u, v, v) = 0` (`TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero`); this cancellation
 is what makes the nonlinear term disappear from the energy identity. For a general `u`,
 `b(u, v, v) = -½ ∫ (div u) ‖v‖²` (`TauCeti.HasWeakDivergenceOn.integral_inner_apply_self`).
+For a bounded divergence-free field `u`, the same antisymmetry and cancellation hold for all `v, w`
+in `H¹`, with no integrability beyond `L²`
+(`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_apply_of_memLp_top`,
+`TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top`); this is the case of a
+mollified advecting velocity, as in Leray's regularized equations.
 Tested against a test field `φ`, antisymmetry is the divergence form `(u · ∇) v = div (v ⊗ u)`
 of the convective term in the sense of distributions
 (`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_fderiv_apply`).
@@ -38,7 +43,7 @@ of the convective term in the sense of distributions
 The identity is `TauCeti.HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul` applied to the
 scalar function `⟪v, w⟫`, whose weak derivative is given by the bilinear Leibniz rule
 `TauCeti.HasWeakFDerivOn.bilin_of_memLp`; every pairing is controlled by Hölder's inequality with
-the exponents `1/2 + 1/4 + 1/4 = 1`.
+the exponents `1/2 + 1/4 + 1/4 = 1`, or `1/2 + 1/2 + 0 = 1` for a bounded `u`.
 
 ## References
 
@@ -162,6 +167,52 @@ theorem IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_fderiv_apply
     ((φ.contDiff.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
       (φ.hasCompactSupport.fderiv (𝕜 := ℝ))) hV
   simp only [real_inner_comm] at h ⊢
+  linarith
+
+/-- **Antisymmetry of the convective form for a bounded field.** For a divergence-free field
+`u ∈ L^∞` on the whole space and fields `v, w ∈ L²` with weak derivatives `V, W ∈ L²`,
+`∫ ⟪(u · ∇) v, w⟫ = -∫ ⟪v, (u · ∇) w⟫`. -/
+theorem IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_apply_of_memLp_top
+    (hu : IsSolenoidalOn μ ⊤ u) (hv : HasWeakFDerivOn μ ⊤ v V) (hw : HasWeakFDerivOn μ ⊤ w W)
+    (hu' : MemLp u ∞ μ) (hv2 : MemLp v 2 μ) (hw2 : MemLp w 2 μ) (hV : MemLp V 2 μ)
+    (hW : MemLp W 2 μ) :
+    ∫ x, ⟪V x (u x), w x⟫_ℝ ∂μ = -∫ x, ⟪v x, W x (u x)⟫_ℝ ∂μ := by
+  have h22 : (2 : ℝ≥0∞)⁻¹ + 2⁻¹ ≤ 1 := ENNReal.inv_two_add_inv_two.le
+  let B : F →L[ℝ] F →L[ℝ] ℝ := innerSL ℝ
+  have hB (a b : F) : B a b = ⟪a, b⟫_ℝ := rfl
+  -- The weak derivative of `⟪v, w⟫`, which lies in `L¹` together with `⟪v, w⟫`.
+  have hψ := hv.bilin_of_memLp B (p := 2) (p' := 2) (q := 2) (q' := 2) (by simp) (by simp)
+    (by simp) (by simp) h22 h22 h22 hw (fun K _ _ ↦ hv2.restrict K)
+    (fun K _ _ ↦ hV.restrict K) (fun K _ _ ↦ hw2.restrict K) (fun K _ _ ↦ hW.restrict K)
+  have hψ1 : MemLp (fun x ↦ B (v x) (w x)) 1 μ := B.memLp_of_bilin 1 hv2 hw2
+  have hDψ : MemLp (fun x ↦ B.precompL E (V x) (w x) + B.precompR E (v x) (W x)) 1 μ :=
+    ((B.precompL E).memLp_of_bilin 1 hV hw2).add ((B.precompR E).memLp_of_bilin 1 hv2 hW)
+  -- The Hölder bounds on the pairings, with `u` bounded.
+  let A : (E →L[ℝ] F) →L[ℝ] E →L[ℝ] F := ContinuousLinearMap.id ℝ (E →L[ℝ] F)
+  have h₁ : Integrable (fun x ↦ ⟪V x (u x), w x⟫_ℝ) μ :=
+    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (A.memLp_of_bilin 2 hV hu') hw2)
+  have h₂ : Integrable (fun x ↦ ⟪v x, W x (u x)⟫_ℝ) μ :=
+    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hv2 (A.memLp_of_bilin 2 hW hu'))
+  have h₁₂ : Integrable (fun x ↦ ⟪V x (u x), w x⟫_ℝ + ⟪v x, W x (u x)⟫_ℝ) μ := h₁.add h₂
+  have key := (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hu).integral_apply_eq_neg_integral_mul
+    (s := 1) (s' := ∞) (t := 1) (t' := ∞) hψ le_rfl (fun K _ ↦ hψ1.restrict K)
+    (fun K _ ↦ hDψ.restrict K) (fun K _ ↦ hu'.restrict K)
+    (fun K _ ↦ (MemLp.zero' (ε := ℝ)).restrict K) (by simpa [hB] using h₁₂) (by simp)
+    (memLp_one_iff_integrable.1 ((ContinuousLinearMap.lsmul ℝ ℝ).memLp_of_bilin 1 hψ1 hu'))
+  simp only [add_apply, ContinuousLinearMap.precompL_apply, ContinuousLinearMap.precompR_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply, hB, Pi.zero_apply, mul_zero,
+    integral_zero, neg_zero] at key
+  rw [integral_add h₁ h₂] at key
+  linarith
+
+/-- **The convective form of a bounded field vanishes on a diagonal.** For a divergence-free field
+`u ∈ L^∞` on the whole space and a field `v ∈ L²` with weak derivative `V ∈ L²`,
+`∫ ⟪(u · ∇) v, v⟫ = 0`. -/
+theorem IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top (hu : IsSolenoidalOn μ ⊤ u)
+    (hv : HasWeakFDerivOn μ ⊤ v V) (hu' : MemLp u ∞ μ) (hv2 : MemLp v 2 μ) (hV : MemLp V 2 μ) :
+    ∫ x, ⟪V x (u x), v x⟫_ℝ ∂μ = 0 := by
+  have h := hu.integral_inner_apply_eq_neg_integral_inner_apply_of_memLp_top hv hv hu' hv2 hv2 hV hV
+  simp only [real_inner_comm (v _) (V _ _)] at h ⊢
   linarith
 
 end TauCeti

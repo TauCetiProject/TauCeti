@@ -197,6 +197,14 @@ theorem weakFDerivL_apply (u : SolenoidalW1p E p μ) :
     weakFDerivL E p μ u = WeakDerivStep.topWeakFDerivL _ (subtypeₗᵢ E p μ u) :=
   (rfl)
 
+/-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
+whole space. -/
+theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
+    HasWeakFDerivOn μ ⊤ (toLpL E p μ u : Lp E p μ) (weakFDerivL E p μ u) := by
+  rw [coe_toLpL_apply, weakFDerivL_apply, WeakDerivStep.coeFn_topBaseL,
+    WeakDerivStep.coeFn_topWeakFDerivL, ContinuousLinearMap.id_apply]
+  exact WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E p μ u)
+
 /-- The squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its
 weak derivative, the latter with pointwise operator norms. -/
 theorem norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (u : SolenoidalW1p E p μ) :
