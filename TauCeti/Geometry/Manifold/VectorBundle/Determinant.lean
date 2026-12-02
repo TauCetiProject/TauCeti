@@ -180,15 +180,8 @@ theorem contMDiffVectorBundle_restrictScalars :
     ContMDiffVectorBundle n ℂ (DetBundle ℂ F E) IB := by
   let : VectorBundle ℝ ℂ (DetBundle ℂ F E) := VectorBundle.restrictScalars ℝ ℂ ℂ _
   refine ⟨fun t t' ht ht' ↦ ?_⟩
-  -- The atlas of `det E` consists of the trivializations induced from the atlas of `E`.
-  have hatlas {t : Trivialization ℂ (π ℂ (DetBundle ℂ F E))} (ht : MemTrivializationAtlas t) :
-      ∃ (e : Trivialization F (π F E)) (_ : MemTrivializationAtlas e), t = trivialization e := by
-    obtain ⟨_, h, rfl⟩ := ht.out
-    obtain ⟨e, he, rfl⟩ := mem_pretrivializationAtlas_vectorPrebundle.mp h
-    exact ⟨e, he, Trivialization.toPretrivialization_injective
-      (trivialization_toPretrivialization e).symm⟩
-  obtain ⟨e, he, rfl⟩ := hatlas ht
-  obtain ⟨e', he', rfl⟩ := hatlas ht'
+  obtain ⟨e, he, rfl⟩ := exists_eq_trivialization_of_memTrivializationAtlas ht
+  obtain ⟨e', he', rfl⟩ := exists_eq_trivialization_of_memTrivializationAtlas ht'
   -- The complex coordinate changes of `E` are the complex-linear parts of its real ones.
   have hdet : ContMDiffOn IB 𝓘(ℝ, ℂ) n
       (fun x ↦ (e.coordChangeL ℂ e' x : F →L[ℂ] F).det) (e.baseSet ∩ e'.baseSet) := by
