@@ -30,8 +30,11 @@ Sandwiching any continuous linear map `T` with `T x ≠ 0` between `rankOneDivNo
 `TauCeti.rankOneDivNormSq_mul_mul_rankOne`). Both `rankOne` and `rankOneDivNormSq`
 are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 `TauCeti.isCompactOperator_rankOneDivNormSq`). A rank-one operator has rank at most one
-(`InnerProductSpace.rank_rankOne_le`), and for orthonormal families `(eᵢ)` and `(fᵢ)` the finite
-partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions (`Orthonormal.norm_sum_rankOne_le_one`).
+(`InnerProductSpace.rank_rankOne_le`), so a sum of `n` of them has rank at most `n`
+(`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal families `(eᵢ)` and `(fᵢ)` the finite
+partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions (`Orthonormal.norm_sum_rankOne_le_one`),
+and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
+(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
 
 Over the reals, the symmetric operator `u ↦ ⟪a, u⟫ b + ⟪b, u⟫ a` sends a nonzero `a` to a vector
 pairing positively with a nonzero `b` (`TauCeti.inner_rankOne_add_rankOne_apply_pos`). This
@@ -134,6 +137,16 @@ theorem rank_rankOne_le {𝕜 E F : Type*} [RCLike 𝕜]
           exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton x)))
     _ ≤ 1 := by simpa using rank_span_le ({x} : Set E)
 
+/-- A finite sum `Σ_{i ∈ s} xᵢ ⊗ yᵢ*` of rank-one operators has rank at most `|s|`. -/
+theorem rank_sum_rankOne_le {𝕜 E F ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F] (s : Finset ι) (x : ι → E) (y : ι → F) :
+    (∑ i ∈ s, rankOne 𝕜 (x i) (y i)).rank ≤ s.card := by
+  rw [ContinuousLinearMap.toLinearMap_sum]
+  refine (LinearMap.rank_finsetSum_le _ _).trans ?_
+  calc _ ≤ ∑ _i ∈ s, (1 : Cardinal) := Finset.sum_le_sum fun i _ ↦ rank_rankOne_le _ _
+    _ = s.card := by simp
+
 end InnerProductSpace
 
 namespace Orthonormal
@@ -159,6 +172,20 @@ theorem norm_sum_rankOne_le_one {𝕜 E F ι : Type*} [RCLike 𝕜]
   rw [one_mul]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
     (hsq ▸ hf.sum_inner_products_le x)
+
+/-- If `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` for an orthonormal family `(eᵢ)`, then `T eₖ = cₖ fₖ`. -/
+theorem apply_eq_of_hasSum_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {e : ι → E} (he : Orthonormal 𝕜 e)
+    {f : ι → F} {c : ι → 𝕜} {T : E →L[𝕜] F} (hT : HasSum (fun i ↦ c i • rankOne 𝕜 (f i) (e i)) T)
+    (k : ι) : T (e k) = c k • f k := by
+  classical
+  refine (hT.mapL (ContinuousLinearMap.apply 𝕜 F (e k))).unique ?_
+  convert hasSum_ite_eq k (c k • f k) using 1
+  funext i
+  simp only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply,
+    orthonormal_iff_ite.1 he]
+  split_ifs with h <;> simp [h]
 
 end Orthonormal
 
