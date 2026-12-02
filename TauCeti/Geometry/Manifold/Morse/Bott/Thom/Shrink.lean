@@ -97,7 +97,7 @@ In the namespace `TauCeti.SmoothEmbedding`, for finitely many critical submanifo
   characteristic maps of size `ε` decompose the homology across the level, so do those of any
   smaller size across regular bands.
 * The twisted descriptions through the two sizes agree after the inclusions `j` and `k`:
-`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion`.
+`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp_of_le`.
 * `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_eq_comp`: across regular
   bands, the twisted description through size `ε` is the one through size `ε'` after cutting off
   the regular collars.
@@ -718,7 +718,7 @@ identifications agree in `H_d({f ≤ c + ε}, {f ≤ c - ε'}; K)`: followed by 
 inclusions of `({f ≤ c + ε'}, {f ≤ c - ε'})` and of `({f ≤ c + ε}, {f ≤ c - ε})`, they are the same
 map. No orientation of the bundles `ν⁻ j` is assumed. -/
 theorem
-    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion
+    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp_of_le
     [Finite ι] (hf : ∀ j s, ContMDiffAt I 𝓘(ℝ) 2 f (i j s)) (d : ℕ)
     (hψ' : letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
           fun s ↦ (h j).negativeNormalSpace hn (g j) s) :=
@@ -888,7 +888,7 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
 include hV in
 /-- **The twisted homology across a level of several Morse–Bott submanifolds is compatible with
 the deformation across regular bands.** In the setting of
-`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion`,
+`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp_of_le`,
 let `f` be smooth and let the bands `f⁻¹[c - ε, c - ε']` and `f⁻¹[c + ε', c + ε]` be compact and
 free of critical points. If the characteristic maps of size `ε` decompose the homology across the
 level in degree `d`, so do those of size `ε'`
@@ -962,7 +962,7 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_eq
     (by linarith : c - ε' ≤ c + ε') (by linarith : c + ε' ≤ c + ε) hcompact₂ hreg₂
     (ModuleCat.of K K) d
   have key :=
-    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion
+    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp_of_le
       hn h hk hdim g hV hε' hεε' hΘc hΘf K o (fun _ _ ↦ hfs.contMDiffAt.of_le (by simp)) d hψ' hψ
   have hΦ :=
     singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_sublevelPairInclusion hfs
