@@ -398,11 +398,9 @@ private theorem mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal
     (hL'0 : 0 ≤ L') (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
     c * lam / L ^ 2 * ‖ξ‖ ^ 2 ≤ (pullbackPrincipal Φ a x).toQuadraticForm' ξ := by
   have hdet0 : (fderiv ℝ Φ x).det ≠ 0 := abs_pos.1 (hc.trans_le hdet)
-  have hunit : IsUnit (fderiv ℝ Φ x) := ContinuousLinearMap.isUnit_iff_bijective.2 <|
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hdet0.isUnit)
   -- Write `ξ = DΦ(x)* ζ`; then `ξᵀ a' ξ = J ζᵀ a ζ ≥ c λ ‖ζ‖²` and `‖ξ‖ ≤ L ‖ζ‖`.
   obtain ⟨ζ, rfl, -⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL'0 hL' ξ
   have hζ : ‖(fderiv ℝ Φ x).adjoint ζ‖ ≤ L * ‖ζ‖ := by
     refine ((fderiv ℝ Φ x).adjoint.le_opNorm ζ).trans ?_
     rw [LinearIsometryEquiv.norm_map]
@@ -426,14 +424,12 @@ private theorem abs_matrixBilinearForm_pullbackPrincipal_le
     (hL'0 : 0 ≤ L') (hdet0 : (fderiv ℝ Φ x).det ≠ 0) (η ξ : EuclideanSpace ℝ ι) :
     |matrixBilinearForm (pullbackPrincipal Φ a x) η ξ| ≤
       L ^ Fintype.card ι * L' ^ 2 * Lam * ‖η‖ * ‖ξ‖ := by
-  have hunit : IsUnit (fderiv ℝ Φ x) := ContinuousLinearMap.isUnit_iff_bijective.2 <|
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hdet0.isUnit)
   -- Write `η = DΦ(x)* ζ'` and `ξ = DΦ(x)* ζ`, with `‖ζ'‖ ≤ L' ‖η‖` and `‖ζ‖ ≤ L' ‖ξ‖`, and
   -- bound `|det DΦ(x)| ≤ ‖DΦ(x)‖ⁿ ≤ Lⁿ`.
   obtain ⟨ζ', rfl, hζ'⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' η
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL'0 hL' η
   obtain ⟨ζ, rfl, hζ⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL'0 hL' ξ
   have hdetle : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
     refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
