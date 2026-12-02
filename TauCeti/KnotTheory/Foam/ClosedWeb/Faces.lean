@@ -56,7 +56,8 @@ def faceExternalEnd (d : W.End) : W.End := W.rotation (W.facePerm d)
 theorem faceExternalEnd_def (d : W.End) :
     W.faceExternalEnd d = W.rotation (W.facePerm d) := (rfl)
 
-/-- All three ends at a face corner are incident to its next boundary vertex. -/
+/-- The external corner end is incident to the same vertex as the departing boundary
+end `facePerm d`. -/
 @[simp] theorem incident_faceExternalEnd (d : W.End) :
     W.incident (W.faceExternalEnd d) = W.incident (W.facePerm d) := by
   simp [faceExternalEnd]
@@ -65,37 +66,42 @@ theorem faceExternalEnd_def (d : W.End) :
 @[simp] theorem faceExternalEnd_ne_facePerm (d : W.End) :
     W.faceExternalEnd d ≠ W.facePerm d := W.rotation_ne_self _
 
+/-- Every face corner has local slots for its arriving, departing and external ends.
+The departing slot advances at a split and retreats at a merge; the external slot
+moves in the opposite direction. -/
+theorem exists_face_corner_ends (d : W.End) :
+    ∃ (v : W.Vertex) (i : Fin 3),
+      d = W.endSwap (W.ends (v, i)) ∧
+      W.facePerm d = W.ends (v, if W.IsSplit v then i + 1 else i + 2) ∧
+      W.faceExternalEnd d = W.ends (v, if W.IsSplit v then i + 2 else i + 1) := by
+  obtain ⟨⟨v, i⟩, hi⟩ := W.ends.surjective (W.endSwap d)
+  have hneg : (-1 : Fin 3) = 2 := by decide
+  refine ⟨v, i, ?_, ?_, ?_⟩
+  · rw [hi, W.endSwap_involutive]
+  · rw [facePerm_apply, ← hi, W.rotation_ends]
+    simp [finRotate_apply, finRotate_symm_apply, sub_eq_add_neg, hneg]
+  · rw [faceExternalEnd_def, facePerm_apply, ← hi, W.rotation_ends, W.rotation_ends]
+    by_cases hv : W.IsSplit v <;> fin_cases i <;>
+      simp [hv, finRotate_apply, finRotate_symm_apply, sub_eq_add_neg, hneg]
+
 /-- The third corner end differs from the arriving boundary end. -/
 theorem faceExternalEnd_ne_endSwap (d : W.End) :
     W.faceExternalEnd d ≠ W.endSwap d := by
-  obtain ⟨⟨v, i⟩, hi⟩ := W.ends.surjective (W.endSwap d)
-  rw [faceExternalEnd, facePerm_apply, ← hi, W.rotation_ends, W.rotation_ends]
+  obtain ⟨v, i, hd, _, he⟩ := W.exists_face_corner_ends d
+  rw [he, hd, W.endSwap_involutive]
   apply W.ends.injective.ne
-  by_cases hv : W.IsSplit v <;> simp only [hv, ite_true, ite_false] <;>
-    fin_cases i <;> intro h
-  all_goals
-    have h' := congrArg Prod.snd h
-    dsimp only at h'
-    exact absurd h' (by decide)
+  by_cases hv : W.IsSplit v <;> fin_cases i <;> simp [hv]
 
 /-- The three corner occurrences exhaust the incident ends at the next boundary vertex. -/
-theorem incident_eq_facePerm_iff (d x : W.End) :
+theorem incident_eq_incident_facePerm_iff (d x : W.End) :
     W.incident x = W.incident (W.facePerm d) ↔
       x = W.endSwap d ∨ x = W.facePerm d ∨ x = W.faceExternalEnd d := by
+  obtain ⟨v, i, hd, hp, he⟩ := W.exists_face_corner_ends d
+  rw [hp, he, hd, W.endSwap_involutive, W.incident_ends, W.incident_eq_iff]
   constructor
-  · intro hx
-    obtain ⟨⟨v, i⟩, hi⟩ := W.ends.surjective (W.endSwap d)
-    rw [facePerm_apply, ← hi, W.rotation_ends, W.incident_ends,
-      W.incident_eq_iff] at hx
-    obtain ⟨j, rfl⟩ := hx
-    rw [faceExternalEnd_def, facePerm_apply, ← hi, W.rotation_ends, W.rotation_ends]
-    have hneg : (-1 : Fin 3) = 2 := by decide
-    by_cases hv : W.IsSplit v <;> simp only [hv, ite_true, ite_false] <;>
-      fin_cases i <;> fin_cases j <;> simp [finRotate_apply, hneg]
-  · rintro (rfl | rfl | rfl)
-    · simp [facePerm_apply]
-    · rfl
-    · exact W.incident_faceExternalEnd d
+  · rintro ⟨j, rfl⟩
+    by_cases hv : W.IsSplit v <;> fin_cases i <;> fin_cases j <;> simp [hv]
+  · rintro (rfl | rfl | rfl) <;> exact ⟨_, rfl⟩
 
 /-- A face of the interval-edge rotation system, represented in its ribbon graph. -/
 abbrev Face := W.toRibbonGraph.Face
