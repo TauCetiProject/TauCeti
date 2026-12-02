@@ -41,7 +41,8 @@ orthogonality relation
 
 (`TauCeti.lintegral_enorm_inner_discreteSeriesKernelI_sq_eq_div`), the formal degree `d_n` of the
 holomorphic discrete series of weight `n` for this Haar measure, evaluated on the vector `K_i`.
-Schur orthogonality for general coefficients `⟪v, π_n(·) u⟫` is not proved here.
+Schur orthogonality for general coefficients `⟪v, π_n(·) u⟫`, with the same `d_n`, is in
+`TauCeti/Analysis/Complex/UpperHalfPlane/DiscreteSeries/Orthogonality.lean`.
 
 ## Main results
 

@@ -39,8 +39,10 @@ the defining identity with `d = 2` for normalized Haar measure, while
 `∫ ⟪R_θ e₁, e₁⟫ ⟪R_θ e₂, e₂⟫ dθ = ∫ cos² θ dθ = 1/2` although `⟪e₁, e₂⟫ = 0`.
 
 For a square-integrable irreducible unitary representation of a unimodular locally compact group
-the existence of a formal degree is Schur orthogonality itself; this file derives the coefficient
-maps and the polarized relations from it.
+the existence of a formal degree is Schur orthogonality itself
+(`ContRepresentation.IsTopologicallyIrreducible.exists_hasFormalDegree` in
+`TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable.lean`); this file derives the
+coefficient maps and the polarized relations from it.
 
 ## References
 
