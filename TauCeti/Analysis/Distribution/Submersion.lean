@@ -330,7 +330,7 @@ theorem compCLMOfSubmersion_fst (μ : Measure E₀) [μ.IsAddHaarMeasure] (ν : 
   have hφψ : fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj
       (prodSMulCLM ψ hV₀.symm.subset φ) = (∫ y, ψ y ∂ν) • φ := by
     ext x
-    simp [fiberIntegralCLM_fst_apply, integral_mul_const]
+    simp [integral_mul_const]
   rw [compCLMOfSubmersion_apply, hφψ, map_smul,
     ofFun_apply ((locallyIntegrable_const 1).locallyIntegrableOn _), integral_smul_const]
   simp [mul_comm]
@@ -351,7 +351,7 @@ theorem compCLMOfSubmersion_snd (μ : Measure E₀) [μ.IsAddHaarMeasure] (ν : 
   have hφψ : fiberIntegralCLM (μ.prod ν) ν Prod.snd hf hfO hsurj
       (prodSMulCLM ψ hV₀.symm.subset φ) = (∫ x, φ x ∂μ) • ψ := by
     ext y
-    simp [fiberIntegralCLM_snd_apply, integral_mul_const, mul_comm]
+    simp [integral_mul_const, mul_comm]
   rw [compCLMOfSubmersion_apply, hφψ, map_smul,
     ofFun_apply ((locallyIntegrable_const 1).locallyIntegrableOn _), integral_smul_const]
   simp

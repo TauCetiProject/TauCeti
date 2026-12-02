@@ -722,6 +722,7 @@ theorem TestFunction.fiberIntegralCLM_apply_eq_integral_of_measurePreserving {Ω
 /-- **Fibre integrals along the first projection.** The fibre integral of a test function `φ` on
 `V ⊆ E × D` along `(x, y) ↦ x`, for the product measure `μ.prod ν`, is
 `x ↦ ∫ y, φ (x, y) ∂ν`. -/
+@[simp]
 theorem TestFunction.fiberIntegralCLM_fst_apply {V : Opens (E × D)} {Ω : Opens E}
     (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure D) [ν.IsAddHaarMeasure]
     {hf : ContDiffOn ℝ ∞ Prod.fst (V : Set (E × D))} {hfΩ : MapsTo Prod.fst (V : Set (E × D)) Ω}
@@ -733,12 +734,17 @@ theorem TestFunction.fiberIntegralCLM_fst_apply {V : Opens (E × D)} {Ω : Opens
 /-- **Fibre integrals along the second projection.** The fibre integral of a test function `φ` on
 `V ⊆ E × D` along `(x, y) ↦ y`, for the product measure `μ.prod ν`, is
 `y ↦ ∫ x, φ (x, y) ∂μ`. -/
+@[simp]
 theorem TestFunction.fiberIntegralCLM_snd_apply {V : Opens (E × D)} {O : Opens D}
     (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure D) [ν.IsAddHaarMeasure]
     {hf : ContDiffOn ℝ ∞ Prod.snd (V : Set (E × D))} {hfO : MapsTo Prod.snd (V : Set (E × D)) O}
     {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ Prod.snd p)} (φ : 𝓓(V, ℝ)) (y : D) :
-    fiberIntegralCLM (μ.prod ν) ν Prod.snd hf hfO hsurj φ y = ∫ x, φ (x, y) ∂μ :=
-  fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ ν μ hf hfO hsurj
-    (Homeomorph.prodComm E D) (Measure.measurePreserving_swap (μ := μ) (ν := ν)) (fun _ _ ↦ rfl) φ y
+    fiberIntegralCLM (μ.prod ν) ν Prod.snd hf hfO hsurj φ y = ∫ x, φ (x, y) ∂μ := by
+  have he : MeasurePreserving (Homeomorph.prodComm E D) (μ.prod ν) (ν.prod μ) := by
+    rw [Homeomorph.coe_prodComm]
+    exact Measure.measurePreserving_swap
+  simpa [Homeomorph.prodComm_symm, Homeomorph.coe_prodComm] using
+    fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ ν μ hf hfO hsurj
+      (Homeomorph.prodComm E D) he (fun _ _ ↦ by simp [Homeomorph.coe_prodComm]) φ y
 
 end Projection
