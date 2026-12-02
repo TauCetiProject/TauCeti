@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
@@ -417,21 +418,12 @@ theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F))
     ∃ Q : ℤ → 𝓢'(E, F), (∀ a, IsVanishingOn (𝓕 (Q a) : 𝓢'(E, F)) {0}ᶜ) ∧
       Tendsto (fun a : ℤ ↦
         fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - Q a) atBot (𝓝 0) := by
-  -- Tested against `ψ`, the truncation is `Sₐ u ψ = v (φ (2^{-a} ·) • 𝓕⁻ ψ)` for the functional
-  -- `v = 𝓕 u`, which is bounded by Schwartz seminorms of order at most `N`.
-  set v : 𝓢(E, ℂ) →L[ℂ] F := (u : 𝓢(E, ℂ) →L[ℂ] F) ∘L fourierCLM ℂ 𝓢(E, ℂ)
-  -- Tempered distributions carry the pointwise-convergence topology on the same continuous linear
-  -- maps, so applying `v` or a precomposition of `u` unfolds by definition, as in Mathlib's
-  -- `TemperedDistribution.fourier_apply`.
-  have hv (g : 𝓢(E, ℂ)) : v g = u (𝓕 g) := (rfl)
-  have hq : Continuous ((normSeminorm ℂ F).comp v.toLinearMap) :=
-    continuous_norm.comp v.continuous
-  obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  have hc' (g : 𝓢(E, ℂ)) : ‖v g‖ ≤ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 g :=
-    (hc g).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])
+  -- Tested against `ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` has
+  -- some finite order `N`.
+  obtain ⟨N, hN⟩ := (𝓕 u : 𝓢'(E, F)).exists_tendsto_zero_of_tendsto_seminorm
   -- `Qₐ` is the truncation of the part of `𝓕⁻ ψ` carried by its jet of order `N` at the origin.
   obtain ⟨P, hPflat, hP0⟩ := SchwartzMap.exists_continuousLinearMap_iteratedFDeriv_sub_eq_zero ℂ
-    (F := ℂ) (0 : E) (S.sup Prod.snd)
+    (F := ℂ) (0 : E) N
   set M : ℤ → 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ) := fun a ↦
     SchwartzMap.smulLeftCLM ℂ fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)
   set Q : ℤ → 𝓢'(E, F) := fun a ↦ PointwiseConvergenceCLM.precomp F
@@ -443,22 +435,20 @@ theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F))
       hψ (support_iteratedFDeriv_subset i h) rfl
     rw [fourier_apply, hQ, fourierInv_fourier_eq, hψ0]
     simp
-  -- What remains is `v` at the truncation of a function flat to order `N` at the origin.
+  -- What remains is `𝓕 u` at the truncation of a function flat to order `N` at the origin.
   refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 fun ψ ↦ ?_
   set g := 𝓕⁻ ψ - P (𝓕⁻ ψ)
   have hval (a : ℤ) :
-      (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - Q a) ψ = v (M a g) := by
-    rw [_root_.sub_apply, fourierMultiplierCLM_apply_apply, hQ, map_sub, map_sub, hv, hv]
+      (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - Q a) ψ =
+        (𝓕 u : 𝓢'(E, F)) (M a g) := by
+    rw [_root_.sub_apply, fourierMultiplierCLM_apply_apply, hQ, map_sub, map_sub, fourier_apply,
+      fourier_apply]
   have hscale : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ a) atBot (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.2 ⟨TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two,
       .of_forall fun a ↦ zpow_pos two_pos a⟩
-  have hlim : Tendsto (fun a : ℤ ↦ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 (M a g)) atBot
-      (𝓝 0) := by
-    -- The Schwartz seminorms do not depend on the scalar field.
-    simpa [M, SchwartzMap.seminorm_apply] using (tendsto_finsetSum S fun i hi ↦
-      SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ g
-        (hPflat _) i.1 (Finset.le_sup (f := Prod.snd) hi)).const_mul (c : ℝ)
-  exact squeeze_zero_norm (fun a ↦ (congrArg norm (hval a)).trans_le (hc' _)) (by simpa using hlim)
+  exact (hN fun k n hn ↦
+    SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ g
+      (hPflat _) k hn).congr fun a ↦ (hval a).symm
 
 open Distribution in
 /-- **Homogeneous Littlewood–Paley reconstruction modulo polynomials.** For every tempered

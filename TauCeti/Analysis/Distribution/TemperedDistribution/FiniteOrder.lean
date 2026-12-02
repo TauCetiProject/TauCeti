@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding.Schwartz
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -134,11 +135,7 @@ theorem exists_memSobolev_smulLeftCLM_one_add_norm_sq_rpow_neg (u : 𝓢'(E, ℂ
     ∃ (K : ℕ) (s : ℝ), (smulLeftCLM ℂ (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-(K : ℝ)) : ℝ) : ℂ))
       u).MemSobolev s 2 := by
   -- `u` is bounded by finitely many Schwartz seminorms.
-  have hq : Continuous ((normSeminorm ℂ ℂ).comp (u : 𝓢(E, ℂ) →L[ℂ] ℂ).toLinearMap) :=
-    continuous_norm.comp (u : 𝓢(E, ℂ) →L[ℂ] ℂ).continuous
-  obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  have hc' (φ : 𝓢(E, ℂ)) : ‖u φ‖ ≤ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 φ :=
-    (hc φ).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])
+  obtain ⟨S, c, hc, hc'⟩ := u.exists_norm_le_sum_seminorm
   set N := S.sup fun i ↦ i.1 + i.2
   have hN (i : ℕ × ℕ) (hi : i ∈ S) : i.1 ≤ N ∧ i.2 ≤ N := by
     have := Finset.le_sup (f := fun i : ℕ × ℕ ↦ i.1 + i.2) hi
@@ -161,7 +158,7 @@ theorem exists_memSobolev_smulLeftCLM_one_add_norm_sq_rpow_neg (u : 𝓢'(E, ℂ
   rw [smulLeftCLM_apply_apply]
   refine (hc' _).trans ?_
   rw [mul_assoc, Finset.sum_mul]
-  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i hi ↦ hC i hi φ) c.property
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i hi ↦ hC i hi φ) hc
 
 /-- **Structure of tempered distributions.** Every scalar tempered distribution `u` is
 `(1 + ‖x‖ ^ 2) ^ K` times a tempered distribution of finite Sobolev order. -/
