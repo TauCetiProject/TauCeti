@@ -9,6 +9,7 @@ public import Mathlib.Topology.Compactness.Lindelof
 public import TauCeti.Analysis.Complex.RiemannSurface.Descent
 public import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.JHolomorphic.BranchDegree
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -64,7 +65,11 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   immersed points (`TauCeti.setOf_isInjectivePoint_mem_codiscreteWithin`), so the noninjective
   points, at which `du` vanishes or another point has the same value, accumulate only at the
   finitely many critical points and form a countable set
-  (`TauCeti.countable_setOf_not_isInjectivePoint`).
+  (`TauCeti.countable_setOf_not_isInjectivePoint`). No nonempty open subset of a Riemann surface
+  is countable (`ChartedSpace.dense_compl_of_countable`), so the injective points are dense
+  (`TauCeti.dense_setOf_isInjectivePoint`), and a somewhere injective curve has an injective point
+  in every open subset of the target that it meets
+  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`).
 * **Uniqueness of the underlying simple curve.** Let `u = v₁ ∘ π₁ = v₂ ∘ π₂` with finite
   holomorphic maps `πᵢ : S → Sᵢ` onto compact connected Riemann surfaces and somewhere injective
   `C²` pseudoholomorphic curves `vᵢ : Sᵢ → N`. At two points `z`, `z'` of `S` where `πᵢ` is
@@ -94,6 +99,10 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   simple.
 * `TauCeti.countable_setOf_not_isInjectivePoint`: a closed curve of branch degree one has countably
   many noninjective points.
+* `TauCeti.dense_setOf_isInjectivePoint`,
+  `TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`: so its injective points are dense.
+* `TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`: a somewhere injective closed
+  curve has an injective point in every open set that it meets.
 * `TauCeti.existsUnique_biholomorph_of_isSomewhereInjective`: uniqueness of the factorization of
   a closed pseudoholomorphic curve through a somewhere injective one.
 
@@ -308,6 +317,47 @@ theorem countable_setOf_not_isInjectivePoint [CompactSpace S] [ConnectedSpace S]
   by_cases h0 : mfderiv 𝓘(ℝ, ℂ) I u z = 0
   · exact Or.inr h0
   · exact Or.inl ⟨hz, h0⟩
+
+/-- **The injective points of a closed curve of branch degree one are dense.** Let `u : S → N` be a
+`C²` pseudoholomorphic map from a compact connected Riemann surface into a Hausdorff almost complex
+manifold such that the branch of `u` at a point factors holomorphically through the branch of `u`
+at no other point. Then the injective points of `u` are dense in `S`: the noninjective points are
+countably many (`TauCeti.countable_setOf_not_isInjectivePoint`), and no nonempty open subset of a
+Riemann surface is countable. -/
+theorem dense_setOf_isInjectivePoint [CompactSpace S] [ConnectedSpace S] [T2Space N]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hd : ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z) :
+    Dense {z | IsInjectivePoint 𝓘(ℝ, ℂ) I u z} := by
+  simpa only [compl_ofPred, not_not] using
+    ChartedSpace.dense_compl_of_countable (H := ℂ) (fun t ht ↦ ht.dense_compl ℂ)
+      (countable_setOf_not_isInjectivePoint hu hJu hd)
+
+/-- **The injective points of a somewhere injective closed curve are dense.** A somewhere
+injective `C²` pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a
+Hausdorff almost complex manifold has a dense set of injective points. -/
+theorem IsSomewhereInjective.dense_setOf_isInjectivePoint [CompactSpace S] [ConnectedSpace S]
+    [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) : Dense {z | IsInjectivePoint 𝓘(ℝ, ℂ) I u z} :=
+  TauCeti.dense_setOf_isInjectivePoint hu hJu
+    ((isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h)
+
+/-- **A somewhere injective closed curve has injective points in every open set it meets.** Let
+`u` be a somewhere injective `C²` pseudoholomorphic map from a compact connected Hausdorff Riemann
+surface into a Hausdorff almost complex manifold, and let `U` be an open subset of the target
+containing some point of the image of `u`. Then `u` has an injective point `z` with `u z ∈ U`.
+
+For `U` the complement of a closed region on which the almost complex structure is held fixed,
+this is the allowed injective point of the spatially relative transversality theorem: a curve
+leaving the fixed region has an injective point outside it. -/
+theorem IsSomewhereInjective.exists_isInjectivePoint_apply_mem [CompactSpace S]
+    [ConnectedSpace S] [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) {U : Set N} (hU : IsOpen U) {z₀ : S}
+    (hz₀ : u z₀ ∈ U) : ∃ z, IsInjectivePoint 𝓘(ℝ, ℂ) I u z ∧ u z ∈ U := by
+  obtain ⟨z, hzU, hz⟩ := (h.dense_setOf_isInjectivePoint hu hJu).inter_open_nonempty (u ⁻¹' U)
+    (hU.preimage hu.continuous) ⟨z₀, hz₀⟩
+  exact ⟨z, hz, hzU⟩
 
 /-- **A sphere of branch degree one is simple.** A `C²` pseudoholomorphic map `u` of the Riemann
 sphere into a Hausdorff almost complex manifold, such that the branch of `u` at a point
