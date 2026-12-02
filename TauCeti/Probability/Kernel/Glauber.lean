@@ -16,20 +16,22 @@ import TauCeti.Probability.Kernel.Invariance
 # Glauber dynamics
 
 Let `V` be a finite type of sites, `A` a countable type of values and `π` a measure on the
-configurations `V → A`. The Glauber dynamics of `π` (also called the heat-bath dynamics or the
-Gibbs sampler) moves from a configuration `x` by choosing a site `v` uniformly at random and
-redrawing the configuration from `π` conditioned on the set
+configurations `V → A`, which carry any σ-algebra with measurable singletons (for instance the
+product σ-algebra of one on `A` with measurable singletons). The Glauber dynamics of `π` (also
+called the heat-bath dynamics or the Gibbs sampler) moves from a configuration `x` by choosing a
+site `v` uniformly at random and redrawing the configuration from `π` conditioned on the set
 `({v}ᶜ : Set V).pi fun w ↦ {x w}` of configurations that agree with `x` off `v`. Only the value
 at `v` can change. When that set is `π`-null the conditional law is the zero measure, and the
 chain stays at `x` instead.
 
 The rows of `MeasureTheory.Measure.glauber π` are probability measures as soon as there is a site
 and `π` is finite. Off the diagonal, the transition mass from `x` to `y` is the average over the
-sites of the conditional probability of `{y}` given agreement with `x` off the site. Since `y`
-agrees with `x` off `v` exactly when `x` agrees with `y` off `v`, and the two conditioning sets
-are then equal, this gives detailed balance with respect to `π` for every measure `π`. For a
-finite `π` and at least one site, the Glauber dynamics therefore leaves `π` invariant, which is
-what makes it a Markov chain Monte Carlo sampler for `π`.
+sites of the conditional probability of `{y}` given agreement with `x` off the site. For a finite
+`π`, this mass is positive exactly when `y` has positive mass and agrees with `x` off some site.
+Since `y` agrees with `x` off `v` exactly when `x` agrees with `y` off `v`, and the two
+conditioning sets are then equal, this gives detailed balance with respect to `π` for every
+measure `π`. For a finite `π` and at least one site, the Glauber dynamics therefore leaves `π`
+invariant, which is what makes it a Markov chain Monte Carlo sampler for `π`.
 
 ## Main definitions
 
@@ -39,6 +41,9 @@ what makes it a Markov chain Monte Carlo sampler for `π`.
 
 * `MeasureTheory.Measure.glauber_apply_singleton_of_ne`: the transition mass between two
   distinct configurations is the average of the single-site conditional probabilities.
+* `MeasureTheory.Measure.glauber_apply_singleton_pos_iff`: for a finite measure, the dynamics
+  moves from `x` to a distinct `y` with positive probability exactly when `y` has positive mass
+  and agrees with `x` off a single site.
 * `MeasureTheory.Measure.isMarkovKernel_glauber`: for a finite measure and at least one site,
   the Glauber dynamics is a Markov kernel.
 * `MeasureTheory.Measure.isReversible_glauber`: the Glauber dynamics satisfies detailed balance
@@ -63,7 +68,8 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-variable {V A : Type*} [Fintype V] [MeasurableSpace A] [MeasurableSingletonClass A] [Countable A]
+variable {V A : Type*} [Fintype V] [Countable A] [MeasurableSpace (V → A)]
+  [MeasurableSingletonClass (V → A)]
 
 /-- The **Glauber dynamics** of a measure `π` on configurations `V → A`. From `x`, a site `v` is
 chosen uniformly, and the next configuration is drawn from `π` conditioned on the set
@@ -93,6 +99,21 @@ theorem glauber_apply_singleton_of_ne (π : Measure (V → A)) {x y : V → A} (
   split_ifs with h
   · simp [cond_eq_zero_of_meas_eq_zero h, hxy]
   · rfl
+
+/-- For a finite measure `π`, the Glauber dynamics moves from `x` to a distinct configuration `y`
+with positive probability exactly when `y` has positive mass and agrees with `x` off some site. -/
+theorem glauber_apply_singleton_pos_iff (π : Measure (V → A)) [IsFiniteMeasure π] {x y : V → A}
+    (hxy : x ≠ y) :
+    0 < π.glauber x {y} ↔ 0 < π {y} ∧ ∃ v, y ∈ ({v}ᶜ : Set V).pi fun w ↦ {x w} := by
+  classical
+  -- The mass of `{y}` given agreement with `x` off `v` is positive exactly in this case.
+  have hterm (v : V) : 0 < π[{y} | ({v}ᶜ : Set V).pi fun w ↦ {x w}] ↔
+      0 < π {y} ∧ y ∈ ({v}ᶜ : Set V).pi fun w ↦ {x w} := by
+    by_cases hy : y ∈ ({v}ᶜ : Set V).pi fun w ↦ {x w} <;>
+      simp [cond_apply_singleton, hy, CanonicallyOrderedAdd.mul_pos]
+  rw [glauber_apply_singleton_of_ne π hxy, CanonicallyOrderedAdd.mul_pos, Finset.sum_pos_iff]
+  simp only [ENNReal.inv_pos, ne_eq, ENNReal.natCast_ne_top, not_false_eq_true, true_and,
+    Finset.mem_univ, hterm, exists_and_left]
 
 /-- For a finite measure `π` and at least one site, the Glauber dynamics is a Markov kernel. -/
 instance isMarkovKernel_glauber [Nonempty V] {π : Measure (V → A)} [IsFiniteMeasure π] :
