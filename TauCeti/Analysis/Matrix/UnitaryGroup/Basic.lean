@@ -48,7 +48,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
 ## Main definitions
 
 * `Matrix.UnitaryGroup.detCircle`: the determinant of a complex unitary matrix, as a continuous
-  group morphism `U(n) →* Circle`. It is multiplicative on block-diagonal sums
+  group morphism `U(n) →* Circle`. Its kernel is the special unitary group
+  (`Matrix.UnitaryGroup.mem_ker_detCircle_iff`). It is multiplicative on block-diagonal sums
   (`Matrix.UnitaryGroup.detCircle_sum`) and inverted by complex conjugation of the entries
   (`Matrix.UnitaryGroup.detCircle_map_star`).
 -/
@@ -219,6 +220,18 @@ theorem coe_detCircle (U : unitaryGroup n ℂ) : (detCircle U : ℂ) = (U : Matr
 /-- The determinant of a unitary matrix depends continuously on the matrix. -/
 theorem continuous_detCircle : Continuous (detCircle : unitaryGroup n ℂ → Circle) :=
   Continuous.subtype_mk (continuous_subtypeVal.matrix_det) _
+
+/-- **The kernel of the determinant is the special unitary group.** -/
+theorem mem_ker_detCircle_iff {U : unitaryGroup n ℂ} :
+    U ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker ↔
+      (U : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ := by
+  rw [MonoidHom.mem_ker, mem_specialUnitaryGroup_iff, ← Circle.coe_eq_one, coe_detCircle]
+  exact (and_iff_right U.property).symm
+
+/-- The kernel `SU(n)` of the determinant is closed in `U(n)`. -/
+theorem isClosed_ker_detCircle :
+    IsClosed ((detCircle : unitaryGroup n ℂ →* Circle).ker : Set (unitaryGroup n ℂ)) :=
+  isClosed_singleton.preimage continuous_detCircle
 
 /-- The transpose of a unitary matrix is unitary, with inverse its entrywise conjugate:
 `Uᵀ conj(U) = 1`. -/
