@@ -17,8 +17,7 @@ number `c(E) = TauCeti.clutchingNumber F E p`, the first Chern number of `E` on 
 laws of the first Chern class under the operations on bundles:
 
 * **Whitney sum formula:** `c(E₁ ⊕ E₂) = c(E₁) + c(E₂)` (`TauCeti.clutchingNumber_prod`), for the
-  direct sum `E₁ ×ᵇ E₂`, where a trivial summand contributes nothing
-  (`TauCeti.clutchingNumber_trivial`);
+  direct sum `E₁ ×ᵇ E₂`;
 * **tensor product formula:** `c(E₁ ⊗ E₂) = n₂ c(E₁) + n₁ c(E₂)`
   (`TauCeti.clutchingNumber_tensorProduct`), for the tensor product bundle `x ↦ E₁ x ⊗ E₂ x` of
   `TauCeti.Topology.VectorBundle.TensorProduct.Basic`. For line bundles this is
@@ -47,7 +46,6 @@ curves.
 ## Main results
 
 * `TauCeti.clutchingNumber_prod`, `TauCeti.clutchingNumberHom_prod`: the Whitney sum formula.
-* `TauCeti.clutchingNumber_trivial`: trivial bundles have clutching number zero.
 * `TauCeti.clutchingNumber_tensorProduct`, `TauCeti.clutchingNumberHom_tensorProduct`: the tensor
   product formula, and `TauCeti.clutchingNumber_tensorProduct_of_finrank_eq_one` for line bundles.
 
@@ -253,21 +251,6 @@ theorem clutchingNumberHom_prod :
   rw [← ofMul_toMul a, ← hp]
   rw [AddMonoidHom.add_apply, clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk,
     clutchingNumberHom_apply_mk, clutchingNumber_prod]
-
-variable (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The trivial bundle `X × F` has clutching number zero on every sphere: the constant frame is
-defined over the whole of `X`, so its clutching function is continuous on the whole square. -/
-@[simp]
-theorem clutchingNumber_trivial (p : Ω^ (Fin 2) X x) :
-    clutchingNumber F (Bundle.Trivial X F) p = 0 := by
-  have hφ : Continuous fun q : (Fin 2 → I) × F ↦
-      TotalSpace.mk' F (E := Bundle.Trivial X F) (p q.1) (ContinuousLinearEquiv.refl ℂ F q.2) :=
-    (Bundle.Trivial.homeomorphProd X F).symm.continuous.comp
-      ((map_continuous p).prodMap continuous_id)
-  rw [clutchingNumber_eq_squareBoundaryDegree p (trivializationAt F (Bundle.Trivial X F) x)
-    (mem_univ x) (φ := fun _ ↦ ContinuousLinearEquiv.refl ℂ F) hφ]
-  exact squareBoundaryDegree_eq_zero_of_continuous
-    (continuousOn_univ.1 (continuousOn_clutchingFunction hφ _))
 
 section TensorProduct
 

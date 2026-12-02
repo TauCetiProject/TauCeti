@@ -99,6 +99,8 @@ case for any two almost complex structures tamed by a common symplectic form.
   the same clutching function.
 * `TauCeti.clutchingNumber_eq_squareBoundaryDegree`: the clutching number may be computed from any
   frame and any trivialization near `x`.
+* `TauCeti.clutchingNumber_trivial`, `TauCeti.clutchingNumberHom_trivial`: trivial bundles have
+  clutching number zero.
 * `TauCeti.clutchingNumber_eq_of_homotopic`: homotopy invariance.
 * `TauCeti.clutchingNumber_transAt`: additivity under concatenation.
 * `TauCeti.clutchingNumber_eq_of_homotopyAlong`: invariance under homotopies through spheres
@@ -323,6 +325,21 @@ theorem clutchingNumber_eq_squareBoundaryDegree (p : Ω^ (Fin 2) X x)
     squareBoundaryDegree_eq_zero_of_continuous hK, squareBoundaryDegree_const, add_zero, add_zero,
     clutchingNumber]
 
+variable (F) in
+/-- The trivial bundle `X × F` has clutching number zero on every sphere: the constant frame is
+defined over the whole of `X`, so its clutching function is continuous on the whole square. -/
+@[simp]
+theorem clutchingNumber_trivial (p : Ω^ (Fin 2) X x) :
+    clutchingNumber F (Bundle.Trivial X F) p = 0 := by
+  have hφ : Continuous fun q : (Fin 2 → I) × F ↦
+      TotalSpace.mk' F (E := Bundle.Trivial X F) (p q.1) (ContinuousLinearEquiv.refl ℂ F q.2) :=
+    (Bundle.Trivial.homeomorphProd X F).symm.continuous.comp
+      ((map_continuous p).prodMap continuous_id)
+  rw [clutchingNumber_eq_squareBoundaryDegree p (trivializationAt F (Bundle.Trivial X F) x)
+    (mem_univ x) (φ := fun _ ↦ ContinuousLinearEquiv.refl ℂ F) hφ]
+  exact squareBoundaryDegree_eq_zero_of_continuous
+    (continuousOn_univ.1 (continuousOn_clutchingFunction hφ _))
+
 /-- **Restricting a frame.** If a sphere is `f ∘ k` for a continuous map `k` from the square into
 the domain of `f`, its clutching number is the degree around the boundary of the square of the
 clutching function of any continuous frame along `f`, restricted along `k`. -/
@@ -454,6 +471,15 @@ def clutchingNumberHom : Additive (π_ 2 X x) →+ ℤ :=
 theorem clutchingNumberHom_apply_mk (p : Ω^ (Fin 2) X x) :
     clutchingNumberHom F E x (Additive.ofMul (Quotient.mk _ p)) = clutchingNumber F E p :=
   (rfl)
+
+variable (F x) in
+/-- The clutching number homomorphism of the trivial bundle `X × F` is zero. -/
+@[simp]
+theorem clutchingNumberHom_trivial : clutchingNumberHom F (Bundle.Trivial X F) x = 0 :=
+  AddMonoidHom.ext fun a ↦ by
+    obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
+    rw [← ofMul_toMul a, ← hp, clutchingNumberHom_apply_mk, clutchingNumber_trivial,
+      AddMonoidHom.zero_apply]
 
 /-! ### Base-point change -/
 

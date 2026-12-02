@@ -27,9 +27,10 @@ Choose almost complex structures `J` and `L` compatible with `σ` and `τ`. Thei
 (`TauCeti.SmoothAlmostComplexStructure.prod`) is compatible with `σ × τ`, so it computes the first
 Chern number of the product. Along the slice `P × {m}` the complex tangent bundle
 `(T(P × M), J × L)` is isomorphic to the direct sum of `(TP, J)` with the trivial bundle of fibre
-`(T_m M, L_m)`, by the identity of tangent vectors. Naturality of clutching numbers under bundle
-isomorphisms (`TauCeti.clutchingNumber_map_of_continuousLinearEquiv`), the Whitney sum formula
-(`TauCeti.clutchingNumber_prod`) and the vanishing on trivial bundles
+`(T_m M, L_m)`, by the identity of tangent vectors
+(`TauCeti.SmoothAlmostComplexStructure.prodFiberEquiv`). Naturality of clutching numbers under
+bundle isomorphisms (`TauCeti.clutchingNumber_map_of_continuousLinearEquiv`), the Whitney sum
+formula (`TauCeti.clutchingNumber_prod`) and the vanishing on trivial bundles
 (`TauCeti.clutchingNumber_trivial`) give the formula. The swap of the factors, a symplectomorphism
 from `τ × σ` to `σ × τ` (`TauCeti.SmoothTwoForm.mpullback_swap_prod`), turns it into the formula
 for spheres of the second factor.
@@ -73,55 +74,7 @@ variable {E H P F H' M : Type*}
 namespace SmoothAlmostComplexStructure
 
 variable (J : SmoothAlmostComplexStructure I P) (L : SmoothAlmostComplexStructure I' M)
-
-/-- The identity of tangent vectors, as a real-linear isomorphism from the product of the tangent
-spaces of `P` at `y` and of `M` at `z`, with the complex structures `J` and `L`, to the tangent
-space of `P × M` at `(y, z)` with the product structure `J × L`. -/
-private def prodFiberRealEquiv (y : P) (z : M) :
-    ((J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
-      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) ≃L[ℝ]
-    ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z) :=
-  (((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y).prodCongr
-    ((L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z)).trans
-    ((Manifold.tangentSpaceProdEquiv (I := I) (J := I') (y, z)).symm.trans
-      (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).symm)
-
-/-- The identity of tangent vectors, as a complex-linear isomorphism from the product of the tangent
-spaces of `P` at `y` and of `M` at `z`, with the complex structures `J` and `L`, to the tangent
-space of `P × M` at `(y, z)` with the product structure `J × L`. -/
-private def prodFiberEquiv (y : P) (z : M) :
-    ((J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
-      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) ≃L[ℂ]
-    ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z) :=
-  let A := prodFiberRealEquiv J L y z
-  { toFun := A
-    invFun := A.symm
-    map_add' := map_add A
-    map_smul' := fun c v ↦ by
-      apply (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).injective
-      apply (Manifold.tangentSpaceProdEquiv (I := I) (J := I') (y, z)).injective
-      simp [A, prodFiberRealEquiv, Bundle.ContinuousComplexStructure.fiberEquiv_smul]
-    left_inv := A.left_inv
-    right_inv := A.right_inv
-    continuous_toFun := A.continuous
-    continuous_invFun := A.symm.continuous }
-
-private theorem coe_prodFiberEquiv (y : P) (z : M) :
-    ⇑(prodFiberEquiv J L y z) = prodFiberRealEquiv J L y z :=
-  rfl
-
-private theorem prodFiberEquiv_apply (y : P) (z : M)
-    (v : (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
-      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) :
-    prodFiberEquiv J L y z v =
-      (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).symm
-        ((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y v.1,
-          (L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z v.2) := by
-  simp only [coe_prodFiberEquiv, prodFiberRealEquiv, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.prodCongr_apply]
-  exact congrArg _ (Manifold.tangentSpaceProdEquiv_symm_apply _ _)
-
-variable {G₁ G₂ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  {G₁ G₂ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
   [Fact (finrank ℝ E = 2 * finrank ℂ G₁)] [NormedAddCommGroup G₂] [NormedSpace ℂ G₂]
   [FiniteDimensional ℂ G₂] [Fact (finrank ℝ F = 2 * finrank ℂ G₂)]
   [Fact (finrank ℝ (E × F) = 2 * finrank ℂ (G₁ × G₂))]
