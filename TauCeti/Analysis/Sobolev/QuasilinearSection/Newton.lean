@@ -218,7 +218,7 @@ theorem exists_rightInverse_quasilinearLinearization_of_mul_norm_le [CompleteSpa
   have hd := norm_quasilinearLinearization_sub_le (e := e) hAc hA'c hG'c hw hb hbB hAC hAL hA'K
     hA'L hG'K hG'L x 0
   rw [norm_zero, mul_zero, add_zero, sub_zero] at hd
-  refine ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_norm_le_half hQ ?_
+  refine ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half hQ _ ?_
   calc _ ≤ ‖e‖ * (K + K' + M * B + N) * ‖x‖ * ‖Q‖ := by gcongr
     _ = 2 * ‖Q‖ * (‖e‖ * (K + K' + M * B + N)) * ‖x‖ / 2 := by ring
     _ ≤ 1 / 2 := by gcongr

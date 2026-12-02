@@ -782,7 +782,7 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue
   rw [← hK] at hQn
   -- The stabilized operators differ by `D_{w_R}` minus the glued operator on the first factor, and
   -- a Neumann series corrects `Q`.
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_norm_le_half hQ (by
+  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_le_half hQ _ (by
     calc _ ≤ 1 / (8 * (K + 1)) * (4 * K) :=
           mul_le_mul ((norm_coprod_sub_coprod_le _ _ _).trans hS) hQn (opNorm_nonneg _)
             (by positivity)

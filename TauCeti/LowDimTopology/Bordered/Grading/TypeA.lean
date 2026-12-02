@@ -160,6 +160,43 @@ end IsGraded
 
 end UngradedAInfinityRightModule
 
+/-! ### Gradings concentrated in one degree -/
+
+variable (R) in
+/-- The grading of the module `R`, free on one generator, concentrated in degree `s₀`: its part of
+degree `s₀` is all of `R`, and its other parts are zero. This grades a type `A` module with one
+generator in degree `s₀`. -/
+def concentratedGradedPart (s₀ s : S) : Submodule R R :=
+  ⨆ _ : s = s₀, ⊤
+
+@[simp]
+theorem concentratedGradedPart_self (s₀ : S) : concentratedGradedPart R s₀ s₀ = ⊤ :=
+  iSup_pos rfl
+
+theorem concentratedGradedPart_of_ne {s₀ s : S} (h : s ≠ s₀) :
+    concentratedGradedPart R s₀ s = ⊥ :=
+  iSup_neg h
+
+@[simp]
+theorem mem_concentratedGradedPart_iff {s₀ s : S} {r : R} :
+    r ∈ concentratedGradedPart R s₀ s ↔ s = s₀ ∨ r = 0 := by
+  by_cases h : s = s₀
+  · simp [h]
+  · simp [concentratedGradedPart_of_ne h, h]
+
+/-- In a box tensor product with a module graded in the single degree `s₀`, the generator `x`
+of the type `D` structure, standing for `1 ⊗ x`, has the degree `⟦s₀, gr x⟧`. -/
+theorem single_mem_boxGradedPart_concentratedGradedPart {T : Type*} [MulAction G T]
+    {X : Type*} [DecidableEq X] (gr : X → T) (s₀ : S) (x : X) (r : R) :
+    Pi.single x r ∈ boxGradedPart (concentratedGradedPart R s₀) gr (BalancedProduct.mk G s₀ (gr x))
+      := by
+  refine mem_boxGradedPart_iff.2 fun y ↦ ?_
+  by_cases h : y = x
+  · subst h
+    exact Submodule.mem_iSup_of_mem ⟨s₀, rfl⟩ (by simp)
+  · rw [Pi.single_eq_of_ne h]
+    exact zero_mem _
+
 namespace IsUngradedDGRightModule
 
 variable [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M] {dM : M →ₗ[R] M} {l : G}

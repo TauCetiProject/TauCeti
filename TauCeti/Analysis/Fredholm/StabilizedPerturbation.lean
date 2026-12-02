@@ -84,7 +84,7 @@ theorem _root_.ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_norm_su
     exact (mul_le_mul_of_nonneg_right hδ (norm_nonneg _)).trans_lt h
   -- `Q` is an approximate right inverse of the perturbed stabilization, and corrects to one.
   obtain ⟨Q', hQ', hQ'n⟩ :=
-    ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_norm_le_half hQ (by
+    ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half hQ _ (by
       rw [mul_comm]
       exact hθ.le)
   -- The kernels of the two stabilizations are isomorphic.
