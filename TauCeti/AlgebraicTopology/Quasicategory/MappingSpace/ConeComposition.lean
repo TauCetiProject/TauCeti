@@ -42,6 +42,30 @@ open modelCategoryQuillen
 
 variable {E C : SSet.{u}} (q : E ⟶ C)
 
+-- Both vertex criteria use the same cancellation and restriction argument; only the
+-- right/left-fibration characterization of the restricted projection differs.
+private lemma forall_isWeaklyContractible_fiber_iff {P : SSet.{u}} (π : P ⟶ E)
+    {M : C _⦋0⦌ → SSet.{u}}
+    (src : ∀ y, ((fiber q y).preimage π : SSet.{u}) ⟶ M y)
+    (f : ∀ y, M y ⟶ (fiber q y : SSet.{u}))
+    (hsrc : ∀ y, IsWeakHomotopyEquivalence (src y))
+    (hsection : ∀ y, ∃ s, s ≫ src y = 𝟙 _ ∧ s ≫ (fiber q y).fromPreimage π = f y)
+    (hcriterion : ∀ y, IsWeakHomotopyEquivalence ((fiber q y).fromPreimage π) ↔
+      ∀ d, IsWeaklyContractible
+        (fiber ((fiber q y).fromPreimage π) d : SSet.{u})) :
+    (∀ d, IsWeaklyContractible (fiber π d : SSet.{u})) ↔
+      ∀ y, IsWeakHomotopyEquivalence (f y) := by
+  have h (y : C _⦋0⦌) : IsWeakHomotopyEquivalence (f y) ↔
+      ∀ d : (fiber q y : SSet.{u}) _⦋0⦌,
+        IsWeaklyContractible (fiber π d.val : SSet.{u}) := by
+    obtain ⟨s, hs, he⟩ := hsection y
+    have := hsrc y
+    rw [← he, isWeakHomotopyEquivalence_section_comp_iff _ s hs, hcriterion y]
+    simp only [isWeaklyContractible_fiber_fromPreimage_iff]
+  simp only [h]
+  exact ⟨fun h _ d ↦ h d.val, fun h d ↦ by
+    simpa only [fiber.coe_basePoint] using h _ (fiber.basePoint q (x := d) rfl)⟩
+
 namespace slice
 
 /-! ### Right-fibration composites -/
@@ -134,13 +158,19 @@ theorem src_app_coe {m : SimplexCategory} (s : (postcompSpace q y c : SSet.{u}).
     ((src q y c).app (op m) s).val =
       (yonedaEquiv ((join.joinVertexIso m).inv ≫ (slice.objEquiv s.val).val ≫ q) :
         C.obj (op (joinVertex.obj m))) := by
-  rw [src, NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, rightMappingSpace.sliceFiberIso_hom_app_coe,
-    Subcomplex.fromPreimage, Subcomplex.lift_app_coe, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, objEquiv_map_app_coe, join.map_id, Category.id_comp]
-  simp only [Subcomplex.eqToIso_hom, Subfunctor.ι_app, ConcreteCategory.hom_ofHom,
-    TypeCat.Fun.coe_mk]
-  rw [Subcomplex.homOfLE_app_val]
+  have h : ((rightMappingSpace.sliceFiberIso y (q.app _ c)).inv.app (op m)
+      ((src q y c).app (op m) s)).val =
+      (map (𝟙 Δ[0]) q (by rw [Category.id_comp, yonedaEquiv_symm_comp])).app (op m) s.val :=
+    congrArg (fun k ↦ k.app (op m) s) (src_inv_ι q y c)
+  calc
+    _ = yonedaEquiv ((join.joinVertexIso m).inv ≫ (objEquiv
+        ((rightMappingSpace.sliceFiberIso y (q.app _ c)).inv.app (op m)
+          ((src q y c).app (op m) s)).val).val) := by
+      rw [rightMappingSpace.sliceFiberIso_inv_app_coe]
+      simp
+    _ = _ := by
+      rw [h, objEquiv_map_app_coe]
+      simp
 
 /-- For a right fibration `q`, the source projection is a trivial fibration:
 it is a base change of the map of slices `E_{/c} ⟶ C_{/q(c)}` induced by `q`
@@ -241,20 +271,17 @@ weak homotopy equivalences. -/
 theorem isTerminalVertex_iff_forall_isWeakHomotopyEquivalence_postcomp [Quasicategory C] :
     E.IsTerminalVertex c ↔ ∀ y : C _⦋0⦌, IsWeakHomotopyEquivalence (postcomp q y c) := by
   have : Quasicategory E := quasicategory_of_innerFibration q
-  have h (y : C _⦋0⦌) : IsWeakHomotopyEquivalence (postcomp q y c) ↔
-      ∀ d : (fiber q y : SSet.{u}) _⦋0⦌,
-        IsWeaklyContractible (fiber (π (yonedaEquiv.symm c)) d.val : SSet.{u}) := by
-    obtain ⟨s, hs, he⟩ := exists_section_postcomp q y c
-    have := isWeakHomotopyEquivalence_of_rlp_monomorphisms (postcompSpace.rlp_src q y c)
-    rw [← he, isWeakHomotopyEquivalence_section_comp_iff _ s hs,
-      ← rlp_monomorphisms_iff_isWeakHomotopyEquivalence,
-      RightFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
-    simp only [postcompSpace.tgt, postcompSpace, isWeaklyContractible_fiber_fromPreimage_iff]
-  simp only [h]
   rw [isTerminalVertex_iff_rlp_monomorphisms_π,
     RightFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
-  exact ⟨fun h _ d ↦ h d.val, fun h d ↦ by
-    simpa only [fiber.coe_basePoint] using h _ (fiber.basePoint q (x := d) rfl)⟩
+  refine forall_isWeaklyContractible_fiber_iff q (π (yonedaEquiv.symm c))
+    (postcompSpace.src q · c) (postcomp q · c)
+    (fun y ↦ isWeakHomotopyEquivalence_of_rlp_monomorphisms (postcompSpace.rlp_src q y c))
+    (exists_section_postcomp q · c) ?_
+  intro y
+  have : Fibration ((fiber q y).fromPreimage (π (yonedaEquiv.symm c))) :=
+    postcompSpace.fibration_tgt q y c
+  rw [← rlp_monomorphisms_iff_isWeakHomotopyEquivalence,
+    RightFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
 
 end slice
 
@@ -349,13 +376,19 @@ theorem isPullback_src :
 theorem src_app_coe {n : ℕ} (s : (precompSpace q c y : SSet.{u}) _⦋n⦌) :
     ((src q c y).app _ s).val =
       (yonedaEquiv ((join.coneIso n).inv ≫ (coslice.objEquiv s.val).val ≫ q) : C _⦋n + 1⦌) := by
-  rw [src, NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, leftMappingSpace.cosliceFiberIso_hom_app_coe,
-    Subcomplex.fromPreimage, Subcomplex.lift_app_coe, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, objEquiv_map_app_coe, join.map_id, Category.id_comp]
-  simp only [Subcomplex.eqToIso_hom, Subfunctor.ι_app, ConcreteCategory.hom_ofHom,
-    TypeCat.Fun.coe_mk]
-  rw [Subcomplex.homOfLE_app_val]
+  have h : ((leftMappingSpace.cosliceFiberIso (q.app _ c) y).inv.app _
+      ((src q c y).app _ s)).val =
+      (map (𝟙 Δ[0]) q (by rw [Category.id_comp, yonedaEquiv_symm_comp])).app _ s.val :=
+    congrArg (fun k ↦ k.app _ s) (src_inv_ι q c y)
+  calc
+    _ = yonedaEquiv ((join.coneIso n).inv ≫ (objEquiv
+        ((leftMappingSpace.cosliceFiberIso (q.app _ c) y).inv.app _
+          ((src q c y).app _ s)).val).val) := by
+      rw [leftMappingSpace.cosliceFiberIso_inv_app_coe, Iso.inv_hom_id_assoc]
+      exact ((yonedaEquiv (X := C) (n := ⦋n + 1⦌)).apply_symm_apply _).symm
+    _ = _ := by
+      rw [h, objEquiv_map_app_coe]
+      simp
 
 /-- For a left fibration `q`, the source projection is a trivial fibration:
 it is a base change of the map of coslices `E_{c/} ⟶ C_{q(c)/}` induced by `q`
@@ -451,20 +484,17 @@ weak homotopy equivalences. -/
 theorem isInitialVertex_iff_forall_isWeakHomotopyEquivalence_precomp [Quasicategory C] :
     E.IsInitialVertex c ↔ ∀ y : C _⦋0⦌, IsWeakHomotopyEquivalence (precomp q c y) := by
   have : Quasicategory E := quasicategory_of_innerFibration q
-  have h (y : C _⦋0⦌) : IsWeakHomotopyEquivalence (precomp q c y) ↔
-      ∀ d : (fiber q y : SSet.{u}) _⦋0⦌,
-        IsWeaklyContractible (fiber (π (yonedaEquiv.symm c)) d.val : SSet.{u}) := by
-    obtain ⟨s, hs, he⟩ := exists_section_precomp q c y
-    have := isWeakHomotopyEquivalence_of_rlp_monomorphisms (precompSpace.rlp_src q c y)
-    rw [← he, isWeakHomotopyEquivalence_section_comp_iff _ s hs,
-      ← rlp_monomorphisms_iff_isWeakHomotopyEquivalence,
-      LeftFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
-    simp only [precompSpace.tgt, precompSpace, isWeaklyContractible_fiber_fromPreimage_iff]
-  simp only [h]
   rw [isInitialVertex_iff_rlp_monomorphisms_π,
     LeftFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
-  exact ⟨fun h _ d ↦ h d.val, fun h d ↦ by
-    simpa only [fiber.coe_basePoint] using h _ (fiber.basePoint q (x := d) rfl)⟩
+  refine forall_isWeaklyContractible_fiber_iff q (π (yonedaEquiv.symm c))
+    (precompSpace.src q c) (precomp q c ·)
+    (fun y ↦ isWeakHomotopyEquivalence_of_rlp_monomorphisms (precompSpace.rlp_src q c y))
+    (exists_section_precomp q c ·) ?_
+  intro y
+  have : Fibration ((fiber q y).fromPreimage (π (yonedaEquiv.symm c))) :=
+    precompSpace.fibration_tgt q c y
+  rw [← rlp_monomorphisms_iff_isWeakHomotopyEquivalence,
+    LeftFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
 
 end coslice
 
