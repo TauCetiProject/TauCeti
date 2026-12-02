@@ -24,8 +24,9 @@ horizontal lines through non-isolated points have empty interior.
 
 The file also records the underlying function of the homeomorphism between functions on a
 sum type and pairs of functions, identifies a disjoint union of copies of one space, indexed by
-a discrete space, with a product (`Homeomorph.sigmaEquivProd`), and bundles a family of fibre
-homeomorphisms into a homeomorphism of sigma types (`Homeomorph.sigmaCongrRight`).
+a discrete space, with a product (`Homeomorph.sigmaEquivProd`), bundles a family of fibre
+homeomorphisms into a homeomorphism of sigma types (`Homeomorph.sigmaCongrRight`), and splits a
+subspace of a disjoint union into its parts in the two summands (`Homeomorph.subtypeSum`).
 
 Finally, a function on a product that is eventually constant near a point has eventually constant
 slices through that point (`Filter.EventuallyEq.prodMk_right_nhds`,
@@ -126,6 +127,50 @@ theorem Homeomorph.sigmaCongrRight_trans {α : Type*} {β₁ β₂ β₃ : α �
     (Homeomorph.sigmaCongrRight F).trans (Homeomorph.sigmaCongrRight G) =
       Homeomorph.sigmaCongrRight fun a ↦ (F a).trans (G a) :=
   Homeomorph.ext fun p ↦ by simp
+
+/-- A subspace of a disjoint union `X ⊕ Y` is homeomorphic to the disjoint union of its parts in
+`X` and in `Y`: `Equiv.subtypeSum` as a homeomorphism. -/
+def Homeomorph.subtypeSum {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {p : X ⊕ Y → Prop} : {z // p z} ≃ₜ {x // p (.inl x)} ⊕ {y // p (.inr y)} :=
+  -- Each summand is included by an open embedding, since `X` and `Y` are open in `X ⊕ Y`.
+  have hinl : IsOpenEmbedding fun x : {x // p (.inl x)} ↦ (⟨.inl x.val, x.property⟩ : {z // p z}) :=
+    ⟨.of_comp (by fun_prop) continuous_subtypeVal
+      (IsEmbedding.inl.comp IsEmbedding.subtypeVal),
+      by rw [show range (fun x : {x // p (.inl x)} ↦ (⟨.inl x.val, x.property⟩ : {z // p z})) =
+          Subtype.val ⁻¹' range Sum.inl by
+          ext ⟨z, hz⟩; cases z <;> simp [hz]]
+         exact isOpen_range_inl.preimage continuous_subtypeVal⟩
+  have hinr : IsOpenEmbedding fun y : {y // p (.inr y)} ↦ (⟨.inr y.val, y.property⟩ : {z // p z}) :=
+    ⟨.of_comp (by fun_prop) continuous_subtypeVal
+      (IsEmbedding.inr.comp IsEmbedding.subtypeVal),
+      by rw [show range (fun y : {y // p (.inr y)} ↦ (⟨.inr y.val, y.property⟩ : {z // p z})) =
+          Subtype.val ⁻¹' range Sum.inr by
+          ext ⟨z, hz⟩; cases z <;> simp [hz]]
+         exact isOpen_range_inr.preimage continuous_subtypeVal⟩
+  (Equiv.subtypeSum.symm.toHomeomorphOfIsInducing <| by
+    convert (hinl.sumElim hinr ?_).isInducing using 1
+    · ext (x | y) <;> rfl
+    · convert Equiv.subtypeSum.symm.injective using 1
+      ext (x | y) <;> rfl).symm
+
+@[simp]
+theorem Homeomorph.subtypeSum_apply_inl {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {p : X ⊕ Y → Prop} (x : X) (h : p (.inl x)) :
+    Homeomorph.subtypeSum (p := p) ⟨.inl x, h⟩ = .inl ⟨x, h⟩ :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.subtypeSum_apply_inr {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {p : X ⊕ Y → Prop} (y : Y) (h : p (.inr y)) :
+    Homeomorph.subtypeSum (p := p) ⟨.inr y, h⟩ = .inr ⟨y, h⟩ :=
+  (rfl)
+
+/-- The underlying equivalence of `Homeomorph.subtypeSum` is `Equiv.subtypeSum`. -/
+@[simp]
+theorem Homeomorph.toEquiv_subtypeSum {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {p : X ⊕ Y → Prop} :
+    (Homeomorph.subtypeSum (p := p)).toEquiv = Equiv.subtypeSum :=
+  (rfl)
 
 /-- If `f` is eventually constant near `(x, y)`, then its slice `y' ↦ f (x, y')` is eventually
 equal to `f (x, y)` near `y`. -/
