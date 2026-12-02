@@ -36,7 +36,7 @@ theorem sturmEDist_two_uniformMeasure_dirac_unit {a b : ℝ} (hab : a < b) :
     rw [AffineIsometryEquiv.pointReflection_apply]
     simp only [vsub_eq_sub, vadd_eq_add]
     ring
-  rw [sturmEDist_dirac_unit_of_measurePreserving_reflection (c := (a + b) / 2) (by norm_num)
+  rw [sturmEDist_dirac_unit_of_measurePreserving_pointReflection (c := (a + b) / 2) (by norm_num)
     (by simpa only [hreflect, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hR),
     ← eLpNorm_edist_midpoint_two_uniformMeasure_sq hab.le, ← ENNReal.rpow_natCast_mul]
   norm_num

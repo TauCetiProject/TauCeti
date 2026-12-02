@@ -11,10 +11,12 @@ public import Mathlib.Analysis.Normed.Affine.Isometry
 /-!
 # Sturm distance to a point
 
-For a probability law and `1 ≤ p`, a measure-preserving map that moves almost every
-point at least twice as far as its
-distance to a center gives a matching lower bound for the cost of gluing the center to a singleton.
-Point reflection in a real normed affine space realizes this displacement exactly.
+For a probability law `μ` and `1 ≤ p`, suppose a measure-preserving self-map moves almost every
+point at least twice its distance to `c`. Then the Sturm distance from `μ` to the one-point law
+equals the Lᵖ seminorm of `edist c ·`
+(`sturmEDist_dirac_unit_of_measurePreserving_of_two_mul_edist_le`). In a real normed affine space,
+point reflection satisfies this displacement bound
+(`sturmEDist_dirac_unit_of_measurePreserving_pointReflection`).
 
 See K.-T. Sturm, *On the geometry of metric measure spaces I*, Lemma 3.5(i), for the
 quadratic distance-to-a-point characterization by metric variance.
@@ -61,7 +63,7 @@ theorem sturmEDist_dirac_unit_of_measurePreserving_of_two_mul_edist_le {X : Type
 
 /-- For `1 ≤ p`, if point reflection preserves a probability law in a real normed affine space,
 its Sturm distance to a singleton equals the extended Lᵖ seminorm of distance to the center. -/
-theorem sturmEDist_dirac_unit_of_measurePreserving_reflection {V X : Type*}
+theorem sturmEDist_dirac_unit_of_measurePreserving_pointReflection {V X : Type*}
     [SeminormedAddCommGroup V] [NormedSpace ℝ V] [PseudoMetricSpace X] [NormedAddTorsor V X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
     {p : ℝ≥0∞} (hp : 1 ≤ p) {c : X}
