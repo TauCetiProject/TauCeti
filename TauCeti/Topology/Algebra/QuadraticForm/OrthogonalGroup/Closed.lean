@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Coordinate
 
 /-!
 # Closedness and local compactness of the orthogonal group
@@ -50,6 +52,8 @@ groups over `ℝ` and `ℚ_p` are studied.
   a basis vector under an orthogonal transformation depend continuously on it.
 * `QuadraticMap.continuous_specialOrthogonalToOrthogonal`: the inclusion of the special
   orthogonal group into the orthogonal group is continuous.
+* `QuadraticMap.isClosed_range_orthogonalToGeneralLinear`: the coordinate range of `O(Q)` is
+  closed in `GL(n, R)` over a Hausdorff topological ring.
 -/
 
 public section
@@ -171,6 +175,33 @@ theorem _root_.QuadraticMap.continuous_equivFun_orthogonalGroup_apply_basis
       exact LinearMap.toMatrix_apply b b (g : V ≃ₗ[K] V).toLinearMap k i
 
 end BasisCoordinates
+
+section GeneralLinearRange
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+  {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
+
+/-- The coordinate range of the orthogonal group of a quadratic form over a Hausdorff topological
+ring is closed in `GL(n, R)`. -/
+theorem _root_.QuadraticMap.isClosed_range_orthogonalToGeneralLinear
+    (Q : QuadraticForm R (n → R)) :
+    IsClosed (Set.range Q.orthogonalToGeneralLinear) := by
+  let _ : TopologicalSpace (Module.End R (n → R)) := moduleTopology R (Module.End R (n → R))
+  have : ContinuousAdd (Module.End R (n → R)) := IsModuleTopology.toContinuousAdd R _
+  have hset : Set.range Q.orthogonalToGeneralLinear =
+      (fun U : Matrix.GeneralLinearGroup n R ↦ Matrix.toLin' (U : Matrix n n R)) ⁻¹'
+        {f : Module.End R (n → R) | ∀ x : n → R, Q (f x) = Q x} := by
+    ext U
+    simp only [← MonoidHom.coe_range, SetLike.mem_coe,
+      _root_.QuadraticMap.mem_range_orthogonalToGeneralLinear_iff, Set.mem_preimage,
+      Set.mem_ofPred_eq, Matrix.toLin'_apply]
+  rw [hset]
+  exact (Q.isClosed_setOfPred_forall_map_app Q.continuous).preimage
+    ((IsModuleTopology.continuous_of_linearMap
+      (Matrix.toLin' : Matrix n n R ≃ₗ[R] Module.End R (n → R)).toLinearMap).comp
+      Units.continuous_val)
+
+end GeneralLinearRange
 
 end QuadraticMap
 

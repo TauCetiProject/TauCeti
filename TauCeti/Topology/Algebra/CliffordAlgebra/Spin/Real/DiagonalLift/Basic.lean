@@ -22,7 +22,8 @@ This module develops the topological properties of the compact real diagonal Spi
   this bundled lift with continuous `SO(k)`-valued transition functions lifts doubled transition
   functions continuously to `Spin(k + k)`.
 * **Carrier and matrix models**: transporting across the closed unit-group carrier equivalences of
-  `TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Projection` gives the continuous carrier lift
+  `TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange` and
+  `TauCeti.Topology.Algebra.QuadraticForm.SpecialOrthogonal` gives the continuous carrier lift
   `TauCeti.realCliffordSpecialOrthogonalRangeDiagonalLift k` out of the closed image of `SO(k)` in
   `GL(k, ℝ)`, and precomposing with
   `TauCeti.QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm k` gives the
@@ -52,8 +53,8 @@ For the closed full-turn coordinate-plane rotation loop under `realCliffordSpinD
 * `TauCeti.continuous_realCliffordSpinDiagonalLift`,
   `TauCeti.isClosedEmbedding_realCliffordSpinDiagonalLift`, and
   `TauCeti.isEmbedding_realCliffordSpinDiagonalLift`: continuity and closed-embedding properties.
-* `TauCeti.realCliffordSpinToSpecialOrthogonalRange_comp_diagonalLift`: compatibility of the
-  closed unit-range diagonal lift with `realCliffordSpinToSpecialOrthogonalRange`.
+* `TauCeti.spinToSpecialOrthogonalUnitsRange_realCliffordFormZero_comp_diagonalLift`:
+  compatibility of the closed unit-range diagonal lift with `spinToSpecialOrthogonalUnitsRange`.
 * `TauCeti.coe_symm_spinToSpecialOrthogonal_matrixSpecialOrthogonalSpinDiagonalLift`:
   matrix-coordinate projection formula for `matrixSpecialOrthogonalSpinDiagonalLift`.
 * `TauCeti.eq_realCliffordSpinDiagonalLift_of_continuous_lift`,
@@ -130,34 +131,31 @@ theorem realCliffordSpinDiagonalLiftContinuousMonoidHom_apply (k : ℕ)
 /-- **The compact diagonal Spin lift on the closed unit-range carriers**, mapping the closed image
 of `SO(k)` in `GL(k, ℝ)` into the closed `Spin(k + k)` carrier in Clifford units. -/
 def realCliffordSpecialOrthogonalRangeDiagonalLift (k : ℕ) :
-    -- `realCliffordForm k 0` lives on `Fin (k + 0) → ℝ`, which is `Fin k → ℝ` by definition;
-    -- stating the carrier over `Fin k → ℝ` matches `realCliffordSpinToSpecialOrthogonalRange`.
-    MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
-        (show QuadraticForm ℝ (Fin k → ℝ) from realCliffordForm k 0)) →ₜ*
+    MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear (realCliffordFormZero k)) →ₜ*
       MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm (k + k) 0)) :=
-  (realCliffordSpinContinuousMulEquivUnitsRange (k + k) :
+  (spinGroupContinuousMulEquivUnitsRange (realCliffordForm (k + k) 0) :
       realCliffordSpinGroupZero (k + k) →ₜ* _).comp
     ((realCliffordSpinDiagonalLiftContinuousMonoidHom k).comp
-      ((realCliffordSpecialOrthogonalContinuousMulEquivRange k).symm :
+      ((realCliffordFormZero k).specialOrthogonalContinuousMulEquivRange.symm :
         _ →ₜ* QuadraticMap.specialOrthogonalGroup (realCliffordForm k 0)))
 
 /-- Evaluating `realCliffordSpecialOrthogonalRangeDiagonalLift` transports
 `realCliffordSpinDiagonalLift` across the closed range equivalences. -/
 @[simp]
 theorem realCliffordSpecialOrthogonalRangeDiagonalLift_apply (k : ℕ)
-    (u : MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
-      (show QuadraticForm ℝ (Fin k → ℝ) from realCliffordForm k 0))) :
+    (u : MonoidHom.range
+      (QuadraticMap.specialOrthogonalToGeneralLinear (realCliffordFormZero k))) :
     realCliffordSpecialOrthogonalRangeDiagonalLift k u =
-      realCliffordSpinContinuousMulEquivUnitsRange (k + k)
+      spinGroupContinuousMulEquivUnitsRange (realCliffordForm (k + k) 0)
         (realCliffordSpinDiagonalLift k
-          ((realCliffordSpecialOrthogonalContinuousMulEquivRange k).symm u)) :=
+          ((realCliffordFormZero k).specialOrthogonalContinuousMulEquivRange.symm u)) :=
   (rfl)
 
 /-- **The closed unit-range diagonal lift commutes with
-`realCliffordSpinToSpecialOrthogonalRange`.** -/
+`spinToSpecialOrthogonalUnitsRange`.** -/
 @[simp]
-theorem realCliffordSpinToSpecialOrthogonalRange_comp_diagonalLift (k : ℕ) :
-    (realCliffordSpinToSpecialOrthogonalRange (k + k)).comp
+theorem spinToSpecialOrthogonalUnitsRange_realCliffordFormZero_comp_diagonalLift (k : ℕ) :
+    (spinToSpecialOrthogonalUnitsRange (realCliffordFormZero (k + k))).comp
         (realCliffordSpecialOrthogonalRangeDiagonalLift k) =
       (realCliffordSpecialOrthogonalRangeBlockSum k k).comp
         ((ContinuousMonoidHom.id _).prod (ContinuousMonoidHom.id _)) :=

@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.QuadraticForm.OrthogonalGroup.Closed
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Coordinate
 
 /-!
 # The special orthogonal group inside the orthogonal group
@@ -24,7 +25,9 @@ an open embedding. In particular, for a nondegenerate form over `ℝ` or `ℚ_p`
 subgroup of `O(Q)` pulls back to a compact or open subgroup of `SO(Q)`.
 
 Over a Hausdorff topological field with `2` invertible, `SO(Q)` is moreover closed in the linear
-automorphism group of a finite-dimensional space, hence locally compact when the field is.
+automorphism group of a finite-dimensional space, hence locally compact when the field is. In
+coordinates on `n → R`, the coordinate range of `SO(Q)` inside `GL(n, R)` is closed over any
+Hausdorff topological ring.
 
 ## Main results
 
@@ -38,6 +41,8 @@ automorphism group of a finite-dimensional space, hence locally compact when the
   automorphism group.
 * `TauCeti.QuadraticMap.instLocallyCompactSpaceSpecialOrthogonalGroup`: `SO(Q)` is locally compact
   over a locally compact field.
+* `QuadraticMap.isClosed_range_specialOrthogonalToGeneralLinear`: the coordinate range of `SO(Q)`
+  is closed in `GL(n, R)` over a Hausdorff topological ring.
 -/
 
 public section
@@ -138,6 +143,30 @@ instance instLocallyCompactSpaceSpecialOrthogonalGroup [LocallyCompactSpace K] :
   (isClosed_specialOrthogonalGroup Q).locallyCompactSpace
 
 end Field
+
+section GeneralLinearRange
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+  {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
+
+/-- The coordinate range of the special orthogonal group of a quadratic form over a Hausdorff
+topological ring is closed in `GL(n, R)`. -/
+theorem _root_.QuadraticMap.isClosed_range_specialOrthogonalToGeneralLinear
+    (Q : QuadraticForm R (n → R)) :
+    IsClosed (Set.range Q.specialOrthogonalToGeneralLinear) := by
+  have hset : Set.range Q.specialOrthogonalToGeneralLinear =
+      Set.range Q.orthogonalToGeneralLinear ∩
+        {U : Matrix.GeneralLinearGroup n R | (U : Matrix n n R).det = 1} := by
+    ext U
+    simp only [← MonoidHom.coe_range, SetLike.mem_coe,
+      _root_.QuadraticMap.mem_range_specialOrthogonalToGeneralLinear_iff,
+      _root_.QuadraticMap.mem_range_orthogonalToGeneralLinear_iff,
+      Set.mem_inter_iff, Set.mem_ofPred_eq]
+  rw [hset]
+  exact (_root_.QuadraticMap.isClosed_range_orthogonalToGeneralLinear Q).inter <|
+    isClosed_eq (Units.continuous_val.matrix_det) continuous_const
+
+end GeneralLinearRange
 
 end QuadraticMap
 
