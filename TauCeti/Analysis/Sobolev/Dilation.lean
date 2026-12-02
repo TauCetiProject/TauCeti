@@ -110,7 +110,9 @@ theorem eLpNorm_fderiv_smul_comp_inv_smul_sub (u : E → F) {κ : ℝ} (hκ : 0 
       fun x => (κ * r ^ (a - 1)) • fderiv ℝ u (r⁻¹ • (x - x₀)) := by
     ext1 x
     rw [show (fun x => (κ * r ^ a) • u (r⁻¹ • (x - x₀))) =
-        (κ * r ^ a) • fun x => u (r⁻¹ • (x - x₀)) from rfl, fderiv_const_smul_field,
+        (κ * r ^ a) • fun x => u (r⁻¹ • (x - x₀)) from
+          funext fun _ => (Pi.smul_apply _ _ _).symm,
+      fderiv_const_smul_field,
       Pi.smul_apply, fderiv_comp_sub (f := fun z => u (r⁻¹ • z)), fderiv_comp_smul, smul_smul,
       Real.rpow_sub_one hr.ne']
     ring_nf

@@ -358,14 +358,6 @@ section FirstOrder
 
 variable {p pstar : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The rescaled profile `y ↦ κ ε ^ a φ(ε⁻¹ (y - x₀))`, with `κ ≥ 0` and `ε > 0`, has `L^q` norm
-`κ ε ^ (a + n / q)` times that of `φ`. -/
-private theorem eLpNorm_mul_comp_inv_smul_sub (φ : E → ℝ) {κ : ℝ} (hκ : 0 ≤ κ) {ε : ℝ}
-    (hε : 0 < ε) (a : ℝ) (x₀ : E) (q : ℝ≥0∞) :
-    eLpNorm (fun y => κ * ε ^ a * φ (ε⁻¹ • (y - x₀))) q mu =
-      ENNReal.ofReal (κ * ε ^ (a + finrank ℝ E / q.toReal)) * eLpNorm φ q mu := by
-  simpa only [smul_eq_mul] using Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ hε a x₀ q
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Where the rescaled profile `y ↦ c φ(ε⁻¹ (y - x₀))` of a function `φ` carried by the annulus
 `r / 4 ≤ ‖z‖ ≤ 3 r / 4` does not vanish, `y` lies in the rescaled annulus about `x₀`. -/
@@ -417,15 +409,14 @@ private theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {Omega : Opens E} {q :
 private theorem enorm_ofTestFunctionₗ_le_of_coe_eq {Omega : Opens E} {ψ : 𝓓(Omega, ℝ)}
     {φ : E → ℝ} {κ ε a : ℝ} (hκ : 0 ≤ κ) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (ha : a + finrank ℝ E / p.toReal = 1) {x₀ : E}
-    (hψ : (ψ : E → ℝ) = fun y => κ * ε ^ a * φ (ε⁻¹ • (y - x₀))) :
+    (hψ : (ψ : E → ℝ) = fun y => (κ * ε ^ a) • φ (ε⁻¹ • (y - x₀))) :
     ‖W1p.ofTestFunctionₗ mu Omega p ψ‖ₑ ≤
       ENNReal.ofReal κ * (eLpNorm φ p mu + eLpNorm (fderiv ℝ φ) p mu) := by
   refine (W1p.enorm_le_enorm_value_add_enorm_gradient _).trans ?_
   rw [W1p.value_ofTestFunctionₗ, enorm_testFunctionLp_eq_eLpNorm, W1p.gradient_ofTestFunctionₗ,
     enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv, hψ,
-    eLpNorm_mul_comp_inv_smul_sub _ hκ hε0]
-  simp only [← smul_eq_mul (a := κ * ε ^ a)]
-  rw [Measure.eLpNorm_fderiv_smul_comp_inv_smul_sub mu φ hκ hε0]
+    Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ hε0,
+    Measure.eLpNorm_fderiv_smul_comp_inv_smul_sub mu φ hκ hε0]
   simp only [ha, sub_self, Real.rpow_one, Real.rpow_zero, mul_one, mul_add]
   gcongr
   exact mul_le_of_le_one_right hκ hε1
@@ -467,7 +458,7 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
   let u (j : ℕ) : 𝓓(Omega, ℝ) :=
     (κ * ((4 : ℝ)⁻¹ ^ j) ^ a) • concentrate hball φ (hε0 j) (hε1 j) 0
   have hu (j : ℕ) : (u j : E → ℝ) =
-      fun y => κ * ((4 : ℝ)⁻¹ ^ j) ^ a * φ (((4 : ℝ)⁻¹ ^ j)⁻¹ • (y - x₀)) :=
+      fun y => (κ * ((4 : ℝ)⁻¹ ^ j) ^ a) • φ (((4 : ℝ)⁻¹ ^ j)⁻¹ • (y - x₀)) :=
     funext fun y => by simp [u, coe_concentrate]
   refine ⟨u, (ENNReal.ofReal κ * eLpNorm φ pstar mu).toReal, ENNReal.toReal_pos
     (mul_ne_zero (ENNReal.ofReal_pos.2 hκ0).ne' fun h => hφ0 ?_)
@@ -487,9 +478,9 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
   · -- The supports of `u i` and `u j` are disjoint, so `‖u i - u j‖_{p⋆} ≥ ‖u i‖_{p⋆}`.
     have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := pstar) (f := u i)
       (g := u j) fun y => by
-        rw [hu i, hu j]
-        exact mul_comp_inv_smul_sub_eq_zero_or hr hann hij _ _ x₀ y
-    rwa [hu, eLpNorm_mul_comp_inv_smul_sub φ hκ0.le (hε0 i), hstar, Real.rpow_zero,
+        simpa only [hu i, hu j, smul_eq_mul] using
+          mul_comp_inv_smul_sub_eq_zero_or hr hann hij _ _ x₀ y
+    rwa [hu, Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ0.le (hε0 i), hstar, Real.rpow_zero,
       mul_one] at hle
 
 /-- **The critical embedding `W^{1,p}(Ω) → L^{p⋆}(Ω)` is not compact.** Let `1 ≤ p` and let `p⋆`
