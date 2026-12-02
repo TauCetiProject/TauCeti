@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
+import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
@@ -40,6 +41,8 @@ and on `N` multiply to chart cutoffs on `M × N` with the product charts
   corresponding cutoffs sum to `1` on it (`TauCeti.ChartCutoffs.sum_meeting_eq_one`).
 * `TauCeti.ChartCutoffs.exists_chart_eq`, `TauCeti.ChartCutoffs.nonempty`,
   `TauCeti.ChartCutoffs.exists_source_subset`: existence.
+* `TauCeti.ChartCutoffs.exists_mem_maximalAtlas_source_subset`: chart cutoffs with charts of the
+  maximal smooth atlas inside prescribed open neighbourhoods of their points.
 * `TauCeti.ChartCutoffs.prod`: product chart cutoffs, with the product targets
   (`TauCeti.ChartCutoffs.prod_chart_target`).
 -/
@@ -196,6 +199,24 @@ theorem exists_source_subset [I.Boundaryless] {U : P → Set P} (hU : ∀ x, IsO
     (fun x ↦ (hc x).of_le (WithTop.coe_le_coe.2 le_top))
     (fun x ↦ (hcs x).of_le (WithTop.coe_le_coe.2 le_top)) hxc
   exact ⟨A, hA ▸ hcU⟩
+
+/-- On a Hausdorff `σ`-compact manifold modelled on a finite-dimensional space `E`, for every
+family of open neighbourhoods `U x` of the points `x`, there are chart cutoffs whose charts are
+charts of the maximal smooth atlas, with the chart at `x` having its source in `U x`. For instance
+the charts can be chosen inside the base sets of trivializations of fibre bundles. -/
+theorem exists_mem_maximalAtlas_source_subset {Q : Type*} [TopologicalSpace Q] [ChartedSpace E Q]
+    [IsManifold 𝓘(ℝ, E) ∞ Q] [T2Space Q] [SigmaCompactSpace Q] {U : Q → Set Q}
+    (hU : ∀ x, IsOpen (U x)) (hxU : ∀ x, x ∈ U x) :
+    ∃ A : ChartCutoffs 𝓘(ℝ, E) Q n Q,
+      (∀ x, A.chart x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ Q) ∧ ∀ x, (A.chart x).source ⊆ U x := by
+  choose c hc hxc hcU using fun x ↦
+    OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := 𝓘(ℝ, E)) (n := ∞) (hU x)
+      (hxU x)
+  obtain ⟨A, rfl⟩ := exists_chart_eq (n := n) c
+    (fun x ↦ (contMDiffOn_of_mem_maximalAtlas (hc x)).of_le (WithTop.coe_le_coe.2 le_top))
+    (fun x ↦ (contMDiffOn_symm_of_mem_maximalAtlas (hc x)).of_le (WithTop.coe_le_coe.2 le_top))
+    hxc
+  exact ⟨A, hc, hcU⟩
 
 variable (ι I P n) in
 /-- On a boundaryless Hausdorff `σ`-compact manifold with finite-dimensional model, chart cutoffs
