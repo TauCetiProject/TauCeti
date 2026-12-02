@@ -102,7 +102,7 @@ open Finset in
 /-- In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
 product of series rescaled by scalars in the closed unit ball gives a degree decomposition
 with the same lower bound on the product of the original coefficient norms. -/
-theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
+theorem _root_.TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
     [IsUltrametricDist R] [NormOneClass R] {ι : Type*} (f : ι → MvPowerSeries σ R) (t : Finset ι)
     (a : ι → σ → R) (ha : ∀ i ∈ t, ∀ j, ‖a i j‖₊ ≤ 1) (hr : 0 < r)
     (h : r ≤ ‖coeff ν (∏ i ∈ t, rescale (a i) (f i))‖₊) :
@@ -126,7 +126,7 @@ theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_rescale [IsUltrametricDist
     (H : Fin n → S) (a : Fin n → σ → R) (ha : ∀ i j, ‖a i j‖₊ ≤ 1) (hr : 0 < r)
     (h : r ≤ ‖coeff ν (∏ i, rescale (a i) ((H i : MvPowerSeries σ R) * Θ))‖₊) :
     Θ.HasCoeffNormProductGE S n ν r := by
-  obtain ⟨α, hα, hb⟩ := exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
+  obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
     (fun i ↦ (H i : MvPowerSeries σ R) * Θ) Finset.univ a (fun i _ ↦ ha i) hr h
   exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hb⟩
 
