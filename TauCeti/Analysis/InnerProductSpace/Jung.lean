@@ -44,11 +44,11 @@ summing over `j` gives `2 k R² ≤ (k - 1) δ²` for the number `k ≤ d + 1` o
 
 ## Attribution
 
-Adapted from lean-CKSD, `CKSD/Geometry/Persistence/CechRips.lean`
-(`CKSD.mem_convexHull_farthest_of_isMin`, `CKSD.exists_dist_le_sqrt_two_mul_of_dist_le`), by the
-author, with AI assistance (Claude). Restated here for any real inner product space, with the
-separation step done by the projection onto a compact convex set and the dimension-dependent
-Jung bound added.
+Adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
+`CKSD/Geometry/Persistence/CechRips.lean` (`CKSD.mem_convexHull_farthest_of_isMin`,
+`CKSD.exists_dist_le_sqrt_two_mul_of_dist_le`), with AI assistance (Claude). Restated here for
+any real inner product space, with the separation step done by the projection onto a compact
+convex set and the dimension-dependent Jung bound added.
 -/
 
 public section
@@ -146,9 +146,14 @@ theorem exists_mem_convexHull_dist_le_mul_sqrt {S : Finset E} (hS : S.Nonempty) 
     simp only [← dist_eq_norm, dist_comm c, (hzS _).2, ← Finset.sum_mul, hw1]
     ring
   have hle (j : ι) : 2 * R ^ 2 ≤ (1 - w j) * δ ^ 2 := by
-    rw [← hid, ← Finset.add_sum_erase _ _ (mem_univ j), sub_self, norm_zero, ← hw1,
-      ← Finset.add_sum_erase _ _ (mem_univ j), add_sub_cancel_left, Finset.sum_mul]
-    refine (zero_add _).trans_le (Finset.sum_le_sum fun i _ ↦ ?_) |>.trans_eq' (by ring)
+    -- The `i = j` term vanishes, and `1 - w j` is the sum of the other weights.
+    have hwj : 1 - w j = ∑ i ∈ univ.erase j, w i := by
+      have := Finset.add_sum_erase univ w (mem_univ j)
+      linarith
+    rw [← hid j, ← Finset.add_sum_erase _ _ (mem_univ j), hwj, Finset.sum_mul]
+    simp only [sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      mul_zero, zero_add]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [← dist_eq_norm]
     exact mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ dist_nonneg (h _ (hzS j).1 _ (hzS i).1) 2) (hw0 i).le

@@ -24,8 +24,9 @@ a closed ball of radius `√2 r`.
 
 ## Attribution
 
-Adapted from lean-CKSD, `CKSD/Geometry/Persistence/CechRips.lean` (`CKSD.cech_rips_inclusions`),
-by the author, with AI assistance (Claude); restated here for the complexes of an indexed family
+Adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
+`CKSD/Geometry/Persistence/CechRips.lean` (`CKSD.cech_rips_inclusions`), with AI assistance
+(Claude); restated here for the complexes of an indexed family
 in any real inner product space.
 -/
 
