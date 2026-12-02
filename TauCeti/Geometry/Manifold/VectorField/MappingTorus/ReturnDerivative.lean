@@ -80,12 +80,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 
 /-! ### The flow of the suspension vector field -/
 
-/-- The suspension vector field `T` is a `C¹` section of the tangent bundle. -/
-private theorem contMDiff_one_timeVectorField :
-    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent 1 (fun y ↦
-      (⟨y, timeVectorField φ y⟩ : TangentBundle (𝓘(ℝ).prod I) (SmoothMappingTorus φ))) :=
-  (contMDiff_timeVectorField φ).of_le (by simp)
-
 /-- The suspension vector field is complete: its orbits are those of the suspension flow, which
 is defined for all times. -/
 theorem isCompleteVectorField_timeVectorField : IsCompleteVectorField (timeVectorField φ) :=
@@ -105,7 +99,7 @@ variable [I.Boundaryless]
 @[simp high]
 theorem flowOf_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     flowOf (timeVectorField φ) s y = flow φ s y := by
-  simpa using flowOf_eq_of_isMIntegralCurve (contMDiff_one_timeVectorField φ)
+  simpa using flowOf_eq_of_isMIntegralCurve (contMDiff_timeVectorField φ)
     (isMIntegralCurve_flow φ y) s
 
 /-- At a periodic point `x` of `φ` of period `d`, the flow of the suspension vector field returns
@@ -150,7 +144,7 @@ theorem exists_linearEquiv_normalReturnDerivative_timeVectorField
   -- Both tangent spaces of `M` at `x` and at `φ^d x` are the model space `E`.
   let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
   have hflow : flowOf (timeVectorField φ) d = flow φ d := funext (flowOf_timeVectorField φ d)
-  have hconj := equivOfIsCompl_conj_normalReturnDerivative (contMDiff_one_timeVectorField φ)
+  have hconj := equivOfIsCompl_conj_normalReturnDerivative (contMDiff_timeVectorField φ)
     (mem_flowDomain_timeVectorField φ d p) (flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t) hg
     hgT (h := h) hξ (R := ι'.conj D) (by
       intro w
