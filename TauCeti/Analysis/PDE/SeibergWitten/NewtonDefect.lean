@@ -280,10 +280,11 @@ private theorem continuous_defectBound (hα : ContDiff ℝ 1 α) (hb : ContDiff 
   have hz : Continuous fun w : ℂ ↦ ((z, w) : V × ℂ) := Continuous.prodMk_right z
   have hs : Continuous fun w ↦ normSq (α (z, w)) :=
     Complex.continuous_normSq.comp (hα.continuous.comp hz)
+  have hdbz : Continuous fun w ↦ extDeriv b (z, w) :=
+    (contDiff_extDeriv (r := 0) hb (by norm_num)).continuous.comp hz
   have hdb : Continuous fun w ↦
       extDeriv b (z, w) - (extDeriv b (z, w)).compContinuousLinearMap (L w) :=
-    continuous_sub_compContinuousLinearMap (contDiff_extDeriv (r := 0) hb (by norm_num)).continuous
-      z hL
+    hdbz.sub (hdbz.compContinuousLinearMap hL)
   have hD : Continuous fun w ↦ covariantDeriv b α (z, w) :=
     (continuous_covariantDeriv hα hb.continuous).comp hz
   have hχ' : Continuous (deriv χ) := hχ.continuous_deriv le_rfl

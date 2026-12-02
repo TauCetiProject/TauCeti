@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 public import TauCeti.Analysis.Complex.Wirtinger.MixedMoment
 public import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
 
 /-!
 # The Newton combination of the moment defects of a closed two-form
@@ -134,17 +135,6 @@ theorem lipschitzWith_of_apply_inl_eq_of_apply_inr_eq
     push_cast
     exact norm_sub_le_of_apply_inl_eq_of_apply_inr_eq hL₁ hL₂ w w'
 
-/-- Twice the anti-invariant part `w ↦ T(z, w) - L(w)^* T(z, w)` of a continuous form `T`, for a
-continuous family of linear maps `L w`, is continuous along the fibre. -/
-theorem continuous_sub_compContinuousLinearMap (hTc : Continuous T) (z : V)
-    {L : ℂ → V × ℂ →L[ℝ] V × ℂ} (hL : Continuous L) :
-    Continuous fun w ↦ T (z, w) - (T (z, w)).compContinuousLinearMap (L w) := by
-  have hTz : Continuous fun w ↦ T (z, w) := hTc.comp (Continuous.prodMk_right z)
-  refine hTz.sub ?_
-  have := (ContinuousAlternatingMap.continuous_compContinuousLinearMapCLM.comp hL).clm_apply hTz
-  simpa only [Function.comp_def, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-    using this
-
 /-- A coefficient of `θ - L^* θ` on a horizontal vector `(v, 0)` and a unit vertical vector is at
 most `‖θ - L^* θ‖ ‖v‖`. -/
 private theorem abs_apply_sub_apply_le (θ : (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (L : V × ℂ →L[ℝ] V × ℂ)
@@ -182,9 +172,10 @@ theorem norm_conjWirtingerDeriv_sliceMoment_add_add_le (hK : IsCompact K) (hTc :
   have hD0 : ∀ w ∉ K, T (z, w) - (T (z, w)).compContinuousLinearMap (L w) = 0 := fun w hw ↦ by
     ext m
     simp [hT z w hw]
+  have hTz : Continuous fun w ↦ T (z, w) := hTc.continuous.comp (Continuous.prodMk_right z)
   have hDi : Integrable fun w ↦ ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L w)‖ :=
-    (continuous_sub_compContinuousLinearMap hTc.continuous z
-      (lipschitzWith_of_apply_inl_eq_of_apply_inr_eq hL₁ hL₂).continuous).norm
+    (hTz.sub (hTz.compContinuousLinearMap
+      (lipschitzWith_of_apply_inl_eq_of_apply_inr_eq hL₁ hL₂).continuous)).norm
       |>.integrable_of_hasCompactSupport (HasCompactSupport.intro hK fun w hw ↦ by simp [hD0 w hw])
   refine ContinuousLinearMap.opNorm_le_bound _ ?_ fun v ↦ ?_
   · rcases K.eq_empty_or_nonempty with rfl | ⟨w₀, hw₀⟩

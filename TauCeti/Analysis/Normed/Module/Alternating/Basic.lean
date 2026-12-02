@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # Bounded scalar actions and derivatives of pullbacks of alternating maps
@@ -28,7 +29,9 @@ appears when a pullback along a flow is differentiated in time.
 
 The pullbacks of `f` along two continuous linear maps `L` and `L'` differ in norm by at most
 `‖f‖ n max (‖L‖, ‖L'‖)^(n - 1) ‖L - L'‖`, where `n` is the number of arguments
-(`ContinuousAlternatingMap.norm_compContinuousLinearMap_sub_compContinuousLinearMap_le`).
+(`ContinuousAlternatingMap.norm_compContinuousLinearMap_sub_compContinuousLinearMap_le`), and the
+pullback of a continuous family of continuous alternating maps along a continuous family of
+continuous linear maps is continuous (`Continuous.compContinuousLinearMap`).
 -/
 
 public section
@@ -84,5 +87,15 @@ theorem norm_compContinuousLinearMap_sub_compContinuousLinearMap_le (a : F' [⋀
   · exact pi_norm_const_le L
   · exact pi_norm_const_le L'
   · exact pi_norm_const_le (L - L')
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The pullback `x ↦ (f x).compContinuousLinearMap (g x)` of a continuous family of continuous
+alternating maps along a continuous family of continuous linear maps is continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.compContinuousLinearMap [Finite ι] {X : Type*} [TopologicalSpace X]
+    {f : X → F' [⋀^ι]→L[𝕜] G} {g : X → F →L[𝕜] F'} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ (f x).compContinuousLinearMap (g x) := by
+  rcases nonempty_fintype ι
+  exact (continuous_compContinuousLinearMapCLM.comp hg).clm_apply hf
 
 end ContinuousAlternatingMap
