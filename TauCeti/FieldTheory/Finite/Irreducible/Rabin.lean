@@ -96,7 +96,7 @@ example {F : Type*} [Field F] [Finite F] (a : F) : RabinCriterion (X - C a) :=
   (rabin_iff_irreducible _ (monic_X_sub_C a)).2 (irreducible_X_sub_C a)
 
 /-- `5` is prime, so `ZMod 5` is a field. -/
-local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+private local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 /-- Over `ZMod 5`, `X ^ 2 + 1` fails: it divides `X ^ 5 - X = (X ^ 2 + 1) * (X ^ 3 - X)`, so it is
 not coprime to `X ^ 5 - X`. -/
