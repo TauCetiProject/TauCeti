@@ -53,16 +53,19 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular`:
 * `exists_map_inv_mul_mul_map_mem_pointsSubgroup` (Lie--Kolchin for `SO_l^J`-valued points): a
   point of `SO_l^J` with values in the coordinate algebra of a reduced connected solvable group is
   conjugated into the upper triangular subgroup by a rational point of `SO_l^J`.
-* `exists_conj_mem_pointsSubgroup_of_mem_constantForm`: a conjugation by a point of `O_l^J`
-  into the upper triangular subgroup of `SO_l^J` can be replaced by one by a point of `SO_l^J`.
+* `exists_map_inv_mul_mul_map_mem_pointsSubgroup_of_mem_constantForm`: a conjugation by a point
+  of `O_l^J` into the upper triangular subgroup of `SO_l^J` can be replaced by one by a point of
+  `SO_l^J`.
 * `exists_conjugate_definingHopfIdeal_le`: a reduced, connected, solvable closed subgroup of
   `GL_l` contained in `SO_l^J` is contained in a conjugate of the upper triangular subgroup of
   `SO_l^J` by a rational point of `SO_l^J`.
 
 ## References
 
-The argument follows the symplectic case in
-`TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Borel`.
+* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), Theorem 11.1 and §23.
+* J. S. Milne, *Algebraic Groups* (2017), Section 17.a and §24.6.
+* The argument follows the symplectic case in
+  `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Borel`.
 -/
 
 public section
@@ -81,22 +84,6 @@ variable {k : Type u} [Field k] {l : ℕ}
 /-! ### The invariant symmetric form -/
 
 section Form
-
-/-- The form `x ↦ y ↦ xᵀ J_l y` is nondegenerate. -/
-private theorem nondegenerate_toBilin'_formMatrix :
-    (Matrix.toBilin' (formMatrix k l)).Nondegenerate :=
-  (Matrix.Nondegenerate.of_det_ne_zero isUnit_det_formMatrix.ne_zero).toBilin'
-
-/-- A matrix with `g J_l gᵀ = J_l` also satisfies `gᵀ J_l g = J_l`, so it is an isometry of the
-form `x ↦ y ↦ xᵀ J_l y` acting on column vectors. -/
-private theorem toBilin'_formMatrix_mulVec {g : Matrix (Fin l) (Fin l) k}
-    (hg : g * formMatrix k l * gᵀ = formMatrix k l) (x y : Fin l → k) :
-    Matrix.toBilin' (formMatrix k l) (g *ᵥ x) (g *ᵥ y) =
-      Matrix.toBilin' (formMatrix k l) x y := by
-  rw [mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff] at hg
-  rw [Matrix.toBilin'_apply', Matrix.toBilin'_apply', ← Matrix.vecMul_transpose g x,
-    Matrix.mulVec_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc,
-    hg]
 
 variable {Q : Type v} [CommRing Q] [HopfAlgebra k Q]
 
@@ -142,25 +129,12 @@ section Triangularization
 
 variable {Q : Type v} [CommRing Q] [HopfAlgebra k Q]
 
-/-- The matrix whose columns form a basis of `k^l` in which the form `x ↦ y ↦ xᵀ J_l y` has Gram
-matrix `J_l` lies in `O_l^J`. -/
-private theorem toMatrix_mem_constantForm_pointsSubgroup (b : Basis (Fin l) k (Fin l → k))
-    (hb : LinearMap.BilinForm.toMatrix b (Matrix.toBilin' (formMatrix k l)) = formMatrix k l)
-    [Invertible ((Pi.basisFun k (Fin l)).toMatrix b)] :
-    unitOfInvertible ((Pi.basisFun k (Fin l)).toMatrix b) ∈
-      ConstantForm.pointsSubgroup (formMatrix k l) := by
-  have h := LinearMap.BilinForm.toMatrix_mul_basis_toMatrix (Pi.basisFun k (Fin l)) b
-    (Matrix.toBilin' (formMatrix k l))
-  rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin', hb,
-    transpose_mul_formMatrix_mul_eq_iff, ← mul_formMatrix_mul_transpose_eq_iff] at h
-  rwa [ConstantForm.mem_pointsSubgroup_iff, val_unitOfInvertible]
-
 /-- **Correcting the determinant.** Let `2` be invertible in `k`. If conjugation by a rational
 point `P₀` of `O_l^J` takes a `Q`-valued matrix `x` into the upper triangular subgroup of
 `SO_l^J`, so does conjugation by some rational point of `SO_l^J`. The determinant of `P₀` is
 `±1`; if it is `-1`, replace `P₀` by `-P₀` for odd `l`, and compose it with the swap of the two
 middle basis vectors for even `l`. -/
-theorem exists_conj_mem_pointsSubgroup_of_mem_constantForm [Invertible (2 : k)]
+theorem exists_map_inv_mul_mul_map_mem_pointsSubgroup_of_mem_constantForm [Invertible (2 : k)]
     {A : Type*} [CommRing A] [Algebra k A] {P₀ : GL (Fin l) k}
     (hP₀ : P₀ ∈ ConstantForm.pointsSubgroup (formMatrix k l)) {x : GL (Fin l) A}
     (hx : Matrix.GeneralLinearGroup.map (algebraMap k A) P₀⁻¹ * x *
@@ -336,18 +310,7 @@ theorem exists_map_inv_mul_mul_map_mem_pointsSubgroup [IsAlgClosed k] [Invertibl
       exact he (Fin.lt_def.mpr (Fin.lt_def.mp hji))
     · exact Comodule.coefficientMatrix_eq_zero_of_comp_eq N e b hbe
         (fun j₀ h ↦ hi (by rw [← h]; exact j₀.isLt)) j'
-  exact exists_conj_mem_pointsSubgroup_of_mem_constantForm hP₀ (hU ▸ hUmem)
-
-/-- A general-linear point lies in the closed subgroup cut out by a Hopf ideal `J` exactly when
-its matrix lies in the matrix subgroup cut out by `J`. -/
-private theorem mem_quotientPointsSubgroup_iff_pointsMulEquiv_mem {A : Type*} [CommRing A]
-    [Algebra k A] (J : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k l))
-    (x : WithConv (GeneralLinear.coordinateHopfAlgebra k l →ₐ[k] A)) :
-    x ∈ CommHopfAlgCat.quotientPointsSubgroup (GeneralLinear.coordinateHopfAlgebra k l) J
-        (CommAlgCat.of k A) ↔
-      GeneralLinear.pointsMulEquiv l x ∈ GeneralLinear.hopfIdealPointsSubgroup l J A := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, GeneralLinear.mem_hopfIdealPointsSubgroup_iff,
-    MulEquiv.symm_apply_apply]
+  exact exists_map_inv_mul_mul_map_mem_pointsSubgroup_of_mem_constantForm hP₀ (hU ▸ hUmem)
 
 /-- **Every reduced, connected, solvable closed subgroup of `SO_l^J` is contained in a conjugate
 of the upper triangular subgroup** by a rational point of `SO_l^J`, over an algebraically closed
@@ -373,10 +336,10 @@ theorem exists_conjugate_definingHopfIdeal_le [IsAlgClosed k] [Invertible (2 : k
       (toConv (π : GeneralLinear.coordinateHopfAlgebra k l →ₐ[k] Q)) ∈
         AntidiagonalSpecialOrthogonal.pointsSubgroup l Q := by
     rw [← AntidiagonalSpecialOrthogonal.hopfIdealPointsSubgroup_definingHopfIdeal k l,
-      ← mem_quotientPointsSubgroup_iff_pointsMulEquiv_mem,
+      GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff,
       CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
     intro y hy
-    change (CommHopfAlgCat.mkQuotient _ I).hom y = 0
+    simp only [π, BialgHom.coe_toAlgHom]
     rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
     exact hI hy
   obtain ⟨P, hPSO, hP⟩ := exists_map_inv_mul_mul_map_mem_pointsSubgroup hconn hsolv π hπ
@@ -394,7 +357,8 @@ theorem exists_conjugate_definingHopfIdeal_le [IsAlgClosed k] [Invertible (2 : k
   refine ⟨g⁻¹, ?_, HopfIdeal.conjugate_inv_le_of_mem_quotientPointsSubgroup_mkQuotient
     I (definingHopfIdeal k l) g ?_⟩
   · rwa [map_inv, MulEquiv.apply_symm_apply, inv_inv]
-  · refine (mem_quotientPointsSubgroup_iff_pointsMulEquiv_mem (definingHopfIdeal k l) _).mpr ?_
+  · refine (GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff l
+      (definingHopfIdeal k l) _ _).mp ?_
     rw [hopfIdealPointsSubgroup_definingHopfIdeal]
     exact hkey ▸ hP
 
