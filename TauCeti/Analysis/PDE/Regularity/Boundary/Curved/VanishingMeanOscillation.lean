@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
@@ -495,7 +496,7 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph {p 
     hbdry ham hvmo hell
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
   set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  have hV : V ≠ ⊤ := measure_rpow_mul_inv_ofReal_ne_top hΩ.measure_lt_top.ne hp.le hell.pos
+  have hV : V ≠ ⊤ := ENNReal.rpow_mul_inv_ofReal_ne_top hΩ.measure_lt_top.ne hp.le hell.pos
   refine ⟨C₀ * (1 + V.toNNReal) + 1, fun u G hu0 hu hgp => ?_⟩
   set Z := eLpNorm G p (volume.restrict Ω)
   set Y := eLpNorm (W1p.value u) p (volume.restrict Ω)
