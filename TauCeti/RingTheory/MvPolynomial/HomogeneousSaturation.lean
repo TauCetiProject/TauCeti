@@ -6,24 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Noetherian.Defs
 
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # Cancellation and saturation for homogeneous spans in high degree
 
-For any commutative semiring `k`, commutative `k`-algebra `F`, and family `x : ι → F`, the `m`-th
-power `Submodule.span k (Set.range x) ^ m` is the image of the degree-`m` homogeneous polynomials in
-`MvPolynomial ι k` under `MvPolynomial.aeval x`
-(`TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow`).
+Let `k` be a Noetherian commutative ring, `F` a commutative `k`-algebra (commutative semiring),
+and `x : ι → F` a finite family whose `k`-linear span contains `1`. By
+`TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow` in
+`TauCeti.RingTheory.MvPolynomial.Homogeneous`, the `m`-th power `Submodule.span k (Set.range x) ^ m`
+is the image of the degree-`m` homogeneous polynomials in `MvPolynomial ι k` under
+`MvPolynomial.aeval x`.
 
-When `k` is a Noetherian commutative ring, `ι` is finite, and
-`(1 : F) ∈ Submodule.span k (Set.range x)`, we prove that for all sufficiently large degrees
-`D : ℕ`:
+We prove that for all sufficiently large degrees `D : ℕ`:
 * **Cancellation** (`TauCeti.eventually_mem_span_range_pow_of_mul`): if `f * x j` lies in
   `span k (Set.range x) ^ (D + 1)` for every `j : ι`, then `f` lies in `span k (Set.range x) ^ D`.
 * **Saturation** (`TauCeti.eventually_mem_span_range_pow_of_mul_pow`): if for each `i : ι` there
@@ -35,9 +35,6 @@ powers of a very ample line bundle.
 
 ## Main results
 
-* `TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow`: the image of
-  `MvPolynomial.homogeneousSubmodule ι k m` under `MvPolynomial.aeval x` equals
-  `Submodule.span k (Set.range x) ^ m`.
 * `TauCeti.eventually_mem_span_range_pow_of_mul`: degree-`1` cancellation for
   `Submodule.span k (Set.range x) ^ D` for all sufficiently large `D`.
 * `TauCeti.eventually_mem_span_range_pow_of_mul_pow`: arbitrary-power saturation for
@@ -46,12 +43,10 @@ powers of a very ample line bundle.
 ## Provenance
 
 Adapted from `eventually_mem_formSpan_of_mul` and `eventually_mem_formSpan_of_mul_pow` in
-`src/Lib/General/Geometry/SerreTheorem.lean` (and
-`New.ThetaTori.map_homogeneousSubmodule_eq_formSpan` in
-`src/Lib/Shimura/ThetaNormality/NormalGeneration.lean`) of
-[grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC), generalized to independent universes `{k F ι : Type*}`, commutative semirings `F`,
-restated directly in terms of `Submodule.span k (Set.range x) ^ D`, and weakened from `x r = 1` to
+`src/Lib/General/Geometry/SerreTheorem.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
+(commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to independent universes
+`{k F ι : Type*}`, commutative semirings `F`, restated directly in terms of
+`Submodule.span k (Set.range x) ^ D`, and weakened from `x r = 1` to
 `(1 : F) ∈ Submodule.span k (Set.range x)`.
 -/
 
@@ -61,27 +56,12 @@ open Filter MvPolynomial
 
 namespace TauCeti
 
-/-- The image of the degree-`m` homogeneous polynomials under `MvPolynomial.aeval x` is the `m`-th
-power of the submodule spanned by `Set.range x`. -/
-theorem map_homogeneousSubmodule_aeval_eq_span_range_pow {k F ι : Type*} [CommSemiring k]
-    [CommSemiring F] [Algebra k F] (x : ι → F) (m : ℕ) :
-    (MvPolynomial.homogeneousSubmodule ι k m).map (MvPolynomial.aeval x).toLinearMap =
-      Submodule.span k (Set.range x) ^ m := by
-  induction m with
-  | zero =>
-    simp [MvPolynomial.homogeneousSubmodule_zero, Submodule.one_eq_span, Submodule.map_span]
-  | succ m ih =>
-    have h1 : (MvPolynomial.homogeneousSubmodule ι k 1).map (MvPolynomial.aeval x).toLinearMap =
-        Submodule.span k (Set.range x) := by
-      refine le_antisymm ?_ (Submodule.span_le.2 fun _ ⟨i, hi⟩ ↦
-        ⟨X i, isHomogeneous_X k i, by simp [hi]⟩)
-      rw [Submodule.map_le_iff_le_comap, MvPolynomial.homogeneousSubmodule_le_iff]
-      intro d hd
-      obtain ⟨i, rfl⟩ := (Finsupp.sum_eq_one_iff d).1 hd
-      exact Submodule.subset_span ⟨i, by simp [aeval_monomial]⟩
-    rw [pow_succ, ← ih, ← h1]
-    rw [← MvPolynomial.homogeneousSubmodule_one_pow, pow_succ,
-      MvPolynomial.homogeneousSubmodule_one_pow, ← Submodule.map_mul]
+private theorem mul_mem_span_range_pow_succ {k F ι : Type*} [CommSemiring k] [CommSemiring F]
+    [Algebra k F] {x : ι → F} {m : ℕ} {g : F}
+    (hg : g ∈ Submodule.span k (Set.range x) ^ m) (j : ι) :
+    g * x j ∈ Submodule.span k (Set.range x) ^ (m + 1) := by
+  rw [pow_succ]
+  exact Submodule.mul_mem_mul hg (Submodule.subset_span ⟨j, rfl⟩)
 
 /-- **High-degree cancellation for homogeneous spans.** Let `k` be a Noetherian commutative ring,
 `F` a commutative `k`-algebra (commutative semiring), and `x : ι → F` a finite family whose
@@ -96,8 +76,6 @@ theorem eventually_mem_span_range_pow_of_mul {k F ι : Type*} [CommRing k] [IsNo
         f ∈ Submodule.span k (Set.range x) ^ D := by
   let T (n : ℕ) : Submodule k F := Submodule.span k (Set.range x) ^ n
   let φ : MvPolynomial ι k →ₐ[k] Polynomial F := aeval fun i ↦ Polynomial.C (x i) * Polynomial.X
-  have hmul {m : ℕ} {g : F} (hg : g ∈ T m) (j : ι) : g * x j ∈ T (m + 1) := by
-    dsimp only [T]; rw [pow_succ]; exact Submodule.mul_mem_mul hg (Submodule.subset_span ⟨j, rfl⟩)
   -- `I c` is the ideal of polynomials whose degree-`n` homogeneous value `g` satisfies
   -- `g * x i ∈ T n` for all `i`, and `g ∈ T (n - 1)` whenever `c < n`.
   let I (c : ℕ) : Ideal (MvPolynomial ι k) :=
@@ -117,7 +95,7 @@ theorem eventually_mem_span_range_pow_of_mul {k F ι : Type*} [CommRing k] [IsNo
           rcases n with _ | n
           · simp
           · rw [Polynomial.coeff_mul_X, Polynomial.coeff_mul_C]
-            exact ⟨fun i ↦ hmul ((hq n).1 j) i, fun _ ↦ (hq n).1 j⟩ }
+            exact ⟨fun i ↦ mul_mem_span_range_pow_succ ((hq n).1 j) i, fun _ ↦ (hq n).1 j⟩ }
   have hmono : Monotone I := fun c c' hcc' p hp n ↦ ⟨(hp n).1, fun hn ↦ (hp n).2 (hcc'.trans_lt hn)⟩
   obtain ⟨c, hc : ∀ m, c ≤ m → I c = I m⟩ := WellFoundedGT.monotone_chain_condition ⟨I, hmono⟩
   filter_upwards [eventually_ge_atTop c] with D hD f hf
@@ -135,7 +113,9 @@ theorem eventually_mem_span_range_pow_of_mul {k F ι : Type*} [CommRing k] [IsNo
   have hp : φ p = Polynomial.C f * Polynomial.X ^ (D + 1) := by
     simpa [φ, hp_val] using hp_homog.aeval_C_mul_X x
   have hp_mem : p ∈ I (D + 1) := fun n ↦ by
-    obtain rfl | hn := eq_or_ne n (D + 1) <;> simp [T, *]
+    obtain rfl | hn := eq_or_ne n (D + 1)
+    · simp [T, hp, hf]
+    · simp [hp, hn]
   rw [← hc (D + 1) (by omega)] at hp_mem
   simpa [hp, Polynomial.coeff_C_mul_X_pow] using (hp_mem (D + 1)).2 (by omega)
 
@@ -151,10 +131,6 @@ theorem eventually_mem_span_range_pow_of_mul_pow {k F ι : Type*} [CommRing k] [
         f ∈ Submodule.span k (Set.range x) ^ D := by
   classical
   cases nonempty_fintype ι
-  have hmul {m : ℕ} {g : F} (hg : g ∈ Submodule.span k (Set.range x) ^ m) (j : ι) :
-      g * x j ∈ Submodule.span k (Set.range x) ^ (m + 1) := by
-    rw [pow_succ]
-    exact Submodule.mul_mem_mul hg (Submodule.subset_span ⟨j, rfl⟩)
   obtain ⟨c, cancel⟩ := eventually_atTop.1 (eventually_mem_span_range_pow_of_mul x h1)
   refine eventually_atTop.2 ⟨c, fun D hD f hf ↦ ?_⟩
   choose N hN using hf
@@ -166,24 +142,21 @@ theorem eventually_mem_span_range_pow_of_mul_pow {k F ι : Type*} [CommRing k] [
       have hle : N j ≤ ∑ i : ι, N i :=
         Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
       omega
-    simpa [hj] using hmul (hN j) j
+    simpa [hj] using mul_mem_span_range_pow_succ (hN j) j
   | succ M ih =>
     refine cancel D hD f fun j ↦ ?_
     rcases h_exp : N j with _ | n
-    · simpa [h_exp] using hmul (hN j) j
+    · simpa [h_exp] using mul_mem_span_range_pow_succ (hN j) j
     · refine ih (D + 1) (by omega) (f * x j) (Function.update N j n) (fun i ↦ ?_) ?_
       · obtain rfl | hij := eq_or_ne i j
         · rw [Function.update_self, mul_assoc, ← pow_succ']
           rw [add_right_comm, add_assoc, ← h_exp]
           exact hN i
         · rw [Function.update_of_ne hij, mul_right_comm, add_right_comm]
-          exact hmul (hN i) j
-      · have hsum := Finset.add_sum_erase Finset.univ (Function.update N j n) (Finset.mem_univ j)
-        have hsum' := Finset.add_sum_erase Finset.univ N (Finset.mem_univ j)
-        have herase : ∑ i ∈ Finset.univ.erase j, Function.update N j n i =
-            ∑ i ∈ Finset.univ.erase j, N i :=
-          Finset.sum_congr rfl fun i hi ↦ Function.update_of_ne (Finset.ne_of_mem_erase hi) _ _
-        rw [Function.update_self, herase] at hsum
+          exact mul_mem_span_range_pow_succ (hN i) j
+      · have h1 := Finset.sum_update_of_mem (Finset.mem_univ j) N n
+        have h2 := Finset.add_sum_erase Finset.univ N (Finset.mem_univ j)
+        rw [← Finset.sdiff_singleton_eq_erase] at h2
         omega
 
 end TauCeti
