@@ -198,17 +198,6 @@ private def localPullback (d : FrameCutoff F V J) :
         (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))) T).pullback f
       (waveFrontSet_mapCLM_cond f h _))
 
-omit [LindelofSpace X] [LindelofSpace Y] in
-/-- The scalar pullback only depends on the distribution, not on the proof of the wave front
-condition. -/
-private theorem pullback_congr {S S' : BundleDistribution J Y ℝ (Trivial Y ℝ)} (hSS' : S = S')
-    (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
-    (hS' : ∀ p ∈ BundleTest.waveFrontSet J S', ∀ x, f x = p.proj →
-      p.snd ∘L mfderiv I J f x ≠ 0) :
-    S.pullback f hS = S'.pullback f hS' := by
-  subst hSS'
-  rfl
-
 omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [LindelofSpace Y] in
 /-- Contracting a scalar dual-density test with `f^* ε` and then spreading it along `f^* s` is
@@ -299,7 +288,7 @@ private theorem localPullback_precompCLM (d : FrameCutoff F V J) {ε : ∀ y, V 
         rw [pullback_sum _ _ hS, _root_.sum_apply]
     _ = BundleDistribution.pullback
           (BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T)) f hψ φ := by
-        rw [pullback_congr f (sum_smulLeftDualCLM_mapCLM_cutoffDualFrame d hε T)]
+        rw [pullback_congr (f := f) (sum_smulLeftDualCLM_mapCLM_cutoffDualFrame d hε T)]
     _ = _ := by
         rw [pullback_smulLeftDualCLM _ (waveFrontSet_mapCLM_cond f h hε),
           BundleTest.smulLeftDualCLM_apply]
@@ -481,7 +470,7 @@ theorem bundlePullback_add {S : BundleDistribution J Y F V}
       S.bundlePullback f hS + T.bundlePullback f hT := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
   rw [map_add, mapCLM_bundlePullback, mapCLM_bundlePullback,
-    pullback_congr f (map_add (mapCLM hε) S T), pullback_add]
+    pullback_congr (f := f) (map_add (mapCLM hε) S T), pullback_add]
   exact fun p hp ↦ (mem_of_subset_of_mem (BundleTest.waveFrontSet_add_subset _ _) hp).elim
     (fun hp ↦ hS p (waveFrontSet_mapCLM_subset hε S hp))
     (fun hp ↦ hT p (waveFrontSet_mapCLM_subset hε T hp))
@@ -494,7 +483,7 @@ theorem bundlePullback_smul (a : ℝ)
       hT p (mem_of_subset_of_mem (BundleTest.waveFrontSet_smul_subset a T) hp)) =
       a • T.bundlePullback f hT := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
-  rw [map_smul, mapCLM_bundlePullback, pullback_congr f (map_smul (mapCLM hε) a T),
+  rw [map_smul, mapCLM_bundlePullback, pullback_congr (f := f) (map_smul (mapCLM hε) a T),
     pullback_smul]
   exact fun p hp ↦ hT p (waveFrontSet_mapCLM_subset hε T
     (BundleTest.waveFrontSet_smul_subset a _ hp))
@@ -506,7 +495,7 @@ theorem bundlePullback_zero :
     (0 : BundleDistribution J Y F V).bundlePullback f
       (fun p hp ↦ absurd (BundleTest.waveFrontSet_zero.subset hp) (notMem_empty p)) = 0 := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
-  rw [map_zero, pullback_congr f (map_zero (mapCLM hε)), pullback_zero]
+  rw [map_zero, pullback_congr (f := f) (map_zero (mapCLM hε)), pullback_zero]
   exact fun p hp ↦ absurd (BundleTest.waveFrontSet_zero.subset hp) (notMem_empty p)
 
 omit h in
@@ -517,7 +506,7 @@ theorem bundlePullback_neg
     (-T).bundlePullback f (fun p hp ↦ hT p ((BundleTest.waveFrontSet_neg T).subset hp)) =
       -T.bundlePullback f hT := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
-  rw [map_neg, mapCLM_bundlePullback, pullback_congr f (map_neg (mapCLM hε) T), pullback_neg]
+  rw [map_neg, mapCLM_bundlePullback, pullback_congr (f := f) (map_neg (mapCLM hε) T), pullback_neg]
   exact fun p hp ↦
     hT p (waveFrontSet_mapCLM_subset hε T ((BundleTest.waveFrontSet_neg _).subset hp))
 
@@ -531,7 +520,7 @@ theorem bundlePullback_sub {S : BundleDistribution J Y F V}
       S.bundlePullback f hS - T.bundlePullback f hT := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
   rw [map_sub, mapCLM_bundlePullback, mapCLM_bundlePullback,
-    pullback_congr f (map_sub (mapCLM hε) S T), pullback_sub]
+    pullback_congr (f := f) (map_sub (mapCLM hε) S T), pullback_sub]
   exact fun p hp ↦ (mem_of_subset_of_mem (BundleTest.waveFrontSet_sub_subset _ _) hp).elim
     (fun hp ↦ hS p (waveFrontSet_mapCLM_subset hε S hp))
     (fun hp ↦ hT p (waveFrontSet_mapCLM_subset hε T hp))
@@ -606,15 +595,9 @@ theorem waveFrontSet_bundlePullback_subset :
     BundleTest.waveFrontSet I (T.bundlePullback f h) ⊆
       {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
         TotalSpace.mk (f p.proj) η ∈ BundleTest.waveFrontSet J T ∧
-          η ∘L mfderiv I J f p.proj = p.snd} := by
-  intro p hp
-  obtain ⟨hne, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-  by_contra hcon
-  refine hns (isMicrolocallySmoothAt_bundlePullback f h hne fun η hη ↦ ?_)
-  by_contra hη'
-  refine hcon ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩
-  have h0' : η = 0 := by simpa using h0
-  rw [← hη, h0', ContinuousLinearMap.zero_comp]
+          η ∘L mfderiv I J f p.proj = p.snd} :=
+  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
+    isMicrolocallySmoothAt_bundlePullback f h hξ
 
 /-! ### Agreement with the pullback of sections -/
 
@@ -655,7 +638,7 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
   have hεu : Continuous fun y ↦ (ε y (u y) : ℝ) :=
     continuous_snd.comp ((Trivial.homeomorphProd Y ℝ).continuous.comp
       (hε.continuous.clm_bundle_apply hu))
-  rw [mapCLM_dual_comp_ofSection f hε huf, pullback_congr f (mapCLM_ofSection hε hu),
+  rw [mapCLM_dual_comp_ofSection f hε huf, pullback_congr (f := f) (mapCLM_ofSection hε hu),
     pullback_ofSection hεu]
   · intro p hp
     rw [← mapCLM_ofSection hε hu] at hp
