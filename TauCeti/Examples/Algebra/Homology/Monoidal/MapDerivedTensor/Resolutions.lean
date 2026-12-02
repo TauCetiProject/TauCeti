@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Identity
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Resolutions
 
 /-!
 # The identity functor and the derived tensor comparison
@@ -38,17 +39,11 @@ private def idCochainTensorIso :
         (𝟭 C).mapHomologicalComplex (.up ℤ) ≅
       ((𝟭 C).mapHomologicalComplex (.up ℤ)).prod ((𝟭 C).mapHomologicalComplex (.up ℤ)) ⋙
         uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ)) :=
-  isoWhiskerLeft _ (mapHomologicalComplexIdIso C (.up ℤ)) ≪≫ Functor.rightUnitor _ ≪≫
-    (Functor.leftUnitor _).symm ≪≫
-    (isoWhiskerRight (NatIso.prod (mapHomologicalComplexIdIso C (.up ℤ))
-      (mapHomologicalComplexIdIso C (.up ℤ))) _).symm
+  (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.identityCochainComparison
 
 private def idDerivedTensorIso :
     MapDerivedTensor.source (𝟭 C) ≅ MapDerivedTensor.target (𝟭 C) :=
-  isoWhiskerLeft _ (mapDerivedCategoryIdIso C) ≪≫ Functor.rightUnitor _ ≪≫
-    (Functor.leftUnitor _).symm ≪≫
-    (isoWhiskerRight (NatIso.prod (mapDerivedCategoryIdIso C)
-      (mapDerivedCategoryIdIso C)) _).symm
+  (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.identityDerivedComparison.symm
 
 variable (P : CochainComplex C ℤ ⥤ CochainComplex C ℤ) (ε : P ⟶ 𝟭 _)
   [∀ K, QuasiIso (ε.app K)] [∀ K, (P.obj K).IsKFlat]
@@ -74,35 +69,19 @@ private lemma id_comparison_app_resolution (K L : CochainComplex C ℤ) :
         (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) =
       idDerivedTensorIso.app (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) := by
   rw [mapDerivedTensorIso_app_of_isKFlat]
+  -- The inverse of the K-flat comparison is the canonical comparison, so the identity law applies.
+  have h := congr(($(mapDerivedTensorComparison_id (C := C)).app
+    (DerivedCategory.Q.obj (P.obj K))).app (DerivedCategory.Q.obj L))
+  rw [mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map] at h
+  have hi : (idDerivedTensorIso.app (DerivedCategory.Q.obj (P.obj K),
+      DerivedCategory.Q.obj L)).inv =
+      ((TauCeti.identityDerivedComparison (C := C)).hom.app
+        (DerivedCategory.Q.obj (P.obj K))).app (DerivedCategory.Q.obj L) := by
+    simp [idDerivedTensorIso]
   apply Iso.ext
-  have hi (A : CochainComplex C ℤ) :
-      (mapDerivedCategoryIdIso C).inv.app (DerivedCategory.Q.obj A) =
-        DerivedCategory.Q.map ((mapHomologicalComplexIdIso C (.up ℤ)).inv.app A) ≫
-          (𝟭 C).mapDerivedCategoryFactors.inv.app A := by
-    rw [← cancel_mono ((mapDerivedCategoryIdIso C).hom.app (DerivedCategory.Q.obj A))]
-    rw [Iso.inv_hom_id_app, mapDerivedCategoryIdIso_hom_app]
-    simp [← map_comp]
-  have h₁ := (mapDerivedCategoryIdIso C).hom.naturality
-    (((TauCeti.derivedTensorCounit C).app (P.obj K)).app L)
-  have h₂ := (whiskeringLeft₂HomEquiv (TauCeti.derivedTensorCounit C)).naturality
-    (((mapHomologicalComplexIdIso C (.up ℤ)).inv.app (P.obj K),
-      (mapHomologicalComplexIdIso C (.up ℤ)).inv.app L) :
-      (P.obj K, L) ⟶ (_, _))
-  dsimp [whiskeringLeft₂HomEquiv] at h₁ h₂
-  simp only [mapDerivedCategoryIdIso_hom_app, Category.assoc] at h₁ h₂
-  simp only [MapDerivedTensor.kFlatIso_hom]
-  simp only [comp_obj, uncurry_obj_obj, prod_obj,
-    CochainComplex.derivedTensorKFlatLeftIso_hom, whiskeringRight_obj_obj,
-    MonoidalCategory.curriedTensor_obj_obj, idCochainTensorIso, Iso.trans_hom,
-    isoWhiskerLeft_hom, Iso.symm_hom, isoWhiskerRight_inv, NatIso.prod_inv,
-    NatTrans.comp_app, id_obj, whiskerLeft_app, rightUnitor_hom_app, leftUnitor_inv_app,
-    whiskerRight_app, uncurry_obj_map, NatTrans.prod_app_fst,
-    MonoidalCategory.curriedTensor_map_app, NatTrans.prod_app_snd,
-    MonoidalCategory.curriedTensor_obj_map, Category.id_comp, map_comp,
-    CochainComplex.derivedTensorKFlatLeftIso_inv, whiskeringLeft₂_obj_obj_obj_obj_obj,
-    Category.assoc, idDerivedTensorIso, NatIso.trans_app, Iso.app_hom, hi]
-  rw [reassoc_of% h₁, ← reassoc_of% h₂]
-  simp [← NatTrans.naturality_assoc]
+  rw [← cancel_mono (idDerivedTensorIso.app (DerivedCategory.Q.obj (P.obj K),
+    DerivedCategory.Q.obj L)).inv, Iso.hom_inv_id, hi, ← h, MapDerivedTensor.kFlatIso_hom]
+  simp [idCochainTensorIso]
 
 example : (𝟭 C).mapDerivedTensorIso idCochainTensorIso P ε = idDerivedTensorIso := by
   apply Iso.ext
