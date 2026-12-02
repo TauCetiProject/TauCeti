@@ -189,19 +189,16 @@ end Copy
 /-! ### The remaining relations and the coordinates -/
 
 /-- `k` and `l` are dual. -/
-theorem gram_kl : D.kᴴ * A * D.l = 1 := by
-  rw [← conjTranspose_one, ← D.gram_lk]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_kl : D.kᴴ * A * D.l = 1 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_one_of_eq_one D.gram_lk
 
 /-- `k` is orthogonal to the core. -/
-theorem gram_kι : D.kᴴ * A * D.ι = 0 := by
-  rw [← conjTranspose_zero, ← D.gram_ιk]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_kι : D.kᴴ * A * D.ι = 0 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero D.gram_ιk
 
 /-- `l` is orthogonal to the core. -/
-theorem gram_lι : D.lᴴ * A * D.ι = 0 := by
-  rw [← conjTranspose_zero, ← D.gram_ιl]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_lι : D.lᴴ * A * D.ι = 0 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero D.gram_ιl
 
 include D in
 /-- The Gram matrix of the core is hermitian. -/
