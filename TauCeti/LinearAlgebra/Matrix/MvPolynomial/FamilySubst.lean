@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 public import TauCeti.RingTheory.MvPolynomial.Block.Subst
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Simultaneous two-sided matrix substitutions on families of variable matrices
@@ -57,26 +58,13 @@ section LinearSubstBridge
 
 variable {R N L : Type*} [CommSemiring R]
 
-/-- Entrywise expansion of `A.map f * X * B.map f` as a sum weighted by `A ⊗ₖ Bᵀ`. -/
-private theorem kronecker_transpose_sum_eq {S : Type*} [CommSemiring S]
-    [Fintype N] [Fintype L] (f : R →+* S) (A : Matrix N N R) (B : Matrix L L R)
-    (X : Matrix N L S) (p : N) (q : L) :
-    (A.map f * X * B.map f) p q =
-      ∑ k : N × L, f ((A ⊗ₖ Bᵀ) (p, q) k) * X k.1 k.2 := by
-  rw [Fintype.sum_prod_type]
-  simp only [Matrix.mul_apply, Matrix.map_apply, Finset.sum_mul, kroneckerMap_apply,
-    transpose_apply, map_mul, mul_assoc]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  ring
-
 /-- The rectangular two-sided matrix substitution `mvPolynomialSubst A B` (`X ↦ A * X * B`) equals
 the linear substitution `MvPolynomial.linearSubst (A ⊗ₖ Bᵀ)`. -/
 theorem mvPolynomialSubst_eq_linearSubst [Fintype N] [Fintype L]
     (A : Matrix N N R) (B : Matrix L L R) :
     mvPolynomialSubst A B = linearSubst (A ⊗ₖ Bᵀ) := by
   refine algHom_ext fun ⟨p, q⟩ ↦ ?_
-  rw [mvPolynomialSubst_X, linearSubst_X, kronecker_transpose_sum_eq]
+  rw [mvPolynomialSubst_X, linearSubst_X, mul_mul_apply_eq_sum_kronecker_transpose]
   simp [mvPolynomialX_apply]
 
 end LinearSubstBridge
@@ -116,7 +104,7 @@ theorem familyMvPolynomialSubst_X [Fintype N] [Fintype L]
       ((A τ).map (C (σ := Φ × N × L)) * (mvPolynomialX N L R).map (rename (Prod.mk τ)) *
         (B τ).map C : Matrix N L (MvPolynomial (Φ × N × L) R)) p q := by
   rw [familyMvPolynomialSubst_eq_aeval_blockLinearForm, aeval_X, blockLinearForm_apply,
-    kronecker_transpose_sum_eq]
+    mul_mul_apply_eq_sum_kronecker_transpose]
   simp [mvPolynomialX_apply]
 
 /-- `familyMvPolynomialSubst A B` sends the block-`τ` generic variable matrix to
