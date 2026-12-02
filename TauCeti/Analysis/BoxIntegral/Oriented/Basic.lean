@@ -18,6 +18,8 @@ import Mathlib.Analysis.Normed.Module.Completion
 interval box, with the sign reversed when `b < a` and value zero when the endpoints coincide.
 No new choice of integral values is introduced. Restriction and subdivision use Mathlib's
 subbox theorem and box additivity, and apply to conditionally integrable functions.
+`HasHenstockIntervalIntegral.le_of_ae_le` compares integral values for ordered endpoints
+using the almost-everywhere ordering of the integrands on the interval.
 -/
 
 public section
@@ -243,6 +245,29 @@ theorem hasHenstockIntervalIntegral_const (v : E) (a b : ℝ) :
 theorem hasHenstockIntervalIntegral_zero (a b : ℝ) :
     HasHenstockIntervalIntegral (0 : ℝ → E) a b 0 := by
   simpa only [Pi.zero_def, smul_zero] using hasHenstockIntervalIntegral_const (0 : E) a b
+
+/-- If `a ≤ b` and `f ≤ g` almost everywhere on `Ioc a b`, their Henstock integrals
+are ordered (Bogachev, Proposition 5.7.6(iv)). -/
+theorem HasHenstockIntervalIntegral.le_of_ae_le {f g : ℝ → ℝ} {a b y z : ℝ}
+    (hf : HasHenstockIntervalIntegral f a b y) (hg : HasHenstockIntervalIntegral g a b z)
+    (hab : a ≤ b) (hfg : ∀ᵐ x, x ∈ Ioc a b → f x ≤ g x) : y ≤ z := by
+  rcases hab.eq_or_lt with rfl | hab
+  · rw [hasHenstockIntervalIntegral_same.mp hf, hasHenstockIntervalIntegral_same.mp hg]
+  let d : ℝ → ℝ := fun x ↦ max (g x - f x) 0
+  have hdiff : HasHenstockIntervalIntegral (fun x ↦ g x - f x) a b (z - y) := hg.sub hf
+  have hae : (fun x ↦ g x - f x) =ᵐ[volume.restrict (uIoc a b)] d := by
+    rw [uIoc_of_le hab.le]
+    filter_upwards [(ae_restrict_iff' measurableSet_Ioc).mpr hfg] with x hx
+    exact (max_eq_left (sub_nonneg.mpr hx)).symm
+  have hd : HasHenstockIntervalIntegral d a b (z - y) := hdiff.congr_ae hae
+  have hbox : HasIntegral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ d (x 0)) BoxAdditiveMap.volume (z - y) :=
+    (hasHenstockIntervalIntegral_iff_of_lt hab).mp hd
+  have hnonneg : 0 ≤ integral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ d (x 0)) BoxAdditiveMap.volume :=
+    integral_nonneg (I := intervalBox a b hab) (l := IntegrationParams.Henstock)
+      (g := fun x ↦ d (x 0)) (fun x _ ↦ le_max_right (g (x 0) - f (x 0)) 0) volume
+  rwa [hbox.integral_eq, sub_nonneg] at hnonneg
 
 private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
     (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
