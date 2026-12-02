@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartitionOfUnity
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 import TauCeti.Topology.PartitionOfUnity.CechSplitting
 
 /-!
@@ -212,9 +213,9 @@ private theorem gluedForm_apply (y : B) :
 private theorem gluedForm_apply_of_ne_zero (hf1 : ∀ i y, ρ i y ≠ 0 → f i y = 1) {i : ι} {y : B}
     (hi : ρ i y ≠ 0) :
     (gluedForm c hρ hf hfU).val y = (mextDerivₗ J 1 (cutoffForm c hρ hf hfU i)).val y := by
-  rw [gluedForm_apply, Finset.sum_congr rfl fun k hk ↦ by
-      rw [mextDerivₗ_cutoffForm_eq hρ hf1 hi ((ρ.mem_finsupport y).1 hk)],
-    ← Finset.sum_smul, ρ.sum_finsupport y (mem_univ y), one_smul]
+  rw [gluedForm_apply]
+  exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ y) fun k hk ↦
+    mextDerivₗ_cutoffForm_eq hρ hf1 hi ((ρ.mem_finsupport y).1 hk)
 
 /-- The glued two-form is closed, being near every point the exterior derivative `dα i`. -/
 private theorem isClosed_gluedForm (hf1 : ∀ i y, ρ i y ≠ 0 → f i y = 1) :
