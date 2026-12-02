@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.Subadditive
-public import Mathlib.Data.EReal.Basic
-import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # Fekete's lemma without a lower bound and with an error term
@@ -326,17 +323,9 @@ theorem tendsto_div_ereal_of_superadditive {u : ℕ → ℝ} (hu : ∀ m n, u m 
   have hsub : Subadditive (fun n ↦ -u n) := fun m n ↦ (neg_le_neg (hu m n)).trans_eq (neg_add _ _)
   have ht := (continuous_neg.tendsto _).comp hsub.tendsto_div_ereal
   have hsup : -(⨅ (n : ℕ) (_ : 0 < n), ((-u n / n : ℝ) : EReal)) =
-      ⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) := by
-    refine le_antisymm ?_ ?_
-    · rw [← EReal.neg_le_neg_iff, neg_neg]
-      refine le_iInf₂ fun n hn ↦ ?_
-      rw [← EReal.neg_le_neg_iff, neg_neg]
-      simpa [neg_div] using le_iSup₂ (f := fun n _ ↦ ((u n / n : ℝ) : EReal)) n hn
-    · refine iSup₂_le fun n hn ↦ ?_
-      rw [← EReal.neg_le_neg_iff]
-      simpa [neg_div] using iInf₂_le (f := fun n _ ↦ ((-u n / n : ℝ) : EReal)) n hn
+      ⨆ (n : ℕ) (_ : 0 < n), -((-u n / n : ℝ) : EReal) :=
+    EReal.negOrderIso.map_iInf₂ _
   rw [hsup] at ht
-  refine ht.congr fun n ↦ ?_
-  simp [neg_div]
+  simpa [Function.comp_def, neg_div] using ht
 
 end TauCeti

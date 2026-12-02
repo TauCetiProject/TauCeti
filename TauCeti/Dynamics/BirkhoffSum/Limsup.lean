@@ -69,13 +69,7 @@ theorem limsup_birkhoffAverage_apply_eq_limsup_birkhoffAverage {Ω : Type*} (T :
     simp only [Pi.add_apply, Pi.mul_apply, u, b, a, ← EReal.coe_mul, ← EReal.coe_add,
       EReal.coe_eq_coe_iff, birkhoffAverage, smul_eq_mul, birkhoffSum_succ_apply']
     field_simp [hn']; ring
-  rw [limsup_congr heq]
-  -- Drop the vanishing additive perturbation `a → 0`.
-  have hadd : limsup (u * b + a) atTop = limsup (u * b) atTop := le_antisymm
-    ((EReal.limsup_add_le (.inr (by simp [ha.limsup_eq]))
-      (.inr (by simp [ha.limsup_eq]))).trans (by simp [ha.limsup_eq]))
-    (by simpa [ha.liminf_eq] using EReal.le_limsup_add (u := u * b) (v := a) (f := atTop))
-  rw [hadd, EReal.limsup_mul_eq_of_tendsto_one hb]
+  rw [limsup_congr heq, EReal.limsup_mul_add_eq_of_tendsto hb ha]
 
 /-- The extended-real `liminf` of the Birkhoff averages of a real-valued function along a forward
 orbit is invariant under shifting the starting point from `x` to `T x`. -/
