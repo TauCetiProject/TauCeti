@@ -53,7 +53,9 @@ This file also develops continuous and algebraic stability of `MeasureTheory.Ten
   (`MeasureTheory.tendsto_measure_le_enorm_mul`), such as square energies in probability.
 
 Convergence in measure transfers to an absolutely continuous finite measure, and is unchanged
-between equivalent finite measures.
+between equivalent finite measures. It can be localized: it suffices that on sets whose
+complements have small measure the functions agree with families converging in measure
+(`MeasureTheory.tendstoInMeasure_of_eqOn_of_tendsto_measure_compl`).
 
 ## Main results
 
@@ -897,6 +899,33 @@ theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ :
   have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
     ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
   exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
+
+/-- **Localization of convergence in measure.** Suppose that for each level `R` the family
+`f` and its limit `g` agree on a set `A R` with families `F R` converging in measure to `G R`,
+and that the complements of the sets `A R` have measure tending to zero along a nontrivial
+filter. Then `f` converges in measure to `g`. Neither the sets `A R` nor the functions need be
+measurable. -/
+theorem tendstoInMeasure_of_eqOn_of_tendsto_measure_compl {α ι κ E : Type*} [EDist E]
+    {m : MeasurableSpace α} {μ : Measure α} {l : Filter ι} {L : Filter κ} [L.NeBot]
+    {f : ι → α → E} {g : α → E} {F : κ → ι → α → E} {G : κ → α → E} {A : κ → Set α}
+    (hF : ∀ R, TendstoInMeasure μ (F R) l (G R))
+    (hf : ∀ R i, Set.EqOn (f i) (F R i) (A R)) (hg : ∀ R, Set.EqOn g (G R) (A R))
+    (hA : Tendsto (fun R ↦ μ (A R)ᶜ) L (𝓝 0)) :
+    TendstoInMeasure μ f l g := by
+  intro ε hε
+  refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
+  have hη₂ : 0 < η / 2 := ENNReal.half_pos hη.ne'
+  obtain ⟨R, hR⟩ := (ENNReal.tendsto_nhds_zero.1 hA (η / 2) hη₂).exists
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 (hF R ε hε) (η / 2) hη₂] with i hi
+  calc
+    _ ≤ μ ({x | ε ≤ edist (F R i x) (G R x)} ∪ (A R)ᶜ) := measure_mono fun x hx ↦ by
+        by_cases hxA : x ∈ A R
+        · left
+          simpa only [Set.mem_ofPred_eq, hf R i hxA, hg R hxA] using hx
+        · exact Or.inr hxA
+    _ ≤ μ {x | ε ≤ edist (F R i x) (G R x)} + μ (A R)ᶜ := measure_union_le _ _
+    _ ≤ η / 2 + η / 2 := add_le_add hi hR
+    _ = η := ENNReal.add_halves η
 
 end MeasureTheory
 
