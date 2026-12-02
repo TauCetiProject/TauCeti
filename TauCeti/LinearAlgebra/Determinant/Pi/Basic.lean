@@ -33,7 +33,8 @@ in the order of `e` (`TauCeti.coe_detLinePiOrderedEquiv_tprod`). Listing the fac
 of a permutation `σ` instead multiplies it by the Koszul sign `σ.koszulSign` of the dimensions
 (`Equiv.Perm.koszulSign`), the product of `(-1) ^ (dim U i * dim U j)` over the pairs of factors
 whose order `σ` reverses (`TauCeti.detLinePiOrderedEquiv_perm_trans`). This is the permutation law
-of ordered determinant lines.
+of ordered determinant lines. The ordered isomorphism is natural for isomorphisms of the factors
+(`TauCeti.detLinePiOrderedEquiv_congr`).
 
 When every `U i` has even dimension all these signs are `+1`, and the isomorphism needs no ordering
 at all: the isomorphism `TauCeti.detLinePiEquiv` sends `⨂ᵢ ωᵢ` to the exterior product of the
@@ -54,6 +55,7 @@ the moduli of complex-oriented components, it does not.
   `⨂ᵢ det (U i) ≃ det (Πᵢ U i)`, with value `TauCeti.coe_detLinePiOrderedEquiv_tprod`.
 * `TauCeti.detLinePiOrderedEquiv_perm_trans`: reordering the factors by `σ` multiplies it by the
   Koszul sign of `σ` on the dimensions of the factors.
+* `TauCeti.detLinePiOrderedEquiv_congr`: it commutes with isomorphisms of the factors.
 * `TauCeti.detLinePiEquiv`: for even-dimensional `U i`, the order-free isomorphism
   `⨂ᵢ det (U i) ≃ det (Πᵢ U i)`.
 * `TauCeti.detLinePiEquiv_eq_detLinePiOrderedEquiv`, `TauCeti.coe_detLinePiEquiv_tprod`: it is the
@@ -182,6 +184,33 @@ theorem detLinePiOrderedEquiv_symm_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin
   rw [LinearEquiv.symm_apply_eq, detLinePiOrderedEquiv_perm_trans, map_smul,
     LinearEquiv.apply_symm_apply, smul_smul]
   simp [← Int.cast_mul, ← Units.val_mul]
+
+/-- **Naturality of the ordered determinant line of a finite product.** Isomorphisms `f i` of the
+factors commute with the ordered isomorphisms `⨂ᵢ det (U i) ≃ det (Πᵢ U i)`: transporting each
+factor along `f i` and then multiplying out is multiplying out and then transporting along the
+product isomorphism `Πᵢ f i`. -/
+theorem detLinePiOrderedEquiv_congr {U' : ι → Type*} [∀ i, AddCommGroup (U' i)]
+    [∀ i, Module K (U' i)] [∀ i, FiniteDimensional K (U' i)] (f : ∀ i, U i ≃ₗ[K] U' i)
+    (e : Fin n ≃ ι) (t : ⨂[K] i, detLine K (U i)) :
+    detLinePiOrderedEquiv K U' e (PiTensorProduct.congr (fun i ↦ (f i).detLineCongr) t) =
+      (LinearEquiv.piCongrRight f).detLineCongr (detLinePiOrderedEquiv K U e t) := by
+  induction t using PiTensorProduct.induction_on with
+  | smul_tprod r x =>
+    simp only [map_smul, PiTensorProduct.congr_tprod]
+    refine congrArg (r • ·) (Subtype.ext ?_)
+    rw [coe_detLinePiOrderedEquiv_tprod, LinearEquiv.coe_detLineCongr,
+      coe_detLinePiOrderedEquiv_tprod, map_list_prod, List.map_ofFn]
+    refine congrArg List.prod (List.ofFn_inj.2 (funext fun k ↦ ?_))
+    -- The product isomorphism restricts to `f i` on the `i`th factor.
+    have hf : (LinearEquiv.piCongrRight f).toLinearMap ∘ₗ LinearMap.single K U (e k) =
+        LinearMap.single K U' (e k) ∘ₗ (f (e k)).toLinearMap := by
+      ext x j
+      by_cases h : j = e k
+      · subst h; simp
+      · simp [h]
+    simp only [Function.comp_apply, LinearEquiv.coe_detLineCongr, ← AlgHom.comp_apply,
+      ExteriorAlgebra.map_comp_map, hf]
+  | add t s ht hs => simp only [map_add, ht, hs]
 
 end Ordered
 
