@@ -7,12 +7,10 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.PowerSeries.AdicComplete
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
-import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # The ring of a chart is complete local
