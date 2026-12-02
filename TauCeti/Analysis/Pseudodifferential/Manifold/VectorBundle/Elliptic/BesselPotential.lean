@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Estimate
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.KernelProjection
-import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.BesselPotential
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing.Projection
 
 /-!
 # The elliptic estimate between bundles on `H^{s,p}` without lower-order term
@@ -59,11 +59,8 @@ orthogonal to the kernel and put `t = s + m - n`, `r = t - n`. Then
 `‖u‖_{H^{r,p}} ≲ ‖u‖_{H^t} ≲ ‖P u‖_{H^{t - m}} = ‖P u‖_{H^{s - n}} ≲ ‖P u‖_{H^{s,p}}`,
 
 and inserted into the elliptic estimate with lower-order term of order `r`, this gives the
-estimate. For the projection onto a finite-dimensional space `K` of smooth sections, `K` and the
-sections orthogonal to it are topological complements in `H^{σ - n}(M; E)`, so the projection is
-bounded there; on `K` all norms are equivalent (`LinearMap.exists_norm_le_mul_norm_of_injOn`), so
-the `H^{σ,p}` norm of the projection is bounded by its `H^{σ - n}` norm, which is bounded by the
-`H^{σ - n}` norm of `u`, hence by its `H^{σ,p}` norm.
+estimate. The bound on the kernel projection is the case `K = ker P` of the bound on the
+projection onto a finite-dimensional space `K` of smooth sections.
 
 This is the bundle form of the estimates
 `IsClassicalElliptic.exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero` and
@@ -72,9 +69,6 @@ operators on functions.
 
 ## Main results
 
-* `TauCeti.exists_projection_sum_norm_toBesselPotentialSpaceCLM_le`: the `L²(μ)`-orthogonal
-  projection onto a finite-dimensional space of smooth sections is bounded in every `H^{σ,p}`
-  norm.
 * `exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: the estimate `‖u‖_{H^{s + m,p}} ≤ C ‖P u‖_{H^{s,p}}` for
   smooth sections `u` orthogonal to the kernel.
@@ -124,70 +118,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
 
 include hμ hE hψ hρψ
-
-/-- **The `L²` projection onto a finite-dimensional space of smooth sections is bounded on
-`H^{σ,p}`.** On a compact manifold with a finite measure `μ` having a smooth positive density, let
-`E` carry a Hermitian metric whose real part is smooth, and `K` a finite-dimensional space of smooth
-sections of `E`. Read sections through cutoffs `ψᵢ` in charts `eᵢ` whose readings on `M` add up to
-`1`, trivializations `tᵢ` with cutoffs `ρᵢ` equal to `1` near the supports of the `ψᵢ`, and a basis
-`(b_k)` of the model fibre. For finitely many readings `φⱼ · (χⱼ ℓₗ(t''ⱼ u) ∘ e''ⱼ⁻¹)`, `1 < p < ∞`
-and real `σ` there is a constant `C` such that the `L²(μ)`-orthogonal projection `w` of every
-smooth section `u` onto `K`, the `w ∈ K` with `∫ ⟪v, u - w⟫_ℂ dμ = 0` for every `v ∈ K`, satisfies
-
-`∑ⱼ ∑ₗ ‖φⱼ · (χⱼ ℓₗ(t''ⱼ w) ∘ e''ⱼ⁻¹)‖_{H^{σ,p}} ≤ C ∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)‖_{H^{σ,p}}`.
-
-The projection `w` is unique: the difference of two such is an element of `K` orthogonal to
-itself. -/
-theorem exists_projection_sum_norm_toBesselPotentialSpaceCLM_le
-    (K : Submodule ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) [FiniteDimensional ℂ K]
-    (he'' : ∀ j, e'' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ : ∀ j, 𝓓(⟨(e'' j).target, (e'' j).open_target⟩, ℝ)) (t'' : ν → Trivialization V (π V E))
-    [∀ j, MemTrivializationAtlas (t'' j)] (χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hχ : ∀ j, tsupport (χ j) ⊆ (t'' j).baseSet) (ℓ : τ → V →L[ℂ] ℂ)
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (σ : ℝ) :
-    ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∃ w ∈ K,
-      (∀ v ∈ K, ∫ x, complexInnerSection v (u - w) x ∂μ = 0) ∧
-      ∑ j, ∑ l, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
-          ((e'' j).cutoffPushforwardSchwartz (he'' j) (φ j)
-            ((t'' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l) w))‖ ≤
-        C * ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
-          ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
-            ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ := by
-  obtain ⟨-, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
-  set D := toSectionChartSobolevSpace he ψ t ρ hρ b (σ - n)
-  -- `K` and the sections orthogonal to it are topological complements in `H^{σ - n}(M; E)`.
-  have hK := isTopCompl_map_toSectionChartSobolevSpace (t := t) (hρ := hρ) (b := b) hμ hE hψ hρψ K
-    (σ - n)
-  set proj := (K.map D).projectionL _ hK
-  -- On `K` the `H^{σ,p}` norms of the readings are bounded by the `H^{σ - n}` norm.
-  choose A hA using fun (j : ν) (l : τ) ↦ LinearMap.exists_norm_le_mul_norm_of_injOn
-    ((SchwartzMap.toBesselPotentialSpaceCLM σ p).toLinearMap ∘ₗ
-      (e'' j).cutoffPushforwardSchwartz (he'' j) (φ j) ∘ₗ
-        (t'' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l))
-    ((toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ (σ - n)).injOn (s := K))
-  -- `‖u‖_{H^{σ - n}} ≲ ‖u‖_{H^{σ,p}}`.
-  obtain ⟨G, hG⟩ := exists_norm_toSectionChartSobolevSpace_le_sum_norm_toBesselPotentialSpaceCLM
-    he ψ t ρ hρ b hp hp_top (σ := σ) (τ := σ - n) (by linarith [Nat.cast_nonneg (α := ℝ) n])
-    (by linarith)
-  refine ⟨(∑ j, ∑ l, |A j l|) * ‖proj‖ * |G|, fun u ↦ ?_⟩
-  obtain ⟨w, hwK, huw, hw⟩ : ∃ w ∈ K, (∀ v ∈ K, ∫ x, complexInnerSection v (u - w) x ∂μ = 0) ∧
-      proj (D u) = D w :=
-    exists_projectionL_toSectionChartSobolevSpace_eq_of_le hμ hψ hρψ K le_rfl hK u
-  refine ⟨w, hwK, huw, ?_⟩
-  set X := ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
-    ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
-      ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖
-  have hX : 0 ≤ X := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hprojw : ‖D w‖ ≤ ‖proj‖ * (|G| * X) := by
-    rw [← hw]
-    exact (proj.le_opNorm _).trans (mul_le_mul_of_nonneg_left
-      ((hG u).trans (mul_le_mul_of_nonneg_right (le_abs_self G) hX)) (norm_nonneg _))
-  calc _ ≤ ∑ j, ∑ l, |A j l| * (‖proj‖ * (|G| * X)) :=
-        Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun l _ ↦ (hA j l w hwK).trans
-          (mul_le_mul (le_abs_self _) hprojw (norm_nonneg _) (abs_nonneg _))
-    _ = (∑ j, ∑ l, |A j l|) * ‖proj‖ * |G| * X := by
-        simp only [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-! ### Elliptic operators -/
 
