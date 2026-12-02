@@ -85,6 +85,27 @@ theorem isIntegrallyClosed_dvd_of_isTorsionFree [IsDomain R] [Module.IsTorsionFr
   exact minpoly.dvd K (φ s) (by
     rw [aeval_map_algebraMap, aeval_algHom_apply, hp, map_zero])
 
+/-- In a torsion-free algebra over an integrally closed domain, if the powers `s ^ j` for `j < m`
+of an element `s` are linearly dependent, then the minimal polynomial of `s` has degree less than
+`m`. -/
+theorem isIntegrallyClosed_natDegree_lt_of_not_linearIndependent [IsDomain R]
+    [Module.IsTorsionFree R S] {s : S} {m : ℕ}
+    (h : ¬LinearIndependent R fun j : Fin m ↦ s ^ (j : ℕ)) : (minpoly R s).natDegree < m := by
+  obtain ⟨g, hg, j, hj⟩ := Fintype.not_linearIndependent_iff.mp h
+  by_cases hs : IsIntegral R s
+  swap
+  · rw [minpoly.eq_zero hs, natDegree_zero]
+    exact j.pos
+  -- The coefficients `g` of the relation give a nonzero annihilating polynomial of degree `< m`.
+  set q : R[X] := ∑ i, C (g i) * X ^ (i : ℕ)
+  have hq0 : q ≠ 0 := fun h0 ↦ hj (by
+    simpa [q, finsetSum_coeff, coeff_C_mul, coeff_X_pow, Fin.val_inj] using
+      congrArg (fun p : R[X] ↦ p.coeff j) h0)
+  have hqm : q.natDegree < m := (natDegree_lt_iff_degree_lt hq0).2 (degree_sum_fin_lt g)
+  have hq : Polynomial.aeval s q = 0 := by
+    simpa [q, Algebra.smul_def] using hg
+  exact (natDegree_le_of_dvd (isIntegrallyClosed_dvd_of_isTorsionFree hs hq) hq0).trans_lt hqm
+
 /-- In a torsion-free algebra over an integrally closed domain, scaling an integral element by a
 nonzero scalar `r` scales the roots of its minimal polynomial by `r`. The target algebra need not
 be commutative and may have zero divisors or nilpotents. -/
