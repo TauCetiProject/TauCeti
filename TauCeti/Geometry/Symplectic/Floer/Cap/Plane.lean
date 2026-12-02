@@ -43,6 +43,17 @@ run counterclockwise and those of the negative plane clockwise around the pole
 swept by the loops converging to `x`. A constant plane at a point, with the constant loop at that
 point, has the trivial cap (`TauCeti.Floer.PSSPlane.rawCap_const`).
 
+The cap does not change along a continuous family of planes `u μ`, `μ ∈ [0, 1]`, whose end loops
+converge to the same loop `γ` locally uniformly in `μ`, as along a path in a moduli space of
+planes with fixed asymptotics (`TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
+`TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
+`TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`): the free homotopies of loops traced by
+the planes form a continuous family (`TauCeti.continuous_asymptoticLoopHomotopy_family`), whose
+starts are the constant loops at the images of the pole, and transport of the trivial cap along
+such a family is constant (`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`). A sphere
+bubbling off at the end of the planes would change the cap; the locally uniform convergence at the
+end excludes it.
+
 ## Main definitions
 
 * `TauCeti.Floer.PSSPlane.endLoopMap`: the end loops of a map of the plane, as a map of the
@@ -52,6 +63,13 @@ point, has the trivial cap (`TauCeti.Floer.PSSPlane.rawCap_const`).
 * `TauCeti.Floer.PSSPlane.rawCap`, `TauCeti.Floer.PSSPlane.capClass`,
   `TauCeti.Floer.PSSPlane.orbitCapClass`: the raw cap of a plane, its cap class, and its cap class
   as a cap of a contractible orbit.
+
+## Main results
+
+* `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
+  `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
+  `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`: the cap of a plane is constant along a
+  continuous family of planes with a fixed asymptotic loop.
 
 ## References
 
@@ -110,11 +128,13 @@ theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
     Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 :=
   p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s)
 
-/-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
-`-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
-`0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
-theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
-    Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) := by
+omit [TopologicalSpace X] in
+/-- As the height `s` tends to `-∞`, the points `φ(ε s + i t)` of the end lift shrink to the pole
+`0`, jointly with the angular coordinate. -/
+private theorem tendsto_endPoint_atBot (p : PSSPlane) (l : Filter ℝ) :
+    Tendsto (fun z : ℝ × ℝ ↦
+      Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I)))
+      (atBot ×ˢ l) (𝓝 0) := by
   -- The norm of the point of the end lift is `exp (2π s)`, which tends to `0`.
   have hnorm : Tendsto (fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm
       (realChart p.cylindricalEndLift (p.endSign * z.1, z.2))) (atBot ×ˢ l) (𝓝 0) := by
@@ -125,8 +145,15 @@ theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Fil
     rw [norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign, endSign_mul_endSign,
       one_mul]
   have h0 : Complex.equivRealProdCLM (0 : ℂ) = 0 := map_zero _
-  exact hu.tendsto.comp (((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr
-    fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _)
+  exact ((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr fun z ↦ by
+    rw [Function.comp_apply, Complex.equivRealProdCLM.apply_symm_apply, realChart_mk]
+
+/-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
+`-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
+`0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
+theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
+    Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) :=
+  (hu.tendsto.comp (p.tendsto_endPoint_atBot l)).congr fun z ↦ (p.endLoopMap_apply u z).symm
 
 /-- **The free homotopy of loops traced by the end loops of a plane.** Let `u` be a continuous map
 of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`, whose end loops `t ↦ u(φ(ε s + i t))`
@@ -175,6 +202,53 @@ theorem rawCap_const (p : PSSPlane) :
   rw [rawCap_def, endLoopHomotopy, asymptoticLoopHomotopy_eq_refl _ _ _ _ fun _ _ ↦ by simp]
   exact RawCap.transportAlong_refl _
 
+/-- **The end loops of a continuous family of planes shrink to the images of the pole**, locally
+uniformly in the member: for maps `u μ` of the plane, continuous jointly in `μ` and the point, the
+end loops of `u ν` converge to `u μ (0)` as `ν → μ` and the height tends to `-∞`. -/
+theorem tendsto_endLoopMap_atBot_of_continuous (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
+    {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) (μ : Λ)
+    (l : Filter ℝ) :
+    Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2) (𝓝 μ ×ˢ (atBot ×ˢ l))
+      (𝓝 (u μ 0)) :=
+  ((hu.tendsto (μ, 0)).comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
+    tendsto_snd))).congr fun q ↦ (p.endLoopMap_apply (u q.1) q.2).symm
+
+/-- **The cap of a plane is constant along a continuous family of planes** with a fixed
+asymptotic loop. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the plane, continuous jointly in `μ` and
+the point, whose end loops converge to the loop `γ`, jointly with the angular coordinate and
+locally uniformly in `μ`. Then `u 0` and `u 1` have the same raw cap. This is the invariance of
+the cap of a plane along a path in a moduli space of planes with fixed asymptotics, whose planes
+are counted by their cap. -/
+theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ → X}
+    (hu : Continuous fun q : unitInterval × ℝ × ℝ ↦ u q.1 q.2)
+    (hγu : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (hu₀ : Continuous (u 0)) (hγ₀ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 0)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu₁ : Continuous (u 1)) (hγ₁ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 1)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    p.rawCap hu₀ hγ₀ = p.rawCap hu₁ hγ₁ := by
+  have hum (μ : unitInterval) : Continuous (u μ) :=
+    hu.comp ((continuous_const : Continuous fun _ : ℝ × ℝ ↦ μ).prodMk continuous_id)
+  have hγm (μ : unitInterval) (t : unitInterval) :
+      Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+    (hγu μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  have hw : Continuous fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2 :=
+    (hu.comp (continuous_fst.prodMk ((contDiff_realChart
+      (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp (by fun_prop)))).congr
+        fun q ↦ (p.endLoopMap_apply (u q.1) q.2).trans (congrArg (u q.1) (realChart_mk _ _ _).symm)
+  have hF := continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
+    (γ₁ := fun _ ↦ γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
+    (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
+    (fun μ t ↦ (Path.refl_apply (u μ 0) t).symm ▸
+      p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm hw
+    ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
+      fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
+    (fun μ t ↦ (Path.refl_apply (u μ 0) t).symm ▸
+      p.tendsto_endLoopMap_atBot_of_continuous hu μ _) hγu
+  exact RawCap.transportAlong_id_eq_of_continuous (c := fun μ ↦ u μ 0)
+    (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ)) hF
+
 end Raw
 
 section Spherical
@@ -208,6 +282,19 @@ theorem capClass_eq_transportAlong (p : PSSPlane) (hu : Continuous u)
         (SphericalCapClass.mk ω c (𝟙 _)) := by
   rw [SphericalCapClass.transportAlong_mk, capClass_def, rawCap_def]
 
+/-- **The cap class of a plane is constant along a continuous family of planes** with a fixed
+asymptotic loop, as in `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`. -/
+theorem capClass_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ → X}
+    (hu : Continuous fun q : unitInterval × ℝ × ℝ ↦ u q.1 q.2)
+    (hγu : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (hu₀ : Continuous (u 0)) (hγ₀ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 0)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu₁ : Continuous (u 1)) (hγ₁ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 1)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    p.capClass ω c hu₀ hγ₀ = p.capClass ω c hu₁ hγ₁ := by
+  rw [capClass_def, capClass_def, p.rawCap_eq_of_continuous hu hγu hu₀ hγ₀ hu₁ hγ₁]
+
 end Spherical
 
 section Orbit
@@ -238,6 +325,21 @@ theorem toSphericalCapClass_orbitCapClass (p : PSSPlane) (hv : Continuous v)
     OrbitCapClass.toSphericalCapClass (p.orbitCapClass ω c hv hx) =
       p.capClass ω c hv (γ := orbitLoop x) (fun t ↦ by simpa using hx t) :=
   Equiv.apply_symm_apply _ _
+
+/-- **The cap class of a plane asymptotic to an orbit is constant along a continuous family of
+planes** asymptotic to that orbit, as in `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`. -/
+theorem orbitCapClass_eq_of_continuous (p : PSSPlane) {v : unitInterval → ℝ × ℝ → M}
+    (hv : Continuous fun q : unitInterval × ℝ × ℝ ↦ v q.1 q.2)
+    (hxv : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (v q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (x.val t)))
+    (hv₀ : Continuous (v 0)) (hx₀ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (v 0)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x.val t)))
+    (hv₁ : Continuous (v 1)) (hx₁ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (v 1)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x.val t))) :
+    p.orbitCapClass ω c hv₀ hx₀ = p.orbitCapClass ω c hv₁ hx₁ := by
+  rw [← OrbitCapClass.toSphericalCapClass.injective.eq_iff, toSphericalCapClass_orbitCapClass,
+    toSphericalCapClass_orbitCapClass]
+  exact p.capClass_eq_of_continuous ω c hv (fun μ t ↦ by simpa using hxv μ t) _ _ _ _
 
 end Orbit
 

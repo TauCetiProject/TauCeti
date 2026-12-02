@@ -82,6 +82,14 @@ along `p.trans q` glued to the reverse reparametrization
 (`TauCeti.Floer.SphericalCapClass.transport_transport`), which turns the seams of the conjugated
 pair of pants into the concatenated seams.
 
+Transport along a free homotopy of loops depends only on the homotopy up to deformation through
+free homotopies with the same end: along a continuous family `F μ` of free homotopies ending at
+one loop, starting from loops `γ₀ μ` with caps `d μ`, both continuous in `μ`, the transported cap
+does not change (`TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`). The proof
+writes the transported cap as the class of one path of loops at the base point of the end
+(`TauCeti.Floer.RawCap.transportAlong_fromPath_mk`); these paths have fixed ends and vary
+continuously with `μ`, so they are homotopic.
+
 ## Main definitions
 
 * `TauCeti.Floer.RawCap.transport p`: transport of raw caps along a path `p`.
@@ -120,6 +128,13 @@ pair of pants into the concatenated seams.
 * `TauCeti.Floer.RawCap.transportAlong_pantsGlue`,
   `TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue`: transport along a free homotopy of
   loops commutes with gluing along a pair of pants.
+* `TauCeti.Floer.RawCap.transportAlong_fromPath_mk`: transport of the class of a path of loops
+  along a free homotopy of loops is the class of one explicit path of loops.
+* `TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`,
+  `TauCeti.Floer.RawCap.transportAlong_eq_of_continuous`,
+  `TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_eq_of_continuous`: transport is constant along
+  a continuous family of free homotopies of loops ending at a fixed loop.
 
 ## References
 
@@ -336,6 +351,172 @@ end RawCap
 
 end FreeHomotopy
 
+/-! ### Deforming a free homotopy of loops
+
+A cylinder of Floer theory, such as the end of a plane or of a pair of pants, varies along its
+moduli space, and the cap it carries to its output must not change along the way. Transport of
+raw caps along a free homotopy of loops is the class of a single path of loops at the base point
+of the output (`TauCeti.Floer.RawCap.transportAlong_fromPath_mk`), which depends continuously on
+the homotopy and on the cap. A continuous family of free homotopies ending at a fixed loop,
+starting from a continuous family of loops with a continuous family of caps, therefore transports
+the first cap to the same raw cap as the last one
+(`TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`). The start may move, as for
+the planes of a moduli space, whose end loops start at the constant loop at the image of the pole
+(`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`); with a fixed start and a fixed cap
+this is `TauCeti.Floer.RawCap.transportAlong_eq_of_continuous`. -/
+
+section Deformation
+
+open ContinuousMap unitInterval
+
+variable {X : Type*} [TopologicalSpace X] {y : X} {γ₁ : Ω X y}
+
+namespace RawCap
+
+/-- **Transport along a free homotopy of loops as one path of loops.** Transporting the class of
+a path of loops `d` from `γ₀` to the constant loop along `F` is the class of the reparametrization
+`Path.conjLoopReflPath γ₁` followed by one path of loops at `y`: the reverse of the conjugated
+path of loops `F.conjLoopPath`, then `d` conjugated by the seam of `F`, then the contraction of
+the conjugated constant loop along the seam. -/
+theorem transportAlong_fromPath_mk {x : X} {γ₀ : Ω X x}
+    (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1) (d : Path γ₀ (Path.refl x)) :
+    transportAlong F (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d)) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (Path.conjLoopReflPath γ₁)) ≫
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (F.conjLoopPath.symm.trans
+          ((d.map F.basepointPath.conjLoop.continuous).trans
+            F.basepointPath.conjLoopContraction))) := by
+  -- the inverse of the class of a path of loops is the class of the reversed path
+  have hinv : inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk F.conjLoopPath)) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk F.conjLoopPath.symm) :=
+    IsIso.inv_eq_of_hom_inv_id (by
+      rw [FundamentalGroupoid.comp_eq, Path.Homotopic.Quotient.mk_symm,
+        Path.Homotopic.Quotient.trans_symm]
+      rfl)
+  rw [transportAlong_def, transport_def, HomotopyWith.conjLoopHom_def, IsIso.inv_comp,
+    IsIso.inv_inv, hinv, FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
+  -- composites of path classes are the classes of the concatenated paths
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((Path.Homotopic.Quotient.mk_trans _ _).trans
+      (congrArg (Path.Homotopic.Quotient.trans _) (Path.Homotopic.Quotient.mk_trans _ _))).symm)
+
+variable {Λ : Type*} [TopologicalSpace Λ] {x : Λ → X} {γ₀ : ∀ μ, Ω X (x μ)}
+
+/-- The tails of the seams of a continuous family of free homotopies of loops, from time `a` to
+the end, form a continuous family of paths. -/
+private theorem continuous_seamTail
+    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
+    Continuous ↿fun i : Λ × I ↦
+      ((F i.1).basepointPath.subpath i.2 1).cast rfl (F i.1).basepointPath.target.symm := by
+  refine (hF.comp (continuous_fst.fst.prodMk ((Set.Icc.continuous_convexComb_prod.comp
+    (continuous_fst.snd.prodMk
+      ((continuous_const : Continuous fun _ : (Λ × I) × I ↦ (1 : I)).prodMk continuous_snd))).prodMk
+        (continuous_const : Continuous fun _ : (Λ × I) × I ↦ (0 : I))))).congr fun q ↦ ?_
+  simp [Function.HasUncurry.uncurry, Path.subpath]
+
+/-- The seams of a continuous family of free homotopies of loops form a continuous family of
+paths. -/
+private theorem continuous_basepointPath
+    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
+    Continuous ↿fun μ ↦ (F μ).basepointPath :=
+  (hF.comp (continuous_fst.prodMk (continuous_snd.prodMk
+    (continuous_const : Continuous fun _ : Λ × I ↦ (0 : I))))).congr fun q ↦ by
+    simp [Function.HasUncurry.uncurry]
+
+/-- The conjugated paths of loops `F.conjLoopPath` of a continuous family of free homotopies of
+loops form a continuous family of paths in the loop space of the end. -/
+private theorem continuous_conjLoopPath
+    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
+    Continuous ↿fun μ ↦ (F μ).conjLoopPath := by
+  have hℓ : Continuous ↿fun i : Λ × I ↦ (F i.1).loopAt i.2 :=
+    (hF.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))).congr
+      fun q ↦ by simp [Function.HasUncurry.uncurry]
+  have h := Path.trans_continuous_family _ (Path.symm_continuous_family _
+    (continuous_seamTail F hF)) _ (Path.trans_continuous_family _ hℓ _ (continuous_seamTail F hF))
+  exact (Path.continuous_uncurry_iff.1 h).congr fun q ↦
+    (HomotopyWith.conjLoopPath_apply (F q.1) q.2).symm
+
+/-- The contractions of the conjugated constant loops along the seams of a continuous family of
+free homotopies of loops form a continuous family of paths in the loop space of the end. -/
+private theorem continuous_conjLoopContraction
+    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
+    Continuous ↿fun μ ↦ (F μ).basepointPath.conjLoopContraction := by
+  have hr : Continuous ↿fun i : Λ × I ↦ Path.refl ((F i.1).basepointPath i.2) :=
+    (continuous_basepointPath F hF).comp continuous_fst
+  have h := Path.trans_continuous_family _ (Path.symm_continuous_family _
+    (continuous_seamTail F hF)) _ (Path.trans_continuous_family _ hr _ (continuous_seamTail F hF))
+  exact (Path.continuous_uncurry_iff.1 h).congr fun q ↦
+    (Path.conjLoopContraction_apply _ q.2).symm
+
+/-- A continuous family of caps `d`, conjugated by the seams of a continuous family of free
+homotopies of loops, is a continuous family of paths in the loop space of the end. -/
+private theorem continuous_map_conjLoop (d : ∀ μ, Path (γ₀ μ) (Path.refl (x μ)))
+    (hd : Continuous fun q : Λ × I × I ↦ d q.1 q.2.1 q.2.2)
+    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
+    Continuous ↿fun μ ↦ (d μ).map (F μ).basepointPath.conjLoop.continuous := by
+  have hp : Continuous ↿fun i : Λ × I ↦ (F i.1).basepointPath :=
+    (continuous_basepointPath F hF).comp (continuous_fst.fst.prodMk continuous_snd)
+  have hd' : Continuous ↿fun i : Λ × I ↦ d i.1 i.2 :=
+    hd.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))
+  have h := Path.trans_continuous_family _ (Path.symm_continuous_family _ hp) _
+    (Path.trans_continuous_family _ hd' _ hp)
+  exact (Path.continuous_uncurry_iff.1 h).congr fun q ↦ by
+    simp [Function.HasUncurry.uncurry, Path.map_coe]
+
+/-- **Transport is constant along a continuous family of free homotopies of loops.** Let `F μ`,
+for `μ ∈ [0, 1]`, be free homotopies of loops from loops `γ₀ μ` at `x μ` to one loop `γ₁`, and
+`d μ` paths of loops from `γ₀ μ` to the constant loop, both continuous jointly in `μ` and their
+own variables. Then transporting the raw cap of `d 0` along `F 0` gives the same raw cap of `γ₁`
+as transporting that of `d 1` along `F 1`. -/
+theorem transportAlong_fromPath_mk_eq_of_continuous {x : I → X} {γ₀ : ∀ μ, Ω X (x μ)}
+    (d : ∀ μ, Path (γ₀ μ) (Path.refl (x μ)))
+    (hd : Continuous fun q : I × I × I ↦ d q.1 q.2.1 q.2.2)
+    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) :
+    transportAlong (F 0) (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 0))) =
+      transportAlong (F 1) (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 1))) := by
+  rw [transportAlong_fromPath_mk, transportAlong_fromPath_mk]
+  congr 1
+  -- the paths of loops after the reparametrization have fixed ends and vary continuously
+  have hQ := Path.trans_continuous_family _
+    (Path.symm_continuous_family _ (continuous_conjLoopPath F hF)) _
+    (Path.trans_continuous_family _ (continuous_map_conjLoop d hd F hF) _
+      (continuous_conjLoopContraction F hF))
+  exact Quotient.sound (Path.homotopic_of_continuous_square _ hQ (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (fun _ ↦ Path.source _) (fun _ ↦ Path.target _))
+
+/-- **Transport of a fixed cap is constant along a continuous family of free homotopies of
+loops** from a fixed loop `γ₀` to a fixed loop `γ₁`. -/
+theorem transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x}
+    (F : I → HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) (D : RawCap γ₀) :
+    transportAlong (F 0) D = transportAlong (F 1) D := by
+  induction D using Quotient.inductionOn with | h d =>
+  exact transportAlong_fromPath_mk_eq_of_continuous (x := fun _ ↦ x) (fun _ ↦ d)
+    ((Path.continuous_uncurry_iff.2 d.continuous).comp continuous_snd) F hF
+
+/-- **The trivial cap is transported to the same cap along a continuous family of free homotopies
+of loops** from constant loops `Path.refl (c μ)`, at a moving point `c μ`, to a fixed loop `γ₁`. -/
+theorem transportAlong_id_eq_of_continuous {c : I → X}
+    (F : ∀ μ, HomotopyWith ((Path.refl (c μ) : Path (c μ) (c μ)) : C(I, X)) γ₁
+      fun g => g 0 = g 1)
+    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) :
+    transportAlong (F 0) (𝟙 _) = transportAlong (F 1) (𝟙 _) := by
+  have hc : Continuous c := by
+    refine (hF.comp (continuous_id.prodMk (continuous_const : Continuous fun _ : I ↦
+      ((0 : I), (0 : I))))).congr fun μ ↦ ?_
+    simp
+  exact transportAlong_fromPath_mk_eq_of_continuous (fun μ ↦ Path.refl (Path.refl (c μ)))
+    (hc.comp continuous_fst) F hF
+
+end RawCap
+
+end Deformation
+
 section Spherical
 
 variable {X : Type} [TopologicalSpace X] {x y : X}
@@ -521,6 +702,16 @@ theorem transport_transportAlong {z : X}
   rw [transportAlong_def, transport_glue, transport_trans, HomotopyWith.conjLoopTransHom_def]
   refine Eq.symm ((glue_comp _ _ _).trans (congrArg (glue _) ?_))
   rw [← glue_comp, Groupoid.inv_comp, glue_id]
+
+/-- **Transport of a cap class is constant along a continuous family of free homotopies of
+loops** from a fixed loop `γ₀` to a fixed loop `γ₁`
+(`TauCeti.Floer.RawCap.transportAlong_eq_of_continuous`). -/
+theorem transportAlong_eq_of_continuous
+    (F : I → HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
+    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) (q : SphericalCapClass ω c γ₀) :
+    transportAlong (F 0) q = transportAlong (F 1) q := by
+  induction q using induction_on with | h D =>
+  rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_eq_of_continuous F hF]
 
 variable [PathConnectedSpace X]
 
