@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -90,8 +91,7 @@ private theorem ofReal_div_mul_eNorm_sq_le_setLIntegral_Icc_real {g b_deriv : �
     ((hcont.pow 2).mul (continuousOn_id.sub continuousOn_const)).div_const L
   have hφ_deriv (s : ℝ) (hs : s ∈ Ioo u v) : HasDerivAt φ (φ' s) s :=
     ((((hg' s hs).pow 2).mul ((hasDerivAt_id s).sub_const v)).div_const L).congr_deriv
-      (by simp only [φ', Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one, id_eq,
-        Pi.pow_apply])
+      (by simp [φ'])
   have hφ'_le (s : ℝ) (hs : s ∈ Ioo u v) :
       |φ' s| ≤ 2 / L * (g s ^ 2 + L ^ 2 * b_deriv s ^ 2) := by
     have hsv : |s - v| ≤ L := by rw [abs_of_nonpos (sub_nonpos.mpr hs.2.le)]; linarith [hs.1]
@@ -148,9 +148,8 @@ private theorem eNorm_sq_le_setLIntegral_sobolevTrace_Icc_real {g b_deriv : ℝ 
       (hcont.comp continuousOn_neg fun s hs ↦ ⟨by linarith [hs.2], by linarith [hs.1, ht.2]⟩)
       (fun s hs ↦ by
         obtain ⟨c, hc, hcb⟩ := hderiv (-s) ⟨by linarith [hs.2], by linarith [hs.1, ht.2]⟩
-        have hneg_id : HasDerivAt (fun r : ℝ ↦ -r) (-1) s := by
-          simpa using (hasDerivAt_id s).const_mul (-1)
-        exact ⟨-c, by simpa [Function.comp_def] using hc.comp s hneg_id, by simpa using hcb⟩)
+        exact ⟨-c, by simpa [Function.comp_def] using hc.comp s (hasDerivAt_neg' s),
+          by simpa using hcb⟩)
     have hpre : Neg.neg ⁻¹' Icc a t = Icc (-t) (-a) := by ext s; simp
     have hmeas_eq : ∫⁻ s : ℝ in Icc (-t) (-a),
         ENNReal.ofReal (2 / L * (g (-s) ^ 2 + L ^ 2 * b_deriv (-s) ^ 2)) =
