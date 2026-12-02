@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CategoryTheory.Groupoid.PairClassifyingSpace
+public import TauCeti.Topology.CategoryTheory.Groupoid.Pair.ClassifyingSpace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-import TauCeti.Topology.CategoryTheory.Groupoid.PairNerve
+import TauCeti.Topology.CategoryTheory.Groupoid.Pair.Nerve
 
 /-!
 # The topological bar projection
@@ -204,8 +204,8 @@ def realizationProjection : thinClassifyingSpace (Codiscrete G) ⟶
 /-- The realized bar projection is a quotient map in the actual colimit topologies. -/
 theorem isQuotientMap_realizationProjection :
     IsQuotientMap (realizationProjection G) :=
-  geometricRealization.isQuotientMap_map_of_section (simplicialProjection G) (normalizedLift G)
-    (fun n F ↦ (simplicialProjection_app_apply G _ _).trans (projection_normalizedLift G n F))
+  geometricRealization.isQuotientMap_map (simplicialProjection G)
+    (isQuotientMap_mapComposableArrows_obj_projection G)
 
 variable [TopologicalSpace H] [IsTopologicalGroup H]
 

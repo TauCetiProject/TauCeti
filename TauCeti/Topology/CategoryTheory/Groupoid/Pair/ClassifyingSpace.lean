@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CategoryTheory.Groupoid.PairNerve
+public import TauCeti.Topology.CategoryTheory.Groupoid.Pair.Nerve
 public import TauCeti.Topology.CategoryTheory.ThinClassifyingSpace
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.AlgebraicTopology.SimplexCategory.TopologicalJoinVertex
