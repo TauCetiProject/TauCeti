@@ -412,27 +412,9 @@ theorem ncard_neighborResidues_sq_le {ϖ : w.adicCompletion E} (hϖ : Valued.v �
 integer `y`: on a residue field with a prime number of elements every element is the class of
 an integer, so conjugation would act trivially on it. -/
 private theorem mem_higherDegreePrimes_of_conjPlace_eq (h : conjPlace w = w) {y : 𝓞 E}
-    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E := by
-  rw [TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm]
-  intro hp
-  have : NeZero (Ideal.absNorm w.asIdeal) := ⟨hp.ne_zero⟩
-  have hconj {x : 𝓞 E} (hx : x ∈ w.asIdeal) : ringOfIntegersComplexConj E x ∈ w.asIdeal := by
-    have e : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
-        ringOfIntegersComplexConj E x := RingOfIntegers.ext (by simp)
-    have := Ideal.mem_map_of_mem (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) hx
-    rwa [← asIdeal_conjPlace, h, e] at this
-  let := Fintype.ofFinite (𝓞 E ⧸ w.asIdeal)
-  have hcard : Fintype.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  obtain ⟨z, hz⟩ := (ZMod.ringEquivOfPrime _ hp hcard).surjective (Ideal.Quotient.mk _ y)
-  obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective z
-  rw [map_natCast, ← map_natCast (Ideal.Quotient.mk w.asIdeal), Ideal.Quotient.eq] at hz
-  have hn := hconj (neg_mem hz)
-  rw [neg_sub, map_sub, map_natCast] at hn
-  have := neg_mem (add_mem hn hz)
-  rw [show -(ringOfIntegersComplexConj E y - n + (n - y)) = y - ringOfIntegersComplexConj E y by
-    ring] at this
-  exact hy this
+    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E :=
+  TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm.2 fun hp ↦
+    hy (w.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm hp h y)
 
 end Residues
 
@@ -613,11 +595,7 @@ theorem summable_stepWeight {M : ℕ} (hM : 2 * Nat.card ι < M)
     Summable fun u : HeightOneSpectrum (𝓞 E) ↦ u.stepWeight ι M (ϖ u) := by
   obtain ⟨y, hy⟩ := exists_ringOfIntegersComplexConj_ne (K := E)
   -- The nonzero integer `y − conj y` lies in only finitely many places.
-  have hfin : {u : HeightOneSpectrum (𝓞 E) |
-      y - ringOfIntegersComplexConj E y ∈ u.asIdeal}.Finite := by
-    have : Ideal.span {y - ringOfIntegersComplexConj E y} ≠ 0 := by
-      simpa [sub_eq_zero] using hy.symm
-    simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors this
+  have hfin := TauCeti.NumberField.IsCMField.finite_setOf_sub_ringOfIntegersComplexConj_mem hy
   have h₁ : Summable fun u : HeightOneSpectrum (𝓞 E) ↦
       (Ideal.absNorm u.asIdeal : ℝ) ^ (-(3 / 2 : ℝ)) :=
     summable_of_sum_le (fun _ ↦ by positivity)
