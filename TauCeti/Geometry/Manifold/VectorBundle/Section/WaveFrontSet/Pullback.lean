@@ -716,6 +716,23 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
       (adjoint_fderiv_apply_ne_zero_chartReading hS x (f x) z hz η)
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
 
+/-- The pullback of a finite sum is the sum of the pullbacks. -/
+theorem pullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y ℝ (Trivial Y ℝ))
+    (hS : ∀ i, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0) :
+    (∑ i ∈ s, S i).pullback f (fun p hp ↦
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun i ⟨_, hi⟩ ↦
+        hS i p hi) =
+      ∑ i ∈ s, (S i).pullback f (hS i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact pullback_zero
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    rw [pullback_add (hS i) fun p hp ↦
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun j ⟨_, hj⟩ ↦ hS j p hj,
+      ih]
+
 /-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`
 on `Y`, `f^* (g T) = (g ∘ f) f^* T`. -/
 theorem pullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
