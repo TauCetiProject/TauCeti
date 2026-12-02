@@ -137,7 +137,7 @@ theorem dirDeriv_const_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) :
   refine le_dirDeriv_iff.2 fun t ht ↦ (mul_le_mul_of_nonneg_left
     (dirDeriv_le (f := fun y ↦ (c : EReal) * f y) ht)
     (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))).trans_eq ?_
-  rw [hq, EReal.coe_inv_mul_coe_mul hc.ne']
+  rw [hq, EReal.coe_inv_mul_cancel_left hc.ne']
 
 end Add
 
