@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
+public import TauCeti.NumberTheory.HeckeRing.GL2.CosetDecomposition
 public import TauCeti.NumberTheory.HeckeRing.GL2.Delta0
 public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 
@@ -51,6 +52,9 @@ positive-determinant part of `Σ₀(N)`.
 * `HeckeRing.GL2.Sigma0.coe_toGL`, `HeckeRing.GL2.Sigma0.toGL_injective`,
   `HeckeRing.GL2.Sigma0.toGL_gamma0ToSigma0`: the map to `GL₂(ℚ)` is the entrywise cast, is
   injective, and restricts to `mapGL ℚ` on `Γ₀(N)`.
+* `HeckeRing.GL2.Sigma0.toGL_eq_upperTriRep`, `HeckeRing.GL2.Sigma0.toGL_eq_scaleRep`: the images
+  of `!![1, b; 0, p]` and `!![p, 0; 0, 1]` are the representatives `upperTriRep p b` and
+  `scaleRep p` of the right cosets of the Hecke double cosets.
 * `HeckeRing.GL2.Sigma0.toGL_mem_Delta0_iff`, `HeckeRing.GL2.mem_Delta0_iff_exists_Sigma0`: the
   comparison with `Δ₀(N)`.
 
@@ -181,6 +185,21 @@ theorem toGL_injective : Function.Injective (toGL N) := fun A B h ↦
 theorem toGL_gamma0ToSigma0 (γ : Gamma0 N) :
     toGL N (gamma0ToSigma0 N γ) = mapGL ℚ (γ : SL(2, ℤ)) := by
   rw [toGL_apply, coe_gamma0ToSigma0, ofIntMatrix_coe_SL]
+
+/-- The image in `GL₂(ℚ)` of `!![1, b; 0, p] ∈ Σ₀(N)` is the upper-triangular representative
+`upperTriRep p b`. -/
+theorem toGL_eq_upperTriRep {p : ℕ} (b : Fin p) (h : !![1, (b : ℤ); 0, (p : ℤ)] ∈ Sigma0 N) :
+    toGL N ⟨!![1, (b : ℤ); 0, (p : ℤ)], h⟩ = upperTriRep p b := by
+  ext i j
+  rw [coe_toGL, coe_upperTriRep]
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The image in `GL₂(ℚ)` of `!![p, 0; 0, 1] ∈ Σ₀(N)` is the scaling representative `scaleRep p`. -/
+theorem toGL_eq_scaleRep {p : ℕ} (hp : 0 < p) (h : !![(p : ℤ), 0; 0, 1] ∈ Sigma0 N) :
+    toGL N ⟨!![(p : ℤ), 0; 0, 1], h⟩ = scaleRep p := by
+  ext i j
+  rw [coe_toGL, coe_scaleRep p hp]
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The image of `Σ₀(N)` in `GL₂(ℚ)` has integer entries. -/
 theorem toGL_mem_intEntries (A : Sigma0 N) : toGL N A ∈ intEntries 2 :=
