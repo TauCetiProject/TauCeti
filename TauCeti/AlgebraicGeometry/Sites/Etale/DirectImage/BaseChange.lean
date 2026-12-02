@@ -28,6 +28,12 @@ whenever the latter is defined (`smallEtalePushforwardCompPullbackIsoOfIsPullbac
 particular the base-change map is an isomorphism
 (`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`).
 
+For successive base changes, `smallEtalePushforwardBaseChangeMap_paste` identifies the comparison
+for the composite with the whiskered comparisons for the two squares. Consequently
+`isIso_smallEtalePushforwardBaseChangeMap_iff_of_coversTop` tests whether the comparison is an
+isomorphism after pulling back along an étale cover of its target. This is the reduction to
+affine opens in integral base change.
+
 See [Stacks Project, Section 7.45](https://stacks.math.columbia.edu/tag/06UM) and
 [Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag/0EYP).
 -/
@@ -105,6 +111,17 @@ theorem mateEquiv_smallEtalePushforwardBaseChangeMap_eq_commSq (h : f' ≫ g = g
     Functor.sheafPushforwardContinuousComp', Iso.trans_hom, Iso.trans_inv,
     Functor.sheafPushforwardContinuousIso_hom, Functor.sheafPushforwardContinuousIso_inv,
     hCongr, Category.assoc]
+
+/-- On sections over `V : Y.Etale`, the second mate of the direct-image base-change map is
+restriction along the site-level comparison `smallEtaleBaseChangeCommSq h`. -/
+theorem mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app (h : f' ≫ g = g' ≫ f)
+    (F : Sheaf (smallEtaleTopology X') A) (V : Y.Etale) :
+    ((mateEquiv (g'.smallEtaleAdjunction A) (g.smallEtaleAdjunction A)
+        (f.smallEtalePushforwardBaseChangeMap g f' g' A h)).app F).hom.app (Opposite.op V) =
+      F.obj.map ((smallEtaleBaseChangeCommSq h).hom.app V).op := by
+  rw [mateEquiv_smallEtalePushforwardBaseChangeMap_eq_commSq]
+  -- The two composition isomorphisms of sheaf pushforwards are identities.
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 open Limits
 
@@ -284,5 +301,104 @@ theorem isIso_smallEtalePushforwardBaseChangeMap_of_isPullback (sq : IsPullback 
   infer_instance
 
 end Etale
+
+section Pasting
+
+variable {X X' X'' Y Y' Y'' : Scheme.{u}}
+variable (f : X ⟶ Y) (f' : X' ⟶ Y') (f'' : X'' ⟶ Y'')
+variable (g : Y' ⟶ Y) (j : Y'' ⟶ Y') (g' : X' ⟶ X) (j' : X'' ⟶ X')
+variable (A : Type*) [Category* A]
+variable [(f.smallEtalePushforward A).IsRightAdjoint]
+  [(f'.smallEtalePushforward A).IsRightAdjoint]
+  [(f''.smallEtalePushforward A).IsRightAdjoint]
+  [(g.smallEtalePushforward A).IsRightAdjoint]
+  [(j.smallEtalePushforward A).IsRightAdjoint]
+  [(g'.smallEtalePushforward A).IsRightAdjoint]
+  [(j'.smallEtalePushforward A).IsRightAdjoint]
+  [((j ≫ g).smallEtalePushforward A).IsRightAdjoint]
+  [((j' ≫ g').smallEtalePushforward A).IsRightAdjoint]
+
+/-- Pasting two commutative base-change squares gives the pasted direct-image comparisons,
+with the canonical composition isomorphisms for inverse image at the two outer edges. -/
+theorem smallEtalePushforwardBaseChangeMap_paste (w₁ : f' ≫ g = g' ≫ f) (w₂ : f'' ≫ j = j' ≫ f') :
+    f.smallEtalePushforwardBaseChangeMap (j ≫ g) f'' (j' ≫ g') A
+        ((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w =
+      ((TwoSquare.vComp (f.smallEtalePushforwardBaseChangeMap g f' g' A w₁)
+        (f'.smallEtalePushforwardBaseChangeMap j f'' j' A w₂)).whiskerRight
+        (j.smallEtalePullbackComp g A).hom).whiskerLeft
+        (j'.smallEtalePullbackComp g' A).inv := by
+  -- Take the mates in the two outer adjunctions to reduce the pasting to site precomposition.
+  apply (mateEquiv ((j' ≫ g').smallEtaleAdjunction A)
+    ((j ≫ g).smallEtaleAdjunction A)).injective
+  rw [conjugateEquiv_mateEquiv_vcomp _
+      ((g'.smallEtaleAdjunction A).comp (j'.smallEtaleAdjunction A)),
+    mateEquiv_conjugateEquiv_vcomp _ ((g.smallEtaleAdjunction A).comp (j.smallEtaleAdjunction A)),
+    mateEquiv_hcomp, conjugateEquiv_smallEtalePullbackComp_hom,
+    conjugateEquiv_smallEtalePullbackComp_inv]
+  ext F : 2
+  apply Sheaf.hom_ext
+  ext ⟨v⟩ : 2
+  simp only [NatTrans.comp_app, TwoSquare.whiskerTop_app, TwoSquare.whiskerBottom_app,
+    TwoSquare.hComp_app, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.sheafPushforwardContinuous_map_hom_app, Category.assoc]
+  rw [mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app,
+    mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app,
+    mateEquiv_smallEtalePushforwardBaseChangeMap_app_hom_app,
+    smallEtalePushforwardComp_hom_app_hom_app, smallEtalePushforwardComp_inv_app_hom_app,
+    smallEtaleBaseChangeCommSq_vert_comp_hom_app w₁ w₂ v]
+  simp only [op_comp, Functor.map_comp, Category.assoc]
+  -- Sections of a direct image are sections at the base-changed étale object.
+  rfl
+
+/-- If the second square has an invertible base-change map, the map for the pasted square is
+invertible exactly when the first base-change map is invertible after the second inverse image. -/
+theorem isIso_smallEtalePushforwardBaseChangeMap_paste_iff
+    (w₁ : f' ≫ g = g' ≫ f) (w₂ : f'' ≫ j = j' ≫ f')
+    [IsIso (f'.smallEtalePushforwardBaseChangeMap j f'' j' A w₂)] :
+    IsIso (f.smallEtalePushforwardBaseChangeMap (j ≫ g) f'' (j' ≫ g') A
+      ((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w) ↔
+    IsIso (Functor.whiskerRight (f.smallEtalePushforwardBaseChangeMap g f' g' A w₁)
+      (j.smallEtalePullback A)) := by
+  rw [smallEtalePushforwardBaseChangeMap_paste f f' f'' g j g' j' A w₁ w₂]
+  simp only [NatTrans.isIso_iff_isIso_app, TwoSquare.whiskerLeft_app, TwoSquare.whiskerRight_app,
+    TwoSquare.vComp_app, Functor.whiskerRight_app, isIso_comp_left_iff, isIso_comp_right_iff]
+
+end Pasting
+
+section Cover
+
+variable {X X' Y Y' : Scheme.{u}}
+variable (f : X ⟶ Y) (f' : X' ⟶ Y')
+variable (g : Y' ⟶ Y) (g' : X' ⟶ X)
+variable (A : Type*) [Category* A]
+variable [(f.smallEtalePushforward A).IsRightAdjoint]
+  [(f'.smallEtalePushforward A).IsRightAdjoint]
+  [(g.smallEtalePushforward A).IsRightAdjoint]
+  [(g'.smallEtalePushforward A).IsRightAdjoint]
+
+-- Direct images along the composites through the cover inherit left adjoints from their factors.
+attribute [local instance] isRightAdjoint_smallEtalePushforward_comp
+
+/-- The canonical small étale direct-image base-change map is an isomorphism if and only if
+the base-change maps of the squares obtained by further base change along an étale cover of
+the target are isomorphisms. The original square only needs to commute. -/
+theorem isIso_smallEtalePushforwardBaseChangeMap_iff_of_coversTop {ι : Type*} (U : ι → Y'.Etale)
+    (hU : (smallEtaleTopology Y').CoversTop U)
+    [∀ i, ((pullback.fst (U i).hom f').smallEtalePushforward A).IsRightAdjoint]
+    (w : f' ≫ g = g' ≫ f) :
+    IsIso (f.smallEtalePushforwardBaseChangeMap g f' g' A w) ↔
+      ∀ i, IsIso (f.smallEtalePushforwardBaseChangeMap ((U i).hom ≫ g)
+        (pullback.fst (U i).hom f') (pullback.snd (U i).hom f' ≫ g') A
+        ((IsPullback.of_hasPullback (U i).hom f').toCommSq.vert_comp (CommSq.mk w)).w) := by
+  have (i : ι) := isIso_smallEtalePushforwardBaseChangeMap_of_isPullback (p := f')
+    (IsPullback.of_hasPullback (U i).hom f') A
+  refine Iff.trans ?_ (forall_congr' fun i ↦
+    (isIso_smallEtalePushforwardBaseChangeMap_paste_iff f f' _ g (U i).hom g' _ A w
+      pullback.condition).symm)
+  simp only [NatTrans.isIso_iff_isIso_app, Functor.whiskerRight_app,
+    (jointlyReflectIsomorphisms_smallEtalePullback U hU A).isIso_iff]
+  exact forall_comm
+
+end Cover
 
 end AlgebraicGeometry.Scheme.Hom
