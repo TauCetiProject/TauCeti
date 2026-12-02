@@ -143,15 +143,13 @@ theorem connectingPath_eq_symm_of_eq_reverse {ψ : _root_.Flow ℝ α} (h : ψ =
     connectingPath hq' hp' = (connectingPath hp hq).symm := by
   subst h
   ext s
-  rcases eq_or_ne s 0 with rfl | h0
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
   · simp
-  rcases eq_or_ne s 1 with rfl | h1
   · simp
-  have hs : s ∈ Ioo (0 : unitInterval) 1 :=
-    ⟨unitInterval.pos_iff_ne_zero.2 h0, unitInterval.lt_one_iff_ne_one.2 h1⟩
   have hs' : unitInterval.symm s ∈ Ioo (0 : unitInterval) 1 :=
-    ⟨unitInterval.pos_iff_ne_zero.2 (mt unitInterval.symm_eq_zero.1 h1),
-      unitInterval.lt_one_iff_ne_one.2 (mt unitInterval.symm_eq_one.1 h0)⟩
+    ⟨unitInterval.pos_iff_ne_zero.2 (mt unitInterval.symm_eq_zero.1 hs.2.ne),
+      unitInterval.lt_one_iff_ne_one.2 (mt unitInterval.symm_eq_one.1 hs.1.ne')⟩
   rw [connectingPath_apply_of_mem_Ioo _ _ hs, Path.symm_apply, Function.comp_apply,
     connectingPath_apply_of_mem_Ioo _ _ hs', _root_.Flow.reverse_apply, unitInterval.coe_symm_eq,
     sub_sub_cancel, ← Real.log_inv, inv_div]
@@ -166,26 +164,18 @@ theorem connectingPath_map {β : Type*} [TopologicalSpace β] {ψ : _root_.Flow 
     (hq' : π y ∈ stableSet ψ (π q)) :
     (connectingPath hp hq).map hπ = connectingPath hp' hq' := by
   ext s
-  rcases eq_or_ne s 0 with rfl | h0
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
   · simp
-  rcases eq_or_ne s 1 with rfl | h1
   · simp
-  have hs : s ∈ Ioo (0 : unitInterval) 1 :=
-    ⟨unitInterval.pos_iff_ne_zero.2 h0, unitInterval.lt_one_iff_ne_one.2 h1⟩
   rw [Path.map_coe, Function.comp_apply, connectingPath_apply_of_mem_Ioo _ _ hs,
     connectingPath_apply_of_mem_Ioo _ _ hs, hφψ]
 
 /-- **The path traced by a fixed point is constant.** If `y` is fixed by the flow, the path traced
 by its trajectory, from `y` to `y`, is the constant path. -/
 theorem connectingPath_eq_refl (hy : ∀ t, φ t y = y) (hp : y ∈ unstableSet φ y)
-    (hq : y ∈ stableSet φ y) : connectingPath hp hq = Path.refl y := by
-  ext s
-  rcases eq_or_ne s 0 with rfl | h0
-  · simp
-  rcases eq_or_ne s 1 with rfl | h1
-  · simp
-  rw [connectingPath_apply_of_mem_Ioo _ _
-    ⟨unitInterval.pos_iff_ne_zero.2 h0, unitInterval.lt_one_iff_ne_one.2 h1⟩, hy, Path.refl_apply]
+    (hq : y ∈ stableSet φ y) : connectingPath hp hq = Path.refl y :=
+  Path.ofTendstoAtBotAtTop_eq_refl _ _ _ hy
 
 end ConnectingPath
 

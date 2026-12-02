@@ -94,6 +94,7 @@ def cylinderLoopHomotopy (hu : Continuous u) (hper : ∀ s, u (s, 0) = u (s, 1))
 
 /-- The free homotopy of loops swept out by a cylinder passes through the loop of `u` at height `s`
 at the parameter `1 - sigmoid s`. -/
+@[simp]
 theorem cylinderLoopHomotopy_apply_symm_sigmoid (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ₀ : C(unitInterval, M))))

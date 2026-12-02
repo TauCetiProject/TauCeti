@@ -55,12 +55,11 @@ noncomputable def ofTendstoAtBotAtTop (hg : Continuous g) (h₀ : Tendsto g atBo
     (h₁ : Tendsto g atTop (𝓝 f₁)) (hP : ∀ t, P (g t)) (hP₀ : P f₀) (hP₁ : P f₁) :
     HomotopyWith f₀ f₁ P :=
   (Path.ofTendstoAtBotAtTop hg h₀ h₁).toHomotopyWith fun τ => by
-    rcases eq_or_ne τ 0 with rfl | hτ0
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := τ) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+      with rfl | rfl | hτ
     · simpa using hP₀
-    rcases eq_or_ne τ 1 with rfl | hτ1
     · simpa using hP₁
-    rw [Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo hg h₀ h₁
-      ⟨unitInterval.pos_iff_ne_zero.2 hτ0, unitInterval.lt_one_iff_ne_one.2 hτ1⟩]
+    rw [Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo hg h₀ h₁ hτ]
     exact hP _
 
 theorem ofTendstoAtBotAtTop_apply (hg : Continuous g) (h₀ : Tendsto g atBot (𝓝 f₀))

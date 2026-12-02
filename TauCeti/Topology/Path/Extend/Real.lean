@@ -71,11 +71,10 @@ theorem ofTendstoAtBotAtTop_eq_refl (hg : Continuous g) (ha : Tendsto g atBot (�
     (ha' : Tendsto g atTop (𝓝 a)) (hga : ∀ t, g t = a) :
     ofTendstoAtBotAtTop hg ha ha' = Path.refl a := by
   ext s
-  rcases eq_or_ne s 0 with rfl | hs0
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
   · simp
-  rcases eq_or_ne s 1 with rfl | hs1
   · simp
-  rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _
-    ⟨unitInterval.pos_iff_ne_zero.2 hs0, unitInterval.lt_one_iff_ne_one.2 hs1⟩, hga, refl_apply]
+  rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, hga, refl_apply]
 
 end Path
