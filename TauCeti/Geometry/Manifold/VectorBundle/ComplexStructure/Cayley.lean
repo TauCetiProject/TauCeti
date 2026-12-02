@@ -42,10 +42,13 @@ with the rational expression (`ContinuousLinearMap.inCoordinates_cayleyPathFormu
 expression is continuous, respectively `C^n`, as a section of the endomorphism bundle along any
 continuous, respectively `C^n`, base map wherever its two denominators are invertible
 (`ContinuousAt.cayleyPathFormula_hom_bundle`, `ContMDiffAt.cayleyPathFormula_hom_bundle`). In
-particular, for `C^n` structures `J₀` and `J₁` the path is jointly `C^n` in the time and the base
-point (`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath`), and the same holds for
-`C^n` families of endpoints and times over a parameter manifold
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`).
+particular, the path is jointly continuous in the time and the base point
+(`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath`), so it is a homotopy of
+continuous complex structures, and for `C^n` structures `J₀` and `J₁` it is jointly `C^n`
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath`). Both statements also hold for
+continuous, respectively `C^n`, families of endpoints and times over a parameter space
+(`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_family`,
+`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`).
 
 For the tangent bundle of a manifold, the Cayley path of smooth almost complex structures is
 `TauCeti.SmoothTwoForm.Compatible.cayleyPath`. The bundle version applies to symplectic vector
@@ -74,6 +77,9 @@ no smoothness of `σ` is used.
   `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath_of_one_le`,
   `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath_self`: the path is constant on both
   collars, and constant when its endpoints agree.
+* `TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath`,
+  `TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_family`: joint continuity in
+  the time and the base point.
 * `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath`,
   `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`: joint `C^n`
   regularity in the time and the base point.
@@ -220,15 +226,6 @@ section Fiber
 
 variable {b : B} (K : V b ≃L[ℝ] F)
 
-omit [FiniteDimensional ℝ F] in
-/-- Conjugating the value of a complex structure at `b` by an identification `K` of the fibre with
-the model fibre gives the transported almost complex structure. -/
-private theorem toLinearMap_conj (J : ContinuousComplexStructure F V) :
-    (K.conjContinuousAlgEquiv (J b)).toLinearMap =
-      ((J.almostComplexStructureAt b).transport K.toLinearEquiv).toLinearMap := by
-  ext v
-  simp
-
 variable (h₀ : (σ b).Compatible (J₀.almostComplexStructureAt b))
   (h₁ : (σ b).Tames (J₁.almostComplexStructureAt b))
 
@@ -239,11 +236,11 @@ private theorem isUnit_cayley {c : ℝ} (hc : |c| ≤ 1) :
   have h₀' := h₀.transport K.toLinearEquiv
   have h₁' := h₁.transport K.toLinearEquiv
   exact ⟨(isUnit_one_sub_map_mul_map_iff K.conjContinuousAlgEquiv).1
-      (h₀'.tames.isUnit_one_sub_mul_of_toLinearMap h₁' (toLinearMap_conj K J₀)
-        (toLinearMap_conj K J₁)),
+      (h₀'.tames.isUnit_one_sub_mul_of_toLinearMap h₁'
+        (J₀.toLinearMap_conjContinuousAlgEquiv K) (J₁.toLinearMap_conjContinuousAlgEquiv K)),
     (isUnit_one_sub_smul_cayleyFormula_map_iff K.conjContinuousAlgEquiv).1
-      (h₀'.isUnit_one_sub_smul_cayleyFormula h₁' hc (toLinearMap_conj K J₀)
-        (toLinearMap_conj K J₁))⟩
+      (h₀'.isUnit_one_sub_smul_cayleyFormula h₁' hc
+        (J₀.toLinearMap_conjContinuousAlgEquiv K) (J₁.toLinearMap_conjContinuousAlgEquiv K))⟩
 
 /-- Transported to the model fibre, the Cayley path expression in `J₀ b` and `J₁ b` is the linear
 Cayley path between the transported structures. -/
@@ -252,8 +249,8 @@ private theorem conj_cayleyPathFormula (t : ℝ) :
       LinearMap.toContinuousLinearMap ((h₀.transport K.toLinearEquiv).cayleyPath
         (h₁.transport K.toLinearEquiv) t).toLinearMap := by
   rw [map_cayleyPathFormula, SymplecticForm.Compatible.toContinuousLinearMap_cayleyPath
-    (h₀.transport K.toLinearEquiv) (h₁.transport K.toLinearEquiv) t (toLinearMap_conj K J₀)
-    (toLinearMap_conj K J₁)]
+    (h₀.transport K.toLinearEquiv) (h₁.transport K.toLinearEquiv) t
+    (J₀.toLinearMap_conjContinuousAlgEquiv K) (J₁.toLinearMap_conjContinuousAlgEquiv K)]
 
 /-- The Cayley path expression in `J₀ b` and `J₁ b` is the linear Cayley path between the
 transported structures, read back through `K`. -/
@@ -371,6 +368,50 @@ theorem cayleyPath_self (t : ℝ) : cayleyPath h₀ (fun b ↦ (h₀ b).tames) t
     rw [cayleyPath_apply, cayleyPathFormula_apply_eq (fiberModelEquiv b) (h₀ b) (h₀ b).tames,
       SymplecticForm.Compatible.cayleyPath_self]
     simp
+
+/-! ### Continuity -/
+
+section Continuity
+
+variable {P : Type*} [TopologicalSpace P]
+
+/-- **Continuous families of Cayley paths.** For families `K₀ p` of complex structures compatible
+with `σ` and `K₁ p` of complex structures tamed by `σ`, depending continuously on a parameter `p`
+in the sense that `(p, b) ↦ K₀ p b` and `(p, b) ↦ K₁ p b` are continuous sections of the
+endomorphism bundle along the projection `P × B → B`, and a continuous time `τ p`, the Cayley
+paths `(p, b) ↦ cayleyPath (K₀ p) (K₁ p) (τ p) b` form a continuous section along the same
+projection. -/
+theorem continuous_cayleyPath_family {K₀ K₁ : P → ContinuousComplexStructure F V}
+    (hc₀ : ∀ p b, (σ b).Compatible ((K₀ p).almostComplexStructureAt b))
+    (hc₁ : ∀ p b, (σ b).Tames ((K₁ p).almostComplexStructureAt b))
+    (hs₀ : Continuous fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b)
+      q.2 (K₀ q.1 q.2))
+    (hs₁ : Continuous fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b)
+      q.2 (K₁ q.1 q.2))
+    {τ : P → ℝ} (hτ : Continuous τ) :
+    Continuous fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) q.2
+      (cayleyPath (hc₀ q.1) (hc₁ q.1) (τ q.1) q.2) :=
+  continuous_iff_continuousAt.2 fun q₀ ↦
+    ContinuousAt.cayleyPathFormula_hom_bundle continuousAt_snd
+      (smoothTransition.continuous.comp (hτ.comp continuous_fst)).continuousAt
+      hs₀.continuousAt hs₁.continuousAt
+      (isUnit_cayley (fiberModelEquiv q₀.2) (hc₀ q₀.1 q₀.2) (hc₁ q₀.1 q₀.2)
+        (smoothTransition.abs_le_one (τ q₀.1))).1
+      (isUnit_cayley (fiberModelEquiv q₀.2) (hc₀ q₀.1 q₀.2) (hc₁ q₀.1 q₀.2)
+        (smoothTransition.abs_le_one (τ q₀.1))).2
+
+/-- **The Cayley path is jointly continuous.** `(t, b) ↦ J_t b` is a continuous section of the
+endomorphism bundle of `V` along the projection `ℝ × B → B`, so the Cayley path is a homotopy of
+continuous complex structures from `J₀` to `J₁`. -/
+theorem continuous_cayleyPath :
+    Continuous fun p : ℝ × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) p.2
+      (cayleyPath h₀ h₁ p.1 p.2) :=
+  -- This is the case of constant endpoint families, with the time as parameter.
+  continuous_cayleyPath_family (K₀ := fun _ : ℝ ↦ J₀) (K₁ := fun _ : ℝ ↦ J₁) (fun _ ↦ h₀)
+    (fun _ ↦ h₁) (J₀.continuous.comp continuous_snd) (J₁.continuous.comp continuous_snd)
+    continuous_id
+
+end Continuity
 
 /-! ### Smoothness -/
 
