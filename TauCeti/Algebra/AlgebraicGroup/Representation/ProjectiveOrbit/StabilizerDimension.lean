@@ -219,14 +219,9 @@ theorem isClosed_range_projectiveOrbitMap_of_forall_mem_ringKrullDim_le
   obtain ⟨D', hstab', hle⟩ := hmax m' hm' hm'Z
   have h := topologicalKrullDim_range_projectiveOrbitMap_add_ringKrullDim_eq m hm D hstab
   have h' := topologicalKrullDim_range_projectiveOrbitMap_add_ringKrullDim_eq m' hm' D' hstab'
-  obtain ⟨n, hn⟩ := exists_topologicalKrullDim_range_projectiveOrbitMap_eq_natCast (H := H) m hm
-  obtain ⟨n', hn'⟩ :=
-    exists_topologicalKrullDim_range_projectiveOrbitMap_eq_natCast (H := H) m' hm'
-  rw [hn] at h ⊢
-  rw [hn'] at h' ⊢
   -- The group has finite nonnegative dimension, so the stabilizer dimensions cancel.
   have := Bialgebra.nontrivial k (A := H)
-  exact ENat.WithBot.natCast_le_natCast_of_add_eq_of_le h h' hle ringKrullDim_nonneg_of_nontrivial
-    (ringKrullDim_lt_top_of_finiteType k H)
+  exact (ENat.WithBot.le_iff_le_of_add_eq h h' ringKrullDim_nonneg_of_nontrivial
+    (ringKrullDim_lt_top_of_finiteType k H)).2 hle
 
 end TauCeti.Comodule
