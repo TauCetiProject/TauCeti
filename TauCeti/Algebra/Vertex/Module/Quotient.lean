@@ -94,8 +94,8 @@ def quotientProjection (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable
     Hom B (B.quotient p hB) where
   toLinearMap := p.mkQ
   map_ncoeff_field_apply' a n x := by
-    change p.mkQ (((B.field a)[[n]]) x) = (((B.quotient p hB).field a)[[n]]) (p.mkQ x)
-    simp only [quotient_field_apply, Submodule.mkQ_apply, VertexOperator.ncoeff_quotient_mk_apply]
+    simp only [LinearMap.toFun_eq_coe, Submodule.mkQ_apply, quotient_field_apply,
+      VertexOperator.ncoeff_quotient_mk_apply]
 
 /-- The quotient projection has the canonical underlying linear quotient map. -/
 @[simp]
