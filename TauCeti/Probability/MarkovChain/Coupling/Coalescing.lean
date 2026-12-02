@@ -95,29 +95,15 @@ theorem IsMarkovCoupling.coalescingCoupling (hη : κ.IsMarkovCoupling η) :
   · rw [coalescingCoupling_apply_of_ne _ _ hxy]
     exact hη.isCoupling _
 
-omit [MeasurableEq α] in
-/-- Copying the state after a step of `κ` gives the diagonal coupling of the row. -/
-private theorem copy_comp_apply (κ : Kernel α α) (x : α) :
-    (copy α ∘ₖ κ) x = (κ x).diagonalCoupling := by
-  rw [comp_apply, ← (Measure.measurePreserving_diagonal _).map_eq,
-    ← Measure.bind_dirac_eq_map _ (by fun_prop), funext (copy_apply (α := α))]
-
-/-- The diagonal embedding intertwines `κ` with its coalescing modifications. -/
-private theorem copy_comp_eq_coalescingCoupling_comp_copy (κ : Kernel α α)
-    (η : Kernel (α × α) (α × α)) : copy α ∘ₖ κ = κ.coalescingCoupling η ∘ₖ copy α := by
-  ext1 x
-  rw [copy_comp_apply, comp_apply, copy_apply, Measure.dirac_bind (Kernel.measurable _),
-    coalescingCoupling_apply_self]
-
 /-- From a pair `(x, x)` on the diagonal, the `n`-step transition of a coalescing modification is
 the diagonal coupling of `(κ ^ n) x`: the two coordinates move together as one chain of `κ`. -/
 @[simp]
 theorem coalescingCoupling_pow_apply_self (κ : Kernel α α) (η : Kernel (α × α) (α × α)) (n : ℕ)
     (x : α) : (κ.coalescingCoupling η ^ n) (x, x) = ((κ ^ n) x).diagonalCoupling := by
-  have h := DFunLike.congr_fun (comp_pow_eq_pow_comp_of_comp_eq
-    (copy_comp_eq_coalescingCoupling_comp_copy κ η) n) x
-  rwa [copy_comp_apply, comp_apply, copy_apply, Measure.dirac_bind (Kernel.measurable _),
-    eq_comm] at h
+  -- The diagonal embedding intertwines `κ` with its coalescing modification.
+  rw [← (Measure.measurePreserving_diagonal _).map_eq]
+  refine (map_pow_apply_of_map_apply (f := fun y => (y, y)) (by fun_prop) (fun y => ?_) n x).symm
+  rw [(Measure.measurePreserving_diagonal _).map_eq, coalescingCoupling_apply_self]
 
 /-- **Coalescing chains stay together.** Along almost every path `ω = (X, Y)` of the chain of a
 coalescing modification, started from any s-finite initial measure, `X s = Y s` implies

@@ -212,24 +212,10 @@ theorem isMarkovCoupling_parallelComp (κ : Kernel α α) [IsMarkovKernel κ] :
 /-- The powers of a Markovian coupling of `κ` are Markovian couplings of the powers of `κ`: the
 `n`-step transition `(η ^ n) p` couples `(κ ^ n) p.1` and `(κ ^ n) p.2`. -/
 theorem IsMarkovCoupling.pow (hη : κ.IsMarkovCoupling η) (n : ℕ) :
-    (κ ^ n).IsMarkovCoupling (η ^ n) := by
+    (κ ^ n).IsMarkovCoupling (η ^ n) :=
   -- Each coordinate projection intertwines `η` with `κ`, hence also their powers.
-  have hfst : deterministic Prod.fst measurable_fst ∘ₖ η =
-      κ ∘ₖ deterministic Prod.fst measurable_fst := by
-    ext1 p
-    rw [deterministic_comp_eq_map, comp_deterministic_eq_comap, map_apply _ measurable_fst,
-      comap_apply, ← Measure.fst, (hη.isCoupling p).fst_eq]
-  have hsnd : deterministic Prod.snd measurable_snd ∘ₖ η =
-      κ ∘ₖ deterministic Prod.snd measurable_snd := by
-    ext1 p
-    rw [deterministic_comp_eq_map, comp_deterministic_eq_comap, map_apply _ measurable_snd,
-      comap_apply, ← Measure.snd, (hη.isCoupling p).snd_eq]
-  have h₁ := comp_pow_eq_pow_comp_of_comp_eq hfst n
-  have h₂ := comp_pow_eq_pow_comp_of_comp_eq hsnd n
-  rw [deterministic_comp_eq_map, comp_deterministic_eq_comap] at h₁ h₂
-  refine ⟨fun p => ⟨?_, ?_⟩⟩
-  · rw [Measure.fst, ← map_apply _ measurable_fst, h₁, comap_apply]
-  · rw [Measure.snd, ← map_apply _ measurable_snd, h₂, comap_apply]
+  ⟨fun p => ⟨map_pow_apply_of_map_apply measurable_fst (fun q => (hη.isCoupling q).fst_eq) n p,
+    map_pow_apply_of_map_apply measurable_snd (fun q => (hη.isCoupling q).snd_eq) n p⟩⟩
 
 /-- **The coupling inequality for the powers of a Markovian coupling.** The normalized total
 variation distance between the rows of `κ ^ t` at `x` and `y` is at most the probability that the
