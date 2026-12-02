@@ -56,6 +56,19 @@ theorem hundred_mul_chainLength_le_sourceRank {x m r : ℕ} (hx : 4 ≤ x)
     _ ≤ r := hr
   omega
 
+/-- If the chain length is at most `x` and the target rank is between `x ^ 5` and
+`3 * x ^ 5`, the source rank lies between `x ^ 3` and `x ^ 6` for `x ≥ 4`. -/
+theorem sourceRank_mem_Icc {x m r : ℕ} (hx : 4 ≤ x) (hm : m ≤ x)
+    (hr₁ : x ^ 5 ≤ r) (hr₂ : r ≤ 3 * x ^ 5) : r + 1 - m ∈ Set.Icc (x ^ 3) (x ^ 6) := by
+  refine ⟨?_, ?_⟩
+  · have hx₂ : 2 ≤ x ^ 2 := (by omega : 2 ≤ x).trans (Nat.le_self_pow (by decide) x)
+    have hlo : x ^ 3 + x ≤ x ^ 5 := by
+      nlinarith only [Nat.mul_le_mul_right (x ^ 3) hx₂, Nat.le_self_pow (n := 3) (by decide) x]
+    omega
+  · have hhi : 4 * x ^ 5 ≤ x ^ 6 := by nlinarith only [Nat.mul_le_mul_right (x ^ 5) hx]
+    have hx₅ : 1 ≤ x ^ 5 := one_le_pow₀ (by omega : 1 ≤ x)
+    omega
+
 /-- The dyadic chain length and ternary target rank give an even initial rank. -/
 theorem even_sourceRank_of_pow {e j : ℕ} (he : e ≠ 0) :
     Even ((3 : ℕ) ^ j + 1 - 2 ^ e) :=

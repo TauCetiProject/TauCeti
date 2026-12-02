@@ -34,12 +34,8 @@ variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
 theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ x := by
   have hx := D.three_pow_eight_le_cutoff
   have hx₄ : 4 ≤ x := by omega
-  have h₄ : (4 : ℝ) ≤ x := by exact_mod_cast hx₄
-  have h : (2 : ℝ) ^ D.e ≤ x := D.length_mem.2.trans (by
-    apply le_of_pow_le_pow_left₀ two_ne_zero (Nat.cast_nonneg x)
-    rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]
-    nlinarith only [mul_le_mul_of_nonneg_right h₄ (Nat.cast_nonneg x)])
-  exact_mod_cast h
+  apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
+  exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
 /-- The uniform row allowance, the square of the half-gap, costs at most `b` in total
 at any stage up to and including the last stage of the definite chain. -/

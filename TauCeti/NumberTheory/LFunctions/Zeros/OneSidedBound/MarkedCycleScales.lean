@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CycleBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
 /-!
@@ -47,13 +48,8 @@ theorem frobenius_cycle_degree_bounds (D : AdmissibleData P vacuumBound x) {p j 
     ((n : ℝ) * k * log ((p : ℝ) ^ (j * n)) / (1 / ((m : ℝ) ^ 2 * f))) ^ 5 *
       ((p : ℝ) ^ j) ^ (3 * Nat.clog p m) ≤ x * D.b := by
   intro m k f
-  have hm : (x : ℝ) ≤ (m : ℝ) ^ 2 := by
-    simpa only [m, Nat.cast_pow, Nat.cast_ofNat, sq_sqrt (Nat.cast_nonneg x)] using
-      pow_le_pow_left₀ (sqrt_nonneg (x : ℝ)) D.length_mem.1 2
-  have htwo : (2 : ℝ) ^ 2 = 4 := by norm_num
-  have hm' : (m : ℝ) ^ 2 ≤ 4 * (x : ℝ) := by
-    simpa only [m, Nat.cast_pow, Nat.cast_ofNat, mul_pow, sq_sqrt (Nat.cast_nonneg x), htwo]
-      using pow_le_pow_left₀ (by positivity) D.length_mem.2 2
+  have hm : (x : ℝ) ≤ (m : ℝ) ^ 2 := by exact_mod_cast D.chainLength_sq_mem.1
+  have hm' : (m : ℝ) ^ 2 ≤ 4 * (x : ℝ) := by exact_mod_cast D.chainLength_sq_mem.2
   have hx₄ : 4 ≤ x := (by decide : (4 : ℕ) ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
   have hlog : 1 ≤ log (D.b : ℝ) := (by norm_num : (1 : ℝ) ≤ 64).trans D.sixty_four_le_log_b
   have hlarge : log (D.b : ℝ) ^ 8 ≤ x :=
@@ -61,30 +57,10 @@ theorem frobenius_cycle_degree_bounds (D : AdmissibleData P vacuumBound x) {p j 
   have hcut : (x : ℝ) ^ 235 ≤ D.x₁ := by
     exact_mod_cast (pow_le_pow_right₀ (by omega : 1 ≤ x) (by decide : 235 ≤ 10 ^ 6)).trans
       D.pow_x_le_x₁
-  have hkm : m ≤ x := D.chainLength_le_cutoff
-  have hk : x ^ 3 ≤ k := by
-    have hpow : x ^ 3 * x ≤ x ^ 5 := by
-      rw [← pow_succ]
-      exact pow_le_pow_right₀ (by omega) (by decide)
-    have hmul : x ^ 3 + x ≤ x ^ 3 * x := by
-      have h₁ : x ≤ x ^ 3 := Nat.le_self_pow (by decide) _
-      have h₂ : 2 * x ^ 3 ≤ x ^ 3 * x := by
-        rw [mul_comm 2]
-        exact Nat.mul_le_mul_left (x ^ 3) (by omega : 2 ≤ x)
-      omega
-    have hr := D.rank_mem.1
-    dsimp only [k]
-    omega
-  have hk' : k ≤ x ^ 6 := by
-    have hm₁ : 1 ≤ m := one_le_pow₀ (by decide : 1 ≤ (2 : ℕ))
-    have hr : (3 : ℕ) ^ D.e' ≤ 3 * x ^ 5 := D.rank_mem.2
-    have hx₆ : 3 * x ^ 5 ≤ x ^ 6 := by
-      rw [pow_succ' x 5]
-      exact Nat.mul_le_mul_right _ (by omega)
-    dsimp only [k]
-    omega
+  have hk : k ∈ Set.Icc (x ^ 3) (x ^ 6) :=
+    sourceRank_mem_Icc hx₄ D.chainLength_le_cutoff D.rank_mem.1 D.rank_mem.2
   exact OneSidedBound.frobenius_cycle_degree_bounds hcut (by exact_mod_cast D.b_pos)
-    D.log_x₁_pow_le hlarge hm hm' (by exact_mod_cast hk) (by exact_mod_cast hk')
+    D.log_x₁_pow_le hlarge hm hm' (by exact_mod_cast hk.1) (by exact_mod_cast hk.2)
     D.host_place_count_le hn hp
     (by exact_mod_cast hp₁) hj hlen
 

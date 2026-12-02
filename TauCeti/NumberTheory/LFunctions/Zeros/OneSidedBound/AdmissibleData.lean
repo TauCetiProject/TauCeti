@@ -151,6 +151,15 @@ theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 �
     _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
 
+/-- The square of the dyadic chain length lies between the short cutoff and four times it. -/
+theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
+    ((2 : ℕ) ^ D.e) ^ 2 ∈ Icc x (4 * x) := by
+  refine ⟨?_, ?_⟩
+  · exact_mod_cast (sqrt_le_iff.mp D.length_mem.1).2
+  · have h := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
+    rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
+    exact_mod_cast h
+
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
     (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
