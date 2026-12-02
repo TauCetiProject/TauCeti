@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.EMetricSpace.Weak
+import TauCeti.Topology.MetricSpace.Gluing.Approximate
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
@@ -226,6 +228,18 @@ theorem le_edist_add_add_edist (hf : IsMetricCoupling f) (x x' : X) (y y' : Y) :
     _ ≤ edist x x' + (f x' y' + edist y' y) := by gcongr; exact hf.le_add_edist_right x' y y'
     _ = edist x x' + f x' y' + edist y' y := (add_assoc _ _ _).symm
 
+/-- Changing both endpoints of a distance changes it by at most their two cross distances. -/
+theorem edist_edist_le_add (hf : IsMetricCoupling f)
+    (x x' : X) (y y' : Y) : edist (edist x x') (edist y y') ≤ f x y + f x' y' := by
+  rw [ENNReal.edist_le_iff_le_add_right]
+  constructor
+  · have h := (hf.edist_left_le x x' y).trans
+      (add_le_add_right (hf.le_add_edist_right x' y y') _)
+    simpa [edist_comm y' y, add_comm, add_left_comm, add_assoc] using h
+  · have h := (hf.edist_right_le x y y').trans
+      (add_le_add_right (hf.le_edist_add_left x x' y') _)
+    simpa [add_comm, add_left_comm, add_assoc] using h
+
 /-- A metric coupling with one finite cross distance has finite cross distances throughout the
 finite-distance components of the two points. In particular, on ordinary pseudometric spaces a
 metric coupling is either finite everywhere or identically `∞`. -/
@@ -296,5 +310,28 @@ theorem comp (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
       _ = f x y + g y z + (f x y' + g y' z') := by ring
 
 end IsMetricCoupling
+
+/-- Bounded discrepancies on a relation give a metric coupling with the prescribed
+cross distance on every related pair. This includes the empty relation. -/
+theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
+    [MetricSpace A] [MetricSpace B] (C : Set (A × B)) {r : ℝ} (hr : 0 < r)
+    (h : ∀ u v : C, |dist u.val.1 v.val.1 - dist u.val.2 v.val.2| ≤ 2 * r) :
+    ∃ f : A → B → ℝ≥0∞, IsMetricCoupling f ∧ ∀ u : C, f u.val.1 u.val.2 = ENNReal.ofReal r := by
+  cases isEmpty_or_nonempty C with
+  | inl he => exact ⟨_, isMetricCoupling_top, fun u ↦ isEmptyElim u⟩
+  | inr hn =>
+    obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_distortion_le
+      (fun u : C ↦ u.val.1) (fun u : C ↦ u.val.2) hr h
+    let _ := m
+    obtain ⟨hl, hr', he⟩ := hm
+    exact ⟨_, IsMetricCoupling.of_isometry hl hr', fun u ↦ by
+      simp only [edist_dist, he u]⟩
+
+/-- Real and extended distance kernels have the same pairwise discrepancy. -/
+theorem edist_edist_edist_eq_edist_dist {A B : Type*} [PseudoMetricSpace A] [PseudoMetricSpace B]
+    (x x' : A) (y y' : B) : edist (edist x x') (edist y y') =
+      edist (dist x x') (dist y y') := by
+  rw [← coe_nnreal_ennreal_nndist x x', ← coe_nnreal_ennreal_nndist y y', ENNReal.edist_coe]
+  simpa only [coe_nndist] using (NNReal.isometry_coe (nndist x x') (nndist y y')).symm
 
 end TauCeti
