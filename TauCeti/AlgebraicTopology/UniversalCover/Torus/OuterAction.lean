@@ -57,11 +57,11 @@ path `δ` from `(1, 1)` to its image, the automorphism of `π₁(S¹ × S¹, (1,
 theorem torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath (A : GL (Fin 2) ℤ)
     (δ : Path ((1 : Circle), (1 : Circle)) (A.torusHomeomorph (1, 1)))
     (g : FundamentalGroup (Circle × Circle) (1, 1)) :
-    torusFundamentalGroupMulEquiv (A.torusHomeomorph.homeomorphMulAutOfPath δ g) =
-      (ofAdd (A 0 0 * toAdd (torusFundamentalGroupMulEquiv g).1 +
-          A 0 1 * toAdd (torusFundamentalGroupMulEquiv g).2),
-        ofAdd (A 1 0 * toAdd (torusFundamentalGroupMulEquiv g).1 +
-          A 1 1 * toAdd (torusFundamentalGroupMulEquiv g).2)) := by
+    torusFundamentalGroupMulEquiv (1, 1) (A.torusHomeomorph.homeomorphMulAutOfPath δ g) =
+      (ofAdd (A 0 0 * toAdd (torusFundamentalGroupMulEquiv (1, 1) g).1 +
+          A 0 1 * toAdd (torusFundamentalGroupMulEquiv (1, 1) g).2),
+        ofAdd (A 1 0 * toAdd (torusFundamentalGroupMulEquiv (1, 1) g).1 +
+          A 1 1 * toAdd (torusFundamentalGroupMulEquiv (1, 1) g).2)) := by
   obtain ⟨γ, rfl⟩ : ∃ γ : Path ((1 : Circle), (1 : Circle)) (1, 1),
       fromPath (Path.Homotopic.Quotient.mk γ) = g := ⟨_, fromPath_mk_out g⟩
   rw [Homeomorph.homeomorphMulAutOfPath_fromPath, torusFundamentalGroupMulEquiv_fromPath,
@@ -98,8 +98,8 @@ theorem homeomorphOuterAction_torusHomeomorph_injective :
     rwa [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, OuterAut.mulEquivOfIsMulCommutative_mk,
       OuterAut.mulEquivOfIsMulCommutative_mk] at this
   -- evaluate on the two generators `(1, 0)` and `(0, 1)` to read off the columns
-  have hcol (p q : ℤ) := congrArg torusFundamentalGroupMulEquiv
-    (DFunLike.congr_fun h (torusFundamentalGroupMulEquiv.symm (ofAdd p, ofAdd q)))
+  have hcol (p q : ℤ) := congrArg (torusFundamentalGroupMulEquiv (1, 1))
+    (DFunLike.congr_fun h ((torusFundamentalGroupMulEquiv (1, 1)).symm (ofAdd p, ofAdd q)))
   simp only [torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath, MulEquiv.apply_symm_apply,
     toAdd_ofAdd, Prod.mk.injEq, EmbeddingLike.apply_eq_iff_eq] at hcol
   have h₁ := hcol 1 0
@@ -123,12 +123,13 @@ theorem torusHomeomorph_toGL_T_apply (q : Circle × Circle) :
 `π₁(S¹ × S¹) ≅ ℤ²` to `(1, 1)` and fixes `(0, 1)`. -/
 theorem torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath_shear
     (δ : Path ((1 : Circle), (1 : Circle)) ((toGL ModularGroup.tPrime).torusHomeomorph (1, 1))) :
-    torusFundamentalGroupMulEquiv
+    torusFundamentalGroupMulEquiv (1, 1)
         ((toGL ModularGroup.tPrime).torusHomeomorph.homeomorphMulAutOfPath δ
-          (torusFundamentalGroupMulEquiv.symm (ofAdd 1, ofAdd 0))) = (ofAdd 1, ofAdd 1) ∧
-      torusFundamentalGroupMulEquiv
+          ((torusFundamentalGroupMulEquiv (1, 1)).symm (ofAdd 1, ofAdd 0))) = (ofAdd 1, ofAdd 1) ∧
+      torusFundamentalGroupMulEquiv (1, 1)
         ((toGL ModularGroup.tPrime).torusHomeomorph.homeomorphMulAutOfPath δ
-          (torusFundamentalGroupMulEquiv.symm (ofAdd 0, ofAdd 1))) = (ofAdd 0, ofAdd 1) := by
+          ((torusFundamentalGroupMulEquiv (1, 1)).symm (ofAdd 0, ofAdd 1))) =
+        (ofAdd 0, ofAdd 1) := by
   refine ⟨?_, ?_⟩ <;> rw [torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath] <;>
     simp
 

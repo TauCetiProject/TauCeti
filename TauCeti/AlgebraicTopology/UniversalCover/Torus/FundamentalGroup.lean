@@ -18,7 +18,7 @@ Combining the product formula for fundamental groups
 gives the fundamental group of a torus. For a finite product of circles this is the free
 abelian group `(Multiplicative ℤ)ᵏ`; in particular the standard two-torus
 `AddCircle p × AddCircle q` has fundamental group `Multiplicative ℤ × Multiplicative ℤ`.
-For the torus `S¹ × S¹` of unit complex numbers, based at `(1, 1)`, the same identification is
+For the torus `S¹ × S¹` of unit complex numbers, at any base point, the same identification is
 given by the degrees of the two coordinate loops (`TauCeti.torusFundamentalGroupMulEquiv`).
 
 ## Main declarations
@@ -31,7 +31,7 @@ given by the degrees of the two coordinate loops (`TauCeti.torusFundamentalGroup
   `AddCircle.piFundamentalGroupMulEquivZero`: the basepoint-`0` specialisations.
 * `AddCircle.piFundamentalGroupMulEquivZero_torusLoop`: the straight loop `TauCeti.torusLoop p n`
   winding `n i` times around the `i`-th circle is sent to `n`.
-* `TauCeti.torusFundamentalGroupMulEquiv`: `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ`, and
+* `TauCeti.torusFundamentalGroupMulEquiv`: `π₁(S¹ × S¹, x) ≃* ℤ × ℤ`, and
   `TauCeti.torusFundamentalGroupMulEquiv_fromPath`: a loop goes to the degrees of its
   coordinate loops.
 -/
@@ -198,16 +198,17 @@ open FundamentalGroup Multiplicative
 
 namespace TauCeti
 
-/-- **The fundamental group of the torus** `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ` (written
-multiplicatively): a loop goes to the degrees of its two coordinate loops. -/
-def torusFundamentalGroupMulEquiv :
-    FundamentalGroup (Circle × Circle) (1, 1) ≃* Multiplicative ℤ × Multiplicative ℤ :=
-  (prodMulEquiv (1 : Circle) (1 : Circle)).trans
-    ((Circle.fundamentalGroupMulEquiv 1).prodCongr (Circle.fundamentalGroupMulEquiv 1))
+/-- **The fundamental group of the torus** `π₁(S¹ × S¹, x) ≃* ℤ × ℤ` (written
+multiplicatively), at any base point `x`: a loop goes to the degrees of its two coordinate
+loops. -/
+def torusFundamentalGroupMulEquiv (x : Circle × Circle) :
+    FundamentalGroup (Circle × Circle) x ≃* Multiplicative ℤ × Multiplicative ℤ :=
+  (prodMulEquiv x.1 x.2).trans
+    ((Circle.fundamentalGroupMulEquiv x.1).prodCongr (Circle.fundamentalGroupMulEquiv x.2))
 
 /-- The class of a loop goes to the degrees of its coordinate loops. -/
-theorem torusFundamentalGroupMulEquiv_fromPath (γ : Path ((1 : Circle), (1 : Circle)) (1, 1)) :
-    torusFundamentalGroupMulEquiv (fromPath (Path.Homotopic.Quotient.mk γ)) =
+theorem torusFundamentalGroupMulEquiv_fromPath {x : Circle × Circle} (γ : Path x x) :
+    torusFundamentalGroupMulEquiv x (fromPath (Path.Homotopic.Quotient.mk γ)) =
       (ofAdd (Circle.degree (γ.map continuous_fst)),
         ofAdd (Circle.degree (γ.map continuous_snd))) := by
   rw [torusFundamentalGroupMulEquiv, MulEquiv.trans_apply, prodMulEquiv_apply,
