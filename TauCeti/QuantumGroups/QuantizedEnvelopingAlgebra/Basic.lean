@@ -86,6 +86,12 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
       (quantumDividedPower (q ^ D.symmetrizer i) (x i) r * x j *
         quantumDividedPower (q ^ D.symmetrizer i) (x i) (D.serreLength i j - r)) := (rfl)
 
+/-- The quantum Serre combination `serreSum D q x i j` depends only on `x i` and `x j`. -/
+theorem serreSum_congr {A : Type*} [Semiring A] [Algebra K A] (D : CartanDatum ι X Y) (q : K)
+    {x y : ι → A} {i j : ι} (hi : x i = y i) (hj : x j = y j) :
+    serreSum D q x i j = serreSum D q y i j := by
+  simp [serreSum_def, hi, hj]
+
 @[simp] theorem map_serreSum {A B F : Type*} [Semiring A] [Algebra K A] [Semiring B] [Algebra K B]
     [FunLike F A B] [AlgHomClass F K A B] (φ : F)
     (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :

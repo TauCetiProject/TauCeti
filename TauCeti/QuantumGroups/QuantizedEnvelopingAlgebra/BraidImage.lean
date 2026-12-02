@@ -318,11 +318,6 @@ theorem braidImage_commutator_ne (i : ι) {j l : ι} (hjl : j ≠ l)
 
 /-! ### The quantum Serre relations at the node `i` -/
 
-omit [DecidableEq ι] in
-private theorem serreSum_congr {A : Type*} [Ring A] [Algebra K A] {x y : ι → A} {i j : ι}
-    (hi : x i = y i) (hj : x j = y j) : serreSum D q x i j = serreSum D q y i j := by
-  simp [serreSum_def, hi, hj]
-
 /-- `Tᵢ` respects the quantum Serre relation for the pair `(i, j)` among the `Eₗ`. -/
 theorem serreSum_braidImage_e {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
@@ -330,7 +325,7 @@ theorem serreSum_braidImage_e {i j : ι} (hij : i ≠ j)
   have hm := D.serreLength_eq_toNat_add_one hij
   have h := sum_fK_adStringE_eq_zero (D := D) (q := q) hij (D.natCast_toNat_neg_cartan hij)
     (by rwa [← hm])
-  rw [serreSum_congr (y := fun l => (if l = i then (-1 : K) else 1) •
+  rw [serreSum_congr D q (y := fun l => (if l = i then (-1 : K) else 1) •
       (if l = i then f D q i * simpleK D q i else adStringE D q i j (-D.cartan i j).toNat))
     (by simp) (by simp [Ne.symm hij, braidImage_e_of_ne D q hij]), serreSum_smul, serreSum_def]
   simp only [↓reduceIte, Ne.symm hij, hm]
@@ -342,7 +337,7 @@ theorem serreSum_braidImage_f {i j : ι} (hij : i ≠ j)
     serreSum D q (fun l => braidImage D q i (.f l)) i j = 0 := by
   have h := congrArg (chevalleyInvolution D q) (serreSum_braidImage_e (D := D) (q := q) hij hfac)
   rw [map_serreSum, map_zero] at h
-  rw [serreSum_congr (y := fun l => (if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
+  rw [serreSum_congr D q (y := fun l => (if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
       (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat) •
         chevalleyInvolution D q (braidImage D q i (.e l))) ?_ ?_, serreSum_smul, h, smul_zero]
   · simp only [braidImage_f_self, braidImage_e_self, ↓reduceIte, map_neg, map_mul,

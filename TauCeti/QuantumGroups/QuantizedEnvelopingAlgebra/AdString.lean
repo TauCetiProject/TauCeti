@@ -564,8 +564,7 @@ private theorem adStringE_comm_f_eq {i j : ι} (hij : i ≠ j) (r : ℕ)
         (e D q i * x - c • (x * e D q i)) * f D q j - f D q j * (e D q i * x - c • (x * e D q i)) =
           e D q i * (x * f D q j - f D q j * x) - c • ((x * f D q j - f D q j * x) * e D q i) :=
       fun c x => by
-        simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, smul_sub, mul_assoc, hEF]
-        rw [← mul_assoc (f D q j) (e D q i), ← hEF, mul_assoc]; abel
+        simpa [sub_eq_zero.mpr hEF] using commutator_twisted_comm c (e D q i) (f D q j) x
     rw [hcomm, ih hr', mul_smul_comm, smul_mul_assoc, prod_range_succ]
     linear_combination (norm := module)
       ((∏ t ∈ range r, quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - t)) *
@@ -642,11 +641,16 @@ private theorem adStringE_succ_mul_fK_sub {i j : ι} (hij : i ≠ j) {n k : ℕ}
           ((f D q i * simpleK D q i) * adStringE D q i j (k + 1)) =
       -quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) - k) • adStringE D q i j k := by
   have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hk
-  have hlow := adStringE_succ_mul_f_sub hij k hk
-  rw [mul_assoc (f D q i), simpleK_mul_adStringE, mul_smul_comm, smul_smul, ← zpow_add₀ hq,
-    show D.cartan i j + 2 * ((n : ℤ) - k - 1) + (D.cartan i j + 2 * ((k + 1 : ℕ) : ℤ)) = 0 by
-      push_cast; omega, zpow_zero, one_smul, ← mul_assoc, ← mul_assoc, ← sub_mul, hlow,
-    smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK, mul_one, hn]
+  have hlow := congrArg (· * simpleK D q i) (adStringE_succ_mul_f_sub hij k hk)
+  have hexp : (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((n : ℤ) - k - 1)) *
+      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((k + 1 : ℕ) : ℤ)) = 1 := by
+    rw [← zpow_add₀ hq, ← zpow_zero (q ^ D.symmetrizer i)]; congr 1; push_cast; omega
+  simp only [sub_mul, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK, mul_one] at hlow
+  rw [mul_assoc (f D q i), simpleK_mul_adStringE, mul_smul_comm, hn]
+  rw [hn] at hexp
+  simp only [← mul_assoc] at hlow ⊢
+  linear_combination (norm := module) hlow +
+    (-hexp) • (f D q i * adStringE D q i j (k + 1) * simpleK D q i)
 
 /-- The quantum Serre combination of `Fᵢ Kᵢ` (in the role of `Eᵢ`) with the top raising string
 `xₙ`, `n = -aᵢⱼ` (in the role of `Eⱼ`), vanishes. -/
