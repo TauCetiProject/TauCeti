@@ -181,7 +181,7 @@ theorem rationalDifferentialStalk_symm_apply (x : X) (η : Ω[X.presheaf.stalk x
       KaehlerDifferential.map R R (X.presheaf.stalk x) X.functionField := by
     apply LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation R _)
     intro a
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, KaehlerDifferential.map_D] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, KaehlerDifferential.map_D] using
       rationalDifferentialStalk_symm_D R x a
   exact DFunLike.congr_fun h η
 

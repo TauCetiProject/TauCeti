@@ -379,11 +379,11 @@ theorem isQuasiIso_changeBasepointPullbackHom (h : Nonempty (MoorePathBetween B'
     (fun x ↦ ?_) (fun x ↦ ?_) hiN hrN (fun x ↦ ?_) hKN
     (tensorPathChainAct_changeBasepointPullbackHom δ)
     (changeBasepointPullbackHom_tensorPathChainPoint δ)
-  · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← differential_tensorPathChainAct, restrictScalarsEquiv_differential]
-  · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       differential_tensorPathChainPoint, restrictScalarsEquiv_symm_differential]
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     exact tensorPathChainPoint_tensorPathChainAct δ x
 
 end DGLocalSystem

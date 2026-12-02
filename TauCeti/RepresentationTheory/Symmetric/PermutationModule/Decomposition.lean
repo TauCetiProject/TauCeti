@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.YoungRule
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 

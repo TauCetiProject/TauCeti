@@ -235,7 +235,7 @@ private theorem lift_detLinePiMultilinear (h : ∀ i, Even (finrank K (U i))) (e
     PiTensorProduct.lift (detLinePiMultilinear K U h) = (detLinePiOrderedEquiv K U e).toLinearMap :=
   PiTensorProduct.ext <| MultilinearMap.ext fun x ↦ Subtype.ext <| by
     simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.lift.tprod,
-      LinearEquiv.coe_coe, coe_detLinePiOrderedEquiv_tprod, detLinePiMultilinear,
+      LinearEquiv.coe_toLinearMap, coe_detLinePiOrderedEquiv_tprod, detLinePiMultilinear,
       MultilinearMap.codRestrict_apply_coe, MultilinearMap.compLinearMap_apply,
       MultilinearMap.mkPiAlgebra_apply, ← e.prod_comp, ← List.prod_ofFn, AlgHom.toLinearMap_apply,
       map_list_prod, List.map_ofFn, Function.comp_def, Subalgebra.coe_val, coe_detLineSingle_apply]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Data.Fin.Parity
 
@@ -560,3 +561,33 @@ public theorem sumHeight_lt_of_fromBlocks [Fintype X] [Zero A] {D : Matrix X X A
 end SumHeight
 
 end TauCeti
+
+namespace Matrix
+
+variable {R a b m n : Type*} [AddCommMonoid R] [Mul R] [Fintype m]
+
+/-- The first rows of a product are the product of the first rows with the right factor. -/
+public theorem toRows₁_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₁ = A.toRows₁ * B := by
+  ext i j
+  simp only [toRows₁, of_apply, Matrix.mul_apply]
+
+/-- The last rows of a product are the product of the last rows with the right factor. -/
+public theorem toRows₂_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₂ = A.toRows₂ * B := by
+  ext i j
+  simp only [toRows₂, of_apply, Matrix.mul_apply]
+
+/-- The first columns of a product are the left factor times the first columns. -/
+public theorem toCols₁_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₁ = A * B.toCols₁ := by
+  ext i j
+  simp only [toCols₁, of_apply, Matrix.mul_apply]
+
+/-- The last columns of a product are the left factor times the last columns. -/
+public theorem toCols₂_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₂ = A * B.toCols₂ := by
+  ext i j
+  simp only [toCols₂, of_apply, Matrix.mul_apply]
+
+end Matrix

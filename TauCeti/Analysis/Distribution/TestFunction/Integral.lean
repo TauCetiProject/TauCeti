@@ -165,14 +165,15 @@ variable [MeasurableSpace E]
 is finite on compact sets is at most the measure of `K` times the sup norm. -/
 theorem norm_integral_le_measureReal_mul_norm (φ : 𝓓(Ω, F)) {K : Set E} (hK : IsCompact K)
     (hKΩ : K ⊆ Ω) (hφ : tsupport φ ⊆ K) (ν : Measure Ω) [IsFiniteMeasureOnCompacts ν] :
-    ‖∫ x, φ x ∂ν‖ ≤ ν.real (((↑) : Ω → E) ⁻¹' K) * ‖(φ : E →ᵇ F)‖ := by
+    ‖∫ x, φ x ∂ν‖ ≤ ν.real (((↑) : Ω → E) ⁻¹' K) * ‖φ.toBoundedContinuousFunction‖ := by
   have hK' : IsCompact (((↑) : Ω → E) ⁻¹' K) :=
     Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK (by simpa using hKΩ)
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ((↑) : Ω → E) ⁻¹' K)
     (f := fun x : Ω => φ x) fun x hx => image_eq_zero_of_notMem_tsupport fun h => hx (hφ h),
     mul_comm]
   exact norm_setIntegral_le_of_norm_le_const hK'.measure_lt_top fun x _ => by
-    simpa using (φ : E →ᵇ F).norm_coe_le_norm x
+    simpa [TestFunction.coe_toBoundedContinuousFunction] using
+      φ.toBoundedContinuousFunction.norm_coe_le_norm x
 
 /-- A test function on `Ω` is integrable against every measure on the subspace `Ω` that is finite
 on compact sets. -/

@@ -318,7 +318,7 @@ private theorem timeDependentFlow_of_eventuallyEq_stripMoserVectorField {r : ℕ
   have hψ₀ : timeDependentFlow Y hS 0 0 = id := funext fun q ↦ timeDependentFlow_self Y hS 0 q
   have hb := congrArg (fun F ↦ F (Module.Basis.finTwoProd ℝ)) h
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis,
-    ContinuousAlternatingMap.smul_apply, hψ₀, fderiv_id, smul_eq_mul] at hb
+    _root_.smul_apply, hψ₀, fderiv_id, smul_eq_mul] at hb
   rw [Prod.realPlaneDx_wedge_realPlaneDy_finTwoProd,
     Prod.realPlaneDx_wedge_realPlaneDy_finTwoProd] at hb
   simpa [mul_comm] using hb

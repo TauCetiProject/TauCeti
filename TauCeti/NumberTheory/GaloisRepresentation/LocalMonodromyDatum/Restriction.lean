@@ -274,8 +274,8 @@ theorem exists_continuousMulEquiv_zHat {k₀ : K}
     simp only [hψk] at hxy'
     have he' (z : zHat.{v}) : e (zHat.lift (D.frobClass ^ h.residueIndex) z) =
         zHat.lift (zHat.gen ^ h.residueIndex) z := by
-      rw [← ContinuousMonoidHom.coe_coe e, zHat.map_lift, ContinuousMonoidHom.coe_coe, map_pow,
-        he]
+      rw [← ContinuousMonoidHom.coe_ofClass e, zHat.map_lift, ContinuousMonoidHom.coe_ofClass,
+        map_pow, he]
     rw [he', he'] at hxy'
     exact zHat.lift_gen_pow_injective h.residueIndex_pos.ne' hxy'
   -- Surjectivity: the open residue image is the closure of its intersection with the dense
@@ -460,7 +460,7 @@ namespace IsIso
 /-- An isomorphism of local monodromy data carries admissible homomorphisms to admissible
 homomorphisms. -/
 theorem isAdmissible_comp (hα : IsIso D D' α c) (h : D.IsAdmissible φ) :
-    D'.IsAdmissible ((α : H →ₜ* H').comp φ) where
+    D'.IsAdmissible ((ContinuousMonoidHom.ofClass α).comp φ) where
   isOpen_residueRange := isOpen_residueRange_iff.2
     ⟨h.residueIndex, h.residueIndex_pos.ne',
       let ⟨k, hk⟩ := h.exists_coe_eq_frobClass_pow
@@ -488,7 +488,7 @@ theorem residueIndex_isAdmissible_comp (hα : IsIso D D' α c) (h : D.IsAdmissib
 identity of `H₁` is an isomorphism from `D|_{H₁}` to the restriction of `D'` along `α ∘ ι`. -/
 theorem comap [IsTopologicalGroup K] [T2Space K] [TotallyDisconnectedSpace K]
     (hα : IsIso D D' α c) (h : D.IsAdmissible φ) :
-    IsIso (D.comap φ h) (D'.comap ((α : H →ₜ* H').comp φ) (hα.isAdmissible_comp h))
+    IsIso (D.comap φ h) (D'.comap ((ContinuousMonoidHom.ofClass α).comp φ) (hα.isAdmissible_comp h))
       (ContinuousMulEquiv.refl K) c where
   map_mem_inertia_iff k := hα.map_mem_inertia_iff (φ k)
   map_mem_frobenius_iff k := by
