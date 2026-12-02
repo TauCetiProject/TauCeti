@@ -42,6 +42,10 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEndChart_comp_le`). If `v`
   solves it only on `S × [0, 1]`, the bound holds at the heights `s` with `s - 2R ∈ S`
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEndChart_comp_le_of_eqOn`).
+* **Off the neck the pre-gluing error vanishes.** If `u ∘ φ` solves the cylindrical Floer
+  equation beyond a height `T₀` and `v` solves it everywhere, then for `R ≥ 1` the Floer operator
+  of the pre-glued map read in `φ` vanishes beyond `T₀` off the neck `R - 1 ≤ s ≤ R + 1`
+  (`TauCeti.SymplecticForm.floerOperator_preglueEndChart_comp_eq_zero`).
 
 ## Main definitions
 
@@ -247,6 +251,37 @@ theorem exists_eventually_norm_floerOperator_preglueEndChart_comp_le (ω : Sympl
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEndChart_comp_le_of_eqOn hφ
     hH hJ hx hxper hκ hud hu hdu huF hvd hv hdv hvper fun z hz ↦ hvF z hz
   exact ⟨C', hC'.mono fun R hR z hz ↦ hR z hz (mem_univ _)⟩
+
+/-- **The pre-gluing error vanishes off the neck.** For `R ≥ 1`, beyond the height `T₀` where
+`u ∘ ψ` solves the Floer equation of the end data, the Floer operator of the end data along the
+pre-glued map read in `ψ` vanishes off the neck `R - 1 ≤ ζ.1 ≤ R + 1`. -/
+theorem floerOperator_preglueEndChart_comp_eq_zero (ω : SymplecticForm V)
+    {ψ e : ℝ × ℝ → ℝ × ℝ} (hψe : IsEndChart ψ e) {H : ℝ → V → ℝ}
+    {Je : ℝ → V → AlmostComplexStructure V} {T₀ R : ℝ} (hR : 1 ≤ R) {x : ℝ → V}
+    {u v : ℝ × ℝ → V} (hxp : Periodic x 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (huF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ω.floerOperator
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) (u ∘ ψ) ζ = 0)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (hN : ζ.1 ∉ Icc (R - 1) (R + 1)) :
+    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEndChart ψ e x u v R ∘ ψ) ζ = 0 := by
+  -- In the chart the pre-glued map is the translated pre-glued cylinder.
+  have h : ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEndChart ψ e x u v R ∘ ψ) ζ =
+      ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x (u ∘ ψ) v R) (ζ - (R, 0)) := by
+    rw [preglueEndChart_comp_chart hψe hxp hvp hR]
+    exact ω.floerOperator_comp_sub (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H _ R ζ
+  have e : (ζ - (R, 0)).1 = ζ.1 - R := by simp
+  rw [h]
+  refine ω.floerOperator_preglue_eq_zero (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+    H x R (fun _ ↦ ?_) (fun _ ↦ hvF _) fun h ↦ ?_
+  · rw [sub_add_cancel]
+    exact huF ζ hζ
+  · rw [e] at h
+    exact hN ⟨by linarith [h.1], by linarith [h.2]⟩
 
 end SymplecticForm
 
