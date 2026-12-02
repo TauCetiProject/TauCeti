@@ -713,6 +713,12 @@ theorem boxMorphism_apply (p : Y × X) (q : Y' × X) :
       ∑ᶠ k, PiTensorProduct.lift (H.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
   rw [boxMorphism_eq_boxMatrix, boxMatrix_apply]
 
+/-- Moving a homotopy along equalities of its endpoints does not change `H ⊠ N`. -/
+@[simp]
+theorem boxMorphism_cast {f' g' : TypeDAHom P P'} (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).boxMorphism N = H.boxMorphism N :=
+  (rfl)
+
 /-- The coefficients of `H ⊠ N` lie in the summand of the idempotent of their source on the
 left. -/
 theorem idem_mul_boxMorphism (p : Y × X) (q : Y' × X) :
