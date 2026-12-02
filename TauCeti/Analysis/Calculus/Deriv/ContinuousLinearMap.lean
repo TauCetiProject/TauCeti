@@ -53,7 +53,7 @@ theorem ContinuousLinearEquiv.comp_deriv {𝕜 G G' : Type*} [NontriviallyNormed
 
 /-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
 spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
-theorem ContinuousLinearMap.hasDerivAt_comp {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
     {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
     HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by

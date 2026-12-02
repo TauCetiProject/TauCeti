@@ -171,7 +171,7 @@ theorem eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq {E : Type*} [SeminormedA
       ∃ c : ℝ, HasDerivAt (fun r ↦ φ (g r)) c s ∧ |c| ≤ b_deriv s := by
     intro s hs
     obtain ⟨c, hc, hcb⟩ := hderiv s hs
-    refine ⟨φ c, φ.hasDerivAt_comp hc, ?_⟩
+    refine ⟨φ c, φ.comp_hasDerivAt hc, ?_⟩
     exact ((Real.norm_eq_abs _).symm.trans_le (φ.le_opNorm c)).trans (by simpa [hφ_norm] using hcb)
   have : 0 < b - a := sub_pos.mpr hab
   calc ‖g t‖ₑ ^ 2 = ‖φ (g t)‖ₑ ^ 2 := by simp [hφ_apply]
