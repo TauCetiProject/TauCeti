@@ -117,11 +117,9 @@ theorem rankPart_greenCuspidal_thetaChar_mul (T : MulChar K ℂ) (n : ℕ) (a : 
       have ha_pow : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 := by
         rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_sub_one_eq_one _ a.ne_zero,
           map_one]
-      have hgeom :
-          Nat.card k ^ m - 1 = (Nat.card k - 1) * ∑ i ∈ Finset.range m, Nat.card k ^ i := by
-        rw [mul_comm, geom_sum_mul_of_one_le (by omega)]
       have ha_pow_m : (algebraMap k K (a : k)) ^ (Nat.card k ^ m - 1) = 1 := by
-        rw [hgeom, pow_mul, ha_pow, one_pow]
+        obtain ⟨c, hc⟩ := Nat.sub_one_dvd_pow_sub_one (Nat.card k) m
+        rw [hc, pow_mul, ha_pow, one_pow]
       have hsplits : (f.charpoly.map (algebraMap k K)).Splits := by
         rw [Polynomial.splits_iff_card_roots, ← aroots_def, h_aroots,
           Polynomial.natDegree_map_eq_of_injective (algebraMap k K).injective,
@@ -150,7 +148,9 @@ theorem greenTau_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
   rw [greenTau_eq T hP hy, greenTau_eq T (hP.scaleRoots a.isUnit) hy_scaled, natDegree_scaleRoots,
     map_smul, T.rankPart_greenCuspidal_thetaChar_mul P.natDegree a χ hχ hy_pow]
 
-/-- Restricting `τ_{P.scaleRoots a}` to `GL_n(k)` multiplies `τ_P` pointwise by `χ ∘ det`. -/
+/-- For an irreducible polynomial `P ∈ k[X]` with `P.coeff 0 ≠ 0` and a root in `K`, a unit
+`a : kˣ`, and `χ : MulChar k ℂ` agreeing with `T.thetaChar (|k| - 1) (algebraMap k K a)` on `k`,
+the value of `τ_{P.scaleRoots a}` at `g ∈ GL_n(k)` is `χ (det g) * τ_P(g)`. -/
 theorem toClassFunction_greenTau_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
     (hχ : ∀ x : k,
       χ x = T.thetaChar (Nat.card k - 1) (algebraMap k K (a : k)) (algebraMap k K x))

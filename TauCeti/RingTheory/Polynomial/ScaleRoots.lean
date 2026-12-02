@@ -22,7 +22,7 @@ The derivative of `p.scaleRoots s` is `(derivative p).scaleRoots s` up to the fa
 This is how a separable polynomial over a valued field is given integral coefficients without
 losing separability. Over a commutative semiring without zero divisors, scaling the roots by a
 unit defines a multiplicative automorphism `Polynomial.scaleRootsMulEquiv` of `R[X]`, and hence
-preserves irreducibility (`Polynomial.Irreducible.scaleRoots`).
+preserves irreducibility (`Irreducible.scaleRoots`).
 -/
 
 public section
@@ -120,7 +120,7 @@ theorem scaleRootsMulEquiv_symm_apply [NoZeroDivisors R] (a : Rˣ) (p : R[X]) :
     (scaleRootsMulEquiv a).symm p = p.scaleRoots (a⁻¹ : Rˣ) := by rfl
 
 /-- **Scaling the roots by a unit preserves irreducibility.** -/
-theorem Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irreducible p)
+theorem _root_.Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irreducible p)
     {s : R} (hs : IsUnit s) : Irreducible (p.scaleRoots s) := by
   obtain ⟨a, rfl⟩ := hs
   exact hp.map (scaleRootsMulEquiv a)
