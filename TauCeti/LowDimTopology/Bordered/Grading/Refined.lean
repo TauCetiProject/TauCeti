@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.Grading.Generator
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # The refined gradings of domains and generators of a bordered Heegaard diagram
@@ -254,17 +255,6 @@ theorem refinedPeriodicGradings_eq_smul_refinedPeriodicGradings (x : H.Generator
   rw [refinedPeriodicGradings_def, refinedPeriodicGradings_def, smul_smul, ← map_mul,
     inv_mul_cancel_right]
 
-/-- Multiplying by `c` on the left and by `d` on the right carries the right coset relation of a
-subgroup `K` to that of its conjugate `c K c⁻¹`. -/
-private theorem rightRel_conj_smul_mul_mul_iff {G : Type*} [Group G] {K : Subgroup G}
-    {a b c d : G} :
-    QuotientGroup.rightRel (MulAut.conj c • K) (c * a * d) (c * b * d) ↔
-      QuotientGroup.rightRel K a b := by
-  rw [QuotientGroup.rightRel_apply, QuotientGroup.rightRel_apply,
-    show c * b * d * (c * a * d)⁻¹ = MulAut.conj c • (b * a⁻¹) by
-      rw [MulAut.smul_def, MulAut.conj_apply]; group,
-    Subgroup.smul_mem_pointwise_smul_iff]
-
 /-- **The refined relative grading is well defined.** Two domains from `x` to `y` with the same
 basepoint multiplicity have refined gradings in the same right coset of `P_ψ(x)`. -/
 theorem IsDomainBetween.rightRel_refinedDomainGrading {D' : Region → ℤ}
@@ -273,7 +263,7 @@ theorem IsDomainBetween.rightRel_refinedDomainGrading {D' : Region → ℤ}
     QuotientGroup.rightRel (H.refinedPeriodicGradings ψ χ x) (H.refinedDomainGrading ψ χ x y D)
       (H.refinedDomainGrading ψ χ x y D') := by
   rw [refinedPeriodicGradings_def, refinedDomainGrading_def, refinedDomainGrading_def]
-  exact rightRel_conj_smul_mul_mul_iff.2 (hD.rightRel_domainGrading χ hD' h₀)
+  exact QuotientGroup.rightRel_conj_smul_mul_mul_iff.2 (hD.rightRel_domainGrading χ hD' h₀)
 
 /-! ### The refined gradings of generators -/
 
@@ -329,7 +319,7 @@ theorem refinedGeneratorGrading_eq_mk_of_generatorGrading_eq_mk {x₀ : H.Genera
   rw [hD.refinedGeneratorGrading_eq hD₀]
   refine Quotient.sound ?_
   rw [refinedPeriodicGradings_def, refinedDomainGrading_def]
-  exact rightRel_conj_smul_mul_mul_iff.2 (Quotient.exact ha)
+  exact QuotientGroup.rightRel_conj_smul_mul_mul_iff.2 (Quotient.exact ha)
 
 variable (ψ) in
 /-- **Changing the grading refinement data on the refined gradings of generators.** If the
@@ -347,7 +337,7 @@ theorem refinedGeneratorGrading_eq_mk_of_refinedGeneratorGrading_eq_mk {x₀ : H
   refine Quotient.sound ?_
   rw [refinedPeriodicGradings_eq_smul_refinedPeriodicGradings ψ,
     H.refinedDomainGrading_eq_mul_refinedDomainGrading_mul_inv ψ ψ' χ]
-  exact rightRel_conj_smul_mul_mul_iff.2 (Quotient.exact ha)
+  exact QuotientGroup.rightRel_conj_smul_mul_mul_iff.2 (Quotient.exact ha)
 
 end BorderedHeegaardRegionSystem
 
