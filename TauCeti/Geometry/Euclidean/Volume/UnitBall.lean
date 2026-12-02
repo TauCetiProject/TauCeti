@@ -103,16 +103,14 @@ theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
   rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow,
     one_mul]
 
-/-- The real volume `κ_n` of the `n`-dimensional unit ball is `π ^ (n / 2) / Γ(n / 2 + 1)`.
-This holds for every natural number `n`. -/
-theorem unitBallVolume_toReal_eq (n : ℕ) :
-    (unitBallVolume n).toReal = Real.sqrt Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
-  simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
-    Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
-    (volume_real_unitBall (V := EuclideanSpace ℝ (Fin n)))
+/-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
+theorem factorial_mul_unitBallVolume_toReal_pos (n : ℕ) :
+    0 < (n.factorial : ℝ) * (unitBallVolume n).toReal :=
+  mul_pos (by positivity)
+    (ENNReal.toReal_pos (unitBallVolume_ne_zero n) (unitBallVolume_ne_top n))
 
-/-- The factorial-weighted unit ball volume `n! κ_n` equals
-`(2 √π)^n Γ((n + 1) / 2) / √π` for every natural number `n`, by the Gamma duplication formula.
+/-- The factorial-weighted unit ball volume `n! ω_n` equals
+`(2 √π)^n Γ((n + 1) / 2) / √π` for every natural number `n`.
 See Schneider–Weil, p. 171. -/
 theorem factorial_mul_unitBallVolume_toReal_eq (n : ℕ) :
     (n.factorial : ℝ) * (unitBallVolume n).toReal =
@@ -128,12 +126,12 @@ theorem factorial_mul_unitBallVolume_toReal_eq (n : ℕ) :
   have hgamma : Real.Gamma ((n : ℝ) / 2 + 1) ≠ 0 :=
     (Real.Gamma_pos_of_pos (by positivity)).ne'
   have hsqrt : Real.sqrt Real.pi ≠ 0 := by positivity
-  rw [mul_right_comm (n.factorial : ℝ), ← div_eq_mul_inv] at hdup
-  have hscaled :
-      Real.Gamma ((n + 1) / 2) * Real.Gamma (n / 2 + 1) * (2 : ℝ) ^ n =
-        n.factorial * Real.sqrt Real.pi := (eq_div_iff htwo).mp hdup
-  rw [unitBallVolume_toReal_eq, mul_pow, ← mul_div_assoc, div_eq_div_iff hgamma hsqrt]
-  linear_combination -(Real.sqrt Real.pi) ^ n * hscaled
+  have hvol : (unitBallVolume n).toReal = Real.sqrt Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
+    simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
+      Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
+      (volume_real_unitBall (V := EuclideanSpace ℝ (Fin n)))
+  rw [hvol, mul_pow]
+  field_simp [htwo, hgamma, hsqrt] at hdup ⊢; linear_combination -hdup
 
 end TauCeti
 
