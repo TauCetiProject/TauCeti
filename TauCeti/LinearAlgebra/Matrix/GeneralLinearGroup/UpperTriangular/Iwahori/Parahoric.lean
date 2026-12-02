@@ -105,7 +105,8 @@ theorem not_exists_mem_parahoricSubgroup_min_residue_col_eq_of_vanish {A n : Typ
     rw [← Matrix.mul_apply, Units.inv_mul, Matrix.one_apply_eq]
   have hzero : ∑ r : n, g⁻¹.val m r * g.val r m = 0 := sum_eq_zero fun r _ ↦ by
     by_cases hr : m ≤ r
-    · have hcr : g.val r m = 0 := hvan r hr
+    · have hcr : g.val r m = 0 := by
+        simpa [g, Matrix.col_apply] using hvan r hr
       rw [hcr, mul_zero]
     · have hlt : r < m := lt_of_not_ge hr
       have hmem : (p⁻¹.val : Matrix n n A) m r ∈ IsLocalRing.maximalIdeal A :=

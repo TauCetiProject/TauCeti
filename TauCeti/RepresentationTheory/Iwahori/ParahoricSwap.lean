@@ -156,7 +156,8 @@ private theorem apply_extendParahoricCol {W : Type*} [AddCommMonoid W] [Module R
     let s : parahoricMin A m := ⟨TauCeti.permutationGL (Equiv.swap m j),
       TauCeti.permutationGL_swap_mem_parahoricSubgroup_min _ hmj⟩
     rw [sum_eq_single j]
-    · have hcol' : c = parahoricCol m (⟨u, huP⟩ * s) := hcol.symm
+    · have hcol' : c = parahoricCol m (⟨u, huP⟩ * s) := by
+        simpa [parahoricCol, Subgroup.coe_mul, s] using hcol.symm
       rw [hcol', extendParahoricCol_apply_col ρ m x hx]
       simpa [s, map_mul, mul_apply_eq_comp] using hφ u hu (ρ s.val x)
     · intro r hr hne
