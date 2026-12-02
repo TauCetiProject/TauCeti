@@ -64,8 +64,8 @@ the tangent bundle, with the differentials of the action replaced by the fibre m
   integral of the metrics moved by the group.
 * `TauCeti.LinearBundleAction.inner_contMDiffAverageMetric_apply_apply`: for a left-invariant
   measure the averaged metric is invariant.
-* `TauCeti.LinearBundleAction.contMDiffAverageMetric_eq_self_iff`: averaging with a probability
-  measure fixes exactly the invariant metrics.
+* `TauCeti.LinearBundleAction.contMDiffAverageMetric_eq_self_iff`: averaging with a left-invariant
+  probability measure fixes exactly the invariant metrics.
 * `TauCeti.LinearBundleAction.exists_contMDiffRiemannianMetric_inner_apply_apply_eq`: a `C^n`
   linear action of a compact Lie group on a `C^n` vector bundle of finite rank over a σ-compact
   Hausdorff manifold preserves a `C^n` Riemannian metric.
@@ -219,8 +219,9 @@ theorem inner_contMDiffAverageMetric_apply_apply [MeasurableMul G] [μ.IsMulLeft
       (Φ.contMDiffAverageMetric μ h hΦ).inner (k⁻¹ • y) u v :=
   inner_averageMetric_apply_apply Φ μ h.toContinuousRiemannianMetric k y u v
 
-/-- **Averaging fixes exactly the invariant metrics.** For a probability measure `μ`, averaging
-gives back `h` if and only if the action is isometric for `h`. -/
+/-- **Averaging fixes exactly the invariant metrics.** For a left-invariant probability measure `μ`,
+such as the normalised Haar measure, averaging gives back `h` if and only if the action is
+isometric for `h`. -/
 theorem contMDiffAverageMetric_eq_self_iff [IsProbabilityMeasure μ] [MeasurableMul G]
     [μ.IsMulLeftInvariant] :
     Φ.contMDiffAverageMetric μ h hΦ = h ↔
@@ -265,13 +266,8 @@ theorem contMDiffAverageMetric_inner_smul_I
     (hh : ∀ (y : B) (u v : E y), h.inner y (Complex.I • u) (Complex.I • v) = h.inner y u v)
     (y : B) (u v : E y) :
     (Φ.contMDiffAverageMetric μ h hΦ).inner y (Complex.I • u) (Complex.I • v) =
-      (Φ.contMDiffAverageMetric μ h hΦ).inner y u v := by
-  simp only [contMDiffAverageMetric_inner_apply]
-  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
-  -- The inverse fibre maps commute with multiplication by `i` as well.
-  have hsymm (w : E y) : (Φ g y).symm (Complex.I • w) = Complex.I • (Φ g y).symm w :=
-    (Φ g y).symm_apply_eq.2 (by rw [hI, ContinuousLinearEquiv.apply_symm_apply])
-  simp only [hsymm, hh]
+      (Φ.contMDiffAverageMetric μ h hΦ).inner y u v :=
+  averageMetric_inner_smul_I Φ μ h.toContinuousRiemannianMetric hI hh y u v
 
 omit [IsManifold IB n B] [FiniteDimensional ℝ F] [MeasurableSpace G] [OpensMeasurableSpace G] in
 include hΦ in
