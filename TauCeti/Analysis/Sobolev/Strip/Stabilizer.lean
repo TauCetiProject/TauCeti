@@ -154,6 +154,6 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero {D : E →L[ℝ] Lp W p s
   obtain ⟨S, hSD, hS, _, Q, hQ⟩ :=
     hD.exists_le_isTopCompl_rightInverse_coprod_of_dense (dense_iSup_vanishingLp hp)
   obtain ⟨T, hT⟩ := exists_le_vanishingLp hSD
-  exact ⟨S, hS, inferInstance, ⟨T, fun η hη ↦ (hT hη : _)⟩, Q, hQ⟩
+  exact ⟨S, hS, inferInstance, ⟨T, fun η hη ↦ mem_vanishingLp_iff.1 (hT hη)⟩, Q, hQ⟩
 
 end ContinuousLinearMap
