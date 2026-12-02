@@ -11,6 +11,8 @@ public import TauCeti.Dynamics.Flow.Interval
 import TauCeti.Analysis.ODE.Propagator.Liouville
 import TauCeti.Analysis.ODE.VariationalEquation
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # The Jacobian of a nonautonomous flow
@@ -35,24 +37,36 @@ formula and the preservation of volume are proved for
 `TauCeti.IsFlowOn` on a closed interval `[a, b]`, for which the hypotheses on the field are
 needed on `[a, b]` only.
 
+For a general field, Liouville's formula and the change of variables formula describe how a flow
+transports densities with respect to volume. If a law has density `p`, its image under the time
+map `φ t` has the density `q` given along each trajectory by
+`q (φ t x) = p x * exp (-∫ s in a..t, (div v_s)(φ s x))`. Equivalently, where `0 < p x < ∞`, the
+logarithm of the density along the trajectory of `x` has derivative `-(div v_t)(φ t x)`: this is
+the instantaneous change of variables formula of continuous normalizing flows.
+
 ## Main results
 
 * `ODE.det_fderiv_nonautonomousSolution` and `TauCeti.IsFlowOn.det_fderiv`: Liouville's formula
   in finite dimension, and the identity `1 = 1` in infinite dimension.
 * `ODE.measurePreserving_nonautonomousSolution` and `TauCeti.IsFlowOn.measurePreserving`: the flow
   of a divergence-free field preserves volume.
+* `TauCeti.IsFlowOn.map_withDensity`: the image under `φ t` of the measure with density `p` has
+  density `p * exp (-∫ div v)` along the trajectories.
+* `TauCeti.IsFlowOn.hasDerivWithinAt_log_toReal`: the instantaneous change of variables formula.
 
 ## References
 
 * P. Hartman, *Ordinary Differential Equations*, 2nd ed., Chapter V, Corollary 3.1.
 * A. J. Majda, A. L. Bertozzi, *Vorticity and Incompressible Flow*, Cambridge University Press,
   2002, Proposition 1.4.
+* R. T. Q. Chen, Y. Rubanova, J. Bettencourt, D. Duvenaud, *Neural Ordinary Differential
+  Equations*, NeurIPS 2018, Theorem 1.
 -/
 
 public section
 
 open Function MeasureTheory Set
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace ODE
 
@@ -139,5 +153,46 @@ theorem measurePreserving [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSp
   refine (hφ.differentiable hcont hLip hd hdc ht).measurePreserving_of_abs_det_fderiv_eq_one
     μ (hφ.bijective hcont hLip ht) fun x ↦ ?_
   rw [hφ.det_fderiv_eq_one hcont hLip hd hdc hdiv ht, abs_one]
+
+/-- **The density form of the transport by a flow.** In finite dimension, let `μ` be an additive
+Haar measure, such as Lebesgue measure, and let `q` be the density obtained from `p` by
+dividing along each trajectory by the Jacobian determinant of Liouville's formula:
+`q (φ t x) = p x * exp (-∫ s in a..t, (div v_s)(φ s x))`. Then the time map `φ t` pushes the
+measure with density `p` forward to the measure with density `q`. Since `φ t` is bijective, `q` is
+determined by `p`. -/
+theorem map_withDensity [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (ht : t ∈ Icc a b) (μ : Measure E) [μ.IsAddHaarMeasure] {p q : E → ℝ≥0∞}
+    (hq : ∀ x, q (φ t x) = p x * ENNReal.ofReal
+      (Real.exp (-∫ s in a..t, LinearMap.trace ℝ E (fderiv ℝ (v s) (φ s x))))) :
+    (μ.withDensity p).map (φ t) = μ.withDensity q := by
+  have := FiniteDimensional.completeSpace ℝ E
+  refine (hφ.differentiable hcont hLip hd hdc ht).map_withDensity_eq_withDensity μ
+    (hφ.bijective hcont hLip ht) fun x ↦ ?_
+  rw [hq, hφ.det_fderiv hcont hLip hd hdc ht, abs_of_pos (Real.exp_pos _), mul_left_comm,
+    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
+    ENNReal.ofReal_one, mul_one]
+
+omit hcont hLip hd in
+/-- **The instantaneous change of variables.** If the densities `q s` are obtained from `p` along
+the trajectory of `x` as in `TauCeti.IsFlowOn.map_withDensity`, and `0 < p x < ∞`, then the
+logarithm of the density along the trajectory, `s ↦ log (q s (φ s x))`, has derivative
+`-(div v_t)(φ t x)` within `[a, b]` at every `t ∈ [a, b]`. -/
+theorem hasDerivWithinAt_log_toReal {q : ℝ → E → ℝ≥0∞} {p : E → ℝ≥0∞} {x : E}
+    (hq : ∀ s ∈ Icc a b, q s (φ s x) = p x * ENNReal.ofReal
+      (Real.exp (-∫ r in a..s, LinearMap.trace ℝ E (fderiv ℝ (v r) (φ r x)))))
+    (hp₀ : p x ≠ 0) (hp : p x ≠ ∞) (ht : t ∈ Icc a b) :
+    HasDerivWithinAt (fun s ↦ Real.log (q s (φ s x)).toReal)
+      (-LinearMap.trace ℝ E (fderiv ℝ (v t) (φ t x))) (Icc a b) t := by
+  -- the divergence along the trajectory is continuous on `[a, b]`
+  have hdiv : ContinuousOn (fun r ↦ LinearMap.trace ℝ E (fderiv ℝ (v r) (φ r x))) (Icc a b) :=
+    continuous_trace.comp_continuousOn <| hdc.comp
+      (continuousOn_id.prodMk (hφ.isIntegralCurveOn x).continuousOn) fun r hr ↦ ⟨hr, mem_univ _⟩
+  -- the logarithm of the density is `log p x` minus the integral of the divergence
+  refine ((TauCeti.intervalIntegral.hasDerivWithinAt_integral hdiv
+    (left_mem_Icc.mpr (ht.1.trans ht.2)) ht).const_sub (Real.log (p x).toReal)).congr_of_mem
+    (fun s hs ↦ ?_) ht
+  rw [hq s hs, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le,
+    Real.log_mul (ENNReal.toReal_ne_zero.mpr ⟨hp₀, hp⟩) (Real.exp_pos _).ne', Real.log_exp,
+    sub_eq_add_neg]
 
 end TauCeti.IsFlowOn
