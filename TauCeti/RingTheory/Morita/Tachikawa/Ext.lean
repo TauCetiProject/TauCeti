@@ -13,6 +13,8 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Endomorphism
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.Algebra.Category.ModuleCat.Ext.DominantDimension
+import TauCeti.Algebra.Category.ModuleCat.Ext.Extension
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Exact
@@ -97,13 +99,16 @@ theorem Module.IsGenerator.exists_forall_eq_apply [Module.IsGenerator A M]
     (LinearMap.lcomp (Module.End A M) M q) (LinearMap.lcomp_injective_of_surjective q hq) h
   let c : Fin a → A := fun j ↦ (ringEquivEndEndOfIsGenerator A M).symm
     (h' ∘ₗ e.symm.toLinearMap ∘ₗ LinearMap.single (Module.End A M) (fun _ ↦ M) j)
-  have key (x : Fin a → M) : h' (e.symm x) = ∑ j, c j • x j := by
-    conv_lhs => rw [← Finset.univ_sum_single x]
-    simp [map_sum, c, ringEquivEndEndOfIsGenerator_symm_smul]
+  -- `h'` is evaluation at `c`: check it on `e.symm x`, a sum of maps supported on one coordinate.
+  have key (g : (Fin a → A) →ₗ[A] M) : h' g = g c := by
+    obtain ⟨x, rfl⟩ := e.symm.surjective g
+    have hsum : h' (e.symm x) = ∑ j, c j • x j := by
+      conv_lhs => rw [← Finset.univ_sum_single x]
+      simp [map_sum, c, ringEquivEndEndOfIsGenerator_symm_smul]
+    rw [hsum, LinearEquiv.piRing_symm_apply]
   refine ⟨q c, fun f ↦ ?_⟩
-  rw [← LinearMap.congr_fun hh' f, LinearMap.comp_apply, LinearMap.lcomp_apply',
-    ← e.symm_apply_apply (f ∘ₗ q), key, ← LinearMap.comp_apply f q c,
-    ← e.symm_apply_apply (f ∘ₗ q), LinearEquiv.piRing_symm_apply, e.symm_apply_apply]
+  rw [← LinearMap.congr_fun hh' f]
+  exact key (f ∘ₗ q)
 
 end Evaluation
 
@@ -140,15 +145,9 @@ private theorem surjective_lcomp_of_two_le_dominantDimension [Module.IsGenerator
       { toFun γ := γ m, map_add' _ _ := rfl, map_smul' _ _ := rfl }
     simpa [evm] using LinearMap.congr_fun (hM (evm ∘ₗ g)) x
   -- `Ext¹_Γ(E, C) = 0`, so `0 → C → Hom_A(K, M) → E → 0` splits.
-  let E := ModuleCat.of (Module.End A M) ((K →ₗ[A] M) ⧸ LinearMap.range r)
-  let S : ShortComplex (ModuleCat.{u} (Module.End A M)) :=
-    ShortComplex.mk (ModuleCat.ofHom (LinearMap.range r).subtype)
-      (ModuleCat.ofHom (LinearMap.range r).mkQ) (by ext; simp)
-  have hS : S.ShortExact :=
-    { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).2
-        (LinearMap.exact_subtype_mkQ _)
-      mono_f := (ModuleCat.mono_iff_injective _).2 (Submodule.injective_subtype _)
-      epi_g := (ModuleCat.epi_iff_surjective _).2 (Submodule.mkQ_surjective _) }
+  let S := (LinearMap.range r).quotientShortComplex
+  let E := S.X₃
+  have hS := (LinearMap.range r).shortExact_quotientShortComplex
   have hExt : Subsingleton (Ext E S.X₁ 1) :=
     ModuleCat.subsingleton_ext_of_natCast_le_dominantDimension S.X₁ (n := 2) h E hdual 1
       (by norm_num)
@@ -165,24 +164,6 @@ private theorem surjective_lcomp_of_two_le_dominantDimension [Module.IsGenerator
   exact LinearMap.range_eq_top.1 (Submodule.Quotient.subsingleton_iff.1
     ⟨fun a b ↦ (hE a).trans (hE b).symm⟩)
 
-/-- `Ext¹_A(Y, M)` vanishes exactly when every map `K → M` extends along `K → P`, for a short exact
-sequence `0 → K → P → Y → 0` with `P` projective. -/
-private theorem subsingleton_ext_one_iff_surjective {S : ShortComplex (ModuleCat.{u} A)}
-    (hS : S.ShortExact) [Projective S.X₂] :
-    Subsingleton (Ext S.X₃ (ModuleCat.of A M) 1) ↔
-      Function.Surjective (LinearMap.lcomp (Module.End A M) M S.f.hom) := by
-  have hcomm : (Ext.mk₀ S.f).precomp (ModuleCat.of A M) (add_zero 0) ∘ Ext.mk₀ =
-      Ext.mk₀ ∘ fun g : S.X₂ ⟶ ModuleCat.of A M ↦ S.f ≫ g :=
-    funext fun g ↦ Ext.mk₀_comp_mk₀ S.f g
-  rw [Ext.one_subsingleton_iff_of_projective _ S hS ‹_›,
-    ← Function.Surjective.of_comp_iff _ (Ext.mk₀_bijective _ _).surjective, hcomm,
-    Function.Surjective.of_comp_iff' (Ext.mk₀_bijective _ _)]
-  refine ⟨fun h φ ↦ ?_, fun h φ ↦ ?_⟩
-  · obtain ⟨g, hg⟩ := h (ModuleCat.ofHom φ)
-    exact ⟨g.hom, congrArg ModuleCat.Hom.hom hg⟩
-  · obtain ⟨g, hg⟩ := h φ.hom
-    exact ⟨ModuleCat.ofHom g, ModuleCat.hom_ext hg⟩
-
 /-- For a surjection `p : Aᵏ → Y`, the `Γ`-module `Hom_A(Y, M)` has dominant dimension at least
 `n + 3` exactly when the image of the restriction `Hom_A(Aᵏ, M) → Hom_A(ker p, M)` has dominant
 dimension at least `n + 2`: the sequence `0 → Hom_A(Y, M) → Mᵏ → image → 0` is short exact with
@@ -198,16 +179,11 @@ private theorem natCast_add_three_le_dominantDimension_linearMap_iff
         (LinearMap.range (LinearMap.lcomp (Module.End A M) M (LinearMap.ker p).subtype))) := by
   let r := LinearMap.lcomp (Module.End A M) M (LinearMap.ker p).subtype
   have hex := (LinearMap.exact_subtype_ker_map p).lcomp_of_surjective (T := Module.End A M) M hp
-  let S : ShortComplex (ModuleCat.{u} (Module.End A M)) :=
-    ShortComplex.mk (ModuleCat.ofHom (LinearMap.lcomp (Module.End A M) M p))
-      (ModuleCat.ofHom r.rangeRestrict)
-      (ModuleCat.hom_ext (LinearMap.ext fun f ↦ Subtype.ext (hex.apply_apply_eq_zero f)))
-  have hS : S.ShortExact :=
-    { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).2
-        (LinearMap.exact_iff.2
-          ((LinearMap.ker_rangeRestrict r).trans (LinearMap.exact_iff.1 hex)))
-      mono_f := (ModuleCat.mono_iff_injective _).2 (LinearMap.lcomp_injective_of_surjective p hp)
-      epi_g := (ModuleCat.epi_iff_surjective _).2 r.surjective_rangeRestrict }
+  let S := ModuleCat.shortComplexOfCompEqZero (LinearMap.lcomp (Module.End A M) M p)
+    r.rangeRestrict (LinearMap.ext fun f ↦ Subtype.ext (hex.apply_apply_eq_zero f))
+  have hS : S.ShortExact := ModuleCat.shortComplex_shortExact S
+    (LinearMap.exact_iff.2 ((LinearMap.ker_rangeRestrict r).trans (LinearMap.exact_iff.1 hex)))
+    (LinearMap.lcomp_injective_of_surjective p hp) r.surjective_rangeRestrict
   -- `Hom_A(Aᵏ, M) ≅ Mᵏ` is finitely generated, projective and injective over `Γ`.
   let e := LinearEquiv.piRing A M (Fin k) (Module.End A M)
   have : Projective S.X₂ :=
@@ -241,14 +217,15 @@ theorem natCast_add_two_le_dominantDimension_linearMap_iff [IsNoetherianRing A]
     obtain ⟨k, p, hp⟩ := Module.Finite.exists_fin' A Y
     let K := LinearMap.ker p
     have hιp : Function.Exact K.subtype p := LinearMap.exact_subtype_ker_map p
-    let S : ShortComplex (ModuleCat.{u} A) := ShortComplex.mk (ModuleCat.ofHom K.subtype)
-      (ModuleCat.ofHom p) (by ext; simp)
+    let S := ModuleCat.shortComplexOfCompEqZero K.subtype p hιp.linearMap_comp_eq_zero
     have hS : S.ShortExact :=
-      { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).2 hιp
-        mono_f := (ModuleCat.mono_iff_injective _).2 (Submodule.injective_subtype _)
-        epi_g := (ModuleCat.epi_iff_surjective _).2 hp }
+      ModuleCat.shortComplex_shortExact S hιp K.injective_subtype hp
     have : Projective S.X₂ := (IsProjective.iff_projective _).1 inferInstance
-    have hext := subsingleton_ext_one_iff_surjective (M := M) hS
+    -- `Ext¹_A(Y, M) = 0` exactly when every map `K → M` extends to `Aᵏ`.
+    have hext : Subsingleton (Ext (ModuleCat.of A Y) (ModuleCat.of A M) 1) ↔
+        Function.Surjective (LinearMap.lcomp (Module.End A M) M K.subtype) :=
+      ⟨fun h φ ↦ hS.moduleCat_exists_comp_eq_of_ext_eq_zero (fun x ↦ h.elim x 0) φ,
+        fun h ↦ subsingleton_of_forall_eq 0 (hS.moduleCat_ext_eq_zero_of_exists_comp_eq h)⟩
     have hshift (i : ℕ) : Subsingleton (Ext (ModuleCat.of A Y) (ModuleCat.of A M) (i + 2)) ↔
         Subsingleton (Ext (ModuleCat.of A K) (ModuleCat.of A M) (i + 1)) :=
       ⟨fun h ↦ subsingleton_of_forall_eq 0
