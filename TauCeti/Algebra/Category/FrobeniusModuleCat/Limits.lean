@@ -50,27 +50,37 @@ instance forgetReflectsLimit : ReflectsLimit K (forget σ) where
   reflects {c} hc := by
     refine ⟨IsLimit.ofFaithful (forget σ) hc (fun s ↦ homMk (hc.lift ((forget σ).mapCone s)) ?_)
       (fun _ ↦ homMk_hom_f _ _)⟩
+    let l : s.pt.carrier ⟶ c.pt.carrier := hc.lift ((forget σ).mapCone s)
+    have fac (j : J) : l ≫ (c.π.app j).hom.f = (s.π.app j).hom.f := hc.fac _ j
     apply hc.hom_ext
     intro j
-    have h := hc.fac ((forget σ).mapCone s) j
-    simp only [Functor.mapCone_π_app, forget_map] at h ⊢
-    -- Test horizontality after each projection, where the lift equation applies.
-    -- The mapped cone points reduce to the carriers in the horizontal square.
-    erw [Category.assoc, ← map_hom_f_comp_linearization_hom (c.π.app j),
-      ← Functor.map_comp_assoc, h, Category.assoc, h]
-    exact map_hom_f_comp_linearization_hom (s.π.app j)
+    calc
+      ((ModuleCat.extendScalars σ).map l ≫ c.pt.linearization.hom) ≫ (c.π.app j).hom.f =
+          (ModuleCat.extendScalars σ).map (s.π.app j).hom.f ≫ (K.obj j).linearization.hom := by
+        rw [Category.assoc, ← map_hom_f_comp_linearization_hom, ← Functor.map_comp_assoc, fac]
+      _ = (s.pt.linearization.hom ≫ l) ≫ (c.π.app j).hom.f := by
+        rw [Category.assoc, fac]
+        exact map_hom_f_comp_linearization_hom (s.π.app j)
 
 /-- The forgetful functor detects colimit cocones of Frobenius modules. -/
 instance forgetReflectsColimit : ReflectsColimit K (forget σ) where
   reflects {c} hc := by
     refine ⟨IsColimit.ofFaithful (forget σ) hc (fun s ↦ homMk (hc.desc ((forget σ).mapCocone s)) ?_)
       (fun _ ↦ homMk_hom_f _ _)⟩
+    let d : c.pt.carrier ⟶ s.pt.carrier := hc.desc ((forget σ).mapCocone s)
+    have fac (j : J) : (c.ι.app j).hom.f ≫ d = (s.ι.app j).hom.f := hc.fac _ j
     apply (isColimitOfPreserves (ModuleCat.extendScalars σ) hc).hom_ext
     intro j
-    have h := hc.fac ((forget σ).mapCocone s) j
-    simp only [Functor.mapCocone_ι_app, forget_map] at h ⊢
-    erw [← Functor.map_comp_assoc, h, map_hom_f_comp_linearization_hom_assoc (c.ι.app j), h]
-    exact map_hom_f_comp_linearization_hom (s.ι.app j)
+    calc
+      (ModuleCat.extendScalars σ).map (c.ι.app j).hom.f ≫
+          (ModuleCat.extendScalars σ).map d ≫ s.pt.linearization.hom =
+          (ModuleCat.extendScalars σ).map (s.ι.app j).hom.f ≫ s.pt.linearization.hom := by
+        rw [← Functor.map_comp_assoc, fac]
+      _ = (ModuleCat.extendScalars σ).map (c.ι.app j).hom.f ≫ c.pt.linearization.hom ≫ d := by
+        have h := map_hom_f_comp_linearization_hom_assoc (c.ι.app j) d
+        simp only [Functor.const_obj_obj] at h
+        rw [h, fac]
+        exact map_hom_f_comp_linearization_hom (s.ι.app j)
 
 /-- Forgetting the linearization creates any limit preserved by the scalar extension. -/
 noncomputable instance forgetCreatesLimit

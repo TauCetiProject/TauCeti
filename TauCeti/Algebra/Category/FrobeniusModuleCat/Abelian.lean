@@ -39,6 +39,20 @@ variable {S : Type u} [CommRing S] {σ : S →+* S}
 noncomputable instance : Preadditive (FrobeniusModuleCat σ) :=
   inferInstanceAs (Preadditive (InducedCategory _ (toAlgebra (σ := σ))))
 
+variable {M N : FrobeniusModuleCat σ}
+
+@[simp] theorem zero_hom_f (M N : FrobeniusModuleCat σ) : (0 : M ⟶ N).hom.f = 0 := (rfl)
+
+@[simp] theorem add_hom_f (f g : M ⟶ N) : (f + g).hom.f = f.hom.f + g.hom.f := (rfl)
+
+@[simp] theorem neg_hom_f (f : M ⟶ N) : (-f).hom.f = -f.hom.f := (rfl)
+
+@[simp] theorem sub_hom_f (f g : M ⟶ N) : (f - g).hom.f = f.hom.f - g.hom.f := (rfl)
+
+@[simp] theorem nsmul_hom_f (n : ℕ) (f : M ⟶ N) : (n • f).hom.f = n • f.hom.f := (rfl)
+
+@[simp] theorem zsmul_hom_f (n : ℤ) (f : M ⟶ N) : (n • f).hom.f = n • f.hom.f := (rfl)
+
 instance : (forget σ).Additive :=
   inferInstanceAs (inducedFunctor (toAlgebra (σ := σ)) ⋙ Endofunctor.Algebra.forget _).Additive
 
@@ -55,5 +69,7 @@ noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u}
       (Abelian.PreservesCoimage.hom_coimageImageComparison (forget σ) f).symm
     isIso_of_reflects_iso _ (forget σ)
   Abelian.ofCoimageImageComparisonIsIso
+
+noncomputable example (e : S ≃+* S) : Abelian (FrobeniusModuleCat e.toRingHom) := inferInstance
 
 end TauCeti.FrobeniusModuleCat
