@@ -202,6 +202,7 @@ theorem coe_upperTri (p : ℕ) (b : Fin p) :
 
 /-- The image in `GL₂(ℚ)` of `!![1, b; 0, p] ∈ Σ₀(N)` is the upper-triangular representative
 `upperTriRep p b`. -/
+@[simp]
 theorem toGL_upperTri (p : ℕ) (b : Fin p) : toGL N (upperTri N p b) = upperTriRep p b := by
   ext i j
   rw [coe_toGL, coe_upperTri, coe_upperTriRep]
@@ -220,6 +221,7 @@ theorem coe_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
   (rfl)
 
 /-- The image in `GL₂(ℚ)` of `!![p, 0; 0, 1] ∈ Σ₀(N)` is the scaling representative `scaleRep p`. -/
+@[simp]
 theorem toGL_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
     toGL N (scale N p hp hpN) = scaleRep p := by
   ext i j

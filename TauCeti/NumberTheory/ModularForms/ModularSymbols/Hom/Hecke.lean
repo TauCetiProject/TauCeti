@@ -120,7 +120,9 @@ variable {Γ : Subgroup SL(2, ℤ)}
 
 /-- **The action predicate**: the right action `act` of `Σ₀(N)` on `V` extends the representation
 `ρ` of `Γ`, in the sense that `v ∣ γ = ρ(γ⁻¹) v` for every `γ ∈ Γ ∩ Γ₀(N)`. For `Γ ≤ Γ₀(N)` this is
-the hypothesis under which the slash of `Σ₀(N)` acts on the `Γ`-modular symbols `Symb_Γ(V)`. -/
+the hypothesis under which `Symb_Γ(V)` is the set of additive maps fixed by the slash of `Γ`
+(`mem_symb_iff_slash_eq`), so that sums of slashes over the right cosets of a double coset
+`Γ g Γ` preserve it (`slashSum_mem_symb`). -/
 structure IsSlashExtension (ρ : Representation R Γ V) : Prop where
   /-- On `γ ∈ Γ ∩ Γ₀(N)`, the right action is `v ↦ ρ(γ⁻¹) v`. -/
   apply_gamma0ToSigma0 (γ : Gamma0 N) (hγ : (γ : SL(2, ℤ)) ∈ Γ) :
