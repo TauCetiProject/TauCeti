@@ -1,0 +1,188 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
+
+/-!
+# The integral group ring of the maximal elementary-2 quotient
+
+For a commutative group `G`, this file studies the integral group ring `ℤ[G/G²]` of the maximal
+elementary-2 quotient `G/G²` (`TauCeti.ElementaryTwoQuotient`). It is the coefficient ring of the
+refined pre-Bloch module of a commutative ring `A`, for `G = Aˣ`: there the class `⟨u⟩` of a unit
+`u` is the basis element of its square class.
+
+Since `G/G²` is written additively, the group ring is the additive monoid algebra
+`AddMonoidAlgebra ℤ (ElementaryTwoQuotient G)`. The class map `G →* ℤ[G/G²]` sends `g` to the
+basis element of the square class of `g`, so `⟨g⟩ * ⟨g⟩ = 1` and `⟨g⁻¹⟩ = ⟨g⟩`. The augmentation
+`ℤ[G/G²] →+* ℤ` sends every class to `1`, and a homomorphism `G →* H` induces a ring homomorphism
+`ℤ[G/G²] →+* ℤ[H/H²]` commuting with the class maps and the augmentations. For a commutative
+monoid `M`, extending the class map of `Mˣ` by zero gives a multiplicative map
+`M →* ℤ[Mˣ/(Mˣ)²]`, since a product is a unit exactly when both factors are.
+
+## Main definitions
+
+* `TauCeti.ElementaryTwoQuotientGroupRing G`: the integral group ring `ℤ[G/G²]`.
+* `TauCeti.ElementaryTwoQuotientGroupRing.of`: the class map `G →* ℤ[G/G²]`.
+* `TauCeti.ElementaryTwoQuotientGroupRing.augmentation`: the augmentation `ℤ[G/G²] →+* ℤ`.
+* `TauCeti.ElementaryTwoQuotientGroupRing.map`: the ring homomorphism induced by `G →* H`.
+* `TauCeti.unitSquareClass`: for a commutative monoid `M`, the multiplicative map
+  `M →* ℤ[Mˣ/(Mˣ)²]` sending a unit to its class and a non-unit to `0`.
+-/
+
+public section
+
+namespace TauCeti
+
+variable (G : Type*) [CommGroup G] {H K : Type*} [CommGroup H] [CommGroup K]
+
+/-- The integral group ring `ℤ[G/G²]` of the maximal elementary-2 quotient of a commutative group
+`G`. The quotient is written additively, so this is an additive monoid algebra. -/
+abbrev ElementaryTwoQuotientGroupRing : Type _ :=
+  AddMonoidAlgebra ℤ (ElementaryTwoQuotient G)
+
+namespace ElementaryTwoQuotientGroupRing
+
+variable {G}
+
+variable (G) in
+/-- The class map `G →* ℤ[G/G²]`, sending `g` to the basis element of the square class of `g`. -/
+noncomputable def of : G →* ElementaryTwoQuotientGroupRing G where
+  toFun g := AddMonoidAlgebra.single (elementaryTwoQuotientMk g) 1
+  map_one' := by rw [elementaryTwoQuotientMk_one, AddMonoidAlgebra.one_def]
+  map_mul' g h := by
+    rw [elementaryTwoQuotientMk_mul, AddMonoidAlgebra.single_mul_single, mul_one]
+
+theorem of_apply (g : G) :
+    of G g = AddMonoidAlgebra.single (elementaryTwoQuotientMk g) 1 :=
+  (rfl)
+
+/-- Two elements have the same class exactly when they differ by a square. -/
+theorem of_eq_of_iff {g h : G} : of G g = of G h ↔ IsSquare (g / h) := by
+  rw [of_apply, of_apply, ← AddMonoidAlgebra.of'_apply, ← AddMonoidAlgebra.of'_apply,
+    AddMonoidAlgebra.of'_eq_of, AddMonoidAlgebra.of'_eq_of,
+    (AddMonoidAlgebra.of_injective (R := ℤ)).eq_iff, EmbeddingLike.apply_eq_iff_eq,
+    elementaryTwoQuotientMk_eq_iff]
+
+/-- The class of a square is `1`. -/
+@[simp]
+theorem of_mul_self (g : G) : of G (g * g) = 1 := by
+  rw [← map_one (of G), of_eq_of_iff, div_one]
+  exact IsSquare.mul_self g
+
+/-- Every class squares to `1`. -/
+@[simp]
+theorem of_mul_of_self (g : G) : of G g * of G g = 1 := by
+  rw [← map_mul, of_mul_self]
+
+@[simp]
+theorem of_inv (g : G) : of G g⁻¹ = of G g := by
+  rw [of_eq_of_iff, div_eq_mul_inv, ← mul_inv]
+  exact (IsSquare.mul_self g).inv
+
+/-- Two ring homomorphisms out of `ℤ[G/G²]` agreeing on every class are equal. -/
+theorem ringHom_ext {S : Type*} [Semiring S] {f g : ElementaryTwoQuotientGroupRing G →+* S}
+    (h : ∀ x : G, f (of G x) = g (of G x)) : f = g := by
+  refine AddMonoidAlgebra.ringHom_ext' (RingHom.ext_int _ _) (MonoidHom.ext fun a => ?_)
+  obtain ⟨x, hx⟩ := elementaryTwoQuotientMk_surjective a.toAdd
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, AddMonoidAlgebra.of_apply, ← hx, ← of_apply]
+  exact h x
+
+/-! ### The augmentation -/
+
+variable (G) in
+/-- The augmentation `ℤ[G/G²] →+* ℤ`, sending every class to `1`. -/
+noncomputable def augmentation : ElementaryTwoQuotientGroupRing G →+* ℤ :=
+  (AddMonoidAlgebra.lift ℤ ℤ (ElementaryTwoQuotient G) 1).toRingHom
+
+@[simp]
+theorem augmentation_of (g : G) : augmentation G (of G g) = 1 := by
+  rw [of_apply, augmentation, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    AddMonoidAlgebra.lift_single, MonoidHom.one_apply, one_smul]
+
+/-! ### Functoriality -/
+
+/-- The ring homomorphism `ℤ[G/G²] →+* ℤ[H/H²]` induced by a homomorphism `f : G →* H`. -/
+noncomputable def map (f : G →* H) :
+    ElementaryTwoQuotientGroupRing G →+* ElementaryTwoQuotientGroupRing H :=
+  AddMonoidAlgebra.mapDomainRingHom ℤ (elementaryTwoQuotientMap f).toAddMonoidHom
+
+@[simp]
+theorem map_of (f : G →* H) (g : G) : map f (of G g) = of H (f g) := by
+  rw [map, of_apply, of_apply, AddMonoidAlgebra.mapDomainRingHom_apply,
+    AddMonoidAlgebra.mapDomain_single, LinearMap.toAddMonoidHom_coe, elementaryTwoQuotientMap_mk]
+
+@[simp]
+theorem map_id : map (MonoidHom.id G) = RingHom.id _ :=
+  ringHom_ext fun x => by rw [map_of, MonoidHom.id_apply, RingHom.id_apply]
+
+theorem map_comp (g : H →* K) (f : G →* H) : map (g.comp f) = (map g).comp (map f) :=
+  ringHom_ext fun x => by rw [RingHom.comp_apply, map_of, map_of, map_of, MonoidHom.comp_apply]
+
+@[simp]
+theorem augmentation_comp_map (f : G →* H) : (augmentation H).comp (map f) = augmentation G :=
+  ringHom_ext fun x => by rw [RingHom.comp_apply, map_of, augmentation_of, augmentation_of]
+
+@[simp]
+theorem augmentation_map (f : G →* H) (r : ElementaryTwoQuotientGroupRing G) :
+    augmentation H (map f r) = augmentation G r :=
+  congr($(augmentation_comp_map f) r)
+
+end ElementaryTwoQuotientGroupRing
+
+open ElementaryTwoQuotientGroupRing (of augmentation augmentation_of map_of)
+
+/-! ### Square classes of elements of a commutative monoid -/
+
+section CommMonoid
+
+variable {M N : Type*} [CommMonoid M] [CommMonoid N]
+
+variable (M) in
+/-- The square class `⟨x⟩ ∈ ℤ[Mˣ/(Mˣ)²]` of an element `x` of a commutative monoid: the class of
+`x` when `x` is a unit and `0` otherwise. A product is a unit exactly when both factors are, so
+this extension by zero is multiplicative. -/
+noncomputable def unitSquareClass : M →* ElementaryTwoQuotientGroupRing Mˣ where
+  toFun x := by
+    classical
+    exact if h : IsUnit x then of _ h.unit else 0
+  map_one' := by simp
+  map_mul' x y := by
+    by_cases hx : IsUnit x
+    · by_cases hy : IsUnit y
+      · simp only [hx, hy, hx.mul hy, dite_true, IsUnit.unit_mul, map_mul]
+      · simp [hy, IsUnit.mul_iff]
+    · simp [hx, IsUnit.mul_iff]
+
+theorem unitSquareClass_of_isUnit {x : M} (hx : IsUnit x) :
+    unitSquareClass M x = of _ hx.unit := by
+  simp [unitSquareClass, hx]
+
+@[simp]
+theorem unitSquareClass_coe (u : Mˣ) : unitSquareClass M u = of _ u := by
+  rw [unitSquareClass_of_isUnit u.isUnit, IsUnit.unit_of_val_units]
+
+theorem unitSquareClass_of_not_isUnit {x : M} (hx : ¬IsUnit x) : unitSquareClass M x = 0 := by
+  simp [unitSquareClass, hx]
+
+theorem augmentation_unitSquareClass {x : M} (hx : IsUnit x) :
+    augmentation _ (unitSquareClass M x) = 1 := by
+  rw [unitSquareClass_of_isUnit hx, augmentation_of]
+
+/-- A monoid homomorphism maps the square class of a unit to the square class of its image. -/
+theorem map_unitSquareClass {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) {x : M}
+    (hx : IsUnit x) :
+    ElementaryTwoQuotientGroupRing.map (Units.map (f : M →* N)) (unitSquareClass M x) =
+      unitSquareClass N (f x) := by
+  obtain ⟨u, rfl⟩ := hx
+  rw [unitSquareClass_coe, map_of, ← MonoidHom.coe_ofClass f, ← Units.coe_map,
+    unitSquareClass_coe]
+
+end CommMonoid
+
+end TauCeti
