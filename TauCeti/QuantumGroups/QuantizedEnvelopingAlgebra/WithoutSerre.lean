@@ -215,18 +215,25 @@ def GeneratorTuple.toFun (T : GeneratorTuple D q A) : Generator ι Y → A
   | .f i => T.f i
   | .k y => T.k y
 
+@[simp] theorem GeneratorTuple.toFun_e (T : GeneratorTuple D q A) (i : ι) :
+    T.toFun (.e i) = T.e i := (rfl)
+@[simp] theorem GeneratorTuple.toFun_f (T : GeneratorTuple D q A) (i : ι) :
+    T.toFun (.f i) = T.f i := (rfl)
+@[simp] theorem GeneratorTuple.toFun_k (T : GeneratorTuple D q A) (y : Y) :
+    T.toFun (.k y) = T.k y := (rfl)
+
 /-- **Universal property of `WithoutSerre`**: a `GeneratorTuple` in a `K`-algebra `A` extends to a
 `K`-algebra homomorphism `WithoutSerre D q →ₐ[K] A`. -/
 def lift (T : GeneratorTuple D q A) : WithoutSerre D q →ₐ[K] A :=
   RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K T.toFun, by
     intro a b h
     cases h with
-    | k_zero => simpa [GeneratorTuple.toFun] using T.k_zero
-    | k_mul_k y z => simpa [GeneratorTuple.toFun] using T.k_mul_k y z
-    | conjugate_e y i => simpa [GeneratorTuple.toFun] using T.conjugate_e y i
-    | conjugate_f y i => simpa [GeneratorTuple.toFun] using T.conjugate_f y i
-    | commutator_self i => simpa [GeneratorTuple.toFun] using T.commutator_self i
-    | commutator_ne hij => simpa [GeneratorTuple.toFun] using T.commutator_ne hij⟩
+    | k_zero => simpa using T.k_zero
+    | k_mul_k y z => simpa using T.k_mul_k y z
+    | conjugate_e y i => simpa using T.conjugate_e y i
+    | conjugate_f y i => simpa using T.conjugate_f y i
+    | commutator_self i => simpa using T.commutator_self i
+    | commutator_ne hij => simpa using T.commutator_ne hij⟩
 
 @[simp] theorem lift_e (T : GeneratorTuple D q A) (i : ι) : lift T (e D q i) = T.e i :=
   (RingQuot.liftAlgHom_mkAlgHom_apply K _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
@@ -287,13 +294,22 @@ def kUnitsHom : Multiplicative Y →* (WithoutSerre D q)ˣ where
   map_one' := Units.ext (k_zero D q)
   map_mul' y z := Units.ext (k_mul_k D q y.toAdd z.toAdd).symm
 
+@[simp] theorem val_kUnitsHom (y : Y) :
+    ((kUnitsHom D q (.ofAdd y) : (WithoutSerre D q)ˣ) : WithoutSerre D q) = k D q y := (rfl)
+@[simp] theorem val_inv_kUnitsHom (y : Y) :
+    (((kUnitsHom D q (.ofAdd y))⁻¹ : (WithoutSerre D q)ˣ) : WithoutSerre D q) = k D q (-y) :=
+  (rfl)
+theorem kUnitsHom_zpow (y : Y) (n : ℤ) :
+    kUnitsHom D q (.ofAdd y) ^ n = kUnitsHom D q (.ofAdd (n • y)) := by
+  rw [← map_zpow, ofAdd_zsmul]
+
 /-- The algebra map `K[Y] → U'` sending `e_y` to `K_y`. -/
 def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] WithoutSerre D q :=
   AddMonoidAlgebra.lift K _ Y ((Units.coeHom _).comp (kUnitsHom D q))
 
 @[simp] theorem torusAlgHom_single (y : Y) (c : K) :
     torusAlgHom D q (AddMonoidAlgebra.single y c) = c • k D q y := by
-  simp [torusAlgHom, kUnitsHom]
+  simp [torusAlgHom]
 
 /-- The triangular map `T ⊗ K[Y] ⊗ T → U'`, `x ⊗ a ⊗ z ↦ x(F) a(K) z(E)`: multiplication of the
 negative part, the torus and the positive part. -/
