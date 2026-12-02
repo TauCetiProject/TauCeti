@@ -74,6 +74,10 @@ a trace over the original ring.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.eq_markovTrace`: at `δ = -(q + q⁻¹)` every Markov trace
   is the spin-model trace.
 
+* `TauCeti.TemperleyLieb.exists_isMarkovTrace`: an unnormalized Markov trace exists over
+  every commutative ring at every loop parameter.
+* `TauCeti.TemperleyLieb.existsUnique_isMarkovTrace`: this trace is unique.
+
 ## References
 
 * V. F. R. Jones, *Hecke algebra representations of braid groups and link polynomials*, Ann. of
@@ -548,9 +552,8 @@ theorem IsMarkovTrace.eq_markovTrace {tr : ∀ n : ℕ, TemperleyLieb R δ n →
 
 end MarkovTrace
 
-/-- An unnormalized Markov trace exists on the native Temperley–Lieb tower over every
-commutative ring, without restrictions on the loop parameter `δ`. The construction uses the
-spin-model trace after adjoining a root of `X² + δ * X + 1`. -/
+/-- An unnormalized Markov trace exists on the Temperley–Lieb tower over every
+commutative ring, without restrictions on the loop parameter `δ`. -/
 theorem exists_isMarkovTrace (R : Type*) [CommRing R] (δ : R) :
     ∃ tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
   let S := QuadraticAlgebra R (-1) (-δ)
@@ -561,15 +564,12 @@ theorem exists_isMarkovTrace (R : Type*) [CommRing R] (δ : R) :
   have hd : d = -((q : S) + ((q⁻¹ : Sˣ) : S)) := by
     dsimp only [d, q, S, Units.val_mk, Units.inv_mk]
     ext <;> simp
-  let (n : ℕ) : Algebra R (TemperleyLieb S d n) := Algebra.compHom _ (algebraMap R S)
-  let (n : ℕ) : IsScalarTower R S (TemperleyLieb S d n) := IsScalarTower.of_algebraMap_eq' rfl
-  let f (n : ℕ) : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S d n :=
-    changeScalars (R := R) (δ := δ) S n
+  let f (n : ℕ) : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S d n := map n rfl
   have hf (n : ℕ) (i : Fin (n - 1)) : f n (e δ i) = e d i :=
-    changeScalars_e S n i
+    map_e rfl i
   have hincl (n : ℕ) (x : TemperleyLieb R δ (n + 1)) :
       f (n + 2) (strandIncl x) = strandIncl (f (n + 1) x) :=
-    changeScalars_strandIncl S x
+    map_strandIncl rfl x
   let proj : S →ₗ[R] R := QuadraticAlgebra.reₗ (-1) (-δ)
   let spin (n : ℕ) : TemperleyLieb S d n →ₗ[S] S := markovTrace q hd
   have hspin : IsMarkovTrace S d spin := isMarkovTrace_markovTrace q hd
@@ -589,5 +589,12 @@ theorem exists_isMarkovTrace (R : Type*) [CommRing R] (δ : R) :
     rw [← Algebra.smul_def (R := R) δ, map_smul, smul_eq_mul]
   · intro n x
     simp only [htr, map_mul, hincl, hf, hspin.map_strandIncl_mul_e_last]
+
+/-- Over every commutative ring and at every loop parameter `δ`, the Temperley–Lieb tower
+has exactly one unnormalized Markov trace. -/
+theorem existsUnique_isMarkovTrace (R : Type*) [CommRing R] (δ : R) :
+    ∃! tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
+  obtain ⟨tr, htr⟩ := exists_isMarkovTrace R δ
+  exact ⟨tr, htr, fun _ htr' ↦ htr'.unique htr⟩
 
 end TauCeti.TemperleyLieb

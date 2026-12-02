@@ -140,8 +140,15 @@ instance [CommSemiring R] : Semiring (TemperleyLieb R δ n) :=
 instance [CommRing R] : Ring (TemperleyLieb R δ n) :=
   inferInstanceAs (Ring (RingQuot (TemperleyLieb.Rel R δ n)))
 
-instance [CommSemiring R] : Algebra R (TemperleyLieb R δ n) :=
-  inferInstanceAs (Algebra R (RingQuot (TemperleyLieb.Rel R δ n)))
+/-- The `R`-algebra structure on the Temperley–Lieb algebra restricts along an algebra `S → R`. -/
+instance {S : Type*} [CommSemiring S] [CommSemiring R] [Algebra S R] :
+    Algebra S (TemperleyLieb R δ n) :=
+  inferInstanceAs (Algebra S (RingQuot (TemperleyLieb.Rel R δ n)))
+
+/-- The restricted `S`-algebra structure is compatible with the original `R`-algebra structure. -/
+instance {S : Type*} [CommSemiring S] [CommSemiring R] [Algebra S R] :
+    IsScalarTower S R (TemperleyLieb R δ n) :=
+  inferInstanceAs (IsScalarTower S R (RingQuot (TemperleyLieb.Rel R δ n)))
 
 namespace TemperleyLieb
 
@@ -259,41 +266,33 @@ def strandIncl : TemperleyLieb R δ (n + 1) →ₐ[R] TemperleyLieb R δ (n + 2)
 theorem strandIncl_e (i : Fin n) : strandIncl (e δ i) = e δ i.castSucc := by
   rw [strandIncl, lift_e]
 
-/-- Change scalars in a Temperley-Lieb algebra along a commutative algebra, mapping the loop
-parameter along the algebra map. -/
-def changeScalars (S : Type*) [CommSemiring S] [Algebra R S] (n : ℕ)
-    [Algebra R (TemperleyLieb S (algebraMap R S δ) n)]
-    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) n)] :
-    TemperleyLieb R δ n →ₐ[R] TemperleyLieb S (algebraMap R S δ) n :=
-  lift (fun i ↦ e (algebraMap R S δ) i)
-    (fun i ↦ (e_mul_self i).trans (IsScalarTower.algebraMap_smul S δ _))
+section Map
+
+variable {S : Type*} [CommSemiring S] [Algebra R S] {δ' : S}
+
+variable (n) in
+/-- The coefficient-change map along an `R`-algebra `S`, when `δ` maps to `δ'`.
+Each generator is sent to the generator with the same index. -/
+def map (hδ : algebraMap R S δ = δ') : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S δ' n :=
+  lift (fun i ↦ e δ' i)
+    (fun i ↦ by rw [e_mul_self, ← hδ, IsScalarTower.algebraMap_smul])
     (fun h ↦ e_mul_e_mul_e h) (fun h ↦ (commute_e h).eq)
 
-/-- Change of scalars preserves Temperley-Lieb generators. -/
+/-- The coefficient-change map preserves Temperley–Lieb generators. -/
 @[simp]
-theorem changeScalars_e (S : Type*) [CommSemiring S] [Algebra R S] (n : ℕ)
-    [Algebra R (TemperleyLieb S (algebraMap R S δ) n)]
-    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) n)]
-    (i : Fin (n - 1)) : changeScalars (R := R) (δ := δ) S n (e δ i) =
-      e (algebraMap R S δ) i := lift_e _ _ _ _ _
+theorem map_e (hδ : algebraMap R S δ = δ') (i : Fin (n - 1)) :
+    map n hδ (e δ i) = e δ' i := lift_e _ _ _ _ _
 
-/-- Change of scalars commutes with the strand inclusion. -/
+/-- The coefficient-change map commutes with the strand inclusion. -/
 @[simp]
-theorem changeScalars_strandIncl (S : Type*) [CommSemiring S] [Algebra R S]
-    [Algebra R (TemperleyLieb S (algebraMap R S δ) (n + 1))]
-    [Algebra R (TemperleyLieb S (algebraMap R S δ) (n + 2))]
-    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) (n + 1))]
-    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) (n + 2))]
-    (x : TemperleyLieb R δ (n + 1)) :
-    changeScalars (R := R) (δ := δ) S (n + 2) (strandIncl x) =
-      strandIncl (changeScalars (R := R) (δ := δ) S (n + 1) x) := by
-  have h : (changeScalars (R := R) (δ := δ) S (n + 2)).comp strandIncl =
-      ((strandIncl (R := S) (δ := algebraMap R S δ)).restrictScalars R).comp
-        (changeScalars (R := R) (δ := δ) S (n + 1)) := by
-    apply hom_ext
-    intro i
-    simp
+theorem map_strandIncl (hδ : algebraMap R S δ = δ') (x : TemperleyLieb R δ (n + 1)) :
+    map (n + 2) hδ (strandIncl x) = strandIncl (map (n + 1) hδ x) := by
+  have h : (map (n + 2) hδ).comp strandIncl =
+      ((strandIncl (R := S) (δ := δ')).restrictScalars R).comp (map (n + 1) hδ) :=
+    hom_ext fun i ↦ by simp
   exact AlgHom.congr_fun h x
+
+end Map
 
 /-- The last generator commutes with every element coming from two stages earlier in the strand
 tower: such an element lives on the first `n + 1` strands, disjoint from the strands `n + 1` and
