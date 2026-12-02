@@ -84,9 +84,11 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_of_eventually_subset 
   have hsU (y : ℝ × ℝ) (hy : y ∈ S) : ∀ᶠ k in atTop, y ∈ U k :=
     let ⟨_, hN, hNU⟩ := hUS y hy
     hNU.mono fun _ hk ↦ hk (mem_of_mem_nhds hN)
-  exact TauCeti.integrableOn_and_setIntegral_le_of_tendsto hU hint hf0 hE hS.measurableSet hsU
-    fun y hy ↦ ((tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset hK
-      hXs hXt he he_inj hS hp hSW hUS hu huK hv hvK hconv hdconv).tendsto_at hy).congr'
-        ((hsU y hy).mono fun _ hk ↦ indicator_of_mem hk _)
+  exact TauCeti.integrableOn_and_setIntegral_le_of_tendsto (.of_forall hU) (.of_forall hint)
+    (.of_forall fun k ↦ ae_restrict_of_forall_mem (hU k) (hf0 k)) (.of_forall hE)
+    (ae_restrict_of_forall_mem hS.measurableSet fun y hy ↦ ⟨hsU y hy,
+      ((tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset hK hXs hXt he
+        he_inj hS hp hSW hUS hu huK hv hvK hconv hdconv).tendsto_at hy).congr'
+          ((hsU y hy).mono fun _ hk ↦ indicator_of_mem hk _)⟩)
 
 end TauCeti.SmoothTwoForm

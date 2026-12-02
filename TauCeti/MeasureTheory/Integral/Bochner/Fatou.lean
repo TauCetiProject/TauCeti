@@ -22,8 +22,9 @@ at most `D`. No dominating function is needed, so integrability of the limit is 
 * `TauCeti.integrable_of_tendsto_of_integral_le`: integrability of the limit.
 * `TauCeti.integral_le_of_tendsto_of_integral_le`: the real-integral bound.
 * `TauCeti.integrableOn_and_setIntegral_le_of_tendsto`: Fatou's lemma along domains. For
-  nonnegative functions `fₙ` integrable on domains `Uₙ` that eventually contain every point of `s`,
-  with `∫_{Uₙ} fₙ ≤ C`, the pointwise limit on `s` is integrable on `s` with integral at most `C`.
+  nonnegative functions `Fᵢ` integrable on domains `Uᵢ` that eventually contain almost every point
+  of `s`, with `∫_{Uᵢ} Fᵢ` frequently at most `D`, the limit on `s` is integrable on `s` with
+  integral at most `D`.
 -/
 
 public section
@@ -88,30 +89,29 @@ theorem integral_le_of_tendsto_of_integral_le (hF : ∀ᶠ i in l, Integrable (F
   exact ENNReal.toReal_le_of_le_ofReal ((integral_nonneg_of_ae hi₀).trans hiD)
     (lintegral_ofReal_le_of_tendsto_of_integral_le hF hF₀ hlim hD)
 
-/-- **Fatou's lemma along domains.** Let `fₙ` be nonnegative and integrable on measurable sets `Uₙ`,
-with `∫_{Uₙ} fₙ ≤ C`, and let every point of a measurable set `s` eventually lie in `Uₙ`, with
-`fₙ` converging to `g` there. Then `g` is integrable on `s` and `∫_s g ≤ C`. Nothing is assumed of
-`fₙ` off `Uₙ`: this is Fatou's lemma on `s` for the `fₙ` extended by zero off `Uₙ`. -/
-theorem integrableOn_and_setIntegral_le_of_tendsto {f : ℕ → α → ℝ} {g : α → ℝ} {U : ℕ → Set α}
-    {s : Set α} {C : ℝ} (hU : ∀ n, MeasurableSet (U n)) (hf : ∀ n, IntegrableOn (f n) (U n) μ)
-    (hf0 : ∀ n, ∀ x ∈ U n, 0 ≤ f n x) (hC : ∀ n, ∫ x in U n, f n x ∂μ ≤ C)
-    (hs : MeasurableSet s) (hsU : ∀ x ∈ s, ∀ᶠ n in atTop, x ∈ U n)
-    (hfg : ∀ x ∈ s, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
-    IntegrableOn g s μ ∧ ∫ x in s, g x ∂μ ≤ C := by
-  -- The functions `fₙ`, extended by zero off `Uₙ`, are integrable, nonnegative, converge to `g`
-  -- on `s`, and have integrals at most `C`.
-  have hF : ∀ᶠ n in atTop, Integrable ((U n).indicator (f n)) (μ.restrict s) :=
-    .of_forall fun n ↦ ((hf n).integrable_indicator (hU n)).restrict
-  have hF₀ : ∀ᶠ n in atTop, 0 ≤ᵐ[μ.restrict s] (U n).indicator (f n) :=
-    .of_forall fun n ↦ .of_forall (Set.indicator_nonneg (hf0 n))
-  have hlim : ∀ᵐ x ∂μ.restrict s, Tendsto (fun n ↦ (U n).indicator (f n) x) atTop (𝓝 (g x)) :=
-    ae_restrict_of_forall_mem hs fun x hx ↦
-      (hfg x hx).congr' ((hsU x hx).mono fun _ hn ↦ (Set.indicator_of_mem hn _).symm)
-  have hD : ∃ᶠ n in atTop, ∫ x in s, (U n).indicator (f n) x ∂μ ≤ C :=
-    .of_forall fun n ↦ (setIntegral_le_integral ((hf n).integrable_indicator (hU n))
-      (.of_forall (Set.indicator_nonneg (hf0 n)))).trans
-        ((integral_indicator (hU n)).trans_le (hC n))
-  exact ⟨integrable_of_tendsto_of_integral_le hF hF₀ hlim hD,
-    integral_le_of_tendsto_of_integral_le hF hF₀ hlim hD⟩
+/-- **Fatou's lemma along domains.** Let `Fᵢ` be eventually almost everywhere nonnegative and
+integrable on measurable sets `Uᵢ` along a countably generated filter, with `∫_{Uᵢ} Fᵢ` frequently
+at most `D`, and let almost every point of `s` eventually lie in `Uᵢ`, with `Fᵢ` converging to `G`
+there. Then `G` is integrable on `s` and `∫_s G ≤ D`. Nothing is assumed of `Fᵢ` off `Uᵢ`: this is
+Fatou's lemma on `s` for the `Fᵢ` extended by zero off `Uᵢ`. -/
+theorem integrableOn_and_setIntegral_le_of_tendsto {U : ι → Set α} {s : Set α}
+    (hU : ∀ᶠ i in l, MeasurableSet (U i)) (hF : ∀ᶠ i in l, IntegrableOn (F i) (U i) μ)
+    (hF₀ : ∀ᶠ i in l, 0 ≤ᵐ[μ.restrict (U i)] F i) (hD : ∃ᶠ i in l, ∫ x in U i, F i x ∂μ ≤ D)
+    (hlim : ∀ᵐ x ∂μ.restrict s, (∀ᶠ i in l, x ∈ U i) ∧ Tendsto (fun i ↦ F i x) l (𝓝 (G x))) :
+    IntegrableOn G s μ ∧ ∫ x in s, G x ∂μ ≤ D := by
+  -- The functions `Fᵢ`, extended by zero off `Uᵢ`, are eventually integrable and nonnegative,
+  -- converge to `G` almost everywhere on `s`, and frequently have integrals at most `D`.
+  have hFU : ∀ᶠ i in l, Integrable ((U i).indicator (F i)) μ ∧ 0 ≤ᵐ[μ] (U i).indicator (F i) :=
+    (hU.and (hF.and hF₀)).mono fun i ⟨hUi, hFi, hF₀i⟩ ↦ ⟨hFi.integrable_indicator hUi,
+      ((ae_restrict_iff' hUi).1 hF₀i).mono fun _ ↦ Set.indicator_apply_nonneg⟩
+  have hlim' : ∀ᵐ x ∂μ.restrict s, Tendsto (fun i ↦ (U i).indicator (F i) x) l (𝓝 (G x)) :=
+    hlim.mono fun x ⟨hxU, hx⟩ ↦ hx.congr' (hxU.mono fun _ hi ↦ (Set.indicator_of_mem hi _).symm)
+  have hD' : ∃ᶠ i in l, ∫ x in s, (U i).indicator (F i) x ∂μ ≤ D :=
+    (hD.and_eventually (hU.and hFU)).mono fun i ⟨hDi, hUi, hFi, hF₀i⟩ ↦
+      (setIntegral_le_integral hFi hF₀i).trans ((integral_indicator hUi).trans_le hDi)
+  have hFs := hFU.mono fun _ hi ↦ hi.1.restrict (s := s)
+  have hF₀s := hFU.mono fun _ hi ↦ ae_restrict_of_ae (s := s) hi.2
+  exact ⟨integrable_of_tendsto_of_integral_le hFs hF₀s hlim' hD',
+    integral_le_of_tendsto_of_integral_le hFs hF₀s hlim' hD'⟩
 
 end TauCeti
