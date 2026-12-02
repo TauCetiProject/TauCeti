@@ -66,7 +66,8 @@ particular by an isometric star), and satisfies the Leibniz estimate
 `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞ [f]_r` for products of bounded maps into a seminormed ring.
 
 By subadditivity of `t ↦ t ^ α`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
-`α ≤ 1`.
+`α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`. The cut-off `x ↦ max (1 - ‖x‖) 0` is
+`1`-Lipschitz and bounded by `1`, hence `α`-Hölder with constant `3` for `α ≤ 1`.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -168,6 +169,9 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.eHolderNorm_mul_le`: the Leibniz estimate for the Hölder seminorm of a product.
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
+* `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
+* `TauCeti.lipschitzWith_max_one_sub_norm`, `TauCeti.holderWith_max_one_sub_norm`: the cut-off
+  `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz, and `α`-Hölder with constant `3` for `α ≤ 1`.
 -/
 
 public section
@@ -1060,6 +1064,31 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     refine (key _ _ (norm_nonneg x) h).trans (Real.rpow_le_rpow (sub_nonneg.2 h) ?_ α.coe_nonneg)
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
+
+/-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
+  simpa [Function.comp_def] using
+    (LipschitzWith.id.min_const 1).comp_holderWith (holderWith_norm_rpow (E := E) hα)
+
+/-- The cut-off `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz. -/
+theorem lipschitzWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] :
+    LipschitzWith 1 fun x : E ↦ max (1 - ‖x‖) 0 := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
+  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
+  rw [sub_sub_sub_cancel_left, abs_sub_comm]
+  exact abs_norm_sub_norm_le x y
+
+/-- For `α ≤ 1`, the cut-off `x ↦ max (1 - ‖x‖) 0` is `α`-Hölder with constant `3`. -/
+theorem holderWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 3 α fun x : E ↦ max (1 - ‖x‖) 0 := by
+  have hb : ∀ x ∈ univ, ‖max (1 - ‖x‖) 0‖ ≤ ((1 : ℝ≥0) : ℝ) := fun (x : E) _ ↦ by
+    rw [Real.norm_of_nonneg (le_max_right _ _), NNReal.coe_one]
+    exact max_le (by linarith [norm_nonneg x]) zero_le_one
+  have h := holderOnWith_univ.1
+    ((lipschitzWith_max_one_sub_norm.lipschitzOnWith (s := univ)).holderOnWith_of_norm_le hb hα)
+  rwa [show (1 + 2 * 1 : ℝ≥0) = 3 by norm_num] at h
 
 /-- **Common local Hölder bounds give equicontinuity.** If each point `x ∈ s` has a neighbourhood
 on which all the maps `f i` are `r`-Hölder with one constant, for a fixed exponent `r > 0`, then the

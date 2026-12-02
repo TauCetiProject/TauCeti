@@ -32,7 +32,7 @@ functions (`TauCeti.BesovSpace.toDistr_smulL_of_toDistr_eq`). This file works ou
 The regularity `-1/4` of the product given by the product theorem is consistent with, and here
 improved by, the actual regularity `1/4 = -1/4 + 1/2` of `f g`: the singularity of `f` at the
 origin is tamed by the vanishing of `g` there. On the line this is the product of
-`|x| ^ (-1/4)` and `|x| ^ (1/2)`, both cut off at infinity.
+`|x| ^ (-1/4)`, cut off by `max (1 - |x|) 0`, and `|x| ^ (1/2)`, truncated at height `1`.
 
 ## References
 
@@ -57,30 +57,6 @@ variable {E : Type*} [NormedAddCommGroup E]
 private theorem max_one_sub_norm_mem_Icc (x : E) : max (1 - ‖x‖) 0 ∈ Icc (0 : ℝ) 1 :=
   ⟨le_max_right _ _, max_le (by linarith [norm_nonneg x]) zero_le_one⟩
 
-/-- For `a ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ a) 1`, as a complex function, is `a`-Hölder
-with constant `1`. -/
-private theorem holderWith_min_norm_rpow_one {a : ℝ≥0} (ha : a ≤ 1) :
-    HolderWith 1 a fun x : E ↦ ((min (‖x‖ ^ (a : ℝ)) 1 : ℝ) : ℂ) := by
-  have h := Complex.isometry_ofReal.comp_holderWith
-    ((LipschitzWith.id.min_const 1).comp_holderWith (TauCeti.holderWith_norm_rpow (E := E) ha))
-  rwa [one_mul] at h
-
-/-- The cut-off `x ↦ max (1 - ‖x‖) 0`, as a complex function, is `a`-Hölder for `a ≤ 1`. -/
-private theorem holderWith_max_one_sub_norm {a : ℝ≥0} (ha : a ≤ 1) :
-    HolderWith 3 a fun x : E ↦ ((max (1 - ‖x‖) 0 : ℝ) : ℂ) := by
-  have hL : LipschitzWith 1 fun x : E ↦ max (1 - ‖x‖) 0 := by
-    refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-    rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-    refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-    rw [sub_sub_sub_cancel_left, abs_sub_comm]
-    exact abs_norm_sub_norm_le x y
-  have hb : ∀ x ∈ univ, ‖max (1 - ‖x‖) 0‖ ≤ ((1 : ℝ≥0) : ℝ) := fun (x : E) _ ↦ by
-    rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1, NNReal.coe_one]
-    exact (max_one_sub_norm_mem_Icc x).2
-  have h := holderOnWith_univ.1 ((hL.lipschitzOnWith (s := univ)).holderOnWith_of_norm_le hb ha)
-  rw [show (1 + 2 * 1 : ℝ≥0) = 3 by norm_num] at h
-  exact Complex.isometry_ofReal.comp_holderWith h
-
 /-- On the support of the cut-off, the cusp `‖x‖ ^ a`, `a ≥ 0`, is its truncation at height
 one. -/
 private theorem rpow_mul_max_eq_min_rpow_mul_max {a : ℝ} (ha : 0 ≤ a) (x : E) :
@@ -94,27 +70,27 @@ function which is `a`-Hölder, the product of the truncated cusp and the cut-off
 private theorem exists_holderWith_rpow_mul_max {a : ℝ≥0} (ha₀ : 0 < a) (ha : a ≤ 1) :
     ∃ (h : E →ᵇ ℂ) (H : ℝ≥0), HolderWith H a h ∧
       ∀ x, h x = ((‖x‖ ^ (a : ℝ) * max (1 - ‖x‖) 0 : ℝ) : ℂ) := by
-  set k : E → ℂ := fun x ↦ ((min (‖x‖ ^ (a : ℝ)) 1 : ℝ) : ℂ)
-  set c : E → ℂ := fun x ↦ ((max (1 - ‖x‖) 0 : ℝ) : ℂ)
+  set k : E → ℝ := fun x ↦ min (‖x‖ ^ (a : ℝ)) 1
+  set c : E → ℝ := fun x ↦ max (1 - ‖x‖) 0
   have hk1 (x : E) : ‖k x‖ ≤ 1 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+    rw [Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
     exact min_le_right _ _
   have hc1 (x : E) : ‖c x‖ ≤ 1 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
+    rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
     exact (max_one_sub_norm_mem_Icc x).2
   -- The product of two bounded `a`-Hölder functions is `a`-Hölder.
   have hkc : MemHolder a (k * c) := by
     refine eHolderNorm_lt_top.1 <| (TauCeti.eHolderNorm_mul_le (A := 1) (B := 1)
       (fun x ↦ by exact_mod_cast hk1 x) (fun x ↦ by exact_mod_cast hc1 x)).trans_lt ?_
     exact ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.coe_lt_top
-      ((holderWith_max_one_sub_norm ha).eHolderNorm_le.trans_lt ENNReal.coe_lt_top),
+      ((TauCeti.holderWith_max_one_sub_norm ha).eHolderNorm_le.trans_lt ENNReal.coe_lt_top),
       ENNReal.mul_lt_top ENNReal.coe_lt_top
-        ((holderWith_min_norm_rpow_one ha).eHolderNorm_le.trans_lt ENNReal.coe_lt_top)⟩
-  refine ⟨ofNormedAddCommGroup (k * c) (hkc.holderWith.continuous ha₀) 1 fun x ↦ ?_, _,
-    hkc.holderWith, fun x ↦ ?_⟩
-  · rw [Pi.mul_apply, norm_mul, ← one_mul (1 : ℝ)]
+        ((TauCeti.holderWith_min_norm_rpow_one ha).eHolderNorm_le.trans_lt ENNReal.coe_lt_top)⟩
+  have hH := Complex.isometry_ofReal.comp_holderWith hkc.holderWith
+  refine ⟨ofNormedAddCommGroup _ (hH.continuous ha₀) 1 fun x ↦ ?_, _, hH, fun x ↦ ?_⟩
+  · rw [Function.comp_apply, Complex.norm_real, Pi.mul_apply, norm_mul, ← one_mul (1 : ℝ)]
     exact mul_le_mul (hk1 x) (hc1 x) (norm_nonneg _) zero_le_one
-  · simp only [coe_ofNormedAddCommGroup, Pi.mul_apply, k, c, ← Complex.ofReal_mul]
+  · simp only [coe_ofNormedAddCommGroup, Function.comp_apply, Pi.mul_apply, k, c]
     rw [rpow_mul_max_eq_min_rpow_mul_max a.coe_nonneg]
 
 /-- The truncated cusp `‖x‖ ^ (1/2)` and the cut-off power singularity `‖x‖ ^ (-1/4)` multiply to
@@ -135,20 +111,6 @@ end Cusp
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- The cut-off power singularity `x ↦ ‖x‖ ^ (-a) max (1 - ‖x‖) 0` is integrable for `a < n`,
-the dimension. -/
-private theorem integrable_rpow_neg_mul_max {a : ℝ} (ha : a < Module.finrank ℝ E) :
-    Integrable fun x : E ↦ ((‖x‖ ^ (-a) * max (1 - ‖x‖) 0 : ℝ) : ℂ) := by
-  refine ((TauCeti.integrableOn_norm_rpow_ball (s := -a) (R := 1)
-    (by linarith)).integrable_indicator measurableSet_ball).mono' (by fun_prop)
-    (Eventually.of_forall fun x ↦ ?_)
-  rw [Complex.norm_real, Real.norm_of_nonneg
-    (mul_nonneg (by positivity) (max_one_sub_norm_mem_Icc x).1)]
-  by_cases hx : x ∈ ball (0 : E) 1
-  · rw [indicator_of_mem hx]
-    exact mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
-  · rw [indicator_of_notMem hx, max_eq_right (by simpa [mem_ball_zero_iff] using hx), mul_zero]
 
 /-- A bounded `a`-Hölder complex function lies in `𝒞^s` for `s = a`; the exponent is given as a
 real number. -/
@@ -178,8 +140,8 @@ theorem exists_smulL_eq_inclusion_norm_rpow (φ : ContDiffBump (0 : E)) :
       (∃ h : E →ᵇ ℂ, w.toDistr = toLpTop volume ℂ h ∧
         ∀ x, h x = ((‖x‖ ^ (1 / 4 : ℝ) * max (1 - ‖x‖) 0 : ℝ) : ℂ)) ∧
       smulL ∞ (by norm_num) (by norm_num) u v = inclusion ℂ φ ∞ (by norm_num) le_rfl w := by
-  have e2 : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by rw [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
-  have e4 : ((1 / 4 : ℝ≥0) : ℝ) = 1 / 4 := by rw [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
+  have e2 : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
+  have e4 : ((1 / 4 : ℝ≥0) : ℝ) = 1 / 4 := by norm_num
   -- The power singularity: in dimension `0` it vanishes, and otherwise `1/4 < n`.
   set F : E → ℂ := fun x ↦ ((‖x‖ ^ (-(1 / 4) : ℝ) * max (1 - ‖x‖) 0 : ℝ) : ℂ)
   have hF : Integrable F := by
@@ -187,9 +149,9 @@ theorem exists_smulL_eq_inclusion_norm_rpow (φ : ContDiffBump (0 : E)) :
     · convert integrable_zero E ℂ volume using 1
       ext x
       simp [F, norm_of_subsingleton]
-    exact integrable_rpow_neg_mul_max (by
+    exact (TauCeti.integrable_norm_rpow_mul_max_one_sub_norm (by
       have : (1 : ℝ) ≤ Module.finrank ℝ E := Nat.one_le_cast.2 Module.finrank_pos
-      linarith)
+      linarith)).ofReal
   set f : Lp ℂ 1 (volume : Measure E) := hF.toL1 F
   have hf : f =ᵐ[volume] F := hF.coeFn_toL1
   have hfm : (f : 𝓢'(E, ℂ)).MemBesov φ (-(1 / 4)) ∞ ∞ :=
@@ -199,17 +161,20 @@ theorem exists_smulL_eq_inclusion_norm_rpow (φ : ContDiffBump (0 : E)) :
         (mul_nonneg (by positivity) (max_one_sub_norm_mem_Icc x).1)]
       exact mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
   -- The truncated cusp and the cut-off cusp, bounded Hölder functions.
-  have hG := holderWith_min_norm_rpow_one (E := E) (a := 1 / 2) (by norm_num)
+  have hG := Complex.isometry_ofReal.comp_holderWith
+    (TauCeti.holderWith_min_norm_rpow_one (E := E) (α := 1 / 2) (by norm_num))
   rw [e2] at hG
   set g : E →ᵇ ℂ := ofNormedAddCommGroup _ (hG.continuous (by norm_num)) 1 fun x ↦ by
-    rw [Complex.norm_real, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+    rw [Function.comp_apply, Complex.norm_real,
+      Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
     exact min_le_right _ _
   obtain ⟨v, hv⟩ := exists_toDistr_eq_toLpTop φ e2 g hG
   obtain ⟨h, H, hH, hh⟩ :=
     exists_holderWith_rpow_mul_max (E := E) (a := 1 / 4) (by norm_num)
       (div_le_one_of_le₀ (by norm_num) (by norm_num))
   obtain ⟨w, hw⟩ := exists_toDistr_eq_toLpTop φ e4 h hH
-  refine ⟨hfm.toBesovSpace, v, w, ⟨f, hfm.toDistr_toBesovSpace, hf⟩, ⟨g, hv, fun x ↦ rfl⟩,
+  refine ⟨hfm.toBesovSpace, v, w, ⟨f, hfm.toDistr_toBesovSpace, hf⟩,
+    ⟨g, hv, fun x ↦ by simp only [g, coe_ofNormedAddCommGroup, Function.comp_apply]⟩,
     ⟨h, hw, by simpa only [e4] using hh⟩, ext ?_⟩
   -- The product is the pointwise product `f g`, which is `h`.
   rw [toDistr_smulL_of_toDistr_eq 1 (by norm_num) (by norm_num) ENNReal.one_ne_top
@@ -217,7 +182,8 @@ theorem exists_smulL_eq_inclusion_norm_rpow (φ : ContDiffBump (0 : E)) :
   refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 ?_
   filter_upwards [Lp.coeFn_lpSMul (r := 1) f (toLpTop volume ℂ g), hf,
     coeFn_toLpTop (𝕜 := ℂ) volume g, coeFn_toLpTop (𝕜 := ℂ) volume h] with x h₁ h₂ h₃ h₄
-  rw [h₁, Pi.smul_apply', h₂, h₃, h₄, hh, e4, coe_ofNormedAddCommGroup, smul_eq_mul,
+  rw [h₁, Pi.smul_apply', h₂, h₃, h₄, hh, e4]
+  simp only [F, g, coe_ofNormedAddCommGroup, Function.comp_apply, smul_eq_mul,
     ← Complex.ofReal_mul, rpow_neg_mul_max_mul_min_rpow]
 
 end TauCeti.BesovSpace

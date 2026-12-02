@@ -45,6 +45,8 @@ at most `|x - Re e| ^ s`.
 
 * `TauCeti.integrableOn_norm_rpow_ball`: integrability on a centred ball, and
   `TauCeti.integrableOn_norm_rpow_ball_iff`: its converse on a nontrivial space.
+* `TauCeti.integrable_norm_rpow_mul_max_one_sub_norm`: the kernel cut off by
+  `max (1 - ‖x‖) 0` is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
@@ -163,6 +165,20 @@ theorem integrableOn_norm_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
   · filter_upwards with x
     rw [neg_neg, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   · exact (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable
+
+/-- The kernel `x ↦ ‖x‖ ^ s` cut off by `max (1 - ‖x‖) 0` is integrable when `-dim E < s`. -/
+theorem integrable_norm_rpow_mul_max_one_sub_norm {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) :
+    Integrable (fun x : E => ‖x‖ ^ s * max (1 - ‖x‖) 0) mu := by
+  refine ((integrableOn_norm_rpow_ball (mu := mu) hs (R := 1)).integrable_indicator
+    measurableSet_ball).mono' (by fun_prop) (Filter.Eventually.of_forall fun x ↦ ?_)
+  have hc : 0 ≤ max (1 - ‖x‖) 0 := le_max_right _ _
+  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) hc)]
+  by_cases hx : x ∈ ball (0 : E) 1
+  · rw [indicator_of_mem hx]
+    exact mul_le_of_le_one_right (by positivity)
+      (max_le (by linarith [norm_nonneg x]) zero_le_one)
+  · rw [indicator_of_notMem hx, max_eq_right (by simpa [mem_ball_zero_iff] using hx), mul_zero]
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius
 centred at the origin exactly when `-dim E < s`. -/

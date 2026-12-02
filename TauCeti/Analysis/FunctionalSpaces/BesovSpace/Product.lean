@@ -281,8 +281,7 @@ theorem exists_norm_smulL_apply_le (hα : α < 0) (hαβ : 0 < α + β) :
 /-- **The product of two functions is their pointwise product.** Let `α < 0 < α + β`, let
 `u ∈ B^α_{p₁,q₁}` be represented by a function `f ∈ L^{p₃}` with `p₃ < ∞`, and let
 `v ∈ B^β_{p₂,q₂}` be represented by `g ∈ L^{p₂}`. If `1/r₀ = 1/p₃ + 1/p₂`, then the product
-`u v ∈ B^α_{r,q₁}` is the tempered distribution of the pointwise product `f g ∈ L^{r₀}`: the
-products `S_M u · S_M v` of the low-frequency cut-offs converge to `f g` in `L^{r₀}`. -/
+`u v ∈ B^α_{r,q₁}` is the tempered distribution of the pointwise product `f g ∈ L^{r₀}`. -/
 theorem toDistr_smulL_of_toDistr_eq (r₀ : ℝ≥0∞) {p₃ : ℝ≥0∞} [Fact (1 ≤ p₃)] [Fact (1 ≤ r₀)]
     [p₃.HolderTriple p₂ r₀] (hα : α < 0) (hαβ : 0 < α + β) (hp₃ : p₃ ≠ ∞)
     {u : BesovSpace ℂ φ α p₁ q₁} {v : BesovSpace F φ β p₂ q₂}
