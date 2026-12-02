@@ -667,17 +667,21 @@ theorem fiberAddTorsor_mk_vadd (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) :
 the difference `x -ᵥ x'` for `fiberAddTorsor`: the class modulo the period lattice `Λ_b` of the
 covectors `ξ` at `b` with `x' = (-ξ) • x`. With the sign of the section map, `x'` is `x` moved by
 `ξ`. -/
-@[expose]
 def fiberDiff {b : B} (x x' : π ⁻¹' {b}) : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b :=
   letI := h.fiberAddTorsor hσc b
   x -ᵥ x'
+
+/-- The difference of two points of a fibre is their difference `-ᵥ` for `fiberAddTorsor`. -/
+theorem fiberDiff_eq_vsub {b : B} (x x' : π ⁻¹' {b}) :
+    h.fiberDiff hσc x x' = (letI := h.fiberAddTorsor hσc b; x -ᵥ x') :=
+  (rfl)
 
 /-- The difference of `x` and its image under the action of `-ξ` is the class of `ξ`. -/
 @[simp]
 theorem fiberDiff_fiberAction {b : B} (x : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
     h.fiberDiff hσc x (h.fiberAction hσc b (-ξ) x) = QuotientAddGroup.mk ξ := by
   let _ := h.fiberAddTorsor hσc b
-  rw [fiberDiff, ← fiberAddTorsor_mk_vadd, vsub_vadd_eq_vsub_sub, vsub_self, zero_sub,
+  rw [fiberDiff_eq_vsub, ← fiberAddTorsor_mk_vadd, vsub_vadd_eq_vsub_sub, vsub_self, zero_sub,
     QuotientAddGroup.mk_neg, neg_neg]
 
 end FiberAction

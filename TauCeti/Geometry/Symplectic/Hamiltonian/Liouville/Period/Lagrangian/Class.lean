@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Section
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -19,8 +18,8 @@ with period lattice `Λ_b ⊆ T*_b B`, and let `s` be a smooth section of `π`, 
 `Φ_s : T*B → M`, `Φ_s(ξ) = (-ξ) • s(b)`. Duistermaat's Lagrangian class of `π` lives in the first
 Čech cohomology of the sheaf `Z¹/Λ` of closed one-forms modulo the period lattice
 (`TauCeti.closedFormModPresheaf J Λ`), and it is the obstruction to a global Lagrangian section.
-This
-file realizes it as a Čech one-cocycle and proves that it is the obstruction.
+This file realizes it, relative to the section `s`, as a Čech one-cocycle; that it is the
+obstruction is proved with the section-free torsor cocycle.
 
 Choose an open cover `(U i)` of `B` and smooth one-forms `α i` with `dα i = s^* σ` on `U i`, as
 the Poincaré lemma allows near every point (`TauCeti.exists_primitiveCover`). Then
@@ -47,40 +46,24 @@ and it only depends on the de Rham class of `s^* σ`
 whose coboundary is the difference of the two primitive cocycles. On a given cover, the Lagrangian
 class can thus be computed with any smooth section of `π`.
 
-**The Lagrangian class is the obstruction to a Lagrangian section**
-(`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain`,
-`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero`):
-`π` has a smooth Lagrangian section exactly when the primitive cocycle is a coboundary.
-
-* If `s'` is a smooth Lagrangian section, write `s'(b) = Φ_s(ξ_b)`. The classes `[α i - ξ]` on
-  the `U i` are sections of `Z¹/Λ`: near every point `s'` lifts through the local diffeomorphism
-  `Φ_s` to a smooth covector field, which a bump function extends to a one-form `a` with
-  `Φ_s ∘ a = s'` nearby, so `da = s^* σ` there and `α i - a` is closed with the class of
-  `α i - ξ`. Their coboundary is the primitive cocycle.
-* Conversely, if the primitive cocycle is the coboundary of classes `β i`, the sections
-  `Φ_s(α i - β i)` of `π` over the `U i` agree on overlaps. Near every point, `β i` is the class of
-  a closed one-form `γ`, so they glue to a section which is `Φ_s ∘ (α i - γ)` nearby, hence smooth
-  and Lagrangian.
-
-Composed with the identification of fibrations having a Lagrangian section with the period torus
-bundle (`IsLagrangianTorusFibration.exists_lagrangian_section_iff_periodTorusBundle`), the class
-vanishes exactly when `π` is symplectomorphic over `B` to its model `T*B/Λ`
-(`IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`).
+**A Lagrangian section makes the primitive cocycle a coboundary**
+(`IsLagrangianTorusFibration.exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap`): if `s'` is a
+smooth Lagrangian section, its primitives are zero, and the coboundary above is the primitive
+cocycle of `s^* σ`. The converse, that `π` has a smooth Lagrangian section exactly when the
+primitive cocycle is a coboundary, and that its class vanishes exactly when `π` is
+symplectomorphic over `B` to its model `T*B/Λ`, are deduced from the section-free torsor cocycle
+in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor`, of which the
+primitive cocycle is a special case.
 
 This file treats fibrations having a smooth section, which serves as the reference for the local
-Lagrangian sections; the general torsor cocycle and the comparison with the Chern class are not
-treated here.
+Lagrangian sections; the comparison with the Chern class is not treated here.
 
 ## Main results
 
 * `IsLagrangianTorusFibration.toHomology_primitiveCocycle_eq_of_section`: the primitive cocycles
   of `s^* σ` and `s'^* σ` for two smooth sections `s` and `s'` have the same class.
-* `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain`: a smooth
-  Lagrangian section exists exactly when the primitive cochain of `s^* σ` is a coboundary.
-* `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero`: the
-  same in degree one Čech cohomology.
-* `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`:
-  the class vanishes exactly when `π` is symplectomorphic over `B` to `T*B/Λ`.
+* `IsLagrangianTorusFibration.exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap`: a smooth
+  Lagrangian section makes the primitive cochain of `s^* σ` a coboundary.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -234,94 +217,6 @@ theorem exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap {s' : B → M}
   obtain ⟨β, hβ⟩ := h.exists_d₀₁_eq_primitiveCochain_sub_of_section hσc hs hsm hα hs'm hs' h0
   exact ⟨β, hβ.trans (sub_eq_self.2 (primitiveCochain_const _ _ h0))⟩
 
-variable {hα} {β : ∀ i, (closedFormModPresheaf J (h.periodLattice hσc)).obj (op (U i))}
-
-omit [BoundarylessManifold J B] in
-/-- If the primitive cochain is the coboundary of classes `β i`, the points `Φ_s (α i - β i)` agree
-on the overlaps: on `U i ∩ U k`, `Φ_s (α i - r i) = Φ_s (α k - r k)` for representatives `r` of
-the classes `β`. -/
-private theorem sectionMap_sub_out_eq
-    (hβ : Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLattice hσc)) U β =
-      primitiveCochain (h.periodLattice hσc) U α _ hα)
-    {i k : ι} {y : B} (hi : y ∈ U i) (hk : y ∈ U k) :
-    h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (α k) y -
-      (closedFormModPresheaf.val (β k) ⟨y, hk⟩).out)) =
-    h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (α i) y -
-      (closedFormModPresheaf.val (β i) ⟨y, hi⟩).out)) :=
-  ((h.sectionMap_mk_eq_sectionMap_mk_iff hσc hs y _ _).2
-    (sub_mem_of_d₀₁_eq_primitiveCochain hβ hi hk)).symm
-
-omit [BoundarylessManifold J B] in
-/-- Near a point `b` of `U i`, a class `β i` of `Z¹/Λ` is the class of a one-form `γ` closed near
-`b`, and then `Φ_s (α i - r i) = Φ_s ∘ (α i - γ)` near `b` for representatives `r i` of `β i`. -/
-private theorem exists_eventually_sectionMap_sub_out_eq {i : ι} {b : B} (hb : b ∈ U i) :
-    ∃ γ : SmoothForm J B ℝ 1, (mextDerivₗ J 1 γ).val b = 0 ∧ ∀ᶠ y in 𝓝 b, ∀ hy : y ∈ U i,
-      h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (α i) y -
-        (closedFormModPresheaf.val (β i) ⟨y, hy⟩).out)) =
-        h.sectionMapGraph hσc hs (α i - γ) y := by
-  obtain ⟨γ, hγ, hβγ⟩ := closedFormModPresheaf.exists_eventually_val_eq (β i) ⟨b, hb⟩
-  refine ⟨γ, hγ.self_of_nhds, ?_⟩
-  rw [nhds_subtype, eventually_comap] at hβγ
-  refine hβγ.mono fun y hy hyi ↦ ?_
-  -- The period lattices, as subgroups of the cotangent spaces of `B`.
-  let Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ) := h.periodLattice hσc
-  have hyγ : QuotientAddGroup.mk (s := Λ y) (closedFormModPresheaf.val (β i) ⟨y, hyi⟩).out =
-      QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv γ y) := by
-    rw [QuotientAddGroup.out_eq']
-    exact hy ⟨y, hyi⟩ rfl
-  -- `(α i - r) - (α i - γ) = γ - r ∈ Λ`.
-  rw [eq_comm, QuotientAddGroup.eq_iff_sub_mem,
-    ← sub_sub_sub_cancel_left _ _ (SmoothForm.degreeOneEquiv (α i) y)] at hyγ
-  rw [sectionMapGraph_apply, SmoothForm.degreeOneEquiv_sub_apply]
-  exact (h.sectionMap_mk_eq_sectionMap_mk_iff hσc hs y _ _).2 hyγ
-
-include hs in
-/-- **A coboundary gives a Lagrangian section.** If the primitive cochain `[α j - α i]` of `s^* σ`
-on an open cover `(U i)` is the coboundary of sections `β i` of `Z¹/Λ`, the sections
-`Φ_s (α i - β i)` of `π` over the `U i` glue to a smooth Lagrangian section. -/
-theorem exists_isLagrangianMap_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i, b ∈ U i)
-    (hβ : Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLattice hσc)) U β =
-      primitiveCochain (h.periodLattice hσc) U α _ hα) :
-    ∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s' := by
-  choose idx hidx using hU
-  -- The glued section: `Φ_s (α i - β i)` for a chosen index `i` of each point.
-  set s' : B → M := fun y ↦ h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) y
-    (SmoothForm.degreeOneEquiv (α (idx y)) y -
-      (closedFormModPresheaf.val (β (idx y)) ⟨y, hidx y⟩).out))
-  -- Near each point `b`, it is the section moved by a form `g` with `dg = s^* σ` at `b`.
-  have hloc (b : B) : ∃ g : SmoothForm J B ℝ 1, (∀ᶠ y in 𝓝 b, s' y =
-      h.sectionMapGraph hσc hs g y) ∧ (mextDerivₗ J 1 g).val b =
-        (SmoothForm.mpullback s hsm σ).val b := by
-    obtain ⟨γ, hγ, hloc⟩ := h.exists_eventually_sectionMap_sub_out_eq hσc hs (hidx b)
-    refine ⟨α (idx b) - γ, (hloc.and ((U (idx b)).isOpen.mem_nhds (hidx b))).mono
-      fun y hy ↦ (h.sectionMap_sub_out_eq hσc hs hsm hβ hy.2 (hidx y)).trans (hy.1 hy.2), ?_⟩
-    rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), hγ, sub_zero]
-  choose g hg hdg using hloc
-  have hs'm : ContMDiff J I ∞ s' := fun b ↦
-    (h.contMDiff_sectionMapGraph hσc hs hsm (g b) b).congr_of_eventuallyEq (hg b)
-  have hs' : ∀ b, π (s' b) = b := fun b ↦ h.proj_sectionMap hσc hs _
-  refine ⟨s', hs'm, hs', ?_⟩
-  rw [h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm]
-  refine Subtype.ext (funext fun b ↦ ?_)
-  -- Near `b`, `s'` is the section moved by `g b`, so it pulls `σ` back to `s^* σ - dg b = 0`.
-  rw [h.mpullback_apply_of_eventuallyEq_sectionMapGraph hσc hs hsm hs'm (hg b), hdg b, sub_self,
-    ZeroMemClass.coe_zero, Pi.zero_apply]
-
-include hs in
-/-- **The Lagrangian class is the obstruction to a Lagrangian section.** Let `s` be a smooth section
-of `π`, let `(U i)` be an open cover of `B` and let `α i` be smooth one-forms with
-`dα i = s^* σ` on `U i`, so that the sections `Φ_s ∘ α i` of `π` are Lagrangian over `U i`. Then
-`π` has a smooth Lagrangian section exactly when the primitive cochain `[α j - α i]` of `s^* σ`,
-with values in the sheaf `Z¹/Λ` of closed one-forms modulo the period lattice, is a coboundary. -/
-theorem exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i, b ∈ U i)
-    (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s hsm σ).val y) :
-    (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
-      ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLattice hσc)) U β =
-        primitiveCochain (h.periodLattice hσc) U α _ hα :=
-  ⟨fun ⟨_, hs'm, hs', hL⟩ ↦ h.exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap hσc hs hsm hα
-      hs'm hs' hL,
-    fun ⟨_, hβ⟩ ↦ h.exists_isLagrangianMap_of_d₀₁_eq_primitiveCochain hσc hs hsm hU hβ⟩
-
 section Cohomology
 
 variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {α : ι → SmoothForm J B ℝ 1}
@@ -345,42 +240,6 @@ theorem toHomology_primitiveCocycle_eq_of_section
   obtain ⟨β, hβ⟩ := h.exists_d₀₁_eq_primitiveCochain_sub_of_section hσc hs hsm hα hs'm hs' hα'
   exact ⟨β, hβ.trans (congrArg₂ (· - ·) (coe_primitiveCocycle _ hα).symm
     (coe_primitiveCocycle _ hα').symm)⟩
-
-include hs in
-/-- **The Lagrangian class vanishes exactly when there is a Lagrangian section.** For local
-primitives `α i` of `s^* σ` on an open cover `(U i)` of `B`, the class of the primitive cocycle
-`[α j - α i]` in the degree one Čech cohomology of the cover with values in `Z¹/Λ` is zero if and
-only if `π` has a smooth Lagrangian section. -/
-theorem exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero (hU : ∀ b, ∃ i, b ∈ U i)
-    (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s hsm σ).val y) :
-    (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
-      Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
-        (primitiveCocycle (h.periodLattice hσc) hα) = 0 := by
-  rw [Topology.CechOne.toHomology_eq_zero_iff]
-  exact (h.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain hσc hs hsm hU hα).trans
-    (exists_congr fun _ ↦ Eq.congr_right (coe_primitiveCocycle _ hα).symm)
-
-include hs in
-/-- **The Lagrangian class vanishes exactly when the fibration is its model `T*B/Λ`.** For local
-primitives `α i` of `s^* σ` on an open cover `(U i)` of `B`, the class of the primitive cocycle
-vanishes if and only if there is a diffeomorphism `T*B/Λ ≃ M` over `B` from the period torus
-bundle pulling `σ` back to the symplectic form of `T*B/Λ`. -/
-theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero
-    (hU : ∀ b, ∃ i, b ∈ U i)
-    (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s hsm σ).val y) :
-    (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
-        (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧
-          SmoothForm.mpullback Ψ Ψ.contMDiff σ =
-            CotangentBundle.TorusBundle.symplecticForm _
-              (h.isClosedLatticeFamily_periodLatticeFamily hσc)) ↔
-      Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
-        (primitiveCocycle (h.periodLattice hσc) hα) = 0 := by
-  rw [← h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm hU hα,
-    ← h.exists_lagrangian_section_iff_periodTorusBundle hσc]
-  -- For a smooth section, being Lagrangian is the vanishing of the pullback of `σ`.
-  exact exists_congr fun _ ↦ ⟨fun ⟨hs'm, hs', hL⟩ ↦
-      ⟨hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).2 hL⟩,
-    fun ⟨hs'm, hs', hL⟩ ↦ ⟨hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL⟩⟩
 
 end Cohomology
 

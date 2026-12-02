@@ -35,21 +35,22 @@ of sections of regular Lagrangian torus fibrations: section maps, moving a secti
 local primitives. Applied over a neighbourhood on which `π` has a smooth section, this gives
 **local Lagrangian sections without a global section**: every point `b₀` of `B` has an open
 neighbourhood `W` over which `π` has a smooth section `s` with `s^* σ = 0` on `W`
-(`IsLagrangianTorusFibration.exists_isLagrangianSectionOn`), recorded by the predicate
-`TauCeti.SmoothTwoForm.IsLagrangianSectionOn`. A smooth local section `s₀` exists near `b₀` because
+(`IsLagrangianTorusFibration.exists_isIsotropicSectionOn`), recorded by the isotropy predicate
+`TauCeti.SmoothTwoForm.IsIsotropicSectionOn`; such a section is Lagrangian since `B` has half the
+dimension of `M`. A smooth local section `s₀` exists near `b₀` because
 `π` is a surjective submersion; over its domain, `s₀` moved by a local primitive of the closed form
 `s₀^* σ` is Lagrangian near `b₀`
 (`IsLagrangianTorusFibration.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero`, for the
 restricted fibration), and a section of the restricted fibration over `V` pulling the restricted
-form back to zero over an open set `O ⊆ V` extends to a Lagrangian section of `π` over `O`
-(`TauCeti.SmoothTwoForm.isLagrangianSectionOn_extend`). These local Lagrangian sections `s_i` over
+form back to zero over an open set `O ⊆ V` extends to an isotropic section of `π` over `O`
+(`TauCeti.SmoothTwoForm.isIsotropicSectionOn_extend`). These local Lagrangian sections `s_i` over
 the members of an open cover are the data of Duistermaat's torsor cocycle `s_j = s_i + t_ij`, whose
 class is the Lagrangian class of a fibration that need not have any global section.
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.IsLagrangianSectionOn`: a smooth section over an open set pulling the
-  form back to zero.
+* `TauCeti.SmoothTwoForm.IsIsotropicSectionOn`: a smooth isotropic section over an open set, pulling
+  the form back to zero.
 
 ## Main results
 
@@ -58,12 +59,12 @@ class is the Lagrangian class of a fibration that need not have any global secti
 * `IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`,
   `IsLagrangianTorusFibration.periodLattice_restrictPreimage`: it has the fibre action and the
   period lattices of `π`.
-* `IsLagrangianTorusFibration.exists_isLagrangianSectionOn`: `π` has smooth Lagrangian sections
+* `IsLagrangianTorusFibration.exists_isIsotropicSectionOn`: `π` has smooth Lagrangian sections
   over a neighbourhood of every point of the base.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, apart from
-`TauCeti.SmoothTwoForm.IsLagrangianSectionOn` and
-`TauCeti.SmoothTwoForm.isLagrangianSectionOn_extend`.
+`TauCeti.SmoothTwoForm.IsIsotropicSectionOn` and
+`TauCeti.SmoothTwoForm.isIsotropicSectionOn_extend`.
 
 ## References
 
@@ -91,12 +92,12 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B]
 
 variable (σ : SmoothTwoForm I M) (J) (π : M → B) in
-/-- **A smooth Lagrangian section over an open set.** The map `s : B → M` is smooth on the open set
+/-- **A smooth isotropic section over an open set.** The map `s : B → M` is smooth on the open set
 `V`, is a section of `π` over `V`, and pulls `σ` back to zero at every point of `V`. For a regular
 Lagrangian torus fibration, a smooth section over `V` pulling `σ` back to zero has Lagrangian
 tangent images, since the base has half the dimension of `M`; these are the local Lagrangian
 sections of Duistermaat's torsor cocycle. -/
-structure IsLagrangianSectionOn (V : Opens B) (s : B → M) : Prop where
+structure IsIsotropicSectionOn (V : Opens B) (s : B → M) : Prop where
   /-- The section is smooth on `V`. -/
   contMDiffOn : ContMDiffOn J I ∞ s V
   /-- The section is a section of `π` over `V`. -/
@@ -105,25 +106,25 @@ structure IsLagrangianSectionOn (V : Opens B) (s : B → M) : Prop where
   eval₂_eq_zero : ∀ b ∈ V, ∀ v w : TangentSpace J b,
     SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0
 
-/-- A Lagrangian section over `V` is a Lagrangian section over every smaller open set. -/
-theorem IsLagrangianSectionOn.mono {σ : SmoothTwoForm I M} {π : M → B} {V W : Opens B}
-    {s : B → M} (hs : σ.IsLagrangianSectionOn J π V s) (hWV : W ≤ V) :
-    σ.IsLagrangianSectionOn J π W s :=
+/-- An isotropic section over `V` is an isotropic section over every smaller open set. -/
+theorem IsIsotropicSectionOn.mono {σ : SmoothTwoForm I M} {π : M → B} {V W : Opens B}
+    {s : B → M} (hs : σ.IsIsotropicSectionOn J π V s) (hWV : W ≤ V) :
+    σ.IsIsotropicSectionOn J π W s :=
   ⟨hs.contMDiffOn.mono hWV, fun b hb ↦ hs.proj_apply b (hWV hb),
     fun b hb ↦ hs.eval₂_eq_zero b (hWV hb)⟩
 
 /-- **Extending a section of a restricted fibration.** Let `V` be an open set of `B` and `m` a
 smooth section over `V` of the restriction `π⁻¹(V) → V` of a continuous map `π`, pulling the
 restriction of `σ` to `π⁻¹(V)` back to zero over an open set `O ⊆ V`. Then the extension of `m` to
-`B` by any map `s₀` off `V` is a smooth Lagrangian section of `π` over `O`. -/
-theorem isLagrangianSectionOn_extend {σ : SmoothTwoForm I M} {π : M → B} (hπ : Continuous π)
+`B` by any map `s₀` off `V` is a smooth isotropic section of `π` over `O`. -/
+theorem isIsotropicSectionOn_extend {σ : SmoothTwoForm I M} {π : M → B} (hπ : Continuous π)
     {V O : Opens B} (hOV : O ≤ V) {m : V → V.comap ⟨π, hπ⟩} (hm : ContMDiff J I ∞ m)
     (hmπ : ∀ b, π (m b) = b)
     (hm0 : ∀ b : V, (b : B) ∈ O → ∀ v w : TangentSpace J b, SmoothBundleForm.eval₂
       (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, hπ⟩ → M) contMDiff_subtypeVal σ) (m b)
       (mfderiv J I m b v) (mfderiv J I m b w) = 0)
     (s₀ : B → M) :
-    σ.IsLagrangianSectionOn J π O (Subtype.val.extend (fun b : V ↦ (m b : M)) s₀) := by
+    σ.IsIsotropicSectionOn J π O (Subtype.val.extend (fun b : V ↦ (m b : M)) s₀) := by
   set s := Subtype.val.extend (fun b : V ↦ (m b : M)) s₀
   have hms : Subtype.val ∘ m = s ∘ Subtype.val :=
     funext fun b ↦ (Subtype.val_injective.extend_apply _ _ b).symm
@@ -227,10 +228,11 @@ theorem periodLattice_restrictPreimage (b : V) :
 
 include h hσc in
 /-- **Local Lagrangian sections exist.** Every point `b₀` of the base of a regular Lagrangian torus
-fibration `π` has an open neighbourhood `W` over which `π` has a smooth section `s` pulling `σ` back
-to zero. No global section of `π` is needed. -/
-theorem exists_isLagrangianSectionOn [BoundarylessManifold J B] (b₀ : B) :
-    ∃ W : Opens B, b₀ ∈ W ∧ ∃ s : B → M, σ.IsLagrangianSectionOn J π W s := by
+fibration `π` has an open neighbourhood `W` over which `π` has a smooth isotropic section `s`,
+pulling `σ` back to zero, which is Lagrangian since `B` has half the dimension of `M`. No global
+section of `π` is needed. -/
+theorem exists_isIsotropicSectionOn [BoundarylessManifold J B] (b₀ : B) :
+    ∃ W : Opens B, b₀ ∈ W ∧ ∃ s : B → M, σ.IsIsotropicSectionOn J π W s := by
   -- A smooth local section `s₀` of the submersion `π` over an open neighbourhood `U` of `b₀`.
   obtain ⟨U, hU, hb₀U, s₀, hs₀m, hs₀⟩ :=
     h.isSubmersion.exists_contMDiffOn_section_of_surjective h.surjective b₀
@@ -250,7 +252,7 @@ theorem exists_isLagrangianSectionOn [BoundarylessManifold J B] (b₀ : B) :
   obtain ⟨O, hO, hOo, hb₀O⟩ := eventually_nhds_iff.1
     (Filter.Eventually.and (hU.mem_nhds hb₀U : ∀ᶠ b in 𝓝 b₀, b ∈ U) hα)
   -- Its extension to `B` by `s₀` is Lagrangian over `O`.
-  exact ⟨⟨O, hOo⟩, hb₀O, _, isLagrangianSectionOn_extend h.contMDiff.continuous
+  exact ⟨⟨O, hOo⟩, hb₀O, _, isIsotropicSectionOn_extend h.contMDiff.continuous
     (O := ⟨O, hOo⟩) (fun b hb ↦ (hO b hb).1)
     (h'.contMDiff_sectionMapGraph (hσc.mpullback _ _) hsV hsVm α)
     (fun b ↦ congrArg Subtype.val (h'.proj_sectionMapGraph (hσc.mpullback _ _) hsV α b))
