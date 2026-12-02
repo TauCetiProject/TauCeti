@@ -16,13 +16,13 @@ Let `R` be a commutative semiring. For a single `N × L` generic variable matrix
 two-sided substitution `Matrix.mvPolynomialSubst A B` (`X ↦ A * X * B`) to
 `MvPolynomial.linearSubst (A ⊗ₖ Bᵀ)`.
 
-For a family of `N × L` variable matrices indexed by `τ : Φ`, `Matrix.familyMvPolynomialSubst A B`
+For a family of `N × L` variable matrices indexed by `τ : Φ`, `TauCeti.familyMvPolynomialSubst A B`
 is the simultaneous two-sided substitution `X_τ ↦ A τ * X_τ * B τ` on `MvPolynomial (Φ × N × L) R`,
 defined via `MvPolynomial.blockLinearForm`.
 
 ## Main definitions
 
-* `Matrix.familyMvPolynomialSubst`: the simultaneous two-sided substitution
+* `TauCeti.familyMvPolynomialSubst`: the simultaneous two-sided substitution
   `X_τ ↦ A τ * X_τ * B τ` on `MvPolynomial (Φ × N × L) R`, defined via
   `MvPolynomial.blockLinearForm`.
 
@@ -30,10 +30,10 @@ defined via `MvPolynomial.blockLinearForm`.
 
 * `Matrix.mvPolynomialSubst_eq_linearSubst`: bridge between `mvPolynomialSubst A B` and
   `MvPolynomial.linearSubst (A ⊗ₖ Bᵀ)`.
-* `Matrix.familyMvPolynomialSubst_eq_aeval_blockLinearForm`, `Matrix.familyMvPolynomialSubst_X`,
-  `Matrix.mvPolynomialX_map_familyMvPolynomialSubst`, `Matrix.familyMvPolynomialSubst_one_one`,
-  `Matrix.familyMvPolynomialSubst_rename`, `Matrix.familyMvPolynomialSubst_comp`,
-  `Matrix.aeval_familyMvPolynomialSubst`: bridges, matrix image, functoriality, and evaluation of
+* `TauCeti.familyMvPolynomialSubst_eq_aeval_blockLinearForm`, `TauCeti.familyMvPolynomialSubst_X`,
+  `TauCeti.mvPolynomialX_map_familyMvPolynomialSubst`, `TauCeti.familyMvPolynomialSubst_one_one`,
+  `TauCeti.familyMvPolynomialSubst_rename`, `TauCeti.familyMvPolynomialSubst_comp`,
+  `TauCeti.aeval_familyMvPolynomialSubst`: bridges, matrix image, functoriality, and evaluation of
   `familyMvPolynomialSubst`.
 
 ## Provenance
@@ -72,7 +72,13 @@ theorem mvPolynomialSubst_eq_linearSubst [Fintype N] [Fintype L]
 
 end LinearSubstBridge
 
+end Matrix
+
 /-! ### Families of variable matrices -/
+
+namespace TauCeti
+
+open Matrix
 
 section FamilySubst
 
@@ -170,4 +176,4 @@ theorem aeval_familyMvPolynomialSubst [Fintype N] [Fintype L] {S : Type*} [CommS
 
 end FamilySubst
 
-end Matrix
+end TauCeti

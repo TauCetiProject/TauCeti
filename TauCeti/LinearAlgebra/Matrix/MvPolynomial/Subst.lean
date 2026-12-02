@@ -16,8 +16,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 Let `R` be a commutative semiring and `m`, `n` finite index types. For matrices `A : Matrix m m R`
 and `B : Matrix n n R`, the substitution `f ↦ f (A * X * B)` is an algebra endomorphism of the
 polynomial functions `MvPolynomial (m × n) R` in the entries of an `m × n` matrix. It preserves
-homogeneous components, and composing two substitutions multiplies the outer factors. When `m = n`,
-`GL_ι(R) × GL_ι(R)` acts on `MvPolynomial (ι × ι) R` by
+homogeneous components, and composing two substitutions multiplies the outer factors. For a finite
+index type `ι` (the case `m = n = ι`), `GL_ι(R) × GL_ι(R)` acts on `MvPolynomial (ι × ι) R` by
 
 `((g₁, g₂) • f)(X) = f (g₁⁻¹ * X * g₂)`.
 
@@ -108,18 +108,16 @@ theorem mvPolynomialSubst_comp_mvPolynomialSubst (A : Matrix m m R) (B : Matrix 
     (mvPolynomialSubst A B).comp (mvPolynomialSubst A' B') =
       mvPolynomialSubst (A' * A) (B * B') := by
   refine algHom_ext fun p ↦ ?_
-  have hA : (A'.map (C (σ := m × n))).map (mvPolynomialSubst A B).toRingHom =
+  have hA : (A'.map (C (σ := m × n))).map (mvPolynomialSubst A B) =
       A'.map C := by ext i j; simp
-  have hB : (B'.map (C (σ := m × n))).map (mvPolynomialSubst A B).toRingHom =
+  have hB : (B'.map (C (σ := m × n))).map (mvPolynomialSubst A B) =
       B'.map C := by ext i j; simp
   have hmat :
       (A'.map (C (σ := m × n)) * mvPolynomialX m n R * B'.map (C (σ := m × n))).map
           (mvPolynomialSubst A B).toRingHom =
         (A' * A).map C * mvPolynomialX m n R * (B * B').map C := by
-    rw [Matrix.map_mul, Matrix.map_mul, hA, hB,
-      show (mvPolynomialX m n R).map (mvPolynomialSubst A B).toRingHom =
-        (mvPolynomialX m n R).map (mvPolynomialSubst A B) from rfl,
-      mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul, Matrix.map_mul]
+    rw [Matrix.map_mul, Matrix.map_mul, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      hA, hB, mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul, Matrix.map_mul]
     simp only [Matrix.mul_assoc]
   rw [AlgHom.comp_apply, mvPolynomialSubst_X, mvPolynomialSubst_X]
   exact congrFun (congrFun hmat p.1) p.2

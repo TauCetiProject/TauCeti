@@ -19,23 +19,23 @@ stacked over the generic variable matrix `Matrix.mvPolynomialX N L R`, with colu
 `(A.det * G.det) • stackedDet B e` (`Matrix.mvPolynomialSubst_stackedDet`).
 
 Across a family of variable matrices indexed by `τ : Φ`, products of stacked determinants
-(`Matrix.stackedDetProd`) transform under `Matrix.familyMvPolynomialSubst A G` by
+(`TauCeti.stackedDetProd`) transform under `TauCeti.familyMvPolynomialSubst A G` by
 `∏ τ, ((A τ).det * (G τ).det) ^ Fintype.card (ι τ)`
-(`Matrix.familyMvPolynomialSubst_stackedDetProd`).
+(`TauCeti.familyMvPolynomialSubst_stackedDetProd`).
 
 ## Main definitions
 
 * `Matrix.stackedDet`: the determinant of a constant matrix `B` stacked over `mvPolynomialX N L R`.
-* `Matrix.stackedDetAt`, `Matrix.stackedDetProd`: a stacked determinant in block `τ` and a product
-  of stacked determinants over `τ : Φ` and `k : ι τ`.
+* `TauCeti.stackedDetAt`, `TauCeti.stackedDetProd`: a stacked determinant in block `τ` and a
+  product of stacked determinants over `τ : Φ` and `k : ι τ`.
 
 ## Main results
 
 * `Matrix.map_stackedDet`, `Matrix.aeval_stackedDet`, `Matrix.mvPolynomialSubst_stackedDet`:
   coefficient maps, evaluation, and determinant scaling of `stackedDet`.
-* `Matrix.map_stackedDetAt`, `Matrix.aeval_stackedDetAt`,
-  `Matrix.familyMvPolynomialSubst_stackedDetAt`, `Matrix.map_stackedDetProd`,
-  `Matrix.aeval_stackedDetProd`, `Matrix.familyMvPolynomialSubst_stackedDetProd`:
+* `TauCeti.map_stackedDetAt`, `TauCeti.aeval_stackedDetAt`,
+  `TauCeti.familyMvPolynomialSubst_stackedDetAt`, `TauCeti.map_stackedDetProd`,
+  `TauCeti.aeval_stackedDetProd`, `TauCeti.familyMvPolynomialSubst_stackedDetProd`:
   coefficient maps, evaluation, and determinant scaling for families and products of stacked
   determinants.
 
@@ -140,7 +140,13 @@ theorem mvPolynomialSubst_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [De
 
 end SingleMatrixDet
 
+end Matrix
+
 /-! ### Products of stacked determinants -/
+
+namespace TauCeti
+
+open Matrix
 
 section FamilyDet
 
@@ -151,7 +157,7 @@ noncomputable def stackedDetAt [Fintype a] [DecidableEq a] [Fintype N] [Decidabl
     (τ : Φ) (B : Matrix a L R) (j : a ⊕ N → L) : MvPolynomial (Φ × N × L) R :=
   rename (Prod.mk τ) (stackedDet B j)
 
-/-- Unfolding lemma for `Matrix.stackedDetAt`. -/
+/-- Unfolding lemma for `TauCeti.stackedDetAt`. -/
 theorem stackedDetAt_def [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     (τ : Φ) (B : Matrix a L R) (j : a ⊕ N → L) :
     stackedDetAt τ B j = rename (Prod.mk τ) (stackedDet B j) :=
@@ -205,7 +211,7 @@ noncomputable def stackedDetProd [Fintype a] [DecidableEq a] [Fintype N] [Decida
     (j : a ⊕ N → L) (M : (τ : Φ) → ι τ → Matrix a L R) : MvPolynomial (Φ × N × L) R :=
   ∏ τ : Φ, ∏ k : ι τ, stackedDetAt τ (M τ k) j
 
-/-- Unfolding lemma for `Matrix.stackedDetProd`. -/
+/-- Unfolding lemma for `TauCeti.stackedDetProd`. -/
 theorem stackedDetProd_def [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     [Fintype Φ] {ι : Φ → Type*} [∀ τ : Φ, Fintype (ι τ)]
     (j : a ⊕ N → L) (M : (τ : Φ) → ι τ → Matrix a L R) :
@@ -246,4 +252,4 @@ theorem familyMvPolynomialSubst_stackedDetProd [Fintype a] [DecidableEq a] [Fint
 
 end FamilyDet
 
-end Matrix
+end TauCeti
