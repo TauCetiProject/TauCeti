@@ -48,6 +48,8 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.map_pow_eq_zero_of_charP`: in characteristic `p`, a derivation vanishes on `p`-th
+  powers.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
 * `Derivation.apply_prod_pow_of_apply_eq`: a derivation dual to the `i`-th coordinate
   differentiates a monomial in the coordinates by lowering its `i`-th exponent.
@@ -86,6 +88,10 @@ variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [AddCommMonoid M] [Al
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- In characteristic `p`, a derivation over `R` vanishes on every `p`-th power `a ^ p`. -/
+theorem map_pow_eq_zero_of_charP (p : ℕ) [CharP R p] (a : A) : D (a ^ p) = 0 := by
+  rw [D.leibniz_pow, ← Nat.cast_smul_eq_nsmul R, CharP.cast_eq_zero, zero_smul]
 
 /-- **Leibniz rule for finite products**: `D (∏ i ∈ s, f i)` is the sum over `j ∈ s` of
 `D (f j)` times the product of the other factors. -/

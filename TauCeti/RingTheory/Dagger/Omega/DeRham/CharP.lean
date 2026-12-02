@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Dagger.Omega.DeRham.Complex
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Positive-characteristic counterexamples for the overconvergent de Rham complex
@@ -35,7 +36,8 @@ theorem exists_d_eq_zero_and_notMem_range_algebraMap_charP {σ : Type*} (i : σ)
     ∃ f : washnitzerAlgebra σ K,
       d K (washnitzerAlgebra σ K) f = 0 ∧
         f ∉ Set.range (algebraMap K (washnitzerAlgebra σ K)) :=
-  ⟨X σ K i ^ p, d_pow_charP p _, X_pow_notMem_range_algebraMap i (Fact.out : p.Prime).pos⟩
+  ⟨X σ K i ^ p, (d K _).map_pow_eq_zero_of_charP p _,
+    X_pow_notMem_range_algebraMap i (Fact.out : p.Prime).pos⟩
 
 /-- In characteristic `p > 0`, on every finite dagger polydisc `K⟨X_σ⟩†` with a variable `i : σ`,
 the `1`-form `Xᵢ ^ (p - 1) • d Xᵢ` is not exact (has no potential `g ∈ K⟨X_σ⟩†`). -/

@@ -50,6 +50,31 @@ theorem formsMap_apply (f : A →ₐ[K] B) (q : ℕ) (ω : ⋀[A]^q (Omega K A))
   rw [formsMap_apply, mapSemilinear_comp, exteriorPower.mapSemilinear_comp_apply,
     LinearMap.comp_apply, formsMap_apply, formsMap_apply]
 
+/-- Pullback of a decomposable `q`-form along `f : A →ₐ[K] B`. -/
+@[simp] theorem formsMap_ιMulti (f : A →ₐ[K] B) (q : ℕ) (v : Fin q → Omega K A) :
+    formsMap f q (exteriorPower.ιMulti A q v) =
+      exteriorPower.ιMulti B q (mapSemilinear f ∘ v) :=
+  exteriorPower.mapSemilinear_apply_ιMulti q (mapSemilinear f) v
+
+/-- Pullback of a `0`-form along `f : A →ₐ[K] B` evaluates `f` on the underlying function. -/
+@[simp] theorem formsMap_zeroEquiv_symm (f : A →ₐ[K] B) (a : A) :
+    formsMap f 0 ((exteriorPower.zeroEquiv A (Omega K A)).symm a) =
+      (exteriorPower.zeroEquiv B (Omega K B)).symm (f a) :=
+  exteriorPower.mapSemilinear_zeroEquiv_symm (mapSemilinear f) a
+
+/-- Pullback of a `1`-form along `f : A →ₐ[K] B` applies `mapSemilinear f` to the differential. -/
+@[simp] theorem formsMap_oneEquiv_symm (f : A →ₐ[K] B) (ω : Omega K A) :
+    formsMap f 1 ((exteriorPower.oneEquiv A (Omega K A)).symm ω) =
+      (exteriorPower.oneEquiv B (Omega K B)).symm (mapSemilinear f ω) :=
+  exteriorPower.mapSemilinear_oneEquiv_symm (mapSemilinear f) ω
+
+/-- Pullback of forms commutes with the wedge product. -/
+theorem formsMap_wedge (f : A →ₐ[K] B) (p q : ℕ) (ω : ⋀[A]^p (Omega K A))
+    (η : ⋀[A]^q (Omega K A)) :
+    formsMap f (p + q) (exteriorPower.wedge A (Omega K A) p q ω η) =
+      exteriorPower.wedge B (Omega K B) p q (formsMap f p ω) (formsMap f q η) :=
+  exteriorPower.mapSemilinear_wedge p q (mapSemilinear f) ω η
+
 end Functoriality
 
 section Washnitzer
