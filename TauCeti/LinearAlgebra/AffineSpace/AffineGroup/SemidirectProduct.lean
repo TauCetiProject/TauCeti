@@ -79,12 +79,14 @@ def affineEquivSemidirectProductMulEquiv (a : P) :
   toFun g := ⟨Multiplicative.ofAdd (g a -ᵥ a), g.linear⟩
   invFun p := constVAdd K P p.left.toAdd * ofLinearEquiv p.right a a
   left_inv g := AffineEquiv.ext fun x ↦ by
-    simpa [vadd_vadd, add_comm] using (g.map_vadd a (x -ᵥ a)).symm
+    simpa [vadd_vadd, add_comm] using (g.apply_eq_linear_vsub_vadd a x).symm
+  -- `toAdd_vadd` would rewrite `v.toAdd +ᵥ a` to the action `v • a` of `Multiplicative V`.
   right_inv p := SemidirectProduct.ext (by simp [-toAdd_vadd]) (by
     simpa only [linearHom_apply, linear_constVAdd, linear_ofLinearEquiv, ← LinearEquiv.one_eq_refl,
       one_mul] using map_mul linearHom (constVAdd K P p.left.toAdd) (ofLinearEquiv p.right a a))
   map_mul' g h := SemidirectProduct.ext (Multiplicative.toAdd.injective (by
-    simpa [vadd_vsub_assoc, add_comm] using congrArg (· -ᵥ a) (g.map_vadd a (h a -ᵥ a)))) (by
+    simpa [vadd_vsub_assoc, add_comm] using
+      congrArg (· -ᵥ a) (g.apply_eq_linear_vsub_vadd a (h a)))) (by
     simpa only [SemidirectProduct.mul_right, linearHom_apply] using map_mul linearHom g h)
 
 variable {K}
@@ -139,8 +141,9 @@ bijection `v ↦ v +ᵥ a` from `V` to `P`. -/
 theorem toAdd_affineEquivSemidirectProductMulEquiv_smul_vadd (a : P) (g : P ≃ᵃ[K] P)
     (x : Multiplicative V) :
     (affineEquivSemidirectProductMulEquiv K a g • x).toAdd +ᵥ a = g • (x.toAdd +ᵥ a) := by
-  rw [smul_def, ← vsub_vadd (g (x.toAdd +ᵥ a)) a, g.map_vadd, vadd_vsub_assoc, add_comm]
-  simp [-toAdd_vadd, SemidirectProduct.smul_def]
+  rw [smul_def, g.apply_eq_linear_vsub_vadd a]
+  -- `toAdd_vadd` would rewrite `x.toAdd +ᵥ a` to the action `x • a` of `Multiplicative V`.
+  simp [-toAdd_vadd, SemidirectProduct.smul_def, add_comm (g a -ᵥ a), add_vadd]
 
 variable (K P) in
 /-- The group of affine automorphisms of an affine space `P` over `V` has
