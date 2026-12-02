@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
@@ -41,7 +41,7 @@ open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
-open TangentSpace (restrictScalarsEquiv)
+open TangentSpace (complexToRealEquiv)
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
 
@@ -101,10 +101,12 @@ private theorem hermitianRieszReal_apply (x : M) (v w : V x) :
 omit [IsManifold 𝓘(ℂ) ∞ M] in
 private theorem hermitianRieszReal_smul (x : M) (c : ℂ) (v : V x) :
     hermitianRieszReal g hI x (c • v) = (starRingEnd ℂ c) • hermitianRieszReal g hI x v := by
-  letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
-  letI : ∀ y, InnerProductSpace ℂ (V y) := g.complexInnerProductSpace hI
-  letI := FiniteDimensional.completeSpace ℂ F
+  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+  let : ∀ y, InnerProductSpace ℂ (V y) := g.complexInnerProductSpace hI
+  let := FiniteDimensional.completeSpace ℂ F
   -- `hermitianRieszReal` is the Hermitian Riesz map `bundleToDual`, which is conjugate-linear.
+  simp only [hermitianRieszReal, LinearEquiv.coe_toContinuousLinearEquiv',
+    LinearEquiv.coe_restrictScalarsₛₗ, LinearIsometryEquiv.coe_toLinearEquiv]
   exact (bundleToDual F V ℂ x).map_smulₛₗ c v
 
 omit [IsManifold 𝓘(ℂ) ∞ M] in
@@ -115,36 +117,37 @@ private theorem hermitianRieszReal_smul_I (x : M) (v : V x) :
   simp only [hermitianRieszReal_smul, conj_I, smul_apply, smul_eq_mul,
     _root_.neg_apply, neg_mul]
 
-private theorem restrictScalarsEquiv_smul_I (x : M) (v : TangentSpace 𝓘(ℂ) x) :
-    restrictScalarsEquiv ℝ x (I • v) = (J) x (restrictScalarsEquiv ℝ x v) :=
-  (ofComplexManifold_apply x ((tangentSpaceCastModel 𝓘(ℂ) x) v)).symm
+private theorem complexToRealEquiv_smul_I (x : M) (v : TangentSpace 𝓘(ℂ) x) :
+    complexToRealEquiv x (I • v) = (J) x (complexToRealEquiv x v) := by
+  rw [TangentSpace.complexToRealEquiv_apply, TangentSpace.complexToRealEquiv_apply]
+  exact (ofComplexManifold_apply x ((tangentSpaceCastModel 𝓘(ℂ) x) v)).symm
 
 private def zeroOneToDualValued (x : M) (η : ZeroOne x) :
     DualValuedCanonicalCovectors V x :=
   ((hermitianRieszReal g hI x).toContinuousLinearMap.comp
-    (η.val.comp (restrictScalarsEquiv ℝ x).toContinuousLinearMap)).complexOfMapISmul fun v ↦ by
+    (η.val.comp (complexToRealEquiv x).toContinuousLinearMap)).complexOfMapISmul fun v ↦ by
     have hη := isZeroOneForm_iff.mp (((J).mem_zeroOneFormSubmodule_iff x η.val).mp η.property)
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      restrictScalarsEquiv_smul_I, hη, map_neg, hermitianRieszReal_smul_I, _root_.neg_neg]
+      complexToRealEquiv_smul_I, hη, map_neg, hermitianRieszReal_smul_I, _root_.neg_neg]
 
 private theorem zeroOneToDualValued_apply (x : M) (η : ZeroOne x)
     (v : TangentSpace 𝓘(ℂ) x) :
     zeroOneToDualValued g hI x η v =
-      hermitianRieszReal g hI x (η.val (restrictScalarsEquiv ℝ x v)) := by
+      hermitianRieszReal g hI x (η.val (complexToRealEquiv x v)) := by
   unfold zeroOneToDualValued
   exact congrFun (ContinuousLinearMap.coe_complexOfMapISmul _ _) v
 
 private def dualValuedToZeroOne (x : M) (η : DualValuedCanonicalCovectors V x) : ZeroOne x :=
   ⟨(hermitianRieszReal g hI x).symm.toContinuousLinearMap.comp
-      ((η.restrictScalars ℝ).comp (restrictScalarsEquiv ℝ x).symm.toContinuousLinearMap), by
+      ((η.restrictScalars ℝ).comp (complexToRealEquiv x).symm.toContinuousLinearMap), by
     apply ((J).mem_zeroOneFormSubmodule_iff x _).mpr
     apply isZeroOneForm_iff.mpr
     intro v
     apply (hermitianRieszReal g hI x).injective
     have hv :
-        (restrictScalarsEquiv ℝ x).symm ((J) x v) = I • (restrictScalarsEquiv ℝ x).symm v := by
-      apply (restrictScalarsEquiv ℝ x).injective
-      rw [restrictScalarsEquiv_smul_I, ContinuousLinearEquiv.apply_symm_apply,
+        (complexToRealEquiv x).symm ((J) x v) = I • (complexToRealEquiv x).symm v := by
+      apply (complexToRealEquiv x).injective
+      rw [complexToRealEquiv_smul_I, ContinuousLinearEquiv.apply_symm_apply,
         ContinuousLinearEquiv.apply_symm_apply]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearEquiv.coe_coe, hv, map_smul, map_neg, hermitianRieszReal_smul_I,
@@ -153,7 +156,7 @@ private def dualValuedToZeroOne (x : M) (η : DualValuedCanonicalCovectors V x) 
 private theorem dualValuedToZeroOne_apply (x : M) (η : DualValuedCanonicalCovectors V x)
     (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     (dualValuedToZeroOne g hI x η).val v =
-      (hermitianRieszReal g hI x).symm (η ((restrictScalarsEquiv ℝ x).symm v)) :=
+      (hermitianRieszReal g hI x).symm (η ((complexToRealEquiv x).symm v)) :=
   rfl
 
 -- The real action on the range is inherited from the ambient tangent Hom.
@@ -205,8 +208,8 @@ tangent vector. -/
 theorem zeroOneFormDualValuedEquiv_apply (x : M) (η : ZeroOne x)
     (v : TangentSpace 𝓘(ℂ) x) (w : V x) :
     zeroOneFormDualValuedEquiv g hI x η v w =
-      (g.inner x (η.val (restrictScalarsEquiv ℝ x v)) w : ℂ) +
-        I * (g.inner x (I • η.val (restrictScalarsEquiv ℝ x v)) w : ℂ) := by
+      (g.inner x (η.val (complexToRealEquiv x v)) w : ℂ) +
+        I * (g.inner x (I • η.val (complexToRealEquiv x v)) w : ℂ) := by
   rw [zeroOneFormDualValuedEquiv_coe, zeroOneToDualValued_apply, hermitianRieszReal_apply]
 
 private theorem zeroOneFormDualValuedEquiv_symm_coe (x : M) :
@@ -218,10 +221,10 @@ tangent vector. -/
 theorem inner_zeroOneFormDualValuedEquiv_symm_apply (x : M)
     (η : DualValuedCanonicalCovectors V x) (v : TangentSpace 𝓘(ℝ, ℂ) x) (w : V x) :
     g.inner x (((zeroOneFormDualValuedEquiv g hI x).symm η).val v) w =
-      (η ((restrictScalarsEquiv ℝ x).symm v) w).re := by
+      (η ((complexToRealEquiv x).symm v) w).re := by
   rw [zeroOneFormDualValuedEquiv_symm_coe, dualValuedToZeroOne_apply]
   conv_rhs => rw [← (hermitianRieszReal g hI x).apply_symm_apply
-    (η ((restrictScalarsEquiv ℝ x).symm v))]
+    (η ((complexToRealEquiv x).symm v))]
   rw [hermitianRieszReal_apply]
   simp
 
@@ -276,13 +279,14 @@ theorem contMDiff_zeroOneFormDualValuedEquiv (hn : n ≤ ∞) [ContMDiffVectorBu
   let et := trivializationAt ℂ (TangentSpace 𝓘(ℂ)) p.proj
   let e := trivializationAt F V p.proj
   have ht : ContMDiffAt IR ((IR).prod 𝓘(ℝ, ℂ)) n
-      (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace IR) y (restrictScalarsEquiv ℝ y (et.symm y u)))
+      (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace IR) y (complexToRealEquiv y (et.symm y u)))
       p.proj := by
     have h := (TangentBundle.contMDiff_restrictScalarsHomeomorph ℝ (𝕜' := ℂ) M n).contMDiffAt.comp
       p.proj (contMDiffAt_totalSpaceMk_trivializationAt_symm (IB := IR)
         (E := TangentSpace 𝓘(ℂ)) p.proj u)
     refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-    simp only [Function.comp_apply, et, TangentBundle.restrictScalarsHomeomorph_apply]
+    simp only [Function.comp_apply, et, TangentBundle.restrictScalarsHomeomorph_apply,
+      TangentSpace.complexToRealEquiv_apply]
   have hw := (contMDiffAt_totalSpaceMk_trivializationAt_symm (E := V) p.proj w).comp p hbase
   have hη : ContMDiffAt ((IR).prod 𝓘(ℝ, P)) ((IR).prod 𝓘(ℝ, ℂ →L[ℝ] F)) n
       (fun q : TotalSpace P (fun x ↦ ZeroOne x) ↦ TotalSpace.mk' (ℂ →L[ℝ] F)
