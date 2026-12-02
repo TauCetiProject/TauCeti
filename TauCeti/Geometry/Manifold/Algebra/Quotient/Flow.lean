@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
-public import TauCeti.Geometry.Manifold.Algebra.Quotient
+public import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
 public import TauCeti.Geometry.Manifold.Flow.Covering
 
 /-!
@@ -66,16 +66,21 @@ theorem isCompleteVectorField_mpullback_quotientMk (hVc : IsCompleteVectorField 
       (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1)) one_ne_zero
       N.mfderiv_quotientMk_mpullback hVc
 
-variable [CompleteSpace E]
-
-/-- The pullback of a `C^m` vector field on `E ⧸ N` along the projection is `C^m`. -/
+/-- The pullback of a `C^m` vector field on `E ⧸ N` along the projection is `C^m`: it is the
+composite of `V`, read as a function `E ⧸ N → E`
+(`AddSubgroup.contMDiffAt_vectorField_quotient_iff`), with the smooth projection. -/
 theorem contMDiff_mpullback_quotientMk {m : ℕ∞ω}
     (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent m (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) _))) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent m (fun x ↦ (⟨x,
       mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (QuotientAddGroup.mk : E → E ⧸ N) V x⟩ :
-        TangentBundle 𝓘(ℝ, E) E)) :=
-  hV.mpullback_vectorField (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := ω)).contMDiff
-    (fun x ↦ by rw [N.mfderiv_quotientMk]; exact ⟨ContinuousLinearEquiv.refl ℝ E, rfl⟩) le_top
+        TangentBundle 𝓘(ℝ, E) E)) := by
+  simp_rw [N.mpullback_quotientMk_apply]
+  have h : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) m (fun y : E ⧸ N ↦ (V y : E)) := fun y ↦
+    contMDiffAt_vectorField_quotient_iff.1 (hV y)
+  exact contMDiff_vectorSpace_iff_contDiff.2 (contMDiff_iff_contDiff.1
+    (h.comp (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := m)).contMDiff))
+
+variable [CompleteSpace E]
 
 variable [T2Space (E ⧸ N)] (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
     (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) _)))

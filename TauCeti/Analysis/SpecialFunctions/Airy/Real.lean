@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer
 import TauCeti.Analysis.Calculus.Deriv.Star
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -32,7 +34,11 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
 * `Real.hasDerivAt_airyAi`, `Real.hasDerivAt_airyBi` — the derivatives of the real restrictions,
   and `Real.ofReal_deriv_real_airyAi`, `Real.ofReal_deriv_real_airyBi` — `Ai′(x)` and
   `Bi′(x)` are real.
-* `Real.ofReal_real_scorerGi` — `Gi(x)` is the cast of its real restriction.
+* `Real.ofReal_real_scorerGi` — `Gi(x)` is the cast of its real restriction; and
+  `Real.hasDerivAt_deriv_scorerGi` — `Gi′` has derivative `x Gi(x) − 1/π` at `x`, the real
+  form of DLMF 9.12.3. The equation `deriv^[2] Real.scorerGi x = x * Real.scorerGi x - π⁻¹`
+  is `(Real.hasDerivAt_deriv_scorerGi x).deriv` after
+  `rw [Function.iterate_succ_apply', Function.iterate_one]`.
 * `Real.airyBi_pos`, `Real.deriv_airyBi_pos` — `Bi > 0` and `Bi′ > 0` on `[0, ∞)`.
 * `Real.tendsto_airyBi_atTop` — `Bi(x) → ∞` as `x → ∞`.
 
@@ -53,7 +59,7 @@ public section
 noncomputable section
 
 open Complex Filter
-open scoped ComplexConjugate
+open scoped ComplexConjugate Real
 
 namespace TauCeti
 
@@ -156,6 +162,21 @@ theorem _root_.Real.ofReal_deriv_real_airyBi (x : ℝ) :
     ((deriv Real.airyBi x : ℝ) : ℂ) = deriv airyBi x := by
   rw [(Real.hasDerivAt_airyBi x).deriv]
   exact ofReal_re_apply_of_forall_conj deriv_airyBi_conj x
+
+/-- **The inhomogeneous Airy equation for `Gi` on the real line**, as a derivative witness:
+the derivative of the real restriction `Real.scorerGi` has derivative `x Gi(x) − 1/π` at `x`
+(DLMF 9.12.3). -/
+theorem _root_.Real.hasDerivAt_deriv_scorerGi (x : ℝ) :
+    HasDerivAt (deriv Real.scorerGi) (x * Real.scorerGi x - π⁻¹) x := by
+  have hGi : Real.scorerGi = fun y : ℝ => (scorerGi y).re := funext Real.scorerGi_def
+  have h : HasDerivAt (iteratedDeriv 1 Real.scorerGi) (iteratedDeriv 2 Real.scorerGi x) x := by
+    rw [hGi]
+    exact (differentiable_scorerGi.contDiff (n := 2)).real_of_complex.hasDerivAt_iteratedDeriv
+      (by norm_num) x
+  rw [iteratedDeriv_one] at h
+  refine h.congr_deriv ?_
+  simpa only [hGi, differentiable_scorerGi.iteratedDeriv_re_comp_ofReal, iteratedDeriv_eq_iterate,
+    sub_re, re_ofReal_mul, ← ofReal_inv, ofReal_re] using congrArg re (Complex.scorerGi_ode x)
 
 /-! ### Positivity and growth of `Bi` -/
 

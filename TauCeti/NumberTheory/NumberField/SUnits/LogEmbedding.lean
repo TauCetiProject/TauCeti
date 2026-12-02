@@ -77,7 +77,8 @@ theorem logEmbedding_apply_inr (S : Finset (HeightOneSpectrum (𝓞 K)))
       Real.log (FinitePlace.mk v.val (x : Kˣ)) :=
   (rfl)
 
-private theorem normalizedAbsValue_inl_eq_one_of_notMem
+/-- An `S`-unit has normalized absolute value `1` at every finite place outside `S`. -/
+theorem normalizedAbsValue_inl_eq_one_of_notMem
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
@@ -132,6 +133,38 @@ theorem sum_mult_mul_log_add_sum_log_finitePlace
     Real.log_one] at hlog
   simpa only [Real.log_pow, Nat.cast_ofNat, Finset.sum_const_zero, add_zero,
     mul_comm, add_comm] using hlog
+
+/-- The product formula for an `S`-unit in degree-normalized logarithms, summed over the places
+of `S` and the infinite places. -/
+theorem sum_log_normAbs (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :
+    ∑ v : S ⊕ InfinitePlace K,
+      Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) = 0 := by
+  have hx : ((x : Kˣ) : K) ≠ 0 := (x : Kˣ).ne_zero
+  have hlog (v : GlobalNumberFields.Place K) :
+      Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)) =
+        (1 / Module.finrank ℚ K) *
+          Real.log (GlobalNumberFields.normalizedAbsValue v ((x : Kˣ) : K)) := by
+    rw [GlobalNumberFields.normAbs_apply,
+      Real.log_rpow (GlobalNumberFields.normalizedAbsValue_pos v hx)]
+  have hfin (v : S) :
+      Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inl v.val) ((x : Kˣ) : K)) =
+        Real.log (FinitePlace.mk v.val ((x : Kˣ) : K)) := by
+    rw [GlobalNumberFields.normalizedAbsValue_inl, FinitePlace.mk_apply,
+      FinitePlace.norm_embedding]
+  have hinf (w : InfinitePlace K) :
+      Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inr w) ((x : Kˣ) : K)) =
+        w.mult * Real.log (w ((x : Kˣ) : K)) := by
+    rw [GlobalNumberFields.normalizedAbsValue_inr, Real.log_pow]
+  have hsum :
+      ∑ v : S ⊕ InfinitePlace K,
+          Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) =
+        (1 / Module.finrank ℚ K) *
+          ((∑ w : InfinitePlace K, w.mult * Real.log (w ((x : Kˣ) : K))) +
+            ∑ v : S, Real.log (FinitePlace.mk v.val ((x : Kˣ) : K))) := by
+    rw [Fintype.sum_sum_type, mul_add, add_comm, Finset.mul_sum, Finset.mul_sum]
+    simp only [Sum.map_inl, Sum.map_inr, id, hlog, hfin, hinf]
+  rw [hsum, sum_mult_mul_log_add_sum_log_finitePlace S x, mul_zero]
 
 /-! ### The product formula needs the `S`-unit hypothesis -/
 

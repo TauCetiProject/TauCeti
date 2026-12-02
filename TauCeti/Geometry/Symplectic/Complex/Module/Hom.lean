@@ -247,7 +247,7 @@ theorem ofRestrictScalars_transport_naturality
         (f (RestrictScalars.addEquiv ℝ ℂ M x)) := by
     have h' := h (RestrictScalars.addEquiv ℝ ℂ M x)
     simp only [AddEquiv.symm_apply_apply] at h'
-    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [h', e'.symm_apply_apply]
   have hF : IsComplexLinearMap (ofRestrictScalars M) (ofRestrictScalars N) F := by
     rw [isComplexLinearMap_iff_apply]
@@ -256,7 +256,7 @@ theorem ofRestrictScalars_transport_naturality
   have hconj : e.arrowCongr e' F = g := by
     ext x
     simp only [LinearEquiv.arrowCongr_apply, F, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   have htransport := hF.arrowCongr e e'
   rw [hconj, isComplexLinearMap_iff_apply] at htransport
   exact htransport X

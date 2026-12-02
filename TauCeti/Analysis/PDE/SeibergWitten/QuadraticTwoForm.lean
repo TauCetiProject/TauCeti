@@ -35,6 +35,8 @@ rank.
 * `TauCeti.SeibergWitten.quadraticTwoForm o ρ hkl ψ`: the self-dual form `q(ψ) = τ(Q₀(ψ)) / 4`.
 * `TauCeti.SeibergWitten.quadraticTwoFormPolar o ρ hkl`: its real polarization
   `q'(ψ, φ) = τ(B(ψ, φ)) / 4`, as a continuous real-bilinear map.
+* `TauCeti.SeibergWitten.quadraticTwoFormPolarL o ρ hkl`: the same polarization with values in
+  the two-vectors.
 
 ## Main results
 
@@ -260,6 +262,18 @@ def quadraticTwoFormPolar :
 theorem quadraticTwoFormPolar_apply (ψ φ : positiveHalfSpinors o ρ) :
     quadraticTwoFormPolar o ρ hkl ψ φ =
       (4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl (quadraticEndPolar ψ φ) :=
+  (rfl)
+
+/-- The polarization `q'` of the quadratic two-form with values in the two-vectors, as a
+continuous real-bilinear map. -/
+def quadraticTwoFormPolarL :
+    positiveHalfSpinors o ρ →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] ⋀[ℝ]^2 V :=
+  (ContinuousLinearMap.compL ℝ _ _ _ (Submodule.subtypeL _)).comp (quadraticTwoFormPolar o ρ hkl)
+
+/-- `quadraticTwoFormPolarL` is the polarization `q'` read as a two-vector. -/
+@[simp]
+theorem quadraticTwoFormPolarL_apply (ψ φ : positiveHalfSpinors o ρ) :
+    quadraticTwoFormPolarL o ρ hkl ψ φ = (quadraticTwoFormPolar o ρ hkl ψ φ : ⋀[ℝ]^2 V) :=
   (rfl)
 
 include hQ in

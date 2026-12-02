@@ -123,8 +123,9 @@ private lemma bijective_relativeCohomologyCup_homologyMap_homeomorph {X X' : Typ
     (hu : Function.Bijective fun v : cohomology R Y Λ j ↦
       relativeCohomologyCup R Λ A j K (j + K) rfl ((cohomologyMap R Λ π j).hom v) u) :
     Function.Bijective fun v : cohomology R Y Λ j ↦
-      relativeCohomologyCup R Λ A' j K (j + K) rfl ((cohomologyMap R Λ (π.comp h) j).hom v)
-        ((homologyMap (relativeCochainComplexMap R Λ A A' h hf) K).hom u) :=
+      relativeCohomologyCup R Λ A' j K (j + K) rfl
+        ((cohomologyMap R Λ (π.comp h.toContinuousMap) j).hom v)
+        ((homologyMap (relativeCochainComplexMap R Λ A A' h.toContinuousMap hf) K).hom u) :=
   bijective_relativeCohomologyCup_homologyMap_of_homotopicWith hA hA' hf hg
     (by rw [h.symm_comp_toContinuousMap]; exact .refl _ (Set.mapsTo_id _))
     (by rw [h.toContinuousMap_comp_symm]; exact .refl _ (Set.mapsTo_id _)) π u hu

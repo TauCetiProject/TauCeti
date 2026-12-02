@@ -301,7 +301,7 @@ theorem realImage_map_star_eq_of_realImage_eq {M N : Matrix n n ℂ}
     (h : M.realImage = N.realImage) : (M.map star).realImage = (N.map star).realImage := by
   have hval (P : Matrix n n ℂ) {x : EuclideanSpace ℂ n} (hx : x ∈ realSubspace n) (i : n) :
       toEuclideanCLM (𝕜 := ℂ) (P.map star) x i = star (toEuclideanCLM (𝕜 := ℂ) P x i) := by
-    simp only [toEuclideanCLM_apply, ofLp_toLpLin, toLin'_apply]
+    simp only [toEuclideanCLM_apply, ofLp_toLpLin]
     have hxs : star (WithLp.ofLp x) = WithLp.ofLp x :=
       funext fun j ↦ Complex.conj_eq_iff_im.2 (mem_realSubspace.1 hx j)
     rw [← conjTranspose_transpose, mulVec_transpose, vecMul_conjTranspose, hxs, Pi.star_apply]
