@@ -19,8 +19,10 @@ moments `μ (t_k)`, `k > 0`, determine a measure on the units: pushed forward to
 with vanishing positive moments has constant Amice transform, hence is a multiple of the Dirac
 measure at `0`, and a measure supported on the units can only be such a multiple if it vanishes.
 The argument works for measures with values in any complete ultrametric normed commutative
-`ℤ_p`-algebra `R` with contractive action and without additive torsion, such as `ℤ_p`, `ℚ_p` or
-`ℂ_p`; the moments are then the integrals of the `R`-valued functions `u ↦ u ^ k`.
+`ℤ_p`-algebra `R` with contractive action and without additive torsion, such as `ℤ_p` itself; the
+moments are then the integrals of the `R`-valued functions `u ↦ u ^ k`. A complete ultrametric
+normed commutative `ℚ_p`-algebra, such as `ℂ_p`, takes its `ℤ_p`-structure through `ℚ_p`; this
+case is `TauCeti.measurePairing_injective`.
 
 Since `ℤ_p` is a domain, it follows that a measure all of whose positive moments are nonzero is a
 non-zero-divisor of `M`. In particular `δ_a - 1` is a non-zero-divisor exactly when the unit `a`
@@ -61,7 +63,8 @@ namespace AbstractMeasure
 open ContinuousMonoidHom PadicInt
 
 /-- A measure on `ℤ_pˣ` with values in a complete ultrametric normed commutative `ℤ_p`-algebra
-without additive torsion, whose positive moments `μ (u ↦ u ^ k)`, `k > 0`, all vanish, is zero. -/
+with contractive `ℤ_p`-action and without additive torsion, whose positive moments
+`μ (u ↦ u ^ k)`, `k > 0`, all vanish, is zero. -/
 theorem units_eq_zero_of_positive_moments {R : Type*} [NormedCommRing R] [Algebra ℤ_[p] R]
     [IsBoundedSMul ℤ_[p] R] [IsUltrametricDist R] [CompleteSpace R] [IsAddTorsionFree R]
     (μ : D(ℤ_[p]ˣ, R))
