@@ -23,6 +23,8 @@ term as natural numbers turns the shift `Term.liftAt` and the relabelling
 
 * `FirstOrder.Language.Term.subst_var`: substituting each variable by itself.
 * `FirstOrder.Language.Term.subst_subst`: two substitutions compose to one.
+* `FirstOrder.Language.Term.subst_congr`: substitutions agreeing on the variables of a term agree
+  on the term.
 * `FirstOrder.Language.Term.relabel_eq_subst`: relabelling is substitution of variables.
 * `FirstOrder.Language.Term.relabel_subst`, `FirstOrder.Language.Term.subst_relabel`:
   relabelling after and before a substitution.
@@ -70,6 +72,18 @@ theorem subst_subst (t : L.Term α) (f : α → L.Term β) (g : β → L.Term γ
   induction t with
   | var => rfl
   | func F ts ih => simp [ih]
+
+/-- Two substitutions that agree on the variables of a term agree on the term. -/
+theorem subst_congr [DecidableEq α] {t : L.Term α} {f g : α → L.Term β}
+    (h : ∀ a ∈ t.varFinset, f a = g a) : t.subst f = t.subst g := by
+  induction t with
+  | var a => simpa [varFinset] using h
+  | func F ts ih =>
+    simp only [varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and] at h
+    simp only [subst]
+    congr 1
+    funext i
+    exact ih i fun a ha => h a ⟨i, ha⟩
 
 /-- Relabelling the variables of a term is substituting variables for them. -/
 theorem relabel_eq_subst (t : L.Term α) (f : α → β) : t.relabel f = t.subst (var ∘ f) := by

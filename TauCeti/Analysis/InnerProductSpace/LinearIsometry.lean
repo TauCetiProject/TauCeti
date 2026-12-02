@@ -45,6 +45,8 @@ diffeomorphisms.
 ## Main definitions
 
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
+* `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
+  the scalar line first.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -243,6 +245,25 @@ theorem eq_extendOrthogonalComplement_iff
   · simpa using hfx
   · simpa using hf
 
+/-- If `T` is injective and anticommutes with an involutive linear isometry equivalence `R`,
+then a vector `v` is fixed by `R` whenever `T v` is orthogonal to every fixed vector of `R`. -/
+theorem apply_eq_self_of_forall_inner_eq_zero_of_anticomm {R : E ≃ₗᵢ[𝕜] E}
+    (hR : Function.Involutive R) {T : E → E} (hT : Function.Injective T)
+    (hRT : ∀ w, R (T w) = -T (R w)) {v : E}
+    (horth : ∀ w, R w = w → ⟪w, T v⟫_𝕜 = 0) : R v = v := by
+  let w := T v + R (T v)
+  have hw : R w = w := by simp [w, hR (T v), add_comm]
+  have hleft : ⟪w, T v⟫_𝕜 = 0 := horth w hw
+  have hright : ⟪w, R (T v)⟫_𝕜 = 0 := by
+    simpa only [hw] using (R.inner_map_map w (T v)).trans hleft
+  have hww : ⟪w, w⟫_𝕜 = 0 := by
+    calc
+      _ = ⟪w, T v⟫_𝕜 + ⟪w, R (T v)⟫_𝕜 := inner_add_right _ _ _
+      _ = _ := by rw [hleft, hright, add_zero]
+  have hw0 : T v + R (T v) = 0 := inner_self_eq_zero.mp hww
+  rw [hRT, ← sub_eq_add_neg] at hw0
+  exact hT (sub_eq_zero.mp hw0).symm
+
 end LinearIsometryEquiv
 
 namespace LinearIsometryEquiv
@@ -392,6 +413,28 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
     ⟪e, (y : E) + t • e⟫ = t := by
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- Isometric orthogonal line coordinates with the factors swapped, the scalar line first:
+`(t, y) ↦ t • e + y`. This is `TauCeti.orthogonalLineIsometry` precomposed with the swap of the
+factors. -/
+def lineOrthogonalIsometry (e : E) (he : ‖e‖ = 1) :
+    WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) ≃ₗᵢ[ℝ] E :=
+  (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _).trans (orthogonalLineIsometry e he)
+
+@[simp]
+theorem lineOrthogonalIsometry_apply (e : E) (he : ‖e‖ = 1) (t : ℝ) (y : (ℝ ∙ e)ᗮ) :
+    lineOrthogonalIsometry e he (WithLp.toLp 2 (t, y)) = t • e + (y : E) := by
+  simp [lineOrthogonalIsometry, add_comm]
+
+/-- The first inverse coordinate of the swapped orthogonal line coordinates is the inner product
+with the unit direction. -/
+@[simp]
+theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((lineOrthogonalIsometry e he).symm x).fst = ⟪e, x⟫ := by
+  conv_rhs => rw [← (lineOrthogonalIsometry e he).apply_symm_apply x]
+  generalize (lineOrthogonalIsometry e he).symm x = z
+  obtain ⟨⟨t, y⟩⟩ := z
+  rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
 
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/

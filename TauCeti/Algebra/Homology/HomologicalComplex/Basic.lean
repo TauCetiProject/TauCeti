@@ -26,7 +26,9 @@ import TauCeti.CategoryTheory.Abelian.Images
 
 This file records additivity of the cycles functor, that components and homology maps of a
 finite sum of morphisms of complexes are the sums of those of the summands
-(`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), degreewise recursion for
+(`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), that a cocycle pulls back to a
+cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero`), degreewise
+recursion for
 powers of a complex endomorphism, vanishing of the abelian image of a differential between
 unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
 coproducts of complexes, computed degreewise. It also records the basic properties of the maps
@@ -36,7 +38,9 @@ degree `i`, and are epimorphisms in degrees where the complex is exact; conseque
 complexes which is an epimorphism in degree `i` induces an epimorphism on cycles in degree `j` when
 its target is exact at `j` (`HomologicalComplex.epi_cyclesMap_of_exactAt`). In a degree with no
 nonzero differential into it, the identification of the homology with the cycles is natural
-(`HomologicalComplex.isoHomologyπ_inv_naturality`). The sequence
+(`HomologicalComplex.isoHomologyπ_inv_naturality`). A morphism out of `K.X j` killing the
+boundaries from degree `c.prev j` descends to the homology in degree `j`
+(`HomologicalComplex.descHomology`, `HomologicalComplex.homologyπ_descHomology`). The sequence
 `Zᵢ ⟶ Kᵢ ⟶ Zⱼ` of cycles is exact when `j = c.next i`
 (`HomologicalComplex.cyclesShortComplex_exact`). For adjacent degrees `i` and `j`, the cycles of a
 complex exact in degree `j` fit into a short exact sequence `0 ⟶ Zᵢ ⟶ Kᵢ ⟶ Zⱼ ⟶ 0`
@@ -118,6 +122,11 @@ theorem Hom.comm_apply {FC : C → C → Type*} {CC : C → Type w}
     L.d i j (φ.f i x) = φ.f j (K.d i j x) := by
   rw [← ConcreteCategory.comp_apply, φ.comm, ConcreteCategory.comp_apply]
 
+/-- A cocycle pulls back to a cocycle along a chain map: if `φ ∘ ∂ = 0`, then `φ ∘ f ∘ ∂ = 0`. -/
+lemma d_comp_f_comp_eq_zero {K L : HomologicalComplex C c} (f : K ⟶ L) {M : C} {i j : ι}
+    {φ : L.X j ⟶ M} (hφ : L.d i j ≫ φ = 0) : K.d i j ≫ f.f j ≫ φ = 0 := by
+  rw [← f.comm_assoc, hφ, comp_zero]
+
 /-- Degreewise recursion for the powers of a chain endomorphism. -/
 lemma pow_f_succ (m : ℕ) (i : ι) :
     (End.of s ^ (m + 1)).asHom.f i = (End.of s ^ m).asHom.f i ≫ s.f i := by
@@ -186,6 +195,19 @@ lemma cyclesShortComplex_g (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     (K.cyclesShortComplex i j).g = eqToHom (K.cyclesShortComplex_X₂ i j) ≫ K.toCycles i j ≫
       eqToHom (K.cyclesShortComplex_X₃ i j).symm :=
   (Category.comp_id _).symm.trans (Category.id_comp _).symm
+
+/-- A morphism out of `K.X j` that kills the boundaries from degree `i = c.prev j` descends to the
+homology in degree `j`. This is the analogue for complexes of `ShortComplex.descHomology`. -/
+noncomputable def descHomology {M : C} {j : ι} [K.HasHomology j] (f : K.X j ⟶ M) (i : ι)
+    (hi : c.prev j = i) (hf : K.d i j ≫ f = 0) : K.homology j ⟶ M :=
+  K.homologyι j ≫ K.descOpcycles f i hi hf
+
+/-- The morphism induced on homology by `f` sends the class of a cycle to its image under `f`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_descHomology {M : C} {j : ι} [K.HasHomology j] (f : K.X j ⟶ M) (i : ι)
+    (hi : c.prev j = i) (hf : K.d i j ≫ f = 0) :
+    K.homologyπ j ≫ K.descHomology f i hi hf = K.iCycles j ≫ f := by
+  simp [descHomology]
 
 variable {K}
 
