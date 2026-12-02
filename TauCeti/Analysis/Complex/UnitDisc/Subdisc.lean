@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UnitDisc.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
-import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Round subdiscs of the open unit disc
@@ -226,17 +226,19 @@ theorem coe_subdisc_mem_ball_mul_iff (w : 𝔻) (t : ℝ) :
   simp [dist_eq_norm, abs_of_pos hr, mul_lt_mul_iff_right₀ hr]
 
 /-- If finitely many pairwise disjoint round discs `B(cⱼ, rⱼ) ⊆ 𝔻` contain a compact set `K ⊆ 𝔻`,
-then the points of `𝔻` that each `subdisc cⱼ rⱼ` sends into `K` form a compact set: no point of `K`
-lies on a boundary circle. -/
+then the points of `𝔻` that each `subdisc cⱼ rⱼ` sends into `K` form a compact set: they are the
+preimage of the part of `K` in `B(cᵢ, rᵢ)`, which is compact
+(`IsCompact.inter_of_subset_iUnion`). -/
 theorem isCompact_subdisc_preimage_of_subset_iUnion {ι : Type*} {c : ι → ℂ} {r : ι → ℝ}
     (hc : ∀ i, ‖c i‖ + r i ≤ 1) (hr : ∀ i, 0 < r i)
     (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j))) {K : Set 𝔻}
     (hK : IsCompact K) (hKc : ∀ z ∈ K, ∃ j, (z : ℂ) ∈ ball (c j) (r j)) (i : ι) :
     IsCompact (subdisc (c i) (r i) (hc i) (hr i) ⁻¹' K) := by
-  refine isCompact_subdisc_preimage hK fun z hz hzc ↦ ?_
-  obtain ⟨j, hj⟩ := hKc z hz
-  obtain rfl | hij := eq_or_ne i j
-  · exact (mem_ball_iff_norm.1 hj).ne hzc
-  · exact norm_sub_ne_of_disjoint_ball (hr i).ne' (hdisj hij) hj hzc
+  rw [← preimage_inter_range]
+  exact isOpenEmbedding_subdisc.isInducing.isCompact_preimage' (hK.inter_of_subset_iUnion
+    (fun _ ↦ isOpenEmbedding_subdisc.isOpen_range)
+    (fun _ _ hij ↦ (disjoint_range_subdisc (hdisj hij)).mono inter_subset_right inter_subset_right)
+    (fun z hz ↦ mem_iUnion.2 ((hKc z hz).imp fun _ ↦ mem_range_subdisc.2)) i)
+    inter_subset_right
 
 end TauCeti.Complex.UnitDisc
