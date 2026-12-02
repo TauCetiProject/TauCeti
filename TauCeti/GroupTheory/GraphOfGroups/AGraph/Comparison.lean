@@ -47,6 +47,8 @@ a cycle.
   `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀}` normalizes `L(B', u₀')`.
 * `TauCeti.GraphOfGroups.AGraph.subgroup_le_of_serreGraphHom_of_mem_grp_base`: the inclusion
   `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀}` lies in the vertex group `B'_{u₀'}` at the base vertex.
+* `TauCeti.GraphOfGroups.AGraph.subgroup_le_mk`, `AGraph.subgroup_le_of_serreGraphHom`: the cases
+  `g = 1` of these inclusions.
 * `TauCeti.GraphOfGroups.AGraph.subgroup_mk_eq_of_le`: enlarging the vertex groups of `B` within
   the subgroups `AGraph.loopSubgroup` does not change `L(B, u₀)`.
 
@@ -228,6 +230,19 @@ theorem subgroup_map_conj_le_mk :
   simp only [π₁.mk_comp, ← π₁.vertexHom_nil_apply, map_mul, map_inv, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply]
 
+/-- The case `g = 1` of `AGraph.subgroup_map_conj_le_mk`: if `B_z ≤ B'_z` for every vertex `z` and
+`f_α = b f'_α` with `b ∈ B'_{o(f)}` for every dart `f`, where `B'` is the `𝔸`-graph `B` with the
+vertex groups `grp` and the labels `lab`, then `L(B, u₀) ≤ L(B', u₀)`. -/
+theorem subgroup_le_mk (hgrp : ∀ z, B.grp z ≤ grp z)
+    (hlab : ∀ f, ∃ b ∈ (grp (B.graph.src f)).comap
+      (MulEquiv.cast (M := 𝔸.vertexGroup) (B.typ.map_src f)).toMonoidHom, B.labelα f = b * lab f) :
+    B.subgroup ≤ (⟨B.graph, B.typ, B.base, B.typ_base, grp, lab⟩ :
+      AGraph.{u, v, w, x, u', v'} 𝔸 v₀).subgroup := by
+  refine (le_of_eq ?_).trans (subgroup_map_conj_le_mk 1 (fun z => ?_) fun f => ?_)
+  · simp [MulAut.one_def, -MulEquiv.cast_apply]
+  · simpa [MulAut.one_def] using hgrp z
+  · simpa only [Pi.one_apply, map_one, inv_one, one_mul] using hlab f
+
 end relabel
 
 /-! ### Enlarging the vertex groups by elements read along closed paths -/
@@ -308,14 +323,11 @@ then the `𝔸`-graph `B'` with the underlying graph, the type map, the base ver
 theorem subgroup_mk_eq_of_le (hle : ∀ z, B.grp z ≤ grp z) (hgrp : ∀ z, grp z ≤ B.loopSubgroup z) :
     (⟨B.graph, B.typ, B.base, B.typ_base, grp, B.labelα⟩ :
       AGraph.{u, v, w, x, u', v'} 𝔸 v₀).subgroup = B.subgroup := by
-  refine le_antisymm (fun g hg => ?_) ((le_of_eq ?_).trans (subgroup_map_conj_le_mk
-    (lab := B.labelα) 1 (fun z => ?_) fun f => ⟨1, one_mem _, ?_⟩))
-  · obtain ⟨p, rfl⟩ := (mem_subgroup_iff _).1 hg
-    obtain ⟨p₁, h⟩ := exists_path_of_le_loopSubgroup hgrp p
-    exact (mem_subgroup_iff B).2 ⟨p₁, by rw [π₁.mk_eq_mk_iff.2 h]⟩
-  · simp [MulAut.one_def, -MulEquiv.cast_apply]
-  · simpa [MulAut.one_def] using hle z
-  · simp only [Pi.one_apply, map_one, inv_one, one_mul]
+  refine le_antisymm (fun g hg => ?_)
+    (subgroup_le_mk hle fun f => ⟨1, one_mem _, (one_mul _).symm⟩)
+  obtain ⟨p, rfl⟩ := (mem_subgroup_iff _).1 hg
+  obtain ⟨p₁, h⟩ := exists_path_of_le_loopSubgroup hgrp p
+  exact (mem_subgroup_iff B).2 ⟨p₁, by rw [π₁.mk_eq_mk_iff.2 h]⟩
 
 end loopSubgroup
 
@@ -474,6 +486,24 @@ theorem subgroup_le_of_serreGraphHom_of_mem_grp_base
     B.subgroup ≤ B'.subgroup :=
   subgroup_le_of_serreGraphHom_of_mem_normalizer φ hV hE hbase g hgrp hlab
     (Subgroup.le_normalizer (cast_vertexHom_nil_mem B' hbase (hV B.base) B.typ_base hg))
+
+include hbase in
+/-- The case `g = 1` of `AGraph.subgroup_le_of_serreGraphHom_of_mem_grp_base`: let `φ : B → B'` be
+a type-preserving graph morphism of `𝔸`-graphs respecting the base vertices, with
+`B_z ≤ B'_{φ(z)}` for every vertex `z` and `f_α = b' φ(f)_α` with `b' ∈ B'_{φ(o(f))}` for every
+dart `f`. Then `L(B, u₀) ≤ L(B', u₀')`. -/
+theorem subgroup_le_of_serreGraphHom
+    (hgrp : ∀ z : B.graph.V, B.grp z ≤
+      (B'.grp (φ.mapV z)).comap (MulEquiv.cast (M := 𝔸.vertexGroup) (hV z).symm).toMonoidHom)
+    (hlab : ∀ f : B.graph.E, ∃ b' ∈ B'.grpSrc (φ.mapE f), B.labelα f =
+      MulEquiv.cast (M := fun e => 𝔸.vertexGroup (Γ.src e)) (hE f) (b' * B'.labelα (φ.mapE f))) :
+    B.subgroup ≤ B'.subgroup := by
+  refine subgroup_le_of_serreGraphHom_of_mem_grp_base φ hV hE hbase 1 (fun z => ?_)
+    (fun f => ?_) (one_mem _)
+  · rintro _ ⟨c, hc, rfl⟩
+    rw [Pi.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply]
+    exact hgrp z hc
+  · simpa only [Pi.one_apply, map_one, inv_one, one_mul] using hlab f
 
 end AGraph
 

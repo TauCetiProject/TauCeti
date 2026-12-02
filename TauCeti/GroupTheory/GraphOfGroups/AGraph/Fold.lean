@@ -23,7 +23,7 @@ the base vertex, the labels and the other vertex groups are those of `B`.
 
 The fold preserves the represented subgroup. The folding map sends `f₂` to `f₁`, and the label of
 the reverse of `f₂` is that of the reverse of `f₁` up to the new generator, so that
-`L(B, u₀) ≤ L(B', u₀)` (`AGraph.subgroup_le_of_serreGraphHom_of_mem_grp_base`). Conversely the
+`L(B, u₀) ≤ L(B', u₀)` (`AGraph.subgroup_le_of_serreGraphHom`). Conversely the
 inclusion of the deletion into `B` with the enlarged vertex group gives `L(B', u₀)` inside the
 subgroup represented by that enlargement, which is `L(B, u₀)` since the new generator is read along
 a closed path of `B` (`AGraph.subgroup_mk_eq_of_le`).
@@ -149,13 +149,20 @@ theorem foldParallel_grp_of_ne {z : B.graph.V} (hz : z ≠ B.graph.tgt f₁) :
   classical
   exact Function.update_of_ne hz ..
 
+/-- A property holds of every vertex group of the fold exactly when it holds of `⟨B_y, b₂⁻¹ b₁⟩` at
+the common terminal vertex `y` of `f₁` and `f₂` and of `B_z` at every other vertex `z`. -/
+theorem forall_foldParallel_grp_iff
+    {P : ∀ z : B.graph.V, Subgroup (𝔸.vertexGroup (B.typ.mapV z)) → Prop} :
+    (∀ z, P z ((B.foldParallel htgt).grp z)) ↔
+      P (B.graph.tgt f₁) (B.grp (B.graph.tgt f₁) ⊔ Subgroup.zpowers (B.foldParallelGen htgt)) ∧
+        ∀ z, z ≠ B.graph.tgt f₁ → P z (B.grp z) := by
+  classical
+  exact Function.forall_update_iff B.grp P
+
 /-- Every vertex group of `B` lies in the corresponding vertex group of the fold. -/
-theorem grp_le_foldParallel_grp (z : B.graph.V) : B.grp z ≤ (B.foldParallel htgt).grp z := by
-  by_cases hz : z = B.graph.tgt f₁
-  · subst hz
-    rw [foldParallel_grp_tgt]
-    exact le_sup_left
-  · rw [foldParallel_grp_of_ne B htgt hz]
+theorem grp_le_foldParallel_grp : ∀ z, B.grp z ≤ (B.foldParallel htgt).grp z :=
+  (forall_foldParallel_grp_iff B htgt (P := fun z H => B.grp z ≤ H)).2
+    ⟨le_sup_left, fun _ _ => le_rfl⟩
 
 @[simp] theorem foldParallel_labelα (f : (B.graph.deleteEdge f₂).E) :
     (B.foldParallel htgt).labelα f = B.labelα f.val :=
@@ -165,6 +172,8 @@ theorem grp_le_foldParallel_grp (z : B.graph.V) : B.grp z ≤ (B.foldParallel ht
 @[simp] theorem labelω_foldParallel (f : (B.graph.deleteEdge f₂).E) :
     (B.foldParallel htgt).labelω f = B.labelω f.val := by
   rw [labelω_def, labelω_def]
+  -- The type map of the fold is `B.typ` composed with the inclusion of the deletion, so the two
+  -- casts of the label of the reverse of `f` transport it along proofs of the same equality.
   rfl
 
 variable {B htgt}
@@ -177,23 +186,13 @@ theorem foldParallelGen_mem_loopSubgroup (hsrc : B.graph.src f₁ = B.graph.src 
     (hα : MulEquiv.cast (M := fun e => 𝔸.vertexGroup (Γ.src e)) he (B.labelα f₂) = B.labelα f₁) :
     B.foldParallelGen htgt ∈ B.loopSubgroup (B.graph.tgt f₁) := by
   rw [mem_loopSubgroup]
-  -- The letters `x, e, y, x', e⁻¹, y'` with `y x' = 1` reduce to the letter `x y'`.
-  have key {a b : Γ.V} (e : a ⟶ b) (e' : b ⟶ a) (he : e' = Quiver.reverse e)
-      (x : 𝔸.vertexGroup a) (y x' : 𝔸.vertexGroup b) (y' : 𝔸.vertexGroup a) (h : y * x' = 1) :
-      Path.Homotopic ((((Path.ofVertex x).cons (Letter.dart e)).cons (Letter.vertex y)).comp
-        (((Path.ofVertex x').cons (Letter.dart e')).cons (Letter.vertex y')))
-        (Path.ofVertex (x * y')) := by
-    subst he
-    simp only [Path.ofVertex_eq_nil_cons, Quiver.Path.comp_cons, Quiver.Path.comp_nil]
-    refine ((((Path.Homotopic.mul _ y x').cons _).cons _).trans ?_).trans (.mul _ x y')
-    rw [h]
-    exact (((Path.Homotopic.one _).cons _).cons _).trans ((Path.Homotopic.dart_reverse _ e).cons _)
   let d₂ : B.graph.tgt f₁ ⟶ B.graph.src f₁ :=
     ⟨B.graph.rev f₂, htgt.symm, (B.graph.tgt_rev f₂).trans hsrc.symm⟩
   let d₁ : B.graph.src f₁ ⟶ B.graph.tgt f₁ := ⟨f₁, rfl, rfl⟩
   refine ⟨(Path.ofDart d₂).comp (Path.ofDart d₁), ?_⟩
   rw [Hom.mapPath_comp, toHom_mapPath_ofDart, toHom_mapPath_ofDart]
-  refine (key _ _ (Subtype.ext ?_) _ _ _ _ ?_).trans ?_
+  -- The letters `x, e, y, x', e⁻¹, y'` with `y x' = 1` reduce to the letter `x y'`.
+  refine (Path.Homotopic.dart_comp_reverse_of_mul_eq_one _ (Subtype.ext ?_) _ _ ?_).trans ?_
   · -- The type of `f₁` is the reverse of the type of `f₂⁻¹`; the transported image arrows have
     -- these types as their darts, by unfolding `SerreGraph.Hom.toPrefunctor`.
     rw [SerreGraph.reverse_val]
@@ -212,7 +211,7 @@ theorem foldParallelGen_mem_loopSubgroup (hsrc : B.graph.src f₁ = B.graph.src 
     -- Both sides transport `(f₁⁻¹)_α` along proofs of equalities of the same types.
     rfl
 
-/-- The label condition of `AGraph.subgroup_le_of_serreGraphHom_of_mem_grp_base` for the folding
+/-- The label condition of `AGraph.subgroup_le_of_serreGraphHom` for the folding
 map: a dart `f` of `B` and its image `d` in the fold, which is `f` itself, `f₁` for `f = f₂`, or the
 reverse of `f₁` for `f` the reverse of `f₂`. The label of `f` is that of `d` up to an element of the
 vertex group of the fold at the start of `d`: `1`, or the new generator for the reverse of `f₂`. -/
@@ -264,43 +263,32 @@ theorem subgroup_foldParallel (hne : f₁ ≠ f₂) (hsrc : B.graph.src f₁ = B
   -- `B` with the vertex groups of the fold represents `L(B, u₀)`.
   have hL : (⟨B.graph, B.typ, B.base, B.typ_base, (B.foldParallel htgt).grp, B.labelα⟩ :
       AGraph.{u, v, w, x, u', v'} 𝔸 v₀).subgroup = B.subgroup := by
-    refine subgroup_mk_eq_of_le (grp_le_foldParallel_grp B htgt) fun z => ?_
-    by_cases hz : z = B.graph.tgt f₁
-    · subst hz
-      rw [foldParallel_grp_tgt]
-      exact sup_le (B.grp_le_loopSubgroup _)
-        (Subgroup.zpowers_le.2 (foldParallelGen_mem_loopSubgroup hsrc he hα))
-    · rw [foldParallel_grp_of_ne B htgt hz]
-      exact B.grp_le_loopSubgroup z
+    refine subgroup_mk_eq_of_le (grp_le_foldParallel_grp B htgt)
+      ((forall_foldParallel_grp_iff B htgt (P := fun z H => H ≤ B.loopSubgroup z)).2
+        ⟨sup_le (B.grp_le_loopSubgroup _)
+          (Subgroup.zpowers_le.2 (foldParallelGen_mem_loopSubgroup hsrc he hα)),
+          fun z _ => B.grp_le_loopSubgroup z⟩)
   refine le_antisymm ?_ ?_
   · -- The inclusion of the deletion into `B` with the vertex groups of the fold.
     rw [← hL]
-    refine subgroup_le_of_serreGraphHom_of_mem_grp_base (B := B.foldParallel htgt)
-      (B.graph.restrictInclusion _ _) (fun _ => rfl) (fun _ => rfl) rfl 1 (fun z => ?_)
-      (fun f => ⟨1, one_mem _, ?_⟩) ?_
-    · rintro _ ⟨c, hc, rfl⟩
-      rw [Pi.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply]
-      exact hc
-    · rw [Pi.one_apply, map_one, inv_one, one_mul, one_mul]
-      -- The labels and types of the darts of the fold are those of `B` by definition.
-      rfl
-    · exact one_mem _
+    refine subgroup_le_of_serreGraphHom (B := B.foldParallel htgt)
+      (B.graph.restrictInclusion _ _) (fun _ => rfl) (fun _ => rfl) rfl (fun _ _ hc => hc)
+      (fun f => ⟨1, one_mem _, ?_⟩)
+    rw [one_mul]
+    -- The labels and types of the darts of the fold are those of `B` by definition.
+    rfl
   · -- The folding map from `B` onto the fold.
-    refine subgroup_le_of_serreGraphHom_of_mem_grp_base (B' := B.foldParallel htgt)
+    refine subgroup_le_of_serreGraphHom (B' := B.foldParallel htgt)
       (SerreGraph.deleteEdgeHom h hsrc htgt)
       (fun z => congrArg B.typ.mapV (SerreGraph.deleteEdgeHom_mapV h hsrc htgt z)) (fun f => ?_)
-      (SerreGraph.deleteEdgeHom_mapV h hsrc htgt B.base) 1 (fun z => ?_) (fun f => ?_) ?_
+      (SerreGraph.deleteEdgeHom_mapV h hsrc htgt B.base) (fun z c hc => ?_) (fun f => ?_)
     · rw [SerreGraph.deleteEdgeHom_mapE]
       exact B.typ.mapE_foldE_val h he.symm f
-    · rintro _ ⟨c, hc, rfl⟩
-      rw [Pi.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply]
-      rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulEquiv.cast_apply]
+    · rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulEquiv.cast_apply]
       exact (B.foldParallel htgt).cast_mem_grp (SerreGraph.deleteEdgeHom_mapV h hsrc htgt z).symm
         (h₁ := rfl) (grp_le_foldParallel_grp B htgt z hc)
-    · simp only [Pi.one_apply, map_one, inv_one, one_mul]
-      exact exists_labelα_eq_foldParallel hsrc he hα
+    · exact exists_labelα_eq_foldParallel hsrc he hα
         ((SerreGraph.deleteEdgeHom_mapE_eq_iff h hsrc htgt).1 rfl) _
-    · exact one_mem _
 
 /-- The fold of two distinct parallel darts of a finite `𝔸`-graph is finite. -/
 theorem IsFinite.foldParallel (hB : B.IsFinite) (hne : f₁ ≠ f₂)
@@ -309,13 +297,8 @@ theorem IsFinite.foldParallel (hB : B.IsFinite) (hne : f₁ ≠ f₂)
     have := hB.finite_E
     exact Subtype.finite
   connected := hB.connected.deleteEdge_of_ne_of_src_eq_of_tgt_eq hne hsrc htgt
-  fg z := by
-    by_cases hz : z = B.graph.tgt f₁
-    · subst hz
-      rw [foldParallel_grp_tgt]
-      exact (hB.fg _).sup (Group.fg_iff_subgroup_fg _ |>.1 inferInstance)
-    · rw [foldParallel_grp_of_ne B htgt hz]
-      exact hB.fg z
+  fg := (forall_foldParallel_grp_iff B htgt (P := fun _ H => H.FG)).2
+    ⟨(hB.fg _).sup (Group.fg_iff_subgroup_fg _ |>.1 inferInstance), fun z _ => hB.fg z⟩
 
 /-- The ranks of the vertex groups of the fold of a finite `𝔸`-graph sum to at most one more than
 those of `B`: only the vertex group at the common terminal vertex changes, by one generator. -/
