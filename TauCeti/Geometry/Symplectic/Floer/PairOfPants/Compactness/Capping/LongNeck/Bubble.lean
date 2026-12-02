@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Energy
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -42,13 +41,11 @@ the sequence, and the mass `m z`; on the inserted plane the same holds for the m
 On each piece the solutions read on the window solve a Floer equation whose data do not depend on
 `Lₖ` (`TauCeti.SmoothTwoForm.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation` and
 `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf`).
-So the bubble at an energy concentration point
-(`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`) applies on each compact window, where the
+So the bubble at an energy concentration point, of area at most the mass lost there
+(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto`, in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), applies on each compact window, where the
 structures are uniformly tame and the Hamiltonian vector fields bounded, and the quantum at `z`
-depends only on the frozen structure there. The area of a bubble is at most the lower limit of the
-energies over every disc about `z`, which on small discs is the mass `m z` plus the energy of the
-limit over the punctured disc (`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`).
+depends only on the frozen structure there.
 
 The bubbles are planes. Extending them to spheres of `M`, iterating to sphere trees, and the Floer
 cylinders breaking off along the neck are not treated here.
@@ -156,7 +153,7 @@ private theorem exists_pos_forall_exists_rescale_capping_pants (hω : ω.IsNonde
       (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x w).of_le (by norm_num)) α).mono
     (prod_mono hDS subset_rfl)
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto
       (U := D) (K := univ) isCompact_univ (fun x _ ↦ he x) he_inj.injOn
       (fun α _ ↦ ((hJ α).of_le one_le_two).mono (prod_mono hDS subset_rfl))
       (fun α _ ↦ hX 1 α) (fun α _ ↦ hX Complex.I α) hJt hc (fun z hz x _ v ↦ hJc z hz x v)
@@ -174,19 +171,16 @@ private theorem exists_pos_forall_exists_rescale_capping_pants (hω : ω.IsNonde
     ((hu k).of_le (by norm_num)) (hE k)
   have huΩ (k : ℕ) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) Ω :=
     (hu k).mono fun y hy ↦ Or.inr (hΩS hy)
+  -- The limit is integrable on a punctured disc about `z`, which avoids the other bubbling points.
+  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
+    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet hz
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, -, hhol, hκw, hwle⟩ :=
-    hbub hΩ hΩD hz hδ huΩ (fun _ ↦ mapsTo_univ _ _)
+    hbub hΩ hΩD hz hδ hr₀ huΩ (fun _ ↦ mapsTo_univ _ _)
       (fun k ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ
         ((huΩ k).of_le (by simp)) (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono hΩD subset_rfl))
         (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono hΩD subset_rfl)))
-      hflΩ hconc
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
-  -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr₀ (hint.mono_set hr₀S) (fun k ↦ (hEk _).1)
-    (fun k y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩD hy) _) (hflΩ _ y hy))
-    (hm.mono fun _ h ↦ h.comp hψ.tendsto_atTop) hwle
+      (fun k ↦ (hEk k).1) hflΩ hconc (hint.mono_set hr₀S) hm
+  exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩
 
 /-- The bubbles on a compact window `D'` of the plane piece: quanta `κ z > 0`, fixed with the
 data, such that every point `z` of an open `Ω' ⊆ D'` at which energy of the negative plane datum
@@ -267,7 +261,7 @@ private theorem exists_pos_forall_exists_rescale_capping_plane (hω : ω.IsNonde
     (U := univ) (fun _ _ _ ↦ (contMDiff_negativePlanePerturbation_apply (hHb q)
       ((hHbs q).of_le (by norm_num)) w).contMDiffAt) α).mono (prod_mono (subset_univ D') subset_rfl)
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto
       (U := D') (K := univ) isCompact_univ (fun x _ ↦ he x) he_inj.injOn
       (fun α _ ↦ ((hJ' α).of_le one_le_two).mono (prod_mono hD'U' subset_rfl))
       (fun α _ ↦ hX 1 α) (fun α _ ↦ hX Complex.I α) hJ't
@@ -297,20 +291,17 @@ private theorem exists_pos_forall_exists_rescale_capping_plane (hω : ω.IsNonde
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k ∘ realChart (q.plumbingMap (L k))) Ω' :=
     (hu k).comp (contDiff_realChart_plumbingMap q (L k)).contMDiff.contMDiffOn
       fun w hw ↦ hψP k (hΩ'D hw)
+  -- The limit is integrable on a punctured disc about `z`, which avoids the other bubbling points.
+  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
+    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ' Z'.finite_toSet hz
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, -, hhol, hκw, hwle⟩ :=
-    hbub hΩ' hΩ'D hz hδ huΩ' (fun _ ↦ mapsTo_univ _ _)
+    hbub hΩ' hΩ'D hz hδ hr₀ huΩ' (fun _ ↦ mapsTo_univ _ _)
       (fun k ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ'
         ((huΩ' k).of_le (by simp))
         (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono hΩ'D subset_rfl))
         (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono hΩ'D subset_rfl)))
-      hflΩ' hconc
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
-  -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ' Z'.finite_toSet hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ' hz hr₀ (hint.mono_set hr₀S) (fun k ↦ (hEk _).1)
-    (fun k y hy ↦ floerEnergyDensity_nonneg hω (hJ't y (hΩ'D hy) _) (hflΩ' _ y hy))
-    (hm.mono fun _ h ↦ h.comp hψ.tendsto_atTop) hwle
+      (fun k ↦ (hEk k).1) hflΩ' hconc (hint.mono_set hr₀S) hm
+  exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩
 
 /-- **Gromov–Floer compactness at the long-neck end of a capping family in a closed manifold, with
 a bubble at every bubbling point.** Under the hypotheses of the energy theorem for the limits at
