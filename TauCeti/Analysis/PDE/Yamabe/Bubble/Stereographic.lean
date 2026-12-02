@@ -132,11 +132,11 @@ theorem conformalLaplacian_bubbleMetric {n : ℕ} (hn : n ≠ 2) {t : ℝ} (ht :
        ⟨(bubbleMetric ht b).toRiemannianMetric⟩;
      conformalLaplacian (𝓡 n) w x) =
       bubble t b x ^ (-((n : ℝ) + 2) / ((n : ℝ) - 2)) *
-        (letI : RiemannianBundle (fun y : EuclideanSpace ℝ (Fin n) ↦ TangentSpace (𝓡 n) y) :=
-           ⟨((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin n))).ofLE
-             (m := ∞) le_top).toRiemannianMetric⟩;
-         conformalLaplacian (𝓡 n) (bubble t b * w) x) := by
-  rw [bubbleMetric_def]
+        conformalLaplacian (𝓡 n) (bubble t b * w) x := by
+  rw [bubbleMetric_def,
+    ← ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin n))).ofLE (m := ∞)
+      le_top).conformalLaplacian_eq_of_riemannianBundle_eq
+      (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _).symm]
   simpa only [finrank_euclideanSpace_fin] using
     conformalLaplacian_rescale _ (by simpa using hn) (bubble_pos ht b) hw
 
@@ -246,7 +246,21 @@ private theorem coe_bubbleAffineHomeomorph {n : ℕ} {t : ℝ} (ht : 0 < t)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
-  [LindelofSpace (sphere (0 : E) 1)]
+
+private theorem injective_stereographic'_symm_smul_sub (v : sphere (0 : E) 1) {t : ℝ}
+    (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
+    Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) := by
+  rw [← coe_bubbleAffineHomeomorph ht b]
+  exact (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
+    (bubbleAffineHomeomorph ht b).injective
+
+private theorem image_univ_stereographic'_symm_smul_sub (v : sphere (0 : E) 1) {t : ℝ}
+    (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
+    ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) '' univ = {v}ᶜ := by
+  rw [Set.image_univ, ← coe_bubbleAffineHomeomorph ht b,
+    (bubbleAffineHomeomorph ht b).surjective.range_comp, range_stereographic'_symm]
+
+variable [LindelofSpace (sphere (0 : E) 1)]
   [MeasurableSpace (sphere (0 : E) 1)] [BorelSpace (sphere (0 : E) 1)]
 
 /-- **Rescaled stereographic pushforward onto the punctured sphere.** In dimension `n ≠ 2`, for
@@ -258,20 +272,15 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolum
         (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
           ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
       (riemannianVolume (𝓡 n) (sphere (0 : E) 1)).restrict {v}ᶜ := by
-  have hinj : Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) :=
-    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
-      (bubbleAffineHomeomorph ht b).injective
   have hmap :=
     (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.map_withDensity_riemannianJacobian_of_injOn
-      (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ hinj.injOn
+      (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
+      (injective_stereographic'_symm_smul_sub v ht b).injOn
       fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub (k := 1) v t b).mdifferentiable
         one_ne_zero x
-  rw [Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
+  rwa [Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
     funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b),
-    image_univ, range_comp, ← coe_bubbleAffineHomeomorph ht b,
-    (bubbleAffineHomeomorph ht b).surjective.range_eq, image_univ, range_stereographic'_symm]
-    at hmap
-  exact hmap
+    image_univ_stereographic'_symm_smul_sub v ht b] at hmap
 
 /-- **Rescaled stereographic pushforward onto the round sphere.** In positive dimension `n ≠ 2`,
 for `t > 0`, `x ↦ σ⁻¹((2 / t) (x - b))` pushes Lebesgue measure weighted by `U_{t,b} ^ pₙ` forward
@@ -300,19 +309,14 @@ theorem lintegral_riemannianVolume_sphere_eq_lintegral_bubble_rpow_mul (hn₀ : 
         φ ((stereographic' n v).symm ((2 / t) • (x - b))) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using Nat.pos_of_ne_zero hn₀)
-  have hinj : Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) :=
-    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
-      (bubbleAffineHomeomorph ht b).injective
   have h := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.setLIntegral_riemannianVolume_image_of_injOn
-    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ hinj.injOn
+    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
+    (injective_stereographic'_symm_smul_sub v ht b).injOn
     (fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub (k := 1) v t b).mdifferentiable
       one_ne_zero x) φ
-  rw [image_univ, range_comp, ← coe_bubbleAffineHomeomorph ht b,
-    (bubbleAffineHomeomorph ht b).surjective.range_eq, image_univ, range_stereographic'_symm,
-    restrict_compl_singleton v, Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
-    coe_bubbleAffineHomeomorph ht b,
+  rwa [image_univ_stereographic'_symm_smul_sub v ht b, restrict_compl_singleton v,
+    Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
     funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b)] at h
-  exact h
 
 /-- **Stereographic change of variables on the round sphere.** In dimension `n ≠ 0, 2`, the
 integral of a function over the round sphere `Sⁿ` is the integral of its pullback along
@@ -327,19 +331,14 @@ theorem integral_riemannianVolume_sphere_eq_integral_bubble_rpow_smul {G : Type*
         φ ((stereographic' n v).symm ((2 / t) • (x - b))) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using Nat.pos_of_ne_zero hn₀)
-  have hinj : Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) :=
-    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
-      (bubbleAffineHomeomorph ht b).injective
   have h := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.setIntegral_riemannianVolume_image_of_injOn
-    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ hinj.injOn
+    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
+    (injective_stereographic'_symm_smul_sub v ht b).injOn
     (fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub (k := 1) v t b).mdifferentiable
       one_ne_zero x) φ
-  rw [image_univ, range_comp, ← coe_bubbleAffineHomeomorph ht b,
-    (bubbleAffineHomeomorph ht b).surjective.range_eq, image_univ, range_stereographic'_symm,
-    restrict_compl_singleton v, Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
-    coe_bubbleAffineHomeomorph ht b,
+  rwa [image_univ_stereographic'_symm_smul_sub v ht b, restrict_compl_singleton v,
+    Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
     funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b)] at h
-  exact h
 
 /-- **Integrability on `Sⁿ` via a Yamabe bubble.** In dimension `n ≠ 2` (including `n = 0`), for
 `t > 0`, a function `f` on `Sⁿ` is integrable for the Riemannian volume if and only if
@@ -356,20 +355,15 @@ theorem integrable_riemannianVolume_sphere_iff_integrable_bubble_rpow_smul (hn :
     exact ⟨fun _ ↦ Integrable.of_finite, fun _ ↦ Integrable.of_finite⟩
   · have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
       Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn₀)
-    have hinj : Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) :=
-      (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
-        (bubbleAffineHomeomorph ht b).injective
     have h :=
       (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.integrableOn_riemannianVolume_image_iff_of_injOn
-        (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ hinj.injOn
+        (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
+        (injective_stereographic'_symm_smul_sub v ht b).injOn
         (fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub (k := 1) v t b).mdifferentiable
           one_ne_zero x) f
-    rw [image_univ, range_comp, ← coe_bubbleAffineHomeomorph ht b,
-      (bubbleAffineHomeomorph ht b).surjective.range_eq, image_univ, range_stereographic'_symm,
-      IntegrableOn, restrict_compl_singleton v, OrthonormalBasis.addHaar_eq_volume,
-      integrableOn_univ, coe_bubbleAffineHomeomorph ht b,
+    rwa [image_univ_stereographic'_symm_smul_sub v ht b, IntegrableOn, restrict_compl_singleton v,
+      OrthonormalBasis.addHaar_eq_volume, integrableOn_univ,
       funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b)] at h
-    exact h
 
 /-- **Critical power-integral identity for the bubble pullback.** In positive dimension `n ≠ 2`,
 for `t > 0` and every `u : Sⁿ → ℝ`, the integral of `|u| ^ pₙ` on the unit round sphere equals the

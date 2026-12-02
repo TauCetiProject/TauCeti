@@ -43,8 +43,9 @@ projection:
   (`TauCeti.Yamabe.isLocalRiemannianIsometry_stereographic'_symm_smul_sub`), yielding
   `aₙ (-Δ (U_{t,b} · (u ∘ Φ)))(x) = U_{t,b}(x) ^ ((n + 2) / (n - 2)) (L u)(Φ(x))` whenever `u`
   is `C²` at `Φ(x)`. The case `t = 0` also holds as a degenerate zero-bubble identity
-  (`U_{0,b} = 0`, so both sides vanish). At `u = 1` and `t > 0` this recovers the Euclidean bubble
-  equation from `Scal(Sⁿ) = n (n - 1)`.
+  (by Lean's `2 / 0 = 0` division convention, `Φ` is constant at the antipode `-v`, so `u` is
+  assumed `C²` at `-v`, while `U_{0,b} = 0` so both sides vanish). At `u = 1` and `t > 0` this
+  recovers the Euclidean bubble equation from `Scal(Sⁿ) = n (n - 1)`.
 * **Yamabe quotient.** For Lean's totalized definitions of `yamabeQuotient` (with `0 / 0 = 0`,
   `0 ^ 0 = 1`) and `sphereYamabeConstant`, `Q(1) = Y(Sⁿ)` in every dimension `n ≥ 0`, and
   `Q(c) = Y(Sⁿ)` for every nonzero constant `c` when `n ≠ 2` (for `n = 0, 1`, both sides reduce
@@ -151,7 +152,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
 
 /-- **Stereographic conformal covariance of the conformal Laplacian.** In dimension `n ≠ 2`, let
-`t ≥ 0` and `Φ(y) = σ⁻¹((2 / t) (y - b))`. For any `u : Sⁿ → ℝ` that is `C²` at `Φ(x)`,
+`t ≥ 0` and `Φ(y) = σ⁻¹((2 / t) (y - b))` (when `t = 0`, Lean's division convention `2 / 0 = 0`
+makes `Φ` the constant map to the antipode `-v`). For any `u : Sⁿ → ℝ` that is `C²` at `Φ(x)`
+(i.e., at `-v` when `t = 0`),
 `aₙ (-Δ (U_{t,b} · (u ∘ Φ)))(x) = U_{t,b}(x) ^ ((n + 2) / (n - 2)) (L u)(Φ(x))` (derived for
 `t > 0` from the local Riemannian isometry onto the punctured sphere `Sⁿ \ {v}`, and holding
 degenerately at `t = 0` where `U_{0,b} = 0`). -/
@@ -183,25 +186,15 @@ theorem conformalCoefficient_mul_neg_laplacian_bubble_mul_comp_stereographic'_sy
          ⟨(bubbleMetric ht b).toRiemannianMetric⟩;
        conformalLaplacian (𝓡 n) (u ∘ Φ) x) =
         conformalLaplacian (𝓡 n) u (Φ x) := by
-    rw [← WithMetric.conformalLaplacian_comp_ofWithMetric (bubbleMetric ht b) huΦ]
+    rw [← (bubbleMetric ht b).conformalLaplacian_comp_ofWithMetric huΦ]
     simpa only [Φ, Function.comp_assoc, Function.comp_apply,
       WithMetric.ofWithMetric_toWithMetric] using
       (isLocalRiemannianIsometry_stereographic'_symm_smul_sub hn v ht b).conformalLaplacian_comp
         (x := WithMetric.toWithMetric (bubbleMetric ht b) x)
         (by simpa only [Function.comp_apply, WithMetric.ofWithMetric_toWithMetric] using hu)
-  have hflat :
-      (letI : RiemannianBundle (fun y : EuclideanSpace ℝ (Fin n) ↦ TangentSpace (𝓡 n) y) :=
-         ⟨((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin n))).ofLE
-           (m := ∞) le_top).toRiemannianMetric⟩;
-       conformalLaplacian (𝓡 n) (bubble t b * (u ∘ Φ)) x) =
-        conformalCoefficient n * -Δ (bubble t b * (u ∘ Φ)) x := by
-    rw [((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin n))).ofLE (m := ∞)
-        le_top).conformalLaplacian_eq_of_riemannianBundle_eq
-        (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _).symm,
-      conformalLaplacian_eq_conformalCoefficient_mul_neg_laplacian hgrad,
-      finrank_euclideanSpace_fin]
   have hresc := conformalLaplacian_bubbleMetric hn ht b huΦ
-  rw [hiso_L, hflat] at hresc
+  rw [hiso_L, conformalLaplacian_eq_conformalCoefficient_mul_neg_laplacian hgrad,
+    finrank_euclideanSpace_fin] at hresc
   have hU : 0 < bubble t b x := bubble_pos ht b x
   set e : ℝ := ((n : ℝ) + 2) / (n - 2)
   rw [hmul]

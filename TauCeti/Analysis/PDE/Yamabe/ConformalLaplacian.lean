@@ -83,8 +83,8 @@ examples, and the transformation law of scalar curvature:
 * `TauCeti.IsLocalRiemannianIsometry.conformalLaplacian_comp`: pointwise naturality under local
   Riemannian isometries, `L_M (u ∘ f) x = L_N u (f x)` at any point `x` where `u` is `C²` at
   `f x`.
-* `TauCeti.WithMetric.conformalLaplacian_comp_ofWithMetric`: pointwise transport from a
-  metric-indexed copy `WithMetric g` to `M` at any point `x` where the function is `C²`.
+* `Bundle.ContMDiffRiemannianMetric.conformalLaplacian_comp_ofWithMetric`: pointwise transport
+  from a metric-indexed copy `WithMetric g` to `M` at any point `x` where the function is `C²`.
 
 ## References
 
@@ -438,26 +438,29 @@ theorem conformalLaplacian_comp {f : M → N} (hf : IsLocalRiemannianIsometry I 
 
 end TauCeti.IsLocalRiemannianIsometry
 
-namespace TauCeti.WithMetric
+namespace Bundle.ContMDiffRiemannianMetric
 
 open TauCeti.Yamabe
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
 
 /-- Pointwise transport of the conformal Laplacian from a metric-indexed copy `WithMetric g` to
 `M`, at any point `x` where `w` is `C²`. -/
 theorem conformalLaplacian_comp_ofWithMetric
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     {w : M → ℝ} {x : M} (hw : ContMDiffAt I 𝓘(ℝ) 2 w x) :
-    conformalLaplacian I (w ∘ ofWithMetric) (toWithMetric g x) =
+    conformalLaplacian I (w ∘ TauCeti.WithMetric.ofWithMetric)
+        (TauCeti.WithMetric.toWithMetric g x) =
       (letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
        conformalLaplacian I w x) := by
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
-  have hw' : ContMDiffAt I 𝓘(ℝ) 2 w ((riemannianIsometry g) (toWithMetric g x)) := by
-    simpa [coe_riemannianIsometry] using hw
-  simpa [coe_riemannianIsometry] using
-    (riemannianIsometry g).isLocalRiemannianIsometry.conformalLaplacian_comp hw'
+  have hw' :
+      ContMDiffAt I 𝓘(ℝ) 2 w
+        ((TauCeti.WithMetric.riemannianIsometry g) (TauCeti.WithMetric.toWithMetric g x)) := by
+    simpa [TauCeti.WithMetric.coe_riemannianIsometry] using hw
+  simpa [TauCeti.WithMetric.coe_riemannianIsometry] using
+    (TauCeti.WithMetric.riemannianIsometry g).isLocalRiemannianIsometry.conformalLaplacian_comp hw'
 
-end TauCeti.WithMetric
+end Bundle.ContMDiffRiemannianMetric

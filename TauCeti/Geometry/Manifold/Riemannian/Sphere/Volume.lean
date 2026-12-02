@@ -125,8 +125,27 @@ section Stereographic
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
-  [LindelofSpace (sphere (0 : E) 1)]
+
+private theorem injOn_stereographic'_symm (v : sphere (0 : E) 1) :
+    InjOn (stereographic' n v).symm univ :=
+  (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.injOn
+
+private theorem mdifferentiableAt_stereographic'_symm (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    MDifferentiableAt (𝓡 n) (𝓡 n) (stereographic' n v).symm y :=
+  (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).contMDiff.mdifferentiable
+    one_ne_zero y
+
+variable [LindelofSpace (sphere (0 : E) 1)]
   [MeasurableSpace (sphere (0 : E) 1)] [BorelSpace (sphere (0 : E) 1)]
+
+private theorem restrict_image_univ_stereographic'_symm_riemannianVolume (hn : 0 < n)
+    (v : sphere (0 : E) 1) :
+    (riemannianVolume (𝓡 n) (sphere (0 : E) 1)).restrict ((stereographic' n v).symm '' univ) =
+      riemannianVolume (𝓡 n) (sphere (0 : E) 1) := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
+  rw [image_univ, range_stereographic'_symm, restrict_compl_singleton v]
 
 /-- **Stereographic pushforward onto the punctured sphere.** The inverse stereographic chart from
 `v` pushes Lebesgue measure on `ℝⁿ` weighted by `(4 / (‖y‖² + 4)) ^ n` forward to the Riemannian
@@ -140,9 +159,7 @@ theorem map_stereographic'_symm_withDensity_eq_restrict_riemannianVolume
   let b := EuclideanSpace.basisFun (Fin n) ℝ
   have hmap := b.toBasis.map_withDensity_riemannianJacobian_of_injOn (I := 𝓡 n)
     (M := sphere (0 : E) 1) (f := (stereographic' n v).symm) rfl MeasurableSet.univ
-    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.injOn
-    fun y _ ↦ (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).contMDiff.mdifferentiable
-      one_ne_zero y
+    (injOn_stereographic'_symm v) fun y _ ↦ mdifferentiableAt_stereographic'_symm v y
   rw [Measure.restrict_univ, b.addHaar_eq_volume,
     funext (riemannianJacobian_stereographic'_symm v),
     image_univ, range_stereographic'_symm] at hmap
@@ -172,16 +189,11 @@ theorem lintegral_riemannianVolume_sphere_eq_stereographic' (hn : 0 < n)
     ∫⁻ p, f p ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) =
       ∫⁻ y : EuclideanSpace ℝ (Fin n),
         ENNReal.ofReal ((4 / (‖y‖ ^ 2 + 4)) ^ n) * f ((stereographic' n v).symm y) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
   have h := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.setLIntegral_riemannianVolume_image_of_injOn
-    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
-    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.injOn
-    (fun y _ ↦ (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).contMDiff.mdifferentiable
-      one_ne_zero y) f
-  rw [image_univ, range_stereographic'_symm, restrict_compl_singleton v, Measure.restrict_univ,
+    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ (injOn_stereographic'_symm v)
+    (fun y _ ↦ mdifferentiableAt_stereographic'_symm v y) f
+  rwa [restrict_image_univ_stereographic'_symm_riemannianVolume hn v, Measure.restrict_univ,
     OrthonormalBasis.addHaar_eq_volume, funext (riemannianJacobian_stereographic'_symm v)] at h
-  exact h
 
 /-- **Integrability on the round sphere in stereographic coordinates.** In every dimension `n ≥ 0`,
 a normed-space-valued function `f` on `Sⁿ` is integrable for the Riemannian volume if and only if
@@ -196,19 +208,13 @@ theorem integrable_riemannianVolume_sphere_iff_stereographic'
   rcases n.eq_zero_or_pos with rfl | hn
   · have : Finite (sphere (0 : E) 1) := finite_sphere_of_finrank_eq_one Fact.out (0 : E) 1
     exact ⟨fun _ ↦ Integrable.of_finite, fun _ ↦ Integrable.of_finite⟩
-  · have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-      Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
-    have h :=
+  · have h :=
       (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.integrableOn_riemannianVolume_image_iff_of_injOn
-        (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
-        (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.injOn
-        (fun y _ ↦
-          (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).contMDiff.mdifferentiable
-            one_ne_zero y) f
-    rw [image_univ, range_stereographic'_symm, IntegrableOn, restrict_compl_singleton v,
+        (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ (injOn_stereographic'_symm v)
+        (fun y _ ↦ mdifferentiableAt_stereographic'_symm v y) f
+    rwa [IntegrableOn, restrict_image_univ_stereographic'_symm_riemannianVolume hn v,
       OrthonormalBasis.addHaar_eq_volume, integrableOn_univ,
       funext (riemannianJacobian_stereographic'_symm v)] at h
-    exact h
 
 /-- **Bochner integration on the round sphere in stereographic coordinates.** For `n > 0`, the
 integral of any function `f` against the Riemannian volume of `Sⁿ` is its stereographic integral
@@ -220,16 +226,11 @@ theorem integral_riemannianVolume_sphere_eq_stereographic' (hn : 0 < n)
     ∫ p, f p ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) =
       ∫ y : EuclideanSpace ℝ (Fin n),
         ((4 / (‖y‖ ^ 2 + 4)) ^ n) • f ((stereographic' n v).symm y) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
   have h := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.setIntegral_riemannianVolume_image_of_injOn
-    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ
-    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.injOn
-    (fun y _ ↦ (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).contMDiff.mdifferentiable
-      one_ne_zero y) f
-  rw [image_univ, range_stereographic'_symm, restrict_compl_singleton v, Measure.restrict_univ,
+    (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ (injOn_stereographic'_symm v)
+    (fun y _ ↦ mdifferentiableAt_stereographic'_symm v y) f
+  rwa [restrict_image_univ_stereographic'_symm_riemannianVolume hn v, Measure.restrict_univ,
     OrthonormalBasis.addHaar_eq_volume, funext (riemannianJacobian_stereographic'_symm v)] at h
-  exact h
 
 end Stereographic
 
@@ -350,18 +351,18 @@ theorem riemannianTotalVolume_sphereRoundMetricOfRadius
       r ^ n * roundSphereVolume n := by
   let _ : MeasurableSpace (sphere (0 : E) 1) := borel _
   have : BorelSpace (sphere (0 : E) 1) := ⟨rfl⟩
-  let g₀ := (sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)
+  rw [sphereRoundMetricOfRadius_def]
+  set g₀ := (sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)
   have hbase :
       riemannianTotalVolume (𝓡 n) (WithMetric g₀) =
         riemannianTotalVolume (𝓡 n) (sphere (0 : E) 1) :=
     (WithMetric.homeomorph _).riemannianTotalVolume_eq fun x v w ↦ by
       rw [WithMetric.coe_homeomorph, WithMetric.inner_def, ContMDiffRiemannianMetric.ofLE_inner,
         sphereRoundMetric_inner, inner_tangentSpace_sphere]
-  have hpow : (r ^ 2) ^ ((finrank ℝ (EuclideanSpace ℝ (Fin n)) : ℝ) / 2) = r ^ n := by
-    rw [finrank_euclideanSpace_fin, ← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le,
-      Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero, Real.rpow_natCast]
-  rw [sphereRoundMetricOfRadius_def, WithMetric.riemannianTotalVolume_rescale,
-    integral_const_riemannianVolume, hbase, riemannianTotalVolume_sphere, hpow]
+  rw [g₀.riemannianTotalVolume_eq_integral_relativeVolumeDensity]
+  simp_rw [g₀.relativeVolumeDensity_homothety hr]
+  rw [integral_const_riemannianVolume, hbase, riemannianTotalVolume_sphere,
+    finrank_euclideanSpace_fin]
 
 end TotalVolume
 

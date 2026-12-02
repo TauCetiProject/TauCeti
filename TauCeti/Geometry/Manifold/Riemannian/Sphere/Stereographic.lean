@@ -173,7 +173,9 @@ theorem inner_mfderiv_stereographic'_symm (v : sphere (0 : E) 1)
   rw [inner_tangentSpace_sphere, hd a, hd b, inner_fderiv_subtypeVal_comp_stereographic'_symm]
 
 /-- **Smoothness of rescaled inverse stereographic projection.** For any scale `t : ℝ` and centre
-`b : ℝⁿ`, the map `x ↦ σ⁻¹((2 / t) (x - b))` into the unit sphere is `C^k` for every `k : ℕ∞ω`. -/
+`b : ℝⁿ`, the map `x ↦ σ⁻¹((2 / t) (x - b))` into the unit sphere is `C^k` for every `k : ℕ∞ω`
+(when `t = 0`, Lean's division convention `2 / 0 = 0` gives the constant map to the antipode
+`-v`). -/
 theorem contMDiff_stereographic'_symm_smul_sub {k : ℕ∞ω} (v : sphere (0 : E) 1) (t : ℝ)
     (b : EuclideanSpace ℝ (Fin n)) :
     ContMDiff (𝓡 n) (𝓡 n) k ((stereographic' n v).symm ∘ fun y ↦ (2 / t) • (y - b)) :=
