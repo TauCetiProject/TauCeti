@@ -15,7 +15,7 @@ public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 import Mathlib.RingTheory.Localization.Submodule
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
