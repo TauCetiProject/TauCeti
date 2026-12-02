@@ -30,7 +30,9 @@ Dirichlet character attached to `u`, can therefore be defined through this integ
 * `Rat.squarefreePart_eq_iff`: for squarefree `d`, `Rat.squarefreePart u = d` exactly when
   `u = d * c ^ 2` for a nonzero rational `c`.
 * `Rat.squarefreePart_mul_sq`: invariance under multiplication by a nonzero square.
-* `Rat.squarefreePart_intCast_dvd`: the squarefree part of an integer divides it.
+* `Rat.squarefreePart_intCast_dvd`, `Rat.exists_intCast_eq_squarefreePart_mul_sq`: the squarefree
+  part of an integer divides it, with an integral square as cofactor.
+* `Rat.squarefreePart_num_mul_den`: the integer `num u * den u` represents the square class of `u`.
 * `Rat.squarefreePart_pos_iff`, `Rat.squarefreePart_neg_iff`: it has the sign of `u`.
 * `Rat.prime_dvd_squarefreePart_iff`: a prime `p` divides it exactly when `padicValRat p u` is odd.
 
@@ -111,6 +113,13 @@ theorem squarefreePart_intCast_dvd (n : ℤ) : (n : ℚ).squarefreePart ∣ n :=
   rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
   exact dvd_mul_right a _
 
+/-- A nonzero integer is its squarefree part times the square of a nonzero *integer*. -/
+theorem exists_intCast_eq_squarefreePart_mul_sq {n : ℤ} (hn : n ≠ 0) :
+    ∃ b : ℤ, b ≠ 0 ∧ n = (n : ℚ).squarefreePart * b ^ 2 := by
+  obtain ⟨a, b, ha, hb, rfl⟩ := Int.exists_squarefree_mul_sq hn
+  rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
+  exact ⟨b, hb, rfl⟩
+
 /-- The squarefree part of an integer is at most the integer in absolute value. -/
 theorem natAbs_squarefreePart_intCast_le (n : ℤ) :
     (n : ℚ).squarefreePart.natAbs ≤ n.natAbs := by
@@ -140,6 +149,14 @@ theorem squarefreePart_inv (u : ℚ) : u⁻¹.squarefreePart = u.squarefreePart 
   rcases eq_or_ne u 0 with rfl | hu
   · simp
   rw [← squarefreePart_mul_sq u⁻¹ hu, sq, ← mul_assoc, inv_mul_cancel₀ hu, one_mul]
+
+/-- The integer `num u * den u` lies in the square class of `u`: it is `u * (den u) ^ 2`. -/
+@[simp]
+theorem squarefreePart_num_mul_den (u : ℚ) :
+    ((u.num : ℚ) * u.den).squarefreePart = u.squarefreePart := by
+  have hden : (u.den : ℚ) ≠ 0 := by exact_mod_cast u.den_ne_zero
+  rw [← squarefreePart_mul_sq u hden, ← Rat.mul_den_eq_num u]
+  ring_nf
 
 /-- Negating a rational number negates its squarefree part. -/
 @[simp]
