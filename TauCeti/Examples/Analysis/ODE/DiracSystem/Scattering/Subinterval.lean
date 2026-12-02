@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Subinterval
-public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 
 /-!
 # Checks for the scattering data of a Dirac subinterval
@@ -47,9 +46,7 @@ theorem diracScatteringA_comp_add_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 �
     diracHermiteBiehlerDirichlet_zero]
   simp only [map_neg, conj_I, neg_neg, map_one, sub_zero]
   field_simp [I_ne_zero]
-  ring_nf
-  simp [I_sq]
-  ring
+  linear_combination -diracHermiteBiehlerDirichlet q t z * I_sq
 
 /-- For `s = 0`, `b_{0→t} = e^{itz} (E - i E~) / 2`. -/
 theorem diracScatteringB_comp_add_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
@@ -60,8 +57,7 @@ theorem diracScatteringB_comp_add_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 �
     diracHermiteBiehlerDirichlet_zero]
   simp only [sub_zero]
   field_simp [I_ne_zero]
-  ring_nf
-  simp [I_sq]
+  linear_combination diracHermiteBiehlerDirichlet q t z * I_sq
 
 /-- For equal endpoints, `a_{t→t} = 1`. -/
 theorem diracScatteringA_comp_add_self (z : ℂ) :
@@ -87,9 +83,7 @@ example (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehler q t z * conj (diracHermiteBiehlerDirichlet q t (conj z)) -
       diracHermiteBiehlerDirichlet q t z * conj (diracHermiteBiehler q t (conj z)) = 2 * I := by
   have h := hermiteBiehler_formula_self hq ht z
-  rw [sub_self, ofReal_zero, zero_mul, mul_zero, exp_zero, one_mul,
-    div_eq_one_iff_eq (mul_ne_zero two_ne_zero I_ne_zero)] at h
-  exact h
+  simpa [div_eq_one_iff_eq (mul_ne_zero two_ne_zero I_ne_zero)] using h
 
 /-- In the free case, `a_{s→t} = 1`. -/
 theorem diracScatteringA_comp_add_zero_potential (s t : ℝ) (z : ℂ) :
