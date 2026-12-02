@@ -63,7 +63,8 @@ isomorphisms of the vector bundle `T*M`:
   `TauCeti.VectorBundleOrientationCover`).
   The twist cannot be dropped in general: for the real projective plane `H₂(ℝP²; o ⊗ ℤ) ≅ ℤ`,
   while `H₂(ℝP²; ℤ) = 0`.
-* for a path-connected manifold and every local system `L` of `K`-modules on `M`,
+* for a path-connected, locally path-connected and semilocally simply connected manifold and every
+  local system `L` of `K`-modules on `M`,
   `Hₚ₊ₙ(D*M, S*M; π^*L) ≅ Hₚ(M; L ⊗ o(T*M))`, with `π^*L` pulled back along the projection
   `D*M → M` (`TauCeti.CotangentBundle.nonempty_twistedHomology_codiscPair_iso_twistedHomology`),
   from the Thom isomorphism with local coefficients
