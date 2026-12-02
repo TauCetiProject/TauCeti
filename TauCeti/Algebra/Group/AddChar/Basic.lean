@@ -124,7 +124,7 @@ theorem AddChar.map_neg_mul_map {A M : Type*} [AddGroup A] [Monoid M] (ψ : AddC
 /-- Evaluating a character-valued additive character `χ : AddChar I (AddChar G M)` at `-i` and `x`
 yields `(χ i x)⁻¹`. -/
 @[simp]
-theorem AddChar.map_neg_apply {I G M : Type*} [AddGroup I] [AddMonoid G] [CommGroup M]
+theorem AddChar.map_neg_apply {I G M : Type*} [AddGroup I] [AddMonoid G] [DivisionCommMonoid M]
     (χ : AddChar I (AddChar G M)) (i : I) (x : G) : χ (-i) x = (χ i x)⁻¹ :=
   eq_inv_of_mul_eq_one_left <| by
     simpa only [_root_.mul_apply, _root_.one_apply] using
