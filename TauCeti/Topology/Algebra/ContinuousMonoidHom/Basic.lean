@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.OrderOfElement.Basic
+import Mathlib.Algebra.Group.FunLike
 import Mathlib.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Compactness.Compact
 
@@ -263,15 +264,38 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
     (f⁻¹).ker = f.ker :=
   MonoidHom.ker_inv f.toMonoidHom
 
+namespace Pointwise
+
+/-- The trivial continuous homomorphism evaluates pointwise to `1`. -/
+@[to_additive /-- The trivial continuous additive homomorphism evaluates pointwise to `0`. -/]
+scoped instance _root_.ContinuousMonoidHom.instIsOneApply {A B : Type*} [Monoid A] [Monoid B]
+    [TopologicalSpace A] [TopologicalSpace B] : IsOneApply (A →ₜ* B) where
+  one_apply _ := rfl
+
+/-- Multiplication of continuous homomorphisms into a commutative topological monoid is computed
+pointwise. -/
+@[to_additive /-- Addition of continuous additive homomorphisms into a commutative topological
+additive monoid is computed pointwise. -/]
+scoped instance _root_.ContinuousMonoidHom.instIsMulApply {A E : Type*} [Monoid A]
+    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] :
+    IsMulApply (A →ₜ* E) where
+  mul_apply _ _ _ := rfl
+
+end Pointwise
+
+section
+
+open scoped _root_.TauCeti.ContinuousMonoidHom.Pointwise
+
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
 @[simp]
 theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
-  map_zpow
-    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
-      fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
+  map_zpow ((Pi.evalMonoidHom (fun _ : A ↦ E) a).comp (FunLike.coeMonoidHom (A →ₜ* E) A E)) f n
+
+end
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and

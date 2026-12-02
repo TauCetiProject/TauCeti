@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.Padics.AddChar
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
@@ -61,6 +63,8 @@ topologised, as `ℤ_p` is, the two constructions agree (`TauCeti.WeightSpace.of
   character `x ↦ (κ x : R)`.
 * `TauCeti.WeightSpace.inclusion K`: the weight `x ↦ x` with values in a normed `ℚ_p`-algebra
   `K`.
+* `TauCeti.WeightSpace.algebraic E v`: the algebraic weight `y ↦ y ^ v` with values in a
+  topological `ℤ_p`-algebra `E`.
 * `TauCeti.WeightSpace.finiteChar κ`: the finite part `κ ∘ ω : Δ →* Rˣ`.
 * `TauCeti.WeightSpace.principalChar κ`: the additive character `s ↦ κ(exp(q s))` of `ℤ_p`.
 * `TauCeti.WeightSpace.coord κ`: the coordinate `T_κ = κ(γ) - 1`.
@@ -407,6 +411,51 @@ theorem inclusion_injective [Nontrivial K] : Function.Injective (inclusion (p :=
     rw [← coe_inclusion_apply, ← coe_inclusion_apply, hxy]
 
 end Inclusion
+
+section Algebraic
+
+variable (E : Type*) [CommSemiring E] [TopologicalSpace E] [ContinuousMul E]
+  [Algebra ℤ_[p] E] [ContinuousSMul ℤ_[p] E]
+
+/-- The algebraic weight `y ↦ y ^ v` on `ℤ_pˣ` with values in `Eˣ`. -/
+noncomputable def algebraic (v : ℤ) : WeightSpace p E :=
+  (ContinuousMonoidHom.unitsMap
+    ⟨(algebraMap ℤ_[p] E : ℤ_[p] →* E), continuous_algebraMap ℤ_[p] E⟩) ^ v
+
+@[simp]
+theorem algebraic_apply (v : ℤ) (y : ℤ_[p]ˣ) :
+    algebraic E v y = Units.map (algebraMap ℤ_[p] E : ℤ_[p] →* E) y ^ v := by
+  rw [algebraic, ContinuousMonoidHom.zpow_apply]
+  congr 1
+  exact Units.ext (by simp)
+
+@[simp]
+theorem algebraic_zero : (algebraic E 0 : WeightSpace p E) = 1 :=
+  zpow_zero _
+
+theorem algebraic_add (v₁ v₂ : ℤ) :
+    (algebraic E (v₁ + v₂) : WeightSpace p E) = algebraic E v₁ * algebraic E v₂ :=
+  zpow_add _ v₁ v₂
+
+theorem algebraic_neg (v : ℤ) :
+    (algebraic E (-v) : WeightSpace p E) = (algebraic E v)⁻¹ := by
+  unfold algebraic
+  exact zpow_neg (α := WeightSpace p E) _ v
+
+end Algebraic
+
+/-- Over a seminormed commutative `ℚ_p`-algebra carrying a compatible `ℤ_p`-algebra structure,
+the algebraic weight `algebraic K v` agrees with the `v`-th power of `inclusion K`. -/
+theorem algebraic_eq_inclusion_zpow (K : Type*) [SeminormedCommRing K] [NormedAlgebra ℚ_[p] K]
+    [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K] (v : ℤ) :
+    haveI : ContinuousSMul ℤ_[p] K := IsScalarTower.continuousSMul ℚ_[p]
+    (algebraic (p := p) K v : WeightSpace p K) = inclusion (p := p) K ^ v := by
+  refine ContinuousMonoidHom.ext fun x ↦ ?_
+  rw [algebraic_apply, ContinuousMonoidHom.zpow_apply]
+  congr 1
+  refine Units.ext ?_
+  simp [coe_inclusion_apply, padicIntAlgebraMap_apply,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] K]
 
 section Construction
 
