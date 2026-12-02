@@ -36,7 +36,8 @@ bounds from derivative bounds, the Sobolev theory) then applies to it.
   dimension `n + 1` with a graph patch at every frontier point is a Lipschitz domain modelled on
   `EuclideanSpace ℝ (Fin n)`.
 * `Set.HasLipschitzGraphBoundary.isLipschitzDomain`: in particular, so is a set with Lipschitz
-  graph boundary, for instance a set with `C^{2,α}` boundary
+  graph boundary, for instance a set with `C¹` graph boundary
+  (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`) or with `C^{2,α}` boundary
   (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`).
 -/
 
@@ -146,7 +147,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 /-- **A set with Lipschitz graph boundary is a Lipschitz domain.** In a real inner product space of
 dimension `n + 1`, a set which near each frontier point is the region above the graph of a
 Lipschitz function over a hyperplane (`Set.HasLipschitzGraphBoundary`) is a Lipschitz domain
-modelled on `EuclideanSpace ℝ (Fin n)`. This applies to a set with `C^{2,α}` boundary through
+modelled on `EuclideanSpace ℝ (Fin n)`. This applies to a set with `C¹` graph boundary through
+`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`, and to a set with `C^{2,α}` boundary through
 `Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`. -/
 theorem HasLipschitzGraphBoundary.isLipschitzDomain {n : ℕ} (hF : finrank ℝ F = n + 1)
     {Ω : Set F} (h : Ω.HasLipschitzGraphBoundary) :
