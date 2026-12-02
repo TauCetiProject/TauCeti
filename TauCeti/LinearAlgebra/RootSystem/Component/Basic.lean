@@ -225,6 +225,49 @@ theorem coroot_mem_corootComponentSpace_iff [NeZero (2 : R)] {i : ι} {C : P.Com
   rw [root'_coroot_eq_pairing, pairing_same] at this
   exact two_ne_zero this
 
+section RootRelations
+
+variable [NeZero (2 : R)]
+
+/-- A root on an affine line through a root lies in the component of that root. -/
+theorem componentOf_eq_of_root_eq_add_smul {i j k : ι} {r : R}
+    (h : P.root k = P.root j + r • P.root i) : P.componentOf k = P.componentOf j := by
+  by_cases hij : P.componentOf i = P.componentOf j
+  · apply P.root_mem_componentSpace_iff.mp
+    rw [h]
+    exact add_mem (P.root_mem_componentSpace j)
+      ((P.componentSpace (P.componentOf j)).smul_mem r
+        (P.root_mem_componentSpace_iff.mpr hij))
+  · have hpij := (P.isOrthogonal_of_componentOf_ne hij).1
+    have hkj : P.pairing k j = 2 := by
+      simpa [hpij] using congrArg (P.coroot' j) h
+    exact P.componentOf_eq_of_pairing_ne_zero (hkj ▸ two_ne_zero)
+
+/-- Every root on an integer root string belongs to the component of the root it passes through. -/
+theorem componentOf_eq_of_root_eq_add_zsmul {i j k : ι} {z : ℤ}
+    (h : P.root k = P.root j + z • P.root i) : P.componentOf k = P.componentOf j :=
+  componentOf_eq_of_root_eq_add_smul (i := i) (r := (z : R))
+    (by simpa only [Int.cast_smul_eq_zsmul] using h)
+
+/-- A root sum lies in the component of either summand. -/
+theorem componentOf_eq_left_of_root_eq_add {i j k : ι}
+    (h : P.root k = P.root i + P.root j) : P.componentOf k = P.componentOf i :=
+  componentOf_eq_of_root_eq_add_smul (r := (1 : R)) (by simpa using h)
+
+/-- Both summands of a root sum belong to the same irreducible component. -/
+theorem componentOf_eq_of_root_eq_add {i j k : ι}
+    (h : P.root k = P.root i + P.root j) : P.componentOf i = P.componentOf j :=
+  (componentOf_eq_left_of_root_eq_add h).symm.trans
+    (componentOf_eq_left_of_root_eq_add (h.trans (add_comm _ _)))
+
+/-- Roots in different irreducible components cannot sum to a root. -/
+theorem root_add_notMem_range_of_componentOf_ne {i j : ι}
+    (h : P.componentOf i ≠ P.componentOf j) : P.root i + P.root j ∉ Set.range P.root := by
+  rintro ⟨k, hk⟩
+  exact h (componentOf_eq_of_root_eq_add hk)
+
+end RootRelations
+
 /-- **A sum of roots lying in a component space is a sum of roots of that component**: a vector of
 the component space of `C` that is a sum of roots indexed by `s` is a sum of roots indexed by the
 elements of `s` in `C`. -/
