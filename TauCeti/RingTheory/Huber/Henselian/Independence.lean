@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.RingTheory.Huber.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.Henselian.CommonIdeal
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.UniversalHomeomorphism
@@ -56,7 +57,7 @@ henselian pair. These are the four equivalent conditions with which Huber opens 
 
 public section
 
-open Filter Topology AlgebraicGeometry TauCeti.AlgebraicGeometry
+open Topology AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 namespace TauCeti.Huber
 
@@ -78,10 +79,11 @@ theorem radical_eq_comap_topologicallyNilpotentIdeal {B : Subring A}
     rw [← pow_succ'] at this
     exact IsTopologicallyNilpotent.of_pow n.succ_ne_zero (by exact_mod_cast this)
   · intro hx
-    -- the powers of `x` also tend to `0` in the subspace topology, so one of them lies in `I`
-    have hx₀ : Tendsto (fun n : ℕ ↦ (x : A) ^ n) atTop (𝓝 0) := hx
-    have hx' : IsTopologicallyNilpotent x :=
-      IsInducing.subtypeVal.tendsto_nhds_iff.mpr (by simpa [Function.comp_def] using hx₀)
+    -- `IsTopologicallyNilpotent` is defined as convergence of the powers to `0`. The powers of
+    -- `x` also tend to `0` in the subspace topology, so one of them lies in `I`.
+    have hx' : IsTopologicallyNilpotent x := by
+      unfold IsTopologicallyNilpotent at hx ⊢
+      exact IsInducing.subtypeVal.tendsto_nhds_iff.mpr (by simpa [Function.comp_def] using hx)
     exact hx'.exists_pow_mem_of_mem_nhds (hIo.mem_nhds I.zero_mem)
 
 /-! ### The subring `B + A°°` -/
@@ -149,15 +151,6 @@ private theorem exists_forall_pow_eq_inclusion (hB : IsOpen (B : Set A))
   obtain ⟨N, hN⟩ := (ht.eventually_mem (hB.mem_nhds B.zero_mem)).exists_forall_of_atTop
   exact ⟨N, fun n hn ↦ ⟨⟨_, hN n hn⟩, Subtype.ext (by simp)⟩⟩
 
-/-- Two elements of a field with equal `n`-th and `(n + 1)`-st powers are equal. -/
-private theorem eq_of_pow_eq_of_pow_succ_eq {K : Type*} [Field K] {u v : K} {n : ℕ}
-    (h : u ^ n = v ^ n) (h' : u ^ (n + 1) = v ^ (n + 1)) : u = v := by
-  rcases eq_or_ne u 0 with rfl | hu
-  · rw [zero_pow n.succ_ne_zero, eq_comm, pow_eq_zero_iff n.succ_ne_zero] at h'
-    exact h'.symm
-  · rw [pow_succ, pow_succ, h] at h'
-    exact mul_left_cancel₀ (h ▸ pow_ne_zero n hu) h'
-
 /-- If `B` is open, the inclusion `B → B + A°°` induces a universal homeomorphism of prime
 spectra: it is integral and injective, and two maps to a field agreeing on `B` agree. -/
 private theorem isUniversalHomeomorphism_inclusion (hB : IsOpen (B : Set A))
@@ -196,7 +189,9 @@ theorem henselianRing_comap_topologicallyNilpotentIdeal_iff {B : Subring A}
   set S := addTopologicallyNilpotent hle
   have hSA := addTopologicallyNilpotent_le hle
   let : Algebra B S := (Subring.inclusion (le_addTopologicallyNilpotent hle)).toAlgebra
-  have := isUniversalHomeomorphism_inclusion hB hle
+  have : IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap B S))) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact isUniversalHomeomorphism_inclusion hB hle
   -- Compare the extension of `B ∩ A°°` to `S` with the ideal `S ∩ A°°` up to radicals.
   set I := (topologicallyNilpotentIdeal A).comap (Subring.inclusion hle)
   set J : Ideal S := (topologicallyNilpotentIdeal A).comap (Subring.inclusion hSA)
@@ -212,12 +207,12 @@ theorem henselianRing_comap_topologicallyNilpotentIdeal_iff {B : Subring A}
     refine ⟨N + 1, hc ▸ Ideal.mem_map_of_mem _ ?_⟩
     have : (c : A) = (t : A) ^ (N + 1) := by simpa using congrArg Subtype.val hc.symm
     simpa [I, this] using ht.pow N.succ_ne_zero
-  rw [← @Ideal.henselianRing_map_iff_of_isUniversalHomeomorphism _ _ _ _ _ this,
+  rw [← Ideal.henselianRing_map_iff_of_isUniversalHomeomorphism (R := S),
     Ideal.henselianRing_iff_of_radical_eq (J := J)
       (le_antisymm (Ideal.radical_mono hIJ) (Ideal.radical_le_radical_iff.mpr hJI))]
   -- `A°°` is an ideal of both `S` and `A°`.
   refine (Subring.inclusion hSA).henselianRing_iff_of_bijOn
-    ⟨fun _ hx ↦ hx, (Subring.inclusion_injective hSA).injOn, fun y hy ↦ ?_⟩
+    ⟨fun _ hx ↦ Ideal.mem_comap.mp hx, (Subring.inclusion_injective hSA).injOn, fun y hy ↦ ?_⟩
   have hy' : IsTopologicallyNilpotent (y : A) := by simpa using hy
   exact ⟨⟨y, mem_addTopologicallyNilpotent hle hy'⟩, by simpa [J] using hy', rfl⟩
 
