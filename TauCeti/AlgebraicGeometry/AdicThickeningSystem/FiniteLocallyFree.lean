@@ -153,9 +153,9 @@ theorem hom_ext_quasicoherentAlgebra_of_isFiniteLocallyFree (I : X.IdealSheafDat
   apply CommMon.hom_ext
   refine hom_ext_of_isFiniteLocallyFree I hB hA fun n ↦ ?_
   have hn := congrArg (fun k ↦ k.hom.hom.hom) (h n)
-  exact TauCeti.eq_of_eqToHom_conjugate
+  exact (TauCeti.eqToHom_conjugate_inj
     (QuasicoherentAlgebra.pullback_obj_X (toScheme X I n) B)
-    (QuasicoherentAlgebra.pullback_obj_X (toScheme X I n) A).symm
+    (QuasicoherentAlgebra.pullback_obj_X (toScheme X I n) A).symm).mp
     ((QuasicoherentAlgebra.pullback_map_hom_hom_hom (toScheme X I n) f).symm.trans
       (hn.trans (QuasicoherentAlgebra.pullback_map_hom_hom_hom (toScheme X I n) g)))
 
@@ -179,10 +179,10 @@ private lemma isMonHom_of_forall_pullback_eq (I : X.IdealSheafData)
   one_hom :=
     hom_ext_of_isFiniteLocallyFree I
       (ObjectProperty.prop_unit (Modules.isFiniteLocallyFree X)) hA fun n ↦
-        Functor.map_comp_eq_of_eqToHom_conjugate (Modules.pullback (toScheme X I n))
+        (Functor.map_comp_eq_iff_of_eqToHom_conjugate (Modules.pullback (toScheme X I n))
           (QuasicoherentAlgebra.pullback_obj_one (toScheme X I n) B)
           (QuasicoherentAlgebra.pullback_obj_one (toScheme X I n) A)
-          (hf n) (IsMonHom.one_hom (ψ n).hom.hom.hom)
+          (hf n)).mpr (IsMonHom.one_hom (ψ n).hom.hom.hom)
   mul_hom :=
     hom_ext_of_isFiniteLocallyFree I (ObjectProperty.prop_tensor hB hB) hA fun n ↦
       (Functor.map_comp_eq_iff_of_eqToHom_conjugate_tensor (Modules.pullback (toScheme X I n))
