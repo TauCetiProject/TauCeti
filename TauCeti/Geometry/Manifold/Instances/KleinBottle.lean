@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus
 public import TauCeti.Geometry.Manifold.Instances.Sphere
@@ -70,6 +71,15 @@ theorem conjCircleDiffeomorph_one : conjCircleDiffeomorph 1 = 1 :=
 @[simp]
 theorem conjCircleDiffeomorph_neg_one : conjCircleDiffeomorph (-1) = -1 :=
   Subtype.ext (by simp [Metric.unitSphere.coe_one])
+
+/-- Complex conjugation inverts a point of the circle group, read on the unit sphere of `ℂ`; in
+particular it sends `e^{iθ}` to `e^{-iθ}` (`Circle.exp_neg`). -/
+@[simp]
+theorem conjCircleDiffeomorph_homeomorphSphere (z : Circle) :
+    conjCircleDiffeomorph (Circle.homeomorphSphere z) = Circle.homeomorphSphere z⁻¹ :=
+  Subtype.ext (by
+    rw [coe_conjCircleDiffeomorph, coe_conjSphere, Circle.coe_homeomorphSphere_apply,
+      Circle.coe_homeomorphSphere_apply, Circle.coe_inv_eq_conj])
 
 /-- **Complex conjugation reverses the tangent line of the circle at its fixed point `1`**: its
 differential there is `-1`. Read in `ℂ`, the tangent line at `1` is the imaginary axis, which

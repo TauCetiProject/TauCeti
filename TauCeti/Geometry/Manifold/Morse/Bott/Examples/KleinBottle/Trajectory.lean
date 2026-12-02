@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.EvenFunction
-public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Analysis.Calculus.Morse.ShearedTorus
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.KleinBottle.Basic
-import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # The trajectories of `cos θ` on the Klein bottle
@@ -51,7 +48,8 @@ sheared torus of `TauCeti.Analysis.Calculus.Morse.ShearedTorus` without shear. T
   `TauCeti.KleinBottle.range_levelSlice`): the point `[s + 1, π / 2]` is `[s, -π / 2]`, on the
   other side of `C₁`, and only `[s + 2, π / 2]` returns to `[s, π / 2]`. More precisely, every
   point of `K` off the two critical circles has a unique representative `[t, θ]` with `0 < θ < π`
-  up to `t ↦ t + 2` (`TauCeti.KleinBottle.mkAngle_eq_mkAngle_iff_of_mem_Ioo`).
+  up to `t ↦ t + 2`, that is, a unique angle `θ` and a unique class `[t] ∈ ℝ / 2ℤ`
+  (`TauCeti.KleinBottle.mkAngle_eq_mkAngle_iff_of_mem_Ioo`).
 * **The trajectory space.** Let `γ s` be integral curves through `(π / 2, s)`. Every point of `K`
   off the critical circles lies on the image of `γ s` for exactly one `s` modulo `2`
   (`TauCeti.KleinBottle.existsUnique_mkAngle_eq_of_height_mem_Ioo`). The trajectory of `γ s`
@@ -78,8 +76,6 @@ nor is the descent of the field to a vector field on the Klein bottle itself.
 
 ## Main results
 
-* `TauCeti.hasDerivAt_neg_fst_prodMk_snd_add_shearedTorusField`: the seam symmetry of the sheared
-  field for an even coefficient and an odd shear.
 * `TauCeti.KleinBottle.mkAngle_eq_mkAngle_iff_of_mem_Ioo`: the representatives of a point off the
   critical circles.
 * `TauCeti.KleinBottle.isClosedEmbedding_levelSlice`, `TauCeti.KleinBottle.range_levelSlice`: the
@@ -105,21 +101,6 @@ open Real Set Filter Topology Function Metric
 
 namespace TauCeti
 
-/-- **The seam symmetry of the sheared field.** For an even coefficient `h` and an odd shear `a`,
-the map `(θ, φ) ↦ (-θ, φ + c)` carries integral curves of `TauCeti.shearedTorusField h a` to
-integral curves: it preserves the metric `h(θ) dθ² + (dφ - a(θ) dθ)²` and the function `cos θ`. -/
-theorem hasDerivAt_neg_fst_prodMk_snd_add_shearedTorusField {h a : ℝ → ℝ} (heven : h.Even)
-    (hodd : a.Odd) {γ : ℝ → ℝ × ℝ} (hγ : ∀ t, HasDerivAt γ (shearedTorusField h a (γ t)) t)
-    (c t : ℝ) :
-    HasDerivAt (fun s ↦ (-(γ s).1, (γ s).2 + c))
-      (shearedTorusField h a (-(γ t).1, (γ t).2 + c)) t := by
-  have h1 : HasDerivAt (fun s ↦ -(γ s).1) (-(sin (γ t).1 / h (γ t).1)) t :=
-    (hasDerivAt_fst_of_hasDerivAt_shearedTorusField hγ t).neg
-  have h2 : HasDerivAt (fun s ↦ (γ s).2 + c) (shearedTorusField h a (γ t)).2 t :=
-    ((hasFDerivAt_snd (p := γ t)).comp_hasDerivAt t (hγ t)).add_const c
-  refine HasDerivAt.congr_deriv (HasDerivAt.prodMk h1 h2) ?_
-  simp only [shearedTorusField_apply, sin_neg, heven _, hodd _, neg_div, neg_mul_neg]
-
 namespace KleinBottle
 
 attribute [local instance] finrank_real_complex_fact'
@@ -144,19 +125,10 @@ theorem proj_mkAngle (t θ : ℝ) :
     SmoothMappingTorus.proj conjCircleDiffeomorph (mkAngle t θ) = t :=
   SmoothMappingTorus.proj_mk _ t _
 
-/-- Conjugation sends `e^{iθ}` to `e^{-iθ}`. -/
-private theorem conjCircleDiffeomorph_exp (θ : ℝ) :
-    conjCircleDiffeomorph (Circle.homeomorphSphere (Circle.exp θ)) =
-      Circle.homeomorphSphere (Circle.exp (-θ)) := by
-  refine Subtype.ext ?_
-  rw [coe_conjCircleDiffeomorph, coe_conjSphere]
-  simp only [Circle.coe_homeomorphSphere_apply, Circle.coe_exp, ← Complex.exp_conj, map_mul,
-    Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_neg, mul_neg, neg_mul]
-
 /-- **The seam of the Klein bottle**: `[t + 1, θ] = [t, -θ]`. -/
 theorem mkAngle_add_one (t θ : ℝ) : mkAngle (t + 1) θ = mkAngle t (-θ) := by
-  rw [mkAngle, mk, SmoothMappingTorus.mk_add_one, conjCircleDiffeomorph_exp]
-  rfl
+  rw [mkAngle_def, mkAngle_def, mk, mk, SmoothMappingTorus.mk_add_one,
+    conjCircleDiffeomorph_homeomorphSphere, Circle.exp_neg]
 
 /-- The seam read backwards: `[t - 1, -θ] = [t, θ]`. -/
 theorem mkAngle_sub_one_neg (t θ : ℝ) : mkAngle (t - 1) (-θ) = mkAngle t θ := by
@@ -183,8 +155,7 @@ theorem mkAngle_pi (t : ℝ) : mkAngle t π = criticalCircle (-1) (.inr rfl) t :
 
 /-- The angle `-π` is the minimum circle `C₀` too. -/
 theorem mkAngle_neg_pi (t : ℝ) : mkAngle t (-π) = criticalCircle (-1) (.inr rfl) t := by
-  rw [← mkAngle_pi, ← mkAngle_add_two_pi t (-π)]
-  ring_nf
+  rw [← mkAngle_pi, ← mkAngle_add_two_pi t (-π), show -π + 2 * π = π by ring]
 
 /-- The map `(θ, t) ↦ [t, e^{iθ}]` from the cover is continuous. -/
 theorem continuous_mkAngle : Continuous fun x : ℝ × ℝ ↦ mkAngle x.2 x.1 :=
@@ -203,14 +174,15 @@ theorem exists_mkAngle_eq (x : KleinBottle) : ∃ t, ∃ θ ∈ Icc 0 π, mkAngl
   · exact ⟨t, θ, ⟨hθ, Complex.arg_le_pi _⟩, hz⟩
   · have hπ := Complex.neg_pi_lt_arg (Circle.homeomorphSphere.symm z : ℂ)
     refine ⟨t - 1, -θ, ⟨by linarith, by linarith⟩, ?_⟩
-    rw [mkAngle_sub_one_neg, hz]
-    rfl
+    rw [mkAngle_sub_one_neg, hz, uncurry_apply_pair]
 
 /-- **The representatives of a point off the critical circles.** Two points `[s, θ]` and
-`[s', θ']` with angles in `(0, π)` agree exactly when `θ = θ'` and `s - s'` is an even integer:
-moving `s` by an odd integer crosses the seam, which reflects the angle into `(-π, 0)`. -/
+`[s', θ']` with angles in `(0, π)` agree exactly when `θ = θ'` and `s - s'` is an even integer,
+that is, `s` and `s'` agree in `ℝ / 2ℤ`: moving `s` by an odd integer crosses the seam, which
+reflects the angle into `(-π, 0)`. -/
 theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 0 π)
-    (hθ' : θ' ∈ Ioo 0 π) : mkAngle s θ = mkAngle s' θ' ↔ θ = θ' ∧ ∃ k : ℤ, s = s' + 2 * k := by
+    (hθ' : θ' ∈ Ioo 0 π) :
+    mkAngle s θ = mkAngle s' θ' ↔ θ = θ' ∧ (s : AddCircle (2 : ℝ)) = s' := by
   constructor
   · intro heq
     have hcos : cos θ = cos θ' := by
@@ -223,7 +195,8 @@ theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hproj)
     rw [zsmul_eq_mul, mul_one] at hk
     obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
-    · exact ⟨m, by push_cast at hk; linarith⟩
+    · exact QuotientAddGroup.eq_iff_sub_mem.2
+        (AddSubgroup.mem_zmultiples_iff.2 ⟨m, by rw [zsmul_eq_mul]; push_cast at hk; linarith⟩)
     · exfalso
       have hs : s = s' + 1 + m * 2 := by push_cast at hk; linarith
       have hper : mkAngle (s' + 1 + m * 2) θ = mkAngle (s' + 1) θ :=
@@ -234,9 +207,11 @@ theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 
       simp only [Circle.coe_homeomorphSphere_apply, Circle.coe_exp,
         Complex.exp_ofReal_mul_I_im, sin_neg] at hsin
       linarith [sin_pos_of_mem_Ioo hθ]
-  · rintro ⟨rfl, k, rfl⟩
+  · rintro ⟨rfl, hs⟩
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hs)
+    rw [zsmul_eq_mul] at hk
     have hper : mkAngle (s' + k * 2) θ = mkAngle s' θ := (periodic_mkAngle θ).int_mul k s'
-    rw [← hper, mul_comm]
+    rw [← hper, show s = s' + k * 2 by linarith]
 
 /-! ### The level slice -/
 
@@ -257,15 +232,13 @@ private theorem pi_div_two_mem_Ioo : π / 2 ∈ Ioo 0 π :=
 theorem levelSlice_coe_add_one (s : ℝ) : levelSlice ((s + 1 : ℝ)) = mkAngle s (-(π / 2)) := by
   rw [levelSlice_coe, mkAngle_add_one]
 
-theorem injective_levelSlice : Injective levelSlice := by
+theorem levelSlice_injective : Injective levelSlice := by
   intro x y hxy
   induction x using QuotientAddGroup.induction_on with | H s => ?_
   induction y using QuotientAddGroup.induction_on with | H s' => ?_
   rw [levelSlice_coe, levelSlice_coe,
     mkAngle_eq_mkAngle_iff_of_mem_Ioo pi_div_two_mem_Ioo pi_div_two_mem_Ioo] at hxy
-  obtain ⟨-, k, hk⟩ := hxy
-  exact QuotientAddGroup.eq_iff_sub_mem.2
-    (AddSubgroup.mem_zmultiples_iff.2 ⟨k, by rw [zsmul_eq_mul, hk]; ring⟩)
+  exact hxy.2
 
 theorem continuous_levelSlice : Continuous levelSlice :=
   (continuous_mkAngle.comp (continuous_const.prodMk continuous_id)).quotient_liftOn' _
@@ -273,7 +246,7 @@ theorem continuous_levelSlice : Continuous levelSlice :=
 /-- The level slice is a circle `ℝ / 2ℤ` embedded in the Klein bottle. -/
 theorem isClosedEmbedding_levelSlice : Topology.IsClosedEmbedding levelSlice :=
   haveI : Fact ((0 : ℝ) < 2) := ⟨two_pos⟩
-  continuous_levelSlice.isClosedEmbedding injective_levelSlice
+  continuous_levelSlice.isClosedEmbedding levelSlice_injective
 
 /-- **The level slice is the level `{height = 0}`.** -/
 theorem range_levelSlice : range levelSlice = height ⁻¹' {0} := by
@@ -285,7 +258,7 @@ theorem range_levelSlice : range levelSlice = height ⁻¹' {0} := by
   · obtain ⟨t, θ, hθ, rfl⟩ := exists_mkAngle_eq x
     have hcos : cos θ = cos (π / 2) := by
       simpa [cos_pi_div_two] using hx
-    have : θ = π / 2 := injOn_cos hθ ⟨by positivity, by linarith [pi_pos]⟩ hcos
+    have : θ = π / 2 := injOn_cos hθ (Ioo_subset_Icc_self pi_div_two_mem_Ioo) hcos
     exact ⟨t, by rw [levelSlice_coe, this]⟩
 
 /-! ### Trajectories of the product metric -/
@@ -345,24 +318,6 @@ theorem tendsto_atTop_mkAngle_of_mem_Ioo_neg_pi_zero
   rw [← mkAngle_neg_pi]
   exact (continuous_mkAngle.tendsto (-π, (γ 0).2)).comp hlim
 
-/-- An integral curve through the upper half of the cover passes through every point `(θ, t)`
-with `0 < θ < π` of its own line `t = const`. -/
-private theorem exists_eq_of_mem_Ioo_zero_pi
-    (hγ : ∀ t, HasDerivAt γ (shearedTorusField h 0 (γ t)) t) (h0 : (γ 0).1 ∈ Ioo 0 π) {θ : ℝ}
-    (hθ : θ ∈ Ioo 0 π) : ∃ τ, γ τ = (θ, (γ 0).2) := by
-  have hcont : Continuous fun t ↦ (γ t).1 :=
-    continuous_fst.comp (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt)
-  have hbot := (continuous_fst.tendsto _).comp
-    (tendsto_atBot_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi hh hhp hpos
-      continuous_const hγ h0)
-  have htop := (continuous_fst.tendsto _).comp
-    (tendsto_atTop_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi hh hhp hpos
-      continuous_const hγ h0)
-  obtain ⟨a, ha⟩ := (hbot.eventually (gt_mem_nhds hθ.1)).exists
-  obtain ⟨b, hb⟩ := (htop.eventually (lt_mem_nhds hθ.2)).exists
-  obtain ⟨τ, hτ⟩ := mem_range_of_exists_le_of_exists_ge hcont ⟨a, ha.le⟩ ⟨b, hb.le⟩
-  exact ⟨τ, Prod.ext hτ (snd_eq_of_hasDerivAt_shearedTorusField hγ fun _ _ ↦ rfl)⟩
-
 /-- **The trajectories from `C₁` to `C₀` form the circle `ℝ / 2ℤ`.** Let `γ s` be an integral
 curve of the cover through `(π / 2, s)`, so that its image in the Klein bottle passes through
 `levelSlice s` and runs from `[s, 0] ∈ C₁` to `[s, π] ∈ C₀`. Every point `x` of the Klein bottle
@@ -387,13 +342,13 @@ theorem existsUnique_mkAngle_eq_of_height_mem_Ioo (γ : ℝ → ℝ → ℝ × �
     · rintro rfl
       simp at hx
   refine ⟨t, ⟨t, rfl, ?_⟩, ?_⟩
-  · obtain ⟨τ, hτ⟩ := exists_eq_of_mem_Ioo_zero_pi hh hhp hpos (hγ t) (hmem t) hθ'
-    exact ⟨τ, by rw [hτ, hγ0]⟩
+  · obtain ⟨τ, hτ⟩ :=
+      exists_fst_eq_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi hh hhp hpos (hγ t)
+        (hmem t) hθ'
+    exact ⟨τ, by rw [hτ, hsnd]⟩
   · rintro p ⟨s, rfl, τ, hτ⟩
     rw [hsnd, mkAngle_eq_mkAngle_iff_of_mem_Ioo (hfst s τ) hθ'] at hτ
-    obtain ⟨-, k, hk⟩ := hτ
-    exact QuotientAddGroup.eq_iff_sub_mem.2
-      (AddSubgroup.mem_zmultiples_iff.2 ⟨k, by rw [zsmul_eq_mul, hk]; ring⟩)
+    exact hτ.2
 
 end Trajectory
 
