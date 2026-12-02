@@ -26,7 +26,8 @@ is differentiable on `(0, 1)` with
 `Φ'(t) = (1/2) ∑ᵢ ∑ⱼ (S i j - T i j) ∫ ∂ᵢ∂ⱼ f dN(0, t S + (1 - t) T)`.
 The covariances may be singular. This interpolation formula is the source of the Gaussian
 comparison inequalities of Slepian, Sudakov–Fernique, Gordon and Kahane: when the sum on the right
-has a sign for every point, `Φ` is monotone.
+has a sign for every point, `Φ` is monotone on `[0, 1]`, which compares the expectations of `f`
+under `N(0, T)` and `N(0, S)`.
 
 ## Main results
 
@@ -35,6 +36,12 @@ has a sign for every point, `Φ` is monotone.
   `w ↦ √s w₁ + √(1 - s) w₂`.
 * `TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`: the interpolation
   formula.
+* `TauCeti.Probability.continuousOn_integral_multivariateGaussian_interpolate`: `Φ` is continuous
+  on `[0, 1]` for continuous `f` of at most quadratic growth.
+* `TauCeti.Probability.monotoneOn_integral_multivariateGaussian_interpolate`: if
+  `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f ≥ 0` everywhere, then `Φ` is monotone on `[0, 1]`.
+* `TauCeti.Probability.integral_le_integral_multivariateGaussian_of_sum_nonneg`: the comparison
+  principle `∫ f dN(0, T) ≤ ∫ f dN(0, S)` under the same hypothesis.
 
 ## Implementation notes
 
@@ -47,11 +54,16 @@ with `TauCeti.Probability.integral_fderiv_toEuclideanLin_multivariateGaussian`.
 The bounded second derivative makes `f'` grow at most linearly and `f` at most quadratically
 (`ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`,
 `ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`), which gives the integrability of `f` and the
-domination of the derivative near `t`.
+domination of the derivative near `t`. The same coupling, with dominated convergence, gives the
+continuity of `Φ` on the closed interval, and the comparison principle follows from the mean value
+theorem.
 
 ## References
 
-* R. Vershynin, *High-Dimensional Probability*, Cambridge University Press, 2018, Lemma 7.2.7.
+* R. Vershynin, *High-Dimensional Probability*, Cambridge University Press, 2018, Lemmas 7.2.7
+  and 7.2.8.
+* J.-P. Kahane, *Une inégalité du type de Slepian et Gordon sur les processus gaussiens*, Israel
+  J. Math. 55 (1986), 109–110.
 -/
 
 public section
@@ -163,6 +175,17 @@ private lemma norm_smul_add_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSp
         · exact le_max_right _ _
     _ = max |c₁| |c₂| * ((‖P‖ + ‖Q‖) * ‖w‖) := by ring
 
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- For `s ∈ [0, 1]`, the interpolating path `√s P w + √(1 - s) Q w` has norm at most
+`(‖P‖ + ‖Q‖) ‖w‖`. -/
+private lemma norm_sqrt_smul_add_sqrt_smul_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (P Q : E →L[ℝ] EuclideanSpace ℝ ι) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
+    (w : E) : ‖√s • P w + √(1 - s) • Q w‖ ≤ (‖P‖ + ‖Q‖) * ‖w‖ := by
+  refine (norm_smul_add_smul_le P Q _ _ w).trans
+    (mul_le_of_le_one_left (by positivity) (max_le ?_ ?_)) <;>
+    rw [abs_of_nonneg (Real.sqrt_nonneg _)] <;>
+    exact (Real.sqrt_le_sqrt (by linarith [hs.1, hs.2])).trans_eq Real.sqrt_one
+
 omit [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
 /-- Differentiation under the integral sign of `s ↦ E f(√s P w + √(1 - s) Q w)` for a Gaussian `w`:
 on `[t / 2, (1 + t) / 2]` the derivative is dominated by a quadratic in `‖w‖`. -/
@@ -185,11 +208,8 @@ private lemma hasDerivAt_integral_sqrt_smul_add_sqrt_smul [Finite κ]
   have : Continuous (fderiv ℝ f) := hf.continuous_fderiv (by norm_num)
   -- On `N`, the path has norm at most `a ‖w‖` and its derivative at most `K a ‖w‖`.
   have hpath (s : ℝ) (hs : s ∈ N) (w : EuclideanSpace ℝ κ) :
-      ‖√s • P w + √(1 - s) • Q w‖ ≤ a * ‖w‖ := by
-    refine (norm_smul_add_smul_le P Q _ _ w).trans
-      (mul_le_of_le_one_left (by positivity) (max_le ?_ ?_)) <;>
-      rw [abs_of_nonneg (Real.sqrt_nonneg _)] <;>
-      exact (Real.sqrt_le_sqrt (by linarith [hs.1, hs.2])).trans_eq Real.sqrt_one
+      ‖√s • P w + √(1 - s) • Q w‖ ≤ a * ‖w‖ :=
+    norm_sqrt_smul_add_sqrt_smul_le P Q ⟨by linarith [hs.1], by linarith [hs.2]⟩ w
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun s w ↦ fderiv ℝ f (√s • P w + √(1 - s) • Q w)
       ((2 * √s)⁻¹ • P w + (-(2 * √(1 - s))⁻¹) • Q w))
@@ -272,5 +292,98 @@ theorem hasDerivAt_integral_multivariateGaussian_interpolate {S T : Matrix ι ι
     hasDerivAt_integral_sqrt_smul_add_sqrt_smul (μ := multivariateGaussian 0 B)
       (LinearMap.toContinuousLinearMap U.toEuclideanLin)
       (LinearMap.toContinuousLinearMap V.toEuclideanLin) hf hC₂ ht₀ ht₁
+
+/-- The interpolated expectation `s ↦ ∫ f dN(0, s S + (1 - s) T)` is continuous on `[0, 1]` for
+every continuous `f` of at most quadratic growth. -/
+theorem continuousOn_integral_multivariateGaussian_interpolate {S T : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f)
+    {a b c : ℝ} (hfq : ∀ x, ‖f x‖ ≤ a + b * ‖x‖ + c * ‖x‖ ^ 2) :
+    ContinuousOn (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T))
+      (Set.Icc 0 1) := by
+  -- On `[0, 1]`, the interpolating law is the image of `N(0, diag(S, T))` under
+  -- `√s P + √(1 - s) Q`.
+  let P := LinearMap.toContinuousLinearMap
+    (Matrix.fromCols (1 : Matrix ι ι ℝ) (0 : Matrix ι ι ℝ)).toEuclideanLin
+  let Q := LinearMap.toContinuousLinearMap
+    (Matrix.fromCols (0 : Matrix ι ι ℝ) (1 : Matrix ι ι ℝ)).toEuclideanLin
+  set k := ‖P‖ + ‖Q‖
+  have hΦ : Set.EqOn (fun s : ℝ ↦ ∫ w, f (√s • P w + √(1 - s) • Q w)
+        ∂multivariateGaussian 0 (Matrix.fromBlocks S 0 0 T))
+      (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T)) (Set.Icc 0 1) := by
+    intro s hs
+    dsimp only
+    rw [← map_toEuclideanLin_multivariateGaussian_fromBlocks hS hT hs,
+      integral_map (by fun_prop) hf.aestronglyMeasurable]
+    simp only [toEuclideanLin_smul_add_smul_apply, P, Q, LinearMap.coe_toContinuousLinearMap']
+  refine ContinuousOn.congr ?_ hΦ.symm
+  refine continuousOn_of_dominated
+    (bound := fun w ↦ |a| + |b| * (k * ‖w‖) + |c| * (k * ‖w‖) ^ 2)
+    (fun s _ ↦ by fun_prop) (fun s hs ↦ ae_of_all _ fun w ↦ ?_) ?_
+    (ae_of_all _ fun w ↦ by fun_prop)
+  · have hp := norm_sqrt_smul_add_sqrt_smul_le P Q hs w
+    refine (hfq _).trans (add_le_add (add_le_add (le_abs_self a) ?_) ?_)
+    · exact (mul_le_mul_of_nonneg_right (le_abs_self b) (norm_nonneg _)).trans (by gcongr)
+    · exact (mul_le_mul_of_nonneg_right (le_abs_self c) (by positivity)).trans (by gcongr)
+  · refine IsGaussian.integrable_of_norm_le_quadratic (by fun_prop) |a| (|b| * k) (|c| * k ^ 2)
+      fun w ↦ le_of_eq ?_
+    rw [Real.norm_of_nonneg (by positivity)]
+    ring
+
+/-- The second-order sum of the interpolation formula, integrated against a finite measure, is the
+integral of the pointwise sum. -/
+private lemma sum_sum_mul_integral_iteratedFDeriv_eq {μ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ] (M : Matrix ι ι ℝ) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) {C : ℝ} (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) :
+    ∑ i, ∑ j, M i j *
+        ∫ x, iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] ∂μ =
+      ∫ x, ∑ i, ∑ j, M i j *
+        iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] ∂μ := by
+  have := hf.continuous_iteratedFDeriv (m := 2) le_rfl
+  have hint (i j : ι) : Integrable (fun x ↦ M i j *
+      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) μ := by
+    refine (Integrable.of_bound (by fun_prop) C (ae_of_all _ fun x ↦ ?_)).const_mul _
+    refine ((iteratedFDeriv ℝ 2 f x).le_opNorm _).trans ?_
+    simpa [Fin.prod_univ_two] using hf₂ x
+  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum _ fun j _ ↦ hint i j]
+  simp_rw [integral_const_mul]
+
+/-- **Monotonicity of Gaussian interpolation.** For positive semidefinite `S` and `T` and a `C²`
+function `f` with bounded second derivative, if `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x) ≥ 0` for every
+`x`, then `s ↦ ∫ f dN(0, s S + (1 - s) T)` is monotone on `[0, 1]`. -/
+theorem monotoneOn_integral_multivariateGaussian_interpolate {S T : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f)
+    (hf₂ : ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C)
+    (hsum : ∀ x, 0 ≤ ∑ i, ∑ j, (S i j - T i j) *
+      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) :
+    MonotoneOn (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T))
+      (Set.Icc 0 1) := by
+  obtain ⟨C, hC⟩ := hf₂
+  have hd (t : ℝ) (ht : t ∈ interior (Set.Icc (0 : ℝ) 1)) :=
+    hasDerivAt_integral_multivariateGaussian_interpolate hS hT hf ⟨C, hC⟩
+      (by rwa [interior_Icc] at ht)
+  refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
+    (continuousOn_integral_multivariateGaussian_interpolate hS hT hf.continuous
+      (hf.norm_le_of_norm_iteratedFDeriv_two_le hC))
+    (fun t ht ↦ (hd t ht).differentiableAt.differentiableWithinAt) fun t ht ↦ ?_
+  rw [(hd t ht).deriv]
+  simp only [← Matrix.sub_apply]
+  rw [sum_sum_mul_integral_iteratedFDeriv_eq (S - T) hf hC]
+  exact mul_nonneg (by norm_num) (integral_nonneg hsum)
+
+/-- **Gaussian comparison principle.** For positive semidefinite `S` and `T` and a `C²` function
+`f` with bounded second derivative, if `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x) ≥ 0` for every `x`, then
+`∫ f dN(0, T) ≤ ∫ f dN(0, S)`. The covariances may be singular. This is the form of the comparison
+principle due to Kahane (Vershynin, *High-Dimensional Probability*, Lemma 7.2.8, under the
+stronger hypotheses `S i i = T i i`, `S i j ≥ T i j` and `∂ᵢ∂ⱼ f ≥ 0` for `i ≠ j`). -/
+theorem integral_le_integral_multivariateGaussian_of_sum_nonneg {S T : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f)
+    (hf₂ : ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C)
+    (hsum : ∀ x, 0 ≤ ∑ i, ∑ j, (S i j - T i j) *
+      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) :
+    ∫ x, f x ∂multivariateGaussian 0 T ≤ ∫ x, f x ∂multivariateGaussian 0 S := by
+  simpa using monotoneOn_integral_multivariateGaussian_interpolate hS hT hf hf₂ hsum
+    (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one) zero_le_one
 
 end TauCeti.Probability
