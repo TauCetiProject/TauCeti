@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The `p`-adic integers: units, norms and local-global statements
@@ -315,9 +316,7 @@ instance isAdicComplete_span_natCast : IsAdicComplete (Ideal.span {(p : ℤ)}) �
 `ℤ`-module `ℤ_[p]` exactly when `p ^ n` divides it. -/
 theorem mem_span_natCast_pow_smul_top_iff (n : ℕ) (x : ℤ_[p]) :
     x ∈ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ ℤ_[p]) ↔ (p : ℤ_[p]) ^ n ∣ x := by
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-    Submodule.mem_smul_pointwise_iff_exists]
-  simp [zsmul_eq_mul, dvd_iff_exists_eq_mul_right, eq_comm]
+  rw [Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
 
 /-- An integer lies in the step `(p) ^ n • ℤ_[p]` of the `p`-adic filtration of the `ℤ`-module
 `ℤ_[p]` exactly when `p ^ n` divides it in `ℤ`. -/
