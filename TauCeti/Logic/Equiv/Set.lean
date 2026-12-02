@@ -16,6 +16,9 @@ An equivalence `e : α ≃ β` carries `s` onto `t`, in the sense that `e x ∈ 
 The preimage of `{y}` under `e` is `{e.symm y}` (`Equiv.preimage_singleton`). Together with
 `Set.preimage_comp`, this identifies fibres after relabelling the base by an equivalence.
 
+An image equality on a patch restricts to a preimage equality on any smaller patch
+(`Equiv.preimage_inter_of_image_inter`).
+
 A map `g : α → β` that agrees on `s` with an equivalence `s ≃ t` is a bijection from `s` onto `t`
 (`Equiv.bijOn_of_coe_eq`). This is a converse to `Set.BijOn.equiv`, which turns a bijection
 between sets into an equivalence of the subtypes.
@@ -27,6 +30,22 @@ of `f` (`Equiv.ofInjectiveSumCompl`).
 public section
 
 namespace Equiv
+
+open _root_.Set in
+/-- An image equality on a patch gives a preimage equality on every smaller patch. -/
+theorem preimage_inter_of_image_inter {α β : Type*} (e : α ≃ β)
+    {S U : Set β} {T U' B : Set α} (hB : B ⊆ U') (he : MapsTo e U' U)
+    (himage : e '' (T ∩ U') = S ∩ U) : e ⁻¹' (S ∩ e.symm ⁻¹' B) = T ∩ B := by
+  ext x
+  simp only [mem_preimage, mem_inter_iff, e.symm_apply_apply]
+  constructor
+  · rintro ⟨hxS, hxB⟩
+    have hx : e x ∈ S ∩ U := ⟨hxS, he (hB hxB)⟩
+    obtain ⟨y, hy, hyx⟩ := himage.symm ▸ hx
+    exact ⟨e.injective hyx ▸ hy.1, hxB⟩
+  · rintro ⟨hxT, hxB⟩
+    have hxS : e x ∈ S ∩ U := himage ▸ mem_image_of_mem e ⟨hxT, hB hxB⟩
+    exact ⟨hxS.1, hxB⟩
 
 /-- The preimage of a singleton under an equivalence is the singleton of its inverse image. -/
 @[simp]
