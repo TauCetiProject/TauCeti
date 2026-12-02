@@ -1178,11 +1178,12 @@ lemma polynomialPoint_mem_range_polynomialChartι (f : R →+* A) (i : Fin 2) (a
   exact ⟨_, rfl⟩
 
 /-- The point with normalized coordinate `a` in the chart `D₊(Xᵢ)` lies, at `x`, in the other
-chart exactly when `a` does not vanish at `x`. -/
+chart `D₊(Xⱼ)` exactly when `a` does not vanish at `x`. -/
 @[simp↓]
-lemma polynomialPoint_mem_range_polynomialChartι_rev_iff (f : R →+* A) (i : Fin 2) (a : A)
-    (x : Spec (.of A)) :
-    polynomialPoint R f i a x ∈ Set.range (polynomialChartι R i.rev) ↔ a ∉ x.asIdeal := by
+lemma polynomialPoint_mem_range_polynomialChartι_iff_of_ne (f : R →+* A) {i j : Fin 2}
+    (hij : i ≠ j) (a : A) (x : Spec (.of A)) :
+    polynomialPoint R f i a x ∈ Set.range (polynomialChartι R j) ↔ a ∉ x.asIdeal := by
+  obtain rfl : j = i.rev := by revert i j; decide
   -- `comap_asIdeal` is instantiated explicitly because `x` is a point of `Spec`, whose carrier
   -- is only definitionally `PrimeSpectrum`, so the bare pattern does not match.
   rw [polynomialPoint_def, Scheme.Hom.comp_apply, polynomialChartι_mem_range_iff, Spec.map_apply,

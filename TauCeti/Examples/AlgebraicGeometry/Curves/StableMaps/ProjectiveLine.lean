@@ -100,11 +100,12 @@ def projectiveLineZeroOneInfinity : PointedPrestableFamily (Spec (.of k)) 3 :=
       obtain rfl : y = x := Subsingleton.elim _ _
       -- `[1 : a]` lies in the chart `D₊(X₁)` exactly when `a ≠ 0`.
       have m0 (z : Spec (.of k)) : polynomialPoint k (RingHom.id k) 0 0 z ∉
-          Set.range (polynomialChartι k (0 : Fin 2).rev) := fun h ↦
-        (polynomialPoint_mem_range_polynomialChartι_rev_iff k _ 0 0 z).1 h z.asIdeal.zero_mem
+          Set.range (polynomialChartι k 1) := fun h ↦
+        (polynomialPoint_mem_range_polynomialChartι_iff_of_ne k _ zero_ne_one 0 z).1 h
+          z.asIdeal.zero_mem
       have m1 (z : Spec (.of k)) : polynomialPoint k (RingHom.id k) 0 1 z ∈
-          Set.range (polynomialChartι k (0 : Fin 2).rev) :=
-        (polynomialPoint_mem_range_polynomialChartι_rev_iff k _ 0 1 z).2
+          Set.range (polynomialChartι k 1) :=
+        (polynomialPoint_mem_range_polynomialChartι_iff_of_ne k _ zero_ne_one 1 z).2
           (z.asIdeal.ne_top_iff_one.1 z.isPrime.ne_top)
       fin_cases i <;> fin_cases j <;> simp only [zeroOneInfinity] at hy <;>
         first
