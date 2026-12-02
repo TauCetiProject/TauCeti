@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.RingTheory.DividedPowers.RootString.Signed
 public import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
 public import Mathlib.Algebra.Lie.BaseChange
+import TauCeti.Algebra.Ring.Opposite
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -68,7 +69,18 @@ theorem ι_root_mul_ι_root_of_root_eq_add {α β γ : ι}
   simp only [LieAlgebra.ExtendScalars.bracket_tmul, one_mul,
     root_lie_root_of_root_eq_add c hγ, TensorProduct.tmul_smul]
 
-private theorem commute_root {α β : ι}
+/-- The Chevalley commutator relation of root vectors, with the structure constant written as its
+absolute value times its sign. -/
+theorem ι_root_mul_ι_root_of_natAbs_eq {α β γ : ι}
+    (hγ : P.root γ = P.root α + P.root β) {n : ℕ}
+    (hn : (c.structConst α β).natAbs = n) :
+    e α * e β = e β * e α + n • ((c.structConst α β).sign • e γ) := by
+  rw [ι_root_mul_ι_root_of_root_eq_add c hγ, ← Nat.cast_smul_eq_nsmul ℤ, smul_smul, ← hn,
+    mul_comm, Int.sign_mul_natAbs]
+
+/-- Root vectors in the rational enveloping algebra commute when the sum of their roots is
+neither a root nor zero. -/
+theorem commute_ι_root_ι_root {α β : ι}
     (hnot : P.root α + P.root β ∉ Set.range P.root)
     (hne : P.root α + P.root β ≠ 0) : Commute (e α) (e β) := by
   apply TauCeti.UniversalEnvelopingAlgebra.commute_of_lie_eq_zero (RingHom.id U)
@@ -79,7 +91,7 @@ private theorem commute_root_of_root_eq_add {α β γ : ι}
     (hγ : P.root γ = P.root α + P.root β)
     (hnot : P.root α + P.root γ ∉ Set.range P.root) : Commute (e α) (e γ) := by
   let := c.isReduced
-  apply commute_root c hnot
+  apply commute_ι_root_ι_root c hnot
   simpa only [ne_eq, add_eq_zero_iff_eq_neg] using
     (P.root_ne_and_root_ne_neg_of_root_eq_add hγ).2
 
@@ -90,7 +102,7 @@ theorem commute_dividedPower_root_dividedPower_root {α β : ι}
     (hnot : P.root α + P.root β ∉ Set.range P.root)
     (hne : P.root α + P.root β ≠ 0) (m n : ℕ) :
     Commute (dividedPower m (e α)) (dividedPower n (e β)) :=
-  commute_dividedPower_dividedPower (commute_root c hnot hne) m n
+  commute_dividedPower_dividedPower (commute_ι_root_ι_root c hnot hne) m n
 
 /-- If neither double root exists, collection has just the sum-root factor. Its coefficient
 is the corresponding power of the integral Chevalley bracket coefficient. -/
@@ -187,10 +199,8 @@ theorem dividedPower_root_mul_dividedPower_root_of_reverse_double_chain {α β �
   have hxz : MulOpposite.op (e β) * MulOpposite.op (e γ) =
       MulOpposite.op (e γ) * MulOpposite.op (e β) +
         (-c.structConst β γ) • MulOpposite.op (e δ) := by
-    apply MulOpposite.unop_injective
-    simp only [MulOpposite.unop_mul, MulOpposite.unop_op, MulOpposite.unop_add,
-      MulOpposite.unop_smul]
-    rw [ι_root_mul_ι_root_of_root_eq_add c hδ, neg_smul, add_neg_cancel_right]
+    simpa only [MulOpposite.op_smul, neg_smul] using
+      TauCeti.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hδ)
   have hmul : c.structConst α β * (-c.structConst β γ) =
       2 * (-(c.structConst α β * (c.structConst β γ).sign)) := by
     nth_rw 1 [hconst]
