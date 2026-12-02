@@ -10,18 +10,18 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 /-!
 # Integrals against a measure with density
 
-`MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul` treats an extended
-nonnegative density by using `ENNReal.toReal` to weight the integrand; the part where the
-density is infinite contributes zero to the integral.
-
-This file treats a measure `μ.withDensity (fun x => ENNReal.ofReal (ρ x))` presented by a
-real-valued density `ρ` that is nonnegative almost everywhere. Mathlib's integrability and integral
-lemmas for `withDensity` are stated for an `ℝ≥0∞`- or `ℝ≥0`-valued density, so applying them to such
-a measure needs the step `ENNReal.toReal (ENNReal.ofReal (ρ x)) = ρ x` each time. The lemmas here
-take that step once.
+This file treats integration against a measure with an extended nonnegative density, weighting by
+`ENNReal.toReal`; the part where the density is infinite contributes zero. It then treats a measure
+`μ.withDensity (fun x => ENNReal.ofReal (ρ x))` presented by a real-valued density `ρ` that is
+nonnegative almost everywhere. Mathlib's integrability and integral lemmas for `withDensity` are
+stated for an `ℝ≥0∞`- or `ℝ≥0`-valued density, so applying them to such a measure needs the step
+`ENNReal.toReal (ENNReal.ofReal (ρ x)) = ρ x` each time. The lemmas here take that step once.
 
 ## Main results
 
+* `MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul`: for a function
+  integrable against `μ.withDensity w` with `w` almost everywhere measurable, its integral is the
+  integral against `μ` weighted by `(w x).toReal`; the part where `w` is infinite contributes zero;
 * `TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff`: a function is integrable against the
   measure iff its scalar product with `ρ` is integrable against `μ`;
 * `TauCeti.MeasureTheory.integrable_of_eq_withDensity`: if the measure is finite, `ρ` is integrable

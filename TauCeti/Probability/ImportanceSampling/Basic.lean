@@ -28,9 +28,21 @@ noncomputable def MeasureTheory.Measure.importanceWeight (p q : Measure α) (x :
   (p.rnDeriv q x).toReal
 
 /-- Evaluating the importance weight at `x` gives the real Radon–Nikodym derivative there. -/
-@[simp] theorem MeasureTheory.Measure.importanceWeight_apply (p q : Measure α) (x : α) :
+-- Not `@[simp]`: unfolding would erase the named weight from downstream formulas.
+theorem MeasureTheory.Measure.importanceWeight_apply (p q : Measure α) (x : α) :
     p.importanceWeight q x = (p.rnDeriv q x).toReal := by
   rw [Measure.importanceWeight]
+
+/-- The importance weight is measurable as a function of its sample point. -/
+@[fun_prop] theorem MeasureTheory.Measure.measurable_importanceWeight (p q : Measure α) :
+    Measurable (p.importanceWeight q) := by
+  exact (p.measurable_rnDeriv q).ennreal_toReal
+
+/-- The importance weight is nonnegative at every sample point. -/
+@[simp] theorem MeasureTheory.Measure.importanceWeight_nonneg (p q : Measure α) (x : α) :
+    0 ≤ p.importanceWeight q x := by
+  rw [Measure.importanceWeight_apply]
+  exact ENNReal.toReal_nonneg
 
 /-- If the target `p` admits a Lebesgue decomposition relative to the proposal `q`, the
 weighted proposal integral of a `p`-integrable function omits exactly the integral against
