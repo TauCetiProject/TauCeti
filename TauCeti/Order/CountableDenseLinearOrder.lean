@@ -210,10 +210,12 @@ end Order
 least and no greatest element, both empty or both nonempty, are order isomorphic. -/
 theorem Set.OrdConnected.nonempty_orderIso {α β : Type*} [LinearOrder α] [LinearOrder β]
     [Countable α] [DenselyOrdered α] [Countable β] [DenselyOrdered β] {s : Set α} {t : Set β}
-    [s.OrdConnected] [t.OrdConnected]
+    (hs' : s.OrdConnected) (ht' : t.OrdConnected)
     (hs : ∀ a ∈ s, (∃ b ∈ s, b < a) ∧ ∃ b ∈ s, a < b)
     (ht : ∀ a ∈ t, (∃ b ∈ t, b < a) ∧ ∃ b ∈ t, a < b) (h : s.Nonempty ↔ t.Nonempty) :
     Nonempty (s ≃o t) := by
+  have := hs'
+  have := ht'
   rcases s.eq_empty_or_nonempty with rfl | hne
   · obtain rfl := Set.not_nonempty_iff_eq_empty.1 (h.not.1 Set.not_nonempty_empty)
     exact ⟨OrderIso.ofIsEmpty _ _⟩
@@ -420,10 +422,8 @@ private theorem nonempty_orderIso_preimage_seqPos [Countable α] [DenselyOrdered
       -- The open intervals between consecutive terms, and the terms themselves.
       obtain ⟨n, rfl | rfl⟩ : ∃ n, m = 2 * n ∨ m = 2 * n + 1 := ⟨m / 2, by omega⟩
       · rw [preimage_seqPos_even hc, preimage_seqPos_even hd]
-        have := ordConnected_even (c := c) n
-        have := ordConnected_even (c := d) n
-        exact Set.OrdConnected.nonempty_orderIso (even_noEndpoints hc n).1
-          (even_noEndpoints hd n).1
+        exact (ordConnected_even n).nonempty_orderIso (ordConnected_even n)
+          (even_noEndpoints hc n).1 (even_noEndpoints hd n).1
           (iff_of_true (even_noEndpoints hc n).2 (even_noEndpoints hd n).2)
       · rw [preimage_seqPos_odd hc, preimage_seqPos_odd hd]
         exact Set.Subsingleton.nonempty_orderIso Set.subsingleton_singleton
@@ -433,9 +433,8 @@ private theorem nonempty_orderIso_preimage_seqPos [Countable α] [DenselyOrdered
     | top =>
       -- The upper bounds above another upper bound: nonempty exactly when the sequence is bounded.
       rw [preimage_seqPos_top_true hc, preimage_seqPos_top_true hd]
-      have := ordConnected_top_true (c := c)
-      have := ordConnected_top_true (c := d)
-      exact Set.OrdConnected.nonempty_orderIso top_true_noEndpoints.1 top_true_noEndpoints.1
+      exact ordConnected_top_true.nonempty_orderIso ordConnected_top_true
+        top_true_noEndpoints.1 top_true_noEndpoints.1
         (top_true_noEndpoints.2.trans (hbdd.trans top_true_noEndpoints.2.symm))
     | coe m =>
       -- No point below an upper bound lies above an upper bound.
