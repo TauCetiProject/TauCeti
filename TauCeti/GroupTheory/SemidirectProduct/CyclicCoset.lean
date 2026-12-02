@@ -268,6 +268,44 @@ private theorem coprime_orderOf_mul_orderOf_of_coprime
   have ha := Nat.Coprime.coprime_dvd_right (orderOf_dvd_natCard a) hcop
   exact Nat.coprime_mul_iff_left.2 ⟨ha.coprime_dvd_left (hdvd t₁), ha.coprime_dvd_left (hdvd t₂)⟩
 
+/-- If `inl z₀` conjugates `inr a * inl g` to `inr a * inl t₀` with `t₀ ∈ C`, then for every
+`c ∈ C`, `inl (z₀⁻¹ * c)` conjugates `inr a * inl (c⁻¹ * t₀ * c)` back to `inr a * inl g`. -/
+private theorem conj_inr_mul_inl_conj_eq {z₀ g : X} {t₀ : FixedPoints.subgroup S X}
+    (h₀ : inl z₀ * (inr a * inl g) * (inl z₀)⁻¹ =
+      (inr a * inl (t₀ : X) : X ⋊[MulDistribMulAction.toMulAut S X] S))
+    (c : FixedPoints.subgroup S X) :
+    inl (z₀⁻¹ * c) * (inr a * inl ((c⁻¹ * t₀ * c : FixedPoints.subgroup S X) : X)) *
+      (inl (z₀⁻¹ * c))⁻¹ = (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S) := by
+  have hc := (commute_inr_inl_of_mem_fixedPoints a c.property).symm
+  have hg : (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S) =
+      (inl z₀)⁻¹ * (inr a * inl (t₀ : X)) * inl z₀ := by
+    rw [← h₀]
+    group
+  simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, hg, mul_assoc, hc.left_comm]
+  group
+
+/-- If `inl z` conjugates `inr a * inl t` to `inr a * inl g` and `inl z₀` conjugates the latter to
+`inr a * inl t₀`, with `t, t₀ ∈ C`, then `z₀ * z ∈ C` conjugates `t` to `t₀`. -/
+private theorem exists_mem_fixedPoints_conj_eq
+    (ha : zpowers a = ⊤) (hcop : Nat.Coprime (Nat.card X) (Nat.card S)) {z z₀ g : X}
+    {t t₀ : FixedPoints.subgroup S X}
+    (h : inl z * (inr a * inl (t : X)) * (inl z)⁻¹ =
+      (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S))
+    (h₀ : inl z₀ * (inr a * inl g) * (inl z₀)⁻¹ =
+      (inr a * inl (t₀ : X) : X ⋊[MulDistribMulAction.toMulAut S X] S)) :
+    ∃ hc : z₀ * z ∈ FixedPoints.subgroup S X,
+      (⟨z₀ * z, hc⟩ : FixedPoints.subgroup S X)⁻¹ * t₀ * ⟨z₀ * z, hc⟩ = t := by
+  have hsc : SemiconjBy (inl (z₀ * z) : X ⋊[MulDistribMulAction.toMulAut S X] S)
+      (inr a * inl (t : X)) (inr a * inl (t₀ : X)) := by
+    rw [SemiconjBy, ← h₀, ← h, map_mul]
+    group
+  obtain ⟨hC, hct⟩ := (semiconjBy_inr_mul_inl_iff_of_coprime _ ha
+    (coprime_orderOf_mul_orderOf_of_coprime hcop t t₀)).1 hsc
+  refine ⟨by simpa using hC, Subtype.ext ?_⟩
+  simp only [left_inl] at hct
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv]
+  rw [mul_assoc, ← hct.eq, inv_mul_cancel_left]
+
 /-- **Sums over the generator coset.** Let `a` generate `S`, with `X` and `S` finite of coprime
 orders, and let `F` be a function on `X ⋊ S` invariant under conjugation by `inl X`. Then
 `|C| ∑_{g ∈ X} F (inr a * inl g) = |X| ∑_{t ∈ C} F (inr a * inl t)`: each element of the coset is
@@ -288,16 +326,8 @@ theorem natCard_nsmul_sum_inr_mul_inl_eq_of_coprime [Fintype X]
   -- `Θ (c, g)` is a pair `(z, t)` with `Φ (z, t) = inr a * inl g`; every such pair arises once.
   let Θ : FixedPoints.subgroup S X × X → X × FixedPoints.subgroup S X := fun q =>
     ((z₀ q.2)⁻¹ * q.1, q.1⁻¹ * t₀ q.2 * q.1)
-  have hΘ (q : FixedPoints.subgroup S X × X) : Φ (Θ q) = inr a * inl q.2 := by
-    obtain ⟨c, g⟩ := q
-    have hc := (commute_inr_inl_of_mem_fixedPoints a c.property).symm
-    have hg : (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S) =
-        (inl (z₀ g))⁻¹ * (inr a * inl (t₀ g : X)) * inl (z₀ g) := by
-      rw [← h₀ g]
-      group
-    simp only [Φ, Θ, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, hg, mul_assoc,
-      hc.left_comm]
-    group
+  have hΘ (q : FixedPoints.subgroup S X × X) : Φ (Θ q) = inr a * inl q.2 :=
+    conj_inr_mul_inl_conj_eq (h₀ q.2) q.1
   have hbij : Function.Bijective Θ := by
     refine ⟨fun q q' h => ?_, fun p => ?_⟩
     · have hg : q.2 = q'.2 := inl_injective (mul_left_cancel ((hΘ q).symm.trans (h ▸ hΘ q')))
@@ -305,7 +335,7 @@ theorem natCard_nsmul_sum_inr_mul_inl_eq_of_coprime [Fintype X]
       obtain ⟨c', g'⟩ := q'
       obtain rfl : g = g' := hg
       exact Prod.ext (Subtype.ext (mul_left_cancel (congrArg Prod.fst h))) rfl
-    · -- `Φ p` lies in the coset of `inr a`; read off its normal coordinate `g`.
+    · -- `Φ p` lies in the coset of `inr a`; read off its normal coordinate `y.left`.
       obtain ⟨z, t⟩ := p
       set y := (inr a)⁻¹ * Φ (z, t)
       have hy : inl y.left = y := by
@@ -313,19 +343,8 @@ theorem natCard_nsmul_sum_inr_mul_inl_eq_of_coprime [Fintype X]
         simp [y, Φ]
       have hΦ : Φ (z, t) = inr a * inl y.left := by
         rw [hy, mul_inv_cancel_left]
-      -- `inl (z₀ g * z)` semiconjugates `inr a * inl t` to `inr a * inl (t₀ g)`.
-      have hsc : SemiconjBy (inl (z₀ y.left * z) : X ⋊[MulDistribMulAction.toMulAut S X] S)
-          (inr a * inl (t : X)) (inr a * inl (t₀ y.left : X)) := by
-        rw [SemiconjBy, ← h₀, ← hΦ]
-        simp only [Φ, map_mul]
-        group
-      obtain ⟨hC, hct⟩ := (semiconjBy_inr_mul_inl_iff_of_coprime _ ha
-        (coprime_orderOf_mul_orderOf_of_coprime hcop t (t₀ y.left))).1 hsc
-      refine ⟨(⟨z₀ y.left * z, by simpa using hC⟩, y.left), Prod.ext ?_ (Subtype.ext ?_)⟩
-      · simp [Θ]
-      · simp only [left_inl] at hct
-        simp only [Θ, Subgroup.coe_mul, Subgroup.coe_inv]
-        rw [mul_assoc, ← hct.eq, inv_mul_cancel_left]
+      obtain ⟨hC, hct⟩ := exists_mem_fixedPoints_conj_eq ha hcop hΦ (h₀ y.left)
+      exact ⟨(⟨z₀ y.left * z, hC⟩, y.left), Prod.ext (by simp [Θ]) hct⟩
   -- Sum over `X × C` in two ways.
   have hsum := Fintype.sum_bijective Θ hbij (fun q => F (Φ (Θ q))) (fun p => F (Φ p))
     fun _ => rfl
