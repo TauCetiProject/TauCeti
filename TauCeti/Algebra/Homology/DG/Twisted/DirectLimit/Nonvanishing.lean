@@ -41,10 +41,10 @@ the transition maps are right multiplication by the powers of `u`. So:
 The polynomial algebra `R[u]`, with `u` in degree `-1` and zero differential, acting on itself,
 realizes the second case in every total degree
 (`TauCeti.ContinuationSystem.not_isZero_of_isColimit_homologyFunctor_powers_addMonoidAlgebra`).
-Its cohomology vanishes in positive degrees (`TauCeti.cohomologyGrading_addMonoidAlgebra_eq_bot`):
-in homological grading its homology is bounded below. So a continuation system whose coefficients
-have homology bounded below, and whose classical direct limit vanishes in every degree, can still
-have a nonzero direct limit.
+Its cohomology vanishes in positive degrees
+(`TauCeti.cohomologyGrading_addMonoidAlgebra_eq_bot_of_pos`): in homological grading its homology
+is bounded below. So a continuation system whose coefficients have homology bounded below, and
+whose classical direct limit vanishes in every degree, can still have a nonzero direct limit.
 
 This bears on the convergence of the spectral sequence of symplectic homology with DG coefficients
 (Theorem 3.49(ii) of Barraud–Damian–Humilière–Oancea) under its condition (A): the homology of the
@@ -249,8 +249,8 @@ private theorem homologyFunctor_map_powersClass_ne_zero {n : ℤ} {k l : ℕ} {�
     (by rw [hcls, map_zero])
   refine hαu (l - k) ?_
   convert h0 using 1
-  rw [ContinuationCocycle.continuationHom_f_apply, twistedCochainComplexXEquiv_powersChain,
-    continuationMap_apply, Fintype.sum_unique, powers_ν_ν]
+  simp [ContinuationCocycle.continuationHom_f_apply, twistedCochainComplexXEquiv_powersChain,
+    continuationMap_apply]
 
 /-- **The direct limit of the system of powers need not vanish.** Let `α ∈ ℳ^{n - k}` be a cycle
 such that no `α · uʲ` is a boundary. Then the class of `α` at the stage `k` survives every
@@ -290,7 +290,7 @@ local notation "𝒰" =>
 cohomology of `R[u]` acting on itself is `R[u]` itself, concentrated in degrees `≤ 0`. In
 homological grading, the homology of these coefficients is bounded below, as in condition (A) of
 Theorem 3.49(ii) of Barraud–Damian–Humilière–Oancea. -/
-theorem cohomologyGrading_addMonoidAlgebra_eq_bot {p : ℤ} (hp : 0 < p) :
+theorem cohomologyGrading_addMonoidAlgebra_eq_bot_of_pos {p : ℤ} (hp : 0 < p) :
     (isDGAlgebra_zero 𝒰).isDGRightModule.cohomologyGrading p = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
   obtain ⟨z, hz, rfl⟩ := (isDGAlgebra_zero 𝒰).isDGRightModule.mem_cohomologyGrading.1 hx
@@ -305,8 +305,8 @@ theorem cohomologyGrading_addMonoidAlgebra_eq_bot {p : ℤ} (hp : 0 < p) :
 `-1` and zero differential, acting on itself. Every colimit of the cohomology of the system of
 powers of `u` is nonzero, in every total degree `n`: the class of `u^{k - n}` at the stage
 `k = max n 0` survives, because no `u^{k - n + j}` is zero. Yet the cohomology of the coefficients
-vanishes in positive degrees (`cohomologyGrading_addMonoidAlgebra_eq_bot`) and the direct limit of
-the classical homology vanishes in every bidegree
+vanishes in positive degrees (`cohomologyGrading_addMonoidAlgebra_eq_bot_of_pos`) and the direct
+limit of the classical homology vanishes in every bidegree
 (`ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor_powers`, since `R[u]` is
 concentrated in degrees `≤ 0` by `AddMonoidAlgebra.gradeBy_eq_bot`). -/
 theorem ContinuationSystem.not_isZero_of_isColimit_homologyFunctor_powers_addMonoidAlgebra
@@ -324,9 +324,7 @@ theorem ContinuationSystem.not_isZero_of_isColimit_homologyFunctor_powers_addMon
     simp only [AddMonoidHom.neg_apply, Nat.coe_castAddMonoidHom]
     omega
   · intro j hj
-    rw [LinearMap.range_zero, Submodule.mem_bot, op_smul_eq_mul, AddMonoidAlgebra.single_pow,
-      AddMonoidAlgebra.single_mul_single, one_pow, mul_one, AddMonoidAlgebra.single_eq_zero] at hj
-    exact one_ne_zero hj
+    simp [AddMonoidAlgebra.single_pow] at hj
 
 end AddMonoidAlgebra
 
