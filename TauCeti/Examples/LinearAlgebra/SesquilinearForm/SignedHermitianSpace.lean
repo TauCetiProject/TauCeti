@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.LinearFirst
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Split.Coordinates
 import Mathlib.Algebra.Star.Rat
 import Mathlib.Basic.Complex.Basic
 
@@ -20,6 +22,21 @@ These examples exercise `TauCeti.SignedHermitianSpace` over `starRingEnd`:
 * no one-dimensional rational space is skew-hermitian, since its form would vanish;
 * on the complex hermitian line the adjoint of multiplication by `i` is multiplication by `-i`,
   so the adjoint is conjugate-linear rather than linear.
+
+They also exercise the comparison with the linear-first convention `h(x, y) = k(y, x)` of
+`TauCeti.SignedHermitianSpace.flipEquiv`:
+
+* on the complex hermitian line `k(x, y) = conj x * y` the linear-first form takes the value `i`
+  at `(i, 1)` and `-i` at `(1, i)`, whereas `k` itself takes the value `-i` at `(i, 1)`;
+* the zero form on the zero rational space is a nondegenerate linear-first hermitian form, and
+  the comparison carries it to a signed hermitian space with zero form;
+* for the linear-first form of the complex hermitian line, the adjoint of multiplication by
+  `2 + i` is multiplication by `2 - i`, neither the identity nor the inverse `(2 - i) / 5`;
+* on the split hermitian line `k(x, y) = swap x * y` over `ℚ × ℚ`, the vectors `v = (1, 0)` and
+  `w = (0, 1)` have `k(v, w) = (0, 1)` and `h(v, w) = (1, 0)`;
+* on a split space over `F × F` in dual coordinates `(x, ℓ)`, the linear-first form is
+  `h((x, ℓ), (y, m)) = (m x, ℓ y)`, and its isometry group is the general linear group of the
+  first idempotent summand.
 -/
 
 open TauCeti SignedHermitianSpace
@@ -56,3 +73,65 @@ example :
       (Complex.I • LinearMap.id) = (-Complex.I) • LinearMap.id := by
   rw [map_smulₛₗ, signedHermitianAdjoint_id, starRingEnd_apply, Complex.star_def,
     Complex.conj_I]
+
+/-! ### The linear-first convention -/
+
+-- On the complex hermitian line the linear-first form takes the value `i` at `(i, 1)`.
+example : (flipEquiv ℂ ℂ (starRingEnd ℂ) 1 (line (ε := 1) (1 : ℂ) (by simp) (one_mem _)) :
+    ℂ →ₗ[ℂ] ℂ →ₛₗ[starRingEnd ℂ] ℂ) Complex.I 1 = Complex.I := by
+  simp
+
+-- On the complex hermitian line the linear-first form takes the value `-i` at `(1, i)`.
+example : (flipEquiv ℂ ℂ (starRingEnd ℂ) 1 (line (ε := 1) (1 : ℂ) (by simp) (one_mem _)) :
+    ℂ →ₗ[ℂ] ℂ →ₛₗ[starRingEnd ℂ] ℂ) 1 Complex.I = -Complex.I := by
+  simp
+
+-- The comparison carries the zero linear-first form of the zero space to the zero form.
+example : ((flipEquiv ℚ (Fin 0 → ℚ) (starRingEnd ℚ) 1).symm
+    ⟨0, by simp, fun _ _ ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩).form = 0 := by
+  ext x
+  exact (Subsingleton.elim x 0).symm ▸ by simp
+
+-- For the linear-first form of the complex hermitian line, the adjoint of multiplication by
+-- `2 + i` is multiplication by `2 - i`.
+example :
+    LinearMap.IsAdjointPair (line (ε := 1) (1 : ℂ) (by simp) (one_mem _)).form.flip
+      (line (ε := 1) (1 : ℂ) (by simp) (one_mem _)).form.flip
+      ⇑((2 + Complex.I) • (LinearMap.id : ℂ →ₗ[ℂ] ℂ))
+      ⇑((2 - Complex.I) • (LinearMap.id : ℂ →ₗ[ℂ] ℂ)) := by
+  refine (signedHermitianAdjoint_eq_iff_isAdjointPair_flip _).1 ?_
+  rw [map_smulₛₗ, signedHermitianAdjoint_id]
+  simp [map_ofNat, sub_eq_add_neg]
+
+-- On the split hermitian line over `ℚ × ℚ`, with `v = (1, 0)` and `w = (0, 1)`, the signed
+-- hermitian form gives `k(v, w) = (0, 1)` and the linear-first form gives `h(v, w) = (1, 0)`.
+example : ∃ H : SignedHermitianSpace (ℚ × ℚ) (ℚ × ℚ)
+      ((RingEquiv.prodComm : ℚ × ℚ ≃+* ℚ × ℚ) : ℚ × ℚ →+* ℚ × ℚ) 1,
+    H.form (1, 0) (0, 1) = (0, 1) ∧ H.form.flip (1, 0) (0, 1) = (1, 0) := by
+  obtain ⟨k, hk⟩ : ∃ k : ℚ × ℚ →ₛₗ[((RingEquiv.prodComm : ℚ × ℚ ≃+* ℚ × ℚ) : ℚ × ℚ →+* ℚ × ℚ)]
+      ℚ × ℚ →ₗ[ℚ × ℚ] ℚ × ℚ, ∀ x y, k x y = x.swap * y :=
+    ⟨LinearMap.mk₂'ₛₗ _ _ (fun x y ↦ x.swap * y) (fun _ _ _ ↦ by simp [add_mul])
+      (fun _ _ _ ↦ by simp [mul_assoc]) (fun _ _ _ ↦ by simp [mul_add])
+      (fun _ _ _ ↦ by simp [mul_left_comm]), fun _ _ ↦ rfl⟩
+  refine ⟨⟨k, fun x y ↦ ?_, fun x hx ↦ ?_⟩, ?_, ?_⟩
+  · ext <;> simp [hk, mul_comm]
+  · simpa [hk, Prod.swap_eq_iff_eq_swap] using hx 1
+  all_goals simp [hk]
+
+section Split
+
+variable {F V : Type*} [Field F] [AddCommGroup V] [Module (F × F) V] [Module F V]
+  [IsScalarTower F (F × F) V] [Module.Finite F V]
+  (H : SignedHermitianSpace (F × F) V ((RingEquiv.prodComm : F × F ≃+* F × F) : F × F →+* F × F) 1)
+
+-- In dual coordinates `(x, ℓ)` the linear-first form is `h((x, ℓ), (y, m)) = (m x, ℓ y)`.
+example (v w : V) :
+    H.form.flip v w = ((H.splitCoordinates w).2 (H.splitCoordinates v).1,
+      (H.splitCoordinates v).2 (H.splitCoordinates w).1) := by
+  simpa using H.form_eq_splitCoordinates w v
+
+-- The isometry group of the linear-first form is the general linear group of the first summand.
+noncomputable example : H.form.flip.isometryGroup ≃* (splitFst F V ≃ₗ[F] splitFst F V) :=
+  (MulEquiv.subgroupCongr (LinearMap.isometryGroup_flip H.form)).trans H.splitIsometryGroupEquiv
+
+end Split
