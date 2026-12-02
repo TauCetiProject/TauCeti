@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.Products
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.SetTheory.Cardinal.ENat
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # Persistence modules, rank invariants and `q`-tameness
@@ -42,6 +46,9 @@ a positive gap has finite rank.
   persistence modules.
 * `TauCeti.IsPFD.isQTame`: over a ring with the strong rank condition (for instance a field),
   every pointwise finitely generated module is `q`-tame.
+* `TauCeti.rankInv_sigma`: ranks are additive over coproducts. The coproduct of persistence
+  modules is computed pointwise, its structure maps are the direct sums of the structure maps of
+  the summands, and the rank of a direct sum of maps with free ranges is the sum of the ranks.
 
 The definitions are stated over any ring; the usual setting is a field, which is a special case.
 Over a field `𝕜`, `IsPFD` says that every `V_t` is finite-dimensional, and `rankInv V s t` is the
@@ -55,7 +62,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory Limits DirectSum
 
 namespace TauCeti
 
@@ -171,6 +178,51 @@ theorem IsPFD.rankInv_lt_top [StrongRankCondition R] (hV : IsPFD V) (s t : ℝ) 
 generated persistence module is `q`-tame. -/
 theorem IsPFD.isQTame [StrongRankCondition R] (hV : IsPFD V) : IsQTame V :=
   fun s t _ => hV.rankInv_lt_top s t
+
+section Coproduct
+
+variable {ι : Type}
+
+/-- The structure map `V_s → V_t` of a coproduct of persistence modules has the rank of the direct
+sum of the structure maps of the summands: evaluation identifies `(∐ F)_u` with `⨁ j, (F j)_u`
+for every `u`, and these identifications carry the one map to the other. -/
+private theorem rank_map_sigma (F : ι → PersistenceModule R) (h : s ≤ t) :
+    ((∐ F).map (homOfLE h)).hom.rank =
+      (lmap fun j ↦ ((F j).map (homOfLE h)).hom).rank := by
+  classical
+  let e : ∀ u : ℝ, (∐ F).obj u ≅ ModuleCat.of R (⨁ j, (F j).obj u) := fun u ↦
+    sigmaObjIso F u ≪≫ ModuleCat.coprodIsoDirectSum fun j ↦ (F j).obj u
+  have key : (e s).inv ≫ (∐ F).map (homOfLE h) ≫ (e t).hom =
+      ModuleCat.ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom) := by
+    ext1
+    refine linearMap_ext R fun j ↦ ?_
+    have hj : ModuleCat.ofHom (lof R ι (fun j ↦ (F j).obj s) j) ≫ (e s).inv ≫
+        (∐ F).map (homOfLE h) ≫ (e t).hom =
+        (F j).map (homOfLE h) ≫ ModuleCat.ofHom (lof R ι (fun j ↦ (F j).obj t) j) := by
+      simp only [e, Iso.trans_inv, Iso.trans_hom, Category.assoc]
+      rw [reassoc_of% ModuleCat.lof_coprodIsoDirectSum_inv, reassoc_of% ι_comp_sigmaObjIso_inv,
+        ← NatTrans.naturality_assoc, reassoc_of% ι_comp_sigmaObjIso_hom,
+        ModuleCat.ι_coprodIsoDirectSum_hom]
+    refine LinearMap.ext fun x ↦ ?_
+    simpa using congr(($hj).hom x)
+  -- conjugating by the linear equivalences `e s` and `e t` does not change the rank
+  rw [← ModuleCat.hom_ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom), ← key,
+    ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.rank, LinearMap.rank,
+    LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top_of_surjective _ fun x ↦ ⟨(e s).hom x, by simp⟩),
+    LinearMap.range_comp]
+  exact ((e t).toLinearEquiv.rank_map_eq _).symm
+
+/-- **Ranks are additive over coproducts.** The rank invariant of a coproduct of persistence
+modules is the sum of the ranks of the structure maps of the summands, when each of these maps has
+a free range (automatic over a field). -/
+theorem rankInv_sigma [StrongRankCondition R] (F : ι → PersistenceModule R) (h : s ≤ t)
+    [∀ j, Module.Free R (LinearMap.range ((F j).map (homOfLE h)).hom)] :
+    rankInv (∐ F) s t =
+      Cardinal.toENat (Cardinal.sum fun j ↦ ((F j).map (homOfLE h)).hom.rank) := by
+  rw [rankInv_of_le _ h, rank_map_sigma, rank_lmap]
+
+end Coproduct
 
 end TauCeti
 
