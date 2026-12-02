@@ -79,7 +79,8 @@ coordinates over `K` and the opposite of `K⟦X⟧ ≃ₐ[K] K⟦X⟧`, with inv
   coefficients.
 * `TauCeti.FormalCoordinate.constantCoeff_substAlgEquiv`: substitution automorphisms preserve
   constant coefficients.
-* `TauCeti.FormalCoordinate.map_ker_constantCoeff_substAlgEquiv`: substitution automorphisms
+* `TauCeti.FormalCoordinate.map_ker_constantCoeff_substAlgEquiv` and
+  `TauCeti.FormalCoordinate.comap_ker_constantCoeff_substAlgEquiv`: substitution automorphisms
   fix the kernel of `PowerSeries.constantCoeff`, which is `(X)` by
   `PowerSeries.ker_constantCoeff`.
 * `TauCeti.FormalCoordinate.substAlgEquiv_ofAlgEquiv`: over a field, every automorphism of
@@ -305,20 +306,24 @@ theorem constantCoeff_substAlgEquiv (φ : FormalCoordinate R) (f : R⟦X⟧) :
     constantCoeff (φ.substAlgEquiv f) = constantCoeff f := by
   simp
 
+/-- The substitution equivalence `φ.substAlgEquiv` preserves the kernel of
+`PowerSeries.constantCoeff` under preimage. -/
+@[simp]
+theorem comap_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
+    (RingHom.ker (constantCoeff (R := R))).comap φ.substAlgEquiv =
+      RingHom.ker (constantCoeff (R := R)) := by
+  ext f
+  simp
+
 /-- The substitution equivalence `φ.substAlgEquiv` maps the kernel of
 `PowerSeries.constantCoeff` onto itself. -/
 @[simp]
 theorem map_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
-    (RingHom.ker (constantCoeff (R := R))).map (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) =
+    (RingHom.ker (constantCoeff (R := R))).map φ.substAlgEquiv =
       RingHom.ker (constantCoeff (R := R)) := by
-  have hcomp : (constantCoeff (R := R)).comp (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) =
-      constantCoeff := RingHom.ext (φ.constantCoeff_substAlgEquiv)
-  have hcomap : (RingHom.ker (constantCoeff (R := R))).comap
-      (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) = RingHom.ker (constantCoeff (R := R)) := by
-    rw [RingHom.comap_ker, hcomp]
-  simpa only [hcomap] using Ideal.map_comap_of_surjective
-    (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) φ.substAlgEquiv.surjective
-    (RingHom.ker (constantCoeff (R := R)))
+  simpa only [comap_ker_constantCoeff_substAlgEquiv] using
+    Ideal.map_comap_of_surjective φ.substAlgEquiv φ.substAlgEquiv.surjective
+      (RingHom.ker (constantCoeff (R := R)))
 
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of `R⟦X⟧`.
 It is a homomorphism because `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`. -/
