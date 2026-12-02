@@ -82,8 +82,8 @@ namespace TauCeti
 
 /-- The **time reversal** `I(s, δ) = (s, π − δ)` of the phase cylinder `AddCircle ℓ × (0, π)`. -/
 def phaseReversal (ℓ : ℝ) : AddCircle ℓ × Ioo 0 Real.pi ≃ₜ AddCircle ℓ × Ioo 0 Real.pi :=
-  (Homeomorph.refl _).prodCongr <| (Homeomorph.subLeft Real.pi).subtype fun δ => by
-    simp only [mem_Ioo, Homeomorph.subLeft_apply, sub_pos, sub_lt_self_iff, and_comm]
+  (Homeomorph.refl _).prodCongr <| (Homeomorph.subLeft Real.pi).subtype fun _ =>
+    ⟨Real.pi_sub_mem_Ioo, fun h => by simpa using Real.pi_sub_mem_Ioo h⟩
 
 @[simp]
 theorem phaseReversal_apply_fst (ℓ : ℝ) (x : AddCircle ℓ × Ioo 0 Real.pi) :
@@ -103,10 +103,6 @@ theorem phaseReversal_phaseReversal (ℓ : ℝ) (x : AddCircle ℓ × Ioo 0 Real
 @[simp]
 theorem phaseReversal_symm (ℓ : ℝ) : (phaseReversal ℓ).symm = phaseReversal ℓ :=
   Homeomorph.ext fun x => (phaseReversal ℓ).symm_apply_eq.2 (phaseReversal_phaseReversal ℓ x).symm
-
-/-- The angle part of the time reversal: `δ ↦ π − δ` maps `(0, π)` to itself. -/
-theorem pi_sub_mem_Ioo {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) : Real.pi - δ ∈ Ioo 0 Real.pi :=
-  ⟨sub_pos.2 hδ.2, sub_lt_self _ hδ.1⟩
 
 namespace ConvexTable
 
@@ -287,9 +283,8 @@ theorem mapsTo_billiardLift :
 
 /-- On the strip, the reversed outgoing angle `π − δ₁` lies in `(0, π)`. -/
 theorem pi_sub_billiardLift_snd_mem_Ioo {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
-    Real.pi - (T.billiardLift (s, δ)).2 ∈ Ioo 0 Real.pi := by
-  have h := T.billiardLift_snd_mem_Ioo (s := s) hδ
-  exact ⟨by linarith [h.2], by linarith [h.1]⟩
+    Real.pi - (T.billiardLift (s, δ)).2 ∈ Ioo 0 Real.pi :=
+  Real.pi_sub_mem_Ioo (T.billiardLift_snd_mem_Ioo hδ)
 
 /-- **The reflection law.** On the strip, the unit tangent at the exit point is
 `τ(s₁) = exp(iδ₁) e` with `e = exp(iδ) τ(s)`: the angle from the incoming direction `e` to
@@ -400,7 +395,7 @@ theorem billiardLift_billiardLift_fst_pi_sub {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
       StrictConvexBilliardTable.nextParam_nextParam_neg_nextTangential _ hv,
       toStrictConvexBilliardTable_period]
   · have h₂ := T.billiardLift_snd_mem_Ioo (s := (T.billiardLift (s, δ)).1) hδ'
-    refine Real.injOn_cos ⟨h₂.1.le, h₂.2.le⟩ ⟨by linarith [hδ.2], by linarith [hδ.1]⟩ ?_
+    refine Real.injOn_cos ⟨h₂.1.le, h₂.2.le⟩ (Ioo_subset_Icc_self (Real.pi_sub_mem_Ioo hδ)) ?_
     rw [T.cos_billiardLift_snd hδ', hcos, hs,
       StrictConvexBilliardTable.nextTangential_nextParam_neg_nextTangential _ hv, Real.cos_pi_sub]
 
@@ -421,7 +416,7 @@ theorem billiardLiftInv_def (p : ℝ × ℝ) :
 /-- The inverse lift maps the open strip to itself. -/
 theorem mapsTo_billiardLiftInv :
     MapsTo T.billiardLiftInv (univ ×ˢ Ioo 0 Real.pi) (univ ×ˢ Ioo 0 Real.pi) :=
-  fun _ hx => ⟨mem_univ _, T.pi_sub_billiardLift_snd_mem_Ioo (pi_sub_mem_Ioo hx.2)⟩
+  fun _ hx => ⟨mem_univ _, T.pi_sub_billiardLift_snd_mem_Ioo (Real.pi_sub_mem_Ioo hx.2)⟩
 
 /-- The inverse lift undoes the billiard lift on the open strip. -/
 theorem billiardLiftInv_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
@@ -434,7 +429,7 @@ theorem billiardLiftInv_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.p
 theorem billiardLift_billiardLiftInv {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
     T.billiardLift (T.billiardLiftInv p) = p := by
   obtain ⟨s, δ⟩ := p
-  have hδ := pi_sub_mem_Ioo hp
+  have hδ := Real.pi_sub_mem_Ioo hp
   have hshift := T.billiardLift_add_zsmul (s := (T.billiardLift (s, Real.pi - δ)).1)
     (T.pi_sub_billiardLift_snd_mem_Ioo (s := s) hδ) (-1)
   rw [neg_one_zsmul, ← sub_eq_add_neg] at hshift

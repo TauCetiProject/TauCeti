@@ -34,7 +34,8 @@ hyperbolic triangle with angles `α`, `β`, `γ`. These supply the positive sine
 hyperbolic scale in the matrix representations of triangle groups.
 A circle of positive perimeter `2πR` has positive radius `R`
 (`Real.pos_of_fact_two_pi_mul_pos`), under the instance `Fact (0 < 2 * Real.pi * R)` that makes
-`AddCircle (2 * Real.pi * R)` usable.
+`AddCircle (2 * Real.pi * R)` usable. The reflection `δ ↦ π − δ` maps `(0, π)` to itself
+(`Real.pi_sub_mem_Ioo`).
 
 For `|x| ≤ 1` the Taylor polynomials of degree `6` of the cosine and of degree `7` of the sine
 approximate them within `|x| ^ 8 / 35840` and `|x| ^ 9 / 326592` (`TauCeti.cos_bound_six`,
@@ -57,6 +58,10 @@ open Real
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
 theorem Real.pos_of_fact_two_pi_mul_pos {R : ℝ} [Fact (0 < 2 * Real.pi * R)] : 0 < R :=
   pos_of_mul_pos_right (Fact.out : 0 < 2 * Real.pi * R) Real.two_pi_pos.le
+
+/-- The reflection `δ ↦ π − δ` maps `(0, π)` to itself. -/
+theorem Real.pi_sub_mem_Ioo {δ : ℝ} (hδ : δ ∈ Set.Ioo 0 π) : π - δ ∈ Set.Ioo 0 π :=
+  ⟨sub_pos.2 hδ.2, sub_lt_self _ hδ.1⟩
 
 namespace TauCeti
 
