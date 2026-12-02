@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Rev
-public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Labeled
 public import TauCeti.KnotTheory.Foam.WebBoundary
 public import TauCeti.Logic.Equiv.Trace
@@ -46,81 +44,6 @@ namespace TauCeti
 universe w
 
 variable {Λ : Type w}
-
-namespace WebBoundary
-
-/-- The positions of a boundary word whose strands have direction `b`; `true` is upward. -/
-abbrev Port (s : WebBoundary Λ) (b : Bool) : Type := {i : Fin s.length // s[i].2 = b}
-
-instance isEmpty_port_nil (b : Bool) : IsEmpty (Port ([] : WebBoundary Λ) b) :=
-  ⟨fun p ↦ p.val.elim0⟩
-
-/-- The positions of a concatenated word are those of its two parts. -/
-def portAppendEquiv (s s' : WebBoundary Λ) (b : Bool) :
-    Port (s ++ s') b ≃ Port s b ⊕ Port s' b where
-  toFun p :=
-    if h : p.val.val < s.length then
-      Sum.inl ⟨⟨p.val, h⟩, by simpa [List.getElem_append_left h] using p.property⟩
-    else
-      Sum.inr ⟨⟨p.val - s.length, by have := p.val.isLt; simp at this; omega⟩, by
-        have := p.property
-        rwa [Fin.getElem_fin, List.getElem_append_right (by omega)] at this⟩
-  invFun := Sum.elim
-    (fun p ↦ ⟨⟨p.val, by simp; omega⟩, by
-      simpa [List.getElem_append_left p.val.isLt] using p.property⟩)
-    (fun p ↦ ⟨⟨s.length + p.val, by simp⟩, by
-      simpa [List.getElem_append_right] using p.property⟩)
-  left_inv p := by
-    by_cases h : p.val.val < s.length
-    · simp [h]
-    · simp only [h, dite_false, Sum.elim_inr]
-      exact Subtype.ext (Fin.ext (by simp; omega))
-  right_inv x := by
-    rcases x with p | p
-    · simp [p.val.isLt]
-    · simp
-
-@[simp] theorem getElem_portAppendEquiv_symm_inl {s s' : WebBoundary Λ} {b : Bool}
-    (p : Port s b) :
-    (s ++ s')[((portAppendEquiv s s' b).symm (Sum.inl p)).val.val] = s[p.val.val] := by
-  simp [portAppendEquiv, List.getElem_append_left p.val.isLt]
-
-@[simp] theorem getElem_portAppendEquiv_symm_inr {s s' : WebBoundary Λ} {b : Bool}
-    (p : Port s' b) :
-    (s ++ s')[((portAppendEquiv s s' b).symm (Sum.inr p)).val.val] = s'[p.val.val] := by
-  simp [portAppendEquiv, List.getElem_append_right]
-
-/-- The two positions of the boundary word `[(a, b), (a, !b)]` of a cup or cap carry the same
-label and opposite directions. -/
-theorem getElem_cupWord_rev (a : Λ) (b : Bool) (i : Fin 2) :
-    ([(a, b), (a, !b)] : WebBoundary Λ)[i.rev] =
-      (a, !([(a, b), (a, !b)] : WebBoundary Λ)[i].2) := by
-  fin_cases i <;> simp
-
-/-- Both positions of the boundary word of a cup or cap are labelled `a`. -/
-theorem getElem_cupWord_fst (a : Λ) (b : Bool) (i : Fin 2) :
-    ([(a, b), (a, !b)] : WebBoundary Λ)[i].1 = a := by
-  fin_cases i <;> rfl
-
-/-- The word `[(a, b), (a, !b)]` has one position of each direction. -/
-instance subsingleton_port_cupWord (a : Λ) (b c : Bool) :
-    Subsingleton (Port ([(a, b), (a, !b)] : WebBoundary Λ) c) :=
-  ⟨fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ Subtype.ext <| by
-    by_contra hne
-    have key : ∀ i j : Fin 2, i ≠ j → j = i.rev := by decide
-    rw [key i j hne, getElem_cupWord_rev] at hj
-    rw [hi] at hj
-    simp at hj⟩
-
-/-- Reversing the two positions of `[(a, b), (a, !b)]` exchanges its two directions. -/
-def cupPortEquiv (a : Λ) (b : Bool) :
-    Port ([(a, b), (a, !b)] : WebBoundary Λ) false ≃
-      Port ([(a, b), (a, !b)] : WebBoundary Λ) true :=
-  Equiv.subtypeEquiv (Fin.revPerm : Equiv.Perm (Fin 2)) fun i ↦ by
-    rw [Fin.revPerm_apply, getElem_cupWord_rev]
-    cases ([(a, b), (a, !b)] : WebBoundary Λ)[i].2 <;> simp
-
-end WebBoundary
 
 open WebBoundary
 
@@ -341,18 +264,6 @@ def cap (a : Λ) (b : Bool) : WebWithBoundary Λ [(a, b), (a, !b)] [] where
   label_source_down p := (getElem_cupWord_fst a b p.val).symm
   label_target_up p := isEmptyElim p
 
-instance isEmpty_port_false_of_upward (a b : Λ) :
-    IsEmpty (Port ([(a, true), (b, true)] : WebBoundary Λ) false) :=
-  ⟨fun p ↦ by fin_cases p⟩
-
-instance isEmpty_port_false_singleton (c : Λ) :
-    IsEmpty (Port ([(c, true)] : WebBoundary Λ) false) :=
-  ⟨fun p ↦ by fin_cases p⟩
-
-instance (c : Λ) : Unique (Port ([(c, true)] : WebBoundary Λ) true) where
-  default := ⟨0, rfl⟩
-  uniq _ := Subtype.ext (Subsingleton.elim (α := Fin 1) _ _)
-
 /-- The bijection from sources to targets of an upward merge. -/
 private def mergeNext (a b c : Λ) :
     PUnit ⊕ PEmpty × Fin 2 ⊕ Port ([(a, true), (b, true)] : WebBoundary Λ) true ⊕
@@ -489,9 +400,12 @@ instance isEmpty_split_cap (a : Λ) (b : Bool) : IsEmpty (cap a b).Split :=
 instance isEmpty_circle_cap (a : Λ) (b : Bool) : IsEmpty (cap a b).Circle :=
   inferInstanceAs (IsEmpty PEmpty)
 
-/-- An upward merge has one merge vertex. -/
-@[simp] theorem card_merge_merge {a b c : Λ} (h : a + b = c) : Nat.card (merge h).Merge = 1 :=
-  Nat.card_unique (α := PUnit)
+noncomputable instance instUniqueMergeMerge {a b c : Λ} (h : a + b = c) : Unique (merge h).Merge :=
+  inferInstanceAs (Unique PUnit)
+
+noncomputable instance instUniqueSplitSplit {a b c : Λ} (h : a + b = c) : Unique (split h).Split :=
+  inferInstanceAs (Unique PUnit)
+
 instance isEmpty_split_merge {a b c : Λ} (h : a + b = c) : IsEmpty (merge h).Split :=
   inferInstanceAs (IsEmpty PEmpty)
 instance isEmpty_circle_merge {a b c : Λ} (h : a + b = c) : IsEmpty (merge h).Circle :=
@@ -499,9 +413,6 @@ instance isEmpty_circle_merge {a b c : Λ} (h : a + b = c) : IsEmpty (merge h).C
 
 instance isEmpty_merge_split {a b c : Λ} (h : a + b = c) : IsEmpty (split h).Merge :=
   inferInstanceAs (IsEmpty PEmpty)
-/-- An upward split has one split vertex. -/
-@[simp] theorem card_split_split {a b c : Λ} (h : a + b = c) : Nat.card (split h).Split = 1 :=
-  Nat.card_unique (α := PUnit)
 instance isEmpty_circle_split {a b c : Λ} (h : a + b = c) : IsEmpty (split h).Circle :=
   inferInstanceAs (IsEmpty PEmpty)
 
@@ -512,6 +423,55 @@ instance isEmpty_circle_split {a b c : Λ} (h : a + b = c) : IsEmpty (split h).C
 /-- Identity strands join each downward target position to the same source position. -/
 @[simp] theorem id_next_target (p : Port s false) :
     (id s).next (.inr (.inr (.inr p))) = .inr (.inr (.inl p)) := (rfl)
+
+/-- The upward identity strand carries its source label. -/
+@[simp] theorem id_label_source (p : Port s true) :
+    (id s).label (.inr (.inr (.inl p))) = s[p.val].1 := (rfl)
+
+/-- The downward identity strand carries its target label. -/
+@[simp] theorem id_label_target (p : Port s false) :
+    (id s).label (.inr (.inr (.inr p))) = s[p.val].1 := (rfl)
+
+/-- The outgoing edge of a merge ends at its single target position. -/
+@[simp] theorem merge_next_merge {a b c : Λ} (h : a + b = c) (v : (merge h).Merge) :
+    (merge h).next (.inl v) = .inr (.inr (.inr default)) := (rfl)
+
+/-- The incoming edges of a merge end at the corresponding vertex slots. -/
+@[simp] theorem merge_next_source {a b c : Λ} (h : a + b = c)
+    (p : Port ([(a, true), (b, true)] : WebBoundary Λ) true) :
+    (merge h).next (.inr (.inr (.inl p))) = .inl (default, p.val) := (rfl)
+
+/-- The outgoing edge of a merge carries the sum label. -/
+@[simp] theorem merge_label_merge {a b c : Λ} (h : a + b = c) (v : (merge h).Merge) :
+    (merge h).label (.inl v) = c := (rfl)
+
+/-- The incoming edges of a merge carry their source labels. -/
+@[simp] theorem merge_label_source {a b c : Λ} (h : a + b = c)
+    (p : Port ([(a, true), (b, true)] : WebBoundary Λ) true) :
+    (merge h).label (.inr (.inr (.inl p))) =
+      ([(a, true), (b, true)] : WebBoundary Λ)[p.val].1 := (rfl)
+
+/-- The outgoing edges of a split end at the corresponding target positions. -/
+@[simp] theorem split_next_split {a b c : Λ} (h : a + b = c) (v : (split h).Split)
+    (i : Fin 2) :
+    (split h).next (.inr (.inl (v, i))) =
+      .inr (.inr (.inr ⟨i, by fin_cases i <;> rfl⟩)) := (rfl)
+
+/-- The incoming edge of a split ends at its vertex. -/
+@[simp] theorem split_next_source {a b c : Λ} (h : a + b = c)
+    (p : Port ([(c, true)] : WebBoundary Λ) true) :
+    (split h).next (.inr (.inr (.inl p))) = .inr (.inl default) := (rfl)
+
+/-- The outgoing edges of a split carry their target labels. -/
+@[simp] theorem split_label_split {a b c : Λ} (h : a + b = c) (v : (split h).Split)
+    (i : Fin 2) :
+    (split h).label (.inr (.inl (v, i))) =
+      ([(a, true), (b, true)] : WebBoundary Λ)[i].1 := (rfl)
+
+/-- The incoming edge of a split carries the sum label. -/
+@[simp] theorem split_label_source {a b c : Λ} (h : a + b = c)
+    (p : Port ([(c, true)] : WebBoundary Λ) true) :
+    (split h).label (.inr (.inr (.inl p))) = c := (rfl)
 
 /-- The edge of a cup is labelled `a`. -/
 @[simp] theorem cup_label (a : Λ) (b : Bool) (x : (cup a b).Tail) : (cup a b).label x = a := (rfl)
@@ -619,16 +579,13 @@ theorem card_vertex_toClosedWeb :
   Nat.card_sum
 
 /-- A web without boundary and without vertices is its set of labelled circles. -/
-theorem nonempty_iso_circles_toClosedWeb [IsEmpty W.Merge] [IsEmpty W.Split] :
+theorem nonempty_iso_toClosedWeb_circles [IsEmpty W.Merge] [IsEmpty W.Split] :
     Nonempty (W.toClosedWeb.Iso (LabeledClosedWeb.circles W.Circle W.circleLabel)) :=
   have : IsEmpty W.toClosedWeb.Vertex := inferInstanceAs (IsEmpty (W.Merge ⊕ W.Split))
   have : IsEmpty W.toClosedWeb.Edge := inferInstanceAs (IsEmpty W.Tail)
-  ⟨{ vertex := Equiv.equivOfIsEmpty _ _
-     edge := Equiv.equivOfIsEmpty _ _
-     circle := Equiv.refl _
-     map_ends x := isEmptyElim x.1
+  ⟨{ toIso := W.toClosedWeb.toClosedWeb.circlesIso
      edgeLabel_edge e := isEmptyElim e
-     circleLabel_circle _ := (rfl) }⟩
+     circleLabel_circle _ := by rw [ClosedWeb.circlesIso_circle]; rfl }⟩
 
 end Closed
 

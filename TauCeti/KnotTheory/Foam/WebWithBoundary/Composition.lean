@@ -73,6 +73,54 @@ def tensorHeadEquiv :
     (Equiv.sumCongr (portAppendEquiv s s' false) (portAppendEquiv t t' true)))).trans
     (sumInterleave _ _ _ _ _ _ _ _)
 
+/-- A source port from the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_source_inl (p : Port s true) :
+    tensorTailEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' true).symm
+      (.inl p))))) = .inl (.inr (.inr (.inl p))) := by
+  simp [tensorTailEquiv, sumInterleave]
+
+/-- A source port from the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_source_inr (p : Port s' true) :
+    tensorTailEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' true).symm
+      (.inr p))))) = .inr (.inr (.inr (.inl p))) := by
+  simp [tensorTailEquiv, sumInterleave]
+
+/-- A target port from the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_target_inl (p : Port t false) :
+    tensorTailEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' false).symm
+      (.inl p))))) = .inl (.inr (.inr (.inr p))) := by
+  simp [tensorTailEquiv, sumInterleave]
+
+/-- A target port from the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorTailEquiv_target_inr (p : Port t' false) :
+    tensorTailEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' false).symm
+      (.inr p))))) = .inr (.inr (.inr (.inr p))) := by
+  simp [tensorTailEquiv, sumInterleave]
+
+/-- A source port from the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_source_inl (p : Port s false) :
+    tensorHeadEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' false).symm
+      (.inl p))))) = .inl (.inr (.inr (.inl p))) := by
+  simp [tensorHeadEquiv, sumInterleave]
+
+/-- A source port from the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_source_inr (p : Port s' false) :
+    tensorHeadEquiv f g (.inr (.inr (.inl ((portAppendEquiv s s' false).symm
+      (.inr p))))) = .inr (.inr (.inr (.inl p))) := by
+  simp [tensorHeadEquiv, sumInterleave]
+
+/-- A target port from the left factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_target_inl (p : Port t true) :
+    tensorHeadEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' true).symm
+      (.inl p))))) = .inl (.inr (.inr (.inr p))) := by
+  simp [tensorHeadEquiv, sumInterleave]
+
+/-- A target port from the right factor stays in that factor under tensoring. -/
+@[simp] theorem tensorHeadEquiv_target_inr (p : Port t' true) :
+    tensorHeadEquiv f g (.inr (.inr (.inr ((portAppendEquiv t t' true).symm
+      (.inr p))))) = .inr (.inr (.inr (.inr p))) := by
+  simp [tensorHeadEquiv, sumInterleave]
+
 private theorem tensorLabel_tensorNext_symm
     (h : (f.Merge ⊕ g.Merge) × Fin 2 ⊕ (f.Split ⊕ g.Split) ⊕ Port (s ++ s') false ⊕
       Port (t ++ t') true) :
@@ -101,25 +149,47 @@ private theorem tensorLabel_tensorNext_symm
   label_source_up p := by
     obtain ⟨q, rfl⟩ := (portAppendEquiv s s' true).symm.surjective p
     rcases q with q | q
-    · simpa [tensorTailEquiv, sumInterleave] using f.label_source_up q
-    · simpa [tensorTailEquiv, sumInterleave] using g.label_source_up q
+    · simpa only [tensorTailEquiv_source_inl, Sum.elim_inl,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inl] using f.label_source_up q
+    · simpa only [tensorTailEquiv_source_inr, Sum.elim_inr,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inr] using g.label_source_up q
   label_target_down p := by
     obtain ⟨q, rfl⟩ := (portAppendEquiv t t' false).symm.surjective p
     rcases q with q | q
-    · simpa [tensorTailEquiv, sumInterleave] using f.label_target_down q
-    · simpa [tensorTailEquiv, sumInterleave] using g.label_target_down q
+    · simpa only [tensorTailEquiv_target_inl, Sum.elim_inl,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inl] using f.label_target_down q
+    · simpa only [tensorTailEquiv_target_inr, Sum.elim_inr,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inr] using g.label_target_down q
   label_source_down p := by
     rw [tensorLabel_tensorNext_symm]
     obtain ⟨q, rfl⟩ := (portAppendEquiv s s' false).symm.surjective p
     rcases q with q | q
-    · simpa [tensorHeadEquiv, sumInterleave] using f.headLabel_source_down q
-    · simpa [tensorHeadEquiv, sumInterleave] using g.headLabel_source_down q
+    · simpa only [tensorHeadEquiv_source_inl, Sum.elim_inl,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inl] using f.headLabel_source_down q
+    · simpa only [tensorHeadEquiv_source_inr, Sum.elim_inr,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inr] using g.headLabel_source_down q
   label_target_up p := by
     rw [tensorLabel_tensorNext_symm]
     obtain ⟨q, rfl⟩ := (portAppendEquiv t t' true).symm.surjective p
     rcases q with q | q
-    · simpa [tensorHeadEquiv, sumInterleave] using f.headLabel_target_up q
-    · simpa [tensorHeadEquiv, sumInterleave] using g.headLabel_target_up q
+    · simpa only [tensorHeadEquiv_target_inl, Sum.elim_inl,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inl] using f.headLabel_target_up q
+    · simpa only [tensorHeadEquiv_target_inr, Sum.elim_inr,
+        Fin.getElem_fin, getElem_portAppendEquiv_symm_inr] using g.headLabel_target_up q
+
+/-- Tensoring follows an edge in its factor and transports its target back. -/
+@[simp] theorem tensor_next :
+    (tensor f g).next =
+      (tensorTailEquiv f g).trans ((f.next.sumCongr g.next).trans (tensorHeadEquiv f g).symm) :=
+  (rfl)
+
+/-- An edge of a tensor product keeps its label in its factor. -/
+@[simp] theorem tensor_label (x : (tensor f g).Tail) :
+    (tensor f g).label x = Sum.elim f.label g.label (tensorTailEquiv f g x) := (rfl)
+
+/-- A circle of a tensor product keeps its label in its factor. -/
+@[simp] theorem tensor_circleLabel (c : (tensor f g).Circle) :
+    (tensor f g).circleLabel c = Sum.elim f.circleLabel g.circleLabel c := (rfl)
 
 /-- An edge of a side-by-side placement has the label of the edge of `f` or `g` at its
 target. -/
@@ -219,6 +289,22 @@ def glueTailLabel
       Middle t) : Λ :=
   Sum.elim f.label g.label ((compTailEquiv f g).symm x)
 
+/-- Reading a boundary edge label through the stack keeps its label in its factor. -/
+@[simp] theorem glueTailLabel_inl_source (p : Port s true) :
+    glueTailLabel f g (.inl (.inr (.inr (.inl p)))) = f.label (.inr (.inr (.inl p))) := (rfl)
+
+/-- Reading a boundary edge label through the stack keeps its label in its factor. -/
+@[simp] theorem glueTailLabel_inl_target (p : Port r false) :
+    glueTailLabel f g (.inl (.inr (.inr (.inr p)))) = g.label (.inr (.inr (.inr p))) := (rfl)
+
+/-- Reading a middle edge label through the stack keeps its label in its factor. -/
+@[simp] theorem glueTailLabel_inr_inl (p : Port t false) :
+    glueTailLabel f g (.inr (.inl p)) = f.label (.inr (.inr (.inr p))) := (rfl)
+
+/-- Reading a middle edge label through the stack keeps its label in its factor. -/
+@[simp] theorem glueTailLabel_inr_inr (p : Port t true) :
+    glueTailLabel f g (.inr (.inr p)) = g.label (.inr (.inr (.inl p))) := (rfl)
+
 /-- Labels at the targets of the two webs, read through the stack. -/
 def glueHeadLabel
     (x : ((f.Merge ⊕ g.Merge) × Fin 2 ⊕ (f.Split ⊕ g.Split) ⊕ Port s false ⊕ Port r true) ⊕
@@ -249,7 +335,7 @@ noncomputable def middleCircleLabel : (glueEquiv f g).TraceCycle → Λ :=
   Equiv.TraceCycle.lift _ (fun u ↦ glueTailLabel f g (.inr u)) fun u u' h ↦ by
     rw [glueTailLabel_inr, ← h, glueHeadLabel_glueEquiv]
 
-theorem middleCircleLabel_mk (u : (glueEquiv f g).traceLoop) :
+@[simp] theorem middleCircleLabel_mk (u : (glueEquiv f g).traceLoop) :
     middleCircleLabel f g ⟦u⟧ = glueTailLabel f g (.inr u.val) :=
   Equiv.TraceCycle.lift_mk _ _ _ u
 
@@ -271,15 +357,27 @@ edges closing up in the middle become vertex-free circles. -/
     · exact f.label_add_label v
     · exact g.label_add_label v
   label_source_up p := by
-    simpa [glueTailLabel, compTailEquiv] using f.label_source_up p
+    simpa only [glueTailLabel_inl_source] using f.label_source_up p
   label_target_down p := by
-    simpa [glueTailLabel, compTailEquiv] using g.label_target_down p
+    simpa only [glueTailLabel_inl_target] using g.label_target_down p
   label_source_down p := by
     rw [glueTailLabel_trace_symm]
     exact f.headLabel_source_down p
   label_target_up p := by
     rw [glueTailLabel_trace_symm]
     exact g.headLabel_target_up p
+
+/-- Stacking follows an edge through the middle word until it reaches an outer target. -/
+@[simp] theorem comp_next : (comp f g).next = (glueEquiv f g).trace := (rfl)
+
+/-- An edge of a stack keeps its label at its outer source. -/
+@[simp] theorem comp_label (x : (comp f g).Tail) :
+    (comp f g).label x = glueTailLabel f g (.inl x) := (rfl)
+
+/-- Circles keep their labels in each factor or acquire their middle-loop label. -/
+@[simp] theorem comp_circleLabel (c : (comp f g).Circle) :
+    (comp f g).circleLabel c =
+      Sum.elim f.circleLabel (Sum.elim g.circleLabel (middleCircleLabel f g)) c := (rfl)
 
 /-- An edge of a stack has the label of the edge of `f` or `g` at its outer target. -/
 theorem comp_headLabel (h : (comp f g).Head) :
@@ -344,13 +442,14 @@ theorem sameCycle_glueEquiv_cup_cap (x y : (glueEquiv (cup a b) (cap a b)).trace
 /-- Every middle position of a cup closed by a cap carries the label `a`. -/
 theorem glueTailLabel_cup_cap (u : Middle ([(a, b), (a, !b)] : WebBoundary Λ)) :
     glueTailLabel (cup a b) (cap a b) (.inr u) = a := by
-  rcases u with q | q <;> simp [glueTailLabel, compTailEquiv]
+  rcases u with q | q <;> simp only [glueTailLabel_inr_inl, glueTailLabel_inr_inr,
+    cup_label, cap_label]
 
 /-- **Closing a cup by a cap gives one circle**, labelled `a`, with no vertices or interval
 edges. -/
-theorem nonempty_iso_circle_toClosedWeb_comp_cup_cap :
+theorem nonempty_iso_toClosedWeb_comp_cup_cap_circle :
     Nonempty (((cup a b).comp (cap a b)).toClosedWeb.Iso (LabeledClosedWeb.circle.{0} a)) := by
-  obtain ⟨e⟩ := ((cup a b).comp (cap a b)).nonempty_iso_circles_toClosedWeb
+  obtain ⟨e⟩ := ((cup a b).comp (cap a b)).nonempty_iso_toClosedWeb_circles
   have hloop := (glueEquiv (cup a b) (cap a b)).mem_traceLoop_of_isEmpty
   let q₀ : Port ([(a, b), (a, !b)] : WebBoundary Λ) false :=
     ⟨if b then 1 else 0, by cases b <;> rfl⟩

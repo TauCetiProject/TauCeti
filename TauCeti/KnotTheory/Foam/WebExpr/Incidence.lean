@@ -99,16 +99,16 @@ theorem card_vertex_toClosedWeb (f : WebExpr Λ [] []) :
 
 /-- **A cup followed by a cap is one circle.** The closed web of `WebExpr.circle a b` is a
 single vertex-free circle labelled `a`, not the empty web. -/
-theorem nonempty_iso_circle_toClosedWeb_circle (a : Λ) (b : Bool) :
+theorem nonempty_iso_toClosedWeb_circle_circle (a : Λ) (b : Bool) :
     Nonempty ((circle a b).toClosedWeb.Iso (LabeledClosedWeb.circle.{0} a)) := by
   rw [toClosedWeb_def, circle_def, toWeb_comp, toWeb_cup, toWeb_cap]
-  exact WebWithBoundary.nonempty_iso_circle_toClosedWeb_comp_cup_cap a b
+  exact WebWithBoundary.nonempty_iso_toClosedWeb_comp_cup_cap_circle a b
 
 /-- The closed webs of a circle and of the empty expression are not isomorphic. -/
 theorem not_nonempty_iso_toClosedWeb_circle_id (a : Λ) (b : Bool) :
     ¬Nonempty ((circle a b).toClosedWeb.Iso (id ([] : WebBoundary Λ)).toClosedWeb) := by
   rintro ⟨e⟩
-  obtain ⟨c⟩ := nonempty_iso_circle_toClosedWeb_circle a b
+  obtain ⟨c⟩ := nonempty_iso_toClosedWeb_circle_circle a b
   simp only [toClosedWeb_def, toWeb_id] at e
   exact isEmptyElim (e.circle (c.symm.circle PUnit.unit))
 

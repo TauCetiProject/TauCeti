@@ -93,7 +93,7 @@ theorem exists_iterate_symm_traceStep {n : ℕ} {c : A ⊕ U} {b : B}
       exact ⟨m + 1, by rw [Function.iterate_succ_apply', hm, traceStep_inr, ← hc,
         symm_apply_apply]⟩
 
-/-- Before leaving, consecutive positions of the walk in `U` determine each other. -/
+/-- A walk from `a` that stays in `U` never returns to a point it has already visited. -/
 private theorem iterate_traceStep_ne_of_forall {a : A} {f : ℕ → U}
     (hf : ∀ n, φ.traceStep^[n] (φ (Sum.inl a)) = Sum.inr (f n)) (i d : ℕ) :
     f i ≠ f (i + d + 1) := by
@@ -247,7 +247,7 @@ abbrev TraceCycle : Type _ := Quotient (Perm.SameCycle.setoid φ.traceLoopPerm)
 
 /-- A function on `U` which is constant along `φ` is constant on the cycles of
 `φ.traceLoopPerm`. -/
-theorem traceLoopPerm_sameCycle_apply {Λ : Type*} (l : U → Λ)
+theorem apply_eq_of_sameCycle_traceLoopPerm {Λ : Type*} (l : U → Λ)
     (hl : ∀ u u', φ (Sum.inr u) = Sum.inr u' → l u' = l u) {u v : φ.traceLoop}
     (h : φ.traceLoopPerm.SameCycle u v) : l u.val = l v.val := by
   obtain ⟨n, rfl⟩ := h.exists_nat_pow_eq
@@ -261,7 +261,7 @@ theorem traceLoopPerm_sameCycle_apply {Λ : Type*} (l : U → Λ)
 /-- A function on `U` which is constant along `φ` gives a function on the closed loops. -/
 noncomputable def TraceCycle.lift {Λ : Type*} (l : U → Λ)
     (hl : ∀ u u', φ (Sum.inr u) = Sum.inr u' → l u' = l u) : φ.TraceCycle → Λ :=
-  Quotient.lift (fun u ↦ l u.val) fun _ _ h ↦ φ.traceLoopPerm_sameCycle_apply l hl h
+  Quotient.lift (fun u ↦ l u.val) fun _ _ h ↦ φ.apply_eq_of_sameCycle_traceLoopPerm l hl h
 
 @[simp] theorem TraceCycle.lift_mk {Λ : Type*} (l : U → Λ)
     (hl : ∀ u u', φ (Sum.inr u) = Sum.inr u' → l u' = l u) (u : φ.traceLoop) :
