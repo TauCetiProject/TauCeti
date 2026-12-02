@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -32,6 +33,8 @@ This file proves the twist-index facts below.
   preserves the twist index (`TauCeti.twistIndex_comp_addMonoidHomCongrLeft`). Reversing the
   orientation of `C` acts on `Λ` by `-1`, which fixes every sign character since `-1 = 1` in
   `ℤ/2`.
+* **The product of the signs.** When the nonzero sign characters have nonzero signs, the product
+  of all the signs is `s 0 * (-1) ^ i` (`TauCeti.finprod_eq_mul_neg_one_pow_twistIndex`).
 * **The twist index of a torus.** A torus has `H₁ ≅ ℤ²`, so for any nonzero `ι` and any `χ` other
   than `0` and `ι` its sign characters are `0`, `ι`, `χ` and `χ + ι`; this enumeration is proved in
   `TauCeti.LinearAlgebra.FreeModule.Int`. The twist index is therefore
@@ -101,6 +104,28 @@ theorem twistIndex_eq_of_finrank_eq_two [Module.Free ℤ Λ] [Module.Finite ℤ 
   rw [twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
     univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι]
   simp_all [-Finset.sum_boole, Finset.sum_insert, eq_comm (a := (0 : Λ →+ ZMod 2)), add_assoc]
+
+/-- **The product of all the signs.** If there are finitely many sign characters and the nonzero
+ones have nonzero signs, the product of the signs of all sign characters is `s 0 * (-1) ^ i`, for
+`i = TauCeti.twistIndex s` the number of negative signs among the nonzero sign characters. -/
+theorem finprod_eq_mul_neg_one_pow_twistIndex [Finite (Λ →+ ZMod 2)]
+    {s : (Λ →+ ZMod 2) → SignType} (hs : ∀ χ ≠ 0, s χ ≠ 0) :
+    ∏ᶠ χ, s χ = s 0 * (-1) ^ twistIndex s := by
+  classical
+  let _ := Fintype.ofFinite (Λ →+ ZMod 2)
+  -- Each nonzero sign character contributes `-1` if its sign is negative and `1` otherwise.
+  have hpm : ∀ χ ∈ Finset.univ.erase (0 : Λ →+ ZMod 2),
+      s χ = if s χ = -1 then -1 else 1 := fun χ hχ ↦ by
+    have := hs χ (Finset.ne_of_mem_erase hχ)
+    revert this
+    generalize s χ = a
+    decide +revert
+  rw [finprod_eq_prod_of_fintype, ← Finset.mul_prod_erase _ _ (Finset.mem_univ 0),
+    Finset.prod_congr rfl hpm, Finset.prod_ite, Finset.prod_const, Finset.prod_const_one,
+    mul_one, twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  congr 3
+  ext χ
+  simp [and_comm]
 
 /-- A lattice of rank two has twist index at most `3`, so the label `(σ, i)` of a torus has
 `i ∈ {0, 1, 2, 3}`. -/

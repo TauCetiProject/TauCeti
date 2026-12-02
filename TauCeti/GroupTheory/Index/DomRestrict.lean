@@ -35,7 +35,9 @@ These statements then describe the pullback of sign lines along such covers: cov
 pull them back bijectively, and the double cover defined by a sign line `ι` trivializes exactly
 `0` and `ι`. When `G` has rank two, the other two sign lines `χ` and `χ + ι` are exactly those
 not trivialized, and they have the same pullback
-(`TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`).
+(`TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`). More generally, the sign lines
+that an arbitrary subgroup `H` of a lattice of rank two trivializes are only `0`, or `0` and one
+nonzero `ι`, or all four (`TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`).
 
 A homomorphism `φ : ker ι → ℤ/2` on the double cover is pulled back from `G` exactly when it
 vanishes at `g₀ + g₀` for some, equivalently every, `g₀` with `ι g₀ = 1`
@@ -44,6 +46,8 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
 
 ## Main results
 
+* `MonoidHom.domRestrict_mul`, `MonoidHom.domRestrict_div`: restriction to a submonoid commutes
+  with the pointwise product and quotient of homomorphisms, and their additive versions.
 * `MonoidHom.domRestrictHom_bijective_of_bijective_pow`,
   `AddMonoidHom.domRestrictHom_bijective_of_bijective_nsmul`: restriction to `H` is bijective
   when raising to the power `[G : H]` is bijective on the target.
@@ -60,11 +64,36 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
   restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
 * `TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`: on a lattice of rank two, the
   homomorphisms to `ℤ/2` not vanishing on the kernel of a nonzero `ι` are `χ` and `χ + ι`.
+* `TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`: on a lattice of rank two, the
+  homomorphisms to `ℤ/2` vanishing on a subgroup are `0` alone, `0` and one nonzero `ι`, or all
+  of them.
 -/
 
 public section
 
 namespace MonoidHom
+
+section Arith
+
+variable {M A S : Type*} [MulOneClass M] [SetLike S M] [SubmonoidClass S M]
+
+/-- Restriction to a submonoid commutes with the pointwise product of homomorphisms. -/
+@[to_additive
+  /-- Restriction to a submonoid commutes with the pointwise sum of homomorphisms. -/]
+theorem domRestrict_mul [CommMonoid A] (f g : M →* A) (s : S) :
+    (f * g).domRestrict s = f.domRestrict s * g.domRestrict s := by
+  ext
+  simp
+
+/-- Restriction to a submonoid commutes with the pointwise quotient of homomorphisms. -/
+@[to_additive
+  /-- Restriction to a submonoid commutes with the pointwise difference of homomorphisms. -/]
+theorem domRestrict_div [CommGroup A] (f g : M →* A) (s : S) :
+    (f / g).domRestrict s = f.domRestrict s / g.domRestrict s := by
+  ext
+  simp
+
+end Arith
 
 variable {G A : Type*} [CommGroup G] [CommGroup A]
 
@@ -218,5 +247,41 @@ theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ] 
     with rfl | rfl | rfl | rfl <;>
     simp_all [AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι,
       eq_comm (a := (0 : Λ →+ ZMod 2))]
+
+/-- **The homomorphisms to `ℤ/2` vanishing on a subgroup of a lattice of rank two.** For a
+subgroup `H` of a lattice `Λ` of rank two, the homomorphisms `Λ → ℤ/2` vanishing on `H` form a
+subgroup of the four homomorphisms `Λ → ℤ/2`, so they are
+
+* only `0`, and restriction to `H` is injective: this is the case `H + 2Λ = Λ`;
+* exactly `0` and one nonzero `ι`: the case `H + 2Λ = ker ι`; or
+* all four: the case `H ≤ 2Λ`. -/
+theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (h : finrank ℤ Λ = 2) (H : AddSubgroup Λ) :
+    Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)) ∨
+      (∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧
+        ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 ↔ ψ = 0 ∨ ψ = ι) ∨
+      ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 := by
+  by_cases h₁ : ∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧ ι.domRestrict H = 0
+  swap
+  · refine Or.inl <| (injective_iff_map_eq_zero _).2 fun ψ hψ ↦ by_contra fun hne ↦ h₁ ⟨ψ, hne, hψ⟩
+  obtain ⟨ι, hι, hιH⟩ := h₁
+  refine Or.inr ?_
+  by_cases h₂ : ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι ∧ χ.domRestrict H = 0
+  · -- Two distinct nonzero homomorphisms vanish on `H`, hence so does their sum, the fourth.
+    obtain ⟨χ, hχ₀, hχι, hχH⟩ := h₂
+    refine Or.inr fun ψ ↦ ?_
+    rcases addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two h hι hχ₀ hχι ψ
+      with rfl | rfl | rfl | rfl
+    · simp
+    · exact hιH
+    · exact hχH
+    · rw [AddMonoidHom.domRestrict_add, hχH, hιH, add_zero]
+  · refine Or.inl ⟨ι, hι, fun ψ ↦ ⟨fun hψ ↦ ?_, ?_⟩⟩
+    · by_contra hne
+      rw [not_or] at hne
+      exact h₂ ⟨ψ, hne.1, hne.2, hψ⟩
+    · rintro (rfl | rfl)
+      · simp
+      · exact hιH
 
 end TauCeti
