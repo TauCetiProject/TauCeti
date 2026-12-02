@@ -49,8 +49,8 @@ Kan–Quillen model structure and is not proved here.
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
-  evaluates curried maps, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the
-  constant maps.
+  evaluates curried maps, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
+  a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -103,6 +103,14 @@ variable {K} in
 lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
+
+/-- Evaluating the edge of `Fun(K, Z)` defined by a homotopy at a vertex `x` of `K` gives the
+restriction of the homotopy to `{x} × Δ[1]`. -/
+lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Homotopy f g)
+    (x : K _⦋0⦌) :
+    (((ihomEdgeEquiv f g).symm H).map (evalAt x Z)).edge =
+      yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by
+  rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, curry_evalAt]
 
 variable {K} in
 /-- Restricting the uncurried form `K ⊗ Y ⟶ Z` of `f : Y ⟶ Fun(K, Z)` to a vertex `v` of `K` is
