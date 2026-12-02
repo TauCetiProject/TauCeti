@@ -30,8 +30,9 @@ this says that restricting an element of `Lᵖ(μ|t)` vanishing off `s ⊆ t` to
 its norm (`MeasureTheory.Lp.norm_eq_norm_of_ae_eq_restrict`).
 
 For `0 < p < ∞` the `p`-th power of the `Lᵖ` seminorm is additive on functions whose supports are
-almost everywhere disjoint (`MeasureTheory.AEDisjoint.eLpNorm_add_rpow`). For `p = 1` this says
-that the `L¹` seminorm itself is additive on them (`MeasureTheory.AEDisjoint.eLpNorm_one_add`), in
+almost everywhere disjoint (`MeasureTheory.AEDisjoint.eLpNorm_add_rpow`), and likewise for the norms
+of classes in `Lᵖ` (`MeasureTheory.Lp.norm_add_rpow_of_aedisjoint`). For `p = 1` this says that
+the `L¹` seminorm itself is additive on them (`MeasureTheory.AEDisjoint.eLpNorm_one_add`), in
 particular on functions with disjoint supports (`Disjoint.eLpNorm_one_add`).
 -/
 
@@ -154,6 +155,17 @@ theorem AEDisjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g :
     (h : AEDisjoint μ (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ) :
     eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ := by
   simpa using h.eLpNorm_add_rpow one_ne_zero ENNReal.one_ne_top hf
+
+/-- For `0 < p < ∞`, the `p`-th powers of the `Lᵖ` norms add over two classes whose supports
+intersect in a null set. -/
+theorem Lp.norm_add_rpow_of_aedisjoint {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {f g : Lp F p μ}
+    (hfg : AEDisjoint μ (Function.support f) (Function.support g)) :
+    ‖f + g‖ ^ p.toReal = ‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal := by
+  simp only [Lp.norm_def, ENNReal.toReal_rpow, eLpNorm_congr_ae (Lp.coeFn_add f g),
+    hfg.eLpNorm_add_rpow hp0 hp (Lp.aestronglyMeasurable f)]
+  exact ENNReal.toReal_add
+    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (Lp.eLpNorm_ne_top f))
+    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (Lp.eLpNorm_ne_top g))
 
 /-- The `L¹` seminorm is additive on functions with disjoint supports. -/
 theorem _root_.Disjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
