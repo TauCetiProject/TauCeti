@@ -26,13 +26,16 @@ Following Gautschi (1967, §1), every solution `f` is the linear combination
 `f(n) = Aₙ₋₁ f(0) + Bₙ₋₁ f(1)`, so Mathlib's determinant formula `GenContFract.determinant` yields
 the Casoratian identity
 `f(m) u(m + 1) - f(m + 1) u(m) = (-1)^m (a₁ ⋯ aₘ) (f(0) u(1) - f(1) u(0))`
-for any pair of recurrence solutions `f` and `u`. Dividing the Casoratian of `f` against `Bₘ₋₁`
-by `f(m) f(m + 1)` telescopes `Bₙ₋₁ / f(n)`. Over a normed field, when `f(0) ≠ 0`, `f` is
-eventually nonzero, and the reduction-of-order partial sums
-`∑_{m = N}^{n - 1} (-1)^m (a₁ ⋯ aₘ) / (f(m) f(m + 1))` diverge in norm, the ratio `Bₙ / f(n + 1)`
-diverges in norm as well, so the denominators `Bₙ` are eventually nonzero and the convergents
-`Aₙ / Bₙ` tend to `-f(1) / f(0)`. This reduction-of-order criterion gives the sufficient half
-underlying Pincherle's theorem for explicit recurrence solutions.
+for any pair of recurrence solutions `f` and `u`. Dividing it by `f(m) f(m + 1)` and summing
+telescopes `u(n) / f(n)` for any solution `u`, on a range where `f` does not vanish. Over a
+topological field, when `f(0) ≠ 0`, the denominators `Bₙ` are eventually nonzero and
+`f(n + 1) / Bₙ → 0`, the convergents `Aₙ / Bₙ` tend to `-f(1) / f(0)`. Over a normed field the
+second condition follows when `f` is eventually nonzero and the reduction-of-order partial sums
+`∑_{m = N}^{n - 1} (-1)^m (a₁ ⋯ aₘ) / (f(m) f(m + 1))` diverge in norm, since then
+`‖Bₙ / f(n + 1)‖ → ∞`. If some partial numerator `a_N` (`N ≥ 1`) vanishes, the continued fraction
+terminates: every convergent of index `n ≥ N - 1` with `Bₙ ≠ 0` equals the one of index `N - 1`.
+Minimal solutions, the converse direction and Pincherle's theorem are in
+`TauCeti.Algebra.ContinuedFractions.Pincherle`.
 
 ## Main definitions
 

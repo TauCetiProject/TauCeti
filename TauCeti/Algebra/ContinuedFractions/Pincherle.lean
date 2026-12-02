@@ -235,8 +235,7 @@ variable [ContinuousInv₀ K] [T1Space K]
 
 /-- **Pincherle's theorem** (Gautschi 1967, Theorem 1.1): `contFrac a b` converges, with eventually
 nonzero denominators, if and only if the recurrence has a minimal solution `f` with `f(0) ≠ 0`.
-The value is then `-f(1)/f(0)` (`TauCeti.tendsto_convs_of_isMinimalSolution`). Conversely, from
-the value `v`, one may take the normalized witness `f(n) = Aₙ₋₁ - v Bₙ₋₁`, with `f(0) = 1`. -/
+The value is then `-f(1)/f(0)` (`TauCeti.tendsto_convs_of_isMinimalSolution`). -/
 theorem pincherle :
     (∃ v, (∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0) ∧
         Tendsto (contFrac a b).convs atTop (𝓝 v)) ↔
@@ -256,24 +255,22 @@ theorem pincherle :
     rw [← tendsto_add_atTop_iff_nat 1]
     refine hc.congr fun n => ?_
     rw [GenContFract.conv_eq_num_div_den, contFrac_nums_eq, contFrac_dens_eq]
-  -- The minimal solution `f = A - v B`, with `f / B → 0`.
-  set f : ℕ → K := fun n => 1 * A n + -v * B n with hfdef
+  -- The minimal solution `f = A - v • B`, with `f / B → 0`.
+  set f : ℕ → K := A - v • B with hfdef
   have hf : IsRecurrenceSolution a b f :=
-    (contFrac_contsAux_a_recurrence a b).const_mul_add_const_mul
-      (contFrac_contsAux_b_recurrence a b) 1 (-v)
+    (contFrac_contsAux_a_recurrence a b).sub ((contFrac_contsAux_b_recurrence a b).smul v)
   have hf0 : f 0 = 1 := by simp [hfdef, hA0, hB0]
   have hfB : Tendsto (fun n => f n / B n) atTop (𝓝 0) := by
     refine (sub_self v ▸ hAB.sub_const v).congr' ?_
     filter_upwards [hBne] with n hn
-    simp only [hfdef]
+    simp only [hfdef, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     field_simp
-    ring
   refine ⟨f, .intro hf (fun h => one_ne_zero (hf0 ▸ congr_fun h 0)) fun u hu hnot => ?_,
     hf0 ▸ one_ne_zero⟩
   -- Every solution is `u = u(0) f + d B` with `d = u(0) v + u(1) ≠ 0`.
   have hue (n : ℕ) : u n = u 0 * f n + (u 0 * v + u 1) * B n := by
     rw [eq_contsAux_of_recurrence hu n]
-    simp only [hfdef, hAdef, hBdef]
+    simp only [hfdef, hAdef, hBdef, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     ring
   have hd0 : u 0 * v + u 1 ≠ 0 := fun h0 => hnot ⟨u 0, funext fun n => by
     rw [hue n, h0, zero_mul, add_zero, Pi.smul_apply, smul_eq_mul]⟩
