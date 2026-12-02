@@ -47,6 +47,12 @@ theorem IsNondegenerate.smul (hσ : σ.IsNondegenerate) (c : ℝ) (hc : c ≠ 0)
     (c • σ).IsNondegenerate :=
   (isNondegenerate_smul_iff c hc).2 hσ
 
+/-- A positive multiple of a two-form taming `J` tames `J`. -/
+theorem Tames.smul {J : SmoothAlmostComplexStructure I M} (h : σ.Tames J) {c : ℝ} (hc : 0 < c) :
+    (c • σ).Tames J := tames_iff.2 fun x v hv ↦ by
+  rw [SmoothForm.eval₂_smul, smul_eq_mul]
+  exact mul_pos hc (tames_iff.1 h x v hv)
+
 /-- Negation preserves and reflects fiberwise nondegeneracy. -/
 @[simp]
 theorem isNondegenerate_neg_iff : (-σ).IsNondegenerate ↔ σ.IsNondegenerate := by
