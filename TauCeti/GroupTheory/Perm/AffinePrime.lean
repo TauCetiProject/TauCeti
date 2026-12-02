@@ -10,26 +10,31 @@ public import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.Data.ZMod.Units
 
 /-!
-# Translation cycles of prime-field affine permutations
+# Affine cycle types: unit translations and the prime-field case
 
-`Equiv.Perm.fullCycleType_addRight_eq_singleton` computes the full cycle type of a nonzero
-translation `Equiv.addRight b` of `ZMod q` for prime `q`. It combines
-`ZMod.zmultiples_coe_unit_eq_top` with `Equiv.Perm.fullCycleType_eq_singleton_iff`.
+`Equiv.Perm.fullCycleType_addRight_eq_singleton_of_isUnit` says that translation by a unit of
+`ZMod n` for nonzero `n` has full cycle type `{n}`.
+For prime `q`, `Equiv.Perm.fullCycleType_addRight_eq_singleton` gives the nonzero-translation
+case of the cycle-type classification of `Aff(q)` used to distinguish monodromy cycle types
+in Lawrence–Venkatesh, §8.3. The identity and affine maps with nontrivial linear part are
+not treated here.
 -/
 
 public section
 
 namespace Equiv.Perm
 
+/-- For nonzero `n`, translation by a unit `b` of `ZMod n` has full cycle type `{n}`. -/
+theorem fullCycleType_addRight_eq_singleton_of_isUnit {n : ℕ} [NeZero n] {b : ZMod n}
+    (hb : IsUnit b) : (Equiv.addRight b).fullCycleType = {n} := by
+  obtain ⟨u, rfl⟩ := hb
+  simpa only [ZMod.card] using
+    fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top (ZMod.zmultiples_coe_unit_eq_top u)
+
 /-- Over the prime field `ZMod q`, translation by a nonzero `b` has full cycle type `{q}`
 (Lawrence–Venkatesh, §8.3). -/
 theorem fullCycleType_addRight_eq_singleton {q : ℕ} [Fact q.Prime] {b : ZMod q} (hb : b ≠ 0) :
-    (Equiv.addRight b).fullCycleType = {q} := by
-  have hgen : AddSubgroup.zmultiples b = ⊤ :=
-    ZMod.zmultiples_coe_unit_eq_top (Units.mk0 b hb)
-  have hcycle : (Equiv.addRight b).IsCycleOn _root_.Set.univ :=
-    Equiv.isCycleOn_addRight_univ_iff.mpr hgen
-  exact (fullCycleType_eq_singleton_iff (Equiv.addRight b)).mpr
-    ⟨⟨0, fun y => hcycle.2 (_root_.Set.mem_univ 0) (_root_.Set.mem_univ y)⟩, ZMod.card q⟩
+    (Equiv.addRight b).fullCycleType = {q} :=
+  fullCycleType_addRight_eq_singleton_of_isUnit (isUnit_iff_ne_zero.mpr hb)
 
 end Equiv.Perm
