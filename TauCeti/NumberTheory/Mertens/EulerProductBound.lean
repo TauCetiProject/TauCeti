@@ -32,6 +32,7 @@ hypothesis. It is not proved here.
 
 ## Main results
 
+* `TauCeti.primeProductFiniteInput_iff`: the defining condition of `PrimeProductFiniteInput`.
 * `TauCeti.prod_one_add_inv_prime_le_of_sum_le`: `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x` whenever
   `x > 1` and `∑_{p ≤ x} 1 / p ≤ log log x + log 2`.
 * `TauCeti.sum_primesLE_one_div_le_log_log_add_log_two`: for `x ≥ exp 50`,
@@ -70,6 +71,14 @@ def PrimeProductFiniteInput : Prop :=
   ∀ x : ℝ, (10 : ℝ) ^ 8 ≤ x → x < Real.exp 10000 →
     ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p ≤ Real.log (Real.log x) + 0.27 + 5 / Real.log x
 
+/-- `PrimeProductFiniteInput` holds if and only if
+`∑_{p ≤ x} 1 / p ≤ log log x + 0.27 + 5 / log x` for every real `10 ^ 8 ≤ x < exp 10000`, the sum
+running over the primes in `Nat.primesLE ⌊x⌋₊`. -/
+theorem primeProductFiniteInput_iff :
+    PrimeProductFiniteInput ↔ ∀ x : ℝ, (10 : ℝ) ^ 8 ≤ x → x < Real.exp 10000 →
+      ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p ≤ Real.log (Real.log x) + 0.27 + 5 / Real.log x :=
+  Iff.rfl
+
 /-- If `x > 1` and `∑_{p ≤ x} 1 / p ≤ log log x + log 2`, then `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`,
 the sum and product running over the primes in `Nat.primesLE ⌊x⌋₊`. -/
 theorem prod_one_add_inv_prime_le_of_sum_le {x : ℝ} (hx : 1 < x)
@@ -101,11 +110,8 @@ theorem sum_primesLE_one_div_le_log_log_add_log_two {x : ℝ} (hx : Real.exp 50 
   have hl2 := Real.log_two_gt_d9
   have hl2' := Real.log_two_lt_d9
   -- The error term is at most `(4 log 2 + 8) / 50`.
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
   have herr : 2 * (Real.log 4 + 4) / Real.log x ≤ (4 * Real.log 2 + 8) / 50 := by
-    rw [hlog4]
+    rw [Real.log_four_eq]
     apply div_le_div_of_nonneg_left (by linarith) (by norm_num) hlog |>.trans_eq
     ring
   have hupper := (abs_le.1 hM).2
@@ -129,7 +135,7 @@ theorem prod_one_add_inv_prime_le (h : PrimeProductFiniteInput) {x : ℝ} (hx : 
       (Real.lt_log_iff_exp_lt (by linarith)).2 (hexp18.trans_le hx)
     have hfive : 5 / Real.log x ≤ 5 / 18 := by gcongr
     have hl2 := Real.log_two_gt_d9
-    linarith [h x hx hsmall]
+    linarith [primeProductFiniteInput_iff.1 h x hx hsmall]
   · exact sum_primesLE_one_div_le_log_log_add_log_two
       ((Real.exp_le_exp.2 (by norm_num)).trans hbig)
 
