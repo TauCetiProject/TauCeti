@@ -46,9 +46,10 @@ For the averaged Taylor polynomial `Q^m = TauCeti.averagedTaylorPolynomialLp` on
   `closure Ω` by the seminorms `|u|_{j,p}`, `j ≤ m`, weighted by powers of `diam Ω`.
 * `TauCeti.Wkp.averagedTaylorL`: on a bounded `Ω`, `u ↦ Q^m u` as a continuous linear map on
   `W^{k,p}(Ω)` with range in the polynomial classes of degree at most `m`. It fixes them when
-  `∫ φ = 1` (`TauCeti.Wkp.averagedTaylorL_of_mem_polynomialClasses`), leaves the seminorms of
-  order above `m` of `u - Q^m u` equal to those of `u` (`TauCeti.Wkp.seminorm_sub_averagedTaylorL`),
-  and commutes with weak directional derivatives, `∂_v (Q^{m+1} u) = Q^m (∂_v u)`
+  `∫ φ = 1` (`TauCeti.Wkp.averagedTaylorL_eq_self_of_mem_polynomialClasses`), leaves the
+  seminorms of order above `m` of `u - Q^m u` equal to those of `u`
+  (`TauCeti.Wkp.seminorm_sub_averagedTaylorL`), and commutes with weak directional derivatives,
+  `∂_v (Q^{m+1} u) = Q^m (∂_v u)`
   (`TauCeti.Wkp.lineDerivL_averagedTaylorL`, `TauCeti.Wkp.iteratedLineDerivL_averagedTaylorL`).
 
 ## References
@@ -355,35 +356,6 @@ variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.Is
   {Ω : Opens (EuclideanSpace ℝ ι)}
 
 omit [μ.IsAddHaarMeasure] in
-/-- The averaged Taylor polynomial of `f`, evaluated at `x`, as the sum over the orders `r ≤ m`
-of the pairings of `f` with the Taylor kernel summands. -/
-private theorem averagedTaylorPolynomialLp_restrict_apply_eq_sum [IsFiniteMeasureOnCompacts μ]
-    (q : ℝ≥0∞) [Fact (1 ≤ q)]
-    {m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
-    (hφs : tsupport φ ⊆ Ω) (f : Lp ℝ q (μ.restrict Ω)) (x : EuclideanSpace ℝ ι) :
-    (averagedTaylorPolynomialLp (μ.restrict Ω) q m φ hφ hsupp f : EuclideanSpace ℝ ι → ℝ) x =
-      ∑ r ∈ Finset.range (m + 1), ∫ y in Ω,
-        taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x y * f y ∂μ := by
-  rw [averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv]
-  refine Finset.sum_congr rfl fun r hr => ?_
-  exact (setIntegral_taylorKernelTerm_mul_eq _
-    (hφ.of_le (by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))) hsupp hφs
-    (Lp.locallyIntegrableOn f Fact.out) x).symm
-
-omit [μ.IsAddHaarMeasure] in
-/-- A pairing of a locally integrable function with a Taylor kernel summand is differentiable in
-the target point. -/
-private theorem differentiable_setIntegral_taylorKernelTerm_mul {r : ℕ}
-    {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ r φ) (hsupp : HasCompactSupport φ)
-    (hφs : tsupport φ ⊆ Ω) {f : EuclideanSpace ℝ ι → ℝ} (hf : LocallyIntegrableOn f Ω μ) :
-    Differentiable ℝ fun x => ∫ y in Ω,
-      taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x y * f y ∂μ := by
-  rw [funext (setIntegral_taylorKernelTerm_mul_eq _ hφ hsupp hφs hf)]
-  exact (contDiff_const.mul (ContDiff.sum fun I _ =>
-    contDiff_setIntegral_iteratedFDeriv_prod_inner_sub_mul (m := 1) _ hφ hsupp hφs hf)
-    ).differentiable one_ne_zero
-
-omit [μ.IsAddHaarMeasure] in
 /-- **Derivatives of averaged Taylor polynomials** (Brenner–Scott, Proposition 4.1.17). If `f'`
 is a weak derivative of `f` on `Ω` in the direction `h`, and the `C^{m+1}` cutoff `φ` is compactly
 supported in `Ω`, then differentiating the averaged Taylor polynomial of degree `m + 1` of `f` in
@@ -410,8 +382,8 @@ theorem _root_.TauCeti.HasWeakLineDerivOn.fderiv_averagedTaylorPolynomialLp
   have hφd : ∀ d ∈ Finset.range (m + 1), ContDiff ℝ (d + 1 : ℕ) φ := fun d hd =>
     hφ.of_le (by exact_mod_cast Nat.succ_le_succ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)))
   rw [hQ, fderiv_add_const, fderiv_fun_sum fun d hd =>
-      differentiable_setIntegral_taylorKernelTerm_mul (hφd d hd) hsupp hφs
-        hf.locallyIntegrableOn x,
+      (contDiff_setIntegral_taylorKernelTerm_mul _ (hφd d hd) hsupp hφs
+        hf.locallyIntegrableOn).differentiable one_ne_zero x,
     sum_apply, averagedTaylorPolynomialLp_restrict_apply_eq_sum q _ hsupp hφs]
   exact Finset.sum_congr rfl fun d hd =>
     fderiv_setIntegral_taylorKernelTerm_mul (EuclideanSpace.basisFun ι ℝ) hf d
@@ -489,7 +461,7 @@ set `Ω`, for a compactly supported `C^m` cutoff `φ`, this continuous linear ma
 of degree at most `m` of the value of `u` (`TauCeti.averagedTaylorPolynomialLp`). Its range lies
 in the polynomial classes of degree at most `m`
 (`TauCeti.Wkp.averagedTaylorL_mem_polynomialClasses`), and when `φ` is supported in `Ω` with
-integral one it fixes them (`TauCeti.Wkp.averagedTaylorL_of_mem_polynomialClasses`). -/
+integral one it fixes them (`TauCeti.Wkp.averagedTaylorL_eq_self_of_mem_polynomialClasses`). -/
 def averagedTaylorL (k m : ℕ) (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ)
     (hsupp : HasCompactSupport φ) : Wkp μ Ω p k →L[ℝ] Wkp μ Ω p k :=
   (polynomialL hΩ k m).comp ((averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp).comp
@@ -541,7 +513,7 @@ theorem averagedTaylorL_polynomialL {k m : ℕ} {φ : EuclideanSpace ℝ ι → 
 /-- **The averaged Taylor polynomial fixes polynomial classes.** If `φ` is supported in `Ω` with
 integral one, `TauCeti.Wkp.averagedTaylorL` is the identity on the polynomial classes of degree at
 most `m`. -/
-theorem averagedTaylorL_of_mem_polynomialClasses {k m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
+theorem averagedTaylorL_eq_self_of_mem_polynomialClasses {k m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
     (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
     (hint : ∫ y, φ y ∂μ = 1) {u : Wkp μ Ω p k} (hu : u ∈ polynomialClasses k m) :
     averagedTaylorL hΩ k m φ hφ hsupp u = u := by
@@ -557,7 +529,7 @@ theorem averagedTaylorL_averagedTaylorL {k m : ℕ} {φ : EuclideanSpace ℝ ι 
     (hint : ∫ y, φ y ∂μ = 1) (u : Wkp μ Ω p k) :
     averagedTaylorL hΩ k m φ hφ hsupp (averagedTaylorL hΩ k m φ hφ hsupp u) =
       averagedTaylorL hΩ k m φ hφ hsupp u :=
-  averagedTaylorL_of_mem_polynomialClasses hΩ hφ hsupp hφs hint
+  averagedTaylorL_eq_self_of_mem_polynomialClasses hΩ hφ hsupp hφs hint
     (averagedTaylorL_mem_polynomialClasses hΩ φ hφ hsupp u)
 
 /-- Subtracting the averaged Taylor polynomial of degree at most `m` does not change any Sobolev
@@ -613,6 +585,10 @@ theorem iteratedLineDerivL_averagedTaylorL {φ : EuclideanSpace ℝ ι → ℝ}
           (iteratedLineDerivL k j v u)
   | 0, _, _, _, _ => by
     rw [iteratedLineDerivL_zero]
+    -- Both sides apply `ContinuousLinearMap.id` (from `iteratedLineDerivL_zero`), `k + 0` and
+    -- `m + 0` reduce definitionally to `k` and `m`, and the two `ContDiff` arguments agree by
+    -- proof irrelevance. (`ContinuousLinearMap.id_apply` does not rewrite this goal, whose
+    -- arguments are indexed by `k + 0` rather than `k`.)
     rfl
   | j + 1, v, m, hφ, u => by
     -- `k + (j + 1)` and `k + j + 1` agree definitionally, so the single-direction step applies.
