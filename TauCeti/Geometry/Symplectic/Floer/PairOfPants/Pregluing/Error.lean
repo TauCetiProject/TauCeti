@@ -43,12 +43,18 @@ The proof reads `F(w_R)` in the positive end chart `φ'_q`, which covers `S` up 
   conversely `F(w) = (a² + b²)⁻¹ (a F' + b J F')`, as `(a + b J)(a - b J) = a² + b²`. The
   conformal scale `λ` of `φ'_q` has `λ² = a² + b²`
   (`TauCeti.Floer.sq_positiveEndChartScale_eq_sq_add_sq`), so
-  `λ F(w_R) ∘ φ'_q = λ⁻¹ (a F' + b J F')` has norm at most `(1 + ‖J‖) ‖F'‖`.
+  `λ F(w_R) ∘ φ'_q = λ⁻¹ (a F' + b J F')`, the scaled end error
+  (`TauCeti.SymplecticForm.scaledEndError`,
+  `TauCeti.SymplecticForm.positiveEndChartScale_smul_eq_scaledEndError`), has norm at most
+  `(1 + ‖J‖) ‖F'‖` (`TauCeti.SymplecticForm.norm_scaledEndError_le`).
 * **On the neck it is small.** On `[R - 1, R + 1] × [0, 1]` the pre-glued map stays near the orbit,
-  where the structures are bounded, and `F'` is at most a constant times `e^{-κ R}`.
+  where the structures are bounded
+  (`TauCeti.SymplecticForm.exists_eventually_norm_le_preglueEnd_comp`), and `F'` is at most a
+  constant times `e^{-κ R}`.
 * **Changing variables.** The function `λ F(w_R) ∘ φ'_q` on the strip, supported in the neck of
   area `2`, has `L²` norm at most `2 (1 + M) C e^{-κ R}`, and reading it back on `S` divided by
-  `λ` preserves the `L²` norm (`TauCeti.Floer.eLpNorm_inv_smul_comp_endBandCoord`).
+  `λ` preserves the `L²` norm (`TauCeti.Floer.eLpNorm_inv_smul_comp_endBandCoord`,
+  `TauCeti.Floer.memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator`).
 
 ## References
 
@@ -140,10 +146,12 @@ private theorem floerOperator_comp_positiveEndChart_eq_zero_of_le (ω : Symplect
     ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt
       one_ne_zero), huF _ hS, smul_zero, map_zero, smul_zero, sub_zero]
 
-/-- The Floer operator `F'` of the end data `(J_e, 0, H_e)` along a map `W` of the end chart,
-read back on `S` by inverting the transformation law under `φ'_q` and multiplied by the conformal
-scale `λ` of `φ'_q`: the vector `λ⁻¹ (a F' + b J_e F')` at `ζ`, for `(a, b) = dφ'_q (1, 0)`. -/
-private noncomputable def scaledEndError (ω : SymplecticForm V) (q : Puncture)
+/-- **The scaled end error.** The Floer operator `F'` of the end data `(J_e, 0, H_e)` along a map
+`W` of the end chart, read back on `S` by inverting the transformation law under `φ'_q` and
+multiplied by the conformal scale `λ` of `φ'_q`: the vector `λ⁻¹ (a F' + b J_e F')` at `ζ`, for
+`(a, b) = dφ'_q (1, 0)`. Where `W = w ∘ φ'_q` and the data of `S` are the end data, it is `λ F(w)`
+at `φ'_q ζ` (`positiveEndChartScale_smul_eq_scaledEndError`). -/
+noncomputable def scaledEndError (ω : SymplecticForm V) (q : Puncture)
     (Je : ℝ → V → V →L[ℝ] V) (He : ℝ → V → ℝ) (W : ℝ × ℝ → V) (ζ : ℝ × ℝ) : V :=
   (positiveEndChartScale q ζ)⁻¹ •
     ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 •
@@ -151,31 +159,39 @@ private noncomputable def scaledEndError (ω : SymplecticForm V) (q : Puncture)
       (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 •
         Je ζ.2 (W ζ) (ω.floerOperator (fun p ↦ Je p.2) (fun _ _ ↦ 0) (fun p ↦ He p.2) W ζ))
 
-/-- **The Floer operator on the end, from its reading in the positive end chart.** Under the
-hypotheses of `floerOperator_comp_positiveEndChart_eq_of_le`, the conformal scale `λ` of `φ'_q`
-times the Floer operator `F(w)` on `S` at `φ'_q ζ` is `λ⁻¹ (a F' + b J F')`, for the Floer
-operator `F'` of the end data along `w ∘ φ'_q` at `ζ`. -/
-private theorem positiveEndChartScale_smul_floerOperator_eq_of_le (ω : SymplecticForm V)
-    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
-    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
-    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
-      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
-        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : max R₁ 2 ≤ ζ.1)
-    (hw : DifferentiableAt ℝ w (positiveEndChart q ζ)) :
-    positiveEndChartScale q ζ • ω.floerOperator
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w (positiveEndChart q ζ) =
-      scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
-        (positiveEndHamiltonian H q) (w ∘ positiveEndChart q) ζ := by
+theorem scaledEndError_def (ω : SymplecticForm V) (q : Puncture) (Je : ℝ → V → V →L[ℝ] V)
+    (He : ℝ → V → ℝ) (W : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
+    scaledEndError ω q Je He W ζ = (positiveEndChartScale q ζ)⁻¹ •
+      ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 •
+          ω.floerOperator (fun p ↦ Je p.2) (fun _ _ ↦ 0) (fun p ↦ He p.2) W ζ +
+        (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 •
+          Je ζ.2 (W ζ) (ω.floerOperator (fun p ↦ Je p.2) (fun _ _ ↦ 0) (fun p ↦ He p.2) W ζ)) :=
+  (rfl)
+
+/-- **The Floer operator on the end, from its reading in the positive end chart.** If the Floer
+operator `F'` of the end data `(J_e, 0, H_e)` along `w ∘ φ'_q` at `ζ` is `a F - b J_e F` for a
+vector `F` and `(a, b) = dφ'_q (1, 0)`, as it is for the Floer operator `F = F(w)` on `S` at
+`φ'_q ζ` where the data of `S` are the end data (`floerOperator_comp_of_chart`), then the conformal
+scale `λ` of `φ'_q` times `F` is the scaled end error `λ⁻¹ (a F' + b J_e F')`. -/
+theorem positiveEndChartScale_smul_eq_scaledEndError (ω : SymplecticForm V) (q : Puncture)
+    {Je : ℝ → V → AlmostComplexStructure V} {He : ℝ → V → ℝ} {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} {F : V}
+    (h : ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ He p.2) (w ∘ positiveEndChart q) ζ =
+      (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • F -
+        (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • Je ζ.2 (w (positiveEndChart q ζ)) F) :
+    positiveEndChartScale q ζ • F =
+      scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) He
+        (w ∘ positiveEndChart q) ζ := by
   have hsc := positiveEndChartScale_pos q ζ
-  rw [scaledEndError, floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ hw]
+  rw [scaledEndError, h]
   simp only [LinearMap.coe_toContinuousLinearMap', Function.comp_apply]
   rw [AlmostComplexStructure.smul_add_smul_apply_smul_sub_smul,
     ← sq_positiveEndChartScale_eq_sq_add_sq, smul_smul, sq, ← mul_assoc,
     inv_mul_cancel₀ hsc.ne', one_mul]
 
-/-- `‖λ⁻¹ (a F' + b J F')‖ ≤ (1 + M) ‖F'‖` when `‖J‖ ≤ M`, since `|a|, |b| ≤ λ`. -/
-private theorem norm_scaledEndError_le (ω : SymplecticForm V) (q : Puncture)
+/-- **The scaled end error is controlled by the end error.**
+`‖λ⁻¹ (a F' + b J F')‖ ≤ (1 + M) ‖F'‖` when `‖J‖ ≤ M`, since `|a|, |b| ≤ λ`. -/
+theorem norm_scaledEndError_le (ω : SymplecticForm V) (q : Puncture)
     (Je : ℝ → V → V →L[ℝ] V) (He : ℝ → V → ℝ) (W : ℝ × ℝ → V) {ζ : ℝ × ℝ} {M : ℝ}
     (hM : ‖Je ζ.2 (W ζ)‖ ≤ M) :
     ‖scaledEndError ω q Je He W ζ‖ ≤
@@ -192,9 +208,9 @@ private theorem norm_scaledEndError_le (ω : SymplecticForm V) (q : Puncture)
             (norm_nonneg _) hsc.le)
     _ = _ := by ring
 
-/-- `λ⁻¹ (a F' + b J F')` is continuous on an open set where the map `W` is `C¹`, for a
-continuous family `J_e` and a `C¹` Hamiltonian `H_e`. -/
-private theorem continuousOn_scaledEndError (ω : SymplecticForm V) (q : Puncture)
+/-- The scaled end error `λ⁻¹ (a F' + b J F')` is continuous on an open set where the map `W` is
+`C¹`, for a continuous family `J_e` and a `C¹` Hamiltonian `H_e`. -/
+theorem continuousOn_scaledEndError (ω : SymplecticForm V) (q : Puncture)
     {Je : ℝ → V → V →L[ℝ] V} (hJe : Continuous (uncurry Je)) {He : ℝ → V → ℝ}
     (hHe : ContDiff ℝ 1 (uncurry He)) {W : ℝ × ℝ → V} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
     (hW : ContDiffOn ℝ 1 W U) :
@@ -220,47 +236,11 @@ private theorem continuousOn_scaledEndError (ω : SymplecticForm V) (q : Punctur
     (positiveEndChartScale_pos q ζ).ne').smul ((hab.fst.continuousOn.smul hFc).add
       (hab.snd.continuousOn.smul (hJW.clm_apply hFc)))
 
-/-- **Reading a neck function back on `S`.** Let `Φ` be continuous on the neck
-`N = [R - 1, R + 1] × [0, 1]` of the strip and bounded there by `c`. If a function `g` on `S` is
-`λ⁻¹ 1_N Φ` read in the band coordinates of the end `q`, then `g` lies in `L²(S)` with
-`‖g‖_{L²(S)} ≤ 2 c`. -/
-private theorem memLp_and_eLpNorm_le_of_eq_inv_smul_indicator (q : Puncture) {Φ : ℝ × ℝ → V}
-    {R c : ℝ} (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1))
-    (hc : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ‖Φ ζ‖ ≤ c) {g : ℝ × ℝ → V}
-    (hg : ∀ z ∈ thricePuncturedSphereReal, g z = (positiveEndChartScale q (endBandCoord q z))⁻¹ •
-      (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord q z)) :
-    MemLp g 2 (volume.restrict thricePuncturedSphereReal) ∧
-      (eLpNorm g 2 (volume.restrict thricePuncturedSphereReal)).toReal ≤ 2 * c := by
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hc0 : 0 ≤ c :=
-    (norm_nonneg _).trans (hc (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
-  have hGm : AEStronglyMeasurable (N.indicator Φ) StripSobolev.stripMeasure :=
-    (aestronglyMeasurable_indicator_iff hN).2 (hΦ.aestronglyMeasurable hN)
-  have hGc (ζ : ℝ × ℝ) : ‖N.indicator Φ ζ‖ ≤ c := by
-    rw [norm_indicator_eq_indicator_norm]
-    exact indicator_le' hc (fun _ _ ↦ hc0) ζ
-  have hG : MemLp (N.indicator Φ) 2 StripSobolev.stripMeasure :=
-    StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero hGm (R := |R| + 1) (fun ζ _ ↦ hGc ζ)
-      (fun ζ hζ ↦ indicator_of_notMem (fun h ↦ (not_lt.2 (abs_le.2
-        ⟨by linarith [h.1.1, neg_abs_le R], by linarith [h.1.2, le_abs_self R]⟩)) hζ) Φ) 2
-  -- The neck has area `2`.
-  have hGn : eLpNorm (N.indicator Φ) 2 StripSobolev.stripMeasure ≤ 2 * ENNReal.ofReal c :=
-    StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window one_le_two hGm
-      (.of_forall fun _ hζ ↦ indicator_of_notMem hζ _) (.of_forall hGc)
-  have hgG : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
-      (positiveEndChartScale q (endBandCoord q z))⁻¹ • N.indicator Φ (endBandCoord q z) :=
-    ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet hg
-  refine ⟨(memLp_congr_ae hgG).2 (memLp_inv_smul_comp_endBandCoord q hG), ?_⟩
-  rw [eLpNorm_congr_ae hgG, eLpNorm_inv_smul_comp_endBandCoord q hGm]
-  refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hGn.trans_eq ?_)
-  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-
 /-- **The structures along the neck are bounded.** If `u ∘ φ'_q` converges to the orbit `x`
 exponentially as `s → ∞` and `v` as `s → -∞`, uniformly in `t ∈ [0, 1]`, then for every large `R`
 the pre-glued pair of pants read in the end chart stays within `1` of `x` on the neck
 `[R - 1, R + 1] × [0, 1]`, where a continuous family `J_e` is bounded. -/
-private theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
+theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
     (hJe : Continuous (uncurry Je)) {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
     {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
@@ -339,7 +319,8 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R) z =
         scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
           (positiveEndHamiltonian H q) (preglueEnd q x u v R ∘ positiveEndChart q) ζ := by
-    have h := positiveEndChartScale_smul_floerOperator_eq_of_le ω hH hHs hJeq hK hζ hwd
+    have h := positiveEndChartScale_smul_eq_scaledEndError ω q
+      (floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ hwd)
     rwa [hφ] at h
   by_cases hζN : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
   · rw [indicator_of_mem hζN, ← hΦ (by linarith [hζN.1.1]), smul_smul,
@@ -442,15 +423,16 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le (ω : Sy
       (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
     rw [sub_add_cancel]
     exact hU ζ hζ
-  obtain ⟨h₁, h₂⟩ := memLp_and_eLpNorm_le_of_eq_inv_smul_indicator q
+  obtain ⟨h₁, h₂⟩ := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q
     ((continuousOn_scaledEndError ω q hJe (hH'.of_le (by norm_num))
       (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
         (by linarith [hζ.1.1, le_max_right R₁ 2] : (0 : ℝ) < ζ.1))
     (fun ζ hζ ↦ (norm_scaledEndError_le ω q Je' _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans
       (mul_le_mul_of_nonneg_left (hR ζ ⟨by simp only [mem_Ioi]; linarith [hζ.1.1], hζ.2⟩)
         (by positivity)))
-    fun z hz ↦ floerOperator_preglueEnd_eq_inv_smul_indicator ω hH hHs hJeq hK hx₁ hxp hu huF
-      hv hvp hvF hRT hz
+    (ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
+      floerOperator_preglueEnd_eq_inv_smul_indicator ω hH hHs hJeq hK hx₁ hxp hu huF hv hvp hvF
+        hRT hz)
   exact ⟨h₁, h₂.trans_eq (by ring)⟩
 
 end TauCeti.SymplecticForm

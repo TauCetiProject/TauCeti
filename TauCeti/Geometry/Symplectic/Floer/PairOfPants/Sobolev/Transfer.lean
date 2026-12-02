@@ -310,6 +310,40 @@ theorem positiveEndChartLp_ae_eq_smul (q : Puncture) {β : ℝ × ℝ → ℝ}
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
   rw [h₁, h₂, h₃, hφ, smul_comm, inv_smul_smul₀ (positiveEndChartScale_pos q _).ne']
 
+/-- **Reading a neck function back on `S`.** Let `Φ` be continuous on the neck
+`N = [R - 1, R + 1] × [0, 1]` of the strip and bounded there by `c`. If a function `g` on `S` is
+almost everywhere `λ⁻¹ 1_N Φ` read in the band coordinates of the end `q`, then `g` lies in `L²(S)`
+with `‖g‖_{L²(S)} ≤ 2 c`. -/
+theorem memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator (q : Puncture) {Φ : ℝ × ℝ → W}
+    {R c : ℝ} (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1))
+    (hc : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ‖Φ ζ‖ ≤ c) {g : ℝ × ℝ → W}
+    (hg : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
+      (positiveEndChartScale q (endBandCoord q z))⁻¹ •
+        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord q z)) :
+    MemLp g 2 (volume.restrict thricePuncturedSphereReal) ∧
+      (eLpNorm g 2 (volume.restrict thricePuncturedSphereReal)).toReal ≤ 2 * c := by
+  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
+  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
+  have hc0 : 0 ≤ c :=
+    (norm_nonneg _).trans (hc (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
+  have hGm : AEStronglyMeasurable (N.indicator Φ) StripSobolev.stripMeasure :=
+    (aestronglyMeasurable_indicator_iff hN).2 (hΦ.aestronglyMeasurable hN)
+  have hGc (ζ : ℝ × ℝ) : ‖N.indicator Φ ζ‖ ≤ c := by
+    rw [norm_indicator_eq_indicator_norm]
+    exact indicator_le' hc (fun _ _ ↦ hc0) ζ
+  have hG : MemLp (N.indicator Φ) 2 StripSobolev.stripMeasure :=
+    StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero hGm (R := |R| + 1) (fun ζ _ ↦ hGc ζ)
+      (fun ζ hζ ↦ indicator_of_notMem (fun h ↦ (not_lt.2 (abs_le.2
+        ⟨by linarith [h.1.1, neg_abs_le R], by linarith [h.1.2, le_abs_self R]⟩)) hζ) Φ) 2
+  -- The neck has area `2`.
+  have hGn : eLpNorm (N.indicator Φ) 2 StripSobolev.stripMeasure ≤ 2 * ENNReal.ofReal c :=
+    StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window one_le_two hGm
+      (.of_forall fun _ hζ ↦ indicator_of_notMem hζ _) (.of_forall hGc)
+  refine ⟨(memLp_congr_ae hg).2 (memLp_inv_smul_comp_endBandCoord q hG), ?_⟩
+  rw [eLpNorm_congr_ae hg, eLpNorm_inv_smul_comp_endBandCoord q hGm]
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hGn.trans_eq ?_)
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+
 end Lp
 
 /-! ### Jets read along an end chart -/
