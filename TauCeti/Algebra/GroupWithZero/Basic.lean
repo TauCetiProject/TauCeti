@@ -30,6 +30,8 @@ a group with zero, integer powers of an `n`-th root of unity depend only on the 
   `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
+* `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
+  with equal `n`-th and `(n + 1)`-st powers are equal.
 -/
 
 public section
@@ -89,5 +91,16 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · exact mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
+
+/-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
+powers are equal. For example, two ring maps to a field agree on an element once they agree on two
+consecutive powers of it. -/
+theorem eq_of_pow_eq_of_pow_succ_eq {M : Type*} [MonoidWithZero M] [IsLeftCancelMulZero M]
+    {u v : M} {n : ℕ} (h : u ^ n = v ^ n) (h' : u ^ (n + 1) = v ^ (n + 1)) : u = v := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · rw [zero_pow n.succ_ne_zero, eq_comm, pow_eq_zero_iff n.succ_ne_zero] at h'
+    exact h'.symm
+  · rw [pow_succ, pow_succ, h] at h'
+    exact mul_left_cancel₀ (h ▸ pow_ne_zero n hu) h'
 
 end TauCeti
