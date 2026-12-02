@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Logic.Function.BijectiveUpTo
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Exact.Pi
 
 /-!
 # Long exact sequences of additive groups, rotation, and the four and five lemmas
@@ -268,21 +269,14 @@ theorem bijective_succ_family {ι : Type*} {L' : ι → LongExactSeq.{v}} {n : �
     {c : ∀ i, ∀ n, L.C n →+ (L' i).C n} (hom : ∀ i, Hom L (L' i) (a i) (b i) (c i))
     (hb : Surjective (fun x i ↦ b i n x)) (hc : Bijective (fun x i ↦ c i n x))
     (hδ : Surjective (L.δ n)) (hδ' : ∀ i, Surjective ((L' i).δ n)) :
-    Bijective (fun x i ↦ a i (n + 1) x) := by
-  have hexact : Exact (AddMonoidHom.piMap fun i ↦ (L' i).g n)
-      (AddMonoidHom.piMap fun i ↦ (L' i).δ n) := fun y ↦ by
-    refine ⟨fun hy ↦ ?_, ?_⟩
-    · choose v hv using fun i ↦ ((L' i).exact_g_delta n (y i)).mp (congrFun hy i)
-      exact ⟨v, funext hv⟩
-    · rintro ⟨v, rfl⟩
-      exact funext fun i ↦ ((L' i).exact_g_delta n).apply_apply_eq_zero (v i)
-  exact AddMonoidHom.bijective_of_surjective_of_bijective_of_right_exact (L.g n) (L.δ n)
+    Bijective (fun x i ↦ a i (n + 1) x) :=
+  AddMonoidHom.bijective_of_surjective_of_bijective_of_right_exact (L.g n) (L.δ n)
     (AddMonoidHom.piMap fun i ↦ (L' i).g n) (AddMonoidHom.piMap fun i ↦ (L' i).δ n)
     (AddMonoidHom.pi fun i ↦ b i n) (AddMonoidHom.pi fun i ↦ c i n)
     (AddMonoidHom.pi fun i ↦ a i (n + 1))
     (AddMonoidHom.ext fun x ↦ funext fun i ↦ ((hom i).comm_g n x).symm)
     (AddMonoidHom.ext fun x ↦ funext fun i ↦ ((hom i).comm_delta n x).symm)
-    (L.exact_g_delta n) hexact hb hc hδ (Surjective.piMap hδ')
+    (L.exact_g_delta n) (Exact.piMap fun i ↦ (L' i).exact_g_delta n) hb hc hδ (Surjective.piMap hδ')
 
 end Hom
 
