@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Ring.Action.Submonoid
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.OfQuotient
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.Algebra.MulAction
@@ -38,12 +39,16 @@ cohomology.
 When every point stabilizer is compact and open, every orbit of every point stabilizer is finite
 (`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`): it is the quotient of a compact group
 by an open subgroup. More generally, whenever the stabilizer of a single point `x` is open in a
-topological group `G`, the orbit map `g ↦ g • x` is locally constant
+group `G` with separately continuous multiplication, the orbit map `g ↦ g • x` is locally constant
 (`TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer`, adapted from `New.isLocallyConstant_smul`
 in `src/Lib/ClassField/Places/ProfiniteGalois.lean` of grh-lean, Apache 2.0, Copyright 2026
 Anthropic, PBC) and every point-predicate locus `{g | P (g • x)}` is closed
 (`TauCeti.isClosed_setOf_smul_of_isOpen_stabilizer`, adapted from `New.isClosed_setOf_smul` in
-the same file).
+the same file). Consequently a map between such groups that is compatible with an injective map
+of the underlying sets is continuous when the target is compact and acts faithfully
+(`TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer`, adapted from
+`New.continuous_of_equivariant_emb` in the same file). Fixing subgroups of sets of points with
+closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stabilizer`).
 
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
@@ -119,22 +124,58 @@ end SubgroupEquivariant
 
 section OpenStabilizer
 
-/-- If the stabilizer of `x` in a topological group `G` is open, then the orbit map `g ↦ g • x` is
-locally constant. -/
-theorem isLocallyConstant_smul_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [MulAction G X] {x : X}
+variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
+
+/-- If the stabilizer of `x` in a group `G` with separately continuous multiplication is open, then
+the orbit map `g ↦ g • x` is locally constant: it is constant on the open coset `g * Stab(x)`. -/
+theorem isLocallyConstant_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G] {x : X}
     (h : IsOpen (MulAction.stabilizer G x : Set G)) :
     IsLocallyConstant fun g : G ↦ g • x := by
-  have : DiscreteTopology (G ⧸ MulAction.stabilizer G x) := QuotientGroup.discreteTopology h
-  exact .of_discrete (MulAction.ofQuotientStabilizer G x)
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_
+  filter_upwards [(isOpenMap_mul_left g _ h).mem_nhds ⟨1, one_mem _, mul_one g⟩]
+  rintro _ ⟨s, hs, rfl⟩
+  rw [mul_smul, MulAction.mem_stabilizer_iff.1 hs]
 
-/-- If the stabilizer of `x` in a topological group `G` is open, then for every predicate
-`P : X → Prop` the locus `{g : G | P (g • x)}` is closed. -/
-theorem isClosed_setOf_smul_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [MulAction G X] {x : X}
+/-- If the stabilizer of `x` in a group `G` with separately continuous multiplication is open, then
+for every predicate `P : X → Prop` the locus `{g : G | P (g • x)}` is closed. -/
+theorem isClosed_setOf_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G] {x : X}
     (h : IsOpen (MulAction.stabilizer G x : Set G)) (P : X → Prop) :
     IsClosed {g : G | P (g • x)} :=
   isOpen_compl_iff.mp (isLocallyConstant_smul_of_isOpen_stabilizer h {y : X | ¬P y})
+
+/-- The fixing subgroup of a set `S` is closed when the stabilizer of every point of `S` is
+closed. -/
+theorem isClosed_fixingSubgroup_of_isClosed_stabilizer {S : Set X}
+    (h : ∀ x ∈ S, IsClosed (MulAction.stabilizer G x : Set G)) :
+    IsClosed (fixingSubgroup G S : Set G) := by
+  have h_eq : (fixingSubgroup G S : Set G) = ⋂ x ∈ S, (MulAction.stabilizer G x : Set G) := by
+    ext g
+    simp [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
+  rw [h_eq]
+  exact isClosed_biInter h
+
+/-- Let a compact group `G` act faithfully on `X` with open point stabilizers, and let a group `G'`
+act on `Y`. A map `φ : G' → G` compatible with an injective map `j : X → Y`, in the sense
+`j (φ g • x) = g • j x`, is continuous as soon as the stabilizers in `G'` of the points `j x` are
+open. Both groups only need separately continuous multiplication. -/
+theorem continuous_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G]
+    [CompactSpace G] [FaithfulSMul G X] {G' Y : Type*} [Group G'] [TopologicalSpace G']
+    [SeparatelyContinuousMul G'] [MulAction G' Y]
+    (h_open : ∀ x : X, IsOpen (MulAction.stabilizer G x : Set G)) {j : X → Y}
+    (hj : Function.Injective j) (h_open' : ∀ x : X, IsOpen (MulAction.stabilizer G' (j x) : Set G'))
+    {φ : G' → G} (hφ : ∀ (g : G') (x : X), j (φ g • x) = g • j x) :
+    Continuous φ := by
+  -- With `X` discrete, `g ↦ (g • ·)` is a closed embedding of `G` into `X → X`.
+  let _ : TopologicalSpace X := ⊥
+  have : DiscreteTopology X := ⟨rfl⟩
+  have h_emb : Topology.IsClosedEmbedding fun (g : G) (x : X) ↦ g • x :=
+    Continuous.isClosedEmbedding (continuous_pi fun x ↦
+      (isLocallyConstant_smul_of_isOpen_stabilizer (h_open x)).continuous)
+      fun _ _ h_eq ↦ FaithfulSMul.eq_of_smul_eq_smul (congrFun h_eq)
+  refine h_emb.continuous_iff.mpr (continuous_pi fun x ↦ IsLocallyConstant.continuous ?_)
+  have h_const : IsLocallyConstant fun g : G' ↦ j (φ g • x) := by
+    simpa only [hφ] using isLocallyConstant_smul_of_isOpen_stabilizer (h_open' x)
+  exact h_const.desc _ j hj
 
 end OpenStabilizer
 
