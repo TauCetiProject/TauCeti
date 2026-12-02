@@ -152,11 +152,9 @@ theorem dual_ker_eq_zpowers [CommGroup A] [Finite A]
 
 /-- The order of the restriction of a character to a subgroup `H` is the index of
 `ψ.ker ⊓ H` in `H`. -/
-theorem orderOf_comp_subtype_eq_relIndex [CommGroup A] [Finite A]
-    [HasEnoughRootsOfUnity R (Monoid.exponent A)] (ψ : A →* Rˣ) (H : Subgroup A) :
+theorem orderOf_comp_subtype_eq_relIndex [CommGroup A] (ψ : A →* Rˣ) (H : Subgroup A)
+    [Finite H] [HasEnoughRootsOfUnity R (Monoid.exponent H)] :
     orderOf (ψ.comp H.subtype) = ψ.ker.relIndex H := by
-  have : HasEnoughRootsOfUnity R (Monoid.exponent H) :=
-    HasEnoughRootsOfUnity.of_dvd R (Monoid.exponent_submonoid_dvd H.toSubmonoid)
   calc
     orderOf (ψ.comp H.subtype) = Nat.card (Subgroup.zpowers (ψ.comp H.subtype)) :=
       (Nat.card_zpowers _).symm
@@ -164,7 +162,7 @@ theorem orderOf_comp_subtype_eq_relIndex [CommGroup A] [Finite A]
       rw [← dual_ker_eq_zpowers, CommGroup.card_subgroupOrderIsoSubgroupMonoidHom,
         Subgroup.index_eq_card]
     _ = ψ.ker.relIndex H := by
-      rw [← comap_ker, Subgroup.relIndex, Subgroup.subgroupOf]
+      rw [← comap_ker, Subgroup.comap_subtype, Subgroup.relIndex]
 
 /-- If restriction to `H` preserves the order of `ψ`, its powers give all characters of
 `H / ker(ψ|_H)` without repetition. -/
