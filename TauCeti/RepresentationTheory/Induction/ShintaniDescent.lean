@@ -50,9 +50,10 @@ is assumed injective on the coefficients (`HasUniqueDiv`).
 
 * T. Shintani, *Two remarks on irreducible characters of finite general linear groups*,
   J. Math. Soc. Japan 28 (1976), 396–414.
-* The statement and the route of the proof follow `New.DescendsOnCoset.induce` and
-  `New.DescendsTo.induceClassFn_parabolic` in `src/Lib/LocalGL/Shintani/CosetRootChoice.lean`
-  and `src/Lib/LocalGL/Shintani/CosetDescent.lean` of https://github.com/lsernau/grh-lean at
+* The statement and the route of the proof follow `New.DescendsOnCoset.induce`,
+  `New.IsRootChoice.descendsOnCoset_comp` and `New.DescendsTo.induceClassFn_parabolic`
+  in `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` and
+  `src/Lib/LocalGL/Shintani/CosetDescent.lean` of https://github.com/lsernau/grh-lean at
   commit 72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -254,10 +255,9 @@ theorem descendsOnCoset_indClassFun [Finite N] [Finite Q] [HasUniqueDiv k]
     Nat.card_pos.ne'
   rw [natCard_eq_natCard_mul_natCard_of_forall_mem_iff hP, Nat.card_eq_fintype_card (α := Q)] at h₁
   generalize Nat.card (B.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom)) = s at hs h₂ h₃
-  refine nsmul_right_injective
+  exact nsmul_right_injective
     (Nat.mul_ne_zero hs (Nat.mul_ne_zero Nat.card_pos.ne' Fintype.card_ne_zero) :
-      s * (Nat.card B * Fintype.card Q) ≠ 0) ?_
-  beta_reduce
+      s * (Nat.card B * Fintype.card Q) ≠ 0) <|
   calc (s * (Nat.card B * Fintype.card Q)) • P.indClassFun Ψ r
       = s • Fintype.card Q • ∑ n : N, Function.indTerm Ψ r (SemidirectProduct.inl n) := by
         rw [mul_nsmul', h₁]

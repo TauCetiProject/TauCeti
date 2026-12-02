@@ -74,6 +74,10 @@ invariant under conjugation by `GL_n(k')` and class functions on `GL_n(k₀)`.
   `New.IsRootChoice.index_mul_finMean_eq_classInner` in
   `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207.
+* The descent predicate and its characterisation through the roots follow `New.DescendsOnCoset`
+  and `New.IsRootChoice.descendsOnCoset_comp` in `src/Lib/LocalGL/Shintani/CosetRootChoice.lean`
+  and `src/Lib/LocalGL/Shintani/CosetDescent.lean` of https://github.com/lsernau/grh-lean at
+  commit 72fead102f663d5c7a407964a13dc0cf9d977207.
 -/
 
 public section
@@ -107,6 +111,14 @@ def DescendsOnCoset {α : Type*} (φ : Q →* MulAut N) (σ : Q) (Ψ : N ⋊[φ]
     (X : TauCeti.fixedSubgroup (φ σ).toMonoidHom → α) : Prop :=
   ∀ (g : N ⋊[φ] Q) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom), g.right = σ →
     g ^ orderOf σ = SemidirectProduct.inl (γ : N) → Ψ g = X γ
+
+/-- Unfolding `MonoidHom.DescendsOnCoset`: `Ψ` descends to `X` over the coset of `σ` if and only if
+`Ψ g = X γ` for every `g` over `σ` and every `γ : N^σ` with `g ^ orderOf σ = inl γ`. -/
+theorem descendsOnCoset_iff_forall {α : Type*} {φ : Q →* MulAut N} {σ : Q}
+    {Ψ : N ⋊[φ] Q → α} {X : TauCeti.fixedSubgroup (φ σ).toMonoidHom → α} :
+    φ.DescendsOnCoset σ Ψ X ↔ ∀ (g : N ⋊[φ] Q) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom),
+      g.right = σ → g ^ orderOf σ = SemidirectProduct.inl (γ : N) → Ψ g = X γ :=
+  Iff.rfl
 
 namespace IsTwistedRoot
 
@@ -243,15 +255,11 @@ theorem card_smul_sum_eq (h : φ.IsTwistedRoot σ ρ) {M : Type*} [AddCommMonoid
   set P : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom → N := fun t ↦ t.1 * ρ t.2 * (φ σ t.1)⁻¹
   have himage : univ.image P = univ := by
     have h' := h.image_twist_eq ⊤ (fun _ _ ↦ Subgroup.mem_top _) fun _ _ ↦ Subgroup.mem_top _
-    simp only [Subgroup.mem_top, filter_true] at h'
-    -- `univ ×ˢ univ = univ` holds by `rfl` (`Finset.univ_product_univ`)
-    exact h'
+    simpa only [Subgroup.mem_top, filter_true, univ_product_univ] using h'
   have hfib (x₀ : N) (γ₀ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) :
       #{t | P t = P (x₀, γ₀)} = Fintype.card (TauCeti.fixedSubgroup (φ σ).toMonoidHom) := by
     have h' := h.card_filter_twist_eq ⊤ (Subgroup.mem_top x₀) (Subgroup.mem_top (γ₀ : N))
-    simp only [Subgroup.mem_top, filter_true, card_univ] at h'
-    -- `univ ×ˢ univ = univ` holds by `rfl` (`Finset.univ_product_univ`)
-    exact h'
+    simpa only [Subgroup.mem_top, filter_true, card_univ, univ_product_univ] using h'
   calc Fintype.card (TauCeti.fixedSubgroup (φ σ).toMonoidHom) • ∑ a, f a
       = ∑ b ∈ univ.image P, #{t | P t = b} • f b := by
         rw [himage, ← sum_nsmul]
