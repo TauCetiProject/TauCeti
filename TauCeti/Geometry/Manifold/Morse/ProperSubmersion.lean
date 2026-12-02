@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
+public import TauCeti.Dynamics.Flow.TimeSlice
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
@@ -27,7 +28,7 @@ them into a global one (`exists_contMDiffSection_forall_mem_convex_of_local`); `
 since `h` is proper. Along `X` the function `h` changes at unit rate, so `X` is complete because
 `h` is proper (`TauCeti.isCompleteVectorField_of_isProperMap_of_abs_mvfderiv_le`), and its flow
 `φ` satisfies `h (φ t x) = h x - t`. The homeomorphism is `x ↦ (φ (h x - c) x, h x)`, with inverse
-`(y, t) ↦ φ (c - t) y`.
+`(y, t) ↦ φ (c - t) y`, using `Flow.timeSliceHomeomorph` for the reversed flow.
 
 ## Main results
 
@@ -76,28 +77,14 @@ private theorem exists_homeomorph_prod_of_isProperMap_model {M : Type*} [Topolog
   have hφ : ∀ t x, h (φ t x) = h x - t := fun t x ↦
     apply_globalFlow_eq_sub_of_forall_mem hX1 hcomplete (U := univ)
       (fun y _ ↦ hX y) (fun _ _ ↦ mem_univ _)
-  have hcancel (a b : ℝ) (x : M) : φ (a - b) (φ (b - a) x) = x := by
-    rw [← Flow.map_add, sub_add_sub_cancel, sub_self, Flow.map_zero_apply]
-  have hφc : ∀ x, h (φ (h x - c) x) = c := fun x ↦ by rw [hφ]; ring
-  refine ⟨{ toFun x := (⟨φ (h x - c) x, hφc x⟩, h x)
-            invFun p := φ (c - p.2) p.1
-            left_inv x := hcancel c (h x) x
-            right_inv := ?_
-            continuous_toFun := ?_
-            continuous_invFun := ?_ }, fun x ↦ rfl, fun x hx ↦ ?_⟩
-  · rintro ⟨⟨y, hy⟩, t⟩
-    have hyc : h y = c := mem_singleton_iff.mp (mem_preimage.mp hy)
-    have hty : h (φ (c - t) y) = t := by rw [hφ, hyc]; ring
-    simp only [hty]
-    refine Prod.ext (Subtype.ext ?_) rfl
-    exact hcancel t c y
-  · exact ((φ.continuous (hh.continuous.sub continuous_const) continuous_id).subtype_mk _).prodMk
-      hh.continuous
-  · exact φ.continuous (continuous_const.sub continuous_snd)
-      (continuous_subtypeVal.comp continuous_fst)
-  · -- The anonymous homeomorphism has no named application lemma; reduce its first coordinate.
-    change φ (h x - c) x = x
-    rw [hx, sub_self, Flow.map_zero_apply]
+  let e := φ.reverse.timeSliceHomeomorph (fun x ↦ h x - c)
+    (hh.continuous.sub continuous_const) (fun t x ↦ by rw [Flow.reverse_apply, hφ]; ring)
+  refine ⟨e.trans (((Homeomorph.addRight c).prodCongr
+    ((Homeomorph.refl M).subtype (fun _ ↦ by simp [sub_eq_zero]))).trans (Homeomorph.prodComm _ _)),
+    fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · simp [e, Homeomorph.trans_apply, Homeomorph.coe_prodCongr]
+  · simp [e, Homeomorph.trans_apply, Homeomorph.coe_prodCongr, Flow.reverse_apply,
+      Homeomorph.subtype_apply_coe, hx]
 
 variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
@@ -125,11 +112,11 @@ theorem exists_homeomorph_prod_of_isProperMap {h : M → ℝ} (hh : ContMDiff I 
   obtain ⟨e', he', he'c⟩ := exists_homeomorph_prod_of_isProperMap_model hh' hp' hreg' c
   refine ⟨e₀.trans (e'.trans ((e₀.symm.subtype (p := (· ∈ h' ⁻¹' {c})) (q := (· ∈ h ⁻¹' {c}))
     (fun _ ↦ Iff.rfl)).prodCongr (Homeomorph.refl ℝ))), fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · -- Reduce the product transport to its real coordinate; there is no projection lemma for it.
-    change (e' (e₀ x)).2 = h x
+  · simp only [Homeomorph.trans_apply, Homeomorph.coe_prodCongr, Prod.map_snd,
+      Homeomorph.refl_apply, id_eq]
     rw [he', hh'_def, comp_apply, Homeomorph.symm_apply_apply]
-  · -- Reduce the subtype transport to its underlying map; it has no application-coercion lemma.
-    change e₀.symm ((e' (e₀ x)).1 : M') = x
+  · simp only [Homeomorph.trans_apply, Homeomorph.coe_prodCongr, Prod.map_fst,
+      Homeomorph.subtype_apply_coe]
     rw [he'c _ (by rw [hh'_def, comp_apply, Homeomorph.symm_apply_apply, hx]),
       Homeomorph.symm_apply_apply]
 
