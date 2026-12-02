@@ -10,9 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFTC
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -38,8 +37,8 @@ treated here.
 ## Proof route
 
 Mallows' proof. With `H x = ∫₀ˣ |g'|`, `|g| ≤ H` on `[0, a]`
-(`AbsolutelyContinuousOnInterval.abs_sub_le_integral_abs_deriv`), so
-`∫₀^a |g g'| ≤ ∫₀^a H |g'| = H(a)² / 2` (`intervalIntegral.integral_primitive_mul_self`), and
+(`AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_sub`), so
+`∫₀^a |g g'| ≤ ∫₀^a H |g'| = H(a)² / 2` (`IntervalIntegrable.integral_mul_pow_integral`), and
 `H(a)² ≤ a ∫₀^a g'²` by the Cauchy–Schwarz inequality (`MeasureTheory.sq_lintegral_le`).
 Opial's inequality applies the one-endpoint form on `[0, h / 2]` to `f` and to `y ↦ f (h - y)`,
 which is absolutely continuous (`AbsolutelyContinuousOnInterval.comp_affine`); the reflection
@@ -70,13 +69,18 @@ private theorem opial_half_of_pos {g : ℝ → ℝ} {a : ℝ} (ha : 0 < a)
     hg.intervalIntegrable_deriv.abs
   have hgH : ∀ x ∈ Icc 0 a, |g x| ≤ ∫ t in 0..x, |deriv g t| := fun x hx ↦ by
     have h := (hg.mono (uIcc_subset_uIcc left_mem_uIcc (by rw [uIcc_of_le ha.le]; exact hx))
-      ).abs_sub_le_integral_abs_deriv hx.1
-    rwa [hg0, sub_zero] at h
-  have hHH := intervalIntegral.integral_primitive_mul_self hint
-  have hHac : AbsolutelyContinuousOnInterval (fun x ↦ ∫ t in 0..x, |deriv g t|) 0 a :=
-    hint.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
+      ).norm_sub_le_integral_norm_deriv_sub (γ := fun _ ↦ 0)
+      (LipschitzWith.const (0 : ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval hg0
+      ⟨hx.1, le_rfl⟩
+    simpa only [Real.norm_eq_abs, deriv_const', sub_zero] using h
+  have hHH : ∫ x in 0..a, (∫ t in 0..x, |deriv g t|) * |deriv g x| =
+      (∫ t in 0..a, |deriv g t|) ^ 2 / 2 := by
+    have h := hint.integral_mul_pow_integral 1
+    norm_num only [pow_one] at h
+    simp_rw [mul_comm _ |deriv g _|, h]
   have hHi : IntervalIntegrable (fun x ↦ (∫ t in 0..x, |deriv g t|) * |deriv g x|) volume 0 a :=
-    hint.continuousOn_mul hHac.continuousOn
+    hint.continuousOn_mul (hint.absolutelyContinuousOnInterval_intervalIntegral
+      left_mem_uIcc).continuousOn
   -- `H(a) = ∫⁻ ‖g'‖` and Cauchy–Schwarz.
   have hHa : ENNReal.ofReal (∫ t in 0..a, |deriv g t|) = ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ := by
     rw [intervalIntegral.integral_of_le ha.le, ofReal_integral_eq_lintegral_ofReal
