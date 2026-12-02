@@ -13,6 +13,9 @@ public import Mathlib.Analysis.Subadditive
 A lower bound of exponential rate `r` at arbitrarily large indices gives the same rate,
 with no prefactor, at every index. This is a consequence of the limit and infimum
 properties of the roots in Fekete's lemma.
+
+This bound generalizes `New.pow_le_of_submultiplicative` in
+[lsernau/grh-lean, `OneCurve.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Sharpness/OneCurve.lean#L80-L86).
 -/
 
 public section
