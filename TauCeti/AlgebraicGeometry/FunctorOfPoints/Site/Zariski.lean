@@ -20,16 +20,16 @@ principal localizations `A → A[1/fᵢ]` whose denominators generate the unit i
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.principalLocalizationMap`: the localization arrow `A ⟶ A[1/f]`, with the
-  induced maps `TauCeti.CommAlgCat.awayLift`, `TauCeti.CommAlgCat.awayMap`,
-  `TauCeti.CommAlgCat.awayToAwayRight` and `TauCeti.CommAlgCat.awayToAwayLeft`.
+* `CommAlgCat.principalLocalizationMap`: the localization arrow `A ⟶ A[1/f]`, with the
+  induced maps `CommAlgCat.awayLift`, `CommAlgCat.awayMap`, `CommAlgCat.awayToAwayRight` and
+  `CommAlgCat.awayToAwayLeft`, and the presieve `CommAlgCat.principalLocalizationPresieve`.
 * `TauCeti.CommAlgCat.zariskiPrecoverage`: the finite principal-localization families.
 * `TauCeti.CommAlgCat.zariskiTopology`: the Grothendieck topology they generate.
-* `TauCeti.CommAlgCat.zariskiCoverage`: the families form a coverage, since a family base changes
-  along `A ⟶ B` to the family of `B` localized at the images of the denominators
-  (`TauCeti.CommAlgCat.principalLocalizationMap_comp_awayMap`).
+* `TauCeti.CommAlgCat.zariskiCoverage`: the families form a coverage, since the pullback of a
+  family along `A ⟶ B` is refined by the family of `B` localized at the images of the
+  denominators (`CommAlgCat.principalLocalizationMap_comp_awayMap`).
 * `TauCeti.CommAlgCat.exists_principalLocalizationMap_comp_eq`: localizing each member of a
-  family again is refined by a single family, with denominators `fᵢ` times numerators.
+  family again is refined by a single family.
 * `TauCeti.CommAlgCat.mem_zariskiTopology_iff`: a sieve covers iff it contains a
   principal-localization family (`TauCeti.CommAlgCat.generate_away_mem_zariskiTopology`,
   `TauCeti.CommAlgCat.exists_away_of_mem_zariskiTopology`).
@@ -41,15 +41,13 @@ principal localizations `A → A[1/fᵢ]` whose denominators generate the unit i
   factors.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Opposite
 
 universe u
 
-namespace TauCeti.CommAlgCat
-
-open _root_.CommAlgCat
+namespace CommAlgCat
 
 variable {R : Type u} [CommRing R]
 
@@ -63,7 +61,7 @@ noncomputable def principalLocalizationMap (A : CommAlgCat.{u} R) (f : A) :
 /-- The principal localization map acts as the algebra map to the localization. -/
 @[simp]
 theorem principalLocalizationMap_apply (A : CommAlgCat.{u} R) (f a : A) :
-    principalLocalizationMap A f a = algebraMap A (Localization.Away f) a := rfl
+    principalLocalizationMap A f a = algebraMap A (Localization.Away f) a := (rfl)
 
 /-- Two maps out of a principal localization agree if they agree on `A`. -/
 theorem away_hom_ext {A B : CommAlgCat.{u} R} {f : A} {g₁ g₂ : of R (Localization.Away f) ⟶ B}
@@ -92,15 +90,24 @@ theorem awayLift_algebraMap {A B : CommAlgCat.{u} R} (f : A) (g : A ⟶ B) (hg :
 /-- The map `A[1/f] ⟶ B[1/φ f]` induced by an algebra map `φ : A ⟶ B`. -/
 noncomputable def awayMap {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f : A) :
     of R (Localization.Away f) ⟶ of R (Localization.Away (φ f)) :=
-  awayLift f (φ ≫ principalLocalizationMap B (φ f))
-    (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (φ f)) (φ f))
+  ofHom (IsLocalization.Away.mapₐ (Localization.Away f) (Localization.Away (φ f)) φ.hom f)
 
-/-- Base change of a principal localization along `φ : A ⟶ B` is the principal localization of
-`B` at the image of the denominator. -/
+/-- `awayMap φ f` acts as `φ` on elements of `A`. -/
+@[simp]
+theorem awayMap_algebraMap {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f a : A) :
+    awayMap φ f (algebraMap A (Localization.Away f) a) =
+      algebraMap B (Localization.Away (φ f)) (φ a) :=
+  IsLocalization.map_eq (M := Submonoid.powers f) (T := Submonoid.powers (φ f))
+    (S := Localization.Away f) (Q := Localization.Away (φ f))
+    (fun _ ⟨n, hn⟩ ↦ ⟨n, by simp [← hn]⟩) a
+
+/-- The square from the localization of `A` at `f` to the localization of `B` at `φ f`
+commutes: `awayMap φ f` extends `φ` along the localization maps. -/
 @[reassoc (attr := simp)]
 theorem principalLocalizationMap_comp_awayMap {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f : A) :
-    principalLocalizationMap A f ≫ awayMap φ f = φ ≫ principalLocalizationMap B (φ f) :=
-  principalLocalizationMap_awayLift _ _ _
+    principalLocalizationMap A f ≫ awayMap φ f = φ ≫ principalLocalizationMap B (φ f) := by
+  ext a
+  exact awayMap_algebraMap φ f a
 
 /-- The map `A[1/f] ⟶ A[1/(f g)]`. -/
 noncomputable def awayToAwayRight {A : CommAlgCat.{u} R} (f g : A) :
@@ -114,6 +121,13 @@ theorem principalLocalizationMap_awayToAwayRight {A : CommAlgCat.{u} R} (f g : A
     principalLocalizationMap A f ≫ awayToAwayRight f g = principalLocalizationMap A (f * g) :=
   principalLocalizationMap_awayLift _ _ _
 
+/-- `awayToAwayRight f g` sends the image of `a` to the image of `a`. -/
+@[simp]
+theorem awayToAwayRight_algebraMap {A : CommAlgCat.{u} R} (f g a : A) :
+    awayToAwayRight f g (algebraMap A (Localization.Away f) a) =
+      algebraMap A (Localization.Away (f * g)) a :=
+  awayLift_algebraMap _ _ _ a
+
 /-- The map `A[1/f] ⟶ A[1/(g f)]`. -/
 noncomputable def awayToAwayLeft {A : CommAlgCat.{u} R} (f g : A) :
     of R (Localization.Away f) ⟶ of R (Localization.Away (g * f)) :=
@@ -125,6 +139,38 @@ noncomputable def awayToAwayLeft {A : CommAlgCat.{u} R} (f g : A) :
 theorem principalLocalizationMap_awayToAwayLeft {A : CommAlgCat.{u} R} (f g : A) :
     principalLocalizationMap A f ≫ awayToAwayLeft f g = principalLocalizationMap A (g * f) :=
   principalLocalizationMap_awayLift _ _ _
+
+/-- `awayToAwayLeft f g` sends the image of `a` to the image of `a`. -/
+@[simp]
+theorem awayToAwayLeft_algebraMap {A : CommAlgCat.{u} R} (f g a : A) :
+    awayToAwayLeft f g (algebraMap A (Localization.Away f) a) =
+      algebraMap A (Localization.Away (g * f)) a :=
+  awayLift_algebraMap _ _ _ a
+
+/-- The presieve on `op A` given by the principal localizations `A ⟶ A[1/fᵢ]`. -/
+def principalLocalizationPresieve (A : CommAlgCat.{u} R) {n : ℕ} (f : Fin n → A) :
+    Presieve (op A) :=
+  Presieve.ofArrows (fun i ↦ op (of R (Localization.Away (f i))))
+    (fun i ↦ (principalLocalizationMap A (f i)).op)
+
+/-- Each localization map belongs to its principal-localization presieve. -/
+theorem principalLocalizationPresieve_mk (A : CommAlgCat.{u} R) {n : ℕ} (f : Fin n → A)
+    (i : Fin n) : principalLocalizationPresieve A f (principalLocalizationMap A (f i)).op :=
+  Presieve.ofArrows.mk i
+
+end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
+
+variable {R : Type u} [CommRing R]
+
+/-- The images of a family generating the unit ideal under an algebra map generate the unit
+ideal. -/
+theorem span_range_hom_comp_eq_top {A B : CommAlgCat.{u} R} (φ : A ⟶ B) {ι : Type*} {f : ι → A}
+    (hf : Ideal.span (Set.range f) = ⊤) : Ideal.span (Set.range fun i ↦ φ (f i)) = ⊤ := by
+  rw [Set.range_comp' φ.hom f, ← Ideal.map_span, hf, Ideal.map_top]
 
 /-- Composition of principal-localization families: localizing each `A[1/fᵢ]` at a family
 `gᵢⱼ` generating its unit ideal is refined by a single principal-localization family of `A`
@@ -175,17 +221,6 @@ theorem exists_principalLocalizationMap_comp_eq {A : CommAlgCat.{u} R} {n : ℕ}
 
 /-! ### The Zariski precoverage and topology -/
 
-/-- The presieve on `op A` given by the principal localizations `A ⟶ A[1/fᵢ]`. -/
-def principalLocalizationPresieve (A : CommAlgCat.{u} R) {n : ℕ} (f : Fin n → A) :
-    Presieve (op A) :=
-  Presieve.ofArrows (fun i ↦ op (of R (Localization.Away (f i))))
-    (fun i ↦ (principalLocalizationMap A (f i)).op)
-
-/-- Each localization map belongs to its principal-localization presieve. -/
-theorem principalLocalizationPresieve_mk (A : CommAlgCat.{u} R) {n : ℕ} (f : Fin n → A)
-    (i : Fin n) : principalLocalizationPresieve A f (principalLocalizationMap A (f i)).op :=
-  Presieve.ofArrows.mk i
-
 variable (R) in
 /-- The finite principal-localization families whose denominators generate the unit ideal. The
 empty family is allowed, so the zero algebra is covered by the empty family. -/
@@ -200,11 +235,23 @@ theorem principalLocalizationPresieve_mem_zariskiPrecoverage {A : CommAlgCat.{u}
     principalLocalizationPresieve A f ∈ zariskiPrecoverage R (op A) :=
   ⟨n, f, hf, rfl⟩
 
+/-- The Zariski covering families are the principal-localization families whose denominators
+generate the unit ideal. -/
+theorem mem_zariskiPrecoverage_iff {X : (CommAlgCat.{u} R)ᵒᵖ} {S : Presieve X} :
+    S ∈ zariskiPrecoverage R X ↔ ∃ (n : ℕ) (f : Fin n → X.unop),
+      Ideal.span (Set.range f) = ⊤ ∧ S = principalLocalizationPresieve X.unop f :=
+  Iff.rfl
+
 variable (R) in
 /-- The Zariski topology on `(CommAlgCat R)ᵒᵖ`, generated by finite principal-localization
 families whose denominators generate the unit ideal. -/
 def zariskiTopology : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ :=
   (zariskiPrecoverage R).toGrothendieck
+
+variable (R) in
+/-- The Zariski topology is generated by the Zariski precoverage. -/
+theorem zariskiTopology_def : zariskiTopology R = (zariskiPrecoverage R).toGrothendieck :=
+  (rfl)
 
 /-- A principal-localization family whose denominators generate the unit ideal generates a
 Zariski covering sieve. -/
@@ -223,14 +270,15 @@ theorem mem_zariskiTopology_of_away_mem {A : CommAlgCat.{u} R} {S : Sieve (op A)
     (generate_away_mem_zariskiTopology hf)
 
 variable (R) in
-/-- The principal-localization families form a coverage: a family on `A` base changes along
-`φ : A ⟶ B` to the family on `B` localized at the images of the denominators. -/
+/-- The principal-localization families form a coverage: the pullback of a family on `A` along
+`φ : A ⟶ B` is refined by the family of `B` localized at the images `φ fᵢ`, since each composite
+factors through `awayMap`. -/
 def zariskiCoverage : Coverage (CommAlgCat.{u} R)ᵒᵖ where
   toPrecoverage := zariskiPrecoverage R
-  pullback X Y φ S := by
-    rintro ⟨n, f, hf, rfl⟩
-    refine ⟨principalLocalizationPresieve Y.unop (fun i ↦ φ.unop (f i)), ⟨n, _, ?_, rfl⟩, ?_⟩
-    · rw [Set.range_comp' φ.unop.hom f, ← Ideal.map_span, hf, Ideal.map_top]
+  pullback X Y φ S hS := by
+    obtain ⟨n, f, hf, rfl⟩ := mem_zariskiPrecoverage_iff.1 hS
+    refine ⟨principalLocalizationPresieve Y.unop (fun i ↦ φ.unop (f i)),
+      ⟨n, _, span_range_hom_comp_eq_top φ.unop hf, rfl⟩, ?_⟩
     · rintro _ _ ⟨i⟩
       exact ⟨_, (awayMap φ.unop (f i)).op, _, principalLocalizationPresieve_mk _ _ i,
         Quiver.Hom.unop_inj (principalLocalizationMap_comp_awayMap φ.unop (f i))⟩
@@ -248,16 +296,15 @@ private theorem exists_away_of_saturate {X : (CommAlgCat.{u} R)ᵒᵖ} {S : Siev
       ∀ i, S (principalLocalizationMap X.unop (f i)).op := by
   induction hS with
   | of X S hS =>
-    obtain ⟨n, f, hf, rfl⟩ := hS
+    obtain ⟨n, f, hf, rfl⟩ := mem_zariskiPrecoverage_iff.1 hS
     exact ⟨n, f, hf, fun i ↦
       ⟨_, 𝟙 _, _, principalLocalizationPresieve_mk _ _ i, Category.id_comp _⟩⟩
   | top X => exact ⟨1, fun _ ↦ 1, by simp, fun _ ↦ trivial⟩
   | pullback X S _ Y φ ih =>
     obtain ⟨n, f, hf, hS⟩ := ih
-    refine ⟨n, fun i ↦ φ.unop (f i), ?_, fun i ↦ ?_⟩
-    · rw [Set.range_comp' φ.unop.hom f, ← Ideal.map_span, hf, Ideal.map_top]
-    · have := S.downward_closed (hS i) (awayMap φ.unop (f i)).op
-      rwa [← op_comp, principalLocalizationMap_comp_awayMap] at this
+    refine ⟨n, fun i ↦ φ.unop (f i), span_range_hom_comp_eq_top φ.unop hf, fun i ↦ ?_⟩
+    have := S.downward_closed (hS i) (awayMap φ.unop (f i)).op
+    rwa [← op_comp, principalLocalizationMap_comp_awayMap] at this
   | transitive X S T _ _ ihS ihT =>
     obtain ⟨n, f, hf, hS⟩ := ihS
     choose m g hg hT using fun i ↦ ihT (hS i)
@@ -327,8 +374,8 @@ theorem isSheafFor_principalLocalizationPresieve_iff
       Quiver.Hom.unop_inj (away_hom_ext (by simp))
     have hj : gj = (awayLift _ _ hu).op ≫ (awayToAwayLeft (f j) (f i)).op :=
       Quiver.Hom.unop_inj (away_hom_ext (by simp [hij]))
-    rw [hi, hj, op_comp, op_comp, P.map_comp, P.map_comp, types_comp_apply, types_comp_apply,
-      hx i j]
+    rw [hi, hj]
+    simp only [op_comp, P.map_comp, types_comp_apply, hx i j]
 
 variable (R) in
 /-- The Zariski sheaf condition: a presheaf on the affine site is a Zariski sheaf iff it satisfies
@@ -345,7 +392,8 @@ theorem isSheaf_zariskiTopology_iff (P : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type
   refine ⟨fun H A n f hf ↦ ?_, fun H X S ↦ ?_⟩
   · rw [← isSheafFor_principalLocalizationPresieve_iff]
     exact H _ ⟨n, f, hf, rfl⟩
-  · rintro ⟨n, f, hf, rfl⟩
+  · intro hS
+    obtain ⟨n, f, hf, rfl⟩ := mem_zariskiPrecoverage_iff.1 hS
     rw [isSheafFor_principalLocalizationPresieve_iff]
     exact H _ n f hf
 
@@ -362,8 +410,8 @@ theorem mem_zariskiTopology_of_fst_of_snd {S : Sieve (op (of R (R × R)))}
     have hfac : principalLocalizationMap (of R (R × R)) e =
         p ≫ ofHom (Algebra.ofId R (Localization.Away e)) := by
       ext x
-      rw [principalLocalizationMap_apply, CommAlgCat.comp_apply, ofHom_apply, Algebra.ofId_apply,
-        IsScalarTower.algebraMap_apply R (R × R) (Localization.Away e)]
+      simp only [CommAlgCat.hom_comp, ConcreteCategory.hom_ofHom, AlgHom.coe_comp,
+        Function.comp_apply, Algebra.ofId_apply]
       exact (IsLocalization.eq_iff_exists (Submonoid.powers e) _).2 ⟨⟨e, 1, pow_one e⟩, hp x⟩
     rw [hfac, op_comp]
     exact S.downward_closed hS _
