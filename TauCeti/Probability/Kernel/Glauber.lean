@@ -137,6 +137,7 @@ theorem invariant_glauber [Nonempty V] (π : Measure (V → A)) [IsFiniteMeasure
 
 /-- With a single site, every configuration is redrawn from `π`: each row of the Glauber
 dynamics of a probability measure `π` is `π` itself. -/
+@[simp]
 theorem glauber_apply_of_subsingleton [Subsingleton V] [Nonempty V] (π : Measure (V → A))
     [IsProbabilityMeasure π] (x : V → A) : π.glauber x = π := by
   have : Unique V := uniqueOfSubsingleton (Classical.arbitrary V)
