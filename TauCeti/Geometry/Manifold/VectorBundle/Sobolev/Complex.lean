@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Exponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Equiv
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 
@@ -25,11 +26,18 @@ chart data by multiplication by `i` in the model fibre `F`
 It is continuous, but not an isometry for the norm of the Sobolev space, which is built from real
 components in a basis of `F`. It commutes with lowering the exponent
 (`TauCeti.SobolevSection.ofExponentLEL_complexStructureL`), so the inclusions between Sobolev
-spaces of different exponents are complex linear.
+spaces of different exponents are complex linear. It does not depend on the atlas: the change of
+atlas `TauCeti.SobolevSection.changeAtlas`, the identity on the underlying sections, commutes with
+it (`TauCeti.SobolevSection.changeAtlas_almostComplexStructure`).
 
 ## Main definitions
 
 * `TauCeti.SobolevSection.almostComplexStructure`: multiplication by `i` on Sobolev sections.
+
+## Main results
+
+* `TauCeti.SobolevSection.changeAtlas_almostComplexStructure`: the change of atlas is complex
+  linear.
 -/
 
 public section
@@ -122,6 +130,17 @@ theorem ofExponentLEL_complexStructureL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq :
     chartValueL_complexStructureL_ae (A.sectionChartData.ofExponentLEL μ k hpq w) i] with y h₁ h₂
   rw [SectionChartData.coeFn_chartValueL_ofExponentLEL, h₁, h₂,
     SectionChartData.coeFn_chartValueL_ofExponentLEL]
+
+/-- **The change of atlas is complex linear.** Changing the finite bundle atlas of a Sobolev
+section (`TauCeti.SobolevSection.changeAtlas`) commutes with multiplication by `i`. -/
+theorem changeAtlas_almostComplexStructure [IsManifold 𝓘(ℝ, ℂ) 1 M]
+    {A' : FiniteBundleAtlas ℂ M F V} (h : TransfersTo A A' μ p k) (w : SobolevSection A μ p k) :
+    changeAtlas h (almostComplexStructure A μ p k w) =
+      almostComplexStructure A' μ p k (changeAtlas h w) := by
+  rw [almostComplexStructure_apply, almostComplexStructure_apply]
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  exact changeAtlas_eq_of_ae_eq_coord h (fun i ↦ chartValueL_complexStructureL_ae_coord (hs i))
+    fun i' ↦ chartValueL_complexStructureL_ae_coord (chartValueL_changeAtlas_ae h hs i')
 
 end SobolevSection
 
