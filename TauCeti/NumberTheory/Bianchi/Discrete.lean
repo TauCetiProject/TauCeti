@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.Bianchi.Basic
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
@@ -16,7 +18,8 @@ import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 # Discreteness of Bianchi groups
 
 `discreteTopology_bianchi` proves discreteness of the integral projective image for a number field
-with one infinite place, in particular an imaginary quadratic field.
+with one infinite place. `discreteTopology_bianchi_of_isTotallyComplex` specializes this to
+imaginary quadratic fields.
 `InfinitePlace.one_le_of_lt_one` gives a lower bound for the norm of every nonzero algebraic
 integer. The resulting discrete scalar range gives a discrete matrix range by
 `RingHom.discreteTopology_range_specialLinearGroup_map`, before passing to the projective quotient.
@@ -59,5 +62,15 @@ theorem discreteTopology_bianchi {F : Type*} [Field F] [NumberField F]
     exact SpecialLinearGroup.center_le_iff_neg_one_mem.mpr ⟨-1, SpecialLinearGroup.map_neg_one _⟩
   let : DiscreteTopology ((bianchi F ι).comap q) := hpre ▸ hdiscrete
   exact IsOpenMap.discreteTopology_of_subgroup_comap (f := q) QuotientGroup.isOpenMap_coe
+
+/-- If `F` is totally complex of degree two, the subgroup `bianchi F ι` of
+`PSL(2, ℂ)` is discrete. -/
+theorem discreteTopology_bianchi_of_isTotallyComplex {F : Type*} [Field F] [NumberField F]
+    [IsTotallyComplex F] (ι : F →+* ℂ) (hF : Module.finrank ℚ F = 2) :
+    DiscreteTopology (bianchi F ι) :=
+  discreteTopology_bianchi ι (by
+    rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
+      IsTotallyComplex.nrRealPlaces_eq_zero,
+      InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two hF])
 
 end TauCeti
