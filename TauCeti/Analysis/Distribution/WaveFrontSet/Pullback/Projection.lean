@@ -25,8 +25,9 @@ is injective: the normal set `{(π p, η) | η ≠ 0, πᵀ η = 0}` of `π` is 
 over `W` with `(x, ξ) ∈ WF(T)` (`Distribution.waveFrontSet_compCLMOfSubmersion_fstL`).
 
 With the volume measures, `π^* T` is the transport to `WithLp 2 (E × D)` of the pullback along the
-projection `Prod.fst` of `E × D` (`Distribution.compCLMOfSubmersion_fstL_eq_transportCLM`), which
-is the tensor product `T ⊗ 1` (`Distribution.compCLMOfSubmersion_fst_eq_tensorProduct`).
+projection `Prod.fst` of `E × D` (`Distribution.compCLMOfSubmersion_fstL_eq_transportCLM`). On a
+product domain `Ω ×ˢ O`, the latter is the tensor product `T ⊗ 1`
+(`Distribution.compCLMOfSubmersion_fst_eq_tensorProduct`).
 
 ## Example: the pullback of a point mass
 
@@ -92,7 +93,7 @@ theorem waveFrontSet_compCLMOfSubmersion_fstL (μ : Measure (WithLp 2 (E × D)))
 /-- **The pullback along the projection of a Euclidean product is a transported pullback.** With
 the volume measures, pulling `T` back along `π (x, y) = x` on `WithLp 2 (E × D)` is transporting
 to `WithLp 2 (E × D)` its pullback along the projection `Prod.fst` of `E × D`, taken with the
-product measure. The latter is the tensor product `T ⊗ 1`
+product measure. When `F = ℂ` and `V = Ω ×ˢ O`, the latter is the tensor product `T ⊗ 1`
 (`Distribution.compCLMOfSubmersion_fst_eq_tensorProduct`). -/
 theorem compCLMOfSubmersion_fstL_eq_transportCLM {F : Type*} [AddCommGroup F] [Module ℝ F]
     [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] {V : Opens (E × D)}
