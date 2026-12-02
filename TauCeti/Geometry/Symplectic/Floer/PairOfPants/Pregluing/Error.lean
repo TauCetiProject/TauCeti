@@ -120,6 +120,27 @@ private theorem floerOperator_comp_positiveEndChart_eq_of_le (ω : SymplecticFor
       hKH hH h2)) hw
   rwa [stdComplexLineReal_eq, hJeq ζ hR₁] at h
 
+/-- **The end of a Floer pair of pants solves the Floer equation of the end data.** If `u` is
+`C¹` on `S` and solves `F(u) = 0` there, then beyond the height `max R₁ 2` of the end `q` the Floer
+operator of the end data `(J_e, 0, H'_q)` along `u ∘ φ'_q` vanishes. -/
+private theorem floerOperator_comp_positiveEndChart_eq_zero_of_le (ω : SymplecticForm V)
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    {ζ : ℝ × ℝ} (hζ : max R₁ 2 ≤ ζ.1) :
+    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 := by
+  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q)
+    (by linarith [le_max_right R₁ 2] : (0 : ℝ) < ζ.1)
+  rw [floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ
+    ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt
+      one_ne_zero), huF _ hS, smul_zero, map_zero, smul_zero, sub_zero]
+
 /-- The Floer operator `F'` of the end data `(J_e, 0, H_e)` along a map `W` of the end chart,
 read back on `S` by inverting the transformation law under `φ'_q` and multiplied by the conformal
 scale `λ` of `φ'_q`: the vector `λ⁻¹ (a F' + b J_e F')` at `ζ`, for `(a, b) = dφ'_q (1, 0)`. -/
@@ -225,17 +246,9 @@ private theorem memLp_and_eLpNorm_le_of_eq_inv_smul_indicator (q : Puncture) {Φ
       (fun ζ hζ ↦ indicator_of_notMem (fun h ↦ (not_lt.2 (abs_le.2
         ⟨by linarith [h.1.1, neg_abs_le R], by linarith [h.1.2, le_abs_self R]⟩)) hζ) Φ) 2
   -- The neck has area `2`.
-  have hvol : StripSobolev.stripMeasure N = 2 := by
-    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
-      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
-    norm_num
-  have hGn : eLpNorm (N.indicator Φ) 2 StripSobolev.stripMeasure ≤ 2 * ENNReal.ofReal c := by
-    refine (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero hGm
-      (.of_forall fun _ hζ ↦ indicator_of_notMem hζ _) (.of_forall hGc)).trans ?_
-    rw [hvol]
-    gcongr
-    simpa using ENNReal.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num)
-      (by norm_num : (2 : ℝ≥0∞).toReal⁻¹ ≤ 1)
+  have hGn : eLpNorm (N.indicator Φ) 2 StripSobolev.stripMeasure ≤ 2 * ENNReal.ofReal c :=
+    StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window one_le_two hGm
+      (.of_forall fun _ hζ ↦ indicator_of_notMem hζ _) (.of_forall hGc)
   have hgG : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
       (positiveEndChartScale q (endBandCoord q z))⁻¹ • N.indicator Φ (endBandCoord q z) :=
     ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet hg
@@ -343,21 +356,15 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
   -- Beyond the neck the Floer operator of the end data along `w_R ∘ φ'_q` is that of the
   -- translate of `v`, which vanishes; so does `λ F(w_R)`.
   have h' : R + 1 < ζ.1 := lt_of_not_ge fun h' ↦ hζN ⟨⟨h, h'⟩, hζ2⟩
-  -- Beyond the height `max R₁ 2`, `u ∘ φ'_q` solves the Floer equation of the end data.
-  have huF' (ζ' : ℝ × ℝ) (hζ' : max R₁ 2 ≤ ζ'.1) (_ : ζ'.2 ∈ Icc (0 : ℝ) 1) :
-      ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ' = 0 := by
-    have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q)
-      (by linarith [le_max_right R₁ 2] : (0 : ℝ) < ζ'.1)
-    rw [floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ'
-      ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt
-        one_ne_zero), huF _ hS, smul_zero, map_zero, smul_zero, sub_zero]
   set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
   have hFc : ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ = 0 :=
     preglueEnd_eq_preglueEndChart q x u v R ▸
       ω.floerOperator_preglueEndChart_comp_eq_zero (isEndChart_positiveEndChart q) Je'
-        (positiveEndHamiltonian H q) hR1 hxp hvp huF' hvF (by linarith) hζ2
+        (positiveEndHamiltonian H q) hR1 hxp hvp
+        (fun _ hζ' _ ↦
+          floerOperator_comp_positiveEndChart_eq_zero_of_le ω hH hHs hJeq hK hu huF hζ')
+        hvF (by linarith) hζ2
         fun h ↦ by linarith [h.2]
   have h0 := hΦ (by linarith)
   rw [scaledEndError, hFc, map_zero, smul_zero, smul_zero, add_zero, smul_zero,
@@ -418,13 +425,7 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le (ω : Sy
   -- Beyond the height `max R₁ 2` the end of `u` solves the Floer equation of the end data.
   have hUF : ∀ ζ ∈ Ioi (max R₁ 2) ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 :=
-    fun ζ hζ ↦ by
-    have hζ0 : 0 < ζ.1 := by linarith [hζ.1.out, le_max_right R₁ 2]
-    rw [floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ.1.out.le
-      ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-        (positiveEndChart_mem_thricePuncturedSphereReal hζ0))).differentiableAt one_ne_zero),
-      huF _ (positiveEndChart_mem_thricePuncturedSphereReal hζ0)]
-    simp
+    fun _ hζ ↦ floerOperator_comp_positiveEndChart_eq_zero_of_le ω hH hHs hJeq hK hu huF hζ.1.out.le
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le q (J := Je')
     (T := max R₁ 2) hH' hJe hx hxp hκ
     ((eventually_gt_atTop 0).mono fun s hs t _ ↦ (hU (s, t) hs).differentiableAt one_ne_zero)
