@@ -72,7 +72,8 @@ theorem toBundleDistribution_apply (w : HolderSection A k α) :
 /-- **Injectivity.** An element of `C^{k,α}(V)` is determined by its distributional section. -/
 theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A k α) :=
   fun w w' h ↦ toSection_injective (BundleDistribution.eq_of_ofSection_eq
-    (continuous_toSection w) (continuous_toSection w') h)
+    (continuous_toSection w) (continuous_toSection w')
+    (by rwa [toBundleDistribution_apply, toBundleDistribution_apply] at h))
 
 omit [FiniteDimensional ℝ F] in
 /-- **Continuity of the evaluations.** For every test `ψ` of the dual-density bundle, the evaluation
@@ -85,7 +86,7 @@ theorem continuous_toBundleDistribution_apply (ψ : DualDensityTest 𝓘(ℝ, E)
       map_add' w w' := by rw [map_add, add_apply]
       map_smul' c w := by rw [map_smul, smul_apply, RingHom.id_apply] }
   exact AddMonoidHomClass.continuous_of_bound L C fun w ↦ by
-    rw [Real.norm_eq_abs]
+    simp only [L, LinearMap.coe_mk, AddHom.coe_mk, toBundleDistribution_apply, Real.norm_eq_abs]
     exact hC ((continuous_toSection w).locallyIntegrableSection _)
       fun i y hy ↦ norm_coord_toSection_le w i ⟨y, hy⟩
 
