@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
 
 /-!
@@ -30,8 +31,8 @@ ring `R`, whose algebraic structure Mathlib provides in
 * `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : Set.Icc (0 : R) 1`.
 * `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
   `TauCeti.iooSymmHomeomorph_iooSymmHomeomorph`, `TauCeti.iooSymmHomeomorph_symm`: the
-  orientation-reversing involutive homeomorphism `t ↦ 1 - t` on `Set.Ioo (0 : R) 1`, for an
-  ordered additive group with one `R` in which subtraction is continuous.
+  orientation-reversing involutive homeomorphism `t ↦ 1 - t` on `Set.Ioo (0 : R) 1`, for a
+  preordered additive group with one `R` in which subtraction is continuous.
 * `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: for `R = ℝ`, `TauCeti.iooSymmHomeomorph` agrees
   with `unitInterval.symm` under the inclusion `(0, 1) ↪ [0, 1]`.
 -/
@@ -62,11 +63,15 @@ theorem coe_tent (t : Icc (0 : R) 1) : (tent t : R) = min (2 * (t : R)) (2 - 2 *
 
 /-- The tent map on the unit interval is continuous. -/
 @[fun_prop]
-theorem continuous_tent [TopologicalSpace R] [ContinuousMul R] [ContinuousSub R]
-    [OrderClosedTopology R] :
+theorem continuous_tent [TopologicalSpace R] [ContinuousSub R] [ContinuousInf R] :
     Continuous (tent (R := R)) := by
+  -- `2 * x = x - (0 - x)`, so doubling is continuous without assuming `ContinuousMul R`.
+  have h2 : Continuous fun x : R ↦ 2 * x :=
+    (continuous_id.sub (continuous_const (y := (0 : R)) |>.sub continuous_id)).congr fun x ↦ by
+      simp [two_mul]
+  have hv : Continuous fun t : Icc (0 : R) 1 ↦ 2 * (t : R) := h2.comp continuous_subtypeVal
   unfold tent
-  fun_prop
+  exact (hv.inf (continuous_const.sub hv)).subtype_mk _
 
 /-- The tent map vanishes at `0`. -/
 @[simp]
@@ -91,17 +96,23 @@ theorem inclusion_Ioc_Icc_one {R : Type*} [Zero R] [One R] [PartialOrder R] [Zer
 
 section IooSymm
 
-variable {R : Type*} [AddCommGroupWithOne R] [PartialOrder R] [IsOrderedAddMonoid R]
+variable {R : Type*} [AddCommGroupWithOne R] [Preorder R] [IsOrderedAddMonoid R]
   [TopologicalSpace R] [ContinuousSub R]
 
 /-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
-def iooSymmHomeomorph : Ioo (0 : R) 1 ≃ₜ Ioo (0 : R) 1 where
-  toFun x := ⟨1 - x, Ioo.one_sub_mem x.property⟩
-  invFun x := ⟨1 - x, Ioo.one_sub_mem x.property⟩
-  left_inv x := Subtype.ext (sub_sub_cancel 1 (x : R))
-  right_inv x := Subtype.ext (sub_sub_cancel 1 (x : R))
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+def iooSymmHomeomorph : Ioo (0 : R) 1 ≃ₜ Ioo (0 : R) 1 :=
+  -- Mathlib's `Set.Ioo.one_sub_mem` needs a partial order; here strictness is checked by hand.
+  have h (x : Ioo (0 : R) 1) : 1 - (x : R) ∈ Ioo (0 : R) 1 :=
+    ⟨lt_of_le_not_ge (sub_nonneg.2 x.property.2.le) fun hle ↦
+        x.property.2.not_ge (sub_nonpos.1 hle),
+      lt_of_le_not_ge (sub_le_self 1 x.property.1.le) fun hle ↦
+        x.property.1.not_ge (le_sub_self_iff 1 |>.1 hle)⟩
+  { toFun x := ⟨1 - x, h x⟩
+    invFun x := ⟨1 - x, h x⟩
+    left_inv x := Subtype.ext (sub_sub_cancel 1 (x : R))
+    right_inv x := Subtype.ext (sub_sub_cancel 1 (x : R))
+    continuous_toFun := by fun_prop
+    continuous_invFun := by fun_prop }
 
 /-- The value of `TauCeti.iooSymmHomeomorph x` is `1 - x`. -/
 @[simp]
