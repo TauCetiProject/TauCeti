@@ -60,14 +60,13 @@ attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 
 /-- **The reflex norm on finite ideles** `𝔸_{k,f}ˣ → 𝔸_{E,f}ˣ` of a CM type `Φ` on `E`, for a
 number field `k ⊆ ℂ` containing the reflex field: the reflex norm `N_{k,Φ}` on
-`𝔸_{ℚ,f}`-points, transported by `k ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{k,f}` and `E ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{E,f}`. -/
+`𝔸_{ℚ,f}`-points, transported (`TauCeti.CMType.reflexNormUnitsCongr`) by
+`k ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{k,f}` and `E ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{E,f}`. -/
 def finiteIdelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
     (FiniteAdeleRing (𝓞 k) k)ˣ →* (FiniteAdeleRing (𝓞 E) E)ˣ :=
-  (Units.mapEquiv ((finiteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight
-      (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMulEquiv).toMonoidHom.comp
-    ((Φ.reflexNormUnits hk (FiniteAdeleRing (𝓞 ℚ) ℚ)).comp
-      (Units.mapEquiv ((finiteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight
-        (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMulEquiv).toMonoidHom)
+  Φ.reflexNormUnitsCongr hk
+    ((finiteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k))
+    ((finiteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ E))
 
 /-- The reflex norm on finite ideles is the reflex norm on `𝔸_{ℚ,f}`-points, transported by the
 base change of finite adeles. -/
@@ -77,8 +76,8 @@ theorem coe_finiteIdelicReflexNorm_apply (Φ : CMType E) (hk : Φ.reflexField �
       (finiteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ E)
         (Φ.reflexNormBaseChange hk (FiniteAdeleRing (𝓞 ℚ) ℚ)
           (((finiteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight
-            (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) := by
-  simp [finiteIdelicReflexNorm, coe_reflexNormUnits_apply]
+            (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) :=
+  coe_reflexNormUnitsCongr_apply ..
 
 /-- **The reflex norm on principal finite ideles.** For `a ∈ kˣ`, the reflex norm of the
 principal finite idele `a` is the principal finite idele `N_{k,Φ}(a)`. -/
@@ -87,9 +86,8 @@ theorem finiteIdelicReflexNorm_algebraMap (Φ : CMType E) (hk : Φ.reflexField �
     (Φ.finiteIdelicReflexNorm hk
         (Units.map (algebraMap k (FiniteAdeleRing (𝓞 k) k) : k →* FiniteAdeleRing (𝓞 k) k) a) :
         FiniteAdeleRing (𝓞 E) E) =
-      algebraMap E (FiniteAdeleRing (𝓞 E) E) (Φ.reflexNorm hk a) := by
-  simp [coe_finiteIdelicReflexNorm_apply, Algebra.TensorProduct.algebraMap_apply,
-    reflexNormBaseChange_tmul_one]
+      algebraMap E (FiniteAdeleRing (𝓞 E) E) (Φ.reflexNorm hk a) :=
+  reflexNormUnitsCongr_algebraMap ..
 
 /-- **Continuity of the reflex norm on finite ideles.** The reflex norm `𝔸_{k,f}ˣ → 𝔸_{E,f}ˣ` is
 continuous for the topologies of the finite idele groups. -/
