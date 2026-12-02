@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.Irreducible
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Examples: Brauer characters of `𝔽₂[C₃]`, which `𝔽₂` does not split
@@ -93,8 +94,7 @@ theorem isIrreducible_mulAlphaRep :
       obtain ⟨v, hvW, hv⟩ := W.toSubmodule.ne_bot_iff.1 hW
       have hrv : mulAlpha.mulVec v ∈ W.toSubmodule := by
         have := W.apply_mem_toSubmodule r hvW
-        rwa [mulAlphaRep_apply, Matrix.toLin'_apply, show (Multiplicative.toAdd r).val = 1 from
-          rfl, pow_one] at this
+        rwa [mulAlphaRep_apply, Matrix.toLin'_apply, toAdd_ofAdd, ZMod.val_one, pow_one] at this
       refine Subrepresentation.toSubmodule_injective (eq_top_iff.2 fun w _ ↦ ?_)
       obtain ⟨a, b, rfl⟩ := exists_eq_add_mulVec v hv w
       exact W.toSubmodule.add_mem (W.toSubmodule.smul_mem a hvW) (W.toSubmodule.smul_mem b hrv)
@@ -118,18 +118,6 @@ private theorem coprime_two_orderOf (g : C₃) : Nat.Coprime 2 (orderOf g) :=
   (Nat.coprime_primes Nat.prime_two Nat.prime_three |>.2 (by decide)).coprime_dvd_right
     (orderOf_dvd_three g)
 
-/-- Over a field of characteristic `2`, the cube roots of unity are the roots of `X² + X + 1`
-together with `1`, since `(X² + X + 1)(X - 1) = X³ - 1`. -/
-private theorem nthRoots_three_one {K : Type*} [Field K] [Algebra (ZMod 2) K] :
-    nthRoots 3 (1 : K) =
-      ((X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K)).roots + {1} := by
-  have hcube : ((X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K)) * (X - C 1) =
-      X ^ 3 - C 1 := by
-    simp only [Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_one, map_one]
-    ring
-  have hne : X ^ 3 - C (1 : K) ≠ 0 := X_pow_sub_C_ne_zero (by norm_num) 1
-  rw [nthRoots, ← hcube, roots_mul (hcube ▸ hne), roots_X_sub_C]
-
 variable {K L : Type*} [Field K] [Algebra (ZMod 2) K] [HasEnoughRootsOfUnity K 3]
   [CommRing L] [IsDomain L] (τ : rootsOfUnity 3 K ≃* rootsOfUnity 3 L)
 
@@ -143,9 +131,14 @@ theorem brauerCharacter_baseChange_mulAlphaRep (g : C₃) :
     rw [brauerCharacter_one, finrank_baseChange, finrank_fin_fun, Nat.cast_ofNat]
   rw [brauerCharacter_of_coprime 2 τ _ (coprime_two_orderOf g), baseChange_apply,
     LinearMap.charpoly_baseChange, charpoly_mulAlphaRep hg]
+  have hpoly : (X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K) =
+      ∑ k ∈ Finset.range 3, X ^ k := by
+    simp only [Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_one,
+      Finset.sum_range_succ, Finset.sum_range_zero]
+    ring
   have h := TauCeti.sum_map_rootsOfUnityLift_nthRoots_one τ (d := 3) dvd_rfl
-  rw [nthRoots_three_one] at h
-  simpa [TauCeti.rootsOfUnityLift_one, eq_neg_iff_add_eq_zero] using h
+  rw [nthRoots_one_eq_cons_roots_sum_range_X_pow three_ne_zero, ← hpoly] at h
+  simpa [TauCeti.rootsOfUnityLift_one, eq_neg_iff_add_eq_zero, add_comm] using h
 
 omit [Algebra (ZMod 2) K] [HasEnoughRootsOfUnity K 3] [IsDomain L] in
 /-- The trivial module has Brauer character `1` everywhere. -/
