@@ -78,6 +78,11 @@ theorem phase_eq_zero_of_isZero (Z : StabilityFunction C) {X : C} (hX : IsZero X
     Z.phase X = 0 := by
   simp only [phase_apply, AbelianK0.of_eq_zero_of_isZero hX, map_zero, Complex.arg_zero, zero_div]
 
+/-- Isomorphic objects have equal `phase`. -/
+theorem phase_eq_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y) :
+    Z.phase X = Z.phase Y := by
+  simp only [phase_apply, AbelianK0.of_congr e]
+
 /-- A nonzero object is semistable if every monomorphism into it from a nonzero
 object has source of phase at most its own. -/
 structure IsSemistable (Z : StabilityFunction C) (X : C) : Prop where
@@ -85,6 +90,15 @@ structure IsSemistable (Z : StabilityFunction C) (X : C) : Prop where
   not_isZero : ¬ IsZero X
   /-- No nonzero subobject has larger phase. -/
   phase_le_of_mono ⦃Y : C⦄ (i : Y ⟶ X) [Mono i] (hY : ¬ IsZero Y) : Z.phase Y ≤ Z.phase X
+
+/-- The predicate `IsSemistable` is invariant under isomorphism of objects. -/
+theorem isSemistable_iff_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y) :
+    Z.IsSemistable X ↔ Z.IsSemistable Y := by
+  have transport {A B : C} (i : A ≅ B) (hA : Z.IsSemistable A) : Z.IsSemistable B := by
+    refine ⟨fun hB => hA.not_isZero (hB.of_iso i), fun W m _ hW => ?_⟩
+    rw [← Z.phase_eq_of_iso i]
+    exact hA.phase_le_of_mono (m ≫ i.inv) hW
+  exact ⟨transport e, transport e.symm⟩
 
 /-- In a short exact sequence with nonzero quotient, the subobject has phase at most that of
 the middle term if and only if the middle term has phase at most that of the quotient. -/
