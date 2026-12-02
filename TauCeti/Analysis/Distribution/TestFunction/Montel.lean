@@ -10,6 +10,7 @@ public import Mathlib.Analysis.LocallyConvex.Montel
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
+import TauCeti.Analysis.Distribution.ContDiffMapSupportedIn
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -40,8 +41,6 @@ functions also hold uniformly on bounded sets of test functions supported in a f
 
 ## Main results
 
-* `ContDiffMapSupportedIn.isVonNBounded_iff`: bounded sets of `𝓓^{n}_{K}(E, F)` are those with
-  uniformly bounded derivatives of each order at most `n`.
 * `ContDiffMapSupportedIn.totallyBounded_of_isVonNBounded`: bounded sets of `𝓓_{K}(E, F)` are
   totally bounded.
 * `ContDiffMapSupportedIn.isCompact_closure_of_isVonNBounded`: bounded sets of `𝓓_{K}(E, F)` are
@@ -65,36 +64,6 @@ namespace ContDiffMapSupportedIn
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
   {n : ℕ∞} {K : Compacts E}
-
-/-- A set of functions in `𝓓^{n}_{K}(E, F)` is von Neumann bounded exactly when, for each order
-`i ≤ n`, their derivatives of order `i` are bounded uniformly. -/
-theorem isVonNBounded_iff {s : Set 𝓓^{n}_{K}(E, F)} :
-    IsVonNBounded 𝕜 s ↔ ∀ i : ℕ, i ≤ n → ∃ R, ∀ f ∈ s, ∀ x, ‖iteratedFDeriv ℝ i f x‖ ≤ R := by
-  rw [(ContDiffMapSupportedIn.withSeminorms 𝕜 E F n K).isVonNBounded_iff_seminorm_bounded]
-  refine ⟨fun h i hi ↦ ?_, fun h i ↦ ?_⟩
-  · obtain ⟨r, -, hr⟩ := h i
-    exact ⟨r, fun f hf x ↦ (norm_iteratedFDeriv_apply_le_seminorm 𝕜 hi).trans (hr f hf).le⟩
-  by_cases hi : i ≤ n
-  · obtain ⟨R, hR⟩ := h i hi
-    refine ⟨max R 0 + 1, by positivity, fun f hf ↦ ?_⟩
-    refine ((ContDiffMapSupportedIn.seminorm_le_iff 𝕜 (le_max_right R 0) i f).2
-      fun _ x _ ↦ (hR f hf x).trans (le_max_left R 0)).trans_lt (lt_add_one _)
-  · refine ⟨1, one_pos, fun f _ ↦ ?_⟩
-    simp [ContDiffMapSupportedIn.seminorm_eq_bot_of_gt 𝕜 (not_le.1 hi)]
-
-/-- When `E` is infinite-dimensional, every function in `𝓓^{n}_{K}(E, F)` is zero: a point where
-it does not vanish would have a closed ball around it inside the compact set `K`, and closed balls
-of an infinite-dimensional space are not compact by Riesz's theorem. -/
-theorem eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E)
-    (f : 𝓓^{n}_{K}(E, F)) : f = 0 := by
-  ext x
-  by_contra hx
-  obtain ⟨r, hr, hball⟩ :=
-    Metric.isOpen_iff.1 (isOpen_ne_fun f.continuous continuous_const) x hx
-  refine hE (FiniteDimensional.of_isCompact_closedBall ℝ (half_pos hr) (c := x)
-    (K.isCompact.of_isClosed_subset isClosed_closedBall fun y hy ↦ ?_))
-  by_contra hyK
-  exact hball (closedBall_subset_ball (half_lt_self hr) hy) (f.zero_on_compl hyK)
 
 variable [FiniteDimensional ℝ F]
 

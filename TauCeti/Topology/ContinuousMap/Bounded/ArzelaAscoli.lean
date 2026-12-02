@@ -193,18 +193,23 @@ theorem IsCompact.totallyBounded_of_equicontinuousOn [T2Space F] [Zero F] {K : S
   -- Restriction to `K` preserves distances, since the functions vanish outside `K`.
   have hρ : Isometry ρ := by
     refine Isometry.of_dist_eq fun f g ↦ le_antisymm ?_ ?_
-    · exact (dist_le dist_nonneg).2 fun x ↦ dist_coe_le_dist (x : α)
+    · refine (dist_le dist_nonneg).2 fun x ↦ ?_
+      simpa only [ρ, BoundedContinuousFunction.domRestrict_apply, Subtype.dist_eq] using
+        dist_coe_le_dist (x : α)
     · refine (dist_le dist_nonneg).2 fun x ↦ ?_
       by_cases hx : x ∈ K
-      · exact dist_coe_le_dist (f := ρ f) (g := ρ g) ⟨x, hx⟩
+      · simpa only [ρ, BoundedContinuousFunction.domRestrict_apply] using
+          dist_coe_le_dist (f := ρ f) (g := ρ g) ⟨x, hx⟩
       · rw [hA0 f f.property x hx, hA0 g g.property x hx, dist_self]
         exact dist_nonneg
   -- The restrictions to `K` have compact closure by the Arzelà–Ascoli theorem.
   have hequi : Equicontinuous ((↑) : range ρ → K → F) := by
     have h := ((equicontinuous_restrict_iff _).2 hA).comp (rangeSplitting ρ)
     convert h using 2 with g
-    simp only [← apply_rangeSplitting ρ g]
-    rfl
+    ext x
+    rw [← apply_rangeSplitting ρ g]
+    simp only [ρ, BoundedContinuousFunction.domRestrict_apply, Function.comp_apply,
+      Set.domRestrict_apply]
   have hc : IsCompact (closure (range ρ)) :=
     arzela_ascoli Q hQ (range ρ) (by rintro _ x ⟨f, rfl⟩; exact hAQ f f.property x x.property) hequi
   have huniv : TotallyBounded (univ : Set A) := by
