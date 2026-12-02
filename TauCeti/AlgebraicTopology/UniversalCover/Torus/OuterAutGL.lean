@@ -6,16 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.OuterAction
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.IntProdAut
 
 /-!
 # Every outer automorphism of `π₁` of the torus comes from a matrix
 
-An endomorphism `f` of `ℤ × ℤ`, written multiplicatively, is determined by the images of the
-generators `(1, 0)` and `(0, 1)`: it is multiplication by the integral matrix
-`TauCeti.prodIntEndMatrix f` whose columns are these images
-(`TauCeti.apply_eq_prodIntEndMatrix_mul`), and `f ↦ prodIntEndMatrix f` is multiplicative. So an
-automorphism of `ℤ × ℤ` is multiplication by an invertible integral matrix
-(`TauCeti.prodIntAutGL`). Transporting through `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ`
+An automorphism `ψ` of `ℤ × ℤ`, written multiplicatively, is multiplication by the invertible
+integral matrix `TauCeti.prodIntAutGL ψ` whose columns are the images of the generators.
+Transporting through `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ`
 (`TauCeti.torusFundamentalGroupMulEquiv`), every automorphism of `π₁` of the torus is the action of
 the linear homeomorphism `Matrix.GeneralLinearGroup.torusHomeomorph A` of some `A ∈ GL₂(ℤ)` along
 any path (`TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`). Hence
@@ -26,14 +24,10 @@ any path (`TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`). Hence
 
 ## Main definitions
 
-* `TauCeti.prodIntEndMatrix`: the integral matrix of an endomorphism of `ℤ × ℤ`.
-* `TauCeti.prodIntAutGL`: the invertible integral matrix of an automorphism of `ℤ × ℤ`.
 * `TauCeti.torusOuterAutMulEquiv`: `GL₂(ℤ) ≃* Out(π₁(S¹ × S¹, (1, 1)))`.
 
 ## Main results
 
-* `TauCeti.apply_eq_prodIntEndMatrix_mul`: an endomorphism of `ℤ × ℤ` is multiplication by its
-  matrix.
 * `TauCeti.homeomorphOuterAction_torusHomeomorph_surjective`: every outer automorphism of
   `π₁(S¹ × S¹, (1, 1))` is the outer action of a linear homeomorphism.
 * `TauCeti.torusOuterAutMulEquiv_symm_mk`: the matrix of the class of an automorphism of `π₁`.
@@ -46,57 +40,6 @@ noncomputable section
 open TauCeti FundamentalGroup Multiplicative
 
 namespace TauCeti
-
-/-- The **matrix of an endomorphism** `f` of `ℤ × ℤ`, written multiplicatively: its columns are
-the images of the generators `(1, 0)` and `(0, 1)`. -/
-def prodIntEndMatrix
-    (f : Multiplicative ℤ × Multiplicative ℤ →* Multiplicative ℤ × Multiplicative ℤ) :
-    Matrix (Fin 2) (Fin 2) ℤ :=
-  !![toAdd (f (ofAdd 1, 1)).1, toAdd (f (1, ofAdd 1)).1;
-    toAdd (f (ofAdd 1, 1)).2, toAdd (f (1, ofAdd 1)).2]
-
-/-- **An endomorphism of `ℤ × ℤ` is multiplication by its matrix.** -/
-theorem apply_eq_prodIntEndMatrix_mul
-    (f : Multiplicative ℤ × Multiplicative ℤ →* Multiplicative ℤ × Multiplicative ℤ)
-    (x : Multiplicative ℤ × Multiplicative ℤ) :
-    f x = (ofAdd (prodIntEndMatrix f 0 0 * toAdd x.1 + prodIntEndMatrix f 0 1 * toAdd x.2),
-      ofAdd (prodIntEndMatrix f 1 0 * toAdd x.1 + prodIntEndMatrix f 1 1 * toAdd x.2)) := by
-  have hx : x = (ofAdd 1, 1) ^ toAdd x.1 * (1, ofAdd 1) ^ toAdd x.2 := by
-    ext <;> simp [← ofAdd_zsmul]
-  conv_lhs => rw [hx, map_mul, map_zpow, map_zpow]
-  ext <;> simp [prodIntEndMatrix] <;> ring
-
-/-- The matrix of the identity is `1`. -/
-@[simp]
-theorem prodIntEndMatrix_id : prodIntEndMatrix (MonoidHom.id _) = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
-/-- The matrix of a composite is the product of the matrices. -/
-theorem prodIntEndMatrix_comp
-    (f g : Multiplicative ℤ × Multiplicative ℤ →* Multiplicative ℤ × Multiplicative ℤ) :
-    prodIntEndMatrix (f.comp g) = prodIntEndMatrix f * prodIntEndMatrix g := by
-  have h₁ := apply_eq_prodIntEndMatrix_mul f (g (ofAdd 1, 1))
-  have h₂ := apply_eq_prodIntEndMatrix_mul f (g (1, ofAdd 1))
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, prodIntEndMatrix, h₁, h₂]
-
-/-- The invertible matrix of an automorphism of `ℤ × ℤ`. -/
-def prodIntAutGL (ψ : MulAut (Multiplicative ℤ × Multiplicative ℤ)) : GL (Fin 2) ℤ where
-  val := prodIntEndMatrix ψ.toMonoidHom
-  inv := prodIntEndMatrix ψ.symm.toMonoidHom
-  val_inv := by
-    rw [← prodIntEndMatrix_comp, ← prodIntEndMatrix_id]
-    exact congrArg prodIntEndMatrix (MonoidHom.ext ψ.apply_symm_apply)
-  inv_val := by
-    rw [← prodIntEndMatrix_comp, ← prodIntEndMatrix_id]
-    exact congrArg prodIntEndMatrix (MonoidHom.ext ψ.symm_apply_apply)
-
-@[simp]
-theorem coe_prodIntAutGL (ψ : MulAut (Multiplicative ℤ × Multiplicative ℤ)) :
-    (prodIntAutGL ψ : Matrix (Fin 2) (Fin 2) ℤ) = prodIntEndMatrix ψ.toMonoidHom :=
-  (rfl)
 
 /-- **The matrix of an automorphism of `π₁` of the torus acts by it.** For an automorphism `φ` of
 `π₁(S¹ × S¹, (1, 1))`, transported to an automorphism `ψ` of `ℤ × ℤ` through
