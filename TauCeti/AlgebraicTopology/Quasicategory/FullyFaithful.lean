@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Isom
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
@@ -445,29 +446,11 @@ theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ �
     intro i
     fin_cases i
     · convert ha using 1
-      calc
-        _ = X.δ 1 (X.δ 2 t.simplex) := by
-          rw [SimplicialObject.δ_def, SimplicialObject.δ_def,
-            ← Functor.map_comp_apply, ← op_comp]
-          congr 3
-          decide
-        _ = a := by rw [t.d₂, f.src_eq]
+      exact t.map_const_zero_simplex
     · convert hb using 1
-      calc
-        _ = X.δ 0 (X.δ 2 t.simplex) := by
-          rw [SimplicialObject.δ_def, SimplicialObject.δ_def,
-            ← Functor.map_comp_apply, ← op_comp]
-          congr 3
-          decide
-        _ = b := by rw [t.d₂, f.tgt_eq]
+      exact t.map_const_one_simplex
     · convert hc using 1
-      calc
-        _ = X.δ 0 (X.δ 0 t.simplex) := by
-          rw [SimplicialObject.δ_def, SimplicialObject.δ_def,
-            ← Functor.map_comp_apply, ← op_comp]
-          congr 3
-          decide
-        _ = c := by rw [t.d₀, g.tgt_eq]
+      exact t.map_const_two_simplex
   have h₀ : P x₀.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₀.property
   have h₁ : P x₁.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₁.property
   let I := h.invStruct

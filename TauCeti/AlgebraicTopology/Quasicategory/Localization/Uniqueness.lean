@@ -40,8 +40,7 @@ lemma nonempty_iso_comp_iff (hf : IsLocalization f W) [Quasicategory E] (g h : D
     Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm g) ≅
       HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm h)) := by
   let F := mapHomotopyCategory ((pre f).app E)
-  obtain ⟨_, _⟩ := hf.full_faithful_mapHomotopyCategory_pre_app E
-  let hF := Functor.FullyFaithful.ofFullyFaithful F
+  let hF := hf.fullyFaithfulMapHomotopyCategoryPreApp E
   have hg : F.obj (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm g)) =
       HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (f ≫ g)) := by
     simp [F]

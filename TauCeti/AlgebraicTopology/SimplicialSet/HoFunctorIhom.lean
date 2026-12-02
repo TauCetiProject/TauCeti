@@ -141,8 +141,9 @@ lemma ihomHoFunctor_obj_mk_ihomObj₀Equiv_symm (g : A ⟶ B) :
     (ihomHoFunctor A B).obj (.mk ((ihomObj₀Equiv A B).symm g)) = mapHomotopyCategory g := by
   rw [ihomObj₀Equiv_symm_eq_unitHomEquiv, ihomHoFunctor_obj_mk, MonoidalClosed.uncurry'_curry']
 
-/-- Naturally equivalent functors invert the same edges, even when their simplicial source
-is not a quasicategory. -/
+/-- Naturally equivalent maps send the same edges to isomorphisms in `ho B`, without
+quasicategory assumptions on source or target. For an arbitrary target, this does not assert
+that their images are equivalence edges in `B`. -/
 lemma Edge.IsEquivalence.isIso_homotopyCategoryHomMk_map_iff {f g : A ⟶ B}
     {α : Edge ((ihomObj₀Equiv _ _).symm f) ((ihomObj₀Equiv _ _).symm g)}
     (hα : α.IsEquivalence) (w : A _⦋1⦌) :

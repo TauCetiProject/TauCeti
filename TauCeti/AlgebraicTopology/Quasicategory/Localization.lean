@@ -182,6 +182,20 @@ private lemma precompFamily_ι (A : ((ihom C).obj D).Subcomplex) (E : SSet.{u})
   rw [uncurry_natural_right, precompFamily, uncurry_curry]
   exact Subcomplex.lift_ι _ _
 
+private lemma ihomObj₀Equiv_precompFamily_app (A : ((ihom C).obj D).Subcomplex)
+    (E : SSet.{u}) [Quasicategory E]
+    (hA : ∀ v : (A : SSet) _⦋0⦌, ∀ g : D ⟶ E, ∀ w ∈ W,
+      ((Edge.mk' w).map (ihomObj₀Equiv C D v.val ≫ g)).IsEquivalence)
+    (v : (A : SSet) _⦋0⦌)
+    (hv : ∀ w ∈ W, IsIso (HomotopyCategory.homMk
+      ((Edge.mk' w).map (ihomObj₀Equiv C D v.val)))) :
+    ihomObj₀Equiv _ _ ((precompFamily A E hA).app _ v) =
+      precomp (ihomObj₀Equiv C D v.val) hv E := by
+  rw [← cancel_mono (functorsInverting W E).ι, ← ihomObj₀Equiv_ihom_map_app,
+    ← NatTrans.comp_app_apply, precompFamily_ι, NatTrans.comp_app_apply, precomp_ι]
+  obtain ⟨f, hf⟩ := (ihomObj₀Equiv C D).symm.surjective v.val
+  simp [← hf, curry_braiding_comp_app_ihomObj₀Equiv_symm]
+
 /-- Precomposition as a family indexed by functors inverting `W`, with values in functors
 inverting `W`. This restricts internal composition to the full subcategories of inverters. -/
 noncomputable def precompFunctor (E : SSet.{u}) :
@@ -201,17 +215,17 @@ lemma precompFunctor_ι (E : SSet.{u}) :
 corresponding functor. -/
 @[simp]
 lemma ihomObj₀Equiv_precompFunctor_app (E : SSet.{u}) [Quasicategory E]
-    (v : (functorsInverting W D : SSet) _⦋0⦌)
-    (hv : ∀ w ∈ W, IsIso (HomotopyCategory.homMk
-      ((Edge.mk' w).map (ihomObj₀Equiv C D v.val)))) :
+    (v : (functorsInverting W D : SSet) _⦋0⦌) :
     dsimp% ihomObj₀Equiv _ _ ((precompFunctor E).app _ v) =
-      precomp (ihomObj₀Equiv C D v.val) hv E := by
-  rw [← cancel_mono (functorsInverting W E).ι, ← ihomObj₀Equiv_ihom_map_app,
-    ← NatTrans.comp_app_apply, precompFunctor_ι, NatTrans.comp_app_apply, precomp_ι]
-  obtain ⟨f, hf⟩ := (ihomObj₀Equiv C D).symm.surjective v.val
-  simp [← hf, curry_braiding_comp_app_ihomObj₀Equiv_symm]
+      precomp (ihomObj₀Equiv C D v.val) (by
+        intro w hw
+        have hv := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 v.property
+        exact (hv w hw).isIso_homotopyCategoryHomMk) E :=
+  ihomObj₀Equiv_precompFamily_app _ _ _ _ _
 
-/-- Equivalent inverting functors induce equivalent restricted precomposition maps. -/
+/-- Equivalent maps sending `W` to isomorphisms in `ho D` induce equivalent restricted
+precomposition maps. This condition need not put the maps in `functorsInverting W D` unless
+`D` is a quasicategory. -/
 lemma exists_isEquivalence_precomp {f g : C ⟶ D}
     (hf : ∀ w ∈ W, IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f)))
     (α : Edge ((ihomObj₀Equiv _ _).symm f) ((ihomObj₀Equiv _ _).symm g))
@@ -224,6 +238,13 @@ lemma exists_isEquivalence_precomp {f g : C ⟶ D}
   let P := fun v ↦ ∀ w ∈ W,
     IsIso (HomotopyCategory.homMk ((Edge.mk' w).map (ihomObj₀Equiv C D v)))
   let A := ((ihom C).obj D).fullEnhancedSubcategory P
+  have hP (v : ((ihom C).obj D) _⦋0⦌) (k : C ⟶ D)
+      (hv : v = (ihomObj₀Equiv _ _).symm k)
+      (hk : ∀ w ∈ W, IsIso (HomotopyCategory.homMk ((Edge.mk' w).map k))) : P v := by
+    rw [hv]
+    dsimp only [P]
+    rw [Equiv.apply_symm_apply]
+    exact hk
   have hmem : α.edge ∈ A.obj _ := by
     rw [mem_fullEnhancedSubcategory_obj_iff]
     intro v
@@ -231,16 +252,10 @@ lemma exists_isEquivalence_precomp {f g : C ⟶ D}
     fin_cases i
     · have h := congrArg (fun k ↦ ((ihom C).obj D).map k.op α.edge)
         SimplexCategory.δ_one_eq_const.symm
-      have hk := (congrArg (ihomObj₀Equiv C D) (h.trans α.src_eq)).trans
-        (Equiv.apply_symm_apply _ f)
-      exact Eq.mpr (congrArg (fun k : C ⟶ D ↦ ∀ w ∈ W,
-        IsIso (HomotopyCategory.homMk ((Edge.mk' w).map k))) hk) hf
+      exact hP _ f (h.trans α.src_eq) hf
     · have h := congrArg (fun k ↦ ((ihom C).obj D).map k.op α.edge)
         SimplexCategory.δ_zero_eq_const.symm
-      have hk := (congrArg (ihomObj₀Equiv C D) (h.trans α.tgt_eq)).trans
-        (Equiv.apply_symm_apply _ g)
-      exact Eq.mpr (congrArg (fun k : C ⟶ D ↦ ∀ w ∈ W,
-        IsIso (HomotopyCategory.homMk ((Edge.mk' w).map k))) hk) hg
+      exact hP _ g (h.trans α.tgt_eq) hg
   let e := α.toSubcomplex A hmem
   have he : e.IsEquivalence :=
     (Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff P e).1
@@ -252,10 +267,7 @@ lemma exists_isEquivalence_precomp {f g : C ⟶ D}
         (precomp (ihomObj₀Equiv C D v.val)
           ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 v.property) E) := by
     apply (Equiv.eq_symm_apply _).2
-    rw [← cancel_mono (functorsInverting W E).ι, ← ihomObj₀Equiv_ihom_map_app,
-      ← NatTrans.comp_app_apply, precompFamily_ι, NatTrans.comp_app_apply, precomp_ι]
-    obtain ⟨k, hk⟩ := (ihomObj₀Equiv C D).symm.surjective v.val
-    simp [← hk, curry_braiding_comp_app_ihomObj₀Equiv_symm]
+    exact ihomObj₀Equiv_precompFamily_app A E _ v _
   have hs := hv ⟨(ihomObj₀Equiv _ _).symm f,
     by rw [← α.src_eq]; exact A.map _ hmem⟩
   have ht := hv ⟨(ihomObj₀Equiv _ _).symm g,
@@ -318,24 +330,28 @@ theorem comp_iff [Quasicategory D] {D' : SSet.{u}} [Quasicategory D'] {f : C ⟶
   · exact ⟨isIso_homotopyCategoryHomMk_map_comp W h.isIso_homotopyCategoryHomMk_map g, fun E _ ↦
       key h.isIso_homotopyCategoryHomMk_map E ▸ (hg.pre_app E).comp (h.isCategoricalEquivalence E)⟩
 
+/-- Precomposition with `f` factors through the homotopy category of the full subcategory
+of functors inverting `W`. -/
+private lemma mapHomotopyCategory_pre_app_eq {f : C ⟶ D} (h : IsLocalization f W)
+    (E : SSet.{u}) [Quasicategory E] :
+    mapHomotopyCategory ((pre f).app E) =
+      mapHomotopyCategory (functorsInverting.precomp f h.isIso_homotopyCategoryHomMk_map E) ⋙
+        mapHomotopyCategory (functorsInverting W E).ι := by
+  rw [← functorsInverting.precomp_ι f h.isIso_homotopyCategoryHomMk_map]
+  exact congrArg Cat.Hom.toFunctor (hoFunctor.map_comp _ _)
+
 /-- Precomposition with a localization is fully faithful on homotopy categories of functor
 quasicategories, for an arbitrary simplicial source and quasicategory target. -/
-lemma full_faithful_mapHomotopyCategory_pre_app {f : C ⟶ D} (h : IsLocalization f W)
+noncomputable def fullyFaithfulMapHomotopyCategoryPreApp {f : C ⟶ D} (h : IsLocalization f W)
     (E : SSet.{u}) [Quasicategory E] :
-    (mapHomotopyCategory ((pre f).app E)).Full ∧
-      (mapHomotopyCategory ((pre f).app E)).Faithful := by
+    (mapHomotopyCategory ((pre f).app E)).FullyFaithful := by
   have : (mapHomotopyCategory
       (functorsInverting.precomp f h.isIso_homotopyCategoryHomMk_map E)).IsEquivalence :=
     (h.isCategoricalEquivalence E).isEquivalence_mapHomotopyCategory
   have : IsFullyFaithful (functorsInverting W E).ι :=
     IsFullyFaithful.fullEnhancedSubcategory_ι _
-  have hcomp : mapHomotopyCategory ((pre f).app E) =
-      mapHomotopyCategory (functorsInverting.precomp f h.isIso_homotopyCategoryHomMk_map E) ⋙
-        mapHomotopyCategory (functorsInverting W E).ι := by
-    rw [← functorsInverting.precomp_ι f h.isIso_homotopyCategoryHomMk_map]
-    exact congrArg Cat.Hom.toFunctor (hoFunctor.map_comp _ _)
-  rw [hcomp]
-  exact ⟨inferInstance, inferInstance⟩
+  rw [mapHomotopyCategory_pre_app_eq h E]
+  exact .ofFullyFaithful _
 
 /-- Localization is preserved by an equivalence edge between functors, with no fibrancy
 assumption on their common simplicial source or target. -/
@@ -362,23 +378,14 @@ section HomotopyCategory
 variable {f : C ⟶ D} (h : IsLocalization f W) (A : Type u) [Category.{u} A]
 include h
 
-/-- Precomposition with `f`, as a functor `ho Fun(D, N A) ⥤ ho Fun(C, N A)`, is the equivalence
-onto the homotopy category of `SSet.functorsInverting W (N A)` followed by its inclusion. -/
-private lemma mapHomotopyCategory_pre_app_eq :
-    mapHomotopyCategory ((pre f).app (nerve A)) =
-      mapHomotopyCategory
-          (functorsInverting.precomp f h.isIso_homotopyCategoryHomMk_map (nerve A)) ⋙
-        mapHomotopyCategory (functorsInverting W (nerve A)).ι := by
-  rw [← functorsInverting.precomp_ι f h.isIso_homotopyCategoryHomMk_map]
-  exact congrArg Cat.Hom.toFunctor (hoFunctor.map_comp _ _)
-
 /-- Two functors `ho D ⥤ ho (N A)` are isomorphic as soon as their composites with `ho f` are. -/
 private lemma nonempty_iso_of_nonempty_iso_comp
     (F₁ F₂ : D.HomotopyCategory ⥤ (nerve A).HomotopyCategory)
     (α : Nonempty (mapHomotopyCategory f ⋙ F₁ ≅ mapHomotopyCategory f ⋙ F₂)) :
     Nonempty (F₁ ≅ F₂) := by
   obtain ⟨α⟩ := α
-  obtain ⟨_, _⟩ := full_faithful_mapHomotopyCategory_pre_app h (nerve A)
+  have := (fullyFaithfulMapHomotopyCategoryPreApp h (nerve A)).full
+  have := (fullyFaithfulMapHomotopyCategoryPreApp h (nerve A)).faithful
   let ΘC := ihomHoFunctor C (nerve A)
   let ΘD := ihomHoFunctor D (nerve A)
   let M := mapHomotopyCategory ((pre f).app (nerve A))
@@ -418,7 +425,7 @@ private lemma exists_nonempty_iso_comp (F : C.HomotopyCategory ⥤ (nerve A).Hom
     (HomotopyCategory.mk (⟨_, hg⟩ : (functorsInverting W (nerve A) : SSet) _⦋0⦌))
   let i : (mapHomotopyCategory ((pre f).app (nerve A))).obj a ≅
       HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm g) :=
-    eqToIso (by rw [mapHomotopyCategory_pre_app_eq h]) ≪≫
+    eqToIso (by rw [mapHomotopyCategory_pre_app_eq h (nerve A)]) ≪≫
       (mapHomotopyCategory (functorsInverting W (nerve A)).ι).mapIso
         ((mapHomotopyCategory P).objObjPreimageIso _)
   refine ⟨(ihomHoFunctor D (nerve A)).obj a, ⟨eqToIso ?_ ≪≫ ΘC.mapIso i ≪≫ eqToIso ?_ ≪≫ e⟩⟩
