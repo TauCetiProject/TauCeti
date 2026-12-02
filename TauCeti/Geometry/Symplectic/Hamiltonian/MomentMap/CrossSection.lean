@@ -66,7 +66,7 @@ planes replaces the compactness of the group.
   has dimension `dim M - dim S`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.surjective_dualRestrict_comp_differential`: transversality.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.map_eval_le_orthogonal_map_eval`: orbit directions
-  orthogonal for the Kirillov form are tangent to the level.
+  orthogonal for the Kirillov form lie in `K`.
 
 ## References
 
@@ -126,14 +126,14 @@ theorem finrank_map_eval_of_momentCocycle_eq_zero :
 
 end Cocycle
 
-/-! ### The tangent space of the level -/
+/-! ### The symplectic complement `K` of the orbit directions -/
 
 namespace IsNondegenerate
 
 variable (hσ : σ.IsNondegenerate) (hc : σ.momentCocycle a μ x = 0)
 
 include hc in
-/-- **Orthogonal orbit directions lie in the tangent space of the level.** Where the cocycle of
+/-- **Orthogonal orbit directions lie in `K`.** Where the cocycle of
 `μ` vanishes and `μ(x) ⁅Z', Z⁆ = 0` for `Z' ∈ S'` and `Z ∈ S`, the orbit directions `S' · x` lie
 in the `σ_x`-orthogonal `K` of the orbit directions `S · x`. -/
 theorem map_eval_le_orthogonal_map_eval {S' : Submodule ℝ 𝔤}
@@ -166,9 +166,9 @@ theorem isSymplectic_map_eval : (hσ.symplecticFormAt x).IsSymplectic (S.map (a.
     rw [← neg_eq_zero, ← SmoothBundleForm.eval₂_swap, h0]
   rw [hZ0, map_zero]
 
-/-- **The tangent space of the level is symplectic.** Where the cocycle of `μ` vanishes and the
-Kirillov form of `μ(x)` is nondegenerate on `S`, the `σ_x`-orthogonal `K` of the orbit directions
-`S · x` is a symplectic subspace of `(T_x M, σ_x)`. -/
+/-- **The `σ_x`-orthogonal of the orbit directions is symplectic.** Where the cocycle of `μ`
+vanishes and the Kirillov form of `μ(x)` is nondegenerate on `S`, the `σ_x`-orthogonal `K` of the
+orbit directions `S · x` is a symplectic subspace of `(T_x M, σ_x)`. -/
 theorem isSymplectic_orthogonal_map_eval [FiniteDimensional ℝ E] :
     (hσ.symplecticFormAt x).IsSymplectic
       ((hσ.symplecticFormAt x).orthogonal (S.map (a.eval x))) :=
@@ -181,7 +181,7 @@ theorem isCompl_map_eval [FiniteDimensional ℝ E] :
     IsCompl (S.map (a.eval x)) ((hσ.symplecticFormAt x).orthogonal (S.map (a.eval x))) :=
   (isSymplectic_map_eval hσ hc hS).isCompl
 
-/-- **The dimension of the level.** Where the cocycle of `μ` vanishes and the Kirillov form of
+/-- **The dimension of `K`.** Where the cocycle of `μ` vanishes and the Kirillov form of
 `μ(x)` is nondegenerate on `S`, the `σ_x`-orthogonal `K` of the orbit directions `S · x` has
 dimension `dim M - dim S`. -/
 theorem finrank_orthogonal_map_eval_add_finrank [FiniteDimensional ℝ E] :
@@ -195,7 +195,7 @@ end Nondegenerate
 
 end IsNondegenerate
 
-/-! ### The moment map along the level -/
+/-! ### Transversality of the moment map -/
 
 namespace IsMomentMap
 
@@ -203,8 +203,10 @@ variable (h : σ.IsMomentMap a μ)
 
 /-- **Transversality of the moment map.** Where the cocycle of `μ` vanishes and the Kirillov form
 of `μ(x)` is nondegenerate on `S`, on a finite-dimensional manifold every linear form on `S` is
-the restriction to `S` of `dμ_x(v)` for some tangent vector `v`: `μ` is transverse at `x` to the
-covectors vanishing on `S`. -/
+the restriction to `S` of `dμ_x(v)` for some tangent vector `v`: `y ↦ μ(y)|_S` is a submersion
+at `x`, that is, `μ` is transverse at `x` to the affine subspace `μ(x) + S°`. When `μ(x)` vanishes
+on `S`, as for `μ(x) = B p` and `S = 𝔪` in the principal case, this is transversality to the
+annihilator `S°`. -/
 theorem surjective_dualRestrict_comp_differential [FiniteDimensional ℝ E]
     (hσ : σ.IsNondegenerate) (hc : σ.momentCocycle a μ x = 0)
     (hS : ∀ Z ∈ S, (∀ Z' ∈ S, μ x ⁅Z, Z'⁆ = 0) → Z = 0) :
