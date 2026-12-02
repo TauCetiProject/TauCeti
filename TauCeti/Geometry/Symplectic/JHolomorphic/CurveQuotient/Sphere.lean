@@ -147,8 +147,7 @@ theorem isSomewhereInjective_iff_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ)
 /-- **The quotient by the coincident branches has genus at most that of the source.** For a
 nonconstant `C²` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface `S`
 into a Hausdorff almost complex manifold, the Riemann surface `S / Γ`, with the atlas of branch
-charts `TauCeti.CoincidentBranchQuotient.chartedSpace`, has genus at most the genus of `S`, since
-`π : S → S / Γ` is a finite holomorphic map. -/
+charts `TauCeti.CoincidentBranchQuotient.chartedSpace`, has genus at most the genus of `S`. -/
 theorem genus_le (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     letI := chartedSpace hu hJu hne
@@ -168,7 +167,7 @@ end General
 nonconstant `C²` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface `S`
 of genus zero into a Hausdorff almost complex manifold, the Riemann surface `S / Γ`, with the atlas
 of branch charts `TauCeti.CoincidentBranchQuotient.chartedSpace`, is biholomorphic to the Riemann
-sphere: its genus is at most that of `S` (`TauCeti.CoincidentBranchQuotient.genus_le`). -/
+sphere. -/
 theorem nonempty_diffeomorph_onePoint_of_genus_eq_zero {S : Type} [TopologicalSpace S]
     [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [PreconnectedSpace S] [T2Space S]
     {u : S → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)

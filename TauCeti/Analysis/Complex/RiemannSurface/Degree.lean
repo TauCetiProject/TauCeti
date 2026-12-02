@@ -644,10 +644,8 @@ theorem biholomorphOfDegreeEqOne_toFun (f : FiniteHolomorphicMap X Y) (hf : degr
   (rfl)
 
 /-- **A finite holomorphic map has degree one exactly when it is injective.** For a finite
-holomorphic map from a compact Riemann surface to a connected one, a degree-one map is a
-biholomorphism (`TauCeti.RiemannSurface.biholomorphOfDegreeEqOne`), and an injective map is
-injective near any point, which is alone in its fibre
-(`TauCeti.RiemannSurface.degree_eq_one_of_injOn`). -/
+holomorphic map `f` from a compact Hausdorff Riemann surface to a connected Hausdorff Riemann
+surface, `degree f = 1` if and only if `f` is injective. -/
 theorem degree_eq_one_iff_injective : degree f = 1 ↔ Injective f := by
   refine ⟨fun hf ↦ by simpa using (biholomorphOfDegreeEqOne f hf).injective, fun hf ↦ ?_⟩
   obtain ⟨x, -, -⟩ := f.nonconstant
