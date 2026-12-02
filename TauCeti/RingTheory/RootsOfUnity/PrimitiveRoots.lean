@@ -93,8 +93,6 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
-* `TauCeti.ne_two_of_not_exists_isPrimitiveRoot`: outside characteristic `2`, `-1` is a
-  primitive square root of unity, so a ring with no primitive `n`-th root of unity has `n ≠ 2`.
 
 ## References
 
@@ -332,11 +330,5 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   rw [← h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
-
-/-- If a nontrivial commutative ring `S` with `ringChar S ≠ 2` has no primitive `n`-th root of
-unity, then `n ≠ 2`. -/
-theorem ne_two_of_not_exists_isPrimitiveRoot {S : Type*} [CommRing S] [Nontrivial S]
-    (hS : ringChar S ≠ 2) {n : ℕ} (hno : ¬ ∃ ζ : S, IsPrimitiveRoot ζ n) : n ≠ 2 :=
-  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one (ringChar S) hS⟩
 
 end TauCeti

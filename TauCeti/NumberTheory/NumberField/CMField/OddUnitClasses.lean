@@ -14,7 +14,7 @@ import TauCeti.Algebra.Module.ZMod.TensorProduct
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Odd unit classes of a CM number field
