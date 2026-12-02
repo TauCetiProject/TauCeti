@@ -28,8 +28,8 @@ and `π` is finite. Off the diagonal, the transition mass from `x` to `y` is the
 sites of the conditional probability of `{y}` given agreement with `x` off the site. Since `y`
 agrees with `x` off `v` exactly when `x` agrees with `y` off `v`, and the two conditioning sets
 are then equal, this gives detailed balance with respect to `π` for every measure `π`. For a
-finite `π` the Glauber dynamics therefore leaves `π` invariant, which is what makes it a Markov
-chain Monte Carlo sampler for `π`.
+finite `π` and at least one site, the Glauber dynamics therefore leaves `π` invariant, which is
+what makes it a Markov chain Monte Carlo sampler for `π`.
 
 ## Main definitions
 
