@@ -38,6 +38,11 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.eLpNorm_comp_inv_smul`: `‖u (r⁻¹ • ·)‖_p = |r| ^ (n / p) * ‖u‖_p`, and
   `MeasureTheory.Measure.eLpNorm_comp_inv_smul_restrict_smul`, the same law for the `Lᵖ` seminorms
   on `r • s` and on `s`.
+* `MeasureTheory.Measure.eLpNorm_rpow_smul_comp_inv_smul_restrict_ball`: the dilation law for
+  `ε ^ a • u (ε⁻¹ • ·)` on balls centred at the origin, and
+  `MeasureTheory.Measure.exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc`: for a
+  continuous `u ∈ Lᵖ` with `u 0 ≠ 0`, these seminorms on `B(0, ρ)` are comparable to
+  `ε ^ (a + n / p)` uniformly in `0 < ε ≤ ρ`.
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
@@ -247,6 +252,46 @@ theorem eLpNorm_rpow_neg_smul_comp_inv_smul (u : E → F) (hr : 0 < r) (a : ℝ)
   rw [h, eLpNorm_const_smul, eLpNorm_comp_inv_smul μ u hr.ne', ← mul_assoc, abs_of_pos hr,
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
     neg_add_eq_sub]
+
+variable (μ) in
+/-- **Dilation scaling of the `Lᵠ` seminorm on a ball:**
+`‖ε ^ a • u (ε⁻¹ • ·)‖_{Lᵠ(B(0, ρ))} = ε ^ (a + n / q) * ‖u‖_{Lᵠ(B(0, ρ / ε))}` for `ε > 0`. The
+exponent `n / q` is `n / q.toReal`, which is `0` at `q = 0` and `q = ∞`. -/
+theorem eLpNorm_rpow_smul_comp_inv_smul_restrict_ball (u : E → F) {ε : ℝ} (hε : 0 < ε) (a ρ : ℝ)
+    (q : ℝ≥0∞) :
+    eLpNorm (ε ^ a • fun x ↦ u (ε⁻¹ • x)) q (μ.restrict (Metric.ball 0 ρ)) =
+      ENNReal.ofReal (ε ^ (a + (finrank ℝ E : ℝ) / q.toReal)) *
+        eLpNorm u q (μ.restrict (Metric.ball 0 (ρ / ε))) := by
+  have hball : ε • Metric.ball (0 : E) (ρ / ε) = Metric.ball 0 ρ := by
+    rw [smul_ball hε.ne', smul_zero, Real.norm_of_nonneg hε.le, mul_div_cancel₀ _ hε.ne']
+  have hscalar : ‖ε ^ a‖ₑ * ENNReal.ofReal (|ε| ^ ((finrank ℝ E : ℝ) / q.toReal)) =
+      ENNReal.ofReal (ε ^ (a + (finrank ℝ E : ℝ) / q.toReal)) := by
+    rw [abs_of_pos hε, Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← Real.rpow_add hε]
+  rw [eLpNorm_const_smul, ← hball, eLpNorm_comp_inv_smul_restrict_smul μ u hε.ne', ← mul_assoc,
+    hscalar]
+
+/-- **Two-sided scaling of dilates on balls.** If `u` is continuous with `u 0 ≠ 0` and lies in
+`Lᵠ` for some `q ≠ 0`, then the `Lᵠ` seminorms of its dilates `ε ^ a • u (ε⁻¹ • ·)` on `B(0, ρ)`
+lie between `c ε ^ (a + n / q)` and `C ε ^ (a + n / q)` for all `0 < ε ≤ ρ`, with `c ≠ 0` and
+`C ≠ ∞` independent of `ε` and `ρ`. -/
+theorem exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc {u : E → F}
+    (hu : Continuous u) (hu0 : u 0 ≠ 0) {q : ℝ≥0∞} (hq : q ≠ 0) (huq : MemLp u q μ) (a : ℝ) :
+    ∃ c C : ℝ≥0∞, c ≠ 0 ∧ C ≠ ∞ ∧ ∀ ⦃ε ρ : ℝ⦄, 0 < ε → ε ≤ ρ →
+      eLpNorm (ε ^ a • fun x ↦ u (ε⁻¹ • x)) q (μ.restrict (Metric.ball 0 ρ)) ∈
+        Set.Icc (c * ENNReal.ofReal (ε ^ (a + (finrank ℝ E : ℝ) / q.toReal)))
+          (C * ENNReal.ofReal (ε ^ (a + (finrank ℝ E : ℝ) / q.toReal))) := by
+  refine ⟨eLpNorm u q (μ.restrict (Metric.ball 0 1)), eLpNorm u q μ, fun h ↦ hu0 ?_,
+    huq.eLpNorm_ne_top, fun ε ρ hε hερ ↦ ?_⟩
+  · exact eqOn_open_of_ae_eq ((eLpNorm_eq_zero_iff hq).1 h) Metric.isOpen_ball
+      hu.continuousOn continuousOn_const (Metric.mem_ball_self one_pos)
+  rw [eLpNorm_rpow_smul_comp_inv_smul_restrict_ball μ u hε]
+  constructor <;> rw [mul_comm]
+  · gcongr _ * ?_
+    exact eLpNorm_mono_measure u
+      (restrict_mono (Metric.ball_subset_ball ((one_le_div hε).2 hερ)) le_rfl)
+  · gcongr ?_ * _
+    exact eLpNorm_mono_measure u restrict_le_self
 
 /-- **`Lᵠ` seminorm of a normalized dilate:** the normalized dilation of `Lᵖ` by `r > 0`
 multiplies every `Lᵠ` seminorm by `r ^ (n / q - n / p)`, so it preserves the `Lᵖ` norm. -/
