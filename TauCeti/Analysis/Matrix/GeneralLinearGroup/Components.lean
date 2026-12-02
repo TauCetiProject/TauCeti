@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
-public import TauCeti.LinearAlgebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos
 import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -32,9 +32,9 @@ real matrices lie in the same component exactly when their determinants have the
 `GL⁺(n, ℝ)`, the subgroup `Matrix.GLPos` of matrices of positive determinant, and it is path
 connected. The realified complex general linear group `GL(n, ℂ) ⊆ GL(2n, ℝ)`, the invertible real
 matrices commuting with `J`, is path connected (`TauCeti.instPathConnectedSpaceRangeRealify`) and
-lies in `GL⁺(2n, ℝ)`. For instance the realified `GL(1, ℂ) ≅ ℂ*`, the matrices
-`[[x, -y], [y, x]]` with `(x, y) ≠ (0, 0)`, is connected, whereas `GL(2, ℝ)`, which contains it,
-has two components.
+lies in `GL⁺(2n, ℝ)` (`Matrix.GeneralLinearGroup.range_realify_le_GLPos`). For instance the
+realified `GL(1, ℂ) ≅ ℂ*`, the matrices `[[x, -y], [y, x]]` with `(x, y) ≠ (0, 0)`, is connected,
+whereas `GL(2, ℝ)`, which contains it, has two components.
 
 ## Main results
 
@@ -47,8 +47,6 @@ has two components.
   `GL⁺(n, ℝ)`, and it is path connected.
 * `Matrix.GeneralLinearGroup.natCard_connectedComponents_real`: for nonempty `n`, `GL(n, ℝ)` has
   exactly two connected components.
-* `Matrix.GeneralLinearGroup.range_realify_le_GLPos`: the realified `GL(n, 𝕜)` lies in
-  `GL⁺(2n, ℝ)`.
 
 ## References
 
@@ -106,20 +104,15 @@ section Real
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The invertible real matrices whose determinant has the sign of that of `g` form a clopen set:
-the determinant is continuous and never vanishes. -/
+the preimage of the clopen subgroup `GL⁺(n, ℝ)` under left multiplication by `g`. -/
 private theorem isClopen_setOf_det_mul_pos (g : GL n ℝ) :
     IsClopen {h : GL n ℝ | 0 < (det g : ℝ) * (det h : ℝ)} := by
-  have hc : Continuous fun h : GL n ℝ ↦ (det g : ℝ) * (det h : ℝ) :=
-    continuous_const.mul (Units.continuous_val.comp GeneralLinearGroup.continuous_det)
-  refine ⟨?_, isOpen_lt continuous_const hc⟩
-  -- The complement is the open set where the product is negative.
-  have hcompl : {h : GL n ℝ | 0 < (det g : ℝ) * (det h : ℝ)}ᶜ =
-      {h | (det g : ℝ) * (det h : ℝ) < 0} := by
+  have hset : {h : GL n ℝ | 0 < (det g : ℝ) * (det h : ℝ)} =
+      (g * ·) ⁻¹' (GLPos n ℝ : Set (GL n ℝ)) := by
     ext h
-    simpa only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt] using
-      (mul_ne_zero (det g).ne_zero (det h).ne_zero).le_iff_lt
-  rw [← isOpen_compl_iff, hcompl]
-  exact isOpen_lt hc continuous_const
+    simp [mem_glpos]
+  rw [hset]
+  exact GLPos.isClopen.preimage (continuous_const.mul continuous_id)
 
 /-- Two invertible real matrices in the same connected component have determinants of the same
 sign. -/
@@ -194,13 +187,5 @@ theorem natCard_connectedComponents_real [Nonempty n] :
   · exact Or.inl (by simpa using hg)
 
 end Real
-
-/-- **The realified `GL(n, 𝕜)` lies in `GL⁺(2n, ℝ)`**: the realification of an invertible matrix
-has positive determinant. For `𝕜 = ℂ` the realified group is the subgroup of invertible real
-matrices commuting with `J`, which therefore lies in the identity component of `GL(2n, ℝ)`. -/
-theorem range_realify_le_GLPos : (realify n 𝕜).range ≤ GLPos (n ⊕ n) ℝ := by
-  rintro _ ⟨A, rfl⟩
-  rw [mem_glpos, val_det_apply, coe_realify, det_realify]
-  exact RCLike.normSq_pos.2 A.det_ne_zero
 
 end Matrix.GeneralLinearGroup

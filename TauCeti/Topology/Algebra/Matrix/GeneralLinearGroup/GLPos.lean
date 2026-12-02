@@ -14,13 +14,15 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
 
 Over a linearly ordered topological commutative ring whose open half-lines `(a, ∞)` are open, the
 invertible matrices of positive determinant form an open subgroup `GLPos n R` of `GL n R`, as the
-preimage of `(0, ∞)` under the continuous determinant. Over `ℝ` the determinant-one rescaling
-`Matrix.GLPos.toSL : GLPos n ℝ →* SpecialLinearGroup n ℝ`, by `(det g) ^ (-1 / n)` in positive
-dimension `n`, is continuous, and so is its projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)`.
+preimage of `(0, ∞)` under the continuous determinant; as an open subgroup it is also closed.
+Over `ℝ` the determinant-one rescaling `Matrix.GLPos.toSL : GLPos n ℝ →* SpecialLinearGroup n ℝ`,
+by `(det g) ^ (-1 / n)` in positive dimension `n`, is continuous, and so is its projectivization
+`Matrix.GLPos.toPSL` to `PSL(n, ℝ)`.
 
 ## Main results
 
-* `Matrix.GLPos.isOpen`: `GLPos n R` is open in `GL n R`.
+* `Matrix.GLPos.isOpen`, `Matrix.GLPos.isClosed`, `Matrix.GLPos.isClopen`: `GLPos n R` is open and
+  closed in `GL n R`.
 * `Matrix.GLPos.continuous_toSL`, `Matrix.GLPos.continuous_toPSL`: the determinant-one rescaling
   and its projectivization are continuous.
 -/
@@ -41,6 +43,21 @@ theorem isOpen {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
     rw [SetLike.mem_coe, mem_glpos, Set.mem_preimage, Set.mem_Ioi]
   rw [h]
   exact isOpen_Ioi.preimage (Units.continuous_val.comp GeneralLinearGroup.continuous_det)
+
+/-- Over a linearly ordered topological commutative ring whose open half-lines `(a, ∞)` are open,
+the matrices of positive determinant form a closed subgroup of `GL n R`: an open subgroup of a
+topological group is closed. -/
+theorem isClosed {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ClosedIicTopology R] :
+    IsClosed (GLPos n R : Set (GL n R)) :=
+  Subgroup.isClosed_of_isOpen _ isOpen
+
+/-- Over a linearly ordered topological commutative ring whose open half-lines `(a, ∞)` are open,
+the matrices of positive determinant form a clopen subgroup of `GL n R`. -/
+theorem isClopen {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ClosedIicTopology R] :
+    IsClopen (GLPos n R : Set (GL n R)) :=
+  ⟨isClosed, isOpen⟩
 
 /-- The determinant-one rescaling `GLPos n ℝ → SL(n, ℝ)` is continuous. -/
 @[continuity, fun_prop]
