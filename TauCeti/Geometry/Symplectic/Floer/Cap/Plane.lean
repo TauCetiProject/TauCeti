@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
+import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
 /-!
 # The cap class of a PSS plane
@@ -65,7 +66,7 @@ public section
 
 noncomputable section
 
-open Filter Set Topology CategoryTheory AlgebraicTopology
+open Filter Set Topology CategoryTheory AlgebraicTopology TauCeti.Complex
 open scoped Topology.Homotopy
 
 namespace TauCeti.Floer.PSSPlane
@@ -77,16 +78,17 @@ variable {X : Type*} [TopologicalSpace X] {y : X} {u : ℝ × ℝ → X} {γ : P
 omit [TopologicalSpace X] in
 /-- The **end loops of a map of the plane**: the map `(s, t) ↦ u(φ(ε s + i t))` of the cylinder
 read through the end lift `φ` of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`. Its loop at
-height `s` is the loop `t ↦ u(φ(ε s + i t))` along the circle of radius `exp (2π s)`. -/
+height `s` is the loop `t ↦ u(φ(ε s + i t))` along the circle of radius `exp (2π s)`. These are
+the end coordinates `u ∘ realChart φ` of the plane, with the height scaled by the sign `ε`. -/
 def endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (z : ℝ × ℝ) : X :=
-  u (Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I)))
+  (u ∘ realChart p.cylindricalEndLift) (p.endSign * z.1, z.2)
 
 omit [TopologicalSpace X] in
 @[simp]
 theorem endLoopMap_apply (p : PSSPlane) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
     p.endLoopMap u z =
       u (Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I))) :=
-  (rfl)
+  congrArg u (realChart_mk _ _ _)
 
 omit [TopologicalSpace X] in
 /-- The end loops of a constant map of the plane are constant. -/
@@ -98,16 +100,15 @@ theorem endLoopMap_const (p : PSSPlane) (y : X) : p.endLoopMap (fun _ ↦ y) = f
 angle. -/
 theorem continuous_endLoopMap (p : PSSPlane) (hu : Continuous u) :
     Continuous (p.endLoopMap u) :=
-  hu.comp (Complex.equivRealProdCLM.continuous.comp
-    ((p.contDiff_cylindricalEndLift (n := 0)).continuous.comp (by fun_prop)))
+  hu.comp ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp
+    (by fun_prop))
 
 omit [TopologicalSpace X] in
-/-- The end loops of a map of the plane are loops on `[0, 1]`. -/
-private theorem endLoopMap_zero_eq_one (p : PSSPlane) (s : ℝ) :
-    p.endLoopMap u (s, 0) = p.endLoopMap u (s, 1) := by
-  have h := p.periodic_cylindricalEndLift (p.endSign * s) 0
-  simp only [zero_add] at h
-  simp only [endLoopMap_apply, h]
+/-- The end loops of a map of the plane have period one in the angle, so they are loops on
+`[0, 1]`. -/
+theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
+    Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 :=
+  p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s)
 
 /-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
 `-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
@@ -115,17 +116,17 @@ private theorem endLoopMap_zero_eq_one (p : PSSPlane) (s : ℝ) :
 theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
     Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) := by
   -- The norm of the point of the end lift is `exp (2π s)`, which tends to `0`.
-  have hnorm : Tendsto (fun z : ℝ × ℝ ↦
-      p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I)) (atBot ×ˢ l) (𝓝 0) := by
+  have hnorm : Tendsto (fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm
+      (realChart p.cylindricalEndLift (p.endSign * z.1, z.2))) (atBot ×ˢ l) (𝓝 0) := by
     refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
     have hexp : Tendsto (fun z : ℝ × ℝ ↦ Real.exp (2 * Real.pi * z.1)) (atBot ×ˢ l) (𝓝 0) :=
       Real.tendsto_exp_atBot.comp ((tendsto_id.const_mul_atBot (by positivity)).comp tendsto_fst)
     refine hexp.congr fun z ↦ ?_
-    rw [norm_cylindricalEndLift]
-    congr 2
-    simp [← mul_assoc]
+    rw [norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign, endSign_mul_endSign,
+      one_mul]
   have h0 : Complex.equivRealProdCLM (0 : ℂ) = 0 := map_zero _
-  exact (hu.tendsto.comp (h0 ▸ (Complex.equivRealProdCLM.continuous.tendsto 0))).comp hnorm
+  exact hu.tendsto.comp (((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr
+    fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _)
 
 /-- **The free homotopy of loops traced by the end loops of a plane.** Let `u` be a continuous map
 of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`, whose end loops `t ↦ u(φ(ε s + i t))`
@@ -137,7 +138,8 @@ def endLoopHomotopy (p : PSSPlane) (hu : Continuous u)
       (𝓝 (γ t))) :
     ContinuousMap.HomotopyWith ((Path.refl (u 0) : Path (u 0) (u 0)) : C(unitInterval, X)) γ
       fun g ↦ g 0 = g 1 :=
-  asymptoticLoopHomotopy (p.continuous_endLoopMap hu) p.endLoopMap_zero_eq_one
+  asymptoticLoopHomotopy (p.continuous_endLoopMap hu)
+    (fun s ↦ by simpa using (p.periodic_endLoopMap u s 0).symm)
     (fun t ↦ (Path.refl_apply (u 0) t).symm ▸ p.tendsto_endLoopMap_atBot hu.continuousAt _) hγ
 
 /-- At a time `r ∈ (0, 1)`, the loop of `TauCeti.Floer.PSSPlane.endLoopHomotopy` is the end loop
@@ -148,7 +150,7 @@ theorem endLoopHomotopy_apply_of_mem_Ioo (p : PSSPlane) (hu : Continuous u)
     (t : unitInterval) :
     p.endLoopHomotopy hu hγ (r, t) = u (Complex.equivRealProdCLM (p.cylindricalEndLift
       (↑(p.endSign * Real.log (r / (1 - r))) + ↑(t : ℝ) * Complex.I))) :=
-  asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t
+  (asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t).trans (p.endLoopMap_apply u _)
 
 /-- **The raw cap of a plane.** For a continuous map `u` of the plane whose end loops converge to
 the loop `γ`, the cap of `γ` swept by the end loops: the trivial cap of the constant loop at the
@@ -229,6 +231,7 @@ def orbitCapClass (p : PSSPlane) (hv : Continuous v)
   OrbitCapClass.toSphericalCapClass.symm
     (p.capClass ω c hv (γ := orbitLoop x) fun t ↦ by simpa using hx t)
 
+@[simp]
 theorem toSphericalCapClass_orbitCapClass (p : PSSPlane) (hv : Continuous v)
     (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ))
       (𝓝 (x.val t))) :
