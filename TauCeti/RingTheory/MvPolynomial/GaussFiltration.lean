@@ -171,6 +171,27 @@ theorem algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] 
     exact add_mem (by simpa [add_right_comm _ ε] using mul_mem_graded h_diff (hχ i))
       (by simpa [← add_assoc] using mul_mem_graded hψp (hψ i))
 
+/-- Bounds for opposite Gauss weights confine the weights of coefficients not divisible by
+`w ^ k`. The loss is the common filtration error `e` plus the maximum allowed integral
+coefficient order, `k - 1`. -/
+theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : ℝ}
+    (hpos : f ∈ gaussFiltration (adicFiltration w) c (t - e))
+    (hneg : f ∈ gaussFiltration (adicFiltration w) (-c) (-t - e))
+    {α : σ →₀ ℕ} {k : ℕ} (hk : ¬ w ^ k ∣ f.coeff α) :
+    |weight c α - t| ≤ e + (k : ℝ) - 1 := by
+  have bound {x : ℝ} (hx : f.coeff α ∈ adicFiltration w x) : x + 1 ≤ (k : ℝ) := by
+    have hceil : ⌈x⌉₊ < k := lt_of_not_ge fun h ↦
+      hk ((pow_dvd_pow w h).trans (mem_adicFiltration_iff.mp hx))
+    have hcast : ((⌈x⌉₊ : ℕ) : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast hceil
+    linarith [Nat.le_ceil x]
+  have h₁ := bound (mem_gaussFiltration_iff.mp hpos α)
+  have h₂ := bound (mem_gaussFiltration_iff.mp hneg α)
+  have hw : weight (-c) α = -weight c α := by
+    classical
+    simp [Finsupp.weight_apply, Finsupp.sum, Finset.sum_neg_distrib]
+  rw [hw] at h₂
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
 end Filtration
 
 end TauCeti
