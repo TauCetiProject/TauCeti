@@ -59,11 +59,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- `x = x^a x^(1 - a)` in `ℝ≥0∞` for `x > 0`. -/
-private theorem ofReal_eq_ofReal_rpow_mul_ofReal_rpow {x : ℝ} (hx : 0 < x) (a : ℝ) :
-    ENNReal.ofReal x = ENNReal.ofReal (x ^ a) * ENNReal.ofReal (x ^ (1 - a)) := by
-  rw [← ENNReal.ofReal_rpow_add hx, add_sub_cancel, Real.rpow_one]
-
 /-- The constant `k = ∫₀^∞ K(x, 1) x^(-1/p) dx` of a kernel `K` on `(0, ∞)²`, homogeneous of
 degree `-1`, for the exponent `p` (Hardy–Littlewood–Pólya, Theorems 318 and 319). It may be `∞`. -/
 noncomputable def kernelConstant (K : ℝ → ℝ → ℝ≥0∞) (p : ℝ) : ℝ≥0∞ :=
@@ -100,7 +95,8 @@ theorem kernelConstant_eq_lintegral_multHaar_one_left
   dsimp only
   have hinv : ENNReal.ofReal (y ^ (1 - p⁻¹)) * ENNReal.ofReal (y ^ (-(1 - p⁻¹))) = 1 := by
     rw [← ENNReal.ofReal_rpow_add hy, add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one]
-  rw [h, Real.inv_rpow hy.le, ← Real.rpow_neg hy.le, ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹]
+  rw [h, Real.inv_rpow hy.le, ← Real.rpow_neg hy.le,
+    ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹]
   calc _ = K 1 y * ENNReal.ofReal (y ^ p⁻¹) *
         (ENNReal.ofReal (y ^ (1 - p⁻¹)) * ENNReal.ofReal (y ^ (-(1 - p⁻¹)))) := by ring
     _ = _ := by rw [hinv, mul_one]
@@ -141,7 +137,7 @@ private theorem schurKernel_mul_mul
     schurKernel K p (c * y) (c * x) = schurKernel K p y x := by
   have hc' : ENNReal.ofReal (c ^ p⁻¹) * ENNReal.ofReal (c ^ (1 - p⁻¹)) * (ENNReal.ofReal c)⁻¹ =
       1 := by
-    rw [← ofReal_eq_ofReal_rpow_mul_ofReal_rpow hc,
+    rw [← ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hc,
       ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top]
   rw [schurKernel, schurKernel, hK c x y hc hx hy, Real.mul_rpow hc.le hy.le,
     Real.mul_rpow hc.le hx.le, ENNReal.ofReal_mul (by positivity),
@@ -201,7 +197,7 @@ theorem lintegral_rpow_lintegral_kernel_le (hKm : Measurable (Function.uncurry K
     congr 1
     refine lintegral_congr_ae (ae_pos_multHaar.mono fun x hx ↦ ?_)
     dsimp only
-    rw [schurKernel, ofReal_eq_ofReal_rpow_mul_ofReal_rpow hx p⁻¹]
+    rw [schurKernel, ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hx p⁻¹]
     ring
   have hlhs : ∫⁻ y in Ioi 0, (∫⁻ x in Ioi 0, K x y * f x) ^ p =
       ∫⁻ y, (∫⁻ x, schurKernel K p y x * φ x ∂multHaar) ^ p ∂multHaar := by
@@ -268,8 +264,8 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     rw [setLIntegral_Ioi_eq_lintegral_multHaar, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_congr_ae (ae_pos_multHaar.mono fun y hy ↦ ?_)
     dsimp only
-    rw [schurKernel, ofReal_eq_ofReal_rpow_mul_ofReal_rpow hx p⁻¹,
-      ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹, hpq.one_sub_inv]
+    rw [schurKernel, ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hx p⁻¹,
+      ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹, hpq.one_sub_inv]
     ring
   have hk : ∀ᵐ x ∂multHaar, ∫⁻ y, schurKernel K p y x ∂multHaar ≤ kernelConstant K p :=
     ae_pos_multHaar.mono fun x hx ↦ (lintegral_schurKernel_col hK p hx).le
