@@ -306,7 +306,7 @@ theorem frameConleyZehnderIndex_trans [FiniteDimensional ℝ W] [FiniteDimension
     rw [Path.map_coe, Function.comp_apply]
     simp
 
-/-- **Reversing a loop negates the index.** Let `χ` be a symplectic frame along a loop `γ` taking
+/-- **The reflection identity along a loop.** Let `χ` be a symplectic frame along a loop `γ` taking
 the same value at its two ends, and `Φ` a family of linear maps along `γ` preserving `σ` which
 starts at the identity, such as the linearized flow along a one-periodic orbit. Along the reversed
 loop `t ↦ γ (1 - t)`, read in the reversed frame `t ↦ χ (1 - t)`, a family `Φ'` with

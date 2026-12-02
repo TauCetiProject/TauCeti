@@ -97,8 +97,9 @@ it is the reflected path `t ↦ Ψ(1 - t) Ψ(1)⁻¹` of the path `Ψ` read alon
   smooth cap in any such frame, and its recapping law.
 * `TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex_const`: along the constant cap of a loop that
   stays at its base point `x`, the index is the index of `Φ` on the single tangent space `T_x M`.
-* `TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex_comp_prodMap_neg`: the reflection identity
-  `CZ(H∨, reflected cap) = -CZ(H, cap)`.
+* `TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex_comp_prodMap_neg`: along the reflected cap,
+  a family `Φ'` with `Φ'(t) Φ(1) = Φ(1 - t)` has the opposite index; for linearized flows this is
+  the reflection identity `CZ(H∨, reflected cap) = -CZ(H, cap)`.
 * `TauCeti.Floer.IsSmoothBasedCap.exists_int_conleyZehnderIndex_eq`: the index along a
   nondegenerate orbit is an integer.
 * `TauCeti.Floer.IsSmoothBasedCap.exists_int_conleyZehnderIndex_eq_and_negOnePow_eq`: its parity

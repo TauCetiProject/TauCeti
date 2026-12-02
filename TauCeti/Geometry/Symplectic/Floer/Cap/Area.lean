@@ -293,14 +293,8 @@ theorem comp_prodMap_neg (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) :
   contMDiff := hw.contMDiff.comp (contDiff_id.prodMap contDiff_neg).contMDiff
   apply_add_one z :=
     (hw.apply_neg z.1 (z.2 + 1)).trans (congrArg (fun t ↦ w (z.1, t)) (by ring))
-  apply_zero t := by
-    rw [Function.comp_apply, Prod.map_apply, id_eq, hw.apply_neg, ← unitInterval.coe_symm_eq,
-      hw.apply_zero]
-    rfl
-  apply_one t := by
-    rw [Function.comp_apply, Prod.map_apply, id_eq, hw.apply_neg, ← unitInterval.coe_symm_eq,
-      hw.apply_one]
-    rfl
+  apply_zero t := by simpa [hw.apply_neg, Path.symm_apply] using hw.apply_zero (unitInterval.symm t)
+  apply_one t := by simpa [hw.apply_neg, Path.symm_apply] using hw.apply_one (unitInterval.symm t)
   apply_seam s := by simpa using hw.apply_seam s
 
 /-- The loop at time `s` of a smooth based homotopy with its loop direction reversed is the reverse
