@@ -65,15 +65,8 @@ theorem exists_norm_projection_le (hΛ : IsCompact Λ) (hf : MapsTo f.symm Λ Λ
     ∃ C, 0 < C ∧ ∀ x : Λ, ∀ u : TangentSpace I (x : M),
       ‖(S.stable x).projection (S.unstable x) (S.isCompl x) u‖ ≤ C * ‖u‖ ∧
         ‖(S.unstable x).projection (S.stable x) (S.isCompl x).symm u‖ ≤ C * ‖u‖ := by
-  have hs : IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} |
-      v.val.snd ∈ S.stable ⟨v.val.proj, v.property⟩} := by
-    convert (S.isClosed_stableBundle hΛ.isClosed).preimage continuous_subtypeVal using 1
-    exact Set.ext fun v ↦ (S.mem_stableBundle.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.property, h⟩⟩).symm
-  have hu : IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} |
-      v.val.snd ∈ S.unstable ⟨v.val.proj, v.property⟩} := by
-    convert (S.isClosed_unstableBundle hΛ.isClosed hf).preimage continuous_subtypeVal using 1
-    exact Set.ext fun v ↦
-      (S.mem_unstableBundle.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.property, h⟩⟩).symm
+  have hs := S.isClosed_setOf_snd_mem_stable hΛ.isClosed
+  have hu := S.isClosed_setOf_snd_mem_unstable hΛ.isClosed hf
   obtain ⟨C₁, hC₁, h₁⟩ :=
     BundleSubspace.exists_norm_projection_le S.stable S.unstable S.isCompl hs hu hΛ
   obtain ⟨C₂, -, h₂⟩ := BundleSubspace.exists_norm_projection_le S.unstable S.stable
@@ -91,10 +84,9 @@ theorem exists_norm_le_mul_norm_add (hΛ : IsCompact Λ) (hf : MapsTo f.symm Λ 
   obtain ⟨C, hC, h⟩ := S.exists_norm_projection_le hΛ hf
   refine ⟨C, hC, fun x v hv w hw ↦ ?_⟩
   -- The two projections of `v + w` are `v` and `w`.
-  have := h x (v + w)
-  rwa [map_add, map_add, Submodule.projection_apply_of_mem_left _ hv,
-    Submodule.projection_apply_of_mem_right _ hw, Submodule.projection_apply_of_mem_left _ hw,
-    Submodule.projection_apply_of_mem_right _ hv, add_zero, zero_add] at this
+  simpa [Submodule.projection_apply_of_mem_left _ hv, Submodule.projection_apply_of_mem_right _ hw,
+    Submodule.projection_apply_of_mem_left _ hw, Submodule.projection_apply_of_mem_right _ hv]
+    using h x (v + w)
 
 end HyperbolicSplitting
 
