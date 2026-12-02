@@ -36,12 +36,195 @@ open scoped TensorProduct
 namespace PadicComplex
 
 variable {p : ℕ} [Fact p.Prime] {Γ R₀ R T : Type*} [Monoid Γ] [CommRing R₀] [CommRing R]
-  [Algebra R₀ R] [Algebra R₀ (PadicAlgCl p)] [AddCommMonoid T] [Module R₀ T] [Module R T]
-  [IsScalarTower R₀ R T] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-  {ρ : Representation R Γ T} {γ₀ : R₀ →+* ℂ_[p]}
+  [Algebra R₀ R] [AddCommMonoid T] [Module R₀ T] [Module R T] [IsScalarTower R₀ R T]
+  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T} {γ₀ : R₀ →+* ℂ_[p]}
+
+/-- Precomposing a weight-`u` Hodge–Tate map for `ρ.restrictScalars R₀` with scalar multiplication
+by `r : R`. -/
+private noncomputable def hodgeTateMaps.restrictScalarsPrecomp (u : ℤ) (r : R) :
+    Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) :=
+  hodgeTateMaps.pull (φ := RingHom.id R₀) u
+    { toFun := (r • ·), map_add' := smul_add r, map_smul' := fun _ _ ↦ smul_comm _ _ _ }
+    fun x ↦ Eventually.of_forall fun g ↦ by
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk, Representation.restrictScalars_apply] using
+        (map_smul (ρ g) r x).symm
+
+private theorem hodgeTateMaps.restrictScalarsPrecomp_apply (u : ℤ) (r : R)
+    (f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) (t : T) :
+    (hodgeTateMaps.restrictScalarsPrecomp (R₀ := R₀) u r f).val t = f.val (r • t) := by
+  rw [hodgeTateMaps.restrictScalarsPrecomp, hodgeTateMaps.pull_apply]; rfl
+
+section TensorAction
+
+variable [Algebra R₀ (PadicAlgCl p)]
+  [RingHomCompTriple (algebraMap R₀ (PadicAlgCl p)) (algebraMap (PadicAlgCl p) ℂ_[p]) γ₀]
+
+/-- The `PadicAlgCl p`-algebra action of `PadicAlgCl p ⊗[R₀] R` on
+`hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u`, sending `a ⊗ₜ r` to `a • precomp r`. -/
+private noncomputable def hodgeTateMaps.restrictScalarsTensorAction (u : ℤ) :
+    PadicAlgCl p ⊗[R₀] R →ₐ[PadicAlgCl p]
+      Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) :=
+  let _ : Algebra R₀ (Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u)) :=
+    Algebra.compHom _ (algebraMap R₀ (PadicAlgCl p))
+  let _ : IsScalarTower R₀ (PadicAlgCl p)
+      (Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u)) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let toEnd : R →ₐ[R₀] Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) :=
+    { toFun := hodgeTateMaps.restrictScalarsPrecomp (R₀ := R₀) u
+      map_one' := LinearMap.ext fun f ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
+        simp [hodgeTateMaps.restrictScalarsPrecomp_apply]
+      map_mul' := fun r s ↦ LinearMap.ext fun f ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
+        simp [hodgeTateMaps.restrictScalarsPrecomp_apply, mul_comm r s, mul_smul]
+      map_zero' := LinearMap.ext fun f ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
+        simp [hodgeTateMaps.restrictScalarsPrecomp_apply]
+      map_add' := fun r s ↦ LinearMap.ext fun f ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
+        simp [hodgeTateMaps.restrictScalarsPrecomp_apply, add_smul]
+      commutes' := fun r₀ ↦ LinearMap.ext fun f ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
+        rw [hodgeTateMaps.restrictScalarsPrecomp_apply, algebraMap_smul, f.val.map_smulₛₗ,
+          Algebra.compHom_algebraMap_apply, Module.algebraMap_end_apply]
+        simp only [Submodule.coe_smul_of_tower, LinearMap.smul_apply, Algebra.smul_def,
+          Algebra.algebraMap_self, RingHomCompTriple.comp_apply] }
+  let liftHom := Algebra.TensorProduct.lift
+    ((Algebra.ofId (PadicAlgCl p)
+      (Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u))).restrictScalars R₀)
+    toEnd fun a r ↦ LinearMap.ext fun f ↦ by
+      simp [AlgHom.restrictScalars_apply, Module.algebraMap_end_apply]
+  { toRingHom := liftHom.toRingHom
+    commutes' := fun a ↦ by
+      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+      exact (Algebra.TensorProduct.lift_tmul _ _ _ a 1).trans (by
+        simp [AlgHom.restrictScalars_apply]) }
+
+private theorem hodgeTateMaps.restrictScalarsTensorAction_tmul (u : ℤ) (a : PadicAlgCl p) (r : R) :
+    hodgeTateMaps.restrictScalarsTensorAction (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u
+      (a ⊗ₜ[R₀] r) = a • hodgeTateMaps.restrictScalarsPrecomp (R₀ := R₀) u r := by
+  ext f t
+  simp only [hodgeTateMaps.restrictScalarsTensorAction, AlgHom.coe_mk, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, LinearMap.smul_apply]
+  rfl
+
+end TensorAction
+
+section Projection
+
+variable [Algebra R₀ (PadicAlgCl p)]
+  [RingHomCompTriple (algebraMap R₀ (PadicAlgCl p)) (algebraMap (PadicAlgCl p) ℂ_[p]) γ₀]
   [Algebra.IsFiniteSplit (PadicAlgCl p) (PadicAlgCl p ⊗[R₀] R)]
+
+/-- The `φ`-isotypic projection of a Hodge–Tate map `f`, obtained by acting with the orthogonal
+idempotent of `PadicAlgCl p ⊗[R₀] R` corresponding to `φ : R →ₐ[R₀] PadicAlgCl p`. -/
+private noncomputable def hodgeTateMaps.restrictScalarsProj (u : ℤ) (φ : R →ₐ[R₀] PadicAlgCl p)
+    (f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) :
+    hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u := by
+  classical
+  exact hodgeTateMaps.restrictScalarsTensorAction (R₀ := R₀) u
+    ((TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi R₀ (PadicAlgCl p) R).symm
+      (Pi.single (M := fun _ ↦ PadicAlgCl p) φ 1)) f
+
+/-- Scalar precomposition acts on `restrictScalarsProj u φ f` by the eigenvalue `φ r`. -/
+private theorem hodgeTateMaps.restrictScalarsPrecomp_proj (u : ℤ) (φ : R →ₐ[R₀] PadicAlgCl p)
+    (r : R) (f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) :
+    hodgeTateMaps.restrictScalarsPrecomp (R₀ := R₀) u r
+      (hodgeTateMaps.restrictScalarsProj (R₀ := R₀) u φ f) =
+      φ r • hodgeTateMaps.restrictScalarsProj (R₀ := R₀) u φ f := by
+  classical
+  let e := TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi R₀ (PadicAlgCl p) R
+  have hmul : (1 ⊗ₜ[R₀] r) * e.symm (Pi.single (M := fun _ ↦ PadicAlgCl p) φ 1) =
+      (φ r ⊗ₜ[R₀] (1 : R)) * e.symm (Pi.single (M := fun _ ↦ PadicAlgCl p) φ 1) :=
+    e.injective <| by ext ψ; by_cases hψ : ψ = φ <;> simp [e, hψ]
+  have h1 : hodgeTateMaps.restrictScalarsPrecomp (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u 1 = 1 :=
+    LinearMap.ext fun h ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
+      simp [hodgeTateMaps.restrictScalarsPrecomp_apply]
+  have h := congrArg (fun x ↦ hodgeTateMaps.restrictScalarsTensorAction (R₀ := R₀) u x f) hmul
+  simpa only [map_mul, mul_apply_eq_comp, hodgeTateMaps.restrictScalarsTensorAction_tmul,
+    one_smul, LinearMap.smul_apply, h1, one_apply_eq_self, hodgeTateMaps.restrictScalarsProj]
+    using h
+
+end Projection
+
+section RestrictScalars
+
+variable [Algebra R₀ (PadicAlgCl p)]
   [RingHomCompTriple (algebraMap R₀ (PadicAlgCl p)) (algebraMap (PadicAlgCl p) ℂ_[p]) γ₀]
   [Fintype (R →ₐ[R₀] PadicAlgCl p)]
+
+/-- Summing Hodge–Tate maps over all `R₀`-algebra embeddings `φ : R →ₐ[R₀] PadicAlgCl p`. -/
+private noncomputable def hodgeTateMaps.restrictScalarsSum (u : ℤ) :
+    (∀ φ : R →ₐ[R₀] PadicAlgCl p,
+      hodgeTateMaps j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u) →ₗ[PadicAlgCl p]
+      hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u where
+  toFun g :=
+    ⟨{ toFun := fun t ↦ ∑ φ, (g φ).val t
+       map_add' := fun x y ↦ by simp only [map_add, Finset.sum_add_distrib]
+       map_smul' := fun r₀ x ↦ by
+         rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun φ _ ↦ ?_
+         rw [← algebraMap_smul R r₀ x, (g φ).val.map_smulₛₗ]
+         simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+           AlgHom.commutes, RingHomCompTriple.comp_apply] },
+      mem_hodgeTateMaps.mpr fun x ↦
+        (eventually_all.mpr fun φ ↦ mem_hodgeTateMaps.mp (g φ).property x).mono fun g' hg' ↦ by
+          simp only [Representation.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk,
+            hg', Finset.smul_sum, Finset.mul_sum]⟩
+  map_add' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.add_apply, Submodule.coe_add,
+      LinearMap.add_apply, Finset.sum_add_distrib]
+  map_smul' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, Submodule.coe_smul_of_tower,
+      LinearMap.smul_apply, RingHom.id_apply, Finset.smul_sum]
+
+/-- Injectivity of `restrictScalarsSum`, by linear independence of distinct multiplicative
+characters `R →* ℂ_[p]`. -/
+private theorem hodgeTateMaps.restrictScalarsSum_injective (u : ℤ) :
+    Function.Injective
+      (hodgeTateMaps.restrictScalarsSum (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u) := by
+  rw [injective_iff_map_eq_zero]; intro g hg
+  let emb : (R →ₐ[R₀] PadicAlgCl p) → (R →* ℂ_[p]) :=
+    fun φ ↦ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom).toMonoidHom
+  have hlin : LinearIndependent ℂ_[p] (fun φ ↦ (emb φ : R → ℂ_[p])) :=
+    (linearIndependent_monoidHom R ℂ_[p]).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
+      FaithfulSMul.algebraMap_injective (PadicAlgCl p) ℂ_[p] (DFunLike.congr_fun h r)
+  ext φ t; refine Fintype.linearIndependent_iff.mp hlin (fun ψ ↦ (g ψ).val t) ?_ φ; ext r
+  have h0 : ∑ ψ : R →ₐ[R₀] PadicAlgCl p, (g ψ).val (r • t) = 0 :=
+    congrArg (fun f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ f.val (r • t)) hg
+  rw [Pi.zero_apply, ← h0, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun ψ _ ↦ by
+    rw [(g ψ).val.map_smulₛₗ r t, Pi.smul_apply, smul_eq_mul, mul_comm]; rfl
+
+variable [Algebra.IsFiniteSplit (PadicAlgCl p) (PadicAlgCl p ⊗[R₀] R)]
+
+/-- The isotypic projections `restrictScalarsProj u φ f` sum to `f`. -/
+private theorem hodgeTateMaps.sum_restrictScalarsProj (u : ℤ)
+    (f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) :
+    ∑ φ : R →ₐ[R₀] PadicAlgCl p, hodgeTateMaps.restrictScalarsProj (R₀ := R₀) u φ f = f := by
+  classical
+  have he1 : (TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi R₀ (PadicAlgCl p) R).symm
+      (fun _ ↦ 1) = 1 := map_one _
+  simp only [hodgeTateMaps.restrictScalarsProj]
+  rw [← LinearMap.sum_apply, ← map_sum, ← map_sum, Finset.univ_sum_single,
+    he1, map_one, one_apply_eq_self]
+
+/-- Surjectivity of `restrictScalarsSum`, decomposing `f` via `restrictScalarsProj`. -/
+private theorem hodgeTateMaps.restrictScalarsSum_surjective (u : ℤ) :
+    Function.Surjective
+      (hodgeTateMaps.restrictScalarsSum (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u) := by
+  intro f
+  refine ⟨fun φ ↦
+    ⟨{ toFun := fun t ↦ (hodgeTateMaps.restrictScalarsProj (R₀ := R₀) u φ f).val t
+       map_add' := fun x y ↦ map_add _ x y
+       map_smul' := fun r x ↦ by
+         simpa only [hodgeTateMaps.restrictScalarsPrecomp_apply, Submodule.coe_smul_of_tower,
+           LinearMap.smul_apply, Algebra.smul_def, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+           RingHom.coe_coe, Algebra.algebraMap_self, RingHom.id_apply] using
+           congrArg (fun h : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ h.val x)
+             (hodgeTateMaps.restrictScalarsPrecomp_proj u φ r f) },
+     mem_hodgeTateMaps.mpr fun x ↦ by
+       simpa only [Representation.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk] using
+         mem_hodgeTateMaps.mp (hodgeTateMaps.restrictScalarsProj (R₀ := R₀) u φ f).property x⟩, ?_⟩
+  ext t
+  simpa only [hodgeTateMaps.restrictScalarsSum, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_sum,
+    LinearMap.sum_apply] using
+    congrArg (fun h : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ h.val t)
+      (hodgeTateMaps.sum_restrictScalarsProj u f)
 
 /-- Restriction of scalars for Hodge–Tate weight spaces: when `PadicAlgCl p ⊗[R₀] R` is totally
 split over `PadicAlgCl p`, `hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u` decomposes
@@ -49,100 +232,10 @@ split over `PadicAlgCl p`, `hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u` d
 noncomputable def hodgeTateMaps.restrictScalarsEquiv (u : ℤ) :
     hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ≃ₗ[PadicAlgCl p]
       ∀ φ : R →ₐ[R₀] PadicAlgCl p,
-        hodgeTateMaps j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u := by
-  classical
-  let M := hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u
-  let sumMap : (∀ φ : R →ₐ[R₀] PadicAlgCl p, hodgeTateMaps j ρ
-      ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u) →ₗ[PadicAlgCl p] M :=
-    { toFun := fun g ↦
-        ⟨{ toFun := fun t ↦ ∑ φ, (g φ).val t
-           map_add' := fun x y ↦ by simp only [map_add, Finset.sum_add_distrib]
-           map_smul' := fun r₀ x ↦ by
-             rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun φ _ ↦ ?_
-             rw [← algebraMap_smul R r₀ x, (g φ).val.map_smulₛₗ]
-             simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-               AlgHom.commutes, RingHomCompTriple.comp_apply] },
-          mem_hodgeTateMaps.mpr fun x ↦
-            (eventually_all.mpr fun φ ↦ mem_hodgeTateMaps.mp (g φ).property x).mono fun g' hg' ↦ by
-              simp only [Representation.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk,
-                hg', Finset.smul_sum, Finset.mul_sum]⟩
-      map_add' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by
-        simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.add_apply, Submodule.coe_add,
-          LinearMap.add_apply, Finset.sum_add_distrib]
-      map_smul' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by
-        simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, Submodule.coe_smul_of_tower,
-          LinearMap.smul_apply, RingHom.id_apply, Finset.smul_sum] }
-  refine (LinearEquiv.ofBijective sumMap ⟨?_, ?_⟩).symm
-  · rw [injective_iff_map_eq_zero]; intro g hg
-    let emb : (R →ₐ[R₀] PadicAlgCl p) → (R →* ℂ_[p]) :=
-      fun φ ↦ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom).toMonoidHom
-    have hlin : LinearIndependent ℂ_[p] (fun φ ↦ (emb φ : R → ℂ_[p])) :=
-      (linearIndependent_monoidHom R ℂ_[p]).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
-        FaithfulSMul.algebraMap_injective (PadicAlgCl p) ℂ_[p] (DFunLike.congr_fun h r)
-    ext φ t; refine Fintype.linearIndependent_iff.mp hlin (fun ψ ↦ (g ψ).val t) ?_ φ; ext r
-    have h0 : ∑ ψ : R →ₐ[R₀] PadicAlgCl p, (g ψ).val (r • t) = 0 :=
-      congrArg (fun f : M ↦ f.val (r • t)) hg
-    rw [Pi.zero_apply, ← h0, Finset.sum_apply]
-    exact Finset.sum_congr rfl fun ψ _ ↦ by
-      rw [(g ψ).val.map_smulₛₗ r t, Pi.smul_apply, smul_eq_mul, mul_comm]; rfl
-  · intro f
-    let e := TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi R₀ (PadicAlgCl p) R
-    let _ : Module R₀ M := Module.compHom M (algebraMap R₀ (PadicAlgCl p))
-    let precomp (r : R) (h : M) : M :=
-      ⟨{ toFun := fun t ↦ h.val (r • t), map_add' := fun x y ↦ by rw [smul_add, map_add]
-         map_smul' := fun r₀ x ↦ by rw [smul_comm, h.val.map_smulₛₗ] },
-        mem_hodgeTateMaps.mpr fun x ↦ (mem_hodgeTateMaps.mp h.property (r • x)).mono fun g hg ↦ by
-          simpa only [Representation.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk,
-            map_smul] using hg⟩
-    let act : PadicAlgCl p ⊗[R₀] R →ₗ[R₀] M := TensorProduct.lift
-      { toFun := fun a ↦
-          { toFun := fun r ↦ a • precomp r f
-            map_add' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by
-              simp [precomp, add_smul, map_add, smul_add]
-            map_smul' := fun r₀ r ↦ Subtype.ext <| LinearMap.ext fun t ↦ by
-              have hγ : algebraMap (PadicAlgCl p) ℂ_[p] (algebraMap R₀ (PadicAlgCl p) r₀) =
-                  γ₀ r₀ := RingHomCompTriple.comp_apply
-              have hL : (a • precomp (r₀ • r) f).val t = a • f.val ((r₀ • r) • t) := rfl
-              have hR : ((RingHom.id R₀) r₀ • (a • precomp r f)).val t =
-                  algebraMap R₀ (PadicAlgCl p) r₀ • (a • f.val (r • t)) := rfl
-              rw [hL, hR, smul_assoc, f.val.map_smulₛₗ]
-              simp only [Algebra.smul_def, Algebra.algebraMap_self, RingHom.id_apply, hγ,
-                mul_left_comm] }
-        map_add' := fun a b ↦ LinearMap.ext fun r ↦ add_smul a b (precomp r f)
-        map_smul' := fun r₀ a ↦ LinearMap.ext fun r ↦
-          (congrArg (· • precomp r f) (Algebra.smul_def r₀ a)).trans (mul_smul _ _ _) }
-    have hact_mul (a : PadicAlgCl p) (r : R) (x : PadicAlgCl p ⊗[R₀] R) :
-        act ((a ⊗ₜ[R₀] r) * x) = a • precomp r (act x) := by
-      induction x using TensorProduct.inductionOn with
-      | tmul b s => rw [Algebra.TensorProduct.tmul_mul_tmul]; ext t; simp only [act,
-          TensorProduct.lift.tmul, LinearMap.coe_mk, AddHom.coe_mk, precomp,
-          Submodule.coe_smul_of_tower, LinearMap.smul_apply, Algebra.smul_def, mul_smul,
-          smul_comm r s]
-      | add x y hx hy => rw [mul_add, map_add, map_add, hx, hy]; ext t; simp [precomp, smul_add]
-    let proj (φ : R →ₐ[R₀] PadicAlgCl p) : M :=
-      act (e.symm (Pi.single (M := fun _ ↦ PadicAlgCl p) φ 1))
-    have hproj (φ : R →ₐ[R₀] PadicAlgCl p) (r : R) : precomp r (proj φ) = φ r • proj φ := by
-      have hmul : (1 ⊗ₜ[R₀] r) * e.symm (Pi.single (M := fun _ ↦ PadicAlgCl p) φ 1) =
-          (φ r ⊗ₜ[R₀] (1 : R)) * e.symm (Pi.single (M := fun _ ↦ PadicAlgCl p) φ 1) :=
-        e.injective <| by ext ψ; by_cases hψ : ψ = φ <;> simp [e, hψ]
-      have h1 (h : M) : precomp 1 h = h := Subtype.ext <| LinearMap.ext fun t ↦ by simp [precomp]
-      have h := congrArg act hmul; rw [hact_mul, hact_mul, one_smul, h1] at h; exact h
-    refine ⟨fun φ ↦
-      ⟨{ toFun := fun t ↦ (proj φ).val t, map_add' := fun x y ↦ map_add _ x y
-         map_smul' := fun r x ↦ by
-           simpa only [precomp, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_smul_of_tower,
-             LinearMap.smul_apply, Algebra.smul_def, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-             RingHom.coe_coe, Algebra.algebraMap_self, RingHom.id_apply]
-             using congrArg (fun h : M ↦ h.val x) (hproj φ r) },
-       mem_hodgeTateMaps.mpr fun x ↦ by simpa only [Representation.restrictScalars_apply,
-         LinearMap.coe_mk, AddHom.coe_mk] using mem_hodgeTateMaps.mp (proj φ).property x⟩, ?_⟩
-    have hsum : ∑ φ : R →ₐ[R₀] PadicAlgCl p, proj φ = f := by
-      have he1 : e.symm (fun _ ↦ 1) = 1 := map_one e.symm
-      rw [← map_sum, ← map_sum, Finset.univ_sum_single, he1]
-      exact Subtype.ext <| LinearMap.ext fun t ↦ by simp only [act, Algebra.TensorProduct.one_def,
-        TensorProduct.lift.tmul, LinearMap.coe_mk, AddHom.coe_mk, one_smul, precomp]
-    ext t; simpa only [sumMap, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_sum,
-      LinearMap.sum_apply] using congrArg (fun h : M ↦ h.val t) hsum
+        hodgeTateMaps j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u :=
+  (LinearEquiv.ofBijective (hodgeTateMaps.restrictScalarsSum u)
+    ⟨hodgeTateMaps.restrictScalarsSum_injective u,
+      hodgeTateMaps.restrictScalarsSum_surjective u⟩).symm
 
 /-- The inverse of `hodgeTateMaps.restrictScalarsEquiv` sums the component Hodge–Tate maps. -/
 @[simp]
@@ -151,7 +244,8 @@ theorem hodgeTateMaps.restrictScalarsEquiv_symm_apply (u : ℤ)
       hodgeTateMaps j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u) (t : T) :
     (((hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u).symm g :
       hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u) : T →ₛₗ[γ₀] ℂ_[p]) t =
-      ∑ φ : R →ₐ[R₀] PadicAlgCl p, (g φ).val t := by unfold hodgeTateMaps.restrictScalarsEquiv; rfl
+      ∑ φ : R →ₐ[R₀] PadicAlgCl p, (g φ).val t := by
+  unfold hodgeTateMaps.restrictScalarsEquiv; rfl
 
 /-- Restriction of scalars sums Hodge–Tate jumps over all `φ : R →ₐ[R₀] PadicAlgCl p`. -/
 theorem hodgeTateJump_restrictScalars (u : ℤ)
@@ -175,5 +269,7 @@ theorem hasHodgeTateJumps_restrictScalars
     HasHodgeTateJumps j (ρ.restrictScalars R₀) γ₀ (∑ φ : R →ₐ[R₀] PadicAlgCl p, J φ) := by
   rw [hasHodgeTateJumps_iff]; intro u; rw [hodgeTateJump_restrictScalars u, Multiset.count_sum']
   exact Finset.sum_congr rfl fun φ _ ↦ (hasHodgeTateJumps_iff _ _ _ (J φ)).mp (hJ φ) u
+
+end RestrictScalars
 
 end PadicComplex
