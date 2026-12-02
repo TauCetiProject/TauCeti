@@ -46,12 +46,15 @@ The proof has two steps.
   from `p` to a critical point `q`, the sign of the trajectory times the fundamental sign of `p`
   therefore compares `oM` with the map `v ↦ (df v, N_q v)` formed by the differential of `f` and
   the normal coordinates of `W^s(q)`.
-* **The two sides of a critical point of index `n - 1`.** The stable manifold of such a `q` is `q`
-  together with two trajectories, coming from critical points of index `n`. In a Morse chart at
-  `q`, close to `q`, they have a single nonzero coordinate, of positive weight, and its signs on
-  the two trajectories are opposite. There `df` is that coordinate times the coordinate function,
-  while `oM` is constant in the chart, so the two maps `v ↦ (df v, N_q v)` carry `oM` to opposite
-  orientations, and the two trajectories cancel in the boundary of the fundamental chain.
+* **The two sides of a critical point of index `n - 1`.** Near `q`, its stable manifold `W^s(q)`
+  has a single nonzero coordinate, of positive weight, with opposite signs on two distinct
+  trajectories entering `q`. There `df` is that coordinate times the coordinate function, while
+  `oM` is constant in the chart, so the two maps `v ↦ (df v, N_q v)` carry `oM` to opposite
+  orientations. Thus any two trajectories from critical points of index `n` into `q` carry
+  opposite weighted signs (`fundamentalSign_mul_trajectorySign_eq_neg`), a local property needing
+  no Morse–Smale condition. Adding the Morse–Smale condition ensures that `W^s(q) - {q}` consists
+  of two trajectories coming from index-`n` critical points, so they cancel in the boundary of the
+  fundamental chain (`IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain`).
 
 ## Main definitions
 
@@ -81,8 +84,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `1`, the sign of a trajectory from a critical point of index `1` to one of index `0`, weighted by
   the fundamental sign of its source and the augmentation sign of its end, is the sign of the
   derivative of `f` in the positive direction at any of its points.
-* `fundamentalSign_mul_trajectorySign_eq_neg`: two different trajectories into a critical point of
-  index `n - 1`, weighted by the fundamental signs of their sources, carry opposite signs.
+* `fundamentalSign_mul_trajectorySign_eq_neg`: two different trajectories from critical points of
+  index `n` into a critical point of index `n - 1`, weighted by the fundamental signs of their
+  sources, carry opposite signs (without a Morse–Smale hypothesis).
 * `IsMorseSmale.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the fundamental signs of their sources, add up to zero.
 * `IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain`: `∂ [M] = 0`.
@@ -539,13 +543,8 @@ theorem bijective_mvfderiv_prod_stableNormal (hf : IsMorse 𝓘(ℝ, E) f)
     (hz : z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
     Bijective ((mvfderiv 𝓘(ℝ, E) f z).prod (hX.stableNormal φq z)) := by
   obtain ⟨S, hS⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hz.1).exists
-  have htop : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet p) z) = ⊤ :=
-    Submodule.eq_top_of_finrank_eq ((hX.finrank_span_mtangentConeAt_unstableSet hf hz.1).trans hp)
-  have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet p) z) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) z) = ⊤ := by
-    rw [htop, top_sup_eq]
   refine (Bijective.of_comp_iff _ (bijective_unstableFrame hφp hp hS)).1 ?_
-  convert bijective_trajectoryComparison_of_span_mtangentConeAt_sup_eq_top hφp hφq hf hpq hz htr
+  convert bijective_trajectoryComparison_of_manifoldMorseIndex_eq_finrank hφp hφq hf hp hpq hz
     using 1
   funext c
   rw [comp_apply, trajectoryComparison_apply, ContinuousLinearMap.prod_apply]
@@ -753,9 +752,8 @@ theorem fundamentalSign_mul_trajectorySign_eq_neg (hf : IsMorse 𝓘(ℝ, E) f)
     hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet (hne i) (hz i)
   have hA (i : Fin 2) :=
     bijective_mvfderiv_prod_stableNormal hf (𝔬.coord_mfderiv_chart (a i)) hφ (ha i) (hpq i) (hz i)
-  have hC (i : Fin 2) := bijective_trajectoryComparison_of_span_mtangentConeAt_sup_eq_top
-    (𝔬.coord_mfderiv_chart (a i)) hφ hf (hpq i) (hw i) (by rw [Submodule.eq_top_of_finrank_eq
-      ((hX.finrank_span_mtangentConeAt_unstableSet hf (hw i).1).trans (ha i)), top_sup_eq])
+  have hC (i : Fin 2) := bijective_trajectoryComparison_of_manifoldMorseIndex_eq_finrank
+    (𝔬.coord_mfderiv_chart (a i)) hφ hf (ha i) (hpq i) (hw i)
   -- The two points are on opposite sides of `q`.
   have hz1 : z 1 ∉ hX.flow.orbit (z 0) := fun hmem ↦ hw1 (by
     obtain ⟨t, ht⟩ := (hX.flow.mem_orbit_iff).1 hmem

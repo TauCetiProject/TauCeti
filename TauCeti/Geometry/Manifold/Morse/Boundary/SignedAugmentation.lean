@@ -259,18 +259,10 @@ private theorem trajectorySign_eq_signBasis {p q : M} {φp : MorseChart E f p}
   set b := Module.finBasisOfFinrankEq ℝ _ φq.finrank_negativeWeight_fun
   have hsub : Subsingleton ({i // φq.weight i < 0} → ℝ) :=
     Module.finrank_zero_iff.1 (φq.finrank_negativeWeight_fun.trans hq)
-  -- The comparison map is onto, since `f` increases along `C j`, and both sides are lines.
-  have hy : Bijective (hX.trajectoryComparison φp φq y) := by
-    have hsurj : Surjective (hX.trajectoryComparison φp φq y) := fun w ↦ by
-      let j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f p) := ⟨0, by omega⟩
-      refine ⟨(w.1 / mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φp y (C j))) • C j,
-        Prod.ext ?_ (Subsingleton.elim _ _)⟩
-      simp only [map_smul, Prod.smul_fst, trajectoryComparison_apply, smul_eq_mul]
-      exact div_mul_cancel₀ _ (hC j).ne'
-    refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hsurj, hsurj⟩
-    rw [Module.finrank_prod, Module.finrank_self, φp.finrank_negativeWeight_fun,
-      φq.finrank_negativeWeight_fun]
-    omega
+  -- The comparison map is onto, since `f` increases along `C ⟨0, _⟩`, and both sides are lines.
+  have hy : Bijective (hX.trajectoryComparison φp φq y) :=
+    hX.bijective_trajectoryComparison_of_manifoldMorseIndex_eq_zero hq hpq
+      (hC ⟨0, by omega⟩).ne'
   set e := LinearEquiv.ofBijective (hX.trajectoryComparison φp φq y).toLinearMap hy
   have he (v : {i // φp.weight i < 0} → ℝ) : e v = hX.trajectoryComparison φp φq y v :=
     LinearEquiv.ofBijective_apply _ v

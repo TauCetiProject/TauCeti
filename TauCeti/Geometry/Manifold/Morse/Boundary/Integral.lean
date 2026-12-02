@@ -68,9 +68,10 @@ spaces of index-two trajectories, is not proved here; the mod-two statement is
 ## Main results
 
 * `TauCeti.IsAdaptedPseudoGradient.nonempty_morseOrientation`: orientation data exist.
-* `TauCeti.IsAdaptedPseudoGradient.exists_morseOrientation_trajectorySign_eq`: extending local
-  Morse charts and orientations at two critical points of consecutive index to global
-  `MorseOrientation` data.
+* `TauCeti.IsAdaptedPseudoGradient.exists_morseOrientation_trajectorySign_eq`: given Morse charts
+  in which `X` is linear and orientations at two critical points `p` and `q` of consecutive index,
+  there exist global `MorseOrientation` data with the same trajectory signs and signed count from
+  `p` to `q`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_finsum_mem`: the boundary
   coefficient as a sum of trajectory signs over the trajectory slice.
 * `TauCeti.IsAdaptedPseudoGradient.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero`:
@@ -419,9 +420,9 @@ private structure ChartOrient {E : Type*} [NormedAddCommGroup E] [NormedSpace �
       fun i ↦ -(chart.weight i * chart.coord (chart.toChart y) i)
   orient : Orientation ℝ ({i // chart.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f r))
 
-/-- Given Morse charts and orientations at two critical points `p` and `q` of consecutive index,
-there exist global `MorseOrientation` data with the same trajectory signs and signed count from
-`p` to `q`. -/
+/-- Given Morse charts in which `X` is linear and orientations at two critical points `p` and `q`
+of consecutive index, there exist global `MorseOrientation` data with the same trajectory signs and
+signed count from `p` to `q`. -/
 theorem exists_morseOrientation_trajectorySign_eq (hX : IsAdaptedPseudoGradient f X) {p q : M}
     {φp : MorseChart E f p} {φq : MorseChart E f q}
     (hφp : ∀ y ∈ φp.toChart.source,

@@ -91,8 +91,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## Main results
 
 * `bijective_trajectoryComparison_of_span_mtangentConeAt_sup_eq_top`,
-  `bijective_trajectoryComparison`: the comparison map is an isomorphism at the points of
-  transverse trajectories between critical points of consecutive index.
+  `bijective_trajectoryComparison_of_manifoldMorseIndex_eq_finrank`,
+  `bijective_trajectoryComparison_of_manifoldMorseIndex_eq_zero`,
+  `bijective_trajectoryComparison`: the comparison map is an isomorphism along transverse
+  trajectories, along trajectories from top-index sources, into index-zero targets, and for
+  Morse–Smale fields.
 * `trajectorySign_eq_one_or_eq_neg_one`: so the sign of such a trajectory is `±1`.
 * `exists_trajectorySign_eq_and_map_eq`, `trajectorySign_eq_of_map_eq`: where the comparison map
   is an isomorphism, the sign is the unit by which it scales the target orientation; the second
@@ -108,9 +111,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signBasis_mul_trajectorySign`: changing the orientation at the target to that of a basis
   multiplies the sign by their relative sign.
 * `signedTrajectoryCount_eq_zero_of_exists_trajectorySign` and
-  `exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero`: on a two-point
-  slice, trajectories of signs `+1` and `-1` give zero signed count, and conversely a two-point
-  slice with nonzero signs and zero signed count has signs `+1` and `-1`.
+  `exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero`: a two-point slice
+  whose points carry signs `+1` and `-1` gives zero signed count, and conversely a two-point slice
+  with nonzero signs and zero signed count has signs `+1` and `-1`.
 * `intCast_signedTrajectoryCount`,
   `IsMorseSmale.morseBoundaryCoeff_eq_intCast_signedTrajectoryCount`: the signed count reduces
   modulo two to the number of trajectories, the coefficient of the mod-two Morse boundary.
@@ -367,8 +370,8 @@ theorem signedTrajectoryCount_neg_right :
     hX.signedTrajectoryCount φp φq op (-oq) hpq = -hX.signedTrajectoryCount φp φq op oq hpq := by
   simp only [signedTrajectoryCount_def, trajectorySign_neg_right, finsum_neg_distrib]
 
-/-- If the trajectory slice from `p` to `q` has two points carrying signs `+1` and `-1`, then the
-signed trajectory count vanishes. -/
+/-- If the trajectory slice from `p` to `q` consists of exactly two points, one carrying sign
+`+1` and the other carrying sign `-1`, then the signed trajectory count vanishes. -/
 theorem signedTrajectoryCount_eq_zero_of_exists_trajectorySign
     (hncard : (hX.morseTrajectorySlice p q).ncard = 2)
     (hex : ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
@@ -482,6 +485,37 @@ theorem bijective_trajectoryComparison_of_span_mtangentConeAt_sup_eq_top (hf : I
     φq.finrank_negativeWeight_fun]
   omega
 
+/-- **The comparison map is an isomorphism along a trajectory from a top-index critical point.**
+At a point `y` of a trajectory from a critical point `p` of index `n = dim M` to a critical point
+`q` of index `n - 1`, the unstable manifold `W^u(p)` has full tangent span `⊤`, so it is
+transverse to `W^s(q)` without a Morse–Smale hypothesis. -/
+theorem bijective_trajectoryComparison_of_manifoldMorseIndex_eq_finrank (hf : IsMorse 𝓘(ℝ, E) f)
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = Module.finrank ℝ E)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
+    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
+    Bijective (hX.trajectoryComparison φp φq y) :=
+  bijective_trajectoryComparison_of_span_mtangentConeAt_sup_eq_top hφp hφq hf hpq hy
+    (by rw [Submodule.eq_top_of_finrank_eq
+      ((hX.finrank_span_mtangentConeAt_unstableSet hf hy.1).trans hp), top_sup_eq])
+
+omit hφp hφq in
+/-- **The comparison map is an isomorphism at an index-zero target** whenever the differential of
+`f` does not vanish on the image of some vector under the unstable frame. -/
+theorem bijective_trajectoryComparison_of_manifoldMorseIndex_eq_zero
+    (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
+    {v : {i // φp.weight i < 0} → ℝ}
+    (hv : mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φp y v) ≠ 0) :
+    Bijective (hX.trajectoryComparison φp φq y) := by
+  have hfin : Module.finrank ℝ (ℝ × ({i // φq.weight i < 0} → ℝ)) = 1 := by
+    rw [Module.finrank_prod, Module.finrank_self, φq.finrank_negativeWeight_fun, hq, add_zero]
+  have hne : (hX.trajectoryComparison φp φq y).toLinearMap ≠ 0 := fun h ↦
+    hv (by simpa [trajectoryComparison_apply] using congrArg Prod.fst (LinearMap.congr_fun h v))
+  have hsurj : Surjective (hX.trajectoryComparison φp φq y) :=
+    surjective_of_ne_zero_of_finrank_eq_one hfin hne
+  refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hsurj, hsurj⟩
+  rw [φp.finrank_negativeWeight_fun, hfin, hpq, hq]
+
 /-- **The comparison map is an isomorphism along a trajectory.** Let `X` be a Morse–Smale
 pseudo-gradient adapted to a Morse function, and `p`, `q` critical points with
 `ind p = ind q + 1`. At every point `y` of a trajectory from `p` to `q`, the comparison map
@@ -500,55 +534,6 @@ theorem trajectorySign_eq_one_or_eq_neg_one (hMS : hX.IsMorseSmale) (hf : IsMors
     hX.trajectorySign φp φq op oq hpq y = 1 ∨ hX.trajectorySign φp φq op oq hpq y = -1 :=
   trajectorySign_eq_one_or_eq_neg_one_of_bijective
     (bijective_trajectoryComparison hφp hφq hMS hf hpq hy)
-
-omit hφp in
-/-- Flowing a point where the comparison map is bijective preserves its bijectivity. -/
-private theorem bijective_trajectoryComparison_flow
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
-    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
-    (hC : Bijective (hX.trajectoryComparison φp φq y)) (t : ℝ)
-    {uX : {i // φp.weight i < 0} → ℝ} (huX : hX.unstableFrame φp y uX = X y)
-    (hcomp : ∀ v, hX.trajectoryComparison φp φq (hX.flow t y) v =
-      (Real.exp (-t) * mvfderiv 𝓘(ℝ, E) f (hX.flow t y)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow t) y (hX.unstableFrame φp y v)),
-        hX.stableNormal φq y (hX.unstableFrame φp y v))) :
-    Bijective (hX.trajectoryComparison φp φq (hX.flow t y)) := by
-  have hne : p ≠ q := by rintro rfl; omega
-  have hy' : hX.flow t y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q :=
-    ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hy.1, (Flow.apply_mem_stableSet_iff _ t).2 hy.2⟩
-  have hNX : hX.stableNormal φq y (X y) = 0 :=
-    (hX.stableNormal_eq_zero_iff hφq hy.2 (X y)).2 (Submodule.subset_span
-      (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_stableSet q) hy.2))
-  set e := LinearEquiv.ofBijective (hX.trajectoryComparison φp φq y).toLinearMap hC
-  have he (v : {i // φp.weight i < 0} → ℝ) : e v = hX.trajectoryComparison φp φq y v :=
-    LinearEquiv.ofBijective_apply _ v
-  have h0 := hX.mvfderiv_apply_lt_zero y
-    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy)
-  have h0' := hX.mvfderiv_apply_lt_zero (hX.flow t y)
-    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy')
-  have hinj : Injective (hX.trajectoryComparison φp φq (hX.flow t y)) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-    have hv2 : (e v).2 = 0 := by
-      have := congrArg Prod.snd hv
-      rw [hcomp, Prod.snd_zero] at this
-      rwa [he, trajectoryComparison_apply]
-    have hev : e v = ((e v).1 / mvfderiv 𝓘(ℝ, E) f y (X y)) • e uX := by
-      refine Prod.ext ?_ (hv2.trans ?_)
-      · simp only [Prod.smul_fst, smul_eq_mul, he, trajectoryComparison_apply, huX]
-        exact (div_mul_cancel₀ _ h0.ne).symm
-      · simp [he, trajectoryComparison_apply, huX, hNX]
-    have hvu : v = ((e v).1 / mvfderiv 𝓘(ℝ, E) f y (X y)) • uX :=
-      e.injective (hev.trans (map_smul e _ uX).symm)
-    have hv1 := congrArg Prod.fst hv
-    rw [hvu, map_smul, Prod.smul_fst, smul_eq_mul, hcomp, huX, hX.mfderiv_flow_apply_self,
-      Prod.fst_zero] at hv1
-    have hc0 : (e v).1 / mvfderiv 𝓘(ℝ, E) f y (X y) = 0 :=
-      (mul_eq_zero.1 hv1).resolve_right (mul_neg_of_pos_of_neg (Real.exp_pos _) h0').ne
-    rw [hvu, hc0, zero_smul]
-  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  rw [Module.finrank_prod, Module.finrank_self, φp.finrank_negativeWeight_fun,
-    φq.finrank_negativeWeight_fun]
-  omega
 
 /-- Expressing the comparison map at `Φ_t y` in terms of `y` and a frame vector `uX` mapped to
 `X y`. -/
@@ -579,47 +564,52 @@ theorem trajectorySign_flow_of_bijective (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
   have hy' : hX.flow t y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q :=
     ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hy.1, (Flow.apply_mem_stableSet_iff _ t).2 hy.2⟩
   obtain ⟨uX, huX, hcomp⟩ := exists_trajectoryComparison_flow_eq hφp hφq hf hy t
-  have hC' := bijective_trajectoryComparison_flow hφq hpq hy hC t huX hcomp
-  rw [trajectorySign_of_bijective hC, trajectorySign_of_bijective hC']
   set e := LinearEquiv.ofBijective (hX.trajectoryComparison φp φq y).toLinearMap hC
-  set e' := LinearEquiv.ofBijective (hX.trajectoryComparison φp φq (hX.flow t y)).toLinearMap hC'
   have he (v : {i // φp.weight i < 0} → ℝ) : e v = hX.trajectoryComparison φp φq y v :=
     LinearEquiv.ofBijective_apply _ v
-  have he' (v : {i // φp.weight i < 0} → ℝ) :
-      e' v = hX.trajectoryComparison φp φq (hX.flow t y) v :=
-    LinearEquiv.ofBijective_apply _ v
-  -- So `e' = B ∘ e` for an endomorphism `B` of `ℝ × Vq` fixing the second component.
-  set B := e.symm.trans e'
-  have hBe (w : ℝ × ({i // φq.weight i < 0} → ℝ)) : B w = e' (e.symm w) :=
-    LinearEquiv.trans_apply w
+  -- Write the comparison map at `Φ_t y` as `B ∘ e`, where `B` fixes the second component.
+  set B : (ℝ × ({i // φq.weight i < 0} → ℝ)) →ₗ[ℝ] (ℝ × ({i // φq.weight i < 0} → ℝ)) :=
+    (hX.trajectoryComparison φp φq (hX.flow t y)).toLinearMap.comp e.symm.toLinearMap
   have hB (w : ℝ × ({i // φq.weight i < 0} → ℝ)) : (B w).2 = w.2 := by
     obtain ⟨v, rfl⟩ := e.surjective w
-    rw [hBe, e.symm_apply_apply, he', he, hcomp, trajectoryComparison_apply]
+    dsimp only [B]
+    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe,
+      e.symm_apply_apply, he, hcomp, trajectoryComparison_apply]
   -- `B` scales the axis `ℝ × 0`, the image of the velocity, by a positive factor, since `f`
   -- decreases along the flow at both points.
+  have hNX : hX.stableNormal φq y (X y) = 0 :=
+    (hX.stableNormal_eq_zero_iff hφq hy.2 (X y)).2 (Submodule.subset_span
+      (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_stableSet q) hy.2))
+  have h0 := hX.mvfderiv_apply_lt_zero y
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy)
+  have h0' := hX.mvfderiv_apply_lt_zero (hX.flow t y)
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy')
+  have hesymm : e.symm (1, 0) = (mvfderiv 𝓘(ℝ, E) f y (X y))⁻¹ • uX := by
+    refine e.injective (Prod.ext ?_ ?_)
+    · rw [e.apply_symm_apply, map_smul, he, trajectoryComparison_apply, huX, Prod.smul_fst,
+        smul_eq_mul, inv_mul_cancel₀ h0.ne]
+    · rw [e.apply_symm_apply, map_smul, he, trajectoryComparison_apply, huX, Prod.smul_snd,
+        hNX, smul_zero]
   have h1 : 0 < (B (1, 0)).1 := by
-    have hNX : hX.stableNormal φq y (X y) = 0 :=
-      (hX.stableNormal_eq_zero_iff hφq hy.2 (X y)).2 (Submodule.subset_span
-        (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_stableSet q) hy.2))
-    have h0 := hX.mvfderiv_apply_lt_zero y
-      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy)
-    have h0' := hX.mvfderiv_apply_lt_zero (hX.flow t y)
-      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy')
-    have hesymm : e.symm (1, 0) = (mvfderiv 𝓘(ℝ, E) f y (X y))⁻¹ • uX := by
-      refine e.injective (Prod.ext ?_ ?_)
-      · rw [e.apply_symm_apply, map_smul, he, trajectoryComparison_apply, huX, Prod.smul_fst,
-          smul_eq_mul, inv_mul_cancel₀ h0.ne]
-      · rw [e.apply_symm_apply, map_smul, he, trajectoryComparison_apply, huX, Prod.smul_snd,
-          hNX, smul_zero]
-    rw [hBe, he', hcomp, hesymm, map_smul, huX, map_smul, hX.mfderiv_flow_apply_self, map_smul,
-      smul_eq_mul]
-    exact mul_pos (Real.exp_pos _) (mul_pos_of_neg_of_neg (inv_lt_zero.2 h0) h0')
-  have hmap : Orientation.map _ e' op = Orientation.map _ B (Orientation.map _ e op) := by
-    have hee : e' = e.trans B := LinearEquiv.ext fun v ↦ by
-      rw [LinearEquiv.trans_apply, hBe, e.symm_apply_apply]
-    rw [hee, Orientation.map_trans]
-  rw [hmap, ((Orientation.map _ e op).map_eq_iff_det_pos B (φq.card_fin_eq_finrank_prod hpq)).2
-    (by rw [LinearMap.det_eq_fst_of_snd_eq _ hB]; exact h1)]
+    simp only [B, LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe,
+      hesymm, map_smul, hcomp, huX, hX.mfderiv_flow_apply_self]
+    exact mul_pos_of_neg_of_neg (inv_lt_zero.2 h0) (mul_neg_of_pos_of_neg (Real.exp_pos _) h0')
+  have hdet : 0 < LinearMap.det B := (LinearMap.det_eq_fst_of_snd_eq _ hB).symm ▸ h1
+  set Be := B.equivOfDetNeZero hdet.ne'
+  have hBe_apply (v : {i // φp.weight i < 0} → ℝ) :
+      (e.trans Be) v = hX.trajectoryComparison φp φq (hX.flow t y) v := by
+    rw [LinearEquiv.trans_apply]
+    simp [Be, B]
+  have hC' : Bijective (hX.trajectoryComparison φp φq (hX.flow t y)) := by
+    convert (e.trans Be).bijective using 1
+    exact funext fun v ↦ (hBe_apply v).symm
+  have hmap : Orientation.map _ (e.trans Be) op = Orientation.map _ e op := by
+    rw [Orientation.map_trans,
+      ((Orientation.map _ e op).map_eq_iff_det_pos Be (φq.card_fin_eq_finrank_prod hpq)).2 hdet]
+  have he' : LinearEquiv.ofBijective
+      (hX.trajectoryComparison φp φq (hX.flow t y)).toLinearMap hC' = e.trans Be :=
+    LinearEquiv.ext fun v ↦ by simp [hBe_apply]
+  rw [trajectorySign_of_bijective hC', trajectorySign_of_bijective hC, he', hmap]
 
 /-- **The sign is constant along a trajectory.** Moving a point of a trajectory between critical
 points of consecutive index by the flow does not change its sign, so the sign is an invariant of

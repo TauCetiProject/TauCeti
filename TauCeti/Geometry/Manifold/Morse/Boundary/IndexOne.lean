@@ -62,9 +62,11 @@ the orientability of `M` along them, which the local argument here does not see.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedTrajectoryCount_eq_zero_of_mem_stableSet`: if both trajectories leaving a critical point
-  of index `1` end at `q`, the signed count of the trajectories to `q` is zero.
+  of index `1` end at a critical point `q` of index `0`, the signed count of the trajectories to
+  `q` is zero.
 * `exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_stableSet`: if both trajectories leaving a
-  critical point of index `1` end at `m`, they carry opposite signs `+1` and `-1`.
+  critical point of index `1` end at a critical point `m` of index `0`, they carry opposite signs
+  `+1` and `-1`.
 * `IsMorseSmale.signedMorseBoundary_single_eq_zero_of_unique_index_zero`: with a unique critical
   point of index `0`, the integral boundary of every critical point of index `1` vanishes.
 
@@ -256,17 +258,8 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_stableSet
     rw [unstableFrame_exp_smul_negativeCoord hφq hf hyu.1 hT]
     exact hX.mvfderiv_apply_lt_zero y
       (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hyu)
-  have : Subsingleton ({i // φm.weight i < 0} → ℝ) :=
-    Module.finrank_zero_iff.1 (φm.finrank_negativeWeight_fun.trans hm0)
-  have hsurj : Function.Surjective (hX.trajectoryComparison φq φm y) := fun w ↦
-    ⟨(w.1 / mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φq y v)) • v, Prod.ext
-      (by rw [map_smul, trajectoryComparison_apply, Prod.smul_fst, smul_eq_mul,
-        div_mul_cancel₀ _ hd.ne])
-      (Subsingleton.elim _ _)⟩
   have hbij : Function.Bijective (hX.trajectoryComparison φq φm y) :=
-    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
-      rw [Module.finrank_prod, Module.finrank_self, φq.finrank_negativeWeight_fun,
-        φm.finrank_negativeWeight_fun, hqm, add_comm])).2 hsurj, hsurj⟩
+    hX.bijective_trajectoryComparison_of_manifoldMorseIndex_eq_zero hm0 hqm hd.ne
   rcases hX.trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := oq) (oq := om) (hpq := hqm)
       hbij with h1 | h1 <;> simp [h1]
 
