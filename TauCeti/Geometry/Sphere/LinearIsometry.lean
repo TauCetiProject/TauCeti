@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Analysis.Normed.Module.Ball.Action
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
 # Linear isometries of the unit sphere
@@ -40,6 +41,9 @@ This file develops that restriction independently of the manifold structure on s
 * `LinearIsometry.isometry_unitSphereMap`, `LinearIsometry.isEmbedding_unitSphereMap`: the
   restriction of a linear isometry is an isometry, hence (for a normed source) a topological
   embedding.
+* `LinearIsometry.exists_unitSphereMap_eq_of_inner_eq_zero`: a linear isometry from an
+  `n`-dimensional space into a hyperplane `u^⊥` of an `(n + 1)`-dimensional space maps the unit
+  sphere onto the unit vectors orthogonal to `u`.
 * `LinearIsometryEquiv.isometry_unitSphereEquiv`: the restriction is an isometry.
 * `TauCeti.LinearMap.eq_of_eqOn_unitSphere`: a real linear map is determined by its
   values on the unit sphere.
@@ -103,6 +107,36 @@ theorem isEmbedding_unitSphereMap (f : E →ₗᵢ[R] F) : Topology.IsEmbedding 
   f.isometry_unitSphereMap.isEmbedding
 
 end Normed
+
+section InnerProduct
+
+open scoped RealInnerProductSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
+  [InnerProductSpace ℝ F] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
+
+/-- **A linear isometry onto a hyperplane covers its unit sphere.** Let `E` have dimension `n + 1`,
+let `F` have dimension `n`, and let the linear isometry `j : F → E` take values in the hyperplane
+`u^⊥`. Then every unit vector `p` orthogonal to `u` is `j z` for a unit vector `z` of `F`. -/
+theorem exists_unitSphereMap_eq_of_inner_eq_zero (j : F →ₗᵢ[ℝ] E) (hF : finrank ℝ F = n)
+    {u : E} (hu : u ≠ 0) (hju : ∀ z, ⟪j z, u⟫ = 0) {p : sphere (0 : E) 1}
+    (hp : ⟪(p : E), u⟫ = 0) : ∃ z, j.unitSphereMap z = p := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  -- The range of `j` is a subspace of `u^⊥` of the same dimension `n`.
+  have hle : LinearMap.range j.toLinearMap ≤ (ℝ ∙ u)ᗮ := by
+    rintro _ ⟨z, rfl⟩
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.2 (hju z)
+  have heq : LinearMap.range j.toLinearMap = (ℝ ∙ u)ᗮ :=
+    Submodule.eq_of_le_of_finrank_eq hle (by
+      rw [LinearMap.finrank_range_of_inj j.injective, hF,
+        Submodule.finrank_orthogonal_span_singleton (n := n) hu])
+  obtain ⟨z, hz⟩ := heq ▸ Submodule.mem_orthogonal_singleton_iff_inner_left.2 hp
+  have hz1 : z ∈ sphere (0 : F) 1 := by
+    rw [mem_sphere_zero_iff_norm, ← j.norm_map z]
+    exact (congrArg norm hz).trans (norm_eq_of_mem_sphere p)
+  exact ⟨⟨z, hz1⟩, Subtype.ext ((j.coe_unitSphereMap_apply _).trans hz)⟩
+
+end InnerProduct
 
 end LinearIsometry
 

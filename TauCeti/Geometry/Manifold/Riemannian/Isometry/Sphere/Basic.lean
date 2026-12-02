@@ -8,6 +8,7 @@ module
 import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 /-!
@@ -32,6 +33,8 @@ manifold. With `E = EuclideanSpace ℝ (Fin 4)` this is the spherical model geom
 
 ## Main statements
 
+* `LinearIsometryEquiv.isLocalRiemannianIsometry_unitSphereEquiv`: the restriction is a local
+  Riemannian isometry, the form taken by the gradient-flow symmetry arguments.
 * `LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv`: the differential of the restriction
   to the spheres, read in the ambient space, is the linear isometry itself. Use
   `LinearIsometryEquiv.coe_unitSphereRiemannianIsometry` to apply it to the Riemannian isometry.
@@ -98,6 +101,13 @@ simp lemma: the simp normal form of `unitSphereRiemannianIsometry e x` for `F = 
 theorem coe_unitSphereRiemannianIsometry (e : E ≃ₗᵢ[ℝ] F) :
     ⇑(unitSphereRiemannianIsometry (n := n) (k := k) e) = unitSphereEquiv e :=
   funext fun x ↦ Subtype.ext (by simp)
+
+/-- The restriction of a linear isometry to the unit spheres is a local Riemannian isometry for the
+round metrics. -/
+theorem isLocalRiemannianIsometry_unitSphereEquiv (e : E ≃ₗᵢ[ℝ] F) :
+    TauCeti.IsLocalRiemannianIsometry (𝓡 n) (𝓡 k) (unitSphereEquiv e) := by
+  rw [← coe_unitSphereRiemannianIsometry (n := n) (k := k)]
+  exact TauCeti.RiemannianIsometry.isLocalRiemannianIsometry _
 
 /-- For `F = E`, the isometry induced by `e` acts on the sphere as `e` does. -/
 @[simp]
