@@ -133,9 +133,9 @@ include hd in
 /-- The isomorphisms `towerEquiv` commute with the differentials. -/
 private theorem d_towerEquiv (k j : ι) (x : C.X k) :
     (D.d k j).hom (towerEquiv β c e k x) = towerEquiv β c e j ((C.d k j).hom x) := by
-  have h := Basis.semilinearMap_comp_apply_of_toMatrix_eq (σ := RingHom.id F)
+  have h := LinearMap.toMatrix_eq_map_toMatrix_iff (σ := RingHom.id F)
     (f := (C.d k j).hom.restrictScalars F) (g := (D.d k j).hom)
-    (b := towerBasis β c k) (b' := e k) (c := towerBasis β c j) (c' := e j)
+    (b := towerBasis β c k) (b' := e k) (c := towerBasis β c j) (c' := e j) |>.1
     (by rw [toMatrix_d_eq_leftMulMatrix hd, toMatrix_towerBasis, RingHom.coe_id, Matrix.map_id]) x
   simpa [semilinearMap_towerBasis] using h
 
