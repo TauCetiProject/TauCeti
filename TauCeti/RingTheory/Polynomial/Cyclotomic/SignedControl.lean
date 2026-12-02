@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Separable
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!
@@ -54,20 +54,22 @@ containing `p`, so that Weierstrass division by `ω_n^±(1 + T)` is available in
 
 * `Polynomial.signedControlPlus_mul_signedControlMinus`: `ω_n⁺ ω_n⁻ = X ^ p ^ n - 1`.
 * `Polynomial.signedControlMinus_eq_X_sub_one_mul`: the displayed form of `ω_n⁻`.
-* `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a
-  root of `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
 * `Polynomial.isRoot_signedControlPlus_iff`, `Polynomial.isRoot_signedControlMinus_iff`: the
   zero sets at primitive `p ^ k`-th roots of unity.
 * `Polynomial.isCoprime_signedControlPlus_signedControlMinus`: when `p` is a unit, `ω_n⁺` and
   `ω_n⁻` are coprime.
 * `Polynomial.natDegree_signedControlPlus_add_natDegree_signedControlMinus`: the degrees add up
   to `p ^ n`.
+* `Polynomial.signedControlPlus_dvd_signedControlPlus`,
+  `Polynomial.signedControlMinus_dvd_signedControlMinus`: `ω_m^± ∣ ω_n^±` for `m ≤ n`, and
+  `Polynomial.signedControlPlus_dvd_X_pow_sub_one`,
+  `Polynomial.signedControlMinus_dvd_X_pow_sub_one`: both divide `X ^ p ^ n - 1`.
 * `Polynomial.isDistinguishedAt_signedControlPlus_comp_X_add_one` and its minus counterpart.
 
 ## References
 
-* A. Agboola and B. Howard, *Anticyclotomic Iwasawa theory of CM elliptic curves*,
-  Ann. Inst. Fourier 56 (2006), 1001–1048, §5, definitions and (5.1).
+* A. Agboola and B. Howard, *Anticyclotomic Iwasawa theory of CM elliptic curves II*,
+  Math. Res. Lett. 12 (2005), 611–621, §5, p.618, definitions and (5.1).
 * R. Pollack, *On the `p`-adic `L`-function of a modular form at a supersingular prime*,
   Duke Math. J. 118 (2003), 523–558, for the analogous half products of `(1 + X) ^ p ^ n - 1`.
 -/
@@ -130,11 +132,8 @@ theorem signedControlPlus_succ (n : ℕ) :
     signedControlPlus R p (n + 1) =
       if Even (n + 1) then signedControlPlus R p n * cyclotomic (p ^ (n + 1)) R
       else signedControlPlus R p n := by
-  by_cases h : Even (n + 1)
-  · rw [ite_eq_left h, signedControlPlus, range_add_one, filter_insert,
-      ite_eq_left ⟨n.succ_ne_zero, h⟩, prod_insert (by simp), mul_comm, signedControlPlus]
-  · rw [ite_eq_right h, signedControlPlus, range_add_one, filter_insert,
-      ite_eq_right fun h' ↦ h h'.2, signedControlPlus]
+  rw [signedControlPlus, signedControlPlus, prod_filter, prod_filter, prod_range_succ]
+  by_cases h : Even (n + 1) <;> simp [h]
 
 /-- The recursion for `ω_n⁻`: passing from level `n` to `n + 1` multiplies by `Φ_{p ^ (n + 1)}`
 when `n + 1` is odd. -/
@@ -142,11 +141,8 @@ theorem signedControlMinus_succ (n : ℕ) :
     signedControlMinus R p (n + 1) =
       if Even (n + 1) then signedControlMinus R p n
       else signedControlMinus R p n * cyclotomic (p ^ (n + 1)) R := by
-  by_cases h : Even (n + 1)
-  · rw [ite_eq_left h, signedControlMinus, range_add_one, filter_insert,
-      ite_eq_right (not_not.2 ⟨n.succ_ne_zero, h⟩), signedControlMinus]
-  · rw [ite_eq_right h, signedControlMinus, range_add_one, filter_insert,
-      ite_eq_left fun h' ↦ h h'.2, prod_insert (by simp), mul_comm, signedControlMinus]
+  rw [signedControlMinus, signedControlMinus, prod_filter, prod_filter, prod_range_succ]
+  by_cases h : Even (n + 1) <;> simp [h]
 
 /-- The signed control polynomials are monic. -/
 theorem monic_signedControlPlus (n : ℕ) : (signedControlPlus R p n).Monic :=
@@ -158,17 +154,28 @@ theorem monic_signedControlMinus (n : ℕ) : (signedControlMinus R p n).Monic :=
 
 /-- The degree of `ω_n⁺` is the sum of `φ(p ^ k)` over the even `k` with `1 ≤ k ≤ n`. -/
 theorem natDegree_signedControlPlus [Nontrivial R] (n : ℕ) :
-    (signedControlPlus R p n).natDegree =
-      ∑ k ∈ (range (n + 1)).filter (fun k ↦ k ≠ 0 ∧ Even k), (p ^ k).totient := by
-  rw [signedControlPlus, natDegree_prod_of_monic _ _ fun _ _ ↦ cyclotomic.monic _ R]
+    (signedControlPlus R p n).natDegree = ∑ k ∈ (Icc 1 n).filter Even, (p ^ k).totient := by
+  rw [signedControlPlus_eq_prod, natDegree_prod_of_monic _ _ fun _ _ ↦ cyclotomic.monic _ R]
   simp [natDegree_cyclotomic]
 
-/-- The degree of `ω_n⁻` is the sum of `φ(p ^ k)` over `k = 0` and the odd `k ≤ n`. -/
+/-- The degree of `ω_n⁻` is `1` plus the sum of `φ(p ^ k)` over the odd `k` with
+`1 ≤ k ≤ n`. -/
 theorem natDegree_signedControlMinus [Nontrivial R] (n : ℕ) :
-    (signedControlMinus R p n).natDegree =
-      ∑ k ∈ (range (n + 1)).filter (fun k ↦ ¬(k ≠ 0 ∧ Even k)), (p ^ k).totient := by
-  rw [signedControlMinus, natDegree_prod_of_monic _ _ fun _ _ ↦ cyclotomic.monic _ R]
+    (signedControlMinus R p n).natDegree = 1 + ∑ k ∈ (Icc 1 n).filter Odd, (p ^ k).totient := by
+  rw [signedControlMinus_eq_X_sub_one_mul, ← C_1,
+    (monic_X_sub_C 1).natDegree_mul (monic_prod_of_monic _ _ fun _ _ ↦ cyclotomic.monic _ R),
+    natDegree_X_sub_C, natDegree_prod_of_monic _ _ fun _ _ ↦ cyclotomic.monic _ R]
   simp [natDegree_cyclotomic]
+
+/-- The plus signed control polynomials form a divisibility chain: `ω_m⁺ ∣ ω_n⁺` for `m ≤ n`. -/
+theorem signedControlPlus_dvd_signedControlPlus {m n : ℕ} (h : m ≤ n) :
+    signedControlPlus R p m ∣ signedControlPlus R p n :=
+  prod_dvd_prod_of_subset _ _ _ <| filter_subset_filter _ <| range_subset_range.2 (by omega)
+
+/-- The minus signed control polynomials form a divisibility chain: `ω_m⁻ ∣ ω_n⁻` for `m ≤ n`. -/
+theorem signedControlMinus_dvd_signedControlMinus {m n : ℕ} (h : m ≤ n) :
+    signedControlMinus R p m ∣ signedControlMinus R p n :=
+  prod_dvd_prod_of_subset _ _ _ <| filter_subset_filter _ <| range_subset_range.2 (by omega)
 
 /-- The signed control polynomials are compatible with ring homomorphisms, in particular with
 extension of the coefficients. -/
@@ -195,6 +202,16 @@ theorem signedControlPlus_mul_signedControlMinus (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih => rw [prod_range_succ, ih, mul_comm, cyclotomic_prime_pow_mul_X_pow_sub_one]
+
+/-- `ω_n⁺` divides `X ^ p ^ n - 1`. -/
+theorem signedControlPlus_dvd_X_pow_sub_one (n : ℕ) :
+    signedControlPlus R p n ∣ X ^ p ^ n - 1 :=
+  Dvd.intro _ (signedControlPlus_mul_signedControlMinus p n)
+
+/-- `ω_n⁻` divides `X ^ p ^ n - 1`. -/
+theorem signedControlMinus_dvd_X_pow_sub_one (n : ℕ) :
+    signedControlMinus R p n ∣ X ^ p ^ n - 1 :=
+  Dvd.intro_left _ (signedControlPlus_mul_signedControlMinus p n)
 
 /-- The degrees of `ω_n⁺` and `ω_n⁻` add up to `p ^ n`. -/
 theorem natDegree_signedControlPlus_add_natDegree_signedControlMinus [Nontrivial R] (n : ℕ) :
@@ -229,20 +246,6 @@ end Prime
 section Roots
 
 variable [IsDomain R] [NeZero (p : R)] {ζ : R} {k : ℕ}
-
-/-- For `p ≠ 1` and a domain in which `p` is nonzero, a primitive `p ^ k`-th root of unity is a
-root of `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`. -/
-theorem isRoot_prod_cyclotomic_pow_iff (hp : p ≠ 1) (hζ : IsPrimitiveRoot ζ (p ^ k))
-    (s : Finset ℕ) : (∏ j ∈ s, cyclotomic (p ^ j) R).IsRoot ζ ↔ k ∈ s := by
-  have hp₂ : 2 ≤ p := by
-    have : p ≠ 0 := fun h ↦ NeZero.ne (p : R) (by simp [h])
-    omega
-  have h (j : ℕ) : (cyclotomic (p ^ j) R).IsRoot ζ ↔ IsPrimitiveRoot ζ (p ^ j) :=
-    have : NeZero ((p ^ j : ℕ) : R) := ⟨by simpa using pow_ne_zero j (NeZero.ne (p : R))⟩
-    isRoot_cyclotomic_iff
-  simp_rw [isRoot_prod, h]
-  refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
-  rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
 
 /-- **The zero set of `ω_n⁺`**: a primitive `p ^ k`-th root of unity is a root of `ω_n⁺` exactly
 when `1 ≤ k ≤ n` and `k` is even, that is, when the characters of exact order `p ^ k` factor
