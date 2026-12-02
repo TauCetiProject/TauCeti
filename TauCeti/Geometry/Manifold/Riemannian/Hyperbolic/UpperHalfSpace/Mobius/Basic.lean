@@ -406,6 +406,7 @@ theorem smul_basePoint_eq_basePoint_iff {A : SL(2, ℂ)} :
   rw [mem_unitaryGroup_iff]
   constructor
   · intro h
+    -- put `h` in the explicit `mk (w, t)` form that `denom_eq_one_and_of_smul_eq` requires
     rw [show (basePoint : UpperHalfSpace ℂ) = mk (WithLp.toLp 2 (0, 1)) (by simp) from
       ext (coe_basePoint.trans (coe_mk _ _).symm)] at h
     obtain ⟨hS, hN⟩ := denom_eq_one_and_of_smul_eq (w := 0) (t := 1) one_pos h
