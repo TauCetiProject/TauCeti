@@ -36,8 +36,8 @@ theorem FiniteField.natCard_pow_card_sub_eq (c : E) [Decidable (Algebra.trace F 
   let g := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E
   let f : E →+ E := g.toLinearMap.toAddMonoidHom - AddMonoidHom.id E
   have hf (y : E) : f y = y ^ Fintype.card F - y := by
-    change g y - y = _
-    simp only [g, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic]
+    simp only [f, AddMonoidHom.sub_apply, AddMonoidHom.id_apply, LinearMap.toAddMonoidHom_coe,
+      AlgEquiv.toLinearMap_apply, g, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic]
   have hmem : c ∈ Set.range f ↔ Algebra.trace F E c = 0 := by
     apply exists_apply_sub_eq_iff_trace_eq_zero (g := g)
     intro σ
