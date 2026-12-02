@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Modulation
 
 /-!
 # The `L²` Paley–Wiener converse
@@ -43,7 +44,7 @@ public section
 noncomputable section
 
 open Complex Filter MeasureTheory Set
-open scoped ENNReal FourierTransform Real Topology Interval
+open scoped FourierTransform Real Topology Interval
 
 namespace TauCeti
 
@@ -121,13 +122,6 @@ theorem exists_paleyWienerFunction_of_exp_type {F : ℂ → ℂ} {t : ℝ} (ht :
     (h : ∀ ε > 0, ∃ B : ℝ, ∀ z, ‖F z‖ ≤ B * Real.exp ((t + ε) * ‖z‖)) :
     ∃ φ : ℝ → ℂ, MemLp φ 2 (volume.restrict (Ioc (-t) t)) ∧ paleyWienerFunction t φ = F :=
   exists_paleyWienerFunction_of_ae_fourier_support ht hF hL (ae_fourier_band_of_exp_type ht hF hL h)
-
-/-- Multiplying by the unimodular function `e^{iax}` on `ℝ` preserves membership in `Lᵖ`. -/
-theorem _root_.MeasureTheory.MemLp.cexp_I_mul_ofReal_mul {p : ℝ≥0∞} {μ : Measure ℝ}
-    {f : ℝ → ℂ} (hf : MemLp f p μ) (a : ℝ) : MemLp (fun x : ℝ ↦ cexp (I * a * x) * f x) p μ :=
-  hf.mono ((by fun_prop : Continuous (fun x : ℝ ↦ cexp (I * a * x))).aestronglyMeasurable.mul
-    hf.aestronglyMeasurable) (.of_forall fun x ↦ by
-      simp [mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal])
 
 /-- Multiplying a Paley–Wiener function of bandwidth `s` by `e^{iaz}` gives a Paley–Wiener
 function of bandwidth `s + |a|`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.PaleyWiener.Space
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Fourier.PaleyWiener.Converse
+import TauCeti.MeasureTheory.Function.Lp.Modulation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -20,6 +21,12 @@ import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 Paley–Wiener norms determine a Poisson-finite measure. A Paley–Wiener kernel
 evaluated at a nonreal point gives a positive density, and exponential
 modulations identify the characteristic function of the resulting finite measure.
+
+## References
+
+* A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
+  199 (2024), 741–793, for the uniqueness of the spectral measure.
+* R. Romanov, *Canonical systems and de Branges spaces*, arXiv:1408.6022, §8, Theorem 16.
 -/
 
 public section
