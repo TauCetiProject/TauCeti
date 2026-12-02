@@ -78,6 +78,11 @@ noncomputable def gridPoint (h : ℝ) (j : Fin n → ℤ) : EuclideanSpace ℝ (
     simp
   · simp [hk]
 
+/-- The grid point of a unit lattice vector has norm `|h|`. -/
+theorem norm_gridPoint_single (h : ℝ) (i : Fin n) :
+    ‖gridPoint h (Pi.single i 1)‖ = |h| := by
+  rw [gridPoint_single, EuclideanSpace.single, PiLp.norm_single, Real.norm_eq_abs]
+
 /-- A lattice index whose grid point has `i`-th coordinate at most `R` in absolute value satisfies
 `|jᵢ| ≤ ⌊R/h⌋`. -/
 private theorem abs_le_floor_of_abs_gridPoint_apply_le {h R : ℝ} (hh : 0 < h)
