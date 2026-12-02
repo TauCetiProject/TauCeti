@@ -36,6 +36,8 @@ instance (`TauCeti.killingForm_isPerfPair`), and proves that the canonical perfe
 * `TauCeti.killingForm_isPerfPair`: `killingForm K L` is a perfect pairing.
 * `TauCeti.killingDuality_symm_coord`: `killingDuality.symm` sends `b.coord i` to
   `killingDualBasis b i`.
+* `TauCeti.casimir_killingForm_eq_sum`: `(killingForm K L).casimir` expands as
+  `∑ i, b i ⊗ₜ[K] killingDualBasis b i` in any finite basis `b`.
 * `TauCeti.lie_casimir_killingForm_eq_zero`: `(killingForm K L).casimir` is invariant under the
   diagonal adjoint action of `L`.
 
@@ -95,17 +97,26 @@ theorem killingDuality_symm_coord {ι : Type*} [DecidableEq ι] [Finite ι]
   rw [LinearMap.BilinForm.repr_apply_eq_apply_dualBasis (IsKilling.killingForm_nondegenerate K L),
     sub_self]
 
+variable {K L} in
+/-- **The Killing Casimir tensor in any basis.** For every finite basis `b` of `L`,
+`(killingForm K L).casimir` equals `∑ i, b i ⊗ₜ[K] killingDualBasis b i`. -/
+theorem casimir_killingForm_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
+    (b : Module.Basis ι K L) :
+    (killingForm K L).casimir = ∑ i, b i ⊗ₜ[K] killingDualBasis b i := by
+  have hdb : ⇑((killingForm K L).leftDualBasis b) = killingDualBasis b :=
+    (((killingForm K L).eq_leftDualBasis_iff b).2
+      (LinearMap.BilinForm.apply_dualBasis_left
+        (IsKilling.killingForm_nondegenerate K L) b)).symm
+  rw [LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b]
+  simp only [hdb]
+
 /-- **The Killing Casimir tensor `(killingForm K L).casimir` is invariant under the diagonal
 adjoint action.** -/
 @[simp]
 theorem lie_casimir_killingForm_eq_zero (z : L) : ⁅z, (killingForm K L).casimir⁆ = 0 := by
   set b := Module.finBasis K L
-  have hdb : ⇑((killingForm K L).leftDualBasis b) = killingDualBasis b :=
-    (((killingForm K L).eq_leftDualBasis_iff b).2
-      (LinearMap.BilinForm.apply_dualBasis_left
-        (IsKilling.killingForm_nondegenerate K L) b)).symm
-  rw [LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b, lie_sum]
-  simp_rw [hdb, TensorProduct.LieModule.lie_tmul_right, Finset.sum_add_distrib]
+  rw [casimir_killingForm_eq_sum b, lie_sum]
+  simp_rw [TensorProduct.LieModule.lie_tmul_right, Finset.sum_add_distrib]
   exact sum_apply_lie_killingDualBasis_add_eq_zero (TensorProduct.mk K L L) b z
 
 end TauCeti

@@ -160,12 +160,8 @@ theorem sugawaraMode_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Modu
     (n : ℤ) :
     sugawaraMode Φ hΦ hΦs a n =
       ∑ i, normalOrderedMode Φ hΦ hΦs a n (b i) (killingDualBasis b i) := by
-  have hdb : ⇑((killingForm K L).leftDualBasis b) = killingDualBasis b :=
-    (((killingForm K L).eq_leftDualBasis_iff b).2
-      (LinearMap.BilinForm.apply_dualBasis_left
-        (LieAlgebra.IsKilling.killingForm_nondegenerate K L) b)).symm
-  rw [sugawaraMode, LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b, map_sum]
-  simp only [hdb, TensorProduct.lift.tmul]
+  rw [sugawaraMode, casimir_killingForm_eq_sum b, map_sum]
+  simp only [TensorProduct.lift.tmul]
 
 /-- Under the coordinate substitution `t ↦ u t`, the Segal--Sugawara mode `Sₙ` maps to
 `u ^ n • Sₙ`. This holds at every central value, without a critical-level assumption. -/

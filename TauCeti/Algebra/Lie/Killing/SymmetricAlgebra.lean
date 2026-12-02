@@ -150,13 +150,8 @@ variable {K L} in
 theorem symmetricCasimir_eq_sum {ι' : Type*} [DecidableEq ι'] [Fintype ι']
     (b : Module.Basis ι' K L) :
     symmetricCasimir K L = ∑ i, ι K L (b i) * ι K L (killingDualBasis b i) := by
-  have hdb : ⇑((killingForm K L).leftDualBasis b) = killingDualBasis b :=
-    (((killingForm K L).eq_leftDualBasis_iff b).2
-      (LinearMap.BilinForm.apply_dualBasis_left
-        (IsKilling.killingForm_nondegenerate K L) b)).symm
-  rw [symmetricCasimir, LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b,
-    map_sum, map_sum]
-  simp only [hdb, TensorProduct.map_tmul, LinearMap.mul'_apply]
+  rw [symmetricCasimir, casimir_killingForm_eq_sum b, map_sum, map_sum]
+  simp only [TensorProduct.map_tmul, LinearMap.mul'_apply]
 
 /-- **The quadratic symmetric Casimir is homogeneous of degree two.** -/
 theorem symmetricCasimir_mem_homogeneousSubmodule :
