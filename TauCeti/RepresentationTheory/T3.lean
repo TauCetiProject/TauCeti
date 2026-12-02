@@ -31,17 +31,22 @@ group-theoretic source of the corresponding identities for those Bessel function
 
 ## Main statements
 
-* `TauCeti.millerAction_mul`, `TauCeti.millerAction_one`: `A` is a representation of `T₃` on
-  functions (Miller (3.7)).
-* `TauCeti.hasSum_millerMatrix`: the generating function
+* `TauCeti.T3.millerAction_mul`, `TauCeti.T3.millerAction_one`: `A` is a representation of `T₃`
+  on functions (Miller (3.7)).
+* `TauCeti.T3.hasSum_millerMatrix`: the generating function
   `exp (ω b z + ω c / z + (k + m₀) τ) = ∑_l A_{lk}(g) z ^ (l - k)` for `z ≠ 0` (Miller (3.9)), and
-  `TauCeti.hasSum_millerAction_zpow`, the same identity read as `A(g) f_k = ∑_l A_{lk}(g) f_l`.
-* `TauCeti.hasSum_millerMatrix_mul`: the addition theorem
+  `TauCeti.T3.hasSum_millerAction_zpow`, the same identity read as `A(g) f_k = ∑_l A_{lk}(g) f_l`.
+* `TauCeti.T3.hasSum_millerMatrix_mul`: the addition theorem
   `A_{lk}(g h) = ∑_j A_{lj}(g) A_{jk}(h)` (Miller (3.10)).
-* `TauCeti.millerMatrix_eq_mul_regularizedHGFun_of_le`,
-  `TauCeti.millerMatrix_eq_mul_regularizedHGFun_of_ge`: Miller's `₀F₁` form (3.12) of the matrix
-  elements.
-* `TauCeti.millerMatrix_one`: `A_{lk}(1) = δ_{lk}`.
+* `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun_of_le`,
+  `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun_of_ge`: Miller's `₀F₁` form (3.12) of the
+  matrix elements.
+* `TauCeti.T3.millerMatrix_one`: `A_{lk}(1) = δ_{lk}`.
+
+The same targets are formalized, under the same names up to the `T3` namespace, in lean-SFVK
+(<https://github.com/bjbraams/lean-SFVK>, Apache-2.0, `SFVK/MotionGroups/Basic/Miller.lean` and
+`SFVK/MotionGroups/Miller.lean`); the proofs here were not ported from it, and are built instead
+on Tau Ceti's Laurent-series API through `TauCeti.expLaurentCoeff`.
 -/
 
 public section
@@ -103,8 +108,6 @@ noncomputable instance : Group T3 where
   one_mul g := by ext <;> simp
   mul_one g := by ext <;> simp
   inv_mul_cancel g := by ext <;> simp
-
-end T3
 
 /-- Miller's multiplier representation of `T₃` on functions of `z` (Miller (3.6)):
 `(A(g) f)(z) = exp (ω b z + ω c / z + m₀ τ) f (e^τ z)`. -/
@@ -243,5 +246,7 @@ theorem hasSum_millerMatrix_mul (ω m₀ : ℂ) (l k : ℤ) (g h : T3) :
 theorem millerMatrix_one (ω m₀ : ℂ) (l k : ℤ) :
     millerMatrix ω m₀ l k 1 = if l = k then 1 else 0 := by
   simp [millerMatrix_eq_exp_mul_expLaurentCoeff, expLaurentCoeff_zero_zero, sub_eq_zero]
+
+end T3
 
 end TauCeti
