@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Convergence
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.Algebra.Homology.Subobject
 import TauCeti.Topology.Category.TopCat.Subspace
 
 /-!
@@ -24,6 +27,12 @@ the skeleta of the base of a fibration and a local system on the total space, it
 spectral sequence with local coefficients. Its abutment in degree `-n` is the twisted homology
 `Hₙ(Y; L)` (`TauCeti.LocalCoefficientSystem.twistedChainFiltrationAbutmentIso`).
 
+When `X (q + 1)` is all of `Y`, the twisted homology `Hₙ(Y; L)` projects onto the limit object `E∞`
+at `q` in degree `-n`, the top column of the limit page when `q + 1` is the largest index
+(`TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty`). The projection vanishes
+exactly on the image of the twisted homology of `X q`, with coefficients in the restriction of `L`
+(`TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty_eq_zero_iff`).
+
 The cubical counterpart, and the comparison identifying the two spectral sequences, are in
 `TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.FilteredSpace`.
 
@@ -33,6 +42,18 @@ The cubical counterpart, and the comparison identifying the two spectral sequenc
   of `Y` by those of the `X q`.
 * `TauCeti.LocalCoefficientSystem.twistedChainFiltrationAbutmentIso`: its abutment is the twisted
   homology of `Y`.
+* `TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty`: the projection of
+  `Hₙ(Y; L)` onto the limit object `E∞` at `q` when `X (q + 1)` is all of `Y`.
+
+## Main results
+
+* `LocalCoefficientSystem.range_abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom`:
+  the filtration of the abutment is the image filtration by the twisted homology of the `X q`.
+* `TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty_fac`: on the piece
+  `F_{q+1}` of the filtration of the abutment, the projection is the quotient map onto the cokernel
+  of `F_q ⟶ F_{q+1}`, identified with `E∞`.
+* `TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty_eq_zero_iff`: the kernel
+  of the projection is the image of the twisted homology of `X q`.
 
 ## References
 
@@ -174,6 +195,130 @@ lemma twistedChainFiltrationAbutmentIso_eq (hX : Monotone X) (n : ℕ) :
       CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
         extendHomologyIso _ ComplexShape.embeddingDownNat rfl :=
   (rfl)
+
+/-- The inclusion of a piece of the filtration of the abutment in degree `-n`, followed by the
+identification `twistedChainFiltrationAbutmentIso` with `Hₙ(Y; L)`, is the inclusion followed by
+`CochainComplex.filtrationAbutmentIso` and the identification of the cohomology of the reindexed
+complex in degree `-n`. -/
+lemma abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom (hX : Monotone X) (q : ℤ)
+    (n : ℕ) :
+    (CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+      (monotone_twistedChainFiltration L hX))).abutmentFiltrationι q (-n) ≫
+        (twistedChainFiltrationAbutmentIso L hX n).hom =
+      ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+        (monotone_twistedChainFiltration L hX))).abutmentFiltrationι q (-n) ≫
+          (CochainComplex.filtrationAbutmentIso _ (monotone_twistedChainFiltration L hX)
+            (-n)).hom) ≫
+        (extendHomologyIso (twistedChainComplex L) ComplexShape.embeddingDownNat
+          (j := n) (j' := -n) rfl).hom := by
+  -- `twistedChainFiltrationAbutmentIso` indexes the abutment by
+  -- `ComplexShape.embeddingDownNat.f n`, which is `-n` only up to unfolding, so the composites
+  -- agree up to that unfolding.
+  rw [twistedChainFiltrationAbutmentIso_eq, Iso.trans_hom]
+  exact (Category.assoc _ _ _).symm
+
+/-- **The filtration of the abutment of a filtered space with local coefficients is the image
+filtration.** Under the identification `twistedChainFiltrationAbutmentIso` of the abutment in degree
+`-n` with `Hₙ(Y; L)`, the `q`th piece of its filtration is the image of the map
+`Hₙ(X q; L) ⟶ Hₙ(Y; L)` induced by the inclusion of `X q`, with coefficients in the restriction of
+`L`. -/
+theorem range_abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom (hX : Monotone X)
+    (q : ℤ) (n : ℕ) :
+    LinearMap.range ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+        (monotone_twistedChainFiltration L hX))).abutmentFiltrationι q (-n) ≫
+        (twistedChainFiltrationAbutmentIso L hX n).hom).hom =
+      LinearMap.range
+        (twistedHomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L n).hom := by
+  let φ := twistedChainComplexMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L
+  let eY := extendHomologyIso (twistedChainComplex L) ComplexShape.embeddingDownNat
+    (j := n) (j' := -n) rfl
+  let eX := extendHomologyIso (twistedChainComplex
+    ((pullback (X := TopCat.of ↥(X q)) (ContinuousMap.subtypeVal (X q))).obj L))
+    ComplexShape.embeddingDownNat (j := n) (j' := -n) rfl
+  -- The inclusion `twistedChainFiltrationι` is `extendMap φ`, whose map in cohomology is
+  -- `homologyMap φ` in homology.
+  have hφ : homologyMap (twistedChainFiltrationι L X q) (-n) ≫ eY.hom =
+      eX.hom ≫ homologyMap φ n := by
+    rw [twistedChainFiltrationι_def]
+    exact extendHomologyIso_hom_naturality φ ComplexShape.embeddingDownNat rfl
+  rw [abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom, ModuleCat.hom_comp,
+    LinearMap.range_comp,
+    CochainComplex.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom,
+    twistedChainFiltration_def, Subobject.range_homologyMap_mk_arrow_hom, ← LinearMap.range_comp,
+    ← ModuleCat.hom_comp, hφ, ModuleCat.hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ ((ModuleCat.epi_iff_range_eq_top _).1 inferInstance),
+    twistedHomologyMap]
+
+/-! ### The top column -/
+
+section TopColumn
+
+variable (hX : Monotone X) {q : ℤ} (hq : X (q + 1) = Set.univ)
+
+/-- **The projection onto the top column of the spectral sequence of a filtered space with local
+coefficients.** If `X (q + 1)` is all of `Y`, then `Hₙ(Y; L)` is the piece `F_{q+1}` of the
+filtration of the abutment in degree `-n`, and this is its projection onto the graded piece
+`F_{q+1} / F_q`, the limit object `E∞` at `q` in degree `-n`. It is
+`CochainComplex.filtrationToTopColumnEInfty` for the filtration of twisted chains, after
+identifying `Hₙ(Y; L)` with the cohomology of the reindexed complex. -/
+def twistedChainFiltrationToTopColumnEInfty (n : ℕ) :
+    L.twistedHomology n ⟶ (CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+      (monotone_twistedChainFiltration L hX))).EInfty q (-n) :=
+  (extendHomologyIso _ ComplexShape.embeddingDownNat rfl).inv ≫
+    CochainComplex.filtrationToTopColumnEInfty _ _ (twistedChainFiltration_eq_top L hq) (-n)
+
+/-- The projection onto the top column is the identification of `Hₙ(Y; L)` with the cohomology of
+the reindexed twisted chains, followed by `CochainComplex.filtrationToTopColumnEInfty`. -/
+lemma twistedChainFiltrationToTopColumnEInfty_def (n : ℕ) :
+    twistedChainFiltrationToTopColumnEInfty L hX hq n =
+      (extendHomologyIso _ ComplexShape.embeddingDownNat rfl).inv ≫
+        CochainComplex.filtrationToTopColumnEInfty _ _ (twistedChainFiltration_eq_top L hq) (-n) :=
+  (rfl)
+
+open CochainComplex in
+/-- **The defining property of the projection onto the top column.** On the piece `F_{q+1}` of the
+filtration of the abutment, identified with `Hₙ(Y; L)`, the projection is the quotient map onto the
+cokernel of `F_q ⟶ F_{q+1}`, identified with `E∞`. -/
+-- The name of the constant-coefficient analogue, built from the composite, would exceed the
+-- line-length limit here.
+@[reassoc]
+lemma twistedChainFiltrationToTopColumnEInfty_fac (n : ℕ) :
+    (spectralObject (filtrationFunctor _
+        (monotone_twistedChainFiltration L hX))).abutmentFiltrationι (q + 1) (-n) ≫
+        (twistedChainFiltrationAbutmentIso L hX n).hom ≫
+          twistedChainFiltrationToTopColumnEInfty L hX hq n =
+      cokernel.π ((spectralObject (filtrationFunctor _
+          (monotone_twistedChainFiltration L hX))).abutmentFiltrationMap q (-n)) ≫
+        ((spectralObject (filtrationFunctor _
+          (monotone_twistedChainFiltration L hX))).EInftyIsoCokernel q (-n)).inv := by
+  rw [twistedChainFiltrationAbutmentIso_eq, twistedChainFiltrationToTopColumnEInfty_def,
+    Iso.trans_hom, Category.assoc, Iso.hom_inv_id_assoc]
+  exact abutmentFiltrationι_comp_filtrationAbutmentIso_hom_comp_filtrationToTopColumnEInfty _ _ _ _
+
+instance (n : ℕ) : Epi (twistedChainFiltrationToTopColumnEInfty L hX hq n) := by
+  rw [twistedChainFiltrationToTopColumnEInfty_def]
+  infer_instance
+
+/-- **The kernel of the projection onto the top column.** If `X (q + 1)` is all of `Y`, the
+projection of `Hₙ(Y; L)` onto the limit object `E∞` at `q` vanishes on a class `α` exactly when `α`
+comes from the twisted homology of `X q`, with coefficients in the restriction of `L`. -/
+theorem twistedChainFiltrationToTopColumnEInfty_eq_zero_iff {n : ℕ} (α : L.twistedHomology n) :
+    (twistedChainFiltrationToTopColumnEInfty L hX hq n).hom α = 0 ↔
+      α ∈ LinearMap.range
+        (twistedHomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L n).hom := by
+  -- By the generic statement, the projection vanishes exactly on the image filtration of the
+  -- reindexed complex, which the identification of the abutment carries to that of `Hₙ(Y; L)`.
+  rw [twistedChainFiltrationToTopColumnEInfty_def, ModuleCat.hom_comp, LinearMap.comp_apply,
+    CochainComplex.filtrationToTopColumnEInfty_eq_zero_iff,
+    ← CochainComplex.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom _
+      (monotone_twistedChainFiltration L hX),
+    ← ModuleCat.mem_range_comp_iso_hom _ (extendHomologyIso (twistedChainComplex L)
+      ComplexShape.embeddingDownNat (j := n) (j' := -n) rfl),
+    ← abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom]
+  exact SetLike.ext_iff.1
+    (range_abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom L hX q n) α
+
+end TopColumn
 
 end LocalCoefficientSystem
 

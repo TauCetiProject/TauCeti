@@ -114,7 +114,7 @@ lemma primePowerRootRadius_injOn : Set.InjOn (primePowerRootRadius ℓ) (Set.Ici
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hh
   obtain ⟨k', rfl⟩ := Nat.exists_eq_add_of_le' hh'
   exact congrArg (· + 1)
-    ((Nat.strictMono_totient_prime_pow_succ (Fact.out : ℓ.Prime)).injective (by
+    ((Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).injective (by
       have H := congrArg (fun r : ℚ≥0 ↦ (r : ℝ)) h_eq
       simpa only [coe_primePowerRootRadius, inv_inj, Nat.cast_inj] using H))
 
@@ -125,7 +125,7 @@ lemma eventually_primePowerRootRadius_le {ρ : ℚ≥0} (hρ : 0 < ρ) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hh)
   have h_totient : ⌈ρ⁻¹⌉₊ ≤ Nat.totient (ℓ ^ (k + 1)) :=
     (Nat.le_of_succ_le_succ hh).trans
-      (Nat.strictMono_totient_prime_pow_succ (Fact.out : ℓ.Prime)).le_apply
+      (Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).le_apply
   apply (NNRat.cast_le (K := ℝ)).1
   rw [coe_primePowerRootRadius]
   apply inv_le_of_inv_le₀ (NNRat.cast_pos.2 hρ)

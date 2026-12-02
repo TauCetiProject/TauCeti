@@ -114,6 +114,9 @@ bound in terms of bounds on the factors and their derivatives (`TauCeti.hasFDeri
 * `TauCeti.hasDerivAt_slice_left`, `TauCeti.hasDerivAt_slice_right`: the partial derivatives of
   a function in a scalar first or second variable are its derivative applied to `(1, 0)` and
   `(0, 1)`.
+* `TauCeti.hasDerivAt_slice_right_left`, `TauCeti.hasDerivAt_slice_right_right`: the partial
+  derivatives of a function on a triple product in a scalar middle or last variable are its
+  derivative applied to `(0, 1, 0)` and `(0, 0, 1)`.
 * `TauCeti.hasDerivAt_fst_slice_left`, `TauCeti.hasDerivAt_snd_slice_left`: the same for the two
   components of a map into a product.
 * `TauCeti.norm_deriv_slice_right_le`: the partial derivative in a scalar second variable has
@@ -523,6 +526,20 @@ theorem hasDerivAt_slice_right {u : E × 𝕜 → G} {a : E} {t : 𝕜}
     (hu : DifferentiableAt 𝕜 u (a, t)) :
     HasDerivAt (fun t ↦ u (a, t)) (fderiv 𝕜 u (a, t) (0, 1)) t :=
   hu.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_prodMk_right a t)
+
+/-- Where `u` is differentiable on a triple product `E × 𝕜 × F`, its partial derivative in the
+scalar middle variable is its derivative applied to `(0, 1, 0)`. -/
+theorem hasDerivAt_slice_right_left {u : E × 𝕜 × F → G} {a : E} {t : 𝕜} {c : F}
+    (hu : DifferentiableAt 𝕜 u (a, t, c)) :
+    HasDerivAt (fun t ↦ u (a, t, c)) (fderiv 𝕜 u (a, t, c) (0, 1, 0)) t :=
+  hu.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t a).prodMk (hasDerivAt_prodMk_left t c))
+
+/-- Where `u` is differentiable on a triple product `E × F × 𝕜`, its partial derivative in the
+scalar last variable is its derivative applied to `(0, 0, 1)`. -/
+theorem hasDerivAt_slice_right_right {u : E × F × 𝕜 → G} {a : E} {b : F} {t : 𝕜}
+    (hu : DifferentiableAt 𝕜 u (a, b, t)) :
+    HasDerivAt (fun t ↦ u (a, b, t)) (fderiv 𝕜 u (a, b, t) (0, 0, 1)) t :=
+  hu.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t a).prodMk (hasDerivAt_prodMk_right b t))
 
 /-- Where `u` is differentiable, its partial derivative in the second variable has norm at most
 the norm of its derivative. -/

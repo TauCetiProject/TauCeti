@@ -59,6 +59,8 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 
 * `TauCeti.holomorphicSectionSheaf.existsUnique_gluing`: holomorphic sections that agree on
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
+  `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
+  set covered by the family.
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
   `TauCeti.holomorphicSectionSheaf.comp_hom_app_apply`: finite sums and composites of morphisms of
   sheaves of holomorphic sections act pointwise on values.
@@ -290,6 +292,19 @@ theorem existsUnique_gluing {ι : Type*} (U : ι → Opens X)
   obtain ⟨t, ht, hu⟩ := (holomorphicSectionSheaf I F V).existsUnique_gluing U s hc
   refine ⟨t, fun i x ↦ congrArg (fun r ↦ toFun I F V r x) (ht i), fun t' ht' ↦ hu t' ?_⟩
   exact fun i ↦ ext fun x ↦ ht' i x
+
+/-- **Gluing over a covered open set.** Holomorphic sections over the members of a family of open
+sets that agree on all overlaps glue to a holomorphic section over any open set `W` covered by the
+family, agreeing with each member of the family on its part of `W`. -/
+theorem exists_gluing_of_le {ι : Type*} (U : ι → Opens X)
+    (s : ∀ i, (holomorphicSectionSheaf I F V).obj.obj (op (U i)))
+    (h : ∀ i j (x : X) (hi : x ∈ U i) (hj : x ∈ U j), s i ⟨x, hi⟩ = s j ⟨x, hj⟩)
+    {W : Opens X} (hW : W ≤ iSup U) :
+    ∃ t : (holomorphicSectionSheaf I F V).obj.obj (op W),
+      ∀ i (x : X) (hxW : x ∈ W) (hx : x ∈ U i), t ⟨x, hxW⟩ = s i ⟨x, hx⟩ := by
+  obtain ⟨t, ht, -⟩ := existsUnique_gluing U s h
+  exact ⟨(holomorphicSectionSheaf I F V).obj.map (homOfLE hW).op t, fun i x _ hx ↦
+    (map_apply _ t _).trans (ht i ⟨x, hx⟩)⟩
 
 variable (I F V) in
 /-- Evaluation of holomorphic sections of `V` over an open set `U` at a point `x ∈ U`, as a linear
