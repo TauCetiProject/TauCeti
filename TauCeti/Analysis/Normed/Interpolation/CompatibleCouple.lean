@@ -46,6 +46,9 @@ We realise both spaces without choosing a norm on `V`:
 * `TauCeti.CompatibleCouple.swap`, `TauCeti.CompatibleCouple.interSwap`,
   `TauCeti.CompatibleCouple.sumSwap`: reversal of the endpoints and the canonical isometric
   identifications of their intersection and sum spaces.
+* `TauCeti.CompatibleCouple.rescale`, `TauCeti.CompatibleCouple.rescaleSumEquiv`: the couple
+  `(a X₀, b X₁)` with endpoint norms multiplied by `‖a‖` and `‖b‖`, and the identification of its
+  sum space with that of `(X₀, X₁)`, sending `x₀ + x₁` to `a x₀ + b x₁`.
 
 ## References
 
@@ -568,6 +571,120 @@ theorem sumSpaceEmbed_sumSwap (u : C.SumSpace) :
   simp
 
 end SwapSum
+
+/-! ### Rescaling the endpoints -/
+
+section Rescale
+
+variable {a b : 𝕜} (ha : a ≠ 0) (hb : b ≠ 0)
+
+/-- The couple `(a X₀, b X₁)` for nonzero scalars `a`, `b`: the endpoints are `X₀` and `X₁`,
+embedded by `x ↦ C.embed₀ (a⁻¹ • x)` and `x ↦ C.embed₁ (b⁻¹ • x)`. An element `C.embed₀ x` of the
+ambient space is thus `(C.rescale ha hb).embed₀ (a • x)`, of norm `‖a‖ ‖x‖`: the first endpoint
+norm is multiplied by `‖a‖`, and the second by `‖b‖`. -/
+def rescale : CompatibleCouple 𝕜 X₀ X₁ V where
+  embed₀ := C.embed₀.comp (a⁻¹ • ContinuousLinearMap.id 𝕜 X₀)
+  embed₁ := C.embed₁.comp (b⁻¹ • ContinuousLinearMap.id 𝕜 X₁)
+  embed₀_injective := C.embed₀_injective.comp (smul_right_injective X₀ (inv_ne_zero ha))
+  embed₁_injective := C.embed₁_injective.comp (smul_right_injective X₁ (inv_ne_zero hb))
+
+@[simp]
+theorem rescale_embed₀_apply (x : X₀) : (C.rescale ha hb).embed₀ x = C.embed₀ (a⁻¹ • x) :=
+  (rfl)
+
+@[simp]
+theorem rescale_embed₁_apply (x : X₁) : (C.rescale ha hb).embed₁ x = C.embed₁ (b⁻¹ • x) :=
+  (rfl)
+
+/-- Rescaling by `1` and `1` does not change the couple. -/
+@[simp]
+theorem rescale_one : C.rescale one_ne_zero one_ne_zero = C := by
+  ext <;> simp
+
+section RescaleSum
+
+variable [ContinuousAdd V]
+
+/-- An element `(x₀, x₁)` of the intersection of `(X₀, X₁)` gives the element `(a x₀, b x₁)` of
+the intersection of `(a X₀, b X₁)`. -/
+theorem rescale_fstToSum_smul_interFst (x : C.inter) :
+    (C.rescale ha hb).fstToSum (a • C.interFst x) =
+      (C.rescale ha hb).sndToSum (b • C.interSnd x) :=
+  (C.rescale ha hb).sumSpace_ext (by simpa [ha, hb] using C.embed₀_interFst x)
+
+/-- An element `(y₀, y₁)` of the intersection of `(a X₀, b X₁)` gives the element
+`(a⁻¹ y₀, b⁻¹ y₁)` of the intersection of `(X₀, X₁)`. -/
+theorem fstToSum_inv_smul_interFst_rescale (y : (C.rescale ha hb).inter) :
+    C.fstToSum (a⁻¹ • (C.rescale ha hb).interFst y) =
+      C.sndToSum (b⁻¹ • (C.rescale ha hb).interSnd y) :=
+  C.sumSpace_ext (by simpa using (C.rescale ha hb).embed₀_interFst y)
+
+/-- The map `x₀ + x₁ ↦ a x₀ + b x₁` from the sum space of `(X₀, X₁)` to that of `(a X₀, b X₁)`. -/
+private def rescaleSumMap : C.SumSpace →L[𝕜] (C.rescale ha hb).SumSpace :=
+  C.sumLift ((C.rescale ha hb).fstToSum.comp (a • ContinuousLinearMap.id 𝕜 X₀))
+    ((C.rescale ha hb).sndToSum.comp (b • ContinuousLinearMap.id 𝕜 X₁))
+    (C.rescale_fstToSum_smul_interFst ha hb)
+
+/-- The map `y₀ + y₁ ↦ a⁻¹ y₀ + b⁻¹ y₁` from the sum space of `(a X₀, b X₁)` to that of
+`(X₀, X₁)`. -/
+private def rescaleSumMapInv : (C.rescale ha hb).SumSpace →L[𝕜] C.SumSpace :=
+  (C.rescale ha hb).sumLift (C.fstToSum.comp (a⁻¹ • ContinuousLinearMap.id 𝕜 X₀))
+    (C.sndToSum.comp (b⁻¹ • ContinuousLinearMap.id 𝕜 X₁))
+    (C.fstToSum_inv_smul_interFst_rescale ha hb)
+
+private theorem sumSpaceEmbed_rescaleSumMap (u : C.SumSpace) :
+    (C.rescale ha hb).sumSpaceEmbed (C.rescaleSumMap ha hb u) = C.sumSpaceEmbed u := by
+  obtain ⟨x₀, x₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq u
+  simp [rescaleSumMap, ha, hb]
+
+private theorem sumSpaceEmbed_rescaleSumMapInv (v : (C.rescale ha hb).SumSpace) :
+    C.sumSpaceEmbed (C.rescaleSumMapInv ha hb v) = (C.rescale ha hb).sumSpaceEmbed v := by
+  obtain ⟨y₀, y₁, rfl⟩ := (C.rescale ha hb).exists_fstToSum_add_sndToSum_eq v
+  simp [rescaleSumMapInv]
+
+/-- The sum spaces of `(X₀, X₁)` and `(a X₀, b X₁)` are the same subspace of the ambient space
+(`sumSpaceEmbed_rescaleSumEquiv`); in terms of the endpoints, this identification sends
+`x₀ + x₁` to `a x₀ + b x₁` (`rescaleSumEquiv_fstToSum`, `rescaleSumEquiv_sndToSum`). -/
+def rescaleSumEquiv : C.SumSpace ≃L[𝕜] (C.rescale ha hb).SumSpace :=
+  ContinuousLinearEquiv.ofContinuousLinearMap (C.rescaleSumMap ha hb) (C.rescaleSumMapInv ha hb)
+    (ContinuousLinearMap.ext fun v => (C.rescale ha hb).sumSpace_ext <| by
+      simp [sumSpaceEmbed_rescaleSumMap, sumSpaceEmbed_rescaleSumMapInv])
+    (ContinuousLinearMap.ext fun u => C.sumSpace_ext <| by
+      simp [sumSpaceEmbed_rescaleSumMap, sumSpaceEmbed_rescaleSumMapInv])
+
+@[simp]
+theorem sumSpaceEmbed_rescaleSumEquiv (u : C.SumSpace) :
+    (C.rescale ha hb).sumSpaceEmbed (C.rescaleSumEquiv ha hb u) = C.sumSpaceEmbed u :=
+  C.sumSpaceEmbed_rescaleSumMap ha hb u
+
+@[simp]
+theorem sumSpaceEmbed_rescaleSumEquiv_symm (v : (C.rescale ha hb).SumSpace) :
+    C.sumSpaceEmbed ((C.rescaleSumEquiv ha hb).symm v) = (C.rescale ha hb).sumSpaceEmbed v :=
+  C.sumSpaceEmbed_rescaleSumMapInv ha hb v
+
+@[simp]
+theorem rescaleSumEquiv_fstToSum (x : X₀) :
+    C.rescaleSumEquiv ha hb (C.fstToSum x) = (C.rescale ha hb).fstToSum (a • x) :=
+  (C.rescale ha hb).sumSpace_ext (by simp [ha])
+
+@[simp]
+theorem rescaleSumEquiv_sndToSum (x : X₁) :
+    C.rescaleSumEquiv ha hb (C.sndToSum x) = (C.rescale ha hb).sndToSum (b • x) :=
+  (C.rescale ha hb).sumSpace_ext (by simp [hb])
+
+@[simp]
+theorem rescaleSumEquiv_symm_fstToSum (x : X₀) :
+    (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).fstToSum x) = C.fstToSum (a⁻¹ • x) :=
+  C.sumSpace_ext (by simp)
+
+@[simp]
+theorem rescaleSumEquiv_symm_sndToSum (x : X₁) :
+    (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).sndToSum x) = C.sndToSum (b⁻¹ • x) :=
+  C.sumSpace_ext (by simp)
+
+end RescaleSum
+
+end Rescale
 
 /-! ### The diagonal couple -/
 

@@ -9,17 +9,16 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
 
 /-!
-# Rescaling the endpoints of a compatible couple
+# Interpolation of a compatible couple with rescaled endpoints
 
 For a compatible couple `(X₀, X₁)` and nonzero scalars `a`, `b`, the couple `(a X₀, b X₁)`
-(`TauCeti.CompatibleCouple.rescale`) has the same endpoint spaces and the same ambient space,
-but endpoint norms multiplied by `‖a‖` and `‖b‖`: the element `C.embed₀ x` of the ambient space
-is `(C.rescale ha hb).embed₀ (a • x)`, of norm `‖a‖ ‖x‖`, and likewise for `X₁`. The two couples
-have the same sum space inside the ambient space (`CompatibleCouple.rescaleSumEquiv`), and both
-interpolation methods are homogeneous of the expected degrees in `(a, b)`:
+(`TauCeti.CompatibleCouple.rescale`, defined with its sum-space identification
+`CompatibleCouple.rescaleSumEquiv` in `TauCeti.Analysis.Normed.Interpolation.CompatibleCouple`)
+has the same endpoint spaces and the same ambient space, but endpoint norms multiplied by `‖a‖`
+and `‖b‖`. Its `K`-functional satisfies `K_{(a X₀, b X₁)}(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)`
+for `t ≥ 0` (`CompatibleCouple.kFunctional_rescale`). This file shows that both interpolation
+methods are homogeneous of the expected degrees in `(a, b)`:
 
-* the `K`-functional satisfies `K_{(a X₀, b X₁)}(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)`
-  (`CompatibleCouple.kFunctional_rescale`);
 * the complex and the real interpolation norms are multiplied by `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`
   (`CompatibleCouple.ComplexMethodSpace.norm_rescaleEquiv`,
   `CompatibleCouple.kMethodENorm_rescale`, `CompatibleCouple.KMethodSpace.norm_rescaleEquiv`).
@@ -36,9 +35,6 @@ multiplication by their inverses.
 
 ## Main definitions
 
-* `TauCeti.CompatibleCouple.rescale`: the couple `(a X₀, b X₁)`.
-* `TauCeti.CompatibleCouple.rescaleSumEquiv`: the identification of the sum spaces, sending
-  `x₀ + x₁` to `a x₀ + b x₁` and inducing the identity on the ambient space.
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.rescaleEquiv`,
   `TauCeti.CompatibleCouple.KMethodSpace.rescaleEquiv`: the induced identifications of the
   interpolation spaces.
@@ -62,138 +58,10 @@ section Rescale
 
 variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
   [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
-  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V]
   (C : CompatibleCouple 𝕜 X₀ X₁ V) {a b : 𝕜} (ha : a ≠ 0) (hb : b ≠ 0)
 
-/-- The couple `(a X₀, b X₁)` for nonzero scalars `a`, `b`: the endpoints are `X₀` and `X₁`,
-embedded by `x ↦ C.embed₀ (a⁻¹ • x)` and `x ↦ C.embed₁ (b⁻¹ • x)`. An element `C.embed₀ x` of the
-ambient space is thus `(C.rescale ha hb).embed₀ (a • x)`, of norm `‖a‖ ‖x‖`: the first endpoint
-norm is multiplied by `‖a‖`, and the second by `‖b‖`. -/
-def rescale : CompatibleCouple 𝕜 X₀ X₁ V where
-  embed₀ := C.embed₀.comp (a⁻¹ • ContinuousLinearMap.id 𝕜 X₀)
-  embed₁ := C.embed₁.comp (b⁻¹ • ContinuousLinearMap.id 𝕜 X₁)
-  embed₀_injective := C.embed₀_injective.comp (smul_right_injective X₀ (inv_ne_zero ha))
-  embed₁_injective := C.embed₁_injective.comp (smul_right_injective X₁ (inv_ne_zero hb))
-
-@[simp]
-theorem rescale_embed₀_apply (x : X₀) : (C.rescale ha hb).embed₀ x = C.embed₀ (a⁻¹ • x) :=
-  (rfl)
-
-@[simp]
-theorem rescale_embed₁_apply (x : X₁) : (C.rescale ha hb).embed₁ x = C.embed₁ (b⁻¹ • x) :=
-  (rfl)
-
-/-- Rescaling by `1` and `1` does not change the couple. -/
-@[simp]
-theorem rescale_one : C.rescale one_ne_zero one_ne_zero = C := by
-  ext <;> simp
-
-section Sum
-
-variable [ContinuousAdd V]
-
-/-- An element `(x₀, x₁)` of the intersection of `(X₀, X₁)` gives the element `(a x₀, b x₁)` of
-the intersection of `(a X₀, b X₁)`. -/
-theorem rescale_fstToSum_smul_interFst (x : C.inter) :
-    (C.rescale ha hb).fstToSum (a • C.interFst x) =
-      (C.rescale ha hb).sndToSum (b • C.interSnd x) :=
-  (C.rescale ha hb).sumSpace_ext (by simpa [ha, hb] using C.embed₀_interFst x)
-
-/-- An element `(y₀, y₁)` of the intersection of `(a X₀, b X₁)` gives the element
-`(a⁻¹ y₀, b⁻¹ y₁)` of the intersection of `(X₀, X₁)`. -/
-theorem fstToSum_inv_smul_interFst_rescale (y : (C.rescale ha hb).inter) :
-    C.fstToSum (a⁻¹ • (C.rescale ha hb).interFst y) =
-      C.sndToSum (b⁻¹ • (C.rescale ha hb).interSnd y) :=
-  C.sumSpace_ext (by simpa using (C.rescale ha hb).embed₀_interFst y)
-
-/-- The map `x₀ + x₁ ↦ a x₀ + b x₁` from the sum space of `(X₀, X₁)` to that of `(a X₀, b X₁)`. -/
-private def rescaleSumMap : C.SumSpace →L[𝕜] (C.rescale ha hb).SumSpace :=
-  C.sumLift ((C.rescale ha hb).fstToSum.comp (a • ContinuousLinearMap.id 𝕜 X₀))
-    ((C.rescale ha hb).sndToSum.comp (b • ContinuousLinearMap.id 𝕜 X₁))
-    (C.rescale_fstToSum_smul_interFst ha hb)
-
-/-- The map `y₀ + y₁ ↦ a⁻¹ y₀ + b⁻¹ y₁` from the sum space of `(a X₀, b X₁)` to that of
-`(X₀, X₁)`. -/
-private def rescaleSumMapInv : (C.rescale ha hb).SumSpace →L[𝕜] C.SumSpace :=
-  (C.rescale ha hb).sumLift (C.fstToSum.comp (a⁻¹ • ContinuousLinearMap.id 𝕜 X₀))
-    (C.sndToSum.comp (b⁻¹ • ContinuousLinearMap.id 𝕜 X₁))
-    (C.fstToSum_inv_smul_interFst_rescale ha hb)
-
-private theorem sumSpaceEmbed_rescaleSumMap (u : C.SumSpace) :
-    (C.rescale ha hb).sumSpaceEmbed (C.rescaleSumMap ha hb u) = C.sumSpaceEmbed u := by
-  obtain ⟨x₀, x₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq u
-  simp [rescaleSumMap, ha, hb]
-
-private theorem sumSpaceEmbed_rescaleSumMapInv (v : (C.rescale ha hb).SumSpace) :
-    C.sumSpaceEmbed (C.rescaleSumMapInv ha hb v) = (C.rescale ha hb).sumSpaceEmbed v := by
-  obtain ⟨y₀, y₁, rfl⟩ := (C.rescale ha hb).exists_fstToSum_add_sndToSum_eq v
-  simp [rescaleSumMapInv]
-
-/-- The sum spaces of `(X₀, X₁)` and `(a X₀, b X₁)` are the same subspace of the ambient space
-(`sumSpaceEmbed_rescaleSumEquiv`); in terms of the endpoints, this identification sends
-`x₀ + x₁` to `a x₀ + b x₁` (`rescaleSumEquiv_fstToSum`, `rescaleSumEquiv_sndToSum`). -/
-def rescaleSumEquiv : C.SumSpace ≃L[𝕜] (C.rescale ha hb).SumSpace :=
-  ContinuousLinearEquiv.ofContinuousLinearMap (C.rescaleSumMap ha hb) (C.rescaleSumMapInv ha hb)
-    (ContinuousLinearMap.ext fun v => (C.rescale ha hb).sumSpace_ext <| by
-      simp [sumSpaceEmbed_rescaleSumMap, sumSpaceEmbed_rescaleSumMapInv])
-    (ContinuousLinearMap.ext fun u => C.sumSpace_ext <| by
-      simp [sumSpaceEmbed_rescaleSumMap, sumSpaceEmbed_rescaleSumMapInv])
-
-@[simp]
-theorem sumSpaceEmbed_rescaleSumEquiv (u : C.SumSpace) :
-    (C.rescale ha hb).sumSpaceEmbed (C.rescaleSumEquiv ha hb u) = C.sumSpaceEmbed u :=
-  C.sumSpaceEmbed_rescaleSumMap ha hb u
-
-@[simp]
-theorem sumSpaceEmbed_rescaleSumEquiv_symm (v : (C.rescale ha hb).SumSpace) :
-    C.sumSpaceEmbed ((C.rescaleSumEquiv ha hb).symm v) = (C.rescale ha hb).sumSpaceEmbed v :=
-  C.sumSpaceEmbed_rescaleSumMapInv ha hb v
-
-@[simp]
-theorem rescaleSumEquiv_fstToSum (x : X₀) :
-    C.rescaleSumEquiv ha hb (C.fstToSum x) = (C.rescale ha hb).fstToSum (a • x) :=
-  (C.rescale ha hb).sumSpace_ext (by simp [ha])
-
-@[simp]
-theorem rescaleSumEquiv_sndToSum (x : X₁) :
-    C.rescaleSumEquiv ha hb (C.sndToSum x) = (C.rescale ha hb).sndToSum (b • x) :=
-  (C.rescale ha hb).sumSpace_ext (by simp [hb])
-
-@[simp]
-theorem rescaleSumEquiv_symm_fstToSum (x : X₀) :
-    (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).fstToSum x) = C.fstToSum (a⁻¹ • x) :=
-  C.sumSpace_ext (by simp)
-
-@[simp]
-theorem rescaleSumEquiv_symm_sndToSum (x : X₁) :
-    (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).sndToSum x) = C.sndToSum (b⁻¹ • x) :=
-  C.sumSpace_ext (by simp)
-
-/-! ### The `K`-functional and the real method -/
-
-/-- The `K`-functional of `(a X₀, b X₁)` is `K(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)`. -/
-theorem kFunctional_rescale {t : ℝ} (ht : 0 ≤ t) (u : C.SumSpace) :
-    (C.rescale ha hb).kFunctional t (C.rescaleSumEquiv ha hb u) =
-      ‖a‖ * C.kFunctional (t * ‖b‖ / ‖a‖) u := by
-  have ha' : 0 < ‖a‖ := norm_pos_iff.2 ha
-  have h₁ := kFunctional_map_le (D := C.rescale ha hb) (C.rescaleSumEquiv ha hb : C.SumSpace →+ _)
-    (C.rescaleSumEquiv_fstToSum ha hb) (C.rescaleSumEquiv_sndToSum ha hb) ha'
-    (fun x => (norm_smul a x).le) (fun x => (norm_smul b x).le) ht u
-  rw [AddMonoidHom.coe_ofClass] at h₁
-  refine le_antisymm h₁ ?_
-  have h := kFunctional_map_le (D := C)
-    ((C.rescaleSumEquiv ha hb).symm : (C.rescale ha hb).SumSpace →+ _)
-    (C.rescaleSumEquiv_symm_fstToSum ha hb) (C.rescaleSumEquiv_symm_sndToSum ha hb)
-    (inv_pos.2 ha') (fun x => by rw [norm_smul, norm_inv])
-    (fun x => by rw [norm_smul, norm_inv]) (by positivity : 0 ≤ t * ‖b‖ / ‖a‖)
-    (C.rescaleSumEquiv ha hb u)
-  have ht' : t * ‖b‖ / ‖a‖ * ‖b‖⁻¹ / ‖a‖⁻¹ = t := by
-    field_simp [norm_ne_zero_iff.2 hb]
-  rw [AddMonoidHom.coe_ofClass, ContinuousLinearEquiv.symm_apply_apply, ht'] at h
-  calc ‖a‖ * C.kFunctional (t * ‖b‖ / ‖a‖) u
-      ≤ ‖a‖ * (‖a‖⁻¹ * (C.rescale ha hb).kFunctional t (C.rescaleSumEquiv ha hb u)) := by gcongr
-    _ = (C.rescale ha hb).kFunctional t (C.rescaleSumEquiv ha hb u) := by
-        rw [← mul_assoc, mul_inv_cancel₀ ha'.ne', one_mul]
+/-! ### The real method -/
 
 /-- The real interpolation norm of `(a X₀, b X₁)` is `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ` times that of
 `(X₀, X₁)`. -/
@@ -244,10 +112,8 @@ theorem kMethodENorm_rescale_refl {X : Type*} [NormedAddCommGroup X] [NormedSpac
       ENNReal.ofReal (‖a‖ ^ (1 - θ) * ‖b‖ ^ θ) * kMethodConst θ q *
         ‖((refl 𝕜 X).rescale ha hb).sumSpaceEmbed u‖ₑ := by
   obtain ⟨v, rfl⟩ := ((refl 𝕜 X).rescaleSumEquiv ha hb).surjective u
-  rw [kMethodENorm_rescale, kMethodENorm_refl, sumSpaceEmbed_rescaleSumEquiv, mul_assoc,
-    ← eNorm_norm v, ← norm_refl_sumSpaceEmbed, eNorm_norm]
-
-end Sum
+  rw [kMethodENorm_rescale, kMethodENorm_refl, sumSpaceEmbed_rescaleSumEquiv, mul_assoc]
+  simp [← ofReal_norm, norm_refl_sumSpaceEmbed]
 
 end Rescale
 
@@ -274,6 +140,11 @@ theorem toSumₗ_rescaleEquiv (u : C.KMethodSpace θ q) :
     toSumₗ (rescaleEquiv ha hb u) = C.rescaleSumEquiv ha hb (toSumₗ u) := by
   simp [rescaleEquiv]
 
+@[simp]
+theorem toSumₗ_rescaleEquiv_symm (v : (C.rescale ha hb).KMethodSpace θ q) :
+    toSumₗ ((rescaleEquiv ha hb).symm v) = (C.rescaleSumEquiv ha hb).symm (toSumₗ v) := by
+  simp [rescaleEquiv]
+
 /-- The isomorphism `(X₀, X₁)_{θ,q} ≃L[𝕜] (a X₀, b X₁)_{θ,q}` multiplies norms by
 `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`. -/
 theorem norm_rescaleEquiv (u : C.KMethodSpace θ q) :
@@ -291,6 +162,11 @@ variable {X₀ X₁ V : Type*}
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   {C : CompatibleCouple ℂ X₀ X₁ V} {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0)
 
+/-- The inverse of multiplication by the unit `Units.mk0 a ha` is multiplication by `a⁻¹`. -/
+private theorem smulLeft_mk0_symm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    (x : X) : (ContinuousLinearEquiv.smulLeft (R₁ := ℂ) (Units.mk0 a ha)).symm x = a⁻¹ • x :=
+  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp [Units.smul_mk0, ha])
+
 variable (θ : ℝ)
 
 /-- The isomorphism `[X₀, X₁]_θ ≃L[ℂ] [a X₀, b X₁]_θ`, lying over `rescaleSumEquiv`
@@ -300,11 +176,9 @@ def rescaleEquiv : C.ComplexMethodSpace θ ≃L[ℂ] (C.rescale ha hb).ComplexMe
   mapEquiv θ (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha))
     (ContinuousLinearEquiv.smulLeft (Units.mk0 b hb))
     (fun x => by simpa [Units.smul_mk0] using C.rescale_fstToSum_smul_interFst ha hb x)
-    (fun y => (symm_apply_fstToSum (e := (C.rescaleSumEquiv ha hb).toLinearEquiv)
-        (fun x => by simp [Units.smul_mk0]) _).symm.trans <|
-      (congrArg (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).fstToSum_interFst y)).trans
-        (symm_apply_sndToSum (e := (C.rescaleSumEquiv ha hb).toLinearEquiv)
-          (fun x => by simp [Units.smul_mk0]) _))
+    (fun y => by
+      simpa [smulLeft_mk0_symm_apply ha, smulLeft_mk0_symm_apply hb] using
+        C.fstToSum_inv_smul_interFst_rescale ha hb y)
 
 variable {θ}
 
@@ -316,6 +190,15 @@ theorem toSum_rescaleEquiv (u : C.ComplexMethodSpace θ) :
     (f := (C.rescaleSumEquiv ha hb : C.SumSpace →L[ℂ] (C.rescale ha hb).SumSpace))
     (ContinuousLinearMap.ext fun x => by simp [Units.smul_mk0])
     (ContinuousLinearMap.ext fun x => by simp [Units.smul_mk0])).symm (toSum u)
+
+@[simp]
+theorem toSum_rescaleEquiv_symm (v : (C.rescale ha hb).ComplexMethodSpace θ) :
+    toSum ((rescaleEquiv ha hb θ).symm v) = (C.rescaleSumEquiv ha hb).symm (toSum v) := by
+  rw [rescaleEquiv, toSum_mapEquiv_symm]
+  exact DFunLike.congr_fun ((C.rescale ha hb).sumLift_unique _ _ _
+    (f := ((C.rescaleSumEquiv ha hb).symm : (C.rescale ha hb).SumSpace →L[ℂ] C.SumSpace))
+    (ContinuousLinearMap.ext fun x => by simp [smulLeft_mk0_symm_apply ha])
+    (ContinuousLinearMap.ext fun x => by simp [smulLeft_mk0_symm_apply hb])).symm (toSum v)
 
 /-- The isomorphism `[X₀, X₁]_θ ≃L[ℂ] [a X₀, b X₁]_θ` multiplies norms by
 `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`. -/
@@ -336,13 +219,9 @@ theorem norm_rescaleEquiv (u : C.ComplexMethodSpace θ) :
     rw [rescaleEquiv, mapEquiv_symm_apply, mul_inv, ← Real.inv_rpow ha'.le,
       ← Real.inv_rpow hb'.le]
     -- the inverses of the multiplications by `a` and `b` multiply norms by `‖a‖⁻¹` and `‖b‖⁻¹`
-    refine norm_map_le _ _ _ hθ (inv_pos.2 ha').le (inv_pos.2 hb').le (fun x => ?_) (fun x => ?_) _
-    · obtain ⟨x, rfl⟩ := (ContinuousLinearEquiv.smulLeft (R₁ := ℂ) (Units.mk0 a ha)).surjective x
-      simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply]
-      simp [Units.smul_mk0, norm_smul, ha]
-    · obtain ⟨x, rfl⟩ := (ContinuousLinearEquiv.smulLeft (R₁ := ℂ) (Units.mk0 b hb)).surjective x
-      simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply]
-      simp [Units.smul_mk0, norm_smul, hb]
+    exact norm_map_le _ _ _ hθ (inv_pos.2 ha').le (inv_pos.2 hb').le
+      (fun x => by simp [smulLeft_mk0_symm_apply ha, norm_smul])
+      (fun x => by simp [smulLeft_mk0_symm_apply hb, norm_smul]) _
   calc ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖
       ≤ ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ *
           ((‖a‖ ^ (1 - θ) * ‖b‖ ^ θ)⁻¹ * ‖rescaleEquiv ha hb θ u‖) := by gcongr

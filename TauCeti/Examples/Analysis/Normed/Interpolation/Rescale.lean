@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Interpolation.Rescale
 /-!
 # Checks for interpolation of a rescaled couple
 
-We test the rescaling theorems of `TauCeti.Analysis.Normed.Interpolation.Rescale` on the couple
+We test the theorems about `TauCeti.CompatibleCouple.rescale` on the couple
 `(ℂ, 2 ℂ) = (refl ℂ ℂ).rescale one_ne_zero two_ne_zero`: both endpoints are `ℂ`, and the norm of
 the second is twice the modulus. Its `K`-functional at `1` is `min 1 (2 t)`, for instance `1 / 2`
 at `t = 1 / 4`, and `1` belongs to `[ℂ, 2 ℂ]_{1/4}` with norm `2 ^ (1 / 4)`. The exponent is the

@@ -30,6 +30,8 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
 * an additive map of sum spaces restricting to maps `X₀ → Y₀`, `X₁ → Y₁` bounded by `M₀ > 0`
   and `M₁`, for instance a linear map or a real-linear map from a couple of complex spaces,
   satisfies `K(t, T u) ≤ M₀ K(t M₁ / M₀, u)` (`kFunctional_map_le`);
+* the couple `(a X₀, b X₁)` with rescaled endpoint norms has
+  `K(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)` for `t ≥ 0` (`kFunctional_rescale`);
 * for the couple `(X, X)`, `K(t, u) = min 1 t * ‖u‖` (`kFunctional_refl`);
 * every `x` in the intersection has a dyadic decomposition `x = ∑ⱼ uⱼ`, `j ∈ ℤ`, with
   `‖uⱼ‖_{X₀} ≤ 4 K(2 ^ j, x)` and `2 ^ j ‖uⱼ‖_{X₁} ≤ 6 K(2 ^ j, x)`
@@ -418,6 +420,37 @@ theorem kFunctional_map_le (T : C.SumSpace →+ D.SumSpace) {T₀ : X₀ → Y�
       _ = M₀ * (‖x₀‖ + t * M₁ / M₀ * ‖x₁‖) := by field_simp
 
 end Map
+
+section Rescale
+
+variable (C) {a b : 𝕜} (ha : a ≠ 0) (hb : b ≠ 0)
+
+/-- The `K`-functional of `(a X₀, b X₁)` is `K(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)` for
+`t ≥ 0`. -/
+theorem kFunctional_rescale (ht : 0 ≤ t) (u : C.SumSpace) :
+    (C.rescale ha hb).kFunctional t (C.rescaleSumEquiv ha hb u) =
+      ‖a‖ * C.kFunctional (t * ‖b‖ / ‖a‖) u := by
+  have ha' : 0 < ‖a‖ := norm_pos_iff.2 ha
+  have h₁ := kFunctional_map_le (D := C.rescale ha hb) (C.rescaleSumEquiv ha hb : C.SumSpace →+ _)
+    (C.rescaleSumEquiv_fstToSum ha hb) (C.rescaleSumEquiv_sndToSum ha hb) ha'
+    (fun x => (norm_smul a x).le) (fun x => (norm_smul b x).le) ht u
+  rw [AddMonoidHom.coe_ofClass] at h₁
+  refine le_antisymm h₁ ?_
+  have h := kFunctional_map_le (D := C)
+    ((C.rescaleSumEquiv ha hb).symm : (C.rescale ha hb).SumSpace →+ _)
+    (C.rescaleSumEquiv_symm_fstToSum ha hb) (C.rescaleSumEquiv_symm_sndToSum ha hb)
+    (inv_pos.2 ha') (fun x => by rw [norm_smul, norm_inv])
+    (fun x => by rw [norm_smul, norm_inv]) (by positivity : 0 ≤ t * ‖b‖ / ‖a‖)
+    (C.rescaleSumEquiv ha hb u)
+  have ht' : t * ‖b‖ / ‖a‖ * ‖b‖⁻¹ / ‖a‖⁻¹ = t := by
+    field_simp [norm_ne_zero_iff.2 hb]
+  rw [AddMonoidHom.coe_ofClass, ContinuousLinearEquiv.symm_apply_apply, ht'] at h
+  calc ‖a‖ * C.kFunctional (t * ‖b‖ / ‖a‖) u
+      ≤ ‖a‖ * (‖a‖⁻¹ * (C.rescale ha hb).kFunctional t (C.rescaleSumEquiv ha hb u)) := by gcongr
+    _ = (C.rescale ha hb).kFunctional t (C.rescaleSumEquiv ha hb u) := by
+        rw [← mul_assoc, mul_inv_cancel₀ ha'.ne', one_mul]
+
+end Rescale
 
 section Refl
 
