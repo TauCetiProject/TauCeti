@@ -20,9 +20,9 @@ atlas, and duality commutes with pullback. Ranks need not be bounded, and the ba
 no separation or compactness assumptions. The scalar field is complete, as in the
 constant-rank continuous-dual construction.
 
-The constant-rank construction in `TauCeti.Topology.VectorBundle.FiniteRank.Dual` identifies
-these dual cores with Mathlib's continuous dual bundles. Thus the strata used here carry
-the Hom-bundle topology, rather than a product topology on their coordinate vectors.
+The transposed chart transitions present Mathlib's continuous dual bundle on each stratum:
+`dualTotalSpaceHomeomorph` identifies the total space with the disjoint union of these Hom
+bundles, and `dualFiberEquiv_fiberMap_dualMap` shows transposition is precomposition.
 -/
 
 public section
@@ -56,35 +56,27 @@ noncomputable def dual (A : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas 𝕜 X whe
 @[simp] theorem chartBaseSet_dual (A : FiniteRankAtlas 𝕜 X) (x : X) :
     A.dual.chartBaseSet x = A.chartBaseSet x := by
   simp only [chartBaseSet_def]
+  -- The charts of a dual core have the base sets of the original charts.
   rfl
 
 variable {A D C : FiniteRankAtlas 𝕜 X}
 
 private noncomputable def dualStratumMap (f : A ⟶ D) (m n : ℕ) :
     StratumCoordinateHom D.dual A.dual m n := by
-  let swap : C(StratumPair D A m n, StratumPair A D n m) :=
-    ⟨fun x => ⟨x.val, x.property.2, x.property.1⟩,
-      continuous_subtypeVal.subtype_mk _⟩
-  let g := FiniteRankBundleCore.pullbackMap (toStratumCoordinateHom f n m) swap
-  have hfst : (stratumPairSnd A D n m).comp swap = stratumPairFst D.dual A.dual m n := by
+  have hfst : stratumPairFst D A m n = stratumPairFst D.dual A.dual m n := by
     ext x
-    rw [ContinuousMap.comp_apply, stratumPairSnd_apply,
-      stratumPairFst_apply D.dual A.dual]
-    rfl
-  have hsnd : (stratumPairFst A D n m).comp swap = stratumPairSnd D.dual A.dual m n := by
+    simp only [stratumPairFst_apply]
+  have hsnd : stratumPairSnd D A m n = stratumPairSnd D.dual A.dual m n := by
     ext x
-    rw [ContinuousMap.comp_apply, stratumPairFst_apply,
-      stratumPairSnd_apply D.dual A.dual]
-    rfl
-  have hsrc : (((D.stratumCore m).pullback (stratumPairSnd A D n m)).pullback swap).dual =
+    simp only [stratumPairSnd_apply]
+  have hsrc : ((D.stratumCore m).pullback (stratumPairFst D A m n)).dual =
       (D.dual.stratumCore m).pullback (stratumPairFst D.dual A.dual m n) := by
-    rw [FiniteRankBundleCore.pullback_comp, hfst, stratumCore_dual,
-      FiniteRankBundleCore.pullback_dual]
-  have htgt : (((A.stratumCore n).pullback (stratumPairFst A D n m)).pullback swap).dual =
+    rw [hfst, stratumCore_dual, FiniteRankBundleCore.pullback_dual]
+  have htgt : ((A.stratumCore n).pullback (stratumPairSnd D A m n)).dual =
       (A.dual.stratumCore n).pullback (stratumPairSnd D.dual A.dual m n) := by
-    rw [FiniteRankBundleCore.pullback_comp, hsnd, stratumCore_dual,
-      FiniteRankBundleCore.pullback_dual]
-  exact eqToHom hsrc.symm ≫ FiniteRankBundleCore.dualMap g ≫ eqToHom htgt
+    rw [hsnd, stratumCore_dual, FiniteRankBundleCore.pullback_dual]
+  exact eqToHom hsrc.symm ≫ FiniteRankBundleCore.dualMap (swapStratumCoordinateHom f m n) ≫
+    eqToHom htgt
 
 private theorem fiberMap_dualStratumMap (f : A ⟶ D) (m n : ℕ)
     (x : StratumPair D.dual A.dual m n) (w : Fin m → 𝕜) (i : Fin n) :
@@ -92,11 +84,11 @@ private theorem fiberMap_dualStratumMap (f : A ⟶ D) (m n : ℕ)
       (stratumFiberCLM f ⟨x.val, x.property.2, x.property.1⟩).piTranspose w i := by
   simp only [dualStratumMap, FiniteRankBundleCore.fiberMap_comp,
     ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply,
-    Fin.cast_eq_self, FiniteRankBundleCore.fiberMap_dualMap,
-    FiniteRankBundleCore.fiberMap_pullbackMap, fiberMap_toStratumCoordinateHom]
+    Fin.cast_eq_self, FiniteRankBundleCore.fiberMap_dualMap]
   congr! 2
-  funext j
-  simp
+  · exact fiberMap_swapStratumCoordinateHom f m n x
+  · funext j
+    simp only [FiniteRankBundleCore.fiberMap_eqToHom_apply, Fin.cast_eq_self]
 
 /-- Transpose a bundle morphism on each joint rank stratum. Its fibre maps are transposes
 of the original fibre maps. -/
@@ -140,6 +132,11 @@ noncomputable def dualMap (f : A ⟶ D) : D.dual ⟶ A.dual :=
   intro x
   simp [fiberMap_dualMap]
 
+@[simp] theorem dualMap_neg (f : A ⟶ D) : dualMap (-f) = -dualMap f := by
+  apply hom_ext
+  intro x
+  simp [fiberMap_dualMap]
+
 variable (𝕜 X) in
 /-- Duality as a contravariant functor on variable-rank bundle atlases. -/
 -- Expose the object assignment so the functor's values can be used as dual atlases.
@@ -165,6 +162,7 @@ noncomputable def dualDualIso (A : FiniteRankAtlas 𝕜 X) : A.dual.dual ≅ A :
         |>.congr fun p => by
           simp only [Function.comp_apply, VectorBundleCore.CoordinateHom.totalSpaceMap_def,
             FiniteRankBundleCore.fiberMap_dualDualHom]
+          -- The stratum fibres of `A.dual.dual` are those of `A`, as the dual preserves rank.
           rfl)
     (by
       refine (A.dual.dual.continuous_mk_iff_rankStrata A.continuous_proj _).2 fun n => ?_
@@ -174,6 +172,7 @@ noncomputable def dualDualIso (A : FiniteRankAtlas 𝕜 X) : A.dual.dual ≅ A :
         |>.congr fun p => by
           simp only [Function.comp_apply, VectorBundleCore.CoordinateHom.totalSpaceMap_def,
             FiniteRankBundleCore.fiberMap_dualDualInv, ContinuousLinearMap.id_apply]
+          -- The stratum fibres of `A.dual.dual` are those of `A`, as the dual preserves rank.
           rfl)
 
 @[simp] theorem fiberMap_dualDualIso_hom (A : FiniteRankAtlas 𝕜 X) (x : X) :
@@ -182,8 +181,8 @@ noncomputable def dualDualIso (A : FiniteRankAtlas 𝕜 X) : A.dual.dual ≅ A :
 
 @[simp] theorem fiberMap_dualDualIso_inv (A : FiniteRankAtlas 𝕜 X) (x : X) :
     (dualDualIso A).inv.fiberMap x = LinearMap.id := by
-  simp only [dualDualIso, fiberMap_isoMk_inv]
-  rfl
+  simp only [dualDualIso, fiberMap_isoMk_inv, LinearEquiv.refl_symm (R := 𝕜) (M := A.Fiber x),
+    LinearEquiv.refl_toLinearMap]
 
 /-- The double-dual identification is natural in bundle maps. -/
 @[reassoc (attr := simp)] theorem dualDualIso_hom_naturality (f : A ⟶ D) :
@@ -219,8 +218,12 @@ instance : (dualFunctor 𝕜 X).IsEquivalence :=
 /-- The dual of a trivial atlas is the trivial atlas with the same locally constant rank. -/
 @[simp] theorem dual_trivial (r : LocallyConstant X ℕ) :
     (trivial 𝕜 X r).dual = trivial 𝕜 X r := by
-  simp only [dual, trivial, stratumCore, FiniteRankBundleCore.dual,
-    FiniteRankBundleCore.trivial, ContinuousLinearMap.piTranspose_id]
+  -- Both atlases have rank `r`; their stratum cores agree by the constant-rank `dual_trivial`.
+  have h (n : ℕ) : ((trivial 𝕜 X r).stratumCore n).dual = (trivial 𝕜 X r).stratumCore n :=
+    FiniteRankBundleCore.dual_trivial n
+  unfold dual
+  congr 1
+  exact funext fun n => eq_of_heq (congr_arg_heq FiniteRankBundleCore.core (h n))
 
 section Pullback
 
@@ -235,11 +238,8 @@ variable {Y : Type*} [TopologicalSpace Y]
     pullbackMap f (dualMap g) = dualMap (pullbackMap f g) := by
   apply hom_ext
   intro x
-  have h : (pullbackMap f g).fiberCLM x = g.fiberCLM (f x) := by
-    apply ContinuousLinearMap.coe_inj.mp
-    exact ((pullbackMap f g).coe_fiberCLM x).trans
-      ((fiberMap_pullbackMap f g x).trans (g.coe_fiberCLM (f x)).symm)
-  simp only [fiberMap_pullbackMap, fiberMap_dualMap, h]
+  simp only [fiberMap_pullbackMap, fiberMap_dualMap, fiberCLM_pullbackMap]
+  -- The sides differ only in writing the rank of a pullback as the rank at the image point.
   rfl
 
 /-- Duality and pullback commute as contravariant functors. -/
@@ -254,6 +254,7 @@ theorem dualFunctor_comp_pullbackFunctor (f : C(Y, X)) :
   apply hom_ext
   intro x
   simp only [fiberMap_pullbackMap, fiberMap_dualDualIso_hom]
+  -- Both identities act on the same coordinate space, with the rank written in two ways.
   rfl
 
 end Pullback
@@ -301,7 +302,7 @@ includes the resulting vector from its rank stratum into the reconstructed total
 
 /-- Under the native dual-bundle comparison on rank strata, transposition acts on functionals
 by precomposition with the original fibre map. Source and target ranks may differ. -/
-theorem dualFiberEquiv_dualMap (f : A ⟶ D) (x : X) (w : D.dual.Fiber x) :
+theorem dualFiberEquiv_fiberMap_dualMap (f : A ⟶ D) (x : X) (w : D.dual.Fiber x) :
     FiniteRankBundleCore.dualFiberEquiv (A.stratumCore (A.rank x)) ⟨x, rfl⟩
         ((dualMap f).fiberMap x w) =
       (FiniteRankBundleCore.dualFiberEquiv (D.stratumCore (D.rank x)) ⟨x, rfl⟩ w).comp
