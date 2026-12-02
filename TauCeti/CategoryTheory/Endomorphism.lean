@@ -19,8 +19,10 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 (`CategoryTheory.NatTrans.unitsEndEval`).
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
-actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor.mapEnd X` is
-injective, surjective or bijective exactly when the functor is so on `X ⟶ X`
+actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor.mapEnd X` is the
+functor's action on `X ⟶ X` read through `End.homEquiv`
+(`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
+when the functor is so on `X ⟶ X`
 (`CategoryTheory.Functor.mapEnd_injective_iff`, `CategoryTheory.Functor.mapEnd_surjective_iff`,
 `CategoryTheory.Functor.mapEnd_bijective_iff`).
 
@@ -85,24 +87,30 @@ theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
     (G ⋙ H).mapAut y b = H.mapAut (G.obj y) (G.mapAut y b) :=
   Aut.ext (Iso.ext (by simp))
 
+/-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
+the bijection `End.homEquiv` on both sides. -/
+theorem coe_mapEnd_eq_comp (F : C ⥤ D) (X : C) :
+    ⇑(F.mapEnd X) = End.homEquiv.symm ∘ (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) ∘
+      End.homEquiv :=
+  rfl
+
 /-- The induced monoid homomorphism on `End X` is injective exactly when the functor is injective
 on the endomorphisms of `X`, as it is for a faithful functor. -/
 @[simp]
 theorem mapEnd_injective_iff (F : C ⥤ D) (X : C) :
     Function.Injective (F.mapEnd X) ↔
-      Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
-  -- `F.mapEnd X` is `F.map` read through the bijection `End.homEquiv` on both sides.
-  (End.homEquiv.symm.comp_injective (F.map ∘ End.homEquiv)).trans
-    (End.homEquiv.injective_comp F.map)
+      Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEnd_eq_comp]
+  exact (End.homEquiv.symm.comp_injective _).trans (End.homEquiv.injective_comp F.map)
 
 /-- The induced monoid homomorphism on `End X` is surjective exactly when the functor is
 surjective on the endomorphisms of `X`, as it is for a full functor. -/
 @[simp]
 theorem mapEnd_surjective_iff (F : C ⥤ D) (X : C) :
     Function.Surjective (F.mapEnd X) ↔
-      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
-  (End.homEquiv.symm.comp_surjective (F.map ∘ End.homEquiv)).trans
-    (End.homEquiv.surjective_comp F.map)
+      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEnd_eq_comp]
+  exact (End.homEquiv.symm.comp_surjective _).trans (End.homEquiv.surjective_comp F.map)
 
 /-- The induced monoid homomorphism on `End X` is bijective exactly when the functor is bijective
 on the endomorphisms of `X`. -/
