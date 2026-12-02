@@ -21,16 +21,17 @@ on a finite-dimensional space, for a continuous Riemannian metric, with splittin
 
 The stable and unstable bundles are closed in the tangent bundle
 (`TauCeti.HyperbolicSplitting.isClosed_stableBundle`,
-`TauCeti.HyperbolicSplitting.isClosed_unstableBundle`), so the bound is the uniform angle bound
-for closed families of disjoint subspaces over a compact set,
-`IsCompact.exists_norm_le_mul_norm_add_of_isClosed`.
+`TauCeti.HyperbolicSplitting.isClosed_unstableBundle`), so the bound is the uniform bound on the
+projections onto closed complementary families of subspaces over a compact set,
+`TauCeti.BundleSubspace.exists_norm_projection_le`. The angle bound follows by projecting
+`v + w`.
 
 ## Main results
 
-* `TauCeti.HyperbolicSplitting.exists_norm_le_mul_norm_add`,
-  `TauCeti.IsHyperbolicSet.exists_norm_le_mul_norm_add`: the uniform angle bound.
 * `TauCeti.HyperbolicSplitting.exists_norm_projection_le`,
   `TauCeti.IsHyperbolicSet.exists_norm_projection_le`: the uniform bound on the projections.
+* `TauCeti.HyperbolicSplitting.exists_norm_le_mul_norm_add`,
+  `TauCeti.IsHyperbolicSet.exists_norm_le_mul_norm_add`: the uniform angle bound.
 
 ## References
 
@@ -57,30 +58,6 @@ namespace HyperbolicSplitting
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} (S : HyperbolicSplitting I f Λ)
 
-/-- **Uniform angle bound for a hyperbolic splitting.** Over a compact set `Λ` with
-`f⁻¹(Λ) ⊆ Λ`, there is `C > 0` with `‖v‖ ≤ C ‖v + w‖` and `‖w‖ ≤ C ‖v + w‖` for every `x ∈ Λ`,
-`v ∈ E^s_x` and `w ∈ E^u_x`. -/
-theorem exists_norm_le_mul_norm_add (hΛ : IsCompact Λ) (hf : MapsTo f.symm Λ Λ) :
-    ∃ C, 0 < C ∧ ∀ x : Λ, ∀ v ∈ S.stable x, ∀ w ∈ S.unstable x,
-      ‖v‖ ≤ C * ‖v + w‖ ∧ ‖w‖ ≤ C * ‖v + w‖ := by
-  have hs : IsClosed {v : TangentBundle I M | ∃ h : v.proj ∈ Λ, v.snd ∈ S.stable ⟨v.proj, h⟩} := by
-    convert S.isClosed_stableBundle hΛ.isClosed using 1
-    exact Set.ext fun _ ↦ S.mem_stableBundle.symm
-  have hu : IsClosed
-      {v : TangentBundle I M | ∃ h : v.proj ∈ Λ, v.snd ∈ S.unstable ⟨v.proj, h⟩} := by
-    convert S.isClosed_unstableBundle hΛ.isClosed hf using 1
-    exact Set.ext fun _ ↦ S.mem_unstableBundle.symm
-  obtain ⟨C₁, hC₁, h₁⟩ := hΛ.exists_norm_le_mul_norm_add_of_isClosed hs hu
-    fun x ↦ (S.isCompl x).disjoint
-  obtain ⟨C₂, -, h₂⟩ := hΛ.exists_norm_le_mul_norm_add_of_isClosed hu hs
-    fun x ↦ (S.isCompl x).disjoint.symm
-  refine ⟨max C₁ C₂, lt_max_of_lt_left hC₁, fun x v hv w hw ↦ ⟨?_, ?_⟩⟩
-  · exact (h₁ x v hv w hw).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  · rw [add_comm v w]
-    exact (h₂ x w hw v hv).trans
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
-
 /-- **Uniformly bounded projections.** Over a compact set `Λ` with `f⁻¹(Λ) ⊆ Λ`, the projections
 onto `E^s_x` along `E^u_x` and onto `E^u_x` along `E^s_x` are bounded by one constant `C` for
 all `x ∈ Λ`. -/
@@ -88,12 +65,36 @@ theorem exists_norm_projection_le (hΛ : IsCompact Λ) (hf : MapsTo f.symm Λ Λ
     ∃ C, 0 < C ∧ ∀ x : Λ, ∀ u : TangentSpace I (x : M),
       ‖(S.stable x).projection (S.unstable x) (S.isCompl x) u‖ ≤ C * ‖u‖ ∧
         ‖(S.unstable x).projection (S.stable x) (S.isCompl x).symm u‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC, h⟩ := S.exists_norm_le_mul_norm_add hΛ hf
-  refine ⟨C, hC, fun x u ↦ ?_⟩
-  have hu := Submodule.projection_add_projection_eq_self (S.isCompl x) u
-  have := h x _ (Submodule.projection_apply_mem (S.isCompl x) u) _
-    (Submodule.projection_apply_mem (S.isCompl x).symm u)
-  rwa [hu] at this
+  have hs : IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} |
+      v.val.snd ∈ S.stable ⟨v.val.proj, v.property⟩} := by
+    convert (S.isClosed_stableBundle hΛ.isClosed).preimage continuous_subtypeVal using 1
+    exact Set.ext fun v ↦ (S.mem_stableBundle.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.property, h⟩⟩).symm
+  have hu : IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} |
+      v.val.snd ∈ S.unstable ⟨v.val.proj, v.property⟩} := by
+    convert (S.isClosed_unstableBundle hΛ.isClosed hf).preimage continuous_subtypeVal using 1
+    exact Set.ext fun v ↦
+      (S.mem_unstableBundle.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.property, h⟩⟩).symm
+  obtain ⟨C₁, hC₁, h₁⟩ :=
+    BundleSubspace.exists_norm_projection_le S.stable S.unstable S.isCompl hs hu hΛ
+  obtain ⟨C₂, -, h₂⟩ := BundleSubspace.exists_norm_projection_le S.unstable S.stable
+    (fun x ↦ (S.isCompl x).symm) hu hs hΛ
+  refine ⟨max C₁ C₂, lt_max_of_lt_left hC₁, fun x u ↦ ⟨?_, ?_⟩⟩
+  · exact (h₁ x u).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  · exact (h₂ x u).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+
+/-- **Uniform angle bound for a hyperbolic splitting.** Over a compact set `Λ` with
+`f⁻¹(Λ) ⊆ Λ`, there is `C > 0` with `‖v‖ ≤ C ‖v + w‖` and `‖w‖ ≤ C ‖v + w‖` for every `x ∈ Λ`,
+`v ∈ E^s_x` and `w ∈ E^u_x`. -/
+theorem exists_norm_le_mul_norm_add (hΛ : IsCompact Λ) (hf : MapsTo f.symm Λ Λ) :
+    ∃ C, 0 < C ∧ ∀ x : Λ, ∀ v ∈ S.stable x, ∀ w ∈ S.unstable x,
+      ‖v‖ ≤ C * ‖v + w‖ ∧ ‖w‖ ≤ C * ‖v + w‖ := by
+  obtain ⟨C, hC, h⟩ := S.exists_norm_projection_le hΛ hf
+  refine ⟨C, hC, fun x v hv w hw ↦ ?_⟩
+  -- The two projections of `v + w` are `v` and `w`.
+  have := h x (v + w)
+  rwa [map_add, map_add, Submodule.projection_apply_of_mem_left _ hv,
+    Submodule.projection_apply_of_mem_right _ hw, Submodule.projection_apply_of_mem_left _ hw,
+    Submodule.projection_apply_of_mem_right _ hv, add_zero, zero_add] at this
 
 end HyperbolicSplitting
 
