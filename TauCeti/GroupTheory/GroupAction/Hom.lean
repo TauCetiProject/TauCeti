@@ -12,6 +12,11 @@ public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.Pointwise
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+public import Mathlib.GroupTheory.Perm.ViaEmbedding
+import Mathlib.Algebra.Group.Action.Sum
+import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.GroupTheory.GroupAction.Quotient
+import Mathlib.Logic.Embedding.Set
 
 /-!
 # Elementary equivariant maps and the existence of equivariant maps
@@ -37,6 +42,10 @@ along an equivariant map `π : Y →[G] Z` exactly when every point `x` of `X` h
 whose stabilizer contains the stabilizer of `x`; the existence of an equivariant map `X →[G] Y` is
 the case where `Z` is the point.
 
+Two points have the same stabilizer exactly when an equivariant permutation of the whole space
+carries one to the other: `g • a ↦ g • b` is then a bijection between the two orbits, which is
+extended by its inverse on the orbit of `b` when the orbits differ, and by the identity elsewhere.
+
 ## Main declarations
 
 * `MulActionHom.toPUnit`: the equivariant map from any space to the point.
@@ -55,6 +64,12 @@ the case where `Z` is the point.
   when every stabilizer of `X` is contained in the stabilizer of a point over the image.
 * `TauCeti.MulAction.nonempty_mulActionHom_iff`: an equivariant map exists exactly when every
   stabilizer of `X` is contained in a stabilizer of `Y`.
+* `Equiv.Perm.viaEmbedding_smul`: an equivariant permutation, extended along an equivariant
+  embedding, is equivariant.
+* `TauCeti.MulAction.orbitEquivOfStabilizerEq`: for points `a` and `b` with the same stabilizer,
+  the equivariant bijection `g • a ↦ g • b` between their orbits.
+* `TauCeti.MulAction.exists_perm_map_smul_apply_eq_iff`: an equivariant permutation carries `a` to
+  `b` exactly when `a` and `b` have the same stabilizer.
 -/
 
 public section
@@ -152,6 +167,19 @@ theorem conjSMul_apply (g : G) (x : X) : conjSMul g x = g • x :=
 end Conj
 
 end MulActionHom
+
+/-- An equivariant permutation of `Y`, extended along an equivariant embedding of `Y` in `X` by
+the identity outside its range, is an equivariant permutation of `X`. -/
+theorem Equiv.Perm.viaEmbedding_smul {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
+    (p : Equiv.Perm Y) (ι : Y ↪ X) (hp : ∀ (g : G) (y : Y), p (g • y) = g • p y)
+    (hι : ∀ (g : G) (y : Y), ι (g • y) = g • ι y) (g : G) (x : X) :
+    p.viaEmbedding ι (g • x) = g • p.viaEmbedding ι x := by
+  by_cases hx : x ∈ Set.range ι
+  · obtain ⟨y, rfl⟩ := hx
+    rw [← hι, viaEmbedding_apply, viaEmbedding_apply, hp, hι]
+  · rw [viaEmbedding_apply_of_notMem _ _ _ hx, viaEmbedding_apply_of_notMem]
+    rintro ⟨y, hy⟩
+    exact hx ⟨g⁻¹ • y, by rw [hι, hy, inv_smul_smul]⟩
 
 namespace TauCeti
 
@@ -289,5 +317,79 @@ theorem MulAction.nonempty_mulActionHom_iff :
   have h := (MulActionHom.toPUnit.{0} Y (@id G)).exists_comp_eq_iff (MulActionHom.toPUnit X id)
   exact ⟨fun ⟨f⟩ x => (h.mp ⟨f, MulActionHom.ext fun _ => rfl⟩ x).imp fun _ => And.left,
     fun h' => (h.mpr fun x => (h' x).imp fun _ hy => ⟨hy, rfl⟩).nonempty⟩
+
+section EquivariantPerm
+
+variable {a b : X}
+
+/-- For points `a` and `b` with the same stabilizer, the bijection `g • a ↦ g • b` between their
+orbits. Without the hypothesis the assignment is not well defined. The bijection is equivariant,
+by `orbitEquivOfStabilizerEq_smul`. -/
+noncomputable def MulAction.orbitEquivOfStabilizerEq (h : stabilizer G a = stabilizer G b) :
+    orbit G a ≃ orbit G b :=
+  (orbitEquivQuotientStabilizer G a).trans
+    ((Subgroup.quotientEquivOfEq h).trans (orbitEquivQuotientStabilizer G b).symm)
+
+/-- `orbitEquivOfStabilizerEq` sends `g • a` to `g • b`. -/
+@[simp]
+theorem MulAction.orbitEquivOfStabilizerEq_mk (h : stabilizer G a = stabilizer G b) (g : G) :
+    orbitEquivOfStabilizerEq h ⟨g • a, mem_orbit a g⟩ = ⟨g • b, mem_orbit b g⟩ := by
+  have hg : orbitEquivQuotientStabilizer G a ⟨g • a, mem_orbit a g⟩ = (g : G ⧸ stabilizer G a) :=
+    (Equiv.eq_symm_apply _).mp (Subtype.ext (orbitEquivQuotientStabilizer_symm_apply G a g).symm)
+  rw [orbitEquivOfStabilizerEq, Equiv.trans_apply, Equiv.trans_apply, hg,
+    Subgroup.quotientEquivOfEq_mk]
+  exact Subtype.ext (orbitEquivQuotientStabilizer_symm_apply G b g)
+
+/-- `orbitEquivOfStabilizerEq` is equivariant. -/
+@[simp]
+theorem MulAction.orbitEquivOfStabilizerEq_smul (h : stabilizer G a = stabilizer G b) (g : G)
+    (x : orbit G a) :
+    orbitEquivOfStabilizerEq h (g • x) = g • orbitEquivOfStabilizerEq h x := by
+  obtain ⟨x, hx⟩ := x
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.mp hx
+  have hk (c : X) : g • (⟨k • c, mem_orbit c k⟩ : orbit G c) =
+      ⟨(g * k) • c, mem_orbit c (g * k)⟩ := Subtype.ext (mul_smul g k c).symm
+  rw [hk a, orbitEquivOfStabilizerEq_mk, orbitEquivOfStabilizerEq_mk, hk b]
+
+/-- The inverse of `orbitEquivOfStabilizerEq` is the bijection `g • b ↦ g • a`. -/
+@[simp]
+theorem MulAction.orbitEquivOfStabilizerEq_symm (h : stabilizer G a = stabilizer G b) :
+    (orbitEquivOfStabilizerEq h).symm = orbitEquivOfStabilizerEq h.symm := by
+  refine Equiv.ext fun ⟨x, hx⟩ ↦ ?_
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.mp hx
+  rw [Equiv.symm_apply_eq, orbitEquivOfStabilizerEq_mk, orbitEquivOfStabilizerEq_mk]
+
+/-- An equivariant permutation carries `a` to `b` exactly when `a` and `b` have the same
+stabilizer. The two points need not lie in one orbit. -/
+theorem MulAction.exists_perm_map_smul_apply_eq_iff :
+    (∃ σ : Equiv.Perm X, (∀ (g : G) (x : X), σ (g • x) = g • σ x) ∧ σ a = b) ↔
+      stabilizer G a = stabilizer G b := by
+  refine ⟨fun ⟨σ, hσ, hab⟩ ↦ hab ▸ (stabilizer_eq_of_injective σ σ.injective (hσ · a)).symm,
+    fun h ↦ ?_⟩
+  let f := orbitEquivOfStabilizerEq h
+  have hf : ∀ (g : G) (x : orbit G a), f (g • x) = g • f x := orbitEquivOfStabilizerEq_smul h
+  have hfa : (f ⟨a, mem_orbit_self a⟩ : X) = b := by
+    simpa using congrArg Subtype.val (orbitEquivOfStabilizerEq_mk h 1)
+  obtain hab | hab := orbit.eq_or_disjoint (G := G) a b
+  · -- On a common orbit, `g • a ↦ g • b` is a permutation of that orbit.
+    let p : Equiv.Perm (orbit G a) := f.trans (Set.equivOfEq hab.symm)
+    have hp (g : G) (x : orbit G a) : p (g • x) = g • p x := Subtype.ext (by simp [p, hf])
+    refine ⟨p.viaEmbedding (Function.Embedding.subtype _),
+      p.viaEmbedding_smul _ hp fun g x ↦ by simp, ?_⟩
+    simpa [p, hfa] using p.viaEmbedding_apply (Function.Embedding.subtype _)
+      ⟨a, mem_orbit_self a⟩
+  · -- On disjoint orbits, exchange them by `g • a ↦ g • b` and its inverse.
+    let p : Equiv.Perm (orbit G a ⊕ orbit G b) :=
+      (Equiv.sumCongr f f.symm).trans (Equiv.sumComm _ _)
+    have hf' (g : G) (x : orbit G b) : f.symm (g • x) = g • f.symm x := by
+      rw [Equiv.symm_apply_eq, hf, Equiv.apply_symm_apply]
+    have hp (g : G) (y : orbit G a ⊕ orbit G b) : p (g • y) = g • p y := by
+      obtain x | x := y <;> simp [p, hf, hf']
+    refine ⟨p.viaEmbedding (Function.Embedding.sumSet hab),
+      p.viaEmbedding_smul _ hp fun g y ↦ by obtain x | x := y <;> simp, ?_⟩
+    simpa [p, hfa] using p.viaEmbedding_apply (Function.Embedding.sumSet hab)
+      (Sum.inl ⟨a, mem_orbit_self a⟩)
+
+end EquivariantPerm
 
 end TauCeti
