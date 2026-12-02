@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -78,6 +79,8 @@ When the frontier is empty, `Ω` is empty, since it is bounded and `F` is nontri
 * `TauCeti.W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain` and
   `TauCeti.W1p.mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain`: the boundary condition
   for functions continuous up to the boundary, read pointwise on the frontier.
+* `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae`: the trace commutes with
+  multiplication by smooth functions bounded together with their gradients.
 * `TauCeti.W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain`: restrictions of
   test functions on `F` are dense in `W^{1,p}_μ(Ω)`.
 * `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_frontierTrace_compAffineIsometryEquivL`: for
@@ -317,6 +320,22 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn (hp : p ≠ �
     W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict
       (frontier (Ω : Set F))] f :=
   (W1p.exists_frontierTrace_of_isLipschitzDomain hp hΩ hb).choose_spec.1 u f hf hu
+
+open scoped ContDiff Gradient in
+/-- **The trace commutes with smooth bounded multiplication.** The trace of `ψ u` is `ψ` times the
+trace of `u`, for every smooth `ψ` bounded together with its gradient on `Ω`. -/
+theorem W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (hp : p ≠ ⊤)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {ψ : F → ℝ} {M : ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p) :
+    W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+      (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))]
+      fun x => ψ x * W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x :=
+  W1p.apply_contDiffSMul_ae_of_denseRange
+    (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain hp hΩ hb)
+    (fun _ _ hf hu => W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb hf hu)
+    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx => frontier_subset_closure hx)
+    hψ hM hψM hgM u
 
 /-- **The kernel of the trace is `W^{1,p}_0(Ω)`.** -/
 theorem W1p.ker_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)

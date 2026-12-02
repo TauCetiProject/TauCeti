@@ -44,6 +44,9 @@ coordinates of the parameter and the point
 * `ContMDiffAt.mpullback_form_family`: pullbacks along a jointly smooth family of maps, evaluated
   along a smooth map, depend smoothly on the parameter.
 * `ContMDiffAt.mpullback_form_family_of_family`: the same for a jointly smooth family of forms.
+* `ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family`: a jointly continuous family of
+  one-forms evaluated on the velocities of a jointly `C¹` family of curves is jointly continuous in
+  the parameter and the time.
 * `TauCeti.contMDiff_mpullback_prodMk_form`: the slices `ι_t^* α` of a smooth form on `N × M` are
   jointly smooth in `(t, y)`.
 * `TauCeti.SmoothForm.contMDiff_mpullback_prodMk`: the same for smooth pullback of smooth forms.
@@ -225,10 +228,45 @@ theorem _root_.ContMDiffAt.contMDiffAt_inChartAt_family [I.Boundaryless] {n : �
   exact RoughForm.inChartAt_eq_trivializationAt _ x hq.1
 
 omit [IsManifold I ∞ M] in
+/-- A family of one-forms whose section `(s, x) ↦ θ_s x` is jointly continuous at `(s, γ_s t)`,
+evaluated on the velocities of a family of curves `γ_s` that is jointly `C¹` at `(s, t)`, is jointly
+continuous in the parameter and the time at `(s, t)`: pulled back to the parameter line, the family
+is a jointly continuous family of forms on the model space `ℝ`, whose values are their own
+coordinates. -/
+theorem _root_.ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family [IsManifold J 1 N]
+    {θ : N → RoughForm I M F 1} {γ : N → ℝ → M} {s : N} {t : ℝ}
+    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (s, γ s t))
+    (hγ : ContMDiffAt (J.prod 𝓘(ℝ, ℝ)) I 1 (Function.uncurry γ) (s, t)) :
+    ContinuousAt (fun q : N × ℝ ↦ θ q.1 (γ q.1 q.2) fun _ ↦ Manifold.curveVelocity I (γ q.1) q.2)
+      (s, t) := by
+  have hpull := ContMDiffAt.mpullback_form_family_of_family (J := J.prod 𝓘(ℝ, ℝ))
+    (I := 𝓘(ℝ, ℝ)) (φ := fun q : N × ℝ ↦ θ q.1) (f := fun q ↦ γ q.1) (g := Prod.snd)
+    (p₀ := (s, t)) (m := 0) (n := 1)
+    (hθ.comp ((s, t), γ s t) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
+    (hγ.comp ((s, t), t) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
+    contMDiffAt_snd (by simp)
+  refine (((contMDiffAt_totalSpace_iff.1 hpull).2.continuousAt).eval_const
+    fun _ ↦ (1 : ℝ)).congr (Eventually.of_forall fun q ↦ ?_)
+  -- Over the model space `ℝ` the bundle chart reads a form as its coordinate expression, which is
+  -- the form itself; the extended chart of `ℝ` is the identity, definitionally.
+  have h : (mpullback 𝓘(ℝ, ℝ) I (γ q.1) (θ q.1)).inChartAt t q.2 =
+      (trivializationAt (ℝ [⋀^Fin 1]→L[ℝ] F)
+        (fun x : ℝ ↦ TangentSpace 𝓘(ℝ, ℝ) x [⋀^Fin 1]→L[ℝ] Trivial ℝ F x) t
+        ⟨q.2, mpullback 𝓘(ℝ, ℝ) I (γ q.1) (θ q.1) q.2⟩).2 :=
+    RoughForm.inChartAt_eq_trivializationAt _ t (by simp)
+  refine (congrArg (fun φ : ℝ [⋀^Fin 1]→L[ℝ] F ↦ φ fun _ ↦ (1 : ℝ)) h).symm.trans ?_
+  rw [RoughForm.inChartAt_modelSpace]
+  simp only [Manifold.curveVelocity_apply]
+  exact mpullback_apply (γ q.1) (θ q.1) q.2 _
+
+omit [IsManifold I ∞ M] in
 /-- A family of one-forms whose section `(s, x) ↦ θ_s x` is jointly continuous at `(s, γ t)`,
 evaluated on the velocity of a curve `γ` that is `C¹` at `t`, is jointly continuous in the parameter
-and the time at `(s, t)`: pulled back to the parameter line, the family is a jointly continuous
-family of forms on the model space `ℝ`, whose values are their own coordinates. -/
+and the time at `(s, t)`. This is the case of a constant family of curves in
+`ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family`. -/
 theorem _root_.ContMDiffAt.continuousAt_apply_curveVelocity_family [IsManifold J 1 N]
     {θ : N → RoughForm I M F 1} {γ : ℝ → M} {s : N} {t : ℝ}
     (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
@@ -236,25 +274,9 @@ theorem _root_.ContMDiffAt.continuousAt_apply_curveVelocity_family [IsManifold J
         (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
       (s, γ t))
     (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t) :
-    ContinuousAt (fun q : N × ℝ ↦ θ q.1 (γ q.2) fun _ ↦ Manifold.curveVelocity I γ q.2) (s, t) := by
-  have hpull := ContMDiffAt.mpullback_form_family_of_family (J := J.prod 𝓘(ℝ, ℝ))
-    (I := 𝓘(ℝ, ℝ)) (φ := fun q : N × ℝ ↦ θ q.1) (f := fun _ ↦ γ) (g := Prod.snd) (p₀ := (s, t))
-    (m := 0) (n := 1)
-    (hθ.comp ((s, t), γ t) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
-    (hγ.comp ((s, t), t) contMDiffAt_snd) contMDiffAt_snd (by simp)
-  refine (((contMDiffAt_totalSpace_iff.1 hpull).2.continuousAt).eval_const
-    fun _ ↦ (1 : ℝ)).congr (Eventually.of_forall fun q ↦ ?_)
-  -- Over the model space `ℝ` the bundle chart reads a form as its coordinate expression, which is
-  -- the form itself; the extended chart of `ℝ` is the identity, definitionally.
-  have h : (mpullback 𝓘(ℝ, ℝ) I γ (θ q.1)).inChartAt t q.2 =
-      (trivializationAt (ℝ [⋀^Fin 1]→L[ℝ] F)
-        (fun x : ℝ ↦ TangentSpace 𝓘(ℝ, ℝ) x [⋀^Fin 1]→L[ℝ] Trivial ℝ F x) t
-        ⟨q.2, mpullback 𝓘(ℝ, ℝ) I γ (θ q.1) q.2⟩).2 :=
-    RoughForm.inChartAt_eq_trivializationAt _ t (by simp)
-  refine (congrArg (fun φ : ℝ [⋀^Fin 1]→L[ℝ] F ↦ φ fun _ ↦ (1 : ℝ)) h).symm.trans ?_
-  rw [RoughForm.inChartAt_modelSpace]
-  simp only [Manifold.curveVelocity_apply]
-  exact mpullback_apply γ (θ q.1) q.2 _
+    ContinuousAt (fun q : N × ℝ ↦ θ q.1 (γ q.2) fun _ ↦ Manifold.curveVelocity I γ q.2) (s, t) :=
+  hθ.continuousAt_apply_curveVelocity_family_of_family (γ := fun _ ↦ γ)
+    (hγ.comp (s, t) contMDiffAt_snd)
 
 end Readings
 
