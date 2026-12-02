@@ -101,27 +101,6 @@ namespace KleinBottle
 
 attribute [local instance] finrank_real_complex_fact'
 
-/-! ### The critical circles in angular coordinates -/
-
-/-- The height of `[t, e^{iθ}]` is `cos θ`. -/
-@[simp]
-theorem height_mkAngle (t θ : ℝ) : height (mkAngle t θ) = cos θ := by
-  rw [mkAngle_def, height_mk, Circle.coe_homeomorphSphere_exp_re]
-
-/-- The angle `0` is the maximum circle `C₁`. -/
-theorem mkAngle_zero (t : ℝ) : mkAngle t 0 = criticalCircle 1 (.inl rfl) t := by
-  rw [criticalCircle_coe, mkAngle_def, Circle.exp_zero, Circle.homeomorphSphere_one]
-
-/-- The angle `π` is the minimum circle `C₀`. -/
-theorem mkAngle_pi (t : ℝ) : mkAngle t π = criticalCircle (-1) (.inr rfl) t := by
-  rw [criticalCircle_coe, mkAngle_def]
-  congr 1
-  exact Subtype.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I, Metric.unitSphere.coe_one])
-
-/-- The angle `-π` is the minimum circle `C₀` too. -/
-theorem mkAngle_neg_pi (t : ℝ) : mkAngle t (-π) = criticalCircle (-1) (.inr rfl) t := by
-  rw [← mkAngle_pi, ← mkAngle_add_two_pi t (-π), show -π + 2 * π = π by ring]
-
 /-! ### The level slice -/
 
 /-- **The level slice** `{height = 0}` of the Klein bottle, parametrized by `ℝ / 2ℤ`:
