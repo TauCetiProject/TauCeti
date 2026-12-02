@@ -61,6 +61,11 @@ Sobolev functions pull back continuously (`TauCeti.Wkp.compL`). Together with th
   functoriality.
 * `TauCeti.SobolevSection.compDiffeomorphL_comp_self`: the pullback along an involution is an
   involution.
+* `TauCeti.SobolevSection.compDiffeomorphL_refl_eq_changeAtlas`,
+  `TauCeti.SobolevSection.changeAtlas_comp_compDiffeomorphL`,
+  `TauCeti.SobolevSection.compDiffeomorphL_comp_changeAtlas`: compatibility with changes of atlas.
+* `TauCeti.FiniteBundleAtlas.exists_isChangeOfVariables_map`: the coordinate expressions of a
+  diffeomorphism between the charts of an atlas and of its image atlas are changes of variables.
 
 ## References
 
@@ -98,13 +103,10 @@ of `φ`, from chart `i` of `A` to chart `i` of its image atlas, is a change of v
 order from the image of chart `i` of `A` onto that of the image atlas: it is a transition between
 two charts of the maximal atlas of `M`, defined on a neighbourhood of the compact closure of the
 chart image. -/
-private theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
+theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     ∃ L c, Wkp.IsChangeOfVariables k (A.image i) ((A.map φ.toHomeomorph hφ).image i)
       ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
         ((A.map φ.toHomeomorph hφ).chart i)) L c := by
-  have hA := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, E)) (n := ∞) (A.center i)
-  have hB := φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, E)) (n := ∞) (φ (A.center i)))
   set Φ := (A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
     ((A.map φ.toHomeomorph hφ).chart i)
   -- The closure of the chart image lies in the domain of the coordinate expression.
@@ -116,15 +118,17 @@ private theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
       hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
     refine ⟨(A.chart i).map_source hxs, ?_⟩
     simpa [(A.chart i).left_inv hxs] using hφx
-  refine Wkp.IsChangeOfVariables.exists_of_isCompact_closure Φ.open_source
-    (contDiffOn_symm_trans_of_mem_maximalAtlas hA hB) (by exact_mod_cast le_top)
-    (by exact_mod_cast le_top) (Φ.injOn.mono (subset_closure.trans hsrc))
-    (fun x hx ↦ det_fderiv_symm_trans_ne_zero (by simp) hA hB (hsrc hx))
+  refine Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas (n := ∞) (e := A.chart i)
+    (e' := φ.toHomeomorph.transOpenPartialHomeomorph ((A.map φ.toHomeomorph hφ).chart i))
+    (by exact_mod_cast le_top) (by exact_mod_cast le_top)
+    (IsManifold.chart_mem_maximalAtlas (A.center i))
+    (φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
+      (IsManifold.chart_mem_maximalAtlas (φ (A.center i))))
     (A.isCompact_closure_image i) hsrc ?_
   intro y hy
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   refine (A.map φ.toHomeomorph hφ).mem_image.2 ⟨φ x, mem_image_of_mem φ hx, ?_⟩
-  simp [Φ, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
+  simp [(A.chart i).left_inv (A.dom_subset_chart_source i hx)]
 
 end ChangeOfVariables
 
@@ -181,6 +185,7 @@ private theorem chartValueL_compMapData_ae
   have hsum : A.sectionChartData.chartValueL μ p k i (compMapData A φ hφ μ p k w) (A.chart i x) =
       (A.map φ.toHomeomorph hφ).sectionChartData.chartValueL μ p k i w (Φ (A.chart i x)) := by
     rw [h₁, h₃]
+    simp only [compMapData_apply]
     exact Finset.sum_congr rfl fun j _ ↦ congrArg (· • finBasis ℝ F j) (h₂ j)
   rw [hsum, h₄, hΦ]
   exact coord_map_chart A φ.toHomeomorph hφ s hx
@@ -195,9 +200,17 @@ private def compMapL :
       fun i ↦ (chartValueL_compMapData_ae A φ hφ μ p k hs i).trans
         (A.sectionChartData_coord_ae_eq μ i _).symm⟩
 
+private theorem coe_compMapL_apply (w : SobolevSection (A.map φ.toHomeomorph hφ) μ p k) :
+    (compMapL A φ hφ μ p k w : A.sectionChartData.SobolevData μ p k) =
+      compMapData A φ hφ μ p k w := by
+  rw [compMapL, ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply]
+
 private theorem represents_compMapL {w : SobolevSection (A.map φ.toHomeomorph hφ) μ p k}
-    {s : N → F} (hs : w.Represents s) : (compMapL A φ hφ μ p k w).Represents (s ∘ φ) :=
-  chartValueL_compMapData_ae A φ hφ μ p k hs
+    {s : N → F} (hs : w.Represents s) : (compMapL A φ hφ μ p k w).Represents (s ∘ φ) := by
+  intro i
+  rw [coe_compMapL_apply]
+  exact chartValueL_compMapData_ae A φ hφ μ p k hs i
 
 end Sobolev
 
@@ -227,13 +240,27 @@ def compDiffeomorphL : SobolevSection B μ p k →L[ℝ] SobolevSection A μ p k
     ((FiniteBundleAtlas.compMapL hA.choose φ hA.choose_spec μ p k).comp
       (changeAtlas transfersTo_of_contMDiffVectorBundle))
 
+/-- The definition of `compDiffeomorphL`: change from `B` to the image atlas of the atlas chosen
+by `TauCeti.FiniteBundleAtlas.exists_closure_image_dom_subset_source`, precompose chartwise, and
+change from the chosen atlas to `A`. -/
+private theorem compDiffeomorphL_apply (w : SobolevSection B μ p k) :
+    haveI := A.compactSpace
+    compDiffeomorphL A B φ μ p k w =
+      changeAtlas transfersTo_of_contMDiffVectorBundle
+        (FiniteBundleAtlas.compMapL
+          (FiniteBundleAtlas.exists_closure_image_dom_subset_source (F := F) φ.toHomeomorph).choose
+          φ (FiniteBundleAtlas.exists_closure_image_dom_subset_source φ.toHomeomorph).choose_spec
+          μ p k (changeAtlas transfersTo_of_contMDiffVectorBundle w)) :=
+  rfl
+
 variable {A B φ μ p k}
 
 /-- **The pullback of a Sobolev section is represented by the pulled-back section**: if `s`
 represents `w`, then `s ∘ φ` represents `compDiffeomorphL A B φ μ p k w`. -/
 theorem Represents.compDiffeomorphL {w : SobolevSection B μ p k} {s : N → F}
-    (hs : w.Represents s) : (compDiffeomorphL A B φ μ p k w).Represents (s ∘ φ) :=
-  chartValueL_changeAtlas_ae _ (FiniteBundleAtlas.represents_compMapL _ φ _ μ p k
+    (hs : w.Represents s) : (compDiffeomorphL A B φ μ p k w).Represents (s ∘ φ) := by
+  rw [compDiffeomorphL_apply]
+  exact chartValueL_changeAtlas_ae _ (FiniteBundleAtlas.represents_compMapL _ φ _ μ p k
     (chartValueL_changeAtlas_ae _ hs))
 
 /-- The pullback of `w` is the Sobolev section represented by the pullback of any section
@@ -243,6 +270,40 @@ theorem compDiffeomorphL_apply_eq_iff {w : SobolevSection B μ p k} {s : N → F
     compDiffeomorphL A B φ μ p k w = w' ↔ w'.Represents (s ∘ φ) :=
   ⟨fun h ↦ h ▸ Represents.compDiffeomorphL hs,
     fun h ↦ eq_of_ae_eq_coord (Represents.compDiffeomorphL hs) h⟩
+
+/-- Precomposition with the identity, from the Sobolev space for one atlas of `M` to that for
+another, is the change of atlas. -/
+theorem compDiffeomorphL_refl_eq_changeAtlas {A' : FiniteBundleAtlas E M F (Trivial M F)}
+    (h : TransfersTo A' A μ p k) :
+    compDiffeomorphL A A' (Diffeomorph.refl 𝓘(ℝ, E) M ∞) μ p k = changeAtlas h := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  refine (compDiffeomorphL_apply_eq_iff hs).2 ?_
+  rw [Diffeomorph.coe_refl, Function.comp_id]
+  exact chartValueL_changeAtlas_ae h hs
+
+/-- Changing the atlas of `M` after precomposition with `φ` is precomposition with `φ` into the
+Sobolev space for the new atlas. -/
+@[simp]
+theorem changeAtlas_comp_compDiffeomorphL {A' : FiniteBundleAtlas E M F (Trivial M F)}
+    (h : TransfersTo A A' μ p k) :
+    (changeAtlas h).comp (compDiffeomorphL A B φ μ p k) = compDiffeomorphL A' B φ μ p k := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [ContinuousLinearMap.comp_apply, eq_comm, compDiffeomorphL_apply_eq_iff hs]
+  exact chartValueL_changeAtlas_ae h (Represents.compDiffeomorphL hs)
+
+/-- Precomposition with `φ` after changing the atlas of `N` is precomposition with `φ` from the
+Sobolev space for the old atlas. -/
+@[simp]
+theorem compDiffeomorphL_comp_changeAtlas {B' : FiniteBundleAtlas E N F (Trivial N F)}
+    (h : TransfersTo B' B μ p k) :
+    (compDiffeomorphL A B φ μ p k).comp (changeAtlas h) = compDiffeomorphL A B' φ μ p k := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [ContinuousLinearMap.comp_apply,
+    compDiffeomorphL_apply_eq_iff (chartValueL_changeAtlas_ae h hs)]
+  exact Represents.compDiffeomorphL hs
 
 /-- Precomposition with the identity is the identity. -/
 @[simp]
