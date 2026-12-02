@@ -33,6 +33,8 @@ Minkowski's second theorem.
 
 ## Main results
 
+* `MeasureTheory.successiveMin_smul`: dilating the set by a positive scalar divides each
+  successive minimum by that scalar; for the zero scalar both sides are zero.
 * `MeasureTheory.successiveMin_of_finrank_le`, `MeasureTheory.successiveMin_of_setFinrank_le` and
   `MeasureTheory.successiveMin_of_finrank_int_le`: the minima vanish at indices beyond the
   dimension of `E` (when `E` is finite-dimensional), beyond the real rank of `L` (when `span ℝ L`
@@ -107,6 +109,31 @@ theorem successiveMin_le_of_lt_setFinrank {r : ℝ≥0} (hr : i < Set.finrank �
     successiveMin L s i ≤ r := by
   rw [successiveMin_def]
   exact csInf_le' hr
+
+/-- Dilating `s` by `c : ℝ≥0` divides its successive minima by `c`. For `c = 0`, both sides
+are zero. This is the arbitrary-set version of the scaling law in Evertse (2023), §2.3,
+Lemma 2.8. -/
+theorem successiveMin_smul {c : ℝ≥0} : successiveMin L (c • s) i = successiveMin L s i / c := by
+  rcases eq_zero_or_pos c with rfl | hc
+  · have hspan (r : ℝ≥0) : span ℝ (r • ((0 : ℝ≥0) • s) ∩ L) = ⊥ := by
+      apply le_antisymm ?_ bot_le
+      rw [smul_smul, mul_zero, ← span_zero (R := ℝ)]
+      exact span_mono (Set.inter_subset_left.trans (Set.zero_smul_set_subset s))
+    have hzero (r : ℝ≥0) : Set.finrank ℝ (r • ((0 : ℝ≥0) • s) ∩ L) = 0 := by
+      rw [Set.finrank, hspan, finrank_bot]
+    simp only [successiveMin_def, hzero, Nat.not_lt_zero, Set.ofPred_false, NNReal.sInf_empty,
+      div_zero]
+  · have hset : {r : ℝ≥0 | i < Set.finrank ℝ (r • (c • s) ∩ L)} =
+        c⁻¹ • {r : ℝ≥0 | i < Set.finrank ℝ (r • s ∩ L)} := by
+      ext r
+      simp only [Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hc.ne'), inv_inv,
+        Set.mem_ofPred_eq, smul_eq_mul, smul_smul, mul_comm r c]
+    rw [successiveMin_def, successiveMin_def, hset, div_eq_mul_inv]
+    set t : Set ℝ≥0 := {r : ℝ≥0 | i < Set.finrank ℝ (r • s ∩ L)}
+    rcases t.eq_empty_or_nonempty with ht | ht
+    · simp only [ht, Set.smul_set_empty, NNReal.sInf_empty, zero_mul]
+    simpa only [OrderIso.mulRight₀_apply, ← Set.image_smul, smul_eq_mul, mul_comm c⁻¹] using
+      ((OrderIso.mulRight₀ c⁻¹ (inv_pos.mpr hc)).map_csInf' ht (OrderBot.bddBelow t)).symm
 
 /-- The successive minima vanish at every index at least the dimension of a finite-dimensional
 ambient space. -/
