@@ -46,15 +46,11 @@ isomorphism `TopPair.twistedCubicalSingularHomologyIso` on a constant system is 
 comparison isomorphism `TopPair.singularCubicalHomologyIso` without coefficients
 (`TopPair.twistedCubicalSingularHomologyIso_constant`).
 
-On a simply connected space, a coefficient `a` in the fibre of a local system `L` at a point
-determines a morphism to `L` from the constant system with fibre `k`, which carries the class of a
-cube with coefficient `1` to the class of the same cube with coefficient `a`. Since the relative
-comparison isomorphism is natural in the local system
-(`TopPair.twistedCubicalSingularHomologyIso_hom_naturality`), this file reduces the class of a
-cube with a coefficient in relative singular homology with local coefficients to its class without
-coefficients. That is the step which reads the characteristic cube of a cell, with a coefficient,
-in the cellular chains with local coefficients, for the cellular comparison of Brown's twisting
-cocycle with local coefficients.
+These results are the constant-system input for comparing a local system `L` with a constant
+one: together with the naturality of the relative comparison isomorphism in the local system
+(`TopPair.twistedCubicalSingularHomologyIso_hom_naturality`), they let a morphism to `L` from the
+constant system read classes with coefficients in `L` through classes without coefficients. This
+file does not carry out that comparison for any particular `L`.
 
 ## Main definitions
 
@@ -126,8 +122,8 @@ private theorem twistedCubicalToSingularConstantApp_naturality {X Y : TopCat.{u}
       normalizedTwistedCubicalChainComplexCoefficientMap_id]
   have hsing : twistedChainComplexCoefficientMap e.inv ≫ twistedChainComplexCoefficientMap e.hom =
       𝟙 _ := by
-    rw [← twistedChainComplexCoefficientIso_inv, ← twistedChainComplexCoefficientIso_hom,
-      Iso.inv_hom_id]
+    rw [← twistedChainComplexCoefficientMap_comp, e.inv_hom_id,
+      twistedChainComplexCoefficientMap_id]
   have hA' : (normalizedCubicalChainComplex.{u} k).map f =
       (normalizedTwistedCubicalChainComplexConstantIso k X).inv ≫
         normalizedTwistedCubicalChainComplexCoefficientMap e.inv ≫
@@ -184,6 +180,10 @@ theorem twistedCubicalToSingularConstant_app_f_zero_ofCube_const {X : TopCat.{u}
     rw [twistedCubicalToSingularMap_f]
     exact normalizedTwistedCubicalToSingular_ofCube_const L x (1 : k)
   rw [twistedCubicalToSingularConstant_app]
+  -- `rw [HomologicalComplex.comp_f, CategoryTheory.comp_apply]` finds no composite to rewrite:
+  -- the argument has type `NormalizedCubicalChain X k 0`, which is the degree `0` module of the
+  -- complex only by unfolding, so the goal is not type correct at the transparency `rw` uses.
+  -- `change` states the composite applied componentwise instead.
   change (twistedChainComplexConstantIso X (ModuleCat.of k k)).hom.f 0
     ((twistedCubicalToSingularMap L).f 0
       ((normalizedTwistedCubicalChainComplexConstantIso k X).inv.f 0
@@ -251,22 +251,10 @@ subspace, on cubical chains. -/
 private def subspaceConstantCubicalChainComplexIso :
     (P.subspaceSystem ((constantFunctor P.fst).obj (ModuleCat.of k k))
       ).normalizedTwistedCubicalChainComplex ≅
-      (normalizedCubicalChainComplex.{u} k).obj P.snd where
-  hom := normalizedTwistedCubicalChainComplexCoefficientMap
-      (pullbackConstantIso P.map.hom (ModuleCat.of k k)).hom ≫
-    (normalizedTwistedCubicalChainComplexConstantIso k P.snd).hom
-  inv := (normalizedTwistedCubicalChainComplexConstantIso k P.snd).inv ≫
-    normalizedTwistedCubicalChainComplexCoefficientMap
-      (pullbackConstantIso P.map.hom (ModuleCat.of k k)).inv
-  hom_inv_id := by
-    rw [Category.assoc, Iso.hom_inv_id_assoc,
-      ← normalizedTwistedCubicalChainComplexCoefficientMap_comp, Iso.hom_inv_id,
-      normalizedTwistedCubicalChainComplexCoefficientMap_id]
-  inv_hom_id := by
-    rw [Category.assoc, reassoc_of% (normalizedTwistedCubicalChainComplexCoefficientMap_comp
-      (pullbackConstantIso P.map.hom (ModuleCat.of k k)).inv
-      (pullbackConstantIso P.map.hom (ModuleCat.of k k)).hom).symm, Iso.inv_hom_id,
-      normalizedTwistedCubicalChainComplexCoefficientMap_id, Category.id_comp, Iso.inv_hom_id]
+      (normalizedCubicalChainComplex.{u} k).obj P.snd :=
+  normalizedTwistedCubicalChainComplexCoefficientIso
+      (pullbackConstantIso P.map.hom (ModuleCat.of k k)) ≪≫
+    normalizedTwistedCubicalChainComplexConstantIso k P.snd
 
 /-- **Relative cubical chains with constant coefficients are ordinary relative cubical chains**:
 the relative cubical chain complex of a pair with coefficients in the constant system with fibre
@@ -280,8 +268,10 @@ def twistedCubicalChainComplexConstantIso :
     (colimit.isColimit _)
     (parallelPair.ext (subspaceConstantCubicalChainComplexIso k P)
       (normalizedTwistedCubicalChainComplexConstantIso k P.fst)
-      ((normalizedTwistedCubicalChainComplexConstantIso_hom_naturality (R := k) P.map).trans
-        (Category.assoc _ _ _).symm)
+      (by
+        rw [subspaceConstantCubicalChainComplexIso, Iso.trans_hom,
+          normalizedTwistedCubicalChainComplexCoefficientIso_hom, Category.assoc]
+        exact normalizedTwistedCubicalChainComplexConstantIso_hom_naturality (R := k) P.map)
       -- Both composites are with the zero map of the `parallelPair`, hence zero.
       (zero_comp.trans comp_zero.symm))
 
@@ -333,9 +323,8 @@ def twistedCubicalToSingularRelConstantHomotopy :
     (by
       rw [reassoc_of% cokernel_π_comp_twistedCubicalChainComplexConstantIso_inv,
         twistedCubicalChainComplexπ_comp_twistedCubicalToSingularRel_assoc,
-        twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom, singularRelπ_eq,
-        twistedCubicalToSingularConstant_app]
-      exact ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm)
+        twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom,
+        twistedCubicalToSingularConstant_app, Category.assoc, Category.assoc, singularRelπ_eq])
     (π_cubicalToSingularRel k P)
 
 /-- **On a constant system, the relative comparison isomorphism with local coefficients is the
