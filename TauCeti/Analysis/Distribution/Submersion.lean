@@ -27,11 +27,15 @@ set `{(f x, η) | η ≠ 0, (Df x)ᵀ η = 0}` of a submersion is empty. On the 
 of the support of `T`; and when `f` is a change of variables and `μ = ν`, `f^*` is the pullback
 `Distribution.compCLMOfOpenPartialHomeomorph`. The pullback is functorial, `(g ∘ f)^* = f^* ∘ g^*`,
 and local: it only depends on `f` on `Ω`, and restricting `f^* T` to an open subset `U` of `Ω` gives
-the pullback of `T` along `f` on `U`. Its complex-linear extension to complex test functions pairs
-`f^* T` with `φ` as `T` with the fibre integral of `φ`. Along a linear map `A`, the pullback has
-vanishing derivatives along `ker A`. The tensor product commutes with pullback along a product
-`k₁ × k₂` of submersions, by the identity `(k₁ × k₂)_♯ (φ ⊗ ψ) = k₁_♯ φ ⊗ k₂_♯ ψ` of fibre
-integrals.
+the pullback of `T` along `f` on `U`. It commutes with multiplication by smooth functions,
+`f^* (g T) = (g ∘ f) f^* T`, by the projection formula for fibre integrals. Its complex-linear
+extension to complex test functions pairs `f^* T` with `φ` as `T` with the fibre integral of `φ`.
+Along a linear map `A`, the pullback has vanishing derivatives along `ker A`. The tensor product
+commutes with pullback along a product `k₁ × k₂` of submersions, by the identity
+`(k₁ × k₂)_♯ (φ ⊗ ψ) = k₁_♯ φ ⊗ k₂_♯ ψ` of fibre integrals. Along the projection `(x, y) ↦ x` of
+a product, the pullback is the tensor product `T ⊗ 1` with the constant function `1`; in
+particular the pullback of the point mass `δ_{x₀}` is the distribution `φ ↦ ∫ φ (x₀, y) dy`
+carried by the slice `{x₀} × D`.
 
 Typical submersions are the surjective linear maps
 (`ContinuousLinearMap.surjective_fderiv_of_surjective`), such as the projections of a product and
@@ -49,6 +53,8 @@ constant along parallel hyperplanes, and coordinate charts followed by projectio
 * `Distribution.compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph`: along a change of
   variables, `f^*` is the pullback by that change of variables.
 * `Distribution.compCLMOfSubmersion_comp`: `(g ∘ f)^* = f^* ∘ g^*`.
+* `Distribution.compCLMOfSubmersion_smulLeftCLMOfContDiffOn`: `f^* (g T) = (g ∘ f) f^* T` for `g`
+  smooth on `Ω'`.
 * `Distribution.compCLMOfSubmersion_congr`, `Distribution.restrictCLM_compCLMOfSubmersion`: the
   pullback only depends on `f` on `Ω`, and commutes with restriction to open subsets of `Ω`.
 * `Distribution.compCLMOfSubmersion_id`: the pullback along the inclusion of an open subset is the
@@ -59,6 +65,10 @@ constant along parallel hyperplanes, and coordinate charts followed by projectio
   vanishing derivatives along `ker A`.
 * `Distribution.compCLMOfSubmersion_prodMap_tensorProduct`: the tensor product commutes with
   pullback along products of submersions, `(k₁ × k₂)^* (S ⊗ T) = k₁^* S ⊗ k₂^* T`.
+* `Distribution.compCLMOfSubmersion_fst_eq_tensorProduct`: the pullback along the projection
+  `(x, y) ↦ x` is `T ↦ T ⊗ 1`.
+* `Distribution.compCLMOfSubmersion_fst_delta_apply`: the pullback of `δ_{x₀}` along the
+  projection is `φ ↦ ∫ φ (x₀, y) dy`.
 
 ## References
 
@@ -176,6 +186,16 @@ theorem compCLMOfSubmersion_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedS
   ext φ
   rw [compCLMOfSubmersion_apply, compCLMOfSubmersion_apply, compCLMOfSubmersion_apply,
     fiberIntegralCLM_comp μ ν hf hfΩ hsurj ρ hg hgΩ hgsurj, ContinuousLinearMap.comp_apply]
+
+/-- **The pullback commutes with multiplication by smooth functions**: for `g` smooth on `Ω'`,
+`f^* (g T) = (g ∘ f) f^* T`. -/
+theorem compCLMOfSubmersion_smulLeftCLMOfContDiffOn {g : E' → ℝ} (hg : ContDiffOn ℝ ∞ g Ω')
+    (T : 𝓓'(Ω', F)) :
+    compCLMOfSubmersion μ ν f hf hfΩ hsurj (smulLeftCLMOfContDiffOn hg T) =
+      smulLeftCLMOfContDiffOn (hg.comp hf hfΩ) (compCLMOfSubmersion μ ν f hf hfΩ hsurj T) := by
+  ext φ
+  rw [compCLMOfSubmersion_apply, smulLeftCLMOfContDiffOn_apply, smulLeftCLMOfContDiffOn_apply,
+    compCLMOfSubmersion_apply, fiberIntegralCLM_smulLeftCLMOfContDiffOn]
 
 end General
 
@@ -297,6 +317,38 @@ theorem compCLMOfSubmersion_prodMap_tensorProduct
     fiberIntegralCLM_prodMap_prodSMulCLM μ₁ μ₂ ν₁ ν₂ hk₁ hk₁Ω hk₁s hk₂ hk₂O hk₂s hV₀.symm.subset
       hV.symm.subset,
     tensorProduct_prodSMulCLM]
+
+/-- **Pullback along a projection**: pulling a distribution `T` on `Ω` back along the projection
+`(x, y) ↦ x` of `V = Ω ×ˢ O`, with the product measure `μ.prod ν₂` on `E × D`, gives the tensor
+product `T ⊗ 1` of `T` with the constant function `1` on `O`, integrated against `ν₂`. -/
+theorem compCLMOfSubmersion_fst_eq_tensorProduct (ν₂ : Measure D) [ν₂.IsAddHaarMeasure]
+    (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D))
+    {hp : ContDiffOn ℝ ∞ (Prod.fst : E × D → E) V}
+    {hpΩ : MapsTo Prod.fst (V : Set (E × D)) (Ω : Set E)}
+    {hps : ∀ p ∈ V, Function.Surjective (fderiv ℝ (Prod.fst : E × D → E) p)} (T : 𝓓'(Ω, ℂ)) :
+    compCLMOfSubmersion (μ.prod ν₂) μ Prod.fst hp hpΩ hps T =
+      T.tensorProduct (ofFun O (fun _ ↦ (1 : ℂ)) ν₂ ⊤) hV.subset := by
+  refine (tensorProduct_eq _ _ hV fun φ ψ ↦ ?_).symm
+  -- The fibre integral of `φ ⊗ ψ` along the projection is `(∫ ψ) • φ`.
+  have hφψ : fiberIntegralCLM (μ.prod ν₂) μ Prod.fst hp hpΩ hps
+      (prodSMulCLM ψ hV.symm.subset φ) = (∫ y, ψ y ∂ν₂) • φ := by
+    ext x
+    simp [integral_mul_const]
+  rw [compCLMOfSubmersion_apply, hφψ, map_smul,
+    ofFun_apply (locallyIntegrableOn_const _ (μ := ν₂))]
+  simp [integral_complex_ofReal, mul_comm]
+
+/-- **Example: the pullback of a point mass along a projection.** Pulling `δ_{x₀}` back along the
+projection `(x, y) ↦ x` gives the distribution `φ ↦ ∫ φ (x₀, y) dν₂(y)`, the integral over the
+slice `{x₀} × D`. -/
+theorem compCLMOfSubmersion_fst_delta_apply (ν₂ : Measure D) [ν₂.IsAddHaarMeasure]
+    {hp : ContDiffOn ℝ ∞ (Prod.fst : E × D → E) V}
+    {hpΩ : MapsTo Prod.fst (V : Set (E × D)) (Ω : Set E)}
+    {hps : ∀ p ∈ V, Function.Surjective (fderiv ℝ (Prod.fst : E × D → E) p)} (x₀ : E)
+    (φ : 𝓓(V, ℝ)) :
+    compCLMOfSubmersion (μ.prod ν₂) μ Prod.fst hp hpΩ hps (delta x₀ : 𝓓'(Ω, ℝ)) φ =
+      ∫ y, φ (x₀, y) ∂ν₂ := by
+  rw [compCLMOfSubmersion_apply, delta_apply, fiberIntegralCLM_fst_apply]
 
 end Prod
 

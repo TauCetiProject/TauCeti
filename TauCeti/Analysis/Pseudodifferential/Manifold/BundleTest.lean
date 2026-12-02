@@ -26,8 +26,12 @@ topology. This file shows that a classical pseudodifferential operator `P` of or
 (`TauCeti.BundleTest.pseudodifferentialCLM`). Hence the transpose map `T ↦ T ∘ P` acts
 continuously on the continuous linear maps from test functions to a topological module `G`,
 distribution densities on `M` among them (`TauCeti.BundleTest.pseudodifferentialDualCLM`). On
-distribution densities this map is the action of the transpose `ᵗP`; extending `P` itself to
-distributions also needs `ᵗP` to be pseudodifferential, which is not proved here. This file is
+distribution densities this map is the action of the transpose `ᵗP`. `Manifold/Transpose.lean`
+shows that, in positive dimension and for a measure with a smooth positive density, `ᵗP` is
+itself a classical pseudodifferential operator of order `m`
+(`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq`), and that the
+map `T ↦ T ∘ ᵗP` extends the scalar operator `P` from smooth functions to distributions
+(`TauCeti.BundleTest.pseudodifferentialDualCLM_apply_eq_integral_mul`). This file is
 the counterpart for pseudodifferential operators of the action of differential operators
 (`TauCeti.BundleTest.localOperatorCLM`, `TauCeti.BundleTest.localOperatorDualCLM`), which are
 local and hence continuous by Peetre's theorem.
@@ -253,6 +257,15 @@ theorem pseudodifferentialCLM_add (hP : P ∈ classicalPseudodifferentialOperato
   ext u x
   simp
 
+/-- The zero operator acts on test functions as zero. -/
+@[simp]
+theorem pseudodifferentialCLM_zero
+    (h : (0 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] _) ∈
+      classicalPseudodifferentialOperators m := zero_mem _) :
+    pseudodifferentialCLM h = 0 := by
+  ext u x
+  simp
+
 section Dual
 
 variable {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [IsTopologicalAddGroup G]
@@ -302,6 +315,15 @@ theorem pseudodifferentialDualCLM_add (hP : P ∈ classicalPseudodifferentialOpe
       pseudodifferentialDualCLM hP + pseudodifferentialDualCLM hQ := by
   ext T u
   simp [pseudodifferentialCLM_add hP hQ hPQ]
+
+/-- The transpose of the zero operator is zero. -/
+@[simp]
+theorem pseudodifferentialDualCLM_zero
+    (h : (0 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] _) ∈
+      classicalPseudodifferentialOperators m := zero_mem _) :
+    pseudodifferentialDualCLM (G := G) h = 0 := by
+  ext T u
+  simp
 
 end Dual
 

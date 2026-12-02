@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Basic
@@ -26,9 +27,8 @@ import TauCeti.RingTheory.Binomial
 /-!
 # Principal complex powers: scaling, sector inversion, and holomorphic products
 
-Multiplication of a complex number by a nonnegative real scalar is compatible with principal
-complex powers.  Away from zero, this follows because positive scaling does not cross the branch
-cut of the principal logarithm; the zero cases follow from the totalized definition of `cpow`.
+Principal complex powers split across finite products of nonnegative reals (iterating
+`Complex.ofReal_mul_cpow`), and across products whose arguments add in the principal range.
 
 Taking the principal power `u ^ (r⁻¹ : ℝ)` of a nonzero `u` divides its argument by `r`, so
 raising the result back to the power `r` returns `u` — but only as long as the intermediate
@@ -58,7 +58,6 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 
 ## Main results
 
-* `TauCeti.ofReal_mul_cpow` -- a principal power splits across a nonnegative real factor.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
   reals.
@@ -74,6 +73,9 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `TauCeti.cpow_sum` -- a principal power of a finite sum splits into a product for a nonzero
   complex base.
 * `TauCeti.ofReal_exp_cpow` -- a principal power of a positive real exponential is an exponential.
+* `TauCeti.ofReal_exp_cpow_smul` -- its action on a vector is the real scalar `exp (a x)`.
+* `TauCeti.ofReal_cpow_mul_ofReal_inv_cpow` -- the powers `x ^ c` and `x⁻¹ ^ c` of a positive real
+  cancel.
 * `TauCeti.natCast_cpow_ofReal_mul` -- the power `n ^ (c s)` of a positive integer is the
   exponential of `(c log n) s`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
@@ -124,6 +126,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k` for `z ≠ 0`.
 * `Complex.norm_ofReal_cpow_le_add_of_re_mem_Icc` -- for a positive real base, the norm of a
   complex power on a vertical strip is bounded by the sum of the norms at the real endpoints.
+* `Complex.norm_ofReal_cpow_le_max_one` and `Complex.norm_ofReal_cpow_neg_le_max_one` -- for a
+  real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ z‖ ≤ max 1 l` and `‖l ^ (-z)‖ ≤ max 1 l⁻¹`.
 * `Complex.norm_ofReal_cpow_le_exp` -- for `a > 0`, `‖a ^ w‖ ≤ exp (|log a| ‖w‖)`.
 * `AnalyticAt.const_cpow` -- `y ↦ w ^ f y` is analytic at `x` whenever `f` is analytic at `x` and
   either `w ≠ 0` or `f x ≠ 0`.
@@ -137,6 +141,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   under polynomial–exponential decay on `v`.
 * `Complex.norm_ofReal_cpow_sub_ofReal_cpow_le` -- for `b ≥ 1` and exponents with `re ≤ M`,
   `‖b ^ z - b ^ w‖ ≤ log b · b ^ M · ‖z - w‖`.
+* `Complex.norm_sub_cpow_div_le_sub_rpow_div` -- for `1 ≤ a ≤ b`, a nonzero real `σ` and
+  `re z ≤ σ`, `‖(b ^ z - a ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ`, with no loss as `z → 0`.
 * `Complex.hasDerivAt_add_cpow_mul_exp_mul` -- the derivative of `w ↦ (w + c) ^ b e^{k w}` where
   `z + c` is in the slit plane.
 * `Complex.norm_one_sub_mul_ofReal_cpow_le` -- for `‖z‖ ≤ 1`, `0 ≤ t < 1`, and any `s : ℂ`,
@@ -168,30 +174,13 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- A principal complex power splits across multiplication by a nonnegative real scalar:
-`((r : ℂ) * z) ^ w = (r : ℂ) ^ w * z ^ w` for all complex `z` and `w`, without a branch
-hypothesis on `z`.  This generalizes `Complex.mul_cpow_ofReal_nonneg` to a complex second factor;
-the proof follows Mathlib's. -/
-theorem ofReal_mul_cpow {r : ℝ} (hr : 0 ≤ r) (z w : ℂ) :
-    ((r : ℂ) * z) ^ w = (r : ℂ) ^ w * z ^ w := by
-  rcases eq_or_ne w 0 with (rfl | hw)
-  · simp only [Complex.cpow_zero, mul_one]
-  rcases eq_or_lt_of_le hr with (rfl | hr')
-  · rw [Complex.ofReal_zero, zero_mul, Complex.zero_cpow hw, zero_mul]
-  rcases eq_or_ne z 0 with (rfl | hz)
-  · simp [Complex.zero_cpow hw]
-  rw [Complex.cpow_def_of_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.mpr hr'.ne') hz),
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hr'.ne'),
-    Complex.cpow_def_of_ne_zero hz, Complex.log_ofReal_mul hr' hz, add_mul, Complex.exp_add]
-  rw [Complex.ofReal_log hr]
-
 /-- A principal complex power splits across division by a nonnegative real scalar:
 `(z / r) ^ w = z ^ w / (r : ℂ) ^ w` for all complex `z` and `w`, without a branch hypothesis on
 `z`.  This generalizes `Complex.div_cpow_ofReal_nonneg` to a complex numerator. -/
 theorem div_ofReal_cpow {r : ℝ} (hr : 0 ≤ r) (z w : ℂ) :
     (z / r) ^ w = z ^ w / (r : ℂ) ^ w := by
-  rw [div_eq_inv_mul, ← Complex.ofReal_inv, ofReal_mul_cpow (inv_nonneg.mpr hr), Complex.ofReal_inv,
-    Complex.inv_cpow_ofReal_nonneg hr, inv_mul_eq_div]
+  rw [div_eq_inv_mul, ← Complex.ofReal_inv, Complex.ofReal_mul_cpow (inv_nonneg.mpr hr),
+    Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hr, inv_mul_eq_div]
 
 /-- A principal complex power splits across a finite product of nonnegative reals:
 `((∏ i ∈ s, f i : ℝ) : ℂ) ^ z = ∏ i ∈ s, (f i : ℂ) ^ z`. -/
@@ -201,8 +190,8 @@ theorem ofReal_prod_cpow {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : ∀
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.prod_insert hi, ofReal_mul, ofReal_mul_cpow (hf i (by simp)),
-      ← ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
+    rw [Finset.prod_insert hi, Finset.prod_insert hi, ofReal_mul,
+      Complex.ofReal_mul_cpow (hf i (by simp)), ← ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
 
 /-- A principal power splits across a product when the sum of the arguments lies in the
 principal range `(-π, π]`, including when either factor is zero. -/
@@ -266,6 +255,12 @@ logarithm of `Real.exp t` is `t`. -/
 theorem ofReal_exp_cpow (t : ℝ) (s : ℂ) : ((Real.exp t : ℝ) : ℂ) ^ s = exp (t * s) := by
   rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 (Real.exp_pos t).ne'),
     ← ofReal_log (Real.exp_pos t).le, Real.log_exp]
+
+/-- A complex power of `exp x` with real exponent `a` acts on a vector as the real scalar
+`exp (a x)`. -/
+theorem ofReal_exp_cpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (x a : ℝ) (v : E) : ((Real.exp x : ℂ) ^ (a : ℂ)) • v = Real.exp (a * x) • v := by
+  rw [ofReal_exp_cpow, ← ofReal_mul, ← Complex.ofReal_exp, Complex.coe_smul, mul_comm]
 
 /-- For a positive integer `n` and real `c`, the power `n ^ (c s)` is the exponential of the
 real multiple `(c log n) s`. -/
@@ -621,7 +616,7 @@ theorem continuous_ofReal_add_cpow_of_re_pos {x : ℂ} {s : ℂ} (hs : 0 < s.re)
 `w⁻ʳ * pʳ = (p / w)ʳ`. -/
 theorem one_div_cpow_mul_ofReal_rpow {w : ℂ} (hw : w.arg ≠ Real.pi) {p : ℝ} (hp : 0 ≤ p) (r : ℝ) :
     (1 / w ^ (r : ℂ)) * ((p ^ r : ℝ) : ℂ) = ((p : ℂ) / w) ^ (r : ℂ) := by
-  rw [div_eq_mul_inv (p : ℂ) w, ofReal_mul_cpow hp, Complex.inv_cpow w (r : ℂ) hw,
+  rw [div_eq_mul_inv (p : ℂ) w, Complex.ofReal_mul_cpow hp, Complex.inv_cpow w (r : ℂ) hw,
     ← Complex.ofReal_cpow hp, one_div, mul_comm]
 
 /-- For `a > 0` and `w` off the negative real axis, the principal powers combine:
@@ -633,6 +628,12 @@ theorem ofReal_cpow_mul_inv_mul_inv_cpow {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 
       using arg_mem_Ioc w⁻¹),
     inv_cpow_ofReal_nonneg ha.le, inv_cpow _ _ hw, cpow_neg]
   field_simp
+
+/-- For `x > 0`, the complex powers `x ^ c` and `x⁻¹ ^ c` cancel. -/
+theorem ofReal_cpow_mul_ofReal_inv_cpow {x : ℝ} (hx : 0 < x) (c : ℂ) :
+    (x : ℂ) ^ c * ((x⁻¹ : ℝ) : ℂ) ^ c = 1 := by
+  rw [← ofReal_mul_cpow hx.le]
+  simp [hx.ne']
 
 /-- Mean-value bound on `(y + 1) ^ (-w) - y ^ (-w)` along `(0, ∞)` when `-1 ≤ w.re`. -/
 theorem norm_ofReal_add_one_cpow_neg_sub_le {w : ℂ} (hw : -1 ≤ w.re) {y : ℝ} (hy : 0 < y) :
@@ -923,6 +924,21 @@ theorem norm_ofReal_cpow_le_add_of_re_mem_Icc {u a b : ℝ} (hu : 0 < u) {s : �
   simp only [norm_cpow_eq_rpow_re_of_pos hu, ofReal_re]
   exact Real.rpow_le_rpow_add_rpow_of_mem_Icc hu hs
 
+/-- For a real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ z‖ ≤ max 1 l`. -/
+theorem norm_ofReal_cpow_le_max_one {l : ℝ} (hl : 0 ≤ l) {z : ℂ} (hz : z.re ∈ Set.Icc 0 1) :
+    ‖(l : ℂ) ^ z‖ ≤ max 1 l := by
+  rcases hl.eq_or_lt with rfl | hl
+  · by_cases hz0 : z = 0 <;> simp [hz0]
+  rw [norm_cpow_eq_rpow_re_of_pos hl]
+  simpa using TauCeti.rpow_mul_rpow_le_max zero_le_one hl.le hz
+
+/-- For a real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ (-z)‖ ≤ max 1 l⁻¹`. -/
+theorem norm_ofReal_cpow_neg_le_max_one {l : ℝ} (hl : 0 ≤ l) {z : ℂ}
+    (hz : z.re ∈ Set.Icc 0 1) : ‖(l : ℂ) ^ (-z)‖ ≤ max 1 l⁻¹ := by
+  rw [cpow_neg, ← inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hl]; exact Real.pi_pos.ne),
+    ← ofReal_inv]
+  exact norm_ofReal_cpow_le_max_one (inv_nonneg.2 hl) hz
+
 /-- A real power of a positive real number grows at most exponentially in the exponent. -/
 theorem norm_ofReal_cpow_le_exp {a : ℝ} (ha : 0 < a) (w : ℂ) :
     ‖(a : ℂ) ^ w‖ ≤ Real.exp (|Real.log a| * ‖w‖) := by
@@ -1024,6 +1040,34 @@ theorem norm_ofReal_cpow_sub_ofReal_cpow_le {b : ℝ} (hb : 1 ≤ b) {z w : ℂ}
     Real.norm_of_nonneg (Real.log_nonneg hb), mul_comm]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hb hx) (Real.log_nonneg hb)
 
+/-- For `1 ≤ a ≤ b`, a nonzero real `σ` and `re z ≤ σ`,
+`‖(b ^ z - a ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ`. Both sides are integrals of the power
+derivative over `[a, b]`, so the bound does not degrade as `z → 0`, unlike bounding the two
+endpoint powers separately. At `z = 0` the quotient is totalized to zero. -/
+theorem norm_sub_cpow_div_le_sub_rpow_div {a b σ : ℝ} {z : ℂ}
+    (ha : 1 ≤ a) (hab : a ≤ b) (hσ : σ ≠ 0) (hz : z.re ≤ σ) :
+    ‖((b : ℂ) ^ z - (a : ℂ) ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ := by
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hI : (0 : ℝ) ∉ Set.uIcc a b := by
+    rw [Set.uIcc_of_le hab]
+    exact fun h ↦ ha₀.not_ge h.1
+  have hσ' : σ - 1 ≠ -1 := fun h ↦ hσ (by linarith)
+  have hreal : ∫ t in a..b, t ^ (σ - 1) = (b ^ σ - a ^ σ) / σ := by
+    simpa only [sub_add_cancel] using integral_rpow (.inr ⟨hσ', hI⟩)
+  rw [← hreal]
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [div_zero, norm_zero]
+    exact intervalIntegral.integral_nonneg hab fun t ht ↦ Real.rpow_nonneg (ha₀.le.trans ht.1) _
+  have hcomp : ‖∫ t in a..b, (t : ℂ) ^ (z - 1)‖ ≤ ∫ t in a..b, t ^ (σ - 1) := by
+    refine intervalIntegral.norm_integral_le_of_norm_le hab (Filter.Eventually.of_forall ?_)
+      (intervalIntegral.intervalIntegrable_rpow (.inr hI))
+    intro t ht
+    have ht₁ := ha.trans ht.1.le
+    rw [norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans_le ht₁), sub_re, one_re]
+    exact Real.rpow_le_rpow_of_exponent_le ht₁ (sub_le_sub_right hz _)
+  have hz' : z - 1 ≠ -1 := fun h ↦ hz₀ (by linear_combination h)
+  simpa only [integral_cpow (.inr ⟨hz', hI⟩), sub_add_cancel] using hcomp
+
 /-- On the closed unit disk `‖z‖ ≤ 1` and for `0 ≤ t < 1`, the principal power `(1 - z * t) ^ s`
 has norm at most `exp (π * |s.im|) * (2 ^ s.re + (1 - t) ^ s.re)` for any complex exponent `s`. -/
 theorem norm_one_sub_mul_ofReal_cpow_le (s : ℂ) {z : ℂ} (hz : ‖z‖ ≤ 1) {t : ℝ}
@@ -1073,7 +1117,7 @@ theorem one_sub_mul_cpow_eq_one_sub_cpow_mul {z s : ℂ} {t : ℝ} (ht1 : t < 1)
     push_cast
     field_simp [h1t_ne]
     ring
-  rw [hfact, TauCeti.ofReal_mul_cpow h1t.le, ofReal_sub, ofReal_one]
+  rw [hfact, Complex.ofReal_mul_cpow h1t.le, ofReal_sub, ofReal_one]
 
 /-- Power-splitting for `t / (1 - t)` on `(0, 1)`:
 `t ^ u * (1 - t) ^ v * ((t / (1 - t)) * w) ^ s = t ^ (u + s) * (1 - t) ^ (v - s) * w ^ s`. -/
@@ -1091,7 +1135,7 @@ theorem mul_cpow_one_sub_cpow_mul_div_cpow {u v s w : ℂ} {t : ℝ}
     (cpow_add u s ht_ne).symm
   have hpow_1t : (1 - (t : ℂ)) ^ v * (1 - (t : ℂ)) ^ (-s) = (1 - (t : ℂ)) ^ (v - s) := by
     rw [← cpow_add _ _ h1t_ne, ← sub_eq_add_neg]
-  rw [TauCeti.ofReal_mul_cpow (div_pos ht0 h1t).le, hq_pow, ← hpow_t, ← hpow_1t]
+  rw [Complex.ofReal_mul_cpow (div_pos ht0 h1t).le, hq_pow, ← hpow_t, ← hpow_1t]
   ring
 
 /-- For any complex base `w` and exponent `d`, `‖w ^ d‖ ≤ ‖w‖ ^ d.re * exp (π * |d.im|)`. -/
@@ -1239,6 +1283,18 @@ theorem neg_cpow_half_eq_or_eq_neg (w : ℂ) :
     (-w) ^ (1 / 2 : ℂ) = I * w ^ (1 / 2 : ℂ) ∨
       (-w) ^ (1 / 2 : ℂ) = -(I * w ^ (1 / 2 : ℂ)) :=
   sq_eq_sq_iff_eq_or_eq_neg.mp <| by rw [mul_pow, I_sq]; simp [one_div]
+
+/-- On the unit circle, `w ^ ((-k - 2) / 2)` is `w⁻¹` times the conjugate of `w ^ (k / 2)`. -/
+theorem cpow_neg_sub_two_div_two_eq_inv_mul_conj_cpow {w : ℂ} (hw : ‖w‖ = 1) (k : ℤ) :
+    w ^ (((-k - 2 : ℤ) : ℂ) / 2) = w⁻¹ * conj (w ^ ((k : ℂ) / 2)) := by
+  have hw₀ := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
+  have hn : ‖w ^ ((k : ℂ) / 2)‖ = 1 := by
+    rw [norm_cpow_of_ne_zero hw₀, hw]
+    simp
+  have hexp : ((-k - 2 : ℤ) : ℂ) / 2 = -1 + -((k : ℂ) / 2) := by
+    push_cast
+    ring
+  rw [hexp, cpow_add _ _ hw₀, cpow_neg_one, cpow_neg, inv_eq_conj hn]
 
 /-- Reversing a finite sum of powers: for `z ≠ 0`,
 `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k`. -/

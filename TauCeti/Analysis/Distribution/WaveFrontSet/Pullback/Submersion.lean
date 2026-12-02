@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Product
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Submersion
+public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
@@ -61,6 +62,8 @@ measures on `E × E`, which is why the product identity is stated for `volume`.
   taken with Lebesgue measure on both sides.
 * `Distribution.compCLMOfOpenPartialHomeomorph_product`: the same for a smooth change of
   variables `e`, `e^* (S T) = (e^* S) (e^* T)`.
+* `Distribution.restrictCLM_product`: the restriction of `S T` to an open subset is the product of
+  the restrictions.
 
 ## References
 
@@ -150,20 +153,6 @@ private theorem mapsTo_prodMapL2
     MapsTo (prodMapL2 k) W₀ W := fun q hq ↦
   hW _ (by simpa using (hkΩ.prodMap hkΩ) (hW₀ q hq))
 
-/-- The open set `Ω ×ˢ Ω` of `E × E`. -/
-private abbrev prodOpens (Ω : Opens E) : Opens (E × E) :=
-  ⟨(Ω : Set E) ×ˢ (Ω : Set E), Ω.isOpen.prod Ω.isOpen⟩
-
-/-- The open set `Ω ×ˢ Ω`, read in the Euclidean product `WithLp 2 (E × E)`. -/
-private abbrev prodL2Opens (Ω : Opens E) : Opens (WithLp 2 (E × E)) :=
-  ⟨prodContinuousLinearEquiv 2 ℝ E E ⁻¹' ((Ω : Set E) ×ˢ (Ω : Set E)),
-    (Ω.isOpen.prod Ω.isOpen).preimage (prodContinuousLinearEquiv 2 ℝ E E).continuous⟩
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem mapsTo_prodL2Opens (Ω : Opens E) :
-    MapsTo (prodContinuousLinearEquiv 2 ℝ E E) (prodL2Opens Ω) (prodOpens Ω) :=
-  fun _ hq ↦ hq
-
 /-- The pullback of `S ⊗ T`, moved to `WithLp 2 (E × E)`, along `k × k` is `k^* S ⊗ k^* T`, moved
 to `WithLp 2 (E₀ × E₀)`. -/
 private theorem compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct (S T : 𝓓'(Ω, ℂ)) :
@@ -172,10 +161,11 @@ private theorem compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct (S T : 
         (mapsTo_prodMapL2 hkΩ (fun _ hq ↦ hq) fun _ hq ↦ hq)
         (surjective_fderiv_prodMapL2 hk hks fun _ hq ↦ hq)
         (transportCLM (prodContinuousLinearEquiv 2 ℝ E E) (mapsTo_prodL2Opens Ω)
-          (S.tensorProduct T (V := prodOpens Ω) subset_rfl)) =
+          (S.tensorProduct T (V := Ω ×ˢ Ω) (Opens.coe_prod Ω Ω).subset)) =
       transportCLM (prodContinuousLinearEquiv 2 ℝ E₀ E₀) (mapsTo_prodL2Opens Ω₀)
         ((compCLMOfSubmersion volume volume k hk hkΩ hks S).tensorProduct
-          (compCLMOfSubmersion volume volume k hk hkΩ hks T) (V := prodOpens Ω₀) subset_rfl) := by
+          (compCLMOfSubmersion volume volume k hk hkΩ hks T) (V := Ω₀ ×ˢ Ω₀)
+          (Opens.coe_prod Ω₀ Ω₀).subset) := by
   have hL : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E E) volume (volume.prod volume) :=
     WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E E
   have hL₀ : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E₀ E₀) volume (volume.prod volume) :=
@@ -183,8 +173,10 @@ private theorem compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct (S T : 
   ext φ
   rw [compCLMOfSubmersion_apply, transportCLM_apply, transportCLM_apply,
     ← compCLMOfSubmersion_prodMap_tensorProduct volume volume volume volume hk hkΩ hks hk hkΩ hks
-      (V₀ := prodOpens Ω₀) rfl (V := prodOpens Ω) rfl (hk := hk.prodMap hk)
-      (hkV := hkΩ.prodMap hkΩ) (hks := fun _ ↦ surjective_fderiv_prodMap_self hk hks) S T,
+      (V₀ := Ω₀ ×ˢ Ω₀) (Opens.coe_prod Ω₀ Ω₀) (V := Ω ×ˢ Ω) (Opens.coe_prod Ω Ω)
+      (hk := by rw [Opens.coe_prod]; exact hk.prodMap hk)
+      (hkV := by rw [Opens.coe_prod, Opens.coe_prod]; exact hkΩ.prodMap hkΩ)
+      (hks := fun _ hp ↦ surjective_fderiv_prodMap_self hk hks hp) S T,
     compCLMOfSubmersion_apply]
   congr 1
   refine (eq_fiberIntegralCLM_iff _ _ _ _ _).2 fun g hg _ _ ↦ ?_
@@ -212,21 +204,20 @@ theorem compCLMOfSubmersion_product (h : ∀ y, NoOppositeCovectorsOn S T {y}) :
         (compCLMOfSubmersion volume volume k hk hkΩ hks T)
         (fun x ↦ (h (k x)).compCLMOfSubmersion hk hkΩ hks) := by
   symm
-  have hΔ : MapsTo (fun x : E ↦ toLp 2 (x, x)) Ω (prodL2Opens Ω) := fun x hx ↦ by
-    simp [prodL2Opens, hx]
-  have hΔ₀ : MapsTo (fun x : E₀ ↦ toLp 2 (x, x)) Ω₀ (prodL2Opens Ω₀) := fun x hx ↦ by
-    simp [prodL2Opens, hx]
+  have hΔ := mapsTo_diagonal_prodL2Opens Ω
+  have hΔ₀ := mapsTo_diagonal_prodL2Opens Ω₀
   -- `k^* (S T) = k^* Δ^* (S ⊗ T) = (Δ ∘ k)^* (S ⊗ T) = Δ₀^* (k × k)^* (S ⊗ T)`, since
   -- `Δ ∘ k = (k × k) ∘ Δ₀`; then `(k × k)^* (S ⊗ T) = k^* S ⊗ k^* T` and `Δ₀^*` gives the product.
-  conv_rhs => rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := prodOpens Ω) rfl
-      (mapsTo_prodL2Opens Ω) h hΔ, ← pullback_eq_compCLMOfSubmersion hk hkΩ hks,
+  conv_rhs => rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω ×ˢ Ω)
+      (Opens.coe_prod Ω Ω) (mapsTo_prodL2Opens Ω) h hΔ,
+    ← pullback_eq_compCLMOfSubmersion hk hkΩ hks,
     ← pullback_comp_of_surjective (contDiff_toLp_diag ℝ E).contDiffOn hΔ hk hkΩ hks,
     pullback_eq_pullback_compCLMOfSubmersion (contDiff_toLp_diag ℝ E₀).contDiffOn hΔ₀
       (contDiffOn_prodMapL2 hk fun _ hq ↦ hq) (mapsTo_prodMapL2 hkΩ (fun _ hq ↦ hq) fun _ hq ↦ hq)
       (surjective_fderiv_prodMapL2 hk hks fun _ hq ↦ hq) (g := (fun x : E ↦ toLp 2 (x, x)) ∘ k) _ _
       (fun _ _ ↦ by simp [prodMapL2])]
-  rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := prodOpens Ω₀) rfl
-    (mapsTo_prodL2Opens Ω₀) _ hΔ₀]
+  rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω₀ ×ˢ Ω₀)
+    (Opens.coe_prod Ω₀ Ω₀) (mapsTo_prodL2Opens Ω₀) _ hΔ₀]
   congr 1
   exact (compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct hk hkΩ hks S T).symm
 
@@ -265,5 +256,20 @@ theorem compCLMOfOpenPartialHomeomorph_product (h : ∀ y, NoOppositeCovectorsOn
   exact compCLMOfSubmersion_product (he.mono hU) hUΩ hsurj h
 
 end ChangeOfVariables
+
+omit [FiniteDimensional ℝ E₀] [MeasurableSpace E₀] [BorelSpace E₀] in
+/-- **The product is local**: on an open subset `U ≤ Ω`, the restriction of `S T` is the product of
+the restrictions of `S` and `T`. This is the change of variables by the identity. -/
+theorem restrictCLM_product {U : Opens E} (hU : U ≤ Ω) (h : ∀ y, NoOppositeCovectorsOn S T {y}) :
+    (restrictCLM (S.product T h) : 𝓓'(U, ℂ)) =
+      (restrictCLM S : 𝓓'(U, ℂ)).product (restrictCLM T) (fun x ↦ (h x).restrictCLM hU) := by
+  have he : ContDiffOn ℝ ∞ (OpenPartialHomeomorph.refl E) (OpenPartialHomeomorph.refl E).source :=
+    by simpa using contDiffOn_id
+  have hr (R : 𝓓'(Ω, ℂ)) : compCLMOfOpenPartialHomeomorph (OpenPartialHomeomorph.refl E) he he
+      (U := U) (subset_univ _) (fun _ hx ↦ hU hx) R = restrictCLM R :=
+    DFunLike.congr_fun compCLMOfOpenPartialHomeomorph_refl R
+  have h' := compCLMOfOpenPartialHomeomorph_product he he (subset_univ _) (fun _ hx ↦ hU hx) h
+  simp only [hr] at h'
+  exact h'
 
 end Distribution

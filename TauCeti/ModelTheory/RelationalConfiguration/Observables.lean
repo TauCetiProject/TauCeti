@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.RelationalConfiguration.SentenceTheory
+public import TauCeti.ModelTheory.RelationalConfiguration.Sentence.Basic
 import TauCeti.ModelTheory.RelationalConfiguration.LopezEscobar
 import TauCeti.Topology.MetricSpace.Polish.Pi
 
@@ -25,7 +25,9 @@ has the same fibres as `sentenceTheory θ ∘ f` for some countable sequence `θ
 (`exists_sentenceTheory_eq_iff_of_countablySeparated`). Specializing to a measurable map
 `f : (ι → Bool) → RelationalConfiguration L V` on a countable index type `ι` whose values on
 distinct sequences are non-isomorphic recovers every coordinate via `sentenceTheory θ (f x) = x`
-(`exists_sentenceTheory_apply_eq`, `exists_forall_mem_modelsOf_iff`).
+(`exists_sentenceTheory_apply_eq`, `exists_forall_mem_modelsOf_iff`); for a continuous map `f`, the
+same Cantor recovery holds without any vocabulary countability assumption
+(`exists_sentenceTheory_apply_eq_of_continuous`).
 
 ## Main results
 
@@ -35,9 +37,10 @@ distinct sequences are non-isomorphic recovers every coordinate via `sentenceThe
   `TauCeti.RelationalConfiguration.exists_sentenceTheory_eq_iff_of_countablySeparated`: every
   isomorphism-invariant Borel observable into a countably separated measurable space has the same
   fibres as `sentenceTheory θ ∘ f` for a countable `L_{ω₁ω}` sentence list `θ`.
-* `TauCeti.RelationalConfiguration.exists_sentenceTheory_apply_eq` and
+* `TauCeti.RelationalConfiguration.exists_sentenceTheory_apply_eq`,
+  `TauCeti.RelationalConfiguration.exists_sentenceTheory_apply_eq_of_continuous`, and
   `TauCeti.RelationalConfiguration.exists_forall_mem_modelsOf_iff`: Cantor recovery along
-  measurable families from `ι → Bool` with pairwise non-isomorphic values.
+  measurable or continuous families from `ι → Bool` with pairwise non-isomorphic values.
 
 ## References
 
@@ -55,6 +58,8 @@ universe u v w uι
 open FirstOrder FirstOrder.Language MeasureTheory Set
 
 namespace TauCeti.RelationalConfiguration
+
+section CountableVocab
 
 variable {L : Language.{u, v}} [L.IsRelational] [∀ n, Countable (L.Relations n)]
 variable {V : Type w} [Countable V] {ι : Type uι}
@@ -130,5 +135,33 @@ theorem exists_forall_mem_modelsOf_iff [Countable ι]
   refine ⟨θ, fun x i => ?_⟩
   simpa only [sentenceTheory_eq_true_iff] using
     (congrArg (· = true) (congrFun (hθ x) i)).to_iff
+
+end CountableVocab
+
+/-- **Continuous Cantor recovery.** For a countable index type `ι` (in particular `ι = ℕ`) and a
+continuous map `f : (ι → Bool) → RelationalConfiguration L V` sending distinct points to
+non-isomorphic configurations, some `θ : ι → L.Sentenceω` satisfies `sentenceTheory θ (f x) = x` for
+every `x`. Unlike `exists_sentenceTheory_apply_eq`, this holds for relational languages of arbitrary
+cardinality. -/
+theorem exists_sentenceTheory_apply_eq_of_continuous
+    {L : Language.{u, v}} [L.IsRelational] {V : Type w} [Countable V] {ι : Type uι} [Countable ι]
+    {f : (ι → Bool) → RelationalConfiguration L V} (hf : Continuous f)
+    (hne : ∀ x y, x ≠ y → ¬ isoSetoid L V (f x) (f y)) :
+    ∃ θ : ι → L.Sentenceω, ∀ x, sentenceTheory θ (f x) = x := by
+  let cyl (b : Bool) (i : ι) : Set (ι → Bool) := (fun x => x i) ⁻¹' {b}
+  have hcyl_open (b : Bool) (i : ι) : IsOpen (cyl b i) :=
+    (isOpen_discrete {b}).preimage (continuous_apply i)
+  have hsep (i : ι) : ∃ φ : L.Sentenceω,
+      f '' cyl true i ⊆ modelsOf φ ∧ Disjoint (f '' cyl false i) (modelsOf φ) := by
+    refine exists_sentence_separating_of_forall_not_isoSetoid
+      ((hcyl_open true i).analyticSet_image hf)
+      ((hcyl_open false i).analyticSet_image hf) ?_
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+    exact hne x y fun hxy => by simp_all [cyl]
+  choose θ hθ_true hθ_false using hsep
+  refine ⟨θ, fun x => funext fun i => ?_⟩
+  cases hx : x i
+  · exact sentenceTheory_eq_false_iff.2 <| disjoint_left.1 (hθ_false i) ⟨x, hx, rfl⟩
+  · exact sentenceTheory_eq_true_iff.2 <| hθ_true i ⟨x, hx, rfl⟩
 
 end TauCeti.RelationalConfiguration

@@ -13,6 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The grading of domains in bordered Heegaard diagrams
@@ -20,9 +21,9 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber
 The bordered invariants of Lipshitz, Ozsváth and Thurston are graded by the nonabelian group
 `G'(4k)` of the strands algebra, through a grading of domains. In Tau Ceti `G'(n)` is the
 subgroup `TauCeti.StrandGradingGroup.gPrime` of the ambient central extension
-`TauCeti.StrandGradingGroup (Fin n)`; the grading `g'` below takes values in this ambient group,
-and its membership in `G'(n)` is not proved here. For a domain `B` connecting the generator `x` to
-the generator `y` of a bordered Heegaard diagram,
+`TauCeti.StrandGradingGroup (Fin n)`; the grading `g'` below is defined in this ambient group,
+and the grading of every domain connecting two generators lies in `G'(n)`. For a domain `B`
+connecting the generator `x` to the generator `y` of a bordered Heegaard diagram,
 
   `g'(B) = (-e(B) - n_x(B) - n_y(B), ∂^∂ B)`,
 
@@ -37,7 +38,10 @@ the periodic domains at a generator `x₀` form a subgroup `P(x₀)`
 (`TauCeti.BorderedHeegaardRegionSystem.periodicGradings`), and the grading of a generator `x` is
 the coset `P(x₀) g'(B)` for any domain `B` from `x₀` to `x` with basepoint multiplicity zero,
 which does not depend on the choice of `B`
-(`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`).
+(`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`). These cosets lie
+in `G'(n)`: the grading of a domain does
+(`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_mem_gPrime`), so `P(x₀)` is a
+subgroup of `G'(n)` (`TauCeti.BorderedHeegaardRegionSystem.periodicGradings_le_gPrime`).
 
 The point measure `n_p(B)` at an intersection point `p` is the average multiplicity of `B` at the
 four corners at `p`, as for closed diagrams (`TauCeti.HeegaardRegionSystem.pointMeasure`). The
@@ -97,6 +101,12 @@ which is exactly the correction term `L` in the product of `TauCeti.StrandGradin
   `x` to `y` conjugates `P(x)` into `P(y)`, `P(y) = g'(D)⁻¹ P(x) g'(D)`.
 * `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`: two domains from
   `x₀` to `x` with the same basepoint multiplicity have gradings in the same coset of `P(x₀)`.
+* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_mem_gPrime`: the grading
+  of a domain lies in `G'(n)`, its Maslov component being congruent modulo one to a quarter of the
+  number of points at which `∂^∂ D` is odd. This is the bordered counterpart of the integrality of
+  the Maslov index of a domain in a closed diagram, and
+  `TauCeti.BorderedHeegaardRegionSystem.periodicGradings_le_gPrime`: `P(x)` is a subgroup of
+  `G'(n)`.
 
 ## References
 
@@ -532,6 +542,209 @@ theorem IsDomainBetween.rightRel_domainGrading (χ : Region → ℤ) {D' : Regio
     sub_add_cancel]
 
 end Grading
+
+/-! ### Membership in `G'(n)`
+
+Write `N(p) = 4 n_p(D)` for the corner sum of `D` at the intersection point `p`, `A(p)` and `B(p)`
+for the coefficients of `∂D ∩ α` and `∂D ∩ β` on the segments starting at `p`, `δ = ∂^∂ D` for the
+border class and `M(i) = 2 m_D(i)` for the sum of the multiplicities beside the boundary point `i`.
+For a domain `D` from `x` to `y`, four times `-e(D) - n_x(D) - n_y(D) - ∑ᵢ δ(i) ^ 2 / 4` is, up to a
+multiple of four, `∑ₚ wₚ N(p) + ∑ᵢ M(i) - ∑ᵢ δ(i) ^ 2`, with weights `wₚ = 1` outside `x` and `y`,
+`-1` at their common points and `0` where they differ. As for closed diagrams,
+`N(p) ≡ 2 (A(p) + B(p))` modulo four where `wₚ ≠ 0`. Summation by parts along the curves, which
+gives the evenness of `∑ₚ wₚ (A(p) + B(p))` in a closed diagram, here leaves contributions at the
+ends of the `α`-arcs. Modulo four they cancel `∑ᵢ M(i) - ∑ᵢ δ(i) ^ 2`, because `δ` has total sum
+zero. -/
+
+section GPrime
+
+variable [Fintype Point]
+
+/-- Summing the multiplicities at the corners at all the intersection points, read along `α` and
+along `β`: twice the sums of the multiplicities on the two sides of the `α`-segments and of the
+`β`-segments starting at intersection points differ by the multiplicities at the ends of the
+arcs. -/
+private theorem two_mul_sum_alphaSides_add_sum_arcEnd [Fintype Arc] (D : Region → ℤ) :
+    2 * ∑ p, (D (H.alphaLeft (.inl p)) + D (H.alphaRight (.inl p))) +
+        ∑ a, (D (H.borderRegion (H.arcEnd (.inl a)).castSucc) +
+          D (H.borderRegion (H.arcEnd (.inl a)).succ)) =
+      2 * ∑ p, (D (H.betaLeft p) + D (H.betaRight p)) +
+        ∑ a, (D (H.borderRegion (H.arcEnd (.inr a)).castSucc) +
+          D (H.borderRegion (H.arcEnd (.inr a)).succ)) := by
+  have h := sum_congr rfl fun p (_ : p ∈ univ) => (H.crossingCompatible p).corner_sum_eq D
+  have hα := Equiv.sum_comp H.alphaNext.symm fun v => D (H.alphaLeft v) + D (H.alphaRight v)
+  have hβ := Equiv.sum_comp H.betaNext.symm fun p => D (H.betaLeft p) + D (H.betaRight p)
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hα
+  simp only [H.alphaLeft_inr, H.alphaRight_inr, H.alphaLeft_symm_inr, H.alphaRight_symm_inr]
+    at hα
+  simp only [sum_add_distrib] at h hα hβ ⊢
+  linarith
+
+omit [Fintype Point] in
+/-- The multiplicities beside the terminal ends of the arcs and the squares of the border class at
+their initial ends have sums of the same parity: modulo two, each is the sum of the border class
+over the ends of one kind, and the border class has total sum zero. -/
+private theorem even_sum_arcEnd_inr_sub_sq [Fintype Arc] (D : Region → ℤ) :
+    Even (∑ a, (D (H.borderRegion (H.arcEnd (.inr a)).castSucc) +
+      D (H.borderRegion (H.arcEnd (.inr a)).succ) - H.borderClass D (H.arcEnd (.inl a)) ^ 2)) := by
+  have hδ := H.sum_borderClass D
+  rw [← H.arcEnd.sum_comp fun i => H.borderClass D i, Fintype.sum_sum_type] at hδ
+  choose u hu using fun a : Arc => Int.even_mul_pred_self (H.borderClass D (H.arcEnd (.inl a)))
+  have h : ∑ a, (D (H.borderRegion (H.arcEnd (.inr a)).castSucc) +
+        D (H.borderRegion (H.arcEnd (.inr a)).succ) - H.borderClass D (H.arcEnd (.inl a)) ^ 2) =
+      (∑ a, H.borderClass D (H.arcEnd (.inl a)) + ∑ a, H.borderClass D (H.arcEnd (.inr a))) +
+        2 * ∑ a, (D (H.borderRegion (H.arcEnd (.inr a)).succ) -
+          H.borderClass D (H.arcEnd (.inl a)) - u a) := by
+    rw [mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun a _ => ?_
+    have hua := hu a
+    simp only [borderClass_apply] at hua ⊢
+    linear_combination -hua
+  rw [h, hδ, zero_add]
+  exact even_two_mul _
+
+variable {H} {x y : H.Generator} {D : Region → ℤ}
+
+/-- For a domain `D` from `x` to `y` and the weights `wₚ`, the weighted sum of four times the point
+measures of `D` is twice the weighted sum of the coefficients of `∂D ∩ α` and `∂D ∩ β`, modulo
+four. -/
+private theorem IsDomainBetween.four_dvd_sum_sub (hD : H.IsDomainBetween x y D) :
+    (4 : ℤ) ∣ ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+        (D (H.alphaLeft (H.alphaNext.symm (.inl p))) +
+          D (H.alphaRight (H.alphaNext.symm (.inl p))) + D (H.alphaLeft (.inl p)) +
+            D (H.alphaRight (.inl p))) -
+      2 * ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+        (H.alphaBoundary D (.inl p) + H.betaBoundary D p) := by
+  rw [mul_sum, ← sum_sub_distrib]
+  refine dvd_sum fun p _ => ?_
+  have hc := (isDomainBetween_iff.mp hD).1 p
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply] at hc
+  simp only [alphaBoundary_apply, betaBoundary_apply]
+  exact (H.crossingCompatible p).four_dvd_mul_cornerSum_sub D
+    (H.generatorChain_eq_zero_or_eq_one x p) (H.generatorChain_eq_zero_or_eq_one y p) hc
+
+/-- **Summation by parts along the `α`-curves of a bordered diagram.** For a domain `D` from `x`
+to `y`, the boundary of `∂D ∩ α` is `y - x` at the intersection points and minus the border class
+at the two ends of an arc at its boundary node, so twice the pairing of `y - x` with `∂D ∩ α` is
+`-∑ₚ (y - x)(p) ^ 2` corrected by the squares of the border class at the ends of the arcs. -/
+private theorem IsDomainBetween.two_mul_sum_mul_alphaBoundary [Fintype Arc]
+    (hD : H.IsDomainBetween x y D) :
+    2 * ∑ q, (H.generatorChain y q - H.generatorChain x q) * H.alphaBoundary D (.inl q) =
+      -∑ q, (H.generatorChain y q - H.generatorChain x q) ^ 2 +
+        ∑ a, (H.borderClass D (H.arcEnd (.inl a)) ^ 2 -
+          H.borderClass D (H.arcEnd (.inr a)) ^ 2) := by
+  have hq (q : Point) :
+      H.alphaBoundary D (H.alphaNext.symm (.inl q)) - H.alphaBoundary D (.inl q) =
+        H.generatorChain y q - H.generatorChain x q := by
+    rw [← (isDomainBetween_iff.mp hD).1 q, alphaArcBoundary_apply]
+  have hi (a : Arc) : H.alphaBoundary D (.inr a) = H.borderClass D (H.arcEnd (.inl a)) :=
+    (H.borderClass_arcEnd_inl D a).symm
+  have hj (a : Arc) : H.alphaBoundary D (H.alphaNext.symm (.inr a)) =
+      -H.borderClass D (H.arcEnd (.inr a)) := by
+    rw [borderClass_arcEnd_inr, neg_neg]
+  have h := H.alphaNext.two_mul_sum_comp_symm_sub_mul_self (H.alphaBoundary D)
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at h
+  simp only [hq, hi, hj] at h
+  -- At the boundary node of the arc `a` with ends `i` and `j`, the summand is
+  -- `-(δ(j) + δ(i)) δ(i)` and its square `(δ(j) + δ(i)) ^ 2`.
+  have harc : ∑ a, (H.borderClass D (H.arcEnd (.inl a)) ^ 2 -
+        H.borderClass D (H.arcEnd (.inr a)) ^ 2) +
+      ∑ a, (-H.borderClass D (H.arcEnd (.inr a)) - H.borderClass D (H.arcEnd (.inl a))) ^ 2 +
+      2 * ∑ a, (-H.borderClass D (H.arcEnd (.inr a)) - H.borderClass D (H.arcEnd (.inl a))) *
+        H.borderClass D (H.arcEnd (.inl a)) = 0 := by
+    simp only [mul_sum, ← sum_add_distrib]
+    exact sum_eq_zero fun a _ => by ring
+  linear_combination h - harc
+
+/-- **Summation by parts along the `β`-circles.** For a domain `D` from `x` to `y`, the boundary
+of `∂D ∩ β` is `x - y`, so twice the pairing of `y - x` with `∂D ∩ β` is `∑ₚ (y - x)(p) ^ 2`. -/
+private theorem IsDomainBetween.two_mul_sum_mul_betaBoundary (hD : H.IsDomainBetween x y D) :
+    2 * ∑ q, (H.generatorChain y q - H.generatorChain x q) * H.betaBoundary D q =
+      ∑ q, (H.generatorChain y q - H.generatorChain x q) ^ 2 := by
+  have hq (q : Point) : H.betaBoundary D (H.betaNext.symm q) - H.betaBoundary D q =
+      -(H.generatorChain y q - H.generatorChain x q) := by
+    rw [← betaArcBoundary_apply, (isDomainBetween_iff.mp hD).2]
+    simp
+  have h := H.betaNext.two_mul_sum_comp_symm_sub_mul_self (H.betaBoundary D)
+  simpa only [hq, neg_mul, sum_neg_distrib, neg_sq, mul_neg, neg_inj] using h
+
+/-- For a domain `D` from `x` to `y`, twice the weighted sum of the coefficients of `∂D ∩ α` and
+`∂D ∩ β`, plus twice the multiplicities at the boundary points, is congruent modulo four to the sum
+of the squares of the coefficients of the border class. -/
+private theorem IsDomainBetween.four_dvd_two_mul_sum_add_sum_sub (hD : H.IsDomainBetween x y D) :
+    (4 : ℤ) ∣ 2 * ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+        (H.alphaBoundary D (.inl p) + H.betaBoundary D p) +
+      ∑ i : Fin n, (D (H.borderRegion i.castSucc) + D (H.borderRegion i.succ)) -
+        ∑ i, H.borderClass D i ^ 2 := by
+  have : Finite Arc := .of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
+  have := Fintype.ofFinite Arc
+  have hA := hD.two_mul_sum_mul_alphaBoundary
+  have hB := hD.two_mul_sum_mul_betaBoundary
+  -- `∑ₚ (y - x)(p) ^ 2 ≡ ∑ₚ (y - x)(p) = 0` modulo two, the total of `∂(∂D ∩ β)` being zero.
+  have hsum : ∑ q, (H.generatorChain y q - H.generatorChain x q) = 0 := by
+    have h := H.betaNext.sum_comp_symm_sub_eq_zero (H.betaBoundary D)
+    rw [sum_congr rfl fun q _ => (betaArcBoundary_apply _ _ _).symm.trans
+      (congrFun (isDomainBetween_iff.mp hD).2 q)] at h
+    simp only [Pi.sub_apply, sum_sub_distrib] at h ⊢
+    linarith
+  obtain ⟨s, hs⟩ := (Int.even_sum_sq_iff univ fun p =>
+    H.generatorChain y p - H.generatorChain x p).2 (by simp [hsum])
+  obtain ⟨t, ht⟩ := H.even_sum_arcEnd_inr_sub_sq D
+  -- The corner sums along `α` and along `β`, and the sums over the boundary points split over the
+  -- two ends of the arcs.
+  have hcorner := H.two_mul_sum_alphaSides_add_sum_arcEnd D
+  rw [← H.arcEnd.sum_comp fun i => D (H.borderRegion i.castSucc) + D (H.borderRegion i.succ),
+    ← H.arcEnd.sum_comp fun i => H.borderClass D i ^ 2, Fintype.sum_sum_type, Fintype.sum_sum_type]
+  -- The weighted sum, expanded as for closed diagrams.
+  have e : ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+        (H.alphaBoundary D (.inl p) + H.betaBoundary D p) =
+      ∑ p, (D (H.alphaLeft (.inl p)) + D (H.alphaRight (.inl p))) +
+        ∑ p, (D (H.betaLeft p) + D (H.betaRight p)) -
+          2 * ∑ p, (D (H.alphaRight (.inl p)) + D (H.betaRight p)) -
+        ∑ p, (H.generatorChain y p - H.generatorChain x p) * H.alphaBoundary D (.inl p) +
+        ∑ p, (H.generatorChain y p - H.generatorChain x p) * H.betaBoundary D p -
+          2 * ∑ p, (H.generatorChain x p * H.alphaBoundary D (.inl p) +
+            H.generatorChain y p * H.betaBoundary D p) := by
+    simp only [mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+    refine sum_congr rfl fun p _ => ?_
+    rw [alphaBoundary_apply, betaBoundary_apply]
+    ring
+  simp only [sum_sub_distrib] at ht hA
+  refine ⟨∑ p, (D (H.betaLeft p) + D (H.betaRight p)) -
+      ∑ p, (D (H.alphaRight (.inl p)) + D (H.betaRight p)) -
+      ∑ p, (H.generatorChain x p * H.alphaBoundary D (.inl p) +
+        H.generatorChain y p * H.betaBoundary D p) + s + t, ?_⟩
+  linear_combination 2 * e + hcorner - hA + hB + 2 * hs + 2 * ht
+
+variable [DecidableEq Region] [Fintype Region]
+
+/-- **The grading of a domain lies in `G'(n)`.** For a domain `D` from `x` to `y`, the grading
+`g'(D) = (-e(D) - n_x(D) - n_y(D), ∂^∂ D)` lies in the subgroup `G'(n)` of the grading group of the
+strands algebra: its Maslov component is congruent modulo one to a quarter of the number of
+points at which `∂^∂ D` is odd. In a closed diagram the corresponding statement is the integrality
+of the Maslov index. -/
+theorem IsDomainBetween.domainGrading_mem_gPrime (χ : Region → ℤ) (hD : H.IsDomainBetween x y D) :
+    H.domainGrading χ x y D ∈ StrandGradingGroup.gPrime := by
+  refine StrandGradingGroup.mem_gPrime_iff_sum_sq.2 ⟨?_, by simpa using H.sum_borderClass D⟩
+  obtain ⟨k, hk⟩ := dvd_add hD.four_dvd_sum_sub hD.four_dvd_two_mul_sum_add_sum_sub
+  refine ⟨-∑ r, χ r * D r + k, ?_⟩
+  rw [domainGrading_maslov, domainGrading_boundary, eulerMeasure_eq_sub_sum_pointMeasure,
+    generatorPointMeasure_eq_sum_generatorChain, generatorPointMeasure_eq_sum_generatorChain]
+  have h := congrArg (fun m : ℤ => (m : ℚ) / 4) hk
+  simp only [pointMeasure_apply, borderPointMultiplicity_apply]
+  push_cast [sub_mul, one_mul, sub_div, add_div, sum_sub_distrib, sum_add_distrib, sum_div,
+    mul_div_assoc] at h ⊢
+  simp only [div_div, show (2 : ℚ) * 2 = 4 by norm_num] at ⊢
+  linarith
+
+/-- **The periodic gradings lie in `G'(n)`.** The gradings `P(x)` of the periodic domains at a
+generator `x` form a subgroup of `G'(n)`. -/
+theorem periodicGradings_le_gPrime (χ : Region → ℤ) (x : H.Generator) :
+    H.periodicGradings χ x ≤ StrandGradingGroup.gPrime := by
+  rintro _ ⟨P, rfl⟩
+  exact (isDomainBetween_self_iff.mpr P.toAdd.property).1.domainGrading_mem_gPrime χ
+
+end GPrime
 
 end BorderedHeegaardRegionSystem
 

@@ -20,7 +20,7 @@ import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
 # The period lattice of a point of the upper half-plane

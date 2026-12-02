@@ -12,7 +12,7 @@ public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Restrict
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Discrete
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Canonical section topologies on formal schemes
@@ -385,7 +385,7 @@ theorem preimage_basicOpen (hU : X.IsAffineOpen U) (a : hU.Sections) :
     have hl : l.toHom.appLE U ⊤ hle = (Spf.topSectionsIso hU.Sections).inv :=
       (PresheafedSpace.comp_ofRestrict_appLE (le_refl U)
         (forgetToLocallyRingedSpace.map hU.isoSpf.inv).toHom hle).trans <|
-        (congrArg (· ≫ _) (TopCat.Presheaf.map_eq_id _ _)).trans <|
+        (congrArg (· ≫ _) (Functor.map_eq_id _ _)).trans <|
         (Category.id_comp _).trans (restrictTopSectionsIso_hom_isoSpf_inv_c_app_top hU)
     have hsub : eqToHom (congrArg op heq) = (homOfLE hle).op := Subsingleton.elim _ _
     exact (congrArg (fun i ↦ (Spf hU.Sections).presheaf.map i (l.c.app (op U) a)) hsub).trans <|
@@ -608,7 +608,7 @@ theorem openSectionsTopology_eq_sectionsTopology (X : FormalScheme.{u}) (W : Ope
     (hW : X.IsAffineOpen W) : X.openSectionsTopology W = X.sectionsTopology W hW := by
   refine le_antisymm (iInf_le_of_le W <| iInf_le_of_le hW <| iInf_le_of_le (le_refl W) ?_)
     (le_iInf fun U ↦ le_iInf fun hU ↦ le_iInf fun hUW ↦ ?_)
-  · rw [TopCat.Presheaf.map_eq_id]; exact le_of_eq (induced_id (t := X.sectionsTopology W hW))
+  · rw [Functor.map_eq_id]; exact le_of_eq (induced_id (t := X.sectionsTopology W hW))
   · let _ := X.sectionsTopology W hW; let _ := X.sectionsTopology U hU
     exact continuous_iff_le_induced.mp <|
       (continuous_appLE_sectionsTopology (𝟙 X) hW hU hUW).congr <|
@@ -686,7 +686,7 @@ private theorem basicOpenι_c_app_comp_res (f : A)
     (congrArg LocallyRingedSpace.Hom.toHom (Spf.restrictBasicOpenIso_inv_ofRestrict f))
     hpre' hpre.ge
   have h2 := (PresheafedSpace.comp_ofRestrict_appLE (le_refl U) e.inv.toHom hpre').trans <|
-    (congrArg (· ≫ _) (TopCat.Presheaf.map_eq_id _ _)).trans (Category.id_comp _)
+    (congrArg (· ≫ _) (Functor.map_eq_id _ _)).trans (Category.id_comp _)
   have h3 : ((ofSpf A).toPresheafedSpace.restrictTopSectionsIso U).hom ≫ e.inv.c.app (op ⊤) =
       (chartSectionsIso (ofSpf A) U e).hom ≫ (Spf.topSectionsIso B).inv :=
     (Iso.eq_comp_inv (Spf.topSectionsIso B)).mpr (Category.assoc _ _ _)
@@ -713,13 +713,13 @@ private theorem isInducing_presheaf_map_basicOpen_mul_self (f : A) :
       invFun := (Spf A).presheaf.map (homOfLE hle₂).op
       left_inv s := (ConcreteCategory.comp_apply _ _ s).symm.trans <|
         (ConcreteCategory.congr_hom
-          ((TopCat.Presheaf.map_comp_map_eq (Spf A).presheaf (homOfLE hle₁).op (homOfLE hle₂).op
-            (𝟙 _)).trans (TopCat.Presheaf.map_eq_id _ _)) s).trans
+          ((Functor.map_comp_map_eq (Spf A).presheaf (homOfLE hle₁).op (homOfLE hle₂).op
+            (𝟙 _)).trans (Functor.map_eq_id _ _)) s).trans
         (ConcreteCategory.id_apply s)
       right_inv s := (ConcreteCategory.comp_apply _ _ s).symm.trans <|
         (ConcreteCategory.congr_hom
-          ((TopCat.Presheaf.map_comp_map_eq (Spf A).presheaf (homOfLE hle₂).op (homOfLE hle₁).op
-            (𝟙 _)).trans (TopCat.Presheaf.map_eq_id _ _)) s).trans
+          ((Functor.map_comp_map_eq (Spf A).presheaf (homOfLE hle₂).op (homOfLE hle₁).op
+            (𝟙 _)).trans (Functor.map_eq_id _ _)) s).trans
         (ConcreteCategory.id_apply s)
       continuous_toFun := Spf.quotientSectionsTopology_restrict hIA hle₁
       continuous_invFun := Spf.quotientSectionsTopology_restrict hIA hle₂ }
@@ -762,7 +762,7 @@ private theorem chartSectionsIso_basicOpen_comp_iterateEquiv (f : A) :
         (IsAdicRing.ideal_spec B).1 (algebraMap A B f)).hom)
     (basicOpenι_c_app_comp_res A f hpre).symm
   have h2 := congrArg ((Spf.basicOpenι f).c.app (op (Spf.basicOpen f)) ≫ ·)
-    (TopCat.Presheaf.map_comp_map_eq (Spf B).presheaf (homOfLE hpre.ge).op
+    (Functor.map_comp_map_eq (Spf B).presheaf (homOfLE hpre.ge).op
       (homOfLE (le_top : Spf.basicOpen (algebraMap A B f) ≤ ⊤)).op
       (eqToHom (congrArg op (Spf.basicOpenι_preimage_basicOpen f f))))
   have h3 := (congrArg (· ≫ (Spf.basicOpenSectionsIso (IsAdicRing.ideal_spec B).2.1
@@ -952,7 +952,7 @@ theorem isEmbedding_pi_restrict_openSectionsTopology {ι : Type*} (X : FormalSch
         (@continuous_induced_dom _ _ Φ Pi.topologicalSpace))).congr fun s ↦
       (ConcreteCategory.comp_apply (X.presheaf.map (homOfLE (hV i)).op)
         (X.presheaf.map (homOfLE hUpV).op) s).symm.trans <| ConcreteCategory.congr_hom
-        (TopCat.Presheaf.map_comp_map_eq X.presheaf (homOfLE (hV i)).op (homOfLE hUpV).op
+        (Functor.map_comp_map_eq X.presheaf (homOfLE (hV i)).op (homOfLE hUpV).op
           (homOfLE (hUpV.trans (hV i))).op) s⟩
   rw [forgetToLocallyRingedSpace.map_id]; exact hxUp
 end SpecialCasesAndOpenTopology

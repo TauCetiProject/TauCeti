@@ -55,7 +55,8 @@ along it, so no canonical sample space is imposed on users.
 
 * `TauCeti.Probability.markovChainLaw_map_eval_zero` — the chain starts from `ν`;
   `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero` — started at `a₀`, it is almost surely
-  at `a₀` at time zero.
+  at `a₀` at time zero; `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero_mem_iff` is the
+  same statement read through a measurable set, without measurable singletons.
 * `MeasureTheory.Measure.markovChainLaw_eq_comp` — the path law with initial law `ν` is the path-law
   kernel integrated against `ν`. Consequently the path law is additive in a countable sum of initial
   measures (`MeasureTheory.Measure.markovChainLaw_sum`).
@@ -80,6 +81,8 @@ along it, so no canonical sample space is imposed on users.
   `MeasureTheory.Measure.markovChainLaw_deterministic` — for a deterministic kernel
   `deterministic f hf`, the path law pushes the initial law forward along the orbit map
   `a ↦ (n ↦ f^[n] a)`.
+* `TauCeti.Probability.markovChainLaw_dirac_of_apply_eq_dirac` — started at an absorbing
+  state `a`, that is `κ a = dirac a`, the path law is the point mass at the constant path.
 * `TauCeti.Probability.hasLaw_markovChainLaw_iff` — a process on an arbitrary measure space has
   path law `markovChainLaw ν κ` exactly when it starts from `ν` and its prefix laws satisfy the
   Markov recursion.
@@ -232,6 +235,18 @@ theorem markovChainLaw_dirac_ae_apply_zero [MeasurableSingletonClass α] (a₀ :
     ∀ᵐ x ∂(markovChainLaw (Measure.dirac a₀) κ), x 0 = a₀ :=
   HasLaw.ae_eq_of_dirac
     ⟨(measurable_pi_apply 0).aemeasurable, markovChainLaw_map_eval_zero _ _⟩
+
+/-- Started at `x`, the chain is at time zero in a measurable set `A` exactly when `x ∈ A`, almost
+surely. -/
+theorem markovChainLaw_dirac_ae_apply_zero_mem_iff {A : Set α} (hA : MeasurableSet A) (x : α) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ω 0 ∈ A ↔ x ∈ A := by
+  have hset : MeasurableSet {y : α | y ∈ A ↔ x ∈ A} := by
+    by_cases hx : x ∈ A
+    · simpa only [hx, iff_true, Set.ofPred_mem_eq] using hA
+    · simpa only [hx, iff_false, Set.compl_def] using hA.compl
+  have h : ∀ᵐ y ∂(markovChainLaw (Measure.dirac x) κ).map (fun ω => ω 0), y ∈ A ↔ x ∈ A := by
+    rw [markovChainLaw_map_eval_zero, ae_dirac_iff hset]
+  exact ae_of_ae_map (measurable_pi_apply 0).aemeasurable h
 
 /-- **The Markov property of the chain.** The joint law of the length-`n + 1` prefix
 `(X 0, …, X n)` and of the next state `X (n + 1)` is the prefix law extended by one `κ`-step out of
@@ -514,6 +529,24 @@ theorem markovChainLaw_dirac_deterministic {f : α → α} (hf : Measurable f) (
     have hstep_m : Measurable fun u : Fin (n + 1) → α => (u, f (u (Fin.last n))) := by fun_prop
     rw [hcomap, Measure.compProd_deterministic, Measure.map_dirac' hpair, Measure.map_dirac' hpre,
       Measure.map_dirac' hstep_m, Fin.val_last, Function.iterate_succ_apply']
+
+variable {κ} in
+/-- Started at an absorbing state, the chain stays there: if one step of `κ` keeps the state `a`
+fixed, the path law from `a` is the point mass at the constant path. -/
+@[simp]
+theorem markovChainLaw_dirac_of_apply_eq_dirac {a : α}
+    (ha : κ a = Measure.dirac a) :
+    markovChainLaw (Measure.dirac a) κ = Measure.dirac (fun _ => a) := by
+  symm
+  refine Measure.eq_markovChainLaw (Measure.dirac a) κ
+    (Measure.map_dirac' (measurable_pi_apply 0) _) fun n => ?_
+  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop)]
+  ext s hs
+  rw [Measure.compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
+    Kernel.comap_apply, ha, Measure.dirac_apply' _ (measurable_prodMk_left hs),
+    Measure.dirac_apply' _ hs]
+  -- The constant `1` composed with `Prod.mk` is `1` by definition (`Pi.one_comp`).
+  exact (Set.indicator_comp_right _ (g := 1)).symm
 
 /-- The path-law kernel of `deterministic f hf` is the deterministic kernel sending each starting
 state `a` to its orbit `n ↦ f^[n] a`. -/

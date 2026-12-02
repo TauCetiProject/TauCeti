@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
+import TauCeti.LinearAlgebra.Determinant.DirectSum.Comm
 import TauCeti.LinearAlgebra.Determinant.Segment
 import TauCeti.LinearAlgebra.Determinant.ShortExactProd
 
@@ -54,11 +55,23 @@ The isomorphism does not depend on the stabilizers. Enlarge `S₁` and `S₂` al
 isomorphism for the larger stabilizers which extends `g` along the inclusions of stabilized
 kernels and preserves stabilizer components modulo the smaller stabilizers. Then `g` and `g'`
 give the same gluing isomorphism
-(`ContinuousLinearMap.detLineGluingEquiv_eq_of_kerCoprodMap`). Comparing two stabilizations
-through a common enlargement still needs such a compatible `g'` for the enlargement, which is not
-constructed here. No sign appears: the Koszul sign
+(`ContinuousLinearMap.detLineGluingEquiv_eq_of_kerCoprodMap`). No sign appears: the Koszul sign
 `(-1) ^ (dim S₁ * (dim K₂ + dim S₂))` of the definition changes under the enlargement exactly by
-the sign of moving the new directions of `S₁'` past those of the second piece.
+the sign of moving the new directions of `S₁'` past those of the second piece. The compatible
+`g'` is not constructed in this abstract setting. For the glued operator on a cylinder, where `g`
+is the gluing map of a right inverse `Q`, the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`
+supplies it (`TauCeti.StripSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`).
+
+Gluing in the opposite order is the same up to the exchange of the factors and the sign of
+exchanging the summands of a direct sum. If `D` is stabilized by `j'` on `S₂ × S₁` with
+`j' (s₂, s₁) = j (s₁, s₂)`, and `g' : K₂ × K₁ ≃ K'` agrees with `g` up to the swap and the
+reparametrization of the stabilized kernels of `D`, then gluing `D₂` to `D₁` along `g'` sends
+`t₂ ⊗ t₁` to `(-1) ^ ((dim ker D₁ + dim coker D₁) * (dim ker D₂ + dim coker D₂))` times the image
+of `t₁ ⊗ t₂` under gluing `D₁` to `D₂` along `g`
+(`ContinuousLinearMap.detLineGluingEquiv_comm`). The sign is `(-1) ^ (ind D₁ * ind D₂)` and does
+not depend on the stabilizers, although the Koszul signs of the two gluing isomorphisms do; the
+exchange law of the gathering isomorphism
+(`TauCeti.rTensor_detLineCongr_detLineTensorDualProdEquiv_comm`) accounts for the difference.
 
 ## Main definitions
 
@@ -78,6 +91,8 @@ the sign of moving the new directions of `S₁'` past those of the second piece.
   tautological kernel identification it is the inverse of the normalized direct sum isomorphism.
 * `ContinuousLinearMap.detLineGluingEquiv_eq_of_kerCoprodMap`: enlarging the stabilizers, with a
   compatible kernel isomorphism, does not change it.
+* `ContinuousLinearMap.detLineGluingEquiv_comm`: gluing in the opposite order changes it by the
+  exchange of the factors and the sign `(-1) ^ (ind D₁ * ind D₂)`.
 * `ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`: over `ℝ`, kernel
   isomorphisms joined by a segment of isomorphisms give gluing isomorphisms differing by a
   positive factor.
@@ -468,6 +483,87 @@ theorem detLineGluingEquiv_eq_of_kerCoprodMap (h₁ : Function.Surjective (D₁.
   exact congrArg (· • _) (neg_one_pow_finrank_stabilizerChange h₂ hκ₂ hκ₁' hκ₂')
 
 end ChangeOfStabilizer
+
+section Comm
+
+/-- The parity of `dim K + dim S` for a surjective stabilization `D.coprod ι` with stabilized
+kernel `K` is that of `dim ker D + dim coker D`, since `dim K + dim coker D = dim ker D + dim S`. -/
+private theorem even_finrank_ker_coprod_add_iff {E' S' F' : Type*} [AddCommGroup E']
+    [Module 𝕜 E'] [TopologicalSpace E'] [AddCommGroup S'] [Module 𝕜 S'] [TopologicalSpace S']
+    [AddCommGroup F'] [Module 𝕜 F'] [TopologicalSpace F'] [ContinuousAdd F'] {T : E' →L[𝕜] F'}
+    {ι : S' →L[𝕜] F'} [FiniteDimensional 𝕜 T.ker] [FiniteDimensional 𝕜 S']
+    (h : Function.Surjective (T.coprod ι)) :
+    Even (finrank 𝕜 (T.coprod ι).ker + finrank 𝕜 S') ↔
+      Even (finrank 𝕜 T.ker + finrank 𝕜 (F' ⧸ T.range)) := by
+  have hK := finrank_ker_coprod_add_finrank_range_parameterToCoker T ι
+  rw [LinearMap.range_eq_top.mpr ((parameterToCoker_surjective_iff_coprod_surjective T ι).2 h),
+    finrank_top] at hK
+  rw [Nat.even_iff, Nat.even_iff]
+  omega
+
+/-- The signs of gluing in the two orders: with `kᵢ = dim Kᵢ` and `sᵢ = dim Sᵢ`, the exponents
+`s₂ (k₁ + s₁) + k₁ k₂ + s₁ s₂` and `(k₁ + s₁) (k₂ + s₂) + s₁ (k₂ + s₂)` differ by `2 s₁ k₂`, and
+`kᵢ + sᵢ` has the parity of `nᵢ = dim ker Dᵢ + dim coker Dᵢ`. -/
+private theorem neg_one_pow_glue_comm {k₁ k₂ s₁ s₂ n₁ n₂ : ℕ} (e₁ : Even (k₁ + s₁) ↔ Even n₁)
+    (e₂ : Even (k₂ + s₂) ↔ Even n₂) :
+    (-1 : 𝕜) ^ (s₂ * (k₁ + s₁)) * (-1) ^ (k₁ * k₂ + s₁ * s₂) =
+      (-1) ^ (n₁ * n₂) * (-1) ^ (s₁ * (k₂ + s₂)) := by
+  rw [← pow_add, ← pow_add]
+  refine neg_one_pow_congr ?_
+  simp only [Nat.even_add, Nat.even_mul] at e₁ e₂ ⊢
+  tauto
+
+/-- **Commutativity of the gluing isomorphism.** Glue `D₁` to `D₂` along `g : K₁ × K₂ ≃ K`, with
+`D` stabilized by `j` on `S₁ × S₂`, or glue `D₂` to `D₁` along `g' : K₂ × K₁ ≃ K'`, with `D`
+stabilized by `j'` on `S₂ × S₁`. If the stabilizers agree up to the swap,
+`j' (s₂, s₁) = j (s₁, s₂)`, and the kernel isomorphisms are compatible, `g' (k₂, k₁)` being the
+reparametrization (`ContinuousLinearMap.kerCoprodMap`) of `g (k₁, k₂)`, then the two isomorphisms
+`det D₁ ⊗ det D₂ ≃ det D` and `det D₂ ⊗ det D₁ ≃ det D` differ by the exchange of the factors and
+the sign `(-1) ^ (ind D₁ * ind D₂)`, written as
+`(-1) ^ ((dim ker D₁ + dim coker D₁) * (dim ker D₂ + dim coker D₂))`. This is the sign of
+exchanging the summands of a direct sum
+(`LinearMap.detLineProdMapEquiv_detLineCongr_prodComm`); it does not depend on the stabilizers. -/
+theorem detLineGluingEquiv_comm {j' : S₂ × S₁ →L[𝕜] F}
+    (h₁ : Function.Surjective (D₁.coprod ι₁)) (h₂ : Function.Surjective (D₂.coprod ι₂))
+    (h : Function.Surjective (D.coprod j))
+    (hj : ∀ l, j' ((LinearEquiv.prodComm 𝕜 S₁ S₂).toLinearMap l) = j l)
+    (g : ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) ≃ₗ[𝕜] (D.coprod j).ker)
+    (g' : ((D₂.coprod ι₂).ker × (D₁.coprod ι₁).ker) ≃ₗ[𝕜] (D.coprod j').ker)
+    (hg : ∀ k₁ k₂, g' (k₂, k₁) = kerCoprodMap D hj (g (k₁, k₂)))
+    (t₁ : (D₁ : E₁ →ₗ[𝕜] F₁).detLine) (t₂ : (D₂ : E₂ →ₗ[𝕜] F₂).detLine) :
+    detLineGluingEquiv h₂ h₁ (surjective_coprod_of_comp hj h) g' (t₂ ⊗ₜ t₁) =
+      (-1 : 𝕜) ^ ((finrank 𝕜 D₁.ker + finrank 𝕜 (F₁ ⧸ D₁.range)) *
+          (finrank 𝕜 D₂.ker + finrank 𝕜 (F₂ ⧸ D₂.range))) •
+        detLineGluingEquiv h₁ h₂ h g (t₁ ⊗ₜ t₂) := by
+  have : FiniteDimensional 𝕜 (D.coprod j).ker := g.finiteDimensional
+  have := finiteDimensional_ker_of_finiteDimensional_ker_coprod D j
+  have h' := surjective_coprod_of_comp hj h
+  -- The reparametrization `ContinuousLinearMap.kerCoprodMap` of the stabilized kernels of `D`, as
+  -- an isomorphism: through `g` and `g'` it is the swap of `K₁ × K₂`.
+  let eS : (D.coprod j).ker ≃ₗ[𝕜] (D.coprod j').ker :=
+    g.symm ≪≫ₗ LinearEquiv.prodComm 𝕜 _ _ ≪≫ₗ g'
+  have heS (v : (D.coprod j).ker) : eS v = kerCoprodMap D hj v := by
+    obtain ⟨⟨k₁, k₂⟩, rfl⟩ := g.surjective v
+    simp [eS, hg]
+  obtain ⟨x₁, rfl⟩ := (detLineStabilizationEquiv D₁ ι₁ h₁).surjective t₁
+  obtain ⟨x₂, rfl⟩ := (detLineStabilizationEquiv D₂ ι₂ h₂).surjective t₂
+  -- Through `eS` and the swap of `S₁ × S₂`, the stabilization isomorphisms of `D` for `j'` and
+  -- for `j` agree, so both sides are signed multiples of the same element of `det D`.
+  have hst := detLineStabilizationEquiv_congrKerCoker (LinearEquiv.refl 𝕜 _) eS
+    (LinearEquiv.refl 𝕜 _) (eΛ := LinearEquiv.prodComm 𝕜 S₁ S₂)
+    (fun u ↦ Subtype.ext (by simp [heS])) (fun y ↦ by simp [heS])
+    (fun l ↦ by simp [parameterToCoker_apply, ← hj]) h h'
+  rw [detLineGluingEquiv_detLineStabilizationEquiv_tmul h₂ h₁ h' g',
+    detLineGluingEquiv_detLineStabilizationEquiv_tmul h₁ h₂ h g,
+    TauCeti.rTensor_detLineCongr_detLineTensorDualProdEquiv_comm g g' eS
+      (fun k₁ k₂ ↦ (hg k₁ k₂).trans (heS _).symm),
+    map_smul, hst, LinearMap.detLineCongrKerCoker_refl, LinearEquiv.refl_apply, smul_smul,
+    smul_smul]
+  congr 1
+  exact neg_one_pow_glue_comm (even_finrank_ker_coprod_add_iff h₁)
+    (even_finrank_ker_coprod_add_iff h₂)
+
+end Comm
 
 end Gluing
 

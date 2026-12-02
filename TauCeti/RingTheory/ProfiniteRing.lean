@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pi.Units
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Algebra.Divisibility.Prod
+import TauCeti.Algebra.Ring.Divisibility
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 
 /-!
@@ -47,6 +51,13 @@ The main results are:
   `M ≠ 0`, are neighbourhoods of `0` and have intersection `0` is profinite. Finite rings and the
   `p`-adic integers `ℤ_[p]` are profinite, the latter in
   `TauCeti.NumberTheory.Padics.PadicIntegers`.
+* `TauCeti.IsProfiniteRing.of_retract`: being profinite depends only on the additive group, and
+  passes to additive retracts. Hence finite products of profinite rings are profinite
+  (`TauCeti.IsProfiniteRing.pi`), and so is every commutative ring that is a finite free module
+  over a profinite ring (`TauCeti.IsProfiniteRing.of_free_of_finite`), such as
+  `R[X] ⧸ (f)` for a monic `f`.
+* `TauCeti.isProfiniteRing_eqLocus`: the subring fixed by an endomorphism `σ` of finite order is
+  profinite when some element has trace `1` under the powers of `σ`.
 
 ## References
 
@@ -57,6 +68,10 @@ The main results are:
   `ultralimRingHom` from the product of the quotients `R ⧸ N! R` follow that formalization's
   reduction to finite quotients, `New.IsProfiniteRing.exists_algHom_semiconj` in
   `grh/src/Lib/GaloisRep/Hilbert90/TameActions.lean`.
+* `TauCeti.IsProfiniteRing.of_retract`, `TauCeti.IsProfiniteRing.of_addEquiv` with
+  `TauCeti.IsProfiniteRing.pi`, and `TauCeti.isProfiniteRing_eqLocus` follow
+  `New.IsProfiniteRing.of_retract`, `New.IsProfiniteRing.of_addEquiv_pi` and
+  `New.IsProfiniteRing.eqLocus` in the same file `TameActions.lean` of that formalization.
 -/
 
 public section
@@ -324,6 +339,54 @@ instance of_finite [Finite R] : IsProfiniteRing R := by
     have h_card : ((Fintype.card R : ℕ) : R) = 0 := by simp
     simpa [h_card] using hz (Fintype.card R) Fintype.card_ne_zero
 
+/-- An additive retract of a profinite ring is profinite: if `i : S →+ R` and `r : R →+ S` satisfy
+`r (i x) = x`, then `S` is profinite whenever `R` is. -/
+theorem of_retract [IsProfiniteRing R] (i : S →+ R) (r : R →+ S) (hri : ∀ x, r (i x) = x) :
+    IsProfiniteRing S := by
+  refine isProfiniteRing_iff.mpr ⟨fun x ↦ ⟨r (ultralim (i ∘ x)), fun M hM ↦ ?_⟩, fun z hz ↦ ?_⟩
+  · filter_upwards [dvd_sub_ultralim (i ∘ x) hM] with N hN
+    simpa [hri] using r.natCast_dvd_map hN
+  · rw [← hri z, eq_zero_of_forall_dvd fun M hM ↦ i.natCast_dvd_map (hz M hM), map_zero]
+
+/-- A commutative ring additively isomorphic to a profinite ring is profinite. -/
+theorem of_addEquiv [IsProfiniteRing R] (e : S ≃+ R) : IsProfiniteRing S :=
+  of_retract e.toAddMonoidHom e.symm.toAddMonoidHom e.symm_apply_apply
+
+/-- A finite product of profinite rings is profinite, with ultralimits taken componentwise. -/
+instance pi {ι : Type*} [Finite ι] {R : ι → Type*} [∀ i, CommRing (R i)]
+    [∀ i, IsProfiniteRing (R i)] : IsProfiniteRing (∀ i, R i) := by
+  refine isProfiniteRing_iff.mpr
+    ⟨fun x ↦ ⟨fun i ↦ ultralim fun N ↦ x N i, fun M hM ↦ ?_⟩, fun z hz ↦ funext fun i ↦ ?_⟩
+  · filter_upwards [eventually_all.mpr fun i ↦ dvd_sub_ultralim (fun N ↦ x N i) hM] with N hN
+    exact pi_dvd_iff.mpr fun i ↦ by simpa using hN i
+  · exact eq_zero_of_forall_dvd fun M hM ↦ by simpa using map_dvd (Pi.evalRingHom R i) (hz M hM)
+
+variable (R) in
+/-- A commutative ring that is a finite free module over a profinite ring is profinite. -/
+theorem of_free_of_finite [IsProfiniteRing R] [Module R S] [Module.Free R S] [Module.Finite R S] :
+    IsProfiniteRing S :=
+  of_addEquiv (Module.Free.chooseBasis R S).equivFun.toAddEquiv
+
 end IsProfiniteRing
+
+/-- The subring of a profinite ring fixed by a ring endomorphism `σ` with `σ ^ p = 1` is profinite,
+provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `x ↦ ∑ i < p, σ ^ i (e * x)` is an
+additive retraction onto the fixed subring. -/
+theorem isProfiniteRing_eqLocus [IsProfiniteRing R] {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
+    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) : IsProfiniteRing (σ.eqLocus (RingHom.id R)) := by
+  have h_fixed (x : R) : σ (∑ i ∈ Finset.range p, (σ ^ i) (e * x)) =
+      ∑ i ∈ Finset.range p, (σ ^ i) (e * x) :=
+    Finset.map_sum_range_eq_self_of_periodic (σ : R →+ R) (fun i ↦ (σ ^ i) (e * x))
+      (by rw [hσ, pow_zero]) fun i ↦ by simp [pow_succ']
+  let r : R →+ σ.eqLocus (RingHom.id R) :=
+    { toFun x := ⟨∑ i ∈ Finset.range p, (σ ^ i) (e * x), h_fixed x⟩
+      map_zero' := by simp
+      map_add' x y := Subtype.ext (by simp [mul_add, Finset.sum_add_distrib]) }
+  refine IsProfiniteRing.of_retract (σ.eqLocus (RingHom.id R)).subtype.toAddMonoidHom r
+    fun x ↦ Subtype.ext ?_
+  -- on a fixed `x` the retraction multiplies `x` by the trace of `e`
+  have hx (i : ℕ) : σ^[i] (x : R) = x := Function.iterate_fixed x.property i
+  have he' : ∑ i ∈ Finset.range p, σ^[i] e = 1 := by simpa using he
+  simp [r, hx, ← Finset.sum_mul, he']
 
 end TauCeti

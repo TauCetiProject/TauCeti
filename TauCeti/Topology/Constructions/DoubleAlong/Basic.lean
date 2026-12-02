@@ -173,10 +173,29 @@ theorem inl_eq_inr_iff {x y : X} : inl A x = inr A y ↔ x = y ∧ x ∈ A := by
   · rintro ⟨rfl, hx⟩
     exact ⟨⟨x, hx⟩, rfl, rfl⟩
 
+/-- The two sheet inclusions agree on the glued subset, as continuous maps out of it. -/
+theorem inl_comp_subtypeVal :
+    (inl A).comp (ContinuousMap.subtypeVal A) = (inr A).comp (ContinuousMap.subtypeVal A) :=
+  ContinuousMap.ext fun x ↦ (inl_eq_inr_iff A).2 ⟨rfl, x.property⟩
+
 @[simp]
 theorem inr_eq_inl_iff {x y : X} : inr A x = inl A y ↔ x = y ∧ x ∈ A := by
   rw [eq_comm, inl_eq_inr_iff]
   constructor <;> rintro ⟨rfl, hx⟩ <;> exact ⟨rfl, hx⟩
+
+/-- The two sheets cover the double. -/
+theorem range_inl_union_range_inr : range (inl A) ∪ range (inr A) = univ :=
+  eq_univ_of_forall fun z ↦ induction_on A z (fun x ↦ Or.inl (mem_range_self x))
+    (fun x ↦ Or.inr (mem_range_self x))
+
+/-- The two sheets meet exactly in the image of the glued subset. -/
+theorem range_inl_inter_range_inr : range (inl A) ∩ range (inr A) = inl A '' A := by
+  ext z
+  constructor
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    exact ⟨x, ((inl_eq_inr_iff A).1 hy.symm).2, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨mem_range_self x, x, ((inl_eq_inr_iff A).2 ⟨rfl, hx⟩).symm⟩
 
 /-- The sheet-exchanging involution of the double. -/
 noncomputable def swap : DoubleAlong A ≃ₜ DoubleAlong A where

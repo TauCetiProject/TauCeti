@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.BoundaryFundamentalClass
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.CollaredTop
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Dense
@@ -18,7 +18,14 @@ The local homology of a manifold is computed by singular chains, while relative 
 fundamental chains of compactified trajectory spaces are cubical. This file reads facts about
 generators and local classes of local singular homology, and the injectivity of top homology into
 homology relative to a collared boundary, through the comparison isomorphisms between relative
-cubical and relative singular homology (`TopPair.singularCubicalHomologyIso`).
+cubical and relative singular homology (`TopPair.singularCubicalHomologyIso`). The same
+comparison carries the relative fundamental class `[X, ∂X]` of an oriented manifold with collared
+boundary to integral relative cubical homology, where fundamental chains live.
+
+## Main definitions
+
+* `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`: the relative fundamental class
+  `[X, ∂X]` of an oriented manifold with collared boundary, in integral relative cubical homology.
 
 ## Main results
 
@@ -285,5 +292,38 @@ theorem injective_homologyMap_cokernel_π_of_isCollared {X : TopCat.{u}} [T2Spac
   exact (ConcreteCategory.congr_hom e a).symm.trans
     ((congrArg (TopPair.singularCubicalHomologyIso k _ n).inv.hom hab).trans
       (ConcreteCategory.congr_hom e b))
+
+namespace HomologicalOrientation
+
+variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
+  {f : N → X} [TopologicalSpace M] [T2Space X] [CompactSpace X] [T2Space M] {F : Type}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F M] {n : ℕ}
+  (o : HomologicalOrientation M F n) (hn : finrank ℝ F = n) (hι : IsOpenEmbedding ι)
+  (hιf : range ι = (range f)ᶜ) (hf : IsCollared f)
+
+/-- **The relative fundamental class in relative cubical homology.** The relative fundamental class
+`[X, ∂X]` of `TauCeti.HomologicalOrientation.fundamentalClassRel`, read with coefficients `ℤ` and
+carried to the normalized cubical homology `Hₙ(X, ∂X; ℤ)` by the cubical–singular comparison. -/
+def cubicalFundamentalClassRel :
+    ((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalChainComplex ℤ).homology n :=
+  (TopPair.singularCubicalHomologyIso ℤ _ n).hom
+    ((TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf))
+
+/-- Read in singular homology through the cubical–singular comparison, the cubical relative
+fundamental class is the relative fundamental class with coefficients `ℤ`. -/
+theorem singularCubicalHomologyIso_inv_cubicalFundamentalClassRel :
+    (TopPair.singularCubicalHomologyIso ℤ _ n).inv.hom
+        (o.cubicalFundamentalClassRel hn hι hιf hf) =
+      (TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf) := by
+  rw [cubicalFundamentalClassRel, Iso.hom_inv_id_apply]
+
+/-- Reversing the orientation negates the cubical relative fundamental class. -/
+@[simp]
+theorem cubicalFundamentalClassRel_neg :
+    (-o).cubicalFundamentalClassRel hn hι hιf hf = -o.cubicalFundamentalClassRel hn hι hιf hf := by
+  rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel, fundamentalClassRel_neg, map_neg,
+    map_neg]
+
+end HomologicalOrientation
 
 end TauCeti

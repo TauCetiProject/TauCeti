@@ -186,6 +186,17 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
+/-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
+square-integrable functions is bounded by the product of their `L²` norms. -/
+theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, ‖f x‖ * ‖g x‖ ∂μ ≤ lpNorm f 2 μ * lpNorm g 2 μ := by
+  have h := Lp.integral_norm_mul_norm_le (hf.toLp f) (hg.toLp g)
+  rw [Lp.norm_toLp, Lp.norm_toLp, toReal_eLpNorm, toReal_eLpNorm] at h
+  refine le_of_eq_of_le (integral_congr_ae ?_) h
+  filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hfx hgx
+  rw [hfx, hgx]
+
 /-- **The `L²` Minkowski triangle inequality** in square-root-of-integral form. -/
 theorem MemLp.sqrt_integral_norm_add_sq_le {f g : α → F}
     (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :

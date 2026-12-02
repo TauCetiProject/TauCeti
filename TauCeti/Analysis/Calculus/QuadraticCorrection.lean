@@ -70,6 +70,16 @@ itself is `TauCeti.norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le`, so every
 `TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic` applies to `f`. This is the Newton
 step of a gluing construction, with the approximate solution translated to the origin.
 
+The zeros outside the range of `Q` are described by their kernel components `x - Q (f' 0 x)`,
+which lie in the kernel of `f' 0`. Two zeros of norm at most `r ≤ δ` satisfy
+`(1 - C L r) ‖x - y‖ ≤ ‖(x - Q (f' 0 x)) - (y - Q (f' 0 y))‖`
+(`TauCeti.one_sub_mul_norm_sub_le_norm_sub_sub_of_apply_eq_zero`), and when `E` is complete every
+`k` in the kernel with `‖k‖ ≤ κ` is the kernel component of a zero `x` with `‖x - k‖ ≤ ρ`, as soon
+as `κ + ρ ≤ δ`, `2 C L (κ + ρ) ≤ 1` and `2 C ‖f 0‖ + C L κ² ≤ ρ`
+(`TauCeti.exists_norm_sub_le_apply_eq_zero_and_sub_apply_eq`). So the zeros near `0` form a
+Lipschitz graph over a ball in the kernel of `f' 0`: every zero near an approximate zero is
+reached by the construction once its kernel component is prescribed.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
@@ -284,6 +294,47 @@ theorem eq_of_apply_eq_zero_of_norm_hasFDerivWithin_sub_le
   TauCeti.eq_of_add_add_eq_zero (D := f' 0) (N := fun x ↦ f x - f 0 - f' 0 x) hDQ hQ
     (norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le hf hf') hrδ hr hx hy hxQ
     (add_add_sub_sub_eq_zero_iff.2 hxf) hyQ (add_add_sub_sub_eq_zero_iff.2 hyf)
+
+/-- **Zeros of a map are determined by their kernel components.** Let `f` have derivative `f' w`
+within the closed ball of radius `δ` around `0` at every point `w` of the ball, Lipschitz at `0`:
+`‖f' w - f' 0‖ ≤ L ‖w‖`, and let `Q` be additive with `‖Q y‖ ≤ C ‖y‖`. Two zeros `x` and `y` of
+`f` of norm at most `r ≤ δ` satisfy `(1 - C L r) ‖x - y‖ ≤ ‖(x - Q (f' 0 x)) - (y - Q (f' 0 y))‖`.
+When `Q` is a right inverse of `f' 0`, the kernel components `x - Q (f' 0 x)` lie in the kernel of
+`f' 0`, and for `C L r < 1` a zero of norm at most `r` is determined by its kernel component. -/
+theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_apply_eq_zero
+    (hf : ∀ w ∈ closedBall (0 : E) δ, HasFDerivWithinAt f (f' w) (closedBall 0 δ) w)
+    (hf' : ∀ w ∈ closedBall (0 : E) δ, ‖f' w - f' 0‖ ≤ L * ‖w‖)
+    (hQ : ∀ y, ‖Q y‖ ≤ C * ‖y‖) {r : ℝ} (hrδ : r ≤ δ) {x y : E} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
+    (hxf : f x = 0) (hyf : f y = 0) :
+    (1 - C * L * r) * ‖x - y‖ ≤ ‖(x - Q (f' 0 x)) - (y - Q (f' 0 y))‖ := by
+  refine le_trans ?_ (one_sub_mul_norm_sub_le_norm_sub_sub_of_add_add_eq_zero (D := f' 0)
+    (N := fun x ↦ f x - f 0 - f' 0 x) hQ (norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le hf hf')
+    (mem_closedBall_zero_iff.2 (hx.trans hrδ)) (mem_closedBall_zero_iff.2 (hy.trans hrδ))
+    (add_add_sub_sub_eq_zero_iff.2 hxf) (add_add_sub_sub_eq_zero_iff.2 hyf))
+  -- The weight `1 - C L (‖x‖ + ‖y‖) / 2` is at least `1 - C L r`.
+  have hxy : (L : ℝ) / 2 * (‖x‖ + ‖y‖) ≤ L * r := by
+    have := mul_le_mul_of_nonneg_left (add_le_add hx hy) (L.coe_nonneg)
+    linarith
+  have hC := mul_le_mul_of_nonneg_left hxy C.coe_nonneg
+  exact mul_le_mul_of_nonneg_right (by nlinarith) (norm_nonneg _)
+
+/-- **A zero of a map with a prescribed kernel component.** Let `E` be complete, let `f` have
+derivative `f' w` within the closed ball of radius `δ` around `0` at every point `w` of the ball,
+Lipschitz at `0`: `‖f' w - f' 0‖ ≤ L ‖w‖`, and let `Q` be a right inverse of `f' 0` with
+`‖Q y‖ ≤ C ‖y‖`. Let `k` lie in the kernel of `f' 0` with `‖k‖ ≤ κ`. If `κ + ρ ≤ δ`,
+`2 C L (κ + ρ) ≤ 1` and `2 C ‖f 0‖ + C L κ² ≤ ρ`, then `f` has a zero `x` with `‖x - k‖ ≤ ρ`
+whose kernel component `x - Q (f' 0 x)` is `k`. -/
+theorem exists_norm_sub_le_apply_eq_zero_and_sub_apply_eq [CompleteSpace E]
+    (hf : ∀ w ∈ closedBall (0 : E) δ, HasFDerivWithinAt f (f' w) (closedBall 0 δ) w)
+    (hf' : ∀ w ∈ closedBall (0 : E) δ, ‖f' w - f' 0‖ ≤ L * ‖w‖) (hDQ : ∀ y, f' 0 (Q y) = y)
+    (hQ : ∀ y, ‖Q y‖ ≤ C * ‖y‖) {k : E} (hk : f' 0 k = 0) {κ ρ : ℝ} (hkκ : ‖k‖ ≤ κ)
+    (hδ : κ + ρ ≤ δ) (hκρ : 2 * C * L * (κ + ρ) ≤ 1) (hρ : 2 * C * ‖f 0‖ + C * L * κ ^ 2 ≤ ρ) :
+    ∃ x, ‖x - k‖ ≤ ρ ∧ f x = 0 ∧ x - Q (f' 0 x) = k := by
+  obtain ⟨x, hx, hxe, hxk⟩ := exists_norm_sub_le_add_add_eq_zero_and_sub_apply_eq (D := f' 0)
+    (N := fun x ↦ f x - f 0 - f' 0 x) hDQ hQ
+    (norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le hf hf') (by simp) (map_add _) hk hkκ hδ
+    hκρ hρ
+  exact ⟨x, hx, add_add_sub_sub_eq_zero_iff.1 hxe, hxk⟩
 
 end Map
 

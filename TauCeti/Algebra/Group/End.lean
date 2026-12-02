@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.Subgroup.Defs
 import Mathlib.Algebra.Group.AddChar
 
 /-!
@@ -36,6 +37,7 @@ for that shape once, so that each Chevalley carrier only supplies its two iterat
 
 * `MonoidHom.subtypePerm`: the restriction of a permutation representation to an invariant
   subset.
+* `MonoidHom.restrictMulAut`: restriction of a group action to a stable subgroup.
 
 ## Main results
 
@@ -135,6 +137,38 @@ theorem subtypePerm_apply (ρ : Γ →* Perm α) (p : α → Prop) (h : ∀ g x,
 
 theorem subtypePerm_apply_coe (ρ : Γ →* Perm α) (p : α → Prop) (h : ∀ g x, p (ρ g x) ↔ p x)
     (g : Γ) (x : {x // p x}) : (ρ.subtypePerm p h g x : α) = ρ g x :=
+  (rfl)
+
+variable {N Q : Type*} [Group N] [Group Q]
+
+/-- Restrict a group action `φ : Q →* MulAut N` to a `φ`-stable subgroup `H ≤ N`. -/
+def restrictMulAut (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) : Q →* MulAut H where
+  toFun q :=
+    { toFun x := ⟨φ q x, hH q x.property⟩
+      invFun x := ⟨(φ q)⁻¹ x, by
+        have hinv : (φ q)⁻¹ x = φ q⁻¹ x := by simp
+        rw [hinv]
+        exact hH q⁻¹ x.property⟩
+      left_inv x := Subtype.ext ((φ q).symm_apply_apply x)
+      right_inv x := Subtype.ext ((φ q).apply_symm_apply x)
+      map_mul' x y := Subtype.ext ((φ q).map_mul x y) }
+  map_one' := by ext x; exact congrArg (· x.val) (map_one φ)
+  map_mul' q₁ q₂ := by ext x; simp
+
+/-- Evaluating `MonoidHom.restrictMulAut` agrees with `φ` on the underlying group `N`. -/
+@[simp]
+theorem restrictMulAut_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
+    (φ.restrictMulAut H hH q x : N) = φ q x :=
+  (rfl)
+
+/-- Evaluating the inverse of `MonoidHom.restrictMulAut` agrees with `(φ q).symm` on the
+underlying group `N`. -/
+@[simp]
+theorem restrictMulAut_symm_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
+    ((φ.restrictMulAut H hH q).symm x : N) = (φ q).symm x :=
   (rfl)
 
 end MonoidHom

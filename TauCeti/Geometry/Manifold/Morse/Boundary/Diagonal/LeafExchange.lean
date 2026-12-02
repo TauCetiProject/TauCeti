@@ -57,6 +57,7 @@ Morse boundaries lower the index by one.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `morseYSlice_swap`: the Y-slices of the exchanged data form the exchanged slice family.
 * `morseYComparison_swap`: exchanging the leaves exchanges the factors of the comparison map.
 * `morseYSign_swap`, `signedMorseYCount_swap`, `signedMorseDiagonalCoeff_swap`: the Koszul sign of
   the exchange.
@@ -138,6 +139,15 @@ theorem morseCupProduct_swap (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ ZMod 
 end ModTwo
 
 namespace IsAdaptedPseudoGradient
+
+/-- **Exchanging the leaves of the Y-slices, as slice families.** The Y-slices of
+`(X₀; X₂, X₁)` are those of `(X₀; X₁, X₂)` with the two leaf arguments exchanged: this is the
+exchanged slice family to which `TauCeti.morseDiagonalCoeff_swap`, `TauCeti.morseDiagonalMap_swap`
+and `TauCeti.morseCupProduct_swap` apply. -/
+theorem morseYSlice_swap (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂) :
+    (fun p r q ↦ hX₀.morseYSlice hX₁ hX₂ p q r) = hX₀.morseYSlice hX₂ hX₁ :=
+  funext₃ fun p r q ↦ (morseYSlice_comm hX₀ hX₁ hX₂ p q r).symm
 
 /-! ### The sign of an exchanged vertex -/
 

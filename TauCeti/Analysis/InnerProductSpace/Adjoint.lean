@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -61,7 +62,8 @@ Compression is its inverse on this corner, and extension preserves composition a
 
 * `ContinuousLinearMap.compression A X`: the compression `X† A X` of `A` along `X`.
 * `LinearIsometry.cornerEmbedding`: extension by zero `T ↦ e T e†`, an isometric embedding
-  of operator spaces along an isometric inclusion.
+  of operator spaces along an isometric inclusion; `LinearIsometry.cornerNonUnitalStarAlgHom` is
+  the same map bundled as a non-unital star homomorphism.
 * `ContinuousLinearEquiv.adjointEquiv`: the adjoint as a continuous linear equivalence, with the
   same operator norm (`ContinuousLinearEquiv.norm_adjointEquiv`), bounded below by `‖A⁻¹‖⁻¹`
   (`ContinuousLinearEquiv.norm_le_norm_symm_mul_norm_adjointEquiv`).
@@ -82,7 +84,9 @@ The adjoint commutes with real scalars whenever these act on operators through `
 (`ContinuousLinearMap.starModule_real`).
 A continuous endomorphism of a real Hilbert space lies in the Lie algebra
 `so(V) = skewAdjointLieSubalgebra (innerₗ V)` exactly when it is skew-adjoint, `A† = -A`
-(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`).
+(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`); in finite dimension this
+coercion is a Lie algebra isomorphism from the skew-adjoint elements of `V →L[ℝ] V` onto `so(V)`
+(`ContinuousLinearMap.skewAdjointLieSubalgebraInnerₗEquiv`).
 
 ## Further results
 
@@ -97,14 +101,17 @@ Two families of adjoints of linear maps between finite-dimensional inner product
 
 Finally, a pointwise bound `‖C x‖ ≤ c * ‖x‖` passes to the adjoint
 (`LinearMap.norm_adjoint_apply_le`). This is the operator-norm bound `‖C†‖ ≤ ‖C‖` in pointwise
-form for algebraic linear maps, deduced from Mathlib's isometry `ContinuousLinearMap.adjoint`.
+form for algebraic linear maps, deduced from Mathlib's isometry `ContinuousLinearMap.adjoint`;
+for bounded operators, an extended operator-norm bound `‖T‖ₑ ≤ M` gives `‖T† v‖ ≤ M * ‖v‖`
+(`ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le`).
 Similarly, if `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, then `‖M‖ ≤ λ⁻¹ ‖e† ∘ M ∘ e‖`
 (`ContinuousLinearEquiv.norm_le_inv_mul_norm_adjoint_comp_comp`).
 If a linear map vanishes on `Tᗮ`, its adjoint takes values in `T`
 (`LinearMap.adjoint_apply_mem_of_forall_mem_orthogonal`). The determinant of the adjoint of an
 endomorphism is the conjugate of its determinant (`LinearMap.det_adjoint`), and likewise for
-the adjoint equivalence (`ContinuousLinearEquiv.det_adjointEquiv`), so the determinants
-of an invertible real operator and of the adjoint of its inverse multiply to `1`
+continuous endomorphisms (`ContinuousLinearMap.det_adjoint`) and for the adjoint equivalence
+(`ContinuousLinearEquiv.det_adjointEquiv`), so the determinants of an invertible real operator
+and of the adjoint of its inverse multiply to `1`
 (`ContinuousLinearMap.det_mul_det_adjoint_ringInverse`). For a surjective
 linear map, the orthogonal complement of its kernel has the dimension of the codomain
 (`LinearMap.finrank_orthogonal_ker_of_surjective`).
@@ -382,6 +389,13 @@ theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [Norm
         mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
     _ = ‖P‖ * ‖T‖ * ‖Q‖ := by rw [adjoint.norm_map]; ring
 
+/-- An extended operator-norm bound `‖T‖ₑ ≤ M` bounds the adjoint pointwise:
+`‖T† v‖ ≤ M * ‖v‖`. -/
+theorem norm_adjoint_apply_le_of_enorm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}
+    {M : NNReal} (hT : ‖T‖ₑ ≤ M) (v : F) : ‖(T†) v‖ ≤ M * ‖v‖ := by
+  rw [← adjoint.eNorm_map, eNorm_le_coe] at hT
+  exact (T†).le_of_opNorm_le (by exact_mod_cast hT) v
+
 section SkewAdjointLieSubalgebra
 
 /-- A continuous endomorphism of a real Hilbert space lies in `so(V)`, the Lie algebra of
@@ -400,6 +414,40 @@ theorem coe_mem_skewAdjointLieSubalgebra_innerₗ_iff {V : Type*}
   · have h' : inner ℝ (A x) y = -inner ℝ x (A y) := by simpa using h x y
     linarith
   · simp [← h x y]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The skew-adjoint operators are `so(V)`.** For a finite-dimensional real inner product space
+`V`, the coercion of the skew-adjoint elements `A† = -A` of the star algebra `V →L[ℝ] V` to
+`Module.End ℝ V` is a Lie algebra isomorphism onto `so(V) = skewAdjointLieSubalgebra (innerₗ V)`,
+both with the commutator bracket. -/
+noncomputable def skewAdjointLieSubalgebraInnerₗEquiv :
+    TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V) ≃ₗ⁅ℝ⁆ skewAdjointLieSubalgebra (innerₗ V) where
+  toFun A := ⟨((A : V →L[ℝ] V) : Module.End ℝ V),
+    coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.2
+      (TauCeti.skewAdjoint.mem_lieSubalgebra.1 A.property)⟩
+  map_add' A B := Subtype.ext (by simp)
+  map_smul' c A := Subtype.ext (by simp)
+  map_lie' {A B} := Subtype.ext (by simp [Ring.lie_def])
+  -- In finite dimension every endomorphism is continuous.
+  invFun A := ⟨LinearMap.toContinuousLinearMap (A : Module.End ℝ V),
+    TauCeti.skewAdjoint.mem_lieSubalgebra.2 <|
+      coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.1 (by simp)⟩
+  left_inv A := Subtype.ext (by ext; simp)
+  right_inv A := Subtype.ext (by simp)
+
+variable {V}
+
+/-- The element of `so(V)` attached to a skew-adjoint operator `A` is `A` itself, as an
+endomorphism. -/
+@[simp]
+theorem coe_skewAdjointLieSubalgebraInnerₗEquiv_apply
+    (A : TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V)) :
+    (skewAdjointLieSubalgebraInnerₗEquiv V A : Module.End ℝ V) =
+      ((A : V →L[ℝ] V) : Module.End ℝ V) :=
+  (rfl)
 
 end SkewAdjointLieSubalgebra
 
@@ -734,6 +782,21 @@ theorem cornerEmbedding_mul (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
     e.cornerEmbedding (T * S) = e.cornerEmbedding T * e.cornerEmbedding S := by
   simp only [ContinuousLinearMap.mul_def, cornerEmbedding_comp]
 
+/-- Extension by zero as a non-unital star homomorphism of operator algebras. -/
+def cornerNonUnitalStarAlgHom (e : E →ₗᵢ[𝕜] F) : (E →L[𝕜] E) →⋆ₙₐ[𝕜] (F →L[𝕜] F) where
+  toFun := e.cornerEmbedding
+  map_zero' := map_zero _
+  map_add' := map_add _
+  map_smul' := map_smul _
+  map_mul' := e.cornerEmbedding_mul
+  map_star' := e.cornerEmbedding_star
+
+/-- The bundled star homomorphism evaluates as extension by zero. -/
+@[simp]
+theorem cornerNonUnitalStarAlgHom_apply (e : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
+    e.cornerNonUnitalStarAlgHom T = e.cornerEmbedding T :=
+  (rfl)
+
 /-- The identity extends to the orthogonal projection onto the included space, not in general
  to the ambient identity. -/
 @[simp]
@@ -866,6 +929,18 @@ theorem det_adjoint (f : E →ₗ[𝕜] E) : (adjoint f).det = star f.det := by
   let b := stdOrthonormalBasis 𝕜 E
   rw [← det_toMatrix b.toBasis, ← det_toMatrix b.toBasis, toMatrix_adjoint b b,
     Matrix.det_conjTranspose]
+
+omit [FiniteDimensional 𝕜 E] in
+/-- The determinant of the adjoint of a continuous endomorphism is the conjugate of its
+determinant. If `E` is infinite-dimensional, both determinants are `1` by convention. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.det_adjoint [CompleteSpace E] (A : E →L[𝕜] E) :
+    (ContinuousLinearMap.adjoint A).det = star A.det := by
+  -- In infinite dimensions both determinants are `1`.
+  by_cases hE : FiniteDimensional 𝕜 E
+  · rw [ContinuousLinearMap.det, ContinuousLinearMap.det,
+      ← ContinuousLinearMap.adjoint_toLinearMap, LinearMap.det_adjoint]
+  · simp [ContinuousLinearMap.det, det_eq_one_of_not_module_finite hE]
 
 /-- If `‖C x‖ ≤ c * ‖x‖` for every `x` and `0 ≤ c`, then also `‖C† y‖ ≤ c * ‖y‖` for every `y`. -/
 theorem norm_adjoint_apply_le {C : E →ₗ[𝕜] F} {c : ℝ} (hc : 0 ≤ c)
@@ -1047,17 +1122,8 @@ omit [FiniteDimensional 𝕜 E] in
 @[simp]
 theorem det_adjointEquiv [CompleteSpace E] (A : E ≃L[𝕜] E) :
     LinearMap.det (A.adjointEquiv : E →ₗ[𝕜] E) = star (LinearMap.det (A : E →ₗ[𝕜] E)) := by
-  -- In infinite dimensions both determinants are `1`.
-  by_cases hE : FiniteDimensional 𝕜 E
-  swap
-  · simp [LinearMap.det_eq_one_of_not_module_finite hE]
-  have h : (A.adjointEquiv : E →ₗ[𝕜] E) = LinearMap.adjoint (A : E →ₗ[𝕜] E) := by
-    have hA : LinearMap.toContinuousLinearMap (A : E →ₗ[𝕜] E) = (A : E →L[𝕜] E) := by
-      ext; simp
-    ext x
-    rw [LinearMap.adjoint_eq_toCLM_adjoint, hA]
-    simp [adjointEquiv_apply]
-  rw [h, LinearMap.det_adjoint]
+  have h := (A : E →L[𝕜] E).det_adjoint
+  rwa [← coe_adjointEquiv, ContinuousLinearMap.det, ContinuousLinearMap.det] at h
 
 end ContinuousLinearEquiv
 
@@ -1068,7 +1134,7 @@ of the adjoint of its inverse multiply to `1`. -/
 theorem det_mul_det_adjoint_ringInverse {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : E →L[ℝ] E} (hA : IsUnit A) :
     A.det * (adjoint (Ring.inverse A)).det = 1 := by
-  rw [det, det, ← adjoint_toLinearMap, LinearMap.det_adjoint, star_trivial, ← LinearMap.det_comp,
-    ← toLinearMap_comp, ← mul_def, Ring.mul_inverse_cancel A hA, toLinearMap_one, map_one]
+  rw [det_adjoint, star_trivial, det, det, ← LinearMap.det_comp, ← toLinearMap_comp, ← mul_def,
+    Ring.mul_inverse_cancel A hA, toLinearMap_one, map_one]
 
 end ContinuousLinearMap

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
-public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Range
 public import TauCeti.Analysis.SpecificLimits.RegularizedInverse
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Topology.Instances.Matrix
@@ -199,6 +199,18 @@ theorem toEuclideanLin_covariancePseudoInverse {C : Matrix ι ι ℝ} (hC : C.Po
     C.covariancePseudoInverse.toEuclideanLin = C.toEuclideanLin.moorePenroseInverse :=
   (LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse _).mp
     (isMoorePenroseInverse_covariancePseudoInverse hC)
+
+/-- The covariance pseudoinverse is the inverse of the covariance operator on its range,
+extended by zero on the orthogonal complement. -/
+theorem toEuclideanLin_covariancePseudoInverse_eq_rangeEquiv_symm_comp
+    {C : Matrix ι ι ℝ} (hC : C.PosSemidef) :
+    C.covariancePseudoInverse.toEuclideanLin =
+      C.toEuclideanLin.range.subtype ∘ₗ
+        (isPositive_toEuclideanLin_iff.mpr hC).isSymmetric.rangeEquiv.symm.toLinearMap ∘ₗ
+          C.toEuclideanLin.range.orthogonalProjectionOnto.toLinearMap := by
+  rw [toEuclideanLin_covariancePseudoInverse hC]
+  exact LinearMap.IsSymmetric.moorePenroseInverse_eq_rangeEquiv_symm_comp
+    (isPositive_toEuclideanLin_iff.mpr hC).isSymmetric
 
 /-- At positive-definite covariance, the pseudoinverse is the ordinary inverse. -/
 theorem covariancePseudoInverse_of_posDef {C : Matrix ι ι ℝ} (hC : C.PosDef) :

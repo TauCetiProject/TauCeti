@@ -53,6 +53,10 @@ compatibility with composition characterizes the transport
   the identity, and is compatible with restriction on both sides. Restricted to a point of `T`
   outside the range of `j` it is zero
   (`TauCeti.localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range`).
+* `TauCeti.localHomologyMap_comp_localHomologyMap_symm`,
+  `TauCeti.isIso_localHomologyMap_homeomorph`: a homeomorphism `e : M ≃ₜ N` with
+  `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an isomorphism from the local homology along `S`
+  to the local homology along `T`, with inverse induced by `e.symm`.
 * `TauCeti.homologyMap_comp_singularHomologyπ_ofSubset`: passing from `Hₖ(M)` to `Hₖ(M, M ∖ S)`
   is natural in continuous maps.
 * `TauCeti.singularHomologyπ_univ_singularHomologyMap`: its element-level form for
@@ -408,6 +412,25 @@ lemma localHomologyMap_comp (j' : C(N, P)) {S : Set M} {T : Set N} {W : Set P}
   rw [localHomologyMap, localHomologyMap, localHomologyMap, ← TopPair.singularHomologyMap_comp]
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
+
+/-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces a map from
+the local homology along `S` to the local homology along `T` with left inverse the map induced
+by `e.symm`. -/
+@[reassoc]
+lemma localHomologyMap_comp_localHomologyMap_symm (e : M ≃ₜ N) {S : Set M} {T : Set N}
+    (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
+    localHomologyMap R (e : C(M, N)) h k ≫ localHomologyMap R (e.symm : C(N, M)) h' k = 𝟙 _ := by
+  rw [localHomologyMap_comp]
+  exact localHomologyMap_eq_id R (ContinuousMap.ext e.symm_apply_apply) _ k
+
+/-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an
+isomorphism from the local homology along `S` to the local homology along `T`. -/
+theorem isIso_localHomologyMap_homeomorph (e : M ≃ₜ N) {S : Set M} {T : Set N}
+    (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
+    IsIso (localHomologyMap R (e : C(M, N)) h k) :=
+  ⟨localHomologyMap R (e.symm : C(N, M)) h' k,
+    localHomologyMap_comp_localHomologyMap_symm R e h h' k,
+    localHomologyMap_comp_localHomologyMap_symm R e.symm h' h k⟩
 
 /-- Restricting before the map of local homology is the map from the larger set. -/
 @[reassoc (attr := simp)]
@@ -944,26 +967,18 @@ theorem localHomologyRestriction_univ_comp_localHomologyTransport (k : ℕ)
       ← localHomologyRestriction_comp R (P.singleton_subset_closedImage ha) (subset_univ _),
       ← P.iso_hom R ha, Category.assoc, Iso.hom_inv_id_assoc]
     simp [Patch.iso_hom]
-  -- The path classes along which the restrictions are compatible form a subgroupoid.
-  let S : Subgroupoid (FundamentalGroupoid M) :=
-    { arrows c d := {f | localHomologyRestriction R (subset_univ {c.as}) k ≫
-        localHomologyTransport R M E k f = localHomologyRestriction R (subset_univ {d.as}) k}
-      inv {c d f} hf := by
-        rw [Set.mem_ofPred_eq, ← hf]
-        simp [← localHomologyTransport_comp]
-      mul {c d e f} hf {g} hg := by
-        rw [Set.mem_ofPred_eq, localHomologyTransport_comp, ← Category.assoc, hf, hg] }
-  -- It contains the classes of paths inside the domains of patches, so it is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top
-      (U := Patch.domain (M := M) (E := E)) Patch.exists_domain_mem_nhds]
-    refine iSup_le fun P ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨a⟩, ⟨b⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    exact hpatch P (γ.map continuous_subtypeVal) fun s ↦ (γ s).property
-  have hf : f ∈ S.arrows x y := hS ▸ trivial
-  exact hf
+  -- Compatibility is preserved by inverses and composites, and holds along paths inside the
+  -- domains of patches, which generate everything.
+  refine FundamentalGroupoid.hom_induction (U := Patch.domain (M := M) (E := E))
+    Patch.exists_domain_mem_nhds
+    (motive := fun c d f ↦ localHomologyRestriction R (subset_univ {c.as}) k ≫
+      localHomologyTransport R M E k f = localHomologyRestriction R (subset_univ {d.as}) k)
+    ?_ ?_ (fun P _ _ γ hγ ↦ hpatch P γ hγ) f
+  · intro c d f hf
+    rw [← hf]
+    simp [← localHomologyTransport_comp]
+  · intro c d e f g hf hg
+    rw [localHomologyTransport_comp, ← Category.assoc, hf, hg]
 
 end Chart
 

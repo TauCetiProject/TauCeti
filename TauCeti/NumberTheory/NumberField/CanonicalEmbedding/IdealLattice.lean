@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.FractionalIdeal
+import TauCeti.Algebra.Module.ZLattice.Summable
 
 /-!
 # The index of one ideal lattice in another
@@ -26,6 +28,8 @@ transported to the mixed space along the injective embedding.
 
 * `NumberField.mixedEmbedding.idealLatticeEquiv`: the bijection between the points of a fractional
   ideal `I` and the points of its lattice `idealLattice K I`, given by the mixed embedding.
+* `NumberField.mixedEmbedding.coeIdealLatticeEquiv`: the same bijection for the fractional ideal
+  `I` in place of its underlying submodule.
 * `Ideal.mixedBasisElem`: the `ν`-th `ℤ`-basis element of a nonzero integral ideal `I` in `K`,
   indexed by `NumberField.mixedEmbedding.index K`.
 * `Ideal.mixedLatticeBasis`: an `ℝ`-basis of `mixedSpace K` indexed by `index K` whose `ℤ`-span is
@@ -45,6 +49,8 @@ transported to the mixed space along the injective embedding.
   image of `a ∈ Kˣ` carries the lattice of `I` onto the lattice of `(a) I`.
 * `NumberField.mixedEmbedding.norm_coe_idealLattice_eq_zero_iff`: a point of `idealLattice K I`
   has mixed norm zero iff it is zero.
+* `NumberField.mixedEmbedding.summable_indicator_one_add_norm_pow_inv`: `ξ ↦ (1 + ‖σ ξ‖)^(-k)` is
+  summable over a fractional ideal once `k` exceeds the rank of its lattice.
 * `Ideal.mixedBasisElem_mem`, `Ideal.linearIndependent_mixedBasisElem`,
   `Ideal.span_int_mixedBasisElem`: `Ideal.mixedBasisElem` lies in `IsLocalization.coeSubmodule K I`,
   is `ℤ`-linearly independent, and spans `IsLocalization.coeSubmodule K I` over `ℤ`.
@@ -149,6 +155,33 @@ noncomputable def idealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
 theorem coe_idealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (a : (I : Submodule (𝓞 K) K)) :
     (idealLatticeEquiv I a : mixedSpace K) = mixedEmbedding K a :=
   LinearEquiv.ofInjective_apply (h := (mixedEmbedding_injective K).comp Subtype.val_injective) _ a
+
+/-- The points of a fractional ideal `I` are in bijection with the points of its lattice
+`idealLattice K I`, by the mixed embedding. This is `idealLatticeEquiv` for the fractional ideal
+`I` in place of its underlying submodule. -/
+noncomputable def coeIdealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    {x : K // x ∈ (I : FractionalIdeal (𝓞 K)⁰ K)} ≃ idealLattice K I :=
+  (Equiv.subtypeEquivRight fun _ ↦ FractionalIdeal.mem_coeToSubmodule.symm).trans
+    (idealLatticeEquiv I)
+
+/-- `coeIdealLatticeEquiv` sends a point of the ideal to its mixed embedding. -/
+@[simp]
+theorem coe_coeIdealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (x : {x : K // x ∈ (I : FractionalIdeal (𝓞 K)⁰ K)}) :
+    (coeIdealLatticeEquiv I x : mixedSpace K) = mixedEmbedding K x := by
+  simp [coeIdealLatticeEquiv]
+
+open scoped Classical in
+/-- On a fractional ideal `I`, extended by zero to `K`, the function `ξ ↦ (1 + ‖σ ξ‖)^(-k)` of the
+mixed embedding `σ` is summable over `K` once `k` exceeds the rank of the lattice of `I`. -/
+theorem summable_indicator_one_add_norm_pow_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {k : ℕ}
+    (hk : finrank ℤ (idealLattice K I) < k) :
+    Summable (((I : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator
+      fun ξ ↦ ((1 + ‖mixedEmbedding K ξ‖) ^ k)⁻¹) := by
+  rw [← summable_subtype_iff_indicator]
+  refine ((coeIdealLatticeEquiv I).summable_iff.2
+    (ZLattice.summable_one_add_norm_pow_inv _ hk)).congr fun x ↦ ?_
+  simp [SetLike.coe_sort_coe]
 
 end NumberField.mixedEmbedding
 

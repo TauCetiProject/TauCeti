@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.IterateAct
+public import TauCeti.Algebra.Group.Action.Basic
 public import TauCeti.Dynamics.ForwardOrbit
 
 /-!
@@ -48,6 +49,8 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   explicit witness list `ws : List G`.
 * `MulAction.orbit_eq_of_eq_top`: a subgroup equal to `⊤` has the same orbits as the ambient
   group.
+* `MulAction.orbit_submonoid_mono`, `MulAction.orbit_subgroup_mono`: orbits grow with the
+  acting submonoid or subgroup.
 * `MulAction.minimalPeriod_conj_smul`: minimal periods of actions are invariant under
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
@@ -115,14 +118,27 @@ theorem orbit_eq_of_eq_top {G α : Type*} [Group G] [MulAction G α] {H : Subgro
   Set.Subset.antisymm (orbit_subgroup_subset H a) fun _ ⟨g, hg⟩ ↦
     ⟨⟨g, hH ▸ Subgroup.mem_top g⟩, hg⟩
 
+/-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
+@[to_additive /-- The orbit of a point under an additive submonoid lies in its orbit under any
+larger additive submonoid. -/]
+theorem orbit_submonoid_mono {M α : Type*} [Monoid M] [MulAction M α] {S T : Submonoid M}
+    (hST : S ≤ T) (a : α) : orbit S a ⊆ orbit T a := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨⟨g, hST g.property⟩, rfl⟩
+
+/-- The orbit of a point under a subgroup lies in its orbit under any larger subgroup. -/
+@[to_additive /-- The orbit of a point under an additive subgroup lies in its orbit under any
+larger additive subgroup. -/]
+theorem orbit_subgroup_mono {G α : Type*} [Group G] [MulAction G α] {L H : Subgroup G}
+    (hLH : L ≤ H) (a : α) : orbit L a ⊆ orbit H a :=
+  orbit_submonoid_mono (S := L.toSubmonoid) (T := H.toSubmonoid) hLH a
+
 /-- **Conjugation invariance of minimal period.** Conjugating an acting group element by `c`
 and translating the point by `c` preserves the minimal period of the action. -/
 theorem minimalPeriod_conj_smul {G α : Type*} [Group G] [MulAction G α] (g c : G) (x : α) :
     Function.minimalPeriod ((c * g * c⁻¹) • ·) (c • x) = Function.minimalPeriod (g • ·) x := by
-  have hsc : Function.Semiconj (c • ·) (g • ·) ((c * g * c⁻¹) • ·) := fun y : α ↦ calc
-    c • (g • y) = (c * g) • y := (mul_smul c g y).symm
-    _ = ((c * g * c⁻¹) * c) • y := by rw [inv_mul_cancel_right]
-    _ = (c * g * c⁻¹) • (c • y) := mul_smul (c * g * c⁻¹) c y
+  have hsc : Function.Semiconj (c • · : α → α) (g • ·) ((c * g * c⁻¹) • ·) :=
+    TauCeti.smul_smul_eq_mul_mul_inv_smul_smul c g
   refine Function.minimalPeriod_eq_minimalPeriod_iff.mpr fun n ↦ ?_
   simp only [Function.IsPeriodicPt, Function.IsFixedPt, ← (hsc.iterate_right n).eq]
   exact (MulAction.injective c).eq_iff

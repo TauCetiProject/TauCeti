@@ -40,8 +40,13 @@ the image measure of `φ μ` need not have a smooth density.
 Since the defining identity determines `f_♯ φ`, fibre integration only depends on `f` on `Ω`
 (`TestFunction.fiberIntegralCLM_congr`), it is compatible with shrinking `Ω`
 (`TestFunction.fiberIntegralCLM_monoCLM`), and it is functorial: `(g ∘ f)_♯ = g_♯ ∘ f_♯`
-(`TestFunction.fiberIntegralCLM_comp`). It is multiplicative on products: the fibre integral of
-`φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ` (`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`).
+(`TestFunction.fiberIntegralCLM_comp`). It satisfies the projection formula
+`f_♯ ((g ∘ f) φ) = g f_♯ φ` for `g` smooth on `Ω'`
+(`TestFunction.fiberIntegralCLM_smulLeftCLMOfContDiffOn`), and it is multiplicative on products:
+the fibre integral of `φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ`
+(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along the projection `(x, y) ↦ x` of a
+product, with the product measure, it is the partial integral `x ↦ ∫ φ (x, y) dy`
+(`TestFunction.fiberIntegralCLM_fst_apply`).
 
 ## Construction
 
@@ -404,6 +409,18 @@ theorem fiberIntegralCLM_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpac
   exact integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj φ
     (hu.continuous.comp_continuousOn hg.continuousOn)
 
+/-- **The projection formula**: integrating `(g ∘ f) φ` over the fibres of `f` is multiplying the
+fibre integral of `φ` by `g`, for `g` smooth on `Ω'`. -/
+theorem fiberIntegralCLM_smulLeftCLMOfContDiffOn {g : E' → ℝ} (hg : ContDiffOn ℝ ∞ g Ω')
+    (φ : 𝓓(Ω, ℝ)) :
+    fiberIntegralCLM μ ν f hf hfΩ hsurj (smulLeftCLMOfContDiffOn (hg.comp hf hfΩ) φ) =
+      smulLeftCLMOfContDiffOn hg (fiberIntegralCLM μ ν f hf hfΩ hsurj φ) := by
+  refine ((eq_fiberIntegralCLM_iff μ ν _ _ _).2 fun u hu _ _ ↦ ?_).symm
+  have h := integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj φ
+    (hg.continuousOn.mul hu.continuous.continuousOn)
+  simp only [smulLeftCLMOfContDiffOn_apply, smul_eq_mul, Pi.mul_apply, Function.comp_apply] at h ⊢
+  convert h using 3 <;> ring
+
 /-- A real test function times a function continuous on its domain is integrable. -/
 private theorem integrable_ofReal_mul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {U : Opens X} (m : Measure X)
@@ -641,5 +658,35 @@ theorem TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM
   congr 1
   funext y₂
   ring
+
+/-- **Fibre integrals along a projection.** Integrating a test function `φ` on `V ⊆ E × D` over the
+fibres of the projection `(x, y) ↦ x`, with the product measure `μ.prod ν` on `E × D` and `μ` on
+`E`, gives the partial integral `x ↦ ∫ φ (x, y) dν(y)`. -/
+@[simp]
+theorem TestFunction.fiberIntegralCLM_fst_apply (μ : Measure E) [μ.IsAddHaarMeasure]
+    (ν : Measure D) [ν.IsAddHaarMeasure] {hf : ContDiffOn ℝ ∞ (Prod.fst : E × D → E) V}
+    {hfΩ : MapsTo Prod.fst (V : Set (E × D)) (Ω : Set E)}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ (Prod.fst : E × D → E) p)}
+    (φ : 𝓓(V, ℝ)) (x : E) :
+    fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj φ x = ∫ y, φ (x, y) ∂ν := by
+  set h : E → ℝ := fun x ↦ ∫ y, φ (x, y) ∂ν
+  have hh : Continuous h :=
+    continuous_integral_of_hasCompactSupport_uncurry (f := fun x y ↦ φ (x, y)) φ.continuous
+      φ.hasCompactSupport
+  set ψ := fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj φ
+  suffices hψ : (ψ : E → ℝ) = h from congrFun hψ x
+  refine (Continuous.ae_eq_iff_eq μ ψ.continuous hh).1 ?_
+  refine ae_eq_of_integral_contDiff_smul_eq ψ.continuous.locallyIntegrable hh.locallyIntegrable
+    fun g hg _ ↦ ?_
+  -- Both sides are the integral of `φ p * g p.1` over `E × D`, by Fubini's theorem.
+  have hint : Integrable (fun p : E × D ↦ φ p * g p.1) (μ.prod ν) :=
+    (φ.continuous.mul (hg.continuous.comp continuous_fst)).integrable_of_hasCompactSupport
+      φ.hasCompactSupport.mul_right
+  calc ∫ x, g x • ψ x ∂μ = ∫ p, φ p * g p.1 ∂(μ.prod ν) := by
+        simpa only [ψ, smul_eq_mul, mul_comm] using integral_fiberIntegralCLM_smul (μ.prod ν) μ
+          hf hfΩ hsurj φ hg.continuous.continuousOn
+    _ = ∫ x, ∫ y, φ (x, y) * g x ∂ν ∂μ := integral_prod _ hint
+    _ = ∫ x, g x • h x ∂μ := by
+        simp only [h, smul_eq_mul, mul_comm, integral_const_mul]
 
 end Prod

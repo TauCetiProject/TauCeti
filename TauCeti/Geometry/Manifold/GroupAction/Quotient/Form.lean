@@ -34,6 +34,10 @@ of invariant forms is `TauCeti.SmoothForm.descend`.
   `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mextDerivₗ`: the exterior derivative of an
   invariant one-form pairing the fundamental vector fields with constants descends to a unique
   closed two-form on the orbit space.
+* `ProperSMul.existsUnique_mpullback_quotientMk_eq_sub`,
+  `ProperSMul.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ`: for two such one-forms
+  with the same constants, the difference descends to a one-form `γ` on the orbit space, and the
+  descended two-forms differ by the exact form `dγ`.
 
 ## References
 
@@ -136,5 +140,63 @@ theorem isClosed_of_mpullback_quotientMk_eq_mextDerivₗ {α : SmoothForm I' M �
   rw [← (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).isClosed_mpullback_iff
     Quotient.mk_surjective, hβ]
   exact SmoothForm.isClosed_mextDerivₗ α
+
+/-- **Descent of the difference of two one-forms.** For a free proper action, if two `G`-invariant
+one-forms `α` and `α'` pair every fundamental vector field with the same constant `c(ξ)`, their
+difference is the pullback along the orbit projection of a unique one-form on `M ⧸ G`. -/
+theorem existsUnique_mpullback_quotientMk_eq_sub {α α' : SmoothForm I' M ℝ 1}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hαinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
+    (hα'inv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α' = α')
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ)
+    (hα' : ∀ x ξ, α'.val x ![fundamentalVectorField I' ξ x] = c ξ) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    ∃! γ : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) ℝ 1,
+      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+        (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) γ = α' - α := by
+  -- The difference `α' - α` is invariant and annihilates the orbit directions.
+  refine existsUnique_mpullback_quotientMk_eq (α := α' - α)
+    (fun g ↦ by rw [map_sub, hα'inv, hαinv]) fun x v j hj ↦ ?_
+  obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hj
+  rw [InfinitesimalAction.fundamental_apply] at hξ
+  obtain rfl : j = 0 := Subsingleton.elim j 0
+  have hv : v = ![fundamentalVectorField I' ξ x] := by
+    ext i
+    simp [Subsingleton.elim i 0, ← hξ]
+  simp [hv, hα, hα']
+
+/-- **Changing the one-form changes the descended two-form by an exact form.** For a free proper
+action, let `α` and `α'` be `G`-invariant one-forms that both pair every fundamental vector field
+with the same constant `c(ξ)`, and let `β`, `β'` be the two-forms on `M ⧸ G` with `ρ^* β = dα` and
+`ρ^* β' = dα'` for the orbit projection `ρ : M → M ⧸ G`. Then `α' - α = ρ^* γ` for a one-form `γ`
+on `M ⧸ G`, and `β' = β + dγ`. -/
+theorem exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ {α α' : SmoothForm I' M ℝ 1}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hαinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
+    (hα'inv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α' = α')
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ)
+    (hα' : ∀ x ξ, α'.val x ![fundamentalVectorField I' ξ x] = c ξ) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    ∀ {β β' : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) ℝ 2},
+      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+          (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) β = mextDerivₗ I' 1 α →
+      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+          (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) β' = mextDerivₗ I' 1 α' →
+      ∃ γ : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) ℝ 1,
+        SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+            (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) γ = α' - α ∧
+          β' = β + mextDerivₗ _ 1 γ := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
+  intro β β' hβ hβ'
+  obtain ⟨γ, hγ, -⟩ := existsUnique_mpullback_quotientMk_eq_sub hαinv hα'inv hα hα'
+  refine ⟨γ, hγ, SmoothForm.mpullback_injective_of_surjective hπ.contMDiff Quotient.mk_surjective
+    (fun x ↦ hπ.surjective_mfderiv (by simp) x) ?_⟩
+  -- Both sides pull back to `dα'`, since `d` commutes with pullback.
+  rw [hβ', map_add, hβ, ← SmoothForm.mextDerivₗ_mpullback, hγ, map_sub, add_sub_cancel]
 
 end ProperSMul

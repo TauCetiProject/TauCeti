@@ -50,11 +50,15 @@ specializations to the constant form `SymplecticForm.constSmooth`.
 
 * `TauCeti.Floer.tendsto_setIntegral_exchangeTruncation`,
   `TauCeti.Floer.tendsto_setIntegral_truncation`,
+  `TauCeti.Floer.tendsto_setIntegral_preimage_truncation_inter`,
   `TauCeti.Floer.tendsto_intervalIntegral_endLoop`,
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart`,
   `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` are limits of
-  integrals over its truncations, with the output end recentred at any `c` or not, and integrals
-  of a Hamiltonian along the end loops converge to its integral along their pointwise limits,
-  either when the Hamiltonian is globally bounded or when the map takes values in a compact set.
+  integrals over its truncations, with the output end recentred at any `c` or not, and so are
+  integrals over the part of `S` in a measurable set, such as the part beyond a given height on
+  one end; integrals of a Hamiltonian along the end loops converge to its integral along their
+  pointwise limits, either when the Hamiltonian is globally bounded or when the map takes values
+  in a compact set.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact`: when `u` maps
   `S` into a compact set `B`, a nonnegative Floer energy density has finite integral as soon as the
   area density and curvature term are integrable, without assuming convergence of the end integrals
@@ -125,6 +129,14 @@ theorem tendsto_setIntegral_truncation {f : ℝ × ℝ → ℝ}
       (𝓝 (∫ z in thricePuncturedSphereReal, f z)) := by
   simpa only [exchangeTruncation_zero] using tendsto_setIntegral_exchangeTruncation 0 hf
 
+/-- Integrals over the part of `S` in a measurable set `s`, such as the part beyond a given height
+on one end, are the limits of the integrals over the parts of the truncations `S_R` in `s`. -/
+theorem tendsto_setIntegral_preimage_truncation_inter {f : ℝ × ℝ → ℝ}
+    (hf : IntegrableOn f thricePuncturedSphereReal) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
+    Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩ s, f z) atTop
+      (𝓝 (∫ z in thricePuncturedSphereReal ∩ s, f z)) := by
+  simpa only [setIntegral_indicator hs] using tendsto_setIntegral_truncation (hf.indicator hs)
+
 /-- If the loops of `u` along the circles `±s = R` of the end `q` converge pointwise to a loop `x`
 as `R → ∞`, then the integrals of a bounded continuous Hamiltonian along them converge to its
 integral along `x`. -/
@@ -149,6 +161,20 @@ theorem tendsto_intervalIntegral_endLoop {M : Type*} [TopologicalSpace M]
   rw [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_apply]
   refine cylindricalEndLift_ne_zero_and_ne_one q ?_
   rcases endSign_eq_one_or_eq_neg_one q with h | h <;> simp [h, hR]
+
+/-- `TauCeti.Floer.tendsto_intervalIntegral_endLoop` in the end chart: if `H_q` is continuous and
+bounded, and the end loops `t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the
+integrals `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` converge to `∫₀¹ H_q(t, x(t)) dt`. -/
+theorem tendsto_intervalIntegral_endChart {M : Type*} [TopologicalSpace M]
+    {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hHc : Continuous (uncurry (H q))) {B : ℝ}
+    (hB : ∀ t x, |H q t x| ≤ B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
+    {x : ℝ → M}
+    (hx : ∀ t, Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
+    Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t))))
+      atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x t))) := by
+  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
+    tendsto_intervalIntegral_endLoop (H := fun _ ↦ H q) (fun _ ↦ hHc) (fun _ ↦ hB) hu (q := q)
+      (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx)
 
 /-- If `u` maps `S` into a compact set `B`, `H_q` is continuous, and the end loops
 `t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the integrals

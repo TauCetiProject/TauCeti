@@ -12,6 +12,7 @@ import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range
+import TauCeti.Algebra.Homology.Subobject
 
 /-!
 # The top column of the index spectral sequence of a twisted complex
@@ -186,9 +187,7 @@ theorem indexToTopColumnEInfty_eq_zero_iff {k : ℤ}
       (homologyMap (m.topIndexRestriction dM hM hq) k).hom α = 0 := by
   rw [CochainComplex.filtrationToTopColumnEInfty_eq_zero_iff,
     homologyMap_topIndexRestriction_eq_zero_iff, m.twistedIndexSubobject_eq_mk hM q,
-    ← Subobject.underlyingIso_hom_comp_eq_mk, homologyMap_comp, ModuleCat.hom_comp,
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top_of_surjective _
-      ((ModuleCat.epi_iff_surjective _).1 inferInstance))]
+    Subobject.range_homologyMap_mk_arrow_hom]
 
 /-- **The top column of the limit page embeds in the top column of the first page.** The
 restriction to the generators of top index factors through the projection onto the top column of

@@ -143,3 +143,15 @@ theorem isOpenImmersion_lift_of_isPullback {Z S Z' W : Scheme.{u}} {g : Z ⟶ S}
   exact MorphismProperty.of_postcomp @IsOpenImmersion (W' := @Unramified) _ p ‹_› ‹_›
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+/-- A section of an unramified morphism is an open immersion. -/
+theorem isOpenImmersion_of_comp_eq_id {X S : Scheme.{u}} (s : S ⟶ X) {f : X ⟶ S}
+    [Unramified f] (hs : s ≫ f = 𝟙 S) : IsOpenImmersion s :=
+  have : IsOpenImmersion (s ≫ f) := hs ▸ inferInstance
+  MorphismProperty.of_postcomp (W' := @Unramified) _ _ f ‹_› this
+
+end AlgebraicGeometry.Scheme.Hom

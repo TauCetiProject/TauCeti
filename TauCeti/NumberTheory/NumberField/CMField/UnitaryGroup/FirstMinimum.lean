@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Finite
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -46,12 +46,28 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace E s)
 
-/-- The coordinates of a rational vector in the inverse archimedean frame, read in `ℂ`
+/-- The coordinates of an infinite adelic vector in the inverse archimedean frame, read in `ℂ`
 at each infinite place, with the Euclidean norm on all coordinates together. -/
-def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+def adeleCoords (z : ι → InfiniteAdeleRing E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
   WithLp.toLp 2 fun p ↦ InfinitePlace.Completion.extensionEmbedding p.2
-    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      (algebraMap E (InfiniteAdeleRing E) ∘ y)) p.1 p.2)
+    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2)
+
+/-- A single coordinate of an infinite adelic vector in the inverse frame. -/
+@[simp]
+theorem adeleCoords_apply (z : ι → InfiniteAdeleRing E) (i : ι) (w : InfinitePlace E) :
+    V.adeleCoords z (i, w) = InfinitePlace.Completion.extensionEmbedding w
+      (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) i w) :=
+  (rfl)
+
+/-- The coordinates of a rational vector in the inverse archimedean frame: the adelic
+coordinates of its diagonal image. -/
+def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y)
+
+/-- The archimedean coordinates of a rational vector are the adelic coordinates of its image. -/
+theorem archCoords_eq_adeleCoords (y : ι → E) :
+    V.archCoords y = V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
+  (rfl)
 
 /-- A single archimedean coordinate in the inverse frame. -/
 @[simp]
@@ -174,7 +190,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
       ((↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ p.2) i)
   have hT : Continuous T := by
     fun_prop
-  apply (AdeleRing.finite_preimage_algebraMap_pi ((hB.prod hC).image hT)).subset
+  apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact
+    ((hB.prod hC).image hT)).subset
   intro y hy
   let u := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
     (algebraMap E (InfiniteAdeleRing E) ∘ y)
@@ -189,7 +206,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   have hv_inv : (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v = algebraMap E 𝔸ᶠ[E] ∘ y := by
     simp only [v, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
   funext i
-  rw [Prod.ext_iff, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
+  rw [Function.comp_apply, Prod.ext_iff, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def]
   exact ⟨congrFun hu_inv i, congrFun hv_inv i⟩
 
 /-- The first minimum of the rational lattice, truncated at one. In rank zero it is one. -/

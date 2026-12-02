@@ -67,6 +67,8 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
   `Matrix.unitaryTransvection_mul_unitaryTransvection_star_param_eq_one_of_eq_zero`: for
   `σ = starRingEnd R` and a Hermitian Gram matrix `A`, `τ_{v,a}` preserves the form and is inverted
   by `τ_{v,star a}` when `a + star a + a star a B(v, v) = 0`.
+* `Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic`: for Hermitian `A` and isotropic
+  `v`, `(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`.
 * `Matrix.unitaryTransvection_mulVec_of_dotProduct_eq_zero` and
   `Matrix.unitaryTransvection_sub_mulVec_eq`: `τ_{v,a}` fixes every `x` with `B(v, x) = 0`, and
   if `a B(x - y, y) = 1`, then `τ_{x - y,a}` sends `y` to `x`.
@@ -229,6 +231,21 @@ theorem unitaryTransvection_mul_unitaryTransvection_star_param_eq_one_of_eq_zero
       1 := by
   rw [unitaryTransvection_mul_unitaryTransvection_eq, TauCeti.starRingEnd_comp_eq_star, ha,
     unitaryTransvection_zero]
+
+/-- **Gram matrix of an isotropic unitary transvection** for a Hermitian form `A`:
+`(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`. -/
+theorem conjTranspose_unitaryTransvection_mul_mul_of_isotropic (hA : A.IsHermitian)
+    (hv : star v ⬝ᵥ A *ᵥ v = 0) (a : R) :
+    (A.unitaryTransvection (starRingEnd R) v a)ᴴ * A *
+        A.unitaryTransvection (starRingEnd R) v a =
+      A + (a + star a) • (A * vecMulVec v (star v) * A) := by
+  have h := transpose_map_unitaryTransvection_mul_mul (v := v) (Q := A)
+    (σ := starRingEnd R) starRingEnd_self_apply
+    (by rw [one_smul, transpose_map_starRingEnd, hA.eq]) a
+  have hrank : vecMulVec (A *ᵥ v) (star v ᵥ* A) = A * vecMulVec v (star v) * A := by
+    rw [← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
+  simpa only [transpose_map_starRingEnd, TauCeti.starRingEnd_comp_eq_star, one_mul,
+    starRingEnd_apply, hrank, hv, mul_zero, add_zero] using h
 
 end StarRing
 

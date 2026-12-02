@@ -38,6 +38,7 @@ over commutative semirings, needs commutativity.
 * `LaurentPolynomial.coeff_C_mul_T`: the coefficients of `a Tⁿ`.
 * `LaurentPolynomial.coeff_one`: the coefficients of `1`.
 * `LaurentPolynomial.coeff_trunc`: `(trunc f).coeff n = f.coeff (n : ℤ)`.
+* `LaurentPolynomial.coeff_toLaurent_natCast`: `p.toLaurent.coeff (n : ℤ) = p.coeff n`.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
@@ -95,6 +96,11 @@ theorem coeff_one (d : ℤ) : (1 : R[T;T⁻¹]).coeff d = if d = 0 then 1 else 0
 @[simp]
 theorem coeff_trunc (f : R[T;T⁻¹]) (n : ℕ) : (trunc f).coeff n = f.coeff (n : ℤ) := (rfl)
 
+/-- The inclusion of polynomials keeps the coefficient of every natural exponent. -/
+theorem coeff_toLaurent_natCast (p : Polynomial R) (n : ℕ) :
+    p.toLaurent.coeff (n : ℤ) = p.coeff n :=
+  Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective p.coeff n
+
 end Semiring
 
 section CommSemiring
@@ -148,7 +154,7 @@ theorem leadingCoeff_toLaurent (p : Polynomial R) :
     simp only [support_coeff_toLaurent, Finset.sup_map, Function.comp_def,
       Nat.castEmbedding_apply, WithBot.map_coe, Polynomial.support]
   rw [leadingCoeff, hd, Polynomial.degree_eq_natDegree hp, Nat.cast_withBot, WithBot.map_coe,
-    Function.leftInverse_invFun WithBot.coe_injective, ← coeff_trunc, Polynomial.trunc_toLaurent,
+    Function.leftInverse_invFun WithBot.coe_injective, coeff_toLaurent_natCast,
     Polynomial.coeff_natDegree]
 
 /-- Shifting an arbitrary Laurent polynomial preserves its highest coefficient. -/

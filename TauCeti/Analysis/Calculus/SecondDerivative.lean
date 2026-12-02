@@ -85,6 +85,7 @@ Morse-theoretic definitions that use them.
 * `TauCeti.eventually_fderiv_ne`: where the second derivative is invertible, the differential
   avoids any prescribed value on a punctured neighbourhood of the point.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
+* `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
@@ -92,6 +93,8 @@ Morse-theoretic definitions that use them.
   a product to a fibre is its second derivative on fibre directions.
 * `TauCeti.contDiffAt_fderiv_fderiv_slice_right`: the fibre second derivatives of a `C^{n+2}`
   map on a product form a `C^n` family over the base.
+* `TauCeti.eventually_isInvertible_fderiv_fderiv_slice_right`: if the fibre second derivative
+  of a `C²` map on a product is invertible over `a`, it is invertible over every point near `a`.
 * `TauCeti.fderiv_fderiv_apply_inl_eq_zero`: along a critical zero section of a map on a
   product, the second derivative vanishes on base directions.
 * `TauCeti.fderiv_fderiv_comp_fst_add_comp_snd`: the second derivative of a separated sum on a
@@ -303,6 +306,18 @@ theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
   rw [((hA.clm_comp hφ1).congr_of_eventuallyEq hev).fderiv]
   simp [add_comm]
 
+/-- **The second-order chain rule, as an identity of bilinear maps.** If `f` is `C²` at `φ b` and
+`φ` is `C²` at `b`, then `D²(f ∘ φ)(b) = D²f(φ b)(Dφ b, Dφ b) + Df(φ b) ∘ D²φ(b)`. -/
+theorem fderiv_fderiv_comp {f : E → G} {φ : F → E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) :
+    fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b =
+      (fderiv 𝕜 (fderiv 𝕜 f) (φ b)).bilinearComp (fderiv 𝕜 φ b) (fderiv 𝕜 φ b) +
+        (ContinuousLinearMap.compL 𝕜 F E G (fderiv 𝕜 f (φ b))).comp
+          (fderiv 𝕜 (fderiv 𝕜 φ) b) := by
+  ext v w
+  rw [fderiv_fderiv_comp_apply hf hφ]
+  simp
+
 /-- **The second derivative at a critical point is a bilinear form pullback.** If `f` is `C²` at
 `φ b`, `φ` is `C²` at `b`, and the differential of `f` vanishes at `φ b`, then the second
 derivative of `f ∘ φ` at `b` is the second derivative of `f` at `φ b` evaluated on the images of
@@ -336,6 +351,19 @@ theorem contDiffAt_fderiv_fderiv_slice_right {n : WithTop ℕ∞} {f : E × F �
       (hf.comp ((a, b), b) ((contDiffAt_fst.comp _ contDiffAt_fst).prodMk contDiffAt_snd))
       contDiffAt_snd (by rw [add_assoc]; rfl)
   exact ContDiffAt.fderiv (f := fun x y ↦ fderiv 𝕜 (fun v ↦ f (x, v)) y) h1 contDiffAt_const le_rfl
+
+/-- **Invertibility of the fibre second derivative is an open condition.** If `f` is `C²` at
+`(a, b)` and `D²(f (a, ·))(b)` is invertible, then `D²(f (x, ·))(b)` is invertible for every `x`
+near `a`. -/
+theorem eventually_isInvertible_fderiv_fderiv_slice_right [CompleteSpace F] {f : E × F → G}
+    {a : E} {b : F} (hf : ContDiffAt 𝕜 2 f (a, b))
+    (hH : (fderiv 𝕜 (fderiv 𝕜 (fun y ↦ f (a, y))) b).IsInvertible) :
+    ∀ᶠ x in 𝓝 a, (fderiv 𝕜 (fderiv 𝕜 (fun y ↦ f (x, y))) b).IsInvertible := by
+  -- The fibre second derivative depends continuously on the base point, and invertible maps
+  -- form an open set.
+  obtain ⟨e, he⟩ := hH
+  have hcont := (contDiffAt_fderiv_fderiv_slice_right (n := 0) (by simpa using hf)).continuousAt
+  exact hcont.eventually (ContinuousLinearEquiv.isOpen.mem_nhds ⟨e, he⟩)
 
 /-- **Base directions of a critical zero section are null for the second derivative.** If `f` is
 `C²` at `(a, 0)` and every point `(b, 0)` with `b` near `a` is a critical point of `f`, then the

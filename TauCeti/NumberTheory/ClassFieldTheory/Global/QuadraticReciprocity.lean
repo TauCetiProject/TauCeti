@@ -22,7 +22,7 @@ when `a = p` and `b = q` are distinct odd primes, and so identifies Hilbert reci
 and `q` with the quadratic reciprocity law; and when `a` is `-1` or `2` and `b = p` is an odd
 prime, identifying Hilbert reciprocity with the two supplementary laws.
 
-Through `TauCeti.finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign` the sign of the sum
+Through `TauCeti.finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow` the sign of the sum
 is the product of the norm-equation Hilbert symbols `(p, q)_v`, and each factor is explicit:
 
 * at the real place, `(p, q)_∞ = 1`, as `p` and `q` are positive;
@@ -48,13 +48,13 @@ nothing as `p` is positive, and at `2` Serre's formula gives `(-1, p)_2 = χ₄(
 
 * `coe_finprod_hilbertSymbol_unitAtFinitePlace_eq_legendreSym`: the product of the Hilbert
   symbols `(p, q)_v` over the finite places.
-* `coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt`: the sign
+* `coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt`: the sign
   of the sum of the cohomological Hilbert invariants of `p` and `q`.
 * `sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff`: Hilbert
   reciprocity for `p` and `q` is equivalent to quadratic reciprocity for `p` and `q`.
 * `coe_finprod_hilbertSymbol_unitAtFinitePlace_eq_mul_legendreSym`: the product of the Hilbert
   symbols `(m, p)_v` over the finite places, for an integer `m` divisible by no odd prime.
-* `coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul`: the
+* `coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul`: the
   sign `(m, p)_2 · (m / p)` of the sum of the cohomological Hilbert invariants of such `m` and `p`.
 * `sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff_neg_one` and
   `sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff_two`: Hilbert
@@ -156,12 +156,12 @@ theorem coe_finprod_hilbertSymbol_unitAtFinitePlace_eq_legendreSym (hp : p ≠ 2
 of the sum over all places of `ℚ` of the cohomological Hilbert invariants of `p` and `q` is
 `(-1) ^ ((p - 1)/2 · (q - 1)/2) · (q / p) · (p / q)`. The real place contributes nothing, as `p`
 and `q` are positive. -/
-theorem coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt
+theorem coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt
     (hp : p ≠ 2) (hq : q ≠ 2) (hpq : p ≠ q) (ha : (a : ℚ) = p) (hb : (b : ℚ) = q) :
-    ((hilbertSign ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
+    (((-1 : ℤˣ) ^ ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
         ∑ w : InfinitePlace ℚ, infiniteHilbertInvariantAt ℚ w a b) : ℤˣ) : ℤ) =
       (-1) ^ (p / 2 * (q / 2)) * legendreSym p q * legendreSym q p := by
-  rw [← finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign, Units.val_mul,
+  rw [← finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow, Units.val_mul,
     coe_finprod_hilbertSymbol_unitAtFinitePlace_eq_legendreSym hp hq hpq ha hb,
     Finset.prod_eq_one fun w _ ↦ (hilbertSymbol_unitAtRealPlace_eq_one_iff w a b).2
       (Or.inl (by simpa [ha] using (Fact.out : p.Prime).pos)), Units.val_one, mul_one]
@@ -170,11 +170,11 @@ theorem coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInva
 `y = s`: this turns the evaluated sign of the sum into a reciprocity law. -/
 private theorem sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff_of
     {s y : ℤ} (hs : s * s = 1)
-    (h : ((hilbertSign ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
+    (h : (((-1 : ℤˣ) ^ ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
         ∑ w : InfinitePlace ℚ, infiniteHilbertInvariantAt ℚ w a b) : ℤˣ) : ℤ) = s * y) :
     (∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
         ∑ w : InfinitePlace ℚ, infiniteHilbertInvariantAt ℚ w a b = 0 ↔ y = s := by
-  rw [← hilbertSign_eq_one_iff, Units.ext_iff, h, Units.val_one]
+  rw [← neg_one_uzpow_eq_one_iff, Units.ext_iff, h, Units.val_one]
   constructor <;> intro h
   · linear_combination s * h - y * hs
   · linear_combination s * h + hs
@@ -190,7 +190,7 @@ theorem sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_
       legendreSym q p * legendreSym p q = (-1) ^ (p / 2 * (q / 2)) := by
   refine sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff_of
     (by rw [← mul_pow]; simp) ?_
-  rw [coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt hp hq hpq ha
+  rw [coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt hp hq hpq ha
     hb]
   ring
 
@@ -226,14 +226,14 @@ theorem coe_finprod_hilbertSymbol_unitAtFinitePlace_eq_mul_legendreSym (hp : p �
 odd prime and `m` an integer divisible by no odd prime. Then the sign of the sum over all places of
 `ℚ` of the cohomological Hilbert invariants of `m` and `p` is `(m, p)_2 · (m / p)`. The real place
 contributes nothing, as `p` is positive. -/
-theorem coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul
+theorem coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul
     (hp : p ≠ 2) {m : ℤ} (hm : ∀ ℓ : ℕ, ℓ.Prime → ℓ ≠ 2 → ¬ (ℓ : ℤ) ∣ m) (ha : (a : ℚ) = m)
     (hb : (b : ℚ) = p) :
-    ((hilbertSign ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
+    (((-1 : ℤˣ) ^ ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
         ∑ w : InfinitePlace ℚ, infiniteHilbertInvariantAt ℚ w a b) : ℤˣ) : ℤ) =
       (hilbertSymbol (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom a)
           (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom b) : ℤ) * legendreSym p m := by
-  rw [← finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign, Units.val_mul,
+  rw [← finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow, Units.val_mul,
     coe_finprod_hilbertSymbol_unitAtFinitePlace_eq_mul_legendreSym hp hm ha hb,
     Finset.prod_eq_one fun w _ ↦ (hilbertSymbol_unitAtRealPlace_eq_one_iff w a b).2
       (Or.inr (by simpa [hb] using (Fact.out : p.Prime).pos)), Units.val_one, mul_one]
@@ -242,14 +242,14 @@ theorem coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInva
 sum over all places of `ℚ` of the cohomological Hilbert invariants of `-1` and `p` is
 `χ₄(p) · (-1 / p)`. The real place contributes nothing, as `p` is positive, and the place `2`
 contributes `(-1, p)_2 = χ₄(p)`. -/
-theorem coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_neg_one
+theorem coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_neg_one
     (hp : p ≠ 2) (ha : (a : ℚ) = -1) (hb : (b : ℚ) = p) :
-    ((hilbertSign ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
+    (((-1 : ℤˣ) ^ ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
         ∑ w : InfinitePlace ℚ, infiniteHilbertInvariantAt ℚ w a b) : ℤˣ) : ℤ) =
       ZMod.χ₄ p * legendreSym p (-1) := by
   have hm : ∀ ℓ : ℕ, ℓ.Prime → ℓ ≠ 2 → ¬ (ℓ : ℤ) ∣ -1 := fun ℓ hℓ _ h ↦
     hℓ.one_lt.ne' (Nat.dvd_one.1 (Int.natCast_dvd_natCast.1 (dvd_neg.1 h)))
-  rw [coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul hp hm
+  rw [coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul hp hm
     (by simpa using ha) hb, congrArg Units.val (hilbertSymbol_units_map_eq 2 (by simp [ha])
       (by simp [hb])) |>.trans (coe_hilbertSymbol_neg_one_natCast_padicTwo
         ((Fact.out : p.Prime).odd_of_ne_two hp))]
@@ -267,21 +267,21 @@ theorem sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_
     rw [ZMod.χ₄_nat_eq_if_mod_four]
     split_ifs <;> omega
   exact sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff_of hs
-    (coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_neg_one hp ha
+    (coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_neg_one hp ha
       hb)
 
 /-- **The Hilbert reciprocity sum of `2` and an odd prime.** For an odd prime `p`, the sign of the
 sum over all places of `ℚ` of the cohomological Hilbert invariants of `2` and `p` is
 `χ₈(p) · (2 / p)`. The real place contributes nothing, as `p` is positive, and the place `2`
 contributes `(2, p)_2 = χ₈(p)`. -/
-theorem coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_two
+theorem coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_two
     (hp : p ≠ 2) (ha : (a : ℚ) = 2) (hb : (b : ℚ) = p) :
-    ((hilbertSign ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
+    (((-1 : ℤˣ) ^ ((∑ v ∈ finiteHilbertSupport ℚ a b, finiteHilbertInvariantAt ℚ v a b) +
         ∑ w : InfinitePlace ℚ, infiniteHilbertInvariantAt ℚ w a b) : ℤˣ) : ℤ) =
       ZMod.χ₈ p * legendreSym p 2 := by
   have hm : ∀ ℓ : ℕ, ℓ.Prime → ℓ ≠ 2 → ¬ (ℓ : ℤ) ∣ 2 := fun ℓ hℓ hℓ2 h ↦
     hℓ2 ((Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).1 (Int.natCast_dvd_natCast.1 h))
-  rw [coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul hp hm
+  rw [coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_mul hp hm
     (by simpa using ha) hb, congrArg Units.val (hilbertSymbol_units_map_eq 2 (by simp [ha])
       (by simp [hb])) |>.trans (coe_hilbertSymbol_two_natCast_padicTwo
         ((Fact.out : p.Prime).odd_of_ne_two hp))]
@@ -299,6 +299,6 @@ theorem sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_
     rw [ZMod.χ₈_nat_eq_if_mod_eight]
     split_ifs <;> omega
   exact sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_eq_zero_iff_of hs
-    (coe_hilbertSign_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_two hp ha hb)
+    (coe_neg_one_uzpow_sum_finiteHilbertInvariantAt_add_sum_infiniteHilbertInvariantAt_two hp ha hb)
 
 end TauCeti.ClassFieldTheory

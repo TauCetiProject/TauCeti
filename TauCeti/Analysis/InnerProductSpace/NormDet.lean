@@ -616,4 +616,21 @@ theorem normDet_eq_norm_mul_normDet_orthogonal (f : E →ₗ[𝕜] F) {u : E} (h
 
 end Orthogonal
 
+/-- Postcomposition by an operator with norm bounded by r scales the norm determinant by
+at most the corresponding power of r. -/
+theorem normDet_comp_le_of_norm_le {𝕜 X Y Z : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [FiniteDimensional 𝕜 X]
+    [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y]
+    [NormedAddCommGroup Z] [InnerProductSpace 𝕜 Z]
+    (L : X →ₗ[𝕜] Y) (A : Y →L[𝕜] Z) {r : ℝ} (hA : ‖A‖ ≤ r) :
+    (A.toLinearMap ∘ₗ L).normDet ≤ r ^ Module.finrank 𝕜 X * L.normDet := by
+  rw [LinearMap.normDet_comp]
+  by_cases hL : L.normDet = 0
+  · simp [hL]
+  have hd := (L.normDet_ne_zero_tfae.out 1 3).mp hL
+  apply mul_le_mul_of_nonneg_right _ (LinearMap.normDet_nonneg _)
+  rw [← hd]
+  apply LinearMap.normDet_le_pow_finrank_of_norm_le _ fun v ↦ ?_
+  exact (A.le_opNorm (v : Y)).trans (mul_le_mul_of_nonneg_right hA (norm_nonneg _))
+
 end LinearMap

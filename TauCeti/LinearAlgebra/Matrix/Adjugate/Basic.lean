@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
+import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
 # Matrix adjugation
@@ -43,7 +44,12 @@ adjugate. Summing over the replaced row, or over the replaced column, gives in b
 `A` in the direction `B`, read row by row or column by column.
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
-minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`).
+minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
+type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
+(`Matrix.adjugate_apply_self_eq_det_submatrix`). When the rows of `A` other than row `j` sum to
+`0`, column `j` of the adjugate is constant
+(`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
+Laplacian is computed from its principal minors.
 -/
 
 public section
@@ -183,6 +189,42 @@ theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
     (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
   simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
+
+/-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
+the row and the column of `i`. -/
+theorem adjugate_apply_self_eq_det_submatrix {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (i : n) :
+    A.adjugate i i = (A.submatrix ((↑) : {j // j ≠ i} → n) (↑)).det := by
+  rw [adjugate_apply, twoBlockTriangular_det _ (· ≠ i) fun k hk j hj ↦ by
+    simp [not_not.1 hk, hj]]
+  have hblock : toSquareBlockProp (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) = 1 := by
+    ext ⟨a, ha⟩ ⟨b, hb⟩
+    obtain rfl := not_not.1 ha
+    obtain rfl := not_not.1 hb
+    simp [toSquareBlockProp_def]
+  rw [hblock, det_one, mul_one]
+  congr 1
+  ext a b
+  simp [toSquareBlockProp_def, updateRow_ne a.property]
+
+/-- If every row of `A` other than row `j` sums to `0`, then column `j` of the adjugate is
+constant: `adj A i j = adj A j j` for every `i`. -/
+theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) {j : n} (hA : ∀ k, k ≠ j → ∑ l, A k l = 0) (i : n) :
+    A.adjugate i j = A.adjugate j j := by
+  set B := A.updateRow j (Pi.single i 1)
+  -- `B` sends the all-ones vector to `Pi.single j 1`.
+  have hB : B *ᵥ 1 = Pi.single j 1 := by
+    ext k
+    by_cases hk : k = j
+    · subst hk
+      simp [B, mulVec, dotProduct]
+    · simp [B, mulVec, dotProduct, hk, hA k hk]
+  -- Hence `det B = adj B j j`, from `adj B * B = det B • 1`.
+  have hdet : B.det = B.adjugate j j := by
+    simpa [mulVec_mulVec, adjugate_mul, smul_mulVec, mulVec_single] using
+      congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
+  rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
 
 end Matrix
 

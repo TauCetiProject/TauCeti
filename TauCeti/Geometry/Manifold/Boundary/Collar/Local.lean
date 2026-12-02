@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Chart
+public import TauCeti.Geometry.Manifold.Instances.HalfLine
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -33,8 +34,6 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.interiorEmbedding`: a homeomorphism of `ℝⁿ⁺¹` onto the open
   half-space, through which charts of a boundaryless manifold become interior half-space charts.
-* `TauCeti.EuclideanHalfSpace.normalRay`: the inward normal ray `[0, ∞) → EuclideanHalfSpace 1`,
-  the parametrization by which the one-dimensional half-space model is a half-line.
 * `TauCeti.EuclideanHalfSpace.normalIio`: the initial segment `[0, ε)` of the one-dimensional
   half-space model, cut out by the normal coordinate, and
   `TauCeti.EuclideanHalfSpace.normalIioOpens`: the same segment as an open subspace.
@@ -58,7 +57,6 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.exists_normalIio_subset`: the segments `[0, ε)` are a neighbourhood
   basis of the origin of the one-dimensional half-space model.
-* `TauCeti.EuclideanHalfSpace.contMDiffOn_normalRay`: the normal ray is smooth on `[0, ∞)`.
 * `TauCeti.EuclideanHalfSpace.isLocalDiffeomorphAt_normalRay`: the normal ray is a local
   diffeomorphism at every positive parameter.
 * `TauCeti.EuclideanHalfSpace.contMDiff_interiorEmbedding` and
@@ -108,76 +106,6 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 namespace EuclideanHalfSpace
-
-/-- The inward normal ray of the one-dimensional half-space model: the point of
-`EuclideanHalfSpace 1` at normal distance `r` from the boundary, for `r ≤ 0` the origin.
-
-Truncating at `0` is what makes the ray a globally defined continuous map on `ℝ`; it is used
-only for `0 ≤ r`, where `normalRay_normalCoord` inverts it. -/
-def normalRay (r : ℝ) : EuclideanHalfSpace 1 := ⟨toLp 2 fun _ ↦ max r 0, le_max_right r 0⟩
-
-/-- The normal coordinate of a point of the normal ray. -/
-@[simp]
-theorem normalRay_coe_apply (r : ℝ) : (normalRay r).val 0 = max r 0 := (rfl)
-
-/-- The normal coordinate of a nonnegative point on the normal ray is its parameter. -/
-theorem normalRay_coe_apply_of_nonneg {r : ℝ} (hr : 0 ≤ r) : (normalRay r).val 0 = r :=
-  (normalRay_coe_apply r).trans (max_eq_left hr)
-
-/-- The origin of the one-dimensional half-space model has vanishing normal coordinate. -/
-@[simp]
-theorem val_zero_apply : (0 : EuclideanHalfSpace 1).val 0 = 0 := (rfl)
-
-/-- The normal ray starts at the origin. -/
-@[simp]
-theorem normalRay_zero : normalRay 0 = 0 := by
-  refine EuclideanHalfSpace.ext _ _ ?_
-  ext i
-  rw [Subsingleton.elim i 0]
-  simp [normalRay]
-
-/-- The normal ray parametrizes the one-dimensional half-space model by its normal coordinate. -/
-@[simp]
-theorem normalRay_normalCoord (t : EuclideanHalfSpace 1) : normalRay (t.val 0) = t := by
-  refine EuclideanHalfSpace.ext _ _ ?_
-  ext i
-  rw [Subsingleton.elim i 0]
-  simp [normalRay, max_eq_left t.property]
-
-/-- The normal ray is the inverse of the model with corners of the half-line, applied to the
-reals viewed as `ℝ¹`. -/
-theorem normalRay_eq_symm (r : ℝ) :
-    normalRay r = (𝓡∂ 1).symm ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm r) := by
-  refine EuclideanHalfSpace.ext _ _ ?_
-  ext i
-  rw [Subsingleton.elim i 0]
-  simp [modelWithCornersEuclideanHalfSpace_symm_apply]
-
-/-- The normal ray is continuous. -/
-theorem continuous_normalRay : Continuous normalRay := by
-  refine Continuous.subtype_mk ?_ _
-  fun_prop
-
-/-- The normal ray along a nonnegative `C^k` function is `C^k` into the one-dimensional
-half-space model. -/
-theorem _root_.ContMDiff.normalRay {E' H' M : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [TopologicalSpace H'] {I : ModelWithCorners ℝ E' H'} [TopologicalSpace M]
-    [ChartedSpace H' M] {k : WithTop ℕ∞} {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
-    (hf0 : ∀ x, 0 ≤ f x) : ContMDiff I (𝓡∂ 1) k fun x ↦ normalRay (f x) := by
-  have hcoord : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) k
-      fun x ↦ (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm (f x) :=
-    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.contDiff.contMDiff.comp hf
-  have hrange (x : M) : (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm (f x) ∈ range (𝓡∂ 1) := by
-    rw [range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq]
-    simpa using hf0 x
-  exact ((𝓡∂ 1).contMDiffOn_symm.comp_contMDiff hcoord hrange).congr fun x ↦ normalRay_eq_symm _
-
-/-- A point of the one-dimensional half-space model vanishes exactly when its normal coordinate
-does. -/
-@[simp]
-theorem eq_zero_iff {t : EuclideanHalfSpace 1} : t = 0 ↔ t.val 0 = 0 := by
-  refine ⟨fun h ↦ by rw [h]; rfl, fun h ↦ ?_⟩
-  rw [← normalRay_normalCoord t, h, normalRay_zero]
 
 /-- The initial segment `[0, ε)` of the one-dimensional half-space model: the points whose normal
 coordinate is smaller than `ε`. It is empty for `ε ≤ 0`, and is the model factor of the collar
@@ -259,6 +187,19 @@ def normalIioOpensZero {ε : ℝ} (hε : 0 < ε) : normalIioOpens ε :=
 theorem coe_normalIioOpensZero {ε : ℝ} (hε : 0 < ε) :
     (normalIioOpensZero hε : EuclideanHalfSpace 1) = 0 := (rfl)
 
+/-- **Uniform depth inside an open set of normal parameters.** An open subset of the initial
+segment `normalIioOpens ε` containing the origin contains every parameter of normal coordinate
+below some positive `δ < ε`. -/
+theorem exists_forall_mem_of_normalIioOpensZero_mem {ε : ℝ} (hε : 0 < ε)
+    {O : Set (normalIioOpens ε)} (hO : IsOpen O) (h0 : normalIioOpensZero hε ∈ O) :
+    ∃ δ, 0 < δ ∧ δ < ε ∧ ∀ t : normalIioOpens ε, t.val.val 0 < δ → t ∈ O := by
+  obtain ⟨δ, hδ, hδO⟩ := exists_normalIio_subset
+    ((normalIioOpens ε).isOpen.isOpenMap_subtypeVal _ hO) ⟨_, h0, coe_normalIioOpensZero hε⟩
+  refine ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
+    fun t ht ↦ ?_⟩
+  obtain ⟨t', ht', htt⟩ := hδO (mem_normalIio.2 (ht.trans_le (min_le_left _ _)))
+  exact Subtype.ext htt ▸ ht'
+
 /-- The open initial segment `normalIioOpens ε`, read by its normal coordinate as the real
 interval `[0, ε)`. Its underlying set is `normalIio ε`, so this is `homeomorphNormalIio ε` with
 its source read as the open subspace. -/
@@ -294,6 +235,13 @@ segment. This is the form `homeomorphNormalIioOpens_symm_zero` takes at height `
 theorem homeomorphNormalIioOpens_one_symm_zero :
     (homeomorphNormalIioOpens 1).symm 0 = normalIioOpensZero one_pos :=
   homeomorphNormalIioOpens_symm_zero _
+
+/-- The open initial segment `[0, ε)` of the one-dimensional half-space model is preconnected,
+being homeomorphic to the real interval `[0, ε)`. -/
+instance (ε : ℝ) : PreconnectedSpace (normalIioOpens ε) :=
+  have := Subtype.preconnectedSpace (isPreconnected_Ico (a := (0 : ℝ)) (b := ε))
+  (homeomorphNormalIioOpens ε).symm.surjective.denseRange.preconnectedSpace
+    (homeomorphNormalIioOpens ε).symm.continuous
 
 /-- The open embedding `t ↦ eᵗ` of the real line onto the open part `(0, ∞)` of the
 one-dimensional half-space. -/
@@ -363,16 +311,6 @@ theorem range_interiorEmbedding (n : ℕ) :
     refine congrArg _ (Prod.ext rfl ?_)
     rw [expRay, Real.exp_log hy, ← collarDiffeomorph_symm_apply_snd_apply_zero (k := ⊤),
       normalRay_normalCoord]
-
-/-- The normal ray is `C^k` on the nonnegative reals, where it is the inverse of the model with
-corners of the half-line. -/
-theorem contMDiffOn_normalRay {k : WithTop ℕ∞} :
-    ContMDiffOn 𝓘(ℝ) (𝓡∂ 1) k normalRay (Ici 0) := by
-  refine ((𝓡∂ 1).contMDiffOn_symm.comp
-    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.contDiff.contMDiff.contMDiffOn
-    fun r hr ↦ ?_).congr fun r _ ↦ normalRay_eq_symm r
-  rw [mem_preimage, range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq]
-  simpa using hr
 
 /-- At a positive parameter `r`, the normal ray is a local diffeomorphism from `ℝ` to the
 half-line: near `r` it is the identification of `ℝ` with `EuclideanSpace ℝ (Fin 1)`, read in the

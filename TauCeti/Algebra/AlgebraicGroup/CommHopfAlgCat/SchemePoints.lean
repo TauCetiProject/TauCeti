@@ -53,6 +53,8 @@ along relative spectrum.
   the transported equivalence.
 * `TauCeti.CommHopfAlgCat.mapMulEquiv_mapValue`: a value-algebra map becomes
   precomposition by the corresponding spectrum morphism.
+* `TauCeti.CommHopfAlgCat.mapMulEquiv_extendPoint`: extending a ground-ring point to `A` becomes
+  restriction along `Spec A ⟶ Spec R`.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation_mapValue`: the same covariance after
   transport across a named presentation.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation_symm_trans_mapValue`: covariance in the
@@ -373,6 +375,20 @@ theorem mapMulEquiv_mapValue
   simp only [mapMulEquiv_left, OverClass.asOverHom_left]
   erw [← Spec.map_comp]
   rfl
+
+/-- The spectrum point of a ground-ring point `g` extended to `A` is the restriction of the
+spectrum point of `g` along `Spec A ⟶ Spec R`. -/
+theorem mapMulEquiv_extendPoint
+    (H : _root_.CommHopfAlgCat.{u} R) (A : CommAlgCat.{u} R)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    AlgebraicGeometry.Spec.mapMulEquiv (HopfAlgebra.extendPoint H A g) =
+      (Spec.map (CommRingCat.ofHom (CommAlgCat.ofHom (Algebra.ofId R A)).hom.toRingHom)).asOver
+          (Spec (CommRingCat.of R)) ≫
+        AlgebraicGeometry.Spec.mapMulEquiv g := by
+  rw [← mapMulEquiv_mapValue]
+  congr 1
+  conv_rhs => rw [← HopfAlgebra.extendPoint_self H g]
+  exact (HopfAlgebra.mapPoints_extendPoint _ g).symm
 
 /-- Naturality in the value algebra for spectrum points whose target is transported across a
 named presentation. -/

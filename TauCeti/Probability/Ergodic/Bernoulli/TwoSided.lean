@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
+public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.ProductMeasure
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
@@ -29,13 +30,21 @@ invariant under every `shift k`, `k ∈ ℤ`
 `TauCeti.Dynamics.SymbolicDynamics.Shift`). The shifts `shift k` form the Bernoulli
 action of `Multiplicative ℤ` on `ℤ → A`, with `ℤ` acting on itself by translation
 (`SymbolicDynamics.FullShift.arrowAction_multiplicative_smul_eq_shift`), which is ergodic as the
-Bernoulli action of a countable infinite group
+Bernoulli action of an infinite group
 (`TauCeti.Probability.ergodicSMul_arrowAction_multiplicative_infinitePi_const`).
+
+Since the shift by `-g` is ergodic whenever the shift by `g` is (`Ergodic.shift_neg`), the
+two-sided Bernoulli shift is also ergodic for its inverse `x ↦ (n ↦ x (n - 1))`
+(`MeasureTheory.Measure.ergodic_shift_neg_one_infinitePi_const`). Each coordinate of
+`Bern(s)^{⊗ℤ}` on `ℤ → Bool` equals `true` with probability `s`
+(`MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`).
 
 ## Main results
 
 * `MeasureTheory.Measure.ergodic_shift_one_infinitePi_const`: the two-sided Bernoulli shift is
   ergodic.
+* `MeasureTheory.Measure.ergodic_shift_neg_one_infinitePi_const`: so is its inverse.
+* `MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`: `Bern(s)^{⊗ℤ}` has density `s`.
 -/
 
 public section
@@ -61,5 +70,19 @@ theorem ergodic_shift_one_infinitePi_const (p : Measure A) [IsProbabilityMeasure
   have hk := preimage_shift_zsmul_eq_of_preimage_shift_eq hinv (-Multiplicative.toAdd g)
   rw [smul_eq_mul, mul_one] at hk
   rw [hg, hk]
+
+/-- **The two-sided Bernoulli shift is ergodic for its inverse** `x ↦ (n ↦ x (n - 1))`. -/
+theorem ergodic_shift_neg_one_infinitePi_const (p : Measure A) [IsProbabilityMeasure p] :
+    Ergodic (shift (A := A) (-1 : ℤ)) (Measure.infinitePi fun _ : ℤ ↦ p) :=
+  (ergodic_shift_one_infinitePi_const p).shift_neg
+
+open ProbabilityTheory unitInterval in
+/-- `Bern(s)^{⊗ℤ}` has density `s`: each coordinate equals `true` with probability `s`. -/
+theorem infinitePi_bernoulli_real_apply_eq_true (s : I) (x : ℤ) :
+    (Measure.infinitePi fun _ : ℤ => Ber(true, false, s)).real {ε | ε x = true} = s := by
+  rw [← preimage_ofPred_eq (p := (· = true)) (f := fun ε : ℤ → Bool => ε x),
+    (measurePreserving_eval_infinitePi _ x).measureReal_preimage
+      (MeasurableSet.of_discrete).nullMeasurableSet]
+  simp
 
 end MeasureTheory.Measure

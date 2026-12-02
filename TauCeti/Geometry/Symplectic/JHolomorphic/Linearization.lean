@@ -224,6 +224,47 @@ theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
   rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
     h.cauchyRiemannLinearization_eq]
 
+/-- The normalized linearization is `C^n` at a point where the map, the direction, and the
+structure near the image of the point are `C^(n+1)`. -/
+theorem _root_.ContDiffAt.contDiffAt_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ : U → V} {x : U}
+    (hu : ContDiffAt ℝ (n + 1) u x) (hξ : ContDiffAt ℝ (n + 1) ξ x)
+    (hJ : ContDiffAt ℝ (n + 1) J (u x)) :
+    ContDiffAt ℝ n (normalizedCauchyRiemannLinearization j J u ξ) x := by
+  have hn : n ≤ n + 1 := le_self_add
+  have hJu := (hJ.of_le hn).comp x (hu.of_le hn)
+  have hdJ := (hJ.fderiv_right le_rfl).comp x (hu.of_le hn)
+  have hdu := hu.fderiv_right le_rfl
+  have hdξ := hξ.fderiv_right le_rfl
+  have hc := ((hdξ.clm_comp (contDiffAt_const (c := j))).sub (hJu.clm_comp hdξ)).sub
+    ((hdJ.clm_apply (hξ.of_le hn)).clm_comp hdu)
+  refine ((hJu.clm_comp hc).const_smul (2⁻¹ : ℝ)).congr_of_eventuallyEq
+    (Eventually.of_forall fun y ↦ ?_)
+  ext v
+  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
+    smul_apply, sub_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
+
+/-- The coefficients of the coordinate linearization are `C^n` when the map, direction and
+target almost complex structure are `C^(n+1)` on their open domains. -/
+theorem contDiffOn_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}
+    (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {u ξ : U → V} {s : Set U} {t : Set V}
+    (hs : IsOpen s) (ht : IsOpen t) (hu : Set.MapsTo u s t)
+    (hJ : ContDiffOn ℝ (n + 1) J t) (hu' : ContDiffOn ℝ (n + 1) u s)
+    (hξ : ContDiffOn ℝ (n + 1) ξ s) :
+    ContDiffOn ℝ n (normalizedCauchyRiemannLinearization j J u ξ) s := fun _ hx ↦
+  ((hu'.contDiffAt (hs.mem_nhds hx)).contDiffAt_normalizedCauchyRiemannLinearization
+    (hξ.contDiffAt (hs.mem_nhds hx)) (hJ.contDiffAt (ht.mem_nhds (hu hx)))).contDiffWithinAt
+
+/-- The normalized linearization varies continuously at a point where the map, the
+structure near its image, and the direction have continuous first derivatives. -/
+theorem _root_.ContDiffAt.continuousAt_normalizedCauchyRiemannLinearization
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ : U → V} {x : U}
+    (hu : ContDiffAt ℝ 1 u x) (hξ : ContDiffAt ℝ 1 ξ x)
+    (hJ : ContDiffAt ℝ 1 J (u x)) :
+    ContinuousAt (normalizedCauchyRiemannLinearization j J u ξ) x :=
+  (ContDiffAt.contDiffAt_normalizedCauchyRiemannLinearization (n := 0) (j := j)
+    (by simpa using hu) (by simpa using hξ) (by simpa using hJ)).continuousAt
+
 /-- The nonlinear defect is differentiable along jointly `C²` map families and differentiable
 endomorphism families. This is a derivative in the parameter normed space. -/
 theorem differentiableAt_cauchyRiemannOperator

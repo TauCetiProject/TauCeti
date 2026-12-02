@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ConstantData
 
 /-!
 # The Fredholm property along the capped comparison family
@@ -31,8 +32,11 @@ and `0` along `u`
 invariance of the index on the sphere under a change of the data
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_sphereWeight_eq_const`). In particular
 it does not depend on the member `R`
-(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_cappedComparison_eq`). The value of
-the index is not computed here.
+(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_cappedComparison_eq`). Its value is
+`dim V` (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_cappedComparison_eq_finrank`):
+the operator of the unperturbed data is onto and its kernel is the space of constant sections
+(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_sphereWeight_const`). This is the
+Riemann–Roch index of the trivial bundle `S² × V`, whose first Chern number vanishes.
 
 ## References
 
@@ -133,5 +137,27 @@ theorem index_floerConformalSobolevOperator_cappedComparison_eq
   rw [ω.index_floerConformalSobolevOperator_cappedComparison_eq_const h₀ hJ hJc hJp hJs hH hHs R'
     hu, ω.index_floerConformalSobolevOperator_cappedComparison_eq_const h₀ hJ hJc hJp hJs hH hHs R
     hu]
+
+/-- **The index along the capped comparison family is `dim V`.** Under the hypotheses of
+`isFredholm_floerConformalSobolevOperator_cappedComparison`, for every member `R` of the comparison
+family and every `C³` map `u` of the plane chart of the three-pole sphere, the realization of the
+linearized operator `D_u` of the data `K_R` and `J_R` from `W^{1,2}` of the sphere to `L²` has
+index `dim V`. It has the index of the Cauchy–Riemann operator `∂s + J₀ ∂t` of the unperturbed data
+(`index_floerConformalSobolevOperator_cappedComparison_eq_const`), which is onto with the constant
+sections as kernel (`index_floerConformalSobolevOperator_sphereWeight_const`). -/
+theorem index_floerConformalSobolevOperator_cappedComparison_eq_finrank
+    (ω : SymplecticForm V) (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x))
+    (hJc : ∀ q t x, ω.Compatible (J q t x)) (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContDiff ℝ 3 fun p : ℝ × V ↦ (J q p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 4 (uncurry (H q))) (R : ℝ)
+    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 3 u) :
+    (ω.floerConformalSobolevOperator univ sphereWeight
+      (fun z y ↦ (cappedComparisonAlmostComplex h₀ J hJ R
+        (equivRealProdCLM.symm z) y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) y I) u).index =
+      Module.finrank ℝ V := by
+  rw [ω.index_floerConformalSobolevOperator_cappedComparison_eq_const h₀ hJ hJc hJp hJs hH hHs R
+    hu, ω.index_floerConformalSobolevOperator_sphereWeight_const h₀ u]
 
 end TauCeti.SymplecticForm

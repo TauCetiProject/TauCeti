@@ -33,7 +33,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 private abbrev ι (C : Type u) [Category.{v} C] [Preadditive C] :=
   (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
 
-private noncomputable def yonedaCoproductIso {n : ℕ} (Y : Fin n → C) :
+private noncomputable def yonedaCoproductIso {I : Type*} [Finite I] (Y : I → C) :
     (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ≅ (ι C).obj (∐ (yoneda C).obj ∘ Y) :=
   asIso (sigmaComparison (ι C) ((yoneda C).obj ∘ Y))
 
@@ -80,7 +80,7 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
   of_iso e h := IsFiniteSumOfRepresentables.of_iso h ((ι C).mapIso e)
 
 /-- A finite coproduct of representable modules is finite free. -/
-theorem isFiniteFree_coproduct_yoneda {n : ℕ} (Y : Fin n → C) :
+theorem isFiniteFree_coproduct_yoneda {I : Type*} [Finite I] (Y : I → C) :
     isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
   (isFiniteSumOfRepresentables_sigma Y).of_iso (yonedaCoproductIso Y)
 
@@ -115,6 +115,17 @@ theorem isFinitelyPresentedFunctor_of_isFiniteFree {P : ModCat.{v} C} (hP : isFi
     ((isFinitelyPresentedFunctor C).prop_coproduct
       fun j ↦ isFinitelyPresentedFunctor_preadditiveYoneda_obj (Y j))
 
+/-- A cokernel of a morphism from a finitely generated module to a finitely presented
+module has finitely presented underlying functor. -/
+theorem isFinitelyPresentedFunctor_of_isColimit_cokernelCofork {U V : ModCat.{v} C}
+    {d : U ⟶ V} {c : CokernelCofork d} (hc : IsColimit c)
+    (hU : IsFinitelyGeneratedFunctor U.obj) (hV : IsFinitelyPresentedFunctor V.obj) :
+    IsFinitelyPresentedFunctor c.pt.obj := by
+  have := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).preservesCokernels_ι d
+  exact IsFinitelyPresentedFunctor.of_isColimit_cokernelCofork
+    (isColimitCoforkMapOfIsColimit' (ι C) c.condition
+      (hc.ofIsoColimit (Cofork.isoCoforkOfπ c))) hU hV
+
 /-- A module has a finitely presented underlying functor exactly when it is a cokernel of a
 morphism between finite free modules. -/
 theorem isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation {P : ModCat.{v} C} :
@@ -145,9 +156,7 @@ theorem isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation {P : ModCa
       (by simp only [CokernelCofork.π_ofπ, p', Functor.map_preimage, Iso.hom_inv_id_assoc,
         Iso.refl_hom, Category.comp_id])
   · rintro ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩
-    have := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).preservesCokernels_ι d
-    exact IsFinitelyPresentedFunctor.of_isColimit_cokernelCofork
-      (isColimitCoforkMapOfIsColimit' (ι C) hp hc)
+    exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork hc
       (isFinitelyPresentedFunctor_of_isFiniteFree hU).isFinitelyGeneratedFunctor
       (isFinitelyPresentedFunctor_of_isFiniteFree hV)
 

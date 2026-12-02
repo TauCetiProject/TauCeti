@@ -51,7 +51,8 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
 * `MvPowerSeries.IsRestricted.of_norm_coeff_le` and
   `TauCeti.MvPowerSeries.norm_le_mul_of_norm_coeff_le`: a coefficientwise norm bound against a
   restricted series preserves restrictedness and gives the same Gauss-norm bound, even across
-  different coefficient rings.
+  different coefficient rings; `TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq`: equal coefficient
+  norms give equal Gauss norms.
 * `MvPowerSeries.IsRestricted.of_X_mul`: dividing a restricted series by a variable of nonzero
   radius keeps it restricted.
 * `MvPowerSeries.norm_lt_iff`: since the norm is attained, the same holds for strict bounds.
@@ -1091,5 +1092,15 @@ theorem norm_le_mul_of_norm_coeff_le {σ R S : Type*}
     have hg0 : ‖g‖ ≤ 0 := norm_le_iff.mpr fun t ↦ by simp [hg t]
     rw [le_antisymm hg0 (norm_nonneg g), mul_zero]
     exact hf0
+
+/-- Restricted series, possibly over different coefficient rings, whose coefficients have the same
+norms have the same Gauss norm at the same positive polyradii. -/
+theorem norm_eq_of_norm_coeff_eq {σ R S : Type*}
+    [NormedRing R] [IsUltrametricDist R] [NormedRing S] [IsUltrametricDist S]
+    {c : σ → ℝ} [∀ i, Fact (0 < c i)]
+    {f : IsRestricted.subring (R := R) c} {g : IsRestricted.subring (R := S) c}
+    (h : ∀ t, ‖coeff t (f : MvPowerSeries σ R)‖ = ‖coeff t (g : MvPowerSeries σ S)‖) :
+    ‖f‖ = ‖g‖ := by
+  simp only [norm_eq_gaussNorm, gaussNorm, h]
 
 end TauCeti.MvPowerSeries

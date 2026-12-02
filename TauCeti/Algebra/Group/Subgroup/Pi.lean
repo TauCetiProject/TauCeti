@@ -27,6 +27,8 @@ a family of subgroups of a single group).
   characteristic `simp` lemmas for evaluating `piEquiv` and its inverse.
 * `Subgroup.card_pi`, `AddSubgroup.card_pi`:
   `Nat.card (Subgroup.pi Set.univ H) = ∏ i, Nat.card (H i)`.
+* `Set.subgroup_pi_univ_eq_pi`, `Set.addSubgroup_pi_univ_eq_pi`: if `H i = ⊤` for all `i ∉ I`,
+  then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 -/
 
 public section
@@ -77,3 +79,21 @@ theorem card_pi [Fintype η] (H : ∀ i, Subgroup (f i)) :
 end Card
 
 end Subgroup
+
+namespace Set
+
+/-- If `H i = ⊤` for all `i ∉ I`, then `Subgroup.pi Set.univ H = Subgroup.pi I H`. -/
+@[to_additive
+/-- If `H i = ⊤` for all `i ∉ I`, then `AddSubgroup.pi Set.univ H = AddSubgroup.pi I H`. -/]
+theorem subgroup_pi_univ_eq_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    (I : Set ι) (H : ∀ i, Subgroup (G i)) (hH : ∀ i ∉ I, H i = ⊤) :
+    Subgroup.pi Set.univ H = Subgroup.pi I H := by
+  ext x
+  simp only [Subgroup.mem_pi, Set.mem_univ, forall_const]
+  refine ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
+  by_cases hi : i ∈ I
+  · exact h i hi
+  · rw [hH i hi]
+    exact Subgroup.mem_top _
+
+end Set

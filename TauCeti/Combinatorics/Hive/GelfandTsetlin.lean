@@ -75,6 +75,7 @@ onto the full weight-`(γ - λ)` fibre over `μ` (`fixedIntegerHiveEquivGTPatter
   `TauCeti.Hive.gt_completion_of_uniform_input_gap`, `TauCeti.Hive.exists_stable_gt_equiv`:
   automatic completion and full fibre equivalence in the stable range.
 * `TauCeti.Hive.isGTCompletable_two_iff`, `TauCeti.Hive.hiveCount_two_productBoundary`,
+  `TauCeti.Hive.hiveCount_two_std_dual_adjoint`, `TauCeti.Hive.hiveCount_two_std_dual_two_neg_two`,
   `TauCeti.Hive.hiveCount_three_zero_adjoint_zero`: low-rank classifications and concrete counts.
 
 ## References
@@ -219,6 +220,14 @@ theorem sub_mem_Icc_of_productBoundary {lam μ γ : DominantWeight n} {h : Integ
       Set.Icc (μ.val ⟨n - 1, by have := k.isLt; omega⟩) (μ.val ⟨0, by have := k.isLt; omega⟩) := by
   have hk := h.toGTPattern.rowWeight_mem_Icc k
   rwa [topRow_toGTPattern_of_productBoundary hb, rowWeight_toGTPattern_of_productBoundary hb] at hk
+
+/-- If an integer hive has boundary `(λ, μ, γ*)` with `μ` polynomial, then `λ ≤ γ` entrywise. -/
+theorem le_of_productBoundary_of_isPolynomial {lam μ γ : DominantWeight n} {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ : μ.IsPolynomial) (k : Fin n) :
+    lam.val k ≤ γ.val k := by
+  have hk := (sub_mem_Icc_of_productBoundary hb k).1
+  have := (μ.isPolynomial_def.mp hμ) ⟨n - 1, by have := k.isLt; omega⟩
+  linarith
 
 /-- Inverse chart formula `TauCeti.prefixSum j lam.1 + ∑ k ∈ Finset.range i, P k j` reconstructing
 the hive value at `(i, j)` (`0 ≤ i ≤ j ≤ n`) from the side-`0` dominant weight `lam` and a
@@ -656,6 +665,13 @@ def fixedIntegerHiveShiftEquiv (lam μ γ : DominantWeight n) (a b : ℤ) :
     (h : FixedIntegerHive (productBoundary (lam.shift a) (μ.shift b) (γ.shift (a + b)))) :
     ⇑((fixedIntegerHiveShiftEquiv lam μ γ a b).symm h).val = ⇑h.val - ⇑(affine n a (a + b)) := by
   rw [eq_sub_iff_add_eq, ← coe_add, ← fixedIntegerHiveShiftEquiv_apply_coe, Equiv.apply_symm_apply]
+
+/-- Determinant shifts act on the hive's Gelfand–Tsetlin pattern by `GTPattern.shift b`. -/
+theorem toGTPattern_fixedIntegerHiveShiftEquiv (lam μ γ : DominantWeight n) (a b : ℤ)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) :
+    (fixedIntegerHiveShiftEquiv lam μ γ a b h).val.toGTPattern =
+      h.val.toGTPattern.shift b := by
+  simp [GTPattern.shift_eq_add_const]
 
 /-- Determinant shifts of the inputs by `a, b` and of the output by `a + b` preserve hive
 counts. -/
@@ -1099,6 +1115,18 @@ theorem hiveCount_three_zero_adjoint_zero :
   simp only [gtCompletion_zero_dominantWeight, Nat.reduceAdd, Finset.sum_range_zero,
     Finset.sum_range_one, zero_add, h03, hP01] at h00 h01
   omega
+
+/-- Rank-`2` signed check: `productBoundary (1, 0) (0, -1) (1, -1)` has hive count `1`. -/
+theorem hiveCount_two_std_dual_adjoint :
+    hiveCount
+      (productBoundary ⟨![1, 0], by decide⟩ ⟨![0, -1], by decide⟩ ⟨![1, -1], by decide⟩) = 1 := by
+  rw [hiveCount_two_productBoundary]; decide
+
+/-- Rank-`2` signed exclusion check: `productBoundary (1, 0) (0, -1) (2, -2)` has hive count `0`. -/
+theorem hiveCount_two_std_dual_two_neg_two :
+    hiveCount
+      (productBoundary ⟨![1, 0], by decide⟩ ⟨![0, -1], by decide⟩ ⟨![2, -2], by decide⟩) = 0 := by
+  rw [hiveCount_two_productBoundary]; decide
 
 end LowRankAndChecks
 

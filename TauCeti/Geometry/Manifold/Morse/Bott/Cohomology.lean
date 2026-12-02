@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Isomorphism
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Descent
+import TauCeti.Topology.VectorBundle.Thom.Attachment.Basic
 
 /-!
 # Relative cohomology across the level of a Morse–Bott critical submanifold

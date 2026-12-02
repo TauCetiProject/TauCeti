@@ -53,6 +53,8 @@ This comparison allows arbitrary, independent choices of the two orientations.
 * `Bundle.ContMDiffRiemannianMetric.contMDiff_relativeVolumeDensity`: `J` is `C^n`.
 * `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_relativeVolumeDensity`: the relative
   density of a family of metrics is jointly `C^k`.
+* `Bundle.ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric`:
+  transport of the chart volume density to the metric copy.
 * `Bundle.ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric_eq_mul`:
   compatibility with chart volume densities.
 * `Bundle.ContMDiffRiemannianMetric.riemannianVolume_eq_map_withDensity_relativeVolumeDensity`
@@ -234,6 +236,19 @@ theorem relativeVolumeDensity_eq_sqrt_div_chartGramMatrix {α x : M}
     ContMDiffRiemannianMetric.chartGramMatrix_toWithMetric,
     ContMDiffRiemannianMetric.chartGramMatrix_toWithMetric]
   simp only [chartLocalFrame_apply_of_mem_chart_source α hx]
+
+/-- The chart volume density on the copy carrying `g` is the chart volume density of `g`
+on the original manifold. -/
+theorem chartVolumeDensity_toWithMetric
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (α x : M) :
+    chartVolumeDensity (I := I) (WithMetric.toWithMetric g α) (WithMetric.toWithMetric g x) =
+      letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+      chartVolumeDensity (I := I) α x := by
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  rw [chartVolumeDensity_def, chartVolumeDensity_def, g.chartGramMatrix_toWithMetric]
+  congr 2
+  ext i j
+  exact (chartGramMatrix_apply (I := I) (E := E) α x i j).symm
 
 variable (g g') in
 /-- **Compatibility with chart volume densities.** On the chart source at `α`, the chart volume
