@@ -282,13 +282,13 @@ theorem mk_eq_bot_iff {s : FiniteMeasuredSets μ} :
 of the symmetric difference of any of their representatives. -/
 theorem edist_mk_mk (s t : FiniteMeasuredSets μ) :
     edist (mk s : SeparationQuotient (FiniteMeasuredSets μ)) (mk t) = μ ((s : Set α) ∆ t) :=
-  edist_mk s t
+  (edist_mk s t).trans (edist_def s t)
 
 /-- The distance between two classes of finite-measure sets is the real measure `μ.real (s ∆ t)`
 of the symmetric difference of any of their representatives. -/
 theorem dist_mk_mk (s t : FiniteMeasuredSets μ) :
     dist (mk s : SeparationQuotient (FiniteMeasuredSets μ)) (mk t) = μ.real ((s : Set α) ∆ t) :=
-  dist_mk s t
+  (dist_mk s t).trans (dist_def s t)
 
 /-- The measure of a set of finite measure is the extended distance of its class to `⊥`. -/
 @[simp]
