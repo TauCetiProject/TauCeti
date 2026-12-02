@@ -427,17 +427,55 @@ theorem projection_add_projection_compl (he : IsOrthonormalBasis R e) (s : Set I
   simp only [map_add, _root_.add_apply, repr_projection_apply]
   exact Set.indicator_self_add_compl_apply s (he.repr x) i
 
-/-- The coordinate projection `he.projection s` is idempotent under composition. -/
-theorem projection_isIdempotent (he : IsOrthonormalBasis R e) (s : Set I) :
-    IsIdempotentElem (he.projection s) := by
-  rw [IsIdempotentElem, ContinuousLinearMap.mul_def]
+/-- The projection onto `s` fixes the basis vectors indexed by `s` and annihilates the others. -/
+@[simp]
+theorem projection_apply_self (he : IsOrthonormalBasis R e) (s : Set I) (i : I) :
+    he.projection s (e i) = s.indicator e i := by
+  classical
+  apply he.repr.injective
+  ext j
+  by_cases hj : j = i
+  · subst j
+    by_cases hi : i ∈ s <;> simp [hi, repr_projection_apply]
+  · by_cases hi : i ∈ s <;> simp [hi, hj, repr_projection_apply, Set.indicator_apply]
+
+/-- Projection onto all coordinates is the identity. -/
+@[simp]
+theorem projection_univ (he : IsOrthonormalBasis R e) : he.projection Set.univ = 1 := by
   ext1 x
   apply he.repr.injective
   ext i
-  rw [ContinuousLinearMap.comp_apply, repr_projection_apply]
-  by_cases hi : i ∈ s
-  · rw [Set.indicator_of_mem hi]
-  · rw [Set.indicator_of_notMem hi, repr_projection_apply, Set.indicator_of_notMem hi]
+  simp [repr_projection_apply]
+
+/-- Projection onto no coordinates is zero. -/
+@[simp]
+theorem projection_empty (he : IsOrthonormalBasis R e) : he.projection ∅ = 0 := by
+  ext1 x
+  apply he.repr.injective
+  ext i
+  simp [repr_projection_apply]
+
+/-- Projections compose by intersecting their coordinate sets. -/
+theorem projection_comp_projection (he : IsOrthonormalBasis R e) (s t : Set I) :
+    (he.projection s).comp (he.projection t) = he.projection (s ∩ t) := by
+  ext1 x
+  apply he.repr.injective
+  ext i
+  have h : (he.repr (he.projection t x) : I → R) = t.indicator (he.repr x) :=
+    funext (he.repr_projection_apply t x)
+  simp only [ContinuousLinearMap.comp_apply, repr_projection_apply, h, Set.indicator_indicator]
+
+/-- The complementary projection is the identity minus the projection. -/
+theorem projection_compl (he : IsOrthonormalBasis R e) (s : Set I) :
+    he.projection sᶜ = 1 - he.projection s := by
+  ext1 x
+  simp only [_root_.sub_apply, one_apply_eq_self]
+  exact eq_sub_of_add_eq' (he.projection_add_projection_compl s x)
+
+/-- The coordinate projection is idempotent under composition. -/
+theorem isIdempotentElem_projection (he : IsOrthonormalBasis R e) (s : Set I) :
+    IsIdempotentElem (he.projection s) := by
+  rw [IsIdempotentElem, ContinuousLinearMap.mul_def, projection_comp_projection, Set.inter_self]
 
 end Repr
 
