@@ -1,0 +1,424 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Moments.Basic
+import Mathlib.Analysis.Convex.Integral
+import TauCeti.Probability.Moments.Basic
+
+/-!
+# Sub-gamma random variables
+
+A real random variable `X` is sub-gamma on the right with variance factor `v : ℝ≥0` and scale
+parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`) when for every
+`0 ≤ t` with `c * t < 1`, `exp (t * X)` is integrable and
+`mgf X μ t ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))`. Right-tail sub-gamma variables interpolate
+Gaussian-like tails for moderate deviations and exponential tails for large deviations,
+generalizing the `c = 0` one-sided sub-Gaussian class (the `t ≥ 0` restriction of
+`ProbabilityTheory.HasSubgaussianMGF`) to cover gamma laws and moment-condition Bernstein sums.
+
+## Main results
+
+* `TauCeti.HasSubgammaMGF` and `TauCeti.hasSubgammaMGF_iff`: right-tail sub-gamma condition on the
+  moment-generating function;
+* `TauCeti.HasSubgammaMGF.congr` and `TauCeti.HasSubgammaMGF.mono`: stability under a.e. equality
+  and monotonicity in the parameters;
+* `TauCeti.HasSubgammaMGF.measure_univ_le_one`, `TauCeti.HasSubgammaMGF.isFiniteMeasure`,
+  `TauCeti.HasSubgammaMGF.measureReal_le_one`, and `TauCeti.HasSubgammaMGF.aemeasurable`:
+  subprobability, finite-measure, and measurability consequences;
+* `TauCeti.HasSubgammaMGF.measureReal_ge_le_exp`, `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`,
+  and `TauCeti.HasSubgammaMGF.measureReal_ge_le`: sub-gamma Chernoff and tail bounds;
+* `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
+* `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum at most
+  `√(2 * v * log s.card) + c * log s.card` over a nonempty finset `s` under a zero or probability
+  measure `μ` for variables sharing `(v, c)` (defaulting to `0` when non-integrable), without
+  independence;
+* `TauCeti.hasSubgammaMGF_zero_measure`, `TauCeti.hasSubgammaMGF_fun_zero_iff`, and
+  `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal forms for the zero measure and zero variable.
+
+## References
+
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
+  Independence*, Oxford University Press (2013), §§2.4–2.5.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Filter Set Finset Real
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+section SubGamma
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- `X` is sub-gamma on the right with variance factor `v` and scale parameter `c`: for every
+`t ≥ 0` with `c * t < 1`, `exp (t * X)` is integrable and
+`E exp (t * X) ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))`. -/
+def HasSubgammaMGF (X : Ω → ℝ) (v c : ℝ≥0) (μ : Measure Ω) : Prop :=
+  ∀ t : ℝ, 0 ≤ t → (c : ℝ) * t < 1 →
+    Integrable (fun ω ↦ Real.exp (t * X ω)) μ ∧
+      mgf X μ t ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t)))
+
+/-- Characterization of `TauCeti.HasSubgammaMGF` by its defining moment-generating function
+inequality. -/
+theorem hasSubgammaMGF_iff {X : Ω → ℝ} {v c : ℝ≥0} {μ : Measure Ω} :
+    HasSubgammaMGF X v c μ ↔
+      ∀ t : ℝ, 0 ≤ t → (c : ℝ) * t < 1 →
+        Integrable (fun ω ↦ Real.exp (t * X ω)) μ ∧
+          mgf X μ t ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+  Iff.rfl
+
+namespace HasSubgammaMGF
+
+/-- Exponential integrability for a sub-gamma variable at any admissible nonnegative rate. -/
+theorem integrable_exp_mul {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) {t : ℝ}
+    (ht : 0 ≤ t) (hct : (c : ℝ) * t < 1) : Integrable (fun ω ↦ Real.exp (t * X ω)) μ :=
+  (h t ht hct).1
+
+/-- Moment-generating function bound for a sub-gamma variable at any admissible nonnegative
+rate. -/
+theorem mgf_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) {t : ℝ}
+    (ht : 0 ≤ t) (hct : (c : ℝ) * t < 1) :
+    mgf X μ t ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+  (h t ht hct).2
+
+/-- A sub-gamma bound is preserved under almost everywhere equality. -/
+theorem congr {X Y : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (hXY : X =ᵐ[μ] Y) :
+    HasSubgammaMGF Y v c μ := by
+  rw [hasSubgammaMGF_iff]
+  intro t ht hct
+  refine ⟨(h.integrable_exp_mul ht hct).congr (hXY.mono fun ω hω ↦ by simp [hω]), ?_⟩
+  rw [mgf_congr hXY.symm]
+  exact h.mgf_le ht hct
+
+/-- Monotonicity of `HasSubgammaMGF` in both the variance factor and the scale parameter. -/
+theorem mono {X : Ω → ℝ} {v₁ v₂ c₁ c₂ : ℝ≥0} (h : HasSubgammaMGF X v₁ c₁ μ)
+    (hv : v₁ ≤ v₂) (hc : c₁ ≤ c₂) : HasSubgammaMGF X v₂ c₂ μ := by
+  intro t ht hct
+  have hc1t : (c₁ : ℝ) * t < 1 :=
+    (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 hc) ht).trans_lt hct
+  refine ⟨h.integrable_exp_mul ht hc1t, (h.mgf_le ht hc1t).trans (Real.exp_le_exp.2 ?_)⟩
+  have h1 : 1 - (c₂ : ℝ) * t ≤ 1 - (c₁ : ℝ) * t := by
+    have : (c₁ : ℝ) * t ≤ (c₂ : ℝ) * t := by gcongr
+    linarith
+  exact div_le_div₀ (by positivity) (by gcongr) (mul_pos two_pos (sub_pos.2 hct))
+    (mul_le_mul_of_nonneg_left h1 two_pos.le)
+
+/-- A measure carrying a sub-gamma variable has total mass at most `1`. -/
+theorem measure_univ_le_one {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
+    μ Set.univ ≤ 1 := by
+  have : IsFiniteMeasure μ := (integrable_const_iff_isFiniteMeasure one_ne_zero).1 <| by
+    simpa using h.integrable_exp_mul le_rfl (by simp)
+  rw [← ENNReal.ofReal_one, ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ Set.univ)
+    zero_le_one]
+  simpa [Measure.real] using h.mgf_le le_rfl (by simp)
+
+/-- A sub-gamma variable lives on a finite measure space. -/
+theorem isFiniteMeasure {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
+    IsFiniteMeasure μ :=
+  ⟨h.measure_univ_le_one.trans_lt ENNReal.one_lt_top⟩
+
+/-- Every set has real measure at most `1` under a measure carrying a sub-gamma variable. -/
+theorem measureReal_le_one {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (s : Set Ω) :
+    μ.real s ≤ 1 := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  exact (measureReal_mono (Set.subset_univ s)).trans (by simpa using h.mgf_le le_rfl (by simp))
+
+/-- A sub-gamma random variable is almost everywhere measurable. -/
+theorem aemeasurable {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
+    AEMeasurable X μ := by
+  set t : ℝ := (2 * (1 + (c : ℝ)))⁻¹
+  have ht : 0 < t := by positivity
+  have hct : (c : ℝ) * t < 1 := by
+    rw [← div_eq_mul_inv, div_lt_one (by positivity)]
+    linarith [c.coe_nonneg]
+  exact Real.aemeasurable_of_aemeasurable_exp_mul ht.ne'
+    (h.integrable_exp_mul ht.le hct).aemeasurable
+
+/-- Chernoff upper-tail bound for a sub-gamma variable at any admissible nonnegative rate
+`s ≥ 0` with `c * s < 1`. -/
+theorem measureReal_ge_le_exp {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ)
+    {s : ℝ} (hs : 0 ≤ s) (hcs : (c : ℝ) * s < 1) (ε : ℝ) :
+    μ.real {ω | ε ≤ X ω} ≤ Real.exp (-s * ε + v * s ^ 2 / (2 * (1 - c * s))) := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  calc μ.real {ω | ε ≤ X ω}
+      ≤ Real.exp (-s * ε) * mgf X μ s :=
+        measure_ge_le_exp_mul_mgf ε hs (h.integrable_exp_mul hs hcs)
+    _ ≤ Real.exp (-s * ε) * Real.exp (v * s ^ 2 / (2 * (1 - c * s))) :=
+        mul_le_mul_of_nonneg_left (h.mgf_le hs hcs) (exp_pos _).le
+    _ = Real.exp (-s * ε + v * s ^ 2 / (2 * (1 - c * s))) := (Real.exp_add _ _).symm
+
+private theorem measureReal_gt_sqrt_le_zero {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgammaMGF X 0 c μ)
+    (t : ℝ) :
+    μ.real {ω | (c : ℝ) * t < X ω} ≤ Real.exp (-t) := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  rcases lt_or_ge t 0 with ht | ht
+  · exact (h.measureReal_le_one _).trans (Real.one_le_exp (by linarith))
+  have hbd (n : ℕ) : μ.real {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω} ≤ Real.exp (-t) := by
+    set δ : ℝ := 1 / ((n : ℝ) + 1)
+    set s : ℝ := t / ((c : ℝ) * t + δ)
+    have hδ : 0 < δ := by positivity
+    have hs : 0 ≤ s := by positivity
+    have hcs : (c : ℝ) * s < 1 := by
+      rw [mul_div_assoc', div_lt_one (by positivity)]; linarith
+    refine (h.measureReal_ge_le_exp hs hcs ((c : ℝ) * t + δ)).trans_eq ?_
+    congr 1
+    simp only [s, NNReal.coe_zero, zero_mul, zero_div, add_zero]
+    field_simp
+  have hEq : {ω | (c : ℝ) * t < X ω} =
+      ⋃ n : ℕ, {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω} := by
+    ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+    refine ⟨fun hω ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
+    · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hω)
+      exact ⟨n, by linarith⟩
+    · have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+      linarith
+  have hmono : Monotone fun n : ℕ ↦ {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω} := by
+    intro m n hmn ω hω
+    have hle : (1 : ℝ) / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) := by gcongr
+    exact (by linarith :
+      (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ (c : ℝ) * t + 1 / ((m : ℝ) + 1)).trans hω
+  have htend : Tendsto (fun n : ℕ ↦ μ.real {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω})
+      atTop (𝓝 (μ.real {ω | (c : ℝ) * t < X ω})) := by
+    rw [hEq]
+    exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp (tendsto_measure_iUnion_atTop hmono)
+  simpa using le_of_tendsto htend (Eventually.of_forall hbd)
+
+/-- Strict tail bound of a sub-gamma variable at level `√(2 * v * t) + c * t`. -/
+theorem measureReal_gt_sqrt_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (t : ℝ) :
+    μ.real {ω | Real.sqrt (2 * v * t) + c * t < X ω} ≤ Real.exp (-t) := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  rcases lt_or_ge t 0 with ht | ht
+  · exact (h.measureReal_le_one _).trans (Real.one_le_exp (by linarith))
+  rcases eq_or_ne v 0 with rfl | hv
+  · simpa using measureReal_gt_sqrt_le_zero h t
+  have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  set u : ℝ := Real.sqrt (2 * v * t)
+  set s : ℝ := u / (v + c * u)
+  have hD : 0 < (v : ℝ) + c * u := by positivity
+  have hs : 0 ≤ s := by positivity
+  have hcs : (c : ℝ) * s < 1 := by rw [mul_div_assoc', div_lt_one hD]; linarith
+  have hu2 : u ^ 2 = 2 * v * t := Real.sq_sqrt (by positivity)
+  calc μ.real {ω | u + c * t < X ω}
+      ≤ μ.real {ω | u + c * t ≤ X ω} := measureReal_mono fun _ (hω : _ < _) ↦ hω.le
+    _ ≤ Real.exp (-s * (u + c * t) + v * s ^ 2 / (2 * (1 - c * s))) :=
+        h.measureReal_ge_le_exp hs hcs (u + c * t)
+    _ = Real.exp (-t) := by
+        congr 1
+        have h1cs : 1 - (c : ℝ) * s = v / (v + c * u) := by simp only [s]; field_simp; ring
+        have hvc : (v : ℝ) + u * c ≠ 0 := by positivity
+        rw [h1cs]
+        simp only [s]
+        field_simp
+        nlinarith [hu2]
+
+/-- Bernstein-type tail bound of a sub-gamma variable at level `ε ≥ 0`. -/
+theorem measureReal_ge_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) {ε : ℝ}
+    (hε : 0 ≤ ε) :
+    μ.real {ω | ε ≤ X ω} ≤ Real.exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  rcases hε.eq_or_lt with rfl | hεpos
+  · simpa using h.measureReal_le_one _
+  rcases eq_or_ne v 0 with rfl | hv
+  · by_cases hc : c = 0
+    · subst hc
+      simpa using h.measureReal_le_one _
+    · have hcpos : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
+      set s : ℝ := (2 * (c : ℝ))⁻¹
+      have hs : 0 ≤ s := by positivity
+      have hcs : (c : ℝ) * s < 1 := by
+        rw [← div_eq_mul_inv, div_lt_one (by positivity)]; linarith
+      refine (h.measureReal_ge_le_exp hs hcs ε).trans_eq ?_
+      congr 1
+      simp only [s, NNReal.coe_zero, zero_mul, zero_div, add_zero, zero_add]
+      field_simp
+  · have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+    have hD : 0 < (v : ℝ) + c * ε := by positivity
+    set s : ℝ := ε / (v + c * ε)
+    have hs : 0 ≤ s := by positivity
+    have hcs : (c : ℝ) * s < 1 := by
+      rw [mul_div_assoc', div_lt_one hD]; linarith
+    refine (h.measureReal_ge_le_exp hs hcs ε).trans_eq ?_
+    congr 1
+    have h1cs : 1 - (c : ℝ) * s = v / (v + c * ε) := by
+      simp only [s]; field_simp; ring
+    rw [h1cs]
+    simp only [s]
+    field_simp
+    ring
+
+/-- A finite sum of independent sub-gamma variables is sub-gamma, with the sum of the variance
+factors and any common upper bound of the scale parameters. -/
+theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ)
+    {s : Finset ι} {v c : ι → ℝ≥0} {c₀ : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (X i) (v i) (c i) μ)
+    (hc : ∀ i ∈ s, c i ≤ c₀) :
+    HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, X i ω) (∑ i ∈ s, v i) c₀ μ := by
+  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
+  intro t ht hct
+  have hcit (i : ι) (hi : i ∈ s) : (c i : ℝ) * t < 1 :=
+    (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (hc i hi)) ht).trans_lt hct
+  have hmeas : ∀ i ∈ s, AEMeasurable (X i) μ := fun i hi ↦ (h i hi).aemeasurable
+  refine ⟨h_indep.integrable_exp_mul_sum_of_aemeasurable hmeas
+      fun i hi ↦ (h i hi).integrable_exp_mul ht (hcit i hi), ?_⟩
+  have hbound : ∀ i ∈ s, mgf (X i) μ t ≤ Real.exp ((v i : ℝ) * t ^ 2 / (2 * (1 - c₀ * t))) :=
+    fun i hi ↦ ((h i hi).mono le_rfl (hc i hi)).mgf_le ht hct
+  simpa only [← Finset.sum_div, ← Finset.sum_mul, NNReal.coe_sum] using
+    h_indep.mgf_sum_le_exp_sum hmeas hbound
+
+private theorem integral_sup'_le_div_add [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+    (hs : s.Nonempty) {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ)
+    {t : ℝ} (ht : 0 < t) (hct : (c : ℝ) * t < 1) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤
+      Real.log s.card / t + v * t / (2 * (1 - c * t)) := by
+  have hrhs : 0 ≤ Real.log s.card / t + v * t / (2 * (1 - c * t)) := by
+    have hcard : (1 : ℝ) ≤ s.card := by exact_mod_cast hs.card_pos
+    have : 0 ≤ Real.log s.card := Real.log_nonneg hcard
+    have : 0 < 1 - (c : ℝ) * t := sub_pos.2 hct
+    positivity
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simpa using hrhs
+  let M : Ω → ℝ := fun ω ↦ s.sup' hs (fun i ↦ Z i ω)
+  by_cases hM : Integrable M μ
+  swap
+  · rw [integral_undef hM]
+    exact hrhs
+  have hpt (ω : Ω) : Real.exp (t * M ω) ≤ ∑ i ∈ s, Real.exp (t * Z i ω) := by
+    obtain ⟨i₀, hi₀s, hi₀⟩ := Finset.exists_mem_eq_sup' hs (fun i ↦ Z i ω)
+    dsimp only [M]
+    rw [hi₀]
+    exact Finset.single_le_sum (f := fun i ↦ Real.exp (t * Z i ω))
+      (fun i _ ↦ (Real.exp_pos _).le) hi₀s
+  have hsum_int : Integrable (fun ω ↦ ∑ i ∈ s, Real.exp (t * Z i ω)) μ :=
+    integrable_finsetSum _ fun i hi ↦ (h i hi).integrable_exp_mul ht.le hct
+  have hexp_int : Integrable (fun ω ↦ Real.exp (t * M ω)) μ :=
+    hsum_int.mono' (Real.measurable_exp.comp_aemeasurable
+      (hM.aemeasurable.const_mul t)).aestronglyMeasurable
+      (ae_of_all _ fun ω ↦ by rw [Real.norm_of_nonneg (exp_pos _).le]; exact hpt ω)
+  have hjensen : Real.exp (t * ∫ ω, M ω ∂μ) ≤ ∫ ω, Real.exp (t * M ω) ∂μ := by
+    simpa [integral_const_mul] using convexOn_exp.map_integral_le continuousOn_exp isClosed_univ
+      (ae_of_all _ fun _ ↦ Set.mem_univ _) (hM.const_mul t) hexp_int
+  have hint_le : ∫ ω, Real.exp (t * M ω) ∂μ ≤
+      (s.card : ℝ) * Real.exp (v * t ^ 2 / (2 * (1 - c * t))) := by
+    calc ∫ ω, Real.exp (t * M ω) ∂μ
+        ≤ ∫ ω, ∑ i ∈ s, Real.exp (t * Z i ω) ∂μ := integral_mono hexp_int hsum_int hpt
+      _ = ∑ i ∈ s, mgf (Z i) μ t :=
+          integral_finsetSum _ fun i hi ↦ (h i hi).integrable_exp_mul ht.le hct
+      _ ≤ ∑ _i ∈ s, Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+          Finset.sum_le_sum fun i hi ↦ (h i hi).mgf_le ht.le hct
+      _ = (s.card : ℝ) * Real.exp (v * t ^ 2 / (2 * (1 - c * t))) := by simp
+  have hlog : t * ∫ ω, M ω ∂μ ≤ Real.log s.card + v * t ^ 2 / (2 * (1 - c * t)) := by
+    simpa [Real.log_mul (Nat.cast_ne_zero.2 hs.card_pos.ne') (exp_pos _).ne'] using
+      Real.log_le_log (exp_pos _) (hjensen.trans hint_le)
+  rw [← le_div_iff₀' ht] at hlog
+  refine hlog.trans_eq ?_
+  field_simp
+
+private theorem integral_sup'_le_of_log_eq_zero [IsZeroOrProbabilityMeasure μ] {ι : Type*}
+    {s : Finset ι} (hs : s.Nonempty) {Z : ι → Ω → ℝ} {v c : ℝ≥0}
+    (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) (hlog : Real.log s.card = 0) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ 0 := by
+  have hlim : Tendsto (fun t : ℝ ↦ (v : ℝ) * t / (2 * (1 - c * t))) (𝓝[>] 0) (𝓝 0) := by
+    have hc : ContinuousAt (fun t : ℝ ↦ (v : ℝ) * t / (2 * (1 - c * t))) 0 := by
+      apply ContinuousAt.div <;> [fun_prop; fun_prop; norm_num]
+    simpa using hc.continuousWithinAt.tendsto
+  refine ge_of_tendsto hlim (eventually_nhdsWithin_iff.2 ?_)
+  have hc1 : 0 < (1 + (c : ℝ))⁻¹ := inv_pos.2 (by linarith [c.coe_nonneg])
+  filter_upwards [eventually_lt_nhds hc1] with t ht1 ht0
+  have hct : (c : ℝ) * t < 1 := by
+    have h1 : (c : ℝ) * t ≤ c * (1 + (c : ℝ))⁻¹ := by gcongr
+    have h2 : (c : ℝ) * (1 + (c : ℝ))⁻¹ < 1 := by
+      rw [← div_eq_mul_inv, div_lt_one (by linarith [c.coe_nonneg])]; linarith
+    exact h1.trans_lt h2
+  simpa [hlog] using integral_sup'_le_div_add hs h ht0 hct
+
+private theorem integral_sup'_le_v_zero [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+    (hs : s.Nonempty) {Z : ι → Ω → ℝ} {c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) 0 c μ) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ c * Real.log s.card := by
+  by_cases hc : c = 0
+  · subst hc
+    simp only [NNReal.coe_zero, zero_mul]
+    have hlim : Tendsto (fun t : ℝ ↦ Real.log s.card / t) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop tendsto_id
+    refine ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun t ht ↦ ?_⟩)
+    simpa using integral_sup'_le_div_add hs h (by linarith) (by simp)
+  · have hcpos : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
+    have hlim : Tendsto (fun t : ℝ ↦ Real.log s.card / t)
+        (𝓝[<] (c : ℝ)⁻¹) (𝓝 (c * Real.log s.card)) := by
+      have hc' : ContinuousAt (fun t : ℝ ↦ Real.log s.card / t) (c : ℝ)⁻¹ :=
+        continuousAt_const.div continuousAt_id (inv_ne_zero hcpos.ne')
+      simpa [div_inv_eq_mul, mul_comm] using hc'.continuousWithinAt.tendsto
+    refine ge_of_tendsto hlim (eventually_nhdsWithin_iff.2 ?_)
+    filter_upwards [eventually_gt_nhds (by positivity : (0 : ℝ) < (c : ℝ)⁻¹)] with t ht0 ht1
+    have hct : (c : ℝ) * t < 1 := by rwa [← lt_div_iff₀' hcpos, one_div]
+    simpa using integral_sup'_le_div_add hs h ht0 hct
+
+/-- Under a zero or probability measure `μ`, the expected maximum of sub-gamma variables
+`Z i` sharing common parameters `(v, c)` over a nonempty finset `s` is at most
+`√(2 * v * log s.card) + c * log s.card` without assuming independence (defaulting to `0` by
+Bochner's convention when the supremum is not integrable). -/
+theorem integral_sup'_le [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+    {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤
+      Real.sqrt (2 * v * Real.log s.card) + c * Real.log s.card := by
+  have hcard : (1 : ℝ) ≤ s.card := by exact_mod_cast hs.card_pos
+  have hlog0 : 0 ≤ Real.log s.card := Real.log_nonneg hcard
+  rcases hlog0.eq_or_lt with hlog | hlog
+  · simpa [← hlog] using integral_sup'_le_of_log_eq_zero hs h hlog.symm
+  rcases eq_or_ne v 0 with rfl | hv
+  · simpa using integral_sup'_le_v_zero hs h
+  have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  set u : ℝ := Real.sqrt (2 * Real.log s.card / v)
+  have hu : 0 < u := Real.sqrt_pos.2 (by positivity)
+  set t : ℝ := u / (1 + c * u)
+  have ht : 0 < t := by positivity
+  have hct : (c : ℝ) * t < 1 := by rw [mul_div_assoc', div_lt_one (by positivity)]; linarith
+  have hu2 : u ^ 2 = 2 * Real.log s.card / v := Real.sq_sqrt (by positivity)
+  refine (integral_sup'_le_div_add hs h ht hct).trans_eq ?_
+  have h1ct : 1 - (c : ℝ) * t = 1 / (1 + c * u) := by simp only [t]; field_simp; ring
+  have hsq : Real.sqrt (2 * v * Real.log s.card) = v * u := by
+    calc Real.sqrt (2 * v * Real.log s.card)
+        = Real.sqrt ((v : ℝ) ^ 2 * u ^ 2) := by rw [hu2]; congr 1; field_simp
+      _ = v * u := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hvpos.le, Real.sqrt_sq hu.le]
+  have hlog_eq : Real.log s.card = v * u ^ 2 / 2 := by rw [hu2]; field_simp
+  rw [h1ct, hsq, hlog_eq]
+  simp only [t]
+  field_simp
+  ring
+
+end HasSubgammaMGF
+
+/-- Any real random variable is sub-gamma on the right under the zero measure. -/
+@[simp]
+theorem hasSubgammaMGF_zero_measure {X : Ω → ℝ} {v c : ℝ≥0} :
+    HasSubgammaMGF X v c (0 : Measure Ω) :=
+  fun _ _ _ ↦ ⟨integrable_zero_measure, by simp [(Real.exp_pos _).le]⟩
+
+/-- The zero function is sub-gamma on the right with any parameters exactly when the total mass
+is at most `1`. -/
+@[simp]
+theorem hasSubgammaMGF_fun_zero_iff {v c : ℝ≥0} {μ : Measure Ω} :
+    HasSubgammaMGF (fun _ : Ω ↦ (0 : ℝ)) v c μ ↔ μ Set.univ ≤ 1 := by
+  refine ⟨HasSubgammaMGF.measure_univ_le_one, fun hμ t _ hct ↦ ?_⟩
+  · have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+    refine ⟨by simp, ?_⟩
+    have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+    calc mgf (fun _ ↦ (0 : ℝ)) μ t = μ.real Set.univ := mgf_zero_fun
+      _ ≤ 1 := hreal
+      _ ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+        Real.one_le_exp (div_nonneg (by positivity) (mul_nonneg two_pos.le (sub_nonneg.2 hct.le)))
+
+/-- The zero random variable is sub-gamma on the right with any parameters exactly when the total
+mass is at most `1`. -/
+@[simp]
+theorem hasSubgammaMGF_zero_iff {v c : ℝ≥0} {μ : Measure Ω} :
+    HasSubgammaMGF (0 : Ω → ℝ) v c μ ↔ μ Set.univ ≤ 1 :=
+  hasSubgammaMGF_fun_zero_iff
+
+end SubGamma
+
+end TauCeti
