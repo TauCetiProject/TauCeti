@@ -56,9 +56,8 @@ theorem map_geom_sum_le_max (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) 
     v (∑ i ∈ Finset.range d, α ^ i) ≤ max (v (α - 1)) (v (d : R)) := by
   have hsplit : ∑ i ∈ Finset.range d, α ^ i = (∑ i ∈ Finset.range d, (α ^ i - 1)) + (d : R) := by
     simp
-  have hdiff : v (∑ i ∈ Finset.range d, (α ^ i - 1)) ≤ v (α - 1) := by
-    refine v.map_sum_le fun i _ ↦ ?_
-    simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hα v.map_one.le i
+  have hdiff : v (∑ i ∈ Finset.range d, (α ^ i - 1)) ≤ v (α - 1) :=
+    v.map_sum_le fun i _ ↦ v.map_pow_sub_one_le hα i
   rw [hsplit]
   exact (v.map_add _ _).trans (max_le_max hdiff le_rfl)
 
@@ -70,8 +69,7 @@ theorem map_geom_sum_pow_le (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) 
   | zero => simp
   | succ n ih =>
     have hαpow : v (α ^ d ^ n) ≤ 1 := (v.map_pow α (d ^ n)).trans_le (pow_le_one' hα _)
-    have hsub : v (α ^ d ^ n - 1) ≤ v (α - 1) := by
-      simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hα v.map_one.le (d ^ n)
+    have hsub : v (α ^ d ^ n - 1) ≤ v (α - 1) := v.map_pow_sub_one_le hα (d ^ n)
     have hstep : v (∑ j ∈ Finset.range d, (α ^ d ^ n) ^ j) ≤ max (v (α - 1)) (v (d : R)) :=
       (v.map_geom_sum_le_max hαpow d).trans (max_le_max hsub le_rfl)
     rw [pow_succ, TauCeti.geom_sum_range_mul, map_mul, pow_succ]
@@ -93,14 +91,15 @@ theorem pow_dvd_geom_sum_pow (v : Valuation R Γ₀) {α : R} {d m n : ℕ}
     · have hsub : v (α - 1) = v α := v.map_sub_eq_of_lt_left (v.map_one.symm ▸ hα)
       have hmax : 1 < max (v (α - 1)) (v (d : R)) :=
         hα.trans_le (hsub ▸ le_max_left _ _)
-      have hpow : 1 < max (v (α - 1)) (v (d : R)) ^ (n + 1) := by
-        rw [pow_succ]
-        exact hmax.trans_le (le_mul_of_one_le_left' (one_le_pow₀ hmax.le))
+      have hpow := one_lt_pow' hmax n.succ_ne_zero
       exact absurd ((hpow.trans_le h).trans_le (pow_le_one' (v.map_natCast_le_one d) m))
         (lt_irrefl 1)
 
 end Valuation
 
+-- `AddValuation R Γ₀` is definitionally `Valuation R (Multiplicative Γ₀ᵒᵈ)`.
+-- Thus `toValuation` reverses inequalities, turns `min` into `max`, and turns
+-- additive zero and natural multiples into multiplicative one and powers.
 namespace AddValuation
 
 variable {R Γ₀ : Type*} [Ring R] [LinearOrderedAddCommMonoidWithTop Γ₀]
