@@ -21,8 +21,9 @@ convex billiard table (`TauCeti.StrictConvexBilliardTable.generatingFunction`), 
 
 * it is positive (`TauCeti.ConvexTable.chordLength_pos`) and of class `C^k`
   (`TauCeti.ConvexTable.contDiffOn_chordLength`), and invariant under the diagonal translation
-  (`TauCeti.ConvexTable.chordLength_add_period`) and under translating `s` alone
-  (`TauCeti.ConvexTable.chordLength_add_period_left`);
+  (`TauCeti.ConvexTable.chordLength_add_period`) and under translating either argument alone
+  (`TauCeti.ConvexTable.chordLength_add_period_left`,
+  `TauCeti.ConvexTable.chordLength_add_period_right`);
 * along the graph of the lift, `∂L/∂s = −cos δ` and `∂L/∂s₁ = cos δ₁`
   (`TauCeti.ConvexTable.hasDerivAt_chordLength_left`,
   `TauCeti.ConvexTable.hasDerivAt_chordLength_right`), the identity
@@ -82,23 +83,29 @@ theorem chordLength_nonneg (s s₁ : ℝ) : 0 ≤ T.chordLength s s₁ := norm_n
 theorem chordLength_comm (s s₁ : ℝ) : T.chordLength s₁ s = T.chordLength s s₁ := by
   rw [chordLength_def, chordLength_def, ← neg_sub, norm_neg]
 
-/-- The chord length is invariant under the diagonal translation by the period. -/
+/-- The chord length is invariant under translating its first argument by the period. -/
 @[simp]
+theorem chordLength_add_period_left (s s₁ : ℝ) :
+    T.chordLength (s + ℓ) s₁ = T.chordLength s s₁ := by
+  rw [chordLength_def, chordLength_def, T.apply_add_period]
+
+/-- The chord length is invariant under translating its second argument by the period. -/
+@[simp]
+theorem chordLength_add_period_right (s s₁ : ℝ) :
+    T.chordLength s (s₁ + ℓ) = T.chordLength s s₁ := by
+  rw [chordLength_def, chordLength_def, T.apply_add_period]
+
+/-- The chord length is invariant under the diagonal translation by the period. -/
 theorem chordLength_add_period (s s₁ : ℝ) :
     T.chordLength (s + ℓ) (s₁ + ℓ) = T.chordLength s s₁ := by
-  simp [chordLength_def, T.apply_add_period]
-
-/-- The chord length is invariant under translating its first argument by the period. -/
-theorem chordLength_add_period_left (s : ℝ) : T.chordLength (s + ℓ) = T.chordLength s :=
-  funext fun s₁ => by rw [chordLength_def, chordLength_def, T.apply_add_period]
+  rw [chordLength_add_period_left, chordLength_add_period_right]
 
 @[simp]
 theorem chordLength_self (s : ℝ) : T.chordLength s s = 0 := by
   simp [chordLength_def]
 
-@[simp]
 theorem chordLength_self_add_period (s : ℝ) : T.chordLength s (s + ℓ) = 0 := by
-  rw [← chordLength_add_period_left, chordLength_self]
+  rw [chordLength_add_period_right, chordLength_self]
 
 /-- The chord length is continuous on all of `ℝ × ℝ`, including the lines `s₁ = s` and
 `s₁ = s + ℓ` where it vanishes. -/
@@ -186,27 +193,27 @@ theorem sin_mul_sin_div_chordLength_pos {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi
 /-- On the diagonal `s₁ = s` the one-sided derivative of `L(s, ·)` from the right is `+1`. -/
 theorem hasDerivWithinAt_chordLength_Ici (s : ℝ) :
     HasDerivWithinAt (T.chordLength s) 1 (Ici s) s := by
-  have h := (T.hasDerivAt s).hasDerivWithinAt_norm_sub_Ici
+  have h := (T.hasDerivAt s).hasDerivWithinAt.hasDerivWithinAt_norm_sub_Ici
   rw [norm_deriv] at h
   exact h.congr (fun t _ => T.chordLength_def s t) (T.chordLength_def s s)
 
 /-- On the diagonal `s₁ = s` the one-sided derivative of `L(s, ·)` from the left is `−1`. -/
 theorem hasDerivWithinAt_chordLength_Iic (s : ℝ) :
     HasDerivWithinAt (T.chordLength s) (-1) (Iic s) s := by
-  have h := (T.hasDerivAt s).hasDerivWithinAt_norm_sub_Iic
+  have h := (T.hasDerivAt s).hasDerivWithinAt.hasDerivWithinAt_norm_sub_Iic
   rw [norm_deriv] at h
   exact h.congr (fun t _ => T.chordLength_def s t) (T.chordLength_def s s)
 
 /-- On the line `s₁ = s + ℓ` the one-sided derivative of `L(s, ·)` from the right is `+1`. -/
 theorem hasDerivWithinAt_chordLength_Ici_add_period (s : ℝ) :
     HasDerivWithinAt (T.chordLength s) 1 (Ici (s + ℓ)) (s + ℓ) := by
-  rw [← T.chordLength_add_period_left s]
+  rw [← funext (T.chordLength_add_period_left s)]
   exact T.hasDerivWithinAt_chordLength_Ici (s + ℓ)
 
 /-- On the line `s₁ = s + ℓ` the one-sided derivative of `L(s, ·)` from the left is `−1`. -/
 theorem hasDerivWithinAt_chordLength_Iic_add_period (s : ℝ) :
     HasDerivWithinAt (T.chordLength s) (-1) (Iic (s + ℓ)) (s + ℓ) := by
-  rw [← T.chordLength_add_period_left s]
+  rw [← funext (T.chordLength_add_period_left s)]
   exact T.hasDerivWithinAt_chordLength_Iic (s + ℓ)
 
 /-- **The chord length is not differentiable on the diagonal** `s₁ = s`, where it behaves like
@@ -223,7 +230,7 @@ theorem not_differentiableAt_chordLength_self (s : ℝ) :
 `|s₁ − s − ℓ|`. -/
 theorem not_differentiableAt_chordLength_self_add_period (s : ℝ) :
     ¬DifferentiableAt ℝ (T.chordLength s) (s + ℓ) := by
-  rw [← T.chordLength_add_period_left s]
+  rw [← funext (T.chordLength_add_period_left s)]
   exact T.not_differentiableAt_chordLength_self (s + ℓ)
 
 end ConvexTable
