@@ -199,6 +199,18 @@ def intersectionNumber (rel : X → X → Fin (d + 1)) (i j k : Fin (d + 1)) : �
   (#{t : X × X × X | rel t.1 t.2.1 = k ∧ rel t.1 t.2.2 = i ∧ rel t.2.2 t.2.1 = j} : ℝ) /
     #{p : X × X | rel p.1 p.2 = k}
 
+/-- Unfolds `valency` to its defining quotient. -/
+theorem valency_def (rel : X → X → Fin (d + 1)) (i : Fin (d + 1)) :
+    valency rel i = (#{p : X × X | rel p.1 p.2 = i} : ℝ) / Fintype.card X :=
+  (rfl)
+
+/-- Unfolds `intersectionNumber` to its defining quotient. -/
+theorem intersectionNumber_def (rel : X → X → Fin (d + 1)) (i j k : Fin (d + 1)) :
+    intersectionNumber rel i j k =
+      (#{t : X × X × X | rel t.1 t.2.1 = k ∧ rel t.1 t.2.2 = i ∧ rel t.2.2 t.2.1 = j} : ℝ) /
+        #{p : X × X | rel p.1 p.2 = k} :=
+  (rfl)
+
 section Counting
 
 variable (rel : X → X → Fin (d + 1))
