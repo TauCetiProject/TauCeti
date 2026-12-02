@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Opens
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Restrict
 
 /-!
@@ -21,7 +22,8 @@ builds Duistermaat's torsor cocycle of such local sections on a given cover. Wit
 of `π`, it proves that the class of this cocycle does not depend on the local sections and vanishes
 exactly when `π` has a smooth Lagrangian section; when `π` has a smooth section, it proves that
 this class is the Lagrangian class of
-`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class`, and derives from the
+torsor results that the latter is the obstruction to a Lagrangian section.
 
 Two points `x` and `y` of the fibre over `b` differ by a class `y - x ∈ T*_b B / Λ_b`
 (`IsLagrangianTorusFibration.fiberDifference`, in
@@ -60,6 +62,15 @@ family of opens, the differences `t i j = s_j - s_i` on `U i ∩ U j`
   the local Lagrangian sections `Φ_s ∘ α i` have torsor cochain exactly the primitive cochain
   (`IsLagrangianTorusFibration.torsorCochain_sectionMapGraph`).
 
+**The Lagrangian class of a section.** Through the sections `Φ_s ∘ α i`, the torsor results
+specialize to the primitive cocycle of a smooth section `s`: its class does not depend on `s`
+(`IsLagrangianTorusFibration.toHomology_primitiveCocycle_eq_of_section`), and the primitive cochain
+is a coboundary exactly when `π` has a smooth Lagrangian section
+(`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain`,
+`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero`),
+exactly when `π` is symplectomorphic over `B` to `T*B/Λ`
+(`IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`).
+
 Covers carrying local Lagrangian sections exist for every regular Lagrangian torus fibration, since
 every point of the base has an open neighbourhood carrying one
 (`IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`). So every
@@ -85,6 +96,12 @@ sections. Independence of the cover, or compatibility under refinement, is not p
   `T*B/Λ`.
 * `IsLagrangianTorusFibration.toHomology_torsorCocycle_eq_primitiveCocycle`: with a smooth section
   `s`, it is the class of the primitive cocycle of `s^* σ`.
+* `IsLagrangianTorusFibration.toHomology_primitiveCocycle_eq_of_section`: the primitive cocycles
+  of `s^* σ` and `s'^* σ` for two smooth sections `s` and `s'` have the same class.
+* `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero`,
+  `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`:
+  the class of the primitive cocycle vanishes exactly when `π` has a smooth Lagrangian section,
+  exactly when `π` is its model `T*B/Λ`.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -504,6 +521,18 @@ theorem torsorCochain_sectionMapGraph :
   -- definition; `key` states the same identity in the type of `fiberDifference`.
   exact key
 
+include hs₀ in
+/-- **The Lagrangian class is the obstruction to a Lagrangian section.** For a smooth section `s`
+of `π` and local primitives `α i` of `s^* σ` on an open cover `(U i)` of `B`, the fibration `π` has
+a smooth Lagrangian section exactly when the primitive cochain `[α j - α i]` of `s^* σ`, with
+values in the sheaf `Z¹/Λ` of closed one-forms modulo the period lattice, is a coboundary. -/
+theorem exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i, b ∈ U i) :
+    (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
+      ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLattice hσc)) U β =
+        primitiveCochain (h.periodLattice hσc) U α _ hα := by
+  rw [← h.torsorCochain_sectionMapGraph hσc hs₀ hs₀m hα]
+  exact h.exists_isLagrangianMap_iff_exists_d₀₁_eq_torsorCochain hσc _ _ _ hU
+
 end Section
 
 end Torsor
@@ -573,6 +602,66 @@ theorem exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero (hU : ∀ 
         (h.torsorCocycle hσc hsm hs hL) = 0 := by
   rw [← h.exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero hσc hsm hs hL hU,
     h.exists_isLagrangianMap_iff_exists_periodTorusBundle hσc]
+
+section Section
+
+variable {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀)
+  {α : ι → SmoothForm J B ℝ 1}
+  (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s₀ hs₀m σ).val y)
+
+include hs₀ in
+/-- **The Lagrangian class does not depend on the section.** Let `s` and `s'` be smooth sections of
+`π`, and let `α i` and `α' i` be local primitives of `s^* σ` and of `s'^* σ` on the same open sets
+`U i`. Their primitive cocycles have the same class in the degree one Čech cohomology of the cover
+with values in `Z¹/Λ`: both are the class of the torsor cocycle of the sections `Φ_s ∘ α i`. -/
+theorem toHomology_primitiveCocycle_eq_of_section {s₁ : B → M} (hs₁ : ∀ b, π (s₁ b) = b)
+    (hs₁m : ContMDiff J I ∞ s₁) {α' : ι → SmoothForm J B ℝ 1}
+    (hα' : ∀ i, ∀ y ∈ U i,
+      (mextDerivₗ J 1 (α' i)).val y = (SmoothForm.mpullback s₁ hs₁m σ).val y) :
+    Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
+        (primitiveCocycle (h.periodLattice hσc) hα) =
+      Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
+        (primitiveCocycle (h.periodLattice hσc) hα') :=
+  (h.toHomology_torsorCocycle_eq_primitiveCocycle hσc
+      (fun i ↦ (h.contMDiff_sectionMapGraph hσc hs₀ hs₀m (α i)).contMDiffOn)
+      (fun i b _ ↦ h.proj_sectionMapGraph hσc hs₀ (α i) b)
+      (h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs₀ hs₀m hα) hs₀ hs₀m hα).symm.trans
+    (h.toHomology_torsorCocycle_eq_primitiveCocycle hσc _ _ _ hs₁ hs₁m hα')
+
+include hs₀ in
+/-- **The Lagrangian class of a section vanishes exactly when there is a Lagrangian section.** For
+a smooth section `s` of `π` and local primitives `α i` of `s^* σ` on an open cover `(U i)` of `B`,
+the class of the primitive cocycle `[α j - α i]` in the degree one Čech cohomology of the cover
+with values in `Z¹/Λ` is zero if and only if `π` has a smooth Lagrangian section. -/
+theorem exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero (hU : ∀ b, ∃ i, b ∈ U i) :
+    (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
+      Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
+        (primitiveCocycle (h.periodLattice hσc) hα) = 0 := by
+  rw [← h.toHomology_torsorCocycle_eq_primitiveCocycle hσc
+    (fun i ↦ (h.contMDiff_sectionMapGraph hσc hs₀ hs₀m (α i)).contMDiffOn)
+    (fun i b _ ↦ h.proj_sectionMapGraph hσc hs₀ (α i) b)
+    (h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs₀ hs₀m hα) hs₀ hs₀m hα]
+  exact h.exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero hσc _ _ _ hU
+
+include hs₀ in
+/-- **The Lagrangian class of a section vanishes exactly when the fibration is its model
+`T*B/Λ`.** For a smooth section `s` of `π` and local primitives `α i` of `s^* σ` on an open cover
+`(U i)` of `B`, the class of the primitive cocycle vanishes if and only if there is a
+diffeomorphism `T*B/Λ ≃ M` over `B` from the period torus bundle pulling `σ` back to the
+symplectic form of `T*B/Λ`. -/
+theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero
+    (hU : ∀ b, ∃ i, b ∈ U i) :
+    (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
+        (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧
+          SmoothForm.mpullback Ψ Ψ.contMDiff σ =
+            CotangentBundle.TorusBundle.symplecticForm _
+              (h.isClosedLatticeFamily_periodLatticeFamily hσc)) ↔
+      Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
+        (primitiveCocycle (h.periodLattice hσc) hα) = 0 := by
+  rw [← h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs₀ hs₀m hα hU,
+    h.exists_isLagrangianMap_iff_exists_periodTorusBundle hσc]
+
+end Section
 
 end Cohomology
 
