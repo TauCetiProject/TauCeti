@@ -37,8 +37,6 @@ namespace CStarAlgebra
 /-- **Finite-dimensional C⋆-algebras are exact**, with or without a unit. -/
 instance IsExact.of_finiteDimensional {A : Type*} [NonUnitalCStarAlgebra A]
     [FiniteDimensional ℂ A] : IsExact.{w} A := by
-  have : FiniteDimensional ℂ (Unitization ℂ A) :=
-    (Unitization.linearEquiv ℂ ℂ A).symm.finiteDimensional
   let := _root_.CStarAlgebra.spectralOrder (Unitization ℂ A)
   have := _root_.CStarAlgebra.spectralOrderedRing (Unitization ℂ A)
   have : IsExact.{w} (Unitization ℂ A) := IsNuclear.isExact
