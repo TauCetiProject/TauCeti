@@ -41,35 +41,39 @@ theorem det_bordered_complementary_minor (A : Matrix (m ⊕ n) (m ⊕ n) R)
       A.det * D.det * ((A⁻¹ + X * D⁻¹ * Y).toBlocks₂₂).det := by
   let : Invertible A := invertibleOfIsUnitDet A hA
   have hSchur : (D + Y * A * X) - Y * A * ⅟A * (A * X) = D := by
-    rw [Matrix.mul_assoc Y A (⅟A), mul_invOf_self, Matrix.mul_one, ← Matrix.mul_assoc,
-      add_sub_cancel_right]
-  let : Invertible ((D + Y * A * X) - Y * A * ⅟A * (A * X)) := by
-    rw [hSchur]
-    exact invertibleOfIsUnitDet D hD
+    simp [Matrix.mul_assoc]
+  let : Invertible ((D + Y * A * X) - Y * A * ⅟A * (A * X)) :=
+    invertibleOfIsUnitDet _ (hSchur.symm ▸ hD)
   let B := fromBlocks A (A * X) (Y * A) (D + Y * A * X)
   let : Invertible B := fromBlocks₁₁Invertible _ _ _ _
   have hdet : B.det = A.det * D.det := by
     simp only [B, det_fromBlocks₁₁, hSchur]
+  have hSchurInv := (invOf_eq_nonsing_inv _).trans (congrArg (·⁻¹) hSchur)
   have hInv : (⅟B).toBlocks₁₁ = A⁻¹ + X * D⁻¹ * Y := by
-    simp only [B, invOf_fromBlocks₁₁_eq, toBlocks_fromBlocks₁₁]
-    rw [invOf_eq_nonsing_inv ((D + Y * A * X) - Y * A * ⅟A * (A * X)), hSchur]
-    simp only [← Matrix.mul_assoc, invOf_mul_self, Matrix.one_mul]
-    rw [Matrix.mul_assoc (X * D⁻¹ * Y) A, mul_invOf_self, Matrix.mul_one, invOf_eq_nonsing_inv A]
+    simp only [B, invOf_fromBlocks₁₁_eq, toBlocks_fromBlocks₁₁, hSchurInv]
+    -- Cancel the factors of `A` before converting the remaining `⅟A` to `A⁻¹`.
+    simp [-invOf_eq_nonsing_inv, ← Matrix.mul_assoc]
+    simp
   let e : n ⊕ (m ⊕ k) ≃ (m ⊕ n) ⊕ k :=
     (Equiv.sumAssoc n m k).symm.trans (Equiv.sumCongr (Equiv.sumComm n m) (Equiv.refl k))
   have hinr : (e ∘ Sum.inr) = Sum.map (Sum.inl : m → m ⊕ n) (id : k → k) := by
     funext i
-    cases i <;> rfl
+    cases i <;> simp [e]
+  have hinl : (e ∘ Sum.inl) = Sum.inl ∘ Sum.inr := by
+    funext i
+    simp [e]
   have hkeep : B.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr) =
       fromBlocks A.toBlocks₁₁ ((A * X).submatrix Sum.inl id)
         ((Y * A).submatrix id Sum.inl) (D + Y * A * X) := by
-    rw [hinr]
-    ext i j
-    cases i <;> cases j <;> rfl
+    have h₁₁ : A.submatrix Sum.inl Sum.inl = A.toBlocks₁₁ := by
+      ext i j
+      simp [toBlocks₁₁]
+    simp [B, hinr, h₁₁]
   have hdrop : (⅟B).submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) =
-      ((⅟B).toBlocks₁₁).toBlocks₂₂ := (rfl)
-  simpa only [Equiv.Perm.coe_one, Function.id_comp, map_one, Units.val_one, Int.cast_one, one_mul,
-    hkeep, hdrop, hdet, hInv] using
+      ((⅟B).toBlocks₁₁).toBlocks₂₂ := by
+    ext i j
+    simp [hinl, toBlocks₁₁, toBlocks₂₂]
+  simpa [-invOf_eq_nonsing_inv, hkeep, hdrop, hdet, hInv] using
     det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl
       B (⅟B) (mul_invOf_self B) e 1 1
 
