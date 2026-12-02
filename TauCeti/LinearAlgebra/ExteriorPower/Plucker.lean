@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 
+import TauCeti.Order.Hom.PowersetCard
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
@@ -137,11 +138,7 @@ theorem plucker_fin_zero (x : Fin 0 → ι → R) (s : powersetCard ι 0) : pluc
 /-- The Plücker coordinate of a single vector at the singleton `{i}` is its `i`-th coordinate. -/
 @[simp]
 theorem plucker_ofSingleton (x : Fin 1 → ι → R) (i : ι) : plucker x (ofSingleton i) = x 0 i := by
-  -- The only element of the singleton `{i}`, listed in increasing order, is `i`.
-  have hi : ofFinEmbEquiv.symm (ofSingleton i) 0 = i :=
-    Finset.mem_singleton.1 <| mem_coe_iff.2 <|
-      (mem_range_ofFinEmbEquiv_symm_iff_mem (ofSingleton i) _).1 ⟨0, rfl⟩
-  simp [plucker_apply, Matrix.det_unique, hi]
+  simp only [plucker_apply, Matrix.det_fin_one, Matrix.of_apply, ofFinEmbEquiv_symm_ofSingleton]
 
 /-- Plücker coordinates commute with ring homomorphisms applied to all coordinates. -/
 theorem plucker_map (f : R →+* S) (x : Fin p → ι → R) (s : powersetCard ι p) :
