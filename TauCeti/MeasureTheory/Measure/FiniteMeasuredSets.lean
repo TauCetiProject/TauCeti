@@ -15,33 +15,41 @@ import TauCeti.MeasureTheory.Measure.SeparableMeasure
 /-!
 # The metric space of finite-measure sets modulo null sets
 
-For an arbitrary measure `μ`, the measurable sets of finite measure carry the pseudo-distance
-`μ(s ∆ t)`. They form the type `TauCeti.FiniteMeasuredSets μ`, the finite-measure part of Mathlib's
-`MeasureTheory.MeasuredSets μ`, on which the extended distance of `MeasuredSets μ` is finite and is
-therefore turned into the real pseudo-distance `μ.real (s ∆ t)`. Two sets are at distance zero
+For an arbitrary measure `μ`, the measurable sets of finite measure carry the extended
+pseudo-distance `μ (s ∆ t)`. They form the type `TauCeti.FiniteMeasuredSets μ`, the finite-measure
+part of Mathlib's `MeasureTheory.MeasuredSets μ`, on which the extended distance of
+`MeasuredSets μ` is finite and is therefore turned into the real pseudo-distance
+`μ.real (s ∆ t)`. Two sets are at distance zero
 exactly when they agree almost everywhere (`TauCeti.FiniteMeasuredSets.inseparable_iff`), so the
 topological separation quotient `SeparationQuotient (FiniteMeasuredSets μ)` is the metric space of
-finite-measure sets modulo null sets, with distance `μ(s ∆ t)`
-(`TauCeti.FiniteMeasuredSets.mk_eq_mk_iff_ae_eq`, `TauCeti.FiniteMeasuredSets.dist_mk_mk`). For a
-finite measure this is the measure algebra of `μ` with its usual metric; for an arbitrary measure
-only the sets of finite measure appear, and these are closed under union, intersection and
-difference but not under complement.
+finite-measure sets modulo null sets (`TauCeti.FiniteMeasuredSets.mk_eq_mk_iff_ae_eq`). The
+distance of two classes is the real measure `μ.real (s ∆ t)` of the symmetric difference of any
+representatives (`TauCeti.FiniteMeasuredSets.dist_mk_mk`), and their extended distance is
+`μ (s ∆ t)` (`TauCeti.FiniteMeasuredSets.edist_mk_mk`). For a finite measure this is the
+measure algebra of `μ` with its usual metric; for an arbitrary measure only the sets of finite
+measure appear, and these are closed under union, intersection and difference but not under
+complement.
 
-The set operations make `FiniteMeasuredSets μ` a generalized Boolean algebra. They are
-non-expansive in each variable, for instance
-`μ((s ∪ t) ∆ (s' ∪ t')) ≤ μ(s ∆ s') + μ(t ∆ t')` (`TauCeti.FiniteMeasuredSets.edist_sup_sup_le`),
-hence jointly continuous, so they descend to the separation quotient. The quotient is again a
-generalized Boolean algebra
+The set operations make `FiniteMeasuredSets μ` a generalized Boolean algebra. Each of union,
+intersection and difference changes by at most the sum of the changes in its two arguments. On
+representatives this is a bound on extended distances, for instance
+`μ ((s ∪ t) ∆ (s' ∪ t')) ≤ μ (s ∆ s') + μ (t ∆ t')` (`TauCeti.FiniteMeasuredSets.edist_sup_sup_le`,
+`TauCeti.FiniteMeasuredSets.edist_inf_inf_le`, `TauCeti.FiniteMeasuredSets.edist_sdiff_sdiff_le`).
+So the operations are jointly continuous and descend to the separation quotient. The quotient is
+again a generalized Boolean algebra
 (`TauCeti.FiniteMeasuredSets.instGeneralizedBooleanAlgebraSeparationQuotient`), ordered by
-inclusion up to null sets (`TauCeti.FiniteMeasuredSets.mk_le_mk_iff`), with the same metric
-estimates (`TauCeti.FiniteMeasuredSets.dist_sup_sup_le` and its companions) and continuous lattice
-operations. The measure of a set is the distance of its class to `⊥`
-(`TauCeti.FiniteMeasuredSets.dist_mk_bot`).
+inclusion up to null sets (`TauCeti.FiniteMeasuredSets.mk_le_mk_iff`). On classes the same bounds
+hold for the real distance (`TauCeti.FiniteMeasuredSets.dist_sup_sup_le`,
+`TauCeti.FiniteMeasuredSets.dist_inf_inf_le`, `TauCeti.FiniteMeasuredSets.dist_sdiff_sdiff_le`),
+and the lattice operations are continuous. The real measure `μ.real s` of a set is the distance of
+its class to `⊥` (`TauCeti.FiniteMeasuredSets.dist_mk_bot`), and its measure `μ s` is the extended
+distance of the set to `⊥` (`TauCeti.FiniteMeasuredSets.edist_bot`).
 
 Separability of this metric space is separability of the measure
 (`TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff`). This is the condition on the
-measure in the separability criterion for the Bochner spaces `Lᵖ(μ; E)` with `1 ≤ p < ∞`, which
-also requires the coefficient space `E` to be separable.
+measure in the separability criterion for the Bochner spaces: for `1 ≤ p < ∞` and nontrivial
+`Lᵖ(μ; E)`, the space `Lᵖ(μ; E)` is separable exactly when `μ` is separable and the coefficient
+space `E` is separable.
 
 The quotient is natural in the measure space:
 
@@ -50,7 +58,9 @@ The quotient is natural in the measure space:
   (`TauCeti.FiniteMeasuredSets.isometry_preimage`), so it induces an isometry of the quotients
   (`TauCeti.FiniteMeasuredSets.isometry_map_preimage`).
 * Restriction of the measure to a set `A` is a contraction
-  (`TauCeti.FiniteMeasuredSets.restrict`, `TauCeti.FiniteMeasuredSets.lipschitzWith_restrict`); for
+  (`TauCeti.FiniteMeasuredSets.restrict`, `TauCeti.FiniteMeasuredSets.lipschitzWith_restrict`), and
+  so is the induced map of the quotients
+  (`TauCeti.FiniteMeasuredSets.lipschitzWith_map_restrict`); for
   measurable `A`, intersection with `A` embeds the quotient for `μ.restrict A` isometrically into
   the quotient for `μ` (`TauCeti.FiniteMeasuredSets.inter`,
   `TauCeti.FiniteMeasuredSets.isometry_map_inter`).
@@ -186,17 +196,25 @@ instance : GeneralizedBooleanAlgebra (FiniteMeasuredSets μ) :=
   SetLike.coe_injective.generalizedBooleanAlgebra _ SetLike.coe_subset_coe SetLike.coe_ssubset_coe
     coe_sup coe_inf coe_bot coe_sdiff
 
+/-- Union is non-expansive in each variable: the extended distance between `s ∪ t` and `s' ∪ t'`
+is at most the sum of the extended distances between `s` and `s'` and between `t` and `t'`. -/
 theorem edist_sup_sup_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊔ t) (s' ⊔ t') ≤ edist s s' + edist t t' := by
   simp only [edist_def, coe_sup]
   exact (measure_mono union_symmDiff_union_subset).trans (measure_union_le _ _)
 
+/-- Intersection is non-expansive in each variable: the extended distance between `s ∩ t` and
+`s' ∩ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
+`t'`. -/
 theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊓ t) (s' ⊓ t') ≤ edist s s' + edist t t' := by
   simp only [edist_def, coe_inf]
   exact (measure_mono fun x ↦ by simp only [mem_symmDiff, mem_inter_iff, mem_union]; tauto).trans
     (measure_union_le _ _)
 
+/-- Difference is non-expansive in each variable: the extended distance between `s \ t` and
+`s' \ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
+`t'`. -/
 theorem edist_sdiff_sdiff_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s \ t) (s' \ t') ≤ edist s s' + edist t t' := by
   simp only [edist_def, coe_sdiff]
@@ -307,24 +325,27 @@ theorem mk_eq_bot_iff {s : FiniteMeasuredSets μ} :
     (mk s : SeparationQuotient (FiniteMeasuredSets μ)) = ⊥ ↔ μ s = 0 := by
   rw [← mk_bot, mk_eq_mk_iff_ae_eq, coe_bot, ae_eq_empty]
 
-/-- The distance between two classes of finite-measure sets is the measure of the symmetric
-difference of any of their representatives. -/
+/-- The extended distance between two classes of finite-measure sets is the measure `μ (s ∆ t)`
+of the symmetric difference of any of their representatives. -/
 theorem edist_mk_mk (s t : FiniteMeasuredSets μ) :
     edist (mk s : SeparationQuotient (FiniteMeasuredSets μ)) (mk t) = μ ((s : Set α) ∆ t) :=
   edist_mk s t
 
-/-- The distance between two classes of finite-measure sets is the measure of the symmetric
-difference of any of their representatives. -/
+/-- The distance between two classes of finite-measure sets is the real measure `μ.real (s ∆ t)`
+of the symmetric difference of any of their representatives. -/
 theorem dist_mk_mk (s t : FiniteMeasuredSets μ) :
     dist (mk s : SeparationQuotient (FiniteMeasuredSets μ)) (mk t) = μ.real ((s : Set α) ∆ t) :=
   dist_mk s t
 
-/-- The measure of a set of finite measure is the distance of its class to `⊥`. -/
+/-- The real measure `μ.real s` of a set of finite measure is the distance of its class to `⊥`. -/
 @[simp]
 theorem dist_mk_bot (s : FiniteMeasuredSets μ) :
     dist (mk s : SeparationQuotient (FiniteMeasuredSets μ)) ⊥ = μ.real s := by
   rw [← mk_bot, dist_mk_mk, coe_bot, ← bot_eq_empty, symmDiff_bot]
 
+/-- The union of classes modulo null sets is non-expansive in each variable: the distance between
+`a ⊔ b` and `a' ⊔ b'` is at most the sum of the distances between `a` and `a'` and between `b` and
+`b'`. -/
 theorem dist_sup_sup_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
     dist (a ⊔ b) (a' ⊔ b') ≤ dist a a' + dist b b' := by
   obtain ⟨s, rfl⟩ := surjective_mk a
@@ -336,6 +357,9 @@ theorem dist_sup_sup_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ))
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨edist_ne_top _ _, edist_ne_top _ _⟩)
     (edist_sup_sup_le s t s' t')
 
+/-- The intersection of classes modulo null sets is non-expansive in each variable: the distance
+between `a ⊓ b` and `a' ⊓ b'` is at most the sum of the distances between `a` and `a'` and between
+`b` and `b'`. -/
 theorem dist_inf_inf_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
     dist (a ⊓ b) (a' ⊓ b') ≤ dist a a' + dist b b' := by
   obtain ⟨s, rfl⟩ := surjective_mk a
@@ -347,6 +371,9 @@ theorem dist_inf_inf_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ))
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨edist_ne_top _ _, edist_ne_top _ _⟩)
     (edist_inf_inf_le s t s' t')
 
+/-- The difference of classes modulo null sets is non-expansive in each variable: the distance
+between `a \ b` and `a' \ b'` is at most the sum of the distances between `a` and `a'` and between
+`b` and `b'`. -/
 theorem dist_sdiff_sdiff_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
     dist (a \ b) (a' \ b') ≤ dist a a' + dist b b' := by
   obtain ⟨s, rfl⟩ := surjective_mk a
@@ -412,8 +439,8 @@ theorem preimage_bot {f : α → β} (hf : MeasurePreserving f μ ν) :
     (⊥ : FiniteMeasuredSets ν).preimage hf = ⊥ :=
   ext (by simp)
 
-/-- Pulling back finite-measure sets along a measure-preserving map preserves the distance
-`μ(s ∆ t)`. -/
+/-- Pulling back finite-measure sets along a measure-preserving map preserves the extended
+distance `μ (s ∆ t)`. -/
 theorem isometry_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
     Isometry fun t : FiniteMeasuredSets ν ↦ t.preimage hf := fun s t ↦ by
   simp only [edist_def, coe_preimage, ← preimage_symmDiff]
@@ -493,11 +520,51 @@ theorem restrict_sdiff (s t : FiniteMeasuredSets μ) (A : Set α) :
 theorem restrict_bot (A : Set α) : (⊥ : FiniteMeasuredSets μ).restrict A = ⊥ :=
   (rfl)
 
-/-- Restricting the measure decreases the distance `μ(s ∆ t)`. -/
+/-- Restricting the measure decreases the extended distance `μ (s ∆ t)`. -/
 theorem lipschitzWith_restrict (A : Set α) :
     LipschitzWith 1 fun s : FiniteMeasuredSets μ ↦ s.restrict A :=
   .of_edist_le fun s t ↦ by
     simpa only [edist_def, coe_restrict] using μ.restrict_apply_le A _
+
+/-- Restricting the measure induces a contraction of the metric spaces of finite-measure sets
+modulo null sets. -/
+theorem lipschitzWith_map_restrict (A : Set α) :
+    LipschitzWith 1 (SeparationQuotient.map fun s : FiniteMeasuredSets μ ↦ s.restrict A) :=
+  .of_edist_le <| surjective_mk.forall₂.2 fun s t ↦ by
+    simpa only [map_mk (lipschitzWith_restrict A).uniformContinuous, edist_mk, ENNReal.coe_one,
+      one_mul] using (lipschitzWith_restrict A).edist_le_mul s t
+
+@[simp]
+theorem map_restrict_sup (A : Set α) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (a ⊔ b) =
+      SeparationQuotient.map (fun s ↦ s.restrict A) a ⊔
+        SeparationQuotient.map (fun s ↦ s.restrict A) b := by
+  obtain ⟨s, rfl⟩ := surjective_mk a
+  obtain ⟨t, rfl⟩ := surjective_mk b
+  simp only [← mk_sup, map_mk (lipschitzWith_restrict A).uniformContinuous, restrict_sup]
+
+@[simp]
+theorem map_restrict_inf (A : Set α) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (a ⊓ b) =
+      SeparationQuotient.map (fun s ↦ s.restrict A) a ⊓
+        SeparationQuotient.map (fun s ↦ s.restrict A) b := by
+  obtain ⟨s, rfl⟩ := surjective_mk a
+  obtain ⟨t, rfl⟩ := surjective_mk b
+  simp only [← mk_inf, map_mk (lipschitzWith_restrict A).uniformContinuous, restrict_inf]
+
+@[simp]
+theorem map_restrict_sdiff (A : Set α) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (a \ b) =
+      SeparationQuotient.map (fun s ↦ s.restrict A) a \
+        SeparationQuotient.map (fun s ↦ s.restrict A) b := by
+  obtain ⟨s, rfl⟩ := surjective_mk a
+  obtain ⟨t, rfl⟩ := surjective_mk b
+  simp only [← mk_sdiff, map_mk (lipschitzWith_restrict A).uniformContinuous, restrict_sdiff]
+
+@[simp]
+theorem map_restrict_bot (A : Set α) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) ⊥ = ⊥ := by
+  rw [← mk_bot, map_mk (lipschitzWith_restrict A).uniformContinuous, restrict_bot, mk_bot]
 
 /-- The trace on a measurable set `A` of a measurable set of finite `μ.restrict A`-measure, as a
 set of finite `μ`-measure. -/
