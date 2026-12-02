@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Ultrametric
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Ultra
 
 /-!
@@ -39,6 +41,16 @@ closed balls of an ultrametric space are nested or disjoint, they form a π-syst
 Borel sets (`IsUltrametricDist.borel_eq_generateFrom_closedBall`), so the image measure agrees
 with `J x • μ` on the whole ball. Countably many such balls cover `s`.
 
+The same local constancy makes `J` continuous on `s`, which turns the measure identity into the
+change of variables formulas for integrals,
+
+```text
+∫⁻ y in f '' s, g y ∂ν = ∫⁻ x in s, J x * g (f x) ∂μ,
+∫ y in f '' s, g y ∂ν = ∫ x in s, (J x).toReal • g (f x) ∂μ,
+```
+
+with no measurability assumption on `J` or `g`.
+
 ## Main results
 
 * `ApproximatesLinearOn.measure_image_closedBall_eq_mul_of_isUltrametricDist`: the measure of the
@@ -47,6 +59,12 @@ with `J x • μ` on the whole ball. Countably many such balls cover `s`.
   formula for a map injective on a Borel set, with invertible strict derivatives on it.
 * `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist_of_analyticOnNhd`: the same
   for an analytic map with invertible derivatives.
+* `MeasureTheory.map_withDensity_eq_addHaar_of_isUltrametricDist`: the same as an equality of
+  measures, the pushforward of `μ` with density `J` on `s` being `ν` on `f '' s`.
+* `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`,
+  `MeasureTheory.integrableOn_image_iff_integrableOn_toReal_smul_of_isUltrametricDist`,
+  `MeasureTheory.integral_image_eq_integral_toReal_smul_of_isUltrametricDist`: change of
+  variables in lower Lebesgue and Bochner integrals.
 
 ## References
 
@@ -264,6 +282,113 @@ theorem lintegral_eq_addHaar_image_of_isUltrametricDist_of_analyticOnNhd {s : Se
     ∫⁻ x in s, J x ∂μ = ν (f '' s) :=
   lintegral_eq_addHaar_image_of_isUltrametricDist μ ν hs
     (fun x hx ↦ (hf' x hx).fderiv ▸ (hf x hx).hasStrictFDerivAt) hinj hJ
+
+omit [BorelSpace E] [BorelSpace F] [IsUltrametricDist E] [ν.IsAddHaarMeasure] in
+include μ in
+/-- A scaling factor of a linear equivalence is finite. -/
+private theorem scale_lt_top [IsFiniteMeasureOnCompacts ν] {x : E}
+    (hJ : ∀ t, ν (f' x '' t) = J x * μ t) : J x < ∞ := by
+  have h : ν (f' x '' closedBall 0 1) < ∞ :=
+    ((isCompact_closedBall 0 1).image (f' x).continuous).measure_lt_top
+  rw [hJ] at h
+  exact ENNReal.lt_top_of_mul_ne_top_left h.ne (measure_closedBall_pos μ 0 one_pos).ne'
+
+include μ ν in
+/-- The scaling factor is locally constant along `s`, hence continuous on `s`. -/
+private theorem continuousOn_scale {s : Set E}
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) : ContinuousOn J s := by
+  intro x hx
+  obtain ⟨r, hr⟩ := exists_isGoodBall (hf' x hx)
+  refine continuousWithinAt_const.congr_of_eventuallyEq ?_ rfl
+  filter_upwards [nhdsWithin_le_nhds (closedBall_mem_nhds x hr.1), self_mem_nhdsWithin]
+    with y hy hys
+  exact scale_eq_of_isGoodBall μ ν (hJ x hx) (hJ y hys) (hf' y hys) hr hy
+
+include μ in
+/-- The pushforward of `μ` with density `J` on `s`, under the restriction of `f` to `s`. -/
+private theorem map_domRestrict_comap_withDensity {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
+    (comap ((↑) : s → E) (μ.withDensity J)).map (s.domRestrict f) = ν.restrict (f '' s) := by
+  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  ext t ht
+  have hm := hcont.measurableSet_preimage_inter hs ht
+  rw [(hcont.measurableEmbedding hs hinj).map_apply,
+    (MeasurableEmbedding.subtypeVal hs).comap_apply, domRestrict_eq, preimage_comp,
+    Subtype.image_preimage_coe, inter_comm, withDensity_apply _ hm, Measure.restrict_apply ht,
+    lintegral_eq_addHaar_image_of_isUltrametricDist μ ν hm (fun x hx ↦ hf' x hx.2)
+      (hinj.mono inter_subset_right) (fun x hx ↦ hJ x hx.2), image_preimage_inter]
+
+/-- **Change of variables for Haar measure over an ultrametric space, pushforward form.** Under
+the hypotheses of `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist`, the
+pushforward under `f` of the measure with density `J` on `s` is `ν` on `f '' s`. -/
+theorem map_withDensity_eq_addHaar_of_isUltrametricDist {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
+    ((μ.restrict s).withDensity J).map f = ν.restrict (f '' s) := by
+  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  ext t ht
+  have hm := hcont.measurableSet_preimage_inter hs ht
+  have hf : AEMeasurable f ((μ.restrict s).withDensity J) :=
+    (hcont.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous _ _)
+  rw [map_apply_of_aemeasurable hf ht, withDensity_apply' _ _, Measure.restrict_restrict' hs,
+    Measure.restrict_apply ht,
+    lintegral_eq_addHaar_image_of_isUltrametricDist μ ν hm (fun x hx ↦ hf' x hx.2)
+      (hinj.mono inter_subset_right) (fun x hx ↦ hJ x hx.2), image_preimage_inter]
+
+/-- **Change of variables for lower Lebesgue integrals over an ultrametric space.** Let `f` be
+injective on a measurable subset `s` of a proper ultrametric normed space `E`, with an invertible
+strict derivative `f' x` at every `x ∈ s` multiplying Haar measure by `J x`. Then for every
+`g : F → ℝ≥0∞`, `∫⁻ y in f '' s, g y ∂ν = ∫⁻ x in s, J x * g (f x) ∂μ`. -/
+theorem lintegral_image_eq_lintegral_mul_of_isUltrametricDist {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) (g : F → ℝ≥0∞) :
+    ∫⁻ y in f '' s, g y ∂ν = ∫⁻ x in s, J x * g (f x) ∂μ := by
+  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  rw [← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
+    (hcont.measurableEmbedding hs hinj).lintegral_map]
+  simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
+  rw [← (MeasurableEmbedding.subtypeVal hs).lintegral_map, map_comap_subtypeVal hs,
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
+      ((continuousOn_scale μ ν hf' hJ).aemeasurable hs) _ hs
+      ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx)))]
+  rfl
+
+/-- **Integrability in the change of variables over an ultrametric space.** Under the
+hypotheses of `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`, a function
+`g` is integrable on `f '' s` if and only if `x ↦ (J x).toReal • g (f x)` is integrable on `s`. -/
+theorem integrableOn_image_iff_integrableOn_toReal_smul_of_isUltrametricDist {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) (g : F → G) :
+    IntegrableOn g (f '' s) ν ↔ IntegrableOn (fun x ↦ (J x).toReal • g (f x)) s μ := by
+  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  rw [IntegrableOn, ← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
+    (hcont.measurableEmbedding hs hinj).integrable_map_iff, domRestrict_eq,
+    ← Function.comp_assoc, ← (MeasurableEmbedding.subtypeVal hs).integrable_map_iff,
+    map_comap_subtypeVal hs, restrict_withDensity hs,
+    integrable_withDensity_iff_integrable_smul₀'
+      ((continuousOn_scale μ ν hf' hJ).aemeasurable hs)
+      ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx)))]
+  rfl
+
+/-- **Change of variables for Bochner integrals over an ultrametric space.** Under the
+hypotheses of `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`, for every
+`g : F → G`, `∫ y in f '' s, g y ∂ν = ∫ x in s, (J x).toReal • g (f x) ∂μ`. -/
+theorem integral_image_eq_integral_toReal_smul_of_isUltrametricDist {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) (g : F → G) :
+    ∫ y in f '' s, g y ∂ν = ∫ x in s, (J x).toReal • g (f x) ∂μ := by
+  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  rw [← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
+    (hcont.measurableEmbedding hs hinj).integral_map]
+  simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
+  rw [← (MeasurableEmbedding.subtypeVal hs).integral_map, map_comap_subtypeVal hs,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul₀
+      ((continuousOn_scale μ ν hf' hJ).aemeasurable hs)
+      ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx))) _ hs]
 
 end ChangeOfVariables
 
