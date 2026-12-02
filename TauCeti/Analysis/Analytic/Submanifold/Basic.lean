@@ -39,7 +39,9 @@ ordered real roots of suitable polynomials are analytic functions on the cell.
 
 The coordinate maps `TauCeti.firstCoords 𝕜 d n : 𝕜ᵈ → 𝕜ⁿ` and `TauCeti.firstCoords 𝕜 n d` are
 defined without the hypothesis `d ≤ n`, so that charts and analytic functions make sense for every
-`d`; the hypothesis `d ≤ n` is part of `TauCeti.IsAnalyticSubmanifold`.
+`d`; the hypothesis `d ≤ n` is part of `TauCeti.IsAnalyticSubmanifold`. Docstrings write `(u, 0)`
+for `firstCoords 𝕜 d n u`, the vector of `𝕜ⁿ` whose first `d` coordinates are those of `u ∈ 𝕜ᵈ`;
+when `d > n` it is instead the truncation of `u` to its first `n` coordinates.
 
 ## Main declarations
 
@@ -157,11 +159,11 @@ theorem isAnalyticChart_congr_set (h : e.source ∩ S = e.source ∩ T) :
     ⟨he.analyticOnNhd, he.analyticOnNhd_symm, .of_preimage_eq (h ▸ he.isImage.preimage_eq)⟩
   exact ⟨key h, key h.symm⟩
 
-/-- When the source of `e` lies in `U`, `e` is an analytic chart of `S ∩ U` exactly when it is an
-analytic chart of `S`. -/
-theorem isAnalyticChart_inter_iff (hU : e.source ⊆ U) :
+/-- When the points of `S` in the source of `e` lie in `U`, `e` is an analytic chart of `S ∩ U`
+exactly when it is an analytic chart of `S`. -/
+theorem isAnalyticChart_inter_iff (hU : e.source ∩ S ⊆ U) :
     IsAnalyticChart d (S ∩ U) e ↔ IsAnalyticChart d S e :=
-  isAnalyticChart_congr_set <| by rw [inter_comm S, ← inter_assoc, inter_eq_left.2 hU]
+  isAnalyticChart_congr_set <| by rw [← inter_assoc, inter_eq_left.2 hU]
 
 namespace IsAnalyticChart
 
@@ -182,7 +184,7 @@ theorem restrOpen (he : IsAnalyticChart d S e) (hU : IsOpen U) :
 `S ∩ U`. -/
 theorem restrOpen_inter (he : IsAnalyticChart d S e) (hU : IsOpen U) :
     IsAnalyticChart d (S ∩ U) (e.restrOpen U hU) :=
-  (isAnalyticChart_inter_iff inter_subset_right).2 (he.restrOpen hU)
+  (isAnalyticChart_inter_iff (inter_subset_left.trans inter_subset_right)).2 (he.restrOpen hU)
 
 variable (he : IsAnalyticChart d S e) (hx : x ∈ e.source) (hxS : x ∈ S)
 include he hx hxS
@@ -365,7 +367,8 @@ theorem isAnalyticSubmanifold_of_locally_isAnalyticSubmanifold (hne : S.Nonempty
   obtain ⟨U, hU, hxU, hSU⟩ := h x hx
   obtain ⟨e, hxe, he⟩ := hSU.exists_isAnalyticChart x ⟨hx, hxU⟩
   exact ⟨e.restrOpen U hU, ⟨hxe, hxU⟩,
-    (isAnalyticChart_inter_iff inter_subset_right).1 (he.restrOpen hU)⟩
+    (isAnalyticChart_inter_iff (inter_subset_left.trans inter_subset_right)).1
+      (he.restrOpen hU)⟩
 
 /-- A set is a `d`-dimensional analytic submanifold if and only if it is nonempty and locally a
 `d`-dimensional analytic submanifold around each of its points. -/
@@ -413,8 +416,9 @@ theorem analyticAt_chart (hf : AnalyticOnSubmanifold d f S) (hx : x ∈ S)
     ((he.eventually_symm_firstCoords_mem hxe hx).mono fun _ hu ↦ hu.2) (by rwa [hx'])
 
 /-- **Analyticity in coordinates.** If `f` is analytic on a set `S` in dimension `d`, its
-coordinate expression `u ↦ f (e.symm (u, 0))` in any analytic chart `e` of `S` is analytic on the
-open subset of `𝕜ᵈ` where it is defined. -/
+coordinate expression `u ↦ f (e.symm (firstCoords 𝕜 d n u))` in any analytic chart `e` of `S` is
+analytic on the open subset of `𝕜ᵈ` where it is defined. For `d ≤ n` this expression is
+`u ↦ f (e.symm (u, 0))`; for `d > n` it reads only the first `n` coordinates of `u`. -/
 theorem analyticOnNhd (hf : AnalyticOnSubmanifold d f S) (he : IsAnalyticChart d S e) :
     AnalyticOnNhd 𝕜 (fun u ↦ f (e.symm (firstCoords 𝕜 d n u)))
       (firstCoords 𝕜 d n ⁻¹' e.target) := by
@@ -552,7 +556,8 @@ theorem analyticOnSubmanifold_of_locally_analyticOnSubmanifold
   obtain ⟨U, hU, hxU, hf⟩ := h x hx
   obtain ⟨e, hxe, he, hf'⟩ := hf x ⟨hx, hxU⟩
   exact ⟨e.restrOpen U hU, ⟨hxe, hxU⟩,
-    (isAnalyticChart_inter_iff inter_subset_right).1 (he.restrOpen hU), by simpa using hf'⟩
+    (isAnalyticChart_inter_iff (inter_subset_left.trans inter_subset_right)).1
+      (he.restrOpen hU), by simpa using hf'⟩
 
 /-- A function analytic at each point of an analytic submanifold `S` of `𝕜ⁿ`, as a function on
 `𝕜ⁿ`, is analytic on `S`. -/
