@@ -23,7 +23,7 @@ of the Sobolev realization prove surjectivity for finite exponents.
 ## Main results
 
 * `TauCeti.smoothZeroOneSectionsToSobolev`: smooth `(0,1)`-forms as Sobolev forms, injective
-  (`TauCeti.injective_smoothZeroOneSectionsToSobolev`) with dense range for `p ≠ ∞`
+  (`TauCeti.smoothZeroOneSectionsToSobolev_injective`) with dense range for `p ≠ ∞`
   (`TauCeti.denseRange_smoothZeroOneSectionsToSobolev`).
 * `TauCeti.IsRealCauchyRiemannOperator.cokerSmoothLEquivSobolevL`: for `1 < p < ∞` the smooth and
   Sobolev cokernels are linearly equivalent, as an instance of `LinearMap.cokerEquivOfRegularity`.
@@ -81,7 +81,7 @@ theorem coe_smoothZeroOneSectionsToSobolev (η : smoothZeroOneSections F V) :
 
 variable (p) in
 /-- The map from smooth `(0,1)`-forms to their Sobolev sections is injective. -/
-theorem injective_smoothZeroOneSectionsToSobolev :
+theorem smoothZeroOneSectionsToSobolev_injective :
     Function.Injective (smoothZeroOneSectionsToSobolev A p) := fun η η' h ↦ by
   have h' := congrArg Subtype.val h
   rw [coe_smoothZeroOneSectionsToSobolev, coe_smoothZeroOneSectionsToSobolev] at h'
@@ -114,7 +114,7 @@ theorem sobolevL_ofContMDiffSection (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
 
 include hD hDs in
 /-- `sobolevL_ofContMDiffSection` as a commuting square of linear maps. -/
-theorem sobolevL_ofContMDiffSection_ofLE (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
+private theorem sobolevL_ofContMDiffSection_ofLE (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
     hD.sobolevL A hDs volume p
       ((SobolevSection.ofContMDiffSection A volume p 1 ∘ₗ ContMDiffSection.ofLE (by simp)) s) =
       smoothZeroOneSectionsToSobolev A p (hD.smoothL hDs s) := by
@@ -125,7 +125,7 @@ include hD hDs in
 /-- **Regularity of Sobolev preimages of smooth forms**, in the form used by
 `LinearMap.cokerEquivOfRegularity`: a Sobolev preimage of a smooth form is the Sobolev class of a
 smooth section. -/
-theorem exists_eq_ofContMDiffSection_of_sobolevL_eq (hp : 1 < p)
+private theorem exists_eq_ofContMDiffSection_of_sobolevL_eq (hp : 1 < p)
     (w : SobolevSection A volume p 1) (η : smoothZeroOneSections F V)
     (h : hD.sobolevL A hDs volume p w = smoothZeroOneSectionsToSobolev A p η) :
     ∃ s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯,
@@ -145,7 +145,7 @@ theorem smoothZeroOneSectionsToSobolev_mem_range_sobolevL_iff (hp : 1 < p)
       η ∈ (hD.smoothL hDs).range := by
   rw [← Submodule.mem_comap, LinearMap.comap_range_eq_range_of_regularity
     (sobolevL_ofContMDiffSection_ofLE (p := p) A hD hDs)
-    (injective_smoothZeroOneSectionsToSobolev A p)
+    (smoothZeroOneSectionsToSobolev_injective A p)
     (exists_eq_ofContMDiffSection_of_sobolevL_eq A hD hDs hp)]
 
 include hD hDs in
@@ -156,7 +156,7 @@ noncomputable def cokerSmoothLEquivSobolevL (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (smoothZeroOneSections F V ⧸ (hD.smoothL hDs).range) ≃ₗ[ℝ]
       zeroOneSobolevSections A volume p 0 ⧸ (hD.sobolevL A hDs volume p).range :=
   LinearMap.cokerEquivOfRegularity (sobolevL_ofContMDiffSection_ofLE (p := p) A hD hDs)
-    (injective_smoothZeroOneSectionsToSobolev A p)
+    (smoothZeroOneSectionsToSobolev_injective A p)
     (exists_eq_ofContMDiffSection_of_sobolevL_eq A hD hDs hp)
     ((isFredholm_sobolevL A hD hDs hp hp_top).range_sup_range_eq_top
       (TauCeti.denseRange_smoothZeroOneSectionsToSobolev A hp_top))
