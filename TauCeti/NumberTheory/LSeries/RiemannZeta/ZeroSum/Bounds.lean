@@ -76,7 +76,7 @@ theorem exists_sum_zetaZeroMult_mul_inv_norm_le :
 /-- Split the sharp Perron zero sum at `Re ρ = 1/2`. The left part costs at most
 `C √x log (T + 2)^2`; the right part retains the individual powers `x ^ Re ρ` with
 coefficient at most two, retaining the zero multiplicities in both bounds. -/
-theorem exists_norm_zeta_perron_zero_sum_le :
+theorem exists_norm_sum_zetaZeroMult_mul_cpow_div_le :
     ∃ C > (0 : ℝ), ∀ {x : ℝ}, 1 ≤ x → ∀ T : ℝ,
       ‖∑ ρ ∈ zetaZerosWithinHeight T, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)‖ ≤
         C * √x * Real.log (T + 2) ^ 2 +
