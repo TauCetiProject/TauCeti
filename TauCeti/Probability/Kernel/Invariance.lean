@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Invariant measures and detailed balance for kernels
@@ -48,6 +49,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   each state.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
+* `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
+  `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives the transitions out of a measurable
+  set the same mass as the transitions into it.
 * `ProbabilityTheory.Kernel.isReversible_iff_singleton`: detailed balance as equality of the
   two directed fluxes between each pair of states.
 * `ProbabilityTheory.Kernel.invariant_deterministic_equiv_iff`: the deterministic kernel of a
@@ -144,6 +148,21 @@ theorem isReversible_iff_on_disjoint {κ : Kernel α α} {π : Measure α} :
     h (hA.inter hB) (hB.diff hA) hIB, h (hA.diff hB) (hA.inter hB) hAI,
     h (hA.diff hB) (hB.diff hA) hAB]
   ac_rfl
+
+/-- For an invariant finite measure `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives
+the transitions out of a measurable set `A` the same mass as the transitions into it. -/
+theorem Invariant.compProd_prod_compl_comm {κ : Kernel α α} [IsMarkovKernel κ] {π : Measure α}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {A : Set α} (hA : MeasurableSet A) :
+    (π ⊗ₘ κ) (A ×ˢ Aᶜ) = (π ⊗ₘ κ) (Aᶜ ×ˢ A) := by
+  have hout : (π ⊗ₘ κ) (A ×ˢ A) + (π ⊗ₘ κ) (A ×ˢ Aᶜ) = π A := by
+    rw [← measure_union (Set.disjoint_prod.2 (.inr disjoint_compl_right)) (hA.prod hA.compl),
+      ← Set.prod_union, Set.union_compl_self, Measure.compProd_apply_prod hA .univ]
+    simp
+  have hin : (π ⊗ₘ κ) (A ×ˢ A) + (π ⊗ₘ κ) (Aᶜ ×ˢ A) = π A := by
+    rw [← measure_union (Set.disjoint_prod.2 (.inl disjoint_compl_right)) (hA.compl.prod hA),
+      ← Set.union_prod, Set.union_compl_self, Set.univ_prod, ← Measure.snd_apply hA,
+      Measure.snd_compProd, hπ.def]
+  exact (ENNReal.add_right_inj (measure_ne_top _ _)).1 (hout.trans hin.symm)
 
 end Basic
 
