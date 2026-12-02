@@ -49,7 +49,13 @@ probability measures is at most two, not one.
 * `MeasureTheory.etvDist_eq_two_mul_tsum_singleton`,
   `MeasureTheory.etvDist_eq_two_mul_sum_singleton`: for a finite measure and a measure of the same
   total mass, extended total variation distance is twice the sum of the truncated singleton
-  differences.
+  differences;
+* `MeasureTheory.sum_min_measureReal_singleton`: on a finite type, the overlap
+  `∑ x, min (μ {x}) (ν {x})` of two measures of equal mass is the total mass minus half the
+  distance;
+* `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a finite type, if
+  `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
+  `μ` and `ν` is at most `s`.
 
 ## References
 
@@ -235,5 +241,61 @@ theorem etvDist_eq_two_mul_sum_singleton [IsFiniteMeasure μ] (h : μ Set.univ =
 end Fintype
 
 end Excess
+
+section Overlap
+
+variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {μ ν : Measure α}
+
+/-- **Overlap and total variation.** On a finite type, for a finite measure `μ` and a measure `ν`
+of the same total mass (e.g. two probability measures), the overlap `∑ x, min (μ {x}) (ν {x})`
+is the total mass minus half the total variation distance. -/
+theorem sum_min_measureReal_singleton [Fintype α] [IsFiniteMeasure μ]
+    (h : μ Set.univ = ν Set.univ) :
+    ∑ x, min (μ.real {x}) (ν.real {x}) = μ.real Set.univ - tvDist μ ν / 2 := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
+  have huniv : ν.real Set.univ = μ.real Set.univ := by simp only [measureReal_def, h]
+  have hmin (a b : ℝ) : 2 * min a b = a + b - |a - b| := by
+    rcases le_total a b with hab | hab
+    · rw [min_eq_left hab, abs_of_nonpos (sub_nonpos.2 hab)]
+      ring
+    · rw [min_eq_right hab, abs_of_nonneg (sub_nonneg.2 hab)]
+      ring
+  have hsum := Finset.sum_congr rfl fun x (_ : x ∈ Finset.univ) ↦
+    hmin (μ.real {x}) (ν.real {x})
+  rw [← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, sum_measureReal_singleton,
+    sum_measureReal_singleton, Finset.coe_univ, huniv] at hsum
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+  linarith
+
+/-- **Total variation from a pointwise minorization.** On a finite type, if the probability
+measure `μ` dominates `(1 - s) • ν` at every point, then half the total variation distance between
+`μ` and the probability measure `ν` is at most `s`. The hypothesis forces `0 ≤ s`. -/
+theorem tvDist_div_two_le_of_forall_one_sub_mul_le [Finite α] [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {s : ℝ} (h : ∀ x, (1 - s) * ν.real {x} ≤ μ.real {x}) :
+    tvDist μ ν / 2 ≤ s := by
+  have := Fintype.ofFinite α
+  have hμ : ∑ x, μ.real {x} = 1 := by simp
+  have hν : ∑ x, ν.real {x} = 1 := by simp
+  -- Summing the pointwise deficits `ν {x} - μ {x} ≤ s * ν {x}` gives `0 ≤ s`.
+  have hs : 0 ≤ s := by
+    have hsum := Finset.sum_le_sum fun x (_ : x ∈ Finset.univ) ↦
+      (by linarith [h x] : ν.real {x} - μ.real {x} ≤ s * ν.real {x})
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hμ, hν] at hsum
+    linarith
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, div_le_iff₀ two_pos]
+  calc ∑ x, |μ.real {x} - ν.real {x}|
+      = ∑ x, (|μ.real {x} - ν.real {x}| + (ν.real {x} - μ.real {x})) := by
+        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hμ, hν, sub_self, add_zero]
+    _ ≤ ∑ x, 2 * (s * ν.real {x}) := Finset.sum_le_sum fun x _ ↦ by
+        have hx := h x
+        have hsx : 0 ≤ s * ν.real {x} := mul_nonneg hs measureReal_nonneg
+        rcases le_total (μ.real {x}) (ν.real {x}) with hle | hle
+        · rw [abs_of_nonpos (sub_nonpos.2 hle)]
+          linarith
+        · rw [abs_of_nonneg (sub_nonneg.2 hle)]
+          linarith
+    _ = s * 2 := by rw [← Finset.mul_sum, ← Finset.mul_sum, hν]; ring
+
+end Overlap
 
 end MeasureTheory
