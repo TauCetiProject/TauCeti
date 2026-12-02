@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
@@ -37,6 +37,8 @@ carries the normalized Haar measure of the first to that of the second.
   is the Dirac mass at `0`.
 * `Module.Basis.setIntegral_addHaar_of_subsingleton` — on a subsingleton normed space, the set
   integral against `b.addHaar` over any nonempty set is evaluation at any point.
+* `Module.Basis.coe_addHaarScalarFactor_addHaar_ne_zero` — the scalar factor between the
+  additive Haar measure of a basis and any additive Haar measure is nonzero.
 * `Module.Basis.addHaar_withDensity_eq_of_eq_abs_det_mul` — Haar measures weighted by densities
   that scale by the absolute determinant of a change of basis agree.
 * `Module.Basis.setLIntegral_prod_of_addHaar_withDensity_eq` — a weighted Haar integral over a
@@ -171,6 +173,13 @@ theorem addHaar_withDensity_eq_of_eq_abs_det_mul (b b' : Basis ι ℝ E) {f g : 
     withDensity_smul' _ _ ENNReal.ofReal_ne_top, smul_smul, hd, one_smul]
 
 end ChangeBasis
+
+/-- The scalar factor between the Haar measure of a basis and any additive Haar measure `μ` is
+nonzero, as a real number. -/
+theorem coe_addHaarScalarFactor_addHaar_ne_zero {E ι : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [Fintype ι] (b : Basis ι ℝ E)
+    (μ : Measure E) [μ.IsAddHaarMeasure] : (Measure.addHaarScalarFactor b.addHaar μ : ℝ) ≠ 0 :=
+  NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure b.addHaar μ).ne'
 
 section Prod
 
