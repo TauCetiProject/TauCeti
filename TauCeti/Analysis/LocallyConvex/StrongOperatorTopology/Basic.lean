@@ -69,6 +69,16 @@ def ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional [FiniteDime
         (E →Lₚₜ[𝕜] F) →L[𝕜] F).continuous.tendsto T
     ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.mp hx
 
+/-- The forward continuous linear map of the finite-dimensional equivalence is the
+canonical map into the pointwise convergence topology. -/
+@[simp]
+theorem ContinuousLinearMap.toContinuousLinearMap_toPointwiseConvergenceCLMOfFiniteDimensional
+    [FiniteDimensional 𝕜 E] :
+    (toPointwiseConvergenceCLMOfFiniteDimensional :
+      (E →L[𝕜] F) ≃L[𝕜] (E →Lₚₜ[𝕜] F)).toContinuousLinearMap =
+      toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F := by
+  rfl
+
 /-- Evaluation of the finite-dimensional equivalence is pointwise evaluation. -/
 @[simp]
 theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_apply_apply
