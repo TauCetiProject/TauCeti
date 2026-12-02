@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction
 public import TauCeti.Topology.Algebra.Group.Heisenberg.Bilinear
+import TauCeti.Topology.LocallyConstant.CompactSupport.Ideal
 
 /-!
 # The induced Schrödinger model over `ℚ_p` and the indicator of `ℤ_p`
@@ -70,8 +71,9 @@ theorem indicatorZp_apply (u : ℚ_[p]) :
 
 /-- `1_{ℤ_p}` has compact support. -/
 theorem hasCompactSupport_indicatorZp : HasCompactSupport (indicatorZp p) :=
-  HasCompactSupport.intro (isCompact_closedBall 0 1) fun _ hu ↦ by
-    rw [indicatorZp_apply, Set.indicator_of_notMem hu]
+  LocallyConstant.mem_compactlySupportedIdeal.1 <|
+    LocallyConstant.charFn_mem_compactlySupportedIdeal isClopen_closedBall_one
+      (isCompact_closedBall 0 1)
 
 /-- `1_{ℤ_p}` as an element of the Schwartz–Bruhat space `S(ℚ_p)`. -/
 def indicatorZpS (p : ℕ) [Fact p.Prime] : LocallyConstant.compactlySupported ℂ ℚ_[p] ℂ :=
