@@ -25,9 +25,8 @@ to `f`, which is ambient because the circle is a compact connected manifold
 `Homeo₀(S¹)` have degree `1`, this identifies `Homeo₀(S¹)` with the homeomorphisms of degree `1`
 (`Circle.mem_ambientIsotopicToIdSubgroup_iff`).
 
-The degree is a homomorphism `Circle.homeomorphDegree : (S¹ ≃ₜ S¹) →* ℤˣ`, by multiplicativity
-of the degree (`ContinuousMap.circleDegree_comp`), onto because the reflection `z ↦ z⁻¹` has
-degree `-1`. Its kernel is `Homeo₀(S¹)`, so `Mod^±(S¹) ≃* ℤˣ`
+The degree homomorphism `Circle.homeomorphDegree : (S¹ ≃ₜ S¹) →* ℤˣ` is onto, because the
+reflection `z ↦ z⁻¹` has degree `-1`. Its kernel is `Homeo₀(S¹)`, so `Mod^±(S¹) ≃* ℤˣ`
 (`Circle.ambientMappingClassGroupMulEquivUnits`) and `Mod^±(S¹)` has two elements, the classes of
 the identity and of the reflection.
 
@@ -37,8 +36,8 @@ the identity and of the reflection.
   is ambient isotopic to the identity.
 * `Circle.mem_ambientIsotopicToIdSubgroup_iff`: `Homeo₀(S¹)` consists of the homeomorphisms of
   degree `1`.
-* `Circle.homeomorphDegree`: the degree as a homomorphism `(S¹ ≃ₜ S¹) →* ℤˣ`, with kernel
-  `Homeo₀(S¹)` (`Circle.ker_homeomorphDegree`).
+* `Circle.ker_homeomorphDegree`: the degree homomorphism `(S¹ ≃ₜ S¹) →* ℤˣ` has kernel
+  `Homeo₀(S¹)`.
 * `Circle.ambientMappingClassGroupMulEquivUnits`: `Mod^±(S¹) ≃* ℤˣ`.
 * `Circle.natCard_ambientMappingClassGroup`: `Mod^±(S¹)` has two elements.
 * `Circle.eq_one_or_eq_mk_inv`: every ambient mapping class of the circle is the identity or the
@@ -103,18 +102,6 @@ theorem mem_ambientIsotopicToIdSubgroup_iff (f : Circle ≃ₜ Circle) :
   ⟨circleDegree_eq_one_of_mem_ambientIsotopicToIdSubgroup,
     mem_ambientIsotopicToIdSubgroup_of_circleDegree_eq_one f⟩
 
-/-- The **degree of a homeomorphism** of the circle, as a homomorphism to the units `{±1}` of `ℤ`
-(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`, `ContinuousMap.circleDegree_comp`). -/
-def homeomorphDegree : (Circle ≃ₜ Circle) →* ℤˣ where
-  toFun f := (Int.isUnit_iff.2 (Homeomorph.circleDegree_eq_one_or_eq_neg_one f)).unit
-  map_one' := Units.ext ContinuousMap.circleDegree_id
-  map_mul' f g := Units.ext <| ContinuousMap.circleDegree_comp (f : C(Circle, Circle)) g
-
-@[simp]
-theorem coe_homeomorphDegree (f : Circle ≃ₜ Circle) :
-    (homeomorphDegree f : ℤ) = (f : C(Circle, Circle)).circleDegree :=
-  (rfl)
-
 /-- The kernel of the degree is `Homeo₀(S¹)`. -/
 theorem ker_homeomorphDegree : homeomorphDegree.ker = ambientIsotopicToIdSubgroup Circle := by
   ext f
@@ -124,7 +111,7 @@ theorem ker_homeomorphDegree : homeomorphDegree.ker = ambientIsotopicToIdSubgrou
 /-- The reflection `z ↦ z⁻¹` has degree `-1`. -/
 @[simp]
 theorem homeomorphDegree_homeomorphInv : homeomorphDegree (Homeomorph.inv Circle) = -1 :=
-  Units.ext ContinuousMap.circleDegree_inv
+  Units.ext <| (coe_homeomorphDegree _).trans ContinuousMap.circleDegree_inv
 
 /-- Every unit of `ℤ` is the degree of a homeomorphism of the circle. -/
 theorem homeomorphDegree_surjective : Surjective homeomorphDegree := fun u ↦ by
@@ -139,8 +126,10 @@ def ambientMappingClassGroupMulEquivUnits : AmbientMappingClassGroup Circle ≃*
 
 @[simp]
 theorem ambientMappingClassGroupMulEquivUnits_mk (f : Circle ≃ₜ Circle) :
-    ambientMappingClassGroupMulEquivUnits (QuotientGroup.mk f) = homeomorphDegree f :=
-  (rfl)
+    ambientMappingClassGroupMulEquivUnits (QuotientGroup.mk f) = homeomorphDegree f := by
+  rw [ambientMappingClassGroupMulEquivUnits, MulEquiv.trans_apply,
+    QuotientGroup.quotientMulEquivOfEq_mk, QuotientGroup.quotientKerEquivOfSurjective,
+    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
 
 /-- **`Mod^±(S¹)` has two elements.** -/
 theorem natCard_ambientMappingClassGroup : Nat.card (AmbientMappingClassGroup Circle) = 2 := by

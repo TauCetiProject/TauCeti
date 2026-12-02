@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import Mathlib.Topology.Homotopy.Lifting
-public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.Topology.Circle.FreeLoop
 
 import TauCeti.Topology.Instances.AddCircle.Lift
@@ -22,7 +21,8 @@ simply connected.
 A full turn of the argument moves any such lift by `2π` times the degree of `f`
 (`Circle.lift_add_two_pi`). Lifts compose, so the degree is multiplicative under composition
 (`ContinuousMap.circleDegree_comp`), and a homeomorphism of the circle has degree `1` or `-1`
-(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`). A lift of a homeomorphism of degree `1` is
+(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`); so the degree is a homomorphism
+`Circle.homeomorphDegree : (S¹ ≃ₜ S¹) →* ℤˣ`. A lift of a homeomorphism of degree `1` is
 strictly increasing (`Circle.strictMono_lift`, transported from
 `AddCircle.strictMono_or_strictAnti_of_lift`), and conversely a circle map with a continuous
 strictly increasing lift that moves by `2π` under a full turn is bijective
@@ -36,6 +36,7 @@ strictly increasing lift that moves by `2π` under a full turn is bijective
   (`Circle.lift_add_two_pi_of_circleDegree_eq_one`).
 * `ContinuousMap.circleDegree_comp`: `deg (f ∘ g) = deg f · deg g`.
 * `Homeomorph.circleDegree_eq_one_or_eq_neg_one`: homeomorphisms of the circle have degree `±1`.
+* `Circle.homeomorphDegree`: the degree as a homomorphism `(S¹ ≃ₜ S¹) →* ℤˣ`.
 * `Circle.strictMono_lift`: lifts of homeomorphisms of degree `1` are strictly increasing.
 * `Circle.bijective_of_strictMono_lift`: a circle map with a continuous strictly increasing lift
   that moves by `2π` under a full turn is bijective.
@@ -119,6 +120,18 @@ theorem Homeomorph.circleDegree_eq_one_or_eq_neg_one (f : Circle ≃ₜ Circle) 
   exact Int.eq_one_or_neg_one_of_mul_eq_one this.symm
 
 namespace Circle
+
+/-- The **degree of a homeomorphism** of the circle, as a homomorphism to the units `{±1}` of `ℤ`
+(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`, `ContinuousMap.circleDegree_comp`). -/
+noncomputable def homeomorphDegree : (Circle ≃ₜ Circle) →* ℤˣ where
+  toFun f := (Int.isUnit_iff.2 (Homeomorph.circleDegree_eq_one_or_eq_neg_one f)).unit
+  map_one' := Units.ext ContinuousMap.circleDegree_id
+  map_mul' f g := Units.ext <| ContinuousMap.circleDegree_comp (f : C(Circle, Circle)) g
+
+@[simp]
+theorem coe_homeomorphDegree (f : Circle ≃ₜ Circle) :
+    (homeomorphDegree f : ℤ) = (f : C(Circle, Circle)).circleDegree :=
+  (rfl)
 
 open AddCircle in
 /-- **Lifts of degree-one homeomorphisms of the circle are strictly increasing.** This is
