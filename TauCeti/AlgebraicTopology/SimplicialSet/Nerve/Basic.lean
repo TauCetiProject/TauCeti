@@ -73,8 +73,8 @@ simplicial set.
   vertex of an object to the vertex of its image.
 * `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
   `2`-simplex of the image pair.
-* `CategoryTheory.nerve.homEquiv_map_nerveMap`: it sends the edge of a morphism to the edge of
-  its image.
+* `CategoryTheory.nerve.homEquiv_map_nerveMap`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: it
+  sends the edge of a morphism to the edge of its image.
 -/
 
 public section
@@ -504,5 +504,17 @@ lemma Functor.isHomLift_nerveHomEquiv_iff {C D : Type u} [Category.{v} C] [Categ
     F.IsHomLift f (nerve.homEquiv e) ↔ (e.map (nerveMap F)).edge = ComposableArrows.mk₁ f := by
   rw [isHomLift_iff_arrow_mk_eq, nerve.edge_map_nerveMap]
   exact ComposableArrows.mk₁_eq_mk₁_iff.symm
+
+/-- The map of nerves induced by a functor `F` sends the edge of a morphism `f` to the edge of
+`F.map f`, with endpoints identified by `nerveMap_app_nerveEquiv_symm`. -/
+lemma nerve.edgeMk_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    {X Y : C} (f : X ⟶ Y) :
+    (nerve.edgeMk f).map (nerveMap F) =
+      (nerve.edgeMk (F.map f)).ofEq (nerveMap_app_nerveEquiv_symm F X).symm
+        (nerveMap_app_nerveEquiv_symm F Y).symm :=
+  SSet.Edge.ext <| (SSet.Edge.map_edge _ _).trans <|
+    (congrArg ((nerveMap F).app _) (nerve.edgeMk_edge f)).trans <|
+      (nerveMap_app_mk₁ F f).trans <|
+        (nerve.edgeMk_edge (F.map f)).symm.trans (SSet.Edge.ofEq_edge _ _ _).symm
 
 end CategoryTheory
