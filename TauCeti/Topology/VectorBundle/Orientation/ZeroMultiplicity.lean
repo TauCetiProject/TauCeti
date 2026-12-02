@@ -95,18 +95,12 @@ theorem singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord {Z : Set B}
         (fiberCoord_eq_zero_iff hs e hVe x).not.2 (hZ x.val (hVZ ⟨x.property, hx⟩)) := by
   have hVZ' : ∀ x ∉ (Subtype.val ⁻¹' Z' : Set V), s x.val ≠ 0 :=
     fun x hx ↦ hZ x.val (hVZ ⟨x.property, hx⟩)
-  -- The inclusion of `(V, V ∖ Z')` is the map of pairs induced by `Subtype.val`.
-  have hinc : TopPair.interPairMapOfSubset (X := TopCat.of B) hVZ =
-      TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
-        fun x hx ↦ hVZ ⟨x.property, hx⟩ :=
-    TopPair.hom_ext_of_fst _
-      ((TopPair.interPairMapOfSubset_fst hVZ).trans (TopPair.ofSubsetMap_fst _ _).symm)
   -- Restricted to `V`, the section is the section `s` on `V`, as a map of pairs into `(E, E₀)`.
   have hcomp : TopPair.interPairMapOfSubset (X := TopCat.of B) hVZ ≫
       thomPairMapOfNeZero ⟨_, hs⟩ hZ =
         thomPairMapOfNeZero ⟨fun x : V ↦ TotalSpace.mk' ℂ x.val (s x.val),
           hs.comp continuous_subtypeVal⟩ hVZ' := by
-    rw [hinc]
+    rw [TopPair.interPairMapOfSubset_eq_ofSubsetMap]
     exact ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq ⟨_, hs⟩ hZ
       ⟨Subtype.val, continuous_subtypeVal⟩ _ (f' := ⟨fun x : V ↦ TotalSpace.mk' ℂ x.val (s x.val),
         hs.comp continuous_subtypeVal⟩) rfl hVZ'
