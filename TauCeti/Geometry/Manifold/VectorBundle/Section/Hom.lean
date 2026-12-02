@@ -26,23 +26,13 @@ The fibre of `g*V` at `x` is the fibre of `V` at `g x` only after unfolding `Bun
 the evaluations of pulled back sections and dual sections are stated here once
 (`ContMDiffSection.pullbackDual_apply_apply`, `ContMDiffSection.pullbackDual_apply_pullback`), and
 a reproducing identity `∑ᵢ σᵢ(y)(v) eᵢ(y) = χ(y) v` pulls back along `g`
-(`ContMDiffSection.sum_pullbackDual_apply_smul_pullback`). Likewise a continuous linear map out of
-a fibre of the trivial line is determined by its value on `1`
-(`Bundle.Trivial.clm_apply_eq_smul_apply_one`).
+(`ContMDiffSection.sum_pullbackDual_apply_smul_pullback`).
 -/
 
 public noncomputable section
 
 open Bundle
 open scoped ContDiff Manifold
-
-/-- A continuous linear map out of a fibre of the trivial line bundle is determined by its value
-on `1`. -/
-theorem Bundle.Trivial.clm_apply_eq_smul_apply_one {R B W : Type*} [Semiring R] [TopologicalSpace R]
-    [AddCommMonoid W] [Module R W] [TopologicalSpace W] {b : B} (φ : Trivial B R b →L[R] W)
-    (c : Trivial B R b) : φ c = (c : R) • φ (1 : R) := by
-  rw [← map_smul]
-  exact congrArg φ (mul_one c).symm
 
 namespace ContMDiffSection
 

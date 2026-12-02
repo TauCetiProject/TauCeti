@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Pulling distributional sections of vector bundles back along smooth maps
@@ -506,14 +507,9 @@ theorem waveFrontSet_bundlePullback_subset
     BundleTest.waveFrontSet 𝓘(ℝ, E) (T.bundlePullback f h) ⊆
       {p | ∃ η : TangentSpace 𝓘(ℝ, E') (f p.proj) →L[ℝ] ℝ,
         TotalSpace.mk (f p.proj) η ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') T ∧
-          η ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f p.proj = p.snd} := by
-  intro p hp
-  obtain ⟨hne, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-  by_contra hcon
-  refine hns (isMicrolocallySmoothAt_bundlePullback h hne fun η hη ↦ ?_)
-  by_contra hη'
-  refine hcon ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩
-  rw [← hη, show η = 0 by simpa using h0, ContinuousLinearMap.zero_comp]
+          η ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f p.proj = p.snd} :=
+  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
+    isMicrolocallySmoothAt_bundlePullback h hξ
 
 end BundleDistribution
 

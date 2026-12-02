@@ -894,8 +894,13 @@ theorem exists_sum_dual_apply_smul_eq_smul (x₀ : M) :
       have hx' : x ∈ t'.baseSet := by simpa [t', hom_trivializationAt_baseSet] using hx
       rw [Bundle.Trivialization.cutoffFrameSection_apply,
         ← Trivialization.symmL_apply (R := ℝ) t' hx']
-      simp only [t', hom_trivializationAt, Bundle.Trivialization.continuousLinearMap_symmL]
-      simp [t]
+      -- `t'` is the hom trivialization built from `t` and the identity trivialization of the
+      -- trivial line, so its inverse is `η ↦ η ∘ t` (`continuousLinearMap_symmL`).
+      simp only [t', t, hom_trivializationAt, Bundle.Trivialization.continuousLinearMap_symmL]
+      -- The trivial line's trivialization is the identity on fibres.
+      simp only [Trivial.fiberBundle_trivializationAt', Trivial.symmL_trivialization,
+        ContinuousLinearMap.id_comp, smul_apply,
+        ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap', smul_eq_mul]
     simp only [Bundle.Trivialization.cutoffFrameSection_apply] at hσ ⊢
     simp only [hσ, smul_smul, ContMDiffMap.coeFn_mk]
     calc ∑ i, (ψ x * b.coord i (t.continuousLinearMapAt ℝ x v) * ψ x) • t.symm x (b i)

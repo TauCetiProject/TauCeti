@@ -728,15 +728,9 @@ theorem waveFrontSet_pullback_subset
     BundleTest.waveFrontSet I (T.pullback f hT) ⊆
       {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
         TotalSpace.mk (f p.proj) η ∈ BundleTest.waveFrontSet J T ∧
-          η ∘L mfderiv I J f p.proj = p.snd} := by
-  intro p hp
-  obtain ⟨hne, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-  by_contra hcon
-  refine hns (isMicrolocallySmoothAt_pullback hT hne fun η hη ↦ ?_)
-  by_contra hη'
-  refine hcon ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩
-  have h0' : η = 0 := h0
-  rw [← hη, h0', ContinuousLinearMap.zero_comp]
+          η ∘L mfderiv I J f p.proj = p.snd} :=
+  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
+    isMicrolocallySmoothAt_pullback hT hξ
 
 end WaveFrontSet
 
