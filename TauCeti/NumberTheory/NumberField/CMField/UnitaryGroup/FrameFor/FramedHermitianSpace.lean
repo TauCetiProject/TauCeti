@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MixedImage
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 
 /-!
 # Frames of hermitian spaces with an adelic frame
@@ -49,6 +51,19 @@ component `x_f` of its frame. -/
 theorem lattice_eq_frameLattice : V.lattice = V.frame.2.frameLattice := by
   ext y
   simp only [mem_lattice_iff, GeneralLinearGroup.mem_frameLattice_iff, Function.comp_def]
+
+/-- The mixed archimedean image of a framed Hermitian lattice is discrete. -/
+instance discreteTopology_mixedImage_lattice : DiscreteTopology V.lattice.mixedImage := by
+  rw [V.lattice_eq_frameLattice]
+  infer_instance
+
+open scoped Classical in
+/-- The mixed archimedean image of a framed Hermitian lattice spans the ambient real vector
+space, so it is a full `ℤ`-lattice. -/
+instance isZLattice_mixedImage_lattice : IsZLattice ℝ V.lattice.mixedImage where
+  span_top := by
+    rw [V.lattice_eq_frameLattice]
+    exact V.frame.2.isZLattice_mixedImage_frameLattice.span_top
 
 end FramedHermitianSpace
 

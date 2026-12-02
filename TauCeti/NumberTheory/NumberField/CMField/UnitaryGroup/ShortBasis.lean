@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MixedImage
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 import TauCeti.NumberTheory.NumberField.InfinitePlace.EuclideanDimension
 
 /-!
@@ -92,14 +90,6 @@ theorem exists_basis_mem_lattice_vectorLength_le_successiveMin
         (ZLattice.comap ℝ (E := ι → mixedSpace E) (F := EuclideanSpace ℂ (ι × InfinitePlace E))
           V.lattice.mixedImage V.archCoordsEquiv.symm.toLinearMap)
         (ConvexBody.closedUnitBall _) ⊤ := by
-  -- Transport the existing full discrete lattice by a real continuous linear equivalence.
-  have : DiscreteTopology V.lattice.mixedImage := by
-    rw [V.lattice_eq_frameLattice]
-    infer_instance
-  have : IsZLattice ℝ V.lattice.mixedImage := by
-    refine ⟨?_⟩
-    rw [V.lattice_eq_frameLattice]
-    exact V.frame.2.isZLattice_mixedImage_frameLattice.span_top
   set L := ZLattice.comap ℝ V.lattice.mixedImage V.archCoordsEquiv.symm.toLinearMap
   set r := ZLattice.successiveMin L (ConvexBody.closedUnitBall _) ⊤
   have hr : 0 ≤ r := ZLattice.successiveMin_nonneg ..
