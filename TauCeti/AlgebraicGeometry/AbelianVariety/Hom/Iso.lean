@@ -14,9 +14,11 @@ This file supplies the scheme-level interface to isomorphisms in the category of
 varieties. An isomorphism `e : A ≅ B` forgets first to an isomorphism of schemes over `Spec K`,
 then to an isomorphism of the underlying schemes.
 
-As a first geometric consequence, isomorphic abelian varieties have the same dimension. This is
-the interface needed to compare constructions characterized by the Jacobian's universal property
-and to state its base-change compatibility as an isomorphism of abelian varieties.
+A homomorphism is an isomorphism exactly when its underlying morphism of schemes is
+(`AbelianVariety.isIso_toSchemeHom_iff`). As a first geometric consequence, isomorphic abelian
+varieties have the same dimension. This is the interface needed to compare constructions
+characterized by the Jacobian's universal property and to state its base-change compatibility as an
+isomorphism of abelian varieties.
 
 No external mathematics is vendored. The implementation reuses Mathlib's `Functor.mapIso`,
 `Over.forget.mapIso`, and invariance of topological Krull dimension under homeomorphism.
@@ -115,6 +117,29 @@ lemma isoToScheme_trans {A B C : AbelianVariety K} (e : A ≅ B) (f : B ≅ C) :
     isoToScheme (e.trans f) = (isoToScheme e).trans (isoToScheme f) := by
   apply Iso.ext
   exact Hom.toSchemeHom_comp e.hom f.hom
+
+/-- The underlying scheme morphism of an isomorphism of abelian varieties is an isomorphism. -/
+instance isIso_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) [IsIso f] :
+    IsIso (Hom.toSchemeHom f) :=
+  inferInstanceAs (IsIso ((Over.forget (Spec (.of K))).map (Hom.toOverFunctor.map f)))
+
+/-- **Isomorphisms are detected on underlying schemes.** A homomorphism of abelian varieties is an
+isomorphism exactly when its underlying morphism of schemes is: the inverse of the underlying
+morphism over `Spec K` again preserves the group laws. -/
+theorem isIso_toSchemeHom_iff {A B : AbelianVariety K} (f : A ⟶ B) :
+    IsIso (Hom.toSchemeHom f) ↔ IsIso f := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  have : IsIso ((Over.forget (Spec (.of K))).map (Hom.toOverHom f)) := ‹_›
+  have : IsIso (Hom.toOverHom f) := isIso_of_reflects_iso _ (Over.forget (Spec (.of K)))
+  let e := asIso (Hom.toOverHom f)
+  have hg : Hom.toOverHom (Hom.mk' e.inv (IsMonHom.one_hom _) (IsMonHom.mul_hom _)) = e.inv :=
+    Hom.toOverHom_mk' _ _ _
+  refine ⟨Hom.mk' e.inv (IsMonHom.one_hom _) (IsMonHom.mul_hom _), Hom.toOverHom_injective ?_,
+    Hom.toOverHom_injective ?_⟩
+  · rw [Hom.toOverHom_comp, hg, Hom.toOverHom_id]
+    exact e.hom_inv_id
+  · rw [Hom.toOverHom_comp, hg, Hom.toOverHom_id]
+    exact e.inv_hom_id
 
 /-- Isomorphic abelian varieties have equal topological Krull dimension. -/
 lemma dim_eq_of_iso {A B : AbelianVariety K} (e : A ≅ B) :
