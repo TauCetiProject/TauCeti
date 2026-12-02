@@ -27,8 +27,10 @@ proves the following explicit inequalities between `n` and `A₁, …, A₇`:
 In particular all of them hold for `n ≥ 8`; each range is the exact range of validity except two:
 that of `247 ≤ A₁`, which is the first `n` with `A(n, 1) ≥ 247`, and that of `9 (n - 1) ≤ A₁`,
 which fails for `2 ≤ n ≤ 5` but also holds trivially for `n ≤ 1`, where `n - 1 = 0`. These are
-the comparisons between Eulerian numbers that Lawrence and Sawin use, without proof, in their
-exclusion of exterior-power realizations of an Eulerian row (Appendix B, Lemmas B.11–B.31).
+some of the comparisons between Eulerian numbers that Lawrence and Sawin use, without proof, in
+their exclusion of exterior-power realizations of an Eulerian row (Appendix B, Lemmas B.11–B.31);
+the others, for example those they use only for `5 ≤ n ≤ 10` or `6 ≤ n ≤ 19`, are not proved
+here.
 Statements with a quotient are stated with the denominator cleared, in `ℕ`; the one statement
 with a square root is stated in `ℝ`.
 
@@ -36,18 +38,18 @@ with a square root is stated in `ℝ`.
 
 All declarations are in the namespace `TauCeti`.
 
-* `sq_sub_one_lt_two_mul_eulerianNumber_one_right_sub_one`,
+* `sub_one_sq_lt_two_mul_eulerianNumber_one_right_sub_one`,
   `mul_sub_one_lt_eulerianNumber_one_right_sub_one`,
   `mul_sub_one_le_eulerianNumber_one_right`, `le_eulerianNumber_one_right`:
   comparisons of `A₁` with `n`.
-* `mul_eulerianNumber_two_right_lt_mul_sq_eulerianNumber_one_right_sub_one`,
+* `mul_eulerianNumber_two_right_lt_mul_eulerianNumber_one_right_sub_one_sq`,
   `mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right`,
   `add_mul_eulerianNumber_one_right_lt_two_mul_eulerianNumber_two_right`: comparisons of
   `A₂` with `A₁`.
-* `mul_eulerianNumber_four_right_lt_pow_eulerianNumber_one_right_sub_one`,
+* `mul_eulerianNumber_four_right_lt_eulerianNumber_one_right_sub_one_pow`,
   `mul_eulerianNumber_five_right_lt_pow_eulerianNumber_one_right`,
   `mul_eulerianNumber_four_right_lt_sq_eulerianNumber_one_right_mul_eulerianNumber_two_right`,
-  `mul_eulerianNumber_six_right_lt_sq_eulerianNumber_two_right_sub_one`,
+  `mul_eulerianNumber_six_right_lt_eulerianNumber_two_right_sub_one_sq`,
   `mul_eulerianNumber_seven_right_lt_pow_eulerianNumber_one_right`: upper bounds on
   `A₄, …, A₇`.
 * `sub_one_mul_eulerianNumber_one_right_div_two_add_sqrt_lt_eulerianNumber_two_right`: the
@@ -138,7 +140,7 @@ private lemma seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right {n : ℕ
 
 /-- `(n - 1)² / 2 < A(n, 1) - 1` for `n ≥ 3`, with the denominator cleared. It fails at
 `n = 2`. -/
-theorem sq_sub_one_lt_two_mul_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 3 ≤ n) :
+theorem sub_one_sq_lt_two_mul_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 3 ≤ n) :
     (n - 1) ^ 2 < 2 * (eulerianNumber n 1 - 1) := by
   rcases le_or_gt n 4 with h | h
   · rw [eulerianNumber_one_right]
@@ -189,7 +191,7 @@ theorem le_eulerianNumber_one_right {n : ℕ} (hn : 8 ≤ n) : 247 ≤ eulerianN
 /-! ### Comparisons of `A₂` with `A₁` -/
 
 /-- `28 A(n, 2) < 3 (A(n, 1) - 1)²` for `n ≥ 5`. -/
-theorem mul_eulerianNumber_two_right_lt_mul_sq_eulerianNumber_one_right_sub_one {n : ℕ}
+theorem mul_eulerianNumber_two_right_lt_mul_eulerianNumber_one_right_sub_one_sq {n : ℕ}
     (hn : 5 ≤ n) :
     28 * eulerianNumber n 2 < 3 * (eulerianNumber n 1 - 1) ^ 2 := by
   rcases le_or_gt n 8 with h | h
@@ -241,7 +243,7 @@ theorem add_mul_eulerianNumber_one_right_lt_two_mul_eulerianNumber_two_right {n 
 /-! ### Upper bounds on `A₄, …, A₇` -/
 
 /-- `78 n A(n, 4) < (A(n, 1) - 1)³` for `n ≥ 3`. -/
-theorem mul_eulerianNumber_four_right_lt_pow_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 3 ≤ n) :
+theorem mul_eulerianNumber_four_right_lt_eulerianNumber_one_right_sub_one_pow {n : ℕ} (hn : 3 ≤ n) :
     78 * n * eulerianNumber n 4 < (eulerianNumber n 1 - 1) ^ 3 := by
   rcases le_or_gt n 20 with h | h
   · have h1 : 1 ≤ eulerianNumber n 1 := eulerianNumber_pos_of_lt (by omega)
@@ -316,7 +318,7 @@ theorem mul_eulerianNumber_four_right_lt_sq_eulerianNumber_one_right_mul_euleria
     nlinarith
 
 /-- `100 A(n, 6) < (A(n, 2) - 1)²` for `n ≥ 4`. -/
-theorem mul_eulerianNumber_six_right_lt_sq_eulerianNumber_two_right_sub_one {n : ℕ} (hn : 4 ≤ n) :
+theorem mul_eulerianNumber_six_right_lt_eulerianNumber_two_right_sub_one_sq {n : ℕ} (hn : 4 ≤ n) :
     100 * eulerianNumber n 6 < (eulerianNumber n 2 - 1) ^ 2 := by
   rcases le_or_gt n 20 with h | h
   · have h1 : 1 ≤ eulerianNumber n 2 := eulerianNumber_pos_of_lt (by omega)
