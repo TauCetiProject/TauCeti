@@ -350,15 +350,13 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation
   -- The end loops of `u ∘ Φ_c` are eventually those of `u` on the input end and on the recentred
   -- output end.
   have hx₁v (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c) (Complex.equivRealProdCLM
-      (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)) := by
-    refine (hx₁ t).congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with R hR
-    rw [comp_apply, exchangeMap_cylindricalEndLift c (by decide) hR]
+      (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)) :=
+    (hx₁ t).congr' ((eventually_exchangeMap_endChart c (q := one) (by decide)).mono fun R hR ↦ by
+      simpa [endChart_mk, endSign_one] using congrArg u (hR t).symm)
   have hxinfv (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c) (Complex.equivRealProdCLM
-      (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t)) := by
-    refine (hxinf t).congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [comp_apply, exchangeMap_cylindricalEndLift_inf c hR]
+      (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t)) :=
+    (hxinf t).congr' ((eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ by
+      simpa [endChart_mk, endSign_inf] using congrArg u (hR t).symm)
   rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs subset_rfl,
     integral_area_image_exchangeMap ω hc₀ hc₁ hu hs subset_rfl,
     ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]

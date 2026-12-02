@@ -35,12 +35,20 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   bijective with nonnegative Jacobian (`TauCeti.Floer.injective_exchangeMap`,
   `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`). For
   `0 ≤ c ≤ 1` it maps `S` onto itself
-  (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`) and the truncation `S_R` onto the
+  (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`), the truncation `S_R` onto the
   truncation with recentred output end
-  (`TauCeti.Floer.image_exchangeMap_truncation`); it fixes the circles `s = R` of the input ends and
-  translates the circles `s = -R` of the output end by `c`
-  (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
-  `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`).
+  (`TauCeti.Floer.image_exchangeMap_truncation`), and the part `‖w‖ > 2` of `S` beyond the height
+  `0` of the output end onto itself
+  (`TauCeti.Floer.mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff`,
+  `TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf`);
+  it fixes the circles `s = R` of the input ends and translates the circles `s = -R` of the
+  output end by `c` (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
+  `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`,
+  `TauCeti.Floer.eventually_exchangeMap_endChart`,
+  `TauCeti.Floer.eventually_exchangeMap_endChart_inf`). So when the loops of a map `u` along the
+  circles of the input ends and of the output end recentred at `c` converge, the loops of
+  `u ∘ Φ_c` along the circles of the three ends converge to the same limits
+  (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`).
 * Let `K₁` and `K₀` be data with `K₁ = K₀` on the disc `|w| ≤ 3`, with `K₁` vanishing on the
   annulus `2 ≤ |w - c| ≤ 10` and `K₀` on the annulus `2 ≤ |w| ≤ 10`, and with `K₁(w + c) = K₀(w)`
   for `|w| ≥ 3/2`. Then the pullback of `K₁` along `Φ_c` is `K₀`
@@ -460,6 +468,39 @@ theorem image_exchangeMap_truncation (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {R : �
         (and_congr (iff_of_true (by linarith) (by linarith)) Iff.rfl)
   rw [h, Set.image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))]
 
+/-- A point of `S` lies beyond the height `0` of the output end exactly when `‖w‖ > 2`. -/
+theorem mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff {z : ℝ × ℝ} :
+    z ∈ thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} ↔
+      2 < ‖Complex.equivRealProdCLM.symm z‖ := by
+  constructor
+  · rintro ⟨hS, hz⟩
+    simpa using (lt_fst_positiveEndCoord_inf_iff (r := 0)
+      (mem_thricePuncturedSphereReal_iff.1 hS).1).1 hz
+  · intro h
+    have h0 : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
+      rw [h0, norm_zero] at h
+      linarith
+    exact ⟨mem_thricePuncturedSphereReal_of_two_le_norm h.le,
+      (lt_fst_positiveEndCoord_inf_iff (r := 0) h0).2 (by simpa using h)⟩
+
+/-- For `0 ≤ c ≤ 1`, `Φ_c` maps the part of `S` beyond the height `0` of the output end, the
+points with `‖w‖ > 2`, onto itself. -/
+theorem image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
+    exchangeMap c '' (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1}) =
+      thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} := by
+  have h : thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} =
+      exchangeMap c ⁻¹' (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1}) := by
+    ext y
+    rw [mem_preimage, mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff,
+      mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff]
+    rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
+    · rw [exchangeMap_of_norm_le h₃]
+    · obtain ⟨h₁, -, -⟩ := norm_exchangeMap_bounds hc₀ hc₁ y
+      exact iff_of_true (by linarith) (by linarith)
+  conv_lhs => rw [h]
+  exact image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))
+
 /-! ### The boundary loops -/
 
 /-- On the boundary circle `s = R ≥ 0` of an input end, `Φ_c` is the identity. -/
@@ -485,6 +526,39 @@ theorem exchangeMap_cylindricalEndLift_inf (c : ℝ) {R : ℝ} (hR : 1 ≤ R) (t
       (z := ↑(-R) + ↑t * Complex.I) (by simpa using hR)
     rw [mul_one] at h
     linarith [fourteen_le_two_mul_exp_two_pi]
+
+/-- Eventually in the height `R`, `Φ_c` fixes the circles of an input end. -/
+theorem eventually_exchangeMap_endChart (c : ℝ) {q : Puncture} (hq : q ≠ inf) :
+    ∀ᶠ R : ℝ in atTop, ∀ t : ℝ, exchangeMap c (endChart q (q.endSign * R, t)) =
+      Complex.equivRealProdCLM (q.cylindricalEndLift (↑R + ↑t * Complex.I)) := by
+  filter_upwards [eventually_ge_atTop 0] with R hR t
+  rw [endSign_eq_one hq, one_mul, endChart_mk, exchangeMap_cylindricalEndLift c hq hR]
+
+/-- Eventually in the height `R`, `Φ_c` maps the circles of the output end to those of the output
+end recentred at `c`. -/
+theorem eventually_exchangeMap_endChart_inf (c : ℝ) :
+    ∀ᶠ R : ℝ in atTop, ∀ t : ℝ, exchangeMap c (endChart inf (inf.endSign * R, t)) =
+      Complex.equivRealProdCLM (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)) := by
+  filter_upwards [eventually_ge_atTop 1] with R hR t
+  rw [endSign_inf, neg_one_mul, endChart_mk, exchangeMap_cylindricalEndLift_inf c hR]
+
+/-- If the loops of `u` along the circles of the input ends and of the output end recentred at `c`
+converge, then so do the loops of `u ∘ Φ_c` along the circles of the three ends of `S`, to the same
+limits: they are eventually the same loops. -/
+theorem tendsto_comp_exchangeMap_endChart {M : Type*} [TopologicalSpace M]
+    {u : ℝ × ℝ → M} {x : Puncture → ℝ → M}
+    (hx : ∀ q ≠ inf, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)))
+    (q : Puncture) (t : ℝ) :
+    Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c) (endChart q (q.endSign * R, t))) atTop
+      (𝓝 (x q t)) := by
+  rcases eq_or_ne q inf with rfl | hq
+  · exact (hxinf t).congr'
+      ((eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ congrArg u (hR t).symm)
+  · exact (hx q hq t).congr'
+      ((eventually_exchangeMap_endChart c hq).mono fun R hR ↦ congrArg u (hR t).symm)
 
 /-! ### Transport of integrals along `Φ_c` -/
 
