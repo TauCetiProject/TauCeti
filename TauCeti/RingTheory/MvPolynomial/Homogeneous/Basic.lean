@@ -403,6 +403,10 @@ theorem homogeneousComponent_one_eq_sum [Fintype σ] (φ : MvPolynomial σ R) :
     rintro rfl
     simp at hd
 
+/-- A polynomial variable belongs to the degree-one homogeneous submodule. -/
+theorem X_mem_homogeneousSubmodule (i : σ) : X i ∈ homogeneousSubmodule σ R 1 :=
+  (mem_homogeneousSubmodule _ _).mpr (isHomogeneous_X R i)
+
 /-- With no variables, every homogeneous polynomial of positive degree is zero. -/
 @[simp]
 theorem homogeneousSubmodule_succ_eq_bot_of_isEmpty [IsEmpty σ] (n : ℕ) :
