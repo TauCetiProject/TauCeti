@@ -230,7 +230,8 @@ theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
 
 /-- The half-turn about `c + i` fixes `c + i`. -/
 @[simp]
-theorem halfTurn_smul_vadd_I (c : ℤ) : halfTurn c • ((c : ℝ) +ᵥ I) = (c : ℝ) +ᵥ I := by
+theorem halfTurn_smul_vadd_I (c : ℤ) :
+    halfTurn c • ((c : ℝ) +ᵥ UpperHalfPlane.I) = (c : ℝ) +ᵥ UpperHalfPlane.I := by
   ext
   rw [coe_halfTurn_smul, coe_vadd, coe_I]
   push_cast

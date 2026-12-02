@@ -107,9 +107,9 @@ variable {η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
 /-- The zero form is tensorial. -/
 theorem zero : IsAdTensorialForm (0 : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) where
   apply_update_rightFundamentalVectorField x _ _ _ := by
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero]
+    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero]
   apply_mfderiv_op_smul g x v := by
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero]
+    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero]
     -- The adjoint action is read as a linear map of the model space.
     exact (map_zero (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG)).symm
 
@@ -117,11 +117,11 @@ theorem zero : IsAdTensorialForm (0 : SmoothForm (IB.prod IG) (ManifoldTotalSpac
 theorem add (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     IsAdTensorialForm (η + η') where
   apply_update_rightFundamentalVectorField x v i ξ := by
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, add_apply,
       hη.apply_update_rightFundamentalVectorField, hη'.apply_update_rightFundamentalVectorField,
       add_zero]
   apply_mfderiv_op_smul g x v := by
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, add_apply,
       hη.apply_mfderiv_op_smul, hη'.apply_mfderiv_op_smul]
     -- The adjoint action is read as a linear map of the model space.
     exact (map_add (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
@@ -129,10 +129,10 @@ theorem add (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
 /-- A real multiple of a tensorial form is tensorial. -/
 theorem smul (hη : IsAdTensorialForm η) (c : ℝ) : IsAdTensorialForm (c • η) where
   apply_update_rightFundamentalVectorField x v i ξ := by
-    simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply,
       hη.apply_update_rightFundamentalVectorField, smul_zero]
   apply_mfderiv_op_smul g x v := by
-    simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply,
       hη.apply_mfderiv_op_smul]
     -- The adjoint action is read as a linear map of the model space.
     exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm

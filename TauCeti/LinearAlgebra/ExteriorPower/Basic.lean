@@ -535,7 +535,7 @@ theorem coe_exteriorPower_apply {R : Type u} [CommRing R]
     (e : U ≃ₗ[R] V) (n : ℕ) (a : ⋀[R]^n U) :
     (e.exteriorPower n a : ExteriorAlgebra R V) = ExteriorAlgebra.map e.toLinearMap a := by
   have h : e.exteriorPower n a = exteriorPower.map n e.toLinearMap a := by
-    simpa only [LinearEquiv.coe_coe] using
+    simpa only [LinearEquiv.coe_toLinearMap] using
       LinearMap.congr_fun (LinearEquiv.exteriorPower_toLinearMap e n) a
   exact (congrArg (fun v : ⋀[R]^n V ↦ (v : ExteriorAlgebra R V)) h).trans
     (exteriorPower.coe_map _ _)

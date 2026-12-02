@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.ODE.InwardSemiflow.Existence
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Within
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.DysonSeries

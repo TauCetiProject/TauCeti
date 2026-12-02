@@ -103,7 +103,7 @@ theorem gaugeCovariantDeriv_val (A : SmoothForm I M 𝔨 1) (ξ : SmoothForm I M
     (v : Fin 1 → TangentSpace I x) :
     (gaugeCovariantDeriv β A ξ).val x v = mextDeriv ξ.val x v + β (A.val x v) (ξ.val x 0) := by
   rw [gaugeCovariantDeriv_apply, Submodule.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, mextDerivₗ_apply]
+    _root_.add_apply, mextDerivₗ_apply]
   exact congrArg _ (SmoothForm.wedgeWith_apply_zero_right β A ξ x v)
 
 /-- The covariant exterior derivative `d_A b = db + [A ∧ b]` evaluated at two tangent vectors. -/
@@ -112,7 +112,7 @@ theorem gaugeCovariantExtDeriv_val (A b : SmoothForm I M 𝔨 1) (x : M)
     (gaugeCovariantExtDeriv β A b).val x ![v, w] = mextDeriv b.val x ![v, w] +
       (β (A.val x ![v]) (b.val x ![w]) - β (A.val x ![w]) (b.val x ![v])) := by
   rw [gaugeCovariantExtDeriv_apply, Submodule.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one]
+    _root_.add_apply, mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one]
 
 /-- The curvature `F_A = dA + ½ [A ∧ A]` evaluated at two tangent vectors. For a skew-symmetric
 bracket, `½ [A ∧ A] (v, w) = [A v, A w]`. -/
@@ -121,7 +121,7 @@ theorem gaugeCurvature_val (hβ : ∀ a b, β a b = -β b a) (A : SmoothForm I M
     (gaugeCurvature β A).val x ![v, w] =
       mextDeriv A.val x ![v, w] + β (A.val x ![v]) (A.val x ![w]) := by
   simp only [gaugeCurvature_def, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
-    Pi.smul_apply, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    Pi.smul_apply, _root_.add_apply, _root_.smul_apply,
     mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one, hβ (A.val x ![w])]
   module
 
@@ -196,7 +196,7 @@ theorem gaugeCovariantExtDeriv_gaugeCovariantDeriv (hβ : ∀ a b, β a b = -β 
     rw [gaugeCovariantDeriv_apply, map_add, hdd, zero_add]
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   simp only [SmoothBundleForm.eval₂_apply, gaugeCovariantExtDeriv_apply, Submodule.coe_add,
-    Pi.add_apply, ContinuousAlternatingMap.add_apply, hdA, mextDerivₗ_apply,
+    Pi.add_apply, _root_.add_apply, hdA, mextDerivₗ_apply,
     SmoothForm.coe_wedgeWith, SmoothForm.mextDeriv_wedgeWith_apply_one_zero,
     RoughForm.wedgeWith_apply_one_one, RoughForm.wedgeWith_apply_zero_right,
     gaugeCovariantDeriv_val, gaugeCurvature_val β hβ, map_add, add_apply]

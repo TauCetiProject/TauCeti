@@ -179,11 +179,10 @@ theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
   exact funext (fun a => AlgHom.congr_fun halg a)
 
 /-- The vacuum state on the reduced C⋆-free product. -/
-def state : algebra φ hφ →ₚ[ℂ] ℂ :=
-  PositiveLinearMap.mk₀
-    ((freeProductPositiveFunctional φ hφ).hilbertPositiveLinearMap.toLinearMap.comp
-      (algebra φ hφ).subtype.toAlgHom.toLinearMap)
-    fun _ hT => (freeProductPositiveFunctional φ hφ).hilbertPositiveLinearMap.map_nonneg hT
+def state : algebra φ hφ →ₚ[ℂ] ℂ where
+  toLinearMap := (freeProductPositiveFunctional φ hφ).hilbertPositiveLinearMap.toLinearMap.comp
+    (algebra φ hφ).subtype.toAlgHom.toLinearMap
+  monotone' _ _ h := (freeProductPositiveFunctional φ hφ).hilbertPositiveLinearMap.monotone' h
 
 -- Keep state evaluation bundled so the factor and algebraic restriction simp rules match.
 theorem state_apply (T : algebra φ hφ) :

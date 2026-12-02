@@ -253,7 +253,7 @@ private theorem one_sub_descFactorial_div_pow_fin_three_fin_two :
       (Fintype.card (Fin 3) : ℝ≥0∞) ^ Fintype.card (Fin 2) = 1 / 3 := by
   -- Subtraction in `ℝ≥0∞` is truncated, so reduce to the sum `1 = 6/9 + 3/9`.
   have h : (1 : ℝ≥0∞) / 3 = 3 / 9 := by rw [ENNReal.div_eq_div_iff] <;> norm_num
-  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top]) ?_
+  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top_iff]) ?_
   norm_num only [Fintype.card_fin, Nat.descFactorial]
   rw [h, ENNReal.div_add_div_same]
   norm_num [ENNReal.div_self]
@@ -264,7 +264,7 @@ private theorem one_sub_descFactorial_div_pow_fin_four_fin_four :
       (Fintype.card (Fin 4) : ℝ≥0∞) ^ Fintype.card (Fin 4) = 29 / 32 := by
   -- Subtraction in `ℝ≥0∞` is truncated, so reduce to the sum `1 = 24/256 + 232/256`.
   have h : (29 : ℝ≥0∞) / 32 = 232 / 256 := by rw [ENNReal.div_eq_div_iff] <;> norm_num
-  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top]) ?_
+  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top_iff]) ?_
   norm_num only [Fintype.card_fin, Nat.descFactorial]
   rw [h, ENNReal.div_add_div_same]
   norm_num [ENNReal.div_self]

@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.List
+import Mathlib.Data.Nat.Cast.Order.Basic
 
 /-!
 # Finite lists over finite types

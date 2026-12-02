@@ -144,7 +144,7 @@ theorem sqrtAbsLieEquiv_symm_apply (x : L) :
     (b.sqrtAbsLieEquiv ν hb hN hν).symm x = b.scale ν (fun t ↦ (√|t|)⁻¹) x := by
   have h : ((b.sqrtAbsLieEquiv ν hb hN hν).symm.toLinearEquiv : L →ₗ[ℂ] L) =
       b.scale ν fun t ↦ (√|t|)⁻¹ := b.ext fun i ↦ by
-    rw [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_eq]
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_eq]
     simp [-Complex.coe_smul, smul_smul, (Real.sqrt_pos.mpr (abs_pos.mpr (hν i))).ne']
   exact LinearMap.congr_fun h x
 

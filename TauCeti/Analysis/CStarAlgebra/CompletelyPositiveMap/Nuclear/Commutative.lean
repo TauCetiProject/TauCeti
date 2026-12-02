@@ -129,7 +129,7 @@ instance isNuclear_continuousMap : IsNuclear C(X, ℂ) := by
   let e : C(X, ℂ) →⋆ₐ[ℂ] CStarMatrix t t ℂ := (CStarMatrix.diagonalStarAlgHom ℂ t ℂ).comp
     ⟨AlgHom.pi fun k : t ↦ ContinuousMap.evalAlgHom ℂ ℂ (k : X), fun _ ↦ by ext; simp⟩
   let α : C(X, ℂ) →CP CStarMatrix t t ℂ :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap e
+    CompletelyPositiveMap.ofClass e
   have hα (f : C(X, ℂ)) : ‖α f‖ ≤ ‖f‖ := NonUnitalStarAlgHom.norm_apply_le e f
   have he (f : C(X, ℂ)) (k : t) : α f k k = f k := by
     simp [α, e]

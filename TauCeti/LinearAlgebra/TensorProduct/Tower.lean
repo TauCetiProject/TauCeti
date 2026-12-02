@@ -224,7 +224,8 @@ theorem Submodule.map_cancelBaseChange_baseChange_baseChange {R K M : Type*} [Co
   conv_rhs => rw [← N.span_eq]
   rw [baseChange_span, baseChange_span, baseChange_span, map_span, Set.image_image,
     Set.image_image]
-  simp only [mk_apply, LinearEquiv.coe_coe, AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
+  simp only [mk_apply, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.cancelBaseChange_tmul,
+      one_smul]
   -- both sides are spanned by the `1 ⊗ₜ x` for `x ∈ N`
   exact congrArg (span A) (Set.image_congr fun x _ ↦ (mk_apply 1 x).symm)
 

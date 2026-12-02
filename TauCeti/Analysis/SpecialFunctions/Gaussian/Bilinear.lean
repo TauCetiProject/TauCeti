@@ -133,7 +133,7 @@ theorem integral_cexp_neg_bilinear_ne_zero {E : Type*} [NormedAddCommGroup E] [N
     (((P : Matrix _ _ ℝ).toLinearEquiv' P.invertible).trans b.equivFun.symm).toContinuousLinearEquiv
   have he_apply (y : Fin (finrank ℝ E) → ℝ) :
       e y = b.equivFun.symm ((P : Matrix _ _ ℝ) *ᵥ y) := by
-    rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply, ← Matrix.toLin'_apply]
+    rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply, ← Matrix.mulVecLin_apply]
     exact congrArg b.equivFun.symm (LinearMap.congr_fun (Matrix.toLinearEquiv'_apply _ _) y)
   let ν : Measure E := (volume : Measure (Fin (finrank ℝ E) → ℝ)).map e
   have hν : ν.IsAddHaarMeasure := e.isAddHaarMeasure_map volume

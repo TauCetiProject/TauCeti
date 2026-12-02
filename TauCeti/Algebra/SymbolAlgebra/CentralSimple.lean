@@ -142,7 +142,7 @@ theorem isSimpleRing (hζ : IsPrimitiveRoot ζ n) (ha : a ≠ 0) (hb : b ≠ 0) 
     IsSimpleRing (SymbolAlgebra n ζ a b) :=
   have := nontrivial (a := a) (b := b) hζ.pow_eq_one
   .of_eq_bot_or_eq_top fun I => or_iff_not_imp_left.2 fun hI => by
-    obtain ⟨z, hzI, hz⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.2 hI)
+    obtain ⟨z, hzI, hz⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hI)
     rw [TwoSidedIdeal.mem_bot] at hz
     set B := basis (a := a) (b := b) hζ.pow_eq_one
     obtain ⟨p, hpz⟩ := Finsupp.ne_iff.1 (B.repr.map_ne_zero_iff.2 hz)

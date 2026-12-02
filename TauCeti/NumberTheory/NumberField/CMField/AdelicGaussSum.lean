@@ -383,7 +383,7 @@ private theorem mem_freqSubgroup_iff {I : Ideal (integralAdeles (𝓞 E) E)}
     b ∈ freqSubgroup E I ↔ I ≤ finiteAdeleConductor E (b : 𝔸ᶠ[E]) := by
   simp only [freqSubgroup, AddSubgroup.mem_comap, AddSubgroup.coe_subtype,
     AddSubgroup.mem_characterAnnihilator, AddSubgroup.mem_map, Submodule.mem_toAddSubgroup,
-    LinearMap.mul_apply', IsConcreteLE.le_iff, mem_finiteAdeleConductor_iff]
+    LinearMap.mul_apply', IsMemLE.le_iff_mem_imp_mem, mem_finiteAdeleConductor_iff]
   constructor
   · intro h v hv r
     have hvr := h ((v * r : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) ⟨v * r, I.mul_mem_right r hv, rfl⟩

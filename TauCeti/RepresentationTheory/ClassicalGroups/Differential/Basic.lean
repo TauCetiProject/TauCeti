@@ -520,7 +520,7 @@ noncomputable def tprodLieModuleEquiv (hρ : IsRationalRep ρ) (hσ : IsRational
   { TensorProduct.congr f₁ f₂ with
     map_lie' := fun {X t} ↦ by
       simp only [LieRingModule.compLieHom_apply, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [differential_tprod hρ hσ, hf] }
 
 /-- `TauCeti.IsRationalRep.tprodLieModuleEquiv` acts on pure tensors factorwise. -/
@@ -581,7 +581,7 @@ noncomputable def directSumLieModuleEquiv (h : ∀ i, IsRationalRep (σ i))
   { f with
     map_lie' := fun {X t} ↦ by
       simp only [LieRingModule.compLieHom_apply, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [differential_directSum h, hf] }
 
 /-- `TauCeti.IsRationalRep.directSumLieModuleEquiv` acts componentwise. -/

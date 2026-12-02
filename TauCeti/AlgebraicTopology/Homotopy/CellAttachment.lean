@@ -250,7 +250,7 @@ def cellAttachmentCellLoop (φ : ι → (TopCat.diskBoundary n ⟶ X)) (i : ι)
     (hi : φ i = TopCat.ofHom (ContinuousMap.const _ x)) :
     Ω^ (Fin n) (cellAttachment φ) (cellAttachmentIncl φ x) :=
   ⟨(cellAttachmentCell φ i).hom.comp
-      ((diskHomeomorphCube n).symm : C(I^(Fin n), TopCat.disk n)),
+      ((diskHomeomorphCube n).symm).toContinuousMap,
     fun t ht ↦ by
       obtain ⟨s, hs⟩ := (diskHomeomorphCube_mem_boundary_iff _).1
         (((diskHomeomorphCube n).apply_symm_apply t).symm ▸ ht)

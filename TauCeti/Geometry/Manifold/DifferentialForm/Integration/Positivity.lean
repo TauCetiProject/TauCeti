@@ -242,7 +242,7 @@ theorem integralTopForm_smul_nonneg [NeZero k] (o : Manifold.Orientation I M (Fi
     {f : M → ℝ} (hf : ∀ x, 0 ≤ f x) :
     0 ≤ integralTopForm o (fun x ↦ f x • φ x) :=
   integralTopForm_nonneg o fun x c hc ↦ by
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    rw [_root_.smul_apply, smul_eq_mul]
     exact mul_nonneg (hf x) (hφ x c hc)
 
 /-- **Monotonicity against a fixed top form.** On a compact oriented manifold of positive

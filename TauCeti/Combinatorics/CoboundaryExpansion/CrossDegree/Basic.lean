@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Support
+public import Mathlib.GroupTheory.Perm.Support.Finset.Card
 public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.GroupTheory.Perm.DistErr.Invariance
 import Mathlib.Algebra.Order.Group.CompleteLattice

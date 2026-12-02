@@ -253,14 +253,14 @@ private def reparam (S : ZeroShakeSurface K) (g : Circle ≃ₜ Circle) (hg : �
   solidTorus := S.solidTorus ∘ Prod.map id g
   isSolidTorusNeighborhood := hg ▸ S.isSolidTorusNeighborhood.comp_prodMap g
   boundaryHomologyMap_longitude :=
-    S.isSolidTorusNeighborhood.boundaryHomologyMap_basis_one_eq_zero_of_map _ g
+    S.isSolidTorusNeighborhood.boundaryHomologyMap_basis_one_eq_zero_of_map _ g.toContinuousMap
       (ContinuousMap.inclusion
         (compl_subset_compl.2 (by rw [hg, range_comp]; exact image_subset_range _ _)))
       (fun _ q hx ↦ hx.trans (congrArg S.solidTorus (Prod.ext (Subtype.ext (by simp)) (by simp))))
       S.boundaryHomologyMap_longitude
   parallels := S.parallels
   norm_lt_one_of_mem_parallels := S.norm_lt_one_of_mem_parallels
-  boundaryMap := ((ContinuousMap.id _).prodMap (g.symm : C(Circle, Circle))).comp S.boundaryMap
+  boundaryMap := ((ContinuousMap.id _).prodMap g.symm.toContinuousMap).comp S.boundaryMap
   solidTorus_boundaryMap x := by simpa [Prod.map] using S.solidTorus_boundaryMap x
   range_boundaryMap := by
     rw [ContinuousMap.coe_comp, range_comp, S.range_boundaryMap]
@@ -268,11 +268,11 @@ private def reparam (S : ZeroShakeSurface K) (g : Circle ≃ₜ Circle) (hg : �
     simp [Prod.map, Homeomorph.symm_apply_eq]
   map_ker_eq_top := by
     have hmap : ContinuousMap.singularHomologyMap ℤ 1 (ContinuousMap.snd.comp
-        (((ContinuousMap.id _).prodMap (g.symm : C(Circle, Circle))).comp S.boundaryMap)) =
-        ContinuousMap.singularHomologyMap ℤ 1 (g.symm : C(Circle, Circle)) ∘ₗ
+        (((ContinuousMap.id _).prodMap g.symm.toContinuousMap).comp S.boundaryMap)) =
+        ContinuousMap.singularHomologyMap ℤ 1 g.symm.toContinuousMap ∘ₗ
           ContinuousMap.singularHomologyMap ℤ 1 (ContinuousMap.snd.comp S.boundaryMap) :=
       -- Projecting after the reparametrization is reparametrizing the projection.
-      LinearMap.ext (ContinuousMap.singularHomologyMap_comp (g.symm : C(Circle, Circle))
+      LinearMap.ext (ContinuousMap.singularHomologyMap_comp g.symm.toContinuousMap
         (ContinuousMap.snd.comp S.boundaryMap))
     rw [hmap, Submodule.map_comp, S.map_ker_eq_top, Submodule.map_top, LinearMap.range_eq_top]
     exact (ContinuousMap.HomotopyEquiv.bijective_singularHomologyMap ℤ 1
@@ -507,7 +507,8 @@ def IsSmoothSliceDisc.toZeroShakeSurface (h : IsSmoothSliceDisc K Φ)
   boundaryHomologyMap_longitude := hl
   parallels := {0}
   norm_lt_one_of_mem_parallels hc := by simp [Finset.mem_singleton.1 hc]
-  boundaryMap := (ContinuousMap.const _ 0).prodMk circleHomeomorphBoundaryClosedBall.symm
+  boundaryMap := (ContinuousMap.const _ 0).prodMk
+      circleHomeomorphBoundaryClosedBall.symm.toContinuousMap
   solidTorus_boundaryMap x := by
     rw [ContinuousMap.prod_eval, ContinuousMap.const_apply, hΨ.apply_zero, ← h.apply_inclusion]
     congr 2

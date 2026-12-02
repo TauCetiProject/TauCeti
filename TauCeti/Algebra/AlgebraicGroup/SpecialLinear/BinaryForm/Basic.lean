@@ -338,7 +338,7 @@ theorem exists_lTensor_coact_eq_tmul_iff_mem_span [IsDomain R] {d : ℕ} {f : Mv
         uB.ofConv h • (1 ⊗ₜ f) := by
       have hgB : g.ofConv.toLinearMap = uB.ofConv.toLinearMap ∘ₗ
           (UpperTriangular.coordinateMap R 2).hom.toLinearMap := LinearMap.ext fun x ↦ by
-        simp [g, BialgHom.toCoalgHom_apply]
+        simp [g]
       rw [Comodule.endOfPoint_tmul, hgB, LinearMap.lTensor_comp_apply, hfh]
       simp [TensorProduct.smul_tmul']
     have hpoly := congrArg (MvPolynomial.algebraTensorAlgEquiv R R[X]) key
@@ -432,7 +432,7 @@ private theorem coeffAction_eq (g : WithConv (coordinateHopfAlgebra R 2 →ₐ[R
   simp only [coeffAction, LinearMap.coe_comp, Function.comp_apply, TensorProduct.mk_apply,
     LinearMap.restrictScalars_apply, h, map_sum, LinearMap.rTensor_tmul, lcoeff_apply,
     AddMonoidAlgebra.coeff_smul_apply, coeff_X_pow, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, ite_smul, zero_smul, Finset.sum_ite_eq,
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, ite_smul, zero_smul, Finset.sum_ite_eq,
     Finset.mem_range]
   split_ifs with hn
   · rfl

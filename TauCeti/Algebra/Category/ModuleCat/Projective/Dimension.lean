@@ -209,7 +209,7 @@ theorem _root_.Module.IsTorsionBySet.hasProjectiveDimensionLT [Small.{v} R] {I :
   refine LinearMap.hasProjectiveDimensionLT_of_surjective
     (X := ModuleCat.of R (Shrink.{v} (R ⧸ I))) (Finsupp.lsum ℕ φ) (fun m ↦
       ⟨Finsupp.single m ((Shrink.linearEquiv R (R ⧸ I)).symm (Submodule.Quotient.mk 1)), ?_⟩) n
-  simp only [Finsupp.lsum_single, φ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [Finsupp.lsum_single, φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   rw [Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply, one_smul]
 

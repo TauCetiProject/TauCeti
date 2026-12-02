@@ -258,7 +258,7 @@ end SU2
 instance isSimpleGroup_specialOrthogonalGroup_fin_three :
     IsSimpleGroup (specialOrthogonalGroup (Fin 3) ℝ) where
   exists_pair_ne := by
-    obtain ⟨g, -, hg⟩ := IsConcreteLE.exists_of_lt SU2.center_ne_top.lt_top
+    obtain ⟨g, -, hg⟩ := exists_mem_notMem_of_lt SU2.center_ne_top.lt_top
     refine ⟨SU2.toSO3 g, 1, fun h ↦ hg ?_⟩
     rwa [← SU2.ker_toSO3, MonoidHom.mem_ker]
   eq_bot_or_eq_top_of_normal N hN := by

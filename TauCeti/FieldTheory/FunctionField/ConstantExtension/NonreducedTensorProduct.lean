@@ -217,8 +217,17 @@ theorem isFunctionField_of_pow_eq_add_mul_X_pow {y : F} (hgen : (RatFunc k)⟮y�
   have h1 : FiniteDimensional (RatFunc k) (RatFunc k)⟮y⟯ :=
     IntermediateField.adjoin.finiteDimensional (isIntegral_of_pow_eq_add_mul_X_pow hy)
   rw [hgen] at h1
+  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
+  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
+  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; now unifying the `SMul` instances
+  exhausts the heartbeat budget, so the finrank of `⊤` is used instead. The original proof:
+  ```
   have : FiniteDimensional (RatFunc k) F :=
     IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  ```
+  -/
+  have : FiniteDimensional (RatFunc k) F :=
+    .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
   exact isFunctionField_iff_functionField.mpr inferInstance
 
 /-- **Extending the scalars of `y ^ p = a + b x ^ p` to `p`-th roots of `a` and `b` gives a

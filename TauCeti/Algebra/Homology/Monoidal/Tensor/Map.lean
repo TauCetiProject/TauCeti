@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.Algebra.Homology.Additive
+import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Additive monoidal functors and tensor products of cochain complexes

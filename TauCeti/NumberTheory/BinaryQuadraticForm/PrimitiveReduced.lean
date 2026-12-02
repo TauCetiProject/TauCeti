@@ -116,7 +116,7 @@ theorem posDefProperClass_mk_primitiveReducedForms_bijective :
     ((mem_primitiveReducedForms (NeZero.ne D)).1 f.property).2.1
   have hpos (f : primitiveReducedForms D) : f.val ∈ posDef D :=
     mem_posDef_of_mem_reducedForms (primitiveReducedForms_subset_reducedForms D f.property)
-  refine ⟨fun f g h ↦ Subtype.ext ?_, Quotient.ind' fun f ↦ ?_⟩
+  refine ⟨fun f g h ↦ Subtype.ext ?_, Quotient.ind fun f ↦ ?_⟩
   · -- proper equivalence of the primitive forms is proper equivalence of the positive definite
     -- forms, and the reduced representative of a positive definite class is unique
     obtain ⟨γ, hγ⟩ := Quotient.exact' h

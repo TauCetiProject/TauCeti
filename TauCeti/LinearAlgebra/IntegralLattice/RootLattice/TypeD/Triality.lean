@@ -21,8 +21,8 @@ coordinates `D₄ = {x ∈ ℤ⁴ | ∑ xᵢ even}` it is induced by the rationa
 τ(x) = (h, h - x₂ - x₃, h - x₁ - x₃, h - x₀ - x₃),    h = (x₀ + x₁ + x₂ + x₃) / 2,
 ```
 
-which sends the Bourbaki simple roots `α₁ ↦ α₃ ↦ α₄ ↦ α₁` and fixes `α₂`. It preserves `D₄`, and
-on the discriminant group it cycles the three nonzero classes,
+which sends the simple roots, numbered as in `CartanMatrix.D`, `α₃ ↦ α₁ ↦ α₀ ↦ α₃` and fixes
+`α₂`. It preserves `D₄`, and on the discriminant group it cycles the three nonzero classes,
 
 ```text
 v ↦ c ↦ s ↦ v,
@@ -142,7 +142,7 @@ noncomputable def checkerboardTriality :
     { toLinearEquiv := trialityLinearEquiv
       map_app' x y := by
         rw [checkerboardLattice_form_apply, checkerboardLattice_form_apply]
-        simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, trialityLinearEquiv_apply]
+        simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, trialityLinearEquiv_apply]
         exact sum_trialityLinearMap_mul_trialityLinearMap x y }
   map_carrier := by
     rw [checkerboardLattice_carrier]
@@ -168,14 +168,14 @@ theorem checkerboardTriality_apply (x : Fin 4 → ℚ) :
   (rfl)
 
 /-- **Triality is the diagram rotation of `D₄`**: it permutes the simple roots by
-`trialityPermD4`, sending the Bourbaki simple roots `α₁ ↦ α₃ ↦ α₄ ↦ α₁` and fixing the central
-root `α₂`. -/
+`trialityPermD4`, sending the simple roots `α₃ ↦ α₁ ↦ α₀ ↦ α₃` and fixing the central root
+`α₂`. -/
 theorem checkerboardTriality_checkerboardSimpleRoot (i : Fin 4) :
     checkerboardTriality (checkerboardSimpleRoot 4 le_rfl i) =
       checkerboardSimpleRoot 4 le_rfl (trialityPermD4 i) := by
   ext j
   fin_cases i <;> fin_cases j <;>
-    norm_num
+    norm_num [DynkinType.typeDSimpleRoot_eq, Fin.rev]
 
 /-- **Triality has order three.** -/
 @[simp]
@@ -355,7 +355,7 @@ theorem typeD4Triality_apply (x : Fin (D 4).rank → ℚ) :
       (checkerboardTriality (rootLatticeIsometryCheckerboard 4 le_rfl ht x)) := by
   rw [typeD4Triality, Isometry.conjMulEquiv_apply, Isometry.symm_symm]
 
-/-- **Triality permutes the simple roots of `D₄` by `trialityPermD4`**: `α₁ ↦ α₃ ↦ α₄ ↦ α₁`,
+/-- **Triality permutes the simple roots of `D₄` by `trialityPermD4`**: `α₃ ↦ α₁ ↦ α₀ ↦ α₃`,
 fixing `α₂`. -/
 -- Not a `simp` lemma: `rank_D` rewrites the index type `Fin (D 4).rank` of `Pi.single`, so the
 -- statement is not in simp-normal form.

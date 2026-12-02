@@ -242,7 +242,7 @@ def singularChainsEquivOfMulAction (n : ℕ) :
   .mk ((id ((TopCat.toSSet.obj E).chainsLinearEquivFinsupp k n) :
       ((singularChains k).obj E).X n ≃ₗ[k] _).trans (MonoidAlgebra.coeffLinearEquiv k).symm)
     fun g ↦ singularChains_linearMap_ext fun σ ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         singularChainsRepresentation_simplexChain]
       erw [SSet.chainsLinearEquivFinsupp_ιChainComplex,
         SSet.chainsLinearEquivFinsupp_ιChainComplex]

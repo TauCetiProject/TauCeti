@@ -95,7 +95,7 @@ private theorem trace_lsmul_eq_sum_ite {X : Type*} [AddCommGroup X] [Module A X]
       LinearMap.single k (fun i => Q i) i =
         if Nonempty (S ≃ₗ[A] Q i) then LinearMap.id else 0 := by
     ext y
-    simp only [LinearMap.comp_apply, LinearEquiv.conj_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.conj_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.restrictScalars_apply, Algebra.lsmul_coe, map_smul, LinearMap.proj_apply,
       LinearMap.coe_single, Pi.smul_apply, hQa]
     split_ifs <;> simp

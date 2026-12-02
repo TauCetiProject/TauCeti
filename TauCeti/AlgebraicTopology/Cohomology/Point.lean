@@ -159,6 +159,7 @@ lemma singularCohomologyPointZeroIso_hom_constSingularCocycle (e : R ⟶ M) :
         ((X.singularCochainComplex R k M).homologyπ 0 (X.constSingularCocycle k e)) = e := by
   rw [singularCohomologyPointZeroIso_hom_homologyπ_apply R k M X
     ((X.toSSetObjEquiv _).symm (ContinuousMap.const _ default))]
+  erw [TopCat.iCycles_constSingularCocycle]
   simp
 
 /-- The inverse comparison sends `e : R ⟶ M` to the class of the constant zero-cocycle with

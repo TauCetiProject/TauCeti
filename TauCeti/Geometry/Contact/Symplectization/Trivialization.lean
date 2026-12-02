@@ -195,7 +195,7 @@ theorem symplectizationToAnnihilator_symplectizationLift {β : SmoothForm I M �
     annihilatorInclusion_symplectizationToAnnihilator]
   refine CotangentBundle.ext (by simp) fun v ↦ (symplectizationToCotangent_snd_apply β _ v).trans
     (Eq.trans ?_ (symplectizationToCotangent_snd_apply α p v).symm)
-  simp only [id, hβ, ContinuousAlternatingMap.smul_apply, smul_eq_mul, Real.exp_sub,
+  simp only [id, hβ, _root_.smul_apply, smul_eq_mul, Real.exp_sub,
     Real.exp_log (hf p.2)]
   field_simp [(hf p.2).ne']
 

@@ -426,7 +426,7 @@ private theorem abelianizationProPInfl1_injective_and_range (hp : p.Prime)
               (transferLeFixedPointsEquiv_smul p hVW hV hp h) c _)).symm
         rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, coe_transferLeFixedPointsEquiv]
         simpa only [Subgroup.quotientMkContinuousMonoidHom_apply,
-          ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.coe_coe] using
+          ContinuousMonoidHom.coe_mk, ContinuousMulEquiv.coe_toContinuousMonoidHom] using
           congrArg _ (congrArg _ ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
             (QuotientGroup.mapOfLE_mk hVW g).symm).symm)
   -- Inflation is injective with image the kernel of restriction, and `j` is bijective.
@@ -504,7 +504,7 @@ private theorem abelianizationProPInfl2_injective_and_range (hp : p.Prime)
           rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom]
           rw [coe_transferLeFixedPointsEquiv]
           simpa only [Subgroup.quotientMkContinuousMonoidHom_apply,
-            ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.coe_coe] using
+            ContinuousMonoidHom.coe_mk, ContinuousMulEquiv.coe_toContinuousMonoidHom] using
             congrArg _ (congrArg _ (Prod.ext
               ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
                 (QuotientGroup.mapOfLE_mk hVW g).symm).symm

@@ -167,10 +167,10 @@ theorem d_cochainEquiv0 (m : M) :
   apply Subtype.ext
   rw [TopRep.homogeneousCochains.d_apply]
   ext g h
-  simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom, ContIntertwiningMap.sub_apply,
+  simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
     ContinuousMap.sub_apply, ContinuousMap.const_apply, ContinuousMap.comp_apply,
-    ContinuousMap.coe_mk]
+    ContinuousLinearMap.coe_toContinuousMap]
   simp [smul_sub, ← mul_smul]
   rfl
 
@@ -191,10 +191,11 @@ theorem d_cochainEquiv1_apply (c : C1 G M) (g h k : G) :
       g • d1 G M c.val (g⁻¹ * h, h⁻¹ * k) := by
   rw [TopRep.homogeneousCochains.d_apply]
   simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom,
-    ContIntertwiningMap.sub_apply, ContRepresentation.coind₁ι_toFun,
+    sub_apply, ContRepresentation.coind₁ι_toFun,
     ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
-    cochainEquiv1_apply]
+    ContinuousMap.const_apply, ContinuousMap.comp_apply,
+    ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.toContinuousLinearMap_sub, cochainEquiv1_apply]
   rw [← homogeneous2_apply, homogeneous2_d1]
   exact (sub_sub_eq_add_sub _ _ _).trans (add_sub_right_comm _ _ _)
 
@@ -309,10 +310,13 @@ theorem d_cochainEquiv2_apply (c : C2 G M) (g h k l : G) :
       g • d2 G M c.val (g⁻¹ * h, h⁻¹ * k, k⁻¹ * l) := by
   rw [TopRep.homogeneousCochains.d_apply]
   simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom,
-    ContIntertwiningMap.sub_apply, ContRepresentation.coind₁ι_toFun,
+    sub_apply, ContRepresentation.coind₁ι_toFun,
     ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
-    cochainEquiv2_apply, homogeneous2_apply, d2_apply, smul_sub, smul_add, ← mul_smul]
+    ContinuousMap.const_apply, ContinuousMap.comp_apply,
+    ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.toContinuousLinearMap_sub, ContIntertwiningMap.coe_toContinuousLinearMap,
+    cochainEquiv2_apply, homogeneous2_apply,
+    d2_apply, smul_sub, smul_add, ← mul_smul]
   simp only [mul_assoc, mul_inv_cancel_left]
   -- Fix the coefficient carrier explicitly so that the constant-map evaluation matches.
   have hi (m : M) : ((ofDiscreteModule ℤ G M).ρ.coind₁ι m) l = m := rfl

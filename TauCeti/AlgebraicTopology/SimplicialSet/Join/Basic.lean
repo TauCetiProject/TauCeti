@@ -224,7 +224,7 @@ over `0`. -/
 lemma ι_joinFiberZeroRetraction : (joinFiber q 0).ι ≫ joinFiberZeroRetraction q h = 𝟙 _ := by
   ext ⟨k⟩ ⟨y, hy⟩
   induction k using SimplexCategory.rec with | _ k
-  exact joinFiberZeroRetraction_app_of_mem q h y hy
+  exact congrArg Subtype.val (joinFiberZeroRetraction_app_of_mem q h y hy)
 
 end retraction
 

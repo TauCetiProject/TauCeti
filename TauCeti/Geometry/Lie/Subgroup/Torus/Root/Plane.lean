@@ -117,11 +117,11 @@ theorem IsMaximalTorus.exists_isRootPlaneDecomposition {T : Subgroup G} (hT : Is
   · -- `t` is abelian, since `𝔱` is.
     rw [ht]
     rintro _ ⟨D, hD, rfl⟩ _ ⟨D', hD', rfl⟩
-    simp only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
     rw [← LieEquiv.map_lie, lie_eq_zero_of_mem_lieSubalgebraOfSubgroup hD hD', map_zero]
   -- `t` is maximal abelian: an element `Y` of a larger abelian subspace has `e⁻¹ Y` commuting with
   -- `𝔱`, so `e⁻¹ Y ∈ 𝔱` by maximality of `T`, and `Y ∈ t`.
-  obtain ⟨Y, hYs, hYt⟩ := IsConcreteLE.exists_of_lt hts
+  obtain ⟨Y, hYs, hYt⟩ := exists_mem_notMem_of_lt hts
   refine hYt ?_
   rw [← e.apply_symm_apply Y]
   refine he _ (hT.mem_lieSubalgebraOfSubgroup_of_forall_lie_eq_zero fun D hD ↦ ?_)

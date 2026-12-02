@@ -153,7 +153,7 @@ private theorem eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport
   refine mvfderiv_eq_zero_iff.1 (ContinuousLinearMap.ext fun v ↦ ?_)
   rw [← SmoothTwoForm.isHamiltonianVectorField_iff.1 hGX y v,
     hX y fun hyK ↦ connectedComponentIn_subset _ _ hy (hKL hyK), SmoothBundleForm.eval₂_zero_left]
-  exact (zero_apply _).symm
+  exact (zero_apply (F := _ →L[ℝ] ℝ) v).symm
 
 end
 

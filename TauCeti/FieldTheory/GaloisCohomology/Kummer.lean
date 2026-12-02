@@ -617,8 +617,7 @@ theorem toMul_kummerCoeffMap (x : KummerCoeff K n) :
 @[simp↓]
 theorem kummerCoeffMap_smul (g : AbsoluteGaloisGroup L) (x : KummerCoeff K n) :
     kummerCoeffMap K n L σ
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) g • x) =
+        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom g • x) =
       g • kummerCoeffMap K n L σ x :=
   Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
     simp [Subgroup.smul_def, -map_smul]
@@ -644,8 +643,7 @@ def kummerRes :
   AddMonoidHom.toMultiplicative <|
     (explicitMap1 (↥σ.fieldRange.fixingSubgroup) (KummerCoeff K n) (AbsoluteGaloisGroup L)
       (KummerCoeff L n)
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-        AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
       (kummerCoeffMap K n L σ) continuous_of_discreteTopology (kummerCoeffMap_smul K n L σ)).comp
       (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) σ.fieldRange.fixingSubgroup)
 
@@ -655,8 +653,7 @@ theorem toAdd_kummerRes (x : Multiplicative (H1 (AbsoluteGaloisGroup K) (KummerC
     (kummerRes K n L σ x).toAdd =
       explicitMap1 (↥σ.fieldRange.fixingSubgroup) (KummerCoeff K n) (AbsoluteGaloisGroup L)
         (KummerCoeff L n)
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup)
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
         (kummerCoeffMap K n L σ) continuous_of_discreteTopology (kummerCoeffMap_smul K n L σ)
         (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) σ.fieldRange.fixingSubgroup
           x.toAdd) :=
@@ -883,8 +880,7 @@ the compatible pair corestriction along `L/K` is assembled from. -/
 @[simp↓]
 theorem kummerCoeffMapSymm_smul (h : ↥σ.fieldRange.fixingSubgroup) (y : KummerCoeff L n) :
     kummerCoeffMapSymm K n L σ
-        (((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-          ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L) h • y) =
+        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom h • y) =
       h • kummerCoeffMapSymm K n L σ y :=
   Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
     simp [Subgroup.smul_def]
@@ -926,8 +922,7 @@ def kummerCor :
       (isOpen_fixingSubgroup_fieldRange K L σ)).comp
       (explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
         (KummerCoeff K n)
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-          ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
         (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
         (kummerCoeffMapSymm_smul K n L σ))
 
@@ -938,8 +933,7 @@ theorem toAdd_kummerCor (y : Multiplicative (H1 (AbsoluteGaloisGroup L) (KummerC
         (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
           (KummerCoeff K n)
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+          (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
           (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
           (kummerCoeffMapSymm_smul K n L σ) y.toAdd) :=
   (rfl)
@@ -958,8 +952,7 @@ theorem kummerCor_kummerMap (hn : IsUnit (n : L)) (b : Lˣ) :
   simp [toAdd_kummerCor, (kummerShortExact L n hn).explicitDelta0_naturality
       ((kummerShortExact K n (isUnit_natCast_of_isUnit_natCast (algebraMap K L) hn)).restrict
         σ.fieldRange.fixingSubgroup)
-      ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-        ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
       (kummerCoeffMapSymm K n L σ) (unitsCoeffMapSymm K L σ) (unitsCoeffMapSymm K L σ)
       (kummerCoeffMapSymm_smul K n L σ) (unitsCoeffMapSymm_smul K L σ) (by simp) (by simp)
       (baseUnitsEquivInvariants L (Additive.ofMul b)) (embeddedUnitsInvariants K L σ b)

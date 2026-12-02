@@ -185,7 +185,7 @@ def completionFunctorSectionsTowerIso :
     rintro ⟨n⟩ ⟨k⟩ f
     ext x
     simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ConcreteCategory.hom_ofHom,
-      ModuleTower.map_hom_eq_transitionOfLE, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      ModuleTower.map_hom_eq_transitionOfLE, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply, ModuleTower.transitionOfLE_quotientsπ,
       ModuleTower.quotientsLiftEquiv_quotientsπ]
     exact (transitionOfLE_sectionsπ J M _ x).symm

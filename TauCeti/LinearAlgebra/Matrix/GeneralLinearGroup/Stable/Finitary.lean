@@ -353,7 +353,7 @@ private theorem exists_toFreeModuleAut_of_eq {g : (ℕ →₀ A) ≃ₗ[Aᵐᵒ�
       by rw [coordMatrix_mul _ hg.symm.2, LinearEquiv.comp_symm, coordMatrix_id],
       by rw [coordMatrix_mul _ hg.2, LinearEquiv.symm_comp, coordMatrix_id]⟩, rfl⟩
   refine ⟨u, LinearEquiv.toLinearMap_injective (Finsupp.lhom_ext fun k a ↦ ?_)⟩
-  rw [LinearEquiv.coe_coe, toFreeModuleAut_of_apply_single, hu]
+  rw [LinearEquiv.coe_toLinearMap, toFreeModuleAut_of_apply_single, hu]
   split_ifs with hk
   · have hgk := hg.map_mem_supported (single_mem_supported Aᵐᵒᵖ a (hmem hk))
     rw [← coordinateInclusion_coordinateRestriction hgk, coordinateInclusion_eq_sum]

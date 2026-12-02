@@ -560,8 +560,8 @@ theorem coe_lie_deRhamOperator_piMap_funSMulₗ_apply_add_one_zero (hkl : k + 1 
         (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)) := by
   rw [lie_deRhamOperator_piMap_funSMulₗ, diffAddCodiff_apply_add_one_zero _ _ hkl]
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, mextDerivₗ_funSMulₗ_apply, coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, add_sub_cancel_right]
+    _root_.sub_apply, mextDerivₗ_funSMulₗ_apply, coe_funSMulₗ,
+    _root_.smul_apply, smul_eq_mul, add_sub_cancel_right]
 
 /-- **The symbol of the de Rham operator**: strictly between degree `0` and the top degree, the
 degree-`(k + 1)` component of `[d + d*, f]α` is `df ∧ α_k - ι_(grad f) α_(k+2)`. -/
@@ -575,9 +575,9 @@ theorem coe_lie_deRhamOperator_piMap_funSMulₗ_apply_add_one_add_one (hkl : k +
         RoughForm.interior (Manifold.mgradient I f) (α ⟨k + 1 + 1, by omega⟩).val x v := by
   rw [lie_deRhamOperator_piMap_funSMulₗ, diffAddCodiff_apply_add_one_add_one _ _ hkl]
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_add, Submodule.coe_sub,
-    Pi.add_apply, Pi.sub_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.sub_apply, mextDerivₗ_funSMulₗ_apply, coe_codifferential_funSMulₗ,
-    coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    Pi.add_apply, Pi.sub_apply, _root_.add_apply,
+    _root_.sub_apply, mextDerivₗ_funSMulₗ_apply, coe_codifferential_funSMulₗ,
+    coe_funSMulₗ, _root_.smul_apply, smul_eq_mul]
   ring
 
 /-- **The de Rham operator has order one**: its double commutator with multiplication by smooth

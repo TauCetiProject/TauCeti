@@ -54,7 +54,7 @@ theorem span_range_aeval_eq_top {σ W R : Type*} [Finite σ] [CommRing W] [IsLoc
           rw [Module.Basis.dualBasis_equivFun]
           simp
       _ = _ := by rw [MvPolynomial.eval_monomial]; simp [Finsupp.prod_fintype]
-  rw [← Set.range_comp, LinearEquiv.coe_coe, heval]
+  rw [← Set.range_comp, LinearEquiv.coe_toLinearMap, heval]
   exact hg.span_range_prod_pow_eq_top ι hcard hg₀
 
 end MvPolynomial.IsHomogeneous

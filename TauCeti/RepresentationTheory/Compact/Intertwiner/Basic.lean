@@ -124,7 +124,7 @@ private theorem conjFamily_apply_apply (T : V →L[𝕜] W) (g : G) (v : V) :
 /-- Conjugating the integrand by the action at `g` translates its group variable on the right by
 `g`: `ρ g⁻¹ ∘ (ρ h⁻¹ ∘ T ∘ π h) ∘ π g = ρ (h * g)⁻¹ ∘ T ∘ π (h * g)`. -/
 private theorem conjAction_comp_conjFamily (T : V →L[𝕜] W) (g : G) :
-    (conjAction π ρ g : C(V →L[𝕜] W, V →L[𝕜] W)).comp (conjFamily π hπ ρ hρ T)
+    (ContinuousMap.ofClass (conjAction π ρ g)).comp (conjFamily π hπ ρ hρ T)
       = (conjFamily π hπ ρ hρ T).comp (ContinuousMap.mulRight g) := by
   ext h v
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, conjAction_apply,
@@ -333,7 +333,7 @@ factor `(dim V)⁻¹` in the first Schur orthogonality relation. -/
 theorem trace_averageOperator (T : V →L[𝕜] V) :
     LinearMap.trace 𝕜 V (averageOperator π hπ π hπ T : V →ₗ[𝕜] V)
       = LinearMap.trace 𝕜 V (T : V →ₗ[𝕜] V) := by
-  have hconst : (traceCLM 𝕜 V : C(V →L[𝕜] V, 𝕜)).comp (conjFamily π hπ π hπ T)
+  have hconst : (ContinuousMap.ofClass (traceCLM 𝕜 V)).comp (conjFamily π hπ π hπ T)
       = ContinuousMap.const G (LinearMap.trace 𝕜 V (T : V →ₗ[𝕜] V)) :=
     ContinuousMap.ext fun g ↦ by
       rw [ContinuousMap.comp_apply]
