@@ -63,6 +63,8 @@ theorem isMultiplyPretransitive_of_surjective_toPermHom
 
 /-- An action is `3`-pretransitive if and only if it can move any three distinct elements to any
 three distinct elements. -/
+@[to_additive /-- An additive action is `3`-pretransitive if and only if it can move any three
+distinct elements to any three distinct elements. -/]
 theorem is_three_pretransitive_iff :
     IsMultiplyPretransitive G α 3 ↔
       ∀ {a b c a' b' c' : α}, a ≠ b → a ≠ c → b ≠ c → a' ≠ b' → a' ≠ c' → b' ≠ c' →
