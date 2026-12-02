@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
 
@@ -95,8 +96,9 @@ theorem two_le (hπ : ¬IsUnit π) (hf : IsLubinTatePolynomial π q f) : 2 ≤ q
 /-- The iterates of a Lubin–Tate polynomial are distinguished at the maximal ideal. -/
 theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
     Polynomial.IsDistinguishedAt (f.comp^[m] X) (maximalIdeal O) :=
-  .of_monic_of_map_residue_eq_X_pow (hf.isMonicOfDegree_iterate m).monic
-    (by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq])
+  ker_residue (R := O) ▸ isDistinguishedAt_ker_iff_monic_and_map_eq_X_pow.2
+    ⟨(hf.isMonicOfDegree_iterate m).monic,
+      by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq]⟩
 
 end IsLubinTatePolynomial
 

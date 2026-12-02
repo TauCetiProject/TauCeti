@@ -108,7 +108,8 @@ private theorem exists_isEisensteinAt_factor (hπ : Irreducible π)
   have hgred : (h.comp (f.comp^[m] X)).map (residue O) = X ^ ((q - 1) * q ^ m) := by
     rw [map_comp, hred, hf.map_residue_iterate, X_pow_comp, ← pow_mul, mul_comm]
   refine ⟨_, hg, hg.monic.isEisensteinAt_of_mem_of_notMem (maximalIdeal.isMaximal O).ne_top
-    (fun hi ↦ coeff_mem_maximalIdeal_of_map_residue_eq_X_pow hgred (hi.trans_eq hg.natDegree_eq))
+    (fun hi ↦ ker_residue (R := O) ▸
+      coeff_mem_ker_of_map_eq_X_pow hgred (hi.trans_eq hg.natDegree_eq).ne)
     ?_, ?_⟩
   · have h0 : (f.comp^[m] X).eval 0 = 0 := by
       rw [← coe_aeval_eq_eval]
