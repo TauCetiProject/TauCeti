@@ -39,6 +39,8 @@ permutations of the same type.
 * `Equiv.Perm.orbitCount_eq_card_parts_partition`: on a finite type, the orbit count is the number
   of parts in Mathlib's full, fixed-point-aware permutation partition, through
   `Equiv.Perm.card_fullCycleType` of `TauCeti.GroupTheory.Perm.Partition`.
+* `Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType`: reading `orbitCount σ` from any finite
+  set whose values match `fullCycleType σ`.
 * `TauCeti.orbitCount_eq_one_of_forall_sameCycle`: a transitive permutation of a nonempty type has
   orbit count one.
 * `TauCeti.exists_not_sameCycle_apply_of_isPretransitive_closure`: if `σ` has more than one
@@ -296,6 +298,16 @@ identifies `orbitCount`, defined from `SameCycle`, with Mathlib's fixed-point-aw
 theorem _root_.Equiv.Perm.orbitCount_eq_card_parts_partition (σ : Equiv.Perm α) :
     orbitCount σ = σ.partition.parts.card := by
   rw [orbitCount_def, ← Equiv.Perm.card_fullCycleType, Equiv.Perm.fullCycleType_def]
+
+/-- If a multiset of values of `w` on a finite set `s` equals `fullCycleType σ`, then `s` has
+`orbitCount σ` elements. -/
+theorem _root_.Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType {ι : Type*}
+    {s : Finset ι} {w : ι → ℕ} {σ : Equiv.Perm α}
+    (h : s.val.map w = Equiv.Perm.fullCycleType σ) :
+    s.card = orbitCount σ := by
+  have hc := congrArg Multiset.card h
+  rwa [Multiset.card_map, Finset.card_val, Equiv.Perm.fullCycleType_def,
+    ← Equiv.Perm.orbitCount_eq_card_parts_partition] at hc
 
 /-- The sign of a finite permutation is the parity of the number of points minus the number of
 orbits. Fixed points contribute once to both numbers and hence do not affect the sign. -/

@@ -85,12 +85,12 @@ namespace Representation
 
 variable {R k G M ι κ : Type*}
 
-section CommRing
+section CommSemiring
 
-variable [CommRing R] [Monoid G] [AddCommMonoid M] [Module R M]
+variable [CommSemiring R] [Monoid G] [AddCommMonoid M] [Module R M]
 variable (ρ : Representation R G M) {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ}
 
-/-- The invariants of degree zero are scalars. -/
+/-- Degree-zero elements of `ρ.symmetricAlgebraInvariants` lie in the scalar subalgebra `⊥`. -/
 private theorem mem_bot_of_mem_grading_zero
     (x : ρ.symmetricAlgebraInvariants)
     (hx : x ∈ ρ.symmetricAlgebraInvariants.grading (homogeneousSubmodule R M) 0) :
@@ -102,14 +102,19 @@ private theorem mem_bot_of_mem_grading_zero
 variable [Nontrivial R]
 
 /-- **Basic invariants have positive degrees.** If invariants `f i` homogeneous of degrees `d i`
-are algebraically independent, then every `d i` is nonzero. -/
+have injective polynomial evaluation `aeval`, then every `d i` is nonzero. -/
 theorem ne_zero_of_injective_aeval_symmetricAlgebraInvariants
     (hf : ∀ i, (f i : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d i))
     (hinj : Function.Injective (aeval (R := R) f)) (i : ι) : d i ≠ 0 :=
   TauCeti.GradedAlgebra.ne_zero_of_injective_aeval _ ρ.mem_bot_of_mem_grading_zero
     (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (hf i)) hinj i
 
-variable [Fintype ι]
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R] [Nontrivial R] [Monoid G] [AddCommMonoid M] [Module R M] [Fintype ι]
+variable (ρ : Representation R G M) {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ}
 
 /-- **The Hilbert series of a polynomial invariant algebra.** If the invariant subalgebra is a
 polynomial algebra on invariants `f i` homogeneous of degrees `d i`, then its Hilbert series

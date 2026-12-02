@@ -16,6 +16,9 @@ associative and unital, including the units and counits. Consequently its bicate
 of adjunctions is strict as well. This permits specified adjunctions to serve as
 vertical arrows in strict double categories.
 
+`TauCeti.Bicategory.adjunctionCategory` supplies this category explicitly on the
+original object type, independently of its category of ambient arrows.
+
 The bicategory of adjunctions and its coherence maps are Mathlib's `Bicategory.Adj`.
 -/
 
@@ -95,3 +98,38 @@ instance instStrict : Bicategory.Strict (Adj B) where
     exact (forget₁.map₂_eqToHom _ _ (assoc f g h)).symm
 
 end CategoryTheory.Bicategory.Adj
+
+namespace TauCeti.Bicategory
+
+open CategoryTheory
+
+/-- The category of specified adjunctions on the original objects of a strict bicategory.
+It is supplied explicitly, so it can serve as a separate direction of edges without
+installing a competing category instance on the object type. -/
+@[expose, instance_reducible]
+def adjunctionCategory (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
+    [CategoryTheory.Bicategory.Strict B] : Category.{max w v} B where
+  Hom a b := CategoryTheory.Bicategory.Adj.Hom a b
+  id a := 𝟙 (⟨a⟩ : CategoryTheory.Bicategory.Adj B)
+  comp {a _ c} f g := (f ≫ g : (⟨a⟩ : CategoryTheory.Bicategory.Adj B) ⟶ ⟨c⟩)
+  id_comp := CategoryTheory.Bicategory.Adj.id_comp
+  comp_id := CategoryTheory.Bicategory.Adj.comp_id
+  assoc := CategoryTheory.Bicategory.Adj.assoc
+
+variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
+  [CategoryTheory.Bicategory.Strict B]
+
+/-- The identity edge is the full specified identity adjunction. -/
+@[simp]
+theorem adjunctionCategory_id (a : B) :
+    @CategoryStruct.id B (adjunctionCategory B).toCategoryStruct a =
+      CategoryTheory.Bicategory.Adj.Hom.mk (CategoryTheory.Bicategory.Adjunction.id a) := (rfl)
+
+/-- Composition retains the specified composite unit and counit, as well as both adjoints. -/
+@[simp]
+theorem adjunctionCategory_comp {a b c : B}
+    (f : CategoryTheory.Bicategory.Adj.Hom a b) (g : CategoryTheory.Bicategory.Adj.Hom b c) :
+    @CategoryStruct.comp B (adjunctionCategory B).toCategoryStruct a b c f g =
+      CategoryTheory.Bicategory.Adj.Hom.mk (f.adj.comp g.adj) := (rfl)
+
+end TauCeti.Bicategory

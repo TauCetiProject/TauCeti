@@ -20,6 +20,9 @@ image centers the target chart. The power identity holds on the entire source ch
 and that domain maps into the given target chart. It can be chosen inside any prescribed
 neighbourhood of the source point.
 
+`TauCeti.RiemannSurface.exists_chart_sub_eq_pow_localMultiplicity` gives the power form for a
+complex-valued function after subtracting its value at the centre.
+
 This supplies actual biholomorphic coordinates at ramification points, rather than just a count
 of nearby fibres. They are the local models used to remove and replace branch discs in the
 branched-cover Euler-characteristic argument. The theorem
@@ -108,6 +111,19 @@ theorem exists_chart_eq_pow_localMultiplicity
     have h := hpow (c y) hy.2
     simpa only [F, c.left_inv hy.1, c.left_inv hx, b,
       OpenPartialHomeomorph.trans_apply] using h
+
+/-- A complex-valued function holomorphic and nonconstant near `x`, after subtracting its value
+at `x`, is a power in a centred holomorphic chart with source in any prescribed neighbourhood. -/
+theorem exists_chart_sub_eq_pow_localMultiplicity {g : X → ℂ}
+    (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g y)
+    (hne : ¬ EventuallyConst g (𝓝 x)) {W : Set X} (hW : W ∈ 𝓝 x) :
+    ∃ e : OpenPartialHomeomorph X ℂ, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧
+      x ∈ e.source ∧ e x = 0 ∧ e.source ⊆ W ∧
+      ∀ y ∈ e.source, g y - g x = e y ^ localMultiplicity g x := by
+  obtain ⟨e, he, hx, he0, heW, hpow⟩ := exists_chart_eq_pow_localMultiplicity hg hne
+    (chart_mem_maximalAtlas (g x)) (mem_chart_source ℂ (g x)) hW
+  refine ⟨e, he, hx, he0, heW, fun y hy ↦ ?_⟩
+  simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq] using (hpow y hy).2
 
 /-- A holomorphic map that is nonconstant near `x` is locally the power map whose exponent is
 its local multiplicity. This is the topological local-power formulation of

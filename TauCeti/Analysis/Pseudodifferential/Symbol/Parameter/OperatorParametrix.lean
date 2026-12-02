@@ -65,10 +65,10 @@ seminorm bounded uniformly in `z ∈ Λ`, such that for every Schwartz function 
 
 (`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`). The operators
 `Op(T(z)) : H^s → H^{s + N}` are then bounded uniformly in `z ∈ Λ`, for every `s`
-(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). The
-intended use, not proved here, is to sum this form over a finite family of cutoffs `φᵢ`, with
-cutoffs `ψᵢ`, as needed to patch local parametrices `u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite
-chart atlas.
+(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). Summing
+this form over a finite family of cutoffs `φᵢ`, with cutoffs `ψᵢ`, patches the local parametrices
+`u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite chart atlas of a manifold
+(`TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`).
 
 Since `a` is polynomial in the frequency, `Op(a(z)) (ψ · Op(Bₙ(z)) v) = Op(c(z)) v` for the
 parameter-dependent symbol `c = ∑_{k < d} sharpTerm a (ψ Bₙ) k` of order `0`, which is `1 + rₙ` at
@@ -236,6 +236,39 @@ theorem smul_quantizeSchwartzValue_rightParametrix_eq_add [CompleteSpace W] (ha 
     exact hsharp ξ
 
 end Parametrix
+
+/-! ### A cutoff on the output -/
+
+section OutputSupport
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W]
+
+/-- The quantization of a symbol `ψ(x) B(x, ξ, z)` vanishes outside the support of `ψ`. -/
+theorem quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) (f : 𝓢(CoordinateSpace n, V))
+    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) :
+    quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f x = 0 := by
+  rw [quantizeSchwartzValue_congr_left (b := 0) (fun ξ => ?_), quantizeSchwartzValue_zero_left]
+  by_cases hz : z ∈ Λ
+  · simp [hz, image_eq_zero_of_notMem_tsupport hx]
+  · rw [Pi.zero_apply, coefficient_toSymbol, coefficient_comp,
+      B.coefficient_of_notMem ((x, ξ), z) hz, ContinuousLinearMap.comp_zero]
+
+/-- The output `ψ · Op(B(z)) f` of a cut-off parameter symbol `ψ · B` is supported in the support
+of `ψ`. -/
+theorem tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) {f : 𝓢(CoordinateSpace n, V)}
+    {w : 𝓢(CoordinateSpace n, W)}
+    (hw : ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f) :
+    tsupport w ⊆ tsupport ψ :=
+  closure_minimal (fun x hx => by_contra fun h => hx (by
+    rw [hw, quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero hψ B z f h]))
+    (isClosed_tsupport ψ)
+
+end OutputSupport
 
 /-! ### A cutoff on the input -/
 
