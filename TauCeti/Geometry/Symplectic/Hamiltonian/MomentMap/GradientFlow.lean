@@ -82,8 +82,9 @@ neither compactness of `M` nor a manifold structure on `C`:
 * trajectories that start close enough to `C`, with `f ≥ b` along them, stay in any given
   neighbourhood of `C` (`eventually_nhdsSet_forall_apply_mem`);
 * on the stable stratum the trajectories converge locally uniformly in the starting point
-  (`eventually_riemannianEDist_limUnder_apply_lt`), so the limit map is continuous there
-  (`continuousOn_limUnder`);
+  (`eventually_riemannianEDist_limUnder_apply_lt`), hence uniformly on its compact subsets
+  (`eventually_riemannianEDist_limUnder_apply_lt_of_isCompact`), so the limit map is continuous
+  there (`continuousOn_limUnder`);
 * the stable stratum strong deformation retracts onto `C`
   (`exists_strong_deformation_retraction`).
 
@@ -105,6 +106,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `eventually_nhdsSet_forall_apply_mem`: trapping neighbourhoods of a compact critical set.
 * `eventually_riemannianEDist_limUnder_apply_lt`, `continuousOn_limUnder`: locally uniform
   convergence on a stable stratum, and continuity of the limit map there.
+* `eventually_riemannianEDist_limUnder_apply_lt_of_isCompact`: uniform convergence on compact
+  subsets of a stable stratum.
 * `exists_strong_deformation_retraction`: a stable stratum strong deformation retracts onto its
   critical set.
 
@@ -305,6 +308,18 @@ theorem eventually_riemannianEDist_limUnder_apply_lt {x : M}
   obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
   exact eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz
     (h.contMDiff_two_norm_apply_sq T) hφ hC hCb hc (by norm_num) hL hx hε
+
+/-- **The negative gradient flow of the norm square of a torus moment map converges uniformly on
+compact subsets of a stable stratum.** In the setting of `eventually_nhdsSet_forall_apply_mem`, on
+every compact subset `K` of the stable set `⋃ p ∈ C, φ.stableSet p` of `C` the orbits of `φ`
+converge to their limits uniformly, for the Riemannian distance. -/
+theorem eventually_riemannianEDist_limUnder_apply_lt_of_isCompact {K : Set M} (hK : IsCompact K)
+    (hKS : K ⊆ ⋃ p ∈ C, φ.stableSet p) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∀ᶠ t in atTop, ∀ y ∈ K,
+      Manifold.riemannianEDist I' (limUnder atTop fun s ↦ φ s y) (φ t y) < ε := by
+  obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
+  exact eventually_riemannianEDist_limUnder_apply_lt_of_isCompact_of_lojasiewicz
+    (h.contMDiff_two_norm_apply_sq T) hφ hC hCb hc (by norm_num) hL hK hKS hε
 
 /-- **The limit map of the negative gradient flow of the norm square of a torus moment map is
 continuous on a stable stratum.** In the setting of `eventually_nhdsSet_forall_apply_mem`, the map

@@ -27,7 +27,9 @@ small distances.
 
 The comparison between the truncated and the extended distance is a statement about
 `ENNReal.truncateToReal`: for `ε ≤ t.toReal` with `t ≠ ∞`, `truncateToReal t a < ε` exactly when
-`a < ENNReal.ofReal ε` (`ENNReal.truncateToReal_lt_iff`), and `truncateToReal t a ≤ r` as soon as
+`a < ENNReal.ofReal ε` (`ENNReal.truncateToReal_lt_iff`), in particular `truncateToReal t a` is
+less than `(min ε t).toReal` exactly when `a < min ε t`
+(`ENNReal.truncateToReal_lt_toReal_min_iff`), and `truncateToReal t a ≤ r` as soon as
 `a ≤ ENNReal.ofReal r` with `0 ≤ r` (`ENNReal.truncateToReal_le_of_le_ofReal`).
 -/
 
@@ -48,11 +50,18 @@ theorem truncateToReal_lt_iff {t a : ℝ≥0∞} {ε : ℝ} (ht : t ≠ ∞) (h�
   rw [truncateToReal, ← ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg,
     ENNReal.ofReal_toReal (min_lt_of_left_lt ht.lt_top).ne, min_lt_iff, or_iff_right hεt.not_gt]
 
-/-- The truncated real cast of `a` is at most `r` whenever `a ≤ r`. -/
+/-- For `0 ≤ r`, the truncated real cast of `a` is at most `r` whenever `a ≤ ENNReal.ofReal r`. -/
 theorem truncateToReal_le_of_le_ofReal {t a : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r)
     (h : a ≤ ENNReal.ofReal r) : truncateToReal t a ≤ r := by
   rw [truncateToReal, ← ENNReal.toReal_ofReal hr]
   exact ENNReal.toReal_mono ENNReal.ofReal_ne_top ((min_le_right _ _).trans h)
+
+/-- Below a finite truncation level `t`, the truncated real cast of `a` is less than the real cast
+of `min ε t` exactly when `a` is less than `min ε t`. -/
+theorem truncateToReal_lt_toReal_min_iff {t a : ℝ≥0∞} (ht : t ≠ ∞) (ε : ℝ≥0∞) :
+    truncateToReal t a < (min ε t).toReal ↔ a < min ε t := by
+  rw [truncateToReal_lt_iff ht (ENNReal.toReal_mono ht (min_le_right _ _)),
+    ENNReal.ofReal_toReal (min_lt_of_right_lt ht.lt_top).ne]
 
 end ENNReal
 
@@ -89,14 +98,12 @@ results about metric spaces to an extended metric that takes infinite values. -/
     toUniformSpace := m.toUniformSpace
     uniformity_dist := by
       -- The sets `{edist < ε}` and `{truncated distance < ε}` refine each other.
-      refine (uniformity_basis_edist.to_hasBasis (fun ε hε ↦ ⟨(min 1 ε).toReal,
+      refine (uniformity_basis_edist.to_hasBasis (fun ε hε ↦ ⟨(min ε 1).toReal,
         ENNReal.toReal_pos (by simp [hε.ne']) (by simp), fun p hp ↦ ?_⟩)
         fun ε hε ↦ ⟨ENNReal.ofReal (min ε 1), ENNReal.ofReal_pos.2 (lt_min hε one_pos),
           fun p hp ↦ ?_⟩).eq_biInf
-      · have h := (ENNReal.truncateToReal_lt_iff ENNReal.one_ne_top
-          ((ENNReal.toReal_mono (by simp) (min_le_left _ _)).trans_eq ENNReal.toReal_one)).1 hp
-        rw [ENNReal.ofReal_toReal (by simp)] at h
-        exact h.trans_le (min_le_right _ _)
+      · exact ((ENNReal.truncateToReal_lt_toReal_min_iff ENNReal.one_ne_top ε).1 hp).trans_le
+          (min_le_left _ _)
       · exact ((ENNReal.truncateToReal_lt_iff ENNReal.one_ne_top
           ((min_le_right _ _).trans_eq ENNReal.toReal_one.symm)).2 hp).trans_le
             (min_le_left _ _) }

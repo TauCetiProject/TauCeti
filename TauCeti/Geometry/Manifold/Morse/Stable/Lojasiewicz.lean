@@ -35,8 +35,10 @@ proves the following.
   satisfy the condition on `f`, since `f` decreases along orbits to its value `b` at the limit.
 * **Locally uniform tails.** On the stable set the orbits converge to their limits locally
   uniformly in the starting point, for the Riemannian distance
-  (`TauCeti.eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz`), and the limit map
-  `x ↦ limUnder atTop (φ · x)` is continuous on the stable set
+  (`TauCeti.eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz`), hence uniformly on its
+  compact subsets
+  (`TauCeti.eventually_riemannianEDist_limUnder_apply_lt_of_isCompact_of_lojasiewicz`), and the
+  limit map `x ↦ limUnder atTop (φ · x)` is continuous on the stable set
   (`TauCeti.continuousOn_limUnder_of_lojasiewicz`).
 * **Strong deformation retraction.** If `C` consists of critical points, the stable set strong
   deformation retracts onto `C`
@@ -50,8 +52,9 @@ whenever `M` is compact.
 The input is Łojasiewicz's bound on the length of a trajectory
 (`TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): an orbit segment
 near `C` along which `f ≥ b` has Riemannian length, hence moves by a Riemannian distance, at most
-`(f x - b) ^ (1 - θ) / (c (1 - θ))`. The topological consequences of such a bound hold for every
-flow on a metric space with a Lyapunov function and are proved in
+`(f x - b) ^ (1 - θ) / (c (1 - θ))` (`TauCeti.riemannianEDist_apply_le_of_lojasiewicz`). The
+topological consequences of such a bound hold for every flow on a metric space with a Lyapunov
+function and are proved in
 `TauCeti.Dynamics.Flow.Stable.Retraction`. They are applied here in the truncated Riemannian
 distance `min 1 (riemannianEDist I x y)`, the metric
 `(EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace`, which induces the topology of `M`
@@ -92,7 +95,7 @@ include hf hφ
 `‖grad f y‖ ≥ c (f y - b) ^ θ` on `U` wherever `f y ≥ b`, with `c > 0` and `θ < 1`, then an orbit
 segment of a flow of `-grad f` that lies in `U` and ends with `f ≥ b` moves by a Riemannian
 distance at most `(f x - b) ^ (1 - θ) / (c (1 - θ))`. -/
-private theorem riemannianEDist_apply_le (hc : 0 < c) (hθ : θ < 1) {U : Set M}
+theorem riemannianEDist_apply_le_of_lojasiewicz (hc : 0 < c) (hθ : θ < 1) {U : Set M}
     (hL : ∀ y ∈ U, b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖) {x : M} {T : ℝ}
     (hT : 0 ≤ T) (hU : ∀ t ∈ Icc 0 T, φ t x ∈ U) (hb : b ≤ f (φ T x)) :
     riemannianEDist I (φ T x) x ≤ ENNReal.ofReal ((f x - b) ^ (1 - θ) / (c * (1 - θ))) := by
@@ -120,6 +123,17 @@ end Orbit
 
 section Metric
 
+omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The distance of the truncated Riemannian metric
+`(EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace` is the Riemannian distance truncated
+at `1`. -/
+private theorem dist_truncatedRiemannian
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [T3Space M] (x y : M) :
+    letI : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
+    dist x y = ENNReal.truncateToReal 1 (riemannianEDist I x y) :=
+  rfl
+
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
   (hc : 0 < c) (hθ : θ < 1)
 include hf hφ hc hθ
@@ -133,12 +147,13 @@ private theorem forall_dist_apply_le
       (∀ t ∈ Icc 0 T, φ t x ∈ {y | b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖}) →
         b ≤ f (φ T x) → dist (φ T x) x ≤ (f x - b) ^ (1 - θ) / (c * (1 - θ)) := by
   intro _ x T hT hU hb
+  rw [dist_truncatedRiemannian]
   have hbx : b ≤ f x := by
     simpa using hb.trans (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ x hT)
   exact ENNReal.truncateToReal_le_of_le_ofReal
     (div_nonneg (Real.rpow_nonneg (sub_nonneg.2 hbx) _)
       (mul_nonneg hc.le (sub_pos.2 hθ).le))
-    (riemannianEDist_apply_le hf hφ hc hθ
+    (riemannianEDist_apply_le_of_lojasiewicz hf hφ hc hθ
       (U := {y | b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖}) (x := x) (fun _ hy ↦ hy) hT hU
       hb)
 
@@ -211,10 +226,33 @@ theorem eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz {x : M}
   -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`.
   have hε' : 0 < (min ε 1).toReal := ENNReal.toReal_pos (by simp [hε.ne']) (by simp)
   filter_upwards [h _ (dist_mem_uniformity hε')] with q hq
-  have := (ENNReal.truncateToReal_lt_iff ENNReal.one_ne_top
-    ((ENNReal.toReal_mono (by simp) (min_le_right _ _)).trans_eq ENNReal.toReal_one)).1 hq
-  rw [ENNReal.ofReal_toReal (by simp)] at this
-  exact this.trans_le (min_le_left _ _)
+  rw [dist_truncatedRiemannian] at hq
+  exact ((ENNReal.truncateToReal_lt_toReal_min_iff ENNReal.one_ne_top ε).1 hq).trans_le
+    (min_le_left _ _)
+
+/-- **Orbits converge uniformly on compact subsets of the stable set of a Łojasiewicz critical
+set.** Under the hypotheses of `TauCeti.eventually_nhdsSet_forall_apply_mem_of_lojasiewicz`, on
+every compact subset `K` of the stable set `⋃ p ∈ C, φ.stableSet p` of `C` the orbits of `φ`
+converge to their limits uniformly: for every `ε > 0`, the Riemannian distance from `φ t y` to the
+limit of the orbit of `y` is less than `ε` for all large `t` and all `y ∈ K`. -/
+theorem eventually_riemannianEDist_limUnder_apply_lt_of_isCompact_of_lojasiewicz {K : Set M}
+    (hK : IsCompact K) (hKS : K ⊆ ⋃ p ∈ C, φ.stableSet p) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∀ᶠ t in atTop, ∀ y ∈ K, riemannianEDist I (limUnder atTop fun s ↦ φ s y) (φ t y) < ε := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  let : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
+  have h := Metric.tendstoUniformlyOn_iff.1
+    (Flow.tendstoUniformlyOn_limUnder_of_subset_biUnion_stableSet hf.continuous
+      (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ) hC hCb (eventually_iff.1 hL)
+      (tendsto_rpow_one_sub_div_nhdsGE_zero hθ) (forall_dist_apply_le hf hφ hc hθ) hK hKS)
+  -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`.
+  filter_upwards [h _ (ENNReal.toReal_pos (by simp [hε.ne']) (by simp) : 0 < (min ε 1).toReal)]
+    with t ht y hy
+  have hty := ht y hy
+  rw [dist_truncatedRiemannian] at hty
+  exact ((ENNReal.truncateToReal_lt_toReal_min_iff ENNReal.one_ne_top ε).1 hty).trans_le
+    (min_le_left _ _)
 
 /-- **The limit map is continuous on the stable set of a Łojasiewicz critical set.** Under the
 hypotheses of `TauCeti.eventually_nhdsSet_forall_apply_mem_of_lojasiewicz`, the map sending a point
