@@ -280,9 +280,10 @@ if `f = φ u` and `w = ψ · Op(Bₙ(z)) f`, then
 
 `∑ i ∈ s, bᵢ(x) (∂^{vᵢ} w)(x) - z w(x) = f(x) + Op(T(z)) u (x)`.
 
-This is `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add` for the symbol
-of `TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`, with `P`
-in place of the quantization of that symbol. -/
+This is `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq`, applied
+to `TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix` for the symbol of
+`TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`, with `P` in
+place of the quantization of that symbol. -/
 theorem exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType (s : Finset ι)
     (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
     (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {U : Set (CoordinateSpace n)}
@@ -308,7 +309,8 @@ theorem exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType (s : 
   refine ⟨R, fun Λ hΛ => ?_⟩
   obtain ⟨a, ha, hd, ha_eq, hop⟩ := hR Λ hΛ
   obtain ⟨T, hTψ, hTb, hT⟩ :=
-    exists_quantizeSchwartzValue_rightParametrix_eq_add ha hN hd hφ hφc hψ hψc hφψ
+    exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hN hd
+      (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hφ hφc hψ hψc hφψ
   refine ⟨a, ha, T, ha_eq, hTψ, hTb, fun z hz u f w hf hw x => ?_⟩
   rw [← hop z hz w (tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp hψ _ z hw) x]
   exact hT z hz u f w hf hw x
@@ -347,7 +349,8 @@ theorem exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType
   refine ⟨R, fun Λ hΛ => ?_⟩
   obtain ⟨a, ha, hd, ha_eq, hop⟩ := hR Λ hΛ
   obtain ⟨T, hTψ, hTb, hTs, hT⟩ :=
-    exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add ha hN hd hφ hφc hψ hψc hφψ
+    exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq hN hd
+      (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hφ hφc hψ hψc hφψ
   refine ⟨a, ha, T, ha_eq, hTψ, hTb, hTs, fun z hz u f w hf hw x => ?_⟩
   rw [← hop z hz w (tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp hψ _ z hw) x]
   exact hT z hz u f w hf hw x

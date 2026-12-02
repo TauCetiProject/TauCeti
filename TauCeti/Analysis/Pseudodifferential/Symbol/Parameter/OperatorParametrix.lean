@@ -72,9 +72,10 @@ seminorm bounded uniformly in `z ∈ Λ`, such that for every Schwartz function 
 
 `Op(a(z)) (ψ · Op(Bₙ(z)) (φ · u)) = φ · u + Op(T(z)) u`
 
-(`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`). The operators
+(`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq` applied to
+`TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`). The operators
 `Op(T(z)) : H^s → H^{s + N}` are then bounded uniformly in `z ∈ Λ`, for every `s`
-(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). Summing
+(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq`). Summing
 this form over a finite family of cutoffs `φᵢ`, with cutoffs `ψᵢ`, patches the local parametrices
 `u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite chart atlas of a manifold
 (`TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`).
@@ -99,11 +100,9 @@ remainder is only bounded, not decaying, in the spectral parameter: away from th
   right parametrix.
 * `TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`: the decay of the
   remainder operators in the spectral parameter.
-* `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq`,
-  `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`: the right
+* `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq`: the right
   parametrix with a cutoff on the input, with a remainder of order `-N` bounded uniformly in `z`.
-* `exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq`,
-  `TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`: its
+* `TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq`: its
   remainder operators are bounded `H^s → H^{s + N}` uniformly in `z`.
 
 ## References
@@ -536,37 +535,6 @@ theorem exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq [CompleteSpace V
             Symbol.quantizeSchwartzValue_ofSpatial, hv]
           simp
 
-/-- **The right parametrix of a differential operator with parameter, with a cutoff on the
-input.** Let `a` be a symbol of order `m` elliptic with parameter and polynomial of degree less
-than `d` in the frequency, such as the symbol of `A - z` for an elliptic differential operator `A`
-of order `2`, and `N ≥ 1`. Let `φ` and `ψ` be compactly supported smooth real functions of the
-position, with `ψ = 1` near the support of `φ`. Then there are symbols `T(z)` of order `-N`,
-vanishing at the positions outside the support of `ψ`, with every seminorm bounded uniformly in
-`z ∈ Λ`, such that for every spectral parameter `z ∈ Λ` and every Schwartz function `u`, with
-`v = φ · u` and `w = ψ · Op(Bₙ(z)) v`, where `Bₙ` is the truncated right parametrix,
-
-`Op(a(z)) w = v + Op(T(z)) u`.
-
-This is `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq` for the
-symbol identity `TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`. -/
-theorem exists_quantizeSchwartzValue_rightParametrix_eq_add [CompleteSpace V] (ha : a.IsElliptic)
-    {d N : ℕ}
-    (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
-      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
-    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) :
-    ∃ T : ℂ → Symbol n W W (-N),
-      (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
-      (∀ K α β, BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β (T z))) ∧
-      ∀ z ∈ Λ, ∀ (u v : 𝓢(CoordinateSpace n, W)) (w : 𝓢(CoordinateSpace n, V)),
-        (∀ x, v x = φ x • u x) →
-        ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
-          (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)).toSymbol z).coefficient v →
-        ∀ x, quantizeSchwartzValue (a.toSymbol z).coefficient w x =
-          v x + quantizeSchwartzValue (T z).coefficient u x :=
-  exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hN hd
-    (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hφ hφc hψ hψc hφψ
-
 end InputCutoff
 
 section Sobolev
@@ -631,32 +599,6 @@ theorem exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq
   choose M hM using fun α => hTb K α []
   refine ⟨C * ∑ α ∈ t, M α, fun z hz hTz => (hop (T z) hTz (hTK z hz)).trans ?_⟩
   exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ => hM α ⟨⟨z, hz⟩, rfl⟩) hC
-
-/-- **The right parametrix with a cutoff on the input, on Sobolev spaces.** In the operator
-identity `Op(a(z)) (ψ · Op(Bₙ(z)) (φ · u)) = φ · u + Op(T(z)) u` of
-`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`, the remainder
-symbols `T(z)`, which vanish outside the support of `ψ` and have seminorms bounded uniformly in
-`z ∈ Λ`, also give operators `Op(T(z)) : H^s → H^{s + N}` bounded uniformly in `z ∈ Λ`, for
-every `s`. -/
-theorem exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add
-    {a : ParameterSymbol n Λ V W m} (ha : a.IsElliptic) {d N : ℕ}
-    (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
-      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
-    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) :
-    ∃ T : ℂ → Symbol n W W (-N),
-      (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
-      (∀ K α β, BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β (T z))) ∧
-      (∀ s : ℝ, ∃ C, ∀ z ∈ Λ, ∀ hT : (T z).HasCompactSpatialSupport,
-        ‖(T z).quantizeSobolev hT s‖ ≤ C) ∧
-      ∀ z ∈ Λ, ∀ (u v : 𝓢(CoordinateSpace n, W)) (w : 𝓢(CoordinateSpace n, V)),
-        (∀ x, v x = φ x • u x) →
-        ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
-          (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)).toSymbol z).coefficient v →
-        ∀ x, quantizeSchwartzValue (a.toSymbol z).coefficient w x =
-          v x + quantizeSchwartzValue (T z).coefficient u x :=
-  exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq hN hd
-    (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hφ hφc hψ hψc hφψ
 
 end Sobolev
 
