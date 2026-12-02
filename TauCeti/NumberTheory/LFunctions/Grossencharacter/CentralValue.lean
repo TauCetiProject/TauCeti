@@ -30,19 +30,22 @@ If `|η| = ‖·‖ ^ σ` (`σ` is the shift of `η`), then `|η(ϖ_v)| = N(v) ^
 `s + σ`. Hence the Euler product converges unconditionally, to a nonzero value, on the
 half-plane `Re s > 1 - σ`.
 
-A Hecke character of weight one, such as the character of a CM elliptic curve or its twists by
-characters of finite order, has `σ = -1/2`: its Euler product converges for `Re s > 3/2`, and
-its central point is `s = 1`. We say that `η` **has central value** `z` when some entire
-function agrees with the Euler product on `Re s > 3/2` and takes the value `z` at `1`. Because an
-entire function is determined by its values on an open set, such a `z` is unique; it is the value
-at `1` of the analytic continuation of `L(η, s)`, when that continuation exists.
+We say that `η` **has central value** `z` (for the family `ϖ`) when some entire function agrees
+with the product of the Euler factors on `Re s > 3/2` and takes the value `z` at `1`. The
+predicate is stated for every `η` and every family `ϖ`. Because an entire function is determined
+by its values on an open set, such a `z` is unique. It is the central value `L(η, 1)` when the
+`ϖ_v` are uniformizers and `η` has weight one, i.e. shift `σ = -1/2`, as for the character of a
+CM elliptic curve or its twists by characters of finite order: then the Euler product converges
+for `Re s > 3/2`, the central point is `s = 1`, and `z` is the value at `1` of the analytic
+continuation of `L(η, s)`, when that continuation exists.
 
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.eulerFactor η ϖ v s`: the primitive Euler factor of
   `η` at `v`, computed with the uniformizers `ϖ`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.HasCentralValue η ϖ z`: the Euler product of `η`
-  extends from `Re s > 3/2` to an entire function with value `z` at `s = 1`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.HasCentralValue η ϖ z`: the product of the Euler
+  factors of `η` agrees on `Re s > 3/2` with an entire function with value `z` at `s = 1`; for
+  uniformizers and `η` of weight one, `z` is the central value `L(η, 1)`.
 
 ## Main results
 
@@ -145,7 +148,9 @@ theorem eulerFactor_eq_unitaryIdealWeight
       Nat.cast_ne_zero.mpr (NumberField.HeightOneSpectrum.one_lt_absNorm v).ne_bot
     rw [eulerFactor_of_conductorExponent_eq_zero hv', unitaryIdealWeight_apply_prime η v hv _ hϖ,
       coe_finiteComponent_eq_unitaryPart_mul_cpow η v hϖ, mul_assoc, ← cpow_add _ _ hN,
-      div_eq_mul_inv, ← cpow_neg, neg_add_rev, add_comm]
+      div_eq_mul_inv, ← cpow_neg]
+    congr 4
+    ring
 
 /-- **The Euler factors do not vanish** for a uniformizer `ϖ_v` and `Re s > -σ`, where `σ` is the
 shift of `η`: there `|η(ϖ_v) N(v) ^ (-s)| = N(v) ^ (-(Re s + σ)) < 1`. -/
@@ -195,11 +200,12 @@ theorem tprod_eulerFactor_ne_zero
 
 /-! ### Central values -/
 
-/-- **`z` is the central value `L(η, 1)`** of a Hecke character `η` of weight one (shift `-1/2`):
-some entire function `F` is the Euler product of `η` on the half-plane `Re s > 3/2`, where that
-product converges (`hasProd_eulerFactor`), and `F 1 = z`. Such a `z` is unique
-(`HasCentralValue.unique`): it is the value at the central point `s = 1` of the entire continuation
-of the Euler product. -/
+/-- **`η` has central value `z`** for the family `ϖ`: some entire function `F` is the product of
+the Euler factors `η.eulerFactor ϖ v s` on the half-plane `Re s > 3/2`, and `F 1 = z`. Such a `z`
+is unique (`HasCentralValue.unique`). The predicate is defined for every `η` and `ϖ`; it describes
+the central value `L(η, 1)` when the `ϖ_v` are uniformizers and `η` has weight one (shift
+`-1/2`), since then the product converges on `Re s > 3/2` (`hasProd_eulerFactor`) and `s = 1` is
+the central point. -/
 def HasCentralValue (η : HeckeCharacter K)
     (ϖ : (v : HeightOneSpectrum (𝓞 K)) → (v.adicCompletion K)ˣ) (z : ℂ) : Prop :=
   ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
@@ -211,9 +217,9 @@ theorem hasCentralValue_iff {z : ℂ} :
       (∀ s : ℂ, 3 / 2 < s.re → HasProd (fun v ↦ η.eulerFactor ϖ v s) (F s)) ∧ F 1 = z :=
   Iff.rfl
 
-/-- **Uniqueness of the central value.** Two entire functions that both equal the Euler product
-on the open half-plane `Re s > 3/2` coincide everywhere, by the identity theorem, so they have the
-same value at `1`. -/
+/-- **Uniqueness of the central value.** Two entire functions that both equal the product of the
+Euler factors on the open half-plane `Re s > 3/2` coincide everywhere, by the identity theorem, so
+they have the same value at `1`. This holds for every `η` and every family `ϖ`. -/
 theorem HasCentralValue.unique {z z' : ℂ} (hz : η.HasCentralValue ϖ z)
     (hz' : η.HasCentralValue ϖ z') : z = z' := by
   obtain ⟨F, hF, hFprod, rfl⟩ := hasCentralValue_iff.mp hz
