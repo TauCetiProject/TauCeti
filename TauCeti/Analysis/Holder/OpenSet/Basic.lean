@@ -83,6 +83,9 @@ domain `Ω`, shared with `TauCeti.CkHolderSpace`.
   controlled by the bound on the next derivative.
   `TauCeti.CkHolderSpaceOn.inclusionSuccLOfHolderOnWith` builds the inclusion on any open set from
   a uniform Hölder bound on the `k`-th derivative field of the elements of `C^{k+1,α}(Ω)`.
+* `TauCeti.CkHolderSpaceOn.iteratedFDerivHolderOfConvexL`: on a convex open set and for `α ≤ 1`,
+  the `i`-th derivative field for any `i ≤ k`, as a bounded map to the Hölder space `C^{0,α}(Ω)`
+  of bounded functions.
 
 * `TauCeti.CkHolderSpaceOn.topEquiv`: linear isometry identifying `C^{k,α}(⊤)` with
   `CkHolderSpace k α E F`.
@@ -1084,6 +1087,51 @@ theorem norm_inclusionSuccL_le (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1
   (norm_inclusionSuccLOfHolderOnWith_le _ _).trans_eq (by norm_num)
 
 end inclusionSucc
+
+/-- On a convex open set and for `α ≤ 1`, the `i`-th derivative field of an element `f` of
+`C^{k,α}(Ω)` is `α`-Hölder on `Ω`, with constant `3 ‖f‖`. -/
+private theorem holderWith_iteratedFDeriv_of_convex (hconv : Convex ℝ (Ω : Set E))
+    (hα : α ≤ 1) (f : CkHolderSpaceOn k α Ω F) (i : Fin (k + 1)) :
+    HolderWith (3 * ‖f‖₊) α (f.iteratedFDeriv i : Ω → E [×i]→L[ℝ] F) := fun x y ↦ by
+  simpa [f.iteratedFDeriv_extend] using (f.holderOnWith_iteratedFDeriv_of_le f.extend_apply hconv
+    hα (Nat.lt_succ_iff.1 i.isLt)).holderWith x y
+
+/-- On a convex open set and for `α ≤ 1`, the `i`-th derivative field, for any `i ≤ k`, as a
+continuous linear map to the bounded Hölder space `C^{0,α}(Ω)`, of operator norm at most `4`
+(`TauCeti.CkHolderSpaceOn.norm_iteratedFDerivHolderOfConvexL_le`). For the top order `i = k` and
+any open set, `TauCeti.CkHolderSpaceOn.iteratedFDerivHolderL` is the corresponding map. -/
+def iteratedFDerivHolderOfConvexL (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    (i : Fin (k + 1)) : CkHolderSpaceOn k α Ω F →L[ℝ] HolderSpace α Ω (E [×i]→L[ℝ] F) :=
+  LinearMap.mkContinuous
+    { toFun f := HolderSpace.ofBoundedContinuousFunction (f.iteratedFDeriv i)
+        (holderWith_iteratedFDeriv_of_convex hconv hα f i).memHolder
+      map_add' f g := HolderSpace.ext fun x ↦ by
+        simp [HolderSpace.ofBoundedContinuousFunction_apply]
+      map_smul' c f := HolderSpace.ext fun x ↦ by
+        simp [HolderSpace.ofBoundedContinuousFunction_apply] }
+    4 fun f ↦ by
+      refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := ‖f‖) (K := 3 * ‖f‖₊)
+        (norm_nonneg f) (fun x ↦ ?_) fun x y ↦ ?_).trans_eq ?_
+      · simpa [HolderSpace.ofBoundedContinuousFunction_apply] using
+          ((f.iteratedFDeriv i).norm_coe_le_norm x).trans (f.norm_iteratedFDeriv_le i)
+      · simpa [HolderSpace.ofBoundedContinuousFunction_apply] using
+          holderWith_iteratedFDeriv_of_convex hconv hα f i x y
+      · push_cast
+        ring
+
+/-- The map `iteratedFDerivHolderOfConvexL hconv hα i` sends an element to its `i`-th derivative
+field. -/
+@[simp]
+theorem iteratedFDerivHolderOfConvexL_apply (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    (i : Fin (k + 1)) (f : CkHolderSpaceOn k α Ω F) (x : Ω) :
+    iteratedFDerivHolderOfConvexL hconv hα i f x = f.iteratedFDeriv i x := by
+  simp [iteratedFDerivHolderOfConvexL, HolderSpace.ofBoundedContinuousFunction_apply]
+
+/-- The `i`-th derivative map to the bounded Hölder space on a convex open set has operator norm at
+most `4`. -/
+theorem norm_iteratedFDerivHolderOfConvexL_le (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    (i : Fin (k + 1)) : ‖iteratedFDerivHolderOfConvexL (F := F) hconv hα i‖ ≤ 4 :=
+  LinearMap.mkContinuous_norm_le _ (by norm_num) _
 
 section isCompact
 
