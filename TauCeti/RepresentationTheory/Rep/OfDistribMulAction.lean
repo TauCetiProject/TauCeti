@@ -80,17 +80,15 @@ theorem ofDistribMulActionFixedPointsIso_inv_hom_apply_coe
 an additive equivalence between `FixedPoints.addSubgroup H M` and the invariant submodule of the
 restriction of `A = Rep.ofDistribMulAction ℤ G M` to `H`. -/
 noncomputable def fixedPointsAddEquivQuotientToInvariants :
-    FixedPoints.addSubgroup H M ≃+ (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H where
-  toFun := (ofDistribMulActionFixedPointsIso M H).hom.hom
-  invFun := (ofDistribMulActionFixedPointsIso M H).inv.hom
-  left_inv := Rep.inv_hom_apply (e := ofDistribMulActionFixedPointsIso M H)
-  right_inv := Rep.hom_inv_apply (e := ofDistribMulActionFixedPointsIso M H)
-  map_add' := map_add _
+    FixedPoints.addSubgroup H M ≃+ (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H :=
+  (Representation.equivOfIso (ofDistribMulActionFixedPointsIso M H)).toLinearEquiv.toAddEquiv
 
 /-- `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying elements. -/
 @[simp]
 theorem fixedPointsAddEquivQuotientToInvariants_val (m : FixedPoints.addSubgroup H M) :
     (fixedPointsAddEquivQuotientToInvariants M H m).val = m.val :=
+  -- `Representation.equivOfIso i` applies as `i.hom.hom` by definition; Mathlib states no
+  -- `apply` lemma for it.
   ofDistribMulActionFixedPointsIso_hom_hom_apply_coe M H m
 
 /-- The inverse of `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying
@@ -99,6 +97,8 @@ elements. -/
 theorem fixedPointsAddEquivQuotientToInvariants_symm_val
     (m : (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H) :
     ((fixedPointsAddEquivQuotientToInvariants M H).symm m).val = m.val :=
+  -- The inverse of `Representation.equivOfIso i` applies as `i.inv.hom` by definition; Mathlib
+  -- states no `symm_apply` lemma for it.
   ofDistribMulActionFixedPointsIso_inv_hom_apply_coe M H m
 
 /-- `fixedPointsAddEquivQuotientToInvariants` intertwines the actions of `G ⧸ H`. -/
@@ -107,16 +107,9 @@ theorem fixedPointsAddEquivQuotientToInvariants_smul (q : G ⧸ H)
     fixedPointsAddEquivQuotientToInvariants M H (q • m) =
       ((Rep.ofDistribMulAction ℤ G M).quotientToInvariants H).ρ q
         (fixedPointsAddEquivQuotientToInvariants M H m) :=
+  -- `Representation.equivOfIso i` applies as `i.hom.hom` by definition, so this is the
+  -- intertwining property of that map.
   Representation.IntertwiningMap.isIntertwining _ _
     (ofDistribMulActionFixedPointsIso M H).hom.hom q m
-
-/-- Mathlib's inclusion `quotientToInvariants_lift` of the invariants into `M` sends
-`fixedPointsAddEquivQuotientToInvariants m` to the underlying element of `m`. -/
-theorem quotientToInvariants_lift_fixedPointsAddEquivQuotientToInvariants
-    (m : FixedPoints.addSubgroup H M) :
-    (Rep.ofDistribMulAction ℤ G M).ρ.quotientToInvariants_lift H
-      (fixedPointsAddEquivQuotientToInvariants M H m) = m.val :=
-  -- `quotientToInvariants_lift` is `Submodule.subtype`.
-  fixedPointsAddEquivQuotientToInvariants_val M H m
 
 end TauCeti
