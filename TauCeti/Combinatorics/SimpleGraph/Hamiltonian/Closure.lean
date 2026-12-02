@@ -19,6 +19,7 @@ until no such pair is left; the result does not depend on the order of the addit
 Bondy–Chvátal lemma `SimpleGraph.isHamiltonian_sup_edge_iff`, no addition changes whether the
 graph is Hamiltonian, so a graph is Hamiltonian if and only if its closure is. The theorems of Ore
 and Dirac follow, because under their degree conditions the closure is the complete graph.
+Adjoining a universal vertex then gives the Hamiltonian path version of Ore’s theorem.
 
 ## Main definitions
 
@@ -39,6 +40,7 @@ and Dirac follow, because under their degree conditions the closure is the compl
 * `SimpleGraph.isHamiltonian_of_degreeClosure_eq_top`: a graph on at least three vertices whose
   closure is complete is Hamiltonian.
 * `SimpleGraph.isHamiltonian_of_ore`: Ore's theorem.
+* `SimpleGraph.exists_isHamiltonian_walk_of_ore`: Ore’s degree condition for a Hamiltonian path.
 * `SimpleGraph.isHamiltonian_of_dirac`: Dirac's theorem.
 
 ## References
@@ -237,5 +239,45 @@ theorem isHamiltonian_of_dirac (hn : 3 ≤ Fintype.card V)
   isHamiltonian_of_ore hn fun u v _ _ ↦ by have := h u; have := h v; omega
 
 end Hamiltonian
+
+/-- **Ore’s condition for a Hamiltonian path.** A nonempty graph on `n` vertices in which
+every distinct nonadjacent pair has degree sum at least `n - 1` has a Hamiltonian path.
+The universal-vertex reduction is as in Diestel, *Graph Theory*, Corollary 10.2.2. -/
+theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
+    [DecidableEq V] [DecidableRel G.Adj]
+    (h : ∀ u v, u ≠ v → ¬G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v + 1) :
+    ∃ (a b : V) (p : G.Walk a b), p.IsHamiltonian := by
+  classical
+  by_cases hn : Fintype.card V ≤ 1
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp hn
+    exact ⟨v, v, .nil, Walk.IsHamiltonian.of_subsingleton⟩
+  let H := G.map (Function.Embedding.inl : V ↪ V ⊕ Unit) ⊔ completeBipartiteGraph V Unit
+  let : DecidableRel H.Adj := Classical.decRel _
+  have hadj (u v : V) : H.Adj (.inl u) (.inl v) ↔ G.Adj u v := by
+    simp [H, completeBipartiteGraph_adj]
+  have hdeg (v : V) : H.degree (.inl v) = G.degree v + 1 := by
+    have hneighbors : H.neighborFinset (.inl v) =
+        insert (.inr ()) ((G.neighborFinset v).map Function.Embedding.inl) := by
+      ext (w | ⟨⟩)
+      · simp [hadj, Finset.mem_map]
+      · simp [H, completeBipartiteGraph_adj]
+    simp [← card_neighborFinset_eq_degree, hneighbors, Finset.mem_map]
+  have hH : H.IsHamiltonian := by
+    refine isHamiltonian_of_ore (by simp; omega) ?_
+    rintro (u | ⟨⟩) (v | ⟨⟩) huv hna
+    · have hsum : Fintype.card V ≤ G.degree u + G.degree v + 1 :=
+        h u v (fun he ↦ huv (congrArg Sum.inl he)) (hna ∘ (hadj u v).2)
+      simp only [Fintype.card_sum, Fintype.card_unit, hdeg]
+      omega
+    all_goals simp [H, completeBipartiteGraph_adj] at huv hna
+  obtain ⟨p, hp⟩ := hH.exists_isHamiltonianCycle (Sum.inr ())
+  obtain ⟨a, b, q, hq⟩ := hp.exists_isHamiltonian_walk_induce_ne
+  have hrange (w : V ⊕ Unit) : w ∈ Set.range (Sum.inl : V → V ⊕ Unit) ↔ w ≠ .inr () := by
+    rcases w with v | ⟨⟩ <;> simp
+  let e : G ≃g H.induce {w | w ≠ .inr ()} :=
+    ⟨(Equiv.ofInjective Sum.inl Sum.inl_injective).trans (Equiv.subtypeEquivRight hrange),
+      fun {u v} ↦ hadj u v⟩
+  exact ⟨e.symm a, e.symm b, q.map e.symm.toHom, hq.map e.symm.bijective⟩
 
 end SimpleGraph
