@@ -60,7 +60,7 @@ The measures are raw `MeasureTheory.Measure`s, as for `TauCeti.wassersteinEDist`
 no coupling, such as finite measures of different total mass, are at distance `∞`. The metric
 couplings take values in `[0, ∞]`. For `p ≠ 0` on ordinary pseudometric spaces this gives the same
 distance as finite-valued metric couplings: a metric coupling with a finite value is finite
-everywhere (`TauCeti.IsMetricCoupling.ne_top`), and the identically infinite one has infinite
+everywhere (`TauCeti.IsMetricCoupling.ne_top_iff`), and the identically infinite one has infinite
 cost against every nonzero plan. At `p = 0` that constant coupling has zero cost against every
 plan, so the distance is zero whenever the measures admit a coupling.
 
