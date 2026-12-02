@@ -14,6 +14,8 @@ public import Mathlib.CategoryTheory.ObjectProperty.Retract
 /-!
 # Properties of objects stable under retracts
 
+An ambient retract between objects satisfying a property lifts to its full subcategory.
+
 If idempotents split in a category `C` and an object property `P` is stable under retracts, then
 idempotents split in the full subcategory of `P`: an idempotent of a `P`-object splits in `C`
 through a retract of that object, which again satisfies `P`. This is how a full subcategory of an
@@ -41,6 +43,15 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
+/-- Lift a retract of the underlying object of a full subcategory when the retract satisfies the
+defining property. -/
+@[expose, simps! i_hom r_hom]
+def liftRetract {C : Type*} [Category* C] (P : ObjectProperty C) {X : P.FullSubcategory} {Y : C}
+    (r : Retract Y X.obj) (hY : P Y) : Retract (⟨Y, hY⟩ : P.FullSubcategory) X where
+  i := homMk r.i
+  r := homMk r.r
+  retract := hom_ext _ r.retract
+
 /-- **A full subcategory stable under retracts of an idempotent-complete category is idempotent
 complete**: an idempotent splits in the ambient category through a retract of its object, which
 lies in the subcategory again. -/
@@ -49,8 +60,9 @@ instance isIdempotentComplete_fullSubcategory {C : Type*} [Category* C] [IsIdemp
   idempotents_split X p hp := by
     obtain ⟨Y, i, e, h₁, h₂⟩ := IsIdempotentComplete.idempotents_split X.obj p.hom
       (by rw [← FullSubcategory.comp_hom, hp])
-    exact ⟨⟨Y, P.prop_of_retract ⟨i, e, h₁⟩ X.property⟩, homMk i, homMk e,
-      hom_ext _ h₁, hom_ext _ h₂⟩
+    let r : Retract Y X.obj := ⟨i, e, h₁⟩
+    let s := P.liftRetract r (P.prop_of_retract r X.property)
+    exact ⟨_, s.i, s.r, s.retract, hom_ext _ h₂⟩
 
 /-- A retract of a zero object is a zero object. -/
 instance {C : Type*} [Category* C] : IsStableUnderRetracts (Limits.IsZero (C := C)) where

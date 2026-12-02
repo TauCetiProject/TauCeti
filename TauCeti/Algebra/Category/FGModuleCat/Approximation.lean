@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Minimal
+public import TauCeti.Algebra.Category.FGModuleCat.Minimal
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 
 /-!
@@ -14,12 +13,11 @@ public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 
 An approximation whose approximating module has finite length restricts to a minimal
 approximation on a direct summand, provided the subcategory is closed under retracts.
-The original map factors through this restriction. This applies to finitely generated
-modules over Artin algebras without any additional hypotheses on the subcategory.
+The original map factors through this restriction. Over an Artin algebra every finitely
+generated module has finite length. The subcategory is still assumed closed under retracts.
 
-The Fitting reductions are `ModuleCat.exists_retract_right_minimal` and
-`ModuleCat.exists_retract_left_minimal`. Here the retracts are lifted to `FGModuleCat`
-and the approximation property is preserved through the reduction.
+The Fitting reductions `FGModuleCat.exists_retract_right_minimal` and
+`FGModuleCat.exists_retract_left_minimal` supply the summands.
 
 ## References
 
@@ -31,22 +29,12 @@ public section
 
 namespace FGModuleCat
 
-open CategoryTheory
+open CategoryTheory TauCeti
 
 universe u v
 
-variable {A : Type u} [Ring A]
-
-/-- Lift a retract of the underlying module to finitely generated modules. -/
-private def liftRetract {X : FGModuleCat.{v} A} {Y : ModuleCat.{v} A}
-    (r : Retract Y X.obj) :
-    Retract (⟨Y, (ModuleCat.isFG A).prop_of_retract r X.property⟩ : FGModuleCat.{v} A) X where
-  i := ObjectProperty.homMk r.i
-  r := ObjectProperty.homMk r.r
-  retract := ObjectProperty.hom_ext _ r.retract
-
-variable {P : ObjectProperty (FGModuleCat.{v} A)} [P.IsStableUnderRetracts]
-  {X M : FGModuleCat.{v} A}
+variable {A : Type u} [Ring A] {P : ObjectProperty (FGModuleCat.{v} A)}
+  [P.IsStableUnderRetracts] {X M : FGModuleCat.{v} A}
 
 /-- A right approximation with finite-length source restricts to a minimal right
 approximation on a direct summand. The original approximation factors through the restriction. -/
@@ -55,12 +43,8 @@ theorem exists_isRightApproximation_isRightMinimal {f : X ⟶ M}
     ∃ (Y : FGModuleCat.{v} A) (r : Retract Y X),
       r.r ≫ r.i ≫ f = f ∧ P.IsRightApproximation (r.i ≫ f) ∧
         IsRightMinimal (r.i ≫ f) := by
-  obtain ⟨Y, r, hr, hmin⟩ := ModuleCat.exists_retract_right_minimal f.hom hX
-  let r' := liftRetract r
-  have hr' : r'.r ≫ r'.i ≫ f = f := ObjectProperty.hom_ext _ hr
-  refine ⟨_, r', hr', hf.of_factors (P.prop_of_retract r' hf.1) hr', ?_⟩
-  intro b hb
-  exact (ObjectProperty.isIso_hom_iff b).mp (hmin b.hom (congr($(hb).hom)))
+  obtain ⟨Y, r, hr, hmin⟩ := exists_retract_right_minimal f hX
+  exact ⟨Y, r, hr, hf.of_factors (P.prop_of_retract r hf.prop) hr, hmin⟩
 
 /-- A left approximation with finite-length target corestricts to a minimal left
 approximation on a direct summand. The original approximation factors through the corestriction. -/
@@ -69,12 +53,8 @@ theorem exists_isLeftApproximation_isLeftMinimal {f : M ⟶ X}
     ∃ (Y : FGModuleCat.{v} A) (r : Retract Y X),
       f ≫ r.r ≫ r.i = f ∧ P.IsLeftApproximation (f ≫ r.r) ∧
         IsLeftMinimal (f ≫ r.r) := by
-  obtain ⟨Y, r, hr, hmin⟩ := ModuleCat.exists_retract_left_minimal f.hom hX
-  let r' := liftRetract r
-  have hr' : f ≫ r'.r ≫ r'.i = f := ObjectProperty.hom_ext _ hr
-  refine ⟨_, r', hr', hf.of_factors (P.prop_of_retract r' hf.1)
-    (by simpa only [Category.assoc] using hr'), ?_⟩
-  intro b hb
-  exact (ObjectProperty.isIso_hom_iff b).mp (hmin b.hom (congr($(hb).hom)))
+  obtain ⟨Y, r, hr, hmin⟩ := exists_retract_left_minimal f hX
+  exact ⟨Y, r, hr, hf.of_factors (P.prop_of_retract r hf.prop)
+    (by simpa only [Category.assoc] using hr), hmin⟩
 
 end FGModuleCat
