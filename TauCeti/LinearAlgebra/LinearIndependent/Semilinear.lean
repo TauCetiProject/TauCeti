@@ -28,10 +28,17 @@ form also covers `E`-linear maps `f : V → W` intertwining a surjective `σ`-se
 of `V` with a `σ`-semilinear map `ψ` of `W` (`f ∘ φ = ψ ∘ f`), taking `P g = ψ ∘ g` and
 `Q g = g ∘ φ`: `TauCeti.linearIndependent_of_intertwining`. Hence an `F`-subspace of such
 intertwiners has dimension at most `dim_E V · dim_E W` (`TauCeti.rank_le_of_intertwining`).
+These two results generalize the argument of Lawrence–Venkatesh, Lemma 2.1, from endomorphisms
+commuting with a Frobenius to intertwiners between two semilinear maps.
 
 The proof is the minimal-relation argument of Artin's proof of Dedekind's independence of
 characters (Mathlib's `linearIndependent_monoidHom`), also used by Mathlib for
 `FixedPoints.linearIndependent_smul_of_linearIndependent`.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  Invent. Math. 221 (2020), §2.1, Lemma 2.1.
 -/
 
 public section
@@ -93,10 +100,10 @@ section Descent
 variable {F E V W : Type*} [CommRing F] [Field E] [Algebra F E] [AddCommGroup V] [Module E V]
   [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
 
-/-- **Descent for semilinear intertwiners.** If every element of `E` fixed by `σ` comes from `F`
-and `φ` is surjective, a family of `E`-linear maps `f i : V → W` intertwining `φ` with a
-`σ`-semilinear map `ψ` (`f i ∘ φ = ψ ∘ f i`) that is linearly independent over `F` is linearly
-independent over `E`. -/
+/-- **Descent for semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1). If every
+element of `E` fixed by `σ` comes from `F` and `φ` is surjective, a family of `E`-linear maps
+`f i : V → W` intertwining `φ` with a `σ`-semilinear map `ψ` (`f i ∘ φ = ψ ∘ f i`) that is linearly
+independent over `F` is linearly independent over `E`. -/
 theorem linearIndependent_of_intertwining
     (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
     {ψ : W →ₛₗ[σ] W} {ι : Type*} {f : ι → V →ₗ[E] W} (hf : ∀ i v, f i (φ v) = ψ (f i v))
@@ -118,10 +125,10 @@ theorem linearIndependent_of_intertwining
   exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
     (fun i ↦ funext fun v ↦ (hf i v).symm) hli
 
-
-/-- **Dimension of a space of semilinear intertwiners.** If every element of `E` fixed by `σ`
-comes from `F` and `φ` is surjective, an `F`-subspace `S` of `V →ₗ[E] W` whose members intertwine
-`φ` with a `σ`-semilinear map `ψ` has `dim_F S ≤ dim_E V · dim_E W`, as a bound on the rank. -/
+/-- **Dimension of a space of semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1).
+If every element of `E` fixed by `σ` comes from `F` and `φ` is surjective, an `F`-subspace `S` of
+`V →ₗ[E] W` whose members intertwine `φ` with a `σ`-semilinear map `ψ` has
+`dim_F S ≤ dim_E V · dim_E W`, as a bound on the rank. -/
 theorem rank_le_of_intertwining [FiniteDimensional E V] [FiniteDimensional E W]
     (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
     {ψ : W →ₛₗ[σ] W} {S : Submodule F (V →ₗ[E] W)}
