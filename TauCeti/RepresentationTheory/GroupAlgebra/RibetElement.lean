@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Family
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -37,10 +38,10 @@ element `f` takes at `x ∈ 𝓧` the value `μ₀ * det (ψ x B) * ∏ t, det (
 
 ## Implementation notes
 
-The family `u` is one representation `ρ` of `S[G]` over the ring of functions `Y → L`, whose
-characteristic polynomials have coefficients in `S` by Amitsur's theorem
-(`AlgHom.charpoly_coeff_mem_range_of_span`), since they do on the elements of `G`. Ribet's
-polynomial (`AlgHom.exists_ribet_polynomial`) for `ρ`, with the two-sided ideal
+The family `u` is one representation `ρ` of `S[G]` over the ring of functions `Y → L`, built
+from `TauCeti.familyMatrixRep`, whose characteristic polynomials have coefficients in `S` by
+Amitsur's theorem (`TauCeti.charpoly_coeff_lift_mem`), since they do on the elements of `G`.
+Ribet's polynomial (`AlgHom.exists_ribet_polynomial`) for `ρ`, with the two-sided ideal
 `TauCeti.traceIdeal ρ 𝒥` of the elements whose traces against `S[G]` lie in `𝒥`, gives
 `P ∈ S[X]`, and `f` is the trace of `ρ (ρ₁ P(ρ₀))`.
 
@@ -71,44 +72,29 @@ variable {O L Y G σ N : Type*} [CommRing O] [CommRing L] [Algebra O L] [Monoid 
 /-- The family `u` as one representation of `O[G]` over the ring of functions `Y → L`. -/
 private noncomputable def familyAlgHom (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O) :
     MonoidAlgebra O G →ₐ[O] Matrix σ σ (Y → L) :=
-  (piAlgEquiv O).symm.toAlgHom.comp
-    (AlgHom.pi fun x ↦ (Algebra.ofId O L).mapMatrix.comp (u x))
+  lift O _ G (familyMatrixRep fun x ↦ (u x : MonoidAlgebra O G →* Matrix σ σ O).comp (of O G))
 
 @[simp]
 private theorem familyAlgHom_apply (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) (i j : σ) (x : Y) :
     familyAlgHom (L := L) u r i j x = algebraMap O L (u x r i j) := by
-  simp [familyAlgHom]
-
-private theorem evalRingHom_mapMatrix_familyAlgHom
-    (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O) (x : Y) (r : MonoidAlgebra O G) :
-    (Pi.evalRingHom (fun _ ↦ L) x).mapMatrix (familyAlgHom u r) =
-      (algebraMap O L).mapMatrix (u x r) := by
-  ext i j
-  simp
+  rw [familyAlgHom, lift_familyMatrixRep_apply, ← lift_unique']
 
 private theorem trace_familyAlgHom (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) :
     (familyAlgHom (L := L) u r).trace = fun x ↦ algebraMap O L (u x r).trace := by
-  funext x
-  simp [Matrix.trace]
+  simp only [familyAlgHom, trace_lift_familyMatrixRep, ← lift_unique']
 
 private theorem det_familyAlgHom (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) :
     (familyAlgHom (L := L) u r).det = fun x ↦ algebraMap O L (u x r).det := by
-  funext x
-  have h := RingHom.map_det (Pi.evalRingHom (fun _ : Y ↦ L) x) (familyAlgHom u r)
-  rwa [evalRingHom_mapMatrix_familyAlgHom, ← RingHom.map_det, Pi.evalRingHom_apply] at h
+  simp only [familyAlgHom, det_lift_familyMatrixRep, ← lift_unique']
 
 private theorem charpoly_familyAlgHom_coeff (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) (k : ℕ) :
     (familyAlgHom (L := L) u r).charpoly.coeff k =
       fun x ↦ algebraMap O L ((u x r).charpoly.coeff k) := by
-  funext x
-  have h := congrArg (·.coeff k)
-    (charpoly_map (familyAlgHom u r) (Pi.evalRingHom (fun _ : Y ↦ L) x))
-  rw [← RingHom.mapMatrix_apply, evalRingHom_mapMatrix_familyAlgHom] at h
-  simpa [charpoly_map, Polynomial.coeff_map] using h.symm
+  simp only [familyAlgHom, charpoly_coeff_lift_familyMatrixRep, ← lift_unique']
 
 /-- The family `u` as one representation of `S[G]` over the ring of functions `Y → L`. -/
 private noncomputable def familyLift (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
@@ -131,13 +117,9 @@ private theorem familyLift_charpoly_coeff_mem (u : Y → MonoidAlgebra O G →�
     (hS : ∀ (g : G) (k : ℕ), (fun x ↦ algebraMap O L ((u x (single g 1)).charpoly.coeff k)) ∈ S)
     (a : MonoidAlgebra S G) (k : ℕ) :
     (familyLift u S a).charpoly.coeff k ∈ (algebraMap S (Y → L)).range := by
-  have hspan : Submodule.span S (Set.range (of S G)) = ⊤ :=
-    eq_top_iff.2 fun a _ ↦ a.induction_on (fun g ↦ Submodule.subset_span ⟨g, rfl⟩)
-      (fun _ _ ↦ add_mem) fun c _ h ↦ Submodule.smul_mem _ c h
-  refine AlgHom.charpoly_coeff_mem_range_of_span _ hspan ?_ a k
-  rintro _ ⟨g, rfl⟩ k
-  refine ⟨⟨_, hS g k⟩, ?_⟩
-  simp [familyLift, charpoly_familyAlgHom_coeff]
+  rw [familyLift, RingHom.mem_range, ← Set.mem_range, ← Algebra.mem_bot]
+  refine charpoly_coeff_lift_mem (fun g k ↦ Algebra.mem_bot.2 (Set.mem_range.2 ?_)) a k
+  exact ⟨⟨_, hS g k⟩, by simp [charpoly_familyAlgHom_coeff]⟩
 
 /-- The left ideal spanned by the `w` whose traces `x ↦ tr u x (w g)` lie in `𝒥` maps into the
 trace ideal of `𝒥` along `familyLift u S`. -/
