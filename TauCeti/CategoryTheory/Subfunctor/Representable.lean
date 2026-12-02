@@ -38,16 +38,18 @@ variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}
 
 /-- A subfunctor which is the range of a monomorphism is isomorphic to its source. -/
 noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    F' ≅ G.toFunctor := by
-  subst h
-  exact asIso (toRange p)
+    F' ≅ G.toFunctor :=
+  asIso (toRange p) ≪≫
+    { hom := homOfLe h.le
+      inv := homOfLe h.ge
+      hom_inv_id := by rw [← cancel_mono (range p).ι]; simp [homOfLe_ι]
+      inv_hom_id := by rw [← cancel_mono G.ι]; simp [homOfLe_ι] }
 
 /-- The isomorphism `isoOfRangeEq` is compatible with the inclusion of the subfunctor. -/
 @[reassoc (attr := simp)]
 theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
-  subst h
-  exact toRange_ι p
+  simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
 
 end Range
 
