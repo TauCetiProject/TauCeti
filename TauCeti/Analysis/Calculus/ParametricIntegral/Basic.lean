@@ -11,6 +11,7 @@ public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Compact-parameter integration
@@ -302,11 +303,10 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
   | zero =>
     funext x
     simp_rw [iteratedFDeriv_zero_eq_comp, Function.comp_apply]
-    have hcomm (ν : Measure ℝ) :=
-      (continuousMultilinearCurryFin0 ℝ E F).symm.toContinuousLinearEquiv.integral_comp_comm
-        (μ := ν) (fun s ↦ u s x)
-    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
-    simp only [intervalIntegral, map_sub, ← hcomm]
+    simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+      (ContinuousLinearEquiv.intervalIntegral_comp_comm
+        (continuousMultilinearCurryFin0 ℝ E F).symm.toContinuousLinearEquiv
+        (μ := μ) (a := a) (b := b) (fun s ↦ u s x)).symm
   | succ k ih =>
     funext x
     have hu' : ∀ᵐ s ∂μ.restrict (Ι a b), ContDiff ℝ (k + 1) (u s) :=
