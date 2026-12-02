@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.KFlat
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 
 /-!
 # Unbounded affine K-flat resolution checks
@@ -58,27 +59,28 @@ example (f : K ⟶ L) :
 -- Arbitrarily large bases in each degree; no upper or lower support bound.
 example (I : ℤ → Type u) : IsKFlat (((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
     (graded (.up ℤ) fun n ↦ (ModuleCat.free R).obj (I n))) := by
-  have : AB4OfSize.{0} (Spec R).Modules := AB4OfSize_shrink.{0, u} _
+  have := hasExactColimitsOfShape_discrete_of_nat (Spec R).Modules ℤ
   exact (tilde.functor R).isKFlat_map_graded _
 
 end FreeResolution
 
--- A copy of ℤ in every degree becomes a copy of the structure sheaf in every degree.
+-- A copy of `ℤ` in every degree becomes a copy of the structure sheaf in every degree.
 -- Supplying Mathlib's instance explicitly avoids inference through the concrete bundled ring.
 example :
     let R : CommRingCat.{0} := .of ℤ
     letI := AlgebraicGeometry.instAdditiveModuleCatCarrierModulesSpecFunctor (R := R)
     IsKFlat (((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
       (graded (.up ℤ) fun _ ↦ ModuleCat.of R R)) := by
+  -- the same holds over every ring, where instances are found without help
+  suffices h : ∀ R : CommRingCat.{0}, IsKFlat (((tilde.functor R).mapHomologicalComplex
+      (.up ℤ)).obj (graded (.up ℤ) fun _ ↦ ModuleCat.of R R)) from h _
   intro R
-  let := AlgebraicGeometry.instAdditiveModuleCatCarrierModulesSpecFunctor (R := R)
-  let := tildeMonoidal (R := R)
+  -- `R` is the free module on one generator, so its associated sheaf is flat
+  let e : (ModuleCat.free R).obj PUnit ≅ ModuleCat.of R R :=
+    (Finsupp.uniqueLinearEquiv R R PUnit.unit).toModuleIso
   have : PreservesFiniteLimits (tensorLeft
-      (C := (Spec R).Modules) ((tilde.functor R).obj (ModuleCat.of R R))) := by
-    have : PreservesFiniteLimits (tensorLeft (𝟙_ (Spec R).Modules)) :=
-      preservesFiniteLimits_of_natIso (leftUnitorNatIso _).symm
-    exact preservesFiniteLimits_of_natIso
-      ((curriedTensor (Spec R).Modules).mapIso
-        (Functor.Monoidal.εIso (tilde.functor R)))
-  have : AB4OfSize.{0} (Spec R).Modules := AB4OfSize_shrink.{0, 0} _
+      (C := (Spec R).Modules) ((tilde.functor R).obj (ModuleCat.of R R))) :=
+    preservesFiniteLimits_of_natIso
+      ((curriedTensor (Spec R).Modules).mapIso ((tilde.functor R).mapIso e))
+  have := hasExactColimitsOfShape_discrete_of_nat (Spec R).Modules ℤ
   exact (tilde.functor R).isKFlat_map_graded _

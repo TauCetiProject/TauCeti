@@ -324,11 +324,12 @@ theorem isKFlat_of_d_eq_zero (K : CochainComplex C ℤ) (hK : ∀ i j, K.d i j =
   exact isKFlat_of_isColimit (G := Discrete.functor fun n ↦ (single C (.up ℤ) n).obj (K.X n))
     (HomologicalComplex.isColimitCofanSingleOfDEqZero K hK)
 
-/-- An additive functor maps a zero-differential complex to a K-flat complex when its terms
-have flat images, provided countable coproducts in the target are exact and commute with
+/-- A functor preserving zero morphisms maps a zero-differential complex to a K-flat complex when
+its terms have flat images, provided countable coproducts in the target are exact and commute with
 tensoring on the right. -/
 theorem _root_.CategoryTheory.Functor.isKFlat_map_graded
-    {B : Type*} [Category* B] [Preadditive B] (F : B ⥤ C) [F.Additive] (A : ℤ → B)
+    {B : Type*} [Category* B] [HasZeroMorphisms B] (F : B ⥤ C) [F.PreservesZeroMorphisms]
+    (A : ℤ → B)
     [∀ n, PreservesFiniteLimits (tensorLeft (F.obj (A n)))]
     [∀ n, PreservesFiniteColimits (tensorLeft (F.obj (A n)))] :
     IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (HomologicalComplex.graded (.up ℤ) A)) := by

@@ -48,8 +48,8 @@ abbrev graded (E : ι → C) : HomologicalComplex C c where
   d _ _ := 0
 
 variable {c} in
-/-- A zero-preserving functor maps a complex with zero differentials degreewise. -/
-@[simp]
+/-- A zero-preserving functor maps a complex with zero differentials degreewise. This is an
+equality of complexes whose differentials agree only propositionally, so it is not a simp lemma. -/
 lemma _root_.CategoryTheory.Functor.mapHomologicalComplex_obj_graded
     {D : Type*} [Category* D] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (E : ι → C) :

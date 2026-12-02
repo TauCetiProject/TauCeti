@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Free
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-public import TauCeti.Algebra.Category.ModuleCat.AB
-public import Mathlib.Algebra.Category.ModuleCat.LeftResolution
-import Mathlib.Algebra.Category.ModuleCat.Projective
+import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.RingTheory.Flat.CategoryTheory
 
 /-!
@@ -23,10 +21,6 @@ product of unbounded complexes of modules. This is the case of
 `CochainComplex.exists_quasiIso_isKFlat` in which every module is covered by the free module
 on its elements.
 
-The native functorial cellular resolution with the free-forgetful counit is K-flat as well
-(`CochainComplex.isKFlat_kFlatResolutionFunctor_obj`), so its natural augmentation can be
-used without making nonfunctorial choices of covers.
-
 ## References
 
 * The Stacks Project, More on Algebra, Section 15.60, K-flat complexes.
@@ -36,9 +30,9 @@ public section
 
 open CategoryTheory Limits
 
-universe u
-
 namespace CochainComplex
+
+universe u
 
 variable {R : Type u} [CommRing R]
 

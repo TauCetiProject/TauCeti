@@ -152,7 +152,7 @@ namespace SheafOfModules
 instance _root_.TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_free (I : Type u) :
     PreservesFiniteLimits (tensorLeft (free (R := ringCatSheaf R) I)) := by
   have : PreservesFiniteLimits (tensorLeft (𝟙_ (SheafOfModules.{u} (ringCatSheaf R)))) :=
-    preservesFiniteLimits_of_natIso (leftUnitorNatIso _).symm
+    inferInstanceAs (PreservesFiniteLimits (tensorUnitLeft _))
   exact (isColimitFreeCofan I).preservesFiniteLimits_tensorLeft fun _ ↦
     (inferInstance : PreservesFiniteLimits (tensorLeft (𝟙_ _)))
 
