@@ -28,7 +28,7 @@ arithmetic Frobenius going to the canonical generator (`TauCeti.FiniteField.galo
   (`etaleFundamentalGroupFiniteFieldEquivZHat_toAut`), and its inverse is
   the lift of Frobenius (`etaleFundamentalGroupFiniteFieldEquivZHat_symm_apply`).
 
-* `TauCeti.FiniteEtaleScheme.trace_frobenius_eq_card_fixedPoints`: the trace of geometric
+* `TauCeti.FiniteEtaleScheme.trace_inv_frobenius_pow_eq_card_fixedPoints`: the trace of geometric
   Frobenius to the power `r` on the permutation module of the geometric points of a finite étale
   `k`-scheme equals the fixed-point count. For positive `r`, these are the points defined over
   the degree-`r` extension of `k`. This is the degree-zero finite étale case of the
@@ -91,7 +91,7 @@ variable {k Ω}
 /-- For a finite étale scheme over a finite field, the trace of a power of geometric Frobenius on
 its permutation module of geometric points equals its fixed-point count in the coefficient
 semiring. Geometric Frobenius is the inverse of `FiniteField.frobeniusAlgEquivOfAlgebraic`. -/
-theorem trace_frobenius_eq_card_fixedPoints (X : FiniteEtaleScheme (Spec (.of k)))
+theorem trace_inv_frobenius_pow_eq_card_fixedPoints (X : FiniteEtaleScheme (Spec (.of k)))
     (R : Type*) [CommSemiring R] (r : ℕ) :
     LinearMap.trace R _
       (Representation.ofMulAction R Gal(Ω/k) ((fiber (Spec.algebraMap k Ω)).obj X)
