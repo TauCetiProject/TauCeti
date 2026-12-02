@@ -253,10 +253,8 @@ skew-Hermitian matrices. It is a coadjoint-equivariant moment map of the action
 (`TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupMomentMap`). -/
 def unitaryGroupMomentMap (x : ComplexProjectiveSpace n) :
     Dual ℝ (GroupLieAlgebra (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
-      (unitaryGroup (Fin (n + 1)) ℂ)) where
-  toFun ξ := unitaryMomentMap n x (unitaryLieAlgebraEquiv (Fin (n + 1)) ξ)
-  map_add' ξ η := by rw [map_add, map_add]
-  map_smul' c ξ := by rw [map_smul, map_smul, RingHom.id_apply]
+      (unitaryGroup (Fin (n + 1)) ℂ)) :=
+  (unitaryMomentMap n x).comp (LinearMap.ofClass (unitaryLieAlgebraEquiv (Fin (n + 1))))
 
 /-- The moment map of the Lie group `U(n + 1)` pairs `ξ` with `L` as the projector moment map pairs
 the skew-Hermitian matrix of `ξ` with `L`. -/
@@ -326,7 +324,8 @@ theorem exists_diffeomorph_mpullback_eq_coadjointOrbitForm :
   ⟨isEquivariantMomentMap_unitaryGroupMomentMap.coadjointOrbitDiffeomorph
       unitaryGroupMomentMap_injective (basePoint n) (orbitTangent_fundamental_unitaryGroup _),
     isEquivariantMomentMap_unitaryGroupMomentMap.coadjointOrbitDiffeomorph_mk _ _ _,
-    isEquivariantMomentMap_unitaryGroupMomentMap.mpullback_coadjointOrbitDiffeomorph _ _ _,
+    SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm
+      isEquivariantMomentMap_unitaryGroupMomentMap _ _ _,
     isEquivariantMomentMap_unitaryGroupMomentMap.apply_coadjointOrbitDiffeomorph _ _ _⟩
 
 end LieGroup

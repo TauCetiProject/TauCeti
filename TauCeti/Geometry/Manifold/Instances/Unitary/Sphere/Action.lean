@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-!
 # Smoothness of the actions of the unitary groups on the sphere
@@ -48,14 +49,6 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
-/-- Matrix-vector multiplication `(x, A) ↦ A x`, as a continuous bilinear map. -/
-private noncomputable def mulVecCLM :
-    EuclideanSpace 𝕜 ι →L[ℝ] Matrix ι ι 𝕜 →L[ℝ] EuclideanSpace 𝕜 ι :=
-  LinearMap.toContinuousLinearMap
-    { toFun v := (applyEuclideanCLM (κ := ι) (WithLp.ofLp v)).restrictScalars ℝ
-      map_add' v w := by ext A : 1; simp [mulVec_add]
-      map_smul' c v := by ext A : 1; simp [mulVec_smul] }
-
 /-- **The unitary group acts smoothly on the unit sphere.** The action
 `(A, x) ↦ A • x` of `unitaryGroup ι 𝕜` on the unit sphere of `EuclideanSpace 𝕜 ι` is smooth: read in
 `EuclideanSpace 𝕜 ι`, it is the bilinear map `(A, x) ↦ A x` composed with the inclusions of the
@@ -64,16 +57,25 @@ instance instContMDiffSMulUnitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpac
     ContMDiffSMul (Unitary.model (Matrix ι ι 𝕜)) (𝓡 m) ∞ (unitaryGroup ι 𝕜)
       (sphere (0 : EuclideanSpace 𝕜 ι) 1) where
   contMDiff_smul := by
-    have hB : ContDiff ℝ ∞ fun p : EuclideanSpace 𝕜 ι × Matrix ι ι 𝕜 ↦ mulVecCLM p.1 p.2 :=
-      (mulVecCLM (ι := ι) (𝕜 := 𝕜)).isBoundedBilinearMap.contDiff (n := ∞)
-    have h := hB.comp_contMDiff (((contMDiff_coe_sphere (n := m)).comp contMDiff_snd).prodMk_space
-      (Unitary.contMDiff_val.comp contMDiff_fst))
+    -- Read in `EuclideanSpace 𝕜 ι`, the action is the real bilinear map `(A, v) ↦ A *ᵥ v`.
+    have hB : ContDiff ℝ ∞ fun p : Matrix ι ι 𝕜 × (ι → 𝕜) ↦ p.1 *ᵥ p.2 :=
+      (mulVecBilin ℝ ℝ : Matrix ι ι 𝕜 →ₗ[ℝ] (ι → 𝕜) →ₗ[ℝ] (ι → 𝕜))
+        |>.toContinuousBilinearMap.isBoundedBilinearMap.contDiff
+    have hto : ContDiff ℝ ∞ (WithLp.toLp 2 : (ι → 𝕜) → EuclideanSpace 𝕜 ι) :=
+      (((EuclideanSpace.equiv ι 𝕜).symm : (ι → 𝕜) →L[𝕜] EuclideanSpace 𝕜 ι).restrictScalars
+        ℝ).contDiff
+    have hof : ContDiff ℝ ∞ (WithLp.ofLp : EuclideanSpace 𝕜 ι → ι → 𝕜) :=
+      ((EuclideanSpace.equiv ι 𝕜 : EuclideanSpace 𝕜 ι →L[𝕜] ι → 𝕜).restrictScalars ℝ).contDiff
+    have h : ContMDiff ((Unitary.model (Matrix ι ι 𝕜)).prod (𝓡 m)) 𝓘(ℝ, EuclideanSpace 𝕜 ι) ∞
+        fun p : unitaryGroup ι 𝕜 × sphere (0 : EuclideanSpace 𝕜 ι) 1 ↦
+          WithLp.toLp 2 ((p.1 : Matrix ι ι 𝕜) *ᵥ WithLp.ofLp (p.2 : EuclideanSpace 𝕜 ι)) :=
+      (hto.comp hB).comp_contMDiff ((Unitary.contMDiff_val.comp contMDiff_fst).prodMk_space
+        (hof.comp_contMDiff ((contMDiff_coe_sphere (n := m)).comp contMDiff_snd)))
     have hcoe (p : unitaryGroup ι 𝕜 × sphere (0 : EuclideanSpace 𝕜 ι) 1) :
-        mulVecCLM (p.2 : EuclideanSpace 𝕜 ι) (p.1 : Matrix ι ι 𝕜) =
+        WithLp.toLp 2 ((p.1 : Matrix ι ι 𝕜) *ᵥ WithLp.ofLp (p.2 : EuclideanSpace 𝕜 ι)) =
           ((p.1 • p.2 : sphere (0 : EuclideanSpace 𝕜 ι) 1) : EuclideanSpace 𝕜 ι) := by
-      simp [mulVecCLM]
+      simp
     refine (h.codRestrict_sphere fun p ↦ ?_).congr fun p ↦ Subtype.ext (hcoe p).symm
-    simp only [Function.comp_apply]
     exact hcoe p ▸ (p.1 • p.2).property
 
 end UnitaryGroup
