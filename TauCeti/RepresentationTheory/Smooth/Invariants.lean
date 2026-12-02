@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Abelian
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Invariants of smooth representations under subgroups
@@ -32,6 +34,9 @@ use no topology, so they live with the other generic results on invariants in
 
 ## Main definitions
 
+* `TauCeti.Representation.invariantsConjLinearEquiv ρ U g` restricts `ρ g` to a linear
+  equivalence from `V^U` to `V^{gUg⁻¹}`, using `Representation.map_invariants_comp_subtype`.
+  The action on vectors is given by `TauCeti.Representation.invariantsConjLinearEquiv_apply`.
 * `TauCeti.SmoothRep.invariantsFunctor U`: the functor `V ↦ V^U` on smooth representations,
   with `TauCeti.SmoothRep.invariantsFunctor_obj` and
   `TauCeti.SmoothRep.coe_invariantsFunctor_map_hom_apply` describing its objects and maps.
@@ -54,6 +59,50 @@ open CategoryTheory Limits
 universe w u v
 
 namespace TauCeti
+
+namespace Representation
+
+open _root_.Representation (invariants)
+
+variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
+
+/-- The linear map underlying the action of `g` in a representation is `ρ g`. -/
+theorem toLinearEquiv_asGroupHom (ρ : _root_.Representation A G V) (g : G) :
+    (LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom g) : V →ₗ[A] V) = ρ g := by
+  ext v
+  exact (congrFun (LinearMap.GeneralLinearGroup.coe_toLinearEquiv (ρ.asGroupHom g)) v).trans
+    (congrArg (fun f : V →ₗ[A] V ↦ f v) (ρ.asGroupHom_apply g))
+
+/-- The action of `g` on a representation `ρ` identifies the `U`-invariants with the
+`gUg⁻¹`-invariants, with inverse induced by the action of `g⁻¹`. -/
+noncomputable def invariantsConjLinearEquiv (ρ : _root_.Representation A G V) (U : Subgroup G)
+    (g : G) :
+    invariants (ρ.comp U.subtype) ≃ₗ[A] invariants (ρ.comp (U.map (MulAut.conj g)).subtype) :=
+  let e : V ≃ₗ[A] V := LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom g)
+  have he : (e : V →ₗ[A] V) = ρ g := toLinearEquiv_asGroupHom ρ g
+  e.ofSubmodules _ _ (he.symm ▸ ρ.map_invariants_comp_subtype g U)
+
+/-- On underlying vectors, `invariantsConjLinearEquiv` acts by `ρ g`. -/
+@[simp]
+theorem invariantsConjLinearEquiv_apply (ρ : _root_.Representation A G V) {U : Subgroup G}
+    (g : G) (x : invariants (ρ.comp U.subtype)) :
+    (invariantsConjLinearEquiv ρ U g x : V) = ρ g x := by
+  calc
+    (invariantsConjLinearEquiv ρ U g x : V) =
+        LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom g) x :=
+      LinearEquiv.ofSubmodules_apply _ _ x
+    _ = ρ g x := DFunLike.congr_fun (toLinearEquiv_asGroupHom ρ g) x.val
+
+/-- On underlying vectors, the inverse of `invariantsConjLinearEquiv` acts by `ρ g⁻¹`. -/
+@[simp]
+theorem invariantsConjLinearEquiv_symm_apply (ρ : _root_.Representation A G V) {U : Subgroup G}
+    (g : G) (y : invariants (ρ.comp (U.map (MulAut.conj g)).subtype)) :
+    ((invariantsConjLinearEquiv ρ U g).symm y : V) = ρ g⁻¹ y := by
+  symm
+  apply ρ.inv_apply_eq_iff.mpr
+  rw [← invariantsConjLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+end Representation
 
 namespace SmoothRep
 
