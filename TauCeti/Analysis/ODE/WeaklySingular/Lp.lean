@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.BilinearFixedPoint
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.IntervalIndicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 
@@ -46,7 +47,8 @@ gradient, with three estimates for `t > 0`:
 * `‖D (S t (B x y))‖ ≤ C t ^ (-(1 - 1 / q)) ‖D x‖ ‖D y‖`.
 
 A solution then exists as soon as `4 C K ‖D U‖_q < 1`, where `K = TauCeti.duhamelConst q`
-(`ContinuousLinearMap.exists_add_apply_apply_eq_of_seminorm`). Since the norm of `D U` in
+(`TauCeti.exists_memLp_eq_add_integral_clm_apply_bilin`, which applies the fixed-point lemma
+`ContinuousLinearMap.exists_add_apply_apply_eq_of_seminorm`). Since the norm of `D U` in
 `L^q(0, T')` tends to `0` as `T' → 0`, a solution exists on a short interval for every `U`. For
 `D = id` the three estimates coincide, and smallness is measured in the norm of `X`.
 
@@ -222,10 +224,9 @@ theorem ae_eq_zero_of_enorm_le_setLIntegral_rpow_mul {V W : Type*} [NormedAddCom
     rw [← div_eq_mul_inv, div_le_div_iff₀ (by positivity) two_pos, one_mul, mul_comm]
     gcongr
     exact le_self_add
-  obtain ⟨δ₀, hδ₀, hsmall⟩ := hg.eLpNorm_indicator_le
-    (by exact_mod_cast (one_lt_two.trans hq).le) ENNReal.coe_ne_top (ENNReal.coe_pos.2 hε)
-  obtain ⟨δ, hδ, hδδ₀⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hδ₀
-  have hδ' : (0 : ℝ) < δ := NNReal.coe_pos.2 (ENNReal.coe_pos.1 hδ)
+  obtain ⟨δ, hδ', hsmall⟩ := hg.exists_pos_eLpNorm_indicator_le_of_subset_Icc
+    Measure.restrict_le_self (by exact_mod_cast (one_lt_two.trans hq).le) ENNReal.coe_ne_top
+    (ENNReal.coe_pos.2 hε)
   -- The set on which `w = 0` grows in steps of length `δ`.
   have hstep (n : ℕ) : ∀ᵐ t ∂volume.restrict (Ioo 0 (min T (n * δ))), w t = 0 := by
     induction n with
@@ -237,11 +238,8 @@ theorem ae_eq_zero_of_enorm_le_setLIntegral_rpow_mul {V W : Type*} [NormedAddCom
         Measure.restrict_mono hsub le_rfl
       refine ae_eq_zero_of_ae_eq_zero_of_eLpNorm_indicator_le hq hKε (hw.mono_measure hμ)
         (hg.mono_measure hμ).aestronglyMeasurable ((eLpNorm_mono_measure _ hμ).trans
-          (hsmall _ measurableSet_Ico.nullMeasurableSet ?_))
+          (hsmall measurableSet_Ico Ico_subset_Icc_self ?_))
         (ae_restrict_of_ae_restrict_of_subset hsub h) ih
-      refine (Measure.restrict_le_self _).trans (le_trans ?_ hδδ₀.le)
-      rw [Real.volume_Ico, ← ENNReal.ofReal_coe_nnreal]
-      refine ENNReal.ofReal_le_ofReal ?_
       rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul, sub_le_iff_le_add', ← min_add_add_right]
       exact min_le_min_right _ (le_add_of_nonneg_right hδ'.le)
   obtain ⟨n, hn⟩ := exists_nat_ge (T / δ)
@@ -310,6 +308,32 @@ theorem integral_clm_apply_bilin_congr_ae {u' v' : ℝ → X}
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hu,
     ae_restrict_of_ae_restrict_of_subset hsub hv] with s hus hvs
   rw [hus, hvs]
+
+/-- The bilinear Duhamel integral inherits linear relations between its integrands: if
+`B (u s) (v s) = a • B (u₁ s) (v₁ s) + b • B (u₂ s) (v₂ s)` for almost every `s ∈ (0, T)`, and the
+integrals of the two terms on the right converge, then the same relation holds between the
+integrals at almost every `t ∈ (0, T)`. -/
+private theorem ae_integral_clm_apply_bilin_eq_smul_add_smul {u₁ v₁ u₂ v₂ : ℝ → X} (a b : ℝ)
+    (h : ∀ᵐ s ∂volume.restrict (Ioo 0 T),
+      B (u s) (v s) = a • B (u₁ s) (v₁ s) + b • B (u₂ s) (v₂ s))
+    (h₁ : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      IntervalIntegrable (fun s ↦ S (t - s) (B (u₁ s) (v₁ s))) volume 0 t)
+    (h₂ : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      IntervalIntegrable (fun s ↦ S (t - s) (B (u₂ s) (v₂ s))) volume 0 t) :
+    ∀ᵐ t ∂volume.restrict (Ioo 0 T), ∫ s in 0..t, S (t - s) (B (u s) (v s)) =
+      a • (∫ s in 0..t, S (t - s) (B (u₁ s) (v₁ s))) +
+        b • ∫ s in 0..t, S (t - s) (B (u₂ s) (v₂ s)) := by
+  filter_upwards [h₁, h₂, ae_restrict_mem measurableSet_Ioo] with t ht₁ ht₂ ht
+  have ha : IntervalIntegrable (fun s ↦ a • S (t - s) (B (u₁ s) (v₁ s))) volume 0 t := ht₁.smul a
+  have hb : IntervalIntegrable (fun s ↦ b • S (t - s) (B (u₂ s) (v₂ s))) volume 0 t := ht₂.smul b
+  rw [← intervalIntegral.integral_smul, ← intervalIntegral.integral_smul,
+    ← intervalIntegral.integral_add ha hb, intervalIntegral.integral_of_le ht.1.le,
+    intervalIntegral.integral_of_le ht.1.le, integral_Ioc_eq_integral_Ioo,
+    integral_Ioc_eq_integral_Ioo]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right ht.2.le) h]
+    with s hs
+  rw [hs, map_add, map_smul, map_smul]
 
 /-- A singular bound for a function on `(0, t)`, integrated. -/
 private theorem setLIntegral_enorm_le_of_norm_le {V₁ V₂ W : Type*} [NormedAddCommGroup V₁]
@@ -493,37 +517,36 @@ private theorem exists_duhamel_bilin_Lp (T : ℝ) [Fact (1 ≤ (q : ℝ≥0∞))
   have hmem (w z : Lp X q μ) := memLp_integral_clm_apply_bilin hq hS hl (Lp.memLp w) (Lp.memLp z)
   have hint (w z : Lp X q μ) := ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS hl
     (Lp.memLp w) (Lp.memLp z)
-  have hmemT : ∀ᵐ t ∂μ, t ∈ Ioo 0 T := ae_restrict_mem measurableSet_Ioo
+  -- Linearity in each argument holds for the integrands, hence for the integrals.
+  have hlin {w z w₁ z₁ w₂ z₂ : Lp X q μ} (a b : ℝ)
+      (h : ∀ᵐ s ∂μ, B (w s) (z s) = a • B (w₁ s) (z₁ s) + b • B (w₂ s) (z₂ s)) :
+      (hmem w z).toLp _ = a • (hmem w₁ z₁).toLp _ + b • (hmem w₂ z₂).toLp _ := by
+    rw [← MemLp.toLp_const_smul, ← MemLp.toLp_const_smul, ← MemLp.toLp_add]
+    exact MemLp.toLp_congr _ _
+      ((ae_integral_clm_apply_bilin_eq_smul_add_smul a b h (hint w₁ z₁) (hint w₂ z₂)).mono
+        fun _ ht ↦ ht)
   let Q : Lp X q μ →ₗ[ℝ] Lp X q μ →ₗ[ℝ] Lp X q μ :=
     LinearMap.mk₂ ℝ (fun w z ↦ (hmem w z).toLp _)
       (fun w₁ w₂ z ↦ by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ ?_
-        filter_upwards [hint w₁ z, hint w₂ z, hmemT] with t h₁ h₂ ht
-        rw [integral_clm_apply_bilin_congr_ae (Lp.coeFn_add w₁ w₂) .rfl ht, Pi.add_apply,
-          ← intervalIntegral.integral_add h₁ h₂]
-        simp only [Pi.add_apply, map_add, add_apply])
+        rw [hlin (w := w₁ + w₂) (z := z) (w₁ := w₁) (z₁ := z) (w₂ := w₂) (z₂ := z) 1 1, one_smul,
+          one_smul]
+        filter_upwards [Lp.coeFn_add w₁ w₂] with s hs
+        rw [hs, Pi.add_apply, map_add, add_apply, one_smul, one_smul])
       (fun c w z ↦ by
-        rw [← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ ?_
-        filter_upwards [hmemT] with t ht
-        rw [integral_clm_apply_bilin_congr_ae (Lp.coeFn_smul c w) .rfl ht, Pi.smul_apply,
-          ← intervalIntegral.integral_smul]
-        simp only [Pi.smul_apply, map_smul, smul_apply])
+        rw [hlin (w := c • w) (z := z) (w₁ := w) (z₁ := z) (w₂ := w) (z₂ := z) c 0, zero_smul,
+          add_zero]
+        filter_upwards [Lp.coeFn_smul c w] with s hs
+        rw [hs, Pi.smul_apply, map_smul, smul_apply, zero_smul, add_zero])
       (fun w z₁ z₂ ↦ by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ ?_
-        filter_upwards [hint w z₁, hint w z₂, hmemT] with t h₁ h₂ ht
-        rw [integral_clm_apply_bilin_congr_ae .rfl (Lp.coeFn_add z₁ z₂) ht, Pi.add_apply,
-          ← intervalIntegral.integral_add h₁ h₂]
-        simp only [Pi.add_apply, map_add])
+        rw [hlin (w := w) (z := z₁ + z₂) (w₁ := w) (z₁ := z₁) (w₂ := w) (z₂ := z₂) 1 1, one_smul,
+          one_smul]
+        filter_upwards [Lp.coeFn_add z₁ z₂] with s hs
+        rw [hs, Pi.add_apply, map_add, one_smul, one_smul])
       (fun c w z ↦ by
-        rw [← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ ?_
-        filter_upwards [hmemT] with t ht
-        rw [integral_clm_apply_bilin_congr_ae .rfl (Lp.coeFn_smul c z) ht, Pi.smul_apply,
-          ← intervalIntegral.integral_smul]
-        simp only [Pi.smul_apply, map_smul])
+        rw [hlin (w := w) (z := c • z) (w₁ := w) (z₁ := z) (w₂ := w) (z₂ := z) c 0, zero_smul,
+          add_zero]
+        filter_upwards [Lp.coeFn_smul c z] with s hs
+        rw [hs, Pi.smul_apply, map_smul, zero_smul, add_zero])
   have hQ (w z : Lp X q μ) : Q w z =ᵐ[μ] fun t ↦ ∫ s in 0..t, S (t - s) (B (w s) (z s)) :=
     (hmem w z).coeFn_toLp
   have hBl (w z : Lp X q μ) : ‖Q w z‖ ≤ duhamelConst q * C * ‖D.compLpL q μ w‖ * ‖z‖ := by
@@ -599,17 +622,13 @@ theorem exists_pos_memLp_eq_add_integral_clm_apply_bilin (hT : 0 < T)
     refine ⟨(4 * duhamelConst q * C + 1)⁻¹, by positivity, ?_⟩
     rw [← div_eq_mul_inv, div_lt_one (by positivity)]
     exact lt_add_one _
-  obtain ⟨δ₀, hδ₀, hsmall⟩ := hDU.eLpNorm_indicator_le
-    (by exact_mod_cast (one_lt_two.trans hq).le) ENNReal.coe_ne_top (ENNReal.coe_pos.2 hε)
-  obtain ⟨δ, hδ, hδδ₀⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hδ₀
-  have hT' : min T δ ∈ Ioc 0 T :=
-    ⟨lt_min hT (NNReal.coe_pos.2 (ENNReal.coe_pos.1 hδ)), min_le_left _ _⟩
+  obtain ⟨δ, hδ, hsmall⟩ := hDU.exists_pos_eLpNorm_indicator_le_of_subset_Icc
+    Measure.restrict_le_self (by exact_mod_cast (one_lt_two.trans hq).le) ENNReal.coe_ne_top
+    (ENNReal.coe_pos.2 hε)
+  have hT' : min T δ ∈ Ioc 0 T := ⟨lt_min hT hδ, min_le_left _ _⟩
   have hsub : Ioo 0 (min T δ) ⊆ Ioo 0 T := Ioo_subset_Ioo_right hT'.2
-  have hlen : volume.restrict (Ioo 0 T) (Ioo 0 (min T δ)) ≤ δ₀ := by
-    refine (Measure.restrict_le_self _).trans (le_trans ?_ hδδ₀.le)
-    rw [Real.volume_Ioo, sub_zero, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal (min_le_right _ _)
-  have hle := hsmall _ measurableSet_Ioo.nullMeasurableSet hlen
+  have hle := hsmall measurableSet_Ioo Ioo_subset_Icc_self
+    ((sub_zero (min T δ)).trans_le (min_le_right _ _))
   rw [eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioo.nullMeasurableSet,
     Measure.restrict_restrict measurableSet_Ioo, inter_eq_left.2 hsub] at hle
   obtain ⟨u, hu, -, -, hu'⟩ := exists_memLp_eq_add_integral_clm_apply_bilin hq hS hl hr hD

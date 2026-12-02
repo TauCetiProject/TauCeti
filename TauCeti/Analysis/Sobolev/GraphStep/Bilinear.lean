@@ -30,7 +30,8 @@ product of two vector fields, this puts the quadratic term of the Navier–Stoke
 
 * `ContinuousLinearMap.hasWeakFDerivOn_bilin_prev`: the product rule.
 * `ContinuousLinearMap.holderW1pL`: the product as a continuous bilinear map, represented by the
-  pointwise product (`ContinuousLinearMap.coeFn_prev_holderW1pL`).
+  pointwise product (`ContinuousLinearMap.coeFn_prev_holderW1pL`), with the weak derivative given by
+  the product rule (`ContinuousLinearMap.coeFn_weakFDeriv_holderW1pL`).
 * `ContinuousLinearMap.norm_prev_holderW1pL_le_left`,
   `ContinuousLinearMap.norm_prev_holderW1pL_le_right`,
   `ContinuousLinearMap.norm_weakFDeriv_holderW1pL_le`: the bounds in terms of the components.
@@ -210,6 +211,16 @@ theorem _root_.ContinuousLinearMap.coeFn_prev_holderW1pL :
   filter_upwards [coeFn_bilinPrev (r := r) L hpstar hexp u v] with x hx
   rw [← hx, ContinuousLinearMap.holderW1pL, LinearMap.mkContinuous₂_apply, LinearMap.mk₂_apply,
     prev_bilin, castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+
+/-- **The product rule for the product map.** The weak derivative of `L(u, v)` is represented by
+`x ↦ L(Du(x), v(x)) + L(u(x), Dv(x))`. -/
+theorem _root_.ContinuousLinearMap.coeFn_weakFDeriv_holderW1pL :
+    ⇑(weakFDeriv _ (L.holderW1pL (r := r) hpstar hexp u v)) =ᵐ[volume]
+      fun x ↦ L.precompL E (weakFDeriv _ u x) (prev _ v x) +
+        L.precompR E (prev _ u x) (weakFDeriv _ v x) := by
+  filter_upwards [coeFn_bilinDeriv (r := r) L hpstar hexp u v] with x hx
+  rw [← hx, ContinuousLinearMap.holderW1pL, LinearMap.mkContinuous₂_apply, LinearMap.mk₂_apply,
+    bilin, weakFDeriv_mk, castLpₗᵢ_symm, coeFn_castLpₗᵢ]
 
 /-- The bound `‖L(u, v)‖_r ≤ ‖L‖ C(d, p) ‖u‖_p ‖Dv‖_p`, where `C(d, p) = TauCeti.sobolevConst d p`
 is the constant of the Sobolev inequality. -/

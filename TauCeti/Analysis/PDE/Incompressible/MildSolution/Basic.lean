@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.OffDiagonal
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
+import TauCeti.Analysis.ODE.WeaklySingular.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -37,7 +38,8 @@ solutions with values in `Lʳ`.
 * `TauCeti.isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel`: if `ν > 0` and the exponent of the
   datum is at most `r`, the integral equation is an equation in `Lʳ`.
 * `TauCeti.IsNavierStokesMildSolutionAE`: the same notion with the integral equation imposed at
-  almost every time, for classes such as `L^q(0, T; Lʳ)`.
+  almost every time, for classes such as `L^q(0, T; Lʳ)`. It depends only on the class of `u` for
+  almost everywhere equality on `(0, T)` (`TauCeti.IsNavierStokesMildSolutionAE.congr_ae`).
 
 ## References
 
@@ -240,5 +242,19 @@ theorem IsNavierStokesMildSolutionAE.mono {hp₀ : p₀ ≠ ∞} {ν T T' : ℝ}
     (hu : IsNavierStokesMildSolutionAE p hp₀ ν T u₀ u) (hT : T' ≤ T) :
     IsNavierStokesMildSolutionAE p hp₀ ν T' u₀ u :=
   ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right hT) hu
+
+/-- Mild solutions at almost every time are invariant under modification of `u` on a null set of
+times in `(0, T)`. -/
+theorem IsNavierStokesMildSolutionAE.congr_ae {hp₀ : p₀ ≠ ∞} {ν T : ℝ}
+    {u₀ : Lp E p₀ (volume : Measure E)} {u v : ℝ → Lp E r (volume : Measure E)}
+    (hu : IsNavierStokesMildSolutionAE p hp₀ ν T u₀ u)
+    (huv : u =ᵐ[volume.restrict (Ioo 0 T)] v) :
+    IsNavierStokesMildSolutionAE p hp₀ ν T u₀ v := by
+  filter_upwards [hu, huv, ae_restrict_mem measurableSet_Ioo] with t ht hut htT
+  have h := integral_clm_apply_bilin_congr_ae
+    (S := fun τ ↦ oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * τ))
+    (B := tensorLpL p) huv huv htT
+  rw [← hut, oseenDuhamel_def]
+  rwa [oseenDuhamel_def, h] at ht
 
 end TauCeti

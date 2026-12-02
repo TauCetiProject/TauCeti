@@ -39,7 +39,9 @@ The derivative is computed classically for smooth compactly supported `u`. Such 
 * `ContinuousLinearMap.norm_prev_convolutionW1pL_le`,
   `ContinuousLinearMap.norm_weakFDeriv_convolutionW1pL_le`: Young's inequality for both.
 * `MeasureTheory.MemLp.convolutionW1pL`: the operator given by a fixed operator-valued kernel in
-  `Lʳ`. It depends continuously on the kernel
+  `Lʳ`, represented by the pointwise convolutions of the field and of its weak derivative
+  (`MeasureTheory.MemLp.coeFn_prev_convolutionW1pL`,
+  `MeasureTheory.MemLp.coeFn_weakFDeriv_convolutionW1pL`). It depends continuously on the kernel
   (`MeasureTheory.MemLp.norm_convolutionW1pL_apply_sub_le`).
 -/
 
@@ -79,6 +81,9 @@ private def convJetL :
         |>.toContinuousLinearMap.comp <| ((L.precompR E).convolutionLpL μ h k).comp <|
           (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ)).toContinuousLinearEquiv
             |>.toContinuousLinearMap.comp (weakFDerivL _)
+
+/-! The two components of `convJetL` are `convPrev` and `convDeriv` by definition: the
+projections of `WithLp.prodContinuousLinearEquiv` undo the pairing `ContinuousLinearMap.prod`. -/
 
 omit [CompleteSpace W] in
 private theorem fst_convJetL : WithLp.fst (convJetL L h k u) =
@@ -263,6 +268,14 @@ theorem coeFn_prev_convolutionW1pL : ⇑(prev _ (hk.convolutionW1pL hr hp h u)) 
   have : Fact (1 ≤ r) := ⟨hr⟩
   rw [← convolution_congr _ hk.coeFn_toLp .rfl]
   exact ContinuousLinearMap.coeFn_prev_convolutionW1pL (K := V →L[ℝ] W) _ hp h _ u
+
+/-- The weak derivative of a convolution with an operator-valued kernel is the convolution with the
+weak derivative, `x ↦ ∫ t, k t ∘L Du (x - t) ∂μ`. -/
+theorem coeFn_weakFDeriv_convolutionW1pL : ⇑(weakFDeriv _ (hk.convolutionW1pL hr hp h u)) =ᵐ[μ]
+    k ⋆[(ContinuousLinearMap.id ℝ (V →L[ℝ] W)).precompR E, μ] ⇑(weakFDeriv _ u) := by
+  have : Fact (1 ≤ r) := ⟨hr⟩
+  rw [← convolution_congr _ hk.coeFn_toLp .rfl]
+  exact ContinuousLinearMap.coeFn_weakFDeriv_convolutionW1pL (K := V →L[ℝ] W) _ hp h _ u
 
 /-- Young's inequality for the field of a convolution: `‖k ⋆ u‖_q ≤ ‖k‖_r ‖u‖_p`. -/
 theorem norm_prev_convolutionW1pL_le :

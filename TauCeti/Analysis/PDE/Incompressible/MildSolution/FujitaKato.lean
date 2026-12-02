@@ -15,12 +15,13 @@ public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.Analysis.Sobolev.Homogeneous
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
+import TauCeti.Analysis.PDE.HeatKernel.GradientEnergy
 import TauCeti.Analysis.PDE.HeatKernel.HomogeneousSobolev
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.Solenoidal
-import TauCeti.Analysis.Sobolev.GraphStep.Homogeneous
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
 # The Fujita–Kato theorem
@@ -138,6 +139,13 @@ theorem coeFn_prev_tensorW1pL : ⇑(prev _ (tensorW1pL s hr hexp u v)) =ᵐ[volu
     fun x ↦ rankOne ℝ (prev _ u x) (prev _ v x) :=
   ContinuousLinearMap.coeFn_prev_holderW1pL (H := E →L[ℝ] E) _ hr hexp u v
 
+/-- The weak derivative of the tensor product is given by the product rule,
+`D(u ⊗ v) = (Du) ⊗ v + u ⊗ (Dv)`. -/
+theorem coeFn_weakFDeriv_tensorW1pL : ⇑(weakFDeriv _ (tensorW1pL s hr hexp u v)) =ᵐ[volume]
+    fun x ↦ (rankOne ℝ).precompL E (weakFDeriv _ u x) (prev _ v x) +
+      (rankOne ℝ).precompR E (prev _ u x) (weakFDeriv _ v x) :=
+  ContinuousLinearMap.coeFn_weakFDeriv_holderW1pL (H := E →L[ℝ] E) _ hr hexp u v
+
 /-- The bounds for the tensor product of two `H¹` fields: `‖u ⊗ v‖_s` is at most `C ‖u‖₂ ‖∇v‖₂` and
 at most `C ‖∇u‖₂ ‖v‖₂`, and `‖∇(u ⊗ v)‖_s` is at most `2 C ‖∇u‖₂ ‖∇v‖₂`, where
 `C = TauCeti.sobolevConst d 2`. -/
@@ -233,18 +241,13 @@ private theorem exists_norm_oseenConvolutionW1pL_tensorW1pL_le (hE : finrank ℝ
     (h₂.trans (mul_le_mul_of_nonneg_left hd hc)) (norm_nonneg _) (norm_nonneg _)
     (norm_prev_le _ u) (norm_weakFDeriv_le _ u) (norm_prev_le _ v) (norm_weakFDeriv_le _ v)
 
-omit [Fact (1 ≤ r)] [ENNReal.HolderTriple 2 r s] in
-/-- For `ν > 0` the operator `e^{νtΔ} ℙ div` from `W^{1,s}` to `H¹` is strongly continuous in
-`t > 0`. -/
-private theorem continuousOn_oseenConvolutionW1pL_mul_apply (hs : s ≠ ∞) (hs₂ : s ≤ 2) (hν : 0 < ν)
-    (F : WeakDerivStep volume ⊤ s (ContinuousLinearMap.id ℝ
-      (Lp (E →L[ℝ] E) s ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ContinuousOn (fun t ↦ oseenConvolutionW1pL (E := E) hs hs₂ (ν * t) F) (Ioi 0) :=
-  (continuousOn_oseenConvolutionW1pL_apply hs hs₂ ENNReal.ofNat_ne_top F).comp
-    (f := (ν * ·)) (by fun_prop) fun _ ht ↦ mul_pos hν ht
-
 variable (E r s) in
-/-- **The bilinear estimate of the Fujita–Kato theorem.** -/
+/-- **The bilinear estimate of the Fujita–Kato theorem.** Let `E` have dimension three, so that
+`r = 6` and `s = 3/2`. There is a constant `C ≥ 0` such that for every `ν > 0`, every `T` and all
+almost everywhere strongly measurable paths `u`, `v` in `H¹` on `(0, T)`, the gradient of the
+Duhamel term `t ↦ ∫₀ᵗ e^{ν(t-τ)Δ} ℙ div (u ⊗ v)(τ) dτ` has norm in `L⁴(0, T; L²)` at most
+`C ν^(-3/4) ‖∇u‖_{L⁴(0, T; L²)} ‖∇v‖_{L⁴(0, T; L²)}`. The constant does not depend on `ν`, `T`,
+`u` or `v`. -/
 theorem exists_eLpNorm_weakFDeriv_integral_oseenConvolutionW1pL_le (hE : finrank ℝ E = 3)
     (hr : r ≠ ∞) (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (hs : s ≠ ∞) :
     ∃ C, 0 ≤ C ∧ ∀ ⦃ν T : ℝ⦄, 0 < ν → ∀ ⦃u v : ℝ → WeakDerivStep volume ⊤ 2
@@ -265,7 +268,7 @@ theorem exists_eLpNorm_weakFDeriv_integral_oseenConvolutionW1pL_le (hE : finrank
     (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (weakFDerivL _)
     (fun t ht x y ↦ by simpa only [weakFDerivL_apply] using (hb hν t ht x y).2.2) hu hv
   rw [mul_assoc, ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
-  simpa only [weakFDerivL_apply, ENNReal.coe_ofNat, ENNReal.ofReal] using h
+  simpa only [weakFDerivL_apply, ENNReal.coe_ofNat, ENNReal.ofNNReal_toNNReal] using h
 
 /-- The nonlinearity in `H¹` and in `Lʳ` agree: the Sobolev embedding maps
 `e^{tΔ} ℙ div (u ⊗ v)`, computed in `H¹`, to the same expression computed in `Lʳ`. -/
@@ -298,54 +301,6 @@ end Bilinear
 
 section Linear
 
-/-- The heat flow of an `L²` function has a finite `\dot H^1` seminorm at positive times. -/
-private theorem eHomogeneousSobolevNorm_heatSemigroup_one_ne_top {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] {t : ℝ≥0} (ht : 0 < t)
-    (f : Lp F 2 (volume : Measure E)) :
-    Lp.eHomogeneousSobolevNorm (heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f) 1 ≠ ∞ := by
-  intro htop
-  -- The seminorm does not increase in time, so it would be infinite on `(0, t)`. This contradicts
-  -- the energy inequality.
-  have hinf (τ : ℝ) (hτ : τ ∈ Ioo (0 : ℝ) t) : Lp.eHomogeneousSobolevNorm
-      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top (1 * τ).toNNReal f) (0 + 1) ^ 2 = ∞ := by
-    have hle : (1 * τ).toNNReal ≤ t := by
-      rw [one_mul]
-      exact Real.toNNReal_le_iff_le_coe.2 hτ.2.le
-    have h := eHomogeneousSobolevNorm_heatSemigroup_le 1 (t - (1 * τ).toNNReal)
-      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top (1 * τ).toNNReal f)
-    have hadd := (heatSemigroup (E := E) (F := F) (p := 2)
-      ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.map_add_apply (t - (1 * τ).toNNReal)
-        (1 * τ).toNNReal f
-    simp only [ContractionSemigroup.toStronglyContinuousSemigroup_apply,
-      tsub_add_cancel_of_le hle] at hadd
-    rw [← hadd, htop, top_le_iff] at h
-    rw [zero_add, h, ENNReal.top_pow two_ne_zero]
-  have hle := (lintegral_mono_set (μ := volume) 
-    (show Ioo (0 : ℝ) t ⊆ Ioi 0 from fun _ hτ ↦ hτ.1)).trans
-    (lintegral_eHomogeneousSobolevNorm_heatSemigroup_sq_le one_pos le_rfl f)
-  rw [setLIntegral_congr_fun measurableSet_Ioo hinf, setLIntegral_const,
-    Lp.eHomogeneousSobolevNorm_zero] at hle
-  refine hle.not_gt ?_
-  rw [Real.volume_Ioo, sub_zero, ENNReal.top_mul (by simpa using ht.ne')]
-  finiteness
-
-/-- Complexification commutes with the heat flow. -/
-private theorem compLpₗᵢ_realOperator_heatSemigroup {t : ℝ} (ht : 0 < t)
-    (f : Lp E 2 (volume : Measure E)) :
-    (WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
-        ((heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator t f) =
-      heatSemigroup (p := 2) ENNReal.ofNat_ne_top t.toNNReal
-        ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume f) := by
-  have h := compLpL_convolutionLp (μ := (volume : Measure E)) (p := 2) ENNReal.ofNat_ne_top
-    (heatKernel t.toNNReal) (WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap f
-  simp only [← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
-    LinearIsometry.coe_toContinuousLinearMap] at h
-  have ht' := (Real.toNNReal_pos.2 ht).ne'
-  rw [StronglyContinuousSemigroup.realOperator_def,
-    ContractionSemigroup.toStronglyContinuousSemigroup_apply, heatSemigroup_apply _ ht',
-    heatSemigroup_apply _ ht']
-  exact h
-
 /-- At a positive time the heat flow of `u₀` is the field of an element of `H¹`, whose weak
 derivative is bounded by the `\dot H^1` seminorm. -/
 private theorem exists_topBaseL_eq_realOperator_heatSemigroup {t : ℝ} (ht : 0 < t)
@@ -356,10 +311,24 @@ private theorem exists_topBaseL_eq_realOperator_heatSemigroup {t : ℝ} (ht : 0 
         ‖weakFDeriv _ w‖ₑ ≤ Lp.eHomogeneousSobolevNorm
           (heatSemigroup (p := 2) ENNReal.ofNat_ne_top t.toNNReal
             ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀)) 1 := by
-  have hfin := eHomogeneousSobolevNorm_heatSemigroup_one_ne_top (Real.toNNReal_pos.2 ht)
-    ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀)
-  rw [← compLpₗᵢ_realOperator_heatSemigroup ht] at hfin ⊢
-  exact exists_topBaseL_eq_and_enorm_weakFDeriv_le hfin
+  set f := heatSemigroup (p := 2) ENNReal.ofNat_ne_top t.toNNReal u₀
+  obtain ⟨D, hD₂, hD⟩ :=
+    exists_hasWeakFDerivOn_heatSemigroup ENNReal.ofNat_ne_top (Real.toNNReal_pos.2 ht).ne' u₀
+  have h := compLpL_heatSemigroup (p := 2) ENNReal.ofNat_ne_top t.toNNReal
+    (WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap u₀
+  simp only [← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
+    LinearIsometry.coe_toContinuousLinearMap] at h
+  rw [← h, hD.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm hD₂,
+    StronglyContinuousSemigroup.realOperator_def,
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply]
+  refine ⟨ofMemLp (memLp_restrict_coe_opens_top.2 (Lp.memLp f))
+    (memLp_restrict_coe_opens_top.2 hD₂) hD, Lp.ext ?_, ?_⟩
+  · rw [coeFn_topBaseL, prev_ofMemLp, ContinuousLinearMap.id_apply]
+    exact (MemLp.coeFn_toLp _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top
+  · rw [weakFDeriv_ofMemLp, Lp.eNorm_toLp, eLpNorm_restrict_coe_opens_top]
+    refine eLpNorm_mono_real hD₂.aestronglyMeasurable fun x ↦ ?_
+    obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
+    exact (D x).norm_le_hilbertSchmidtNorm b ((D x).hilbertSchmidtEnergy_ne_top b)
 
 /-- **The linear estimate of the Fujita–Kato theorem in `H¹`.** Let `ν > 0`, and let `u₀ ∈ L²` be a
 vector field for which `|u₀|_{\dot H^{1/2}}` is finite. Then the heat flow `e^{νtΔ} u₀` is given at
@@ -557,7 +526,7 @@ theorem exists_memLp_four_isNavierStokesMildSolutionAE_of_le (hE : finrank ℝ E
       eLpNorm (fun t ↦ weakFDerivL _ (U t)) (4 : ℝ≥0) (volume.restrict (Ioo 0 T)) < 1 := by
     simp only [weakFDerivL_apply, ENNReal.coe_ofNat]
     refine (mul_le_mul_right (hUD.trans (mul_le_mul_right hu₀ _)) _).trans_lt ?_
-    rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal,
+    rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofNNReal_toNNReal,
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_lt_one]
