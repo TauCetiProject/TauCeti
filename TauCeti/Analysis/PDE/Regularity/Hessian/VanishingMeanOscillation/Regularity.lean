@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.Regularity.Hessian.Freezing
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
@@ -168,39 +169,13 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
 
 section TraceForm
 
-variable {F E' : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup E']
-  [InnerProductSpace ℝ E']
-
-/-- Conjugating an operator `T` of `F` by a linear isometry `e : F ≃ E'` keeps the lower bound
-`λ ‖ξ‖² ≤ ⟪T ξ, ξ⟫` and the norm bound `‖T‖ ≤ Λ`. -/
-private theorem comp_comp_mem_ellipticCLMSet {ι : Type*} [Fintype ι]
-    (e : F ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) {T : F →L[ℝ] F} {lam Lam : ℝ}
-    (hT : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪T ξ, ξ⟫_ℝ) (hTΛ : ‖T‖ ≤ Lam) :
-    (e : F →L[ℝ] EuclideanSpace ℝ ι) ∘L T ∘L (e.symm : EuclideanSpace ℝ ι →L[ℝ] F) ∈
-      ellipticCLMSet lam Lam := by
-  have key (η ξ : EuclideanSpace ℝ ι) :
-      ⟪η, ((e : F →L[ℝ] EuclideanSpace ℝ ι) ∘L T ∘L (e.symm : EuclideanSpace ℝ ι →L[ℝ] F)) ξ⟫_ℝ =
-        ⟪e.symm η, T (e.symm ξ)⟫_ℝ := by
-    simp only [ContinuousLinearMap.comp_apply]
-    rw [← e.inner_map_map]
-    simp
-  refine mem_ellipticCLMSet_iff.2 ⟨fun ξ => ?_, fun η ξ => ?_⟩
-  · rw [key, real_inner_comm, ← e.symm.norm_map]
-    exact hT _
-  · rw [key, ← e.symm.norm_map η, ← e.symm.norm_map ξ]
-    refine (abs_real_inner_le_norm _ _).trans ?_
-    calc ‖e.symm η‖ * ‖T (e.symm ξ)‖ ≤ ‖e.symm η‖ * (‖T‖ * ‖e.symm ξ‖) := by
-          gcongr
-          exact T.le_opNorm _
-      _ ≤ Lam * ‖e.symm η‖ * ‖e.symm ξ‖ := by
-          rw [mul_left_comm, ← mul_assoc]
-          gcongr
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- The coefficient matrix of `e ∘ A ∘ e⁻¹`, in the coordinates of a linear isometry
 `e : F ≃ ℝⁿ`, is uniformly elliptic with the constants of `A`, and it has vanishing mean
 oscillation when `A` has. -/
 private theorem uniformlyEllipticOn_and_memVMO_comp_comp [FiniteDimensional ℝ F]
-    [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [MeasurableSpace F] [BorelSpace F] {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
     (e : F ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) {A : F → F →L[ℝ] F} (hvmo : MemVMO A volume)
     {lam Lam : ℝ} (hlam : 0 < lam) (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     (hbdd : ∀ x, ‖A x‖ ≤ Lam) :
@@ -210,15 +185,10 @@ private theorem uniformlyEllipticOn_and_memVMO_comp_comp [FiniteDimensional ℝ 
       MemVMO (fun y => (e : F →L[ℝ] EuclideanSpace ℝ ι) ∘L A (e.symm y) ∘L
         (e.symm : EuclideanSpace ℝ ι →L[ℝ] F)) volume := by
   refine ⟨?_, ?_⟩
-  · obtain ⟨ξ, hξ⟩ := exists_norm_eq F zero_le_one
-    have hle : lam ≤ Lam := by
-      have h := (hell 0 ξ).trans ((real_inner_le_norm _ _).trans
-        (mul_le_mul_of_nonneg_right ((A 0).le_opNorm ξ) (norm_nonneg ξ)))
-      rw [hξ] at h
-      simpa using h.trans (by simpa using hbdd 0)
-    exact uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hlam hle fun y _ => by
-      rw [StarAlgEquiv.apply_symm_apply]
-      exact comp_comp_mem_ellipticCLMSet e (hell _) (hbdd _)
+  · refine uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hlam
+      (le_of_mem_ellipticCLMSet (comp_comp_mem_ellipticCLMSet e (hell 0) (hbdd 0))) fun y _ => ?_
+    rw [StarAlgEquiv.apply_symm_apply]
+    exact comp_comp_mem_ellipticCLMSet e (hell _) (hbdd _)
   -- `A ∘ e⁻¹` has vanishing mean oscillation since `e⁻¹` is a measure-preserving isometry, and
   -- conjugation by `e` is an isometry of the operator spaces.
   have hconj : LipschitzWith 1 fun T : F →L[ℝ] F =>
@@ -234,22 +204,6 @@ private theorem uniformlyEllipticOn_and_memVMO_comp_comp [FiniteDimensional ℝ 
     ← e.symm.measurePreserving.measure_preimage measurableSet_ball.nullMeasurableSet,
     LinearIsometryEquiv.preimage_ball, LinearIsometryEquiv.symm_symm,
     LinearIsometryEquiv.apply_symm_apply]
-
-/-- In the coordinates of a linear isometry `e : F ≃ ℝ^{n+1}`, the contraction of the coefficient
-matrix of `e ∘ T ∘ e⁻¹` with the pullback of `H` along `e⁻¹` is `tr (T ∘ H)`. -/
-private theorem sum_mul_inner_iteratedGradientCongr_symm_one [FiniteDimensional ℝ F] {n : ℕ}
-    (e : F ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1))) (T : F →L[ℝ] F) (H : IteratedGradient F 1) :
-    ∑ i, ∑ j, (Matrix.toEuclideanCLM (𝕜 := ℝ)).symm
-        ((e : F →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) ∘L T ∘L
-          (e.symm : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] F)) i j *
-      ⟪(e.symm.iteratedGradientCongr 1).symm H (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ = traceCLM ℝ F (T ∘L H) := by
-  rw [← Matrix.contraction_apply, Matrix.contraction_apply_eq_traceCLM, traceCLM_apply,
-    LinearIsometryEquiv.trace_comp_iteratedGradientCongr_symm_one, LinearIsometryEquiv.symm_symm,
-    StarAlgEquiv.apply_symm_apply, ← traceCLM_apply]
-  congr 2
-  ext ξ
-  simp
 
 /-- **Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation, in trace
 form.** Let `1 < p, q < ∞`, let `F` be a nonzero finite-dimensional real inner product space, and
@@ -308,7 +262,12 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of
       -- In coordinates the equation reads `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu' = f ∘ e⁻¹`.
       filter_upwards [Wkp.iteratedGradient_compLinearIsometryEquiv_ae he hΩ' 1 u,
         heΩ.quasiMeasurePreserving.ae heq] with y hD hy
-      rw [hD, sum_mul_inner_iteratedGradientCongr_symm_one, Function.comp_apply, hy])
+      rw [hD, ← Matrix.contraction_apply,
+        LinearIsometryEquiv.contraction_iteratedGradientCongr_symm_one,
+        StarAlgEquiv.apply_symm_apply, LinearIsometryEquiv.symm_symm, Function.comp_apply, ← hy]
+      congr 2
+      ext ξ
+      simp)
     (U := U') (by rw [hclU]; exact e.symm.toHomeomorph.isCompact_preimage.2 hU)
     (by rw [hclU]; exact preimage_mono hUΩ)
   -- Transport `v'` back to `U` along `e`.

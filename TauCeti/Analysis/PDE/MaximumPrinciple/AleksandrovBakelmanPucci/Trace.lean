@@ -213,34 +213,6 @@ theorem le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier
   rw [hD]
   linarith
 
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- The reduction of the weak maximum principles for `W^{2,n}_loc` functions to those for `W^{2,n}`
-functions: if `ū x > m` at `x ∈ Ω`, then for some `m' > m` the open set `S = {y ∈ Ω | m' < ū y}`
-contains `x`, has compact closure inside `Ω`, and `ū ≤ m'` on its frontier. -/
-private theorem exists_lt_and_mem_and_closure_subset_and_le_frontier
-    (hΩb : Bornology.IsBounded (Ω : Set F)) (hcont : ContinuousOn ū (closure Ω))
-    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) (hxm : m < ū x) :
-    ∃ m' : ℝ, m < m' ∧ m' < ū x ∧ ∃ S : Opens F, S ≤ Ω ∧ x ∈ S ∧
-      IsCompact (closure (S : Set F)) ∧ closure (S : Set F) ⊆ Ω ∧
-      ∀ z ∈ frontier (S : Set F), ū z ≤ m' := by
-  have hm' : m < (m + ū x) / 2 := by linarith
-  have hm'x : (m + ū x) / 2 < ū x := by linarith
-  let S : Opens F := ⟨Ω ∩ ū ⁻¹' Ioi ((m + ū x) / 2),
-    (hcont.mono subset_closure).isOpen_inter_preimage Ω.isOpen isOpen_Ioi⟩
-  have hSΩ : S ≤ Ω := fun _ hy => hy.1
-  -- `closure S ⊆ closure Ω ∩ {(m + ū x) / 2 ≤ ū}`, which misses `frontier Ω`, where `ū ≤ m`.
-  have hcl : closure (S : Set F) ⊆ Ω := fun z hz => by
-    obtain ⟨hzΩ, hzm⟩ := closure_minimal (s := (S : Set F))
-      (t := closure (Ω : Set F) ∩ ū ⁻¹' Ici ((m + ū x) / 2))
-      (fun y (hy : y ∈ (Ω : Set F) ∩ ū ⁻¹' Ioi ((m + ū x) / 2)) =>
-        ⟨subset_closure hy.1, le_of_lt hy.2⟩)
-      (hcont.preimage_isClosed_of_isClosed isClosed_closure isClosed_Ici) hz
-    by_contra hzn
-    exact (hm'.trans_le hzm).not_ge (hm z (Ω.isOpen.frontier_eq ▸ ⟨hzΩ, hzn⟩))
-  exact ⟨_, hm', hm'x, S, hSΩ, ⟨hx, hm'x⟩, (hΩb.subset hSΩ).isCompact_closure, hcl,
-    fun z hz => le_of_mem_frontier_inter_preimage_Ioi Ω.isOpen (hcont.mono subset_closure)
-      (fun y hy => (hm y hy).trans hm'.le) hz⟩
-
 /-- **The weak maximum principle for strong subsolutions in `W^{2,n}_loc`** (Gilbarg–Trudinger,
 Theorem 9.1 with `b = 0`, `c = 0` and `f = 0`, for `u ∈ W^{2,n}_loc(Ω) ∩ C⁰(closure Ω)`). Let `Ω`
 be a bounded open subset of a real inner product space of dimension `n`, let `ū` be continuous on
@@ -257,10 +229,14 @@ theorem le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier_of_wkpLoc
     (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫)
     (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
   by_contra! hxm
-  -- Apply the `W^{2,n}` principle on a superlevel set `S` with compact closure in `Ω`.
-  obtain ⟨m', -, hm'x, S, hSΩ, hxS, hSc, hSsub, hSm⟩ :=
-    exists_lt_and_mem_and_closure_subset_and_le_frontier hΩb hcont hm hx hxm
-  obtain ⟨V, v, hSV, hv, hL⟩ := hloc _ hSsub hSc
+  -- Apply the `W^{2,n}` principle on the superlevel set `S = {y ∈ Ω | m' < ū y}`,
+  -- `m' = (m + ū x) / 2`, which has compact closure in `Ω`.
+  have hm' : m < (m + ū x) / 2 := by linarith
+  have hm'x : (m + ū x) / 2 < ū x := by linarith
+  obtain ⟨S₀, hSo, hSΩ, hSsub, hxS, -, hSm⟩ := exists_isOpen_subset_pos_forall_frontier_le Ω.isOpen
+    continuousOn_const hcont (fun z hz => (hm z hz).trans_lt hm') hx hm'x
+  let S : Opens F := ⟨S₀, hSo⟩
+  obtain ⟨V, v, hSV, hv, hL⟩ := hloc _ hSsub (hΩb.subset hSΩ).isCompact_closure
   have hSV' : S ≤ V := fun y hy => hSV (subset_closure hy)
   refine (le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier (hΩb.subset hSΩ) hp
     (Wkp.restrictL hSV' 2 v) (hcont.mono (closure_mono hSΩ))
@@ -288,10 +264,14 @@ theorem le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLo
     (hc : ∀ᵐ x ∂volume.restrict Ω, c x ≤ 0)
     (hm0 : 0 ≤ m) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
   by_contra! hxm
-  -- Apply the `W^{2,n}` principle on a superlevel set `S` with compact closure in `Ω`.
-  obtain ⟨m', hm', hm'x, S, hSΩ, hxS, hSc, hSsub, hSm⟩ :=
-    exists_lt_and_mem_and_closure_subset_and_le_frontier hΩb hcont hm hx hxm
-  obtain ⟨V, v, hSV, hv, hL⟩ := hloc _ hSsub hSc
+  -- Apply the `W^{2,n}` principle on the superlevel set `S = {y ∈ Ω | m' < ū y}`,
+  -- `m' = (m + ū x) / 2`, which has compact closure in `Ω`.
+  have hm' : m < (m + ū x) / 2 := by linarith
+  have hm'x : (m + ū x) / 2 < ū x := by linarith
+  obtain ⟨S₀, hSo, hSΩ, hSsub, hxS, -, hSm⟩ := exists_isOpen_subset_pos_forall_frontier_le Ω.isOpen
+    continuousOn_const hcont (fun z hz => (hm z hz).trans_lt hm') hx hm'x
+  let S : Opens F := ⟨S₀, hSo⟩
+  obtain ⟨V, v, hSV, hv, hL⟩ := hloc _ hSsub (hΩb.subset hSΩ).isCompact_closure
   have hSV' : S ≤ V := fun y hy => hSV (subset_closure hy)
   refine (le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier (hΩb.subset hSΩ) hp
     (Wkp.restrictL hSV' 2 v) (hcont.mono (closure_mono hSΩ))

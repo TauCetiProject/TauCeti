@@ -45,8 +45,11 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   Lipschitz domain. Some sign condition on `c` is needed: `sin x` on `(0, π)` solves `u'' + u = 0`.
   More generally, for `n < 2p` it suffices that the solution lie in `W^{2,q}`, `q ≥ n`, near every
   compact subset of `Ω`
-  (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_wkpLoc`). Interior
-  regularity theorems supply this for `p < n`, where `u` need not lie in `W^{2,n}(Ω)`.
+  (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_wkpLoc`). For `p < n`,
+  where `u` need not lie in `W^{2,n}(Ω)`, interior regularity supplies this when `A` has vanishing
+  mean oscillation (in the `TauCeti` namespace,
+  `eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO`), but not for discontinuous
+  `A` in general.
   With a drift `b` the same holds for `p > n` whenever `|b|ⁿ / det S` is integrable, `S` the
   symmetric part of `A`
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero`). For continuous

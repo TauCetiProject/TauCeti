@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
-import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -62,47 +61,6 @@ open Wkp
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- On a bounded Lipschitz domain `Ω ⊆ ℝ × E` of dimension `n < 2p`, the value and the weak
-gradient of `u ∈ W^{2,p}(Ω)` lie in `L^q(Ω)` for every `q ≤ 2p`, by the Sobolev embedding
-`W^{2,p}(Ω) → W^{1,2p}(Ω)`. -/
-private theorem memLp_value_and_memLp_gradient_of_isLipschitzDomainWith (hp_top : p ≠ ⊤)
-    (hpn : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) < 2 * p) {Omega : Opens (WithLp 2 (ℝ × E))}
-    {L : ℝ≥0} (hΩ : (Omega : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
-    (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) {q : ℝ≥0∞} (hq : q ≤ 2 * p) :
-    MemLp (value 2 u) q (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) ∧
-      MemLp (iteratedGradient 0 (lowerOrder 1 u)) q
-        (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) := by
-  lift p to ℝ≥0 using hp_top
-  have hkp : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0) ≤ ((1 + 1 : ℕ) : ℝ≥0) * p := by
-    have h : ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0) : ℝ≥0∞) ≤ ((2 * p : ℝ≥0) : ℝ≥0∞) := by
-      push_cast
-      exact hpn.le
-    norm_num
-    exact_mod_cast h
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp
-  have : Fact (1 ≤ ((((1 + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞)) :=
-    ⟨ENNReal.inv_le_one.1 (hq₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
-  obtain ⟨T, hT⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith 1 ENNReal.coe_ne_top hq₁ hq₂ hΩ hb
-  have hq' : q ≤ ((((1 + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞) := by
-    norm_num
-    exact hq
-  have : IsFiniteMeasure (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
-    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  -- `T u ∈ W^{1,2p}(Ω)` is a first-order Sobolev function, whose value is `W1p.value`, and its
-  -- weak gradient is that of `u`, since weak derivatives are determined by the value.
-  have hval : (value 1 (T u : Wkp volume Omega _ 1) : WithLp 2 (ℝ × E) → ℝ)
-      =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] value 2 u := by
-    have h1 : value (p := ((((1 + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞)) 1 (T u) =
-        W1p.value (T u) := value_one (T u)
-    rw [h1]
-    exact hT u
-  have hg := iteratedGradient_ae_eq_of_value_ae_eq 0 (z₁ := (T u : Wkp volume Omega _ 1))
-    (z₂ := lowerOrder 1 u) (hval.trans (by rw [value_one, value_lowerOrder_one]))
-  exact ⟨((Lp.memLp _).mono_exponent hq').ae_eq hval,
-    ((Lp.memLp _).mono_exponent hq').ae_eq hg⟩
-
 /-- **Uniqueness for the Dirichlet problem with coefficients of vanishing mean oscillation.** Let
 `Ω ⊆ ℝ × E` be a bounded Lipschitz domain of dimension `n`, and let `1 < p < ∞` with `n < 2p`. Let
 `A` have vanishing mean oscillation, with `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for all `x` and
@@ -129,8 +87,23 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO (hp 
   set q : ℝ≥0∞ := max (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) 2
   have : Fact (1 ≤ q) := ⟨le_max_of_le_right one_le_two⟩
   have hq2p : q ≤ 2 * p := max_le hpn.le (le_mul_of_one_le_right' Fact.out)
-  obtain ⟨huq, hgq⟩ :=
-    memLp_value_and_memLp_gradient_of_isLipschitzDomainWith hp_top hpn hΩ hb u hq2p
+  have : IsFiniteMeasure (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  -- The value and the weak gradient of `u` lie in `L^{2p}(Ω)`, by the Sobolev embedding
+  -- `W^{2,p}(Ω) → W^{1,2p}(Ω)`, and so in `L^q(Ω)`.
+  obtain ⟨huq, hgq⟩ : MemLp (value 2 u) q (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) ∧
+      MemLp (iteratedGradient 0 (lowerOrder 1 u)) q
+        (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) := by
+    rw [← gradient_firstOrder_one]
+    lift p to ℝ≥0 using hp_top
+    have h2 : ((1 + 1 : ℕ) : ℝ≥0) = 2 := by norm_num
+    obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv
+      (n := finrank ℝ (WithLp 2 (ℝ × E))) (j := 1) (p := p) (by rw [h2]; exact_mod_cast hpn.le)
+    have hq : q ≤ ((((1 + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞) := by
+      rw [h2, ENNReal.coe_mul, ENNReal.coe_ofNat]
+      exact hq2p
+    exact (memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomainWith 1
+      ENNReal.coe_ne_top hq₁ hq₂ hΩ hb u).imp (·.mono_exponent hq) (·.mono_exponent hq)
   -- The datum `-c u` of `tr (A ∘ D²u) = -c u` lies in `L^q(Ω)`.
   have hf : MemLp (fun x => -(c x * value 2 u x)) q
       (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
