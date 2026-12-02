@@ -38,18 +38,22 @@ theorem isLargeDegree_of_chain_scales {W R : Type*} [CommRing W] [IsLocalRing W]
     (hf : f ≤ x ^ 12) (hN : N ≤ f) (hp : 3 ≤ T.p) (hp' : T.p ≤ x₁)
     (he : T.e ≤ Nat.clog T.p m) (hlen : m ≤ T.e * N) :
     T.IsLargeDegree k (x * b) (Nat.clog T.p m) (1 / ((m : ℝ) ^ 2 * f)) := by
-  have hb : 0 < (b : ℝ) := by
-    have hlog := log_pos (show 1 < (x₁ : ℝ) by exact_mod_cast (show 1 < x₁ by omega))
-    have hb₀ : 0 < log (b : ℝ) := (pow_pos hlog 6).trans_le hsmall
-    exact_mod_cast (show 0 < b by by_contra! h; simp [Nat.eq_zero_of_le_zero h] at hb₀)
+  have hx₁ : 1 < x₁ := by omega
+  have hx₁R : 1 < (x₁ : ℝ) := by exact_mod_cast hx₁
+  have hlogb : 0 < log (b : ℝ) := (pow_pos (log_pos hx₁R) 6).trans_le hsmall
+  have hb : 0 < b := by
+    by_contra! h
+    simp [Nat.eq_zero_of_le_zero h] at hlogb
+  have hbR : 0 < (b : ℝ) := by exact_mod_cast hb
   obtain ⟨hr, hrk, hθ, hn, hbound⟩ := OneSidedBound.frobenius_cycle_degree_bounds
-    (by exact_mod_cast hcut) hb hsmall hlarge (by exact_mod_cast hm) (by exact_mod_cast hm')
+    (by exact_mod_cast hcut) hbR hsmall hlarge (by exact_mod_cast hm) (by exact_mod_cast hm')
     (by exact_mod_cast hk) (by exact_mod_cast hk') (by exact_mod_cast hf) hN hp
     (by exact_mod_cast hp') he hlen
   have hq : (T.q : ℝ) = (T.p : ℝ) ^ (T.e * N) := by
     rw [q_def, P_def, ← pow_mul, Nat.cast_pow]
+  have hnR : ((x : ℝ) * b) ^ 4 ≤ T.q := hq ▸ hn
   refine ⟨hr, hrk, hθ.1, hθ.2, ?_, ?_⟩
-  · exact_mod_cast (show ((x : ℝ) * b) ^ 4 ≤ T.q by rwa [hq])
+  · exact_mod_cast hnR
   · simpa only [hq, P_def, Nat.cast_pow, Nat.cast_mul] using hbound
 
 end TauCeti.FrobeniusCycle
