@@ -13,6 +13,7 @@ import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Lie.Cohomology.LowDegree
 public import TauCeti.Algebra.Lie.AlternatingMap
 public import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Alternating.Basic
 public import TauCeti.LinearAlgebra.Alternating.Curry
 
 /-!
@@ -449,7 +450,7 @@ theorem map_ker_d_zero :
   obtain ⟨ω, rfl⟩ := e.surjective m
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LinearMap.mem_ker,
     ← (oneCochainEquiv R L M).map_eq_zero_iff, oneCochainEquiv_d_zero]
-  have hω : e ω = ω ![] := congrArg ω (Subsingleton.elim _ _)
+  have hω : e ω = ω ![] := constLinearEquivOfIsEmpty_symm_apply_nil ω
   rw [LieSubmodule.mem_toSubmodule, LieModule.mem_maxTrivSubmodule, LinearMap.ext_iff]
   simp only [d₀₁_apply, LinearMap.zero_apply, hω]
 
@@ -461,18 +462,18 @@ def kerDZeroEquiv : (d R L M 0).ker ≃ₗ[R] LieModule.maxTrivSubmodule R L M :
 
 /-- The invariant vector of a Chevalley–Eilenberg `0`-cocycle is its value on the empty tuple. -/
 @[simp]
-theorem kerDZeroEquiv_apply_coe (z : (d R L M 0).ker) :
+theorem coe_kerDZeroEquiv_apply (z : (d R L M 0).ker) :
     (kerDZeroEquiv R L M z : M) = (z : L [⋀^Fin 0]→ₗ[R] M) ![] := by
   rw [kerDZeroEquiv, LinearEquiv.ofSubmodules_apply]
-  exact congrArg z.val (Subsingleton.elim _ _)
+  exact constLinearEquivOfIsEmpty_symm_apply_nil z.val
 
 /-- The `0`-cocycle corresponding to an invariant vector is constant with that value. -/
 @[simp]
-theorem kerDZeroEquiv_symm_apply
+theorem coe_kerDZeroEquiv_symm_apply
     (m : ↥(LieModule.maxTrivSubmodule R L M)) (x : Fin 0 → L) :
     ((kerDZeroEquiv R L M).symm m : L [⋀^Fin 0]→ₗ[R] M) x = (m : M) := by
   rw [Subsingleton.elim x ![]]
-  rw [← kerDZeroEquiv_apply_coe, LinearEquiv.apply_symm_apply]
+  rw [← coe_kerDZeroEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- The degree-zero Chevalley–Eilenberg cohomology `H⁰(L, M)` is the module of
 `L`-invariant vectors in `M`. -/
@@ -492,7 +493,7 @@ theorem cohomologyZeroEquiv_homologyπ_apply (z : (cochainComplex R L M).cycles 
   let ω : L [⋀^Fin 0]→ₗ[R] M := ((cochainComplex R L M).iCycles 0).hom z
   rw [cohomologyZeroEquiv]
   refine (HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ _ _ _ _ _ _ z).trans ?_
-  exact congrArg ω (Subsingleton.elim _ _)
+  exact constLinearEquivOfIsEmpty_symm_apply_nil ω
 
 /-- If a `0`-cocycle evaluates to an invariant vector, the inverse of `cohomologyZeroEquiv`
 sends that vector to the class of the cocycle. -/
