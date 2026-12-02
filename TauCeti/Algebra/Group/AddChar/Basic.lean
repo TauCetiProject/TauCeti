@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.AddChar
-public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.GroupTheory.OrderOfElement
@@ -37,6 +37,7 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
   group sum to zero once some `ψ b - 1` is left-regular, over any commutative ring.
 * `AddChar.isIntegral_apply`: the values of an additive character of a finite group are algebraic
   integers.
+* `AddChar.toIntegralClosure` restricts such a character to the algebraic integers.
 * `MonoidHom.compAddChar_eq_pow`: if `ψ ^ n = 1` and `σ` sends a primitive `n`-th root of unity
   `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`.
 * `MonoidHom.orderOf_compAddChar`: composing with an injective monoid homomorphism preserves the
@@ -95,6 +96,19 @@ theorem AddChar.isIntegral_apply {A R : Type*} [AddGroup A] [Finite A] [CommRing
   IsIntegral.of_pow Nat.card_pos <| by
     rw [← AddChar.map_nsmul_eq_pow, card_nsmul_eq_zero', AddChar.map_zero_eq_one]
     exact isIntegral_one
+
+/-- Restrict an additive character of a finite group to its algebraic integer values. -/
+def AddChar.toIntegralClosure {A R : Type*} [AddGroup A] [Finite A] [CommRing R]
+    (ψ : AddChar A R) : AddChar A (integralClosure ℤ R) where
+  toFun a := ⟨ψ a, ψ.isIntegral_apply a⟩
+  map_zero_eq_one' := Subtype.ext ψ.map_zero_eq_one
+  map_add_eq_mul' a b := Subtype.ext (ψ.map_add_eq_mul a b)
+
+/-- Coercing the restricted character back recovers its original value. -/
+@[simp]
+theorem AddChar.coe_toIntegralClosure_apply {A R : Type*} [AddGroup A] [Finite A] [CommRing R]
+    (ψ : AddChar A R) (a : A) : (ψ.toIntegralClosure a : R) = ψ a := by
+  simp [AddChar.toIntegralClosure]
 
 /-- An additive character trivial at `x` is trivial at every `y` with `y + x = 0`. Over an
 additive group this says `ψ (-x) = 1`; the statement needs neither negation in the domain nor
