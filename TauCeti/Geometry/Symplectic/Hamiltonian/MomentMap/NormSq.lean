@@ -54,7 +54,8 @@ the differential of the component of `μ` along the frozen element `β x`:
 
 The norm square is smooth (`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_momentNormSq`), and so
 is `x ↦ ‖T (μ x)‖²` for a linear map `T : 𝔤* → V` into a real inner product space
-(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_norm_apply_sq`). For a
+(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_norm_apply_sq`), in particular it is `C²`
+(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_two_norm_apply_sq`). For a
 representation `ρ` of a group on `𝔤`, a `ρ.dual`-equivariant `μ` and a `K` intertwining `ρ.dual`
 with `ρ`, as the inverse of a nondegenerate `ρ`-invariant form does
 (`TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`), `f` is invariant under the
@@ -166,6 +167,13 @@ theorem contMDiff_norm_apply_sq {V : Type*} [NormedAddCommGroup V] [InnerProduct
   simp_rw [hT]
   exact (contDiff_norm_sq ℝ).contMDiff.comp
     (contMDiff_finsetSum fun i _ ↦ (h.contMDiff (b i)).smul contMDiff_const)
+
+/-- **The norm square of a moment map through a linear map is `C²`.** This is the regularity of
+`x ↦ ‖T (μ x)‖ ^ 2` that its negative gradient flow requires. -/
+theorem contMDiff_two_norm_apply_sq {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (h : σ.IsMomentMap a μ) (T : Module.Dual ℝ 𝔤 →ₗ[ℝ] V) :
+    ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖T (μ x)‖ ^ 2 :=
+  (h.contMDiff_norm_apply_sq T).of_le (by simp)
 
 /-- **The differential of the norm square of a moment map.** For a symmetric `K`, the
 differential of `‖μ‖² = ⟨μ, K μ⟩` at `x` is twice the differential of the component `μ^{β x}` of

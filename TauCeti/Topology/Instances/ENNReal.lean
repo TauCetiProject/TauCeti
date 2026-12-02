@@ -43,6 +43,13 @@ subtraction-based estimates are unavailable, and the superadditivity of the lowe
   rectangle varies by at most `η` between points with the same labels.
 * `ENNReal.ofReal_truncateToReal_le`: the truncation `truncateToReal t x` of `x` at `t`, read back
   in `ℝ≥0∞`, is at most `x`.
+* `ENNReal.truncateToReal_lt_iff`: below a finite truncation level `t`, with `ε ≤ t.toReal`,
+  `truncateToReal t a < ε` exactly when `a < ENNReal.ofReal ε`.
+* `ENNReal.truncateToReal_le_of_le_ofReal`: `truncateToReal t a ≤ r` whenever
+  `a ≤ ENNReal.ofReal r` and `0 ≤ r`.
+* `ENNReal.truncateToReal_lt_toReal_min_iff` and `ENNReal.lt_of_truncateToReal_lt_toReal_min`:
+  for finite `t`, `truncateToReal t a < (min ε t).toReal` exactly when `a < min ε t`, so then
+  `a < ε`.
 * `Continuous.ennreal_toReal`: a continuous `ℝ≥0∞`-valued function that avoids `∞` has continuous
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
@@ -234,6 +241,33 @@ theorem _root_.ENNReal.ofReal_truncateToReal_le (t x : ℝ≥0∞) :
     ENNReal.ofReal (ENNReal.truncateToReal t x) ≤ x := by
   rw [ENNReal.truncateToReal]
   exact ENNReal.ofReal_toReal_le.trans (min_le_right t x)
+
+/-- Below a finite truncation level `t`, the truncated real cast of `a` is less than `ε` exactly
+when `a` is less than `ε`. -/
+theorem _root_.ENNReal.truncateToReal_lt_iff {t a : ℝ≥0∞} {ε : ℝ} (ht : t ≠ ∞)
+    (hε : ε ≤ t.toReal) : ENNReal.truncateToReal t a < ε ↔ a < ENNReal.ofReal ε := by
+  have hεt : ENNReal.ofReal ε ≤ t := ENNReal.ofReal_le_of_le_toReal hε
+  rw [ENNReal.truncateToReal, ← ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal (min_lt_of_left_lt ht.lt_top).ne, min_lt_iff, or_iff_right hεt.not_gt]
+
+/-- For `0 ≤ r`, the truncated real cast of `a` is at most `r` whenever `a ≤ ENNReal.ofReal r`. -/
+theorem _root_.ENNReal.truncateToReal_le_of_le_ofReal {t a : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r)
+    (h : a ≤ ENNReal.ofReal r) : ENNReal.truncateToReal t a ≤ r := by
+  rw [ENNReal.truncateToReal, ← ENNReal.toReal_ofReal hr]
+  exact ENNReal.toReal_mono ENNReal.ofReal_ne_top ((min_le_right _ _).trans h)
+
+/-- Below a finite truncation level `t`, the truncated real cast of `a` is less than the real cast
+of `min ε t` exactly when `a` is less than `min ε t`. -/
+theorem _root_.ENNReal.truncateToReal_lt_toReal_min_iff {t a : ℝ≥0∞} (ht : t ≠ ∞) (ε : ℝ≥0∞) :
+    ENNReal.truncateToReal t a < (min ε t).toReal ↔ a < min ε t := by
+  rw [ENNReal.truncateToReal_lt_iff ht (ENNReal.toReal_mono ht (min_le_right _ _)),
+    ENNReal.ofReal_toReal (min_lt_of_right_lt ht.lt_top).ne]
+
+/-- If `a` has truncated real cast less than the real cast of `min ε t` for a finite truncation
+level `t`, then `a` is less than `ε`. -/
+theorem _root_.ENNReal.lt_of_truncateToReal_lt_toReal_min {t a ε : ℝ≥0∞} (ht : t ≠ ∞)
+    (h : ENNReal.truncateToReal t a < (min ε t).toReal) : a < ε :=
+  ((ENNReal.truncateToReal_lt_toReal_min_iff ht ε).1 h).trans_le (min_le_left _ _)
 
 /-- A continuous `ℝ≥0∞`-valued function that avoids `∞` has continuous real projection
 `fun z ↦ (c z).toReal`. -/
