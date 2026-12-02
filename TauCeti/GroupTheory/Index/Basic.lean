@@ -473,6 +473,7 @@ theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ norma
   have := normal_subgroupOf_of_le_normalizer hN
   have := normal_subgroupOf_sup_of_le_normalizer hN
   rw [sup_comm]
+  simp only [relIndex, index]
   exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
 
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index

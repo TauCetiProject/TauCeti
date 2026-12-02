@@ -107,16 +107,6 @@ theorem fixedSubmodule_levelFormsAction_eq_range (hn : J ≤ Subgroup.normalizer
 
 end Action
 
-/-- Weighted translation for restricted coefficients agrees with translation by the included
-subgroup element for the original coefficients. -/
-theorem levelAction_comp_inclusion_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] (ρ : Representation R Jᵐᵒᵖ M) (h : J' ≤ J) (u : J') (f : G → M) :
-    levelAction (ρ.comp (MonoidHom.op (Subgroup.inclusion h))) u f =
-      levelAction ρ (Subgroup.inclusion h u) f := by
-  funext g
-  simp only [levelAction_apply, MonoidHom.comp_apply, MonoidHom.op_apply_apply,
-    Function.comp_apply, unop_op, map_inv, Subgroup.coe_inclusion]
-
 /-- At levels with trivial arithmetic stabilizers, the dimension of the fixed space of a
 weighted translation generating `J/J'`, multiplied by the index `[J : J']`, is the dimension of
 all forms at level `J'`. -/

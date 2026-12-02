@@ -44,12 +44,9 @@ theorem finrank_le_finrank_iInf_ker_sum_pow_levelFormsAction_add
         (∑ j ∈ Finset.range (n i), (ρ.levelFormsAction Γ h hn (z i)) ^ j)) : Type _) +
       ∑ i, finrank K (levelForms (ρ.comp (MonoidHom.op (inclusion h))) Γ) / n i := by
   have hpow (i : ι) : (ρ.levelFormsAction Γ h hn (z i)) ^ n i = 1 := by
-    let u : J₀ := ⟨(z i : G) ^ n i, (hz i).1.2⟩
-    have he : z i ^ n i = inclusion h u := by
-      apply Subtype.ext
-      rw [coe_pow, coe_inclusion]
-    rw [← map_pow, he]
-    exact LinearMap.ext (ρ.levelFormsAction_apply_inclusion Γ h hn u)
+    rw [← map_pow, ← SubgroupClass.inclusion_right h (z i ^ n i)
+      (by simpa only [coe_pow] using (hz i).1.2)]
+    exact LinearMap.ext (ρ.levelFormsAction_apply_inclusion Γ h hn _)
   refine (LinearMap.finrank_le_finrank_iInf_ker_sum_pow_add _ hpow).trans
     (Nat.add_le_add_left (Finset.sum_le_sum fun i _ ↦ ?_) _)
   exact (Nat.le_div_iff_mul_le (hz i).1.1).2 (by
@@ -68,14 +65,11 @@ theorem mul_finrank_iInf_ker_sum_pow_levelFormsAction_ge
     (n - Fintype.card ι) * finrank K (levelForms (ρ.comp (MonoidHom.op (inclusion h))) Γ) ≤
       n * finrank K (↥(⨅ i, LinearMap.ker
         (∑ j ∈ Finset.range n, (ρ.levelFormsAction Γ h hn (z i)) ^ j)) : Type _) := by
-  let d := finrank K (levelForms (ρ.comp (MonoidHom.op (inclusion h))) Γ)
-  have hmul := Nat.mul_le_mul_left n
-    (ρ.finrank_le_finrank_iInf_ker_sum_pow_levelFormsAction_add Γ h hn z (n := fun _ ↦ n) hz hfree)
-  rw [Nat.mul_add, Finset.mul_sum] at hmul
-  have hsum : (∑ _i : ι, n * (d / n)) ≤ Fintype.card ι * d := by
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact Nat.mul_le_mul_left _ (Nat.mul_div_le d n)
-  rw [Nat.sub_mul]
-  exact Nat.sub_le_of_le_add (hmul.trans (Nat.add_le_add_left hsum _))
+  have hpow (i : ι) : (ρ.levelFormsAction Γ h hn (z i)) ^ n = 1 := by
+    rw [← map_pow, ← SubgroupClass.inclusion_right h (z i ^ n)
+      (by simpa only [coe_pow] using (hz i).1.2)]
+    exact LinearMap.ext (ρ.levelFormsAction_apply_inclusion Γ h hn _)
+  exact LinearMap.mul_finrank_iInf_ker_sum_pow_ge _ hpow fun i ↦
+    (ρ.mul_finrank_fixedSubmodule_levelFormsAction_eq_of_isLeast Γ h hn (z i) (hz i) (hfree i)).le
 
 end Representation
