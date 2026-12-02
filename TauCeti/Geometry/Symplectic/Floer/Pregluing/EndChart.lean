@@ -31,7 +31,9 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   `t`, the integer ambiguity of the angular coordinate is absorbed, and for `R ≥ 1` the pre-glued
   map read in `φ` is `y ↦ preglue x (u ∘ φ) v R (y - (R, 0))`
   (`TauCeti.Floer.preglueEndChart_comp_chart`); beyond the height `R + 1` it is `v(s - 2R, t)`
-  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`).
+  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`). At any point `φ(s, t)` with `s > 0` the
+  pre-glued map is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`
+  (`TauCeti.Floer.norm_preglueEndChart_chart_sub_le`).
 * **It is smooth.** Where `φ` is smooth with invertible derivative and `u ∘ φ` is `Cⁿ`, the
   pre-glued map of `Cⁿ` data is `Cⁿ` (`TauCeti.Floer.contDiffAt_preglueEndChart`): it is the
   translated pre-glued cylinder composed with a local inverse of `φ`.
@@ -46,6 +48,10 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEndChart_comp_le`). If `v`
   solves it only on `S × [0, 1]`, the bound holds at the heights `s` with `s - 2R ∈ S`
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEndChart_comp_le_of_eqOn`).
+* **Off the neck the pre-gluing error vanishes.** If `u ∘ φ` solves the cylindrical Floer
+  equation beyond a height `T₀` and `v` solves it everywhere, then for `R ≥ 1` the Floer operator
+  of the pre-glued map read in `φ` vanishes beyond `T₀` off the neck `R - 1 ≤ s ≤ R + 1`
+  (`TauCeti.SymplecticForm.floerOperator_preglueEndChart_comp_eq_zero`).
 
 ## Main definitions
 
@@ -151,6 +157,19 @@ theorem preglueEndChart_chart_of_add_one_le (hφ : IsEndChart φ e) (hx : Period
     preglueEndChart φ e x u v R (φ (s, t)) = v (s - 2 * R, t) := by
   rw [preglueEndChart_chart hφ hx hv (by linarith) t, preglue_of_one_le (by dsimp only; linarith),
     Prod.mk_sub_mk, sub_zero, sub_sub, ← two_mul]
+
+/-- **The pre-glued map stays near the orbit.** If the loop `x` and the map `v` have period one
+in `t`, then at the image under the end chart of a point `(s, t)` with `s > 0` the pre-glued map
+is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`. -/
+theorem norm_preglueEndChart_chart_sub_le (hφ : IsEndChart φ e) (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {s : ℝ} (hs : 0 < s) (t : ℝ) :
+    ‖preglueEndChart φ e x u v R (φ (s, t)) - x t‖ ≤
+      ‖u (φ (s, t)) - x t‖ + ‖v (s - 2 * R, t) - x t‖ := by
+  rw [preglueEndChart_chart hφ hx hv hs t]
+  have h₁ : (s - R, t) + (R, 0) = (s, t) := by ext <;> simp
+  have h₂ : (s - R, t) - (R, 0) = (s - 2 * R, t) := by ext <;> simp [sub_sub, two_mul]
+  simpa only [h₁, h₂, comp_apply] using
+    norm_preglue_sub_le (x := x) (u := u ∘ φ) (v := v) (R := R) (z := (s - R, t))
 
 /-- **The pre-glued map is smooth.** Let the end chart `φ` be smooth at `y` with invertible
 derivative there, `u ∘ φ` be `Cⁿ` at `y`, the loop `x` be `Cⁿ`, `x` and the map `v` have period
@@ -273,6 +292,37 @@ theorem exists_eventually_norm_floerOperator_preglueEndChart_comp_le (ω : Sympl
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEndChart_comp_le_of_eqOn hφ
     hH hJ hx hxper hκ hud hu hdu huF hvd hv hdv hvper fun z hz ↦ hvF z hz
   exact ⟨C', hC'.mono fun R hR z hz ↦ hR z hz (mem_univ _)⟩
+
+/-- **The pre-gluing error vanishes off the neck.** For `R ≥ 1`, beyond the height `T₀` where
+`u ∘ ψ` solves the Floer equation of the end data, the Floer operator of the end data along the
+pre-glued map read in `ψ` vanishes off the neck `R - 1 ≤ ζ.1 ≤ R + 1`. -/
+theorem floerOperator_preglueEndChart_comp_eq_zero (ω : SymplecticForm V)
+    {ψ e : ℝ × ℝ → ℝ × ℝ} (hψe : IsEndChart ψ e) {H : ℝ → V → ℝ}
+    {Je : ℝ → V → AlmostComplexStructure V} {T₀ R : ℝ} (hR : 1 ≤ R) {x : ℝ → V}
+    {u v : ℝ × ℝ → V} (hxp : Periodic x 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (huF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ω.floerOperator
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) (u ∘ ψ) ζ = 0)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (hN : ζ.1 ∉ Icc (R - 1) (R + 1)) :
+    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEndChart ψ e x u v R ∘ ψ) ζ = 0 := by
+  -- In the chart the pre-glued map is the translated pre-glued cylinder.
+  have h : ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEndChart ψ e x u v R ∘ ψ) ζ =
+      ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x (u ∘ ψ) v R) (ζ - (R, 0)) := by
+    rw [preglueEndChart_comp_chart hψe hxp hvp hR]
+    exact ω.floerOperator_comp_sub (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H _ R ζ
+  have e : (ζ - (R, 0)).1 = ζ.1 - R := by simp
+  rw [h]
+  refine ω.floerOperator_preglue_eq_zero (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+    H x R (fun _ ↦ ?_) (fun _ ↦ hvF _) fun h ↦ ?_
+  · rw [sub_add_cancel]
+    exact huF ζ hζ
+  · rw [e] at h
+    exact hN ⟨by linarith [h.1], by linarith [h.2]⟩
 
 end SymplecticForm
 
