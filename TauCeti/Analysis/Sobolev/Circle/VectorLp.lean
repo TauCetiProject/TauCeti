@@ -189,7 +189,7 @@ theorem hasSum_fourierModeₗᵢ_coeff (a : CircleSobolev 0 E) :
   convert (isHilbertSum_fourierModeₗᵢ T).hasSum_linearIsometryEquiv_symm (toℓ2ₗᵢ a) using 1
   · ext n
     rw [coe_toℓ2ₗᵢ, toℓ2_apply, weight_zero_left, one_smul]
-  · rfl
+  · rw [toVectorLpₗᵢ, LinearIsometryEquiv.trans_apply]
 
 /-- The Fourier coefficients of the `L²` function of `a ∈ H⁰` are the coefficients of `a`. -/
 @[simp]

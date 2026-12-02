@@ -73,9 +73,10 @@ theorem fourierCoeff_intervalLpₗᵢ [NormedSpace ℂ E] (g : Lp E p (volume.re
     fourierCoeff (intervalLpₗᵢ 𝕜 g) n =
       ∫ t in (0 : ℝ)..1, fourier (-n) (t : UnitAddCircle) • g t := by
   rw [fourierCoeff_eq_intervalIntegral _ n 0, zero_add, div_one, one_smul]
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_Icc).1 (ae_intervalLpₗᵢ_coe 𝕜 g)] with t ht ht'
-  rw [uIoc_of_le zero_le_one] at ht'
-  rw [ht (Ioc_subset_Icc_self ht')]
+  refine intervalIntegral.integral_congr_ae_restrict ?_
+  rw [uIoc_of_le zero_le_one]
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Icc_self
+    (ae_intervalLpₗᵢ_coe 𝕜 g)] with t ht
+  rw [ht]
 
 end TauCeti.UnitAddCircle

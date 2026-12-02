@@ -119,10 +119,10 @@ theorem ae_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) :
   filter_upwards [ae_sliceLpₗᵢ_apply f] with s ⟨g, hs, hg⟩ n
   rw [hs, sliceCircleₗᵢ, LinearIsometryEquiv.trans_apply, CircleSobolev.coeff_toVectorLpₗᵢ_symm,
     UnitAddCircle.fourierCoeff_intervalLpₗᵢ]
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_Icc).1 hg] with t ht ht'
-  rw [uIoc_of_le zero_le_one] at ht'
-  rw [ht (Ioc_subset_Icc_self ht')]
+  refine intervalIntegral.integral_congr_ae_restrict ?_
+  rw [uIoc_of_le zero_le_one]
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Icc_self hg] with t ht
+  rw [ht]
 
 /-- **Paths of loops as sections.** For almost every `s` and almost every `t ∈ [0, 1]`, the
 section of the cylinder attached to `g ∈ L²(ℝ, H⁰(S¹, F))` takes at `(s, t)` the value at `t` of
