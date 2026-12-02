@@ -297,10 +297,13 @@ of `(-∞, z]`, so it also satisfies `|f| ≤ √(2π)/4` and is `1`-Lipschitz. 
 theorem steinSolution_indicator_Ioi (z : ℝ) :
     (∀ x, |steinSolution ((Ioi z).indicator 1) x| ≤ √(2 * π) / 4) ∧
       LipschitzWith 1 (steinSolution ((Ioi z).indicator 1)) := by
+  -- The constant function `1` has Stein solution `0`.
+  have h1 : steinSolution (1 : ℝ → ℝ) = 0 := by
+    rw [Pi.one_def]
+    exact steinSolution_const 1
   have he : steinSolution ((Ioi z).indicator 1) = -steinSolution ((Iic z).indicator 1) := by
     rw [← compl_Iic, indicator_compl, steinSolution_sub (h₁ := 1) (integrable_const 1)
-      (integrable_indicator_Iic_and_integral_eq_cdf z).1, show steinSolution (1 : ℝ → ℝ) = 0 from
-      steinSolution_const 1, zero_sub]
+      (integrable_indicator_Iic_and_integral_eq_cdf z).1, h1, zero_sub]
   obtain ⟨hb, hL⟩ := steinSolution_indicator_Iic z
   rw [he]
   exact ⟨fun x => by rw [Pi.neg_apply, abs_neg]; exact hb x, hL.neg⟩
