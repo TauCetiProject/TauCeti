@@ -57,6 +57,8 @@ skew endomorphism `u ↦ u ⌟ F` of a two-vector `F`, the operator that represe
 * `exteriorPower.inner_map_map`: `⟪⋀ⁿ f x, ⋀ⁿ f y⟫ = ⟪x, y⟫` for a linear isometry `f`.
 * `exteriorPower.norm_map`, `exteriorPower.norm_map_linearIsometryEquiv`: `‖⋀ⁿ f x‖ = ‖x‖` for a
   linear isometry `f`.
+* `LinearMap.norm_exteriorPower_map_comp_le`: submultiplicativity of the operator norms of exterior
+  powers, `‖⋀ⁿ(A B)‖ ≤ ‖⋀ⁿA‖ ‖⋀ⁿB‖`.
 * `exteriorPower.inner_ιMulti_two`: `⟪a ∧ b, u ∧ w⟫ = ⟪a, u⟫ ⟪b, w⟫ - ⟪a, w⟫ ⟪b, u⟫`, and
   `exteriorPower.orthonormal_ιMulti_two_of_orthonormal`: for an orthonormal triple `e, x, y`, the
   wedges `e ∧ x` and `e ∧ y` are orthonormal.
@@ -437,6 +439,24 @@ theorem norm_gradientWedge_le (P : E →L[ℝ] ℂ) : ‖P.gradientWedge‖ ≤ 
 end FiniteDimensional
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+open exteriorPower
+
+variable {E F G : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+
+/-- **Submultiplicativity of exterior powers.** `‖⋀ⁿ(A B)‖ ≤ ‖⋀ⁿA‖ ‖⋀ⁿB‖`. -/
+theorem norm_exteriorPower_map_comp_le (A : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) (n : ℕ) :
+    ‖toContinuousLinearMap (map n (A ∘ₗ B))‖ ≤
+      ‖toContinuousLinearMap (map n A)‖ * ‖toContinuousLinearMap (map n B)‖ := by
+  rw [exteriorPower.map_comp]
+  exact (toContinuousLinearMap (map n A)).opNorm_comp_le (toContinuousLinearMap (map n B))
+
+end LinearMap
 
 namespace OrthonormalBasis
 

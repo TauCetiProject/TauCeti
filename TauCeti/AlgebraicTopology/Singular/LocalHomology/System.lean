@@ -967,26 +967,18 @@ theorem localHomologyRestriction_univ_comp_localHomologyTransport (k : ℕ)
       ← localHomologyRestriction_comp R (P.singleton_subset_closedImage ha) (subset_univ _),
       ← P.iso_hom R ha, Category.assoc, Iso.hom_inv_id_assoc]
     simp [Patch.iso_hom]
-  -- The path classes along which the restrictions are compatible form a subgroupoid.
-  let S : Subgroupoid (FundamentalGroupoid M) :=
-    { arrows c d := {f | localHomologyRestriction R (subset_univ {c.as}) k ≫
-        localHomologyTransport R M E k f = localHomologyRestriction R (subset_univ {d.as}) k}
-      inv {c d f} hf := by
-        rw [Set.mem_ofPred_eq, ← hf]
-        simp [← localHomologyTransport_comp]
-      mul {c d e f} hf {g} hg := by
-        rw [Set.mem_ofPred_eq, localHomologyTransport_comp, ← Category.assoc, hf, hg] }
-  -- It contains the classes of paths inside the domains of patches, so it is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top
-      (U := Patch.domain (M := M) (E := E)) Patch.exists_domain_mem_nhds]
-    refine iSup_le fun P ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨a⟩, ⟨b⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    exact hpatch P (γ.map continuous_subtypeVal) fun s ↦ (γ s).property
-  have hf : f ∈ S.arrows x y := hS ▸ trivial
-  exact hf
+  -- Compatibility is preserved by inverses and composites, and holds along paths inside the
+  -- domains of patches, which generate everything.
+  refine FundamentalGroupoid.hom_induction (U := Patch.domain (M := M) (E := E))
+    Patch.exists_domain_mem_nhds
+    (motive := fun c d f ↦ localHomologyRestriction R (subset_univ {c.as}) k ≫
+      localHomologyTransport R M E k f = localHomologyRestriction R (subset_univ {d.as}) k)
+    ?_ ?_ (fun P _ _ γ hγ ↦ hpatch P γ hγ) f
+  · intro c d f hf
+    rw [← hf]
+    simp [← localHomologyTransport_comp]
+  · intro c d e f g hf hg
+    rw [localHomologyTransport_comp, ← Category.assoc, hf, hg]
 
 end Chart
 

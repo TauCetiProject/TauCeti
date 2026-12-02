@@ -142,6 +142,14 @@ theorem preglueEnd_def (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V) (
       else u z := by
   rw [preglueEnd, preglueEndChart_def]
 
+/-- The pre-glued pair of pants is the pre-glued map of the positive end chart. -/
+theorem preglueEnd_eq_preglueEndChart (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
+    (R : ℝ) :
+    preglueEnd q x u v R = preglueEndChart (positiveEndChart q)
+      (fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
+        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
+  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
+
 variable {q : Puncture} {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
 
 /-- **Away from the neck the pre-glued pair of pants is `u`.** At a point whose signed

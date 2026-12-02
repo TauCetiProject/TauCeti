@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Normed.Group.Ultra
-public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Algebra.Polynomial.Taylor
@@ -25,11 +25,11 @@ import TauCeti.RingTheory.PowerSeries.GaussNorm
 
 Weighted coefficient bounds `‖p.coeff n‖ * c ^ n ≤ B` at a nonnegative radius `c` behave
 predictably under polynomial operations:
-* Over any seminormed ring, left scalar multiplication scales a single-degree bound by `‖a‖`
-  (`Polynomial.norm_coeff_smul_mul_pow_le`), rescaling from `0 < ϱ ≤ B` on a polynomial of natural
-  degree at most `d` multiplies a bound `C` by `(B / ϱ) ^ d`
-  (`Polynomial.norm_coeff_mul_pow_le_of_natDegree_le`), and when `‖1‖ = 1` a linear factor
-  `X - C a` with `‖a‖ ≤ c` has `c`-weighted coefficients bounded by `c`
+* Over any seminormed ring, multiplication by a scalar `a` acting boundedly on the coefficients
+  scales a single-degree bound by `‖a‖` (`Polynomial.norm_coeff_smul_mul_pow_le`), rescaling
+  from `0 < ϱ ≤ B` on a polynomial of natural degree at most `d` multiplies a bound `C` by
+  `(B / ϱ) ^ d` (`Polynomial.norm_coeff_mul_pow_le_of_natDegree_le`), and when `‖1‖ = 1` a
+  linear factor `X - C a` with `‖a‖ ≤ c` has `c`-weighted coefficients bounded by `c`
   (`Polynomial.norm_coeff_X_sub_C_mul_pow_le`).
 * Over an ultrametric seminormed ring, a common bound `B` is preserved under finite sums
   (`Polynomial.norm_coeff_sum_mul_pow_le`) and Taylor shifts `p(X + r)` by points `r` with
@@ -48,13 +48,16 @@ it by every common bound for the products `∏ a ∈ t, r a` over the `m`-elemen
 bounds the coefficients of determinants such as `det (1 - X A)` and of the adjugate of
 `1 - X A`.
 
-On the closed unit ball of an ultrametric ring, a common bound for the coefficients of a
-polynomial also bounds its value (`Polynomial.norm_eval_le_of_forall_norm_coeff_le`). An integer
-polynomial has norm at most one on that ball when `‖1‖ = 1` (`Polynomial.norm_aeval_le_one`).
-For a distance-dependent estimate, let `P` be a
-polynomial over a normed field whose coefficients satisfy `‖cₖ‖ Rᵏ ≤ R`, that is, whose Gauss norm
-at radius `R` is at most `R`. If `P` vanishes below degree `m` and at `0`, then in an ultrametric
-normed algebra it takes at `x` with `‖x‖ ≤ R` a value of norm at most `R (‖x‖ / R) ^ m`
+On the closed unit ball of an ultrametric seminormed ring, a common bound for the coefficients
+of a polynomial also bounds its value (`Polynomial.norm_eval_le_of_forall_norm_coeff_le`). An
+integer polynomial has norm at most one on that ball when `‖1‖ = 1`
+(`Polynomial.norm_aeval_le_one`).
+
+For a distance-dependent estimate, let `P` be a polynomial over a seminormed commutative ring
+whose coefficients satisfy `‖cₖ‖ Rᵏ ≤ R`, that is, whose Gauss norm at radius `R` is at most `R`.
+If `P` vanishes below degree `m` and at `0`, then in an ultrametric seminormed algebra on which
+the coefficients act boundedly it takes at `x` with `‖x‖ ≤ R` a value of norm at most
+`R (‖x‖ / R) ^ m`
 (`Polynomial.norm_aeval_le_mul_div_pow`): every term `cₖ xᵏ` has norm at most `R (‖x‖ / R) ^ k`
 (`TauCeti.norm_smul_pow_le_mul_div_pow`). For a vanishing constant coefficient, the bound
 `‖cₖ‖ Rᵏ ≤ R` is `‖cₖ‖ R ^ (k - 1) ≤ 1` (`TauCeti.norm_mul_pow_le_of_norm_mul_pow_sub_one_le`).
@@ -85,17 +88,14 @@ namespace Polynomial
 
 /-- On the closed unit ball of an ultrametric ring, a common bound for the coefficients of a
 polynomial is also a bound for its value. -/
-theorem norm_eval_le_of_forall_norm_coeff_le {R : Type*} [SeminormedCommRing R]
+theorem norm_eval_le_of_forall_norm_coeff_le {R : Type*} [SeminormedRing R]
     [IsUltrametricDist R] (p : R[X]) {x : R} {B : ℝ} (hx : ‖x‖ ≤ 1)
     (hp : ∀ n, ‖p.coeff n‖ ≤ B) : ‖p.eval x‖ ≤ B := by
   rw [eval_eq_sum_range]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans (hp 0))
     fun n _ ↦ ?_
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simpa only [pow_zero, mul_one] using hp 0
-  · exact (norm_mul_le _ _).trans <|
-      (mul_le_of_le_one_right (norm_nonneg _) ((norm_pow_le' x hn).trans
-        (pow_le_one₀ (norm_nonneg _) hx))).trans (hp n)
+  exact (TauCeti.norm_mul_pow_le _ _ _).trans <|
+    (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hx)).trans (hp n)
 
 /-- An integral polynomial evaluated at a point of the closed unit ball of a non-archimedean
 seminormed ring with `‖1‖ = 1` has norm at most one. -/
@@ -110,14 +110,16 @@ section WeightedCoeff
 
 variable {R : Type*} [SeminormedRing R]
 
-/-- Left multiplication of a polynomial by a scalar multiplies a weighted coefficient bound at a
+/-- Multiplying a polynomial by a scalar that acts boundedly on its coefficients, such as an
+element of the coefficient ring acting on the left, multiplies a weighted coefficient bound at a
 nonnegative radius `c` by the norm of the scalar. -/
-theorem norm_coeff_smul_mul_pow_le (a : R) {p : R[X]} {c B : ℝ} (hc : 0 ≤ c) {n : ℕ}
+theorem norm_coeff_smul_mul_pow_le {S : Type*} [SeminormedAddGroup S] [SMulZeroClass S R]
+    [IsBoundedSMul S R] (a : S) {p : R[X]} {c B : ℝ} (hc : 0 ≤ c) {n : ℕ}
     (hp : ‖p.coeff n‖ * c ^ n ≤ B) :
     ‖(a • p).coeff n‖ * c ^ n ≤ ‖a‖ * B := by
-  rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-  calc ‖a * p.coeff n‖ * c ^ n ≤ ‖a‖ * ‖p.coeff n‖ * c ^ n :=
-        mul_le_mul_of_nonneg_right (norm_mul_le _ _) (pow_nonneg hc n)
+  rw [AddMonoidAlgebra.coeff_smul_apply]
+  calc ‖a • p.coeff n‖ * c ^ n ≤ ‖a‖ * ‖p.coeff n‖ * c ^ n :=
+        mul_le_mul_of_nonneg_right (norm_smul_le _ _) (pow_nonneg hc n)
     _ = ‖a‖ * (‖p.coeff n‖ * c ^ n) := mul_assoc _ _ _
     _ ≤ ‖a‖ * B := mul_le_mul_of_nonneg_left hp (norm_nonneg a)
 
@@ -245,9 +247,9 @@ theorem norm_mul_pow_le_of_norm_mul_pow_sub_one_le {E : Type*} [SeminormedAddGro
   exact mul_le_of_le_one_left hR hc
 
 /-- **A weighted monomial bound.** If `‖c‖ Rᵏ ≤ R` with `R > 0` and `k ≠ 0`, then
-`‖c • xᵏ‖ ≤ R (‖x‖ / R) ^ k` in every normed algebra. -/
-theorem norm_smul_pow_le_mul_div_pow {K A : Type*} [NormedField K] [SeminormedRing A]
-    [NormedAlgebra K A] {c : K} {k : ℕ} {R : ℝ} (hR : 0 < R) (hk : k ≠ 0)
+`‖c • xᵏ‖ ≤ R (‖x‖ / R) ^ k` for every scalar `c` acting boundedly on a seminormed ring. -/
+theorem norm_smul_pow_le_mul_div_pow {K A : Type*} [SeminormedAddGroup K] [SeminormedRing A]
+    [SMulZeroClass K A] [IsBoundedSMul K A] {c : K} {k : ℕ} {R : ℝ} (hR : 0 < R) (hk : k ≠ 0)
     (hc : ‖c‖ * R ^ k ≤ R) (x : A) : ‖c • x ^ k‖ ≤ R * (‖x‖ / R) ^ k :=
   calc ‖c • x ^ k‖ ≤ ‖c‖ * ‖x‖ ^ k :=
         (norm_smul_le _ _).trans (by gcongr; exact norm_pow_le' x (Nat.pos_of_ne_zero hk))
@@ -302,12 +304,12 @@ end TauCeti
 
 namespace Polynomial
 
-/-- **Evaluating a polynomial with small coefficients.** In an ultrametric normed algebra over
-a normed field, a polynomial with vanishing constant coefficient, vanishing coefficients below
-degree `m` and coefficients bounded by `‖cₖ‖ Rᵏ ≤ R` takes at `x` with `‖x‖ ≤ R` a value of norm
-at most `R (‖x‖ / R) ^ m`. -/
-theorem norm_aeval_le_mul_div_pow {K A : Type*} [NormedField K] [SeminormedRing A]
-    [NormedAlgebra K A] [IsUltrametricDist A] {P : K[X]} {R : ℝ} (hR : 0 < R)
+/-- **Evaluating a polynomial with small coefficients.** In an ultrametric seminormed algebra over
+a seminormed commutative ring acting boundedly on it, a polynomial with vanishing constant
+coefficient, vanishing coefficients below degree `m` and coefficients bounded by `‖cₖ‖ Rᵏ ≤ R`
+takes at `x` with `‖x‖ ≤ R` a value of norm at most `R (‖x‖ / R) ^ m`. -/
+theorem norm_aeval_le_mul_div_pow {K A : Type*} [SeminormedCommRing K] [SeminormedRing A]
+    [Algebra K A] [IsBoundedSMul K A] [IsUltrametricDist A] {P : K[X]} {R : ℝ} (hR : 0 < R)
     (hP0 : P.coeff 0 = 0) {m : ℕ} (hPm : ∀ k < m, P.coeff k = 0)
     (hP : ∀ k, ‖P.coeff k‖ * R ^ k ≤ R) {x : A} (hx : ‖x‖ ≤ R) :
     ‖aeval x P‖ ≤ R * (‖x‖ / R) ^ m := by

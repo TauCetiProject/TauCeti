@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congruence
 public import Mathlib.GroupTheory.Frattini
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.FiniteGeneration
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Frattini.Basic

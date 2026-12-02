@@ -176,6 +176,22 @@ theorem exists_isOpen_prod_contMDiffOn [IsManifold I' n (X × Y)] [IsManifold J 
     generalized_tube_lemma isCompact_singleton hK (isOpen_setOfPred_contMDiffAt hn) hsub
   exact ⟨U, V, hUo, hVo, hU (mem_singleton x), hV, fun z hz ↦ (hUV hz).contMDiffWithinAt⟩
 
+/-- A jointly `C^n` family along a compact slice has `C^n` nearby slices at every point of
+the compact set when `n ≠ ∞`. -/
+theorem eventually_contMDiffAt_slice [IsManifold I' n M]
+    {F : E₁ → E₂ → M} {x : E₁} {K : Set E₂} (hK : IsCompact K)
+    (hn : n ≠ ∞)
+    (hF : ∀ y ∈ K,
+      ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) :
+    ∀ᶠ u in 𝓝 x, ∀ y ∈ K, ContMDiffAt 𝓘(𝕜, E₂) I' n (F u) y := by
+  obtain ⟨U, O, hUo, hOo, hxU, hO, hFUO⟩ :=
+    exists_isOpen_prod_contMDiffOn hK hn hF
+  filter_upwards [hUo.mem_nhds hxU] with u hu y hy
+  have hpt : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n
+      (fun z : E₁ × E₂ ↦ F z.1 z.2) (u, y) :=
+    hFUO.contMDiffAt ((hUo.prod hOo).mem_nhds ⟨hu, hO hy⟩)
+  exact hpt.comp y (contDiff_prodMk_right u).contMDiff.contMDiffAt
+
 /-- A jointly `C¹` family along a compact slice has differentiable nearby slices,
 uniformly at every point of the compact set. -/
 theorem eventually_mdifferentiableAt_slice [IsManifold I' 1 M]
@@ -183,14 +199,8 @@ theorem eventually_mdifferentiableAt_slice [IsManifold I' 1 M]
     (hF : ∀ y ∈ K,
       ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' 1 (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) :
     ∀ᶠ u in 𝓝 x, ∀ y ∈ K, MDifferentiableAt 𝓘(𝕜, E₂) I' (F u) y := by
-  obtain ⟨U, O, hUo, hOo, hxU, hO, hFUO⟩ :=
-    exists_isOpen_prod_contMDiffOn hK (by simp) hF
-  filter_upwards [hUo.mem_nhds hxU] with u hu y hy
-  have hpt : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' 1
-      (fun z : E₁ × E₂ ↦ F z.1 z.2) (u, y) :=
-    hFUO.contMDiffAt ((hUo.prod hOo).mem_nhds ⟨hu, hO hy⟩)
-  exact (hpt.comp y (contDiff_prodMk_right u).contMDiff.contMDiffAt).mdifferentiableAt
-    one_ne_zero
+  filter_upwards [eventually_contMDiffAt_slice hK (by simp) hF] with u hu y hy
+  exact (hu y hy).mdifferentiableAt one_ne_zero
 
 /-- If a family `Φ : P → M → N` is jointly `C^n` at `(p₀, x)` with `n ≠ 0`, then for every `p`
 near `p₀` the map `Φ p` is differentiable at `x`. -/

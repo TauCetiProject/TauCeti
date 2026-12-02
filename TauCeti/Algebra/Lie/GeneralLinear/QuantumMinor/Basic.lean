@@ -108,6 +108,18 @@ theorem quantumMinor_insertNth_left (E : Matrix ι ι A) (u : K) (a : Fin n → 
   simp only [← Fin.cons_comp_cycleRange, quantumMinor_comp_perm_left, Fin.sign_cycleRange,
     Units.smul_def, Units.val_pow_eq_pow_val, Units.coe_neg_one]
 
+/-- Moving row `i` to the end of the tuple multiplies the minor by `(-1)^(n - i)`. -/
+theorem quantumMinor_snoc_removeNth_left (E : Matrix ι ι A)
+    (u : K) (a b : Fin (n + 1) → ι) (i : Fin (n + 1)) :
+    E.quantumMinor u (Fin.snoc (i.removeNth a) (a i)) b =
+      (-1 : ℤ) ^ (n - i.val) • E.quantumMinor u a b := by
+  have ha := E.quantumMinor_insertNth_left u (i.removeNth a) b i (a i)
+  have hl := E.quantumMinor_insertNth_left u (i.removeNth a) b (Fin.last n) (a i)
+  rw [Fin.insertNth_removeNth, Function.update_eq_self] at ha
+  rw [Fin.insertNth_last', Fin.val_last] at hl
+  rw [ha, smul_smul, ← pow_add, Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
+  exact hl
+
 /-- A quantum minor with a repeated row index vanishes. -/
 theorem quantumMinor_eq_zero_of_not_injective_left (E : Matrix ι ι A) (u : K) (a b : Fin n → ι)
     (h : ¬ Function.Injective a) : E.quantumMinor u a b = 0 := by

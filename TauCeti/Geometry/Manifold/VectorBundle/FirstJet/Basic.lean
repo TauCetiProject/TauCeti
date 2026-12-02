@@ -42,7 +42,8 @@ change of charts.
   and the change of charts (`TauCeti.FirstJetBundle.localRep_eventuallyEq_fiberCoordChange`), and
   near the image of the base point it is linear in the section
   (`TauCeti.FirstJetBundle.localRep_add_eventuallyEq`,
-  `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`).
+  `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`). The local representatives of a continuous
+  section are continuous where they are defined (`Continuous.continuousOn_localRep`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -563,6 +564,20 @@ value of the section. -/
 theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i).source) :
     localRep I F s i (extChartAt I i y) = (trivializationAt F V i ⟨y, s y⟩).2 := by
   rw [localRep_apply, (extChartAt I i).left_inv (by rwa [extChartAt_source])]
+
+variable {F} in
+/-- The readings of a continuous section in the preferred charts are continuous where they are
+defined. -/
+theorem _root_.Continuous.continuousOn_localRep {s : ∀ x, V x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) (i : M) :
+    ContinuousOn (localRep I F s i)
+      ((extChartAt I i).target ∩ (extChartAt I i).symm ⁻¹' (trivializationAt F V i).baseSet) := by
+  have hs' : ContinuousOn (fun x ↦ (trivializationAt F V i ⟨x, s x⟩).2)
+      (trivializationAt F V i).baseSet :=
+    continuous_snd.comp_continuousOn ((trivializationAt F V i).continuousOn.comp
+      hs.continuousOn fun _ hy ↦ (trivializationAt F V i).mem_source.2 hy)
+  exact (hs'.comp ((continuousOn_extChartAt_symm i).mono inter_subset_left)
+    fun _ hy ↦ hy.2).congr fun z _ ↦ localRep_apply I F s i z
 
 end
 

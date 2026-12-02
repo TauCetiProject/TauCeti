@@ -29,6 +29,11 @@ one compact source neighbourhood. The selected target window depends only on the
 value. The neighbourhood may also be taken inside each corresponding source window
 (`TauCeti.exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt`).
 
+A constant family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_const`), and
+composing every member of a uniformly equicontinuous family on the left with one uniformly
+continuous map keeps it uniformly equicontinuous
+(`UniformContinuous.comp_uniformEquicontinuous`).
+
 Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
 `S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
 (`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
@@ -47,7 +52,19 @@ theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X
     (hF : EquicontinuousWithinAt F S x₀) (hS : S ∈ 𝓝 x₀) : EquicontinuousAt F x₀ := by
   rwa [EquicontinuousWithinAt, nhdsWithin_eq_nhds.2 hS] at hF
 
+/-- Composing every member of a uniformly equicontinuous family on the left with a uniformly
+continuous map gives a uniformly equicontinuous family. -/
+theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpace β]
+    [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
+    (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
+  fun _ hU ↦ hF _ (hg hU)
+
 namespace TauCeti
+
+/-- A family of constant maps, all with the same value, is uniformly equicontinuous. -/
+theorem uniformEquicontinuous_const {β : Type*} [UniformSpace β] (c : α) :
+    UniformEquicontinuous fun (_ : ι) (_ : β) ↦ c :=
+  fun _ hU ↦ Filter.Eventually.of_forall fun _ _ ↦ refl_mem_uniformity hU
 
 /-- A sequence of functions is equicontinuous at `x₀` if one of its tails `n ↦ F (n + N)` is,
 and its first `N` members are continuous at `x₀`. -/

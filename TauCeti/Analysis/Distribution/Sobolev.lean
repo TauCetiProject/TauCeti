@@ -41,6 +41,8 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
 
 * `TemperedDistribution.besselPotential_two_eq_sub_laplacian`: the Bessel potential of order `2`
   is `1 - (2π)⁻² Δ`.
+* `TemperedDistribution.sub_besselPotential_neg_two_mul_eq_sum`: the difference `f - J^{-2n} f` as
+  a finite sum of Bessel potentials of `Δf`.
 * `TemperedDistribution.besselPotential_two_smulLeftCLM`,
   `TemperedDistribution.smulLeftCLM_besselPotential_two`: the commutator of `J²` with
   multiplication by a Schwartz function, with the derivatives on the distribution or outside.
@@ -149,6 +151,25 @@ theorem besselPotential_two_eq_sub_laplacian (f : 𝓢'(E, F)) :
     rw [laplacian_eq_fourierMultiplierCLM, smul_smul, mul_neg,
       inv_mul_cancel₀ (by positivity), neg_one_smul]
   rw [hsplit, hΔ, sub_neg_eq_add]
+
+/-- **Iterating `f - J⁻² f = -(2π)⁻² J⁻² Δf`.** For every `n`,
+`f - J^{-2n} f = -(2π)⁻² ∑_{i < n} J^{-2(i+1)} Δf`, where `J^s` is the Bessel potential of order
+`s`. -/
+theorem sub_besselPotential_neg_two_mul_eq_sum (n : ℕ) (f : 𝓢'(E, F)) :
+    f - besselPotential E F (-(2 * n)) f =
+      -((2 * π) ^ 2)⁻¹ • ∑ i ∈ Finset.range n, besselPotential E F (-(2 * (i + 1))) (Δ f) := by
+  have hstep (i : ℕ) : besselPotential E F (-(2 * i)) f - besselPotential E F (-(2 * (i + 1))) f =
+      -((2 * π) ^ 2)⁻¹ • besselPotential E F (-(2 * (i + 1))) (Δ f) := by
+    have h := congrArg (besselPotential E F (-(2 * (i + 1))))
+      (besselPotential_two_eq_sub_laplacian f)
+    rw [besselPotential_besselPotential_apply, map_sub, ContinuousLinearMap.map_smul_of_tower,
+      show (2 : ℝ) + -(2 * (i + 1)) = -(2 * i) by ring] at h
+    rw [h, neg_smul]
+    abel
+  have hsum := Finset.sum_range_sub' (fun i : ℕ ↦ besselPotential E F (-(2 * i)) f) n
+  simp only [Nat.cast_add, Nat.cast_one, hstep, Nat.cast_zero, mul_zero, neg_zero,
+    besselPotential_zero, ContinuousLinearMap.id_apply] at hsum
+  rw [← hsum, Finset.smul_sum]
 
 /-- The commutator of `J² = 1 - (2π)⁻² Δ` with multiplication by a Schwartz function `φ`, with
 the derivatives on `u`: `J² (φ u) = φ J² u - (2π)⁻² ∑ᵢ (∂ᵢ² φ u + 2 ∂ᵢ φ ∂ᵢ u)` for an

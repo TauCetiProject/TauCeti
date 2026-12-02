@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
+import TauCeti.Data.Fin.Crossing
 
 /-!
 # The box tensor product of two type `DA` bimodules
@@ -51,6 +52,13 @@ of `Q` over the module `TauCeti.TypeDAStructure.boxModule` of `P`) lives on the 
   bimodule (`TauCeti.TypeDAStructure.boxTypeDA`) with `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)`
   (`TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`).
 
+If `Q` is compatible with right idempotents `idemC` of `C`
+(`TauCeti.TypeDAStructure.IsRightIdemCompatible`), so is `P ⊠ Q`, with the right idempotent
+`idemC z` at `(y, z)` (`TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTypeDA`). Along a cut,
+`δ¹₁` of `P ⊠ Q` only sees empty blocks, coefficients of `δ¹₁` of `Q` along a path of generators,
+which preserve `idemC`; and the last input `cₙ` lies in one block, which the empty blocks after it
+connect to the target `z'`, so `cₙ` only enters through `cₙ * ιC (idemC z')`.
+
 If the operations of `Q` vanish from some arity on as well, so do those of `P ⊠ Q`
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`), so that it can be paired again. For a
 type `D` structure `N` over `C`, bounded or not, the box tensor differential of `M ⊠ (P ⊠ Q)` with
@@ -76,6 +84,8 @@ of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`: the operations of `P ⊠ Q` vanish
   from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTypeDA`: `P ⊠ Q` is compatible with the right
+  idempotents of `Q`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA` and
   `TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`: associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)` with type
   `D` structures.
@@ -472,6 +482,92 @@ theorem exists_forall_ge_boxTypeDA_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB)
   let ⟨L, hL⟩ := hQ
   ⟨K * L + 1, fun k hk => by
     rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
+
+/-! ### Compatibility with the right idempotents of `Q` -/
+
+section RightIdem
+
+variable {U : Type*} {ιC : U → C} {idemC : Z → U}
+
+omit [DecidableEq Y] [DecidableEq Z] [CharP R 2] in
+/-- One term of the coefficient of `δ_{n+1}(c₁, …, cₙ₊₁)` of `P ⊠ Q` from `(y, z)` to `(y', z')`,
+along a cut `x` of the inputs and a path `w` of generators of `Q` from `z` to `z'`, does not change
+when `cₙ₊₁` is replaced by `cₙ₊₁ * ιC (idemC z')`. If the cut has a decreasing step, both terms
+vanish. Otherwise `cₙ₊₁` lies in exactly one block `l`, which ends at `n + 1`, and the blocks after
+it are empty. If their path keeps the right idempotent `idemC z'`, the entry of block `l` does not
+see the change; if not, one of them is a coefficient of `δ¹₁` of `Q` between generators with
+different right idempotents, and both terms vanish. -/
+private theorem coeff_blockMatrix_update_last_mul (hQ : Q.IsRightIdemCompatible ιC idemC) {n k : ℕ}
+    (c : Fin (n + 1) → C) {x : Fin (k + 1) → Fin (n + 2)} {w : Fin (k + 1) → Z} {z' : Z}
+    (hx0 : x 0 = 0) (hxl : x (Fin.last k) = Fin.last (n + 1)) (hw : w (Fin.last k) = z')
+    (y y' : Y) :
+    P.coeff k (fun t => Q.blockMatrix (Function.update c (Fin.last n)
+        (c (Fin.last n) * ιC (idemC z'))) (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
+        y y' =
+      P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
+        y y' := by
+  by_cases hdec : ∃ l : Fin k, x l.succ < x l.castSucc
+  · obtain ⟨l, hl⟩ := hdec
+    rw [(P.coeff k).map_coord_zero l (by rw [Q.blockMatrix_apply_of_lt _ hl, Matrix.zero_apply]),
+      (P.coeff k).map_coord_zero l (by rw [Q.blockMatrix_apply_of_lt _ hl, Matrix.zero_apply])]
+  push Not at hdec
+  have hmono : Monotone x := Fin.monotone_iff_le_succ.mpr hdec
+  -- The input `cₙ₊₁` lies in exactly one block `l`, which ends at `n + 1`.
+  obtain ⟨l, hl⟩ := Fin.exists_castSucc_le_and_lt_succ (fun t => (x t : ℕ)) (c := n)
+    (by simp [hx0]) (by simp [hxl])
+  have hxl' : x l.succ = Fin.last (n + 1) := Fin.ext (by have := (x l.succ).isLt; simp; omega)
+  have hmono' : Monotone fun t => (x t : ℕ) := Fin.monotone_iff_le_succ.mpr hdec
+  have hother (t : Fin k) (ht : t ≠ l) :
+      Q.blockMatrix (Function.update c (Fin.last n) (c (Fin.last n) * ιC (idemC z')))
+        (x t.castSucc) (x t.succ) = Q.blockMatrix c (x t.castSucc) (x t.succ) :=
+    Q.blockMatrix_update_of_not_le_lt c _ fun h => ht (hmono'.eq_of_castSucc_le_and_lt_succ h hl)
+  by_cases hidem : idemC (w l.succ) = idemC z'
+  · refine congrFun (congrFun (congrArg _ (funext fun t => ?_)) y) y'
+    rcases eq_or_ne t l with rfl | ht
+    · rw [hxl', ← hidem]
+      exact Q.blockMatrix_update_last_mul_apply hQ c _ _ _
+    · rw [hother t ht]
+  -- Some empty block after `l` changes the right idempotent, and both terms vanish there.
+  obtain ⟨t, hlt, -, ht⟩ := Fin.exists_le_castSucc_and_succ_le_and_ne (idemC ∘ w)
+    (Fin.le_last l.succ) (by simpa [hw] using hidem)
+  have hxt (s : Fin (k + 1)) (hs : l.succ ≤ s) : x s = Fin.last (n + 1) :=
+    Fin.last_le_iff.mp (hxl' ▸ hmono hs)
+  have htl : t ≠ l := fun h => by subst h; exact absurd hlt (by simp [Fin.le_def])
+  have hzero : Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ) = 0 := by
+    rw [hxt _ hlt, hxt _ (hlt.trans (Fin.castSucc_le_succ t))]
+    exact Q.blockMatrix_self_apply_eq_zero hQ c _ ht
+  rw [(P.coeff k).map_coord_zero t (by rw [hother t htl]; exact hzero),
+    (P.coeff k).map_coord_zero t hzero]
+
+variable {Q} in
+/-- **`P ⊠ Q` is compatible with the right idempotents of `Q`.** If `Q` is compatible with right
+idempotents `idemC`, so is `P ⊠ Q`, with the right idempotent `idemC z` at the generator
+`(y, z)`. -/
+theorem IsRightIdemCompatible.boxTypeDA (hQ : Q.IsRightIdemCompatible ιC idemC)
+    (hdB : IsUngradedDGAlgebra dB) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTypeDA Q hdB hP).IsRightIdemCompatible ιC fun p => idemC p.2 where
+  coeff_zero_eq_zero c p q hpq := by
+    obtain ⟨K, hK⟩ := hP
+    rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK]
+    refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
+      fun w _ => ite_eq_right_iff.mpr fun hx => ?_
+    -- Some step of the path of generators changes the right idempotent; its block is empty.
+    obtain ⟨t, -, -, ht⟩ := Fin.exists_le_castSucc_and_succ_le_and_ne (idemC ∘ w)
+      (Fin.zero_le (Fin.last k)) (by simpa [hx.2.2.1, hx.2.2.2] using hpq)
+    have hxt : x t.succ = x t.castSucc :=
+      Fin.ext (by have := (x t.succ).isLt; have := (x t.castSucc).isLt; omega)
+    rw [(P.coeff k).map_coord_zero t (by rw [hxt, Q.blockMatrix_self_apply_eq_zero hQ c _ ht]),
+      Matrix.zero_apply]
+  coeff_update_last_mul n c p q := by
+    obtain ⟨K, hK⟩ := hP
+    rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK, P.boxTypeDACoeff_eq_sum Q hdB hK]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl
+      fun w _ => ?_
+    split_ifs with hx
+    · exact P.coeff_blockMatrix_update_last_mul Q hQ c hx.1 hx.2.1 hx.2.2.2 _ _
+    · rfl
+
+end RightIdem
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M] [SMulCommClass R Bᵐᵒᵖ M]
   [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}

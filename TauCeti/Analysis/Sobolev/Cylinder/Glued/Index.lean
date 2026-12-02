@@ -37,7 +37,7 @@ sections vanish near the glued ends and such that the stabilized operators
 operator `(ξ, σ₁, σ₂) ↦ D_R ξ + j_R (σ₁, σ₂)`, with the translated stabilizers
 `j_R = gluedStabilizer ι₁ ι₂ R`. For long necks `A_R` has right inverses `Q` of norm at most
 `4 (‖Q₁‖ + ‖Q₂‖)`
-(`TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`).
+(`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`).
 The main theorem
 (`exists_forall_ge_finiteDimensional_and_finrank_ker_coprod_jetOperator_gluedCoeff_eq`) compares
 the kernels: when the kernels `Eᵢ` of `Aᵢ` are finite-dimensional, then for long necks the kernel
@@ -64,7 +64,7 @@ Write `β = neckCutoff (-(2 / R))` for the cutoff equal to `1` on `s ≤ 0` and 
   This is injective, because the pregluing is `ξ₁(· + R, ·)` on `s < 0` and `ξ₂(· - R, ·)` on
   `s > R / 2`, so it controls `ξ₁` and `ξ₂` up to their tails beyond the neck. These tails are
   uniformly small on the finite-dimensional spaces `Eᵢ` for long necks
-  (`TauCeti.CylinderSobolev.eventually_forall_norm_indicatorMultiplication_le`).
+  (`TauCeti.StripSobolev.eventually_forall_norm_indicatorMultiplication_le`).
 
 **The gluing isomorphism and the obstruction map.** Since the dimensions agree, the corrected
 pregluing is a linear isomorphism `E₁ × E₂ ≃ E_R` for long necks and every right inverse `Q` of
@@ -737,7 +737,7 @@ theorem neckPreglue_prodMap_prodMap {S₁' S₂' : Type*} [NormedAddCommGroup S�
 
 /-- **The gluing map of the stabilized kernels.** Let `Aᵢ (ξ, σ) = Dᵢ ξ + ιᵢ σ` be the stabilized
 pieces, with kernels `Eᵢ`, and `A_R (ξ, σ₁, σ₂) = D_R ξ + j_R (σ₁, σ₂)` the stabilized glued
-operator (`TauCeti.CylinderSobolev.gluedStabilizer`), with kernel `E_R`. For a right inverse `Q`
+operator (`TauCeti.StripSobolev.gluedStabilizer`), with kernel `E_R`. For a right inverse `Q`
 of `A_R`, the gluing map `E₁ × E₂ → E_R` preglues (`TauCeti.CylinderSobolev.neckPreglue`) and
 corrects the result into `E_R` along the range of `Q`: it sends `k` to `p - Q (A_R p)` for the
 pregluing `p` of `k` (`TauCeti.CylinderSobolev.coe_gluingKerMap_apply`). For long necks and
@@ -1118,7 +1118,7 @@ the cylinder with essentially bounded coefficient fields `M₁` and `M₂` whose
 `s < -T`, such that the stabilized operators `(ξ, σ) ↦ Dᵢ ξ + ιᵢ σ` have bounded linear right
 inverses and finite-dimensional kernels `Eᵢ`. Then for every sufficiently long neck the kernel
 `E_R` of the stabilized glued operator `(ξ, σ₁, σ₂) ↦ D_R ξ + j_R (σ₁, σ₂)`
-(`TauCeti.CylinderSobolev.gluedStabilizer`) is finite-dimensional, of dimension
+(`TauCeti.StripSobolev.gluedStabilizer`) is finite-dimensional, of dimension
 `dim E₁ + dim E₂`. -/
 theorem exists_forall_ge_finiteDimensional_and_finrank_ker_coprod_jetOperator_gluedCoeff_eq
     {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}

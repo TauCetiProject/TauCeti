@@ -33,7 +33,9 @@ the identity of `M` (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfComp`). F
 diffeomorphism `v`, a partial diffeomorphism `Θ` from the normal bundle of `g` to `N'`, such as a
 tubular map or a normal form of a function near a critical submanifold, pulls back to the partial
 diffeomorphism `v⁻¹ ∘ Θ ∘ dv` from the normal bundle of `f` to `N`
-(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`).
+(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`), which is continuous on the
+preimage under `dv` of every set on which `Θ` is continuous, also off its source
+(`TauCeti.SmoothEmbedding.continuousOn_comapNormalBundlePartialDiffeomorph`).
 
 ## References
 
@@ -442,6 +444,32 @@ theorem image_image_comapNormalBundlePartialDiffeomorph
     σ '' (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ '' A) =
       Θ '' (f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h '' A) := by
   simp only [Set.image_image, apply_comapNormalBundlePartialDiffeomorph]
+
+/-- The pulled-back partial diffeomorphism is continuous on the preimage, under the map of normal
+bundles induced by `σ`, of every set of normal vectors of `g` on which `Θ` is continuous, whether
+or not that set lies in the source of `Θ`. -/
+theorem continuousOn_comapNormalBundlePartialDiffeomorph
+    {A : Set (TotalSpace P' (fun x ↦ g.isImmersion.NormalSpace x hn'))} :
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    ContinuousOn Θ A →
+    ContinuousOn (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ)
+      (f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h ⁻¹' A) := by
+  intro hΘ
+  have : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  have : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  -- The map of normal bundles is continuous, being a diffeomorphism of normal bundles.
+  have hd := (f.normalBundleDiffeomorphOfComp g hn hn'
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm)) h hfn hgn hdim hdim'
+    (σ.contMDiff.of_le hm)).continuous
+  rw [coe_normalBundleDiffeomorphOfComp] at hd
+  refine (σ.symm.continuous.comp_continuousOn (hΘ.comp hd.continuousOn
+    (Set.mapsTo_preimage _ _))).congr fun p _ ↦ ?_
+  rw [comapNormalBundlePartialDiffeomorph_apply, Function.comp_apply, Function.comp_apply,
+    normalBundleMap_apply]
 
 end Comap
 

@@ -114,6 +114,13 @@ noncomputable def indexFiltrationMap (ν : RowFiniteContinuationCocycle mP mQ)
   CochainComplex.filtrationFunctorMap _ _ (ν.continuationHom hM)
     (ν.factors_indexSubobject hM hmP hmQ hν)
 
+/-- `indexFiltrationMap` is the morphism of filtration functors induced by the continuation map. -/
+theorem indexFiltrationMap_eq (ν : RowFiniteContinuationCocycle mP mQ)
+    (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0) :
+    ν.indexFiltrationMap hM hmP hmQ hν = CochainComplex.filtrationFunctorMap _ _
+      (ν.continuationHom hM) (ν.factors_indexSubobject hM hmP hmQ hν) :=
+  (rfl)
+
 /-- The components of `indexFiltrationMap` are restrictions of the continuation map. -/
 @[reassoc (attr := simp)]
 theorem indexFiltrationMap_app_comp (ν : RowFiniteContinuationCocycle mP mQ)

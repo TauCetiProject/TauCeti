@@ -72,6 +72,11 @@ nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
 zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0` and `w` when
 `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
+Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
+estimate.
+
+It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
+`q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
 
 ## Main results
 
@@ -135,11 +140,26 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
 * `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
   `0 ≤ a + k * b ≤ c`.
+* `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
+  `0 ≤ x`, the last step of an energy estimate.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
+theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {q B M S P : α} (hq : 0 < q) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hP : 0 ≤ P) (h : q * S ^ 2 ≤ B * P ^ 2 + M * S * P) : S ≤ ((M + B) / q + 1) * P := by
+  by_contra hlt
+  rw [not_le] at hlt
+  have hA0 : 0 ≤ (M + B) / q := by positivity
+  have hSP : P < S := by nlinarith
+  have h1 := mul_lt_mul_of_pos_left hlt (mul_pos hq (hP.trans_lt hSP))
+  have h3 : q * S * (((M + B) / q + 1) * P) = (M + B + q) * P * S := by field_simp
+  nlinarith [mul_le_mul_of_nonneg_left hSP.le (mul_nonneg hB hP),
+    mul_nonneg (mul_nonneg hq.le hP) (hP.trans hSP.le)]
 
 /-- Normalizing by a nonzero square converts a scale inequality into a bound on time. -/
 theorem two_mul_sq_inv_mul_lt_one_iff {K : Type*} [Field K] [LinearOrder K]
@@ -591,6 +611,15 @@ theorem mul_le_sq_div_of_add_mul_le {K : Type*} [Field K] [LinearOrder K]
     (h : a + k * b ≤ c) : a * b ≤ c ^ 2 / (4 * k) := by
   rw [le_div_iff₀ (by positivity)]
   nlinarith [sq_nonneg (a - k * b), mul_self_le_mul_self h₀ h]
+
+/-- The last step of an energy estimate: from `C x² ≤ F x` with `0 < C` and `0 ≤ x`, `0 ≤ F`, the
+bound `x ≤ F / C`. -/
+theorem le_div_of_mul_sq_le_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x C F : K} (hC : 0 < C) (hF : 0 ≤ F) (hx : 0 ≤ x) (h : C * x ^ 2 ≤ F * x) : x ≤ F / C := by
+  rcases hx.eq_or_lt with rfl | hpos
+  · positivity
+  · rw [le_div_iff₀ hC]
+    nlinarith
 
 /-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
 theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]

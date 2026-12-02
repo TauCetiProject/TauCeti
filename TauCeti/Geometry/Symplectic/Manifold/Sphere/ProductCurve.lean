@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Area
-import TauCeti.Algebra.Order.Ring.IntMul
+import TauCeti.Algebra.Order.Ring.Int.Mul
 
 /-!
 # Pseudoholomorphic spheres in `S² × S²` for the product structure

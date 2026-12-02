@@ -184,6 +184,19 @@ lemma filtrationFunctorMap_comp (f : K ⟶ L) (g : L ⟶ N)
     NatTrans.comp_app, Category.assoc, filtrationFunctorMap_app_comp,
     filtrationFunctorMap_app_comp_assoc]
 
+/-- The stage at `⊤` of the morphism of filtration functors induced by `f : K ⟶ L` is a
+quasi-isomorphism exactly when `f` is: the stages at `⊤` are `K` and `L`. -/
+lemma quasiIso_filtrationFunctorMap_app_top_iff (f : K ⟶ L)
+    (hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)) :
+    QuasiIso ((filtrationFunctorMap hF hG f hf).app ⊤) ↔ QuasiIso f := by
+  have : IsIso (filtrationEInt F ⊤).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (filtrationEInt_top _)
+  have : IsIso (filtrationEInt G ⊤).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (filtrationEInt_top _)
+  rw [← quasiIso_iff_comp_right _
+    ((filtrationFunctorObjIso G hG ⊤).hom ≫ (filtrationEInt G ⊤).arrow),
+    filtrationFunctorMap_app_comp, ← Category.assoc, quasiIso_iff_comp_left]
+
 /-- A quasi-isomorphism of filtered complexes `f : K ⟶ L` which restricts to quasi-isomorphisms
 `F n ⟶ G n` on every stage restricts to quasi-isomorphisms on every stage indexed by `EInt`: the
 stages at `⊥` are zero and those at `⊤` are `K` and `L`. -/
@@ -197,15 +210,7 @@ lemma quasiIso_filtrationFunctorMap_app (f : K ⟶ L) (hf : ∀ n, (G n).Factors
         (isZero_filtrationFunctor_obj_bot _ _).isoZero
     infer_instance
   | coe n => exact h n
-  | top =>
-    have : IsIso (filtrationEInt F ⊤).arrow :=
-      (Subobject.isIso_arrow_iff_eq_top _).2 (filtrationEInt_top _)
-    have : IsIso (filtrationEInt G ⊤).arrow :=
-      (Subobject.isIso_arrow_iff_eq_top _).2 (filtrationEInt_top _)
-    rw [← quasiIso_iff_comp_right _
-      ((filtrationFunctorObjIso G hG ⊤).hom ≫ (filtrationEInt G ⊤).arrow),
-      filtrationFunctorMap_app_comp]
-    infer_instance
+  | top => exact (quasiIso_filtrationFunctorMap_app_top_iff f hf).2 inferInstance
 
 /-- **The induced morphism on the abutment.** Through `filtrationAbutmentIso`, which identifies
 the abutment `H^n(⊥ ≤ ⊤)` with `H^n(K)`, the morphism of spectral objects induced by a morphism

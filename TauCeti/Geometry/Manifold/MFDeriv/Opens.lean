@@ -26,7 +26,9 @@ subset of a normed space depends continuously on the point
 (`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). Likewise the restriction
 `f⁻¹(U) → U` of a map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mfderiv_restrictPreimage_apply`), and so the same tangent image
-(`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`).
+(`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`). Precomposing a linear map with the
+differential of the inclusion of an open subset leaves it unchanged
+(`ContinuousLinearMap.comp_mfderiv_subtype_val`).
 
 A map read in the coordinate of a chart of the maximal atlas, `x ↦ g (e x)`, is differentiable on
 every open subset of the chart's source where `g` is differentiable at the chart image
@@ -94,6 +96,14 @@ theorem mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F] [NormedSpac
   -- The tangent spaces at `x` in `U` and at `(x : N)` in `N` are both the model space `E'`, and
   -- `fromTangentSpace` is the identity of it at either base point.
   rfl
+
+/-- Precomposing a continuous linear map on the tangent space at a point `x` of an open subset `U`
+with the differential at `x` of the inclusion of `U` does not change it: that differential is the
+identity of the model space. -/
+theorem _root_.ContinuousLinearMap.comp_mfderiv_subtype_val {G : Type*} [TopologicalSpace G]
+    [AddCommMonoid G] [Module 𝕜 G] {U : Opens N} {x : U} (α : TangentSpace J (x : N) →L[𝕜] G) :
+    α.comp (mfderiv J J (Subtype.val : U → N) x) = α :=
+  ContinuousLinearMap.ext fun v ↦ congrArg α (mfderiv_subtype_val_apply x v)
 
 /-- Extending a map `f` on an open subset `U` to the whole manifold, by any values `g` off `U`,
 does not change its smoothness at the points of `U`. -/

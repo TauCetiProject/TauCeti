@@ -20,8 +20,9 @@ normed space `E` without boundary. The distributional sections of `V` are read i
 `TauCeti.baseSetChart` of the dual-density bundle `V →L |Λ|`: the preferred chart restricted to
 the base set of the preferred trivialization of `V →L |Λ|`. That base set is the base set of the
 preferred trivialization of `V` inside the preferred chart source, so the domain of chart `i` of
-`A` lies in the source of `baseSetChart` at the centre of chart `i`
-(`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`). The center chart sends the
+`A` lies, with its closure, in the source of `baseSetChart` at the centre of chart `i`
+(`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`,
+`TauCeti.FiniteBundleAtlas.closure_dom_subset_baseSetChart_source`). The center chart sends the
 domain onto the image (`TauCeti.FiniteBundleAtlas.image_dualDensityCenterChart_dom`), which lies in
 the center chart target (`TauCeti.FiniteBundleAtlas.image_subset_dualDensityCenterChart_target`),
 where the two chart inverses agree (`TauCeti.FiniteBundleAtlas.dualDensityCenterChart_symm_apply`).
@@ -45,15 +46,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   (A : FiniteBundleAtlas E M F V)
 
+/-- The closure of the domain of chart `i` of `A` lies in the source of the chart `baseSetChart`
+of the dual-density bundle at the centre of chart `i`. -/
+theorem closure_dom_subset_baseSetChart_source (i : Fin A.n) :
+    closure (A.dom i) ⊆ (baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source := fun x hx ↦ by
+  rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
+    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+  exact ⟨A.closure_dom_subset_source i hx, A.closure_dom_subset_baseSet i hx,
+    A.closure_dom_subset_source i hx⟩
+
 /-- The domain of chart `i` of `A` lies in the source of the chart `baseSetChart` of the
 dual-density bundle at the centre of chart `i`. -/
 theorem dom_subset_baseSetChart_source (i : Fin A.n) :
     A.dom i ⊆ (baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source := fun x hx ↦ by
-  rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
-  exact ⟨A.dom_subset_chart_source i hx, A.dom_subset_baseSet i hx,
-    A.dom_subset_chart_source i hx⟩
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source :=
+  subset_closure.trans (A.closure_dom_subset_baseSetChart_source i)
 
 
 /-- The preferred base-set chart of the dual-density bundle at the center of atlas chart `i`. -/
@@ -140,6 +148,23 @@ theorem dualDensitySquareChartPartition_chartData_trivialization :
 theorem dualDensitySquareChartPartition_cutoff :
     (A.dualDensitySquareChartPartition ρ hρ).cutoff = ρ.sqrtNormalized := by
   rw [dualDensitySquareChartPartition, SquareChartPartition.ofIsSubordinate_cutoff]
+
+/-- At a point of the target of the `i`-th chart of `A.dualDensitySquareChartPartition ρ hρ`
+outside the image of chart `i` of `A`, the `i`-th cutoff of the partition, read in the chart,
+vanishes: it is supported in the domain of chart `i`. -/
+theorem dualDensitySquareChartPartition_cutoff_symm_eq_zero {y : E}
+    (hyc : y ∈ ((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart.target)
+    (hy : y ∉ A.image i) :
+    (A.dualDensitySquareChartPartition ρ hρ).cutoff i
+      (((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart.symm y) = 0 := by
+  rw [dualDensitySquareChartPartition_chartData_chart] at hyc ⊢
+  rw [dualDensitySquareChartPartition_cutoff]
+  by_contra h
+  have hx := hρ.tsupport_sqrtNormalized_subset i (subset_tsupport (ρ.sqrtNormalized i) h)
+  have hc : A.chart i ((A.dualDensityCenterChart i).symm y) = y :=
+    (A.dualDensityCenterChart_apply_eq_chart i _).symm.trans
+      ((A.dualDensityCenterChart i).right_inv hyc)
+  exact hy (A.mem_image.2 ⟨_, hx, hc⟩)
 
 end DualDensitySquareChartPartition
 

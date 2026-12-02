@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Local integral bound for a bounded operator applied to a cut-off function
@@ -58,17 +58,9 @@ theorem setLIntegral_enorm_apply_le_of_ae_eq_indicator (T : Lp E p μ →L[𝕜]
         refine (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
         rw [← Lp.eNorm_def]
         refine T.le_opENorm_of_le ?_
-        rw [Lp.eNorm_def, eLpNorm_congr_ae hg,
-          eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
-        calc eLpNorm f p (μ.restrict s)
-            ≤ eLpNorm f ∞ (μ.restrict s) *
-                μ.restrict s univ ^ (1 / p.toReal - 1 / (∞ : ℝ≥0∞).toReal) :=
-              eLpNorm_le_eLpNorm_mul_rpow_measure_univ le_top (Lp.aestronglyMeasurable f).restrict
-          _ ≤ eLpNorm f ∞ μ * μ s ^ p.toReal⁻¹ := by
-              rw [Measure.restrict_apply_univ]
-              simp only [ENNReal.toReal_top, div_zero, sub_zero, one_div]
-              gcongr
-              exact Measure.restrict_le_self
+        rw [Lp.eNorm_def, eLpNorm_congr_ae hg, mul_comm, ← one_div]
+        exact eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top f hs.nullMeasurableSet
+          (Lp.aestronglyMeasurable f) p
 
 /-- If, moreover, `μ s ≤ D * μ t` and `t` has finite measure, then the integral of `‖T g‖`
 over `t` is at most `D^{1/p} ‖T‖ ‖f‖_∞ μ t`, since `(μ s)^{1/p} (μ t)^{1 - 1/p} ≤ D^{1/p} μ t`. -/

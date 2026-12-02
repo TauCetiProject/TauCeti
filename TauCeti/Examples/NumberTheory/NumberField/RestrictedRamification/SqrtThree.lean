@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.Tactic.NormNum.IsSquare
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Check: a square root of `3` does not lie in `ℚ_S` for `S` the places above `2`
@@ -25,7 +24,7 @@ Roots.lean`).
 
 public section
 
-open IntermediateField IsDedekindDomain
+open IntermediateField
 
 open scoped NumberField
 
@@ -43,7 +42,10 @@ theorem notMem_maxUnramifiedOutside_two_of_sq_eq_three (hx : x ^ 2 = 3) :
   -- field, in which the discriminant of `ℚ(x)` is computed below.
   have := algebraRat.charZero Ω
   obtain rfl : ‹Algebra ℚ Ω› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-  intro h
+  refine notMem_maxUnramifiedOutside_of_not_isUnramifiedIn Nat.prime_three
+    (fun v h2 h3 ↦ v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 ?_)) ?_
+  · convert sub_mem h3 h2 using 1
+    norm_num
   have hx' : x ^ 2 = algebraMap ℤ Ω 3 := by rw [hx, map_ofNat]
   -- `ℚ(x)` has discriminant `fundamentalDiscriminant 3 = 12`.
   have hd := discr_adjoin_singleton_eq_fundamentalDiscriminant Int.prime_three.squarefree hx'
@@ -51,24 +53,10 @@ theorem notMem_maxUnramifiedOutside_two_of_sq_eq_three (hx : x ^ 2 = 3) :
   extract_lets hint at hd
   have hfin := adjoin.finiteDimensional hint
   have : NumberField ℚ⟮x⟯ := { to_finiteDimensional := hfin }
-  have hur := le_maxUnramifiedOutside_iff.1 (adjoin_simple_le_iff.2 h)
-  -- Use the intermediate-field algebra, in which `K_S` is stated, for the algebra `𝓞 ℚ → 𝓞 ℚ(x)`.
-  let : Algebra ℚ ℚ⟮x⟯ := ℚ⟮x⟯.algebra'
   -- `3` divides the discriminant `12`, so it ramifies over `ℤ`.
-  have hram : ¬ Algebra.IsUnramifiedIn (𝓞 ℚ⟮x⟯) (Ideal.span {(3 : ℤ)}) := by
-    rw [← NumberField.not_dvd_discr_iff_isUnramifiedIn ℚ⟮x⟯ (𝓞 ℚ⟮x⟯) Int.prime_three, not_not,
-      hd, fundamentalDiscriminant_of_mod_four_ne_one (by decide)]
-    norm_num
-  refine hram fun P hP hPl ↦ ?_
-  -- `P` lies over the prime `v` of `𝓞 ℚ` above `3`, which does not contain `2`.
-  obtain ⟨v, hv3⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq Nat.prime_three
-  have : P.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) := by
-    rwa [hv3, Nat.cast_ofNat]
-  have hv : v ∉ {v : HeightOneSpectrum (𝓞 ℚ) | (2 : 𝓞 ℚ) ∈ v.asIdeal} := fun h2 ↦ by
-    have := (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v (n := 2)).1
-      (by exact_mod_cast h2)
-    norm_num [hv3] at this
-  have := hur v hv P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
-  exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
+  rw [Nat.cast_ofNat,
+    ← NumberField.not_dvd_discr_iff_isUnramifiedIn ℚ⟮x⟯ (𝓞 ℚ⟮x⟯) Int.prime_three, not_not, hd,
+    fundamentalDiscriminant_of_mod_four_ne_one (by decide)]
+  norm_num
 
 end TauCeti.Examples.RestrictedRamification

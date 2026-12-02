@@ -59,6 +59,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
 * `AdjoinRoot.root_X_pow_sub_C_pow_eq_mul_pow_mod`: the `k`th power of that root is
   `a ^ (k / n)` times its `(k % n)`th power.
 * `AdjoinRoot.isUnit_root_X_pow_sub_C`: that root is a unit when `a` is a unit and `n ≠ 0`.
+* `AdjoinRoot.isUnit_root_of_isUnit_coeff_zero`: the root of any `f` is a unit when the constant
+  coefficient of `f` is a unit.
 * `AdjoinRoot.basisXPowSubC`: for `n ≠ 0`, the basis `1, root, …, root ^ (n - 1)` of
   `R[X]/(X ^ n - C a)` indexed by `Fin n`, over any nontrivial commutative ring. It is Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree (X ^ n - C a) = n`.
@@ -285,6 +287,16 @@ theorem root_X_pow_sub_C_pow_eq_mul_pow_mod (n k : ℕ) (a : R) :
 theorem isUnit_root_X_pow_sub_C {n : ℕ} {a : R} (ha : IsUnit a) (hn : n ≠ 0) :
     IsUnit (root (X ^ n - C a)) :=
   (isUnit_pow_iff hn).mp (by rw [AdjoinRoot.root_X_pow_sub_C_pow]; exact ha.map _)
+
+/-- The class of `X` in `AdjoinRoot f` is a unit when the constant coefficient of `f` is a unit:
+`f = X * divX f + C (f.coeff 0)` vanishes at the root. -/
+theorem isUnit_root_of_isUnit_coeff_zero {f : R[X]} (hf : IsUnit (f.coeff 0)) :
+    IsUnit (root f) := by
+  have h_eq := congrArg (mk f) (X_mul_divX_add f)
+  rw [mk_self, map_add, map_mul, mk_X, mk_C] at h_eq
+  have h_root : root f * -mk f f.divX = of f (f.coeff 0) := by
+    rw [mul_neg, neg_eq_iff_add_eq_zero, h_eq]
+  exact isUnit_of_mul_isUnit_left (h_root ▸ hf.map _)
 
 /-- The basis `1, root, …, root ^ (n - 1)` of `R[X]/(X ^ n - C a)` over a nontrivial commutative
 ring, indexed by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along
