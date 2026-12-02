@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.DiophantineApproximation.LinearFormExponent
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.NumberTheory.NumberField.House
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.FieldTheory.Minpoly.Primitive
@@ -238,20 +238,20 @@ private theorem mahlerExponent_mul_add_div_mul_add_le_of_int (n : ℕ) {ξ : ℝ
   set k : ℤ[X] := C c * X + C d
   rw [mahlerExponent_def, mahlerExponent_def]
   refine linearFormExponent_le_of_map
-    (fun x ↦ coeffVec n (MvPolynomial.aeval ![g, k] ((linearFormPoly x).homogenize n)))
+    (fun x ↦ coeffVec n ((linearFormPoly x).homogSubst n !![a, b; c, d]))
     (r := ((c : ℝ) * ξ + d) ^ n) (A := (g.l1Norm + k.l1Norm) ^ n) (pow_ne_zero _ h)
     (fun x ↦ ?_) (fun x ↦ ?_)
-  · have hdeg : (MvPolynomial.aeval ![g, k] ((linearFormPoly x).homogenize n)).natDegree ≤ n :=
-      (isHomogeneous_homogenize _).natDegree_aeval_le fun i ↦ by
-        fin_cases i <;> exact natDegree_linear_le
-    rw [coeffVec_linearForm hdeg, ← aeval_linearFormPoly, MvPolynomial.comp_aeval_apply,
+  · have hdeg := natDegree_homogSubst_le (linearFormPoly x) n !![a, b; c, d]
+    rw [coeffVec_linearForm hdeg, ← aeval_linearFormPoly, homogSubst_eq_aeval,
+      MvPolynomial.comp_aeval_apply,
       aeval_homogenize (natDegree_linearFormPoly_le x) _ (by simpa [k] using h)]
-    simp [g, k, mul_comm]
-  · calc ‖coeffVec n (MvPolynomial.aeval ![g, k] ((linearFormPoly x).homogenize n))‖
-        ≤ (MvPolynomial.aeval ![g, k] ((linearFormPoly x).homogenize n)).l1Norm :=
+    simp [mul_comm]
+  · calc ‖coeffVec n ((linearFormPoly x).homogSubst n !![a, b; c, d])‖
+        ≤ ((linearFormPoly x).homogSubst n !![a, b; c, d]).l1Norm :=
           (norm_coeffVec_le _ _).trans (supNorm_le_l1Norm _)
       _ ≤ (linearFormPoly x).supNorm * (g.l1Norm + k.l1Norm) ^ n :=
-          l1Norm_aeval_homogenize_le _ _ _ _
+          by simpa [homogSubst_eq_aeval, g, k] using
+            l1Norm_aeval_homogenize_le (linearFormPoly x) n g k
       _ = (g.l1Norm + k.l1Norm) ^ n * ‖x‖ := by
           rw [supNorm_linearFormPoly, mul_comm]
 

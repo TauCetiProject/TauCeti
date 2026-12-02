@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Coeff
+public import Mathlib.Algebra.MvPolynomial.Eval
 
 /-!
 # Coefficients of multivariate polynomials
@@ -28,8 +29,13 @@ coefficients by the same scalars.
 For a finite sum of monomials with distinct exponents, the coefficient at each occurring exponent
 equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
 
+Every integer multivariate polynomial is the difference of two multivariate polynomials with
+natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
+
 ## Main results
 
+* `MvPolynomial.eq_zero_of_add_self_eq_zero`: a polynomial is zero if adding it to itself is
+  zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
@@ -42,13 +48,40 @@ equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
   `X ^ m` by `w m` multiplies the coefficient of `X ^ m` by `w m`.
 * `MvPolynomial.coeff_sum_monomial_of_injOn`:
   `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
+* `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
+  difference of two multivariate polynomials with natural-number coefficients.
 -/
 
 public section
 
 namespace MvPolynomial
 
+section
+
+variable {σ : Type*}
+
+/-- Every integer multivariate polynomial is the difference of two multivariate polynomials with
+natural-number coefficients. -/
+theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
+    ∃ p q : MvPolynomial σ ℕ,
+      MvPolynomial.map (Nat.castRingHom ℤ) p - MvPolynomial.map (Nat.castRingHom ℤ) q = f := by
+  refine ⟨AddMonoidAlgebra.ofCoeff (f.coeff.mapRange Int.toNat rfl),
+    AddMonoidAlgebra.ofCoeff (f.coeff.mapRange (fun z => (-z).toNat) rfl), ?_⟩
+  ext m
+  rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
+  exact Int.toNat_sub_toNat_neg (f.coeff m)
+
+end
+
 variable {R σ ι : Type*} [CommSemiring R] {p : MvPolynomial σ R}
+
+/-- A polynomial is zero if adding it to itself is zero and multiplication by `2` kills only
+the zero coefficient. -/
+theorem eq_zero_of_add_self_eq_zero (p : MvPolynomial σ R)
+    (h2 : ∀ r : R, 2 * r = 0 → r = 0) (h : p + p = 0) : p = 0 := by
+  ext m
+  apply h2
+  simpa [two_mul] using congrArg (fun q : MvPolynomial σ R ↦ q.coeff m) h
 
 /-- If some combination `∑ i ∈ s, p.coeff (m i) * c i` of coefficients of `p` is `1`, then
 `r ↦ r • p` is injective: the same combination of the coefficients of `r • p` is `r`. -/

@@ -10,7 +10,8 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Classification
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
-import TauCeti.Analysis.SpecialFunctions.Log.SumLogDivSq
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.Sq
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -53,7 +54,7 @@ example :
       exact ZMod.χ₄_nat_one_mod_four (by norm_num)
     simp only [χ, DirichletCharacter.Even, MulChar.ringHomComp_apply, hneg, map_one]
   have hne : χ ≠ 1 := quadraticChar_ringHomComp_ne_one
-    (by simp [ringChar.eq_zero]) (by norm_num)
+    (by norm_num [ZMod.ringChar_zmod_n]) (by simp [ringChar.eq_zero])
   have hprim : χ.IsPrimitive := by
     simpa [χ, isPrimitive_def] using conductor_changeLevel_quadraticChar
       (R := ℂ) (p := 5) (by simp [ringChar.eq_zero]) (by norm_num) (dvd_refl 5)

@@ -65,8 +65,9 @@ By contrast `ℤ/p` is powerful but not uniform, since it has torsion.
   the ways of viewing a subgroup.
 * `TauCeti.IsUniform.to_pLowerCentralSeries`, `TauCeti.IsUniform.to_closedPowerSubgroup_pow`: the
   terms `λ_k = G^{p^k}` of the lower `p`-series of a uniform group are uniform.
-* `TauCeti.IsUniform.gradedPow_bijective`: the `p`-power operator of a uniform group is bijective
-  in every degree.
+* `TauCeti.IsUniform.gradedPow_bijective`, `TauCeti.IsUniform.gradedPowIter_bijective`: the
+  `p`-power operator of a uniform group is bijective in every degree, and so are its iterates
+  `π^k : gr_0(G) → gr_k(G)`.
 * Taking the `p`-th power is a homeomorphism from each term `λ_k` to `λ_{k+1}`,
   with inverse given by taking the unique `p`-th root (`TauCeti.IsUniform.powHomeomorph`).
 * `TauCeti.IsUniform.relIndex_pLowerCentralSeries`, `TauCeti.IsUniform.index_pLowerCentralSeries`,
@@ -279,6 +280,16 @@ theorem IsUniform.gradedPow_bijective (hG : IsUniform p G) (k : ℕ) :
   ⟨hG.isPowerful.gradedPow_injective hp.out hG.isProP hG.isTopologicallyFinitelyGenerated k,
     hG.isPowerful.gradedPow_surjective hp.out
       (hG.isTopologicallyFinitelyGenerated.isOpen_pLowerCentralSeries hp.out _)⟩
+
+/-- **The iterated `p`-power operator of a uniform group is bijective**: `π^k` maps `gr_0(G)`
+bijectively onto `gr_k(G)` for every `k`. -/
+theorem IsUniform.gradedPowIter_bijective (hG : IsUniform p G) (k : ℕ) :
+    Function.Bijective (gradedPowIter p G k) := by
+  induction k with
+  | zero => exact (funext gradedPowIter_zero : gradedPowIter p G 0 = id) ▸ Function.bijective_id
+  | succ k ih =>
+    exact (funext (gradedPowIter_succ k) : gradedPowIter p G (k + 1) = _) ▸
+      (hG.gradedPow_bijective k).comp ih
 
 /-- In a uniform group, taking the `p`-th power advances membership in the lower
 `p`-series by exactly one term. -/

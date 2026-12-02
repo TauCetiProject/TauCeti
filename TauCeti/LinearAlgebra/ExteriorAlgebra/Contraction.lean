@@ -616,8 +616,7 @@ theorem mul_self_eq_two_smul_mul_ι_mul_contractLeft {d : Module.Dual R M} {m : 
   obtain ⟨a, ha⟩ : ∃ a, ι R a = contractLeft (Q := (0 : QuadraticForm R M)) d x :=
     ⟨_, ι_ιInv_of_mem_exteriorPower_one (contractLeft_mem_exteriorPower d (n := 1) hx)⟩
   rw [← ha]
-  have hgmem : ι R m * ι R a ∈ ⋀[R]^2 M :=
-    SetLike.mul_mem_graded (ι_mem_exteriorPower_one m) (ι_mem_exteriorPower_one a)
+  have hgmem : ι R m * ι R a ∈ ⋀[R]^2 M := ι_mul_ι_mem_exteriorPower_two m a
   -- The remainder `b = x - m ∧ a` is a two-form killed by `d`.
   have hbmem : x - ι R m * ι R a ∈ ⋀[R]^2 M := sub_mem hx hgmem
   have hdb : contractLeft (Q := (0 : QuadraticForm R M)) d (x - ι R m * ι R a) = 0 := by

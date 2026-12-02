@@ -58,6 +58,9 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
 These six hold over normed rings `R` with multiplicative norm; the last four assume `R` proper,
 and the last three also nontrivial; `Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le`
 assumes characteristic zero as well.
+
+For complex polynomials, `Polynomial.exists_norm_eval_le_mul_three_add_abs_im_rpow` bounds `P` on
+a vertical strip `|Re s| ≤ B` by `K (3 + |Im s|) ^ (deg P)`.
 -/
 
 public section
@@ -409,5 +412,25 @@ theorem exists_tendsto_eventually_norm_eval_sub_le [Nontrivial R] {ι : Type*} {
   constructor <;> linarith
 
 end NormedRing
+
+/-- On a vertical strip `|Re s| ≤ B`, a complex polynomial of degree `m` is at most
+`K (3 + |Im s|) ^ m` for some `K > 0`. -/
+theorem exists_norm_eval_le_mul_three_add_abs_im_rpow (P : Polynomial ℂ) (B : ℝ) :
+    ∃ K, 0 < K ∧ ∀ s : ℂ, |s.re| ≤ B →
+      ‖P.eval s‖ ≤ K * (3 + |s.im|) ^ (P.natDegree : ℝ) := by
+  obtain ⟨K, hK, hP⟩ := exists_norm_eval_le_mul_one_add_norm_eval (A := P)
+    (Q := X ^ P.natDegree) (by rw [degree_X_pow]; exact degree_le_natDegree)
+  refine ⟨(K + 1) * (1 + (|B| + 1) ^ P.natDegree), by positivity, fun s hs ↦ ?_⟩
+  have ht : 1 ≤ 3 + |s.im| := by linarith [abs_nonneg s.im]
+  have hs' : ‖s‖ ≤ (|B| + 1) * (3 + |s.im|) := by
+    nlinarith [Complex.norm_le_abs_re_add_abs_im s, abs_nonneg s.im, le_abs_self B, abs_nonneg B]
+  rw [Real.rpow_natCast]
+  calc ‖P.eval s‖ ≤ K * (1 + ‖s‖ ^ P.natDegree) := by simpa using hP s
+    _ ≤ (K + 1) * ((3 + |s.im|) ^ P.natDegree + ((|B| + 1) * (3 + |s.im|)) ^ P.natDegree) := by
+        gcongr
+        · linarith
+        · exact one_le_pow₀ ht
+    _ = (K + 1) * (1 + (|B| + 1) ^ P.natDegree) * (3 + |s.im|) ^ P.natDegree := by
+        rw [mul_pow]; ring
 
 end Polynomial

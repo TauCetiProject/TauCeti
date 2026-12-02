@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedParametrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 
 /-!
 # The right parametrix of a differential operator with parameter
@@ -51,6 +52,33 @@ formal composition equations `∑_{j + k = L} sharpTerm a bⱼ k = δ_{L,0}`
 (`TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightInverseTerms`); those terms have order
 `-(j + k) ≤ -N` and make up `rₙ`.
 
+## A cutoff on the input
+
+The identity above multiplies the output by `ψ`, so it cannot be summed over a family of cutoffs:
+`∑ᵢ ψᵢ · Op(a(z)) wᵢ` is not `Op(a(z))` applied to anything. To patch local parametrices into a
+right parametrix of `A - z`, the cutoff is put on the input instead. Let `φ` and `ψ` be compactly
+supported smooth functions of the position, with `ψ = 1` near the support of `φ`. Then there are
+symbols `T(z)` of order `-N`, vanishing at the positions outside the support of `ψ`, with every
+seminorm bounded uniformly in `z ∈ Λ`, such that for every Schwartz function `u`
+
+`Op(a(z)) (ψ · Op(Bₙ(z)) (φ · u)) = φ · u + Op(T(z)) u`
+
+(`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`). The operators
+`Op(T(z)) : H^s → H^{s + N}` are then bounded uniformly in `z ∈ Λ`, for every `s`
+(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). Summing
+this form over a finite family of cutoffs `φᵢ`, with cutoffs `ψᵢ`, patches the local parametrices
+`u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite chart atlas of a manifold
+(`TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`).
+
+Since `a` is polynomial in the frequency, `Op(a(z)) (ψ · Op(Bₙ(z)) v) = Op(c(z)) v` for the
+parameter-dependent symbol `c = ∑_{k < d} sharpTerm a (ψ Bₙ) k` of order `0`, which is `1 + rₙ` at
+the positions where `ψ = 1` nearby. Expanding `c(z) # φ` to `N` terms, those of the constant `1`
+reduce to `φ`, those of `rₙ(z)` have order at most `-N`, and the remainder `R_N(c(z), φ)` of order
+`-N` has seminorms bounded by finitely many seminorms of `c(z)`
+(`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`), hence uniformly in `z`. Unlike `rₙ`, this
+remainder is only bounded, not decaying, in the spectral parameter: away from the support of `φ`,
+`c(z)` is a bounded symbol of order `0`.
+
 ## Main declarations
 
 * `TauCeti.ParameterSymbol.rightParametrixRemainder`: the remainder of order `-N` of the truncated
@@ -61,6 +89,10 @@ formal composition equations `∑_{j + k = L} sharpTerm a bⱼ k = δ_{L,0}`
   identity above.
 * `TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_rightParametrixRemainder_le`: the decay of
   the remainder operators in the spectral parameter.
+* `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`: the right
+  parametrix with a cutoff on the input, with a remainder of order `-N` bounded uniformly in `z`.
+* `TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`: its
+  remainder operators are bounded `H^s → H^{s + N}` uniformly in `z`.
 
 ## References
 
@@ -71,7 +103,7 @@ formal composition equations `∑_{j + k = L} sharpTerm a bⱼ k = δ_{L,0}`
 
 public section
 
-open Finset TopologicalSpace
+open Filter Finset TopologicalSpace
 open scoped ContDiff Topology SchwartzMap
 
 namespace TauCeti
@@ -205,6 +237,277 @@ theorem smul_quantizeSchwartzValue_rightParametrix_eq_add [CompleteSpace W] (ha 
 
 end Parametrix
 
+/-! ### A cutoff on the output -/
+
+section OutputSupport
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W]
+
+/-- The quantization of a symbol `ψ(x) B(x, ξ, z)` vanishes outside the support of `ψ`. -/
+theorem quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) (f : 𝓢(CoordinateSpace n, V))
+    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) :
+    quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f x = 0 := by
+  rw [quantizeSchwartzValue_congr_left (b := 0) (fun ξ => ?_), quantizeSchwartzValue_zero_left]
+  by_cases hz : z ∈ Λ
+  · simp [hz, image_eq_zero_of_notMem_tsupport hx]
+  · rw [Pi.zero_apply, coefficient_toSymbol, coefficient_comp,
+      B.coefficient_of_notMem ((x, ξ), z) hz, ContinuousLinearMap.comp_zero]
+
+/-- The output `ψ · Op(B(z)) f` of a cut-off parameter symbol `ψ · B` is supported in the support
+of `ψ`. -/
+theorem tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) {f : 𝓢(CoordinateSpace n, V)}
+    {w : 𝓢(CoordinateSpace n, W)}
+    (hw : ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f) :
+    tsupport w ⊆ tsupport ψ :=
+  closure_minimal (fun x hx => by_contra fun h => hx (by
+    rw [hw, quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero hψ B z f h]))
+    (isClosed_tsupport ψ)
+
+end OutputSupport
+
+/-! ### A cutoff on the input -/
+
+section InputCutoff
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] [CompleteSpace V] {a : ParameterSymbol n Λ V W m}
+
+/-- Multiplication by the input cutoff `φ`, as a parameter-dependent symbol of order `0`. -/
+private noncomputable def parameterInputCutoff {φ : CoordinateSpace n → ℝ}
+    (hφ : ContDiff ℝ ∞ φ) : ParameterSymbol n Λ W W 0 :=
+  ofSpatial (fun x => φ x • ContinuousLinearMap.id ℂ W) (hφ.smul contDiff_const)
+
+private theorem toSymbol_parameterInputCutoff {φ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    {z : ℂ} (hz : z ∈ Λ) :
+    (parameterInputCutoff (Λ := Λ) (W := W) hφ).toSymbol z = Symbol.cutoff W hφ :=
+  (toSymbol_ofSpatial _ _ hz).trans <| Symbol.ext <| funext fun p => by
+    rw [Symbol.coefficient_ofSpatial, Symbol.coefficient_cutoff]
+
+/-- The composition `a # (ψ Bₙ)` of `a` with the truncated right parametrix cut off by `ψ`, as the
+sum of its first `d` composition terms: a parameter-dependent symbol of order `0`. When `a` is
+polynomial of degree less than `d` in the frequency, it is the full composition symbol. -/
+private noncomputable def sharpCutoffRightParametrix (ha : a.IsElliptic) (d N : ℕ)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) : ParameterSymbol n Λ W W 0 :=
+  ∑ k ∈ range d, inclusion (by simp)
+    (a.sharpTerm ((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
+      (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)) k)
+
+private theorem coefficient_sharpCutoffRightParametrix (ha : a.IsElliptic) (d N : ℕ)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (p) :
+    (sharpCutoffRightParametrix ha d N hψ).coefficient p = ∑ k ∈ range d,
+      (a.sharpTerm ((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
+        (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)) k).coefficient p := by
+  simp [sharpCutoffRightParametrix, coefficient_sum, Finset.sum_apply]
+
+/-- Where `ψ = 1` near the position, the cut-off composition is the identity plus the remainder
+`rₙ` of the truncated right parametrix. -/
+private theorem coefficient_sharpCutoffRightParametrix_of_eventually_eq_one (ha : a.IsElliptic)
+    {d N : ℕ} (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
+      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) {y : CoordinateSpace n}
+    (hy : ∀ᶠ y' in 𝓝 y, ψ y' = 1) (η : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
+    (sharpCutoffRightParametrix ha d N hψ).coefficient ((y, η), z) =
+      ContinuousLinearMap.id ℂ W + (a.rightParametrixRemainder ha d N).coefficient ((y, η), z) := by
+  rw [coefficient_sharpCutoffRightParametrix, ← sum_coefficient_sharpTerm_rightParametrix ha hN hd
+    y η hz]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← coefficient_toSymbol, toSymbol_sharpTerm, ← coefficient_toSymbol, toSymbol_sharpTerm]
+  refine Symbol.coefficient_sharpTerm_congr_of_eventually ?_ _ k η
+  filter_upwards [hy] with y' hy' η'
+  simp [hz, hy']
+
+/-- Outside the support of `ψ`, the cut-off composition vanishes. -/
+private theorem coefficient_sharpCutoffRightParametrix_of_notMem (ha : a.IsElliptic) (d N : ℕ)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) {x : CoordinateSpace n}
+    (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) (z : ℂ) :
+    (sharpCutoffRightParametrix ha d N hψ).coefficient ((x, ξ), z) = 0 := by
+  rw [coefficient_sharpCutoffRightParametrix]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  rw [← coefficient_toSymbol, toSymbol_sharpTerm]
+  refine Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right ?_ _ k
+  filter_upwards [((isClosed_tsupport ψ).isOpen_compl.eventually_mem hx).prod_inl_nhds ξ] with p hp
+  by_cases hz : z ∈ Λ
+  · simp [hz, image_eq_zero_of_notMem_tsupport hp]
+  · simp [toSymbol_of_notMem _ hz]
+
+variable [CompleteSpace W]
+
+/-- The remainder of the right parametrix with a cutoff on the input: the terms
+`sharpTerm rₙ(z) φ k`, `k < N`, together with the remainder `R_N(a # (ψ Bₙ), φ)` of the
+expansion of the composition with the input cutoff, a symbol of order `-N`. -/
+private noncomputable def cutoffRemainder (ha : a.IsElliptic) (d N : ℕ)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hψ : ContDiff ℝ ∞ ψ) (z : ℂ) :
+    Symbol n W W (-N) :=
+  ∑ k ∈ range N, Symbol.inclusion (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
+      (((a.rightParametrixRemainder ha d N).sharpTerm (parameterInputCutoff hφ) k).toSymbol z) +
+    Symbol.inclusion (by simp)
+      (((sharpCutoffRightParametrix ha d N hψ).toSymbol z).sharpRemainder (Symbol.cutoff W hφ)
+        (Symbol.hasCompactSpatialSupport_cutoff hφ hφc) N)
+
+/-- **The symbol identity behind the input cutoff.** At every spectral parameter `z ∈ Λ`, the
+composition of `a # (ψ Bₙ)` with the input cutoff `φ` is `φ` plus the remainder. -/
+private theorem coefficient_sharp_eq_add_cutoffRemainder (ha : a.IsElliptic) {d N : ℕ}
+    (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
+      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hψ : ContDiff ℝ ∞ ψ) (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) {z : ℂ} (hz : z ∈ Λ)
+    (x ξ : CoordinateSpace n) :
+    (((sharpCutoffRightParametrix ha d N hψ).toSymbol z).sharp (Symbol.cutoff W hφ)
+        (Symbol.hasCompactSpatialSupport_cutoff hφ hφc)).coefficient (x, ξ) =
+      φ x • ContinuousLinearMap.id ℂ W +
+        (cutoffRemainder ha d N hφ hφc hψ z).coefficient (x, ξ) := by
+  set F : Symbol n W W 0 := Symbol.cutoff W hφ
+  set r := a.rightParametrixRemainder ha d N
+  have hF : F.HasCompactSpatialSupport := Symbol.hasCompactSpatialSupport_cutoff hφ hφc
+  -- Each term of the expansion is that of `1 + rₙ(z)`: near the support of `φ`, `ψ = 1`, and
+  -- away from it, `φ` vanishes.
+  have hterm (k : ℕ) :
+      (((sharpCutoffRightParametrix ha d N hψ).toSymbol z).sharpTerm F k).coefficient (x, ξ) =
+        ((Symbol.const (ContinuousLinearMap.id ℂ W)).sharpTerm F k).coefficient (x, ξ) +
+        ((r.sharpTerm (parameterInputCutoff hφ) k).toSymbol z).coefficient (x, ξ) := by
+    rw [toSymbol_sharpTerm, toSymbol_parameterInputCutoff hφ hz]
+    by_cases hx : x ∈ tsupport φ
+    · have hy : ∀ᶠ y in 𝓝 x, ψ y = 1 := hφψ.filter_mono (nhds_le_nhdsSet hx)
+      set G : Symbol n W W 0 := Symbol.const (ContinuousLinearMap.id ℂ W) +
+        Symbol.inclusion (by simp) (r.toSymbol z)
+      rw [Symbol.coefficient_sharpTerm_congr_left (a := G) (fun η => ?_) F k ξ,
+        Symbol.coefficient_sharpTerm_eq_add_left (a₁ := Symbol.const (ContinuousLinearMap.id ℂ W))
+          (a₂ := r.toSymbol z) (funext fun p => by simp [G]) F k, Pi.add_apply]
+      rw [coefficient_toSymbol, coefficient_sharpCutoffRightParametrix_of_eventually_eq_one ha hN hd
+        hψ hy η hz]
+      simp [G, Symbol.coefficient_const, r]
+    · have h0 : F.coefficient =ᶠ[𝓝 (x, ξ)] 0 := by
+        filter_upwards [((isClosed_tsupport φ).isOpen_compl.eventually_mem hx).prod_inl_nhds ξ]
+          with p hp
+        simp [F, Symbol.coefficient_cutoff, image_eq_zero_of_notMem_tsupport hp]
+      rw [Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right h0,
+        Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right h0,
+        Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right h0, add_zero]
+  -- Only the leading term of the constant `1` survives, and it is `φ`.
+  have hconst : ∑ k ∈ range N,
+      ((Symbol.const (ContinuousLinearMap.id ℂ W)).sharpTerm F k).coefficient (x, ξ) =
+        φ x • ContinuousLinearMap.id ℂ W := by
+    obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
+    rw [Finset.sum_range_succ']
+    simp [F, Symbol.coefficient_const, Symbol.coefficient_cutoff]
+  rw [Symbol.sharp_eq_sum_sharpTerm_add_sharpRemainder hF N]
+  simp only [Symbol.coefficient_add, Symbol.coefficient_sum, Symbol.coefficient_inclusion,
+    Pi.add_apply, Finset.sum_apply, cutoffRemainder, hterm, Finset.sum_add_distrib, hconst]
+  abel
+
+/-- The remainder has seminorms bounded uniformly in the spectral parameter. -/
+private theorem bddAbove_seminorm_cutoffRemainder (ha : a.IsElliptic) (d N : ℕ)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hψ : ContDiff ℝ ∞ ψ) (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (Set.range fun z : Λ =>
+      Symbol.seminorm K α β (cutoffRemainder ha d N hφ hφc hψ z)) := by
+  set r := a.rightParametrixRemainder ha d N
+  set Φ : ParameterSymbol n Λ W W 0 := parameterInputCutoff hφ
+  -- The terms `sharpTerm rₙ φ k` are parameter-dependent symbols of order `-N - k`.
+  have hterm (k : ℕ) : BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β
+      (Symbol.inclusion (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
+        ((r.sharpTerm Φ k).toSymbol z) : Symbol n W W (-N))) :=
+    (r.sharpTerm Φ k).bddAbove_seminorm_inclusion_toSymbol _ (by simp) K α β
+  choose C hC using hterm
+  -- The cut-off compositions are parameter-dependent symbols of order `0`, so their remainders
+  -- are bounded too.
+  obtain ⟨M, hM⟩ := Symbol.bddAbove_seminorm_sharpRemainder
+    (fun K α β => (sharpCutoffRightParametrix ha d N hψ).bddAbove_seminorm_toSymbol le_rfl K α β)
+    (Symbol.hasCompactSpatialSupport_cutoff hφ hφc) N K α β
+  refine ⟨∑ k ∈ range N, C k + M, ?_⟩
+  rintro _ ⟨z, rfl⟩
+  refine (map_add_le_add _ _ _).trans (add_le_add ?_ ((Symbol.seminorm_inclusion_le _ _ _ _ _).trans
+    (hM ⟨z, rfl⟩)))
+  exact (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
+    (Finset.sum_le_sum fun k _ => hC k ⟨z, rfl⟩)
+
+/-- **The right parametrix of a differential operator with parameter, with a cutoff on the
+input.** Let `a` be a symbol of order `m` elliptic with parameter and polynomial of degree less
+than `d` in the frequency, such as the symbol of `A - z` for an elliptic differential operator `A`
+of order `2`, and `N ≥ 1`. Let `φ` and `ψ` be compactly supported smooth real functions of the
+position, with `ψ = 1` near the support of `φ`. Then there are symbols `T(z)` of order `-N`,
+vanishing at the positions outside the support of `ψ`, with every seminorm bounded uniformly in
+`z ∈ Λ`, such that for every spectral parameter `z ∈ Λ` and every Schwartz function `u`, with
+`v = φ · u` and `w = ψ · Op(Bₙ(z)) v`, where `Bₙ` is the truncated right parametrix,
+
+`Op(a(z)) w = v + Op(T(z)) u`.
+
+Unlike `TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_rightParametrix_eq_add`, no cutoff
+multiplies the output, so this form can be summed over a finite family of cutoffs `φᵢ`, as
+needed to patch the local parametrices `u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite chart
+atlas. -/
+theorem exists_quantizeSchwartzValue_rightParametrix_eq_add (ha : a.IsElliptic) {d N : ℕ}
+    (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
+      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) :
+    ∃ T : ℂ → Symbol n W W (-N),
+      (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
+      (∀ K α β, BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β (T z))) ∧
+      ∀ z ∈ Λ, ∀ (u v : 𝓢(CoordinateSpace n, W)) (w : 𝓢(CoordinateSpace n, V)),
+        (∀ x, v x = φ x • u x) →
+        ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
+          (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)).toSymbol z).coefficient v →
+        ∀ x, quantizeSchwartzValue (a.toSymbol z).coefficient w x =
+          v x + quantizeSchwartzValue (T z).coefficient u x := by
+  have hF := Symbol.hasCompactSpatialSupport_cutoff (V := W) hφ hφc
+  have hFc : (Symbol.cutoff W hφ).coefficient = (Symbol.ofSpatial (fun x => φ x •
+      ContinuousLinearMap.id ℂ W) (hφ.smul contDiff_const)).coefficient :=
+    funext fun p => by rw [Symbol.coefficient_cutoff, Symbol.coefficient_ofSpatial]
+  set Cp := sharpCutoffRightParametrix ha d N hψ
+  refine ⟨cutoffRemainder ha d N hφ hφc hψ, fun z hz x hx ξ => ?_,
+    bddAbove_seminorm_cutoffRemainder ha d N hφ hφc hψ, fun z hz u v w hv hw x => ?_⟩
+  · -- Outside the support of `ψ`, both the composition with `φ` and `φ` vanish.
+    have hφx : φ x = 0 := image_eq_zero_of_notMem_tsupport fun hxφ =>
+      hx (subset_tsupport _ (by simp [hφψ.self_of_nhdsSet x hxφ]))
+    have h := coefficient_sharp_eq_add_cutoffRemainder ha hN hd hφ hφc hψ hφψ hz x ξ
+    rwa [Symbol.coefficient_sharp_of_coefficient_eq_smul (a := Cp.toSymbol z) hF (t := 0)
+      (fun η => by simp [Cp, coefficient_sharpCutoffRightParametrix_of_notMem ha d N hψ hx]),
+      zero_smul, hφx, zero_smul, zero_add, eq_comm] at h
+  · set Q := ((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
+      (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)).toSymbol z
+    have hQ : Q.HasCompactSpatialSupport := hasCompactSpatialSupport_toSymbol _ z hψc
+      fun y hy ξ => by simp [hz, image_eq_zero_of_notMem_tsupport hy]
+    have hw' : w = (hQ.hasCompactSupport_quantizeSchwartzValue v).toSchwartzMap
+        (Q.contDiff_quantizeSchwartzValue v) :=
+      SchwartzMap.ext fun y => by rw [hw, HasCompactSupport.toSchwartzMap_toFun]
+    have hv' : v = (hF.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
+        ((Symbol.cutoff W hφ).contDiff_quantizeSchwartzValue u) :=
+      SchwartzMap.ext fun y => by
+        rw [HasCompactSupport.toSchwartzMap_toFun, hFc,
+          Symbol.quantizeSchwartzValue_ofSpatial, hv]
+        simp
+    -- Since `a(z)` is polynomial in the frequency, `a(z) # Q` is the cut-off composition.
+    have hsharp (ξ : CoordinateSpace n) :
+        ((a.toSymbol z).sharp Q hQ).coefficient (x, ξ) = (Cp.toSymbol z).coefficient (x, ξ) := by
+      rw [Symbol.coefficient_sharp_eq_sum_of_mixedDeriv_eq_zero hQ (N := d) fun β hβ y η => by
+          simpa [mixedDeriv_def] using congrFun (hd y z hz β hβ) η,
+        Finset.sum_apply, coefficient_toSymbol, coefficient_sharpCutoffRightParametrix]
+      exact Finset.sum_congr rfl fun k _ => by rw [← toSymbol_sharpTerm, coefficient_toSymbol]
+    calc quantizeSchwartzValue (a.toSymbol z).coefficient w x
+        = quantizeSchwartzValue (Cp.toSymbol z).coefficient v x := by
+          rw [hw', ← Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hQ]
+          exact quantizeSchwartzValue_congr_left hsharp v
+      _ = quantizeSchwartzValue ((Symbol.cutoff W hφ).coefficient +
+          (cutoffRemainder ha d N hφ hφc hψ z).coefficient) u x := by
+          conv_lhs => rw [hv']
+          rw [← Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hF]
+          exact quantizeSchwartzValue_congr_left (fun ξ => by
+            rw [coefficient_sharp_eq_add_cutoffRemainder ha hN hd hφ hφc hψ hφψ hz x ξ]
+            simp [Symbol.coefficient_cutoff]) u
+      _ = _ := by
+          rw [Symbol.quantizeSchwartzValue_coefficient_add, hFc,
+            Symbol.quantizeSchwartzValue_ofSpatial, hv]
+          simp
+
+end InputCutoff
+
 section Sobolev
 
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
@@ -230,6 +533,39 @@ theorem exists_norm_quantizeSobolev_rightParametrixRemainder_le
       · exact coefficient_of_notMem _ _ hz) s
   refine ⟨C, hC, fun z hz hc => ?_⟩
   simpa using hbound z hz
+
+/-- **The right parametrix with a cutoff on the input, on Sobolev spaces.** In the operator
+identity `Op(a(z)) (ψ · Op(Bₙ(z)) (φ · u)) = φ · u + Op(T(z)) u` of
+`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`, the remainder
+symbols `T(z)`, which vanish outside the support of `ψ` and have seminorms bounded uniformly in
+`z ∈ Λ`, also give operators `Op(T(z)) : H^s → H^{s + N}` bounded uniformly in `z ∈ Λ`, for
+every `s`. -/
+theorem exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add
+    {a : ParameterSymbol n Λ V W m} (ha : a.IsElliptic) {d N : ℕ}
+    (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
+      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) :
+    ∃ T : ℂ → Symbol n W W (-N),
+      (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
+      (∀ K α β, BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β (T z))) ∧
+      (∀ s : ℝ, ∃ C, ∀ z ∈ Λ, ∀ hT : (T z).HasCompactSpatialSupport,
+        ‖(T z).quantizeSobolev hT s‖ ≤ C) ∧
+      ∀ z ∈ Λ, ∀ (u v : 𝓢(CoordinateSpace n, W)) (w : 𝓢(CoordinateSpace n, V)),
+        (∀ x, v x = φ x • u x) →
+        ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
+          (hψ.smul contDiff_const)).comp (a.rightParametrix ha N)).toSymbol z).coefficient v →
+        ∀ x, quantizeSchwartzValue (a.toSymbol z).coefficient w x =
+          v x + quantizeSchwartzValue (T z).coefficient u x := by
+  obtain ⟨T, hTK, hTb, hT⟩ := exists_quantizeSchwartzValue_rightParametrix_eq_add ha hN hd hφ hφc hψ
+    hψc hφψ
+  refine ⟨T, hTK, hTb, fun s => ?_, hT⟩
+  set K : Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψc⟩
+  obtain ⟨t, C, hC, hop⟩ :=
+    Symbol.exists_norm_quantizeSobolev_le_sum_seminorm (V := W) (W := W) (m := -N) K s
+  choose M hM using fun α => hTb K α []
+  refine ⟨C * ∑ α ∈ t, M α, fun z hz hTz => (hop (T z) hTz (hTK z hz)).trans ?_⟩
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ => hM α ⟨⟨z, hz⟩, rfl⟩) hC
 
 end Sobolev
 

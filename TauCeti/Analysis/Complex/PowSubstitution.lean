@@ -47,9 +47,11 @@ The exponent `p_m = 2 + 2 / m` of the coefficient estimates for `m` sheets has
 the derivative of a branch through a substitution of degree `d ≤ m` lies in `L^{p_m}`
 (`TauCeti.memLp_norm_fderiv_image_add_pow_two_add_two_div`). If a distortion factor `K`
 multiplies the exponent, the margin survives exactly when `K (m² - 1) < m²`
-(`TauCeti.mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`). Its Morrey exponent is
-`1 - 2 / p_m = 1 / (m + 1)` (`TauCeti.one_sub_two_div_two_add_two_div`), and for `0 < k ≤ m`,
-`p_m (1 - 2 / k) ≤ p_m (1 - 2 / m) = 2 - 2 / m - 4 / m² < 2`
+(`TauCeti.mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`); for the distortion
+`K = (1 + k) / (1 - k)` of a Beltrami bound `k < 1` this is `k (2m² - 1) < 1`
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`). The Morrey
+exponent of `p_m` is `1 - 2 / p_m = 1 / (m + 1)` (`TauCeti.one_sub_two_div_two_add_two_div`), and
+for `0 < k ≤ m`, `p_m (1 - 2 / k) ≤ p_m (1 - 2 / m) = 2 - 2 / m - 4 / m² < 2`
 (`TauCeti.two_add_two_div_mul_one_sub_two_div_le`, `TauCeti.two_add_two_div_mul_one_sub_two_div`,
 `TauCeti.two_add_two_div_mul_one_sub_two_div_lt_two`).
 
@@ -106,6 +108,16 @@ theorem mul_two_add_two_div_mul_one_sub_inv_lt_two_iff {m : ℝ} (hm : m ≠ 0) 
   rw [two_add_two_div_mul_one_sub_inv hm, ← mul_lt_mul_iff_of_pos_right hm2]
   have : K * (2 - 2 / m ^ 2) * m ^ 2 = 2 * (K * (m ^ 2 - 1)) := by field_simp
   constructor <;> intro h <;> nlinarith
+
+/-- For `k < 1`, the distortion `K = (1 + k) / (1 - k)` of a Beltrami bound `k` keeps the exponent
+`p_m (1 - 1 / m)` below `2` exactly when `k (2m² - 1) < 1`. -/
+theorem one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff {m k : ℝ} (hm : m ≠ 0)
+    (hk : k < 1) :
+    (1 + k) / (1 - k) * ((2 + 2 / m) * (1 - m⁻¹)) < 2 ↔ k * (2 * m ^ 2 - 1) < 1 := by
+  rw [mul_two_add_two_div_mul_one_sub_inv_lt_two_iff hm, div_mul_eq_mul_div,
+    div_lt_iff₀ (sub_pos.2 hk)]
+  -- `(1 + k) (m² - 1) < m² (1 - k)` is `k (2m² - 1) < 1` after expanding.
+  constructor <;> intro h <;> linarith
 
 /-- The Morrey exponent of `p_m = 2 + 2 / m` is `1 - 2 / p_m = 1 / (m + 1)`. -/
 theorem one_sub_two_div_two_add_two_div {m : ℝ} (hm : m ≠ 0) (hm₁ : m + 1 ≠ 0) :

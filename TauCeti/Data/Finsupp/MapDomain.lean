@@ -28,6 +28,10 @@ on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the compleme
 (`Finsupp.mapDomain_subtypeDomain_compl_pair`). The weight of the push-forward along `f` is the
 weight for the pulled-back weights (`Finsupp.weight_mapDomain`).
 
+Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha⟩ m` when the predicate
+holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
+(`Finsupp.subtypeDomain_single_of_neg`).
+
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
 the strict and non-strict lexicographic orders, since the relabeled functions vanish off the image
 and the order relabels the positions where they first differ.
@@ -130,6 +134,19 @@ theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y 
     · obtain rfl : i = y := by simpa [hix] using hi
       simp [single_eq_of_ne hix]
 
+/-- Restricting `single a m` to a predicate `p` which holds at `a` gives `single ⟨a, ha⟩ m`. -/
+@[simp]
+theorem subtypeDomain_single_of_pos {α M : Type*} [Zero M] {p : α → Prop} {a : α} (ha : p a)
+    (m : M) : (single a m).subtypeDomain p = single ⟨a, ha⟩ m := by
+  ext x
+  exact single_apply_left Subtype.val_injective ⟨a, ha⟩ x m
+
+/-- Restricting `single a m` to a predicate `p` which fails at `a` gives `0`. -/
+@[simp]
+theorem subtypeDomain_single_of_neg {α M : Type*} [Zero M] {p : α → Prop} {a : α} (ha : ¬p a)
+    (m : M) : (single a m).subtypeDomain p = 0 :=
+  subtypeDomain_eq_zero_iff'.2 fun _ hx ↦ single_eq_of_ne (by rintro rfl; exact ha hx)
+
 /-- If the predicate `p` on the source is the pullback along `f` of the predicate `q` on the
 target, restricting to `p` and then pushing forward along `f` is pushing forward along `f` and
 then restricting to `q`. -/
@@ -144,14 +161,8 @@ theorem mapDomain_subtypeDomain {α β M : Type*} [AddCommMonoid M] {p : α → 
   | single a m =>
     ext ⟨b, hb⟩
     by_cases ha : p a
-    · have h : (single a m).subtypeDomain p = single ⟨a, ha⟩ m := by
-        ext
-        simp [single_apply, Subtype.ext_iff]
-      simp [h, single_apply, Subtype.ext_iff, Subtype.map]
-    · have h : (single a m).subtypeDomain p = 0 := by
-        ext ⟨x, hx⟩
-        simp [show a ≠ x by rintro rfl; exact ha hx]
-      simp [h, show f a ≠ b by rintro rfl; exact ha ((hf a).1 hb)]
+    · simp [subtypeDomain_single_of_pos ha, single_apply, Subtype.ext_iff, Subtype.map]
+    · simp [subtypeDomain_single_of_neg ha, show f a ≠ b by rintro rfl; exact ha ((hf a).1 hb)]
 
 /-- Pushing forward along a strictly monotone map of indices preserves and reflects the strict
 lexicographic order: the first position at which two relabeled functions differ is the image of

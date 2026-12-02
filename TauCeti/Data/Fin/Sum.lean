@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Logic.Embedding.Basic
@@ -13,7 +14,9 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
 /-!
 # Finite sums and finite types
@@ -345,3 +348,40 @@ theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m)
   finSumFinEquiv.injective.ne Sum.inr_ne_inl
 
 end TauCeti
+
+namespace Fin
+
+/-- Split a signed finite sum into the two terms at adjacent indices and the sum over their
+complement, with a zero inserted at the deleted position. The first adjacent term has positive
+sign and the second has negative sign. -/
+theorem sum_zsmul_neg_one_pow_add_split_adjacent {M : Type*} [AddCommGroup M] {n : ℕ}
+    (p : Fin (n + 2)) (f : Fin (n + 3) → M) :
+    (∑ i : Fin (n + 3), (-1 : ℤ) ^ (p.val + i.val) • f i) =
+      f p.castSucc - f p.succ +
+        ∑ j : Fin (n + 2), if p = j then 0 else
+          (-1 : ℤ) ^ (p.val + (p.succ.succAbove j).val) • f (p.succ.succAbove j) := by
+  let d (i : Fin (n + 3)) : M := (-1 : ℤ) ^ (p.val + i.val) • f i
+  have h₀ : (-1 : ℤ) ^ (p.val + p.val) = 1 := by
+    rw [← two_mul, pow_mul]
+    norm_num
+  have h₁ : (-1 : ℤ) ^ (p.val + (p.val + 1)) = -1 := by
+    rw [← Nat.add_assoc, pow_succ, h₀, one_mul]
+  have hsum :
+      (∑ j : Fin (n + 2), if p = j then 0 else d (p.succ.succAbove j)) =
+        ∑ q : Fin (n + 1), d (p.succ.succAbove (p.succAbove q)) := by
+    rw [Fin.sum_univ_succAbove _ p]
+    refine Eq.trans ?_ (zero_add _)
+    congr 1
+    · simp
+    · exact Finset.sum_congr rfl fun q _ ↦ ite_eq_right (Fin.succAbove_ne p q).symm
+  -- Isolate the two adjacent multiplication faces, then reinsert a zero in their complement.
+  change (∑ i, d i) = f p.castSucc - f p.succ +
+    ∑ j : Fin (n + 2), if p = j then 0 else d (p.succ.succAbove j)
+  rw [hsum, Fin.sum_univ_succAbove d p.succ,
+    Fin.sum_univ_succAbove (fun j ↦ d (p.succ.succAbove j)) p,
+    Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_succ (i := p))]
+  dsimp only [d]
+  simp only [Fin.val_succ, Fin.val_castSucc, h₀, h₁, one_zsmul, neg_one_zsmul]
+  abel
+
+end Fin

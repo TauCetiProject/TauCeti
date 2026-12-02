@@ -112,8 +112,7 @@ theorem coeFn_fourier_heatSemigroup_rescale (c t : ℝ≥0) (f : Lp F 2 (volume 
         Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ Real.exp (-(4 * π ^ 2 * c * t * ‖ξ‖ ^ 2)) •
         (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
-  rw [Semigroups.StronglyContinuousSemigroup.rescale_apply,
-    Semigroups.ContractionSemigroup.toStronglyContinuousSemigroup_apply]
+  rw [Semigroups.ContractionSemigroup.rescale_apply]
   filter_upwards [coeFn_fourier_heatSemigroup (c * t) f] with ξ hξ
   rw [hξ, NNReal.coe_mul, ← mul_assoc]
 
@@ -126,7 +125,8 @@ theorem eq_heatSemigroup_rescale_of_coeFn_fourier {c : ℝ≥0}
       ⇑(𝓕 (T t f) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
         fun ξ ↦ Real.exp (-(4 * π ^ 2 * c * t * ‖ξ‖ ^ 2)) •
           (𝓕 f : Lp F 2 (volume : Measure E)) ξ) :
-    T = (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).rescale c := by
+    T = (heatSemigroup (p := 2)
+      ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.rescale c := by
   refine Semigroups.StronglyContinuousSemigroup.ext fun t => ContinuousLinearMap.ext fun f => ?_
   -- The two vectors have the same `L²` Fourier transform, and the Fourier transform is injective.
   have h : (𝓕 (T t f) : Lp F 2 (volume : Measure E)) =

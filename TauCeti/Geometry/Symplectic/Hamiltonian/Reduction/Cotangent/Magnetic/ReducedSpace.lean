@@ -162,10 +162,9 @@ private theorem exists_diffeomorph_quotientMk_eq_magneticReductionMap :
     hn d isSymplectic_symplecticForm mpullback_smul_symplecticForm
   -- The invariant one-form `α` makes `ν` coadjoint-fixed: every one-parameter subgroup fixes `ν`,
   -- so every element of `𝔤` annihilates it, which fixes the dimension.
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hν : lieAnnihilator ℝ (GroupLieAlgebra IG G) ν = ⊤ :=
-    eq_top_iff.2 fun ξ _ ↦ Lie.mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff.1
-      fun _ ↦ Representation.mem_stabilizer.2 <| neg_injective <| by
+    Module.Dual.lieAnnihilator_eq_top_of_mem_invariants <| (Representation.mem_invariants _ ν).2
+      fun _ ↦ neg_injective <| by
         rw [← map_neg]; exact coadjointRepresentation_apply_eq_self_of_forall_eval_eq hαinv hα _
   have hi := (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
   refine (SmoothTwoForm.exists_diffeomorph_comp_eq_and_mpullback_eq

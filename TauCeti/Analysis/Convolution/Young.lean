@@ -12,9 +12,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Group.Prod
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SchurTest
 
@@ -80,7 +79,10 @@ Hölder's inequality at each point.
 
 The norm of a convolution of Bochner-integrable functions is bounded pointwise by the convolution
 of their norms, so this inequality also bounds the `Lᵠ` norm of `f ⋆[L] g`
-(`MeasureTheory.eLpNorm_convolution_le_of_inv_add_inv_eq`).
+(`MeasureTheory.eLpNorm_convolution_le_of_inv_add_inv_eq`). For `f ∈ Lᵖ` and `g ∈ Lʳ` the integral
+defining `f ⋆[L] g` therefore converges almost everywhere
+(`MeasureTheory.MemLp.ae_convolutionExistsAt`), and `f ⋆[L] g ∈ Lᵠ`
+(`MeasureTheory.MemLp.memLp_convolution`).
 
 ## Main declarations
 
@@ -98,6 +100,12 @@ of their norms, so this inequality also bounds the `Lᵠ` norm of `f ⋆[L] g`
 * `MeasureTheory.eLpNorm_lconvolution_le`: Young's inequality `Lᵖ ⋆ Lʳ ⊆ Lᵠ`.
 * `MeasureTheory.eLpNorm_convolution_le_of_inv_add_inv_eq`: the same bound for the convolution
   `f ⋆[L, μ] g` of vector-valued functions along a continuous bilinear map `L`.
+* `MeasureTheory.MemLp.memLp_convolution`: `Lᵖ ⋆ Lʳ ⊆ Lᵠ` along a continuous bilinear map.
+* `MeasureTheory.MemLp.ae_convolutionExistsAt`: for `f ∈ Lᵖ` and `g ∈ Lʳ`, the integrand of the
+  convolution is integrable at almost every point.
+* `ENNReal.inv_one_add_inv_sub_inv_spec`: for `1 ≤ p ≤ q ≤ ∞`, the exponent
+  `r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so Young's inequality maps
+  `Lᵖ` to `Lᵠ`.
 
 ## References
 
@@ -122,23 +130,9 @@ variable {G : Type*} {mG : MeasurableSpace G} [AddGroup G] [MeasurableAdd₂ G] 
 `f` gives `(f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ f) * ∫⁻ y, f y * g (-y + x) ^ 2`. -/
 theorem lconvolution_sq_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (x : G) :
     (f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ := by
-  have hgx : AEMeasurable (fun y => g (-y + x)) μ := by fun_prop
-  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.withDensity f) Real.HolderConjugate.two_two
-    (f := fun _ => 1) aemeasurable_const (hgx.mono_ac (withDensity_absolutelyContinuous _ _))
-  simp only [Pi.mul_apply, one_mul, ENNReal.one_rpow] at hcs
-  rw [lintegral_withDensity_eq_lintegral_mul₀ hf hgx, lintegral_one, withDensity_apply _
-    MeasurableSet.univ, Measure.restrict_univ, lintegral_withDensity_eq_lintegral_mul₀ hf
-    (hgx.pow_const 2)] at hcs
-  calc (f ⋆ₗ[μ] g) x ^ 2
-      ≤ ((∫⁻ y, f y ∂μ) ^ (1 / 2 : ℝ) * (∫⁻ y, f y * g (-y + x) ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ))
-          ^ 2 := by
-        rw [lconvolution_def]
-        gcongr
-        exact hcs
-    _ = (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ := by
-      rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-        ← ENNReal.rpow_mul]
-      norm_num
+  rw [lconvolution_def]
+  refine sq_lintegral_le hf (by fun_prop) (Filter.Eventually.of_forall fun y ↦ ?_)
+  exact le_of_eq (by ring)
 
 /-- **Young's inequality `L¹ ⋆ L² ⊆ L²`.** For extended nonnegative functions on a group with a
 left-invariant measure, `∫⁻ (f ⋆ₗ[μ] g) ^ 2 ≤ (∫⁻ f) ^ 2 * ∫⁻ g ^ 2`. -/
@@ -426,4 +420,60 @@ theorem eLpNorm_convolution_le_of_inv_add_inv_eq {𝕜 E E' F : Type*} [Nontrivi
     _ = ‖L‖ₑ * eLpNorm f p μ * eLpNorm g r μ := by
         rw [eLpNorm_eNorm f hf, eLpNorm_eNorm g hg, mul_assoc]
 
+section MemLp
+
+open scoped Convolution
+
+variable {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {p q r : ℝ≥0∞}
+
+/-- **Young's convolution inequality**, membership form: for `1 ≤ p, r ≤ ∞` and
+`1/p + 1/r = 1 + 1/q`, the convolution along a continuous bilinear map `L` of `f ∈ Lᵖ` and
+`g ∈ Lʳ` lies in `Lᵠ`. -/
+theorem MemLp.memLp_convolution [NormedSpace ℝ F] (hf : MemLp f p μ) (hg : MemLp g r μ)
+    (hp : 1 ≤ p) (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : MemLp (f ⋆[L, μ] g) q μ :=
+  (eLpNorm_convolution_le_of_inv_add_inv_eq L hp hr hpqr hf.aestronglyMeasurable
+    hg.aestronglyMeasurable).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hf.eLpNorm_lt_top) hg.eLpNorm_lt_top)
+
+/-- For `f ∈ Lᵖ` and `g ∈ Lʳ` with `1 ≤ p, r ≤ ∞` and `1/p + 1/r = 1 + 1/q`, the integrand
+`t ↦ L (f t) (g (x - t))` of the convolution is integrable at almost every `x`. -/
+theorem MemLp.ae_convolutionExistsAt (hf : MemLp f p μ) (hg : MemLp g r μ) (hp : 1 ≤ p)
+    (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : ∀ᵐ x ∂μ, ConvolutionExistsAt f g x L μ := by
+  have hq : q ≠ 0 := by
+    rintro rfl
+    have : p⁻¹ + r⁻¹ ≤ 1 + 1 := add_le_add (ENNReal.inv_le_one.2 hp) (ENNReal.inv_le_one.2 hr)
+    simp [hpqr, one_add_one_eq_two] at this
+  have hfin : eLpNorm ((fun t ↦ ‖f t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖g t‖ₑ) q μ ≠ ∞ := by
+    refine ((eLpNorm_lconvolution_le hp hr hpqr hf.aestronglyMeasurable.eNorm
+      hg.aestronglyMeasurable.eNorm).trans_lt ?_).ne
+    rw [eLpNorm_eNorm f hf.aestronglyMeasurable, eLpNorm_eNorm g hg.aestronglyMeasurable]
+    exact ENNReal.mul_lt_top hf.eLpNorm_lt_top hg.eLpNorm_lt_top
+  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hq hfin] with x hx
+  refine convolutionExistsAt_of_lintegral_lt_top L hf.aestronglyMeasurable
+    hg.aestronglyMeasurable ?_
+  simpa only [lconvolution_def, neg_add_eq_sub] using hx
+
+end MemLp
+
 end MeasureTheory
+
+namespace ENNReal
+
+/-- **The exponent of Young's inequality from `Lᵖ` to `Lᵠ`.** For `1 ≤ p ≤ q ≤ ∞`, the exponent
+`r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so that convolution with an
+`Lʳ` kernel maps `Lᵖ` to `Lᵠ`; in real terms, `1 - 1/r = 1/p - 1/q`. -/
+theorem inv_one_add_inv_sub_inv_spec {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p ≤ q) :
+    1 ≤ (1 + q⁻¹ - p⁻¹)⁻¹ ∧ (1 + q⁻¹ - p⁻¹)⁻¹⁻¹ + p⁻¹ = 1 + q⁻¹ ∧
+      1 - 1 / (1 + q⁻¹ - p⁻¹)⁻¹.toReal = 1 / p.toReal - 1 / q.toReal := by
+  have hp1 : p⁻¹ ≤ 1 + q⁻¹ := (ENNReal.inv_le_one.2 hp).trans le_self_add
+  have hq1 : q⁻¹ ≠ ∞ := inv_ne_top.2 (zero_lt_one.trans_le (hp.trans hpq)).ne'
+  refine ⟨ENNReal.one_le_inv.2 (tsub_le_iff_right.2 ?_), ?_, ?_⟩
+  · simpa [add_comm] using add_le_add_left (ENNReal.inv_le_inv.2 hpq) 1
+  · rw [inv_inv, tsub_add_cancel_of_le hp1]
+  · rw [one_div, ← toReal_inv, inv_inv, toReal_sub_of_le hp1 (add_ne_top.2 ⟨one_ne_top, hq1⟩),
+      toReal_add one_ne_top hq1, toReal_inv, toReal_inv, toReal_one]
+    ring
+
+end ENNReal

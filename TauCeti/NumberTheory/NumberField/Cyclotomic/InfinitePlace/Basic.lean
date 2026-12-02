@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Galois
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Cyclotomic labels for infinite places
@@ -45,6 +45,16 @@ theorem equivUnitsZMod_self (w : InfinitePlace L) (hw : w.IsUnramified K)
     (h : Irreducible (cyclotomic n K)) : w.equivUnitsZMod hw h w = 1 := by
   simp only [equivUnitsZMod, Equiv.trans_apply, galEquivOfSubsingleton_symm_self,
     MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, map_one]
+
+/-- The left Galois action on infinite places multiplies the cyclotomic label by the inverse of
+the acting automorphism's label. -/
+theorem equivUnitsZMod_smul (w : InfinitePlace L) (hw : w.IsUnramified K)
+    (h : Irreducible (cyclotomic n K)) (σ : Gal(L/K)) (v : InfinitePlace L) :
+    let _ : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic h⟩
+    w.equivUnitsZMod hw h (σ • v) = w.equivUnitsZMod hw h v * (autEquivPow L h σ)⁻¹ := by
+  let := IsCyclotomicExtension.isGalois {n} K L
+  simp only [equivUnitsZMod, Equiv.trans_apply, galEquivOfSubsingleton_symm_smul,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, map_mul, map_inv]
 
 variable [NeZero n]
 

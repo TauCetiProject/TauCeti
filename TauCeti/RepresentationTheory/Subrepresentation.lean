@@ -120,6 +120,7 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.instIsModularLattice`
 * `Subrepresentation.toRepresentation_apply`
 * `Subrepresentation.coe_toRepresentation_apply`
+* `Subrepresentation.toRepresentation_pow_eq_one`
 * `Subrepresentation.instIsTrivialToRepresentation`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
 * `Representation.IntertwiningMap.surjective_iff_range_eq_top`
@@ -268,6 +269,13 @@ theorem toRepresentation_apply (S : Subrepresentation ρ) (g : G) :
 theorem coe_toRepresentation_apply (S : Subrepresentation ρ) (g : G) (v : S.toSubmodule) :
     (S.toRepresentation g v : W) = ρ g v :=
   rfl
+
+/-- A power relation of an operator of `ρ` restricts to the action on a subrepresentation. -/
+theorem toRepresentation_pow_eq_one (S : Subrepresentation ρ) {g : G} {n : ℕ}
+    (h : ρ g ^ n = 1) : S.toRepresentation g ^ n = 1 := by
+  rw [← map_pow] at h ⊢
+  ext v
+  rw [coe_toRepresentation_apply, h, one_apply_eq_self, one_apply_eq_self]
 
 /-- A subrepresentation of a trivial representation is trivial. -/
 instance instIsTrivialToRepresentation [ρ.IsTrivial] (S : Subrepresentation ρ) :

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Quintet
+public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Basic
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Tactic.NormNum

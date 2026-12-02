@@ -298,20 +298,13 @@ private theorem tsupport_coreCutoff_smul_subset {R₀ : ℝ} (hR₀ : 0 ≤ R₀
 /-! ### The linearized operator on cut-off sections -/
 
 omit [FiniteDimensional ℝ V] in
-/-- A function that is `C²` on `S` times a `C²` section supported in `S` is `C²`. -/
-private theorem contDiff_smul_of_tsupport_subset {f : ℝ × ℝ → ℝ}
-    (hf : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 f z) {ξ : ℝ × ℝ → V}
-    (hξ : ContDiff ℝ 2 ξ) (hξS : tsupport ξ ⊆ thricePuncturedSphereReal) :
-    ContDiff ℝ 2 fun z ↦ f z • ξ z :=
-  (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
-    (fun z hz ↦ (hf z hz).contDiffWithinAt) hξ.contDiffOn isOpen_thricePuncturedSphereReal hξS
-
-omit [FiniteDimensional ℝ V] in
 /-- The cut-off section `β_q ξ` of the end `q` of a `C²` section supported in `S` is `C²`. -/
 private theorem contDiff_endCutoff_smul (R₀ : ℝ) (q : Puncture) {ξ : ℝ × ℝ → V}
     (hξ : ContDiff ℝ 2 ξ) (hξS : tsupport ξ ⊆ thricePuncturedSphereReal) :
     ContDiff ℝ 2 fun z ↦ endCutoff R₀ q z • ξ z :=
-  contDiff_smul_of_tsupport_subset (fun _ hz ↦ contDiffAt_endCutoff R₀ q hz) hξ hξS
+  (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
+    (fun _ hz ↦ (contDiffAt_endCutoff R₀ q hz).contDiffWithinAt) hξ.contDiffOn
+    isOpen_thricePuncturedSphereReal hξS
 
 omit [FiniteDimensional ℝ V] in
 /-- **The end piece.** Let `G ξ` be a field `ξ` read on the end `q` in a chart `φ` reaching at
