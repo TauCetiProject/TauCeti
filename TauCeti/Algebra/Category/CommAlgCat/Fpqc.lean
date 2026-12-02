@@ -119,7 +119,9 @@ theorem _root_.CommAlgCat.Hom.generate_singleton_op_mem_fpqcTopology {R : Type u
   have : QuasiCompact ψ := by
     dsimp only [ψ]
     rw [algSpec_map_left]
-    exact inferInstanceAs (QuasiCompact (Spec.map (CommRingCat.ofHom φ.hom.toRingHom)))
+    -- Typeclass search needs the explicit spectrum source and target of this map.
+    exact inferInstanceAs
+      (QuasiCompact (Spec.map ((commAlgCatEquivUnder (CommRingCat.of R)).functor.map φ).right))
   rw [mem_fpqcTopology_iff, ← Presieve.ofArrows_pUnit.{0}]
   -- The generated presieve is the ofArrows sieve used by the pushforward API.
   change Sieve.functorPushforward _ (Sieve.ofArrows _ _) ∈ _
