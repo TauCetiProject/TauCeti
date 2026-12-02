@@ -152,12 +152,11 @@ theorem AEDisjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g :
 
 /-- For `0 < p < ∞`, the `p`-th powers of the `Lᵖ` norms add over two classes whose supports
 intersect in a null set. -/
-theorem Lp.norm_add_rpow_of_aedisjoint {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {f g : Lp F p μ}
+theorem Lp.norm_add_rpow_of_aedisjoint {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {f g : Lp F p μ}
     (hfg : AEDisjoint μ (Function.support f) (Function.support g)) :
     ‖f + g‖ ^ p.toReal = ‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal := by
   simp only [Lp.norm_def, ENNReal.toReal_rpow, eLpNorm_congr_ae (Lp.coeFn_add f g),
-    hfg.eLpNorm_add_rpow (zero_lt_one.trans_le Fact.out).ne' hp (Lp.aestronglyMeasurable f)
-      (Lp.aestronglyMeasurable g)]
+    hfg.eLpNorm_add_rpow hp0 hp (Lp.aestronglyMeasurable f) (Lp.aestronglyMeasurable g)]
   exact ENNReal.toReal_add
     (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (Lp.eLpNorm_ne_top f))
     (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (Lp.eLpNorm_ne_top g))

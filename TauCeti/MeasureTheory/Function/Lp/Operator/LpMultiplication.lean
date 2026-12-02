@@ -432,7 +432,7 @@ theorem norm_indicatorMultiplication_add_rpow_of_aedisjoint (hp : p ≠ ∞) {t 
     ‖indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal =
       ‖indicatorMultiplication 𝕜 p hs f‖ ^ p.toReal +
         ‖indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal := by
-  refine Lp.norm_add_rpow_of_aedisjoint hp (hst.mono_ae ?_ ?_)
+  refine Lp.norm_add_rpow_of_aedisjoint (zero_lt_one.trans_le Fact.out).ne' hp (hst.mono_ae ?_ ?_)
   · filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f] with x hf hx
     exact Set.mem_of_indicator_ne_zero (hf ▸ hx : s.indicator f x ≠ 0)
   · filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) ht g] with x hg hx
