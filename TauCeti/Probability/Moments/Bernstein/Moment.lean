@@ -12,9 +12,10 @@ import TauCeti.Probability.Moments.Basic
 /-!
 # Bernstein's inequality under moment conditions
 
-Let `X₁, …, Xₙ` be independent real random variables satisfying `∑ᵢ E Xᵢ² ≤ v` and
-`∑ᵢ E (Xᵢ)₊^q ≤ q! * v * c ^ (q - 2) / 2` for every integer `q ≥ 3`. Then the centred sum
-`∑ᵢ (Xᵢ - E Xᵢ)` is sub-gamma with variance factor `v` and scale parameter `c`.
+Let `X₁, …, Xₙ` be independent, almost everywhere measurable real random variables satisfying
+`∑ᵢ ∫⁻ (Xᵢ)² ≤ v` and `∑ᵢ ∫⁻ (Xᵢ)₊^q ≤ q! * v * c ^ (q - 2) / 2` for every integer `q ≥ 3`
+with `v, c : ℝ≥0`. Then the centred sum `∑ᵢ (Xᵢ - E Xᵢ)` is sub-gamma on the right with
+variance factor `v` and scale parameter `c`.
 
 ## Main results
 
@@ -39,7 +40,7 @@ namespace ProbabilityTheory.iIndepFun
 
 section BernsteinMoment
 
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 private theorem tsum_factorial_bound_eq {v c : ℝ≥0} {t : ℝ} (ht : 0 ≤ t) (hct : (c : ℝ) * t < 1) :
     ENNReal.ofReal (t ^ 2 / 2) * v +
@@ -109,8 +110,8 @@ private theorem lintegral_exp_sub_sub_one_sum_le {ι : Type*} {X : ι → Ω →
 
 /-- **Bernstein's inequality under moment conditions.** Let `Xᵢ`, `i ∈ s`, be independent and
 almost everywhere measurable, with `∑ E Xᵢ² ≤ v` and `∑ E (Xᵢ)₊^q ≤ q! * v * c^(q - 2) / 2`
-for every `q ≥ 3`. Then the centred sum `∑ (Xᵢ - E Xᵢ)` is sub-gamma with variance factor `v`
-and scale parameter `c`. -/
+for every `q ≥ 3`. Then the centred sum `∑ (Xᵢ - E Xᵢ)` is sub-gamma on the right with variance
+factor `v` and scale parameter `c`. -/
 theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     (h_indep : iIndepFun X μ) {s : Finset ι} {v c : ℝ≥0} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
     (h2 : ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ ≤ v)
@@ -120,8 +121,9 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     TauCeti.HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) v c μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
-    MeasureTheory.integrable_of_lintegral_ofReal_sq_ne_top (hX i hi)
-      (((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2).trans_lt ENNReal.coe_lt_top).ne
+    (MeasureTheory.memLp_two_of_lintegral_ofReal_sq_ne_top (hX i hi)
+      (((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2).trans_lt
+        ENNReal.coe_lt_top).ne).integrable one_le_two
   rw [TauCeti.hasSubgammaMGF_iff]
   intro t ht hct
   rcases ht.eq_or_lt with rfl | htpos

@@ -63,9 +63,8 @@ theorem hasSubgammaMGF_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
     _ ≤ a * ((t / r) ^ 2 / (2 * (1 - t / r))) := by gcongr
     _ = a / r ^ 2 * t ^ 2 / (2 * (1 - r⁻¹ * t)) := by field_simp
 
-/-- Sanity check of `TauCeti.HasSubgammaMGF`: for any constant shift `m`, the scale parameter of
-a gamma law cannot be lowered below `1 / r`, whatever the variance factor, because `exp (r * X)`
-is not integrable. -/
+/-- For any shape `a > 0`, rate `r`, and constant shift `m`, `gammaMeasure a r` is not sub-gamma
+on the right with any scale parameter `c < 1 / r`, regardless of the variance factor `v`. -/
 theorem not_hasSubgammaMGF_gammaMeasure_of_lt {a r : ℝ} (ha : 0 < a) (m : ℝ) (v : ℝ≥0)
     {c : ℝ≥0} (hc : (c : ℝ) < r⁻¹) :
     ¬ TauCeti.HasSubgammaMGF (fun x ↦ x - m) v c (gammaMeasure a r) := by

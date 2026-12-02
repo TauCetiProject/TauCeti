@@ -361,12 +361,16 @@ theorem lintegral_exp_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 
         exact tsum_congr fun k ↦
           lintegral_const_mul'' _ (hmeas_max.pow_const (k + 3)).ennreal_ofReal
 
-/-- For an integrable real variable `Y` on a probability space, the moment-generating function
-of `Y - E Y` at `t` is bounded above by `exp (E (exp (t * Y) - t * Y - 1))`. -/
-theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one [IsProbabilityMeasure μ] {Y : Ω → ℝ}
-    {t : ℝ} (hY : Integrable Y μ) :
+/-- For an integrable real variable `Y` on a zero or probability measure space, the
+moment-generating function of `Y - E Y` at `t` is bounded above by
+`exp (E (exp (t * Y) - t * Y - 1))`. No exponential integrability of `Y` is assumed because `mgf`
+defaults to `0 ≤ Real.exp (...)` when `exp (t * Y)` is not integrable. -/
+theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one [IsZeroOrProbabilityMeasure μ]
+    {Y : Ω → ℝ} {t : ℝ} (hY : Integrable Y μ) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
   by_cases hexp : Integrable (fun ω ↦ Real.exp (t * Y ω)) μ
   swap
   · rw [mgf, integral_undef (integrable_exp_mul_sub_const_iff.not.2 hexp)]

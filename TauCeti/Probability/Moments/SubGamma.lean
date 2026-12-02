@@ -15,7 +15,9 @@ import TauCeti.Probability.Moments.Basic
 A real random variable `X` is sub-gamma on the right with variance factor `v : ℝ≥0` and scale
 parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`) when for every
 `0 ≤ t` with `c * t < 1`, `exp (t * X)` is integrable and
-`mgf X μ t ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))`.
+`mgf X μ t ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))`. Right-tail sub-gamma variables interpolate
+Gaussian-like tails for moderate deviations and exponential tails for large deviations, generalizing
+the `c = 0` sub-Gaussian class to cover gamma laws and moment-condition Bernstein sums.
 
 ## Main results
 
@@ -29,8 +31,12 @@ parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`)
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le_exp`, `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`,
   and `TauCeti.HasSubgammaMGF.measureReal_ge_le`: sub-gamma Chernoff and tail bounds;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
-* `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum of finitely many sub-gamma
-  variables, without independence.
+* `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum
+  `√(2 * v * log s.card) + c * log s.card` over a nonempty finset `s` under a zero or probability
+  measure `μ` for variables sharing `(v, c)` (defaulting to `0` when non-integrable), without
+  independence;
+* `TauCeti.hasSubgammaMGF_zero_measure`, `TauCeti.hasSubgammaMGF_fun_zero_iff`, and
+  `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal forms for the zero measure and zero variable.
 
 ## References
 
@@ -102,7 +108,7 @@ theorem mono {X : Ω → ℝ} {v₁ v₂ c₁ c₂ : ℝ≥0} (h : HasSubgammaMG
   exact div_le_div₀ (by positivity) (by gcongr) (mul_pos two_pos (sub_pos.2 hct))
     (mul_le_mul_of_nonneg_left h1 two_pos.le)
 
-/-- A sub-gamma variable lives on a finite measure space (taking `t = 0`). -/
+/-- A sub-gamma variable lives on a finite measure space. -/
 theorem isFiniteMeasure {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
     IsFiniteMeasure μ :=
   (integrable_const_iff_isFiniteMeasure one_ne_zero).1 <| by
@@ -255,19 +261,23 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
   simpa only [← Finset.sum_div, ← Finset.sum_mul, NNReal.coe_sum] using
     h_indep.mgf_sum_le_exp_sum hmeas hbound
 
-private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+private theorem integral_sup'_le_div_add [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
     (hs : s.Nonempty) {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ)
     {t : ℝ} (ht : 0 < t) (hct : (c : ℝ) * t < 1) :
     ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤
       Real.log s.card / t + v * t / (2 * (1 - c * t)) := by
-  let M : Ω → ℝ := fun ω ↦ s.sup' hs (fun i ↦ Z i ω)
-  by_cases hM : Integrable M μ
-  swap
-  · rw [integral_undef hM]
+  have hrhs : 0 ≤ Real.log s.card / t + v * t / (2 * (1 - c * t)) := by
     have hcard : (1 : ℝ) ≤ s.card := by exact_mod_cast hs.card_pos
     have : 0 ≤ Real.log s.card := Real.log_nonneg hcard
     have : 0 < 1 - (c : ℝ) * t := sub_pos.2 hct
     positivity
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simpa using hrhs
+  let M : Ω → ℝ := fun ω ↦ s.sup' hs (fun i ↦ Z i ω)
+  by_cases hM : Integrable M μ
+  swap
+  · rw [integral_undef hM]
+    exact hrhs
   have hpt (ω : Ω) : Real.exp (t * M ω) ≤ ∑ i ∈ s, Real.exp (t * Z i ω) := by
     obtain ⟨i₀, hi₀s, hi₀⟩ := Finset.exists_mem_eq_sup' hs (fun i ↦ Z i ω)
     dsimp only [M]
@@ -299,7 +309,7 @@ private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} 
   refine hlog.trans_eq ?_
   field_simp
 
-private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : Type*}
+private theorem integral_sup'_le_of_log_eq_zero [IsZeroOrProbabilityMeasure μ] {ι : Type*}
     {s : Finset ι} (hs : s.Nonempty) {Z : ι → Ω → ℝ} {v c : ℝ≥0}
     (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) (hlog : Real.log s.card = 0) :
     ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ 0 := by
@@ -317,7 +327,7 @@ private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : 
     exact h1.trans_lt h2
   simpa [hlog] using integral_sup'_le_div_add hs h ht0 hct
 
-private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+private theorem integral_sup'_le_v_zero [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
     (hs : s.Nonempty) {Z : ι → Ω → ℝ} {c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) 0 c μ) :
     ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ c * Real.log s.card := by
   by_cases hc : c = 0
@@ -338,8 +348,11 @@ private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} {
     have hct : (c : ℝ) * t < 1 := by rwa [← lt_div_iff₀' hcpos, one_div]
     simpa using integral_sup'_le_div_add hs h ht0 hct
 
-/-- The expected maximum of finitely many sub-gamma variables, with no independence assumed. -/
-theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+/-- Under a zero or probability measure `μ`, the expected maximum of sub-gamma variables
+`Z i` sharing common parameters `(v, c)` over a nonempty finset `s` is at most
+`√(2 * v * log s.card) + c * log s.card` without assuming independence (defaulting to `0` by
+Bochner's convention when the supremum is not integrable). -/
+theorem integral_sup'_le [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
     {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) :
     ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤
       Real.sqrt (2 * v * Real.log s.card) + c * Real.log s.card := by
@@ -369,6 +382,37 @@ theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι} 
   ring
 
 end HasSubgammaMGF
+
+/-- Any real random variable is sub-gamma on the right under the zero measure. -/
+@[simp]
+theorem hasSubgammaMGF_zero_measure {X : Ω → ℝ} {v c : ℝ≥0} :
+    HasSubgammaMGF X v c (0 : Measure Ω) :=
+  fun _ _ _ ↦ ⟨integrable_zero_measure, by simp [(Real.exp_pos _).le]⟩
+
+/-- The zero function is sub-gamma on the right with any parameters exactly when the total mass
+is at most `1`. -/
+@[simp]
+theorem hasSubgammaMGF_fun_zero_iff {v c : ℝ≥0} {μ : Measure Ω} :
+    HasSubgammaMGF (fun _ : Ω ↦ (0 : ℝ)) v c μ ↔ μ Set.univ ≤ 1 := by
+  refine ⟨fun h ↦ ?_, fun hμ t _ hct ↦ ?_⟩
+  · have : IsFiniteMeasure μ := h.isFiniteMeasure
+    rw [← ENNReal.ofReal_one, ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ Set.univ)
+      zero_le_one]
+    exact h.measureReal_le_one Set.univ
+  · have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+    refine ⟨by simp, ?_⟩
+    have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+    calc mgf (fun _ ↦ (0 : ℝ)) μ t = μ.real Set.univ := mgf_zero_fun
+      _ ≤ 1 := hreal
+      _ ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+        Real.one_le_exp (div_nonneg (by positivity) (mul_nonneg two_pos.le (sub_nonneg.2 hct.le)))
+
+/-- The zero random variable is sub-gamma on the right with any parameters exactly when the total
+mass is at most `1`. -/
+@[simp]
+theorem hasSubgammaMGF_zero_iff {v c : ℝ≥0} {μ : Measure Ω} :
+    HasSubgammaMGF (0 : Ω → ℝ) v c μ ↔ μ Set.univ ≤ 1 :=
+  hasSubgammaMGF_fun_zero_iff
 
 end SubGamma
 

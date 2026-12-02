@@ -18,7 +18,11 @@ surely for some `b : ℝ`, and let `∑ᵢ E Xᵢ² ≤ v`. When `b ≠ 0`, Benn
 moment-generating function of the centred sum `S = ∑ᵢ (Xᵢ - E Xᵢ)` at `t ≥ 0` by
 `exp (v / b² * (exp (b * t) - b * t - 1))`. Its upper tail bound holds for every `b : ℝ` and `ε ≥ 0`
 as `exp (-(v / b² * bennettH (b * ε / v)))`, where `Real.bennettH` is defined in
-`TauCeti.Analysis.SpecialFunctions.Log.Bennett`.
+`TauCeti.Analysis.SpecialFunctions.Log.Bennett`. When `b = 0` or `v = 0` (as well as at `ε = 0`),
+division by zero makes the bound degenerate to `≤ 1` rather than the sub-Gaussian limit; when
+`b < 0` and `1 + b * ε / v ≤ 0` with `v, ε > 0`, the tail event is null while `Real.bennettH` is
+evaluated outside `[-1, ∞)` under Mathlib's `Real.log` convention (so the right-hand side can
+exceed `1`).
 
 ## Main results
 
@@ -43,12 +47,14 @@ namespace ProbabilityTheory.iIndepFun
 
 section Bennett
 
-variable {Ω : Type*} [MeasurableSpace Ω]
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 
-private theorem mgf_sub_integral_le_bennett_single {μ : Measure Ω} [IsProbabilityMeasure μ]
+private theorem mgf_sub_integral_le_bennett_single {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ]
     {Y : Ω → ℝ} {b t : ℝ} (hb : b ≠ 0) (ht : 0 ≤ t) (hY : MemLp Y 2 μ) (hle : ∀ᵐ ω ∂μ, Y ω ≤ b) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
       Real.exp ((∫ ω, Y ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1)) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
   rcases ht.eq_or_lt with rfl | htpos
   · simp
   have hYi : Integrable Y μ := hY.integrable one_le_two
@@ -96,36 +102,6 @@ theorem mgf_sum_sub_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measur
   rw [← Finset.sum_mul, ← Finset.sum_div]
   gcongr
 
-private theorem bennett_chernoff_eval {b v ε : ℝ} (hε : 0 ≤ ε) (hv : 0 ≤ v)
-    (h1u : 0 < 1 + b * ε / v) :
-    0 ≤ Real.log (1 + b * ε / v) / b ∧
-      -(Real.log (1 + b * ε / v) / b * ε) +
-          v / b ^ 2 * (Real.exp (b * (Real.log (1 + b * ε / v) / b)) -
-            b * (Real.log (1 + b * ε / v) / b) - 1) =
-        -(v / b ^ 2 * (b * ε / v).bennettH) := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp
-  rcases hε.eq_or_lt with rfl | hεpos
-  · simp
-  rcases hv.eq_or_lt with rfl | hvpos
-  · simp
-  refine ⟨?_, ?_⟩
-  · rcases hb.lt_or_gt with hbneg | hbpos
-    · have hle1 : 1 + b * ε / v ≤ 1 := by
-        have hbn : b * ε ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hbneg.le hεpos.le
-        have hdn : b * ε / v ≤ 0 := div_nonpos_of_nonpos_of_nonneg hbn hvpos.le
-        linarith
-      exact div_nonneg_of_nonpos (Real.log_nonpos h1u.le hle1) hbneg.le
-    · have hlog : 0 ≤ Real.log (1 + b * ε / v) := Real.log_nonneg (by
-        have : 0 ≤ b * ε / v := by positivity
-        linarith)
-      exact div_nonneg hlog hbpos.le
-  · have hbt : b * (Real.log (1 + b * ε / v) / b) = Real.log (1 + b * ε / v) :=
-      mul_div_cancel₀ _ hb
-    rw [hbt, Real.exp_log h1u, Real.bennettH_def]
-    field_simp
-    ring
-
 private theorem ae_sum_sub_lt_of_nonpos {ι : Type*} {X : ι → Ω → ℝ} {μ : Measure Ω}
     {s : Finset ι} {b v : ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
     (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v)
@@ -169,7 +145,10 @@ private theorem ae_sum_sub_lt_of_nonpos {ι : Type*} {X : ι → Ω → ℝ} {μ
     nlinarith [div_mul_cancel₀ (b * ε) hvpos.ne']
   linarith
 
-/-- Bennett's tail inequality. -/
+/-- Bennett's upper tail inequality. When `b = 0` or `v = 0` (as well as at `ε = 0`), division by
+zero makes the right-hand side degenerate to `1`; when `b < 0` and `1 + b * ε / v ≤ 0` with
+`v, ε > 0`, the tail event is null while `Real.bennettH` is evaluated outside `[-1, ∞)` using
+Mathlib's `Real.log` convention (where the right-hand side can exceed `1`). -/
 theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measure Ω}
     (h_indep : iIndepFun X μ) {s : Finset ι} {b v : ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
     (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) {ε : ℝ}
@@ -186,7 +165,8 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
   rcases (hv0.trans hv).eq_or_lt with rfl | hvpos
   · simp [measureReal_le_one]
   by_cases h1u : 0 < 1 + b * ε / v
-  · obtain ⟨ht, hexp_eq⟩ := bennett_chernoff_eval hεpos.le hvpos.le h1u
+  · have ht : 0 ≤ Real.log (1 + b * ε / v) / b :=
+      Real.log_one_add_mul_div_nonneg hεpos.le hvpos.le h1u
     set t : ℝ := Real.log (1 + b * ε / v) / b
     have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) ≤
         ∑ i ∈ s, (b - ∫ ω', X i ω' ∂μ) := by
@@ -201,7 +181,7 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
       _ ≤ Real.exp (-t * ε) * Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
           mul_le_mul_of_nonneg_left (h_indep.mgf_sum_sub_le_bennett hb hX hle hv ht) (exp_pos _).le
       _ = Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
-          rw [← Real.exp_add, neg_mul, hexp_eq]
+          rw [← Real.exp_add, neg_mul, Real.neg_log_mul_add_eq_neg_mul_bennettH h1u]
   · have hS_lt := ae_sum_sub_lt_of_nonpos hX hle hv hεpos (not_lt.1 h1u)
     have hnull : μ {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} = 0 :=
       measure_mono_null (fun _ (hω : _ ≤ _) ↦ not_lt.2 hω) (ae_iff.1 hS_lt)
