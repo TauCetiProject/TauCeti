@@ -95,6 +95,18 @@ theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
   simp [diagBlock]
 
+/-- The diagonal block selected by `Sum.isLeft` at `true` has the determinant of the upper-left
+block indexed by the left summand. -/
+theorem val_det_diagBlock_isLeft_true {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [DecidableEq κ] (g : blockTriangularGroup R (Sum.isLeft : ι ⊕ κ → Bool)) :
+    ↑(GeneralLinearGroup.det (diagBlock Sum.isLeft true g)) =
+      ((g : GL (ι ⊕ κ) R) : Matrix (ι ⊕ κ) (ι ⊕ κ) R).toBlocks₁₁.det := by
+  rw [GeneralLinearGroup.val_det_apply, coe_diagBlock,
+    ← det_submatrix_equiv_self Equiv.sumIsLeft.symm]
+  refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+  simp only [toSquareBlock_def, submatrix_apply, toBlocks₁₁, of_apply, Equiv.sumIsLeft,
+    Equiv.coe_fn_symm_mk]
+
 variable (R b) in
 /-- The diagonal blocks of an invertible block triangular matrix: the projection
 `P →* ∏ₐ GL {i // b i = a} R` of the parabolic subgroup onto its Levi factor. -/

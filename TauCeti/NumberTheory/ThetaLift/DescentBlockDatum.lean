@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Residue block data for theta descent
@@ -34,36 +35,36 @@ open Matrix Matrix.GeneralLinearGroup
 
 namespace TauCeti.ThetaLift
 
-variable {ι κ C T R : Type*} [Fintype ι] [DecidableEq ι] [Fintype T]
+variable {ι κ C T R : Type*} [DecidableEq ι]
   {K : C → Type*} {L : T → Type*}
 
 section Datum
 
 variable [∀ w, Zero (K w)] [∀ w, One (K w)]
 
-section PointDatum
+section NormalizedDatum
 
 variable [∀ w, Zero (L w)] [∀ w, One (L w)]
 
 open Classical in
 /-- The normalized residue datum for descent: the indicator of the standard inclusion at
 chosen places and of identity top blocks at twist places. -/
-def descentBlockPointDatum (R : Type*) [Zero R] [One R]
+def normalizedDescentBlockDatum (R : Type*) [Zero R] [One R]
     (X : ∀ w, Matrix (ι ⊕ κ) ι (K w)) (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w)) : R :=
   if (∀ w, X w = fromRows 1 0) ∧ (∀ w, (Y w).toRows₁ = 1) then 1 else 0
 
 /-- Evaluate the normalized residue datum at its prescribed blocks. -/
-theorem descentBlockPointDatum_apply (R : Type*) [Zero R] [One R]
+theorem normalizedDescentBlockDatum_apply (R : Type*) [Zero R] [One R]
     (X : ∀ w, Matrix (ι ⊕ κ) ι (K w)) (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w))
     [Decidable ((∀ w, X w = fromRows 1 0) ∧ (∀ w, (Y w).toRows₁ = 1))] :
-    descentBlockPointDatum R X Y =
+    normalizedDescentBlockDatum R X Y =
       if (∀ w, X w = fromRows 1 0) ∧ (∀ w, (Y w).toRows₁ = 1) then 1 else 0 := by
-  unfold descentBlockPointDatum
+  unfold normalizedDescentBlockDatum
   congr
 
-end PointDatum
+end NormalizedDatum
 
-variable [∀ w, CommRing (L w)]
+variable [Fintype ι] [Fintype T] [∀ w, CommRing (L w)]
 
 open Classical in
 /-- The residue block datum of a descent pair. At the chosen places `C` the matrix must be the
@@ -95,33 +96,23 @@ theorem descentBlockDatum_ne_zero_iff [CommMonoidWithZero R] [Nontrivial R]
     simp_rw [isUnit_iff_isUnit_det]
     refine ⟨fun hn w ↦ (MulChar.apply_ne_zero_iff (χ := χ w)).mp fun hz ↦ hn ?_, fun hu ↦ ?_⟩
     · exact Finset.prod_eq_zero (Finset.mem_univ w) hz
-    · choose u hu using hu
-      have he : (∏ w, χ w (Y w).toRows₁.det) = ↑(∏ w, (χ w).toUnitHom (u w)) := by
-        rw [Units.coe_prod]
-        exact Finset.prod_congr rfl fun w _ ↦ congrArg (χ w) (hu w).symm
-      rw [he]
-      exact (∏ w, (χ w).toUnitHom (u w)).ne_zero
+    · exact (IsUnit.prod_univ_iff.mpr fun w ↦ (hu w).map (χ w)).ne_zero
   · simp [descentBlockDatum_apply, h]
 
 open Classical in
 /-- A twist factor is the sum of its values on invertible top blocks, each multiplied by the
 indicator of that block. The test on the right is written as translation to the identity. -/
-private theorem sum_twist_block [CommSemiring R] {k : Type*} [CommRing k] [Fintype (GL ι k)]
+private theorem map_det_eq_sum_ite [CommSemiring R] {k : Type*} [CommRing k] [Fintype (GL ι k)]
     (χ : MulChar k R) (U : Matrix ι ι k) :
     χ U.det = ∑ A : GL ι k,
       if U * (↑A⁻¹ : Matrix ι ι k) = 1 then χ (A : Matrix ι ι k).det else 0 := by
   classical
-  have htest (A : GL ι k) : U * (↑A⁻¹ : Matrix ι ι k) = 1 ↔ U = (A : Matrix ι ι k) :=
-    calc
-      U * (↑A⁻¹ : Matrix ι ι k) = 1 ↔ U * (↑A⁻¹ : Matrix ι ι k) =
-          (A : Matrix ι ι k) * (↑A⁻¹ : Matrix ι ι k) := by simp
-      _ ↔ U = (A : Matrix ι ι k) := (Units.isUnit A⁻¹).mul_left_inj
   by_cases hU : IsUnit U
   · obtain ⟨A, rfl⟩ := hU
-    simp only [htest, Units.val_inj]
+    simp only [Units.mul_inv_eq_one, Units.val_inj]
     rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
   · have hz (A : GL ι k) : ¬ U * (↑A⁻¹ : Matrix ι ι k) = 1 :=
-      fun h ↦ hU ((htest A).mp h ▸ A.isUnit)
+      fun h ↦ hU (Units.mul_inv_eq_one.mp h ▸ A.isUnit)
     rw [χ.map_nonunit (mt (isUnit_iff_isUnit_det U).mpr hU)]
     exact (Finset.sum_eq_zero fun A _ ↦ ite_eq_right (hz A)).symm
 
@@ -133,33 +124,28 @@ theorem descentBlockDatum_eq_sum [CommSemiring R] [DecidableEq T] [∀ w, Fintyp
     (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w)) :
     descentBlockDatum χ X Y = ∑ A : ∀ w, GL ι (L w),
       (∏ w, χ w (A w : Matrix ι ι (L w)).det) *
-        descentBlockPointDatum R X (fun w ↦ Y w * (↑(A w)⁻¹ : Matrix ι ι (L w))) := by
+        normalizedDescentBlockDatum R X (fun w ↦ Y w * (↑(A w)⁻¹ : Matrix ι ι (L w))) := by
   classical
   by_cases hX : ∀ w, X w = fromRows 1 0
   · rw [descentBlockDatum_apply, ite_eq_left hX]
-    have htop (w : T) (A : GL ι (L w)) :
-        (Y w * (↑A⁻¹ : Matrix ι ι (L w))).toRows₁ = (Y w).toRows₁ * (↑A⁻¹ : Matrix ι ι (L w)) := by
-      conv_lhs => rw [← fromRows_toRows (Y w), fromRows_mul, toRows₁_fromRows]
     have hprod : (∏ w, χ w (Y w).toRows₁.det) = ∏ w, ∑ A : GL ι (L w),
         if (Y w).toRows₁ * (↑A⁻¹ : Matrix ι ι (L w)) = 1 then
           χ w (A : Matrix ι ι (L w)).det else 0 :=
-      Finset.prod_congr rfl fun w _ ↦ sum_twist_block (χ w) (Y w).toRows₁
+      Finset.prod_congr rfl fun w _ ↦ map_det_eq_sum_ite (χ w) (Y w).toRows₁
     rw [hprod, Fintype.prod_sum]
     exact Finset.sum_congr rfl fun A _ ↦ by
-      simp only [descentBlockPointDatum_apply, and_iff_right hX, htop]
-      by_cases hA : ∀ w, (Y w).toRows₁ * (↑(A w)⁻¹ : Matrix ι ι (L w)) = 1
-      · rw [ite_eq_left hA, mul_one]
-        exact Finset.prod_congr rfl fun w _ ↦ ite_eq_left (hA w)
-      · obtain ⟨w, hw⟩ := not_forall.mp hA
-        rw [Finset.prod_eq_zero (Finset.mem_univ w) (ite_eq_right hw),
-          ite_eq_right (fun h ↦ hw (h w)), mul_zero]
-  · simp [descentBlockDatum_apply, descentBlockPointDatum_apply, hX]
+      have htop (w : T) : (Y w * (↑(A w)⁻¹ : Matrix ι ι (L w))).toRows₁ =
+          (Y w).toRows₁ * (↑(A w)⁻¹ : Matrix ι ι (L w)) :=
+        submatrix_mul _ _ Sum.inl id id Function.bijective_id
+      simp only [normalizedDescentBlockDatum_apply, and_iff_right hX, htop]
+      rw [Fintype.prod_ite_zero, mul_ite, mul_one, mul_zero]
+  · simp [descentBlockDatum_apply, normalizedDescentBlockDatum_apply, hX]
 
 end Datum
 
 section Covariance
 
-variable [Fintype κ] [DecidableEq κ] [∀ w, CommRing (L w)]
+variable [Fintype ι] [Fintype κ] [DecidableEq κ] [Fintype T] [∀ w, CommRing (L w)]
 
 /-- For a block lower triangular target matrix, the determinant of its upper left block gives
 one character of the target level, with the inverse character convention for descent. -/
@@ -175,36 +161,12 @@ theorem descentBlockCharacter_apply [CommMonoidWithZero R] (χ : ∀ w, MulChar 
     (h : ∀ w, blockTriangularGroup (L w) (Sum.isLeft : ι ⊕ κ → Bool)) :
     (descentBlockCharacter χ h : R) =
       ∏ w, (χ w)⁻¹ (((h w : GL (ι ⊕ κ) (L w)) : Matrix (ι ⊕ κ) (ι ⊕ κ) (L w)).toBlocks₁₁.det) := by
-  classical
-  let e : ι ≃ {i : ι ⊕ κ // i.isLeft = true} := Equiv.sumIsLeft.symm
   simp only [descentBlockCharacter, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
-    Pi.evalMonoidHom_apply, Units.coe_prod, MulChar.coe_toUnitHom, val_det_apply]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [BlockTriangularGroup.coe_diagBlock, ← det_submatrix_equiv_self e]
-  rfl
-
-/-- The chosen-place test is unchanged by a simultaneous basis change preserving the
-standard inclusion. -/
-private theorem chosen_test {k : Type*} [CommRing k] (g : GL ι k) (h : GL (ι ⊕ κ) k)
-    (X : Matrix (ι ⊕ κ) ι k)
-    (hh : (h : Matrix (ι ⊕ κ) (ι ⊕ κ) k) * (fromRows 1 0 : Matrix (ι ⊕ κ) ι k) =
-      (fromRows 1 0 : Matrix (ι ⊕ κ) ι k) * (g : Matrix ι ι k)) :
-    (↑h⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) k) * X * (g : Matrix ι ι k) = fromRows 1 0 ↔
-      X = fromRows 1 0 := by
-  let I : Matrix (ι ⊕ κ) ι k := fromRows 1 0
-  have he : (↑h⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) k) * I * (g : Matrix ι ι k) = I := by
-    rw [Matrix.mul_assoc, ← hh, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-      Matrix.one_mul]
-  let := (h⁻¹).invertible
-  let := g.invertible
-  calc
-    _ ↔ (↑h⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) k) * X * (g : Matrix ι ι k) =
-        (↑h⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) k) * I * (g : Matrix ι ι k) := by rw [he]
-    _ ↔ X = I := (Matrix.mul_left_inj_of_invertible (g : Matrix ι ι k)).trans
-      (Matrix.mul_right_inj_of_invertible (↑h⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) k))
+    Pi.evalMonoidHom_apply, Units.coe_prod, MulChar.coe_toUnitHom,
+    BlockTriangularGroup.val_det_diagBlock_isLeft_true]
 
 /-- The inverse source character cancels the source determinant in the twist factor. -/
-private theorem twist_factor {k : Type*} [CommRing k] [CommMonoidWithZero R]
+private theorem map_det_inv_mul_map_det_toRows₁ {k : Type*} [CommRing k] [CommMonoidWithZero R]
     (χ : MulChar k R) (g : GL ι k) (h : blockTriangularGroup k (Sum.isLeft : ι ⊕ κ → Bool))
     (Y : Matrix (ι ⊕ κ) ι k) :
     χ (↑g⁻¹ : Matrix ι ι k).det * χ ((((h⁻¹ : blockTriangularGroup k Sum.isLeft) : GL (ι ⊕ κ) k) :
@@ -216,19 +178,16 @@ private theorem twist_factor {k : Type*} [CommRing k] [CommMonoidWithZero R]
     exact (mem_blockTriangularGroup_iff.mp ((h⁻¹).property)) (by simp)
   have htop : (G * Y * (g : Matrix ι ι k)).toRows₁ =
       G.toBlocks₁₁ * Y.toRows₁ * (g : Matrix ι ι k) := by
-    conv_lhs => rw [← fromBlocks_toBlocks G, ← fromRows_toRows Y, fromBlocks_mul_fromRows,
-      fromRows_mul, toRows₁_fromRows, hblock, Matrix.zero_mul, add_zero]
+    calc
+      _ = (G * Y).toRows₁ * (g : Matrix ι ι k) :=
+        submatrix_mul _ _ Sum.inl id id Function.bijective_id
+      _ = _ := by rw [toRows₁_mul_of_sum, hblock, Matrix.zero_mul, add_zero]
   let H : Matrix (ι ⊕ κ) (ι ⊕ κ) k := ↑(h : GL (ι ⊕ κ) k)
   have hinv : χ G.toBlocks₁₁.det = χ⁻¹ H.toBlocks₁₁.det := by
-    -- Identify both determinants with the same diagonal-block homomorphism, applied to `h⁻¹`.
-    let e : ι ≃ {i : ι ⊕ κ // i.isLeft = true} := Equiv.sumIsLeft.symm
-    have hb (u : blockTriangularGroup k (Sum.isLeft : ι ⊕ κ → Bool)) :
-        ↑(det (BlockTriangularGroup.diagBlock Sum.isLeft true u)) =
-          ((u : GL (ι ⊕ κ) k) : Matrix (ι ⊕ κ) (ι ⊕ κ) k).toBlocks₁₁.det := by
-      rw [val_det_apply, BlockTriangularGroup.coe_diagBlock, ← det_submatrix_equiv_self e]
-      rfl
     dsimp only [G, H]
-    rw [← hb h⁻¹, ← hb h, map_inv, map_inv, MulChar.inv_apply, Ring.inverse_unit]
+    rw [← BlockTriangularGroup.val_det_diagBlock_isLeft_true,
+      ← BlockTriangularGroup.val_det_diagBlock_isLeft_true, map_inv, map_inv, MulChar.inv_apply,
+      Ring.inverse_unit]
   have hg : χ (↑g⁻¹ : Matrix ι ι k).det * χ (g : Matrix ι ι k).det = 1 := by
     rw [← map_mul, ← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one, map_one]
   rw [htop, det_mul, det_mul, map_mul, map_mul, hinv, ← mul_assoc, mul_right_comm, hg, one_mul]
@@ -236,8 +195,8 @@ private theorem twist_factor {k : Type*} [CommRing k] [CommMonoidWithZero R]
 /-- The residue covariance of the descent block datum. At each chosen place the basis changes
 must preserve the inclusion; at a twist place the target change must preserve the complement.
 The inverse source determinant twist leaves precisely the character of the target level. -/
-theorem descentBlockDatum_transform [CommMonoidWithZero R] [∀ w, CommRing (K w)]
-    (χ : ∀ w, MulChar (L w) R)
+theorem prod_mul_descentBlockDatum_eq_descentBlockCharacter_mul [CommMonoidWithZero R]
+    [∀ w, Semiring (K w)] (χ : ∀ w, MulChar (L w) R)
     (X : ∀ w, Matrix (ι ⊕ κ) ι (K w)) (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w))
     (g : ∀ w, GL ι (K w)) (h : ∀ w, GL (ι ⊕ κ) (K w))
     (hg : ∀ w, (h w : Matrix (ι ⊕ κ) (ι ⊕ κ) (K w)) * (fromRows 1 0 : Matrix (ι ⊕ κ) ι (K w)) =
@@ -250,10 +209,17 @@ theorem descentBlockDatum_transform [CommMonoidWithZero R] [∀ w, CommRing (K w
           (a w : Matrix ι ι (L w)))) =
       (descentBlockCharacter χ b : R) * descentBlockDatum χ X Y := by
   classical
-  simp only [descentBlockDatum_apply, descentBlockCharacter_apply, chosen_test _ _ _ (hg _)]
+  have hchosen (w : C) :
+      (↑(h w)⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) (K w)) * X w * (g w : Matrix ι ι (K w)) =
+        fromRows 1 0 ↔ X w = fromRows 1 0 := by
+    let := (h w).invertible
+    let := (g w).invertible
+    rw [← invOf_units (h w), Matrix.mul_assoc, Matrix.invOf_mul_eq_iff_eq_mul_left, hg w,
+      Matrix.mul_right_eq_iff_eq_mul_invOf, Matrix.mul_invOf_cancel_right]
+  simp only [descentBlockDatum_apply, descentBlockCharacter_apply, hchosen]
   split_ifs
   · simp only [← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun w _ ↦ twist_factor (χ w) (a w) (b w) (Y w)
+    exact Finset.prod_congr rfl fun w _ ↦ map_det_inv_mul_map_det_toRows₁ (χ w) (a w) (b w) (Y w)
   · simp
 
 end Covariance

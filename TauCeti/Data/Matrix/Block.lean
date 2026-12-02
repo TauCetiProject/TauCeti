@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Data.Fin.Parity
 
@@ -198,6 +199,13 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
     {B : Matrix (n ⊕ o) (l ⊕ m) β} {C : Matrix (l ⊕ m) (p ⊕ q) β} (hC : C.toBlocks₂₁ = 0) :
     (B * C).toBlocks₁₁ = B.toBlocks₁₁ * C.toBlocks₁₁ := by
   rw [toBlocks₁₁_mul, hC, Matrix.mul_zero, add_zero]
+
+/-- The first block of rows of a product, split along the two summands of the middle index. -/
+public theorem toRows₁_mul_of_sum (B : Matrix (n ⊕ o) (l ⊕ m) α) (C : Matrix (l ⊕ m) p α) :
+    (B * C).toRows₁ = B.toBlocks₁₁ * C.toRows₁ + B.toBlocks₁₂ * C.toRows₂ := by
+  ext i j
+  simp only [toRows₁, toRows₂, toBlocks₁₁, toBlocks₁₂, of_apply, Matrix.mul_apply,
+    Matrix.add_apply, Fintype.sum_sum_type]
 
 end ToBlocksMul
 
