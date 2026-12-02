@@ -289,21 +289,33 @@ private theorem isNavierStokesMildSolution_iff_eq_add_integral (hp : p ≠ ∞) 
 
 /-! ### Existence and uniqueness -/
 
-/-- **Uniqueness in Kato's theorem.** Let `p = d`, the dimension of `E`, `r = 2d` and `ν > 0`. Two
-mild solutions `u`, `v` on `[0, T]` with the same initial datum in `L^d`, for which
-`t^(1/4) u(t)` and `t^(1/4) v(t)` are continuous from `[0, T]` to `L^{2d}`, agree on `(0, T]`. -/
-theorem IsNavierStokesMildSolution.eqOn {hp : p ≠ ∞} {u₀ : Lp E p (volume : Measure E)}
+/-- **Uniqueness in Kato's class.** Let `p = d`, the dimension of `E`, `r = 2d` and `ν > 0`.
+Two mild solutions with the same initial datum in any `L^p₀`, `1 ≤ p₀ < ∞`, agree on `(0, T]`
+if their time-weighted paths `t^(1/4) u(t)` and `t^(1/4) v(t)` are continuous on `[0, T]` in
+`L^{2d}`. -/
+theorem IsNavierStokesMildSolution.eqOn {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp : p₀ ≠ ∞}
+    {u₀ : Lp E p₀ (volume : Measure E)}
     {u v : ℝ → Lp E r (volume : Measure E)} (hu : IsNavierStokesMildSolution p hp ν T u₀ u)
     (hv : IsNavierStokesMildSolution p hp ν T u₀ v) (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
     (hν : 0 < ν)
     (hu' : ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u t) (Icc 0 T))
     (hv' : ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • v t) (Icc 0 T)) :
     EqOn u v (Ioc 0 T) := by
+  let hpr := ENNReal.HolderTriple.le r r p
+  let U := fun t ↦ u t + oseenDuhamel hpr ν u u t
+  have heq (w : ℝ → Lp E r (volume : Measure E)) (hw : IsNavierStokesMildSolution p hp ν T u₀ w)
+      (t : ℝ) (ht : t ∈ Ioc 0 T) : w t + oseenDuhamel hpr ν w w t = U t :=
+    Lp.ext ((hw.add_oseenDuhamel_ae_eq ht).trans (hu.add_oseenDuhamel_ae_eq ht).symm)
   obtain ⟨C, -, hS⟩ := exists_oseenConvolutionL_mul_bounds E p r hd
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
-  exact eqOn_of_eq_add_integral_clm_apply_bilin (by norm_num) (by norm_num) hSr hSCr hu' hv'
-    ((isNavierStokesMildSolution_iff_eq_add_integral hp hν).1 hu)
-    ((isNavierStokesMildSolution_iff_eq_add_integral hp hν).1 hv)
+  apply eqOn_of_eq_add_integral_clm_apply_bilin (U := U) (B := -tensorLpL p)
+    (by norm_num) (by norm_num) hSr hSCr hu' hv'
+  all_goals
+    intro t ht
+    simp only [neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
+      ← sub_eq_add_neg]
+    apply eq_sub_of_add_eq
+    first | exact heq u hu t ht | exact heq v hv t ht
 
 variable (E p r) in
 /-- **Kato's theorem for small data.** Let `p = d`, the dimension of `E`, and `r = 2d`. There is a
