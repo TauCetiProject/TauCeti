@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.WindingPhase
 import Mathlib.Data.Fintype.Order
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.DerivativeDecay
 
 /-!
@@ -60,6 +61,8 @@ All in the namespace `TauCeti.Vortex`:
   derivatives of `x - x_ref` of order `n` are bounded by a constant, depending only on `f`, `m`
   and `n` (not on `x`, `z` or `E`), times a bound for the derivatives of order at most `n` of the
   end trivialization of `x`.
+  `exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul` is the same bound for the joint
+  derivatives of a family `(p, z) ↦ x_p (z)` depending on a parameter `p`.
 * `isBigO_iteratedFDeriv_sub_referenceField`: for a smooth vortex normalized at its end, every
   derivative of `x - x_ref` is `O(exp (-c |z|))` for every `c < 1 / 2`.
 * `gaugeTransform_mem_framedFieldSpace_of_eventually_sectionValue_eq`: a smooth framed vortex
@@ -96,28 +99,32 @@ variable {f : ContDiffBump (0 : ℝ)} {m : ℕ} {x : ℂ → EuclideanSpace ℝ 
 
 /-! ### Exponential decay of all derivatives of `x - x_ref` -/
 
-/-- **`x - x_ref` from the end trivialization, pointwise.** For every order `n` there is a
-constant `C ≥ 0` with the following property. Let `z` be a point outside the cutoff disc of the
-reference field, and let `x` be a field whose end trivialization `u⁻¹ · x - (0, 1)`, `u` the
-winding phase, is `C^n` at `z`. If the derivatives of order at most `n` of the end trivialization
-at `z` have norm at most `E`, then the derivative of order `n` of `x - x_ref` at `z` has norm at
-most `C E`. -/
-theorem exists_norm_iteratedFDeriv_sub_referenceField_le_mul (f : ContDiffBump (0 : ℝ))
-    (m n : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ), f.rOut < ‖z‖ ^ 2 →
-      ContDiffAt ℝ n (fun w ↦ gaugeTransform (windingPhase m)⁻¹ x w - vacuumField w) z →
-      ∀ E : ℝ, (∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun w ↦ gaugeTransform (windingPhase m)⁻¹ x w -
-        vacuumField w) z‖ ≤ E) →
-      ‖iteratedFDeriv ℝ n (x - referenceField f m) z‖ ≤ C * E := by
-  -- One bound for the derivatives of order at most `n` of the reference section.
+/-- **`x - x_ref` from the end trivialization, pointwise and jointly in a parameter.** For every
+order `n` there is a constant `C ≥ 0`, depending only on `f`, `m` and `n`, with the following
+property. Let `P` be a real normed space, `(p, z) ↦ x_p (z)` a family of plane fields, and
+`q₀ = (p₀, z₀)` with `z₀` outside the cutoff disc of the reference field, such that the end
+trivializations `(p, z) ↦ u⁻¹ · x_p (z) - (0, 1)`, `u` the winding phase, are jointly `C^n` at
+`q₀`. If their joint derivatives of order at most `n` at `q₀` have norm at most `E`, then the
+joint derivative of order `n` of `(p, z) ↦ (x_p - x_ref)(z)` at `q₀` has norm at most `C E`. -/
+theorem exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] (f : ContDiffBump (0 : ℝ)) (m n : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (x : P → ℂ → EuclideanSpace ℝ (Fin 4)) (q₀ : P × ℂ), f.rOut < ‖q₀.2‖ ^ 2 →
+      ContDiffAt ℝ n (fun q : P × ℂ ↦ gaugeTransform (windingPhase m)⁻¹ (x q.1) q.2 -
+        vacuumField q.2) q₀ →
+      ∀ E : ℝ, (∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun q : P × ℂ ↦
+        gaugeTransform (windingPhase m)⁻¹ (x q.1) q.2 - vacuumField q.2) q₀‖ ≤ E) →
+      ‖iteratedFDeriv ℝ n (fun q : P × ℂ ↦ (x q.1 - referenceField f m) q.2) q₀‖ ≤ C * E := by
+  -- One bound `M` for the derivatives of order at most `n` of the reference section.
   choose Cs hCs using fun i : Fin (n + 1) ↦ exists_norm_iteratedFDeriv_referenceSection_le f m i
   obtain ⟨M, hM⟩ := Finite.exists_le Cs
-  have hsM : ∀ i ≤ n, ∀ w, ‖iteratedFDeriv ℝ i (referenceSection f m) w‖ ≤ M := fun i hi w ↦
-    (hCs ⟨i, Nat.lt_succ_iff.2 hi⟩ w).trans (hM _)
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hsM 0 (Nat.zero_le n) 0)
-  -- The linear maps `P` (connection coordinates), `Q` (section coordinates as a complex number)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans ((hCs 0 0).trans (hM 0))
+  set s : P × ℂ → ℂ := referenceSection f m ∘ Prod.snd
+  have hsC : ContDiff ℝ ∞ s := (contDiff_referenceSection f m).comp contDiff_snd
+  have hsM : ∀ i ≤ n, ∀ q, ‖iteratedFDeriv ℝ i s q‖ ≤ M := fun i hi q ↦
+    (Prod.norm_iteratedFDeriv_comp_snd q).le.trans ((hCs ⟨i, Nat.lt_succ_iff.2 hi⟩ _).trans (hM _))
+  -- The linear maps `Pr` (connection coordinates), `Q` (section coordinates as a complex number)
   -- and `J` (a complex number as section coordinates) of `sub_referenceField_apply_eq`.
-  set P : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+  set Pr : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
     (EuclideanSpace.proj 0).smulRight (EuclideanSpace.single 0 1) +
       (EuclideanSpace.proj 1).smulRight (EuclideanSpace.single 1 1)
   set Q : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ :=
@@ -125,41 +132,61 @@ theorem exists_norm_iteratedFDeriv_sub_referenceField_le_mul (f : ContDiffBump (
   set J : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
     reCLM.smulRight (EuclideanSpace.single 2 1) + imCLM.smulRight (EuclideanSpace.single 3 1)
   set B := ContinuousLinearMap.mul ℝ ℂ
-  refine ⟨‖P‖ + ‖J‖ * (‖B‖ * 2 ^ n * M * ‖Q‖), by positivity, fun x z hz hG E hE ↦ ?_⟩
-  set G : ℂ → EuclideanSpace ℝ (Fin 4) := fun w ↦ gaugeTransform (windingPhase m)⁻¹ x w -
-    vacuumField w
-  have hs : ContDiffAt ℝ n (referenceSection f m) z :=
-    (contDiff_referenceSection f m).contDiffAt.of_le (by exact_mod_cast le_top)
-  have hQG : ContDiffAt ℝ n (fun w ↦ Q (G w)) z := Q.contDiff.contDiffAt.comp z hG
-  -- Near `z`, `x - x_ref = P G + J (s Q G)`.
-  have heq : (x - referenceField f m) =ᶠ[𝓝 z]
-      fun w ↦ P (G w) + J (B (referenceSection f m w) (Q (G w))) := by
-    filter_upwards [(isOpen_lt continuous_const (continuous_norm.pow 2)).mem_nhds hz] with w hw
-    rw [sub_referenceField_apply_eq f hw.le (g := G w) rfl]
-    generalize referenceSection f m w = σ
-    generalize G w = v
+  refine ⟨‖Pr‖ + ‖J‖ * (‖B‖ * 2 ^ n * M * ‖Q‖), by positivity, fun x q₀ hz hG E hE ↦ ?_⟩
+  set G : P × ℂ → EuclideanSpace ℝ (Fin 4) := fun q ↦
+    gaugeTransform (windingPhase m)⁻¹ (x q.1) q.2 - vacuumField q.2
+  have hQG : ContDiffAt ℝ n (fun q ↦ Q (G q)) q₀ := Q.contDiff.contDiffAt.comp q₀ hG
+  -- Near `q₀`, `(x_p - x_ref)(z) = Pr G + J (s Q G)`.
+  have heq : (fun q : P × ℂ ↦ (x q.1 - referenceField f m) q.2) =ᶠ[𝓝 q₀]
+      fun q ↦ Pr (G q) + J (B (s q) (Q (G q))) := by
+    filter_upwards [(isOpen_lt continuous_const
+      ((continuous_norm.comp continuous_snd).pow 2)).mem_nhds hz] with q hq
+    rw [sub_referenceField_apply_eq f hq.le (g := G q) rfl]
+    simp only [s, Function.comp_apply]
+    generalize referenceSection f m q.2 = σ
+    generalize G q = v
     ext i
-    fin_cases i <;> simp [P, Q, J, B, add_comm]
+    fin_cases i <;> simp [Pr, Q, J, B, add_comm]
   -- The Leibniz rule for the product of the reference section with the section part.
-  have hprod : ‖iteratedFDeriv ℝ n (fun w ↦ B (referenceSection f m w) (Q (G w))) z‖ ≤
-      ‖B‖ * 2 ^ n * M * (‖Q‖ * E) :=
-    B.norm_iteratedFDeriv_le_of_bilinear_of_forall_le hs hQG (fun i hi ↦ hsM i hi z) fun i hi ↦
+  have hprod : ‖iteratedFDeriv ℝ n (fun q ↦ B (s q) (Q (G q))) q₀‖ ≤ ‖B‖ * 2 ^ n * M * (‖Q‖ * E) :=
+    B.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+      (hsC.contDiffAt.of_le (by exact_mod_cast le_top)) hQG (fun i hi ↦ hsM i hi q₀) fun i hi ↦
         (Q.norm_iteratedFDeriv_comp_left hG (by exact_mod_cast hi)).trans
           (mul_le_mul_of_nonneg_left (hE i hi) (norm_nonneg _))
-  have hPG : ContDiffAt ℝ n (fun w ↦ P (G w)) z := P.contDiff.contDiffAt.comp z hG
-  have hBQG : ContDiffAt ℝ n (fun w ↦ B (referenceSection f m w) (Q (G w))) z :=
-    (B.contDiff.contDiffAt.comp z hs).clm_apply hQG
-  have hJ : ContDiffAt ℝ n (fun w ↦ J (B (referenceSection f m w) (Q (G w)))) z :=
-    J.contDiff.contDiffAt.comp z hBQG
+  have hPG : ContDiffAt ℝ n (fun q ↦ Pr (G q)) q₀ := Pr.contDiff.contDiffAt.comp q₀ hG
+  have hBQG : ContDiffAt ℝ n (fun q ↦ B (s q) (Q (G q))) q₀ :=
+    (B.contDiff.contDiffAt.comp q₀ (hsC.contDiffAt.of_le (by exact_mod_cast le_top))).clm_apply hQG
+  have hJ : ContDiffAt ℝ n (fun q ↦ J (B (s q) (Q (G q)))) q₀ := J.contDiff.contDiffAt.comp q₀ hBQG
   rw [(heq.iteratedFDeriv ℝ n).self_of_nhds, fun_iteratedFDeriv_add_apply hPG hJ]
-  have hP := (P.norm_iteratedFDeriv_comp_left hG le_rfl).trans
+  have hP := (Pr.norm_iteratedFDeriv_comp_left hG le_rfl).trans
     (mul_le_mul_of_nonneg_left (hE n le_rfl) (norm_nonneg _))
-  have hJ' := (J.norm_iteratedFDeriv_comp_left
-    (f := fun w ↦ B (referenceSection f m w) (Q (G w))) hBQG le_rfl).trans
+  have hJ' := (J.norm_iteratedFDeriv_comp_left (f := fun q ↦ B (s q) (Q (G q))) hBQG le_rfl).trans
     (mul_le_mul_of_nonneg_left hprod (norm_nonneg _))
-  calc _ ≤ ‖P‖ * E + ‖J‖ * (‖B‖ * 2 ^ n * M * (‖Q‖ * E)) :=
+  calc _ ≤ ‖Pr‖ * E + ‖J‖ * (‖B‖ * 2 ^ n * M * (‖Q‖ * E)) :=
         (norm_add_le _ _).trans (add_le_add hP hJ')
     _ = _ := by ring
+
+/-- **`x - x_ref` from the end trivialization, pointwise.** For every order `n` there is a
+constant `C ≥ 0` with the following property. Let `z` be a point outside the cutoff disc of the
+reference field, and let `x` be a field whose end trivialization `u⁻¹ · x - (0, 1)`, `u` the
+winding phase, is `C^n` at `z`. If the derivatives of order at most `n` of the end trivialization
+at `z` have norm at most `E`, then the derivative of order `n` of `x - x_ref` at `z` has norm at
+most `C E`. This is the case of a family not depending on its parameter
+(`exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul`). -/
+theorem exists_norm_iteratedFDeriv_sub_referenceField_le_mul (f : ContDiffBump (0 : ℝ))
+    (m n : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ), f.rOut < ‖z‖ ^ 2 →
+      ContDiffAt ℝ n (fun w ↦ gaugeTransform (windingPhase m)⁻¹ x w - vacuumField w) z →
+      ∀ E : ℝ, (∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun w ↦ gaugeTransform (windingPhase m)⁻¹ x w -
+        vacuumField w) z‖ ≤ E) →
+      ‖iteratedFDeriv ℝ n (x - referenceField f m) z‖ ≤ C * E := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul (P := ℝ) f m n
+  refine ⟨C, hC0, fun x z hz hG E hE ↦ ?_⟩
+  set G : ℂ → EuclideanSpace ℝ (Fin 4) := fun w ↦ gaugeTransform (windingPhase m)⁻¹ x w -
+    vacuumField w
+  have h := hC (fun _ ↦ x) (0, z) hz (ContDiffAt.comp (g := G) (0, z) hG contDiffAt_snd) E
+    fun i hi ↦ (Prod.norm_iteratedFDeriv_comp_snd (f := G) (0, z)).trans_le (hE i hi)
+  exact (Prod.norm_iteratedFDeriv_comp_snd (f := x - referenceField f m) (0, z)).symm.trans_le h
 
 /-- **Exponential decay of all derivatives of `x - x_ref`.** Let `x` be a plane vortex with smooth
 section and `|α| → 1` at infinity whose section is `|α|` times the winding phase `(z / |z|)^m`
