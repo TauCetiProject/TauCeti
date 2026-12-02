@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Periodic.Shift
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Homology.Periodic.Basic
 
 /-!
@@ -19,7 +21,8 @@ A two-periodic complex `C` of modules, a complex for the shape `ComplexShape.up 
 differentials `C.d 0 1 : C₀ → C₁` and `C.d 1 0 : C₁ → C₀`. In this shape the degree preceding `j`
 is also the degree following it, since `ZMod 2` has characteristic two, so exactness in degree `j`
 compares the image of the differential into `Cⱼ` with the kernel of the differential out of `Cⱼ`,
-both involving the same other degree.
+both involving the same other degree. So over a field the two terms of an acyclic complex have the
+same dimension, the sum of the ranks of the two differentials.
 
 For a periodic complex of modules graded by any `ZMod p`, with ordered bases `c i` of its terms,
 the shift `C⟦k⟧` has the bases `c (i + k)` of its terms `C⟦k⟧ᵢ = Cᵢ₊ₖ`, and in these bases the
@@ -33,6 +36,9 @@ matrices of its differentials are those of `C` multiplied by the sign `(-1) ^ k`
 * `HomologicalComplex.acyclic_iff_of_linearEquiv_zmod_two`: linear equivalences intertwining the
   differentials of two two-periodic complexes up to a unit, preserving or exchanging the parities,
   preserve acyclicity.
+* `HomologicalComplex.finrank_X_zero_eq_finrank_X_one_of_acyclic`: the even and odd terms of an
+  acyclic two-periodic complex of vector spaces with finite-dimensional even term have the same
+  dimension.
 * `HomologicalComplex.toMatrix_shift_d`: the matrices of the differentials of a shifted periodic
   complex of modules.
 -/
@@ -78,6 +84,25 @@ theorem acyclic_iff_bijective_of_d_eq_zero {i i' : ZMod 2} (hii' : i + 1 = i')
   have hm : ∀ a b : ZMod 2, b = a ∨ b = a + 1 := by decide
   obtain rfl | rfl : m = i ∨ m = i' := hii' ▸ hm i m
   exacts [h.2, h.1]
+
+/-- **The Euler characteristic of an acyclic two-periodic complex vanishes.** The even and odd
+terms of an acyclic two-periodic complex of vector spaces with finite-dimensional even term have
+the same dimension, the sum of the ranks of the two differentials. -/
+theorem finrank_X_zero_eq_finrank_X_one_of_acyclic {F : Type*} [DivisionRing F]
+    {C : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))}
+    [FiniteDimensional F (C.X 0)] (h : C.Acyclic) :
+    Module.finrank F (C.X 0) = Module.finrank F (C.X 1) := by
+  obtain ⟨h₀, h₁⟩ := C.acyclic_iff_range_eq_ker_zmod_two.1 h
+  -- The odd term is finite-dimensional: the image of `C.d 1 0` lies in the even term, and its
+  -- kernel is the image of the even term under `C.d 0 1`.
+  have : FiniteDimensional F (C.X 1) :=
+    ⟨Submodule.fg_of_fg_map_of_fg_inf_ker (C.d 1 0).hom (IsNoetherian.noetherian _)
+      (by rw [top_inf_eq, ← h₁, LinearMap.range_eq_map]; exact Module.Finite.fg_top.map _)⟩
+  have e₀ := LinearMap.finrank_range_add_finrank_ker (C.d 0 1).hom
+  have e₁ := LinearMap.finrank_range_add_finrank_ker (C.d 1 0).hom
+  rw [← h₀] at e₀
+  rw [← h₁] at e₁
+  omega
 
 end HomologicalComplex
 
