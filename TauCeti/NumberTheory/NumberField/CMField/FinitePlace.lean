@@ -7,6 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.RingTheory.DedekindDomain.Factorization
 
 /-!
 # The conjugate of a finite place of a CM field
@@ -29,6 +32,14 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   conjugation is stable under conjugation of the integers.
 * `IsDedekindDomain.HeightOneSpectrum.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq`:
   membership in the ideal of a self-conjugate finite place is preserved by complex conjugation.
+* `IsDedekindDomain.HeightOneSpectrum.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm`: at a
+  self-conjugate place of prime norm, conjugation acts trivially modulo the place.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_prime_absNorm`: if `𝓞 E` contains `i` with
+  `i ^ 2 = -1` and `β` with `β + conj β = 1`, every finite place of prime norm is split.
+* `TauCeti.NumberField.IsCMField.finite_setOf_sub_ringOfIntegersComplexConj_mem`: for
+  `conj y ≠ y`, only finitely many finite places contain `y - conj y`.
+* `TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq`: only finitely many finite
+  places of prime norm are fixed by conjugation.
 * `IsDedekindDomain.HeightOneSpectrum.eq_conjPlace_iff`: the conjugate place is the only finite
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
@@ -36,8 +47,11 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 
 ## Provenance
 
-`IsDedekindDomain.HeightOneSpectrum.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq` is adapted
-from `grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean` of `lsernau/grh-lean`
+`IsDedekindDomain.HeightOneSpectrum.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq`,
+`IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_prime_absNorm` (from `New.isSplit_of_q_prime`)
+and `TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq` (from
+`New.finite_prime_q_star_eq`) are adapted from
+`grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean` of `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -115,4 +129,68 @@ theorem ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq (w : HeightOneSpectrum
   rw [hmap, ringOfIntegersComplexConj_apply_apply] at hmem
   exact hmem
 
+/-- At a self-conjugate finite place of prime norm, complex conjugation acts trivially modulo the
+place: every residue class is the class of an integer, which conjugation fixes. -/
+theorem sub_ringOfIntegersComplexConj_mem_of_prime_absNorm (w : HeightOneSpectrum (𝓞 E))
+    (hprime : (Ideal.absNorm w.asIdeal).Prime) (hw : w.conjPlace = w) (y : 𝓞 E) :
+    y - ringOfIntegersComplexConj E y ∈ w.asIdeal := by
+  have : Fact (Ideal.absNorm w.asIdeal).Prime := ⟨hprime⟩
+  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
+    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
+    mem_zmultiples_of_prime_card hcard one_ne_zero
+  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal :=
+    Ideal.Quotient.eq.mp (by simpa [zsmul_eq_mul] using hn.symm)
+  have hconj_mem : ringOfIntegersComplexConj E (y - (n : 𝓞 E)) ∈ w.asIdeal :=
+    (w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw _).mpr hmem
+  have hdiff : y - ringOfIntegersComplexConj E y =
+      (y - (n : 𝓞 E)) - ringOfIntegersComplexConj E (y - (n : 𝓞 E)) := by
+    rw [map_sub, map_intCast]
+    ring
+  rw [hdiff]
+  exact w.asIdeal.sub_mem hmem hconj_mem
+
+/-- If `𝓞 E` contains a square root `i` of `-1` and an integer `β` with `β + conj β = 1`, then
+every finite place of prime norm is split (`w.conjPlace ≠ w`): otherwise conjugation acts
+trivially modulo `w`, so `w` contains `-i (i - conj i) = 2` and then
+`2 β - (β - conj β) = 1`. -/
+theorem conjPlace_ne_of_prime_absNorm (w : HeightOneSpectrum (𝓞 E)) {i β : 𝓞 E}
+    (hi_sq : i ^ 2 = -1) (hβ : β + ringOfIntegersComplexConj E β = 1)
+    (hprime : (Ideal.absNorm w.asIdeal).Prime) : w.conjPlace ≠ w := by
+  intro hw
+  have hsub := w.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm hprime hw
+  have h2 : (2 : 𝓞 E) ∈ w.asIdeal := by
+    convert w.asIdeal.mul_mem_left (-i) (hsub i) using 1
+    rw [ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hi_sq]
+    linear_combination 2 * hi_sq
+  have hone : (1 : 𝓞 E) = 2 * β - (β - ringOfIntegersComplexConj E β) := by
+    linear_combination -hβ
+  exact w.isPrime.one_notMem (hone ▸ w.asIdeal.sub_mem (w.asIdeal.mul_mem_right β h2) (hsub β))
+
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace TauCeti.NumberField.IsCMField
+
+open IsDedekindDomain
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- For an integer `y` of a CM field with `conj y ≠ y`, only finitely many finite places contain
+`y - conj y`. -/
+theorem finite_setOf_sub_ringOfIntegersComplexConj_mem {y : 𝓞 E}
+    (hy : ringOfIntegersComplexConj E y ≠ y) :
+    {w : HeightOneSpectrum (𝓞 E) | y - ringOfIntegersComplexConj E y ∈ w.asIdeal}.Finite := by
+  have : Ideal.span {y - ringOfIntegersComplexConj E y} ≠ 0 := by
+    simpa [sub_eq_zero] using hy.symm
+  simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors this
+
+variable (E) in
+/-- In any CM number field `E`, only finitely many finite places of prime norm are fixed by
+complex conjugation. -/
+theorem finite_prime_absNorm_and_conjPlace_eq :
+    {w : HeightOneSpectrum (𝓞 E) | (Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace = w}.Finite := by
+  obtain ⟨y, hy⟩ := exists_ringOfIntegersComplexConj_ne (K := E)
+  exact (finite_setOf_sub_ringOfIntegersComplexConj_mem hy).subset fun w ⟨hprime, hw⟩ ↦
+    w.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm hprime hw y
+
+end TauCeti.NumberField.IsCMField
