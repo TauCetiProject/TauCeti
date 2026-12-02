@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Category
+public import Mathlib.CategoryTheory.EssentialImage
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
@@ -21,7 +21,13 @@ A prefunctor smooth on objects and total arrows pulls invariant forms back to in
 These pullbacks commute with differentiation, reverse composition, and agree for object maps joined
 by a smooth family of connecting arrows. In particular this applies to functors joined by a smooth
 natural transformation, not just a natural isomorphism. On groupoids it gives the
-2-isomorphism invariance needed to compare pullbacks through presentation refinements.
+2-isomorphism invariance needed to compare pullbacks through presentation refinements. Moreover,
+pullback along a smooth prefunctor (`Prefunctor.invariantFormsPullback_injective`) is injective
+whenever every object of the codomain receives an arrow from some `Φ.obj x` such that `Φ.obj` at `x`
+and the codomain's target map at that arrow have surjective differentials; in particular, pullback
+along an essentially surjective smooth functor
+(`CategoryTheory.Functor.invariantFormsPullback_injective`) is injective whenever the object map
+and the codomain's target map have pointwise surjective differentials.
 
 The categorical and manifold carriers are unchanged. In particular no arrows, including
 ineffective isotropy, are discarded, and no descent to the coarse space is asserted.
@@ -204,6 +210,34 @@ theorem invariantFormsPullback_comp {E'' H'' A'' K'' B : Type*}
   ext φ : 1
   exact Subtype.ext (SmoothForm.mpullback_mpullback _ _ hΦ hΨ φ.val).symm
 
+/-- Pullback of invariant forms along a smooth prefunctor is injective whenever every object of
+`D` receives an arrow from some `Φ.obj x` such that `Φ.obj` at `x` and `Quiver.Total.right` at
+that arrow have surjective differentials. -/
+theorem invariantFormsPullback_injective (Φ : C ⥤q D) (hΦ : ContMDiff I I' ∞ Φ.obj)
+    (hΦ₁ : ContMDiff J J' ∞ Φ.mapTotal)
+    (hsurj : ∀ y : D, ∃ (x : C) (a : Φ.obj x ⟶ y),
+      Function.Surjective (mfderiv I I' Φ.obj x) ∧
+      Function.Surjective
+        (mfderiv J' I' (Quiver.Total.right : Quiver.Total D → D) ⟨Φ.obj x, y, a⟩)) :
+    Function.Injective (Φ.invariantFormsPullback (hs := hs) (ht := ht) (hs' := hs')
+      (ht' := ht') (V := V) (k := k) hΦ hΦ₁) := by
+  rw [injective_iff_map_eq_zero]
+  intro φ hφ
+  refine Subtype.ext <| Subtype.ext <| funext fun y ↦ ?_
+  obtain ⟨x, a, hdΦ, hdt'⟩ := hsurj y
+  let ta : Quiver.Total D := ⟨Φ.obj x, y, a⟩
+  have hΦx : mpullback (F := V) (k := k) I I' Φ.obj φ.val.val x = 0 := by
+    have h0 := congrArg Subtype.val hφ
+    rw [coe_invariantFormsPullback, Submodule.coe_zero] at h0
+    have h0x := congrArg (fun η : SmoothForm I C V k ↦ η.val x) h0
+    rwa [SmoothForm.coe_mpullback, Submodule.coe_zero, Pi.zero_apply] at h0x
+  have hleft : (φ.val.val : RoughForm I' D V k) ta.left = 0 :=
+    (mpullback_apply_eq_zero_iff hdΦ).mp hΦx
+  have hinv := congrArg (fun η : SmoothForm J' (Quiver.Total D) V k ↦ η.val ta)
+    (TauCeti.Quiver.mem_invariantForms_iff.mp φ.property)
+  simp only [SmoothForm.coe_mpullback] at hinv
+  exact (mpullback_apply_eq_zero_iff hdt').mp (hinv.symm.trans (mpullback_apply_eq_zero hleft))
+
 end Prefunctor
 
 namespace TauCeti.Quiver
@@ -279,3 +313,40 @@ theorem invariantFormsPullback_eq {B L : Type*} [NormedAddCommGroup B] [NormedSp
   exact Subtype.ext (η.mpullback_eq_of_mem_invariantForms hΦ hΨ hη φ.property)
 
 end CategoryTheory.NatTrans
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+open TauCeti.Quiver (mem_invariantForms_iff)
+
+variable {E H A K E' H' A' K' C D : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup A] [NormedSpace ℝ A] [TopologicalSpace K]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  [NormedAddCommGroup A'] [NormedSpace ℝ A'] [TopologicalSpace K']
+  [Category C] [Category D] [TopologicalSpace C] [TopologicalSpace D]
+  [TopologicalSpace (Quiver.Total C)] [TopologicalSpace (Quiver.Total D)]
+  [ChartedSpace H C] [ChartedSpace K (Quiver.Total C)]
+  [ChartedSpace H' D] [ChartedSpace K' (Quiver.Total D)]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ A K}
+  {I' : ModelWithCorners ℝ E' H'} {J' : ModelWithCorners ℝ A' K'}
+  [IsManifold I ∞ C] [IsManifold J ∞ (Quiver.Total C)]
+  [IsManifold I' ∞ D] [IsManifold J' ∞ (Quiver.Total D)]
+  {hs : ContMDiff J I ∞ (Quiver.Total.left : Quiver.Total C → C)}
+  {ht : ContMDiff J I ∞ (Quiver.Total.right : Quiver.Total C → C)}
+  {hs' : ContMDiff J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)}
+  {ht' : ContMDiff J' I' ∞ (Quiver.Total.right : Quiver.Total D → D)}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
+
+/-- Pullback of invariant forms along an essentially surjective smooth functor is injective whenever
+the object map and the target map of the codomain have pointwise surjective differentials. -/
+theorem invariantFormsPullback_injective (Φ : C ⥤ D) [Φ.EssSurj]
+    (hΦ : ContMDiff I I' ∞ Φ.obj) (hΦ₁ : ContMDiff J J' ∞ Φ.toPrefunctor.mapTotal)
+    (hdΦ : ∀ x, Function.Surjective (mfderiv I I' Φ.obj x))
+    (hdt' : ∀ a, Function.Surjective (mfderiv J' I' (Quiver.Total.right : Quiver.Total D → D) a)) :
+    Function.Injective (Φ.toPrefunctor.invariantFormsPullback (hs := hs) (ht := ht) (hs' := hs')
+      (ht' := ht') (V := V) (k := k) hΦ hΦ₁) :=
+  Φ.toPrefunctor.invariantFormsPullback_injective hΦ hΦ₁ fun y ↦
+    ⟨Φ.objPreimage y, (Φ.objObjPreimageIso y).hom, hdΦ _, hdt' _⟩
+
+end CategoryTheory.Functor
