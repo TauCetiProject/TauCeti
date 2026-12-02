@@ -161,9 +161,9 @@ theorem coverTwistSign_domRestrict (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) �
       (χ + ·) '' {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = 0} := by
     ext χ'
     refine ⟨fun h ↦ ⟨χ' - χ, ?_, add_sub_cancel χ χ'⟩, ?_⟩
-    · rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_sub, h, sub_self]
+    · exact (map_sub (AddMonoidHom.domRestrictHom H (ZMod 2)) χ' χ).trans (sub_eq_zero.2 h)
     · rintro ⟨ψ, hψ : ψ.domRestrict H = 0, rfl⟩
-      rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_add, hψ, add_zero]
+      simpa [hψ] using map_add (AddMonoidHom.domRestrictHom H (ZMod 2)) χ ψ
   rw [coverTwistSign_def, hset, finprod_mem_image (add_right_injective χ).injOn]
 
 /-- Two covers with the same sign characters of `C` vanishing on their groups `H` and `K` give
@@ -203,26 +203,23 @@ theorem twistIndex_coverTwistSign_eq_of_le {H K : AddSubgroup Λ} (hHK : H ≤ K
       (χ.domRestrict K).comp (AddSubgroup.inclusion hHK) = χ.domRestrict H := by
     ext
     simp
-  -- Restriction from `K` to `H` sends the sign characters of sign `-1` of the first cover to
-  -- those of the second.
-  have hmaps (φ : {φ : K →+ ZMod 2 // φ ≠ 0 ∧ coverTwistSign K s φ = -1}) :
-      φ.val.comp (AddSubgroup.inclusion hHK) ≠ 0 ∧
-        coverTwistSign H s (φ.val.comp (AddSubgroup.inclusion hHK)) = -1 := by
-    obtain ⟨χ, hχ⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one φ.property.2
-    rw [← hχ, hres, coverTwistSign_domRestrict_congr hiff, hχ, Ne, hiff, hχ]
-    exact φ.property
-  rw [twistIndex_def, twistIndex_def]
-  refine (Nat.card_congr (Equiv.ofBijective (fun φ ↦ ⟨_, hmaps φ⟩) ⟨?_, ?_⟩)).symm
-  · rintro ⟨φ, hφ⟩ ⟨φ', hφ'⟩ hχχ'
-    obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+  -- Restriction from `K` to `H` matches the sign characters of sign `-1` of the two covers.
+  refine (twistIndex_eq_of_bijOn (f := fun φ ↦ φ.comp (AddSubgroup.inclusion hHK))
+    ⟨fun φ hφ ↦ ?_, fun φ hφ φ' hφ' hφφ' ↦ ?_, fun φ hφ ↦ ?_⟩).symm
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    beta_reduce
+    rw [Set.mem_ofPred_eq, hres, Ne, hiff, coverTwistSign_domRestrict_congr hiff]
+    exact hφ
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
     obtain ⟨χ', rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ'.2
-    rw [Subtype.mk.injEq, hres, hres, ← sub_eq_zero, ← AddMonoidHom.domRestrict_sub, hiff,
-      AddMonoidHom.domRestrict_sub, sub_eq_zero] at hχχ'
-    rw [Subtype.mk.injEq, hχχ']
-  · rintro ⟨φ, hφ⟩
-    obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
-    refine ⟨⟨χ.domRestrict K, ?_⟩, Subtype.ext (hres χ)⟩
-    rw [Ne, ← hiff, ← coverTwistSign_domRestrict_congr hiff]
+    have hH : (χ - χ').domRestrict H = 0 :=
+      (map_sub (AddMonoidHom.domRestrictHom H (ZMod 2)) χ χ').trans
+        (sub_eq_zero.2 ((hres χ).symm.trans (hφφ'.trans (hres χ'))))
+    exact sub_eq_zero.1 ((map_sub (AddMonoidHom.domRestrictHom K (ZMod 2)) χ χ').symm.trans
+      ((hiff _).1 hH))
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    refine ⟨χ.domRestrict K, ?_, hres χ⟩
+    rw [Set.mem_ofPred_eq, Ne, ← hiff, ← coverTwistSign_domRestrict_congr hiff]
     exact hφ
 
 /-- **Covers of covers.** Let `K` be the group of a cover of `C` and `H ≤ K` that of a further
@@ -285,21 +282,16 @@ theorem coverTwistSign_domRestrict_of_injective
 theorem twistIndex_coverTwistSign_of_injective
     (hH : Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)))
     (s : (Λ →+ ZMod 2) → SignType) : twistIndex (coverTwistSign H s) = twistIndex s := by
-  have hmaps (χ : {χ : Λ →+ ZMod 2 // χ ≠ 0 ∧ s χ = -1}) :
-      χ.val.domRestrict H ≠ 0 ∧ coverTwistSign H s (χ.val.domRestrict H) = -1 := by
-    rw [coverTwistSign_domRestrict_of_injective hH, ← AddMonoidHom.domRestrictHom_apply, Ne,
-      map_eq_zero_iff _ hH]
-    exact χ.property
-  rw [twistIndex_def, twistIndex_def]
-  refine (Nat.card_congr (Equiv.ofBijective (fun χ ↦ ⟨_, hmaps χ⟩) ⟨?_, ?_⟩)).symm
-  · rintro ⟨χ, _⟩ ⟨χ', _⟩ hχχ'
-    rw [Subtype.mk.injEq] at hχχ' ⊢
-    exact hH hχχ'
-  · rintro ⟨φ, hφ⟩
-    obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
-    refine ⟨⟨χ, ?_⟩, rfl⟩
-    rw [← coverTwistSign_domRestrict_of_injective hH s χ, ← map_ne_zero_iff _ hH,
-      AddMonoidHom.domRestrictHom_apply]
+  refine (twistIndex_eq_of_bijOn (f := fun χ ↦ χ.domRestrict H)
+    ⟨fun χ hχ ↦ ?_, fun χ _ χ' _ hχχ' ↦ hH hχχ', fun φ hφ ↦ ?_⟩).symm
+  · beta_reduce
+    rw [Set.mem_ofPred_eq, coverTwistSign_domRestrict_of_injective hH,
+      ← AddMonoidHom.domRestrictHom_apply, Ne, map_eq_zero_iff _ hH]
+    exact hχ
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    refine ⟨χ, ?_, rfl⟩
+    rw [Set.mem_ofPred_eq, ← coverTwistSign_domRestrict_of_injective hH s χ,
+      ← map_ne_zero_iff _ hH, AddMonoidHom.domRestrictHom_apply]
     exact hφ
 
 /-- On a cover of odd degree, the restriction of a sign character `χ` of `C` has the sign of `χ`:

@@ -29,6 +29,9 @@ determinant sign `s χ` of the normal operator twisted by each `χ`, the label h
 
 This file proves the twist-index facts below.
 
+* **Comparing twist indices.** A map of sign characters that is a bijection between the nonzero
+  sign characters of sign `-1` for two assignments of signs shows that their twist indices agree
+  (`TauCeti.twistIndex_eq_of_bijOn`).
 * **Change of trivialization.** An isomorphism `Λ ≃ Λ'` of lattices transports sign characters and
   preserves the twist index (`TauCeti.twistIndex_comp_addMonoidHomCongrLeft`). Reversing the
   orientation of `C` acts on `Λ` by `-1`, which fixes every sign character since `-1 = 1` in
@@ -80,6 +83,14 @@ noncomputable def twistIndex (s : (Λ →+ ZMod 2) → SignType) : ℕ :=
 theorem twistIndex_def (s : (Λ →+ ZMod 2) → SignType) :
     twistIndex s = Nat.card {χ : Λ →+ ZMod 2 // χ ≠ 0 ∧ s χ = -1} := (rfl)
 
+/-- Two assignments of signs have the same twist index if a map of sign characters restricts to a
+bijection between their nonzero sign characters of sign `-1`. -/
+theorem twistIndex_eq_of_bijOn {s : (Λ →+ ZMod 2) → SignType} {t : (Λ' →+ ZMod 2) → SignType}
+    {f : (Λ →+ ZMod 2) → Λ' →+ ZMod 2}
+    (hf : Set.BijOn f {χ | χ ≠ 0 ∧ s χ = -1} {φ | φ ≠ 0 ∧ t φ = -1}) :
+    twistIndex s = twistIndex t :=
+  Nat.card_congr hf.equiv
+
 /-- **Change of trivialization.** Transporting the sign characters along an isomorphism of
 lattices `e : Λ ≃ Λ'` does not change the twist index. -/
 @[simp]
@@ -114,18 +125,14 @@ theorem finprod_eq_mul_neg_one_pow_twistIndex [Finite (Λ →+ ZMod 2)]
   classical
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   -- Each nonzero sign character contributes `-1` if its sign is negative and `1` otherwise.
-  have hpm : ∀ χ ∈ Finset.univ.erase (0 : Λ →+ ZMod 2),
-      s χ = if s χ = -1 then -1 else 1 := fun χ hχ ↦ by
-    have := hs χ (Finset.ne_of_mem_erase hχ)
-    revert this
-    generalize s χ = a
-    decide +revert
-  rw [finprod_eq_prod_of_fintype, ← Finset.mul_prod_erase _ _ (Finset.mem_univ 0),
-    Finset.prod_congr rfl hpm, Finset.prod_ite, Finset.prod_const, Finset.prod_const_one,
-    mul_one, twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  congr 3
-  ext χ
-  simp [and_comm]
+  have hprod : ∏ χ ∈ Finset.univ.erase 0, s χ = (-1) ^ twistIndex s := by
+    rw [twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype, ← Finset.prod_const,
+      Finset.prod_filter, ← Finset.mul_prod_erase _ _ (Finset.mem_univ 0), ite_eq_right (by simp),
+      one_mul]
+    refine Finset.prod_congr rfl fun χ hχ ↦ ?_
+    have hχ₀ := Finset.ne_of_mem_erase hχ
+    cases h : s χ <;> simp_all
+  rw [finprod_eq_prod_of_fintype, ← Finset.mul_prod_erase _ _ (Finset.mem_univ 0), hprod]
 
 /-- A lattice of rank two has twist index at most `3`, so the label `(σ, i)` of a torus has
 `i ∈ {0, 1, 2, 3}`. -/

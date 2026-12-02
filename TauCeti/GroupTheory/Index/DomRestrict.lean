@@ -46,8 +46,6 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
 
 ## Main results
 
-* `MonoidHom.domRestrict_mul`, `MonoidHom.domRestrict_div`: restriction to a submonoid commutes
-  with the pointwise product and quotient of homomorphisms, and their additive versions.
 * `MonoidHom.domRestrictHom_bijective_of_bijective_pow`,
   `AddMonoidHom.domRestrictHom_bijective_of_bijective_nsmul`: restriction to `H` is bijective
   when raising to the power `[G : H]` is bijective on the target.
@@ -72,28 +70,6 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
 public section
 
 namespace MonoidHom
-
-section Arith
-
-variable {M A S : Type*} [MulOneClass M] [SetLike S M] [SubmonoidClass S M]
-
-/-- Restriction to a submonoid commutes with the pointwise product of homomorphisms. -/
-@[to_additive
-  /-- Restriction to a submonoid commutes with the pointwise sum of homomorphisms. -/]
-theorem domRestrict_mul [CommMonoid A] (f g : M →* A) (s : S) :
-    (f * g).domRestrict s = f.domRestrict s * g.domRestrict s := by
-  ext
-  simp
-
-/-- Restriction to a submonoid commutes with the pointwise quotient of homomorphisms. -/
-@[to_additive
-  /-- Restriction to a submonoid commutes with the pointwise difference of homomorphisms. -/]
-theorem domRestrict_div [CommGroup A] (f g : M →* A) (s : S) :
-    (f / g).domRestrict s = f.domRestrict s / g.domRestrict s := by
-  ext
-  simp
-
-end Arith
 
 variable {G A : Type*} [CommGroup G] [CommGroup A]
 
@@ -275,7 +251,7 @@ theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ
     · simp
     · exact hιH
     · exact hχH
-    · rw [AddMonoidHom.domRestrict_add, hχH, hιH, add_zero]
+    · simpa [hχH, hιH] using map_add (AddMonoidHom.domRestrictHom H (ZMod 2)) χ ι
   · refine Or.inl ⟨ι, hι, fun ψ ↦ ⟨fun hψ ↦ ?_, ?_⟩⟩
     · by_contra hne
       rw [not_or] at hne
