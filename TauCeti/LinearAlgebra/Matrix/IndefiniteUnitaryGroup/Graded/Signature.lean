@@ -82,6 +82,11 @@ indices and `1` at the remaining indices. -/
 def gradedStringSign (s : ℕ) (b : Fin s) : ℤˣ :=
   if (b : ℕ) < (s + 1) / 2 then -1 else 1
 
+/-- Unfolding lemma for `gradedStringSign`. -/
+theorem gradedStringSign_def (s : ℕ) (b : Fin s) :
+    gradedStringSign s b = if (b : ℕ) < (s + 1) / 2 then -1 else 1 := by
+  simp [gradedStringSign]
+
 /-- `gradedStringSign s b = -1` if and only if `(b : ℕ) < (s + 1) / 2`. -/
 @[simp]
 theorem gradedStringSign_eq_neg_one_iff {s : ℕ} {b : Fin s} :
@@ -163,6 +168,7 @@ def gradedStringFrame (s : ℕ) (t r : R) : Matrix (Fin s) (Fin s) R :=
     if b = b.rev then (if a = b then r else 0)
     else (if a = b then (gradedStringSign s b : R) * t else 0) + if a = b.rev then t else 0
 
+-- Oriented as `b.rev = b` so `@[simp]` passes `simpNF` (`b = b.rev` loops under `simp`).
 /-- Entry formula for `gradedStringFrame` at the middle column `b.rev = b`. -/
 @[simp]
 theorem gradedStringFrame_apply_of_eq_rev {s : ℕ} {t r : R} {a b : Fin s} (hb : b.rev = b) :
