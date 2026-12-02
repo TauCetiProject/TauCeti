@@ -14,7 +14,7 @@ import Mathlib.Topology.MetricSpace.Pseudo.Defs
 # Subdividing pairs of points at points between them
 
 A point `z` of a metric space lies *between* `x` and `y`, in the sense of Menger, when
-`dist x z + dist z y = dist x y`; equivalently, `z` lies on a geodesic from `x` to `y`.
+`dist x z + dist z y = dist x y`.
 
 Let `E` be a relation on a finite metric space such that every pair of distinct points either
 satisfies `E` or has a point between them distinct from both. Splitting a pair at such a point
@@ -51,13 +51,15 @@ variable {S : Type*} [MetricSpace S]
 
 /-- **Induction along points between.** In a finite metric space, let `E` be a relation such that
 every pair of distinct points satisfies `E` or has a point between them distinct from both. Then a
-relation `P` holds for all pairs if it holds on the diagonal and on `E`, and passes from `(x, z)`
-and `(z, y)` to `(x, y)` for every point `z ≠ x, y` with `dist x z + dist z y = dist x y`. -/
-theorem induction_on_dist_add_dist_eq [Finite S] {E P : S → S → Prop}
+relation `motive` holds for all pairs if it holds on the diagonal and on `E`, and passes from
+`(x, z)` and `(z, y)` to `(x, y)` for every point `z ≠ x, y` with
+`dist x z + dist z y = dist x y`. -/
+theorem induction_on_dist_add_dist_eq [Finite S] {E motive : S → S → Prop} (x y : S)
     (hE : ∀ x y, x ≠ y → E x y ∨ ∃ z, z ≠ x ∧ z ≠ y ∧ dist x z + dist z y = dist x y)
-    (refl : ∀ x, P x x) (base : ∀ x y, E x y → P x y)
-    (trans : ∀ x y z, z ≠ x → z ≠ y → dist x z + dist z y = dist x y → P x z → P z y → P x y)
-    (x y : S) : P x y := by
+    (refl : ∀ x, motive x x) (base : ∀ x y, E x y → motive x y)
+    (trans : ∀ x y z, z ≠ x → z ≠ y → dist x z + dist z y = dist x y → motive x z →
+      motive z y → motive x y) :
+    motive x y := by
   -- Induct on the number of points between `x` and `y`, which drops when the pair is split.
   induction hn : {w | dist x w + dist w y = dist x y}.ncard using Nat.strong_induction_on
     generalizing x y with
@@ -91,7 +93,8 @@ private theorem isChain_append_and_sum_zipWith_dist {E : S → S → Prop} {z : 
         ((x :: (l₁ ++ l₂)).zipWith dist (l₁ ++ l₂)).sum =
           ((x :: l₁).zipWith dist l₁).sum + ((z :: l₂).zipWith dist l₂).sum
   | x, [], _, hz => by
-    obtain rfl : x = z := hz
+    rw [List.getLast_singleton] at hz
+    subst hz
     simpa using h₂
   | x, a :: l₁, h₁, hz => by
     rw [List.isChain_cons_cons] at h₁
@@ -111,9 +114,9 @@ theorem exists_isChain_sum_zipWith_dist_eq [Finite S] {E : S → S → Prop}
     (x y : S) :
     ∃ l : List S, (x :: l).IsChain E ∧ (x :: l).getLast (List.cons_ne_nil x l) = y ∧
       ((x :: l).zipWith dist l).sum = dist x y := by
-  refine induction_on_dist_add_dist_eq (P := fun x y ↦ ∃ l : List S, (x :: l).IsChain E ∧
+  refine induction_on_dist_add_dist_eq (motive := fun x y ↦ ∃ l : List S, (x :: l).IsChain E ∧
       (x :: l).getLast (List.cons_ne_nil x l) = y ∧ ((x :: l).zipWith dist l).sum = dist x y)
-    hE (fun x ↦ ⟨[], by simp⟩) (fun x y h ↦ ⟨[y], by simpa using h⟩) (fun x y z _ _ hz ↦ ?_) x y
+    x y hE (fun x ↦ ⟨[], by simp⟩) (fun x y h ↦ ⟨[y], by simpa using h⟩) (fun x y z _ _ hz ↦ ?_)
   rintro ⟨l₁, h₁, hl₁, hs₁⟩ ⟨l₂, h₂, hl₂, hs₂⟩
   obtain ⟨hc, hl, hs⟩ := isChain_append_and_sum_zipWith_dist h₂ h₁ hl₁
   exact ⟨l₁ ++ l₂, hc, hl.trans hl₂, by rw [hs, hs₁, hs₂, hz]⟩
