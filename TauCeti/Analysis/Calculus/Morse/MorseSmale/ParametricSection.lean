@@ -24,12 +24,13 @@ is the universal linearization `(ξ, μ) ↦ D_γ ξ + ∑ μᵢ ∇hᵢ(γ)`, w
 
 This file proves that suitable finitely many potential variations make this family transverse near
 `γ`, in the sense of local Sard–Smale
-(`IsIntegralCurve.exists_mem_nhds_isNowhereDense_surjective_trajectoryOperator_add_sum`): if `f` is
-`C^{k+2}` with `ind p - ind q ≤ k`, and `U` is a neighbourhood of a point `γ s₀` that is not a
-critical point of `f`, then there are finitely many compactly supported `C^{k+2}` functions `hᵢ`,
-supported in `U` and vanishing on `γ`, a neighbourhood `Q` of `(0, 0)` and a nowhere dense set `B`
-of parameters, such that for `(ξ, c) ∈ Q` with `c ∉ B`, whenever `γ + ξ` is a negative gradient
-trajectory of `f + ∑ cᵢ hᵢ`, its linearized operator `ξ' + Hess (f + ∑ cᵢ hᵢ)(γ + ξ) ξ` is onto.
+(`IsIntegralCurve.exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_perturb`):
+if `f` is `C^{k+2}` with `ind p - ind q ≤ k`, and `U` is a neighbourhood of a point `γ s₀` that
+is not a critical point of `f`, then there are finitely many compactly supported `C^{k+2}`
+functions `hᵢ`, supported in `U` and vanishing on `γ`, a neighbourhood `Q` of `(0, 0)` and a
+nowhere dense set `B` of parameters, such that for `(ξ, c) ∈ Q` with `c ∉ B`, whenever `γ + ξ` is
+a negative gradient trajectory of `f + ∑ cᵢ hᵢ`, its linearized operator
+`ξ' + Hess (f + ∑ cᵢ hᵢ)(γ + ξ) ξ` is onto.
 
 Three inputs combine:
 
@@ -47,15 +48,15 @@ Three inputs combine:
   `TauCeti.WeakDerivStep`).
 
 The perturbations vanish on `γ` itself, so each `∇hᵢ(γ)` is orthogonal to `γ'` and the perturbations
-move `γ` only in normal directions; `γ` itself is a trajectory only at `c = 0`. Passing
-from this neighbourhood of one trajectory to all trajectories between two critical points, and to
-residual sets of potentials, requires the compactness of broken trajectories and a countable cover,
-and is not asserted here.
+move `γ` only in normal directions. Passing from this neighbourhood of one trajectory to all
+trajectories between two critical points, and to residual sets of potentials, requires the
+compactness of broken trajectories and a countable cover, and is not asserted here.
 
 ## Main results
 
-* `IsIntegralCurve.exists_mem_nhds_isNowhereDense_surjective_trajectoryOperator_add_sum`: local
-  parametric transversality near a gradient trajectory under finitely many potential variations.
+* `IsIntegralCurve.exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_perturb`:
+  local parametric transversality near a gradient trajectory under finitely many potential
+  variations.
 
 ## References
 
@@ -87,7 +88,7 @@ trajectory that is not a critical point of `f`. Then there are finitely many com
 `(ξ, c) ∈ Q` with `c ∉ B`, if `γ + ξ` is a negative gradient trajectory of the perturbation
 `TauCeti.perturb f h c = f + ∑ cᵢ hᵢ`, then its linearized operator
 `ξ ↦ ξ' + Hess (f + ∑ cᵢ hᵢ)(γ + ξ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is onto. -/
-theorem exists_mem_nhds_isNowhereDense_surjective_trajectoryOperator_add_sum
+theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_perturb
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) {k : ℕ} (hf : ContDiff ℝ (k + 2) f)
     (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))

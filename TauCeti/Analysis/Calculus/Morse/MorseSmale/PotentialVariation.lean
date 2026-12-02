@@ -409,13 +409,8 @@ theorem _root_.IsIntegralCurve.exists_range_trajectoryOperator_sup_span_gradient
   choose! H hH using fun g (hg : g ∈ t) ↦ htG hg
   refine ⟨t.card, fun j ↦ H (t.equivFin.symm j), fun j ↦ t.equivFin.symm j,
     fun j ↦ hH _ (t.equivFin.symm j).property, ?_⟩
-  have hrange : range (fun j ↦
-      (t.equivFin.symm j : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) =
-      (t : Set (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) := by
-    ext g
-    exact ⟨by rintro ⟨j, rfl⟩; exact (t.equivFin.symm j).property,
-      fun hg ↦ ⟨t.equivFin ⟨g, hg⟩, by simp⟩⟩
-  rwa [hrange]
+  convert ht using 3
+  exact (t.equivFin.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe
 
 end FiniteDimensional
 

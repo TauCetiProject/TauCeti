@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 public import TauCeti.Analysis.Normed.Group.Lipschitz
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The parametric trajectory section over finitely many vector-field variations
@@ -313,25 +314,6 @@ theorem parametricTrajectorySection_apply_ae (hV : LocallyLipschitz V)
   simp only [h₄, Finset.sum_neg_distrib]
   abel
 
-omit [CompleteSpace F] [ProperSpace F] [Fact (1 ≤ p)] in
-/-- The weighted sum `∑ lᵢ` of the classes of the `Yᵢ ∘ γ` is almost everywhere
-`∑ lᵢ Yᵢ ∘ γ`. -/
-private theorem sum_smul_toLp_ae
-    (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
-    (l : ι → ℝ) :
-    (∑ i, l i • (hYγ i).toLp _ : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
-      =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun t ↦ ∑ i, l i • Y i (γ t) := by
-  have hS : ∀ᵐ t ∂(volume.restrict ((⊤ : Opens ℝ) : Set ℝ)), ∀ i,
-      (l i • (hYγ i).toLp _ : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) t =
-        l i • Y i (γ t) := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    filter_upwards [Lp.coeFn_smul (l i) ((hYγ i).toLp _), (hYγ i).coeFn_toLp] with t h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂]
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ l i • (hYγ i).toLp _, hS]
-    with t h₁ h₂
-  rw [h₁]
-  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
-
 /-- **The parametric trajectory section is a shifted trajectory section.** For locally Lipschitz
 variations `Yᵢ` with `Yᵢ ∘ γ` in `Lᵖ`, at `(ξ, l)` the parametric trajectory section is the
 trajectory section of the perturbed field `V_l = V + ∑ lᵢ Yᵢ` at `ξ`, minus the classes
@@ -350,7 +332,7 @@ theorem parametricTrajectorySection_eq (hV : LocallyLipschitz V)
   refine Lp.ext ?_
   filter_upwards [parametricTrajectorySection_apply_ae hV hγ hb hp hY hYγ (ξ, l),
     boundedTrajectorySection_apply_ae _ hγ hb hp ξ, Lp.coeFn_sub _ (∑ i, l i • (hYγ i).toLp _),
-    sum_smul_toLp_ae hYγ l] with t h₁ h₂ h₃ h₄
+    Lp.coeFn_finsetSum_smul_toLp hYγ l] with t h₁ h₂ h₃ h₄
   rw [h₁, h₃, Pi.sub_apply, h₂, h₄]
   abel
 
@@ -375,8 +357,8 @@ theorem parametricTrajectorySection_eq_iff_isIntegralCurve (hV : LocallyLipschit
   -- The shifted level `c + ∑ lᵢ Yᵢ ∘ γ` is the class of the residual of `γ` for `V_l`.
   have hc' : c + ∑ i, l i • (hYγ i).toLp _ =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun t ↦ (V (γ t) + ∑ i, l i • Y i (γ t)) - γ' t := by
-    filter_upwards [Lp.coeFn_add c (∑ i, l i • (hYγ i).toLp _), hc, sum_smul_toLp_ae hYγ l]
-      with t h₁ h₂ h₃
+    filter_upwards [Lp.coeFn_add c (∑ i, l i • (hYγ i).toLp _), hc,
+      Lp.coeFn_finsetSum_smul_toLp hYγ l] with t h₁ h₂ h₃
     rw [h₁, Pi.add_apply, h₂, h₃]
     abel
   rw [parametricTrajectorySection_eq hV hγ hb hp hY hYγ ξ l, sub_eq_iff_eq_add,
