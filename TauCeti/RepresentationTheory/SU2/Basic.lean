@@ -66,7 +66,7 @@ inversion. That the trace is a *complete* conjugacy invariant is proved in
 ## Elements from their top row
 
 The lower row of an element of `SU(2)` is `(-conj b, conj a)` for its top row `(a, b)`
-(`TauCeti.SU2.coe_eq_of_topRow`), so an element is determined by its top row
+(`TauCeti.SU2.coe_eq_fin_two_topRow`), so an element is determined by its top row
 (`TauCeti.SU2.eq_of_topRow_eq`), the top row satisfies `|a|² + |b|² = 1`
 (`TauCeti.SU2.normSq_topRow_add`, `TauCeti.SU2.norm_topRow_sq_add`), and every element is
 `ofPair` of its top row (`TauCeti.SU2.ofPair_topRow`).
@@ -492,7 +492,7 @@ theorem ofPair_one_zero : ofPair 1 0 (by simp) = 1 := by
   rw [coe_ofPair, map_one, map_zero, neg_zero, OneMemClass.coe_one, Matrix.one_fin_two]
 
 /-- The lower row of an element of `SU(2)` is determined by its top row. -/
-theorem coe_eq_of_topRow (g : SU2) :
+theorem coe_eq_fin_two_topRow (g : SU2) :
     (g : Matrix (Fin 2) (Fin 2) ℂ) =
       !![(g : Matrix (Fin 2) (Fin 2) ℂ) 0 0, (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1;
         -conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1), conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0)] := by
@@ -505,7 +505,7 @@ theorem eq_of_topRow_eq {g h : SU2}
     (ha : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
     (hb : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 1) : g = h := by
   apply Subtype.ext
-  rw [coe_eq_of_topRow g, coe_eq_of_topRow h, ha, hb]
+  rw [coe_eq_fin_two_topRow g, coe_eq_fin_two_topRow h, ha, hb]
 
 /-- **Top-row normalization.** The two top entries of an element of `SU(2)` satisfy
 `|a|² + |b|² = 1`. -/
@@ -513,7 +513,7 @@ theorem normSq_topRow_add (g : SU2) :
     normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) + normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) =
       1 := by
   have hd := (Matrix.mem_specialUnitaryGroup_iff.mp g.property).2
-  conv_lhs at hd => rw [coe_eq_of_topRow g]
+  conv_lhs at hd => rw [coe_eq_fin_two_topRow g]
   rw [Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add, mul_conj, mul_conj] at hd
   exact_mod_cast hd
 
