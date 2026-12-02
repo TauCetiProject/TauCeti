@@ -265,7 +265,7 @@ theorem HasRNP.bochnerDualMap_surjective (h : HasRNP (StrongDual 𝕜 X))
     integral_congr_ae <| by
       filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 s f] with x hx
       rw [hx]
-  rw [hΦf, ← ContinuousLinearMap.comp_apply, ← hg, bochnerDualMap_apply, bochnerDualMap_apply, hR,
+  rw [hΦf, ← Φ.comp_apply E, ← hg, bochnerDualMap_apply, bochnerDualMap_apply, hR,
     ← integral_indicator hs]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_extendByZeroRestrict 𝕜 hs.nullMeasurableSet g] with x hgx

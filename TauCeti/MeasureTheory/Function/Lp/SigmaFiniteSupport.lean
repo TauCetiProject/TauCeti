@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -39,36 +40,6 @@ public section
 
 open MeasureTheory Filter Set
 open scoped ENNReal Topology
-
-namespace MeasureTheory
-
-variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [SeminormedAddCommGroup E]
-
-/-- The `p`-th power of the `Lᵖ` seminorm, `0 < p < ∞`, is additive on functions whose supports
-are almost everywhere disjoint, provided `f` is almost everywhere strongly measurable. -/
-theorem AEDisjoint.eLpNorm_add_rpow {f g : α → E} {p : ℝ≥0∞}
-    (h : AEDisjoint μ (Function.support f) (Function.support g)) (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    (hf : AEStronglyMeasurable f μ) :
-    eLpNorm (f + g) p μ ^ p.toReal = eLpNorm f p μ ^ p.toReal + eLpNorm g p μ ^ p.toReal := by
-  have hP : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  by_cases hg : AEStronglyMeasurable g μ
-  swap
-  · -- Both sides are infinite: `f + g` is not a.e. strongly measurable either.
-    have hfg : ¬AEStronglyMeasurable (f + g) μ := fun hfg ↦ hg <| by simpa using hfg.sub hf
-    simp [eLpNorm_of_not_aestronglyMeasurable hg, eLpNorm_of_not_aestronglyMeasurable hfg,
-      ENNReal.top_rpow_of_pos hP]
-  rw [eLpNorm_eq_eLpNorm' hp0 hp (hf.add hg), eLpNorm_eq_eLpNorm' hp0 hp hf,
-    eLpNorm_eq_eLpNorm' hp0 hp hg, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hP,
-    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hP, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hP,
-    ← lintegral_add_left' (hf.eNorm.pow_const _)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx
-  by_cases hfx : f x = 0
-  · simp [hfx, ENNReal.zero_rpow_of_pos hP]
-  · simp [Function.notMem_support.1 fun hgx ↦ hx ⟨Function.mem_support.2 hfx, hgx⟩,
-      ENNReal.zero_rpow_of_pos hP]
-
-end MeasureTheory
 
 namespace TauCeti
 
@@ -114,10 +85,11 @@ private theorem norm_apply_add_mul_norm_apply_le (hp : p ≠ ∞) (Φ : StrongDu
     refine (Real.rpow_le_rpow_iff (z := p.toReal) (norm_nonneg _) (by positivity)
       (by linarith)).1 ?_
     refine le_trans ?_ (Real.self_le_rpow_of_one_le h1 hP)
-    rw [hnorm, norm_smul, norm_smul, hw1, one_mul, norm_mul, hv1, mul_one, RCLike.norm_ofReal,
-      abs_of_nonneg hτ, Real.mul_rpow hτ (norm_nonneg _)]
+    have hF : ‖F‖ ≤ 1 := by simpa [F, norm_smul, hw1] using hf1
+    have hG : ‖G‖ = τ * ‖h‖ := by simp [G, norm_smul, hv1, abs_of_nonneg hτ]
+    rw [hnorm, hG, Real.mul_rpow hτ (norm_nonneg _)]
     gcongr
-    exact Real.rpow_le_one (norm_nonneg _) hf1 (by positivity)
+    exact Real.rpow_le_one (norm_nonneg _) hF (by positivity)
   calc ‖Φ f‖ + τ * ‖Φ h‖ = ‖Φ (F + G)‖ := hΦ.symm
     _ ≤ ‖Φ‖ * ‖F + G‖ := Φ.le_opNorm _
     _ ≤ ‖Φ‖ * (1 + τ ^ p.toReal * ‖h‖ ^ p.toReal) := by gcongr
@@ -152,7 +124,7 @@ theorem exists_sigmaFinite_restrict_forall_apply_eq_zero (hp1 : 1 < p) (hp : p �
         grw [(hfr n).le]
         exact norm_apply_add_mul_norm_apply_le hp Φ (hf1 n).le (hfs n)
           ((ae_restrict_iff' hs).1 hh) hτ.le
-    rw [Real.rpow_sub_one hτ.ne', mul_div_assoc', le_div_iff₀ hτ, mul_comm]
+    rw [Real.rpow_sub_one hτ.ne', mul_div_assoc', le_div_iff₀ hτ]
     linarith
   -- Letting `τ → 0`: since `P > 1`, the right side of `key` tends to `0`.
   have htend : Tendsto (fun τ : ℝ ↦ ‖Φ‖ * ‖h‖ ^ P * τ ^ (P - 1)) (𝓝[>] 0) (𝓝 0) := by
