@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.ExtendLast
 public import TauCeti.Logic.Function.Update
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.QuadraticAlgebra.Defs
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -67,6 +68,9 @@ Markov property.
   abstract Markov-trace predicate.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.eq_markovTrace`: at `δ = -(q + q⁻¹)` every Markov trace
   is the spin-model trace.
+* `TauCeti.TemperleyLieb.existsUnique_isMarkovTrace`: for arbitrary `δ`, the trace exists by
+  descending the spin-model trace from `QuadraticAlgebra R (-1) (-δ)` and is unique by
+  `TauCeti.TemperleyLieb.IsMarkovTrace.unique`.
 
 ## References
 
@@ -541,5 +545,21 @@ theorem IsMarkovTrace.eq_markovTrace {tr : ∀ n : ℕ, TemperleyLieb R δ n →
   htr.unique (isMarkovTrace_markovTrace q hδ)
 
 end MarkovTrace
+
+/-- For every loop parameter `δ` in a commutative ring, there is a unique family of linear
+forms satisfying `IsMarkovTrace R δ`. -/
+theorem existsUnique_isMarkovTrace (δ : R) :
+    ∃! tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
+  -- Adjoin an invertible root of X² + δ X + 1 and project back to the constant coefficient.
+  let S := QuadraticAlgebra R (-1) (-δ)
+  let δ' : S := algebraMap R S δ
+  let u : Sˣ := Units.mkOfMulEqOne ⟨0, 1⟩ ⟨-δ, -1⟩ (by ext <;> simp [S])
+  have hδ : δ' = -((u : S) + ((u⁻¹ : Sˣ) : S)) := by
+    ext <;> simp [δ', u, S, Units.mkOfMulEqOne]
+  have hτ : IsMarkovTrace S δ' (fun _ ↦ markovTrace u hδ) := isMarkovTrace_markovTrace u hδ
+  let π : S →ₗ[R] R := QuadraticAlgebra.reₗ (-1) (-δ)
+  have hπ : π 1 = 1 := rfl
+  obtain ⟨tr, htr⟩ := hτ.exists_of_restrictScalars π hπ
+  exact ⟨tr, htr, fun _ hs ↦ hs.unique htr⟩
 
 end TauCeti.TemperleyLieb

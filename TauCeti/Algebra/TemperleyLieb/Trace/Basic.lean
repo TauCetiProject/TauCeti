@@ -40,6 +40,8 @@ file does not assert the existence of a Markov trace at every loop parameter.
 * `TauCeti.TemperleyLieb.IsMarkovTraceUpTo.unique`,
   `TauCeti.TemperleyLieb.IsMarkovTrace.unique`: uniqueness of Markov traces up to `N` strands and
   on the full tower.
+* `TauCeti.TemperleyLieb.IsMarkovTrace.exists_of_restrictScalars`: a Markov trace descends
+  from an algebra with a linear retraction to the base semiring.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.eq_of_isMarkovTraceUpTo`: a global Markov trace agrees up
   to `N` strands with any Markov trace defined up to `N` strands.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.apply_succ_eq_zero`: at loop parameter `0`, every Markov
@@ -188,6 +190,35 @@ theorem eq_of_isMarkovTraceUpTo (htr : IsMarkovTrace R δ tr) {N : ℕ}
     {tr' : ∀ m ≤ N, TemperleyLieb R δ m →ₗ[R] R} (htr' : IsMarkovTraceUpTo R δ N tr')
     {m : ℕ} (hm : m ≤ N) : tr m = tr' m hm :=
   congrFun₂ ((htr.isMarkovTraceUpTo N).unique htr') m hm
+
+/-- A Markov trace at the image of `δ` descends along an `R`-linear map `π : S →ₗ[R] R`
+that sends `1` to `1`. -/
+theorem exists_of_restrictScalars {S : Type*} [CommSemiring S] [Algebra R S]
+    {τ : ∀ n : ℕ, TemperleyLieb S (algebraMap R S δ) n →ₗ[S] S}
+    (hτ : IsMarkovTrace S (algebraMap R S δ) τ) (π : S →ₗ[R] R) (hπ : π 1 = 1) :
+    ∃ tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
+  let (n : ℕ) : Algebra R (TemperleyLieb S (algebraMap R S δ) n) :=
+    Algebra.restrictScalars R S _
+  let (n : ℕ) : IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) n) :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  let F (n : ℕ) := baseChangeHom S δ n
+  let tr (n : ℕ) : TemperleyLieb R δ n →ₗ[R] R :=
+    π ∘ₗ (τ n).restrictScalars R ∘ₗ (F n).toLinearMap
+  have tr_apply (n : ℕ) (x : TemperleyLieb R δ n) : tr n x = π (τ n (F n x)) := rfl
+  refine ⟨tr, ?_⟩
+  constructor
+  · intro n
+    have hπmap (r : R) : π (algebraMap R S r) = r := by
+      rw [Algebra.algebraMap_eq_smul_one, map_smul, hπ, smul_eq_mul, mul_one]
+    rw [tr_apply, _root_.map_one (F n), hτ.map_one n, ← map_pow, hπmap]
+  · intro n x y
+    simp only [tr_apply, map_mul, hτ.map_mul_comm n (F n x) (F n y)]
+  · intro n x
+    simp only [tr_apply, F, baseChangeHom_strandIncl, hτ.map_strandIncl]
+    rw [← smul_eq_mul, IsScalarTower.algebraMap_smul S, map_smul, smul_eq_mul]
+  · intro n x
+    simp only [tr_apply, F, map_mul, baseChangeHom_strandIncl, baseChangeHom_e,
+      hτ.map_strandIncl_mul_e_last]
 
 /-- **Uniqueness of the Markov trace.** Over every commutative semiring and at every loop parameter
 there is at most one unnormalized Markov trace on the Temperley–Lieb tower: on `n + 2` strands it

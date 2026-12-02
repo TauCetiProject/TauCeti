@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Basic
+public import Mathlib.Algebra.Algebra.RestrictScalars
 
 /-!
 # The Temperley–Lieb tower
@@ -38,6 +39,9 @@ determined on `strandIncl a` by the strand-inclusion compatibility and on
   elements `strandIncl a` and `strandIncl a * e δ (Fin.last n) * strandIncl b` span
   `TemperleyLieb R δ (n + 2)`.
 * `TauCeti.TemperleyLieb.exists_e_last_mul_strandIncl_mul_e_last_eq`: the sandwich identity.
+
+* `TauCeti.TemperleyLieb.baseChangeHom`: the algebra map induced by scalar extension, compatible
+  with the strand inclusions.
 
 ## References
 
@@ -186,5 +190,45 @@ theorem exists_e_last_mul_strandIncl_mul_e_last_eq (x : TemperleyLieb R δ (n + 
       e δ (Fin.last (n + 1)) * strandIncl x * e δ (Fin.last (n + 1)) =
         strandIncl (strandIncl y) * e δ (Fin.last (n + 1)) :=
   sandwich_of_span_towerSpanningSet_eq_top (span_towerSpanningSet_eq_top n) x
+
+section BaseChange
+
+variable (S : Type*) [CommSemiring S] [Algebra R S]
+
+/-- The canonical algebra map sending each generator to the corresponding generator over `S`,
+at loop parameter `algebraMap R S δ`. -/
+def baseChangeHom (δ : R) (n : ℕ) :
+    @AlgHom R (TemperleyLieb R δ n) (TemperleyLieb S (algebraMap R S δ) n)
+      _ _ _ _ (Algebra.restrictScalars R S _) :=
+  letI : Algebra R (TemperleyLieb S (algebraMap R S δ) n) :=
+    Algebra.restrictScalars R S _
+  lift (fun i ↦ e (algebraMap R S δ) i) (fun i ↦ e_mul_self i)
+    (fun h ↦ e_mul_e_mul_e h) (fun h ↦ (commute_e h).eq)
+
+/-- Scalar extension sends each generator `e δ i` to the corresponding generator over `S`. -/
+@[simp]
+theorem baseChangeHom_e (i : Fin (n - 1)) :
+    baseChangeHom S δ n (e δ i) = e (algebraMap R S δ) i := by
+  let : Algebra R (TemperleyLieb S (algebraMap R S δ) n) :=
+    Algebra.restrictScalars R S _
+  exact lift_e _ _ _ _ _
+
+/-- Scalar extension by `baseChangeHom` commutes with adding a strand. -/
+@[simp]
+theorem baseChangeHom_strandIncl (x : TemperleyLieb R δ (n + 1)) :
+    baseChangeHom S δ (n + 2) (strandIncl x) =
+      strandIncl (baseChangeHom S δ (n + 1) x) := by
+  let (m : ℕ) : Algebra R (TemperleyLieb S (algebraMap R S δ) m) :=
+    Algebra.restrictScalars R S _
+  let (m : ℕ) : IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) m) :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  have h : (baseChangeHom S δ (n + 2)).comp strandIncl =
+      (strandIncl.restrictScalars R).comp (baseChangeHom S δ (n + 1)) := by
+    apply hom_ext
+    intro i
+    simp only [AlgHom.comp_apply, strandIncl_e, baseChangeHom_e, AlgHom.restrictScalars_apply]
+  exact DFunLike.congr_fun h x
+
+end BaseChange
 
 end TauCeti.TemperleyLieb
