@@ -104,6 +104,17 @@ private theorem pushSection_apply {U : Opens X}
     rfl
   exact key _ (φ.symm_apply_apply y) _
 
+omit [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+  [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- The extension by zero of the pullback of `s` is the extension by zero of `s` read through
+`φ`. -/
+private theorem extendSection_pullbackSection {U : Opens X} (s : (x : U) → V x) (y : Y) :
+    extendSection (pullbackSection φ s) y = extendSection s (φ y) := by
+  -- Membership in the preimage `(Opens.map φ).obj U` unfolds to membership of the image in `U`.
+  by_cases hy : φ y ∈ U
+  · exact (extendSection_of_mem _ (x := y) hy).trans (extendSection_of_mem s hy).symm
+  · exact (extendSection_of_notMem _ (x := y) hy).trans (extendSection_of_notMem s hy).symm
+
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- A section of `V` over `U` is holomorphic at `φ y` exactly when its pullback, a section of
 `φ* V`, is holomorphic at `y`, through the extensions by zero. -/
@@ -114,9 +125,11 @@ private theorem contMDiffAt_extendSection_iff {U : Opens X}
         (fun y : Y ↦ (TotalSpace.mk' F y (extendSection (pullbackSection φ s) y) :
           TotalSpace F ((φ : C^ω⟮J, Y; I, X⟯) *ᵖ V))) y := by
   have : ∀ x, Nonempty (V x) := fun _ ↦ ⟨0⟩
-  -- Mathlib's criterion reads the pullback side as `y ↦ extendSection s (φ y)`. This is the
-  -- extension by zero of `pullbackSection φ s` by definition: both are a classical `dite` with the
-  -- same value `s ⟨φ y, _⟩`, on `y ∈ φ⁻¹ U`, which unfolds to `φ y ∈ U`.
+  -- Mathlib's criterion reads the pullback side as `y ↦ extendSection s (φ y)`.
+  rw [show (fun y : Y ↦ (TotalSpace.mk' F y (extendSection (pullbackSection φ s) y) :
+      TotalSpace F ((φ : C^ω⟮J, Y; I, X⟯) *ᵖ V))) = fun y ↦ TotalSpace.mk' F y
+        (extendSection s (φ y)) from
+    funext fun y ↦ congrArg (TotalSpace.mk' F y) (extendSection_pullbackSection φ s y)]
   exact (φ.isLocalDiffeomorph y).contMDiffAt_section_iff_pullback
     (f := (φ : C^ω⟮J, Y; I, X⟯)) le_rfl
 
@@ -139,10 +152,11 @@ def pullbackSectionsEquiv (U : Opens X) :
     -- The pullback of the transported section is `t` itself, through the extensions by zero.
     have ht : extendSection (pullbackSection φ (pushSection φ t)) = extendSection t := by
       funext y'
-      simp only [extendSection]
-      split_ifs with hy'
-      · exact pushSection_apply φ t y' hy'
-      · rfl
+      rw [extendSection_pullbackSection]
+      by_cases hy' : φ y' ∈ U
+      · rw [extendSection_of_mem _ hy', pushSection_apply φ t y' hy',
+          extendSection_of_mem t (x := y') hy']
+      · exact (extendSection_of_notMem _ hy').trans (extendSection_of_notMem t hy').symm
     rw [ht]
     exact (contMDiff_mk_iff_extendSection t).1 (holomorphicSectionSheaf.contMDiff t) ⟨y, hx⟩
   map_add' a b := ext fun y ↦ by

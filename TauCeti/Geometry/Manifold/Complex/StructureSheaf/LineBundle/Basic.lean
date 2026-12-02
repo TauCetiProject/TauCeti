@@ -128,13 +128,19 @@ variable {I F V}
 omit [∀ x, TopologicalSpace (V x)] [∀ x, Module ℂ (V x)] in
 /-- Extension by zero of a section over an open set, used to apply Mathlib's lemmas about
 sections defined on all of `X`. -/
-@[expose] def extendSection {U : Opens X} (s : (x : U) → V x) : (x : X) → V x :=
+def extendSection {U : Opens X} (s : (x : U) → V x) : (x : X) → V x :=
   open Classical in fun x ↦ if h : x ∈ U then s ⟨x, h⟩ else 0
 
 omit [∀ x, TopologicalSpace (V x)] [∀ x, Module ℂ (V x)] in
 /-- On the open set, the extension by zero of a section is the section. -/
 theorem extendSection_of_mem {U : Opens X} (s : (x : U) → V x) {x : X} (hx : x ∈ U) :
     extendSection s x = s ⟨x, hx⟩ := by
+  simp [extendSection, hx]
+
+omit [∀ x, TopologicalSpace (V x)] [∀ x, Module ℂ (V x)] in
+/-- Off the open set, the extension by zero of a section is zero. -/
+theorem extendSection_of_notMem {U : Opens X} (s : (x : U) → V x) {x : X} (hx : x ∉ U) :
+    extendSection s x = 0 := by
   simp [extendSection, hx]
 
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
