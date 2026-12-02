@@ -19,8 +19,8 @@ how far out along an end they reach.
 
 * `TauCeti.Floer.exists_subset_preimage_truncation`: a compact part of `S` lies in some
   truncation `S_T`, in real coordinates.
-* `TauCeti.Floer.fst_le_of_mem_truncation`: a point of the truncation `S_T` read in the positive
-  end chart of an end lies at most `T` out along it.
+* `TauCeti.Floer.fst_le_of_positiveEndChart_mem_truncation`: a point of the truncation `S_T`
+  read in the positive end chart of an end lies at most `T` out along it.
 -/
 
 public section
@@ -40,7 +40,7 @@ theorem exists_subset_preimage_truncation {D : Set (ℝ × ℝ)} (hD : IsCompact
 
 /-- A point of the truncation `S_T` read in the positive end chart of an end lies at most `T` out
 along it. -/
-theorem fst_le_of_mem_truncation {q : Puncture} {ζ : ℝ × ℝ} {T : ℝ}
+theorem fst_le_of_positiveEndChart_mem_truncation {q : Puncture} {ζ : ℝ × ℝ} {T : ℝ}
     (h : Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ∈ truncation T) : ζ.1 ≤ T := by
   have h' := (mem_truncation.1 h).2.2 q
   rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart] at h'

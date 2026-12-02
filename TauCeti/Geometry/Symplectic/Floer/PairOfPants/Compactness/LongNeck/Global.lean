@@ -317,7 +317,7 @@ private theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_ca
       ((J q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q (z + (m, 0)))))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (fun z ↦ u (positiveEndChart q (z + (m, 0)))) z).toLinearMap := by
-  have hle : z.1 + m ≤ T := by simpa using fst_le_of_mem_truncation hzT
+  have hle : z.1 + m ≤ T := by simpa using fst_le_of_positiveEndChart_mem_truncation hzT
   have h := ω.isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation h₀ hR
     hRT hzT hfl
   rw [cappedAlmostComplex_positiveEndChart h₀ hJ hJp ⟨by simpa using h2,
