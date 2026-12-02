@@ -876,8 +876,9 @@ theorem isLocalDiffeomorphAt_of_injective_mfderiv [FiniteDimensional 𝕂 E]
       hdim).toContinuousLinearEquiv)
     (ContinuousLinearMap.ext fun w ↦ LinearMap.linearEquivOfInjective_apply hinj hdim w)
 
-/-- A smooth map from a boundaryless manifold modeled on the real line to a one-dimensional
-real manifold is a local diffeomorphism if its derivative has everywhere nonzero velocity. -/
+/-- A `C^m` map (`1 ≤ m`) from a manifold modeled on `ℝ` to a manifold modeled on a
+one-dimensional real space is a `C^m` local diffeomorphism if at each point `x` its derivative is
+`t ↦ t • v x` for a nonzero tangent vector `v x`. -/
 theorem isLocalDiffeomorph_of_hasMFDerivAt_smulRight
     {F' H' P M' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace H']
     {J' : ModelWithCorners ℝ F' H'} [TopologicalSpace P] [ChartedSpace ℝ P]
