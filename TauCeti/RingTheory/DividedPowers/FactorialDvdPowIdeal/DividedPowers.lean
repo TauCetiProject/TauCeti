@@ -18,8 +18,7 @@ import TauCeti.RingTheory.DividedPowers.RegularFactorial
 Let `A` be a commutative semiring in which every factorial `n !` is a regular element (for
 instance, a ring in which a natural number `p` is regular and every natural number coprime to `p`
 is a unit, such as a `p`-torsion-free ring with `p` in its Jacobson radical; see
-`TauCeti.isSMulRegular_natCast_of_isSMulRegular_of_coprime_isUnit` and
-`TauCeti.isSMulRegular_natCast_of_isSMulRegular_of_mem_jacobson`). For every
+`IsSMulRegular.natCast_of_coprime_isUnit` and `IsSMulRegular.natCast_of_mem_jacobson`). For every
 `x ∈ TauCeti.factorialDvdPowIdeal A` and `n ≠ 0`, the unique `y : A` with `n ! * y = x ^ n` again
 lies in `factorialDvdPowIdeal A` (`TauCeti.mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow`).
 
@@ -38,7 +37,6 @@ and terminal for divided power morphisms into `A`.
   `x ^ n` by `n !` for `n ≠ 0` when `n !` is regular.
 * `TauCeti.dividedPowersFactorialDvdPowIdeal_dpow_eq_iff`: characterization
   `γₙ(x) = y ↔ n! * y = x ^ n`.
-* `DividedPowers.eq_dividedPowersFactorialDvdPowIdeal`: uniqueness on `𝔡(A)`.
 * `DividedPowers.dpow_eq_dividedPowersFactorialDvdPowIdeal_dpow`: every divided power structure on
   an ideal `I` of `A` agrees with `dividedPowersFactorialDvdPowIdeal` on `I`.
 * `DividedPowers.isDPMorphism_dividedPowersFactorialDvdPowIdeal`: every ring homomorphism into `A`
@@ -95,12 +93,6 @@ theorem dividedPowersFactorialDvdPowIdeal_dpow_eq_iff
     (hx : x ∈ factorialDvdPowIdeal A) :
     (dividedPowersFactorialDvdPowIdeal h).dpow n x = y ↔ (n ! : A) * y = x ^ n :=
   DividedPowers.ofIsSMulRegularFactorial_dpow_eq_iff h _ hx
-
-/-- `dividedPowersFactorialDvdPowIdeal h` is the unique divided power structure on `𝔡(A)`. -/
-theorem _root_.DividedPowers.eq_dividedPowersFactorialDvdPowIdeal
-    (δ : DividedPowers (factorialDvdPowIdeal A)) (h : ∀ n : ℕ, IsSMulRegular A (n ! : A)) :
-    δ = dividedPowersFactorialDvdPowIdeal h :=
-  DividedPowers.eq_of_isSMulRegular_factorial h δ (dividedPowersFactorialDvdPowIdeal h)
 
 /-- Every divided power structure `δ` on any ideal `I` of `A` agrees on `I` with
 `dividedPowersFactorialDvdPowIdeal h`. -/
