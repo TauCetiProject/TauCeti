@@ -196,8 +196,7 @@ theorem IsNeighborVector.single_smul {w : HeightOneSpectrum (𝓞 E)} {x : ι �
     simpa [mem_adicCompletionIntegers, hc] using h i
   integral_norm := by
     have hc' : FiniteAdeleRing.single E w c ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
-      FiniteAdeleRing.mem_integralAdeles.2 <| (FiniteAdeleRing.single_mem_integralAdeles_iff w).2 <|
-        (mem_adicCompletionIntegers _ _ _).2 hc.le
+      FiniteAdeleRing.single_mem_integralAdeles w ((mem_adicCompletionIntegers _ _ _).2 hc.le)
     rw [star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
     exact mul_mem (star_mem_integralAdeles_iff.2 hc') (mul_mem hc' hx.integral_norm)
 
@@ -258,8 +257,7 @@ private theorem IsNeighborVector.exists_mul_add_eq_one {w : HeightOneSpectrum (�
     rw [mem_adicCompletionIntegers, map_inv₀, hd, ← WithZero.exp_neg]
     exact WithZero.exp_le_one_iff.2 (by norm_num)
   refine ⟨FiniteAdeleRing.single E w ((x k w + t w)⁻¹ - νi w) + νi,
-    add_mem (FiniteAdeleRing.mem_integralAdeles.2 <|
-      (FiniteAdeleRing.single_mem_integralAdeles_iff w).2 <|
+    add_mem (FiniteAdeleRing.single_mem_integralAdeles w <|
         sub_mem hdi (FiniteAdeleRing.mem_integralAdeles.1 hνi_mem w)) hνi_mem, ?_, fun i ↦ ?_⟩
   · ext v
     rcases eq_or_ne v w with rfl | hv
@@ -478,9 +476,7 @@ theorem MapsNeighbor.of_single_smul {ρ : finiteAdelicUnitaryGroup E ι}
     refine hρ.mulVec_mem_of_star_dotProduct_mem z hz ?_
     rw [star_smul, smul_dotProduct, smul_eq_mul]
     refine mul_mem (star_mem_integralAdeles_iff.2 ?_) hxz
-    exact FiniteAdeleRing.mem_integralAdeles.2 <|
-      (FiniteAdeleRing.single_mem_integralAdeles_iff w).2 <|
-        (mem_adicCompletionIntegers _ _ _).2 hc.le
+    exact FiniteAdeleRing.single_mem_integralAdeles w ((mem_adicCompletionIntegers _ _ _).2 hc.le)
   mulVec_mem i := by
     have hc0 : c ≠ 0 := fun h0 ↦ by simp [h0] at hc
     have hx' : x = FiniteAdeleRing.single E w c⁻¹ • FiniteAdeleRing.single E w c • x := by
@@ -490,9 +486,8 @@ theorem MapsNeighbor.of_single_smul {ρ : finiteAdelicUnitaryGroup E ι}
       · simp [hx.supported v hv j]
     rw [hx', mulVec_smul, Pi.smul_apply, smul_eq_mul]
     refine mul_mem ?_ (hρ.mulVec_mem i)
-    exact FiniteAdeleRing.mem_integralAdeles.2 <|
-      (FiniteAdeleRing.single_mem_integralAdeles_iff w).2 <|
-        (mem_adicCompletionIntegers _ _ _).2 (by simp [hc])
+    exact FiniteAdeleRing.single_mem_integralAdeles w
+      ((mem_adicCompletionIntegers _ _ _).2 (by simp [hc]))
 
 /-- The vector `y = conj e • eₖ`, for the indicator `e` of `w` (the finite adele supported at `w`
 with component `1`), lies in `Ôⁿ`, vanishes away from `conj w`, and satisfies `y* z = e z k`. -/
@@ -635,8 +630,7 @@ private theorem MapsNeighbor.of_residue_eq {ρ : finiteAdelicUnitaryGroup E ι}
       rw [hb_sub, FiniteAdeleRing.sub_apply, hb.star_dotProduct_sub_apply_eq_zero hx₂ hv,
         hb.star_dotProduct_sub_apply_eq_zero hx₁ hv, sub_zero]
     rw [(FiniteAdeleRing.eq_single_iff w _).2 hsupp]
-    refine FiniteAdeleRing.mem_integralAdeles.2 <|
-      (FiniteAdeleRing.single_mem_integralAdeles_iff w).2 ?_
+    refine FiniteAdeleRing.single_mem_integralAdeles w ?_
     rw [hb_sub, FiniteAdeleRing.sub_apply]
     exact (residue_mul_eq_residue_mul_iff hπ _ _).1 hres
   refine hρ.of_sub_mem hsub ?_

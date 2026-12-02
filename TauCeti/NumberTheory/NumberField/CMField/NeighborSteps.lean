@@ -85,9 +85,6 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.residue_mul_eq_residue_mul_iff`: for `ϖ` of valuation
-  `exp (-1)`, the residues of `ϖ t` and `ϖ t′` agree exactly when `t - t′ ∈ O_w`; so a residue in
-  `R_w` determines `s_w` modulo `O_w`.
 * `IsDedekindDomain.HeightOneSpectrum.finite_neighborResidues`,
   `IsDedekindDomain.HeightOneSpectrum.finite_neighborSteps`: `R_w` is finite, and so are the steps
   for a finite `ι`.
@@ -119,8 +116,7 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
 * M. Greenberg, J. Voight, *Lattice methods for algebraic modular forms on classical groups*, in
   *Computations with Modular Forms*, Contrib. Math. Comput. Sci. 6, Springer (2014), 147–179, §5.
 * `grh-lean`, https://github.com/lsernau/grh-lean, files `src/Lib/SiegelWeil/NeighbourLattices.lean`
-  (`New.SiegelWeil.neighbourResidues`, `New.SiegelWeil.polarResidue_eq_iff`,
-  `New.SiegelWeil.card_neighbourResidues_sq_le`),
+  (`New.SiegelWeil.neighbourResidues`, `New.SiegelWeil.card_neighbourResidues_sq_le`),
   `src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` (`New.SiegelWeil.stepWeight`,
   `New.SiegelWeil.summable_stepWeight`) and `src/Lib/SiegelWeil/RallisInner/SharpData.lean`
   (`New.placeSign`); Apache 2.0, Copyright 2026 Anthropic, PBC. The definitions and the route of
@@ -191,27 +187,6 @@ private theorem add_mem_adicCompletionIntegers_of_conjPlace_eq {w : HeightOneSpe
 end Conjugation
 
 /-! ### Residues, steps and step weights -/
-
-section Residue
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] {v : HeightOneSpectrum R}
-
-/-- For `ϖ ∈ K_v` of valuation `exp (-1)` and `t, t' ∈ K_v` with `ϖ t, ϖ t'` integral, the
-residues of `ϖ t` and `ϖ t'` agree exactly when `t - t'` is integral. -/
-theorem residue_mul_eq_residue_mul_iff {ϖ t t' : v.adicCompletion K}
-    (hϖ : Valued.v ϖ = exp (-1 : ℤ)) (ht : ϖ * t ∈ v.adicCompletionIntegers K)
-    (ht' : ϖ * t' ∈ v.adicCompletionIntegers K) :
-    IsLocalRing.residue (v.adicCompletionIntegers K) ⟨ϖ * t, ht⟩ =
-        IsLocalRing.residue (v.adicCompletionIntegers K) ⟨ϖ * t', ht'⟩ ↔
-      t - t' ∈ v.adicCompletionIntegers K := by
-  refine (Valuation.residue_eq_residue_iff_sub_lt_one Valued.v).trans ?_
-  have h : Valued.v (ϖ * t - ϖ * t') = (exp (1 : ℤ))⁻¹ * Valued.v (t - t') := by
-    rw [← mul_sub, Valuation.map_mul, hϖ, inv_exp]
-  rw [h, inv_mul_lt_iff₀ exp_pos, mul_one, mem_adicCompletionIntegers]
-  simpa using lt_mul_exp_iff_le (x := Valued.v (t - t')) one_ne_zero
-
-end Residue
 
 variable (w : HeightOneSpectrum (𝓞 E))
 
