@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.Conductor
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
-import Mathlib.FieldTheory.Separable
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # The different of a monogenic extension
@@ -108,22 +107,9 @@ theorem differentIdeal_eq_span_and_adjoin_eq_top_of_dvd {x : B}
     (hx : Algebra.adjoin K {algebraMap B L x} = ⊤) {f : A[X]} (hf : aeval x f = 0)
     (hdvd : Ideal.span {aeval x f.derivative} ∣ differentIdeal A B) :
     differentIdeal A B = Ideal.span {aeval x f.derivative} ∧ Algebra.adjoin A {x} = ⊤ := by
-  have hx_int : IsIntegral A x := IsIntegralClosure.isIntegral A L x
-  have hne : differentIdeal A B ≠ ⊥ := by
-    intro hbot
-    have hzero : aeval x (minpoly A x).derivative = 0 :=
-      Ideal.span_singleton_eq_bot.mp <| by
-        rw [← conductor_mul_differentIdeal A K L x hx, hbot, Ideal.mul_bot]
-    have hsep : (minpoly K (algebraMap B L x)).Separable :=
-      Algebra.IsSeparable.isSeparable K (algebraMap B L x)
-    have hmap : (minpoly A x).map (algebraMap A K) = minpoly K (algebraMap B L x) :=
-      (minpoly.isIntegrallyClosed_eq_field_fractions K L hx_int).symm
-    have hne0 : aeval (algebraMap B L x) (minpoly K (algebraMap B L x)).derivative ≠ 0 :=
-      hsep.aeval_derivative_ne_zero (minpoly.aeval K _)
-    apply hne0
-    rw [← hmap, derivative_map, aeval_map_algebraMap, aeval_algebraMap_apply, hzero]
-    exact map_zero _
-  obtain ⟨g, rfl⟩ : minpoly A x ∣ f := minpoly.isIntegrallyClosed_dvd hx_int hf
+  have hne : differentIdeal A B ≠ ⊥ := differentIdeal_ne_bot_of_isSeparable (K := K) (L := L)
+  obtain ⟨g, rfl⟩ : minpoly A x ∣ f :=
+    minpoly.isIntegrallyClosed_dvd (IsIntegralClosure.isIntegral A L x) hf
   have hderiv : aeval x (minpoly A x * g).derivative =
       aeval x (minpoly A x).derivative * aeval x g := by
     rw [derivative_mul, map_add, map_mul, map_mul]
