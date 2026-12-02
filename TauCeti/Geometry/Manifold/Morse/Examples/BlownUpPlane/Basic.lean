@@ -74,8 +74,9 @@ invariant height admits no invariant Morse–Smale metric. The circle does not f
 acts on `E` with weight `∓2`. But `E` is fixed pointwise by the subgroup of order two (`t = π`),
 and is a connected component of that subgroup's fixed set. So the gradient of an invariant
 function for an invariant metric is tangent to `E`, and the gradient lines inside `E` join two
-critical points of equal index. Neither this description of the fixed set nor that global
-argument, which needs the manifold structure of `B`, is formalized here.
+critical points of equal index. The fixed points of the action and the fixed set of the subgroup
+of order two are described in `TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints`;
+the global argument, which needs the manifold structure of `B`, is not formalized.
 -/
 
 public section
@@ -174,6 +175,18 @@ theorem blownUpPlaneCircleAction_mem_blownUpPlane {p : (Fin 3 → ℂ) × (Fin 2
   · simp only [blownUpPlaneCircleAction, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.tail_cons]
     linear_combination exp (t * I) * exp (-(t * I)) * h
+
+/-- The circle action keeps the first homogeneous coordinate vector nonzero. -/
+theorem blownUpPlaneCircleAction_fst_ne_zero (t : ℝ) {p : (Fin 3 → ℂ) × (Fin 2 → ℂ)}
+    (hp : p.1 ≠ 0) : (blownUpPlaneCircleAction t p).1 ≠ 0 := fun h₀ ↦ hp <| funext fun i ↦ by
+  have h := congrFun h₀ i
+  fin_cases i <;> simpa [blownUpPlaneCircleAction, exp_ne_zero] using h
+
+/-- The circle action keeps the second homogeneous coordinate vector nonzero. -/
+theorem blownUpPlaneCircleAction_snd_ne_zero (t : ℝ) {p : (Fin 3 → ℂ) × (Fin 2 → ℂ)}
+    (hp : p.2 ≠ 0) : (blownUpPlaneCircleAction t p).2 ≠ 0 := fun h₀ ↦ hp <| funext fun i ↦ by
+  have h := congrFun h₀ i
+  fin_cases i <;> simpa [blownUpPlaneCircleAction, exp_ne_zero] using h
 
 /-- The height is invariant under the circle action. -/
 @[simp]
