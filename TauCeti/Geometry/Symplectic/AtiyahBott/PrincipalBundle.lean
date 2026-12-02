@@ -211,7 +211,7 @@ private theorem adCurvature_add_smul (hA : IsConnectionForm A) (b : adTensorialF
   refine Subtype.ext ?_
   rw [coe_adCurvature, Submodule.coe_add, Submodule.coe_add, Submodule.coe_smul,
     Submodule.coe_smul, coe_adCurvature, coe_adCovariantExtDeriv, coe_adBracket]
-  exact gaugeCurvature_add_smul β (skew_of_eq_lie hβ) A b t
+  exact gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b t
 
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
 /-- **Integration by parts on the base**: `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B`, the
@@ -234,7 +234,7 @@ private theorem adPairing_adCovariantExtDeriv (hκs : ∀ u v, κ u v = κ v u)
     rw [mpullback_proj_adPairing, Submodule.coe_neg, coe_adCovariantDeriv]
   refine (eq_adPairing_iff.2 ?_).symm
   rw [map_add, ← SmoothForm.mextDerivₗ_mpullback, hb, hξ, coe_adCovariantExtDeriv]
-  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (skew_of_eq_lie hβ) A b ξ).symm
+  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (Lie.skew_of_eq_lie hβ) A b ξ).symm
 
 /-- **The moment map along a line of connections.** For a symmetric `κ` invariant under the
 adjoint action,
@@ -247,13 +247,10 @@ theorem atiyahBottMoment_add_smul (hκs : ∀ u v, κ u v = κ v u)
         ξ =
       atiyahBottMoment hκ o hβ hA ξ + t * atiyahBottForm hκ o (-adCovariantDeriv hβ hA ξ) b +
         t ^ 2 / 2 * SmoothForm.integralTopFormₗ o (adPairing κ hκ (adBracket hβ b b) ξ) := by
-  have hS : SmoothForm.integralTopFormₗ o (mextDerivₗ IB 1 (adPairing κ hκ b ξ)) = 0 := by
-    rw [SmoothForm.integralTopFormₗ_apply, mextDerivₗ_apply]
-    exact integralTopForm_mextDeriv_eq_zero (n := 1) o
-      ((adPairing κ hκ b ξ).isSmoothForm.of_le (by simp)) (isClosed_tsupport _).isCompact
   rw [atiyahBottMoment, atiyahBottMoment, atiyahBottForm, adCurvature_add_smul hβ hA b t]
   simp only [LinearMap.comp_apply, LinearMap.compr₂_apply, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, adPairing_adCovariantExtDeriv hκ hβ hκs hA, hS, smul_eq_mul]
+    LinearMap.smul_apply, adPairing_adCovariantExtDeriv hκ hβ hκs hA,
+    SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero, smul_eq_mul]
   ring
 
 /-- **The moment map equation** `ι_(ξ_A) Ω = dμ_ξ`, in directional form: along the line `A + t b`

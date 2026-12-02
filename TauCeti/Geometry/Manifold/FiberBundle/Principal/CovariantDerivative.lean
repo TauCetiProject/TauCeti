@@ -100,7 +100,7 @@ theorem wedgeWith (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     rw [update_self]
     exact mfderiv_proj_rightFundamentalVectorField x ξ
   · rw [SmoothForm.mpullback_wedgeWith, hη.mpullback_op_smul, hη'.mpullback_op_smul,
-      SmoothForm.mapCoeff_wedgeWith β β _ _ _ (adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
+      SmoothForm.mapCoeff_wedgeWith β β _ _ _ (Lie.adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
 
 variable [IB.Boundaryless] [IG.Boundaryless]
 
@@ -167,11 +167,12 @@ theorem isAdTensorialForm_gaugeCovariantDeriv
   refine .of_mpullback_op_smul (fun x v i ζ ↦ ?_) fun g ↦ ?_
   · rw [show update v i (rightFundamentalVectorField (IB.prod IG) ζ x) =
         ![rightFundamentalVectorField (IB.prod IG) ζ x] from
-      funext fun j ↦ by rw [Subsingleton.elim j i, update_self, Subsingleton.elim i 0]; rfl,
+      funext fun j ↦ by rw [Subsingleton.elim j i, update_self, Subsingleton.elim i 0,
+        Matrix.cons_val_zero],
       gaugeCovariantDeriv_val, hξ.mextDeriv_apply_rightFundamentalVectorField hβ,
       hA.apply_rightFundamentalVectorField, neg_add_cancel]
   · rw [mpullback_gaugeCovariantDeriv, hA.mpullback_op_smul, hξ.mpullback_op_smul,
-      mapCoeff_gaugeCovariantDeriv β β _ (adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
+      mapCoeff_gaugeCovariantDeriv β β _ (Lie.adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
 
 /-- **The covariant derivative of a tensorial one-form is tensorial**: for a connection form `A`
 and a tensorial one-form `b`, `d_A b = F_(A + b) - F_A - ½ [b ∧ b]` is a combination of tensorial
@@ -180,7 +181,7 @@ theorem isAdTensorialForm_gaugeCovariantExtDeriv
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hb : IsAdTensorialForm b) :
     IsAdTensorialForm (gaugeCovariantExtDeriv β A b) := by
-  have h := gaugeCurvature_add_smul β (skew_of_eq_lie hβ) A b 1
+  have h := gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b 1
   rw [one_smul, one_smul] at h
   have hd : gaugeCovariantExtDeriv β A b = gaugeCurvature β (A + b) - gaugeCurvature β A -
       (1 ^ 2 / 2 : ℝ) • SmoothForm.wedgeWith β b b := by

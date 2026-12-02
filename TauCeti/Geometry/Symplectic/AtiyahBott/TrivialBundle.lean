@@ -197,11 +197,8 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv (hB : ∀ u v, B u v = B v u)
     atiyahBottFormWith B o (-gaugeCovariantDeriv β A ξ) b =
       SmoothForm.integralTopFormₗ o
         (SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ) := by
-  have hS : SmoothForm.integralTopFormₗ o (mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ)) = 0 := by
-    rw [SmoothForm.integralTopFormₗ_apply, mextDerivₗ_apply]
-    exact integralTopForm_mextDeriv_eq_zero (n := 1) o
-      ((SmoothForm.wedgeWith B b ξ).isSmoothForm.of_le (by simp)) (isClosed_tsupport _).isCompact
-  rw [wedgeWith_gaugeCovariantExtDeriv β B hB hBβ hβ, map_add, hS, zero_add, atiyahBottFormWith,
+  rw [wedgeWith_gaugeCovariantExtDeriv β B hB hBβ hβ, map_add,
+    SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero, zero_add, atiyahBottFormWith,
     LinearMap.compr₂_apply]
 
 /-- **The moment map along a line of connections.** For an `ad`-invariant symmetric bilinear
