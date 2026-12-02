@@ -93,6 +93,26 @@ theorem rescale_coe (a : Rˣ) (f : R⟦X⟧) :
   · rw [PowerSeries.coeff_rescale, ← Units.val_pow_eq_pow_val,
       ← zpow_natCast, Int.natAbs_of_nonneg (not_lt.mp hn)]
 
+/-- When nonzero coefficients can be cancelled, the Laurent series fixed by an
+infinite-order rescaling are exactly the constants. -/
+theorem rescale_eq_self_iff_mem_range_C {A : Type*} [CommSemiring A] [IsCancelMulZero A]
+    {q : Aˣ} (hq : ¬ IsOfFinOrder q) (f : A⸨X⸩) :
+    rescale q f = f ↔ f ∈ Set.range HahnSeries.C := by
+  constructor
+  · intro hf
+    refine ⟨f.coeff 0, HahnSeries.ext (funext fun n ↦ ?_)⟩
+    rw [HahnSeries.C_apply]
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    rw [coeff_single_of_ne hn]
+    by_contra! h
+    have hc := congrArg (fun g : A⸨X⸩ ↦ g.coeff n) hf
+    simp only [coeff_rescale] at hc
+    have hpow : q ^ n = 1 := Units.ext ((mul_eq_right₀ (Ne.symm h)).mp hc)
+    exact hn (injective_zpow_iff_not_isOfFinOrder.mpr hq (hpow.trans (zpow_zero q).symm))
+  · rintro ⟨a, rfl⟩
+    simp [HahnSeries.C_apply]
+
 /-- Rescaling by a unit does not change which coefficients vanish. -/
 @[simp]
 theorem support_rescale (a : Rˣ) (f : R⸨X⸩) : (rescale a f).support = f.support := by

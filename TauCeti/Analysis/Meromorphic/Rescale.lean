@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import TauCeti.Algebra.Algebra.Equiv
+public import TauCeti.Analysis.Meromorphic.LaurentSeries
+public import TauCeti.Analysis.Meromorphic.Pullback
+public import TauCeti.RingTheory.LaurentSeries.Rescale
+
+/-!
+# Rescaling meromorphic germs at zero
+
+Pullback by `z ↦ q z` acts on the field of meromorphic germs for each unit `q`.
+Laurent expansion intertwines this action with formal rescaling, including on germs
+with a pole. Thus the fixed germs for a unit of infinite order are precisely the scalars.
+
+For the complex coefficient fields see Ramis, Sauloy and Zhang,
+*Local analytic classification of q-difference equations*, §2.1.1.
+We use the meromorphic pullback and the Taylor series substitution formula
+`TauCeti.taylorSeries_comp_mul_left`.
+-/
+
+public noncomputable section
+
+open Filter Function HahnSeries Topology
+
+namespace TauCeti.meromorphicGerms
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+private def pullbackMul (q : 𝕜ˣ) : meromorphicGerms 𝕜 0 →ₐ[𝕜] meromorphicGerms 𝕜 0 :=
+  { pullback (fun z ↦ (q : 𝕜) * z) (by fun_prop) (mul_zero _)
+      (by simpa [Filter.Tendsto, Homeomorph.coe_mulLeft₀] using
+        ((Homeomorph.mulLeft₀ (q : 𝕜) q.ne_zero).map_punctured_nhds_eq 0).le) with
+    commutes' := fun c ↦ by apply pullback_algebraMap }
+
+private def pullbackMulHom : 𝕜ˣ →* (meromorphicGerms 𝕜 0 →ₐ[𝕜] meromorphicGerms 𝕜 0) where
+  toFun := pullbackMul
+  map_one' := AlgHom.ext fun φ ↦ by
+    obtain ⟨f, hf, rfl⟩ := exists_mk φ
+    simp [pullbackMul, Function.comp_def]
+  map_mul' q r := AlgHom.ext fun φ ↦ by
+    obtain ⟨f, hf, rfl⟩ := exists_mk φ
+    simp [AlgHom.mul_apply, pullbackMul, Function.comp_def, mul_assoc, mul_left_comm]
+
+/-- The action of units by pullback of a meromorphic germ at zero along `z ↦ q z`. -/
+def rescale : 𝕜ˣ →* (meromorphicGerms 𝕜 0 ≃ₐ[𝕜] meromorphicGerms 𝕜 0) :=
+  (AlgEquiv.algHomUnitsEquiv 𝕜 _).toMonoidHom.comp pullbackMulHom.toHomUnits
+
+/-- On representatives, rescaling is precomposition with multiplication by the unit. -/
+@[simp]
+theorem rescale_mk (q : 𝕜ˣ) (f : 𝕜 → 𝕜) (hf : MeromorphicAt f 0) :
+    rescale q (mk f hf) = mk (fun z ↦ f (q * z))
+      (MeromorphicAt.comp_analyticAt (f := f) (g := fun z : 𝕜 ↦ (q : 𝕜) * z)
+        (by simpa using hf) (by fun_prop)) := by
+  rw [rescale, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
+  apply pullback_mk
+
+/-- Rescaling multiplies the local coordinate by `q`. -/
+@[simp]
+theorem rescale_coordinate (q : 𝕜ˣ) :
+    rescale q (coordinate (0 : 𝕜)) = algebraMap 𝕜 _ (q : 𝕜) * coordinate 0 := by
+  have he : coordinate (0 : 𝕜) = mk (fun z ↦ z - 0) ((MeromorphicAt.id 0).sub (.const 0 0)) :=
+    Subtype.ext (by rw [coe_coordinate, coe_mk])
+  rw [he, rescale_mk, ← mk_const, ← mk_mul, mk_eq_mk_iff]
+  exact .of_forall fun z ↦ by simp
+
+/-- Laurent expansion at zero intertwines analytic and formal rescaling. -/
+@[simp]
+theorem laurentSeries_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
+    laurentSeries 0 (rescale q φ) = LaurentSeries.rescale q (laurentSeries 0 φ) := by
+  obtain ⟨N, h, hh, hrep⟩ := exists_eq_inv_pow_mul φ
+  have he : φ = coordinate 0 ^ (-(N : ℤ)) * mk h hh.meromorphicAt := by
+    rw [coordinate_zpow_eq_mk, ← mk_mul]
+    exact Subtype.ext (by rw [coe_mk, hrep]; congr 1; funext z; simp)
+  have hc : AnalyticAt 𝕜 h ((q : 𝕜) * 0) := by simpa using hh
+  have hhq : AnalyticAt 𝕜 (fun z : 𝕜 ↦ h (q * z)) 0 := hc.comp (by fun_prop)
+  simp only [he, map_mul, map_zpow₀, rescale_coordinate, AlgHom.commutes,
+    laurentSeries_coordinate, rescale_mk, laurentSeries_mk_of_analyticAt hhq,
+    laurentSeries_mk_of_analyticAt hh, taylorSeries_comp_mul_left hc, mul_zero]
+  simp [LaurentSeries.rescale_coe, _root_.LaurentSeries.algebraMap_apply,
+    C_apply, single_mul_single]
+
+/-- Rescaling preserves the meromorphic order, including for the zero germ. -/
+@[simp]
+theorem order_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) : order (rescale q φ) = order φ := by
+  rw [← orderTop_laurentSeries, laurentSeries_rescale, LaurentSeries.orderTop_rescale,
+    orderTop_laurentSeries]
+
+/-- An infinite-order rescaling fixes exactly the constant meromorphic germs at zero. -/
+theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
+    (φ : meromorphicGerms 𝕜 0) :
+    rescale q φ = φ ↔ φ ∈ Set.range (algebraMap 𝕜 _) := by
+  constructor
+  · intro hφ
+    obtain ⟨c, hc⟩ := (LaurentSeries.rescale_eq_self_iff_mem_range_C hq
+      (laurentSeries 0 φ)).mp (by rw [← laurentSeries_rescale, hφ])
+    exact ⟨c, laurentSeries_injective (a := 0) (by
+      rwa [AlgHom.commutes, _root_.LaurentSeries.algebraMap_apply])⟩
+  · rintro ⟨c, rfl⟩
+    exact (rescale q).commutes c
+
+end TauCeti.meromorphicGerms
