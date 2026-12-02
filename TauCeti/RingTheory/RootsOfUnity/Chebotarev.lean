@@ -128,20 +128,15 @@ private lemma det_X_add_one_pow_coeff_eq {n : ℕ} (α β : Fin n → ℕ) (M : 
       ∑ r ∈ (Fintype.piFinset (fun _ : Fin n => Finset.range (M + 1))).filter
         (fun r => ∑ i, r i = m),
         (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det := by
-  have hrow : ∀ i j, (X + 1 : ℚ[X]) ^ (α j * β i) =
-      ∑ r ∈ Finset.range (M + 1), C (((α j * β i).choose r : ℕ) : ℚ) * X ^ r := by
-    intro i j
-    rw [add_pow]
-    simp only [one_pow, mul_one, C_eq_natCast]
-    rw [Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ (hM i j)))]
-    · refine Finset.sum_congr rfl fun r _ => by ring
-    · intro r _ hr
-      rw [Finset.mem_range, not_lt] at hr
-      simp [Nat.choose_eq_zero_of_lt hr]
   have hmat : (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)) =
       Matrix.of fun i j => ∑ r ∈ Finset.range (M + 1),
-        C (((α j * β i).choose r : ℕ) : ℚ) * X ^ r :=
-    Matrix.ext fun i j => hrow i j
+        C (((α j * β i).choose r : ℕ) : ℚ) * X ^ r := by
+    refine Matrix.ext fun i j => ?_
+    have hdeg : ((X + 1 : ℚ[X]) ^ (α j * β i)).natDegree < M + 1 :=
+      (natDegree_pow_le.trans (by simp)).trans_lt (Nat.lt_succ_of_le (hM i j))
+    rw [Matrix.of_apply, Matrix.of_apply,
+      ((X + 1 : ℚ[X]) ^ (α j * β i)).as_sum_range_C_mul_X_pow' hdeg]
+    simp_rw [Polynomial.coeff_X_add_one_pow]
   have hf_expand : (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det =
       ∑ r ∈ Fintype.piFinset (fun _ : Fin n => Finset.range (M + 1)),
         C ((Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det) * X ^ (∑ i, r i) := by
@@ -160,16 +155,6 @@ private lemma det_X_add_one_pow_coeff_eq {n : ℕ} (α β : Fin n → ℕ) (M : 
   simp only [Polynomial.coeff_C_mul_X_pow]
   rw [Finset.sum_filter]
   exact Finset.sum_congr rfl fun r _ => by simp [eq_comm]
-
-private lemma nat_le_mul_pred_div_two_add_one (n : ℕ) : n ≤ n * (n - 1) / 2 + 1 := by
-  rcases n with _ | _ | k
-  · omega
-  · omega
-  · have h2 : (k + 1) * 2 ≤ (k + 2) * (k + 1) := by
-      rw [mul_comm (k + 2)]
-      exact Nat.mul_le_mul_left (k + 1) (by omega : 2 ≤ k + 2)
-    have h3 : k + 1 ≤ (k + 2) * (k + 1) / 2 := (Nat.le_div_iff_mul_le zero_lt_two).2 h2
-    simpa [Nat.add_sub_cancel] using Nat.succ_le_succ h3
 
 private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : ℕ)
     (hn_le : n ≤ M + 1) :
@@ -241,8 +226,11 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
     rintro ⟨σ, rfl⟩
     rw [← (Finset.mem_filter.1 hr).2, Equiv.Perm.sum_val_eq_choose_two, Nat.choose_two_right] at hm
     exact hm.false
-  · have hn_le : n ≤ M + 1 :=
-      (nat_le_mul_pred_div_two_add_one n).trans (Nat.succ_le_succ (le_max_left _ _))
+  · have hnk : n ≤ K + 1 := by
+      cases n with
+      | zero => omega
+      | succ k => dsimp only [K]; rw [Nat.triangle_succ]; omega
+    have hn_le : n ≤ M + 1 := hnk.trans (Nat.succ_le_succ (le_max_left _ _))
     rw [det_X_add_one_pow_coeff_eq α β M hM K, sum_det_choose_eq_perm_sum α β M hn_le,
       sum_det_choose_perm_eq_vandermonde]
 
@@ -250,41 +238,32 @@ private lemma map_det_comp_X_add_one {n : ℕ} (α β : Fin n → ℕ) :
     ((Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det.comp (X + 1)).map
         (Int.castRingHom ℚ) =
       (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det := by
-  have halg : Int.castRingHom ℚ = algebraMap ℤ ℚ := RingHom.ext fun x => by simp
-  rw [halg, ← Polynomial.aeval_X_left_eq_map (S := ℚ), Polynomial.aeval_comp]
+  rw [← algebraMap_int_eq, ← Polynomial.aeval_X_left_eq_map (S := ℚ), Polynomial.aeval_comp]
   simp only [map_add, aeval_X, map_one, AlgHom.map_det]
   congr 1; refine Matrix.ext fun i j => ?_
   simp [AlgHom.mapMatrix_apply]
 
-private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
-    {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
-    (hzero : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det = 0) :
-    (p : ℤ) ∣
-      ((Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det.comp (X + 1)).coeff
-        (n * (n - 1) / 2) := by
-  set f : ℤ[X] := (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det
-  set f₁ : ℤ[X] := f.comp (X + 1)
-  have hf₁_van : ∀ m < n * (n - 1) / 2, f₁.coeff m = 0 := fun m hm => by
-    have := (det_X_add_one_pow_coeff α β).1 m hm
-    rw [← map_det_comp_X_add_one α β, Polynomial.coeff_map] at this
-    exact Int.cast_eq_zero.1 this
-  obtain ⟨h, hf₁_eq⟩ := Polynomial.X_pow_dvd_iff.mpr hf₁_van
+private lemma dvd_coeff_comp_X_add_one_of_aeval_eq_zero {K : Type*} [CommRing K] [IsDomain K]
+    [CharZero K] {p : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p)
+    (f : ℤ[X]) (k : ℕ) (hvan : ∀ m < k, (f.comp (X + 1)).coeff m = 0)
+    (hzero : aeval ζ f = 0) :
+    (p : ℤ) ∣ (f.comp (X + 1)).coeff k := by
+  obtain ⟨h, hf₁_eq⟩ := Polynomial.X_pow_dvd_iff.mpr hvan
   let q : ℤ[X] := h.comp (X - 1)
-  have hf_eq : f = (X - 1) ^ (n * (n - 1) / 2) * q := by
-    have hcomp : f = f₁.comp (X - 1) := by simp [f₁, Polynomial.comp_assoc]
+  have hf_eq : f = (X - 1) ^ k * q := by
+    have hcomp : f = (f.comp (X + 1)).comp (X - 1) := by simp [Polynomial.comp_assoc]
     rw [hcomp, hf₁_eq]
     simp only [Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, q]
   have hζ_ne : ζ ≠ 1 := hζ.ne_one hp.one_lt
   have hq_root : aeval ζ q = 0 := by
-    have hzero' : aeval ζ f = 0 := hzero
-    rw [hf_eq] at hzero'
-    simp only [map_mul, map_pow, map_sub, aeval_X, map_one] at hzero'
-    exact (mul_eq_zero.1 hzero').resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
-  have hq1_eq : q.eval 1 = f₁.coeff (n * (n - 1) / 2) := by
+    rw [hf_eq] at hzero
+    simp only [map_mul, map_pow, map_sub, aeval_X, map_one] at hzero
+    exact (mul_eq_zero.1 hzero).resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
+  have hq1_eq : q.eval 1 = (f.comp (X + 1)).coeff k := by
     simp only [q, Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one,
       sub_self]
-    rw [← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_X_pow_mul h (n * (n - 1) / 2) 0,
-      zero_add, ← hf₁_eq]
+    rw [← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_X_pow_mul h k 0, zero_add,
+      ← hf₁_eq]
   rw [← hq1_eq]
   exact Int.modEq_zero_iff_dvd.1 (by
     simpa using q.eval_one_modEq_of_aeval_eq_of_pow_eq_one 0 hp hζ.pow_eq_one
@@ -297,8 +276,12 @@ private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [CommRing K] [I
       (Matrix.vandermonde fun j => (α j : ℤ)).det := by
   let f : ℤ[X] := (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det
   let f₁ : ℤ[X] := f.comp (X + 1)
+  have hf₁_van : ∀ m < n * (n - 1) / 2, f₁.coeff m = 0 := fun m hm => by
+    have := (det_X_add_one_pow_coeff α β).1 m hm
+    rw [← map_det_comp_X_add_one α β, Polynomial.coeff_map] at this
+    exact Int.cast_eq_zero.1 this
   have hp_dvd_f₁ : (p : ℤ) ∣ f₁.coeff (n * (n - 1) / 2) :=
-    dvd_coeff_X_add_one_of_det_eq_zero hp hζ α β hzero
+    dvd_coeff_comp_X_add_one_of_aeval_eq_zero hp hζ f (n * (n - 1) / 2) hf₁_van hzero
   have hprod_eq : ((f₁.coeff (n * (n - 1) / 2) : ℤ) : ℚ) *
       (∏ d : Fin n, ((d : ℕ).factorial : ℚ)) =
       (Matrix.vandermonde fun i => (β i : ℚ)).det *

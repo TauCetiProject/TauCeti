@@ -96,11 +96,9 @@ theorem add_one_le_ncard_support_add_ncard_support_dft {p : ℕ} [Fact p.Prime] 
       simpa [T] using (Finset.mem_sdiff.1 (hAsub (b i).property)).2
     rw [← hdft0, ZMod.dft_apply]
     have hsum : ∑ x : ZMod p, stdAddChar (-(x * bVal i)) • f x =
-        ∑ x ∈ S, stdAddChar (-(x * bVal i)) • f x := by
-      rw [← Finset.sum_subset (Finset.subset_univ S)]
-      intro x _ hx
-      have hfx : f x = 0 := by simpa [S] using hx
-      simp [hfx]
+        ∑ x ∈ S, stdAddChar (-(x * bVal i)) • f x :=
+      (Finset.sum_filter_of_ne (p := fun x => f x ≠ 0) fun _ _ =>
+        mt fun hfx => by simp [hfx]).symm
     rw [hsum, ← Finset.sum_coe_sort S, ← a.sum_comp]
     refine Finset.sum_congr rfl fun j _ => ?_
     dsimp only [M, aVal]; rw [Matrix.of_apply, mul_comm]
