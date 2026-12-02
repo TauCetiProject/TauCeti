@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 
 /-!
-# The tangent space of the principal symplectic cross-section
+# Linear algebra of symplectic cross-sections: orbit directions with nondegenerate Kirillov form
 
 Let `Z ↦ Z_M` be an infinitesimal action of a Lie algebra `𝔤` on a manifold `M` with a
 nondegenerate two-form `σ`, let `μ : M → 𝔤*` be a moment map for it, and let `x ∈ M` be a point
@@ -23,7 +23,7 @@ the level of `y ↦ μ(y)|_S` through `x` a symplectic submanifold.
   `W = S · x` is a symplectic subspace of `T_x M` of dimension `dim S`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectic_map_eval`,
   `TauCeti.SmoothTwoForm.finrank_map_eval_of_momentCocycle_eq_zero`).
-* **The tangent space of the level.** The `σ_x`-orthogonal `K = W^σ` is therefore a symplectic
+* **The symplectic complement.** The `σ_x`-orthogonal `K = W^σ` is therefore a symplectic
   complement of `W` (`TauCeti.SmoothTwoForm.IsNondegenerate.isCompl_map_eval`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectic_orthogonal_map_eval`), of dimension
   `dim M - dim S` (`TauCeti.SmoothTwoForm.IsNondegenerate.finrank_orthogonal_map_eval_add_finrank`).
