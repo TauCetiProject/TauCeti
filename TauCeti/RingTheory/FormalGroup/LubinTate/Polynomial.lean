@@ -9,11 +9,12 @@ public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!
-# Iterates of Lubin–Tate polynomials
+# Transport and iterates of Lubin–Tate polynomials
 
 Let `f` be a Lubin–Tate polynomial for `π` and `q` over a local ring `O`
 (`TauCeti.IsLubinTatePolynomial`): monic, with zero constant coefficient, linear coefficient `π`
@@ -26,6 +27,8 @@ a Lubin–Tate polynomial when `π` lies in the maximal ideal and `q ≥ 2`.
 
 * `TauCeti.isLubinTatePolynomial_uniformizerPolynomial`: `X ^ q + π X` is a Lubin–Tate
   polynomial.
+* `TauCeti.IsLubinTatePolynomial.map_equiv`: a ring equivalence transports the Lubin–Tate
+  condition, using the induced map on residue fields.
 * `TauCeti.IsLubinTatePolynomial.isMonicOfDegree_iterate`: `f^{∘m}` is monic of degree `q ^ m`.
 * `TauCeti.IsLubinTatePolynomial.map_residue_iterate`: `f^{∘m}` reduces to `X ^ q ^ m`.
 * `TauCeti.IsLubinTatePolynomial.aeval_iterate_eq_zero_of_le`: a root of `f^{∘k}` is a root of
@@ -60,6 +63,24 @@ namespace IsLubinTatePolynomial
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {q : ℕ} {f : O[X]}
   {B : Type*} [CommRing B] [Algebra O B]
+
+/-- Mapping the coefficients of a Lubin–Tate polynomial along a local ring homomorphism `e` that
+sends `π` to `π′` preserves the Lubin–Tate condition with the same exponent `q`. -/
+theorem map_equiv (hf : IsLubinTatePolynomial π q f) {O' : Type*} [CommRing O']
+    [IsLocalRing O'] (e : O →+* O') [IsLocalHom e] {π' : O'} (hπ : e π = π') :
+    IsLubinTatePolynomial π' q (f.map (e : O →+* O')) := by
+  have h₀ : (f.map (e : O →+* O')).coeff 0 = 0 := by
+    rw [Polynomial.coeff_map, hf.coeff_zero, map_zero]
+  have h₁ : (f.map (e : O →+* O')).coeff 1 = π' := by
+    rw [Polynomial.coeff_map, hf.coeff_one]
+    exact hπ
+  have hred : (f.map (e : O →+* O')).map (residue O') = X ^ q := by
+    calc
+      (f.map (e : O →+* O')).map (residue O') =
+          (f.map (residue O)).map (ResidueField.map (e : O →+* O')) := by
+        simp only [Polynomial.map_map, ResidueField.map_comp_residue]
+      _ = X ^ q := by rw [hf.map_residue, Polynomial.map_pow, Polynomial.map_X]
+  exact of_coeff (hf.monic.map (e : O →+* O')) h₀ h₁ hred
 
 /-- The `m`-th iterate of a Lubin–Tate polynomial of degree `q` is monic of degree `q ^ m`. -/
 theorem isMonicOfDegree_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
