@@ -512,9 +512,12 @@ private theorem eLpNorm_indicator_le_mul_measure_of_forall_enorm_integral_mul_le
   refine hk.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top (q' := ∞) ENNReal.one_ne_top
     fun g _ => ?_
   have hgF : eLpNorm (g.restrict F) 1 μ ≤ μ F * eLpNorm g ∞ μ := by
-    simpa [SimpleFunc.coe_restrict _ hFm] using
-      eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top g hFm.nullMeasurableSet
-        g.aestronglyMeasurable 1
+    rw [SimpleFunc.coe_restrict _ hFm]
+    refine (eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f := g)
+      (g.aestronglyMeasurable.indicator hFm) 1).trans ?_
+    rw [ENNReal.toReal_one, div_one, ENNReal.rpow_one]
+    gcongr
+    exact Measure.restrict_le_self
   have hgmem : MemLp (g.restrict F) 1 μ :=
     memLp_iff.2 (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
   calc ‖∫ x, F.indicator h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict F x ∂μ‖ₑ := by
@@ -913,8 +916,9 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le [S
             (enorm_integral_apply_indicator_le hh hC hF hgY hg).trans ?_
         rw [mul_assoc]
         gcongr
-        simpa using eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top g hF.nullMeasurableSet
-          g.aestronglyMeasurable 1
+        simpa using (eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f := g)
+          (g.aestronglyMeasurable.indicator hF) 1).trans
+            (mul_le_mul_right (eLpNorm_mono_measure (g : α → _) Measure.restrict_le_self) _)
     _ ≤ C * μ s ^ (1 / (1 : ℝ≥0∞).toReal) := by
         rw [ENNReal.toReal_one, div_one, ENNReal.rpow_one]
         gcongr
