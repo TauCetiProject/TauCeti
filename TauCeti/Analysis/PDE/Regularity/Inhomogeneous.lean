@@ -82,6 +82,8 @@ All in the namespace `TauCeti.PDE`.
   subtracting the weak solution `w ∈ H¹₀` of `-∂ᵢ(aⁱʲ ∂ⱼw) = f` leaves the divergence datum alone.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence`: the same for the datum
   `f + ∂ᵢFⁱ`, with error `K (ρ^(2 - n/r) ‖f‖_{Lʳ} + ρ^(1 - n/q) ‖F‖_{L^q}) / λ`.
+* `exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence`: the same for a weak
+  supersolution, which lies within that error of a weak supersolution of the homogeneous equation.
 * `exists_ae_abs_value_le_mul_add_of_memLp` and
   `exists_ae_abs_value_le_mul_add_of_memLp_divergence`: local boundedness,
   `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B_R)} + R^(2 - n/r) ‖f‖_{Lʳ(B_R)} / λ)` on `B_{R/2}`, and its
@@ -763,6 +765,84 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence [Nonempt
         gcongr
         exacts [le_max_left _ _, le_max_right _ _]
     _ = _ := by ring
+
+/-- **Splitting off a right-hand side `f + ∂ᵢFⁱ` from a supersolution on a ball.** Let `n ≥ 1` be
+the dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `K > 0`,
+depending only on `n`, `r`, `q` and the normalization of `mu`, such that the following holds. Let
+`a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a
+weak supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≥ f + ∂ᵢFⁱ`, that is
+`∫_Ω f v - ∫_Ω ⟪F, ∇v⟫ ≤ a(u, v)` for every nonnegative `v ∈ H¹₀(Ω)`, with
+`f ∈ Lʳ(B(x₀, ρ))`, `F ∈ L^q(B(x₀, ρ); ℝⁿ)` and `B(x₀, ρ) ⊆ Ω`. Then on `B = B(x₀, ρ)` there is a
+weak supersolution `h ∈ H¹(B)` of the homogeneous equation, `a(h, v) ≥ 0` for every nonnegative
+`v ∈ H¹₀(B)`, with
+
+`|u - h| ≤ K (ρ^(2 - n/r) ‖f‖_{Lʳ(B)} + ρ^(1 - n/q) ‖F‖_{L^q(B)}) / λ` almost everywhere on `B`.
+
+The difference `u - h` is a weak solution `w ∈ H¹(B)` of `-∂ᵢ(aⁱʲ ∂ⱼw) = f + ∂ᵢFⁱ` on `B`,
+bounded by splitting the solution in `H¹₀(B)` of that Dirichlet problem with
+`TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence`. -/
+theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence [Nonempty ι]
+    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    (hqn : (Fintype.card ι : ℝ) < q) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+      {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp f r (mu.restrict (ball x₀ ρ)) → MemLp F q (mu.restrict (ball x₀ ρ)) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+            ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu ≤
+              energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
+      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
+        (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
+          (∀ᵐ x ∂mu.restrict (ball x₀ ρ),
+            0 ≤ W1p.value (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) x) →
+          0 ≤ energyFormH1 a 0 0 h (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)) ∧
+        ∀ᵐ x ∂mu.restrict (ball x₀ ρ), |W1p.value u x - W1p.value h x| ≤
+          K * (ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
+              (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal +
+            ρ ^ (1 - (Fintype.card ι : ℝ) / q) *
+              (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal) / lam := by
+  obtain ⟨K, hK, hsplit⟩ :=
+    exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence (mu := mu) hr hrn hq hqn
+  obtain ⟨_, _, hsolve⟩ := exists_forall_energyFormH1_eq_setIntegral_ae_abs_le (mu := mu) hr hrn
+  refine ⟨K, hK, ?_⟩
+  intro Omega a lam Lam f F u x₀ ρ h ha hf hF hu hρ hball
+  set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ ρ, isOpen_ball⟩
+  have hB : B ≤ Omega := hball
+  have hBell : UniformlyEllipticOn (B : Set (EuclideanSpace ℝ ι)) a lam Lam := h.mono_set hball
+  have hBmeas : AEStronglyMeasurable a (mu.restrict B) :=
+    ha.mono_measure (Measure.restrict_mono hball le_rfl)
+  have hcoeff := memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0)
+    hBell.upper_nonneg hBmeas aestronglyMeasurable_const aestronglyMeasurable_const
+    (fun _x hx eta xi => hBell.upper_bound hx eta xi) (fun _ _ => by simp) (fun _ _ => by simp)
+  -- The weak solution `w₀ = w₁ + w₂ ∈ H¹₀(B)` of `-∂ᵢ(aⁱʲ ∂ⱼw₀) = f + ∂ᵢFⁱ` on `B`.
+  obtain ⟨w₁, hw₁, -⟩ := hsolve hBell hBmeas hf hρ
+  have : IsFiniteMeasure (mu.restrict (ball x₀ ρ)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  obtain ⟨w₂, hw₂⟩ := hBell.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top hBmeas
+    measure_ball_lt_top.ne
+    (hF.mono_exponent (by exact_mod_cast (show ((2 : ℝ≥0) : ℝ) ≤ q by exact_mod_cast hq.le)))
+  set w₀ : W1p mu B 2 := (w₁ : W1p mu B 2) + (w₂ : W1p mu B 2)
+  have hw₀ : ∀ v : W1p0 mu B 2, energyFormH1 a 0 0 w₀ (v : W1p mu B 2) =
+      ∫ x in B, f x * W1p.value (v : W1p mu B 2) x ∂mu -
+        ∫ x in B, ⟪F x, W1p.gradient (v : W1p mu B 2) x⟫ ∂mu := fun v => by
+    -- The coercion of `B` to a set is `ball x₀ ρ` by definition.
+    rw [energyFormH1_add_left hcoeff, hw₁ v, hw₂ v, sub_eq_add_neg]
+    rfl
+  -- Its homogeneous part `h₀` on `B` leaves a solution `w₀ - h₀` within the bound of `0`.
+  obtain ⟨h₀, hh₀, hbound⟩ := hsplit hBell hBmeas hf hF hw₀ hρ subset_rfl
+  refine ⟨W1p.restrictL hB u - (w₀ - h₀), fun v hv => ?_, ?_⟩
+  · rw [energyFormH1_sub_left hcoeff, energyFormH1_sub_left hcoeff, hw₀ v, hh₀ v, sub_zero,
+      sub_nonneg]
+    exact setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL hB hu v hv
+  filter_upwards [hbound, W1p.value_sub_ae (W1p.restrictL hB u) (w₀ - h₀),
+    W1p.value_sub_ae w₀ h₀, W1p.value_restrictL_ae hB u] with x hx hxs hxs' hxr
+  rwa [hxs, Pi.sub_apply, hxs', Pi.sub_apply, hxr, sub_sub_cancel]
 
 /-- **Local boundedness of weak solutions with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1` be the
 dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `D > 0`, depending

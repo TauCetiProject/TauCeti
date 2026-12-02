@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commute.Hom
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.Submonoid.Operations
@@ -49,6 +50,10 @@ identities as the product of the two factors.
   if and only if `f.comp (MonoidHom.inr M N)` is.
 * `MonoidHom.preimage_coprod_id_singleton`: the fibre of `(m, p) ↦ f m * p` over `p` is the graph
   of `m ↦ p / f m`.
+* `MonoidHom.commute_apply_mk_one_apply_one_mk`: a homomorphism out of `M × N` sends the two
+  factors to commuting elements.
+* `MonoidHom.apply_mk_one_apply_one_mk`: for an action `f : M × N →* MulAut G`, acting by `(1, n)`
+  and then by `(m, 1)` is acting by `(m, n)`.
 * `MonoidHom.apply_eq_apply_symm_fst_of_forall`: a homomorphism killing the second factor of a
   splitting `e : M ≃* N × P` only depends on the first component of `e x`.
 * `MulEquiv.prodCongr_apply`, `MulEquiv.prodCongr_symm`: the product of two isomorphisms acts
@@ -111,6 +116,26 @@ theorem surjective_fst_prod_iff (f : M × N →* P) :
     exact ⟨n, by simp⟩
   · obtain ⟨n, hn⟩ := h ((f (m, 1))⁻¹ * p)
     exact ⟨(m, n), by simpa [eq_inv_mul_iff_mul_eq, ← map_mul] using hn⟩
+
+section ProductAction
+
+variable {M N : Type*} [MulOneClass M] [MulOneClass N]
+
+/-- A homomorphism out of a product sends the two factors to commuting elements. -/
+@[to_additive /-- An additive homomorphism out of a product sends the two factors to additively
+commuting elements. -/]
+theorem commute_apply_mk_one_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
+    (n : N) : Commute (f (m, 1)) (f (1, n)) :=
+  (commute_inl_inr m n).map f
+
+/-- For an action `f : M × N →* MulAut G` of a product, acting by `(1, n)` and then by `(m, 1)`
+is acting by `(m, n)`. -/
+@[simp]
+theorem apply_mk_one_apply_one_mk {G : Type*} [Mul G] (f : M × N →* MulAut G) (m : M) (n : N)
+    (x : G) : f (m, 1) (f (1, n) x) = f (m, n) x := by
+  rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+
+end ProductAction
 
 section MkerCoprodId
 

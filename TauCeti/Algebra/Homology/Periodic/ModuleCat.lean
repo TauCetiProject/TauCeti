@@ -7,17 +7,23 @@ module
 
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.Periodic.Shift
 import TauCeti.Algebra.Homology.Periodic.Basic
 
 /-!
-# Exactness of two-periodic complexes of modules
+# Exactness and shifts of periodic complexes of modules
 
 A two-periodic complex `C` of modules, a complex for the shape `ComplexShape.up (ZMod 2)`, has two
 differentials `C.d 0 1 : C₀ → C₁` and `C.d 1 0 : C₁ → C₀`. In this shape the degree preceding `j`
 is also the degree following it, since `ZMod 2` has characteristic two, so exactness in degree `j`
 compares the image of the differential into `Cⱼ` with the kernel of the differential out of `Cⱼ`,
 both involving the same other degree.
+
+For a periodic complex of modules graded by any `ZMod p`, with ordered bases `c i` of its terms,
+the shift `C⟦k⟧` has the bases `c (i + k)` of its terms `C⟦k⟧ᵢ = Cᵢ₊ₖ`, and in these bases the
+matrices of its differentials are those of `C` multiplied by the sign `(-1) ^ k`.
 
 ## Main results
 
@@ -27,6 +33,8 @@ both involving the same other degree.
 * `HomologicalComplex.acyclic_iff_of_linearEquiv_zmod_two`: linear equivalences intertwining the
   differentials of two two-periodic complexes up to a unit, preserving or exchanging the parities,
   preserve acyclicity.
+* `HomologicalComplex.toMatrix_shift_d`: the matrices of the differentials of a shifted periodic
+  complex of modules.
 -/
 
 public section
@@ -103,5 +111,23 @@ theorem acyclic_iff_of_linearEquiv_zmod_two {j k : ZMod 2} (hjk : j + 1 = k)
     exacts [h₀.1 (h 0), h₁.1 (h 1)]
   · fin_cases i
     exacts [h₀.2 (h j), h₁.2 (h k)]
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-! ### Matrices of the differentials of a shift -/
+
+variable {A : Type*} [CommRing A]
+
+/-- The matrices of the differentials of the shift `C⟦k⟧` of a periodic complex of modules, in the
+bases `c (i + k)` of its terms `C⟦k⟧ᵢ = Cᵢ₊ₖ`, are those of `C` multiplied by the sign
+`(-1) ^ k`. -/
+theorem toMatrix_shift_d {p : ℕ} {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod p))}
+    {r : ZMod p → ℕ} (c : ∀ i, Module.Basis (Fin (r i)) A (C.X i)) (k : ℤ) (i j : ZMod p) :
+    LinearMap.toMatrix (c (i + k)) (c (j + k)) ((C⟦k⟧).d i j).hom =
+      ((k.negOnePow : ℤ) • LinearMap.toMatrix (c (i + k)) (c (j + k))
+        (C.d (i + k) (j + k)).hom) := by
+  rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul, map_zsmul]
 
 end HomologicalComplex

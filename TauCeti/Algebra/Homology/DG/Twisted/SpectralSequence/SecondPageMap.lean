@@ -270,6 +270,25 @@ theorem indexClassicalComplexXIso_inv_comp_indexClassicalMap_f (k q : ℤ) :
       (mQ.indexClassicalComplexXIso hM k q).hom = indexClassicalHom hM hν k q := by
   simp [indexClassicalMap]
 
+/-- **The degree-`q` matrix of the classical continuation map is zero** when no generator of `mP`
+shares its index with a generator of `mQ`: the matrix then has no entries. -/
+theorem indexClassicalHom_eq_zero_of_forall_ne (hind : ∀ x y, ind x ≠ indQ y) (k q : ℤ) :
+    indexClassicalHom hM hν k q = 0 := by
+  refine Pi.hom_ext _ _ fun y ↦ ?_
+  have : IsEmpty {x : P // ind x = q} :=
+    ⟨fun x ↦ hind x.val y.val (x.property.trans y.property.symm)⟩
+  simp
+
+/-- **The classical continuation map is zero** when no generator of `mP` shares its index with a
+generator of `mQ`. -/
+theorem indexClassicalMap_eq_zero_of_forall_ne (hind : ∀ x y, ind x ≠ indQ y) (k : ℤ) :
+    indexClassicalMap hM hν k = 0 := by
+  ext q : 1
+  have hq := indexClassicalComplexXIso_inv_comp_indexClassicalMap_f hM hν k q
+  rw [indexClassicalHom_eq_zero_of_forall_ne hM hν hind, Iso.inv_comp_eq, comp_zero,
+    ← Iso.eq_comp_inv, zero_comp] at hq
+  rw [hq, HomologicalComplex.zero_f]
+
 /-! ### The classical continuation map on families in `H^k(ℳ)` -/
 
 variable (h) in

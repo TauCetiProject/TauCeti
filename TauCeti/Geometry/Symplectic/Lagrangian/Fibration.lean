@@ -35,7 +35,8 @@ back from the base generate the vertical motions:
 * for a Lagrangian fibration `dim M = 2 dim B` (`IsLagrangianFibration.two_mul_finrank`);
 * so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
   Lagrangian map as soon as it is isotropic
-  (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`);
+  (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
+  soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
 * the Hamiltonian vector field of a pulled-back function `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
   vanishes on `ker dπ`, so `X_(g ∘ π)` lies in the symplectic complement of `ker dπ`, which is
@@ -147,6 +148,14 @@ theorem isLagrangianMap_iff_isIsotropicMap [FiniteDimensional ℝ E] {s : B → 
   exact isLagrangianMap_iff_forall.1 (hiso.isLagrangianMap_of_finrank
     (fun b ↦ mfderiv_injective_of_leftInverse (h.mdifferentiableAt (s b)) (hsm b) hs)
     h.two_mul_finrank) b
+
+/-- **A smooth section of a Lagrangian fibration is Lagrangian exactly when it pulls the
+symplectic form back to zero.** -/
+theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManifold J ∞ B]
+    {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s) :
+    hσ.IsLagrangianMap J s ↔ SmoothForm.mpullback s hsm σ = 0 := by
+  rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
+    isIsotropicMap_iff_mpullback_eq_zero hsm]
 
 /-- **Hamiltonian vector fields of pulled-back functions are vertical.** If `g` is differentiable
 at `π x`, the Hamiltonian vector of `g ∘ π` at `x` is tangent to the fibre: it lies in `ker dπ_x`.
