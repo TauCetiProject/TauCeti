@@ -22,7 +22,7 @@ For symmetric lattice coefficient fields `a i` (standing for `Aⁱ(t, x_j)`) and
 `μ = k/h`, the Friedrichs operator is a sum of the shifted states `v(j ± eᵢ)` with the matrix
 weights `(2n)⁻¹ ∓ (μ/2) aᵢ(j)`, which sum to `1`. Under the **CFL condition**
 `n μ |⟪aᵢ(j) ξ, ξ⟫| ≤ |ξ|²` they are positive semidefinite
-(`TauCeti.posSemidef_inv_two_mul_smul_one_add_smul`), and the positive-weights inequality
+(`Matrix.IsSymm.posSemidef_inv_two_mul_smul_one_add_smul`), and the positive-weights inequality
 `TauCeti.star_sum_mulVec_dotProduct_self_le` gives the pointwise bound
 `friedrichsOp_apply_dotProduct_self_le`. Summing over the lattice and shifting:
 
@@ -98,9 +98,9 @@ theorem friedrichsOp_apply_dotProduct_self_le {h k : ℝ} (hn : n ≠ 0) (hμ : 
   have hW : ∀ p ∈ (Finset.univ : Finset (Fin n ⊕ Fin n)), (W p).PosSemidef := by
     rintro (i | i) -
     · simpa only [W, Sum.elim_inl, hk2] using
-        TauCeti.posSemidef_inv_two_mul_smul_one_sub_smul (hsymm i j) hμ hn (hcfl i j)
+        (hsymm i j).posSemidef_inv_two_mul_smul_one_sub_smul hμ hn (hcfl i j)
     · simpa only [W, Sum.elim_inr, hk2] using
-        TauCeti.posSemidef_inv_two_mul_smul_one_add_smul (hsymm i j) hμ hn (hcfl i j)
+        (hsymm i j).posSemidef_inv_two_mul_smul_one_add_smul hμ hn (hcfl i j)
   have hsum : ∑ p ∈ (Finset.univ : Finset (Fin n ⊕ Fin n)), W p = 1 := by
     simp only [W, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, ← Finset.sum_add_distrib,
       sum_inv_two_mul_smul_one_sub_add hn, sub_self, Finset.sum_const_zero, add_zero]

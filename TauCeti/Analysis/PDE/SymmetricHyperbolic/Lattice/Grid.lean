@@ -637,12 +637,12 @@ theorem gridPairing_shift_shift (h : ℝ) (d : Fin n → ℤ) (v w : State n N) 
     gridPairing h (shift d v) (shift d w) = gridPairing h v w := by
   rw [gridPairing_shift_left, ← coe_shift, shift_neg_shift]
 
-/-- Pairing a shifted state against a matrix field applied to it is pairing the state against
-the translated field applied to it. -/
+/-- Pairing a shifted state against a matrix field applied to a second shifted state is pairing
+the states against the translated field. -/
 theorem gridPairing_shift_fieldMulVec_shift (h : ℝ) (d : Fin n → ℤ)
-    (W : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) :
-    gridPairing h (shift d v) (fieldMulVec W (shift d v)) =
-      gridPairing h v (fieldMulVec (translate (-d) W) v) := by
+    (W : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v w : State n N) :
+    gridPairing h (shift d v) (fieldMulVec W (shift d w)) =
+      gridPairing h v (fieldMulVec (translate (-d) W) w) := by
   rw [gridPairing_shift_left]
   congr 1
   funext y
