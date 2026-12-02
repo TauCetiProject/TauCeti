@@ -825,18 +825,14 @@ theorem eventually_exists_rightInverse_floerSobolevOperator_preglue (ω : Symple
   · exact Eventually.of_forall fun R ↦ ⟨0, ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _,
       (norm_zero (E := Lp V q stripMeasure →L[ℝ] W1p V q)).trans_le (by positivity)⟩
   -- This is the case of the zero stabilizers on the zero space.
-  have h0 (σ : Unit) : ∀ᵐ z ∂stripMeasure, (0 : Unit →L[ℝ] Lp V q stripMeasure) σ z = 0 := by
-    rw [zero_apply]; exact Lp.coeFn_zero V q stripMeasure
-  filter_upwards [ω.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue hJ hH hJp
-    hHp hx hxp hu hv hux hdux hvx hdvx (memLp_floerJetCoeff_of_comp_eq_id ω hQu)
-    (memLp_floerJetCoeff_of_comp_eq_id ω hQv) (T := 0) (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz)
-    (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz) (Q₁ := Qu.prod 0) (Q₂ := Qv.prod 0)
-    (by rw [coprod_zero_comp_prod_zero, hQu]) (by rw [coprod_zero_comp_prod_zero, hQv])]
-    with R ⟨Q, hQ, hQn⟩
-  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
-  · rw [← hQ, StripSobolev.gluedStabilizer_zero, coprod_zero_comp]
-  · rw [← Qu.opNorm_prod_zero (G := Unit), ← Qv.opNorm_prod_zero (G := Unit)]
-    exact Q.opNorm_fst_comp_le.trans hQn
+  exact (ω.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue hJ hH hJp hHp hx
+    hxp hu hv hux hdux hvx hdvx (memLp_floerJetCoeff_of_comp_eq_id ω hQu)
+    (memLp_floerJetCoeff_of_comp_eq_id ω hQv) (T := 0)
+    (ι₁ := (0 : Unit →L[ℝ] Lp V q stripMeasure)) (ι₂ := (0 : Unit →L[ℝ] Lp V q stripMeasure))
+    StripSobolev.ae_zero_apply_eq_zero StripSobolev.ae_zero_apply_eq_zero
+    (Q₁ := Qu.prod 0) (Q₂ := Qv.prod 0) (by rw [coprod_zero_comp_prod_zero, hQu])
+    (by rw [coprod_zero_comp_prod_zero, hQv])).mono fun _ ↦
+      StripSobolev.exists_rightInverse_of_coprod_gluedStabilizer_zero
 
 /-- **The linearized operator along the pre-glued map is onto.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_exists_rightInverse_floerSobolevOperator_preglue`, for every
@@ -997,23 +993,18 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
   filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
     (q := 2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv
     (by positivity : 0 < 1 / (2 * (|C| + 1)))] with R hR hS Q hQ Q' hQ' hQn hQ'n
-  have hδ : ‖(((jetOperator 2 stripMeasure (uncurry (gluedCoeff
-      (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
-      (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp
-        (H1 V).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)) -
-      (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-        (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R)‖ ≤ 1 / (2 * (|C| + 1)) := by
-    rw [norm_sub_rev (E := H1 V × (S₁ × S₂) →L[ℝ] Lp V 2 stripMeasure)]
-    exact (norm_coprod_sub_coprod_le _ _ _).trans hS
-  have hsmall {c : ℝ} (hc : c ≤ C) : c * ‖_‖ < 1 :=
-    (mul_le_mul (hc.trans (le_abs_self C)) hδ (opNorm_nonneg _) (abs_nonneg C)).trans_lt (by
+  have hδ := (norm_sub_rev (E := H1 V × (S₁ × S₂) →L[ℝ] Lp V 2 stripMeasure) _ _).trans_le
+    ((norm_coprod_sub_coprod_le _ _ (gluedStabilizer ι₁ ι₂ R)).trans hS)
+  have hsmall {c δ : ℝ} (hc : c ≤ C) (hδ0 : 0 ≤ δ) (hδC : δ ≤ 1 / (2 * (|C| + 1))) :
+      c * δ < 1 :=
+    (mul_le_mul (hc.trans (le_abs_self C)) hδC hδ0 (abs_nonneg C)).trans_lt (by
       rw [mul_one_div, div_lt_one (by positivity)]
       linarith [abs_nonneg C])
   -- The kernel of the stabilized glued operator is finite-dimensional, as the image of `E₁ × E₂`.
   have hg := (hR₀ R hR).2 Q hQ hQn
   have := Module.Finite.of_surjective (gluingKerMap hQ).toLinearMap hg.2
-  exact (projKerOfRightInverse_comp_ker_subtypeL_bijective hQ' hQ (hsmall hQ'n)
-    (hsmall hQn)).comp hg
+  exact (projKerOfRightInverse_comp_ker_subtypeL_bijective hQ' hQ
+    (hsmall hQ'n (norm_nonneg _) hδ) (hsmall hQn (norm_nonneg _) hδ)).comp hg
 
 end Kernel
 
