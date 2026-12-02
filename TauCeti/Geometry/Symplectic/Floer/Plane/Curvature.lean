@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.HorizontalStrip
-import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions

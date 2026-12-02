@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 
 import TauCeti.Geometry.Symplectic.Floer.Plane.EndLift
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
 # The linearized operator along a pre-glued PSS plane is Fredholm
