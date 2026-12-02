@@ -7,56 +7,54 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
-import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Group.Prod
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Orthogonality
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
-# Schur's orthogonality relation and Schur's bound for an idempotent kernel
+# Schur's bound for an idempotent kernel
 
 Let `G` be a group with a measure `μ` invariant under left translations and under inversion (for
 example, a Haar measure of a unimodular locally compact group), and `e` an idempotent kernel on `G`
 (`TauCeti.IsIdempotentKernel`). Write `(F ⋆ x) y = ∫ a, x a⁻¹ • F (y * a) ∂μ` for the convolution
-of a function `F` with an integrable function `x`. This file is about the integrable functions
-`x : G → ℂ` with `e ⋆ x = x`, the functions in the minimal right ideal `e ⋆ L¹(G, μ)` of the
-convolution algebra.
+of a function `F` with an integrable function `x`, and let `x : G → ℂ` be integrable with
+`e ⋆ x = x`, a function in the minimal right ideal `e ⋆ L¹(G, μ)` of the convolution algebra.
+Such an `x` is continuous and bounded (`TauCeti.IsIdempotentKernel.continuous_of_convolution_eq`,
+`TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`), and its left translates satisfy Schur's
+orthogonality relation (`TauCeti.IsIdempotentKernel.integral_mul_conj_left_translate_eq`).
 
-* Such an `x` is continuous and bounded by `‖e 1‖ * ∫ ‖x‖`
-  (`TauCeti.IsIdempotentKernel.continuous_of_convolution_eq`,
-  `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`).
-* **Schur's orthogonality relation**: the left translates of `x` have the inner products of the
-  matrix coefficient `e / e 1`,
-  `∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ = e (a⁻¹ * b) / e 1 * ∫ ‖x‖²`.
-* **Schur's bound**: let `w : G → E` be vectors of an inner product space with
-  `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`, as the translates `π(a) v₀` of a vector of a unitary
-  representation `π` reproduced by `e`. Then the vectors `v g = (w ⋆ x) g` satisfy
-  `‖∫ g, z g • v g ∂μ‖ₑ² ≤ ‖v 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²` for every `z : G → ℂ`. The
-  factor `∫⁻ g, ‖z g‖ₑ²` is a lower Lebesgue integral, infinite when `z` is not square
-  integrable, and the whole right side is `0` when its coefficient `‖v 1‖² / ‖e 1‖` vanishes;
-  the left side is a Bochner integral, which Lean sets to zero when `g ↦ z g • v g` is not
-  integrable or `E` is not complete. When `E` is a Hilbert space and `z • v` is integrable, it
-  bounds the genuine Bochner integral `∫ g, z g • v g ∂μ`.
+**Schur's bound**: let `w : G → E` be vectors of an inner product space with
+`⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`, as the translates `π(a) v₀` of a vector of a unitary
+representation `π` reproduced by `e`. Then the vectors `v g = (w ⋆ x) g` satisfy
+`‖∫ g, z g • v g ∂μ‖ₑ² ≤ ‖v 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²` for every `z : G → ℂ`. The factor
+`∫⁻ g, ‖z g‖ₑ²` is a lower Lebesgue integral, which may be infinite; for an a.e. strongly
+measurable `z` it is finite exactly when `z` is square integrable. The whole right side is `0`
+when its coefficient `‖v 1‖² / ‖e 1‖` vanishes. The left side is a Bochner integral, which Lean
+sets to zero when `g ↦ z g • v g` is not integrable or `E` is not complete. When `E` is a Hilbert
+space and `z • v` is integrable, for instance when `z` is integrable
+(`TauCeti.IsIdempotentKernel.integrable_smul_integral_smul`), it bounds the genuine Bochner
+integral `∫ g, z g • v g ∂μ`.
 
 For the coefficient `e = deg_π · conj ⟨π(·) v, v⟩` of a unit vector of an integrable discrete
-series representation `π`, `‖e 1‖` is the formal degree `deg_π`, and the orthogonality relation
-is the classical one (Harish-Chandra; Godement). Schur's bound says that integrating the translates
-`v g` against `z` loses at most the factor `‖z‖₂² / deg_π`: the map `u ↦ ⟪u, v (·)⟫` is
-`(‖v 1‖² / deg_π)^(1/2)` times an isometry from the span of the `w a` into `L²(G)`. It is
-the input of `L²` bounds for Bessel functions and Poincaré series fixed by a discrete series
-coefficient.
+series representation `π`, `‖e 1‖` is the formal degree `deg_π`. Schur's bound says that
+integrating the translates `v g` against `z` loses at most the factor `‖z‖₂² / deg_π`: the map
+`u ↦ ⟪u, v (·)⟫` is `(‖v 1‖² / deg_π)^(1/2)` times an isometry from the span of the `w a` into
+`L²(G)`. It is the input of `L²` bounds for Bessel functions and Poincaré series fixed by a
+discrete series coefficient.
 
 ## Main results
 
-* `TauCeti.IsIdempotentKernel.integral_mul_conj_left_translate_eq`: Schur's orthogonality
-  relation.
 * `TauCeti.IsIdempotentKernel.continuous_of_inner_eq`,
   `TauCeti.IsIdempotentKernel.inner_integral_smul_eq`,
   `TauCeti.IsIdempotentKernel.norm_integral_smul_sq`: the vectors `w` are continuous, the
   coefficients of `w ⋆ x` against them are translates of `x`, and the squared norm of `(w ⋆ x) g`.
+* `MeasureTheory.integral_smul_mem_topologicalClosure_span` (in
+  `TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap`) shows that each vector
+  `(w ⋆ x) g` lies in the closed span of the vectors `w a`.
+* `TauCeti.IsIdempotentKernel.continuous_integral_smul`,
+  `TauCeti.IsIdempotentKernel.integrable_smul_integral_smul`: `g ↦ (w ⋆ x) g` is continuous, and
+  `g ↦ z g • (w ⋆ x) g` is integrable for integrable `z`.
 * `TauCeti.IsIdempotentKernel.eNorm_integral_smul_sq_le`: Schur's bound.
 
 ## References
@@ -66,20 +64,30 @@ coefficient.
   of unimodular groups).
 * J. Dixmier, *C*-Algebras*, North-Holland (1977), Chapter 14 (square integrable
   representations).
-* The statements follow `New.IsIdempotentKernel.integral_mul_conj_translate` and
-  `New.IsIdempotentKernel.enorm_integral_convolve_sq_le` in
-  `src/Lib/DiscreteSeries/Bessel/SchurBound.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); there the
-  kernel is assumed bounded, which is derived here (`TauCeti.IsIdempotentKernel.norm_apply_le`),
-  the weight `z` is assumed integrable, and the orthogonality relation is deduced from a statement
-  on quotients `S \ G`. The proof of Schur's bound follows the strategy of
-  `New.IsIdempotentKernel.enorm_integral_convolve_sq_le` there: the Cauchy–Schwarz inequality and
-  the orthogonality relation bound `⟪u, V⟫` for the integral `V = ∫ g, z g • v g ∂μ` and `u` in
-  the span of the vectors `w a`, and the bound passes to the closure of that span, which
-  contains `V`. The proof of the orthogonality
-  relation here is different: it shows that the autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))`
-  is reproduced by `e` from both sides, and applies the minimality of `e`
-  (`TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq`).
+* The statement of Schur's bound follows `New.IsIdempotentKernel.enorm_integral_convolve_sq_le` in
+  `grh/src/Lib/DiscreteSeries/Bessel/SchurBound.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the
+  kernel is assumed bounded (derived here, `TauCeti.IsIdempotentKernel.norm_apply_le`) and the
+  weight `z` integrable. The proofs of this file closely adapt the following declarations of that
+  file:
+  `TauCeti.IsIdempotentKernel.continuous_of_inner_eq` adapts `New.continuous_of_inner_eq`;
+  `TauCeti.IsIdempotentKernel.norm_sq_of_inner_eq` is the norm computation of
+  `New.IsIdempotentKernel.isBoundedMeasurable_of_inner_eq`;
+  `TauCeti.IsIdempotentKernel.inner_integral_smul_eq` adapts
+  `New.IsIdempotentKernel.inner_convolve_eq`;
+  `TauCeti.IsIdempotentKernel.norm_integral_smul_sq` adapts
+  `New.IsIdempotentKernel.norm_convolve_sq`;
+  the integrability of the coefficients `g ↦ ⟪u, (w ⋆ x) g⟫` adapts
+  `New.IsIdempotentKernel.integrable_inner_convolve`;
+  the orthogonality relation for these coefficients adapts
+  `New.IsIdempotentKernel.integral_inner_convolve_mul`;
+  the closure step of `TauCeti.IsIdempotentKernel.eNorm_integral_smul_sq_le` adapts the
+  membership `V_mem` of `New.IsIdempotentKernel.enorm_integral_convolve_sq_le` and
+  `New.enorm_sq_le_of_forall_mem_inner_sq_le`; and the proof of Schur's bound follows the
+  strategy of `New.IsIdempotentKernel.enorm_integral_convolve_sq_le`: the Cauchy–Schwarz
+  inequality and the orthogonality relation bound `⟪u, V⟫` for the integral
+  `V = ∫ g, z g • v g ∂μ` and `u` in the span of the vectors `w a`, and the bound passes to the
+  closure of that span, which contains `V`.
 -/
 
 public section
@@ -87,7 +95,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter
-open scoped BoundedContinuousFunction ComplexConjugate InnerProductSpace ENNReal
+open scoped ComplexConjugate InnerProductSpace ENNReal
 
 namespace TauCeti
 
@@ -95,86 +103,6 @@ namespace IsIdempotentKernel
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
   [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsInvInvariant] {e x : G → ℂ}
-
-/-! ### Schur's orthogonality relation -/
-
-section Orthogonality
-
-variable [SecondCountableTopology G] [SFinite μ]
-
-/-- The autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` of a function reproduced by `e` is
-reproduced by `e` from the left. -/
-private theorem autocorrelation_eq_integral_left (he : IsIdempotentKernel e μ)
-    (hx : Integrable x μ) (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (t : G) :
-    ∫ g, x g * conj (x (t * g)) ∂μ = ∫ s, e s * ∫ g, x g * conj (x (s * t * g)) ∂μ ∂μ := by
-  have hxc := he.continuous_of_convolution_eq hx hex
-  -- `x y = ∫ s, e s * x (s⁻¹ * y)`, after the substitution `a ↦ y⁻¹ * s`.
-  have hrep (y : G) : x y = ∫ s, e s * x (s⁻¹ * y) ∂μ := by
-    rw [← hex y, ← integral_mul_left_eq_self _ y⁻¹]
-    simp [mul_comm]
-  have hint : Integrable (fun p : G × G => x p.1 * e p.2⁻¹ * conj (x (p.2⁻¹ * (t * p.1))))
-      (μ.prod μ) :=
-    (hx.mul_prod he.integrable.comp_inv).mul_bdd (Continuous.aestronglyMeasurable (by fun_prop))
-      (Eventually.of_forall fun p => by
-        simpa only [Complex.norm_conj] using he.norm_le_of_convolution_eq hx hex _)
-  calc ∫ g, x g * conj (x (t * g)) ∂μ
-      = ∫ g, ∫ s, x g * e s⁻¹ * conj (x (s⁻¹ * (t * g))) ∂μ ∂μ := by
-        refine integral_congr_ae (Eventually.of_forall fun g => ?_)
-        simp only
-        rw [hrep (t * g), ← integral_conj, ← integral_const_mul]
-        simp [he.apply_inv, mul_assoc]
-    _ = ∫ s, ∫ g, x g * e s⁻¹ * conj (x (s⁻¹ * (t * g))) ∂μ ∂μ :=
-        integral_integral_swap hint
-    _ = ∫ s, e s⁻¹ * ∫ g, x g * conj (x (s⁻¹ * t * g)) ∂μ ∂μ := by
-        refine integral_congr_ae (Eventually.of_forall fun s => ?_)
-        simp only [← integral_const_mul, mul_assoc]
-        exact integral_congr_ae (Eventually.of_forall fun g => by ring)
-    _ = ∫ s, e s * ∫ g, x g * conj (x (s * t * g)) ∂μ ∂μ := by
-        rw [← integral_inv_eq_self _ μ]
-        simp
-
-/-- **Schur's orthogonality relation.** If `e` is an idempotent kernel for a measure invariant
-under left translations and inversion, and `x` is integrable with `e ⋆ x = x`, the left
-translates of `x` have the inner products of the matrix coefficient `e / e 1`:
-`∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ = e (a⁻¹ * b) / e 1 * ∫ ‖x‖²`. -/
-theorem integral_mul_conj_left_translate_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
-    (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (a b : G) :
-    ∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ =
-      e (a⁻¹ * b) / e 1 * ((∫ g, ‖x g‖ ^ 2 ∂μ : ℝ) : ℂ) := by
-  -- The autocorrelation `K = ρ(x) (conj ∘ x)` is bounded, continuous and reproduced by `e` from
-  -- both sides, so it is the multiple `K t = e t⁻¹ / e 1 * K 1` (`eq_div_mul_of_integral_mul_eq`).
-  set K : G → ℂ := fun t => ∫ g, x g * conj (x (t * g)) ∂μ with hK
-  set F : G →ᵇ ℂ := .ofNormedAddCommGroup (fun y => conj (x y))
-    (Complex.continuous_conj.comp (he.continuous_of_convolution_eq hx hex)) _
-    fun y => by simpa only [Complex.norm_conj] using he.norm_le_of_convolution_eq hx hex y
-  have hKρ : ⇑(rightRegularIntegral x μ F) = K :=
-    funext fun t => rightRegularIntegral_apply hx F t
-  have hL (t : G) : K t = ∫ s, e s * K (s * t) ∂μ :=
-    autocorrelation_eq_integral_left he hx hex t
-  have hinv (t : G) : K t⁻¹ = conj (K t) := integral_mul_conj_inv_mul x t
-  have hR (t : G) : K t = ∫ s, e s * K (t * s) ∂μ := by
-    calc K t = conj (∫ s, e s * K (s * t⁻¹) ∂μ) := by rw [← hL, hinv, Complex.conj_conj]
-      _ = ∫ s, e s⁻¹ * K (t * s⁻¹) ∂μ := by
-        rw [← integral_conj]
-        refine integral_congr_ae (Eventually.of_forall fun s => ?_)
-        dsimp only
-        rw [map_mul, ← he.apply_inv, ← hinv, mul_inv_rev, inv_inv]
-      _ = ∫ s, e s * K (t * s) ∂μ := by
-        rw [← integral_inv_eq_self _ μ]
-        simp
-  have hK1 : K 1 = ((∫ g, ‖x g‖ ^ 2 ∂μ : ℝ) : ℂ) := by
-    rw [hK, ← integral_complex_ofReal]
-    refine integral_congr_ae (Eventually.of_forall fun g => ?_)
-    simp [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  calc ∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ = K (b⁻¹ * a) := by
-        rw [← integral_mul_left_eq_self _ a]
-        simp [hK, mul_assoc]
-    _ = _ := by
-        rw [eq_div_mul_of_integral_mul_eq he (hKρ ▸ (rightRegularIntegral x μ F).continuous)
-          (fun t => hKρ ▸ (rightRegularIntegral x μ F).norm_coe_le_norm t) hL hR, hK1,
-          mul_inv_rev, inv_inv]
-
-end Orthogonality
 
 /-! ### Schur's bound -/
 
@@ -208,7 +136,7 @@ theorem continuous_of_inner_eq (he : IsIdempotentKernel e μ)
     simp
   simpa only [hnorm, h0] using hc.tendsto a
 
-variable [SecondCountableTopology G]
+variable [SecondCountableTopologyEither G E]
 
 omit [μ.IsMulLeftInvariant] in
 /-- For vectors `w` with `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q` and integrable `x`, the function
@@ -265,7 +193,7 @@ theorem norm_integral_smul_sq (he : IsIdempotentKernel e μ) (hx : Integrable x 
   rw [← Complex.mul_conj', mul_comm (x a⁻¹)]
   ring
 
-omit [μ.IsMulLeftInvariant] [SecondCountableTopology G] [CompleteSpace E] in
+omit [μ.IsMulLeftInvariant] [SecondCountableTopologyEither G E] [CompleteSpace E] in
 /-- The vectors `(w ⋆ x) g` are bounded by `√q * ∫ ‖x‖`. -/
 private theorem norm_integral_smul_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) (g : G) :
@@ -275,7 +203,7 @@ private theorem norm_integral_smul_le (he : IsIdempotentKernel e μ) (hx : Integ
     (Eventually.of_forall fun a => ?_)
   rw [norm_smul, ← he.norm_sq_of_inner_eq hw (g * a), Real.sqrt_sq (norm_nonneg _)]
 
-omit [μ.IsMulLeftInvariant] [SecondCountableTopology G] [CompleteSpace E] in
+omit [μ.IsMulLeftInvariant] [SecondCountableTopologyEither G E] [CompleteSpace E] in
 /-- The coefficients `⟪u, (w ⋆ x) g⟫` are bounded by `‖u‖ * (√q * ∫ ‖x‖)`. -/
 private theorem norm_inner_integral_smul_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) (u : E) (g : G) :
@@ -299,7 +227,30 @@ private theorem integrable_inner_integral_smul (he : IsIdempotentKernel e μ) (h
     exact (h.add h').congr (Eventually.of_forall fun g => by simp [inner_add_left])
   | smul c u _ h => simpa only [inner_smul_left] using h.const_mul _
 
-variable [SFinite μ]
+variable [FirstCountableTopology G]
+
+omit [μ.IsMulLeftInvariant] [CompleteSpace E] in
+/-- The vectors `(w ⋆ x) g = ∫ a, x a⁻¹ • w (g * a)` depend continuously on `g`. -/
+theorem continuous_integral_smul (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
+    (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) :
+    Continuous fun g => ∫ a, x a⁻¹ • w (g * a) ∂μ := by
+  have hwc := he.continuous_of_inner_eq hw
+  refine continuous_of_dominated (bound := fun a => ‖x a⁻¹‖ * √q)
+    (fun g => (integrable_smul he hx hw g).aestronglyMeasurable)
+    (fun g => Eventually.of_forall fun a => ?_) (hx.comp_inv.norm.mul_const _)
+    (Eventually.of_forall fun a => continuous_const.smul (hwc.comp (continuous_mul_const a)))
+  rw [norm_smul, ← he.norm_sq_of_inner_eq hw (g * a), Real.sqrt_sq (norm_nonneg _)]
+
+omit [μ.IsMulLeftInvariant] [CompleteSpace E] in
+/-- For an integrable weight `z`, the function `g ↦ z g • (w ⋆ x) g` is integrable, since
+`w ⋆ x` is continuous and bounded by `√q * ∫ ‖x‖`. -/
+theorem integrable_smul_integral_smul (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
+    (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) {z : G → ℂ} (hz : Integrable z μ) :
+    Integrable (fun g => z g • ∫ a, x a⁻¹ • w (g * a) ∂μ) μ :=
+  hz.smul_bdd _ (he.continuous_integral_smul hx hw).aestronglyMeasurable
+    (Eventually.of_forall fun g => norm_integral_smul_le he hx hw g)
+
+variable [MeasurableMul₂ G] [SFinite μ]
 
 /-- Schur's orthogonality relation for the coefficients of `w ⋆ x`: for `u`, `u'` in the span of
 the vectors `w a`, `∫ g, ⟪u, (w ⋆ x) g⟫ * ⟪(w ⋆ x) g, u'⟫ = q / e 1 * ∫ ‖x‖² / e 1 * ⟪u, u'⟫`. -/
@@ -445,11 +396,13 @@ space with `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`. Then the integral of the
 `(w ⋆ x) g = ∫ a, x a⁻¹ • w (g * a)` against any `z : G → ℂ` satisfies
 `‖∫ g, z g • (w ⋆ x) g‖ₑ² ≤ ‖(w ⋆ x) 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²`.
 
-The factor `∫⁻ g, ‖z g‖ₑ²` is a lower Lebesgue integral, `∞` when `z` is not square integrable,
-and the whole right side is `0` when the coefficient `‖(w ⋆ x) 1‖² / ‖e 1‖` vanishes (Lean's
-`0 * ∞ = 0`). The left side is a Bochner integral, which is `0` when `g ↦ z g • (w ⋆ x) g` is
-not integrable or `E` is not complete; when `E` is a Hilbert space and `z • (w ⋆ x)` is
-integrable, this is a bound on the genuine Bochner integral. -/
+The factor `∫⁻ g, ‖z g‖ₑ²` is a lower Lebesgue integral, which may be `∞`; for an a.e. strongly
+measurable `z` it is finite exactly when `z` is square integrable. The whole right side is `0`
+when the coefficient `‖(w ⋆ x) 1‖² / ‖e 1‖` vanishes (Lean's `0 * ∞ = 0`). The left side is a
+Bochner integral, which is `0` when `g ↦ z g • (w ⋆ x) g` is not integrable or `E` is not
+complete; when `E` is a Hilbert space and `z • (w ⋆ x)` is integrable (for instance when `z` is
+integrable, `TauCeti.IsIdempotentKernel.integrable_smul_integral_smul`), this is a bound on the
+genuine Bochner integral. -/
 theorem eNorm_integral_smul_sq_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) (z : G → ℂ) :
@@ -463,20 +416,16 @@ theorem eNorm_integral_smul_sq_le (he : IsIdempotentKernel e μ) (hx : Integrabl
   by_cases hzv : Integrable (fun g => z g • ∫ a, x a⁻¹ • w (g * a) ∂μ) μ
   swap
   · simp [integral_undef hzv]
-  set V := ∫ g, z g • ∫ a, x a⁻¹ • w (g * a) ∂μ ∂μ with hV
+  set V := ∫ g, z g • ∫ a, x a⁻¹ • w (g * a) ∂μ ∂μ
   set B := ENNReal.ofReal (‖∫ a, x a⁻¹ • w a ∂μ‖ ^ 2 / ‖e 1‖) * ∫⁻ g, ‖z g‖ₑ ^ 2 ∂μ
   obtain hBtop | hBfin := eq_or_ne B ⊤
   · simp [hBtop]
   set H : Submodule ℂ E := Submodule.span ℂ (Set.range w)
   have hV_mem : V ∈ closure (H : Set E) := by
-    rw [← Submodule.topologicalClosure_coe, ← Submodule.orthogonal_orthogonal_eq_closure]
-    intro u hu
-    rw [hV, ← integral_inner hzv]
-    refine integral_eq_zero_of_ae (Eventually.of_forall fun g => ?_)
-    dsimp only
-    rw [Pi.zero_apply, inner_smul_right, ← integral_inner (integrable_smul he hx hw g)]
-    simp [inner_smul_right, Submodule.inner_left_of_mem_orthogonal
-      (Submodule.subset_span (Set.mem_range_self _)) hu]
+    rw [← Submodule.topologicalClosure_coe]
+    exact integral_mem_of_isClosed H.isClosed_topologicalClosure hzv
+      (ae_of_all _ fun g => H.topologicalClosure.smul_mem _
+        (integral_smul_mem_topologicalClosure_span (fun a => x a⁻¹) w (fun a => g * a)))
   have hclosed : IsClosed {u : E | ‖⟪u, V⟫_ℂ‖ₑ ^ 2 ≤ B * ‖u‖ₑ ^ 2} :=
     isClosed_le (by fun_prop) ((ENNReal.continuous_const_mul hBfin).comp (by fun_prop))
   have hVV : ‖⟪V, V⟫_ℂ‖ₑ ^ 2 ≤ B * ‖V‖ₑ ^ 2 :=

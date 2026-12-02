@@ -26,7 +26,9 @@ composed with a linear change of coordinates.
 
 The Bochner integral of an integrable function taking values almost everywhere in a closed
 submodule `K` belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the
-quotient projection `K.mkQL` under the integral.
+quotient projection `K.mkQL` under the integral. In particular an integral `∫ a, c a • w (f a)` of
+multiples of the vectors `w i` lies in their closed span
+(`MeasureTheory.integral_smul_mem_topologicalClosure_span`).
 -/
 
 public section
@@ -98,5 +100,19 @@ theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGr
   refine integral_eq_zero_of_ae ?_
   filter_upwards [hmem] with a ha
   exact (hmk_eq_zero (f a)).2 ha
+
+/-- The Bochner integral of `a ↦ c a • w (f a)` lies in the closed span of the vectors `w i`, for
+any scalar function `c` and any index map `f`; when the integrand is not integrable the integral
+is `0`. -/
+theorem integral_smul_mem_topologicalClosure_span {E 𝕜 α ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [MeasurableSpace α] {μ : Measure α} (c : α → 𝕜) (w : ι → E) (f : α → ι) :
+    ∫ a, c a • w (f a) ∂μ ∈ (Submodule.span 𝕜 (Set.range w)).topologicalClosure := by
+  by_cases hint : Integrable (fun a => c a • w (f a)) μ
+  · exact integral_mem_of_isClosed (Submodule.isClosed_topologicalClosure _) hint
+      (ae_of_all _ fun a => Submodule.le_topologicalClosure _
+        (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))))
+  · rw [integral_undef hint]
+    exact zero_mem _
 
 end MeasureTheory

@@ -143,15 +143,19 @@ theorem ofReal_norm_apply_one (he : IsIdempotentKernel e μ) : ((‖e 1‖ : ℝ
 
 /-- **An idempotent kernel is bounded by its value at `1`**: `‖e y‖ ≤ ‖e 1‖`, for a
 left-invariant measure `μ`. This is the bound `|⟨π(g) v, v⟩| ≤ ‖v‖²` for a matrix coefficient. -/
-theorem norm_apply_le [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvariant]
+theorem norm_apply_le [MeasurableMul G] [μ.IsMulLeftInvariant]
     (he : IsIdempotentKernel e μ) (y : G) : ‖e y‖ ≤ ‖e 1‖ := by
-  -- `e y = ∫ z, e z * e (z⁻¹ * y)`, and `z ↦ e (z⁻¹ * y)` has the same `L²` norm as `e`.
+  -- `e y = ∫ z, e z * e (z⁻¹ * y)`, and `z ↦ e (z⁻¹ * y) = conj (e (y⁻¹ * z))` has the same `L²`
+  -- norm as `e`.
+  have hconj : (fun z => e (z⁻¹ * y)) = fun z => conj (e (y⁻¹ * z)) := funext fun z => by
+    rw [← he.apply_inv, mul_inv_rev, inv_inv]
   have hnorm (z : G) : ‖e (z⁻¹ * y)‖ = ‖e (y⁻¹ * z)‖ := by
-    rw [← inv_inv (z⁻¹ * y), mul_inv_rev, inv_inv, he.apply_inv, Complex.norm_conj]
-  have hmem : MemLp (fun z => e (z⁻¹ * y)) 2 μ :=
-    (he.memLp_two.comp_measurePreserving (measurePreserving_mul_left μ y⁻¹)).congr_norm
-      (he.continuous.comp (by fun_prop)).aestronglyMeasurable
-      (Eventually.of_forall fun z => (hnorm z).symm)
+    rw [congrFun hconj z, Complex.norm_conj]
+  have hmem : MemLp (fun z => e (z⁻¹ * y)) 2 μ := by
+    have h := he.memLp_two.comp_measurePreserving (measurePreserving_mul_left μ y⁻¹)
+    refine h.congr_norm ?_ (Eventually.of_forall fun z => (hnorm z).symm)
+    rw [hconj]
+    exact Complex.continuous_conj.comp_aestronglyMeasurable h.aestronglyMeasurable
   have hA : 0 ≤ ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := integral_nonneg fun _ => by positivity
   have htrans : ∫ z, ‖e (z⁻¹ * y)‖ ^ (2 : ℝ) ∂μ = ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := by
     simp_rw [hnorm]
@@ -170,7 +174,7 @@ theorem norm_apply_le [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvaria
 
 section Reproduced
 
-variable [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
+variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
   {x : G → ℂ}
 
 /-- An integrable function `x` with `e ⋆ x = x`, that is
@@ -189,13 +193,14 @@ theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrabl
 
 /-- An integrable function `x` with `e ⋆ x = x` is continuous: it is `ρ(x ∘ inv) e`, for the
 operator `ρ` of `TauCeti.rightRegularIntegral`. -/
-theorem continuous_of_convolution_eq [FirstCountableTopology G] (he : IsIdempotentKernel e μ)
-    (hx : Integrable x μ) (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) : Continuous x := by
-  set F : G →ᵇ ℂ := .ofNormedAddCommGroup e he.continuous _ he.norm_apply_le
-  have h : ⇑(rightRegularIntegral (fun a => x a⁻¹) μ F) = x := funext fun y => by
-    rw [rightRegularIntegral_apply hx.comp_inv, ← hex]
-    rfl
-  exact h ▸ (rightRegularIntegral (fun a => x a⁻¹) μ F).continuous
+theorem continuous_of_convolution_eq [SeparatelyContinuousMul G] [OpensMeasurableSpace G]
+    [FirstCountableTopology G] (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
+    (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) : Continuous x := by
+  have h : ⇑(rightRegularIntegral (fun a => x a⁻¹) μ
+      (.ofNormedAddCommGroup e he.continuous _ he.norm_apply_le)) = x := funext fun y => by
+    rw [rightRegularIntegral_apply hx.comp_inv, BoundedContinuousFunction.coe_ofNormedAddCommGroup,
+      hex]
+  exact h ▸ (rightRegularIntegral _ μ _).continuous
 
 end Reproduced
 
