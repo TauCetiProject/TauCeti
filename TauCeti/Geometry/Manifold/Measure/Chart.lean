@@ -447,13 +447,11 @@ theorem aestronglyMeasurable_comp_symm_map_iff {G' : Type*} [TopologicalSpace G'
     {F : M → G'} :
     AEStronglyMeasurable (F ∘ e.symm) ((μ.restrict e.source).map e) ↔
       AEStronglyMeasurable F (μ.restrict e.source) := by
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtypeVal e.open_source.measurableSet
-  have hres : μ.restrict e.source = (μ.comap Subtype.val).map (Subtype.val : e.source → M) := by
-    rw [hval.map_comap, Subtype.range_coe]
+  have hsrc : MeasurableSet e.source := e.open_source.measurableSet
   rw [map_restrict_source_eq_map_comap,
-    e.isOpenEmbedding_restrict.measurableEmbedding.aestronglyMeasurable_map_iff, hres,
-    hval.aestronglyMeasurable_map_iff]
+    e.isOpenEmbedding_restrict.measurableEmbedding.aestronglyMeasurable_map_iff,
+    ← map_comap_subtypeVal hsrc,
+    (MeasurableEmbedding.subtypeVal hsrc).aestronglyMeasurable_map_iff]
   refine aestronglyMeasurable_congr (Filter.Eventually.of_forall fun z ↦ ?_)
   simp [e.left_inv z.property]
 
@@ -461,13 +459,10 @@ theorem aestronglyMeasurable_comp_symm_map_iff {G' : Type*} [TopologicalSpace G'
 exactly when `F` is integrable for `μ` on the chart source. -/
 theorem integrable_comp_symm_map_iff {G' : Type*} [NormedAddCommGroup G'] {F : M → G'} :
     Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) ↔ IntegrableOn F e.source μ := by
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtypeVal e.open_source.measurableSet
-  have hres : μ.restrict e.source = (μ.comap Subtype.val).map (Subtype.val : e.source → M) := by
-    rw [hval.map_comap, Subtype.range_coe]
+  have hsrc : MeasurableSet e.source := e.open_source.measurableSet
   rw [map_restrict_source_eq_map_comap,
-    e.isOpenEmbedding_restrict.measurableEmbedding.integrable_map_iff, IntegrableOn, hres,
-    hval.integrable_map_iff]
+    e.isOpenEmbedding_restrict.measurableEmbedding.integrable_map_iff, IntegrableOn,
+    ← map_comap_subtypeVal hsrc, (MeasurableEmbedding.subtypeVal hsrc).integrable_map_iff]
   refine integrable_congr (Filter.Eventually.of_forall fun z ↦ ?_)
   simp [e.left_inv z.property]
 
