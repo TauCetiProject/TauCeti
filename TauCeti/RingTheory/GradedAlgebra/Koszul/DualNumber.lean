@@ -27,7 +27,7 @@ attribute [local instance] dualNumberIntegerInternalGradedAlgebra
 
 /-- The grading of the dual numbers with the infinitesimal generator in degree two
 is not right Koszul. -/
-theorem dualNumberIntegerInternalGrading_not_isRightKoszul :
+theorem not_isRightKoszul_dualNumberIntegerInternalGrading :
     ¬ (dualNumberIntegerInternalGrading k).IsRightKoszul := by
   let G := dualNumberIntegerInternalGrading k
   intro hk
@@ -55,7 +55,7 @@ variable (F : Type u) [Field F]
 
 /-- With the generator in degree two, the right augmentation module over the dual numbers
 has a nonzero off-diagonal graded self-extension in some bidegree. -/
-theorem dualNumberIntegerInternalGrading_exists_offDiagonalExt :
+theorem exists_not_subsingleton_ext_dualNumberIntegerInternalGrading :
     let S := (dualNumberIntegerInternalGrading F).rightAugmentationModule
     ∃ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p ∧ ¬ Subsingleton (Ext S (S.shiftObj p) n) := by
   let G := dualNumberIntegerInternalGrading F
@@ -63,7 +63,7 @@ theorem dualNumberIntegerInternalGrading_exists_offDiagonalExt :
     (dualNumberIntegerGradeZeroRingEquiv F).symm.isSemisimpleRing
   dsimp only
   by_contra! h
-  exact dualNumberIntegerInternalGrading_not_isRightKoszul F
+  exact not_isRightKoszul_dualNumberIntegerInternalGrading F
     ((G.isRightKoszul_iff_subsingleton_ext
       (dualNumberIntegerInternalGrading_piece_eq_bot_of_neg F)).2 h)
 
