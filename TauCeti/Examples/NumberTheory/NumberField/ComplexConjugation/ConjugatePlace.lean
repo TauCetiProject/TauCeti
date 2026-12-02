@@ -66,8 +66,7 @@ theorem isConjugate_of_liesOver_five (v v' : HeightOneSpectrum (𝓞 K))
   have hc1 : (IsCMField.complexConj K).restrictScalars ℚ ≠ 1 := fun hc ↦
     IsCMField.complexConj_ne_one K (AlgEquiv.ext fun x ↦ DFunLike.congr_fun hc x)
   obtain ⟨τ, -, hτ⟩ := (Nat.card_eq_two_iff' (1 : Gal(K/ℚ))).mp hcard
-  rw [← hσ, hτ σ hσ1, ← hτ _ hc1]
-  rfl
+  rw [← hσ, hτ σ hσ1, ← hτ _ hc1, AlgEquiv.restrictScalars_smul_ideal]
 
 end GaussianRationals
 

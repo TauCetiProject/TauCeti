@@ -164,17 +164,6 @@ theorem isSelfConjugate_of_odd_finrank (h : Odd (Module.finrank ℚ K))
     (v : HeightOneSpectrum (𝓞 K)) : IsSelfConjugate v :=
   isConjugate_of_odd_finrank h v v
 
-omit [NumberField K] in
-/-- **Contraction to a CM subfield.** For CM fields `E → E'` inside `K`, an equation between
-contractions of ideals of `𝓞 K` that holds for the complex conjugation of `E'` holds for the
-complex conjugation of `E`. -/
-private theorem complexConj_smul_under_eq_of_isScalarTower {E E' : Type*} [Field E]
-    [NumberField E] [IsCMField E] [Field E'] [NumberField E'] [IsCMField E'] [Algebra E E']
-    [Algebra E K] [Algebra E' K] [IsScalarTower E E' K] {P P' : Ideal (𝓞 K)}
-    (h : IsCMField.complexConj E' • P.under (𝓞 E') = P'.under (𝓞 E')) :
-    IsCMField.complexConj E • P.under (𝓞 E) = P'.under (𝓞 E) := by
-  rw [← Ideal.under_under (B := 𝓞 E') P, ← IsCMField.under_complexConj_smul, h, Ideal.under_under]
-
 /-- **Conjugacy is tested on the largest CM subfield.** If the largest totally real or CM
 subfield `E_K` of `K` is CM, two finite places `v, v'` of `K` are conjugate exactly when the
 complex conjugation of `E_K` carries the place of `E_K` below `v` to the place below `v'`
@@ -188,7 +177,7 @@ theorem isConjugate_iff_complexConj_smul_eq [IsCMField (maximalRealOrCMSubfield 
   -- A CM subfield `E` lies in `E_K`; contract the equation from `𝓞 E_K` to `𝓞 E`.
   let := (Subfield.inclusion (le_maximalRealOrCMSubfield_iff.mpr (.inr ‹IsCMField E›))).toAlgebra
   have : IsScalarTower E (maximalRealOrCMSubfield K) K := .of_algebraMap_eq fun _ ↦ rfl
-  exact complexConj_smul_under_eq_of_isScalarTower h
+  exact IsCMField.complexConj_smul_under_eq_of_isScalarTower h
 
 /-- **Self-conjugacy through the largest CM subfield.** If `E_K` is CM, a finite place `v` of `K`
 is self-conjugate exactly when the complex conjugation of `E_K` fixes the place of `E_K` below
@@ -211,7 +200,7 @@ theorem infinite_setOf_isSelfConjugate :
   -- it is self-conjugate.
   by_cases hK : IsCMField (maximalRealOrCMSubfield K)
   swap
-  · simpa [IsSelfConjugate, isConjugate_of_not_isCMField hK] using Set.infinite_univ
+  · simpa [isSelfConjugate_of_not_isCMField hK] using Set.infinite_univ
   set E := maximalRealOrCMSubfield K
   -- The contractions to `E_K⁺` of the self-conjugate places contain the Chebotarev set of `c`.
   refine Set.Infinite.of_image (fun v : HeightOneSpectrum (𝓞 K) ↦
@@ -273,7 +262,7 @@ theorem IsConjugate.of_liesOver {F : Type*} [Field F] [NumberField F] [Algebra F
   -- Contract the equation for `E'` from `𝓞 E'` to `𝓞 E`, through `𝓞 K`.
   rw [Ideal.LiesOver.over (P := v.asIdeal) (p := w.asIdeal),
     Ideal.LiesOver.over (P := v'.asIdeal) (p := w'.asIdeal), Ideal.under_under, Ideal.under_under]
-  exact complexConj_smul_under_eq_of_isScalarTower (h E')
+  exact IsCMField.complexConj_smul_under_eq_of_isScalarTower (h E')
 
 /-- **Self-conjugacy descends to subfields.** For an extension of number fields `F → K`, the
 place of `F` below a self-conjugate place of `K` is self-conjugate. -/
