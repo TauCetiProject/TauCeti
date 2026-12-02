@@ -62,10 +62,30 @@ theorem sum_mul_conjAverage_eq {k G : Type*} [Semiring k] [Algebra ℚ≥0 k]
     have hx : (MulAut.conj g).toEquiv x = g * x * g⁻¹ := MulAut.conj_apply g x
     rw [hx, apply_conj a]
 
+/-- The squared norm of the pairing is bounded by the coefficient energy of the class function
+times the coefficient energy of the conjugacy average of the other function. -/
+theorem norm_sum_mul_sq_le_conjAverage {k G : Type*} [SeminormedRing k] [Algebra ℚ≥0 k]
+    [Group G] [Fintype G] (a : ClassFunction k G) (f : G → k) :
+    ‖∑ x, a.val x * f x‖ ^ 2 ≤
+      (∑ x, ‖a.val x‖ ^ 2) * ∑ x, ‖(conjAverage f).val x‖ ^ 2 := by
+  rw [← sum_mul_conjAverage_eq a f]
+  calc
+    _ ≤ (∑ x, ‖a.val x‖ * ‖(conjAverage f).val x‖) ^ 2 := by
+      gcongr
+      exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦ norm_mul_le _ _)
+    _ ≤ _ := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
 /-- Conjugacy averaging on a product restricts to conjugacy averaging on its first factor. -/
 @[simp] theorem conjAverage_prod_mk_one {k G H : Type*} [Semiring k] [Algebra ℚ≥0 k]
     [Group G] [Fintype G] [Group H] [Fintype H] (f : G × H → k) (x : G) :
     (conjAverage f).val (x, 1) = (conjAverage (fun g ↦ f (g, 1))).val x := by
+  simp only [conjAverage_apply, ← Finset.univ_product_univ, Finset.expect_product]
+  simp
+
+/-- Conjugacy averaging on a product restricts to conjugacy averaging on its second factor. -/
+@[simp] theorem conjAverage_prod_one_mk {k G H : Type*} [Semiring k] [Algebra ℚ≥0 k]
+    [Group G] [Fintype G] [Group H] [Fintype H] (f : G × H → k) (y : H) :
+    (conjAverage f).val (1, y) = (conjAverage (fun h ↦ f (1, h))).val y := by
   simp only [conjAverage_apply, ← Finset.univ_product_univ, Finset.expect_product]
   simp
 
@@ -75,19 +95,26 @@ theorem norm_sum_mul_prod_mk_one_sq_le {k G H : Type*} [SeminormedRing k] [Algeb
     [Group G] [Fintype G] [Group H] [Fintype H] (a : ClassFunction k G) (f : G × H → k) :
     ‖∑ x, a.val x * f (x, 1)‖ ^ 2 ≤
       (∑ x, ‖a.val x‖ ^ 2) * ∑ y, ‖(conjAverage f).val y‖ ^ 2 := by
-  classical
-  rw [← sum_mul_conjAverage_eq a (fun x ↦ f (x, 1))]
+  refine (norm_sum_mul_sq_le_conjAverage a (fun x ↦ f (x, 1))).trans ?_
   simp_rw [← conjAverage_prod_mk_one f]
-  calc
-    _ ≤ (∑ x, ‖a.val x‖ * ‖(conjAverage f).val (x, 1)‖) ^ 2 := by
-      gcongr
-      exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦ norm_mul_le _ _)
-    _ ≤ (∑ x, ‖a.val x‖ ^ 2) * ∑ x, ‖(conjAverage f).val (x, 1)‖ ^ 2 :=
-      Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-    _ ≤ _ := by
-      gcongr
-      have h : Function.Injective (fun x : G ↦ (x, (1 : H))) := fun _ _ h ↦ congrArg Prod.fst h
-      exact (Finset.sum_image (f := fun y ↦ ‖(conjAverage f).val y‖ ^ 2) h.injOn).symm.le.trans
-        (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _)
+  gcongr
+  rw [Fintype.sum_prod_type]
+  exact Finset.sum_le_sum fun x _ ↦
+    Finset.single_le_sum (f := fun y ↦ ‖(conjAverage f).val (x, y)‖ ^ 2)
+      (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ 1)
+
+/-- The squared norm of a sum pairing on the second factor is bounded by the coefficient energy
+there times the conjugacy-averaged energy on the entire group. No group-order factor is needed. -/
+theorem norm_sum_mul_prod_one_mk_sq_le {k G H : Type*} [SeminormedRing k] [Algebra ℚ≥0 k]
+    [Group G] [Fintype G] [Group H] [Fintype H] (a : ClassFunction k H) (f : G × H → k) :
+    ‖∑ y, a.val y * f (1, y)‖ ^ 2 ≤
+      (∑ y, ‖a.val y‖ ^ 2) * ∑ z, ‖(conjAverage f).val z‖ ^ 2 := by
+  refine (norm_sum_mul_sq_le_conjAverage a (fun y ↦ f (1, y))).trans ?_
+  simp_rw [← conjAverage_prod_one_mk f]
+  gcongr
+  rw [Fintype.sum_prod_type_right]
+  exact Finset.sum_le_sum fun y _ ↦
+    Finset.single_le_sum (f := fun x ↦ ‖(conjAverage f).val (x, y)‖ ^ 2)
+      (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ 1)
 
 end TauCeti.ClassFunction
