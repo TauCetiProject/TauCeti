@@ -63,10 +63,11 @@ private theorem contMDiffAt_crossRatio_of_forall {p : M → Fin 4 → OnePoint �
   simp_rw [fun x ↦ crossRatio_eq_fst_distinctQuadruplesHomeomorph_inv_smul
     (⟨p x, mem_distinctQuadruples.2 (hp x)⟩ : distinctQuadruples ℂ),
     fst_distinctQuadruplesHomeomorph]
-  have hg := contMDiffAt_pslHomeomorphDistinctTriples_symm (p := fun x ↦ p x ∘ Fin.castSucc)
-    (fun x ↦ mem_distinctTriples.2 ((hp x).comp (Fin.castSucc_injective 3)))
-    (fun i ↦ hpx (Fin.castSucc i))
-    ⟨zeroOneInftyTriple ℂ, mem_distinctTriples.2 (zeroOneInftyTriple ℂ).property⟩
+  have hg := contMDiffAt_pslHomeomorphDistinctTriples_symm
+    (p := fun x ↦ (firstTriple (⟨p x, mem_distinctQuadruples.2 (hp x)⟩ : distinctQuadruples ℂ) :
+      Fin 3 → OnePoint ℂ))
+    (fun x ↦ (firstTriple _).property) (fun i ↦ by simpa using hpx (Fin.castSucc i))
+    (zeroOneInftyDistinctTriple ℂ)
   have hinv : ContMDiff 𝓘(ℂ, Matrix.SpecialLinearGroup.Model (Fin 2) ℂ)
       𝓘(ℂ, Matrix.SpecialLinearGroup.Model (Fin 2) ℂ) n fun g : PSL(2, ℂ) ↦ g⁻¹ :=
     (contMDiff_inv _ ω).of_le le_top

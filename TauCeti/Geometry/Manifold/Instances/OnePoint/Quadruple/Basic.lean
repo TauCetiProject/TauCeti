@@ -41,6 +41,7 @@ thrice-punctured sphere `OnePoint ℂ ∖ {0, 1, ∞}` as a topological space, w
 * `OnePoint.distinctQuadruples`: the ordered quadruples of distinct points, as an open subset of
   `Fin 4 → OnePoint 𝕜`, with the action of `PSL(2, 𝕜)` moving each point.
 * `OnePoint.zeroOneInftyQuadruple z`: the quadruple `(0, 1, ∞, z)`.
+* `OnePoint.firstTriple x`: the first three points of a quadruple, as a triple of distinct points.
 * `OnePoint.distinctQuadruplesHomeomorph`: the homeomorphism from the quadruples onto
   `PSL(2, 𝕜) × (OnePoint 𝕜 ∖ {0, 1, ∞})` sending `x` to the Möbius transformation carrying
   `0`, `1`, `∞` to its first three points and to its cross ratio.
@@ -114,16 +115,21 @@ theorem continuous_zeroOneInftyQuadruple :
   simp only [comp_def, coe_zeroOneInftyQuadruple]
   fun_prop
 
-/-- The base triple `(0, 1, ∞)` of distinct points. -/
-private def zeroOneInfty : distinctTriples 𝕜 :=
-  ⟨zeroOneInftyTriple 𝕜, mem_distinctTriples.2 (zeroOneInftyTriple 𝕜).property⟩
-
-/-- The first three points of an ordered quadruple of distinct points. -/
-private def firstTriple (x : distinctQuadruples 𝕜) : distinctTriples 𝕜 :=
+/-- The first three points of an ordered quadruple of distinct points, as an ordered triple of
+distinct points. -/
+def firstTriple (x : distinctQuadruples 𝕜) : distinctTriples 𝕜 :=
   ⟨(x : Fin 4 → OnePoint 𝕜) ∘ Fin.castSucc,
     mem_distinctTriples.2 ((mem_distinctQuadruples.1 x.property).comp (Fin.castSucc_injective 3))⟩
 
-private theorem continuous_firstTriple : Continuous (firstTriple (𝕜 := 𝕜)) := by
+/-- The points of `OnePoint.firstTriple x` are the first three points of `x`. -/
+@[simp]
+theorem coe_firstTriple (x : distinctQuadruples 𝕜) :
+    (firstTriple x : Fin 3 → OnePoint 𝕜) = (x : Fin 4 → OnePoint 𝕜) ∘ Fin.castSucc :=
+  (rfl)
+
+/-- The first three points of an ordered quadruple of distinct points depend continuously on it. -/
+@[fun_prop]
+theorem continuous_firstTriple : Continuous (firstTriple (𝕜 := 𝕜)) := by
   have h : Continuous fun x : distinctQuadruples 𝕜 ↦ (x : Fin 4 → OnePoint 𝕜) ∘ Fin.castSucc :=
     continuous_pi fun _ ↦ (continuous_apply _).comp continuous_subtypeVal
   exact h.subtype_mk _
@@ -162,10 +168,11 @@ variable [IsAlgClosed 𝕜]
 
 /-- The Möbius transformation carrying `0`, `1`, `∞` to the first three points of `x`. -/
 private noncomputable def normalization (x : distinctQuadruples 𝕜) : PSL(2, 𝕜) :=
-  (pslHomeomorphDistinctTriples zeroOneInfty).symm (firstTriple x)
+  (pslHomeomorphDistinctTriples (zeroOneInftyDistinctTriple 𝕜)).symm (firstTriple x)
 
 private theorem continuous_normalization : Continuous (normalization (𝕜 := 𝕜)) :=
-  (pslHomeomorphDistinctTriples zeroOneInfty).symm.continuous.comp continuous_firstTriple
+  (pslHomeomorphDistinctTriples (zeroOneInftyDistinctTriple 𝕜)).symm.continuous.comp
+    continuous_firstTriple
 
 /-- The Möbius transformation `g` carries `0`, `1`, `∞` to the first three points of `x` exactly
 when it is `normalization x`. -/
@@ -175,10 +182,10 @@ private theorem normalization_eq_iff (x : distinctQuadruples 𝕜) (g : PSL(2, �
       g • (∞ : OnePoint 𝕜) = (x : Fin 4 → OnePoint 𝕜) 2 := by
   rw [normalization, pslHomeomorphDistinctTriples_symm_eq_iff]
   refine ⟨fun h ↦ ⟨?_, ?_, ?_⟩, fun ⟨h0, h1, h2⟩ i ↦ ?_⟩
-  · simpa [zeroOneInfty, firstTriple, coe_zeroOneInftyTriple] using h 0
-  · simpa [zeroOneInfty, firstTriple, coe_zeroOneInftyTriple] using h 1
-  · simpa [zeroOneInfty, firstTriple, coe_zeroOneInftyTriple] using h 2
-  · fin_cases i <;> simpa [zeroOneInfty, firstTriple, coe_zeroOneInftyTriple]
+  · simpa using h 0
+  · simpa using h 1
+  · simpa using h 2
+  · fin_cases i <;> simpa
 
 /-- The cross ratio of `x` is the image of its last point under the inverse of the Möbius
 transformation carrying `0`, `1`, `∞` to its first three points. -/
@@ -251,11 +258,29 @@ three points of `x` under the inverse of `OnePoint.pslHomeomorphDistinctTriples`
 `(0, 1, ∞)`. -/
 theorem fst_distinctQuadruplesHomeomorph (x : distinctQuadruples 𝕜) :
     (distinctQuadruplesHomeomorph x).1 =
-      (pslHomeomorphDistinctTriples
-          ⟨zeroOneInftyTriple 𝕜, mem_distinctTriples.2 (zeroOneInftyTriple 𝕜).property⟩).symm
-        ⟨(x : Fin 4 → OnePoint 𝕜) ∘ Fin.castSucc, mem_distinctTriples.2
-          ((mem_distinctQuadruples.1 x.property).comp (Fin.castSucc_injective 3))⟩ :=
+      (pslHomeomorphDistinctTriples (zeroOneInftyDistinctTriple 𝕜)).symm (firstTriple x) :=
   (rfl)
+
+/-- The first component of `OnePoint.distinctQuadruplesHomeomorph x` carries `0` to the first
+point of `x`. -/
+@[simp]
+theorem fst_distinctQuadruplesHomeomorph_smul_zero (x : distinctQuadruples 𝕜) :
+    (distinctQuadruplesHomeomorph x).1 • ((0 : 𝕜) : OnePoint 𝕜) = (x : Fin 4 → OnePoint 𝕜) 0 :=
+  ((fst_distinctQuadruplesHomeomorph_eq_iff x _).1 rfl).1
+
+/-- The first component of `OnePoint.distinctQuadruplesHomeomorph x` carries `1` to the second
+point of `x`. -/
+@[simp]
+theorem fst_distinctQuadruplesHomeomorph_smul_one (x : distinctQuadruples 𝕜) :
+    (distinctQuadruplesHomeomorph x).1 • ((1 : 𝕜) : OnePoint 𝕜) = (x : Fin 4 → OnePoint 𝕜) 1 :=
+  ((fst_distinctQuadruplesHomeomorph_eq_iff x _).1 rfl).2.1
+
+/-- The first component of `OnePoint.distinctQuadruplesHomeomorph x` carries `∞` to the third
+point of `x`. -/
+@[simp]
+theorem fst_distinctQuadruplesHomeomorph_smul_infty (x : distinctQuadruples 𝕜) :
+    (distinctQuadruplesHomeomorph x).1 • (∞ : OnePoint 𝕜) = (x : Fin 4 → OnePoint 𝕜) 2 :=
+  ((fst_distinctQuadruplesHomeomorph_eq_iff x _).1 rfl).2.2
 
 /-- **The cross ratio of a quadruple is the image of its last point under the inverse of the
 Möbius transformation carrying `0`, `1`, `∞` to its first three points**, the first component of
