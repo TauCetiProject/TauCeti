@@ -25,7 +25,8 @@ Taking `q = 2` or `p = 2` compares the two scales.
 
 ## Main results
 
-* `TauCeti.natCast_mul_inv_sub_inv_le_natCast`: comparing the two scales loses at most `n` orders.
+* `TauCeti.natCast_mul_inv_sub_inv_le_natCast`: for `1 ≤ p ≤ ∞`, the exponent terms
+  `n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` are at most `n`.
 * `TauCeti.exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le`: in one chart, the
   `H^{σ,p}` norm of the reading controls its `H^{τ,q}` norm.
 * `TauCeti.exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_toChartSobolevSpace`: the `L²` Sobolev
@@ -67,10 +68,10 @@ theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
     (by rwa [finrank_euclideanSpace_fin])).imp fun _ hC u ↦
       hC _ (support_cutoffPushforwardSchwartz_subset he ψ u)
 
-/-- **The order loss between the two scales is at most `n`.** For `1 ≤ p ≤ ∞`, the exponent terms
-`n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` of the comparisons below are at most `n`, so the `L²`
-Sobolev norm and the `H^{σ,p}` norms of the chart readings control each other at a loss of `n`
-orders. -/
+/-- **The exponent terms are at most `n`.** For `1 ≤ p ≤ ∞`, the exponent terms
+`n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` are at most `n`. The comparisons below, which need
+`1 < p < ∞`, use this to compare the `L²` Sobolev norm and the `H^{σ,p}` norms of the chart
+readings at a loss of at most `n` orders. -/
 theorem natCast_mul_inv_sub_inv_le_natCast (n : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
       (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
