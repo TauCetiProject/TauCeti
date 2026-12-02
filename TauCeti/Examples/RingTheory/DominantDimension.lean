@@ -37,7 +37,7 @@ for four rings.
 
 * M. Auslander, I. Reiten, S. O. Smalø, *Representation Theory of Artin Algebras*, Cambridge
   University Press (1995), §VI.5.
-* C. Xi, *On the finitistic dimension conjecture III*, J. Algebra 319 (2008), §1, for the
+* C. Xi, *Frobenius bimodules and flat-dominant dimensions*, arXiv:1903.07921v1, §1, for the
   comparison with the flat version.
 -/
 
@@ -66,43 +66,22 @@ example : dominantDimension ℤ = 0 :=
 
 namespace UpperTriangularTwo
 
-variable (k : Type u) [Field k]
+local notation "T₂" k => Matrix.blockTriangularSubalgebra k k (id : Fin 2 → Fin 2)
 
-local notation "T₂" => Matrix.blockTriangularSubalgebra k k (id : Fin 2 → Fin 2)
+local notation "P" k => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂ k))
 
-local notation "P" => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂))
+section CommRing
 
-/-- The upper off-diagonal matrix unit of `T₂(k)`. -/
-private def upperUnit : T₂ :=
-  ⟨Matrix.single 0 1 1, Matrix.blockTriangular_single (by decide : (0 : Fin 2) ≤ 1) _⟩
-
-/-- The entries of a product in `T₂(k)`. -/
-private theorem mul_apply (a b : T₂) (i j : Fin 2) :
-    (a * b : Matrix (Fin 2) (Fin 2) k) i j = a.val i 0 * b.val 0 j + a.val i 1 * b.val 1 j := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two]
-
-/-- The lower left entry of an element of `T₂(k)` vanishes. -/
-private theorem apply_one_zero (a : T₂) : a.val 1 0 = 0 :=
-  a.property (by decide : (0 : Fin 2) < 1)
-
-/-- An element of `T₂(k)` is determined by its three upper entries. -/
-private theorem ext_of_entries {a b : T₂} (h₀₀ : a.val 0 0 = b.val 0 0)
-    (h₀₁ : a.val 0 1 = b.val 0 1) (h₁₁ : a.val 1 1 = b.val 1 1) : a = b := by
-  refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-  fin_cases i <;> fin_cases j
-  · exact h₀₀
-  · exact h₀₁
-  · exact (apply_one_zero k a).trans (apply_one_zero k b).symm
-  · exact h₁₁
+variable (k : Type u) [CommRing k]
 
 /-- In a projective module over `T₂(k)`, an element fixed by the second diagonal idempotent and
 killed by the upper matrix unit is zero. In `T₂(k)` itself such an element has zero first row
 and zero second row. -/
-private theorem eq_zero_of_projective {Q : Type u} [AddCommGroup Q] [Module T₂ Q]
-    [Module.Projective T₂ Q] {w : Q} (h₁ : diagonalUnit k 1 • w = w)
+private theorem eq_zero_of_projective {Q : Type u} [AddCommGroup Q] [Module (T₂ k) Q]
+    [Module.Projective (T₂ k) Q] {w : Q} (h₁ : diagonalUnit k 1 • w = w)
     (h₀₁ : upperUnit k • w = 0) : w = 0 := by
-  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective T₂ Q›
-  refine Function.LeftInverse.injective (g := Finsupp.linearCombination T₂ id)
+  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective (T₂ k) Q›
+  refine Function.LeftInverse.injective (g := Finsupp.linearCombination (T₂ k) id)
     (LinearMap.congr_fun hs) (?_ : s w = s 0)
   rw [map_zero]
   refine Finsupp.ext fun i ↦ ?_
@@ -110,75 +89,70 @@ private theorem eq_zero_of_projective {Q : Type u} [AddCommGroup Q] [Module T₂
     simpa [h₁] using (congrArg (· i) (s.map_smul (diagonalUnit k 1) w)).symm
   have e₀₁ : upperUnit k * s w i = 0 := by
     simpa [h₀₁] using (congrArg (· i) (s.map_smul (upperUnit k) w)).symm
-  refine ext_of_entries k ?_ ?_ ?_
-  · simpa [mul_apply, Matrix.single_apply] using (congrFun₂ (congrArg Subtype.val e₁) 0 0).symm
-  · simpa [mul_apply, Matrix.single_apply] using (congrFun₂ (congrArg Subtype.val e₁) 0 1).symm
-  · simpa [mul_apply, upperUnit, Matrix.single_apply] using
-      congrFun₂ (congrArg Subtype.val e₀₁) 0 1
+  refine ext_entry k ?_ ?_ ?_
+  · simpa [entry_mul, entry, Matrix.single_apply] using (congrArg (entry k · 0 0) e₁).symm
+  · simpa [entry_mul, entry, Matrix.single_apply] using (congrArg (entry k · 0 1) e₁).symm
+  · simpa [entry_mul, entry, Matrix.single_apply] using congrArg (entry k · 0 1) e₀₁
+
+/-- **`dom.dim T₂(k) < 2`**: `T₂(k)` has no injective copresentation `0 → T₂(k) → I⁰ → I¹` by
+projective-injective modules. This holds over every nontrivial commutative ring `k`. -/
+theorem not_two_le_dominantDimension [Nontrivial k] : ¬ 2 ≤ dominantDimension (T₂ k) := by
+  rw [two_le_dominantDimension_iff]
+  rintro ⟨I₀, I₁, f, g, w, hf, hex, ⟨-, -, hI₀⟩, ⟨-, hI₁, -⟩⟩
+  have : Module.Injective (T₂ k) I₀ := Module.injective_module_of_injective_object (T₂ k) I₀
+  have : Module.Projective (T₂ k) I₁ := (IsProjective.iff_projective I₁).2 hI₁
+  -- Write `e₀₀`, `e₁₁` for the diagonal idempotents and `e₀₁` for the upper matrix unit.
+  -- Injectivity of `I⁰` extends the restriction of `f` to the first column along its inclusion
+  -- `x ↦ x e₀₁` into the second column. The image `z` of `e₁₁` satisfies `e₁₁ z = z` and
+  -- `e₀₁ z = f e₀₀`.
+  let φ : (P k) 0 →ₗ[T₂ k] I₀ := f.hom ∘ₗ ((P k) 0).subtype
+  obtain ⟨h, hh⟩ := Module.Injective.out (R := T₂ k) (Q := I₀) (X := (P k) 0) (Y := (P k) 1)
+    (firstColumnInclusion k) (firstColumnInclusion_injective k) φ
+  let g₀ : (P k) 0 := ⟨diagonalUnit k 0, Ideal.subset_span rfl⟩
+  let g₁ : (P k) 1 := ⟨diagonalUnit k 1, Ideal.subset_span rfl⟩
+  have hg₁ : diagonalUnit k 1 • g₁ = g₁ := Subtype.ext (isIdempotentElem_diagonalUnit k 1).eq
+  have hincl : upperUnit k • g₁ = firstColumnInclusion k g₀ := by
+    refine Subtype.ext (ext_entry k ?_ ?_ ?_) <;> simp [g₀, g₁, entry_mul, entry]
+  have hz₁ : diagonalUnit k 1 • h g₁ = h g₁ := by rw [← map_smul, hg₁]
+  have hz₀₁ : upperUnit k • h g₁ = f.hom (diagonalUnit k 0) := by
+    rw [← map_smul, hincl, hh, LinearMap.comp_apply, Submodule.subtype_apply]
+  -- The image of `z` in the projective module `I¹` is fixed by `e₁₁` and killed by `e₀₁`, so it
+  -- is zero, and `z = f t` for some `t` with `e₀₁ t = e₀₀`.
+  have hw : g.hom (h g₁) = 0 := by
+    refine eq_zero_of_projective k (by rw [← map_smul, hz₁]) ?_
+    rw [← map_smul, hz₀₁, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, w, ModuleCat.hom_zero,
+      LinearMap.zero_apply]
+  obtain ⟨t, ht⟩ := (ShortComplex.moduleCat_exact_iff _).1 hex _ hw
+  have ht' : upperUnit k * t = diagonalUnit k 0 :=
+    (ModuleCat.mono_iff_injective f).1 hf <| by
+      rw [← smul_eq_mul, map_smul]
+      exact (congrArg _ ht).trans hz₀₁
+  -- The upper left entry of `e₀₁ t` is zero, while that of `e₀₀` is one.
+  simpa [entry_mul, entry, Matrix.single_apply, entry_lower] using congrArg (entry k · 0 0) ht'
+
+end CommRing
+
+variable (k : Type u) [Field k]
 
 /-- **`dom.dim T₂(k) ≥ 1`.** The second column of `T₂(k)` is a faithful projective-injective
 module, so `T₂(k)` embeds into a finite sum of copies of it. -/
-theorem one_le_dominantDimension : 1 ≤ dominantDimension T₂ := by
+theorem one_le_dominantDimension : 1 ≤ dominantDimension (T₂ k) := by
   have := (isInjectiveEnvelope_firstColumnInclusion k).moduleInjective
-  have : Module.Finite k (P 1) := Module.Finite.of_injective (((P 1).subtype).restrictScalars k)
-    Subtype.val_injective
-  have : FaithfulSMul T₂ (P 1) := by
-    refine ⟨fun {a b} h ↦ ?_⟩
-    have h₁ := congrArg (fun x : P 1 ↦ (x : T₂).val) (h ⟨_, Ideal.subset_span rfl⟩)
-    have h₀₁ := congrArg (fun x : P 1 ↦ (x : T₂).val)
-      (h ⟨_, Ideal.mul_mem_left _ (upperUnit k) (Ideal.subset_span rfl)⟩)
-    simp only [Submodule.coe_smul, smul_eq_mul] at h₁ h₀₁
-    refine ext_of_entries k ?_ ?_ ?_
-    · simpa [mul_apply, upperUnit, Matrix.single_apply] using congrFun₂ h₀₁ 0 1
-    · simpa [mul_apply, Matrix.single_apply] using congrFun₂ h₁ 0 1
-    · simpa [mul_apply, Matrix.single_apply] using congrFun₂ h₁ 1 1
-  exact one_le_dominantDimension_of_faithfulSMul k T₂ (P 1)
-
-/-- **`dom.dim T₂(k) < 2`.** `T₂(k)` has no injective copresentation `0 → T₂(k) → I⁰ → I¹` by
-projective-injective modules. Write `e₀₀` and `e₁₁` for the diagonal idempotents and `e₀₁` for
-the upper matrix unit. Injectivity of `I⁰` extends the first column along its envelope, the second
-column, so there is `z ∈ I⁰` with `e₁₁ z = z` and `e₀₁ z` the image of `e₀₀`. The image of `z` in
-the projective module `I¹` is then zero, so `z` is the image of some `t ∈ T₂(k)` with
-`e₀₁ t = e₀₀`; but the upper left entry of `e₀₁ t` is zero. -/
-theorem not_two_le_dominantDimension : ¬ 2 ≤ dominantDimension T₂ := by
-  rw [two_le_dominantDimension_iff]
-  rintro ⟨I₀, I₁, f, g, w, hf, hex, ⟨-, -, hI₀⟩, ⟨-, hI₁, -⟩⟩
-  have : Module.Injective T₂ I₀ := Module.injective_module_of_injective_object T₂ I₀
-  have : Module.Projective T₂ I₁ := (IsProjective.iff_projective I₁).2 hI₁
-  -- The restriction of `f` to the first column.
-  let φ : P 0 →ₗ[T₂] I₀ :=
-    { toFun x := f.hom x.val
-      map_add' x y := map_add f.hom x.val y.val
-      map_smul' a x := map_smul f.hom a x.val }
-  obtain ⟨h, hh⟩ := Module.Injective.out (R := T₂) (Q := I₀) (X := P 0) (Y := P 1)
-    (firstColumnInclusion k)
-    (isInjectiveEnvelope_firstColumnInclusion k).injective φ
-  let g₀ : P 0 := ⟨diagonalUnit k 0, Ideal.subset_span rfl⟩
-  let g₁ : P 1 := ⟨diagonalUnit k 1, Ideal.subset_span rfl⟩
-  have hg₁ : diagonalUnit k 1 • g₁ = g₁ := Subtype.ext (isIdempotentElem_diagonalUnit k 1).eq
-  have hincl : upperUnit k • g₁ = firstColumnInclusion k g₀ := by
-    refine Subtype.ext (ext_of_entries k ?_ ?_ ?_) <;>
-      simp [g₀, g₁, upperUnit]
-  have hz₁ : diagonalUnit k 1 • h g₁ = h g₁ := by rw [← map_smul, hg₁]
-  have hz₀₁ : upperUnit k • h g₁ = f.hom (diagonalUnit k 0) := by
-    rw [← map_smul, hincl, hh]
-    rfl
-  have hw : g.hom (h g₁) = 0 := by
-    refine eq_zero_of_projective k (by rw [← map_smul, hz₁]) ?_
-    rw [← map_smul, hz₀₁, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, w]
-    rfl
-  obtain ⟨t, ht⟩ := (ShortComplex.moduleCat_exact_iff _).1 hex _ hw
-  have ht' : upperUnit k * t = diagonalUnit k 0 :=
-    (ModuleCat.mono_iff_injective f).1 hf (by
-      change f.hom (upperUnit k • t) = _
-      rw [map_smul]
-      exact (congrArg _ ht).trans hz₀₁)
-  simpa [mul_apply, upperUnit, Matrix.single_apply, apply_one_zero] using
-    congrFun₂ (congrArg Subtype.val ht') 0 0
+  have : Module.Finite k ((P k) 1) := Module.Finite.of_injective
+    ((((P k) 1).subtype).restrictScalars k) Subtype.val_injective
+  have : FaithfulSMul (T₂ k) ((P k) 1) := by
+    refine ⟨fun {a b} h ↦ ext_entry k ?_ ?_ ?_⟩
+    · simpa [entry_mul, entry, Matrix.single_apply] using congrArg (entry k ·.val 0 1)
+        (h ⟨_, Ideal.mul_mem_left _ (upperUnit k) (Ideal.subset_span rfl)⟩)
+    · simpa [entry_mul, entry, Matrix.single_apply] using congrArg (entry k ·.val 0 1)
+        (h ⟨_, Ideal.subset_span rfl⟩)
+    · simpa [entry_mul, entry, Matrix.single_apply] using congrArg (entry k ·.val 1 1)
+        (h ⟨_, Ideal.subset_span rfl⟩)
+  exact one_le_dominantDimension_of_faithfulSMul k (T₂ k) ((P k) 1)
 
 /-- *dominantDimension_upperTriangular*: the upper triangular algebra `T₂(k)`, the path algebra
 of `• → •`, has dominant dimension `1`. -/
-example : dominantDimension T₂ = 1 := by
+example : dominantDimension (T₂ k) = 1 := by
   refine le_antisymm (not_lt.1 fun h ↦ not_two_le_dominantDimension k ?_)
     (one_le_dominantDimension k)
   simpa [one_add_one_eq_two] using Order.add_one_le_of_lt h
@@ -188,7 +162,7 @@ generator-cogenerator of `mod A` for any Artin algebra `A`, since such endomorph
 dominant dimension at least `2` (the forward Morita-Tachikawa direction). -/
 example (R : Type*) [CommRing R] [IsArtinianRing R] (A : Type u) [Ring A] [Algebra R A]
     [Module.Finite R A] (M : FGModuleCat.{u} A) (hM : IsGeneratorCogenerator M) :
-    IsEmpty (Module.End A M.obj ≃+* T₂) :=
+    IsEmpty (Module.End A M.obj ≃+* (T₂ k)) :=
   ⟨fun e ↦ not_two_le_dominantDimension k
     (e.dominantDimension_eq ▸ two_le_dominantDimension_end R M hM)⟩
 
