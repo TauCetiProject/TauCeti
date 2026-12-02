@@ -169,9 +169,7 @@ theorem regularizedHGFun_of_zero_mem {a b : Multiset ℂ} (h : (0 : ℂ) ∈ a) 
   · intro n hn
     simp [regularizedHGFunCoeff_eq_zero_left a b n 0 (by simpa using h) (Nat.pos_of_ne_zero hn)]
 
-/-- The coefficients of `Complex.regularizedHGFunSeries` with two upper and one lower parameter
-are those of the regularized Gauss series. -/
-theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
+private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
 
