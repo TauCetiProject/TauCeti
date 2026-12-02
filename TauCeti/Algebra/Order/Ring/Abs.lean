@@ -17,7 +17,8 @@ and `e` commute), their product is within `e (2q + e)` of `q²`: the quantitativ
 continuity of multiplication used when a measure is compared with its own square. When
 `|b| ≤ 1` and `|c| ≤ 1`, the products `a c` and `b d` differ by at most `|a - b| + |c - d|`. When
 `|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at most `|b - c|`. Finally, `|a| ≤ a b`
-with `0 ≤ b` forces `0 ≤ a`. Two integers whose casts into a strictly ordered ring are closer than
+with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y` gives `|y| = u y`, as
+for the signs `u = (-1) ^ k`. Two integers whose casts into a strictly ordered ring are closer than
 `1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
@@ -34,6 +35,11 @@ variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 theorem nonneg_of_abs_le_mul {a b : R} (h : |a| ≤ a * b) (hb : 0 ≤ b) : 0 ≤ a := by
   by_contra! ha
   exact (abs_pos.2 ha.ne).not_ge (h.trans (mul_nonpos_of_nonpos_of_nonneg ha.le hb))
+
+/-- A factor `u` of absolute value `1` with `0 ≤ u * y` gives `|y| = u * y`; for instance
+`u = (-1) ^ k` is the sign of `y`. -/
+theorem abs_eq_mul_of_abs_eq_one {u y : R} (hu : |u| = 1) (h : 0 ≤ u * y) : |y| = u * y := by
+  rw [← abs_of_nonneg h, abs_mul, hu, one_mul]
 
 /-- `|x y - q²| ≤ e (2q + e)` when `x` and `y` are each within `e` of `q ≥ 0` and `q e ≤ e q`
 (for instance when `q` and `e` commute); neither `x` nor `y` need be nonnegative. -/

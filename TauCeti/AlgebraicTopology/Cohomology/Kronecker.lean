@@ -52,8 +52,10 @@ the case where its `Ext¹`-term vanishes.
 * `TopPair.singularKronecker`: the Kronecker map `Hⁿ(X, A; R, M) →ₗ[k] (Hₙ(X, A; R) ⟶ M)` of
   relative singular cohomology, the Kronecker map of the relative singular chain complex, with
   `TopPair.singularKronecker_homologyπ` and `TopPair.singularKronecker_naturality`;
-  `TopPair.singularKronecker_singularCohomologyπ` compares it with the absolute Kronecker map, and
-  `TopPair.singularKronecker_bijective` is its bijectivity for an injective coefficient object.
+  `TopPair.singularKronecker_singularCohomologyπ` (element-wise
+  `TopPair.singularKronecker_singularCohomologyπ_apply`) compares it with the absolute Kronecker
+  map, and `TopPair.singularKronecker_bijective` is its bijectivity for an injective coefficient
+  object.
 
 ## References
 
@@ -294,5 +296,17 @@ lemma singularKronecker_singularCohomologyπ (P : TopPair.{w}) (k : Type*) [Ring
     P.fst.singularKronecker k n (P.singularCohomologyπ R k M n α) =
       P.singularHomologyπ R n ≫ P.singularKronecker k n α :=
   TauCeti.ChainComplex.kronecker_naturality (P.singularChainComplexπ R) n α
+
+/-- Element-wise form of `TopPair.singularKronecker_singularCohomologyπ`, in a concrete category:
+evaluating the image in `Hⁿ(X; R, M)` of a relative class `α ∈ Hⁿ(X, A; R, M)` on `x ∈ Hₙ(X; R)` is
+evaluating `α` on the image of `x` in `Hₙ(X, A; R)`. -/
+lemma singularKronecker_singularCohomologyπ_apply {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] (P : TopPair.{w})
+    (k : Type*) [Ring k] [Linear k C] (n : ℕ) (α : P.singularCohomology R k M n)
+    (x : ToType (((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj P.fst)) :
+    P.fst.singularKronecker k n (P.singularCohomologyπ R k M n α) x =
+      P.singularKronecker k n α (P.singularHomologyπ R n x) :=
+  (ConcreteCategory.congr_hom (singularKronecker_singularCohomologyπ P k n α) x).trans
+    (ConcreteCategory.comp_apply _ _ _)
 
 end TopPair

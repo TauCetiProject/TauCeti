@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
 
@@ -14,7 +15,8 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 # Period pairs and removable singularities along a period lattice
 
 Every full lattice in `ℂ` is the lattice of a period pair
-(`Submodule.exists_periodPair_lattice_eq_of_isZLattice`).
+(`Submodule.exists_periodPair_lattice_eq_of_isZLattice`); as an additive subgroup it consists of
+the integer combinations of the two periods (`AddSubgroup.exists_periodPair_mem_iff_of_isZLattice`).
 
 Elementary analytic facts about functions that are only controlled off the lattice `L.lattice` of
 a period pair `L`:
@@ -71,6 +73,20 @@ theorem exists_periodPair_lattice_eq_of_isZLattice (Λ : Submodule ℤ ℂ) [Dis
     simp [b', Fin.exists_fin_two, eq_comm]
 
 end Submodule
+
+namespace AddSubgroup
+
+/-- Every full lattice `Λ ⊆ ℂ` consists of the integer combinations `m ω₁ + n ω₂` of the periods
+of some period pair (`Submodule.exists_periodPair_lattice_eq_of_isZLattice`). -/
+theorem exists_periodPair_mem_iff_of_isZLattice (Λ : AddSubgroup ℂ) [DiscreteTopology Λ]
+    [IsZLattice ℝ Λ.toIntSubmodule] :
+    ∃ L : PeriodPair, ∀ x, x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
+  obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
+  refine ⟨L, fun x ↦ ?_⟩
+  rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
+    AddSubgroup.toIntSubmodule_toAddSubgroup]
+
+end AddSubgroup
 
 namespace PeriodPair
 

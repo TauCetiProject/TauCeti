@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 
 /-!
 # Precomposition with a rescaling of a normed space
@@ -31,3 +32,13 @@ theorem ContMDiffOn.comp_add_smul {n : WithTop ℕ∞} {u : V → M} {U : Set V}
     ContMDiffOn 𝓘(ℝ, V) I n (fun w ↦ u (c + ε • w)) ((fun w ↦ c + ε • w) ⁻¹' U) :=
   hu.comp (contDiff_const.add (contDiff_id.const_smul ε)).contMDiff.contMDiffOn
     (mapsTo_preimage _ _)
+
+/-- Scaling the argument by a constant pulls smoothness on the scaled interval back to the
+original unordered interval. -/
+theorem ContMDiffOn.comp_const_mul_uIcc {n : WithTop ℕ∞} {u : ℝ → M} {a b c : ℝ}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ) I n u (uIcc (c * a) (c * b))) :
+    ContMDiffOn 𝓘(ℝ, ℝ) I n (fun t ↦ u (c * t)) (uIcc a b) := by
+  simpa only [zero_add, smul_eq_mul] using (hu.comp_add_smul 0 c).mono
+    (t := uIcc a b) (by
+      simpa only [mapsTo_iff_subset_preimage, zero_add, smul_eq_mul, image_const_mul_uIcc]
+        using mapsTo_image (c * ·) (uIcc a b))

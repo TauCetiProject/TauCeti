@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.Complex.TaylorSeries
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
@@ -48,6 +50,13 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
   `γ*(1, z) = (1 − e^{−z}) / z` for `z ≠ 0`;
 * `Complex.hasDerivAt_tricomiIncompleteGamma` — `∂γ*(a, z)/∂z = −a γ*(a + 1, z)`, so that
   `γ*(a, ·)` is entire (`differentiable_tricomiIncompleteGamma`);
+* `Complex.iteratedDeriv_tricomiIncompleteGamma` — the `n`th derivative
+  `∂ⁿγ*(a, z)/∂zⁿ = (−1)ⁿ (a)ₙ γ*(a + n, z)`;
+* `Complex.hasSum_tricomiIncompleteGamma_add` — the addition theorem, the Taylor expansion
+  `γ*(a, z + h) = ∑ₖ (−1)ᵏ (a)ₖ γ*(a + k, z) hᵏ / k!`, for every `a`, `z` and `h`;
+* `Complex.hasSum_tricomiIncompleteGamma_mul` — the multiplication theorem for `γ*`,
+  `γ*(a, tz) = ∑ₖ (a)ₖ γ*(a + k, z) zᵏ (1 − t)ᵏ / k!`, for every `a`, `z` and `t` (DLMF 8.15.1 in
+  terms of `γ*`, with DLMF's `λ` written `t`);
 * `Complex.differentiable_tricomiIncompleteGamma_left` — `γ*(·, z)` is entire;
 * `Complex.tricomiIncompleteGamma_ode` — the differential equation
   `z w'' + (a + 1 + z) w' + a w = 0` (DLMF 8.2.14).
@@ -61,7 +70,8 @@ for every `a` with no case split.
 
 * *NIST Digital Library of Mathematical Functions*, [§8.2](https://dlmf.nist.gov/8.2),
   [§8.4](https://dlmf.nist.gov/8.4), [§8.5](https://dlmf.nist.gov/8.5),
-  [§8.7](https://dlmf.nist.gov/8.7) and [§8.8](https://dlmf.nist.gov/8.8).
+  [§8.7](https://dlmf.nist.gov/8.7), [§8.8](https://dlmf.nist.gov/8.8) and
+  [§8.15](https://dlmf.nist.gov/8.15).
 * F. G. Tricomi, *Sulla funzione gamma incompleta*, Ann. Mat. Pura Appl. (4) 31 (1950).
 -/
 
@@ -183,6 +193,52 @@ theorem deriv_tricomiIncompleteGamma (a : ℂ) :
 theorem differentiable_tricomiIncompleteGamma (a : ℂ) :
     Differentiable ℂ (tricomiIncompleteGamma a) :=
   fun z => (hasDerivAt_tricomiIncompleteGamma a z).differentiableAt
+
+/-- The `n`th derivative of Tricomi's function in its argument:
+`∂ⁿγ*(a, z)/∂zⁿ = (−1)ⁿ (a)ₙ γ*(a + n, z)`. -/
+@[simp]
+theorem iteratedDeriv_tricomiIncompleteGamma (n : ℕ) (a : ℂ) :
+    iteratedDeriv n (tricomiIncompleteGamma a) =
+      fun z => (-1) ^ n * (ascPochhammer ℂ n).eval a * tricomiIncompleteGamma (a + n) z := by
+  have hF (k : ℕ) (z : ℂ) : HasDerivAt
+      (fun w => (-1) ^ k * (ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) w)
+      ((-1) ^ (k + 1) * (ascPochhammer ℂ (k + 1)).eval a *
+        tricomiIncompleteGamma (a + (k + 1 : ℕ)) z) z := by
+    convert (hasDerivAt_tricomiIncompleteGamma (a + k) z).const_mul
+      ((-1) ^ k * (ascPochhammer ℂ k).eval a) using 1
+    rw [ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc]
+    ring
+  simpa using TauCeti.iteratedDeriv_eq_of_derivative_tower
+    (F := fun k w => (-1) ^ k * (ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) w)
+    hF n
+
+/-- **The addition theorem** for Tricomi's function, its Taylor expansion about `z`:
+`γ*(a, z + h) = ∑ₖ (−1)ᵏ (a)ₖ γ*(a + k, z) hᵏ / k!` for every `a`, `z` and `h`. -/
+theorem hasSum_tricomiIncompleteGamma_add (a z h : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ k * (ascPochhammer ℂ k).eval a *
+        tricomiIncompleteGamma (a + k) z * h ^ k / k !)
+      (tricomiIncompleteGamma a (z + h)) := by
+  have ht := hasSum_taylorSeries_of_entire (differentiable_tricomiIncompleteGamma a) z (z + h)
+  refine ht.congr_fun fun k => ?_
+  simp only [iteratedDeriv_tricomiIncompleteGamma, add_sub_cancel_left, smul_eq_mul]
+  ring
+
+/-- **The multiplication theorem** for Tricomi's function (DLMF 8.15.1 in terms of `γ*`):
+`γ*(a, tz) = ∑ₖ (a)ₖ γ*(a + k, z) zᵏ (1 − t)ᵏ / k!` for every `a`, `z` and `t`. -/
+theorem hasSum_tricomiIncompleteGamma_mul (a z t : ℂ) :
+    HasSum (fun k : ℕ => (ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) z *
+        z ^ k * (1 - t) ^ k / k !)
+      (tricomiIncompleteGamma a (t * z)) := by
+  -- The Taylor expansion about `z` with increment `(t - 1) z` evaluates `γ*(a, ·)` at `t z`.
+  have hzt : z + (t - 1) * z = t * z := by ring
+  have h := hasSum_tricomiIncompleteGamma_add a z ((t - 1) * z)
+  rw [hzt] at h
+  refine h.congr_fun fun k => ?_
+  -- The sign `(−1)ᵏ` of the addition theorem combines with `((t - 1) z)ᵏ` to `(z (1 − t))ᵏ`.
+  have hk : (-1 : ℂ) ^ k * ((t - 1) * z) ^ k = z ^ k * (1 - t) ^ k := by
+    rw [← mul_pow, ← mul_pow]
+    ring
+  linear_combination (-((ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) z / k !)) * hk
 
 /-- The differential equation of Tricomi's function (DLMF 8.2.14):
 `z w'' + (a + 1 + z) w' + a w = 0` for `w = γ*(a, ·)`. -/

@@ -63,13 +63,6 @@ private theorem delete_insert_balance (a : ℝ≥0) (I : State G) (v : V) (hi : 
 
 variable [DecidableRel G.Adj]
 
-omit [Fintype V] in
-/-- Either single-site outcome preserves the configuration away from the selected vertex. -/
-private theorem erase_eq_of_single_site_eq (I J : State G) (v : V)
-    (h : occupy G I v = J ∨ erase G I v = J) : erase G I v = erase G J v := by
-  rcases h with h | h <;>
-    simpa using congrArg (fun K => erase G K v) h
-
 /-- At one vertex, the two heat-bath outcomes satisfy detailed balance. -/
 private theorem single_site_balance (a : ℝ≥0) (I J : State G) (v : V) :
     G.hardCorePMF a I *
@@ -99,13 +92,13 @@ private theorem single_site_balance (a : ℝ≥0) (I J : State G) (v : V) :
     · exact (hIJ (by simpa only [erase_of_notMem G I hi, erase_of_notMem G J hj]
         using he)).elim
   · have hoIJ : occupy G I v ≠ J := fun h =>
-      he (erase_eq_of_single_site_eq G I J v (Or.inl h))
+      he (erase_eq_erase_of_occupy_eq_or_erase_eq G I J v (Or.inl h))
     have hdIJ : erase G I v ≠ J := fun h =>
-      he (erase_eq_of_single_site_eq G I J v (Or.inr h))
+      he (erase_eq_erase_of_occupy_eq_or_erase_eq G I J v (Or.inr h))
     have hoJI : occupy G J v ≠ I := fun h =>
-      he (erase_eq_of_single_site_eq G J I v (Or.inl h)).symm
+      he (erase_eq_erase_of_occupy_eq_or_erase_eq G J I v (Or.inl h)).symm
     have hdJI : erase G J v ≠ I := fun h =>
-      he (erase_eq_of_single_site_eq G J I v (Or.inr h)).symm
+      he (erase_eq_erase_of_occupy_eq_or_erase_eq G J I v (Or.inr h)).symm
     simp [hoIJ, hdIJ, hoJI, hdJI]
 
 variable [Nonempty V]

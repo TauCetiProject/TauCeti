@@ -64,6 +64,7 @@ is localization at `t`; the sections vanishing on the overlap thus form a finite
 All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 
 * `bijective_baseRingToGlobalSections`: the global functions on `ℙ¹_R` are the constants `R`.
+* `isIso_appTop_over`: the projection `ℙ¹_R ⟶ Spec R` induces an isomorphism on global sections.
 * `cohomologyZeroTrivialLinearEquiv`: `H⁰(ℙ¹_R, 𝒪) ≃ₗ[R] R`.
 * `subsingleton_cohomology_one_trivial`: `H¹(ℙ¹_R, 𝒪) = 0` over any ring.
 * `subsingleton_cohomology_succ_trivial`: `Hⁿ⁺¹(ℙ¹_R, 𝒪) = 0` over any ring.
@@ -326,6 +327,17 @@ theorem bijective_baseRingToGlobalSections :
       (basicOpen_coord_sup_eq_top R).ge _ _ ?_ ?_⟩
     · exact (hres 0 c).symm.trans ha₀
     · exact (hres 1 c).symm.trans ha₁
+
+/-- The pullback on global sections along `ℙ¹_R ⟶ Spec R` is an isomorphism, by the
+computation of global sections of the projective line. -/
+instance isIso_appTop_over : IsIso ((projectiveLine R ↘ Spec (.of R)).appTop) := by
+  let p := (projectiveLine R ↘ Spec (.of R))
+  have : IsIso ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (by
+      convert bijective_baseRingToGlobalSections R using 1
+      funext r
+      simp only [ConcreteCategory.comp_apply, baseRingToGlobalSections_apply, p])
+  exact IsIso.of_isIso_comp_left (Scheme.ΓSpecIso (.of R)).inv p.appTop
 
 /-- Over a Noetherian ring, the functions on a standard chart form a Noetherian ring. -/
 private theorem isNoetherianRing_basicOpen_coord [IsNoetherianRing R] (i : Fin 2) :
