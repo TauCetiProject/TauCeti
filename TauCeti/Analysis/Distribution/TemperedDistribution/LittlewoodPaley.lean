@@ -269,8 +269,8 @@ theorem fourierInv_inhomogeneousLittlewoodPaley_succ_apply (j : ℕ) (x : E) :
       ((2 : ℝ) ^ j) ^ Module.finrank ℝ E •
         𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ)) ((2 : ℝ) ^ j • x) := by
   simp_rw [φ.inhomogeneousLittlewoodPaley_succ_apply_eq_one_apply j]
-  rw [TauCeti.fourierInv_comp_smul (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ)), inv_inv,
-    inv_pow, abs_inv, inv_inv, abs_of_pos (by positivity)]
+  rw [TauCeti.fourierInv_comp_smul (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ))]
+  simp [abs_of_pos]
 
 open scoped NNReal in
 /-- **The `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.** There is `C`, depending only

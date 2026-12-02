@@ -119,8 +119,8 @@ private theorem exists_integrable_and_integral_norm_sub_rpow_mul_norm_fourierInv
     funext t
     have hca : c ^ a ≠ 0 := (Real.rpow_pos_of_pos hc a).ne'
     simp only [K, g]
-    rw [φ.fourierInv_inhomogeneousLittlewoodPaley_succ_apply, ← hcdef, norm_smul,
-      Real.norm_of_nonneg (pow_nonneg hc.le _), ← smul_sub, norm_smul, Real.norm_of_nonneg hc.le,
+    rw [φ.fourierInv_inhomogeneousLittlewoodPaley_succ_apply, ← hcdef]
+    simp only [norm_smul, ← smul_sub, Real.norm_of_nonneg hc.le, norm_pow,
       Real.mul_rpow hc.le (norm_nonneg _), Real.rpow_neg hc.le]
     field_simp
   obtain ⟨hg, hgM⟩ := hM₁ (c • x)
@@ -128,8 +128,10 @@ private theorem exists_integrable_and_integral_norm_sub_rpow_mul_norm_fourierInv
   have hpow : c ^ a = 2 ^ (a * j) := by
     rw [mul_comm, Real.rpow_mul zero_le_two, Real.rpow_natCast]
   refine ⟨heq ▸ (hg.comp_smul hc.ne').const_mul _, ?_⟩
-  rw [heq, integral_const_mul, Measure.integral_comp_smul, smul_eq_mul, abs_of_pos (by positivity),
-    ← mul_assoc, mul_assoc (c ^ a), mul_inv_cancel₀ (pow_ne_zero _ hc.ne'), mul_one, hpow]
+  rw [heq, integral_const_mul, Measure.integral_comp_smul]
+  simp only [smul_eq_mul, abs_inv, abs_pow, abs_of_pos hc]
+  field_simp
+  rw [hpow]
   calc (2 : ℝ) ^ (a * j) * ∫ y, g y ≤ 2 ^ (a * j) * max M₀ M₁ := by
         gcongr; exact hgM.trans (le_max_right _ _)
     _ ≤ 2 ^ (a * (j + 1 : ℕ)) * max M₀ M₁ := by
@@ -192,8 +194,8 @@ theorem exists_toDistr_eq_and_norm_le_of_norm_le_rpow (φ : ContDiffBump (0 : E)
         rwa [hx]
     calc (2 : ℝ) ^ (-a * j) * ‖w j‖ ≤ 2 ^ (-a * j) * (2 ^ (a * j) * (M * C)) := by gcongr
       _ = M * C := by
-        rw [← mul_assoc, ← Real.rpow_add two_pos, neg_mul, neg_add_cancel, Real.rpow_zero,
-          one_mul]
+        rw [← mul_assoc, ← Real.rpow_add two_pos]
+        simp
   exact exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq_of_forall_le w hw hwn
 
 end TauCeti.BesovSpace
