@@ -161,8 +161,8 @@ theorem tendsto_wrappedCauchyMeasure_nhds_zero_dirac (m : AddCircle (2 * π)) :
 /-- **The Fourier moments of the wrapped Cauchy law.** For every integer `n`,
 `E[e^{i n θ}] = e^{i n m} e^{-γ |n|}`. -/
 theorem integral_fourier_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) (n : ℤ) :
-    ∫ θ, fourier n θ ∂wrappedCauchyMeasure m γ =
-      fourier n m * (Real.exp (-((γ : ℝ) * |(n : ℝ)|)) : ℂ) := by
+    ∫ θ, AddCircle.fourier n θ ∂wrappedCauchyMeasure m γ =
+      AddCircle.fourier n m * (Real.exp (-((γ : ℝ) * |(n : ℝ)|)) : ℂ) := by
   rw [wrappedCauchyMeasure_def, integral_fourier_map_add_coe,
     mul_div_cancel_left₀ _ two_pi_pos.ne', charFun_cauchyMeasure]
   push_cast
@@ -171,8 +171,9 @@ theorem integral_fourier_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ
 /-- **The mean resultant length of the wrapped Cauchy law.** The first trigonometric moment
 `E[e^{i θ}] = e^{i m} e^{-γ}` has modulus `e^{-γ}`, so the circular variance is `1 - e^{-γ}`. -/
 theorem norm_integral_fourier_one_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) :
-    ‖∫ θ, fourier 1 θ ∂wrappedCauchyMeasure m γ‖ = Real.exp (-(γ : ℝ)) := by
-  rw [integral_fourier_wrappedCauchyMeasure, norm_mul, fourier_apply, Circle.norm_coe, one_mul,
+    ‖∫ θ, AddCircle.fourier 1 θ ∂wrappedCauchyMeasure m γ‖ = Real.exp (-(γ : ℝ)) := by
+  rw [integral_fourier_wrappedCauchyMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   simp
 

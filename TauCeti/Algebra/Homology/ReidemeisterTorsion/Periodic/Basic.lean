@@ -45,7 +45,8 @@ The normalization is that of the `ℤ`-graded torsion
 `d₁ = 0` has torsion the determinant of `d₀` (`HomologicalComplex.parityTorsion_of_d_one_zero`),
 and the zero complex has torsion `1` (`HomologicalComplex.parityTorsion_eq_one`). A complex
 that is not acyclic has torsion `0`, and the torsion of an acyclic complex is nonzero
-(`HomologicalComplex.parityTorsion_eq_zero_iff`).
+(`HomologicalComplex.parityTorsion_eq_zero_iff`). In particular the torsion is `0` when the even and
+odd bases have different sizes (`HomologicalComplex.parityTorsion_eq_zero_of_ne`).
 
 Replacing the bases `c i` by `c' i` multiplies the torsion by `[c'₀ / c₀] · [c'₁ / c₁]⁻¹`, where
 `[c'ᵢ / cᵢ]` is the determinant of `c' i` with respect to `c i`
@@ -102,6 +103,8 @@ torsion of a closed manifold.
   brackets for any boundary bases and lifts.
 * `HomologicalComplex.parityTorsion_eq_zero_iff`: the torsion vanishes exactly when the complex is
   not acyclic.
+* `HomologicalComplex.parityTorsion_eq_zero_of_ne`: the torsion vanishes when the even and odd
+  bases have different sizes.
 * `HomologicalComplex.parityTorsion_eq_mul_det`: the change of the torsion under a change of the
   bases.
 * `HomologicalComplex.parityTorsion_reindex`, `HomologicalComplex.parityTorsion_unitsSMul`: the
@@ -214,6 +217,15 @@ acyclic. -/
 @[simp]
 theorem parityTorsion_eq_zero_iff : C.parityTorsion c = 0 ↔ ¬C.Acyclic :=
   ⟨fun h₀ h ↦ parityTorsion_ne_zero h h₀, parityTorsion_of_not_acyclic C c⟩
+
+/-- A based two-periodic complex whose even and odd bases have different sizes is not acyclic,
+since the two terms of an acyclic complex have the same dimension
+(`HomologicalComplex.finrank_X_zero_eq_finrank_X_one_of_acyclic`), so its torsion is `0`. -/
+theorem parityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) : C.parityTorsion c = 0 :=
+  parityTorsion_of_not_acyclic C c fun hC ↦ h <| by
+    have := Module.Finite.of_basis (c 0)
+    simpa [Module.finrank_eq_card_basis (c 0), Module.finrank_eq_card_basis (c 1)] using
+      finrank_X_zero_eq_finrank_X_one_of_acyclic hC
 
 end Torsion
 

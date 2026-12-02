@@ -70,8 +70,8 @@ As with `TauCeti.detRowAlternating_stdSLRep`, this is deliberately not a `simp` 
 could never fire. -/
 theorem stdSLRep_exteriorPower_self_apply (g : Matrix.SpecialLinearGroup (Fin n) k) :
     (stdSLRep k n).exteriorPower n g = LinearMap.id := by
-  rw [Representation.exteriorPower_apply, stdSLRep_apply, ← Matrix.toLin'_apply',
-    (Pi.basisFun k (Fin n)).map_exteriorPower_top_eq_det_smul, LinearMap.det_toLin',
+  rw [Representation.exteriorPower_apply, stdSLRep_apply,
+    (Pi.basisFun k (Fin n)).map_exteriorPower_top_eq_det_smul, Matrix.det_mulVecLin,
     g.det_coe, one_smul]
 
 /-- **The volume element is invariant**: the top exterior power of the standard representation of

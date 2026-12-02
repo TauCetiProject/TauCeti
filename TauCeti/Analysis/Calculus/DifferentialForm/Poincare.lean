@@ -25,6 +25,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 
 /-!
 # The Poincaré lemma for differential forms on star-convex sets
@@ -200,10 +201,10 @@ theorem poincareHomotopy_apply_vecCons_sub_center [CompleteSpace F] (x₀ : E)
       (fun t : ℝ ↦ t ^ (n + 1) • (ω (lineMap x₀ x t)).curryLeft (x - x₀)) volume 0 1
   · rw [← ContinuousAlternatingMap.apply_apply (𝕜 := ℝ),
       ← ContinuousLinearMap.intervalIntegral_comp_comm _ hint]
-    simp only [ContinuousAlternatingMap.apply_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [ContinuousAlternatingMap.apply_apply, smul_apply,
       ← ContinuousAlternatingMap.curryLeft_apply_apply, ContinuousAlternatingMap.curryLeft_same,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, smul_zero, intervalIntegral.integral_zero]
-  · rw [intervalIntegral.integral_undef hint, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply, smul_zero, intervalIntegral.integral_zero]
+  · rw [intervalIntegral.integral_undef hint, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The Poincaré homotopy operator at `x` is bounded in norm by `B * ‖x - x₀‖ / (n + 1)` whenever
 the form is bounded by `B` along the segment `[x₀, x]`. -/

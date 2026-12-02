@@ -33,6 +33,11 @@ critical set into the coordinate plane of the weight-zero coordinates, on which 
 points of a Morse–Bott critical submanifold is in
 `TauCeti.Geometry.Manifold.Morse.Bott.Chart.Existence`.
 
+A constant function `c` has a Morse–Bott chart at every point, with all weights `0`
+(`TauCeti.MorseBottChart.const`): every point is critical, and the whole space is the critical
+submanifold. Its chart is the preferred chart translated to send the point to `0`, and the zero
+field is the linear field of this chart.
+
 Morse–Bott charts are the local models in which the negative gradient flow of a Morse–Bott
 function is normalized: the linear field `z ↦ (-wᵢ zᵢ)ᵢ` is the negative gradient of the normal
 form for the Euclidean metric of the coordinates, and its flow `z ↦ (e^{-wᵢ t} zᵢ)ᵢ` fixes the
@@ -52,6 +57,9 @@ that are linear in such charts are in `TauCeti.Geometry.Manifold.Morse.Bott.Pseu
 * `TauCeti.MorseBottChart.mvfderiv_apply`: the differential of `f` in a Morse–Bott chart.
 * `TauCeti.MorseBottChart.mfderiv_eq_zero_iff`: the critical points in a Morse–Bott chart are the
   points whose coordinates of nonzero weight vanish.
+* `TauCeti.MorseBottChart.const`: the Morse–Bott chart of a constant function at a point, with
+  all weights `0`, and `TauCeti.MorseBottChart.coord_mfderiv_const_zero`: the zero field is linear
+  in it.
 
 ## References
 
@@ -390,6 +398,75 @@ theorem apply_eq_of_mfderiv_eq_zero {y : M} (hy : y ∈ φ.toChart.source)
   by_cases hi : φ.weight i = 0
   · simp [hi]
   · simp [(φ.mfderiv_eq_zero_iff hy).1 hcrit i hi]
+
+/-! ### The charts of a constant function -/
+
+section Const
+
+variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M]
+
+variable (E) in
+/-- **The Morse–Bott chart of a constant function.** At every point `x`, the preferred chart
+translated to send `x` to `0` is a Morse–Bott chart for the constant function `c`, with all
+weights `0`: the whole manifold is its critical submanifold. -/
+noncomputable def const (c : ℝ) (x : M) : MorseBottChart E (fun _ : M ↦ c) x :=
+  let Φ := (Homeomorph.subRight (chartAt E x x)).toOpenPartialHomeomorph
+  { toChart := (chartAt E x).trans Φ
+    mem_maximalAtlas := trans_mem_maximalAtlas_of_contDiffAt (IsManifold.chart_mem_maximalAtlas x)
+      (fun _ _ ↦ (contDiff_id.sub contDiff_const).contDiffAt)
+      (fun _ _ ↦ (contDiff_id.add contDiff_const).contDiffAt)
+    mem_source := by simp [Φ]
+    apply_self := by simp [Φ]
+    coord := (Module.finBasis ℝ E).equivFun
+    weight _ := 0
+    weight_eq_neg_one_or_eq_zero_or_eq_one _ := .inr (.inl rfl)
+    eq_quadratic _ _ := by simp }
+
+variable (c : ℝ) (x : M)
+
+/-- The chart of a constant function at `x` is the preferred chart followed by the translation by
+`-chartAt E x x`. -/
+@[simp]
+theorem const_toChart :
+    (const E c x).toChart =
+      (chartAt E x).trans (Homeomorph.subRight (chartAt E x x)).toOpenPartialHomeomorph := by
+  rw [const]
+
+/-- The chart of a constant function at `x` sends `y` to `chartAt E x y - chartAt E x x`. -/
+theorem const_toChart_apply (y : M) :
+    (const E c x).toChart y = chartAt E x y - chartAt E x x := by
+  simp
+
+/-- The source of the chart of a constant function at `x` is that of the preferred chart. -/
+theorem const_source : (const E c x).toChart.source = (chartAt E x).source := by
+  simp
+
+/-- The coordinates of the chart of a constant function are those of the standard basis
+`Module.finBasis ℝ E`. -/
+@[simp]
+theorem const_coord : (const E c x).coord = (Module.finBasis ℝ E).equivFun := by
+  rw [const]
+
+/-- All the weights of the chart of a constant function are `0`. -/
+@[simp]
+theorem const_weight : (const E c x).weight = 0 := by
+  rw [const]
+  rfl
+
+/-- **The zero field is linear in the chart of a constant function**: it reads `z ↦ (-wᵢ zᵢ)ᵢ`,
+since all the weights vanish. -/
+theorem coord_mfderiv_const_zero {y : M} :
+    (const E c x).coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (const E c x).toChart y
+      ((0 : (z : M) → TangentSpace 𝓘(ℝ, E) z) y)) =
+      fun i ↦ -((const E c x).weight i * (const E c x).coord ((const E c x).toChart y) i) := by
+  -- The differential is a linear map from `TangentSpace 𝓘(ℝ, E) y`; read its value at `0` in `E`.
+  have h0 : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (const E c x).toChart y (0 : TangentSpace 𝓘(ℝ, E) y) =
+      (0 : E) :=
+    map_zero _
+  ext i
+  simp [h0]
+
+end Const
 
 end MorseBottChart
 

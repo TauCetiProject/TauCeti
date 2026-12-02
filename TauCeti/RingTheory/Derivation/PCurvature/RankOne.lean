@@ -206,12 +206,7 @@ private theorem add_mulLeft_apply_projector (D : Derivation R A A) {x : A} (hx :
     have hn' : IsUnit (n ! : A) := hn.natCast_factorial_of_le n.le_succ
     have hd : D ((-1) ^ (n + 1) * (Ring.inverse ((n + 1)! : A) * x ^ (n + 1))) =
         (-1) ^ (n + 1) * (Ring.inverse (n ! : A) * x ^ n) := by
-      -- `leibniz_ringInverse_factorial_mul_pow_succ` is stated over a commutative ring of
-      -- scalars, so apply it to `D` viewed as a `ℤ`-derivation.
-      have h := (D.restrictScalars ℤ).leibniz_ringInverse_factorial_mul_pow_succ
-        (by rwa [restrictScalars_apply]) hn
-      rw [restrictScalars_apply] at h
-      rw [leibniz, h]
+      rw [leibniz, D.leibniz_ringInverse_factorial_mul_pow_succ hx hn]
       simp [leibniz_pow]
     have hsucc (k : ℕ) : (N ^ (k + 1)) m = N ((N ^ k) m) := by
       rw [pow_succ', Module.End.mul_eq_comp, LinearMap.comp_apply]
