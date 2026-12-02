@@ -241,9 +241,9 @@ theorem basepointDivisor_one (a : α) :
     (basepointDivisor a : Set (Sym α 1)) = {Sym.oneEquiv a} := by
   ext s
   obtain ⟨b, rfl⟩ := Sym.oneEquiv.surjective s
-  rw [mem_basepointDivisor, Set.mem_singleton_iff, Sym.oneEquiv.apply_eq_iff_eq,
-    show Sym.oneEquiv b = ofFn fun _ : Fin 1 => b from (ofFn_eq_oneEquiv fun _ => b).symm, mem_ofFn,
-    exists_const, eq_comm]
+  rw [mem_basepointDivisor, Set.mem_singleton_iff, Sym.oneEquiv.apply_eq_iff_eq]
+  -- `simp` reads off the single point of `Sym.oneEquiv b`, leaving `a = b ↔ b = a`
+  simp [eq_comm]
 
 /-- The unordered `(n + 1)`-tuples obtained by adjoining the point `a` are exactly those that
 contain `a`. -/

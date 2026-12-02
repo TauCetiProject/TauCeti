@@ -349,6 +349,14 @@ theorem coe_oneDiffeomorph_symm (k : ℕ∞ω) :
     ⇑(oneDiffeomorph (α := α) k).symm = oneEquiv.symm :=
   (rfl)
 
+/-- The underlying homeomorphism of the biholomorphism `Sym.oneDiffeomorph` is
+`Sym.oneHomeomorph`. -/
+@[simp]
+theorem oneDiffeomorph_toHomeomorph (k : ℕ∞ω) :
+    letI := symChartedSpace (K := ℂ) (α := α) (n := 1)
+    (oneDiffeomorph (α := α) k).toHomeomorph = oneHomeomorph :=
+  Homeomorph.ext fun a => (oneHomeomorph_apply a).symm
+
 end One
 
 end Sym
