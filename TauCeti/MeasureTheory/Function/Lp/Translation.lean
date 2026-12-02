@@ -48,6 +48,8 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
   `MeasureTheory.Measure.translateLp_add`: translation is an action of the additive group.
 * `MeasureTheory.Measure.continuous_translateLp`: strong continuity of `translateLp` for `p < ∞`.
+* `TauCeti.integrable_smul_translateLp`: for `p < ∞`, the translates of an `Lᵖ` function weighted
+  by an integrable kernel form a Bochner-integrable `Lᵖ`-valued function.
 * `MeasureTheory.Measure.tendsto_translateLp_of_tendsto`: translates of convergent `Lᵖ` classes
   by vanishing translations converge to the same limit.
 * `MeasureTheory.Measure.enorm_translateLp_sub`: identifies the norm of an `Lᵖ` translation
@@ -468,6 +470,20 @@ theorem Integrable.tendsto_integral_norm_translate_sub
     Filter.Tendsto (fun a ↦ ∫ z : G, ‖k (z - c a) - k (z - b)‖ ∂μ) l (nhds 0) := by
   simpa only [Function.comp_def, sub_self, norm_zero, integral_zero] using
     (hk.continuous_integral_norm_translate_sub b).continuousAt.tendsto.comp hc
+
+/-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable kernel
+gives a Bochner-integrable `Lᵖ`-valued function of `y`. The kernel may take values in any normed
+field acting on `F`, for instance `ℝ` or `ℂ`. -/
+theorem _root_.TauCeti.integrable_smul_translateLp {G F 𝕜 : Type*} [AddGroup G]
+    [TopologicalSpace G] [ContinuousAdd G] [ContinuousNeg G] [R1Space G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] {μ : Measure G} [μ.IsAddRightInvariant]
+    [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) {k : G → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
+    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
+  hk.smul_of_top_left <| memLp_top_of_bound
+    ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
+    (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
 
 end MeasureTheory
 
