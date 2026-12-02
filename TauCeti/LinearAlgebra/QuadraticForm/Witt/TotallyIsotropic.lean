@@ -286,17 +286,17 @@ private theorem exists_ker_disjoint_of_isotropic_hyperbolicPlane_prod
   have hQ_eq (x : U) : phiPos x * phiNeg x + Q (f₂ x) = 0 := by
     have h0 := hfQ x
     rw [QuadraticMap.prod_apply, ← hyperbolicPlaneProdEquiv_fst_mul_snd] at h0
-    exact h0
+    simpa only [phiPos, phiNeg, f₁, f₂, LinearMap.comp_apply, LinearMap.fst_apply,
+      LinearMap.snd_apply, LinearEquiv.coe_toLinearMap] using h0
   have hcommon : LinearMap.ker phiPos ⊓ LinearMap.ker phiNeg ⊓ LinearMap.ker f₂ = ⊥ := by
-    rw [eq_bot_iff]
-    intro x ⟨⟨hxPos, hxNeg⟩, hx2⟩
-    have hf₁ : f₁ x = 0 :=
-      Prod.ext (LinearMap.mem_ker.mp hxPos) (LinearMap.mem_ker.mp hxNeg)
-    have hfst : (f x).1 = 0 :=
-      (hyperbolicPlaneProdEquiv K).injective (hf₁.trans (map_zero _).symm)
-    have hsnd : (f x).2 = 0 := LinearMap.mem_ker.mp hx2
-    rw [Submodule.mem_bot]
-    exact hf ((Prod.ext hfst hsnd).trans (map_zero f).symm)
+    have hprod₁ : phiPos.prod phiNeg = f₁ := by
+      simp only [phiPos, phiNeg, ← LinearMap.prod_comp, LinearMap.pair_fst_snd, LinearMap.id_comp]
+    have hker₁ : LinearMap.ker f₁ = LinearMap.ker ((LinearMap.fst K (Fin 2 → K) M).comp f) :=
+      LinearEquiv.ker_comp (hyperbolicPlaneProdEquiv K) ((LinearMap.fst K (Fin 2 → K) M).comp f)
+    have hprod₂ : ((LinearMap.fst K (Fin 2 → K) M).comp f).prod f₂ = f := by
+      simp only [f₂, ← LinearMap.prod_comp, LinearMap.pair_fst_snd, LinearMap.id_comp]
+    rw [← LinearMap.ker_prod phiPos phiNeg, hprod₁, hker₁, ← LinearMap.ker_prod, hprod₂]
+    exact LinearMap.ker_eq_bot_of_injective hf
   have hmul : ∀ x ∈ LinearMap.ker f₂, phiPos x * phiNeg x = 0 := by
     intro x hx
     have h0 := hQ_eq x
