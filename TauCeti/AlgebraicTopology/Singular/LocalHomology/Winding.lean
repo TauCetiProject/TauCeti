@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FreeLoop.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.RootsOfUnity.Complex
-import Mathlib.Topology.Homotopy.Affine
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.DirectionDegree
 import TauCeti.Analysis.Complex.Determinant
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.Polynomial.Basic
@@ -131,36 +131,6 @@ private def zpowMap (n : ℤ) : C(Circle, Circle) :=
 private theorem zpowMap_apply (n : ℤ) (ζ : Circle) : zpowMap n ζ = ζ ^ n :=
   (rfl)
 
-/-! ### Deformations with bounded zeros -/
-
-/-- Two plane maps joined by a homotopy whose zeros stay in a bounded set have the same local degree
-at `0`. -/
-private theorem localDegree_eq_of_homotopy_of_norm_le {f₀ f₁ : C(ℂ, ℂ)} (H : f₀.Homotopy f₁)
-    (R : ℝ) (hR : ∀ p : I × ℂ, H p = 0 → ‖p.2‖ ≤ R) :
-    o.localDegree o finrank_real_complex f₀ 0 = o.localDegree o finrank_real_complex f₁ 0 :=
-  o.localDegree_eq_of_homotopy_of_isCompact o _ finrank_real_complex H <|
-    (isCompact_univ.prod (isCompact_closedBall (0 : ℂ) R)).of_isClosed_subset
-      (isClosed_singleton.preimage H.continuous) fun p hp ↦
-        ⟨mem_univ _, mem_closedBall_zero_iff.2 (hR p hp)⟩
-
-/-- Two plane maps which outside the closed disc of radius `R` are nonzero and positive multiples of
-each other have the same local degree at `0`: the straight-line homotopy between them has no zero
-there. -/
-private theorem localDegree_eq_of_eq_smul {f₀ f₁ : C(ℂ, ℂ)} (R : ℝ)
-    (h : ∀ z, R < ‖z‖ → f₀ z ≠ 0 ∧ ∃ c : ℝ, 0 < c ∧ f₁ z = c • f₀ z) :
-    o.localDegree o finrank_real_complex f₀ 0 = o.localDegree o finrank_real_complex f₁ 0 := by
-  let H := ContinuousMap.Homotopy.affine f₀ f₁
-  refine o.localDegree_eq_of_homotopy_of_norm_le H R fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_
-  obtain ⟨h₀, c, hc, h₁⟩ := h z hz
-  have hpos : 0 < 1 - (s : ℝ) + s * c := by
-    rcases s.property.1.eq_or_lt with hs | hs
-    · simp [← hs]
-    · nlinarith [s.property.2, mul_pos hs hc]
-  have hsum : (1 - (s : ℝ) + s * c) • f₀ z = 0 := by
-    rw [← hsz, ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module, h₁, smul_smul,
-      ← add_smul]
-  exact h₀ ((smul_eq_zero.1 hsum).resolve_left hpos.ne')
-
 /-! ### The model maps `z ↦ zᵏ` and `z ↦ conj (zᵏ)` -/
 
 /-- At a `k`-th root of unity `x`, the derivative `k x^(k-1)` of `z ↦ zᵏ` has positive Jacobian
@@ -250,8 +220,9 @@ private theorem localDegree_eq_localDegree_cone {f : C(ℂ, ℂ)} {r : ℝ} (hr 
     push_cast
     ring
   -- Along `H` the zeros of `f` stay in the closed disc.
-  refine (o.localDegree_eq_of_homotopy_of_norm_le H r fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_).trans
-    (o.localDegree_eq_of_eq_smul r fun z hz ↦ ?_)
+  refine (o.localDegree_eq_of_homotopy_of_norm_le o finrank_real_complex finrank_real_complex H
+    (y := 0) r fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_).trans
+    (o.localDegree_eq_of_eq_smul o finrank_real_complex finrank_real_complex r fun z hz ↦ ?_)
   · -- `H (s, z) = f (μ(s, z) z)` by definition.
     have hsz' : f (μ (s, z) • z) = 0 := hsz
     refine hf _ ?_ hsz'
@@ -286,7 +257,8 @@ private theorem localDegree_cone_eq_of_joined {u v : C(Circle, Circle)} (h : Joi
         (continuous_eval.comp (Γ.continuous.prodMap continuous_id))
       map_zero_left z := by simp [cone]
       map_one_left z := by simp [cone] }
-  refine o.localDegree_eq_of_homotopy_of_norm_le H 0 fun ⟨s, z⟩ hsz ↦ ?_
+  refine o.localDegree_eq_of_homotopy_of_norm_le o finrank_real_complex finrank_real_complex H 0
+    fun ⟨s, z⟩ hsz ↦ ?_
   -- `H (s, z) = ‖z‖ Γ(s)(z / ‖z‖)` by definition.
   have hsz' : (‖z‖ : ℂ) * Γ s (dir z) = 0 := hsz
   simpa using hsz'
@@ -296,7 +268,8 @@ private theorem localDegree_cone_eq_of_joined {u v : C(Circle, Circle)} (h : Joi
 private theorem localDegree_cone_zpowMap (n : ℤ) :
     o.localDegree o finrank_real_complex (cone (zpowMap n)) 0 = n := by
   obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
-  · refine (o.localDegree_eq_of_eq_smul 0 fun z hz ↦ ?_).trans (localDegree_pow o k)
+  · refine (o.localDegree_eq_of_eq_smul o finrank_real_complex finrank_real_complex 0
+      fun z hz ↦ ?_).trans (localDegree_pow o k)
     have hz0 : z ≠ 0 := norm_pos_iff.1 hz
     refine ⟨by simp [cone, zpowMap_apply, hz0], ‖z‖ ^ k / ‖z‖, by positivity, ?_⟩
     simp only [cone, zpowMap_apply, ContinuousMap.coe_mk, zpow_natCast, Circle.coe_pow,
@@ -306,7 +279,8 @@ private theorem localDegree_cone_zpowMap (n : ℤ) :
     rw [mul_pow]
     push_cast
     field_simp
-  · refine (o.localDegree_eq_of_eq_smul 0 fun z hz ↦ ?_).trans (localDegree_conj_pow o k)
+  · refine (o.localDegree_eq_of_eq_smul o finrank_real_complex finrank_real_complex 0
+      fun z hz ↦ ?_).trans (localDegree_conj_pow o k)
     have hz0 : z ≠ 0 := norm_pos_iff.1 hz
     refine ⟨by simp [cone, zpowMap_apply, hz0], ‖z‖ ^ k / ‖z‖, by positivity, ?_⟩
     simp only [cone, zpowMap_apply, ContinuousMap.coe_mk, zpow_neg, zpow_natCast,
