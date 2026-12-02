@@ -73,7 +73,7 @@ lemma isFiniteMeasure (h : HasSubgammaMGF X v c μ) : IsFiniteMeasure μ := by
 /-- A measure carrying a sub-gamma variable has total mass at most `1`: this is the bound on the
 moment generating function at `t = 0`. -/
 lemma measureReal_univ_le_one (h : HasSubgammaMGF X v c μ) : μ.real Set.univ ≤ 1 := by
-  simpa [mgf] using h.mgf_le le_rfl (by simp)
+  simpa [mgf_zero'] using h.mgf_le le_rfl (by simp)
 
 /-- A sub-gamma variable is almost everywhere measurable, since `exp (t X)` is integrable for
 some `t > 0`. -/
@@ -150,6 +150,21 @@ theorem measureReal_ge_le (h : HasSubgammaMGF X v c μ) {ε : ℝ} (hε : 0 ≤ 
       ring
     simpa only [show 2 * ((v : ℝ) + c * ε) - (v + 2 * c * ε) = v by ring] using key _ _ hD hD2
 
+/-- The step size `u / (w + c u)` used to optimise Chernoff-type bounds satisfies
+`c (u / (w + c u)) = 1 - w / (w + c u)`. -/
+private lemma mul_div_add_mul_eq_one_sub (c : ℝ≥0) {w u : ℝ} (hw : 0 < w) (hu : 0 ≤ u) :
+    c * (u / (w + c * u)) = 1 - w / (w + c * u) := by
+  have : 0 < w + c * u := by positivity
+  field_simp
+  ring
+
+/-- The step size `u / (w + c u)` is admissible: `c (u / (w + c u)) < 1`. -/
+private lemma mul_div_add_mul_lt_one (c : ℝ≥0) {w u : ℝ} (hw : 0 < w) (hu : 0 ≤ u) :
+    c * (u / (w + c * u)) < 1 := by
+  have hD : 0 < w + c * u := by positivity
+  rw [mul_div_add_mul_eq_one_sub c hw hu]
+  linarith [div_pos hw hD]
+
 /-- The non-strict form of the first tail bound when the variance factor is positive:
 `P(X ≥ √(2 v t) + c t) ≤ e^{-t}`. -/
 private lemma measureReal_ge_sqrt_add_le_of_pos (h : HasSubgammaMGF X v c μ) (hv : 0 < v)
@@ -161,18 +176,12 @@ private lemma measureReal_ge_sqrt_add_le_of_pos (h : HasSubgammaMGF X v c μ) (h
   have hu0 : 0 ≤ u := sqrt_nonneg _
   have hu : u ^ 2 = 2 * v * t := sq_sqrt (by positivity)
   have hv' : (0 : ℝ) < v := hv
-  have hD : 0 < (v : ℝ) + c * u := by positivity
   have hs : 0 ≤ u / (v + c * u) := by positivity
-  have hcs : c * (u / (v + c * u)) = 1 - v / (v + c * u) := by
-    field_simp
-    ring
-  refine (h.measureReal_ge_le_exp_add _ hs ?_).trans_eq ?_
-  · rw [hcs]
-    linarith [div_pos hv' hD]
-  · rw [hcs, sub_sub_cancel]
-    congr 1
-    field_simp
-    linear_combination -hu
+  refine (h.measureReal_ge_le_exp_add _ hs (mul_div_add_mul_lt_one c hv' hu0)).trans_eq ?_
+  rw [mul_div_add_mul_eq_one_sub c hv' hu0, sub_sub_cancel]
+  congr 1
+  field_simp
+  linear_combination -hu
 
 /-- **Sub-gamma tail bound**, quantile form: `P(X > √(2 v t) + c t) ≤ e^{-t}`. The bound is
 trivial for `t ≤ 0`. The exceedance is strict: for `v = c = 0` and `X = 0` the event `{X ≥ 0}`
@@ -318,16 +327,9 @@ private lemma integral_sup'_le_of_pos [IsProbabilityMeasure μ] {ι : Type*} {s 
   set u := √(2 * w * L)
   have hu0 : 0 < u := sqrt_pos.2 (by positivity)
   have hu : u ^ 2 = 2 * w * L := sq_sqrt (by positivity)
-  have hD : 0 < w + c * u := by positivity
   have hl : 0 < u / (w + c * u) := by positivity
-  have hcl : c * (u / (w + c * u)) = 1 - w / (w + c * u) := by
-    field_simp
-    ring
-  have hcl' : c * (u / (w + c * u)) < 1 := by
-    rw [hcl]
-    linarith [div_pos hw hD]
-  refine (integral_sup'_le_div hs h hl hcl').trans ?_
-  rw [hcl, sub_sub_cancel]
+  refine (integral_sup'_le_div hs h hl (mul_div_add_mul_lt_one c hw hu0.le)).trans ?_
+  rw [mul_div_add_mul_eq_one_sub c hw hu0.le, sub_sub_cancel]
   calc (log #s + v * (u / (w + c * u)) ^ 2 / (2 * (w / (w + c * u)))) / (u / (w + c * u))
       ≤ (L + w * (u / (w + c * u)) ^ 2 / (2 * (w / (w + c * u)))) / (u / (w + c * u)) := by
         gcongr
