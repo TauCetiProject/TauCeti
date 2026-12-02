@@ -28,7 +28,12 @@ homomorphism-valued map is continuous as soon as its values at the generators ar
 (`TauCeti.PointwiseTopology.continuous_iff_of_closure_eq_top`). For a free group the evaluation at
 a basis is a homeomorphism (`FreeGroupBasis.liftHomeomorph`). Both results come from the
 behaviour of precomposition: precomposition with a surjective homomorphism is an embedding, closed
-when the target is Hausdorff (`MonoidHom.isClosedEmbedding_precomp_of_surjective`).
+when the target is T1 (`MonoidHom.isClosedEmbedding_precomp_of_surjective`). These precomposition
+lemmas, and the layout of the induced topology with its `T2Space` and `CompactSpace` instances,
+adapt `CommRingCat.HomTopology.isEmbedding_precomp_of_surjective` and
+`CommRingCat.HomTopology.isClosedEmbedding_precomp_of_surjective` in
+`Mathlib/Algebra/Category/Ring/Topology.lean` (Andrew Yang and Christian Merten) from ring
+homomorphisms to monoid homomorphisms.
 
 The conjugation action of `H` on `M →* H` is jointly continuous
 (`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and automorphisms of `M` act by
@@ -133,12 +138,14 @@ variable {M M' N P : Type*} [MulOneClass M] [MulOneClass M'] [MulOneClass N] [Mu
   [TopologicalSpace N] [TopologicalSpace P]
 
 /-- Postcomposition with a continuous homomorphism is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_postcomp (β : N →* P) (hβ : Continuous β) :
     Continuous fun ρ : M →* N ↦ β.comp ρ :=
   TauCeti.PointwiseTopology.continuous_iff.2 fun x ↦
     hβ.comp (TauCeti.PointwiseTopology.continuous_eval x)
 
 /-- Precomposition with a homomorphism is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_precomp (α : M' →* M) : Continuous fun ρ : M →* N ↦ ρ.comp α :=
   TauCeti.PointwiseTopology.continuous_iff.2 fun x ↦ TauCeti.PointwiseTopology.continuous_eval (α x)
 
@@ -153,11 +160,11 @@ theorem isEmbedding_precomp_of_surjective {α : M' →* M} (hα : Function.Surje
   ext ρ x
   simp [Function.surjInv_eq hα x]
 
-/-- For groups `Γ`, `Γ'` and a Hausdorff target monoid, precomposition with a surjective
+/-- For groups `Γ`, `Γ'` and a T1 target monoid, precomposition with a surjective
 homomorphism `α : Γ' →* Γ` is a closed embedding: its image consists of the homomorphisms that are
 trivial on the kernel of `α`. -/
 theorem isClosedEmbedding_precomp_of_surjective {Γ Γ' N : Type*} [Group Γ] [Group Γ'] [Monoid N]
-    [TopologicalSpace N] [T2Space N] {α : Γ' →* Γ} (hα : Function.Surjective α) :
+    [TopologicalSpace N] [T1Space N] {α : Γ' →* Γ} (hα : Function.Surjective α) :
     IsClosedEmbedding fun ρ : Γ →* N ↦ ρ.comp α := by
   refine ⟨isEmbedding_precomp_of_surjective hα, ?_⟩
   have hrange : Set.range (fun ρ : Γ →* N ↦ ρ.comp α) = ⋂ w ∈ α.ker, {ρ' | ρ' w = 1} := by
@@ -171,13 +178,13 @@ theorem isClosedEmbedding_precomp_of_surjective {Γ Γ' N : Type*} [Group Γ] [G
       exact ⟨(Units.coeHom N).comp ψ, ext fun w ↦ by simp [ψ]⟩
   rw [hrange]
   exact isClosed_biInter fun w _ ↦
-    isClosed_eq (TauCeti.PointwiseTopology.continuous_eval w) continuous_const
+    isClosed_singleton.preimage (TauCeti.PointwiseTopology.continuous_eval w)
 
 end MonoidHom
 
 namespace MulEquiv
 
-variable {M M' N : Type*} [Monoid M] [Monoid M'] [Monoid N] [TopologicalSpace N]
+variable {M M' N : Type*} [MulOneClass M] [MulOneClass M'] [Monoid N] [TopologicalSpace N]
 
 /-- Precomposition with the inverse of an isomorphism `e : M ≃* M'` is a homeomorphism
 `(M →* N) ≃ₜ (M' →* N)` for the topologies of pointwise convergence. -/
