@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import Mathlib.Algebra.Ring.Hom.InjSurj
 
 /-!
 # The Killing property under base change

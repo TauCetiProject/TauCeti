@@ -92,7 +92,7 @@ theorem map_deformationTargetRescale_prod :
   have hsnd : ((deformationTargetRescale o).symm p).2 = √2 • p.2 :=
     Subtype.ext (coe_deformationTargetRescale_symm_apply_snd o p)
   simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, Submodule.mem_prod,
-    LinearEquiv.coe_coe, deformationTargetRescale_symm_apply_fst, hsnd,
+    LinearEquiv.coe_toLinearMap, deformationTargetRescale_symm_apply_fst, hsnd,
     Submodule.smul_mem_iff _ (inv_ne_zero (two_ne_zero' ℝ)),
     Submodule.smul_mem_iff _ (Real.sqrt_ne_zero'.2 two_pos)]
 

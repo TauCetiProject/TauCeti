@@ -458,7 +458,7 @@ noncomputable def annulusQuotientCyclicBlockProj :
     C(quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
       AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I)) :=
   (cubeLevelSetProj (annulusClosingDefect F n P)).comp
-    ((annulusClosingBlockHomeomorph P hc hF hinj).symm : C(_, _))
+    (annulusClosingBlockHomeomorph P hc hF hinj).symm.toContinuousMap
 
 /-- The projection reads the starting point and the negative momenta off the inverse
 homeomorphism. -/
@@ -467,7 +467,7 @@ theorem annulusQuotientCyclicBlockProj_apply
     annulusQuotientCyclicBlockProj P hc hF hinj c =
       ((annulusClosingBlockHomeomorph P hc hF hinj).symm c).val.1 := by
   rw [annulusQuotientCyclicBlockProj, ContinuousMap.comp_apply, cubeLevelSetProj_apply,
-    ContinuousMap.coe_ofClass]
+    Homeomorph.coe_toContinuousMap]
 
 /-- The projection of the class of a block configuration with momenta `y` is its starting point
 `q_0 mod 1` together with the momenta of the negative factors. -/
@@ -580,8 +580,8 @@ theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_invFun_apply
         (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN)
         ((annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b) := by
   rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
-    FiberHomotopyEquiv.ofHomeomorph_invFun, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
-    Homeomorph.symm_symm]
+    FiberHomotopyEquiv.ofHomeomorph_invFun, ContinuousMap.comp_apply,
+    Homeomorph.coe_toContinuousMap, Homeomorph.symm_symm]
 
 open AlexanderSpanier in
 include hc hF hx hP hN h₀ h₁ in

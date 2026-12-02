@@ -136,7 +136,7 @@ loop at `u(0)`, the image of the pole, to `γ`. -/
 def endLoopHomotopy (p : PSSPlane) (hu : Continuous u)
     (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ))
       (𝓝 (γ t))) :
-    ContinuousMap.HomotopyWith ((Path.refl (u 0) : Path (u 0) (u 0)) : C(unitInterval, X)) γ
+    ContinuousMap.HomotopyWith (Path.refl (u 0)).toContinuousMap γ.toContinuousMap
       fun g ↦ g 0 = g 1 :=
   asymptoticLoopHomotopy (p.continuous_endLoopMap hu)
     (fun s ↦ by simpa using (p.periodic_endLoopMap u s 0).symm)

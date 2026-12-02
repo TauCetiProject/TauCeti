@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 import Mathlib.Algebra.Group.Subgroup.Finsupp
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.RegularValue.Section
 
 /-!

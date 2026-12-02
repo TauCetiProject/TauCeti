@@ -302,7 +302,7 @@ theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.ta
   obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
   have hs := congrArg (fun β ↦ β ![mvfderiv J (fun s ↦ Real.log (f s)) s w • Z (ι s) +
     mfderiv J I ι s w]) hscale
-  simp only [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [mpullback_apply, _root_.smul_apply, smul_eq_mul,
     Matrix.cons_val_fin_one, ← Matrix.vec_single_eq_const] at hs ⊢
   -- Differentiate the graph, then use that `α` is linear and vanishes on `Z`.
   rw [mfderiv_liouvilleGraph_apply hZ hp hι hf hfs.ne', liouvilleGraph_apply, hs]

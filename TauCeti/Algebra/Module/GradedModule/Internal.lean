@@ -443,10 +443,12 @@ theorem mem_ofRangeCoe_piece_iff (C : ι → Submodule R M)
   rw [ofRangeCoe, map_piece, ofDecomposition_piece, DirectSum.summand_def]
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨y, ⟨t, rfl⟩, rfl⟩
-    simpa only [LinearEquiv.coe_coe, LinearEquiv.ofInjective_apply, DirectSum.coeLinearMap_lof]
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+        DirectSum.coeLinearMap_lof]
       using t.property
   · refine ⟨DirectSum.lof R ι (fun q ↦ C q) p ⟨x.val, hx⟩, ⟨⟨x.val, hx⟩, rfl⟩, Subtype.ext ?_⟩
-    simp only [LinearEquiv.coe_coe, LinearEquiv.ofInjective_apply, DirectSum.coeLinearMap_lof]
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+        DirectSum.coeLinearMap_lof]
 
 end RangeCoe
 
@@ -512,7 +514,7 @@ theorem _root_.LinearMap.IsHomogeneous.linearEquiv_symm {ι : Type*} [DecidableE
   have hxy : e.symm y = x := by
     rw [← e.symm_apply_apply (x : M)]
     exact congrArg e.symm (congrArg Subtype.val hx).symm
-  simpa only [add_zero, LinearEquiv.coe_coe, hxy] using x.property
+  simpa only [add_zero, LinearEquiv.coe_toLinearMap, hxy] using x.property
 
 /-- A degree-zero equivalence of additive decompositions preserves and reflects each piece.
 The homogeneous pieces need only be additive subobjects. -/
@@ -526,10 +528,10 @@ theorem _root_.LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff
     e x ∈ 𝓝 p ↔ x ∈ ℳ p := by
   constructor
   · intro hx
-    simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
       he.linearEquiv_symm.map_mem hx
   · intro hx
-    simpa only [add_zero, LinearEquiv.coe_coe] using he.map_mem hx
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap] using he.map_mem hx
 
 /-- Restrict a degree-zero homogeneous equivalence to one piece of submodule decompositions. -/
 noncomputable def _root_.LinearMap.IsHomogeneous.pieceEquiv
@@ -890,7 +892,7 @@ theorem InternalGrading.koszulTwist_apply_of_mem (G : InternalGrading R M ℤ) {
     (hx : x ∈ G.piece e) (q : ℤ) :
     koszulTwist G q x = (((q * e).negOnePow : ℤ) : R) • x := by
   rw [koszulTwist]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     DirectSum.decomposeLinearEquiv_apply]
   rw [DirectSum.decompose_of_mem (ℳ := G.piece) hx,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ => G.piece i)]
@@ -1281,7 +1283,7 @@ theorem quadraticTwist_apply_of_mem (G : InternalGrading R M ℤ) {x : M} {p : �
     (hx : x ∈ G.piece p) :
     G.quadraticTwist x = (((quadraticExponent p).negOnePow : ℤ) : R) • x := by
   rw [quadraticTwist]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     DirectSum.decomposeLinearEquiv_apply]
   rw [DirectSum.decompose_of_mem (ℳ := G.piece) hx,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ => G.piece i)]

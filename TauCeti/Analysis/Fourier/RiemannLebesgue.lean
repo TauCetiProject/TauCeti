@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # Riemann--Lebesgue for Fourier coefficients, sine modulation and along a vertical line
@@ -60,7 +61,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- **Riemann--Lebesgue for Fourier coefficients**: the Fourier coefficients of any function on
 `AddCircle T` tend to `0` as `n → ±∞`. If `f` is not integrable, every coefficient is `0`. -/
 theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCircle T → E) :
-    Tendsto (fourierCoeff f) cofinite (𝓝 0) := by
+    Tendsto (AddCircle.fourierCoeff f) cofinite (𝓝 0) := by
   have hfreq : Tendsto (fun n : ℤ ↦ (n : ℝ) * T⁻¹) cofinite (cocompact ℝ) :=
     ((Homeomorph.mulRight₀ T⁻¹ (inv_ne_zero hT.out.ne')).isClosedEmbedding.tendsto_cocompact).comp
       Int.tendsto_coe_cofinite
@@ -68,13 +69,13 @@ theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCirc
     ((Ioc 0 T).indicator fun x : ℝ ↦ f x)).comp hfreq).const_smul (1 / T)
   rw [smul_zero] at h
   refine h.congr fun n ↦ ?_
-  rw [fourierCoeff_eq_intervalIntegral f n 0, zero_add, intervalIntegral.integral_of_le hT.out.le,
-    ← integral_indicator measurableSet_Ioc]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral f n 0, zero_add,
+    intervalIntegral.integral_of_le hT.out.le, ← integral_indicator measurableSet_Ioc]
   rw [indicator_smul]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
-  rw [Circle.smul_def, Real.fourierChar_apply, fourier_coe_apply]
+  rw [Circle.smul_def, Real.fourierChar_apply, AddCircle.fourier_coe_apply]
   congr 2
   push_cast
   field_simp
@@ -82,7 +83,7 @@ theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCirc
 /-- **Riemann--Lebesgue for Fourier coefficients on an interval**: the Fourier coefficients
 `fourierCoeffOn hab f n` of any function `f` on `[a, b]` tend to `0` as `n → ±∞`. -/
 theorem tendsto_fourierCoeffOn_cofinite {a b : ℝ} (hab : a < b) (f : ℝ → E) :
-    Tendsto (fourierCoeffOn hab f) cofinite (𝓝 0) := by
+    Tendsto (AddCircle.fourierCoeffOn hab f) cofinite (𝓝 0) := by
   -- `fourierCoeffOn` is defined as the Fourier coefficient of the `(b - a)`-periodic lift of `f`.
   have := Fact.mk (sub_pos.2 hab)
   exact tendsto_fourierCoeff_cofinite _

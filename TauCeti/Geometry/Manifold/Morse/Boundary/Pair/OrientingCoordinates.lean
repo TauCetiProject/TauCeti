@@ -175,7 +175,8 @@ theorem eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos
   have hF₀ : (F₀ : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ℝ × ({i // φr.weight i < 0} → ℝ)) = Λ x :=
     ContinuousLinearMap.ext fun v ↦ by
       simp only [F₀, ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
-        ← LinearEquiv.coe_coe, LinearEquiv.coe_ofInjectiveOfFinrankEq, ContinuousLinearMap.coe_coe]
+        ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofInjectiveOfFinrankEq,
+        ContinuousLinearMap.coe_coe]
   set o := (Basis.singleton (Fin 1) ℝ).orientation.prod or (finrank_self ℝ) hcr
   -- At `x` the isomorphism carries `op` to `[ℝ][or]`, since `b₀ 0` is positive.
   have hsign : Orientation.map (Fin (1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r))

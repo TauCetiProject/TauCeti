@@ -86,7 +86,7 @@ theorem ker_baseChangeMkQ_mem_invtSubmodule [Algebra A B] [IsScalarTower R A B]
     apply LinearMap.ext
     intro x
     rw [LinearEquiv.conj_apply, LinearMap.baseChange_baseChange]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [← he, LinearEquiv.map_mem_invtSubmodule_conj_iff]
   exact N.ker_baseChange_mkQ_mem_invtSubmodule hN
 
@@ -215,7 +215,8 @@ theorem stableLocus_baseChangeEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) (t : 
     refine congrArg (Submodule.map · _) (LinearMap.ext fun x ↦ ?_)
     have h := LinearMap.congr_fun
       (AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) t) x
-    simp only [AlgebraTensorModule.lTensor_eq_baseChange, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [AlgebraTensorModule.lTensor_eq_baseChange, LinearMap.coe_comp,
+        LinearEquiv.coe_toLinearMap,
       Function.comp_apply] at h
     simp [e, c, h]
   rw [stableLocus_def, stableLocus_def, ← himage, Submodule.minorsIdeal_map_equiv]

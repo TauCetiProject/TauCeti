@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
 # Integration of test functions over the fibres of a submersion

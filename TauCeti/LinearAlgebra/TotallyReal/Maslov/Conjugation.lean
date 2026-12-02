@@ -43,14 +43,14 @@ theorem det_conjugationEquiv_comp_conjugationEquiv_eq_maslovPhase
     rw [Submodule.range_subtype, Submodule.range_subtype, ← hA]
     exact fun x hx ↦ Submodule.mem_map.mpr ⟨x, hx, rfl⟩
   have hnat (v : E) : h₁.conjugationEquiv (A v) = A (h₀.conjugationEquiv v) := by
-    simpa only [conjugationEquiv_apply, LinearEquiv.coe_coe] using
+    simpa only [conjugationEquiv_apply, LinearEquiv.coe_toLinearMap] using
       L₀.subtype.conjugationOfMaximalTotallyReal_natural L₀.subtype_injective
         h₀.range_subtype L₁.subtype L₁.subtype_injective h₁.range_subtype A hmaps v
   have hcomp : (h₁.conjugationEquiv : E →ₗ⋆[ℂ] E) ∘ₛₗ (h₀.conjugationEquiv : E →ₗ⋆[ℂ] E) =
       (A : E →ₗ[ℂ] E) ∘ₗ ((h₀.conjugationEquiv : E →ₗ⋆[ℂ] E) ∘ₛₗ
         (A.symm : E →ₗ[ℂ] E) ∘ₛₗ (h₀.conjugationEquiv.symm : E →ₗ⋆[ℂ] E)) := by
     ext v
-    simpa only [conjugationEquiv_symm, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simpa only [conjugationEquiv_symm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] using hnat (A.symm (h₀.conjugationEquiv v))
   have hphase := (h₀.maslovPhase_congr h₁ (h₀.map_linearEquiv A) hA.symm).trans
     (h₀.maslovPhase_map A)

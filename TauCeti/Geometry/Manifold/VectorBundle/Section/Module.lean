@@ -142,10 +142,10 @@ variable [∀ x, Nonempty (V x)]
 -- Smoothness is checked using `Bundle.Pullback.contMDiff_iff`.
 /-- Pull a section back along a `C^n` map, with values in the pullback bundle. -/
 def pullback (s : Cₛ^n⟮I; F, V⟯) (g : C^n⟮I', N; I, M⟯) :
-    Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+    Cₛ^n⟮I'; F, (ContinuousMap.ofClass g) *ᵖ V⟯ where
   toFun x := s (g x)
   contMDiff_toFun :=
-    (Pullback.contMDiff_iff (g : C(N, M)) g.contMDiff).2
+    (Pullback.contMDiff_iff (ContinuousMap.ofClass g) g.contMDiff).2
       ⟨contMDiff_id, s.contMDiff.comp g.contMDiff⟩
 
 /-- Pullback evaluates the original section at the image point. -/
@@ -181,13 +181,14 @@ theorem pullback_smul_function (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V�
     (g : C^n⟮I', N; I, M⟯) :
     (f • s).pullback g = f.comp g • s.pullback g := by
   ext x
-  simp only [ContinuousMap.coe_ofClass, pullback_apply, smul_apply, ContMDiffMap.comp_apply]
-  exact rfl
+  rw [smul_apply]
+  change (f • s) (g x) = f (g x) • s (g x)
+  exact smul_apply f s (g x)
 
 variable (I F n V) in
 /-- Pullback of sections along a `C^n` map as a ground-field linear map. -/
 def pullbackLinearMap (g : C^n⟮I', N; I, M⟯) :
-    Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+    Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^n⟮I'; F, (ContinuousMap.ofClass g) *ᵖ V⟯ where
   toFun s := s.pullback g
   map_add' s t := pullback_add s t g
   map_smul' c s := pullback_smul c s g
@@ -203,7 +204,7 @@ variable (I F n V) in
 functions (`ContMDiffMap.compRightAlgHom`): `(f • s).pullback g = (f ∘ g) • s.pullback g`. -/
 def pullbackSemilinearMap (g : C^n⟮I', N; I, M⟯) :
     Cₛ^n⟮I; F, V⟯ →ₛₗ[(ContMDiffMap.compRightAlgHom 𝕜 𝕜 g).toRingHom]
-      Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+      Cₛ^n⟮I'; F, (ContinuousMap.ofClass g) *ᵖ V⟯ where
   toFun s := s.pullback g
   map_add' s t := pullback_add s t g
   map_smul' f s := by
@@ -387,9 +388,9 @@ theorem pullback_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜
     (s : Cₛ^n⟮I; F, V⟯) (g : C^n⟮I', N; I, M⟯) :
     (f • s).pullback g = f.comp g • s.pullback g := by
   ext x
-  simp only [ContinuousMap.coe_ofClass, pullback_apply, smul_apply_of_normedAlgebra,
-    ContMDiffMap.comp_apply]
-  exact rfl
+  rw [smul_apply_of_normedAlgebra]
+  change (f • s) (g x) = f (g x) • s (g x)
+  exact smul_apply_of_normedAlgebra f s (g x)
 
 /-- Restriction intertwines the `𝕜'`-valued function action with restriction of functions. -/
 @[simp]

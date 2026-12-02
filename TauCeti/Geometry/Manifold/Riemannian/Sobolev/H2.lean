@@ -127,11 +127,13 @@ private theorem ofRealCLM_compLp_toLp_ofSmooth (a : C^∞⟮𝓘(ℝ, Coordinate
   refine Lp.ext ?_
   rw [toLp_ofSmooth, ContMDiffMap.toL2_apply]
   filter_upwards [(RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (p := 2)
-      (ContinuousMap.toLp 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) ℝ (a : C(M, ℝ))),
+      (ContinuousMap.toLp 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) ℝ
+        (ContinuousMap.ofClass a)),
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)
-      (a : C(M, ℝ)),
+      (ContinuousMap.ofClass a),
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)
-      ((ContMDiffMap.ofReal a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : C(M, ℂ))]
+      (ContinuousMap.ofClass
+        (ContMDiffMap.ofReal a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯))]
     with x h₁ h₂ h₃
   rw [h₁, h₃, h₂]
   simp

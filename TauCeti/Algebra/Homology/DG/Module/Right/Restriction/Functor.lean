@@ -562,11 +562,11 @@ theorem restrictScalars_homotopyRetract (f : DGAlgHom hA hB)
               (restrictScalarsEquiv f M).toLinearMap) x) +
           ((restrictScalarsEquiv f M).symm.toLinearMap ∘ₗ K ∘ₗ
             (restrictScalarsEquiv f M).toLinearMap) (((restrictScalars f).obj M).differential x) :=
-  ⟨fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hi,
+  ⟨fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hi,
       restrictScalarsEquiv_differential],
-    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       restrictScalarsEquiv_symm_differential, hr],
-    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hK, map_add,
+    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hK, map_add,
       LinearEquiv.symm_apply_apply, restrictScalarsEquiv_symm_differential,
       restrictScalarsEquiv_differential]⟩
 
