@@ -173,6 +173,13 @@ theorem cuspOrbitMk_surjective {Γ : Subgroup PSL(2, ℝ)} :
   obtain ⟨c, hc, hC⟩ := C.property
   exact ⟨⟨c, hc⟩, Subtype.ext hC⟩
 
+/-- Transporting `cuspOrbitMk` along an equality of subgroups of `PSL(2, ℝ)` gives `cuspOrbitMk`
+in the target subgroup at the same boundary point. -/
+theorem cast_cuspOrbitMk {Δ Γ : Subgroup PSL(2, ℝ)} (h : Δ = Γ)
+    (c : Δ.cuspPoints) (hc : (c : OnePoint ℝ) ∈ Γ.cuspPoints) :
+    cast (congrArg Subgroup.CuspOrbit h) (Δ.cuspOrbitMk c) = Γ.cuspOrbitMk ⟨c, hc⟩ := by
+  subst h; rfl
+
 variable {Δ Γ Θ : Subgroup PSL(2, ℝ)}
 
 /-- Inclusion of projective subgroups sends each cusp orbit to its orbit under the larger group. -/

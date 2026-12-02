@@ -223,15 +223,8 @@ private lemma natCast_minimalPeriod_mul_doubleWidthOrder (f : F)
 private lemma doubleWidthOrder_TSL_zpow_smul (f : F)
     (q : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) (j : ℤ) :
     doubleWidthOrder f (TSL ^ j • q) = doubleWidthOrder f q := by
-  have hπ : Subgroup.quotientMapOfLE (Γ.map_subgroupOf_le_map_adjoinNegOne_subgroupOf _ _)
-      (TSL ^ j • q) =
-        TSL ^ j • Subgroup.quotientMapOfLE (Γ.map_subgroupOf_le_map_adjoinNegOne_subgroupOf _ _)
-          q := by
-    induction q using QuotientGroup.induction_on with
-    | H x => rw [MulAction.Quotient.smul_mk, Subgroup.quotientMapOfLE_apply_mk,
-        Subgroup.quotientMapOfLE_apply_mk, MulAction.Quotient.smul_mk]
   have hm := natCast_minimalPeriod_mul_doubleWidthOrder f (TSL ^ j • q)
-  rw [hπ, minimalPeriod_zpow_smul, minimalPeriod_zpow_smul,
+  rw [Subgroup.quotientMapOfLE_smul, minimalPeriod_zpow_smul, minimalPeriod_zpow_smul,
     qExpansionOrderAtCusp_quotientFunc_TSL_zpow_smul,
     ← natCast_minimalPeriod_mul_doubleWidthOrder f q] at hm
   exact mul_left_cancel₀ (mod_cast (Nat.pos_of_neZero _).ne') hm
