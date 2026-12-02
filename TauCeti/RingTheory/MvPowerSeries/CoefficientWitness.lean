@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
@@ -97,27 +96,6 @@ theorem HasCoeffNormProductGE.add (h : Θ.HasCoeffNormProductGE S n ν r)
     simp only [Fin.append_left, Fin.append_right, hα, hβ]
   · rw [Fin.prod_univ_add]
     simpa only [Fin.append_left, Fin.append_right] using mul_le_mul' hr hs
-
-open Finset in
-/-- In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
-product of series rescaled by scalars in the closed unit ball gives a degree decomposition
-with the same lower bound on the product of the original coefficient norms. -/
-theorem _root_.TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
-    [IsUltrametricDist R] [NormOneClass R] {ι : Type*} (f : ι → MvPowerSeries σ R) (t : Finset ι)
-    (a : ι → σ → R) (ha : ∀ i ∈ t, ∀ j, ‖a i j‖₊ ≤ 1) (hr : 0 < r)
-    (h : r ≤ ‖coeff ν (∏ i ∈ t, rescale (a i) (f i))‖₊) :
-    ∃ α : ι → σ →₀ ℕ, ∑ i ∈ t, α i = ν ∧ r ≤ ∏ i ∈ t, ‖coeff (α i) (f i)‖₊ := by
-  classical
-  rcases t.eq_empty_or_nonempty with rfl | ht
-  · by_cases hν : ν = 0
-    · subst ν
-      exact ⟨0, by simp, by simpa using h⟩
-    · have h₀ : r ≤ 0 := by simpa [coeff_one, hν] using h
-      exact (hr.not_ge h₀).elim
-  · obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod
-      (fun i ↦ rescale (a i) (f i)) ht h
-    exact ⟨α, hα, hb.trans (prod_le_prod fun i hi ↦
-      (f i).nnNorm_coeff_rescale_le (a i) (ha i hi) (α i))⟩
 
 /-- In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
 product of multiplied copies rescaled by scalars in the closed unit ball gives a witness
