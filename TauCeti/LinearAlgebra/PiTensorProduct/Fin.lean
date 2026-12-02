@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
-import Mathlib.LinearAlgebra.Multilinear.Curry
 
 /-!
 # Prepending and appending on `Fin`-indexed tensor products

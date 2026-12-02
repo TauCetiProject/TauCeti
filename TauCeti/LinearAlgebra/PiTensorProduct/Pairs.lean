@@ -5,34 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+public import TauCeti.LinearAlgebra.TensorProduct.Comp
 
 /-!
-# Pair steps and pair flattening on `Fin`-indexed tensor products
+# Pair flattening on `Fin`-indexed tensor products
 
-Given bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` over a commutative semiring `R`,
-`TauCeti.TensorChain.liftInPairs b i` composes the two adjacent steps `b (2 * i)` and
-`b (2 * i + 1)` into a single linear map on `S (2 * i) ⊗[R] S (2 * i + 1)`, sending `s ⊗ₜ s'` to
-`b (2 * i + 1) s' ∘ₗ b (2 * i) s`.
-
-Applied to the append maps `PiTensorProduct.finSnoc`, this appends a pair
-`S (2 * p) ⊗[R] S (2 * p + 1)` to a tensor in `⨂[R] k : Fin (2 * p), S k`
-(`TauCeti.PiTensorProduct.finSnocPair`). Iterating it gives the linear pair-flattening map
+Applying the pair-step composite `TauCeti.TensorChain.liftInPairs` to the append maps
+`PiTensorProduct.finSnoc` appends a pair `S (2 * p) ⊗[R] S (2 * p + 1)` to a tensor in
+`⨂[R] k : Fin (2 * p), S k` (`TauCeti.PiTensorProduct.finSnocPair`). Iterating it gives the linear
+pair-flattening map
 `TauCeti.PiTensorProduct.ofPairsMap : (⨂ᵢ (S (2 * i) ⊗ S (2 * i + 1))) →ₗ ⨂ₖ S k`.
 
 ## Main definitions
 
-* `TauCeti.TensorChain.liftInPairs`: composing two adjacent bilinear steps into a single linear map
-  on the tensor product of their data.
 * `TauCeti.PiTensorProduct.finSnocPair`, `TauCeti.PiTensorProduct.ofPairsMap`: flattening a
   `Fin p`-indexed tensor product of adjacent pairs `S (2 * i) ⊗[R] S (2 * i + 1)` into
   `⨂[R] k : Fin (2 * p), S k`.
 
 ## Main results
 
-* `TauCeti.TensorChain.liftInPairs_tmul`, `TauCeti.TensorChain.liftInPairs_comp_map`: evaluation
-  on pure pairs and precomposition with `TensorProduct.map`.
 * `TauCeti.PiTensorProduct.ofPairsMap_tprod_tmul`, `TauCeti.PiTensorProduct.map_comp_ofPairsMap`,
   and `TauCeti.PiTensorProduct.map_ofPairsMap_apply`: evaluation and naturality of pair flattening.
 
@@ -47,43 +39,6 @@ commutative semiring `R`.
 public section
 
 open scoped TensorProduct
-
-namespace TauCeti.TensorChain
-
-variable {R : Type*} [CommSemiring R]
-  {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-  {S' : ℕ → Type*} [∀ j, AddCommMonoid (S' j)] [∀ j, Module R (S' j)]
-  {M : ℕ → Type*} [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
-
-/-- Composing two adjacent steps `b (2 * i)` and `b (2 * i + 1)` into a single linear map from
-`S (2 * i) ⊗[R] S (2 * i + 1)` to `M (2 * i) →ₗ[R] M (2 * (i + 1))` sending `s ⊗ₜ s'` to
-`b (2 * i + 1) s' ∘ₗ b (2 * i) s`. -/
-def liftInPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (i : ℕ) :
-    S (2 * i) ⊗[R] S (2 * i + 1) →ₗ[R] M (2 * i) →ₗ[R] M (2 * (i + 1)) :=
-  -- `2 * (i + 1)` is definitionally `(2 * i + 1) + 1`.
-  TensorProduct.lift
-    ((LinearMap.llcomp R (M (2 * i)) (M (2 * i + 1)) (M (2 * i + 1 + 1))).compl₁₂
-      (b (2 * i + 1)) (b (2 * i))).flip
-
-/-- The double step with pure datum `s ⊗ₜ s'` is the composite `b (2 * i + 1) s' ∘ₗ b (2 * i) s`. -/
-@[simp]
-theorem liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (i : ℕ)
-    (s : S (2 * i)) (s' : S (2 * i + 1)) :
-    liftInPairs b i (s ⊗ₜ[R] s') =
-      -- `2 * (i + 1)` is definitionally `(2 * i + 1) + 1`.
-      b (2 * i + 1) s' ∘ₗ b (2 * i) s := by
-  ext y
-  simp [liftInPairs]
-
-/-- Precomposing `liftInPairs b i` with `TensorProduct.map (t (2 * i)) (t (2 * i + 1))` replaces
-each bilinear step `b j` by `b j ∘ₗ t j`. -/
-theorem liftInPairs_comp_map (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
-    (t : ∀ j : ℕ, S j →ₗ[R] S' j) (i : ℕ) :
-    liftInPairs b i ∘ₗ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) =
-      liftInPairs (fun j ↦ b j ∘ₗ t j) i :=
-  TensorProduct.ext' fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
-
-end TauCeti.TensorChain
 
 namespace TauCeti.PiTensorProduct
 
