@@ -294,6 +294,20 @@ theorem mdifferentiableAt_sectionCoord_iff {x : M} {t : N}
   exact mdifferentiableWithinAt_sectionCoord_iff γ W (s := Set.univ)
     hγ.mdifferentiableWithinAt hx
 
+/-- A section along a map is differentiable into the total space at `t` exactly when
+the base map and the coordinate reading in the preferred trivialization at `γ t` are
+differentiable there. -/
+theorem mdifferentiableAt_totalSpace_mk_iff {t : N} :
+    MDifferentiableAt J (I.prod 𝓘(𝕜, F)) (fun r ↦ TotalSpace.mk' F (γ r) (W r)) t ↔
+      MDifferentiableAt J I γ t ∧
+        MDifferentiableAt J 𝓘(𝕜, F) (sectionCoord 𝕜 (F := F) γ W (γ t)) t := by
+  have hx := FiberBundle.mem_baseSet_trivializationAt F V (γ t)
+  constructor
+  · intro h
+    exact ⟨((mdifferentiableAt_totalSpace I _).mp h).1, mdifferentiableAt_sectionCoord γ W h hx⟩
+  · rintro ⟨hγ, hW⟩
+    exact (mdifferentiableAt_sectionCoord_iff γ W hγ hx).mp hW
+
 /-- If the coordinate reading `sectionCoord γ W x` is differentiable at `t`, then each coordinate
 function in a model-fibre basis `b` is differentiable at `t`. -/
 theorem mdifferentiableAt_repr_sectionCoord [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]

@@ -410,6 +410,21 @@ theorem contMDiffAt_radialParallelLinearMap_apply (h : IsNormalDomain I M p U)
     (((h.contMDiffOn_normalOrthonormalFrame b i).contMDiffAt
       (h.isOpen_image.mem_nhds hq)).comp t hγ)
 
+/-- On the segment defining radial parallel transport, the transported field is
+differentiable in the tangent bundle and has zero covariant derivative along the radial curve. -/
+theorem mdifferentiableAt_radialParallelLinearMap_apply_and_alongCurve_eq_zero
+    (h : IsNormalDomain I M p U) (b : OrthonormalBasis ι ℝ (TangentSpace I p))
+    (v : TangentSpace I p) {l r : ℝ} (hlr : l ≤ r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U)
+    (a : TangentSpace I p) {t : ℝ} (ht : t ∈ Icc l r) :
+    MDifferentiableAt 𝓘(ℝ) I.tangent (fun s : ℝ ↦ TotalSpace.mk' E
+      (riemannianExp I M p (s • v)) (h.radialParallelLinearMap b v hlr hseg s a)) t ∧
+    alongCurve (leviCivitaConnection I M) (fun s : ℝ ↦ riemannianExp I M p (s • v))
+      (fun s ↦ h.radialParallelLinearMap b v hlr hseg s a) t = 0 := by
+  refine ⟨(h.contMDiffAt_radialParallelLinearMap_apply b v hlr hseg a
+    (hseg t ht)).mdifferentiableAt (by simp), ?_⟩
+  simpa only [radialParallelLinearMap_apply] using
+    h.alongCurve_radialParallel_eq_zero b v hlr hseg a ht
+
 /-- Coordinates in the orthonormal frame obtained by radial parallel transport. -/
 def radialFrameCoordinates (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)

@@ -272,6 +272,25 @@ theorem HasParallelCurvature.inner_curvatureTensor_eq_of_alongCurveWithin_eq_zer
     (fun t ht ↦ h.alongCurveWithin_curvatureTensor_eq_zero cov (hs t ht) (hγ t ht)
       (hU t ht) (hV t ht) (hW t ht) (hU₀ t ht) (hV₀ t ht) (hW₀ t ht)) hZ₀ ha hb
 
+/-- On three differentiable fields that are parallel at `t`, covariant differentiation of
+the curvature field differentiates only the curvature tensor, in the direction of the curve. -/
+theorem alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
+    (hU : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (U r)) t)
+    (hV : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t)
+    (hW : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (W r)) t)
+    (hU₀ : alongCurve cov γ U t = 0) (hV₀ : alongCurve cov γ V t = 0)
+    (hW₀ : alongCurve cov γ W t = 0) :
+    alongCurve cov γ (fun r ↦ cov.curvatureTensor (γ r) (U r) (V r) (W r)) t =
+      cov.derivCurvatureTensor cov (γ t) (curveVelocity I γ t) (U t) (V t) (W t) := by
+  obtain ⟨hγ, hUc⟩ := (mdifferentiableAt_totalSpace_mk_iff γ U).mp hU
+  have hVc := ((mdifferentiableAt_totalSpace_mk_iff γ V).mp hV).2
+  have hWc := ((mdifferentiableAt_totalSpace_mk_iff γ W).mp hW).2
+  have hprod := cov.alongCurveWithin_curvatureTensor uniqueDiffWithinAt_univ
+    hγ.mdifferentiableWithinAt hUc.differentiableAt.differentiableWithinAt
+    hVc.differentiableAt.differentiableWithinAt hWc.differentiableAt.differentiableWithinAt
+  simpa only [alongCurveWithin_univ, curveVelocityWithin_univ, hU₀, hV₀, hW₀,
+    map_zero, LinearMap.zero_apply, add_zero] using hprod
+
 /-- For a metric connection with parallel curvature, if the curvature of three parallel
 fields agrees with a fourth parallel field at one parameter, it agrees throughout the
 preconnected parameter set. Differentiability is measured in the tangent total space. -/
@@ -296,12 +315,12 @@ theorem HasParallelCurvature.curvatureTensor_eq_of_alongCurve_eq_zero
     (hinit : cov.curvatureTensor (γ a) (U a) (V a) (W a) = Z a) :
     cov.curvatureTensor (γ b) (U b) (V b) (W b) = Z b := by
   have hbase (t : ℝ) (ht : t ∈ s) : MDifferentiableAt 𝓘(ℝ) I γ t :=
-    (Bundle.mdifferentiableAt_proj (F := E) (E := TangentSpace I)).comp t (hU t ht).1
+    ((mdifferentiableAt_totalSpace_mk_iff γ U).mp (hU t ht).1).1
   have hcoord {P : ∀ t, TangentSpace I (γ t)} {t : ℝ}
       (hlift : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (P r)) t) :
       DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ P (γ t)) Set.univ t :=
-    (differentiableAt_sectionCoord γ P hlift
-      (mem_baseSet_trivializationAt E (TangentSpace I) (γ t))).differentiableWithinAt
+    ((mdifferentiableAt_totalSpace_mk_iff γ P).mp hlift).2.differentiableAt.differentiableWithinAt
+  -- Apply uniqueness to the curvature field and the comparison field.
   refine hcov.eq_of_alongCurve_eq_zero hs hbase
     (V := fun t ↦ cov.curvatureTensor (γ t) (U t) (V t) (W t)) ?_
     (fun t ht ↦ differentiableWithinAt_univ.mp (hcoord (hZ t ht).1))
@@ -311,11 +330,9 @@ theorem HasParallelCurvature.curvatureTensor_eq_of_alongCurve_eq_zero
       (cov.differentiableWithinAt_sectionCoord_curvatureTensor (hbase t ht).mdifferentiableWithinAt
         (hcoord (hU t ht).1) (hcoord (hV t ht).1) (hcoord (hW t ht).1))
   · intro t ht
-    simpa only [alongCurveWithin_univ] using h.alongCurveWithin_curvatureTensor_eq_zero cov
-      uniqueDiffWithinAt_univ (hbase t ht).mdifferentiableWithinAt
-      (hcoord (hU t ht).1) (hcoord (hV t ht).1) (hcoord (hW t ht).1)
-      (by simpa only [alongCurveWithin_univ] using (hU t ht).2)
-      (by simpa only [alongCurveWithin_univ] using (hV t ht).2)
-      (by simpa only [alongCurveWithin_univ] using (hW t ht).2)
+    rw [cov.alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
+      (hU t ht).1 (hV t ht).1 (hW t ht).1 (hU t ht).2 (hV t ht).2 (hW t ht).2,
+      (cov.hasParallelCurvature_iff.mp h) (γ t)]
+    rfl
 
 end CovariantDerivative
