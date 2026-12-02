@@ -74,13 +74,9 @@ noncomputable def denominator (x : K) : O :=
   if h : x ∈ O then 1 else ⟨x⁻¹, (O.mem_or_inv_mem' x).resolve_left h⟩
 
 open scoped Classical in
-/-- The canonical numerator of `x : K` in `O`: `x * O.denominator x` (`x` if `x ∈ O`, else `1`). -/
+/-- The canonical numerator of `x : K` in `O`: `x` if `x ∈ O`, and `1` otherwise. -/
 noncomputable def numerator (x : K) : O :=
-  ⟨x * O.denominator x, by
-    by_cases hx : x ∈ O
-    · simp [denominator, hx]
-    · have hx0 : x ≠ 0 := by rintro rfl; exact hx O.zero_mem
-      simp [denominator, hx, mul_inv_cancel₀ hx0]⟩
+  if h : x ∈ O then ⟨x, h⟩ else 1
 
 @[simp] theorem denominator_of_mem {x : K} (hx : x ∈ O) : O.denominator x = 1 := by
   simp [denominator, hx]
@@ -91,25 +87,24 @@ noncomputable def numerator (x : K) : O :=
 @[simp] theorem denominator_ne_zero (x : K) : O.denominator x ≠ 0 := by
   by_cases hx : x ∈ O
   · simp [hx]
-  · have hx0 : x ≠ 0 := by rintro rfl; exact hx O.zero_mem
-    rw [ne_eq, ← Subtype.coe_inj, ZeroMemClass.coe_zero, coe_denominator_of_notMem O hx]
-    exact inv_ne_zero hx0
+  · rw [ne_eq, ← Subtype.coe_inj, ZeroMemClass.coe_zero, coe_denominator_of_notMem O hx]
+    exact inv_ne_zero (ne_of_mem_of_not_mem O.zero_mem hx).symm
+
+@[simp] theorem numerator_of_mem {x : K} (hx : x ∈ O) : O.numerator x = ⟨x, hx⟩ := by
+  simp [numerator, hx]
+
+@[simp] theorem numerator_of_notMem {x : K} (hx : x ∉ O) : O.numerator x = 1 := by
+  simp [numerator, hx]
 
 @[simp] theorem coe_numerator (x : K) : (O.numerator x : K) = x * O.denominator x := by
-  simp [numerator]
+  by_cases hx : x ∈ O
+  · simp [hx]
+  · simp [hx, mul_inv_cancel₀ (ne_of_mem_of_not_mem O.zero_mem hx).symm]
 
 @[simp] theorem coe_numerator_div_coe_denominator (x : K) :
     (O.numerator x : K) / O.denominator x = x := by
   rw [coe_numerator, mul_div_cancel_right₀]
   exact_mod_cast O.denominator_ne_zero x
-
-@[simp] theorem numerator_of_mem {x : K} (hx : x ∈ O) : O.numerator x = ⟨x, hx⟩ := by
-  ext; simp [hx]
-
-@[simp] theorem numerator_of_notMem {x : K} (hx : x ∉ O) : O.numerator x = 1 := by
-  have hx0 : x ≠ 0 := by rintro rfl; exact hx O.zero_mem
-  ext
-  simp [hx, mul_inv_cancel₀ hx0]
 
 end Single
 
@@ -134,13 +129,23 @@ theorem isUnit_map_denominator_iff_dvd_numerator {C : Type*} [CommSemiring C]
       f (fun i ↦ (O i).denominator (x i)) ∣ f (fun i ↦ (O i).numerator (x i)) :=
   ⟨IsUnit.dvd, ((isCoprime_pi_denominator_numerator O x).map f).isUnit_of_dvd⟩
 
+private noncomputable abbrev fractionGraphAlgebra {C : Type*} [CommRing C]
+    (f : (∀ i, O i) →+* C) : Algebra (∀ i, O i) ((∀ i, F i) × C) :=
+  ((RingHom.pi fun i ↦ (O i).subtype.comp (Pi.evalRingHom (fun j ↦ O j) i)).prod f).toAlgebra
+
+private theorem algebraMap_fractionGraphAlgebra {C : Type*} [CommRing C]
+    (f : (∀ i, O i) →+* C) (r : ∀ i, O i) :
+    let : Algebra (∀ i, O i) ((∀ i, F i) × C) := fractionGraphAlgebra O f
+    algebraMap (∀ i, O i) ((∀ i, F i) × C) r = (fun i ↦ (r i : F i), f r) := by
+  dsimp only
+  rw [fractionGraphAlgebra, RingHom.algebraMap_toAlgebra, RingHom.prod_apply]
+  exact Prod.ext (funext fun i ↦ by simp) (by simp)
+
 /-- The fraction graph of `f : (∀ i, O i) →+* C`: the subring of `(∀ i, F i) × C` of pairs
 `(x, c)` witnessed by `r, r' : ∀ i, O i` with `f r` a unit, `r' = r * x`, and `f r' = f r * c`. -/
 noncomputable def fractionGraph {C : Type*} [CommRing C] (f : (∀ i, O i) →+* C) :
     Subring ((∀ i, F i) × C) :=
-  letI : Algebra (∀ i, O i) (∀ i, F i) :=
-    (RingHom.pi fun i ↦ (O i).subtype.comp (Pi.evalRingHom (fun j ↦ O j) i)).toAlgebra
-  letI : Algebra (∀ i, O i) C := f.toAlgebra
+  let : Algebra (∀ i, O i) ((∀ i, F i) × C) := fractionGraphAlgebra O f
   ((⊥ : Subalgebra (∀ i, O i) ((∀ i, F i) × C)).saturation
     ((⊥ : Subalgebra (∀ i, O i) ((∀ i, F i) × C)).toSubmonoid ⊓
       (IsUnit.submonoid C).comap (RingHom.snd (∀ i, F i) C))
@@ -153,17 +158,9 @@ theorem mem_fractionGraph_iff_exists {C : Type*} [CommRing C] (f : (∀ i, O i) 
     (x, c) ∈ fractionGraph O f ↔
       ∃ r r' : ∀ i, O i, IsUnit (f r) ∧ (∀ i, (r' i : F i) = (r i : F i) * x i) ∧
         f r' = f r * c := by
-  let : Algebra (∀ i, O i) (∀ i, F i) :=
-    (RingHom.pi fun i ↦ (O i).subtype.comp (Pi.evalRingHom (fun j ↦ O j) i)).toAlgebra
-  let : Algebra (∀ i, O i) C := f.toAlgebra
-  have hmap (r : ∀ i, O i) :
-      algebraMap (∀ i, O i) ((∀ i, F i) × C) r = (fun i ↦ (r i : F i), f r) := by
-    ext <;> rfl
-  simp only [fractionGraph, Subalgebra.mem_toSubring, Subalgebra.mem_saturation_iff,
-    Submonoid.mem_inf, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring,
-    Submonoid.mem_comap, IsUnit.mem_submonoid_iff, Algebra.mem_bot, Set.mem_range, hmap,
-    RingHom.coe_snd, smul_eq_mul, and_assoc, exists_exists_eq_and, Prod.mk_mul_mk,
-    Prod.mk.injEq, funext_iff, Pi.mul_apply, exists_and_left]
+  let : Algebra (∀ i, O i) ((∀ i, F i) × C) := fractionGraphAlgebra O f
+  simp [fractionGraph, Subalgebra.mem_saturation_iff, Algebra.mem_bot,
+    IsUnit.mem_submonoid_iff, algebraMap_fractionGraphAlgebra, funext_iff, and_assoc]
 
 /-- A pair `(x, c)` lies in `fractionGraph O f` iff `f (numerator x) = f (denominator x) * c`. -/
 theorem mem_fractionGraph_iff {C : Type*} [CommRing C] (f : (∀ i, O i) →+* C)
