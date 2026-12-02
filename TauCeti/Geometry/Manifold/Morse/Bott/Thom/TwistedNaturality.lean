@@ -566,11 +566,12 @@ sections with `f (Θ j v) = c + ½ Hessₛ (v, v)` on their sources, as
 `exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq` provides (in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`).
 
-Then there is `ε₀ > 0` such that for every `0 < ε < ε₀` and every commutative ring `K`, `ℤ`
-included, the following hold. The interval `[c - ε, c + ε]` lies in `[a q, a (q + 1)]`, the
-negative disc bundles `D_ε j` of `f` lie in the sources of the `Θ j`, and the characteristic maps
-of the `Θ j` decompose `H_d({f ≤ c + ε}, {f ≤ c - ε}; K)`. Read the objects at `(p, q)`,
-`p + q = -d`, on the first pages of `f` and of `f ∘ σ` through the collar identifications
+Then there is `ε₀ > 0`, independent of the coefficients and the degree, such that for every
+`0 < ε < ε₀`, every commutative ring `K`, `ℤ` included, and every `d`, the following hold. The
+interval `[c - ε, c + ε]` lies in `[a q, a (q + 1)]`, the negative disc bundles `D_ε j` of `f`
+lie in the sources of the `Θ j`, and the characteristic maps of the `Θ j` decompose
+`H_d({f ≤ c + ε}, {f ≤ c - ε}; K)`. Read the objects at `(p, q)`, `p + q = -d`, on the first
+pages of `f` and of `f ∘ σ` through the collar identifications
 (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIsoOfCollars`) and then through Bott's
 descriptions `⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν'⁻ j) ⊗ K)` and
 `⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν⁻ j) ⊗ K)`
@@ -624,9 +625,7 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
     (hΘi : ∀ j s,
       Θ j (zeroSection (P' j.val) (fun s ↦ (i' j.val).isImmersion.NormalSpace s hn) s) = i' j.val s)
     (hΘf : ∀ j, ∀ x ∈ (Θ j).source, f (Θ j x) =
-      c + 2⁻¹ * (h.isNondegenerateCriticalSubmanifold j.val).normalHessian hn x.proj x.snd x.snd)
-    (K : Type u) [CommRing K] (o : ∀ j, Orientation ℝ (κ j → ℝ) (Fin (Fintype.card (κ j))))
-    (d : ℕ) (hpq : pq.1 + pq.2 = -d) :
+      c + 2⁻¹ * (h.isNondegenerateCriticalSubmanifold j.val).normalHessian hn x.proj x.snd x.snd) :
     haveI : T2Space M := σ.toHomeomorph.isEmbedding.t2Space
     haveI : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
     haveI : IsManifold I' (∞ + 1) M' := .of_le (n := ∞) (by simp)
@@ -673,8 +672,10 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
       ∃ (hs : a pq.2 ≤ c - ε) (ht : c + ε ≤ a (pq.2 + 1))
         (hD : ∀ j : {j // ∀ s, f (i' j s) = c},
           (h.isNondegenerateCriticalSubmanifold j.val).negativeDiscBundle hn (P' j.val)
-            (g' j.val).toRiemannianMetric ε ⊆ (Θ j).source)
-        (hψ : IsIso (biproduct.desc fun j : {j // ∀ s, f (i' j s) = c} ↦
+            (g' j.val).toRiemannianMetric ε ⊆ (Θ j).source),
+      ∀ (K : Type u) [CommRing K] (o : ∀ j, Orientation ℝ (κ j → ℝ) (Fin (Fintype.card (κ j))))
+        (d : ℕ) (hpq : pq.1 + pq.2 = -d),
+      ∃ (hψ : IsIso (biproduct.desc fun j : {j // ∀ s, f (i' j s) = c} ↦
           TopPair.singularHomologyMap
             ((h.isNondegenerateCriticalSubmanifold j.val).negativeDiscCharacteristicMap hn
               (g' j.val).toRiemannianMetric (κ j.val → ℝ) hε
@@ -793,7 +794,7 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
       (preimage_mono (Icc_subset_Icc hs ht)))
     fun x ⟨hx, hfx⟩ ↦ h.mem_iUnion_range_of_apply_eq hn hx
       (hcrit x hx ⟨hs.trans hfx.1, hfx.2.trans ht⟩)
-  refine ⟨hs, ht, hD, hψ (ModuleCat.of K K) d, ?_⟩
+  refine ⟨hs, ht, hD, fun K _ o d hpq ↦ ⟨hψ (ModuleCat.of K K) d, ?_⟩⟩
   -- The square is the first-page naturality of the pieces on the level, at this size.
   exact filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp
     (i := fun j : {j // ∀ s, f (i' j s) = c} ↦ i j.val) (r := ∞) (g := fun j ↦ g j.val)
