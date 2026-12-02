@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Basic.ENNReal.Real
+public import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The truncated distance of an extended metric
@@ -29,12 +30,12 @@ This makes results about metric spaces available for extended metrics, when they
 small distances.
 
 The comparison between the truncated and the extended distance is a statement about
-`ENNReal.truncateToReal`: for `ε ≤ t.toReal` with `t ≠ ∞`, `truncateToReal t a < ε` exactly when
-`a < ENNReal.ofReal ε` (`ENNReal.truncateToReal_lt_iff`), in particular `truncateToReal t a` is
-less than `(min ε t).toReal` exactly when `a < min ε t`
-(`ENNReal.truncateToReal_lt_toReal_min_iff`), so then `a < ε`
-(`ENNReal.lt_of_truncateToReal_lt_toReal_min`), and `truncateToReal t a ≤ r` as soon as
-`a ≤ ENNReal.ofReal r` with `0 ≤ r` (`ENNReal.truncateToReal_le_of_le_ofReal`).
+`ENNReal.truncateToReal`, proved in `TauCeti.Topology.Instances.ENNReal`: for `ε ≤ t.toReal`
+with `t ≠ ∞`, `truncateToReal t a < ε` exactly when `a < ENNReal.ofReal ε`
+(`ENNReal.truncateToReal_lt_iff`), in particular `truncateToReal t a` is less than
+`(min ε t).toReal` exactly when `a < min ε t` (`ENNReal.truncateToReal_lt_toReal_min_iff`), so
+then `a < ε` (`ENNReal.lt_of_truncateToReal_lt_toReal_min`), and `truncateToReal t a ≤ r` as soon
+as `a ≤ ENNReal.ofReal r` with `0 ≤ r` (`ENNReal.truncateToReal_le_of_le_ofReal`).
 -/
 
 public section
@@ -43,37 +44,6 @@ noncomputable section
 
 open Filter Set
 open scoped ENNReal Topology Uniformity
-
-namespace ENNReal
-
-/-- Below a finite truncation level `t`, the truncated real cast of `a` is less than `ε` exactly
-when `a` is less than `ε`. -/
-theorem truncateToReal_lt_iff {t a : ℝ≥0∞} {ε : ℝ} (ht : t ≠ ∞) (hε : ε ≤ t.toReal) :
-    truncateToReal t a < ε ↔ a < ENNReal.ofReal ε := by
-  have hεt : ENNReal.ofReal ε ≤ t := ENNReal.ofReal_le_of_le_toReal hε
-  rw [truncateToReal, ← ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg,
-    ENNReal.ofReal_toReal (min_lt_of_left_lt ht.lt_top).ne, min_lt_iff, or_iff_right hεt.not_gt]
-
-/-- For `0 ≤ r`, the truncated real cast of `a` is at most `r` whenever `a ≤ ENNReal.ofReal r`. -/
-theorem truncateToReal_le_of_le_ofReal {t a : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r)
-    (h : a ≤ ENNReal.ofReal r) : truncateToReal t a ≤ r := by
-  rw [truncateToReal, ← ENNReal.toReal_ofReal hr]
-  exact ENNReal.toReal_mono ENNReal.ofReal_ne_top ((min_le_right _ _).trans h)
-
-/-- Below a finite truncation level `t`, the truncated real cast of `a` is less than the real cast
-of `min ε t` exactly when `a` is less than `min ε t`. -/
-theorem truncateToReal_lt_toReal_min_iff {t a : ℝ≥0∞} (ht : t ≠ ∞) (ε : ℝ≥0∞) :
-    truncateToReal t a < (min ε t).toReal ↔ a < min ε t := by
-  rw [truncateToReal_lt_iff ht (ENNReal.toReal_mono ht (min_le_right _ _)),
-    ENNReal.ofReal_toReal (min_lt_of_right_lt ht.lt_top).ne]
-
-/-- If `a` has truncated real cast less than the real cast of `min ε t` for a finite truncation
-level `t`, then `a` is less than `ε`. -/
-theorem lt_of_truncateToReal_lt_toReal_min {t a ε : ℝ≥0∞} (ht : t ≠ ∞)
-    (h : truncateToReal t a < (min ε t).toReal) : a < ε :=
-  ((truncateToReal_lt_toReal_min_iff ht ε).1 h).trans_le (min_le_left _ _)
-
-end ENNReal
 
 variable {α : Type*}
 
