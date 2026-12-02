@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.TypeTags
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Topology.MetricSpace.BundledFun
 public import TauCeti.Algebra.Order.Group.IntervalIsometry
+import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
 # `Λ`-metric spaces and `Λ`-trees
@@ -253,9 +254,8 @@ theorem right_mem (h : d.IsSegment σ x y) : y ∈ σ := by
 theorem symm (h : d.IsSegment σ x y) : d.IsSegment σ y x := by
   rw [isSegment_iff_exists_Icc] at h ⊢
   obtain ⟨a, b, f, hab, rfl, rfl, hf, rfl⟩ := h
-  have hmem {s : Λ} (hs : s ∈ Icc a b) : a + b - s ∈ Icc a b := ⟨by grind, by grind⟩
   refine ⟨a, b, fun s => f (a + b - s), hab, by simp, by simp, fun s hs t ht => ?_, ?_⟩
-  · rw [hf _ (hmem hs) _ (hmem ht), sub_sub_sub_cancel_left, abs_sub_comm]
+  · rw [hf _ (add_sub_mem_Icc hs) _ (add_sub_mem_Icc ht), sub_sub_sub_cancel_left, abs_sub_comm]
   · rw [← image_image f (a + b - ·), image_const_sub_Icc, add_sub_cancel_right,
       add_sub_cancel_left]
 
