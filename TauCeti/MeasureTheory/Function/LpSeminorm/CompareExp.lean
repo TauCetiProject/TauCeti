@@ -52,7 +52,7 @@ function to a set of finite measure on which it is bounded
 * `TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated`: a sequence whose terms stay a
   definite `L¹` distance apart has no subsequence converging in `Lᵖ` for any `1 ≤ p`.
 * `MeasureTheory.eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top`: the restriction of `f` to a
-  set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`.
+  set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`.
 * `MeasureTheory.MemLp.norm_sq` and `MeasureTheory.eLpNorm_norm_sq`: the square of the norm of a
   function in `L^q` lies in `L^{q/2}`, with seminorm the square of its `L^q` seminorm.
 -/
@@ -296,25 +296,28 @@ theorem eLpNorm_le_of_exponent_le
     ENNReal.ofReal_ne_top, mul_one] at h
   exact h
 
-/-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`, on any
-measure space, as long as `1_s f` is almost everywhere strongly measurable. -/
+/-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`, on
+any measure space, as long as `1_s f` is almost everywhere strongly measurable. The essential
+supremum is taken over `s` only, for the measure `μ.restrict s`. -/
 theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top {ε : Type*} [TopologicalSpace ε]
     [ESeminormedAddMonoid ε] {f : α → ε} {s : Set α}
     (hf : AEStronglyMeasurable (s.indicator f) μ) (p : ℝ≥0∞) :
-    eLpNorm (s.indicator f) p μ ≤ μ s ^ (1 / p.toReal) * eLpNorm f ∞ μ := by
-  -- Compare `‖1_s f‖ₑ` with the constant `‖f‖_∞` on a measurable hull of `s`.
+    eLpNorm (s.indicator f) p μ ≤ μ s ^ (1 / p.toReal) * eLpNorm f ∞ (μ.restrict s) := by
+  set M := eLpNorm f ∞ (μ.restrict s)
+  -- Compare `‖1_s f‖ₑ` with the constant `M` on a measurable hull of `s`.
   calc eLpNorm (s.indicator f) p μ
-      ≤ eLpNorm ((toMeasurable μ s).indicator fun _ ↦ eLpNorm f ∞ μ) p μ := by
+      ≤ eLpNorm ((toMeasurable μ s).indicator fun _ ↦ M) p μ := by
         refine eLpNorm_mono_eNorm_ae hf ?_
-        filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with x hx
+        filter_upwards [ae_imp_of_ae_restrict (ae_le_eLpNormEssSup (f := f) (μ := μ.restrict s))]
+          with x hx
         by_cases hxs : x ∈ s
         · rw [Set.indicator_of_mem hxs, Set.indicator_of_mem (subset_toMeasurable μ s hxs),
             eNorm_eq_self]
-          exact hx.trans eLpNormEssSup_le_eLpNorm_top
+          exact (hx hxs).trans eLpNormEssSup_le_eLpNorm_top
         · simp [hxs]
-    _ ≤ ‖eLpNorm f ∞ μ‖ₑ * μ (toMeasurable μ s) ^ (1 / p.toReal) :=
+    _ ≤ ‖M‖ₑ * μ (toMeasurable μ s) ^ (1 / p.toReal) :=
         eLpNorm_indicator_const_le _ p (measurableSet_toMeasurable μ s).nullMeasurableSet
-    _ = μ s ^ (1 / p.toReal) * eLpNorm f ∞ μ := by
+    _ = μ s ^ (1 / p.toReal) * M := by
         rw [measure_toMeasurable, eNorm_eq_self, mul_comm]
 
 /-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
