@@ -8,6 +8,9 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
+-- Access the outer-measure construction of `Measure.pi`, for product measures of non-σ-finite
+-- factors.
+import all Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -19,8 +22,9 @@ measures.
 
 **Projecting along an embedding.** If `e : ι ↪ κ`, restriction of an assignment on `κ` to the
 coordinates in the image of `e` pushes the product measure `Measure.pi μ` forward to the product
-measure `Measure.pi fun i ↦ μ (e i)` on `ι`. The discarded factors need not be probability
-measures: it suffices that their product is one. For probability factors this is the
+measure `Measure.pi fun i ↦ μ (e i)` on `ι`. The retained factors are arbitrary measures, and the
+discarded factors are σ-finite but need not be probability measures: it suffices that their
+product is one. For probability factors this is the
 finite-family form of the fact that a subfamily of independent coordinates is still independent,
 with the same laws.
 
@@ -130,9 +134,14 @@ product of a mixture of laws into products of its components.
 
 ## Implementation
 
-`measurePreserving_pi_comp_embedding` splits off the coordinates in the range of the embedding with
-`MeasurableEquiv.piEquivPiSubtypeProd`, forgets the others, whose product is a probability measure,
-and reindexes the rest along the embedding.
+`measurePreserving_pi_comp_embedding` allows non-σ-finite retained factors, for which Mathlib's
+`Measure.pi` lemmas are unavailable, so it works with the construction of `Measure.pi` from the
+maximal outer measure `OuterMeasure.pi` that is at most the product of the side measures on boxes
+(`OuterMeasure.le_pi`). The pushforward of `Measure.pi μ` along the restriction satisfies this
+bound on boxes over `ι`, since the discarded sides of a preimage box have total mass one.
+Conversely, `Measure.pi (μ ∘ e) ⊗ Measure.pi (discarded factors)`, carried back to the coordinates
+on `κ`, satisfies it on boxes over `κ`, and it gives the preimage of a measurable set `A` of
+assignments on `ι` the mass `Measure.pi (μ ∘ e) A`.
 
 `measurePreserving_update_update` compares the two measures on boxes. For `a = b` the factor
 `μ a` is a probability measure, and the map is two one-coordinate refreshes in a row.
@@ -161,24 +170,113 @@ theorem _root_.Measurable.comp_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
   hF.comp <| measurable_pi_iff.2 <| Fin.forall_fin_succ.2
     ⟨measurable_fst, fun i => (measurable_pi_apply i).comp measurable_snd⟩
 
+/-- A finite product measure gives a box at most the product of the measures of its sides, for
+arbitrary factors and sides. Mathlib's `MeasureTheory.Measure.pi_pi` computes it exactly for
+σ-finite factors. -/
+private theorem pi_univ_pi_le {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) (s : ∀ i, Set (α i)) :
+    Measure.pi μ (univ.pi s) ≤ ∏ i, μ i (s i) :=
+  calc Measure.pi μ (univ.pi s) ≤ Measure.pi μ (univ.pi fun i ↦ toMeasurable (μ i) (s i)) :=
+        measure_mono <| pi_mono fun i _ ↦ subset_toMeasurable _ _
+    _ ≤ ∏ i, μ i (toMeasurable (μ i) (s i)) := by
+        rw [Measure.pi, toMeasure_apply _ _ (.univ_pi fun i ↦ measurableSet_toMeasurable _ _)]
+        exact OuterMeasure.pi_pi_le _ _
+    _ = ∏ i, μ i (s i) := by simp_rw [measure_toMeasurable]
+
+open Classical in
+/-- A product over `κ` is the product over the range of an embedding `e : ι ↪ κ`, reindexed along
+`e`, times the product over the indices outside the range. -/
+private theorem prod_eq_prod_comp_mul_prod_compl {ι κ M : Type*} [Fintype ι] [Fintype κ]
+    [CommMonoid M] (e : ι ↪ κ) (f : κ → M) :
+    ∏ j, f j = (∏ i, f (e i)) * ∏ j : {j // j ∉ range e}, f j := by
+  rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ range e) f]
+  congr 1
+  symm
+  convert Fintype.prod_equiv (Equiv.ofInjective e e.injective) (fun i ↦ f (e i))
+    (fun j : range e ↦ f j) fun _ ↦ rfl
+
+open Classical in
+/-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
+total masses multiply to `1`: the pushforward of `Measure.pi μ` along the restriction is at most
+the product outer measure on `ι`, since the preimage of a box lies in a box whose discarded sides
+are full. -/
+private theorem pi_preimage_comp_embedding_le {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
+    (hone : ∏ j : {j // j ∉ range e}, μ j univ = 1) {A : Set (∀ i, α (e i))}
+    (hA : MeasurableSet A) :
+    Measure.pi μ ((fun x : ∀ j, α j => fun i => x (e i)) ⁻¹' A) ≤
+      Measure.pi (fun i => μ (e i)) A := by
+  set r : (∀ j, α j) → ∀ i, α (e i) := fun x i ↦ x (e i)
+  have h : OuterMeasure.map r (Measure.pi μ).toOuterMeasure ≤
+      OuterMeasure.pi fun i ↦ (μ (e i)).toOuterMeasure := by
+    refine OuterMeasure.le_pi.2 fun t _ ↦ ?_
+    calc Measure.pi μ (r ⁻¹' univ.pi t)
+        ≤ Measure.pi μ (univ.pi fun j ↦ eval j '' (r ⁻¹' univ.pi t)) :=
+          measure_mono (subset_pi_eval_image _ _)
+      _ ≤ ∏ j, μ j (eval j '' (r ⁻¹' univ.pi t)) := pi_univ_pi_le _ _
+      _ ≤ (∏ i, μ (e i) (t i)) * ∏ j : {j // j ∉ range e}, μ j univ := by
+          rw [prod_eq_prod_comp_mul_prod_compl e]
+          gcongr with i
+          · exact image_subset_iff.2 fun x hx ↦ hx i (mem_univ i)
+          · exact subset_univ _
+      _ = ∏ i, μ (e i) (t i) := by rw [hone, mul_one]
+  calc Measure.pi μ (r ⁻¹' A) = OuterMeasure.map r (Measure.pi μ).toOuterMeasure A := rfl
+    _ ≤ OuterMeasure.pi (fun i ↦ (μ (e i)).toOuterMeasure) A := h A
+    _ = Measure.pi (fun i => μ (e i)) A := by rw [Measure.pi, toMeasure_apply _ _ hA]
+
 open Classical in
 /-- Restricting a finite product-distributed assignment along an embedding of index types is
 measure preserving: the product measure `Measure.pi μ` is pushed forward to the product of the
-factors `μ (e i)` selected by the embedding. The discarded factors, those outside the range of the
-embedding, need not be probability measures; it suffices that their product is one, that is, that
-their total masses multiply to `1`. -/
+factors `μ (e i)` selected by the embedding. The retained factors are arbitrary. The discarded
+factors, those outside the range of the embedding, are σ-finite but need not be probability
+measures; it suffices that their product is one, that is, that their total masses multiply
+to `1`. -/
 theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintype κ]
     {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
-    [∀ j, SigmaFinite (μ j)]
+    [∀ j : {j // j ∉ range e}, SigmaFinite (μ j)]
     [IsProbabilityMeasure (Measure.pi fun j : {j // j ∉ range e} ↦ μ j)] :
     MeasurePreserving (fun x : ∀ j, α j => fun i => x (e i))
       (Measure.pi μ) (Measure.pi fun i => μ (e i)) := by
-  -- Split off the coordinates in the range of `e`, forget the others, and reindex along `e`;
-  -- the reindexing uses the same `Fintype` instance on the range as the splitting.
-  let _ : Fintype (range e) := Subtype.fintype _
-  exact ((measurePreserving_piCongrLeft (fun j : range e => μ j)
-    (Equiv.ofInjective e e.injective)).symm _).comp
-      (measurePreserving_fst.comp (measurePreserving_piEquivPiSubtypeProd μ (· ∈ range e)))
+  set r : (∀ j, α j) → ∀ i, α (e i) := fun x i ↦ x (e i)
+  set P := Measure.pi fun i ↦ μ (e i)
+  set ν := Measure.pi fun j : {j // j ∉ range e} ↦ μ j with hν
+  have hr : Measurable r := measurable_pi_iff.2 fun i ↦ measurable_pi_apply (e i)
+  have hone : ∏ j : {j // j ∉ range e}, μ j univ = 1 := by
+    rw [← Measure.pi_univ, ← hν, measure_univ]
+  -- An assignment on `κ` is its restriction along `e` together with its discarded coordinates.
+  let E : (∀ j, α j) ≃ (∀ i, α (e i)) × ∀ j : {j // j ∉ range e}, α j :=
+    (Equiv.piEquivPiSubtypeProd (· ∈ range e) α).trans <| .prodCongr
+      (Equiv.piCongrLeft (fun j : range e ↦ α j) (.ofInjective e e.injective)).symm (.refl _)
+  have hE (x : ∀ j, α j) : E x = (r x, fun j : {j // j ∉ range e} ↦ x j) := rfl
+  have hrE (p) : r (E.symm p) = p.1 :=
+    congrArg Prod.fst ((hE _).symm.trans (E.apply_symm_apply p))
+  refine ⟨hr, Measure.ext fun A hA ↦ ?_⟩
+  rw [Measure.map_apply hr hA]
+  refine le_antisymm ?_ ?_
+  · exact pi_preimage_comp_embedding_le μ e hone hA
+  · -- Conversely, `P ⊗ ν` carried back to `κ` lies below the product outer measure on `κ`, and it
+    -- gives `r ⁻¹' A` the mass `P A`.
+    have h : OuterMeasure.map E.symm (P.prod ν).toOuterMeasure ≤
+        OuterMeasure.pi fun j ↦ (μ j).toOuterMeasure := by
+      refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
+      calc (P.prod ν) (E.symm ⁻¹' univ.pi s)
+          ≤ (P.prod ν) ((univ.pi fun i ↦ s (e i)) ×ˢ univ.pi fun j : {j // j ∉ range e} ↦ s j) := by
+            refine measure_mono fun p hp ↦ ?_
+            rw [mem_preimage, mem_univ_pi] at hp
+            rw [← E.apply_symm_apply p, hE]
+            exact ⟨fun i _ ↦ hp (e i), fun j _ ↦ hp j⟩
+        _ = P (univ.pi fun i ↦ s (e i)) * ν (univ.pi fun j : {j // j ∉ range e} ↦ s j) :=
+            Measure.prod_prod _ _
+        _ ≤ (∏ i, μ (e i) (s (e i))) * ∏ j : {j // j ∉ range e}, μ j (s j) :=
+            mul_le_mul' (pi_univ_pi_le _ _) (pi_univ_pi_le _ _)
+        _ = ∏ j, μ j (s j) := (prod_eq_prod_comp_mul_prod_compl e fun j ↦ μ j (s j)).symm
+    calc P A = (P.prod ν) (A ×ˢ univ) := by rw [Measure.prod_prod, measure_univ, mul_one]
+      _ = (P.prod ν) (E.symm ⁻¹' (r ⁻¹' A)) := by
+          congr 1
+          ext p
+          simp [hrE]
+      _ ≤ OuterMeasure.pi (fun j ↦ (μ j).toOuterMeasure) (r ⁻¹' A) := h _
+      _ = Measure.pi μ (r ⁻¹' A) := by rw [Measure.pi, toMeasure_apply _ _ (hr hA)]
 
 /-- **Prepending a coordinate.** `Fin.cons` carries the product of a measure `μ` on `α 0` with the
 product measure `Measure.pi ν` on `∀ i : Fin n, α i.succ` to the product measure
