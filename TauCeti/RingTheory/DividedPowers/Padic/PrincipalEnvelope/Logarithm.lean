@@ -94,7 +94,7 @@ theorem logarithm_sub_sum_mem (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ}
   exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _ hn)
 
 /-- Reduction of the logarithm to `D/p^k` is a finite sum of its divided-power terms. -/
-theorem eval_logarithm (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ} (hN : p ^ k ≤ N) :
+theorem evalₐ_logarithm (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ} (hN : p ^ k ≤ N) :
     AdicCompletion.evalₐ (Ideal.span {(p : D)}) k (logarithm p A ξ x) =
       Ideal.Quotient.mk _ (∑ n ∈ range N,
         (-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) := by

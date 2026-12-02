@@ -48,6 +48,20 @@ theorem algebraMap_mu_mem_xiIdeal :
   rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
   exact Ideal.mul_mem_right _ _ (periodPDEnvelope.algebraMap_mem_xiIdeal p W (xi p ε))
 
+/-- The cyclotomic `μ` as an element of the base-compatible divided-power ideal. -/
+def muPD : periodPDEnvelope.pdIdeal p W (xi p ε) :=
+  ⟨algebraMap W D (mu p ε), periodPDEnvelope.xiIdeal_le_pdIdeal p W (xi p ε)
+    (algebraMap_mu_mem_xiIdeal p ε)⟩
+
+@[simp]
+theorem coe_muPD : (muPD p ε : D) = algebraMap W D (mu p ε) :=
+  (rfl)
+
+@[simp]
+theorem muPD_one : muPD p (1 : S) = 0 := by
+  apply Subtype.ext
+  simp
+
 /-- The divided powers of `μ` in the envelope of `ξ` are `φ⁻¹(μ)^n` times the explicit divided
 powers of `ξ`. -/
 theorem dividedPowers_dpow_algebraMap_mu (n : ℕ) :
@@ -65,9 +79,12 @@ theorem dividedPowers_dpow_algebraMap_mu (n : ℕ) :
 /-- The convergent cyclotomic logarithm `log[ε]` in the ordinary `p`-adic completion of the
 explicit envelope of the cyclotomic `ξ`. -/
 def cyclotomicLogarithm : Dhat :=
-  periodPDEnvelopeCompletion.logarithm p W (xi p ε)
-    ⟨algebraMap W D (mu p ε), periodPDEnvelope.xiIdeal_le_pdIdeal p W (xi p ε)
-      (algebraMap_mu_mem_xiIdeal p ε)⟩
+  periodPDEnvelopeCompletion.logarithm p W (xi p ε) (muPD p ε)
+
+/-- The cyclotomic logarithm is the general envelope logarithm evaluated at `μ`. -/
+theorem cyclotomicLogarithm_eq_logarithm :
+    cyclotomicLogarithm p ε = periodPDEnvelopeCompletion.logarithm p W (xi p ε) (muPD p ε) :=
+  (rfl)
 
 /-- The cyclotomic logarithmic series converges, including at `p = 2`, with each term expressed
 using the explicit generators `ξ^n/n!` of the principal envelope. -/
@@ -75,11 +92,9 @@ theorem hasSum_cyclotomicLogarithm :
     HasSum (fun n : ℕ ↦ ι ((-1 : D) ^ n * (n.factorial : D) *
       (algebraMap W D τ ^ (n + 1) * periodPDEnvelope.dp p W (xi p ε) (n + 1))))
       (cyclotomicLogarithm p ε) := by
-  rw [cyclotomicLogarithm]
-  simpa only [dividedPowers_dpow_algebraMap_mu] using
-    periodPDEnvelopeCompletion.hasSum_logarithm p W (xi p ε)
-      ⟨algebraMap W D (mu p ε), periodPDEnvelope.xiIdeal_le_pdIdeal p W (xi p ε)
-        (algebraMap_mu_mem_xiIdeal p ε)⟩
+  rw [cyclotomicLogarithm_eq_logarithm]
+  simpa only [coe_muPD, dividedPowers_dpow_algebraMap_mu] using
+    periodPDEnvelopeCompletion.hasSum_logarithm p W (xi p ε) (muPD p ε)
 
 /-- The cyclotomic logarithm is the sum of its convergent divided-power expansion. -/
 theorem cyclotomicLogarithm_def :
@@ -89,22 +104,16 @@ theorem cyclotomicLogarithm_def :
 
 @[simp]
 theorem cyclotomicLogarithm_one : cyclotomicLogarithm p (1 : S) = 0 := by
-  rw [cyclotomicLogarithm]
-  convert periodPDEnvelopeCompletion.logarithm_zero p W (xi p (1 : S)) using 1
-  congr 1
-  apply Subtype.ext
-  simp [mu_eq]
+  rw [cyclotomicLogarithm_eq_logarithm, muPD_one, periodPDEnvelopeCompletion.logarithm_zero]
 
-/-- Modulo `p^k`, the cyclotomic logarithm is computed by the first `p^k` terms of its
-explicit divided-power expansion. -/
-theorem eval_cyclotomicLogarithm (k : ℕ) :
+/-- Modulo `p^k`, the cyclotomic logarithm is computed by any partial sum containing at least
+`p^k` terms of its explicit divided-power expansion. -/
+theorem evalₐ_cyclotomicLogarithm {k N : ℕ} (hN : p ^ k ≤ N) :
     AdicCompletion.evalₐ (Ideal.span {(p : D)}) k (cyclotomicLogarithm p ε) =
-      Ideal.Quotient.mk _ (∑ n ∈ range (p ^ k), (-1 : D) ^ n * (n.factorial : D) *
+      Ideal.Quotient.mk _ (∑ n ∈ range N, (-1 : D) ^ n * (n.factorial : D) *
         (algebraMap W D τ ^ (n + 1) * periodPDEnvelope.dp p W (xi p ε) (n + 1))) := by
-  rw [cyclotomicLogarithm]
-  simpa only [dividedPowers_dpow_algebraMap_mu] using
-    periodPDEnvelopeCompletion.eval_logarithm p W (xi p ε)
-      ⟨algebraMap W D (mu p ε), periodPDEnvelope.xiIdeal_le_pdIdeal p W (xi p ε)
-        (algebraMap_mu_mem_xiIdeal p ε)⟩ (k := k) le_rfl
+  rw [cyclotomicLogarithm_eq_logarithm]
+  simpa only [coe_muPD, dividedPowers_dpow_algebraMap_mu] using
+    periodPDEnvelopeCompletion.evalₐ_logarithm p W (xi p ε) (muPD p ε) hN
 
 end TauCeti.Perfectoid

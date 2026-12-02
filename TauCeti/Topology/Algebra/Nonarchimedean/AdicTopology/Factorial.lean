@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Data.Nat.Factorial.Basic
+public import TauCeti.RingTheory.Ideal.Operations
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
@@ -21,20 +21,6 @@ series written using divided powers in a completed period envelope, including at
 public section
 
 open Filter Topology
-
-namespace Ideal
-
-variable {R : Type*} [CommRing R]
-
-/-- If `I` contains a nonzero natural number `q`, then it contains `n!` to depth `k` as soon as
-`q^k ≤ n`. No primality assumption on `q` is needed. -/
-theorem natCast_factorial_mem_pow (I : Ideal R) {q : ℕ} (hq : q ≠ 0) (hI : (q : R) ∈ I)
-    {k n : ℕ} (hn : q ^ k ≤ n) : (n.factorial : R) ∈ I ^ k := by
-  obtain ⟨c, hc⟩ := Nat.dvd_factorial (pow_pos (Nat.pos_of_ne_zero hq) k) hn
-  rw [hc, Nat.cast_mul, Nat.cast_pow]
-  exact (I ^ k).mul_mem_right _ (Ideal.pow_mem_pow hI k)
-
-end Ideal
 
 namespace IsAdic
 
