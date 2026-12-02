@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.KloostermanSum.Basic
 public import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
+import Mathlib.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Analysis.Fourier.FiniteAbelian.UniformDistance
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
@@ -21,8 +23,8 @@ roots of the discriminant. We compute the additive Fourier expansion of this las
 by completing the square. For each nonzero Fourier frequency `x`, the substitution
 `y = 2b(z + x⁻¹)` leaves the quadratic phase `-bxz²` and the Kloosterman phase
 `ax + b/x`. The square of the quadratic Gauss sum supplies the factor `#F` needed by
-additive orthogonality. This also gives the formula in integral domains of positive
-characteristic.
+additive orthogonality. Fourier inversion detects equality in the integral group ring of the
+additive group of the field. Evaluating that identity gives the formula in any commutative ring.
 
 The evaluation allows any first frequency and any additive character. When `ab` is a
 nonsquare the sum vanishes. A nonzero root `y` gives the two terms at `y` and `-y`.
@@ -57,54 +59,49 @@ private theorem salie_complete_square (hF : ringChar F ≠ 2) (ψ : AddChar F R)
   rw [Equiv.symm_apply_apply, ← AddChar.map_add_eq_mul]
   congr 1
   rw [Units.val_inv_eq_inv_val]
-  change 2 * (b : F) * (z + (x : F)⁻¹) +
-    x * (a - (2 * (b : F) * (z + (x : F)⁻¹)) ^ 2 / (4 * b)) =
-      a * x + b * ((x : F)⁻¹) + -(b : F) * x * z ^ 2
+  have he (t : F) : e t = 2 * (b : F) * (t + (x : F)⁻¹) := rfl
+  rw [he]
   field_simp [b.ne_zero, x.ne_zero, h₄]
   ring
-
-variable [IsDomain R]
 
 variable [DecidableEq F]
 
 /-- At each nonzero Fourier frequency the two Gauss factors contribute the field size. -/
-private theorem salie_frequency (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ ≠ 1)
+private theorem salie_frequency (hF : ringChar F ≠ 2) {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
     (a : F) (b x : Fˣ) :
-    (quadraticChar F b : R) * quadraticExpSum ψ 1 *
+    (quadraticChar F b : ℂ) * quadraticExpSum ψ 1 *
         ∑ y : F, ψ (y + x * (a - y ^ 2 / (4 * b))) =
-      Fintype.card F * ((quadraticChar F x : R) * ψ (a * x + b * ↑x⁻¹)) := by
+      Fintype.card F * ((quadraticChar F x : ℂ) * ψ (a * x + b * ↑x⁻¹)) := by
   rw [salie_complete_square hF, quadraticExpSum_eq_quadraticChar_mul hψ
     (mul_ne_zero (neg_ne_zero.mpr b.ne_zero) x.ne_zero)]
   have hχ : quadraticChar F (b : F) * quadraticChar F (-(b : F) * x) *
       quadraticChar F (-1) = quadraticChar F x := by
-    rw [← map_mul, ← map_mul, show (b : F) * (-b * x) * -1 = b ^ 2 * (x : F) by ring,
-      map_mul, quadraticChar_sq_one' b.ne_zero, one_mul]
+    have hb : (b : F) * (-b * x) * -1 = b ^ 2 * (x : F) := by ring
+    rw [← map_mul, ← map_mul, hb, map_mul, quadraticChar_sq_one' b.ne_zero, one_mul]
   have hs := quadraticExpSum_one_sq hF hψ
   calc
-    _ = ((quadraticChar F b : R) * quadraticChar F (-(b : F) * x)) *
+    _ = ((quadraticChar F b : ℂ) * quadraticChar F (-(b : F) * x)) *
         (quadraticExpSum ψ 1 ^ 2) * ψ (a * x + b * ↑x⁻¹) := by ring
     _ = _ := by
-      have hr := congrArg (Int.cast : ℤ → R) hχ
+      have hr := congrArg (Int.cast : ℤ → ℂ) hχ
       push_cast at hr
       rw [hs]
-      linear_combination (Fintype.card F : R) * ψ (a * x + b * ↑x⁻¹) * hr
+      linear_combination (Fintype.card F : ℂ) * ψ (a * x + b * ↑x⁻¹) * hr
 
-/-- **Salié's evaluation.** For a nonzero second frequency, the quadratic Kloosterman sum
-is the quadratic Gauss sum times the quadratic character of the second frequency and the
-sum of the additive character over the roots of `y² = 4ab`. -/
-theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F R)
+/-- Additive orthogonality proves the identity for complex-valued characters. -/
+private theorem salie_complex (hF : ringChar F ≠ 2) (ψ : AddChar F ℂ)
     (a : F) (b : Fˣ) :
-    kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
-      (quadraticChar F b : R) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ *
+    kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) ψ a b =
+      (quadraticChar F b : ℂ) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) ψ *
         ∑ y ∈ univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b), ψ y := by
   have h₂ : (2 : F) ≠ 0 := Ring.two_ne_zero hF
   have h₄ : (4 : F) ≠ 0 := by convert mul_ne_zero h₂ h₂ using 1; norm_num
   rcases eq_or_ne ψ 1 with rfl | hψ
-  · have hg : gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) 1 = 0 := by
+  · have hg : gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) 1 = 0 := by
       simpa [gaussSum, MulChar.ringHomComp_apply, ← Int.cast_sum] using
-        congrArg (Int.cast : ℤ → R) (quadraticChar_sum_zero hF)
+        congrArg (Int.cast : ℤ → ℂ) (quadraticChar_sum_zero hF)
     have hk := kloostermanSum_zero_right
-      ((quadraticChar F).ringHomComp (Int.castRingHom R)) (1 : AddChar F R) 0
+      ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) (1 : AddChar F ℂ) 0
     simp only [kloostermanSum_addChar_one, AddChar.mulShift_zero] at hk ⊢
     rw [hk, hg, mul_zero, zero_mul]
   have hden := mul_ne_zero h₄ b.ne_zero
@@ -114,6 +111,7 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
   simp_rw [← salie_frequency hF hψ]
   let S (x : F) := ∑ y : F, ψ (y + x * (a - y ^ 2 / (4 * b)))
   have hS : S 0 = 0 := by simpa [S] using AddChar.sum_eq_zero_of_ne_one hψ
+  -- Fold the inner sum into S to insert its vanishing zero-frequency term.
   change (∑ x : Fˣ, _ * S x) = _
   rw [← mul_sum, ← zero_add (∑ x : Fˣ, S x), ← hS, ← Fintype.sum_eq_add_sum_units]
   simp only [S, AddChar.map_add_eq_mul, sum_comm (γ := F), ← mul_sum,
@@ -123,11 +121,97 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
     ring_nf
     exact eq_comm
   simp_rw [hcond]
-  rw [sum_filter, mul_left_comm (Fintype.card F : R) _]
+  rw [sum_filter, mul_left_comm (Fintype.card F : ℂ) _]
   congr 1
   rw [mul_sum]
   refine sum_congr rfl fun y _ ↦ ?_
   split_ifs <;> simp [mul_comm]
+
+/-- Evaluation on a character is the group ring lift of its multiplicative homomorphism. -/
+private noncomputable abbrev characterEval {A S : Type*} [AddMonoid A] [Ring S]
+    (ψ : AddChar A S) :=
+  AddMonoidAlgebra.lift ℤ S A ψ.toMonoidHom
+
+private theorem characterEval_eq_sum {A : Type*} [AddMonoid A] [Fintype A]
+    (ψ : AddChar A ℂ) (u : AddMonoidAlgebra ℤ A) :
+    characterEval ψ u = ∑ x, (u.coeff x : ℂ) * ψ x := by
+  rw [AddMonoidAlgebra.lift_apply', Finsupp.sum_fintype _ _ (by simp)]
+  rfl
+
+/-- Fourier inversion separates the integral coefficients of two group ring elements. -/
+private theorem groupRing_ext_of_eval {A : Type*} [AddCommGroup A] [Finite A]
+    {u v : AddMonoidAlgebra ℤ A}
+    (h : ∀ ψ : AddChar A ℂ, characterEval ψ u = characterEval ψ v) : u = v := by
+  classical
+  let := Fintype.ofFinite A
+  ext x
+  apply Int.cast_injective (α := ℂ)
+  apply mul_left_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero : (Fintype.card A : ℂ) ≠ 0)
+  rw [card_mul_eq_sum_addChar (fun t ↦ (u.coeff t : ℂ)),
+    card_mul_eq_sum_addChar (fun t ↦ (v.coeff t : ℂ))]
+  simp_rw [← characterEval_eq_sum, h]
+
+/-- The character taking each group element to its basis vector in the integral group ring. -/
+private noncomputable def universalChar (A : Type*) [AddMonoid A] :
+    AddChar A (AddMonoidAlgebra ℤ A) :=
+  AddChar.toMonoidHomEquiv.symm (AddMonoidAlgebra.of ℤ A)
+
+private theorem characterEval_universalChar {B S : Type*} [AddMonoid B] [Ring S]
+    (ψ : AddChar B S) (a : B) :
+    characterEval ψ (universalChar B a) = ψ a :=
+  AddMonoidAlgebra.lift_of _ _
+
+private theorem characterEval_weighted_sum {ι B S : Type*} [AddMonoid B] [Ring S]
+    (ψ : AddChar B S)
+    (s : Finset ι) (w : ι → ℤ) (f : ι → B) :
+    characterEval ψ (∑ i ∈ s, (w i : AddMonoidAlgebra ℤ B) * universalChar B (f i)) =
+      ∑ i ∈ s, (w i : S) * ψ (f i) := by
+  rw [map_sum]
+  exact sum_congr rfl fun i _ ↦ by rw [map_mul, map_intCast, characterEval_universalChar]
+
+/-- Evaluation sends the difference of the two universal expressions to their difference at φ. -/
+private theorem characterEval_salie_sub {S : Type*} [CommRing S] (φ : AddChar F S)
+    (a : F) (b : Fˣ) :
+    let U := AddMonoidAlgebra ℤ F
+    let χ := (quadraticChar F).ringHomComp (Int.castRingHom U)
+    let Ψ := universalChar F
+    let roots := univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b)
+    characterEval φ (kloostermanSum χ Ψ a b -
+      (quadraticChar F b : U) * gaussSum χ Ψ * ∑ y ∈ roots, Ψ y) =
+      kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom S)) φ a b -
+      (quadraticChar F b : S) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom S)) φ *
+      ∑ y ∈ roots, φ y := by
+  dsimp only
+  simp only [map_sub, map_mul, map_intCast, kloostermanSum_def, gaussSum, MulChar.ringHomComp_apply,
+    Int.coe_castRingHom]
+  congr 1
+  · exact characterEval_weighted_sum φ univ (fun x : Fˣ ↦ quadraticChar F (x : F)) _
+  · congr 1
+    · congr 1
+      exact characterEval_weighted_sum φ univ (quadraticChar F) id
+    · rw [map_sum]
+      exact sum_congr rfl fun x _ ↦ characterEval_universalChar φ x
+
+/-- **Salié's evaluation.** For a nonzero second frequency, the quadratic Kloosterman sum
+is the quadratic Gauss sum times the quadratic character of the second frequency and the
+sum of the additive character over the roots of `y² = 4ab`. -/
+theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F R)
+    (a : F) (b : Fˣ) :
+    kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
+      (quadraticChar F b : R) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ *
+        ∑ y ∈ univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b), ψ y := by
+  let Ψ := universalChar F
+  let χ := (quadraticChar F).ringHomComp (Int.castRingHom (AddMonoidAlgebra ℤ F))
+  let roots := univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b)
+  have hu : kloostermanSum χ Ψ a b - (quadraticChar F b : AddMonoidAlgebra ℤ F) * gaussSum χ Ψ *
+      ∑ y ∈ roots, Ψ y = 0 := by
+    apply groupRing_ext_of_eval
+    intro φ
+    rw [map_zero, characterEval_salie_sub φ a b, sub_eq_zero]
+    exact salie_complex hF φ a b
+  have hr := congrArg (characterEval ψ) hu
+  rw [map_zero, characterEval_salie_sub ψ a b, sub_eq_zero] at hr
+  exact hr
 
 /-- The quadratic Kloosterman sum vanishes when the product of the frequencies is a nonsquare. -/
 theorem kloostermanSum_quadraticChar_eq_zero_of_not_isSquare (hF : ringChar F ≠ 2)
