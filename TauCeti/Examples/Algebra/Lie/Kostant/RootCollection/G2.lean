@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootCollection.G2
 public import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Rational
 
 /-!
 # G₂ collection calculations
@@ -21,6 +20,10 @@ are `α`, `β`, `α + β`, `2α + β`, `3α + β` and `3α + 2β`, with `α` sho
 
 The last two examples apply the collection formulas to the distinguished roots of an embedded G₂
 in an arbitrary finite integral root pairing.
+
+The pinned calculations `short_three_mul_long_two` and `short_mul_short_two` and the two embedded
+examples are adapted from the examples of Tau Ceti pull request
+[#47453](https://github.com/TauCetiProject/TauCeti/pull/47453).
 -/
 
 public section

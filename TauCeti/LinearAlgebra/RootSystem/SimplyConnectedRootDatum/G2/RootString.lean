@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Length
-import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 
 /-!
 # Root strings in the pinned `G₂` root datum
@@ -66,8 +65,6 @@ whose sum is a root into one of the shapes of the `G₂` Chevalley commutator re
   with `α` short and `β` long is short.
 * `TauCeti.DynkinType.g2Length_eq_three_of_three_smul_short_add_two_smul_long_eq_root`: a root
   `3α + 2β` with `α` short and `β` long is long.
-* `TauCeti.DynkinType.g2_chainBotCoeff_of_short_add_long_eq_root`: the four bottom
-  root-string coefficients in the short–long configuration are `0`, `1`, `2` and `2`.
 * `TauCeti.DynkinType.g2Length_eq_three_of_long_add_long_eq_root`: a sum of two long roots
   that is a root is long.
 * `TauCeti.DynkinType.g2_exists_root_eq_add_of_short_add_short_eq_short` and
@@ -259,33 +256,6 @@ theorem g2Length_eq_three_of_three_smul_short_add_two_smul_long_eq_root (i j k :
   rw [g2Length_apply] at hj ⊢
   revert i j k
   decide +kernel
-
-/-- The bottom root-string coefficients for `α, β`, `α, α+β`, `α, 2α+β` and
-`2α+β, α+β` are respectively `0`, `1`, `2` and `2`, when `α` is short, `β` is long
-and their sum is a root. -/
-theorem g2_chainBotCoeff_of_short_add_long_eq_root (i j k l o : Fin 12)
-    (hk : g2SimplyConnectedRootDatum.root k =
-      g2SimplyConnectedRootDatum.root i + g2SimplyConnectedRootDatum.root j)
-    (hl : g2SimplyConnectedRootDatum.root l =
-      g2SimplyConnectedRootDatum.root i + g2SimplyConnectedRootDatum.root k)
-    (ho : g2SimplyConnectedRootDatum.root o =
-      g2SimplyConnectedRootDatum.root l + g2SimplyConnectedRootDatum.root k) :
-    g2SimplyConnectedRootDatum.chainBotCoeff i j = 0 ∧
-      g2SimplyConnectedRootDatum.chainBotCoeff i k = 1 ∧
-      g2SimplyConnectedRootDatum.chainBotCoeff i l = 2 ∧
-      g2SimplyConnectedRootDatum.chainBotCoeff l k = 2 := by
-  obtain ⟨hi, hj⟩ : g2Length i = 1 ∧ g2Length j = 3 := by
-    have key : ∀ i j : Fin 12, (∃ k, g2Root k = g2Root i + g2Root j) →
-        (∃ l, g2Root l = g2Root i + (g2Root i + g2Root j)) →
-        (∃ o, g2Root o = g2Root i + (g2Root i + g2Root j) + (g2Root i + g2Root j)) →
-        g2Length i = 1 ∧ g2Length j = 3 := by
-      simp only [g2Root_apply, g2Length_apply]
-      decide +kernel
-    simp only [g2SimplyConnectedRootDatum_root] at hk hl ho
-    exact key i j ⟨k, hk⟩ ⟨l, by rw [hl, hk]⟩ ⟨o, by rw [ho, hl, hk]⟩
-  have htop := (g2_chainBotCoeff_eq_zero_and_chainTopCoeff_eq_three_of_short_long
-    i j hi hj ⟨k, hk⟩).2
-  exact RootPairing.chainBotCoeff_of_three_le_chainTopCoeff htop.ge hk hl
 
 /-- A root obtained by adding two long roots in the pinned `G₂` datum is long: the long roots
 form a closed subsystem of type `A₂`. -/

@@ -21,8 +21,9 @@ the root string is too long for `Kostant.RootCollection.Basic`:
 
 * the triple string: `α` short, `β` long, with correction roots `α + β`, `2α + β`, `3α + β` and
   `3α + 2β`, in both orientations;
-* the short pair: `α` and `β` short, with correction roots `α + β`, `2α + β` and `α + 2β`. This
-  configuration is symmetric in `α` and `β`, so the reverse orientation is the same theorem.
+* the short pair: `α + β`, `2α + β` and `α + 2β` are all roots, and they are the correction roots.
+  Here `α` and `β` are short roots of a G₂. The configuration is symmetric in `α` and `β`, so the
+  reverse orientation is the same theorem.
 
 The hypotheses are the displayed root sums only. The root pairing may have other components and
 the coroots need not span. All coefficients are integers and keep the signs of the supplied
@@ -41,6 +42,8 @@ formulas in `Kostant.RootCollection.Basic`.
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, II.1.
 * R. W. Carter, *Simple Groups of Lie Type*, §4.2 and Theorem 5.2.2.
+* Tau Ceti pull request [#47453](https://github.com/TauCetiProject/TauCeti/pull/47453), from which
+  the statements of the triple-string and short-pair collection formulas are adapted.
 -/
 
 public section
@@ -53,8 +56,6 @@ namespace RootPairing.ChevalleyLieAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
   {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants) {α β γ δ ε ζ : ι}
 
-local notation "Lℚ" => ℚ ⊗[ℤ] ChevalleyLieAlgebra c
-local notation "U" => _root_.UniversalEnvelopingAlgebra ℚ Lℚ
 local notation "e" => (fun i : ι ↦ _root_.UniversalEnvelopingAlgebra.ι ℚ
   ((1 : ℚ) ⊗ₜ[ℤ] root c i))
 
@@ -71,6 +72,14 @@ private theorem commute_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P
       Commute (e γ) (e ζ) ∧ Commute (e δ) (e ζ) ∧ Commute (e ε) (e ζ) := by
   have h := root_add_root_notMem_range_root_and_ne_zero_of_triple_chain
     hγ hδ hε hζ
+  simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
+    fun p hp ↦ commute_ι_root_ι_root c (h p hp).1 (h p hp).2
+
+private theorem commute_ι_root_of_g2_short_pair (hγ : P.root γ = P.root α + P.root β)
+    (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root γ + P.root β) :
+    Commute (e α) (e δ) ∧ Commute (e α) (e ε) ∧ Commute (e β) (e δ) ∧ Commute (e β) (e ε) ∧
+      Commute (e γ) (e δ) ∧ Commute (e γ) (e ε) ∧ Commute (e δ) (e ε) := by
+  have h := root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hγ hδ hε
   simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
     fun p hp ↦ commute_ι_root_ι_root c (h p hp).1 (h p hp).2
 
@@ -150,10 +159,10 @@ theorem dividedPower_root_mul_dividedPower_root_of_reverse_triple_chain
             dividedPower (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) (e β)) := by
   obtain ⟨h₂, h₃, h₄⟩ := ι_root_mul_ι_root_of_triple_chain c hγ hδ hε hζ
   obtain ⟨h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := commute_ι_root_of_triple_chain c hγ hδ hε hζ
-  have h₁' := MulOpposite.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hγ)
-  have h₂' := MulOpposite.op_mul_op_eq_add_neg_op h₂
-  have h₃' := MulOpposite.op_mul_op_eq_add_neg_op h₃
-  have h₄' := MulOpposite.op_mul_op_eq_add_neg_op h₄
+  have h₁' := TauCeti.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hγ)
+  have h₂' := TauCeti.op_mul_op_eq_add_neg_op h₂
+  have h₃' := TauCeti.op_mul_op_eq_add_neg_op h₃
+  have h₄' := TauCeti.op_mul_op_eq_add_neg_op h₄
   simp only [MulOpposite.op_smul, ← smul_neg] at h₁' h₂' h₃' h₄'
   simp only [smul_neg (_ : ℤ), ← neg_smul (_ : ℤ)] at h₁' h₂' h₃' h₄'
   have h := dividedPower_mul_dividedPower_of_g2_zsmul
@@ -188,10 +197,10 @@ theorem dividedPower_root_mul_dividedPower_root_eq_swap_add_of_reverse_triple_ch
   simp only [Prod.fst_zero, Prod.snd_zero, pow_zero, mul_one, mul_zero, tsub_zero,
     dividedPower_zero, one_smul]
 
-/-- Collection of two short roots `α` and `β` with short sum. The correction factors are at
-`α + β`, `2α + β` and `α + 2β`, and the powers of `2` and `3` are the absolute values of the
-structure constants. Exchanging `α` with `β` and `2α + β` with `α + 2β` gives the reversed
-orientation. -/
+/-- Collection for roots `α` and `β` such that `α + β`, `2α + β` and `α + 2β` are all roots; this
+makes `α` and `β` short roots of a G₂. The correction factors are at these three roots, and the
+powers of `2` and `3` are the absolute values of the structure constants. Exchanging `α` with `β`
+and `2α + β` with `α + 2β` gives the reversed orientation. -/
 theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
     (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
     (hε : P.root ε = P.root γ + P.root β) (m n : ℕ) :
@@ -205,14 +214,8 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
             dividedPower p.1 (e γ) * dividedPower p.2.1 (e δ) *
             dividedPower p.2.2 (e ε) *
             dividedPower (m - p.1 - 2 * p.2.1 - p.2.2) (e α)) := by
-  -- Extend the short pair backwards to the triple string starting at `β - α`.
-  obtain ⟨η, hη⟩ := root_sub_mem_range_root_of_two_le_chainTopCoeff
-    (P.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add hγ hδ)
-    (P.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add
-      (hγ.trans (add_comm _ _)) (hε.trans (add_comm _ _)))
-  have hβ : P.root β = P.root α + P.root η := by rw [hη]; abel
   obtain ⟨h₂, h₃, h₄⟩ := c.natAbs_structConst_of_g2_short_pair hγ hδ hε
-  obtain ⟨h₅, h₆, _, h₈, h₉, h₁₀, h₁₁⟩ := commute_ι_root_of_triple_chain c hβ hγ hδ hε
+  obtain ⟨h₅, h₆, _, h₉, h₈, h₁₀, h₁₁⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
   -- Rescale the correction root vectors by the actual signs.
   let a := (c.structConst α β).sign
   let b := (c.structConst α γ).sign

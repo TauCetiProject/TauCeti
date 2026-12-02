@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Finite.G2
+import TauCeti.LinearAlgebra.RootSystem.Chain
 import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 
@@ -28,8 +29,12 @@ root pairing may be reducible or non-reduced, and its roots need not span.
 * `RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_triple_chain`: the seven
   root sums of that configuration which are neither roots nor zero.
 * `RootPairing.root_sub_mem_range_root_of_two_le_chainTopCoeff` and
-  `RootPairing.chainBotCoeff_of_two_le_chainTopCoeff`: two short roots with short sum extend
-  backwards to the short–long configuration, and the resulting descending string lengths.
+  `RootPairing.chainBotCoeff_of_two_le_chainTopCoeff`: if the strings through `α` and `β` in each
+  other's direction both have ascending coefficient at least two, then `β - α` is a root, so the
+  pair extends backwards to the short–long configuration; the resulting descending string lengths.
+* `RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair`: if `α + β`, `2α + β`
+  and `α + 2β` are roots, the seven root sums of that configuration which are neither roots nor
+  zero.
 * `RootPairing.EmbeddedG2.twoShortAddLongRoot_eq_shortRoot_add` and its two companions: the
   successive root sums among the distinguished roots of an embedded G₂.
 
@@ -37,6 +42,9 @@ root pairing may be reducible or non-reduced, and its roots need not span.
 
 * N. Bourbaki, *Lie Groups and Lie Algebras*, Chapters 4–6, Plate IX.
 * R. W. Carter, *Simple Groups of Lie Type*, §4.1 and §5.2.
+* Tau Ceti pull request [#47453](https://github.com/TauCetiProject/TauCeti/pull/47453), from
+  which the statements of the membership criterion and of the backward extension of a short pair
+  are adapted, here without reducedness or Mathlib's `EmbeddedG2`.
 -/
 
 public section
@@ -58,12 +66,6 @@ theorem three_le_chainTopCoeff_of_root_eq_add (hγ : P.root γ = P.root α + P.r
       ⟨ε, by rw [hε, hδ, hγ]; abel⟩
 
 variable {P}
-
-/-- If a root string has nonzero ascending coefficient, its direction and initial root are
-linearly independent. -/
-private theorem linearIndependent_of_chainTopCoeff_ne_zero (h : P.chainTopCoeff α β ≠ 0) :
-    LinearIndependent R ![P.root α, P.root β] :=
-  not_imp_comm.mp P.chainTopCoeff_of_not_linearIndependent h
 
 /-- A root string of ascending coefficient at least three has Cartan integer `-3`. -/
 theorem pairingIn_eq_neg_three_of_three_le_chainTopCoeff (h : 3 ≤ P.chainTopCoeff α β) :
@@ -95,21 +97,23 @@ private theorem mem_allCoeffs_of_root_eq (h : P.pairingIn ℤ β α = -3) {a b :
   have hlenβ := B.pairingIn_mul_eq_pairingIn_mul_swap β k
   have hpos := B.rootLength_pos α
   rw [h, h'] at hlen
-  have hmemα := P.pairingIn_pairingIn_mem_set_of_isCrystallographic k α
-  have hmemβ := P.pairingIn_pairingIn_mem_set_of_isCrystallographic k β
-  simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hmemα hmemβ
   have hab : a = 2 * P.pairingIn ℤ k α + 3 * P.pairingIn ℤ k β ∧
       b = P.pairingIn ℤ k α + 2 * P.pairingIn ℤ k β := by omega
-  -- The finitely many possible Cartan integers leave just the twelve tabulated pairs.
-  rcases hmemα with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    obtain ⟨h₁, h₂⟩ := h <;>
-    rcases hmemβ with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    obtain ⟨h₃, h₄⟩ := h <;>
-    rw [h₁, h₃] at hab <;> obtain ⟨rfl, rfl⟩ := hab <;>
-    rw [h₂, h₄] at hself <;> first
-    | omega
-    | (rw [h₁, h₂] at hlenα; rw [h₃, h₄] at hlenβ; omega)
-    | decide
+  -- Eliminating the two root lengths leaves a relation between Cartan integers only.
+  have hcross : P.pairingIn ℤ k α * P.pairingIn ℤ β k =
+      3 * (P.pairingIn ℤ k β * P.pairingIn ℤ α k) := by
+    refine mul_left_cancel₀ hpos.ne' ?_
+    linear_combination P.pairingIn ℤ β k * hlenα - P.pairingIn ℤ α k * hlenβ +
+      P.pairingIn ℤ α k * P.pairingIn ℤ k β * hlen
+  rw [hab.1, hab.2] at hself ⊢
+  -- Check the two remaining relations over the finite table of Cartan integers.
+  refine (?_ : ∀ p : ℤ × ℤ, p ∈ _ → ∀ q : ℤ × ℤ, q ∈ _ →
+      2 = (2 * p.1 + 3 * q.1) * p.2 + (p.1 + 2 * q.1) * q.2 → p.1 * q.2 = 3 * (q.1 * p.2) →
+        ![2 * p.1 + 3 * q.1, p.1 + 2 * q.1] ∈ EmbeddedG2.allCoeffs)
+    _ (P.pairingIn_pairingIn_mem_set_of_isCrystallographic k α)
+    _ (P.pairingIn_pairingIn_mem_set_of_isCrystallographic k β) hself hcross
+  simp only [forall_mem_insert, mem_singleton_iff, forall_eq]
+  and_intros <;> decide
 
 /-- If `⟨β, α^∨⟩ = -3`, the roots in the integral span of `α` and `β` are exactly the twelve
 combinations in the G₂ table. No irreducibility, reducedness or spanning is needed. -/
@@ -148,11 +152,17 @@ theorem smul_add_smul_mem_range_root_iff_of_pairingIn_eq_neg_three
   have h21 := hα 1 1 h11
   have h31 := hα 0 1 h01
   have h32 := hβ 3 1 h31
+  have n10 := hneg 1 0 h10
+  have n01 := hneg 0 1 h01
+  have n11 := hneg 1 1 h11
+  have n21 := hneg 2 1 h21
+  have n31 := hneg 3 1 h31
+  have n32 := hneg 3 2 h32
   simp only [EmbeddedG2.allCoeffs, List.mem_cons, List.not_mem_nil, or_false, Matrix.vecCons_inj,
     and_true] at hab
-  rcases hab with h | h | h | h | h | h | h | h | h | h | h | h <;> obtain ⟨rfl, rfl⟩ := h
-  exacts [h01, hneg 0 1 h01, h10, hneg 1 0 h10, h11, hneg 1 1 h11, h21, hneg 2 1 h21,
-    h31, hneg 3 1 h31, h32, hneg 3 2 h32]
+  -- Each tabulated pair of coefficients is one of the twelve above.
+  rcases hab with h | h | h | h | h | h | h | h | h | h | h | h <;> obtain ⟨rfl, rfl⟩ := h <;>
+    assumption
 
 /-- Descending string lengths for `(α, β)`, `(α, α + β)`, `(α, 2α + β)` and `(2α + β, α + β)`,
 when the `α`-string through `β` has ascending coefficient at least three. -/
@@ -225,29 +235,41 @@ theorem root_sub_mem_range_root_of_two_le_chainTopCoeff (h : 2 ≤ P.chainTopCoe
   have hneg : P.pairingIn ℤ α β = -2 ∧ P.pairingIn ℤ β α = -2 := by omega
   exact hw (by rw [coxeterWeightIn, hneg.1, hneg.2]; norm_num)
 
-/-- Two roots whose strings in each other's direction have ascending coefficient at least two
-continue a short–long configuration: if `η = β - α`, then the `α`-string through `η` has
-ascending coefficient at least three. -/
-theorem three_le_chainTopCoeff_of_two_le_chainTopCoeff {η : ι} (h : 2 ≤ P.chainTopCoeff α β)
-    (hβ : P.root β = P.root α + P.root η) : 3 ≤ P.chainTopCoeff α η := by
-  have hli := linearIndependent_of_chainTopCoeff_ne_zero (Nat.ne_zero_of_lt h)
-  have hliη : LinearIndependent R ![P.root α, P.root η] := by
-    rw [← LinearIndependent.pair_add_smul_right_iff (c := (1 : R))]
-    simpa only [hβ, one_smul, add_comm] using hli
-  rw [← P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hliη]
-  convert (P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli).mpr h using 1
-  rw [hβ]
-  module
-
 /-- Descending string lengths for `(α, β)`, `(α, α + β)` and `(α + β, β)`, when both strings
 through `α` and `β` have ascending coefficient at least two. -/
 theorem chainBotCoeff_of_two_le_chainTopCoeff (h : 2 ≤ P.chainTopCoeff α β)
     (h' : 2 ≤ P.chainTopCoeff β α) (hγ : P.root γ = P.root α + P.root β) :
     P.chainBotCoeff α β = 1 ∧ P.chainBotCoeff α γ = 2 ∧ P.chainBotCoeff γ β = 2 := by
+  have hli := linearIndependent_of_chainTopCoeff_ne_zero (Nat.ne_zero_of_lt h)
   obtain ⟨η, hη⟩ := root_sub_mem_range_root_of_two_le_chainTopCoeff h h'
   have hβ : P.root β = P.root α + P.root η := by rw [hη]; abel
   exact (chainBotCoeff_of_three_le_chainTopCoeff
-    (three_le_chainTopCoeff_of_two_le_chainTopCoeff h hβ) hβ hγ).2
+    (by have := P.chainTopCoeff_of_sub hli hη; omega) hβ hγ).2
+
+/-- If `α + β`, `2α + β` and `α + 2β` are roots, the seven sums of two of `α`, `β` and these
+three roots which lie at `3α + β`, `2α + 2β` (twice), `α + 3β`, `3α + 2β`, `2α + 3β` and `3α + 3β`
+are neither roots nor zero. -/
+theorem root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair
+    (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
+    (hε : P.root ε = P.root γ + P.root β) (p : ι × ι)
+    (hp : p ∈ ({(α, δ), (α, ε), (β, δ), (β, ε), (γ, δ), (γ, ε), (δ, ε)} : Set (ι × ι))) :
+    P.root p.1 + P.root p.2 ∉ range P.root ∧ P.root p.1 + P.root p.2 ≠ 0 := by
+  -- Extend the short pair backwards to the triple strings starting at `β - α` and at `α - β`.
+  have hγ' := hγ.trans (add_comm _ _)
+  have hδ' := hδ.trans (add_comm _ _)
+  have hε' := hε.trans (add_comm _ _)
+  have h := P.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add hγ hδ
+  have h' := P.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add hγ' hε'
+  obtain ⟨η, hη⟩ := root_sub_mem_range_root_of_two_le_chainTopCoeff h h'
+  obtain ⟨θ, hθ⟩ := root_sub_mem_range_root_of_two_le_chainTopCoeff h' h
+  have key := root_add_root_notMem_range_root_and_ne_zero_of_triple_chain
+    (by rw [hη]; abel : P.root β = P.root α + P.root η) hγ hδ hε
+  have key' := root_add_root_notMem_range_root_and_ne_zero_of_triple_chain
+    (by rw [hθ]; abel : P.root α = P.root β + P.root θ) hγ' hε' hδ'
+  simp only [mem_insert_iff, mem_singleton_iff] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [key _ (by simp), key _ (by simp), key' _ (by simp), key _ (by simp), key _ (by simp),
+    key _ (by simp), key _ (by simp)]
 
 end RootPairing
 

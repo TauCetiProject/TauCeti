@@ -15,7 +15,7 @@ public import Mathlib.Algebra.Ring.Opposite
 The canonical equivalence `RingEquiv.opOp A` identifies a semiring with its double opposite.
 The inverse-pair instances here allow semilinear maps along this equivalence to invert and compose.
 The lemma `RingHom.surjective_op_iff` transfers surjectivity between a ring homomorphism and its
-opposite. The lemma `MulOpposite.op_mul_op_eq_add_neg_op` transports a commutator relation to the
+opposite. The lemma `TauCeti.op_mul_op_eq_add_neg_op` transports a commutator relation to the
 opposite ring.
 -/
 
@@ -36,16 +36,14 @@ instance opOpRingHomInvPairSymm (A : Type*) [Semiring A] :
       (RingHomClass.toRingHom (RingEquiv.opOp A)) :=
   RingHomInvPair.of_ringEquiv_symm (RingEquiv.opOp A)
 
-end TauCeti
-
-namespace MulOpposite
-
 /-- In the opposite ring, the correction term of a commutator relation changes sign. -/
-theorem op_mul_op_eq_add_neg_op {R : Type*} [NonUnitalNonAssocRing R] {x y a : R}
-    (h : x * y = y * x + a) : op x * op y = op y * op x + -op a := by
-  rw [← op_mul, ← op_mul, h, op_add, add_neg_cancel_right]
+theorem op_mul_op_eq_add_neg_op {R : Type*} [AddGroup R] [Mul R] {x y a : R}
+    (h : x * y = y * x + a) :
+    MulOpposite.op x * MulOpposite.op y =
+      MulOpposite.op y * MulOpposite.op x + -MulOpposite.op a := by
+  rw [← MulOpposite.op_mul, ← MulOpposite.op_mul, h, MulOpposite.op_add, add_neg_cancel_right]
 
-end MulOpposite
+end TauCeti
 
 namespace RingHom
 

@@ -483,7 +483,9 @@ theorem mem_chainG2Index {m n : ℕ} {p : ℕ × ℕ × ℕ × ℕ} :
   simp only [chainG2Index, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
   omega
 
-/-- Each nonleading term of the type-`G₂` collection formula has strictly smaller total degree. -/
+/-- Each nonleading term of the type-`G₂` collection formula has strictly smaller total degree.
+Adapted from Tau Ceti pull request
+[#47453](https://github.com/TauCetiProject/TauCeti/pull/47453). -/
 theorem chainG2Index_degree_lt {m n : ℕ} {p : ℕ × ℕ × ℕ × ℕ}
     (hp : p ∈ (chainG2Index m n).erase 0) :
     (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) + p.1 + p.2.1 + p.2.2.1 + p.2.2.2 +

@@ -294,7 +294,8 @@ theorem mem_g2ShortPairIndex {m n : ℕ} {p : ℕ × ℕ × ℕ} :
   omega
 
 /-- Each nonleading term of the `G₂` short-pair collection formula has strictly smaller total
-degree. -/
+degree. Adapted from Tau Ceti pull request
+[#47453](https://github.com/TauCetiProject/TauCeti/pull/47453). -/
 theorem g2ShortPairIndex_degree_lt {m n : ℕ} {p : ℕ × ℕ × ℕ}
     (hp : p ∈ (g2ShortPairIndex m n).erase 0) :
     (n - p.1 - p.2.1 - 2 * p.2.2) + p.1 + p.2.1 + p.2.2 +

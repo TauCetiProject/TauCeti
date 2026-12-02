@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Chain
 
 /-!
 # Invariant forms along root strings
@@ -29,8 +30,6 @@ no finiteness or spanning assumption.
 * `RootPairing.root_add_notMem_of_root_eq_add`: a root sum cannot be extended to another root.
 * `RootPairing.chainBotCoeff_comm_of_root_add_mem`: `chainBotCoeff` is symmetric when the sum of
   two roots is a root.
-* `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic`: root strings have
-  at most four roots, with no reducedness assumption.
 * `RootPairing.chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two`: the reverse
   of a root string with bottom coefficient zero and top coefficient two has top coefficient one.
 * `RootPairing.chainBotCoeff_eq_one_and_chainTopCoeff_eq_one_of_pairingIn_eq_zero`:
@@ -344,24 +343,6 @@ theorem chainBotCoeff_eq_zero_comm {i j : I} :
     LinearIndependent.pair_symm_iff, ← P.neg_mem_range_root_iff (x := P.root i - P.root j),
     neg_sub]
 
-/-- A root string has at most four roots, even in a non-reduced root pairing. -/
-theorem chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic (i j : I) :
-    P.chainBotCoeff i j + P.chainTopCoeff i j ≤ 3 := by
-  by_cases h : LinearIndependent R ![P.root i, P.root j]
-  swap
-  · simp [chainTopCoeff_of_not_linearIndependent, chainBotCoeff_of_not_linearIndependent, h]
-  have hsum := P.chainBotCoeff_add_chainTopCoeff_eq_pairingIn_chainTopIdx h
-  have hli : LinearIndependent R ![P.root i, P.root (P.chainTopIdx i j)] := by
-    rwa [P.root_chainTopIdx, add_comm (P.root j), ← natCast_zsmul,
-      LinearIndependent.pair_add_smul_right_iff]
-  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have hw := (P.linearIndependent_iff_coxeterWeightIn_ne_four ℤ).mp hli
-  have hpair := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i (P.chainTopIdx i j)
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hpair
-  unfold coxeterWeightIn at hw
-  rcases hpair with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    rcases h with ⟨h, h'⟩ <;> simp only [h, h'] at hw hsum <;> omega
-
 end
 
 section
@@ -401,10 +382,8 @@ omit [P.IsReduced] in
 theorem chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two {i j : I}
     (hbot : P.chainBotCoeff i j = 0) (htop : P.chainTopCoeff i j = 2) :
     P.chainTopCoeff j i = 1 := by
-  have hli : LinearIndependent R ![P.root i, P.root j] := by
-    by_contra h
-    have := P.chainTopCoeff_of_not_linearIndependent h
-    omega
+  have hli : LinearIndependent R ![P.root i, P.root j] :=
+    linearIndependent_of_chainTopCoeff_ne_zero (by omega)
   have hli' := LinearIndependent.pair_symm_iff.mp hli
   have hbot' : P.chainBotCoeff j i = 0 := P.chainBotCoeff_eq_zero_comm.mp hbot
   have hpair := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i j

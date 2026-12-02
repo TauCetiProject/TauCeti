@@ -191,7 +191,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_reverse_double_chain {α β �
       MulOpposite.op (e γ) * MulOpposite.op (e β) +
         (-c.structConst β γ) • MulOpposite.op (e δ) := by
     simpa only [MulOpposite.op_smul, neg_smul] using
-      MulOpposite.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hδ)
+      TauCeti.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hδ)
   have hmul : c.structConst α β * (-c.structConst β γ) =
       2 * (-(c.structConst α β * (c.structConst β γ).sign)) := by
     nth_rw 1 [hconst]

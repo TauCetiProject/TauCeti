@@ -349,9 +349,9 @@ theorem lift_eq_one_of_isSteinbergRelator {r : FreeGroup (Fin t.numRoots × A)}
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
     rw [D.commutatorElement_rootSubgroup_of_root_eq_add_two_nsmul hγ hδ hα hβ A u v,
       mul_inv_cancel]
-  | g2_short_pair hi hj hk hij hik hkj u v =>
+  | g2_short_pair _ _ _ hij hik hkj u v =>
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
-    rw [D.commutatorElement_rootSubgroup_of_g2_short_pair hi hj hk hij hik hkj A u v,
+    rw [D.commutatorElement_rootSubgroup_of_g2_short_pair hij hik hkj A u v,
       mul_inv_cancel]
   | g2_short_long hγ hδ hε hζ u v =>
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]

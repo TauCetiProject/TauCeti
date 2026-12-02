@@ -13,9 +13,14 @@ import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 # Chevalley structure constants in local G₂ configurations
 
 For a table of integer Chevalley structure constants, this file gives the absolute values of the
-constants occurring in two G₂ configurations: a short and a long root with a three-step string,
-and two short roots with short sum. Only the
-displayed root sums are assumed, so the root pairing may have further components.
+constants occurring in two G₂ configurations of roots `α` and `β`:
+
+* the triple string, in which `α + β`, `2α + β`, `3α + β` and `3α + 2β` are roots; here `α` is short
+  and `β` is long;
+* the short pair, in which `α + β`, `2α + β` and `α + 2β` are roots; here `α` and `β` are short.
+
+Only these root sums are assumed. The lengths in the local G₂ are consequences, and the root
+pairing may have further components.
 
 ## References
 

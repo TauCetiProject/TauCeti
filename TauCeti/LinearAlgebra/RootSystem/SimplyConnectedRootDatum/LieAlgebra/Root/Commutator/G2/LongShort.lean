@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Subgroup
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.RingTheory.Nilpotent.RootString.G2.Basic
 
@@ -48,18 +47,17 @@ variable {ht : G2.Valid}
 -- Keep the native index type so simplification does not have to unfold G2.numRoots.
 variable {α β γ δ ε ζ : Fin G2.numRoots}
 
-private theorem g2_root_eq_add_of_coordinates {i j k : Fin G2.numRoots}
-    (h : g2Root k = g2Root i + g2Root j) :
-    (G2.simplyConnectedRootDatum ht).root k =
-      (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j := by
-  rw [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root]
-  exact h
-
-private theorem g2_chainBotCoeff_eq (p q : Fin G2.numRoots) :
-    (G2.simplyConnectedRootDatum ht).chainBotCoeff p q =
-      g2SimplyConnectedRootDatum.chainBotCoeff p q := by
-  rw [simplyConnectedRootDatum_G2]
-  rfl
+private theorem long_short_chainBotCoeff
+    (hγ : g2Root γ = g2Root α + g2Root β)
+    (hδ : g2Root δ = g2Root α + g2Root γ)
+    (hε : g2Root ε = g2Root α + g2Root δ) :
+    (G2.simplyConnectedRootDatum ht).chainBotCoeff α β = 0 ∧
+      (G2.simplyConnectedRootDatum ht).chainBotCoeff α γ = 1 ∧
+      (G2.simplyConnectedRootDatum ht).chainBotCoeff α δ = 2 ∧
+      (G2.simplyConnectedRootDatum ht).chainBotCoeff δ γ = 2 := by
+  rw [← g2_root_add_iff (ht := ht)] at hγ hδ hε
+  exact RootPairing.chainBotCoeff_of_three_le_chainTopCoeff
+    (RootPairing.three_le_chainTopCoeff_of_root_eq_add _ hγ hδ hε) hγ hδ
 
 /-- The four integer coefficients in the short–long `G₂` straightening formula are units
 (that is, each is `1` or `-1`). The divisions are taken in `ℤ`, before any base change. -/
@@ -73,18 +71,15 @@ theorem g2_short_long_coefficients_isUnit
     let a := d * (G2.structureConstant ht α δ / 3)
     let b := d * c * (G2.structureConstant ht δ γ / 3)
     IsUnit c ∧ IsUnit d ∧ IsUnit a ∧ IsUnit b := by
-  obtain ⟨hij, hik, hil, hlk⟩ := g2_chainBotCoeff_of_short_add_long_eq_root α β γ δ ζ
-    (by simpa only [g2SimplyConnectedRootDatum_root] using hγ)
-    (by simpa only [g2SimplyConnectedRootDatum_root] using hδ)
-    (by simpa only [g2SimplyConnectedRootDatum_root] using hζ)
+  obtain ⟨hij, hik, hil, hlk⟩ := long_short_chainBotCoeff (ht := ht) hγ hδ hε
   have values {p q r : Fin G2.numRoots} (h : g2Root r = g2Root p + g2Root q) :=
     structureConstant_eq_natCast_or_eq_neg_natCast (t := G2) (ht := ht)
-      (α := p) (β := q) ⟨r, g2_root_eq_add_of_coordinates h⟩
+      (α := p) (β := q) ⟨r, (g2_root_add_iff _ _ _).mpr h⟩
   have hc := values hγ
   have hd := values hδ
   have ha := values hε
   have hb := values hζ
-  simp only [g2_chainBotCoeff_eq, hij, hik, hil, hlk, Nat.reduceAdd, Nat.cast_ofNat]
+  simp only [hij, hik, hil, hlk, Nat.reduceAdd, Nat.cast_ofNat]
     at hc hd ha hb
   rcases hc with hc | hc <;> rcases hd with hd | hd <;>
     rcases ha with ha | ha <;> rcases hb with hb | hb <;> norm_num [hc, hd, ha, hb]
@@ -92,17 +87,14 @@ theorem g2_short_long_coefficients_isUnit
 private theorem long_short_divisibility
     (hγ : g2Root γ = g2Root α + g2Root β)
     (hδ : g2Root δ = g2Root α + g2Root γ)
-    (hζ : g2Root ζ = g2Root δ + g2Root γ) :
+    (hε : g2Root ε = g2Root α + g2Root δ) :
     (2 : ℤ) ∣ G2.structureConstant ht α γ ∧
       (3 : ℤ) ∣ G2.structureConstant ht α δ ∧
       (3 : ℤ) ∣ G2.structureConstant ht δ γ := by
-  obtain ⟨_, hik, hil, hlk⟩ := g2_chainBotCoeff_of_short_add_long_eq_root α β γ δ ζ
-    (by simpa only [g2SimplyConnectedRootDatum_root] using hγ)
-    (by simpa only [g2SimplyConnectedRootDatum_root] using hδ)
-    (by simpa only [g2SimplyConnectedRootDatum_root] using hζ)
+  obtain ⟨_, hik, hil, hlk⟩ := long_short_chainBotCoeff (ht := ht) hγ hδ hε
   have dvd (p q : Fin G2.numRoots) :=
     chainBotCoeff_add_one_dvd_structureConstant (t := G2) (ht := ht) (α := p) (β := q)
-  simpa only [g2_chainBotCoeff_eq, hik, hil, hlk, Nat.reduceAdd, Nat.cast_ofNat] using
+  simpa only [hik, hil, hlk, Nat.reduceAdd, Nat.cast_ofNat] using
     And.intro (dvd α γ) (And.intro (dvd α δ) (dvd δ γ))
 
 private theorem long_short_zero_brackets
@@ -114,10 +106,10 @@ private theorem long_short_zero_brackets
     (⁅e α, e ε⁆ = 0) ∧ (⁅e α, e ζ⁆ = 0) ∧ (⁅e β, e γ⁆ = 0) ∧
       (⁅e δ, e ε⁆ = 0) ∧ (⁅e γ, e ζ⁆ = 0) ∧ (⁅e δ, e ζ⁆ = 0) ∧
       (⁅e ε, e ζ⁆ = 0) := by
-  have hγ' := g2_root_eq_add_of_coordinates (ht := ht) hγ
-  have hδ' := g2_root_eq_add_of_coordinates (ht := ht) hδ
-  have hε' := g2_root_eq_add_of_coordinates (ht := ht) hε
-  have hζ' := g2_root_eq_add_of_coordinates (ht := ht) hζ
+  have hγ' := (g2_root_add_iff (ht := ht) _ _ _).mpr hγ
+  have hδ' := (g2_root_add_iff (ht := ht) _ _ _).mpr hδ
+  have hε' := (g2_root_add_iff (ht := ht) _ _ _).mpr hε
+  have hζ' := (g2_root_add_iff (ht := ht) _ _ _).mpr hζ
   have h := RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_triple_chain
     hγ' hδ' hε' hζ'
   simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
@@ -140,20 +132,20 @@ private theorem long_short_scaled_brackets
       (c • ⁅e α, e γ⁆ = (2 * d) • e δ) ∧
       (d • ⁅e α, e δ⁆ = (3 * a) • e ε) ∧
       ((d * c) • ⁅e δ, e γ⁆ = (3 * b) • e ζ) := by
-  obtain ⟨h2, h3, h3'⟩ := long_short_divisibility (ht := ht) hγ hδ hζ
+  obtain ⟨h2, h3, h3'⟩ := long_short_divisibility (ht := ht) hγ hδ hε
   dsimp only
   refine ⟨lie_chevalleySystem_eq_structureConstant_zsmul
-    (g2_root_eq_add_of_coordinates hγ), ?_, ?_, ?_⟩
+    ((g2_root_add_iff _ _ _).mpr hγ), ?_, ?_, ?_⟩
   · rw [lie_chevalleySystem_eq_structureConstant_zsmul
-      (g2_root_eq_add_of_coordinates hδ), smul_smul]
+      ((g2_root_add_iff _ _ _).mpr hδ), smul_smul]
     congr 1
     rw [mul_left_comm, Int.mul_ediv_cancel' h2]
   · rw [lie_chevalleySystem_eq_structureConstant_zsmul
-      (g2_root_eq_add_of_coordinates hε), smul_smul]
+      ((g2_root_add_iff _ _ _).mpr hε), smul_smul]
     congr 1
     rw [mul_left_comm, Int.mul_ediv_cancel' h3]
   · rw [lie_chevalleySystem_eq_structureConstant_zsmul
-      (g2_root_eq_add_of_coordinates hζ), smul_smul]
+      ((g2_root_add_iff _ _ _).mpr hζ), smul_smul]
     congr 1
     rw [mul_left_comm, Int.mul_ediv_cancel' h3']
 
