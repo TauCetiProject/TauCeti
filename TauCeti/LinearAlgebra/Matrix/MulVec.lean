@@ -70,7 +70,7 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
 * `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
-  by the corresponding diagonal entry, by `Matrix.mulVec_diagonal` and `Set.piMap_image_univ_pi`.
+  by the corresponding diagonal entry.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
