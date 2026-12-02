@@ -41,6 +41,10 @@ by the suspension vector field `T = ∂_t`
   for every `m` with `m + 1 ≤ n`.
 * `TauCeti.SmoothMappingTorus.continuous_mfderiv_mk`: the vertical vectors `d[t, ·]ₓ w` along the
   suspension orbit through `x` form a continuous path in the tangent bundle.
+* `TauCeti.SmoothMappingTorus.mfderiv_mk_add_one_mfderiv_symm`: the seam identity
+  `d(ι_(t + 1))_(φ⁻¹ x) ∘ dφ⁻¹_x = d(ι_t)_x` for the fibre inclusions `ι_t : x ↦ [t, x]`.
+* `TauCeti.SmoothMappingTorus.mfderivMkEquiv`: the differential of the fibre inclusion
+  `x ↦ [t, x]` as a linear isomorphism of `T_x M` onto the vertical tangent space at `[t, x]`.
 
 ## References
 
@@ -109,6 +113,31 @@ theorem continuous_mfderiv_mk (x : M) (w : TangentSpace I x) :
   -- `tangentMap I _ (mk φ t) ⟨x, w⟩` unfolds by `rfl` to the stated point of the tangent bundle.
   ((contMDiff_uncurry_mk φ).contMDiff_tangentMap_family (n := 0) (by simp)).continuous.comp
     (continuous_id.prodMk (continuous_const (y := (⟨x, w⟩ : TangentBundle I M))))
+
+/-- The seam identity `[t + 1, φ⁻¹ x] = [t, x]` for the differentials of the fibre inclusions:
+`d(ι_(t + 1))_(φ⁻¹ x) ∘ dφ⁻¹_x = d(ι_t)_x`. -/
+theorem mfderiv_mk_add_one_mfderiv_symm (t : ℝ) (x : M) (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + 1)) (φ.symm x) (mfderiv I I φ.symm x v) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v := by
+  have h : mk φ (t + 1) ∘ φ.symm = mk φ t := funext fun y ↦ by simp [mk_add_one]
+  rw [← h]
+  exact (mfderiv_comp_apply_of_eq x ((contMDiff_mk φ (t + 1) _).mdifferentiableAt (by simp))
+    (φ.symm.mdifferentiable (by simp) x) rfl v).symm
+
+/-- The differential of the fibre inclusion `x ↦ [t, x]`, as a linear isomorphism of `T_x M` onto
+the vertical tangent space `ker dp` of the mapping torus at `[t, x]`
+(`TauCeti.SmoothMappingTorus.range_mfderiv_mk`). -/
+noncomputable def mfderivMkEquiv (t : ℝ) (x : M) :
+    TangentSpace I x ≃ₗ[ℝ] (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) (mk φ t x)).ker :=
+  (LinearEquiv.ofInjective (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x).toLinearMap
+      (injective_mfderiv_mk φ (by simp) t x)).trans
+    (LinearEquiv.ofEq _ _ (range_mfderiv_mk φ t x))
+
+@[simp]
+theorem coe_mfderivMkEquiv_apply (t : ℝ) (x : M) (v : TangentSpace I x) :
+    (mfderivMkEquiv φ t x v : TangentSpace (𝓘(ℝ).prod I) (mk φ t x)) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v :=
+  (rfl)
 
 end Vertical
 
