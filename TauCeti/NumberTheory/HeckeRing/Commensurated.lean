@@ -24,6 +24,8 @@ so the Hecke algebra of level `U` (`TauCeti.HeckeAlgebraLevel`) is an algebra.
 
 * `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
   commensurated by the whole group.
+* `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
+  quotient `DecompQuotient U U g` is finite at every `g : G`.
 * `TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`: for `U` commensurated by `G`, the point
   stabilizers of `G ⧸ U` have finite orbits.
 -/
@@ -41,6 +43,15 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
     rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho]
     rfl)
 
+/-- For `U` commensurated by `G`, the decomposition quotient `DecompQuotient U U g` is finite at
+every `g : G`. This restates the `IsHeckeTriple` instance, which is stated at `(x : G)` for
+`x : ⊤`, at a plain `g : G`; instance search does not find it at an explicit
+`⟨g, Submonoid.mem_top g⟩`, so it is taken at a variable and then applied. -/
+instance IsHeckeTriple.finite_decompQuotient_top {G : Type*} [Group G] {U : Subgroup G}
+    [IsHeckeTriple (⊤ : Submonoid G) U U] (g : G) : Finite (DecompQuotient U U g) :=
+  have (x : (⊤ : Submonoid G)) : Finite (DecompQuotient U U x) := inferInstance
+  this ⟨g, Submonoid.mem_top g⟩
+
 namespace TauCeti
 
 variable {G : Type*} [Group G] {U : Subgroup G}
@@ -53,11 +64,7 @@ instance FiniteStabilizerOrbits.of_isHeckeTriple [IsHeckeTriple (⊤ : Submonoid
   finite_orbit x y := by
     induction x using QuotientGroup.induction_on with | H a => ?_
     induction y using QuotientGroup.induction_on with | H b => ?_
-    -- The `IsHeckeTriple` instance is stated at `(g : G)` for `g : ⊤`; instance search does not
-    -- find it at an explicit `⟨a⁻¹ * b, _⟩`, so it is taken at a variable and then applied.
-    have hU (g : (⊤ : Submonoid G)) : Finite (DecompQuotient U U g) := inferInstance
-    have hfin := (Subgroup.isCosetSystem_out_mul U U (a⁻¹ * b)).finite_iff.mp
-      (hU ⟨a⁻¹ * b, Submonoid.mem_top _⟩)
+    have hfin := (Subgroup.isCosetSystem_out_mul U U (a⁻¹ * b)).finite_iff.mp inferInstance
     refine (hfin.image (a • ·)).subset ?_
     rintro _ ⟨⟨s, hs⟩, rfl⟩
     have hsa : a⁻¹ * s * a ∈ U := by

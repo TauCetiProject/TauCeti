@@ -204,10 +204,6 @@ theorem indicator_orbit_mul_indicator_orbit_apply (g₁ g₂ ξ : G) :
       refine ⟨⟨i, ?_⟩, Subtype.ext hi⟩
       rw [← hi, mk_mem_orbit_iff_inv_mul_mem_doubleCoset] at hy₂
       exact hy₂
-  -- The `IsHeckeTriple` instance is stated at `(g : G)` for `g : ⊤`; instance search does not
-  -- find it at `g₁`, so it is taken at a variable and then applied.
-  have hU (g : (⊤ : Submonoid G)) : Finite (DecompQuotient U U g) := inferInstance
-  have := hU ⟨g₁, Submonoid.mem_top _⟩
   have hfin : S.Finite := Set.finite_coe_iff.mp (Finite.of_equiv _ e)
   -- Each term of the matrix product is the indicator of `S`.
   have hterm (y : G ⧸ U) :
