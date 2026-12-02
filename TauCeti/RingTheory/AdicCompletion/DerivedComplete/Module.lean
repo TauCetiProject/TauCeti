@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import TauCeti.RingTheory.AdicCompletion.Principal
 import Mathlib.Algebra.FiveLemma
+import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Exact.Pi
@@ -58,6 +59,8 @@ not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R
   `S ⊆ range u + f • S` lies in the range of `u`.
 * `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`: Nakayama's lemma, a submodule `K` of
   a derived `I`-complete module with `K ≤ f • K` for some `f ∈ I` is zero.
+* `TauCeti.IsDerivedComplete.subsingleton_of_smul_top_eq_top`: a derived `I`-complete module
+  with `I • M = M` is zero when `I` is finitely generated.
 * `TauCeti.IsDerivedComplete.of_comp_eq_smul`: derived completeness passes along maps
   `a : M → N`, `b : N → M` with `a ∘ b = c` whenever every element of `I` has a power divisible
   by `c`; in particular to retracts.
@@ -364,6 +367,38 @@ theorem eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f
     exact ⟨0, (LinearMap.range _).zero_mem, f • y, Set.smul_mem_smul_set hy, zero_add _⟩
   rw [LinearMap.range_zero] at h
   exact (Submodule.eq_bot_iff K).2 fun x hx ↦ h hx
+
+/-- **Derived Nakayama for a finitely generated ideal.** If `M` is derived `I`-complete
+and `I • M = M`, then `M` is zero (cf. Stacks, Tag 0G1U). -/
+theorem subsingleton_of_smul_top_eq_top (hM : IsDerivedComplete I M) (hI : I.FG)
+    (h : I • (⊤ : Submodule R M) = ⊤) : Subsingleton M := by
+  classical
+  obtain ⟨s, rfl⟩ := hI
+  have ht := h.ge
+  clear h
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.coe_empty, Ideal.span_empty, Submodule.bot_smul] at ht
+    have hz (x : M) : x = 0 := (Submodule.mem_bot (R := R)).mp (ht Submodule.mem_top)
+    exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
+  | insert f t _ ih =>
+    have hf : f ∈ Ideal.span (↑(insert f t) : Set R) := Ideal.subset_span (by simp)
+    -- The range of the sum map is the span of the remaining generators acting on the module.
+    let g : (↥(t : Set R) → M) →ₗ[R] M :=
+      (Finsupp.lsum (S := R) fun i : (t : Set R) ↦ i.val • (LinearMap.id : M →ₗ[R] M)).comp
+        (Finsupp.linearEquivFunOnFinite R M (t : Set R)).symm.toLinearMap
+    have hg : LinearMap.range g = Ideal.span (t : Set R) • (⊤ : Submodule R M) := by
+      rw [LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), Submodule.span_smul_eq]
+      exact (Submodule.smul_top_eq_range_lsum (t : Set R)).symm
+    have ht : (⊤ : Submodule R M) ≤ LinearMap.range g ⊔ f • (⊤ : Submodule R M) := by
+      simpa only [Finset.coe_insert, Ideal.span_insert, Submodule.sup_smul,
+        Submodule.ideal_span_singleton_smul, ← hg, sup_comm] using ht
+    apply ih (hM.of_le (Ideal.span_mono (by simp)))
+    rw [← hg]
+    refine fun x _ ↦ (IsDerivedComplete.pi fun _ ↦ hM).subset_range_of_subset_range_add_smul
+      hM hf g (S := Set.univ) ?_ (Set.mem_univ x)
+    simpa only [Submodule.top_coe, Submodule.coe_sup, Submodule.coe_pointwise_smul]
+      using SetLike.coe_subset_coe.mpr ht
 
 /-- **Retracts up to a scalar.** Let `a : M → N` and `b : N → M` be linear maps with
 `a (b x) = c • x` for all `x`, where every element of `I` has a power divisible by `c`. If `M` is
