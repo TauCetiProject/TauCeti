@@ -41,10 +41,11 @@ sequence.
   compactness theorem for Floer cylinders, every bubbling point `z ∈ Z` carries such a bubble
   along a further subsequence.
 
-The cylinder `ℝ × ℝ` is not compact, so the bubble at `z₀` comes from the concentration theorem
-for Floer solutions on the open disc of radius one about `z₀`
-(`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), whose closure is compact: there the
+The cylinder `ℝ × ℝ` is not compact, so the bubble at `z₀` comes from the quanta and bubbles on
+closed discs of an open domain
+(`exists_forall_closedBall_subset_forall_exists_rescale_of_concentration`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the whole domain `ℝ × ℝ` with the data
+`J_t` and `H_t dt` read as families over `(s, t)`: on every compact set of the domain the
 structures `J_t` are uniformly tame with respect to `e` (in the same namespace,
 `exists_pos_forall_mul_norm_mvfderiv_sq_le`) and the pushforwards through `e` of the Hamiltonian
 vector fields `X_{H_t}` are bounded (in the same namespace,
@@ -79,28 +80,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
-
-omit [I.Boundaryless] in
-/-- On a compact set `D` of the domain `ℝ × ℝ`, the structures `J_t` at the times `t` of the points
-of `D` are uniformly tame with respect to `e`, and the pushforwards through `e` of the Hamiltonian
-vector fields `X_{H_t}` are bounded, when `(s, t) ↦ J_t` is continuous read in the charts of `M`. -/
-private theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_cylindrical
-    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
-    (hJ : ∀ α, ContinuousOn (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
-    {D : Set (ℝ × ℝ)} (hD : IsCompact D) :
-    ∃ c > 0, ∃ L,
-      (∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z.2 x v)) ∧
-      ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (H z.2) x)‖ ≤ L := by
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
-    (J := fun z : ℝ × ℝ ↦ J z.2) hD isCompact_univ
-    (fun α _ ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ x _ ↦ hJt z.2 x) he
-  -- The times of the points of `D` form a compact set.
-  obtain ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-    (hD.image continuous_snd) he fun _ _ _ ↦ hH.contMDiffAt
-  exact ⟨c, hc, L, fun z hz x ↦ hJc z hz x (mem_univ x),
-    fun z hz x ↦ hL z.2 (mem_image_of_mem _ hz) x⟩
 
 /-- **A bubble at every energy concentration point of Floer cylinders in a closed manifold.** Let
 `ω` be a nondegenerate two-form on a closed manifold `M`, let `H` be a `C²` Hamiltonian, and let
@@ -144,58 +123,35 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_cyli
           liminf (fun n ↦ ∫⁻ y in ball z₀ r, ENNReal.ofReal (ω.floerEnergyDensity
             (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y)) atTop := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  -- The data `J_t`, `H_t dt` as functions of `(s, t)`, read in the charts of `M`, are `C¹`.
-  have hp : ContDiff ℝ 1 fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
-  have hJ' (α : M) : ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-    rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
-    exact (hJ α).comp hp.contDiffOn fun p hp ↦ ⟨mem_univ _, hp.2⟩
-  have hX (α : M) : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1) (fun _ _ _ ↦ (hH.comp
-      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
-  have hU (z₀ : ℝ × ℝ) (α : M) :
-      ball z₀ 1 ×ˢ (extChartAt I α).target ⊆ univ ×ˢ (extChartAt I α).target :=
-    prod_mono (subset_univ _) subset_rfl
-  -- On the closed disc of radius one about each point `z₀` the structures are uniformly tame, and
-  -- the vector fields `X_{H_t}` are bounded.
-  choose c hc L hJc hL using fun z₀ : ℝ × ℝ ↦
-    exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_cylindrical hω (hH.of_le one_le_two)
-      (fun α ↦ (hJ' α).continuousOn) hJt he (isCompact_closedBall z₀ 1)
-  -- On the disc of radius one about each point `z₀`, the concentration theorem gives quanta; the
-  -- quantum of the bubbles at `z₀` is the one it assigns to `z₀`.
-  have hbub (z₀ : ℝ × ℝ) :=
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration
-      (U := ball z₀ 1) (K := univ) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2)
-      (J := fun z ↦ J z.2) isCompact_univ (fun x _ ↦ he.mdifferentiableAt one_ne_zero)
-      he_inj.injOn (fun α _ ↦ (hJ' α).mono (hU z₀ α))
-      (fun α _ ↦ (ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α).mono (hU z₀ α))
-      (fun α _ ↦ (hX α).mono (hU z₀ α)) (fun z _ ↦ hJt z.2) (hc z₀)
-      (fun z hz x _ ↦ hJc z₀ z (ball_subset_closedBall hz) x)
-      (fun _ _ x _ ↦ (ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x).trans
-        (norm_nonneg _ |>.trans (hL z₀ z₀ (mem_closedBall_self zero_le_one) x)))
-      (fun z hz x _ ↦ hL z₀ z (ball_subset_closedBall hz) x) fun z _ ↦ hJ₀ z.2
-  choose κ hκ hbub using hbub
-  refine ⟨fun z₀ ↦ κ z₀ z₀, fun z₀ ↦ hκ z₀ z₀, fun z₀ u δ hδ hu hfl hconc ↦ ?_⟩
+  -- On every compact set `D` of the domain the structures are uniformly tame, and the vector
+  -- fields `X_{H_t}` are bounded since the times of the points of `D` form a compact set.
+  have hJ' (α : M) := Floer.contDiffOn_almostComplexInChartAt_comp_snd (hJ α)
+  obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration
+    (U := univ) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) isOpen_univ hJ'
+    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_comp_snd (n := 1) hH) (fun z _ ↦ hJt z.2)
+    (fun z _ ↦ hJ₀ z.2)
+    (fun D hD _ ↦ (hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
+      (fun α _ ↦ (hJ' α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x _ ↦ hJt z.2 x) he).imp
+      fun _ ⟨hc, hJc⟩ ↦ ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩)
+    (fun D hD _ ↦
+      have ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
+        (hD.image continuous_snd) he fun _ _ _ ↦ (hH.of_le one_le_two).contMDiffAt
+      ⟨max L 0, fun z hz x ↦
+        ⟨(ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x).trans (le_max_right L 0),
+          (hL z.2 (mem_image_of_mem _ hz) x).trans (le_max_left L 0)⟩⟩)
+    he he_inj
+  refine ⟨κ, fun z ↦ (hrκ z (mem_univ z)).2.2.1, fun z₀ u δ hδ hu hfl hconc ↦ ?_⟩
+  obtain ⟨hr, -, -, hbub⟩ := hrκ z₀ (mem_univ z₀)
   -- Energy concentrating at `z₀` concentrates on the discs about `z₀` inside the disc of radius
-  -- one.
-  have hconc' (r : ℝ) (hr : 0 < r) : ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ r ∩ ball z₀ 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u n) y := by
-    have hball : ball z₀ r ∩ ball z₀ 1 = ball z₀ (min r 1) := by
-      ext y
-      simp only [mem_inter_iff, mem_ball, lt_min_iff]
-    rw [hball]
-    exact hconc _ (lt_min hr one_pos)
-  obtain ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, -, hhol, hκw, hwle⟩ :=
-    hbub z₀ isOpen_ball subset_rfl (mem_ball_self one_pos) hδ (fun n ↦ (hu n).contMDiffOn)
-      (fun _ ↦ mapsTo_univ _ _)
-      (fun n ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball
-        ((hu n).of_le (by simp)).contMDiffOn
-        (fun α ↦ (ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α (n := 0)).continuousOn)
-        (fun α ↦ ((hX α).mono (hU z₀ α)).continuousOn))
-      (fun n y _ ↦ hfl n y) hconc'
-  exact ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hhol, hκw, hwle⟩
+  -- `r z₀`.
+  refine hbub hδ (fun n ↦ (hu n).contMDiffOn) (fun n y _ ↦ hfl n y) fun ρ hρ ↦ ?_
+  have hball : ball z₀ ρ ∩ ball z₀ (r z₀) = ball z₀ (min ρ (r z₀)) := by
+    ext y
+    simp only [mem_inter_iff, mem_ball, lt_min_iff]
+  rw [hball]
+  exact hconc _ (lt_min hρ hr)
 
 /-- **Gromov–Floer compactness for Floer cylinders in a closed manifold, with a bubble at every
 bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H` be a `C³`
