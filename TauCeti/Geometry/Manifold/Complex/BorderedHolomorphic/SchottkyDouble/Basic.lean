@@ -997,12 +997,6 @@ theorem hasMFDerivAt_inl_euclideanHalfSpace [IsManifold closedUpperHalfPlaneMode
   filter_upwards [extChartAt_target_mem_nhdsWithin (I := 𝓡∂ (1 + 1)) x] with w hw
   exact writtenInExtChartAt_inl_euclideanHalfSpace_eqOn x hw
 
-/-- The full first sheet is `Cⁿ` for the native half-space model. -/
-theorem contMDiff_inl_euclideanHalfSpace [HasGroupoid M borderedHolomorphicGroupoid]
-    {n : ℕ∞ω} (hn : n ≤ ∞) :
-    ContMDiff (𝓡∂ (1 + 1)) 𝓘(ℝ, ℂ) n (DoubleAlong.inl (borderedInterior M : Set M)ᶜ) :=
-  (isSmoothEmbedding_inl_euclideanHalfSpace hn).contMDiff
-
 /-- The first-sheet derivative for the native half-space model is invertible at every point. -/
 theorem isInvertible_mfderiv_inl_euclideanHalfSpace [IsManifold closedUpperHalfPlaneModel 1 M]
     (x : M) :

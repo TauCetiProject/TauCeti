@@ -22,7 +22,8 @@ gives opposite tangent orientations on the common native boundary, identified by
 ## Main declarations
 
 * `TauCeti.SchottkyDouble.complexOrientationFinTwo`: the complex orientation of the double,
-  indexed by `Fin 2` like the orientations of the original surface.
+  indexed by `Fin 2` like the orientations of the original surface; at every point it is
+  `Complex.orientation` (`TauCeti.SchottkyDouble.orientationAt_complexOrientationFinTwo`).
 * `TauCeti.SchottkyDouble.sheetOrientation`: the orientation of the original surface pulled
   back along the first sheet inclusion.
 * `TauCeti.SchottkyDouble.eq_neg_of_isOrientationPreservingAt_inl_inr`: orientations preserved
@@ -69,6 +70,13 @@ theorem complexOrientationFinTwo_def :
     complexOrientationFinTwo M =
       Manifold.Orientation.reindex (finCongr (by simp : 2 * Module.finrank ℂ ℂ = 2)) oD :=
   (rfl)
+
+/-- At every point, the complex orientation of the double indexed by `Fin 2` is the standard
+orientation `Complex.orientation` of the tangent space `ℂ`. -/
+@[simp]
+theorem orientationAt_complexOrientationFinTwo (z : SchottkyDouble M) :
+    (complexOrientationFinTwo M).orientationAt z = Complex.orientation :=
+  orientationAt_reindex_complexManifoldOrientation_complex _ z
 
 /-- The sheet swap reverses the complex orientation of the double indexed by `Fin 2`. -/
 theorem isOrientationReversingAt_swap_complexOrientationFinTwo (z : SchottkyDouble M) :
@@ -128,7 +136,8 @@ variable (M) in
 of the double along the first sheet inclusion. No compactness or connectedness assumption on the
 surface is needed. -/
 noncomputable def sheetOrientation : Manifold.Orientation HS M (Fin 2) :=
-  (complexOrientationFinTwo M).pullback (contMDiff_inl_euclideanHalfSpace (n := 1) (by simp))
+  (complexOrientationFinTwo M).pullback
+    (isSmoothEmbedding_inl_euclideanHalfSpace (n := 1) (by simp)).contMDiff
     isInvertible_mfderiv_inl_euclideanHalfSpace
     (by rw [Fintype.card_fin, finrank_euclideanSpace_fin])
 
@@ -143,11 +152,6 @@ theorem isOrientationPreservingAt_inr_neg_sheetOrientation (x : M) :
     IsOrientationPreservingAt (-sheetOrientation M) oF (DoubleAlong.inr A) x :=
   isOrientationPreservingAt_neg_inr_of_isOrientationPreservingAt_inl
     (isOrientationPreservingAt_inl_sheetOrientation x)
-
-/-- The two sheet orientations induce opposite outward orientations on the common boundary. -/
-theorem boundaryOrientation_neg_sheetOrientation :
-    boundaryOrientation (-sheetOrientation M) = -boundaryOrientation (sheetOrientation M) :=
-  boundaryOrientation_neg _
 
 end NativeSheets
 
