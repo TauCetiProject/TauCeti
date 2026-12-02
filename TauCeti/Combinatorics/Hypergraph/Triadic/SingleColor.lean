@@ -44,6 +44,8 @@ These complexes calibrate the strong regular approximation `IsStrongRegularAppro
 * `TauCeti.TriadicComplex3.complexity_ofFinpartition`: its complexity is `t + 1 + t³`.
 * `TauCeti.TriadicComplex3.isPolyadDecomposition_ofFinpartition`: its polyads decompose the
   injective triples.
+* `TauCeti.TriadicComplex3.mem_support_ofFinpartition_iff`: the support of each of its polyads
+  consists of the injective triples in the three cells.
 * `TauCeti.TriadicComplex3.isRegularPair_ofFinpartition_of_ne`: its distinct cells form regular
   pairs.
 * `TauCeti.TriadicComplex3.lowerSkeletonRegular_ofFinpartition_iff`: the regularity criterion
@@ -119,6 +121,20 @@ theorem complexity_ofFinpartition :
 /-- The polyads of the complex over a partition decompose the injective triples. -/
 theorem isPolyadDecomposition_ofFinpartition : (ofFinpartition P).IsPolyadDecomposition :=
   isPolyadDecomposition_of_polyads_eq_univ _ (ofFinpartition_polyads P)
+
+/-- An injective triple lies in the support of a polyad of the complex over a partition exactly
+when its three vertices lie in the three cells of the polyad, since every ordered distinct pair has
+the single pair color. -/
+theorem mem_support_ofFinpartition_iff {Q : Polyad3 (ofFinpartition P).skeleton}
+    {x : {x : Fin 3 → V // Function.Injective x}} :
+    x ∈ Q.support ↔ x.val 0 ∈ Q.c₀ ∧ x.val 1 ∈ Q.c₁ ∧ x.val 2 ∈ Q.c₂ := by
+  -- The palette `Fin 1` has a single color.
+  have h (c : Fin (ofFinpartition P).pairColorCount) : c.val = 0 := by
+    have := c.isLt
+    simp only [ofFinpartition_pairColorCount] at this
+    omega
+  simpa [Polyad3.mem_support, x.property.ne_iff] using
+    fun _ _ _ ↦ ⟨Fin.ext (h _).symm, Fin.ext (h _).symm, Fin.ext (h _).symm⟩
 
 /-- The cells of the complex over a partition are controlled at `t₀` exactly when the partition
 is an equipartition into at least `t₀` cells. -/

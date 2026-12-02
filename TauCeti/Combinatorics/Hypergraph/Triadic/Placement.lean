@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Hypergraph.PairColor.Density
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Density
 public import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Order.Partition.Pi
+import TauCeti.Order.Hom.PowersetCard
 import Mathlib.Data.Rat.BigOperators
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -65,6 +66,8 @@ count which an induced counting lemma compares with `H.inducedCopyCount F`.
   product of the cell sizes.
 * `TauCeti.PatternPlacement3.sum_prod_card_vertexCell`: the cell-size products of all placements
   add up to `|V| ^ F.k`.
+* `TauCeti.sum_placementInjectionCount`: the injection counts of all placements add up to
+  `(|V|)_k`.
 * `TauCeti.PairColorPlacement3.card_le_pairColorCount_pow`: a placement has at most
   `m ^ (F.k.choose 2)` routes, where `m` is the number of pair colors.
 * `TauCeti.PairColorPlacement3.sigma_ext`: a placement with a route is determined by its cells
@@ -78,6 +81,9 @@ count which an induced counting lemma compares with `H.inducedCopyCount F`.
   lies between zero and the injection count.
 * `TauCeti.Colored3Graph.sum_expectedInducedCountAt_le_placementInjectionCount`: the predictions
   over the routes of a placement add up to at most its injection count.
+* `TauCeti.Colored3Graph.expectedInducedCount_le_pow_mul_descFactorial`: if the pattern colors
+  have relative density at most `ρ` over every selected polyad, the prediction is at most
+  `ρ ^ k.choose 3 * (|V|)_k`.
 
 ## References
 
@@ -202,6 +208,26 @@ theorem placementInjectionCount_le_prod (φ : PatternPlacement3 C F) :
     placementInjectionCount φ ≤ ∏ i, #(φ.vertexCell i) := by
   rw [placementInjectionCount_def]
   exact Nat.card_embedding_mem_le_prod _
+
+variable (C F) in
+/-- The injection counts of all placements add up to the number `(|V|)_k` of injections of the
+pattern vertices into `V`, since every injection sends each pattern vertex into exactly one
+vertex cell. -/
+theorem sum_placementInjectionCount :
+    ∑ φ : PatternPlacement3 C F, placementInjectionCount φ =
+      (Fintype.card V).descFactorial F.k := by
+  classical
+  -- The placement of an injection assigns to each pattern vertex the cell of its image.
+  let cells (f : Fin F.k ↪ V) : PatternPlacement3 C F :=
+    ⟨fun i ↦ C.skeleton.vertexPart.part (f i),
+      fun _ ↦ C.skeleton.vertexPart.part_mem.2 (mem_univ _)⟩
+  rw [← Fintype.card_fin F.k, ← Fintype.card_embedding_eq, ← card_univ,
+    card_eq_sum_card_fiberwise (f := cells) (t := univ) fun _ _ ↦ mem_univ _]
+  refine sum_congr rfl fun φ _ ↦ ?_
+  rw [placementInjectionCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  refine congrArg card (filter_congr fun f _ ↦ ?_)
+  rw [PatternPlacement3.ext_iff, funext_iff]
+  exact forall_congr' fun i ↦ (C.skeleton.vertexPart.part_eq_iff_mem (φ.vertexCell_mem i)).symm
 
 /-! ### Routes -/
 
@@ -462,40 +488,56 @@ theorem expectedInducedCountAt_le_placementInjectionCount (φ : PatternPlacement
   · exact_mod_cast H.relativeDensity_nonneg _ _
   · exact_mod_cast H.relativeDensity_le_one _ _
 
-/-- The local predictions over all routes of a placement add up to at most the injection count of
-the placement: the pair-color densities of the routes multiply out to a product of palette sums,
-each at most one. -/
-theorem sum_expectedInducedCountAt_le_placementInjectionCount (φ : PatternPlacement3 C F) :
-    ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ ≤ placementInjectionCount φ := by
+/-- **Capped relative densities.** If the relative density in `H` of the pattern color of every
+pattern triple is at most `ρ` over every selected polyad of `C`, the local predictions over all
+routes of a placement add up to at most `ρ ^ F.k.choose 3` times its injection count: the
+pair-color densities of the routes multiply out to a product of palette sums, each at most one. -/
+theorem sum_expectedInducedCountAt_le_pow_mul_placementInjectionCount
+    (φ : PatternPlacement3 C F) {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (h : ∀ Q ∈ C.polyads, ∀ (i j l : Fin F.k) (hij : i < j) (hjl : j < l),
+      (H.relativeDensity (F.tripleColor i j l hij hjl) Q : ℝ) ≤ ρ) :
+    ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ ≤
+      ρ ^ F.k.choose 3 * placementInjectionCount φ := by
   classical
   set d : {p : Fin F.k × Fin F.k // p.1 < p.2} → Fin C.pairColorCount → ℝ := fun p c ↦
     (pairColorDensity C.skeleton.pairColors c (φ.vertexCell p.val.1) (φ.vertexCell p.val.2) : ℝ)
   have hd (p c) : 0 ≤ d p c := Rat.cast_nonneg.2 (pairColorDensity_nonneg _ _ _ _)
   have hinj : 0 ≤ (placementInjectionCount φ : ℝ) := Nat.cast_nonneg _
+  have hρk : 0 ≤ ρ ^ F.k.choose 3 := pow_nonneg hρ _
   calc ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ
       ≤ ∑ ψ : PairColorPlacement3 φ,
-          (placementInjectionCount φ : ℝ) * ∏ p, d p (ψ.pairColor p) := by
+          ρ ^ F.k.choose 3 * ((placementInjectionCount φ : ℝ) * ∏ p, d p (ψ.pairColor p)) := by
         refine sum_le_sum fun ψ _ ↦ ?_
-        -- The relative densities of the pattern triples are at most one.
-        rw [expectedInducedCountAt_def]
-        refine mul_le_of_le_one_right (mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _))
-          (prod_le_one₀ (fun t _ ↦ ?_) fun t _ ↦ ?_)
-        · exact_mod_cast H.relativeDensity_nonneg _ _
-        · exact_mod_cast H.relativeDensity_le_one _ _
+        -- Each of the `F.k.choose 3` relative densities of the pattern triples is at most `ρ`.
+        rw [expectedInducedCountAt_def, mul_comm (ρ ^ _)]
+        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _))
+        calc _ ≤ ∏ _t : {t : Fin F.k × Fin F.k × Fin F.k // t.1 < t.2.1 ∧ t.2.1 < t.2.2}, ρ :=
+              prod_le_prod₀ (fun t _ ↦ by exact_mod_cast H.relativeDensity_nonneg _ _)
+                fun t _ ↦ h _ (ψ.polyad_mem _ _ _ _ _) _ _ _ _ _
+          _ = ρ ^ F.k.choose 3 := by
+              rw [prod_const, card_univ, Set.powersetCard.card_lt_triple, Fintype.card_fin]
     _ ≤ ∑ c : {p : Fin F.k × Fin F.k // p.1 < p.2} → Fin C.pairColorCount,
-          (placementInjectionCount φ : ℝ) * ∏ p, d p (c p) :=
+          ρ ^ F.k.choose 3 * ((placementInjectionCount φ : ℝ) * ∏ p, d p (c p)) :=
         -- A route is determined by its pair colors.
         sum_le_sum_of_injOn PairColorPlacement3.pairColor
           (fun _ _ _ _ h ↦ PairColorPlacement3.ext h) (subset_univ _) (fun _ _ ↦ le_rfl)
-          fun _ _ _ ↦ mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _)
-    _ = (placementInjectionCount φ : ℝ) * ∏ p, ∑ c, d p c := by
-        rw [← mul_sum, Fintype.prod_sum]
-    _ ≤ placementInjectionCount φ := by
-        refine mul_le_of_le_one_right hinj
-          (prod_le_one₀ (fun p _ ↦ sum_nonneg fun c _ ↦ hd p c) fun p _ ↦ ?_)
+          fun _ _ _ ↦ mul_nonneg hρk (mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _))
+    _ = ρ ^ F.k.choose 3 * ((placementInjectionCount φ : ℝ) * ∏ p, ∑ c, d p c) := by
+        rw [← mul_sum, ← mul_sum, Fintype.prod_sum]
+    _ ≤ ρ ^ F.k.choose 3 * placementInjectionCount φ := by
+        refine mul_le_mul_of_nonneg_left (mul_le_of_le_one_right hinj
+          (prod_le_one₀ (fun p _ ↦ sum_nonneg fun c _ ↦ hd p c) fun p _ ↦ ?_)) hρk
         calc ∑ c, d p c = ((∑ c, pairColorDensity C.skeleton.pairColors c
               (φ.vertexCell p.val.1) (φ.vertexCell p.val.2) : ℚ) : ℝ) := (Rat.cast_sum _ _).symm
           _ ≤ 1 := by exact_mod_cast sum_pairColorDensity_le_one C.skeleton.pairColors _ _
+
+/-- The local predictions over all routes of a placement add up to at most the injection count of
+the placement: the pair-color densities of the routes multiply out to a product of palette sums,
+each at most one. -/
+theorem sum_expectedInducedCountAt_le_placementInjectionCount (φ : PatternPlacement3 C F) :
+    ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ ≤ placementInjectionCount φ := by
+  simpa using H.sum_expectedInducedCountAt_le_pow_mul_placementInjectionCount φ zero_le_one
+    fun _ _ _ _ _ _ _ ↦ by exact_mod_cast H.relativeDensity_le_one _ _
 
 variable (C F) in
 /-- The predicted number of induced copies of `F` in `H` over the triadic complex `C`: the sum of
@@ -513,6 +555,17 @@ variable (C F) in
 /-- The predicted induced count is nonnegative. -/
 theorem expectedInducedCount_nonneg : 0 ≤ H.expectedInducedCount C F :=
   sum_nonneg fun φ _ ↦ sum_nonneg fun ψ _ ↦ H.expectedInducedCountAt_nonneg φ ψ
+
+/-- **Capped relative densities.** If the relative density in `H` of the pattern color of every
+pattern triple is at most `ρ` over every selected polyad of `C`, the predicted induced count of a
+pattern on `k` vertices is at most `ρ ^ k.choose 3 * (|V|)_k`. -/
+theorem expectedInducedCount_le_pow_mul_descFactorial {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (h : ∀ Q ∈ C.polyads, ∀ (i j l : Fin F.k) (hij : i < j) (hjl : j < l),
+      (H.relativeDensity (F.tripleColor i j l hij hjl) Q : ℝ) ≤ ρ) :
+    H.expectedInducedCount C F ≤ ρ ^ F.k.choose 3 * (Fintype.card V).descFactorial F.k := by
+  rw [expectedInducedCount_def, ← sum_placementInjectionCount (C := C) (F := F), Nat.cast_sum,
+    mul_sum]
+  exact sum_le_sum fun φ _ ↦ H.sum_expectedInducedCountAt_le_pow_mul_placementInjectionCount φ hρ h
 
 end Colored3Graph
 
