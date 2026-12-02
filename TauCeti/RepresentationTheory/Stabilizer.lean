@@ -86,8 +86,9 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.isTrivial_comp_subtype_iff` and
   `Representation.le_stabilizer_of_isTrivial_comp_subtype`
 * `Representation.mem_invariants_comp_subtype_iff`,
-  `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`:
-  invariants of subgroups, their monotonicity, and their transport under conjugation.
+  `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`,
+  and `Representation.invariantsMapEquivConjugate`: subgroup invariants, their monotonicity, and
+  their transport under conjugation by a linear equivalence.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
@@ -361,6 +362,33 @@ theorem map_invariants_comp_subtype (g : G) (H : Subgroup G) :
     exact Subgroup.mem_map.2 ⟨g * h * g⁻¹, hw (Subgroup.mem_map.2 ⟨h, hh, rfl⟩), by
       simp [mul_assoc]⟩
 
+/-- The action of `g` gives a linear equivalence from the `U`-invariants to the
+`gUg⁻¹`-invariants, with no topology on the group required. -/
+noncomputable def invariantsMapEquivConjugate (ρ : Representation A G V)
+    (g : G) (U : Subgroup G) :
+    invariants (ρ.comp U.subtype) ≃ₗ[A]
+      invariants (ρ.comp (U.map (MulAut.conj g)).subtype) :=
+  let e : V ≃ₗ[A] V := LinearMap.GeneralLinearGroup.generalLinearEquiv A V (ρ.asGroupHom g)
+  e.ofSubmodules _ _ (by
+    rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, ρ.asGroupHom_apply]
+    exact ρ.map_invariants_comp_subtype g U)
+
+/-- On underlying vectors, `invariantsMapEquivConjugate` acts by `ρ g`. -/
+@[simp]
+theorem invariantsMapEquivConjugate_apply (ρ : Representation A G V) (g : G)
+    (U : Subgroup G) (x : invariants (ρ.comp U.subtype)) :
+    ↑(invariantsMapEquivConjugate ρ g U x) = ρ g x := by
+  -- `ofSubmodules` evaluates on the subtype by its ambient linear map, here `ρ g`.
+  rfl
+
+/-- The inverse of `invariantsMapEquivConjugate` acts on underlying vectors by `ρ g⁻¹`. -/
+@[simp]
+theorem invariantsMapEquivConjugate_symm_apply (ρ : Representation A G V) (g : G)
+    (U : Subgroup G)
+    (x : invariants (ρ.comp (U.map (MulAut.conj g)).subtype)) :
+    ↑((invariantsMapEquivConjugate ρ g U).symm x) = ρ g⁻¹ x := by
+  -- The inverse field of `MonoidHom.toHomUnits` is definitionally `ρ g⁻¹`.
+  rfl
 end CommRing
 
 section OrbitMap
