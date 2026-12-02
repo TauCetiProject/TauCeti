@@ -72,8 +72,12 @@ theorem inf_depth_add_le_depth_syzygy_of_projective [Small.{v} R]
     (r : (ExactStructure.abelian (ModuleCat.{v} R)).FiniteResolution P M) (I : Ideal R) {j : ℕ}
     (hterm : ∀ i < j, Module.Finite R (r.term i) ∧ Module.Projective R (r.term i)) :
     Ideal.depth.{u, u} I (ModuleCat.of R R) ⊓ (I.depth M + j) ≤ I.depth (r.syzygy j) := by
-  refine r.inf_depth_add_le_depth_syzygy (ModuleCat.of R (Shrink.{v} (R ⧸ I))) fun i hi ↦ ?_
-  obtain ⟨hfinite, hprojective⟩ := hterm i hi
-  exact I.depth_self_le_depth_of_projective (r.term i)
+  have hdepth (i : ℕ) (hi : i < j) :
+      Ideal.depth.{u, u} I (ModuleCat.of R R) ≤ I.depth (r.term i) := by
+    obtain ⟨hfinite, hprojective⟩ := hterm i hi
+    -- Rebundling the underlying module of a resolving term gives the same object.
+    exact I.depth_self_le_depth_of_projective (r.term i)
+  simp only [Ideal.depth] at hdepth ⊢
+  exact r.inf_depth_add_le_depth_syzygy (ModuleCat.of R (Shrink.{v} (R ⧸ I))) hdepth
 
 end TauCeti.ExactStructure.FiniteResolution

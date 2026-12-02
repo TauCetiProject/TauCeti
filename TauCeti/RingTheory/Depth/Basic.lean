@@ -275,6 +275,9 @@ theorem depth_self_le_depth_of_projective {R : Type u} [CommRing R] [Small.{v} R
   rw [← I.depth_shrink]
   have : TauCeti.Module.IsGenerator R (ModuleCat.of R (Shrink.{v} R)) :=
     TauCeti.Module.IsGenerator.of_linearEquiv (Shrink.linearEquiv R R)
+  -- Transfer Ext vanishing below the depth of the shrunk regular module.
+  simp only [Ideal.depth]
+  conv_rhs => rw [ModuleCat.depth]
   apply le_sSup
   intro i hi
   exact TauCeti.subsingleton_ext_of_subsingleton_ext_generator

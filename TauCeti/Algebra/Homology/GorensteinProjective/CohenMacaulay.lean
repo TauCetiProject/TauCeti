@@ -50,13 +50,14 @@ theorem depth_self_le_depth {M : ModuleCat.{v} R} (hM : IsGorensteinProjective R
       intro N hN; obtain ⟨T, hT, ⟨e⟩, _, hP, hQ⟩ := hN.exists_projectiveCopresentation
       have hX₂ : IsLocalRing.depth (ModuleCat.of R R) ≤ IsLocalRing.depth T.X₂ := by
         have : Module.Projective R T.X₂ := (IsProjective.iff_projective T.X₂).2 hP
-        exact (IsLocalRing.maximalIdeal R).depth_self_le_depth_of_projective T.X₂
+        simpa only [IsLocalRing.depth] using
+          (IsLocalRing.maximalIdeal R).depth_self_le_depth_of_projective T.X₂
       have hX₃ : (k : ℕ∞) + 1 ≤ IsLocalRing.depth T.X₃ + 1 :=
         add_le_add_left (ih ((Nat.cast_le.2 (Nat.le_succ k)).trans hk) hQ) 1
-      have hex : IsLocalRing.depth T.X₂ ⊓ (IsLocalRing.depth T.X₃ + 1) ≤
-          IsLocalRing.depth T.X₁ :=
-        ModuleCat.depth_min_snd_trd_add_one_le_fst_right
-          (ModuleCat.of R (Shrink.{v} (R ⧸ IsLocalRing.maximalIdeal R))) T hT
+      have hex := IsLocalRing.depth_min_snd_trd_add_one_le_fst_of_exact T.f.hom T.g.hom
+        ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact T).1 hT.exact)
+        ((ModuleCat.mono_iff_injective T.f).1 hT.mono_f)
+        ((ModuleCat.epi_iff_surjective T.g).1 hT.epi_g)
       rw [← IsLocalRing.depth_eq_of_linearEquiv e.toLinearEquiv]
       exact (le_inf (hk.trans hX₂) (by simpa [Nat.cast_add, Nat.cast_one] using hX₃)).trans hex
   induction hm : IsLocalRing.depth M using ENat.recTopCoe with
