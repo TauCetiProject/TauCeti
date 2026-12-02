@@ -303,7 +303,7 @@ theorem contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart
     filter_upwards [heq, (continuous_subtypeVal.continuousAt (x := x)).preimage_mem_nhds
       ((c.extendTrans I Ψ).open_source.mem_nhds hx)] with w hw hws
     rw [Function.comp_apply, ← hw, Function.comp_apply, (c.extendTrans I Ψ).left_inv hws]
-  exact ((((contMDiffOn_extendTrans_symm c hc hΨ).contMDiffAt
+  exact ((((contMDiffOn_extendTrans_symm c hc hΨ.contDiffOn).contMDiffAt
     ((c.extendTrans I Ψ).open_target.mem_nhds ((c.extendTrans I Ψ).map_source hx))).comp_of_eq
       contMDiffAt_extChartAt heq.eq_of_nhds.symm).congr_of_eventuallyEq hval)
 
@@ -325,7 +325,7 @@ theorem isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart
   -- whose derivative at `x` is the identity.
   have he : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (c.extendTrans I Ψ)
       (x : M) :=
-    ((contMDiffOn_extendTrans c hc hΨ).contMDiffAt
+    ((contMDiffOn_extendTrans c hc hΨ.contDiffOn).contMDiffAt
       ((c.extendTrans I Ψ).open_source.mem_nhds hx)).mdifferentiableAt hm
   have hcomp : (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
       ((c.extendTrans I Ψ) ∘ Subtype.val) x).IsInvertible := by
