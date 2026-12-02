@@ -162,6 +162,7 @@ theorem billiardLift_snd_eq (s δ : ℝ) :
 
 /-- **The billiard lift on the line `δ = 0`** is the identity: every point of the curve lies to
 the left of the tangent line, so `s₁ = s`, and `δ₁ = arccos 1 = 0`. -/
+@[simp]
 theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
   have h₁ : (T.billiardLift (s, 0)).1 = s := by
     rw [billiardLift_fst_eq_sInf]

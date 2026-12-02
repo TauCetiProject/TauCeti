@@ -94,9 +94,8 @@ theorem coe_closedBilliardLift_apply_snd (x : ℝ × Icc 0 Real.pi) :
 parameter `t - ℓ`, where `t` is the extended exit parameter of `(s, π - δ)`. -/
 @[simp]
 theorem closedBilliardLift_symm_apply_fst (x : ℝ × Icc 0 Real.pi) :
-    (T.closedBilliardLift.symm x).1 =
-      T.toStrictConvexBilliardTable.closedNextParam x.1 (-Real.cos x.2) - ℓ := by
-  simp [closedBilliardLift]
+    (T.closedBilliardLift.symm x).1 = T.exitParam x.1 (Real.pi - x.2) - ℓ := by
+  simp [closedBilliardLift, exitParam_def]
 
 /-- The second coordinate of the inverse of the extended lift is the arccosine of minus the
 extended next tangential component of `(s, -cos δ)`. -/
@@ -201,7 +200,8 @@ theorem closedBilliardHomeomorph_symm_coe (s : ℝ) (δ : Icc 0 Real.pi) :
   simp only [Homeomorph.prodCongr_symm, Homeomorph.refl_symm, Homeomorph.coe_prodCongr,
     Homeomorph.refl_apply, coe_cosIccHomeomorph_apply]
   ext
-  · simp only [closedBilliardLift_symm_apply_fst, QuotientAddGroup.mk_sub]
+  · simp only [closedBilliardLift_symm_apply_fst, exitParam_def, Real.cos_pi_sub,
+      QuotientAddGroup.mk_sub]
     exact (sub_eq_self.2 (AddCircle.coe_period ℓ)).symm
   · simp only [coe_closedBilliardLift_symm_apply_snd]
     exact coe_cosIccHomeomorph_symm_apply _
