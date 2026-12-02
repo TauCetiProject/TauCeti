@@ -580,3 +580,26 @@ theorem hasMFDerivAt_prodMk_projIcc {γ : ℝ → M} {s t : ℝ} (hγ : MDiffere
   exact hγ.hasMFDerivAt.prodMap (p := (s, t)) (mdifferentiableAt_projIcc ht).hasMFDerivAt
 
 end TauCeti
+
+namespace unitInterval
+
+/-- The derivative of the rescaling `s ↦ s t` of `[0, 1]` sends the unit tangent vector to `t`
+times the unit tangent vector. -/
+theorem mfderiv_mul_const_one (s t : unitInterval) :
+    mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s' : unitInterval ↦ s' * t) s 1 =
+      (t : ℝ) • (1 : TangentSpace (𝓡∂ 1) (s * t)) := by
+  -- Compare both sides after the injective derivative of the inclusion `[0, 1] → ℝ`.
+  obtain ⟨e, he⟩ := TauCeti.isInvertible_mfderiv_subtypeVal_Icc (s * t)
+  refine e.injective ?_
+  have hmul : ContMDiff (𝓡∂ 1) (𝓡∂ 1) 1 fun s' : unitInterval ↦ s' * t := contMDiff_mul_right
+  have hcomp : (Subtype.val : unitInterval → ℝ) ∘ (fun s' : unitInterval ↦ s' * t) =
+      (fun r : ℝ ↦ r * t) ∘ Subtype.val :=
+    funext fun _ ↦ Set.Icc.coe_mul _ _
+  have hval : MDifferentiable (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : unitInterval → ℝ) :=
+    contMDiff_subtypeVal_Icc.mdifferentiable one_ne_zero
+  rw [← e.coe_coe, map_smul, he,
+    ← mfderiv_comp_apply (hg := hval _) (hf := hmul.mdifferentiableAt one_ne_zero), hcomp,
+    mfderiv_subtypeVal_Icc_one]
+  exact ((hasDerivAt_mul_const (t : ℝ)).mvfderiv_comp_subtypeVal_Icc_one).trans (mul_one _).symm
+
+end unitInterval
