@@ -720,10 +720,10 @@ theorem _root_.ContinuousLinearMap.ext_inlL2_inrL2 {γ : Type*} [TopologicalSpac
     (hl : f ∘L inlL2 𝕜 E F = g ∘L inlL2 𝕜 E F) (hr : f ∘L inrL2 𝕜 E F = g ∘L inrL2 𝕜 E F) :
     f = g := by
   ext z
-  have hz : z = inlL2 𝕜 E F z.fst + inrL2 𝕜 E F z.snd :=
-    WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
-  rw [hz, map_add, map_add]
-  exact congr($hl z.fst + $hr z.snd)
+  have hz := congr($(inlL2_comp_fstL_add_inrL2_comp_sndL 𝕜 E F) z)
+  simp only [add_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self] at hz
+  rw [← hz, map_add, map_add]
+  exact congr($hl _ + $hr _)
 
 end Inclusion
 

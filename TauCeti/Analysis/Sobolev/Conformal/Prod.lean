@@ -155,23 +155,19 @@ theorem withLpProdEquiv_comp_jetOperator_comp_subtypeL (hM₁ : MemLp M₁ ∞ (
         ((jetOperator 2 (volume.restrict U) M₂).comp (H1 V₂ U ρ).subtypeL)).comp
       (withLpProdEquiv U ρ V₁ V₂ : H1 (WithLp 2 (V₁ × V₂)) U ρ →L[ℝ] H1 V₁ U ρ × H1 V₂ U ρ) := by
   have hMb := memLp_top_of_withLpProd hM₁ hM₂ hM
-  refine ContinuousLinearMap.ext fun x ↦ Prod.ext (Lp.ext ?_) (Lp.ext ?_)
-  · filter_upwards [Lp.coeFn_withLpProdEquiv_fst (𝕜 := ℝ)
-        (jetOperator 2 (volume.restrict U) M (x : Lp _ 2 (volume.restrict U))),
-      coeFn_jetOperator hMb (x : Lp _ 2 (volume.restrict U)),
-      coeFn_jetOperator hM₁ ((withLpProdEquiv U ρ V₁ V₂ x).1 : Lp _ 2 (volume.restrict U)),
-      coeFn_withLpProdEquiv_fst x, hM] with z h₁ h₂ h₃ h₄ h₅
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap', Prod.map_fst,
-      Submodule.subtypeL_apply, ContinuousLinearEquiv.coe_coe]
-    rw [h₁, h₂, h₃, h₄, h₅, WithLp.toLp_fst]
-  · filter_upwards [Lp.coeFn_withLpProdEquiv_snd (𝕜 := ℝ)
-        (jetOperator 2 (volume.restrict U) M (x : Lp _ 2 (volume.restrict U))),
-      coeFn_jetOperator hMb (x : Lp _ 2 (volume.restrict U)),
-      coeFn_jetOperator hM₂ ((withLpProdEquiv U ρ V₁ V₂ x).2 : Lp _ 2 (volume.restrict U)),
-      coeFn_withLpProdEquiv_snd x, hM] with z h₁ h₂ h₃ h₄ h₅
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap', Prod.map_snd,
-      Submodule.subtypeL_apply, ContinuousLinearEquiv.coe_coe]
-    rw [h₁, h₂, h₃, h₄, h₅, WithLp.toLp_snd]
+  refine ContinuousLinearMap.ext fun x ↦ Prod.ext (Lp.ext ?_) (Lp.ext ?_) <;>
+  filter_upwards [Lp.coeFn_withLpProdEquiv_fst (𝕜 := ℝ)
+      (jetOperator 2 (volume.restrict U) M (x : Lp _ 2 (volume.restrict U))),
+    Lp.coeFn_withLpProdEquiv_snd (𝕜 := ℝ)
+      (jetOperator 2 (volume.restrict U) M (x : Lp _ 2 (volume.restrict U))),
+    coeFn_jetOperator hMb (x : Lp _ 2 (volume.restrict U)),
+    coeFn_jetOperator hM₁ ((withLpProdEquiv U ρ V₁ V₂ x).1 : Lp _ 2 (volume.restrict U)),
+    coeFn_jetOperator hM₂ ((withLpProdEquiv U ρ V₁ V₂ x).2 : Lp _ 2 (volume.restrict U)),
+    coeFn_withLpProdEquiv_fst x, coeFn_withLpProdEquiv_snd x, hM]
+    with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ <;>
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap', Prod.map_fst,
+    Prod.map_snd, Submodule.subtypeL_apply, ContinuousLinearEquiv.coe_coe, h₁, h₂, h₃, h₄, h₅, h₆,
+    h₇, h₈, WithLp.toLp_fst, WithLp.toLp_snd]
 
 /-- **Fredholm property of a block-diagonal first-order operator.** The realization on
 `W^{1,2}_0(U, WithLp 2 (V₁ × V₂))` of a block-diagonal coefficient field with essentially bounded
