@@ -20,7 +20,8 @@ import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 Inside a cyclotomic field of level `N`, the real subfield of level `m ∣ N` is fixed by the
 units reducing to `±1` modulo `m`. At a dyadic level `m`, the corresponding quotient of units
 is a `2`-group. Thus if an intermediate field contains this real subfield, an odd-order signed
-Frobenius in the intermediate field forces the prime to be `±1` modulo `m`.
+Frobenius in the intermediate field forces the prime to be `±1` modulo `m`. When `4 ∣ m`,
+adjoining a primitive fourth root of unity to the real subfield recovers `ℚ(μ_m)`.
 
 The construction uses Mathlib's `IsCyclotomicExtension.Rat.galEquivZMod_restrictNormal_apply`
 and the description of the maximal real subfield by `ζ ↦ ζ⁻¹` in
@@ -147,7 +148,7 @@ theorem realCyclotomicSubfield_le (h : m ∣ N) (F : IntermediateField ℚ L)
 
 /-- Adjoining a primitive fourth root to the real subfield of a cyclotomic layer whose level
 is divisible by four recovers the full layer. -/
-theorem realCyclotomicSubfield_sup_adjoin_four {ι ζ : L} (h : m ∣ N) (hm : 4 ∣ m)
+theorem realCyclotomicSubfield_sup_adjoin_eq_adjoin {ι ζ : L} (h : m ∣ N) (hm : 4 ∣ m)
     (hι : IsPrimitiveRoot ι 4) (hζ : IsPrimitiveRoot ζ m) :
     realCyclotomicSubfield h ⊔ ℚ⟮ι⟯ = ℚ⟮ζ⟯ := by
   have : NeZero m := NeZero.of_dvd h

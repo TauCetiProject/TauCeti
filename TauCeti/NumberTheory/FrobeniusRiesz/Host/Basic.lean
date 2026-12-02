@@ -17,8 +17,9 @@ import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 /-!
 # Dyadic host fields
 
-A dyadic host adjoins a real dyadic cyclotomic layer and the imaginary quadratic fields of
-auxiliary primes to a base subfield. The compositum description relates containment of fields
+A dyadic host adjoins a real dyadic cyclotomic layer and the quadratic fields of the signed
+prime discriminants of odd auxiliary primes to a base subfield: `ℚ(√-p)` for `p ≡ 3 mod 4` and
+`ℚ(√p)` for `p ≡ 1 mod 4`. The compositum description relates containment of fields
 to the Galois description by congruences on cyclotomic exponents. The ambient cyclotomic
 level can be any common multiple, so the same description applies after enlarging the level.
 For two auxiliary primes `q, d ≡ 3 mod 4` the auxiliary part is the compositum of two imaginary
