@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Factorization.Induction
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Ramanujan sums
@@ -74,12 +75,8 @@ theorem sum_range_exp_two_pi_I_mul_div (q : ℕ) (n : ℤ) :
     push_cast
     ring
   simp_rw [hterm]
-  split_ifs with h
-  · simp [(hprim.zpow_eq_one_iff_dvd n).2 h]
-  · have hζ : Complex.exp (2 * π * I / q) ^ n ≠ 1 := fun h' =>
-      h ((hprim.zpow_eq_one_iff_dvd n).1 h')
-    rw [geom_sum_eq hζ, ← zpow_natCast, ← zpow_mul,
-      (hprim.zpow_eq_one_iff_dvd _).2 (dvd_mul_left _ _), sub_self, zero_div]
+  rw [← Fin.sum_univ_eq_sum_range (fun b ↦ (Complex.exp (2 * π * I / q) ^ n) ^ b),
+    hprim.sum_zpow_pow_eq]
 
 /-! ### Ramanujan sums -/
 
