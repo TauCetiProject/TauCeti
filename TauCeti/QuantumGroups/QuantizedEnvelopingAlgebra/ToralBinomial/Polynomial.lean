@@ -176,7 +176,7 @@ private noncomputable def vandermondeTerm (u : K) (c : ℤ) (x y : Rˣ) (p : ℕ
 /-- One step of the `q`-Vandermonde recursion: multiplying the `(a, b)` summand by the next
 numerator `u^(c-a-b) x y - u^(a+b-c) x⁻¹ y⁻¹` splits it between the `(a + 1, b)` and `(a, b + 1)`
 summands. -/
-private theorem vandermondeTerm_mul {u : K} (hu : u ≠ 0) {a b : ℕ}
+private theorem vandermondeTerm_mul {u : K} {a b : ℕ}
     (ha : u ^ ((a : ℤ) + 1) - u ^ (-((a : ℤ) + 1)) ≠ 0)
     (hb : u ^ ((b : ℤ) + 1) - u ^ (-((b : ℤ) + 1)) ≠ 0) (c : ℤ) (x y : Rˣ) :
     vandermondeTerm u c x y (a, b) * (u ^ (c - ((a : ℤ) + b)) • ((x : R) * y) -
@@ -185,6 +185,9 @@ private theorem vandermondeTerm_mul {u : K} (hu : u ≠ 0) {a b : ℕ}
           vandermondeTerm u c x y (a + 1, b) +
         (u ^ (-(a : ℤ)) * (u ^ ((b : ℤ) + 1) - u ^ (-((b : ℤ) + 1)))) •
           vandermondeTerm u c x y (a, b + 1) := by
+  have hu : u ≠ 0 := by
+    rintro rfl
+    exact ha (by rw [zero_zpow _ (by omega), zero_zpow _ (by omega), sub_zero])
   -- The next numerator splits as `u^b y⁻¹ N_a(x) + u^(c-a) x N_b(y)`, with `N_a(x)` and `N_b(y)`
   -- the numerators that extend `[x; c choose a]_u` and `[y; 0 choose b]_u` by one factor.
   have hsplit : u ^ (c - ((a : ℤ) + b)) • ((x : R) * y) -
@@ -241,7 +244,7 @@ theorem laurentEval_mul_toralBinomialPolynomial {u : K} {m : ℕ}
       rw [mem_antidiagonal] at hp
       subst hp
       simp only [A, B, δ, Units.val_mul, mul_inv, Nat.cast_add, Nat.cast_one]
-      exact vandermondeTerm_mul hu (hm a (by omega)) (hm b (by omega)) c x y
+      exact vandermondeTerm_mul (hm a (by omega)) (hm b (by omega)) c x y
     -- The shifted sums are the full sums over `antidiagonal (m + 1)`: the missing terms vanish.
     have hA : ∑ p ∈ antidiagonal m, A (p.1 + 1, p.2) = ∑ p ∈ antidiagonal (m + 1), A p := by
       rw [Nat.sum_antidiagonal_succ]; simp [A, δ]
