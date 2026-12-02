@@ -25,14 +25,19 @@ This file proves that the limit `v` breaks off a one-periodic orbit at its end: 
 one-periodic orbit `x` of the Hamiltonian vector field of `H` and radii `R_n → ∞` such that the
 loops `t ↦ v(φ(ε R_n + i t))` along the circles `‖w‖ = exp (2π R_n)`, where `φ` is the end lift
 of `p`, converge to `x`, pointwise in `M` and uniformly after applying an injective `C¹` immersion
-`e : M → F` into a finite-dimensional normed space, such as the Whitney embedding.
+`e : M → F` into a finite-dimensional normed space, such as the Whitney embedding. When the
+one-periodic orbits of `H` are nondegenerate and the data are smooth enough, the loops converge to
+`x` along the whole end, as `R → ∞`.
 
 * **Solutions off a bounded set.** The orbit exists for every map `v` that is `C¹` and solves the
   Floer equation off a bounded set `Z` of the plane, with finite energy off `Z`, for structures
   that are cylindrical on the end beyond a height `T₀`
   (`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isBounded`, in
   `TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold`, with its finite-set form
-  `exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`).
+  `exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`). For a finite set
+  `Z`, nondegenerate orbits and data of class `C³` in the charts, the loops converge along the whole
+  end (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_finset`, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Closed`).
 * **The limit of PSS planes.** The limit of the energy theorem is such a map, off its finite set
   of bubbling points
   (`exists_pos_forall_exists_mem_periodicSolutions_subseq_off_finset_pssPlanePerturbation`). The
@@ -253,8 +258,7 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
   obtain ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδm, hm, hmE⟩ :=
     h0 hu hfl ha hA
   exact ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδm, hm, hmE,
-    exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isBounded hω p hH
-      hHs hnd hJ hJt hJe he he_inj hde Z.finite_toSet.isBounded hv hvfl
-      hint.setLIntegral_lt_top.ne⟩
+    exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_finset hω p hH hHs
+      hnd hJ hJt hJe he he_inj hde hv hvfl hint⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
