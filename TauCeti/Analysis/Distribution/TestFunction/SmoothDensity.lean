@@ -74,17 +74,29 @@ end TestFunction
 
 namespace Distribution
 
+/-- Continuous linear maps on `C^{n₂}` test functions agree if they agree on the images
+of all `C^{n₁}` test functions under the regularity inclusion, for `n₂ ≤ n₁`. -/
+theorem ext_of_monoCLM
+    {E F G 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F]
+    [AddCommMonoid G] [Module 𝕜 G] [TopologicalSpace G] [T2Space G]
+    {Ω : Opens E} {n₁ n₂ : ℕ∞} {T₁ T₂ : 𝓓^{n₂}(Ω, F) →L[𝕜] G} (hn : n₂ ≤ n₁)
+    (h : ∀ φ : 𝓓^{n₁}(Ω, F), T₁ (monoCLM 𝕜 φ) = T₂ (monoCLM 𝕜 φ)) : T₁ = T₂ := by
+  apply DFunLike.coe_injective
+  exact (TestFunction.denseRange_monoCLM 𝕜 hn).equalizer T₁.continuous T₂.continuous
+    (funext h)
+
 /-- A continuous linear map on `C^{n₂}` test functions is zero if it vanishes on the images
 of all `C^{n₁}` test functions under the regularity inclusion, for `n₂ ≤ n₁`. -/
 theorem eq_zero_of_forall_monoCLM_apply_eq_zero
-    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {E F G 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    [AddCommMonoid G] [Module ℝ G] [TopologicalSpace G] [T2Space G]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F]
+    [AddCommMonoid G] [Module 𝕜 G] [TopologicalSpace G] [T2Space G]
     {Ω : Opens E} {n₁ n₂ : ℕ∞}
-    (T : 𝓓^{n₂}(Ω, F) →L[ℝ] G) (hn : n₂ ≤ n₁)
-    (hT : ∀ φ : 𝓓^{n₁}(Ω, F), T (monoCLM ℝ φ) = 0) : T = 0 := by
-  apply DFunLike.coe_injective
-  exact (TestFunction.denseRange_monoCLM ℝ hn).equalizer T.continuous continuous_const
-    (funext hT)
+    (T : 𝓓^{n₂}(Ω, F) →L[𝕜] G) (hn : n₂ ≤ n₁)
+    (hT : ∀ φ : 𝓓^{n₁}(Ω, F), T (monoCLM 𝕜 φ) = 0) : T = 0 :=
+  ext_of_monoCLM hn hT
 
 end Distribution
