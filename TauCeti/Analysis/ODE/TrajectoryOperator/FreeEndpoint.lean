@@ -53,7 +53,8 @@ with `AL` the class of `A - w' • id`. The results are:
   the end, and `exp w * |χ| * ‖A - A₀‖` is bounded by a two-sided exponential `C exp (-ε |s|)`,
   then the end tail of `v ∈ ker A₀` lies in every `Lᵖ`. The bound holds when `‖A - A₀‖` decays at
   a rate `κ` larger than the growth rate `δ` of the weight on the support of the cutoff
-  (`TauCeti.exp_mul_abs_mul_norm_sub_le`);
+  (`TauCeti.exp_mul_abs_mul_norm_sub_le`). Under the same condition the end tail of `v` is bounded
+  pointwise by `(exp w * |χ'| * ‖ι‖ + C exp (-ε |s|)) * ‖v‖` (`TauCeti.norm_endTail_le`);
 * **the kernel of the extended operator** (`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff`):
   `(ξ, v)` lies in it exactly when `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `u' + A u = 0`. So
   the kernel corresponds to the solutions of this form. For a weight bounded below, `u` tends at
@@ -193,6 +194,28 @@ theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1
   refine (h₁.add h₂).congr_norm (continuous_endTail hw hχ hA v).aestronglyMeasurable
     (.of_forall fun s ↦ ?_)
   simp [endTail_apply, smul_add, mul_smul]
+
+/-- **The pointwise bound on an end tail.** Let `A₀` be the limit of `A` at an end and
+`v ∈ ker A₀`. Under the weighted-tail condition `exp w * |χ| * ‖A - A₀‖ ≤ C exp (-ε |s|)`, the end
+tail of `v` at `s` is at most `(exp (w s) * |χ' s| * ‖ι‖ + C exp (-ε |s|)) * ‖v‖`: the derivative of
+the cutoff contributes the first term and the decay of `A - A₀` the second. -/
+theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {C ε : ℝ}
+    (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) (s : ℝ) :
+    ‖endTail w χ ι A v s‖ ≤
+      (Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) * ‖v‖ := by
+  have hAv : A s v = (A s - A₀) v := by simp [hv]
+  rw [endTail_apply, hAv, norm_smul, Real.norm_eq_abs, Real.abs_exp]
+  calc Real.exp (w s) * ‖deriv χ s • ι v + χ s • (A s - A₀) v‖
+      ≤ Real.exp (w s) * (|deriv χ s| * (‖ι‖ * ‖v‖) + |χ s| * (‖A s - A₀‖ * ‖v‖)) := by
+        gcongr
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs] <;>
+          gcongr
+        exacts [ι.le_opNorm v, (A s - A₀).le_opNorm v]
+    _ = Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ +
+          Real.exp (w s) * |χ s| * ‖A s - A₀‖ * ‖v‖ := by ring
+    _ ≤ Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ + C * Real.exp (-(ε * |s|)) * ‖v‖ :=
+        (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right (htail s) (norm_nonneg v))
+    _ = _ := by ring
 
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
 `χ` with `|χ| ≤ 1`, the weight grows at most like `δ |s| + c` and `‖A - A₀‖` decays like
