@@ -34,10 +34,12 @@ orbit at a critical point `p` of `F`, and the capped orbit `⟨p, const⟩` has 
 computation of the linearized flow at a nondegenerate critical point
 (`exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
-So the maximum of `F` has grading `n` and the minimum grading `-n`. With the recapping law
-`μ(B +ᵥ q) = μ(q) + 2 c₁(B)` (`TauCeti.Floer.CappedOrbit.grading_vadd`) this determines the grading
-of every capped orbit of `ε F`: the generator `⟨p, B +ᵥ const⟩` has grading
-`ind_p(F) - n + 2 c₁(B)`.
+So the maximum of `F` has grading `n` and the minimum grading `-n`, and for every `j` the constant
+capped orbits of grading `j - n` are as many as the critical points of `F` of index `j`
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`). With the
+recapping law `μ(B +ᵥ q) = μ(q) + 2 c₁(B)` (`TauCeti.Floer.CappedOrbit.grading_vadd`) this
+determines the grading of every capped orbit of `ε F`: the generator `⟨p, B +ᵥ const⟩` has
+grading `ind_p(F) - n + 2 c₁(B)`.
 
 The grading is Tau Ceti's coordinate-free Conley–Zehnder index, read in bases in which the
 symplectic form has the matrix `J`; this is the opposite sign to the index in the complex
@@ -56,6 +58,8 @@ coordinates of `ℂⁿ`, in which the same grading is written `μ = -CZ`.
   orbit capped by the constant disc is that of its linearized flow on one tangent space.
 * `TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`:
   the normalization `μ = ind_p(F) - n` at the constant orbits of a small Morse Hamiltonian.
+* `TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`: the number
+  of constant capped orbits of grading `j - n` is the number of critical points of index `j`.
 
 ## References
 
@@ -170,8 +174,7 @@ theorem exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub [CompactSpace 
   refine ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun ε hε hεle X hX Ham hXH hHam hHamε x ↦ ?_⟩
   -- The Hamiltonian is `ε F` and its vector field is `X_{ε F}`.
   obtain rfl : Ham = fun _ ↦ ε • F := funext hHamε
-  obtain rfl : X = fun _ ↦ σ.hamiltonianVectorField (ε • F) :=
-    funext fun t ↦ (h.isHamiltonianVectorField_iff_eq).1 (hXH t)
+  obtain rfl := h.forall_isHamiltonianVectorField_iff_eq.1 hXH
   have hxper := contractiblePeriodicSolutions_subset x.property
   -- The orbit is the constant orbit at a critical point.
   obtain ⟨q, -, hqx⟩ := (hper ε hε (hεle.trans (min_le_left _ _))) ▸ hxper
@@ -195,6 +198,54 @@ theorem exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub [CompactSpace 
       (((manifoldMorseIndex I F (x.val 0) : ℤ) - (finrank ℝ E / 2 : ℕ) : ℤ) : ℝ) := by
     rw [hgr, Int.cast_sub, Int.cast_natCast, Int.cast_natCast, h2]
   exact_mod_cast hgr'
+
+/-- **The graded count of the constant capped orbits of a small Morse Hamiltonian.** Let `σ` be a
+symplectic form on a compact boundaryless manifold `M` of dimension `2 n`, and `F` a Morse function
+on `M`. There is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of the
+autonomous Hamiltonian `Ham t = ε F`, for every `j`, the contractible `1`-periodic orbits of `X`
+capped by the constant disc with grading `j - n` are as many as the critical points of `F` of
+Morse index `j`. So the generators of grading `k` of the Floer complex of `ε F` with constant caps
+are counted by the critical points of index `k + n`. -/
+theorem exists_pos_forall_encard_grading_const_eq_criticalCount [CompactSpace M] {F : M → ℝ}
+    (hF : IsMorse I F) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∀ {X : ℝ → (x : M) → TangentSpace I x}
+        (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+          (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+        {Ham : ℝ → M → ℝ} (hXH : ∀ t, σ.IsHamiltonianVectorField (Ham t) (X t))
+        (hHam : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham t)), (∀ t, Ham t = ε • F) → ∀ j : ℕ,
+        {x : contractiblePeriodicSolutions X 1 | ∃ hx : ∀ t, x.val t = x.val 0,
+          grading hX hσ hXH hHam hc ⟨x, OrbitCapClass.const ω c hx⟩ =
+            (j : ℤ) - (finrank ℝ E / 2 : ℕ)}.encard = criticalCount I F j := by
+  obtain ⟨ε₀, hε₀, hgr⟩ := exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub hσ hc hF
+  refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε j ↦ ?_⟩
+  have hgrε := hgr ε hε hεle hX hXH hHam hHamε
+  -- For small `ε` every orbit is constant, so an orbit is determined by its starting point.
+  have hinj : Function.Injective fun x : contractiblePeriodicSolutions X 1 ↦ x.val 0 :=
+    fun x y hxy ↦ by
+      obtain ⟨hx, -⟩ := hgrε x
+      obtain ⟨hy, -⟩ := hgrε y
+      exact Subtype.ext <| funext fun t ↦ by
+        rw [hx, hy]
+        exact hxy
+  rw [criticalCount_def, ← hinj.injOn.encard_image]
+  congr 1
+  ext p
+  constructor
+  · rintro ⟨x, ⟨hx, hxj⟩, rfl⟩
+    obtain ⟨_, hmem, hxind⟩ := hgrε x
+    refine ⟨hmem, ?_⟩
+    rw [hxj] at hxind
+    exact_mod_cast (sub_left_inj.1 hxind).symm
+  · rintro ⟨hp, rfl⟩
+    -- The constant loop at a critical point is a contractible `1`-periodic orbit of `X = X_{ε F}`.
+    have hmem : (fun _ : ℝ ↦ p) ∈ contractiblePeriodicSolutions X 1 := by
+      obtain rfl : Ham = fun _ ↦ ε • F := funext hHamε
+      obtain rfl := hσ.isNondegenerate.forall_isHamiltonianVectorField_iff_eq.1 hXH
+      exact hσ.isNondegenerate.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
+        hε.ne' hp
+    obtain ⟨hx, -, hxind⟩ := hgrε ⟨_, hmem⟩
+    exact ⟨⟨_, hmem⟩, ⟨hx, hxind⟩, rfl⟩
 
 end CappedOrbit
 
