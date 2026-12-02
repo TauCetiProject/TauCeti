@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Isometry
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Geometry.Manifold.Instances.Quotient
@@ -14,15 +13,13 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Covering
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
-import TauCeti.Geometry.Diffeomorphism.Sphere
-
 /-!
 # The quotient of the round circle by a cyclic group of rotations
 
 Let `d ≥ 1`. The `d`-th roots of unity form the kernel of `z ↦ z ^ d` on the unit circle `S¹`,
 a group of order `d` (`TauCeti.natCard_powMonoidHom_ker`) acting freely on `S¹` by
 rotations. Rotations are isometries of the round metric, being restrictions of linear isometries
-of `ℂ` (`LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv`), so the round metric
+of `ℂ` (`TauCeti.roundMetricCircleSmooth_inner_mfderiv_mul_left`), so the round metric
 (`TauCeti.roundMetricCircleSmooth`) descends to the orbit space; the quotient
 `TauCeti.CircleQuotient d` is this orbit space with the descended metric. The projection
 `TauCeti.CircleQuotient.mk d` from `S¹` to the quotient is a quotient covering map for the
@@ -78,20 +75,7 @@ unity. -/
 def metric : ContMDiffRiemannianMetric (𝓡 1) ∞ (EuclideanSpace ℝ (Fin 1))
     (fun x : MulAction.orbitRel.Quotient (powMonoidHom (α := Circle) d).ker Circle ↦
       TangentSpace (𝓡 1) x) :=
-  roundMetricCircleSmooth.quotient fun a x v w ↦ by
-    -- The rotation by `a` is the restriction of the linear isometry `rotation a` of `ℂ`.
-    have h : (fun z : Circle ↦ a • z) =
-        LinearIsometryEquiv.unitSphereEquiv (rotation (a : Circle)) :=
-      funext fun z ↦ Subtype.ext ((LinearIsometryEquiv.coe_unitSphereEquiv_apply _ z).trans
-        (by simp [Subgroup.smul_def, rotation_apply])).symm
-    rw [roundMetricCircleSmooth_inner, roundMetricCircleSmooth_inner,
-      Circle.roundMetricCircle_inner, Circle.roundMetricCircle_inner, h,
-      ← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply,
-      ← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply, congrFun h x]
-    exact (congrArg₂ (inner ℝ)
-      ((rotation (a : Circle)).mvfderiv_coe_sphere_unitSphereEquiv (n := 1) (k := 1) x v)
-      ((rotation (a : Circle)).mvfderiv_coe_sphere_unitSphereEquiv (n := 1) (k := 1) x w)).trans
-      ((rotation (a : Circle)).inner_map_map _ _)
+  roundMetricCircleSmooth.quotient fun a ↦ roundMetricCircleSmooth_inner_mfderiv_mul_left a
 
 /-- The descended metric pairs the images of two tangent vectors of the circle under the orbit
 projection by their round inner product. -/
@@ -217,6 +201,7 @@ theorem map_riemannianVolume_mk_one :
 
 /-- **The quotient of the circle of length `2π` by the rotations by `d`-th roots of unity has
 length `2π / d`.** -/
+@[simp]
 theorem riemannianVolume_univ :
     riemannianVolume (𝓡 1) (CircleQuotient d) univ = ENNReal.ofReal (2 * π / d) := by
   have h := congrArg (· univ) (map_riemannianVolume_mk d)
@@ -226,14 +211,10 @@ theorem riemannianVolume_univ :
     ENNReal.eq_div_iff (Nat.cast_ne_zero.2 (NeZero.ne d)) (ENNReal.natCast_ne_top d), h]
 
 /-- The real volume of the quotient is `2π / d`. -/
+@[simp]
 theorem measureReal_univ :
     (riemannianVolume (𝓡 1) (CircleQuotient d)).real univ = 2 * π / d := by
   rw [measureReal_def, riemannianVolume_univ, ENNReal.toReal_ofReal (by positivity)]
-
-instance : NeZero (riemannianVolume (𝓡 1) (CircleQuotient d)) :=
-  ⟨Measure.measure_univ_ne_zero.1 (by
-    rw [riemannianVolume_univ]
-    simp [Real.pi_pos, Nat.pos_of_neZero d])⟩
 
 /-- The constant function `1` on the quotient has squared `L²` norm `2π / d`. -/
 theorem norm_const_one_sq :
@@ -251,22 +232,7 @@ theorem normalizedPullbackLp_const_one :
         (isLocalRiemannianIsometry_mk d).inner_mfderiv (Lp.const 2 _ (1 : ℂ)) =
       ((d : ℝ) ^ (-(1 / 2) : ℝ)) •
         Lp.const 2 (riemannianVolume (𝓡 1) Circle) (1 : ℂ) := by
-  have hq := isQuotientCoveringMap_mk d
-  have hinner := (isLocalRiemannianIsometry_mk d).inner_mfderiv
-  -- The representative of `1` on the quotient is `1` almost everywhere along the projection.
-  have h₁ : ∀ᵐ x ∂riemannianVolume (𝓡 1) Circle,
-      (Lp.const 2 (riemannianVolume (𝓡 1) (CircleQuotient d)) (1 : ℂ)) (mk d x) = 1 := by
-    refine ae_of_ae_map (μ := riemannianVolume (𝓡 1) Circle)
-      (p := fun y ↦ (Lp.const 2 (riemannianVolume (𝓡 1) (CircleQuotient d)) (1 : ℂ)) y = 1)
-      hq.continuous.aemeasurable ?_
-    rw [hq.map_riemannianVolume hinner]
-    exact Measure.ae_smul_measure (Lp.coeFn_const ..) _
-  refine Lp.ext ((hq.coeFn_normalizedPullbackLp hinner _).trans ?_)
-  filter_upwards [h₁, Lp.coeFn_smul ((d : ℝ) ^ (-(1 / 2) : ℝ))
-      (Lp.const 2 (riemannianVolume (𝓡 1) Circle) (1 : ℂ)),
-    Lp.coeFn_const (p := 2) (μ := riemannianVolume (𝓡 1) Circle) (1 : ℂ)]
-    with x hx h₂ h₃
-  rw [hx, h₂, Pi.smul_apply, h₃, natCard_powMonoidHom_ker, algebraMap_smul]
+  rw [IsQuotientCoveringMap.normalizedPullbackLp_const, natCard_powMonoidHom_ker, algebraMap_smul]
   norm_num
 
 /-- The normalized pullback of the constant function `1` has squared `L²` norm `2π / d`, the

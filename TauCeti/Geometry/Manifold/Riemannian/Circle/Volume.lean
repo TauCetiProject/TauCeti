@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
@@ -56,12 +57,9 @@ theorem riemannianVolume_circle_univ :
   rw [riemannianVolume_circle_eq_circleArcLength, circleArcLength_univ]
 
 /-- The real volume of the round unit circle is `2 * π`. -/
+@[simp]
 theorem measureReal_circle_univ : (riemannianVolume (𝓡 1) Circle).real univ = 2 * π := by
   rw [measureReal_def, riemannianVolume_circle_univ, ENNReal.toReal_ofReal two_pi_pos.le]
-
-/-- The Riemannian volume measure of the round unit circle is nonzero. -/
-instance : NeZero (riemannianVolume (𝓡 1) Circle) :=
-  ⟨Measure.measure_univ_ne_zero.1 (by simp [pi_pos])⟩
 
 /-- The constant function `1` on the round unit circle has squared `L²` norm `2π`. -/
 theorem norm_const_one_circle_sq :
