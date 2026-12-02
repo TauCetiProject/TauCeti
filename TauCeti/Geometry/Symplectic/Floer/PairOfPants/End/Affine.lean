@@ -26,7 +26,9 @@ the asymptotic analysis of their ends.
   `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`).
 * If the pullback of a datum `K` along `A ∘ φ_q` is `H(t) dt` beyond `T`, then `K(A w) ∘ (a ·)` is
   `H(t(w))` times the angular form of `q` there
-  (`TauCeti.Floer.comp_mul_eq_smul_endAngularForm`).
+  (`TauCeti.Floer.comp_mul_eq_smul_endAngularForm`), and when that datum is `H(t) R` at a point
+  for a target-differentiable `H(t)`, the components of `K` at its image under `A` are
+  target-differentiable (`TauCeti.Floer.mdifferentiableAt_apply_of_comp_mul_eq`).
 * A map `u` which is `Cⁿ`, `n ≥ 1`, on an open set containing the image under `A` of the part
   `s > T` of the end of `q` is differentiable on that image, so are the components of a datum `K`
   read as `H_q(t) dt` there, and the reading `u ∘ A` is `Cⁿ` on the part `s > T` of the end
@@ -121,7 +123,7 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- If the datum `w ↦ K(c + a w) ∘ (a ·)` at `w` is `H(t) R` for a target-differentiable `H(t)`,
 then the components of `K` at `c + a w` are target-differentiable. -/
-private theorem mdifferentiableAt_apply_of_comp_mul_eq {K : ℂ → M → ℂ →L[ℝ] ℝ} {c a w : ℂ}
+theorem mdifferentiableAt_apply_of_comp_mul_eq {K : ℂ → M → ℂ →L[ℝ] ℝ} {c a w : ℂ}
     (ha : a ≠ 0) {Hq : ℝ → M → ℝ} {t : ℝ} (hHd : MDifferentiable I 𝓘(ℝ) (Hq t))
     {R : ℂ →L[ℝ] ℝ} (h : ∀ x, (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) = Hq t x • R)
     (v : ℂ) (x : M) : MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (c + a * w) x v) x := by
