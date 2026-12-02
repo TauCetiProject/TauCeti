@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LpDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BochnerDual
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
@@ -23,10 +24,11 @@ measure `μ`, every `X`-valued vector measure of finite variation whose variatio
 continuous with respect to `μ` has a Bochner density with respect to `μ`. Neither separability of
 `X` nor countable generation of the measurable space is assumed.
 
-As a consequence, for a reflexive space `X`, a σ-finite measure `μ` and `1 ≤ p < ∞`, every bounded
-linear functional on the Bochner space `Lᵖ(μ; X)` is given by integration against a function in
-`L^q(μ; X⋆)`, where `q` is the conjugate exponent: the integral pairing
-`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto.
+As a consequence, for a reflexive space `X` and `1 ≤ p < ∞`, every bounded linear functional on the
+Bochner space `Lᵖ(μ; X)` is given by integration against a function in `L^q(μ; X⋆)`, where `q` is
+the conjugate exponent: the integral pairing
+`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto. This holds for every
+σ-finite measure `μ`, and for an arbitrary measure `μ` when `1 < p`.
 
 ## The argument
 
@@ -50,9 +52,8 @@ equivalent to the finite measure `μ.toFinite`, and equivalent σ-finite measure
 property (`TauCeti.hasRNPWith_congr_ac`).
 
 The dual `X⋆` of a reflexive space is reflexive
-(`TauCeti.surjective_inclusionInDoubleDual_strongDual`), so it has the Radon–Nikodým property
-with respect to `μ`, and the integral pairing is onto by
-`TauCeti.HasRNPWith.bochnerDualMap_surjective`.
+(`TauCeti.surjective_inclusionInDoubleDual_strongDual`), so it has the Radon–Nikodým property,
+and the integral pairing is onto by `TauCeti.HasRNP.bochnerDualMap_surjective`.
 
 ## Main declarations
 
@@ -61,8 +62,8 @@ with respect to `μ`, and the integral pairing is onto by
 * `TauCeti.hasRNP_of_surjective_inclusionInDoubleDual`: a reflexive space has the Radon–Nikodým
   property.
 * `TauCeti.bochnerDualMap_surjective_of_surjective_inclusionInDoubleDual`: for a reflexive space
-  `X`, a σ-finite measure `μ` and `1 ≤ p < ∞`, the integral pairing
-  `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto.
+  `X` and `1 ≤ p < ∞`, the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto, if `1 < p` or the
+  measure `μ` is σ-finite.
 
 ## References
 
@@ -127,16 +128,17 @@ end RealStructure
 variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 
 /-- **Duality of Bochner spaces with reflexive targets.** Let `X` be a reflexive real or complex
-normed space, `μ` a σ-finite measure, `1 ≤ p < ∞` and `q` the Hölder conjugate exponent. Then
-every functional on `Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X⋆)`: the map
-`TauCeti.bochnerDualMap 𝕜 X μ p q` is onto. For a Hilbert space this is
-`TauCeti.bochnerDualMap_surjective`, which is proved there without the Radon–Nikodým
-property. -/
+normed space, `1 ≤ p < ∞` and `q` the Hölder conjugate exponent, and suppose that `1 < p` or that
+the measure `μ` is σ-finite. Then every functional on `Lᵖ(μ; X)` is the integral pairing with some
+`g ∈ L^q(μ; X⋆)`: the map `TauCeti.bochnerDualMap 𝕜 X μ p q` is onto. For a Hilbert space and a
+σ-finite measure this is `TauCeti.bochnerDualMap_surjective`, which is proved there without the
+Radon–Nikodým property. -/
 theorem bochnerDualMap_surjective_of_surjective_inclusionInDoubleDual {μ : Measure S}
-    [SigmaFinite μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
-    (hX : Function.Surjective (inclusionInDoubleDual 𝕜 X)) (hp : p ≠ ∞) :
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+    (hX : Function.Surjective (inclusionInDoubleDual 𝕜 X)) (hp : p ≠ ∞)
+    (hμ : p ≠ 1 ∨ SigmaFinite μ) :
     Function.Surjective (bochnerDualMap 𝕜 X μ p q) :=
-  (hasRNPWith_of_surjective_inclusionInDoubleDual
-    (surjective_inclusionInDoubleDual_strongDual hX) μ).bochnerDualMap_surjective hp
+  (hasRNP_of_surjective_inclusionInDoubleDual
+    (surjective_inclusionInDoubleDual_strongDual hX)).bochnerDualMap_surjective hp hμ
 
 end TauCeti

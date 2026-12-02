@@ -9,9 +9,12 @@ public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+import TauCeti.MeasureTheory.Function.Lp.SigmaFiniteSupport
 import TauCeti.MeasureTheory.Measure.Decomposition.Exhaustion
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LpDual
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.SeparableDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
@@ -49,6 +52,13 @@ The σ-finiteness of `μ` cannot be dropped for `p < ∞`: if `μ` gives a singl
 then `Lᵖ(μ; X) = 0` and the pairing is onto, but a vector measure on that point with a nonzero
 value has no integrable density.
 
+*The intrinsic property and arbitrary measures.* If `X⋆` has the intrinsic Radon–Nikodým property
+`TauCeti.HasRNP`, then it has the property with respect to every σ-finite measure, so the pairing
+is onto for σ-finite `μ` and `1 ≤ p < ∞`. For `1 < p < ∞` the measure may be arbitrary
+(`TauCeti.HasRNP.bochnerDualMap_surjective`): a functional `Φ` on `Lᵖ(μ; X)` is carried by a set
+`s` on which `μ` is σ-finite (`TauCeti.exists_sigmaFinite_restrict_forall_apply_eq_zero`), so it
+is the pairing with the extension by zero of a density representing `Φ` on `Lᵖ(μ|_s; X)`.
+
 ## Main results
 
 * `MeasureTheory.VectorMeasure.exists_strongDual_apply_indicatorConstLp_eq`: an `X⋆`-valued
@@ -63,8 +73,11 @@ value has no integrable density.
   `L^q(μ; X⋆) ≃ₗᵢ (Lᵖ(μ; X))⋆`, with its integral formulas
   `TauCeti.bochnerDualEquivOfHasRNPWith_apply` and
   `TauCeti.integral_bochnerDualEquivOfHasRNPWith_symm_apply`.
+* `TauCeti.HasRNP.bochnerDualMap_surjective`: if `X⋆` has the intrinsic Radon–Nikodým property and
+  `1 ≤ p < ∞`, the pairing is onto, for an arbitrary measure when `1 < p` and for a σ-finite
+  measure when `p = 1`.
 * `TauCeti.bochnerDualMap_surjective_of_separable`: the pairing is onto when the dual of a real or
-  complex normed space is separable.
+  complex normed space is separable, under the same conditions on `p` and `μ`.
 
 ## References
 
@@ -217,13 +230,54 @@ theorem integral_bochnerDualEquivOfHasRNPWith_symm_apply [SigmaFinite μ] (hp : 
     ∫ s, (bochnerDualEquivOfHasRNPWith 𝕜 X μ p q hp hX).symm Φ s (f s) ∂μ = Φ f := by
   rw [← bochnerDualEquivOfHasRNPWith_apply hp hX, LinearIsometryEquiv.apply_symm_apply]
 
+/-- **Duality of Bochner spaces under the intrinsic Radon–Nikodým property.** If the dual `X⋆`
+has the Radon–Nikodým property, `1 ≤ p < ∞` and `q` is the Hölder conjugate exponent, then every
+functional on `Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X⋆)`, provided `1 < p` or
+`μ` is σ-finite. For `1 < p` the measure `μ` is arbitrary. -/
+theorem HasRNP.bochnerDualMap_surjective (h : HasRNP (StrongDual 𝕜 X))
+    (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ) :
+    Function.Surjective (bochnerDualMap 𝕜 X μ p q) := by
+  obtain hp1 | hμ := hμ
+  swap
+  · exact (h.hasRNPWith μ).bochnerDualMap_surjective hp
+  intro Φ
+  -- `Φ` is carried by a set `s` on which `μ` is σ-finite; represent `Φ` on `Lᵖ(μ|_s; X)` there.
+  obtain ⟨s, hs, hσ, hΦ⟩ :=
+    exists_sigmaFinite_restrict_forall_apply_eq_zero ((Fact.out : 1 ≤ p).lt_of_ne' hp1) hp Φ
+  set E := (extendByZeroRestrict 𝕜 μ (F := X) (p := p) hs.nullMeasurableSet).toContinuousLinearMap
+  obtain ⟨g, hg⟩ := (h.hasRNPWith (μ.restrict s)).bochnerDualMap_surjective (q := q) hp (Φ.comp E)
+  refine ⟨extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  -- Cutting `f` off to `s` does not change `Φ f`.
+  have hEf : E (LpToLpRestrictCLM S X 𝕜 μ p s f) =ᵐ[μ] s.indicator f := by
+    simp only [E, LinearIsometry.coe_toContinuousLinearMap, extendByZeroRestrict_apply,
+      castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM]
+    exact MemLp.coeFn_toLp _
+  have hΦf : Φ f = Φ (E (LpToLpRestrictCLM S X 𝕜 μ p s f)) := by
+    rw [← sub_eq_zero, ← map_sub]
+    refine hΦ _ ?_
+    filter_upwards [ae_restrict_of_ae (Lp.coeFn_sub f (E (LpToLpRestrictCLM S X 𝕜 μ p s f))),
+      ae_restrict_of_ae hEf, indicator_ae_eq_restrict (f := ⇑f) hs.nullMeasurableSet]
+      with x h1 h2 h3
+    rw [h1, Pi.sub_apply, h2, h3, sub_self, Pi.zero_apply]
+  -- Both sides are the integral of `g (f)` over `s`.
+  have hR : ∫ x, g x (LpToLpRestrictCLM S X 𝕜 μ p s f x) ∂μ.restrict s =
+      ∫ x in s, g x (f x) ∂μ :=
+    integral_congr_ae <| by
+      filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 s f] with x hx
+      rw [hx]
+  rw [hΦf, ← ContinuousLinearMap.comp_apply, ← hg, bochnerDualMap_apply, bochnerDualMap_apply, hR,
+    ← integral_indicator hs]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_extendByZeroRestrict 𝕜 hs.nullMeasurableSet g] with x hgx
+  by_cases hx : x ∈ s <;> simp [hgx, hx]
+
 /-- **Duality of Bochner spaces with separable dual.** If the dual of a real or complex normed
-space `X` is separable, then for a σ-finite measure `μ` and `1 ≤ p < ∞` every functional on
-`Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X⋆)`, `q` the Hölder conjugate exponent of
-`p`. -/
+space `X` is separable, then for `1 ≤ p < ∞` every functional on `Lᵖ(μ; X)` is the integral
+pairing with some `g ∈ L^q(μ; X⋆)`, `q` the Hölder conjugate exponent of `p`, provided `1 < p` or
+`μ` is σ-finite. -/
 theorem bochnerDualMap_surjective_of_separable
-    [TopologicalSpace.SeparableSpace (StrongDual 𝕜 X)] [SigmaFinite μ] (hp : p ≠ ∞) :
+    [TopologicalSpace.SeparableSpace (StrongDual 𝕜 X)] (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ) :
     Function.Surjective (bochnerDualMap 𝕜 X μ p q) :=
-  (Measure.hasRNPWith_strongDual_of_separable μ).bochnerDualMap_surjective hp
+  hasRNP_strongDual_of_separable.bochnerDualMap_surjective hp hμ
 
 end TauCeti
