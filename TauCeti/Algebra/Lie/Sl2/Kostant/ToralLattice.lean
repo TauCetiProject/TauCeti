@@ -126,8 +126,10 @@ theorem toAddSubgroup_subringClosure_kostantGenerators_of_toral_lattice {d : ℕ
         map_mul, map_dividedPower, Ring.map_choose, hφ] using
         orderedKostantMonomial_mem_orderedKostantSpan T E F a b c
     intro x hx
-    obtain ⟨u, hu, rfl⟩ := hle hx
-    exact hspan (h ▸ hu)
+    obtain ⟨u, hu, rfl⟩ := Subring.mem_map.mp (hle (Subring.mem_toAddSubgroup.mp hx))
+    rw [← Subring.mem_toAddSubgroup, h] at hu
+    simpa only [AddSubgroup.mem_comap, AddMonoidHom.coe_ofClass, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe] using hspan hu
   · rw [subringClosure_kostantGenerators_eq_subringClosure_orderedKostantMonomials]
     exact orderedKostantSpan_le_iff.mpr fun a b c =>
       Subring.subset_closure (mem_orderedKostantMonomials_iff.mpr ⟨a, b, c, rfl⟩)

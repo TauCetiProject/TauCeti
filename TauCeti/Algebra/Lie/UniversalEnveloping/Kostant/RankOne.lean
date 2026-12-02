@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
 public import TauCeti.Algebra.Lie.Sl2.Kostant.Multiplication
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.MixedBasis.Basic
 public import TauCeti.RingTheory.Binomial.IntegralSpan
+import TauCeti.Algebra.Ring.Subgroup
 
 /-!
 # Rank-one Kostant forms with a full toral lattice
@@ -107,8 +108,8 @@ private theorem generator_mul_collected_mem (h : κ → L) (e f h₀ : L)
 /-- With the coroot in the integral span of a commuting toral family, the rank-one Kostant
 form is the integral span of lowering divided powers, a toral-subring element, and raising
 divided powers, in that order. All central toral directions are retained. -/
-theorem toAddSubgroup_kostantForm_eq_closure_rankOne (h : κ → L) (e f h₀ : L)
-    (w : κ → ℤ) (hcomm : ∀ i j, ⁅h i, h j⁆ = 0)
+theorem toAddSubgroup_kostantForm_eq_closure_dividedPower_mul_toral_mul_dividedPower
+    (h : κ → L) (e f h₀ : L) (w : κ → ℤ) (hcomm : ∀ i j, ⁅h i, h j⁆ = 0)
     (hh₀ : h₀ ∈ Submodule.span ℤ (Set.range h))
     (hef : ⁅e, f⁆ = h₀) (hhe : ⁅h₀, e⁆ = 2 • e) (hhf : ⁅h₀, f⁆ = -(2 • f))
     (hwe : ∀ j, ⁅h j, e⁆ = w j • e) (hwf : ∀ j, ⁅h j, f⁆ = -(w j • f)) :
@@ -160,6 +161,16 @@ theorem rankOneKostantMonomial_fin_one (h : Fin 1 → L) (e f : L)
       Sl2.orderedKostantMonomial (ι (h 0)) (ι e) (ι f) a (b 0) c := by
   simp [rankOneKostantMonomial_def, Sl2.orderedKostantMonomial_def]
 
+/-- Every ordered rank-one monomial belongs to the Kostant form of its root vectors and toral
+family. No bracket relations are needed. -/
+theorem rankOneKostantMonomial_mem_kostantForm {r : ℕ} (h : Fin r → L) (e f : L)
+    (a : ℕ) (b : Fin r → ℕ) (c : ℕ) :
+    rankOneKostantMonomial h e f a b c ∈ kostantForm ![e, f] h := by
+  rw [rankOneKostantMonomial_def]
+  refine mul_mem (mul_mem (dividedPower_mem_kostantForm ![e, f] h 1 a) (list_prod_mem ?_))
+    (dividedPower_mem_kostantForm ![e, f] h 0 c)
+  simpa only [List.forall_mem_ofFn_iff] using fun j => ringChoose_mem_kostantForm ![e, f] h j (b j)
+
 /-- **Integral rank-one spanning over the full toral lattice.** If the coroot is an
 integer combination of the commuting toral generators, then the generated Kostant form
 is the additive integer span of the ordered lowering, toral-binomial and raising monomials.
@@ -172,7 +183,6 @@ theorem toAddSubgroup_kostantForm_eq_closure_rankOneKostantMonomial {r : ℕ}
     (hwe : ∀ j, ⁅h j, e⁆ = w j • e) (hwf : ∀ j, ⁅h j, f⁆ = -(w j • f)) :
     (kostantForm ![e, f] h).toAddSubgroup = AddSubgroup.closure
       {u : U | ∃ a b c, rankOneKostantMonomial h e f a b c = u} := by
-  rw [toAddSubgroup_kostantForm_eq_closure_rankOne h e f h₀ w hcomm hh₀ hef hhe hhf hwe hwf]
   have hC : (toralRing h).toAddSubgroup = AddSubgroup.closure
       (Set.range fun b : Fin r → ℕ => (List.ofFn fun j => Ring.choose (ι (h j)) (b j)).prod) := by
     have hgen : kostantCartanGenerators h =
@@ -183,20 +193,17 @@ theorem toAddSubgroup_kostantForm_eq_closure_rankOneKostantMonomial {r : ℕ}
     exact toAddSubgroup_subringClosure_range_ringChoose_eq_closure_range_prod_ofFn
       (fun j => ι (h j)) (fun i j => commute_of_lie_eq_zero (AlgHom.id ℚ _) (hcomm i j))
   apply le_antisymm
-  · apply (AddSubgroup.closure_le _).mpr
+  · rw [toAddSubgroup_kostantForm_eq_closure_dividedPower_mul_toral_mul_dividedPower
+      h e f h₀ w hcomm hh₀ hef hhe hhf hwe hwf]
+    apply (AddSubgroup.closure_le _).mpr
     rintro _ ⟨a, t, ht, c, rfl⟩
     rw [← Subring.mem_toAddSubgroup, hC] at ht
-    refine ((AddSubgroup.closure_le
-      ((AddSubgroup.closure _).comap
-        ((AddMonoidHom.mulRight (dividedPower c (ι e))).comp
-          (AddMonoidHom.mulLeft (dividedPower a (ι f)))))).2 ?_) ht
+    refine AddSubgroup.mul_mul_mem_of_mem_closure ?_ ht
     rintro _ ⟨b, rfl⟩
     exact AddSubgroup.subset_closure ⟨a, b, c, rfl⟩
   · apply (AddSubgroup.closure_le _).mpr
     rintro _ ⟨a, b, c, rfl⟩
-    apply collected_mem
-    rw [← Subring.mem_toAddSubgroup, hC]
-    exact AddSubgroup.subset_closure ⟨b, rfl⟩
+    exact Subring.mem_toAddSubgroup.mpr (rankOneKostantMonomial_mem_kostantForm h e f a b c)
 
 end TauCeti.UniversalEnvelopingAlgebra
 

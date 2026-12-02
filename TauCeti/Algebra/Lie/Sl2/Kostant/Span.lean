@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Kostant.Multiplication
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
+import TauCeti.Algebra.Ring.Subgroup
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -111,13 +112,9 @@ theorem dividedPower_mul_mul_dividedPower_mem_orderedKostantSpan (H E F : A) (a 
     {r : A} (hr : r ∈ ringChooseSpan H) :
     dividedPower a F * r * dividedPower c E ∈ orderedKostantSpan H E F := by
   rw [ringChooseSpan_def] at hr
-  refine ((AddSubgroup.closure_le
-    ((orderedKostantSpan H E F).comap
-      ((AddMonoidHom.mulRight (dividedPower c E)).comp
-        (AddMonoidHom.mulLeft (dividedPower a F))))).2 ?_) hr
+  refine AddSubgroup.mul_mul_mem_of_mem_closure ?_ hr
   rintro _ ⟨b, rfl⟩
-  simpa only [orderedKostantMonomial_def, SetLike.mem_coe, AddSubgroup.mem_comap,
-    AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, AddMonoidHom.coe_mulRight] using
+  simpa only [orderedKostantMonomial_def] using
     orderedKostantMonomial_mem_orderedKostantSpan H E F a b c
 
 private theorem orderedKostantMonomial_mul_mem_orderedKostantSpan {H E F : A}

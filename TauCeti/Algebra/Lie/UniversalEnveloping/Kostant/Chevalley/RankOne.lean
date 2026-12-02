@@ -174,15 +174,19 @@ theorem mem_kostantForm_iff_existsUnique_rankOneKostantMonomial
           (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) = x := by
   let b := rankOneKostantBasis c bY s
   let f := (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
-    (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))).toAddSubgroup.subtype.toIntLinearMap
-  have hf : LinearMap.ker f = ⊥ := LinearMap.ker_eq_bot.mpr Subtype.val_injective
+    (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))).subtype.toAddMonoidHom.toIntLinearMap
+  have hfa (y) : f y = y := by
+    simp only [f, AddMonoidHom.coe_toIntLinearMap, RingHom.toAddMonoidHom_eq_coe,
+      AddMonoidHom.coe_ofClass, Subring.subtype_apply]
+  have hf : LinearMap.ker f = ⊥ := LinearMap.ker_eq_bot.mpr fun y z hyz =>
+    Subtype.ext (by simpa only [hfa] using hyz)
   have hspan : x ∈ Submodule.span ℤ (Set.range (f ∘ b)) ↔
       x ∈ kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
         (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j)) := by
     rw [Set.range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top]
-    simp only [LinearMap.mem_range, f, AddMonoidHom.coe_toIntLinearMap, AddSubgroup.subtype_apply,
-      Subtype.exists, Subring.mem_toAddSubgroup, exists_prop, exists_eq_right]
-  have hfb (p) : (f ∘ b) p = _ := coe_rankOneKostantBasis c bY s p
+    simp only [LinearMap.mem_range, hfa, Subtype.exists, exists_prop, exists_eq_right]
+  have hfb (p) : (f ∘ b) p = _ :=
+    (hfa (b p)).trans (coe_rankOneKostantBasis c bY s p)
   simpa only [hspan, hfb] using (b.linearIndependent.map' f hf).mem_span_range_iff_existsUnique x
 
 end RootPairing.ChevalleyLieAlgebra
