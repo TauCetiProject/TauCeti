@@ -37,7 +37,12 @@ noncomputable def cohomologyZeroEquiv : cohomology R L M 0 ≃ₗ[R] LieModule.m
     ((cochainComplex R L M).shape 0 0 (by simp))
     (Submodule.ext fun m ↦ by
       rw [Submodule.mem_map_equiv, LinearMap.mem_ker, cochainComplex_d_succ]
-      exact d_zero_eq_zero_iff (e.symm m))
+      have hvalue :
+          (AlternatingMap.constLinearEquivOfIsEmpty m : L [⋀^Fin 0]→ₗ[R] M) ![] = m := by
+        simp only [AlternatingMap.constLinearEquivOfIsEmpty_apply,
+          AlternatingMap.constOfIsEmpty_apply, Function.const_apply]
+      refine (d_zero_eq_zero_iff (e.symm m)).trans ?_
+      exact iff_of_eq (congrArg (fun v : M ↦ v ∈ LieModule.maxTrivSubmodule R L M) hvalue))
 
 /-- Under `cohomologyZeroEquiv`, the class of a degree-zero cocycle `z` corresponds to its value
 on the empty tuple. -/
@@ -47,9 +52,11 @@ theorem coe_cohomologyZeroEquiv_homologyπ (z : (cochainComplex R L M).cycles 0)
       DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M) ((cochainComplex R L M).iCycles 0 z) ![] := by
   rw [cohomologyZeroEquiv]
   refine (HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ _ _ _ _ _ _ z).trans ?_
-  exact congrArg (fun v : Fin 0 → L ↦
-    DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M) ((cochainComplex R L M).iCycles 0 z) v)
-    (Subsingleton.elim 0 ![])
+  let ω : L [⋀^Fin 0]→ₗ[R] M := (cochainComplex R L M).iCycles 0 z
+  calc
+    AlternatingMap.constLinearEquivOfIsEmpty.symm ω = ω 0 :=
+      AlternatingMap.constLinearEquivOfIsEmpty_symm_apply ω
+    _ = ω ![] := congrArg (fun v : Fin 0 → L ↦ ω v) (Subsingleton.elim 0 ![])
 
 /-- Under `cohomologyZeroEquiv`, the invariant vector `m` represents the class of `z` exactly
 when it is the value of `z` on the empty tuple. -/
