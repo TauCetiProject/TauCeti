@@ -18,8 +18,9 @@ character `ψ : H →+ ℤ` and a deck transformation `g` whose index divides ev
 `D * D = 0`, and let `parityComplex ψ g deg D` be its finite based parity complex over the Novikov
 series `Λ = Nov(R, K, N|K)` on the kernel `K = ker ψ`
 (`TauCeti.NovikovSeries.parityComplex`). Its torsion is read in a reduced Artinian `Λ`-algebra
-`Q`, the finite product of its residue fields, such as the total ring of fractions of `Λ` when that
-ring is reduced (`TauCeti.NovikovSeries.isArtinianRing_of_isFractionRing`).
+`Q`, the finite product of its residue fields, such as the total ring of fractions of `Λ` when `R`
+is a domain, `H` is finitely generated (so that `K` is) and that ring is reduced
+(`TauCeti.NovikovSeries.isArtinianRing_of_isFractionRing`).
 The **parity torsion** (`TauCeti.NovikovSeries.parityComplexTorsion`) is the componentwise torsion
 of the parity complex in the bases of generators of each parity, enumerated in a fixed order: its
 component in each residue field of `Q` is the torsion of the base change of the parity complex to
