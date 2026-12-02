@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
-public import TauCeti.Probability.Distributions.InfinitelyDivisible.LevyTriplet
+public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 
 /-!
 # Subordinator Laplace exponent
@@ -22,10 +22,16 @@ open scoped NNReal
 
 namespace TauCeti
 
-/-- A total formula on arbitrary triplets, using the compensated drift obtained by subtracting
-the first moment of jumps in `Ioc 0 1`. Under the subordinator hypotheses, it has the
-probabilistic Laplace-exponent interpretation for nonnegative `s`; for negative `s`, the
-exponential integral can diverge even though this formula still returns a real value. -/
+/-- The subordinator Laplace exponent formula from Sato, *Lévy Processes and Infinitely
+Divisible Distributions*, Theorem 24.11, using the compensated drift obtained by subtracting
+the first moment of jumps in `Ioc 0 1`. For nonnegative `s`, this is the Laplace exponent
+of a subordinator when `T.gaussVar = 0`, `T.levyMeasure` is carried by `Ici 0`,
+`∫⁻ x, ENNReal.ofReal (min 1 x) ∂T.levyMeasure < ∞`, and the compensated drift
+`T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure` is nonnegative.
+
+The formula ignores `T.gaussVar`. Each Bochner integral evaluates to `0` if its integrand
+is not integrable against the corresponding measure. In particular, for negative `s` the
+jump integral can diverge even for a subordinator triplet. -/
 noncomputable def laplaceExponent (T : LevyTriplet) (s : ℝ) : ℝ :=
   (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) * s +
     ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure

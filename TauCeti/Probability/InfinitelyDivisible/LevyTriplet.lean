@@ -22,7 +22,9 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- A real Lévy–Khintchine triplet with truncation `x * 1_{|x| ≤ 1}`
-(Klenke, *Probability Theory*, Definition 16.16). -/
+(Kallenberg, *Foundations of Modern Probability*, Corollary 7.6). The Lévy-measure
+conditions are those of Klenke, *Probability Theory*, Definition 16.16. -/
+@[ext]
 structure LevyTriplet where
   /-- The drift coefficient for the chosen truncation. -/
   drift : ℝ
