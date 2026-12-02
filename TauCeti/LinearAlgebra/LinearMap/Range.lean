@@ -29,6 +29,8 @@ prescribed range with surjections onto that submodule.
 A linear map is bijective exactly when its kernel and its cokernel are trivial
 (`LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`), so bijectivity is
 invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_of_kerCokerEquiv`).
+The range of a linear map admitting a linear left inverse is closed under cancelling scalar
+multiplication by any regular element (`Function.LeftInverse.mem_range_of_smul_mem_range`).
 -/
 
 public section
@@ -163,3 +165,16 @@ theorem rangeEqEquivSurjective_symm_apply_coe
   (rfl)
 
 end Submodule
+
+/-- If `f : W →ₗ[R] M` has an `R`-linear left inverse `g` and `r : R` acts regularly on `M`, then
+`LinearMap.range f` is closed under cancelling `r • ·`. -/
+theorem Function.LeftInverse.mem_range_of_smul_mem_range {R W M : Type*} [Semiring R]
+    [AddCommMonoid W] [Module R W] [AddCommMonoid M] [Module R M]
+    {f : W →ₗ[R] M} {g : M →ₗ[R] W} (hg : Function.LeftInverse g f)
+    {r : R} (hr : IsSMulRegular M r) {y : M} (hy : r • y ∈ LinearMap.range f) :
+    y ∈ LinearMap.range f := by
+  obtain ⟨w, hw⟩ := hy
+  refine ⟨g y, hr ?_⟩
+  calc r • f (g y) = f (g (r • y)) := by rw [map_smul, map_smul]
+    _ = f w := by rw [← hw, hg w]
+    _ = r • y := hw

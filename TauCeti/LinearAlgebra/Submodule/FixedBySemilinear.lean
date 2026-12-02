@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Order.Filter.Basic
+public import TauCeti.LinearAlgebra.Pi.Map
 import Mathlib.Data.Finsupp.Indicator
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Order.Filter.Finite
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Closure of submodules spanned by vectors fixed by semilinear maps
@@ -24,9 +26,6 @@ fix a filter `F` on `G`. Assuming every `F`-invariant fraction `b / c` of `B` sa
   factors as `b • a = w` with `a.support ⊆ w.support`.
 * `TauCeti.le_of_fixed_mem_of_saturated`: a saturated, `F`-stable submodule of `ι →₀ B` is
   contained in any submodule holding all its `F`-fixed elements.
-* `TauCeti.mem_range_of_smul_mem_range_of_leftInverse`: the range of a split linear injection
-  is closed under cancelling scalar multiplication by any regular element.
-* `TauCeti.SemilinearMap.piMap`: the coordinatewise `ρ`-semilinear map on a dependent product.
 * `TauCeti.span_fixed_eq_top_pi`: closure of "spanned by `F`-fixed vectors" under finite products.
 * `TauCeti.span_fixed_eq_top_of_saturated_range`: closure of "spanned by `F`-fixed vectors"
   under `F`-eventually equivariant embeddings with saturated range.
@@ -125,45 +124,14 @@ theorem le_of_fixed_mem_of_saturated
       (W.sub_mem hv (W.smul_mem _ haW)) rfl
   simpa only [sub_add_cancel] using W'.add_mem hv'W' (W'.smul_mem (v k) (hfixed a haW hafix))
 
-/-- If `f : W →ₗ[R] M` has an `R`-linear left inverse `g` and `r : R` acts regularly on `M`, then
-`LinearMap.range f` is closed under cancelling `r • ·`. -/
-theorem mem_range_of_smul_mem_range_of_leftInverse {R W M : Type*} [Semiring R]
-    [AddCommMonoid W] [Module R W] [AddCommMonoid M] [Module R M]
-    {f : W →ₗ[R] M} {g : M →ₗ[R] W} (hg : Function.LeftInverse g f)
-    {r : R} (hr : IsSMulRegular M r) {y : M} (hy : r • y ∈ LinearMap.range f) :
-    y ∈ LinearMap.range f := by
-  obtain ⟨w, hw⟩ := hy
-  refine ⟨g y, hr ?_⟩
-  calc r • f (g y) = f (g (r • y)) := by rw [map_smul, map_smul]
-    _ = f w := by rw [← hw, hg w]
-    _ = r • y := hw
-
-/-- The coordinatewise `ρ`-semilinear map `(∀ i, M i) →ₛₗ[ρ] (∀ i, N i)` induced by a family of
-`ρ`-semilinear maps `f i : M i →ₛₗ[ρ] N i`. -/
-def SemilinearMap.piMap {R S κ : Type*} [Semiring R] [Semiring S] {ρ : R →+* S}
-    {M : κ → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module S (N i)]
-    (f : ∀ i, M i →ₛₗ[ρ] N i) : (∀ i, M i) →ₛₗ[ρ] (∀ i, N i) where
-  toFun x i := f i (x i)
-  map_add' x y := funext fun i ↦ map_add (f i) (x i) (y i)
-  map_smul' r x := funext fun i ↦ (f i).map_smulₛₗ r (x i)
-
-@[simp]
-theorem SemilinearMap.piMap_apply {R S κ : Type*} [Semiring R] [Semiring S] {ρ : R →+* S}
-    {M : κ → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module S (N i)]
-    (f : ∀ i, M i →ₛₗ[ρ] N i) (x : ∀ i, M i) (i : κ) :
-    SemilinearMap.piMap f x i = f i (x i) := by
-  rfl
-
 /-- A finite product of `B`-modules spanned by their `F`-fixed vectors is spanned by its
-`F`-fixed vectors under the coordinatewise semilinear action `SemilinearMap.piMap`. -/
+`F`-fixed vectors under the coordinatewise semilinear action `LinearMap.piMapₛₗ`. -/
 theorem span_fixed_eq_top_pi {G B κ : Type*} [Semiring B] [Finite κ]
     {ρ : G → B →+* B} {F : Filter G}
     {M : κ → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module B (M i)]
     {τ : ∀ i, (g : G) → M i →ₛₗ[ρ g] M i}
     (hM : ∀ i, span B {x : M i | ∀ᶠ g in F, τ i g x = x} = ⊤) :
-    span B {x : ∀ i, M i | ∀ᶠ g in F, SemilinearMap.piMap (fun i ↦ τ i g) x = x} = ⊤ := by
+    span B {x : ∀ i, M i | ∀ᶠ g in F, LinearMap.piMapₛₗ (fun i ↦ τ i g) x = x} = ⊤ := by
   classical
   cases nonempty_fintype κ
   rw [eq_top_iff]
@@ -172,7 +140,7 @@ theorem span_fixed_eq_top_pi {G B κ : Type*} [Semiring B] [Finite κ]
   refine sum_mem fun i _ ↦ ?_
   have hle : Submodule.map (LinearMap.single B M i)
       (span B {y : M i | ∀ᶠ g in F, τ i g y = y}) ≤
-      span B {z : ∀ j, M j | ∀ᶠ g in F, SemilinearMap.piMap (fun k ↦ τ k g) z = z} := by
+      span B {z : ∀ j, M j | ∀ᶠ g in F, LinearMap.piMapₛₗ (fun k ↦ τ k g) z = z} := by
     rw [Submodule.map_span]
     refine span_mono ?_
     rintro _ ⟨y, hy, rfl⟩
@@ -237,10 +205,11 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
     (Ψ : (∀ i, M i) →ₗ[B] W) (hΨ : Function.LeftInverse Ψ (LinearMap.pi Φ)) :
     span B {x : W | ∀ᶠ g in F, σ g x = x} = ⊤ :=
   span_fixed_eq_top_of_saturated_range
-    (τ := fun g ↦ SemilinearMap.piMap fun i ↦ τ i g)
+    (τ := fun g ↦ LinearMap.piMapₛₗ fun i ↦ τ i g)
     hfrac (span_fixed_eq_top_pi hM) (LinearMap.pi Φ) hΨ.injective
-    (fun _ hr _ hy ↦ mem_range_of_smul_mem_range_of_leftInverse hΨ (smul_right_injective _ hr) hy)
-    (fun x ↦ (Filter.eventually_all.mpr fun i ↦ hΦ i x).mono fun _ hg ↦ funext hg)
+    (fun _ hr _ hy ↦ hΨ.mem_range_of_smul_mem_range (smul_right_injective _ hr) hy)
+    (fun x ↦ (Filter.eventually_all.mpr fun i ↦ hΦ i x).mono fun _ hg ↦
+      funext fun i ↦ by simpa [LinearMap.piMapₛₗ_apply] using hg i)
 
 end Saturated
 

@@ -12,7 +12,8 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 # Coordinatewise linear and semilinear maps
 
 A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f` at each coordinate
-(`LinearMap.compLeftSemilinear`).
+(`LinearMap.compLeftSemilinear`), and a family of `σ`-semilinear maps `f i : M i →ₛₗ[σ] N i`
+induces the coordinatewise `σ`-semilinear map `LinearMap.piMapₛₗ f : (∀ i, M i) →ₛₗ[σ] (∀ i, N i)`.
 
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately. Its kernel and
@@ -61,6 +62,30 @@ theorem compLeftSemilinear_apply {R S M N ι : Type*} [Semiring R] [Semiring S]
     [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N] {σ : R →+* S}
     (f : M →ₛₗ[σ] N) (x : ι → M) (i : ι) :
     f.compLeftSemilinear ι x i = f (x i) := (rfl)
+
+/-- Construct a `σ`-semilinear map between two (dependent) function spaces by applying
+index-dependent `σ`-semilinear maps to the coordinates, as in `LinearMap.piMap` for linear maps. -/
+def piMapₛₗ {R S ι : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module S (N i)]
+    (f : ∀ i, M i →ₛₗ[σ] N i) : (∀ i, M i) →ₛₗ[σ] (∀ i, N i) where
+  toFun := Pi.map fun i ↦ f i
+  map_add' x y := funext fun i ↦ map_add (f i) (x i) (y i)
+  map_smul' r x := funext fun i ↦ (f i).map_smulₛₗ r (x i)
+
+@[simp]
+theorem coe_piMapₛₗ {R S ι : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module S (N i)]
+    (f : ∀ i, M i →ₛₗ[σ] N i) : ⇑(piMapₛₗ f) = Pi.map fun i ↦ f i := by
+  rfl
+
+theorem piMapₛₗ_apply {R S ι : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module S (N i)]
+    (f : ∀ i, M i →ₛₗ[σ] N i) (x : ∀ i, M i) (i : ι) :
+    piMapₛₗ f x i = f i (x i) := by
+  rfl
 
 section Semiring
 
