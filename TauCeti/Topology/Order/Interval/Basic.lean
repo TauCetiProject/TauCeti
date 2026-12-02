@@ -27,7 +27,8 @@ In `ℝ`, an interval with endpoints near a point lies in the ball about that po
 interval from a point of an order-connected set to a nearby point of that set stays in the ball
 about the first point.
 Two points of an order-connected set lie in a closed interval inside the set that is a
-neighbourhood of the second point within the set.
+neighbourhood of the second point within the set, and an order-connected set is a neighbourhood of
+every point strictly between two of its points.
 Each point of the open interval between two endpoints that avoids a closed set lies in an open
 interval `Ioo c d` avoiding that set, with `Icc c d` contained in the original closed interval.
 A nonempty compact subset of an open interval lies in the interior of a smaller closed interval.
@@ -70,6 +71,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   order-connected set `s` and a point of `ball x ε ∩ s` lies in `ball x ε ∩ s`.
 * `Set.OrdConnected.exists_Icc_mem_nhdsWithin` — for points `a` and `b` of an order-connected
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
+* `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
+  between two of its points.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
@@ -278,6 +281,15 @@ theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOr
     ⟨hc.trans (min_le_right _ _), (le_max_right _ _).trans hd⟩,
     mem_nhdsWithin_iff_eventually.mpr
       ((hleft.and hright).mono fun y hy hyI ↦ ⟨hy.1 hyI, hy.2 hyI⟩)⟩
+
+/-- An order-connected set `S` is a neighbourhood of every point strictly between two points of
+`S`. This is the two-sided analogue of `Set.OrdConnected.mem_nhdsGE` and
+`Set.OrdConnected.mem_nhdsLE`, and assumes the closed-ray classes of both. -/
+theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α} (hS : S.OrdConnected) {x y z : α}
+    (hx : x ∈ S) (hz : z ∈ S) (hxy : x < y) (hyz : y < z) : S ∈ 𝓝 y :=
+  mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
+    hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
 /-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
 continuous on `[a, ∞)`. -/

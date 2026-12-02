@@ -12,6 +12,7 @@ public import Mathlib.Data.Finset.Max
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.Algebra.Order.UpperLower
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Rolle's theorem for finitely many zeros
@@ -104,13 +105,6 @@ theorem exists_finset_deriv_eq_zero {f : ℝ → ℝ} {Z : Finset ℝ} (hZ : Z.N
       · obtain ⟨z, hz, hxz, hzy⟩ := hsep x hx y hy hxy
         exact ⟨z, Or.inr hz, hxz, hzy⟩
 
-/-- An order-connected set is a neighbourhood of every point strictly between two of its points.
-The new zeros given by Rolle's theorem lie strictly between old ones, hence in the interior. -/
-private theorem mem_nhds_of_ordConnected {α : Type*} [TopologicalSpace α] [LinearOrder α]
-    [OrderClosedTopology α] {t : Set α} [t.OrdConnected] {x y z : α} (hx : x ∈ t) (hz : z ∈ t)
-    (hxy : x < y) (hyz : y < z) : t ∈ nhds y :=
-  Filter.mem_of_superset (Icc_mem_nhds hxy hyz) (Set.Icc_subset t hx hz)
-
 /-- **Iterated Rolle's theorem.** Let `t` be an interval of `ℝ` (an order-connected set), let
 `F 0` be continuous on `t`, and let `F (n + 1)` be the derivative of `F n` in the interior of `t`
 for every `n < k`. Then every finite set `Z ⊆ t` of zeros of `F 0` has at most `k` more points than
@@ -142,7 +136,7 @@ theorem exists_card_le_card_add_of_hasDerivAt {t : Set ℝ} [t.OrdConnected] {F 
     have hZ'' (x) (hx : x ∈ Z'') : x ∈ interior t := by
       obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
       exact mem_interior_iff_mem_nhds.mpr <|
-        mem_nhds_of_ordConnected (hZ't y hy) (hZ't y' hy') hyx hxy'
+        ‹t.OrdConnected›.mem_nhds (hZ't y hy) (hZ't y' hy') hyx hxy'
     refine ⟨Z'', fun x hx ↦ interior_subset (hZ'' x hx),
       fun x hx ↦ (hF k k.lt_succ_self x (hZ'' x hx)).deriv ▸ hderiv x hx, by omega, fun _ ↦ hZ''⟩
 
@@ -175,7 +169,7 @@ private theorem exists_zeros_iteratedDerivWithin_succ {t : Set ℝ} [t.OrdConnec
       omega
   have hZ₁ (x) (hx : x ∈ Z₁) : t ∈ nhds x := by
     obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
-    exact mem_nhds_of_ordConnected (hZ y hy) (hZ y' hy') hyx hxy'
+    exact ‹t.OrdConnected›.mem_nhds (hZ y hy) (hZ y' hy') hyx hxy'
   have hnotZ₁ (x) (hx : x ∈ Z) : x ∉ Z₁ := fun h ↦ disjoint_left.mp hdisj h hx
   -- The new zeros: those of `Z₁`, simple, and those of `Z` with their multiplicity lowered.
   refine ⟨Z₁ ∪ {x ∈ Z | 1 < μ x}, fun x ↦ if x ∈ Z₁ then 1 else μ x - 1, ?_, ?_, ?_, ?_⟩
