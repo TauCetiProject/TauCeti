@@ -22,8 +22,8 @@ integral* `∫_s^t Y dX` is the sewing `TauCeti.sewing` of the left-point increm
 `∑ Y u_k (X u_{k+1} - X u_k)`.
 
 When `X` is `α`-Hölder and `Y` is `β`-Hölder on `[a, b]` with `α + β > 1`, the defect of the
-increments is `(Y s - Y u) (X t - X u)`, of size at most `Cx Cy (t - s) ^ (α + β)`, so the sewing
-lemma applies: the Young integral is additive and lies within
+increments is `(Y s - Y u) (X t - X u)`, of size at most `Cx Cy (t - s) ^ (α + β)`, so the
+sewing lemma applies: the Young integral is additive and lies within
 `Cx Cy / (1 - 2 ^ (1 - α - β)) (t - s) ^ (α + β)` of `Y s (X t - X s)`. When `X` is continuously
 differentiable and `Y` is continuous, the Young integral is the Riemann integral of
 `r ↦ Y r (X' r)`: the dyadic sums are Riemann sums of that integral, as the uniform continuity of
@@ -213,21 +213,15 @@ theorem tendsto_dyadicSum_intervalIntegral {X X' : ℝ → E} {Y : ℝ → E →
       (𝓝 (∫ r in s..t, Y r (X' r))) := by
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hX'
   have hYu := Metric.uniformContinuousOn_iff.1 (isCompact_Icc.uniformContinuousOn_of_continuous hY)
-  rw [Metric.tendsto_atTop]
+  rw [Metric.tendsto_nhds]
   intro ε hε
   have hK : 0 < (|M| + 1) * (t - s + 1) := by positivity
   set ε' := ε / ((|M| + 1) * (t - s + 1))
   have hε'0 : 0 < ε' := div_pos hε hK
   obtain ⟨δ, hδ, hYδ⟩ := hYu ε' hε'0
-  obtain ⟨N, hN⟩ := exists_nat_gt ((t - s) / δ)
-  have hNδ : (t - s) / 2 ^ N < δ := by
-    have h2 : (N : ℝ) < 2 ^ N := by exact_mod_cast Nat.lt_two_pow_self
-    rw [div_lt_iff₀ hδ] at hN
-    rw [div_lt_iff₀ (by positivity)]
-    nlinarith
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have hmesh : (t - s) / 2 ^ n < δ := lt_of_le_of_lt (div_le_div_of_nonneg_left
-    (sub_nonneg.2 hst) (by positivity) (pow_le_pow_right₀ one_le_two hn)) hNδ
+  have hmesh : Tendsto (fun n : ℕ ↦ (t - s) / 2 ^ n) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+  filter_upwards [hmesh.eventually (gt_mem_nhds hδ)] with n hn
   rw [dist_eq_norm]
   refine (norm_dyadicSum_sub_intervalIntegral_le hst hXc hX (hX'.intervalIntegrable_of_Icc hst)
     ((hY.clm_apply hX').intervalIntegrable_of_Icc hst) (ε := ε') (M := |M|)
@@ -235,12 +229,11 @@ theorem tendsto_dyadicSum_intervalIntegral {X X' : ℝ → E} {Y : ℝ → E →
   · rw [← dist_eq_norm]
     refine (hYδ r hr r' hr' ?_).le
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hrr')]
-    exact hd.trans_lt hmesh
-  · have h1 : ε' * ((|M| + 1) * (t - s + 1)) = ε := div_mul_cancel₀ _ hK.ne'
-    have h2 : 0 < ε' * (|M| + (t - s) + 1) := by
-      have := sub_nonneg.2 hst
-      positivity
-    nlinarith
+    exact hd.trans_lt hn
+  · calc ε' * |M| * (t - s) = ε' * (|M| * (t - s)) := mul_assoc _ _ _
+      _ < ε' * ((|M| + 1) * (t - s + 1)) := mul_lt_mul_of_pos_left
+          (mul_lt_mul'' (lt_add_one _) (lt_add_one _) (abs_nonneg _) (sub_nonneg.2 hst)) hε'0
+      _ = ε := div_mul_cancel₀ _ hK.ne'
 
 /-- **Consistency of the Young integral**: for `X` continuous on `[s, t]` with derivative `X'`
 on `(s, t)`, where `X'` is continuous on `[s, t]` (so `X` may have a corner at an endpoint), and
