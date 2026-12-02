@@ -149,7 +149,8 @@ theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
 equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
 theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
     (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
-  simp only [isEquivariant_iff_forall_intertwines, intertwines_iff_comp_resolvent_eq hz hz]
+  simp only [isEquivariant_iff_forall_intertwines, intertwines_iff_comp_resolvent_eq hz hz,
+    commute_iff_eq, ContinuousLinearMap.mul_def]
   exact forall_congr' fun _ ↦ eq_comm
 
 /-- **The resolvents of an equivariant operator are equivariant.** -/

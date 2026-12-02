@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 public import TauCeti.RepresentationTheory.Continuous.FunctionalCalculus
 
 /-!
@@ -31,8 +30,8 @@ When `A` moreover has compact resolvent and is strictly positive, as for `1 + âˆ
 (`TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`), and the
 action preserves the domain of every positive power `A^s` and commutes with `A^s` there
 (`TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`). These
-are the invariant powers by which the order of an equivariant elliptic operator is changed without
-changing its equivariant index.
+are the invariant powers needed to change the order of an equivariant elliptic operator while
+keeping it equivariant.
 
 ## Main results
 

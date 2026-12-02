@@ -101,7 +101,9 @@ theorem IsEquivariant.apply_mem_range_spectralPVM_proj (hπ : A.IsEquivariant π
     (hB : MeasurableSet B) (g : G) {x : H} (hx : x ∈ ((A.spectralPVM hA).proj B hB).range) :
     π g x ∈ ((A.spectralPVM hA).proj B hB).range := by
   obtain ⟨y, rfl⟩ := hx
-  exact ⟨π g y, congr($((hπ.commute_spectralPVM_proj hA B hB g).eq) y)⟩
+  refine ⟨π g y, ?_⟩
+  simpa only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe] using
+    DFunLike.congr_fun (hπ.commute_spectralPVM_proj hA B hB g).eq y
 
 end SpectralMeasure
 

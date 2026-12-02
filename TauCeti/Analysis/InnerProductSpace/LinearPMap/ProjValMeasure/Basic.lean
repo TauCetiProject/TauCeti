@@ -353,10 +353,12 @@ theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
   have hI : I ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero (by simp)
   refine ⟨fun h B hB ↦ ?_, fun h ↦ ?_⟩
   · rw [hA.spectralPVM_eq_map, ProjValMeasure.map_proj]
-    exact ((A.cayley.forall_commute_spectralPVM_proj_iff X).2
-      (h.comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet) _ _).symm
+    refine ((A.cayley.forall_commute_spectralPVM_proj_iff X).2 ((commute_iff_eq _ _).2 ?_) _ _).symm
+    rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
+    exact h.comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet
   · rw [intertwines_iff_comp_resolvent_eq hI hI, ← hA.integral_spectralPVM_resolventSymbol
-      (by simp : I.im ≠ 0)]
+      (by simp : I.im ≠ 0), ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def,
+      ← commute_iff_eq]
     exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
