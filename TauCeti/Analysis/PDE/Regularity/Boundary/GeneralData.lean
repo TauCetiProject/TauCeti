@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.BoundaryValues
 public import TauCeti.Analysis.PDE.Regularity.Boundary.DirichletHolder
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # The global Hölder estimate for the Dirichlet problem with general data
@@ -37,6 +39,16 @@ constants do not depend on `a` beyond `λ` and `Λ`. This is Gilbarg–Trudinger
 estimate, Theorem 8.29, for a uniformly elliptic operator in divergence form without lower-order
 terms, with Lipschitz boundary values. The uniformity in the coefficient is what the compact-map
 existence theory of quasilinear equations consumes.
+
+When `G` is moreover continuous on `closure Ω`, the solution attains it: `u` agrees almost
+everywhere on `Ω` with a function that is `α`-Hölder on `closure Ω`, with the same constant, and
+equals `G` at every point of the frontier
+(`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence`).
+The Hölder function extends from `Ω` to its closure by its limits
+(`HolderOnWith.extendFrom_closure`), and on a bounded Lipschitz domain the condition
+`u - g ∈ H¹₀(Ω)` between functions continuous up to the boundary is equality at every frontier
+point
+(`TauCeti.W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain`).
 
 ## The argument
 
@@ -166,5 +178,61 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence [Nonempty ι]
     Real.coe_toNNReal _ (by positivity), mul_div_assoc]
   exact mul_add_mul_le hC₁.le hC₂.le (by positivity) (by positivity) hP hQ K₀.coe_nonneg
     K₁.coe_nonneg
+
+/-- **The continuous representative up to the boundary, and its boundary values.** Let `Ω ⊆ ℝⁿ`,
+`n ≥ 1`, be a bounded Lipschitz domain, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`.
+There are `α ∈ (0, 1]` and `C > 0`, depending only on `Ω`, `λ`, `Λ`, `r`, `q` and the
+normalization of the additive Haar measure `mu`, such that the following holds. Let `a`, `f`, `F`,
+`u`, `g` and `G` be as in `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`, so
+that `u ∈ H¹(Ω)` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `u - g ∈ H¹₀(Ω)`, and let
+the boundary values `G` be moreover continuous on `closure Ω`. Then `u` agrees almost everywhere on
+`Ω` with a function `v` that is `α`-Hölder on `closure Ω` with constant
+`C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)` and equals `G` at every point of the frontier.
+
+So the weak solution is a function continuous on `closure Ω` attaining its boundary values in the
+classical sense, and its trace on the frontier
+(`TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn`) is `G`. -/
+theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence [Nonempty ι]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} {r q : ℝ≥0}
+    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    (hqn : (Fintype.card ι : ℝ) < q) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {u g : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp f r (mu.restrict Omega) →
+      MemLp F q (mu.restrict Omega) →
+      u - g ∈ w1p0Submodule mu Omega 2 →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
+      W1p.value g =ᵐ[mu.restrict Omega] G →
+      LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+      ContinuousOn G (closure (Omega : Set (EuclideanSpace ℝ ι))) →
+      ∃ v : EuclideanSpace ℝ ι → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
+        HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+          (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal α v
+            (closure (Omega : Set (EuclideanSpace ℝ ι))) ∧
+        EqOn v G (frontier (Omega : Set (EuclideanSpace ℝ ι))) := by
+  obtain ⟨α, C, hα, hα1, hC, hreg⟩ :=
+    exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hΩ hb (lam := lam) (Lam := Lam) hr
+      hrn hq hqn
+  refine ⟨α, C, hα, hα1, hC, ?_⟩
+  intro a f F u g G K₀ K₁ h ha hf hF hug hu hgG hG hG0 hGc
+  obtain ⟨v, huv, hv⟩ := hreg h ha hf hF hug hu hgG hG hG0
+  -- The Hölder representative on `Ω` extends to the closure with the same constant.
+  obtain ⟨hvΩ, hvcl⟩ := hv.extendFrom_closure hα
+  have huv' : W1p.value u =ᵐ[mu.restrict Omega] extendFrom (Omega : Set _) v := by
+    filter_upwards [huv, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
+    rw [hx, hvΩ hxΩ]
+  -- Both `u` and `g` are continuous up to the boundary, so `u - g ∈ H¹₀(Ω)` is the classical
+  -- boundary condition.
+  exact ⟨_, huv', hvcl,
+    (W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain ENNReal.ofNat_ne_top hΩ hb
+      (hvcl.continuousOn hα) hGc huv' hgG).1 hug⟩
 
 end Set.IsLipschitzDomain
