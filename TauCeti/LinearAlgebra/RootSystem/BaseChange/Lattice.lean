@@ -363,11 +363,8 @@ theorem restrictAutHom_injective : Injective hXY.restrictAutHom := by
   intro g₁ g₂ hg
   refine Subtype.ext <| Equiv.weightHom_injective P <| LinearEquiv.toLinearMap_injective <|
     hX.algHom_ext _ _ fun x ↦ ?_
-  have hcoe (g : P.latticeAut X₀ Y₀) :
-      (Equiv.weightHom P (g : P.Aut) : M →ₗ[S] M) (X₀.subtype x) =
-        ((hXY.restrictAutHom g • x : X₀) : M) :=
-    (hXY.coe_restrictAutHom_smul g x).symm
-  rw [hcoe, hcoe, hg]
+  simp only [LinearEquiv.coe_coe, Equiv.weightHom_apply_eq_smul, Submodule.coe_subtype,
+    ← hXY.coe_restrictAutHom_smul, hg]
 
 /-- Restriction reflects and preserves membership in the Weyl group when `X₀.subtype` exhibits
 `M` as a base change along `R → S`. -/
@@ -390,38 +387,42 @@ noncomputable def weylGroupMulEquiv : hXY.restrict.weylGroup ≃* P.weylGroup :=
       hXY.restrictAutHom ⟨w.val, hXY.weylGroup_le_latticeAut w.property⟩ := by
   simp [weylGroupMulEquiv, Subgroup.subgroupOfEquivOfLe]
 
+private theorem restrictAutHom_weylGroupMulEquiv (w : hXY.restrict.weylGroup) :
+    hXY.restrictAutHom
+        ⟨(hXY.weylGroupMulEquiv hX w : P.Aut),
+          hXY.weylGroup_le_latticeAut (hXY.weylGroupMulEquiv hX w).property⟩ =
+      (w : hXY.restrict.Aut) := by
+  rw [← hXY.coe_weylGroupMulEquiv_symm_apply hX, MulEquiv.symm_apply_apply]
+
 /-- `hXY.weylGroupMulEquiv hX` extends the weight action of `w` on `X₀`. -/
 @[simp] theorem weylGroupMulEquiv_smul_coe (w : hXY.restrict.weylGroup) (x : X₀) :
     ((hXY.weylGroupMulEquiv hX w : P.Aut) • (x : M)) = ((w • x : X₀) : M) := by
-  have hw := congrArg (fun u : hXY.restrict.weylGroup ↦ ((u • x : X₀) : M))
-    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w)
-  nth_rw 1 [Subgroup.smul_def] at hw
-  rw [coe_weylGroupMulEquiv_symm_apply, coe_restrictAutHom_smul] at hw
-  exact hw
+  rw [← hXY.coe_restrictAutHom_smul ⟨(hXY.weylGroupMulEquiv hX w : P.Aut),
+      hXY.weylGroup_le_latticeAut (hXY.weylGroupMulEquiv hX w).property⟩ x,
+    hXY.restrictAutHom_weylGroupMulEquiv hX w, Subgroup.smul_def]
 
 /-- `hXY.weylGroupMulEquiv hX` extends the contravariant coweight map of `w` on `Y₀`. -/
 @[simp] theorem weylGroupMulEquiv_coweightMap_coe (w : hXY.restrict.weylGroup) (y : Y₀) :
     (hXY.weylGroupMulEquiv hX w : P.Aut).coweightMap (y : N) =
       ((w : hXY.restrict.Aut).coweightMap y : N) := by
-  have hw := congrArg (fun u : hXY.restrict.weylGroup ↦ ((u : hXY.restrict.Aut).coweightMap y : N))
-    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
-  simpa only [coe_weylGroupMulEquiv_symm_apply, coe_restrictAutHom_coweightMap] using hw.symm
+  rw [← hXY.coe_restrictAutHom_coweightMap ⟨(hXY.weylGroupMulEquiv hX w : P.Aut),
+      hXY.weylGroup_le_latticeAut (hXY.weylGroupMulEquiv hX w).property⟩ y,
+    hXY.restrictAutHom_weylGroupMulEquiv hX w]
 
 /-- `hXY.weylGroupMulEquiv hX` extends the forward coweight action of `w` on `Y₀`. -/
 @[simp] theorem weylGroupMulEquiv_coweightEquiv_symm_coe (w : hXY.restrict.weylGroup) (y : Y₀) :
     ((hXY.weylGroupMulEquiv hX w : P.Aut).coweightEquiv.symm (y : N)) =
       ((w : hXY.restrict.Aut).coweightEquiv.symm y : N) := by
-  have hw := congrArg
-    (fun u : hXY.restrict.weylGroup ↦ ((u : hXY.restrict.Aut).coweightEquiv.symm y : N))
-    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
-  simpa only [coe_weylGroupMulEquiv_symm_apply, coe_restrictAutHom_coweightEquiv_symm] using hw.symm
+  rw [← hXY.coe_restrictAutHom_coweightEquiv_symm ⟨(hXY.weylGroupMulEquiv hX w : P.Aut),
+      hXY.weylGroup_le_latticeAut (hXY.weylGroupMulEquiv hX w).property⟩ y,
+    hXY.restrictAutHom_weylGroupMulEquiv hX w]
 
 /-- `hXY.weylGroupMulEquiv hX` preserves the root-index permutation. -/
 @[simp] theorem weylGroupMulEquiv_indexEquiv (w : hXY.restrict.weylGroup) :
     (hXY.weylGroupMulEquiv hX w : P.Aut).indexEquiv = (w : hXY.restrict.Aut).indexEquiv := by
-  have hw := congrArg (fun u : hXY.restrict.weylGroup ↦ (u : hXY.restrict.Aut).indexEquiv)
-    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
-  simpa only [coe_weylGroupMulEquiv_symm_apply, restrictAutHom_indexEquiv] using hw.symm
+  rw [← hXY.restrictAutHom_indexEquiv ⟨(hXY.weylGroupMulEquiv hX w : P.Aut),
+      hXY.weylGroup_le_latticeAut (hXY.weylGroupMulEquiv hX w).property⟩,
+    hXY.restrictAutHom_weylGroupMulEquiv hX w]
 
 /-- `(hXY.weylGroupMulEquiv hX).symm` sends each indexed reflection of `P` to that of
 `hXY.restrict`. -/
@@ -554,9 +555,8 @@ theorem coe_extendAutHom_apply (u : hXY.restrict.Aut) : (hXY.extendAutHom hX hY 
     hXY.extendAutHom hX hY (hXY.restrictAutHom g) = g := by
   refine Subtype.ext <| Equiv.weightHom_injective P <| LinearEquiv.toLinearMap_injective <|
     hX.algHom_ext _ _ fun x ↦ ?_
-  -- `Equiv.weightHom P a m` is `a • m` by definition of `DistribMulAction P.Aut M`.
-  have hsmul (a : P.Aut) : (Equiv.weightHom P a : M →ₗ[S] M) (X₀.subtype x) = a • (x : M) := rfl
-  simp only [hsmul, extendAutHom_smul_coe, coe_restrictAutHom_smul]
+  simp only [LinearEquiv.coe_coe, Equiv.weightHom_apply_eq_smul, Submodule.coe_subtype,
+    extendAutHom_smul_coe, coe_restrictAutHom_smul]
 
 include hX hY in
 /-- **Scalar extension and lattice restriction give an isomorphism
@@ -604,11 +604,11 @@ use `weylGroupMulEquiv_smul_coe`, `weylGroupMulEquiv_coweightMap_coe`,
 hypothesis-free `simp` evaluation. -/
 theorem coe_weylGroupMulEquiv_apply (w : hXY.restrict.weylGroup) :
     (hXY.weylGroupMulEquiv hX w : P.Aut) = hXY.extendAutHom hX hY w := by
-  have hw := congrArg (fun x : hXY.restrict.weylGroup ↦ (x : hXY.restrict.Aut))
-    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
-  rw [hXY.coe_weylGroupMulEquiv_symm_apply hX] at hw
-  exact congrArg (fun g : P.latticeAut X₀ Y₀ ↦ (g : P.Aut))
-    ((congrArg (hXY.extendAutHom hX hY) hw).trans (hXY.extendAutHom_restrictAutHom hX hY _)).symm
+  have hw : (⟨(hXY.weylGroupMulEquiv hX w : P.Aut),
+      hXY.weylGroup_le_latticeAut (hXY.weylGroupMulEquiv hX w).property⟩ : P.latticeAut X₀ Y₀) =
+      hXY.extendAutHom hX hY w := by
+    rw [← hXY.restrictAutHom_weylGroupMulEquiv hX w, hXY.extendAutHom_restrictAutHom]
+  exact congrArg Subtype.val hw
 
 end IsBaseChange
 
@@ -793,13 +793,11 @@ noncomputable def autMulEquivLatticeAutBaseChange :
   have : Free R X := .of_isPerfPair D.toLinearMap
   refine Equiv.weightHom_injective (D.baseChange S) <| LinearEquiv.toLinearMap_injective <|
     (TensorProduct.isBaseChange R X S).algHom_ext _ _ fun x ↦ ?_
-  -- `Equiv.weightHom (D.baseChange S) a m` is `a • m` by definition of `DistribMulAction`.
-  have hsmul (a : (D.baseChange S).Aut) (m : S ⊗[R] X) :
-      (Equiv.weightHom (D.baseChange S) a : (S ⊗[R] X) →ₗ[S] (S ⊗[R] X)) m = a • m := rfl
   have hcoe (m : X) :
       ((D.unitTmulRootPairingEquiv S).weightEquiv m : S ⊗[R] X) = (1 : S) ⊗ₜ[R] m := by
     rw [Equiv.weightEquiv_apply, coe_unitTmulRootPairingEquiv_weightMap]
-  simp only [TensorProduct.mk_apply, hsmul, D.autBaseChangeHom_smul_tmul S]
+  simp only [TensorProduct.mk_apply, LinearEquiv.coe_coe, Equiv.weightHom_apply_eq_smul,
+    D.autBaseChangeHom_smul_tmul S]
   rw [← hcoe x, autMulEquivLatticeAutBaseChange, MulEquiv.trans_apply,
     IsDualLatticePair.autMulEquiv_apply, IsDualLatticePair.extendAutHom_smul_coe,
     (D.unitTmulRootPairingEquiv S).autCongr_smul, hcoe (g • x)]

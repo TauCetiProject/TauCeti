@@ -54,10 +54,12 @@ theorem weylGroupBaseChangeEquiv_smul (w : P.weylGroup) (x : κ → R) :
     weylGroupBaseChangeEquiv S P hP w • A x = A (w • x) := by
   classical
   rw [weylGroupBaseChangeEquiv, MulEquiv.trans_apply,
-    ← rootPairingBaseChangeEquiv_weightEquiv_one_tmul S P hP x,
+    ← rootPairingBaseChangeEquiv_weightMap_one_tmul S P hP x,
+    ← RootPairing.Equiv.weightEquiv_apply,
     (rootPairingBaseChangeEquiv S P hP).weylGroupEquiv_smul,
     P.weylGroupBaseChangeMulEquiv_smul_tmul S,
-    rootPairingBaseChangeEquiv_weightEquiv_one_tmul]
+    RootPairing.Equiv.weightEquiv_apply,
+    rootPairingBaseChangeEquiv_weightMap_one_tmul]
 
 /-- The inverse comparison intertwines the Weyl-group actions on weight vectors. -/
 @[simp low]

@@ -52,6 +52,7 @@ permutations of products and powers of automorphisms is recorded.
   the index permutation of a conjugated automorphism are the conjugates of the originals.
 * `RootPairing.Equiv.smul_index_eq_indexEquiv`: an automorphism acts on root indices through its
   index permutation.
+* `RootPairing.Equiv.weightHom_apply_eq_smul`: `Equiv.weightHom P g x` agrees with `g • x`.
 * `RootPairing.Equiv.autCongr_smul` and `RootPairing.Equiv.autCongr_smul_index`: conjugation
   transports the actions on weight vectors and on root indices.
 * `RootPairing.Equiv.autCongr_id` and `RootPairing.Equiv.autCongr_comp`: conjugation is
@@ -142,6 +143,12 @@ Not a `simp` lemma: it would rewrite the left-hand side of the `simp` lemma
 `RootPairing.Equiv.autCongr_smul_index`, which is stated for the action. -/
 theorem smul_index_eq_indexEquiv (g : Aut P) (i : ι) :
     g • i = g.indexEquiv i :=
+  (rfl)
+
+/-- The weight representation `Equiv.weightHom P g` agrees with the automorphism action on
+weights. -/
+theorem weightHom_apply_eq_smul (g : Aut P) (x : M) :
+    Equiv.weightHom P g x = g • x :=
   (rfl)
 
 noncomputable section Conjugation

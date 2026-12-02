@@ -276,22 +276,10 @@ private theorem map_latticeAutSemidirectProductMulEquiv_symm (g : P.latticeAut X
       (fun _ ↦ MonoidHom.ext fun _ ↦ Subtype.ext (by simp))
       ((b.latticeAutSemidirectProductMulEquiv hW).symm g) =
       b.semidirectProductMulEquiv.symm (g : P.Aut) := by
-  let hTop := Subgroup.isLocalComplement_top_iff.mpr b.isComplement'_weylGroup_basedAut
-  have hcomp := DFunLike.congr_fun
-    (hTop.map_comp_semidirectProductMulEquiv_restrict_symm hW le_top) g
-  have htop : hTop.semidirectProductMulEquiv.symm ⟨(g : P.Aut), trivial⟩ =
-      SemidirectProduct.congr (MulEquiv.refl P.weylGroup) (MulEquiv.refl b.basedAut)
-        (fun _ ↦ MulEquiv.ext fun _ ↦ Subtype.ext (by simp))
-        (b.semidirectProductMulEquiv.symm (g : P.Aut)) := by
-    apply hTop.semidirectProductMulEquiv.injective
-    apply Subtype.ext
-    simp [b.semidirectProductMulEquiv_symm_left_mul_right]
-  have heq := hcomp.trans htop
-  exact SemidirectProduct.ext
-    (by simpa [latticeAutSemidirectProductMulEquiv, isLocalComplement_weylGroup_basedAut, hTop]
-      using congrArg SemidirectProduct.left heq)
-    (by simpa [latticeAutSemidirectProductMulEquiv, isLocalComplement_weylGroup_basedAut, hTop]
-      using congrArg SemidirectProduct.right heq)
+  apply b.semidirectProductMulEquiv.injective
+  rw [MulEquiv.apply_symm_apply, semidirectProductMulEquiv_apply, SemidirectProduct.map_left,
+    SemidirectProduct.map_right, MonoidHom.id_apply, Subgroup.coe_inclusion,
+    ← b.coe_latticeAutSemidirectProductMulEquiv_apply hW, MulEquiv.apply_symm_apply]
 
 /-- The Weyl factor of `g : P.latticeAut X₀ Y₀` agrees with its Weyl factor in `P.Aut`. -/
 @[simp] theorem latticeAutSemidirectProductMulEquiv_symm_left (g : P.latticeAut X₀ Y₀) :
@@ -308,9 +296,9 @@ private theorem map_latticeAutSemidirectProductMulEquiv_symm (g : P.latticeAut X
 
 end WeylLeLatticeAut
 
-/-- **For a spanning root system, a Cartan-matrix symmetry `σ` lifts to a based automorphism
-preserving `(X₀, Y₀)` if and only if its canonical extension `b.equivOfCartanMatrixEq b σ hσ`
-belongs to `P.latticeAut X₀ Y₀`.** -/
+/-- **For a finite reduced crystallographic root system over a characteristic-zero domain, a
+Cartan-matrix symmetry `σ` lifts to a based automorphism preserving `(X₀, Y₀)` if and only if its
+canonical extension `b.equivOfCartanMatrixEq b σ hσ` belongs to `P.latticeAut X₀ Y₀`.** -/
 theorem exists_basedAut_inf_latticeAut_forall_indexEquiv_eq_iff [P.IsRootSystem] (b : P.Base)
     (X₀ : Submodule R M) (Y₀ : Submodule R N) (σ : Equiv.Perm b.support)
     (hσ : ∀ i j, b.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j) :

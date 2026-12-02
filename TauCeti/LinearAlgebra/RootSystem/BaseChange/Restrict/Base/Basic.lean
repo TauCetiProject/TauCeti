@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
 import TauCeti.Algebra.Group.Submonoid.Closure
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 
 /-!
 # Restriction of a base under scalar restriction
