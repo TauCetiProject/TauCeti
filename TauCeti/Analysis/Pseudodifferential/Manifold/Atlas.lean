@@ -36,8 +36,9 @@ points; that part of `P` is what the first condition controls.
 The converse direction is pseudolocality
 (`TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`) and the definition.
 For the direct one, near a compact set `K` write `∑ᵢ ρᵢ = 1` for a finite smooth partition of unity
-with each `ρᵢ` supported in the source of a chart `eᵢ ∈ A`, and choose cutoffs `χᵢ` in `eᵢ` equal
-to `1` near the support of `ρᵢ`. Then
+with each `ρᵢ` supported in the source of a chart `eᵢ ∈ A`
+(`IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source`), and choose cutoffs `χᵢ` in `eᵢ`
+equal to `1` near the support of `ρᵢ`. Then
 
 `(∑ᵢ ρᵢ) P = ∑ᵢ ρᵢ P χᵢ + ∑ᵢ ρᵢ P (1 - χᵢ)`.
 
@@ -148,39 +149,29 @@ theorem mem_classicalPseudodifferentialOperators_of_atlas
             e.complexChartCompression (hA he) φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) :
     P ∈ classicalPseudodifferentialOperators m := by
   refine mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem hP fun K hK ↦ ?_
-  -- A finite smooth partition of unity `ρᵢ` on `K`, with `ρᵢ` supported in the source of a chart
-  -- `eᵢ ∈ A`, read as cutoffs `rᵢ` in the targets of these charts.
+  -- Finitely many cutoffs `rᵢ` in the targets of charts `eᵢ ∈ A` whose pullbacks `ρᵢ` add up to
+  -- `1` on `K`.
   choose c hcA hc using hAM
-  obtain ⟨ι, _, f, hf⟩ := hK.exists_smoothBumpCovering_isSubordinate 𝓘(ℝ, CoordinateSpace n)
-    (U := fun x ↦ (c x).source) fun x _ ↦ (c x).open_source.mem_nhds (hc x)
-  set e := fun i ↦ c (f.c i)
-  have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M := hA (hcA _)
-  have hρ (i : ι) : tsupport (f.toSmoothPartitionOfUnity i) ⊆ tsupport (f i) :=
-    closure_mono (f.support_toSmoothPartitionOfUnity_subset i)
-  choose r hr using fun i ↦ (e i).exists_cutoffPullback_one_eq (he i)
-    ((f i).hasCompactSupport.mono' ((subset_tsupport _).trans (hρ i))) ((hρ i).trans (hf i))
+  obtain ⟨N, p, r, -, hr⟩ := hK.exists_sum_cutoffPullback_eq_one_of_mem_source c
+    (fun x ↦ hA (hcA x)) (fun x _ ↦ hc x) (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
+  set e := fun i ↦ c (p i)
+  have he (i : Fin N) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M := hA (hcA _)
   -- Cutoffs `χᵢ` equal to `1` near the supports of the `rᵢ`, and `χ'ᵢ` near those of the `χᵢ`.
   choose χ hχ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨(e i).target, (e i).open_target⟩) (r i).hasCompactSupport.isCompact (r i).tsupport_subset
   choose χ' hχ' _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact (χ i).tsupport_subset
-  have hρr (i : ι) : ContMDiffMap.ofReal (f.toSmoothPartitionOfUnity i) =
-      (e i).complexCutoffPullback (he i) (r i) 1 := by
-    ext x
-    rw [ContMDiffMap.ofReal_apply, OpenPartialHomeomorph.complexCutoffPullback_one_apply, hr]
-  refine ⟨∑ i, ContMDiffMap.ofReal (f.toSmoothPartitionOfUnity i), fun x hx ↦ ?_, ?_⟩
-  · rw [ContMDiffMap.coe_sum, Finset.sum_apply, Pi.one_apply]
-    simp_rw [ContMDiffMap.ofReal_apply]
-    rw [← Complex.ofReal_sum, ← finsum_eq_sum_of_fintype,
-      f.toSmoothPartitionOfUnity.sum_eq_one hx, Complex.ofReal_one]
+  refine ⟨∑ i, (e i).complexCutoffPullback (he i) (r i) 1, fun x hx ↦ ?_, ?_⟩
+  · simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum, e,
+      hr x hx]
   -- `(∑ᵢ ρᵢ) P = ∑ᵢ (ρᵢ P χᵢ + ρᵢ P (1 - χᵢ))`.
-  have hsum : LinearMap.mulLeft ℂ (∑ i, ContMDiffMap.ofReal (f.toSmoothPartitionOfUnity i)) ∘ₗ P =
+  have hsum : LinearMap.mulLeft ℂ (∑ i, (e i).complexCutoffPullback (he i) (r i) 1) ∘ₗ P =
       ∑ i, (LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (r i) 1) ∘ₗ P ∘ₗ
           LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1) +
         LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (r i) 1) ∘ₗ P ∘ₗ
           LinearMap.mulLeft ℂ (1 - (e i).complexCutoffPullback (he i) (χ i) 1)) := by
     ext u x
-    simp [hρr, Finset.sum_mul, sub_mul, mul_sub]
+    simp [Finset.sum_mul, sub_mul, mul_sub]
   rw [hsum]
   refine Submodule.sum_mem _ fun i _ ↦ add_mem ?_ ?_
   · -- `ρᵢ P χᵢ` is a chart quantization in `eᵢ ∈ A`.
