@@ -29,49 +29,6 @@ open Finset MeasureTheory Set
 
 namespace TauCeti
 
-/-- The unit-width slice of one block in a degree slab has volume equal to the difference
-of the two simplex volumes, with negative endpoints clipped at zero. -/
-private theorem volume_degreeSlab_block (k : ℕ) (D : ℝ) :
-    volume {x : Fin (k + 1) → ℝ | (∀ b, 0 ≤ x b) ∧ ∑ b, x b ∈ Icc (D - 1) D} =
-      ENNReal.ofReal (((max 0 D) ^ (k + 1) - (max 0 (D - 1)) ^ (k + 1)) /
-        ((k + 1).factorial : ℝ)) := by
-  let f (x : Fin (k + 1) → ℝ) := ∑ b, x b
-  have hs (x : Fin (k + 1) → ℝ) (hx : ∀ b, 0 ≤ x b) : 0 ≤ f x := sum_nonneg fun b _ ↦ hx b
-  by_cases hD : 0 ≤ D
-  swap
-  · have hEmpty : {x : Fin (k + 1) → ℝ | (∀ b, 0 ≤ x b) ∧ f x ∈ Icc (D - 1) D} = ∅ :=
-      eq_empty_iff_forall_notMem.2 fun x hx ↦ hD ((hs x hx.1).trans hx.2.2)
-    rw [hEmpty, measure_empty, max_eq_left (le_of_not_ge hD), max_eq_left (by linarith)]
-    simp
-  have hle := volume_setOf_forall_nonneg_and_sum_mul_le
-    (ι := Fin (k + 1)) (a := fun _ ↦ 1) (fun _ ↦ zero_lt_one) hD
-  simp only [one_mul, Fintype.card_fin, prod_const_one, mul_one] at hle
-  by_cases hlow : 0 < D - 1
-  · have hlt := volume_setOf_forall_nonneg_and_sum_mul_lt
-      (ι := Fin (k + 1)) (a := fun _ ↦ 1) (fun _ ↦ zero_lt_one) hlow
-    simp only [one_mul, Fintype.card_fin, prod_const_one, mul_one] at hlt
-    have hset : {x : Fin (k + 1) → ℝ | (∀ b, 0 ≤ x b) ∧ f x ∈ Icc (D - 1) D} =
-        {x | (∀ b, 0 ≤ x b) ∧ f x ≤ D} \ {x | (∀ b, 0 ≤ x b) ∧ f x < D - 1} := by
-      ext x
-      simp only [mem_ofPred_eq, mem_sdiff, Set.mem_Icc, not_and, not_lt]
-      tauto
-    have hsub : {x | (∀ b, 0 ≤ x b) ∧ f x < D - 1} ⊆ {x | (∀ b, 0 ≤ x b) ∧ f x ≤ D} :=
-      fun _ hx ↦ ⟨hx.1, by linarith [hx.2]⟩
-    have hf : Measurable f := by dsimp [f]; fun_prop
-    have hmeas : MeasurableSet {x | (∀ b, 0 ≤ x b) ∧ f x < D - 1} := by
-      simp only [ofPred_and, ofPred_forall]
-      exact (MeasurableSet.iInter fun b ↦ measurableSet_le measurable_const
-        (measurable_pi_apply b)).inter (measurableSet_lt hf measurable_const)
-    have hfin : volume {x | (∀ b, 0 ≤ x b) ∧ f x < D - 1} ≠ ⊤ :=
-      hlt.trans_ne ENNReal.ofReal_ne_top
-    rw [hset, measure_sdiff hsub hmeas.nullMeasurableSet hfin, hle, hlt, max_eq_right hD,
-      max_eq_right hlow.le, ← ENNReal.ofReal_sub _ (by positivity), sub_div]
-  · have hset : {x : Fin (k + 1) → ℝ | (∀ b, 0 ≤ x b) ∧ f x ∈ Icc (D - 1) D} =
-        {x | (∀ b, 0 ≤ x b) ∧ f x ≤ D} := by
-      ext x
-      exact ⟨fun hx ↦ ⟨hx.1, hx.2.2⟩, fun hx ↦ ⟨hx.1, (le_of_not_gt hlow).trans (hs x hx.1), hx.2⟩⟩
-    rw [hset, hle, max_eq_right hD, max_eq_left (le_of_not_gt hlow), zero_pow (by omega), sub_zero]
-
 /-- The volume of a degree slab in positive block dimension factors over the letters.
 The formula also covers slabs meeting the boundary of the nonnegative orthant. -/
 theorem volume_real_degreeSlab {T : Type*} [Fintype T] (k : ℕ) (D : T → ℝ) :
@@ -97,7 +54,10 @@ theorem volume_real_degreeSlab {T : Type*} [Fintype T] (k : ℕ) (D : T → ℝ)
   rw [measureReal_def, ← (hpres.symm e).measure_preimage_emb e.symm.measurableEmbedding,
     hS, volume_pi_pi, ENNReal.toReal_prod]
   refine prod_congr rfl fun j _ ↦ ?_
-  have hblock : volume (S j) = _ := volume_degreeSlab_block k (D j)
+  have hblock := volume_setOf_forall_nonneg_and_sum_mul_mem_Icc
+    (ι := Fin (k + 1)) (a := fun _ ↦ 1) (fun _ ↦ zero_lt_one) (D j - 1) (D j)
+  simp only [one_mul, Fintype.card_fin, prod_const_one, mul_one] at hblock
+  dsimp only [S]
   rw [hblock, ENNReal.toReal_ofReal]
   exact div_nonneg (sub_nonneg.mpr (pow_le_pow_left₀ (le_max_left _ _) (by gcongr; linarith) _))
     (by positivity)
