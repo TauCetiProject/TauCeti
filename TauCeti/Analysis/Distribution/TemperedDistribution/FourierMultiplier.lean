@@ -82,10 +82,10 @@ theorem isVanishingOn_fourier_lineDerivOp {u : 𝓢'(E, F)} {s : Set E}
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) (m : E) :
     IsVanishingOn (𝓕 (∂_{m} u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
   intro ψ hψ
-  rw [fourier_apply, lineDerivOp_apply_apply, SchwartzMap.lineDerivOp_fourier_eq,
-    FourierTransform.fourier_smul, map_neg, map_smul, ← fourier_apply,
-    hu _ ((SchwartzMap.tsupport_smulLeftCLM_subset _ ψ).trans (Set.inter_subset_left.trans hψ)),
-    smul_zero, neg_zero]
+  have h := hu _ ((SchwartzMap.tsupport_smulLeftCLM_subset (inner ℝ · m) ψ).trans
+    (Set.inter_subset_left.trans hψ))
+  rw [fourier_apply] at h ⊢
+  simp [SchwartzMap.lineDerivOp_fourier_eq, FourierTransform.fourier_smul, h]
 
 /-- **Differentiation does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
 `s`, so does that of every iterated derivative `∂_{m₁} ⋯ ∂_{mₖ} u`. -/
