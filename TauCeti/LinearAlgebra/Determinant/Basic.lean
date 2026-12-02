@@ -458,6 +458,24 @@ theorem det_eq_of_comp_eq {f : M →ₗ[R] M} {g : N →ₗ[R] N} (e : M ≃ₗ[
   rw [← det_conj f e, ← comp_assoc, h, comp_assoc, LinearEquiv.comp_coe, e.symm_trans_self,
     LinearEquiv.refl_toLinearMap, comp_id]
 
+/-- **Block scalar endomorphisms of a product of submodules.** An endomorphism of the product
+`p.prod q` of finite free submodules that multiplies the first component by `a` and the second by
+`b` has determinant `a ^ finrank R p * b ^ finrank R q`. -/
+theorem det_eq_pow_mul_pow_of_coe_apply_eq {V W : Type*} [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] {p : Submodule R V} {q : Submodule R W} [Module.Free R p]
+    [Module.Finite R p] [Module.Free R q] [Module.Finite R q] (f : p.prod q →ₗ[R] p.prod q)
+    (a b : R) (hf : ∀ x, (f x : V × W) = (a • (x : V × W).1, b • (x : V × W).2)) :
+    LinearMap.det f = a ^ Module.finrank R p * b ^ Module.finrank R q := by
+  -- Through `p.prod q ≃ p × q`, `f` is the product of `a • id` and `b • id`.
+  have h : ((Submodule.prodEquiv p q : p.prod q →ₗ[R] p × q)) ∘ₗ f =
+      ((a • LinearMap.id).prodMap (b • LinearMap.id)) ∘ₗ
+        (Submodule.prodEquiv p q : p.prod q →ₗ[R] p × q) := by
+    refine LinearMap.ext fun x ↦ Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+    · simpa using congrArg Prod.fst (hf x)
+    · simpa using congrArg Prod.snd (hf x)
+  rw [det_eq_of_comp_eq _ h, det_prodMap]
+  simp
+
 end LinearMap
 
 namespace LinearEquiv
