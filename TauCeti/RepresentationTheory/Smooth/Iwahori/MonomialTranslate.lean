@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 
-import Mathlib.Data.Fintype.Order
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 /-!
@@ -115,19 +114,14 @@ theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
         rw [mul_right_comm]; exact ⟨hlt1.le, fun _ ↦ hlt1⟩
       · exact ⟨by rw [mul_assoc, inv_mul_le_iff₀ hsi, mul_one]; exact hmul _ (hblow hgt),
           fun hlt ↦ (not_lt_of_ge hτ hlt).elim⟩
-  let M : Matrix m m 𝒪 := Matrix.of fun i j ↦ ⟨_, (𝒪.valuation_le_one_iff _).mp (hh_val i j).left⟩
-  have hM_map : (algebraMap 𝒪 K).mapMatrix M = (h : Matrix m m K) := by ext i j; simp [M]
-  have hdet_unit : IsUnit M.det := by
-    have hdet_h : (h : Matrix m m K).det = (b : Matrix m m K).det := congrArg Units.val
+  have hdet_h : 𝒪.valuation (h : Matrix m m K).det = 1 := by
+    have hdet : (h : Matrix m m K).det = (b : Matrix m m K).det := congrArg Units.val
       (by simp [h, mul_comm] : GeneralLinearGroup.det h = GeneralLinearGroup.det b)
-    rw [← IsLocalRing.notMem_maximalIdeal, 𝒪.valuation_lt_one_iff,
-      ← ValuationSubring.algebraMap_apply, RingHom.map_det, hM_map, hdet_h,
-      Matrix.det_of_isLowerTriangular _ hlow, map_prod]
+    rw [hdet, Matrix.det_of_isLowerTriangular _ hlow, map_prod]
     simp [TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne hb_mem]
-  have hfix : ρ h y = y := hy h (Subgroup.mem_map.mpr ⟨GeneralLinearGroup.mk'' M hdet_unit,
-    (TauCeti.mem_parahoricSubgroup _ _).mpr fun i j hij ↦
-      (𝒪.valuation_lt_one_iff _).mpr ((hh_val i j).right hij),
-    by ext i j; simpa using congr_fun₂ hM_map i j⟩)
+  have hfix : ρ h y = y := hy h
+    (TauCeti.mem_map_parahoricSubgroup_of_valuation 𝒪 (fun i j ↦ (hh_val i j).left)
+      (fun i j ↦ (hh_val i j).right) hdet_h)
     fun i ↦ by simpa [hh_entry, mul_right_comm] using hbdiag (σ i)
   simpa [g₀, h, mul_assoc, map_mul] using congrArg (ρ g₀) hfix
 
@@ -158,33 +152,7 @@ theorem IsExponent.map_apply_diagGL_mul_permutationGL
           (Valued.v (R := K)).valuationSubring.valuation (t (σ i) : K))) :
     ℓ (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y) =
       ξ' t • ℓ (ρ (TauCeti.permutationGL σ) y) := by
-  classical
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  let S : Finset Kˣ :=
-    insert 1 ((Finset.univ ×ˢ Finset.univ).image fun p : m × m ↦ t p.fst * (t p.snd)⁻¹)
-  obtain ⟨u, -, hu⟩ := S.exists_max_image (fun x : Kˣ ↦ 𝒪.valuation (x : K)) ⟨1, by simp [S]⟩
-  have hu1 : 1 ≤ 𝒪.valuation (u : K) := by simpa using hu 1 (by simp [S])
-  have hu_ratio (i j : m) :
-      𝒪.valuation (t i : K) ≤ 𝒪.valuation (u : K) * 𝒪.valuation (t j : K) := by
-    have hle := hu _ (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨(i, j), by simp, rfl⟩))
-    rw [Units.val_mul, map_mul, Units.val_inv_eq_inv_val, map_inv₀] at hle
-    exact (mul_inv_le_iff₀ (pos_iff_ne_zero.mpr (by simp))).mp hle
-  let e : m ≃o Fin (Fintype.card m) := (Fintype.orderIsoFinOfCardEq m rfl).symm
-  let d : m → Kˣ := fun i ↦ u ^ (e i : ℕ)
-  have hd : Monotone fun i ↦ 𝒪.valuation (d i : K) := fun i j hij ↦ by
-    simpa [d] using pow_le_pow_right₀ hu1 (e.monotone hij)
-  have hdt : Monotone fun i ↦ 𝒪.valuation ((d * t) i : K) := fun i j hij ↦ by
-    rcases hij.eq_or_lt with rfl | hlt
-    · exact le_rfl
-    · have hpow := pow_le_pow_right₀ hu1 (Nat.succ_le_of_lt (e.strictMono hlt))
-      calc 𝒪.valuation ((d * t) i : K)
-          = 𝒪.valuation (u : K) ^ (e i : ℕ) * 𝒪.valuation (t i : K) := by simp [d]
-        _ ≤ 𝒪.valuation (u : K) ^ (e i : ℕ) * (𝒪.valuation (u : K) * 𝒪.valuation (t j : K)) :=
-            mul_le_mul' le_rfl (hu_ratio i j)
-        _ = 𝒪.valuation (u : K) ^ ((e i : ℕ) + 1) * 𝒪.valuation (t j : K) := by
-            rw [pow_succ, mul_assoc]
-        _ ≤ 𝒪.valuation (u : K) ^ (e j : ℕ) * 𝒪.valuation (t j : K) := mul_le_mul' hpow le_rfl
-        _ = 𝒪.valuation ((d * t) j : K) := by simp [d]
+  obtain ⟨d, hd, hdt⟩ := (Valued.v (R := K)).valuationSubring.valuation.exists_monotone_mul t
   have hmul : ξ' d • ℓ (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y) =
       ξ' d • (ξ' t • ℓ (ρ (TauCeti.permutationGL σ) y)) := by
     calc ξ' d • ℓ (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y)

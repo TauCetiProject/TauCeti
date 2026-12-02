@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus
 
+import Mathlib.Data.Fintype.Order
+
 /-!
 # Dominant diagonal matrices in `GL_m(R)` for a valuation
 
@@ -24,6 +26,8 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
   `i ↦ v (t i)` is monotone.
 * `Valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid`: if `v (ϖ : R) ≤ 1`, then
   `diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`.
+* `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there exists
+  a dominant `d : m → Rˣ` such that `d * t` is also dominant.
 -/
 
 public section
@@ -70,5 +74,31 @@ theorem diagGL_ite_inv_mem_dominantDiagSubmonoid {R Γ₀ : Type*} [Ring R]
   by_cases hi : a ≤ i
   · simp [hi, hi.trans hij]
   · by_cases hj : a ≤ j <;> simp [hi, hj, h1]
+
+/-- For any `t : m → Rˣ` over a finite linear order `m`, there exists a dominant diagonal tuple
+`d : m → Rˣ` (meaning `i ↦ v (d i : R)` is monotone) such that `d * t` is also dominant. -/
+theorem exists_monotone_mul {m : Type*} [Finite m] [LinearOrder m] (t : m → Rˣ) :
+    ∃ d : m → Rˣ, (Monotone fun i ↦ v (d i : R)) ∧ (Monotone fun i ↦ v ((d * t) i : R)) := by
+  classical
+  have := Fintype.ofFinite m
+  let S : Finset Rˣ :=
+    insert 1 ((Finset.univ ×ˢ Finset.univ).image fun p : m × m ↦ t p.fst * (t p.snd)⁻¹)
+  obtain ⟨u, -, hu⟩ := S.exists_max_image (fun x : Rˣ ↦ v (x : R)) ⟨1, by simp [S]⟩
+  have hu1 : 1 ≤ v (u : R) := by simpa using hu 1 (by simp [S])
+  have hu_ratio (i j : m) : v (t i : R) ≤ v (u : R) * v (t j : R) := by
+    have hle := hu _ (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨(i, j), by simp, rfl⟩))
+    simpa [← map_mul, mul_assoc] using mul_le_mul' hle (le_rfl (a := v (t j : R)))
+  let e : m ≃o Fin (Fintype.card m) := (Fintype.orderIsoFinOfCardEq m rfl).symm
+  refine ⟨fun i ↦ u ^ (e i : ℕ), fun i j hij ↦ by
+      simpa using pow_le_pow_right₀ hu1 (e.monotone hij), fun i j hij ↦ ?_⟩
+  rcases hij.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  · have hpow := pow_le_pow_right₀ hu1 (Nat.succ_le_of_lt (e.strictMono hlt))
+    calc v ((u ^ (e i : ℕ) * t i : Rˣ) : R)
+        = v (u : R) ^ (e i : ℕ) * v (t i : R) := by simp
+      _ ≤ v (u : R) ^ (e i : ℕ) * (v (u : R) * v (t j : R)) := mul_le_mul' le_rfl (hu_ratio i j)
+      _ = v (u : R) ^ ((e i : ℕ) + 1) * v (t j : R) := by rw [pow_succ, mul_assoc]
+      _ ≤ v (u : R) ^ (e j : ℕ) * v (t j : R) := mul_le_mul' hpow le_rfl
+      _ = v ((u ^ (e j : ℕ) * t j : Rˣ) : R) := by simp
 
 end Valuation
