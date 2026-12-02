@@ -39,8 +39,8 @@ makes `U_A` a Hopf algebra over `A`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isStableUnderHopfOps_integralForm`: `U_A` is stable under
   `Δ`, `ε` and `S`, checked on the generators.
-* `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_mem_range_tensorSquareMap`: `Δ(U_A)` lies in
-  the image of `U_A ⊗[A] U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm`:
+  `Δ(U_A)` lies in the image of `U_A ⊗[A] U_A`.
 
 ## References
 
@@ -160,7 +160,7 @@ theorem isStableUnderHopfOps_integralForm :
 
 /-- **`U_A` is stable under the coproduct**: `Δ` maps `U_A` into the image of
 `U_A ⊗[A] U_A → U_v ⊗[K] U_v`, the `A`-span of the tensors `x ⊗ y` with `x, y ∈ U_A`. -/
-theorem comulAlgHom_mem_range_tensorSquareMap
+theorem comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
     comulAlgHom D (laurentParameter K) hserre x ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
