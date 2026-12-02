@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.ZMod
 
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.RingTheory.RootsOfUnity.Chebotarev
 
 /-!
@@ -103,14 +104,9 @@ theorem add_one_le_ncard_support_add_ncard_support_dft {p : ℕ} [Fact p.Prime] 
     rw [hsum, ← Finset.sum_coe_sort S, ← a.sum_comp]
     refine Finset.sum_congr rfl fun j _ => ?_
     dsimp only [M, aVal]; rw [Matrix.of_apply, mul_comm]
-  have hv0 : ∀ k : Fin n, f (aVal k) = 0 := fun k => (smul_eq_zero.1 <| calc
-    M.det • f (aVal k)
-        = ∑ j : Fin n, (M.adjugate * M) k j • f (aVal j) := by
-          simp [Matrix.adjugate_mul, Matrix.one_apply]
-    _ = ∑ i : Fin n, M.adjugate k i • ∑ j : Fin n, M i j • f (aVal j) := by
-          simp_rw [Matrix.mul_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
-          exact Finset.sum_comm
-    _ = 0 := by simp [hmul]).resolve_left (det_stdAddChar_neg_mul_ne_zero hb ha)
+  have hv0 : ∀ k : Fin n, f (aVal k) = 0 := fun k =>
+    (smul_eq_zero.1 (M.det_smul_eq_zero_of_sum_smul_eq_zero hmul k)).resolve_left
+      (det_stdAddChar_neg_mul_ne_zero hb ha)
   apply hf
   ext x
   by_cases hx : x ∈ S
