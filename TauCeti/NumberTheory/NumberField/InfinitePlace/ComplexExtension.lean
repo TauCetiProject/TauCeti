@@ -87,17 +87,8 @@ representatives extending `σ`, one for each infinite place over the place of `�
 theorem prod_equivPlacesOver_symm_apply [FiniteDimensional K L] (hσ : ¬ IsReal σ) (x : L) :
     ∏ᶠ w : placesOver L (InfinitePlace.mk σ), ((equivPlacesOver hσ).symm w).val x =
       σ (Algebra.norm K x) := by
-  have : CharZero K := σ.charZero
-  have : IsAlgClosed (Codomain σ) := Complex.isAlgClosed
-  let e := (equivAlgHom L σ).symm.trans (equivPlacesOver hσ)
-  let := Fintype.ofEquiv (L →ₐ[K] Codomain σ) e
-  rw [finprod_eq_prod_of_fintype]
-  calc
-    _ = ∏ f : L →ₐ[K] Codomain σ, Codomain.equiv σ (f x) :=
-      (Fintype.prod_equiv e _ _ fun f ↦ by
-        simp only [e, Equiv.trans_apply, Equiv.symm_apply_apply, equivAlgHom_symm_apply]).symm
-    _ = σ (Algebra.norm K x) := by
-      rw [← map_prod, ← Algebra.norm_eq_prod_embeddings K (Codomain σ), Codomain.equiv_algebraMap]
+  rw [← finprod_comp_equiv (equivPlacesOver hσ)]
+  simpa only [Equiv.symm_apply_apply] using Extension.prod_apply x
 
 /-- In a finite extension whose base has only one infinite place, the relative norm at a nonreal
 embedding `σ` is a product over all infinite places of the extension. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.PrimitiveElement
+public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Codomain
 
 /-!
@@ -26,6 +27,8 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
 
 ## Main results
 
+* `NumberField.ComplexEmbedding.Extension.prod_apply`: the product of the values of the
+  embeddings over `σ` is the relative norm evaluated at `σ`.
 * `NumberField.ComplexEmbedding.natCard_extension`: there are `finrank F E` of them.
 * `NumberField.ComplexEmbedding.card_filter_comp_algebraMap_eq`: the same count for an extension
   `E` that is a number field, phrased with the finite set of all complex embeddings of `E`.
@@ -69,6 +72,17 @@ theorem Extension.equivAlgHom_apply (τ : ComplexEmbedding.Extension E σ) (x : 
 theorem Extension.equivAlgHom_symm_apply (φ : E →ₐ[F] Codomain σ) (x : E) :
     ((Extension.equivAlgHom E σ).symm φ).val x = Codomain.equiv σ (φ x) := by
   simp [Extension.equivAlgHom]
+
+/-- The product of the values of all complex embeddings extending `σ` is the relative norm
+evaluated at `σ`. -/
+theorem Extension.prod_apply [FiniteDimensional F E] (x : E) :
+    ∏ᶠ τ : ComplexEmbedding.Extension E σ, τ.val x = σ (Algebra.norm F x) := by
+  have : CharZero F := σ.charZero
+  have : IsAlgClosed (Codomain σ) := Complex.isAlgClosed
+  rw [← finprod_comp_equiv (Extension.equivAlgHom E σ).symm]
+  simp_rw [Extension.equivAlgHom_symm_apply]
+  rw [finprod_eq_prod_of_fintype, ← map_prod, ← Algebra.norm_eq_prod_embeddings,
+    Codomain.equiv_algebraMap]
 
 variable (E σ)
 
