@@ -36,6 +36,9 @@ scalar form Mathlib gives having no other square roots of `1` to offer.
 
 The general positive-size center is identified with the corresponding roots-of-unity group by
 specializing Mathlib's finite-index-type equivalence to `Fin n`.
+In size two, `zero_zero_smul_eq_of_div_mem_center` shows that rescaling a matrix by its
+top-left entry is invariant under central scalars, and `mem_center_of_zero_zero_smul_eq_one`
+detects central matrices when that rescaling gives the identity.
 
 For any finite index type `ι`, the kernel of reduction `SL(ι, ℤ) → SL(ι, ℤ/Nℤ)`, the principal
 congruence subgroup of level `N`, is described entrywise: it consists of the matrices congruent
@@ -473,6 +476,32 @@ theorem toGL_neg {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
   Units.ext <| by simp only [coe_GL_coe_matrix, coe_neg, Units.val_neg]
 
 variable {R : Type*} [CommRing R]
+
+/-- The top-left-entry rescaling is invariant under changing a lift by a central element. -/
+theorem zero_zero_smul_eq_of_div_mem_center {g g' : SL(2, R)}
+    (h : g / g' ∈ Subgroup.center SL(2, R)) :
+    g 0 0 • (g : Matrix (Fin 2) (Fin 2) R) =
+      g' 0 0 • (g' : Matrix (Fin 2) (Fin 2) R) := by
+  obtain ⟨t, ht, htmat⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp h
+  have hgmat : (g : Matrix (Fin 2) (Fin 2) R) = t • (g' : Matrix (Fin 2) (Fin 2) R) := by
+    have h := congrArg (fun b : SL(2, R) => (b : Matrix (Fin 2) (Fin 2) R))
+      (div_mul_cancel g g')
+    rw [coe_mul, ← htmat, Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul] at h
+    exact h.symm
+  have ht2 : t ^ 2 = 1 := by simpa only [Fintype.card_fin, pow_two] using ht
+  ext i j
+  simp only [hgmat, Matrix.smul_apply, smul_eq_mul]
+  linear_combination ((g' 0 0 : R) * (g' i j : R)) * ht2
+
+/-- A special linear matrix whose top-left entry rescales it to the identity is central. -/
+theorem mem_center_of_zero_zero_smul_eq_one {g : SL(2, R)}
+    (h : g 0 0 • (g : Matrix (Fin 2) (Fin 2) R) = 1) : g ∈ Subgroup.center SL(2, R) := by
+  have h00 := congrArg (fun A : Matrix (Fin 2) (Fin 2) R => A 0 0) h
+  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq] at h00
+  refine Matrix.SpecialLinearGroup.mem_center_iff.mpr
+    ⟨g 0 0, by simpa only [Fintype.card_fin, pow_two] using h00, ?_⟩
+  rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, ← h]
+  simp only [smul_smul, h00, one_smul]
 
 /-- **The centre of `SL₂` is `{±I}`** over any commutative ring without zero divisors.
 
