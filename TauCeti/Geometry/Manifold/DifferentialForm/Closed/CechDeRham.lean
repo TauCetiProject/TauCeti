@@ -44,6 +44,11 @@ while the one-forms `Σₖ ρₖ c k i` live on the `U i` and need not extend to
 coefficient sheaf `Z¹` is treated: modulo a nonzero family of subgroups `Λ`, as for the period
 lattices of a Lagrangian torus fibration, a cocycle of `Z¹/Λ` need not come from a two-form.
 
+Some shrinking is needed. Cover the sphere `S²` by the complements `U₁` and `U₂` of the two
+poles. If a global one-form `α` has `dα = η` on the dense set `U₁`, then `dα = η` on all of `S²` by
+continuity, so `η` is exact. On this cover only exact two-forms have primitive cocycles, while
+`H¹(U; Z¹)` contains the nonzero class of the angular form `dθ` on `U₁ ∩ U₂`.
+
 ## Main results
 
 * `TauCeti.exists_primitiveCochain_eq_cochainsMap₁`: a one-cocycle of `Z¹` on an open cover is,
