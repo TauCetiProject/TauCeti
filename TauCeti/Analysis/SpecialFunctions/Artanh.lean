@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
+import Mathlib.Analysis.Convex.Deriv
+
 /-!
 # The algebra and the calculus of the inverse hyperbolic tangent
 
@@ -37,6 +39,7 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.add_div_one_add_mul_mem_Ioo` and `Real.sub_div_one_sub_mul_mem_Ioo` — that Möbius
   addition and Möbius subtraction are closed on `(-1, 1)`, which is what lets the two formulae
   be applied again to their own right-hand sides.
+* `Real.tanh_eq_iff_eq_artanh` — `tanh x = y ↔ x = artanh y` for `y ∈ (-1, 1)`.
 * `Real.artanh_neg_eq_neg_artanh` and `Real.artanh_abs` — `artanh (-x) = -artanh x` and
   `artanh |x| = |artanh x|`, both for *every* real `x`, the values outside `(-1, 1)` being
   handled by Mathlib's `Real.artanh_eq_zero_iff`.
@@ -55,6 +58,10 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.self_le_artanh` and `Real.artanh_le_self_div_one_sub_sq` — the two-sided comparison
   `x ≤ artanh x ≤ x / (1 - x ^ 2)` on `[0, 1)`, obtained by bounding that integrand between
   its values at the two endpoints.
+* `Real.self_lt_artanh` — the strict form `x < artanh x` of the lower bound on `(0, 1)`.
+* `Real.strictConvexOn_artanh` and `Real.strictMonoOn_artanh_div` — `Real.artanh` is strictly
+  convex on `[0, 1)`, so its slope `artanh x / x` from the origin is strictly increasing on
+  `(0, 1)`.
 * `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`.
 * `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` — the same bound written with exponentials,
   `(1 - u) e^u ≤ (1 + u) e^{-u}` for `0 ≤ u`.
@@ -123,6 +130,12 @@ theorem _root_.Real.artanh_abs (x : ℝ) : Real.artanh |x| = |Real.artanh x| := 
   · rw [abs_of_nonneg hx, abs_of_nonneg (Real.artanh_nonneg hx)]
   · rw [abs_of_neg hx, Real.artanh_neg_eq_neg_artanh,
       abs_of_nonpos (Real.artanh_nonpos hx.le)]
+
+/-- **`Real.tanh` and `Real.artanh` are inverse on `(-1, 1)`**, stated as an equivalence of
+equations: `tanh x = y` exactly when `x = artanh y`, for `y ∈ (-1, 1)`. -/
+theorem _root_.Real.tanh_eq_iff_eq_artanh {x y : ℝ} (hy : y ∈ Ioo (-1 : ℝ) 1) :
+    Real.tanh x = y ↔ x = Real.artanh y :=
+  ⟨fun h ↦ by rw [← h, Real.artanh_tanh], fun h ↦ by rw [h, Real.tanh_artanh hy]⟩
 
 /-- The `Real.tanh` of a sum of two inverse hyperbolic tangents is the Möbius sum of their
 arguments. This is `Real.tanh_add` with `Real.tanh_artanh` substituted twice, and is the single
@@ -301,6 +314,32 @@ theorem _root_.Real.self_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 1) : x 
         have ht₂ : t < 1 := lt_of_le_of_lt ht.2 hx₁
         have hpos : (0 : ℝ) < 1 - t ^ 2 := by nlinarith [ht.1]
         exact (one_le_inv₀ hpos).2 (by nlinarith [ht.1])
+
+/-- **The strict lower bound `x < artanh x` on `(0, 1)`**, from the first two terms
+`x + x ^ 3 / 3` of the power series of `Real.artanh` (`Real.sum_range_le_artanh`). -/
+theorem _root_.Real.self_lt_artanh {x : ℝ} (hx : 0 < x) (hx₁ : x < 1) : x < Real.artanh x := by
+  have h := Real.sum_range_le_artanh hx.le hx₁ 2
+  norm_num [Finset.sum_range_succ] at h
+  nlinarith [pow_pos hx 3]
+
+/-- **`Real.artanh` is strictly convex on `[0, 1)`**: its derivative `(1 - x ^ 2)⁻¹` is strictly
+increasing there. -/
+theorem _root_.Real.strictConvexOn_artanh : StrictConvexOn ℝ (Ico 0 1) Real.artanh := by
+  refine StrictMonoOn.strictConvexOn_of_deriv (convex_Ico 0 1)
+    (Real.continuousOn_artanh.mono fun x hx ↦ ⟨by linarith [hx.1], hx.2⟩) ?_
+  rw [interior_Ico]
+  intro x hx y hy hxy
+  rw [Real.deriv_artanh ⟨by linarith [hx.1], hx.2⟩, Real.deriv_artanh ⟨by linarith [hy.1], hy.2⟩]
+  exact (inv_lt_inv₀ (by nlinarith [hx.1, hx.2]) (by nlinarith [hy.1, hy.2])).2
+    (by nlinarith [hx.1])
+
+/-- **The slope `artanh x / x` is strictly increasing on `(0, 1)`**, by the strict convexity of
+`Real.artanh` on `[0, 1)` and `artanh 0 = 0`. -/
+theorem _root_.Real.strictMonoOn_artanh_div :
+    StrictMonoOn (fun x ↦ Real.artanh x / x) (Ioo 0 1) := by
+  intro x hx y hy hxy
+  simpa [Real.artanh_zero] using Real.strictConvexOn_artanh.secant_strict_mono
+    (a := 0) ⟨le_rfl, zero_lt_one⟩ ⟨hx.1.le, hx.2⟩ ⟨hy.1.le, hy.2⟩ hx.1.ne' hy.1.ne' hxy
 
 /-- **The hyperbolic tangent lies below the identity on `[0, ∞)`.** This is
 `Real.self_le_artanh` evaluated at `tanh x`, which lies in `[0, 1)`. -/
