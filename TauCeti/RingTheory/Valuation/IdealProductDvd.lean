@@ -24,7 +24,7 @@ forces divisibility of `φ(p)` by `x` for some `p ∈ Z`.
 
 ## Main results
 
-* `TauCeti.PreValuationRing.exists_mem_forall_pow_dvd`, `exists_mem_forall_dvd`,
+* `TauCeti.PreValuationRing.exists_mem_forall_pow_dvd`, `exists_mem_forall_dvd_of_prod_le`,
   `exists_forall_dvd_of_prod_le`, `exists_mem_multiset_forall_dvd`: ideal-product divisibility in
   a cancellative ring with total divisibility over `Finset`, `Fintype`, and `Multiset`.
 * `TauCeti.PreValuationRing.exists_mem_map_le_span_pow`: ideal-extension formulation for
@@ -81,19 +81,19 @@ theorem exists_mem_forall_pow_dvd (φ : T →+* V) {s : Finset J} {α : Ideal T}
 
 /-- Unit-exponent specialization of `exists_mem_forall_pow_dvd`: if `∏ l ∈ s, q l ≤ α` and
 `x ^ (s.card + 1)` divides `φ(α)`, then `x` divides `φ(q l)` for some `l ∈ s`. -/
-theorem exists_mem_forall_dvd (φ : T →+* V) {s : Finset J} {α : Ideal T} {q : J → Ideal T}
-    (hq : ∏ l ∈ s, q l ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
+theorem exists_mem_forall_dvd_of_prod_le (φ : T →+* V) {s : Finset J} {α : Ideal T}
+    {q : J → Ideal T} (hq : ∏ l ∈ s, q l ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (s.card + 1) ∣ φ r) :
     ∃ l ∈ s, ∀ r ∈ q l, x ∣ φ r := by
   simpa using exists_mem_forall_pow_dvd φ hq hx_nonunit (fun _ ↦ 1) (by simpa using hα)
 
-/-- `Fintype`-indexed version of `exists_mem_forall_dvd`: if `∏ l : J, q l ≤ α` and
+/-- `Fintype`-indexed version of `exists_mem_forall_dvd_of_prod_le`: if `∏ l : J, q l ≤ α` and
 `x ^ (Fintype.card J + 1)` divides `φ(α)`, then `x` divides `φ(q l)` for some `l : J`. -/
 theorem exists_forall_dvd_of_prod_le [Fintype J] (φ : T →+* V) {α : Ideal T} {q : J → Ideal T}
     (hq : ∏ l : J, q l ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Fintype.card J + 1) ∣ φ r) :
     ∃ l : J, ∀ r ∈ q l, x ∣ φ r := by
-  obtain ⟨l, -, hl⟩ := exists_mem_forall_dvd φ hq hx_nonunit (by simpa using hα)
+  obtain ⟨l, -, hl⟩ := exists_mem_forall_dvd_of_prod_le φ hq hx_nonunit (by simpa using hα)
   exact ⟨l, hl⟩
 
 /-- Ideal-extension form of `exists_mem_forall_pow_dvd`: if `∏ l ∈ s, q l ≤ α` and
@@ -107,8 +107,8 @@ theorem exists_mem_map_le_span_pow (φ : T →+* V) {s : Finset J} {α : Ideal T
     Ideal.mem_span_singleton] at hα ⊢
   exact exists_mem_forall_pow_dvd φ hq hx_nonunit e hα
 
-/-- `Multiset`-indexed version of `exists_mem_forall_dvd`: if `Z.prod ≤ α` and `x ^ (Z.card + 1)`
-divides `φ(α)`, then `x` divides `φ(q)` for some `q ∈ Z`. -/
+/-- `Multiset`-indexed version of `exists_mem_forall_dvd_of_prod_le`: if `Z.prod ≤ α` and
+`x ^ (Z.card + 1)` divides `φ(α)`, then `x` divides `φ(q)` for some `q ∈ Z`. -/
 theorem exists_mem_multiset_forall_dvd (φ : T →+* V) {Z : Multiset (Ideal T)} {α : Ideal T}
     (hZ : Z.prod ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Z.card + 1) ∣ φ r) :
