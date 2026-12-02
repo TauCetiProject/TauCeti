@@ -26,7 +26,8 @@ sphere is strictly convex for `ĝ` exactly when `b′(1) > 0`
 concave exactly when `b′(1) < 0`, and totally geodesic when `b′(1) = 0`; this is the
 outer-boundary form of the Herglotz condition.
 
-For `φ(s) = s² - 2s`, `b′(r) = e^{r⁴ - 2r²} (2r² - 1)²`
+Here `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))` (`TauCeti.deriv_mul_exp_comp_sq`). For
+`φ(s) = s² - 2s`, `b′(r) = e^{r⁴ - 2r²} (2r² - 1)²`
 (`TauCeti.deriv_mul_exp_sq_sq_sub_two_mul_sq`), so `b′(1) = e^{-1} > 0` and the unit sphere is
 strictly convex for `n ≥ 1`
 (`TauCeti.isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul_comp_norm_sq`),
@@ -48,20 +49,6 @@ noncomputable section
 namespace TauCeti
 
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- On the unit sphere, `x ↦ e^{2φ(|x|²)}` has derivative `4 φ′(1) e^{2φ(1)}` in the radial
-direction. -/
-private theorem fderiv_exp_two_mul_comp_norm_sq_apply_self {φ : ℝ → ℝ}
-    (hφ : Differentiable ℝ φ) {x : E} (hx : ‖x‖ = 1) :
-    fderiv ℝ (fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) x x =
-      4 * deriv φ 1 * Real.exp (2 * φ 1) := by
-  have h1 : HasFDerivAt (fun y : E ↦ ‖y‖ ^ 2) (2 • innerSL ℝ x) x := by
-    simpa using (hasFDerivAt_id x).norm_sq
-  have h2 := ((hφ (‖x‖ ^ 2)).hasDerivAt.comp_hasFDerivAt x h1).const_mul 2
-  have h3 : HasFDerivAt (fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) _ x := h2.exp
-  rw [h3.fderiv]
-  simp [hx]
-  ring
 
 variable [Fact (finrank ℝ E = n + 1)]
 
@@ -88,22 +75,30 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_s
   have hs : √(Real.exp (2 * φ 1)) = Real.exp (φ 1) := by
     rw [show 2 * φ 1 = φ 1 + φ 1 by ring, Real.exp_add,
       Real.sqrt_mul_self (Real.exp_pos _).le]
-  rw [fderiv_exp_two_mul_comp_norm_sq_apply_self (hφ.differentiable (by simp)) hq, hq, one_pow,
-    hs]
+  rw [(hasFDerivAt_exp_two_mul_comp_norm_sq (hφ.differentiable (by simp) _)).fderiv]
+  simp only [FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, hq,
+    one_pow, hs]
   field_simp
+  ring
+
+omit [Fact (finrank ℝ E = n + 1)] in
+/-- For `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`. -/
+theorem deriv_mul_exp_comp_sq {φ : ℝ → ℝ} {r : ℝ} (hφ : DifferentiableAt ℝ φ (r ^ 2)) :
+    deriv (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) r =
+      Real.exp (φ (r ^ 2)) * (1 + 2 * r ^ 2 * deriv φ (r ^ 2)) := by
+  have h : HasDerivAt (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) _ r :=
+    (hasDerivAt_id' r).mul (HasDerivAt.comp (h := fun s : ℝ ↦ s ^ 2) r hφ.hasDerivAt
+      (hasDerivAt_pow 2 r)).exp
+  rw [h.deriv]
+  simp only [Function.comp_apply]
+  push_cast
   ring
 
 omit [Fact (finrank ℝ E = n + 1)] in
 /-- For `b(r) = r e^{φ(r²)}`, `b′(1) = e^{φ(1)} (1 + 2φ′(1))`. -/
 theorem deriv_mul_exp_comp_sq_one {φ : ℝ → ℝ} (hφ : DifferentiableAt ℝ φ 1) :
     deriv (fun r : ℝ ↦ r * Real.exp (φ (r ^ 2))) 1 = Real.exp (φ 1) * (1 + 2 * deriv φ 1) := by
-  have hφ' : HasDerivAt φ (deriv φ 1) ((1 : ℝ) ^ 2) := by simpa using hφ.hasDerivAt
-  have h : HasDerivAt (fun r : ℝ ↦ r * Real.exp (φ (r ^ 2))) _ 1 :=
-    (hasDerivAt_id' (1 : ℝ)).mul (HasDerivAt.comp (h := fun r : ℝ ↦ r ^ 2) (1 : ℝ) hφ'
-      (hasDerivAt_pow 2 (1 : ℝ))).exp
-  rw [h.deriv]
-  simp only [one_pow, Function.comp_apply]
-  ring
+  simpa using deriv_mul_exp_comp_sq (r := 1) (by simpa using hφ)
 
 /-- **Strict convexity for `e^{2φ(|x|²)} g`.** For `n ≥ 1`, the unit sphere is strictly convex
 at a point `q` for `ĝ = e^{2φ(|x|²)} g` exactly when `b′(1) > 0`, where `b(r) = r e^{φ(r²)}`. -/
@@ -188,15 +183,12 @@ omit [Fact (finrank ℝ E = n + 1)] in
 theorem deriv_mul_exp_sq_sq_sub_two_mul_sq (r : ℝ) :
     deriv (fun r : ℝ ↦ r * Real.exp ((r ^ 2) ^ 2 - 2 * r ^ 2)) r =
       Real.exp (r ^ 4 - 2 * r ^ 2) * (2 * r ^ 2 - 1) ^ 2 := by
-  have h1 : HasDerivAt (fun r : ℝ ↦ (r ^ 2) ^ 2 - 2 * r ^ 2) (4 * r ^ 3 - 4 * r) r := by
-    have := ((hasDerivAt_pow 2 r).pow 2).sub ((hasDerivAt_pow 2 r).const_mul 2)
-    convert this using 1
+  have hφ : HasDerivAt (fun s : ℝ ↦ s ^ 2 - 2 * s) (2 * r ^ 2 - 2) (r ^ 2) := by
+    convert (hasDerivAt_pow 2 (r ^ 2)).sub ((hasDerivAt_id' (r ^ 2)).const_mul 2) using 1
     push_cast
     ring
-  have h : HasDerivAt (fun r : ℝ ↦ r * Real.exp ((r ^ 2) ^ 2 - 2 * r ^ 2)) _ r :=
-    (hasDerivAt_id' r).mul h1.exp
-  rw [h.deriv]
-  rw [show (r ^ 2) ^ 2 = r ^ 4 by ring]
+  rw [deriv_mul_exp_comp_sq (φ := fun s : ℝ ↦ s ^ 2 - 2 * s) hφ.differentiableAt, hφ.deriv,
+    show (r ^ 2) ^ 2 = r ^ 4 by ring]
   ring
 
 /-- **Check: `φ(s) = s² - 2s`.** For `n ≥ 1` and `ĝ = e^{2(|x|⁴ - 2|x|²)} g`, `b′(1) = e^{-1} > 0`,
