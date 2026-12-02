@@ -155,9 +155,8 @@ open Filter MeasureTheory ProbabilityTheory Set
 variable {a b x : ℝ}
 
 /-- The integrand `t ^ (a - 1) * (1 - t) ^ (b - 1)` of Euler's beta integral is interval
-integrable between any two real points, not only points of `[0, 1]`. Both endpoint singularities
-are integrable precisely because the exponents exceed `-1`; outside `[0, 1]` the integrand is
-a real power of a negative number, which is bounded by the power of its absolute value. -/
+integrable between any two real points when `0 < a` and `0 < b`. Outside `[0, 1]`, the factors
+use Mathlib's `Real.rpow` convention for negative bases. -/
 theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v : ℝ} :
     IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume u v := by
   -- only the singularity at `0` needs an argument; the one at `1` is its mirror image
@@ -799,7 +798,7 @@ theorem integral_rpow_div_one_add_sq (hs : 0 < s) (hs2 : s < 2) :
   refine setIntegral_congr_fun measurableSet_Ioi fun y _ ↦ ?_
   rw [show (-2 / 2 : ℝ) = -1 by norm_num, Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- **The rescaled Mellin transform of `1 / (1 + y ^ 2)`.** For `0 < s < 2` and `t ≠ 0`,
+/-- **The rescaled Mellin transform of `1 / (1 + y ^ 2)`.** For `0 < s < 2` and every real `t`,
 `∫ y in Ioi 0, y ^ (s - 1) / (y ^ 2 + t ^ 2) = |t| ^ (s - 2) * π / (2 * sin (π * s / 2))`.
 For `t = 0` both sides vanish: the integrand `y ^ (s - 3)` is not integrable at `0`, and
 `0 ^ (s - 2) = 0` because `s ≠ 2`. -/
