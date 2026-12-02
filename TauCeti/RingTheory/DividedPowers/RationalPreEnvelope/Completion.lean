@@ -99,15 +99,21 @@ noncomputable def ofPreEnvelope (S : Type*) [CommRing S] [Algebra S T] :
     map_mul' := f.map_mul
     map_zero' := f.map_zero
     map_add' := f.map_add
-    commutes' := fun _ => rfl }
+    commutes' := fun s =>
+      (AdicCompletion.algebraMap_apply (S := rationalPDPreEnvelope T J)
+        (Ideal.span {(n : rationalPDPreEnvelope T J)})
+        (algebraMap S (rationalPDPreEnvelope T J) s)).trans
+        (AdicCompletion.algebraMap_apply (S := S)
+          (Ideal.span {(n : rationalPDPreEnvelope T J)}) s).symm }
 
 /-- `ofPreEnvelope` sends `y : rationalPDPreEnvelope T J` to `AdicCompletion.of _ _ y`. -/
 @[simp]
 theorem ofPreEnvelope_apply (S : Type*) [CommRing S] [Algebra S T]
     (y : rationalPDPreEnvelope T J) :
     ofPreEnvelope (J := J) (n := n) S y =
-      AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _ y := by
-  rfl
+      AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _ y :=
+  AdicCompletion.algebraMap_apply (S := rationalPDPreEnvelope T J)
+    (Ideal.span {(n : rationalPDPreEnvelope T J)}) y
 
 /-- `AdicCompletion.of` sends `algebraMap T (rationalPDPreEnvelope T J) t` to
 `algebraMap T (rationalPDEnvelope T J n) t`. -/
@@ -147,12 +153,11 @@ theorem algHom_ext {S B : Type*} [CommRing S] [CommRing B] [Algebra S T] [Algebr
       (n : rationalPDPreEnvelope T J) = (n : rationalPDEnvelope T J n) :=
     map_natCast (ofPreEnvelope (T := T) (J := J) (n := n) S) n
   refine AdicCompletion.algHom_ext_span_singleton (R := rationalPDPreEnvelope T J)
-    (a := (n : rationalPDPreEnvelope T J)) (J := Ideal.span {(n : B)}) ?_ ?_ fun y => ?_
-  · rw [hn, map_natCast]
+    (a := (n : rationalPDPreEnvelope T J)) (J := Ideal.span {(n : B)}) ?_ ?_
+    (AlgHom.congr_fun hpre)
+  all_goals
+    rw [hn, map_natCast]
     exact Ideal.mem_span_singleton_self (n : B)
-  · rw [hn, map_natCast]
-    exact Ideal.mem_span_singleton_self (n : B)
-  · exact AlgHom.congr_fun hpre y
 
 end Basic
 
