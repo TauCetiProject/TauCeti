@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import Mathlib.FieldTheory.Minpoly.Field
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod

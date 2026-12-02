@@ -10,6 +10,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.Multiplicity
 
@@ -23,8 +24,6 @@ if `r ∣ q - 1` for every prime `r ∣ n` (and `4 ∣ q - 1` when `2 ∣ n`), t
 
 ## Main results
 
-* `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
-  if and only if `x ^ (q ^ k - 1) = 1`.
 * `IsPrimitiveRoot.minimalPeriod_pow_prime_pow`: `Function.minimalPeriod (· ^ q) (ξ ^ l ^ a) = n`.
 * `IsPrimitiveRoot.injOn_Iio_pow_pow_prime_pow`: `(ξ ^ l ^ a) ^ q ^ i` are distinct for `i < n`.
 
@@ -37,18 +36,6 @@ Anthropic PBC), `src/Lib/LocalGL/Green/LabelCharacters.lean`
 -/
 
 public section
-
-/-- A unit `x` in a monoid is periodic of period `k` under `y ↦ y ^ q` (`0 < q`) if and only if
-`x ^ (q ^ k - 1) = 1`. -/
-theorem IsUnit.isPeriodicPt_pow_iff {M : Type*} [Monoid M] {x : M} (hx : IsUnit x)
-    {q : ℕ} (hq : 0 < q) (k : ℕ) :
-    Function.IsPeriodicPt (· ^ q) k x ↔ x ^ (q ^ k - 1) = 1 := by
-  simp only [Function.IsPeriodicPt, Function.IsFixedPt, pow_iterate]
-  conv_lhs =>
-    rw [← Nat.sub_add_cancel (Nat.one_le_pow k q hq), pow_succ]
-    rhs
-    rw [← one_mul x]
-  exact hx.mul_left_inj
 
 namespace IsPrimitiveRoot
 
