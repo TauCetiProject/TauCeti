@@ -477,14 +477,14 @@ theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
   rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
 
-/-- `(−n)ₖ = (−1)ᵏ k! C(n, k)` does not vanish for `k ≤ n` in a ring of characteristic zero
-without zero divisors: the terminating Pochhammer factors of a hypergeometric sum in the
-parameter `−n` can be cancelled up to degree `n`. -/
-theorem ascPochhammer_eval_neg_natCast_ne_zero [Ring R] [NoZeroDivisors R] [CharZero R]
-    {n k : ℕ} (hk : k ≤ n) : (ascPochhammer R k).eval (-(n : R)) ≠ 0 := by
-  rw [ascPochhammer_eval_neg_natCast]
-  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
-    (Nat.cast_ne_zero.2 k.factorial_ne_zero)) (Nat.cast_ne_zero.2 (Nat.choose_pos hk).ne')
+/-- `(−n)ₖ = (−1)ᵏ k! C(n, k)` does not vanish for `k ≤ n` in a ring of characteristic zero:
+the terminating Pochhammer factors of a hypergeometric sum in the parameter `−n` can be
+cancelled up to degree `n`. -/
+theorem ascPochhammer_eval_neg_natCast_ne_zero [Ring R] [CharZero R] {n k : ℕ} (hk : k ≤ n) :
+    (ascPochhammer R k).eval (-(n : R)) ≠ 0 := by
+  rw [ascPochhammer_eval_neg_natCast, mul_assoc, ← Nat.cast_mul, Ne,
+    (isUnit_neg_one.pow k).mul_right_eq_zero, Nat.cast_eq_zero]
+  exact mul_ne_zero k.factorial_ne_zero (Nat.choose_pos hk).ne'
 
 /-- `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`. -/
 theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
