@@ -39,6 +39,12 @@ theorem hermitianSphereMass_def (a : ℝ) (j : ℕ) :
     hermitianSphereMass a j = (2 * π) ^ (j + 1) / (a ^ ((j : ℝ) + 1 / 2) * j.factorial) :=
   (rfl)
 
+/-- The sphere factor is positive at a positive absolute value of the different generator. -/
+theorem hermitianSphereMass_pos {a : ℝ} (ha : 0 < a) (j : ℕ) :
+    0 < hermitianSphereMass a j := by
+  rw [hermitianSphereMass_def]
+  positivity
+
 /-- The archimedean factor of a frame extending rank `k` to rank `r`. For level `N`, the
 normalization `q` is `N ^ k`. -/
 noncomputable def hermitianFrameMass (a q : ℝ) (k r : ℕ) : ℝ :=
@@ -47,6 +53,29 @@ noncomputable def hermitianFrameMass (a q : ℝ) (k r : ℕ) : ℝ :=
 /-- The frame factor in terms of the sphere factors for ranks `k + 1` through `r`. -/
 theorem hermitianFrameMass_def (a q : ℝ) (k r : ℕ) :
     hermitianFrameMass a q k r = q * ∏ j ∈ Ico k r, hermitianSphereMass a j := (rfl)
+
+/-- With no ranks to add, the frame factor is just the level normalization. -/
+@[simp] theorem hermitianFrameMass_self (a q : ℝ) (k : ℕ) :
+    hermitianFrameMass a q k k = q := by
+  simp [hermitianFrameMass_def]
+
+/-- Extending a frame by one rank adds the sphere factor at rank `r + 1`. -/
+theorem hermitianFrameMass_succ (a q : ℝ) {k r : ℕ} (h : k ≤ r) :
+    hermitianFrameMass a q k (r + 1) = hermitianFrameMass a q k r * hermitianSphereMass a r := by
+  simp only [hermitianFrameMass_def, prod_Ico_succ_top h, mul_assoc]
+
+/-- The frame factor is nonnegative when its level normalization is nonnegative. -/
+theorem hermitianFrameMass_nonneg (a : ℝ) {q : ℝ} (hq : 0 ≤ q) (k r : ℕ) :
+    0 ≤ hermitianFrameMass a q k r := by
+  rw [hermitianFrameMass_def]
+  refine mul_nonneg hq (prod_nonneg fun j _ ↦ ?_)
+  rw [hermitianSphereMass_def]
+  by_cases ha : 0 ≤ a
+  · positivity
+  · -- On negative inputs, the real half-integer power vanishes.
+    rw [rpow_def_of_neg (lt_of_not_ge ha), add_mul, div_mul_eq_mul_div, one_mul,
+      cos_add_pi_div_two, sin_nat_mul_pi]
+    simp
 
 /-- When the placewise factors have geometric mean `D`, the product of the sphere masses
 is the reciprocal of the archimedean multiplier in the consecutive genus mass formula. -/
