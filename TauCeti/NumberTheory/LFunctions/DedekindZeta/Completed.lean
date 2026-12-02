@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.CompletedPartialZeta
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
@@ -85,8 +87,10 @@ pole of `Λ_K` there), and has a simple pole at `s = 1` whose residue is Mathlib
   a simple pole.
 * `TauCeti.LFunctions.meromorphicOrderAt_dedekindZetaC_ne_top`: `ζ_K` has finite order
   everywhere.
-* `TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC`: its residue at `s = 1` is
-  `NumberField.dedekindZeta_residue K = 2 ^ r₁ (2π) ^ r₂ h R / (w √|d_K|)`.
+* `TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC`: `(s - 1) ζ_K(s)` tends to
+  `NumberField.dedekindZeta_residue K = 2 ^ r₁ (2π) ^ r₂ h R / (w √|d_K|)` as `s → 1`.
+* `TauCeti.LFunctions.residue_dedekindZetaC_one`: the complex residue at `1` is the same constant,
+  by `TauCeti.Contour.residue_eq_of_tendsto_sub_mul`.
 
 ## References
 
@@ -622,6 +626,13 @@ theorem tendsto_sub_one_mul_dedekindZetaC :
     with s hs0 hs1
   rw [dedekindZetaC_eq_mul_completedDedekindZeta K hs0 hs1, ← invDedekindZetaCompletionFactor]
   ring
+
+/-- The complex residue of `dedekindZetaC K` at `1` is the real class number
+formula constant `NumberField.dedekindZeta_residue K`, viewed in `ℂ`. -/
+@[simp] theorem residue_dedekindZetaC_one :
+    Contour.residue (dedekindZetaC K) 1 = (dedekindZeta_residue K : ℂ) := by
+  have hζ : MeromorphicAt (dedekindZetaC K) 1 := meromorphic_dedekindZetaC K 1
+  exact Contour.residue_eq_of_tendsto_sub_mul hζ (tendsto_sub_one_mul_dedekindZetaC K)
 
 /-- `ζ_K` has a simple pole at `s = 1`. -/
 theorem meromorphicOrderAt_dedekindZetaC_one :
