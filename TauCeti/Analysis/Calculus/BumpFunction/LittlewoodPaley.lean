@@ -583,6 +583,22 @@ theorem inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le {j : ℕ}
     φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h₂'),
     φ.zero_of_le_dist (by rwa [dist_zero_right]), sub_zero]
 
+/-- Where `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, the piece `ψ_{j+1}` equals one and every other piece
+of the inhomogeneous partition vanishes. -/
+theorem inhomogeneousLittlewoodPaley_eq_ite_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
+    (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) (k : ℕ) :
+    φ.inhomogeneousLittlewoodPaley k ξ = if k = j + 1 then 1 else 0 := by
+  split_ifs with hk
+  · subst hk
+    exact φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le h₁ h₂
+  · rcases le_or_gt k j with hkj | hkj
+    · have hr : 0 < φ.rOut := φ.rOut_pos
+      exact φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (le_trans (by gcongr; norm_num) h₁)
+    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+      have hr : 0 < φ.rIn := φ.rIn_pos
+      exact φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le
+        (h₂.trans (by gcongr <;> first | omega | norm_num))
+
 /-- On a nontrivial space no piece `ψⱼ` of the inhomogeneous partition is identically zero:
 `ψ₀ = φ` is positive at the origin, and `ψⱼ`, `j ≥ 1`, is a dyadic cutoff. -/
 theorem exists_inhomogeneousLittlewoodPaley_pos [Nontrivial E] (j : ℕ) :

@@ -40,6 +40,8 @@ In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ 
 
 ## Main declarations
 
+* `SchwartzMap.toLp_zero`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
+  commutes with scalar multiplication, for every exponent `p`.
 * `SchwartzMap.toLp_top_eq_toLpTop`: `g.toLp ∞ μ` agrees with
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
 * `SchwartzMap.exists_strongDual_apply_toLp_eq_and_norm_le`: a linear functional on the Schwartz
@@ -66,6 +68,23 @@ open MeasureTheory Filter
 open scoped ENNReal SchwartzMap Topology
 
 namespace SchwartzMap
+
+section Linear
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither E F]
+  {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
+
+/-- The `Lᵖ` class of the zero Schwartz function is zero, for every exponent `p`. -/
+@[simp] theorem toLp_zero : (0 : 𝓢(E, F)).toLp p μ = 0 :=
+  MemLp.toLp_zero _
+
+/-- `SchwartzMap.toLp` commutes with scalar multiplication, for every exponent `p`. -/
+@[simp] theorem toLp_smul [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] (c : 𝕜)
+    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ :=
+  MemLp.toLp_const_smul c _
+
+end Linear
 
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither E F]
