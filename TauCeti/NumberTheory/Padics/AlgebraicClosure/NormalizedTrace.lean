@@ -167,3 +167,14 @@ theorem norm_normalizedTrace_le {z : PadicAlgCl p}
         exact ⟨Finset.mem_range.mp hj, fun h0 ↦ hj0 (by simp [h0])⟩
 
 end PadicAlgCl
+
+namespace TauCeti
+
+/-- Tate's normalized-trace bound, stated intrinsically on the algebraic cyclotomic tower. -/
+theorem norm_normalizedTrace_cyclotomicTower_le (p : ℕ) [Fact p.Prime]
+    (x : cyclotomicTower p ℚ_[p] (PadicAlgCl p)) :
+    ‖Algebra.normalizedTrace ℚ_[p] (cyclotomicTower p ℚ_[p] (PadicAlgCl p)) x‖ ≤ p * ‖x‖ := by
+  simpa [← Algebra.normalizedTrace_intermediateField ℚ_[p] (PadicAlgCl p) x] using
+    PadicAlgCl.norm_normalizedTrace_le x.property
+
+end TauCeti
