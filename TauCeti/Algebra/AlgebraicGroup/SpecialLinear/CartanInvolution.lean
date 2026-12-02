@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Subg
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
 # The Cartan involution of the special linear group

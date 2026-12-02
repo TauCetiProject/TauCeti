@@ -13,10 +13,6 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 Conjugating a two-by-two matrix by `diag(-1, 1)` negates both off-diagonal entries and
 preserves its determinant. The canonical `conjJ` operation is available over every commutative
 ring, for modular-form conjugation and reflection of binary quadratic forms.
-
-Conjugating by the modular inversion `S = (0, -1; 1, 0)` instead is inverse transpose on
-`SL₂`: `S⁻¹ γ S = (γ⁻¹)ᵀ` (`Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`). This exhibits
-inverse transpose, the Cartan involution of `SL₂(ℝ)`, as an inner automorphism.
 -/
 
 public section
@@ -86,17 +82,5 @@ def conjJMulAut : MulAut (SL(2, R)) where
 @[simp] theorem conjJ_S : conjJ _root_.ModularGroup.S = -_root_.ModularGroup.S := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [_root_.ModularGroup.coe_S]
-
-/-- **Conjugation by the modular inversion is inverse transpose.** Every `γ ∈ SL₂(R)` satisfies
-`S⁻¹ γ S = (γ⁻¹)ᵀ`, where `S = (0, -1; 1, 0)` is `ModularGroup.S` and
-`S⁻¹ = (0, 1; -1, 0)`. -/
-theorem coe_S_inv_mul_mul_S (γ : SL(2, R)) :
-    ((((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹ * γ *
-        ((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R)) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
-      ((γ⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)ᵀ := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [SL2_inv_expl, _root_.ModularGroup.coe_S, Matrix.mul_apply, Matrix.vecMul, dotProduct,
-      Fin.sum_univ_two]
 
 end Matrix.SpecialLinearGroup
