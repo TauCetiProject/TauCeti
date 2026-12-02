@@ -46,6 +46,10 @@ maximum circle `C₁ = {θ = 0}` has Morse index `1` and the minimum circle `C�
 index `0` (`TauCeti.KleinBottle.manifoldMorseIndex_height_mk_one`,
 `TauCeti.KleinBottle.manifoldMorseIndex_height_mk_neg_one`): these are the ranks of their
 negative normal bundles.
+In the angular coordinates `[t, θ] = [t, e^{iθ}]` (`TauCeti.KleinBottle.mkAngle`), the height
+is `cos θ` (`TauCeti.KleinBottle.height_mkAngle`), the angle `0` is `C₁`
+(`TauCeti.KleinBottle.mkAngle_zero`) and the angles `±π` are `C₀`
+(`TauCeti.KleinBottle.mkAngle_pi`, `TauCeti.KleinBottle.mkAngle_neg_pi`).
 
 This is the standard example of a Morse–Bott function with a nonorientable negative normal bundle.
 Since `C₁` has codimension `1` and Morse index `1`, its negative normal space is its whole normal
@@ -87,6 +91,8 @@ index the relative homology vanishes
 ## Main results
 
 * `TauCeti.KleinBottle.contMDiff_height`: the height function is smooth.
+* `TauCeti.KleinBottle.height_mkAngle`, `TauCeti.KleinBottle.mkAngle_zero`,
+  `TauCeti.KleinBottle.mkAngle_pi`: the height and the critical circles in angular coordinates.
 * `TauCeti.KleinBottle.mk_mem_criticalPoints_height_iff`,
   `TauCeti.KleinBottle.criticalPoints_height`: its critical set is the union of the two critical
   circles.
@@ -136,6 +142,11 @@ def height : KleinBottle → ℝ :=
 theorem height_mk (t : ℝ) (z : sphere (0 : ℂ) 1) : height (mk t z) = (z : ℂ).re := by
   rw [height, mk, SmoothMappingTorus.lift_mk, sphereHeight_one_apply]
 
+/-- The height of `[t, e^{iθ}]` is `cos θ`. -/
+@[simp]
+theorem height_mkAngle (t θ : ℝ) : height (mkAngle t θ) = Real.cos θ := by
+  rw [mkAngle_def, height_mk, Circle.coe_homeomorphSphere_exp_re]
+
 /-- On the cylinder, the height function is the height of the circle, a function of the second
 factor. -/
 theorem height_comp_uncurry_mk :
@@ -182,6 +193,26 @@ theorem criticalCircle_coe {z : sphere (0 : ℂ) 1} (hz : z = 1 ∨ z = -1) (t :
     criticalCircle z hz t = mk t z := by
   rw [criticalCircle, SmoothEmbedding.ofIsSmoothEmbedding_apply,
     SmoothMappingTorus.closedOrbit_coe]
+
+section Angle
+
+open Real
+
+/-- The angle `0` is the maximum circle `C₁`. -/
+theorem mkAngle_zero (t : ℝ) : mkAngle t 0 = criticalCircle 1 (.inl rfl) t := by
+  rw [criticalCircle_coe, mkAngle_def, Circle.exp_zero, Circle.homeomorphSphere_one]
+
+/-- The angle `π` is the minimum circle `C₀`. -/
+theorem mkAngle_pi (t : ℝ) : mkAngle t π = criticalCircle (-1) (.inr rfl) t := by
+  rw [criticalCircle_coe, mkAngle_def]
+  congr 1
+  exact Subtype.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I, Metric.unitSphere.coe_one])
+
+/-- The angle `-π` is the minimum circle `C₀` too. -/
+theorem mkAngle_neg_pi (t : ℝ) : mkAngle t (-π) = criticalCircle (-1) (.inr rfl) t := by
+  rw [← mkAngle_pi, ← mkAngle_add_two_pi t (-π), show -π + 2 * π = π by ring]
+
+end Angle
 
 /-- The point `[t, y]` lies on the critical circle through `z` exactly when `y = z`. -/
 theorem mk_mem_range_criticalCircle_iff {z : sphere (0 : ℂ) 1} (hz : z = 1 ∨ z = -1) {t : ℝ}
