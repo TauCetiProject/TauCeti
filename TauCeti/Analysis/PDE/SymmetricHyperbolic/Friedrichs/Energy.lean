@@ -35,7 +35,10 @@ bound `friedrichsOp_apply_dotProduct_self_le`. Summing over the lattice and shif
   `a i j = Aⁱ(gridPoint h j)`, from `|⟪(Aⁱ(x) − Aⁱ(y)) ξ, ξ⟫| ≤ L ‖x − y‖ |ξ|²`;
 * `gridNorm_friedrichsIter_le`, **stability**: if these hypotheses hold at every step,
   `‖u^m‖_h ≤ e^{(nL/2 + M) m k} (‖u⁰‖_h + k Σ_{l < m} ‖g l‖_h)` for the iterates, by
-  Mathlib's `discrete_gronwall`.
+  Mathlib's `discrete_gronwall`; on a time interval `m k ≤ T` with `‖g l‖_h ≤ G` this is
+  `‖u^m‖_h ≤ e^{(nL/2 + M) T} (‖u⁰‖_h + T G)` (`gridNorm_friedrichsIter_le_of_le`), and for grid
+  restrictions of data vanishing outside a fixed box and `0 < h ≤ 1` the bound is independent of
+  the mesh (`gridNorm_friedrichsIter_le_of_comp_gridPoint`).
 
 See Lax, *Hyperbolic Partial Differential Equations* (2006), Theorem 8.1, p. 85, and (8.11),
 p. 85; John, *Partial Differential Equations* (1982), Ch. 5 §3 (b); compare Friedrichs,
@@ -294,5 +297,62 @@ theorem gridNorm_friedrichsIter_le {h k L M : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (
   rw [mul_comm]
   congr 2
   ring
+
+/-- **Stability on a time interval.** Under the hypotheses of `gridNorm_friedrichsIter_le`, if
+`‖u⁰‖_h ≤ U`, `‖g l‖_h ≤ G` for `l < m` with `G ≥ 0`, and `m k ≤ T`, then
+`‖u^m‖_h ≤ e^{(nL/2 + M) T} (U + T G)`. -/
+theorem gridNorm_friedrichsIter_le_of_le {h k L M U G T : ℝ} (hh : 0 < h) (hk : 0 ≤ k)
+    (hn : n ≠ 0) {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+    (hsymm : ∀ m i j, (a m i j).IsSymm)
+    (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * (k / h) * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
+    (hL0 : 0 ≤ L) (hL : ∀ m (i : Fin n) (j : Fin n → ℤ) (ξ : Fin N → ℝ),
+      ξ ⬝ᵥ ((a m i (j + Pi.single i 1) - a m i (j - Pi.single i 1)) *ᵥ ξ) ≤
+        2 * h * L * (ξ ⬝ᵥ ξ))
+    {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} (hM : 0 ≤ M)
+    (hb : ∀ m j (ξ : Fin N → ℝ), (b m j *ᵥ ξ) ⬝ᵥ (b m j *ᵥ ξ) ≤ M ^ 2 * (ξ ⬝ᵥ ξ))
+    {g : ℕ → State n N} {u₀ : State n N} {m : ℕ} (hu₀ : gridNorm h u₀ ≤ U) (hG : 0 ≤ G)
+    (hg : ∀ l < m, gridNorm h (g l) ≤ G) (hT : m * k ≤ T) :
+    gridNorm h (friedrichsIter h k a b g u₀ m) ≤ Real.exp ((n * L / 2 + M) * T) * (U + T * G) := by
+  have hc : 0 ≤ n * L / 2 + M := by positivity
+  have hsum : k * ∑ l ∈ Finset.range m, gridNorm h (g l) ≤ T * G :=
+    calc k * ∑ l ∈ Finset.range m, gridNorm h (g l) ≤ k * (m * G) := by
+          gcongr
+          simpa using Finset.sum_le_card_nsmul _ _ _ fun l hl ↦ hg l (Finset.mem_range.1 hl)
+      _ = (m * k) * G := by ring
+      _ ≤ T * G := by gcongr
+  refine (gridNorm_friedrichsIter_le hh hk hn hsymm hcfl hL0 hL hM hb g u₀ m).trans
+    (mul_le_mul (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hT hc)) (by linarith)
+      (add_nonneg (gridNorm_nonneg h u₀)
+        (mul_nonneg hk (Finset.sum_nonneg fun l _ ↦ gridNorm_nonneg h (g l))))
+      (Real.exp_pos _).le)
+
+/-- **Stability, uniformly in the mesh.** Let `0 < h ≤ 1`, let the initial value `u⁰` and the
+sources `g l` be the grid restrictions of `f₀` and of `F l`, all vanishing outside the box
+`‖x‖_∞ ≤ R` with `|f₀|² ≤ M₀` and `|F l|² ≤ M_F`, and assume the hypotheses of
+`gridNorm_friedrichsIter_le`. Then for `m k ≤ T`,
+`‖u^m‖_h ≤ e^{(nL/2 + M) T} (√((2R + 2)ⁿ M₀) + T √((2R + 2)ⁿ M_F))`, a bound independent
+of `h`. -/
+theorem gridNorm_friedrichsIter_le_of_comp_gridPoint {h k L M R M₀ M_F T : ℝ} (hh : 0 < h)
+    (hh1 : h ≤ 1) (hk : 0 ≤ k) (hn : n ≠ 0)
+    {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+    (hsymm : ∀ m i j, (a m i j).IsSymm)
+    (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * (k / h) * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
+    (hL0 : 0 ≤ L) (hL : ∀ m (i : Fin n) (j : Fin n → ℤ) (ξ : Fin N → ℝ),
+      ξ ⬝ᵥ ((a m i (j + Pi.single i 1) - a m i (j - Pi.single i 1)) *ᵥ ξ) ≤
+        2 * h * L * (ξ ⬝ᵥ ξ))
+    {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} (hM : 0 ≤ M)
+    (hb : ∀ m j (ξ : Fin N → ℝ), (b m j *ᵥ ξ) ⬝ᵥ (b m j *ᵥ ξ) ≤ M ^ 2 * (ξ ⬝ᵥ ξ)) (hR : 0 ≤ R)
+    {f₀ : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hf₀ : ∀ x, f₀ x ≠ 0 → ∀ i, |x i| ≤ R)
+    (hM₀ : ∀ x, f₀ x ⬝ᵥ f₀ x ≤ M₀) {F : ℕ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    (hF : ∀ l x, F l x ≠ 0 → ∀ i, |x i| ≤ R) (hM_F : ∀ l x, F l x ⬝ᵥ F l x ≤ M_F) {m : ℕ}
+    (hT : m * k ≤ T) :
+    gridNorm h (friedrichsIter h k a b
+        (fun l ↦ Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh (hF l)))
+        (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf₀)) m) ≤
+      Real.exp ((n * L / 2 + M) * T) *
+        (√((2 * R + 2) ^ n * M₀) + T * √((2 * R + 2) ^ n * M_F)) :=
+  gridNorm_friedrichsIter_le_of_le hh hk hn hsymm hcfl hL0 hL hM hb
+    (gridNorm_ofSupportFinite_comp_gridPoint_le_sqrt hh hh1 hR hf₀ hM₀) (Real.sqrt_nonneg _)
+    (fun l _ ↦ gridNorm_ofSupportFinite_comp_gridPoint_le_sqrt hh hh1 hR (hF l) (hM_F l)) hT
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid
