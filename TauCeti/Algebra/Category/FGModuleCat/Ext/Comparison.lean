@@ -44,6 +44,14 @@ namespace FGModuleCat
 
 universe u v w
 
+/-- The inclusion of finitely generated modules into all modules is additive, over any ring. The
+full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the instance
+of `(ModuleCat.isFG A).ι` transfers by `inferInstanceAs`; Mathlib states it only over a
+commutative ring. -/
+instance forget₂_additive (A : Type v) [Ring A] :
+    (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)).Additive :=
+  inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Additive)
+
 variable (R : Type u) {A : Type v} [CommRing R] [Ring A] [Algebra R A] [Small.{w} A]
 
 section Noetherian
@@ -51,12 +59,6 @@ section Noetherian
 variable [IsNoetherianRing A]
 
 local instance : HasExt.{w} (FGModuleCat.{w} A) := hasExt_of_enoughProjectives _
-
--- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the
--- instances of `(ModuleCat.isFG A).ι` transfer by `inferInstanceAs`. The adapters stay local to
--- avoid overlapping Mathlib's `forget₂` instances for commutative rings.
-local instance : (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)).Additive :=
-  inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Additive)
 
 /-- **`Ext` of finitely generated modules.** Over a left Noetherian ring, the inclusion of
 finitely generated modules into all modules induces an `R`-linear equivalence
@@ -66,7 +68,7 @@ universe of the modules. -/
 noncomputable def extLinearEquiv (M N : FGModuleCat.{w} A) (n : ℕ) :
     Ext.{w} M N n ≃ₗ[R] Ext.{w} M.obj N.obj n :=
   let F := forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)
-  -- As for additivity above: `forget₂` is the full-subcategory inclusion.
+  -- As for `FGModuleCat.forget₂_additive`: `forget₂` is the full-subcategory inclusion.
   letI : F.Linear R := inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Linear R)
   letI : F.PreservesProjectiveObjects :=
     ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩

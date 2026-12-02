@@ -70,6 +70,21 @@ variable {R : Type u} [CommRing R] [IsArtinianRing R] {E : Type v} [AddCommGroup
 -- `Ext` in `ModuleCat.{v} Aᵐᵒᵖ` needs `Aᵐᵒᵖ` to be `v`-small.
 local instance : Small.{v} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
 
+/-- The composite of the four identifications, landing in `Ext` between the underlying modules of
+the dual objects `D Y` and `D X` of `mod Aᵐᵒᵖ`. -/
+private noncomputable def matlisDualExtAddEquivAux (hf : IsInjectiveEnvelope f)
+    (X Y : FGModuleCat.{v} A) (n : ℕ) :
+    Ext X.obj Y.obj n ≃+ Ext (hf.fgModuleCatMatlisDuality.functor.obj (op Y)).obj
+      (hf.fgModuleCatMatlisDuality.functor.obj (op X)).obj n :=
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  have : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
+  letI : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
+  letI : HasExt.{v} (FGModuleCat.{v} A)ᵒᵖ := hasExt_of_enoughInjectives _
+  letI : HasExt.{v} (FGModuleCat.{v} Aᵐᵒᵖ) := hasExt_of_enoughProjectives _
+  (FGModuleCat.extLinearEquiv R X Y n).symm.toAddEquiv.trans <|
+    (Ext.opAddEquiv X Y n).trans <| (hf.fgModuleCatMatlisDuality.extAddEquiv (op Y) (op X) n).trans
+      (FGModuleCat.extLinearEquiv R _ _ n).toAddEquiv
+
 /-- **Matlis duality on `Ext`.** For an Artin `R`-algebra `A` and an injective hull `E` of
 `R ⧸ J(R)`, the dual `D = Hom_R(-, E)` induces an isomorphism
 `Extⁿ_A(X, Y) ≅ Extⁿ_{Aᵐᵒᵖ}(D Y, D X)` for finitely generated `A`-modules `X` and `Y`.
@@ -82,17 +97,9 @@ noncomputable def IsInjectiveEnvelope.matlisDualExtAddEquiv (hf : IsInjectiveEnv
     (X Y : FGModuleCat.{v} A) (n : ℕ) :
     Ext X.obj Y.obj n ≃+
       Ext (ModuleCat.matlisDualObj R E Y.obj) (ModuleCat.matlisDualObj R E X.obj) n :=
-  have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  have : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
-  letI : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
-  letI : HasExt.{v} (FGModuleCat.{v} A)ᵒᵖ := hasExt_of_enoughInjectives _
-  letI : HasExt.{v} (FGModuleCat.{v} Aᵐᵒᵖ) := hasExt_of_enoughProjectives _
-  let Φ := hf.fgModuleCatMatlisDuality (A := A)
-  -- The last step lands in `Ext` between the modules `(Φ.functor.obj (op Y)).obj`, which is
-  -- `D Y.obj` by the `rfl` lemma `IsInjectiveEnvelope.fgModuleCatMatlisDuality_functor_obj_obj`.
-  (FGModuleCat.extLinearEquiv R X Y n).toAddEquiv.symm.trans <|
-    (Ext.opAddEquiv X Y n).trans <| (Φ.extAddEquiv (op Y) (op X) n).trans
-      (FGModuleCat.extLinearEquiv R (Φ.functor.obj (op Y)) (Φ.functor.obj (op X)) n).toAddEquiv
+  -- The underlying module of `D Y` in `mod Aᵐᵒᵖ` is `D Y.obj` by the `rfl` lemma
+  -- `IsInjectiveEnvelope.fgModuleCatMatlisDuality_functor_obj_obj`.
+  matlisDualExtAddEquivAux hf X Y n
 
 /-- **Matlis duality preserves the vanishing of `Ext`**: for finitely generated modules `X` and
 `Y` over an Artin `R`-algebra `A`, `Extⁿ_{Aᵐᵒᵖ}(D Y, D X) = 0` exactly when `Extⁿ_A(X, Y) = 0`.
@@ -117,11 +124,6 @@ variable [IsNoetherianRing A] [IsNoetherianRing Aᵐᵒᵖ]
 local instance : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
 local instance : HasExt.{v} (FGModuleCat.{v} A)ᵒᵖ := hasExt_of_enoughInjectives _
 local instance : HasExt.{v} (FGModuleCat.{v} Aᵐᵒᵖ) := hasExt_of_enoughProjectives _
--- `forget₂` is the full-subcategory inclusion, whose additivity is an instance.
-local instance : (forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)).Additive :=
-  inferInstanceAs ((ModuleCat.isFG.{v} A).ι.Additive)
-local instance : (forget₂ (FGModuleCat.{v} Aᵐᵒᵖ) (ModuleCat.{v} Aᵐᵒᵖ)).Additive :=
-  inferInstanceAs ((ModuleCat.isFG.{v} Aᵐᵒᵖ).ι.Additive)
 
 /-- On the image of a class `α ∈ Extⁿ_{mod A}(X, Y)`, the isomorphism
 `TauCeti.IsInjectiveEnvelope.matlisDualExtAddEquiv` reverses the arrows of `α`, applies the
@@ -132,12 +134,14 @@ theorem IsInjectiveEnvelope.matlisDualExtAddEquiv_mapExactFunctor (hf : IsInject
     hf.matlisDualExtAddEquiv X Y n (α.mapExactFunctor (forget₂ _ (ModuleCat.{v} A))) =
       ((Ext.opAddEquiv X Y n α).mapExactFunctor hf.fgModuleCatMatlisDuality.functor).mapExactFunctor
         (forget₂ _ (ModuleCat.{v} Aᵐᵒᵖ)) := by
-  rw [← FGModuleCat.extLinearEquiv_apply R α, ← Equivalence.extAddEquiv_apply,
-    ← FGModuleCat.extLinearEquiv_apply R]
-  simp only [IsInjectiveEnvelope.matlisDualExtAddEquiv, AddEquiv.trans_apply]
-  exact congrArg (fun β ↦ ((hf.fgModuleCatMatlisDuality.extAddEquiv (op Y) (op X) n).trans
-    (FGModuleCat.extLinearEquiv R _ _ n).toAddEquiv) (Ext.opAddEquiv X Y n β))
-    ((FGModuleCat.extLinearEquiv R X Y n).toAddEquiv.symm_apply_apply α)
+  -- The first step of the composite cancels the inclusion of `α` into `Mod A`.
+  have h : (FGModuleCat.extLinearEquiv R X Y n).symm.toAddEquiv
+      (α.mapExactFunctor (forget₂ _ (ModuleCat.{v} A))) = α :=
+    (LinearEquiv.symm_apply_eq _).2 (FGModuleCat.extLinearEquiv_apply R α).symm
+  change matlisDualExtAddEquivAux hf X Y n _ = _
+  simp only [matlisDualExtAddEquivAux, AddEquiv.trans_apply]
+  rw [h, Equivalence.extAddEquiv_apply]
+  exact FGModuleCat.extLinearEquiv_apply R _
 
 end Apply
 
