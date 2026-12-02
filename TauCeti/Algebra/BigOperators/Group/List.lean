@@ -43,7 +43,8 @@ Additively, the differences of consecutive entries sum to `b - a`
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
 entries are multiplied together first (`Fin.contractNth`), by associativity. Multiplying its last
-entry on the right by `e` multiplies the ordered product on the right by `e`.
+entry on the right by `e` multiplies the ordered product on the right by `e`. A tuple whose middle
+entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`.
 
 ## Main results
 
@@ -70,6 +71,7 @@ entry on the right by `e` multiplies the ordered product on the right by `e`.
   not change its ordered product.
 * `List.prod_ofFn_update_last_mul`: multiplying the last entry of a tuple on the right by `e`
   multiplies its ordered product on the right by `e`.
+* `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -261,6 +263,17 @@ theorem prod_ofFn_update_last_mul {n : ℕ} (b : Fin (n + 1) → M) (e : M) :
     (ofFn (Function.update b (Fin.last n) (b (Fin.last n) * e))).prod = (ofFn b).prod * e := by
   rw [ofFn_succ', ofFn_succ' b, prod_concat, prod_concat, Function.update_self, ← mul_assoc]
   simp only [ne_eq, Fin.castSucc_ne_last, not_false_eq_true, Function.update_of_ne]
+
+/-- The ordered product of a tuple `(g₀, c, …, c, gₙ₊₁)`, with `n` middle entries equal to `c`,
+is `g₀ cⁿ gₙ₊₁`. -/
+@[to_additive /-- The sum of a tuple `(g₀, c, …, c, gₙ₊₁)`, with `n` middle entries equal to `c`,
+is `g₀ + n • c + gₙ₊₁`. -/]
+theorem prod_ofFn_eq_mul_pow_mul {n : ℕ} {g : Fin (n + 2) → M} {c : M}
+    (hmid : ∀ l : Fin n, g l.succ.castSucc = c) :
+    (ofFn g).prod = g 0 * c ^ n * g (Fin.last (n + 1)) := by
+  rw [ofFn_succ, ofFn_succ', prod_cons, prod_concat]
+  simp only [Fin.succ_castSucc, hmid, ofFn_const, prod_replicate, Fin.succ_last]
+  rw [mul_assoc]
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as
