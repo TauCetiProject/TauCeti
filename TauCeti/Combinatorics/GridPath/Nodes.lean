@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Combinatorics.GridPath.Basic
+import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Max
 
 /-!
@@ -28,7 +29,9 @@ computed by grid paths.
 ## Main declarations
 
 * `TauCeti.GridPath.nodes`: the nodes visited by a path.
-* `TauCeti.GridPath.nonempty_of_le`: there is a path between any two nodes in the path order.
+* `TauCeti.GridPath.card_nodes`: a path visits one more node than it has steps.
+* `TauCeti.GridPath.nonempty_iff`: there is a path between two nodes exactly when they are in the
+  path order.
 * `TauCeti.GridPath.isChain_nodes`: the nodes of a path form a chain for the path order.
 * `TauCeti.GridPath.exists_subset_nodes`: every finite chain for the path order between the two
   end nodes lies on some path.
@@ -114,6 +117,23 @@ theorem nonempty_of_le (ha : a₀ ≤ a) (hb : b ≤ b₀) : Nonempty (GridPath 
     | self => exact ⟨nil⟩
     | of_succ b _ ih => exact ⟨ih.some.down⟩
   | succ a _ ih => exact ⟨ih.some.right⟩
+
+/-- There is a path from `(a₀, b₀)` to `(a, b)` exactly when `a₀ ≤ a` and `b ≤ b₀`. -/
+theorem nonempty_iff : Nonempty (GridPath a₀ b₀ a b) ↔ a₀ ≤ a ∧ b ≤ b₀ :=
+  ⟨fun ⟨p⟩ ↦ p.le_and_le, fun h ↦ nonempty_of_le h.1 h.2⟩
+
+/-- A path visits one more node than it has steps: every step reaches a new node. -/
+theorem card_nodes (p : GridPath a₀ b₀ a b) : p.nodes.card + a₀ + b = a + b₀ + 1 := by
+  induction p with
+  | nil => simp; omega
+  | down p ih | right p ih =>
+    simp only [nodes_down, nodes_right]
+    rw [Finset.card_insert_of_notMem]
+    · omega
+    · intro h
+      have := bounds_of_mem_nodes h
+      dsimp at this
+      omega
 
 /-- The nodes of a path form a chain for the path order, in which `n` precedes `n'` when
 `n.1 ≤ n'.1` and `n'.2 ≤ n.2`. -/
