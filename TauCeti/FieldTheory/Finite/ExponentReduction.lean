@@ -15,6 +15,8 @@ monomials `∏ i, x i ^ g i` can be reduced to exponents strictly below `q` with
 evaluations on `κ → F` or increasing degrees.
 
 * `TauCeti.reducedExponent`: the reduced exponent `if k = 0 then 0 else (k - 1) % (q - 1) + 1`.
+* `TauCeti.reducedExponentVec`, `TauCeti.reducedExponentVec_apply`: coordinatewise exponent
+  reduction into `κ → Fin q` for `2 ≤ q`.
 * `TauCeti.reducedExponent_def`, `TauCeti.reducedExponent_lt`, `TauCeti.reducedExponent_le`,
   `TauCeti.reducedExponent_zero`, `TauCeti.reducedExponent_eq_zero_iff`,
   `TauCeti.reducedExponent_zero_left`, `TauCeti.reducedExponent_eq_self_of_lt`,
@@ -120,43 +122,42 @@ theorem pow_reducedExponent {F : Type*} [Field F] (t : F) (k : ℕ) :
   cases finite_or_infinite F with
   | inl _ =>
     cases nonempty_fintype F
-    unfold reducedExponent
-    split_ifs with hk
-    · simp [hk]
-    · by_cases ht : t = 0
-      · simp [ht, hk]
-      · have hpow : t ^ (Nat.card F - 1) = 1 := by
-          rw [Nat.card_eq_fintype_card]
-          exact FiniteField.pow_card_sub_one_eq_one t ht
-        rw [pow_succ, ← pow_eq_pow_mod (k - 1) hpow, ← pow_succ,
-          Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
+    rcases eq_or_ne t 0 with rfl | ht
+    · by_cases hk : k = 0 <;> simp [hk]
+    · exact pow_eq_pow_of_modEq (reducedExponent_modEq _ k)
+        (by rw [Nat.card_eq_fintype_card]; exact FiniteField.pow_card_sub_one_eq_one t ht)
   | inr _ =>
     rw [Nat.card_eq_zero_of_infinite, reducedExponent_zero_left]
+
+/-- Coordinatewise finite-field exponent reduction sending `g : κ → ℕ` into `κ → Fin q`, given
+`hq : 2 ≤ q`. -/
+def reducedExponentVec {κ : Type*} {q : ℕ} (hq : 2 ≤ q) (g : κ → ℕ) : κ → Fin q :=
+  fun i => ⟨reducedExponent q (g i), reducedExponent_lt hq (g i)⟩
+
+/-- Evaluation of `reducedExponentVec` at a coordinate `i`. -/
+@[simp]
+theorem reducedExponentVec_apply {κ : Type*} {q : ℕ} (hq : 2 ≤ q) (g : κ → ℕ) (i : κ) :
+    reducedExponentVec hq g i = ⟨reducedExponent q (g i), reducedExponent_lt hq (g i)⟩ := by
+  rfl
 
 /-- Regroups a weighted sum of monomials `∏ i, x i ^ g e i` along the finite-field exponent
 reduction `i ↦ reducedExponent (Nat.card F) (g e i)` into `M`. -/
 theorem sum_prod_pow_fiberwise {F ι κ : Type*} [Field F] [Fintype κ]
     (hq : 2 ≤ Nat.card F) (S : Finset ι) (M : Finset (κ → Fin (Nat.card F)))
-    (g : ι → κ → ℕ)
-    (hg : ∀ e ∈ S,
-      (fun i => ⟨reducedExponent (Nat.card F) (g e i), reducedExponent_lt hq (g e i)⟩) ∈ M)
+    (g : ι → κ → ℕ) (hg : ∀ e ∈ S, reducedExponentVec hq (g e) ∈ M)
     (x : κ → F) (w : ι → F) :
     ∑ e ∈ S, (∏ i, x i ^ g e i) * w e =
       ∑ m ∈ M, (∏ i, x i ^ (m i : ℕ)) *
-        ∑ e ∈ S with
-          (fun i => ⟨reducedExponent (Nat.card F) (g e i), reducedExponent_lt hq (g e i)⟩) = m,
-          w e := by
+        ∑ e ∈ S with reducedExponentVec hq (g e) = m, w e := by
   classical
-  let redVec (h : κ → ℕ) : κ → Fin (Nat.card F) :=
-    fun i => ⟨reducedExponent (Nat.card F) (h i), reducedExponent_lt hq (h i)⟩
-  rw [← sum_fiberwise_of_maps_to (s := S) (g := fun e => redVec (g e)) (t := M) hg]
+  rw [← sum_fiberwise_of_maps_to (s := S) (g := fun e => reducedExponentVec hq (g e)) (t := M) hg]
   refine sum_congr rfl fun m _ => ?_
   rw [mul_sum]
   refine sum_congr rfl fun e he => ?_
-  have hm : redVec (g e) = m := (mem_filter.mp he).2
+  have hm : reducedExponentVec hq (g e) = m := (mem_filter.mp he).2
   congr 1
   refine prod_congr rfl fun i _ => ?_
   rw [← pow_reducedExponent (x i) (g e i)]
-  simp [← hm, redVec]
+  simp [← hm]
 
 end TauCeti

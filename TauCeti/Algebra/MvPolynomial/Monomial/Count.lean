@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Algebra.BigOperators.Finset.Fiber
 import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
@@ -86,6 +87,14 @@ theorem monomialCount_zero_left {n : ℕ} (hn : 1 ≤ n) (d : ℝ) : monomialCou
   rw [monomialCount_def, card_eq_zero]
   exact eq_empty_of_isEmpty _
 
+/-- Closed form for `monomialCount 0 n d`: `1` when `n = 0` and `0 ≤ d`, and `0` otherwise. -/
+@[simp]
+theorem monomialCount_zero_left_eq_ite (n : ℕ) (d : ℝ) :
+    monomialCount 0 n d = if n = 0 ∧ 0 ≤ d then 1 else 0 := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · by_cases hd : 0 ≤ d <;> simp [monomialCount_def, hd]
+  · simp [monomialCount_zero_left (Nat.one_le_iff_ne_zero.mpr hn0), hn0]
+
 /-- For `1 ≤ q` and `0 ≤ d < 1`, the only allowed monomial is the constant `1`, so
 `monomialCount q n d = 1`. -/
 @[simp]
@@ -120,10 +129,11 @@ private lemma sum_fin_val_le {q n : ℕ} (e : Fin n → Fin q) :
 theorem monomialCount_eq_pow {q n : ℕ} {d : ℝ} (hd : ((q : ℝ) - 1) * n ≤ d) :
     monomialCount q n d = q ^ n := by
   rcases eq_or_ne q 0 with rfl | hq0
-  · rcases eq_or_ne n 0 with rfl | hn0
+  · rw [monomialCount_zero_left_eq_ite]
+    rcases eq_or_ne n 0 with rfl | hn0
     · have h0 : (0 : ℝ) ≤ d := by simpa using hd
-      simp [monomialCount_def, h0]
-    · rw [monomialCount_zero_left (Nat.pos_of_ne_zero hn0), zero_pow hn0]
+      simp [h0]
+    · simp [hn0]
   · rw [monomialCount_def]
     have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
     have huniv : univ.filter (fun e : Fin n → Fin q => ((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ d) =
@@ -143,8 +153,8 @@ theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
   · rcases eq_or_ne n 0 with rfl | hn0
     · by_cases hd : 0 ≤ d
       · simp [hd]
-      · simp [le_of_not_ge hd]
-    · simp [hn0, Nat.one_le_iff_ne_zero.mpr hn0]
+      · simp [hd, le_of_not_ge hd]
+    · simp [hn0]
   have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
   let f : (Fin n → Fin q) → (Fin n → Fin q) := fun e i => (e i).rev
   have hf : Function.Injective f := Fin.rev_injective.comp_left
@@ -181,30 +191,22 @@ theorem monomialCount_eq_sum_piAntidiag (q n : ℕ) (d : ℝ) :
       fun j _ => mem_univ j⟩
   have hdeg (e : Fin n → Fin q) :
       ∑ i : Fin n, (e i : ℕ) = ∑ j : Fin q, (j : ℕ) * c e j := by
-    rw [← sum_fiberwise_of_maps_to (g := e) (t := univ) fun _ _ => mem_univ _]
-    refine sum_congr rfl fun j _ => ?_
-    have hcongr : ∑ i ∈ univ with e i = j, (e i : ℕ) = ∑ _i ∈ univ with e _i = j, (j : ℕ) :=
-      sum_congr rfl fun i hi => congrArg Fin.val (mem_filter.mp hi).2
-    rw [hcongr, sum_const, smul_eq_mul, mul_comm]
+    simpa only [c, smul_eq_mul, mul_comm] using
+      (TauCeti.sum_card_filter_nsmul_eq_sum_comp (s := univ) (t := univ) (g := e)
+        (fun _ _ => mem_univ _) Fin.val).symm
   rw [monomialCount_def]
-  have hmaps : ∀ e ∈ univ.filter (fun e : Fin n → Fin q => ((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ d),
-      c e ∈ (piAntidiag (univ : Finset (Fin q)) n).filter
-        (fun k => ((∑ j : Fin q, (j : ℕ) * k j : ℕ) : ℝ) ≤ d) := fun e he =>
-    mem_filter.mpr ⟨hc_mem e, by rw [← hdeg e]; exact (mem_filter.mp he).2⟩
-  rw [card_eq_sum_card_fiberwise hmaps]
+  simp_rw [hdeg]
+  rw [Finset.card_filter_apply_eq_sum_card_filter (f := c)
+    (t := (piAntidiag (univ : Finset (Fin q)) n).filter
+      (fun k => ((∑ j : Fin q, (j : ℕ) * k j : ℕ) : ℝ) ≤ d))
+    (fun k _ => ((∑ j : Fin q, (j : ℕ) * k j : ℕ) : ℝ) ≤ d)
+    fun e _ he => mem_filter.mpr ⟨hc_mem e, he⟩]
   refine sum_congr rfl fun k hk => ?_
   have hk' := mem_filter.mp hk
   have hk_card : k ∈ piAntidiag (univ : Finset (Fin q)) (Fintype.card (Fin n)) := by
     simpa [Fintype.card_fin] using hk'.1
   rw [← TauCeti.card_filter_count_eq_multinomial hk_card]
-  congr 1
-  ext e
-  simp only [mem_filter, mem_univ, true_and]
-  refine ⟨fun ⟨_, h⟩ => h, fun h => ⟨?_, h⟩⟩
-  rw [hdeg e]
-  dsimp only [c]
-  simp only [congr_fun h]
-  exact hk'.2
+  simp only [c, hk'.2, and_true]
 
 /-- Over `Fin 3`, `monomialCount 3 n d` equals the sum of trinomial coefficients
 `n! / (a! b! c!)` with `a + b + c = n` and `b + 2c ≤ d`. -/
@@ -238,13 +240,10 @@ theorem monomialCount_mul_rpow_le (q n : ℕ) (D : ℝ) {x : ℝ} (hx : 0 ≤ x)
     (monomialCount q n D : ℝ) * x ^ D ≤ (∑ j : Fin q, x ^ (j : ℕ)) ^ n := by
   by_cases hx0 : x = 0
   · subst hx0
-    rcases lt_trichotomy D 0 with hD | rfl | hD
-    · rw [monomialCount_eq_zero_of_neg hD, Nat.cast_zero, zero_mul]
-      exact pow_nonneg (sum_nonneg fun _ _ => pow_nonneg le_rfl _) _
+    rcases eq_or_ne D 0 with rfl | hD
     · rcases eq_or_ne q 0 with rfl | hq0
-      · rcases eq_or_ne n 0 with rfl | hn0
-        · simp
-        · simp [hn0]
+      · rw [monomialCount_eq_pow (by simp)]
+        simp
       · have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
         have hsum : (∑ j : Fin q, (0 : ℝ) ^ (j : ℕ)) = 1 := by
           rw [sum_eq_single ⟨0, hq⟩]
@@ -252,7 +251,7 @@ theorem monomialCount_mul_rpow_le (q n : ℕ) (D : ℝ) {x : ℝ} (hx : 0 ≤ x)
           · intro b _ hb; simp [Fin.ext_iff.not.mp hb]
           · intro h; exact absurd (mem_univ _) h
         simp [hq, hsum]
-    · rw [Real.zero_rpow hD.ne', mul_zero]
+    · rw [Real.zero_rpow hD, mul_zero]
       exact pow_nonneg (sum_nonneg fun _ _ => pow_nonneg le_rfl _) _
   · have hxpos : 0 < x := lt_of_le_of_ne hx (Ne.symm hx0)
     have hterm (e : Fin n → Fin q) (he : ((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ D) :

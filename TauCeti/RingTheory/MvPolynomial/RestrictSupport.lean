@@ -189,11 +189,10 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
 supported on exponents `s` with `∀ i, s i ≤ q` and `s.sum (fun _ e ↦ e) ≤ d`. -/
 theorem restrictDegree_inf_restrictTotalDegree (σ R : Type*) [CommSemiring R] (q d : ℕ) :
     restrictDegree σ R q ⊓ restrictTotalDegree σ R d =
-      restrictSupport R {s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e ↦ e) ≤ d} := by
-  simp only [restrictDegree, restrictTotalDegree, restrictSupport, AddMonoidAlgebra.supported,
-    ← Submodule.comap_inf, ← Finsupp.supported_inter]
-  -- `Submodule.comap` and `Finsupp.supported` on `SetLike` share the exact carrier `{s | ...}`.
-  rfl
+      restrictSupport R {s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e ↦ e) ≤ d} :=
+  Submodule.ext fun p ↦ by
+    simp only [Submodule.mem_inf, restrictDegree, restrictTotalDegree, mem_restrictSupport_iff,
+      Set.ofPred_and, Set.subset_inter_iff]
 
 /-! ### Examples -/
 

@@ -203,35 +203,14 @@ theorem exists_eval_eq_zero_and_finrank_sub_le_card_filter {K κ : Type*} [Field
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, ker_evalₗ_restrictDegree_eq_bot,
       Submodule.comap_bot]
     exact LinearMap.ker_eq_bot.mpr (Submodule.inclusion_injective hW)
-  have : Module.Finite K W := Module.Finite.of_injective evalW hevalW_inj
-  let ψ : W →ₗ[K] (↥Sᶜ → K) :=
-    (LinearMap.funLeft K K (Subtype.val : ↥Sᶜ → κ → K)).comp evalW
-  have hker_dim : Module.finrank K W - Sᶜ.card ≤ Module.finrank K (LinearMap.ker ψ) := by
-    have hsum_dim := ψ.finrank_range_add_finrank_ker
-    have hrng : Module.finrank K (LinearMap.range ψ) ≤ Sᶜ.card :=
-      (Submodule.finrank_le _).trans_eq
-        (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe])
-    omega
-  obtain ⟨f, hfU, hfsupp⟩ :=
-    Submodule.exists_finrank_le_card_filter_ne_zero ((LinearMap.ker ψ).map evalW)
-  obtain ⟨P, hPker, rfl⟩ := Submodule.mem_map.mp hfU
+  obtain ⟨f, hf, hvan, hcard⟩ :=
+    Submodule.exists_eq_zero_of_notMem_and_finrank_sub_le_card_filter (LinearMap.range evalW) S
+  obtain ⟨P, rfl⟩ := LinearMap.mem_range.mp hf
   have hevalW_P (x : κ → K) : evalW P x = eval x P.val := by
     simp only [evalW, LinearMap.comp_apply, Submodule.inclusion_apply, Submodule.subtype_apply,
       evalₗ_apply]
-  have hvan_out : ∀ x ∉ S, eval x P.val = 0 := fun x hx => by
-    have h0 := congr_fun (LinearMap.mem_ker.mp hPker) ⟨x, Finset.mem_compl.mpr hx⟩
-    rw [LinearMap.comp_apply, LinearMap.funLeft_apply, hevalW_P] at h0
-    exact h0
-  have hcard_eq : (Finset.univ.filter fun x : κ → K => evalW P x ≠ 0).card ≤
-      (S.filter fun x => eval x P.val ≠ 0).card := by
-    refine Finset.card_le_card fun x hx => Finset.mem_filter.mpr ?_
-    have hxne : eval x P.val ≠ 0 := by
-      rw [← hevalW_P x]
-      exact (Finset.mem_filter.mp hx).2
-    exact ⟨by_contra fun h => hxne (hvan_out x h), hxne⟩
-  have hU_dim := (Submodule.equivMapOfInjective evalW hevalW_inj (LinearMap.ker ψ)).finrank_eq
-  refine ⟨P.val, P.prop, hvan_out, hker_dim.trans ?_⟩
-  rw [hU_dim]
-  exact hfsupp.trans hcard_eq
+  simp_rw [hevalW_P] at hvan hcard
+  rw [LinearMap.finrank_range_of_inj hevalW_inj] at hcard
+  exact ⟨P.val, P.prop, hvan, hcard⟩
 
 end TauCeti
