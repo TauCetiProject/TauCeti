@@ -75,18 +75,6 @@ variable {α : ℝ≥0} {T : ℝ≥0} {ι : Type*} [Fintype ι]
 
 section Linear
 
-/-- The derivative of the linear exponent `⟪ν, x⟫` is the constant functional `innerSL ℝ ν`. -/
-private theorem fderiv_inner_eq (ν : EuclideanSpace ℝ ι) :
-    fderiv ℝ (fun y ↦ ⟪ν, y⟫_ℝ) = fun _ ↦ innerSL ℝ ν := by
-  rw [← coe_innerSL_apply]
-  exact funext fun _ ↦ (innerSL ℝ ν).fderiv
-
-/-- The linear exponent `⟪ν, x⟫` is `C²`. -/
-private theorem contDiff_inner_two (ν : EuclideanSpace ℝ ι) :
-    ContDiff ℝ 2 (fun y ↦ ⟪ν, y⟫_ℝ) := by
-  rw [← coe_innerSL_apply]
-  exact (innerSL ℝ ν).contDiff
-
 variable [DecidableEq ι]
 
 /-- The partial derivatives `∂ᵢ ⟪ν, x⟫ = νᵢ` of the linear exponent, as constant Hölder
@@ -95,14 +83,14 @@ private theorem fderiv_inner_apply_single_eq_const (ν : EuclideanSpace ℝ ι) 
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (fun y ↦ ⟪ν, y⟫_ℝ) x (EuclideanSpace.single i 1) =
       HolderSpace.const (α := α) (ν i) x := by
-  simp [fderiv_inner_eq, EuclideanSpace.inner_single_right]
+  simp [TauCeti.fderiv_inner_const_left, EuclideanSpace.inner_single_right]
 
 /-- The second partial derivatives of the linear exponent vanish. -/
 private theorem fderiv_fderiv_inner_apply_single_eq_zero (ν : EuclideanSpace ℝ ι) (i j : ι)
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (fderiv ℝ fun y ↦ ⟪ν, y⟫_ℝ) x (EuclideanSpace.single i 1)
       (EuclideanSpace.single j 1) = (0 : ι → ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ) i j x := by
-  simp [fderiv_inner_eq]
+  simp [TauCeti.fderiv_inner_const_left]
 
 /-- **The Cauchy problem with the weight `exp ⟪ν, x⟫`.** Let `v ∈ C_b^{2+α,1+α/2}` and
 `u = exp ⟪ν, x⟫ v`, and let `f ∈ C_b^{α,α/2}` and `g ∈ C_b^{2,α}`. Then `u` is a classical solution
@@ -131,7 +119,7 @@ theorem eq_euclideanInitialDataCLE_symm_iff_exp_inner_mul (hα₀ : 0 < α) (hα
           c (slabMk x t) * u x t) = exp ⟪ν, x⟫_ℝ * f (slabMk x t)) ∧
         ∀ x, u x 0 = exp ⟪ν, x⟫_ℝ * g x :=
   eq_euclideanInitialDataCLE_symm_iff_exp_mul (ℓ := fun y ↦ ⟪ν, y⟫_ℝ) hα₀ hα₁ hT b c ha
-    (contDiff_inner_two ν) (fderiv_inner_apply_single_eq_const ν)
+    (contDiff_const.inner ℝ contDiff_id) (fderiv_inner_apply_single_eq_const ν)
     (fderiv_fderiv_inner_apply_single_eq_zero ν) v hu f g
 
 /-- **Unique solvability of the Cauchy problem with the weight `exp ⟪ν, x⟫`.** For uniformly
@@ -157,7 +145,7 @@ theorem existsUnique_exp_inner_mul (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 
             c (slabMk x t) * u x t) = exp ⟪ν, x⟫_ℝ * f (slabMk x t)) ∧
           ∀ x, u x 0 = exp ⟪ν, x⟫_ℝ * g x :=
   existsUnique_exp_mul (ℓ := fun y ↦ ⟪ν, y⟫_ℝ) hα₀ hα₁ hT b c ha
-    (contDiff_inner_two ν) (fderiv_inner_apply_single_eq_const ν)
+    (contDiff_const.inner ℝ contDiff_id) (fderiv_inner_apply_single_eq_const ν)
     (fderiv_fderiv_inner_apply_single_eq_zero ν) f g
 
 /-- **Unique solvability of the terminal-value problem with the weight `exp ⟪ν, x⟫`.** For
@@ -182,7 +170,7 @@ theorem existsUnique_exp_inner_mul_backward (hα₀ : 0 < α) (hα₁ : α < 1) 
             c (slabMk x t) * u x t) = exp ⟪ν, x⟫_ℝ * f (slabMk x t)) ∧
           ∀ x, u x T = exp ⟪ν, x⟫_ℝ * g x :=
   existsUnique_exp_mul_backward (ℓ := fun y ↦ ⟪ν, y⟫_ℝ) hα₀ hα₁ hT b c ha
-    (contDiff_inner_two ν) (fderiv_inner_apply_single_eq_const ν)
+    (contDiff_const.inner ℝ contDiff_id) (fderiv_inner_apply_single_eq_const ν)
     (fderiv_fderiv_inner_apply_single_eq_zero ν) f g
 
 end Linear
@@ -235,7 +223,7 @@ theorem not_exists_fderiv_norm_sq_eq :
 /-- **The quadratic exponent would give an unbounded potential.** For `ℓ(x) = ‖x‖²`, uniformly
 elliptic `a` and bounded `b`, `c`, the conjugated zeroth-order coefficient
 `c + ∑ᵢⱼ aⁱʲ (∂ᵢ∂ⱼℓ + ∂ᵢℓ ∂ⱼℓ) + ∑ᵢ bⁱ ∂ᵢℓ = c + 2 ∑ᵢ aⁱⁱ + 4 ⟪x, a x⟫ + 2 ⟪b, x⟫` of the operator
-conjugated by `exp ‖x‖²` is unbounded above on every slab: it grows like `4 λ ‖x‖²`. -/
+conjugated by `exp ‖x‖²` is unbounded above on every nonempty slab: it grows like `4 λ ‖x‖²`. -/
 theorem not_bddAbove_range_add_sum_mul_fderiv_norm_sq {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁)
     {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
