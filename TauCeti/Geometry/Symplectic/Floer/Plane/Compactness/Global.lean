@@ -470,8 +470,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   have h0 (y : ℝ × ℝ) := floerEnergyDensity_nonneg hω (hJt y _) (hfl (φ n) y)
-  have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    ((measurableSet_ball (x := z) (ε := ε)).inter MeasurableSet.univ) (subset_univ _)
+  have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le (Ω := ball z ε ∩ univ)
+    isOpen_univ (subset_univ _)
     ((hu (φ n)).of_le (by norm_num)).contMDiffOn (hX 1).continuousOn (hX Complex.I).continuousOn
     (fun y _ ↦ h0 y) (hEb 0).1
     ((setLIntegral_univ _).trans_le (hEb _).2)).1
