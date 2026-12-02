@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Order.SupIndep
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
@@ -19,30 +20,20 @@ endomorphism rings supplied by `TauCeti.isLocalRing_end_of_isIndecomposable`, is
 `TauCeti.exists_equiv_linearEquiv_of_iSupIndep`, in
 `TauCeti/RingTheory/KrullSchmidt/Uniqueness.lean`.
 
-Existence needs strictly less than finite length: the descending chain condition alone suffices. A
-nonzero submodule that is not indecomposable splits as `N ⊕ Q` with both summands nonzero, hence
-both *strictly smaller*, and the recursion terminates because an Artinian module has no infinite
-strictly decreasing chain of submodules. The proof below is exactly that recursion, run by
-well-founded induction on the submodule lattice, so the results are stated for `[IsArtinian A M]`
-and the finite-length form is a corollary.
-
-Running the induction over the submodules of a *fixed* `M` — rather than over modules — is what
-keeps the argument short: the recursive calls land on submodules of `M` again, so the finite sets
-of summands produced by the two halves live in one type and are combined by `Finset.union`, with no
-transport along `Submodule.map` anywhere in the induction. The price is one translation lemma,
-`TauCeti.isIndecomposableModule_coe_iff`, which reads indecomposability of `↥P` off the interval
-below `P` in the ambient lattice; it is proved once, at the start, out of Mathlib's order
-isomorphism `Submodule.mapIic`.
+Every Artinian or Noetherian module admits a finite internal direct sum decomposition into
+indecomposable submodules, provided as `DirectSum.IsInternal` and as a finite set with `iSupIndep`.
 
 ## Main results
 
 * `TauCeti.isIndecomposableModule_coe_iff`: a submodule `P` is indecomposable exactly when it is
   nonzero and admits no splitting `P = N ⊕ Q` into two nonzero submodules of the ambient module.
-* `TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq`: every submodule of an Artinian
+* `Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq`: every submodule of an Artinian
   module is the internal direct sum of a finite set of indecomposable submodules. This is the
   induction, and the statement the recursion is strong enough to carry.
 * `TauCeti.exists_isInternal_isIndecomposableModule`: **existence of an indecomposable
   decomposition** for an Artinian module, packaged as `DirectSum.IsInternal`.
+* `TauCeti.exists_isInternal_isIndecomposableModule_of_isNoetherian`: the same conclusion for a
+  Noetherian module.
 * `TauCeti.exists_indecomposable_decomposition`: the same for a module of finite length, the form
   the Krull-Schmidt statement uses, and
   `TauCeti.exists_isInternal_isIndecomposableModule_of_finiteDimensional` for a module that is
@@ -116,30 +107,40 @@ section Ring
 
 variable {A : Type u} {M : Type v} [Ring A] [AddCommGroup M] [Module A M]
 
-/-- Every submodule of an Artinian module is the internal direct sum of a finite set of
-indecomposable submodules, recorded as a `Finset` of submodules that is `Finset.SupIndep` with
-supremum the given submodule.
-
-For the module itself, see `TauCeti.exists_isInternal_isIndecomposableModule`. -/
-theorem exists_finset_isIndecomposableModule_supIndep_sup_eq [IsArtinian A M]
-    (P : Submodule A M) :
+/-- A submodule accessible under passage to proper direct summands splits into a
+finite independent set of indecomposable submodules. -/
+theorem _root_.Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq_of_acc
+    (P : Submodule A M)
+    (hP : Acc (fun N P : Submodule A M ↦ N < P ∧ ∃ Q, Disjoint N Q ∧ N ⊔ Q = P) P) :
     ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
       s.SupIndep id ∧ s.sup id = P := by
   classical
-  induction P using WellFoundedLT.induction with
-  | ind P ih =>
+  induction hP with
+  | intro P _ ih =>
   rcases eq_or_ne P ⊥ with rfl | hP
   · exact ⟨∅, by simp, Finset.supIndep_empty _, by simp⟩
   by_cases hind : IsIndecomposableModule A P
   · exact ⟨{P}, by simpa using hind, Finset.supIndep_singleton _ _, by simp⟩
   obtain ⟨N, Q, hNP, hQP, hd, hs⟩ := exists_lt_lt_of_not_isIndecomposableModule hP hind
-  obtain ⟨sN, hsN, hsNi, hsNs⟩ := ih N hNP
-  obtain ⟨sQ, hsQ, hsQi, hsQs⟩ := ih Q hQP
+  obtain ⟨sN, hsN, hsNi, hsNs⟩ := ih N ⟨hNP, Q, hd, hs⟩
+  obtain ⟨sQ, hsQ, hsQi, hsQs⟩ := ih Q ⟨hQP, N, hd.symm, (sup_comm Q N).trans hs⟩
   refine ⟨sN ∪ sQ, fun X hX ↦ ?_, hsNi.union hsQi ?_, ?_⟩
   · rcases Finset.mem_union.mp hX with h | h
     exacts [hsN X h, hsQ X h]
   · rwa [hsNs, hsQs]
   · rw [Finset.sup_union, hsNs, hsQs, hs]
+
+/-- Every submodule of an Artinian module is the internal direct sum of a finite set of
+indecomposable submodules, recorded as a `Finset` of submodules that is `Finset.SupIndep` with
+supremum the given submodule.
+
+For the module itself, see `TauCeti.exists_isInternal_isIndecomposableModule`. -/
+theorem _root_.Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq [IsArtinian A M]
+    (P : Submodule A M) :
+    ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
+      s.SupIndep id ∧ s.sup id = P := by
+  apply P.exists_finset_isIndecomposableModule_supIndep_sup_eq_of_acc
+  exact (wellFounded_lt.mono fun _ _ h ↦ h.1).apply P
 
 /-- **Existence of an indecomposable decomposition.** An Artinian module is the internal direct sum
 of a finite set of indecomposable submodules. -/
@@ -147,10 +148,35 @@ theorem exists_isInternal_isIndecomposableModule [IsArtinian A M] :
     ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
       DirectSum.IsInternal fun N : s ↦ (N : Submodule A M) := by
   obtain ⟨s, hs, hsi, hss⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (⊤ : Submodule A M)
   refine ⟨s, hs, (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
     ⟨hsi.independent, ?_⟩⟩
   simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hss
+
+/-- A Noetherian module is the internal direct sum of a finite set of indecomposable
+submodules. -/
+theorem exists_isInternal_isIndecomposableModule_of_isNoetherian [IsNoetherian A M] :
+    ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
+      DirectSum.IsInternal fun N : s ↦ (N : Submodule A M) := by
+  have hacc (C : Submodule A M) : ∀ P : Submodule A M, Disjoint P C →
+      Acc (fun N P : Submodule A M ↦ N < P ∧ ∃ Q, Disjoint N Q ∧ N ⊔ Q = P) P := by
+    induction C using WellFoundedGT.induction with
+    | ind C ih =>
+      intro P hPC
+      refine Acc.intro P ?_
+      rintro N ⟨hNP, Q, hd, rfl⟩
+      have hQ : Q ≠ ⊥ := fun h ↦ hNP.ne (by rw [h, sup_bot_eq])
+      have hCQ : C < C ⊔ Q :=
+        left_lt_sup.mpr fun h ↦ hQ ((hPC.mono_left le_sup_right).eq_bot_of_le h)
+      have hd' : Disjoint N (C ⊔ Q) :=
+        sup_comm Q C ▸ hd.disjoint_sup_right_of_disjoint_sup_left hPC
+      exact ih (C ⊔ Q) hCQ N hd'
+  obtain ⟨s, hs, hsi, hss⟩ :=
+    (⊤ : Submodule A M).exists_finset_isIndecomposableModule_supIndep_sup_eq_of_acc
+      (hacc ⊥ ⊤ disjoint_bot_right)
+  have htop : ⨆ N : s, (N : Submodule A M) = ⊤ := by
+    simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hss
+  exact ⟨s, hs, DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hsi.independent htop⟩
 
 /-- A nonzero Artinian module has an indecomposable direct summand: some indecomposable submodule
 `N` admits a complement. -/
@@ -158,7 +184,7 @@ theorem exists_isCompl_isIndecomposableModule [IsArtinian A M] [Nontrivial M] :
     ∃ N Q : Submodule A M, IsCompl N Q ∧ IsIndecomposableModule A N := by
   classical
   obtain ⟨s, hs, hsi, hss⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (⊤ : Submodule A M)
   obtain ⟨N, hN⟩ : s.Nonempty := by
     rw [← Finset.ne_empty_iff_nonempty]
     rintro rfl

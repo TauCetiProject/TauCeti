@@ -174,7 +174,7 @@ theorem decompositionMultiplicity_eq_indecomposableMultiplicity {s : Finset (Sub
 
 /-- An independent, spanning finite set of indecomposable submodules computes the multiplicity.
 This is `TauCeti.decompositionMultiplicity_eq_indecomposableMultiplicity` in the packaging that
-`TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq` produces. -/
+`Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq` produces. -/
 theorem decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep
     {s : Finset (Submodule A M)} (hs : ∀ P ∈ s, IsIndecomposableModule A P)
     (hsi : s.SupIndep id) (hsup : s.sup id = ⊤) :
@@ -191,7 +191,7 @@ theorem indecomposableMultiplicity_eq_of_linearEquiv (f : M ≃ₗ[A] M') :
   let _ : IsNoetherian A M' := isNoetherian_of_linearEquiv f
   let _ : IsArtinian A M' := isArtinian_of_linearEquiv f
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
   rw [← decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep hs hsi hsup,
     ← decompositionMultiplicity_image (N := N) f.injective s,
     decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep ?_
@@ -328,9 +328,9 @@ theorem indecomposableMultiplicity_prod [IsNoetherian A M'] [IsArtinian A M'] :
       indecomposableMultiplicity A M N + indecomposableMultiplicity A M' N := by
   classical
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
   obtain ⟨t, ht, hti, htup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M')
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M')
   set s' := s.image (Submodule.map (LinearMap.inl A M M')) with hs'
   set t' := t.image (Submodule.map (LinearMap.inr A M M')) with ht'
   have hsup' : s'.sup id = LinearMap.range (LinearMap.inl A M M') :=
