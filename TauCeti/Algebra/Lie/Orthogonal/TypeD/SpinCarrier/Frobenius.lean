@@ -26,7 +26,7 @@ pinned root-subgroup equation
 F (x_i(u)) = x_i(u ^ (p ^ k))
 ```
 
-for every Bourbaki-numbered raising or lowering generator, and it raises every coordinate of the
+for every numbered raising or lowering generator, and it raises every coordinate of the
 split spin weight torus by the same exponent. Its fixed points are exactly the points of the same
 carrier over the Frobenius-fixed subring of `A`.
 

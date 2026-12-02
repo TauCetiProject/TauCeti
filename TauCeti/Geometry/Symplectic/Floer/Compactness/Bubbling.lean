@@ -127,7 +127,8 @@ in `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`.
   The same holds for data `K_p` depending on a parameter `pₙ → p₀`: the energy densities of the
   `uₙ` for `K_{pₙ}` converge to that of `v` for `K_{p₀}`
   (`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric`), since the energy density
-  is also a continuous function of the parameter.
+  is also a continuous function of the parameter. In a closed manifold, for `C¹` data, it holds
+  with `K = M` (`IsNondegenerate.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt`).
 * **Energy accounting** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_mapsTo`).
   Along a further subsequence every bubbling point `z` carries a mass `m z ≥ δ`: for small
@@ -1261,6 +1262,36 @@ theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (hK : IsCompact K
     hu huK hv hvK hconv hdconv
 
 namespace IsNondegenerate
+
+omit [NormedSpace ℝ F] in
+/-- **The energy densities converge where maps into a closed manifold converge in `C¹`.** For a
+nondegenerate two-form `ω` on a compact manifold `M` and perturbation components `K_s`, `K_t`
+which are `C¹` jointly at every point of `U × M`, let `e : M → F` be continuous and
+injective. Let `uₙ` be differentiable and `v` be `C¹` on an open set `S ⊆ U`, such that `uₙ → v`
+on `S` locally uniformly through `e`, and such that for every `α ∈ M` the derivatives of the
+coordinate expressions `extChartAt I α ∘ uₙ` converge to that of `extChartAt I α ∘ v` locally
+uniformly where `v` lies in the chart source. Then the Floer energy densities `ρ(uₙ)` converge to
+`ρ(v)` locally uniformly on `S`. This is `tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`
+for `K = M`, with the Hamiltonian vector fields continuous in every chart. -/
+theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt [CompactSpace M]
+    (hω : ω.IsNondegenerate)
+    (hKs : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (z, x))
+    (hKt : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt) (z, x))
+    (he : Continuous e) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
+    (hS : IsOpen S) (hSU : S ⊆ U) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
+    TendstoLocallyUniformlyOn (fun n ↦ ω.floerEnergyDensity Ks Kt (u n))
+      (ω.floerEnergyDensity Ks Kt v) atTop S :=
+  tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
+    (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0) (fun z hz x ↦
+      (hKs z hz x).of_le (by norm_num)) α).continuousOn)
+    (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0) (fun z hz x ↦
+      (hKt z hz x).of_le (by norm_num)) α).continuousOn)
+    he.continuousOn he_inj.injOn hS hSU hu
+    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
 
 /-- **The energy of the limit and of the bubbling points.** In the situation of
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_mapsTo`,

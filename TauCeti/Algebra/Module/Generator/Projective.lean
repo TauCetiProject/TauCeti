@@ -71,7 +71,7 @@ instance IsGenerator.baseChange (S : Type w) [Semiring S] [Algebra R S] [IsGener
   refine isGenerator_iff_exists_sum_eq_one.mpr
     ⟨n, fun i ↦ (AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ (φ i).baseChange S,
       fun i ↦ 1 ⊗ₜ m i, ?_⟩
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearMap.baseChange_tmul, AlgebraTensorModule.rid_tmul]
   rw [← Finset.sum_smul, h, one_smul]
 

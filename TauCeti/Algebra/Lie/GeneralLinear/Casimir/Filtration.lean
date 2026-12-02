@@ -164,7 +164,7 @@ theorem glBlockFiltration_succ_le_iff {ρ : Matrix n n R →ₗ⁅R⁆ Module.En
   rw [glBlockFiltration_succ, sup_le_iff]
   refine and_congr_right' ?_
   simp only [iSup_le_iff, Submodule.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Submodule.mem_comap]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap]
 
 /-- The `K`-filtration `glBlockFiltration` is monotone in the degree. -/
 theorem glBlockFiltration_mono (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) (x : M) :

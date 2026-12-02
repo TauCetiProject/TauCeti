@@ -70,7 +70,7 @@ theorem RingEquiv.forall_isDomain_and_isIntegrallyClosed {R S : Type*} [CommRing
   let := e.toRingHom.toAlgebra
   have : IsLocalization (⊥ : Submonoid R) R := IsLocalization.self bot_le
   have : IsLocalization (⊥ : Submonoid R) S :=
-    IsLocalization.isLocalization_of_algEquiv ⊥ (AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl)
+    IsLocalization.isLocalization_of_algEquiv ⊥ (AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl)
   exact IsLocalization.forall_isDomain_and_isIntegrallyClosed ⊥ S hR q
 
 namespace TauCeti

@@ -477,24 +477,25 @@ endomorphism algebra: an additive endomorphism of `W` commutes with `σ γ` for 
 it commutes with every element of `Γ'`. -/
 noncomputable def moduleEndRestrictScalarsAlgEquiv :
     Module.End Γ ((ModuleCat.restrictScalars (σ : Γ →+* Γ')).obj (ModuleCat.of Γ' W)) ≃ₐ[R]
-      Module.End Γ' W where
-  -- The restricted module has carrier `W` and action `γ • w = σ γ • w`, by definition.
-  toFun φ :=
-    { toFun w := φ w
-      map_add' := φ.map_add
-      map_smul' γ w := by
-        obtain ⟨γ, rfl⟩ := hσ γ
-        exact φ.map_smul γ w }
-  -- The same definitional carrier and action, read in the other direction.
-  invFun ψ :=
-    { toFun w := ψ w
-      map_add' := ψ.map_add
-      map_smul' γ w := ψ.map_smul (σ γ) w }
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  commutes' r := LinearMap.ext fun w ↦
+      Module.End Γ' W :=
+  AlgEquiv.ofCommutes
+  { -- The restricted module has carrier `W` and action `γ • w = σ γ • w`, by definition.
+    toFun φ :=
+      { toFun w := φ w
+        map_add' := φ.map_add
+        map_smul' γ w := by
+          obtain ⟨γ, rfl⟩ := hσ γ
+          exact φ.map_smul γ w }
+    -- The same definitional carrier and action, read in the other direction.
+    invFun ψ :=
+      { toFun w := ψ w
+        map_add' := ψ.map_add
+        map_smul' γ w := ψ.map_smul (σ γ) w }
+    left_inv _ := rfl
+    right_inv _ := rfl
+    map_mul' _ _ := rfl
+    map_add' _ _ := rfl }
+  fun r ↦ LinearMap.ext fun w ↦
     -- `smul_def` unfolds the action on the restricted module, whose carrier is `W`.
     (ModuleCat.restrictScalars.smul_def (M := ModuleCat.of Γ' W) (σ : Γ →+* Γ')
       (algebraMap R Γ r) w).trans <| by

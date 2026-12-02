@@ -318,7 +318,7 @@ theorem signLocalSystemFiberEquiv_neg_symm {b : B} (o : Orientation ℝ (E b) ι
   refine LinearMap.ext fun r ↦ (signLocalSystemFiberEquiv hι o).injective ?_
   have h := signLocalSystemFiberEquiv_neg hι o ((signLocalSystemFiberEquiv hι (-o)).symm r)
   rw [LinearEquiv.apply_symm_apply] at h
-  rw [LinearMap.neg_apply, map_neg, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [LinearMap.neg_apply, map_neg, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   exact (neg_eq_iff_eq_neg.2 h).symm
 
@@ -654,8 +654,9 @@ omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ F'] in
 with the deck involutions, as maps of the total spaces. -/
 private theorem map_comp_deck :
     ⇑(map (g := ContinuousMap.id B) (φ := φ) hι' hφ) ∘
-        ⇑(deck (F := F') (E := E') (ι := ι) : C(_, _)) =
-      ⇑(deck (F := F) (E := E) (ι := ι) : C(_, _)) ∘ ⇑(map (g := ContinuousMap.id B) hι' hφ) :=
+        ⇑(deck (F := F') (E := E') (ι := ι)).toContinuousMap =
+      ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap ∘ ⇑(map (g := ContinuousMap.id B) hι'
+          hφ) :=
   funext (map_deck hι' hφ)
 
 omit [FiniteDimensional ℝ F] in

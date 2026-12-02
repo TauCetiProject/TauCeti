@@ -252,7 +252,7 @@ theorem exists_mul_eq_one_of_linearIndependent_col [Finite n] [DecidableEq n] {x
   obtain ⟨g, hg⟩ := x.mulVecLin.exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.2 (Matrix.mulVec_injective_iff.2 hx))
   refine ⟨LinearMap.toMatrix' g, ?_⟩
-  rw [← LinearMap.toMatrix'_toLin' x, ← LinearMap.toMatrix'_comp, Matrix.toLin'_apply', hg,
+  rw [← Matrix.toMatrix'_mulVecLin x, ← LinearMap.toMatrix'_comp, hg,
     LinearMap.toMatrix'_id]
 
 /-- Let `A` be a `K`-algebra. If `x` is a matrix over the field `K` with linearly independent

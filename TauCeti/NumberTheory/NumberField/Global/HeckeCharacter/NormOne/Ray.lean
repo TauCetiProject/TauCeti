@@ -24,27 +24,30 @@ This is the fixed-restriction argument of `New.AutChar.finite_setOf_hasWeight` i
 
 public section
 
-open NumberField
+open NumberField NumberField.IsCMField
 
 namespace TauCeti.GlobalNumberFields
+
+variable {E : Type} [Field E] [NumberField E]
+
+local notation "T₁" => normOneIdeles (maximalRealSubfield E) E
 
 /-- There are only finitely many automorphic characters of the CM norm-one torus with
 prescribed values on the norm-one congruence subgroup of a modulus. The prescription
 need not itself be given as a character: if it admits no extension, the set is empty. -/
-theorem finite_cmNormOneCharacters_of_restriction {E : Type} [Field E] [NumberField E]
-    [IsCMField E] (𝔪 : Modulus E)
-    (ρ : (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E) → Circle) :
-    {χ : cmNormOneIdeles E →ₜ* Circle |
-      (∀ x : (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E), χ x = 1) ∧
-      ∀ x : (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E), χ x = ρ x}.Finite := by
-  let P := (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E)
-  let U := (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E)
-  let S := {χ : cmNormOneIdeles E →ₜ* Circle | (∀ x : P, χ x = 1) ∧ ∀ x : U, χ x = ρ x}
+theorem finite_cmNormOneCharacters_of_restriction [IsCMField E] (𝔪 : Modulus E)
+    (ρ : (ideleCongruenceSubgroup 𝔪).subgroupOf T₁ → Circle) :
+    {χ : T₁ →ₜ* Circle |
+      (∀ x : (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf T₁, χ x = 1) ∧
+      ∀ x : (ideleCongruenceSubgroup 𝔪).subgroupOf T₁, χ x = ρ x}.Finite := by
+  let P := (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf T₁
+  let U := (ideleCongruenceSubgroup 𝔪).subgroupOf T₁
+  let S := {χ : T₁ →ₜ* Circle | (∀ x : P, χ x = 1) ∧ ∀ x : U, χ x = ρ x}
   suffices S.Finite from this
   rcases S.eq_empty_or_nonempty with h | ⟨χ₀, h₀⟩
   · rw [h]
     exact Set.finite_empty
-  have : (Subgroup.normalClosure (↑(U ⊔ P) : Set (cmNormOneIdeles E))).FiniteIndex :=
+  have : (Subgroup.normalClosure (↑(U ⊔ P) : Set T₁)).FiniteIndex :=
     Subgroup.finiteIndex_of_le (cmNormOneRaySubgroup_le_iff.mpr
       ⟨le_sup_left.trans Subgroup.le_normalClosure, le_sup_right.trans Subgroup.le_normalClosure⟩)
   have hf := MonoidHom.finite_setOf_domRestrict_eq_of_finite_quotient (N := P)

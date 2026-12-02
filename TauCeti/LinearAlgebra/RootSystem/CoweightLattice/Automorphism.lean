@@ -83,7 +83,7 @@ lemma coweightEquiv_symm_apply_mem_corootSpan (g : P.Aut) {x : N} (hx : x ∈ P.
       ((g.coweightEquiv.symm.toLinearMap.restrictScalars ℤ : N →ₗ[ℤ] N)) :=
     Submodule.span_le.2 <| range_subset_iff.2 fun i ↦ by
       rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, coweightEquiv_symm_coroot]
+        LinearEquiv.coe_toLinearMap, coweightEquiv_symm_coroot]
       exact Submodule.subset_span (mem_range_self _)
   exact h hx
 
