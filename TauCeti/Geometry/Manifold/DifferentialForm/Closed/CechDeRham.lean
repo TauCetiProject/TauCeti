@@ -75,8 +75,8 @@ variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [To
   {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
   [IsManifold J ∞ B]
 
-open closedFormModPresheaf (sectionRep sectionRep_eq_iff exists_eventually_sectionRep_eq
-  contMDiffAt_sectionRep)
+open closedFormModPresheaf (sectionRep mk_sectionRep sectionRep_zero sectionRep_add sectionRep_sub
+  sectionRep_map exists_eventually_sectionRep_eq contMDiffAt_sectionRep)
 
 /-! ### The partition-of-unity primitives -/
 
@@ -122,17 +122,12 @@ private theorem cutoffPrimitive_eq_finsum {i : ι} {y : B} (hfy : f i y = 1) :
 private theorem sectionRep_sub_sectionRep {i j k : ι} {y : B} (hk : y ∈ U k) (hi : y ∈ U i)
     (hj : y ∈ U j) :
     sectionRep (c.val k j) y - sectionRep (c.val k i) y = sectionRep (c.val i j) y := by
-  have hc := congrArg (closedFormModPresheaf.val · ⟨y, show y ∈ U k ⊓ U i ⊓ U j from
-    ⟨⟨hk, hi⟩, hj⟩⟩)
+  have hc := congrArg (sectionRep · y)
     ((Topology.CechOne.mem_cocycles₁_iff _ U).1 c.property k i j)
-  simp only [closedFormModPresheaf_add_apply, closedFormModPresheaf_sub_apply,
-    closedFormModPresheaf_map_apply, closedFormModPresheaf_zero_apply] at hc
-  have hki : y ∈ U k ⊓ U i := ⟨hk, hi⟩
-  have hkj : y ∈ U k ⊓ U j := ⟨hk, hj⟩
-  have hij : y ∈ U i ⊓ U j := ⟨hi, hj⟩
-  rw [eq_comm, sectionRep_eq_iff hij, QuotientAddGroup.mk_sub,
-    ← (sectionRep_eq_iff hkj (τ := c.val k j)).1 rfl,
-    ← (sectionRep_eq_iff hki (τ := c.val k i)).1 rfl, ← sub_eq_zero, ← hc]
+  have hy : y ∈ U k ⊓ U i ⊓ U j := ⟨⟨hk, hi⟩, hj⟩
+  rw [sectionRep_add, sectionRep_sub, sectionRep_zero, sectionRep_map _ _ hy, sectionRep_map _ _ hy,
+    sectionRep_map _ _ hy] at hc
+  rw [eq_comm, ← sub_eq_zero, ← hc]
   abel
 
 variable (hρ : ρ.IsSubordinate fun i ↦ (U i : Set B))
@@ -275,7 +270,7 @@ theorem exists_primitiveCochain_eq_cochainsMap₁ {ι : Type w} {U : ι → Open
     have hyU : (y : B) ∈ U i ⊓ U j := ⟨hVU i hyi, hVU j hyj⟩
     rw [primitiveCochain_apply, Topology.CechOne.cochainsMap₁_apply,
       closedFormModPresheaf_map_apply, degreeOneEquiv_cutoffForm_sub hρ (hVU i hyi) (hVU j hyj)
-        (hf1 i y hyi) (hf1 j y hyj), ← (sectionRep_eq_iff hyU).1 rfl]
+        (hf1 i y hyi) (hf1 j y hyj), mk_sectionRep _ hyU]
     -- The refinement `V ≤ U` has the identity as its map of indices.
     rfl
 

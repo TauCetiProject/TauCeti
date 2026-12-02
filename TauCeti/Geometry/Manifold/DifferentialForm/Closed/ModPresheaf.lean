@@ -298,6 +298,63 @@ theorem closedFormModPresheaf_sub_apply {V : (Opens (TopCat.of B))ᵒᵖ}
       closedFormModPresheaf.val τ y - closedFormModPresheaf.val τ' y :=
   (rfl)
 
+namespace closedFormModPresheaf
+
+variable {J}
+
+/-- At a point of `W`, the class modulo `0` of the covector field of a section of `Z¹` over `W`
+is the value of the section. -/
+@[simp]
+theorem mk_sectionRep {W : Opens (TopCat.of B)}
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)) {y : B} (hy : y ∈ W) :
+    (QuotientAddGroup.mk (sectionRep τ y) : (TangentSpace J y →L[ℝ] ℝ) ⧸ (⊥ : AddSubgroup _)) =
+      val τ ⟨y, hy⟩ :=
+  ((sectionRep_eq_iff hy).1 rfl).symm
+
+/-- The covector field of the zero section of `Z¹` vanishes. -/
+@[simp]
+theorem sectionRep_zero {W : Opens (TopCat.of B)} (y : B) :
+    sectionRep (0 : (closedFormModPresheaf J fun b ↦
+      (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj (op W)) y = 0 := by
+  by_cases hy : y ∈ W
+  · rw [sectionRep_eq_iff hy, closedFormModPresheaf_zero_apply, QuotientAddGroup.mk_zero]
+  · simp [sectionRep, hy]
+
+/-- The covector field of a sum of sections of `Z¹` is the sum of their covector fields. -/
+@[simp]
+theorem sectionRep_add {W : Opens (TopCat.of B)}
+    (τ τ' : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)) (y : B) :
+    sectionRep (τ + τ') y = sectionRep τ y + sectionRep τ' y := by
+  by_cases hy : y ∈ W
+  · rw [sectionRep_eq_iff hy, closedFormModPresheaf_add_apply, QuotientAddGroup.mk_add,
+      mk_sectionRep, mk_sectionRep]
+  · simp [sectionRep, hy]
+
+/-- The covector field of a difference of sections of `Z¹` is the difference of their covector
+fields. -/
+@[simp]
+theorem sectionRep_sub {W : Opens (TopCat.of B)}
+    (τ τ' : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)) (y : B) :
+    sectionRep (τ - τ') y = sectionRep τ y - sectionRep τ' y := by
+  by_cases hy : y ∈ W
+  · rw [sectionRep_eq_iff hy, closedFormModPresheaf_sub_apply, QuotientAddGroup.mk_sub,
+      mk_sectionRep, mk_sectionRep]
+  · simp [sectionRep, hy]
+
+/-- At a point of the smaller open set, the covector field of the restriction of a section of
+`Z¹` is the covector field of the section. -/
+@[simp]
+theorem sectionRep_map {V W : Opens (TopCat.of B)} (f : op V ⟶ op W)
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op V)) {y : B} (hy : y ∈ W) :
+    sectionRep ((closedFormModPresheaf J _).map f τ) y = sectionRep τ y := by
+  rw [sectionRep_eq_iff hy, closedFormModPresheaf_map_apply, mk_sectionRep]
+
+end closedFormModPresheaf
+
 /-- **The Čech coboundary in `Z¹/Λ`**: on `U i ∩ U j`, the coboundary of a zero-cochain `b` is
 the family of differences `b j - b i` of classes. -/
 theorem closedFormModPresheaf_d₀₁_apply {ι : Type w} (U : ι → Opens (TopCat.of B))
