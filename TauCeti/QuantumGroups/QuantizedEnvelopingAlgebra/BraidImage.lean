@@ -137,7 +137,7 @@ theorem braidImage_f_of_ne {i j : ι} (hij : i ≠ j) :
 
 /-! ### The torus relations -/
 
-@[simp] theorem braidImage_k_zero (i : ι) : braidImage D q i (.k 0) = 1 := by simp
+theorem braidImage_k_zero (i : ι) : braidImage D q i (.k 0) = 1 := by simp
 
 theorem braidImage_k_mul_k (i : ι) (y z : Y) :
     braidImage D q i (.k y) * braidImage D q i (.k z) = braidImage D q i (.k (y + z)) := by
