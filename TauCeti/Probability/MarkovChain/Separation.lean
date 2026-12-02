@@ -28,12 +28,13 @@ every state `s_x(t)` is the least `s` with this property. This one-sided compari
 strong stationary times control: such a time bounds `s_x(t)` by the probability that it has not
 yet occurred.
 
-The results in the rest of this paragraph assume a finite state space. For a Markov kernel and
-a probability measure `π`, the separation distance lies in `[0, 1]` and dominates half of
-Mathlib's total variation distance from the `t`-step law to `π`. For an invariant `π` it is
-nonincreasing in `t` and submultiplicative, `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`. For a chain
-reversible with respect to a positive `π`, it is controlled at time `2 t` by the worst-case
-distance `D(t)` between two starts at time `t`: `s_x(2 t) ≤ 1 - (1 - D(t))²`.
+For a Markov kernel and a probability measure `π` on a space with measurable singletons, the
+separation distance lies in `[0, 1]` and dominates half of Mathlib's total variation distance
+from the `t`-step law to `π`. The remaining results assume a finite state space. For an
+invariant `π` the separation distance is nonincreasing in `t` and submultiplicative,
+`s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`. For a chain reversible with respect to a positive `π`, it
+is controlled at time `2 t` by the worst-case distance `D(t)` between two starts at time `t`:
+`s_x(2 t) ≤ 1 - (1 - D(t))²`.
 
 ## Main declarations
 
@@ -41,8 +42,9 @@ distance `D(t)` between two starts at time `t`: `s_x(2 t) ≤ 1 - (1 - D(t))²`.
 * `ProbabilityTheory.Kernel.one_sub_sepDist_mul_le`: the `t`-step law dominates
   `(1 - s_x(t)) • π` at every state; `ProbabilityTheory.Kernel.sepDist_le_iff_forall_one_sub_mul_le`
   is the converse when `π` charges every state.
-* `ProbabilityTheory.Kernel.tvDist_pow_apply_div_two_le_sepDist`: on a finite state space, half
-  the total variation distance from the `t`-step law to `π` is at most `s_x(t)`.
+* `ProbabilityTheory.Kernel.tvDist_pow_apply_div_two_le_sepDist`: on a space with measurable
+  singletons, half the total variation distance from the `t`-step law to `π` is at most
+  `s_x(t)`.
 * `ProbabilityTheory.Kernel.sepDist_antitone`: on a finite state space, for an invariant finite
   measure, `s_x` is nonincreasing.
 * `ProbabilityTheory.Kernel.sepDist_add_le`: on a finite state space, for an invariant
@@ -120,19 +122,36 @@ theorem sepDist_le_iff_forall_one_sub_mul_le [Nonempty α] (hπ : ∀ y, π.real
   refine forall_congr' fun y ↦ ?_
   rw [sub_le_comm, le_div_iff₀ (measureReal_nonneg.lt_of_ne' (hπ y))]
 
-section Finite
+section MeasurableSingletonClass
 
-variable [Finite α] [MeasurableSingletonClass α]
+variable [MeasurableSingletonClass α]
 
 /-- Half the total variation distance from the `t`-step law to `π` is at most the separation
-distance. -/
+distance. On a countable space this sums the pointwise minorization `one_sub_sepDist_mul_le`; on
+an uncountable space `π` misses a state, so the separation distance is `1`. -/
 theorem tvDist_pow_apply_div_two_le_sepDist [IsMarkovKernel κ] [IsProbabilityMeasure π] :
-    tvDist ((κ ^ t) x) π / 2 ≤ κ.sepDist π x t :=
-  tvDist_div_two_le_of_forall_one_sub_mul_le one_sub_sepDist_mul_le
+    tvDist ((κ ^ t) x) π / 2 ≤ κ.sepDist π x t := by
+  by_cases hα : Countable α
+  · exact tvDist_div_two_le_of_forall_one_sub_mul_le one_sub_sepDist_mul_le
+  -- The finite measure `π` charges only countably many states, so it misses one.
+  obtain ⟨y, hy⟩ : ∃ y, π {y} = 0 := by
+    by_contra! h
+    refine hα (countable_univ_iff.mp <|
+      (Measure.countable_meas_level_set_pos (μ := π) measurable_id).mono fun y _ ↦ ?_)
+    simpa [pos_iff_ne_zero] using h y
+  rw [sepDist_eq_one_of_measureReal_eq_zero ((measureReal_eq_zero_iff).mpr hy)]
+  linarith [tvDist_le_add (μ := (κ ^ t) x) (ν := π), probReal_univ (μ := (κ ^ t) x),
+    probReal_univ (μ := π)]
 
 /-- For a Markov kernel and a probability measure, the separation distance is nonnegative. -/
 theorem sepDist_nonneg [IsMarkovKernel κ] [IsProbabilityMeasure π] : 0 ≤ κ.sepDist π x t :=
   (div_nonneg tvDist_nonneg zero_le_two).trans tvDist_pow_apply_div_two_le_sepDist
+
+end MeasurableSingletonClass
+
+section Finite
+
+variable [Finite α] [MeasurableSingletonClass α]
 
 omit [Finite α] in
 /-- For an invariant finite measure, the masses of the `u`-step rows at a state `y` of positive
@@ -224,7 +243,8 @@ theorem sepDist_two_mul_le [IsMarkovKernel κ] [IsProbabilityMeasure π]
     κ.sepDist π x (2 * t) ≤ 1 - (1 - κ.tvBetweenStarts t) ^ 2 := by
   have := Fintype.ofFinite α
   have : Nonempty α := nonempty_of_isProbabilityMeasure π
-  have hpos' (z : α) : 0 < π.real {z} := ENNReal.toReal_pos (hpos z) (measure_ne_top _ _)
+  have hpos' (z : α) : 0 < π.real {z} :=
+    measureReal_nonneg.lt_of_ne' ((measureReal_ne_zero_iff).mpr (hpos z))
   -- Detailed balance for the `t`-step kernel, in real form.
   have hdb (z y : α) :
       π.real {z} * ((κ ^ t) z).real {y} = π.real {y} * ((κ ^ t) y).real {z} := by
@@ -253,10 +273,10 @@ theorem sepDist_two_mul_le [IsMarkovKernel κ] [IsProbabilityMeasure π]
       fun z _ ↦ hpos' z
     simp only [sum_measureReal_singleton, Finset.coe_univ, probReal_univ, div_one] at h
     refine h.trans (Finset.sum_le_sum fun z _ ↦ div_le_div_of_nonneg_right ?_ (hpos' z).le)
-    rw [sq]
+    simp only [sq, measureReal_def]
     exact mul_le_mul (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.le_iff'.1 inf_le_left _))
       (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.le_iff'.1 inf_le_right _))
-      measureReal_nonneg measureReal_nonneg
+      ENNReal.toReal_nonneg ENNReal.toReal_nonneg
   rw [hexp]
   nlinarith [pow_le_pow_left₀ (sub_nonneg.mpr tvBetweenStarts_le_one) hm 2]
 
