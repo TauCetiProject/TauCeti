@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.DistributionalRegularity
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalHolder
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
@@ -40,7 +41,15 @@ that are linearly independent at every covector `ξ ≠ 0` at `x`, then
 `x` (`TauCeti.IsSectionEllipticAt`): `σ(P)(ξ)` is bijective at every covector `ξ ≠ 0` at `x`
 (`TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM`,
 `TauCeti.IsSectionEllipticAt.isLocallyMemSobolevAt_of_localOperatorDualCLM`,
-`TauCeti.IsSectionEllipticAt.isLocallyMemBesovAt_of_localOperatorDualCLM`). Together with the
+`TauCeti.IsSectionEllipticAt.isLocallyMemBesovAt_of_localOperatorDualCLM`). Under the same
+conditions, on the Hölder spaces, this gives the **local Schauder theorem**: for `0 < α < 1`,
+
+`T ∘ P ∈ C^{k,α}` near `x` ⟹ `T ∈ C^{k + r,α}` near `x`
+
+(`TauCeti.BundleTest.IsLocallyCkHolderAt.of_localOperatorDualCLM_of_linearIndependent`,
+`TauCeti.IsSectionEllipticAt.isLocallyCkHolderAt_of_localOperatorDualCLM`), for local Hölder
+regularity on bundles read in any chart and frame (`TauCeti.BundleTest.IsLocallyCkHolderAt`).
+Together with the
 mapping property of differential operators, an operator elliptic at every point
 (`TauCeti.IsSectionElliptic`) shifts the `H^s` singular support exactly by its order:
 `singsupp_s(T ∘ P) = singsupp_(s + r)(T)`
@@ -90,7 +99,8 @@ are linearly independent. Interior elliptic regularity for square systems on `�
 (`Distribution.IsLocallySobolevAt.of_forall_mem_differentialOperators`,
 `Distribution.IsLocallyMemSobolevAt.of_forall_mem_differentialOperators`) then applies to the
 `S i`; on the Besov scale this is
-`Distribution.IsLocallyMemBesovAt.of_forall_mem_differentialOperators`. For `P` elliptic at `x`,
+`Distribution.IsLocallyMemBesovAt.of_forall_mem_differentialOperators`, and on the Hölder spaces
+`Distribution.IsLocallyCkHolderAt.of_forall_mem_differentialOperators`. For `P` elliptic at `x`,
 the `u k` are the vectors that `σ(P)(ξ₀)` sends to a frame of
 `W_x`, at one nonzero covector `ξ₀`.
 
@@ -107,6 +117,8 @@ modelled on `ℝⁿ` (`TauCeti.CoordinateSpace n`).
   `TauCeti.BundleTest.IsLocallyMemBesovAt.of_localOperatorDualCLM_of_linearIndependent`: interior
   elliptic regularity on `H^s`, on `H^{s,p}` and on `B^s_{p,q}` for differential operators between
   bundles of any rank.
+* `TauCeti.BundleTest.IsLocallyCkHolderAt.of_localOperatorDualCLM_of_linearIndependent`: the local
+  Schauder theorem for differential operators between bundles of any rank.
 * `TauCeti.BundleTest.IsLocallyMemSobolevAt.of_localOperatorDualCLM`,
   `TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM`,
   `TauCeti.BundleTest.IsLocallyMemBesovAt.of_localOperatorDualCLM`: interior elliptic regularity on
@@ -118,14 +130,16 @@ modelled on `ℝⁿ` (`TauCeti.CoordinateSpace n`).
   `TauCeti.IsSectionEllipticAt.isLocallyMemBesovAt_of_localOperatorDualCLM`: interior elliptic
   regularity on `H^s`, on `H^{s,p}` and on `B^s_{p,q}` for elliptic differential operators between
   bundles of any rank.
+* `TauCeti.IsSectionEllipticAt.isLocallyCkHolderAt_of_localOperatorDualCLM`: the local Schauder
+  theorem for elliptic differential operators between bundles of any rank.
 * `TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`: elliptic operators
   shift the `H^s` singular support exactly by their order.
 
 ## References
 
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
-  Lecture I, (4.6)–(4.11) (local elliptic regularity), and Lecture II, (3.1)–(3.8) (the `H^{s,p}`
-  version).
+  Lecture I, (3.32)–(3.34) (the Zygmund spaces and the Hölder spaces), (4.6)–(4.11) (local elliptic
+  regularity), and Lecture II, (3.1)–(3.8) (the `H^{s,p}` version).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985,
   §18.1 and Appendix B.1 (local Sobolev spaces on manifolds, defined chart by chart).
 -/
@@ -135,7 +149,7 @@ public section
 noncomputable section
 
 open Set Function TopologicalSpace Distribution
-open scoped ContDiff Manifold Distributions Topology CompactConvergenceCLM ENNReal
+open scoped ContDiff Manifold Distributions Topology CompactConvergenceCLM ENNReal NNReal
 
 namespace TauCeti.BundleTest
 
@@ -504,6 +518,30 @@ theorem IsLocallyMemBesovAt.of_localOperatorDualCLM_of_linearIndependent
       Distribution.IsLocallyMemBesovAt.of_forall_mem_differentialOperators hp hD hR hσ' h' i)
     hP hσ (isLocallyMemBesovAt_def.1 h)
 
+/-- **The local Schauder theorem for differential operators between bundles.** Let `0 < α < 1`,
+let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r`, and `u l ∈ V_x` vectors, as
+many as the rank of `W`, whose images under the principal symbol `σ(P)(ξ) : V_x → W_x` are linearly
+independent at every covector `ξ ≠ 0` at `x`. If the transpose `T ∘ P` of a functional `T` on the
+bundle tests of `W` is `C^{k,α}` near `x`, then `T` is `C^{k + r,α}` near `x`. -/
+theorem IsLocallyCkHolderAt.of_localOperatorDualCLM_of_linearIndependent {k : ℕ} {α : ℝ≥0}
+    (hα0 : 0 < α) (hα1 : α < 1)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M}
+    {u : Fin (Module.finrank ℝ F') → V x}
+    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      LinearIndependent ℝ fun l ↦ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ξ (u l))
+    (h : IsLocallyCkHolderAt k α (localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallyCkHolderAt (k + r) α T x :=
+  isLocallyCkHolderAt_def.2 <| IsLocallyAt.of_localOperatorDualCLM_of_linearIndependent
+    (isInvariantLocalRegularity_isLocallyCkHolderAt k hα0 hα1)
+    (isInvariantLocalRegularity_isLocallyCkHolderAt (k + r) hα0 hα1)
+    (fun _ _ hD _ _ _ hR hσ' h' i ↦
+      Distribution.IsLocallyCkHolderAt.of_forall_mem_differentialOperators hD hR hα0 hα1 hσ' h' i)
+    hP hσ (isLocallyCkHolderAt_def.1 h)
+
 /-- **Interior elliptic regularity on `H^{s,p}` for differential operators into a line bundle.**
 Let `1 < p < ∞`, let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a
 bundle `W` of rank one, and `u ∈ V_x` a vector killed by the principal symbol
@@ -663,6 +701,24 @@ theorem _root_.TauCeti.IsSectionEllipticAt.isLocallyMemBesovAt_of_localOperatorD
     IsLocallyMemBesovAt ρ (s + r) p q T x := by
   obtain ⟨_, hu⟩ := exists_forall_linearIndependent_of_isSectionEllipticAt hP hσ
   exact IsLocallyMemBesovAt.of_localOperatorDualCLM_of_linearIndependent hp hP hu h
+
+/-- **The local Schauder theorem for elliptic differential operators between bundles.** Let
+`0 < α < 1`, and let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r` which is
+elliptic at `x`: its principal symbol `σ(P)(ξ) : V_x → W_x` is bijective at every covector `ξ ≠ 0`
+at `x`. If the transpose `T ∘ P` of a functional `T` on the bundle tests of `W`, for instance
+`P` applied to a distributional section, is `C^{k,α}` near `x`, then `T` is `C^{k + r,α}` near
+`x`. No a priori regularity of `T` is assumed. -/
+theorem _root_.TauCeti.IsSectionEllipticAt.isLocallyCkHolderAt_of_localOperatorDualCLM {k : ℕ}
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M}
+    (hσ : IsSectionEllipticAt ⟨P, hP⟩ x)
+    (h : IsLocallyCkHolderAt k α (localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallyCkHolderAt (k + r) α T x := by
+  obtain ⟨_, hu⟩ := exists_forall_linearIndependent_of_isSectionEllipticAt hP hσ
+  exact IsLocallyCkHolderAt.of_localOperatorDualCLM_of_linearIndependent hα0 hα1 hP hu h
 
 /-- **Elliptic differential operators between bundles shift the `H^s` singular support exactly by
 their order.** If `P : Γ(V) → Γ(W)` is an elliptic differential operator of order at most `r`, then
