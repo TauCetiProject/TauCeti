@@ -23,9 +23,10 @@ and avoid exposing the definitional equality of the objects being transported.
   only be definitional, leaves a composite unchanged.
 * `TauCeti.eqToHom_conjugate_cancel`: transporting a morphism and then transporting it back leaves
   it unchanged.
-* `TauCeti.eqToHom_conjugate_eq_id`, `TauCeti.eqToHom_conjugate_eq_comp` and
-  `TauCeti.eqToHom_conjugate_add`: transporting an identity, a composite or a sum gives the
-  identity, the composite of the transports or the sum of the transports.
+* `TauCeti.eqToHom_conjugate_eq_id_iff`, `TauCeti.eqToHom_conjugate_eq_comp_iff` and
+  `TauCeti.eqToHom_conjugate_add_iff`: the transport of a morphism is the identity, the composite
+  of the transports of two morphisms or the sum of their transports if and only if the morphism
+  itself is the identity, their composite or their sum.
 * `TauCeti.eqToHom_conjugate_square`: conjugating every edge preserves and reflects commutativity of
   a square.
 * `TauCeti.eqToHom_conjugate_inj`: two morphisms have equal conjugates if and only if they are
@@ -79,34 +80,31 @@ theorem eqToHom_conjugate_cancel {C : Type*} [Category* C] {X X' Y Y' : C}
   subst Y'
   simp
 
-/-- **A transported identity is the identity**: conjugating a morphism equal to `𝟙 Y` by the
-object equality `X = Y` gives `𝟙 X`. -/
-theorem eqToHom_conjugate_eq_id {C : Type*} [Category* C] {X Y : C} (h : X = Y)
-    (f : Y ⟶ Y) (hf : f = 𝟙 Y) : eqToHom h ≫ f ≫ eqToHom h.symm = 𝟙 X := by
+/-- **Transport detects the identity**: conjugating `f : Y ⟶ Y` by the object equality `X = Y`
+gives `𝟙 X` if and only if `f = 𝟙 Y`. -/
+theorem eqToHom_conjugate_eq_id_iff {C : Type*} [Category* C] {X Y : C} (h : X = Y)
+    (f : Y ⟶ Y) : eqToHom h ≫ f ≫ eqToHom h.symm = 𝟙 X ↔ f = 𝟙 Y := by
   subst h
-  simp [hf]
+  simp
 
-/-- **Transport distributes over composition**: if `f = g ≫ h`, the transport of `f` is the
-composite of the transports of `g` and `h`. -/
-theorem eqToHom_conjugate_eq_comp {C : Type*} [Category* C] {X X' Y Y' Z Z' : C}
-    (hX : X = X') (hY : Y = Y') (hZ : Z = Z') (f : X' ⟶ Z') (g : X' ⟶ Y') (h : Y' ⟶ Z')
-    (hf : f = g ≫ h) :
+/-- **Transport respects composition**: the transport of `f` is the composite of the transports
+of `g` and `h` if and only if `f = g ≫ h`. -/
+theorem eqToHom_conjugate_eq_comp_iff {C : Type*} [Category* C] {X X' Y Y' Z Z' : C}
+    (hX : X = X') (hY : Y = Y') (hZ : Z = Z') (f : X' ⟶ Z') (g : X' ⟶ Y') (h : Y' ⟶ Z') :
     eqToHom hX ≫ f ≫ eqToHom hZ.symm =
-      (eqToHom hX ≫ g ≫ eqToHom hY.symm) ≫ eqToHom hY ≫ h ≫ eqToHom hZ.symm := by
-  subst hX
-  subst hY
-  subst hZ
-  simp [hf]
+        (eqToHom hX ≫ g ≫ eqToHom hY.symm) ≫ eqToHom hY ≫ h ≫ eqToHom hZ.symm ↔
+      f = g ≫ h := by
+  subst hX hY hZ
+  simp
 
-/-- **Transport is additive**: in a preadditive category, if `f = g + h`, the transport of `f` is
-the sum of the transports of `g` and `h`. -/
-theorem eqToHom_conjugate_add {C : Type*} [Category* C] [Preadditive C] {X X' Y Y' : C}
-    (hX : X = X') (hY : Y' = Y) {f g h : X' ⟶ Y'} (hfgh : f = g + h) :
-    eqToHom hX ≫ f ≫ eqToHom hY
-      = (eqToHom hX ≫ g ≫ eqToHom hY) + (eqToHom hX ≫ h ≫ eqToHom hY) := by
-  subst hX
-  subst hY
-  simp [hfgh]
+/-- **Transport respects addition**: in a preadditive category, the transport of `f` is the sum of
+the transports of `g` and `h` if and only if `f = g + h`. -/
+theorem eqToHom_conjugate_add_iff {C : Type*} [Category* C] [Preadditive C] {X X' Y Y' : C}
+    (hX : X = X') (hY : Y' = Y) {f g h : X' ⟶ Y'} :
+    eqToHom hX ≫ f ≫ eqToHom hY = (eqToHom hX ≫ g ≫ eqToHom hY) + (eqToHom hX ≫ h ≫ eqToHom hY) ↔
+      f = g + h := by
+  subst hX hY
+  simp
 
 /-- **Conjugating a commuting square by object equalities leaves it commuting**, and nothing else
 becomes commuting that way: the square of transported edges commutes exactly when the original
