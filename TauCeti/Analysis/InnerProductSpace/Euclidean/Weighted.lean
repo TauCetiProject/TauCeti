@@ -50,7 +50,7 @@ theorem weightedToLp_ofLp (w : α → ℝ) (x : α → 𝕜) (a : α) :
 /-- `TauCeti.weightedToLp w` is injective when every weight `w a` is strictly positive. -/
 theorem weightedToLp_injective {w : α → ℝ} (hw : ∀ a, 0 < w a) :
     Function.Injective (weightedToLp (𝕜 := 𝕜) w) := by
-  rw [weightedToLp, LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_piMap]
+  rw [weightedToLp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearMap.coe_piMap]
   exact (WithLp.linearEquiv 2 𝕜 (α → 𝕜)).symm.injective.comp
     (Function.Injective.piMap fun a ↦ mul_right_injective₀
       (RCLike.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (hw a))))
