@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
+public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
@@ -28,6 +29,9 @@ a representative.
   of a unit is its valuation reduced mod `n`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`: the class of a unit
   has trivial `v`-adic `valuationOfNeZeroMod n` exactly when `n` divides its `v`-adic valuation.
+* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_ringEquivOfRingEquiv`,
+  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_equivOfRingEquiv`: the valuation mod `n`
+  transports along a ring isomorphism of Dedekind domains.
 * `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`: if the `v`-adic valuation of
   a unit is the `n`-th power of that of another unit, then `n` divides its `v`-adic order.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOfPred_valuation_ne_one`: a nonzero element has
@@ -96,6 +100,38 @@ theorem finite_setOfPred_valuation_ne_one {x : K} (hx : x ≠ 0) :
       one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
     exact h
   · exact .inl h
+
+section RingEquivTransport
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K']
+
+/-- **The modulo-`n` adic valuation transports along a ring isomorphism.** Pushing a power class
+in `Kˣ ⧸ (powMonoidHom n).range` along `IsFractionRing.ringEquivOfRingEquiv e` commutes with
+taking the modulo-`n` valuation at `w` when `w` is the image of `v` under `e`. -/
+theorem valuationOfNeZeroMod_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (n : ℕ)
+    (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :
+    w.valuationOfNeZeroMod n
+        (QuotientGroup.congrRangePowMonoidHom
+          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n x) =
+      v.valuationOfNeZeroMod n x := by
+  induction x using QuotientGroup.induction_on with
+  | H u =>
+    rw [QuotientGroup.congrRangePowMonoidHom_mk, valuationOfNeZeroMod_mk, valuationOfNeZeroMod_mk,
+      valuationOfNeZero_ringEquivOfRingEquiv e hvw]
+
+/-- **The modulo-`n` adic valuation transports to the transported prime `equivOfRingEquiv e v`.** -/
+theorem valuationOfNeZeroMod_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (n : ℕ)
+    (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :
+    (equivOfRingEquiv e v).valuationOfNeZeroMod n
+        (QuotientGroup.congrRangePowMonoidHom
+          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n x) =
+      v.valuationOfNeZeroMod n x :=
+  valuationOfNeZeroMod_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) n x
+
+end RingEquivTransport
 
 end IsDedekindDomain.HeightOneSpectrum
 

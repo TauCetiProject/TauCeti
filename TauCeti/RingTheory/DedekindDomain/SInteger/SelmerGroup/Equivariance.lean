@@ -51,9 +51,6 @@ radical by restriction.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_ringEquivOfRingEquiv` and
-  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_ringEquivOfRingEquiv`: the unit-valued
-  and the modulo-`n` adic valuations transport along `e` and `σ`.
 * `IsDedekindDomain.selmerGroup.equivOfRingEquiv`: the group isomorphism
   `selmerGroup K S n ≃* selmerGroup K' S' n` induced by `e`, with `_refl`, `_symm` and `_trans`.
 * `IsDedekindDomain.selmerGroup.toClassGroup_equivOfRingEquiv` and
@@ -72,59 +69,6 @@ radical by restriction.
 public section
 
 open scoped Pointwise
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
-  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
-  [IsFractionRing R' K']
-
-/-- **The nonzero adic valuation transports along a ring isomorphism.** With
-`σ = IsFractionRing.ringEquivOfRingEquiv e` and `w` the image of `v` under `e`, the
-multiplicative `w`-adic valuation `valuationOfNeZero` of the unit `σ u` agrees with
-`v.valuationOfNeZero u`. -/
-theorem valuationOfNeZero_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
-    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (u : Kˣ) :
-    w.valuationOfNeZero
-        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv u) =
-      v.valuationOfNeZero u := by
-  apply WithZero.coe_injective
-  rw [valuationOfNeZero_eq, valuationOfNeZero_eq, Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe,
-    RingEquiv.coe_toMulEquiv]
-  exact valuation_ringEquivOfRingEquiv e hvw (u : K)
-
-/-- **The nonzero adic valuation transports to the transported prime `equivOfRingEquiv e v`.** -/
-theorem valuationOfNeZero_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (u : Kˣ) :
-    (equivOfRingEquiv e v).valuationOfNeZero
-        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv u) =
-      v.valuationOfNeZero u :=
-  valuationOfNeZero_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) u
-
-/-- **The modulo-`n` adic valuation transports along a ring isomorphism.** Pushing a power class
-in `Kˣ ⧸ (powMonoidHom n).range` along `IsFractionRing.ringEquivOfRingEquiv e` commutes with
-taking the modulo-`n` valuation at `w` when `w` is the image of `v` under `e`. -/
-theorem valuationOfNeZeroMod_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
-    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (n : ℕ)
-    (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :
-    w.valuationOfNeZeroMod n
-        (QuotientGroup.congrRangePowMonoidHom
-          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n x) =
-      v.valuationOfNeZeroMod n x := by
-  induction x using QuotientGroup.induction_on with
-  | H u =>
-    rw [QuotientGroup.congrRangePowMonoidHom_mk, valuationOfNeZeroMod_mk, valuationOfNeZeroMod_mk,
-      valuationOfNeZero_ringEquivOfRingEquiv e hvw]
-
-/-- **The modulo-`n` adic valuation transports to the transported prime `equivOfRingEquiv e v`.** -/
-theorem valuationOfNeZeroMod_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (n : ℕ)
-    (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :
-    (equivOfRingEquiv e v).valuationOfNeZeroMod n
-        (QuotientGroup.congrRangePowMonoidHom
-          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n x) =
-      v.valuationOfNeZeroMod n x :=
-  valuationOfNeZeroMod_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) n x
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace IsDedekindDomain.selmerGroup
 

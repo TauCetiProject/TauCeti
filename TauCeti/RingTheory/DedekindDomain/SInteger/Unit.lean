@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 public import Mathlib.RingTheory.DedekindDomain.SInteger
-public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.GroupTheory.Finiteness
 
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
