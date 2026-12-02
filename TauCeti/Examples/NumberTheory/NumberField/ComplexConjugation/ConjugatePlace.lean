@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.ConjugatePlace
 
 * `ℚ`: every prime is self-conjugate.
 * `ℚ(i)`, here any `4`-th cyclotomic extension of `ℚ`: the place above `3` is self-conjugate, and
-  neither place above `5` is, so conjugacy of places is not reflexive.
+  neither place above `5` is, so conjugacy of places is not reflexive; the two places above `5`
+  are conjugate to each other.
 * `ℚ(2^(1/3))`, here any cubic field: any two finite places are conjugate.
 -/
 
@@ -44,6 +45,29 @@ theorem not_isSelfConjugate_of_liesOver_five (v : HeightOneSpectrum (𝓞 K))
   intro h
   exact absurd ((isFriendly_iff_mod_four_eq_three v 5).mp
     ((isFriendly_iff_ramificationIdx_eq_one_and_isSelfConjugate v).mpr ⟨he, h⟩)) (by decide)
+
+/-- `ℚ(i)`: the two places above `5` are conjugate. The Galois group `Gal(ℚ(i)/ℚ)` has order `2`
+and acts transitively on the places above `5`, so complex conjugation exchanges them. -/
+theorem isConjugate_of_liesOver_five (v v' : HeightOneSpectrum (𝓞 K))
+    [v.asIdeal.LiesOver (Ideal.span {(5 : ℤ)})] [v'.asIdeal.LiesOver (Ideal.span {(5 : ℤ)})]
+    (h : v ≠ v') : IsConjugate v v' := by
+  have : IsCMField K := IsCyclotomicExtension.Rat.isCMField K (S := {4}) ⟨4, rfl, by norm_num⟩
+  have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {4} ℚ K
+  rw [isConjugate_iff_complexConj_smul_eq_of_isCMField]
+  obtain ⟨σ, hσ⟩ :=
+    Ideal.exists_smul_eq_of_isGaloisGroup (Ideal.span {(5 : ℤ)}) v.asIdeal v'.asIdeal Gal(K/ℚ)
+  have hcard : Nat.card Gal(K/ℚ) = 2 := by
+    rw [IsGalois.card_aut_eq_finrank, IsCyclotomicExtension.Rat.finrank 4 K]
+    decide
+  -- `σ` and complex conjugation are both nontrivial in a group of order `2`, so they agree.
+  have hσ1 : σ ≠ 1 := by
+    rintro rfl
+    exact h (HeightOneSpectrum.ext (by simpa using hσ))
+  have hc1 : (IsCMField.complexConj K).restrictScalars ℚ ≠ 1 := fun hc ↦
+    IsCMField.complexConj_ne_one K (AlgEquiv.ext fun x ↦ DFunLike.congr_fun hc x)
+  obtain ⟨τ, -, hτ⟩ := (Nat.card_eq_two_iff' (1 : Gal(K/ℚ))).mp hcard
+  rw [← hσ, hτ σ hσ1, ← hτ _ hc1]
+  rfl
 
 end GaussianRationals
 
