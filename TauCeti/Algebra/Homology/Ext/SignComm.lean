@@ -169,24 +169,39 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
   | zero => simp only [map_zero, AddMonoidHom.zero_apply]
   | add y₁ y₂ hy₁ hy₂ => simp only [map_add, AddMonoidHom.add_apply, hy₁, hy₂]
   | of a y =>
+    let y' := DirectSum.of (Ext X Y) a y
+    let e₁ (Z : 𝒜) := DirectSum.of (Ext.{w'} (F₄.obj Z) (F₂.obj Z)) 1 (hS₁ Z).extClass
+    let e₂ (Z : 𝒜) := DirectSum.of (Ext.{w'} (F₂.obj Z) (F₀.obj Z)) 1 (hS₂ Z).extClass
     have hsplit (Z : 𝒜) : DirectSum.of (Ext (F₄.obj Z) (G.obj Z)) 2 (((hS₁ Z).extClass.comp
         ((hS₂ Z).extClass.comp (Ext.mk₀ (u.app Z)) (add_zero 1)) rfl)) =
-        TotalExt.comp (DirectSum.of (Ext (F₄.obj Z) (F₂.obj Z)) 1 (hS₁ Z).extClass)
-          (TotalExt.comp (DirectSum.of (Ext (F₂.obj Z) (F₀.obj Z)) 1 (hS₂ Z).extClass)
-            (TotalExt.mk₀ (u.app Z))) := by
+        TotalExt.comp (e₁ Z) (TotalExt.comp (e₂ Z) (TotalExt.mk₀ (u.app Z))) := by
       rw [TotalExt.comp_of_of (Y := F₀.obj Z) _ _ (add_zero 1),
         TotalExt.comp_of_of (Y := F₂.obj Z) _ _ rfl]
     have h1 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₁ g₁ hfg₁) hS₁ y
     have h2 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₂ g₂ hfg₂) hS₂ y
     dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, evaluation_obj_obj] at h1 h2
-    -- The two `(-1)^a` sign factors from commuting past `hS₁` and `hS₂` cancel.
-    have hsign (z : TotalExt.{w'} (F₄.obj X) (G.obj Y)) :
-        (-1 : ℤ) ^ a • (-1 : ℤ) ^ a • z = z := by
-      simp [smul_smul, ← mul_pow]
-    rw [hsplit Y, hsplit X, ← TotalExt.comp_assoc, h1, map_zsmul, AddMonoidHom.zsmul_apply]
-    rw [TotalExt.comp_assoc, ← TotalExt.comp_assoc (TotalExt.map F₂ _), h2]
-    rw [map_zsmul, AddMonoidHom.zsmul_apply, map_zsmul, hsign]
-    rw [TotalExt.comp_assoc, TotalExt.comp_map_mk₀ (τ := u)]
-    simp only [TotalExt.comp_assoc]
+    calc
+      TotalExt.comp (TotalExt.map F₄ y')
+          (DirectSum.of (Ext (F₄.obj Y) (G.obj Y)) 2 (((hS₁ Y).extClass.comp
+            ((hS₂ Y).extClass.comp (Ext.mk₀ (u.app Y)) (add_zero 1)) rfl)))
+        = TotalExt.comp (TotalExt.comp (TotalExt.map F₄ y') (e₁ Y))
+            (TotalExt.comp (e₂ Y) (TotalExt.mk₀ (u.app Y))) := by
+          simp only [hsplit Y, TotalExt.comp_assoc]
+      _ = (-1 : ℤ) ^ a • TotalExt.comp (e₁ X)
+            (TotalExt.comp (TotalExt.comp (TotalExt.map F₂ y') (e₂ Y))
+              (TotalExt.mk₀ (u.app Y))) := by
+          rw [h1]; simp only [y', e₁, TotalExt.comp_assoc, map_zsmul, AddMonoidHom.zsmul_apply]
+      _ = (-1 : ℤ) ^ a • (-1 : ℤ) ^ a • TotalExt.comp (e₁ X)
+            (TotalExt.comp (e₂ X)
+              (TotalExt.comp (TotalExt.map F₀ y') (TotalExt.mk₀ (u.app Y)))) := by
+          rw [h2]; simp only [y', e₂, TotalExt.comp_assoc, map_zsmul, AddMonoidHom.zsmul_apply]
+      _ = TotalExt.comp (e₁ X)
+            (TotalExt.comp (e₂ X)
+              (TotalExt.comp (TotalExt.mk₀ (u.app X)) (TotalExt.map G y'))) := by
+          rw [TotalExt.comp_map_mk₀ (τ := u)]; simp [smul_smul, ← mul_pow]
+      _ = TotalExt.comp (DirectSum.of (Ext (F₄.obj X) (G.obj X)) 2 (((hS₁ X).extClass.comp
+            ((hS₂ X).extClass.comp (Ext.mk₀ (u.app X)) (add_zero 1)) rfl)))
+            (TotalExt.map G y') := by
+          simp only [hsplit X, TotalExt.comp_assoc]
 
 end CategoryTheory.Abelian

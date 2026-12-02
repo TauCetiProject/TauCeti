@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 Every functor `M : C ⥤ AddCommGrpCat` admits a short exact sequence `0 → K → P → M → 0` with `P`
 projective and both `P` and `K` having flat values
 (`CategoryTheory.Abelian.exists_flat_projective_shortExact`).
-The projective cover `P` is constructed as a coproduct of free abelian functors on corepresentable
+The projective functor `P` is constructed as a coproduct of free abelian functors on corepresentable
 functors, so its projectivity follows from `CategoryTheory.projective_free` and its flatness from
 the fact that free abelian group functors preserve coproducts and take free values.
 
