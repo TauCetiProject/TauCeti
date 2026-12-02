@@ -133,9 +133,11 @@ theorem stableQuotientToScheme_preimage_range_ι
     simpa only [h.isoPullback_hom_snd, Scheme.Hom.opensRange_pullbackSnd] using
       Scheme.Hom.opensRange_comp_of_isIso h.isoPullback.hom (pullback.snd _ _)
   rw [← Scheme.Hom.coe_opensRange, ← Scheme.Hom.coe_preimage, ← hrange]
-  simp only [Ideal.Quotient.algebraMap_eq, LocallyConstant.opensRange_specMap_fiberRing]
-  exact coe_basicOpen_fiberIdempotent
-    (Module.isLocallyConstant_rankAtStalk (R := A) (M := (A ⊗[R] M) ⧸ N)) (r : ℕ)
+  rw [Scheme.Hom.coe_opensRange]
+  -- Spec.map acts on points by comap of the coefficient homomorphism.
+  exact (LocallyConstant.range_comap_fiberRing
+    (Module.rankLocallyConstant A ((A ⊗[R] M) ⧸ N)) (r : ℕ)).trans
+      (by rw [Module.coe_rankLocallyConstant]; rfl)
 
 /-- The varying-rank classifying morphism lies over the ground ring. -/
 @[reassoc (attr := simp)]

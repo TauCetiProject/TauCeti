@@ -76,7 +76,7 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {k
 
 /-- Scalar extension preserves invariant kernels in the native Grassmannian tensor tower,
 without requiring constant quotient rank or flatness of the coefficient map. -/
-theorem invtSubmodule_ker_baseChangeMkQ [Algebra A B] [IsScalarTower R A B]
+theorem ker_baseChangeMkQ_mem_invtSubmodule [Algebra A B] [IsScalarTower R A B]
     {N : Submodule A (A ⊗[R] M)} {t : Module.End R M}
     (hN : N ∈ Module.End.invtSubmodule (t.baseChange A)) :
     (baseChangeMkQ B N).ker ∈ Module.End.invtSubmodule (t.baseChange B) := by
@@ -88,7 +88,7 @@ theorem invtSubmodule_ker_baseChangeMkQ [Algebra A B] [IsScalarTower R A B]
     rw [LinearEquiv.conj_apply, LinearMap.baseChange_baseChange]
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
   rw [← he, LinearEquiv.map_mem_invtSubmodule_conj_iff]
-  exact N.invtSubmodule_ker_baseChange hN
+  exact N.ker_baseChange_mkQ_mem_invtSubmodule hN
 
 /-- The **stable locus** of a point `N` of `G(k, A ⊗[R] M; A)` for an endomorphism `t` of `M`: the
 content of the image of `N` under the base change `t_A` of `t` followed by the projection to the

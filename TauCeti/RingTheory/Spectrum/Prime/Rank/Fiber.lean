@@ -29,16 +29,24 @@ namespace Module
 variable (A : Type*) [CommRing A] (Q : Type*) [AddCommGroup Q] [Module A Q]
   [FinitePresentation A Q] [Flat A Q]
 
+/-- The stalk-rank function of a finitely presented flat module, bundled as locally constant. -/
+noncomputable def rankLocallyConstant : LocallyConstant (PrimeSpectrum A) ℕ :=
+  ⟨rankAtStalk Q, isLocallyConstant_rankAtStalk (R := A) (M := Q)⟩
+
+/-- The bundled locally constant rank function evaluates to the stalk rank. -/
+@[simp]
+theorem coe_rankLocallyConstant : ⇑(rankLocallyConstant A Q) = rankAtStalk Q := by rfl
+
 /-- The coefficient ring of the clopen locus where `Q` has rank `r`. -/
 noncomputable abbrev rankRing (r : ℕ) :=
-  LocallyConstant.fiberRing ⟨_, isLocallyConstant_rankAtStalk (R := A) (M := Q)⟩ r
+  LocallyConstant.fiberRing (rankLocallyConstant A Q) r
 
 /-- Scalar extension of `Q` to its rank-`r` factor has constant stalk rank `r`. -/
 @[simp]
 theorem rankAtStalk_rankRing_tensor (r : ℕ) (p : PrimeSpectrum (rankRing A Q r)) :
     rankAtStalk (rankRing A Q r ⊗[A] Q) p = r := by
   rw [rankAtStalk_baseChange]
-  exact (Set.ext_iff.mp (LocallyConstant.range_comap_fiberRing
-    ⟨_, isLocallyConstant_rankAtStalk (R := A) (M := Q)⟩ r) _).mp ⟨p, rfl⟩
+  simpa only [coe_rankLocallyConstant, Set.mem_preimage, Set.mem_singleton_iff] using
+    (Set.ext_iff.mp ((rankLocallyConstant A Q).range_comap_fiberRing r) _).mp ⟨p, rfl⟩
 
 end Module

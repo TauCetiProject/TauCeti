@@ -34,7 +34,7 @@ It is an isomorphism when `d` bounds the stalk ranks of `Q`. -/
 noncomputable def rankSpecCover :
     (∐ fun r : Fin (d + 1) ↦ Spec (.of (rankRing A Q r))) ⟶ Spec (.of A) :=
   LocallyConstant.specCover
-    ⟨_, isLocallyConstant_rankAtStalk (R := A) (M := Q)⟩
+    (rankLocallyConstant A Q)
     ⟨Fin.val, Fin.val_injective⟩
 
 /-- Restriction of the rank-factor cover to a summand is the canonical coefficient map. -/
@@ -43,15 +43,16 @@ theorem ι_rankSpecCover (r : Fin (d + 1)) :
     Sigma.ι _ r ≫ rankSpecCover A Q d =
       Spec.map (CommRingCat.ofHom (algebraMap A (rankRing A Q r))) :=
   LocallyConstant.ι_specCover
-    ⟨_, isLocallyConstant_rankAtStalk (R := A) (M := Q)⟩
+    (rankLocallyConstant A Q)
     ⟨Fin.val, Fin.val_injective⟩ r
 
 /-- The canonical rank-factor cover is an isomorphism onto `Spec A`. -/
 theorem isIso_rankSpecCover
     (hd : ∀ p : PrimeSpectrum A, rankAtStalk Q p ≤ d) : IsIso (rankSpecCover A Q d) := by
   apply LocallyConstant.isIso_specCover
-    ⟨_, isLocallyConstant_rankAtStalk (R := A) (M := Q)⟩
+    (rankLocallyConstant A Q)
     ⟨Fin.val, Fin.val_injective⟩
+  rw [coe_rankLocallyConstant]
   rintro _ ⟨p, rfl⟩
   exact ⟨⟨_, Nat.lt_succ_of_le (hd p)⟩, rfl⟩
 

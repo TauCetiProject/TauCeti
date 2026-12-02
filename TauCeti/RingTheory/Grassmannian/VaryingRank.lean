@@ -13,8 +13,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.Rank.Fiber
 
 For a submodule with finite projective quotient, the clopen rank fibres cut out coefficient
 rings over which scalar extension gives native constant-rank Grassmannian points. Stability
-under an endomorphism is preserved. A bound on the quotient stalk ranks makes the finitely
-many rank factors reconstruct the coefficient ring as a product.
+under an endomorphism is preserved.
 
 These points supply the affine pieces of the classifying morphism to the finite coproduct of
 stable Grassmannians, including for nonreduced coefficient algebras.
@@ -63,7 +62,7 @@ theorem quotientRankPoint_mem_invtSubmodule {t : Module.End R M}
     (quotientRankPoint N r).toSubmodule ∈
       Module.End.invtSubmodule (t.baseChange (Module.rankRing A ((A ⊗[R] M) ⧸ N) r)) := by
   rw [quotientRankPoint_toSubmodule]
-  exact invtSubmodule_ker_baseChangeMkQ hN
+  exact ker_baseChangeMkQ_mem_invtSubmodule hN
 
 end RankPoints
 

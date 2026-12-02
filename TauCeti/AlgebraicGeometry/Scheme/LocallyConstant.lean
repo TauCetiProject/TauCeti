@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 
 /-!
 # Affine covers from locally constant labels
@@ -69,33 +68,27 @@ theorem ι_specCover (i : ι) :
 /-- A finite injective family containing every label gives an isomorphism from the coproduct
 of fibre spectra onto the original spectrum. -/
 theorem isIso_specCover (hs : Set.range f ⊆ Set.range e) : IsIso (f.specCover e) := by
-  classical
-  let := Fintype.ofFinite ι
-  let F := fun i : ι ↦ Spec (.of (f.fiberRing (e i)))
-  let k := (equivShrink.{u} ι).symm
-  let := Fintype.ofEquiv ι k.symm
-  let g := RingHom.pi fun i : Shrink.{u} ι ↦ algebraMap A (f.fiberRing (e (k i)))
-  have hg : Function.Bijective g := by
-    apply f.bijective_pi_fiberRing (k.toEmbedding.trans e)
-    rintro _ ⟨p, rfl⟩
+  apply (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc
+    (Cofan.mk (Spec (.of A)) (fun i : ι ↦
+      Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i))))))).mp
+  apply nonempty_isColimit_cofanMk_of
+    (fun i : ι ↦ Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i)))))
+  · rw [eq_top_iff]
+    intro p _
     obtain ⟨i, hi⟩ := hs ⟨p, rfl⟩
-    exact ⟨k.symm i, by simpa using hi⟩
-  have : IsIso (Spec.map (CommRingCat.ofHom g)) := isIso_SpecMap_iff.mpr hg
-  have heq : (Sigma.reindex k F).hom ≫ f.specCover e =
-      sigmaSpec.{u, u} (fun i : Shrink.{u} ι ↦ .of (f.fiberRing (e (k i)))) ≫
-        Spec.map (CommRingCat.ofHom g) := by
-    apply Sigma.hom_ext
-    intro i
-    dsimp only [F]
-    rw [Sigma.ι_reindex_hom_assoc, ι_specCover]
-    dsimp only [Function.comp_def]
-    rw [ι_sigmaSpec_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    apply congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h))
-    ext x
-    simp only [g, RingHom.comp_apply, Pi.evalRingHom_apply, RingHom.pi_apply]
-  have : IsIso ((Sigma.reindex k F).hom ≫ f.specCover e) := by
-    rw [heq]
-    infer_instance
-  exact IsIso.of_isIso_comp_left (Sigma.reindex k F).hom _
+    apply TopologicalSpace.Opens.mem_iSup.mpr
+    refine ⟨i, ?_⟩
+    rw [← SetLike.mem_coe, Scheme.Hom.coe_opensRange]
+    -- Spec.map acts on points by comap of the coefficient homomorphism.
+    exact (Set.ext_iff.mp (f.range_comap_fiberRing (e i)) p).mpr hi.symm
+  · intro i j hij
+    apply TopologicalSpace.Opens.coe_disjoint.mp
+    rw [Scheme.Hom.coe_opensRange, Scheme.Hom.coe_opensRange]
+    apply Set.disjoint_left.mpr
+    rintro p ⟨x, hx⟩ ⟨y, hy⟩
+    -- Spec.map acts on points by comap of the coefficient homomorphism.
+    have hi := (Set.ext_iff.mp (f.range_comap_fiberRing (e i)) p).mp ⟨x, hx⟩
+    have hj := (Set.ext_iff.mp (f.range_comap_fiberRing (e j)) p).mp ⟨y, hy⟩
+    exact hij (e.injective (hi.symm.trans hj))
 
 end LocallyConstant
