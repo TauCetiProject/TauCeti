@@ -56,8 +56,8 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
 * `TauCeti.AdicBasis.coord_sub_mem_pow`, `TauCeti.AdicBasis.eventually_sub_sum_mem`,
   `TauCeti.AdicBasis.mem_of_coord`, `TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero`,
   `TauCeti.AdicBasis.eq_of_forall_coord_eq`, `TauCeti.AdicBasis.eq_coord_of_apply_b`,
-  `TauCeti.AdicBasis.ext`: approximation, submodule membership, point separation, and
-  extensionality for topological bases.
+  `TauCeti.AdicBasis.ext`, `TauCeti.AdicBasis.toBasis`: approximation, submodule membership, point
+  separation, extensionality, and conversion of a finite topological basis into a `Module.Basis`.
 * `TauCeti.exists_adicBasis`: existence of an `I`-adic topological basis extending a given
   modulo-`I` linearly independent subset over a `(p, z)`-adically complete ring.
 * `TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0`: a separated module of rank `< ℵ₀`
@@ -236,6 +236,36 @@ theorem ext {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i)
 
 end AdicBasis
 
+namespace AdicBasis
+
+variable {ι S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S}
+  [IsAdicComplete I S]
+
+/-- A finite `I`-adic topological basis of an `I`-adically separated module over an `I`-adically
+complete ring is an actual `Module.Basis`, with basis vectors `c.b` and coordinates `c.coord`. -/
+def toBasis [Finite ι] [IsHausdorff I A] (c : AdicBasis ι I A) : Module.Basis ι S A :=
+  have : IsPrecomplete I (ι →₀ S) := IsPrecomplete.of_finite I (ι →₀ S)
+  Module.Basis.mk c.linearIndependent <| by
+    rw [← Finsupp.range_linearCombination,
+      LinearMap.range_eq_top.2 (surjective_of_mkQ_comp_surjective c.dense)]
+
+/-- The `i`-th basis vector of `c.toBasis` is `c.b i`. -/
+@[simp]
+theorem toBasis_apply [Finite ι] [IsHausdorff I A] (c : AdicBasis ι I A) (i : ι) :
+    c.toBasis i = c.b i := by
+  simp [toBasis]
+
+/-- The `i`-th coordinate of `x` with respect to `c.toBasis` is `c.coord i x`. -/
+@[simp]
+theorem toBasis_repr_apply [Finite ι] [IsHausdorff I A] (c : AdicBasis ι I A) (x : A) (i : ι) :
+    c.toBasis.repr x i = c.coord i x := by
+  have hb : (c.toBasis : ι → A) = c.b := funext c.toBasis_apply
+  have hx : linearCombination S c.b (c.toBasis.repr x) = x := by
+    simpa only [hb] using c.toBasis.linearCombination_repr x
+  exact (c.dual i (c.toBasis.repr x)).symm.trans (congrArg (c.coord i) hx)
+
+end AdicBasis
+
 /-! ### Existence of `(p, z)`-adic topological bases and finite freeness -/
 
 /-- **Existence of an `I`-adic topological basis.** Let `S` be complete for a maximal ideal
@@ -294,13 +324,9 @@ theorem free_and_finite_of_isAdicComplete_of_rank_lt_aleph0 {S M : Type*} [CommR
   have : Nontrivial S := nontrivial_of_ne 0 1 fun h01 ↦
     hmax.ne_top (Ideal.eq_top_of_isUnit_mem I (h01 ▸ I.zero_mem) isUnit_one)
   obtain ⟨ι, c, -⟩ := exists_adicBasis hI hp hz ∅ (by simp)
-  have hindep : LinearIndependent S c.b := c.linearIndependent
-  have hfin : Finite ι := Cardinal.mk_lt_aleph0_iff.1 (hindep.cardinal_le_rank.trans_lt hrank)
-  have : IsPrecomplete I (ι →₀ S) := IsPrecomplete.of_finite I (ι →₀ S)
-  have e : (ι →₀ S) ≃ₗ[S] M :=
-    LinearEquiv.ofBijective (linearCombination S c.b)
-      ⟨hindep, surjective_of_mkQ_comp_surjective c.dense⟩
-  exact ⟨Module.Free.of_equiv e, Module.Finite.equiv e⟩
+  have : Finite ι :=
+    Cardinal.mk_lt_aleph0_iff.1 (c.linearIndependent.cardinal_le_rank.trans_lt hrank)
+  exact ⟨Module.Free.of_basis c.toBasis, Module.Finite.of_basis c.toBasis⟩
 
 end TauCeti
 
