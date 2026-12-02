@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Cohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Morse.Stable.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Algebra.Homology.ModuleCat.Bilinear
@@ -67,6 +68,24 @@ between Morse and singular cohomology that is not yet available. In the same Mor
 the cube `x³` lies in degree `3`, above the dimension, where every cup product vanishes
 (`IsMorseSmaleTriple.morseCohomologyCupProduct_eq_zero_of_finrank_lt`, in the same namespace).
 
+**The integral torsion comparison.** The statements of this paragraph are in the namespace
+`TauCeti.IsAdaptedPseudoGradient`. For orientations `𝔬` of the unstable manifolds of `X`, the
+integral Morse cohomology `H²(f, X; ℤ)` is `ℤ/2`, its nonzero class is a torsion class, and the
+reduction modulo two `ρ : H²(f, X; ℤ) → H²(f, X; ℤ/2)` is bijective
+(`bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real`). So `H²(f, X; ℤ/2)`,
+identified with the mod-two Morse cohomology of `(f, X)`
+(`IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex`), has a single nonzero class, and
+the nonzero cup product of two nonzero classes of degree one is the reduction of the nonzero
+integral torsion class
+(`IsMorseSmaleTriple.morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeffMap`).
+The Bockstein map `β : H¹(f, X; ℤ/2) → H²(f, X; ℤ)` of `0 → ℤ --2--> ℤ → ℤ/2 → 0` is bijective
+(`bijective_signedMorseBockstein_one_projectiveMomentFunction_real`), so the cup product is also
+`ρ (β x₀)` for the nonzero class `x₀` of degree one of the root
+(`IsMorseSmaleTriple.morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseBockstein`). This is
+the Morse-theoretic counterpart of the relation `x² = ρ (β x) = Sq¹ x` in `H²(ℝℙ²; 𝔽₂)`, with the
+same caveat that the three classes of degree one live in the Morse cohomologies of three different
+functions.
+
 ## Main declarations
 
 * `TauCeti.shearFinThree`: the shear `v ↦ (v 0 + a v 1, v 1 + a v 2, v 2)` of `ℝ³`.
@@ -77,6 +96,11 @@ the cube `x³` lies in degree `3`, above the dimension, where every cup product 
   Y-slice from the maximum to the two saddles is the maximum.
 * `IsMorseSmaleTriple.morseCohomologyCupProduct_ne_zero_shearDiffeomorph`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: the cup product of nonzero classes of degree one is nonzero.
+* `IsMorseSmaleTriple.morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeffMap`
+  and `IsMorseSmaleTriple.morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseBockstein`, in
+  the same namespace: this cup product is the reduction modulo two of the nonzero integral torsion
+  class of degree two, and the reduction of the Bockstein of the nonzero class of degree one of the
+  root.
 
 ## References
 
@@ -782,6 +806,96 @@ theorem morseCohomologyCupProduct_ne_zero_shearDiffeomorph {hX : IsAdaptedPseudo
       map_zero]
   · rw [(h₂.morseCochainComplex hf₂).moduleCat_iCycles_injective 1 (hb.trans (map_zero _).symm),
       map_zero]
+
+/-- **The cup square on `ℝℙ²` is the reduction of the integral torsion class.** With the data of
+`morseCohomologyCupProduct_ne_zero_shearDiffeomorph`, and orientations `𝔬` of the unstable
+manifolds of the root `X`, the mod-two Morse cup product `x ∪ y` of two nonzero classes of degree
+one of the leaves is the reduction modulo two of the nonzero class `τ` of the integral Morse
+cohomology `H²(f, X; ℤ) = ℤ/2`, read in the mod-two Morse cohomology of the root through
+`IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex`. The reduction is bijective in
+degree two, so the mod-two Morse cohomology of the root in degree two has a single nonzero class,
+which both sides are. -/
+theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeffMap
+    {hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X} (hw : StrictMono w)
+    (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
+      mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
+    (h : IsMorseSmaleTriple hX (hX.mpullback (shearDiffeomorph 1))
+      (hX.mpullback (shearDiffeomorph (-1))))
+    (h₀ : hX.IsMorseSmale) (h₁ : (hX.mpullback (shearDiffeomorph 1)).IsMorseSmale)
+    (h₂ : (hX.mpullback (shearDiffeomorph (-1))).IsMorseSmale)
+    (hf₀ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (hf₁ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph 1))
+    (hf₂ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph (-1)))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf₀ ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf₀ ℤ = 0)
+    {x : (h₁.morseCochainComplex hf₁).homology 1} {y : (h₂.morseCochainComplex hf₂).homology 1}
+    (hx : x ≠ 0) (hy : y ≠ 0) {τ : (hX.signedMorseCochainComplex 𝔬 hf₀ ℤ hsq).homology 2}
+    (hτ : τ ≠ 0) :
+    h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl x y =
+      HomologicalComplex.homologyMap
+        (IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex hsq h₀).hom 2
+        (hX.signedMorseCohomologyCoeffMap 𝔬 hf₀ hsq (Int.castRingHom (ZMod 2)) 2 τ) := by
+  -- The composite of the reduction and of the identification with the mod-two cochains is a
+  -- bijection from `H²(f, X; ℤ)`.
+  let e := (HomologicalComplex.homologyMapIso
+    (IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex hsq h₀) 2).toLinearEquiv
+  have hρ :=
+    bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real hX hXε hf₀ 𝔬 hsq
+  have hbij : Function.Bijective fun τ ↦
+      e (hX.signedMorseCohomologyCoeffMap 𝔬 hf₀ hsq (Int.castRingHom (ZMod 2)) 2 τ) :=
+    e.bijective.comp hρ
+  -- The cup product is the image of some integral class `τ'`, nonzero since the cup product is.
+  obtain ⟨τ', hτ'⟩ := hbij.2 (h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl x y)
+  have hτ'0 : τ' ≠ 0 := by
+    rintro rfl
+    refine morseCohomologyCupProduct_ne_zero_shearDiffeomorph hw hXε h h₀ h₁ h₂ hf₀ hf₁ hf₂ hx hy ?_
+    rw [← hτ']
+    exact (congrArg e (map_zero _)).trans (map_zero e)
+  -- `H²(f, X; ℤ) = ℤ/2` has a single nonzero class.
+  obtain ⟨g⟩ :=
+    nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε
+      hf₀ 𝔬 hsq
+  have hone (t : ZMod 2) (ht : t ≠ 0) : t = 1 := by
+    revert t
+    decide
+  have : τ' = τ := g.injective ((hone _ ((map_ne_zero_iff g g.injective).2 hτ'0)).trans
+    (hone _ ((map_ne_zero_iff g g.injective).2 hτ)).symm)
+  rw [← hτ', this]
+  -- `e` is the map induced on cohomology by the identification with the mod-two cochains.
+  rfl
+
+/-- **The cup square on `ℝℙ²` is the reduction of a Bockstein.** With the data of
+`morseCohomologyCupProduct_ne_zero_shearDiffeomorph` and orientations `𝔬` of the unstable manifolds
+of the root `X`, the mod-two Morse cup product `x ∪ y` of two nonzero classes of degree one of the
+leaves is `ρ (β x₀)` for every nonzero class `x₀` of `H¹(f, X; ℤ/2)`, where `β` is the Bockstein map
+of `0 → ℤ --2--> ℤ → ℤ/2 → 0` and `ρ` the reduction modulo two, read in the mod-two Morse cohomology
+of the root. This is the Morse-theoretic counterpart of `x² = ρ (β x)` in `H²(ℝℙ²; 𝔽₂)`; the three
+classes of degree one live in the Morse cohomologies of three different functions. -/
+theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseBockstein
+    {hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X} (hw : StrictMono w)
+    (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
+      mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
+    (h : IsMorseSmaleTriple hX (hX.mpullback (shearDiffeomorph 1))
+      (hX.mpullback (shearDiffeomorph (-1))))
+    (h₀ : hX.IsMorseSmale) (h₁ : (hX.mpullback (shearDiffeomorph 1)).IsMorseSmale)
+    (h₂ : (hX.mpullback (shearDiffeomorph (-1))).IsMorseSmale)
+    (hf₀ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (hf₁ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph 1))
+    (hf₂ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph (-1)))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf₀ ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf₀ ℤ = 0)
+    {x : (h₁.morseCochainComplex hf₁).homology 1} {y : (h₂.morseCochainComplex hf₂).homology 1}
+    (hx : x ≠ 0) (hy : y ≠ 0)
+    {x₀ : (hX.signedMorseCochainComplex 𝔬 hf₀ (ZMod 2) hsq).homology 1} (hx₀ : x₀ ≠ 0) :
+    h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl x y =
+      HomologicalComplex.homologyMap
+        (IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex hsq h₀).hom 2
+        (hX.signedMorseCohomologyCoeffMap 𝔬 hf₀ hsq (Int.castRingHom (ZMod 2)) 2
+          (hX.signedMorseBockstein 𝔬 hf₀ hsq 2 1 2 rfl x₀)) :=
+  morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeffMap hw hXε h h₀ h₁ h₂ hf₀
+    hf₁ hf₂ 𝔬 hsq hx hy fun h0 ↦ hx₀
+      ((bijective_signedMorseBockstein_one_projectiveMomentFunction_real hX hXε hf₀ 𝔬 hsq).1
+        (h0.trans (map_zero _).symm))
 
 end IsMorseSmaleTriple
 
