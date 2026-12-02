@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.Data.Finset.NAry
 
 /-!
 # Counting scalar translates of general linear group tuples
 
 A componentwise scalar translate of a tuple of invertible matrices is determined by
 that tuple and one scalar per component. This bounds the number of translates without
-requiring the scalar tuples to give distinct translates.
+requiring the scalar tuples to give distinct translates. With a bound on the scalar
+cardinality in each block, this also bounds the sum of weights over the translates.
 
-This estimate corresponds to `New.Filling.card_inScalarCoset_le` in
+These estimates correspond to `New.Filling.card_inScalarCoset_le` and
+`New.Filling.sum_secondMoment_inScalarCoset_le` in
 `grh/src/New/Spanning/Unfolding/MomentBounds.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
@@ -47,5 +49,32 @@ theorem card_le_prod_card_mul_card_of_forall_exists_scalar_smul
     exact Finset.mem_image₂.mpr ⟨u, Finset.mem_univ _, a, ha, (funext heq).symm⟩
   rw [← Finset.card_map e]
   exact (Finset.card_le_card hs).trans (by simpa using Finset.card_image₂_le f Finset.univ t)
+
+/-- Suppose the scalar cardinalities in block `i` are at most `p i`. Then the sum of
+weights bounded pointwise by `C ≥ 0` on scalar translates of `t` is at most the product of
+the block bounds `p i ^ Fintype.card (W i)` times `t.card * C`.
+
+For two level primes with `f` places each, taking `C = 2 * D` gives
+`2 * (p 0 * p 1)^f * (t.card * D)`. In the Bessel application, `t.card * D` is the identity
+second moment and `t` enumerates the reduced Bessel subgroup. -/
+theorem sum_le_of_forall_exists_scalar_smul {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
+    {W : ι → Type*} [∀ i, Fintype (W i)]
+    {F : (Σ i, W i) → Type*} [∀ w, Semiring (F w)] [∀ w, Fintype (F w)]
+    {s t : Finset (∀ w, GL n (F w))} {p : ι → ℕ} (hF : ∀ w, Fintype.card (F w) ≤ p w.1)
+    (h : ∀ g ∈ s, ∃ u : ∀ w, F w, ∃ a ∈ t,
+      ∀ w, (↑(g w) : Matrix n n (F w)) = u w • (↑(a w) : Matrix n n (F w)))
+    {β : (∀ w, GL n (F w)) → ℝ} {C : ℝ} (hC : 0 ≤ C) (hβ : ∀ g ∈ s, β g ≤ C) :
+    ∑ g ∈ s, β g ≤ (((∏ i, p i ^ Fintype.card (W i)) * t.card : ℕ) : ℝ) * C := by
+  classical
+  have hprod : ∏ w, Fintype.card (F w) ≤ ∏ i, p i ^ Fintype.card (W i) := calc
+    ∏ w, Fintype.card (F w) ≤ ∏ w : Σ i, W i, p w.1 :=
+      Finset.prod_le_prod fun w _ ↦ hF w
+    _ = ∏ i, p i ^ Fintype.card (W i) := by simp [Fintype.prod_sigma]
+  have hcard := (card_le_prod_card_mul_card_of_forall_exists_scalar_smul h).trans
+    (Nat.mul_le_mul_right t.card hprod)
+  calc
+    ∑ g ∈ s, β g ≤ (s.card : ℝ) * C := by
+      simpa [nsmul_eq_mul] using Finset.sum_le_card_nsmul s β C hβ
+    _ ≤ _ := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) hC
 
 end TauCeti
