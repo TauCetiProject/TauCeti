@@ -242,6 +242,12 @@ theorem generalizedSteinbergUnivEquiv_apply_mk
     T.generalizedSteinbergUnivEquiv R M (Submodule.Quotient.mk f) = f (1 : G) :=
   (rfl)
 
+@[simp]
+theorem generalizedSteinbergUnivEquiv_symm_apply (m : M) :
+    (T.generalizedSteinbergUnivEquiv R M).symm m =
+      Submodule.Quotient.mk (LocallyConstant.const _ m) :=
+  (rfl)
+
 /-- When `G ⧸ B` is compact, every flag variety `G ⧸ P_J` is compact and **the generalized
 Steinberg representation is smooth**: every vector is fixed by an open subgroup. -/
 instance isSmooth_generalizedSteinberg [ContinuousMul G] [CompactSpace (G ⧸ T.subgroupB)]

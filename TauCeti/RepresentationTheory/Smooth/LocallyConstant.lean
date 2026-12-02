@@ -79,6 +79,10 @@ theorem locallyConstantRep_apply (g : G) (f : LocallyConstant X M) (x : X) :
     locallyConstantRep R G X M g f x = f (g⁻¹ • x) :=
   (rfl)
 
+theorem coe_locallyConstantRep (g : G) (f : LocallyConstant X M) :
+    ⇑(locallyConstantRep R G X M g f) = f ∘ Homeomorph.smul g⁻¹ :=
+  funext (locallyConstantRep_apply g f)
+
 /-- Translation by `g` sends the value at `x` to the value at `g • x`. -/
 theorem locallyConstantRep_apply_smul (g : G) (f : LocallyConstant X M) (x : X) :
     locallyConstantRep R G X M g f (g • x) = f x := by

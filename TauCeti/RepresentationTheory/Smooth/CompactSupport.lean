@@ -60,9 +60,7 @@ variable (R G X M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] [Group G]
 restriction of `TauCeti.locallyConstantRep` to the compactly supported functions. -/
 def compactlySupportedRep : Representation R G (LocallyConstant.compactlySupported R X M) :=
   (locallyConstantRep R G X M).subrepresentation _ fun g f hf ↦ by
-    rw [Submodule.mem_comap, LocallyConstant.mem_compactlySupported,
-      show ⇑(locallyConstantRep R G X M g f) = f ∘ Homeomorph.smul g⁻¹ from
-        funext (locallyConstantRep_apply g f)]
+    rw [Submodule.mem_comap, LocallyConstant.mem_compactlySupported, coe_locallyConstantRep]
     exact (LocallyConstant.mem_compactlySupported.1 hf).comp_homeomorph _
 
 variable {R G X M}

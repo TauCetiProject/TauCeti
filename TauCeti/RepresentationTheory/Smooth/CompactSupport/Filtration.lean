@@ -54,8 +54,7 @@ theorem translate_mem_compactlySupportedIn (U : SubMulAction G X) (g : G)
     {f : LocallyConstant X M} (hf : f ∈ LocallyConstant.compactlySupportedIn R M (U : Set X)) :
     locallyConstantRep R G X M g f ∈ LocallyConstant.compactlySupportedIn R M (U : Set X) := by
   rw [LocallyConstant.mem_compactlySupportedIn] at hf ⊢
-  rw [show ⇑(locallyConstantRep R G X M g f) = f ∘ Homeomorph.smul g⁻¹ from
-    funext (locallyConstantRep_apply g f)]
+  rw [coe_locallyConstantRep]
   refine ⟨hf.1.comp_homeomorph (Homeomorph.smul g⁻¹), fun x hx => ?_⟩
   have hx' : g⁻¹ • x ∉ U := fun h => hx (by simpa using U.smul_mem g h)
   simpa using hf.2 _ hx'
