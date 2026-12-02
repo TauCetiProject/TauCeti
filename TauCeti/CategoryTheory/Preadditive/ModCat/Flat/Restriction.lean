@@ -92,9 +92,29 @@ lemma restrictFlat_functor_obj_obj (F : (TauCeti.ModCat.flat.{w} C).FullSubcateg
     (e.restrictFlat.functor.obj F).obj = e.restrictModCat.functor.obj F.obj :=
   (rfl)
 
+/-- Action of `restrictFlat.functor` on morphisms, transported along `restrictFlat_functor_obj_obj`
+because `restrictFlat` is opaque (not `@[simp]` to keep `eqToHom` out of simp normal forms; use
+`restrictFlatFunctorCompιIso` for naturality). -/
+lemma restrictFlat_functor_map_hom {F F' : (TauCeti.ModCat.flat.{w} C).FullSubcategory}
+    (f : F ⟶ F') :
+    (e.restrictFlat.functor.map f).hom =
+      eqToHom (e.restrictFlat_functor_obj_obj F) ≫ e.restrictModCat.functor.map f.hom ≫
+        eqToHom (e.restrictFlat_functor_obj_obj F').symm :=
+  (rfl)
+
 @[simp]
 lemma restrictFlat_inverse_obj_obj (G : (TauCeti.ModCat.flat.{w} S).FullSubcategory) :
     (e.restrictFlat.inverse.obj G).obj = e.restrictModCat.inverse.obj G.obj :=
+  (rfl)
+
+/-- Action of `restrictFlat.inverse` on morphisms, transported along `restrictFlat_inverse_obj_obj`
+because `restrictFlat` is opaque (not `@[simp]` to keep `eqToHom` out of simp normal forms; use
+`restrictFlatInverseCompιIso` for naturality). -/
+lemma restrictFlat_inverse_map_hom {G G' : (TauCeti.ModCat.flat.{w} S).FullSubcategory}
+    (f : G ⟶ G') :
+    (e.restrictFlat.inverse.map f).hom =
+      eqToHom (e.restrictFlat_inverse_obj_obj G) ≫ e.restrictModCat.inverse.map f.hom ≫
+        eqToHom (e.restrictFlat_inverse_obj_obj G').symm :=
   (rfl)
 
 /-- Restricting flat modules commutes with the full subcategory inclusions into `ModCat`. -/

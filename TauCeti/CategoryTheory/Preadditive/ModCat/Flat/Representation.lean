@@ -163,7 +163,8 @@ noncomputable def restrictedYonedaEquivFlat [IsFinitelyAccessibleCategory.{w} �
     ((ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).symm.trans
       (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.restrictFlat.symm)
 
-private noncomputable def restrictedShrinkYonedaWhiskeringIso [IsFinitelyAccessibleCategory.{w} 𝒜] :
+private noncomputable def restrictedShrinkYonedaWhiskeringIso
+    [IsFinitelyAccessibleCategory.{w} 𝒜] :
     Presheaf.restrictedShrinkYoneda.{w}
         ((equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse ⋙
           (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι) ⋙
@@ -172,16 +173,25 @@ private noncomputable def restrictedShrinkYonedaWhiskeringIso [IsFinitelyAccessi
       Presheaf.restrictedShrinkYoneda.{w}
         (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι :=
   let e := equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)
-  let hComp : e.functor ⋙ e.inverse ⋙ (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι ≅
-      (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι :=
+  let ι := (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι
+  let hComp : e.functor ⋙ e.inverse ⋙ ι ≅ ι :=
     (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight e.unitIso.symm _ ≪≫
       Functor.leftUnitor _
-  Functor.associator _ _ _ ≪≫
+  -- `Presheaf.restrictedShrinkYoneda F` unfolds definitionally to
+  -- `shrinkYoneda ⋙ (Functor.whiskeringLeft _ _ _).obj F.op`.
+  let hUnfold₁ : Presheaf.restrictedShrinkYoneda.{w} (e.inverse ⋙ ι) ≅
+      shrinkYoneda.{w} ⋙ (Functor.whiskeringLeft _ _ _).obj (e.inverse ⋙ ι).op :=
+    Iso.refl _
+  let hUnfold₂ : shrinkYoneda.{w} ⋙ (Functor.whiskeringLeft _ _ _).obj ι.op ≅
+      Presheaf.restrictedShrinkYoneda.{w} ι :=
+    Iso.refl _
+  Functor.isoWhiskerRight hUnfold₁ _ ≪≫
+    Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft shrinkYoneda.{w}
-      ((Functor.whiskeringLeftObjCompIso e.op.functor
-        (e.inverse ⋙ (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι).op).symm ≪≫
-        (Functor.whiskeringLeft _ _ _).mapIso (NatIso.op hComp.symm))
+      ((Functor.whiskeringLeftObjCompIso e.op.functor (e.inverse ⋙ ι).op).symm ≪≫
+        (Functor.whiskeringLeft _ _ _).mapIso (NatIso.op hComp.symm)) ≪≫
+    hUnfold₂
 
 /-- The underlying presheaf of `restrictedYonedaEquivFlat 𝒜` is naturally isomorphic to the
 restricted shrunk Yoneda functor along `FinitelyPresented 𝒜 ⥤ 𝒜`. -/

@@ -183,6 +183,19 @@ private noncomputable def toIndFinitelyPresented :
       (isIndObject_restrictedShrinkYoneda_obj.{w} 𝒜) ⋙
     (Ind.equivalence (fpSmallModel.{w} 𝒜)).inverse
 
+private noncomputable def toIndFinitelyPresentedCompInclusion :
+    toIndFinitelyPresented.{w} 𝒜 ⋙ Ind.inclusion (fpSmallModel.{w} 𝒜) ≅
+      Presheaf.restrictedShrinkYoneda.{w} (fpInclusion.{w} 𝒜) :=
+  -- `Ind.inclusion C` unfolds definitionally to `(Ind.equivalence C).functor ⋙ ObjectProperty.ι _`.
+  let hIncl : (Ind.equivalence (fpSmallModel.{w} 𝒜)).functor ⋙
+      ObjectProperty.ι (IsIndObject (C := fpSmallModel.{w} 𝒜)) ≅
+        Ind.inclusion (fpSmallModel.{w} 𝒜) :=
+    Iso.refl _
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (ObjectProperty.lift _ _ _)
+      (Iso.inverseCompIso (G := Ind.equivalence _) hIncl) ≪≫
+    ObjectProperty.liftCompιIso _ _ _
+
 private instance : (toIndFinitelyPresented.{w} 𝒜).Full :=
   inferInstanceAs (ObjectProperty.lift _ _ _ ⋙ (Ind.equivalence _).inverse).Full
 
@@ -196,10 +209,7 @@ private instance : (toIndFinitelyPresented.{w} 𝒜).EssSurj where
       HasCardinalFilteredColimits_iff_hasFilteredColimitsOfSize.mp inferInstance
     let X : 𝒜 := colimit (p.F ⋙ fpInclusion.{w} 𝒜)
     refine ⟨X, ⟨Ind.inclusion.fullyFaithful.preimageIso ?_⟩⟩
-    let eR : (Ind.inclusion _).obj ((toIndFinitelyPresented.{w} 𝒜).obj X) ≅
-        (Presheaf.restrictedShrinkYoneda.{w} (fpInclusion.{w} 𝒜)).obj X :=
-      (ObjectProperty.ι _).mapIso ((Ind.equivalence _).counitIso.app _)
-    exact eR ≪≫
+    exact (toIndFinitelyPresentedCompInclusion.{w} 𝒜).app X ≪≫
       preservesColimitIso (Presheaf.restrictedShrinkYoneda.{w} (fpInclusion.{w} 𝒜)) _ ≪≫
       HasColimit.isoOfNatIso
         (Functor.associator _ _ _ ≪≫
@@ -223,10 +233,7 @@ noncomputable def equivIndFinitelyPresentedCompInclusion :
         ((equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse ⋙
           (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι) :=
   -- `(equivIndFinitelyPresented 𝒜).functor` is definitionally `toIndFinitelyPresented 𝒜`.
-  Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft (ObjectProperty.lift _ _ _)
-      (Iso.inverseCompIso (G := Ind.equivalence _) (Iso.refl (Ind.inclusion _))) ≪≫
-    ObjectProperty.liftCompιIso _ _ _
+  toIndFinitelyPresentedCompInclusion.{w} 𝒜
 
 end EquivInd
 
