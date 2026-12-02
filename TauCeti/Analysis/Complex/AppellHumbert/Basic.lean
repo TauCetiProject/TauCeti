@@ -85,6 +85,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
 * `TauCeti.AppellHumbertData.le_dualSubmodule`: `E` is integral on `L`.
+* `TauCeti.AppellHumbertData.circleExp_two_pi_mul_riemannForm_eq_one_of_mem_dualSubmodule`:
+  `exp (2πi E (a, l)) = 1` for `a` in the dual `L^⊥` of `L` and `l ∈ L`.
 * `TauCeti.AppellHumbertData.thetaSpace`: the theta functions of a datum.
 * `TauCeti.AppellHumbertData.ofHermitian`: the datum of a Hermitian form and a semicharacter.
 * `TauCeti.AppellHumbertData.ofCanonicalSemichar`: the datum of a form and its canonical
@@ -317,12 +319,20 @@ theorem le_dualSubmodule : L ≤ D.riemannForm.dualSubmodule L := fun l hl m hm 
   obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast ⟨l, hl⟩ ⟨m, hm⟩
   exact Submodule.mem_one.mpr ⟨n, by simpa using hn.symm⟩
 
+/-- For `a` in the dual of `L` for the Riemann form and `l ∈ L`, the phase `exp (2πi E (a, l))`
+is `1`. -/
+theorem circleExp_two_pi_mul_riemannForm_eq_one_of_mem_dualSubmodule {a l : V}
+    (ha : a ∈ D.riemannForm.dualSubmodule L) (hl : l ∈ L) :
+    Circle.exp (2 * π * D.riemannForm a l) = 1 := by
+  obtain ⟨n, hn⟩ := Submodule.mem_one.mp (ha l hl)
+  rw [← hn, algebraMap_int_eq, eq_intCast]
+  exact Circle.exp_two_pi_mul_int n
+
 /-- `exp (2πi E (l, m)) = 1` for `l, m ∈ L`. -/
 theorem circleExp_two_pi_mul_riemannForm_eq_one (l m : L) :
-    Circle.exp (2 * π * D.riemannForm l m) = 1 := by
-  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l m
-  rw [hn]
-  exact Circle.exp_two_pi_mul_int n
+    Circle.exp (2 * π * D.riemannForm l m) = 1 :=
+  D.circleExp_two_pi_mul_riemannForm_eq_one_of_mem_dualSubmodule (D.le_dualSubmodule l.property)
+    m.property
 
 /-- The semicharacter law in the form `χ (l + m) = (-1) ^ E (l, m) χ (l) χ (m)`, with the integer
 `n = E (l, m)`. -/

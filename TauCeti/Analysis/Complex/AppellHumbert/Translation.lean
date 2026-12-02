@@ -36,9 +36,8 @@ entire maps with `f (z + l) = ψ (l) f (z)`
 (`TauCeti.AppellHumbertData.mem_thetaSpace_ofAddChar_iff`), the holomorphic sections of the flat
 unitary line bundle of `ψ` studied in `TauCeti.Analysis.Complex.QuasiPeriodic.Basic`. The twist is
 trivial exactly when `a` lies in the dual of `L` for `E`
-(`TauCeti.AppellHumbertData.riemannChar_eq_one_iff`; then `exp (2πi E (a, l)) = 1` for `l ∈ L`,
-`TauCeti.AppellHumbertData.circleExp_riemannForm_eq_one`), and then `T_a` preserves the theta
-functions of `D` (`TauCeti.AppellHumbertData.twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule`).
+(`TauCeti.AppellHumbertData.riemannChar_eq_one_iff`), and then `T_a` preserves the theta functions
+of `D` (`TauCeti.AppellHumbertData.twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule`).
 On a theta function, translation by `l ∈ L` is multiplication by `χ (l)`
 (`TauCeti.AppellHumbertData.twistedTranslate_eq_smul_of_mem_thetaSpace`).
 
@@ -239,13 +238,6 @@ theorem riemannChar_eq_one_iff {a : V} :
   · simp only [algebraMap_int_eq, eq_intCast] at hn
     rw [← hn]
     ring
-
-/-- For `a` in the dual of `L` for the Riemann form and `l ∈ L`, the phase `exp (2πi E (a, l))`
-is `1`. -/
-theorem circleExp_riemannForm_eq_one {a l : V} (ha : a ∈ D.riemannForm.dualSubmodule L)
-    (hl : l ∈ L) : Circle.exp (2 * π * D.riemannForm a l) = 1 := by
-  simpa only [riemannChar_apply, _root_.one_apply] using
-    DFunLike.congr_fun ((D.riemannChar_eq_one_iff).mpr ha) ⟨l, hl⟩
 
 /-! ### Twisted translations -/
 

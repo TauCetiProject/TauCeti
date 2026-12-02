@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.ComapIndex
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
 /-!
 # Averaged pull-backs of theta functions along a multiplication
@@ -94,13 +96,6 @@ omit [StarRing R] in
 private theorem map_apply_comm (a b : R) (x : V) : F a (F b x) = F b (F a x) := by
   rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp]
 
-omit [StarRing R] in
-/-- The representative of a class of `a⁻¹ L ⧸ L` lies in `a⁻¹ L`: `F (a)` maps it into `L`. -/
-private theorem map_mem_of_mem_comap {a : R} (y : ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V)) :
-    F a y ∈ L := by
-  simpa only [ZLattice.comap, Submodule.mem_comap, LinearMap.coe_restrictScalars,
-    ContinuousLinearMap.coe_coe] using y.property
-
 include h
 
 /-- A theta function of the datum of a Hermitian action is fixed by the normalised translations by
@@ -108,6 +103,25 @@ the points of `L`. -/
 private theorem normalizedTranslate_eq_self {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace)
     {l : V} (hl : l ∈ L) : h.appellHumbertData.normalizedTranslate (F β) l t = t :=
   (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨l, hl⟩
+
+/-- Let `F (a)` be invertible and `f` fixed by the normalised translations `N_{F (a) l}`, `l ∈ L`.
+Then the sum `∑_{z ∈ a⁻¹ L ⧸ L} N_{F (a) z} f` over representatives is fixed by the normalised
+translations by the points of `L`: each `l ∈ L` is `F (a) y` with `y = F (a)⁻¹ l ∈ a⁻¹ L`. -/
+private theorem normalizedTranslate_finsum_eq_self {a : R} (ha : (F a).IsInvertible) {f : V → ℂ}
+    (hf : ∀ l ∈ L, h.appellHumbertData.normalizedTranslate (F β) (F a l) f = f) {l : V}
+    (hl : l ∈ L) :
+    h.appellHumbertData.normalizedTranslate (F β) l
+        (∑ᶠ z : ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V) ⧸
+            L.submoduleOf (ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V)),
+          h.appellHumbertData.normalizedTranslate (F β) (F a z.out) f) =
+      ∑ᶠ z : ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V) ⧸
+          L.submoduleOf (ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V)),
+        h.appellHumbertData.normalizedTranslate (F β) (F a z.out) f := by
+  have key := h.normalizedTranslate_finsum_eq_smul hf 1 Quotient.out Submodule.Quotient.mk_out
+    ⟨(F a).inverse l, (ZLattice.mem_comap ℂ L _).mpr (by
+      rwa [ContinuousLinearMap.coe_coe, ha.self_apply_inverse])⟩
+  simp only [one_apply, one_smul] at key
+  rwa [ha.self_apply_inverse] at key
 
 /-- **Pull-back along a multiplication intertwines the normalised translations.** Let `F (star c)`
 be invertible. Translating the pull-back `f ∘ F (c) ∘ F (star c)⁻¹` by `F (star c) w` gives the
@@ -170,18 +184,8 @@ theorem finsum_normalizedTranslate_comp_mem_thetaSpace {c : R} (hc : (F (star c)
       exact Differentiable.sum fun z _ ↦ hterm z.out
     · rw [finsum_of_infinite_support hfin]
       exact differentiable_const 0
-  · -- Every `l ∈ L` is `F (star c) y` with `y ∈ (star c)⁻¹ L`, and the sum is fixed by these
-    -- translations.
-    set y : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) :=
-      ⟨(F (star c)).inverse l, by
-        simp only [ZLattice.comap, Submodule.mem_comap, LinearMap.coe_restrictScalars,
-          ContinuousLinearMap.coe_coe, hc.self_apply_inverse]
-        exact l.property⟩
-    have key := h.normalizedTranslate_finsum_eq_smul (a := star c) (f := s)
-      (fun l hl ↦ h.normalizedTranslate_comp_eq_self hc ht hl) 1 Quotient.out
-      Submodule.Quotient.mk_out y
-    simp only [one_apply, one_smul] at key
-    rwa [show (F (star c) (y : V)) = l from hc.self_apply_inverse l] at key
+  · exact h.normalizedTranslate_finsum_eq_self hc
+      (fun l hl ↦ h.normalizedTranslate_comp_eq_self hc ht hl) l.property
 
 /-- For `a` in `L^⊥`, the normalised translation by `F (star c) a` commutes with those by
 `F (star c) y`, `y ∈ (star c)⁻¹ L`: their commutator is `exp (2πi E (a, F (c) (F (star c) y)))`,
@@ -195,7 +199,8 @@ private theorem normalizedTranslate_comm_of_mem_dualSubmodule {c : R} {a : V}
         (h.appellHumbertData.normalizedTranslate (F β) (F (star c) y) f) := by
   rw [h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
     h.riemannForm_apply_map, star_star,
-    h.appellHumbertData.circleExp_riemannForm_eq_one ha (h.map_mem c (map_mem_of_mem_comap y)),
+    h.appellHumbertData.circleExp_two_pi_mul_riemannForm_eq_one_of_mem_dualSubmodule ha
+      (h.map_mem c (show F (star c) y ∈ L from (ZLattice.mem_comap ℂ L _).mp y.property)),
     Circle.coe_one, one_smul]
 
 /-- **The averaged pull-back commutes with the translations by `L^⊥`.** Let `F (star c)` be
@@ -246,13 +251,6 @@ private theorem finite_quotient_comap [FiniteDimensional ℂ V] [DiscreteTopolog
   rw [← hA]
   exact (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
 
-omit h [StarRing R] in
-/-- In finite dimension, a non-invertible `F (a)` has determinant `0`. -/
-private theorem det_eq_zero_of_not_isInvertible [FiniteDimensional ℂ V] {a : R}
-    (ha : ¬(F a).IsInvertible) : LinearMap.det (F a : V →ₗ[ℂ] V) = 0 := by
-  by_contra hdet
-  exact ha ⟨(LinearMap.equivOfDetNeZero _ hdet).toContinuousLinearEquiv, rfl⟩
-
 /-- In finite dimension and for a full lattice, if `F (star c)` is not invertible, the averaged
 pull-back, taken with the junk value `F (star c)⁻¹ = 0`, is `0`: its terms are the translates of the
 constant `t (0)`, all nonzero or all `0`, over the infinite kernel `(star c)⁻¹ L ⧸ L`. -/
@@ -265,7 +263,9 @@ private theorem finsum_normalizedTranslate_comp_eq_zero [FiniteDimensional ℂ V
         (t ∘ F c ∘ (F (star c)).inverse) = 0 := by
   have hcard := ZLattice.natCard_quotient_comap_eq_normSq_det L
     (f := (F (star c) : V →ₗ[ℂ] V)) (fun _ hl ↦ h.map_mem (star c) hl)
-  rw [det_eq_zero_of_not_isInvertible hc, map_zero, Nat.cast_eq_zero] at hcard
+  have hdet : LinearMap.det (F (star c) : V →ₗ[ℂ] V) = 0 :=
+    not_ne_iff.mp (mt ContinuousLinearMap.isInvertible_iff_det_ne_zero.mpr hc)
+  rw [hdet, map_zero, Nat.cast_eq_zero] at hcard
   have : Infinite (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
       L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) :=
     (Nat.card_eq_zero.mp hcard).resolve_left (not_isEmpty_of_nonempty _)
@@ -317,7 +317,9 @@ theorem exists_finsum_normalizedTranslate_comp_eq_smul [FiniteDimensional ℂ V]
         D.normalizedTranslate (F β) (F (star c) z.out)
           (t ∘ F c ∘ (F (star c)).inverse) := by
     rw [finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-    rfl
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    rw [LinearMap.comp_apply]
+    exact congrArg _ (funext fun x ↦ LinearMap.funLeft_apply ℂ ℂ _ t x)
   let T : Module.End ℂ D.thetaSpace := P.restrict fun t ht ↦ by
     rw [hP]
     exact h.finsum_normalizedTranslate_comp_mem_thetaSpace hc ht
@@ -377,10 +379,12 @@ theorem finsum_normalizedTranslate_normalizedTranslate_eq_zero {c : R} (hc : (F 
     rw [D.normalizedTranslate_normalizedTranslate_eq_smul_swap, h.normalizedTranslate_eq_self ht hx]
   -- The phase is `1` at `x = F (c) l`: `E (F (c) z, F (c) l) = -E (l, F (c) (F (star c) z))`.
   have hu_fixed (l : V) (hl : l ∈ L) : D.normalizedTranslate (F β) (F c l) u = u := by
-    obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast ⟨l, hl⟩
-      ⟨F (star c) (F c z), by rw [map_apply_comm]; exact h.map_mem c hz⟩
-    rw [hu _ (h.map_mem c hl), D.riemannForm_swap, h.riemannForm_apply_map, hn, mul_neg,
-      Circle.exp_neg, Circle.exp_two_pi_mul_int, inv_one, Circle.coe_one, one_smul]
+    have hmem : F (star c) (F c z) ∈ L := by
+      rw [map_apply_comm]
+      exact h.map_mem c hz
+    rw [hu _ (h.map_mem c hl), D.riemannForm_swap, h.riemannForm_apply_map, mul_neg,
+      Circle.exp_neg, D.circleExp_two_pi_mul_riemannForm_eq_one_of_mem_dualSubmodule
+        (D.le_dualSubmodule hl) hmem, inv_one, Circle.coe_one, one_smul]
   set S := ∑ᶠ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
       L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
     D.normalizedTranslate (F β) (F c k.out) u
@@ -390,14 +394,9 @@ theorem finsum_normalizedTranslate_normalizedTranslate_eq_zero {c : R} (hc : (F 
     (Circle.exp (2 * π * D.riemannForm (F c z) (F c k.out)) : ℂ)
   have hS : S = σ • u := by
     rw [finsum_smul]
-    exact finsum_congr fun k ↦ hu _ (map_mem_of_mem_comap k.out)
-  have hS_fixed (l : V) (hl : l ∈ L) : D.normalizedTranslate (F β) l S = S := by
-    have key := h.normalizedTranslate_finsum_eq_smul (a := c) (f := u) hu_fixed 1 Quotient.out
-      Submodule.Quotient.mk_out ⟨(F c).inverse l, by
-        simpa only [ZLattice.comap, Submodule.mem_comap, LinearMap.coe_restrictScalars,
-          ContinuousLinearMap.coe_coe, hc.self_apply_inverse] using hl⟩
-    simp only [one_apply, one_smul] at key
-    rwa [hc.self_apply_inverse] at key
+    exact finsum_congr fun k ↦ hu _ ((ZLattice.mem_comap ℂ L _).mp k.out.property)
+  have hS_fixed (l : V) (hl : l ∈ L) : D.normalizedTranslate (F β) l S = S :=
+    h.normalizedTranslate_finsum_eq_self hc hu_fixed hl
   -- If `S ≠ 0`, the phases `exp (2πi E (F (c) z, l))`, `l ∈ L`, are all `1`, so `F (c) z ∈ L^⊥`.
   by_contra hS_ne
   obtain ⟨hσ, hu0⟩ := smul_ne_zero_iff.mp (hS ▸ hS_ne)
@@ -418,7 +417,8 @@ private theorem out_mem_iff_eq_zero {a : R}
     (z.out : V) ∈ L ↔ z = 0 := by
   conv_rhs => rw [← Submodule.Quotient.mk_out z]
   rw [Submodule.Quotient.mk_eq_zero]
-  rfl
+  -- `L.submoduleOf a⁻¹ L` is by definition the preimage of `L` under the inclusion of `a⁻¹ L`.
+  exact (Submodule.mem_comap (f := (ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V)).subtype)).symm
 
 /-- Pulling the translate `N_{F (star c) z} (t ∘ F (c) ∘ F (star c)⁻¹)` back along
 `F (star c) ∘ F (c)⁻¹` gives `N_{F (c) z} t`. -/
@@ -458,14 +458,16 @@ private theorem sum_sum_normalizedTranslate_eq_card_smul {c : R} (hc : (F c).IsI
   rw [Finset.sum_eq_single 0 (fun z _ hz ↦ by
       rw [← finsum_eq_sum_of_fintype]
       exact h.finsum_normalizedTranslate_normalizedTranslate_eq_zero hc hcop hd_dual ht
-        (map_mem_of_mem_comap z.out) ((out_mem_iff_eq_zero z).not.mpr hz))
+        (show F (star c) z.out ∈ L from (ZLattice.mem_comap ℂ L _).mp z.out.property)
+        ((out_mem_iff_eq_zero z).not.mpr hz))
     (fun h0 ↦ absurd (Finset.mem_univ _) h0)]
   have h0 : ((0 : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
       L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))).out : V) ∈ L :=
     (out_mem_iff_eq_zero _).mpr rfl
   rw [h.normalizedTranslate_eq_self ht (h.map_mem c h0),
     Finset.sum_congr rfl fun k _ ↦
-      h.normalizedTranslate_eq_self ht (map_mem_of_mem_comap k.out),
+      h.normalizedTranslate_eq_self ht
+        (show F c k.out ∈ L from (ZLattice.mem_comap ℂ L _).mp k.out.property),
     Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ]
 
 /-- **The averaged pull-backs along `c` and `star c` compose to the order of the kernel.** Let `V`
@@ -495,9 +497,10 @@ theorem mul_eq_normSq_det_of_finsum_normalizedTranslate_comp_eq_smul [FiniteDime
   · -- Then the averaged pull-back along `c` is `0`, so `μ = 0`, and `det F (c) = 0`.
     have hμ0 := hμ t ht
     rw [h.finsum_normalizedTranslate_comp_eq_zero hd, eq_comm, smul_eq_zero] at hμ0
-    rw [hμ0.resolve_right ht0, mul_zero,
-      det_eq_zero_of_not_isInvertible (mt h.isInvertible_map_star_iff.mpr hd), map_zero,
-      Complex.ofReal_zero]
+    have hdet : LinearMap.det (F c : V →ₗ[ℂ] V) = 0 :=
+      not_ne_iff.mp (mt ContinuousLinearMap.isInvertible_iff_det_ne_zero.mpr
+        (mt h.isInvertible_map_star_iff.mpr hd))
+    rw [hμ0.resolve_right ht0, mul_zero, hdet, map_zero, Complex.ofReal_zero]
   have hc := h.isInvertible_map_star_iff.mp hd
   have := h.finite_quotient_comap hc
   have := h.finite_quotient_comap hd

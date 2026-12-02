@@ -236,7 +236,8 @@ theorem normalizedTranslate_eq_of_sub_mem {s : V → ℂ} (hs : s ∈ h.appellHu
     h.riemannForm_apply_beta_add_eq_self a (y - a) s
   have h_phase : Circle.exp (2 * π * h.appellHumbertData.riemannForm (y - a) (F β a)) = 1 := by
     rw [h.appellHumbertData.riemannForm_swap, h.riemannForm_apply_map, mul_neg, Circle.exp_neg,
-      h.appellHumbertData.circleExp_riemannForm_eq_one ha (h.map_mem (star β) hya), inv_one]
+      h.appellHumbertData.circleExp_two_pi_mul_riemannForm_eq_one_of_mem_dualSubmodule ha
+        (h.map_mem (star β) hya), inv_one]
   rw [(h.mem_thetaSpace_appellHumbertData_iff.mp hs).2 ⟨y - a, hya⟩, h_phase, Circle.coe_one,
     one_smul, add_sub_cancel] at key
   exact key.symm
