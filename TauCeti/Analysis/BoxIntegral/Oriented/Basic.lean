@@ -34,16 +34,6 @@ namespace TauCeti.BoxIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A pointwise nonnegative real function has nonnegative integral against box volume. -/
-theorem HasIntegral.nonneg_of_nonneg {ι : Type*} [Fintype ι] {I : Box ι}
-    {l : IntegrationParams} {f : (ι → ℝ) → ℝ} {y : ℝ}
-    (h : HasIntegral I l f BoxAdditiveMap.volume y) (hf : ∀ x, 0 ≤ f x) : 0 ≤ y := by
-  have hsum (π : TaggedPrepartition I) : 0 ≤ integralSum f BoxAdditiveMap.volume π := by
-    simp only [integralSum, BoxAdditiveMap.volume_apply, smul_eq_mul]
-    exact Finset.sum_nonneg fun J _ ↦ mul_nonneg
-      (Finset.prod_nonneg fun i _ ↦ sub_nonneg.mpr (J.lower_lt_upper i).le) (hf _)
-  exact ge_of_tendsto' h hsum
-
 /-- The actual Henstock box integral with the orientation of a raw real parameter interval. -/
 def HasHenstockIntervalIntegral (f : ℝ → E) (a b : ℝ) (y : E) : Prop :=
   if hab : a < b then
@@ -264,16 +254,20 @@ theorem HasHenstockIntervalIntegral.le_of_ae_le {f g : ℝ → ℝ} {a b y z : �
   rcases hab.eq_or_lt with rfl | hab
   · rw [hasHenstockIntervalIntegral_same.mp hf, hasHenstockIntervalIntegral_same.mp hg]
   let d : ℝ → ℝ := fun x ↦ max (g x - f x) 0
-  have hd : HasHenstockIntervalIntegral d a b (z - y) := by
-    refine (hg.sub hf).congr_ae ?_
-    rw [Filter.EventuallyEq, uIoc_of_le hab.le, ae_restrict_iff' measurableSet_Ioc]
-    filter_upwards [hfg] with x hx hxa
-    exact (max_eq_left (sub_nonneg.mpr (hx hxa))).symm
+  have hdiff : HasHenstockIntervalIntegral (fun x ↦ g x - f x) a b (z - y) := hg.sub hf
+  have hae : (fun x ↦ g x - f x) =ᵐ[volume.restrict (uIoc a b)] d := by
+    rw [uIoc_of_le hab.le]
+    filter_upwards [(ae_restrict_iff' measurableSet_Ioc).mpr hfg] with x hx
+    exact (max_eq_left (sub_nonneg.mpr hx)).symm
+  have hd : HasHenstockIntervalIntegral d a b (z - y) := hdiff.congr_ae hae
   have hbox : HasIntegral (intervalBox a b hab) IntegrationParams.Henstock
       (fun x ↦ d (x 0)) BoxAdditiveMap.volume (z - y) :=
     (hasHenstockIntervalIntegral_iff_of_lt hab).mp hd
-  apply sub_nonneg.mp
-  exact HasIntegral.nonneg_of_nonneg hbox (fun x ↦ le_max_right _ _)
+  have hnonneg : 0 ≤ integral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ d (x 0)) BoxAdditiveMap.volume :=
+    integral_nonneg (I := intervalBox a b hab) (l := IntegrationParams.Henstock)
+      (g := fun x ↦ d (x 0)) (fun x _ ↦ le_max_right (g (x 0) - f (x 0)) 0) volume
+  rwa [hbox.integral_eq, sub_nonneg] at hnonneg
 
 private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
     (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
