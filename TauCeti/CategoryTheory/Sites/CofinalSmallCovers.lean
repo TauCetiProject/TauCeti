@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import Mathlib.CategoryTheory.ShrinkYoneda
-public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 
@@ -20,7 +19,8 @@ Let `(C, J)` be a site with objects in `Type u` and morphisms in `Type v`. Presh
 *has cofinal `w`-small covers* (`CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers`) if
 every object `X` has a `w`-small family of morphisms to `X` such that, for every covering sieve `R`
 of `X`, the members of the family that lie in `R` generate a covering sieve. The big étale and fppf
-sites of a scheme have this property, whereas the big fpqc site does not.
+sites of a scheme in `Scheme.{u}` have cofinal `u`-small covers. This property can fail for big fpqc
+sites.
 
 Under this condition, presheaves with values in `Type w` have a left exact sheafification, and the
 morphisms that it inverts are the locally bijective ones. The sheafification is the one in
@@ -108,13 +108,6 @@ theorem HasCofinalSmallCovers.small_obj [HasCofinalSmallCovers.{w} J] {P F : C�
   simp only [op_comp, Functor.map_comp_apply]
   exact congrArg (F.map a.op) (hp.symm.trans hp')
 
-/-- For presheaves with values in a universe `Type (max w v u)` at least as large as those of the
-site, the morphisms that sheafification inverts are the locally bijective ones. -/
-theorem wEqualsLocallyBijective_type_max : J.WEqualsLocallyBijective (Type (max w v u)) :=
-  have : EssentiallySmall.{max w v u} C := essentiallySmallSelf.{w} C
-  .transport J ((equivSmallModel.{max w v u} C).inverse.inducedTopology J)
-    (equivSmallModel.{max w v u} C).inverse (Functor.IsDenseSubsite.coverPreserving _ _ _)
-
 namespace HasCofinalSmallCovers
 
 variable [HasCofinalSmallCovers.{w} J]
@@ -124,7 +117,6 @@ sheaf with values in `Type w`. -/
 private theorem essImage_presheafToSheaf (P : Cᵒᵖ ⥤ Type w) :
     (sheafCompose J uliftFunctor.{max v u, w}).essImage
       ((presheafToSheaf J (Type (max w v u))).obj (P ⋙ uliftFunctor.{max v u})) := by
-  have := wEqualsLocallyBijective_type_max.{w} J
   have (X : Cᵒᵖ) : Small.{w} ((P ⋙ uliftFunctor.{max v u}).obj X) :=
     inferInstanceAs (Small.{w} (ULift.{max v u} (P.obj X)))
   exact (Sheaf.essImage_sheafCompose_uliftFunctor_iff _).2 <|
@@ -166,7 +158,6 @@ instance hasSheafify : HasSheafify J (Type w) :=
 isomorphism after sheafification if and only if it is locally bijective. -/
 instance wEqualsLocallyBijective : J.WEqualsLocallyBijective (Type w) where
   iff f := by
-    have := wEqualsLocallyBijective_type_max.{w} J
     rw [← Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff.{w, max v u},
       ← Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff.{w, max v u},
       ← J.W_iff_isLocallyBijective, J.W_iff, J.W_iff]
@@ -180,8 +171,8 @@ preserves sheafification. -/
 instance preservesSheafification_uliftFunctor :
     J.PreservesSheafification uliftFunctor.{max v u, w} where
   le P Q f hf := by
-    have := wEqualsLocallyBijective_type_max.{w} J
-    simpa [J.W_iff_isLocallyBijective] using hf
+    rw [MorphismProperty.inverseImage_iff, J.W_iff_isLocallyBijective]
+    simpa using (J.W_iff_isLocallyBijective f).1 hf
 
 end HasCofinalSmallCovers
 

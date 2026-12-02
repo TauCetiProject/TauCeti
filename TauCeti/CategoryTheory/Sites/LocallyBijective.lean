@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
-public import Mathlib.CategoryTheory.Sites.LocallySurjective
+public import Mathlib.CategoryTheory.Sites.Equivalence
 
 /-!
 # Products of locally injective and locally surjective morphisms
@@ -33,6 +33,9 @@ object that the empty sieve does not cover
 Lifting the universe of presheaves of types does not change whether a morphism is locally injective
 or locally surjective (`CategoryTheory.Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff`,
 `CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff`).
+For coefficients in any universe at least as large as the site, sheafification inverts precisely
+the locally bijective morphisms
+(`CategoryTheory.GrothendieckTopology.wEqualsLocallyBijective_type_max`).
 -/
 
 public section
@@ -137,3 +140,15 @@ theorem isLocallySurjective_whiskerRight_uliftFunctor_iff {P Q : Cᵒᵖ ⥤ Typ
     exact fun _ _ ⟨t, ht⟩ ↦ ⟨⟨t⟩, congrArg ULift.up ht⟩
 
 end CategoryTheory.Presheaf
+
+namespace CategoryTheory.GrothendieckTopology
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+
+/-- For presheaves with values in a universe `Type (max w v u)` at least as large as those of the
+site, the morphisms that sheafification inverts are the locally bijective ones. -/
+instance wEqualsLocallyBijective_type_max : J.WEqualsLocallyBijective (Type (max w v u)) :=
+  have : EssentiallySmall.{max w v u} C := essentiallySmallSelf.{w} C
+  .ofEssentiallySmall J
+
+end CategoryTheory.GrothendieckTopology
