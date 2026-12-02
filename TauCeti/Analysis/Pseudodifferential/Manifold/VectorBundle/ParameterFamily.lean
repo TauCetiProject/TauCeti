@@ -36,12 +36,14 @@ operator topologies as soon as the operators themselves do.
   continuous lifts of families of principal symbols
   (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSobolevExtension`).
   Then so are the extensions `H^r(M; E) → H^{r - k m}(M; E)` of the powers `(P y)^k`
-  (`TauCeti.continuous_sectionChartSobolevExtension_pow`). If the `P y` are moreover elliptic,
-  then for every `k : ℕ` and every real `r` the extension of `(P y)^k` is an isomorphism
-  `H^r(M; E) → H^{r - k m}(M; E)` whose inverse is continuous in `y`
+  (`TauCeti.continuous_sectionChartSobolevExtension_pow`). If the `P y` are moreover elliptic and
+  invertible at one order, `H^s(M; E) → H^{s - m}(M; E)` bijective (for instance when the `A y` are
+  self-adjoint with compact resolvent and injective), then for every `k : ℕ` and every real `r` the
+  extension of `(P y)^k` is an isomorphism `H^r(M; E) → H^{r - k m}(M; E)` whose inverse is
+  continuous in `y`
   (`TauCeti.IsSectionClassicalElliptic.continuous_inverse_sectionChartSobolevExtension_pow`).
   For `r ≥ k m` and strictly positive `A y`, this inverse is the spectral power `(A y)^{-k}` read
-  on the Sobolev spaces
+  in `L²(E, μ)` through the inclusions `H^{r - k m}(M; E), H^r(M; E) → L²(E, μ)`
   (`TauCeti.IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection`).
 
 ## The argument
@@ -53,7 +55,7 @@ in `L²(E, μ)`. Its Green operator is `ι ∘ (T y)⁻¹`
 operators (`ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse`). On the Sobolev scale,
 the extension of `(P y)^k` is the composite of `k` extensions of `P y`
 (`TauCeti.sectionChartSobolevExtension_comp_of_mem`), hence continuous in `y`, and it is bijective
-(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`). The
+(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective_of_bijective`). The
 identification with `A^{-k}` uses that `A^k` is the realization of `P^k` with domain `H^{k m}(M; E)`
 (`TauCeti.IsSectionClassicalElliptic.posPow_natCast_eq_sectionChartSobolevRealization_pow`).
 
@@ -177,26 +179,33 @@ theorem continuous_sectionChartSobolevExtension_pow
     simp_rw [hk]
     exact (ih (r - m) q (by rw [hq]; push_cast; ring)).clm_comp (hc r)
 
-include hA h hker in
+omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasure μ]
+  [ContinuousFiberNorm V E] in
+variable (hψ hρψ) in
+include hψ hρψ in
 /-- **Continuity of the negative integer powers on the Sobolev scale.** On a compact manifold, let
-`y ↦ P y` be a family of elliptic classical pseudodifferential operators `Γ(E) → Γ(E)` of order
-`m ≥ 0` whose extensions `H^r(M; E) → H^{r - m}(M; E)` depend continuously on `y` in the operator
-norm for every real `r`, and whose realizations `A y` in `L²(E, μ)` are self-adjoint with compact
-resolvent and injective. Then for every `k : ℕ` and every real `r`, the extension of `(P y)^k` is
-an isomorphism `H^r(M; E) → H^{r - k m}(M; E)`, and its inverse depends continuously on `y` in the
-operator norm. When the `A y` are strictly positive and `r ≥ k m`, this inverse is the spectral
-power `(A y)^{-k}`
+`y ↦ P y` be a family of elliptic classical pseudodifferential operators `Γ(E) → Γ(E)` of order `m`
+whose extensions `H^r(M; E) → H^{r - m}(M; E)` depend continuously on `y` in the operator norm for
+every real `r`, and are bijective for one real `r = s`. Then for every `k : ℕ` and every real `r`,
+the extension of `(P y)^k` is an isomorphism `H^r(M; E) → H^{r - k m}(M; E)`, and its inverse
+depends continuously on `y` in the operator norm. Bijectivity holds for instance when `m ≥ 0` and
+the realizations `A y` in `L²(E, μ)` are self-adjoint with compact resolvent and injective
+(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`). When the `A y`
+are moreover strictly positive and `r ≥ k m`, this inverse is the spectral power `(A y)^{-k}`
 (`TauCeti.IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection`). -/
 theorem IsSectionClassicalElliptic.continuous_inverse_sectionChartSobolevExtension_pow
     (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : ∀ y, IsSectionClassicalElliptic m (P y))
     (hc : ∀ r, Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) r
-      (r - m)) (k : ℕ) (r : ℝ) :
+      (r - m)) {s : ℝ}
+    (hb : ∀ y, Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) s (s - m)))
+    (k : ℕ) (r : ℝ) :
     Continuous fun y ↦ (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y ^ k) r
       (r - k * m)).inverse := by
   refine continuous_iff_continuousAt.2 fun y ↦ ?_
   have hinv := ContinuousLinearMap.isInvertible_iff_bijective.2
-    ((hPe y).sectionChartSobolevExtension_pow_bijective (hP y) hm (hA y) (h y) (hker y) k r)
+    ((hPe y).sectionChartSobolevExtension_pow_bijective_of_bijective (hP y) hψ hρψ (hb y) k r)
   exact ContinuousAt.comp (g := ContinuousLinearMap.inverse)
     (hinv.contDiffAt_map_inverse (n := 0)).continuousAt
     (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k r _ rfl).continuousAt

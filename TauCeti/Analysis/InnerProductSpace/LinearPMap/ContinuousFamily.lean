@@ -68,14 +68,6 @@ section Single
 
 variable {T : D →L[ℂ] H}
 
-omit [CompleteSpace H] [CompleteSpace D] in
-/-- The operator `ι x ↦ T x` sends `ι x` to `T x`; this is `LinearMap.domainOperator_apply_mk`
-for bounded `ι` and `T`, stated with their coercions to functions. -/
-private theorem domainOperator_apply_mk' (x : D)
-    (hx : ι x ∈ (ι.toLinearMap.domainOperator T.toLinearMap hι).domain) :
-    ι.toLinearMap.domainOperator T.toLinearMap hι ⟨ι x, hx⟩ = T x :=
-  LinearMap.domainOperator_apply _ _ hι rfl
-
 variable
   (hA : IsSelfAdjoint (ι.toLinearMap.domainOperator T.toLinearMap hι))
   (h : (ι.toLinearMap.domainOperator T.toLinearMap hι).HasCompactResolvent)
@@ -93,7 +85,7 @@ theorem isInvertible_of_ker_domainOperator_eq_bot : T.IsInvertible := by
       ⟨ι x, LinearMap.apply_mem_domain_domainOperator _ _ hι x⟩
     have hy := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
       ⟨ι y, LinearMap.apply_mem_domain_domainOperator _ _ hι y⟩
-    rw [domainOperator_apply_mk'] at hx hy
+    rw [LinearMap.domainOperator_apply _ _ hι rfl] at hx hy
     exact hx.symm.trans (hxy ▸ hy)
   · -- `G f = ι x` for some `x`, and then `T x = A (G f) = f`.
     obtain ⟨x, hx⟩ := (LinearMap.mem_domain_domainOperator_iff _ _ hι).1
@@ -113,7 +105,7 @@ theorem greenOperator_domainOperator :
   ext f
   have hf := (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator_apply_apply_of_ker_eq_bot
     hA h hker ⟨ι (T.inverse f), LinearMap.apply_mem_domain_domainOperator _ _ hι _⟩
-  rwa [domainOperator_apply_mk', hT.self_apply_inverse] at hf
+  rwa [LinearMap.domainOperator_apply _ _ hι rfl, coe_coe, hT.self_apply_inverse] at hf
 
 end Single
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ContinuousFamily
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.FractionalPower
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ComplexInterpolation
@@ -814,32 +815,12 @@ include hA h in
 its inverse is the Green operator `G = A⁻¹`. -/
 private theorem sectionChartSobolevExtension_bijective_of_ker_eq_bot :
     Function.Bijective (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0) := by
-  have h₁ := LinearPMap.apply_greenOperator_of_ker_eq_bot hA h hker
-  have h₂ := LinearPMap.greenOperator_apply_apply_of_ker_eq_bot hA h hker
-  set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
-  -- The realization of `P` sends the image of `x ∈ H^m(M; E)` to that of `P x`.
-  have happ (x : sectionChartSobolevSpace he ψ t ρ hρ b m) :
-      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
-          ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ
-            hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm x⟩ =
-        J₀ (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0 x) :=
-    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm rfl
-  refine ⟨fun x y hxy ↦ sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm ?_,
-    fun y ↦ ?_⟩
-  · -- `x = G (P x)`, and likewise for `y`.
-    have hx := h₂ ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he
-      ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm x⟩
-    have hy := h₂ ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he
-      ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm y⟩
-    rw [happ] at hx hy
-    exact hx.symm.trans (hxy ▸ hy)
-  · -- `G (J₀ y)` is the image of some `x ∈ H^m(M; E)`, with `P x = y`.
-    have hf := LinearPMap.greenOperator_mem_domain hA h (J₀ y)
-    obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t
-      ρ hρ b hψ hρψ _ hm).1 hf
-    refine ⟨x, J₀.injective ?_⟩
-    rw [← sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm
-      (y := ⟨_, hf⟩) hx, h₁]
+  -- The realization is the operator `ι x ↦ J₀ (P x)` on the common domain `H^m(M; E)`.
+  have hdef := sectionChartSobolevRealization_def hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+  have hinv := ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot (hdef ▸ hA)
+    (hdef ▸ h) (hdef ▸ hker)
+  have hJ₀ := (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).bijective
+  exact (hJ₀.of_comp_iff' _).1 (ContinuousLinearMap.isInvertible_iff_bijective.1 hinv)
 
 include hA h in
 /-- **`P^k` is an isomorphism `H^u(M; E) → H^{u - k m}(M; E)`.** On a compact manifold, let
@@ -884,23 +865,18 @@ theorem IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection
   -- `z ∈ H^r(M; E)` lies in `H^{k m}(M; E)`, the domain of the realization `A^k` of `P^k`.
   set w := sectionChartSobolevInclusion he ψ t ρ hρ b hr z
   have hpow := hPe.posPow_natCast_eq_sectionChartSobolevRealization_pow hP hm hA h hpos hker k
+  have hw' := sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ
+    hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P ^ k) hkm w
   have hw : sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hkm w ∈
       (A.posPow hA h k).domain := by
-    rw [hpow]
-    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ
-      b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm w
+    rwa [hpow]
   -- `A^k z` is the image of `P^k z = x`.
   have happ : A.posPow hA h k ⟨_, hw⟩ =
       sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (sub_nonneg.2 hr) x := by
-    have hE := (LinearPMap.ext_iff.1 hpow).2
-    rw [@hE _ hw (sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ
-        t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm w),
-      sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm rfl,
-      sectionChartSobolevToLpSection_apply, ← ContinuousLinearMap.comp_apply
-        (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P ^ k) (k * m) 0),
-      sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem hPk hψ hρψ hr
-        (sub_nonneg.2 hr) (by rw [sub_self]) le_rfl,
-      ContinuousLinearMap.comp_apply, hinv.self_apply_inverse]
+    refine ((LinearPMap.ext_iff.1 hpow).2 (hg := hw')).trans ?_
+    rw [sectionChartSobolevRealization_apply_sectionChartSobolevInclusion hμ he ψ t ρ hρ b hψ hρψ he
+      ψ t ρ hρ b hψ hρψ _ hkm hPk hr (sub_nonneg.2 hr) le_rfl (y := ⟨_, hw'⟩) rfl,
+      hinv.self_apply_inverse]
   rw [← happ, LinearPMap.negPow_posPow hpos hker]
   simp [w]
 
