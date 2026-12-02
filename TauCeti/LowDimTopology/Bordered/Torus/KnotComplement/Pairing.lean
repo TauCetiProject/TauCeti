@@ -968,20 +968,13 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card (hlen : �
     · simp [T, Function.extend_apply' _ _ _ hg]
     · simp [T, P, ht.extend_apply, LinearMap.funLeft_apply, Matrix.vecMul, dotProduct]
   -- So its image is the image of the injective extension `T`, transported by `P`.
-  have hR : Module.finrank R (LinearMap.range d) = Fintype.card H := by
-    rw [LinearMap.finrank_range_eq_of_conj e d T
-      (Matrix.vecMul_injective_of_isUnit C.basisChange.isUnit) (fun c ↦ ?_) hconj,
-      LinearMap.finrank_range_of_inj (Function.extend_injective ht _),
-      Module.finrank_fintype_fun_eq_card]
-    obtain ⟨ψ, rfl⟩ := LinearMap.funLeft_surjective_of_injective R R _ hs c
-    exact ⟨ψ ᵥ* P, by simp [Matrix.vecMul_vecMul, P]⟩
-  have hB : Module.finrank R ((C.typeD n).typeABoxTensor (torusRho₃Rho₂TypeA R)) =
-      Fintype.card G :=
-    e.finrank_eq.trans (Module.finrank_fintype_fun_eq_card R)
-  have := LinearMap.finrank_homology_add_two_mul_finrank_range d
-    (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero C n)
-  rw [hR, hB] at this
-  exact this
+  have := LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj d
+    (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero C n) e T
+    (Matrix.vecMul_injective_of_isUnit C.basisChange.isUnit) (fun c ↦ ?_) hconj
+  · rwa [LinearMap.finrank_range_of_inj (Function.extend_injective ht _),
+      Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card] at this
+  obtain ⟨ψ, rfl⟩ := LinearMap.funLeft_surjective_of_injective R R _ hs c
+  exact ⟨ψ ᵥ* P, by simp [Matrix.vecMul_vecMul, P]⟩
 
 /-- **Filling a knot complement with `M_∞` gives the rank of `HF̂(S³)`.** When the horizontal arrows
 have positive lengths and pair off every element of the basis `η` other than `η₀`, as for the
