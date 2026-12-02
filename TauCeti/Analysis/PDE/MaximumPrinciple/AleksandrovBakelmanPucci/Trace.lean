@@ -31,6 +31,14 @@ positive definite, `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`, almost everywhere, th
 * for `c ≤ 0`, `ū ≤ m` on `Ω` whenever `ū ≤ m` on `frontier Ω` and `m ≥ 0`
   (`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier`).
 
+Both principles hold under Gilbarg–Trudinger's weaker hypothesis
+`u ∈ W^{2,n}_loc(Ω) ∩ C⁰(closure Ω)`: it suffices that every compact subset of `Ω` lie in an open
+set `V` on which `ū` is the value of some `v ∈ W^{2,n}(V)` satisfying the differential inequality
+there (`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier_of_wkpLoc` and
+`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc`). This
+form applies to strong solutions in `W^{2,p}(Ω)` with `p < n` that interior regularity places in
+`W^{2,n}` away from the boundary.
+
 The coefficients need no regularity, not even measurability, and `A(x)` need not be symmetric.
 This is the uniqueness input for strong solutions of the Dirichlet problem: two solutions in
 `W^{2,n}(Ω)` with the same continuous boundary values agree. The sign condition `c ≤ 0` cannot be
@@ -58,6 +66,11 @@ Hessian is self-adjoint almost everywhere (`TauCeti.Wkp.adjoint_iteratedGradient
 
 For `c ≤ 0`, apply the case `c = 0` on the open set `{x ∈ Ω | ū x > m}`, where `ū > 0` and hence
 `tr (A ∘ D²u) ≥ -c ū ≥ 0`, and whose frontier points satisfy `ū ≤ m`.
+
+For `u ∈ W^{2,n}_loc(Ω)`, suppose that `ū x > m` and pick `m < m' < ū x`. The open set
+`S = {y ∈ Ω | ū y > m'}` contains `x`, and its closure is a compact subset of `Ω`, since `ū ≤ m` on
+`frontier Ω`. So `u ∈ W^{2,n}(S)`, and the `W^{2,n}` principle on `S`, whose frontier points satisfy
+`ū ≤ m'`, gives `ū x ≤ m'`, which is absurd.
 
 With a drift, suppose that `ū x > m` and let `R = (ū x - m) / diam Ω`. For `0 < r ≤ R` the
 Aleksandrov measure estimate restricted to slopes of norm at most `r`
@@ -199,6 +212,85 @@ theorem le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier
   filter_upwards [hVsub hL, hcV, Wkp.iteratedGradient_restrictL_ae hVΩ 1 u] with y hy hcy hD
   rw [hD]
   linarith
+
+/-- The superlevel-set reduction of the `W^{2,n}_loc` maximum principles below. Suppose that every
+compact `K ⊆ Ω` lies in an open set `V` on which `ū` is the value of some `v ∈ W^{2,n}(V)` with
+`P V v`. If `ū ≤ m'` on every open `S ⊆ Ω` with `ū ≤ m'` on `frontier S`, for every `m' ≥ m` and
+every such `V ⊇ S` and `v`, then `ū ≤ m` on `frontier Ω` gives `ū ≤ m` on `Ω`. -/
+private theorem le_of_forall_le_of_frontier_le_of_wkpLoc
+    {P : (V : Opens F) → Wkp volume V p 2 → Prop}
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hcont : ContinuousOn ū (closure Ω))
+    (hloc : ∀ K ⊆ (Ω : Set F), IsCompact K → ∃ (V : Opens F) (v : Wkp volume V p 2), K ⊆ V ∧
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū ∧ P V v)
+    (h : ∀ (S V : Opens F) (v : Wkp volume V p 2) (m' : ℝ), m ≤ m' → (S : Set F) ⊆ Ω →
+      (hSV : S ≤ V) → (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū → P V v →
+      (∀ z ∈ frontier (S : Set F), ū z ≤ m') → ∀ y ∈ S, ū y ≤ m')
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
+  by_contra! hxm
+  -- Apply `h` on the superlevel set `S = {y ∈ Ω | m' < ū y}`, `m' = (m + ū x) / 2`, which has
+  -- compact closure in `Ω`.
+  have hm' : m < (m + ū x) / 2 := by linarith
+  have hm'x : (m + ū x) / 2 < ū x := by linarith
+  obtain ⟨S₀, hSo, hSΩ, hSsub, hxS, -, hSm⟩ := exists_isOpen_subset_pos_forall_frontier_le Ω.isOpen
+    continuousOn_const hcont (fun z hz => (hm z hz).trans_lt hm') hx hm'x
+  obtain ⟨V, v, hSV, hv, hP⟩ := hloc _ hSsub (hΩb.subset hSΩ).isCompact_closure
+  exact (h ⟨S₀, hSo⟩ V v _ hm'.le hSΩ (fun y hy => hSV (subset_closure hy)) hv hP hSm x
+    hxS).not_gt hm'x
+
+/-- **The weak maximum principle for strong subsolutions in `W^{2,n}_loc`** (Gilbarg–Trudinger,
+Theorem 9.1 with `b = 0`, `c = 0` and `f = 0`, for `u ∈ W^{2,n}_loc(Ω) ∩ C⁰(closure Ω)`). Let `Ω`
+be a bounded open subset of a real inner product space of dimension `n`, let `ū` be continuous on
+`closure Ω`, and let `A(x)` be positive definite, `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`, for almost every
+`x ∈ Ω`. Suppose that every compact `K ⊆ Ω` lies in an open set `V` on which `ū` is the value of
+some `v ∈ W^{2,n}(V)` with `tr (A ∘ D²v) ≥ 0` almost everywhere on `V`. If `ū ≤ m` on
+`frontier Ω`, then `ū ≤ m` on `Ω`. -/
+theorem le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier_of_wkpLoc
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F)
+    (hcont : ContinuousOn ū (closure Ω))
+    (hloc : ∀ K ⊆ (Ω : Set F), IsCompact K → ∃ (V : Opens F) (v : Wkp volume V p 2), K ⊆ V ∧
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū ∧
+      ∀ᵐ y ∂volume.restrict (V : Set F), 0 ≤ traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y))
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫)
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
+  -- Apply the `W^{2,n}` principle to the restriction of `v` to each superlevel set `S`.
+  refine le_of_forall_le_of_frontier_le_of_wkpLoc hΩb hcont hloc
+    (fun S V v m' _ hSΩ hSV hv hL hSm y hy => ?_) hm hx
+  refine le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier (hΩb.subset hSΩ) hp
+    (Wkp.restrictL hSV 2 v) (hcont.mono (closure_mono hSΩ))
+    ((Wkp.value_restrictL_ae hSV 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV hv))
+    (ae_restrict_of_ae_restrict_of_subset hSΩ hA) ?_ hSm hy
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV hL,
+    Wkp.iteratedGradient_restrictL_ae hSV 1 v] with y hy hD
+  rwa [hD]
+
+/-- **The weak maximum principle for strong subsolutions in `W^{2,n}_loc` with a zeroth-order
+term** (Gilbarg–Trudinger, Theorem 9.1 with `b = 0` and `f = 0`, for
+`u ∈ W^{2,n}_loc(Ω) ∩ C⁰(closure Ω)`). Let `Ω` be a bounded open subset of a real inner product
+space of dimension `n`, let `ū` be continuous on `closure Ω`, let `A(x)` be positive definite and
+`c(x) ≤ 0` for almost every `x ∈ Ω`. Suppose that every compact `K ⊆ Ω` lies in an open set `V` on
+which `ū` is the value of some `v ∈ W^{2,n}(V)` with `tr (A ∘ D²v) + c v ≥ 0` almost everywhere on
+`V`. If `ū ≤ m` on `frontier Ω` with `m ≥ 0`, then `ū ≤ m` on `Ω`. -/
+theorem le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F)
+    (hcont : ContinuousOn ū (closure Ω)) {c : F → ℝ}
+    (hloc : ∀ K ⊆ (Ω : Set F), IsCompact K → ∃ (V : Opens F) (v : Wkp volume V p 2), K ⊆ V ∧
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū ∧
+      ∀ᵐ y ∂volume.restrict (V : Set F),
+        0 ≤ traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y) + c y * Wkp.value 2 v y)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫)
+    (hc : ∀ᵐ x ∂volume.restrict Ω, c x ≤ 0)
+    (hm0 : 0 ≤ m) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
+  -- Apply the `W^{2,n}` principle to the restriction of `v` to each superlevel set `S`.
+  refine le_of_forall_le_of_frontier_le_of_wkpLoc hΩb hcont hloc
+    (fun S V v m' hm' hSΩ hSV hv hL hSm y hy => ?_) hm hx
+  refine le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier (hΩb.subset hSΩ) hp
+    (Wkp.restrictL hSV 2 v) (hcont.mono (closure_mono hSΩ))
+    ((Wkp.value_restrictL_ae hSV 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV hv))
+    (ae_restrict_of_ae_restrict_of_subset hSΩ hA) (ae_restrict_of_ae_restrict_of_subset hSΩ hc)
+    ?_ (hm0.trans hm') hSm hy
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV hL,
+    Wkp.iteratedGradient_restrictL_ae hSV 1 v, Wkp.value_restrictL_ae hSV 2 v] with y hy hD hval
+  rwa [hD, hval]
 
 section Drift
 
