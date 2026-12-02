@@ -385,7 +385,7 @@ theorem spinCUnitary_unitaryTorusHom_mulSingle_one (z : Circle) :
       · rw [toSpecialOrthogonal_spinCCircle_apply_right, hQb]
         simp [mulVec_diagonal, add_comm]
     · refine MonoidHom.ext fun w => Circle.ext ?_
-      simp [φ, Fin.prod_univ_two]
+      simp [φ]
   exact DFunLike.congr_fun hφ z
 
 end OrthonormalBasis
