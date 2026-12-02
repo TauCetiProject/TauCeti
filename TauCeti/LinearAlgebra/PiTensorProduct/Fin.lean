@@ -28,8 +28,7 @@ Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.las
 `Fin.snoc` and `Fin.init`, `(⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ ⨂ᵢ Mᵢ`, with curried bilinear map
 `PiTensorProduct.finSnoc` sending `x` and `⨂ₜ mᵢ` to `⨂ₜ (Fin.snoc m x)ᵢ`. Iterating two appends
 at a time gives the linear pair-flattening map
-`TauCeti.PiTensorProduct.ofPairsMap : (⨂ᵢ (S (2 * i) ⊗ S (2 * i + 1))) →ₗ ⨂ₖ S k` and its
-evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
+`TauCeti.PiTensorProduct.ofPairsMap : (⨂ᵢ (S (2 * i) ⊗ S (2 * i + 1))) →ₗ ⨂ₖ S k`.
 
 ## Main definitions
 
@@ -37,8 +36,8 @@ evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
   to obtain one indexed by `Fin (n + 1)`.
 * `PiTensorProduct.finSnocEquiv`, `PiTensorProduct.finSnoc`: appending a factor at `Fin.last n` to
   a tensor product indexed by `Fin n` to obtain one indexed by `Fin (n + 1)`.
-* `TauCeti.PiTensorProduct.ofPairsMap`, `TauCeti.PiTensorProduct.ofPairs`: flattening a `Fin p`-
-  indexed tensor product of adjacent pairs `S (2 * i) ⊗[R] S (2 * i + 1)` into
+* `TauCeti.PiTensorProduct.finSnocPair`, `TauCeti.PiTensorProduct.ofPairsMap`: flattening a
+  `Fin p`-indexed tensor product of adjacent pairs `S (2 * i) ⊗[R] S (2 * i + 1)` into
   `⨂[R] k : Fin (2 * p), S k`.
 
 ## Main results
@@ -49,14 +48,12 @@ evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
   `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`, and
   `PiTensorProduct.map_finSnoc`: pure-tensor formulas and naturality for appending at `Fin.last n`.
 * `TauCeti.PiTensorProduct.ofPairsMap_tprod_tmul`, `TauCeti.PiTensorProduct.map_comp_ofPairsMap`,
-  `TauCeti.PiTensorProduct.map_ofPairsMap_apply`, `TauCeti.PiTensorProduct.ofPairs_zero`,
-  `TauCeti.PiTensorProduct.ofPairs_succ`, `TauCeti.PiTensorProduct.ofPairs_tmul`, and
-  `TauCeti.PiTensorProduct.map_ofPairs`: evaluation and naturality of pair flattening.
+  and `TauCeti.PiTensorProduct.map_ofPairsMap_apply`: evaluation and naturality of pair flattening.
 
 ## Provenance
 
 The `PiTensorProduct.finSnocEquiv`/`PiTensorProduct.finSnoc` append API and the
-`TauCeti.PiTensorProduct.{finSnocPair,ofPairsMap,ofPairs}` pair-flattening API (and their lemmas)
+`TauCeti.PiTensorProduct.{finSnocPair,ofPairsMap}` pair-flattening API (and their lemmas)
 are adapted from `grh-lean` (`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026
 Anthropic PBC), `grh/src/Lib/General/LinearAlgebra/TensorChains.lean` (`New.TensorChain` and its
 API), rebuilt on Mathlib's `PiTensorProduct` and generalized to modules over an arbitrary
@@ -195,7 +192,7 @@ noncomputable def finSnocPair (R : Type*) [CommSemiring R] (S : ℕ → Type*)
     [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (p : ℕ) :
     S (2 * p) ⊗[R] S (2 * p + 1) →ₗ[R]
       (⨂[R] k : Fin (2 * p), S k) →ₗ[R] ⨂[R] k : Fin (2 * (p + 1)), S k :=
-  TauCeti.MultilinearMap.liftInPairs (M := fun k ↦ ⨂[R] i : Fin k, S i)
+  TauCeti.TensorChain.liftInPairs (M := fun k ↦ ⨂[R] i : Fin k, S i)
     (fun j ↦ finSnoc R (fun k : Fin (j + 1) ↦ S k)) p
 
 /-- Appending a pure pair `s ⊗ₜ s'` is the composite of two `finSnoc` appends. -/
@@ -205,7 +202,7 @@ theorem finSnocPair_tmul (p : ℕ) (s : S (2 * p)) (s' : S (2 * p + 1)) :
       -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
       finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k) s' ∘ₗ
         finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s :=
-  TauCeti.MultilinearMap.liftInPairs_tmul (M := fun k ↦ ⨂[R] i : Fin k, S i)
+  TauCeti.TensorChain.liftInPairs_tmul (M := fun k ↦ ⨂[R] i : Fin k, S i)
     (fun j ↦ finSnoc R (fun k : Fin (j + 1) ↦ S k)) p s s'
 
 /-- `PiTensorProduct.map` commutes with `finSnocPair`. -/
@@ -335,49 +332,6 @@ theorem map_ofPairsMap_apply (t : ∀ j : ℕ, S j →ₗ[R] S' j) (p : ℕ)
       ofPairsMap R S' p
         (map (fun i : Fin p ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1))) z) :=
   LinearMap.congr_fun (map_comp_ofPairsMap t p) z
-
-/-- `ofPairsMap R S p` applied to the pure tensor `tprod R (fun i : Fin p ↦ τ i)` of the first `p`
-pair elements from a sequence `τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)`. -/
-noncomputable def ofPairs (R : Type*) [CommSemiring R] {S : ℕ → Type*}
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-    (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
-    ⨂[R] k : Fin (2 * p), S k :=
-  ofPairsMap R S p (tprod R fun i : Fin p ↦ τ i)
-
-/-- `ofPairs R τ p` is `ofPairsMap R S p` evaluated on the pure tensor of the first `p` pairs. -/
-theorem ofPairs_eq_ofPairsMap (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
-    ofPairs R τ p = ofPairsMap R S p (tprod R fun i : Fin p ↦ τ i) := by
-  rfl
-
-/-- Flattening `0` pairs gives `(PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1`. -/
-@[simp]
-theorem ofPairs_zero (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) :
-    ofPairs R τ 0 = (isEmptyEquiv (Fin 0)).symm 1 := by
-  rw [ofPairs_eq_ofPairsMap, ofPairsMap_zero_tprod]
-  simp
-
-/-- Flattening `p + 1` pairs appends the `p`-th pair `τ p` to `ofPairs R τ p`. -/
-theorem ofPairs_succ (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
-    ofPairs R τ (p + 1) = finSnocPair R S p (τ p) (ofPairs R τ p) := by
-  simp only [ofPairs_eq_ofPairsMap, ofPairsMap_succ_tprod, Fin.val_last, Fin.init_def,
-    Fin.val_castSucc]
-
-/-- Flattening pure pairs `f (2 * i) ⊗ₜ f (2 * i + 1)` recovers
-`PiTensorProduct.tprod R (fun k : Fin (2 * p) ↦ f k)`. -/
-@[simp]
-theorem ofPairs_tmul (f : ∀ j : ℕ, S j) (p : ℕ) :
-    ofPairs R (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p =
-      tprod R (fun k : Fin (2 * p) ↦ f k) := by
-  rw [ofPairs_eq_ofPairsMap, ofPairsMap_tprod_tmul]
-
-/-- Acting by `t j` on each factor of `ofPairs R τ p` is acting by `t (2 * i) ⊗ t (2 * i + 1)`
-on each `τ i`. -/
-@[simp]
-theorem map_ofPairs (t : ∀ j : ℕ, S j →ₗ[R] S' j)
-    (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
-    map (fun k : Fin (2 * p) ↦ t k) (ofPairs R τ p) =
-      ofPairs R (fun i ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) p := by
-  simp only [ofPairs_eq_ofPairsMap, map_ofPairsMap_apply, map_tprod]
 
 end OfPairs
 

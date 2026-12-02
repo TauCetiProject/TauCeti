@@ -28,7 +28,7 @@ Given a chain of bilinear maps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` ove
 * `TauCeti.MultilinearMap.compUpTo_comp`: precomposition with a family of linear maps `t i`.
 * `TauCeti.MultilinearMap.compUpTo_intertwine`: stagewise equivariance along intertwining maps
   `a j : M j →ₗ[R] M' j` and `t i : S i →ₗ[R] S' i`.
-* `TauCeti.MultilinearMap.liftInPairs`, `liftInPairs_tmul`, `liftInPairs_comp_map`: composing two
+* `TauCeti.TensorChain.liftInPairs`, `liftInPairs_tmul`, `liftInPairs_comp_map`: composing two
   adjacent bilinear steps `b (2 * i)` and `b (2 * i + 1)` into a single linear map on
   `S (2 * i) ⊗[R] S (2 * i + 1)`.
 
@@ -114,6 +114,15 @@ theorem compUpTo_intertwine (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j +
         (fun k ↦ by simpa only [Fin.val_castSucc] using h k.castSucc),
       ← LinearMap.comp_assoc]
 
+end TauCeti.MultilinearMap
+
+namespace TauCeti.TensorChain
+
+variable {R : Type*} [CommSemiring R]
+  {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
+  {S' : ℕ → Type*} [∀ j, AddCommMonoid (S' j)] [∀ j, Module R (S' j)]
+  {M : ℕ → Type*} [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
+
 open scoped TensorProduct in
 /-- Composing two adjacent steps `b (2 * i)` and `b (2 * i + 1)` into a single linear map from
 `S (2 * i) ⊗[R] S (2 * i + 1)` to `M (2 * i) →ₗ[R] M (2 * (i + 1))` sending `s ⊗ₜ s'` to
@@ -145,4 +154,4 @@ theorem liftInPairs_comp_map (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j
       liftInPairs (fun j ↦ b j ∘ₗ t j) i :=
   TensorProduct.ext' fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
 
-end TauCeti.MultilinearMap
+end TauCeti.TensorChain
