@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
-import TauCeti.GroupTheory.GroupAction.Primitive
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.Perm.SylowFour
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 

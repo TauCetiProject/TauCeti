@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
 import TauCeti.GroupTheory.GroupAction.Centralizer
-import TauCeti.GroupTheory.GroupAction.Primitive
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.Perm.Centralizer.Transitive
 
 /-!
