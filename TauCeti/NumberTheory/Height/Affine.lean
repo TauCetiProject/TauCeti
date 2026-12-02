@@ -275,6 +275,24 @@ lemma hasFiniteMulSupport_max_iSup_nonarchAbsVal (x : ι → K) :
   · simp [Function.HasFiniteMulSupport]
   fun_prop (disch := exact hx)
 
+/-- If a nonzero value is bounded place by place by the `d`-th power of the affine local
+factors of `x`, with an extra factor `C` at the archimedean places, then
+`1 ≤ C ^ totalWeight K * mulHeightAff x ^ d`. The factor `C` can be smaller than one. -/
+lemma one_le_pow_mul_mulHeightAff_pow {z : K} (hz : z ≠ 0) (x : ι → K) {C : ℝ}
+    (d : ℕ)
+    (harch : ∀ v ∈ archAbsVal, v z ≤ C * max (⨆ i, v (x i)) 1 ^ d)
+    (hnonarch : ∀ v ∈ nonarchAbsVal, v z ≤ max (⨆ i, v (x i)) 1 ^ d) :
+    1 ≤ C ^ totalWeight K * mulHeightAff x ^ d := by
+  rw [← product_formula hz, mulHeightAff_eq, mul_pow, ← mul_assoc,
+    ← Multiset.prod_map_pow, finprod_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal x),
+    totalWeight, ← Multiset.prod_replicate, ← Multiset.map_const, ← Multiset.prod_map_mul]
+  exact mul_le_mul
+    (Multiset.prod_map_le_prod_map₀ _ _ (fun v _ ↦ v.nonneg _) harch)
+    (finprod_le_finprod₀ (hasFiniteMulSupport hz) (fun v ↦ v.val.nonneg _)
+      ((hasFiniteMulSupport_max_iSup_nonarchAbsVal x).pow d) fun v ↦ hnonarch v v.prop)
+    (finprod_nonneg fun v ↦ v.val.nonneg _)
+    (Multiset.prod_map_nonneg fun v hv ↦ (v.nonneg _).trans (harch v hv))
+
 /-- A finite product of affine heights, split place by place: the local factor at `v` is the
 product `∏ k, max (⨆ i, v (y k i)) 1` of the local factors of the tuples `y k`. -/
 lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) :
