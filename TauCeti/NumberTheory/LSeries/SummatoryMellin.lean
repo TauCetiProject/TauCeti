@@ -234,8 +234,8 @@ end TauCeti.LSeries
 
 namespace TauCeti
 
-/-- The logarithmic summatory function counts the coefficients of positive integers
-at most `Real.exp t`, ignoring the coefficient at index zero. -/
+/-- The logarithmic summatory function is the sum of the coefficients `c n` over
+positive integers `n ≤ Real.exp t`. -/
 noncomputable def logSummatory (c : ℕ → ℝ) (t : ℝ) : ℝ :=
   summatory (fun n : ℕ ↦ n) (Function.update c 0 0) (Real.exp t)
 
@@ -263,7 +263,7 @@ theorem logSummatory_eq_sum_Icc (c : ℕ → ℝ) (t : ℝ) :
   have hn₀ : n ≠ 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hn).1
   exact Function.update_of_ne hn₀ 0 c
 
-/-- At zero, the logarithmic summatory function is the first positive coefficient. -/
+/-- At zero, the logarithmic summatory function equals the coefficient at index one, `c 1`. -/
 @[simp]
 theorem logSummatory_apply_zero (c : ℕ → ℝ) : logSummatory c 0 = c 1 := by
   simp [logSummatory_eq_sum_Icc]
