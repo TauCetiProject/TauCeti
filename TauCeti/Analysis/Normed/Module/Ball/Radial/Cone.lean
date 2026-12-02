@@ -55,7 +55,8 @@ extension used in the Alexander trick.
 * `LipschitzWith.sphereCone`: the cone over an `L`-Lipschitz map bounded by `M` is
   `(M + 2L)`-Lipschitz.
 * `TauCeti.lipschitzWith_sphereCone`: the cone over a bounded Lipschitz map is Lipschitz.
-* `TauCeti.norm_sphereCone`: the cone over a map into the unit sphere preserves norms.
+* `TauCeti.norm_sphereCone`, `TauCeti.sphereCone_eq_zero_iff`: the cone over a map into the unit
+  sphere preserves norms, so it vanishes only at the origin.
 * `TauCeti.sphereCone_sphereCone`, `Homeomorph.sphereCone_trans`: the cone over a composite is the
   composite of the cones.
 * `Homeomorph.bijOn_sphereCone_closedBall`, `Homeomorph.image_sphereCone_closedBall`,
@@ -140,6 +141,11 @@ theorem norm_sphereCone (hf : ∀ u, ‖f u‖ = 1) (x : E) : ‖sphereCone f x�
   rcases eq_zero_or_exists_eq_smul_coe_sphere x with rfl | ⟨r, hr, u, rfl⟩
   · simp
   rw [sphereCone_smul_coe hr.le, norm_smul, norm_smul, hf, norm_eq_of_mem_sphere u]
+
+/-- The cone over a map into the unit sphere vanishes only at the origin. -/
+@[simp]
+theorem sphereCone_eq_zero_iff (hf : ∀ u, ‖f u‖ = 1) {x : E} : sphereCone f x = 0 ↔ x = 0 := by
+  rw [← norm_eq_zero, norm_sphereCone hf, norm_eq_zero]
 
 /-- If the values of `f` are bounded in norm by `c`, the cone over `f` grows at most like `c`
 times the norm. -/

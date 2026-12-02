@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
-import Mathlib.Topology.Homotopy.Affine
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
-import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Geometry.Sphere.Connected
 import TauCeti.Topology.Homotopy.PuncturedStarConvex
@@ -40,7 +39,9 @@ fixed-point index).
 ## Proof
 
 The map `f` is deformed through maps whose zeros stay in a bounded set, along which the local
-degree is constant (`TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_norm_le`):
+degree is constant (`TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_norm_le`), to the
+cone over its direction map
+(`TauCeti.HomologicalOrientation.localDegree_eq_localDegree_sphereCone`):
 
 1. precomposing with the radial retraction onto the closed ball pushes the values of `f` outside
    the ball onto its boundary sphere;
@@ -62,11 +63,9 @@ homology at `0` by the degree of `u`, and its local degree at its only zero is t
 * `TauCeti.HomologicalOrientation.localDegree_eq_degree_of_forall_sphere_eq`: the local degree at
   `0` of a map without zeros outside a ball is the degree of its direction map on the boundary
   sphere.
-* `TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_norm_le`: maps of finite-dimensional
-  real normed spaces joined by a homotopy whose solutions of `H (t, z) = y` stay bounded have the
-  same local degree at `y`.
-* `TauCeti.HomologicalOrientation.localDegree_eq_of_eq_smul`: maps which far out are nonzero
-  positive multiples of each other have the same local degree at `0`.
+* `TauCeti.HomologicalOrientation.localDegree_eq_localDegree_sphereCone`: in any
+  finite-dimensional real normed space, a map without zeros outside a ball has the same local degree
+  at `0` as the cone over its direction map on the boundary sphere.
 
 ## References
 
@@ -87,42 +86,71 @@ namespace TauCeti
 
 namespace HomologicalOrientation
 
-/-! ### Deformations with bounded zeros -/
+/-! ### Deforming a map to the cone over its direction map -/
 
 section Normed
 
-variable {E F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {n : ℕ}
-  (o : HomologicalOrientation E E n) (o' : HomologicalOrientation F F n) (hE : finrank ℝ E = n)
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
 
-/-- Two maps of finite-dimensional real normed spaces joined by a homotopy whose solutions of
-`H (t, z) = y` stay in a bounded set have the same local degree at `y`. -/
-theorem localDegree_eq_of_homotopy_of_norm_le (hF : finrank ℝ F = n) {f₀ f₁ : C(E, F)}
-    (H : f₀.Homotopy f₁) {y : F}
-    (R : ℝ) (hR : ∀ p : I × E, H p = y → ‖p.2‖ ≤ R) :
-    o.localDegree o' hE f₀ y = o.localDegree o' hE f₁ y :=
-  o.localDegree_eq_of_homotopy_of_isCompact o' hE hF H <|
-    (isCompact_univ.prod (isCompact_closedBall (0 : E) R)).of_isClosed_subset
-      (isClosed_singleton.preimage H.continuous) fun p hp ↦
-        ⟨mem_univ _, mem_closedBall_zero_iff.2 (hR p hp)⟩
-
-/-- Two maps of finite-dimensional real normed spaces which outside the closed ball of radius `R`
-are nonzero and positive multiples of each other have the same local degree at `0`: the
-straight-line homotopy between them has no zero there. -/
-theorem localDegree_eq_of_eq_smul (hF : finrank ℝ F = n) {f₀ f₁ : C(E, F)} (R : ℝ)
-    (h : ∀ z, R < ‖z‖ → f₀ z ≠ 0 ∧ ∃ c : ℝ, 0 < c ∧ f₁ z = c • f₀ z) :
-    o.localDegree o' hE f₀ 0 = o.localDegree o' hE f₁ 0 := by
-  let H := ContinuousMap.Homotopy.affine f₀ f₁
-  refine o.localDegree_eq_of_homotopy_of_norm_le o' hE hF H R fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_
-  obtain ⟨h₀, c, hc, h₁⟩ := h z hz
-  have hpos : 0 < 1 - (s : ℝ) + s * c := by
-    rcases s.property.1.eq_or_lt with hs | hs
-    · simp [← hs]
-    · nlinarith [s.property.2, mul_pos hs hc]
-  have hsum : (1 - (s : ℝ) + s * c) • f₀ z = 0 := by
-    rw [← hsz, ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module, h₁, smul_smul,
-      ← add_smul]
-  exact h₀ ((smul_eq_zero.1 hsum).resolve_left hpos.ne')
+/-- **A map is deformed to the cone over its direction map.** Let `f : E → E` be continuous with no
+zero at distance at least `r > 0` from `p`, let `u` be its direction map on the sphere of radius `r`
+about `p`, `v ↦ f (p + r v) / ‖f (p + r v)‖`, and let `C` be the cone `z ↦ ‖z‖ u(z / ‖z‖)` over
+`u` (`TauCeti.sphereCone`). Then `f` and `C` have the same local degree at `0`. -/
+theorem localDegree_eq_localDegree_sphereCone (o : HomologicalOrientation E E n)
+    (hE : finrank ℝ E = n) {f : C(E, E)} {p : E} {r : ℝ} (hr : 0 < r)
+    (hf : ∀ z, r ≤ ‖z - p‖ → f z ≠ 0) {u : sphere (0 : E) 1 → sphere (0 : E) 1}
+    (hu : ∀ v, (u v : E) = NormedSpace.normalize (f (p + r • (v : E))))
+    {C : C(E, E)} (hC : ⇑C = sphereCone fun v ↦ (u v : E)) :
+    o.localDegree o hE f 0 = o.localDegree o hE C 0 := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · obtain rfl : f = C := ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _
+    rfl
+  obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
+    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  have hπ : Continuous (centeredRadialRetraction p r) :=
+    (lipschitzWith_centeredRadialRetraction hr.le).continuous
+  -- Pushing the points outside the ball radially onto its boundary sphere keeps them outside the
+  -- open ball, where `f` has no zero.
+  let f₁ : C(E, E) := f.comp ⟨centeredRadialRetraction p r, hπ⟩
+  let H₁ : f.Homotopy f₁ :=
+    { toFun q := f (q.2 + (q.1 : ℝ) • (centeredRadialRetraction p r q.2 - q.2))
+      continuous_toFun := f.continuous.comp (by fun_prop)
+      map_zero_left z := by simp
+      map_one_left z := by simp [f₁] }
+  -- The cone over `u` with vertex `p`, and its translation to the cone with vertex `0`.
+  let Cp : C(E, E) := C.comp ⟨fun z ↦ z - p, by fun_prop⟩
+  let H₃ : Cp.Homotopy C :=
+    { toFun q := C (q.2 - (1 - (q.1 : ℝ)) • p)
+      continuous_toFun := C.continuous.comp (by fun_prop)
+      map_zero_left z := by simp [Cp]
+      map_one_left z := by simp }
+  calc o.localDegree o hE f 0 = o.localDegree o hE f₁ 0 :=
+        o.localDegree_eq_of_homotopy_of_norm_le o hE hE H₁ (‖p‖ + r) fun ⟨t, z⟩ htz ↦
+          not_lt.1 fun hz ↦ hf _ (le_norm_add_smul_centeredRadialRetraction_sub
+            (by linarith [norm_sub_norm_le z p]) t.property.1 t.property.2) htz
+    _ = o.localDegree o hE Cp 0 := by
+        refine o.localDegree_eq_of_eq_smul o hE hE (‖p‖ + r) fun z hz ↦ ?_
+        -- Outside the ball, `f₁` is a positive multiple of the cone with vertex `p`.
+        have hw : r < ‖z - p‖ := by linarith [norm_sub_norm_le z p]
+        have hw0 : z - p ≠ 0 := norm_pos_iff.1 (hr.trans hw)
+        set d := sphereDirection e (z - p)
+        have hπz : centeredRadialRetraction p r z = p + r • (d : E) := by
+          rw [centeredRadialRetraction_of_le_dist (by rw [dist_eq_norm]; exact hw.le),
+            dist_eq_norm, coe_sphereDirection_of_ne_zero e hw0, NormedSpace.normalize, smul_smul,
+            div_eq_mul_inv]
+        have hne : f (p + r • (d : E)) ≠ 0 := hf _ (by
+          simp [norm_smul, abs_of_pos hr, norm_eq_of_mem_sphere d])
+        refine ⟨by simpa [f₁, hπz] using hne, ‖z - p‖ * ‖f (p + r • (d : E))‖⁻¹,
+          mul_pos (hr.trans hw) (inv_pos.2 (norm_pos_iff.2 hne)), ?_⟩
+        simp only [Cp, f₁, ContinuousMap.comp_apply, ContinuousMap.coe_mk, hC,
+          sphereCone_eq_norm_smul_sphereDirection e, hu, hπz,
+          NormedSpace.normalize, smul_smul, d]
+    _ = o.localDegree o hE C 0 :=
+        o.localDegree_eq_of_homotopy_of_norm_le o hE hE H₃ ‖p‖ fun ⟨t, z⟩ htz ↦ by
+          have hz : z = (1 - (t : ℝ)) • p := sub_eq_zero.1 <|
+            (sphereCone_eq_zero_iff fun v ↦ norm_eq_of_mem_sphere (u v)).1 (hC ▸ htz)
+          rw [hz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 t.property.2)]
+          exact mul_le_of_le_one_left (norm_nonneg p) (by linarith [t.property.1])
 
 end Normed
 
@@ -141,11 +169,6 @@ private def cone (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) : C(E, E) :=
 private theorem cone_apply (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) (e : sphere (0 : E) 1)
     (z : E) : cone u z = ‖z‖ • (u (sphereDirection e z) : E) :=
   sphereCone_eq_norm_smul_sphereDirection e z
-
-private theorem cone_eq_zero_iff (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) {z : E} :
-    cone u z = 0 ↔ z = 0 := by
-  rw [← norm_eq_zero, ← norm_eq_zero (a := z)]
-  exact Eq.congr_left (norm_sphereCone (fun v ↦ norm_eq_of_mem_sphere (u v)) z)
 
 variable {n : ℕ} [Fact (finrank ℝ E = n + 1)]
 
@@ -220,7 +243,7 @@ private theorem localDegree_cone [NeZero n] [FiniteDimensional ℝ E]
     o.localDegree o Fact.out (cone u) 0 = oS.degree oS finrank_euclideanSpace_fin u := by
   have hC : cone u ⁻¹' {0} = {0} := by
     ext z
-    simp [cone_eq_zero_iff]
+    exact sphereCone_eq_zero_iff fun v ↦ norm_eq_of_mem_sphere (u v)
   rw [localDegree_eq_iff o o Fact.out Fact.out _ (by rw [hC]; exact isCompact_singleton)]
   -- The fibre over `0` is `{0}`, along which the fundamental class is the local orientation.
   suffices ∀ (S : Set E) (_ : S = {0}) (h : cone u ⁻¹' {0} ⊆ S) (hc : IsCompact S),
@@ -230,21 +253,6 @@ private theorem localDegree_cone [NeZero n] [FiniteDimensional ℝ E]
   rintro S rfl h hc
   rw [fundamentalClassOn_singleton, localHomologyMap_cone oS u h]
   simp
-
-/-- On the segment from a point `z` outside the closed ball of radius `r` about `p` to its radial
-retraction onto the ball, every point stays at distance at least `r` from `p`. -/
-private theorem le_norm_add_smul_centeredRadialRetraction_sub {p z : E} {r t : ℝ} (hr : 0 < r)
-    (hz : r ≤ ‖z - p‖) (ht : t ∈ I) :
-    r ≤ ‖z + t • (centeredRadialRetraction p r z - z) - p‖ := by
-  have hw : 0 < ‖z - p‖ := hr.trans_le hz
-  have hc : 0 ≤ 1 - t + t * (r / ‖z - p‖) :=
-    add_nonneg (sub_nonneg.2 ht.2) (mul_nonneg ht.1 (div_nonneg hr.le hw.le))
-  have hseg : z + t • (p + (r / ‖z - p‖) • (z - p) - z) - p =
-      (1 - t + t * (r / ‖z - p‖)) • (z - p) := by
-    module
-  rw [centeredRadialRetraction_of_le_dist (by rwa [dist_eq_norm]), dist_eq_norm, hseg,
-    norm_smul, Real.norm_of_nonneg hc, add_mul, mul_assoc, div_mul_cancel₀ _ hw.ne']
-  nlinarith [ht.1, ht.2]
 
 /-- **The local degree at `0` is the degree of the boundary direction map.** Let `E` be a real
 inner product space of dimension `n + 1 ≥ 2`, let `f : E → E` be continuous with no zero at
@@ -258,55 +266,9 @@ theorem localDegree_eq_degree_of_forall_sphere_eq [NeZero n] [FiniteDimensional 
     {f : C(E, E)} {p : E} {r : ℝ} (hr : 0 < r) (hf : ∀ z, r ≤ ‖z - p‖ → f z ≠ 0)
     {u : C(sphere (0 : E) 1, sphere (0 : E) 1)}
     (hu : ∀ v : sphere (0 : E) 1, (u v : E) = NormedSpace.normalize (f (p + r • (v : E)))) :
-    o.localDegree o Fact.out f 0 = oS.degree oS finrank_euclideanSpace_fin u := by
-  have hE : finrank ℝ E = n + 1 := Fact.out
-  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
-  obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
-    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have hπ : Continuous (centeredRadialRetraction p r) :=
-    (lipschitzWith_centeredRadialRetraction hr.le).continuous
-  -- Pushing the points outside the ball radially onto its boundary sphere keeps them outside the
-  -- open ball, where `f` has no zero.
-  let f₁ : C(E, E) := f.comp ⟨centeredRadialRetraction p r, hπ⟩
-  let H₁ : f.Homotopy f₁ :=
-    { toFun q := f (q.2 + (q.1 : ℝ) • (centeredRadialRetraction p r q.2 - q.2))
-      continuous_toFun := f.continuous.comp (by fun_prop)
-      map_zero_left z := by simp
-      map_one_left z := by simp [f₁] }
-  -- The cone over `u` with vertex `p`, and its translation to the cone with vertex `0`.
-  let Cp : C(E, E) := (cone u).comp ⟨fun z ↦ z - p, by fun_prop⟩
-  let H₃ : Cp.Homotopy (cone u) :=
-    { toFun q := cone u (q.2 - (1 - (q.1 : ℝ)) • p)
-      continuous_toFun := (cone u).continuous.comp (by fun_prop)
-      map_zero_left z := by simp [Cp]
-      map_one_left z := by simp }
-  calc o.localDegree o hE f 0 = o.localDegree o hE f₁ 0 :=
-        o.localDegree_eq_of_homotopy_of_norm_le o hE hE H₁ (‖p‖ + r) fun ⟨t, z⟩ htz ↦
-          not_lt.1 fun hz ↦ hf _ (le_norm_add_smul_centeredRadialRetraction_sub hr
-            (by linarith [norm_sub_norm_le z p]) t.property) htz
-    _ = o.localDegree o hE Cp 0 := by
-        refine o.localDegree_eq_of_eq_smul o hE hE (‖p‖ + r) fun z hz ↦ ?_
-        -- Outside the ball, `f₁` is a positive multiple of the cone with vertex `p`.
-        have hw : r < ‖z - p‖ := by linarith [norm_sub_norm_le z p]
-        have hw0 : z - p ≠ 0 := norm_pos_iff.1 (hr.trans hw)
-        set d := sphereDirection e (z - p)
-        have hπz : centeredRadialRetraction p r z = p + r • (d : E) := by
-          rw [centeredRadialRetraction_of_le_dist (by rw [dist_eq_norm]; exact hw.le),
-            dist_eq_norm, coe_sphereDirection_of_ne_zero e hw0, NormedSpace.normalize, smul_smul,
-            div_eq_mul_inv]
-        have hne : f (p + r • (d : E)) ≠ 0 := hf _ (by
-          simp [norm_smul, abs_of_pos hr, norm_eq_of_mem_sphere d])
-        refine ⟨by simpa [f₁, hπz] using hne, ‖z - p‖ * ‖f (p + r • (d : E))‖⁻¹,
-          mul_pos (hr.trans hw) (inv_pos.2 (norm_pos_iff.2 hne)), ?_⟩
-        simp only [Cp, f₁, ContinuousMap.comp_apply, ContinuousMap.coe_mk, cone_apply u e, hu, hπz,
-          NormedSpace.normalize, smul_smul, d]
-    _ = o.localDegree o hE (cone u) 0 :=
-        o.localDegree_eq_of_homotopy_of_norm_le o hE hE H₃ ‖p‖ fun ⟨t, z⟩ htz ↦ by
-          have hz : z = (1 - (t : ℝ)) • p :=
-            sub_eq_zero.1 ((cone_eq_zero_iff u).1 htz)
-          rw [hz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 t.property.2)]
-          exact mul_le_of_le_one_left (norm_nonneg p) (by linarith [t.property.1])
-    _ = oS.degree oS finrank_euclideanSpace_fin u := localDegree_cone o oS u
+    o.localDegree o Fact.out f 0 = oS.degree oS finrank_euclideanSpace_fin u :=
+  (o.localDegree_eq_localDegree_sphereCone Fact.out hr hf (u := u) hu rfl).trans
+    (localDegree_cone o oS u)
 
 end Sphere
 

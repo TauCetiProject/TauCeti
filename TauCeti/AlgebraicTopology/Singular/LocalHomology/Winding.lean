@@ -38,7 +38,9 @@ degree is constant (`TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_o
 
 1. pushing the values outside the disc radially onto its boundary circle, `f` becomes
    `z ↦ f(r z / ‖z‖)` outside the disc;
-2. this map is a positive multiple of the cone `z ↦ ‖z‖ u(z / ‖z‖)` outside the disc;
+2. this map is a positive multiple of the cone `z ↦ ‖z‖ u(z / ‖z‖)` outside the disc (these two
+   steps work in any finite-dimensional real normed space,
+   `TauCeti.HomologicalOrientation.localDegree_eq_localDegree_sphereCone`);
 3. maps `S¹ → S¹` of the same degree are joined in `C(S¹, S¹)`
    (`Circle.joined_iff_circleDegree_eq`), so the cone over `u` is joined, through cones
    vanishing only at `0`, to the cone over `ζ ↦ ζⁿ`, `n = deg u`;
@@ -192,58 +194,34 @@ theorem localDegree_conj_pow (k : ℕ) :
 
 /-! ### The boundary winding number -/
 
+/-- The cone over `u : S¹ → S¹` is the cone `TauCeti.sphereCone` over `u`, read as a map of the
+unit sphere of `ℂ`. -/
+private theorem coe_cone (u : C(Circle, Circle)) :
+    ⇑(cone u) = sphereCone fun v : Metric.sphere (0 : ℂ) 1 ↦ (u ⟨v, v.property⟩ : ℂ) := by
+  funext z
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [cone]
+  let e : Metric.sphere (0 : ℂ) 1 := ⟨1, by simp⟩
+  have hd : dir z = ⟨sphereDirection e z, (sphereDirection e z).property⟩ := by
+    refine Circle.ext ((coe_dir_of_ne_zero hz).trans ?_)
+    refine Eq.trans ?_ (coe_sphereDirection_of_ne_zero e hz).symm
+    rw [NormedSpace.normalize, Complex.real_smul, div_eq_inv_mul, ofReal_inv]
+  change (‖z‖ : ℂ) * u (dir z) = _
+  rw [sphereCone_eq_norm_smul_sphereDirection e z, hd, Complex.real_smul]
+
 /-- Outside the disc of radius `r`, where `f` has no zero, `f` deforms radially onto its values on
 the boundary circle, and then to the cone over its boundary direction map `u`. -/
 private theorem localDegree_eq_localDegree_cone {f : C(ℂ, ℂ)} {r : ℝ} (hr : 0 < r)
     (hf : ∀ z, r ≤ ‖z‖ → f z ≠ 0) {u : C(Circle, Circle)}
     (hu : ∀ ζ : Circle, (u ζ : ℂ) = f (r * ζ) / ‖f (r * ζ)‖) :
     o.localDegree o finrank_real_complex f 0 =
-      o.localDegree o finrank_real_complex (cone u) 0 := by
-  -- The rescalings `z ↦ μ(s, z) z` push the points outside the disc radially onto its boundary
-  -- circle, while keeping them outside the open disc.
-  let μ : I × ℂ → ℝ := fun p ↦ (max 1 (1 - (p.1 : ℝ) + p.1 * ‖p.2‖ / r))⁻¹
-  have hμ : Continuous μ := (continuous_const.max (by fun_prop)).inv₀ fun p ↦
-    (one_pos.trans_le (le_max_left _ _)).ne'
-  let f₁ : C(ℂ, ℂ) := ⟨fun z ↦ f (μ (1, z) • z),
-    f.continuous.comp ((hμ.comp (continuous_const.prodMk continuous_id)).smul continuous_id)⟩
-  let H : f.Homotopy f₁ :=
-    { toFun p := f (μ p • p.2)
-      continuous_toFun := f.continuous.comp (hμ.smul continuous_snd)
-      map_zero_left z := by simp [μ]
-      map_one_left z := rfl }
-  have hμ₁ (z : ℂ) (hz : r < ‖z‖) : f₁ z = f (r * dir z) := by
-    have h1 : 1 ≤ ‖z‖ / r := (one_le_div hr).2 hz.le
-    have hz0 : z ≠ 0 := norm_pos_iff.1 (hr.trans hz)
-    simp only [f₁, ContinuousMap.coe_mk, μ, Set.Icc.coe_one, sub_self, zero_add, one_mul,
-      max_eq_right h1, inv_div, coe_dir_of_ne_zero hz0, Complex.real_smul]
-    congr 1
-    push_cast
-    ring
-  -- Along `H` the zeros of `f` stay in the closed disc.
-  refine (o.localDegree_eq_of_homotopy_of_norm_le o finrank_real_complex finrank_real_complex H
-    (y := 0) r fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_).trans
-    (o.localDegree_eq_of_eq_smul o finrank_real_complex finrank_real_complex r fun z hz ↦ ?_)
-  · -- `H (s, z) = f (μ(s, z) z)` by definition.
-    have hsz' : f (μ (s, z) • z) = 0 := hsz
-    refine hf _ ?_ hsz'
-    have h1 : 1 ≤ ‖z‖ / r := (one_le_div hr).2 hz.le
-    have hst : 0 ≤ (s : ℝ) * (‖z‖ / r - 1) := mul_nonneg s.property.1 (by linarith)
-    have hs : (s : ℝ) * ‖z‖ / r = s * (‖z‖ / r) := mul_div_assoc _ _ _
-    have ht : 1 ≤ 1 - (s : ℝ) + s * ‖z‖ / r := by rw [hs]; linarith
-    have htpos : 0 < 1 - (s : ℝ) + s * ‖z‖ / r := by linarith
-    simp only [μ, max_eq_right ht, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos htpos,
-      inv_mul_eq_div]
-    have hrt : r * (1 - (s : ℝ) + s * ‖z‖ / r) = (1 - s) * r + s * ‖z‖ := by
-      field_simp
-    rw [le_div_iff₀ htpos, hrt]
-    nlinarith [s.property.2, hz.le]
-  · -- Outside the disc, `f₁` is a positive multiple of the cone over `u`.
-    have hne : f (r * dir z) ≠ 0 := hf _ (by simp [abs_of_pos hr])
-    refine ⟨hμ₁ z hz ▸ hne, ‖z‖ / ‖f (r * dir z)‖, div_pos (hr.trans hz) (norm_pos_iff.2 hne), ?_⟩
-    rw [hμ₁ z hz, Complex.real_smul]
-    simp only [cone, ContinuousMap.coe_mk, hu]
-    push_cast
-    ring
+      o.localDegree o finrank_real_complex (cone u) 0 :=
+  o.localDegree_eq_localDegree_sphereCone finrank_real_complex (p := 0) hr (by simpa using hf)
+    (u := fun v ↦ ⟨u ⟨v, v.property⟩, (u ⟨v, v.property⟩).property⟩)
+    (fun v ↦ (hu ⟨v, v.property⟩).trans (by
+      rw [NormedSpace.normalize, zero_add, Complex.real_smul, Complex.real_smul, div_eq_inv_mul,
+        ofReal_inv]))
+    (coe_cone u)
 
 /-- Cones over joined maps `S¹ → S¹` are joined through cones, which vanish only at `0`, so they
 have the same local degree at `0`. -/
