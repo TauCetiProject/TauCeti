@@ -91,8 +91,8 @@ vanishing coefficients below `a`. -/
 theorem mem_piLattice_iff {a : ℤ} {v : ι → R⸨X⸩} :
     v ∈ piLattice R ι a ↔
       ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R a := by
-  simp only [mem_diagonalLattice, isUnit_unit_eq_unitX, val_unitX_zpow, mem_lattice_iff_exists,
-    LaurentSeries.coe_algebraMap]
+  simp only [mem_diagonalLattice, algebraMap_isUnit_X_unit_eq_unitX, val_unitX_zpow,
+    mem_lattice_iff_exists, LaurentSeries.coe_algebraMap]
   exact forall_congr' fun i ↦ ⟨fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩, fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩⟩
 
 end TauCeti.LaurentSeries
@@ -155,16 +155,13 @@ private theorem ker_latticeCoeff (a b : ℤ) :
 
 private theorem latticeCoeff_surjective (a b : ℤ) :
     Function.Surjective (latticeCoeff (R := R) (ι := ι) a b) := by
-  have h : Function.Surjective (LinearMap.piMap fun _ : ι ↦
-      (latticeQuotientEquiv R R a b).toLinearMap ∘ₗ Submodule.mkQ _) :=
-    Function.Surjective.piMap fun _ ↦
-      (latticeQuotientEquiv R R a b).surjective.comp (Submodule.mkQ_surjective _)
   intro g
-  obtain ⟨f, hf⟩ := h g
+  choose f hf using fun i : ι ↦
+    (Submodule.mkQ_surjective _) ((latticeQuotientEquiv R R a b).symm (g i))
   refine ⟨⟨fun i ↦ f i, mem_piLattice_iff.mpr fun i ↦ (f i).property⟩, ?_⟩
-  -- `piMap` reads the same quotient classes as `latticeCoeff`; each coordinate subtype
-  -- retains its Laurent-series value, so the displayed representative is definitionally `f`.
-  exact hf
+  funext i m
+  have hi := congrFun (congrArg (latticeQuotientEquiv R R a b) (hf i)) m
+  simpa [latticeCoeff_apply, latticeQuotientEquiv_mk] using hi
 
 variable (R ι) in
 /-- For arbitrary coordinate types, the coefficients of a jet on `[a,b)` are its coordinates
@@ -254,10 +251,21 @@ theorem jetSubmodule_eq (Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)) :
       ((piLattice R ι (N : ℤ)).comap (piLattice R ι (-N : ℤ)).subtype).mkQ :=
   (rfl)
 
+private theorem jetOrderIso_symm_apply
+    (Λ : Set.Ici ((piLattice R ι (-N : ℤ)).mapIic
+      ((piLattice R ι (N : ℤ)).comap (piLattice R ι (-N : ℤ)).subtype))) :
+    (jetOrderIso N).symm Λ = jetSubmodule N Λ.val.val :=
+  (rfl)
+
 /-- The preimage in `X ^ (-N) R⟦X⟧^ι ⊆ R⸨X⸩^ι` of a submodule of `M_N`. -/
 noncomputable def jetPreimage (W : Submodule R⟦X⟧ (boundedLatticeQuotient R ι N)) :
     Submodule R⟦X⟧ (ι → R⸨X⸩) :=
   (jetOrderIso N W).val.val
+
+/-- The jet preimage is the image in the ambient space of the inverse image under the quotient. -/
+theorem jetPreimage_eq (W : Submodule R⟦X⟧ (boundedLatticeQuotient R ι N)) :
+    jetPreimage N W = (W.comap (Submodule.mkQ _)).map (piLattice R ι (-N : ℤ)).subtype :=
+  (rfl)
 
 variable {N}
 
@@ -271,13 +279,13 @@ theorem mk_mem_jetSubmodule_iff {Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)}
     sup_eq_right.mpr fun w hw ↦ hΛ hw, Submodule.mem_comap, Submodule.subtype_apply]
 
 /-- A vector lies in the preimage of `W` when it lies in `X ^ (-N) R⟦X⟧^ι` with class in `W`. -/
+@[simp]
 theorem mem_jetPreimage_iff {W : Submodule R⟦X⟧ (boundedLatticeQuotient R ι N)}
     {v : ι → R⸨X⸩} :
     v ∈ jetPreimage N W ↔
       ∃ hv : v ∈ piLattice R ι (-N : ℤ),
         (Submodule.Quotient.mk ⟨v, hv⟩ : boundedLatticeQuotient R ι N) ∈ W := by
-  -- Compute the composite order isomorphism on carriers for the membership lemmas.
-  change v ∈ (W.comap (Submodule.mkQ _)).map (piLattice R ι (-N : ℤ)).subtype ↔ _
+  rw [jetPreimage_eq]
   simp
 
 /-- The preimage of a submodule of `M_N` lies in `X ^ (-N) R⟦X⟧^ι`. -/
@@ -297,8 +305,8 @@ theorem le_jetPreimage (W : Submodule R⟦X⟧ (boundedLatticeQuotient R ι N)) 
 /-- The image of the preimage of a submodule of `M_N` is that submodule. -/
 @[simp]
 theorem jetSubmodule_jetPreimage (W : Submodule R⟦X⟧ (boundedLatticeQuotient R ι N)) :
-    jetSubmodule N (jetPreimage N W) = W :=
-  (jetOrderIso N).symm_apply_apply W
+    jetSubmodule N (jetPreimage N W) = W := by
+  simpa only [jetOrderIso_symm_apply, jetPreimage] using (jetOrderIso N).symm_apply_apply W
 
 /-- A submodule between `X ^ N R⟦X⟧^ι` and `X ^ (-N) R⟦X⟧^ι` is the preimage of its image. -/
 theorem jetPreimage_jetSubmodule {Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)}
@@ -309,7 +317,8 @@ theorem jetPreimage_jetSubmodule {Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)}
       ((piLattice R ι (N : ℤ)).comap (piLattice R ι (-N : ℤ)).subtype)) :=
     ⟨⟨Λ, h₁⟩, by
       exact (Submodule.map_comap_subtype _ _).le.trans (inf_le_right.trans h₀)⟩
-  exact congrArg (fun p ↦ p.val.val) ((jetOrderIso N).apply_symm_apply Λ')
+  simpa only [jetOrderIso_symm_apply, jetPreimage] using
+    congrArg (fun p ↦ p.val.val) ((jetOrderIso N).apply_symm_apply Λ')
 
 section Projectivity
 
@@ -498,6 +507,7 @@ theorem toSubmodule_boundedEquiv_symm_apply
   (rfl)
 
 /-- The lattice of an `X`-stable submodule `W ⊆ M_N` is its preimage in `X ^ (-N) R⟦X⟧^ι`. -/
+@[simp]
 theorem mem_boundedEquiv_symm_apply_iff
     (W : {W : Submodule R (boundedLatticeQuotient R ι N) //
       (∀ w ∈ W, (PowerSeries.X : R⟦X⟧) • w ∈ W) ∧

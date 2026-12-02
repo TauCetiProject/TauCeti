@@ -137,6 +137,7 @@ theorem mem_map_C_iff_of_fg {I : Ideal R} (hI : I.FG) {f : R⟦X⟧} :
 
 /-- Modulo the extension of an ideal of `R`, multiplication by a power of `X` on `R⟦X⟧` is
 injective. -/
+@[simp]
 theorem X_pow_mul_mem_map_C_iff {I : Ideal R} (k : ℕ) {a : R⟦X⟧} :
     X ^ k * a ∈ I.map C ↔ a ∈ I.map C := by
   classical

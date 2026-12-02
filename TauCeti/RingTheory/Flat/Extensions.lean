@@ -112,11 +112,8 @@ theorem Module.Flat.of_surjective_of_ker_inf_smul_top_le [Module.Flat R M] (f : 
   intro x y hxy
   apply (quotTensorEquivQuotSMul K I).injective
   apply hq
-  -- Package function evaluation as composition to apply the named commuting-square identity.
-  change (q ∘ₗ (quotTensorEquivQuotSMul K I).toLinearMap) x =
-    (q ∘ₗ (quotTensorEquivQuotSMul K I).toLinearMap) y
-  rw [← he]
-  exact congrArg (quotTensorEquivQuotSMul M I) hxy
+  exact (LinearMap.congr_fun he x).symm.trans
+    ((congrArg (quotTensorEquivQuotSMul M I) hxy).trans (LinearMap.congr_fun he y))
 
 /-- The first term of a short exact sequence whose middle and last terms are flat is flat. -/
 theorem Function.Exact.flat_left_of_injective_of_surjective
