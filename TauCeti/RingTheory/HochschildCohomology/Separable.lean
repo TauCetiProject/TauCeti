@@ -196,10 +196,11 @@ theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range {e : A 
 
 variable (M) in
 /-- **A separable algebra has no derivations into a symmetric bimodule.** If `A` has a
-separability idempotent and the two actions on `M` agree, `op a • m = a • m`, then every derivation
-`A → M` (degree-one cocycle) is inner, and every inner derivation `a ↦ a • m - op a • m` is zero. -/
+separability idempotent and the two actions on `M` agree, `op a • m = a • m` (`IsCentralScalar`),
+then every derivation `A → M` (degree-one cocycle) is inner, and every inner derivation
+`a ↦ a • m - op a • m` is zero. -/
 theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_bot {e : A ⊗[R] A}
-    (he : IsSeparabilityIdempotent R A e) (hM : ∀ (a : A) (m : M), op a • m = a • m) :
+    (he : IsSeparabilityIdempotent R A e) [IsCentralScalar A M] :
     hochschildBimoduleCocycles R A M 1 = ⊥ := by
   rw [he.hochschildBimoduleCocycles_one_eq_range M, ← hochschildBimoduleCoboundaries_succ,
     eq_bot_iff]
@@ -208,7 +209,7 @@ theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_bot {e : A �
   rw [Submodule.mem_bot]
   ext x
   rw [show x = fun _ ↦ x 0 from funext fun i ↦ congrArg x (Subsingleton.elim i 0), hm]
-  simp [hM]
+  simp [IsCentralScalar.op_smul_eq_smul]
 
 end DegreeOne
 
@@ -242,6 +243,5 @@ Hochschild cocycles vanish. -/
 theorem hochschildBimoduleCocycles_one_self_eq_bot (R : Type*) [CommRing R] :
     hochschildBimoduleCocycles R R R 1 = ⊥ :=
   (isSeparabilityIdempotent_one_tmul_one R).hochschildBimoduleCocycles_one_eq_bot R
-    fun a m => by simp [mul_comm]
 
 end TauCeti
