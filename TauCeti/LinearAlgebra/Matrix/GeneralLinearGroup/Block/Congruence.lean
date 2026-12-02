@@ -233,7 +233,7 @@ theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacob
   rw [BlockTriangularGroup.diagBlocks_apply] at hxa
   rw [coe_diagBlocks_apply, ← hl a, ← hxa]
   ext i j
-  simp [toSquareBlock_def, x]
+  simp [x]
 
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the diagonal blocks modulo `J` identify the
 quotient of `P_lev(⊤, K)` by `P_lev(J, K)` with the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`.

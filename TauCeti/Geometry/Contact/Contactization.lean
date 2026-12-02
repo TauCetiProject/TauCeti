@@ -137,7 +137,7 @@ theorem contactization_apply (θ : SmoothForm I W ℝ 1) (p : W × ℝ)
     θ.contactization.val p ![v] =
       NormedSpace.fromTangentSpace p.2 (Manifold.tangentSpaceProdEquiv p v).2 -
         θ.val p.1 ![(Manifold.tangentSpaceProdEquiv p v).1] := by
-  simp only [contactization, Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [contactization, Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
     mpullback_apply, mfderiv_fst, mfderiv_snd, realLineCoordForm_apply,
     Matrix.vec_single_eq_const, Manifold.tangentSpaceProdEquiv_apply,
     NormedSpace.fromTangentSpace_apply]

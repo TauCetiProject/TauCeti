@@ -383,9 +383,10 @@ theorem exists_not_homotopicRel_fiberwiseCellReattachment_sphere :
       (1 : sphere (0 : ℂ) 1) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ hw ↦ hw)
       (circleArcHomotopy_mem _) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ hw ↦ hw)
       (circleArcHomotopy_mem _) hE).map
-        Circle.homeomorphSphere.symm)
-  rw [degree_circleArcHomotopy, degree_circleArcHomotopy,
-    Circle.degree_congr
+        Circle.homeomorphSphere.symm.toContinuousMap)
+  -- `hd` maps along the bundled `toContinuousMap`; `erw` sees through the coercion.
+  erw [degree_circleArcHomotopy, degree_circleArcHomotopy] at hd
+  rw [Circle.degree_congr
       ((Path.refl (1 : sphere (0 : ℂ) 1)).map Circle.homeomorphSphere.symm.continuous)
       (Path.refl (Circle.homeomorphSphere.symm 1)) (fun _ ↦ Circle.ext (by simp)),
     Circle.degree_congr (((Circle.expLoop.map Circle.homeomorphSphere.continuous).cast

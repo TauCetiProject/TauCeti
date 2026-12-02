@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
-import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!
@@ -43,7 +42,10 @@ operator is then onto.
 
 * **Cokernel elements are regular.** An element `h ∈ L²(S, V)` orthogonal to the range is
   represented by a covector field `η`, `C²` on `S`, with `D_u^* η = 0` there
-  (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`).
+  (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`),
+  so the cokernel vanishes once `∫_S ‖η‖² ≤ 0` for every such `η`
+  (`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos`, in the
+  namespace `TauCeti.SymplecticForm`).
 * **The `L²` norm from the energies.** The truncation `S_T` and the images of the bands
   `(T, ∞) × [0, 1)` under the end charts cover `S`
   (`TauCeti.Floer.subset_preimage_truncation_union_iUnion_image_positiveEndChart`). The end charts
@@ -251,7 +253,6 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
     (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ := by
-  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
   have hS := isOpen_thricePuncturedSphereReal
   have hJ1 (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
     (hJ z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
@@ -261,17 +262,9 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
   obtain ⟨B, hB⟩ := exists_forall_norm_le_of_memLp_floerConformalJetCoeff ω hS
     (fun z hz ↦ ((hJ1 z hz).comp₂ contDiffAt_id (hu1 z hz)).continuousAt.continuousWithinAt) hM
   obtain ⟨M, hcut⟩ := exists_cutoff_pairOfPants
-  refine (Submodule.eq_bot_iff _).2 fun h hh ↦ ?_
-  -- The cokernel element `h` is a `C²` covector field `η` annihilated by `D_u^*`.
-  obtain ⟨η, hη, hηae, hD⟩ :=
-    ω.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero (J := J') (u := u)
-      isWeight_cylindricalWeight hJ (fun z _ ↦ (J z (u z)).toContinuousLinearMap_mul_self) hKs hKt
-      hu hM hh
-  have hnorm : (fun z ↦ ‖h z‖ ^ 2) =ᵐ[volume.restrict thricePuncturedSphereReal]
-      fun z ↦ ‖η z‖ ^ 2 := hηae.mono fun z hz ↦ by simp only [← hz, innerSL_apply_norm]
-  have hηi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) thricePuncturedSphereReal :=
-    ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable h)).1 (Lp.memLp h)).congr hnorm
-  -- Cutting `η` off along the height and applying the a priori estimate gives `∫_S ‖η‖² = 0`.
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos
+    isWeight_cylindricalWeight hJ hKs hKt hu hM fun η hη hD hηi ↦ ?_
+  -- Cutting `η` off along the height and applying the a priori estimate gives `∫_S ‖η‖² ≤ 0`.
   have hle := ω.setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff hS
     (fun z hz ↦ isWeight_cylindricalWeight.pos z hz) hJ1 hu1 hB
     (measurable_puncturedPlaneHeight finiteCenters) hcut MeasurableSet.empty (empty_subset _)
@@ -279,12 +272,6 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
     (mul_nonneg (zero_le_one.trans (le_max_left _ _)) (le_max_right _ _))
     (fun g hg hgc hgS ↦ setIntegral_norm_sq_le_mul_integral_floerLinearizationAdjoint_of_pairOfPants
       ω hJ1 hu1 hB hT (hest hg hgc hgS) hg hgc hgS) hη hD hηi
-  rw [Measure.restrict_empty, integral_zero_measure, mul_zero] at hle
-  have hzero : (fun z ↦ ‖η z‖ ^ 2) =ᵐ[volume.restrict thricePuncturedSphereReal] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun z ↦ by positivity) hηi).1
-      (le_antisymm hle (integral_nonneg fun z ↦ by positivity))
-  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
-  filter_upwards [hnorm, hzero] with z hz hz0
-  simpa using hz.trans hz0
+  rwa [Measure.restrict_empty, integral_zero_measure, mul_zero] at hle
 
 end TauCeti.SymplecticForm

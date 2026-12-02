@@ -258,7 +258,7 @@ Given `A i`-algebra isomorphisms `A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)`, th
 whose entry `(j, k)` in coordinate `i` is that of `e i` (`piLeftMatrixEquiv_apply`). -/
 def piLeftMatrixEquiv (e : ∀ i, A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)) :
     (∀ i, A i) ⊗[R] B ≃ₐ[∀ i, A i] Matrix n n (∀ i, A i) :=
-  AlgEquiv.ofRingEquiv (f := ((Algebra.TensorProduct.piLeft R A B).toRingEquiv.trans
+  AlgEquiv.ofCommutes (e := ((Algebra.TensorProduct.piLeft R A B).toRingEquiv.trans
       (RingEquiv.piCongrRight fun i ↦ (e i).toRingEquiv)).trans Matrix.piRingEquiv.symm)
     fun a ↦ by
       ext j k i

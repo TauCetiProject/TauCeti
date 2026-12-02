@@ -521,7 +521,7 @@ theorem deformationSymbol_comp_toLinearMap (ξ : V) :
     simp only [deformationSymbol_apply_fst, deformationComplexStructure_apply_fst,
       deformationSymbol_apply_snd, real_inner_smul_right, inner_add_right]
     have hs := o.isSymmetric_hodgeStar_of_even even_two hkl J.kahlerForm (ιMulti ℝ 2 ![ξ, a])
-    simp only [LinearEquiv.coe_coe] at hs
+    simp only [LinearEquiv.coe_toLinearMap] at hs
     rw [← hs, hω, AlmostComplexStructure.inner_kahlerForm_ιMulti hJ,
       AlmostComplexStructure.inner_apply_left hJ]
     linear_combination (-⟪ξ, J a⟫ / 2) * Real.mul_self_sqrt zero_le_two

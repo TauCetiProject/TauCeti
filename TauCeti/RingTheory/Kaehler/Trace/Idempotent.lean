@@ -139,7 +139,7 @@ theorem bijective_liftKaehlerDifferential_traceDerivation_of_isIdempotentElem
         LinearMap.inl R _ _
     have hσ (c : B) : σ (Ideal.Quotient.mk (Ideal.span {1 - e}) c) = e * c := by
       simpa only [σ, LinearMap.comp_apply, LinearMap.inl_apply,
-        LinearEquiv.coe_coe, AlgEquiv.coe_symm_toLinearEquiv] using
+        LinearEquiv.coe_toLinearMap, AlgEquiv.coe_symm_toLinearEquiv] using
         AlgEquiv.prodQuotientOfIsIdempotentElem_symm_mk_zero (R := R) he c
     obtain ⟨ω₁, hω₁⟩ := hΨ.2
       (PrecompLinearMap.ofLinearMap (PrecompLinearMap.toLinearMap φ ∘ₗ σ))

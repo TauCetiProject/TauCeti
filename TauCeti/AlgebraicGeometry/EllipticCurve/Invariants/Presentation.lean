@@ -122,6 +122,9 @@ private lemma range_aeval_c₄_c₆_Δ {R : Type*} [CommRing R] [Algebra ℤ R]
   rw [← Algebra.adjoin_range_eq_range_aeval]
   simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.singleton_union]
 
+-- The `ℤ`-action of these subalgebras is their algebra action, not the `zsmul` of an additive
+-- subgroup: for an arbitrary `Algebra ℤ R` the two agree only propositionally.
+attribute [local instance 2000] Algebra.toSMul in
 /-- For any Weierstrass curve `W` whose invariants `c₄` and `c₆` are algebraically independent over
 `ℤ`, the subring `ℤ[W.c₄, W.c₆, W.Δ]` of `R` is presented by `c₄³ - c₆² = 1728Δ`. -/
 def adjoinC₄C₆ΔEquiv {R : Type*} [CommRing R] [Algebra ℤ R] (W : WeierstrassCurve R)

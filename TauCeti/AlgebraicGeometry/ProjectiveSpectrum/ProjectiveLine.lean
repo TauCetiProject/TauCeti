@@ -732,20 +732,7 @@ theorem chartSectionsEquiv_awayToSection (i : Fin 2) (a : Away 𝒜 (coord R i))
       ← CommRingCat.comp_apply (Proj.awayToSection 𝒜 _), h, Iso.inv_hom_id_apply]
     rw [← image_awayι_top]
     exact (Scheme.Hom.preimage_image_eq _ _).ge
-  -- `awayToSection` is invertible, and a left inverse is `awayι` followed by `Γ(Spec -) ≅ -`
-  intro e
-  have := (Proj.basicOpenIsoAway 𝒜 _ (coord_mem R i) one_pos).isIso_hom
-  rw [Proj.basicOpenIsoAway_hom] at this
-  rw [← IsIso.eq_inv_comp, Iso.eq_comp_inv]
-  refine IsIso.eq_inv_of_inv_hom_id ?_
-  rw [← cancel_mono (Proj.basicOpen 𝒜 (coord R i)).topIso.inv]
-  simp only [Category.assoc, Category.id_comp]
-  rw [← Proj.basicOpenToSpec_app_top, ← Proj.basicOpenIsoSpec_hom 𝒜 _ (coord_mem R i) one_pos,
-    Scheme.Hom.app_eq_appLE]
-  -- composing the chart with `D₊(Xᵢ) ≅ Spec R[X₀, X₁]_(Xᵢ)` gives the inclusion of `D₊(Xᵢ)`
-  refine (Scheme.Hom.appLE_comp_appLE _ (awayι R i) _ ⊤ _ e le_rfl).trans ?_
-  simp only [awayι, Proj.awayι, Iso.hom_inv_id_assoc]
-  rfl
+  exact fun _ ↦ Proj.awayToSection_comp_awayι_appLE (coord_mem R i) one_pos
 
 /-- On the chart `D₊(Xᵢ)`, the functions on `Spec R` pulled back along the structure morphism are
 the fractions `c / 1` of the constants. -/
@@ -844,7 +831,7 @@ it is the fraction field of the ring `R[X]` of functions on the chart `D₊(X₀
 `X₁ / X₀` on that chart going to `X` (`functionFieldEquiv_germToFunctionField`). -/
 noncomputable def functionFieldEquiv : (projectiveLine R).functionField ≃ₐ[R] RatFunc R :=
   haveI := functionField_isFractionRing_of_isAffineOpen _ _ (isAffineOpen_image_awayι_top R 0)
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv R 0))
+  AlgEquiv.ofCommutes (e := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv R 0))
     fun c ↦ by
       rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
         Scheme.baseRingToFunctionField_eq_comp_appLE R _ (awayι R 0 ''ᵁ ⊤), RingHom.comp_apply]
@@ -1169,6 +1156,26 @@ lemma polynomialPoint_zero :
   have h : Polynomial.eval₂RingHom (RingHom.id R) (0 : R) = Polynomial.evalRingHom 0 := by
     ext <;> simp
   rw [h]
+
+/-- A polynomial chart point lies in its own chart. -/
+@[simp↓]
+lemma polynomialPoint_mem_range_polynomialChartι (f : R →+* A) (i : Fin 2) (a : A)
+    (x : Spec (.of A)) : polynomialPoint R f i a x ∈ Set.range (polynomialChartι R i) := by
+  rw [polynomialPoint_def, Scheme.Hom.comp_apply]
+  exact ⟨_, rfl⟩
+
+/-- The point with normalized coordinate `a` in the chart `D₊(Xᵢ)` lies, at `x`, in the other
+chart `D₊(Xⱼ)` exactly when `a` does not vanish at `x`. -/
+@[simp↓]
+lemma polynomialPoint_mem_range_polynomialChartι_iff_of_ne (f : R →+* A) {i j : Fin 2}
+    (hij : i ≠ j) (a : A) (x : Spec (.of A)) :
+    polynomialPoint R f i a x ∈ Set.range (polynomialChartι R j) ↔ a ∉ x.asIdeal := by
+  obtain rfl : j = i.rev := by revert i j; decide
+  -- `comap_asIdeal` is instantiated explicitly because `x` is a point of `Spec`, whose carrier
+  -- is only definitionally `PrimeSpectrum`, so the bare pattern does not match.
+  rw [polynomialPoint_def, Scheme.Hom.comp_apply, polynomialChartι_mem_range_iff, Spec.map_apply,
+    CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal (eval₂RingHom f a) x, Ideal.mem_comap,
+    coe_eval₂RingHom, eval₂_X]
 
 /-- The native projective line, regarded as an object of the category over `Spec R`. -/
 noncomputable abbrev toOver : Over (Spec (.of R)) :=

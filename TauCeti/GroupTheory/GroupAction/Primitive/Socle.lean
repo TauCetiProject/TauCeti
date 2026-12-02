@@ -1,0 +1,227 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.GroupAction.Primitive
+public import TauCeti.GroupTheory.NormalSubgroup.Socle
+import TauCeti.GroupTheory.GroupAction.Centralizer
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
+import TauCeti.GroupTheory.Perm.Centralizer.Transitive
+
+/-!
+# The socle of a primitive permutation group
+
+Let a group `G` act faithfully and quasi-primitively on `Ω`; this includes every faithful primitive
+action. A nontrivial normal subgroup of `G` is then transitive
+(`MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`) and its centralizer in `G`
+acts freely (`Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`). This file describes the
+minimal normal subgroups of `G`: there are at most two, and at most one if one of them is
+commutative. Consequently the socle of `G` is trivial, or a minimal normal subgroup, or the join
+of two minimal normal subgroups. The first case does not occur for a finite nontrivial `G`
+(`Subgroup.socle_eq_bot_iff`), and the second is `Subgroup.IsMinimalNormal.socle_eq_of_forall_eq`.
+
+* A nontrivial normal subgroup that acts freely is a minimal normal subgroup; this needs only a
+  quasi-primitive action on a nonempty type.
+* A nontrivial commutative normal subgroup `N` is regular and equal to its centralizer
+  (`Subgroup.isCancelSMul_of_normal_of_isMulCommutative`,
+  `Subgroup.centralizer_eq_self_of_normal_of_isMulCommutative`). So it is a minimal normal subgroup
+  containing its centralizer, hence the only minimal normal subgroup and the socle of `G`.
+* If `K` and `L` are distinct minimal normal subgroups, they centralize each other
+  (`Subgroup.IsMinimalNormal.le_centralizer_of_ne`). Hence each of `K` and `L` is the centralizer
+  of the other (`Subgroup.eq_centralizer_of_normal_of_le_centralizer`), both are regular, and there
+  is no third minimal normal subgroup, so the socle of `G` is `K ⊔ L`. Neither is commutative,
+  since a commutative one would be the only minimal normal subgroup. The centralizer of the image
+  of `K` in `Equiv.Perm Ω` is the
+  image of `L`, and a base point `a` gives an isomorphism from `K` onto `L` sending `k` to the
+  element `l` with `l • a = k⁻¹ • a`.
+
+No finiteness is assumed.
+
+## Main definitions
+
+* `Subgroup.IsMinimalNormal.mulEquivOfNe`: the isomorphism between two distinct minimal normal
+  subgroups given by a base point.
+
+## Main results
+
+* `Subgroup.isMinimalNormal_of_normal_of_isCancelSMul`: a nontrivial normal subgroup acting freely
+  is a minimal normal subgroup.
+* `Subgroup.isMinimalNormal_of_normal_of_isMulCommutative`,
+  `Subgroup.IsMinimalNormal.eq_of_normal_of_isMulCommutative`,
+  `Subgroup.socle_eq_of_normal_of_isMulCommutative`: a nontrivial commutative normal subgroup is a
+  minimal normal subgroup, is the only one, and is the socle.
+* `Subgroup.IsMinimalNormal.isPretransitive`, `Subgroup.IsMinimalNormal.isCancelSMul_centralizer`:
+  a minimal normal subgroup is transitive and its centralizer acts freely.
+* `Subgroup.IsMinimalNormal.eq_centralizer_of_ne`, `Subgroup.IsMinimalNormal.isCancelSMul_of_ne`,
+  `Subgroup.IsMinimalNormal.eq_or_eq_of_ne`: of two distinct minimal normal subgroups, each is the
+  centralizer of the other, both are regular, and there is no third.
+* `Subgroup.IsMinimalNormal.socle_eq_sup_of_ne`: the socle is the join of two distinct minimal
+  normal subgroups.
+* `Subgroup.IsMinimalNormal.centralizer_range_toPermHom_eq_of_ne`: the centralizer in
+  `Equiv.Perm Ω` of the image of one of two distinct minimal normal subgroups is the image of the
+  other.
+* `Subgroup.IsMinimalNormal.mulEquivOfNe_apply_smul`, `Subgroup.IsMinimalNormal.mulEquivOfNe_symm`:
+  the isomorphism sends `k` to the element moving `a` to `k⁻¹ • a`, and its inverse is the
+  isomorphism in the other direction.
+
+## References
+
+* J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
+  1996, Theorem 4.3B and Corollary 4.3B, pp. 114-115.
+* P. J. Cameron, *Permutation Groups*, London Mathematical Society Student Texts 45, Cambridge
+  University Press, 1999, Theorem 4.4.
+-/
+
+public section
+
+namespace Subgroup
+
+open MulAction
+
+variable {G Ω : Type*} [Group G] [MulAction G Ω]
+
+/-! ### Normal subgroups acting freely, and commutative normal subgroups -/
+
+variable (Ω) in
+/-- In a group acting quasi-primitively on a nonempty type `Ω`, a nontrivial normal subgroup that
+acts freely, and so regularly, is a minimal normal subgroup. -/
+theorem isMinimalNormal_of_normal_of_isCancelSMul [Nonempty Ω] [IsQuasiPreprimitive G Ω]
+    (N : Subgroup G) [N.Normal] [IsCancelSMul N Ω] (hN : N ≠ ⊥) : N.IsMinimalNormal :=
+  isMinimalNormal_iff.mpr ⟨‹_›, hN, fun _ hMN _ ↦ or_iff_not_imp_left.mpr fun hM ↦
+    TauCeti.MulAction.eq_of_normal_of_le_of_stabilizer_eq_bot
+      (IsCancelSMul.stabilizer_eq_bot (Classical.arbitrary Ω)) hMN hM⟩
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, a nontrivial commutative normal
+subgroup is a minimal normal subgroup. -/
+theorem isMinimalNormal_of_normal_of_isMulCommutative [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (N : Subgroup G) [N.Normal] [IsMulCommutative N] (hN : N ≠ ⊥) : N.IsMinimalNormal := by
+  have := isCancelSMul_of_normal_of_isMulCommutative (X := Ω) N
+  -- A group acting faithfully on the empty type is trivial, so `Ω` has a point.
+  have : Nonempty Ω := not_isEmpty_iff.mp fun hΩ ↦
+    hN ((eq_bot_iff_forall N).mpr fun _ _ ↦ eq_of_smul_eq_smul (α := Ω) hΩ.elim)
+  exact isMinimalNormal_of_normal_of_isCancelSMul Ω N hN
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, every minimal normal subgroup is
+equal to any given nontrivial commutative normal subgroup. -/
+theorem IsMinimalNormal.eq_of_normal_of_isMulCommutative
+    [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω] {L : Subgroup G} (hL : L.IsMinimalNormal)
+    (N : Subgroup G) [N.Normal] [IsMulCommutative N] (hN : N ≠ ⊥) : L = N :=
+  (isMinimalNormal_of_normal_of_isMulCommutative Ω N hN).eq_of_centralizer_le
+    (centralizer_eq_self_of_normal_of_isMulCommutative Ω N hN).le hL
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, a nontrivial commutative normal
+subgroup is the socle. -/
+theorem socle_eq_of_normal_of_isMulCommutative [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (N : Subgroup G) [N.Normal] [IsMulCommutative N] (hN : N ≠ ⊥) : socle G = N :=
+  (isMinimalNormal_of_normal_of_isMulCommutative Ω N hN).socle_eq_of_centralizer_le
+    (centralizer_eq_self_of_normal_of_isMulCommutative Ω N hN).le
+
+namespace IsMinimalNormal
+
+variable {K L : Subgroup G}
+
+/-! ### Minimal normal subgroups -/
+
+/-- In a group acting faithfully and quasi-primitively, a minimal normal subgroup acts
+transitively. -/
+theorem isPretransitive [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) : IsPretransitive K Ω :=
+  have := hK.normal
+  IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot K hK.ne_bot
+
+/-- In a group acting faithfully and quasi-primitively, the centralizer of a minimal normal
+subgroup acts freely. -/
+theorem isCancelSMul_centralizer [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) : IsCancelSMul (centralizer (K : Set G)) Ω :=
+  have := hK.normal
+  isCancelSMul_centralizer_of_normal_of_ne_bot K hK.ne_bot
+
+/-! ### Two distinct minimal normal subgroups -/
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, of two distinct minimal normal
+subgroups the second is the centralizer of the first. -/
+theorem eq_centralizer_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) :
+    L = centralizer (K : Set G) :=
+  have := hK.normal
+  have := hL.normal
+  eq_centralizer_of_normal_of_le_centralizer Ω hK.ne_bot hL.ne_bot (hK.le_centralizer_of_ne hL hKL)
+
+/-- In a group acting faithfully and quasi-primitively, a minimal normal subgroup acts freely, and
+so regularly, when there is a second minimal normal subgroup. -/
+theorem isCancelSMul_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) :
+    IsCancelSMul K Ω :=
+  hL.eq_centralizer_of_ne Ω hK hKL.symm ▸ hL.isCancelSMul_centralizer
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, two distinct minimal normal
+subgroups are the only minimal normal subgroups. -/
+theorem eq_or_eq_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L)
+    {M : Subgroup G} (hM : M.IsMinimalNormal) : M = K ∨ M = L :=
+  or_iff_not_imp_left.mpr fun hMK ↦
+    (hK.eq_centralizer_of_ne Ω hM (Ne.symm hMK)).trans (hK.eq_centralizer_of_ne Ω hL hKL).symm
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, the socle is the join of two
+distinct minimal normal subgroups, when they exist. -/
+theorem socle_eq_sup_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) : socle G = K ⊔ L :=
+  hK.socle_eq_sup_of_forall_eq_or_eq hL fun _ hM ↦ hK.eq_or_eq_of_ne Ω hL hKL hM
+
+/-- In a group acting faithfully and quasi-primitively on `Ω`, let `K` and `L` be distinct minimal
+normal subgroups. The centralizer in `Equiv.Perm Ω` of the image of `K` is the image of `L`. -/
+theorem centralizer_range_toPermHom_eq_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) :
+    centralizer (Set.range (toPermHom K Ω)) = (toPermHom L Ω).range := by
+  have := hK.isPretransitive (Ω := Ω)
+  have := hL.isPretransitive (Ω := Ω)
+  obtain rfl := hK.eq_centralizer_of_ne Ω hL hKL
+  exact TauCeti.MulAction.centralizer_range_toPermHom_eq_range_of_smulCommClass K
+    (centralizer (K : Set G))
+
+/-- In a group acting faithfully and quasi-primitively on `Ω`, the isomorphism between two
+distinct minimal normal subgroups `K` and `L` given by a base point `a`: it sends `k` to the
+element `l` of `L` with `l • a = k⁻¹ • a`; see `mulEquivOfNe_apply_smul`. It is
+`TauCeti.MulAction.regularMulEquivOfSMulCommClass` for the actions of `K` and `L`, which are
+regular and commute. -/
+noncomputable def mulEquivOfNe [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) (a : Ω) : K ≃* L :=
+  haveI := hK.isPretransitive (Ω := Ω)
+  haveI := hL.isPretransitive (Ω := Ω)
+  haveI := hK.isCancelSMul_of_ne (Ω := Ω) hL hKL
+  haveI : SMulCommClass K L Ω :=
+    hK.eq_centralizer_of_ne Ω hL hKL ▸ smulCommClass_centralizer_right K
+  TauCeti.MulAction.regularMulEquivOfSMulCommClass K L a
+
+/-- The isomorphism between two distinct minimal normal subgroups given by the base point `a`
+sends `k` to an element moving `a` to `k⁻¹ • a`. Since `L` acts freely, this value determines the
+element. -/
+@[simp]
+theorem mulEquivOfNe_apply_smul [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) (a : Ω) (k : K) :
+    mulEquivOfNe hK hL hKL a k • a = k⁻¹ • a := by
+  rw [mulEquivOfNe, TauCeti.MulAction.regularMulEquivOfSMulCommClass_apply_smul]
+
+/-- The inverse of the isomorphism from `K` onto `L` given by the base point `a` is the
+isomorphism from `L` onto `K` given by `a`. -/
+@[simp]
+theorem mulEquivOfNe_symm [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) (a : Ω) :
+    (mulEquivOfNe hK hL hKL a).symm = mulEquivOfNe hL hK hKL.symm a := by
+  have := hK.isCancelSMul_of_ne (Ω := Ω) hL hKL
+  refine MulEquiv.ext fun l ↦ IsCancelSMul.right_cancel _ _ a ?_
+  rw [mulEquivOfNe_apply_smul, mulEquivOfNe,
+    TauCeti.MulAction.regularMulEquivOfSMulCommClass_symm_apply_smul]
+
+end IsMinimalNormal
+
+end Subgroup
