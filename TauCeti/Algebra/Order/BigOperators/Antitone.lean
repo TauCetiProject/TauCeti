@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Basic.NNReal.Defs
+import Mathlib.Basic.NNReal.Basic
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -33,7 +35,8 @@ inequality then gives the **rearrangement inequality**
 `∑_{n < N} w (σ n) * a n ≤ ∑_{n < N} w n * a n` against every nonnegative antitone `a`
 (`Finset.sum_range_mul_comp_perm_le`). Unlike Mathlib's
 rearrangement inequality `Monovary.sum_mul_comp_perm_le_sum_mul`, the permutation need not
-preserve the index set `range N`.
+preserve the index set `range N`. On `ℝ≥0` the nonnegativity of `a` is automatic
+(`NNReal.sum_range_mul_comp_perm_le`).
 -/
 
 public section
@@ -156,3 +159,20 @@ theorem sum_range_mul_comp_perm_le {R : Type*} [Ring R] [PartialOrder R] [IsOrde
     (ha.antitoneOn _)
 
 end Finset
+
+namespace NNReal
+
+open Finset
+
+/-- **Rearrangement inequality for antitone sequences in `ℝ≥0`.** For antitone `w a : ℕ → ℝ≥0` and
+every permutation `σ` of `ℕ`, `∑_{n < N} w (σ n) * a n ≤ ∑_{n < N} w n * a n`. This is
+`Finset.sum_range_mul_comp_perm_le` cast from `ℝ`. -/
+theorem sum_range_mul_comp_perm_le {w a : ℕ → ℝ≥0} (hw : Antitone w) (ha : Antitone a)
+    (σ : Equiv.Perm ℕ) (N : ℕ) :
+    ∑ n ∈ range N, w (σ n) * a n ≤ ∑ n ∈ range N, w n * a n := by
+  have h := Finset.sum_range_mul_comp_perm_le (w := fun n ↦ (w n : ℝ)) (a := fun n ↦ (a n : ℝ))
+    (fun _ _ h ↦ NNReal.coe_le_coe.2 (hw h)) (fun _ _ h ↦ NNReal.coe_le_coe.2 (ha h))
+    (fun n ↦ NNReal.coe_nonneg (a n)) σ N
+  exact_mod_cast h
+
+end NNReal

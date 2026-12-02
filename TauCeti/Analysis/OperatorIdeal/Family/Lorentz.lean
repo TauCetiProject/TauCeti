@@ -177,6 +177,11 @@ noncomputable def lorentz (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (hp : 1 ≤ p)
     SymmetricOperatorIdealFamily.{u, v} 𝕜 :=
   (SymmetricGauge.lorentzGauge p hp).symmetricOperatorIdealFamily 𝕜
 
+/-- The symmetric Lorentz family is the symmetric operator-ideal family of the Lorentz gauge. -/
+theorem lorentz_def (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (hp : 1 ≤ p) :
+    lorentz.{u, v} 𝕜 p hp = (SymmetricGauge.lorentzGauge p hp).symmetricOperatorIdealFamily 𝕜 := by
+  rw [lorentz]
+
 /-- The underlying rectangular family of the symmetric Lorentz family. -/
 @[simp]
 theorem lorentz_toOperatorIdealFamily (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (hp : 1 ≤ p) :

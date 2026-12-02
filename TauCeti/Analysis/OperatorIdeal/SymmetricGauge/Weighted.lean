@@ -22,7 +22,7 @@ permutations `σ` of `ℕ` of the weighted sums `∑ₙ w (σ n) * a n`. Each of
 homogeneous and monotone in `a`, so the supremum is subadditive, homogeneous and monotone, and
 reindexing by `σ` makes it permutation invariant. That the supremum is attained by placing the
 largest weights on the largest entries is the rearrangement inequality
-`Finset.sum_range_mul_comp_perm_le`: for antitone `a` and every permutation `σ`,
+`NNReal.sum_range_mul_comp_perm_le`: for antitone `a` and every permutation `σ`,
 `∑_{n < N} w (σ n) * a n ≤ ∑_{n < N} w n * a n`. Consequently the extension of the weighted gauge
 to an antitone sequence `a : ℕ → ℝ≥0∞` is the weighted series `∑' n, w n * a n`
 (`TauCeti.SymmetricGauge.extend_weightedGauge`); this is the form in which it is evaluated on
@@ -71,15 +71,6 @@ private theorem bddAbove_range_sum_mul_comp_perm (hw : Antitone w) (hw0 : w 0 = 
     (a : ℕ →₀ ℝ≥0) :
     BddAbove (Set.range fun σ : Equiv.Perm ℕ ↦ a.sum fun n x ↦ w (σ n) * x) :=
   ⟨a.sum fun _ x ↦ x, Set.forall_mem_range.2 fun σ ↦ sum_mul_comp_perm_le_sum hw hw0 σ a⟩
-
-/-- The rearrangement inequality `Finset.sum_range_mul_comp_perm_le` for nonnegative sequences. -/
-private theorem sum_range_mul_comp_perm_le_nnreal {a : ℕ → ℝ≥0} (hw : Antitone w) (ha : Antitone a)
-    (σ : Equiv.Perm ℕ) (N : ℕ) :
-    ∑ n ∈ range N, w (σ n) * a n ≤ ∑ n ∈ range N, w n * a n := by
-  have h := Finset.sum_range_mul_comp_perm_le (w := fun n ↦ (w n : ℝ)) (a := fun n ↦ (a n : ℝ))
-    (fun _ _ h ↦ NNReal.coe_le_coe.2 (hw h)) (fun _ _ h ↦ NNReal.coe_le_coe.2 (ha h))
-    (fun n ↦ NNReal.coe_nonneg (a n)) σ N
-  exact_mod_cast h
 
 /-- The **weighted symmetric gauge** of an antitone weight `w` with `w 0 = 1`: the gauge
 `a ↦ ∑ⱼ w j * a*ⱼ`, where `a*` is the decreasing rearrangement of `a`. It is defined as the
@@ -136,9 +127,9 @@ private theorem weightedGauge_indicator_range (hw : Antitone w) (hw0 : w 0 = 1) 
     exact Finset.sum_congr rfl fun n hn ↦ by rw [Finsupp.indicator_of_mem hn]
   rw [weightedGauge_apply]
   simp only [hsum]
-  refine le_antisymm (ciSup_le fun σ ↦ sum_range_mul_comp_perm_le_nnreal hw ha σ N) ?_
+  refine le_antisymm (ciSup_le fun σ ↦ NNReal.sum_range_mul_comp_perm_le hw ha σ N) ?_
   exact le_ciSup_of_le ⟨∑ n ∈ range N, w n * a n, Set.forall_mem_range.2 fun σ ↦
-    sum_range_mul_comp_perm_le_nnreal hw ha σ N⟩ 1 le_rfl
+    NNReal.sum_range_mul_comp_perm_le hw ha σ N⟩ 1 le_rfl
 
 /-- **The weighted gauge of an antitone sequence.** For an antitone sequence `a : ℕ → ℝ≥0∞`, the
 extended weighted gauge is the weighted series `∑' n, w n * a n`, including when it is infinite. -/
