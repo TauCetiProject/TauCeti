@@ -197,12 +197,9 @@ theorem setLIntegral_preimage_norm_Ioo_le {a b : ℝ} {f : ℝ → ℝ≥0∞} (
     ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, f ‖x‖ ∂μ ≤
       Module.finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (b ^ (Module.finrank ℝ E - 1)) *
         ∫⁻ r in Ioo a b, f r := by
-  have hind : ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b).indicator (fun x ↦ f ‖x‖) =
-      fun x ↦ (Ioo a b).indicator f ‖x‖ := by
-    ext x
-    by_cases hx : ‖x‖ ∈ Ioo a b <;> simp [hx]
-  rw [← lintegral_indicator (measurableSet_Ioo.preimage measurable_norm), hind,
-    lintegral_fun_norm_addHaar (hf.indicator measurableSet_Ioo), mul_assoc _ (ENNReal.ofReal _),
+  rw [← lintegral_indicator (measurableSet_Ioo.preimage measurable_norm)]
+  simp only [← Function.comp_apply (f := f), indicator_comp_right]
+  rw [lintegral_fun_norm_addHaar (hf.indicator measurableSet_Ioo), mul_assoc _ (ENNReal.ofReal _),
     ← lintegral_indicator measurableSet_Ioo, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr _ * ?_
   -- On `(0, ∞)` the weight `rᵈ⁻¹` is at most `bᵈ⁻¹` wherever the integrand is nonzero.
@@ -220,11 +217,8 @@ of `E` through `‖x‖`. -/
 theorem quasiMeasurePreserving_norm : QuasiMeasurePreserving (fun x : E ↦ ‖x‖) μ volume := by
   refine ⟨measurable_norm.aemeasurable, Measure.AbsolutelyContinuous.mk fun s hs hs0 ↦ ?_⟩
   rw [Measure.map_apply measurable_norm hs, ← lintegral_indicator_one (measurable_norm hs)]
-  have hind : ((fun x : E ↦ ‖x‖) ⁻¹' s).indicator (1 : E → ℝ≥0∞) =
-      fun x ↦ s.indicator 1 ‖x‖ := by
-    ext x
-    by_cases hx : ‖x‖ ∈ s <;> simp [hx]
-  rw [hind, lintegral_fun_norm_addHaar (measurable_one.indicator hs)]
+  simp only [← Pi.one_comp (fun x : E ↦ ‖x‖), indicator_comp_right]
+  rw [lintegral_fun_norm_addHaar (measurable_one.indicator hs)]
   -- The radial integrand vanishes off the null set `s`.
   have h0 : ∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * s.indicator 1 r = 0 :=
