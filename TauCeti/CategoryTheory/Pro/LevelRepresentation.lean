@@ -231,10 +231,10 @@ theorem exists_nonempty_arrow_mk_iso_lim_map {X X' : Pro C} (f : X ⟶ X') :
     ∃ (K : Type v) (_ : SmallCategory K) (_ : IsCofiltered K) (F G : K ⥤ C) (φ : F ⟶ G),
       Nonempty (Arrow.mk f ≅ Arrow.mk (lim.map φ)) := by
   obtain ⟨K, _, _, F, ⟨e⟩⟩ := exists_nonempty_iso_comp_lim (ComposableArrows.mk₁ f)
+  -- The square is the naturality of `e.hom` at `0 ⟶ 1`, read through the definitions of
+  -- `ComposableArrows.mk₁` and `Functor.comp`.
   exact ⟨K, inferInstance, inferInstance, _, _, F.map' 0 1,
-    ⟨Arrow.isoMk (e.app 0) (e.app 1) (by
-      simpa [Functor.comp_map, ComposableArrows.map'] using
-        (e.hom.naturality (homOfLE (by decide) : (0 : Fin 2) ⟶ 1)).symm)⟩⟩
+    ⟨Arrow.isoMk (e.app 0) (e.app 1) (ComposableArrows.naturality' e.hom 0 1).symm⟩⟩
 
 end Chains
 
