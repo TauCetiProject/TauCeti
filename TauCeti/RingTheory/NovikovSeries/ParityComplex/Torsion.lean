@@ -28,14 +28,15 @@ lies in the whole of `Q`, not in its units, since it can vanish on some field co
 others.
 
 The bases of the parity complex are determined by its generators only up to their order and the
-choice of their reference lifts, and these choices change the torsion by signed deck monomials.
+choice of their reference lifts, and these choices do not change the class of the torsion modulo
+signed deck monomials.
 
-* **The order of the generators.** Changing the order multiplies the torsion by the signs of the
-  two permutations (`TauCeti.NovikovSeries.mk_parityComplexTorsion`).
+* **The order of the generators.** Changing the order changes the bases by permutations, and does
+  not change the class of the torsion (`TauCeti.NovikovSeries.mk_parityComplexTorsion`).
 * **Reference lifts.** Moving the reference lift of each generator `i` by a deck transformation
   `s i` gives an isomorphic parity complex
   (`TauCeti.NovikovSeries.parityComplexLiftChangeIso`), which rescales the basis vector of `i` by
-  the deck monomial `e^(ρ (s i))` of `K`; so the torsion is multiplied by a deck monomial
+  the deck monomial `e^(ρ (s i))` of `K`; so the class of the torsion does not change
   (`TauCeti.NovikovSeries.parityComplexTorsionClass_diagonal_mul_mul_diagonal`).
 * **The generator `g` of the image of `ψ`.** Replacing `g` by `-g` does not change the torsion
   (`TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`).
@@ -128,16 +129,6 @@ private abbrev deckUnits :
     Multiplicative ψ.ker →* (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ :=
   AddMonoidAlgebra.deckUnitsHom R ofAddMonoidAlgebra
 
-omit [IsArtinianRing Q] [IsReduced Q] in
-/-- The algebra map to `Q` sends the deck monomials of `Nov(R, K, N|K)` to those of `Q`. -/
-private theorem units_map_deckUnits (k : Multiplicative ψ.ker) :
-    Units.map (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q :
-        NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →* Q) (deckUnits (R := R) (N := N) ψ k) =
-      AddMonoidAlgebra.deckUnitsHom R
-        ((algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q).comp ofAddMonoidAlgebra)
-        k :=
-  Units.ext (by simp)
-
 /-- The torsion of the parity complex depends on the matrix of the differential only through the
 matrix: equal matrices with the same grading give the same torsion, whatever the proofs that they
 define complexes. -/
@@ -156,7 +147,7 @@ private theorem parityComplexTorsion_congr {e : ι → ZMod 2}
   rfl
 
 /-- The torsions of the parity complex for two orders of its generators have the same class modulo
-signed deck monomials: they differ by the signs of the permutations relating the orders. -/
+signed deck monomials: the two bases differ by permutations, whose determinants are signs. -/
 private theorem mk_parityComplexTorsion_eq {n' : ZMod 2 → ℕ}
     (o : ∀ a : ZMod 2, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n a))
     (o' : ∀ a : ZMod 2, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n' a)) :
@@ -167,7 +158,7 @@ private theorem mk_parityComplexTorsion_eq {n' : ZMod 2 → ℕ}
   obtain rfl : n = n' := funext fun a ↦ by
     simpa using Fintype.card_congr ((o a).symm.trans (o' a))
   refine TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one (m := deckUnits ψ)
-    (units_map_deckUnits ψ Q) fun a ↦ ?_
+    (AddMonoidAlgebra.units_map_deckUnitsHom R _ _) fun a ↦ ?_
   -- The two bases differ by a permutation of the generators, whose determinant is a sign.
   rw [Basis.det_reindex, Basis.coe_reindex, Function.comp_assoc, ← Equiv.coe_trans,
     AlternatingMap.map_perm, Basis.det_self]
@@ -183,6 +174,7 @@ def parityComplexTorsionClass : TorsionClass R (N.comp ψ.ker.subtype) Q :=
 /-- **The torsion does not depend on the order of the generators**, up to sign: the class of the
 torsion of the parity complex modulo signed deck monomials, for any order of the generators, is
 `TauCeti.NovikovSeries.parityComplexTorsionClass`. -/
+@[simp]
 theorem mk_parityComplexTorsion
     (o : ∀ a : ZMod 2, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n a)) :
     (TorsionClass.mk _ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q o) :
@@ -249,7 +241,7 @@ theorem parityComplexTorsionClass_diagonal_mul_mul_diagonal [DecidableEq ι] (s 
     ← mk_parityComplexTorsion ψ g deg D hg hψ hD hDD Q o, parityComplexTorsion_def,
     ← HomologicalComplex.componentwiseParityTorsion_map e]
   refine TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one (m := deckUnits ψ)
-    (units_map_deckUnits ψ Q) fun a ↦ ?_
+    (AddMonoidAlgebra.units_map_deckUnitsHom R _ _) fun a ↦ ?_
   -- The isomorphism carries the new bases to the old ones rescaled by deck monomials, so the
   -- change of bases is a product of deck monomials.
   have hmap : ((gradedMatrixComplexBasis _ _ _ _ a).reindex (o' a)).map
