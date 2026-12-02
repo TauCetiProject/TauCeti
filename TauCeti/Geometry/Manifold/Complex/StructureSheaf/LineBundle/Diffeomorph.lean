@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.Sheaves.Cech.Pushforward
 
@@ -30,10 +29,6 @@ Two consequences transport statements proved on one model of a complex manifold 
 * the global holomorphic sections of `V` take every value at `φ y` exactly when those of `φ* V`
   take every value at `y` (`TauCeti.holomorphicSectionSheaf.sectionEval_surjective_pullback_iff`).
 
-The file also records that bundles isomorphic through a holomorphic family of fibrewise linear
-isomorphisms have isomorphic cohomology
-(`TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`).
-
 For instance, Tau Ceti states the vanishing `H¹(ℂℙ¹, ℓ* TℂPⁿ) = 0` along lines on the
 projectivization `ℙ ℂ (Fin 2 → ℂ)`, while the components of a genus-zero stable map are Riemann
 spheres `OnePoint ℂ`, or any complex manifold biholomorphic to them; this file moves such
@@ -52,8 +47,6 @@ statements between the models.
   `H¹(X, V) = 0`.
 * `TauCeti.holomorphicSectionSheaf.sectionEval_surjective_pullback_iff`: global generation of `V`
   at `φ y` is global generation of `φ* V` at `y`.
-* `TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`: isomorphic
-  holomorphic vector bundles have isomorphic Čech cohomology.
 
 ## References
 
@@ -80,31 +73,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 namespace holomorphicSectionSheaf
 
-/-- Extension by zero of a section of `V` over an open set. -/
-private def extendSection {Z : Type*} {W : Z → Type*} [∀ z, Zero (W z)] {U : Set Z}
-    (s : (z : U) → W z) (z : Z) : W z :=
-  open Classical in if h : z ∈ U then s ⟨z, h⟩ else 0
-
-omit [TopologicalSpace X] [ChartedSpace H X] [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
-private theorem extendSection_of_mem {U : Set X} (s : (x : U) → V x) {x : X} (hx : x ∈ U) :
-    extendSection s x = s ⟨x, hx⟩ := by
-  simp [extendSection, hx]
-
-omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
-/-- A section over an open set `U` is holomorphic exactly when its extension by zero is
-holomorphic at every point of `U`. -/
-private theorem contMDiff_mk_iff {U : Opens X} (s : (x : U) → V x) :
-    ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) ↔
-      ∀ x ∈ U, ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω
-        (fun y : X ↦ TotalSpace.mk' F y (extendSection s y)) x := by
-  have hs : (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) =
-      fun x : U ↦ TotalSpace.mk' F (x : X) (extendSection s x) :=
-    funext fun x ↦ by rw [extendSection_of_mem s x.property]; rfl
-  rw [hs, Subtype.forall']
-  exact forall_congr' fun x ↦
-    contMDiffAt_subtype_iff (f := fun y : X ↦ TotalSpace.mk' F y (extendSection s y))
-
 /-- The pullback `y ↦ s (φ y)` of a section `s` of `V` over `U`, as a section of `φ* V` over
 `φ⁻¹ U`. -/
 private def pullbackSection {U : Opens X} (s : (x : U) → V x) :
@@ -119,6 +87,7 @@ private def pushSection {U : Opens X}
       ((φ : C^ω⟮J, Y; I, X⟯) *ᵖ V) y) :
     (x : U) → V x :=
   fun x ↦ cast (congrArg V (φ.apply_symm_apply x))
+    -- Membership in the preimage `(Opens.map φ).obj U` unfolds to membership of the image in `U`.
     (t ⟨φ.symm x, show φ (φ.symm x) ∈ U by rw [φ.apply_symm_apply]; exact x.property⟩)
 
 omit [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
@@ -145,13 +114,11 @@ private theorem contMDiffAt_extendSection_iff {U : Opens X}
         (fun y : Y ↦ (TotalSpace.mk' F y (extendSection (pullbackSection φ s) y) :
           TotalSpace F ((φ : C^ω⟮J, Y; I, X⟯) *ᵖ V))) y := by
   have : ∀ x, Nonempty (V x) := fun _ ↦ ⟨0⟩
+  -- Mathlib's criterion reads the pullback side as `y ↦ extendSection s (φ y)`. This is the
+  -- extension by zero of `pullbackSection φ s` by definition: both are a classical `dite` with the
+  -- same value `s ⟨φ y, _⟩`, on `y ∈ φ⁻¹ U`, which unfolds to `φ y ∈ U`.
   exact (φ.isLocalDiffeomorph y).contMDiffAt_section_iff_pullback
     (f := (φ : C^ω⟮J, Y; I, X⟯)) le_rfl
-
-private theorem toFun_ofContMDiff {U : Opens X} (s : (x : U) → V x)
-    (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) :
-    toFun I F V (ofContMDiff s hs) = s :=
-  funext (ofContMDiff_apply s hs)
 
 /-- **Holomorphic sections under a biholomorphism of the base.** For a biholomorphism
 `φ : Y ≃ X`, pulling back by `s ↦ s ∘ φ` identifies the holomorphic sections of `V` over an open
@@ -161,11 +128,12 @@ def pullbackSectionsEquiv (U : Opens X) :
       (holomorphicSectionSheaf J F ((φ : C^ω⟮J, Y; I, X⟯) *ᵖ V)).obj.obj
         (op ((Opens.map (TopCat.ofHom ⟨φ, φ.continuous⟩)).obj U)) where
   toFun s := ofContMDiff (pullbackSection φ s) <| by
-    refine (contMDiff_mk_iff _).2 fun y hy ↦ ?_
+    refine (contMDiff_mk_iff_extendSection _).2 fun y ↦ ?_
     exact (contMDiffAt_extendSection_iff φ s y).1
-      ((contMDiff_mk_iff s).1 (holomorphicSectionSheaf.contMDiff s) _ hy)
+      ((contMDiff_mk_iff_extendSection s).1 (holomorphicSectionSheaf.contMDiff s) ⟨_, y.property⟩)
   invFun t := ofContMDiff (pushSection φ t) <| by
-    refine (contMDiff_mk_iff _).2 fun x hx ↦ ?_
+    refine (contMDiff_mk_iff_extendSection _).2 fun x ↦ ?_
+    obtain ⟨x, hx⟩ := x
     obtain ⟨y, rfl⟩ := φ.surjective x
     refine (contMDiffAt_extendSection_iff φ _ y).2 ?_
     -- The pullback of the transported section is `t` itself, through the extensions by zero.
@@ -176,7 +144,7 @@ def pullbackSectionsEquiv (U : Opens X) :
       · exact pushSection_apply φ t y' hy'
       · rfl
     rw [ht]
-    exact (contMDiff_mk_iff t).1 (holomorphicSectionSheaf.contMDiff t) y hx
+    exact (contMDiff_mk_iff_extendSection t).1 (holomorphicSectionSheaf.contMDiff t) ⟨y, hx⟩
   map_add' a b := ext fun y ↦ by
     rw [add_apply, ofContMDiff_apply, ofContMDiff_apply, ofContMDiff_apply]
     exact add_apply a b _
@@ -252,25 +220,6 @@ theorem sectionEval_surjective_pullback_iff (y : Y) :
 end holomorphicSectionSheaf
 
 namespace holomorphicSectionCechCohomology
-
-/-- **Isomorphic holomorphic vector bundles have isomorphic cohomology.** If fibrewise linear
-isomorphisms `V₁ x ≃ V₂ x` form a complex analytic map of total spaces, and the model fibre of
-`V₁` is finite-dimensional, then `Hⁿ(X, V₁)` vanishes exactly when `Hⁿ(X, V₂)` does. -/
-theorem isZero_iff_of_continuousLinearEquiv
-    {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
-    {V₁ : X → Type} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)]
-    [FiberBundle F₁ V₁] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℂ (V₁ x)] [VectorBundle ℂ F₁ V₁]
-    {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
-    {V₂ : X → Type} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, TopologicalSpace (V₂ x)]
-    [FiberBundle F₂ V₂] [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℂ (V₂ x)] [VectorBundle ℂ F₂ V₂]
-    (e : ∀ x, V₁ x ≃L[ℂ] V₂ x)
-    (he : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
-      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd))) (n : ℕ) :
-    IsZero (holomorphicSectionCechCohomology I F₁ V₁ n) ↔
-      IsZero (holomorphicSectionCechCohomology I F₂ V₂ n) :=
-  Iso.isZero_iff ((Topology.cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).mapIso
-    ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.isoOfLinearEquiv
-      (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he))))
 
 /-- **Vanishing of `H¹` under a biholomorphism of the base.** For a biholomorphism `φ : Y ≃ X`, if
 the first Čech cohomology of the sheaf of holomorphic sections of the pullback bundle `φ* V`
