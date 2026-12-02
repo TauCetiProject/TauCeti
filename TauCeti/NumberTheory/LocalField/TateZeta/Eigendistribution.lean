@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.LocalField.TateZeta.FunctionalEquation
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.Dirac
+public import TauCeti.Topology.Algebra.GroupWithZero.UnitsHomeomorph
+
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Eigendistributions for the scalar action on the Schwartz–Bruhat space
@@ -77,22 +80,6 @@ namespace TauCeti.TateZeta
 section TopologicalField
 
 variable (K : Type*) [Field K] [TopologicalSpace K] [IsTopologicalDivisionRing K]
-
-/-- The homeomorphism `Kˣ ≃ₜ K ∖ {0}`, `u ↦ u`: Mathlib's `unitsHomeomorphNeZero`, landing in the
-open set `{0}ᶜ` from which `LocallyConstant.compactlySupported.extendByZero` extends. -/
-private def unitsHomeomorphComplZero : Kˣ ≃ₜ ({0}ᶜ : Set K) :=
-  unitsHomeomorphNeZero.trans <|
-    (Homeomorph.refl K).subtype fun _ => Set.mem_compl_singleton_iff.symm
-
-@[simp]
-private theorem coe_unitsHomeomorphComplZero (u : Kˣ) :
-    (unitsHomeomorphComplZero K u : K) = u :=
-  (rfl)
-
-@[simp]
-private theorem coe_unitsHomeomorphComplZero_symm (x : ({0}ᶜ : Set K)) :
-    ((unitsHomeomorphComplZero K).symm x : K) = x := by
-  rw [← coe_unitsHomeomorphComplZero, Homeomorph.apply_symm_apply]
 
 section Eigendistributions
 
@@ -296,12 +283,9 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
   have hf : ⇑(compactlySupportedRep ℂ Kˣ K ℂ a f : LocallyConstant K ℂ) =
       fun x ↦ (f : LocallyConstant K ℂ) (((a⁻¹ : Kˣ) : K) * x) :=
     funext fun x ↦ by simp [Units.smul_def]
-  -- `ω_{-s}(a⁻¹) = ω_s(a)`, as `ω_{-s} ω_s = ω_0 = 1`.
+  -- `ω_{-s}(a⁻¹) = ω_s(a)`, as `ω_{-s} = ω_s⁻¹`.
   have hinv : normalizedAbsCpowCharacter K (-s) a⁻¹ = normalizedAbsCpowCharacter K s a := by
-    have h := DFunLike.congr_fun (normalizedAbsCpowCharacter_add K (-s) s) a
-    rw [neg_add_cancel, normalizedAbsCpowCharacter_zero] at h
-    rw [map_inv, inv_eq_iff_mul_eq_one]
-    simpa using h.symm
+    rw [normalizedAbsCpowCharacter_neg, ContinuousMonoidHom.inv_apply, map_inv, inv_inv]
   have hcoe := coe_normalizedAbsCpowCharacter_apply (-s) a⁻¹
   rw [hinv, Units.val_inv_eq_inv_val] at hcoe
   rw [localZetaFunctional_apply, localZetaFunctional_apply, hf,
