@@ -324,4 +324,31 @@ theorem graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv :
   simp [domainOperatorGraphSpaceRepresentationEquiv,
     ContRepresentation.Equiv.toContinuousLinearEquiv_mk']
 
+/-- The equivalence `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` keeps the
+first coordinate: read through it, the inclusion of the graph space of `A'` into `H` is that of
+the graph space of `A`. -/
+@[simp]
+theorem graphFst_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    (ι.toLinearMap.domainOperator A'.toLinearMap hι).graphFst ∘L
+        ContIntertwiningMap.toContinuousLinearMap
+          (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap =
+      (ι.toLinearMap.domainOperator A.toLinearMap hι).graphFst := by
+  ext z
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp [domainOperatorGraphSpaceRepresentationEquiv,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_mk']
+
+/-- `ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv` for the
+intertwining map `LinearPMap.graphSndIntertwiningMap`: on the graph space of `A`, the operator `A'`
+read through `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` is `A'` composed
+with the inverse of `x ↦ (ι x, A x)`. -/
+theorem
+    toContinuousLinearMap_graphSndIntertwiningMap_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    ((graphSndIntertwiningMap hf').comp
+        (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap
+      ).toContinuousLinearMap =
+      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) := by
+  rw [ContIntertwiningMap.toContinuousLinearMap_comp, toContinuousLinearMap_graphSndIntertwiningMap]
+  exact graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf'
+
 end ContinuousLinearMap

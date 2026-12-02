@@ -368,16 +368,12 @@ private theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
     t' χ hχ b' hφ hχφ hm hP
   have hcl := hPe.isClosed_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
     hφ hχφ hm hP
-  rw [hdef] at hcl
-  have hf : _ := hdef ▸ hR
-  have hF' : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm := by
-    rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, ← hdef]
-    exact hF
-  refine ⟨hcl, hf, hF', ?_⟩
+  have hF' : (LinearPMap.graphSndIntertwiningMap hR).toContinuousLinearMap.IsFredholm := by
+    rwa [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap]
   -- The realization is the domain operator, so the two equivariant indices agree.
-  revert hf hF'
-  rw [← hdef]
-  exact fun _ _ ↦ rfl
+  rw [sectionChartSobolevEquivariantIndex_def hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ
+    Ψ hμG hP hPe hΦ hPG hcE hcF hR hF', ← hdef]
+  exact ⟨hcl, hR, hF', rfl⟩
 
 variable [IsTopologicalGroup G] [CompactSpace G]
 
@@ -513,11 +509,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_segment
   have hA (τ : unitInterval) : A τ ∈ sectionClassicalPseudodifferentialOperators m :=
     add_mem (Submodule.smul_mem _ _ hP) (Submodule.smul_mem _ _ hR)
   have hAe (τ : unitInterval) : IsSectionClassicalElliptic m (A τ) :=
-    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
-      rw [sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ _ hP)
-        (Submodule.smul_mem _ _ hR), sectionClassicalPrincipalSymbol_smul hP,
-        sectionClassicalPrincipalSymbol_smul hR]
-      exact h τ τ.property x ξ hξ
+    (isSectionClassicalElliptic_smul_add_smul_iff hP hR _ _).2 (h τ τ.property)
   have hAG (τ : unitInterval) (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) : A τ v y = Ψ g y (A τ u (g⁻¹ • y)) := by
     simp only [A, LinearMap.add_apply, LinearMap.smul_apply, ContMDiffSection.coe_add,

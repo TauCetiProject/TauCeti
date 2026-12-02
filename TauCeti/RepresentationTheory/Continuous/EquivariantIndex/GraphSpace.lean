@@ -93,10 +93,9 @@ theorem equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
     obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
     simp [T]
   have hT' : T'.toContinuousLinearMap =
-      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) := by
-    rw [ContIntertwiningMap.toContinuousLinearMap_comp,
-      toContinuousLinearMap_graphSndIntertwiningMap]
-    exact graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf'
+      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) :=
+    toContinuousLinearMap_graphSndIntertwiningMap_comp_domainOperatorGraphSpaceRepresentationEquiv
+      hcl hcl' hf hf'
   have hC' : IsCompactOperator (T' - T).toContinuousLinearMap := by
     rw [ContIntertwiningMap.toContinuousLinearMap_sub, hT, hT', ← sub_comp]
     exact hC.comp_clm _
@@ -143,10 +142,9 @@ theorem isLocallyConstant_equivariantIndex_graphSndIntertwiningMap {X : Type*}
   -- Through the fixed isomorphism of the graph space of `A x₀` onto `D`, `T x` is `A x`, so it
   -- depends continuously on `x`.
   have hTA (x : X) : (T x).toContinuousLinearMap =
-      A x ∘L ((domainOperatorGraphSpaceEquiv (hcl x₀)).symm : _ →L[𝕜] D) := by
-    rw [ContIntertwiningMap.toContinuousLinearMap_comp,
-      toContinuousLinearMap_graphSndIntertwiningMap]
-    exact graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv (hcl x₀) (hcl x) (hf x₀) (hf x)
+      A x ∘L ((domainOperatorGraphSpaceEquiv (hcl x₀)).symm : _ →L[𝕜] D) :=
+    toContinuousLinearMap_graphSndIntertwiningMap_comp_domainOperatorGraphSpaceRepresentationEquiv
+      (hcl x₀) (hcl x) (hf x₀) (hf x)
   set S := (domainOperatorGraphSpaceEquiv (hcl x₀)).symm.toContinuousLinearMap
   filter_upwards [Metric.tendsto_nhds.1 (hA.tendsto x₀) (ε / (‖S‖ + 1)) (by positivity)] with x hx
   have hlt : ‖(T x).toContinuousLinearMap - (T x₀).toContinuousLinearMap‖ < ε := by
