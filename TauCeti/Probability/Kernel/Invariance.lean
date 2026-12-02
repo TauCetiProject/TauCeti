@@ -32,6 +32,12 @@ Detailed balance is much more restrictive for deterministic kernels: the kernel 
 satisfies it exactly when `f` is an involution preserving the singleton masses on the support of
 `π`.
 
+On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
+`∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
+states, this gives `∑ x, ∑ y, w y * π.real {x} * (κ x).real {y} = ∑ y, w y * π.real {y}`; for a
+Markov kernel, weights on the starting states are preserved in the same way, since the rows sum
+to `1`.
+
 For kernels given by transition weights, `Kernel.ofPMF p`, and laws given by a probability
 mass function, the same criteria are stated in terms of the weights alone. The finite
 row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
@@ -47,6 +53,11 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   as `κ`.
 * `ProbabilityTheory.Kernel.invariant_iff_singleton`: invariance as a balance equation at
   each state.
+* `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
+  balance equation of a finite invariant measure in real masses.
+* `ProbabilityTheory.Kernel.Invariant.sum_sum_mul_measureReal_right` and
+  `ProbabilityTheory.Kernel.sum_sum_mul_measureReal_left`: weighted sums over the transitions
+  of an invariant measure and of a Markov kernel.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -252,5 +263,41 @@ theorem isReversible_ofPMF_toMeasure_iff (p : α → PMF α) (π : PMF α) :
     (ofPMF p).IsReversible π.toMeasure ↔ ∀ x y, π x * p x y = π y * p y x := by
   simp [isReversible_iff_singleton,
     PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
+
+section Fintype
+
+variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
+
+/-- On a finite space, a finite measure `π` invariant under a kernel gives every state its own
+real mass: `∑ x, π {x} * κ x {y} = π {y}`. The kernel need not be finite. -/
+theorem Invariant.sum_measureReal_mul_measureReal {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (y : S) :
+    ∑ x, π.real {x} * (κ x).real {y} = π.real {y} := by
+  have h := invariant_iff_singleton.1 hπ y
+  rw [tsum_fintype] at h
+  -- Each flux into `y` is at most `π {y} < ∞`.
+  have hfin (x : S) : π {x} * κ x {y} ≠ ∞ :=
+    ne_top_of_le_ne_top (h.symm ▸ measure_ne_top π {y})
+      (Finset.single_le_sum (f := fun z => π {z} * κ z {y}) (fun z _ => zero_le)
+        (Finset.mem_univ x))
+  simp only [measureReal_def, ← ENNReal.toReal_mul]
+  rw [← ENNReal.toReal_sum fun x _ => hfin x, h]
+
+/-- On a finite space, a finite measure `π` invariant under a kernel preserves weights attached to
+the target states: `∑ x, ∑ y, w y * π {x} * κ x {y} = ∑ y, w y * π {y}`. -/
+theorem Invariant.sum_sum_mul_measureReal_right {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (w : S → ℝ) :
+    ∑ x, ∑ y, w y * π.real {x} * (κ x).real {y} = ∑ y, w y * π.real {y} := by
+  rw [Finset.sum_comm]
+  simp_rw [mul_assoc, ← Finset.mul_sum, hπ.sum_measureReal_mul_measureReal]
+
+/-- The transition probabilities of a Markov kernel into a finite space sum to `1`, so weights
+attached to the starting states are preserved: `∑ x, ∑ y, w x * κ x {y} = ∑ x, w x`. -/
+theorem sum_sum_mul_measureReal_left {T : Type*} [Fintype T] [MeasurableSpace T]
+    (κ : Kernel T S) [IsMarkovKernel κ] (w : T → ℝ) :
+    ∑ x, ∑ y, w x * (κ x).real {y} = ∑ x, w x := by
+  simp [← Finset.mul_sum]
+
+end Fintype
 
 end ProbabilityTheory.Kernel
