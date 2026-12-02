@@ -8,36 +8,42 @@ module
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
 
 /-!
-# Groupoid objects in sheaves of sets
+# Groupoid objects in presheaves and sheaves of sets
 
-A groupoid object in the category of `J`-sheaves of sets on a site `(C, J)` consists of a sheaf of
-objects `X`, a sheaf of arrows `R`, source and target morphisms `s t : R ⟶ X`, identities
+A groupoid object in the category of presheaves of sets on `C` consists of a presheaf of
+objects `X`, a presheaf of arrows `R`, source and target morphisms `s t : R ⟶ X`, identities
 `e : X ⟶ R`, a composition `c : R ×_{t, X, s} R ⟶ R` and inverses `i : R ⟶ R`, such that for
 every object `U` the sections `(X(U), R(U))` form a groupoid (Stacks, Definition 39.13.1 (0231),
 there for schemes). The sections of the fibre product `R ×_{t, X, s} R` over `U` are the pairs of
-sections `(f, g)` of `R` over `U` with `t f = s g`, so a morphism of sheaves out of it is a family
-of maps on such pairs which commutes with restriction; the composition is stated in this form.
-The arrow `f` goes from `s f` to `t f`, and `c f g` is the composite of `f` followed by `g`.
+sections `(f, g)` of `R` over `U` with `t f = s g`, so a morphism of presheaves out of it is a
+family of maps on such pairs which commutes with restriction; the composition is stated in this
+form. The arrow `f` goes from `s f` to `t f`, and `c f g` is the composite of `f` followed by `g`.
+
+For a topology `J` on `C`, a groupoid object in `J`-sheaves of sets is one for which `X` and `R` are
+sheaves. The sheaf conditions are not part of the structure, because the groupoids of sections and
+their restriction functors do not depend on them; they are hypotheses of the results which need
+them.
 
 The groupoid of sections over `U` is `GroupoidObject.Fiber G U`, with objects the sections of `X`
 over `U` and morphisms `x ⟶ y` the sections `r` of `R` over `U` with `s r = x` and `t r = y`.
-These fibres are the fibres of the prestack of `G`
+These fibres are the fibres of the pseudofunctor of `G`
 (`TauCeti.CategoryTheory.GroupoidObject.toPseudofunctor`, in
-`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject`), whose stackification is the quotient
-stack `[X/R]`.
+`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject`). When `X` and `R` are sheaves it is a
+prestack, whose stackification is the quotient stack `[X/R]`.
 
 The basic example is the action groupoid `MulActionSheaf.actionGroupoid` of a sheaf of groups `G`
-acting on a sheaf of sets `X`: its sheaf of arrows is `G × X`, with `(g, x)` an arrow from `x`
-to `g • x` (Stacks, Section 39.15 (0234), there for group schemes).
+acting on a sheaf of sets `X`: its presheaf of arrows is the sheaf `G × X`, with `(g, x)` an
+arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schemes).
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.GroupoidObject J`: groupoid objects in `J`-sheaves of sets.
+* `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
 * `CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid X`: the action groupoid of a sheaf of sets
   with an action of a sheaf of groups, with `actionGroupoid.homEquiv` identifying its morphisms
-  `x ⟶ y` over `U` with the sections `g` of the group with `g • x = y`.
+  `x ⟶ y` over `U` with the sections `g` of the group with `g • x = y`, and `isSheaf_X`,
+  `isSheaf_R` the sheaf conditions.
 
 ## References
 
@@ -49,24 +55,25 @@ public section
 
 universe w' w v u
 
-open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
+open CategoryTheory Opposite
 
 namespace TauCeti.CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-/-- A groupoid object `(X, R, s, t, e, c, i)` in the category of `J`-sheaves of sets: sheaves `X`
-of objects and `R` of arrows, the source and target `s t : R ⟶ X`, the identities `e : X ⟶ R`,
-the inverses `i : R ⟶ R` and the composition `c`, defined on the sections `(f, g)` of the fibre
-product `R ×_{t, X, s} R` and commuting with restriction, such that the sections over every
-object form a groupoid in which `f` is an arrow from `s f` to `t f` and `c f g` is `f` followed
-by `g` (Stacks, Definition 39.13.1 (0231)). -/
+/-- A groupoid object `(X, R, s, t, e, c, i)` in the category of presheaves of sets on `C`:
+presheaves `X` of objects and `R` of arrows, the source and target `s t : R ⟶ X`, the identities
+`e : X ⟶ R`, the inverses `i : R ⟶ R` and the composition `c`, defined on the sections `(f, g)` of
+the fibre product `R ×_{t, X, s} R` and commuting with restriction, such that the sections over
+every object form a groupoid in which `f` is an arrow from `s f` to `t f` and `c f g` is `f`
+followed by `g` (Stacks, Definition 39.13.1 (0231)). A groupoid object in sheaves for a topology is
+one for which `X` and `R` are sheaves. -/
 @[stacks 0231]
-structure GroupoidObject (J : GrothendieckTopology C) where
-  /-- The sheaf of objects. -/
-  X : Sheaf J (Type w)
-  /-- The sheaf of arrows. -/
-  R : Sheaf J (Type w)
+structure GroupoidObject (C : Type u) [Category.{v} C] where
+  /-- The presheaf of objects. -/
+  X : Cᵒᵖ ⥤ Type w
+  /-- The presheaf of arrows. -/
+  R : Cᵒᵖ ⥤ Type w
   /-- The source of an arrow. -/
   s : R ⟶ X
   /-- The target of an arrow. -/
@@ -76,78 +83,78 @@ structure GroupoidObject (J : GrothendieckTopology C) where
   /-- The inverse of an arrow. -/
   i : R ⟶ R
   /-- The composite of an arrow `f` followed by an arrow `g` whose source is the target of `f`. -/
-  c ⦃U : Cᵒᵖ⦄ (f g : R.obj.obj U) (h : t.hom.app U f = s.hom.app U g) : R.obj.obj U
+  c ⦃U : Cᵒᵖ⦄ (f g : R.obj U) (h : t.app U f = s.app U g) : R.obj U
   /-- Composition commutes with restriction. -/
-  map_c ⦃U V : Cᵒᵖ⦄ (φ : U ⟶ V) (f g : R.obj.obj U) (h : t.hom.app U f = s.hom.app U g) :
-    R.obj.map φ (c f g h) = c (R.obj.map φ f) (R.obj.map φ g) (by
+  map_c ⦃U V : Cᵒᵖ⦄ (φ : U ⟶ V) (f g : R.obj U) (h : t.app U f = s.app U g) :
+    R.map φ (c f g h) = c (R.map φ f) (R.map φ g) (by
       simp only [NatTrans.naturality_apply, h])
   /-- The identity of `x` is an arrow from `x`. -/
-  s_e ⦃U : Cᵒᵖ⦄ (x : X.obj.obj U) : s.hom.app U (e.hom.app U x) = x
+  s_e ⦃U : Cᵒᵖ⦄ (x : X.obj U) : s.app U (e.app U x) = x
   /-- The identity of `x` is an arrow to `x`. -/
-  t_e ⦃U : Cᵒᵖ⦄ (x : X.obj.obj U) : t.hom.app U (e.hom.app U x) = x
+  t_e ⦃U : Cᵒᵖ⦄ (x : X.obj U) : t.app U (e.app U x) = x
   /-- The source of a composite is the source of its first arrow. -/
-  s_c ⦃U : Cᵒᵖ⦄ (f g : R.obj.obj U) (h : t.hom.app U f = s.hom.app U g) :
-    s.hom.app U (c f g h) = s.hom.app U f
+  s_c ⦃U : Cᵒᵖ⦄ (f g : R.obj U) (h : t.app U f = s.app U g) :
+    s.app U (c f g h) = s.app U f
   /-- The target of a composite is the target of its second arrow. -/
-  t_c ⦃U : Cᵒᵖ⦄ (f g : R.obj.obj U) (h : t.hom.app U f = s.hom.app U g) :
-    t.hom.app U (c f g h) = t.hom.app U g
+  t_c ⦃U : Cᵒᵖ⦄ (f g : R.obj U) (h : t.app U f = s.app U g) :
+    t.app U (c f g h) = t.app U g
   /-- The identity of the source of `f` followed by `f` is `f`. -/
-  e_c ⦃U : Cᵒᵖ⦄ (f : R.obj.obj U) : c (e.hom.app U (s.hom.app U f)) f (t_e _) = f
+  e_c ⦃U : Cᵒᵖ⦄ (f : R.obj U) : c (e.app U (s.app U f)) f (t_e _) = f
   /-- `f` followed by the identity of the target of `f` is `f`. -/
-  c_e ⦃U : Cᵒᵖ⦄ (f : R.obj.obj U) : c f (e.hom.app U (t.hom.app U f)) (s_e _).symm = f
+  c_e ⦃U : Cᵒᵖ⦄ (f : R.obj U) : c f (e.app U (t.app U f)) (s_e _).symm = f
   /-- Composition is associative. -/
-  c_assoc ⦃U : Cᵒᵖ⦄ (f g k : R.obj.obj U) (h₁ : t.hom.app U f = s.hom.app U g)
-    (h₂ : t.hom.app U g = s.hom.app U k) :
+  c_assoc ⦃U : Cᵒᵖ⦄ (f g k : R.obj U) (h₁ : t.app U f = s.app U g)
+    (h₂ : t.app U g = s.app U k) :
     c (c f g h₁) k ((t_c f g h₁).trans h₂) = c f (c g k h₂) (h₁.trans (s_c g k h₂).symm)
   /-- The inverse of `f` is an arrow from the target of `f`. -/
-  s_i ⦃U : Cᵒᵖ⦄ (f : R.obj.obj U) : s.hom.app U (i.hom.app U f) = t.hom.app U f
+  s_i ⦃U : Cᵒᵖ⦄ (f : R.obj U) : s.app U (i.app U f) = t.app U f
   /-- The inverse of `f` is an arrow to the source of `f`. -/
-  t_i ⦃U : Cᵒᵖ⦄ (f : R.obj.obj U) : t.hom.app U (i.hom.app U f) = s.hom.app U f
+  t_i ⦃U : Cᵒᵖ⦄ (f : R.obj U) : t.app U (i.app U f) = s.app U f
   /-- `f` followed by its inverse is the identity of the source of `f`. -/
-  c_i ⦃U : Cᵒᵖ⦄ (f : R.obj.obj U) : c f (i.hom.app U f) (s_i f).symm = e.hom.app U (s.hom.app U f)
+  c_i ⦃U : Cᵒᵖ⦄ (f : R.obj U) : c f (i.app U f) (s_i f).symm = e.app U (s.app U f)
   /-- The inverse of `f` followed by `f` is the identity of the target of `f`. -/
-  i_c ⦃U : Cᵒᵖ⦄ (f : R.obj.obj U) : c (i.hom.app U f) f (t_i f) = e.hom.app U (t.hom.app U f)
+  i_c ⦃U : Cᵒᵖ⦄ (f : R.obj U) : c (i.app U f) f (t_i f) = e.app U (t.app U f)
 
 namespace GroupoidObject
 
 attribute [simp] s_e t_e s_c t_c s_i t_i c_i i_c
 
-variable {J : GrothendieckTopology C} (G : GroupoidObject.{w} J)
+variable (G : GroupoidObject.{w} C)
 
 /-- The identity of any object followed by an arrow `f` is `f`. -/
 @[simp]
-lemma e_c' {U : Cᵒᵖ} (x : G.X.obj.obj U) (f : G.R.obj.obj U)
-    (h : G.t.hom.app U (G.e.hom.app U x) = G.s.hom.app U f) : G.c (G.e.hom.app U x) f h = f := by
-  obtain rfl : x = G.s.hom.app U f := (G.t_e x).symm.trans h
+lemma e_c' {U : Cᵒᵖ} (x : G.X.obj U) (f : G.R.obj U)
+    (h : G.t.app U (G.e.app U x) = G.s.app U f) : G.c (G.e.app U x) f h = f := by
+  obtain rfl : x = G.s.app U f := (G.t_e x).symm.trans h
   exact G.e_c f
 
 /-- An arrow `f` followed by the identity of any object is `f`. -/
 @[simp]
-lemma c_e' {U : Cᵒᵖ} (f : G.R.obj.obj U) (y : G.X.obj.obj U)
-    (h : G.t.hom.app U f = G.s.hom.app U (G.e.hom.app U y)) : G.c f (G.e.hom.app U y) h = f := by
-  obtain rfl : y = G.t.hom.app U f := (G.s_e y).symm.trans h.symm
+lemma c_e' {U : Cᵒᵖ} (f : G.R.obj U) (y : G.X.obj U)
+    (h : G.t.app U f = G.s.app U (G.e.app U y)) : G.c f (G.e.app U y) h = f := by
+  obtain rfl : y = G.t.app U f := (G.s_e y).symm.trans h.symm
   exact G.c_e f
 
-/-- The objects of the groupoid of sections of `G` over `U`: the sections of the sheaf of objects
+/-- The objects of the groupoid of sections of `G` over `U`: the sections of the presheaf of objects
 over `U`, lifted to the universe `max w w'` so that the groupoids can be the fibres of a
 pseudofunctor with values in a larger universe of objects. -/
 @[ext]
 structure Fiber (U : Cᵒᵖ) : Type max w w' where
-  /-- The section of the sheaf of objects underlying an object of the groupoid of sections. -/
-  as : G.X.obj.obj U
+  /-- The section of the presheaf of objects underlying an object of the groupoid of sections. -/
+  as : G.X.obj U
 
 variable {G}
 
-/-- A morphism `x ⟶ y` of the groupoid of sections of `G` over `U`: a section of the sheaf of
+/-- A morphism `x ⟶ y` of the groupoid of sections of `G` over `U`: a section of the presheaf of
 arrows over `U` from `x` to `y`. -/
 @[ext]
 structure Fiber.Hom {U : Cᵒᵖ} (x y : Fiber.{w'} G U) : Type w where
-  /-- The section of the sheaf of arrows underlying a morphism. -/
-  arr : G.R.obj.obj U
+  /-- The section of the presheaf of arrows underlying a morphism. -/
+  arr : G.R.obj U
   /-- The source of the underlying arrow. -/
-  s_arr : G.s.hom.app U arr = x.as
+  s_arr : G.s.app U arr = x.as
   /-- The target of the underlying arrow. -/
-  t_arr : G.t.hom.app U arr = y.as
+  t_arr : G.t.app U arr = y.as
 
 attribute [simp] Fiber.Hom.s_arr Fiber.Hom.t_arr
 
@@ -155,13 +162,13 @@ attribute [simp] Fiber.Hom.s_arr Fiber.Hom.t_arr
 the composite of `φ` and `ψ` is `c φ ψ` and the inverse of `φ` is `i φ`. -/
 instance (U : Cᵒᵖ) : Groupoid (Fiber.{w'} G U) where
   Hom := Fiber.Hom
-  id x := ⟨G.e.hom.app U x.as, G.s_e _, G.t_e _⟩
+  id x := ⟨G.e.app U x.as, G.s_e _, G.t_e _⟩
   comp φ ψ := ⟨G.c φ.arr ψ.arr (φ.t_arr.trans ψ.s_arr.symm), (G.s_c _ _ _).trans φ.s_arr,
     (G.t_c _ _ _).trans ψ.t_arr⟩
   id_comp _ := Fiber.Hom.ext (G.e_c' _ _ _)
   comp_id _ := Fiber.Hom.ext (G.c_e' _ _ _)
   assoc _ _ _ := Fiber.Hom.ext (G.c_assoc _ _ _ _ _)
-  inv φ := ⟨G.i.hom.app U φ.arr, (G.s_i _).trans φ.t_arr, (G.t_i _).trans φ.s_arr⟩
+  inv φ := ⟨G.i.app U φ.arr, (G.s_i _).trans φ.t_arr, (G.t_i _).trans φ.s_arr⟩
   inv_comp φ := Fiber.Hom.ext ((G.i_c φ.arr).trans (congrArg _ φ.t_arr))
   comp_inv φ := Fiber.Hom.ext ((G.c_i φ.arr).trans (congrArg _ φ.s_arr))
 
@@ -176,7 +183,7 @@ lemma hom_ext {x y : Fiber.{w'} G U} {φ ψ : x ⟶ y} (h : φ.arr = ψ.arr) : �
 
 /-- The identity of `x` is the identity arrow `e x`. -/
 @[simp]
-lemma id_arr (x : Fiber.{w'} G U) : Hom.arr (𝟙 x) = G.e.hom.app U x.as :=
+lemma id_arr (x : Fiber.{w'} G U) : Hom.arr (𝟙 x) = G.e.app U x.as :=
   (rfl)
 
 /-- The composite of `φ` and `ψ` is the composite `c φ ψ` of the underlying arrows. -/
@@ -187,14 +194,14 @@ lemma comp_arr {x y z : Fiber.{w'} G U} (φ : x ⟶ y) (ψ : y ⟶ z) :
 
 /-- The inverse of `φ` is the inverse `i φ` of the underlying arrow. -/
 @[simp]
-lemma inv_arr {x y : Fiber.{w'} G U} (φ : x ⟶ y) : (inv φ).arr = G.i.hom.app U φ.arr := by
+lemma inv_arr {x y : Fiber.{w'} G U} (φ : x ⟶ y) : (inv φ).arr = G.i.app U φ.arr := by
   rw [← Groupoid.inv_eq_inv]
   rfl
 
 /-- The morphism `eqToHom h` is the identity arrow of its source. -/
 @[simp]
 lemma eqToHom_arr {x y : Fiber.{w'} G U} (h : x = y) :
-    (eqToHom h).arr = G.e.hom.app U x.as := by
+    (eqToHom h).arr = G.e.app U x.as := by
   subst h
   rfl
 
@@ -204,6 +211,14 @@ lemma hom_eq_eqToHom_comp {x y x' y' : Fiber.{w'} G U} (φ : x ⟶ y) (ψ : x' �
     (hy : y = y') (h : φ.arr = ψ.arr) : φ = eqToHom hx ≫ ψ ≫ eqToHom hy.symm := by
   subst hx hy
   simpa using hom_ext h
+
+/-- Functors to the groupoid of sections are equal if they have the same underlying sections of
+`X` on objects and the same underlying sections of `R` on morphisms. -/
+lemma functor_ext {D : Type*} [Category* D] {F F' : D ⥤ Fiber.{w'} G U}
+    (hobj : ∀ x : D, (F.obj x).as = (F'.obj x).as)
+    (hmap : ∀ ⦃x y : D⦄ (f : x ⟶ y), (F.map f).arr = (F'.map f).arr) : F = F' :=
+  _root_.CategoryTheory.Functor.ext (fun x ↦ Fiber.ext (hobj x))
+    (fun _ _ f ↦ hom_eq_eqToHom_comp _ _ (Fiber.ext (hobj _)) (Fiber.ext (hobj _)) (hmap f))
 
 end Fiber
 
@@ -219,34 +234,39 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J
   (X : MulActionSheaf G)
 
 /-- The action groupoid of a sheaf of sets `X` with an action of a sheaf of groups `G`: the
-sheaf of objects is `X`, the sheaf of arrows is `G × X`, an arrow `(g, x)` goes from `x` to
+presheaf of objects is `X`, the presheaf of arrows is `G × X`, an arrow `(g, x)` goes from `x` to
 `g • x`, the composite of `(g, x)` followed by `(h, g • x)` is `(h * g, x)`, the identity of `x`
 is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Section 39.15 (0234)).
 
-It is an abbreviation because the sections of the sheaves of objects and of arrows are, by
+It is an abbreviation because the sections of the presheaves of objects and of arrows are, by
 definition, the sections of `X` and the pairs of sections of `G` and `X`; statements about the
 action groupoid apply the action and the group operations to them. -/
 @[stacks 0234]
-abbrev actionGroupoid : GroupoidObject.{w} J where
-  X := X.sheaf
-  R := (sheafCompose J (forget GrpCat.{w})).obj G ⊗ X.sheaf
-  s := snd _ _
-  t := ObjectProperty.homMk
+abbrev actionGroupoid : GroupoidObject.{w} C where
+  X := X.sheaf.obj
+  R :=
+    { obj U := G.obj.obj U × X.sheaf.obj.obj U
+      map f := ↾fun a ↦ (G.obj.map f a.1, X.sheaf.obj.map f a.2)
+      map_id U := by ext a <;> simp
+      map_comp f g := by ext a <;> simp }
+  s := { app U := ↾fun a ↦ a.2 }
+  t :=
     { app U := ↾fun a : G.obj.obj U × X.sheaf.obj.obj U ↦ a.1 • a.2
       naturality _ _ f := by
         ext a
         exact (X.map_smul f a.1 a.2).symm }
-  e := ObjectProperty.homMk
+  e :=
     { app U := ↾fun x : X.sheaf.obj.obj U ↦ ((1 : G.obj.obj U), x)
       naturality _ _ f := by
         ext x
-        exact Prod.ext (map_one (G.obj.map f).hom).symm rfl }
-  i := ObjectProperty.homMk
+        · exact (map_one (G.obj.map f).hom).symm
+        · rfl }
+  i :=
     { app U := ↾fun a : G.obj.obj U × X.sheaf.obj.obj U ↦ ((a.1⁻¹ : G.obj.obj U), a.1 • a.2)
       naturality _ _ f := by
         ext a
-        exact Prod.ext (map_inv (G.obj.map f).hom (G := G.obj.obj _) a.1).symm
-          (X.map_smul f a.1 a.2).symm }
+        · exact (map_inv (G.obj.map f).hom a.1).symm
+        · exact (X.map_smul f a.1 a.2).symm }
   c U := fun (f g : G.obj.obj U × X.sheaf.obj.obj U) _ ↦ (g.1 * f.1, f.2)
   map_c _ _ φ := fun (f g : G.obj.obj _ × X.sheaf.obj.obj _) _ ↦
     Prod.ext (map_mul (G.obj.map φ).hom g.1 f.1) rfl
@@ -267,6 +287,51 @@ abbrev actionGroupoid : GroupoidObject.{w} J where
 variable {X}
 
 namespace actionGroupoid
+
+variable (X) in
+/-- The presheaf of objects of the action groupoid is a sheaf. -/
+lemma isSheaf_X : Presieve.IsSheaf J X.actionGroupoid.X :=
+  (isSheaf_iff_isSheaf_of_type _ _).1 X.sheaf.property
+
+variable (X) in
+/-- The presheaf of arrows of the action groupoid is a sheaf. -/
+lemma isSheaf_R : Presieve.IsSheaf J X.actionGroupoid.R :=
+  (isSheaf_iff_isSheaf_of_type _ _).1
+    (tensorProd_isSheaf J ((sheafCompose J (forget GrpCat.{w})).obj G) X.sheaf)
+
+/-- Restricting an arrow `(g, x)` of the action groupoid restricts both components. This lemma and
+the following ones, for the structure maps, are not `simp` lemmas because `simp` already proves
+them by unfolding the abbreviation `actionGroupoid`; use them with `rw`. -/
+lemma R_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (a : G.obj.obj U × X.sheaf.obj.obj U) :
+    X.actionGroupoid.R.map f a = (G.obj.map f a.1, X.sheaf.obj.map f a.2) :=
+  (rfl)
+
+/-- The source of an arrow `(g, x)` of the action groupoid is `x`. -/
+lemma s_app_apply {U : Cᵒᵖ} (a : G.obj.obj U × X.sheaf.obj.obj U) :
+    X.actionGroupoid.s.app U a = a.2 :=
+  (rfl)
+
+/-- The target of an arrow `(g, x)` of the action groupoid is `g • x`. -/
+lemma t_app_apply {U : Cᵒᵖ} (a : G.obj.obj U × X.sheaf.obj.obj U) :
+    X.actionGroupoid.t.app U a = a.1 • a.2 :=
+  (rfl)
+
+/-- The identity of `x` in the action groupoid is `(1, x)`. -/
+lemma e_app_apply {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) :
+    X.actionGroupoid.e.app U x = ((1 : G.obj.obj U), x) :=
+  (rfl)
+
+/-- The inverse of an arrow `(g, x)` of the action groupoid is `(g⁻¹, g • x)`. -/
+lemma i_app_apply {U : Cᵒᵖ} (a : G.obj.obj U × X.sheaf.obj.obj U) :
+    X.actionGroupoid.i.app U a = ((a.1⁻¹ : G.obj.obj U), a.1 • a.2) :=
+  (rfl)
+
+/-- The composite of `a = (g, x)` followed by `b = (h, g • x)` in the action groupoid is
+`(h * g, x)`. -/
+lemma c_apply {U : Cᵒᵖ} (a b : G.obj.obj U × X.sheaf.obj.obj U)
+    (h : X.actionGroupoid.t.app U a = X.actionGroupoid.s.app U b) :
+    X.actionGroupoid.c a b h = (b.1 * a.1, a.2) :=
+  (rfl)
 
 /-- A morphism `x ⟶ y` of the groupoid of sections of the action groupoid over `U` is a section
 `g` of the group over `U` with `g • x = y`. -/
@@ -298,22 +363,22 @@ lemma homEquiv_symm_apply_arr {U : Cᵒᵖ} {x y : GroupoidObject.Fiber.{w'} X.a
 /-- The identity of `x` corresponds to the unit of the group. -/
 @[simp]
 lemma homEquiv_id {U : Cᵒᵖ} (x : GroupoidObject.Fiber.{w'} X.actionGroupoid U) :
-    (homEquiv x x (𝟙 x) : G.obj.obj U) = 1 :=
-  (rfl)
+    (homEquiv x x (𝟙 x) : G.obj.obj U) = 1 := by
+  rw [homEquiv_apply_coe, GroupoidObject.Fiber.id_arr, e_app_apply]
 
 /-- Composition corresponds to multiplication in the group, in the opposite order. -/
 @[simp]
 lemma homEquiv_comp {U : Cᵒᵖ} {x y z : GroupoidObject.Fiber.{w'} X.actionGroupoid U}
     (φ : x ⟶ y) (ψ : y ⟶ z) :
-    (homEquiv x z (φ ≫ ψ) : G.obj.obj U) = homEquiv y z ψ * homEquiv x y φ :=
-  (rfl)
+    (homEquiv x z (φ ≫ ψ) : G.obj.obj U) = homEquiv y z ψ * homEquiv x y φ := by
+  rw [homEquiv_apply_coe, GroupoidObject.Fiber.comp_arr, c_apply, homEquiv_apply_coe,
+    homEquiv_apply_coe]
 
 /-- Inverses correspond to inverses in the group. -/
 @[simp]
 lemma homEquiv_inv {U : Cᵒᵖ} {x y : GroupoidObject.Fiber.{w'} X.actionGroupoid U}
     (φ : x ⟶ y) : (homEquiv y x (inv φ) : G.obj.obj U) = (homEquiv x y φ : G.obj.obj U)⁻¹ := by
-  rw [homEquiv_apply_coe, GroupoidObject.Fiber.inv_arr]
-  rfl
+  rw [homEquiv_apply_coe, GroupoidObject.Fiber.inv_arr, i_app_apply, homEquiv_apply_coe]
 
 end actionGroupoid
 
