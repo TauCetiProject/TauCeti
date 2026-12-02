@@ -16,6 +16,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.BigOperators.Finset.Filter
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
@@ -243,6 +244,21 @@ theorem twistedDifferential_funLeft_val {p : ℤ} {f : P → M}
 
 end Differential
 
+section IndexFiber
+
+variable {P : Type uP} [Fintype P] {N : Type*} [AddCommMonoid N]
+
+/-- A sum over all generators whose terms vanish below and above the index `q` is the sum over the
+generators of index `q`. -/
+theorem sum_eq_sum_subtype_of_forall_lt_of_forall_gt (ind : P → ℤ) {q : ℤ} (g : P → N)
+    (hlt : ∀ x, ind x < q → g x = 0) (hgt : ∀ x, q < ind x → g x = 0) :
+    ∑ x, g x = ∑ x : {x // ind x = q}, g x := by
+  refine (Finset.sum_subtype_eq_sum_of_mem _ (fun x _ ↦ Finset.mem_univ x) g fun x _ hx ↦ ?_).symm
+  rcases lt_or_gt_of_ne hx with hx' | hx'
+  exacts [hlt x hx', hgt x hx']
+
+end IndexFiber
+
 section DifferentialBelowTop
 
 variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
@@ -260,18 +276,13 @@ theorem twistedDifferential_apply_eq_add_sum_of_forall_lt_eq_zero {n q : ℤ} {f
     (hy : ind y = q) :
     twistedDifferential m ℳ dM f y =
       dM (f y) + ∑ x : {x // ind x = q + 1}, (n + (q + 1)).negOnePow • (op (m x y) • f x) := by
-  classical
-  rw [twistedDifferential_apply, ← Finset.sum_filter_of_ne (p := fun x ↦ ind x = q + 1) ?_,
-    Finset.sum_subtype (p := fun x ↦ ind x = q + 1) _ (fun x ↦ by simp)]
-  · refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
-    have hx := mem_twistedTotalGrading_iff.1 hfn x
-    rw [x.property] at hx
-    rw [koszulTwist_one_eq_negOnePow_smul (R := R) hx, smul_comm]
-  · intro x _ hx
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact hx (by rw [hm x y (by omega), MulOpposite.op_zero, zero_smul])
-    · exact hx (by rw [hf x hgt, map_zero, smul_zero])
+  rw [twistedDifferential_apply, sum_eq_sum_subtype_of_forall_lt_of_forall_gt ind (q := q + 1) _
+    (fun x hx ↦ by rw [hm x y (by omega), MulOpposite.op_zero, zero_smul])
+    (fun x hx ↦ by rw [hf x hx, map_zero, smul_zero])]
+  refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
+  have hx := mem_twistedTotalGrading_iff.1 hfn x
+  rw [x.property] at hx
+  rw [koszulTwist_one_eq_negOnePow_smul (R := R) hx, smul_comm]
 
 end DifferentialBelowTop
 

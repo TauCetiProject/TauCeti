@@ -137,7 +137,7 @@ private theorem indexCohomologyD_leadingFamily {n q : ℤ} {f : P → M}
     coe_leadingFamily_apply, indexClassicalClass_def, ← Finset.smul_sum,
     hM.sum_cohomologyAction_mk_quotientMk, Pi.zero_apply, ZeroMemClass.coe_zero]
   rw [← Submodule.Quotient.mk_smul, hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
-  exact ⟨-f y, by rw [map_neg, hy]; rfl⟩
+  exact ⟨-f y, by rw [map_neg, hy, Submodule.coe_smul_of_tower]⟩
 
 /-- The leading family of the image of a cocycle under a continuation cocycle `ν` is the image of
 its leading family under the classical continuation map of `ν`. The image `f'` is given as any
@@ -162,15 +162,11 @@ private theorem leadingFamily_eq_indexCohomologyHom (h𝒜 : ∀ n, 0 < n → �
   refine congrArg _ (Subtype.ext ?_)
   -- Only the generators of index `q` contribute to the component at `y`, of index `q`.
   simp only [hff', continuationMap_apply]
-  rw [← Finset.sum_filter_of_ne (p := fun x ↦ ind x = q) ?_,
-    Finset.sum_subtype (p := fun x ↦ ind x = q) _ (fun x ↦ by simp)]
-  intro x _ hx
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · exact hx (by
-      rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hlt.trans_eq y.property.symm), MulOpposite.op_zero,
+  exact sum_eq_sum_subtype_of_forall_lt_of_forall_gt ind _
+    (fun x hx ↦ by
+      rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hx.trans_eq y.property.symm), MulOpposite.op_zero,
         zero_smul])
-  · exact hx (by rw [hf x hgt, smul_zero])
+    (fun x hx ↦ by rw [hf x hx, smul_zero])
 
 include hM in
 /-- **Primitives of the top components.** If the components of a vector `f` of total degree `n`
