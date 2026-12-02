@@ -7,23 +7,27 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The coefficients of the Appell series
 
-The four Appell functions are the double series `∑_{m,n} c_{m,n} xᵐ yⁿ` (DLMF 16.13.1–16.13.4)
-with the classical coefficients
+Where they converge, and when their lower parameters are off the poles of `Γ`, the four Appell
+functions have the double series expansions `∑_{m,n} c_{m,n} xᵐ yⁿ` (DLMF 16.13.1–16.13.4) with
+the classical coefficients
 
 * `F₁(α; β, β′; γ; x, y)`: `(α)_{m+n} (β)ₘ (β′)ₙ / ((γ)_{m+n} m! n!)`,
 * `F₂(α; β, β′; γ, γ′; x, y)`: `(α)_{m+n} (β)ₘ (β′)ₙ / ((γ)ₘ (γ′)ₙ m! n!)`,
 * `F₃(α, α′; β, β′; γ; x, y)`: `(α)ₘ (α′)ₙ (β)ₘ (β′)ₙ / ((γ)_{m+n} m! n!)`,
 * `F₄(α, β; γ, γ′; x, y)`: `(α)_{m+n} (β)_{m+n} / ((γ)ₘ (γ′)ₙ m! n!)`.
 
-This file defines the coefficients of the regularized functions `𝐅₁ = F₁/Γ(γ)`,
+This file defines the coefficients of the regularized series `𝐅₁ = F₁/Γ(γ)`,
 `𝐅₂ = F₂/(Γ(γ) Γ(γ′))`, `𝐅₃ = F₃/Γ(γ)` and `𝐅₄ = F₄/(Γ(γ) Γ(γ′))`, in which every reciprocal
 Pochhammer symbol `1/(γ)ₖ` of a bottom parameter is replaced by `Γ(γ + k)⁻¹`. These
 reciprocal-Gamma formulas are defined for all complex parameters, the bottom ones included at the
-poles of `Γ`; the quotient descriptions `F₁/Γ(γ)`, … hold off the poles of the bottom parameters.
+poles of `Γ`; the quotient descriptions `F₁/Γ(γ)`, … are identities of coefficients, and they hold
+only off the poles of the bottom parameters. The file is about the coefficients alone: it defines
+neither the sums of the double series nor their analytic continuations.
 
 ## Main definitions
 
@@ -37,7 +41,8 @@ poles of `Γ`; the quotient descriptions `F₁/Γ(γ)`, … hold off the poles o
 * `Complex.appellF1Coeff_zero_right`, `Complex.appellF1Coeff_zero_left` and their analogues: on
   the two axes the coefficients are those of a regularized Gauss series,
   `Complex.regularizedHGFunCoeff` with two upper and one lower parameter (times the reciprocal
-  Gamma factor of the unused lower parameter for `𝐅₂` and `𝐅₄`).
+  Gamma factor of the unused lower parameter for `𝐅₂` and `𝐅₄`). They are `simp` lemmas of low
+  priority, so that the constant terms take precedence.
 * `Complex.appellF1Coeff_eq_mul_coeff_regularizedGaussHGFunSeries` and its analogues: for fixed
   `n`, the coefficients in `m` are a factor depending on `n` times the coefficients of a
   regularized Gauss series with shifted parameters.
@@ -56,7 +61,8 @@ poles of `Γ`; the quotient descriptions `F₁/Γ(γ)`, … hold off the poles o
 ## Implementation notes
 
 The recurrences in `m` are those of the regularized Gauss coefficients,
-`Complex.coeff_regularizedGaussHGFunSeries_succ`, through the fixed-`n` expansions; they hold at
+`Complex.coeff_regularizedGaussHGFunSeries_succ` (the Gauss case of
+`Complex.regularizedHGFunCoeff_succ_mul`), through the fixed-`n` expansions; they hold at
 the poles too, because `Γ(s)⁻¹ = s Γ(s + 1)⁻¹` for every `s`. The recurrences in `m` follow the
 first-index recurrences `appellF1Coeff_recurrence_left` … `appellF4Coeff_recurrence_left` of
 `DLMF/GeneralizedHypergeometric/Appell/SeriesAndDifferentialEquations.lean` in B. Braams'
@@ -183,7 +189,7 @@ theorem appellF1Coeff_eq_mul_coeff_regularizedGaussHGFunSeries (a b b' c : ℂ) 
   have hΓ : Gamma (c + (m + n : ℕ)) = Gamma (c + n + m) := by
     rw [Nat.cast_add, add_comm (m : ℂ), add_assoc]
   rw [appellF1Coeff_def, coeff_regularizedGaussHGFunSeries, hΓ, add_comm m n,
-    ← ascPochhammer_mul, eval_mul, eval_comp, eval_add, eval_X, eval_natCast]
+    TauCeti.ascPochhammer_add_eval]
   ring
 
 /-- For fixed `n`, the coefficients of `𝐅₂` in `m` are `(α)ₙ (β′)ₙ Γ(γ′ + n)⁻¹ / n!` times those
@@ -191,8 +197,8 @@ of the regularized Gauss series `𝐅(α + n, β; γ; ·)`. -/
 theorem appellF2Coeff_eq_mul_coeff_regularizedGaussHGFunSeries (a b b' c c' : ℂ) (m n : ℕ) :
     appellF2Coeff a b b' c c' m n = (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b' *
       (Gamma (c' + n))⁻¹ / (n ! : ℂ) * (regularizedGaussHGFunSeries (a + n) b c).coeff m := by
-  rw [appellF2Coeff_def, coeff_regularizedGaussHGFunSeries, add_comm m n, ← ascPochhammer_mul,
-    eval_mul, eval_comp, eval_add, eval_X, eval_natCast]
+  rw [appellF2Coeff_def, coeff_regularizedGaussHGFunSeries, add_comm m n,
+    TauCeti.ascPochhammer_add_eval]
   ring
 
 /-- For fixed `n`, the coefficients of `𝐅₃` in `m` are `(α′)ₙ (β′)ₙ / n!` times those of the
@@ -211,54 +217,70 @@ theorem appellF4Coeff_eq_mul_coeff_regularizedGaussHGFunSeries (a b c c' : ℂ) 
     appellF4Coeff a b c c' m n = (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b *
       (Gamma (c' + n))⁻¹ / (n ! : ℂ) *
         (regularizedGaussHGFunSeries (a + n) (b + n) c).coeff m := by
-  rw [appellF4Coeff_def, coeff_regularizedGaussHGFunSeries, add_comm m n, ← ascPochhammer_mul]
-  simp only [eval_mul, eval_comp, eval_add, eval_X, eval_natCast]
+  rw [appellF4Coeff_def, coeff_regularizedGaussHGFunSeries, add_comm m n,
+    TauCeti.ascPochhammer_add_eval, TauCeti.ascPochhammer_add_eval]
   ring
 
 /-- On the axis `n = 0`, the coefficients of `𝐅₁` are those of `𝐅(α, β; γ; ·)`. -/
+@[simp low]
 theorem appellF1Coeff_zero_right (a b b' c : ℂ) (m : ℕ) :
     appellF1Coeff a b b' c m 0 = regularizedHGFunCoeff {a, b} {c} m := by
-  simp [appellF1Coeff_eq_mul_coeff_regularizedGaussHGFunSeries, regularizedGaussHGFunSeries]
+  rw [regularizedHGFunCoeff_pair_singleton]
+  simp [appellF1Coeff_eq_mul_coeff_regularizedGaussHGFunSeries]
 
 /-- On the axis `m = 0`, the coefficients of `𝐅₁` are those of `𝐅(α, β′; γ; ·)`. -/
+@[simp low]
 theorem appellF1Coeff_zero_left (a b b' c : ℂ) (n : ℕ) :
     appellF1Coeff a b b' c 0 n = regularizedHGFunCoeff {a, b'} {c} n := by
   rw [appellF1Coeff_swap, appellF1Coeff_zero_right]
 
 /-- On the axis `n = 0`, the coefficients of `𝐅₂` are `Γ(γ′)⁻¹` times those of `𝐅(α, β; γ; ·)`. -/
+@[simp low]
 theorem appellF2Coeff_zero_right (a b b' c c' : ℂ) (m : ℕ) :
     appellF2Coeff a b b' c c' m 0 = regularizedHGFunCoeff {a, b} {c} m * (Gamma c')⁻¹ := by
-  simp [appellF2Coeff_eq_mul_coeff_regularizedGaussHGFunSeries, regularizedGaussHGFunSeries,
-    mul_comm]
+  rw [regularizedHGFunCoeff_pair_singleton]
+  simp [appellF2Coeff_eq_mul_coeff_regularizedGaussHGFunSeries, mul_comm]
 
 /-- On the axis `m = 0`, the coefficients of `𝐅₂` are `Γ(γ)⁻¹` times those of `𝐅(α, β′; γ′; ·)`.
 -/
+@[simp low]
 theorem appellF2Coeff_zero_left (a b b' c c' : ℂ) (n : ℕ) :
     appellF2Coeff a b b' c c' 0 n = regularizedHGFunCoeff {a, b'} {c'} n * (Gamma c)⁻¹ := by
   rw [appellF2Coeff_swap, appellF2Coeff_zero_right]
 
 /-- On the axis `n = 0`, the coefficients of `𝐅₃` are those of `𝐅(α, β; γ; ·)`. -/
+@[simp low]
 theorem appellF3Coeff_zero_right (a a' b b' c : ℂ) (m : ℕ) :
     appellF3Coeff a a' b b' c m 0 = regularizedHGFunCoeff {a, b} {c} m := by
-  simp [appellF3Coeff_eq_mul_coeff_regularizedGaussHGFunSeries, regularizedGaussHGFunSeries]
+  rw [regularizedHGFunCoeff_pair_singleton]
+  simp [appellF3Coeff_eq_mul_coeff_regularizedGaussHGFunSeries]
 
 /-- On the axis `m = 0`, the coefficients of `𝐅₃` are those of `𝐅(α′, β′; γ; ·)`. -/
+@[simp low]
 theorem appellF3Coeff_zero_left (a a' b b' c : ℂ) (n : ℕ) :
     appellF3Coeff a a' b b' c 0 n = regularizedHGFunCoeff {a', b'} {c} n := by
   rw [appellF3Coeff_swap, appellF3Coeff_zero_right]
 
 /-- On the axis `n = 0`, the coefficients of `𝐅₄` are `Γ(γ′)⁻¹` times those of `𝐅(α, β; γ; ·)`. -/
+@[simp low]
 theorem appellF4Coeff_zero_right (a b c c' : ℂ) (m : ℕ) :
     appellF4Coeff a b c c' m 0 = regularizedHGFunCoeff {a, b} {c} m * (Gamma c')⁻¹ := by
-  simp [appellF4Coeff_eq_mul_coeff_regularizedGaussHGFunSeries, regularizedGaussHGFunSeries,
-    mul_comm]
+  rw [regularizedHGFunCoeff_pair_singleton]
+  simp [appellF4Coeff_eq_mul_coeff_regularizedGaussHGFunSeries, mul_comm]
 
 /-- On the axis `m = 0`, the coefficients of `𝐅₄` are `Γ(γ)⁻¹` times those of `𝐅(α, β; γ′; ·)`. -/
+@[simp low]
 theorem appellF4Coeff_zero_left (a b c c' : ℂ) (n : ℕ) :
     appellF4Coeff a b c c' 0 n = regularizedHGFunCoeff {a, b} {c'} n * (Gamma c)⁻¹ := by
   rw [appellF4Coeff_swap, appellF4Coeff_zero_right]
 
 /-! ### The classical coefficients -/
+
+/-- `Γ(γ) Γ(γ + k)⁻¹ = 1/(γ)ₖ` for `γ ∉ {0, −1, −2, …}`: the inverse of Mathlib's Gamma ratio
+`Complex.Gamma_add_nat_div_Gamma_eq`. -/
+private theorem Gamma_mul_inv_Gamma_add_nat {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) (k : ℕ) :
+    Gamma c * (Gamma (c + k))⁻¹ = ((ascPochhammer ℂ k).eval c)⁻¹ := by
+  rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c hc]
 
 /-- The classical coefficient of `F₁` (DLMF 16.13.1): for `γ ∉ {0, −1, −2, …}`,
 `Γ(γ)` times the coefficient of `𝐅₁` is `(α)_{m+n} (β)ₘ (β′)ₙ / ((γ)_{m+n} m! n!)`. -/
@@ -266,9 +288,7 @@ theorem gamma_mul_appellF1Coeff (a b b' : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c �
     Gamma c * appellF1Coeff a b b' c m n =
       (ascPochhammer ℂ (m + n)).eval a * (ascPochhammer ℂ m).eval b *
         (ascPochhammer ℂ n).eval b' / ((ascPochhammer ℂ (m + n)).eval c * m ! * n !) := by
-  -- `Γ(γ) Γ(γ + k)⁻¹ = 1/(γ)ₖ`, the inverse of Mathlib's Gamma ratio
-  have h : Gamma c * (Gamma (c + (m + n : ℕ)))⁻¹ = ((ascPochhammer ℂ (m + n)).eval c)⁻¹ := by
-    rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c hc]
+  have h := Gamma_mul_inv_Gamma_add_nat hc (m + n)
   rw [appellF1Coeff_def]
   linear_combination ((ascPochhammer ℂ (m + n)).eval a * (ascPochhammer ℂ m).eval b *
     (ascPochhammer ℂ n).eval b' / (m ! * n ! : ℂ)) * h
@@ -281,13 +301,8 @@ theorem gamma_mul_gamma_mul_appellF2Coeff (a b b' : ℂ) {c c' : ℂ} (hc : ∀ 
       (ascPochhammer ℂ (m + n)).eval a * (ascPochhammer ℂ m).eval b *
         (ascPochhammer ℂ n).eval b' /
           ((ascPochhammer ℂ m).eval c * (ascPochhammer ℂ n).eval c' * m ! * n !) := by
-  -- The product of `Γ(γ) Γ(γ + m)⁻¹ = 1/(γ)ₘ` and `Γ(γ′) Γ(γ′ + n)⁻¹ = 1/(γ′)ₙ`, the inverses of
-  -- Mathlib's Gamma ratios.
-  have h := congrArg₂ (· * ·)
-    (by rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c hc] :
-      Gamma c * (Gamma (c + m))⁻¹ = ((ascPochhammer ℂ m).eval c)⁻¹)
-    (by rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c' hc'] :
-      Gamma c' * (Gamma (c' + n))⁻¹ = ((ascPochhammer ℂ n).eval c')⁻¹)
+  have h := congrArg₂ (· * ·) (Gamma_mul_inv_Gamma_add_nat hc m)
+    (Gamma_mul_inv_Gamma_add_nat hc' n)
   rw [appellF2Coeff_def]
   linear_combination ((ascPochhammer ℂ (m + n)).eval a * (ascPochhammer ℂ m).eval b *
     (ascPochhammer ℂ n).eval b' / (m ! * n ! : ℂ)) * h
@@ -298,9 +313,7 @@ theorem gamma_mul_appellF3Coeff (a a' b b' : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c
     Gamma c * appellF3Coeff a a' b b' c m n =
       (ascPochhammer ℂ m).eval a * (ascPochhammer ℂ n).eval a' * (ascPochhammer ℂ m).eval b *
         (ascPochhammer ℂ n).eval b' / ((ascPochhammer ℂ (m + n)).eval c * m ! * n !) := by
-  -- `Γ(γ) Γ(γ + k)⁻¹ = 1/(γ)ₖ`, the inverse of Mathlib's Gamma ratio
-  have h : Gamma c * (Gamma (c + (m + n : ℕ)))⁻¹ = ((ascPochhammer ℂ (m + n)).eval c)⁻¹ := by
-    rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c hc]
+  have h := Gamma_mul_inv_Gamma_add_nat hc (m + n)
   rw [appellF3Coeff_def]
   linear_combination ((ascPochhammer ℂ m).eval a * (ascPochhammer ℂ n).eval a' *
     (ascPochhammer ℂ m).eval b * (ascPochhammer ℂ n).eval b' / (m ! * n ! : ℂ)) * h
@@ -312,13 +325,8 @@ theorem gamma_mul_gamma_mul_appellF4Coeff (a b : ℂ) {c c' : ℂ} (hc : ∀ k :
     Gamma c * Gamma c' * appellF4Coeff a b c c' m n =
       (ascPochhammer ℂ (m + n)).eval a * (ascPochhammer ℂ (m + n)).eval b /
         ((ascPochhammer ℂ m).eval c * (ascPochhammer ℂ n).eval c' * m ! * n !) := by
-  -- The product of `Γ(γ) Γ(γ + m)⁻¹ = 1/(γ)ₘ` and `Γ(γ′) Γ(γ′ + n)⁻¹ = 1/(γ′)ₙ`, the inverses of
-  -- Mathlib's Gamma ratios.
-  have h := congrArg₂ (· * ·)
-    (by rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c hc] :
-      Gamma c * (Gamma (c + m))⁻¹ = ((ascPochhammer ℂ m).eval c)⁻¹)
-    (by rw [← div_eq_mul_inv, ← inv_div, Gamma_add_nat_div_Gamma_eq c' hc'] :
-      Gamma c' * (Gamma (c' + n))⁻¹ = ((ascPochhammer ℂ n).eval c')⁻¹)
+  have h := congrArg₂ (· * ·) (Gamma_mul_inv_Gamma_add_nat hc m)
+    (Gamma_mul_inv_Gamma_add_nat hc' n)
   rw [appellF4Coeff_def]
   linear_combination ((ascPochhammer ℂ (m + n)).eval a * (ascPochhammer ℂ (m + n)).eval b /
     (m ! * n ! : ℂ)) * h
