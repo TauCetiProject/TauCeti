@@ -34,8 +34,8 @@ private theorem coeff_hermite_equation_of_natDegree_le {R : Type*} [Ring R] {p :
     (p.derivative.derivative - X * p.derivative + C (n : R) * p).coeff k =
       ((n : R) - k) * p.coeff k := by
   have hcoeff : p.coeff (k + 1 + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-  simp [coeff_derivative, hcoeff, coeff_X_mul_derivative, sub_mul]
-  abel
+  simp only [coeff_add, coeff_sub, coeff_derivative, coeff_X_mul_derivative, coeff_C_mul,
+    hcoeff, zero_mul, zero_sub, neg_add_eq_sub, sub_mul]
 
 variable {K : Type*} [Field K] [CharZero K]
 
