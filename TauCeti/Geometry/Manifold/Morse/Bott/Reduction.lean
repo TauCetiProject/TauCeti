@@ -345,6 +345,7 @@ noncomputable def reduction :
     B.internalDifferential_add_trajectoryDifferential (B.differential_transfer c).symm rfl rfl rfl
 
 /-- The inclusion of the reduction is `i - h X i`. -/
+@[simp]
 theorem reduction_incl :
     (B.reduction c v hv).incl = (B.diagonalContraction c).incl -
       (B.diagonalContraction c).homotopy ∘ₗ
@@ -353,6 +354,7 @@ theorem reduction_incl :
   rw [reduction, LinearSpecialContraction.copy_incl, LinearSpecialContraction.perturb_incl]
 
 /-- The projection of the reduction is `p - p X h`. -/
+@[simp]
 theorem reduction_proj :
     (B.reduction c v hv).proj = (B.diagonalContraction c).proj -
       (B.diagonalContraction c).proj ∘ₗ
@@ -361,6 +363,7 @@ theorem reduction_proj :
   rw [reduction, LinearSpecialContraction.copy_proj, LinearSpecialContraction.perturb_proj]
 
 /-- The homotopy of the reduction is `h - h X h`. -/
+@[simp]
 theorem reduction_homotopy :
     (B.reduction c v hv).homotopy = (B.diagonalContraction c).homotopy -
       (B.diagonalContraction c).homotopy ∘ₗ

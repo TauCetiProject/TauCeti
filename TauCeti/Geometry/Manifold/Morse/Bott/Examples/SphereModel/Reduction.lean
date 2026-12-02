@@ -99,6 +99,7 @@ noncomputable def fourComponentSphereReduction :
     rfl rfl rfl
 
 /-- The inclusion of the reduction of the four-component sphere is `i - h X i`. -/
+@[simp]
 theorem fourComponentSphereReduction_incl :
     (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl =
       (B.diagonalContraction c).incl - (B.diagonalContraction c).homotopy ∘ₗ
@@ -107,6 +108,7 @@ theorem fourComponentSphereReduction_incl :
   by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_incl, reduction_incl]
 
 /-- The projection of the reduction of the four-component sphere is `p - p X h`. -/
+@[simp]
 theorem fourComponentSphereReduction_proj :
     (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj =
       (B.diagonalContraction c).proj - (B.diagonalContraction c).proj ∘ₗ
@@ -115,6 +117,7 @@ theorem fourComponentSphereReduction_proj :
   by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_proj, reduction_proj]
 
 /-- The homotopy of the reduction of the four-component sphere is `h - h X h`. -/
+@[simp]
 theorem fourComponentSphereReduction_homotopy :
     (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).homotopy =
       (B.diagonalContraction c).homotopy - (B.diagonalContraction c).homotopy ∘ₗ
