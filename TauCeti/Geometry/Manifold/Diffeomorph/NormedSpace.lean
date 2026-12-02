@@ -17,7 +17,9 @@ line, `Diffeomorph.subLeft 1` is the reflection `t ↦ 1 - t` exchanging `0` and
 
 A continuous linear equivalence of normed spaces is a diffeomorphism of every smoothness
 (`ContinuousLinearEquiv.toContDiffDiffeomorph`). Mathlib's `ContinuousLinearEquiv.toDiffeomorph`
-provides only the `C^∞` one.
+provides only the `C^∞` one. Its manifold derivative is `L` at every point, and that of its
+inverse is `L.symm` (`ContinuousLinearEquiv.mfderiv_toContDiffDiffeomorph`,
+`ContinuousLinearEquiv.mfderiv_toContDiffDiffeomorph_symm`).
 
 For a nonzero scalar `a`, the affine map `x ↦ a • x + b` is a diffeomorphism of `E`, of any
 smoothness, with inverse `y ↦ a⁻¹ • (y - b)` (`Diffeomorph.smulAdd`). On the real line these are
@@ -186,5 +188,18 @@ theorem symm_toContDiffDiffeomorph (L : E ≃L[𝕜] F) (n : ℕ∞ω) :
 theorem coe_toContDiffDiffeomorph_symm (L : E ≃L[𝕜] F) (n : ℕ∞ω) :
     ⇑(L.toContDiffDiffeomorph n).symm = L.symm :=
   (rfl)
+
+/-- The derivative of the diffeomorphism of a continuous linear equivalence `L` is `L`. -/
+theorem mfderiv_toContDiffDiffeomorph (L : E ≃L[𝕜] F) (n : ℕ∞ω) (x : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) (L.toContDiffDiffeomorph n) x = (L : E →L[𝕜] F) := by
+  rw [coe_toContDiffDiffeomorph]
+  exact L.mfderiv_eq
+
+/-- The derivative of the inverse of the diffeomorphism of a continuous linear equivalence `L` is
+`L.symm`. -/
+theorem mfderiv_toContDiffDiffeomorph_symm (L : E ≃L[𝕜] F) (n : ℕ∞ω) (y : F) :
+    mfderiv 𝓘(𝕜, F) 𝓘(𝕜, E) (L.toContDiffDiffeomorph n).symm y = (L.symm : F →L[𝕜] E) := by
+  rw [coe_toContDiffDiffeomorph_symm]
+  exact L.symm.mfderiv_eq
 
 end ContinuousLinearEquiv
