@@ -54,6 +54,13 @@ in `N`.
 * `Subgroup.IsMinimalNormal.prime_exponent`: a finite solvable minimal normal subgroup has prime
   exponent.
 * `Subgroup.IsMinimalNormal.isMulCommutative`: a solvable minimal normal subgroup is commutative.
+* `Subgroup.IsMinimalNormal.le_or_le_centralizer`: a normal subgroup contains a given minimal
+  normal subgroup or centralizes it.
+* `Subgroup.IsMinimalNormal.le_centralizer_of_ne`: two distinct minimal normal subgroups centralize
+  each other.
+* `Subgroup.IsMinimalNormal.le_of_centralizer_le`, `Subgroup.IsMinimalNormal.eq_of_centralizer_le`:
+  a minimal normal subgroup containing its centralizer lies in every nontrivial normal subgroup,
+  and is the only minimal normal subgroup.
 * `Subgroup.exists_isPGroup_le_le_normalizer`: a nontrivial finite solvable subgroup normalizes a
   nontrivial `p`-subgroup of itself.
 
@@ -91,6 +98,31 @@ theorem isSimpleGroup_of_sup_centralizer_eq_top (hN : N.IsMinimalNormal)
   · exact Or.inl ((map_eq_bot_iff_of_injective _ N.subtype_injective).1 h0)
   · refine Or.inr (map_injective N.subtype_injective ?_)
     rw [h1, ← MonoidHom.range_eq_map, range_subtype]
+
+/-- A minimal normal subgroup `N` lies in every normal subgroup `M` that does not centralize it. -/
+theorem le_or_le_centralizer {M : Subgroup G} (hN : N.IsMinimalNormal) (hM : M.Normal) :
+    N ≤ M ∨ M ≤ centralizer (N : Set G) :=
+  (hN.le_or_disjoint hM).imp_right fun hd _ hm ↦ mem_centralizer_iff.mpr fun _ hn ↦
+    (commute_of_normal_of_disjoint N M hN.normal hM hd _ _ hn hm).eq
+
+/-- Two distinct minimal normal subgroups centralize each other. -/
+theorem le_centralizer_of_ne {M : Subgroup G} (hN : N.IsMinimalNormal) (hM : M.IsMinimalNormal)
+    (hne : N ≠ M) : M ≤ centralizer (N : Set G) :=
+  fun _ hm ↦ mem_centralizer_iff.mpr fun _ hn ↦ (hN.commute_of_ne hM hne hn hm).eq
+
+/-- A minimal normal subgroup `N` that contains its centralizer lies in every nontrivial normal
+subgroup. -/
+theorem le_of_centralizer_le {M : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) (hM : M.Normal) (hM' : M ≠ ⊥) : N ≤ M :=
+  (hN.le_or_le_centralizer hM).elim id fun h ↦
+    ((hN.eq_bot_or_eq hM (h.trans hC)).resolve_left hM').ge
+
+/-- A minimal normal subgroup `N` that contains its centralizer is the only minimal normal
+subgroup. -/
+theorem eq_of_centralizer_le {M : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) (hM : M.IsMinimalNormal) : M = N :=
+  ((hM.eq_bot_or_eq hN.normal (hN.le_of_centralizer_le hC hM.normal hM.ne_bot)).resolve_left
+    hN.ne_bot).symm
 
 /-- **Solvable minimal normal subgroups are commutative.** -/
 theorem isMulCommutative [Group.IsSolvable N] (hN : N.IsMinimalNormal) : IsMulCommutative N := by

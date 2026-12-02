@@ -28,6 +28,8 @@ centralizer of `H`.
 
 * `TauCeti.MulAction.mem_centralizer_range_toPermHom_iff`: a permutation centralizes the image of
   an action exactly when it is equivariant.
+* `TauCeti.MulAction.range_toPermHom_le_centralizer_range_toPermHom_iff`: the image of a second
+  group lies in the centralizer exactly when the two actions commute.
 * `TauCeti.MulAction.orbit_centralizer_range_toPermHom_eq_setOf_stabilizer_eq`: the orbit of `a`
   under the centralizer of the image of an action is the set of points with the same stabilizer
   as `a`.
@@ -68,6 +70,16 @@ commute. -/
 instance smulCommClass_centralizer_range_toPermHom_left :
     SMulCommClass (Subgroup.centralizer (Set.range (toPermHom G Ω))) G Ω :=
   .symm G (Subgroup.centralizer (Set.range (toPermHom G Ω))) Ω
+
+/-- The image of a group `N` in the permutations centralizes the image of `G` exactly when the
+actions of `G` and `N` commute. -/
+theorem range_toPermHom_le_centralizer_range_toPermHom_iff {N : Type*} [Group N] [MulAction N Ω] :
+    (toPermHom N Ω).range ≤ Subgroup.centralizer (Set.range (toPermHom G Ω)) ↔
+      SMulCommClass G N Ω := by
+  refine ⟨fun h ↦ ⟨fun g n x ↦ ?_⟩, fun _ ↦ ?_⟩
+  · exact (mem_centralizer_range_toPermHom_iff.mp (h ⟨n, rfl⟩) g x).symm
+  · rintro _ ⟨n, rfl⟩
+    exact mem_centralizer_range_toPermHom_iff.mpr fun g x ↦ (smul_comm g n x).symm
 
 variable (G) in
 /-- The orbit of a point under the centralizer of the image of a group action consists of the

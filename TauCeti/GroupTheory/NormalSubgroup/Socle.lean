@@ -32,6 +32,8 @@ subgroups are elementary abelian, so the exponent of the socle is squarefree.
 * `Subgroup.map_socle`: a group isomorphism maps the socle onto the socle.
 * `Subgroup.characteristic_socle`: the socle is a characteristic subgroup.
 * `Subgroup.socle_eq_bot_iff`: a finite group has trivial socle exactly when it is trivial.
+* `Subgroup.IsMinimalNormal.socle_eq_of_centralizer_le`: a minimal normal subgroup containing its
+  centralizer is the socle.
 * `Subgroup.socle_eq_top`: the socle of a simple group is the whole group.
 * `Subgroup.exists_iSupIndep_iSup_eq_socle`: the socle of a finite group is the join of an
   independent finite family of minimal normal subgroups.
@@ -93,6 +95,11 @@ theorem map_socle {G' : Type*} [Group G'] (e : G ≃* G') :
 /-- The socle is a characteristic subgroup, hence a normal subgroup. -/
 instance characteristic_socle : (socle G).Characteristic :=
   characteristic_iff_map_eq.2 map_socle
+
+/-- A minimal normal subgroup that contains its centralizer is the socle. -/
+theorem IsMinimalNormal.socle_eq_of_centralizer_le {N : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) : socle G = N :=
+  le_antisymm (socle_le_iff.mpr fun _ hM ↦ (hN.eq_of_centralizer_le hC hM).le) (le_socle hN)
 
 /-- A finite group has trivial socle exactly when it is trivial. -/
 theorem socle_eq_bot_iff [Finite G] : socle G = ⊥ ↔ Subsingleton G := by
