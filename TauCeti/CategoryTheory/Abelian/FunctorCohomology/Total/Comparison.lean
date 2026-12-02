@@ -37,6 +37,24 @@ open CategoryTheory Abelian
 
 universe t t' t'' w v u v' u' v'' u'' v₃ u₃
 
+namespace CategoryTheory.Abelian.TotalExt
+
+variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+  {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+  {F N : C ⥤ AddCommGrpCat.{w}}
+
+/-- Naturality of `TotalExt.map` along left whiskering of a natural transformation `η : φ ⟶ ψ`. -/
+lemma comp_map_whiskeringLeft_mk₀_whiskerRight {φ ψ : C' ⥤ C} (η : φ ⟶ ψ)
+    (x : TotalExt.{t} N F) :
+    comp (map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) x)
+        (mk₀ (Functor.whiskerRight η F)) =
+      comp (mk₀ (Functor.whiskerRight η N))
+        (map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj ψ) x) :=
+  comp_map_mk₀ ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+    ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).map η) x
+
+end CategoryTheory.Abelian.TotalExt
+
 namespace CategoryTheory.Functor
 
 variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
@@ -64,9 +82,10 @@ lemma totalExtComparison_of (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ 
     (x : Ext.{t} N F n) :
     totalExtComparison φ β α (DirectSum.of _ n x) =
       DirectSum.of _ n (extComparison φ β α n x) := by
-  rw [totalExtComparison_apply, TotalExt.map_of, TotalExt.comp_of_of _ _ (add_zero n)]
-  exact (TotalExt.comp_of_of (Y := φ ⋙ N) (Ext.mk₀ α) _ (zero_add n)).trans
-    (congrArg (DirectSum.of _ n) (extComparison_apply φ β α x).symm)
+  rw [totalExtComparison_apply, TotalExt.map_of]
+  simp only [TotalExt.mk₀, whiskeringLeft_obj_obj]
+  rw [TotalExt.comp_of_of _ _ (add_zero n), TotalExt.comp_of_of _ _ (zero_add n),
+    extComparison_apply]
 
 /-- Total comparison maps are natural in the source. -/
 lemma mk₀_comp_totalExtComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' : M' ⟶ N'}
@@ -74,10 +93,9 @@ lemma mk₀_comp_totalExtComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' :
     (x : TotalExt.{t} N F) :
     TotalExt.comp (TotalExt.mk₀ a') (totalExtComparison φ β a x) =
       totalExtComparison φ β b (TotalExt.comp (TotalExt.mk₀ γ) x) := by
-  rw [totalExtComparison_apply, totalExtComparison_apply, ← TotalExt.comp_assoc,
-    TotalExt.mk₀_comp_mk₀, h, ← TotalExt.mk₀_comp_mk₀, TotalExt.map_comp, TotalExt.map_mk₀,
-    TotalExt.comp_assoc, TotalExt.comp_assoc]
-  simp only [whiskeringLeft_obj_obj, whiskeringLeft_obj_map]
+  simp only [totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_mk₀, ← TotalExt.comp_assoc,
+    TotalExt.mk₀_comp_mk₀, whiskeringLeft_obj_map, h]
+  simp only [whiskeringLeft_obj_obj]
 
 /-- Total comparison maps are natural in the coefficients. -/
 lemma totalExtComparison_comp_mk₀ (φ : C' ⥤ C) {β : φ ⋙ F ⟶ F'} {β' : φ ⋙ G ⟶ G'} {γ : F ⟶ G}
@@ -95,24 +113,19 @@ lemma totalExtComparison_totalExtComparison {C'' : Type u''} [Category.{v''} C''
     (α : N' ⟶ φ ⋙ N) (α' : N'' ⟶ ψ ⋙ N') (x : TotalExt.{t} N F) :
     totalExtComparison ψ β' α' (totalExtComparison φ β α x) =
       totalExtComparison (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β') (α' ≫ ψ.whiskerLeft α) x := by
-  rw [totalExtComparison_apply, totalExtComparison_apply, totalExtComparison_apply,
-    TotalExt.map_comp, TotalExt.map_comp, TotalExt.map_mk₀, TotalExt.map_mk₀,
-    TotalExt.map_map ((whiskeringLeft C' C _).obj φ) ((whiskeringLeft C'' C' _).obj ψ) x]
-  simp only [← whiskeringLeft_obj_comp, ← TotalExt.mk₀_comp_mk₀, TotalExt.comp_assoc,
-    whiskeringLeft_obj_obj, whiskeringLeft_obj_map, Functor.assoc]
+  simp only [totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_mk₀,
+    ← TotalExt.mk₀_comp_mk₀, TotalExt.comp_assoc, whiskeringLeft_obj_map]
+  rw [TotalExt.map_map ((whiskeringLeft C' C _).obj φ) ((whiskeringLeft C'' C' _).obj ψ) x]
+  simp only [← whiskeringLeft_obj_comp, whiskeringLeft_obj_obj, Functor.assoc]
 
 /-- Moving a natural transformation `η : φ ⟶ ψ` from the coefficients to the source. -/
 lemma totalExtComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : ψ ⋙ F ⟶ F')
     (α : N' ⟶ φ ⋙ N) (x : TotalExt.{t} N F) :
     totalExtComparison φ (whiskerRight η F ≫ β) α x =
       totalExtComparison ψ β (α ≫ whiskerRight η N) x := by
-  have h : TotalExt.comp (TotalExt.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) x)
-      (TotalExt.mk₀ (whiskerRight η F)) = TotalExt.comp (TotalExt.mk₀ (whiskerRight η N))
-      (TotalExt.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj ψ) x) :=
-    TotalExt.comp_map_mk₀ ((whiskeringLeft C' C _).obj φ) ((whiskeringLeft C' C _).map η) x
-  rw [totalExtComparison_apply, totalExtComparison_apply, ← TotalExt.mk₀_comp_mk₀,
-    ← TotalExt.comp_assoc (TotalExt.map _ x), h, TotalExt.comp_assoc,
-    ← TotalExt.comp_assoc (TotalExt.mk₀ α), TotalExt.mk₀_comp_mk₀]
+  simp only [totalExtComparison_apply, ← TotalExt.mk₀_comp_mk₀, TotalExt.comp_assoc]
+  rw [← TotalExt.comp_assoc (TotalExt.map _ x), TotalExt.comp_map_whiskeringLeft_mk₀_whiskerRight,
+    TotalExt.comp_assoc]
   simp only [whiskeringLeft_obj_obj]
 
 /-- Compatibility of a comparison image with an endofunctor twist `ψ : C' ⥤ C'` intertwined
@@ -124,14 +137,18 @@ theorem totalExtComparison_twist (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N'
     TotalExt.comp (TotalExt.mk₀ α') (TotalExt.map ((whiskeringLeft C' C' AddCommGrpCat.{w}).obj ψ)
         (totalExtComparison φ β α x)) =
       TotalExt.comp (totalExtComparison φ β α x) (TotalExt.mk₀ s) := by
-  have h1 : TotalExt.comp (TotalExt.mk₀ α')
-      (TotalExt.map ((whiskeringLeft C' C' AddCommGrpCat.{w}).obj ψ) (totalExtComparison φ β α x)) =
-      totalExtComparison ψ (𝟙 (ψ ⋙ F')) α' (totalExtComparison φ β α x) :=
-    congrArg (TotalExt.comp (TotalExt.mk₀ α')) (TotalExt.comp_mk₀_id _).symm
-  rw [h1, totalExtComparison_totalExtComparison, Category.comp_id, hα,
-    ← totalExtComparison_whiskerRight_comp, hβ,
-    ← totalExtComparison_comp_mk₀ φ (β := β) (β' := β ≫ s) (γ := 𝟙 F) (γ' := s) (by simp),
-    TotalExt.comp_mk₀_id]
+  calc TotalExt.comp (TotalExt.mk₀ α')
+        (TotalExt.map ((whiskeringLeft C' C' AddCommGrpCat.{w}).obj ψ)
+          (totalExtComparison φ β α x))
+      = totalExtComparison ψ (𝟙 (ψ ⋙ F')) α' (totalExtComparison φ β α x) := by
+          simp only [totalExtComparison_apply, TotalExt.comp_mk₀_id, whiskeringLeft_obj_obj]
+    _ = totalExtComparison (ψ ⋙ φ) (ψ.whiskerLeft β) (α ≫ whiskerRight σ N) x := by
+          rw [totalExtComparison_totalExtComparison, Category.comp_id, hα]
+    _ = totalExtComparison φ (β ≫ s) α x := by
+          rw [← totalExtComparison_whiskerRight_comp, hβ]
+    _ = TotalExt.comp (totalExtComparison φ β α x) (TotalExt.mk₀ s) := by
+          simpa only [TotalExt.comp_mk₀_id] using
+            totalExtComparison_comp_mk₀ φ (β := β) (β' := β ≫ s) (γ := 𝟙 F) (γ' := s) (by simp) α x
 
 /-- Pulling back along `(φ, β)` and `η : Θ' ⟶ φ ⋙ Θ` commutes in `TotalExt` with precomposition
 by a class `ξ : TotalExt N₂ N₁` on `A`, restricted along `Θ` before and `Θ'` after. -/
@@ -143,13 +160,11 @@ theorem comp_totalExtComparison_whiskerRight {A : Type u₃} [Category.{v₃} A]
         (totalExtComparison φ β (whiskerRight η N₁) x) =
       totalExtComparison φ β (whiskerRight η N₂)
         (TotalExt.comp (TotalExt.map ((whiskeringLeft C A AddCommGrpCat.{w}).obj Θ) ξ) x) := by
-  have hnat : TotalExt.comp (TotalExt.map ((whiskeringLeft C' A AddCommGrpCat.{w}).obj Θ') ξ)
-      (TotalExt.mk₀ (whiskerRight η N₁)) = TotalExt.comp (TotalExt.mk₀ (whiskerRight η N₂))
-      (TotalExt.map ((whiskeringLeft C' A AddCommGrpCat.{w}).obj (φ ⋙ Θ)) ξ) :=
-    TotalExt.comp_map_mk₀ ((whiskeringLeft C' A _).obj Θ') ((whiskeringLeft C' A _).map η) ξ
-  rw [totalExtComparison_apply, totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_map]
-  simp only [← whiskeringLeft_obj_comp, ← TotalExt.comp_assoc, whiskeringLeft_obj_obj]
-  exact congrArg (fun z ↦ TotalExt.comp (TotalExt.comp z _) (TotalExt.mk₀ β)) hnat
+  simp only [totalExtComparison_apply, TotalExt.map_comp, ← TotalExt.comp_assoc]
+  rw [TotalExt.map_map]
+  simp only [← whiskeringLeft_obj_comp, whiskeringLeft_obj_obj]
+  exact congrArg (fun z ↦ TotalExt.comp (TotalExt.comp z _) (TotalExt.mk₀ β))
+    (TotalExt.comp_map_whiskeringLeft_mk₀_whiskerRight η ξ)
 
 /-- **Total comparison maps respect total external products.** -/
 theorem totalExtComparison_externalProduct {M' : C ⥤ AddCommGrpCat.{w}}
@@ -164,10 +179,11 @@ theorem totalExtComparison_externalProduct {M' : C ⥤ AddCommGrpCat.{w}}
           _ ⟶ φ ⋙ ((objectwiseTensor C).obj M).obj M')
         (TotalExt.externalProduct x y) =
       TotalExt.externalProduct (totalExtComparison φ βF α₁ x) (totalExtComparison φ βG α₂ y) := by
-  rw [totalExtComparison_apply, TotalExt.map_whiskeringLeft_externalProduct,
-    totalExtComparison_apply, totalExtComparison_apply]
-  exact (congrArg (TotalExt.comp (TotalExt.mk₀ _))
-      (TotalExt.externalProduct_comp_mk₀_left_right βF βG _ _).symm).trans
-    (TotalExt.mk₀_comp_externalProduct α₁ α₂ _ _).symm
+  rw [totalExtComparison_apply, TotalExt.map_whiskeringLeft_externalProduct]
+  simp only [totalExtComparison_apply, TotalExt.mk₀_comp_externalProduct,
+    TotalExt.externalProduct_comp_mk₀_left_right, whiskeringLeft_obj_obj]
+  -- `((objectwiseTensor C').obj (φ ⋙ A)).obj (φ ⋙ B)` is definitionally
+  -- `φ ⋙ ((objectwiseTensor C).obj A).obj B`.
+  rfl
 
 end CategoryTheory.Functor
