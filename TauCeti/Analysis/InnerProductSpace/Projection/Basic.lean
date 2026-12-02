@@ -82,6 +82,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 
 ## Main results
 
+* `Submodule.starProjection_congr`: equal subspaces have equal orthogonal projections, whatever
+  instances provide them.
 * `Submodule.starProjection_eq_iff_mem_orthogonal_inf`: nested projections of a vector agree
   exactly when the vector is orthogonal to the complement of the smaller subspace in the larger.
 * `LinearMap.map_starProjection_eq_of_le_comap`: a semilinear map preserving the subspace and
@@ -152,6 +154,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `infDist w U ≤ infDist w V + ‖P_U - P_V‖ * ‖w‖`.
 * `Submodule.norm_sub_add_sq_of_mem_of_mem_orthogonal`: Pythagoras for `‖v - (b + c)‖²` with
   `b ∈ R` and `c ∈ Rᗮ`, split along `R` and `Rᗮ`.
+* `Submodule.norm_sq_starProjection_eq_inner`: `‖P v‖² = ⟪P v, v⟫` for a real orthogonal
+  projection `P`.
 * `Submodule.inner_sub_starProjection_singleton`:
   inner product of components orthogonal to a vector `u`.
 * `Submodule.inner_starProjection_mul_inner_starProjection_of_finrank_eq_one`: the sign identity
@@ -166,6 +170,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.injOn_starProjection_iff_disjoint`: `P_V` is injective on `U` if and only if
   `U ⊓ Vᗮ = ⊥`.
 * `Submodule.rank_le_of_disjoint_orthogonal`: if `U ⊓ Vᗮ = ⊥`, then `rank U ≤ rank V`.
+* `Submodule.norm_toLp_toMatrix_orthogonalProjectionOnto_mulVec`: the Euclidean norm of the
+  matrix projection in orthonormal coordinates equals the distance to the orthogonal complement.
 * `Submodule.starProjection_sub_starProjection_sq_mul_starProjection`,
   `Submodule.starProjection_mul_starProjection_sub_starProjection_sq`:
   `(P_U - P_V)² P_U = P_U (P_U - P_V)² = P_U - P_U P_V P_U`.
@@ -214,9 +220,19 @@ universe u v
 namespace Submodule
 
 open ContinuousLinearMap
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix
 
 variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Equal subspaces have equal orthogonal projections. This transports `starProjection` along an
+equation of subspaces, where `rw` fails because the `HasOrthogonalProjection` instance depends on
+the subspace. -/
+theorem starProjection_congr {K₁ K₂ : Submodule 𝕜 E} [K₁.HasOrthogonalProjection]
+    [K₂.HasOrthogonalProjection] (h : K₁ = K₂) (x : E) :
+    K₁.starProjection x = K₂.starProjection x := by
+  subst h
+  rfl
+
 /-- For `Z ≤ V`, the projections of `x` onto `Z` and `V` agree exactly when `x` is orthogonal
 to the complement of `Z` inside `V`. -/
 theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
@@ -259,6 +275,30 @@ theorem inner_starProjection_orthogonal_eq_infDist_sq (x : E) :
       rw [Uᗮ.inner_starProjection_left_eq_right, starProjection_starProjection_apply]
     _ = (Metric.infDist x (U : Set E) : 𝕜) ^ 2 := by
       rw [inner_self_eq_norm_sq_to_K, Uᗮ.norm_starProjection_eq_infDist, orthogonal_orthogonal]
+
+/-- In orthonormal coordinates, the Euclidean norm of the matrix projection onto `U`
+equals the distance from the vector represented by `x` to `Uᗮ`. -/
+theorem norm_toLp_toMatrix_orthogonalProjectionOnto_mulVec {ι κ : Type*}
+    [Fintype ι] [Fintype κ] [DecidableEq ι]
+    (c : OrthonormalBasis ι 𝕜 E) (b : OrthonormalBasis κ 𝕜 U) (x : ι → 𝕜) :
+    ‖(WithLp.toLp 2
+        (LinearMap.toMatrix c.toBasis b.toBasis U.orthogonalProjectionOnto.toLinearMap *ᵥ x) :
+        EuclideanSpace 𝕜 κ)‖ = Metric.infDist (c.repr.symm (WithLp.toLp 2 x)) (Uᗮ : Set E) := by
+  let y := c.repr.symm (WithLp.toLp 2 x)
+  have hrepr : ⇑(c.toBasis.repr y) = x := by
+    funext i
+    simp [y]
+  have heq :
+      (WithLp.toLp 2
+        (LinearMap.toMatrix c.toBasis b.toBasis U.orthogonalProjectionOnto.toLinearMap *ᵥ x) :
+        EuclideanSpace 𝕜 κ) = b.repr (U.orthogonalProjectionOnto y) := by
+    apply PiLp.ext
+    intro j
+    rw [PiLp.toLp_apply, ← hrepr, ← b.coe_toBasis_repr_apply]
+    exact congrFun (LinearMap.toMatrix_mulVec_repr c.toBasis b.toBasis
+      U.orthogonalProjectionOnto.toLinearMap y) j
+  rw [heq, LinearIsometryEquiv.norm_map, ← Submodule.norm_coe,
+    Submodule.coe_orthogonalProjectionOnto_apply, U.norm_starProjection_eq_infDist]
 
 /-- One half of `norm_starProjection_comp_starProjection_comm`. -/
 private theorem norm_starProjection_comp_starProjection_le :
@@ -655,6 +695,13 @@ theorem norm_sub_add_sq_of_mem_of_mem_orthogonal (v : F) {b c : F} (hb : b ∈ R
     R.inner_right_of_mem_orthogonal (R.sub_mem (R.starProjection_apply_mem v) hb) hperp,
     norm_sub_sq_real, real_inner_comm]
   ring
+
+/-- The squared norm of the orthogonal projection `P` onto `R` is the quadratic form of `P`:
+`‖P v‖² = ⟪P v, v⟫`. -/
+theorem norm_sq_starProjection_eq_inner (v : F) :
+    ‖R.starProjection v‖ ^ 2 = ⟪R.starProjection v, v⟫_ℝ := by
+  rw [← RCLike.re_to_real (x := ⟪_, _⟫_ℝ), R.re_inner_starProjection_eq_normSq,
+    starProjection_apply, norm_coe]
 
 omit R [R.HasOrthogonalProjection] in
 /-- The inner product of the components of `v` and `w` orthogonal to a vector `u`:

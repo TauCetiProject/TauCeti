@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 
@@ -31,7 +33,10 @@ measurable, so the regular part of the preimage of a measurable set is measurabl
 The derivative in a parameter, `x ↦ deriv (fun t ↦ f t x) θ`, of a family of almost everywhere
 strongly measurable functions `f t` is almost everywhere strongly measurable where the family is
 almost everywhere differentiable at `θ`: it is the almost everywhere limit of the difference
-quotients along a sequence `θ + rⁿ`.
+quotients along a sequence `θ + rⁿ`. Conversely, the derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed
+point of a family of functions on a finite-dimensional space is almost everywhere strongly
+measurable in the parameter `t` whenever the values `f t y` are and almost every `f t` is
+differentiable at that point: its values on a basis are such derivatives in a parameter.
 
 ## Main results
 
@@ -44,6 +49,9 @@ quotients along a sequence `θ + rⁿ`.
   `f⁻¹(I) ∩ {Df ≠ 0}` of the preimage of a measurable set is measurable.
 * `TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt`: the derivative in a parameter of
   an almost everywhere differentiable family of measurable functions is measurable.
+* `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
+  of a family of functions on a finite-dimensional space, measurable in the parameter, is
+  measurable in the parameter when almost every member is differentiable at that point.
 -/
 
 public section
@@ -69,6 +77,43 @@ theorem aestronglyMeasurable_deriv_of_ae_differentiableAt {𝕜 α F : Type*}
     (fun n ↦ ((hf _).sub (hf θ)).const_smul _) ?_
   filter_upwards [hd] with x hx
   exact (hasDerivAt_iff_tendsto_slope_zero.1 hx.hasDerivAt).comp hr
+
+/-- The derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed point `x` of a family of functions on a
+finite-dimensional space is almost everywhere strongly measurable in the parameter, when every
+`t ↦ f t y` is and almost every `f t` is differentiable at `x`. No regularity in the parameter
+is assumed. -/
+theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace α]
+    {μ : Measure α} {f : α → E → F} {x : E} (hf : ∀ y, AEStronglyMeasurable (fun t ↦ f t y) μ)
+    (hd : ∀ᵐ t ∂μ, DifferentiableAt 𝕜 (f t) x) :
+    AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x) μ := by
+  -- Each directional derivative is the derivative in `s` of `f t (x + s v)` at `0`.
+  have happ (v : E) : AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x v) μ := by
+    have hl : HasDerivAt (fun s : 𝕜 ↦ x + s • v) v 0 := by
+      simpa using HasDerivAt.const_add x (HasDerivAt.smul_const (hasDerivAt_id (0 : 𝕜)) v)
+    have h : ∀ᵐ t ∂μ, HasDerivAt (fun s : 𝕜 ↦ f t (x + s • v)) (fderiv 𝕜 (f t) x v) 0 := by
+      filter_upwards [hd] with t ht
+      exact HasFDerivAt.comp_hasDerivAt (0 : 𝕜) (by simpa using ht.hasFDerivAt) hl
+    refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := fun s t ↦ f t (x + s • v))
+      (θ := 0) (fun s ↦ hf _) (h.mono fun t ht ↦ ht.differentiableAt)).congr ?_
+    filter_upwards [h] with t ht
+    exact ht.deriv
+  -- A linear map on a finite-dimensional space is determined by its values on a basis.
+  let b := Module.finBasis 𝕜 E
+  have hsum : (fun t ↦ fderiv 𝕜 (f t) x) = fun t ↦ ∑ i,
+      (LinearMap.toContinuousLinearMap (b.coord i)).smulRight (fderiv 𝕜 (f t) x (b i)) := by
+    funext t
+    ext v
+    simp only [FunLike.coe_sum, Finset.sum_apply,
+      ContinuousLinearMap.smulRight_apply, LinearMap.coe_toContinuousLinearMap', b.coord_apply]
+    conv_lhs => rw [← b.sum_repr v]
+    simp only [map_sum, map_smul]
+  rw [hsum]
+  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+    (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 E F
+      (LinearMap.toContinuousLinearMap (b.coord i))).continuous.comp_aestronglyMeasurable
+      (happ (b i))
 
 /-- The derivative of an arbitrary function, applied to a fixed vector `y`, is almost everywhere
 strongly measurable for every measure. Unlike `measurable_fderiv_apply_const`, this needs no

@@ -550,6 +550,18 @@ theorem _root_.HasFDerivWithinAt.mfderiv_comp_subtypeVal_Icc_apply
   rw [he]
   rfl
 
+/-- The derivative of a function of the interval coordinate, with derivative `g'` at `x`, sends
+the unit tangent vector `1` of `[a, b]` to `g'`, including at both endpoints. -/
+theorem _root_.HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : ℝ → F} {g' : F} {x : Icc a b} (hg : HasDerivAt g g' x) :
+    mvfderiv (𝓡∂ 1) (g ∘ Subtype.val) x 1 = g' := by
+  rw [mvfderiv_comp_apply x hg.differentiableAt.mdifferentiableAt
+      ((contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero),
+    mfderiv_subtypeVal_Icc_one, mvfderiv_eq_fderiv, hg.hasFDerivAt.fderiv]
+  -- `NormedSpace.fromTangentSpace` is the identity of `ℝ`, and `toSpanSingleton ℝ g'` sends `1`
+  -- to `1 • g'`.
+  exact one_smul ℝ g'
+
 open Fact.Manifold in
 /-- The preferred chart of `[a, b]` at its bottom endpoint sends it to `0`. -/
 theorem extChartAt_Icc_bot : extChartAt (𝓡∂ 1) (⊥ : Icc a b) ⊥ = 0 := by

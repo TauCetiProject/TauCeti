@@ -99,6 +99,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   whole tangent space.
 * `stableNormal_mfderiv_flow`, `unstableFrame_flow`: along the flow, the derivative of the time-`t`
   map carries the normal coordinates and the frame to positive multiples of themselves.
+* `mvfderiv_comp_flow_neg_comp_unstableFrame_flow`,
+  `tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame`: the derivative of `g ∘ Φ_{-t}` along
+  the unstable frame at `Φ_t y` is `e^{-t}` times that of `g` at `y`, so after rescaling it
+  converges as `Φ_{-t} w` converges along the unstable manifold.
 * `injective_unstableFrame_of_mem`, `surjective_stableNormal_of_mem`: the frame is injective and
   the normal coordinates are onto at every point of the unstable, respectively stable, manifold.
 * `exact_unstableFrame_neg_stableNormal`, `exact_neg_unstableFrame_stableNormal`: the unstable
@@ -1101,6 +1105,56 @@ theorem continuousWithinAt_mvfderiv_comp_unstableFrame (hf : IsMorse 𝓘(ℝ, E
   refine hK.continuousWithinAt.congr_of_eventuallyEq_of_mem ?_ hy₀
   filter_upwards [nhdsWithin_le_nhds (hT.and hdiff), self_mem_nhdsWithin] with y ⟨hyT, hyd⟩ hy
   rw [mvfderiv_comp_unstableFrame_eq hφ (hyT hy) (hecoe y ▸ hyd), hecoe]
+
+/-- **Derivatives along the unstable frame, read back along the flow.** Let `y` have a time of
+linear backward flow in `φ`, and `g` be differentiable at `y`. At `Φ_t y`, the derivative of
+`g ∘ Φ_{-t}` along the unstable frame is `e^{-t}` times the derivative of `g` along the unstable
+frame at `y`: the flow carries the frame at `y` to `e^{t}` times the frame at `Φ_t y`
+(`TauCeti.IsAdaptedPseudoGradient.unstableFrame_flow`). -/
+theorem mvfderiv_comp_flow_neg_comp_unstableFrame_flow {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : M → F} {y : M} {T : ℝ} (hT : T ∈ hX.linearBackwardTimes φ y)
+    (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g y) (t : ℝ) :
+    (mvfderiv 𝓘(ℝ, E) (g ∘ hX.flow (-t)) (hX.flow t y)).comp
+        (hX.unstableFrame φ (hX.flow t y)) =
+      Real.exp (-t) • (mvfderiv 𝓘(ℝ, E) g y).comp (hX.unstableFrame φ y) := by
+  have hcomp : (g ∘ hX.flow (-t)) ∘ hX.flow t = g := funext fun z ↦ by simp
+  have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (g ∘ hX.flow (-t)) (hX.flow t y) :=
+    MDifferentiableAt.comp (hX.flow t y) (by rwa [Flow.map_neg_apply_map])
+      ((hX.contMDiff_flow_apply (-t)).mdifferentiable (by simp) _)
+  ext c : 1
+  rw [ContinuousLinearMap.comp_apply, unstableFrame_flow hφ hT t c, map_smul,
+    ← mvfderiv_comp_apply y hgd ((hX.contMDiff_flow_apply t).mdifferentiable (by simp) y), hcomp,
+    smul_apply, ContinuousLinearMap.comp_apply]
+
+/-- **Derivatives along the unstable frame read back to a converging point.** Let `g` be `C¹` at a
+point `y₀` of `W^u(x)`, and let `wₙ ∈ W^u(x)` and times `Tₙ` be such that `Φ_{-Tₙ} wₙ → y₀`. Then
+
+`e^{Tₙ} d(g ∘ Φ_{-Tₙ})_{wₙ} ∘ F(wₙ) → dg_{y₀} ∘ F(y₀)`,
+
+where `F` is the unstable frame: by
+`TauCeti.IsAdaptedPseudoGradient.mvfderiv_comp_flow_neg_comp_unstableFrame_flow` the left side is
+the derivative of `g` along the frame at `Φ_{-Tₙ} wₙ`, which is continuous along `W^u(x)`. -/
+theorem tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame (hf : IsMorse 𝓘(ℝ, E) f)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g : M → F} {y₀ : M}
+    (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) 1 g y₀) (hy₀ : y₀ ∈ hX.flow.unstableSet x)
+    {ι : Type*} {l : Filter ι} {w : ι → M} {T : ι → ℝ}
+    (hwu : ∀ᶠ n in l, w n ∈ hX.flow.unstableSet x)
+    (hy : Tendsto (fun n ↦ hX.flow (-T n) (w n)) l (𝓝 y₀)) :
+    Tendsto (fun n ↦ Real.exp (T n) • (mvfderiv 𝓘(ℝ, E) (g ∘ hX.flow (-T n)) (w n)).comp
+        (hX.unstableFrame φ (w n))) l
+      (𝓝 ((mvfderiv 𝓘(ℝ, E) g y₀).comp (hX.unstableFrame φ y₀))) := by
+  have hyu : ∀ᶠ n in l, hX.flow (-T n) (w n) ∈ hX.flow.unstableSet x :=
+    hwu.mono fun n hn ↦ (Flow.apply_mem_unstableSet_iff _ _).2 hn
+  obtain ⟨S, hS⟩ := hX.exists_eventually_mem_linearBackwardTimes hφ hf hy₀
+  have hgd : ∀ᶠ y in 𝓝 y₀, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g y :=
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hg).mono fun _ h ↦
+      h.mdifferentiableAt one_ne_zero
+  refine ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf hg hy₀).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)).congr' ?_
+  filter_upwards [hyu, hy.eventually hS, hy.eventually hgd] with n hn hnS hnd
+  have h := mvfderiv_comp_flow_neg_comp_unstableFrame_flow hφ (hnS hn) hnd (T n)
+  rw [Flow.map_apply_map_neg] at h
+  simp [h, smul_smul, ← Real.exp_add]
 
 /-! ### Normal coordinates along the unstable frame of another critical point -/
 

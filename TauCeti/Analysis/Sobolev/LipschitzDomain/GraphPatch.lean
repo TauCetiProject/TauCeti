@@ -54,13 +54,14 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 space `F`, identified on its orthogonal hyperplane `ν^⊥` with a normed space `E` by a linear
 isometry `ψ`, and let `γ : F → ℝ` be `G`-Lipschitz and invariant under translation along `ν`. If
 `ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫}` with `r > 0`, then `Ω` has a Lipschitz chart centred
-at `x`, with constant `G`, on the cylinder of half-height `r / 2` and radius `r / 2`. -/
+at `x`, with constant `G`, on the cylinder of half-height `r / 2` and radius `r / 2`. Its graph is
+the function `w ↦ γ (x + ψ⁻¹ w) - ⟪x, ν⟫` on `E`, so that the regularity of `γ` passes to it. -/
 theorem exists_isLipschitzChart_of_ball_inter_eq {Ω : Set F} {x ν : F} {γ : F → ℝ} {G : ℝ≥0}
     {r : ℝ} (ψ : (ℝ ∙ ν)ᗮ ≃ₗᵢ[ℝ] E) (hν : ‖ν‖ = 1) (hγ : LipschitzWith G γ)
     (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z) (hr : 0 < r)
     (hΩ : ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}) :
-    ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ),
-      e x = 0 ∧ Ω.IsLipschitzChart e φ G (r / 2) (r / 2) := by
+    ∃ e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E), e x = 0 ∧
+      Ω.IsLipschitzChart e (fun w => γ (x + ψ.symm w) - ⟪x, ν⟫_ℝ) G (r / 2) (r / 2) := by
   -- The coordinates `z ↦ (⟪z - x, ν⟫, ψ (z - x projected to ν^⊥))`, inverse to
   -- `(t, w) ↦ x + ψ⁻¹ w + t ν`, and the graph `φ` over `ν^⊥`.
   set L : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E) := (orthogonalLineIsometry ν hν).symm.trans
@@ -86,7 +87,7 @@ theorem exists_isLipschitzChart_of_ball_inter_eq {Ω : Set F} {x ν : F} {γ : F
     rw [← Real.dist_eq]
     refine (hγ.dist_le_mul _ _).trans_eq ?_
     rw [dist_add_left, ← Subtype.dist_eq, LinearIsometryEquiv.dist_map]
-  refine ⟨e, φ, hex, isLipschitzChart_of_forall_mem_iff (half_pos hr) (half_pos hr) hφ
+  refine ⟨e, hex, isLipschitzChart_of_forall_mem_iff (half_pos hr) (half_pos hr) hφ
     fun w hw => ?_⟩
   -- A point of the cylinder lies in `ball x r`, where `Ω` is the region above the graph.
   rw [mem_normalCylinder] at hw
@@ -126,13 +127,13 @@ theorem isLipschitzDomain_of_forall_ball_inter_eq {n : ℕ} (hF : finrank ℝ F 
   have hc : 0 < c := inv_pos.2 (norm_pos_iff.2 hν)
   have hν' : ‖c • ν‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg hc.le, inv_mul_cancel₀ (norm_ne_zero_iff.2 hν)]
-  obtain ⟨e, φ, hex, hchart⟩ := exists_isLipschitzChart_of_ball_inter_eq (γ := fun z => c * γ z)
+  obtain ⟨e, hex, hchart⟩ := exists_isLipschitzChart_of_ball_inter_eq (γ := fun z => c * γ z)
     (OrthonormalBasis.fromOrthogonalSpanSingleton n (norm_ne_zero_iff.1 (by simp [hν']))).repr
     hν' ((lipschitzWith_smul c).comp hγ) (fun z t => by rw [smul_smul, hγν]) hr (by
       ext z
       simp only [mem_inter_iff, mem_ofPred_eq, inner_smul_right, mul_lt_mul_iff_right₀ hc]
       exact Set.ext_iff.1 hΩ z)
-  exact ⟨e, φ, _, _, _, hchart, hex ▸ zero_mem_normalCylinder hchart.height_pos hchart.radius_pos⟩
+  exact ⟨e, _, _, _, _, hchart, hex ▸ zero_mem_normalCylinder hchart.height_pos hchart.radius_pos⟩
 
 end TauCeti
 

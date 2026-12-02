@@ -26,6 +26,8 @@ piece of a submanifold, the integrand of the area formula.
 
 * `LinearMap.normDet_eq_norm_ιMulti`: `normDet L = ‖L b₁ ∧ ⋯ ∧ L bₖ‖`.
 * `ContinuousAlternatingMap.le_opNorm_mul_normDet`: `‖ω (L ∘ b)‖ ≤ ‖ω‖ * normDet L`.
+* `ContinuousAlternatingMap.apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed`:
+  `ω (L ∘ b) = normDet L * ω (gramSchmidtNormed (L ∘ b))`.
 
 ## References
 
@@ -52,3 +54,13 @@ theorem ContinuousAlternatingMap.le_opNorm_mul_normDet {F : Type*} [NormedAddCom
     (b : OrthonormalBasis (Fin k) ℝ U) : ‖ω (L ∘ b)‖ ≤ ‖ω‖ * L.normDet := by
   rw [L.normDet_eq_norm_ιMulti b]
   exact ω.le_opNorm_mul_norm_ιMulti _
+
+/-- An alternating form evaluated on a mapped orthonormal basis is the geometric Jacobian
+times its evaluation on the normalized Gram–Schmidt frame. -/
+theorem ContinuousAlternatingMap.apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed
+    (ω : E [⋀^Fin k]→L[ℝ] ℝ) (L : U →ₗ[ℝ] E) (b : OrthonormalBasis (Fin k) ℝ U) :
+    ω (L ∘ b) = L.normDet * ω (InnerProductSpace.gramSchmidtNormed ℝ (L ∘ b)) := by
+  let v := L ∘ b
+  have h := congrArg (exteriorPower.formVectorPairing ω)
+    (exteriorPower.ιMulti_eq_norm_smul_gramSchmidtNormed v)
+  simpa [v, L.normDet_eq_norm_ιMulti b] using h

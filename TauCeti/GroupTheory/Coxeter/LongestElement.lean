@@ -66,6 +66,8 @@ standard parabolic subgroup `P`, these minimal representatives are Kostant's rep
 * `CoxeterSystem.length_mul_add_length_of_forall_length_le` and
   `CoxeterSystem.length_mul_left_add_length_of_forall_length_le`: lengths complement in an element
   of maximal length of a standard parabolic subgroup.
+* `CoxeterSystem.eq_of_forall_length_le`: a standard parabolic subgroup has at most one element of
+  maximal length.
 * `CoxeterSystem.IsLongest.bruhatLE_mul_iff` and `CoxeterSystem.IsLongest.bruhatLE_mul_left_iff`:
   **multiplication by `w₀` reverses the Bruhat order**.
 * `CoxeterSystem.IsLongest.bruhatLE`: every element lies below `w₀`.
@@ -220,6 +222,16 @@ theorem length_mul_left_add_length_of_forall_length_le (hw₀ : w₀ ∈ cs.para
   rw [← cs.length_inv (w₀ * u), mul_inv_rev, cs.inv_eq_of_forall_length_le hw₀ h,
     ← cs.length_inv u]
   exact cs.length_mul_add_length_of_forall_length_le hw₀ h (inv_mem hu)
+
+/-- **A standard parabolic subgroup has at most one element of maximal length.** -/
+theorem eq_of_forall_length_le {w₀' : W} (hw₀ : w₀ ∈ cs.parabolic J)
+    (h : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀) (hw₀' : w₀' ∈ cs.parabolic J)
+    (h' : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀') : w₀' = w₀ := by
+  have hlen := cs.length_mul_add_length_of_forall_length_le hw₀ h hw₀'
+  have := h w₀' hw₀'
+  have := h' w₀ hw₀
+  rw [← cs.inv_eq_of_forall_length_le hw₀ h]
+  exact eq_inv_of_mul_eq_one_left (cs.length_eq_zero_iff.mp (by omega))
 
 end MaximalLength
 

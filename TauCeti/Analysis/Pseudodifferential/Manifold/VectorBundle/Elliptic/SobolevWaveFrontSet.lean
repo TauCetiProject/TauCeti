@@ -97,18 +97,8 @@ theorem isMicrolocallySobolevAt_of_sectionPseudodifferentialDualCLM
   obtain ⟨r, hr⟩ := exists_forall_isLocallySobolevAt T isCompact_univ
   have hR := (hQN ⌈s - r⌉₊).1
   -- Transposing `P ∘ Q = 1 + (P ∘ Q - 1)`.
-  have hT : T = sectionPseudodifferentialDualCLM Q hQ (sectionPseudodifferentialDualCLM P hP T) -
-      sectionPseudodifferentialDualCLM _ hR T := by
-    ext Φ
-    have hΦ : sectionPseudodifferentialCLM _ hR Φ =
-        sectionPseudodifferentialCLM P hP (sectionPseudodifferentialCLM Q hQ Φ) - Φ := by
-      rw [← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
-      ext p
-      simp
-    rw [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply,
-      sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply, hΦ, map_sub,
-      sub_sub_cancel]
-  rw [hT, sub_eq_add_neg, ← neg_one_smul ℝ (sectionPseudodifferentialDualCLM _ hR T)]
+  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
+    ← neg_one_smul ℝ (sectionPseudodifferentialDualCLM _ hR T)]
   refine .add ?_ (IsMicrolocallySobolevAt.smul ?_ _)
   · -- `Q` has order `-m`, so `(T ∘ P) ∘ Q` gains back the `m` orders.
     simpa using h.sectionPseudodifferentialDualCLM hQ hξ
