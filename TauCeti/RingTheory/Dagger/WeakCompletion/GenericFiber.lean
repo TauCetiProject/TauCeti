@@ -90,18 +90,10 @@ variable {O : Type*} [CommRing O] (K : Type*) [CommRing K] [Algebra O K] (π : O
   (S : Type*) [CommRing S] [Algebra O S] [Algebra.FiniteType O S]
 
 /-- The **generic fibre** `A† = K ⊗[O] S†` of the weak completion of a finitely generated
-`O`-algebra `S`. For `O` the valuation ring of a complete ultrametric field `K` and `π ≠ 0`, it
-is a `K`-dagger algebra (`isDaggerAlgebra_genericFiber`). -/
+`O`-algebra `S`. For `O` the valuation ring of a complete ultrametric field `K` and
+`0 < ‖π‖ < 1`, it is a `K`-dagger algebra (`isDaggerAlgebra_genericFiber`). -/
 abbrev genericFiber : Type _ :=
   K ⊗[O] weakCompletion π S
-
-variable {π} in
-/-- If `π` is a unit of `O`, the generic fibre `K ⊗[O] S†` is zero, since the `π`-adic completion
-of `S` is. -/
-theorem subsingleton_genericFiber_of_isUnit (hπ : IsUnit π) :
-    Subsingleton (genericFiber K π S) :=
-  have := subsingleton_piAdicCompletion_of_isUnit (S := S) (hπ.map (algebraMap O S))
-  inferInstance
 
 end General
 
@@ -206,15 +198,11 @@ theorem ker_evalWashnitzerAlgebra_eq_map_ker_aeval [IsNoetherianRing O] {π : O}
   rw [ker_evalWashnitzerAlgebra hπ hπ1 x, ker_evalIntWashnitzerAlgebra hπ hπ1 x hx]
 
 variable (K S) in
-/-- **The generic fibre of a weak completion is a dagger algebra.** For nonzero `π ∈ K°` and a
-finitely generated `K°`-algebra `S`, `K ⊗[K°] S†` is a quotient of a Monsky–Washnitzer algebra in
-finitely many variables. When `‖π‖ = 1` the generic fibre is zero. -/
-theorem isDaggerAlgebra_genericFiber {π : O} (hπ : π ≠ 0) :
+/-- **The generic fibre of a weak completion is a dagger algebra.** For `π ∈ K°` with
+`0 < ‖π‖ < 1` and a finitely generated `K°`-algebra `S`, `K ⊗[K°] S†` is a quotient of a
+Monsky–Washnitzer algebra in finitely many variables. -/
+theorem isDaggerAlgebra_genericFiber {π : O} (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) :
     IsDaggerAlgebra K (genericFiber K π S) := by
-  rcases (Subring.mem_unitClosedBall.mp π.property).lt_or_eq with hπ1 | hπ1
-  swap
-  · have := subsingleton_genericFiber_of_isUnit K S (isUnit_unitClosedBall_iff_norm_eq_one.mpr hπ1)
-    exact IsDaggerAlgebra.of_surjective (Algebra.ofId K _) fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := O) (A := S)
   have hx : Algebra.adjoin O (Set.range ((↑) : ((s : Set S) : Type _) → S)) = ⊤ :=
     Subtype.range_coe ▸ hs
@@ -318,15 +306,11 @@ theorem genericFiberCompletionContinuousAlgEquiv_symm_mk_toTate [IsNoetherianRin
 /-- For `S` flat over a noetherian valuation ring `K°`, the weak completion embeds into its
 generic fibre: `z ↦ 1 ⊗ z` is injective on `S†`. -/
 theorem includeRight_injective_of_flat [IsNoetherianRing O] [Module.Flat O S]
-    {π : O} (hπ : π ≠ 0) :
+    {π : O} (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) :
     Function.Injective
-      (Algebra.TensorProduct.includeRight : weakCompletion π S →ₐ[O] genericFiber K π S) := by
-  rcases (Subring.mem_unitClosedBall.mp π.property).lt_or_eq with hπ1 | hπ1
-  · have := flat_of_flat_unitClosedBall (S := S) hπ hπ1
-    exact Algebra.TensorProduct.includeRight_injective Subtype.val_injective
-  · have := subsingleton_piAdicCompletion_of_isUnit (S := S)
-      ((isUnit_unitClosedBall_iff_norm_eq_one.mpr hπ1).map (algebraMap O S))
-    exact Function.injective_of_subsingleton _
+      (Algebra.TensorProduct.includeRight : weakCompletion π S →ₐ[O] genericFiber K π S) :=
+  have := flat_of_flat_unitClosedBall (S := S) hπ hπ1
+  Algebra.TensorProduct.includeRight_injective Subtype.val_injective
 
 end NormedField
 
@@ -338,14 +322,10 @@ variable {K S : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Comple
 
 local notation "O" => Subring.unitClosedBall K
 
-/-- **The weak completion lies in the unit ball of the generic fibre.** For nonzero `π ∈ K°`, every
-`z ∈ S†` has supremum seminorm at most one in `K ⊗[K°] S†`. -/
-theorem supSeminorm_one_tmul_le_one {π : O} (hπ : π ≠ 0) (z : weakCompletion π S) :
-    supSeminorm K ((1 : K) ⊗ₜ[O] z) ≤ 1 := by
-  rcases (Subring.mem_unitClosedBall.mp π.property).lt_or_eq with hπ1 | hπ1
-  swap
-  · have := subsingleton_genericFiber_of_isUnit K S (isUnit_unitClosedBall_iff_norm_eq_one.mpr hπ1)
-    exact (supSeminorm_eq_zero_of_subsingleton _).trans_le zero_le_one
+/-- **The weak completion lies in the unit ball of the generic fibre.** Every `z ∈ S†` has
+supremum seminorm at most one in `K ⊗[K°] S†`. -/
+theorem supSeminorm_one_tmul_le_one {π : O} (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1)
+    (z : weakCompletion π S) : supSeminorm K ((1 : K) ⊗ₜ[O] z) ≤ 1 := by
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := O) (A := S)
   have hx : Algebra.adjoin O (Set.range ((↑) : ((s : Set S) : Type _) → S)) = ⊤ :=
     Subtype.range_coe ▸ hs
