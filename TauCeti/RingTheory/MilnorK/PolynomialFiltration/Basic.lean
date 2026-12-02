@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
+public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
-import TauCeti.FieldTheory.RatFunc.Basic
 
 /-!
 # The polynomial filtration of Milnor K-groups of a rational function field
@@ -107,19 +107,16 @@ theorem mem_monicIrreducibleUnits {d : ℕ} {u : (RatFunc F)ˣ} :
 
 /-- The unit of `F(t)` given by a nonzero polynomial of degree at most `d` lies in
 `degreeLEUnits F d`. -/
-theorem mk0_algebraMap_mem_degreeLEUnits {p : F[X]} (hp : p ≠ 0) {d : ℕ}
-    (hd : p.natDegree ≤ d) :
-    Units.mk0 (algebraMap F[X] (RatFunc F) p) (RatFunc.algebraMap_ne_zero hp) ∈
-      degreeLEUnits F d :=
-  ⟨p, hd, rfl⟩
+theorem polyUnit_mem_degreeLEUnits {p : F[X]} (hp : p ≠ 0) {d : ℕ} (hd : p.natDegree ≤ d) :
+    RatFunc.polyUnit p hp ∈ degreeLEUnits F d :=
+  ⟨p, hd, (RatFunc.coe_polyUnit p hp).symm⟩
 
 /-- The unit of `F(t)` given by a monic irreducible polynomial of degree `d` lies in
 `monicIrreducibleUnits F d`. -/
-theorem mk0_algebraMap_mem_monicIrreducibleUnits {π : F[X]} (hm : π.Monic)
-    (hi : Irreducible π) {d : ℕ} (hd : π.natDegree = d) :
-    Units.mk0 (algebraMap F[X] (RatFunc F) π) (RatFunc.algebraMap_ne_zero hm.ne_zero) ∈
-      monicIrreducibleUnits F d :=
-  ⟨π, hm, hi, hd, rfl⟩
+theorem polyUnit_mem_monicIrreducibleUnits {π : F[X]} (hm : π.Monic) (hi : Irreducible π)
+    {d : ℕ} (hd : π.natDegree = d) :
+    RatFunc.polyUnit π hm.ne_zero ∈ monicIrreducibleUnits F d :=
+  ⟨π, hm, hi, hd, (RatFunc.coe_polyUnit π hm.ne_zero).symm⟩
 
 /-- The sets `degreeLEUnits F d` increase with `d`. -/
 theorem degreeLEUnits_mono : Monotone (degreeLEUnits F) :=
@@ -207,10 +204,10 @@ private theorem span_degreeLEUnits_succ (d : ℕ) :
       rw [mul_left_comm, ← C_mul, mul_inv_cancel₀ hc, C_1, mul_one]
     rw [hu, ofUnit_mul]
     refine add_mem (Submodule.mem_sup_left (ofUnit_mem_span_degreeLEUnits
-      (mk0_algebraMap_mem_degreeLEUnits hC (by simp))))
+      (polyUnit_mem_degreeLEUnits hC (by simp))))
       (Submodule.mem_sup_right (Submodule.subset_span
-      ⟨_, ⟨_, monic_mul_leadingCoeff_inv hp0, irreducible_mul_leadingCoeff_inv.2 hirr, ?_, rfl⟩,
-        rfl⟩))
+      ⟨_, ⟨_, monic_mul_leadingCoeff_inv hp0, irreducible_mul_leadingCoeff_inv.2 hirr, ?_,
+        (RatFunc.coe_polyUnit _ hπ).symm⟩, rfl⟩))
     rw [natDegree_mul_C (inv_ne_zero hc), hp]
   · -- `p = a b` with `a, b` nonconstant, hence both of degree at most `d`.
     have hunit : ¬IsUnit p := fun h ↦ by simp [natDegree_eq_zero_of_isUnit h] at hp
@@ -228,8 +225,8 @@ private theorem span_degreeLEUnits_succ (d : ℕ) :
       simp [← hpu]
     rw [hu, ofUnit_mul]
     exact Submodule.mem_sup_left (add_mem
-      (ofUnit_mem_span_degreeLEUnits (mk0_algebraMap_mem_degreeLEUnits ha0 (by omega)))
-      (ofUnit_mem_span_degreeLEUnits (mk0_algebraMap_mem_degreeLEUnits hb0 (by omega))))
+      (ofUnit_mem_span_degreeLEUnits (polyUnit_mem_degreeLEUnits ha0 (by omega)))
+      (ofUnit_mem_span_degreeLEUnits (polyUnit_mem_degreeLEUnits hb0 (by omega))))
 
 /-- Modulo the classes of polynomials of degree at most `d`, a class of a monic irreducible
 polynomial of degree `d + 1` can be moved to the right of a class of a polynomial of degree at
@@ -285,8 +282,8 @@ private theorem span_monicIrreducibleUnits_mul_self_le (d : ℕ) :
     simp [← hπ₁, ← hπ₂]
   rw [ofUnit_mul_ofUnit_eq_of_sub_eq hsub]
   exact add_mem
-    (sub_mem (hmem (mk0_algebraMap_mem_degreeLEUnits hπ hdeg) ⟨π₂, hm₂, hi₂, hd₂, hπ₂⟩)
-      (hmem (mk0_algebraMap_mem_degreeLEUnits hπ hdeg) ⟨π₁, hm₁, hi₁, hd₁, hπ₁⟩))
+    (sub_mem (hmem (polyUnit_mem_degreeLEUnits hπ hdeg) ⟨π₂, hm₂, hi₂, hd₂, hπ₂⟩)
+      (hmem (polyUnit_mem_degreeLEUnits hπ hdeg) ⟨π₁, hm₁, hi₁, hd₁, hπ₁⟩))
     (hneg ⟨π₁, hm₁, hi₁, hd₁, hπ₁⟩)
 
 /-- The polynomial filtration exhausts `K_nᴹ(F(t))`: every rational function is a quotient of two
@@ -311,9 +308,9 @@ theorem iSup_polynomialFiltration (n : ℕ) :
       refine Submodule.mul_mem_mul ?_ (hD d (le_of_max_le_left hd))
       rw [ha, ofUnit_div]
       exact sub_mem
-        (ofUnit_mem_span_degreeLEUnits (mk0_algebraMap_mem_degreeLEUnits hnum (by omega)))
+        (ofUnit_mem_span_degreeLEUnits (polyUnit_mem_degreeLEUnits hnum (by omega)))
         (ofUnit_mem_span_degreeLEUnits
-          (mk0_algebraMap_mem_degreeLEUnits (a : RatFunc F).denom_ne_zero (by omega)))
+          (polyUnit_mem_degreeLEUnits (a : RatFunc F).denom_ne_zero (by omega)))
   rw [degree_eq_span, Submodule.span_le]
   rintro _ ⟨l, rfl, rfl⟩
   obtain ⟨D, hD⟩ := key l

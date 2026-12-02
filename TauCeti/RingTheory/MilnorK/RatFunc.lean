@@ -239,6 +239,22 @@ private theorem residueFieldToQuotient_residue (hi : Irreducible π) (a : F[X])
     (by rw [hx, integers_def]; exact ha)]
   exact congrArg _ (Subtype.ext hx.symm)
 
+/-- The reduced unit part at `π` of a polynomial `a` prime to `π` is the class of `a` modulo
+`π`. -/
+private theorem residueFieldToQuotient_unitPartResidue (hi : Irreducible π) {a : F[X]}
+    {u : (RatFunc F)ˣ} (hu : algebraMap F[X] (RatFunc F) a = u)
+    (hord : (adicOfIrreducible hi).valuation.ord (u : RatFunc F) = 0) :
+    residueFieldToQuotient hi ((adicOfIrreducible hi).valuation.unitPartResidue
+      (RatFunc.polyUnit π hi.ne_zero) (ord_polyUnit_self hi) u : IsLocalRing.ResidueField _) =
+      Ideal.Quotient.mk _ a := by
+  rw [Valuation.unitPartResidue_of_ord_eq_zero _ _ _ hord,
+    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
+    ← residueFieldToQuotient_residue hi a (by
+      rw [Valuation.mem_valuationSubring_iff_ord_nonneg, hu, hord])]
+  congr 2
+  ext
+  simp [hu]
+
 variable (F) in
 /-- **The residue at a finite place of `F(t)`.** For an irreducible polynomial `π`, the residue
 `∂_π : K_*ᴹ(F(t)) → K_*ᴹ(F[t]/(π))` of Milnor K-theory (`Valuation.milnorResidue`) at the place
@@ -269,7 +285,7 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
     (t : (RatFunc F)ˣ) (ht : algebraMap F[X] (RatFunc F) π = t) :
     ratFuncResidue F hi (symbol (List.ofFn u ++ [t])) = symbol (List.ofFn g) := by
   have : Nontrivial (F[X] ⧸ Ideal.span {π}) :=
-    Ideal.Quotient.nontrivial_iff.2 (by rw [Ne, Ideal.span_singleton_eq_top]; exact hi.not_isUnit)
+    AdjoinRoot.nontrivial π (degree_pos_of_irreducible hi).ne'
   have hord (i : Fin n) : (adicOfIrreducible hi).valuation.ord (u i : RatFunc F) = 0 := by
     rw [Place.ord_valuation, ← hu]
     refine ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd hi fun h ↦ (g i).ne_zero ?_
@@ -279,21 +295,15 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
     simp only [List.mem_ofFn]
     rintro _ ⟨i, rfl⟩
     exact hord i
-  obtain rfl : t = RatFunc.polyUnit π hi.ne_zero := Units.ext ht.symm
+  obtain rfl : t = RatFunc.polyUnit π hi.ne_zero :=
+    Units.ext (ht.symm.trans (RatFunc.coe_polyUnit π hi.ne_zero).symm)
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply]
   rw [Valuation.milnorResidue_symbol_append_singleton _ _ _ hl]
   simp only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_symbol, List.map_ofFn]
   congr 2
   funext i
   ext
-  simp only [Function.comp_apply, Units.coe_map, MonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, Valuation.unitPartResidue_of_ord_eq_zero _ _ _ (hord i),
-    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def]
-  rw [← hag, ← residueFieldToQuotient_residue hi (a i) (by
-    rw [Valuation.mem_valuationSubring_iff_ord_nonneg, hu, hord i])]
-  congr 2
-  ext
-  simp [hu]
+  exact (residueFieldToQuotient_unitPartResidue hi (hu i) (hord i)).trans (hag i)
 
 /-- The residue at `π` lowers degrees by one: it sends `K_{n+1}ᴹ(F(t))` into
 `K_nᴹ(F[t]/(π))`. -/

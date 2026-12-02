@@ -340,7 +340,7 @@ theorem range_ofTensorPower (n : ℕ) : LinearMap.range (ofTensorPower R n) = de
     have h := ofTensorPower_tprod (R := R) fun k ↦ (x k).toMul
     simp only [ofMul_toMul] at h
     rw [h]
-    simpa using symbol_mem_degree (List.ofFn fun k ↦ (x k).toMul)
+    exact symbol_ofFn_mem_degree _
   · rw [degree_eq_span, Submodule.span_le]
     rintro _ ⟨l, rfl, rfl⟩
     exact ⟨PiTensorProduct.tprod ℤ fun k ↦ Additive.ofMul (l.get k), by
@@ -364,7 +364,7 @@ theorem coe_degreeEquiv_mk {n : ℕ} (x : ⨂[ℤ]^n (Additive Rˣ)) :
 /-- The inverse of `degreeEquiv` sends a symbol `{a₁, …, aₙ}` to the class of `a₁ ⊗ ⋯ ⊗ aₙ`. -/
 @[simp]
 theorem degreeEquiv_symm_symbol {n : ℕ} (f : Fin n → Rˣ) :
-    (degreeEquiv R n).symm ⟨symbol (List.ofFn f), by simpa using symbol_mem_degree (List.ofFn f)⟩ =
+    (degreeEquiv R n).symm ⟨symbol (List.ofFn f), symbol_ofFn_mem_degree f⟩ =
       Submodule.Quotient.mk (PiTensorProduct.tprod ℤ fun k ↦ Additive.ofMul (f k)) := by
   rw [LinearEquiv.symm_apply_eq]
   ext
@@ -436,23 +436,22 @@ theorem degreeLift_symbol (f : (Fin n → Rˣ) → M)
       f (Function.update g i (a * b)) = f (Function.update g i a) + f (Function.update g i b))
     (hst : ∀ (g : Fin n → Rˣ) (i : ℕ) (hi : i + 1 < n),
       (g ⟨i, Nat.lt_of_succ_lt hi⟩ : R) + g ⟨i + 1, hi⟩ = 1 → f g = 0) (g : Fin n → Rˣ) :
-    degreeLift f hmul hst ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩ =
+    degreeLift f hmul hst ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩ =
       f g := by
   simp [degreeLift, multilinearOfMul]
 
 /-- Two `ℤ`-linear maps out of `K_nᴹ(R)` agreeing on the symbols `{g₀, …, g_{n-1}}` are equal. -/
 theorem degree_linearMap_ext {φ ψ : degree R n →ₗ[ℤ] M}
     (h : ∀ g : Fin n → Rˣ,
-      φ ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩ =
-        ψ ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩) :
+      φ ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩ =
+        ψ ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩) :
     φ = ψ := by
   suffices φ ∘ₗ (degreeEquiv R n).toLinearMap = ψ ∘ₗ (degreeEquiv R n).toLinearMap by
     ext x
     simpa using LinearMap.congr_fun this ((degreeEquiv R n).symm x)
   refine Submodule.linearMap_qext _ (PiTensorProduct.ext (MultilinearMap.ext fun g ↦ ?_))
   have hg : degreeEquiv R n (Submodule.Quotient.mk (PiTensorProduct.tprod ℤ g)) =
-      ⟨symbol (List.ofFn fun i ↦ (g i).toMul),
-        by simpa using symbol_mem_degree (List.ofFn fun i ↦ (g i).toMul)⟩ :=
+      ⟨symbol (List.ofFn fun i ↦ (g i).toMul), symbol_ofFn_mem_degree _⟩ :=
     Subtype.ext ((coe_degreeEquiv_mk _).trans (ofTensorPower_tprod fun i ↦ (g i).toMul))
   simpa [hg] using h fun i ↦ (g i).toMul
 

@@ -46,7 +46,7 @@ theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : k} (hc : c ≠ 0)
     (zpow_ne_zero b (by simpa using X_sub_C_ne_zero (1 : k)))
 
 /-- A nonzero polynomial `p`, as a unit of `k(X)`. -/
-@[expose] noncomputable def polyUnit (p : Polynomial k) (hp : p ≠ 0) : (RatFunc k)ˣ :=
+noncomputable def polyUnit (p : Polynomial k) (hp : p ≠ 0) : (RatFunc k)ˣ :=
   Units.mk0 (algebraMap (Polynomial k) (RatFunc k) p) (algebraMap_ne_zero hp)
 
 @[simp]

@@ -127,9 +127,8 @@ private theorem rep_mk (hm : π.Monic) (hd : π.natDegree = d + 1) {p : F[X]}
 /-- The unit of `F(t)` given by the representative of a unit modulo `π`. -/
 private def repUnit (hm : π.Monic) (hd : π.natDegree = d + 1)
     (x : (F[X] ⧸ Ideal.span {π})ˣ) : (RatFunc F)ˣ :=
-  haveI : Nontrivial (F[X] ⧸ Ideal.span {π}) := Ideal.Quotient.nontrivial_iff.2 (by
-    rw [Ne, Ideal.span_singleton_eq_top]
-    exact not_isUnit_of_natDegree_pos π (by omega))
+  haveI : Nontrivial (F[X] ⧸ Ideal.span {π}) :=
+    AdjoinRoot.nontrivial π (natDegree_pos_iff_degree_pos.1 (by omega)).ne'
   Units.mk0 (algebraMap F[X] (RatFunc F) (rep hm x))
     (RatFunc.algebraMap_ne_zero fun h ↦ x.ne_zero (by rw [← mk_rep hm x, h, map_zero]))
 
@@ -233,6 +232,11 @@ abbrev polynomialFiltrationGradedPiece (n d : ℕ) : Type _ :=
   polynomialFiltration F n (d + 1) ⧸
     (polynomialFiltration F n d).submoduleOf (polynomialFiltration F n (d + 1))
 
+/-- Membership in `Submodule.submoduleOf` is membership of the underlying element. -/
+private theorem mem_submoduleOf {p q : Submodule ℤ (MilnorK (RatFunc F))} {x : q} :
+    x ∈ p.submoduleOf q ↔ (x : MilnorK (RatFunc F)) ∈ p :=
+  Iff.rfl
+
 private theorem symbol_ofFn_append_mem (hm : π.Monic) (hd : π.natDegree = d + 1) {n : ℕ}
     (g : Fin n → (F[X] ⧸ Ideal.span {π})ˣ) :
     symbol (List.ofFn (fun i ↦ repUnit hm hd (g i)) ++ [RatFunc.polyUnit π hm.ne_zero]) ∈
@@ -241,7 +245,7 @@ private theorem symbol_ofFn_append_mem (hm : π.Monic) (hd : π.natDegree = d + 
   simp only [List.mem_append, List.mem_ofFn, List.mem_singleton] at hu
   rcases hu with ⟨i, rfl⟩ | rfl
   · exact degreeLEUnits_mono d.le_succ (repUnit_mem hm hd _)
-  · exact mem_degreeLEUnits.2 ⟨π, hd.le, rfl⟩
+  · exact polyUnit_mem_degreeLEUnits hm.ne_zero hd.le
 
 /-- The value of `h_π` on the symbol `{g₀, …, g_{n-1}}`: the class of `{a₀, …, a_{n-1}, π}`,
 where `aᵢ` is the representative of `gᵢ` of degree less than `deg π`. -/
@@ -265,9 +269,9 @@ private theorem sectionFun_mul (hm : π.Monic) (hd : π.natDegree = d + 1) {n : 
     rintro _ ⟨j, rfl⟩
     exact repUnit_mem hm hd _
   rw [sectionFun, sectionFun, sectionFun, ← Submodule.Quotient.mk_add, Submodule.Quotient.eq,
-    Submodule.submoduleOf, Submodule.mem_comap]
-  simp only [Submodule.coe_sub, Submodule.coe_add, Submodule.coe_subtype, hupd, List.ofFn_update,
-    hab, List.append_assoc, List.cons_append, symbol_append_cons_mul]
+    mem_submoduleOf]
+  simp only [Submodule.coe_sub, Submodule.coe_add, hupd, List.ofFn_update, hab, List.append_assoc,
+    List.cons_append, symbol_append_cons_mul]
   rw [add_sub_cancel_left]
   have hlen : ((List.ofFn H).take i).length + ((List.ofFn H).drop (i + 1)).length + 2 = n + 1 := by
     simp only [List.length_take, List.length_drop, List.length_ofFn]
@@ -278,7 +282,7 @@ private theorem sectionFun_mul (hm : π.Monic) (hd : π.natDegree = d + 1) {n : 
   refine ofUnit_div_mul_ofUnit_mem hm hd (a := rep hm (a : F[X] ⧸ Ideal.span {π}))
     (b := rep hm (b : F[X] ⧸ Ideal.span {π})) (c := rep hm (a * b : F[X] ⧸ Ideal.span {π}))
     rfl rfl rfl (natDegree_rep_le hm hd _) (natDegree_rep_le hm hd _) (natDegree_rep_le hm hd _)
-    rfl ?_
+    (RatFunc.coe_polyUnit π hm.ne_zero).symm ?_
   rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
   simp [mk_rep]
 
@@ -290,8 +294,8 @@ private theorem sectionFun_of_add_eq_one (hm : π.Monic) (hd : π.natDegree = d 
       repUnit hm hd (g ⟨i + 1, hi⟩) = 1 := by
     rw [coe_repUnit, coe_repUnit, ← map_add, ← rep_add, h, ← map_one (Ideal.Quotient.mk _),
       rep_mk hm hd (by simp), map_one]
-  rw [sectionFun, Submodule.Quotient.mk_eq_zero, Submodule.submoduleOf, Submodule.mem_comap]
-  simp only [Submodule.coe_subtype, symbol_append,
+  rw [sectionFun, Submodule.Quotient.mk_eq_zero, mem_submoduleOf]
+  simp only [symbol_append,
     symbol_ofFn_eq_zero_of_add_eq_one (fun j ↦ repUnit hm hd (g j)) i hi hrep, zero_mul, zero_mem]
 
 variable (F) in
@@ -314,12 +318,13 @@ theorem polynomialFiltrationSection_symbol (hm : π.Monic) (hd : π.natDegree = 
     (ht : algebraMap F[X] (RatFunc F) π = t) (x : polynomialFiltration F (n + 1) (d + 1))
     (hx : (x : MilnorK (RatFunc F)) = symbol (List.ofFn u ++ [t])) :
     polynomialFiltrationSection F hm hd n
-        ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩ =
+        ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩ =
       Submodule.Quotient.mk x := by
   rw [polynomialFiltrationSection, degreeLift_symbol, sectionFun]
   have hu' : (fun i ↦ repUnit hm hd (g i)) = u :=
     funext fun i ↦ Units.ext (by rw [coe_repUnit, ← hu, ← hag, rep_mk hm hd (ha i)])
-  have ht' : RatFunc.polyUnit π hm.ne_zero = t := Units.ext ht
+  have ht' : RatFunc.polyUnit π hm.ne_zero = t :=
+    Units.ext ((RatFunc.coe_polyUnit π hm.ne_zero).trans ht)
   congr 1
   ext
   simp only [hx, hu', ht']
@@ -329,7 +334,7 @@ theorem polynomialFiltrationSection_symbol (hm : π.Monic) (hd : π.natDegree = 
 private theorem polynomialFiltrationSection_symbol_repUnit (hm : π.Monic)
     (hd : π.natDegree = d + 1) {n : ℕ} (g : Fin n → (F[X] ⧸ Ideal.span {π})ˣ) :
     polynomialFiltrationSection F hm hd n
-        ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩ =
+        ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩ =
       Submodule.Quotient.mk ⟨_, symbol_ofFn_append_mem hm hd g⟩ :=
   degreeLift_symbol _ _ _ g
 
@@ -366,9 +371,8 @@ def polynomialFiltrationResidue (hi : Irreducible π) (hd : d < π.natDegree) (n
     ((ratFuncResidue F hi).toIntLinearMap ∘ₗ (polynomialFiltration F (n + 1) (d + 1)).subtype)
     fun x ↦ ratFuncResidue_mem_degree hi (polynomialFiltration_le_degree _ _ x.property)) (by
       rintro ⟨x, hx⟩ hx'
-      rw [Submodule.submoduleOf, Submodule.mem_comap] at hx'
       ext
-      exact ratFuncResidue_eq_zero_of_mem_polynomialFiltration hi hd hx')
+      exact ratFuncResidue_eq_zero_of_mem_polynomialFiltration hi hd (mem_submoduleOf.1 hx'))
 
 @[simp]
 theorem coe_polynomialFiltrationResidue_mk (hi : Irreducible π) (hd : d < π.natDegree)
@@ -387,7 +391,8 @@ theorem polynomialFiltrationResidue_comp_polynomialFiltrationSection (hm : π.Mo
   refine degree_linearMap_ext fun g ↦ Subtype.ext ?_
   rw [LinearMap.comp_apply, polynomialFiltrationSection_symbol_repUnit,
     coe_polynomialFiltrationResidue_mk, ratFuncResidue_symbol_ofFn_append hi g
-      (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π})) (fun i ↦ mk_rep hm _) _ (fun i ↦ rfl) _ rfl,
+      (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π})) (fun i ↦ mk_rep hm _) _ (fun i ↦ rfl) _
+      (RatFunc.coe_polyUnit π hm.ne_zero).symm,
     LinearMap.id_apply]
 
 /-- For a monic `π` of degree `d + 1` and a different monic irreducible `π'` of degree greater than
@@ -465,7 +470,7 @@ private theorem mk_symbol_mem_range_sumSection (n d : ℕ) {l : List (RatFunc F)
   refine ⟨DirectSum.lof ℤ _
     (fun π : {π : F[X] // π.Monic ∧ Irreducible π ∧ π.natDegree = d + 1} ↦
       degree (F[X] ⧸ Ideal.span {(π : F[X])}) l.length) ⟨π, hm, hi, hd⟩
-    ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩, ?_⟩
+    ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩, ?_⟩
   rw [sumSection, DirectSum.toModule_lof]
   exact polynomialFiltrationSection_symbol hm hd g a ha (fun i ↦ rfl) l.get (fun i ↦ hau i) u hπu
     ⟨_, hmem⟩ (by rw [List.ofFn_get])
@@ -484,7 +489,7 @@ private theorem sumSection_surjective (n d : ℕ) : Function.Surjective (sumSect
   · intro x hx
     refine ⟨⟨x, polynomialFiltration_mono (n + 1) d.le_succ hx⟩, ?_, rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply,
-      (Submodule.Quotient.mk_eq_zero _).2 (by simpa [Submodule.submoduleOf] using hx)]
+      (Submodule.Quotient.mk_eq_zero _).2 (mem_submoduleOf.2 hx)]
     exact zero_mem _
   · rintro _ ⟨l, ⟨hl, hlu⟩, u, hu, rfl⟩
     have hmem : symbol (l ++ [u]) ∈ polynomialFiltration F (n + 1) (d + 1) :=
