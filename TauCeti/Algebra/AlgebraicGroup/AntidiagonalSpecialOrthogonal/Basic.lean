@@ -45,7 +45,8 @@ The diagonal torus `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)` is in
   `J_l Yᵀ J_l` for `J_l` is the antitranspose `Matrix.antitranspose`; a matrix `g` preserves `J_l`
   exactly when `g * gᴬ = 1` (`mul_formMatrix_mul_transpose_eq_iff`), equivalently
   `gᵀ J_l g = J_l` (`transpose_mul_formMatrix_mul_eq_iff`), and `Yᴬ = -Y` exactly when
-  `Yᵀ J_l + J_l Y = 0` (`antitranspose_eq_neg_iff`).
+  `Yᵀ J_l + J_l Y = 0` (`antitranspose_eq_neg_iff`); such a `g` has determinant squaring to one
+  (`det_mul_self_eq_one_of_mul_formMatrix_mul_transpose_eq`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.pointsSubgroup`: the subgroup
   `{g ∈ GL_l(A) : det g = 1, g J_l gᵀ = J_l}`, with its maps along ring homomorphisms.
   Conjugation by any matrix preserving `J_l` preserves it
@@ -235,6 +236,15 @@ theorem antitranspose_eq_neg_iff {T : Type*} [Ring T] {l : ℕ} (Y : Matrix (Fin
 /-- The determinant of `J_l` is a unit, as `J_l² = 1`. -/
 theorem isUnit_det_formMatrix {T : Type*} [CommRing T] {l : ℕ} : IsUnit (formMatrix T l).det :=
   isUnit_det_of_left_inverse formMatrix_mul_self
+
+/-- **A matrix preserving `J_l` has determinant squaring to one**: if `g J_l gᵀ = J_l`, then
+`det g * det g = 1`. -/
+theorem det_mul_self_eq_one_of_mul_formMatrix_mul_transpose_eq {T : Type*} [CommRing T] {l : ℕ}
+    {g : Matrix (Fin l) (Fin l) T} (hg : g * formMatrix T l * gᵀ = formMatrix T l) :
+    g.det * g.det = 1 := by
+  have h := congrArg Matrix.det hg
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, mul_right_comm] at h
+  exact isUnit_det_formMatrix.mul_eq_right.mp h
 
 /-! ### The point groups -/
 
