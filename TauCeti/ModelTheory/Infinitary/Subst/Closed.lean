@@ -42,6 +42,8 @@ the operation sending a formula to its negation and, here, to its substitution i
   under relabelling of bound positions.
 * `FirstOrder.Language.Fragment.negationSubstClosure_le_iff`: leastness of the
   negation-substitution closure.
+* `FirstOrder.Language.Fragment.negationSubstClosure_empty`: the closure of the empty set is the
+  empty fragment.
 * `FirstOrder.Language.Fragment.negationSubstClosure_mono` and
   `FirstOrder.Language.Fragment.SubstClosed.negationSubstClosure_eq`: monotonicity, and the closure
   of a negation-closed, substitution-closed fragment is itself.
@@ -117,6 +119,13 @@ theorem negationSubstClosure_mono {S T : Set (Σ n, L.BoundedFormulaω Empty n)}
     negationSubstClosure S ≤ negationSubstClosure (L := L) T :=
   (negationSubstClosure_le_iff (negationClosed_negationSubstClosure T)
     (substClosed_negationSubstClosure T)).2 (h.trans (subset_negationSubstClosure T))
+
+/-- The negation-substitution closure of the empty set is the empty fragment. -/
+@[simp]
+theorem negationSubstClosure_empty :
+    negationSubstClosure (∅ : Set (Σ n, L.BoundedFormulaω Empty n)) = ⊥ :=
+  le_bot_iff.1 ((negationSubstClosure_le_iff negationClosed_bot
+    ⟨fun _ h => (notMem_bot _ h).elim⟩).2 (Set.empty_subset _))
 
 /-- A negation-closed, substitution-closed fragment is its own negation-substitution closure. -/
 theorem SubstClosed.negationSubstClosure_eq {A : Fragment L} (hA : A.NegationClosed)

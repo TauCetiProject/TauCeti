@@ -13,8 +13,7 @@ import Mathlib.ModelTheory.Order
 
 * The body of a universal closure is recovered by component closure alone, in every fragment.
 * In the negation-substitution closure of `S`, a generator can be negated and then relabelled.
-* Over a language with countably many function symbols, a countable set has a countable
-  negation-substitution closure.
+* In the language of orders, the negation-substitution closure of a single formula is countable.
 -/
 
 open FirstOrder FirstOrder.Language
