@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Topology.VectorBundle.Complex.Structure
-import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Symplectic.Cayley.Bundle.Basic
 
 /-!
 # Cayley paths of complex structures on symplectic vector bundles
@@ -35,15 +35,13 @@ The value of `J_t` at `b` is the rational expression `J₀ (1 + β C) (1 - β C)
 `β = smoothTransition t` (`TauCeti.cayleyPathFormula`). It does not depend on any choice. Both
 inverses exist because `J₀ b` is compatible and `J₁ b` is tame; this, and the properties of the
 path, are checked by transporting the fibre to the model fibre `F` along a trivialization, since
-the linear Cayley chart is stated on normed spaces. Reading an endomorphism of a fibre in a
-trivialization is conjugation by a linear isomorphism, an algebra isomorphism, so it commutes
-with the rational expression (`ContinuousLinearMap.inCoordinates_cayleyPathFormula`). Hence the
-expression is continuous as a section of the endomorphism bundle along any continuous base map
-wherever its two denominators are invertible (`ContinuousAt.cayleyPathFormula_hom_bundle`). In
-particular, the path is jointly continuous in the time and the base point
-(`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath`), so it is a homotopy of
-continuous complex structures. This also holds for continuous families of endpoints and times
-over a parameter space
+the linear Cayley chart is stated on normed spaces. The expression is continuous as a section of
+the endomorphism bundle along any continuous base map wherever its two denominators are
+invertible (`ContinuousAt.cayleyPathFormula_hom_bundle`, in
+`TauCeti.Geometry.Symplectic.Cayley.Bundle.Basic`). Hence the path is jointly continuous in
+the time and the base point (`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath`),
+so it is a homotopy of continuous complex structures. This also holds for continuous families
+of endpoints and times over a parameter space
 (`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_family`). The `C^n` regularity
 of the path for `C^n` endpoints over a manifold is in
 `TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley`.
@@ -62,8 +60,6 @@ no smoothness of `σ` is used.
 
 ## Main results
 
-* `ContinuousAt.cayleyPathFormula_hom_bundle`: the Cayley path expression of two sections of an
-  endomorphism bundle is continuous wherever its denominators are invertible.
 * `TauCeti.Bundle.ContinuousComplexStructure.isUnit_one_sub_mul_of_tames`,
   `TauCeti.Bundle.ContinuousComplexStructure.isUnit_one_sub_smul_cayleyFormula`: the two
   denominators of the Cayley path expression in a compatible and a tame structure are invertible.
@@ -93,82 +89,8 @@ public section
 
 noncomputable section
 
-open Bundle Filter Real
+open Bundle Real
 open scoped Topology
-
-/-! ### The Cayley path expression in coordinates -/
-
-section Coordinates
-
-variable {B : Type*} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)]
-  [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousSMul ℝ (V b)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-
-/-- Reading endomorphisms of a fibre in the coordinates of a trivialization commutes with the
-Cayley path expression: reading in coordinates is conjugation by the fibre equivalence of the
-trivialization, an algebra isomorphism. -/
-theorem ContinuousLinearMap.inCoordinates_cayleyPathFormula {b₀ b : B}
-    (hb : b ∈ (trivializationAt F V b₀).baseSet) (c : ℝ) (A C : V b →L[ℝ] V b) :
-    inCoordinates F V F V b₀ b b₀ b (TauCeti.cayleyPathFormula c A C) =
-      TauCeti.cayleyPathFormula c (inCoordinates F V F V b₀ b b₀ b A)
-        (inCoordinates F V F V b₀ b b₀ b C) := by
-  simp only [inCoordinates_eq_conjContinuousAlgEquiv hb, TauCeti.map_cayleyPathFormula]
-
-/-- Read in the coordinates of a trivialization, the first denominator `1 - A C` of the Cayley path
-expression is invertible exactly when it is invertible on the fibre. -/
-theorem ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff {b₀ b : B}
-    (hb : b ∈ (trivializationAt F V b₀).baseSet) {A C : V b →L[ℝ] V b} :
-    IsUnit (1 - inCoordinates F V F V b₀ b b₀ b A * inCoordinates F V F V b₀ b b₀ b C) ↔
-      IsUnit (1 - A * C) := by
-  simp only [inCoordinates_eq_conjContinuousAlgEquiv hb, TauCeti.isUnit_one_sub_map_mul_map_iff]
-
-/-- Read in the coordinates of a trivialization, the second denominator `1 - c C'` of the Cayley
-path expression, for the Cayley coordinate `C'` of `C` relative to `A`, is invertible exactly when
-it is invertible on the fibre. -/
-theorem ContinuousLinearMap.isUnit_one_sub_smul_cayleyFormula_inCoordinates_iff {b₀ b : B}
-    (hb : b ∈ (trivializationAt F V b₀).baseSet) {c : ℝ} {A C : V b →L[ℝ] V b} :
-    IsUnit (1 - c • TauCeti.cayleyFormula (inCoordinates F V F V b₀ b b₀ b A)
-        (inCoordinates F V F V b₀ b b₀ b C)) ↔
-      IsUnit (1 - c • TauCeti.cayleyFormula A C) := by
-  simp only [inCoordinates_eq_conjContinuousAlgEquiv hb,
-    TauCeti.isUnit_one_sub_smul_cayleyFormula_map_iff]
-
-variable [CompleteSpace F]
-
-/-- **Continuity of the Cayley path expression in an endomorphism bundle.** For families `A q`
-and `C q` of endomorphisms of the fibres over a base map `f`, continuous at `q₀` as sections of
-the endomorphism bundle, and a time `c` continuous at `q₀`, the Cayley path expression
-`cayleyPathFormula (c q) (A q) (C q)` is continuous at `q₀` as soon as both its denominators are
-invertible at `q₀`. -/
-theorem ContinuousAt.cayleyPathFormula_hom_bundle {P : Type*} [TopologicalSpace P] {f : P → B}
-    {c : P → ℝ} {A C : (q : P) → V (f q) →L[ℝ] V (f q)} {q₀ : P}
-    (hf : ContinuousAt f q₀) (hc : ContinuousAt c q₀)
-    (hA : ContinuousAt (fun q ↦ TotalSpace.mk' (F →L[ℝ] F)
-      (E := fun b ↦ V b →L[ℝ] V b) (f q) (A q)) q₀)
-    (hC : ContinuousAt (fun q ↦ TotalSpace.mk' (F →L[ℝ] F)
-      (E := fun b ↦ V b →L[ℝ] V b) (f q) (C q)) q₀)
-    (hu₁ : IsUnit (1 - A q₀ * C q₀))
-    (hu₂ : IsUnit (1 - c q₀ • TauCeti.cayleyFormula (A q₀) (C q₀))) :
-    ContinuousAt (fun q ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) (f q)
-      (TauCeti.cayleyPathFormula (c q) (A q) (C q))) q₀ := by
-  rw [continuousAt_hom_bundle]
-  refine ⟨hf, ?_⟩
-  have hb₀ := mem_baseSet_trivializationAt F V (f q₀)
-  have hu₁' := (ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff hb₀).2 hu₁
-  have hu₂' := (ContinuousLinearMap.isUnit_one_sub_smul_cayleyFormula_inCoordinates_iff hb₀).2 hu₂
-  -- In coordinates, the expression is the composite of the smooth rational map on operators with
-  -- the coordinates of `c`, `A` and `C`.
-  refine ((TauCeti.contDiffAt_cayleyPathFormula (n := 0) hu₁' hu₂').continuousAt.comp
-    (f := fun q ↦ (c q, ContinuousLinearMap.inCoordinates F V F V (f q₀) (f q) (f q₀) (f q) (A q),
-      ContinuousLinearMap.inCoordinates F V F V (f q₀) (f q) (f q₀) (f q) (C q)))
-    (hc.prodMk (((continuousAt_hom_bundle _ _).1 hA).2.prodMk
-      ((continuousAt_hom_bundle _ _).1 hC).2))).congr ?_
-  filter_upwards [hf.preimage_mem_nhds ((trivializationAt F V (f q₀)).open_baseSet.mem_nhds hb₀)]
-    with q hq
-  exact (ContinuousLinearMap.inCoordinates_cayleyPathFormula hq _ _ _).symm
-
-end Coordinates
 
 namespace TauCeti.Bundle.ContinuousComplexStructure
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley
+import TauCeti.Geometry.Symplectic.Cayley.Bundle.Smooth
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
