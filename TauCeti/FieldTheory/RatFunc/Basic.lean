@@ -17,16 +17,18 @@ coefficients do.
 
 ## Main results
 
-* `RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
-* `RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
+* `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
   nonzero in `K(X)` for `c ≠ 0`.
-* `RatFunc.C_mul_X_add_C_ne_zero` and `RatFunc.C_mul_X_add_C_eq_zero_iff`: `c X + d` is nonzero in
-  `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+* `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
+  `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
 -/
 
 public section
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*} [CommRing K] [IsDomain K]
 
@@ -54,4 +56,4 @@ theorem C_mul_X_add_C_eq_zero_iff {c d : K} : C c * X + C d = 0 ↔ c = 0 ∧ d 
 theorem C_mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
   rwa [Ne, C_mul_X_add_C_eq_zero_iff, not_and_or]
 
-end RatFunc
+end TauCeti.RatFunc
