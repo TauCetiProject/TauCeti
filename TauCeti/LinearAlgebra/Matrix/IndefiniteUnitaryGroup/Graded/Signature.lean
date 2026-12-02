@@ -38,8 +38,6 @@ for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` 
   `TauCeti.gradedStringSign_eq_one_iff`, `TauCeti.gradedStringSign_eq_neg_one_of_eq_rev`,
   `TauCeti.gradedStringSign_mul_rev`, `TauCeti.gradedStringSign_rev_eq_neg`, and
   `TauCeti.card_filter_gradedStringSign_eq_neg_one`.
-* `TauCeti.gradedStringGram`: the `X`-free string block of `TauCeti.gradedGram X s N`, with
-  `TauCeti.gradedStringGram_apply` and `TauCeti.toBlocks₂₂_gradedGram`.
 * `TauCeti.gradedStringFrame`, `TauCeti.gradedFrame`: explicit frames diagonalizing the string
   block and the full graded Gram matrix `TauCeti.gradedGram X s N`, with block/entry lemmas
   `TauCeti.gradedFrame_eq_fromBlocks`, `TauCeti.gradedFrame_inl_inl`, `TauCeti.gradedFrame_inl_inr`,
@@ -134,27 +132,6 @@ theorem card_filter_gradedStringSign_eq_neg_one (s : ℕ) :
 end Signs
 
 /-! ### Explicit frames and unitarity over a ring -/
-
-/-- The string block of the graded Gram matrix on `Fin s`: pairs `e_a` and `e_{s - 1 - a}` to `1`,
-except that the middle vector `a = a.rev` of an odd-length string has norm `-N`. -/
-def gradedStringGram {R : Type*} [Zero R] [One R] [Neg R] (s : ℕ) (N : R) :
-    Matrix (Fin s) (Fin s) R :=
-  of fun a b ↦ if a.rev = b then if a = b then -N else 1 else 0
-
-/-- Entry formula for `gradedStringGram`. -/
-@[simp]
-theorem gradedStringGram_apply {R : Type*} [Zero R] [One R] [Neg R] (s : ℕ) (N : R)
-    (a b : Fin s) :
-    gradedStringGram s N a b = if a.rev = b then if a = b then -N else 1 else 0 := by
-  simp [gradedStringGram]
-
-/-- The string block `(gradedGram X s N).toBlocks₂₂` equals `gradedStringGram s N`. -/
-@[simp]
-theorem toBlocks₂₂_gradedGram {R : Type*} [Zero R] [One R] [Neg R] (X : Type*) [DecidableEq X]
-    (s : ℕ) (N : R) :
-    (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
-  ext a b
-  simp [Matrix.toBlocks₂₂, gradedGram_inr_inr]
 
 section FrameDefs
 
@@ -341,7 +318,7 @@ theorem conjTranspose_gradedFrame_mul_gradedGram_mul {X : Type*} [Fintype X] [De
   rw [gradedFrame_eq_fromBlocks, gradedGram_eq_fromBlocks, fromBlocks_conjTranspose,
     fromBlocks_multiply, fromBlocks_multiply]
   ext (x | a) (y | b) <;>
-    simp [fromBlocks, toBlocks₂₂_gradedGram,
+    simp [fromBlocks,
       conjTranspose_gradedStringFrame_mul_gradedStringGram_mul ht_star hr_star ht hr,
       diagonal_apply, Matrix.one_apply]
 
