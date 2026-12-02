@@ -40,7 +40,10 @@ The induction uses that `f^[k]` is `C¹` along the orbit (`TauCeti.contDiffAt_it
 Local perturbations are compositions `f ∘ ψ` with a map `ψ` that is the identity outside a compact
 set `S`. If `f` is `C¹` at the points of `S` and `ψ` is `C¹`-close enough to the identity on `S`,
 then `f ∘ ψ` is `C¹`-close to `f` at every point, not only on `S`
-(`IsCompact.exists_pos_forall_norm_comp_sub_le`).
+(`IsCompact.exists_pos_forall_norm_comp_sub_le`). Likewise a strict bound `∂ᵥ f < φ` on a
+directional derivative, with `φ` continuous, survives adding a function supported in a compact set
+whose derivative in the direction `v` is small enough
+(`IsCompact.exists_pos_forall_fderiv_add_apply_lt`).
 
 Perturbations are often built as compositions `g ∘ ψ` with maps `ψ` close to the identity in `C¹`
 (`TauCeti.IsNearId`). Such maps compose with an explicit bound (`TauCeti.IsNearId.comp`), and a
@@ -62,6 +65,8 @@ satisfies the triangle inequality (`TauCeti.norm_sub_and_norm_fderiv_sub_le_of_a
 * `IsCompact.eventually_forall_norm_iterate_sub_le`: iterates of maps `C¹`-close everywhere.
 * `IsCompact.exists_pos_forall_norm_comp_sub_le`: composition with a compactly supported
   `C¹`-small perturbation of the identity.
+* `IsCompact.exists_pos_forall_fderiv_add_apply_lt`: strict bounds on a directional derivative
+  survive compactly supported perturbations.
 * `TauCeti.norm_sub_and_norm_fderiv_sub_le_of_add_le`: the triangle inequality for closeness in
   value and derivative at every point.
 
@@ -237,6 +242,30 @@ theorem IsCompact.exists_pos_forall_norm_comp_sub_le {S : Set E} (hS : IsCompact
       simp [hψS y hy]
     rw [hψS x hx, hev.fderiv_eq]
     simp [hε.le]
+
+/-- **Strict bounds on a directional derivative survive compactly supported perturbations.** Let
+`f` be `C¹`, `φ` continuous and `v` a direction with `∂ᵥ f < φ` on a set `S`, and let `K ⊆ S` be
+compact. There is `ε > 0` such that for every differentiable `k` supported in `K` whose derivative
+in the direction `v` is less than `ε` in absolute value, `∂ᵥ (f + k) < φ` still holds on `S`. -/
+theorem IsCompact.exists_pos_forall_fderiv_add_apply_lt [NormedSpace ℝ E] {K : Set E}
+    (hK : IsCompact K) {f φ : E → ℝ} (hf : ContDiff ℝ 1 f) (hφ : Continuous φ) {v : E}
+    {S : Set E} (hlt : ∀ z ∈ S, fderiv ℝ f z v < φ z) (hKS : K ⊆ S) :
+    ∃ ε > 0, ∀ k : E → ℝ, Differentiable ℝ k → tsupport k ⊆ K →
+      (∀ z, |fderiv ℝ k z v| < ε) → ∀ z ∈ S, fderiv ℝ (f + k) z v < φ z := by
+  -- The margin `φ - ∂ᵥ f` is continuous and positive on `K`, so bounded below there by some
+  -- `ε > 0`.
+  have hcont : Continuous fun z ↦ φ z - fderiv ℝ f z v :=
+    hφ.sub ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+  obtain ⟨ε, hε, hεK⟩ :=
+    hK.exists_forall_le' hcont.continuousOn fun z hz ↦ sub_pos.2 (hlt z (hKS hz))
+  refine ⟨ε, hε, fun k hk hkK hkε z hz ↦ ?_⟩
+  rw [fderiv_add (hf.differentiable one_ne_zero z) (hk z), add_apply]
+  by_cases hzK : z ∈ K
+  · have := hεK z hzK
+    have := (abs_lt.1 (hkε z)).2
+    linarith
+  · rw [fderiv_of_notMem_tsupport ℝ fun h ↦ hzK (hkK h), zero_apply, add_zero]
+    exact hlt z hz
 
 namespace TauCeti
 
