@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Order.SupIndep
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Existence of a decomposition into indecomposable submodules
@@ -115,14 +116,6 @@ end Semiring
 section Ring
 
 variable {A : Type u} {M : Type v} [Ring A] [AddCommGroup M] [Module A M]
-
-/-- A finite family of submodules is an internal direct sum exactly when it is
-supremum-independent and its supremum is the whole module. -/
-theorem _root_.Finset.isInternal_iff_supIndep_and_sup_eq_top {ι : Type*}
-    (s : Finset ι) [DecidableEq ↥s] (f : ι → Submodule A M) :
-    DirectSum.IsInternal (f ∘ (Subtype.val : s → ι)) ↔ s.SupIndep f ∧ s.sup f = ⊤ := by
-  simp only [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top,
-    iSupIndep_comp_coe_iff_supIndep, Finset.sup_eq_iSup, iSup_subtype, Function.comp_apply]
 
 /-- Every submodule of a Noetherian module is accessible under passage to proper direct summands. -/
 theorem _root_.Submodule.IsProperDirectSummand.acc_of_isNoetherian [IsNoetherian A M]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Submodule.Map
 public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Krull-Schmidt multiplicities of an indecomposable module
