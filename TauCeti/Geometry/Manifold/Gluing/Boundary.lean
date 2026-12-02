@@ -109,7 +109,7 @@ variable {n : ℕ} {k : ℕ∞ω} {M N : Type u} [TopologicalSpace M] [Topologic
 depth interval read as the open subset `signedDepth` of `ℝ`. -/
 def seamCollar (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
     BoundaryPushout e.toHomeomorph :=
-  SmoothCollar.glueHomeomorph c d e.toHomeomorph (p.1, ⟨p.2, p.2.property⟩)
+  SmoothCollar.glueHomeomorph c d e.toHomeomorph (p.1, ⟨p.2, mem_signedDepth.1 p.2.property⟩)
 
 /-- The seam collar is the signed collar `TauCeti.SmoothCollar.glueHomeomorph`, read at the signed
 depth in `(-1, 1)`. -/
@@ -123,7 +123,8 @@ theorem seamCollar_of_nonneg (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDep
     (hp : 0 ≤ (p.2 : ℝ)) :
     seamCollar c d e p = pushout.inl (seamInl M) (seamInr e.toHomeomorph)
       (c (p.1, (homeomorphNormalIioOpens 1).symm ⟨p.2, hp, signedDepth_lt_one p.2⟩)) := by
-  have hq : ((p.1, ⟨p.2, p.2.property⟩) : ↥((𝓡∂ (n + 1)).boundary M) × Ioo (-1 : ℝ) 1) =
+  have hq : ((p.1, ⟨p.2, mem_signedDepth.1 p.2.property⟩) :
+      ↥((𝓡∂ (n + 1)).boundary M) × Ioo (-1 : ℝ) 1) =
       IsCollar.signedInl (p.1, ⟨p.2, hp, signedDepth_lt_one p.2⟩) :=
     Prod.ext (by rw [IsCollar.signedInl_fst])
       (Subtype.ext (by rw [IsCollar.coe_signedInl_snd]))
@@ -136,7 +137,8 @@ theorem seamCollar_of_nonpos (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDep
     seamCollar c d e p = pushout.inr (seamInl M) (seamInr e.toHomeomorph)
       (d (e p.1, (homeomorphNormalIioOpens 1).symm
         ⟨-(p.2 : ℝ), neg_nonneg.2 hp, by linarith [neg_one_lt_signedDepth p.2]⟩)) := by
-  have hq : ((p.1, ⟨p.2, p.2.property⟩) : ↥((𝓡∂ (n + 1)).boundary M) × Ioo (-1 : ℝ) 1) =
+  have hq : ((p.1, ⟨p.2, mem_signedDepth.1 p.2.property⟩) :
+      ↥((𝓡∂ (n + 1)).boundary M) × Ioo (-1 : ℝ) 1) =
       IsCollar.signedInr
         (p.1, ⟨-(p.2 : ℝ), neg_nonneg.2 hp, by linarith [neg_one_lt_signedDepth p.2]⟩) :=
     Prod.ext (by rw [IsCollar.signedInr_fst])
@@ -148,8 +150,10 @@ theorem seamCollar_of_nonpos (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDep
 /-- The seam collar is an open embedding. -/
 theorem isOpenEmbedding_seamCollar : IsOpenEmbedding (seamCollar c d e) := by
   have h : IsOpenEmbedding fun p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth ↦
-      ((p.1, ⟨p.2, p.2.property⟩) : ↥((𝓡∂ (n + 1)).boundary M) × Ioo (-1 : ℝ) 1) :=
-    ((Homeomorph.refl _).prodCongr (Homeomorph.refl (Ioo (-1 : ℝ) 1))).isOpenEmbedding
+      ((p.1, ⟨p.2, mem_signedDepth.1 p.2.property⟩) :
+        ↥((𝓡∂ (n + 1)).boundary M) × Ioo (-1 : ℝ) 1) :=
+    ((Homeomorph.refl _).prodCongr
+      (Homeomorph.setCongr (Set.ext fun _ ↦ mem_signedDepth))).isOpenEmbedding
   exact (SmoothCollar.opensGlue c d e.toHomeomorph).isOpen.isOpenEmbedding_subtypeVal.comp
     ((SmoothCollar.glueHomeomorph c d e.toHomeomorph).isOpenEmbedding.comp h)
 
@@ -161,7 +165,8 @@ theorem range_seamCollar :
     rw [seamCollar_apply]
     exact Subtype.property _
   · obtain ⟨q, hq⟩ := (SmoothCollar.glueHomeomorph c d e.toHomeomorph).surjective ⟨z, hz⟩
-    exact ⟨(q.1, ⟨q.2, q.2.property⟩), by rw [seamCollar_apply]; exact congrArg Subtype.val hq⟩
+    exact ⟨(q.1, ⟨q.2, mem_signedDepth.2 q.2.property⟩), by
+      rw [seamCollar_apply]; exact congrArg Subtype.val hq⟩
 
 /-- The seam collar covers every point of the seam neighbourhood `SmoothCollar.opensGlue`. -/
 theorem exists_seamCollar_eq {z : BoundaryPushout e.toHomeomorph}
@@ -576,13 +581,14 @@ theorem maximalAtlas_chartedSpace_eq
 
 /-- The depth of a collar parameter `t ∈ [0, 1)`, as a signed depth. -/
 private def depthOfNormal (t : normalIioOpens 1) : signedDepth :=
-  ⟨(t : EuclideanHalfSpace 1).val 0, by
-    linarith [(t : EuclideanHalfSpace 1).property], mem_normalIioOpens.1 t.property⟩
+  ⟨(t : EuclideanHalfSpace 1).val 0, mem_signedDepth.2 ⟨by
+    linarith [(t : EuclideanHalfSpace 1).property], mem_normalIioOpens.1 t.property⟩⟩
 
 /-- The opposite of the depth of a collar parameter `t ∈ [0, 1)`, as a signed depth. -/
 private def negDepthOfNormal (t : normalIioOpens 1) : signedDepth :=
-  ⟨-(t : EuclideanHalfSpace 1).val 0, by linarith [mem_normalIioOpens.1 t.property], by
-    linarith [(t : EuclideanHalfSpace 1).property]⟩
+  ⟨-(t : EuclideanHalfSpace 1).val 0, mem_signedDepth.2 ⟨by
+    linarith [mem_normalIioOpens.1 t.property], by
+    linarith [(t : EuclideanHalfSpace 1).property]⟩⟩
 
 @[simp]
 private theorem coe_depthOfNormal (t : normalIioOpens 1) :
