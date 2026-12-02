@@ -71,7 +71,7 @@ theorem sum_mul_conjAverage_eq {k G : Type*} [Semiring k] [Algebra ℚ≥0 k]
 
 /-- The squared norm of a sum pairing on the first factor is bounded by the coefficient energy
 there times the conjugacy-averaged energy on the entire group. No group-order factor is needed. -/
-theorem norm_sum_mul_prod_mk_one_sq_le {k G H : Type*} [NormedRing k] [Algebra ℚ≥0 k]
+theorem norm_sum_mul_prod_mk_one_sq_le {k G H : Type*} [SeminormedRing k] [Algebra ℚ≥0 k]
     [Group G] [Fintype G] [Group H] [Fintype H] (a : ClassFunction k G) (f : G × H → k) :
     ‖∑ x, a.val x * f (x, 1)‖ ^ 2 ≤
       (∑ x, ‖a.val x‖ ^ 2) * ∑ y, ‖(conjAverage f).val y‖ ^ 2 := by
