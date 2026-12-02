@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Analysis.Real.Sqrt
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogarithmicWindows
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
 

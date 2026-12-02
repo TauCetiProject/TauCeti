@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.NumberTheory.LSeries.GaussianCutoff
 import TauCeti.NumberTheory.LSeries.GaussianWindow
-import TauCeti.NumberTheory.LSeries.PrimeWindow
+import TauCeti.NumberTheory.LSeries.PrimeWindow.Basic
 import TauCeti.NumberTheory.LSeries.ResidueClassTail
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.VonMangoldt
 
