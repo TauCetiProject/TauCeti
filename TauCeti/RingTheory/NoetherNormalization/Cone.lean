@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.RingTheory.NoetherNormalization
 

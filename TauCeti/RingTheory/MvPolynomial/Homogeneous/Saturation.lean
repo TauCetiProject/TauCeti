@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.Polynomial.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Cancellation and saturation for homogeneous spans in high degree
@@ -19,9 +19,9 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous
 Let `k` be a Noetherian commutative ring, `F` a commutative `k`-algebra (commutative semiring),
 and `x : ι → F` a finite family whose `k`-linear span contains `1`. By
 `TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow` in
-`TauCeti.RingTheory.MvPolynomial.Homogeneous`, the `m`-th power `Submodule.span k (Set.range x) ^ m`
-is the image of the degree-`m` homogeneous polynomials in `MvPolynomial ι k` under
-`MvPolynomial.aeval x`.
+`TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic`, the `m`-th power
+`Submodule.span k (Set.range x) ^ m` is the image of the degree-`m` homogeneous polynomials in
+`MvPolynomial ι k` under `MvPolynomial.aeval x`.
 
 We prove that for all sufficiently large degrees `D : ℕ`:
 * **Cancellation** (`TauCeti.eventually_mem_span_range_pow_of_mul`): if `f * x j` lies in

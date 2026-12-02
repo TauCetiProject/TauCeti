@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Height.MvPolynomial
 public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Nat
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Heights of integer tuples and integer polynomials over `ℚ`
