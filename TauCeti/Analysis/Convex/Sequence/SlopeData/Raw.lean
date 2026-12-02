@@ -53,7 +53,7 @@ theorem unitSlopes_eq_flatMap :
 
 /-- The number of unit slopes is the sum of the raw segment lengths. -/
 @[simp]
-theorem unitSlopes_length : d.unitSlopes.length = (d.segments.map fun s ↦ (s.2 : ℕ)).sum := by
+theorem length_unitSlopes : d.unitSlopes.length = (d.segments.map fun s ↦ (s.2 : ℕ)).sum := by
   simp only [unitSlopes_eq_flatMap, List.length_flatMap, List.length_replicate]
 
 /-- Expanding sorted raw segments gives a nondecreasing list of unit slopes. -/
@@ -90,7 +90,7 @@ theorem toFiniteSlopeData_slope (i : Fin d.toFiniteSlopeData.length) :
     d.toFiniteSlopeData.slope i = d.unitSlopes.get (Fin.cast d.toFiniteSlopeData_length i) := (rfl)
 
 /-- Expansion enumerates precisely the raw unit slopes in order. -/
-theorem toFiniteSlopeData_slopes : List.ofFn d.toFiniteSlopeData.slope = d.unitSlopes := by
+theorem ofFn_toFiniteSlopeData_slope : List.ofFn d.toFiniteSlopeData.slope = d.unitSlopes := by
   rw [List.ofFn_congr d.toFiniteSlopeData_length]
   simpa only [toFiniteSlopeData_slope, Fin.cast_cast, Fin.cast_eq_self] using
     (List.ofFn_get d.unitSlopes)
@@ -132,9 +132,9 @@ theorem heights_start_add_length [AddCommMonoid Γ] :
     d.heights (d.start + (d.segments.map fun s ↦ (s.2 : ℕ)).sum) =
       ↑(d.initialHeight + (d.segments.map fun s ↦ (s.2 : ℕ) • s.1).sum) := by
   have h := d.toFiniteSlopeData.heights_start_add_length
-  rw [← List.sum_ofFn, toFiniteSlopeData_slopes] at h
+  rw [← List.sum_ofFn, ofFn_toFiniteSlopeData_slope] at h
   simpa only [toFiniteSlopeData_heights, toFiniteSlopeData_start, toFiniteSlopeData_initialHeight,
-    toFiniteSlopeData_length, unitSlopes_length, sum_unitSlopes] using h
+    toFiniteSlopeData_length, length_unitSlopes, sum_unitSlopes] using h
 
 variable [DecidableEq Γ]
 
@@ -155,7 +155,7 @@ theorem normalize_initialHeight : d.normalize.initialHeight = d.initialHeight :=
 theorem normalize_lengths (m : Γ) :
     d.normalize.lengths m = (d.segments.map fun s ↦ if s.1 = m then (s.2 : ℕ) else 0).sum := by
   rw [normalize, FiniteSlopeData.compress_lengths, FiniteSlopeData.slopeMultiset_def,
-    toFiniteSlopeData_slopes, Multiset.coe_count]
+    ofFn_toFiniteSlopeData_slope, Multiset.coe_count]
   rw [unitSlopes_eq_flatMap, List.count_flatMap]
   exact congrArg List.sum <| List.map_congr_left fun s _ ↦ by
     simp only [Function.comp_apply, List.count_replicate, beq_iff_eq]
@@ -208,8 +208,8 @@ theorem normalize_toRaw : c.toRaw.normalize = c := by
     (by simp only [RawFiniteSlopeData.normalize_start, toRaw_start])
     (by simp only [RawFiniteSlopeData.normalize_initialHeight, toRaw_initialHeight]) ?_
   ext m
-  have hs : Finset.univ.image c.segmentSlope = c.lengths.support := Finset.coe_injective (by
-    simpa only [Finset.coe_image, Finset.coe_univ, Set.image_univ] using c.range_segmentSlope)
+  have hs : Finset.univ.image c.segmentSlope = c.lengths.support := by
+    rw [segmentSlope_def, Finset.image_orderEmbOfFin_univ]
   simp only [RawFiniteSlopeData.normalize_lengths, toRaw_segments, List.map_ofFn, List.sum_ofFn,
     Function.comp_apply, coe_segmentLength]
   rw [← Finset.sum_image (f := fun x ↦ if x = m then c.lengths x else 0)
