@@ -20,8 +20,8 @@ explicitly as `AbstractMeasure.WeakTopology`; the series topology is
 
 For the inverse, the density of the Mahler span and the uniform bound `‖μ f‖ ≤ ‖f‖`
 pass continuity from finite Mahler combinations to every continuous test. Consequently
-psi and the projector onto `pℤ_p`, transported to power series, are continuous in these
-coordinates. This permits identities on polynomials to pass to integral power series.
+psi, transported to power series, is continuous in these coordinates. This permits
+identities on polynomials to pass to integral power series.
 
 ## References
 
@@ -112,19 +112,5 @@ theorem continuous_psiSeries : Continuous (psiSeries p) := by
   rw [LinearEquiv.isHomeomorph_iff] at h
   exact (h.1.comp (continuous_psiMeasure_weak.comp h.2)).congr
     fun F ↦ by simp only [Function.comp_apply, amiceTransformEquiv_apply, psiSeries_apply]
-
-/-- Frobenius after psi, the projector onto the multiples of `p`, is continuous for
-the coefficientwise p-adic topology. -/
-theorem continuous_subst_psiSeries :
-    Continuous fun F : ℤ_[p]⟦X⟧ ↦ (psiSeries p F).subst ((1 + X : ℤ_[p]⟦X⟧) ^ p - 1) := by
-  let : TopologicalSpace D(ℤ_[p], ℤ_[p]) := WeakTopology
-  have h := isHomeomorph_amiceTransformEquiv_weak (p := p)
-  rw [LinearEquiv.isHomeomorph_iff] at h
-  have hφ := (ContinuousMap.mulLeft (p : ℤ_[p])).continuous_abstractMeasure_map_weak
-    (R := ℤ_[p]) (E := ℤ_[p])
-  have hcont := h.1.comp (hφ.comp (continuous_psiMeasure_weak.comp h.2))
-  exact hcont.congr fun F ↦ by
-    simp only [Function.comp_apply, ← phiMeasure_eq_map, amiceTransformEquiv_apply,
-      amiceTransform_phiMeasure, psiSeries_apply]
 
 end TauCeti

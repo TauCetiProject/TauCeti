@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Tactic.LinearCombination
+
+import Mathlib.Algebra.CharP.Algebra
 
 /-!
 # Complements on power series
 
 Mathlib's `PowerSeries.constantCoeff` is the constant coefficient `S⟦X⟧ → S` as a ring
 homomorphism. This file records it as a homomorphism of `A`-algebras for any commutative semiring
-`A` over which `S` is an algebra: evaluation at `X = 0`. It also records how a change of
-coefficients `map f` acts on the constant coefficient.
+`A` over which `S` is an algebra: evaluation at `X = 0`. Since `C : R →+* R⟦X⟧` is injective,
+`R⟦X⟧` also inherits characteristic `p` and characteristic zero from `R`. It also records how a
+change of coefficients `map f` acts on the constant coefficient.
 
 ## Main definitions
 
@@ -29,8 +33,11 @@ coefficients `map f` acts on the constant coefficient.
   most one solution `D`.
 * `PowerSeries.constantCoeffAlgHom_comp_toAlgHom`: evaluation at `X = 0` is a retraction of the
   inclusion of constants.
+* `PowerSeries.instCharP`, `PowerSeries.instCharZero`: `R⟦X⟧` inherits characteristic from `R`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.map_symm_map`, `PowerSeries.map_map_symm`: coefficientwise ring equivalences
+  `map σ` and `map σ.symm` are mutually inverse.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -46,8 +53,9 @@ coefficients `map f` acts on the constant coefficient.
   polynomial-to-power-series coercion.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
-* `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
-  commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`, `Polynomial.coe_eq_sum_one_add_X_pow`:
+  viewing polynomials as power series commutes with finite sums, a polynomial acts on power
+  series by multiplication, and a polynomial expands in powers of `1 + X`.
 -/
 
 public section
@@ -140,6 +148,20 @@ theorem constantCoeffAlgHom_comp_toAlgHom {S : Type*} [CommSemiring S] [Algebra 
 
 end ConstantCoeff
 
+section Characteristic
+
+variable {R : Type*} [Semiring R]
+
+/-- Power series over a semiring of characteristic `p` have characteristic `p`. -/
+instance instCharP (p : ℕ) [CharP R p] : CharP R⟦X⟧ p :=
+  charP_of_injective_ringHom C_injective p
+
+/-- Power series over a characteristic-zero semiring have characteristic zero. -/
+instance instCharZero [CharZero R] : CharZero R⟦X⟧ :=
+  charZero_of_injective_ringHom C_injective
+
+end Characteristic
+
 section Map
 
 variable {R S : Type*} [Semiring R] [Semiring S]
@@ -149,6 +171,18 @@ variable {R S : Type*} [Semiring R] [Semiring S]
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
+
+/-- Mapping by `σ.symm` after mapping by `σ` recovers the original power series. -/
+@[simp]
+theorem map_symm_map (σ : R ≃+* S) (f : R⟦X⟧) :
+    map (σ.symm : S →+* R) (map (σ : R →+* S) f) = f :=
+  ext fun n ↦ by simp
+
+/-- Mapping by `σ` after mapping by `σ.symm` recovers the original power series. -/
+@[simp]
+theorem map_map_symm (σ : R ≃+* S) (f : S⟦X⟧) :
+    map (σ : R →+* S) (map (σ.symm : S →+* R) f) = f :=
+  ext fun n ↦ by simp
 
 end Map
 
@@ -258,5 +292,18 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- Expanding a polynomial `P ∈ R[X]` in powers of `1 + X` inside `R⟦X⟧`, via `P.comp (X - 1)`. -/
+theorem coe_eq_sum_one_add_X_pow {R : Type*} [CommRing R] (P : R[X]) :
+    (P : R⟦X⟧) =
+      ∑ n ∈ (P.comp (X - 1)).support,
+        (P.comp (X - 1)).coeff n • (1 + PowerSeries.X : R⟦X⟧) ^ n := by
+  have hP : P = (P.comp (X - 1)).comp (1 + X) := by
+    rw [comp_assoc]
+    simp [sub_comp]
+  conv_lhs => rw [hP, (P.comp (X - 1)).as_sum_support_C_mul_X_pow]
+  rw [sum_comp, coe_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  simp [PowerSeries.smul_eq_C_mul]
 
 end Polynomial

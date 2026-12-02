@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Pow
 import TauCeti.NumberTheory.Padics.Measure.Moments
 import TauCeti.NumberTheory.Padics.Measure.Pushforward
 import TauCeti.NumberTheory.Padics.Measure.Topology.Amice
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The Amice transform in the completed group algebra
@@ -117,18 +118,18 @@ omit [TotallyDisconnectedSpace Γ] in
 /-- On polynomials the comparison is evaluation at `[φ 1] - 1`. -/
 private theorem amiceIntegral_coe (φ : Multiplicative ℤ_[p] →ₜ* Γ) (P : Polynomial ℤ_[p]) :
     amiceIntegral φ P = Polynomial.aeval (of ℤ_[p] Γ (φ (.ofAdd 1)) - 1) P := by
-  -- Write `P` as a polynomial in `1 + T`.
-  obtain ⟨Q, rfl⟩ : ∃ Q : Polynomial ℤ_[p], Q.comp (Polynomial.X + 1) = P :=
-    ⟨P.comp (Polynomial.X - 1), by simp [Polynomial.comp_assoc]⟩
-  rw [Polynomial.aeval_comp]
-  simp only [map_add, Polynomial.aeval_X, map_one, sub_add_cancel]
-  induction Q using Polynomial.induction_on' with
-  | add P Q hP hQ => simp only [Polynomial.add_comp, Polynomial.coe_add, map_add, hP, hQ]
-  | monomial k c =>
-    rw [Polynomial.monomial_comp, ← Polynomial.smul_eq_C_mul]
-    push_cast
-    rw [map_smul, add_comm X, amiceIntegral_one_add_X_pow, Polynomial.aeval_monomial,
-      Algebra.smul_def]
+  set Q : Polynomial ℤ_[p] := P.comp (Polynomial.X - 1)
+  have hL : amiceIntegral φ P =
+      ∑ n ∈ Q.support, Q.coeff n • of ℤ_[p] Γ (φ (.ofAdd 1)) ^ n := by
+    rw [Polynomial.coe_eq_sum_one_add_X_pow P, map_sum]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [map_smul, amiceIntegral_one_add_X_pow]
+  have hR : Polynomial.aeval (of ℤ_[p] Γ (φ (.ofAdd 1)) - 1) P =
+      Polynomial.aeval (of ℤ_[p] Γ (φ (.ofAdd 1))) Q := by
+    simp [Q, Polynomial.aeval_comp]
+  rw [hL, hR]
+  conv_rhs => rw [Q.as_sum_support_C_mul_X_pow]
+  simp [Algebra.smul_def]
 
 end TauCeti.completedGroupAlgebra
 

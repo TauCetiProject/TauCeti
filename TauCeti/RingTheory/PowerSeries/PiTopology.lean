@@ -10,12 +10,13 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
-# Infinite sums, products, and the `(X)`-adic topology on power series
+# Coefficientwise topology, infinite sums and products, and the `(X)`-adic topology
 
-If all but finitely many factors agree with `1` to each prescribed degree, their product
-converges coefficientwise. Each coefficient is computed from any finite cutoff containing all
-factors that can affect it. Over a discrete commutative ring, the coefficientwise topology on
-`R⟦X⟧` coincides with the `(X)`-adic topology.
+This file supplements Mathlib's `PowerSeries.WithPiTopology` with coefficientwise continuity of
+`PowerSeries.map`, compactness of `R⟦X⟧` over a compact ring `R`, infinite sums of monomials with
+finite degree fibres, convergence of infinite products whose factors agree with `1` to increasing
+powers of `X`, and identification of the coefficientwise topology with the `(X)`-adic topology over
+a discrete commutative ring.
 
 ## Main results
 
@@ -23,7 +24,11 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   with finite degree fibres, using Mathlib's `PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff`
   and `hasSum_sum_of_ne_finset_zero`. For distinct degrees,
   `TauCeti.hasSum_X_pow_mk_range` gives the range indicator as the coefficient function.
-
+* `PowerSeries.WithPiTopology.continuous_map`: `PowerSeries.map φ` is continuous whenever `φ` is.
+* `PowerSeries.WithPiTopology.continuous_mk`: `PowerSeries.mk` is continuous in the
+  coefficientwise topology.
+* `PowerSeries.WithPiTopology.instCompactSpace`: `R⟦X⟧` is compact in the coefficientwise topology
+  when `R` is compact.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
@@ -86,6 +91,34 @@ theorem hasSum_X_pow_mk_range (hd : Function.Injective d) :
 end TauCeti
 
 namespace PowerSeries.WithPiTopology
+
+/-- Coefficientwise change of base ring `PowerSeries.map φ` is continuous in the product topology
+whenever `φ` is continuous. -/
+theorem continuous_map {R S : Type*} [Semiring R] [Semiring S]
+    [TopologicalSpace R] [TopologicalSpace S] {φ : R →+* S} (hφ : Continuous φ) :
+    Continuous (PowerSeries.map φ) := by
+  rw [continuous_iff_continuousAt]
+  intro f
+  rw [ContinuousAt, tendsto_iff_coeff_tendsto]
+  intro d
+  simpa only [coeff_map, Function.comp_def] using
+    (hφ.continuousAt.comp (continuous_coeff R d).continuousAt).tendsto
+
+/-- Constructing a power series from its coefficient sequence is continuous in the coefficientwise
+topology. -/
+theorem continuous_mk {R : Type*} [Semiring R] [TopologicalSpace R] :
+    Continuous (PowerSeries.mk : (ℕ → R) → R⟦X⟧) := by
+  rw [continuous_iff_continuousAt]
+  intro f
+  rw [ContinuousAt, tendsto_iff_coeff_tendsto]
+  intro d
+  simpa only [coeff_mk, Function.comp_def] using (continuous_apply d).continuousAt.tendsto
+
+/-- Power series over a compact space form a compact space in the coefficientwise topology. -/
+@[scoped instance]
+theorem instCompactSpace {R : Type*} [TopologicalSpace R] [CompactSpace R] :
+    CompactSpace R⟦X⟧ :=
+  inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
 
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 

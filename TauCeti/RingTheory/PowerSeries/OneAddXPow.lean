@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.Distinguished
@@ -36,6 +35,8 @@ containing `p`, are in `TauCeti.RingTheory.Polynomial.Distinguished`.
 
 ## Main results
 
+* `PowerSeries.C_dvd_one_add_X_pow_sub_one_sub_X_pow`: for a prime `p`, `C (p : O)` divides
+  `(1 + X) ^ p - 1 - X ^ p` in `O⟦X⟧`.
 * `PowerSeries.one_add_X_pow_sub_one_eq_X_pow`: in characteristic `p`, `ω_n = X ^ pⁿ`.
 * `PowerSeries.one_add_X_pow_sub_one_ne_zero`: `(1 + X) ^ N - 1 ≠ 0` for `N ≠ 0`.
 * `PowerSeries.torsionBy_quotient_span_C_pow_one_add_X_pow_sub_one_eq_bot`: for a prime `ϖ` of a
@@ -57,12 +58,18 @@ namespace PowerSeries
 
 variable {p : ℕ} {O : Type*} [CommRing O]
 
+/-- For a prime `p`, the constant series `C (p : O)` divides `(1 + X) ^ p - 1 - X ^ p` in
+`O⟦X⟧`. -/
+theorem C_dvd_one_add_X_pow_sub_one_sub_X_pow (hp : p.Prime) :
+    C (p : O) ∣ (1 + X : O⟦X⟧) ^ p - 1 - X ^ p := by
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (1 : O⟦X⟧) X
+  exact ⟨X * r, by rw [hr, one_pow, map_natCast]; ring⟩
+
 variable (p O) in
 /-- **`ω_n = X ^ pⁿ` in characteristic `p`.** Over a ring of characteristic `p` the series
 `(1 + X) ^ pⁿ - 1` is the monomial `X ^ pⁿ`, by the Frobenius identity. -/
 theorem one_add_X_pow_sub_one_eq_X_pow [Fact p.Prime] [CharP O p] (n : ℕ) :
     (1 + X : O⟦X⟧) ^ p ^ n - 1 = X ^ p ^ n := by
-  have : CharP O⟦X⟧ p := charP_of_injective_ringHom C_injective p
   rw [add_pow_char_pow, one_pow, add_sub_cancel_left]
 
 /-- The series `(1 + X) ^ N - 1` is nonzero for `N ≠ 0`: it is the image of a monic polynomial of

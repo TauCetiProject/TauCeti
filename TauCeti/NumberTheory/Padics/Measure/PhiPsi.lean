@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.Division
 public import TauCeti.NumberTheory.Padics.Measure.Moments
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
 public import TauCeti.NumberTheory.Padics.Measure.Pushforward
+public import TauCeti.RingTheory.PowerSeries.FrobeniusBasis
 import TauCeti.NumberTheory.Padics.MahlerBasis.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.PowerSeries.Order
@@ -53,10 +54,10 @@ norm.
 
 * `AbstractMeasure.amiceTransform_map_mulLeft_natCast`: pushforward along `x ↦ m x` is the
   substitution `T ↦ (1 + T) ^ m - 1` on Amice transforms.
-* `AbstractMeasure.amiceTransform_phiMeasure`: `A_(φ μ) (T) = A_μ ((1 + T) ^ p - 1)`.
-* `TauCeti.psiSeries_phi`: series psi is a left inverse of Frobenius substitution.
+* `AbstractMeasure.amiceTransform_phiMeasure`: `A_(φ μ) = PowerSeries.frobeniusSubst R p A_μ`.
+* `TauCeti.psiSeries_frobeniusSubst`: series psi is a left inverse of Frobenius substitution.
 * `AbstractMeasure.amiceTransform_unitRestriction`: the ambient unit-support projector is the series
-  projector `F ↦ F - (psiSeries p F).subst ((1 + X) ^ p - 1)`.
+  projector `F ↦ F - PowerSeries.frobeniusSubst ℤ_[p] p (psiSeries p F)`.
 * `AbstractMeasure.psiMeasure_phiMeasure`: `ψ (φ μ) = μ`.
 * `AbstractMeasure.phiMeasure_psiMeasure`: `φ (ψ μ)` is the restriction of `μ` to `pℤ_p`.
 * `AbstractMeasure.unitRestriction_eq_id_sub_phiMeasure_comp_psiMeasure`: `1 - φ ψ` is the ambient
@@ -145,11 +146,11 @@ theorem amiceTransform_map_mulLeft_natCast (m : ℕ) (μ : D(ℤ_[p], R)) :
     refine hk ?_
     rw [coeff_pow_eq_zero_of_lt hG (by lia : n < k), smul_zero]
 
-/-- **The Amice transform of `φ μ`** is the Amice transform of `μ` composed with
-`T ↦ (1 + T) ^ p - 1`: `A_(φ μ) (T) = A_μ ((1 + T) ^ p - 1)`. -/
+/-- **The Amice transform of `φ μ`** is the Frobenius substitution applied to the Amice
+transform of `μ`: `A_(φ μ) (T) = A_μ ((1 + T) ^ p - 1)`. -/
 theorem amiceTransform_phiMeasure (μ : D(ℤ_[p], R)) :
-    amiceTransform (phiMeasure μ) = (amiceTransform μ).subst ((1 + X : R⟦X⟧) ^ p - 1) := by
-  rw [phiMeasure_eq_map, amiceTransform_map_mulLeft_natCast]
+    amiceTransform (phiMeasure μ) = frobeniusSubst R p (amiceTransform μ) := by
+  rw [phiMeasure_eq_map, amiceTransform_map_mulLeft_natCast, frobeniusSubst_apply]
 
 end Phi
 
@@ -359,15 +360,15 @@ theorem psiSeries_amiceTransform (μ : D(ℤ_[p], ℤ_[p])) :
 
 /-- Series psi is a left inverse of Frobenius substitution. -/
 @[simp]
-theorem psiSeries_phi (F : ℤ_[p]⟦X⟧) :
-    psiSeries p (F.subst ((1 + X) ^ p - 1)) = F := by
+theorem psiSeries_frobeniusSubst (F : ℤ_[p]⟦X⟧) :
+    psiSeries p (frobeniusSubst ℤ_[p] p F) = F := by
   obtain ⟨μ, rfl⟩ := amiceTransformEquiv.surjective F
   rw [amiceTransformEquiv_apply, ← amiceTransform_phiMeasure,
     psiSeries_amiceTransform, psiMeasure_phiMeasure]
 
 /-- Frobenius after psi is the Amice transform of restriction to `pℤ_p`. -/
-theorem subst_psiSeries_amiceTransform (μ : D(ℤ_[p], ℤ_[p])) :
-    (psiSeries p μ.amiceTransform).subst ((1 + X) ^ p - 1) =
+theorem frobeniusSubst_psiSeries_amiceTransform (μ : D(ℤ_[p], ℤ_[p])) :
+    frobeniusSubst ℤ_[p] p (psiSeries p μ.amiceTransform) =
       (restrictMultiples μ).amiceTransform := by
   rw [psiSeries_amiceTransform, ← amiceTransform_phiMeasure, phiMeasure_psiMeasure]
 
@@ -435,8 +436,9 @@ on integral Amice transforms. The intrinsic restriction `restrictUnits` takes va
 on the unit group. -/
 theorem amiceTransform_unitRestriction (μ : D(ℤ_[p], ℤ_[p])) :
     (unitRestriction μ).amiceTransform =
-      μ.amiceTransform - (TauCeti.psiSeries p μ.amiceTransform).subst ((1 + X) ^ p - 1) := by
-  rw [TauCeti.subst_psiSeries_amiceTransform, unitRestriction_eq_sub, LinearMap.sub_apply,
+      μ.amiceTransform -
+        frobeniusSubst ℤ_[p] p (TauCeti.psiSeries p μ.amiceTransform) := by
+  rw [TauCeti.frobeniusSubst_psiSeries_amiceTransform, unitRestriction_eq_sub, LinearMap.sub_apply,
     LinearMap.id_apply, map_sub]
 
 end AbstractMeasure
