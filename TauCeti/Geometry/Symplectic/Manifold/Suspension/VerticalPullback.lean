@@ -219,44 +219,6 @@ variable [FiniteDimensional ℝ E]
 variable {EΛ HΛ Λ : Type*} [NormedAddCommGroup EΛ] [NormedSpace ℝ EΛ] [TopologicalSpace HΛ]
   {IΛ : ModelWithCorners ℝ EΛ HΛ} [TopologicalSpace Λ] [ChartedSpace HΛ Λ]
 
-variable (φ) in
-/-- The differentials `dι_t v` of the fibre inclusions `ι_t : x ↦ [t, x]` depend smoothly on `t`
-and on the tangent vector `v` of `M`, as points of the total space of the vertical bundle. -/
-theorem contMDiff_totalSpace_mfderivMkEquiv :
-    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
-    ContMDiff (𝓘(ℝ).prod I.tangent) ((𝓘(ℝ).prod I).prod 𝓘(ℝ, Fin (Module.finrank ℝ E) → ℝ)) ∞
-      (fun r : ℝ × TangentBundle I M ↦
-        (⟨mk φ r.1 r.2.proj, mfderivMkEquiv φ r.1 r.2.proj r.2.snd⟩ :
-          TotalSpace (Fin (Module.finrank ℝ E) → ℝ)
-            fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)) := by
-  have hD := isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)
-  let := hD.fiberBundle
-  -- In `T Y_φ`, `dι_t v` is the image of `(0, v)` at `(t, x)` under the differential of
-  -- `(t, x) ↦ [t, x]`.
-  have hA : ContMDiff (𝓘(ℝ).prod I.tangent) (𝓘(ℝ).prod I).tangent ∞
-      (fun r : ℝ × TangentBundle I M ↦
-        (equivTangentBundleProd 𝓘(ℝ) ℝ I M).symm (zeroSection ℝ (TangentSpace 𝓘(ℝ)) r.1, r.2)) :=
-    contMDiff_equivTangentBundleProd_symm.comp
-      (((contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ))).comp contMDiff_fst).prodMk contMDiff_snd)
-  have hT : ContMDiff (𝓘(ℝ).prod I).tangent (𝓘(ℝ).prod I).tangent ∞
-      (tangentMap (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ))) :=
-    (contMDiff_uncurry_mk φ).contMDiff_tangentMap (by simp)
-  have hw : ContMDiff (𝓘(ℝ).prod I.tangent) (𝓘(ℝ).prod I).tangent ∞
-      (fun r : ℝ × TangentBundle I M ↦
-        (⟨mk φ r.1 r.2.proj, mfderivMkEquiv φ r.1 r.2.proj r.2.snd⟩ :
-          TangentBundle (𝓘(ℝ).prod I) (SmoothMappingTorus φ))) := by
-    refine (hT.comp hA).congr ?_
-    rintro ⟨t, x, v⟩
-    simp only [Function.comp_apply, tangentMap, equivTangentBundleProd_symm_apply_snd,
-      zeroSection_snd, coe_mfderivMkEquiv_apply]
-    rw [mfderiv_mk_apply φ (by simp), Manifold.tangentSpaceProdEquiv_symm_apply]
-    -- Both sides are `⟨[t, x], d(t, x)[·] (0, v)⟩` by unfolding: the base point of
-    -- `(equivTangentBundleProd …).symm (zeroSection t, ⟨x, v⟩)` is `(t, x)`, and
-    -- `uncurry (mk φ) (t, x)` is `mk φ t x`.
-    rfl
-  exact fun r ↦ hD.contMDiffAt_totalSpace_mk (hw r)
-    fun r ↦ (mfderivMkEquiv φ r.1 r.2.proj r.2.snd).property
-
 /-- The pullback of a smooth family, as a family over `M` with parameters `(λ, t)`: near
 `(t, x)`, it is read through the differential of a local inverse of `(t, x) ↦ [t, x]`. -/
 private theorem contMDiffAt_verticalPullback_prod
