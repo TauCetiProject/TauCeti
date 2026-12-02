@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TotalExternalProduct
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.ExternalProduct
 
 /-!
 # Comparison maps on total Ext groups of functors
@@ -76,8 +76,8 @@ lemma mk₀_comp_totalExtComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' :
       totalExtComparison φ β b (TotalExt.comp (TotalExt.mk₀ γ) x) := by
   rw [totalExtComparison_apply, totalExtComparison_apply, ← TotalExt.comp_assoc,
     TotalExt.mk₀_comp_mk₀, h, ← TotalExt.mk₀_comp_mk₀, TotalExt.map_comp, TotalExt.map_mk₀,
-    TotalExt.comp_assoc, TotalExt.comp_assoc, whiskeringLeft_obj_map]
-  rfl
+    TotalExt.comp_assoc, TotalExt.comp_assoc]
+  simp only [whiskeringLeft_obj_obj, whiskeringLeft_obj_map]
 
 /-- Total comparison maps are natural in the coefficients. -/
 lemma totalExtComparison_comp_mk₀ (φ : C' ⥤ C) {β : φ ⋙ F ⟶ F'} {β' : φ ⋙ G ⟶ G'} {γ : F ⟶ G}
@@ -95,13 +95,11 @@ lemma totalExtComparison_totalExtComparison {C'' : Type u''} [Category.{v''} C''
     (α : N' ⟶ φ ⋙ N) (α' : N'' ⟶ ψ ⋙ N') (x : TotalExt.{t} N F) :
     totalExtComparison ψ β' α' (totalExtComparison φ β α x) =
       totalExtComparison (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β') (α' ≫ ψ.whiskerLeft α) x := by
-  have h : TotalExt.map ((whiskeringLeft C'' C AddCommGrpCat.{w}).obj (ψ ⋙ φ)) x =
-      TotalExt.map ((whiskeringLeft C'' C' AddCommGrpCat.{w}).obj ψ)
-        (TotalExt.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) x) :=
-    (TotalExt.map_map ((whiskeringLeft C' C _).obj φ) ((whiskeringLeft C'' C' _).obj ψ) x).symm
-  simp only [totalExtComparison_apply, h, TotalExt.map_comp, TotalExt.map_mk₀,
-    ← TotalExt.mk₀_comp_mk₀, TotalExt.comp_assoc, whiskeringLeft_obj_map]
-  rfl
+  rw [totalExtComparison_apply, totalExtComparison_apply, totalExtComparison_apply,
+    TotalExt.map_comp, TotalExt.map_comp, TotalExt.map_mk₀, TotalExt.map_mk₀,
+    TotalExt.map_map ((whiskeringLeft C' C _).obj φ) ((whiskeringLeft C'' C' _).obj ψ) x]
+  simp only [← whiskeringLeft_obj_comp, ← TotalExt.mk₀_comp_mk₀, TotalExt.comp_assoc,
+    whiskeringLeft_obj_obj, whiskeringLeft_obj_map, Functor.assoc]
 
 /-- Moving a natural transformation `η : φ ⟶ ψ` from the coefficients to the source. -/
 lemma totalExtComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : ψ ⋙ F ⟶ F')
@@ -115,7 +113,7 @@ lemma totalExtComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (
   rw [totalExtComparison_apply, totalExtComparison_apply, ← TotalExt.mk₀_comp_mk₀,
     ← TotalExt.comp_assoc (TotalExt.map _ x), h, TotalExt.comp_assoc,
     ← TotalExt.comp_assoc (TotalExt.mk₀ α), TotalExt.mk₀_comp_mk₀]
-  rfl
+  simp only [whiskeringLeft_obj_obj]
 
 /-- Compatibility of a comparison image with an endofunctor twist `ψ : C' ⥤ C'` intertwined
 via `σ : φ ⟶ ψ ⋙ φ`. -/
@@ -149,12 +147,9 @@ theorem comp_totalExtComparison_whiskerRight {A : Type u₃} [Category.{v₃} A]
       (TotalExt.mk₀ (whiskerRight η N₁)) = TotalExt.comp (TotalExt.mk₀ (whiskerRight η N₂))
       (TotalExt.map ((whiskeringLeft C' A AddCommGrpCat.{w}).obj (φ ⋙ Θ)) ξ) :=
     TotalExt.comp_map_mk₀ ((whiskeringLeft C' A _).obj Θ') ((whiskeringLeft C' A _).map η) ξ
-  have hcomp := TotalExt.map_map ((whiskeringLeft C A AddCommGrpCat.{w}).obj Θ)
-    ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) ξ
-  rw [totalExtComparison_apply, totalExtComparison_apply, TotalExt.map_comp, hcomp,
-    ← TotalExt.comp_assoc, ← TotalExt.comp_assoc]
-  exact (congrArg (fun z ↦ TotalExt.comp (TotalExt.comp z _) (TotalExt.mk₀ β)) hnat).trans
-    (by simp only [TotalExt.comp_assoc]; rfl)
+  rw [totalExtComparison_apply, totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_map]
+  simp only [← whiskeringLeft_obj_comp, ← TotalExt.comp_assoc, whiskeringLeft_obj_obj]
+  exact congrArg (fun z ↦ TotalExt.comp (TotalExt.comp z _) (TotalExt.mk₀ β)) hnat
 
 /-- **Total comparison maps respect total external products.** -/
 theorem totalExtComparison_externalProduct {M' : C ⥤ AddCommGrpCat.{w}}
