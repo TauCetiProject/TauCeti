@@ -242,8 +242,8 @@ theorem sum_primesLE_one_div_le_log_log_add_log_two {x : ℝ} (hx : Real.exp 50 
   have hx0 : 0 < x := (Real.exp_pos 50).trans_le hx
   have hlog : 50 ≤ Real.log x := (Real.le_log_iff_exp_le hx0).2 hx
   have htwo : 2 ≤ x := by
-    have h50 : (2 : ℝ) ≤ Real.exp 50 := by
-      linarith [Real.add_one_le_exp (50 : ℝ)]
+    have h50 : (2 : ℝ) ≤ Real.exp 50 :=
+      Real.exp_one_gt_two.le.trans (Real.exp_le_exp.mpr (by norm_num))
     exact h50.trans hx
   -- Mertens's second theorem with its explicit error, and `B ≤ γ + 1 / 2 - log 2`.
   have hM := LFunctions.abs_sum_primesLE_one_div_sub_log_log_sub_mertensConstant_le htwo

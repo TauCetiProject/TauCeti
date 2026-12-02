@@ -24,9 +24,10 @@ second theorem. So the proof uses the hypothesis only on `10 ^ 8 ≤ x < exp 50`
 proposition covers the range up to `exp 10000`.
 
 `PrimeProductFiniteInput` is a weaker, range-restricted consequence of a published theorem, the
-upper bound `∑_{p ≤ x} 1 / p < log log x + B + 1 / (2 log² x)` of Rosser and Schoenfeld
-(Theorem 5, (3.17)), where `B = 0.2614…` is the Meissel–Mertens constant. It is assumed here, not
-proved.
+upper bound `∑_{p ≤ x} 1 / p < log log x + B + 1 / (2 log² x)` for `x ≥ 286` of Rosser and
+Schoenfeld (Theorem 5, (3.18)), where `B = 0.2614…` is the Meissel–Mertens constant. That bound
+implies the input on `10 ^ 8 ≤ x < exp 10000`, since `B < 0.27` and `1 / (2 log² x) ≤ 5 / log x`
+there. The input is assumed here, not proved.
 
 ## Main definitions
 
@@ -40,8 +41,11 @@ proved.
   `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x` whenever `x > 1` and `∑_{p ≤ x} 1 / p ≤ log log x + log 2`.
 * `TauCeti.prod_primesLE_one_add_one_div_le_two_mul_log_of_exp_le`: for `x ≥ exp 50`,
   `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`, with no hypothesis.
-* `TauCeti.prod_one_add_inv_prime_le`: under `PrimeProductFiniteInput`, for real `x ≥ 10 ^ 8`,
-  `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`.
+* `TauCeti.prod_primesLE_one_add_one_div_le_two_mul_log_of_sum_le_add_div_log`:
+  `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x` whenever `x ≥ 10 ^ 8` and
+  `∑_{p ≤ x} 1 / p ≤ log log x + 0.27 + 5 / log x`.
+* `TauCeti.prod_primesLE_one_add_one_div_le_two_mul_log_of_primeProductFiniteInput`: under
+  `PrimeProductFiniteInput`, for real `x ≥ 10 ^ 8`, `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`.
 
 ## Proof route
 
@@ -57,7 +61,7 @@ from Rosser and Schoenfeld's Theorem 5 and their zero-free-region estimates.
 * M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
   sums*, Ann. of Math. 191 (2020), §5, proof of Lemma 5.1, p. 365.
 * J. B. Rosser and L. Schoenfeld, *Approximate formulas for some functions of prime numbers*,
-  Illinois J. Math. 6 (1962), 64–94, Theorem 5, (3.17), and Theorem 8, (3.29).
+  Illinois J. Math. 6 (1962), 64–94, Theorem 5, (3.18), and Theorem 8, (3.29).
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, Chapter I.1,
   Theorem 9.
 -/
@@ -73,8 +77,9 @@ namespace TauCeti
 `Nat.primesLE ⌊x⌋₊`.
 
 This proposition is a weaker, range-restricted consequence of Rosser and Schoenfeld's published
-upper bound `∑_{p ≤ x} 1 / p < log log x + B + 1 / (2 log² x)` (1962, Theorem 5, (3.17)), with
-`B = 0.2614…`. It is assumed by the theorems that use it, and is not proved here. -/
+upper bound `∑_{p ≤ x} 1 / p < log log x + B + 1 / (2 log² x)` for `x ≥ 286` (1962, Theorem 5,
+(3.18)), with `B = 0.2614…`: on `10 ^ 8 ≤ x < exp 10000`, `B < 0.27` and
+`1 / (2 log² x) ≤ 5 / log x`. It is assumed by the theorems that use it, and is not proved here. -/
 def PrimeProductFiniteInput : Prop :=
   ∀ x : ℝ, (10 : ℝ) ^ 8 ≤ x → x < Real.exp 10000 →
     ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p ≤ Real.log (Real.log x) + 0.27 + 5 / Real.log x
@@ -104,23 +109,21 @@ theorem prod_primesLE_one_add_one_div_le_two_mul_log_of_sum_le {x : ℝ} (hx : 1
 in `Nat.primesLE ⌊x⌋₊`. -/
 theorem prod_primesLE_one_add_one_div_le_two_mul_log_of_exp_le {x : ℝ} (hx : Real.exp 50 ≤ x) :
     ∏ p ∈ Nat.primesLE ⌊x⌋₊, (1 + (1 : ℝ) / p) ≤ 2 * Real.log x := by
-  have h50 : (1 : ℝ) < Real.exp 50 := by linarith [Real.add_one_le_exp (50 : ℝ)]
+  have h50 : (1 : ℝ) < Real.exp 50 := Real.one_lt_exp_iff.2 (by norm_num)
   have hx1 : 1 < x := h50.trans_le hx
   exact prod_primesLE_one_add_one_div_le_two_mul_log_of_sum_le hx1
     (sum_primesLE_one_div_le_log_log_add_log_two hx)
 
-/-- **The explicit prime Euler-product bound** (`prod_one_add_inv_prime_le` of the roadmap).
-Assume `PrimeProductFiniteInput`. For real `x ≥ 10 ^ 8`, `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`, the
-product running over the primes in `Nat.primesLE ⌊x⌋₊`. -/
-theorem prod_one_add_inv_prime_le (h : PrimeProductFiniteInput) {x : ℝ} (hx : (10 : ℝ) ^ 8 ≤ x) :
+/-- If `x ≥ 10 ^ 8` and `∑_{p ≤ x} 1 / p ≤ log log x + 0.27 + 5 / log x`, then
+`∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`, the sum and product running over the primes in
+`Nat.primesLE ⌊x⌋₊`. -/
+theorem prod_primesLE_one_add_one_div_le_two_mul_log_of_sum_le_add_div_log {x : ℝ}
+    (hx : (10 : ℝ) ^ 8 ≤ x)
+    (h : ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p ≤ Real.log (Real.log x) + 0.27 + 5 / Real.log x) :
     ∏ p ∈ Nat.primesLE ⌊x⌋₊, (1 + (1 : ℝ) / p) ≤ 2 * Real.log x := by
-  rcases le_or_gt (Real.exp 50) x with hbig | hsmall
-  · exact prod_primesLE_one_add_one_div_le_two_mul_log_of_exp_le hbig
   have hx1 : 1 < x := lt_of_lt_of_le (by norm_num) hx
   refine prod_primesLE_one_add_one_div_le_two_mul_log_of_sum_le hx1 ?_
-  -- Below `exp 50`, use the input, with `log x > 18` because `exp 18 < 10 ^ 8`.
-  have hinput := primeProductFiniteInput_iff.1 h x hx
-    (hsmall.trans (Real.exp_lt_exp.2 (by norm_num)))
+  -- `log x > 18` because `exp 18 < 10 ^ 8`, so `0.27 + 5 / log x < log 2`.
   have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
   have hexp18 : Real.exp 18 < 10 ^ 8 :=
     calc Real.exp 18 = Real.exp 1 ^ 18 := by rw [← Real.exp_natCast_mul]; norm_num
@@ -131,5 +134,16 @@ theorem prod_one_add_inv_prime_le (h : PrimeProductFiniteInput) {x : ℝ} (hx : 
   have hfive : 5 / Real.log x ≤ 5 / 18 := by gcongr
   have hl2 := Real.log_two_gt_d9
   linarith
+
+/-- **The explicit prime Euler-product bound.** Assume `PrimeProductFiniteInput`. For real
+`x ≥ 10 ^ 8`, `∏_{p ≤ x} (1 + 1 / p) ≤ 2 log x`, the product running over the primes in
+`Nat.primesLE ⌊x⌋₊`. -/
+theorem prod_primesLE_one_add_one_div_le_two_mul_log_of_primeProductFiniteInput
+    (h : PrimeProductFiniteInput) {x : ℝ} (hx : (10 : ℝ) ^ 8 ≤ x) :
+    ∏ p ∈ Nat.primesLE ⌊x⌋₊, (1 + (1 : ℝ) / p) ≤ 2 * Real.log x := by
+  rcases le_or_gt (Real.exp 50) x with hbig | hsmall
+  · exact prod_primesLE_one_add_one_div_le_two_mul_log_of_exp_le hbig
+  · exact prod_primesLE_one_add_one_div_le_two_mul_log_of_sum_le_add_div_log hx
+      (primeProductFiniteInput_iff.1 h x hx (hsmall.trans (Real.exp_lt_exp.2 (by norm_num))))
 
 end TauCeti
