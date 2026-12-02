@@ -214,6 +214,11 @@ theorem MulAut.ofHomFamily_inv (k : ℤ) :
   inv_eq_of_mul_eq_one_right (by rw [ofHomFamily_mul, add_neg_cancel, ofHomFamily_zero])
 
 @[simp]
+theorem MulAut.ofHomFamily_symm (k : ℤ) :
+    (MulAut.ofHomFamily f hf h0 k).symm = MulAut.ofHomFamily f hf h0 (-k) := by
+  rw [← MulAut.inv_def, ofHomFamily_inv]
+
+@[simp]
 theorem MulAut.ofHomFamily_pow (k : ℤ) (n : ℕ) :
     MulAut.ofHomFamily f hf h0 k ^ n = MulAut.ofHomFamily f hf h0 (n * k) := by
   induction n with

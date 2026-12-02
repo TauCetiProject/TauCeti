@@ -125,6 +125,10 @@ theorem twistA_inv (i : Fin g) (k : ℤ) : (twistA (m := m) i k)⁻¹ = twistA i
   MulAut.ofHomFamily_inv _ _ _ k
 
 @[simp]
+theorem twistA_symm (i : Fin g) (k : ℤ) : (twistA (m := m) i k).symm = twistA i (-k) :=
+  MulAut.ofHomFamily_symm _ _ _ k
+
+@[simp]
 theorem twistA_pow (i : Fin g) (k : ℤ) (n : ℕ) : twistA (m := m) i k ^ n = twistA i (n * k) :=
   MulAut.ofHomFamily_pow _ _ _ k n
 
@@ -186,6 +190,10 @@ theorem twistB_zero (i : Fin g) : twistB (m := m) i 0 = 1 :=
 @[simp]
 theorem twistB_inv (i : Fin g) (k : ℤ) : (twistB (m := m) i k)⁻¹ = twistB i (-k) :=
   MulAut.ofHomFamily_inv _ _ _ k
+
+@[simp]
+theorem twistB_symm (i : Fin g) (k : ℤ) : (twistB (m := m) i k).symm = twistB i (-k) :=
+  MulAut.ofHomFamily_symm _ _ _ k
 
 @[simp]
 theorem twistB_pow (i : Fin g) (k : ℤ) (n : ℕ) : twistB (m := m) i k ^ n = twistB i (n * k) :=
@@ -279,15 +287,13 @@ private theorem handlePeripheralTwistHom_comp (j : ℕ) (k l : ℤ) :
   ext i
   · simp [handlePeripheralTwistHom]
   · rcases eq_or_ne i (Fin.last g) with rfl | hi
-    · rw [MonoidHom.comp_apply, handlePeripheralTwistHom_b_last, map_mul, map_zpow,
-        handlePeripheralTwistHom_b_last, handlePeripheralTwistHom_loop, mul_assoc, ← zpow_add,
-        handlePeripheralTwistHom_b_last]
+    · simp only [MonoidHom.comp_apply, map_mul, map_zpow, handlePeripheralTwistHom_b_last,
+        handlePeripheralTwistHom_loop]
+      group
     · simp [handlePeripheralTwistHom, Function.update_of_ne hi]
   · by_cases hi : (i : ℕ) < j
-    · rw [MonoidHom.comp_apply, handlePeripheralTwistHom_peripheral_of_lt _ hi, map_mul, map_mul,
-        map_inv, map_zpow, handlePeripheralTwistHom_loop,
-        handlePeripheralTwistHom_peripheral_of_lt _ hi,
-        handlePeripheralTwistHom_peripheral_of_lt _ hi]
+    · simp only [MonoidHom.comp_apply, map_mul, map_inv, map_zpow,
+        handlePeripheralTwistHom_peripheral_of_lt _ hi, handlePeripheralTwistHom_loop]
       group
     · simp [handlePeripheralTwistHom, hi]
 
@@ -352,6 +358,11 @@ theorem handlePeripheralTwist_zero (j : ℕ) : handlePeripheralTwist (g := g) (m
 theorem handlePeripheralTwist_inv (j : ℕ) (k : ℤ) :
     (handlePeripheralTwist (g := g) (m := m) j k)⁻¹ = handlePeripheralTwist j (-k) :=
   MulAut.ofHomFamily_inv _ _ _ k
+
+@[simp]
+theorem handlePeripheralTwist_symm (j : ℕ) (k : ℤ) :
+    (handlePeripheralTwist (g := g) (m := m) j k).symm = handlePeripheralTwist j (-k) :=
+  MulAut.ofHomFamily_symm _ _ _ k
 
 @[simp]
 theorem handlePeripheralTwist_pow (j : ℕ) (k : ℤ) (n : ℕ) :
