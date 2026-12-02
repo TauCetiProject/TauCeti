@@ -80,14 +80,12 @@ theorem toTopMoveToLast_map {m n : SimplexCategory} (f : m ⟶ n) (s : unitInter
 
 /-- At time zero the motion is the inclusion of the face opposite the final vertex. -/
 theorem toTopMoveToLast_zero {n : SimplexCategory} (t : toTop.{u}.obj n) :
-    toTopMoveToLast 0 t = toTop.map (δ (Fin.last (n.len + 1))) t := by
+    toTopMoveToLast 0 t = toTop.map (joinVertexInl n) t := by
   apply ULift.down_injective
   rw [toTopMoveToLast_down, toTop_map_down]
-  have h (i : Fin (n.len + 1)) :
-      (δ (Fin.last (n.len + 1))).toOrderHom i = i.castSucc :=
-    (δ_apply (Fin.last (n.len + 1)) i).trans (Fin.succAbove_last_apply i)
   simp only [unitInterval.symm_zero, Set.Icc.coe_one, Set.Icc.coe_zero, convexCombPair_one]
-  exact congrArg (fun g : Fin (n.len + 1) → Fin (n.len + 2) ↦ t.down.map g) (funext h).symm
+  exact congrArg (fun g : Fin (n.len + 1) → Fin (n.len + 2) ↦ t.down.map g)
+    (funext (joinVertexInl_apply n)).symm
 
 /-- At time one the motion is at the final vertex. -/
 theorem toTopMoveToLast_one {n : SimplexCategory} (t : toTop.{u}.obj n) :

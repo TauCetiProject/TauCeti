@@ -26,7 +26,7 @@ In particular, the homogeneous bar space of a topological group is contractible.
 public noncomputable section
 
 open CategoryTheory Opposite Simplicial Topology
-open SimplexCategory (joinVertex toTop toTopMoveToLast
+open SimplexCategory (joinVertex joinVertexInl joinVertexInl_apply toTop toTopMoveToLast
   continuous_toTopMoveToLast toTopMoveToLast_map toTopMoveToLast_zero toTopMoveToLast_one)
 open CategoryTheory.SimplicialObject.geometricRealization (ι ι_map)
 
@@ -136,9 +136,8 @@ private theorem contractionAt_apply (a : X) (s : unitInterval) (n : ℕ)
 private theorem contractionAt_zero (a : X) (p : thinClassifyingSpace (Codiscrete X)) :
     contractionAt a 0 p = p := by
   obtain ⟨n, F, t, rfl⟩ := SimplicialObject.geometricRealization.ι_jointly_surjective _ p
-  let f : ⦋n⦌ ⟶ ⦋n + 1⦌ := SimplexCategory.δ (Fin.last (n + 1))
-  have hcast (i : Fin (n + 1)) : f.toOrderHom i = i.castSucc :=
-    (SimplexCategory.δ_apply (Fin.last (n + 1)) i).trans (Fin.succAbove_last_apply i)
+  let f : ⦋n⦌ ⟶ ⦋n + 1⦌ := joinVertexInl ⦋n⦌
+  have hcast (i : Fin (n + 1)) : f.toOrderHom i = i.castSucc := joinVertexInl_apply ⦋n⦌ i
   have hF : (topologicalNerve (Codiscrete X)).map f.op (appendVertex a F) = F := by
     apply (nerveHomeomorph X n).injective
     funext i
