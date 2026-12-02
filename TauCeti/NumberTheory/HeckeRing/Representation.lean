@@ -48,9 +48,16 @@ The slash sums of `TauCeti.NumberTheory.ModularForms.HeckeSlash.Basic` are the s
 the right action of `GL(2, ℚ)` on functions `ℍ → ℂ`, where invariance under `Γ₁` is invariance of
 the function itself and the sum acts on invariants rather than descending to coinvariants.
 
+In contrast to the right-coset sum above, let `ρ` be a representation of `G` and suppose
+`D = Γ₁ δ Γ₂` has a finite decomposition `D = ⊔ᵢ bᵢΓ₂` into left cosets of `Γ₂`.
+Applying `Representation.heckeOperator` to the indicator of `D` gives an operator that
+restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to `∑ᵢ ρ(bᵢ)v`.
+
 ## Main definitions
 
 * `HeckeCoset.heckeSum`: the sum `∑ᵥ q ∘ ρ(aᵥ)` over the chosen right-coset representatives.
+* `HeckeCoset.invariantsHecke`: the restriction of `Representation.heckeOperator` for the
+  double coset indicator to a map from `Γ₂`-invariants to `Γ₁`-invariants.
 
 ## Main results
 
@@ -65,9 +72,6 @@ the function itself and the sum acts on invariants rather than descending to coi
   `HeckeCoset.heckeSum_mk_eq_comp_of_mem_normalizer`: when the double coset `Γ g Γ` is the single
   right coset `Γ g` (for `g` normalizing `Γ`, for instance `Γ` normal), the Hecke sum of a
   `Γ`-invariant map is `q ∘ ρ(g)`.
-
-* `HeckeCoset.invariantsHecke`: the restriction of `Representation.heckeOperator` for the
-  double coset indicator to a map from `Γ₂`-invariants to `Γ₁`-invariants.
 * `HeckeCoset.invariantsHecke_apply` and `HeckeCoset.invariantsHecke_eq_sum_of_isCosetSystem`:
   the sum formulas on invariants using canonical or arbitrary left coset representatives.
 
