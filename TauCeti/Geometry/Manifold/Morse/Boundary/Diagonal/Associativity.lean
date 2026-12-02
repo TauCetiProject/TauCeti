@@ -219,6 +219,7 @@ theorem morseTreeCoeff_eq_ncard {p : criticalPoints 𝓘(ℝ, E) f₀}
 
 /-- When `ind p + 1 ≠ ind q + ind r + ind s`, the coefficient of the associativity homotopy
 vanishes. -/
+@[simp]
 theorem morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne {p : criticalPoints 𝓘(ℝ, E) f₀}
     {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
     {s : criticalPoints 𝓘(ℝ, E) f₃}
@@ -647,10 +648,7 @@ theorem morseTreeHomotopy_apply_morseBoundary_single (p : criticalPoints 𝓘(�
   have := hf₀.finite_criticalPoints.to_subtype
   let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₀)
   -- Expand the boundary of `p` in the critical points `p'` of `f₀`.
-  conv_lhs => rw [← Finsupp.univ_sum_single (h₀.morseBoundary hf₀ (Finsupp.single p 1))]
-  simp_rw [map_sum, IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_single_apply, one_mul,
-    ← Finsupp.smul_single_one _ (h₀.morseBoundaryCoeff hf₀ p _), map_smul, smul_eq_mul,
-    morseTreeHomotopy_apply_single]
+  simp_rw [h₀.apply_morseBoundary_single, smul_eq_mul, morseTreeHomotopy_apply_single]
   -- Sort the broken trees by the critical point `p'` of `f₀` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -693,13 +691,7 @@ theorem morseTreeHomotopy_comp_morseBoundary_left_apply_single (p : criticalPoin
   classical
   rw [morseTreeHomotopy_apply_single]
   -- Expand the boundary of each critical point `q'` of `f₁` in the critical points `q`.
-  have hd (q' : criticalPoints 𝓘(ℝ, E) f₁) : (a ∘ₗ h₁.morseBoundary hf₁) (Finsupp.single q' 1) =
-      ∑ q, h₁.morseBoundaryCoeff hf₁ q' q * a (Finsupp.single q 1) := by
-    rw [LinearMap.comp_apply]
-    conv_lhs => rw [← Finsupp.univ_sum_single (h₁.morseBoundary hf₁ (Finsupp.single q' 1))]
-    simp_rw [map_sum, IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_single_apply, one_mul,
-      ← Finsupp.smul_single_one _ (h₁.morseBoundaryCoeff hf₁ q' _), map_smul, smul_eq_mul]
-  simp_rw [hd]
+  simp_rw [LinearMap.comp_apply, h₁.apply_morseBoundary_single, smul_eq_mul]
   -- Sort the broken trees by the critical point `q'` of `f₁` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -741,13 +733,7 @@ theorem morseTreeHomotopy_comp_morseBoundary_middle_apply_single (p : criticalPo
   classical
   rw [morseTreeHomotopy_apply_single]
   -- Expand the boundary of each critical point `r'` of `f₂` in the critical points `r`.
-  have hd (r' : criticalPoints 𝓘(ℝ, E) f₂) : (b ∘ₗ h₂.morseBoundary hf₂) (Finsupp.single r' 1) =
-      ∑ r, h₂.morseBoundaryCoeff hf₂ r' r * b (Finsupp.single r 1) := by
-    rw [LinearMap.comp_apply]
-    conv_lhs => rw [← Finsupp.univ_sum_single (h₂.morseBoundary hf₂ (Finsupp.single r' 1))]
-    simp_rw [map_sum, IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_single_apply, one_mul,
-      ← Finsupp.smul_single_one _ (h₂.morseBoundaryCoeff hf₂ r' _), map_smul, smul_eq_mul]
-  simp_rw [hd]
+  simp_rw [LinearMap.comp_apply, h₂.apply_morseBoundary_single, smul_eq_mul]
   -- Sort the broken trees by the critical point `r'` of `f₂` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -789,13 +775,7 @@ theorem morseTreeHomotopy_comp_morseBoundary_right_apply_single (p : criticalPoi
   classical
   rw [morseTreeHomotopy_apply_single]
   -- Expand the boundary of each critical point `s'` of `f₃` in the critical points `s`.
-  have hd (s' : criticalPoints 𝓘(ℝ, E) f₃) : (c ∘ₗ h₃.morseBoundary hf₃) (Finsupp.single s' 1) =
-      ∑ s, h₃.morseBoundaryCoeff hf₃ s' s * c (Finsupp.single s 1) := by
-    rw [LinearMap.comp_apply]
-    conv_lhs => rw [← Finsupp.univ_sum_single (h₃.morseBoundary hf₃ (Finsupp.single s' 1))]
-    simp_rw [map_sum, IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_single_apply, one_mul,
-      ← Finsupp.smul_single_one _ (h₃.morseBoundaryCoeff hf₃ s' _), map_smul, smul_eq_mul]
-  simp_rw [hd]
+  simp_rw [LinearMap.comp_apply, h₃.apply_morseBoundary_single, smul_eq_mul]
   -- Sort the broken trees by the critical point `s'` of `f₃` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
