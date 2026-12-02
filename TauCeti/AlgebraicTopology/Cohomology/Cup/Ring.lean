@@ -187,7 +187,8 @@ theorem singularCohomologyGRing_gMul {p q : ℕ}
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
         a b =
       X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl a b :=
-  (rfl)
+  (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ X.singularCohomologyOne
+    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ a b).trans (X.singularCupHom_tmul rfl a b)
 
 /-- In the cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -195,7 +196,9 @@ theorem singularCohomologyGRing_gOne :
     GradedMonoid.GOne.one
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) =
       X.singularCohomologyZeroOne :=
-  one_smul k _
+  (TauCeti.ModuleCat.gRingOfHomogeneous_gOne _ X.singularCohomologyOne
+    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _).trans
+    ((X.singularCohomologyOne_apply 1).trans (one_smul k _))
 
 /-- **The singular cohomology ring is a `k`-algebra**: the structure map `k → H⁰(X; k)` sends `r`
 to `r • 1`, so that the scalar multiplication of `H*(X; k)` is the product with `r • 1`. -/
@@ -216,7 +219,8 @@ theorem singularCohomologyGAlgebra_toFun (r : k) :
     GAlgebra.toFun (R := k)
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) r =
       r • X.singularCohomologyZeroOne :=
-  (rfl)
+  (TauCeti.ModuleCat.gAlgebraOfHomogeneous_toFun _ X.singularCohomologyOne
+    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ r).trans (X.singularCohomologyOne_apply r)
 
 /-- **The structure map of the cohomology ring** sends `r ∈ k` to `r • 1`, for the unit class
 `1 ∈ H⁰(X; k)`. -/
@@ -225,7 +229,7 @@ theorem algebraMap_singularCohomology (r : k) :
     algebraMap k (⨁ n,
         (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) r =
       DirectSum.of _ 0 (r • X.singularCohomologyZeroOne) :=
-  (rfl)
+  (DirectSum.algebraMap_apply k _ r).trans (congrArg _ (X.singularCohomologyGAlgebra_toFun r))
 
 /-- **The product of the cohomology ring is the cup product**:
 `of p a * of q b = of (p + q) (a ⌣ b)`. -/
@@ -289,7 +293,11 @@ theorem evenSingularCohomologyGCommRing_gMul {i j : ℕ}
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) a b =
       X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm
         a b :=
-  (rfl)
+  (TauCeti.ModuleCat.gRingOfHomogeneous_gMul
+    (fun i ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
+    X.singularCohomologyOne
+    (fun i j ↦ X.singularCupHom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm) _ _ _ a b).trans
+    (X.singularCupHom_tmul _ a b)
 
 /-- In the even cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -297,7 +305,11 @@ theorem evenSingularCohomologyGCommRing_gOne :
     GradedMonoid.GOne.one (A := fun i ↦
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) =
       X.singularCohomologyZeroOne :=
-  one_smul k _
+  (TauCeti.ModuleCat.gRingOfHomogeneous_gOne
+    (fun i ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
+    X.singularCohomologyOne
+    (fun i j ↦ X.singularCupHom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm) _ _ _).trans
+    ((X.singularCohomologyOne_apply 1).trans (one_smul k _))
 
 /-- **The even singular cohomology ring is a commutative `k`-algebra**: the structure map
 `k → H⁰(X; k)` sends `r` to `r • 1`. -/
@@ -318,7 +330,11 @@ theorem evenSingularCohomologyGAlgebra_toFun (r : k) :
     GAlgebra.toFun (R := k) (A := fun i ↦
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) r =
       r • X.singularCohomologyZeroOne :=
-  (rfl)
+  (TauCeti.ModuleCat.gAlgebraOfHomogeneous_toFun
+    (fun i ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
+    X.singularCohomologyOne
+    (fun i j ↦ X.singularCupHom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm) _ _ _ r).trans
+    (X.singularCohomologyOne_apply r)
 
 /-- **The structure map of the even cohomology ring** sends `r ∈ k` to `r • 1`, for the unit class
 `1 ∈ H⁰(X; k)`. Unlike `evenSingularCohomologyGAlgebra_toFun`, whose left-hand side mentions the
@@ -328,7 +344,8 @@ theorem algebraMap_evenSingularCohomology (r : k) :
     algebraMap k (⨁ i,
         (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) r =
       DirectSum.of _ 0 (r • X.singularCohomologyZeroOne) :=
-  (rfl)
+  (DirectSum.algebraMap_apply k _ r).trans
+    (congrArg _ (X.evenSingularCohomologyGAlgebra_toFun r))
 
 /-- **The product of the even cohomology ring is the cup product**:
 `of i a * of j b = of (i + j) (a ⌣ b)`, for classes `a` and `b` of degrees `2 i` and `2 j`. -/
