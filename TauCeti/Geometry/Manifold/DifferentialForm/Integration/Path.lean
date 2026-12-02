@@ -249,7 +249,7 @@ theorem pathIntegral_add {φ ψ : RoughForm I M F 1} {γ : ℝ → M} {a b : ℝ
     (hφ : IntervalIntegrable (fun t ↦ φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b)
     (hψ : IntervalIntegrable (fun t ↦ ψ (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b) :
     pathIntegral (φ + ψ) γ a b = pathIntegral φ γ a b + pathIntegral ψ γ a b := by
-  simp only [pathIntegral_def, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+  simp only [pathIntegral_def, Pi.add_apply, _root_.add_apply]
   exact intervalIntegral.integral_add hφ hψ
 
 /-- The line integral of a difference of forms is the difference of the line integrals, as soon
@@ -259,7 +259,7 @@ theorem pathIntegral_sub {φ ψ : RoughForm I M F 1} {γ : ℝ → M} {a b : ℝ
     (hφ : IntervalIntegrable (fun t ↦ φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b)
     (hψ : IntervalIntegrable (fun t ↦ ψ (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b) :
     pathIntegral (φ - ψ) γ a b = pathIntegral φ γ a b - pathIntegral ψ γ a b := by
-  simp only [pathIntegral_def, Pi.sub_apply, ContinuousAlternatingMap.sub_apply]
+  simp only [pathIntegral_def, Pi.sub_apply, _root_.sub_apply]
   exact intervalIntegral.integral_sub hφ hψ
 
 /-! ### Periodic curves -/

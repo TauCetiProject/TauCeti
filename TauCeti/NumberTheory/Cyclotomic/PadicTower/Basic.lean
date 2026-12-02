@@ -54,6 +54,7 @@ is `Φ_{p ^ (n + 1)}(X + 1)`. Here `ℤ_p` acts on `K n` through `Ω`, compatibl
 
 * `TauCeti.padicCyclotomicField.finrank`: `[K n : ℚ_p] = p ^ n * (p - 1)`.
 * `TauCeti.padicCyclotomicField.finrank_succ`: `[K (n + 1) : K n] = p`.
+* The instance `IsGalois (K n) (K (n + 1))`.
 * `TauCeti.padicCyclotomicField.minpoly_root_succ`: the minimal polynomial of `ζ (n + 1)` over
   `K n` is `X ^ p - ζ n`.
 * `TauCeti.padicCyclotomicField.norm_root_succ` and
@@ -164,6 +165,12 @@ instance finiteDimensional_succ (n : ℕ) :
     FiniteDimensional (padicCyclotomicField p Ω n) (padicCyclotomicField p Ω (n + 1)) :=
   Module.Finite.of_restrictScalars_finite ℚ_[p] _ _
 
+/-- Consecutive levels form a Galois extension, since `K (n + 1)` is cyclotomic over `ℚ_p`. -/
+instance isGalois_succ (n : ℕ) :
+    IsGalois (padicCyclotomicField p Ω n) (padicCyclotomicField p Ω (n + 1)) :=
+  have := IsCyclotomicExtension.isGalois {p ^ (n + 1 + 1)} ℚ_[p] (padicCyclotomicField p Ω (n + 1))
+  IsGalois.tower_top_of_isGalois ℚ_[p] _ _
+
 /-- The image of `ζ n` in the next level is `ζ (n + 1) ^ p`. -/
 @[simp]
 theorem algebraMap_root (n : ℕ) :
@@ -235,6 +242,11 @@ The `ℤ_p`-algebra structure on each level is the one restricted from `Ω`, whi
 hypothesis makes the composite `ℤ_p → ℚ_p → ℚ_p(ρ n)`. -/
 
 variable [Algebra ℤ_[p] Ω] [IsScalarTower ℤ_[p] ℚ_[p] Ω]
+
+instance isScalarTower_padicInt_succ (n : ℕ) :
+    IsScalarTower ℤ_[p] (padicCyclotomicField p Ω n) (padicCyclotomicField p Ω (n + 1)) :=
+  IsScalarTower.of_algebraMap_eq fun _ ↦ Subtype.ext (by
+    simp [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (padicCyclotomicField p Ω _)])
 
 /-- The integral closure of `ℤ_p` in `ℚ_p(ρ n)` is `ℤ_p[ζ n - 1]`. -/
 theorem integralClosure_eq_adjoin_root_sub_one (n : ℕ) :

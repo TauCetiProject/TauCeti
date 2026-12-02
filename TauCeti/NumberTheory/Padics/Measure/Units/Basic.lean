@@ -53,7 +53,7 @@ theorem restrictUnits_def (μ : D(ℤ_[p], R)) :
 @[simp]
 theorem restrictUnits_apply (μ : D(ℤ_[p], R)) (f : C(ℤ_[p]ˣ, R)) :
     restrictUnits μ f = μ (zeroExtendClopen R (PadicInt.unitsClopen p)
-      (f.comp (PadicInt.unitsHomeomorphIsUnit p).symm)) := by
+      (f.comp (PadicInt.unitsHomeomorphIsUnit p).symm.toContinuousMap)) := by
   rw [restrictUnits_def, arrowCongrLeft_apply, restrictClopen_apply]
 
 /-- Restricting the pushforward of a unit-group measure recovers that measure. -/
@@ -142,7 +142,7 @@ def unitsMeasureAmiceEquiv : D(ℤ_[p]ˣ, ℤ_[p]) ≃ₗ[ℤ_[p]] LinearMap.ker
     ext F
     simp only [Submodule.mem_comap, LinearMap.mem_ker]
     rw [TauCeti.psiSeries_apply, map_eq_zero_iff _ injective_amiceTransform]
-    simp only [LinearEquiv.coe_coe])
+    simp only [LinearEquiv.coe_toLinearMap])
 
 /-- The underlying series is the included measure's Amice transform, with no scalar
 factor or derivative. -/

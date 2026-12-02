@@ -56,7 +56,10 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `(z, y)` (`TauCeti.Floer.almostComplexInChartAt_uncurry`,
   `TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_uncurry`). So a single member of a jointly
   continuous family is continuous
-  (`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry`), and a single
+  (`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry`) and a single
+  member of a jointly `Cⁿ` family is `Cⁿ`
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_uncurry`,
+  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry`), and a single
   datum, as a constant family, is as regular as the datum
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`,
   `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). A smooth
@@ -213,6 +216,18 @@ theorem almostComplexInChartAt_const (J : (x : M) → AlmostComplexStructure (Ta
     almostComplexInChartAt I α (fun (_ : P) ↦ J) (z, y) =
       almostComplexInChartAt I α (fun (_ : P) ↦ J) (z', y) :=
   (rfl)
+
+/-- For a family `J_p(q)` of structures depending on a parameter `p`, a single member `J_p` read in
+the chart is as regular as the uncurried family read in the chart, at the parameter `p`. -/
+theorem contDiffOn_almostComplexInChartAt_of_uncurry {Q : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞}
+    {J : P → Q → (x : M) → AlmostComplexStructure (TangentSpace I x)} {p : P} {S : Set (Q × E)}
+    {T : Set ((P × Q) × E)}
+    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry J)) T)
+    (hS : MapsTo (fun q : Q × E ↦ ((p, q.1), q.2)) S T) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α (J p)) S :=
+  (hJ.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun _ _ ↦ (almostComplexInChartAt_uncurry _ _ _ _).symm
 
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
 `r` is continuous wherever the family `J` read in the chart is, after forgetting `r`. -/
@@ -398,6 +413,19 @@ theorem continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
     (hS : MapsTo (fun q : Q × E ↦ ((p, q.1), q.2)) S T) :
     ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (K p)) S :=
   (hX.comp ((continuous_const.prodMk continuous_fst).prodMk continuous_snd).continuousOn hS).congr
+    fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
+
+omit [FiniteDimensional ℝ E] in
+/-- For a family `K_p(q)` of Hamiltonians depending on a parameter `p`, the Hamiltonian vector field
+of a single member `K_p` read in the chart is as regular as that of the uncurried family read in
+the chart, at the parameter `p`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+    {n : WithTop ℕ∞} {K : P → Q → M → ℝ} {p : P} {S : Set (Q × E)} {T : Set ((P × Q) × E)}
+    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K)) T)
+    (hS : MapsTo (fun q : Q × E ↦ ((p, q.1), q.2)) S T) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (K p)) S :=
+  (hX.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
 
 omit [FiniteDimensional ℝ E] in

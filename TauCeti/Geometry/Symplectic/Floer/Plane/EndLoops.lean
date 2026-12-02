@@ -85,7 +85,7 @@ theorem endLoops_apply_zero_eq_apply_one (p : PSSPlane) (v : ℝ × ℝ → M) (
 the plane along the end of a PSS plane converge in `C(I, M)` to the constant loop at `v 0`. -/
 theorem tendsto_endLoops_atBot (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v) :
     Tendsto (p.endLoops v hv) atBot
-      (𝓝 ((Path.refl (v 0) : Path (v 0) (v 0)) : C(unitInterval, M))) := by
+      (𝓝 (Path.refl (v 0)).toContinuousMap) := by
   -- The circles of radius `exp (2πs)` converge uniformly to the pole as `s → -∞`.
   let L : ℝ → C(unitInterval, ℂ) := fun s =>
     ⟨fun t => p.cylindricalEndLift (↑(p.endSign * s) + ↑(t : ℝ) * Complex.I),
@@ -104,7 +104,7 @@ theorem tendsto_endLoops_atBot (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Conti
     ext t
     simp [w, L]
   have h0 : w.comp (ContinuousMap.const unitInterval 0) =
-      ((Path.refl (v 0) : Path (v 0) (v 0)) : C(unitInterval, M)) := by
+      (Path.refl (v 0)).toContinuousMap := by
     ext t
     simp [w, Prod.mk_zero_zero]
   rw [hw, ← h0]

@@ -62,7 +62,7 @@ theorem mapDerivedCategory_map_singleδ_eq_zero_iff (F : C ⥤ D) [F.Additive]
     F.mapDerivedCategory.map hS.singleδ = 0 ↔ IsSplitEpi (F.map S.g) := by
   have h := hS.mapShiftedHom_singleδ F
   rw [ShiftedHom.map] at h
-  rw [← IsIso.comp_right_eq_zero (g := (F.mapDerivedCategory.commShiftIso (1 : ℤ)).hom.app _), h,
+  rw [← IsIso.comp_right_eq_zero (f := (F.mapDerivedCategory.commShiftIso (1 : ℤ)).hom.app _), h,
     IsIso.comp_left_eq_zero, IsIso.comp_right_eq_zero, (hS.map_of_exact F).singleδ_eq_zero_iff,
     ShortComplex.map_g]
 

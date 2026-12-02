@@ -85,7 +85,7 @@ theorem toSSetObjEquiv_circuitSimplex_apply (t : Convexity.StdSimplex ℝ (Fin 2
       ((p * (Convexity.StdSimplex.homeomorphI t : ℝ) : ℝ) : AddCircle p) := by
   rw [circuitSimplex_def, TopCat.toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply,
     Path.coe_toContinuousMap, zsmulLoop_zero_apply_eq_coe, Int.cast_one, one_mul,
-    ContinuousMap.coe_ofClass]
+    Homeomorph.coe_toContinuousMap]
 
 /-- The chain of the circuit simplex is a cycle: the circuit is a loop. -/
 theorem singularChains_d_circuitSimplex :
@@ -218,9 +218,9 @@ theorem singularHomologyMap_zsmul_fundamentalClass (n : ℤ) :
 /-- Negation of a circle reverses its circuit class. -/
 @[simp]
 theorem singularHomologyMap_neg_fundamentalClass :
-    ContinuousMap.singularHomologyMap ℤ 1 (Homeomorph.neg (AddCircle p) : C(_, _))
+    ContinuousMap.singularHomologyMap ℤ 1 (Homeomorph.neg (AddCircle p)).toContinuousMap
       (fundamentalClass p) = -fundamentalClass p := by
-  have h : (Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)) =
+  have h : (Homeomorph.neg (AddCircle p)).toContinuousMap =
       ⟨fun θ ↦ (-1 : ℤ) • θ, continuous_zsmul (-1)⟩ :=
     ContinuousMap.ext fun θ ↦ (neg_one_zsmul θ).symm
   rw [h, singularHomologyMap_zsmul_fundamentalClass, neg_one_zsmul]
@@ -229,14 +229,14 @@ theorem singularHomologyMap_neg_fundamentalClass :
 `AddCircle p` to that of `AddCircle q`. -/
 @[simp]
 theorem singularHomologyMap_homeomorphAddCircle_fundamentalClass (hp : p ≠ 0) (hq : q ≠ 0) :
-    ContinuousMap.singularHomologyMap ℤ 1 (homeomorphAddCircle p q hp hq : C(_, _))
+    ContinuousMap.singularHomologyMap ℤ 1 (homeomorphAddCircle p q hp hq).toContinuousMap
       (fundamentalClass p) = fundamentalClass q := by
   rw [fundamentalClass_def, ContinuousMap.singularHomologyMap_loopClass, fundamentalClass_def]
   congr 1
   apply loopClass_eq_of_apply_eq
   intro t
   rw [Path.map_coe, Function.comp_apply, zsmulLoop_apply, zsmulLoop_apply]
-  simp only [one_zsmul, coe_zero, add_zero, ContinuousMap.coe_ofClass,
+  simp only [one_zsmul, coe_zero, add_zero, Homeomorph.coe_toContinuousMap,
     homeomorphAddCircle_apply_mk]
   congr 1
   field_simp
@@ -311,11 +311,11 @@ negative. -/
 @[simp]
 theorem singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass (p q : ℝ) :
     ContinuousMap.singularHomologyMap ℤ 2
-        ((Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)).prodMap
+        ((Homeomorph.neg (AddCircle p)).toContinuousMap.prodMap
           (ContinuousMap.id (AddCircle q)))
         (addCircleProdFundamentalClass p q) = -addCircleProdFundamentalClass p q := by
   have h := TopCat.singularHomologyCrossBilinear_naturality ℤ
-    (TopCat.ofHom (Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)))
+    (TopCat.ofHom (Homeomorph.neg (AddCircle p)).toContinuousMap)
     (𝟙 (TopCat.of (AddCircle q))) 1 1 2
     rfl (AddCircle.fundamentalClass p) (AddCircle.fundamentalClass q)
   rw [TopCat.hom_ofHom, TopCat.hom_id, AddCircle.singularHomologyMap_neg_fundamentalClass,

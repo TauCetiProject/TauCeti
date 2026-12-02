@@ -298,7 +298,7 @@ variable (x y) in
 @[simp]
 lemma map_id : map x y (𝟙 X) = 𝟙 _ := by
   ext ⟨⟨n⟩⟩ σ
-  refine Subtype.ext ((ihomObjEquiv _ X).injective ?_)
+  refine (ihomObjEquiv _ X).injective ?_
   exact (ihomObjEquiv_map_app_coe _ σ).trans (Category.comp_id _)
 
 variable (x y) in
@@ -307,7 +307,7 @@ variable (x y) in
 lemma map_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     map x y (f ≫ g) = map x y f ≫ map (f.app _ x) (f.app _ y) g := by
   ext ⟨⟨n⟩⟩ σ
-  refine Subtype.ext ((ihomObjEquiv _ Z).injective ?_)
+  refine (ihomObjEquiv _ Z).injective ?_
   exact (ihomObjEquiv_map_app_coe _ σ).trans ((Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ g) (ihomObjEquiv_map_app_coe f σ).symm |>.trans
       (ihomObjEquiv_map_app_coe g _).symm))
@@ -491,7 +491,7 @@ lemma toMappingSpace_comp_map {Y : SSet.{u}} (f : X ⟶ Y) :
     toMappingSpace x y ≫ mappingSpace.map x y f =
       map x y f ≫ toMappingSpace (f.app _ x) (f.app _ y) := by
   ext ⟨⟨n⟩⟩ s
-  refine Subtype.ext ((ihomObjEquiv _ Y).injective ?_)
+  refine (ihomObjEquiv _ Y).injective ?_
   -- Evaluating the composites at `s` exposes the simp normal forms of the two comparison maps and
   -- of the two maps induced by `f`.
   change ihomObjEquiv _ Y ((mappingSpace.map x y f).app _ ((toMappingSpace x y).app _ s)).val =
@@ -685,7 +685,7 @@ lemma toMappingSpace_comp_map {Y : SSet.{u}} (f : X ⟶ Y) :
     toMappingSpace x y ≫ mappingSpace.map x y f =
       map x y f ≫ toMappingSpace (f.app _ x) (f.app _ y) := by
   ext ⟨⟨n⟩⟩ s
-  refine Subtype.ext ((ihomObjEquiv _ Y).injective ?_)
+  refine (ihomObjEquiv _ Y).injective ?_
   -- Evaluating the composites at `s` exposes the simp normal forms of the two comparison maps and
   -- of the two maps induced by `f`.
   change ihomObjEquiv _ Y ((mappingSpace.map x y f).app _ ((toMappingSpace x y).app _ s)).val =

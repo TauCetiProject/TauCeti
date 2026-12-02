@@ -105,7 +105,7 @@ PSS plane and its asymptotic orbit. Its loops form a free homotopy from the cons
 pole to `γ` (`ContinuousMap.HomotopyWith.ofTendstoAtBotAtTop`), the disc swept out by the plane,
 and its cap class is the cap class of that disc (`TauCeti.Floer.SphericalCapClass.ofDisc`). -/
 def capClassOfTendsto (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v) {x : M} (γ : Path x x)
-    (hγ : Tendsto (p.endLoops v hv) atTop (𝓝 (γ : C(unitInterval, M)))) :
+    (hγ : Tendsto (p.endLoops v hv) atTop (𝓝 γ.toContinuousMap)) :
     SphericalCapClass ω c γ :=
   SphericalCapClass.ofDisc ω c (HomotopyWith.ofTendstoAtBotAtTop (p.endLoops v hv).continuous
     (p.tendsto_endLoops_atBot v hv) hγ (p.endLoops_apply_zero_eq_apply_one v hv) (by simp)
@@ -113,7 +113,7 @@ def capClassOfTendsto (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v) 
 
 theorem capClassOfTendsto_def (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v) {x : M}
     (γ : Path x x)
-    (hγ : Tendsto (p.endLoops v hv) atTop (𝓝 (γ : C(unitInterval, M)))) :
+    (hγ : Tendsto (p.endLoops v hv) atTop (𝓝 γ.toContinuousMap)) :
     p.capClassOfTendsto ω c v hv γ hγ =
       SphericalCapClass.ofDisc ω c (HomotopyWith.ofTendstoAtBotAtTop (p.endLoops v hv).continuous
         (p.tendsto_endLoops_atBot v hv) hγ (p.endLoops_apply_zero_eq_apply_one v hv) (by simp)
@@ -125,7 +125,7 @@ constant loop. -/
 @[simp]
 theorem capClassOfTendsto_const (p : PSSPlane) (y : M)
     (hγ : Tendsto (p.endLoops (fun _ => y) continuous_const) atTop
-      (𝓝 ((Path.refl y : Path y y) : C(unitInterval, M)))) :
+      (𝓝 (Path.refl y).toContinuousMap)) :
     p.capClassOfTendsto ω c (fun _ => y) continuous_const (Path.refl y) hγ =
       SphericalCapClass.mk ω c (𝟙 _) := by
   rw [capClassOfTendsto, SphericalCapClass.ofDisc_def]
@@ -153,7 +153,7 @@ cap class of `x`, with the orientation of discs. A plane counted at `x` relative
 class `r` is counted in the class `r -ᵥ p.orbitCapClassOfTendsto ω c v hv x hx`. -/
 def orbitCapClassOfTendsto (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v)
     (x : contractiblePeriodicSolutions X 1)
-    (hx : Tendsto (p.endLoops v hv) atTop (𝓝 (orbitLoop x : C(unitInterval, M)))) :
+    (hx : Tendsto (p.endLoops v hv) atTop (𝓝 (orbitLoop x).toContinuousMap)) :
     OrbitCapClass ω c x :=
   OrbitCapClass.toSphericalCapClass.symm (p.capClassOfTendsto ω c v hv (orbitLoop x) hx)
 
@@ -161,7 +161,7 @@ def orbitCapClassOfTendsto (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuou
 theorem toSphericalCapClass_orbitCapClassOfTendsto (p : PSSPlane) (v : ℝ × ℝ → M)
     (hv : Continuous v)
     (x : contractiblePeriodicSolutions X 1)
-    (hx : Tendsto (p.endLoops v hv) atTop (𝓝 (orbitLoop x : C(unitInterval, M)))) :
+    (hx : Tendsto (p.endLoops v hv) atTop (𝓝 (orbitLoop x).toContinuousMap)) :
     OrbitCapClass.toSphericalCapClass (p.orbitCapClassOfTendsto ω c v hv x hx) =
       p.capClassOfTendsto ω c v hv (orbitLoop x) hx :=
   Equiv.apply_symm_apply _ _
@@ -176,8 +176,8 @@ along the free homotopy of loops swept out by `u` is the identity. -/
 @[simp]
 theorem OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x : C(unitInterval, M))))
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x).toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x).toContinuousMap))
     (hu_eq : ∀ s (t : unitInterval), u (s, t) = x.val t) (q : OrbitCapClass ω c x) :
     OrbitCapClass.transportAlong (cylinderLoopHomotopy hu hper h₀ h₁) q = q := by
   refine OrbitCapClass.toSphericalCapClass.injective ?_
@@ -190,8 +190,8 @@ theorem OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self (hu : Continuo
 `u(s, t) = x(t)` relative to the same cap class `q` of `x` at both ends is `0`. -/
 theorem cylinderClass_transportAlong_cylinderLoopHomotopy_eq_zero [PathConnectedSpace M]
     (hu : Continuous u) (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x : C(unitInterval, M))))
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x).toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x).toContinuousMap))
     (hu_eq : ∀ s (t : unitInterval), u (s, t) = x.val t) (q : OrbitCapClass ω c x) :
     cylinderClass (OrbitCapClass.transportAlong (cylinderLoopHomotopy hu hper h₀ h₁)) q q = 0 := by
   rw [cylinderClass_def, OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self hu hper h₀ h₁

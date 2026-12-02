@@ -387,7 +387,7 @@ theorem mpullback_sub [IsTopologicalAddGroup F] (f : M → M') (ω η : RoughFor
     mpullback I I' f (ω - η) = mpullback I I' f ω - mpullback I I' f η := by
   funext x
   ext v
-  simp only [mpullback_apply, Pi.sub_apply, ContinuousAlternatingMap.sub_apply]
+  simp only [mpullback_apply, Pi.sub_apply, sub_apply]
 
 /-- Pullback commutes with finite sums. -/
 @[simp]
@@ -424,7 +424,7 @@ theorem mpullback_fun_smul {S : Type*} [Monoid S] [DistribMulAction S F]
     mpullback I I' f (fun y ↦ c y • ω y) = fun x ↦ c (f x) • mpullback I I' f ω x := by
   funext x
   ext v
-  simp only [mpullback_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [mpullback_apply, smul_apply]
 
 /-- Pullback of a pointwise finite weighted sum of forms, whose finite index set may depend on the
 point, is the weighted sum of the pullbacks, with index set and weights read at the image point. -/
@@ -434,8 +434,8 @@ theorem mpullback_sum_smul [ContinuousAdd F] [ContinuousConstSMul ℝ F] {ι : T
       fun x ↦ ∑ i ∈ S (f x), c i (f x) • mpullback I I' f (φ i) x := by
   funext x
   ext v
-  simp only [mpullback_apply, ContinuousAlternatingMap.sum_apply,
-    ContinuousAlternatingMap.smul_apply]
+  simp only [mpullback_apply, sum_apply,
+    smul_apply]
 
 /-- Within-set pullback by the identity fixes forms wherever the derivative is unique. -/
 @[simp]

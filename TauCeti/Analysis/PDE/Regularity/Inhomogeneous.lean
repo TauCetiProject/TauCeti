@@ -41,14 +41,15 @@ data, each enters with its own gain. No regularity of the coefficients beyond me
 assumed.
 
 The right-hand side is split off one ball at a time. On `B = B(x₀, ρ) ⊆ Ω`, the Dirichlet problem
-`-∂ᵢ(aⁱʲ ∂ⱼw) = f` (or `= ∂ᵢFⁱ`) in `B`, `w ∈ H¹₀(B)`, has a solution with
-`|w| ≤ C ρ^γ ‖f‖_{Lʳ(B)} / λ` and `γ = 2 - n/r` (or `|w| ≤ C ρ^γ ‖F‖_{L^q(B)} / λ` and
-`γ = 1 - n/q`): this is the case `b = 0`, `c = 0` of
-`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder` (respectively
-`TauCeti.PDE.exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder`). The difference
-`h = u - w` solves the homogeneous equation on `B`, so De Giorgi's local boundedness and
-oscillation decay apply to it. With both data, the two solutions `w₁` and `w₂` in `H¹₀(B)` with
-data `f` and `∂ᵢFⁱ` are added, and `h = u - (w₁ + w₂)`.
+`-∂ᵢ(aⁱʲ ∂ⱼw) = f` (or `= ∂ᵢFⁱ`) in `B`, `w ∈ H¹₀(B)`, has a solution, and Stampacchia's bounds
+`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder` and
+`TauCeti.PDE.exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder`, at `b = 0` and
+`c = 0`, give `|w| ≤ C ρ^γ ‖f‖_{Lʳ(B)} / λ` with `γ = 2 - n/r` (or
+`|w| ≤ C ρ^γ ‖F‖_{L^q(B)} / λ` with `γ = 1 - n/q`). The difference `h = u - w` solves the
+homogeneous equation on `B`, so De Giorgi's local boundedness and oscillation decay apply to it.
+With both data, the sum `w₁ + w₂` of the two `H¹₀(B)` solutions, with data `f` and `∂ᵢFⁱ`, is
+split off, in
+`exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg`.
 
 Everything after the splitting depends only on the outcome: on every ball `B(x, ρ)` of radius at
 most `R`, `u` lies within `ρ^γ A` of a solution of the homogeneous equation, for some `γ > 0`.
@@ -74,6 +75,8 @@ All in the namespace `TauCeti.PDE`.
 * `exists_holderOnWith_preciseRepresentative_of_forall_exists_ae_abs_sub_le`: Hölder continuity
   of the precise representative of a function within `K₀ ρ^γ N(B(x, ρ)) / λ` of a homogeneous
   solution, as supplied by a splitting lemma for a datum with norm `N`.
+* `min_sub_div_pos`: the Morrey gains `2 - n/r` and `1 - n/q` are positive for `0 ≤ n < 2 r`
+  and `n < q`.
 * `exists_forall_energyFormH1_eq_ae_abs_le_divergence`: the Dirichlet problem with datum `∂ᵢFⁱ`
   on an open set of finite measure has a weak solution in `H¹₀` bounded by Stampacchia's estimate.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le` and
@@ -83,18 +86,14 @@ All in the namespace `TauCeti.PDE`.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_drift`: the same for
   `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = f` and the homogeneous equation with the drift `b`, on balls with
   `2βρ ≤ λ`.
-* `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_of_ae_norm_le`: the same, with or without a
-  drift, for a right-hand side bounded by `B` on the ball, with error `K ρ² B / λ`.
 * `exists_forall_energyFormH1_eq_setIntegral_and_sub_eq_neg_setIntegral_inner`: on an open set of
   finite measure, for the datum `f + ∂ᵢFⁱ` with `f ∈ Lʳ`, `r > 1` and `n (2 - r) < 2 r`,
   subtracting the weak solution `w ∈ H¹₀` of `-∂ᵢ(aⁱʲ ∂ⱼw) = f` leaves the divergence datum alone.
-* `min_sub_div_pos`: the smaller Morrey gain `min (2 - n/r) (1 - n/q)` is positive for
-  `0 ≤ n < 2r` and `n < q`.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg` and
   `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence`: the same for the datum
   `f + ∂ᵢFⁱ`, with error `K (ρ^(2 - n/r) ‖f‖_{Lʳ} + ρ^(1 - n/q) ‖F‖_{L^q}) / λ`, for the full
   operator with `c ≥ 0` on balls with `2βρ ≤ λ`, and without lower-order terms on every ball.
-* `exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence`: the latter for a weak
+* `exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence`: the same for a weak
   supersolution, which lies within that error of a weak supersolution of the homogeneous equation.
 * `exists_ae_abs_value_le_mul_add_of_memLp` and
   `exists_ae_abs_value_le_mul_add_of_memLp_divergence`: local boundedness,
@@ -346,66 +345,6 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le [Nonempty ι] {r : ℝ�
   obtain ⟨K, hK, hmain⟩ := exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_drift (mu := mu) hr hrn
   exact ⟨K, hK, fun h ha hf hu hρ hball => hmain (beta := 0) h ha aestronglyMeasurable_const
     (fun _ _ => by simp) hf hu hρ hball (by simpa using h.pos.le)⟩
-
-/-- **Splitting off a bounded right-hand side on a ball.** Let `n ≥ 1` be the dimension. There is
-`K > 0`, depending only on `n` and the normalization of `mu`, such that the following holds. Let
-`a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` be measurable with
-`‖b‖ ≤ β` on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = f`, that is
-`a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`, with `f` measurable and `|f| ≤ B` almost everywhere
-on `B(x₀, ρ) ⊆ Ω`, where `2βρ ≤ λ`. Then on `B(x₀, ρ)` there is a weak solution
-`h ∈ H¹(B(x₀, ρ))` of the homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh = 0` with
-
-`|u - h| ≤ K ρ² B / λ` almost everywhere on `B(x₀, ρ)`.
-
-This is `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_drift` with the exponent
-`r = n + 1`: since `f` is bounded, the Morrey gain is `2` whatever `r` is. Without a drift, `b = 0`
-and `β = 0`, the condition `2βρ ≤ λ` holds on every ball. -/
-theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_of_ae_norm_le [Nonempty ι] :
-    ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
-      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-      {lam Lam beta : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
-      {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {ρ B : ℝ},
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
-      AEStronglyMeasurable a (mu.restrict Omega) →
-      AEStronglyMeasurable b (mu.restrict Omega) →
-      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
-      AEStronglyMeasurable f (mu.restrict (ball x₀ ρ)) →
-      (∀ᵐ x ∂mu.restrict (ball x₀ ρ), ‖f x‖ ≤ B) →
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b 0 u (v : W1p mu Omega 2) =
-        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → 2 * beta * ρ ≤ lam →
-      ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
-        (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
-          energyFormH1 a b 0 h (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) = 0) ∧
-        ∀ᵐ x ∂mu.restrict (ball x₀ ρ), |W1p.value u x - W1p.value h x| ≤
-          K * ρ ^ 2 * B / lam := by
-  set n : ℝ := (Fintype.card ι : ℝ)
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 Fintype.card_pos
-  set r : ℝ≥0 := (Fintype.card ι : ℝ≥0) + 1
-  have hr' : (r : ℝ) = n + 1 := by simp [r, n]
-  have hr : 1 < r := by
-    rw [← NNReal.coe_lt_coe, hr', NNReal.coe_one]
-    linarith only [hn]
-  have hrn : n < 2 * r := by rw [hr']; linarith only [hn]
-  obtain ⟨K₀, hK₀, hsplit⟩ :=
-    exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_drift (mu := mu) hr hrn
-  set ω := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
-  have hω : 0 < ω := measureReal_ball_pos _ _ one_pos
-  refine ⟨K₀ * ω ^ (r : ℝ)⁻¹, mul_pos hK₀ (Real.rpow_pos_of_pos hω _), ?_⟩
-  intro Omega a b lam Lam beta f u x₀ ρ B h ha hb hb_bound hf hfB hu hρ hball hsmall
-  have hlam : 0 < lam := h.pos
-  have : IsFiniteMeasure (mu.restrict (ball x₀ ρ)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  obtain ⟨g, hg, hug⟩ := hsplit h ha hb hb_bound (MemLp.of_bound hf _ hfB) hu hρ hball hsmall
-  refine ⟨g, hg, hug.mono fun x hx => hx.trans ?_⟩
-  -- The bound on the ball, `ρ^(2 - n/r) ‖f‖_{Lʳ} ≤ |B(0, 1)|^(1/r) ρ² B`.
-  have hnorm := Measure.rpow_sub_mul_toReal_eLpNorm_ball_le_of_ae_norm_le mu (p := r) 2 hρ hf hfB
-  rw [finrank_euclideanSpace, ENNReal.ofReal_coe_nnreal, one_div, Real.rpow_two] at hnorm
-  calc K₀ * ρ ^ (2 - n / r) * (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal / lam
-      = K₀ * (ρ ^ (2 - n / r) * (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal) / lam := by
-        ring
-    _ ≤ K₀ * (ω ^ (r : ℝ)⁻¹ * (ρ ^ 2 * B)) / lam := by gcongr
-    _ = K₀ * ω ^ (r : ℝ)⁻¹ * ρ ^ 2 * B / lam := by ring
 
 /-- **Local boundedness of weak solutions with a right-hand side.** Let `n ≥ 1` be the dimension
 and let `r > 1` with `r > n/2`. There is `D > 0`, depending only on `λ`, `Λ`, `n`, `r` and the

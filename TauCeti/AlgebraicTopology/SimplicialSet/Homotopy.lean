@@ -441,7 +441,7 @@ lemma ofUlift_ulift (H : SSet.Homotopy f g) : H.ulift.{w, w'}.ofUlift = H := by
   apply RelativeMorphism.Homotopy.ext
   ext m p
   exact (ofUlift_h_app_apply H.ulift.{w, w'} m p).trans <|
-    (congrArg ULift.down (ulift_h_app_apply.{w, w'} H m _)).trans (by simp; rfl)
+    (congrArg ULift.down (ulift_h_app_apply.{w, w'} H m _)).trans (by simp)
 
 /-- Lifting a lowered simplicial homotopy recovers the lifted homotopy. -/
 @[simp]

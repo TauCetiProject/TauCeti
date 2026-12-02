@@ -401,15 +401,19 @@ theorem washnitzerAlgebraEquiv_inr_X (j : σ₂) :
 
 @[simp]
 theorem washnitzerAlgebraEquiv_symm_X_inl (i : σ₁) :
-    (washnitzerAlgebraEquiv σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inl i)) =
+    (washnitzerAlgebraEquiv (K := K) σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inl i)) =
       inl K K (W σ₁) (W σ₂) (X σ₁ K i) := by
-  rw [washnitzerAlgebraEquiv, AlgEquiv.ofAlgHom_symm_apply, washnitzerAlgebra.lift_X, Sum.elim_inl]
+  simp only [washnitzerAlgebraEquiv]
+  erw [AlgEquiv.ofAlgHom_symm_apply]
+  rw [washnitzerAlgebra.lift_X, Sum.elim_inl]
 
 @[simp]
 theorem washnitzerAlgebraEquiv_symm_X_inr (j : σ₂) :
-    (washnitzerAlgebraEquiv σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inr j)) =
+    (washnitzerAlgebraEquiv (K := K) σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inr j)) =
       inr K K (W σ₁) (W σ₂) (X σ₂ K j) := by
-  rw [washnitzerAlgebraEquiv, AlgEquiv.ofAlgHom_symm_apply, washnitzerAlgebra.lift_X, Sum.elim_inr]
+  simp only [washnitzerAlgebraEquiv]
+  erw [AlgEquiv.ofAlgHom_symm_apply]
+  rw [washnitzerAlgebra.lift_X, Sum.elim_inr]
 
 end WashnitzerAlgebra
 
@@ -423,8 +427,10 @@ variable (K B A₁ A₂) in
 noncomputable def ofTensorProduct : A₁ ⊗[B] A₂ →ₐ[K] DaggerTensorProduct K B A₁ A₂ :=
   letI : Algebra B (DaggerTensorProduct K B A₁ A₂) :=
     ((inl K B A₁ A₂).toRingHom.comp (algebraMap B A₁)).toAlgebra
-  { Algebra.TensorProduct.lift (S := B) ⟨(inl K B A₁ A₂).toRingHom, fun _ ↦ rfl⟩
-      ⟨(inr K B A₁ A₂).toRingHom, fun b ↦ (inl_algebraMap b).symm⟩ fun _ _ ↦ .all _ _ with
+  { toRingHom := (Algebra.TensorProduct.lift (S := B)
+      { toRingHom := (inl K B A₁ A₂).toRingHom, commutes' := fun _ ↦ rfl }
+      { toRingHom := (inr K B A₁ A₂).toRingHom, commutes' := fun b ↦ (inl_algebraMap b).symm }
+      fun _ _ ↦ .all _ _).toRingHom
     commutes' c := by simp [Algebra.TensorProduct.algebraMap_apply] }
 
 @[simp]

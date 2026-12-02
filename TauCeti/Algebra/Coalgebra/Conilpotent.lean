@@ -112,7 +112,7 @@ private theorem iteratedComul_succ_eq_comulFirst_comp (n : ℕ) :
     conv_lhs => rw [ih]
     rw [iteratedComul_succ Δ n]
     refine LinearMap.ext fun c ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     rw [← LinearMap.comp_apply (LinearMap.rTensor _ _), LinearMap.rTensor_comp_map]
 
 variable {Δ}
@@ -173,7 +173,7 @@ theorem iteratedComul_succ_add
       have hxyz := TensorPower.mul_assoc x y z
       rw [TensorPower.cast_refl, LinearEquiv.refl_apply] at hxyz
       simpa only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-        LinearEquiv.coe_coe, TensorProduct.assoc_tmul, ← TensorPower.gMul_def] using hxyz
+        LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, ← TensorPower.gMul_def] using hxyz
     have hL : TensorProduct.map (TensorPower.mulEquiv.toLinearMap ∘ₗ TensorProduct.map I J ∘ₗ Δ) ι =
         TensorPower.mulEquiv.toLinearMap.rTensor _ ∘ₗ TensorProduct.map (TensorProduct.map I J) ι ∘ₗ
           Δ.rTensor C :=

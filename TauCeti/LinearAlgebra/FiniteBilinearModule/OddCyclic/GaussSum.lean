@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.LegendreSymbol.Complex
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
+import Mathlib.Data.ZMod.Units
 
 /-!
 # Gauss sums of the odd cyclic generators

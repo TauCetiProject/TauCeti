@@ -102,7 +102,7 @@ unit vector. -/
 protected theorem inductionOn {motive : InfiniteRealProjectiveSpace → Prop}
     (x : InfiniteRealProjectiveSpace) (h : ∀ y : sphere (0 : ℓ^2(ℕ, ℝ)) 1, motive (mk y)) :
     motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- The unit sphere of `ℓ²(ℕ, ℝ)` modulo the antipodal action is a quotient covering map. Its
 fibres are the two-element orbits `{x, -x}`. -/

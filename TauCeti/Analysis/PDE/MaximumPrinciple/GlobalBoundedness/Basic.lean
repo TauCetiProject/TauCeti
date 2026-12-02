@@ -957,11 +957,11 @@ theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder [Nonempty
   refine ⟨w, fun v => (hw v).trans (hℓ v), ?_⟩
   -- `|B|^e = ρ^(n e) |B(0, 1)|^e`, with `n e = 2 - n/r`.
   have hmeas : mu.real (ball x₀ ρ) ^ e =
-      ρ ^ (2 - n / r) * mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ e := by
-    rw [Measure.addHaar_real_ball_rpow _ _ hρ, finrank_euclideanSpace]
-    congr 2
-    simp only [e, n]
-    field_simp
+      ρ ^ (2 - n / r) * mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ e :=
+    Measure.addHaar_real_ball_rpow_of_finrank_mul_eq _ _ hρ (by
+      rw [finrank_euclideanSpace]
+      simp only [e, n]
+      field_simp)
   filter_upwards [hstamp (Omega := B) hBfin h ha hb hc hb_bound hc_bound hc_nonneg hsmallB hf
     (fun v => (hw v).trans (hℓ v))] with x hx
   refine hx.trans_eq ?_

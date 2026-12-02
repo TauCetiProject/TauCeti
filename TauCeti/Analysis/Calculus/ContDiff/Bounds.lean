@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Data.Nat.Choose.Bounds
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Uniform derivative bounds on compact sets
@@ -49,6 +50,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   most `n` of a `C^n` map are bounded by one constant.
 * `ContDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen`: the same for the derivatives of a
   map that is `C^n` on an open set, with a nonnegative constant.
+* `ContDiffOn.exists_bound_norm_iteratedFDeriv_of_isCompact_closure`: bounds on an open set
+  from finite-order smoothness on its compact closure.
 * `ContDiff.exists_norm_iteratedDeriv_le_of_isCompact`: the same for the iterated derivatives of
   order at most `n` of a `C^n` function of one variable on a compact set.
 * `IsCompact.exists_norm_fderiv_le`: the derivative of a map that is `C^1` at every point of a
@@ -215,6 +218,56 @@ theorem ContDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen {u : E → F} {s
   refine ⟨max A 0, le_max_right _ _, fun i hi z hz ↦ ?_⟩
   rw [← iteratedFDerivWithin_of_isOpen i hs (hKs hz)]
   exact (hA i hi z hz).trans (le_max_left _ _)
+
+section ClosureBounds
+
+open Filter TopologicalSpace
+open scoped Topology
+
+/-- If a map is `C^j` on the closure of an open set, its order-`j` derivative on that
+open set is locally bounded near each point of the closure. -/
+theorem ContDiffOn.exists_eventually_norm_iteratedFDeriv_le_of_isOpen
+    {g : E → F} {s : Set E} {j : ℕ} (hg : ContDiffOn 𝕜 j g (closure s))
+    (hs : IsOpen s) {x : E} (hx : x ∈ closure s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ y in 𝓝 x, y ∈ s → ‖iteratedFDeriv 𝕜 j g y‖ ≤ C := by
+  obtain ⟨S, hS, p, hp⟩ := contDiffWithinAt_nat.1 (hg x hx)
+  rw [insert_eq_of_mem hx] at hS
+  have hxS := mem_of_mem_nhdsWithin hx hS
+  obtain ⟨U, hU, hxU, hUS⟩ := mem_nhdsWithin.1 hS
+  have hnorm : ContinuousWithinAt (fun y ↦ ‖p y j‖) S x :=
+    (hp.cont j le_rfl x hxS).norm
+  have hnear : {y | ‖p y j‖ < ‖p x j‖ + 1} ∈ 𝓝[S] x :=
+    hnorm (gt_mem_nhds (lt_add_one _))
+  obtain ⟨V, hV, hxV, hVS⟩ := mem_nhdsWithin.1 hnear
+  refine ⟨‖p x j‖ + 1, by positivity, ?_⟩
+  filter_upwards [hU.mem_nhds hxU, hV.mem_nhds hxV] with y hyU hyV hy
+  have hsub : U ∩ s ⊆ S := fun z hz ↦ hUS ⟨hz.1, subset_closure hz.2⟩
+  have hdiff := (hU.inter hs).uniqueDiffOn (𝕜 := 𝕜)
+  have heq := (hp.mono hsub).eq_iteratedFDerivWithin_of_uniqueDiffOn le_rfl hdiff ⟨hyU, hy⟩
+  have hgy : ContDiffAt 𝕜 j g y :=
+    (hg.mono subset_closure).contDiffAt (hs.mem_nhds hy)
+  rw [iteratedFDerivWithin_eq_iteratedFDeriv hdiff hgy ⟨hyU, hy⟩] at heq
+  rw [← heq]
+  exact (hVS ⟨hyV, hsub ⟨hyU, hy⟩⟩).le
+
+/-- If a map is `C^j` on the compact closure of an open set, its order-`j` derivative
+is bounded on the open set, without a unique-differentiability assumption on its closure. -/
+theorem ContDiffOn.exists_bound_norm_iteratedFDeriv_of_isCompact_closure
+    {g : E → F} {s : Set E} {j : ℕ} (hg : ContDiffOn 𝕜 j g (closure s))
+    (hs : IsOpen s) (hsc : IsCompact (closure s)) :
+    ∃ C : ℝ, ∀ y ∈ s, ‖iteratedFDeriv 𝕜 j g y‖ ≤ C := by
+  classical
+  choose C hC hnear using fun x : closure s ↦
+    hg.exists_eventually_norm_iteratedFDeriv_le_of_isOpen hs x.property
+  obtain ⟨t, ht⟩ := hsc.elim_nhds_subcover'
+    (fun x hx ↦ {y | y ∈ s → ‖iteratedFDeriv 𝕜 j g y‖ ≤ C ⟨x, hx⟩})
+    (fun x hx ↦ hnear ⟨x, hx⟩)
+  refine ⟨∑ x ∈ t, C x, fun y hy ↦ ?_⟩
+  obtain ⟨x, hxy⟩ := mem_iUnion.1 (ht (subset_closure hy))
+  obtain ⟨hx, hxy⟩ := mem_iUnion.1 hxy
+  exact (hxy hy).trans (Finset.single_le_sum (fun z _ ↦ hC z) hx)
+
+end ClosureBounds
 
 /-- On a compact set `K`, the iterated derivatives of order at most `n` of a `C^n` function of one
 variable are bounded by a single constant. -/

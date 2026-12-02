@@ -12,7 +12,10 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Perfection
+import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.PowerSeries.AdicHom
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -23,15 +26,16 @@ and `c : TauCeti.Perfectoid.Chart p A f` a chart in `A_inf = W(A♭)` with const
 `Λ = W(frobeniusFixedSubring A♭ p f)`, Teichmüller coordinate `z = [ϖ♭]`, distinguished element
 `E = z ^ e A(z) + p`, and chart ring `S = range c.seriesMap ⊆ A_inf`.
 
-When `W(A♭)` is `z`-adically separated (for instance when `A♭` is `ϖ♭`-adically separated,
-`WittVector.isHausdorff_span_p_teichmuller` gives `(p, [ϖ♭])`-adic separatedness, which implies
-`z`-adic separatedness since `(z) ≤ (p, z)`), the Witt-vector Frobenius `φ` of `W(A♭)` satisfies
+From the chart axioms alone, `W(A♭)` is `z`-adically separated: `p ∣ θ(z) ^ e` makes `A♭`
+`ϖ♭`-adically complete, `WittVector.isHausdorff_span_p_teichmuller` then gives `(p, [ϖ♭])`-adic
+separatedness, and `(z) ≤ (p, z)`. Hence the Witt-vector Frobenius `φ` of `W(A♭)` satisfies
 `φ(c.seriesMap F) = c.seriesMap (PowerSeries.map φ (PowerSeries.expand p F))` for every power
-series `F ∈ Λ⟦X⟧`: the difference is divisible by `z ^ n` for every `n`, by induction on `n` using
-`F = C a + X * G`, `φ([ϖ♭]) = [ϖ♭] ^ p`, and `WittVector.map_frobenius`. In particular `φ` preserves
-`c.S` and restricts to a ring endomorphism `c.frobenius : c.S →+* c.S` with `c.frobenius z = z ^ p`,
-and the iterates `c.frobE n = (c.frobenius ^ n) E` satisfy `c.frobE n = z ^ (p ^ n * e) * U + p`
-for a unit `U` of `c.S`.
+series `F ∈ Λ⟦X⟧`, by `RingHom.ext_powerSeries_of_isHausdorff`: both sides are ring homomorphisms
+in `F` that agree on constants (`WittVector.map_frobenius`) and send `X` to `z ^ p`
+(`φ([ϖ♭]) = [ϖ♭] ^ p`). In particular `φ` preserves `c.S` and restricts to a ring endomorphism
+`c.frobenius : c.S →+* c.S` with `c.frobenius z = z ^ p`, and the iterates
+`c.frobE n = (c.frobenius ^ n) E` satisfy `c.frobE n = z ^ (p ^ n * e) * U + p` for a unit `U` of
+`c.S`.
 
 When in addition `A♭` is a domain and `(p : A) ≠ 0`, `Λ` is a complete discrete valuation ring with
 maximal ideal `(p)` and `c.seriesEquiv` identifies `Λ⟦X⟧ ≃+* c.S`. Transporting Mathlib's
@@ -46,6 +50,7 @@ strictly less than `p ^ n * c.e`.
 
 ## Main results
 
+* `TauCeti.Perfectoid.Chart.isHausdorff_span_z`: `W(A♭)` is `(c.z)`-adically Hausdorff.
 * `TauCeti.Perfectoid.Chart.frobenius_seriesMap`:
   `φ(c.seriesMap F) = c.seriesMap (map φ (expand p F))`.
 * `TauCeti.Perfectoid.Chart.frobenius_mem_S`: the Witt-vector Frobenius preserves `c.S`.
@@ -64,12 +69,13 @@ strictly less than `p ^ n * c.e`.
   theory*, Progr. Math. 253 (2006).
 * B. Bhatt, M. Morrow, P. Scholze, *Integral `p`-adic Hodge theory*, Publ. Math. IHÉS 128 (2018),
   §4.
-* Adapted from `New.Lift.Chart.frobEnd_mem`, `New.Lift.Chart.φ`, `New.Lift.Chart.frobE`,
-  `New.Lift.Chart.z_dvd_frobE_sub_p`, `New.Lift.Chart.weierstrass_division`, and
-  `New.Lift.Chart.exists_dvd_sub_sum_z_pow` in `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from
-  `O_C` to a `p`-adically complete ring `A` with `¬IsUnit (p : A)` and `z`-adically separated
-  `W(PreTilt A p)` (and `IsDomain (PreTilt A p)` with `(p : A) ≠ 0` for Weierstrass division).
+* Adapted from `New.Lift.Chart.frobEnd_mem`, `New.Lift.Chart.frobEnd_seriesMap`,
+  `New.Lift.Chart.φ`, `New.Lift.Chart.frobE`, `New.Lift.Chart.z_dvd_frobE_sub_p`,
+  `New.Lift.Chart.weierstrass_division`, and `New.Lift.Chart.exists_dvd_sub_sum_z_pow` in
+  `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `O_C` to a
+  `p`-adically complete ring `A` with `¬IsUnit (p : A)` (and `IsDomain (PreTilt A p)` with
+  `(p : A) ≠ 0` for Weierstrass division).
 -/
 
 public section
@@ -82,7 +88,15 @@ section Frobenius
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
-  [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))]
+
+/-- `W(PreTilt A p)` is `(c.z)`-adically Hausdorff for any chart `c`. -/
+theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) := by
+  have := PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow
+    c.natCast_dvd_untilt_uniformizer_pow
+  have := WittVector.isHausdorff_span_p_teichmuller (p := p) c.uniformizer
+  exact IsHausdorff.of_le
+    (I := span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer})
+    (span_mono (by simp [c.z_def]))
 
 /-- On the image of `c.seriesMap`, the Witt-vector Frobenius applies `WittVector.frobenius` to
 coefficients and substitutes `X ^ p` for `X`. -/
@@ -91,38 +105,27 @@ theorem frobenius_seriesMap
     WittVector.frobenius (c.seriesMap F) =
       c.seriesMap (PowerSeries.map WittVector.frobenius
         (PowerSeries.expand p hp.out.ne_zero F)) := by
+  have := c.isHausdorff_span_z
   let φ : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ →+*
-      (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ :=
-    (PowerSeries.map WittVector.frobenius).comp
-      (PowerSeries.expand p hp.out.ne_zero : _ →ₐ[_] _).toRingHom
-  have hdvd : ∀ n : ℕ, ∀ G, c.z ^ n ∣ WittVector.frobenius (c.seriesMap G) - c.seriesMap (φ G) := by
-    intro n
-    induction n with
-    | zero => intro G; simp
-    | succ n ih =>
-      intro G
-      set G' := PowerSeries.mk fun k ↦ PowerSeries.coeff (k + 1) G
-      have hG : G = C (constantCoeff G) + X * G' := by
-        rw [add_comm]
-        exact G.eq_X_mul_shift_add_const
-      have hφG : φ G = C (WittVector.frobenius (constantCoeff G)) + X ^ p * φ G' := by
-        conv_lhs => rw [hG]
-        simp [φ, PowerSeries.expand_C]
-      have h1 : WittVector.frobenius (c.seriesMap G) =
-          WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
-            (WittVector.frobenius (constantCoeff G)) +
-            c.z ^ p * WittVector.frobenius (c.seriesMap G') := by
-        rw [c.seriesMap_eq_const_add_z_mul G, map_add, map_mul, ← WittVector.map_frobenius,
-          c.z_def, frobenius_teichmuller]
-      have h2 : c.seriesMap (φ G) =
-          WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
-            (WittVector.frobenius (constantCoeff G)) +
-            c.z ^ p * c.seriesMap (φ G') := by
-        rw [hφG]
-        simp
-      rw [h1, h2, add_sub_add_left_eq_sub, ← mul_sub, pow_succ']
-      exact mul_dvd_mul (dvd_pow_self c.z hp.out.ne_zero) (ih G')
-  exact sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd c.z fun n ↦ hdvd n F)
+      WittVector p (PreTilt A p) :=
+    WittVector.frobenius.comp c.seriesMap
+  let ψ : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ →+*
+      WittVector p (PreTilt A p) :=
+    c.seriesMap.comp ((PowerSeries.map WittVector.frobenius).comp
+      (PowerSeries.expand p hp.out.ne_zero).toRingHom)
+  have hφX : φ X = c.z ^ p := by
+    simp [φ, c.seriesMap_X_eq_z, c.z_def, frobenius_teichmuller]
+  have hψX : ψ X = c.z ^ p := by
+    simp [ψ, c.seriesMap_X_eq_z]
+  have hC (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) : φ (C a) = ψ (C a) := by
+    simp only [φ, ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      PowerSeries.map_C, PowerSeries.expand_C, c.seriesMap_C]
+    exact (WittVector.map_frobenius (frobeniusFixedSubring (PreTilt A p) p f).subtype a).symm
+  have hmem : φ X ∈ span {c.z} := by
+    rw [hφX, mem_span_singleton]
+    exact dvd_pow_self c.z hp.out.ne_zero
+  simpa [φ, ψ] using RingHom.congr_fun
+    (RingHom.ext_powerSeries_of_isHausdorff hC (hφX.trans hψX.symm) hmem) F
 
 /-- The Witt-vector Frobenius of `W(A♭)` maps the chart ring `c.S` into itself. -/
 theorem frobenius_mem_S {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
@@ -187,12 +190,10 @@ theorem coe_frobE (n : ℕ) :
     (c.frobE n : WittVector p (PreTilt A p)) = WittVector.frobenius^[n] c.E := by
   simpa only [frobE, RingHom.coe_pow] using c.coe_frobenius_iterate_apply n ⟨c.E, c.E_mem_S⟩
 
-omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 /-- The unit power-series factor `A(z) = c.seriesMap c.unitSeries` as an element of `c.S`. -/
 noncomputable def unitSeriesS : c.S :=
   ⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩
 
-omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 /-- Coercing `c.unitSeriesS` to `W(A♭)` equals `c.seriesMap c.unitSeries`. -/
 @[simp]
 theorem coe_unitSeriesS :
@@ -208,7 +209,6 @@ theorem frobE_eq (n : ℕ) :
   rw [frobE, hE, map_add, map_mul, map_pow, map_natCast, RingHom.coe_pow, frobenius_iterate_z,
     ← pow_mul]
 
-omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 private theorem pow_mul_e_ne_zero (n : ℕ) : p ^ n * c.e ≠ 0 :=
   mul_ne_zero (pow_ne_zero n hp.out.ne_zero) c.e_ne_zero
 
@@ -222,8 +222,7 @@ end Frobenius
 section Weierstrass
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
-  [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] [IsDomain (PreTilt A p)]
+  [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f) [IsDomain (PreTilt A p)]
 
 /-- Under `c.seriesEquiv`, `c.frobenius` corresponds to applying `WittVector.frobenius` to
 coefficients and expanding `X ↦ X ^ p`. -/
@@ -235,14 +234,12 @@ theorem frobenius_seriesEquiv (hpA : (p : A) ≠ 0)
   Subtype.ext (by rw [coe_frobenius_apply, coe_seriesEquiv_apply, coe_seriesEquiv_apply,
     c.frobenius_seriesMap])
 
-omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 /-- Under `c.seriesEquiv`, `c.unitSeries` maps to `c.unitSeriesS`. -/
 @[simp]
 theorem seriesEquiv_unitSeries (hpA : (p : A) ≠ 0) :
     c.seriesEquiv hpA c.unitSeries = c.unitSeriesS :=
   Subtype.ext (by rw [coe_seriesEquiv_apply, coe_unitSeriesS])
 
-omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 /-- The factor `c.unitSeriesS = A(z)` is a unit in `c.S`. -/
 theorem isUnit_unitSeriesS (hpA : (p : A) ≠ 0) : IsUnit c.unitSeriesS := by
   rw [← c.seriesEquiv_unitSeries hpA]

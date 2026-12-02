@@ -262,7 +262,8 @@ theorem IsFundamentalClass.singularHomologyCross
   let f := φ.toLinearMap ∘ₗ c.hom
   let g := (retraction c).hom ∘ₗ φ.symm.toLinearMap
   have hgf : Function.LeftInverse g f := fun a ↦ by
-    simp only [f, g, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [f, g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply]
     rw [← ModuleCat.comp_apply, IsSplitMono.id, ModuleCat.id_apply]
   exact f.span_singleton_apply_eq_top_of_leftInverse eT
     (localHomologySingletonLinearEquiv (R ⊗ S) hmn eRS z) hgf
@@ -770,13 +771,13 @@ def prodPairIso (S : Set M) (T : Set N) :
 /-- The ambient map of `prodPairIso S T` is the identity of `M × N`. -/
 @[simp]
 lemma prodPairIso_hom_fst (S : Set M) (T : Set N) :
-    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
 
 /-- The ambient map of the inverse of `prodPairIso S T` is the identity of `M × N`. -/
 @[simp]
 lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
-    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
 
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the

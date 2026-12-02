@@ -84,9 +84,9 @@ theorem tendsto_cylinderLoops_of_tendstoUniformly {F : Type*} [UniformSpace F] {
 It is the reverse of the homotopy `ContinuousMap.HomotopyWith.ofTendstoAtBotAtTop` swept out by the
 loops in increasing `s`. -/
 def cylinderLoopHomotopy (hu : Continuous u) (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ₀ : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (γ₁ : C(unitInterval, M)))) :
-    HomotopyWith (γ₁ : C(unitInterval, M)) γ₀ fun g => g 0 = g 1 :=
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) :
+    HomotopyWith γ₁.toContinuousMap γ₀.toContinuousMap fun g => g 0 = g 1 :=
   (HomotopyWith.ofTendstoAtBotAtTop (cylinderLoops u hu).continuous h₀ h₁
     (cylinderLoops_apply_zero_eq_apply_one hu hper) (by simp) (by simp)).symm
 
@@ -95,8 +95,8 @@ at the parameter `1 - sigmoid s`. -/
 @[simp]
 theorem cylinderLoopHomotopy_apply_symm_sigmoid (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ₀ : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (γ₁ : C(unitInterval, M)))) (s : ℝ)
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) (s : ℝ)
     (t : unitInterval) :
     cylinderLoopHomotopy hu hper h₀ h₁ (unitInterval.symm (unitInterval.sigmoid s), t) =
       u (s, t) := by
@@ -107,11 +107,11 @@ theorem cylinderLoopHomotopy_apply_symm_sigmoid (hu : Continuous u)
 `γ`, the free homotopy of loops swept out by `u` from `γ` to itself is constant. -/
 theorem cylinderLoopHomotopy_eq_refl {γ : Path a a} (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (γ : C(unitInterval, M))))
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ.toContinuousMap))
     (hu_eq : ∀ s (t : unitInterval), u (s, t) = γ t) :
     cylinderLoopHomotopy hu hper h₀ h₁ =
-      HomotopyWith.refl (P := fun g : C(unitInterval, M) => g 0 = g 1) (γ : C(unitInterval, M))
+      HomotopyWith.refl (P := fun g : C(unitInterval, M) => g 0 = g 1) γ.toContinuousMap
         (γ.source.trans γ.target.symm) := by
   rw [cylinderLoopHomotopy,
     HomotopyWith.ofTendstoAtBotAtTop_eq_refl _ _ _ _ _ _ fun s => ContinuousMap.ext (hu_eq s)]

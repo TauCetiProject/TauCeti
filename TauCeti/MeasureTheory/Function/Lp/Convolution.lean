@@ -92,7 +92,7 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   element of `Lᵖ`.
 * `TauCeti.convolutionLp_nonneg`: convolution with a nonnegative kernel preserves positivity.
 * `TauCeti.integral_convolutionLp`: on `L¹`, `∫ k ⋆ f = (∫ k) • ∫ f`.
-* `TauCeti.integrable_convolution_integrand_restrict`: on a set of finite measure, the
+* `MeasureTheory.Integrable.convolution_integrand_restrict`: on a set of finite measure, the
   convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an `L¹` kernel and an `Lᵖ` function is
   integrable, which justifies local Fubini arguments.
 * `ContinuousLinearMap.map_convolutionLp`: a bounded operator `Lᵖ → Lᵠ` that commutes with
@@ -277,15 +277,6 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable real or
-complex kernel gives a Bochner-integrable `Lᵖ`-valued function of `y`. -/
-theorem integrable_smul_translateLp {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] (hp : p ≠ ∞)
-    {k : E → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
-    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
-  hk.smul_of_top_left <| memLp_top_of_bound
-    ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
-    (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
-
 open scoped Classical in
 /-- Convolution with a real kernel `k`, as a continuous linear operator on `Lᵖ` for `p < ∞`:
 for integrable `k` it sends `f` to the `Lᵖ`-valued Bochner integral `∫ y, k y • f(· - y) dμ`
@@ -455,11 +446,12 @@ theorem adjoint_convolutionLp {H : Type*} [NormedAddCommGroup H] [InnerProductSp
   rw [real_inner_comm, ← Measure.translateLp_symm, LinearIsometryEquiv.inner_map_eq_flip]
 
 /-- On a set `s` of finite measure, the convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an
-integrable real or complex kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx`
-is bounded uniformly in `y`, by the `Lᵖ` norm of `f`. -/
-theorem integrable_convolution_integrand_restrict {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 F] {k : E → 𝕜}
-    (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) {s : Set E} (hμs : μ s < ∞) :
+integrable kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx` is bounded
+uniformly in `y` by the `Lᵖ` norm of `f` times a constant depending only on `s` and `p`. The
+kernel may be real or complex. -/
+theorem _root_.MeasureTheory.Integrable.convolution_integrand_restrict {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] {k : E → 𝕜} (hk : Integrable k μ) {f : E → F}
+    (hf : MemLp f p μ) {s : Set E} (hμs : μ s < ∞) :
     Integrable (Function.uncurry fun x y ↦ k y • f (x - y)) ((μ.restrict s).prod μ) := by
   have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
   have hmeas : AEStronglyMeasurable (Function.uncurry fun x y ↦ k y • f (x - y))
@@ -511,7 +503,7 @@ theorem integral_smul_translateLp_ae_eq_convolution {𝕜 : Type*} [Nontrivially
     (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
   · have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
     exact ((Lp.memLp _).restrict s).integrable Fact.out
-  · have h := (integrable_convolution_integrand_restrict hk hf hμs).integral_prod_left
+  · have h := (hk.convolution_integrand_restrict hf hμs).integral_prod_left
     simp only [Function.uncurry_apply_pair] at h
     exact h.congr (ae_of_all _ fun x ↦ convolution_lsmul.symm)
   -- Integrate over `s` inside the `Lᵖ`-valued integral, then exchange the two integrals.
@@ -529,7 +521,7 @@ theorem integral_smul_translateLp_ae_eq_convolution {𝕜 : Type*} [Nontrivially
           hf.coeFn_translateLp_toLp (-y)] with x h₁ h₂
         rw [h₁, Pi.smul_apply, h₂, sub_eq_add_neg]
     _ = ∫ x in s, (k ⋆[lsmul 𝕜 𝕜, μ] f) x ∂μ := by
-        rw [← integral_integral_swap (integrable_convolution_integrand_restrict hk hf hμs)]
+        rw [← integral_integral_swap (hk.convolution_integrand_restrict hf hμs)]
         simp only [convolution_lsmul]
 
 /-- **The pointwise representative of `convolutionLp`.** For an integrable kernel `k` and
