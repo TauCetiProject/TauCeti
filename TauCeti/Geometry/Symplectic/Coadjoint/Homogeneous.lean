@@ -138,27 +138,17 @@ theorem stabilizer_coadjointRepresentation_eq (h : σ.IsEquivariantMomentMap μ)
 
 variable (h : σ.IsEquivariantMomentMap μ) (hμ : Injective μ) (x : M)
 
-/-- The orbit map `[g] ↦ g • x` on the coadjoint orbit `G ⧸ G_ν` of `ν = μ x`. It is well
-defined because `G_ν` fixes `x`. -/
+/-- The orbit map `[g] ↦ g • x` on the coadjoint orbit `G ⧸ G_ν` of `ν = μ x`: the orbit map
+`MulAction.ofQuotientStabilizer` of `x`, read through the equality `G_ν = G_x` of stabilizers. -/
 private def orbitMap : G ⧸ (coadjointRepresentation ℝ I G).stabilizer (μ x) → M :=
-  Quotient.lift (s := QuotientGroup.leftRel _) (fun g : G ↦ g • x) fun g k hgk ↦ by
-    have hx : (g⁻¹ * k) • x = x := MulAction.mem_stabilizer_iff.1
-      ((h.stabilizer_coadjointRepresentation_eq hμ x).le (QuotientGroup.leftRel_apply.1 hgk))
-    calc g • x = g • (g⁻¹ * k) • x := by rw [hx]
-      _ = k • x := by rw [← mul_smul, mul_inv_cancel_left]
+  MulAction.ofQuotientStabilizer G x ∘
+    Subgroup.quotientEquivOfEq (h.stabilizer_coadjointRepresentation_eq hμ x)
 
 private theorem orbitMap_mk (g : G) : orbitMap h hμ x g = g • x :=
   (rfl)
 
 private theorem orbitMap_comp_mk : orbitMap h hμ x ∘ QuotientGroup.mk = fun g : G ↦ g • x :=
   (rfl)
-
-private theorem injective_orbitMap : Injective (orbitMap h hμ x) := fun y z hyz ↦ by
-  induction y using QuotientGroup.induction_on with | H g =>
-  induction z using QuotientGroup.induction_on with | H k =>
-  rw [orbitMap_mk, orbitMap_mk] at hyz
-  refine QuotientGroup.eq.2 ((h.stabilizer_coadjointRepresentation_eq hμ x).ge ?_)
-  rw [MulAction.mem_stabilizer_iff, mul_smul, ← hyz, inv_smul_smul]
 
 variable [I.Boundaryless]
 
@@ -247,9 +237,10 @@ def coadjointOrbitDiffeomorph :
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer (μ x))) I'
       (G ⧸ (coadjointRepresentation ℝ I G).stabilizer (μ x)) M ∞ :=
   (isLocalDiffeomorph_orbitMap h hμ x hx).diffeomorphOfBijective
-    ⟨injective_orbitMap h hμ x, fun y ↦ by
-      obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x y
-      exact ⟨g, orbitMap_mk h hμ x g⟩⟩
+    ⟨(MulAction.injective_ofQuotientStabilizer G x).comp (Subgroup.quotientEquivOfEq _).injective,
+      fun y ↦ by
+        obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x y
+        exact ⟨g, orbitMap_mk h hμ x g⟩⟩
 
 private theorem coe_coadjointOrbitDiffeomorph :
     ⇑(h.coadjointOrbitDiffeomorph hμ x hx) = orbitMap h hμ x :=
@@ -272,8 +263,8 @@ theorem coadjointOrbitDiffeomorph_smul (k : G)
     (y : G ⧸ (coadjointRepresentation ℝ I G).stabilizer (μ x)) :
     h.coadjointOrbitDiffeomorph hμ x hx (k • y) = k • h.coadjointOrbitDiffeomorph hμ x hx y := by
   induction y using QuotientGroup.induction_on with | H g =>
-  rw [MulAction.Quotient.smul_coe, smul_eq_mul, coadjointOrbitDiffeomorph_mk,
-    coadjointOrbitDiffeomorph_mk, mul_smul]
+  rw [coe_coadjointOrbitDiffeomorph]
+  exact MulAction.ofQuotientStabilizer_smul G x k g
 
 /-- **The diffeomorphism intertwines the orbit map with the moment map.** The point `y` of the
 coadjoint orbit of `ν = μ x`, which is the covector `Ad*_g ν` for `y = [g]`, is the value of `μ`

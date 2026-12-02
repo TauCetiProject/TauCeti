@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
-import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-!
 # Smoothness of the actions of the unitary groups on the sphere
@@ -57,10 +56,8 @@ instance instContMDiffSMulUnitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpac
     ContMDiffSMul (Unitary.model (Matrix ι ι 𝕜)) (𝓡 m) ∞ (unitaryGroup ι 𝕜)
       (sphere (0 : EuclideanSpace 𝕜 ι) 1) where
   contMDiff_smul := by
-    -- Read in `EuclideanSpace 𝕜 ι`, the action is the real bilinear map `(A, v) ↦ A *ᵥ v`.
-    have hB : ContDiff ℝ ∞ fun p : Matrix ι ι 𝕜 × (ι → 𝕜) ↦ p.1 *ᵥ p.2 :=
-      (mulVecBilin ℝ ℝ : Matrix ι ι 𝕜 →ₗ[ℝ] (ι → 𝕜) →ₗ[ℝ] (ι → 𝕜))
-        |>.toContinuousBilinearMap.isBoundedBilinearMap.contDiff
+    -- Read in `EuclideanSpace 𝕜 ι`, the action is the smooth action `(A, v) ↦ A *ᵥ v` of the
+    -- matrices on column vectors (`Matrix.instContMDiffSMulMulVec`).
     have hto : ContDiff ℝ ∞ (WithLp.toLp 2 : (ι → 𝕜) → EuclideanSpace 𝕜 ι) :=
       (((EuclideanSpace.equiv ι 𝕜).symm : (ι → 𝕜) →L[𝕜] EuclideanSpace 𝕜 ι).restrictScalars
         ℝ).contDiff
@@ -69,7 +66,7 @@ instance instContMDiffSMulUnitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpac
     have h : ContMDiff ((Unitary.model (Matrix ι ι 𝕜)).prod (𝓡 m)) 𝓘(ℝ, EuclideanSpace 𝕜 ι) ∞
         fun p : unitaryGroup ι 𝕜 × sphere (0 : EuclideanSpace 𝕜 ι) 1 ↦
           WithLp.toLp 2 ((p.1 : Matrix ι ι 𝕜) *ᵥ WithLp.ofLp (p.2 : EuclideanSpace 𝕜 ι)) :=
-      (hto.comp hB).comp_contMDiff ((Unitary.contMDiff_val.comp contMDiff_fst).prodMk_space
+      hto.contMDiff.comp ((Unitary.contMDiff_val.comp contMDiff_fst).smul
         (hof.comp_contMDiff ((contMDiff_coe_sphere (n := m)).comp contMDiff_snd)))
     have hcoe (p : unitaryGroup ι 𝕜 × sphere (0 : EuclideanSpace 𝕜 ι) 1) :
         WithLp.toLp 2 ((p.1 : Matrix ι ι 𝕜) *ᵥ WithLp.ofLp (p.2 : EuclideanSpace 𝕜 ι)) =
