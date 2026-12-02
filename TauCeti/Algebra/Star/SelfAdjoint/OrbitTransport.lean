@@ -50,9 +50,9 @@ then there exist `y : ∀ a, Y a` and `c : α → B` such that any `b : B` agree
 `θ a` for all `a` makes `(ι a (y a)).val * θ a (T b)` a unit and
 `star (θ a b) * ((ι a (y a)).val * θ a (T b))` self-adjoint at every `a`. -/
 theorem exists_isSelfAdjoint_along_periodicOrbits {α B : Type*} {A Y : α → Type*}
-    [∀ a : α, Monoid (A a)] [∀ a : α, StarMul (A a)] [∀ a : α, MulOneClass (Y a)]
+    [∀ a : α, Monoid (A a)] [∀ a : α, StarMul (A a)] [∀ a : α, One (Y a)]
     {f : α → α} (hf : ∀ a : α, a ∈ Function.periodicPts f)
-    (θ : ∀ a : α, B → A a) (ι : ∀ a : α, Y a →* (A a)ˣ)
+    (θ : ∀ a : α, B → A a) (ι : ∀ a : α, OneHom (Y a) (A a)ˣ)
     (φ : ∀ a : α, A a → A (f a)) (hφ : ∀ (a : α) {x : A a}, IsUnit x → IsUnit (φ a x))
     {T : B → B} (hT : ∀ (a : α) (b : B), θ (f a) (T b) = φ a (θ a b))
     (h_period : ∀ a : α, ∃ (y : Y a) (b : B), IsUnit (θ a b) ∧
