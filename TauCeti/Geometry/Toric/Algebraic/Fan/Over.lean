@@ -27,6 +27,8 @@ same universe; the ambient real vector spaces need not be in `Type`.
 * `TauCeti.Toric.Fan.algebraicRealizationOver`: the canonical complex-scheme structure.
 * `TauCeti.Toric.Fan.isOver_affineToricChartι`: affine chart inclusions are complex morphisms.
 * `TauCeti.Toric.FanHom.isOver_algebraicMap`: toric maps are complex morphisms.
+* `TauCeti.Toric.FanCat.overRealization`: the toric scheme functor from fans with lattices in
+  `Type` to schemes over `Spec ℂ`.
 
 ## References
 
@@ -37,6 +39,8 @@ same universe; the ambient real vector spaces need not be in `Type`.
 public section
 
 open AlgebraicGeometry CategoryTheory Limits
+
+universe v
 
 namespace TauCeti.Toric
 
@@ -128,5 +132,22 @@ theorem algebraicMap_comp_algebraicRealizationStructureMap (f : FanHom Φ Ψ) :
   exact comp_over f.algebraicMap (Spec (.of ℂ))
 
 end FanHom
+
+namespace FanCat
+
+/-- The toric scheme functor over `Spec ℂ`: a bundled fan with lattice in `Type` goes to its toric
+scheme with its structure morphism, and a fan morphism to the induced morphism over `Spec ℂ`. -/
+@[expose, simps]
+noncomputable def overRealization : FanCat.{0, v} ⥤ Over (Spec (.of ℂ)) where
+  obj X := Over.mk X.fan.algebraicRealizationStructureMap
+  map f := Over.homMk f.hom.algebraicMap
+  map_id X := by
+    ext1
+    simp
+  map_comp f g := by
+    ext1
+    simp
+
+end FanCat
 
 end TauCeti.Toric
