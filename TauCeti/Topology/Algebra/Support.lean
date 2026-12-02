@@ -337,15 +337,15 @@ open scoped Topology in
 `Q (a • φ) = a ^ 2 * Q φ`. If `x` lies in the topological support of at most one `v j`, then
 `Q (∑ j, c j • v j) = ∑ j, c j ^ 2 * Q (v j)`. -/
 theorem apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport {X R M κ : Type*} [TopologicalSpace X]
-    [Semiring R] [AddCommMonoid M] [SMulWithZero R M] [Fintype κ] {v : κ → X → M} {x : X}
+    [Semiring R] [AddCommMonoid M] [SMulZeroClass R M] [Fintype κ] {v : κ → X → M} {x : X}
     (Q : (X → M) → R) (hQ : ∀ (a : R) φ, Q (a • φ) = a ^ 2 * Q φ)
     (hQx : ∀ φ ψ, φ =ᶠ[𝓝 x] ψ → Q φ = Q ψ) (c : κ → R)
     (hv : ∀ i j, i ≠ j → x ∈ tsupport (v i) → x ∉ tsupport (v j)) :
     Q (∑ j, c j • v j) = ∑ j, c j ^ 2 * Q (v j) := by
   classical
-  -- `Q` vanishes on functions vanishing near `x`, since such a function is `0 • φ` near `x`.
+  -- `Q` vanishes on functions vanishing near `x`, since such a function is `0 • 0` near `x`.
   have hzero : ∀ φ : X → M, φ =ᶠ[𝓝 x] 0 → Q φ = 0 := fun φ hφ ↦ by
-    rw [hQx φ ((0 : R) • φ) (hφ.trans (.of_eq (by ext; simp))), hQ, zero_pow two_ne_zero,
+    rw [hQx φ ((0 : R) • 0) (hφ.trans (.of_eq (smul_zero _).symm)), hQ, zero_pow two_ne_zero,
       zero_mul]
   have hzero' : ∀ j, x ∉ tsupport (v j) → c j ^ 2 * Q (v j) = 0 := fun j hj ↦ by
     rw [hzero _ (notMem_tsupport_iff_eventuallyEq.1 hj), mul_zero]
