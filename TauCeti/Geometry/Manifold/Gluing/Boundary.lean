@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Pushout
-public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -51,6 +50,8 @@ the collars.
 * `TauCeti.BoundaryPushout.seamCollar_of_nonneg`, `TauCeti.BoundaryPushout.seamCollar_of_nonpos`:
   the seam collar is the collar of `M` at nonnegative depths and the collar of `N` at nonpositive
   ones.
+* `TauCeti.BoundaryPushout.range_seamCollar`: the image of the seam collar is the seam
+  neighbourhood `TauCeti.SmoothCollar.opensGlue`.
 * `TauCeti.BoundaryPushout.isManifold`: the glued space is a boundaryless `C^k` manifold.
 * `TauCeti.BoundaryPushout.isLocalDiffeomorph_inl_interior`,
   `TauCeti.BoundaryPushout.isLocalDiffeomorph_inr_interior`: the interiors of `M` and `N` are
@@ -110,6 +111,14 @@ def seamCollar (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
     BoundaryPushout e.toHomeomorph :=
   SmoothCollar.glueHomeomorph c d e.toHomeomorph (p.1, ⟨p.2, p.2.property⟩)
 
+/-- The seam collar is the signed collar `TauCeti.SmoothCollar.glueHomeomorph`, read at the signed
+depth in `(-1, 1)`. -/
+@[simp]
+theorem seamCollar_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
+    seamCollar c d e p =
+      SmoothCollar.glueHomeomorph c d e.toHomeomorph (p.1, ⟨p.2, mem_signedDepth.1 p.2.property⟩) :=
+  (rfl)
+
 /-- At nonnegative depth, the seam collar is the collar of `M`. -/
 theorem seamCollar_of_nonneg (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth)
     (hp : 0 ≤ (p.2 : ℝ)) :
@@ -119,7 +128,7 @@ theorem seamCollar_of_nonneg (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDep
       IsCollar.signedInl (p.1, ⟨p.2, hp, signedDepth_lt_one p.2⟩) :=
     Prod.ext (by rw [IsCollar.signedInl_fst])
       (Subtype.ext (by rw [IsCollar.coe_signedInl_snd]))
-  rw [seamCollar, hq, SmoothCollar.coe_glueHomeomorph_signedInl]
+  rw [seamCollar_apply, hq, SmoothCollar.coe_glueHomeomorph_signedInl]
 
 /-- At nonpositive depth, the seam collar is the collar of `N` over the identified boundary
 point, at the opposite depth. -/
@@ -133,7 +142,7 @@ theorem seamCollar_of_nonpos (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDep
         (p.1, ⟨-(p.2 : ℝ), neg_nonneg.2 hp, by linarith [neg_one_lt_signedDepth p.2]⟩) :=
     Prod.ext (by rw [IsCollar.signedInr_fst])
       (Subtype.ext (by rw [IsCollar.coe_signedInr_snd, neg_neg]))
-  rw [seamCollar, hq, SmoothCollar.coe_glueHomeomorph_signedInr]
+  rw [seamCollar_apply, hq, SmoothCollar.coe_glueHomeomorph_signedInr]
   -- The two sides differ only in the proofs that the depths lie in `[0, 1)`.
   rfl
 
@@ -145,11 +154,20 @@ theorem isOpenEmbedding_seamCollar : IsOpenEmbedding (seamCollar c d e) := by
   exact (SmoothCollar.opensGlue c d e.toHomeomorph).isOpen.isOpenEmbedding_subtypeVal.comp
     ((SmoothCollar.glueHomeomorph c d e.toHomeomorph).isOpenEmbedding.comp h)
 
+/-- The image of the seam collar is the seam neighbourhood `SmoothCollar.opensGlue`. -/
+theorem range_seamCollar :
+    range (seamCollar c d e) = SmoothCollar.opensGlue c d e.toHomeomorph := by
+  refine Subset.antisymm ?_ fun z hz ↦ ?_
+  · rintro _ ⟨p, rfl⟩
+    rw [seamCollar_apply]
+    exact Subtype.property _
+  · obtain ⟨q, hq⟩ := (SmoothCollar.glueHomeomorph c d e.toHomeomorph).surjective ⟨z, hz⟩
+    exact ⟨(q.1, ⟨q.2, q.2.property⟩), by rw [seamCollar_apply]; exact congrArg Subtype.val hq⟩
+
 /-- The seam collar covers every point of the seam neighbourhood `SmoothCollar.opensGlue`. -/
 theorem exists_seamCollar_eq {z : BoundaryPushout e.toHomeomorph}
-    (hz : z ∈ SmoothCollar.opensGlue c d e.toHomeomorph) : ∃ p, seamCollar c d e p = z := by
-  obtain ⟨q, hq⟩ := (SmoothCollar.glueHomeomorph c d e.toHomeomorph).surjective ⟨z, hz⟩
-  exact ⟨(q.1, ⟨q.2, q.2.property⟩), congrArg Subtype.val hq⟩
+    (hz : z ∈ SmoothCollar.opensGlue c d e.toHomeomorph) : ∃ p, seamCollar c d e p = z :=
+  (range_seamCollar c d e).ge hz
 
 /-! ### Depths read in the collar parameter -/
 
@@ -589,50 +607,29 @@ private theorem depthNeg_negDepthOfNormal (t : normalIioOpens 1) :
     depthNeg (negDepthOfNormal t) = t :=
   Subtype.ext (by simp only [depthNeg, negDepthOfNormal, neg_neg, normalRay_normalCoord])
 
-/-- **The inclusion of `M` into `M ∪_e N` is `C^k`.** Away from the boundary it is the inclusion of
-the interior; near the boundary it is the seam collar composed with the inverse of the collar of
-`M`. -/
+/-- **The inclusion of `M` into `M ∪_e N` is `C^k`.** -/
 theorem contMDiff_inl :
     letI := chartedSpace c d e
     ContMDiff (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (pushout.inl (seamInl M) (seamInr e.toHomeomorph)) := by
   let := chartedSpace c d e
-  intro x
-  by_cases hx : x ∈ (𝓡∂ (n + 1)).interior M
-  · exact ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M)
-      |>.contMDiffAt_comp_iff le_rfl).1 ((isLocalDiffeomorph_inl_interior c d e).contMDiff _)
-  rw [← mem_compl_iff, ModelWithCorners.compl_interior] at hx
-  -- Near the boundary, the inclusion composed with the collar of `M` is the seam collar.
-  have h := (c.isLocalDiffeomorph (⟨x, hx⟩, normalIioOpensZero one_pos)).contMDiffAt_comp_iff
-    (g := pushout.inl (seamInl M) (seamInr e.toHomeomorph)) le_rfl |>.1 <|
-    (((isLocalDiffeomorph_seamCollar c d e).contMDiff.comp
-      (contMDiff_id.prodMap contMDiff_depthOfNormal)) _).congr_of_eventuallyEq
-      (Eventually.of_forall fun q ↦ ?_)
-  · rwa [c.apply_zero] at h
+  refine c.contMDiff_of_comp le_rfl (isLocalDiffeomorph_inl_interior c d e).contMDiff ?_
+  -- Composed with the collar of `M`, the inclusion is the seam collar.
+  refine ((isLocalDiffeomorph_seamCollar c d e).contMDiff.comp
+    (contMDiff_id.prodMap contMDiff_depthOfNormal)).congr fun q ↦ ?_
   have hq : 0 ≤ ((depthOfNormal q.2 : signedDepth) : ℝ) := (q.2 : EuclideanHalfSpace 1).property
   rw [Function.comp_apply, Function.comp_apply, Prod.map_apply, id_eq,
     seamCollar_eq_inl_leftCollar c d e (p := (q.1, depthOfNormal q.2)) hq, leftCollar,
     depthPos_depthOfNormal]
 
-/-- **The inclusion of `N` into `M ∪_e N` is `C^k`.** Away from the boundary it is the inclusion of
-the interior; near the boundary it is the seam collar composed with the inverse of the collar of
-`N`, read through `e⁻¹`. -/
+/-- **The inclusion of `N` into `M ∪_e N` is `C^k`.** -/
 theorem contMDiff_inr :
     letI := chartedSpace c d e
     ContMDiff (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (pushout.inr (seamInl M) (seamInr e.toHomeomorph)) := by
   let := chartedSpace c d e
-  intro y
-  by_cases hy : y ∈ (𝓡∂ (n + 1)).interior N
-  · exact ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N)
-      |>.contMDiffAt_comp_iff le_rfl).1 ((isLocalDiffeomorph_inr_interior c d e).contMDiff _)
-  rw [← mem_compl_iff, ModelWithCorners.compl_interior] at hy
-  -- Near the boundary, the inclusion composed with the collar of `N` is the seam collar read
-  -- through `e⁻¹`.
-  have h := (d.isLocalDiffeomorph (⟨y, hy⟩, normalIioOpensZero one_pos)).contMDiffAt_comp_iff
-    (g := pushout.inr (seamInl M) (seamInr e.toHomeomorph)) le_rfl |>.1 <|
-    (((isLocalDiffeomorph_seamCollar c d e).contMDiff.comp
-      (e.symm.contMDiff.prodMap contMDiff_negDepthOfNormal)) _).congr_of_eventuallyEq
-      (Eventually.of_forall fun q ↦ ?_)
-  · rwa [d.apply_zero] at h
+  refine d.contMDiff_of_comp le_rfl (isLocalDiffeomorph_inr_interior c d e).contMDiff ?_
+  -- Composed with the collar of `N`, the inclusion is the seam collar read through `e⁻¹`.
+  refine ((isLocalDiffeomorph_seamCollar c d e).contMDiff.comp
+    (e.symm.contMDiff.prodMap contMDiff_negDepthOfNormal)).congr fun q ↦ ?_
   have hq : ((negDepthOfNormal q.2 : signedDepth) : ℝ) ≤ 0 :=
     neg_nonpos.2 (q.2 : EuclideanHalfSpace 1).property
   rw [Function.comp_apply, Function.comp_apply, Prod.map_apply,
