@@ -205,6 +205,31 @@ private theorem uniformlyEllipticOn_and_memVMO_comp_comp [FiniteDimensional ℝ 
     LinearIsometryEquiv.preimage_ball, LinearIsometryEquiv.symm_symm,
     LinearIsometryEquiv.apply_symm_apply]
 
+/-- Transport back along a linear isometry `e : F ≃ F'`. If `U ⊆ Ω` and some
+`v' ∈ W^{2,q}(e(U))` has the value of `u ∘ e⁻¹` there, then some `v ∈ W^{2,q}(U)` has the value and
+the weak Hessian of `u` on `U`. -/
+private theorem exists_wkp_value_ae_eq_of_value_ae_eq_comp_symm [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {F' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℝ F']
+    [FiniteDimensional ℝ F'] [MeasurableSpace F'] [BorelSpace F'] (e : F ≃ₗᵢ[ℝ] F')
+    {Omega U : Opens F} (hU : U ≤ Omega) (u : Wkp (volume : Measure F) Omega p 2) {U' : Opens F'}
+    (hUU' : (U : Set F) = e ⁻¹' U') (v' : Wkp (volume : Measure F') U' q 2)
+    (hv' : (Wkp.value 2 v' : F' → ℝ) =ᵐ[volume.restrict (U' : Set F')]
+      fun y => Wkp.value 2 u (e.symm y)) :
+    ∃ v : Wkp (volume : Measure F) U q 2,
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u ∧
+        (Wkp.iteratedGradient 1 v : F → IteratedGradient F 1) =ᵐ[volume.restrict (U : Set F)]
+          Wkp.iteratedGradient 1 u := by
+  have heU : MeasurePreserving e (volume.restrict (U : Set F)) (volume.restrict (U' : Set F')) :=
+    hUU' ▸ e.measurePreserving.restrict_preimage U'.isOpen.measurableSet
+  have hval : (Wkp.value 2 (Wkp.compLinearIsometryEquiv e.measurePreserving hUU' 2 v') : F → ℝ)
+      =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u := by
+    filter_upwards [Wkp.value_compLinearIsometryEquiv_ae e.measurePreserving hUU' 2 v',
+      heU.quasiMeasurePreserving.ae hv'] with x h₁ h₂
+    rw [h₁, h₂, LinearIsometryEquiv.symm_apply_apply]
+  exact ⟨_, hval, (Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1
+    (hval.trans (Wkp.value_restrictL_ae hU 2 u).symm)).trans
+      (Wkp.iteratedGradient_restrictL_ae hU 1 u)⟩
+
 /-- **Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation, in trace
 form.** Let `1 < p, q < ∞`, let `F` be a nonzero finite-dimensional real inner product space, and
 let the coefficient `A : F → (F →L[ℝ] F)` have vanishing mean oscillation, with
@@ -271,23 +296,10 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of
     (U := U') (by rw [hclU]; exact e.symm.toHomeomorph.isCompact_preimage.2 hU)
     (by rw [hclU]; exact preimage_mono hUΩ)
   -- Transport `v'` back to `U` along `e`.
-  have hUU' : (U : Set F) = e ⁻¹' U' := by
-    ext x
-    simp [U']
-  have heU : MeasurePreserving e (volume.restrict (U : Set F)) (volume.restrict (U' : Set _)) :=
-    hUU' ▸ e.measurePreserving.restrict_preimage U'.isOpen.measurableSet
   have hU : U ≤ Omega := fun x hx => hUΩ (subset_closure hx)
-  have hval : (Wkp.value 2 (Wkp.compLinearIsometryEquiv e.measurePreserving hUU' 2 v') : F → ℝ)
-      =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u := by
-    filter_upwards [Wkp.value_compLinearIsometryEquiv_ae e.measurePreserving hUU' 2 v',
-      heU.quasiMeasurePreserving.ae hv',
-      heU.quasiMeasurePreserving.ae
-        (ae_restrict_of_ae_restrict_of_subset (fun y hy => hU hy)
-          (Wkp.value_compLinearIsometryEquiv_ae he hΩ' 2 u))] with x h₁ h₂ h₃
-    rw [h₁, h₂, h₃, LinearIsometryEquiv.symm_apply_apply]
-  exact ⟨_, hval, (Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1
-    (hval.trans (Wkp.value_restrictL_ae hU 2 u).symm)).trans
-      (Wkp.iteratedGradient_restrictL_ae hU 1 u)⟩
+  exact exists_wkp_value_ae_eq_of_value_ae_eq_comp_symm e hU u (by ext x; simp [U']) v'
+    (hv'.trans (ae_restrict_of_ae_restrict_of_subset (fun y hy => hU hy)
+      (Wkp.value_compLinearIsometryEquiv_ae he hΩ' 2 u)))
 
 end TraceForm
 

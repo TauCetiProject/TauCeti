@@ -68,16 +68,14 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
 
 ## The arguments
 
-For uniqueness, `u ∈ W^{2,p}(Ω) ⊆ W^{2,n}(Ω)` has a representative `ū` continuous on `closure Ω`,
-by Morrey's embedding on Lipschitz domains, which vanishes on `frontier Ω` since
-`u ∈ W^{1,p}_0(Ω)` (`TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier`). The weak
-maximum principle for strong subsolutions
-(`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier`), applied to `u`
-and `-u`, gives `ū = 0`. Morrey's embedding needs only `n < 2p`, and the weak maximum principle
-needs `u ∈ W^{2,n}` only near each compact subset of `Ω`
-(`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc`), which is
-how the uniqueness theorem in `W^{2,n}_loc` is proved. With a drift, Morrey's embedding for
-`p > n` makes `ū` moreover `C¹` in `Ω`, which the weak maximum principle with a drift
+For uniqueness, `n < 2p` makes `u` have a representative `ū` continuous on `closure Ω`, by
+Morrey's embedding on Lipschitz domains, which vanishes on `frontier Ω` since `u ∈ W^{1,p}_0(Ω)`
+(`TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier`). The weak maximum principle
+for strong subsolutions in `W^{2,n}_loc`
+(`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc`), applied
+to `u` and `-u`, gives `ū = 0`. For `p ≥ n` the hypothesis in `W^{2,n}_loc` holds with `V = Ω` and
+`u` itself. With a drift, Morrey's embedding for `p > n` makes `ū` moreover `C¹` in `Ω`, which the
+weak maximum principle with a drift
 (`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier`) asks for.
 On a `C^{1,1}` domain, Gilbarg–Trudinger's Lemma 9.16 (in the `TauCeti` namespace,
 `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq`)

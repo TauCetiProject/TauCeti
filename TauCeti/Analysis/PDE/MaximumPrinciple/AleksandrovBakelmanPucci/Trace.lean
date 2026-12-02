@@ -213,6 +213,30 @@ theorem le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier
   rw [hD]
   linarith
 
+/-- The superlevel-set reduction of the `W^{2,n}_loc` maximum principles below. Suppose that every
+compact `K ⊆ Ω` lies in an open set `V` on which `ū` is the value of some `v ∈ W^{2,n}(V)` with
+`P V v`. If `ū ≤ m'` on every open `S ⊆ Ω` with `ū ≤ m'` on `frontier S`, for every `m' ≥ m` and
+every such `V ⊇ S` and `v`, then `ū ≤ m` on `frontier Ω` gives `ū ≤ m` on `Ω`. -/
+private theorem le_of_forall_le_of_frontier_le_of_wkpLoc
+    {P : (V : Opens F) → Wkp volume V p 2 → Prop}
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hcont : ContinuousOn ū (closure Ω))
+    (hloc : ∀ K ⊆ (Ω : Set F), IsCompact K → ∃ (V : Opens F) (v : Wkp volume V p 2), K ⊆ V ∧
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū ∧ P V v)
+    (h : ∀ (S V : Opens F) (v : Wkp volume V p 2) (m' : ℝ), m ≤ m' → (S : Set F) ⊆ Ω →
+      (hSV : S ≤ V) → (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū → P V v →
+      (∀ z ∈ frontier (S : Set F), ū z ≤ m') → ∀ y ∈ S, ū y ≤ m')
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
+  by_contra! hxm
+  -- Apply `h` on the superlevel set `S = {y ∈ Ω | m' < ū y}`, `m' = (m + ū x) / 2`, which has
+  -- compact closure in `Ω`.
+  have hm' : m < (m + ū x) / 2 := by linarith
+  have hm'x : (m + ū x) / 2 < ū x := by linarith
+  obtain ⟨S₀, hSo, hSΩ, hSsub, hxS, -, hSm⟩ := exists_isOpen_subset_pos_forall_frontier_le Ω.isOpen
+    continuousOn_const hcont (fun z hz => (hm z hz).trans_lt hm') hx hm'x
+  obtain ⟨V, v, hSV, hv, hP⟩ := hloc _ hSsub (hΩb.subset hSΩ).isCompact_closure
+  exact (h ⟨S₀, hSo⟩ V v _ hm'.le hSΩ (fun y hy => hSV (subset_closure hy)) hv hP hSm x
+    hxS).not_gt hm'x
+
 /-- **The weak maximum principle for strong subsolutions in `W^{2,n}_loc`** (Gilbarg–Trudinger,
 Theorem 9.1 with `b = 0`, `c = 0` and `f = 0`, for `u ∈ W^{2,n}_loc(Ω) ∩ C⁰(closure Ω)`). Let `Ω`
 be a bounded open subset of a real inner product space of dimension `n`, let `ū` be continuous on
@@ -228,22 +252,15 @@ theorem le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier_of_wkpLoc
       ∀ᵐ y ∂volume.restrict (V : Set F), 0 ≤ traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y))
     (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫)
     (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
-  by_contra! hxm
-  -- Apply the `W^{2,n}` principle on the superlevel set `S = {y ∈ Ω | m' < ū y}`,
-  -- `m' = (m + ū x) / 2`, which has compact closure in `Ω`.
-  have hm' : m < (m + ū x) / 2 := by linarith
-  have hm'x : (m + ū x) / 2 < ū x := by linarith
-  obtain ⟨S₀, hSo, hSΩ, hSsub, hxS, -, hSm⟩ := exists_isOpen_subset_pos_forall_frontier_le Ω.isOpen
-    continuousOn_const hcont (fun z hz => (hm z hz).trans_lt hm') hx hm'x
-  let S : Opens F := ⟨S₀, hSo⟩
-  obtain ⟨V, v, hSV, hv, hL⟩ := hloc _ hSsub (hΩb.subset hSΩ).isCompact_closure
-  have hSV' : S ≤ V := fun y hy => hSV (subset_closure hy)
-  refine (le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier (hΩb.subset hSΩ) hp
-    (Wkp.restrictL hSV' 2 v) (hcont.mono (closure_mono hSΩ))
-    ((Wkp.value_restrictL_ae hSV' 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV' hv))
-    (ae_restrict_of_ae_restrict_of_subset hSΩ hA) ?_ hSm hxS).not_gt hm'x
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV' hL,
-    Wkp.iteratedGradient_restrictL_ae hSV' 1 v] with y hy hD
+  -- Apply the `W^{2,n}` principle to the restriction of `v` to each superlevel set `S`.
+  refine le_of_forall_le_of_frontier_le_of_wkpLoc hΩb hcont hloc
+    (fun S V v m' _ hSΩ hSV hv hL hSm y hy => ?_) hm hx
+  refine le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier (hΩb.subset hSΩ) hp
+    (Wkp.restrictL hSV 2 v) (hcont.mono (closure_mono hSΩ))
+    ((Wkp.value_restrictL_ae hSV 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV hv))
+    (ae_restrict_of_ae_restrict_of_subset hSΩ hA) ?_ hSm hy
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV hL,
+    Wkp.iteratedGradient_restrictL_ae hSV 1 v] with y hy hD
   rwa [hD]
 
 /-- **The weak maximum principle for strong subsolutions in `W^{2,n}_loc` with a zeroth-order
@@ -263,23 +280,16 @@ theorem le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLo
     (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫)
     (hc : ∀ᵐ x ∂volume.restrict Ω, c x ≤ 0)
     (hm0 : 0 ≤ m) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
-  by_contra! hxm
-  -- Apply the `W^{2,n}` principle on the superlevel set `S = {y ∈ Ω | m' < ū y}`,
-  -- `m' = (m + ū x) / 2`, which has compact closure in `Ω`.
-  have hm' : m < (m + ū x) / 2 := by linarith
-  have hm'x : (m + ū x) / 2 < ū x := by linarith
-  obtain ⟨S₀, hSo, hSΩ, hSsub, hxS, -, hSm⟩ := exists_isOpen_subset_pos_forall_frontier_le Ω.isOpen
-    continuousOn_const hcont (fun z hz => (hm z hz).trans_lt hm') hx hm'x
-  let S : Opens F := ⟨S₀, hSo⟩
-  obtain ⟨V, v, hSV, hv, hL⟩ := hloc _ hSsub (hΩb.subset hSΩ).isCompact_closure
-  have hSV' : S ≤ V := fun y hy => hSV (subset_closure hy)
-  refine (le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier (hΩb.subset hSΩ) hp
-    (Wkp.restrictL hSV' 2 v) (hcont.mono (closure_mono hSΩ))
-    ((Wkp.value_restrictL_ae hSV' 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV' hv))
+  -- Apply the `W^{2,n}` principle to the restriction of `v` to each superlevel set `S`.
+  refine le_of_forall_le_of_frontier_le_of_wkpLoc hΩb hcont hloc
+    (fun S V v m' hm' hSΩ hSV hv hL hSm y hy => ?_) hm hx
+  refine le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier (hΩb.subset hSΩ) hp
+    (Wkp.restrictL hSV 2 v) (hcont.mono (closure_mono hSΩ))
+    ((Wkp.value_restrictL_ae hSV 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV hv))
     (ae_restrict_of_ae_restrict_of_subset hSΩ hA) (ae_restrict_of_ae_restrict_of_subset hSΩ hc)
-    ?_ (hm0.trans hm'.le) hSm hxS).not_gt hm'x
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV' hL,
-    Wkp.iteratedGradient_restrictL_ae hSV' 1 v, Wkp.value_restrictL_ae hSV' 2 v] with y hy hD hval
+    ?_ (hm0.trans hm') hSm hy
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV hL,
+    Wkp.iteratedGradient_restrictL_ae hSV 1 v, Wkp.value_restrictL_ae hSV 2 v] with y hy hD hval
   rwa [hD, hval]
 
 section Drift
