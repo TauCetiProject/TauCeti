@@ -32,7 +32,10 @@ satisfies it exactly when `f` is an involution preserving the singleton masses o
 `π`.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
-`∑ x, π.real {x} * (κ x).real {y} = π.real {y}`.
+`∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
+states, this gives `∑ x, ∑ y, w y * π.real {x} * (κ x).real {y} = ∑ y, w y * π.real {y}`; for a
+Markov kernel, weights on the starting states are preserved in the same way, since the rows sum
+to `1`.
 
 For kernels given by transition weights, `Kernel.ofPMF p`, and laws given by a probability
 mass function, the same criteria are stated in terms of the weights alone. The finite
@@ -51,6 +54,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   each state.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
   balance equation of a finite invariant measure in real masses.
+* `ProbabilityTheory.Kernel.Invariant.sum_sum_mul_measureReal_right` and
+  `ProbabilityTheory.Kernel.sum_sum_mul_measureReal_left`: weighted sums over the transitions
+  of an invariant measure and of a Markov kernel.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.isReversible_iff_singleton`: detailed balance as equality of the
@@ -257,6 +263,21 @@ theorem Invariant.sum_measureReal_mul_measureReal {κ : Kernel S S} {π : Measur
         (Finset.mem_univ x))
   simp only [measureReal_def, ← ENNReal.toReal_mul]
   rw [← ENNReal.toReal_sum fun x _ => hfin x, h]
+
+/-- On a finite space, a finite measure `π` invariant under a kernel preserves weights attached to
+the target states: `∑ x, ∑ y, w y * π {x} * κ x {y} = ∑ y, w y * π {y}`. -/
+theorem Invariant.sum_sum_mul_measureReal_right {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (w : S → ℝ) :
+    ∑ x, ∑ y, w y * π.real {x} * (κ x).real {y} = ∑ y, w y * π.real {y} := by
+  rw [Finset.sum_comm]
+  simp_rw [mul_assoc, ← Finset.mul_sum, hπ.sum_measureReal_mul_measureReal]
+
+/-- The transition probabilities of a Markov kernel into a finite space sum to `1`, so weights
+attached to the starting states are preserved: `∑ x, ∑ y, w x * κ x {y} = ∑ x, w x`. -/
+theorem sum_sum_mul_measureReal_left {T : Type*} [Fintype T] [MeasurableSpace T]
+    (κ : Kernel T S) [IsMarkovKernel κ] (w : T → ℝ) :
+    ∑ x, ∑ y, w x * (κ x).real {y} = ∑ x, w x := by
+  simp [← Finset.mul_sum]
 
 end Fintype
 

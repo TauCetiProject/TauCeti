@@ -159,11 +159,6 @@ theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f
     κ.dirichletForm π f =
       ∑ x, f x * f x * π.real {x} - ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} := by
   -- Expand the square and sum the three terms using the row sums and the invariance of `π`.
-  have h₁ : ∑ x, ∑ y, f x ^ 2 * π.real {x} * (κ x).real {y} = ∑ x, f x * f x * π.real {x} := by
-    simp [← Finset.mul_sum, sq]
-  have h₂ : ∑ x, ∑ y, f y ^ 2 * π.real {x} * (κ x).real {y} = ∑ x, f x * f x * π.real {x} := by
-    rw [Finset.sum_comm]
-    simp_rw [mul_assoc, ← Finset.mul_sum, hπ.sum_measureReal_mul_measureReal, sq, mul_assoc]
   have h₃ : ∑ x, ∑ y, f x * f y * π.real {x} * (κ x).real {y} =
       ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} := by
     simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply, Finset.mul_sum, Finset.sum_mul]
@@ -174,7 +169,8 @@ theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f
           ∑ x, ∑ y, f y ^ 2 * π.real {x} * (κ x).real {y} := by
     simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-  rw [dirichletForm_def, hexp, h₁, h₂, h₃]
+  rw [dirichletForm_def, hexp, sum_sum_mul_measureReal_left, hπ.sum_sum_mul_measureReal_right, h₃]
+  simp only [sq]
   ring
 
 /-- For a Markov kernel with invariant finite measure `π`, the Dirichlet form is at most twice
@@ -189,21 +185,13 @@ theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f :
       ≤ (∑ x, ∑ y, (2 * g x + 2 * g y) * π.real {x} * (κ x).real {y}) / 2 := by
         gcongr with x _ y _
         nlinarith [sq_nonneg (f x - m + (f y - m))]
-    _ = ∑ x, g x * π.real {x} * ∑ y, (κ x).real {y} +
-          ∑ y, g y * ∑ x, π.real {x} * (κ x).real {y} := by
-        have hswap : ∑ y, g y * ∑ x, π.real {x} * (κ x).real {y} =
-            ∑ x, ∑ y, g y * π.real {x} * (κ x).real {y} := by
-          simp only [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          simp only [mul_assoc]
-        rw [hswap]
-        simp only [Finset.mul_sum, ← Finset.sum_add_distrib, Finset.sum_div]
+    _ = ∑ x, ∑ y, g x * π.real {x} * (κ x).real {y} +
+          ∑ x, ∑ y, g y * π.real {x} * (κ x).real {y} := by
+        simp only [← Finset.sum_add_distrib, Finset.sum_div]
         exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
     _ = 2 * ∑ x, π.real {x} * g x := by
-        simp only [sum_measureReal_singleton, Finset.coe_univ, probReal_univ,
-          hπ.sum_measureReal_mul_measureReal, mul_one, Finset.mul_sum]
-        rw [← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun x _ => by ring
+        rw [sum_sum_mul_measureReal_left, hπ.sum_sum_mul_measureReal_right, ← two_mul]
+        simp only [mul_comm (g _)]
 
 end Invariant
 
@@ -379,23 +367,11 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
     (hE : ∀ f, κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f) :
     κ'.spectralGap π' ≤ (⨆ x, π.real {x} / π'.real {x}) * a * κ.spectralGap π := by
   set M := ⨆ x, π.real {x} / π'.real {x}
-  -- The variance under `π` is at most `M` times the variance under `π'`: both are bounded by
-  -- the mean square deviation from `c = E_{π'} f`, with `π {x} ≤ M π' {x}`.
-  have hVar (f : S → ℝ) : Var[f; π] ≤ M * Var[f; π'] := by
-    have hle (x : S) : π.real {x} ≤ M * π'.real {x} :=
+  -- The variance under `π` is at most `M` times the variance under `π'`, as `π {x} ≤ M π' {x}`.
+  have hVar (f : S → ℝ) : Var[f; π] ≤ M * Var[f; π'] :=
+    TauCeti.variance_le_mul_variance_of_measureReal_le (fun x =>
       (div_le_iff₀ (ENNReal.toReal_pos (hπ' x) (measure_ne_top _ _))).1
-        (le_ciSup (f := fun z => π.real {z} / π'.real {z}) (Set.finite_range _).bddAbove x)
-    set c := ∫ y, f y ∂π' with hc
-    calc Var[f; π] = Var[fun x => f x - c; π] :=
-          (variance_sub_const Measurable.of_discrete.aestronglyMeasurable _).symm
-      _ ≤ ∫ x, (f x - c) ^ 2 ∂π :=
-          variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
-      _ ≤ M * Var[f; π'] := by
-          rw [TauCeti.variance_fintype, ← hc, integral_fintype Integrable.of_finite,
-            Finset.mul_sum]
-          exact Finset.sum_le_sum fun x _ => by
-            simpa only [smul_eq_mul, mul_assoc] using
-              mul_le_mul_of_nonneg_right (hle x) (sq_nonneg (f x - c))
+        (le_ciSup (f := fun z => π.real {z} / π'.real {z}) (Set.finite_range _).bddAbove x)) f
   by_cases h : ∃ f : S → ℝ, Var[f; π] ≠ 0
   · -- Test `γ'` on a function `f` attaining `γ`.
     obtain ⟨f, hf, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := κ) h
