@@ -5,20 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
-public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
-import TauCeti.CategoryTheory.Functor.Currying
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Basic
+public import TauCeti.CategoryTheory.Functor.Currying
 
 /-!
 # Exact functors and derived tensor products
 
-An exact additive functor commutes with derived tensor products if it commutes with cochain
-tensor products and admits K-flat resolutions whose images are K-flat. The resolutions need
-only resolve the first variable; the second complex is arbitrary and unbounded.
+Let `F` be an exact additive functor and let `χ` be a natural isomorphism, on the product of the
+categories of unbounded cochain complexes, between the image of the tensor product and the tensor
+product of the images. When the canonical comparison `Functor.mapDerivedTensorComparison` of the
+associated cochain map `MapDerivedTensor.cochainComparison` is invertible, its inverse is a natural
+isomorphism `Functor.mapDerivedTensorIso` on the product of the derived categories. This is the
+form of the comparison used when passing from modules to associated sheaves on an affine scheme.
 
-The construction uses `TauCeti.derivedTensorCounit`, the K-flat computation of that counit,
-`Functor.mapDerivedCategoryFactors`, and localization on the product category. This is the
-abstract comparison used when passing from modules to associated sheaves on an affine scheme.
+Invertibility holds as soon as every complex has a quasi-isomorphic replacement whose image is
+K-flat, by `isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map`. In particular it
+holds for a functorial resolution with K-flat images. The isomorphism itself does not depend on
+such a choice. A resolution which is K-flat before and after applying `F` computes it
+(`Functor.mapDerivedTensorIso_app_Q`) and characterizes it (`Functor.mapDerivedTensorIso_unique`).
+Only the first variable is resolved; the second complex is arbitrary and unbounded.
 
 ## References
 
@@ -73,29 +78,39 @@ variable (χ : uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ
   (F.mapHomologicalComplex (.up ℤ)).prod (F.mapHomologicalComplex (.up ℤ)) ⋙
     uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex D ℤ)))
 
-private abbrev tensorImage : CochainComplex C ℤ × CochainComplex C ℤ ⥤ DerivedCategory D :=
-  uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ)) ⋙
-    DerivedCategory.Q ⋙ F.mapDerivedCategory
+/-- The natural map with components `F(K) ⊗ F(L) ⟶ F(K ⊗ L)` given by the inverse of a cochain
+tensor comparison on the product category. This is the input of
+`Functor.mapDerivedTensorComparison`. -/
+def cochainComparison :
+    (((whiskeringLeft₂ (CochainComplex D ℤ)).obj (F.mapHomologicalComplex (.up ℤ))).obj
+      (F.mapHomologicalComplex (.up ℤ))).obj
+        (MonoidalCategory.curriedTensor (CochainComplex D ℤ)) ⟶
+    MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
+      (whiskeringRight _ _ _).obj (F.mapHomologicalComplex (.up ℤ)) :=
+  whiskeringLeft₂HomEquiv.symm (χ.inv ≫ (uncurryObjCompIso _ _).inv)
 
-private def sourceCounit :
-    DerivedCategory.Q.prod DerivedCategory.Q ⋙ source F ⟶ tensorImage F :=
-  whiskerRight
-    (whiskeringLeft₂HomEquiv (TauCeti.derivedTensorCounit C) ≫
-      (uncurryObjCompIso (MonoidalCategory.curriedTensor (CochainComplex C ℤ))
-        DerivedCategory.Q).hom) F.mapDerivedCategory
+omit [BraidedCategory C] [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
+  [HasDerivedCategory.{w₁} C] [BraidedCategory D]
+  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
+  [HasDerivedCategory.{w₂} D] [PreservesFiniteLimits F] [PreservesFiniteColimits F] in
+/-- The components of `cochainComparison` are those of the inverse of the given comparison. -/
+@[simp]
+lemma cochainComparison_app_app (K L : CochainComplex C ℤ) :
+    ((cochainComparison F χ).app K).app L = χ.inv.app (K, L) := by
+  simp [cochainComparison]
 
-private def targetCounit :
-    DerivedCategory.Q.prod DerivedCategory.Q ⋙ target F ⟶ tensorImage F := by
-  let e := F.mapDerivedCategoryFactors.{w₁, w₂}
-  exact (isoWhiskerRight (NatIso.prod e e)
-    (uncurry.obj (TauCeti.derivedTensor D))).hom ≫
-  whiskerLeft ((F.mapHomologicalComplex (.up ℤ)).prod (F.mapHomologicalComplex (.up ℤ)))
-    (whiskeringLeft₂HomEquiv (TauCeti.derivedTensorCounit D) ≫
-      (uncurryObjCompIso (MonoidalCategory.curriedTensor (CochainComplex D ℤ))
-        DerivedCategory.Q).hom) ≫
-  (isoWhiskerRight χ DerivedCategory.Q).inv ≫
-  (isoWhiskerLeft (uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ)))
-    F.mapDerivedCategoryFactors).inv
+omit [BraidedCategory C] [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
+  [HasDerivedCategory.{w₁} C] [BraidedCategory D]
+  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
+  [HasDerivedCategory.{w₂} D] [PreservesFiniteLimits F] [PreservesFiniteColimits F] in
+/-- The cochain map associated to a cochain tensor isomorphism is invertible. -/
+instance : IsIso (cochainComparison F χ) := by
+  have (K : CochainComplex C ℤ) : IsIso ((cochainComparison F χ).app K) := by
+    have (L : CochainComplex C ℤ) : IsIso (((cochainComparison F χ).app K).app L) := by
+      rw [cochainComparison_app_app]
+      infer_instance
+    exact NatIso.isIso_of_isIso_app _
+  exact NatIso.isIso_of_isIso_app _
 
 /-- Compute the tensor comparison directly on a left K-flat complex whose image is K-flat.
 No resolution of the second input is needed. -/
@@ -125,78 +140,15 @@ lemma kFlatIso_hom (K L : CochainComplex C ℤ) [K.IsKFlat]
         ((TauCeti.derivedTensor D).map (F.mapDerivedCategoryFactors.inv.app K)).app _ ≫
         ((TauCeti.derivedTensor D).obj _).map (F.mapDerivedCategoryFactors.inv.app L) := (rfl)
 
-private instance targetCounit_app_isIso (K L : CochainComplex C ℤ)
+/-- On a left K-flat complex whose image is K-flat, the inverse of `kFlatIso` is the component of
+the canonical derived tensor comparison. -/
+lemma kFlatIso_inv (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
-    IsIso ((targetCounit F χ).app (K, L)) := by
-  dsimp [targetCounit, whiskeringLeft₂HomEquiv]
-  infer_instance
-
-private lemma kFlatIso_hom_comp_targetCounit (K L : CochainComplex C ℤ) [K.IsKFlat]
-    [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
-    (kFlatIso F χ K L).hom ≫ (targetCounit F χ).app (K, L) =
-      (sourceCounit F).app (K, L) := by
-  simp [kFlatIso, targetCounit, sourceCounit, whiskeringLeft₂HomEquiv,
-    uncurry_obj_map, Category.assoc]
-
-variable (P : CochainComplex C ℤ ⥤ CochainComplex C ℤ) (ε : P ⟶ 𝟭 _)
-  [∀ K, QuasiIso (ε.app K)] [∀ K, (P.obj K).IsKFlat]
-  [∀ K, CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (P.obj K))]
-
-private def augmentation (G : DerivedCategory C × DerivedCategory C ⥤ DerivedCategory D) :
-    (P.prod (𝟭 _)) ⋙ DerivedCategory.Q.prod DerivedCategory.Q ⋙ G ⟶
-      DerivedCategory.Q.prod DerivedCategory.Q ⋙ G :=
-  whiskerRight ((whiskerRight ε DerivedCategory.Q).prod (𝟙 DerivedCategory.Q)) G
-
-private instance augmentation_isIso
-    (G : DerivedCategory C × DerivedCategory C ⥤ DerivedCategory D) :
-    IsIso (augmentation P ε G) := by
-  have (K : CochainComplex C ℤ × CochainComplex C ℤ) :
-      IsIso ((augmentation P ε G).app K) := by
-    have : IsIso ((NatTrans.prod (whiskerRight ε DerivedCategory.Q)
-        (𝟙 DerivedCategory.Q)).app K) := by
-      apply (isIso_prod_iff _ _).2
-      constructor <;> dsimp <;> infer_instance
-    exact G.map_isIso _
-  exact NatIso.isIso_of_isIso_app _
-
-private instance sourceCounit_isIso :
-    IsIso (whiskerLeft (P.prod (𝟭 _)) (sourceCounit F)) := by
-  have (K : CochainComplex C ℤ × CochainComplex C ℤ) :
-      IsIso ((whiskerLeft (P.prod (𝟭 _)) (sourceCounit F)).app K) := by
-    dsimp [sourceCounit, whiskeringLeft₂HomEquiv]
-    infer_instance
-  exact NatIso.isIso_of_isIso_app _
-
-private instance targetCounit_isIso :
-    IsIso (whiskerLeft (P.prod (𝟭 _)) (targetCounit F χ)) := by
-  have (K : CochainComplex C ℤ × CochainComplex C ℤ) :
-      IsIso ((whiskerLeft (P.prod (𝟭 _)) (targetCounit F χ)).app K) := by
-    exact targetCounit_app_isIso F χ _ _
-  exact NatIso.isIso_of_isIso_app _
-
-private def modelIso :
-    DerivedCategory.Q.prod DerivedCategory.Q ⋙ source F ≅
-      DerivedCategory.Q.prod DerivedCategory.Q ⋙ target F :=
-  (asIso (augmentation P ε (source F))).symm ≪≫
-    asIso (whiskerLeft (P.prod (𝟭 _)) (sourceCounit F)) ≪≫
-    (asIso (whiskerLeft (P.prod (𝟭 _)) (targetCounit F χ))).symm ≪≫
-    asIso (augmentation P ε (target F))
-
-private lemma modelIso_hom_comp_targetCounit (K L : CochainComplex C ℤ) :
-    (modelIso F χ P ε).hom.app (K, L) ≫ (targetCounit F χ).app (K, L) =
-      (sourceCounit F).app (K, L) := by
-  have hs := (sourceCounit F).naturality
-    ((ε.app K, 𝟙 L) : (P.obj K, L) ⟶ (K, L))
-  have ht := (targetCounit F χ).naturality
-    ((ε.app K, 𝟙 L) : (P.obj K, L) ⟶ (K, L))
-  dsimp [modelIso]
-  simp only [NatIso.isIso_inv_app, whiskerLeft_app, Category.assoc]
-  rw [← cancel_epi ((augmentation P ε (source F)).app (K, L))]
-  simp only [IsIso.hom_inv_id_assoc]
-  dsimp [augmentation] at *
-  simp only [Functor.map_id, Category.comp_id] at hs ht ⊢
-  rw [hs, ht]
-  simp
+    (kFlatIso F χ K L).inv =
+      ((F.mapDerivedTensorComparison (cochainComparison F χ)).app (DerivedCategory.Q.obj K)).app
+        (DerivedCategory.Q.obj L) := by
+  rw [mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map]
+  simp [kFlatIso, Category.assoc]
 
 end MapDerivedTensor
 
@@ -206,77 +158,85 @@ variable (χ : uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ
     F.mapHomologicalComplex (.up ℤ) ≅
   (F.mapHomologicalComplex (.up ℤ)).prod (F.mapHomologicalComplex (.up ℤ)) ⋙
     uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex D ℤ)))
-  (P : CochainComplex C ℤ ⥤ CochainComplex C ℤ) (ε : P ⟶ 𝟭 _)
-  [∀ K, QuasiIso (ε.app K)] [∀ K, (P.obj K).IsKFlat]
-  [∀ K, CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (P.obj K))]
+  [IsIso (F.mapDerivedTensorComparison (cochainComparison F χ))]
 
-/-- An exact functor commutes with unbounded derived tensor products when supplied with a
-cochain tensor comparison and functorial resolutions which are K-flat before and after mapping.
-The comparison is natural in both derived inputs. -/
+private instance isIso_uncurriedComparison :
+    IsIso (whiskeringLeft₂HomEquiv (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
+      (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom) := by
+  have (X : DerivedCategory C × DerivedCategory C) : IsIso ((whiskeringLeft₂HomEquiv
+      (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
+        (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom).app X) := by
+    simp only [NatTrans.comp_app, whiskeringLeft₂HomEquiv_apply_app]
+    infer_instance
+  exact NatIso.isIso_of_isIso_app _
+
+/-- An exact functor commutes with unbounded derived tensor products, naturally in both derived
+inputs, when the canonical comparison of a cochain tensor isomorphism is invertible. The forward
+map is the inverse of that canonical comparison on the product of the derived categories. -/
 def mapDerivedTensorIso : source F ≅ target F :=
-  Localization.liftNatIso (DerivedCategory.Q.prod DerivedCategory.Q)
-    ((quasiIso C (.up ℤ)).prod (quasiIso C (.up ℤ))) _ _ _ _ (modelIso F χ P ε)
+  (asIso (whiskeringLeft₂HomEquiv (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
+    (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom)).symm
 
-private lemma mapDerivedTensorIso_hom_app_Q (K L : CochainComplex C ℤ) :
-    (F.mapDerivedTensorIso χ P ε).hom.app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
-      (modelIso F χ P ε).hom.app (K, L) := by
-  simpa [mapDerivedTensorIso, Localization.Lifting.iso] using
-    (Localization.liftNatTrans_app (DerivedCategory.Q.prod DerivedCategory.Q)
-      ((quasiIso C (.up ℤ)).prod (quasiIso C (.up ℤ))) _ _ (source F) (target F)
-      (modelIso F χ P ε).hom (K, L))
+/-- The inverse of `mapDerivedTensorIso` is the canonical comparison, transported to the product of
+the derived categories. -/
+lemma mapDerivedTensorIso_inv :
+    (F.mapDerivedTensorIso χ).inv =
+      whiskeringLeft₂HomEquiv (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
+        (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom := (rfl)
+
+/-- The components of the inverse of `mapDerivedTensorIso` are those of the canonical
+comparison. -/
+@[simp]
+lemma mapDerivedTensorIso_inv_app (X : DerivedCategory C × DerivedCategory C) :
+    (F.mapDerivedTensorIso χ).inv.app X =
+      ((F.mapDerivedTensorComparison (cochainComparison F χ)).app X.1).app X.2 := by
+  simp [mapDerivedTensorIso_inv]
 
 /-- When the left representative and its image are K-flat, the comparison is given by the
 source and target K-flat tensor isomorphisms and the supplied cochain comparison. -/
 @[simp]
 lemma mapDerivedTensorIso_app_of_isKFlat (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
-    (F.mapDerivedTensorIso χ P ε).app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
+    (F.mapDerivedTensorIso χ).app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
       kFlatIso F χ K L := by
-  apply Iso.ext
-  rw [Iso.app_hom, mapDerivedTensorIso_hom_app_Q]
-  rw [← cancel_mono ((targetCounit F χ).app (K, L)),
-    modelIso_hom_comp_targetCounit, kFlatIso_hom_comp_targetCounit]
+  apply Iso.ext_inv
+  rw [Iso.app_inv, mapDerivedTensorIso_inv_app, kFlatIso_inv]
 
-/-- On cochain representatives the comparison is computed by resolving the first input,
-using the K-flat tensor comparison there, and transporting along the augmentation. -/
-lemma mapDerivedTensorIso_app_Q (K L : CochainComplex C ℤ) :
-    let a : (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) ≅
+/-- On cochain representatives the comparison is computed by any replacement of the first input
+which is K-flat before and after applying the functor, using the K-flat tensor comparison there
+and transporting along the augmentation. -/
+lemma mapDerivedTensorIso_app_Q {P K : CochainComplex C ℤ} (f : P ⟶ K) [QuasiIso f] [P.IsKFlat]
+    [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P)] (L : CochainComplex C ℤ) :
+    let a : (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) ≅
         (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) :=
-      (asIso (DerivedCategory.Q.map (ε.app K))).prod (Iso.refl _)
-    (F.mapDerivedTensorIso χ P ε).app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
-      ((source F).mapIso a).symm ≪≫ kFlatIso F χ (P.obj K) L ≪≫ (target F).mapIso a := by
+      (asIso (DerivedCategory.Q.map f)).prod (Iso.refl _)
+    (F.mapDerivedTensorIso χ).app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
+      ((source F).mapIso a).symm ≪≫ kFlatIso F χ P L ≪≫ (target F).mapIso a := by
   intro a
-  apply Iso.ext
-  rw [Iso.app_hom, ← cancel_epi ((source F).map a.hom),
-    (F.mapDerivedTensorIso χ P ε).hom.naturality a.hom]
-  simp only [Iso.trans_hom, Iso.symm_hom, mapIso_hom, mapIso_inv, ← Iso.app_hom,
-    mapDerivedTensorIso_app_of_isKFlat]
-  rw [← map_comp_assoc, a.hom_inv_id, map_id, Category.id_comp]
+  rw [← mapDerivedTensorIso_app_of_isKFlat]
+  exact Iso.ext (NatTrans.naturality_1 (F.mapDerivedTensorIso χ).hom a).symm
 
-/-- The natural derived tensor comparison is independent of the supplied functorial K-flat
-resolution and its augmentation, for a fixed cochain tensor comparison. -/
-lemma mapDerivedTensorIso_eq
-    (P' : CochainComplex C ℤ ⥤ CochainComplex C ℤ) (ε' : P' ⟶ 𝟭 _)
-    [∀ K, QuasiIso (ε'.app K)] [∀ K, (P'.obj K).IsKFlat]
-    [∀ K, CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (P'.obj K))] :
-    F.mapDerivedTensorIso χ P ε = F.mapDerivedTensorIso χ P' ε' := by
+/-- A natural isomorphism is `mapDerivedTensorIso` if it is given by the K-flat tensor comparison
+on some resolution of every first input which is K-flat before and after applying the functor. In
+particular, an isomorphism constructed from a functorial resolution of this kind is independent of
+the resolution, and its inverse is the canonical comparison. -/
+lemma mapDerivedTensorIso_unique (e : source F ≅ target F)
+    (he : ∀ K : CochainComplex C ℤ, ∃ (P : CochainComplex C ℤ) (f : P ⟶ K) (_ : QuasiIso f)
+      (_ : P.IsKFlat) (_ : CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P)),
+      ∀ L : CochainComplex C ℤ,
+        e.app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) = kFlatIso F χ P L) :
+    e = F.mapDerivedTensorIso χ := by
   apply Iso.ext
   apply Localization.natTrans_ext (DerivedCategory.Q.prod DerivedCategory.Q)
     ((quasiIso C (.up ℤ)).prod (quasiIso C (.up ℤ)))
   rintro ⟨K, L⟩
-  let a : (DerivedCategory.Q.obj (P'.obj K), DerivedCategory.Q.obj L) ≅
+  obtain ⟨P, f, _, _, _, h⟩ := he K
+  let a : (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) ≅
       (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) :=
-    (asIso (DerivedCategory.Q.map (ε'.app K))).prod (Iso.refl (DerivedCategory.Q.obj L))
-  have h : (F.mapDerivedTensorIso χ P ε).hom.app
-        (DerivedCategory.Q.obj (P'.obj K), DerivedCategory.Q.obj L) =
-      (F.mapDerivedTensorIso χ P' ε').hom.app
-        (DerivedCategory.Q.obj (P'.obj K), DerivedCategory.Q.obj L) := by
-    simpa only [Iso.app_hom] using congrArg Iso.hom
-      ((F.mapDerivedTensorIso_app_of_isKFlat χ P ε (P'.obj K) L).trans
-        (F.mapDerivedTensorIso_app_of_isKFlat χ P' ε' (P'.obj K) L).symm)
+    (asIso (DerivedCategory.Q.map f)).prod (Iso.refl _)
   simp only [Functor.prod_obj]
-  rw [← cancel_epi ((source F).map a.hom),
-    (F.mapDerivedTensorIso χ P ε).hom.naturality a.hom,
-    (F.mapDerivedTensorIso χ P' ε').hom.naturality a.hom, h]
+  rw [← cancel_epi ((source F).map a.hom), e.hom.naturality a.hom,
+    (F.mapDerivedTensorIso χ).hom.naturality a.hom, ← Iso.app_hom, ← Iso.app_hom, h,
+    mapDerivedTensorIso_app_of_isKFlat]
 
 end CategoryTheory.Functor
