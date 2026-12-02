@@ -32,6 +32,8 @@ the metric that a manifold with a geometric structure receives through its chart
 
 * `Bundle.trivializationAt_bilinearForm_apply`: a bilinear form on `T_x M`, read in the bundle
   chart at `x₀`, is pulled back along the tangent coordinate change from `x₀` to `x`.
+* `Bundle.contMDiff_const_bilinearForm`: a constant bilinear form on a model space is a `C^n`
+  section of the bundle of bilinear forms on its tangent spaces.
 * `Bundle.contMDiffAt_trivializationAt_bilinearForm_pullback`: the pullback of a `C^n` family of
   bilinear forms along linear maps that are `C^n` in tangent coordinates, both depending on a
   parameter, is `C^n` when read in a bundle chart. This gives the joint regularity of pullbacks
@@ -130,6 +132,25 @@ theorem trivializationAt_bilinearForm_eq_pullbackBilinL {x₀ x : M}
   ext v w
   rw [trivializationAt_bilinearForm_apply hx]
   exact (ContinuousLinearMap.pullbackBilinL_apply (V := E) (W := E) _ _ v w).symm
+
+/-- **A constant bilinear form on a model space is a smooth field.** A fixed bilinear form `c` on
+`E`, taken at every point as a bilinear form on the tangent space of `E`, is a `C^n` section of the
+bundle of bilinear forms on the tangent spaces of `E`. -/
+theorem contMDiff_const_bilinearForm (c : E →L[ℝ] E →L[ℝ] ℝ) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun z : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) := by
+  -- `c` has the type of the fibres only up to unfolding `TangentSpace`, so the section and the
+  -- bundle chart lemma are applied with explicit arguments rather than by rewriting.
+  refine fun p ↦ (contMDiffAt_section_iff (s := fun _ ↦ c) p
+    (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ)).2 ?_
+  convert contMDiffAt_const (c := c) using 1
+  ext z v w
+  refine (trivializationAt_bilinearForm_apply (I := 𝓘(ℝ, E)) (x₀ := p) (by simp) c v w).trans ?_
+  -- The tangent coordinate changes of `E` are the identity. The two sides then differ only in the
+  -- instances on `TangentSpace 𝓘(ℝ, E) z`, which unfold to those of `E`.
+  simp only [TangentBundle.coordChange_model_space, one_apply_eq_self]
+  with_reducible_and_instances rfl
 
 /-! ### Pullbacks of bilinear forms -/
 
