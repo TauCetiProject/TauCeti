@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
-import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -41,17 +39,10 @@ the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 on a compact neighbourhood of `(R₀, z)` in the space `ℝ × (ℝ × ℝ)` of parameters and points of the
 plane chart. That theorem reads the data over the whole neighbourhood, so it needs
 the constants of the family over every compact set of pairs `(R, z)`, including parameters outside
-`C`. Here they are derived rather than assumed. The structures `J_R(z, ·)` are tamed by `σ`
-everywhere and continuous in the charts of `M` jointly in `(R, z)`, so they are uniformly tame on
-every compact set of pairs (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
-`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact`, from
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le`). Over a
-compact window of parameters they are the base structure `J₀` outside a disc, so they are also
-uniformly tame on the whole plane chart (in the same namespace,
-`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison`): this is the uniform tameness that
-the compactness theorems of the family take as a hypothesis, which the theorem here therefore does
-not assume. The Hamiltonian vector fields are bounded over
-compact sets of pairs (in the same namespace,
+`C`. The structures `J_R(z, ·)` are uniformly tame on every compact set of pairs (in the namespace
+`TauCeti.SmoothTwoForm.Compatible`,
+`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact`), and the Hamiltonian
+vector fields are bounded there (in the same namespace,
 `exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le`).
 The upper bound of the area by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 
@@ -84,68 +75,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-omit [I.Boundaryless] in
-/-- **Uniform tameness of the capped comparison family on compact sets of pairs.** For end
-structures `J q t` tamed by `σ`, of period one in `t` and jointly `C²` on `ℝ × M`, and a `C¹` map
-`e : M → F` into a normed space, the structures `J_R(z, ·)` of the capped comparison family are
-uniformly tame with respect to `e` over every compact set `D` of pairs `(R, z)` of a parameter and
-a point of the plane chart: there is `c > 0` with `c ‖d e v‖² ≤ σ(v, J_R(z, x) v)` for
-`(R, z) ∈ D`. -/
-theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact
-    (h₀ : σ.Compatible J₀) (J : Puncture → ℝ → SmoothAlmostComplexStructure I M)
-    (hJ : ∀ q t, σ.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    ∃ c > 0, ∀ q ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      h₀.isNondegenerate.symplecticFormAt x v ((h₀.cappedComparisonAlmostComplex J hJ q.1
-        (equivRealProdCLM.symm q.2)).almostComplexStructureAt x v) := by
-  -- The structures are `C²`, hence continuous, in every chart of `M` jointly in `(R, z)`.
-  obtain ⟨c, hc, h⟩ := h₀.isNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le hD
-    isCompact_univ (fun α _ ↦ (contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex h₀
-      J hJ hJp hJs α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-    (fun _ _ x _ ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ x) he
-  exact ⟨c, hc, fun q hq x v ↦ h q hq x (mem_univ x) v⟩
-
-omit [I.Boundaryless] in
-/-- **Uniform tameness of the capped comparison family on the plane.** Under the hypotheses of
-`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact`, over a compact window
-`C` of parameters the structures `J_R`, `R ∈ C`, are uniformly tame with respect to `e` on the whole
-plane: there is `c > 0` with `c ‖d e v‖² ≤ σ(v, J_R(w, x) v)` for every `R ∈ C` and `w ∈ ℂ`. This is
-the uniform tameness assumed by the compactness theorems of the family, such as
-`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`. -/
-theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison (h₀ : σ.Compatible J₀)
-    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
-    (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    {C : Set ℝ} (hC : IsCompact C) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    ∃ c > 0, ∀ R ∈ C, ∀ w x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      σ.eval₂ x v (h₀.cappedComparisonAlmostComplex J hJ R w x v) := by
-  -- Beyond some radius `T` every structure `J_R`, `R ∈ C`, is `J₀`, so one constant on the disc of
-  -- radius `T + 1` serves the whole plane.
-  obtain ⟨T, hT, hstd⟩ :=
-    h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := fun _ _ _ ↦ 0) J hJ hC
-  obtain ⟨c, hc, h⟩ := exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact h₀
-    J hJ hJp hJs (hC.prod (isCompact_setOf_norm_equivRealProdCLM_symm_le (T + 1))) he
-  refine ⟨c, hc, fun R hR w x v ↦ ?_⟩
-  obtain ⟨w', hw', hJw⟩ : ∃ w' : ℂ, ‖w'‖ ≤ T + 1 ∧
-      h₀.cappedComparisonAlmostComplex J hJ R w = h₀.cappedComparisonAlmostComplex J hJ R w' := by
-    by_cases hw : ‖w‖ ≤ T + 1
-    · exact ⟨w, hw, rfl⟩
-    · have hT1 : ‖((T + 1 : ℝ) : ℂ)‖ = T + 1 := by
-        rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
-      exact ⟨(T + 1 : ℝ), hT1.le, by
-        rw [(hstd R hR w (by linarith [not_le.1 hw])).2, (hstd R hR _ (by linarith)).2]⟩
-  have hD : (R, equivRealProdCLM w') ∈ C ×ˢ {z : ℝ × ℝ | ‖equivRealProdCLM.symm z‖ ≤ T + 1} :=
-    ⟨hR, by rwa [mem_ofPred_eq, ContinuousLinearEquiv.symm_apply_apply]⟩
-  simpa only [hJw, ContinuousLinearEquiv.symm_apply_apply, IsNondegenerate.symplecticFormAt_apply,
-    SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using h _ hD x v
-
 /-- **Gromov–Floer compactness for the capped comparison family, with a bubble at every bubbling
 point.** Let `σ` be a two-form on a closed manifold `M` compatible with a smooth almost complex
 structure `J₀`, let the end structures `J q t` be tamed by `σ`, of period one in `t` and jointly
@@ -174,10 +103,7 @@ and moreover every point `z ∈ Z` carries a bubble: there are a further subsequ
 `cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth plane `w`, holomorphic for the frozen
 structure `J_{R₀}(z, ·)`, such that the rescaled maps `y ↦ u_{φ (ψ n)}(cₙ + εₙ y)` converge to `w`
 locally uniformly through `e`, and the area `∫ σ(∂ₛw, ∂ₜw)` of `w` lies between `κ(R₀, z)` and the
-mass `m z` lost at `z`.
-
-Unlike the compactness theorems of the family, no uniform tameness is assumed: it follows from
-the hypotheses (`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison`). -/
+mass `m z` lost at `z`. -/
 theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedComparison_univ
     (h₀ : σ.Compatible J₀) (J : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ : ∀ q t, σ.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
@@ -261,12 +187,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedC
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m z) := by
   have hω := h₀.isNondegenerate
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  -- The energy theorem, with the uniform tameness over `C` that it takes as a hypothesis.
-  obtain ⟨c, hc, hJc⟩ :=
-    exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison h₀ J hJ hJp hJs hC he
   obtain ⟨δ, hδ, hacc⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ
-      h₀ J hJ hJp hJs hH hHs hB he he_inj hC hC₀ hc hJc
+      h₀ J hJ hJp hJs hH hHs hB he he_inj hC hC₀
   -- The radii and quanta at every pair `(R, z)`: the data are `C²` in the charts of `M` on the
   -- whole space of pairs, tamed everywhere, and uniformly tame with bounded Hamiltonian vector
   -- fields over its compact subsets.

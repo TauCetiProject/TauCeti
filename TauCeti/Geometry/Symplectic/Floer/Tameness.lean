@@ -72,7 +72,7 @@ variable {ω : SmoothTwoForm I M} {P : Type*} [TopologicalSpace P]
   {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **Uniform tameness near a point.** If the structures are continuous in the chart at a point
-`α` and tamed by `ω_α` at every domain point of a compact set `D`, then they are uniformly tame
+`α` and tamed by `ω_α` at every parameter `z` in a compact set `D`, then they are uniformly tame
 through a `C¹` map `e` on a neighbourhood of `α`. -/
 theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω.IsNondegenerate)
     {α : M} {D : Set P} (hD : IsCompact D)

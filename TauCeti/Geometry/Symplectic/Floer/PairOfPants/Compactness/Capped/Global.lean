@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped
+import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -24,7 +26,12 @@ the namespace `TauCeti.SmoothTwoForm.Compatible`), and separately near the pole 
 `y ↦ y⁻¹`
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_inv` in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), each with its own subsequence and its own
-bubbling set. This file combines them into one statement on the whole plane chart: a sequence of
+bubbling set. Over a compact window of parameters, the structures `J_R` are uniformly tame with
+respect to an embedding of `M` on the whole plane chart: they are tamed everywhere, continuous in
+the charts of `M` jointly in `(R, z)`, and equal to `J₀` outside a disc
+(`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison`, from
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le`). This file
+combines the two windows into one statement on the whole plane chart: a sequence of
 solutions for parameters in a compact window `C ⊆ [0, ∞)`, of symplectic area at most `A`, has a
 subsequence whose parameters converge in `C` and which converges on all of `ℝ × ℝ` off a finite set
 `Z` of bubbling points, with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` for a threshold `δ > 0` that depends
@@ -64,6 +71,10 @@ points of `Z` and the regularity of the limit are not treated here either.
 
 ## Main results
 
+* `exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact` and
+  `exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison`, in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`: the structures of the family are uniformly tame over every
+  compact set of pairs `(R, z)`, and over a compact window of parameters on the whole plane chart.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_univ`, in the namespace
   `TauCeti.SmoothTwoForm.Compatible`: compactness off finitely many bubbling points on the whole
   plane chart of the three-pole sphere for the capped comparison family in a closed manifold.
@@ -117,6 +128,68 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le
   obtain ⟨Lt, hLt⟩ := hL Complex.I
   exact ⟨max Ls Lt, fun q hq x ↦ ⟨(hLs q hq x).trans (le_max_left _ _),
     (hLt q hq x).trans (le_max_right _ _)⟩⟩
+
+omit [I.Boundaryless] in
+/-- **Uniform tameness of the capped comparison family on compact sets of pairs.** For end
+structures `J q t` tamed by `σ`, of period one in `t` and jointly `C²` on `ℝ × M`, and a `C¹` map
+`e : M → F` into a normed space, the structures `J_R(z, ·)` of the capped comparison family are
+uniformly tame with respect to `e` over every compact set `D` of pairs `(R, z)` of a parameter and
+a point of the plane chart: there is `c > 0` with `c ‖d e v‖² ≤ σ(v, J_R(z, x) v)` for
+`(R, z) ∈ D`. -/
+theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact
+    (h₀ : σ.Compatible J₀) (J : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ : ∀ q t, σ.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∀ q ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      h₀.isNondegenerate.symplecticFormAt x v ((h₀.cappedComparisonAlmostComplex J hJ q.1
+        (equivRealProdCLM.symm q.2)).almostComplexStructureAt x v) := by
+  -- The structures are `C²`, hence continuous, in every chart of `M` jointly in `(R, z)`.
+  obtain ⟨c, hc, h⟩ := h₀.isNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le hD
+    isCompact_univ (fun α _ ↦ (contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex h₀
+      J hJ hJp hJs α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+    (fun _ _ x _ ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ x) he
+  exact ⟨c, hc, fun q hq x v ↦ h q hq x (mem_univ x) v⟩
+
+omit [I.Boundaryless] in
+/-- **Uniform tameness of the capped comparison family on the plane.** Under the hypotheses of
+`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact`, over a compact window
+`C` of parameters the structures `J_R`, `R ∈ C`, are uniformly tame with respect to `e` on the whole
+plane: there is `c > 0` with `c ‖d e v‖² ≤ σ(v, J_R(w, x) v)` for every `R ∈ C` and `w ∈ ℂ`. This is
+the uniform tameness that the compactness theorem on the whole plane chart,
+`exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_univ`, needs. -/
+theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    {C : Set ℝ} (hC : IsCompact C) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∀ R ∈ C, ∀ w x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      σ.eval₂ x v (h₀.cappedComparisonAlmostComplex J hJ R w x v) := by
+  -- Beyond some radius `T` every structure `J_R`, `R ∈ C`, is `J₀`, so one constant on the disc of
+  -- radius `T + 1` serves the whole plane.
+  obtain ⟨T, hT, hstd⟩ :=
+    h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := fun _ _ _ ↦ 0) J hJ hC
+  obtain ⟨c, hc, h⟩ := exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison_of_isCompact h₀
+    J hJ hJp hJs (hC.prod (isCompact_setOf_norm_equivRealProdCLM_symm_le (T + 1))) he
+  refine ⟨c, hc, fun R hR w x v ↦ ?_⟩
+  obtain ⟨w', hw', hJw⟩ : ∃ w' : ℂ, ‖w'‖ ≤ T + 1 ∧
+      h₀.cappedComparisonAlmostComplex J hJ R w = h₀.cappedComparisonAlmostComplex J hJ R w' := by
+    by_cases hw : ‖w‖ ≤ T + 1
+    · exact ⟨w, hw, rfl⟩
+    · have hT1 : ‖((T + 1 : ℝ) : ℂ)‖ = T + 1 := by
+        rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+      exact ⟨(T + 1 : ℝ), hT1.le, by
+        rw [(hstd R hR w (by linarith [not_le.1 hw])).2, (hstd R hR _ (by linarith)).2]⟩
+  have hD : (R, equivRealProdCLM w') ∈ C ×ˢ {z : ℝ × ℝ | ‖equivRealProdCLM.symm z‖ ≤ T + 1} :=
+    ⟨hR, by rwa [mem_ofPred_eq, ContinuousLinearEquiv.symm_apply_apply]⟩
+  simpa only [hJw, ContinuousLinearEquiv.symm_apply_apply, IsNondegenerate.symplecticFormAt_apply,
+    SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using h _ hD x v
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- If the structures of the comparison family over a nonempty window of parameters are uniformly
@@ -312,9 +385,10 @@ compatible with a smooth almost complex structure `J₀`, let the end structures
 `σ`, of period one in `t` and jointly `C²` on `ℝ × M`, and let `H_q` be period-one `C³`
 Hamiltonians with `|H_q| ≤ B_q`. Take the data `K_R` and the structures `J_R` of the capped
 comparison family. Let `e : M → F` be an injective `C¹` map into a normed space, such as the
-Whitney embedding, fix a compact window `C ⊆ [0, ∞)` of parameters, and let the structures `J_R`,
-`R ∈ C`, be uniformly tame with respect to `e`, `c ‖d e v‖² ≤ σ(v, J_R v)` with `c > 0`. There is
-a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart
+Whitney embedding, and fix a compact window `C ⊆ [0, ∞)` of parameters. The structures `J_R`,
+`R ∈ C`, are then uniformly tame with respect to `e`
+(`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison`). There is a threshold `δ > 0` with
+the following property. Let `uₖ` be `C³` maps of the plane chart
 `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable energy
 density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
@@ -334,9 +408,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ R ∈ C, ∀ w x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      σ.eval₂ x v (h₀.cappedComparisonAlmostComplex J hJ R w x v)) :
+    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) :
     ∃ δ > 0, ∀ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
       (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -371,6 +443,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (↑Z)ᶜ ∧
         ∀ z ∉ Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hω := h₀.isNondegenerate
+  obtain ⟨c, hc, hJc⟩ :=
+    exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison h₀ J hJ hJp hJs hC he
   -- The thresholds of the two windows: the exterior `|z| > r` and the disc `|z| < r + 1`.
   obtain ⟨r, δ₂, hδ₂, hext⟩ := exists_pos_forall_subseq_compl_closedBall_cappedComparison h₀
     J hJ hH (fun q ↦ (hHs q).of_le (by norm_num)) hB he he_inj hC hC₀ hc hJc
