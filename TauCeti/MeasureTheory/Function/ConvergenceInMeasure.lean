@@ -82,6 +82,8 @@ between equivalent finite measures.
   constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
+* `MeasureTheory.tendsto_measure_lt_of_le_add`: vanishing upper tails pass to a function
+  dominated by another one plus a deterministic term tending to `0`.
 * `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
   finitely many events of vanishing measure has vanishing measure, along any filter and on varying
   spaces.
@@ -882,6 +884,22 @@ theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : Measurable
   by_cases hxB : x ∈ B k
   · exact Set.mem_biUnion (Finset.mem_univ true) hxB
   · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
+
+/-- Convergence to `0` in outer measure of the upper tails is stable under deterministic
+perturbations that tend to `0`: if `d i x ≤ e i x + c i` with `c i → 0`, and
+`μ {x | ε < e i x} → 0` for every `ε > 0`, then `μ {x | ε < d i x} → 0` for every `ε > 0`. No
+measurability of the functions, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_lt_of_le_add {α ι : Type*} {mα : MeasurableSpace α} (μ : Measure α)
+    {l : Filter ι} {d e : ι → α → ℝ} {c : ι → ℝ} (hc : Tendsto c l (𝓝 0))
+    (hle : ∀ i x, d i x ≤ e i x + c i)
+    (he : ∀ ε > 0, Tendsto (fun i ↦ μ {x | ε < e i x}) l (𝓝 0)) :
+    ∀ ε > 0, Tendsto (fun i ↦ μ {x | ε < d i x}) l (𝓝 0) := by
+  intro ε hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (he (ε / 2) (half_pos hε))
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hc.eventually (gt_mem_nhds (half_pos hε))] with i hi
+  refine measure_mono fun x (hx : ε < d i x) ↦ (?_ : ε / 2 < e i x)
+  linarith [hle i x]
 
 /-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
 theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
