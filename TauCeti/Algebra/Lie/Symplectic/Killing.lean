@@ -226,6 +226,14 @@ theorem killingForm_cartanInvolution_apply (X Y : sp l K) :
         ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (Y : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace) := by
   rw [killingForm_apply, coe_cartanInvolution, mul_neg, trace_neg, mul_neg]
 
+/-- **The Cartan metric of `sp l K`**: the twisted Killing form `-κ(X, θ Y)` of the involution
+`θ Y = -Yᵀ` is `(2 n + 2) trace (X * Yᵀ)`. -/
+theorem twistedKillingForm_cartanInvolution_apply (X Y : sp l K) :
+    (cartanInvolution l K).twistedKillingForm X Y =
+      (2 * Fintype.card l + 2) *
+        ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (Y : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace := by
+  rw [LieEquiv.twistedKillingForm_apply, killingForm_cartanInvolution_apply, neg_neg]
+
 end Field
 
 /-- Over an ordered field, `κ(X, θ X) < 0` for every nonzero `X ∈ sp l K`, where `θ X = -Xᵀ`,
