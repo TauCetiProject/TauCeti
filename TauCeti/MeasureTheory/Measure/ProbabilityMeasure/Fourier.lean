@@ -39,12 +39,12 @@ variable {T : ℝ} [Fact (0 < T)] {ι : Type*} {L : Filter ι}
 integer Fourier moments. -/
 theorem tendsto_iff_forall_integral_fourier_tendsto :
     Tendsto μs L (𝓝 μ) ↔ ∀ n : ℤ,
-      Tendsto (fun i ↦ ∫ x, fourier n x ∂(μs i : Measure (AddCircle T))) L
-        (𝓝 (∫ x, fourier n x ∂(μ : Measure (AddCircle T)))) := by
+      Tendsto (fun i ↦ ∫ x, AddCircle.fourier n x ∂(μs i : Measure (AddCircle T))) L
+        (𝓝 (∫ x, AddCircle.fourier n x ∂(μ : Measure (AddCircle T)))) := by
   constructor
   · intro h n
     exact (tendsto_iff_forall_integral_rclike_tendsto ℂ).1 h
-      (BoundedContinuousFunction.mkOfCompact (fourier n))
+      (BoundedContinuousFunction.mkOfCompact (AddCircle.fourier n))
   · intro h
     have hint (f : C(AddCircle T, ℂ)) (ρ : ProbabilityMeasure (AddCircle T)) :
         Integrable (fun x ↦ f x) (ρ : Measure (AddCircle T)) :=
@@ -75,14 +75,14 @@ theorem tendsto_iff_forall_integral_fourier_tendsto :
     have hclosed : IsClosed (S : Set C(AddCircle T, ℂ)) :=
       (LipschitzWith.uniformEquicontinuous _ 1 (fun i ↦ hLip (μs i))).equicontinuous
         |>.isClosed_setOfPred_tendsto (hLip μ).continuous
-    have hspan : Submodule.span ℂ (range (fourier (T := T))) ≤ S := by
+    have hspan : Submodule.span ℂ (range (AddCircle.fourier (T := T))) ≤ S := by
       apply Submodule.span_le.mpr
       rintro _ ⟨n, rfl⟩
       exact h n
     -- Trigonometric polynomials are dense for the supremum norm.
-    have htop := (Submodule.span ℂ (range (fourier (T := T)))).topologicalClosure_minimal
+    have htop := (Submodule.span ℂ (range (AddCircle.fourier (T := T)))).topologicalClosure_minimal
       hspan hclosed
-    rw [span_fourier_closure_eq_top] at htop
+    rw [AddCircle.span_fourier_closure_eq_top] at htop
     apply (tendsto_iff_forall_integral_rclike_tendsto ℂ).2
     intro f
     exact htop (Submodule.mem_top : f.toContinuousMap ∈ (⊤ : Submodule ℂ C(AddCircle T, ℂ)))
@@ -91,7 +91,7 @@ theorem tendsto_iff_forall_integral_fourier_tendsto :
 integer Fourier moment tends to zero. -/
 theorem tendsto_haarAddCircle_iff :
     Tendsto μs L (𝓝 AddCircle.haarAddCircle.toProbabilityMeasure) ↔ ∀ n : ℤ, n ≠ 0 →
-      Tendsto (fun i ↦ ∫ x, fourier n x ∂(μs i : Measure (AddCircle T))) L (𝓝 0) := by
+      Tendsto (fun i ↦ ∫ x, AddCircle.fourier n x ∂(μs i : Measure (AddCircle T))) L (𝓝 0) := by
   rw [tendsto_iff_forall_integral_fourier_tendsto]
   simp only [Measure.coe_toProbabilityMeasure, AddCircle.integral_fourier_haarAddCircle]
   constructor
@@ -105,8 +105,8 @@ theorem tendsto_haarAddCircle_iff :
 
 /-- A probability measure on an additive circle is determined by its integer Fourier moments. -/
 theorem ext_of_forall_integral_fourier_eq {ν : ProbabilityMeasure (AddCircle T)}
-    (h : ∀ n : ℤ, ∫ x, fourier n x ∂(μ : Measure (AddCircle T)) =
-      ∫ x, fourier n x ∂(ν : Measure (AddCircle T))) :
+    (h : ∀ n : ℤ, ∫ x, AddCircle.fourier n x ∂(μ : Measure (AddCircle T)) =
+      ∫ x, AddCircle.fourier n x ∂(ν : Measure (AddCircle T))) :
     μ = ν := by
   have hlim : Tendsto (fun _ : ℕ ↦ μ) atTop (𝓝 ν) :=
     tendsto_iff_forall_integral_fourier_tendsto.2 fun n ↦ by

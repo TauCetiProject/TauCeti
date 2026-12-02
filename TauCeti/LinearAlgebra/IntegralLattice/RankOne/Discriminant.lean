@@ -120,7 +120,7 @@ theorem comap_rankOneDualEquiv_carrierInDual :
       Ideal.span {a} := by
   have haq : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (NeZero.ne a)
   ext k
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, mem_carrierInDual_iff, coe_rankOneDualEquiv,
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_carrierInDual_iff, coe_rankOneDualEquiv,
     mem_rankOne_carrier_iff, Ideal.mem_span_singleton]
   constructor
   · rintro ⟨z, hz⟩

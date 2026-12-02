@@ -51,23 +51,20 @@ namespace TauCeti.FreeGroup
 universe u
 
 /-- The automorphism that inverts every free generator. -/
-noncomputable def generatorInversion {α : Type u} : FreeGroup α ≃* FreeGroup α := by
-  let f : FreeGroup α →* FreeGroup α :=
-    FreeGroup.lift (fun i => (FreeGroup.of i)⁻¹)
-  have hf : f.comp f = MonoidHom.id (FreeGroup α) := by
-    apply FreeGroup.ext_hom
-    intro i
-    simp [f]
-  exact MonoidHom.toMulEquiv f f hf hf
+def generatorInversion {α : Type u} : FreeGroup α ≃* FreeGroup α :=
+  MonoidHom.toMulEquiv (FreeGroup.lift fun c ↦ (FreeGroup.of c)⁻¹)
+    (FreeGroup.lift fun c ↦ (FreeGroup.of c)⁻¹)
+    (FreeGroup.ext_hom _ _ fun c ↦ by simp) (FreeGroup.ext_hom _ _ fun c ↦ by simp)
 
 /-- Generator inversion sends each generator to its inverse. -/
 @[simp] theorem generatorInversion_of {α : Type u} (a : α) :
     generatorInversion (FreeGroup.of a) = (FreeGroup.of a)⁻¹ := by
   simp [generatorInversion]
 
-/-- The inverse automorphism also inverts every generator. -/
-@[simp] theorem generatorInversion_symm_of {α : Type u} (a : α) :
-    generatorInversion.symm (FreeGroup.of a) = (FreeGroup.of a)⁻¹ := by
+/-- Generator inversion is its own inverse. -/
+@[simp] theorem generatorInversion_symm {α : Type u} :
+    (generatorInversion : FreeGroup α ≃* FreeGroup α).symm = generatorInversion := by
+  ext c
   simp [generatorInversion]
 
 /-- The Nielsen automorphism sending `a` to `a b ^ n` and fixing the other free generators. -/
@@ -117,17 +114,11 @@ theorem nielsenMul_symm_of_ne {α : Type u} (a b i : α) (hab : a ≠ b) (n : �
 /-- The inverse Nielsen transformation is the move with the opposite exponent. -/
 @[simp] theorem nielsenMul_symm {α : Type u} (a b : α) (hab : a ≠ b) (n : ℤ) :
     (nielsenMul a b hab n).symm = nielsenMul a b hab (-n) := by
-  apply MulEquiv.ext
-  intro x
-  induction x using FreeGroup.induction_on with
-  | one => simp
-  | of c =>
-    by_cases hca : c = a
-    · subst c
-      simp [nielsenMul_symm_of_left, zpow_neg]
-    · simp [hca, nielsenMul_symm_of_ne]
-  | inv_of c hc => simp [hc]
-  | mul x y hx hy => simp [hx, hy]
+  ext c
+  by_cases hca : c = a
+  · subst c
+    simp [nielsenMul_symm_of_left, zpow_neg]
+  · simp [hca, nielsenMul_symm_of_ne]
 
 section Elementary
 

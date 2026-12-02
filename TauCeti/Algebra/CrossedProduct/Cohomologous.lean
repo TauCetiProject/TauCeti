@@ -188,7 +188,7 @@ private theorem linearEquivOfCoboundary_one :
 that of `z`. -/
 noncomputable def algEquivOfCoboundary : CrossedProduct w ≃ₐ[K] CrossedProduct z :=
   .ofLinearEquiv ((linearEquivOfCoboundary z w b).restrictScalars K)
-    (linearEquivOfCoboundary_one b h) (linearEquivOfCoboundary_mul b h)
+    (linearEquivOfCoboundary_mul b h)
 
 /-- As a function, `CrossedProduct.algEquivOfCoboundary b h` is
 `linearEquivOfCoboundary z w b`: `AlgEquiv.ofLinearEquiv` and `LinearEquiv.restrictScalars` do not

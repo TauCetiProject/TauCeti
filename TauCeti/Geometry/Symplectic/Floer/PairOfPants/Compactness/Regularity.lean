@@ -80,9 +80,9 @@ namespace, by the elliptic regularity of Floer solutions in a manifold,
 Hamiltonians and structures the limit `v` is smooth on `S \ Z`, and the results stated for `C³`
 solutions apply to it.
 
-For data that do not depend on the parameter and whose frozen structures `J(z, ·)` are smooth
-almost complex structures, every point of `Z` carries a bubble, of area between a quantum
-`κ z > 0` and its mass (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble`).
+When the frozen structures `J_p(z, ·)` are smooth almost complex structures, every point of `Z`
+carries a bubble, holomorphic for `J_{p₀}(z, ·)`, of area between a quantum `κ(p₀, z) > 0` and its
+mass (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble`).
 The breaking of Floer cylinders off the ends is not treated here.
 
 ## References

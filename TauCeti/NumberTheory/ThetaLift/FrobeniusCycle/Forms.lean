@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Data.Finsupp.Multiset
+import Mathlib.Data.Sym.NatCard
 
 /-!
 # The twisted action of a Frobenius cycle on forms, and conditions on translates
@@ -43,6 +45,7 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`:
   the action on a variable, the second through `g` at even and its inverse transpose at odd
   letters.
+* `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
   in each letter.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
@@ -175,6 +178,28 @@ noncomputable instance : Fintype (Exponent N k n) := Fintype.ofFinite _
 @[ext]
 theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) : β = γ :=
   Subtype.ext (Finsupp.ext h)
+
+/-- The exponents of block degree `n` are independently counted by stars and bars in
+each letter. -/
+theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
+    Fintype.card (Exponent N (k + 1) n) = (n + k).choose k ^ N := by
+  classical
+  rw [← Nat.card_eq_fintype_card]
+  let e : Exponent N (k + 1) n ≃ (ZMod N → Sym (Fin (k + 1)) n) :=
+    { toFun := fun β s ↦ (Sym.equivNatSumOfFintype _ _).symm
+        ⟨fun b ↦ β.val (b, s), β.property s⟩
+      invFun := fun β ↦ ⟨Finsupp.equivFunOnFinite.symm fun p ↦
+          (Sym.equivNatSumOfFintype _ _ (β p.2)).val p.1,
+        fun s ↦ by simp⟩
+      left_inv := fun β ↦ Exponent.ext fun ⟨b, s⟩ ↦ by simp
+      right_inv := fun β ↦ funext fun s ↦ (Sym.equivNatSumOfFintype _ _).injective (by
+        apply Subtype.ext
+        funext b
+        simp) }
+  rw [Nat.card_congr e, Nat.card_fun, Sym.natCard_sym_eq_choose, Nat.card_fin,
+    Nat.card_eq_fintype_card, ZMod.card]
+  have h : k + 1 + n - 1 = n + k := by omega
+  rw [h, Nat.choose_symm_add]
 
 /-- The degree in each letter, as a weight with values in `ZMod N → ℕ`: the variable `x (b, s)`
 has the weight `Pi.single s 1`, so that a polynomial is weighted homogeneous of weight `m` for
