@@ -103,6 +103,13 @@ namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X)
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- On the levels of `c` in `s`, none of which is a critical value, no point is critical. -/
+private theorem mfderiv_ne_zero_of_eq_domRestrict {c : ι → ℝ}
+    (hc : ∀ i (q : criticalPoints 𝓘(ℝ, E) f), c i ≠ f q) (s : Set ℝ) :
+    ∀ (i : c ⁻¹' s) y, f y = (c ⁻¹' s).domRestrict c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 :=
+  fun i y hy hyc ↦ hc i.val ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hyc⟩ hy.symm
+
 /-! ### Prolongations of broken half-trajectories -/
 
 section Prolongation
@@ -146,20 +153,12 @@ private theorem exists_chain_of_mem_unstableSet {k : ℕ} {xs : Fin (k + 1) → 
   have hne : xs (Fin.last k) ≠ r := by
     rintro rfl
     exact hyc (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hy, hyr⟩ ▸ hxc _)
-  refine ⟨k + 1, (Fin.snoc xs r : Fin (k + 1 + 1) → M), (Fin.snoc z y : Fin (k + 1) → M),
-    by rw [← Fin.castSucc_zero, Fin.snoc_castSucc], fun j ↦ ?_, fun j ↦ ?_, fun j ↦ ?_,
-    fun m hm ↦ ?_⟩
+  obtain ⟨hxne', hz'⟩ := hX.chain_snoc hxne hz hne ⟨hy, hyr⟩
+  refine ⟨k + 1, (Fin.snoc xs r : Fin (k + 2) → M), (Fin.snoc z y : Fin (k + 1) → M),
+    by rw [← Fin.castSucc_zero, Fin.snoc_castSucc], fun j ↦ ?_, hxne', hz', fun m hm ↦ ?_⟩
   · induction j using Fin.lastCases with
     | last => rw [Fin.snoc_last]; exact hrc
     | cast j => rw [Fin.snoc_castSucc]; exact hxc j
-  · induction j using Fin.lastCases with
-    | last => rw [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc]; exact hne
-    | cast j => rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]; exact hxne j
-  · induction j using Fin.lastCases with
-    | last => rw [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc, Fin.snoc_last]; exact ⟨hy, hyr⟩
-    | cast j =>
-      rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]
-      exact hz j
   · rcases hm with ⟨j, t, rfl⟩ | ⟨t, rfl⟩
     · exact Or.inr ⟨j.castSucc, t, by rw [Fin.snoc_castSucc]⟩
     · exact Or.inr ⟨Fin.last k, t, by rw [Fin.snoc_last]⟩
@@ -181,8 +180,7 @@ private theorem exists_isProlongation (hc : ∀ i (q : criticalPoints 𝓘(ℝ, 
   have hrc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0 := hxc' _
   -- Record the broken trajectory as a half-trajectory ending at its last point `r`.
   obtain ⟨W, hW⟩ := hX.exists_forall_apply_eq_max_of_chain
-    (c := (c ⁻¹' Ioo (f r) (f x)).domRestrict c)
-    (fun i y hy hyc ↦ hc i.val ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hyc⟩ hy.symm)
+    (c := (c ⁻¹' Ioo (f r) (f x)).domRestrict c) (mfderiv_ne_zero_of_eq_domRestrict hc _)
     (fun i ↦ i.property.2) hx0' hxc' hz' (hX.mem_unstableSet_inter_stableSet_self hrc).1
   have hWrec : ∀ i, f (W i) = (c ⁻¹' Ioo (f r) (f x)).domRestrict c i ∧
       ∃ j t, hX.flow t (z' j) = W i := fun i ↦ by
@@ -219,9 +217,7 @@ private theorem IsProlongation.eq {yw : M × (c ⁻¹' Iio (f x) → M)}
   by_cases hxa : f x ≤ max (f yw.1) a
   · rw [morseLevelPoint_of_apply_le hxa, morseLevelPoint_of_apply_le hxa]
   have hyx : f yw.1 < f x := (le_max_left _ _).trans_lt (not_le.1 hxa)
-  have hr := hX.mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords h.1
-  have hr' := hX.mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords h'.1
-  have hdr := hdense ⟨r, mem_criticalPoints_iff_mfderiv_eq_zero.2 hr⟩
+  have hdr := hdense ⟨r, hX.mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords h.1⟩
   -- The recorded levels between `f y` and `f x` are dense there.
   have hs : Ioo (f yw.1) (f x) ⊆ closure (range fun i ↦ f (yw.2 i)) := fun b hb ↦ by
     refine closure_mono ?_ (isOpen_Ioo.inter_closure ⟨hb, hdr (Ioo_subset_Ioo_left h.apply_le hb)⟩)
@@ -233,7 +229,8 @@ private theorem IsProlongation.eq {yw : M × (c ⁻¹' Iio (f x) → M)}
   refine hX.morseLevelPoint_eqOn_Icc hf
     (subset_closure_range_domRestrict_preimage isOpen_Ioo hdr)
     (subset_closure_range_domRestrict_preimage isOpen_Ioo
-      (hdense ⟨r', mem_criticalPoints_iff_mfderiv_eq_zero.2 hr'⟩)) h.1 h'.1 hyx hs ?_
+      (hdense ⟨r', hX.mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords h'.1⟩)) h.1 h'.1 hyx
+    hs ?_
     ⟨le_max_left _ _, (not_le.1 hxa).le⟩
   rintro _ ⟨i, rfl⟩
   rw [h.2.2 i, h'.2.2 i]
@@ -397,8 +394,8 @@ theorem continuousOn_morseLatourLevelPoint [Countable ι] (h : hX.IsMorseSmale) 
         ∃ W : c ⁻¹' Ioo (f r) (f x) → M, hX.IsProlongation c x q.1 r W}) ∈ U.toFilter := by
     filter_upwards [hS] with q hq'
     obtain ⟨r, W, hW⟩ := exists_isProlongation hf hdense hc hq'.1
-    exact mem_biUnion (mem_univ ⟨r, mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (hX.mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords hW.1)⟩) ⟨W, hW⟩
+    exact mem_biUnion
+      (mem_univ ⟨r, hX.mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords hW.1⟩) ⟨W, hW⟩
   obtain ⟨r, -, hr⟩ := (Ultrafilter.finite_biUnion_mem_iff hfin).1 hcover
   classical
   let Wf : (M × (c ⁻¹' Iio (f x) → M)) × ℝ → c ⁻¹' Ioo (f r) (f x) → M := fun q ↦
@@ -412,8 +409,8 @@ theorem continuousOn_morseLatourLevelPoint [Countable ι] (h : hX.IsMorseSmale) 
   -- records form a closed set.
   obtain ⟨W, -, hW⟩ := isCompact_iff_ultrafilter_le_nhds.1 isCompact_univ (U.map Wf) (by simp)
   have hWmem := (h.isClosed_morseBrokenTrajectoryRecords hf
-    (fun i y hy hyc ↦ hc i.val ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hyc⟩ hy.symm)
-    fun i ↦ i.property).mem_of_tendsto hW (hWf.mono fun q hq ↦ hq.1)
+    (mfderiv_ne_zero_of_eq_domRestrict hc (Ioo (f r) (f x))) fun i ↦ i.property).mem_of_tendsto hW
+    (hWf.mono fun q hq ↦ hq.1)
   exact tendsto_nhds_unique hU (tendsto_morseLatourLevelPoint_of_isProlongation hf hdense
     (q := id) (tendsto_id'.2 (hUl.trans nhdsWithin_le_nhds)) hq₀.1
     (Filter.mem_of_superset hS fun q hq ↦ hq.1) hW
@@ -517,8 +514,7 @@ private theorem IsProlongation.morseLatourCellComp {r : M} {W : c ⁻¹' Ioo (f 
   have hq : ∀ i, c i ≠ f q := fun i ↦ hc i q
   have hu := morseBrokenTrajectorySpace_subset (hX := hX) (c := c) _ _ u.property
   have hv := mem_morseLatourCell.1 v.property
-  have hr' : (r : M) ∈ criticalPoints 𝓘(ℝ, E) f := mem_criticalPoints_iff_mfderiv_eq_zero.2
-    (hX.mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords hW.1)
+  have hr' := hX.mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords hW.1
   have hdR := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x ⟨r, hr'⟩)
   have hd₁ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x q)
   have hd₂ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense q ⟨r, hr'⟩)
@@ -552,8 +548,7 @@ theorem morseLatourLevelPoint_morseLatourCellComp_of_le {a : ℝ} (ha : f q ≤ 
       hX.morseLevelPoint x q ((c ⁻¹' Ioo (f q) (f x)).domRestrict c) u.val a := by
   obtain ⟨r, W, hW⟩ := exists_isProlongation hf (hdense q) hc v.property
   have hP := IsProlongation.morseLatourCellComp hX hf hc hdense u v hW
-  have hr' : (r : M) ∈ criticalPoints 𝓘(ℝ, E) f := mem_criticalPoints_iff_mfderiv_eq_zero.2
-    (hX.mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords hW.1)
+  have hr' := hX.mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords hW.1
   have hya : f (hX.morseLatourCellComp hc x q (u, v)).val.1 ≤ a := by
     rw [coe_morseLatourCellComp_apply]
     exact (hX.value_fst_le_of_mem_morseBrokenUnstableRecords
@@ -572,8 +567,7 @@ theorem morseLatourLevelPoint_morseLatourCellComp_of_ge {a : ℝ} (ha : a ≤ f 
       hX.morseLatourLevelPoint c q v.val a := by
   obtain ⟨r, W, hW⟩ := exists_isProlongation hf (hdense q) hc v.property
   have hP := IsProlongation.morseLatourCellComp hX hf hc hdense u v hW
-  have hr' : (r : M) ∈ criticalPoints 𝓘(ℝ, E) f := mem_criticalPoints_iff_mfderiv_eq_zero.2
-    (hX.mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords hW.1)
+  have hr' := hX.mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords hW.1
   have hy : (hX.morseLatourCellComp hc x q (u, v)).val.1 = v.val.1 := by
     rw [coe_morseLatourCellComp_apply]
   rw [morseLatourLevelPoint_eq hf (hdense x) (hX.morseLatourCellComp hc x q (u, v)).property hP.1

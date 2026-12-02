@@ -68,6 +68,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^u(p)`.
 * `exists_mem_morseBrokenUnstableRecords`: every broken half-trajectory has a record on regular
   levels.
+* `chain_snoc`: a broken trajectory followed by a trajectory is a broken trajectory.
 * `apply_flow_le_of_chain`: the orbit of the end of a broken half-trajectory stays below its chain.
 * `value_fst_le_of_mem_morseBrokenUnstableRecords`: the end of a broken half-trajectory lies below
   its start.
@@ -348,6 +349,25 @@ theorem tendsto_upperLevelPoint_of_tendsto_broken {p : M} {c : ι → ℝ}
     exact hX.tendsto_upperLevelPoint_of_tendsto_flow hyr hval.1 hval.2 (hc i) ht hwi hu
       (s := fun _ ↦ 0) (by simpa only [Flow.map_zero_apply] using hlim) hbelow
 
+/-- **Prolonging a broken trajectory by one trajectory.** A chain `x` joined by trajectories
+through the components `z j`, followed by a trajectory through `y` from its last point `x k` to a
+point `r ≠ x k`, is the chain `Fin.snoc x r` joined by the components `Fin.snoc z y`. -/
+theorem chain_snoc {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M} {r y : M}
+    (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
+    (hxr : x (Fin.last k) ≠ r)
+    (hyr : y ∈ hX.flow.unstableSet (x (Fin.last k)) ∩ hX.flow.stableSet r) :
+    (∀ j : Fin (k + 1), (Fin.snoc x r : Fin (k + 2) → M) j.castSucc ≠
+      (Fin.snoc x r : Fin (k + 2) → M) j.succ) ∧
+      ∀ j : Fin (k + 1), (Fin.snoc z y : Fin (k + 1) → M) j ∈
+        hX.flow.unstableSet ((Fin.snoc x r : Fin (k + 2) → M) j.castSucc) ∩
+          hX.flow.stableSet ((Fin.snoc x r : Fin (k + 2) → M) j.succ) := by
+  refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> induction j using Fin.lastCases with
+  | last => simpa only [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc]
+  | cast j =>
+    simp only [Fin.succ_castSucc, Fin.snoc_castSucc]
+    first | exact hxne j | exact hz j
+
 /-! ### The compactified unstable manifold -/
 
 namespace IsMorseSmale
@@ -420,32 +440,18 @@ private theorem exists_seq_tendsto_broken_of_ne {p y : M} {k : ℕ} {x : Fin (k 
     ∃ (v : ℕ → M) (s : Fin k → ℕ → ℝ), (∀ n, v n ∈ hX.flow.unstableSet p) ∧
       Tendsto v atTop (𝓝 y) ∧ ∀ j, Tendsto (fun n ↦ hX.flow (s j n) (v n)) atTop (𝓝 (z j)) := by
   obtain ⟨r, hxr, hyr⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hy hyx
-  set x' : Fin (k + 2) → M := Fin.snoc x r
-  set z' : Fin (k + 1) → M := Fin.snoc z y
-  have hxne' (j : Fin (k + 1)) : x' j.castSucc ≠ x' j.succ := by
-    induction j using Fin.lastCases with
-    | last => simpa [x'] using hxr
-    | cast j =>
-      simp only [x', Fin.succ_castSucc, Fin.snoc_castSucc]
-      exact hxne j
-  have hz' (j : Fin (k + 1)) :
-      z' j ∈ hX.flow.unstableSet (x' j.castSucc) ∩ hX.flow.stableSet (x' j.succ) := by
-    induction j using Fin.lastCases with
-    | last => simpa [x', z'] using hyr
-    | cast j =>
-      simp only [x', z', Fin.succ_castSucc, Fin.snoc_castSucc]
-      exact hz j
+  obtain ⟨hxne', hz'⟩ := hX.chain_snoc hxne hz hxr hyr
   obtain ⟨u, s, hu, hlim⟩ := h.exists_seq_tendsto_broken hf hxne' hz'
   refine ⟨fun n ↦ hX.flow (s n (Fin.last k)) (u n),
     fun j n ↦ s n j.castSucc - s n (Fin.last k), fun n ↦ ?_, ?_, fun j ↦ ?_⟩
-  · have hx0' : x' 0 = p := by
+  · have hx0' : (Fin.snoc x r : Fin (k + 2) → M) 0 = p := by
       rw [← hx0, ← Fin.castSucc_zero]
       exact Fin.snoc_castSucc ..
     rw [Flow.apply_mem_unstableSet_iff, ← hx0']
     exact (hu n).1
-  · simpa only [z', Fin.snoc_last] using hlim (Fin.last k)
+  · simpa only [Fin.snoc_last] using hlim (Fin.last k)
   · have hj := hlim j.castSucc
-    simp only [z', Fin.snoc_castSucc] at hj
+    simp only [Fin.snoc_castSucc] at hj
     refine hj.congr fun n ↦ ?_
     rw [← Flow.map_add, sub_add_cancel]
 

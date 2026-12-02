@@ -286,28 +286,34 @@ variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 include h hf hc
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] h hf in
+/-- On the levels of `c` strictly between `f y` and `f x`, none of which is a critical value, no
+point is critical. -/
+private theorem mfderiv_ne_zero_of_eq_domRestrict (x y : M) :
+    ∀ (i : c ⁻¹' Ioo (f y) (f x)) z,
+      f z = (c ⁻¹' Ioo (f y) (f x)).domRestrict c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z ≠ 0 :=
+  fun i z hz h0 ↦ hc i ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 h0⟩ hz.symm
+
 /-- **A space of broken trajectories is the closure of the unbroken ones.** For distinct points
 `x` and `y`, and countably many levels none of which is a critical value, `L(x, y)` is the closure
 of the records of the trajectories from `x` to `y`. -/
 theorem morseBrokenTrajectorySpace_eq_closure [Countable ι] {x y : M} (hxy : x ≠ y) :
     hX.morseBrokenTrajectorySpace c x y =
       closure (hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) := by
-  have hreg : ∀ (i : c ⁻¹' Ioo (f y) (f x)) z,
-      f z = (c ⁻¹' Ioo (f y) (f x)).domRestrict c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z ≠ 0 :=
-    fun i z hz h0 ↦ hc i ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 h0⟩ hz.symm
   ext w
-  rw [mem_morseBrokenTrajectorySpace, h.closure_morseTrajectoryRecords hf hxy hreg fun i ↦
-    i.property, and_iff_right hxy]
+  rw [mem_morseBrokenTrajectorySpace, h.closure_morseTrajectoryRecords hf hxy
+    (mfderiv_ne_zero_of_eq_domRestrict hc x y) fun i ↦ i.property, and_iff_right hxy]
 
 /-- **The spaces of broken trajectories are closed** in the space of all records on their levels,
 for countably many levels none of which is a critical value. -/
 theorem isClosed_morseBrokenTrajectorySpace [Countable ι] (x y : M) :
     IsClosed (hX.morseBrokenTrajectorySpace c x y) := by
-  rcases eq_or_ne x y with rfl | hxy
-  · rw [morseBrokenTrajectorySpace_self]
-    exact isClosed_empty
-  rw [h.morseBrokenTrajectorySpace_eq_closure hf hc hxy]
-  exact isClosed_closure
+  have hS : hX.morseBrokenTrajectorySpace c x y =
+      {_w | x ≠ y} ∩ hX.morseBrokenTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
+    Set.ext fun _ ↦ mem_morseBrokenTrajectorySpace
+  rw [hS]
+  exact isClosed_const.inter <| h.isClosed_morseBrokenTrajectoryRecords hf
+    (mfderiv_ne_zero_of_eq_domRestrict hc x y) fun i ↦ i.property
 
 /-- **The spaces of broken trajectories are compact**, for countably many levels none of which is a
 critical value. -/

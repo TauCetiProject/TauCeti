@@ -182,10 +182,11 @@ theorem value_le_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} 
   exact hX.antitone_apply_of_chain hz (Fin.zero_le _)
 
 /-- **The end of a broken trajectory is a critical point**, whatever the levels of the record. -/
-theorem mfderiv_eq_zero_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
-    (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0 := by
+theorem mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ}
+    {w : ι → M} (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c) :
+    r ∈ criticalPoints 𝓘(ℝ, E) f := by
   obtain ⟨k, x, -, -, rfl, hxc, -⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
-  exact hxc _
+  exact mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc _)
 
 /-- The points of a record of broken trajectories lie on their levels. -/
 theorem value_apply_eq_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
