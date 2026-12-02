@@ -16,8 +16,9 @@ A real random variable `X` is sub-gamma on the right with variance factor `v : �
 parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`) when for every
 `0 ≤ t` with `c * t < 1`, `exp (t * X)` is integrable and
 `mgf X μ t ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))`. Right-tail sub-gamma variables interpolate
-Gaussian-like tails for moderate deviations and exponential tails for large deviations, generalizing
-the `c = 0` sub-Gaussian class to cover gamma laws and moment-condition Bernstein sums.
+Gaussian-like tails for moderate deviations and exponential tails for large deviations,
+generalizing the `c = 0` one-sided sub-Gaussian class (the `t ≥ 0` restriction of
+`ProbabilityTheory.HasSubgaussianMGF`) to cover gamma laws and moment-condition Bernstein sums.
 
 ## Main results
 
@@ -25,9 +26,9 @@ the `c = 0` sub-Gaussian class to cover gamma laws and moment-condition Bernstei
   moment-generating function;
 * `TauCeti.HasSubgammaMGF.congr` and `TauCeti.HasSubgammaMGF.mono`: stability under a.e. equality
   and monotonicity in the parameters;
-* `TauCeti.HasSubgammaMGF.isFiniteMeasure`, `TauCeti.HasSubgammaMGF.measureReal_le_one`, and
-  `TauCeti.HasSubgammaMGF.aemeasurable`: finite-measure, subprobability, and measurability
-  consequences;
+* `TauCeti.HasSubgammaMGF.measure_univ_le_one`, `TauCeti.HasSubgammaMGF.isFiniteMeasure`,
+  `TauCeti.HasSubgammaMGF.measureReal_le_one`, and `TauCeti.HasSubgammaMGF.aemeasurable`:
+  subprobability, finite-measure, and measurability consequences;
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le_exp`, `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`,
   and `TauCeti.HasSubgammaMGF.measureReal_ge_le`: sub-gamma Chernoff and tail bounds;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
@@ -108,11 +109,19 @@ theorem mono {X : Ω → ℝ} {v₁ v₂ c₁ c₂ : ℝ≥0} (h : HasSubgammaMG
   exact div_le_div₀ (by positivity) (by gcongr) (mul_pos two_pos (sub_pos.2 hct))
     (mul_le_mul_of_nonneg_left h1 two_pos.le)
 
+/-- A measure carrying a sub-gamma variable has total mass at most `1`. -/
+theorem measure_univ_le_one {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
+    μ Set.univ ≤ 1 := by
+  have : IsFiniteMeasure μ := (integrable_const_iff_isFiniteMeasure one_ne_zero).1 <| by
+    simpa using h.integrable_exp_mul le_rfl (by simp)
+  rw [← ENNReal.ofReal_one, ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ Set.univ)
+    zero_le_one]
+  simpa [Measure.real] using h.mgf_le le_rfl (by simp)
+
 /-- A sub-gamma variable lives on a finite measure space. -/
 theorem isFiniteMeasure {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
     IsFiniteMeasure μ :=
-  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 <| by
-    simpa using h.integrable_exp_mul le_rfl (by simp)
+  ⟨h.measure_univ_le_one.trans_lt ENNReal.one_lt_top⟩
 
 /-- Every set has real measure at most `1` under a measure carrying a sub-gamma variable. -/
 theorem measureReal_le_one {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (s : Set Ω) :
@@ -394,11 +403,7 @@ is at most `1`. -/
 @[simp]
 theorem hasSubgammaMGF_fun_zero_iff {v c : ℝ≥0} {μ : Measure Ω} :
     HasSubgammaMGF (fun _ : Ω ↦ (0 : ℝ)) v c μ ↔ μ Set.univ ≤ 1 := by
-  refine ⟨fun h ↦ ?_, fun hμ t _ hct ↦ ?_⟩
-  · have : IsFiniteMeasure μ := h.isFiniteMeasure
-    rw [← ENNReal.ofReal_one, ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ Set.univ)
-      zero_le_one]
-    exact h.measureReal_le_one Set.univ
+  refine ⟨HasSubgammaMGF.measure_univ_le_one, fun hμ t _ hct ↦ ?_⟩
   · have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
     refine ⟨by simp, ?_⟩
     have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)

@@ -32,8 +32,9 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
 * `Real.monotoneOn_exp_sub_sub_one_div_sq`: monotonicity of `(exp x - x - 1) / x ^ 2` on `{0}ᶜ`.
 * `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
-* `Real.hasSum_pow_add_two_div_factorial` and `Real.hasSum_pow_add_three_div_factorial`:
-  shifted exponential Taylor series starting at degrees `2` and `3`.
+* `Real.hasSum_pow_add_div_factorial`, `Real.hasSum_pow_add_two_div_factorial`, and
+  `Real.hasSum_pow_add_three_div_factorial`: shifted exponential Taylor series starting at degree
+  `m` (and specializations to degrees `2` and `3`).
 * `Real.exp_sub_sub_one_le_half_sq_add_tsum`: for every real `u`,
   `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
 * `Real.ofReal_exp_mul_sub_sub_one_le`: pointwise `ENNReal.ofReal` series bound for
@@ -65,15 +66,21 @@ open scoped Nat ENNReal
 
 namespace Real
 
-/-- The exponential series shifted by `2` sums to `exp x - 1 - x`. -/
-theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
-    HasSum (fun n : ℕ ↦ x ^ (n + 2) / ((n + 2)! : ℝ)) (exp x - 1 - x) := by
+/-- The exponential series shifted by `m` sums to
+`exp x - ∑ i ∈ Finset.range m, x ^ i / (i ! : ℝ)`. -/
+theorem hasSum_pow_add_div_factorial (m : ℕ) (x : ℝ) :
+    HasSum (fun n : ℕ ↦ x ^ (n + m) / ((n + m)! : ℝ))
+      (exp x - ∑ i ∈ Finset.range m, x ^ i / (i ! : ℝ)) := by
   have hexp : HasSum (fun n : ℕ ↦ x ^ n / (n ! : ℝ)) (exp x) := by
     rw [exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp x
-  have hs := (hasSum_nat_add_iff' 2).2 hexp
-  rw [Finset.sum_range_succ, Finset.sum_range_one] at hs
-  simpa [Nat.factorial_zero, Nat.factorial_one, sub_sub] using hs
+  exact (hasSum_nat_add_iff' m).2 hexp
+
+/-- The exponential series shifted by `2` sums to `exp x - 1 - x`. -/
+theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
+    HasSum (fun n : ℕ ↦ x ^ (n + 2) / ((n + 2)! : ℝ)) (exp x - 1 - x) := by
+  simpa [Finset.sum_range_succ, Nat.factorial_zero, Nat.factorial_one, sub_sub] using
+    hasSum_pow_add_div_factorial 2 x
 
 /-- For `x ≤ 0`, the exponential lies below its second-order Taylor polynomial at `0`. -/
 theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
@@ -289,8 +296,8 @@ theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0)
 /-- The exponential series shifted by `3` sums to `exp x - 1 - x - x ^ 2 / 2`. -/
 theorem hasSum_pow_add_three_div_factorial (x : ℝ) :
     HasSum (fun k : ℕ ↦ x ^ (k + 3) / ((k + 3)! : ℝ)) (exp x - 1 - x - x ^ 2 / 2) := by
-  simpa [Finset.sum_range_one, Nat.factorial_two, sub_sub] using
-    (hasSum_nat_add_iff' 1).2 (hasSum_pow_add_two_div_factorial x)
+  simpa [Finset.sum_range_succ, Nat.factorial_zero, Nat.factorial_one, Nat.factorial_two,
+    sub_sub] using hasSum_pow_add_div_factorial 3 x
 
 /-- For every real `u`, `exp u - u - 1` is bounded above by `u ^ 2 / 2` plus the positive-part
 exponential tail series starting at degree `3`. -/

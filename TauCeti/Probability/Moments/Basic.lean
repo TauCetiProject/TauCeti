@@ -67,8 +67,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
-* `TauCeti.lintegral_exp_sub_sub_one_le`: Lebesgue-integral exponential remainder series bound
-  for `0 ≤ t`.
+* `TauCeti.lintegral_ofReal_exp_mul_sub_sub_one_le`: Lebesgue-integral exponential remainder series
+  bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one`: centred MGF bound by
   `exp (E (exp (t * Y) - t * Y - 1))`.
 -/
@@ -333,7 +333,7 @@ open scoped Nat ENNReal
 
 /-- Lebesgue-integral exponential remainder series bound for an almost everywhere measurable
 random variable at any `0 ≤ t`. -/
-theorem lintegral_exp_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 ≤ t) :
+theorem lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 ≤ t) :
     ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω) - t * X ω - 1) ∂μ ≤
       ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
         ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
@@ -361,29 +361,29 @@ theorem lintegral_exp_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 
         exact tsum_congr fun k ↦
           lintegral_const_mul'' _ (hmeas_max.pow_const (k + 3)).ennreal_ofReal
 
-/-- For an integrable real variable `Y` on a zero or probability measure space, the
+/-- For an integrable real variable `Y` on a measure space with `μ Set.univ ≤ 1`, the
 moment-generating function of `Y - E Y` at `t` is bounded above by
 `exp (E (exp (t * Y) - t * Y - 1))`. No exponential integrability of `Y` is assumed because `mgf`
 defaults to `0 ≤ Real.exp (...)` when `exp (t * Y)` is not integrable. -/
-theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one [IsZeroOrProbabilityMeasure μ]
+theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hμ : μ Set.univ ≤ 1)
     {Y : Ω → ℝ} {t : ℝ} (hY : Integrable Y μ) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ) := by
-  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
-  · simp
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
   by_cases hexp : Integrable (fun ω ↦ Real.exp (t * Y ω)) μ
   swap
   · rw [mgf, integral_undef (integrable_exp_mul_sub_const_iff.not.2 hexp)]
     exact (Real.exp_pos _).le
   set m := ∫ ω', Y ω' ∂μ
   set a := ∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ
-  have ha : a = mgf Y μ t - t * m - 1 := by
+  have ha : a = mgf Y μ t - t * m - μ.real Set.univ := by
     dsimp only [a]
     rw [integral_sub (f := fun ω ↦ Real.exp (t * Y ω) - t * Y ω) (g := fun _ ↦ (1 : ℝ))
         (hexp.sub (hY.const_mul t)) (integrable_const 1),
       integral_sub (f := fun ω ↦ Real.exp (t * Y ω)) (g := fun ω ↦ t * Y ω)
         hexp (hY.const_mul t)]
-    rw [integral_const_mul, integral_const, probReal_univ, smul_eq_mul, mul_one]
+    rw [integral_const_mul, integral_const, smul_eq_mul, mul_one]
     rw [mgf]
   have h1 : mgf Y μ t ≤ Real.exp (t * m + a) := by linarith [Real.add_one_le_exp (t * m + a)]
   rw [mgf_sub_const m]

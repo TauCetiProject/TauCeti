@@ -78,7 +78,7 @@ private theorem tsum_factorial_bound_eq {v c : ℝ≥0} {t : ℝ} (ht : 0 ≤ t)
   field_simp
   ring
 
-private theorem lintegral_exp_sub_sub_one_sum_le {ι : Type*} {X : ι → Ω → ℝ}
+private theorem sum_lintegral_ofReal_exp_mul_sub_sub_one_le {ι : Type*} {X : ι → Ω → ℝ}
     {s : Finset ι} {v c : ℝ≥0} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
     (h2 : ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ ≤ v)
     (hq : ∀ q : ℕ, 3 ≤ q →
@@ -91,7 +91,7 @@ private theorem lintegral_exp_sub_sub_one_sum_le {ι : Type*} {X : ι → Ω →
       ≤ ∑ i ∈ s, (ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ) :=
-          Finset.sum_le_sum fun i hi ↦ TauCeti.lintegral_exp_sub_sub_one_le (hX i hi) ht
+          Finset.sum_le_sum fun i hi ↦ TauCeti.lintegral_ofReal_exp_mul_sub_sub_one_le (hX i hi) ht
     _ = ENNReal.ofReal (t ^ 2 / 2) * ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ := by
@@ -109,9 +109,10 @@ private theorem lintegral_exp_sub_sub_one_sum_le {ι : Type*} {X : ι → Ω →
     _ = ENNReal.ofReal (v * t ^ 2 / (2 * (1 - c * t))) := tsum_factorial_bound_eq ht hct
 
 /-- **Bernstein's inequality under moment conditions.** Let `Xᵢ`, `i ∈ s`, be independent and
-almost everywhere measurable, with `∑ E Xᵢ² ≤ v` and `∑ E (Xᵢ)₊^q ≤ q! * v * c^(q - 2) / 2`
-for every `q ≥ 3`. Then the centred sum `∑ (Xᵢ - E Xᵢ)` is sub-gamma on the right with variance
-factor `v` and scale parameter `c`. -/
+almost everywhere measurable, satisfying the `ℝ≥0∞` lower Lebesgue moment bounds
+`∑ᵢ ∫⁻ (Xᵢ)² ≤ v` and `∑ᵢ ∫⁻ (Xᵢ)₊^q ≤ q! * v * c^(q - 2) / 2` for every `q ≥ 3`. Then the
+centred sum `∑ (Xᵢ - E Xᵢ)` is sub-gamma on the right with variance factor `v` and scale
+parameter `c`. -/
 theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     (h_indep : iIndepFun X μ) {s : Finset ι} {v c : ℝ≥0} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
     (h2 : ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ ≤ v)
@@ -121,14 +122,14 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     TauCeti.HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) v c μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
-    (MeasureTheory.memLp_two_of_lintegral_ofReal_sq_ne_top (hX i hi)
+    ((MeasureTheory.memLp_two_iff_lintegral_ofReal_sq_ne_top (hX i hi)).2
       (((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2).trans_lt
         ENNReal.coe_lt_top).ne).integrable one_le_two
   rw [TauCeti.hasSubgammaMGF_iff]
   intro t ht hct
   rcases ht.eq_or_lt with rfl | htpos
   · simp
-  have hlin_sum := lintegral_exp_sub_sub_one_sum_le hX h2 hq htpos.le hct
+  have hlin_sum := sum_lintegral_ofReal_exp_mul_sub_sub_one_le hX h2 hq htpos.le hct
   have hnn (i : ι) (ω : Ω) : 0 ≤ Real.exp (t * X i ω) - t * X i ω - 1 := by
     linarith [Real.add_one_le_exp (t * X i ω)]
   have hphi_int (i : ι) (hi : i ∈ s) :
@@ -145,7 +146,7 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
   refine ⟨h_indep.integrable_exp_mul_sum_sub_const hexp_int, ?_⟩
   have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
-    TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hXi_int i hi)
+    TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one prob_le_one (hXi_int i hi)
   refine (h_indep.mgf_sum_sub_const_le_exp_sum hX hcoord).trans (Real.exp_le_exp.2 ?_)
   have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
       ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by

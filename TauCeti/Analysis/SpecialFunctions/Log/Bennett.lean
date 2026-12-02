@@ -24,8 +24,9 @@ and `-1`, nonnegativity on `[-1, ∞)`, and the Bernstein comparison
   nonnegativity on `[-1, ∞)`;
 * `Real.sq_div_le_bennettH`: Bernstein comparison `u² / (2 * (1 + u / 3)) ≤ u.bennettH` for
   `u ≥ -1`;
-* `Real.log_one_add_mul_div_nonneg` and `Real.neg_log_mul_add_eq_neg_mul_bennettH`:
-  nonnegativity and Legendre evaluation of the optimizer `log (1 + b * ε / v) / b`.
+* `Real.log_one_add_mul_div_nonneg` and `Real.neg_log_div_mul_add_eq_neg_div_sq_mul_bennettH`:
+  nonnegativity of `log (1 + b * a) / b` for `a ≥ 0` and negated Legendre evaluation at the
+  Bennett Chernoff optimizer `log (1 + b * ε / v) / b`.
 
 ## References
 
@@ -165,28 +166,20 @@ theorem sq_div_le_bennettH {u : ℝ} (hu : -1 ≤ u) :
       simpa [f] using hf_mono (by simp : (0 : ℝ) ∈ Ici 0) hu0.le hu0.le
     linarith
 
-/-- Nonnegativity of the Bennett Chernoff optimizer `log (1 + b * ε / v) / b`. -/
-theorem log_one_add_mul_div_nonneg {b v ε : ℝ} (hε : 0 ≤ ε) (hv : 0 ≤ v)
-    (h1u : 0 < 1 + b * ε / v) : 0 ≤ log (1 + b * ε / v) / b := by
+/-- Nonnegativity of `log (1 + b * a) / b` for `0 ≤ a` and `0 ≤ 1 + b * a`. -/
+theorem log_one_add_mul_div_nonneg {b a : ℝ} (ha : 0 ≤ a) (h1u : 0 ≤ 1 + b * a) :
+    0 ≤ log (1 + b * a) / b := by
   rcases eq_or_ne b 0 with rfl | hb
   · simp
-  rcases hε.eq_or_lt with rfl | hεpos
-  · simp
-  rcases hv.eq_or_lt with rfl | hvpos
-  · simp
   rcases hb.lt_or_gt with hbneg | hbpos
-  · have hle1 : 1 + b * ε / v ≤ 1 := by
-      have hbn : b * ε ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hbneg.le hεpos.le
-      have hdn : b * ε / v ≤ 0 := div_nonpos_of_nonpos_of_nonneg hbn hvpos.le
-      linarith
-    exact div_nonneg_of_nonpos (log_nonpos h1u.le hle1) hbneg.le
-  · have hlog : 0 ≤ log (1 + b * ε / v) := log_nonneg (by
-      have : 0 ≤ b * ε / v := by positivity
-      linarith)
-    exact div_nonneg hlog hbpos.le
+  · have hle1 : 1 + b * a ≤ 1 := by linarith [mul_nonpos_of_nonpos_of_nonneg hbneg.le ha]
+    exact div_nonneg_of_nonpos (log_nonpos h1u hle1) hbneg.le
+  · have h1le : 1 ≤ 1 + b * a := by linarith [mul_nonneg hbpos.le ha]
+    exact div_nonneg (log_nonneg h1le) hbpos.le
 
-/-- Legendre evaluation of `exp (b * t) - b * t - 1` at `t = log (1 + b * ε / v) / b`. -/
-theorem neg_log_mul_add_eq_neg_mul_bennettH {b v ε : ℝ} (h1u : 0 < 1 + b * ε / v) :
+/-- Negated Legendre evaluation of `t ↦ v / b ^ 2 * (exp (b * t) - b * t - 1)` at `ε`, attained
+at `t = log (1 + b * ε / v) / b`, under `0 < 1 + b * ε / v`. -/
+theorem neg_log_div_mul_add_eq_neg_div_sq_mul_bennettH {b v ε : ℝ} (h1u : 0 < 1 + b * ε / v) :
     -(log (1 + b * ε / v) / b * ε) +
         v / b ^ 2 * (exp (b * (log (1 + b * ε / v) / b)) -
           b * (log (1 + b * ε / v) / b) - 1) =
