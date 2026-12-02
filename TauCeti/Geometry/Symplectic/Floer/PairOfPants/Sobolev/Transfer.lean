@@ -54,14 +54,16 @@ by multiplication by the **conformal scale** `r(ζ) = 2π |φ'_q(ζ) - c_q|`
   coefficient is `β(φ'_q)` times the one for the cutoff `1`, plus a term that only reads the value
   of a jet and involves the derivative of `β` (`TauCeti.Floer.endTransferCoeff_apply_eq_smul_add`).
 * **Transfer of `W^{1,2}`.** If `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded, the jet
-  coefficient is essentially bounded (`TauCeti.Floer.memLp_endTransferCoeff`), and its first-order
+  coefficient is bounded (`TauCeti.Floer.norm_endTransferCoeff_le_of_bound`), hence essentially
+  bounded (`TauCeti.Floer.memLp_endTransferCoeff`), and its first-order
   operator followed by the `L²` isometry, `TauCeti.Floer.endTransfer`, sends the jet of every test
   section of the cylinder to the conformal jet of its transfer
   (`TauCeti.Floer.endTransfer_jetLp_ae_eq`). Hence it maps `W^{1,2}(ℝ × S¹, V)` into
   `W^{1,2}_0(S, V)` (`TauCeti.Floer.endTransfer_mem_H1`).
 * **Cutoffs near the punctures.** The cutoff of the end `q` at the height `T`
   (`TauCeti.Floer.endCutoff`) is `ψ(a + b |w - c_q|²)`, radial around the center `c_q` of the end,
-  for the smooth transition function `ψ`. Read in the end chart it vanishes below the height
+  for the smooth transition function `ψ`, with values in `[0, 1]` (`TauCeti.Floer.endCutoff_nonneg`,
+  `TauCeti.Floer.endCutoff_le_one`). Read in the end chart it vanishes below the height
   `T - 1` and is one beyond the height `T + 1`, for `T ≥ 1` it satisfies the bounds of
   `TauCeti.Floer.endTransfer_mem_H1` uniformly in `T` (`TauCeti.Floer.exists_endCutoff_bound`),
   and the three end cutoffs sum to one outside the truncation `S_{T+1}`
@@ -645,6 +647,20 @@ theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (h�
     |>.aestronglyMeasurable) B (ae_of_all _ fun ζ ↦ by
       simpa using hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
 
+/-- The jet coefficient of the transfer along an end chart is bounded by `2πB + 2πB + 2B` if
+`|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the center `c_q` of the
+end. -/
+theorem norm_endTransferCoeff_le_of_bound (q : Puncture) {β : ℝ × ℝ → ℝ} {B : ℝ}
+    (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
+      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
+        (√(cylindricalWeight z) * |β z|) ≤ B ∧
+        ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ β z‖ ≤ B) (ζ : ℝ × ℝ) :
+    ‖endTransferCoeff (V := V) q β ζ‖ ≤ 2 * π * B + 2 * π * B + 2 * B := by
+  obtain ⟨h₁, h₂, h₃⟩ := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
+  refine (norm_endTransferCoeff_le q β ζ).trans ?_
+  rw [positiveEndChartScale_apply]
+  nlinarith [Real.pi_pos]
+
 /-- The jet coefficient of the transfer along an end chart is essentially bounded, for a `C¹` cutoff
 `β` vanishing near every point of the plane outside `S` other than the center `c_q` of the end, if
 `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from `c_q`. -/
@@ -655,13 +671,9 @@ theorem memLp_endTransferCoeff (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : C
       |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
         (√(cylindricalWeight z) * |β z|) ≤ B ∧
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ β z‖ ≤ B) :
-    MemLp (endTransferCoeff (V := V) q β) ∞ StripSobolev.stripMeasure := by
-  refine memLp_top_of_bound (continuous_endTransferCoeff hβ hβS).aestronglyMeasurable
-    (2 * π * B + 2 * π * B + 2 * B) (ae_of_all _ fun ζ ↦ ?_)
-  obtain ⟨h₁, h₂, h₃⟩ := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
-  refine (norm_endTransferCoeff_le q β ζ).trans ?_
-  rw [positiveEndChartScale_apply]
-  nlinarith [Real.pi_pos]
+    MemLp (endTransferCoeff (V := V) q β) ∞ StripSobolev.stripMeasure :=
+  memLp_top_of_bound (continuous_endTransferCoeff hβ hβS).aestronglyMeasurable _
+    (ae_of_all _ (norm_endTransferCoeff_le_of_bound q hB))
 
 /-- The **transfer of `L²` jets along an end chart**: a jet `(ξ, ∂s ξ, ∂t ξ)` on the strip is sent
 by the jet coefficient of the transfer (`endTransferCoeff`) and then by the `L²` isometry
@@ -794,6 +806,14 @@ theorem contDiff_endCutoff (q : Puncture) (T : ℝ) {n : ℕ∞} :
     ContDiff ℝ n (endCutoff q T) :=
   (smoothTransition.contDiff_add_mul_norm_sub_sq _ _ _).comp
     Complex.equivRealProdCLM.symm.contDiff
+
+/-- The end cutoffs are nonnegative. -/
+theorem endCutoff_nonneg (q : Puncture) (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCutoff q T z :=
+  smoothTransition.nonneg _
+
+/-- The end cutoffs are at most one. -/
+theorem endCutoff_le_one (q : Puncture) (T : ℝ) (z : ℝ × ℝ) : endCutoff q T z ≤ 1 :=
+  smoothTransition.le_one _
 
 /-- The derivative of the end cutoff is that of the radial cutoff on `ℂ`, composed with
 `Complex.equivRealProdCLM.symm`. -/
@@ -1045,11 +1065,7 @@ theorem exists_endCutoff_bound (q : Puncture) :
 theorem exists_forall_norm_endTransferCoeff_endCutoff_le (q : Puncture) :
     ∃ τ : ℝ, 0 ≤ τ ∧ ∀ T, 1 ≤ T → ∀ ζ, ‖endTransferCoeff (V := V) q (endCutoff q T) ζ‖ ≤ τ := by
   obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound q
-  refine ⟨2 * π * B + 2 * π * B + 2 * B, by positivity, fun T hT ζ ↦ ?_⟩
-  obtain ⟨h₁, h₂, h₃⟩ := hB T hT _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
-  refine (norm_endTransferCoeff_le q _ ζ).trans ?_
-  rw [positiveEndChartScale_apply]
-  nlinarith [pi_pos]
+  exact ⟨_, by positivity, fun T hT ↦ norm_endTransferCoeff_le_of_bound q (hB T hT)⟩
 
 /-- Beyond the height `T + 1` of the positive end chart, where the end cutoff at the height `T` is
 `1` to first order, the transfer with it has the jet coefficient of the transfer with the cutoff
