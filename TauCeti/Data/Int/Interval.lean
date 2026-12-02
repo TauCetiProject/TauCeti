@@ -22,6 +22,9 @@ Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of i
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
 
+A function invariant under adjacent integer steps on an interval is constant there
+(`TauCeti.eq_of_forall_eq_add_one`).
+
 `Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
 plus an upper bound on its diameter, including when that bound is measured in an ordered
 additive group with an integer cast.
@@ -105,6 +108,15 @@ theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R]
     _ ≤ d + 1 := add_le_add_left hspan 1
 
 namespace TauCeti
+
+/-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
+window `[lo, hi]` is constant on that window. -/
+theorem eq_of_forall_eq_add_one {α : Sort*} {φ : ℤ → α} {lo hi : ℤ}
+    (h : ∀ a, lo ≤ a → a < hi → φ a = φ (a + 1)) {a : ℤ} (hlo : lo ≤ a) (hhi : a ≤ hi) :
+    φ a = φ lo := by
+  induction a, hlo using Int.leInduction with
+  | base => rfl
+  | succ a ha ih => rw [← h a ha (by omega), ih (by omega)]
 
 /-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
 theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]

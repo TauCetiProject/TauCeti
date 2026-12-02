@@ -223,6 +223,10 @@ theorem toLinearEquiv_symm (e : GradedPairEquiv P Q) :
   (rfl)
 
 @[simp]
+theorem coe_toLinearEquiv_symm (e : GradedPairEquiv P Q) : ⇑e.toLinearEquiv.symm = e.symm :=
+  (rfl)
+
+@[simp]
 theorem symm_symm (e : GradedPairEquiv P Q) : e.symm.symm = e :=
   (rfl)
 

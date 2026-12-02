@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Centralizer
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Standard
+import TauCeti.Data.Int.Interval
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -42,9 +43,9 @@ allowed pairs.
 * `TauCeti.Multisegment.standardCoord_apply_standardVector_eq`: a coefficient of a commuting
   lowering operator is constant along the overlap of its two blocks, and vanishes unless the pair
   of blocks is allowed.
-* `TauCeti.Multisegment.standardCoord_apply_standardVector_of_mem_centralizer`: at every cut, a
-  matrix entry of a commuting lowering operator is the coefficient of its occurrence pair when
-  that pair is allowed, and zero otherwise.
+* `TauCeti.Multisegment.standardCoord_apply_standardVector_of_mem_centralizer`: at every degree
+  `a`, a matrix entry of a commuting lowering operator is the coefficient of its occurrence pair
+  when that pair is allowed, and zero otherwise.
 * `TauCeti.Multisegment.finrank_centralizer_standardPair_up`: the centralizer has dimension the
   number of allowed occurrence pairs; `centralizer_standardPair_up_eq_bot_iff` characterizes
   when it is zero.
@@ -241,15 +242,6 @@ theorem standardBlock_mem_centralizer {i j : Fin m.card}
 
 /-! ### Coefficients of commuting operators -/
 
-/-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
-window `[lo, hi]` is constant on that window. -/
-private theorem eq_of_forall_eq_add_one {φ : ℤ → ℂ} {lo hi : ℤ}
-    (h : ∀ a, lo ≤ a → a < hi → φ a = φ (a + 1)) {a : ℤ} (hlo : lo ≤ a) (hhi : a ≤ hi) :
-    φ a = φ lo := by
-  induction a, hlo using Int.leInduction with
-  | base => rfl
-  | succ a ha ih => rw [← h a ha (by omega), ih (by omega)]
-
 /-- The coefficient of a commuting lowering operator `L` at `(i, a - 1)` on the standard vector of
 `(j, a)` is the same at `a` and at `a + 1` across the overlap of the two blocks. -/
 private theorem standardCoord_apply_standardVector_add_one
@@ -287,7 +279,7 @@ private theorem eq_ite_of_forall_eq_add_one {φ : ℤ → ℂ} {s v t u : ℤ}
     obtain ⟨z, hz₁, hz₂, hz₃⟩ := hz
     exact ha (by rw [hconst a (by omega) (by omega), ← hconst z hz₁ hz₂, hz₃])
 
-/-- At every cut, the coefficient of a commuting lowering operator `L` at `(i, a - 1)` on the
+/-- At every degree `a`, the coefficient of a commuting lowering operator `L` at `(i, a - 1)` on the
 standard vector of `(j, a)` is the coefficient on the first vector of the block `j` when the pair
 `(i, j)` is allowed and both labels are valid, and it is zero otherwise. -/
 theorem standardCoord_apply_standardVector_eq {L : Module.End ℂ (standardSpace m).Carrier}
@@ -407,9 +399,10 @@ theorem coe_centralizerCoeffEquiv_symm_apply (f : PrecedesPair m → ℂ) :
       ∑ p : PrecedesPair m, f p • standardBlock m p.val.1 p.val.2 :=
   (rfl)
 
-/-- At every cut, a matrix entry of a commuting lowering operator `L` is the block coefficient of
-its occurrence pair: for valid labels `(j, a)` and `(i, a - 1)`, the coordinate of `L e(j, a)` at
-`(i, a - 1)` is the coefficient of `(i, j)` when this pair is allowed, and zero otherwise. -/
+/-- At every degree `a`, a matrix entry of a commuting lowering operator `L` is the block
+coefficient of its occurrence pair: for valid labels `(j, a)` and `(i, a - 1)`, the coordinate of
+`L e(j, a)` at `(i, a - 1)` is the coefficient of `(i, j)` when this pair is allowed, and zero
+otherwise. -/
 theorem standardCoord_apply_standardVector_of_mem_centralizer
     (L : (standardPair m .up).centralizer) {i j : Fin m.card} {a : ℤ}
     (hj : a ∈ occurrenceInterval m j) (hi : a - 1 ∈ occurrenceInterval m i) :

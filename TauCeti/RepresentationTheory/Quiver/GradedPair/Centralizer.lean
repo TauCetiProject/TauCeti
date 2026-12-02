@@ -126,12 +126,10 @@ theorem conj_mem_centralizer (e : GradedPairEquiv P Q) {L : Module.End ℂ S.Car
   obtain ⟨hhom, hcomm⟩ := GradedPair.mem_centralizer_iff.1 hL
   refine GradedPair.mem_centralizer_iff.2
     ⟨LinearMap.isHomogeneous_def.2 fun a w hw ↦ ?_, LinearMap.ext fun w ↦ ?_⟩
-  · rw [LinearEquiv.conj_apply_apply, coe_toLinearEquiv, mem_grade_iff, ← toLinearEquiv_symm,
-      coe_toLinearEquiv]
-    exact hhom.map_mem (by rwa [← e.mem_grade_iff, apply_symm_apply])
-  · simp only [mul_apply_eq_comp, LinearEquiv.conj_apply_apply]
-    rw [← toLinearEquiv_symm, coe_toLinearEquiv, coe_toLinearEquiv, e.symm.map_operator,
-      ← mul_apply_eq_comp, hcomm.eq, mul_apply_eq_comp, map_operator]
+  · simpa using hhom.map_mem ((e.symm.mem_grade_iff).2 hw)
+  · simpa only [mul_apply_eq_comp, LinearEquiv.conj_apply_apply, coe_toLinearEquiv,
+      coe_toLinearEquiv_symm, map_operator] using
+      congrArg e (LinearMap.congr_fun hcomm.eq (e.symm w))
 
 /-- Conjugation by a graded equivalence of pairs, as a linear equivalence between their
 opposite-degree centralizers. -/
@@ -155,8 +153,7 @@ applied to `L v`. -/
 theorem centralizerEquiv_apply_apply (e : GradedPairEquiv P Q) (L : P.centralizer)
     (v : S.Carrier) :
     (e.centralizerEquiv L : Module.End ℂ T.Carrier) (e v) = e ((L : Module.End ℂ S.Carrier) v) := by
-  rw [coe_centralizerEquiv_apply, LinearEquiv.conj_apply_apply, coe_toLinearEquiv,
-    ← toLinearEquiv_symm, coe_toLinearEquiv, symm_apply_apply]
+  simp [coe_centralizerEquiv_apply]
 
 @[simp]
 theorem centralizerEquiv_symm (e : GradedPairEquiv P Q) :
@@ -171,12 +168,6 @@ namespace GradedPair
 
 variable {S : GradedCoordSpace} {d : StepDirection} {P : GradedPair S d}
 
-/-- An element of the centralizer maps the actual range of the operator into itself. -/
-theorem apply_mem_range_of_mem_centralizer {L : Module.End ℂ S.Carrier} (hL : L ∈ P.centralizer)
-    {w : S.Carrier} (hw : w ∈ LinearMap.range P.operator) : L w ∈ LinearMap.range P.operator := by
-  obtain ⟨v, rfl⟩ := hw
-  exact ⟨L v, (apply_operator_of_mem_centralizer hL v).symm⟩
-
 namespace SubmoduleModel
 
 /-- The restriction of an element of the centralizer of `P` to an image model `M`: the endomorphism
@@ -184,8 +175,13 @@ of the model carrier corresponding to the restriction of `L` to the actual range
 private noncomputable def restrictEnd (M : P.ImageModel) (L : P.centralizer) :
     Module.End ℂ M.space.Carrier :=
   M.equiv.symm.toLinearMap ∘ₗ
-    ((L : Module.End ℂ S.Carrier).restrict fun _ hw ↦
-      apply_mem_range_of_mem_centralizer L.property hw) ∘ₗ
+    ((L : Module.End ℂ S.Carrier).restrict (by
+      intro w hw
+      have h : ∀ w ∈ LinearMap.range P.operator,
+          (L : Module.End ℂ S.Carrier) w ∈ LinearMap.range P.operator :=
+        Function.Semiconj.mapsTo_range (f := P.operator)
+          (fun v ↦ LinearMap.congr_fun (commute_of_mem_centralizer L.property).eq.symm v)
+      exact h w hw)) ∘ₗ
     M.equiv.toLinearMap
 
 private theorem embed_restrictEnd_apply (M : P.ImageModel) (L : P.centralizer)
