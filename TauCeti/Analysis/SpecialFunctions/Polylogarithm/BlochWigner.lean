@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -40,7 +41,7 @@ positive. Off the cut `(1, ∞)` the function is odd under conjugation, `D(conj 
 ## Main results
 
 * `TauCeti.Polylog.blochWigner`: the Bloch–Wigner dilogarithm.
-* `TauCeti.Polylog.blochWigner_zero`, `TauCeti.Polylog.blochWigner_one`: `D(0) = D(1) = 0`.
+* `TauCeti.Polylog.blochWigner_eq_zero_of_im_eq_zero`: vanishing on the real axis.
 * `TauCeti.Polylog.blochWigner_eq_im_polylog_two_sub_polylog_one_mul_log`:
   `D(z) = Im (Li₂(z) - Li₁(z) log |z|)`.
 * `TauCeti.Polylog.continuousOn_blochWigner_sphere`: continuity on the unit circle.
@@ -69,18 +70,12 @@ open scoped ComplexConjugate Topology
 namespace TauCeti.Polylog
 
 /-- The **Bloch–Wigner dilogarithm** `D(z) = Im Li₂(z) + arg (1 - z) log |z|`, with Mathlib's
-principal argument. Its values at `0` and `1` are `0` (`blochWigner_zero`, `blochWigner_one`). -/
+principal argument. It vanishes on the real axis (`blochWigner_eq_zero_of_im_eq_zero`). -/
 noncomputable def blochWigner (z : ℂ) : ℝ :=
   (polylog 2 z).im + Complex.arg (1 - z) * Real.log ‖z‖
 
 theorem blochWigner_def (z : ℂ) :
     blochWigner z = (polylog 2 z).im + Complex.arg (1 - z) * Real.log ‖z‖ := (rfl)
-
-@[simp] theorem blochWigner_zero : blochWigner 0 = 0 := by
-  simp [blochWigner_def]
-
-@[simp] theorem blochWigner_one : blochWigner 1 = 0 := by
-  simp [blochWigner_def, polylog_two_one, ← Complex.ofReal_pow]
 
 /-- The correction term of the Bloch–Wigner function is the weight-one polylogarithm:
 `D(z) = Im (Li₂(z) - Li₁(z) log |z|)`, the single-valued Bernoulli combination in weight two. -/
@@ -176,7 +171,7 @@ theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I :=
   simpa using blochWigner_conj_of_re_le_one (z := Complex.I) (by simp)
 
 /-- The Bloch–Wigner dilogarithm vanishes on the real axis, including its branch cut. -/
-theorem blochWigner_eq_zero_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : blochWigner z = 0 := by
+@[simp] theorem blochWigner_eq_zero_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : blochWigner z = 0 := by
   have he : (z.re : ℂ) = z := Complex.ext (by simp) (by simp [hz])
   rw [← he, blochWigner_eq_im_polylog_two_sub_polylog_one_mul_log]
   simp only [Complex.sub_im, Complex.mul_im, Complex.ofReal_im, mul_zero, zero_add]
@@ -189,21 +184,21 @@ theorem blochWigner_eq_zero_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : blochWigne
     have hn : ‖(z.re : ℂ)‖ = z.re := by rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
     rw [h₁, h₂, hn, Complex.ofReal_re, sub_self]
 
-/-- Differentiate `blochWigner` along a real curve when both logarithms are off their cuts. -/
+/-- Differentiate `blochWigner` along a real curve at a nonzero value with `1 - f a`
+off the logarithmic cut. -/
 theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
-    (hf : HasDerivAt f d a) (hs : f a ∈ Complex.slitPlane) (ht : 1 - f a ∈ Complex.slitPlane) :
+    (hf : HasDerivAt f d a) (hs : f a ≠ 0) (ht : 1 - f a ∈ Complex.slitPlane) :
     HasDerivAt (fun t ↦ blochWigner (f t))
       ((d / (f a - 1)).im * Real.log ‖f a‖ -
         (d / f a).im * Real.log ‖1 - f a‖) a := by
   have ha : HasDerivAt (fun t ↦ Complex.log (1 - f t)) (d / (f a - 1)) a := by
     simpa only [Pi.sub_apply, zero_sub, neg_div, ← div_neg, neg_sub] using
       (((hasDerivAt_const a (1 : ℂ)).sub hf).clog_real ht)
-  have hp := (hasDerivAt_polylog 2 ht (Complex.slitPlane_ne_zero hs)).comp a hf
+  have hp := (hasDerivAt_polylog 2 ht hs).comp a hf
   have hd := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hp).add
-    ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul
-      (Complex.reCLM.hasFDerivAt.comp_hasDerivAt a (hf.clog_real hs)))
+    ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul (hf.log_norm_complex hs))
   refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦
-    by simp [blochWigner_def, Complex.log_im, Complex.log_re])).congr_deriv ?_
+    by simp [blochWigner_def, Complex.log_im])).congr_deriv ?_
   norm_num only [Function.comp_apply, Complex.imCLM_apply, Complex.reCLM_apply,
     polylog_one, div_mul_eq_mul_div, mul_div_assoc,
     Complex.mul_im, Complex.neg_im, Complex.neg_re, Complex.log_re, Complex.log_im]
@@ -255,9 +250,8 @@ private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
   have hw : (z⁻¹ - 1).im ≠ 0 := by
     rw [hi]
     exact div_ne_zero (neg_ne_zero.mpr h) (ne_of_gt (Complex.normSq_pos.mpr hz))
-  have hs : f a ∈ Complex.slitPlane := .inr h
   have ht : 1 - f a ∈ Complex.slitPlane := .inr (by simpa using h)
-  have hd := (((hf.blochWigner hs ht).const_mul 2).sub
+  have hd := (((hf.blochWigner hz ht).const_mul 2).sub
     (hf.blochWigner_div_conj h)).add
     (((hasDerivAt_const a (1 : ℂ)).sub hf).blochWigner_div_conj (by simpa using h))
   refine (hd.sub (((hf.inv hz).sub_const 1).blochWigner_div_conj hw)).congr_deriv ?_
@@ -280,6 +274,19 @@ private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     (ne_of_gt (Complex.normSq_pos.mpr hz)), ← Complex.sq_norm, Real.log_pow]
   ring
 
+/-- The composition `t ↦ blochWigner (u t / conj (u t))` is continuous at a point where
+`u` is continuous and nonzero. -/
+theorem continuousAt_blochWigner_div_conj {X : Type*} [TopologicalSpace X] {u : X → ℂ} {a : X}
+    (hu : ContinuousAt u a) (hu₀ : u a ≠ 0) :
+    ContinuousAt (fun t ↦ blochWigner (u t / conj (u t))) a := by
+  have hq := hu.div (Complex.continuous_conj.continuousAt.comp hu) (by simpa using hu₀)
+  have hm : ∀ᶠ t in 𝓝 a, u t / conj (u t) ∈ Metric.sphere 0 1 :=
+    (hu.eventually_ne hu₀).mono fun _ ht ↦ mem_sphere_zero_iff_norm.mpr (Complex.norm_div_conj ht)
+  exact ((continuousOn_blochWigner_sphere _
+    (mem_sphere_zero_iff_norm.mpr (Complex.norm_div_conj hu₀))).comp
+      (f := fun t ↦ u t / conj (u t)) hq.continuousWithinAt
+      (Set.mapsTo_preimage _ _)).continuousAt hm
+
 private lemma kummer_difference_eq_zero {z : ℂ} (h : z.im ≠ 0) :
     2 * blochWigner z - blochWigner (z / conj z) + blochWigner ((1 - z) / conj (1 - z)) -
       blochWigner ((z⁻¹ - 1) / conj (z⁻¹ - 1)) = 0 := by
@@ -294,26 +301,22 @@ private lemma kummer_difference_eq_zero {z : ℂ} (h : z.im ≠ 0) :
     have hi : (f t).im = (1 - t) * z.im := by simp [f, Complex.mul_im]; ring
     exact hi ▸ mul_ne_zero (sub_ne_zero.mpr ht.ne.symm) h
   have hb : f 1 = 1 / 2 := by simp [f]
+  have hn : f 1 ≠ 0 := by rw [hb]; norm_num
   have hc₁ : ContinuousAt (fun t ↦ 1 - f t) 1 := continuousAt_const.sub (hf 1).continuousAt
   have hc : ContinuousAt (fun t ↦ blochWigner (f t)) 1 := by
-    exact ((hf 1).blochWigner (by rw [hb]; exact .inl (by norm_num))
+    exact ((hf 1).blochWigner hn
       (by rw [hb]; exact .inl (by norm_num))).continuousAt
-  have hcircle {u : ℝ → ℂ} (hu : ContinuousAt u 1) (hu₀ : u 1 ≠ 0) :
-      ContinuousAt (fun t ↦ blochWigner (u t / conj (u t))) 1 := by
-    have hq := hu.div (Complex.continuous_conj.continuousAt.comp hu) (by simpa using hu₀)
-    have hm : ∀ᶠ t in 𝓝 (1 : ℝ), u t / conj (u t) ∈ Metric.sphere 0 1 :=
-      (hu.eventually_ne hu₀).mono fun _ ht ↦ mem_sphere_zero_iff_norm.mpr (Complex.norm_div_conj ht)
-    exact (continuousOn_blochWigner_sphere _
-      (mem_sphere_zero_iff_norm.mpr (Complex.norm_div_conj hu₀))).tendsto.comp
-        (tendsto_nhdsWithin_iff.mpr ⟨hq, hm⟩)
+  have hu₁ : (f 1)⁻¹ - 1 ≠ 0 := by rw [hb]; norm_num
   have hcont : ContinuousOn G (Set.Icc 0 1) := by
     intro t ht
     rcases ht.2.lt_or_eq with ht | rfl
     · exact (hd t ht).continuousAt.continuousWithinAt
-    · exact (((hc.const_mul 2).sub (hcircle (hf 1).continuousAt (by rw [hb]; norm_num))).add
-        (hcircle hc₁ (by rw [hb]; norm_num))).sub
-        (hcircle (((hf 1).continuousAt.inv₀ (by rw [hb]; norm_num)).sub continuousAt_const)
-          (by change (f 1)⁻¹ - 1 ≠ 0; rw [hb]; norm_num)) |>.continuousWithinAt
+    · exact (((hc.const_mul 2).sub
+        (continuousAt_blochWigner_div_conj (hf 1).continuousAt hn)).add
+        (continuousAt_blochWigner_div_conj hc₁ (by rw [hb]; norm_num))).sub
+        (continuousAt_blochWigner_div_conj
+          (((hf 1).continuousAt.inv₀ hn).sub continuousAt_const) hu₁)
+        |>.continuousWithinAt
   have hG := constant_of_has_deriv_right_zero hcont
     (fun t ht ↦ (hd t ht.2).hasDerivWithinAt) 1 (by simp)
   have hbase : G 1 = 0 := by

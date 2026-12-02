@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 
@@ -35,6 +36,8 @@ wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Re
 * `TauCeti.Real.hasDerivAt_div_log_rpow`: the derivative of `x / log x ^ k` for every real
   exponent, assuming `log x > 0`.
 * `Real.hasDerivAt_log_const_div`: the derivative of `log (c / r)` is `-r⁻¹`.
+* `HasDerivAt.log_norm_complex`: along a nonzero complex curve, the derivative of the logarithm
+  of the norm is the real part of the velocity divided by the curve value.
 * `Real.iteratedDeriv_log`: for `k ≥ 1`, `iteratedDeriv k log x = (-1)^(k-1) (k-1)! / x^k`.
 
 The reciprocal-log-power derivative is adapted from the Ramanujan estimates in the
@@ -189,3 +192,22 @@ theorem iteratedDeriv_log {k : ℕ} (hk : 1 ≤ k) (x : ℝ) :
     TauCeti.iteratedDeriv_const_div (k - 1) (1 : ℝ) x
 
 end Real
+
+/-- Differentiate the logarithm of the norm of a complex curve at a nonzero value. -/
+theorem HasDerivAt.log_norm_complex {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
+    (hf : HasDerivAt f d a) (hs : f a ≠ 0) :
+    HasDerivAt (fun t ↦ Real.log ‖f t‖) (d / f a).re a := by
+  have hre := Complex.reCLM.hasFDerivAt.comp_hasDerivAt a hf
+  have him := Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hf
+  have hsq : HasDerivAt (fun t ↦ Complex.normSq (f t))
+      (d.re * (f a).re + (f a).re * d.re + (d.im * (f a).im + (f a).im * d.im)) a := by
+    simpa only [Complex.normSq_apply, Function.comp_apply, Complex.reCLM_apply,
+      Complex.imCLM_apply] using (hre.fun_mul hre).fun_add (him.fun_mul him)
+  refine (((hsq.log (ne_of_gt (Complex.normSq_pos.mpr hs))).div_const 2).congr_of_eventuallyEq
+    (Eventually.of_forall fun t ↦ ?_)).congr_deriv ?_
+  · have he : Real.log ‖f t‖ = Real.log (Complex.normSq (f t)) / 2 := by
+      rw [← Complex.sq_norm, Real.log_pow]
+      ring
+    exact he
+  · rw [Complex.div_re]
+    ring
