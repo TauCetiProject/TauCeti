@@ -53,9 +53,11 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_bound (A α δ : ℝ)
         (∀ j ≤ n, 2 ≤ X → (∀ p ∈ P, 2 ≤ p → ¬ 2 ^ (j + 1) ∣ r p) →
           ∑ p ∈ P, log p / (p : ℝ) ≤ log X * (1 + log X) / (2 : ℝ) ^ (n - j)) →
         ∑ p ∈ P, log p / (p : ℝ) ≤ 1 / x := by
-  let C := max A 0
-  let a := max α 0
-  let d := max δ 0
+  set C := max A 0
+  set a := max α 0
+  set d := max δ 0
+  have ha₀ : 0 ≤ a := le_max_right α 0
+  have hd₀ : 0 ≤ d := le_max_right δ 0
   filter_upwards [eventually_ge_atTop (1 : ℝ), eventually_const_mul_rpow_le_rpow hsmall
     (C * (1 + C))] with x hx hbudget
   intro n hn X hX P r hP hfinite
@@ -69,13 +71,12 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_bound (A α δ : ℝ)
     positivity
   let j := Nat.log 2 ⌊x ^ a⌋₊
   have hfloor : 1 ≤ ⌊x ^ a⌋₊ := Nat.le_floor (by
-    simpa only [Nat.cast_one] using one_le_rpow hx (le_max_right α 0))
+    simpa only [Nat.cast_one] using one_le_rpow hx ha₀)
   have hj' : (2 : ℝ) ^ j ≤ (⌊x ^ a⌋₊ : ℝ) := by
     exact_mod_cast Nat.pow_log_le_self 2 (Nat.ne_of_gt hfloor)
   have hj : (2 : ℝ) ^ j ≤ x ^ a := hj'.trans (Nat.floor_le (by positivity))
   have hjn : j ≤ n := by
-    have ha₂ : x ^ a ≤ x ^ (2 : ℝ) := rpow_le_rpow_of_exponent_le hx (by
-      have := le_max_right δ 0; dsimp only [a]; linarith)
+    have ha₂ : x ^ a ≤ x ^ (2 : ℝ) := rpow_le_rpow_of_exponent_le hx (by linarith)
     exact (pow_le_pow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).mp
       (hj.trans (ha₂.trans (by simpa only [rpow_two] using hn)))
   have hX₂ : (2 : ℝ) ≤ X := le_of_not_gt hXlt
@@ -86,17 +87,18 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_bound (A α δ : ℝ)
     _ ≤ C * x ^ δ := mul_le_mul_of_nonneg_right (le_max_left A 0) (by positivity)
     _ ≤ _ := by gcongr; exact le_max_left δ 0
   have hsum := hfinite j hjn hX₂ fun p hp hp₂ ↦ not_dvd_of_short_or_odd hx (hP p hp hp₂).2
-  have hdx : 1 ≤ x ^ d := one_le_rpow hx (le_max_right δ 0)
+  have hdx : 1 ≤ x ^ d := one_le_rpow hx hd₀
   calc
     _ ≤ log X * (1 + log X) / (2 : ℝ) ^ (n - j) := hsum
+    -- Dividing by `2 ^ (n - j)` is multiplying by `2 ^ j / 2 ^ n`.
     _ = log X * (1 + log X) * (2 : ℝ) ^ j / (2 : ℝ) ^ n := by
-      rw [← Nat.sub_add_cancel hjn, pow_add, Nat.add_sub_cancel]
+      rw [pow_sub₀ _ two_ne_zero hjn]
       field_simp
     _ ≤ (C * x ^ d) * ((1 + C) * x ^ d) * x ^ a / x ^ 2 := by
       gcongr
       linarith only [hlog, hlog₀, hdx]
-    _ = (C * (1 + C) * x ^ (max α 0 + 2 * max δ 0)) / x ^ 2 := by
-      simp only [two_mul, rpow_add hx₀, a, d]
+    _ = C * (1 + C) * x ^ (a + 2 * d) / x ^ 2 := by
+      rw [two_mul, rpow_add hx₀, rpow_add hx₀]
       ring
     _ ≤ x ^ (1 : ℝ) / x ^ 2 := div_le_div_of_nonneg_right hbudget (sq_nonneg _)
     _ = 1 / x := by rw [rpow_one]; field_simp
