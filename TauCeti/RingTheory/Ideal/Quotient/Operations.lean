@@ -344,6 +344,8 @@ end TauCeti.Ideal.Quotient
 
 namespace RingHom
 
+section Ring
+
 variable {R S : Type*} [Ring R] [Ring S]
 
 /-- If `R ⧸ K → S ⧸ K S` is bijective, then `R ⧸ J → S ⧸ J S` is bijective for every ideal
@@ -388,56 +390,6 @@ theorem quotientMap_bijective_congr (f₁ : R →+* S) {f₂ : R →+* S}
     Function.Bijective (Ideal.quotientMap J₂ f₂ H₂) := by
   subst hf hI hJ; exact h
 
-private theorem ideal_map_pow_of_isTwoSided {A B : Type*} [Ring A] [Ring B] (f : A →+* B)
-    (I : Ideal A) [(I.map f).IsTwoSided] (n : ℕ) : (I ^ n).map f = I.map f ^ n := by
-  induction n with
-  | zero => simp only [Submodule.pow_zero, Ideal.one_eq_top, Ideal.map_top]
-  | succ n ih =>
-    rw [Submodule.pow_succ, Submodule.pow_succ, ← ih]
-    refine le_antisymm (Ideal.map_le_iff_le_comap.mpr (Submodule.mul_le.mpr fun a ha b hb ↦ ?_))
-      (Submodule.mul_le.mpr fun x hx y hy ↦ ?_)
-    · rw [Ideal.mem_comap, map_mul]
-      exact Ideal.mul_mem_mul (Ideal.mem_map_of_mem f ha) (Ideal.mem_map_of_mem f hb)
-    · revert x hx
-      induction hy using Submodule.span_induction with
-      | mem _ hy' =>
-        obtain ⟨b, hb, rfl⟩ := hy'
-        intro x hx
-        induction hx using Submodule.span_induction with
-        | mem _ hx' =>
-          obtain ⟨a, ha, rfl⟩ := hx'
-          rw [← map_mul]
-          exact Ideal.mem_map_of_mem f (Ideal.mul_mem_mul ha hb)
-        | zero => simp
-        | add _ _ _ _ ih₁ ih₂ => rw [add_mul]; exact add_mem ih₁ ih₂
-        | smul r _ _ ih₁ => rw [smul_eq_mul, mul_assoc]; exact Submodule.smul_mem _ r ih₁
-      | zero => intro _ _; simp
-      | add _ _ _ _ ih₁ ih₂ => intro x hx; rw [mul_add]; exact add_mem (ih₁ x hx) (ih₂ x hx)
-      | smul r z _ ihz =>
-        intro x hx
-        rw [smul_eq_mul, ← mul_assoc]
-        have hxr : x * r ∈ (I ^ n).map f := by
-          rw [ih]
-          exact Ideal.mul_mem_right r _ (ih ▸ hx)
-        exact ihz (x * r) hxr
-
-/-- Transport bijectivity of `Ideal.quotientMap` along a commuting triangle `g.comp φ = ψ`
-between quotients by mapped ideal powers `(I ^ n).map φ`, `(I ^ n).map ψ` and quotients by
-powers of mapped ideals `I.map φ ^ n`, `(I.map φ).map g ^ n`. -/
-theorem quotientMap_map_pow_bijective_iff {A : Type*} [Ring A] {φ : A →+* R} (g : R →+* S)
-    {ψ : A →+* S} (hcomp : g.comp φ = ψ) (I : Ideal A) (n : ℕ)
-    [(I.map φ).IsTwoSided] [((I.map φ).map g).IsTwoSided]
-    [((I ^ n).map φ).IsTwoSided] [((I ^ n).map ψ).IsTwoSided]
-    {H₁ : (I ^ n).map φ ≤ ((I ^ n).map ψ).comap g}
-    {H₂ : I.map φ ^ n ≤ (((I.map φ).map g) ^ n).comap g} :
-    Function.Bijective (Ideal.quotientMap ((I ^ n).map ψ) g H₁) ↔
-      Function.Bijective (Ideal.quotientMap (((I.map φ).map g) ^ n) g H₂) :=
-  let hI : (I ^ n).map φ = I.map φ ^ n := ideal_map_pow_of_isTwoSided φ I n
-  let hJ : (I ^ n).map ψ = (I.map φ).map g ^ n := by
-    rw [← hcomp, ← Ideal.map_map, hI, ideal_map_pow_of_isTwoSided]
-  ⟨fun h ↦ g.quotientMap_bijective_congr rfl hI hJ h,
-   fun h ↦ g.quotientMap_bijective_congr rfl hI.symm hJ.symm h⟩
-
 /-- For any ring homomorphism `f : R →+* S` and ideals `I` and `J`, the induced map modulo zero
 powers `R ⧸ I ^ 0 → S ⧸ J ^ 0` is bijective, since both quotients are trivial. -/
 theorem quotientMap_pow_zero_bijective (f : R →+* S) (I : Ideal R) (J : Ideal S)
@@ -464,5 +416,28 @@ theorem bijective_of_quotientMap_bot_bijective (f : R →+* S)
   rw [heq]
   exact (RingEquiv.quotientBot S).bijective.comp
     (hbij.comp (RingEquiv.quotientBot R).symm.bijective)
+
+end Ring
+
+section CommRing
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- Transport bijectivity of `Ideal.quotientMap` along a commuting triangle `g.comp φ = ψ`
+between quotients by mapped ideal powers `(I ^ n).map φ`, `(I ^ n).map ψ` and quotients by
+powers of mapped ideals `I.map φ ^ n`, `(I.map φ).map g ^ n`. -/
+theorem quotientMap_map_pow_bijective_iff {A : Type*} [CommRing A] {φ : A →+* R} (g : R →+* S)
+    {ψ : A →+* S} (hcomp : g.comp φ = ψ) (I : Ideal A) (n : ℕ)
+    {H₁ : (I ^ n).map φ ≤ ((I ^ n).map ψ).comap g}
+    {H₂ : I.map φ ^ n ≤ (((I.map φ).map g) ^ n).comap g} :
+    Function.Bijective (Ideal.quotientMap ((I ^ n).map ψ) g H₁) ↔
+      Function.Bijective (Ideal.quotientMap (((I.map φ).map g) ^ n) g H₂) :=
+  let hI : (I ^ n).map φ = I.map φ ^ n := Ideal.map_pow φ I n
+  let hJ : (I ^ n).map ψ = (I.map φ).map g ^ n := by
+    rw [← hcomp, ← Ideal.map_map, Ideal.map_pow, Ideal.map_pow]
+  ⟨fun h ↦ g.quotientMap_bijective_congr rfl hI hJ h,
+   fun h ↦ g.quotientMap_bijective_congr rfl hI.symm hJ.symm h⟩
+
+end CommRing
 
 end RingHom

@@ -224,9 +224,10 @@ private noncomputable abbrev colimitIso :
   completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
 
 /-- The canonical map `A_𝔭 → O_{Spf A, p}` from the localisation of `A` at the open prime `𝔭`
-corresponding to `p` to the stalk of `Spf A` at `p`. It sends `a ∈ A` to the germ at `p` of the
-section `a` over any basic open neighbourhood of `p`, see
-`TauCeti.FormalScheme.Spf.localizationToStalk_algebraMap`. -/
+corresponding to `p` to the stalk of `Spf A` at `p`. It agrees with `toStalk p` on `A`
+(`TauCeti.FormalScheme.Spf.localizationToStalk_algebraMap_eq_toStalk`), sending `a ∈ A` to the
+germ at `p` of the section `a` over any basic open neighbourhood of `p`
+(`TauCeti.FormalScheme.Spf.toStalk_eq_germ`). -/
 noncomputable def localizationToStalk :
     Localization.AtPrime (p : PrimeSpectrum A).asIdeal →+* (Spf A).presheaf.stalk p :=
   (colimitIso p).hom.hom.comp (fromLocalization p)
@@ -322,16 +323,6 @@ theorem localizationToStalk_comp_algebraMap :
         (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) =
       toStalk p :=
   RingHom.ext (localizationToStalk_algebraMap_eq_toStalk p)
-
-/-- The map `A_𝔭 → O_{Spf A, p}` sends `a ∈ A` to the germ at `p` of the section over any basic
-open neighbourhood `D(f)` of `p` given by the image of `a` in `A_{f}`. Since `A_𝔭` is a
-localisation of `A`, this determines the map. -/
-theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
-    localizationToStalk p (algebraMap A _ a) =
-      (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
-        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
-          f.elem).inv (algebraMap A (CompletedAway A f.elem) a)) := by
-  rw [localizationToStalk_algebraMap_eq_toStalk, toStalk_eq_germ p f a]
 
 /-- Through the identification of the stalk with `colim_{f ∉ 𝔭} A_{f}`, `localizationToStalk p`
 sends an element of `A_f` (`f ∉ 𝔭`) to its image from the completed localisation `A_{f}`. -/
