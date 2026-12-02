@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
 import TauCeti.Analysis.PDE.WeakLaplacian
+import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 
@@ -74,34 +75,6 @@ open Wkp
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {Omega : Opens (WithLp 2 (ℝ × E))}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C^{1,1}` boundary charts of a set `Ω` in a real inner product space `D`, onto `ℝ × E`,
-composed with a linear isometry `g : D ≃ F`, are `C^{1,1}` boundary charts of the isometric copy
-`g Ω = g⁻¹⁻¹(Ω)` in `F`. -/
-theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {D F : Type*}
-    [NormedAddCommGroup D] [InnerProductSpace ℝ D] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (g : D ≃ₗᵢ[ℝ] F) {Ω : Set D}
-    (hbdry : ∀ x ∈ frontier Ω,
-      ∃ (e : D ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
-          LocallyLipschitz (fderiv ℝ φ) ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ φ z.snd < z.fst))
-    {y : F} (hy : y ∈ frontier (g.symm ⁻¹' Ω)) :
-    ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
-        LocallyLipschitz (fderiv ℝ γ) ∧
-        ∀ z ∈ normalCylinder h₀ r₀, (g.symm (e.symm z) ∈ Ω ↔ γ z.snd < z.fst) := by
-  have hy' : g.symm y ∈ frontier Ω := by
-    have h := g.symm.toHomeomorph.preimage_frontier Ω
-    rw [LinearIsometryEquiv.coe_toHomeomorph] at h
-    rw [← mem_preimage, h]
-    exact hy
-  obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ, hgraph⟩ := hbdry _ hy'
-  refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ,
-    fun z hz => ?_⟩
-  rw [← hgraph z hz]
-  exact iff_of_eq (congrArg (· ∈ Ω) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C^{1,1}` boundary, the Dirichlet problem `Δu = f`,
