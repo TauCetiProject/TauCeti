@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine
 import Mathlib.Algebra.Order.Interval.Set.Group
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Dynamics.Billiard.GeneratingFunction
 import TauCeti.Dynamics.Billiard.Inverse
 
 /-!
@@ -44,6 +46,8 @@ lift is the identity on the line `δ = 0` (`TauCeti.ConvexTable.billiardLift_zer
 * the reflection law `τ(s₁) = exp(iδ₁) e` (`TauCeti.ConvexTable.deriv_billiardLift_fst`): the
   outgoing direction `exp(iδ₁) τ(s₁)` is the mirror image `τ(s₁)² conj e` of `e` in the tangent
   line at `γ(s₁)` (`TauCeti.ConvexTable.exp_mul_I_mul_deriv_billiardLift_fst`);
+* `∂s₁/∂δ = L / sin δ₁ > 0` with `L = |γ(s₁) − γ(s)|` (`TauCeti.ConvexTable.hasDerivAt_exitParam`,
+  `TauCeti.ConvexTable.deriv_exitParam_pos`);
 * equivariance under the deck translations (`TauCeti.ConvexTable.billiardLift_add_zsmul`), so the
   billiard map is the quotient of the lift (`TauCeti.ConvexTable.billiardMap_mk`);
 * time reversal: `I ∘ T` reverses the oriented line of a state,
@@ -351,6 +355,35 @@ theorem exp_mul_I_mul_deriv_billiardLift_fst {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
   rw [T.deriv_billiardLift_fst hδ]
   linear_combination (-(exp ((T.billiardLift (s, δ)).2 * I) ^ 2 * (exp (δ * I) * deriv T s))) *
     T.conj_mul_self s δ
+
+/-- **The derivative of the exit parameter in the angle.** On the strip,
+`∂s₁/∂δ = L / sin δ₁`, where `L = |γ(s₁) − γ(s)|` is the length of the chord and `(s₁, δ₁)` the
+billiard lift of `(s, δ)`: the exit parameter is the next collision parameter `t(s, cos δ)`, whose
+derivative in `v = cos δ` is `−L / (sin δ sin δ₁)`. -/
+theorem hasDerivAt_exitParam {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    HasDerivAt (T.exitParam s)
+      (‖T (T.billiardLift (s, δ)).1 - T s‖ / Real.sin (T.billiardLift (s, δ)).2) δ := by
+  have hv := Real.mapsTo_cos_Ioo hδ
+  have hδ₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
+  have h := (T.toStrictConvexBilliardTable.hasDerivAt_nextParam (s := s) hv).comp δ
+    (Real.hasDerivAt_cos δ)
+  have he : T.exitParam s =ᶠ[𝓝 δ] T.toStrictConvexBilliardTable.nextParam s ∘ Real.cos := by
+    filter_upwards [isOpen_Ioo.mem_nhds hδ] with δ' hδ'
+    exact T.exitParam_eq_nextParam hδ'
+  refine (h.congr_of_eventuallyEq he).congr_deriv ?_
+  rw [← Real.sin_eq_sqrt_one_sub_cos_sq hδ.1.le hδ.2.le, ← T.cos_billiardLift_snd hδ,
+    ← Real.sin_eq_sqrt_one_sub_cos_sq hδ₁.1.le hδ₁.2.le, coe_toStrictConvexBilliardTable,
+    ← T.exitParam_eq_nextParam hδ, ← T.billiardLift_fst hδ]
+  have := (Real.sin_pos_of_pos_of_lt_pi hδ.1 hδ.2).ne'
+  field_simp
+
+/-- On the strip the exit parameter has positive derivative in the angle: `∂s₁/∂δ > 0`. -/
+theorem deriv_exitParam_pos {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) : 0 < deriv (T.exitParam s) δ := by
+  have hδ₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
+  rw [(T.hasDerivAt_exitParam hδ).deriv]
+  refine div_pos (norm_pos_iff.2 (sub_ne_zero.2 ?_)) (Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2)
+  rw [T.billiardLift_fst hδ]
+  exact T.apply_exitParam_ne hδ
 
 /-- On the strip, the billiard lift commutes with the deck translations `(s, δ) ↦ (s + mℓ, δ)`,
 `m ∈ ℤ`. -/
