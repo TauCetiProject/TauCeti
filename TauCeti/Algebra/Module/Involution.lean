@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.PicardGroup
-public import Mathlib.RingTheory.RingInvo
+public import TauCeti.RingTheory.Antistructure
+public import TauCeti.RingTheory.RingInvo
 
 /-!
 # Modules with involution and their invertibility
@@ -39,11 +40,10 @@ and that the second action is a bijection `R → End_R(M)`
 * `TauCeti.ModuleWithInvolution.IsInvertible`: invertibility.
 * The sign twist `-J`, with the same actions and the negated involution; `-(-J) = J`.
 * `TauCeti.ModuleWithInvolution.Equiv`: `R`-linear equivalences commuting with the involutions.
-* `TauCeti.Antistructure R`: an antistructure on `R` in the sense of Wall, also called an
-  `ε`-involution: a ring isomorphism `σ` from `R` to `Rᵐᵒᵖ` and a unit `ε` with
-  `σ (σ r) = ε r ε⁻¹` and `σ ε = ε⁻¹`.
 * `TauCeti.Antistructure.toModuleWithInvolution`: the module with involution `R(ε)` of an
-  antistructure, with `(r ⊗ s) • x = r x (σ s)` and `J x = ε⁻¹ (σ x)`.
+  antistructure `TauCeti.Antistructure R` in the sense of Wall, also called an `ε`-involution: a
+  ring isomorphism `σ` from `R` to `Rᵐᵒᵖ` and a unit `ε` with `σ (σ r) = ε r ε⁻¹` and
+  `σ ε = ε⁻¹`. It is `R` with `(r ⊗ s) • x = r x (σ s)` and `J x = ε⁻¹ (σ x)`.
 * `TauCeti.ModuleWithInvolution.trivial`: a module over a commutative ring with the identity
   involution.
 
@@ -312,9 +312,9 @@ end Semiring
 
 /-! ### The sign twist -/
 
-section Ring
+section AddCommGroup
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (J : ModuleWithInvolution R M)
 
 /-- The sign twist `-J` of a module with involution: the same module, with the involution
@@ -360,7 +360,7 @@ theorem neg_eq_self_of_two_eq_zero (h : (2 : R) = 0) : -J = J := by
   ext m
   rw [neg_apply, neg_eq_iff_add_eq_zero, ← two_smul R, h, zero_smul]
 
-end Ring
+end AddCommGroup
 
 /-! ### Lines over a commutative ring -/
 
@@ -400,86 +400,11 @@ end ModuleWithInvolution
 
 /-! ### Antistructures and the modules with involution `R(ε)` -/
 
-/-- An antistructure on a ring `R` (Wall), also called an `ε`-involution: a ring isomorphism
-`σ` from `R` to `Rᵐᵒᵖ` together with a unit `ε` such that `σ (σ r) = ε r ε⁻¹` and `σ ε = ε⁻¹`.
-The isomorphism need not square to the identity. -/
-structure Antistructure (R : Type*) [Semiring R] where
-  /-- The conjugation, as a ring isomorphism from `R` to `Rᵐᵒᵖ`. -/
-  toRingEquiv : R ≃+* Rᵐᵒᵖ
-  /-- The unit `ε` of the antistructure. -/
-  unit : Rˣ
-  conj_conj' (r : R) : (toRingEquiv (toRingEquiv r).unop).unop = unit * r * ↑unit⁻¹
-  conj_unit' : (toRingEquiv unit).unop = ↑unit⁻¹
-
 namespace Antistructure
 
 section Semiring
 
 variable {R : Type*} [Semiring R] (A : Antistructure R)
-
-/-- The conjugation `σ` of an antistructure, as a function `R → R`. -/
-def conj (r : R) : R :=
-  (A.toRingEquiv r).unop
-
-@[ext]
-theorem ext {A B : Antistructure R} (h : ∀ r, A.conj r = B.conj r) (hu : A.unit = B.unit) :
-    A = B := by
-  obtain ⟨σ, u, _, _⟩ := A
-  obtain ⟨τ, v, _, _⟩ := B
-  obtain rfl : σ = τ := RingEquiv.ext fun r ↦ unop_injective (h r)
-  obtain rfl : u = v := hu
-  rfl
-
-@[simp]
-theorem unop_toRingEquiv (r : R) : (A.toRingEquiv r).unop = A.conj r :=
-  (rfl)
-
-@[simp]
-theorem conj_conj (r : R) : A.conj (A.conj r) = A.unit * r * ↑A.unit⁻¹ :=
-  A.conj_conj' r
-
-@[simp]
-theorem conj_unit : A.conj A.unit = ↑A.unit⁻¹ :=
-  A.conj_unit'
-
-@[simp]
-theorem conj_mul (r s : R) : A.conj (r * s) = A.conj s * A.conj r := by
-  simp only [conj, map_mul, unop_mul]
-
-@[simp]
-theorem conj_add (r s : R) : A.conj (r + s) = A.conj r + A.conj s := by
-  simp only [conj, map_add, unop_add]
-
-@[simp]
-theorem conj_one : A.conj 1 = 1 := by
-  simp only [conj, map_one, unop_one]
-
-@[simp]
-theorem conj_zero : A.conj 0 = 0 := by
-  simp only [conj, map_zero, unop_zero]
-
-@[simp]
-theorem conj_unit_inv : A.conj ↑A.unit⁻¹ = A.unit := by
-  have h : A.conj ↑A.unit⁻¹ * A.conj A.unit = 1 := by
-    rw [← conj_mul, Units.mul_inv, conj_one]
-  rwa [conj_unit, Units.mul_inv_eq_one] at h
-
-/-- A ring involution is an antistructure with unit `1`. -/
-def ofRingInvo (σ : RingInvo R) : Antistructure R where
-  toRingEquiv := σ
-  unit := 1
-  conj_conj' r := by
-    rw [Units.val_one, inv_one, Units.val_one, one_mul, mul_one]
-    exact σ.involution r
-  conj_unit' := by simp
-
-@[simp]
-theorem ofRingInvo_conj (σ : RingInvo R) (r : R) : (ofRingInvo σ).conj r = (σ r).unop :=
-  (rfl)
-
-@[simp]
-theorem ofRingInvo_unit (σ : RingInvo R) : (ofRingInvo σ).unit = 1 :=
-  (rfl)
 
 /-- The module with involution `R(ε)` of an antistructure: `R` with `(r ⊗ s) • x = r x (σ s)` and
 the involution `J x = ε⁻¹ (σ x)`. -/
@@ -527,25 +452,6 @@ section Ring
 
 variable {R : Type*} [Ring R] (A : Antistructure R)
 
-/-- The antistructure with the same conjugation and the unit `-ε`. -/
-instance : Neg (Antistructure R) where
-  neg A :=
-    { toRingEquiv := A.toRingEquiv
-      unit := -A.unit
-      conj_conj' r := by simp
-      conj_unit' := by simp }
-
-@[simp]
-theorem neg_conj (r : R) : (-A).conj r = A.conj r :=
-  (rfl)
-
-@[simp]
-theorem neg_unit : (-A).unit = -A.unit :=
-  (rfl)
-
-instance : InvolutiveNeg (Antistructure R) where
-  neg_neg A := by ext <;> simp
-
 /-- `R(-ε)` is the sign twist of `R(ε)`. -/
 @[simp]
 theorem toModuleWithInvolution_neg :
@@ -565,10 +471,7 @@ involution. -/
 theorem toModuleWithInvolution_ofRingInvo_id :
     (ofRingInvo (RingInvo.id R)).toModuleWithInvolution = ModuleWithInvolution.trivial R R := by
   ext x
-  simp only [toModuleWithInvolution_apply, ofRingInvo_unit, inv_one, Units.val_one, one_mul,
-    ofRingInvo_conj, ModuleWithInvolution.trivial_apply]
-  -- `RingInvo.id` is `RingEquiv.toOpposite` and Mathlib states no evaluation lemma for it.
-  rfl
+  simp
 
 end CommRing
 
