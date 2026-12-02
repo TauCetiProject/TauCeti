@@ -102,7 +102,7 @@ variable (R : Type*) [Ring R] (n : ℕ)
 of `Fin 2 → (ZMod n → R) × (ZMod n → R)`. -/
 abbrev symmetricTorusPolygonChains (j : ℤ) : Submodule R (Fin 2 → (ZMod n → R) × (ZMod n → R)) :=
   (shearedTorus (circlePolygonBoundary R n) (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0
-    (by simp)).totalDegree (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j
+    (by simp)).totalDegree (fun _ ↦ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1) j
 
 variable {R n}
 
@@ -114,7 +114,7 @@ theorem mem_symmetricTorusPolygonChains_iff {j : ℤ} {x : Fin 2 → (ZMod n →
     x ∈ symmetricTorusPolygonChains R n j ↔
       (j ≠ 0 → (x 0).1 = 0) ∧ (j ≠ 1 → (x 0).2 = 0) ∧ (j ≠ 1 → (x 1).1 = 0) ∧
         (j ≠ 2 → (x 1).2 = 0) := by
-  rw [mem_totalDegree_shearedTorus_iff, mem_circleCellGrading_iff, mem_circleCellGrading_iff]
+  rw [mem_totalDegree_shearedTorus_iff, mem_sphereCellGrading_iff, mem_sphereCellGrading_iff]
   constructor
   · rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩
     exact ⟨h₁, h₂, fun h ↦ h₃ (by omega), fun h ↦ h₄ (by omega)⟩
@@ -461,7 +461,7 @@ abbrev shearedTorusPolygonChains (j : ℤ) : Submodule R (Fin 2 → (ZMod n → 
   (shearedTorus (circlePolygonBoundary R n) (circlePolygonBoundary_comp_circlePolygonBoundary R n)
     (circlePolygonRotation R n k - LinearMap.id)
     (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
-      (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j
+      (fun _ ↦ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1) j
 
 /-- **`H₀ = R` for the sheared torus**, for `n > 0`: the class of a chain of total degree `0`
 corresponds to the sum of its vertex coefficients on the minimum circle `C₀`
