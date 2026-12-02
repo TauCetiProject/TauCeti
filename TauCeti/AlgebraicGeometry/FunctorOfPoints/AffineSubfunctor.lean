@@ -207,6 +207,7 @@ theorem exists_closedSubfunctor_eq_sup_iff (I J : Ideal A) :
       exact ⟨le_sup_left, le_sup_right⟩
     have hmem := le_iff_forall_op_mem.1 (hK ▸ hle) _ _
       (quotientMk_mem_closedSubfunctor_iff (I := I ⊓ J) (K := I ⊓ J) |>.2 le_rfl)
+    rw [Subfunctor.max_obj, Set.mem_union] at hmem
     rcases hmem with h | h
     · exact .inl (le_inf_iff.1 (quotientMk_mem_closedSubfunctor_iff.1 h)).2
     · exact .inr (le_inf_iff.1 (quotientMk_mem_closedSubfunctor_iff.1 h)).1
@@ -412,8 +413,9 @@ theorem quotientMk_notMem_sup_closedSubfunctor_x_y :
     let y : A := MvPolynomial.X 1
     (quotientMk (Ideal.span {x * y})).op ∉
       (closedSubfunctor A (Ideal.span {x}) ⊔ closedSubfunctor A (Ideal.span {y})).obj _ := by
-  intro A x y
-  rintro (h | h) <;> rw [mem_closedSubfunctor_span_singleton_iff, quotientMk_apply,
+  intro A x y h
+  rw [Subfunctor.max_obj, Set.mem_union] at h
+  rcases h with h | h <;> rw [mem_closedSubfunctor_span_singleton_iff, quotientMk_apply,
     Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at h
   · exact MvPolynomial.X_dvd_X.not.2 (by decide) (dvd_trans (dvd_mul_left _ _) h)
   · exact MvPolynomial.X_dvd_X.not.2 (by decide) (dvd_trans (dvd_mul_right _ _) h)
