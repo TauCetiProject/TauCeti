@@ -807,14 +807,14 @@ theorem integral_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) (t : ℝ) :
       |t| ^ (s - 2) * (Real.pi / (2 * Real.sin (Real.pi * s / 2))) := by
   by_cases ht : t = 0
   · subst ht
-    have hne : ¬ IntegrableOn (fun y : ℝ ↦ y ^ (s - 1) / (y ^ 2 + 0 ^ 2)) (Ioi 0) := by
-      intro h
-      have h1 : IntegrableOn (fun y : ℝ ↦ y ^ (s - 3)) (Ioo 0 1) :=
-        (h.mono_set Ioo_subset_Ioi_self).congr_fun (fun y hy ↦ by
-          rw [show s - 3 = (s - 1) - 2 by ring, Real.rpow_sub hy.1, Real.rpow_two]
-          simp) measurableSet_Ioo
-      linarith [(intervalIntegral.integrableOn_Ioo_rpow_iff one_pos).1 h1]
-    rw [integral_undef hne, abs_zero, Real.zero_rpow (by linarith), zero_mul]
+    rw [abs_zero, Real.zero_rpow (by linarith), zero_mul]
+    calc
+      _ = ∫ y in Ioi (0 : ℝ), y ^ (s - 3) := by
+        refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
+        -- Expose subtraction of exponents so `Real.rpow_sub` turns the power into a quotient.
+        rw [show s - 3 = (s - 1) - 2 by ring, Real.rpow_sub hy (s - 1) 2, Real.rpow_two]
+        simp
+      _ = 0 := setIntegral_Ioi_zero_rpow (s - 3)
   have ht' : 0 < |t| := abs_pos.mpr ht
   have h := integral_comp_mul_left_Ioi (fun y : ℝ ↦ y ^ (s - 1) / (y ^ 2 + t ^ 2)) 0 ht'
   rw [mul_zero, smul_eq_mul] at h
