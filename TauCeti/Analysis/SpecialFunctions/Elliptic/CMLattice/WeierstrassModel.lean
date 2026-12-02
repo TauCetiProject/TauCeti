@@ -52,6 +52,12 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
 * `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_self`: `φ_C(t) = P_C`, and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_of_notMem`: for `z ∉ Λ`,
   `φ_C(z) = (℘(z) - e, ℘'(z) / 2 - a₁ (℘(z) - e) / 2)`.
+
+## References
+
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1 and Table 3.1 (the
+  change of variables and its effect on the invariants), VI.3, Proposition 3.6 (the complex
+  uniformization `ℂ / Λ ≃ E_Λ(ℂ)`).
 -/
 
 public section
