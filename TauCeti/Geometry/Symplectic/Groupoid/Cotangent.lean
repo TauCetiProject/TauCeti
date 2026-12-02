@@ -125,8 +125,41 @@ theorem arrowDiffeomorph_apply (f : Quiver.Total (ActionCategory G (CoadjointMod
       CotangentBundle.leftTrivialization I G (f.hom.hom, CoadjointModule.of.symm f.left.back) := by
   simp only [arrowDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
     ActionGroupoid.arrowDiffeomorph_apply]
-  -- The middle factor is `id × of⁻¹`, applied to `(f.hom.hom, f.left.back)`.
+  -- The middle factor is `id × of⁻¹`, applied to `(f.hom.hom, f.left.back)`. It is closed by `rfl`
+  -- because `Diffeomorph.coe_trans` and `Diffeomorph.coe_prodCongr` do not match it: its manifold
+  -- structures on `G × CoadjointModule I G` agree with theirs only after unfolding the synonym.
   rfl
+
+/-- The arrow of a covector `z` is the arrow whose label is the base point of `z` and whose source
+is the left trivialization of `z`, its translate to the identity. -/
+theorem arrowDiffeomorph_symm_apply (z : CotangentBundle I G) :
+    (arrowDiffeomorph I G).symm z =
+      (ActionGroupoid.arrowDiffeomorph I 𝓘(ℝ, CoadjointModule I G) ∞ G (CoadjointModule I G)).symm
+        (z.proj, CoadjointModule.of ((CotangentBundle.leftTrivialization I G).symm z).2) := by
+  rw [← (arrowDiffeomorph I G).symm_apply_apply
+    ((ActionGroupoid.arrowDiffeomorph I 𝓘(ℝ, CoadjointModule I G) ∞ G (CoadjointModule I G)).symm
+      (z.proj, CoadjointModule.of ((CotangentBundle.leftTrivialization I G).symm z).2))]
+  congr 1
+  have hback : ∀ b : CoadjointModule I G,
+      (ActionCategory.objEquiv G (CoadjointModule I G) b).back = b :=
+    ActionCategory.coe_back
+  rw [arrowDiffeomorph_apply, ActionGroupoid.arrowDiffeomorph_symm_apply_hom_hom,
+    ActionGroupoid.arrowDiffeomorph_symm_apply_left, hback,
+    ContinuousLinearEquiv.symm_apply_apply, ← CotangentBundle.leftTrivialization_symm_apply_fst,
+    Prod.mk.eta, Diffeomorph.apply_symm_apply]
+
+/-- The label of the arrow of a covector is its base point. -/
+@[simp]
+theorem arrowDiffeomorph_symm_apply_hom_hom (z : CotangentBundle I G) :
+    ((arrowDiffeomorph I G).symm z).hom.hom = z.proj := by
+  rw [arrowDiffeomorph_symm_apply, ActionGroupoid.arrowDiffeomorph_symm_apply_hom_hom]
+
+/-- The source of the arrow of a covector is its left trivialization. -/
+@[simp]
+theorem arrowDiffeomorph_symm_apply_left (z : CotangentBundle I G) :
+    ((arrowDiffeomorph I G).symm z).left = ActionCategory.objEquiv G (CoadjointModule I G)
+      (CoadjointModule.of ((CotangentBundle.leftTrivialization I G).symm z).2) := by
+  rw [arrowDiffeomorph_symm_apply, ActionGroupoid.arrowDiffeomorph_symm_apply_left]
 
 /-- The covector of an arrow lies over its label. -/
 @[simp]
@@ -299,10 +332,13 @@ private theorem mpullback_comp_mpullback_liouvilleForm :
       CotangentBundle.leftTrivialization I G
         (p.val.2.hom.hom, CoadjointModule.of.symm (p.val.1.hom.hom • p.val.1.left.back)) :=
     funext fun p ↦ arrowDiffeomorph_eq_of_right_eq_left p.val.1 p.val.2 p.property
+  -- Transport the smoothness of the three composites to their left-trivialized forms once.
+  have hΨm := hFm ▸ hΨ.comp hm
+  have hΨ₁ := hF₁ ▸ hΨ.comp h₁
+  have hΨ₂ := hF₂ ▸ hΨ.comp h₂
   rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ (hFm ▸ hΨ.comp hm) hFm,
-    SmoothForm.mpullback_congr _ (hF₁ ▸ hΨ.comp h₁) hF₁,
-    SmoothForm.mpullback_congr _ (hF₂ ▸ hΨ.comp h₂) hF₂]
+    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ hΨm hFm,
+    SmoothForm.mpullback_congr _ hΨ₁ hF₁, SmoothForm.mpullback_congr _ hΨ₂ hF₂]
   ext p v
   rw [SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
     SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
@@ -310,13 +346,13 @@ private theorem mpullback_comp_mpullback_liouvilleForm :
   rw [CotangentBundle.mpullback_liouvilleForm_apply_of_proj_comp_eq
       (g := fun p ↦ p.val.2.hom.hom * p.val.1.hom.hom)
       (fun p ↦ CotangentBundle.proj_leftTrivialization _)
-      (((hFm ▸ hΨ.comp hm) p).mdifferentiableAt (by simp)),
+      ((hΨm p).mdifferentiableAt (by simp)),
     CotangentBundle.mpullback_liouvilleForm_apply_of_proj_comp_eq
       (g := fun p ↦ p.val.1.hom.hom) (fun p ↦ CotangentBundle.proj_leftTrivialization _)
-      (((hF₁ ▸ hΨ.comp h₁) p).mdifferentiableAt (by simp)),
+      ((hΨ₁ p).mdifferentiableAt (by simp)),
     CotangentBundle.mpullback_liouvilleForm_apply_of_proj_comp_eq
       (g := fun p ↦ p.val.2.hom.hom) (fun p ↦ CotangentBundle.proj_leftTrivialization _)
-      (((hF₂ ▸ hΨ.comp h₂) p).mdifferentiableAt (by simp))]
+      ((hΨ₂ p).mdifferentiableAt (by simp))]
   rw [mfderiv_hom_hom_mul p (v 0)]
   exact (CotangentBundle.leftTrivialization_snd_mfderiv_mul _ _ _ _ _).trans (add_comm _ _)
 
