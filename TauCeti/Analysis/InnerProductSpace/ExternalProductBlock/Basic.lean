@@ -68,8 +68,6 @@ restrictions of `P` and `Q` to pairs of finite-dimensional eigenspaces of `P†P
 * `ContinuousLinearMap.adjoint_externalProductBlock_comp_self_of_eq_smul`,
   `ContinuousLinearMap.externalProductBlock_comp_adjoint_of_eq_smul` and
   `ContinuousLinearMap.norm_externalProductBlock_apply_sq_of_eq_smul`: the scalar case.
-* `ContinuousLinearMap.isInvertible_of_norm_sub_externalProductBlock_lt`: in the scalar case with
-  `0 < s + t`, every operator within `√(s + t)` of the block is invertible.
 * `ContinuousLinearMap.externalProductBlock_apply_eq_zero_iff_mem_range`: the kernel of the block
   is `(ker A ⊗ ker B) ⊕ (ker A† ⊗ ker B†)`.
 * `ContinuousLinearMap.kerExternalProductBlockEquiv`: the corresponding linear equivalence, and
@@ -552,21 +550,6 @@ theorem norm_adjoint_externalProductBlock_apply_sq_of_eq_smul {s t : ℝ}
   norm_apply_sq_of_adjoint_comp_eq_smul (by
     rw [adjoint_adjoint, externalProductBlock_comp_adjoint_of_eq_smul hA hA' hB hB',
       RCLike.ofReal_add]) w
-
-/-- **Operators close to a scalar-normalized block are invertible.** If `A†A = AA† = s` and
-`B†B = BB† = t` for real scalars with `0 < s + t`, every operator within `√(s + t)` of the
-external product block in operator norm is invertible
-(`ContinuousLinearMap.isInvertible_of_norm_sub_lt_sqrt`).
-For the external product of two principal symbols normalized at `(ξ, η)`, this is the uniform
-bound `√(‖ξ‖² + ‖η‖²)` within which perturbations of the symbol stay invertible. -/
-theorem isInvertible_of_norm_sub_externalProductBlock_lt {s t : ℝ}
-    (hA : A.adjoint ∘L A = (s : 𝕜) • 1) (hA' : A ∘L A.adjoint = (s : 𝕜) • 1)
-    (hB : B.adjoint ∘L B = (t : 𝕜) • 1) (hB' : B ∘L B.adjoint = (t : 𝕜) • 1) (hst : 0 < s + t)
-    {S : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁)) →L[𝕜] WithLp 2 ((V₁ ⊗[𝕜] W₀) × (V₀ ⊗[𝕜] W₁))}
-    (hS : ‖S - externalProductBlock A B‖ < √(s + t)) : S.IsInvertible :=
-  isInvertible_of_norm_sub_lt_sqrt
-    (by rw [adjoint_externalProductBlock_comp_self_of_eq_smul hA hA' hB hB', RCLike.ofReal_add])
-    (by rw [externalProductBlock_comp_adjoint_of_eq_smul hA hA' hB hB', RCLike.ofReal_add]) hst hS
 
 end Adjoint
 

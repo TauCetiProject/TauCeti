@@ -137,7 +137,8 @@ which passes through the uncut `A`.
   the cut-off external product of the normalized factors.
 * `TauCeti.HomogeneousSymbol.smallConeCutoffFst`, `TauCeti.HomogeneousSymbol.smallConeCutoffSnd`
   and `TauCeti.HomogeneousSymbol.smallConeExternalProduct`: the factors cut off in cones of
-  angular size `ε`, and their external product block `A_ε`.
+  angular size `ε`, and their external product block `A_ε`; at `ε = 1` they are the cut-off
+  factors and `A_χ` (`TauCeti.HomogeneousSymbol.smallConeExternalProduct_one`).
 * `TauCeti.HomogeneousSymbol.exists_norm_coefficient_smallConeExternalProduct_sub_le`:
   `‖A_ε - A‖ ≤ C |ε| ^ m ρ ^ m` over compact sets of positions.
 * `TauCeti.HomogeneousSymbol.IsElliptic.smallConeExternalProduct`: `A_ε` is elliptic for
@@ -425,12 +426,18 @@ def conicCutoffFst (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) :
     HomogeneousSymbol (X × Y) (E × F) V W m :=
   a.smallConeCutoffFst χ 1
 
+/-- The small-cone cutoff at `ε = 1` is the cutoff `HomogeneousSymbol.conicCutoffFst`. -/
+@[simp]
+theorem smallConeCutoffFst_one (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) :
+    a.smallConeCutoffFst (Y := Y) (F := F) χ 1 = a.conicCutoffFst χ :=
+  (rfl)
+
 @[simp]
 theorem coefficient_conicCutoffFst (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) (x : X)
     (y : Y) (ξ : E) (η : F) :
     (a.conicCutoffFst χ).coefficient ((x, y), (ξ, η)) =
       χ (‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • a.coefficient (x, ξ) := by
-  simp [conicCutoffFst]
+  rw [← smallConeCutoffFst_one, coefficient_smallConeCutoffFst, one_pow, mul_one]
 
 /-- On the cone `‖η‖ ≤ ‖ξ‖` the cutoff equals `1`, so the cut-off symbol agrees with `a`. -/
 theorem coefficient_conicCutoffFst_of_norm_le (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m)
@@ -496,12 +503,18 @@ def conicCutoffSnd (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) :
     HomogeneousSymbol (X × Y) (E × F) V W m :=
   b.smallConeCutoffSnd χ 1
 
+/-- The small-cone cutoff at `ε = 1` is the cutoff `HomogeneousSymbol.conicCutoffSnd`. -/
+@[simp]
+theorem smallConeCutoffSnd_one (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) :
+    b.smallConeCutoffSnd (X := X) (E := E) χ 1 = b.conicCutoffSnd χ :=
+  (rfl)
+
 @[simp]
 theorem coefficient_conicCutoffSnd (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) (x : X)
     (y : Y) (ξ : E) (η : F) :
     (b.conicCutoffSnd χ).coefficient ((x, y), (ξ, η)) =
       χ (‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • b.coefficient (y, η) := by
-  simp [conicCutoffSnd]
+  rw [← smallConeCutoffSnd_one, coefficient_smallConeCutoffSnd, one_pow, mul_one]
 
 /-- On the cone `‖ξ‖ ≤ ‖η‖` the cutoff equals `1`, so the cut-off symbol agrees with `b`. -/
 theorem coefficient_conicCutoffSnd_of_norm_le (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m)
@@ -605,13 +618,21 @@ def externalProduct (χ : ConicCutoff) (a : HomogeneousSymbol X E V₀ V₁ m)
       (WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁))) m :=
   a.smallConeExternalProduct χ 1 b
 
+/-- The small-cone cut-off external product at `ε = 1` is the cut-off external product
+`HomogeneousSymbol.externalProduct`. -/
+@[simp]
+theorem smallConeExternalProduct_one (χ : ConicCutoff) (a : HomogeneousSymbol X E V₀ V₁ m)
+    (b : HomogeneousSymbol Y F W₀ W₁ m) :
+    a.smallConeExternalProduct χ 1 b = a.externalProduct χ b :=
+  (rfl)
+
 @[simp]
 theorem coefficient_externalProduct (χ : ConicCutoff) (a : HomogeneousSymbol X E V₀ V₁ m)
     (b : HomogeneousSymbol Y F W₀ W₁ m) (x : X) (y : Y) (ξ : E) (η : F) :
     (a.externalProduct χ b).coefficient ((x, y), (ξ, η)) =
       externalProductBlock (χ (‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • a.coefficient (x, ξ))
         (χ (‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • b.coefficient (y, η)) := by
-  simp [externalProduct]
+  rw [← smallConeExternalProduct_one, coefficient_smallConeExternalProduct, one_pow, mul_one]
 
 /-! ### The coefficient homotopy from the uncut to the cut-off external product -/
 
@@ -899,7 +920,7 @@ variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimens
 is at least `1 / 2`. If the scalar `c₁` multiplying `a (x, ξ)` is `1` in the first case and the
 scalar `c₂` multiplying `b (y, η)` is `1` in the second, then the external product block of
 `c₁ a (x, ξ)` and `c₂ b (y, η)` has an invertible factor, hence is invertible. -/
-theorem isInvertible_externalProductBlock_smul (ha : a.IsElliptic) (hb : b.IsElliptic)
+private theorem isInvertible_externalProductBlock_smul (ha : a.IsElliptic) (hb : b.IsElliptic)
     {x : X} {y : Y} {ξ : E} {η : F} (hξη : (ξ, η) ≠ 0) {c₁ c₂ : ℝ}
     (hc₁ : 1 / 2 ≤ ‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2) → c₁ = 1)
     (hc₂ : 1 / 2 ≤ ‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2) → c₂ = 1) :
