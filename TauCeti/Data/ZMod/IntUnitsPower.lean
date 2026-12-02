@@ -153,6 +153,12 @@ theorem coe_hilbertSign (x : ZMod 2) : (hilbertSign x : ℤ) = (-1 : ℤ) ^ x.va
   · simp
   · simp [hilbertSign_one, ZMod.val_one]
 
+/-- The sign of the parity of an integer `n` is `Int.negOnePow n = (-1) ^ n`. -/
+@[simp]
+theorem hilbertSign_intCast (n : ℤ) : hilbertSign n = n.negOnePow := by
+  refine ((eq_hilbertSign_iff _ _).2 ?_).symm
+  rw [Int.negOnePow_eq_one_iff, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat, even_iff_two_dvd]
+
 /-- The sign dictionary `TauCeti.hilbertSign` is injective. -/
 theorem hilbertSign_injective : Function.Injective hilbertSign :=
   (AddEquiv.toMultiplicativeRight additiveIntUnitsAddEquiv).symm.injective.comp

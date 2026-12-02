@@ -132,15 +132,20 @@ theorem quotientCyclicBlock_mono (h : ∀ i, W i ⊆ W' i) :
     quotientCyclicBlock W ⊆ quotientCyclicBlock W' :=
   image_mono (cyclicBlock_mono h)
 
+/-- The class of a configuration of the block lies in the block of the diagonal quotient. -/
+theorem coe_mem_quotientCyclicBlock {q : ZMod N → ℝ} (hq : q ∈ cyclicBlock W) :
+    (q : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) ∈ quotientCyclicBlock W :=
+  ⟨q, hq, rfl⟩
+
 /-- A configuration has its class in the block of the diagonal quotient exactly when it lies in
 the block, if every `W_i` is invariant under `(x, X) ↦ (x + 1, X + 1)`. -/
 theorem coe_mem_quotientCyclicBlock_iff (hW : ∀ i z, z + (1, 1) ∈ W i ↔ z ∈ W i)
     (q : ZMod N → ℝ) :
     (q : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) ∈ quotientCyclicBlock W ↔
       q ∈ cyclicBlock W := by
-  refine ⟨fun ⟨p, hp, hpq⟩ ↦ ?_, fun hq ↦ ⟨q, hq, rfl⟩⟩
-  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 hpq)
-  rw [show q = p + k • (1 : ZMod N → ℝ) by rw [hk, add_neg_cancel_left]]
+  refine ⟨fun ⟨p, hp, hpq⟩ ↦ ?_, coe_mem_quotientCyclicBlock⟩
+  obtain ⟨k, hk⟩ := mk_eq_mk_iff_exists_forall_eq_add_intCast.1 hpq
+  rw [show q = p + k • (1 : ZMod N → ℝ) from funext fun i ↦ by simp [hk]]
   exact (add_zsmul_one_mem_cyclicBlock_iff hW p k).2 hp
 
 /-- The block of open sets is open in the diagonal quotient. -/

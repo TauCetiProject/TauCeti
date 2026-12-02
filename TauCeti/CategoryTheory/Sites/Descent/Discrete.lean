@@ -183,6 +183,22 @@ lemma ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj {Q : Cᵒᵖ ⥤ Type 
     objEquiv X (((ofPresheafMap α).app (.mk X)).toFunctor.obj M) = α.app X (objEquiv X M) :=
   (rfl)
 
+/-- The components of the strong transformation induced by a morphism of presheaves are
+faithful, since the fibres are discrete. -/
+instance faithful_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.Faithful :=
+  ⟨fun _ ↦ Subsingleton.elim _ _⟩
+
+/-- The component over `X` of the strong transformation induced by `α` is full exactly when
+`α.app X` is injective. -/
+lemma full_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.Full ↔ Function.Injective (α.app X.as) := by
+  refine ⟨fun _ x y hxy ↦ ?_, fun h ↦ ⟨fun {M N} φ ↦ ?_⟩⟩
+  · obtain ⟨φ, -⟩ := ((ofPresheafMap.{w'} α).app X).toFunctor.map_surjective
+      (X := objEquiv X.as |>.symm x) (Y := objEquiv X.as |>.symm y) (homMk hxy)
+    exact eq_of_hom φ
+  · exact ⟨homMk (h (eq_of_hom (X := X.as) φ)), Subsingleton.elim _ _⟩
+
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/
 def ofPresheafMapId (P : Cᵒᵖ ⥤ Type w) :

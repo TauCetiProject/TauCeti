@@ -38,6 +38,8 @@ every short exact sequence of finite-dimensional modules splits.
   exactly when it is projective in `FGModuleCat R`.
 * `FGModuleCat.moduleProjective_of_projective`: a projective object of `FGModuleCat R` is a
   projective `R`-module, provided `R` is small relative to the universe of the modules.
+* `FGModuleCat.moduleProjective_isProjective_obj`: the same, as an instance on the full
+  subcategory of projective objects.
 * `CategoryTheory.Equivalence.moduleProjective_functor_obj_regular`: an equivalence between the
   categories of finitely generated modules carries the regular module to a projective module.
 * `FGModuleCat.hasProjectiveDimensionLE_of_forget₂`: over a left noetherian ring, a finitely
@@ -101,6 +103,14 @@ theorem moduleProjective_of_projective [Small.{v} R]
   apply LinearMap.ext
   intro x
   exact congrArg (fun g : X ⟶ X ↦ g.hom.hom x) (Projective.factorThru_comp (𝟙 X) p)
+
+variable {R} in
+/-- An object of the full subcategory of projective objects of `FGModuleCat R` is a projective
+`R`-module. -/
+instance moduleProjective_isProjective_obj [Small.{v} R]
+    (P : (isProjective (FGModuleCat.{v} R)).FullSubcategory) : Module.Projective R P.obj :=
+  have : Projective P.obj := P.property
+  moduleProjective_of_projective P.obj
 
 variable {R} in
 /-- A finitely generated module is projective among all modules exactly when it is a projective
