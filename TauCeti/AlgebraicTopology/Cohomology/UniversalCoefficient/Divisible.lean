@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Injective.Torsion
 public import TauCeti.Algebra.Module.Torsion.FreeQuotient
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
+import TauCeti.Algebra.Homology.Linear
 
 /-!
 # Extension of coefficients to a divisible torsion-free module
@@ -15,18 +16,19 @@ public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 Let `k` be a principal ideal domain, `R` a projective `k`-module and `V` an injective torsion-free
 `k`-module, such as `ℚ`, `ℝ` or `ℂ` over `k = ℤ`; these are divisible abelian groups, hence
 injective (`AddCommGrpCat.injective_as_module_iff`, `AddCommGrpCat.injective_of_divisible`).
-Write `Hⁿ(X; R, M)` for the singular cohomology with chains over `R` and values in `M`. Changing
-the values along `k → V`, `1 ↦ v`, sends a class `c ∈ Hⁿ(X; R, k)` to a class of `Hⁿ(X; R, V)`,
-and these combine into the `k`-linear map
+Write `Hⁿ(X; R, M)` for the singular cohomology with chains over `R` and values in `M`. For any
+`k`-module `V`, changing the values along `k → V`, `1 ↦ v`, sends a class `c ∈ Hⁿ(X; R, k)` to a
+class of `Hⁿ(X; R, V)`, and these combine into the `k`-linear map
 
 `Hⁿ(X; R, k) ⊗[k] V → Hⁿ(X; R, V)`,  `c ⊗ v ↦ c · v`
 
 (`TopCat.singularCohomologyTensorMap`, characterized by `TopCat.singularCohomologyTensorMap_tmul`).
-This file shows that it is bijective when `Hₙ(X; R)` and, for `n = j + 1`, `Hⱼ(X; R)` are finitely
-generated (`TopCat.singularCohomologyTensorMap_bijective`). For `k = R = ℤ` and `V = ℝ` this is the
-classical identification `Hⁿ(X; ℤ) ⊗ ℝ = Hⁿ(X; ℝ)` of real cohomology computed from integral chains,
-through which integral classes are read in real cohomology. Its compatibility with cup products is
-not treated here.
+For `V` injective and torsion-free as above, this file shows that it is bijective when `Hₙ(X; R)`
+and, for `n = j + 1`, `Hⱼ(X; R)` are finitely generated
+(`TopCat.singularCohomologyTensorMap_bijective`). For `k = R = ℤ` and `V = ℝ` this is the classical
+identification `Hⁿ(X; ℤ) ⊗ ℝ = Hⁿ(X; ℝ)` of real cohomology computed from integral chains, through
+which integral classes are read in real cohomology. Its compatibility with cup products is not
+treated here.
 
 **The proof.** Since `V` is injective, the Kronecker map identifies `Hⁿ(X; R, V)` with
 `Hom(Hₙ(X; R), V)` (`TopCat.singularKronecker_bijective`). On the other side:
@@ -43,11 +45,11 @@ not treated here.
 * `Hom(Hₙ(X; R), k) ⊗ V → Hom(Hₙ(X; R), V)` is bijective for finitely generated `Hₙ(X; R)` and
   torsion-free `V` (`TauCeti.dualTensorHom_bijective_of_isTorsionFree`).
 
-The map is defined as this composite, and `TopCat.singularCohomologyTensorMap_tmul` identifies it
-with the change of values `c ⊗ v ↦ c · v`, by the naturality of the Kronecker map in the values
-(`TopCat.singularKronecker_coefficient_naturality`). Without finite generation the map need not be
-bijective: for `X` a discrete countably infinite space, `H⁰(X; ℤ) ⊗ ℚ = ℤ^ℕ ⊗ ℚ` is smaller than
-`H⁰(X; ℚ) = ℚ^ℕ`.
+After the Kronecker equivalence, the map is this composite
+(`TopCat.singularKroneckerEquiv_comp_singularCohomologyTensorMap`), by the naturality of the
+Kronecker map in the values (`TopCat.singularKronecker_coefficient_naturality`). Without finite
+generation the map need not be bijective: for `X` a discrete countably infinite space,
+`H⁰(X; ℤ) ⊗ ℚ = ℤ^ℕ ⊗ ℚ` is smaller than `H⁰(X; ℚ) = ℚ^ℕ`.
 
 ## Main definitions
 
@@ -59,6 +61,8 @@ bijective: for `X` a discrete countably infinite space, `H⁰(X; ℤ) ⊗ ℚ = 
 
 * `TopCat.singularCohomologyTensorMap_tmul`: `c ⊗ v` goes to the change of values of `c` along
   `1 ↦ v`.
+* `TopCat.singularKroneckerEquiv_comp_singularCohomologyTensorMap`: for injective `V`, the map
+  read through the Kronecker equivalence is the Kronecker map followed by `dualTensorHom`.
 * `TopCat.singularCohomologyTensorMap_bijective`: the map is bijective when `Hₙ(X; R)` and, for
   `n = j + 1`, `Hⱼ(X; R)` are finitely generated.
 * `TopCat.singularKroneckerDual_rTensor_bijective`: under the same hypothesis on `Hⱼ(X; R)`, the
@@ -84,42 +88,58 @@ variable {k : Type w} [CommRing k] (X : TopCat.{w}) (R V : ModuleCat.{w} k)
 
 /-- The Kronecker map of singular cohomology with values in `k`, read as a map into the dual
 `Dual k (Hₙ(X; R))` of singular homology. -/
-abbrev singularKroneckerDual (n : ℕ) :
+def singularKroneckerDual (n : ℕ) :
     X.singularCohomology R k (ModuleCat.of k k) n →ₗ[k]
       Dual k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj R).obj X) :=
   ModuleCat.homLinearEquiv.toLinearMap ∘ₗ X.singularKronecker k n
 
-section TensorMap
+/-- `TopCat.singularKroneckerDual` evaluates as the Kronecker map. -/
+@[simp]
+theorem singularKroneckerDual_apply (n : ℕ) (c : X.singularCohomology R k (ModuleCat.of k k) n) :
+    X.singularKroneckerDual R n c = (X.singularKronecker k n c).hom :=
+  (rfl)
 
-variable [Injective V]
-
-/-- **Extension of coefficients** `Hⁿ(X; R, k) ⊗[k] V →ₗ[k] Hⁿ(X; R, V)` for an injective
-`k`-module `V`. It sends `c ⊗ v` to the change of values of `c` along `k → V`, `1 ↦ v`
-(`TopCat.singularCohomologyTensorMap_tmul`). It is built as the composite of the Kronecker map
-`Hⁿ(X; R, k) ⊗ V → Dual k (Hₙ(X; R)) ⊗ V`, of `dualTensorHom` into `Hom(Hₙ(X; R), V)`, and of the
-inverse of the Kronecker equivalence `Hⁿ(X; R, V) ≃ Hom(Hₙ(X; R), V)`
-(`TopCat.singularKroneckerEquiv`). -/
+/-- **Extension of coefficients** `Hⁿ(X; R, k) ⊗[k] V →ₗ[k] Hⁿ(X; R, V)`: it sends `c ⊗ v` to the
+change of values of `c` along `k → V`, `1 ↦ v` (`TopCat.singularCohomologyTensorMap_tmul`). -/
 def singularCohomologyTensorMap (n : ℕ) :
     X.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V →ₗ[k] X.singularCohomology R k V n :=
-  (X.singularKroneckerEquiv k n).symm.toLinearMap ∘ₗ
-    (ModuleCat.homLinearEquiv (S := k)).symm.toLinearMap ∘ₗ
-      dualTensorHom k _ V ∘ₗ (X.singularKroneckerDual R n).rTensor V
+  TensorProduct.lift <| LinearMap.flip <|
+    { toFun v := (HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex R).linearYonedaObjMap
+        k (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n).hom
+      map_add' v w := by
+        rw [LinearMap.toSpanSingleton_add, ModuleCat.ofHom_add, ← ModuleCat.hom_add,
+          ← HomologicalComplex.homologyMap_add]
+        congr 2
+        exact (((toSSet.obj X).chainComplex R).linearYonedaObjFunctor k).map_add
+      map_smul' a v := by
+        have : ModuleCat.ofHom (LinearMap.toSpanSingleton k V (a • v)) =
+            a • ModuleCat.ofHom (LinearMap.toSpanSingleton k V v) := by
+          ext
+          simp
+        rw [this, ChainComplex.linearYonedaObjMap_smul, HomologicalComplex.homologyMap_smul,
+          ModuleCat.hom_smul, RingHom.id_apply] }
 
 /-- **`TopCat.singularCohomologyTensorMap` changes the values**: it sends `c ⊗ v` to the image of
 `c` under the change of values along `k → V`, `1 ↦ v`. -/
+@[simp]
 theorem singularCohomologyTensorMap_tmul (n : ℕ)
     (c : X.singularCohomology R k (ModuleCat.of k k) n) (v : V) :
     X.singularCohomologyTensorMap R V n (c ⊗ₜ v) =
       HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex R).linearYonedaObjMap k
-        (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n c := by
-  apply (X.singularKroneckerEquiv (R := R) (M := V) k n).injective
-  rw [singularCohomologyTensorMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.apply_symm_apply, singularKroneckerEquiv_apply,
-    singularKronecker_coefficient_naturality]
-  ext x
-  simp [ModuleCat.homLinearEquiv, ModuleCat.homAddEquiv, ModuleCat.homEquiv]
+        (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n c :=
+  (rfl)
 
-end TensorMap
+/-- For injective `V`, the Kronecker map turns `TopCat.singularCohomologyTensorMap` into the
+composite of the Kronecker map `Hⁿ(X; R, k) ⊗ V → Dual k (Hₙ(X; R)) ⊗ V` and of `dualTensorHom`
+into `Hom(Hₙ(X; R), V)`, by the naturality of the Kronecker map in the values. -/
+theorem singularKroneckerEquiv_comp_singularCohomologyTensorMap [Injective V] (n : ℕ) :
+    (X.singularKroneckerEquiv (R := R) (M := V) k n).toLinearMap ∘ₗ
+        X.singularCohomologyTensorMap R V n =
+      (ModuleCat.homLinearEquiv (S := k)).symm.toLinearMap ∘ₗ
+        dualTensorHom k _ V ∘ₗ (X.singularKroneckerDual R n).rTensor V := by
+  refine TensorProduct.ext' fun c v ↦ ?_
+  ext x
+  simp [singularKronecker_coefficient_naturality, ModuleCat.homLinearEquiv_symm_apply]
 
 variable [IsDomain k] [IsPrincipalIdealRing k] [Module.Projective k R]
 
@@ -130,12 +150,15 @@ theorem exists_smul_eq_zero_of_singularKronecker_eq_zero (j : ℕ)
     [Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) j).obj R).obj X)]
     {c : X.singularCohomology R k (ModuleCat.of k k) (j + 1)}
     (hc : X.singularKronecker k (j + 1) c = 0) : ∃ a : k, a ≠ 0 ∧ a • c = 0 := by
-  obtain ⟨e, rfl⟩ := (X.exact_singularExtToCohomology_singularKronecker R _ j c).1 hc
   obtain ⟨a, ha, g, hg⟩ := TauCeti.exists_comp_mkQ_torsion_eq_smul (R := k)
     (M := ((singularHomologyFunctor (ModuleCat.{w} k) j).obj R).obj X)
-  refine ⟨a, nonZeroDivisors.ne_zero ha, ?_⟩
-  rw [← map_smul, TauCeti.ext_smul_eq_zero_of_projective k (ModuleCat.ofHom (Submodule.mkQ _))
-    (ModuleCat.ofHom g) (by ext x; simpa using congr($hg x)) e, map_zero]
+  rw [singularKronecker_def] at hc
+  refine ⟨a, nonZeroDivisors.ne_zero ha, TauCeti.ChainComplex.smul_eq_zero_of_kronecker_eq_zero
+    (X := (toSSet.obj X).chainComplex R) (j := j) rfl (ModuleCat.ofHom (Submodule.mkQ
+      (Submodule.torsion k (((singularHomologyFunctor (ModuleCat.{w} k) j).obj R).obj X))))
+    (ModuleCat.ofHom g) ?_ hc⟩
+  ext x
+  exact congr($hg x)
 
 /-- **The Kronecker map becomes bijective after tensoring with a divisible module.** For an
 injective `V` (hence divisible) and `Hⱼ(X; R)` finitely generated when `n = j + 1`, the map
@@ -147,16 +170,16 @@ theorem singularKroneckerDual_rTensor_bijective [Injective V] (n : ℕ)
     Function.Bijective ((X.singularKroneckerDual R n).rTensor V) := by
   have hsurj : Function.Surjective (X.singularKroneckerDual R n) := fun φ ↦ by
     obtain ⟨c, hc⟩ := X.singularKronecker_surjective R (ModuleCat.of k k) n (ModuleCat.ofHom φ)
-    -- `ModuleCat.homLinearEquiv` is `ModuleCat.Hom.hom` by definition.
-    exact ⟨c, (congrArg ModuleCat.Hom.hom hc).trans (ModuleCat.hom_ofHom φ)⟩
+    exact ⟨c, (X.singularKroneckerDual_apply R n c).trans
+      ((congrArg ModuleCat.Hom.hom hc).trans (ModuleCat.hom_ofHom φ))⟩
   refine ⟨?_, LinearMap.rTensor_surjective V hsurj⟩
   -- By right exactness, the kernel of `K ⊗ V` is the image of `ker K ⊗ V`, which vanishes.
   have hzero : (LinearMap.ker (X.singularKroneckerDual R n)).subtype.rTensor V = 0 := by
     refine TensorProduct.ext' fun c v ↦ ?_
-    have hc : X.singularKronecker k n c.val = 0 := by
-      have := LinearMap.mem_ker.1 c.property
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
-      exact (ModuleCat.homLinearEquiv (S := k)).injective (this.trans (map_zero _).symm)
+    have hc : X.singularKronecker k n c.val = 0 :=
+      ModuleCat.hom_injective <| by
+        rw [ModuleCat.hom_zero, ← singularKroneckerDual_apply]
+        exact LinearMap.mem_ker.1 c.property
     obtain _ | j := n
     · obtain rfl : c = 0 := Subtype.ext
         ((X.singularKronecker_bijective_zero (R := R) (M := ModuleCat.of k k) k).1
@@ -166,8 +189,7 @@ theorem singularKroneckerDual_rTensor_bijective [Injective V] (n : ℕ)
     obtain ⟨a, ha, hac⟩ := X.exists_smul_eq_zero_of_singularKronecker_eq_zero R j hc
     obtain ⟨w, rfl⟩ := ModuleCat.surjective_smul_of_injective
       (mem_nonZeroDivisors_of_ne_zero ha) V v
-    rw [LinearMap.rTensor_tmul, LinearMap.zero_apply, Submodule.subtype_apply, tmul_smul,
-      smul_tmul', hac, zero_tmul]
+    simp [tmul_smul, smul_tmul', hac]
   rw [injective_iff_map_eq_zero]
   intro x hx
   obtain ⟨y, rfl⟩ := (rTensor_exact V (LinearMap.exact_subtype_ker_map _) hsurj x).1 hx
@@ -183,11 +205,13 @@ theorem singularCohomologyTensorMap_bijective [Module.IsTorsionFree k V] (n : �
     [Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj R).obj X)]
     (hfin : ∀ j, j + 1 = n →
       Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) j).obj R).obj X)) :
-    Function.Bijective (X.singularCohomologyTensorMap R V n) :=
-  (X.singularKroneckerEquiv k n).symm.bijective.comp <|
-    (ModuleCat.homLinearEquiv (S := k)).symm.bijective.comp <|
-      TauCeti.dualTensorHom_bijective_of_isTorsionFree.comp <|
-        X.singularKroneckerDual_rTensor_bijective R V n hfin
+    Function.Bijective (X.singularCohomologyTensorMap R V n) := by
+  rw [← (X.singularKroneckerEquiv (R := R) (M := V) k n).bijective.of_comp_iff',
+    ← LinearEquiv.coe_coe, ← LinearMap.coe_comp,
+    singularKroneckerEquiv_comp_singularCohomologyTensorMap]
+  exact (ModuleCat.homLinearEquiv (S := k)).symm.bijective.comp <|
+    TauCeti.dualTensorHom_bijective_of_isTorsionFree.comp <|
+      X.singularKroneckerDual_rTensor_bijective R V n hfin
 
 /-- **Universal coefficients with divisible torsion-free values**, as a `k`-linear equivalence
 `Hⁿ(X; R, k) ⊗[k] V ≃ₗ[k] Hⁿ(X; R, V)` given by `TopCat.singularCohomologyTensorMap`. -/
