@@ -15,7 +15,7 @@ The polynomial API gives roots from strict or weak endpoint sign changes and bot
 orientations of closed-interval image inclusion. `Polynomial.eval_mul_pos_of_no_roots`
 is the constant-sign result used by polynomial Rolle. A polynomial whose values strictly
 alternate in sign at `m + 1` increasing points has a root between each consecutive pair, hence
-at least `m` distinct roots and natural degree at least `m`
+at least `m` roots counted with multiplicity and natural degree at least `m`
 (`Polynomial.le_card_roots_of_eval_mul_eval_neg`, `Polynomial.le_natDegree_of_eval_mul_eval_neg`).
 
 Irreducible factors have degree at most two; quadratic factors have constant

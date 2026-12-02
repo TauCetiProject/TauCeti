@@ -26,7 +26,8 @@ The main result is de la Vallée-Poussin's lower bound `TauCeti.inf'_abs_le_best
 `p` has degree at most `n` and `f - p` alternates strictly in sign at `n + 2` increasing points of
 `[a, b]`, then the least of the values `|f(xᵢ) - p(xᵢ)|` is at most `Eₙ(f)`. Otherwise some `q` of
 degree at most `n` would be closer to `f`, and `q - p` would have the sign of `f - p` at each of
-the points, so `n + 1` zeros. This is the sufficiency half of Chebyshev's alternation theorem.
+the points, so `n + 1` zeros. The sufficiency half of Chebyshev's alternation theorem follows
+from this bound.
 
 ## Main declarations
 
@@ -69,7 +70,7 @@ theorem toContinuousMapOn_mem_polyDegLE {p : ℝ[X]} (hp : p.natDegree ≤ n) :
     p.toContinuousMapOn (Icc a b) ∈ polyDegLE a b n :=
   mem_polyDegLE.mpr ⟨p, hp, rfl⟩
 
-theorem polyDegLE_mono (a b : ℝ) : Monotone (polyDegLE a b) := fun _ _ hmn ↦
+theorem polyDegLE_monotone (a b : ℝ) : Monotone (polyDegLE a b) := fun _ _ hmn ↦
   Submodule.map_mono (degreeLE_mono (WithBot.coe_le_coe.mpr hmn))
 
 /-- The error `Eₙ(f)` of best uniform approximation of `f` on `[a, b]` by polynomials of degree
@@ -117,7 +118,7 @@ theorem bestApproxError_toContinuousMapOn {p : ℝ[X]} (hp : p.natDegree ≤ n) 
 /-- Allowing a larger degree can only lower the error: `Eₘ(f) ≤ Eₙ(f)` for `n ≤ m`. -/
 theorem bestApproxError_antitone (f : C(Icc a b, ℝ)) :
     Antitone fun n ↦ bestApproxError a b n f := fun _ _ hmn ↦
-  Metric.infDist_le_infDist_of_subset (polyDegLE_mono a b hmn) ⟨0, Submodule.zero_mem _⟩
+  Metric.infDist_le_infDist_of_subset (polyDegLE_monotone a b hmn) ⟨0, Submodule.zero_mem _⟩
 
 /-- The polynomials of degree at most `n` form a finite-dimensional subspace of
 `C(Set.Icc a b, ℝ)`. -/
