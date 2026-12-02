@@ -31,7 +31,7 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
     Module.End.eigenspace (G.adjMatrix R).mulVecLin (k : R) =
       (G.lapMatrix R).toLin'.ker := by
   ext x
-  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply, toLin'_apply,
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, toLin'_apply', mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
 
 /-- The Laplacians of a graph and its complement sum to the vertex count times the identity

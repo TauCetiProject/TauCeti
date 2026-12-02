@@ -60,7 +60,9 @@ theorem adjEigenMultiplicity_eq_card_filter [DecidableEq V] (θ : ℝ)
 @[simp]
 theorem adjEigenMultiplicity_pos_iff [DecidableEq V] (θ : ℝ) :
     0 < G.adjEigenMultiplicity θ ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-  rw [adjEigenMultiplicity_def, ← toLin'_apply', ← spectrum_toLin',
+  have hspectrum : spectrum ℝ (G.adjMatrix ℝ).mulVecLin = spectrum ℝ (G.adjMatrix ℝ) :=
+    AlgEquiv.spectrum_eq toLinAlgEquiv' _
+  rw [adjEigenMultiplicity_def, ← hspectrum,
     ← Module.End.hasEigenvalue_iff_mem_spectrum, Module.End.hasEigenvalue_iff, Nat.pos_iff_ne_zero]
   exact Submodule.finrank_eq_zero.not
 
@@ -73,7 +75,8 @@ theorem IsRegularOfDegree.adjEigenMultiplicity_eq_card_connectedComponent {k : �
     G.adjEigenMultiplicity k = Nat.card G.ConnectedComponent := by
   classical
   rw [adjEigenMultiplicity_def, h.eigenspace_adjMatrix_eq_ker_lapMatrix ℝ,
-    ← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix,
     Nat.card_eq_fintype_card]
+  -- The Laplacian's `toLin'` and `mulVecLin` maps are definitionally equal.
+  exact Module.finrank_eq_card_basis G.lapMatrix_ker_basis
 
 end SimpleGraph
