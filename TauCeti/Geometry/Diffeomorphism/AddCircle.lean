@@ -52,7 +52,7 @@ of the circle deformation retracts onto its isometry group, a copy of `O(2)`.
 * `AddCircle.straighten t f`: the circle map with lift `x ↦ (1 - t) * F x + t * (F 0 + d * x)`.
 * `AddCircle.straightenDiffeomorph hn t f`: for `t ∈ [0, 1]`, the same map for a diffeomorphism
   `f`, as a diffeomorphism.
-* `AddCircle.isometryDiffeomorphs T n`: the isometries `θ ↦ a ± θ` among the diffeomorphisms.
+* `AddCircle.isometryDiffeomorphs T m`: the isometries `θ ↦ a ± θ` among the diffeomorphisms.
 * `AddCircle.straighteningRetraction hn`: the continuous retraction
   `f ↦ straightenDiffeomorph hn 1 f` of `Diff(AddCircle T)` onto the isometries.
 * `AddCircle.straighteningHomotopy hn`: the homotopy in `Diff(AddCircle T)` relative to the
@@ -349,16 +349,16 @@ theorem continuous_straightenDiffeomorph (hn : n ≠ 0) :
   exact continuous_straighten.comp
     (continuous_subtypeVal.prodMap Diffeomorph.continuous_toContMDiffMap)
 
-variable (T n) in
-/-- The isometries `θ ↦ a + e • θ`, `e = ±1`, of the circle, as a set of `C^n` diffeomorphisms. -/
-def isometryDiffeomorphs : Set (AddCircle T ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle T) :=
+variable (T) in
+/-- The isometries `θ ↦ a + e • θ`, `e = ±1`, of the circle, as a set of `C^m` diffeomorphisms. -/
+def isometryDiffeomorphs (m : ℕ∞ω) : Set (AddCircle T ≃ₘ^m⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle T) :=
   {f | ∃ (a : AddCircle T) (e : ℤ), e * e = 1 ∧ ∀ θ, f θ = a + e • θ}
 
 /-- A circle diffeomorphism is one of the isometries exactly when it is `θ ↦ a + e • θ` for some
 `a` and some `e = ±1`. -/
 @[simp]
-theorem mem_isometryDiffeomorphs {f : AddCircle T ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle T} :
-    f ∈ isometryDiffeomorphs T n ↔
+theorem mem_isometryDiffeomorphs {m : ℕ∞ω} {f : AddCircle T ≃ₘ^m⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle T} :
+    f ∈ isometryDiffeomorphs T m ↔
       ∃ (a : AddCircle T) (e : ℤ), e * e = 1 ∧ ∀ θ, f θ = a + e • θ :=
   Iff.rfl
 

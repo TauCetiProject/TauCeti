@@ -319,6 +319,7 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} (hpr : p ≠ r) {c : 
   -- The points on the other levels depend continuously on the point of the level `c i₀`.
   have hg : Continuous fun (y : S) i ↦ hX.flow (τ i y) (y : M) :=
     continuous_pi fun i ↦ hX.flow.continuous ((Flow.continuousOn_levelCrossingTime
+      (hX.flow.isInvariant_unstableSet_inter_stableSet p r)
       hX.mdifferentiable.continuous.continuousOn hanti (hex i)).comp_continuous
       continuous_subtypeVal fun y ↦ y.property.1) continuous_subtypeVal
   -- The point on the level `c i₀` is the point itself.

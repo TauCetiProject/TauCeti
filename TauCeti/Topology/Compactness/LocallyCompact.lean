@@ -23,7 +23,10 @@ A space in which every point has a locally compact neighbourhood is locally comp
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
-(`TauCeti.forall_exists_mem_nhds_eventually_forall_le_of_isCompact`).
+(`TauCeti.forall_exists_mem_nhds_eventually_forall_le_of_isCompact`). Along an open map `g`, bounds
+on compact sets of the products `J x * Gᵢ (g x)` with a continuous positive weight `J` give such
+local bounds on the `Gᵢ` near the image
+(`TauCeti.forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul`).
 
 Along an open map out of a weakly locally compact space, every compact subset of the range lies in
 the image of a compact set (`IsOpenMap.exists_isCompact_subset_image`); if the map is continuous,
@@ -73,6 +76,35 @@ theorem forall_exists_mem_nhds_eventually_forall_le_of_isCompact {X ι β : Type
     ∀ y ∈ O, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ i in l, ∀ x ∈ N, g i x ≤ A := fun y hy ↦ by
   obtain ⟨N, hN, hNO, hNc⟩ := local_compact_nhds (hO.mem_nhds hy)
   exact ⟨N, hN, hbd N hNc hNO⟩
+
+/-- **Local bounds on the image of an open map, through a positive weight.** Let `g` be an open
+map out of a locally compact space, `O` an open set and `J` a weight, continuous and positive on
+`O`. If the products `J x * Gᵢ (g x)` are eventually bounded above on every compact subset of `O`
+along `l`, then the functions `Gᵢ` are eventually bounded above on a neighbourhood of every point
+of `g(O)`: on a compact set `J` is bounded below by a positive constant. -/
+theorem forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul {X Y ι 𝕜 : Type*}
+    [TopologicalSpace X] [LocallyCompactSpace X] [TopologicalSpace Y] [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {O : Set X} (hO : IsOpen O)
+    {g : X → Y} (hg : IsOpenMap g) {J : X → 𝕜} (hJ : ContinuousOn J O) (hJ₀ : ∀ x ∈ O, 0 < J x)
+    {l : Filter ι} {G : ι → Y → 𝕜}
+    (hbd : ∀ K, IsCompact K → K ⊆ O → ∃ A, ∀ᶠ i in l, ∀ x ∈ K, J x * G i (g x) ≤ A) :
+    ∀ y ∈ g '' O, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ i in l, ∀ x ∈ N, G i x ≤ A := by
+  -- On a compact set the weight is bounded below by its minimum, which is positive.
+  have hbd' (K : Set X) (hK : IsCompact K) (hKO : K ⊆ O) :
+      ∃ A, ∀ᶠ i in l, ∀ x ∈ K, G i (g x) ≤ A := by
+    rcases K.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨0, .of_forall fun _ _ h ↦ h.elim⟩
+    obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne (hJ.mono hKO)
+    have hc := hJ₀ x₀ (hKO hx₀)
+    obtain ⟨A, hA⟩ := hbd K hK hKO
+    refine ⟨max A 0 / J x₀, hA.mono fun i hi y hy ↦ ?_⟩
+    rcases lt_or_ge (G i (g y)) 0 with h0 | h0
+    · exact h0.le.trans (div_nonneg (le_max_right _ _) hc.le)
+    · rw [le_div_iff₀ hc, mul_comm]
+      exact (mul_le_mul_of_nonneg_right (hmin hy) h0).trans ((hi y hy).trans (le_max_left _ _))
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨N, hN, A, hA⟩ := forall_exists_mem_nhds_eventually_forall_le_of_isCompact hO hbd' x hx
+  exact ⟨g '' N, hg.image_mem_nhds hN, A, hA.mono fun i hi ↦ forall_mem_image.2 hi⟩
 
 /-- Let `q` be a continuous function which is above `a` off a compact set `Z`, and suppose every
 point `x` lies in a preconnected set meeting `Z` on which `q ≤ q x`. Then for every open

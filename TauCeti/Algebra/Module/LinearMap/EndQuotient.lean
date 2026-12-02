@@ -8,9 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RingTheory.QuotSMulTop
 import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Algebra.Module.Projective.LinearMap
@@ -34,6 +37,8 @@ the reduction map over an `(r)`-adically complete base, without requiring the ke
 
 * `Ideal.endMapQ`: reduction of endomorphisms modulo `I • M`, as a ring homomorphism
   `Module.End R M →+* Module.End R (M ⧸ I • ⊤)`.
+* `Ideal.endMapQuot`: the same reduction over a commutative ring, as the ring homomorphism
+  `f ↦ Ideal.mapQSMulTop I f` into the endomorphisms of the `R ⧸ I`-module `M ⧸ I • M`.
 
 ## Main results
 
@@ -204,5 +209,41 @@ theorem endMapQ_span_algebraMap_eq_zero_iff (f : Module.End A N) :
       (TauCeti.ker_compRight_mkQ_eq_smul_top_of_projective (R := R) (x := r) N) f)
 
 end Principal
+
+section Residue
+
+variable {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
+
+/-- **Reduction of endomorphisms over the residue ring.** Over a commutative ring the reduction
+of an endomorphism is the `R ⧸ I`-linear map `Ideal.mapQSMulTop I f`, and reduction is a ring
+homomorphism into the endomorphisms of the `R ⧸ I`-module `M ⧸ I • M`. -/
+noncomputable def endMapQuot :
+    Module.End R M →+* Module.End (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) where
+  toFun f := I.mapQSMulTop f
+  map_one' := I.mapQSMulTop_id
+  map_mul' f g := I.mapQSMulTop_comp f g
+  map_zero' := LinearMap.ext fun x ↦ Submodule.Quotient.induction_on _ x fun _ ↦ by simp
+  map_add' _ _ := LinearMap.ext fun x ↦ Submodule.Quotient.induction_on _ x fun _ ↦ by simp
+
+/-- Reduction over the residue ring is `Ideal.mapQSMulTop`, so its API applies. -/
+theorem endMapQuot_eq_mapQSMulTop (f : Module.End R M) : endMapQuot I M f = I.mapQSMulTop f := by
+  rfl
+
+/-- Over `R`, the reduction over the residue ring is `Ideal.endMapQ`. -/
+@[simp]
+theorem restrictScalars_endMapQuot (f : Module.End R M) :
+    (endMapQuot I M f).restrictScalars R = endMapQ I M f :=
+  LinearMap.ext fun x ↦ Submodule.Quotient.induction_on _ x fun _ ↦ by
+    simp [endMapQuot_eq_mapQSMulTop, endMapQ_mk]
+
+/-- An endomorphism reduces to zero over the residue ring exactly when its image lies in
+`I • M`. -/
+theorem endMapQuot_eq_zero_iff {f : Module.End R M} :
+    endMapQuot I M f = 0 ↔ LinearMap.range f ≤ I • (⊤ : Submodule R M) := by
+  rw [← mem_ker_endMapQ_iff, RingHom.mem_ker, ← restrictScalars_endMapQuot,
+    ← LinearMap.restrictScalars_zero (R := R) (S := R ⧸ I),
+    (LinearMap.restrictScalars_injective R).eq_iff]
+
+end Residue
 
 end Ideal

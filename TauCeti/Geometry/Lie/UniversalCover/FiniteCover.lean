@@ -164,9 +164,8 @@ instance simplyConnectedSpace_derivedFactor : SimplyConnectedSpace (derivedFacto
 /-- The kernel of `𝔷 × K → G` is discrete. -/
 instance discreteTopology_ker_centerProdDerivedProjHom :
     DiscreteTopology (centerProdDerivedProjHom I G).ker :=
-  SetLike.isDiscrete_iff_discreteTopology.mp
-    ((centerProdDerivedProjHom I G).isDiscrete_ker_of_isLocalHomeomorph
-      (isCoveringMap_centerProdDerivedProjHom I G).isLocalHomeomorph)
+  (centerProdDerivedProjHom I G).discreteTopology_ker_of_isLocalHomeomorph
+    (isCoveringMap_centerProdDerivedProjHom I G).isLocalHomeomorph
 
 /-- The kernel of `𝔷 × K → G` is central. -/
 theorem ker_centerProdDerivedProjHom_le_center :

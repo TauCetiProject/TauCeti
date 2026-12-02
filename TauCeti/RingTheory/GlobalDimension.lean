@@ -11,8 +11,14 @@ public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
+import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Algebra.Module.PseudoCoherent.FaithfullyFlat
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cyclic
+import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 
 /-!
@@ -31,6 +37,10 @@ dimension is finite, and then it equals the Krull dimension.
 
 ## Main results
 
+* `ModuleCat.hasProjectiveDimensionLE_of_quotients`: if the cyclic modules `R ⧸ I`, for all left
+  ideals `I`, have projective dimension at most `n` in a module universe `v` in which `R` is small,
+  then so does every `R`-module in that universe. This specializes
+  `TauCeti.ModCat.globalDimension_le_iff_cyclic` to the one-object category of the opposite ring.
 * `TauCeti.globalDimension_le_tfae`: it suffices to bound the projective dimensions of the finite
   modules, or only of the cyclic modules `R ⧸ I` (Stacks, Lemma 10.109.12 (065T)).
 * `TauCeti.globalDimension_eq_iSup_cyclic`, `TauCeti.globalDimension_eq_iSup_finite`:
@@ -87,6 +97,39 @@ theorem globalDimension_eq_bot_iff [Small.{v} R] :
     ModuleCat.isZero_iff_subsingleton]
   exact ⟨fun h ↦ (equivShrink.{v} R).subsingleton_congr.mpr (h (ModuleCat.of R (Shrink.{v} R))),
     fun _ M ↦ Module.subsingleton R M⟩
+
+variable {R} in
+/-- **Global dimension is detected by cyclic modules.** Let `v` be a module universe in which `R`
+is small. If for every left ideal `I` the cyclic module `R ⧸ I` has projective dimension at most
+`n`, then every `R`-module in `ModuleCat.{v} R` has projective dimension at most `n`. This
+specializes `TauCeti.ModCat.globalDimension_le_iff_cyclic` to the one-object category of the
+opposite ring. Stacks, Lemma 10.109.12 (065T). -/
+theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n : ℕ)
+    (h : ∀ I : Ideal R, HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ I))) n)
+    (M : ModuleCat.{v} R) : HasProjectiveDimensionLE M n := by
+  let S := Shrink.{v} R
+  let E : ModuleCat.{v} S ≌ ModuleCat.{v} R :=
+    ModuleCat.restrictScalarsEquivalenceOfRingEquiv (Shrink.ringEquiv.{v} R).symm
+  let F := moduleCatEquivModCat.{v} S
+  refine (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).mp ?_ M
+  rw [← E.globalDimension_eq, globalDimension_moduleCat_eq_singleObj]
+  refine (ModCat.globalDimension_le_iff_cyclic _ n).mpr fun X I ↦ ?_
+  obtain rfl : X = SingleObj.star Sᵐᵒᵖ := Subsingleton.elim _ _
+  -- Transport the quotient map of the representable to a surjection from the regular module.
+  let q : ModuleCat.of S S ⟶ F.inverse.obj (Limits.cokernel I.arrow) :=
+    F.unitIso.hom.app _ ≫ F.inverse.map
+      ((moduleCatEquivModCatSelfIso S).hom ≫ Limits.cokernel.π I.arrow)
+  have : Epi q := by dsimp [q]; infer_instance
+  obtain ⟨I', ⟨j⟩⟩ := (Shrink.ringEquiv.{v} R).symm.toRingHom
+    |>.exists_restrictScalars_linearEquiv_quotient (Shrink.ringEquiv.{v} R).symm.surjective
+      q.hom ((ModuleCat.epi_iff_surjective q).mp this)
+  have := h I'
+  -- Transport along `F.symm`, then along `E`, whose functor is restriction of scalars.
+  refine (F.symm.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp
+    ((E.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp ?_)
+  rw [Equivalence.symm_functor, ModuleCat.restrictScalarsEquivalenceOfRingEquiv_functor]
+  exact hasProjectiveDimensionLT_of_iso
+    ((Shrink.linearEquiv.{v} R (R ⧸ I')).trans j).toModuleIso (n + 1)
 
 /-- **The global dimension is detected on finite and on cyclic modules.** For a natural number
 `n`, the following are equivalent: the global dimension of `R` is at most `n`; every finite

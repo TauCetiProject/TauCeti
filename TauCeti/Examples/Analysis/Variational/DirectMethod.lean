@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
 
 /-!
 # Checks: compact maps and the direct method on `ℓ²`
@@ -14,8 +15,9 @@ public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 Checks of compact diagonal maps and of minimization problems with and without minimizers, on
 `ℓ² = ℓ²(ℕ, ℝ)` with the unit vectors `eₙ = lp.single 2 n 1`.
 
-Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))` (`j`,
-`isCompactOperator_j`, `injective_j`):
+Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))`
+(`TauCeti.Examples.HarmonicDiagonal.j`, `TauCeti.Examples.HarmonicDiagonal.isCompactOperator_j`,
+`TauCeti.Examples.HarmonicDiagonal.injective_j`, here over `ℝ`):
 
 * `‖j eₙ‖ = 1/(n + 1) → 0` (`norm_j_single`, `tendsto_norm_j_single`);
 * the unbounded sequence `uₙ = (n + 1) eₙ` has `‖j uₙ‖ = 1` (`norm_smul_single`,
@@ -40,55 +42,31 @@ open scoped lp ENNReal NNReal Topology RealInnerProductSpace
 
 namespace TauCeti.DirectMethodChecks
 
-/-- The space `ℓ²(ℕ, ℝ)`. -/
-abbrev L2 : Type := ℓ^2(ℕ, ℝ)
-
-/-- The unit vector `eₙ` of `ℓ²`. -/
-noncomputable abbrev e (n : ℕ) : L2 := lp.single 2 n 1
-
-/-- The unit vectors have norm `1`. -/
-theorem norm_e (n : ℕ) : ‖e n‖ = 1 := by simp [e, lp.norm_single]
+open Examples.HarmonicDiagonal
 
 /-! ### Compact maps -/
 
-/-- The compact diagonal map `j = diag(1/(n + 1))` of `ℓ²`. -/
-noncomputable def j : L2 →L[ℝ] L2 := lp.diagonalCLM (lp.ofAntitone ℝ antitone_one_div_add_one)
-
-/-- `j` multiplies the `n`-th coordinate by `1/(n + 1)`. -/
-theorem j_single (n : ℕ) (a : ℝ) : j (lp.single 2 n a) = lp.single 2 n (a / (n + 1)) := by
-  simp [j, lp.ofAntitone_apply, div_eq_inv_mul]
-
-/-- `j` is compact, since its coefficients tend to `0`. -/
-theorem isCompactOperator_j : IsCompactOperator j := by
-  refine lp.isCompactOperator_diagonalCLM _ ?_
-  simp only [lp.norm_ofAntitone_apply, Nat.cofinite_eq_atTop]
-  simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-
-/-- `j` is injective, since no coefficient vanishes. -/
-theorem injective_j : Function.Injective j :=
-  (lp.injective_diagonalCLM_ofAntitone_iff ℝ _).2 fun n ↦ by positivity
-
 /-- `‖j eₙ‖ = 1/(n + 1)`. -/
-theorem norm_j_single (n : ℕ) : ‖j (e n)‖ = 1 / (n + 1) := by
+theorem norm_j_single (n : ℕ) : ‖j ℝ (e ℝ n)‖ = 1 / (n + 1) := by
   simp [e, j_single, lp.norm_single, abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
 
 /-- `‖j eₙ‖ → 0`. -/
-theorem tendsto_norm_j_single : Tendsto (fun n ↦ ‖j (e n)‖) atTop (𝓝 0) := by
+theorem tendsto_norm_j_single : Tendsto (fun n ↦ ‖j ℝ (e ℝ n)‖) atTop (𝓝 0) := by
   simpa only [norm_j_single] using tendsto_one_div_add_atTop_nhds_zero_nat
 
 /-- `uₙ = (n + 1) eₙ` is unbounded: `‖uₙ‖ = n + 1`. -/
-theorem norm_smul_single (n : ℕ) : ‖((n : ℝ) + 1) • e n‖ = n + 1 := by
+theorem norm_smul_single (n : ℕ) : ‖((n : ℝ) + 1) • e ℝ n‖ = n + 1 := by
   rw [norm_smul, norm_e, mul_one, Real.norm_eq_abs, abs_of_pos (by positivity)]
 
 /-- `‖j ((n + 1) eₙ)‖ = 1`. -/
-theorem norm_j_smul_single (n : ℕ) : ‖j (((n : ℝ) + 1) • e n)‖ = 1 := by
+theorem norm_j_smul_single (n : ℕ) : ‖j ℝ (((n : ℝ) + 1) • e ℝ n)‖ = 1 := by
   rw [map_smul, norm_smul, norm_j_single, Real.norm_eq_abs, abs_of_pos (by positivity)]
   field_simp
 
 /-! ### Minimization -/
 
 /-- `‖u‖²` attains its infimum `0` on `ℓ²` at `0`. -/
-theorem isMinOn_norm_sq : IsMinOn (fun u : L2 ↦ ‖u‖ ^ 2) univ 0 :=
+theorem isMinOn_norm_sq : IsMinOn (fun u : L2 ℝ ↦ ‖u‖ ^ 2) univ 0 :=
   isMinOn_iff.2 fun u _ ↦ by simp
 
 /-- The coefficients `1/√(n + 1)` decrease. -/
@@ -96,21 +74,21 @@ theorem antitone_sqrt_inv_succ : Antitone fun n : ℕ ↦ NNReal.sqrt (1 / (n + 
   fun _ _ h ↦ NNReal.sqrt_le_sqrt.2 (antitone_one_div_add_one h)
 
 /-- The diagonal map `k = diag(1/√(n + 1))`, with `‖k u‖² = Σ |uₙ|²/(n + 1)`. -/
-noncomputable def k : L2 →L[ℝ] L2 := lp.diagonalCLM (lp.ofAntitone ℝ antitone_sqrt_inv_succ)
+noncomputable def k : L2 ℝ →L[ℝ] L2 ℝ := lp.diagonalCLM (lp.ofAntitone ℝ antitone_sqrt_inv_succ)
 
 /-- `k` is injective, since no coefficient vanishes. -/
 theorem injective_k : Function.Injective k :=
   (lp.injective_diagonalCLM_ofAntitone_iff ℝ _).2 fun n ↦ by positivity
 
 /-- The energy `E(u) = Σ |uₙ|²/(n + 1)`. -/
-noncomputable def energy (u : L2) : ℝ := ‖k u‖ ^ 2
+noncomputable def energy (u : L2 ℝ) : ℝ := ‖k u‖ ^ 2
 
 /-- `E(eₙ) = 1/(n + 1)`. -/
-theorem energy_single (n : ℕ) : energy (e n) = 1 / (n + 1) := by
+theorem energy_single (n : ℕ) : energy (e ℝ n) = 1 / (n + 1) := by
   simp [energy, k, lp.norm_single, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ n + 1)]
 
 /-- `E > 0` away from `0`. -/
-theorem energy_pos {u : L2} (hu : u ≠ 0) : 0 < energy u := by
+theorem energy_pos {u : L2 ℝ} (hu : u ≠ 0) : 0 < energy u := by
   have : k u ≠ 0 := (map_ne_zero_iff k injective_k).2 hu
   unfold energy
   positivity
@@ -118,29 +96,30 @@ theorem energy_pos {u : L2} (hu : u ≠ 0) : 0 < energy u := by
 /-- `E` has no minimizer on the unit sphere of `ℓ²`: it is positive there, while
 `E(eₙ) = 1/(n + 1) → 0`. -/
 theorem not_exists_isMinOn_energy_sphere :
-    ¬ ∃ u ∈ Metric.sphere (0 : L2) 1, IsMinOn energy (Metric.sphere 0 1) u := by
+    ¬ ∃ u ∈ Metric.sphere (0 : L2 ℝ) 1, IsMinOn energy (Metric.sphere 0 1) u := by
   rintro ⟨u, hu, hmin⟩
   have hu0 : u ≠ 0 := by
     rintro rfl
     simp at hu
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (energy_pos hu0)
-  have := isMinOn_iff.1 hmin (e n) (by simp)
+  have := isMinOn_iff.1 hmin (e ℝ n) (by simp)
   rw [energy_single] at this
   exact_mod_cast (this.trans_lt hn).false
 
 /-- `E(u) = −⟪e₀, u⟫` is unbounded below on `ℓ²`. -/
-theorem not_bddBelow_neg_inner : ¬ BddBelow (range fun u : L2 ↦ -⟪e 0, u⟫) := by
+theorem not_bddBelow_neg_inner : ¬ BddBelow (range fun u : L2 ℝ ↦ -⟪e ℝ 0, u⟫) := by
   rintro ⟨m, hm⟩
-  have h := hm ⟨(|m| + 1) • e 0, rfl⟩
+  have h := hm ⟨(|m| + 1) • e ℝ 0, rfl⟩
   simp only [inner_smul_right, real_inner_self_eq_norm_sq, norm_e] at h
   linarith [le_abs_self m, neg_abs_le m]
 
 /-- The infimum of `E(u) = −⟪e₀, u⟫` over `ℓ²` is the junk value `0`. -/
-theorem sInf_neg_inner : sInf (range fun u : L2 ↦ -⟪e 0, u⟫) = 0 :=
+theorem sInf_neg_inner : sInf (range fun u : L2 ℝ ↦ -⟪e ℝ 0, u⟫) = 0 :=
   Real.sInf_of_not_bddBelow not_bddBelow_neg_inner
 
 /-- `E(u) = −⟪e₀, u⟫` has no minimizer on `ℓ²`. -/
-theorem not_exists_isMinOn_neg_inner : ¬ ∃ u : L2, IsMinOn (fun u : L2 ↦ -⟪e 0, u⟫) univ u := by
+theorem not_exists_isMinOn_neg_inner :
+    ¬ ∃ u : L2 ℝ, IsMinOn (fun u : L2 ℝ ↦ -⟪e ℝ 0, u⟫) univ u := by
   rintro ⟨u, hu⟩
   exact not_bddBelow_neg_inner ⟨_, by rintro _ ⟨v, rfl⟩; exact isMinOn_iff.1 hu v (mem_univ v)⟩
 

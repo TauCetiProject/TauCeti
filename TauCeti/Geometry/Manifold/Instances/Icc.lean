@@ -266,29 +266,16 @@ theorem ContMDiff.glue_collaredHalves {f g : M × unitInterval → N}
     ContMDiff (I.prod (𝓡∂ 1)) J n fun q : M × unitInterval ↦
       if (q.2 : ℝ) ≤ 1 / 2 then f (q.1, collaredFirstHalf hn q.2)
       else g (q.1, collaredSecondHalf hn q.2) := by
-  classical
   have hcoe : Continuous fun q : M × unitInterval ↦ (q.2 : ℝ) :=
     continuous_subtypeVal.comp continuous_snd
-  have hpw : (fun q : M × unitInterval ↦
-      if (q.2 : ℝ) ≤ 1 / 2 then f (q.1, collaredFirstHalf hn q.2)
-      else g (q.1, collaredSecondHalf hn q.2)) =
-      Set.piecewise {q : M × unitInterval | (q.2 : ℝ) ≤ 1 / 2}
-        (fun q ↦ f (q.1, collaredFirstHalf hn q.2))
-        (fun q ↦ g (q.1, collaredSecondHalf hn q.2)) := by
-    funext q
-    by_cases hq : (q.2 : ℝ) ≤ 1 / 2
-    · rw [Set.piecewise_eq_of_mem _ _ _ (by exact hq), ite_eq_left hq]
-    · rw [Set.piecewise_eq_of_notMem _ _ _ (by exact hq), ite_eq_right hq]
-  rw [hpw]
-  refine (hf.comp (contMDiff_fst.prodMk
-    ((collaredFirstHalf hn).contMDiff.comp contMDiff_snd))).piecewise
-    (hg.comp (contMDiff_fst.prodMk
-      ((collaredSecondHalf hn).contMDiff.comp contMDiff_snd))) fun q hq ↦ ?_
+  refine ContMDiff.piecewise (s := {q : M × unitInterval | (q.2 : ℝ) ≤ 1 / 2})
+    (hf.comp (contMDiff_fst.prodMk ((collaredFirstHalf hn).contMDiff.comp contMDiff_snd)))
+    (hg.comp (contMDiff_fst.prodMk ((collaredSecondHalf hn).contMDiff.comp contMDiff_snd)))
+    fun q hq ↦ ?_
   have hq' : (q.2 : ℝ) = 1 / 2 := frontier_le_subset_eq hcoe continuous_const hq
   have hnear : {r : M × unitInterval | 3 / 8 < (r.2 : ℝ) ∧ (r.2 : ℝ) < 5 / 8} ∈ 𝓝 q :=
     (isOpen_Ioo.preimage hcoe).mem_nhds (by simp only [mem_preimage, mem_Ioo, hq']; norm_num)
   filter_upwards [hnear] with r hr
-  simp only [Function.comp_apply]
   rw [collaredFirstHalf_eq_one_of_ge hn hr.1.le, collaredSecondHalf_eq_zero_of_le hn hr.2.le, hfg]
 
 end Glue
@@ -487,9 +474,8 @@ theorem subtypeValIccTangentEquiv_toContinuousLinearMap (x : Icc a b) :
 endpoints. -/
 theorem isInvertible_mfderiv_subtypeVal_Icc (x : Icc a b) :
     (mfderiv (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : Icc a b → ℝ) x).IsInvertible := by
-  have h := subtypeValIccTangentEquiv_toContinuousLinearMap x
-  rw [← ContinuousLinearMap.isInvertible_equiv_comp (e := NormedSpace.fromTangentSpace (x : ℝ))]
-  rw [← h]
+  rw [← ContinuousLinearMap.isInvertible_equiv_comp (e := NormedSpace.fromTangentSpace (x : ℝ)),
+    ← subtypeValIccTangentEquiv_toContinuousLinearMap]
   exact ContinuousLinearMap.isInvertible_equiv
 
 /-- The unit tangent vector `1` of the interval at `x`, the image of the unit vector of `ℝ`, has
@@ -538,19 +524,21 @@ theorem contMDiff_one_tangentSpace_Icc {n : WithTop ℕ∞} :
   rw [one_tangentSpace_Icc_apply, WithLp.ofLp_toLp]
   split_ifs <;> norm_num
 
-/-- The derivative of an affine map from the interval to any real normed space is its linear
-part applied to the actual interval inclusion derivative, including at both endpoints. -/
-theorem mfderiv_interval_affine_apply {a b : ℝ} [Fact (a < b)]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (z : F) (L : ℝ →L[ℝ] F) (x : Icc a b) (w : TangentSpace (𝓡∂ 1) x) :
-    NormedSpace.fromTangentSpace (𝕜 := ℝ) (z + L (x : ℝ))
-      (mfderiv (𝓡∂ 1) 𝓘(ℝ, F) (fun t : Icc a b ↦ z + L (t : ℝ)) x w) =
+/-- If `f : ℝ → F` has derivative `L` within `[a, b]` at a point `x` of the interval, then the
+derivative of its restriction to the interval is `L` applied to the actual interval inclusion
+derivative, including at both endpoints, where only the one-sided derivative of `f` is used. -/
+theorem _root_.HasFDerivWithinAt.mfderiv_comp_subtypeVal_Icc_apply
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} {L : ℝ →L[ℝ] F}
+    {x : Icc a b} (hf : HasFDerivWithinAt f L (Icc a b) x) (w : TangentSpace (𝓡∂ 1) x) :
+    NormedSpace.fromTangentSpace (𝕜 := ℝ) (f x)
+      (mfderiv (𝓡∂ 1) 𝓘(ℝ, F) (fun t : Icc a b ↦ f t) x w) =
         L (subtypeValIccTangentEquiv x w) := by
   have hi := (contMDiff_subtypeVal_Icc (x := a) (y := b) (n := 1)).mdifferentiable
     one_ne_zero x
-  have hd := ((L.hasFDerivAt.const_add z).hasMFDerivAt.comp x hi.hasMFDerivAt).mfderiv
+  have hd := (hasMFDerivWithinAt_univ.mp (hf.hasMFDerivWithinAt.comp x
+    hi.hasMFDerivAt.hasMFDerivWithinAt fun t _ ↦ t.property)).mfderiv
   -- Identify the normed target tangent fiber with its model to state the composed linear map.
-  change mfderiv (𝓡∂ 1) 𝓘(ℝ, F) (fun t : Icc a b ↦ z + L (t : ℝ)) x =
+  change mfderiv (𝓡∂ 1) 𝓘(ℝ, F) (fun t : Icc a b ↦ f t) x =
     L.comp (mfderiv (𝓡∂ 1) 𝓘(ℝ) Subtype.val x) at hd
   rw [hd]
   have he := congrArg (fun A : TangentSpace (𝓡∂ 1) x →L[ℝ] ℝ ↦ A w)
@@ -561,6 +549,18 @@ theorem mfderiv_interval_affine_apply {a b : ℝ} [Fact (a < b)]
       (mfderiv (𝓡∂ 1) 𝓘(ℝ) Subtype.val x w) at he
   rw [he]
   rfl
+
+/-- The derivative of a function of the interval coordinate, with derivative `g'` at `x`, sends
+the unit tangent vector `1` of `[a, b]` to `g'`, including at both endpoints. -/
+theorem _root_.HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : ℝ → F} {g' : F} {x : Icc a b} (hg : HasDerivAt g g' x) :
+    mvfderiv (𝓡∂ 1) (g ∘ Subtype.val) x 1 = g' := by
+  rw [mvfderiv_comp_apply x hg.differentiableAt.mdifferentiableAt
+      ((contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero),
+    mfderiv_subtypeVal_Icc_one, mvfderiv_eq_fderiv, hg.hasFDerivAt.fderiv]
+  -- `NormedSpace.fromTangentSpace` is the identity of `ℝ`, and `toSpanSingleton ℝ g'` sends `1`
+  -- to `1 • g'`.
+  exact one_smul ℝ g'
 
 open Fact.Manifold in
 /-- The preferred chart of `[a, b]` at its bottom endpoint sends it to `0`. -/

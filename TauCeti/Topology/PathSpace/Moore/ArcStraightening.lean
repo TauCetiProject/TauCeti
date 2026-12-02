@@ -39,6 +39,9 @@ reparametrization at unit speed is a separate step.
 ## Main results
 
 * `TauCeti.MoorePath.sample_arcStraighteningMap`: the homotopy fixes the sampled vertices.
+* `TauCeti.MoorePath.arcStraighteningMap_constOfLength`,
+  `TauCeti.MooreFreeLoopSpace.arcStraighteningMap_constOfLength`: the homotopy is stationary at a
+  constant path or loop.
 * `TauCeti.MoorePath.exists_subset_arcsWithin`: compact families are finely subdivided into arcs
   within an entourage.
 * `TauCeti.MooreFreeLoopSpace.exists_subset_arcsWithin_mapsTo_sample_cyclicDistanceCut`: compact
@@ -77,6 +80,12 @@ def arcsWithin : Set (MoorePath X) :=
 @[simp]
 theorem mem_arcsWithin {γ : MoorePath X} : γ ∈ arcsWithin U r ↔ ArcsWithin U r γ.toUnitPath :=
   Iff.rfl
+
+/-- A constant Moore path has its `r` arcs within `U` as soon as `U` contains the diagonal pair of
+its point. -/
+theorem constOfLength_mem_arcsWithin {x : X} (hx : (x, x) ∈ U) (L : ℝ≥0) :
+    constOfLength x L ∈ arcsWithin U r :=
+  mem_arcsWithin.2 fun _ _ _ ↦ by simpa using hx
 
 /-- The straightening of a Moore path of length zero whose arcs lie in `U` is constant at its
 start point. -/
@@ -203,6 +212,15 @@ theorem arcStraightening_apply (t : I) (γ : arcsWithin U r) :
     arcStraightening hρ hr (t, γ) = arcStraighteningMap hρ hr (t, γ) :=
   (rfl)
 
+/-- **The straightening homotopy is stationary at a constant Moore path**: the interpolating path
+from a point to itself is constant, so straightening the arcs of a constant path changes nothing. -/
+@[simp]
+theorem arcStraighteningMap_constOfLength {x : X} (hx : (x, x) ∈ U) (L : ℝ≥0) (t : I) :
+    arcStraighteningMap hρ hr (t, ⟨constOfLength x L, constOfLength_mem_arcsWithin hx L⟩) =
+      constOfLength x L :=
+  ext (length_arcStraighteningMap hρ hr _ _) fun s ↦ by
+    simp [arcStraighteningMap, rescale_apply, straightenArcsUnit_apply, straightenArcs_const hρ hx]
+
 end MoorePath
 
 /-! ### Free Moore loops -/
@@ -221,6 +239,12 @@ def arcsWithin : Set (MooreFreeLoopSpace X) :=
 theorem mem_arcsWithin {γ : MooreFreeLoopSpace X} :
     γ ∈ arcsWithin U r ↔ ArcsWithin U r γ.toMoorePath.toUnitPath :=
   Iff.rfl
+
+/-- A constant free loop has its `r` arcs within `U` as soon as `U` contains the diagonal pair of
+its point. -/
+theorem constOfLength_toFreeLoop_mem_arcsWithin {x : X} (hx : (x, x) ∈ U) (L : ℝ≥0) :
+    (MooreLoopSpace.constOfLength x L).toFreeLoop ∈ arcsWithin U r :=
+  mem_arcsWithin.2 fun _ _ _ ↦ by simpa using hx
 
 /-- The consecutive closed sampled vertices of a free Moore loop whose `r` arcs lie in `U` form
 pairs in `U`. -/
@@ -298,6 +322,18 @@ def arcStraightening :
 theorem arcStraightening_apply (t : I) (γ : arcsWithin U r) :
     arcStraightening hρ hr (t, γ) = arcStraighteningMap hρ hr (t, γ) :=
   (rfl)
+
+/-- The straightening homotopy is stationary at a constant free loop. -/
+@[simp]
+theorem arcStraighteningMap_constOfLength {x : X} (hx : (x, x) ∈ U) (L : ℝ≥0) (t : I) :
+    arcStraighteningMap hρ hr (t, ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
+      constOfLength_toFreeLoop_mem_arcsWithin hx L⟩) =
+      (MooreLoopSpace.constOfLength x L).toFreeLoop := by
+  refine ext ?_
+  rw [toMoorePath_arcStraighteningMap, MooreLoopSpace.toMoorePath_toFreeLoop,
+    MooreLoopSpace.toMoorePath_constOfLength,
+    ← MoorePath.arcStraighteningMap_constOfLength hρ hr hx L t]
+  exact congrArg (fun γ ↦ MoorePath.arcStraighteningMap hρ hr (t, γ)) (Subtype.ext (by simp))
 
 end MooreFreeLoopSpace
 

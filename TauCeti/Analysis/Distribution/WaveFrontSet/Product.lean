@@ -140,6 +140,10 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
   of the product.
 * `Distribution.singularSupport_product_subset`: the singular support of `S T` lies in the union
   of the singular supports of `S` and `T`.
+* `Distribution.NoOppositeCovectorsOn.restrictCLM`,
+  `Distribution.NoOppositeCovectorsOn.mapCLM_conj`, `Distribution.mapCLM_conj_product`: the
+  condition passes to restrictions and complex conjugates, and the conjugate of `S T` is the
+  product of the conjugates.
 
 ## References
 
@@ -205,6 +209,15 @@ theorem NoOppositeCovectorsOn.smul_right (h : NoOppositeCovectorsOn S T K) (c : 
     NoOppositeCovectorsOn S (c • T) K :=
   (h.symm.smul_left c).symm
 
+/-- The condition passes to the complex conjugates of `S` and `T`: conjugation reflects the
+frequencies of both wave front sets (`Distribution.waveFrontSet_conj`), so opposite covectors stay
+opposite. -/
+theorem NoOppositeCovectorsOn.mapCLM_conj (h : NoOppositeCovectorsOn S T K) :
+    NoOppositeCovectorsOn (mapCLM conjCLE.toContinuousLinearMap S)
+      (mapCLM conjCLE.toContinuousLinearMap T) K := fun x hx y hy ξ hS hT ↦
+  h x hx y hy (-ξ) (by simpa [waveFrontSet_conj] using hS)
+    (by simpa [waveFrontSet_conj] using hT)
+
 /-- If `T` has no wave front set over `K`, then `S` and `T` have no opposite covectors over `K`,
 whatever `S` is. -/
 theorem noOppositeCovectorsOn_of_forall_notMem_waveFrontSet_right
@@ -234,6 +247,14 @@ theorem NoOppositeCovectorsOn.add_left (h : NoOppositeCovectorsOn S T K)
 theorem NoOppositeCovectorsOn.add_right (h : NoOppositeCovectorsOn S T K)
     (h' : NoOppositeCovectorsOn S T' K) : NoOppositeCovectorsOn S (T + T') K :=
   (h.symm.add_left h'.symm).symm
+
+/-- The condition passes to the restrictions of `S` and `T` to an open subset `Ω' ≤ Ω`, whose wave
+front sets are those of `S` and `T` over `Ω'` (`Distribution.waveFrontSet_restrictCLM`). -/
+theorem NoOppositeCovectorsOn.restrictCLM {Ω' : Opens E} (hΩ' : Ω' ≤ Ω)
+    (h : NoOppositeCovectorsOn S T K) :
+    NoOppositeCovectorsOn (restrictCLM S : 𝓓'(Ω', ℂ)) (restrictCLM T) K := fun x hx y hy ξ hS hT ↦
+  h x hx y hy ξ ((waveFrontSet_restrictCLM hΩ' S).subset hS).1
+    ((waveFrontSet_restrictCLM hΩ' T).subset hT).1
 
 /-- **Hörmander's pointwise condition is open.** If no covector `(x, ξ)` of `WF(S)` is opposite to a
 covector `(x, -ξ)` of `WF(T)` at a point `x ∈ Ω`, then `S` and `T` have no opposite covectors over
@@ -988,7 +1009,7 @@ private theorem exists_forall_apply_eq_cutoffProduct (h : ∀ x, NoOppositeCovec
   set P' : 𝓓'(Ω, ℂ) := ContinuousLinearMap.toUniformConvergenceCLM _ ℂ _ P
   have hPx (x : Ω) (ψ : 𝓓(Ω, ℝ)) (hψ : tsupport ψ ⊆ U x) :
       P' ψ = S.cutoffProduct T (φ x) (hφc x) ψ := by
-    obtain ⟨ψ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset (hUΩ x) hψ
+    obtain ⟨ψ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset ℝ (hUΩ x) hψ
     simpa [P'] using DFunLike.congr_fun (hP x) ψ'
   -- On an open set where `φ = 1`, the glued distribution is `φ² S T` near every point.
   refine ⟨P', fun φ' hφ' ψ hφ'ψ ↦ ?_⟩
@@ -1291,5 +1312,35 @@ theorem singularSupport_product_subset (h : ∀ x, NoOppositeCovectorsOn S T {x}
     · exact ((mem_waveFrontSet_iff.1 hp).2.1 (by simpa using hab.symm)).elim
     · exact Or.inr ⟨(x, b), hb, rfl⟩
   · exact Or.inl ⟨(x, a), ha, rfl⟩
+
+/-- **The product commutes with complex conjugation**: the conjugate of `S T` is the product of the
+conjugates of `S` and `T`. In particular the product of two real distributions is real. -/
+theorem mapCLM_conj_product (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
+    mapCLM conjCLE.toContinuousLinearMap (S.product T h) =
+      (mapCLM conjCLE.toContinuousLinearMap S).product (mapCLM conjCLE.toContinuousLinearMap T)
+        (fun x ↦ (h x).mapCLM_conj) := by
+  refine (eq_product_iff _).2 fun x hx ↦ ?_
+  -- Near `x`, compute both sides with a real cutoff `φ`, which conjugation fixes.
+  obtain ⟨W, hW, hWc⟩ := exists_mem_nhds_noOppositeCovectorsOn hx
+    (noOppositeCovectorsOn_singleton_iff.1 (h x))
+  obtain ⟨χ, U, hU, hxU, hχU, hχW⟩ := exists_eqOn_one_tsupport_subset (𝕜 := ℝ) (n := ⊤) hW hx
+  set φ : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) ofRealCLM χ
+  have hφ : NoOppositeCovectorsOn S T (tsupport φ) :=
+    hWc.mono ((tsupport_comp_subset ofReal_zero _).trans hχW)
+  have hφU : EqOn φ 1 U := fun y hy ↦ by simp [φ, hχU hy]
+  refine ⟨φ, hφ.mapCLM_conj, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩
+  have hφc : postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ = φ := by
+    ext y
+    simp [φ]
+  have hψφc : postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap
+      (TestFunction.smulLeftCLM ψ.contDiff φ) = TestFunction.smulLeftCLM ψ.contDiff φ := by
+    ext y
+    simp [φ, TestFunction.smulLeftCLM_apply]
+  -- Conjugation turns `∫ S (φ e_η) T (ψ φ e_(-η)) dη` into the same integral at `-η`.
+  rw [mapCLM_apply, product_apply_of_eventuallyEq_one h hφ
+      (hφU.eventuallyEq_of_mem (hU.mem_nhdsSet.2 hψ)),
+    cutoffProduct_apply, cutoffProduct_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply,
+    ← integral_conj, ← integral_neg_eq_self]
+  simp only [localFourier_conj, hφc, hψφc, neg_neg, map_mul]
 
 end Distribution

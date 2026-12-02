@@ -6,57 +6,79 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
+import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.Exhaustion
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
+import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Exponent
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # Krylov's shifted whole-space problem in `W^{1,p}`
 
 Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
 `0 < λ ≤ Λ`, not necessarily symmetric, of small mean oscillation below a radius `r₀`, and let
-`κ ≥ 16 / r₀²` and `2 < p < ∞`. A function `u ∈ W^{1,p}(ℝ^{n+1})` solves
+`κ ≥ 16 / r₀²` and `1 < p < ∞`. A function `u ∈ W^{1,p}(ℝ^{n+1})` solves
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`
 
 weakly, for data `f, G ∈ Lᵖ`, if `∫ ⟨∇φ, a ∇u⟩ + κ u φ = ∫ f φ + ∫ ⟪G, ∇φ⟫` for every test
 function `φ`. `TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic`
 proves Krylov's estimate for solutions in `H¹(ℝ^{n+1})` with data in `L² ∩ Lᵖ`. This file removes
-both `L²` hypotheses, completing Krylov's theorem for `2 < p < ∞`:
+both `L²` hypotheses, completing Krylov's theorem for `1 < p < ∞`:
 
-* every weak solution `u ∈ W^{1,p}(ℝ^{n+1})` satisfies
+* for `2 < p < ∞`, every weak solution `u ∈ W^{1,p}(ℝ^{n+1})` satisfies
   `‖∇u‖_{Lᵖ} + √κ ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ})`, with `C` and the oscillation
-  threshold depending only on `n`, `p`, `λ` and `Λ`
+  threshold depending only on `n`, `p`, `λ` and `Λ`, under the mean oscillation hypothesis alone
   (`TauCeti.PDE.exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_of_w1p`);
-* for coefficients whose VMO modulus at the scale `r₀` is small, the equation has exactly one weak
-  solution in `W^{1,p}(ℝ^{n+1})` for all `f, G ∈ Lᵖ`
-  (`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le`), and for
+* for `1 < p < ∞` and coefficients whose VMO modulus at the scale `r₀` is small, the equation has
+  exactly one weak solution in `W^{1,p}(ℝ^{n+1})` for all `f, G ∈ Lᵖ`, and every weak solution in
+  `W^{1,p}(ℝ^{n+1})` satisfies the estimate
+  (`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le`); for
   coefficients of vanishing mean oscillation this holds for every `κ` above a threshold `κ₀`
   depending on `a` (`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO`).
 
+For `p < 2` a solution in `W^{1,p}(ℝ^{n+1})` need not lie in `H¹(ℝ^{n+1})`, and its data need not
+lie in `L²`, so neither the energy method nor the estimate in `H¹` applies to it directly.
+
 ## The argument
 
-* **Cutoffs.** For a smooth compactly supported `ψ` and `p ≥ 2`, the cutoff `ψ u` lies in
+* **Cutoffs, `p > 2`.** For a smooth compactly supported `ψ` and `p ≥ 2`, the cutoff `ψ u` lies in
   `H¹(ℝ^{n+1})`, and testing the equation of `u` with `ψ φ` shows that it solves the same equation
   with the data `ψ f + ⟪G, ∇ψ⟫ - ⟨∇ψ, a ∇u⟩` and `ψ G + u a ∇ψ`, which lie in `L² ∩ Lᵖ`. The
   `H¹` estimate applies to `ψ u`. For cutoffs `ψ_k` equal to one on larger and larger balls with
   `‖∇ψ_k‖ ≲ 1 / k` the extra terms are of order `1 / k`, and Fatou's lemma gives the estimate for
   `u`.
+* **Duality, `1 < p < ∞`.** Let `q` be the conjugate exponent. Test functions are dense in
+  `W^{1,q}(ℝ^{n+1})` and both sides of the weak equation of `u` are continuous on it, so the
+  equation holds against every `v ∈ W^{1,q}(ℝ^{n+1})`. For data `(g, H)` in `L² ∩ L^q`, the adjoint
+  equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H` has a solution `w ∈ H¹(ℝ^{n+1})`, which lies in
+  `W^{1,q}(ℝ^{n+1})` with Krylov's estimate. Testing each equation with the other solution gives
+  `∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`, and the duality step
+  `TauCeti.PDE.eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq` gives the estimate
+  for `u`. This is the argument of Di Fazio and of Auscher and Qafsaoui.
 * **Uniqueness.** The difference of two solutions solves the equation with zero data.
-* **Existence.** The data cut off to the balls `B(0, k)` lie in `L² ∩ Lᵖ`, so the equation has an
-  `H¹` solution, which lies in `W^{1,p}(ℝ^{n+1})` by the regularity theorem for such data. By the
-  estimate these solutions form a Cauchy sequence in `W^{1,p}(ℝ^{n+1})`, and both sides of the weak
-  equation pass to the limit.
+* **Existence.** The data are limits in `Lᵖ` of simple functions, which lie in `L² ∩ Lᵖ`, so the
+  equation with these data has an `H¹` solution, which lies in `W^{1,p}(ℝ^{n+1})` by the
+  regularity theorem for such data. By the estimate these solutions form a Cauchy sequence in
+  `W^{1,p}(ℝ^{n+1})`, and both sides of the weak equation pass to the limit.
 
 ## References
 
 * N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Comm. Partial
   Differential Equations **32** (2007), 453–475, Theorem 2.8.
+* G. Di Fazio, *Lᵖ estimates for divergence form elliptic equations with discontinuous
+  coefficients*, Boll. Un. Mat. Ital. A (7) **10** (1996), 409–420.
+* P. Auscher, M. Qafsaoui, *Observations on `W^{1,p}` estimates for divergence elliptic equations
+  with VMO coefficients*, Boll. Un. Mat. Ital. B (8) **5** (2002), 487–509.
 -/
 
 public section
@@ -85,26 +107,6 @@ private def IsWeakSolution {p : ℝ≥0∞} [Fact (1 ≤ p)] (a : E → Matrix (
 section Cutoff
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- On the whole space, the shifted energy form of `w ∈ H¹` against a test function `φ` is
-`∫ ⟨∇φ, a ∇w⟩ + κ w φ`. -/
-private theorem energyFormH1_ofTestFunctionₗ_eq_integral
-    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (κ : ℝ) (w : W1p volume (⊤ : Opens E) 2)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient w x) +
-        κ * W1p.value w x * φ x) := by
-  rw [energyFormH1_def]
-  simp only [Opens.coe_top, Measure.restrict_univ]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ,
-    W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ] with x h1 h2
-  simp [energyIntegrand_apply, jetField_apply, massForm_apply, h1, h2]
-
-/-- A function vanishes, together with its gradient, off its topological support. -/
-private theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport {ψ : E → ℝ} {x : E}
-    (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
-  ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
 
 variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
   {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p}
@@ -434,7 +436,8 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
 function `φ`, are integrable. -/
-private theorem integrable_weak_lhs_terms (ha : AEStronglyMeasurable a volume)
+theorem integrable_matrixBilinearForm_gradient_and_mul_value_mul
+    (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
@@ -489,8 +492,8 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     (h₁ : IsWeakSolution a κ f₁ G₁ v₁) (h₂ : IsWeakSolution a κ f₂ G₂ v₂) :
     IsWeakSolution a κ (f₁ - f₂) (G₁ - G₂) (v₁ - v₂) := by
   intro φ
-  obtain ⟨hA₁, hB₁⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₁ φ
-  obtain ⟨hA₂, hB₂⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₂ φ
+  obtain ⟨hA₁, hB₁⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₁ φ
+  obtain ⟨hA₂, hB₂⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₂ φ
   obtain ⟨hF₁, hH₁⟩ := integrable_weak_data_terms hG₁ hf₁ φ
   obtain ⟨hF₂, hH₂⟩ := integrable_weak_data_terms hG₂ hf₂ φ
   have eL : ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v₁ - v₂) x) +
@@ -526,8 +529,9 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
   obtain ⟨hvv, hvg⟩ := W1p.tendsto_iff_value_gradient.1 hv
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hvv hvg
   simp only [Opens.coe_top, Measure.restrict_univ] at hvv hvg
-  obtain ⟨hA₀, hB₀⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₀ φ
-  have hint (k : ℕ) := integrable_weak_lhs_terms (κ := κ) ha hbd (v k) φ
+  obtain ⟨hA₀, hB₀⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₀ φ
+  have hint (k : ℕ) :=
+    integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd (v k) φ
   have hbA (k : ℕ) (x : E) :
       ‖matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v k) x) -
         matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v₀ x)‖ ≤
@@ -595,19 +599,20 @@ private theorem forall_integral_eq_of_tendsto (ha : AEStronglyMeasurable a volum
   exact tendsto_nhds_unique (hL.congr fun k => h k φ) hR
 
 /-- A solution `u ∈ H¹(ℝ^{n+1})` of the shifted equation whose value and weak gradient lie in `Lᵖ`
-is a solution in `W^{1,p}(ℝ^{n+1})`. -/
+is a solution in `W^{1,p}(ℝ^{n+1})`, with the same value and gradient. -/
 private theorem exists_w1p_forall_integral_eq {u : W1p volume (⊤ : Opens E) 2}
     (hgp : MemLp (W1p.gradient u : E → E) p volume) (hvp : MemLp (W1p.value u : E → ℝ) p volume)
     {G : E → E} {f : E → ℝ}
     (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
       energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
         ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) :
-    ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
+    ∃ v : W1p volume (⊤ : Opens E) p, W1p.value v =ᵐ[volume] W1p.value u ∧
+      W1p.gradient v =ᵐ[volume] W1p.gradient u ∧ IsWeakSolution a κ f G v := by
   obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hvp)
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hgp)
   simp only [Opens.coe_top, Measure.restrict_univ] at hv1 hv2
-  refine ⟨v, fun φ => ?_⟩
+  refine ⟨v, hv1, hv2, fun φ => ?_⟩
   rw [← hu φ, energyFormH1_ofTestFunctionₗ_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [hv1, hv2] with x h1 h2
@@ -677,9 +682,10 @@ private theorem mul_eLpNorm_sub_add_le_add (c d s : ℝ≥0∞) (G₁ G₂ G : E
 
 /-- **Existence by approximation of the data.** If every pair of data in `L² ∩ Lᵖ` has a
 `W^{1,p}` solution and the estimate holds for all `W^{1,p}` solutions, then every pair of data in
-`Lᵖ` has one: the data cut off to balls converge in `Lᵖ`, by the estimate their solutions form a
-Cauchy sequence in `W^{1,p}(ℝ^{n+1})`, and the limit solves the equation. -/
-private theorem exists_forall_integral_eq_of_memLp_two (hp : 2 ≤ p) (hp_top : p ≠ ⊤)
+`Lᵖ` has one: the data are limits in `Lᵖ` of simple functions in `L² ∩ Lᵖ`, by the estimate the
+solutions with these data form a Cauchy sequence in `W^{1,p}(ℝ^{n+1})`, and the limit solves the
+equation. -/
+private theorem exists_forall_integral_eq_of_memLp_two (hp_top : p ≠ ⊤)
     (hκ : 0 < κ) (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {C : ℝ≥0}
     (hest : ∀ (u : W1p volume (⊤ : Opens E) p) (G : E → E) (f : E → ℝ),
@@ -692,20 +698,15 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp : 2 ≤ p) (hp_top : 
       ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v)
     {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) :
     ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
-  -- The data cut off to the balls `B(0, k)`, in `L² ∩ Lᵖ`.
-  set Gk : ℕ → E → E := fun k => (closedBall (0 : E) k).indicator G
-  set fk : ℕ → E → ℝ := fun k => (closedBall (0 : E) k).indicator f
-  have hGk (k : ℕ) : MemLp (Gk k) p volume :=
-    hG.indicator measurableSet_closedBall.nullMeasurableSet
-  have hfk (k : ℕ) : MemLp (fk k) p volume :=
-    hf.indicator measurableSet_closedBall.nullMeasurableSet
-  choose v hv using fun k => hsolve (Gk k) (fk k)
-    ((hGk k).mono_exponent_of_measure_support_ne_top (fun x hx => indicator_of_notMem hx _)
-      (measure_closedBall_lt_top (μ := volume)).ne hp)
-    ((hfk k).mono_exponent_of_measure_support_ne_top (fun x hx => indicator_of_notMem hx _)
-      (measure_closedBall_lt_top (μ := volume)).ne hp) (hGk k) (hfk k)
-  have hGl := tendsto_eLpNorm_indicator_closedBall_sub hp_top hG 0
-  have hfl := tendsto_eLpNorm_indicator_closedBall_sub hp_top hf 0
+  -- Simple functions in `L² ∩ Lᵖ` approximating the data in `Lᵖ`.
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
+  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
+  set Gk : ℕ → E → E := fun k => sG k
+  set fk : ℕ → E → ℝ := fun k => sf k
+  have hGk (k : ℕ) : MemLp (Gk k) p volume := hsG k p
+  have hfk (k : ℕ) : MemLp (fk k) p volume := hsf k p
+  choose v hv using fun k => hsolve (Gk k) (fk k) (hsG k 2) (hsf k 2) (hGk k) (hfk k)
   -- The solutions form a Cauchy sequence.
   set B : ℕ → ℝ≥0∞ := fun k => (1 + (ENNReal.ofReal √κ)⁻¹) * (C * (eLpNorm (Gk k - G) p volume +
     ENNReal.ofReal (√κ)⁻¹ * eLpNorm (fk k - f) p volume))
@@ -737,9 +738,138 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp : 2 ≤ p) (hp_top : 
   obtain ⟨v₀, hv₀⟩ := cauchySeq_tendsto_of_complete hcau
   exact ⟨v₀, forall_integral_eq_of_tendsto ha hbd hv₀ hGk hfk hG hf hGl hfl hv⟩
 
+
+/-- For the element of `W^{1,q}(ℝ^{n+1})` given by a test function `φ`, the pairing identity
+`∫ ⟨∇φ, a ∇u⟩ + ∫ κ u φ = ∫ f φ + ∫ ⟪G, ∇φ⟫` is the weak equation of `u` tested with `φ`. -/
+private theorem integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] (ha : AEStronglyMeasurable a volume)
+    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {u : W1p volume (⊤ : Opens E) p} {G : E → E}
+    {f : E → ℝ} (hu : IsWeakSolution a κ f G u) (φ : 𝓓((⊤ : Opens E), ℝ)) :
+    ∫ x, matrixBilinearForm (a x) (W1p.gradient (W1p.ofTestFunctionₗ volume ⊤ q φ) x)
+          (W1p.gradient u x) ∂volume +
+        ∫ x, κ * W1p.value u x * W1p.value (W1p.ofTestFunctionₗ volume ⊤ q φ) x ∂volume =
+      ∫ x, f x * W1p.value (W1p.ofTestFunctionₗ volume ⊤ q φ) x ∂volume +
+        ∫ x, ⟪G x, W1p.gradient (W1p.ofTestFunctionₗ volume ⊤ q φ) x⟫_ℝ ∂volume := by
+  obtain ⟨hA, hB⟩ :=
+    integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd u φ
+  have h1 := W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := q) φ
+  have h2 := W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := q) φ
+  calc _ = ∫ x, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) ∂volume +
+        ∫ x, κ * W1p.value u x * φ x ∂volume := by
+        congr 1
+        · exact integral_congr_ae (h2.mono fun x hx => by simp only [hx])
+        · exact integral_congr_ae (h1.mono fun x hx => by simp only [hx])
+    _ = ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume :=
+        (integral_add hA hB).symm.trans (hu φ)
+    _ = _ := by
+        congr 1
+        · exact integral_congr_ae (h1.mono fun x hx => by simp only [hx])
+        · exact integral_congr_ae (h2.mono fun x hx => by simp only [hx])
+
+/-- **Testing with a `W^{1,q}` function.** If `u ∈ W^{1,p}(ℝ^{n+1})` solves the shifted equation
+with data `f, G ∈ Lᵖ`, its equation also holds against every `v ∈ W^{1,q}(ℝ^{n+1})`, for the
+conjugate exponent `q < ∞`:
+
+`∫ ⟨∇v, a ∇u⟩ + ∫ κ u v = ∫ f v + ∫ ⟪G, ∇v⟫`.
+
+Both sides are continuous in `v` by Hölder's inequality, and they agree on the test functions,
+which are dense in `W^{1,q}(ℝ^{n+1})`. -/
+private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (hq : q ≠ ⊤) {lam : ℝ} (hell : UniformlyEllipticOn univ a lam Lam)
+    (ha : AEStronglyMeasurable a volume) {u : W1p volume (⊤ : Opens E) p} {G : E → E}
+    {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) (hu : IsWeakSolution a κ f G u)
+    (v : W1p volume (⊤ : Opens E) q) :
+    ∫ x, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂volume +
+        ∫ x, κ * W1p.value u x * W1p.value v x ∂volume =
+      ∫ x, f x * W1p.value v x ∂volume + ∫ x, ⟪G x, W1p.gradient v x⟫_ℝ ∂volume := by
+  set μ := volume.restrict ((⊤ : Opens E) : Set E) with hμ
+  have hκu : MemLp (fun x => κ * W1p.value u x) p μ := ((W1p.memLp_value u).const_mul κ).restrict _
+  -- The left side is continuous in `v`: its gradient part is the energy form of `aᵀ`.
+  have hΦ : Continuous fun w : W1p volume (⊤ : Opens E) q =>
+      ∫ x, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂volume +
+        ∫ x, κ * W1p.value u x * W1p.value w x ∂volume := by
+    refine ((hell.transpose.continuous_energyFormIntegral_jetField_left (Omega := ⊤) (p := q)
+      (q := p) ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict) u).add
+      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.valueL).continuous).congr fun w => ?_
+    rw [Pi.add_apply, energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.comp_apply,
+      MemLp.innerLpCLM_apply, W1p.valueL_apply]
+    simp only [hμ, Opens.coe_top, Measure.restrict_univ, jetField_apply]
+    congr 1
+    · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
+    · exact integral_congr_ae (ae_of_all _ fun x => by
+        simp only [RCLike.inner_apply, conj_trivial]
+        ring)
+  let Ψ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
+    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.valueL +
+      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradientL
+  have hΨ (w : W1p volume (⊤ : Opens E) q) : Ψ w =
+      ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
+    simp only [Ψ, add_apply, ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply,
+      Opens.coe_top, Measure.restrict_univ]
+    rw [W1p.gradientL_apply, W1p.valueL_apply]
+    congr 1
+    exact integral_congr_ae (ae_of_all _ fun x => by
+      simp only [RCLike.inner_apply, conj_trivial]
+      ring)
+  rw [← hΨ]
+  refine (W1p.denseRange_ofTestFunctionₗ_top (mu := volume) (p := q) hq).induction_on v
+    (isClosed_eq hΦ Ψ.continuous) fun φ => ?_
+  rw [hΨ]
+  exact integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution ha
+    (fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hu φ
+
 end WeakEquation
 
 section Estimate
+
+/-- **Krylov's estimate for `W^{1,p}` solutions, `1 < p < ∞`, by duality.** Let `1 < p < ∞` and
+`0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, such
+that, for `a` measurable, uniformly elliptic with constants `λ, Λ` and of VMO modulus at most `δ`
+at a scale `r₀ > 0`, and for `κ ≥ 16 / r₀²`, every weak solution `u ∈ W^{1,p}(ℝ^{n+1})` with data
+`f, G ∈ Lᵖ` satisfies `‖∇u‖_{Lᵖ} + √κ ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ})`.
+
+For the conjugate exponent `q` and data `(g, H)` in `L² ∩ L^q`, the adjoint solution
+`w ∈ H¹(ℝ^{n+1})` lies in `W^{1,q}(ℝ^{n+1})`, with Krylov's estimate, and testing each equation with
+the other solution gives `∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`. -/
+private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le_of_w1p
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ κ : ℝ}, 0 < r₀ → 16 / r₀ ^ 2 ≤ κ →
+        AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ →
+        ∀ (u : W1p volume (⊤ : Opens E) p) (G : E → E) (f : E → ℝ),
+          MemLp G p volume → MemLp f p volume → IsWeakSolution a κ f G u →
+          eLpNorm (W1p.gradient u : E → E) p volume +
+              ENNReal.ofReal √κ * eLpNorm (W1p.value u : E → ℝ) p volume ≤
+            C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := by
+  set q := p.conjExponent
+  have : p.HolderConjugate q := ENNReal.HolderConjugate.conjExponent hp.le
+  have hq : 1 < q := ENNReal.one_lt_conjExponent hp_top
+  have hq_top : q ≠ ⊤ := ENNReal.conjExponent_ne_top hp
+  have : Fact (1 ≤ q) := ⟨hq.le⟩
+  obtain ⟨C, δ, hδ, hmain⟩ :=
+    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le (n := n) hq
+      hq_top lam Lam
+  refine ⟨2 * C, δ, hδ, fun {a r₀ κ} hr₀ hκ ham hell hη u G f hG hf hu => ?_⟩
+  have hκ0 : 0 < κ := (by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ
+  have haT : AEStronglyMeasurable (fun x => (a x)ᵀ) volume :=
+    (continuous_id.matrix_transpose).comp_aestronglyMeasurable ham
+  have hηT : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)ᵀ) volume r₀ ≤
+      ENNReal.ofReal δ := (vmoModulus_toEuclideanCLM_transpose r₀).trans_le hη
+  refine eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq (q := q) hκ0
+    (W1p.memLp_value u).aestronglyMeasurable (W1p.memLp_gradient u).aestronglyMeasurable
+    fun g H hg2 hH2 hgq hHq => ?_
+  -- The adjoint solution with data `(g, H)`, in `W^{1,q}`.
+  obtain ⟨w, hw, -⟩ := hell.transpose.existsUnique_forall_energyFormH1_eq_of_pos haT hκ0 hH2 hg2
+  obtain ⟨hgw, hvw, hB⟩ := hmain hr₀ hκ haT hell.transpose hηT w H g hH2 hg2 hHq hgq hw
+  obtain ⟨w', hv1, hv2, hw'⟩ := exists_w1p_forall_integral_eq (p := q) hgw hvw hw
+  refine ⟨W1p.value w', W1p.gradient w', ?_, by rwa [eLpNorm_congr_ae hv1, eLpNorm_congr_ae hv2]⟩
+  -- Testing each equation with the other solution.
+  rw [← integral_add_integral_eq_of_isWeakSolution hq_top hell ham hG hf hu w',
+    ← integral_add_integral_eq_of_isWeakSolution (p := q) hp_top hell.transpose haT hHq hgq hw' u]
+  congr 1
+  · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
+  · exact integral_congr_ae (ae_of_all _ fun x => by ring)
 
 /-- **Krylov's whole-space estimate for `W^{1,p}` solutions.** Let `2 < p < ∞` and `0 < λ ≤ Λ`.
 There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following
@@ -822,7 +952,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
       ring
 
 /-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of small
-mean oscillation and data in `Lᵖ`.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and
+mean oscillation and data in `Lᵖ`.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and
 `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a
 measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, not
 necessarily symmetric, whose VMO modulus at a scale `r₀ > 0` is at most `δ`, and let
@@ -835,11 +965,11 @@ has exactly one weak solution `u ∈ W^{1,p}(ℝ^{n+1})`, and every weak solutio
 
 `‖∇u‖_{Lᵖ} + √κ ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ})`.
 
-This is N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Theorem 2.8, for
-`2 < p < ∞`. For data also in `L²` the solution is the `H¹` solution of
+This is N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Theorem 2.8. For
+data also in `L²` the solution is the `H¹` solution of
 `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_pos`. -/
 theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : 2 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
       ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ κ : ℝ}, 0 < r₀ → 16 / r₀ ^ 2 ≤ κ →
         AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
@@ -857,7 +987,7 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le {p : ℝ
                 ENNReal.ofReal √κ * eLpNorm (W1p.value u : E → ℝ) p volume ≤
               C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := by
   obtain ⟨C, δ₁, hδ₁, hA⟩ :=
-    exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_of_w1p (n := n) hp
+    exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le_of_w1p (n := n) hp
       hp_top lam Lam
   obtain ⟨_, δ₂, hδ₂, hreg⟩ :=
     exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le (n := n) hp
@@ -867,9 +997,7 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le {p : ℝ
   have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Lam :=
     hell.opNorm_matrixBilinearForm_le (mem_univ x)
   have hest := fun (u : W1p volume (⊤ : Opens E) p) G f hG hf hu =>
-    hA hr₀ hκ ham hell (fun c r hr hrr =>
-      exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le ham hell hδ₁.le
-        (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) c r hr hrr) u G f hG hf hu
+    hA hr₀ hκ ham hell (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) u G f hG hf hu
   -- Data in `L² ∩ Lᵖ`: the `H¹` solution lies in `W^{1,p}`.
   have hsolve (G : E → E) (f : E → ℝ) (hG2 : MemLp G 2 volume) (hf2 : MemLp f 2 volume)
       (hGp : MemLp G p volume) (hfp : MemLp f p volume) :
@@ -877,15 +1005,15 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le {p : ℝ
     obtain ⟨u, hu, -⟩ := hell.existsUnique_forall_energyFormH1_eq_of_pos ham hκ0 hG2 hf2
     obtain ⟨hgp, hvp, -⟩ := hreg hr₀ hκ ham hell
       (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) u G f hG2 hf2 hGp hfp hu
-    exact exists_w1p_forall_integral_eq hgp hvp hu
+    obtain ⟨v, -, -, hv⟩ := exists_w1p_forall_integral_eq hgp hvp hu
+    exact ⟨v, hv⟩
   refine ⟨?_, fun u hu => hest u G f hG hf hu⟩
-  obtain ⟨v, hv⟩ :=
-    exists_forall_integral_eq_of_memLp_two hp.le hp_top hκ0 ham hbd hest hsolve hG hf
+  obtain ⟨v, hv⟩ := exists_forall_integral_eq_of_memLp_two hp_top hκ0 ham hbd hest hsolve hG hf
   refine ⟨v, hv, fun w hw => dist_le_zero.1 ?_⟩
   simpa using dist_le_of_forall_integral_eq hκ0 ham hbd hest hG hf hG hf hw hv
 
 /-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of vanishing
-mean oscillation and data in `Lᵖ`.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`,
+mean oscillation and data in `Lᵖ`.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`,
 depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient
 matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, not necessarily symmetric, whose
 operators `a(x)` have vanishing mean oscillation. Then there is a threshold `κ₀ > 0` such that for
@@ -897,7 +1025,7 @@ weak solution `u ∈ W^{1,p}(ℝ^{n+1})`, and every weak solution in `W^{1,p}(�
 The threshold `κ₀` depends on `a` only through its VMO modulus; see
 `TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le`. -/
 theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 2 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
       UniformlyEllipticOn univ a lam Lam →

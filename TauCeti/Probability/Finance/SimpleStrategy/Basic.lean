@@ -156,6 +156,24 @@ theorem simpleGains_congr_price {X Y : ι → Ω → ℝ} (ω : Ω)
   have hj := mem_range.mp hj
   rw [hXY _ hj, hXY _ (by omega)]
 
+/-- Elementary holdings depend only on the dates up to `n` and the positions before `n`. -/
+theorem simpleHolding_congr {τ ρ : ℕ → ι} {a b : ℕ → Ω → ℝ} {ω : Ω}
+    (hτ : ∀ j ≤ n, τ j = ρ j) (ha : ∀ j < n, a j ω = b j ω) (t : ι) :
+    simpleHolding τ n a t ω = simpleHolding ρ n b t ω := by
+  rw [simpleHolding_def, simpleHolding_def]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  rw [hτ j hj'.le, hτ (j + 1) hj', ha j hj']
+
+/-- Elementary gains depend only on the dates up to `n` and the positions before `n`. -/
+theorem simpleGains_congr {τ ρ : ℕ → ι} {a b : ℕ → Ω → ℝ} {ω : Ω}
+    (hτ : ∀ j ≤ n, τ j = ρ j) (ha : ∀ j < n, a j ω = b j ω) (X : ι → Ω → ℝ) (t : ι) :
+    simpleGains τ n a X t ω = simpleGains ρ n b X t ω := by
+  rw [simpleGains_def, simpleGains_def]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  rw [hτ j hj'.le, hτ (j + 1) hj', ha j hj']
+
 /-- On the interval `(τ j, τ (j + 1)]` of a partition monotone up to `n`, the simple holding is
 `a j`. -/
 theorem simpleHolding_of_mem_Ioc (hτ : MonotoneOn τ (Set.Iic n)) (hj : j < n)
@@ -362,6 +380,15 @@ theorem isStronglyPredictable_simpleHolding [OrderBot ι]
   rw [IsStronglyPredictable, huncurry]
   exact Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
     ℱ.stronglyMeasurable_indicator_Ioc_predictable _ _ (ha j (mem_range.1 hj))
+
+/-- For every sample `ω`, a simple holding is measurable in time whenever its trading intervals
+are measurable. -/
+theorem measurable_simpleHolding [MeasurableSpace ι]
+    (hI : ∀ j < n, MeasurableSet (Set.Ioc (τ j) (τ (j + 1)))) (ω : Ω) :
+    Measurable (fun t ↦ simpleHolding τ n a t ω) := by
+  simp only [simpleHolding_def]
+  exact Finset.measurable_sum _ fun j hj ↦
+    measurable_const.indicator (hI j (Finset.mem_range.mp hj))
 
 /-- The gains of a simple strategy over a partition monotone up to `n`, with each position chosen
 at the start of its interval, are adapted when the price is. -/

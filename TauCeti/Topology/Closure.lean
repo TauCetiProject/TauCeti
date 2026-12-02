@@ -77,6 +77,8 @@ closure adds only that point.
   contains every point whose closure has nonempty interior.
 * `Dense.frequently_mem_nhdsWithin`: a dense set occurs frequently in `𝓝[t] x` for any open set
   `t` whose filter `𝓝[t] x` is nontrivial.
+* `Continuous.closure_image_of_dense`: the image of a dense set under a continuous map has the same
+  closure as the whole range.
 -/
 
 public section
@@ -276,3 +278,10 @@ theorem Dense.frequently_mem_nhdsWithin {X : Type*} [TopologicalSpace X] {D t : 
   rw [Filter.frequently_mem_iff_neBot, ← nhdsWithin_inter', ← mem_closure_iff_nhdsWithin_neBot]
   exact closure_minimal (hD.open_subset_closure_inter ht) isClosed_closure
     (mem_closure_iff_nhdsWithin_neBot.mpr h)
+
+/-- The image of a dense set under a continuous map is dense in the closure of the whole range;
+compare `Continuous.range_subset_closure_image_dense`. -/
+theorem Continuous.closure_image_of_dense {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} {s : Set X} (hf : Continuous f) (hs : Dense s) :
+    closure (f '' s) = closure (range f) := by
+  rw [← closure_image_closure hf, hs.closure_eq, image_univ]

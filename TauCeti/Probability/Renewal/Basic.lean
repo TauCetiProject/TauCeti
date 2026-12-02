@@ -105,10 +105,11 @@ lemma arrival_add (m k : ℕ) (ω : Ω) :
 lemma monotone_arrival (ω : Ω) : Monotone fun n ↦ arrival T n ω :=
   monotone_nat_of_le_succ fun n ↦ by simp [arrival_succ]
 
-/-- Ordering the increments orders every arrival time on the same path. -/
-lemma arrival_mono {U : ℕ → Ω → ℝ≥0} {ω : Ω}
-    (hTU : ∀ n, T n ω ≤ U n ω) (n : ℕ) : arrival T n ω ≤ arrival U n ω := by
-  exact Finset.sum_le_sum fun i _ ↦ hTU i
+/-- Ordering the increments `T 0, …, T (n - 1)` orders the `n`-th arrival time on the same
+path. -/
+lemma arrival_mono {U : ℕ → Ω → ℝ≥0} {ω : Ω} {n : ℕ}
+    (hTU : ∀ i < n, T i ω ≤ U i ω) : arrival T n ω ≤ arrival U n ω :=
+  Finset.sum_le_sum fun i hi ↦ hTU i (Finset.mem_range.1 hi)
 
 /-- Positive increments after the first give strictly increasing positive-index arrivals.
 The first increment may vanish. -/

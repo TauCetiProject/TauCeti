@@ -29,8 +29,12 @@ a connection form `A` of it, read on `Q` (`ProperSMul.orbitConnectionForm`), sat
 `ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`). Passing these two facts to
 `TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph` gives magnetic cotangent reduction for
 the connection `A`, with magnetic term the two-form `β` on `Q ⧸ G` with `ρ^* β = d⟨ν, A_Q⟩`. A
-coadjoint-fixed `ν` annihilates the brackets `⁅ξ, η⁆`, so `d⟨ν, A_Q⟩` is also the `ν`-component of
-the curvature `dA + ½ ⁅A ∧ A⁆` of `A`, read on `Q`.
+coadjoint-fixed `ν` annihilates the brackets `⁅ξ, η⁆`, so `d⟨ν, A_Q⟩` is the pairing `⟨ν, F_A⟩`
+of `ν` with the curvature `F_A = dA_Q + ½ [A_Q ∧ A_Q]` of `A_Q`
+(`TauCeti.Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ`), which is the curvature of `A` read on `Q`
+(`TauCeti.mpullback_gaugeCurvature`). So the magnetic term is the two-form `β` on `Q ⧸ G` with
+`ρ^* β = ⟨ν, F_A⟩`
+(`CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm_of_curvature`).
 
 Since every principal bundle over a Hausdorff σ-compact base has a connection form
 (`TauCeti.PrincipalBundle.exists_isConnectionForm`), this gives **magnetic cotangent reduction at
@@ -42,8 +46,11 @@ diffeomorphism by a fibre translation
 (`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph_eq_vectorBundleTranslateDiffeomorph`,
 applied to the pairings of the two connection forms).
 
-## Main result
+## Main results
 
+* `CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm_of_curvature`:
+  magnetic cotangent reduction for a connection `A`, with the magnetic term `β` given by
+  `ρ^* β = ⟨ν, F_A⟩` for the curvature `F_A` of `A`.
 * `TauCeti.CotangentBundle.exists_isClosed_and_exists_mpullback_twistedSymplecticForm_eq`:
   magnetic cotangent reduction at every coadjoint-fixed value of a free proper action on a
   σ-compact manifold.
@@ -84,6 +91,57 @@ variable (hreg : ∀ z, momentMap IG G z = ν → Surjective (h.differential z))
   (hn : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra IG G) = n)
   (d : Lie.EmbeddedLieSubgroupData IG ((Lie.coadjointRepresentation ℝ IG G).stabilizer ν) F)
 
+/-- **Magnetic cotangent reduction with the curvature as magnetic term.** Let `A` be a connection
+form of the bundle of orbits `Q → Q ⧸ G`, read on `Q` as `A_Q`, let `β` be the bracket of `𝔤` on
+the model space, and let `ν ∈ 𝔤*` be fixed by the coadjoint action. The diffeomorphism
+`μ⁻¹(ν) / G_ν ≅ T*(Q ⧸ G)` of magnetic reduction for the one-form `⟨ν, A_Q⟩` pulls the twisted form
+`ω + π^* b` back to the reduced symplectic form `η`, where `b` is the two-form on `Q ⧸ G` whose
+pullback along the orbit projection `ρ` is the pairing `⟨ν, F_A⟩` of `ν` with the curvature
+`F_A = dA_Q + ½ [A_Q ∧ A_Q]` of `A_Q`. Such a `b` exists, is unique and is closed
+(`ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
+`ProperSMul.isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`). -/
+theorem mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm_of_curvature
+    {A : letI := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
+      letI := ProperSMul.orbitRelFiberBundle IG G I Q
+      haveI := ProperSMul.contMDiffFiberBundle_orbitRelFiber (I := IG) (G := G) (I' := I) (M := Q)
+      SmoothForm (𝓘(ℝ, ProperSMul.QuotientModelSpace EG E).prod IG)
+        (ManifoldTotalSpace G (orbitRelFiber G Q)) EG 1}
+    (hA : letI := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
+      letI := ProperSMul.orbitRelFiberBundle IG G I Q
+      haveI := ProperSMul.contMDiffFiberBundle_orbitRelFiber (I := IG) (G := G) (I' := I) (M := Q)
+      PrincipalBundle.IsConnectionForm A)
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν) :
+    haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
+    letI := h.levelSubMulActionChartedSpace ν hreg hn
+    letI := h.orbitRelQuotientChartedSpace ν hreg hn d
+    letI := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    ∀ {b : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
+        (MulAction.orbitRel.Quotient G Q)},
+      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G Q))
+          (ProperSMul.contMDiff_quotientMk (I := IG) (G := G) (I' := I) (M := Q)) b =
+        SmoothForm.mapCoeff (F := EG) (LinearMap.toContinuousLinearMap ν)
+          (gaugeCurvature β (ProperSMul.orbitConnectionForm A)) →
+      ∀ η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+          (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ IG G).stabilizer ν)
+            (h.levelSubMulAction ν)),
+        SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+            SmoothForm.mpullback Subtype.val
+              (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff (symplecticForm I Q) →
+          SmoothForm.mpullback (magneticReducedSpaceDiffeomorph h
+              (fun g ↦ ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm hA (hν g))
+              (ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν) hreg hn d)
+              (magneticReducedSpaceDiffeomorph h
+                (fun g ↦ ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm hA (hν g))
+                (ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν) hreg hn
+                d).contMDiff
+              (twistedSymplecticForm b) = η := by
+  intro b hb
+  rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν] at hb
+  exact mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm hreg hn d hb
+
 /-- **Magnetic cotangent reduction at every coadjoint-fixed value.** Let a Lie group `G` act
 smoothly, freely and properly on a σ-compact manifold `Q`, and let `ν ∈ 𝔤*` be fixed by the
 coadjoint action. Then the reduced space `T*Q //_ν G = μ⁻¹(ν) / G_ν`, with the atlas and the
@@ -93,7 +151,9 @@ cotangent bundle `T*(Q ⧸ G)` with the twisted symplectic form `ω + π^* β` o
 
 The two-form `β` is the magnetic term of a principal connection: for a connection form `A` of the
 bundle of orbits, which exists by `TauCeti.PrincipalBundle.exists_isConnectionForm`, it is the form
-with `ρ^* β = d⟨ν, A_Q⟩`, and the diffeomorphism is
+with `ρ^* β = d⟨ν, A_Q⟩`, the pairing of `ν` with the curvature of `A_Q`
+(`CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm_of_curvature`),
+and the diffeomorphism is
 `TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph` for the one-form `⟨ν, A_Q⟩`. -/
 theorem exists_isClosed_and_exists_mpullback_twistedSymplecticForm_eq [SigmaCompactSpace Q]
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν) :

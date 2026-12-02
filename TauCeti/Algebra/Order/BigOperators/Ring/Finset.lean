@@ -10,9 +10,10 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Finset.Max
 
 /-!
-# Bounds on sums of squares, multiplicative-growth sums, simple poles, and signs of products
+# Bounds on finite sums: squares, growth, poles, signs, and bipartition gaps
 
 `Finset.sum_sq_le_sum_mul` bounds the sum of squares of nonnegative elements by their sum
 times a common upper bound, in a partially ordered semiring.
@@ -29,6 +30,9 @@ of a threshold rounding.
 `Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod` computes the sign of a finite product in
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
+
+`Finset.mul_eq_zero_of_sum_mul_sq_eq_zero`: if a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative
+weights vanishes, then every product `w i * c i` vanishes.
 
 `TauCeti.eq_zero_of_sum_mul_self_le`: in a linearly ordered ring, a sum of squares that is at most
 one of its terms has every other term zero, as all the other squares are nonnegative; this is how
@@ -47,11 +51,43 @@ quotients.
 `(c - 1) * ∑ j ∈ Finset.Ico M m, f j + f M ≤ f m` for a sequence `f : ℕ → R` in a preordered,
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
 `Finset.Ico M m` (`M ≤ m`).
+
+`TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
+nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
 -/
 
 public section
 
 namespace Finset
+
+/-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
+theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha : ∀ i ∈ t, 0 ≤ a i) :
+    1 + ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 + a i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    have hi₀ := ha i (mem_insert_self i t)
+    have ht (k) (hk : k ∈ t) := ha k (mem_insert_of_mem hk)
+    rw [prod_insert hi, sum_insert hi, ← add_assoc]
+    calc
+      _ ≤ (1 + a i) + (1 + a i) * ∑ k ∈ t, a k := by
+        rw [add_mul, one_mul]
+        exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
+      _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
+/-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
+`w i * c i` vanishes. -/
+theorem mul_eq_zero_of_sum_mul_sq_eq_zero {ι R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {s : Finset ι} {w c : ι → R}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (h : ∑ i ∈ s, w i * c i ^ 2 = 0) : ∀ i ∈ s, w i * c i = 0 := by
+  intro i hi
+  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j hj ↦
+      mul_nonneg (hw j hj) (sq_nonneg _)).1 h i hi) with h0 | h0
+  · rw [h0, zero_mul]
+  · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
 
 /-- The sum of squares of nonnegative elements is at most their sum times a common
 upper bound. -/
@@ -163,5 +199,30 @@ theorem mul_add_mul_sq_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrd
     field_simp
     ring
   exact sub_nonneg.mp (he ▸ by positivity)
+
+/-- **Bipartition gap estimate for a zero-sum signed family.** If `∑ k ∈ S, L k = 0` with `L ≥ 0`
+on `p` and `L ≤ 0` on `¬p`, and `u i + δ ≤ u j` whenever `p i` and `¬p j`, then
+`∑ k ∈ S, L k * u k ≤ -(δ * ∑ k ∈ S with p k, L k)`. -/
+theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {S : Finset ι} {p : ι → Prop} [DecidablePred p] {L u : ι → R} {δ : R}
+    (hu : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → u i + δ ≤ u j) (hsum : ∑ k ∈ S, L k = 0)
+    (hpos : ∀ k ∈ S, p k → 0 ≤ L k) (hneg : ∀ k ∈ S, ¬p k → L k ≤ 0) :
+    ∑ k ∈ S, L k * u k ≤ -(δ * ∑ k ∈ S with p k, L k) := by
+  obtain ⟨A, hA_pos, hA_neg⟩ := exists_between_image_of_forall_le
+    (s := S.filter p) (t := S.filter fun j ↦ ¬p j) (f := fun i ↦ u i + δ) (g := u) (fun i hi j hj ↦
+      hu i (Finset.mem_filter.mp hi).1 j (Finset.mem_filter.mp hj).1
+        (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2)
+  have hterm (k : ι) (hk : k ∈ S) : L k * u k ≤ L k * A - δ * if p k then L k else 0 := by
+    split_ifs with hp
+    · have hle : u k + δ ≤ A := hA_pos k (Finset.mem_filter.mpr ⟨hk, hp⟩)
+      have h1 : L k * (u k + δ) ≤ L k * A := mul_le_mul_of_nonneg_left hle (hpos k hk hp)
+      rw [mul_add, mul_comm (L k) δ] at h1
+      exact le_sub_iff_add_le.mpr h1
+    · have hle : A ≤ u k := hA_neg k (Finset.mem_filter.mpr ⟨hk, hp⟩)
+      rw [mul_zero, sub_zero]
+      exact mul_le_mul_of_nonpos_left hle (hneg k hk hp)
+  refine (Finset.sum_le_sum hterm).trans_eq ?_
+  simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
+    zero_mul, zero_sub]
 
 end TauCeti

@@ -162,6 +162,22 @@ def IsClosedLatticeFamily (Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[�
 
 variable {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
 
+/-- A family of subgroups `Λ x ≤ T*_x B` is a smooth lattice family exactly when every point of
+`B` has an open neighbourhood on which `Λ` has a lattice frame. -/
+theorem isSmoothLatticeFamily_iff :
+    IsSmoothLatticeFamily ι Λ ↔ ∀ x : B, ∃ U : Set B, IsOpen U ∧ x ∈ U ∧
+      ∃ α : ι → SmoothForm I B ℝ 1, IsLatticeFrameOn Λ α U :=
+  Iff.rfl
+
+/-- A family of subgroups `Λ x ≤ T*_x B` is a closed lattice family exactly when every point of
+`B` has an open neighbourhood on which `Λ` has a lattice frame of one-forms that are closed
+there. -/
+theorem isClosedLatticeFamily_iff :
+    IsClosedLatticeFamily ι Λ ↔ ∀ x : B, ∃ U : Set B, IsOpen U ∧ x ∈ U ∧
+      ∃ α : ι → SmoothForm I B ℝ 1,
+        IsLatticeFrameOn Λ α U ∧ ∀ i, ∀ y ∈ U, (mextDerivₗ I 1 (α i)).val y = 0 :=
+  Iff.rfl
+
 /-- A closed lattice family is a smooth lattice family. -/
 theorem IsClosedLatticeFamily.isSmoothLatticeFamily (h : IsClosedLatticeFamily ι Λ) :
     IsSmoothLatticeFamily ι Λ := fun x ↦ by
@@ -828,6 +844,12 @@ theorem proj_equivTorusBundle (y : LatticeQuotient α hα) :
   obtain ⟨z, rfl⟩ := mk_surjective hα y
   simp
 
+/-- The inverse comparison bijection commutes with the projections to `B`. -/
+@[simp]
+theorem proj_equivTorusBundle_symm (y : TorusBundle _ (isSmoothLatticeFamily_closure_range hα)) :
+    proj hα ((equivTorusBundle hα).symm y) = TorusBundle.proj _ y := by
+  rw [← proj_equivTorusBundle, Equiv.apply_symm_apply]
+
 variable [FiniteDimensional ℝ E] [T2Space B]
 
 /-- **The orbit space of a global frame is the torus bundle of its lattices.** The comparison
@@ -851,6 +873,12 @@ def diffeomorphTorusBundle :
 /-- The comparison diffeomorphism is the comparison bijection. -/
 @[simp]
 theorem coe_diffeomorphTorusBundle : ⇑(diffeomorphTorusBundle hα) = equivTorusBundle hα :=
+  (rfl)
+
+/-- The inverse comparison diffeomorphism is the inverse comparison bijection. -/
+@[simp]
+theorem coe_diffeomorphTorusBundle_symm :
+    ⇑(diffeomorphTorusBundle hα).symm = (equivTorusBundle hα).symm :=
   (rfl)
 
 /-- The comparison diffeomorphism pulls the symplectic form of the torus bundle back to the

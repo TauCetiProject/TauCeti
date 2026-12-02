@@ -46,6 +46,8 @@ compact set.
   crosses a level transverse to the field only in the direction of the field.
 * `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
   times of the flow through a point of a trajectory.
+* `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
+  time.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
   defined for all real time.
@@ -314,6 +316,20 @@ theorem mem_flowDomain_flowOf_iff
   rw [mem_flowDomain, flowOf_apply,
     mem_maximalIntegralCurveInterval_maximalIntegralCurve_iff hv (mem_flowDomain.mp hs),
     ← mem_flowDomain]
+
+/-- **Splitting a trajectory at an intermediate time.** If time `T` is defined at `x` and
+`0 ≤ σ ≤ T`, then for the times `s` between `0` and `T - σ` the trajectory of `flowOf v σ x` is
+defined up to time `s`, where it is `flowOf v (σ + s) x`. -/
+theorem mem_flowDomain_flowOf_and_flowOf_eq_add
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T σ s : ℝ} {x : M}
+    (hT : (T, x) ∈ flowDomain v) (hσ : 0 ≤ σ) (hσT : σ ≤ T) (hs : s ∈ uIcc 0 (T - σ)) :
+    (s, flowOf v σ x) ∈ flowDomain v ∧ flowOf v s (flowOf v σ x) = flowOf v (σ + s) x := by
+  have hσdom : (σ, x) ∈ flowDomain v :=
+    uIcc_subset_setOf_mem_flowDomain hT (Icc_subset_uIcc ⟨hσ, hσT⟩)
+  rw [uIcc_of_le (by linarith)] at hs
+  have hmem : σ + s ∈ uIcc 0 T := Icc_subset_uIcc ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hT hmem)
+  exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
 
 /-- The flow can be run backwards along a trajectory: if time `t` is defined at `x`, then time
 `-t` is defined at `flowOf v t x`. -/

@@ -21,7 +21,9 @@ by its totient. Over a window `[a, b]` the corrected main term keeps the fractio
 `1 - a^(β - 1)` of the ordinary increment, and over the square-root window `(√x, x]` this gives
 the same `min 1 ((1 - β) * log x)` depletion factor. A scaled gap factor
 `min 1 ((1 - β) * ℒ / κ)` with `ℒ ≤ log x`, as produced by Deuring–Heilbronn repulsion, is
-dominated by the same remaining main term.
+dominated by the same remaining main term. In the polynomial range `q^8 ≤ x`, with an
+inverse-level gap `d / q ≤ 1 - β`, the logarithmic-integral bound absorbs a square-root error:
+`√x` is at most a constant times `exp (-√(log x))` times the main term divided by `φ(q)`.
 
 For the role of this depletion factor in relative prime-counting errors, see P. X. Gallagher,
 *A large sieve density estimate near σ = 1*, Invent. Math. 11 (1970), 329–339, after (29).
@@ -184,6 +186,83 @@ theorem mul_min_one_le_logIntegral_sub_logIntegral_sqrt_sub_mul_rpow_increment {
       exact mul_le_mul hgap hLi (div_nonneg hx₀ (mul_nonneg (by norm_num) (log_pos hx₁).le))
         ((div_nonneg hm (by norm_num)).trans hgap)
     _ ≤ _ := mul_logIntegral_sub_le_logIntegral_sub_mul_rpow_increment hs hsx hβ₀ hβ₁ hc
+
+/-- A square-root error is bounded by a constant times `exp (-√(log x))` times the
+prime-counting main term, uniformly when `q^8 ≤ x` and the exceptional zero has a gap at least
+`d / q`. The coefficient `a = 0` gives the estimate without an exceptional term. -/
+theorem sqrt_le_mul_exp_neg_sqrt_log_mul_logIntegral_sub_mul_logIntegral_rpow_div_totient
+    {d : ℝ} (hd : 0 < d) {q : ℕ} (hq : 0 < q) {x β a : ℝ} (hqx : (q : ℝ) ^ 8 ≤ x)
+    (hβx : 2 ≤ x ^ β) (hgap : d / q ≤ 1 - β) (ha : a ≤ 1) :
+    √x ≤ (16 * exp 2 / (min 1 d * log 2)) * exp (-√(log x)) *
+      ((logIntegral x - a * logIntegral (x ^ β)) / q.totient) := by
+  have hq₁ : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  have hq₀ : (0 : ℝ) < q := by positivity
+  have hδ := (div_pos hd hq₀).le.trans hgap
+  have hβ₁ : β ≤ 1 := by linarith
+  have hx₂ : 2 ≤ x := hβx.trans (by
+    simpa using rpow_le_rpow_of_exponent_le ((one_le_pow₀ hq₁).trans hqx) hβ₁)
+  have hx₁ := one_lt_two.trans_le hx₂
+  have hx₀ := zero_lt_one.trans hx₁
+  have hl := log_pos hx₁
+  have hd₀ : 0 < min 1 d := lt_min one_pos hd
+  have h₂ : 0 < log 2 := log_pos one_lt_two
+  have hφ : 0 < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr hq)
+  have hclipped : min 1 d * log 2 / q ≤ min 1 ((1 - β) * log x) := by
+    refine le_min ((div_le_one hq₀).mpr ?_) ?_
+    · exact (mul_le_of_le_one_right hd₀.le (by linarith [log_le_sub_one_of_pos two_pos])).trans
+        ((min_le_left 1 d).trans hq₁)
+    · rw [mul_div_right_comm]
+      exact mul_le_mul ((by gcongr; exact min_le_right 1 d : min 1 d / q ≤ d / q).trans hgap)
+        (log_le_log two_pos hx₂) h₂.le hδ
+  have hmain := mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow hx₁ hβ₁ hβx ha
+  have hscale : (q : ℝ) ^ 2 ≤ x ^ (1 / 4 : ℝ) := by
+    have h := rpow_le_rpow (by positivity) hqx (by norm_num : (0 : ℝ) ≤ 1 / 4)
+    rw [← rpow_natCast (q : ℝ) 8, ← rpow_mul (by positivity)] at h
+    norm_num [rpow_ofNat] at h ⊢
+    exact h
+  have hexp : exp (√(log x)) ≤ exp 2 * x ^ (1 / 8 : ℝ) := by
+    rw [rpow_def_of_pos hx₀, ← exp_add, exp_le_exp]
+    nlinarith [sq_sqrt hl.le, sq_nonneg (√(log x) - 4)]
+  have hlog := log_le_rpow_div hx₀.le (by norm_num : (0 : ℝ) < 1 / 8)
+  have hbudget : (q : ℝ) * q.totient * log x * exp (√(log x)) ≤ 8 * exp 2 * √x := calc
+    _ ≤ x ^ (1 / 4 : ℝ) * (x ^ (1 / 8 : ℝ) / (1 / 8)) * (exp 2 * x ^ (1 / 8 : ℝ)) := by
+      gcongr
+      exact (by gcongr; exact Nat.cast_le.mpr (Nat.totient_le q) :
+        (q : ℝ) * q.totient ≤ (q : ℝ) * q).trans (by simpa only [pow_two] using hscale)
+    _ = 8 * exp 2 * (x ^ (1 / 4 : ℝ) * x ^ (1 / 8 : ℝ) * x ^ (1 / 8 : ℝ)) := by ring
+    _ = _ := by rw [← rpow_add hx₀, ← rpow_add hx₀, sqrt_eq_rpow]; norm_num
+  have hscaled : √x * ((q : ℝ) * q.totient * log x * exp (√(log x))) ≤ 8 * exp 2 * x := calc
+    _ ≤ √x * (8 * exp 2 * √x) := mul_le_mul_of_nonneg_left hbudget (sqrt_nonneg x)
+    _ = 8 * exp 2 * (√x * √x) := by ac_rfl
+    _ = _ := by rw [mul_self_sqrt hx₀.le]
+  calc
+    √x ≤ (16 * exp 2 / (min 1 d * log 2)) * exp (-√(log x)) *
+        ((x * ((min 1 d * log 2 / q) / 2) / log x) / q.totient) := by
+      rw [exp_neg]
+      field_simp [hd₀.ne', h₂.ne', hq₀.ne', hφ.ne', hl.ne', (exp_pos _).ne']
+      nlinarith only [hscaled]
+    _ ≤ _ := by gcongr; exact (by gcongr : _ ≤ _).trans hmain
+
+/-- The logarithmic-integral main term with exceptional coefficient `a ≤ 1` is bounded below by
+`x / (2 log x)` times the depletion factor, which is `min 1 ((1 - β) * log x)` when `a > 0` and `1`
+when `a ≤ 0`, as soon as `x ≥ 4`, `x^β ≥ 2` and the factor is nonnegative. -/
+theorem ite_mul_div_le_logIntegral_sub_mul_logIntegral_rpow {x β a : ℝ} (hx : 4 ≤ x)
+    (h₂ : 2 ≤ x ^ β) (ha : a ≤ 1) (hμ : 0 ≤ if 0 < a then min 1 ((1 - β) * log x) else 1) :
+    (if 0 < a then min 1 ((1 - β) * log x) else 1) * x / (2 * log x) ≤
+      logIntegral x - a * logIntegral (x ^ β) := by
+  have hx₁ : 1 < x := by linarith
+  have hlog := log_pos hx₁
+  split_ifs at hμ ⊢ with ha₀
+  · have hβ : β ≤ 1 := sub_nonneg.mp (nonneg_of_mul_nonneg_left (le_min_iff.mp hμ).2 hlog)
+    convert mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow hx₁ hβ h₂ ha using 1
+    ring
+  · calc
+      _ ≤ (x - 2) / log x := by
+        rw [one_mul, ← div_div]
+        exact div_le_div_of_nonneg_right (by linarith) hlog.le
+      _ ≤ logIntegral x := le_logIntegral (by linarith)
+      _ ≤ _ := by
+        linarith [mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt ha₀) (logIntegral_nonneg h₂)]
 
 end Real
 end TauCeti

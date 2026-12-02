@@ -95,7 +95,8 @@ identity for `χ v` is the identity for `v`.
 
 ## Main declarations
 
-All in the `TauCeti.PDE` namespace.
+All in the `TauCeti.PDE` namespace, except
+`MeasureTheory.AEStronglyMeasurable.coefficientSymmetricPart`.
 
 * `energyFormH1_ofTestFunctionₗ_eq_of_transpose_eq_neg`: a smooth antisymmetric principal
   coefficient is the drift given by its row divergence, against test functions.
@@ -105,6 +106,8 @@ All in the `TauCeti.PDE` namespace.
   principal coefficient adds its row divergence to the drift.
 * `exists_energyFormH1_eq_coefficientSymmetricPart`: a uniformly elliptic coefficient with
   Lipschitz antisymmetric part may be replaced by its symmetric part and a bounded drift.
+* `MeasureTheory.AEStronglyMeasurable.coefficientSymmetricPart`: the symmetric part of a measurable
+  coefficient field is measurable, as `exists_energyFormH1_eq_coefficientSymmetricPart` requires.
 * `energyFormH1_add_const_eq_of_transpose_eq_neg`: adding a constant antisymmetric matrix to the
   principal coefficient does not change the energy form on `H¹(Ω) × H¹₀(Ω)`.
 * `energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport` and
@@ -490,6 +493,15 @@ theorem energyFormH1_add_eq_of_transpose_eq_neg {a : EuclideanSpace ℝ ι → M
     energyFormH1 (a + K) b c u v = energyFormH1 a (b + g) c u v :=
   energyFormH1_add_eq_add_drift_of_eq hcoeff hK hg hKb hgb
     (energyFormH1_eq_of_transpose_eq_neg hK hKt hg hKb hgb u v)
+
+/-- The symmetric part `x ↦ (a x + (a x)ᵀ) / 2` of an almost everywhere strongly measurable
+coefficient field is almost everywhere strongly measurable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.coefficientSymmetricPart {n X : Type*}
+    [MeasurableSpace X] {μ : Measure X} {a : X → Matrix n n ℝ} (ha : AEStronglyMeasurable a μ) :
+    AEStronglyMeasurable (fun x ↦ coefficientSymmetricPart (a x)) μ := by
+  simp_rw [coefficientSymmetricPart_def]
+  exact ((continuous_id.add continuous_id.matrix_transpose).const_smul
+    (1 / 2 : ℝ)).comp_aestronglyMeasurable ha
 
 /-- **The antisymmetric part of the principal coefficient is a bounded drift.** Let `a` be uniformly
 elliptic on `Ω`, with measurable symmetric part `aₛ = (a + aᵀ) / 2`, and let `b`, `c` be bounded

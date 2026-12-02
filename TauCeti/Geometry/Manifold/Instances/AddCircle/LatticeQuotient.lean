@@ -259,14 +259,14 @@ theorem piOrbitRelQuotientDiffeomorph_apply_mk (x : ι → ℝ) (i : ι) :
     piOrbitRelQuotientDiffeomorph p ι n
         (Quotient.mk (AddAction.orbitRel (span ℤ (range (Pi.basisFun ℝ ι))) (ι → ℝ)) x) i =
       ((p * x i : ℝ) : AddCircle p) := by
-  simp [piOrbitRelQuotientDiffeomorph, Basis.ofZLatticeBasis_restrictScalars_piBasisFun]
+  simp [piOrbitRelQuotientDiffeomorph, Basis.ofZLatticeBasis_restrictScalars]
 
 /-- The inverse identification sends the angles `([tᵢ]_p)ᵢ` to the class of `p⁻¹ t`. -/
 @[simp]
 theorem piOrbitRelQuotientDiffeomorph_symm_apply (t : ι → ℝ) :
     (piOrbitRelQuotientDiffeomorph p ι n).symm (fun i ↦ (t i : AddCircle p)) =
       Quotient.mk (AddAction.orbitRel (span ℤ (range (Pi.basisFun ℝ ι))) (ι → ℝ)) (p⁻¹ • t) := by
-  simp [piOrbitRelQuotientDiffeomorph, Basis.ofZLatticeBasis_restrictScalars_piBasisFun]
+  simp [piOrbitRelQuotientDiffeomorph, Basis.ofZLatticeBasis_restrictScalars]
 
 /-- The identification of the standard torus with `ι → AddCircle p` has derivative `p` times the
 identity of `ι → ℝ` at every point. -/
@@ -277,6 +277,6 @@ theorem mfderiv_piOrbitRelQuotientDiffeomorph_mk (hn : n ≠ 0) (x v : ι → �
       p * v i := by
   rw [piOrbitRelQuotientDiffeomorph,
     Module.Basis.mfderiv_orbitRelQuotientLatticeDiffeomorph_mk _ _ _ hn,
-    Basis.ofZLatticeBasis_restrictScalars_piBasisFun, Pi.basisFun_repr]
+    Basis.ofZLatticeBasis_restrictScalars, Pi.basisFun_repr]
 
 end AddCircle

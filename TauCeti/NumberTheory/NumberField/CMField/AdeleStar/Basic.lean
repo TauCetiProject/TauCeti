@@ -73,6 +73,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne`: the conjugate of the indicator of a set
   of finite places is the indicator of the set of their conjugates, so the indicator of a set
   stable under conjugation is self-adjoint.
+* `NumberField.InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap`: the
+  component at `w` of the diagonal embedding, read in `ℂ`, is `w.embedding`.
 * `NumberField.InfiniteAdeleRing.extensionEmbedding_star_apply`: the components of the conjugate
   of an infinite adele.
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
@@ -160,6 +162,15 @@ theorem star_mem_integralAdeles_iff {a : 𝔸ᶠ[E]} :
       a ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
   rw [← coe_finiteAdeleConj, finiteAdeleConj_def]
   exact finiteAdeleEquiv_mem_integralAdeles_iff _
+
+/-- If `q` clears a finite idele `u` and `a` clears its inverse, then `a * q` clears
+`star u / u`. -/
+theorem _root_.Units.natCast_mul_star_div_mem_integralAdeles (u : 𝔸ᶠ[E]ˣ) {a q : ℕ}
+    (hq : (q : 𝔸ᶠ[E]) * (u : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    (ha : (a : 𝔸ᶠ[E]) * (↑u⁻¹ : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    (a : 𝔸ᶠ[E]) * q * (↑(star u / u) : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  simpa only [star_mul', star_natCast, div_eq_mul_inv, Units.val_mul, Units.coe_star,
+    mul_assoc, mul_comm, mul_left_comm] using mul_mem ha (star_mem_integralAdeles_iff.mpr hq)
 
 /-- Conjugation preserves the vectors all of whose coordinates are integral finite adeles. -/
 theorem forall_star_apply_mem_integralAdeles_iff {n : Type*} {v : n → 𝔸ᶠ[E]} :
@@ -463,6 +474,16 @@ end InfiniteAdeleRing
 end NumberField.IsCMField
 
 namespace NumberField.InfiniteAdeleRing
+
+/-- The component at an infinite place `w` of the diagonal embedding of `K` in its infinite
+adeles, read in `ℂ` through the embedding of the completion `K_w`, is `w.embedding`. -/
+theorem extensionEmbedding_comp_evalRingHom_comp_algebraMap {K : Type*} [Field K]
+    (w : InfinitePlace K) :
+    ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)).comp
+      (algebraMap K (InfiniteAdeleRing K)) = w.embedding := by
+  ext x
+  rw [RingHom.comp_apply, RingHom.comp_apply, Pi.evalRingHom_apply, algebraMap_apply,
+    InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
 

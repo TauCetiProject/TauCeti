@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.FieldTheory.Galois.Hilbert90
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
 # CM fields: a Galois-free criterion, Hilbert's Theorem 90 and real-times-power decompositions
@@ -52,6 +53,10 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   along field extensions.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
+* `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
+  fields are compatible along the map of rings of integers.
+* `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
+  itself, as a membership in the submodule `1` of `K`.
 * `NumberField.IsCMField.div_complexConj_mul_complexConj_div_complexConj_eq_one`: for a unit `x`,
   `u = x / conj x` satisfies `u * conj u = 1`.
 * `NumberField.IsCMField.mul_complexConj_eq_one_of_pow_eq`: `n`-th roots of elements with
@@ -252,5 +257,23 @@ theorem exists_ringOfIntegersComplexConj_ne : ∃ y : 𝓞 K, ringOfIntegersComp
   have hc (z : 𝓞 K) : complexConj K (algebraMap (𝓞 K) K z) = algebraMap (𝓞 K) K z := by
     simpa [← RingOfIntegers.coe_eq_algebraMap] using congrArg ((↑) : 𝓞 K → K) (h z)
   rw [map_div₀, hc, hc, AlgEquiv.one_apply]
+
+/-- Complex conjugations of CM fields are compatible along the map of rings of integers induced
+by a field extension. This is `complexConj_algebraMap` on rings of integers. -/
+@[simp]
+theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [NumberField L]
+    [IsCMField L] [Algebra K L] (x : 𝓞 K) :
+    complexConj L • algebraMap (𝓞 K) (𝓞 L) x = algebraMap (𝓞 K) (𝓞 L) (complexConj K • x) := by
+  apply FaithfulSMul.algebraMap_injective (𝓞 L) L
+  simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
+    IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap]
+
+/-- Complex conjugation maps the integers of a CM number field to integers: the conjugate of an
+element of `𝓞 K` lies in the submodule `1 = 𝓞 K` of `K`. -/
+theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
+    complexConj K (algebraMap (𝓞 K) K x) ∈ (1 : Submodule (𝓞 K) K) := by
+  refine Submodule.mem_one.mpr ⟨ringOfIntegersComplexConj K x, ?_⟩
+  rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+    coe_ringOfIntegersComplexConj]
 
 end NumberField.IsCMField

@@ -27,6 +27,9 @@ bounds the components of any vector along them
 `TauCeti.AlmostComplexStructure.norm_re_smul_add_im_smul`, the parametrization
 `z ↦ Re z • n + Im z • J n` of the complex line of a unit vector `n` is isometric.
 
+Moving `J` across the trace of a bilinear form `β` over an orthonormal basis `f` changes its sign,
+`∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)` (`TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`).
+
 In finite dimension, a linear map `S` preserving the form `⟪J u, v⟫` satisfies `S J S† = J`
 (`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`).
 
@@ -75,6 +78,28 @@ theorem inner_apply_self {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J
 theorem inner_self_apply {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
     (v : V) : ⟪v, J v⟫ = 0 := by
   rw [real_inner_comm, inner_apply_self hJ]
+
+/-- **Moving an orthogonal `J` across a trace.** For an almost complex structure `J` preserving
+the inner product, a bilinear form `β` and an orthonormal basis `f`,
+`∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)`, since `J` is skew-adjoint. -/
+theorem sum_apply_apply_left_eq_neg (J : AlmostComplexStructure V)
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (β : LinearMap.BilinForm ℝ V) {ι : Type*} [Fintype ι]
+    (f : OrthonormalBasis ι ℝ V) :
+    ∑ i, β (J (f i)) (f i) = -∑ i, β (f i) (J (f i)) := by
+  have h₁ (i : ι) : β (J (f i)) (f i) = ∑ j, ⟪f j, J (f i)⟫ * β (f j) (f i) := by
+    conv_lhs => rw [← f.sum_repr' (J (f i))]
+    simp
+  have h₂ (j : ι) : β (f j) (J (f j)) = ∑ i, ⟪f i, J (f j)⟫ * β (f j) (f i) := by
+    conv_lhs => rw [← f.sum_repr' (J (f j))]
+    simp
+  calc ∑ i, β (J (f i)) (f i) = ∑ i, ∑ j, -(⟪f i, J (f j)⟫ * β (f j) (f i)) := by
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [h₁]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [real_inner_comm, inner_apply_left_eq_neg_swap hJ, real_inner_comm (f i), neg_mul]
+    _ = -∑ j, β (f j) (J (f j)) := by
+        rw [Finset.sum_comm]
+        simp [h₂, Finset.sum_neg_distrib]
 
 /-- **The complex line of a unit vector is isometric to `ℂ`.** For an orthogonal `J` and a unit
 vector `n`, the vectors `n` and `J n` are orthonormal, so `‖Re z • n + Im z • J n‖ = ‖z‖`. -/
