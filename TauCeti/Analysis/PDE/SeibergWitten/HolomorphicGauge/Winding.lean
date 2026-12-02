@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 public import TauCeti.Analysis.Complex.Wirtinger.Similarity.Winding
 public import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
+import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 
 /-!
 # Winding of the field along pseudoholomorphic discs
@@ -86,9 +86,9 @@ private lemma winding_inputs {c : ℂ} {R B ε : ℝ} (hα : ContDiff ℝ 1 α) 
     (hσ₁.differentiableOn one_ne_zero z hz).differentiableAt (isOpen_ball.mem_nhds hz)
   -- The pulled-back connection form `σ^* b` is `C¹`.
   have hpull : ContDiffOn ℝ 1
-      (fun w ↦ (b (σ w)).compContinuousLinearMap (fderiv ℝ σ w)) (ball c R) :=
-    ((contDiff_compContinuousLinearMapCLM (ι := Fin 1) (G := ℝ) 1).comp_contDiffOn
-      (hσ.fderiv_of_isOpen isOpen_ball (by norm_num))).clm_apply (hb.comp_contDiffOn hσ₁)
+      (fun w ↦ (b (σ w)).compContinuousLinearMap (fderiv ℝ σ w)) (ball c R) := fun z hz ↦
+    ((hσ.contDiffAt (isOpen_ball.mem_nhds hz)).differentialForm_pullback
+      hb.contDiffAt).contDiffWithinAt
   refine ⟨hα.comp_contDiffOn hσ₁, (contDiffOn_connectionZeroOneForm_apply hpull 1).neg,
     fun z hz ↦ ?_, fun z hz ↦ ?_⟩
   · calc ‖a z‖ ≤ ‖(b (σ z)).compContinuousLinearMap (fderiv ℝ σ z)‖ * ‖(1 : ℂ)‖ := by
