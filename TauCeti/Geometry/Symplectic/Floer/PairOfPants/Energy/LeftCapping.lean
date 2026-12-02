@@ -61,8 +61,9 @@ plane (`TauCeti.Floer.cappedExchangePerturbation_zero_eq_smul_endAngularForm`). 
 identity for data cylindrical on the ends
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm`) applies to
 it, with the Hamiltonian `0` on the end at `0`. Its curvature along `u` is integrable: it is
-continuous on `S` (`SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_comp`) and has
-finite integral by the curvature bound.
+continuous on `S` (`SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_comp`) and
+vanishes on `ℂ ∖ {1}` outside a compact truncation of `S`
+(`SmoothTwoForm.hamiltonianCurvature_cappedExchangePerturbation_eq_zero`).
 
 For a symplectic vector space target, the energy over the truncations is the change of action of
 their boundary loops. Write `ℓ_1(R)(t) = u(φ_1(R + i t))` for the loop of a map `u` along the
@@ -179,7 +180,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- The members of the capped family are `C¹` jointly in the domain point of `S` and the target
 point. -/
-private theorem contMDiffAt_cappedExchangePerturbation_apply (hH : ∀ q, Periodic (H q) 1)
+theorem contMDiffAt_cappedExchangePerturbation_apply (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hL : 4 < L) (c : ℝ) :
     ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ cappedExchangePerturbation H L c p.1 p.2)
@@ -190,14 +191,14 @@ private theorem contMDiffAt_cappedExchangePerturbation_apply (hH : ∀ q, Period
 
 variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} [FiniteDimensional ℝ E]
 
-/-- **The curvature of the input-exchange family capped at `0` is integrable.** For bounded
-period-one `C¹` Hamiltonians, `L > 4` and `0 ≤ c ≤ 1`, the curvature of the member `c` of the
-family along a map continuous on `S` is integrable over the plane. -/
+/-- **The curvature of the input-exchange family capped at `0` is integrable.** For period-one
+`C¹` Hamiltonians, `L > 4` and `0 ≤ c ≤ 1`, the curvature of the member `c` of the family along a
+map continuous on `S` is integrable over the plane: it is continuous on `S` and vanishes off a
+compact truncation of `S`, up to the null set `{1}`. -/
 theorem IsNondegenerate.integrable_hamiltonianCurvature_cappedExchangePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → M}
-    (hu : ContinuousOn u thricePuncturedSphereReal) :
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hL : 4 < L) (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal) :
     Integrable fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -214,16 +215,37 @@ theorem IsNondegenerate.integrable_hamiltonianCurvature_cappedExchangePerturbati
         ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).contMDiffAt.prodMk
           contMDiffAt_snd)
     exact h.clm_apply contMDiffAt_const
-  have hS : volume.restrict thricePuncturedSphereReal = volume :=
-    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-  have hm := (hω.continuousOn_hamiltonianCurvature_comp isOpen_thricePuncturedSphereReal
-    (hcomp 1) (hcomp Complex.I) hu).aestronglyMeasurable (μ := volume)
-      isOpen_thricePuncturedSphereReal.measurableSet
-  rw [hS] at hm
-  refine ⟨hm, (ω.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hL hB
-    hc₀ hc₁ u).trans_lt ?_⟩
-  exact ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top,
-    ENNReal.sum_lt_top.2 fun _ _ ↦ ENNReal.ofReal_lt_top⟩
+  -- The curvature vanishes on `ℂ ∖ {1}` outside a compact truncation of `S`.
+  have hD := preimage_exchangeTruncation_subset c (max (L - 1) 2)
+  refine IntegrableOn.integrable_of_ae_notMem_eq_zero
+    (((hω.continuousOn_hamiltonianCurvature_comp isOpen_thricePuncturedSphereReal (hcomp 1)
+      (hcomp Complex.I) hu).mono hD).integrableOn_compact
+      (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+        (isCompact_exchangeTruncation c _))) ?_
+  filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz hzD
+  exact ω.hamiltonianCurvature_cappedExchangePerturbation_eq_zero hH hHs (by linarith) hc₀ hc₁
+    (le_max_left _ _) (le_max_right _ _) (mem_thricePuncturedSphereReal_iff.1 hz).2 hzD (u z)
+
+omit [FiniteDimensional ℝ E] in
+/-- **The integrated curvature of the input-exchange family capped at `0` is bounded uniformly.**
+For bounded period-one `C¹` Hamiltonians, `|H_q| ≤ B_q`, `L > 4` and `0 ≤ c ≤ 1`, the integral over
+`S` of the curvature of the member `c` along any map is at most `B_0 + (B_0 + B_1 + B_∞)` in
+absolute value. -/
+theorem abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le
+    (ω : SmoothTwoForm I M) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (u : ℝ × ℝ → M) :
+    |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+          Complex.I) z (u z)| ≤
+      B zero + ∑ q, B q := by
+  have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 (u 0))
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q)),
+    ← Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_add (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q),
+    ENNReal.ofReal_sum_of_nonneg fun q _ ↦ hB₀ q]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
+    (ω.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hL hB hc₀ hc₁ u))
 
 /-- The energy identity of the capping datum at `0`, the start of the family, for a map `v`
 whose loops along the circles of the input end at `1` and of the output end at `∞` converge to
@@ -286,7 +308,7 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePertur
     | inf => exact hloop inf (by decide) fun t ↦ by simpa using hxinf t
   have h := hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK
     (fun q w x hw ↦ cappedExchangePerturbation_zero_eq_smul_endAngularForm (by linarith) q w x hw)
-    hH' hv hE hA (hω.integrable_hamiltonianCurvature_cappedExchangePerturbation hH hHs hB hL le_rfl
+    hH' hv hE hA (hω.integrable_hamiltonianCurvature_cappedExchangePerturbation hH hHs hL le_rfl
       zero_le_one hv.continuousOn) hh
   simp only [hS, Puncture.sum_univ, endSign_zero, endSign_one, endSign_inf] at h ⊢
   rw [h]
@@ -396,15 +418,10 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_cappedExchangePerturbati
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ t in (0 : ℝ)..1, H one t (x₁ t)) - ∫ t in (0 : ℝ)..1, H inf t (xinf t))| ≤
       B zero + ∑ q, B q := by
-  have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 (u 0))
   have hsub (a b d e : ℝ) : a + b - d - e - a - (b - d) = -e := by ring
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation hH hHs hB hL hc₀ hc₁ hu hx₁ hxinf
-    hE hA, hsub, abs_neg,
-    ← ENNReal.ofReal_le_ofReal_iff (add_nonneg (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q)),
-    ← Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_add (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q),
-    ENNReal.ofReal_sum_of_nonneg fun q _ ↦ hB₀ q]
-  exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
-    (ω.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hL hB hc₀ hc₁ u))
+    hE hA, hsub, abs_neg]
+  exact ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hB hL hc₀ hc₁ u
 
 /-- **A solution of bounded topological energy has bounded energy over every part of the capped
 domain, along the input-exchange family capped at `0`, for a manifold target.** Let `u` solve the
