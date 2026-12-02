@@ -138,6 +138,9 @@ two Parseval identities expresses the Dirichlet energy in sine coefficients, and
   `{((2k + 1) π / (2 (b - a)))² | k ≥ 0}`, with least element `(π / (2 (b - a)))²`.
 * `TauCeti.PDE.isCompactOperator_valueL_intervalDomain`: Rellich compactness of
   `W^{1,p}(a, b) → Lᵖ(a, b)`.
+* `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff`: the
+  eigenvalues of the Neumann resolvent `(-Δ_∅ + 1)⁻¹` on `(a, b)` are the numbers
+  `(1 + (k π / (b - a))²)⁻¹`, `k ≥ 0`.
 * `TauCeti.PDE.spectrum_mixedOperator_laplacian_empty_intervalDomain`: the spectrum of the
   Neumann Laplacian `-Δ_∅` on `(a, b)` is `{(k π / (b - a))² | k ≥ 0}`.
 * `TauCeti.PDE.exists_value_ae_eq_cos_and_energyFormH1_eq`: the cosine modes are weak Neumann
@@ -863,6 +866,43 @@ theorem spectrum_mixedOperator_laplacian_empty_intervalDomain (hab : a < b) :
     isCompactOperator_valueL_intervalDomain]
   ext kappa
   exact exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab
+
+/-- **The eigenvalues of the Neumann resolvent on an interval.** The solution operator
+`(-Δ_∅ + 1)⁻¹` of the Neumann problem `-u'' + u = f` on `(a, b)`, `u'(a) = u'(b) = 0`, has
+eigenvalue `μ` exactly when `μ = (1 + (k π / (b - a))²)⁻¹` for some `k ≥ 0`: the reciprocals of
+the eigenvalues `1 + (k π / (b - a))²` of the shifted form. The largest, `1` at `k = 0`, has the
+kernel of `-Δ_∅` as eigenspace (`TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`),
+which on the connected interval consists of the constants
+(`TauCeti.PDE.mem_eigenspace_mixedSolutionOperator_laplacian_empty_one_iff`). -/
+theorem hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff (hab : a < b)
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (Omega := intervalDomain a b) (1 : Matrix (Fin 1) (Fin 1) ℝ)) ∅ 1)) {μ : ℝ} :
+    Module.End.HasEigenvalue (mixedSolutionOperator _ ∅ hB :
+        Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))) →ₗ[ℝ]
+          Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))))) μ ↔
+      ∃ k : ℕ, μ = (1 + (k * π / (b - a)) ^ 2)⁻¹ := by
+  -- The eigenvalue `(κ + 1)⁻¹` of the solution operator is the Neumann eigenvalue `κ`.
+  have key : ∀ kappa : ℝ, kappa + 1 ≠ 0 →
+      (Module.End.HasEigenvalue (mixedSolutionOperator _ ∅ hB :
+          Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))) →ₗ[ℝ]
+            Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))))
+          (kappa + 1)⁻¹ ↔ ∃ k : ℕ, kappa = (k * π / (b - a)) ^ 2) := fun kappa hkappa ↦ by
+    rw [hasEigenvalue_mixedSolutionOperator_iff _ hB hkappa,
+      ← exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab]
+    simp_rw [energyFormH1_one_zero_zero_eq_inner]
+  constructor
+  · intro hμ
+    -- `μ ≠ 0`, since the solution operator is injective.
+    have hμ0 : μ ≠ 0 := by
+      rintro rfl
+      obtain ⟨f, hf⟩ := hμ.exists_hasEigenvector
+      refine hf.2 (mixedSolutionOperator_injective _ (Set.empty_disjoint _) hB ?_)
+      simpa using hf.apply_eq_smul
+    obtain ⟨k, hk⟩ := (key (μ⁻¹ - 1) (by simpa using hμ0)).1 (by simpa using hμ)
+    exact ⟨k, by rw [← hk, add_sub_cancel, inv_inv]⟩
+  · rintro ⟨k, rfl⟩
+    rw [add_comm]
+    exact (key _ (by positivity)).2 ⟨k, rfl⟩
 
 /-! ### The second Neumann eigenvalue -/
 
