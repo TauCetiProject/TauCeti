@@ -170,15 +170,16 @@ theorem tateIso_cor (cf : ClassFormation F) (T : LayerRestriction small big) (r 
   rw [tateIso_apply, tateIso_apply, cupFundamentalClass_apply, cupFundamentalClass_apply,
     ← cf.fundamentalClass_restrict T, LayerRestriction.cupClass_cor]
 
-/-- The class formation Tate isomorphism sends composite corestriction along a tower to the
- two successive corestrictions, in every integer degree `r`. -/
+/-- The Tate isomorphism of a class formation commutes with the two successive corestrictions
+along a tower, from integral Tate cohomology in degree `r` to coefficient Tate cohomology in
+degree `r + 2`. -/
 theorem tateIso_cor_trans (cf : ClassFormation F) {a b c : NormalLayer G}
     (T : LayerRestriction a b) (T' : LayerRestriction b c) (r : ℤ)
     (x : a.TrivialTateH r) :
-    (T.trans T').tateCor F (r + 2) (cf.tateIso a r x) =
+    T'.tateCor F (r + 2) (T.tateCor F (r + 2) (cf.tateIso a r x)) =
       cf.tateIso c r (T'.trivialTateCor r (T.trivialTateCor r x)) := by
-  simpa only [T.trivialTateCor_trans T' r, ModuleCat.comp_apply] using
-    cf.tateIso_cor (T.trans T') r x
+  simpa only [T.tateCor_trans T' F (r + 2), T.trivialTateCor_trans T' r,
+    ModuleCat.comp_apply] using cf.tateIso_cor (T.trans T') r x
 end ClassFormation
 
 end TauCeti.ClassFieldTheory
