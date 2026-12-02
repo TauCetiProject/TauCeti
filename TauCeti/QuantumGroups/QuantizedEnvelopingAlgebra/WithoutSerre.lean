@@ -34,8 +34,8 @@ triangular map `T ⊗ K[Y] ⊗ T → U'`, proved bijective in
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`: the algebra `U'`, as `RingQuot` of the free
   algebra on `Generator ι Y` by `WithoutSerre.Rel`.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.e`, `f`, `k`: its generators.
-* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.GeneratorTuple`, `lift`, `hom_ext`,
-  `induction`: universal property and generator induction.
+* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.GeneratorTuple`, `lift`, `liftEquiv`,
+  `hom_ext`, `induction`: universal property and generator induction.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.negativeAlgHom`, `positiveAlgHom`,
   `torusAlgHom`: the algebra maps `T → U'`, `θᵢ ↦ Fᵢ`, respectively `θᵢ ↦ Eᵢ`, and
   `K[Y] → U'`, `e_y ↦ K_y`.
@@ -257,6 +257,33 @@ theorem hom_ext {φ ψ : WithoutSerre D q →ₐ[K] A}
   apply RingQuot.ringQuot_ext' K φ ψ
   apply FreeAlgebra.hom_ext; funext g
   rcases g with i | i | y; exacts [he i, hf i, hk y]
+
+/-- Equivalence between `K`-algebra maps `WithoutSerre D q →ₐ[K] A` and `GeneratorTuple D q A`. -/
+def liftEquiv : (WithoutSerre D q →ₐ[K] A) ≃ GeneratorTuple D q A where
+  toFun φ :=
+    { e := fun i => φ (e D q i), f := fun i => φ (f D q i), k := fun y => φ (k D q y)
+      k_zero := by rw [← map_one φ, ← k_zero D q]
+      k_mul_k := fun y z => by rw [← map_mul, k_mul_k]
+      conjugate_e := fun y i => by simpa using congrArg φ (k_mul_e_mul_k_neg D q y i)
+      conjugate_f := fun y i => by simpa using congrArg φ (k_mul_f_mul_k_neg D q y i)
+      commutator_self := fun i => by
+        classical
+        simpa using congrArg φ (e_mul_f_sub_f_mul_e D q i i)
+      commutator_ne := fun {i j} hij => by
+        classical
+        simpa [hij] using congrArg φ (e_mul_f_sub_f_mul_e D q i j) }
+  invFun := lift
+  left_inv φ := hom_ext (fun _ => lift_e _ _) (fun _ => lift_f _ _) (fun _ => lift_k _ _)
+  right_inv T := by ext <;> simp
+
+@[simp] theorem liftEquiv_apply_e (φ : WithoutSerre D q →ₐ[K] A) (i : ι) :
+    (liftEquiv φ).e i = φ (e D q i) := (rfl)
+@[simp] theorem liftEquiv_apply_f (φ : WithoutSerre D q →ₐ[K] A) (i : ι) :
+    (liftEquiv φ).f i = φ (f D q i) := (rfl)
+@[simp] theorem liftEquiv_apply_k (φ : WithoutSerre D q →ₐ[K] A) (y : Y) :
+    (liftEquiv φ).k y = φ (k D q y) := (rfl)
+@[simp] theorem liftEquiv_symm_apply (T : GeneratorTuple D q A) : liftEquiv.symm T = lift T :=
+  (rfl)
 
 variable (D q) in
 /-- Induction principle on `WithoutSerre D q`: a predicate holding on scalars and on all generators

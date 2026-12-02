@@ -630,6 +630,11 @@ theorem hom_ext {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
   obtain ⟨v, rfl⟩ := ofWithoutSerre_surjective D q u
   exact DFunLike.congr_fun h v
 
+/-- `lift T` restricts along the quotient map to the lift of the underlying tuple of `U'`. -/
+@[simp] theorem lift_comp_ofWithoutSerre (T : GeneratorTuple D q A) :
+    (lift T).comp (ofWithoutSerre D q) = WithoutSerre.lift T.toGeneratorTuple :=
+  WithoutSerre.hom_ext (by simp) (by simp) (by simp)
+
 /-- Equivalence between `K`-algebra maps `QuantizedEnvelopingAlgebra D q →ₐ[K] A` and
 `GeneratorTuple D q A`. -/
 noncomputable def liftEquiv :

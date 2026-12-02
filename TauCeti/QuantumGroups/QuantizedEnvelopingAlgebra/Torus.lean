@@ -414,6 +414,11 @@ theorem torusAlgHom_single (y : Y) (c : K) :
     torusAlgHom D q (AddMonoidAlgebra.single y c) = c • k D q y := by
   simp [torusAlgHom]
 
+/-- The torus map of `U` is the image of the torus map of the algebra without Serre relations. -/
+@[simp]
+theorem ofWithoutSerre_torusAlgHom (a : AddMonoidAlgebra K Y) :
+    ofWithoutSerre D q (WithoutSerre.torusAlgHom D q a) = torusAlgHom D q a := (rfl)
+
 /-- If `q = 0` or the Serre quantum factorials are nonzero,
 `K[Y] → QuantizedEnvelopingAlgebra D q` is injective: the toral generators span a copy of the
 group algebra `K[Y]`. -/
