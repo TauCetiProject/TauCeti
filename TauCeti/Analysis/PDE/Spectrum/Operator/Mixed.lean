@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormOperator
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 public import TauCeti.Analysis.PDE.MixedProblem
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
