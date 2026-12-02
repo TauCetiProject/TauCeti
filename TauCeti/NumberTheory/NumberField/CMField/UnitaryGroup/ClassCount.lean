@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.GroupTheory.DoubleCoset.LevelCount
+import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -23,10 +23,10 @@ change-of-level step of `New.Data.card_stdClasses_le_exp_mul_log` in
 
 public section
 
-open NumberField
+open NumberField TauCeti
 open scoped NumberField
 
-namespace TauCeti
+namespace Subgroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
@@ -35,8 +35,9 @@ of `N` is at most the integral-level class count times `N(N)^(|ι|²)`, where `N
 absolute norm. The left-hand subgroup can be any subgroup of the finite adelic unitary group,
 including the image of the rational points. If the integral-level class set is infinite,
 `Nat.card` is zero at both levels. -/
-theorem natCard_unitary_classes_le_of_principal_level (Γ : Subgroup (finiteAdelicUnitaryGroup E ι))
-    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {N : Ideal (𝓞 E)} (hN : N ≠ ⊥)
+theorem natCard_doubleCosetQuotient_le_mul_absNorm_pow_of_principalUnitaryLevel_le
+    (Γ : Subgroup (finiteAdelicUnitaryGroup E ι)) {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    {N : Ideal (𝓞 E)} (hN : N ≠ ⊥)
     (hprincipal : principalUnitaryLevel E ι N ≤ K)
     (hK : K ≤ integralAdelicUnitaryGroup E ι) :
     Nat.card (DoubleCoset.Quotient (Γ : Set (finiteAdelicUnitaryGroup E ι)) K) ≤
@@ -48,7 +49,7 @@ theorem natCard_unitary_classes_le_of_principal_level (Γ : Subgroup (finiteAdel
   have : K.IsFiniteRelIndex (integralAdelicUnitaryGroup E ι) :=
     Subgroup.isFiniteRelIndex_of_le_left _ hprincipal
   have hindex := Subgroup.relIndex_le_of_le_left hprincipal hfinite.relIndex_ne_zero
-  exact (DoubleCoset.natCard_quotient_le_mul_relIndex Γ hK).trans
+  exact (Γ.natCard_doubleCosetQuotient_le_mul_relIndex hK).trans
     (Nat.mul_le_mul_left _ (hindex.trans (relIndex_principalUnitaryLevel_le hN)))
 
-end TauCeti
+end Subgroup
