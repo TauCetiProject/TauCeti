@@ -89,37 +89,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {e : M → F}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] in
-/-- For `T < R + 1`, a window `Ω` of the truncation `S_T` and the windows `Ω'_q` beyond the necks,
-translated along the ends by `R - 1` and with the poles removed, are pairwise disjoint: the
-translated window of the end `q` lies on the part `±s ≥ R + 1 > 0` of that end. -/
-private theorem pairwise_disjoint_elim_image_endShift {T R : ℝ} (hR : 0 < R + 1)
-    (hRT : T < R + 1) {Ω : Set (ℝ × ℝ)} (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation T)
-    {Ω' : Puncture → Set (ℝ × ℝ)}
-    (hΩ'q : ∀ q, ∀ w ∈ Ω' q, equivRealProdCLM.symm w = q.endCenter ∨
-      2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) :
-    Pairwise (Disjoint on fun i : Option Puncture ↦ i.elim Ω fun q ↦
-      realChart (q.endShift (R - 1)) '' (Ω' q \ {equivRealProdCLM q.endCenter})) := by
-  have hbeyond (q : Puncture) {y : ℝ × ℝ}
-      (hy : y ∈ realChart (q.endShift (R - 1)) '' (Ω' q \ {equivRealProdCLM q.endCenter})) :
-      R + 1 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm y)).re := by
-    obtain ⟨w, ⟨hw, hwc⟩, rfl⟩ := hy
-    have hwc' : equivRealProdCLM.symm w ≠ q.endCenter := fun h ↦
-      hwc (by rw [mem_singleton_iff, ← h, ContinuousLinearEquiv.apply_symm_apply])
-    rw [equivRealProdCLM_symm_realChart, q.endSign_mul_re_endCoord_endShift (R - 1) hwc']
-    linarith [(hΩ'q q w hw).resolve_left hwc']
-  rintro (_ | q) (_ | q') hij
-  · exact absurd rfl hij
-  · refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
-    linarith [(mem_truncation.1 (hΩT hy)).2.2 q', hbeyond q' hy']
-  · refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
-    linarith [(mem_truncation.1 (hΩT hy')).2.2 q, hbeyond q hy]
-  · have hqq' : q ≠ q' := fun h ↦ hij (congrArg some h)
-    refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
-    linarith [hbeyond q' hy', endSign_mul_re_endCoord_nonpos hqq'
-      (show 0 < q.endSign * (q.endCoord (equivRealProdCLM.symm y)).re by
-        linarith [hbeyond q hy])]
-
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The pieces of a solution at the long-neck end carry at most its energy.** For `R ≥ 2` and
 `T < R + 1`, let `u` be a solution of the Floer equation of the capped comparison family at `R`,
@@ -176,7 +145,10 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le
     · exact ((hΩ' q).diff (measurableSet_singleton _)).image_of_continuousOn_injOn
         (q.contDiff_realChart_endShift (R - 1) (n := 0)).continuous.continuousOn
         (realChart_injective (q.endShift_injective _)).injOn
-  have hUd := pairwise_disjoint_elim_image_endShift (by linarith) hRT hΩT hΩ'q
+  have hUd : Pairwise (Disjoint on U) :=
+    pairwise_disjoint_elim_image_realChart_endShift (ℓ := fun _ ↦ R - 1) (fun _ ↦ by linarith)
+      (fun _ ↦ by linarith) hΩT fun q w hw ↦ (hΩ'q q w hw.1).resolve_left fun h ↦
+        hw.2 (by rw [mem_singleton_iff, ← h, ContinuousLinearEquiv.apply_symm_apply])
   have hsplit := integral_iUnion_fintype hUm hUd fun _ ↦ hint.integrableOn
   rw [Fintype.sum_option] at hsplit
   -- On `Ω` the energy density is that of the comparison datum, and the energy of `u ∘ χ_q` over
