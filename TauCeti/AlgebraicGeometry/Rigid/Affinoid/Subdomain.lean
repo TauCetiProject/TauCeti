@@ -20,6 +20,9 @@ theorems as constructors of `TauCeti.AffinoidSubdomain`, requiring only algebrai
 
 * `TauCeti.AffinoidSubdomain.ofIsIdempotentElem`: clopen Zariski domains `D(e)` for idempotents
   `e ∈ A` (over any complete ultrametric field `K`).
+  The lemma `isClopen_ofIsIdempotentElem` gives
+  Zariski clopenness, and `coe_ofIsIdempotentElem_one_sub_eq_compl` identifies the complement
+  with `D(1 - e)`.
 * `TauCeti.AffinoidSubdomain.rational`: rational domains `R(f/g)` when `(g, f₁, …, fₘ) = ⊤`.
 * `TauCeti.AffinoidSubdomain.laurent`: Laurent domains `L(f, g⁻¹)`.
 * `TauCeti.AffinoidSubdomain.eqOne`: unit-sphere loci `{x ∈ Sp A : |f(x)| = 1}`.
@@ -54,6 +57,20 @@ theorem coe_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
     (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) =
       MaximalSpectrum.basicOpen e :=
   coe_ofMap _
+
+/-- The underlying set of the idempotent affinoid subdomain `D(e)` is Zariski clopen. -/
+theorem isClopen_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
+    (he : IsIdempotentElem e) :
+    IsClopen (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) := by
+  rw [coe_ofIsIdempotentElem]
+  exact MaximalSpectrum.isClopen_basicOpen_of_isIdempotentElem he
+
+/-- The underlying set of `D(1 - e)` is the complement of `D(e)` for idempotent `e`. -/
+theorem coe_ofIsIdempotentElem_one_sub_eq_compl (hA : IsAffinoidAlgebra K A) {e : A}
+    (he : IsIdempotentElem e) :
+    (ofIsIdempotentElem hA he.one_sub : Set (MaximalSpectrum A)) =
+      (ofIsIdempotentElem hA he : Set (MaximalSpectrum A))ᶜ := by
+  simpa only [coe_ofIsIdempotentElem] using MaximalSpectrum.coe_basicOpen_one_sub he
 
 end Idempotent
 
