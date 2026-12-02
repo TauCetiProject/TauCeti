@@ -10,6 +10,7 @@ public import TauCeti.Topology.ContinuousMap.Ascoli.Exhaustion
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Analysis.Sobolev.Local.Morrey.Equicontinuity
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
 import TauCeti.Topology.UniformSpace.Equicontinuity
@@ -64,7 +65,25 @@ theorem equicontinuousOn_sourceChart_of_hasWeakMFDerivOnGroupoid
       p (volume.restrict Ω) ≤ B) :
     EquicontinuousOn (fun i ↦ u i ∘ q.symm) Ω := by
   obtain ⟨d, f, hf, hfi, -⟩ := hK.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
-  obtain ⟨C, hC⟩ := hK.exists_norm_mvfderiv_le (hf.of_le (by simp))
+  -- The standard Riemannian metric of the model space is smooth, hence continuous.
+  have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin d))
+      (fun x : EuclideanSpace ℝ (Fin d) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) x) :=
+    have : IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) ω (EuclideanSpace ℝ (Fin d))
+        (fun x : EuclideanSpace ℝ (Fin d) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) x) :=
+      ⟨⟨_, (riemannianMetricVectorSpace _).contMDiff, fun _ _ _ ↦ rfl⟩⟩
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin d))) (n := ω)
+  obtain ⟨C, hC0, hC'⟩ := hK.exists_pos_bound_norm_mfderiv (J := 𝓘(ℝ, EuclideanSpace ℝ (Fin d)))
+    fun x _ ↦ (hf.of_le (by simp)).contMDiffAt
+  lift C to ℝ≥0 using hC0.le
+  -- `mvfderiv` composes `mfderiv` with the identity `TangentSpace 𝓘(ℝ, F) _ ≃L[ℝ] F`, which
+  -- preserves norms (`norm_tangentSpace_vectorSpace`).
+  have hC (y : M) (hy : y ∈ K) : ‖mvfderiv I f y‖ ≤ C :=
+    ContinuousLinearMap.opNorm_le_bound _ C.coe_nonneg fun w ↦ by
+      rw [mvfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        ← norm_tangentSpace_vectorSpace]
+      exact (ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul_of_nonneg_right (hC' y hy) (norm_nonneg _))
   let D (i : ι) (z : ℂ) : ℂ →L[ℝ] EuclideanSpace ℝ (Fin d) :=
     (mvfderiv I f (u i (q.symm z))).comp (q.sourceChartTangentHom (u i) (du i) z)
   have hD (i : ι) : HasWeakFDerivOn volume Ω (f ∘ (u i ∘ q.symm)) (D i) :=

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Morrey
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 import Mathlib.Topology.MetricSpace.Equicontinuity
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Equicontinuity from bounded planar weak derivatives
@@ -37,13 +38,7 @@ theorem equicontinuousOn_of_hasWeakFDerivOn_eLpNorm_le
     exact memLpLoc_iff.2 fun Q hQ _ ↦ hi.mono_measure (Measure.restrict_mono hQ le_rfl)
   obtain ⟨C, hC, hMorrey⟩ := MemWkpLoc.exists_dist_preciseRepresentative_le (F := F) hp
   let a : ℝ := ((1 - 2 / p : ℝ≥0∞).toNNReal : ℝ)
-  have hp' : 2 / p < 1 := by
-    by_cases hpfin : p = ⊤
-    · simp [hpfin]
-    · exact (ENNReal.div_lt_iff (.inl (zero_lt_two.trans hp).ne') (.inl hpfin)).2
-        (by simpa using hp)
-  have ha : 0 < a := NNReal.coe_pos.mpr (ENNReal.toNNReal_pos (tsub_pos_of_lt hp').ne'
-    (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self))
+  have ha : 0 < a := NNReal.coe_pos.2 (ENNReal.toNNReal_one_sub_div_pos hp)
   have hrep (i : ι) : EqOn (preciseRepresentative volume (u i)) (u i) Ω :=
     eqOn_preciseRepresentative_of_continuousOn Ω.isOpen
       ((hu i).memLpLoc.locallyIntegrableOn (one_le_two.trans hp.le) Ω.isOpen.isLocallyClosed)
