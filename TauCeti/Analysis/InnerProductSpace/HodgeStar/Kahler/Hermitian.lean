@@ -7,6 +7,7 @@ module
 
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.ComplexStructure
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # The Hermitian part of a two-form and its extreme eigenvalues in dimension four
@@ -453,18 +454,16 @@ theorem norm_le_of_add_hodgeStar_eq_smul_of_forall_le_hermitianForm_apply_self
     linarith
   have hminus := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm_apply_self h₀ h₂ hkl he F hC
   rw [hω] at hminus
-  -- `F = F⁺ + F⁻` with `F⁺ = (c / 2) ω`.
-  have hsplit : F = (c / 2) • J.kahlerForm + (2⁻¹ : ℝ) • (F - o.hodgeStar hkl F) := by
-    rw [div_eq_inv_mul, ← smul_smul, ← hF]
-    module
   have hωn : ‖J.kahlerForm‖ = √2 := by
     rw [← hω₂, Real.sqrt_sq (norm_nonneg _)]
   have hplus : ‖(c / 2) • J.kahlerForm‖ = |c| / 2 * √2 := by
     rw [norm_smul, hωn, Real.norm_eq_abs, abs_div, abs_two]
   have h2 : (0 : ℝ) ≤ √2 := Real.sqrt_nonneg 2
+  -- `F = F⁺ + F⁻` with `F⁺ = (c / 2) ω`.
   calc ‖F‖ ≤ ‖(c / 2) • J.kahlerForm‖ + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ := by
-        conv_lhs => rw [hsplit]
-        exact norm_add_le _ _
+        have h := norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub (R := ℝ) F
+          (o.hodgeStar hkl F)
+        rwa [hF, smul_smul, inv_mul_eq_div] at h
     _ ≤ |c| / 2 * √2 + √2 * (c / 2 + C) := by rw [hplus]; linarith
     _ ≤ √2 * (|c| + C) := by nlinarith [le_abs_self c]
 

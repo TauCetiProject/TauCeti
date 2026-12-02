@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.HermitianBarrier
 public import TauCeti.Analysis.PDE.SeibergWitten.LogModulusRatio
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
 
@@ -32,8 +33,9 @@ where `E = exp (-k (R - 4 c / (c² - k²)))` and `M` bounds `‖F‖` on the bou
 `TauCeti.SeibergWitten.norm_le_mul_exp_of_add_hodgeStar_eq`). The rate `c` is of order `√r`, so
 these are bounds by `exp (-c' √r R)`, on balls where `|α|²` stays above `θ`: the mechanism of the
 exponential decay of `F_a` and `1 - |α|²` away from `α⁻¹(0)` in Taubes, *SW ⇒ Gr*,
-Proposition 4.4. Both constants depend only on `θ`, `c`, `k` and the boundary bound, not on the
-solution.
+Proposition 4.4. The vacuum-defect constant `2 log θ⁻¹` depends only on `θ`; the curvature
+constant grows linearly in `r` and in `M`, so the curvature bound has the form
+`C (r + M) exp (-c' √r R)`, with `C` depending only on `θ`.
 
 **The vacuum defect.** For a section with `∂bar_a α = 0`, the function `u = -log |α|²` has
 Laplacian `-∑ᵢ db(eᵢ, J eᵢ)` (`TauCeti.SeibergWitten.laplacian_log_norm_sq_eq_sum_extDeriv`), so
@@ -101,11 +103,8 @@ private theorem sq_mul_neg_log_le_mul_one_sub {s θ κ c : ℝ} (hθ : 0 < θ) (
   have hs : 0 < s := hθ.trans_le hθs
   have hl : 0 ≤ -Real.log s := neg_nonneg.mpr (Real.log_nonpos hs.le hs1)
   have hκ : 0 ≤ κ := (mul_nonneg_iff_of_pos_right hθ).1 ((sq_nonneg c).trans hc)
-  -- `s (-log s) ≤ 1 - s`, from `1 - s⁻¹ ≤ log s`.
   have hsl : s * -Real.log s ≤ 1 - s := by
-    have h := mul_le_mul_of_nonneg_left (Real.one_sub_inv_le_log_of_pos hs) hs.le
-    rw [mul_sub, mul_inv_cancel₀ hs.ne', mul_one] at h
-    linarith
+    linarith [Real.self_sub_one_le_mul_log hs.le, mul_neg s (Real.log s)]
   calc c ^ 2 * -Real.log s ≤ κ * θ * -Real.log s := mul_le_mul_of_nonneg_right hc hl
     _ ≤ κ * (s * -Real.log s) := by
         rw [mul_assoc]
