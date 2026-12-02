@@ -14,12 +14,12 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 /-!
 # The coadjoint orbits of the Lie group `SU(2)` as spheres
 
-The double cover `φ = TauCeti.SU2.toSO3 : SU(2) → SO(3)` is a surjective homomorphism of Lie
-groups whose differential `dφ` at the identity is surjective
-(`TauCeti.SU2.surjective_groupLieAlgebraMap_toSO3`). So for every functional `ν` on the Lie
-algebra of `SO(3)` the map `[g] ↦ [φ g]` is a symplectomorphism from the coadjoint orbit
-`SU(2) ⧸ SU(2)_(ν ∘ dφ)` onto `SO(3) ⧸ SO(3)_ν`, for the Kirillov–Kostant–Souriau forms
-(`MonoidHom.coadjointOrbitDiffeomorph`). The coadjoint orbits of `SO(3)` are the spheres
+The double cover `φ = TauCeti.SU2.toSO3 : SU(2) → SO(3)` is a surjective homomorphism of Lie groups
+whose differential `dφ` at the identity is bijective
+(`TauCeti.SU2.bijective_groupLieAlgebraMap_toSO3`), in particular surjective. So for every
+functional `ν` on the Lie algebra of `SO(3)` the map `[g] ↦ [φ g]` is a symplectomorphism from the
+coadjoint orbit `SU(2) ⧸ SU(2)_(ν ∘ dφ)` onto `SO(3) ⧸ SO(3)_ν`, for the Kirillov–Kostant–Souriau
+forms (`MonoidHom.coadjointOrbitDiffeomorph`). The coadjoint orbits of `SO(3)` are the spheres
 (`TauCeti.coadjointOrbitSphereDiffeomorph`): for `r ≠ 0`, a point `x₀` of the unit sphere `S²` and
 `ν = ν_(r x₀)` (`TauCeti.specialOrthogonalThreeDualEquiv`), the map `[k] ↦ k x₀` is a
 symplectomorphism `(SO(3) ⧸ SO(3)_ν, ω_ν) ≃ (S², r σ)`.
@@ -33,16 +33,14 @@ to the KKS form of `ν ∘ dφ`. Hence the KKS area of the coadjoint orbit of `S
 the same as for `SO(3)`, as for the matrix model of `𝔰𝔲(2)` in
 `TauCeti.Geometry.Symplectic.Coadjoint.Sphere.SpecialUnitary`.
 
-What changes is the isotropy. The coadjoint stabilizer of `ν_m ∘ dφ` in `SU(2)` is the preimage
-of the group of rotations fixing `m`
-(`TauCeti.SU2.mem_stabilizer_comp_groupLieAlgebraMap_toSO3_iff`), so it contains the kernel
-`{±1}` of the double cover. For `ν_(c e₃)` with `c ≠ 0` it is the diagonal maximal torus
-`{diag(z, z⁻¹)}` of `SU(2)`
-(`TauCeti.SU2.stabilizer_comp_groupLieAlgebraMap_toSO3_smul_single_two`), which double covers the
-circle of rotations about `e₃`. Its generator `-iσ₃/2` has period `4π`, while the rotations about
-`e₃` have period `2π` (`TauCeti.lieExp_smul_suTwoEquiv_single_two_eq_one_iff`,
-`TauCeti.toSO3_eq_one_iff_of_coe_eq_lieExp`): the sphere is `SU(2) ⧸ T` and `SO(3) ⧸ SO(2)` at
-once.
+What changes is the isotropy, computed in
+`TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover`: the coadjoint stabilizer of `ν_m ∘ dφ` in
+`SU(2)` is the preimage of the group of rotations fixing `m`
+(`TauCeti.SU2.mem_stabilizer_comp_groupLieAlgebraMap_toSO3_iff`), and for `ν_(c e₃)` with `c ≠ 0`
+it is the diagonal maximal torus `T`
+(`TauCeti.SU2.stabilizer_comp_groupLieAlgebraMap_toSO3_smul_single_two`), whose generator has
+period `4π` while the rotations about `e₃` have period `2π`. So the sphere is `SU(2) ⧸ T` and
+`SO(3) ⧸ SO(2)` at once.
 
 As for the special unitary groups, matrices carry the `ℓ²` operator norm: the statements are made
 with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
@@ -54,6 +52,8 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
 
 ## Main results
 
+* `TauCeti.SU2.coe_coadjointOrbitSphereDiffeomorph`: it is the composite of the diffeomorphism of
+  coadjoint orbits along `φ` and the `SO(3)` sphere identification.
 * `TauCeti.SU2.coadjointOrbitSphereDiffeomorph_mk`,
   `TauCeti.SU2.coadjointOrbitSphereDiffeomorph_symm_smul`,
   `TauCeti.SU2.coadjointOrbitSphereDiffeomorph_smul`: its values, its inverse and its
@@ -64,9 +64,6 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   back to the KKS form.
 * `TauCeti.SU2.integralTopForm_coadjointOrbitForm_comp_groupLieAlgebraMap_toSO3`: the KKS area of
   the coadjoint orbit is `4π r`.
-* `TauCeti.SU2.mem_stabilizer_comp_groupLieAlgebraMap_toSO3_iff`,
-  `TauCeti.SU2.stabilizer_comp_groupLieAlgebraMap_toSO3_smul_single_two`: the coadjoint
-  stabilizers, and the maximal torus as the stabilizer of `ν_(c e₃) ∘ dφ`.
 
 ## References
 
@@ -106,26 +103,6 @@ local notation "dφ" => ContinuousLinearMap.toLinearMap (MonoidHom.groupLieAlgeb
 /-- The coadjoint stabilizers in `SU(2)`. -/
 local notation "Stab" => Representation.stabilizer (Lie.coadjointRepresentation ℝ I₂ SU2)
 
-/-! ### Coadjoint stabilizers -/
-
-/-- **The coadjoint stabilizer of `ν_m ∘ dφ` in `SU(2)` is the preimage of the rotations fixing
-`m`.** -/
-theorem mem_stabilizer_comp_groupLieAlgebraMap_toSO3_iff {m : Fin 3 → ℝ} {g : SU2} :
-    g ∈ Stab ((specialOrthogonalThreeDualEquiv m).comp dφ) ↔
-      (toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m = m := by
-  rw [toSO3.stabilizer_coadjointRepresentation_comp_groupLieAlgebraMap
-      surjective_groupLieAlgebraMap_toSO3, Subgroup.mem_comap,
-    mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff]
-
-/-- **The coadjoint stabilizer of `ν_(c e₃) ∘ dφ` in `SU(2)` is the diagonal maximal torus**, for
-`c ≠ 0`. It contains the kernel `{±1}` of the double cover and double covers the circle of
-rotations about `e₃`. -/
-theorem stabilizer_comp_groupLieAlgebraMap_toSO3_smul_single_two {c : ℝ} (hc : c ≠ 0) :
-    Stab ((specialOrthogonalThreeDualEquiv (c • Pi.single 2 1)).comp dφ) = torus := by
-  ext g
-  rw [mem_stabilizer_comp_groupLieAlgebraMap_toSO3_iff, mulVec_smul,
-    smul_right_injective _ hc |>.eq_iff, toSO3_mulVec_single_two_eq_self_iff]
-
 /-! ### The coadjoint orbit as the sphere -/
 
 variable {r : ℝ} (hr : r ≠ 0) (x₀ : S²)
@@ -139,18 +116,28 @@ def coadjointOrbitSphereDiffeomorph :
     Diffeomorph 𝓘(ℝ, Subgroup.QuotientModelSpace I₂
         (Stab ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ))) (𝓡 2)
       (SU2 ⧸ Stab ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ)) S² ∞ :=
-  (toSO3.coadjointOrbitDiffeomorph surjective_groupLieAlgebraMap_toSO3
+  (toSO3.coadjointOrbitDiffeomorph bijective_groupLieAlgebraMap_toSO3.surjective
       (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))
       (QuotientGroup.mk_surjective.comp toSO3_surjective)).trans
     (_root_.TauCeti.coadjointOrbitSphereDiffeomorph hr x₀)
+
+/-- The diffeomorphism is the diffeomorphism `[g] ↦ [φ g]` of coadjoint orbits
+(`MonoidHom.coadjointOrbitDiffeomorph`) followed by the `SO(3)` sphere identification
+`[k] ↦ k x₀` (`TauCeti.coadjointOrbitSphereDiffeomorph`). -/
+theorem coe_coadjointOrbitSphereDiffeomorph :
+    ⇑(coadjointOrbitSphereDiffeomorph hr x₀) =
+      _root_.TauCeti.coadjointOrbitSphereDiffeomorph hr x₀ ∘
+        toSO3.coadjointOrbitDiffeomorph bijective_groupLieAlgebraMap_toSO3.surjective
+          (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))
+          (QuotientGroup.mk_surjective.comp toSO3_surjective) :=
+  Diffeomorph.coe_trans _ _
 
 /-- The diffeomorphism sends the coset of `g` to the rotated point `φ(g) • x₀`. -/
 @[simp]
 theorem coadjointOrbitSphereDiffeomorph_mk (g : SU2) :
     coadjointOrbitSphereDiffeomorph hr x₀ g = toSO3 g • x₀ := by
-  rw [show ⇑(coadjointOrbitSphereDiffeomorph hr x₀) = _ from Diffeomorph.coe_trans _ _,
-    Function.comp_apply, MonoidHom.coadjointOrbitDiffeomorph_mk,
-    _root_.TauCeti.coadjointOrbitSphereDiffeomorph_mk]
+  rw [coe_coadjointOrbitSphereDiffeomorph, Function.comp_apply,
+    MonoidHom.coadjointOrbitDiffeomorph_mk, _root_.TauCeti.coadjointOrbitSphereDiffeomorph_mk]
 
 /-- The inverse of the diffeomorphism sends the rotated point `φ(g) • x₀` to the coset of `g`. -/
 @[simp]
@@ -178,9 +165,10 @@ theorem comp_specialOrthogonalThreeDualEquiv_smul_coadjointOrbitSphereDiffeomorp
       (Lie.coadjointRepresentation ℝ I₂ SU2).orbitMap
         ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ) y := by
   rw [← MonoidHom.orbitMap_coadjointOrbitDiffeomorph_comp_groupLieAlgebraMap _
-      surjective_groupLieAlgebraMap_toSO3 _ (QuotientGroup.mk_surjective.comp toSO3_surjective),
-    ← specialOrthogonalThreeDualEquiv_smul_coadjointOrbitSphereDiffeomorph hr x₀]
-  rfl
+      bijective_groupLieAlgebraMap_toSO3.surjective _
+      (QuotientGroup.mk_surjective.comp toSO3_surjective),
+    ← specialOrthogonalThreeDualEquiv_smul_coadjointOrbitSphereDiffeomorph hr x₀,
+    coe_coadjointOrbitSphereDiffeomorph, Function.comp_apply]
 
 /-- **The coadjoint orbit of `SU(2)` through `ν_(r x₀) ∘ dφ` is the sphere with `r σ`.** The
 diffeomorphism `[g] ↦ φ(g) x₀` pulls the multiple `r σ` of the area form of `S²` back to the
@@ -191,12 +179,12 @@ theorem mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm :
         (coadjointOrbitSphereDiffeomorph hr x₀).contMDiff (r • sphereAreaForm) =
       Module.Dual.coadjointOrbitForm
         ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ) := by
-  let Ψ := toSO3.coadjointOrbitDiffeomorph surjective_groupLieAlgebraMap_toSO3
+  let Ψ := toSO3.coadjointOrbitDiffeomorph bijective_groupLieAlgebraMap_toSO3.surjective
     (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))
     (QuotientGroup.mk_surjective.comp toSO3_surjective)
   let Φ := _root_.TauCeti.coadjointOrbitSphereDiffeomorph hr x₀
   rw [SmoothForm.mpullback_congr _ (Φ.contMDiff.comp Ψ.contMDiff)
-      (show ⇑(coadjointOrbitSphereDiffeomorph hr x₀) = Φ ∘ Ψ from Diffeomorph.coe_trans Ψ Φ),
+      (coe_coadjointOrbitSphereDiffeomorph hr x₀),
     ← SmoothForm.mpullback_mpullback _ _ Ψ.contMDiff Φ.contMDiff,
     _root_.TauCeti.mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm,
     MonoidHom.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm]
