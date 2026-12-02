@@ -16,13 +16,13 @@ import Mathlib.Tactic.Abel
 # A finite test for `p`-saturation
 
 Let `A` be an additive commutative group, `G` a subgroup of `A`, `p` a positive integer, and
-`g₁, …, gₘ ∈ G` elements whose classes generate `G / p G`: every `x ∈ G` is
+`gᵢ ∈ G`, indexed by a finite type `ι`, elements whose classes generate `G / p G`: every `x ∈ G` is
 `∑ cᵢ • gᵢ + p • y` with `y ∈ G` (when the `gᵢ` generate `G`, take `y = 0`). The subgroup `G` is
 `p`-saturated in `A` if `p • a ∈ G` implies `a ∈ G`. We show that `G` is `p`-saturated and the
 classes of the `gᵢ` are independent in `G / p G` exactly when two conditions hold: no nonzero
-coefficient vector `b ∈ {0, …, p - 1} ^ m` makes `∑ bᵢ • gᵢ` divisible by `p` in `A`, and the
+coefficient vector `b : ι → {0, …, p - 1}` makes `∑ bᵢ • gᵢ` divisible by `p` in `A`, and the
 `p`-torsion of `A` lies in `G`. For prime `p` the first condition is a finite computation over
-`𝔽_p ^ m`.
+`𝔽_p ^ ι`.
 
 Reducing integer coefficients modulo `p` shows that the finite test forces `p ∣ cᵢ` whenever
 `∑ cᵢ • gᵢ` is divisible by `p` in `A`. For saturation, write `p • a = ∑ cᵢ • gᵢ + p • y`; then
@@ -32,7 +32,7 @@ the same reduction. Conversely, saturation puts the `p`-torsion into `G` and tur
 
 ## Main results
 
-* `TauCeti.Computational.pSaturation_criterion_iff`: the finite test together with the torsion
+* `TauCeti.Computational.pSaturated_and_independent_iff`: the finite test together with the torsion
   condition holds exactly when `G` is `p`-saturated and the classes of the `gᵢ` are independent
   in `G / p G`.
 
@@ -51,20 +51,21 @@ public section
 
 namespace TauCeti.Computational
 
-variable {A : Type*} [AddCommGroup A] {m p : ℕ} {G : AddSubgroup A} {g : Fin m → A}
+variable {A : Type*} [AddCommGroup A] {ι : Type*} [Fintype ι] {p : ℕ} {G : AddSubgroup A}
+  {g : ι → A}
 
-/-- If no nonzero vector `b ∈ {0, …, p - 1} ^ m` makes `∑ bᵢ • gᵢ` divisible by `p`, then every
+/-- If no nonzero vector `b : ι → {0, …, p - 1}` makes `∑ bᵢ • gᵢ` divisible by `p`, then every
 integer vector `c` with `∑ cᵢ • gᵢ` divisible by `p` has all entries divisible by `p`. -/
 private theorem dvd_of_forall_fin (hp : 0 < p)
-    (htest : ∀ b : Fin m → Fin p, (∃ Q : A, ∑ i, (b i : ℕ) • g i = p • Q) → ∀ i, (b i : ℕ) = 0)
-    {c : Fin m → ℤ} {Q : A} (hc : ∑ i, c i • g i = p • Q) (i : Fin m) : (p : ℤ) ∣ c i := by
+    (htest : ∀ b : ι → Fin p, (∃ Q : A, ∑ i, (b i : ℕ) • g i = p • Q) → ∀ i, (b i : ℕ) = 0)
+    {c : ι → ℤ} {Q : A} (hc : ∑ i, c i • g i = p • Q) (i : ι) : (p : ℤ) ∣ c i := by
   have hp' : (0 : ℤ) < p := by exact_mod_cast hp
   -- The vector of remainders `cᵢ % p`, with entries in `{0, …, p - 1}`.
-  let r : Fin m → Fin p := fun j ↦ ⟨(c j % p).toNat, by
+  let r : ι → Fin p := fun j ↦ ⟨(c j % p).toNat, by
     have := Int.emod_lt_of_pos (c j) hp'
     have := Int.emod_nonneg (c j) hp'.ne'
     omega⟩
-  have hr (j : Fin m) : ((r j : ℕ) : ℤ) = c j % p :=
+  have hr (j : ι) : ((r j : ℕ) : ℤ) = c j % p :=
     Int.toNat_of_nonneg (Int.emod_nonneg _ hp'.ne')
   have hs : ∑ j, c j • g j = ∑ j, (r j : ℕ) • g j + p • ∑ j, (c j / p) • g j := by
     simp only [← Finset.sum_add_distrib, Finset.smul_sum, ← natCast_zsmul, ← mul_zsmul,
@@ -72,17 +73,17 @@ private theorem dvd_of_forall_fin (hp : 0 < p)
   have hz := htest r ⟨Q - ∑ j, (c j / p) • g j, by rw [smul_sub, ← hc, hs]; abel⟩ i
   exact Int.dvd_of_emod_eq_zero (by rw [← hr i, hz, Nat.cast_zero])
 
-/-- **A finite test for `p`-saturation.** Let `p > 0` and let `g : Fin m → A` take values in
+/-- **A finite test for `p`-saturation.** Let `p > 0` and let `g : ι → A` take values in
 `G` with classes generating `G / p G`. Then two conditions hold together exactly when `G` is
 `p`-saturated in `A` and the classes of the `g i` are independent in `G / p G`: no nonzero
-`b : Fin m → Fin p` makes `∑ i, b i • g i` divisible by `p` in `A`, and every `p`-torsion element
+`b : ι → Fin p` makes `∑ i, b i • g i` divisible by `p` in `A`, and every `p`-torsion element
 of `A` lies in `G`. -/
-theorem pSaturation_criterion_iff (hp : 0 < p) (hg : ∀ i, g i ∈ G)
-    (hgen : ∀ x ∈ G, ∃ b : Fin m → ℤ, ∃ y ∈ G, x = ∑ i, b i • g i + p • y) :
-    ((∀ b : Fin m → Fin p, (∃ Q : A, ∑ i, (b i : ℕ) • g i = p • Q) → ∀ i, (b i : ℕ) = 0) ∧
+theorem pSaturated_and_independent_iff (hp : 0 < p) (hg : ∀ i, g i ∈ G)
+    (hgen : ∀ x ∈ G, ∃ b : ι → ℤ, ∃ y ∈ G, x = ∑ i, b i • g i + p • y) :
+    ((∀ b : ι → Fin p, (∃ Q : A, ∑ i, (b i : ℕ) • g i = p • Q) → ∀ i, (b i : ℕ) = 0) ∧
       ∀ Q : A, p • Q = 0 → Q ∈ G) ↔
     ((∀ a : A, p • a ∈ G → a ∈ G) ∧
-      ∀ b : Fin m → ℤ, (∃ Q ∈ G, ∑ i, b i • g i = p • Q) → ∀ i, (p : ℤ) ∣ b i) := by
+      ∀ b : ι → ℤ, (∃ Q ∈ G, ∑ i, b i • g i = p • Q) → ∀ i, (p : ℤ) ∣ b i) := by
   constructor
   · rintro ⟨htest, htor⟩
     refine ⟨fun a ha ↦ ?_, fun b ⟨Q, _, hb⟩ ↦ dvd_of_forall_fin hp htest hb⟩
@@ -114,7 +115,7 @@ example : ¬ ∀ a : ℤ, 2 • a ∈ AddSubgroup.zmultiples (2 : ℤ) →
 
 example : ∀ a : ZMod 3, 2 • a ∈ (⊤ : AddSubgroup (ZMod 3)) → a ∈ (⊤ : AddSubgroup (ZMod 3)) := by
   have h4 : ∀ x : ZMod 3, x = 2 • (2 * x) := by decide
-  exact ((pSaturation_criterion_iff (g := ![]) two_pos (fun i ↦ i.elim0)
+  exact ((pSaturated_and_independent_iff (g := ![]) two_pos (fun i ↦ i.elim0)
     fun x _ ↦ ⟨![], 2 * x, trivial, by simpa using h4 x⟩).1
     ⟨fun _ _ i ↦ i.elim0, fun _ _ ↦ trivial⟩).1
 
