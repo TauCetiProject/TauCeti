@@ -48,6 +48,8 @@ coderivation with zero Taylor map, hence zero by
 
 * `TauCeti.TensorWords.insertions`: insert `t` copies of a letter in all possible ways.
 * `TauCeti.TensorWords.twistedInsert`: insert a letter once, twisting the letters before it.
+* `TauCeti.TensorWords.gradedCoderiv`: the graded coderivation with a prescribed Taylor map,
+  constant coefficient included.
 
 ## Main results
 
@@ -61,6 +63,12 @@ coderivation with zero Taylor map, hence zero by
   graded coderivation.
 * `TauCeti.TensorWords.IsGradedCoderivation.comp_insertions`: graded coderivations pass through
   the insertions.
+* `TauCeti.TensorWords.twistedInsert_of_tprod`: the twisted insertion into a pure tensor word.
+* `TauCeti.TensorWords.isGradedCoderivation_gradedCoderiv` and
+  `TauCeti.TensorWords.letter_reducedProjection_gradedCoderiv`: the graded coderivation with a
+  prescribed Taylor map has that Taylor map, constant coefficient included.
+* `TauCeti.TensorWords.isHomogeneous_twistedInsert`: inserting a letter of degree `p` raises total
+  degrees by `p`.
 
 ## References
 
@@ -365,6 +373,44 @@ theorem deconcatenation_twistedInsert (τ : M →ₗ[R] M) (c : M) (w : TensorWo
     simp only [hcomm, LinearMap.rTensor_comp_apply]
     abel
 
+/-- **Twisted insertion into a pure tensor word.**  For the word of the first `n` letters of a
+family `x`, the twisted insertion is the sum over the positions `r ≤ n` of the word with `c`
+inserted at position `r` and the `r` letters before it twisted by `τ`, written through
+`TauCeti.replaceBlock` with an empty replaced block. -/
+theorem twistedInsert_of_tprod (τ : M →ₗ[R] M) (c : M) (x : ℕ → M) (n : ℕ) :
+    twistedInsert R τ c (of R M n (PiTensorProduct.tprod R fun i : Fin n ↦ x i)) =
+      ∑ r ∈ Finset.range (n + 1), of R M (n + 1) (PiTensorProduct.tprod R fun i : Fin (n + 1) ↦
+        replaceBlock (fun j ↦ if j < r then τ (x j) else x j) r 0 c i) := by
+  induction n generalizing x with
+  | zero =>
+    rw [Finset.sum_range_one, Subsingleton.elim (fun i : Fin 0 ↦ x i) fun i ↦ i.elim0,
+      ← one_eq_of_zero, twistedInsert_one, cons_one_eq_of]
+    exact of_tprod_congr R M fun i ↦ by fin_cases i; simp
+  | succ n ih =>
+    have hx : of R M (n + 1) (PiTensorProduct.tprod R fun i : Fin (n + 1) ↦ x i) =
+        cons R M (x 0) (of R M n (PiTensorProduct.tprod R fun i : Fin n ↦ x (i + 1))) := by
+      rw [cons_of_tprod]
+      exact of_tprod_congr R M fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
+    -- The insertion before the first letter is the summand `r = 0`; the others insert into the
+    -- tail after the twisted first letter.
+    rw [hx, twistedInsert_cons, ih fun j ↦ x (j + 1), map_sum, Finset.sum_range_succ' _ (n + 1),
+      add_comm]
+    congr 1
+    · refine Finset.sum_congr rfl fun r _ ↦ ?_
+      rw [cons_of_tprod]
+      refine of_tprod_congr R M fun i ↦ Fin.cases (by simp) (fun k ↦ ?_) i
+      rw [Fin.cons_succ, Fin.val_succ]
+      rcases lt_trichotomy (k : ℕ) r with h | rfl | h
+      · simp [h]
+      · simp
+      · rw [replaceBlock_of_gt _ _ _ _ h, replaceBlock_of_gt _ _ _ _ (by omega)]
+        split_ifs <;> first | omega | (congr 1; omega)
+    · rw [cons_of_tprod, cons_of_tprod]
+      refine of_tprod_congr R M fun i ↦ Fin.cases (by simp) (fun k ↦ ?_) i
+      rw [Fin.cons_succ, Fin.val_succ, replaceBlock_of_gt _ _ _ _ (Nat.succ_pos _)]
+      simp only [Nat.add_zero, Nat.add_sub_cancel, Nat.not_lt_zero, ite_false]
+      exact Fin.cases rfl (fun _ ↦ rfl) k
+
 end Semiring
 
 section Ring
@@ -380,6 +426,94 @@ theorem isGradedCoderivation_twistedInsert (G : InternalGrading R M ℤ) (q : �
   rw [isGradedCoderivation_iff]
   refine LinearMap.ext fun w ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.add_apply, deconcatenation_twistedInsert]
+
+/-! ### Coderivations with a prescribed Taylor map -/
+
+variable (G) in
+/-- The **graded coderivation with Taylor map `F`** of the coaugmented tensor coalgebra, constant
+coefficient included: the extension by zero on the empty word of the reduced graded coderivation
+of the restriction of `F` to the words of positive length, plus the twisted insertion of `F 1`. -/
+noncomputable def gradedCoderiv (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
+    TensorWords R M →ₗ[R] TensorWords R M :=
+  extendReduced (ReducedTensorWords.gradedCoderiv G (F ∘ₗ reducedInclusion R M) q) +
+    twistedInsert R (G.koszulTwist q) (F 1)
+
+variable (G) in
+/-- The graded coderivation with Taylor map `F` is the extended reduced coderivation plus the
+twisted insertion of the constant coefficient. -/
+theorem gradedCoderiv_def (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
+    gradedCoderiv G F q =
+      extendReduced (ReducedTensorWords.gradedCoderiv G (F ∘ₗ reducedInclusion R M) q) +
+        twistedInsert R (G.koszulTwist q) (F 1) :=
+  (rfl)
+
+variable (G) in
+/-- The graded coderivation with Taylor map `F` sends the empty word to the letter `F 1`. -/
+@[simp]
+theorem gradedCoderiv_one (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
+    gradedCoderiv G F q 1 = cons R M (F 1) 1 := by
+  rw [gradedCoderiv_def, LinearMap.add_apply, extendReduced_one, twistedInsert_one, zero_add]
+
+variable (G) in
+/-- The graded coderivation with Taylor map `F` is a `q`-twisted graded coderivation. -/
+theorem isGradedCoderivation_gradedCoderiv (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
+    IsGradedCoderivation G q (gradedCoderiv G F q) :=
+  (isGradedCoderivation_extendReduced
+    (ReducedTensorWords.isGradedCoderivation_gradedCoderiv _ _ q)).add
+    (isGradedCoderivation_twistedInsert _ q _)
+
+variable (G) in
+/-- **The Taylor map of `gradedCoderiv G F q` is `F`**, its constant coefficient included. -/
+@[simp]
+theorem letter_reducedProjection_gradedCoderiv (F : TensorWords R M →ₗ[R] M) (q : ℤ)
+    (w : TensorWords R M) :
+    ReducedTensorWords.letter R M (reducedProjection R M (gradedCoderiv G F q w)) = F w := by
+  -- The reduced coderivation contributes the positive-length part of the Taylor map.
+  have hred (z : ReducedTensorWords R M) :
+      ReducedTensorWords.letter R M (ReducedTensorWords.gradedCoderiv G
+        (F ∘ₗ reducedInclusion R M) q z) = F (reducedInclusion R M z) :=
+    LinearMap.congr_fun (ReducedTensorWords.letter_comp_gradedCoderiv ..) z
+  conv_rhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+  simp [gradedCoderiv_def, hred, Algebra.algebraMap_eq_smul_one]
+
+/-- Inserting a letter of degree `p` along a Koszul twist raises total degrees by `p`. -/
+theorem twistedInsert_mem_gradedPiece {c : M} {p : ℤ} (hc : c ∈ G.piece p) (q : ℤ) {D : ℤ}
+    {w : TensorWords R M} (hw : w ∈ gradedPiece G D) :
+    twistedInsert R (G.koszulTwist q) c w ∈ gradedPiece G (D + p) := by
+  have hdeg {E E' : ℤ} {v : TensorWords R M} (h : E = E') (hv : v ∈ gradedPiece G E) :
+      v ∈ gradedPiece G E' := h ▸ hv
+  have key (n : ℕ) : ∀ (𝒟 : Fin n → ℤ) (x : Fin n → M), (∀ i, x i ∈ G.piece (𝒟 i)) →
+      twistedInsert R (G.koszulTwist q) c (of R M n (PiTensorProduct.tprod R x)) ∈
+        gradedPiece G (∑ i, 𝒟 i + p) := by
+    induction n with
+    | zero =>
+      intro 𝒟 x _
+      rw [Subsingleton.elim x fun i ↦ i.elim0, ← one_eq_of_zero, twistedInsert_one,
+        Finset.univ_eq_empty, Finset.sum_empty]
+      exact hdeg (by ring) (cons_mem_gradedPiece hc (one_mem_gradedPiece G))
+    | succ n ih =>
+      intro 𝒟 x hx
+      rw [← Fin.cons_self_tail x, ← cons_of_tprod, twistedInsert_cons, Fin.sum_univ_succ]
+      -- The letter is inserted before the first letter, or into the tail after it.
+      refine add_mem (hdeg ?_ (cons_mem_gradedPiece hc (cons_mem_gradedPiece (hx 0)
+        (mem_gradedPiece_of_tprod G (Fin.tail x) (Fin.tail 𝒟) fun i ↦ hx i.succ))))
+        (hdeg ?_ (cons_mem_gradedPiece (G.koszulTwist_mem_piece (hx 0) q)
+          (ih (Fin.tail 𝒟) (Fin.tail x) fun i ↦ hx i.succ)))
+      · simp only [Fin.tail]
+        ring
+      · simp only [Fin.tail]
+        ring
+  refine gradedPiece_induction
+    (motive := fun w ↦ twistedInsert R (G.koszulTwist q) c w ∈ gradedPiece G (D + p)) hw
+    (fun n 𝒟 x hx hD ↦ hD ▸ key n 𝒟 x hx) (by simp)
+    (fun u v _ _ hu hv ↦ by simpa using add_mem hu hv)
+    (fun r u _ hu ↦ by simpa using Submodule.smul_mem _ r hu)
+
+/-- Inserting a letter of degree `p` along a Koszul twist is homogeneous of degree `p`. -/
+theorem isHomogeneous_twistedInsert {c : M} {p : ℤ} (hc : c ∈ G.piece p) (q : ℤ) :
+    LinearMap.IsHomogeneous (twistedInsert R (G.koszulTwist q) c) (gradedPiece G)
+      (gradedPiece G) p :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hw ↦ twistedInsert_mem_gradedPiece hc q hw
 
 /-- Inserting `t` copies of a letter of degree `p` raises total degrees by `t * p`. -/
 theorem insertions_mem_gradedPiece {a : M} {p : ℤ} (ha : a ∈ G.piece p) (t : ℕ) {D : ℤ}
