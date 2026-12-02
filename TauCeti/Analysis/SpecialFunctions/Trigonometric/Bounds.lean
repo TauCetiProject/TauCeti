@@ -46,7 +46,11 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 (`Complex.abs_sin_re_mul_cosh_im_le_norm_sin`) and the reciprocal exponential decay bound
 `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
-(`Complex.norm_cot_le_two_div_abs_sin_re`).
+(`Complex.norm_cot_le_two_div_abs_sin_re`). Dually, `(Complex.cos z).re = Real.cos z.re *
+Real.cosh z.im` and `(Complex.cos z).im = -(Real.sin z.re * Real.sinh z.im)` (`Complex.cos_re`,
+`Complex.cos_im`), so `‖Complex.cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` is at least
+`Real.sinh z.im ^ 2` (`Complex.abs_sinh_im_le_norm_cos`): the cosine grows at least like the
+hyperbolic sine of the imaginary part.
 -/
 
 public section
@@ -323,6 +327,27 @@ theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
 /-- The norm of the complex cosine is bounded by the exponential of the absolute imaginary part. -/
 theorem norm_cos_le_exp_abs_im (z : ℂ) : ‖cos z‖ ≤ Real.exp |z.im| := by
   simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+
+/-- The real part of the complex cosine is `Real.cos z.re * Real.cosh z.im`. -/
+theorem cos_re (z : ℂ) : (cos z).re = Real.cos z.re * Real.cosh z.im := by
+  conv_lhs => rw [← re_add_im z]
+  rw [cos_add_mul_I, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin, ← ofReal_sinh]
+  simp only [sub_re, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
+  ring
+
+/-- The imaginary part of the complex cosine is `-(Real.sin z.re * Real.sinh z.im)`. -/
+theorem cos_im (z : ℂ) : (cos z).im = -(Real.sin z.re * Real.sinh z.im) := by
+  conv_lhs => rw [← re_add_im z]
+  rw [cos_add_mul_I, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin, ← ofReal_sinh]
+  simp only [sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
+  ring
+
+/-- The modulus of `Complex.cos z` is at least `|Real.sinh z.im|`, since
+`‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh z.im ^ 2`. -/
+theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by
+  rw [← abs_norm, ← sq_le_sq, Complex.sq_norm, normSq_apply, cos_re, cos_im]
+  nlinarith [Real.cos_sq_add_sin_sq z.re, Real.cosh_sq z.im, sq_nonneg (Real.cos z.re),
+    sq_nonneg (Real.sinh z.im)]
 
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/

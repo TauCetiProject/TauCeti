@@ -31,6 +31,11 @@ nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds 
 the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
+Over a field the interpolant `p` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes distinct from `z`
+is known exactly: `(X - z) p = 1 - p_s / p_s(z)` for the node polynomial `p_s`, so the error
+`(x - z)⁻¹ - p(x)` is `p_s(x) / (p_s(z) (x - z))`. Node polynomials and Lagrange basis polynomials
+commute with ring homomorphisms, which transfers interpolation at real nodes to the complex
+numbers.
 
 ## Main results
 
@@ -72,6 +77,11 @@ values that give the order of `GL_n` over a field with `Q` elements.
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
 
+* `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
+  `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C ((nodal s v).eval z)⁻¹ * nodal s v`.
+* `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping the node polynomial and the Lagrange basis
+  polynomials along a ring homomorphism `f` gives those of the nodes `f ∘ v`.
+
 ## References
 
 * J.-L. Lagrange, *Leçons élémentaires sur les mathématiques* (1795), Lecture V (Lagrange
@@ -87,6 +97,8 @@ values that give the order of `GL_n` over a field with `Q` elements.
   and `New.DiscreteSeries.one_le_abs_derivative_nodal`, the factorisation
   `New.DiscreteSeries.eval_nodal_eq_mul_erase`, and the residue sum with a second family of nodes
   the computation of `New.DiscreteSeries.AreOppositeNodes.alternatingSignForm_polyVec_nodal_erase`.
+* S. Bossoney and M. Troyanov, *A direct approach to Hermite interpolation*, arXiv:2607.17998,
+  eqs. (4.3)–(4.4): the exact interpolation error of the Cauchy kernel.
 -/
 
 public section
@@ -313,6 +325,59 @@ theorem pow_card_sub_one_le_abs_eval_derivative_nodal {D : K} (hD : 0 ≤ D) {i 
 end IsOrderedRing
 
 end Signs
+
+section Map
+
+/-- The node polynomial commutes with ring homomorphisms: mapping `∏ i ∈ s, (X - C (v i))` along
+`f` gives the node polynomial of the nodes `f (v i)`. -/
+@[simp]
+theorem map_nodal {ι R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (s : Finset ι)
+    (v : ι → R) : (nodal s v).map f = nodal s (f ∘ v) := by
+  simp [nodal, Polynomial.map_prod]
+
+/-- The Lagrange basis polynomials commute with field homomorphisms: mapping `Lagrange.basis s v i`
+along `f` gives the basis polynomial of the nodes `f (v i)`. -/
+@[simp]
+theorem map_basis {ι F K : Type*} [Field F] [Field K] [DecidableEq ι] (f : F →+* K)
+    (s : Finset ι) (v : ι → F) (i : ι) :
+    (Lagrange.basis s v i).map f = Lagrange.basis s (f ∘ v) i := by
+  simp [Lagrange.basis, basisDivisor, Polynomial.map_prod]
+
+end Map
+
+section CauchyKernel
+
+variable {ι K : Type*} [Field K] [DecidableEq ι] {s : Finset ι} {v : ι → K}
+
+/-- **Interpolation of the Cauchy kernel.** For nodes `v` injective on `s` and a point `z` that is
+not a node, the interpolant `p` of `x ↦ (x - z)⁻¹` at the nodes satisfies
+`(X - z) p = 1 - ω / ω(z)`, where `ω = nodal s v` is the node polynomial. Evaluated at `x ≠ z`
+this is the exact interpolation error `(x - z)⁻¹ - p(x) = ω(x) / (ω(z) (x - z))`. -/
+theorem X_sub_C_mul_interpolate_inv_sub (hv : Set.InjOn v s) {z : K} (hz : ∀ i ∈ s, v i ≠ z) :
+    (X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) =
+      1 - C ((nodal s v).eval z)⁻¹ * nodal s v := by
+  set R : K[X] := 1 - C ((nodal s v).eval z)⁻¹ * nodal s v
+  have hωz : (nodal s v).eval z ≠ 0 := eval_nodal_not_at_node fun i hi ↦ (hz i hi).symm
+  have hroot : R.IsRoot z := by simp [R, hωz]
+  have hR : (X - C z) * (R /ₘ (X - C z)) = R := mul_divByMonic_eq_iff_isRoot.mpr hroot
+  suffices R /ₘ (X - C z) = interpolate s v (fun i ↦ (v i - z)⁻¹) by rw [← this, hR]
+  refine eq_interpolate_of_eval_eq _ hv ?_ fun i hi ↦ ?_
+  · rcases s.eq_empty_or_nonempty with rfl | hs
+    · simp [R]
+    have hRdeg : R.natDegree ≤ #s := by
+      refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
+      exact (natDegree_C_mul_le _ _).trans natDegree_nodal.le
+    refine (degree_le_natDegree).trans_lt ?_
+    rw [natDegree_divByMonic _ (monic_X_sub_C z), natDegree_X_sub_C, Nat.cast_lt]
+    have := hs.card_pos
+    omega
+  · have h := congrArg (eval (v i)) hR
+    rw [eval_mul, eval_sub, eval_X, eval_C] at h
+    simp only [R, eval_sub, eval_one, eval_mul, eval_C, eval_nodal_at_node hi, mul_zero,
+      sub_zero] at h
+    exact eq_inv_of_mul_eq_one_right h
+
+end CauchyKernel
 
 section PowNodes
 
