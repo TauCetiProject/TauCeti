@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -47,6 +49,8 @@ exponential characteristic of `R`.
   topology.
 * `AdicCompletion.expChar`: the `I`-adic completion of an `I`-adically Hausdorff ring has the
   exponential characteristic of the ring.
+* `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
+  homomorphism whenever `I ≤ Ring.jacobson R`.
 
 ## References
 
@@ -204,5 +208,14 @@ ring, since the ring embeds into it. -/
 instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
     ExpChar (AdicCompletion I R) p :=
   expChar_of_injective_algebraMap (of_injective I R) p
+
+/-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
+homomorphism. -/
+theorem isLocalHom_algebraMap_of_le_jacobson (hI : I ≤ Ring.jacobson R) :
+    IsLocalHom (algebraMap R (AdicCompletion I R)) := by
+  have : IsLocalHom (Ideal.Quotient.mk I) := isLocalHom_of_le_jacobson hI
+  refine ⟨fun x hx ↦ isUnit_of_map_unit (Ideal.Quotient.mk I) x ?_⟩
+  rw [← evalOneₐ_comp_algebraMap_eq_mk]
+  exact hx.map (evalOneₐ I).toRingHom
 
 end AdicCompletion
