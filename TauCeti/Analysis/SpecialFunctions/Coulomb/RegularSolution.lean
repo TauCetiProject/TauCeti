@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
@@ -51,8 +54,12 @@ reduced equation depends on `κ` only through `κ² = -1/ε`, either sign of `κ
 
 * `TauCeti.coulombEnergyCoeff`: the coefficients `α_k` (DLMF 33.19.2).
 * `TauCeti.coulombEnergyF`: the regular Coulomb function `f(ε, ℓ; r)` (DLMF 33.19.1), real
-  analytic (`TauCeti.analyticOnNhd_coulombEnergyF`, `TauCeti.contDiff_coulombEnergyF`).
-* `TauCeti.coulombEnergyA`: the product `A(ε, ℓ)` (DLMF 33.14.11).
+  analytic in `r` (`TauCeti.analyticOnNhd_coulombEnergyF`, `TauCeti.contDiff_coulombEnergyF`) and
+  jointly in `(ε, r)` (`TauCeti.analyticOnNhd_coulombEnergyF_joint`), with
+  `f(ε, ℓ; r) ∼ (2r)^{ℓ+1}/(2ℓ + 1)!` as `r → 0` (`TauCeti.isEquivalent_coulombEnergyF_nhds_zero`)
+  and its derivative on `ℝ` (`TauCeti.deriv_coulombEnergyF`).
+* `TauCeti.coulombEnergyA`: the product `A(ε, ℓ)` (DLMF 33.14.11), which vanishes exactly at
+  `ε = -1/n²` with `1 ≤ n ≤ ℓ` (`TauCeti.coulombEnergyA_eq_zero_iff`).
 * `TauCeti.coulombKappa`: the parameter `κ` of DLMF 33.14.6, with its three cases
   (`TauCeti.coulombKappa_of_neg_of_pos`, `TauCeti.coulombKappa_of_neg_of_nonpos`,
   `TauCeti.coulombKappa_of_nonneg`).
@@ -171,6 +178,28 @@ theorem coulombEnergyA_succ (ε : ℝ) (ℓ : ℕ) :
   push_cast
   rfl
 
+/-- `A(ε, ℓ)` vanishes exactly at the exceptional energies `ε = -1/n²` with `1 ≤ n ≤ ℓ`. -/
+theorem coulombEnergyA_eq_zero_iff (ε : ℝ) (ℓ : ℕ) :
+    coulombEnergyA ε ℓ = 0 ↔ ∃ n : ℕ, 1 ≤ n ∧ n ≤ ℓ ∧ ε = -((n : ℝ) ^ 2)⁻¹ := by
+  rw [coulombEnergyA, prod_eq_zero_iff]
+  constructor
+  · rintro ⟨n, hn, h⟩
+    -- The factor at `n = 0` is `1`, so `n ≥ 1` and `ε n² = -1`.
+    have hn0 : n ≠ 0 := by
+      rintro rfl
+      simp at h
+    have : (n : ℝ) ^ 2 ≠ 0 := by positivity
+    refine ⟨n, Nat.one_le_iff_ne_zero.2 hn0, Nat.lt_succ_iff.1 (mem_range.1 hn), ?_⟩
+    field_simp
+    linarith
+  · rintro ⟨n, hn, hnℓ, rfl⟩
+    have : (n : ℝ) ^ 2 ≠ 0 := by
+      have : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.one_le_iff_ne_zero.1 hn)
+      positivity
+    refine ⟨n, mem_range.2 (Nat.lt_succ_of_le hnℓ), ?_⟩
+    field_simp
+    ring
+
 /-- The parameter `κ` of DLMF 33.14.6: `κ = (-ε)^{-1/2}` for `ε < 0` and `r > 0`,
 `κ = -(-ε)^{-1/2}` for `ε < 0` and `r ≤ 0`, and `κ = i ε^{-1/2}` for `ε ≥ 0`, so that
 `κ² = -1/ε` for `ε ≠ 0` (`TauCeti.coulombKappa_sq`). The value at `ε = 0` is a junk value. -/
@@ -199,7 +228,13 @@ theorem coulombKappa_of_nonneg {ε : ℝ} (hε : 0 ≤ ε) (r : ℝ) :
     coulombKappa ε r = I * ((Real.sqrt ε)⁻¹ : ℂ) := by
   rw [coulombKappa, ite_eq_right (not_lt.2 hε)]
 
+/-- At the junk value `ε = 0` the parameter `κ` is `0`. -/
+@[simp]
+theorem coulombKappa_zero_left (r : ℝ) : coulombKappa 0 r = 0 := by
+  simp [coulombKappa_of_nonneg le_rfl]
+
 /-- `κ² = -1/ε` (DLMF 33.14.6); both sides vanish at the junk value `ε = 0`. -/
+@[simp]
 theorem coulombKappa_sq (ε r : ℝ) : coulombKappa ε r ^ 2 = -(ε : ℂ)⁻¹ := by
   rw [coulombKappa]
   split_ifs with h hr
@@ -539,6 +574,200 @@ theorem differentiable_coulombEnergyF (ε : ℝ) (ℓ : ℕ) :
     Differentiable ℝ (coulombEnergyF ε ℓ) := fun x ↦
   (analyticOnNhd_coulombEnergyF ε ℓ x (mem_univ x)).differentiableAt
 
+/-! ### Joint analyticity in `(ε, r)` -/
+
+/-- The coefficients `α_k` at a complex energy `w`, by the recursion of
+`TauCeti.coulombEnergyCoeff`. -/
+private def coulombEnergyCoeffC (w : ℂ) (ℓ : ℕ) : ℕ → ℂ
+  | 0 => 2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℂ)
+  | 1 => -(2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℂ)) / ((ℓ : ℂ) + 1)
+  | k + 2 =>
+      -(2 * coulombEnergyCoeffC w ℓ (k + 1) + w * coulombEnergyCoeffC w ℓ k) /
+        (((k : ℂ) + 2) * ((k : ℂ) + 2 * ℓ + 3))
+
+/-- At a real energy the complex coefficients are the real ones. -/
+private theorem ofReal_coulombEnergyCoeff (ε : ℝ) (ℓ : ℕ) :
+    ∀ k, (coulombEnergyCoeff ε ℓ k : ℂ) = coulombEnergyCoeffC ε ℓ k
+  | 0 => by
+    rw [coulombEnergyCoeff_zero, coulombEnergyCoeffC]
+    push_cast
+    rfl
+  | 1 => by
+    rw [coulombEnergyCoeff_one, coulombEnergyCoeffC]
+    push_cast
+    rfl
+  | k + 2 => by
+    rw [coulombEnergyCoeff_add_two, coulombEnergyCoeffC, ← ofReal_coulombEnergyCoeff ε ℓ (k + 1),
+      ← ofReal_coulombEnergyCoeff ε ℓ k]
+    push_cast
+    rfl
+
+/-- Each complex coefficient is a polynomial, hence an entire function, of the energy. -/
+private theorem differentiable_coulombEnergyCoeffC (ℓ : ℕ) :
+    ∀ k, Differentiable ℂ fun w ↦ coulombEnergyCoeffC w ℓ k
+  | 0 => by
+    simp only [coulombEnergyCoeffC]
+    fun_prop
+  | 1 => by
+    simp only [coulombEnergyCoeffC]
+    fun_prop
+  | k + 2 => by
+    have h₁ := differentiable_coulombEnergyCoeffC ℓ (k + 1)
+    have h₀ := differentiable_coulombEnergyCoeffC ℓ k
+    simp only [coulombEnergyCoeffC]
+    fun_prop
+
+/-- The bound `|α_k(w)| ≤ α₀ (2 + |w|)^k / k!`, uniform for bounded `w`. -/
+private theorem norm_coulombEnergyCoeffC_le (w : ℂ) (ℓ : ℕ) :
+    ∀ k, ‖coulombEnergyCoeffC w ℓ k‖ ≤
+      2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) * (2 + ‖w‖) ^ k / k !
+  | 0 => by
+    rw [coulombEnergyCoeffC, norm_div, norm_pow, Complex.norm_natCast, Complex.norm_ofNat]
+    simp
+  | 1 => by
+    have hℓ : (1 : ℝ) ≤ ‖(ℓ : ℂ) + 1‖ := by
+      rw [← Nat.cast_add_one, Complex.norm_natCast]
+      exact_mod_cast Nat.le_add_left 1 ℓ
+    rw [coulombEnergyCoeffC, norm_div, norm_neg, norm_div, norm_pow, Complex.norm_natCast,
+      Complex.norm_ofNat, pow_one, Nat.factorial_one, Nat.cast_one, div_one]
+    calc 2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) / ‖(ℓ : ℂ) + 1‖
+        ≤ 2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) / 1 := by gcongr
+      _ ≤ 2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) * (2 + ‖w‖) := by
+        rw [div_one]
+        exact le_mul_of_one_le_right (by positivity) (by linarith [norm_nonneg w])
+  | k + 2 => by
+    set a : ℝ := 2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ)
+    set c : ℝ := 2 + ‖w‖
+    have hw := norm_nonneg w
+    have h₁ := norm_coulombEnergyCoeffC_le w ℓ (k + 1)
+    have h₀ := norm_coulombEnergyCoeffC_le w ℓ k
+    -- `2c + |w| (k + 1) ≤ c² (k + 2ℓ + 3)`, since `c² ≥ 2c` and `c² ≥ |w|`.
+    have key : 2 * c + ‖w‖ * (k + 1) ≤ c ^ 2 * (k + 2 * ℓ + 3) := by
+      have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+      have hl : (0 : ℝ) ≤ ℓ := ℓ.cast_nonneg
+      nlinarith [mul_nonneg hw hk, mul_nonneg (mul_nonneg hw hw) hk, mul_nonneg hw hl]
+    have hden :
+        ‖((k : ℂ) + 2) * ((k : ℂ) + 2 * ℓ + 3)‖ = ((k : ℝ) + 2) * ((k : ℝ) + 2 * ℓ + 3) := by
+      rw [show ((k : ℂ) + 2) * ((k : ℂ) + 2 * ℓ + 3) =
+        (((k + 2) * (k + 2 * ℓ + 3) : ℕ) : ℂ) by push_cast; ring, Complex.norm_natCast]
+      push_cast
+      ring
+    rw [coulombEnergyCoeffC, norm_div, norm_neg, hden]
+    calc ‖2 * coulombEnergyCoeffC w ℓ (k + 1) + w * coulombEnergyCoeffC w ℓ k‖ /
+          (((k : ℝ) + 2) * ((k : ℝ) + 2 * ℓ + 3))
+        ≤ (2 * (a * c ^ (k + 1) / (k + 1)!) + ‖w‖ * (a * c ^ k / k !)) /
+          (((k : ℝ) + 2) * ((k : ℝ) + 2 * ℓ + 3)) := by
+          gcongr
+          refine (norm_add_le _ _).trans ?_
+          rw [norm_mul, norm_mul, Complex.norm_ofNat]
+          gcongr
+      _ = a * c ^ k * (2 * c + ‖w‖ * (k + 1)) / ((k + 2 * ℓ + 3) * (k + 2)!) := by
+          rw [Nat.factorial_succ (k + 1), Nat.factorial_succ k]
+          push_cast
+          field_simp
+          ring
+      _ ≤ a * c ^ k * (c ^ 2 * (k + 2 * ℓ + 3)) / ((k + 2 * ℓ + 3) * (k + 2)!) := by
+          gcongr
+      _ = a * c ^ (k + 2) / (k + 2)! := by
+          field_simp
+          ring
+
+/-- The series `∑ α_k(w) z^k` as a function of the pair `(w, z)`, written as `v : Fin 2 → ℂ`,
+is analytic on `ℂ²`. -/
+private theorem analyticOnNhd_tsum_coulombEnergyCoeffC (ℓ : ℕ) :
+    AnalyticOnNhd ℂ (fun v : Fin 2 → ℂ ↦ ∑' k, coulombEnergyCoeffC (v 0) ℓ k * v 1 ^ k) univ := by
+  intro v _
+  -- Work on the polydisc `‖x‖ < R`, with the bound `u` of the terms there.
+  set R := ‖v‖ + 1
+  set a : ℝ := 2 ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ)
+  set u : ℕ → ℝ := fun k ↦ a * ((2 + R) * R) ^ k / (k ! : ℝ)
+  have hu : Summable u := by
+    simpa only [u, mul_div_assoc] using (Real.summable_pow_div_factorial ((2 + R) * R)).mul_left a
+  have hbound (k : ℕ) {w z : ℂ} (hw : ‖w‖ < R) (hz : ‖z‖ < R) :
+      ‖coulombEnergyCoeffC w ℓ k * z ^ k‖ ≤ u k := by
+    rw [norm_mul, norm_pow]
+    calc ‖coulombEnergyCoeffC w ℓ k‖ * ‖z‖ ^ k ≤ a * (2 + ‖w‖) ^ k / k ! * R ^ k := by
+          gcongr
+          · exact norm_coulombEnergyCoeffC_le w ℓ k
+      _ ≤ a * (2 + R) ^ k / k ! * R ^ k := by gcongr
+      _ = u k := by
+          simp only [u, mul_pow]
+          ring
+  have hR (x : Fin 2 → ℂ) (hx : x ∈ Metric.ball 0 R) (i : Fin 2) : ‖x i‖ < R :=
+    (norm_le_pi_norm x i).trans_lt (mem_ball_zero_iff.1 hx)
+  have hdiff := differentiable_coulombEnergyCoeffC ℓ
+  refine ContinuousOn.analyticAt_of_differentiableAt_update
+    (continuousOn_tsum (fun k ↦ (((hdiff k).continuous.comp (continuous_apply 0)).mul
+      ((continuous_apply 1).pow k)).continuousOn) hu
+      fun k x hx ↦ hbound k (hR x hx 0) (hR x hx 1))
+    (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (by linarith))) fun y hy i ↦ ?_
+  fin_cases i
+  · -- Holomorphy in the energy, by uniform convergence on the disc `‖w‖ < R`.
+    simp only [Fin.zero_eta, Function.update_self,
+      Function.update_of_ne (show (1 : Fin 2) ≠ 0 by decide)]
+    exact (differentiableOn_tsum_of_summable_norm hu
+      (fun k ↦ ((hdiff k).mul_const _).differentiableOn) Metric.isOpen_ball
+      fun k w hw ↦ hbound k (mem_ball_zero_iff.1 hw) (hR y hy 1)).differentiableAt
+      (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (hR y hy 0)))
+  · -- Holomorphy in the variable, by uniform convergence on the disc `‖z‖ < R`.
+    simp only [Fin.mk_one, Function.update_self,
+      Function.update_of_ne (show (0 : Fin 2) ≠ 1 by decide)]
+    exact (differentiableOn_tsum_of_summable_norm hu
+      (fun k ↦ (differentiable_pow k).const_mul _ |>.differentiableOn) Metric.isOpen_ball
+      fun k z hz ↦ hbound k (hR y hy 0) (mem_ball_zero_iff.1 hz)).differentiableAt
+      (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (hR y hy 1)))
+
+/-- **Joint analyticity** (DLMF 33.14(ii)): the regular Coulomb function `f(ε, ℓ; r)` is real
+analytic in `(ε, r)` on `ℝ × ℝ`. -/
+theorem analyticOnNhd_coulombEnergyF_joint (ℓ : ℕ) :
+    AnalyticOnNhd ℝ (fun p : ℝ × ℝ ↦ coulombEnergyF p.1 ℓ p.2) univ := by
+  intro p _
+  -- `f(ε, ℓ; r) = r^{ℓ+1} Re G(ε, r)` with `G(w, z) = ∑ α_k(w) z^k` analytic on `ℂ²`.
+  set ι : ℝ × ℝ → Fin 2 → ℂ := fun q i ↦ ((![q.1, q.2] i : ℝ) : ℂ)
+  have hι : AnalyticAt ℝ ι p := AnalyticAt.pi fun i ↦ by
+    fin_cases i
+    · exact (ofRealCLM.analyticAt _).comp analyticAt_fst
+    · exact (ofRealCLM.analyticAt _).comp analyticAt_snd
+  have hf : (fun q : ℝ × ℝ ↦ coulombEnergyF q.1 ℓ q.2) = fun q ↦
+      q.2 ^ (ℓ + 1) * (∑' k, coulombEnergyCoeffC (ι q 0) ℓ k * ι q 1 ^ k).re := by
+    funext q
+    simp only [ι, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      coulombEnergyF_def, ← ofReal_coulombEnergyCoeff, ← ofReal_pow, ← ofReal_mul, ← ofReal_tsum,
+      ofReal_re]
+  rw [hf]
+  exact (analyticAt_snd.pow _).mul (reCLM.analyticAt _ |>.comp
+    (((analyticOnNhd_tsum_coulombEnergyCoeffC ℓ) (ι p) (mem_univ _)).restrictScalars.comp hι))
+
+open Asymptotics in
+/-- **The behaviour at the origin** (DLMF 33.14(ii)): `f(ε, ℓ; r) ∼ (2r)^{ℓ+1}/(2ℓ + 1)!` as
+`r → 0`. -/
+theorem isEquivalent_coulombEnergyF_nhds_zero (ε : ℝ) (ℓ : ℕ) :
+    coulombEnergyF ε ℓ ~[𝓝 0] fun r ↦ (2 * r) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) := by
+  -- `f(ε, ℓ; r) = r^{ℓ+1} g(r)` with `g(r) = ∑ α_k r^k = Re ψ(r)` continuous and `g(0) = α₀ ≠ 0`.
+  set g : ℝ → ℝ := fun r ↦ ∑' k : ℕ, coulombEnergyCoeff ε ℓ k * r ^ k
+  have hg : g = fun r : ℝ ↦ (coulombEnergyFReduced ε ℓ r).re := funext fun r ↦ by
+    simp only [g, coulombEnergyFReduced, ← ofReal_pow, ← ofReal_mul, ← ofReal_tsum, ofReal_re]
+  have hg0 : g 0 = coulombEnergyCoeff ε ℓ 0 := by
+    simp only [hg, ofReal_zero, coulombEnergyFReduced_zero, ofReal_re]
+  have hα₀ : coulombEnergyCoeff ε ℓ 0 ≠ 0 := by
+    rw [coulombEnergyCoeff_zero]
+    positivity
+  have hcont : Continuous g := by
+    rw [hg]
+    exact continuous_re.comp ((differentiable_coulombEnergyFReduced ε ℓ).continuous.comp
+      continuous_ofReal)
+  have hlim : g ~[𝓝 0] Function.const ℝ (coulombEnergyCoeff ε ℓ 0) :=
+    (isEquivalent_const_iff_tendsto hα₀).2 (hg0 ▸ hcont.tendsto 0)
+  have hf : coulombEnergyF ε ℓ = (fun r : ℝ ↦ r ^ (ℓ + 1)) * g :=
+    funext fun r ↦ coulombEnergyF_def ε ℓ r
+  have hlead : (fun r : ℝ ↦ (2 * r) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ)) =
+      (fun r : ℝ ↦ r ^ (ℓ + 1)) * Function.const ℝ (coulombEnergyCoeff ε ℓ 0) := by
+    funext r
+    rw [Pi.mul_apply, Function.const_apply, coulombEnergyCoeff_zero, mul_pow]
+    ring
+  rw [hf, hlead]
+  exact IsEquivalent.refl.mul hlim
+
 /-- **The Kummer form of `f`** (DLMF 33.14.5): for `ε ≠ 0`, with `κ` of DLMF 33.14.6,
 `f(ε, ℓ; r) = (2r)^{ℓ+1} e^{-r/κ} 𝐌(ℓ + 1 - κ, 2ℓ + 2, 2r/κ)`. -/
 theorem coulombEnergyF_eq_kummer {ε : ℝ} (hε : ε ≠ 0) (ℓ : ℕ) (r : ℝ) :
@@ -581,22 +810,25 @@ theorem hasDerivAt_deriv_pow_mul_coulombEnergyFReduced (ε : ℝ) (ℓ : ℕ) {z
   push_cast
   linear_combination z ^ ℓ * z ^ 2 * hode + ((ℓ : ℂ) + 1) * ψ z * z * hA
 
+/-- The derivative of `f(ε, ℓ; ·)` on `ℝ` is the real part of the derivative of the entire
+function `Φ(z) = z^{ℓ+1} ψ(z)` on the real line. -/
+theorem deriv_coulombEnergyF (ε : ℝ) (ℓ : ℕ) :
+    deriv (coulombEnergyF ε ℓ) =
+      fun r : ℝ ↦ (deriv (fun z : ℂ ↦ z ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ z) r).re := by
+  have hΦd : Differentiable ℂ fun z : ℂ ↦ z ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ z := by
+    have := differentiable_coulombEnergyFReduced ε ℓ
+    fun_prop
+  rw [coulombEnergyF_eq_re]
+  exact funext fun x ↦ (hΦd x).hasDerivAt.real_of_complex.deriv
+
 /-- **The Coulomb equation in the variables `(ε, r)`** (DLMF 33.14.1): for `r ≠ 0`,
 `f'' + (ε + 2/r - ℓ(ℓ + 1)/r²) f = 0`. -/
 theorem coulombEnergyF_equation (ε : ℝ) (ℓ : ℕ) {r : ℝ} (hr : r ≠ 0) :
     deriv (deriv (coulombEnergyF ε ℓ)) r +
         (ε + 2 / r - (ℓ : ℝ) * (ℓ + 1) / r ^ 2) * coulombEnergyF ε ℓ r = 0 := by
-  set Φ := fun z : ℂ ↦ z ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ z
-  have hΦd : Differentiable ℂ Φ := by
-    have := differentiable_coulombEnergyFReduced ε ℓ
-    fun_prop
-  have hf : coulombEnergyF ε ℓ = fun x : ℝ ↦ (Φ x).re := coulombEnergyF_eq_re ε ℓ
-  have hf' : deriv (coulombEnergyF ε ℓ) = fun x : ℝ ↦ (deriv Φ x).re := by
-    rw [hf]
-    exact funext fun x ↦ (hΦd x).hasDerivAt.real_of_complex.deriv
   have h := (hasDerivAt_deriv_pow_mul_coulombEnergyFReduced ε ℓ
     (ofReal_ne_zero.mpr hr)).real_of_complex
-  rw [hf', h.deriv, show (ε : ℂ) + 2 / r - (ℓ : ℂ) * (ℓ + 1) / (r : ℂ) ^ 2 =
+  rw [deriv_coulombEnergyF, h.deriv, show (ε : ℂ) + 2 / r - (ℓ : ℂ) * (ℓ + 1) / (r : ℂ) ^ 2 =
     ((ε + 2 / r - (ℓ : ℝ) * (ℓ + 1) / r ^ 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_neg,
     ← ofReal_coulombEnergyF, ← ofReal_mul, ofReal_re]
   ring
