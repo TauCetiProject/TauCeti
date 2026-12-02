@@ -89,52 +89,41 @@ example : ¬ (PrestableMap.const (projectiveLinePointedPrestableFamily k) (infin
     (Category.id_comp _)]
   omega
 
-/-- The point `a` of the affine chart `D₊(X₀)` of `ℙ¹_k`, with homogeneous coordinates `[1 : a]`,
-as a section over `Spec k`. -/
-def affineSection (a : k) : Spec (.of k) ⟶ projectiveLine k :=
-  Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom a)) ≫ polynomialChartι k 0
-
-/-- The point `a` of the affine chart is a section over `Spec k`. -/
-@[reassoc (attr := simp)]
-theorem affineSection_over (a : k) :
-    affineSection a ≫ (projectiveLine k ↘ Spec (.of k)) = 𝟙 _ := by
-  rw [affineSection, Category.assoc, polynomialChartι_over, ← Spec.map_comp, ← Spec.map_id]
-  congr 1
-  ext c
-  simp
-
-/-- The point `a` of the affine chart lies in the other chart `D₊(X₁)` exactly when `a ≠ 0`. -/
-theorem affineSection_mem_range_iff (a : k) (x : Spec (.of k)) :
-    affineSection a x ∈ Set.range (polynomialChartι k 1) ↔ a ≠ 0 := by
-  rw [affineSection, Scheme.Hom.comp_apply,
+/-- The point `[1 : a]` of the affine chart `D₊(X₀)` lies in the other chart `D₊(X₁)` exactly
+when `a ≠ 0`. -/
+theorem polynomialPoint_id_mem_range_polynomialChartι_one_iff (a : k) (x : Spec (.of k)) :
+    polynomialPoint k (RingHom.id k) 0 a x ∈ Set.range (polynomialChartι k 1) ↔ a ≠ 0 := by
+  rw [polynomialPoint_def, Scheme.Hom.comp_apply,
     show (1 : Fin 2) = (0 : Fin 2).rev from rfl, polynomialChartι_mem_range_iff]
-  change Polynomial.X ∉ Ideal.comap (Polynomial.evalRingHom a) x.asIdeal ↔ _
+  change Polynomial.X ∉ Ideal.comap (Polynomial.eval₂RingHom (RingHom.id k) a) x.asIdeal ↔ _
   have : x.asIdeal.IsPrime := PrimeSpectrum.isPrime x
   rw [Ideal.mem_comap, x.asIdeal.eq_bot_of_prime]
   simp
 
 /-- The markings `0, 1, ∞` of `ℙ¹_k`. -/
 def zeroOneInfinity : Fin 3 → (Spec (.of k) ⟶ projectiveLine k) :=
-  ![affineSection 0, affineSection 1, infinitySection k]
+  ![polynomialPoint k (RingHom.id k) 0 0, polynomialPoint k (RingHom.id k) 0 1, infinitySection k]
 
 /-- The projective line with the three markings `0, 1, ∞`. -/
 def projectiveLineZeroOneInfinity : PointedPrestableFamily (Spec (.of k)) 3 :=
   PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) zeroOneInfinity
-    (fun i ↦ by fin_cases i <;> simp [zeroOneInfinity]) fun i j hij ↦ by
+    (fun i ↦ by fin_cases i <;> simp [zeroOneInfinity, polynomialPoint_over]) fun i j hij ↦ by
       refine Set.disjoint_left.2 ?_
       rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
       obtain rfl : y = x := Subsingleton.elim _ _
-      have m0 (z : Spec (.of k)) : affineSection 0 z ∉ Set.range (polynomialChartι k 1) := by
-        simp only [affineSection_mem_range_iff, ne_eq, not_not]
-      have m1 (z : Spec (.of k)) : affineSection 1 z ∈ Set.range (polynomialChartι k 1) :=
-        (affineSection_mem_range_iff 1 z).2 one_ne_zero
+      have m0 (z : Spec (.of k)) :
+          polynomialPoint k (RingHom.id k) 0 0 z ∉ Set.range (polynomialChartι k 1) := by
+        simp only [polynomialPoint_id_mem_range_polynomialChartι_one_iff, ne_eq, not_not]
+      have m1 (z : Spec (.of k)) :
+          polynomialPoint k (RingHom.id k) 0 1 z ∈ Set.range (polynomialChartι k 1) :=
+        (polynomialPoint_id_mem_range_polynomialChartι_one_iff 1 z).2 one_ne_zero
       have minf (z : Spec (.of k)) :
           infinitySection k z ∉ Set.range (polynomialChartι k 0) := by
         rw [← Set.mem_compl_iff, ← range_infinitySection]
         exact ⟨z, rfl⟩
       have maff (a : k) (z : Spec (.of k)) :
-          affineSection a z ∈ Set.range (polynomialChartι k 0) := by
-        rw [affineSection, Scheme.Hom.comp_apply]
+          polynomialPoint k (RingHom.id k) 0 a z ∈ Set.range (polynomialChartι k 0) := by
+        rw [polynomialPoint_def, Scheme.Hom.comp_apply]
         exact ⟨_, rfl⟩
       fin_cases i <;> fin_cases j <;> simp only [zeroOneInfinity] at hy <;>
         first
