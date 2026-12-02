@@ -39,8 +39,9 @@ A weak cluster point of the `ν_N`, which exists by Prokhorov's theorem on the c
 has moments `φ n`.
 
 The representing measure is unique: a finite measure on the circle is determined by its moments
-(`MeasureTheory.Measure.ext_of_forall_integral_pow_eq`). Carried to the dual of `ℤ`, the moments
-are the Fourier–Stieltjes transform, which is injective on finite measures on the Polish dual.
+(`MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq`). Carried to the dual of `ℤ`, the
+moments are the Fourier–Stieltjes transform, which is injective on finite measures on the Polish
+dual.
 
 ## Main declarations
 
@@ -51,8 +52,8 @@ are the Fourier–Stieltjes transform, which is injective on finite measures on 
 * `MeasureTheory.FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt`: the
   Fourier–Stieltjes transform of a measure carried from the circle to the dual of `ℤ` is its moment
   sequence.
-* `MeasureTheory.Measure.ext_of_forall_integral_zpow_eq`,
-  `MeasureTheory.Measure.ext_of_forall_integral_pow_eq`: a finite measure on the circle is
+* `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq`,
+  `MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq`: a finite measure on the circle is
   determined by its moments, so the measure in Herglotz's theorem is unique.
 
 ## References
@@ -272,7 +273,7 @@ theorem
 
 /-- **Uniqueness in Herglotz's theorem.** Two finite measures on the circle with the same moments
 `∫ zⁿ dμ(z)`, `n : ℤ`, are equal. -/
-theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_zpow_eq {μ ν : Measure Circle}
+theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq {μ ν : Measure Circle}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ n : ℤ, ∫ z : Circle, (z : ℂ) ^ n ∂μ = ∫ z : Circle, (z : ℂ) ^ n ∂ν) : μ = ν := by
   -- Carry both measures to the dual of `ℤ`, a Polish space since it is homeomorphic to the circle,
@@ -295,13 +296,13 @@ theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_zpow_eq {μ ν : Mea
 
 /-- **Uniqueness in Herglotz's theorem.** Two finite measures on the circle with the same moments
 `∫ zⁿ dμ(z)`, `n : ℕ`, are equal: the moments of negative order are their complex conjugates. -/
-theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_pow_eq {μ ν : Measure Circle}
+theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq {μ ν : Measure Circle}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ n : ℕ, ∫ z : Circle, (z : ℂ) ^ n ∂μ = ∫ z : Circle, (z : ℂ) ^ n ∂ν) : μ = ν := by
   have hneg (σ : Measure Circle) (n : ℕ) :
       ∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂σ = conj (∫ z : Circle, (z : ℂ) ^ n ∂σ) := by
     simp [← integral_conj, zpow_neg, ← inv_pow, ← Circle.coe_inv, Circle.coe_inv_eq_conj]
-  refine Measure.ext_of_forall_integral_zpow_eq fun n ↦ ?_
+  refine Measure.ext_of_forall_integral_circle_zpow_eq fun n ↦ ?_
   obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
   · simpa using h n
   · rw [hneg, hneg, h]

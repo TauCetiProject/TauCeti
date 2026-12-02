@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Bochner.Herglotz
+public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Pow
 public import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Atoms
 
@@ -40,7 +41,7 @@ through which weak mixing and mixing are read off the spectrum.
   `LinearIsometry.inner_pow_apply_pow_apply_eq_integral`: its moments.
 * `LinearIsometry.eq_spectralMeasure_iff`: its characterization by the moments.
 * `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`.
-* `LinearIsometry.spectralMeasure_apply_of_comp_eq_comp`: invariance under intertwining isometries.
+* `LinearIsometry.spectralMeasure_map_of_comp_eq_comp`: invariance under intertwining isometries.
 * `LinearIsometry.spectralMeasure_eq_smul_dirac`: the spectral measure of an eigenvector.
 * `LinearIsometry.norm_starProjection_eigenspace_sq_eq_measureReal_spectralMeasure_singleton`: the
   atoms of the spectral measure.
@@ -60,30 +61,14 @@ open scoped InnerProductSpace
 
 namespace LinearIsometry
 
-section RCLike
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- For a linear isometry `U`, the inner product `⟪Uᵐ f, Uⁿ g⟫` only depends on the difference
-of the exponents: it equals `⟪U^(m - n) f, U^(n - m) g⟫`, with truncated subtraction, so that one
-of the two powers is the identity. -/
-theorem inner_pow_apply_pow_apply (U : E →ₗᵢ[𝕜] E) (f g : E) (m n : ℕ) :
-    ⟪(U ^ m) f, (U ^ n) g⟫_𝕜 = ⟪(U ^ (m - n)) f, (U ^ (n - m)) g⟫_𝕜 := by
-  rcases le_total m n with h | h
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    simp [pow_add, inner_map_map]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    simp [pow_add, inner_map_map]
-
-end RCLike
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] (U : H →ₗᵢ[ℂ] H) (f : H)
 
 /-- The correlation sequence of a vector `f` for a linear isometry `U`, `n ↦ ⟪f, Uⁿ f⟫` for
-`n ≥ 0` and `n ↦ ⟪U^|n| f, f⟫` for `n < 0`, is positive definite on `ℤ`: the quadratic form
-`∑ᵢ ∑ⱼ cᵢ conj(cⱼ) φ(vᵢ - vⱼ)` is the squared norm of `∑ᵢ cᵢ U^(vᵢ + K) f` for a large shift `K`. -/
+`n ≥ 0` and `n ↦ ⟪U^|n| f, f⟫` for `n < 0`, is positive definite on `ℤ`. -/
 theorem isPositiveDefiniteSub_inner_pow_apply :
     TauCeti.IsPositiveDefiniteSub fun n : ℤ ↦ ⟪(U ^ (-n).toNat) f, (U ^ n.toNat) f⟫_ℂ := by
+  -- The quadratic form `∑ᵢ ∑ⱼ cᵢ conj(cⱼ) φ(vᵢ - vⱼ)` is the squared norm of
+  -- `∑ᵢ cᵢ U^(vᵢ + K) f` for a large shift `K`.
   rw [TauCeti.isPositiveDefiniteSub_iff_forall_sum_nonneg]
   intro k c v
   -- Shift the points `v i` by `K` to nonnegative exponents `w i`.
@@ -145,7 +130,7 @@ theorem inner_pow_apply_pow_apply_eq_integral (m n : ℕ) :
 correlations `⟪f, Uⁿ f⟫`, `n : ℕ`. -/
 theorem eq_spectralMeasure_iff {σ : Measure Circle} [IsFiniteMeasure σ] :
     σ = U.spectralMeasure f ↔ ∀ n : ℕ, ∫ z : Circle, (z : ℂ) ^ n ∂σ = ⟪f, (U ^ n) f⟫_ℂ :=
-  ⟨by rintro rfl; simp, fun h ↦ Measure.ext_of_forall_integral_pow_eq fun n ↦ by simp [h]⟩
+  ⟨by rintro rfl; simp, fun h ↦ Measure.ext_of_forall_integral_circle_pow_eq fun n ↦ by simp [h]⟩
 
 /-- The total mass of the spectral measure of `f` is `‖f‖²`. -/
 @[simp]
@@ -166,9 +151,8 @@ theorem spectralMeasure_univ : U.spectralMeasure f Set.univ = ‖f‖ₑ ^ 2 := 
 theorem spectralMeasure_smul (c : ℂ) :
     U.spectralMeasure (c • f) = ‖c‖₊ ^ 2 • U.spectralMeasure f := by
   refine ((U.eq_spectralMeasure_iff (c • f)).2 fun n ↦ ?_).symm
-  rw [integral_smul_nnreal_measure, integral_pow_spectralMeasure, map_smul, inner_smul_left,
-    inner_smul_right, ← mul_assoc, Complex.conj_mul', NNReal.smul_def, NNReal.coe_pow, coe_nnNorm,
-    Complex.real_smul, Complex.ofReal_pow]
+  rw [integral_smul_nnreal_measure, integral_pow_spectralMeasure]
+  simp [inner_smul_left, inner_smul_right, ← mul_assoc, Complex.mul_conj', NNReal.smul_def]
 
 /-- The spectral measure of the zero vector is zero. -/
 @[simp]
@@ -178,35 +162,29 @@ theorem spectralMeasure_zero : U.spectralMeasure 0 = 0 :=
 /-- **Invariance under intertwining isometries.** If a linear isometry `V : H → K` intertwines
 `U` with a linear isometry `U'` of `K`, that is `V ∘ U = U' ∘ V`, then the spectral measure of
 `V f` for `U'` is the spectral measure of `f` for `U`. -/
-theorem spectralMeasure_apply_of_comp_eq_comp {K : Type*} [NormedAddCommGroup K]
+theorem spectralMeasure_map_of_comp_eq_comp {K : Type*} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] {U' : K →ₗᵢ[ℂ] K} {V : H →ₗᵢ[ℂ] K} (hV : V.comp U = U'.comp V) :
     U'.spectralMeasure (V f) = U.spectralMeasure f := by
-  have hVx (x : H) : U' (V x) = V (U x) := (DFunLike.congr_fun hV x).symm
-  have hpow (n : ℕ) (x : H) : (U' ^ n) (V x) = V ((U ^ n) x) := by
-    induction n generalizing x with
-    | zero => simp
-    | succ n ih => simp only [pow_succ, coe_mul, Function.comp_apply, hVx, ih]
+  have hsemi : Function.Semiconj V U U' := DFunLike.congr_fun hV
   refine ((U'.eq_spectralMeasure_iff (V f)).2 fun n ↦ ?_).symm
-  rw [integral_pow_spectralMeasure, hpow, inner_map_map]
+  rw [integral_pow_spectralMeasure, coe_pow, coe_pow, ← hsemi.iterate_right n f, inner_map_map]
 
 /-- The spectral measure of `f` does not change along the orbit of `f`: `σ_(Uᵏ f) = σ_f`. -/
 @[simp]
 theorem spectralMeasure_pow_apply (k : ℕ) : U.spectralMeasure ((U ^ k) f) = U.spectralMeasure f :=
-  U.spectralMeasure_apply_of_comp_eq_comp f (by rw [← mul_def, ← mul_def, pow_mul_comm'])
+  U.spectralMeasure_map_of_comp_eq_comp f (by rw [← mul_def, ← mul_def, pow_mul_comm'])
 
 /-- The spectral measure of an eigenvector `U f = a f` with eigenvalue `a` on the unit circle is
 the point mass `‖f‖² δ_a`. -/
 theorem spectralMeasure_eq_smul_dirac {a : Circle} (h : U f = (a : ℂ) • f) :
     U.spectralMeasure f = ‖f‖₊ ^ 2 • Measure.dirac a := by
-  have hpow (n : ℕ) : (U ^ n) f = (a : ℂ) ^ n • f := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', coe_mul, Function.comp_apply, ih, map_smul, h, smul_smul, ← pow_succ]
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  have hv : HasEigenvector U.toLinearMap (a : ℂ) f := ⟨mem_eigenspace_iff.2 h, hf⟩
   refine ((U.eq_spectralMeasure_iff f).2 fun n ↦ ?_).symm
-  rw [integral_smul_nnreal_measure, integral_dirac, hpow, inner_smul_right,
-    inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, NNReal.smul_def, NNReal.coe_pow,
-    coe_nnNorm, Complex.real_smul, Complex.ofReal_pow, mul_comm]
+  rw [integral_smul_nnreal_measure, integral_dirac, ← coe_toLinearMap, toLinearMap_pow,
+    hv.pow_apply]
+  simp [inner_smul_right, inner_self_eq_norm_sq_to_K, NNReal.smul_def, mul_comm]
 
 /-- **Atoms of the spectral measure.** On a complex Hilbert space, the mass of the spectral measure
 of `f` at a point `a` of the circle is the squared norm of the orthogonal projection of `f` onto the
@@ -215,19 +193,14 @@ theorem norm_starProjection_eigenspace_sq_eq_measureReal_spectralMeasure_singlet
     [CompleteSpace H] (a : Circle) :
     ‖(eigenspace (U.toContinuousLinearMap : H →ₗ[ℂ] H) a).starProjection f‖ ^ 2 =
       (U.spectralMeasure f).real {a} := by
-  have hpow (n : ℕ) (x : H) : (U.toContinuousLinearMap ^ n) x = (U ^ n) x := by
-    induction n generalizing x with
-    | zero => simp
-    | succ n ih => simp [pow_succ, ih]
   exact U.toContinuousLinearMap.norm_starProjection_eigenspace_sq_eq_measureReal_singleton
-    U.norm_toContinuousLinearMap_le (fun n ↦ by rw [hpow, integral_pow_spectralMeasure]) a
+    U.norm_toContinuousLinearMap_le (fun n ↦ by simp [← toContinuousLinearMap_pow]) a
 
 /-- On a complex Hilbert space, the spectral measure of `f` has no atom at a point `a` of the
 circle if and only if `f` is orthogonal to the eigenspace of `U` for `a`. -/
 theorem spectralMeasure_singleton_eq_zero_iff [CompleteSpace H] (a : Circle) :
-    U.spectralMeasure f {a} = 0 ↔ f ∈ (eigenspace (U.toContinuousLinearMap : H →ₗ[ℂ] H) a)ᗮ := by
-  rw [← measureReal_eq_zero_iff (measure_ne_top _ _),
-    ← U.norm_starProjection_eigenspace_sq_eq_measureReal_spectralMeasure_singleton f a,
-    sq_eq_zero_iff, norm_eq_zero, Submodule.starProjection_apply_eq_zero_iff]
+    U.spectralMeasure f {a} = 0 ↔ f ∈ (eigenspace (U.toContinuousLinearMap : H →ₗ[ℂ] H) a)ᗮ :=
+  U.toContinuousLinearMap.measure_singleton_eq_zero_iff_mem_orthogonal_eigenspace
+    U.norm_toContinuousLinearMap_le (fun n ↦ by simp [← toContinuousLinearMap_pow]) a
 
 end LinearIsometry
