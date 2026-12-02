@@ -47,6 +47,8 @@ if and only if `η = vol`.
   characterization against `vol` on compact manifolds.
 * `TauCeti.integralTopForm_smul_riemannianVolumeForm_nonneg`: `0 ≤ f` gives `0 ≤ ∫_M f vol`.
 * `TauCeti.integralTopForm_mul_smul_riemannianVolumeForm`: `∫_M c f vol = c ∫_M f vol`.
+* `TauCeti.integralTopForm_sub_smul_riemannianVolumeForm`: `∫_M (f - g) vol = ∫_M f vol - ∫_M g vol`
+  when `f vol` and `g vol` are integrable.
 * `TauCeti.isSmoothForm_zero_riemannianVolumeForm`,
   `TauCeti.isSmoothForm_smul_riemannianVolumeForm`: for a continuous metric, `vol` is a continuous
   top form, and so is `f vol` when `f` is continuous.
@@ -283,6 +285,19 @@ theorem integralTopForm_mul_smul_riemannianVolumeForm (c : ℝ) (f : M → ℝ) 
     integralTopForm o (fun x ↦ (c * f x) • riemannianVolumeForm o x) =
       c * integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) :=
   integralTopForm_mul_smul o c f _
+
+/-- The integral against the Riemannian volume form respects subtraction of integrable integrands:
+`∫_M (f - g) vol = ∫_M f vol - ∫_M g vol` when `f vol` and `g vol` are integrable. -/
+theorem integralTopForm_sub_smul_riemannianVolumeForm {f g : M → ℝ}
+    (hf : IntegrableTopForm fun x ↦ f x • riemannianVolumeForm o x)
+    (hg : IntegrableTopForm fun x ↦ g x • riemannianVolumeForm o x) :
+    integralTopForm o (fun x ↦ (f x - g x) • riemannianVolumeForm o x) =
+      integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) -
+        integralTopForm o (fun x ↦ g x • riemannianVolumeForm o x) := by
+  rw [← integralTopForm_sub_of_integrable o hf hg]
+  congr 1
+  funext x
+  exact sub_smul (f x) (g x) (riemannianVolumeForm o x)
 
 section Continuous
 
