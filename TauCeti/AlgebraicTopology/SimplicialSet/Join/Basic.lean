@@ -881,25 +881,35 @@ instance mono_inr : Mono (inr K L) := by
 @[reassoc (attr := simp)]
 lemma joinFiber_zero_ι_comp_homEquiv_symm (d : JoinData X K L) :
     (joinFiber d.p 0).ι ≫ homEquiv.symm d = d.left ≫ inl K L := by
-  ext n ⟨x, hx⟩
-  have hd : (univ K L).precomp (homEquiv.symm d) = d := by
-    rw [← homEquiv_apply, Equiv.apply_symm_apply]
-  have hx' : x ∈ (joinFiber ((univ K L).precomp (homEquiv.symm d)).p 0).obj n := by rwa [hd]
-  have h := JoinData.congr_left_app hd x hx' hx
-  rw [JoinData.precomp_left_app] at h
-  exact (inl_app_univ_left_app _ hx').symm.trans (congrArg ((inl K L).app n) h)
+  obtain ⟨F, rfl⟩ := homEquiv.surjective d
+  rw [Equiv.symm_apply_apply, homEquiv_apply]
+  -- The component `left` of the restriction of `univ K L` along `F` is `fromPreimage F ≫ left`.
+  exact ((Category.assoc _ _ _).trans (congrArg ((joinFiber (univ K L).p 0).fromPreimage F ≫ ·)
+    (univ_left_comp_inl K L))).symm
+
+/-- A map `a` landing in the part over the vertex `0`, followed by the map to `K ⋆ L` given by join
+data, is `a` followed by the map to `K` of the join data. -/
+lemma comp_homEquiv_symm_left (d : JoinData X K L) {a : Y ⟶ X}
+    (ha : Subcomplex.range a ≤ joinFiber d.p 0) :
+    a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.left ≫ inl K L := by
+  rw [← joinFiber_zero_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
 
 /-- Over the vertex `1`, the map to `K ⋆ L` given by join data is its map to `L`. -/
 @[reassoc (attr := simp)]
 lemma joinFiber_one_ι_comp_homEquiv_symm (d : JoinData X K L) :
     (joinFiber d.p 1).ι ≫ homEquiv.symm d = d.right ≫ inr K L := by
-  ext n ⟨x, hx⟩
-  have hd : (univ K L).precomp (homEquiv.symm d) = d := by
-    rw [← homEquiv_apply, Equiv.apply_symm_apply]
-  have hx' : x ∈ (joinFiber ((univ K L).precomp (homEquiv.symm d)).p 1).obj n := by rwa [hd]
-  have h := JoinData.congr_right_app hd x hx' hx
-  rw [JoinData.precomp_right_app] at h
-  exact (inr_app_univ_right_app _ hx').symm.trans (congrArg ((inr K L).app n) h)
+  obtain ⟨F, rfl⟩ := homEquiv.surjective d
+  rw [Equiv.symm_apply_apply, homEquiv_apply]
+  -- The component `right` of the restriction of `univ K L` along `F` is `fromPreimage F ≫ right`.
+  exact ((Category.assoc _ _ _).trans (congrArg ((joinFiber (univ K L).p 1).fromPreimage F ≫ ·)
+    (univ_right_comp_inr K L))).symm
+
+/-- A map `a` landing in the part over the vertex `1`, followed by the map to `K ⋆ L` given by join
+data, is `a` followed by the map to `L` of the join data. -/
+lemma comp_homEquiv_symm_right (d : JoinData X K L) {a : Y ⟶ X}
+    (ha : Subcomplex.range a ≤ joinFiber d.p 1) :
+    a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.right ≫ inr K L := by
+  rw [← joinFiber_one_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
 
 /-- The map to `K ⋆ L` given by join data lies over the map to `Δ[1]` of the join data. -/
 @[reassoc (attr := simp)]

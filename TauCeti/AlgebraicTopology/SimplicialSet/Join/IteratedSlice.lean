@@ -69,6 +69,12 @@ private noncomputable def iteratedHomEquiv (q : L ⟶ coslice p) :
   left_inv F := hom_ext (hom_ext (by simp))
   right_inv τ := Subtype.ext (by simp)
 
+/-- The map `(K ⋆ L) ⋆ X ⟶ C` corresponding to `F : X ⟶ (C_{p/})_{q/}` is the rebracketed map
+given by two applications of `homEquiv`. -/
+private lemma iteratedHomEquiv_apply_coe (q : L ⟶ coslice p) (F : X ⟶ coslice q) :
+    (iteratedHomEquiv q F).val = (join.associator K L X).hom ≫ (homEquiv (homEquiv F).val).val :=
+  (rfl)
+
 /-- The map `(K ⋆ L) ⋆ X ⟶ C` corresponding to a map `X ⟶ (C_{p/})_{q/}` is natural in `X`. -/
 private lemma iteratedHomEquiv_comp_coe {q : L ⟶ coslice p} (f : Y ⟶ X) (F : X ⟶ coslice q) :
     (iteratedHomEquiv q (f ≫ F)).val =
@@ -94,8 +100,7 @@ lemma homEquiv_comp_iteratedIso_hom_coe (q : L ⟶ coslice p) (F : X ⟶ coslice
     (homEquiv (F ≫ (iteratedIso q).hom)).val =
       (join.associator K L X).hom ≫ (homEquiv (homEquiv F).val).val := by
   rw [homEquiv_comp_coe, iteratedIso, Equiv.apply_symm_apply, ← iteratedHomEquiv_comp_coe,
-    Category.comp_id]
-  rfl
+    Category.comp_id, iteratedHomEquiv_apply_coe]
 
 -- Not `@[simp]`: the naturality of the universal property rewrites the left-hand side.
 /-- The map `K ⋆ (L ⋆ X) ⟶ C` corresponding to the image of `F : X ⟶ C_{r/}` in `(C_{p/})_{q/}` is
@@ -114,8 +119,8 @@ lemma iteratedIso_hom_map_inl (q : L ⟶ coslice p) :
     (iteratedIso q).hom ≫ map (join.inl K L) (𝟙 C) (by simp [(homEquiv q).property]) = π q := by
   rw [← Category.id_comp ((iteratedIso q).hom ≫ _), ← Category.assoc]
   refine hom_ext ?_
-  rw [homEquiv_comp_map_coe, homEquiv_comp_iteratedIso_hom_coe, ← Category.id_comp (π q), comp_π,
-    homEquiv_comp_coe, Category.comp_id, join.map_inl_id_associator_hom_assoc]
+  rw [homEquiv_comp_map_coe, homEquiv_comp_iteratedIso_hom_coe, ← Category.id_comp (π q), comp_π]
+  simp [join.map_inl_id_associator_hom_assoc]
 
 /-- The iterated coslice `(C_{p/})_{q/}` and the coslice `C_{r/}` have the same projection to
 `C`. -/
@@ -144,10 +149,8 @@ lemma map_map_comp_iteratedIso_hom {q : L ⟶ coslice p} {q' : L' ⟶ coslice p'
   rw [← Category.id_comp (map j _ _ ≫ _), ← Category.id_comp ((iteratedIso q).hom ≫ _),
     ← Category.assoc, ← Category.assoc]
   refine hom_ext ?_
-  rw [homEquiv_comp_iteratedIso_hom_coe, homEquiv_comp_map_coe, homEquiv_comp_map_coe,
-    homEquiv_comp_iteratedIso_hom_coe, homEquiv_comp_coe, homEquiv_comp_map_coe, Category.assoc,
-    join.map_associator_hom_assoc,
-    ← join.map_comp_assoc, Category.id_comp, Category.comp_id]
+  simp only [homEquiv_comp_iteratedIso_hom_coe, homEquiv_comp_map_coe]
+  simp [← join.map_comp_assoc]
 
 end coslice
 
@@ -166,6 +169,12 @@ private noncomputable def iteratedHomEquiv (q : L ⟶ slice p) :
         Iso.inv_hom_id_assoc, τ.property])⟩
   left_inv F := hom_ext (hom_ext (by simp))
   right_inv τ := Subtype.ext (by simp)
+
+/-- The map `X ⋆ (L ⋆ K) ⟶ C` corresponding to `F : X ⟶ (C_{/p})_{/q}` is the rebracketed map
+given by two applications of `homEquiv`. -/
+private lemma iteratedHomEquiv_apply_coe (q : L ⟶ slice p) (F : X ⟶ slice q) :
+    (iteratedHomEquiv q F).val = (join.associator X L K).inv ≫ (homEquiv (homEquiv F).val).val :=
+  (rfl)
 
 /-- The map `X ⋆ (L ⋆ K) ⟶ C` corresponding to a map `X ⟶ (C_{/p})_{/q}` is natural in `X`. -/
 private lemma iteratedHomEquiv_comp_coe {q : L ⟶ slice p} (f : Y ⟶ X) (F : X ⟶ slice q) :
@@ -192,8 +201,7 @@ lemma homEquiv_comp_iteratedIso_hom_coe (q : L ⟶ slice p) (F : X ⟶ slice q) 
     (homEquiv (F ≫ (iteratedIso q).hom)).val =
       (join.associator X L K).inv ≫ (homEquiv (homEquiv F).val).val := by
   rw [homEquiv_comp_coe, iteratedIso, Equiv.apply_symm_apply, ← iteratedHomEquiv_comp_coe,
-    Category.comp_id]
-  rfl
+    Category.comp_id, iteratedHomEquiv_apply_coe]
 
 -- Not `@[simp]`: the naturality of the universal property rewrites the left-hand side.
 /-- The map `(X ⋆ L) ⋆ K ⟶ C` corresponding to the image of `F : X ⟶ C_{/r}` in `(C_{/p})_{/q}` is
@@ -212,9 +220,8 @@ lemma iteratedIso_hom_map_inr (q : L ⟶ slice p) :
     (iteratedIso q).hom ≫ map (join.inr L K) (𝟙 C) (by simp [(homEquiv q).property]) = π q := by
   rw [← Category.id_comp ((iteratedIso q).hom ≫ _), ← Category.assoc]
   refine hom_ext ?_
-  rw [homEquiv_comp_map_coe, homEquiv_comp_iteratedIso_hom_coe, ← Category.id_comp (π q), comp_π,
-    homEquiv_comp_coe, Category.comp_id, ← join.map_inl_id_associator_hom_assoc,
-    Iso.hom_inv_id_assoc]
+  rw [homEquiv_comp_map_coe, homEquiv_comp_iteratedIso_hom_coe, ← Category.id_comp (π q), comp_π]
+  simp [← join.map_inl_id_associator_hom_assoc]
 
 /-- The iterated slice `(C_{/p})_{/q}` and the slice `C_{/r}` have the same projection to `C`. -/
 @[reassoc]
@@ -242,10 +249,8 @@ lemma map_map_comp_iteratedIso_hom {q : L ⟶ slice p} {q' : L' ⟶ slice p'} (i
   rw [← Category.id_comp (map j _ _ ≫ _), ← Category.id_comp ((iteratedIso q).hom ≫ _),
     ← Category.assoc, ← Category.assoc]
   refine hom_ext ?_
-  rw [homEquiv_comp_iteratedIso_hom_coe, homEquiv_comp_map_coe, homEquiv_comp_map_coe,
-    homEquiv_comp_iteratedIso_hom_coe, homEquiv_comp_coe, homEquiv_comp_map_coe, Category.assoc,
-    join.map_associator_inv_assoc,
-    ← join.map_comp_assoc, Category.id_comp, Category.comp_id]
+  simp only [homEquiv_comp_iteratedIso_hom_coe, homEquiv_comp_map_coe]
+  simp [← join.map_comp_assoc]
 
 end slice
 

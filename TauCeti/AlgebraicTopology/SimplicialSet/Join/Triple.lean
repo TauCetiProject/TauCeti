@@ -33,7 +33,7 @@ Comparing the two descriptions gives the associator of the join.
   are natural in `X`.
 * `SSet.join.leftTripleHomEquiv_comp_map`, `SSet.join.rightTripleHomEquiv_comp_map`: they are
   natural in `K`, `L` and `M`.
-* `SSet.join.left_triple_hom_ext`, `SSet.join.right_triple_hom_ext`: maps to a triple join are equal
+* `SSet.join.leftTriple_hom_ext`, `SSet.join.rightTriple_hom_ext`: maps to a triple join are equal
   when they agree on the parts over the three vertices of `Δ[2]`.
 
 ## References
@@ -150,32 +150,6 @@ lemma precomp_postcomp (d : TripleJoinData X K L M) (a : Y ⟶ X) (f : K ⟶ K')
 
 end TripleJoinData
 
-/-- The degeneracy `Δ[2] ⟶ Δ[1]` at `i` acts on vertices by `Fin.predAbove i`. -/
-private lemma σ_app_apply (i : Fin 2) {d : ℕ} (x : (Δ[2] : SSet.{u}) _⦋d⦌) (j : Fin (d + 1)) :
-    (stdSimplex.{u}.σ i : Δ[2] ⟶ Δ[1]).app _ x j = i.predAbove (x j) :=
-  (rfl)
-
-/-- Maps to `Δ[2]` are equal when their composites with the two degeneracies `Δ[2] ⟶ Δ[1]` are. -/
-private lemma hom_ext_σ {f g : X ⟶ Δ[2]}
-    (h₀ : f ≫ (stdSimplex.σ 0 : Δ[2] ⟶ Δ[1]) = g ≫ stdSimplex.σ 0)
-    (h₁ : f ≫ (stdSimplex.σ 1 : Δ[2] ⟶ Δ[1]) = g ≫ stdSimplex.σ 1) : f = g := by
-  refine stdSimplex.hom_ext fun y ↦ stdSimplex.ext _ _ fun j ↦ ?_
-  have h₀' := congrArg (fun s : (Δ[1] : SSet.{u}) _⦋0⦌ ↦ s j)
-    (ConcreteCategory.congr_hom (NatTrans.congr_app h₀ _) y)
-  have h₁' := congrArg (fun s : (Δ[1] : SSet.{u}) _⦋0⦌ ↦ s j)
-    (ConcreteCategory.congr_hom (NatTrans.congr_app h₁ _) y)
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, σ_app_apply] at h₀' h₁'
-  have key : ∀ a b : Fin 3, (0 : Fin 2).predAbove a = (0 : Fin 2).predAbove b →
-      (1 : Fin 2).predAbove a = (1 : Fin 2).predAbove b → a = b := by decide
-  exact key _ _ h₀' h₁'
-
-/-- A degeneracy `Δ[2] ⟶ Δ[1]` sends the constant map at `e` to the constant map at its image. -/
-private lemma const_comp_σ (i : Fin 2) (e : Fin 3) :
-    (const (stdSimplex.const 2 e _) : X ⟶ Δ[2]) ≫ (stdSimplex.σ i : Δ[2] ⟶ Δ[1]) =
-      const (stdSimplex.const 1 (i.predAbove e) _) := by
-  rw [const_comp]
-  exact congrArg const (stdSimplex.ext _ _ fun _ ↦ rfl)
-
 /-- The part of `X` over the vertex `0` of `Δ[2]` is its part over the vertex `0` of `Δ[1]` along
 the degeneracy identifying the vertices `1` and `2`. -/
 private lemma joinFiber_σ_one_zero (p : X ⟶ Δ[2]) :
@@ -183,7 +157,8 @@ private lemma joinFiber_σ_one_zero (p : X ⟶ Δ[2]) :
   ext ⟨n⟩ x
   induction n using SimplexCategory.rec with | _ n
   have key : ∀ a : Fin 3, (1 : Fin 2).predAbove a = 0 ↔ a = 0 := by decide
-  simp only [mem_joinFiber_iff, NatTrans.comp_app, ConcreteCategory.comp_apply, σ_app_apply, key]
+  simp only [mem_joinFiber_iff, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    stdSimplex.σ_app_apply, key]
 
 /-- The part of `X` over the vertex `2` of `Δ[2]` is its part over the vertex `1` of `Δ[1]` along
 the degeneracy identifying the vertices `0` and `1`. -/
@@ -192,7 +167,8 @@ private lemma joinFiber_σ_zero_one (p : X ⟶ Δ[2]) :
   ext ⟨n⟩ x
   induction n using SimplexCategory.rec with | _ n
   have key : ∀ a : Fin 3, (0 : Fin 2).predAbove a = 1 ↔ a = 2 := by decide
-  simp only [mem_joinFiber_iff, NatTrans.comp_app, ConcreteCategory.comp_apply, σ_app_apply, key]
+  simp only [mem_joinFiber_iff, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    stdSimplex.σ_app_apply, key]
 
 /-- Let `i` be a degeneracy `Δ[2] ⟶ Δ[1]` and `i'` the other one. The part of `X` whose images
 under them are the vertices `a` and `b` of `Δ[1]`, as an iterated part, lies over the vertex `e` of
@@ -214,9 +190,8 @@ private lemma range_ι_comp_ι_le (p : X ⟶ Δ[2]) {i i' : Fin 2} (hi : i ≠ i
           (stdSimplex.σ i' : Δ[2] ⟶ Δ[1]) = const (stdSimplex.const 1 b _) := by
     rw [Category.assoc, Category.assoc, joinFiber_ι_comp]
   rw [Category.assoc]
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : (i = 0 ∧ i' = 1) ∨ (i = 1 ∧ i' = 0) := by lia
-  · exact hom_ext_σ (by rw [h, const_comp_σ, ha]) (by rw [h', const_comp_σ, hb])
-  · exact hom_ext_σ (by rw [h', const_comp_σ, hb]) (by rw [h, const_comp_σ, ha])
+  exact stdSimplex.hom_ext_σ hi (by rw [h, stdSimplex.const_comp_σ, ha])
+    (by rw [h', stdSimplex.const_comp_σ, hb])
 
 namespace join
 
@@ -282,7 +257,7 @@ lemma leftTripleπ_σ_zero : leftTripleπ K L M ≫ stdSimplex.σ 0 = π (join K
     congr 1
     refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
     fin_cases j <;> rfl
-  · rw [inr_leftTripleπ_assoc, inr_π, const_comp_σ]
+  · rw [inr_leftTripleπ_assoc, inr_π, stdSimplex.const_comp_σ]
     rfl
 
 variable (K L M) in
@@ -291,7 +266,7 @@ variable (K L M) in
 @[reassoc (attr := simp)]
 lemma rightTripleπ_σ_one : rightTripleπ K L M ≫ stdSimplex.σ 1 = π K (join L M) := by
   refine hom_ext_stdSimplex ?_ ?_
-  · rw [inl_rightTripleπ_assoc, inl_π, const_comp_σ]
+  · rw [inl_rightTripleπ_assoc, inl_π, stdSimplex.const_comp_σ]
     rfl
   · rw [inr_rightTripleπ_assoc, inr_π, ← comp_const (π L M)]
     congr 1
@@ -340,7 +315,7 @@ lemma rightTripleπ_stdSimplex_zero : rightTripleπ (Δ[0] : SSet.{u}) Δ[0] Δ[
 
 /-- Maps `F` and `G` to `(K ⋆ L) ⋆ M` are equal when they agree on the parts over the three vertices
 of `Δ[2]` along the projection of `F`. -/
-theorem left_triple_hom_ext {F G : X ⟶ join (join K L) M}
+theorem leftTriple_hom_ext {F G : X ⟶ join (join K L) M}
     (h : ∀ e, (joinFiber (F ≫ leftTripleπ K L M) e).ι ≫ F =
       (joinFiber (F ≫ leftTripleπ K L M) e).ι ≫ G) : F = G := by
   have hp : F ≫ leftTripleπ K L M = G ≫ leftTripleπ K L M :=
@@ -373,7 +348,7 @@ theorem left_triple_hom_ext {F G : X ⟶ join (join K L) M}
 
 /-- Maps `F` and `G` to `K ⋆ (L ⋆ M)` are equal when they agree on the parts over the three vertices
 of `Δ[2]` along the projection of `F`. -/
-theorem right_triple_hom_ext {F G : X ⟶ join K (join L M)}
+theorem rightTriple_hom_ext {F G : X ⟶ join K (join L M)}
     (h : ∀ e, (joinFiber (F ≫ rightTripleπ K L M) e).ι ≫ F =
       (joinFiber (F ≫ rightTripleπ K L M) e).ι ≫ G) : F = G := by
   have hp : F ≫ rightTripleπ K L M = G ≫ rightTripleπ K L M :=
@@ -452,15 +427,36 @@ private lemma forall_vertex {P : Fin 3 → Prop} (h₀ : P 0) (h₁ : P 1) (h₂
   exacts [h₀, h₁, h₂]
 
 /-- The part of `X` over a vertex of `Δ[2]` lies in the part over its image under a degeneracy. -/
-private lemma mem_joinFiber_σ {p : X ⟶ Δ[2]} {i : Fin 2} {e : Fin 3} {a : Fin 2}
-    (h : i.predAbove e = a) {n : SimplexCategoryᵒᵖ} {x : X.obj n}
-    (hx : x ∈ (joinFiber p e).obj n) :
-    x ∈ (joinFiber (p ≫ (stdSimplex.σ i : Δ[2] ⟶ Δ[1])) a).obj n := by
-  subst h
-  induction n using Opposite.rec with | op n
-  induction n using SimplexCategory.rec with | _ n
-  rw [mem_joinFiber_iff] at hx ⊢
-  exact fun j ↦ (σ_app_apply i _ j).trans (congrArg i.predAbove (hx j))
+private lemma range_ι_le_joinFiber_σ (p : X ⟶ Δ[2]) {i : Fin 2} {e : Fin 3} {a : Fin 2}
+    (h : i.predAbove e = a) :
+    Subcomplex.range (joinFiber p e).ι ≤ joinFiber (p ≫ (stdSimplex.σ i : Δ[2] ⟶ Δ[1])) a := by
+  rw [range_le_joinFiber_iff, joinFiber_ι_comp_assoc, stdSimplex.const_comp_σ, h]
+
+/-- The part of `X` over a vertex of `Δ[2]` lies in the iterated part over its images under two
+degeneracies. -/
+private lemma range_lift_ι_le_joinFiber_σ (p : X ⟶ Δ[2]) {i i' : Fin 2} {e : Fin 3} {a b : Fin 2}
+    (ha : i.predAbove e = a) (hb : i'.predAbove e = b) :
+    Subcomplex.range (Subcomplex.lift _ (range_ι_le_joinFiber_σ p ha)) ≤
+      joinFiber ((joinFiber (p ≫ (stdSimplex.σ i : Δ[2] ⟶ Δ[1])) a).ι ≫
+        p ≫ (stdSimplex.σ i' : Δ[2] ⟶ Δ[1])) b := by
+  rw [range_le_joinFiber_iff, Subcomplex.lift_ι_assoc, joinFiber_ι_comp_assoc,
+    stdSimplex.const_comp_σ, hb]
+
+/-- If `A` lies in a subcomplex `C` of `B`, and `C` lies in `A`, then the inclusions of `A` into `C`
+and of `C` into `A` compose to the identity. -/
+@[reassoc]
+private lemma lift_lift_ι_comp_lift {A B : X.Subcomplex} {C : (B : SSet).Subcomplex}
+    (h : Subcomplex.range A.ι ≤ B) (h' : Subcomplex.range (Subcomplex.lift A.ι h) ≤ C)
+    (h'' : Subcomplex.range (C.ι ≫ B.ι) ≤ A) :
+    Subcomplex.lift _ h' ≫ Subcomplex.lift _ h'' = 𝟙 (A : SSet) := by
+  rw [← cancel_mono A.ι, Category.assoc, Subcomplex.lift_ι, Subcomplex.lift_ι_assoc,
+    Subcomplex.lift_ι, Category.id_comp]
+
+/-- The inclusions between two subcomplexes contained in each other compose to the identity. -/
+@[reassoc]
+private lemma lift_ι_comp_homOfLE {A B : X.Subcomplex} (h : Subcomplex.range A.ι ≤ B)
+    (h' : B ≤ A) : Subcomplex.lift A.ι h ≫ Subcomplex.homOfLE h' = 𝟙 (A : SSet) := by
+  rw [← cancel_mono A.ι, Category.assoc, Subcomplex.homOfLE_ι, Subcomplex.lift_ι, Category.id_comp]
 
 /-- Two sets of triple join data on `X` with the same map to `Δ[2]` are equal when, for some
 monomorphisms `i`, `j` and `k` from the factors to a common target, the components of both are the
@@ -499,37 +495,25 @@ lemma inr_inl_leftTripleπ :
 
 private lemma ι_comp_leftTripleOfData_left (d : TripleJoinData X K L M) :
     (joinFiber d.p 0).ι ≫ leftTripleOfData d = d.left ≫ inl K L ≫ inl (join K L) M := by
-  ext n ⟨x, hx⟩
-  have hA : x ∈ (joinFiber (leftOuterData d).p 0).obj n :=
-    mem_joinFiber_σ (by decide) hx
-  have hB : ⟨x, hA⟩ ∈ (joinFiber (leftInnerData d).p 0).obj n :=
-    mem_joinFiber_σ (p := (joinFiber (leftOuterData d).p 0).ι ≫ d.p) (by decide) hx
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (joinFiber_zero_ι_comp_homEquiv_symm (leftOuterData d)) n) ⟨x, hA⟩).trans
-      (congrArg ((inl (join K L) M).app n)
-        (ConcreteCategory.congr_hom (NatTrans.congr_app
-          (joinFiber_zero_ι_comp_homEquiv_symm (leftInnerData d)) n) ⟨⟨x, hA⟩, hB⟩))
+  refine (comp_homEquiv_symm_left (leftOuterData d)
+    (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
+  refine (congrArg (· ≫ _) (comp_homEquiv_symm_left (leftInnerData d)
+    (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
+  simp [leftInnerData, lift_lift_ι_comp_lift_assoc]
 
 private lemma ι_comp_leftTripleOfData_middle (d : TripleJoinData X K L M) :
     (joinFiber d.p 1).ι ≫ leftTripleOfData d = d.middle ≫ inr K L ≫ inl (join K L) M := by
-  ext n ⟨x, hx⟩
-  have hA : x ∈ (joinFiber (leftOuterData d).p 0).obj n :=
-    mem_joinFiber_σ (by decide) hx
-  have hB : ⟨x, hA⟩ ∈ (joinFiber (leftInnerData d).p 1).obj n :=
-    mem_joinFiber_σ (p := (joinFiber (leftOuterData d).p 0).ι ≫ d.p) (by decide) hx
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (joinFiber_zero_ι_comp_homEquiv_symm (leftOuterData d)) n) ⟨x, hA⟩).trans
-      (congrArg ((inl (join K L) M).app n)
-        (ConcreteCategory.congr_hom (NatTrans.congr_app
-          (joinFiber_one_ι_comp_homEquiv_symm (leftInnerData d)) n) ⟨⟨x, hA⟩, hB⟩))
+  refine (comp_homEquiv_symm_left (leftOuterData d)
+    (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
+  refine (congrArg (· ≫ _) (comp_homEquiv_symm_right (leftInnerData d)
+    (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
+  simp [leftInnerData, lift_lift_ι_comp_lift_assoc]
 
 private lemma ι_comp_leftTripleOfData_right (d : TripleJoinData X K L M) :
     (joinFiber d.p 2).ι ≫ leftTripleOfData d = d.right ≫ inr (join K L) M := by
-  ext n ⟨x, hx⟩
-  have hA : x ∈ (joinFiber (leftOuterData d).p 1).obj n :=
-    mem_joinFiber_σ (by decide) hx
-  exact ConcreteCategory.congr_hom (NatTrans.congr_app
-    (joinFiber_one_ι_comp_homEquiv_symm (leftOuterData d)) n) ⟨x, hA⟩
+  refine (comp_homEquiv_symm_right (leftOuterData d)
+    (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
+  simp [leftOuterData, lift_ι_comp_homOfLE_assoc]
 
 private lemma leftTripleOfData_comp_leftTripleπ (d : TripleJoinData X K L M) :
     leftTripleOfData d ≫ leftTripleπ K L M = d.p := by
@@ -549,10 +533,10 @@ private lemma exists_comp_inl_eq_of_leftTripleπ (F : X ⟶ join (join K L) M) {
       a ≫ π K L = const (stdSimplex.const 1 ((1 : Fin 2).predAbove e) _) := by
   have key : ∀ e : Fin 3, e ≠ 2 → (0 : Fin 2).predAbove e = 0 := by decide
   obtain ⟨a, ha⟩ := exists_comp_inl_eq_iff.2
-    (by rw [← leftTripleπ_σ_zero, reassoc_of% h, const_comp_σ, key e he] :
+    (by rw [← leftTripleπ_σ_zero, reassoc_of% h, stdSimplex.const_comp_σ, key e he] :
       F ≫ π (join K L) M = const (stdSimplex.const 1 0 _))
   refine ⟨a, ha, ?_⟩
-  rw [← inl_leftTripleπ_σ_one K L M, reassoc_of% ha, reassoc_of% h, const_comp_σ]
+  rw [← inl_leftTripleπ_σ_one K L M, reassoc_of% ha, reassoc_of% h, stdSimplex.const_comp_σ]
 
 variable (K L M) in
 private lemma exists_leftTriple_left : ∃ a : (joinFiber (leftTripleπ K L M) 0 : SSet) ⟶ K,
@@ -574,7 +558,7 @@ variable (K L M) in
 private lemma exists_leftTriple_right : ∃ a : (joinFiber (leftTripleπ K L M) 2 : SSet) ⟶ M,
     a ≫ inr (join K L) M = (joinFiber (leftTripleπ K L M) 2).ι := by
   refine exists_comp_inr_eq_iff.2 ?_
-  rw [← leftTripleπ_σ_zero, joinFiber_ι_comp_assoc, const_comp_σ]
+  rw [← leftTripleπ_σ_zero, joinFiber_ι_comp_assoc, stdSimplex.const_comp_σ]
   rfl
 
 variable (K L M) in
@@ -614,7 +598,7 @@ noncomputable def leftTripleHomEquiv : (X ⟶ join (join K L) M) ≃ TripleJoinD
   toFun F := (leftTripleUniv K L M).precomp F
   invFun d := leftTripleOfData d
   left_inv F := by
-    refine left_triple_hom_ext ?_
+    refine leftTriple_hom_ext ?_
     rw [leftTripleOfData_comp_leftTripleπ]
     exact forall_vertex
       ((ι_comp_leftTripleOfData_left _).trans (precomp_leftTripleUniv_left F))
@@ -691,7 +675,7 @@ lemma leftTripleHomEquiv_comp_map (F : X ⟶ join (join K L) M) (f : K ⟶ K') (
     leftTripleHomEquiv (F ≫ map (map f g) h) = (leftTripleHomEquiv F).postcomp f g h := by
   obtain ⟨d, rfl⟩ := leftTripleHomEquiv.symm.surjective F
   rw [Equiv.apply_symm_apply, ← Equiv.eq_symm_apply]
-  refine left_triple_hom_ext ?_
+  refine leftTriple_hom_ext ?_
   rw [Category.assoc, map_leftTripleπ, leftTripleHomEquiv_symm_comp_leftTripleπ]
   refine forall_vertex ?_ ?_ ?_
   · rw [ι_comp_leftTripleHomEquiv_symm_left_assoc]
@@ -725,37 +709,25 @@ lemma inr_inr_rightTripleπ :
 
 private lemma ι_comp_rightTripleOfData_left (d : TripleJoinData X K L M) :
     (joinFiber d.p 0).ι ≫ rightTripleOfData d = d.left ≫ inl K (join L M) := by
-  ext n ⟨x, hx⟩
-  have hA : x ∈ (joinFiber (rightOuterData d).p 0).obj n :=
-    mem_joinFiber_σ (by decide) hx
-  exact ConcreteCategory.congr_hom (NatTrans.congr_app
-    (joinFiber_zero_ι_comp_homEquiv_symm (rightOuterData d)) n) ⟨x, hA⟩
+  refine (comp_homEquiv_symm_left (rightOuterData d)
+    (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
+  simp [rightOuterData, lift_ι_comp_homOfLE_assoc]
 
 private lemma ι_comp_rightTripleOfData_middle (d : TripleJoinData X K L M) :
     (joinFiber d.p 1).ι ≫ rightTripleOfData d = d.middle ≫ inl L M ≫ inr K (join L M) := by
-  ext n ⟨x, hx⟩
-  have hA : x ∈ (joinFiber (rightOuterData d).p 1).obj n :=
-    mem_joinFiber_σ (by decide) hx
-  have hB : ⟨x, hA⟩ ∈ (joinFiber (rightInnerData d).p 0).obj n :=
-    mem_joinFiber_σ (p := (joinFiber (rightOuterData d).p 1).ι ≫ d.p) (by decide) hx
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (joinFiber_one_ι_comp_homEquiv_symm (rightOuterData d)) n) ⟨x, hA⟩).trans
-      (congrArg ((inr K (join L M)).app n)
-        (ConcreteCategory.congr_hom (NatTrans.congr_app
-          (joinFiber_zero_ι_comp_homEquiv_symm (rightInnerData d)) n) ⟨⟨x, hA⟩, hB⟩))
+  refine (comp_homEquiv_symm_right (rightOuterData d)
+    (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
+  refine (congrArg (· ≫ _) (comp_homEquiv_symm_left (rightInnerData d)
+    (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
+  simp [rightInnerData, lift_lift_ι_comp_lift_assoc]
 
 private lemma ι_comp_rightTripleOfData_right (d : TripleJoinData X K L M) :
     (joinFiber d.p 2).ι ≫ rightTripleOfData d = d.right ≫ inr L M ≫ inr K (join L M) := by
-  ext n ⟨x, hx⟩
-  have hA : x ∈ (joinFiber (rightOuterData d).p 1).obj n :=
-    mem_joinFiber_σ (by decide) hx
-  have hB : ⟨x, hA⟩ ∈ (joinFiber (rightInnerData d).p 1).obj n :=
-    mem_joinFiber_σ (p := (joinFiber (rightOuterData d).p 1).ι ≫ d.p) (by decide) hx
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (joinFiber_one_ι_comp_homEquiv_symm (rightOuterData d)) n) ⟨x, hA⟩).trans
-      (congrArg ((inr K (join L M)).app n)
-        (ConcreteCategory.congr_hom (NatTrans.congr_app
-          (joinFiber_one_ι_comp_homEquiv_symm (rightInnerData d)) n) ⟨⟨x, hA⟩, hB⟩))
+  refine (comp_homEquiv_symm_right (rightOuterData d)
+    (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
+  refine (congrArg (· ≫ _) (comp_homEquiv_symm_right (rightInnerData d)
+    (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
+  simp [rightInnerData, lift_lift_ι_comp_lift_assoc]
 
 private lemma rightTripleOfData_comp_rightTripleπ (d : TripleJoinData X K L M) :
     rightTripleOfData d ≫ rightTripleπ K L M = d.p := by
@@ -776,16 +748,16 @@ private lemma exists_comp_inr_eq_of_rightTripleπ (F : X ⟶ join K (join L M)) 
       a ≫ π L M = const (stdSimplex.const 1 ((0 : Fin 2).predAbove e) _) := by
   have key : ∀ e : Fin 3, e ≠ 0 → (1 : Fin 2).predAbove e = 1 := by decide
   obtain ⟨a, ha⟩ := exists_comp_inr_eq_iff.2
-    (by rw [← rightTripleπ_σ_one, reassoc_of% h, const_comp_σ, key e he] :
+    (by rw [← rightTripleπ_σ_one, reassoc_of% h, stdSimplex.const_comp_σ, key e he] :
       F ≫ π K (join L M) = const (stdSimplex.const 1 1 _))
   refine ⟨a, ha, ?_⟩
-  rw [← inr_rightTripleπ_σ_zero K L M, reassoc_of% ha, reassoc_of% h, const_comp_σ]
+  rw [← inr_rightTripleπ_σ_zero K L M, reassoc_of% ha, reassoc_of% h, stdSimplex.const_comp_σ]
 
 variable (K L M) in
 private lemma exists_rightTriple_left : ∃ a : (joinFiber (rightTripleπ K L M) 0 : SSet) ⟶ K,
     a ≫ inl K (join L M) = (joinFiber (rightTripleπ K L M) 0).ι := by
   refine exists_comp_inl_eq_iff.2 ?_
-  rw [← rightTripleπ_σ_one, joinFiber_ι_comp_assoc, const_comp_σ]
+  rw [← rightTripleπ_σ_one, joinFiber_ι_comp_assoc, stdSimplex.const_comp_σ]
   rfl
 
 variable (K L M) in
@@ -841,7 +813,7 @@ noncomputable def rightTripleHomEquiv : (X ⟶ join K (join L M)) ≃ TripleJoin
   toFun F := (rightTripleUniv K L M).precomp F
   invFun d := rightTripleOfData d
   left_inv F := by
-    refine right_triple_hom_ext ?_
+    refine rightTriple_hom_ext ?_
     rw [rightTripleOfData_comp_rightTripleπ]
     exact forall_vertex
       ((ι_comp_rightTripleOfData_left _).trans (precomp_rightTripleUniv_left F))
@@ -918,7 +890,7 @@ lemma rightTripleHomEquiv_comp_map (F : X ⟶ join K (join L M)) (f : K ⟶ K') 
     rightTripleHomEquiv (F ≫ map f (map g h)) = (rightTripleHomEquiv F).postcomp f g h := by
   obtain ⟨d, rfl⟩ := rightTripleHomEquiv.symm.surjective F
   rw [Equiv.apply_symm_apply, ← Equiv.eq_symm_apply]
-  refine right_triple_hom_ext ?_
+  refine rightTriple_hom_ext ?_
   rw [Category.assoc, map_rightTripleπ, rightTripleHomEquiv_symm_comp_rightTripleπ]
   refine forall_vertex ?_ ?_ ?_
   · rw [ι_comp_rightTripleHomEquiv_symm_left_assoc]
