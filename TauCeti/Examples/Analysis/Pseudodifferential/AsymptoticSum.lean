@@ -410,9 +410,11 @@ theorem coefficient_term_two_normSqAddOne {x ξ : CoordinateSpace n} (hξ : ξ �
 
 /-- `‖ξ‖² + 1` has no homogeneous terms of negative degree. -/
 theorem term_add_three_normSqAddOne (j : ℕ) : (normSqAddOne n V).term (j + 3) = 0 := by
-  rw [normSqAddOne, ClassicalSymbol.term_add, show j + 3 = 2 + (j + 1) by omega,
-    ClassicalSymbol.term_inclusion_add, ClassicalSymbol.term_ofSpatial_succ, castDegree_zero,
-    show 2 + (j + 1) = j + 2 + 1 by omega, ClassicalSymbol.term_negLaplacian_succ, add_zero]
+  -- The index of `term` occurs in its type, so `simp` cannot reshape it; `rw` puts the index of
+  -- the constant part in the form `2 + (j + 1)` that `term_inclusion_add` needs.
+  rw [normSqAddOne, ClassicalSymbol.term_add, ClassicalSymbol.term_negLaplacian_succ, zero_add,
+    show j + 3 = 2 + (j + 1) by omega]
+  simp [ClassicalSymbol.term_inclusion_add, ClassicalSymbol.term_ofSpatial_succ]
 
 /-- After the three cut-off terms `χ(ξ) ‖ξ‖²`, `0` and `χ(ξ)`, and after any larger number of
 terms, the remainder of `‖ξ‖² + 1` is `(1 - χ(ξ)) (‖ξ‖² + 1)`. -/

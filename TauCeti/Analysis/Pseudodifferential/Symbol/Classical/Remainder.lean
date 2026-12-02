@@ -54,13 +54,11 @@ theorem coefficient_remainder_ofContDiffHomogeneous
     ((ofContDiffHomogeneous f hf hhom).remainder χ N).coefficient p = (1 - χ p.2) • f p := by
   rw [coefficient_remainder_eq_of_term_eq_zero _ χ
       (fun j hj ↦ by obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj; simp) hN,
-    coefficient_remainder, Finset.sum_range_one, ← coefficient_principal,
-    principal_ofContDiffHomogeneous, toSymbol_ofContDiffHomogeneous,
-    Symbol.coefficient_ofContDiffHomogeneous, sub_smul, one_smul]
+    coefficient_remainder]
   obtain ⟨x, ξ⟩ := p
   -- At `ξ = 0` the cutoff vanishes; elsewhere the principal symbol is `f` itself.
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp
-  · rw [coefficient_mk'_of_ne_zero _ _ _ hξ]
+  · simp [← coefficient_principal, coefficient_mk'_of_ne_zero _ _ _ hξ, sub_smul]
 
 end TauCeti.ClassicalSymbol
