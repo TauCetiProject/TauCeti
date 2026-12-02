@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
