@@ -33,6 +33,7 @@ normal form and the change of eigenbasis conjugates one into the other.
 
 ## Main results
 
+* `Matrix.coe_commutatorElement`: the commutator `⁅A, B⁆` in `SU(n)` is the matrix `A B Aᴴ Bᴴ`.
 * `Matrix.coe_commutatorElement_eq_smul_one_iff`: `⁅A, B⁆ = ζ • 1` exactly when `A B = ζ • (B A)`.
 * `Matrix.coe_pow_card_eq_of_coe_commutatorElement_eq_smul_one`: for a solution `(A, B)` in
   `SU(n)`, `A ^ r = B ^ r = (-1) ^ (r + 1) • 1`.
@@ -55,6 +56,15 @@ open scoped commutatorElement
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- A commutator in `SU(n)`, read as a matrix: `⁅A, B⁆ = A B Aᴴ Bᴴ`. -/
+@[simp]
+theorem coe_commutatorElement {α : Type*} [CommRing α] [StarRing α]
+    (A B : specialUnitaryGroup n α) :
+    ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) =
+      A * B * star (A : Matrix n n α) * star (B : Matrix n n α) := by
+  rw [commutatorElement_def, ← star_eq_inv, ← star_eq_inv]
+  simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
+
 /-- **The twisted commutator relation.** For special unitary matrices, the group commutator
 `⁅A, B⁆ = A B A⁻¹ B⁻¹` is the scalar matrix `ζ • 1` exactly when `A B = ζ • (B A)`. -/
 theorem coe_commutatorElement_eq_smul_one_iff {α : Type*} [CommRing α] [StarRing α]
@@ -62,15 +72,11 @@ theorem coe_commutatorElement_eq_smul_one_iff {α : Type*} [CommRing α] [StarRi
     ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) = ζ • 1 ↔
       (A : Matrix n n α) * B = ζ • ((B : Matrix n n α) * A) := by
   have h : A * B = ⁅A, B⁆ * (B * A) := by rw [commutatorElement_def]; group
-  have hc : ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) =
-      (A : Matrix n n α) * B * star (A : Matrix n n α) * star (B : Matrix n n α) := by
-    rw [commutatorElement_def, ← star_eq_inv, ← star_eq_inv]
-    simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
   constructor
   · intro hAB
     rw [← Submonoid.coe_mul, h, Submonoid.coe_mul, hAB, smul_one_mul, Submonoid.coe_mul]
   · intro hAB
-    rw [hc, hAB, smul_mul_assoc, smul_mul_assoc, mul_assoc (B : Matrix n n α),
+    rw [coe_commutatorElement, hAB, smul_mul_assoc, smul_mul_assoc, mul_assoc (B : Matrix n n α),
       Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property), mul_one,
       Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup B.property)]
 

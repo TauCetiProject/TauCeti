@@ -60,6 +60,7 @@ are computed in `TauCeti.Algebra.Lie.Unitary.Adjoint`.
 ## Main definitions
 
 * `TauCeti.specialUnitaryLieAlgebra`: the real Lie algebra `𝔰𝔲(n)`.
+* `TauCeti.specialUnitaryPart`: the real-linear projection of `Matrix ι ι ℂ` onto `𝔰𝔲(n)`.
 * `TauCeti.specialUnitaryBlockInclusion`: the block inclusion `𝔰𝔲(m) → 𝔰𝔲(m + k)`.
 * `TauCeti.specialUnitaryAdjoint`: conjugation by a unitary matrix on `𝔰𝔲(n)`.
 * `TauCeti.specialUnitaryAdjointRepresentation ι`: the action of `U(n)` on `𝔰𝔲(n)` by
@@ -215,6 +216,56 @@ theorem finrank_specialUnitaryLieAlgebra :
   rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, finrank_self, finrank_unitaryLieAlgebra,
     ← specialUnitaryLieAlgebraEquivKer.finrank_eq] at h
   omega
+
+/-! ### The projection onto `𝔰𝔲(n)` -/
+
+/-- The trace-free part `S - (tr S / n) 1` of a matrix `S`, `n = card ι`, is skew-Hermitian when
+`S` is. -/
+private theorem sub_trace_div_smul_one_mem {S : Matrix ι ι ℂ} (hS : Sᴴ = -S) :
+    S - (S.trace / Fintype.card ι) • 1 ∈ specialUnitaryLieAlgebra ι := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact Subsingleton.elim (0 : Matrix ι ι ℂ) (S - (S.trace / Fintype.card ι) • 1) ▸ zero_mem _
+  have hn : (Fintype.card ι : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have ht : star S.trace = -S.trace := by rw [← trace_conjTranspose, hS, trace_neg]
+  refine ⟨?_, ?_⟩
+  · simp [conjTranspose_sub, hS, ht, neg_div]
+    abel
+  · simp [trace_sub, trace_smul, hn]
+
+variable (ι) in
+/-- The **trace-free skew-Hermitian part** of a complex matrix, the real-linear projection
+`M ↦ S - (tr S / n) 1` of `Matrix ι ι ℂ` onto `𝔰𝔲(n)`, where `S = ½ (M - Mᴴ)` is the
+skew-Hermitian part of `M` and `n = card ι`. It fixes `𝔰𝔲(n)`
+(`TauCeti.specialUnitaryPart_apply_coe`). -/
+def specialUnitaryPart : Matrix ι ι ℂ →ₗ[ℝ] specialUnitaryLieAlgebra ι where
+  toFun M := ⟨(skewAdjointPart ℝ M : Matrix ι ι ℂ) -
+      ((skewAdjointPart ℝ M : Matrix ι ι ℂ).trace / Fintype.card ι) • 1,
+    sub_trace_div_smul_one_mem (skewAdjoint.mem_iff.mp (skewAdjointPart ℝ M).property)⟩
+  map_add' M N := Subtype.ext <| by
+    simp [add_div, add_smul]
+    abel
+  map_smul' c M := Subtype.ext <| by
+    simp only [map_smul, skewAdjoint.val_smul, skewAdjointPart_apply_coe, invOf_eq_inv, trace_smul,
+      trace_sub, real_smul, ofReal_inv, ofReal_ofNat, RingHom.id_apply, SetLike.mk_smul_mk]
+    rw [mul_div_assoc (c : ℂ), ← smul_smul, Complex.coe_smul, ← smul_sub]
+
+@[simp]
+theorem coe_specialUnitaryPart_apply (M : Matrix ι ι ℂ) :
+    (specialUnitaryPart ι M : Matrix ι ι ℂ) = (skewAdjointPart ℝ M : Matrix ι ι ℂ) -
+      ((skewAdjointPart ℝ M : Matrix ι ι ℂ).trace / Fintype.card ι) • 1 :=
+  (rfl)
+
+/-- The projection `TauCeti.specialUnitaryPart` fixes `𝔰𝔲(n)`. -/
+@[simp]
+theorem specialUnitaryPart_apply_coe (X : specialUnitaryLieAlgebra ι) :
+    specialUnitaryPart ι X = X := by
+  have hS : (skewAdjointPart ℝ (X : Matrix ι ι ℂ) : Matrix ι ι ℂ) = X := by
+    rw [skewAdjointPart_apply_coe, star_eq_conjTranspose,
+      conjTranspose_coe_specialUnitaryLieAlgebra, sub_neg_eq_add, ← two_smul ℝ, smul_smul,
+      invOf_mul_self, one_smul]
+  refine Subtype.ext ?_
+  rw [coe_specialUnitaryPart_apply, hS, trace_coe_specialUnitaryLieAlgebra, zero_div, zero_smul,
+    sub_zero]
 
 /-! ### The Killing form -/
 

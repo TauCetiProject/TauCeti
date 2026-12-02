@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.L2OpNorm
-public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Linearization
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.Analysis.Matrix.UnitaryGroup.TwistedCommutator
 
 /-!
 # The commutator product is a submersion along the coprime relation set
@@ -28,14 +28,17 @@ The tangent space of `SU(r)` at `A` is `A 𝔰𝔲(r)`, the left translate of th
 trace-free skew-Hermitian matrices. In the direction `(Aⱼ ξⱼ, Bⱼ ηⱼ)` with `ξⱼ, ηⱼ`
 skew-Hermitian, the derivative of the commutator product at `x` is `L_x(ξ, η) P(x)`, where `L_x` is
 the linearized relation `TauCeti.commutatorProductLinearization x`
-(`TauCeti.GaugeModuli.fderiv_matrixCommutatorProduct_mul`). For a primitive `r`-th root of unity
-`ζ` and `x ∈ relationSet r ζ g`, `P(x) = ζ • 1` and `L_x` maps `𝔰𝔲(r)^{2g}` onto `𝔰𝔲(r)`
-(`TauCeti.surjective_commutatorProductLinearizationSpecialUnitary`). Hence the derivative maps the
-tangent space of `SU(r)^{2g}` at `x` onto the tangent space `ζ 𝔰𝔲(r)` of `SU(r)` at `ζ • 1`
+(`TauCeti.GaugeModuli.fderiv_matrixCommutatorProduct_mul`). When the trace-free centralizer of `x`
+vanishes, `L_x` maps `𝔰𝔲(r)^{2g}` onto `𝔰𝔲(r)`
+(`TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`). Hence the derivative maps the
+tangent space of `SU(r)^{2g}` at `x` onto the tangent space `𝔰𝔲(r) P(x)` of `SU(r)` at `P(x)`
 (`TauCeti.GaugeModuli.range_fderiv_matrixCommutatorProduct_mul`): the commutator product is a
-submersion at every point of the coprime twisted relation set. Its kernel there, the space of
-first-order deformations of `x` inside the relation set, has real dimension `(2g - 1)(r² - 1)`
-(`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`).
+submersion at `x`. For a primitive `r`-th root of unity `ζ` and `x ∈ relationSet r ζ g` the
+hypothesis holds by Schur's lemma and `P(x) = ζ • 1`, so the commutator product is a submersion at
+every point of the coprime twisted relation set, onto the tangent space `ζ 𝔰𝔲(r)` of `SU(r)` at
+`ζ • 1` (`TauCeti.GaugeModuli.range_fderiv_matrixCommutatorProduct_mul_of_mem_relationSet`). Its
+kernel there, the space of first-order deformations of `x` inside the relation set, has real
+dimension `(2g - 1)(r² - 1)` (`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`).
 
 Matrices carry the `ℓ²` operator norm, as for the smooth structure of `SU(r)` in
 `TauCeti.Geometry.Manifold.Instances.Unitary.Special`; to state or use the results,
@@ -53,9 +56,12 @@ Matrices carry the `ℓ²` operator norm, as for the smooth structure of `SU(r)`
 * `TauCeti.GaugeModuli.fderiv_matrixCommutatorProduct_mul`: the derivative of the commutator
   product along `SU(r)^{2g}` is the linearized relation, right-translated by the commutator
   product.
-* `TauCeti.GaugeModuli.range_fderiv_matrixCommutatorProduct_mul`: at a point of the coprime
-  twisted relation set, the derivative maps the tangent space of `SU(r)^{2g}` onto the tangent
-  space `ζ 𝔰𝔲(r)` of `SU(r)` at `ζ • 1`.
+* `TauCeti.GaugeModuli.range_fderiv_matrixCommutatorProduct_mul`: at a point with vanishing
+  trace-free centralizer, the derivative maps the tangent space of `SU(r)^{2g}` onto the tangent
+  space `𝔰𝔲(r) P(x)` of `SU(r)` at the value `P(x)`.
+* `TauCeti.GaugeModuli.range_fderiv_matrixCommutatorProduct_mul_of_mem_relationSet`: at a point of
+  the coprime twisted relation set, the derivative maps the tangent space of `SU(r)^{2g}` onto the
+  tangent space `ζ 𝔰𝔲(r)` of `SU(r)` at `ζ • 1`.
 
 ## References
 
@@ -120,12 +126,6 @@ theorem contDiff_matrixCommutatorProduct {n : WithTop ℕ∞} :
     rw [hsucc]
     exact (((hA.mul hB).mul (hstar.comp hA)).mul (hstar.comp hB)).mul
       (ih.comp (contDiff_pi.mpr fun j ↦ contDiff_apply ℝ _ j.succ))
-
-/-- A commutator in `SU(r)`, read as a matrix. -/
-private theorem coe_commutatorElement (A B : specialUnitaryGroup (Fin r) ℂ) :
-    ((⁅A, B⁆ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) =
-      A * B * star (A : Matrix (Fin r) (Fin r) ℂ) * star (B : Matrix (Fin r) (Fin r) ℂ) := by
-  simp [commutatorElement_def, ← star_eq_inv]
 
 /-- On `SU(r)^{2g}` the matrix commutator product is the commutator product. -/
 @[simp]
@@ -236,12 +236,45 @@ theorem fderiv_matrixCommutatorProduct_mul
     (x i).1.property.1.1 (x i).1.property.1.2 (x i).2.property.1.1 (hξ i) (hη i)]
   simp only [Matrix.mul_assoc]
 
+/-- **The commutator product is a submersion at a point with vanishing trace-free centralizer.**
+Let `x = (A₁, B₁, …, A_g, B_g)` be a tuple in `SU(r)` such that the only trace-free matrix
+commuting with every `Aⱼ` and `Bⱼ` is `0`. The derivative of the commutator product at `x` maps the
+tangent space `{(Aⱼ ξⱼ, Bⱼ ηⱼ) | ξⱼ, ηⱼ ∈ 𝔰𝔲(r)}` of `SU(r)^{2g}` onto the tangent space
+`𝔰𝔲(r) P(x)` of `SU(r)` at the value `P(x)`. -/
+theorem range_fderiv_matrixCommutatorProduct_mul
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
+    Set.range (fun w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r) ↦
+      fderiv ℝ (matrixCommutatorProduct r g)
+        (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ), ((x j).2 : Matrix (Fin r) (Fin r) ℂ)))
+        (fun j ↦ ((x j).1 * ((w j).1 : Matrix (Fin r) (Fin r) ℂ),
+          (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ)))) =
+      Set.range fun Z : specialUnitaryLieAlgebra (Fin r) ↦
+        (Z : Matrix (Fin r) (Fin r) ℂ) * commutatorProduct r g x := by
+  have hval (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) :
+      fderiv ℝ (matrixCommutatorProduct r g)
+          (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ), ((x j).2 : Matrix (Fin r) (Fin r) ℂ)))
+          (fun j ↦ ((x j).1 * ((w j).1 : Matrix (Fin r) (Fin r) ℂ),
+            (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ))) =
+        (commutatorProductLinearizationSpecialUnitary x w : Matrix (Fin r) (Fin r) ℂ) *
+          commutatorProduct r g x := by
+    rw [fderiv_matrixCommutatorProduct_mul x
+        (fun j ↦ by rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra])
+        (fun j ↦ by rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra]),
+      coe_commutatorProductLinearizationSpecialUnitary_apply]
+  simp only [hval]
+  exact (commutatorProductLinearizationSpecialUnitary_surjective hcent).range_comp
+    (fun Z : specialUnitaryLieAlgebra (Fin r) ↦
+      (Z : Matrix (Fin r) (Fin r) ℂ) * commutatorProduct r g x)
+
 /-- **The commutator product is a submersion along the coprime relation set.** Let `ζ` be a
 primitive `r`-th root of unity and `x = (A₁, B₁, …, A_g, B_g)` a point of `relationSet r ζ g`. The
 derivative of the commutator product at `x` maps the tangent space
 `{(Aⱼ ξⱼ, Bⱼ ηⱼ) | ξⱼ, ηⱼ ∈ 𝔰𝔲(r)}` of `SU(r)^{2g}` onto the tangent space `ζ 𝔰𝔲(r)` of `SU(r)` at
 the value `ζ • 1`. -/
-theorem range_fderiv_matrixCommutatorProduct_mul {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r)
+theorem range_fderiv_matrixCommutatorProduct_mul_of_mem_relationSet {ζ : ℂ}
+    (hζ : IsPrimitiveRoot ζ r)
     {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
     (hx : x ∈ relationSet r ζ g) :
     Set.range (fun w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r) ↦
@@ -250,19 +283,8 @@ theorem range_fderiv_matrixCommutatorProduct_mul {ζ : ℂ} (hζ : IsPrimitiveRo
         (fun j ↦ ((x j).1 * ((w j).1 : Matrix (Fin r) (Fin r) ℂ),
           (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ)))) =
       Set.range fun Z : specialUnitaryLieAlgebra (Fin r) ↦ ζ • (Z : Matrix (Fin r) (Fin r) ℂ) := by
-  have hval (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) :
-      fderiv ℝ (matrixCommutatorProduct r g)
-          (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ), ((x j).2 : Matrix (Fin r) (Fin r) ℂ)))
-          (fun j ↦ ((x j).1 * ((w j).1 : Matrix (Fin r) (Fin r) ℂ),
-            (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ))) =
-        ζ • (commutatorProductLinearizationSpecialUnitary x w : Matrix (Fin r) (Fin r) ℂ) := by
-    rw [fderiv_matrixCommutatorProduct_mul x
-        (fun j ↦ by rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra])
-        (fun j ↦ by rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra]),
-      mem_relationSet.mp hx, Matrix.mul_smul, Matrix.mul_one,
-      coe_commutatorProductLinearizationSpecialUnitary_apply]
-  simp only [hval]
-  exact (surjective_commutatorProductLinearizationSpecialUnitary hζ hx).range_comp
-    (fun Z : specialUnitaryLieAlgebra (Fin r) ↦ ζ • (Z : Matrix (Fin r) (Fin r) ℂ))
+  simp only [range_fderiv_matrixCommutatorProduct_mul
+    (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ hx), mem_relationSet.mp hx,
+    Matrix.mul_smul, Matrix.mul_one]
 
 end TauCeti.GaugeModuli
