@@ -12,9 +12,9 @@ import TauCeti.Analysis.Holder.Translation
 # Fixed-time slices of bounded Hölder functions
 
 For a bounded `C^{k,α}` function on a product of normed spaces,
-`TauCeti.CkHolderSpace.restrictTimeSlice` holds the second coordinate fixed.
+`TauCeti.CkHolderSpace.restrictTimeSliceL` holds the second coordinate fixed.
 The construction uses `translateLIE` and `compLinearL`, and
-`TauCeti.CkHolderSpace.norm_restrictTimeSlice_le` shows it does not increase the norm.
+`TauCeti.CkHolderSpace.norm_restrictTimeSliceL_le_one` shows it has operator norm at most one.
 -/
 
 public section
@@ -30,28 +30,54 @@ variable {k : ℕ} {α : ℝ≥0} {E T F : Type*}
   [NormedAddCommGroup T] [NormedSpace ℝ T]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Restrict a bounded `C^{k,α}` function to the slice `x ↦ (x, t)`. -/
-def restrictTimeSlice (f : CkHolderSpace k α (E × T) F) (t : T) : CkHolderSpace k α E F :=
-  compLinearL (ContinuousLinearMap.inl ℝ E T) (translateLIE k α F (0, t) f)
+/-- Restriction to a fixed-time slice as a bounded linear operator. -/
+def restrictTimeSliceL (t : T) : CkHolderSpace k α (E × T) F →L[ℝ] CkHolderSpace k α E F :=
+  (compLinearL (ContinuousLinearMap.inl ℝ E T)).comp
+    (translateLIE k α F (0, t)).toLinearIsometry.toContinuousLinearMap
 
 /-- The restriction evaluates `f` at the given spatial point and fixed time. -/
 @[simp]
-theorem restrictTimeSlice_apply (f : CkHolderSpace k α (E × T) F) (t : T) (x : E) :
-    f.restrictTimeSlice t x = f (x, t) := by
-  rw [restrictTimeSlice, compLinearL_apply, translateLIE_apply]
-  simp
+theorem restrictTimeSliceL_apply (f : CkHolderSpace k α (E × T) F) (t : T) (x : E) :
+    restrictTimeSliceL t f x = f (x, t) := by
+  rw [restrictTimeSliceL, ContinuousLinearMap.comp_apply]
+  simp only [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    compLinearL_apply, translateLIE_apply, ContinuousLinearMap.inl_apply, Prod.mk_add_mk,
+    add_zero, zero_add]
+
+/-- The function underlying a fixed-time slice is evaluation at the fixed time. -/
+@[simp]
+theorem coe_restrictTimeSliceL (f : CkHolderSpace k α (E × T) F) (t : T) :
+    ⇑(restrictTimeSliceL t f) = fun x ↦ f (x, t) :=
+  funext (restrictTimeSliceL_apply f t)
+
+/-- The iterated derivatives of a fixed-time slice are the derivatives restricted to the slice. -/
+@[simp]
+theorem iteratedFDeriv_restrictTimeSliceL (f : CkHolderSpace k α (E × T) F) (t : T)
+    (i : Fin (k + 1)) (x : E) :
+    (restrictTimeSliceL t f).iteratedFDeriv i x =
+      (f.iteratedFDeriv i (x, t)).compContinuousLinearMap (fun _ ↦
+        ContinuousLinearMap.inl ℝ E T) := by
+  rw [restrictTimeSliceL, ContinuousLinearMap.comp_apply]
+  simp only [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    iteratedFDeriv_compLinearL, iteratedFDeriv_translateLIE, ContinuousLinearMap.inl_apply,
+    Prod.mk_add_mk, add_zero, zero_add]
+
+/-- A fixed-time restriction has operator norm at most one. -/
+theorem norm_restrictTimeSliceL_le_one (t : T) :
+    ‖restrictTimeSliceL (k := k) (α := α) (E := E) (F := F) t‖ ≤ 1 := by
+  have hcomp : ‖compLinearL (k := k) (α := α) (F := F)
+      (ContinuousLinearMap.inl ℝ E T)‖ ≤ 1 :=
+    norm_compLinearL_le_one (ContinuousLinearMap.norm_inl_le_one ℝ E T)
+  have htranslate : ‖(translateLIE k α F ((0, t) : E × T)).toLinearIsometry.toContinuousLinearMap‖
+      ≤ 1 :=
+    LinearIsometry.norm_toContinuousLinearMap_le _
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    ((mul_le_mul hcomp htranslate (norm_nonneg _) zero_le_one).trans_eq (mul_one _))
 
 /-- The bounded `C^{k,α}` norm of a fixed-time slice is at most that of `f`. -/
-theorem norm_restrictTimeSlice_le (f : CkHolderSpace k α (E × T) F) (t : T) :
-    ‖f.restrictTimeSlice t‖ ≤ ‖f‖ := by
-  have hinl : ‖ContinuousLinearMap.inl ℝ E T‖ ≤ 1 :=
-    ContinuousLinearMap.norm_inl_le_one ℝ E T
-  have hnorm : ‖translateLIE k α F (0, t) f‖ = ‖f‖ :=
-    (translateLIE k α F (0, t)).norm_map f
-  calc
-    ‖f.restrictTimeSlice t‖ ≤ ‖translateLIE k α F (0, t) f‖ := by
-      rw [restrictTimeSlice]
-      exact norm_compLinearL_apply_le_of_norm_le_one hinl _
-    _ = ‖f‖ := hnorm
+theorem norm_restrictTimeSliceL_apply_le (f : CkHolderSpace k α (E × T) F) (t : T) :
+    ‖restrictTimeSliceL t f‖ ≤ ‖f‖ :=
+  ((restrictTimeSliceL t).le_of_opNorm_le (norm_restrictTimeSliceL_le_one t) f).trans_eq
+    (one_mul _)
 
 end TauCeti.CkHolderSpace
