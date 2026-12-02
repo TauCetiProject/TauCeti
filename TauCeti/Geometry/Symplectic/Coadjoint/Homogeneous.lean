@@ -14,7 +14,7 @@ import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 # Coadjoint orbits as homogeneous manifolds of a group action
 
 Let `G` be a real Lie group with Lie algebra `𝔤`, fix `ν ∈ 𝔤*`, and let `G` act on a manifold `M`
-with a nondegenerate two-form `σ`. Suppose a point `x₀ ∈ M` satisfies the following:
+with a two-form `σ`. Suppose a point `x₀ ∈ M` satisfies the following:
 
 * the orbit map `g ↦ g • x₀` is smooth and onto `M`;
 * the coadjoint stabilizer `G_ν` is the stabilizer of `x₀`;
@@ -29,10 +29,10 @@ and it is equivariant. So `M` with `σ` is the coadjoint orbit of `ν` with its 
 The map is well defined and injective because `G_ν` is the stabilizer of `x₀`, and onto by
 transitivity. It pulls `σ` back to `ω_ν` because `ω_ν` is the unique form pulling back to `κ_ν`
 along `G → G ⧸ G_ν` (`Module.Dual.eq_coadjointOrbitForm_iff`). Its differentials are injective
-because it pulls the nondegenerate form `σ` back to the nondegenerate form `ω_ν`, so in equal
-dimensions it is a local diffeomorphism by the inverse function theorem. Instead of computing the
-dimension of `G ⧸ G_ν`, it suffices that the differential of the orbit map is onto at a single
-point (`Module.Dual.finrank_quotientModelSpace_eq_of_surjective_mfderiv`), for instance when the
+because it pulls `σ` back to the nondegenerate form `ω_ν`, so in equal dimensions it is a local
+diffeomorphism by the inverse function theorem. Instead of computing the dimension of `G ⧸ G_ν`, it
+suffices that the differential of the orbit map is onto at a single point
+(`Module.Dual.finrank_quotientModelSpace_eq_of_surjective_mfderiv`), for instance when the
 generators of the action span a tangent space of `M`.
 
 The coadjoint orbits of `SO(3)` as spheres (`TauCeti.coadjointOrbitSphereDiffeomorph`) and those of
@@ -87,7 +87,6 @@ local notation "𝓘O" => 𝓘(ℝ, Subgroup.QuotientModelSpace I Gν)
 
 variable (hsmul : ContMDiff I I' ∞ fun g : G ↦ g • x₀)
   (hstab : (coadjointRepresentation ℝ I G).stabilizer ν = MulAction.stabilizer G x₀)
-  (hσ : σ.IsNondegenerate)
   (hform : SmoothForm.mpullback (fun g : G ↦ g • x₀) hsmul σ = ν.leftInvariantKirillovForm)
 
 /-- The map `[g] ↦ g • x₀` from the coadjoint orbit `G ⧸ G_ν` to `M`: the orbit map
@@ -110,16 +109,17 @@ private theorem mpullback_orbitQuotientMap :
     SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_congr (f := orbitQuotientMap hstab ∘ QuotientGroup.mk) _ hsmul rfl, hform]
 
-include hσ hform in
-/-- The differentials of `[g] ↦ g • x₀` are injective: it pulls the nondegenerate form `σ` back to
-the nondegenerate KKS form. -/
+include hform in
+/-- The differentials of `[g] ↦ g • x₀` are injective: it pulls `σ` back to the nondegenerate KKS
+form. -/
 private theorem injective_mfderiv_orbitQuotientMap (y : G ⧸ Gν) :
     Function.Injective (mfderiv 𝓘O I' (orbitQuotientMap hstab) y) :=
-  ((hσ.isNondegenerate_mpullback_iff (contMDiff_orbitQuotientMap hsmul hstab)).1
+  SmoothTwoForm.injective_mfderiv_of_isNondegenerate_mpullback
+    (contMDiff_orbitQuotientMap hsmul hstab)
     (mpullback_orbitQuotientMap hsmul hstab hform ▸
-      ν.isSymplectic_coadjointOrbitForm.isNondegenerate)).2 y
+      ν.isSymplectic_coadjointOrbitForm.isNondegenerate) y
 
-include hsmul hstab hσ hform in
+include hsmul hstab hform in
 /-- **The dimension count from a surjective differential.** If the orbit map `h ↦ h • x₀` has a
 surjective differential at some `g`, then the coadjoint orbit `G ⧸ G_ν` has the dimension of `M`:
 the differential of `[h] ↦ h • x₀` at `[g]` is injective because it pulls `σ` back to the
@@ -129,7 +129,7 @@ theorem finrank_quotientModelSpace_eq_of_surjective_mfderiv {g : G}
     finrank ℝ (Subgroup.QuotientModelSpace I Gν) = finrank ℝ E' := by
   have hπ := ν.isSubmersion_quotientMk_stabilizer_coadjointRepresentation.contMDiff
   refine (LinearEquiv.ofBijective (mfderiv 𝓘O I' (orbitQuotientMap hstab) g).toLinearMap
-    ⟨injective_mfderiv_orbitQuotientMap hsmul hstab hσ hform g, fun v ↦ ?_⟩).finrank_eq
+    ⟨injective_mfderiv_orbitQuotientMap hsmul hstab hform g, fun v ↦ ?_⟩).finrank_eq
   obtain ⟨w, rfl⟩ := hsurj v
   refine ⟨mfderiv I 𝓘O QuotientGroup.mk g w, ?_⟩
   rw [ContinuousLinearMap.coe_coe, ← mfderiv_comp_apply_of_eq g
@@ -141,52 +141,52 @@ variable [FiniteDimensional ℝ E'] (htrans : Function.Surjective fun g : G ↦ 
   (hdim : finrank ℝ (Subgroup.QuotientModelSpace I
     ((coadjointRepresentation ℝ I G).stabilizer ν)) = finrank ℝ E')
 
-include hsmul hσ hform hdim in
+include hsmul hform hdim in
 private theorem isLocalDiffeomorph_orbitQuotientMap :
     IsLocalDiffeomorph 𝓘O I' ∞ (orbitQuotientMap hstab) := fun y ↦
   isLocalDiffeomorphAt_of_injective_mfderiv (s := Set.univ)
     (contMDiff_orbitQuotientMap hsmul hstab).contMDiffOn isOpen_univ (Set.mem_univ y)
     BoundarylessManifold.isInteriorPoint (by simp)
-    (injective_mfderiv_orbitQuotientMap hsmul hstab hσ hform y) hdim
+    (injective_mfderiv_orbitQuotientMap hsmul hstab hform y) hdim
 
 /-- **The coadjoint orbit of `ν` as a homogeneous manifold of a group action.** Let `G` act on `M`
-with a nondegenerate two-form `σ`, and let `x₀ ∈ M` have smooth surjective orbit map `g ↦ g • x₀`,
-stabilizer the coadjoint stabilizer `G_ν`, and orbit map pulling `σ` back to the left-invariant
-Kirillov form of `ν`. If `G ⧸ G_ν` and `M` have the same dimension, then `[g] ↦ g • x₀` is a
+with a two-form `σ`, and let `x₀ ∈ M` have smooth surjective orbit map `g ↦ g • x₀`, stabilizer
+the coadjoint stabilizer `G_ν`, and orbit map pulling `σ` back to the left-invariant Kirillov form
+of `ν`. If `G ⧸ G_ν` and `M` have the same dimension, then `[g] ↦ g • x₀` is a
 diffeomorphism `G ⧸ G_ν ≃ M`. It pulls `σ` back to the Kirillov–Kostant–Souriau form of `ν`
 (`Module.Dual.mpullback_coadjointOrbitDiffeomorph`). -/
 def coadjointOrbitDiffeomorph : Diffeomorph 𝓘O I' (G ⧸ Gν) M ∞ :=
-  (isLocalDiffeomorph_orbitQuotientMap hsmul hstab hσ hform hdim).diffeomorphOfBijective
+  (isLocalDiffeomorph_orbitQuotientMap hsmul hstab hform hdim).diffeomorphOfBijective
     -- It is injective because `G_ν` is the stabilizer of `x₀`, and onto by transitivity.
     ⟨(MulAction.injective_ofQuotientStabilizer G x₀).comp (Equiv.injective _), fun x ↦
       (htrans x).elim fun g hg ↦ ⟨g, hg⟩⟩
 
-include hsmul hσ hform htrans hdim
+include hsmul hform htrans hdim
 
 private theorem coe_coadjointOrbitDiffeomorph :
-    ⇑(coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim) = orbitQuotientMap hstab :=
+    ⇑(coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim) = orbitQuotientMap hstab :=
   IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
 
 /-- The diffeomorphism sends the coset of `g` to `g • x₀`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_mk (g : G) :
-    coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim g = g • x₀ := by
+    coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim g = g • x₀ := by
   rw [coe_coadjointOrbitDiffeomorph]
   rfl
 
 /-- The inverse of the diffeomorphism sends `g • x₀` to the coset of `g`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_symm_smul (g : G) :
-    (coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim).symm (g • x₀) = g := by
-  rw [← coadjointOrbitDiffeomorph_mk hsmul hstab hσ hform htrans hdim g,
+    (coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim).symm (g • x₀) = g := by
+  rw [← coadjointOrbitDiffeomorph_mk hsmul hstab hform htrans hdim g,
     Diffeomorph.symm_apply_apply]
 
 /-- The diffeomorphism is equivariant: it sends `h • y` to
-`h • coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim y`. -/
+`h • coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim y`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_smul (h : G) (y : G ⧸ Gν) :
-    coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim (h • y) =
-      h • coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim y := by
+    coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim (h • y) =
+      h • coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim y := by
   induction y using QuotientGroup.induction_on with | H g =>
   rw [MulAction.Quotient.smul_coe, smul_eq_mul, coadjointOrbitDiffeomorph_mk,
     coadjointOrbitDiffeomorph_mk, mul_smul]
@@ -195,11 +195,11 @@ theorem coadjointOrbitDiffeomorph_smul (h : G) (y : G ⧸ Gν) :
 Kirillov–Kostant–Souriau form of `ν`. -/
 @[simp]
 theorem mpullback_coadjointOrbitDiffeomorph :
-    SmoothForm.mpullback (coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim)
-        (coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim).contMDiff σ =
+    SmoothForm.mpullback (coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim)
+        (coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim).contMDiff σ =
       ν.coadjointOrbitForm := by
   rw [SmoothForm.mpullback_congr _ (contMDiff_orbitQuotientMap hsmul hstab)
-    (coe_coadjointOrbitDiffeomorph hsmul hstab hσ hform htrans hdim),
+    (coe_coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim),
     mpullback_orbitQuotientMap hsmul hstab hform]
 
 end Module.Dual

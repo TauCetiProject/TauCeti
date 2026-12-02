@@ -50,7 +50,7 @@ acts transitively. Pulled back to `U(n + 1)`, both `σ` and the KKS form take th
 `A ↦ Ad*_A ν` is an equivariant moment map of the left-invariant Kirillov form, and `σ` because on
 the generators of `𝔲(n + 1)` it is the KKS form of the point `μ(A • x₀)` of the orbit
 (`TauCeti.ComplexProjectiveSpace.eval₂_unitaryAction_eq_kksForm`). Hence the bijection pulls `σ`
-back to `ω_ν`. Its differential is injective because both forms are nondegenerate, and onto because
+back to `ω_ν`. Its differential is injective because `ω_ν` is nondegenerate, and onto because
 the generators span every tangent space of `CPⁿ`
 (`TauCeti.ComplexProjectiveSpace.orbitTangent_unitaryAction`), so the two manifolds have the same
 dimension. So it is a diffeomorphism (`TauCeti.ComplexProjectiveSpace.coadjointOrbitDiffeomorph`)
@@ -242,7 +242,6 @@ private theorem finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp :
       finrank ℝ (Fin n → ℂ) :=
   Dual.finrank_quotientModelSpace_eq_of_surjective_mfderiv (contMDiff_unitaryGroup_smul x₀)
     (stabilizer_coadjointRepresentation_unitaryMomentMap_comp x₀)
-    isSymplectic_neg_two_pi_smul_fubiniStudyForm.isNondegenerate
     (mpullback_smul_neg_two_pi_smul_fubiniStudyForm x₀) (g := 1) fun v ↦ by
       obtain ⟨X, hX⟩ := ((unitaryAction n).mem_orbitTangent_iff (x := x₀) (v := v)).1
         (by rw [orbitTangent_unitaryAction]; exact Submodule.mem_top)
@@ -264,26 +263,25 @@ def coadjointOrbitDiffeomorph :
       (ComplexProjectiveSpace n) ∞ :=
   Dual.coadjointOrbitDiffeomorph (contMDiff_unitaryGroup_smul x₀)
     (stabilizer_coadjointRepresentation_unitaryMomentMap_comp x₀)
-    isSymplectic_neg_two_pi_smul_fubiniStudyForm.isNondegenerate
     (mpullback_smul_neg_two_pi_smul_fubiniStudyForm x₀) (MulAction.surjective_smul 𝕌 x₀)
     (finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp x₀)
 
 /-- The diffeomorphism sends the coset of `A` to the line `A • x₀`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_mk (A : 𝕌) : coadjointOrbitDiffeomorph x₀ A = A • x₀ :=
-  Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ _ A
+  Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ A
 
 /-- The inverse of the diffeomorphism sends the line `A • x₀` to the coset of `A`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_symm_smul (A : 𝕌) :
     (coadjointOrbitDiffeomorph x₀).symm (A • x₀) = A :=
-  Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ _ A
+  Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ A
 
 /-- The diffeomorphism is equivariant: it sends `B • y` to `B • coadjointOrbitDiffeomorph x₀ y`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_smul (B : 𝕌) (y : 𝕌 ⧸ Stab (unitaryMomentMap n x₀ ∘ₗ 𝔢)) :
     coadjointOrbitDiffeomorph x₀ (B • y) = B • coadjointOrbitDiffeomorph x₀ y :=
-  Dual.coadjointOrbitDiffeomorph_smul _ _ _ _ _ _ B y
+  Dual.coadjointOrbitDiffeomorph_smul _ _ _ _ _ B y
 
 /-- **The diffeomorphism intertwines the orbit map with the moment map.** The point `y` of the
 coadjoint orbit is the covector `μ(x) ∘ e` of its image `x` in `CPⁿ`: the orbit map
@@ -303,6 +301,6 @@ theorem mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm :
     SmoothForm.mpullback (coadjointOrbitDiffeomorph x₀) (coadjointOrbitDiffeomorph x₀).contMDiff
         ((-(2 * Real.pi)) • fubiniStudyForm n) =
       Dual.coadjointOrbitForm (unitaryMomentMap n x₀ ∘ₗ 𝔢) :=
-  Dual.mpullback_coadjointOrbitDiffeomorph _ _ _ _ _ _
+  Dual.mpullback_coadjointOrbitDiffeomorph _ _ _ _ _
 
 end TauCeti.ComplexProjectiveSpace

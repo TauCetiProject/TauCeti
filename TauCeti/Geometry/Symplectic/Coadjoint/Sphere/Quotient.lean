@@ -13,8 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 import TauCeti.Geometry.Symplectic.Coadjoint.Homogeneous
 import TauCeti.Geometry.Sphere.Connected
-import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
-import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import TauCeti.Geometry.Manifold.Degree.Integral
 
 /-!
@@ -233,7 +231,6 @@ def coadjointOrbitSphereDiffeomorph :
       (SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) S² ∞ :=
   Dual.coadjointOrbitDiffeomorph (specialUnitaryGroup.contMDiff_smul_unitSphere x₀)
     (stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
-    (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr)
     (mpullback_smul_sphere_smul_sphereAreaForm r x₀) (surjective_smul_sphere hr x₀)
     (finrank_quotientModelSpace_stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
 
@@ -241,13 +238,13 @@ def coadjointOrbitSphereDiffeomorph :
 @[simp]
 theorem coadjointOrbitSphereDiffeomorph_mk (g : SO₃) :
     coadjointOrbitSphereDiffeomorph hr x₀ g = g • x₀ :=
-  Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ _ g
+  Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ g
 
 /-- The inverse of the diffeomorphism sends the rotated point `g • x₀` to the coset of `g`. -/
 @[simp]
 theorem coadjointOrbitSphereDiffeomorph_symm_smul (g : SO₃) :
     (coadjointOrbitSphereDiffeomorph hr x₀).symm (g • x₀) = g :=
-  Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ _ g
+  Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ g
 
 /-- The diffeomorphism is equivariant: it sends `h • y` to
 `h • coadjointOrbitSphereDiffeomorph hr x₀ y`. -/
@@ -256,7 +253,7 @@ theorem coadjointOrbitSphereDiffeomorph_smul (h : SO₃)
     (y : SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) :
     coadjointOrbitSphereDiffeomorph hr x₀ (h • y) =
       h • coadjointOrbitSphereDiffeomorph hr x₀ y :=
-  Dual.coadjointOrbitDiffeomorph_smul _ _ _ _ _ _ h y
+  Dual.coadjointOrbitDiffeomorph_smul _ _ _ _ _ h y
 
 /-- **The diffeomorphism intertwines the orbit maps into `𝔰𝔬(3)*`.** The point `y` of the coadjoint
 orbit is the functional `ν_(r x)` of its image `x` in `S²`: the orbit map `[g] ↦ Ad*_g ν` becomes
@@ -278,7 +275,7 @@ theorem mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm :
     SmoothForm.mpullback (coadjointOrbitSphereDiffeomorph hr x₀)
         (coadjointOrbitSphereDiffeomorph hr x₀).contMDiff (r • sphereAreaForm) =
       (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).coadjointOrbitForm :=
-  Dual.mpullback_coadjointOrbitDiffeomorph _ _ _ _ _ _
+  Dual.mpullback_coadjointOrbitDiffeomorph _ _ _ _ _
 
 /-- **The Kirillov–Kostant–Souriau area of the coadjoint sphere is `4π r`.** Orient the coadjoint
 orbit `SO(3) ⧸ SO(3)_ν` of `ν = ν_(r x₀)` by an orientation `o` for which the diffeomorphism
