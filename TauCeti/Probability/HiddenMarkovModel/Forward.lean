@@ -106,8 +106,11 @@ theorem forward_eq_tsum_jointDensity (n : ℕ) (s : S) :
   have h := sum_weight_last M y n (fun r ↦ if r = s then 1 else 0)
   rw [tsum_eq_single s (fun r hr ↦ by simp [hr])] at h
   simp only [ite_true, mul_one, apply_ite, mul_zero] at h
-  exact h.symm.trans (tsum_subtype {x : Fin (n + 1) → S | x (Fin.last n) = s}
-    (recordWeight M y)).symm
+  change M.forward y n s = ∑' x : ↥{x : Fin (n + 1) → S | x (Fin.last n) = s},
+    M.jointDensity (fun t ↦ x.val (Fin.clamp t n)) y n
+  rw [← h]
+  simpa only [Set.indicator_apply, Set.mem_ofPred_eq, recordWeight] using
+    (tsum_subtype {x : Fin (n + 1) → S | x (Fin.last n) = s} (recordWeight M y)).symm
 
 /-- Summing the joint density over every hidden state record yields the likelihood of the
 observation record. -/
