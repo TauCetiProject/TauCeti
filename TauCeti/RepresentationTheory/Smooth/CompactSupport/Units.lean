@@ -103,11 +103,8 @@ def extendByZeroUnits :
   isIntertwining' g := LinearMap.ext fun f => compactlySupported.ext fun x => by
     by_cases hx : IsUnit x
     · obtain ⟨u, rfl⟩ := hx
-      simp only [LinearMap.coe_comp, comp_apply, compactlySupportedRep_apply_coe,
+      simp [compactlySupportedRep_apply_coe, Units.smul_def, ← Units.val_mul,
         extendByZeroUnitsAux_apply_val]
-      rw [Units.smul_def]
-      simp only [smul_eq_mul]
-      rw [← Units.val_mul, extendByZeroUnitsAux_apply_val]
     · have hx' : ¬IsUnit (g⁻¹ • x) := fun h => hx <| by
         simpa [Units.smul_def] using (g.isUnit).mul h
       simp [extendByZeroUnitsAux_apply_of_not_isUnit, hx, hx']
@@ -131,27 +128,32 @@ theorem extendByZeroUnits_injective : Injective (extendByZeroUnits R M V) := fun
   compactlySupported.ext fun u => by
     rw [← extendByZeroUnits_apply_val, h, extendByZeroUnits_apply_val]
 
+/-- Extension by zero from `Mˣ` has the same image as extension by zero from the open subspace
+`range Units.val`, since restriction along `Mˣ ≃ₜ range Units.val` is surjective. -/
+private theorem range_extendByZeroUnits_eq_range_extendByZero :
+    LinearMap.range (extendByZeroUnits R M V).toLinearMap =
+      LinearMap.range (compactlySupported.extendByZero R V (isOpen_range_unitsVal M)) :=
+  LinearMap.range_comp_of_range_eq_top _ <| LinearMap.range_eq_top.2 fun g =>
+    ⟨⟨(g : LocallyConstant (range (Units.val : Mˣ → M)) V).comap (unitsHomeomorphRange M : C(_, _)),
+      mem_compactlySupported.2 <| by
+        exact (mem_compactlySupported.1 g.property).comp_homeomorph (unitsHomeomorphRange M)⟩,
+      compactlySupported.ext fun x => by simp⟩
+
 /-- **The image of extension by zero.** A test function on `M` is the extension by zero of a test
 function on `Mˣ` exactly when it vanishes off `Mˣ`. -/
 theorem mem_range_extendByZeroUnits_iff {f : compactlySupported R M V} :
     f ∈ LinearMap.range (extendByZeroUnits R M V).toLinearMap ↔
       ∀ x : M, ¬IsUnit x → (f : LocallyConstant M V) x = 0 := by
-  refine ⟨?_, fun hf => ?_⟩
-  · rintro ⟨g, rfl⟩ x hx
-    exact extendByZeroUnits_apply_of_not_isUnit g hx
-  -- `f` restricts to a test function on the open subspace `Mˣ` of `M`.
-  have hsupp : support (f : LocallyConstant M V) ⊆ range (Units.val : Mˣ → M) := fun x hx =>
-    of_not_not fun h => hx (hf x h)
-  let g : LocallyConstant Mˣ V := (f : LocallyConstant M V).comap ⟨Units.val, Units.continuous_val⟩
-  have hg : HasCompactSupport g := by
-    have h := hasCompactSupport_comap_subtypeVal_of_support_subset
-      (mem_compactlySupported.1 f.property) hsupp
-    exact h.comp_homeomorph (unitsHomeomorphRange M)
-  refine ⟨⟨g, mem_compactlySupported.2 hg⟩, compactlySupported.ext fun x => ?_⟩
-  by_cases hx : IsUnit x
-  · obtain ⟨u, rfl⟩ := hx
-    exact extendByZeroUnits_apply_val _ u
-  · exact (extendByZeroUnits_apply_of_not_isUnit _ hx).trans (hf x hx).symm
+  -- The image is that of extension by zero from the open subspace of units, which is the kernel
+  -- of restriction to its closed complement.
+  rw [range_extendByZeroUnits_eq_range_extendByZero,
+    ← (compactlySupported.exact_extendByZero_restrict (isOpen_range_unitsVal M)).linearMap_ker_eq,
+    LinearMap.mem_ker]
+  -- A point lies off `range Units.val` exactly when it is not a unit, by definition of `IsUnit`.
+  refine ⟨fun hf x hx => ?_, fun hf => compactlySupported.ext fun x => ?_⟩
+  · simpa using congr_arg
+      (fun g : compactlySupported R ((range (Units.val : Mˣ → M))ᶜ : Set M) V => g.val ⟨x, hx⟩) hf
+  · simpa using hf x x.property
 
 /-- **Test functions on a group with zero vanishing at `0`.** For a group with zero `G₀`, the image
 of extension by zero from `G₀ˣ` is the kernel of evaluation at `0`. -/

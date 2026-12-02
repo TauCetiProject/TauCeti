@@ -70,7 +70,7 @@ compact clopen set, is a test function equal to `1` at `x`. -/
 theorem exists_evalₗ_eq_one {x : X} {f : compactlySupported R X R} (hf : evalₗ R R x f ≠ 0) :
     ∃ g : compactlySupported R X R, evalₗ R R x g = 1 := by
   have hK := (f : LocallyConstant X R).isClopen_support
-  have hx : x ∈ support (f : LocallyConstant X R) := hf
+  have hx : x ∈ support (f : LocallyConstant X R) := by simpa [Function.mem_support] using hf
   exact ⟨⟨(const X 1).indicator hK, indicator_mem_compactlySupported _ hK
     (hasCompactSupport_iff_isCompact_support.1 (mem_compactlySupported.1 f.property))⟩, by
       simp [LocallyConstant.indicator_of_mem _ hK hx]⟩
