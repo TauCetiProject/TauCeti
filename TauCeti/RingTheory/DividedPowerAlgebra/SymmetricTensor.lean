@@ -210,9 +210,9 @@ private theorem fromTensorPower_comp_toTensorPower :
   · rw [← (Finset.mem_filter.mp hv).2, ← (Finset.mem_filter.mp hw).2,
       canonWord_eq_canonWord_iff, ← Sym.sum_single_eq_sum_single_iff, h]
   · rw [Finset.mem_finsuppAntidiag] at hl
-    obtain ⟨w₀, hw₀⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin d) l).2
-      ((Finsupp.sum_of_support_subset l hl.2 (fun _ k ↦ k) fun _ _ ↦ rfl).trans
-        (hl.1.trans (Fintype.card_fin d).symm))
+    obtain ⟨w₀, hw₀⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin d) l).2 <| by
+      rw [Finsupp.degree_apply, Finset.sum_subset hl.2 fun _ _ ↦ Finsupp.notMem_support_iff.1,
+        hl.1, Fintype.card_fin]
     have hcount : ∑ t, Finsupp.single (canonWord w₀ t) 1 = l := by
       rw [Sym.sum_single_eq_sum_single_iff.mpr (ofFn_canonWord w₀), hw₀]
     refine ⟨canonWord w₀, Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun t ↦ hl.2 ?_,
