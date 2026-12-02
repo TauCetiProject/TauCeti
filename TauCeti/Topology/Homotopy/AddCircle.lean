@@ -12,8 +12,8 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
 public import TauCeti.Topology.Instances.AddCircle.UnitInterval
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Postcomp
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -334,13 +334,12 @@ theorem exists_nullhomotopic_addCircle_of_tendstoUniformly {T : ℝ} {X ι F : T
       Continuous.subtype_mk (hi.1.comp (continuous_subtypeVal.mul continuous_const)) _⟩
   let ku (i : ι) : C(I, K) := if hi : _ then mkKu i hi else kγ
   have hku_pos {i : ι} (hi) : ku i = mkKu i hi := dite_eq_left hi
-  let eK : C(K, F) := ⟨K.domRestrict e, he.continuous⟩
   have hku : Tendsto ku l (𝓝 kγ) := by
-    rw [(eK.isInducing_postcomp he).tendsto_nhds_iff, ContinuousMap.tendsto_iff_tendstoUniformly]
+    rw [ContinuousMap.tendsto_iff_tendstoUniformly_comp he]
     refine (tendstoUniformly_congr ?_).1 (hconv.comp fun τ : I ↦ (τ : ℝ) * T)
     filter_upwards [huc, huper, huK] with i hi₁ hi₂ hi₃
     funext τ
-    simp [hku_pos ⟨hi₁, hi₂, hi₃⟩, mkKu, eK]
+    simp [hku_pos ⟨hi₁, hi₂, hi₃⟩, mkKu]
   let inclK : C(K, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hfγ01 : (inclK.comp kγ) 0 = (inclK.comp kγ) 1 := by simpa [inclK, kγ] using (hγper 0).symm
   have hfu01 (i : ι) : (inclK.comp (ku i)) 0 = (inclK.comp (ku i)) 1 := by
