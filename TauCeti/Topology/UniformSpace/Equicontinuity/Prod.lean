@@ -15,8 +15,8 @@ This file records three ways of producing uniformly equicontinuous families.
 
 * Two uniformly equicontinuous families `F` and `G` with the same index set give the uniformly
   equicontinuous family of pairs `i ↦ (b ↦ (F i b, G i b))` (`UniformEquicontinuous.prodMk`), and,
-  in a uniform additive group, the family of differences `i ↦ F i - G i`
-  (`UniformEquicontinuous.sub`).
+  in a uniform group, the family of quotients `i ↦ F i / G i` (`UniformEquicontinuous.div`), or of
+  differences `i ↦ F i - G i` in a uniform additive group (`UniformEquicontinuous.sub`).
 * The slices `a ↦ (b ↦ f (a, b))` of a uniformly continuous map `f` on a product form a uniformly
   equicontinuous family (`UniformContinuous.uniformEquicontinuous_curry`): two points of the second
   factor that are close stay close after pairing them with the same point of the first factor,
@@ -45,13 +45,15 @@ theorem UniformEquicontinuous.prodMk {F : ι → β → α} {G : ι → β → �
   filter_upwards [hF A hA, hG B hB] with xy h₁ h₂ i
   exact ⟨hAt (h₁ i), hBt (h₂ i)⟩
 
-/-- **Differences of uniformly equicontinuous families.** In a uniform additive group, the
-difference `b ↦ F i b - G i b` of two uniformly equicontinuous families is uniformly
-equicontinuous. -/
-theorem UniformEquicontinuous.sub {E : Type*} [UniformSpace E] [AddGroup E] [IsUniformAddGroup E]
+/-- **Quotients of uniformly equicontinuous families.** In a uniform group, the quotient
+`b ↦ F i b / G i b` of two uniformly equicontinuous families is uniformly equicontinuous. -/
+@[to_additive /-- **Differences of uniformly equicontinuous families.** In a uniform additive
+group, the difference `b ↦ F i b - G i b` of two uniformly equicontinuous families is uniformly
+equicontinuous. -/]
+theorem UniformEquicontinuous.div {E : Type*} [UniformSpace E] [Group E] [IsUniformGroup E]
     {F G : ι → β → E} (hF : UniformEquicontinuous F) (hG : UniformEquicontinuous G) :
-    UniformEquicontinuous fun i b ↦ F i b - G i b :=
-  fun _ hU ↦ hF.prodMk hG _ (uniformContinuous_sub hU)
+    UniformEquicontinuous fun i b ↦ F i b / G i b :=
+  fun _ hU ↦ hF.prodMk hG _ (uniformContinuous_div hU)
 
 /-- **The slices of a uniformly continuous map are uniformly equicontinuous.** If `f` is
 uniformly continuous on `α × β`, then the maps `b ↦ f (a, b)`, for `a ∈ α`, form a uniformly
