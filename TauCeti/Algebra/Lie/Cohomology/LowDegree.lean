@@ -28,6 +28,9 @@ and by normalization arguments for Lie algebra two-cocycles.
 * `TauCeti.LieModule.Cohomology.firstCohomology`: first Lie algebra cohomology.
 * `TauCeti.LieModule.Cohomology.firstCohomologyLift`: descend a linear map from cocycles to first
   cohomology.
+* `TauCeti.LieModule.Cohomology.firstCohomologyEquivOfRankOne`: compute first
+  cohomology with trivial coefficients by evaluation at a chosen generator, using
+  `LinearMap.ringLmapEquivSelf`.
 
 ## References
 
@@ -151,5 +154,80 @@ theorem subsingleton_firstCohomology_iff :
     Subsingleton (firstCohomology R L M) ↔
       ∀ f : oneCocycle R L M, ∃ m : M, d₀₁Cocycle R L M m = f := by
   simp only [Submodule.Quotient.subsingleton_iff, Submodule.eq_top_iff', mem_oneCoboundary_iff]
+
+variable {R L} in
+theorem lie_bracket_eq_zero_of_rankOne (e : R ≃ₗ[R] L) (x y : L) : ⁅x, y⁆ = 0 := by
+  obtain ⟨a, rfl⟩ := e.surjective x
+  obtain ⟨b, rfl⟩ := e.surjective y
+  calc
+    ⁅e a, e b⁆ = ⁅a • e 1, b • e 1⁆ := by
+      have hgen (a : R) : e a = a • e 1 := by
+        rw [← e.map_smul, smul_eq_mul, mul_one]
+      rw [hgen a, hgen b]
+    _ = 0 := by simp only [smul_lie, lie_smul, lie_self, smul_zero]
+
+variable {R L M} in
+@[simp]
+theorem d₀₁Cocycle_eq_zero_of_isTrivial [LieModule.IsTrivial L M] (m : M) :
+    d₀₁Cocycle R L M m = 0 := by
+  apply Subtype.ext
+  ext x
+  simp only [d₀₁Cocycle_coe, d₀₁_apply, trivial_lie_zero, Submodule.coe_zero,
+    LinearMap.zero_apply]
+
+variable {R L} in
+/-- For a Lie algebra with a chosen rank-one parametrization `e : R ≃ₗ[R] L` and trivial
+coefficients `M`, evaluation at the generator `e 1` identifies first cohomology with `M`.
+The bracket is automatically zero, and this calculation works over any commutative ring. -/
+def firstCohomologyEquivOfRankOne [LieModule.IsTrivial L M]
+    (e : R ≃ₗ[R] L) : firstCohomology R L M ≃ₗ[R] M :=
+  have hcocycle (f : oneCochain R L M) : f ∈ oneCocycle R L M := by
+    refine (mem_oneCocycle_iff R L M).2 fun x y ↦ ?_
+    rw [lie_bracket_eq_zero_of_rankOne e, map_zero, trivial_lie_zero, trivial_lie_zero, sub_zero]
+  let E : oneCochain R L M ≃ₗ[R] M :=
+    (e.symm.arrowCongr (LinearEquiv.refl R M)).trans (LinearMap.ringLmapEquivSelf R R M)
+  let F : oneCocycle R L M →ₗ[R] M :=
+    E.toLinearMap.comp (oneCocycle R L M).subtype
+  have hF (m : M) : F (d₀₁Cocycle R L M m) = 0 := by
+    rw [d₀₁Cocycle_eq_zero_of_isTrivial, map_zero]
+  let inv (m : M) : firstCohomology R L M :=
+    firstCohomologyMk R L M ⟨E.symm m, hcocycle _⟩
+  { firstCohomologyLift R L M F hF with
+    invFun := inv
+    left_inv := fun c ↦ by
+      obtain ⟨f, rfl⟩ := firstCohomologyMk_surjective R L M c
+      calc
+        inv (firstCohomologyLift R L M F hF (firstCohomologyMk R L M f)) = inv (F f) :=
+          congrArg inv (firstCohomologyLift_mk R L M F hF f)
+        _ = firstCohomologyMk R L M f :=
+          congrArg (firstCohomologyMk R L M) (Subtype.ext (E.symm_apply_apply (f : _)))
+    right_inv := fun m ↦
+      calc
+        firstCohomologyLift R L M F hF (inv m) = E (E.symm m) :=
+          firstCohomologyLift_mk R L M F hF ⟨E.symm m, hcocycle _⟩
+        _ = m := E.apply_symm_apply m }
+
+variable {R L M} in
+/-- On the class of a cocycle `f`, the rank-one cohomology equivalence evaluates `f` at
+the chosen generator `e 1`. -/
+@[simp]
+theorem firstCohomologyEquivOfRankOne_apply_mk [LieModule.IsTrivial L M]
+    (e : R ≃ₗ[R] L) (f : oneCocycle R L M) :
+    firstCohomologyEquivOfRankOne M e (firstCohomologyMk R L M f) =
+      (f : oneCochain R L M) (e 1) := by
+  rw [firstCohomologyEquivOfRankOne, LinearEquiv.coe_mk, firstCohomologyLift_mk]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+    LinearEquiv.trans_apply, LinearMap.ringLmapEquivSelf_apply, LinearEquiv.arrowCongr_apply,
+    LinearEquiv.symm_symm, LinearEquiv.refl_apply]
+
+variable {R L M} in
+/-- The inverse of the rank-one cohomology equivalence sends the value of a cocycle `f` at
+`e 1` to the class of `f`. -/
+@[simp]
+theorem firstCohomologyEquivOfRankOne_symm_apply_eval [LieModule.IsTrivial L M]
+    (e : R ≃ₗ[R] L) (f : oneCocycle R L M) :
+    (firstCohomologyEquivOfRankOne M e).symm ((f : oneCochain R L M) (e 1)) =
+      firstCohomologyMk R L M f := by
+  rw [← firstCohomologyEquivOfRankOne_apply_mk e f, LinearEquiv.symm_apply_apply]
 
 end TauCeti.LieModule.Cohomology
