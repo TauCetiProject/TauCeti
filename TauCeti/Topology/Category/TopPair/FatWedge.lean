@@ -68,15 +68,22 @@ abbrev fatWedgePair (n : ℕ) : TopPair.{u} :=
 instance (n : ℕ) : Nonempty (fatWedgePair X x₀ (n + 1)).snd :=
   ⟨⟨fun _ => x₀, 0, rfl⟩⟩
 
+/-- A word lies in the fat wedge of the pair `(Xⁿ, fat wedge)` exactly when one of its letters is
+the basepoint. -/
+theorem mem_range_fatWedgePair_map_iff {n : ℕ} {v : Fin n → X} :
+    v ∈ Set.range (fatWedgePair X x₀ n).map ↔ ∃ i, v i = x₀ := by
+  -- The ambient space of the pair is `TopCat.of (Fin n → X)`, whose carrier is `Fin n → X`.
+  rw [TopPair.range_ofSubset_map]
+  exact mem_fatWedge_iff
+
 /-- A word is collapsed to the basepoint of the `n`-fold smash power exactly when one of its
 letters is the basepoint. -/
 @[simp]
 theorem fatWedgePair_ordinaryPairQuotientπ_eq_basepoint_iff {n : ℕ} {v : Fin n → X} :
     (fatWedgePair X x₀ n).ordinaryPairQuotientπ v =
-        (fatWedgePair X x₀ n).ordinaryPairQuotientBasepoint ↔ ∃ i, v i = x₀ := by
-  refine (TopPair.ordinaryPairQuotientπ_eq_basepoint_iff (fatWedgePair X x₀ n) v).trans ?_
-  rw [TopPair.range_ofSubset_map]
-  exact mem_fatWedge_iff
+        (fatWedgePair X x₀ n).ordinaryPairQuotientBasepoint ↔ ∃ i, v i = x₀ :=
+  (TopPair.ordinaryPairQuotientπ_eq_basepoint_iff (fatWedgePair X x₀ n) v).trans
+    mem_range_fatWedgePair_map_iff
 
 variable (x₀) in
 /-- The **smash** `x ∧ y` of two points of `X`: the image of `(x, y)` in the smash square
@@ -110,9 +117,11 @@ theorem smashMk_eq_smashMk_iff {x y x' y' : X} :
     smashMk x₀ x y = smashMk x₀ x' y' ↔
       x = x' ∧ y = y' ∨ (x = x₀ ∨ y = x₀) ∧ (x' = x₀ ∨ y' = x₀) := by
   rw [smashMk_def, smashMk_def]
-  refine ((fatWedgePair X x₀ 2).ordinaryPairQuotientπ_eq_iff ![x, y] ![x', y']).trans ?_
-  rw [TopPair.range_ofSubset_map]
-  change ![x, y] = ![x', y'] ∨ ![x, y] ∈ fatWedge X x₀ 2 ∧ ![x', y'] ∈ fatWedge X x₀ 2 ↔ _
+  -- The words are compared in the carrier of the pair, so the word equality is restated in
+  -- `Fin 2 → X`, where the `Matrix.vecCons` simp lemmas apply.
+  refine ((fatWedgePair X x₀ 2).ordinaryPairQuotientπ_eq_iff ![x, y] ![x', y']).trans <|
+    (or_congr (by simp : (![x, y] : Fin 2 → X) = ![x', y'] ↔ x = x' ∧ y = y')
+      (and_congr mem_range_fatWedgePair_map_iff mem_range_fatWedgePair_map_iff)).trans ?_
   simp [Fin.exists_fin_two]
 
 @[simp]
