@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -37,7 +38,9 @@ and for `ε ≠ 0` it has the Kummer form (DLMF 33.14.5)
 
 `f(ε, ℓ; r) = (2r)^{ℓ+1} e^{-r/κ} M(ℓ + 1 - κ, 2ℓ + 2, 2r/κ) / (2ℓ + 1)!`,
 
-where `κ² = -1/ε` (DLMF 33.14.6) and `M(a, b, z) = Γ(b) 𝐌(a, b, z)` is Kummer's function. The
+where `κ² = -1/ε` (DLMF 33.14.6) and `M(a, b, z) = Γ(b) 𝐌(a, b, z)` is Kummer's function;
+equivalently `f(ε, ℓ; r) = κ^{ℓ+1} M_{κ,ℓ+1/2}(2r/κ)/(2ℓ + 1)!` with the Whittaker function
+`M_{κ,μ}` (DLMF 33.14.4). The
 normalising product `A(ε, ℓ) = ∏_{k=0}^{ℓ} (1 + ε k²)` (DLMF 33.14.11) is, for `ε ≠ 0` and
 `κ` of DLMF 33.14.6 at `r > 0`, `A(ε, ℓ) = Γ(1 + ℓ + κ)/Γ(κ - ℓ) · κ^{-2ℓ-1}` (DLMF 33.14.12); at
 the poles of `Γ(κ - ℓ)` both sides vanish, since Mathlib's `Complex.Gamma` is `0` there.
@@ -69,6 +72,9 @@ reduced equation depends on `κ` only through `κ² = -1/ε`, either sign of `κ
   equation.
 * `TauCeti.coulombEnergyF_equation`: the Coulomb equation (DLMF 33.14.1).
 * `TauCeti.coulombEnergyF_eq_kummer`: the Kummer form (DLMF 33.14.5).
+* `TauCeti.coulombEnergyF_eq_whittakerM`, `TauCeti.pow_mul_coulombEnergyFReduced_eq_whittakerM`:
+  the Whittaker form (DLMF 33.14.4) of `f` and of its entire extension, for a fixed `κ` with
+  `ε κ² = -1`.
 * `TauCeti.coulombEnergyA_eq_gamma`: the Gamma form of `A(ε, ℓ)` (DLMF 33.14.12).
 
 ## References
@@ -419,10 +425,7 @@ private theorem iteratedDeriv_zero_of_coulomb_ode {ε : ℝ} {ℓ : ℕ} {ψ : �
   have hmul : ∀ {G : ℂ → ℂ}, ContDiff ℂ (n + 1) G →
       iteratedDeriv (n + 1) (fun z ↦ z * G z) 0 = (n + 1) * iteratedDeriv n G 0 := by
     intro G hG
-    rw [iteratedDeriv_fun_mul (f := fun z : ℂ ↦ z) (by fun_prop) hG.contDiffAt]
-    simp only [iteratedDeriv_fun_id_zero, mul_ite, ite_mul, mul_one, mul_zero, zero_mul,
-      sum_ite_eq', Finset.mem_range]
-    simp
+    simpa using iteratedDeriv_pow_sub_smul (a := 0) (n + 1) 1 hG.contDiffAt
   have hE : (fun z ↦ z * deriv (deriv ψ) z + ((2 * ℓ + 2) * deriv ψ z +
       (2 * ψ z + ε * (z * ψ z)))) = fun _ ↦ 0 := funext fun z ↦ by linear_combination hode z
   have h := congrArg (fun F ↦ iteratedDeriv (n + 1) F 0) hE
@@ -696,26 +699,10 @@ private theorem analyticOnNhd_tsum_coulombEnergyCoeffC (ℓ : ℕ) :
   have hR (x : Fin 2 → ℂ) (hx : x ∈ Metric.ball 0 R) (i : Fin 2) : ‖x i‖ < R :=
     (norm_le_pi_norm x i).trans_lt (mem_ball_zero_iff.1 hx)
   have hdiff := differentiable_coulombEnergyCoeffC ℓ
-  refine ContinuousOn.analyticAt_of_differentiableAt_update
-    (continuousOn_tsum (fun k ↦ (((hdiff k).continuous.comp (continuous_apply 0)).mul
-      ((continuous_apply 1).pow k)).continuousOn) hu
-      fun k x hx ↦ hbound k (hR x hx 0) (hR x hx 1))
-    (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (by linarith))) fun y hy i ↦ ?_
-  fin_cases i
-  · -- Holomorphy in the energy, by uniform convergence on the disc `‖w‖ < R`.
-    simp only [Fin.zero_eta, Function.update_self,
-      Function.update_of_ne (show (1 : Fin 2) ≠ 0 by decide)]
-    exact (differentiableOn_tsum_of_summable_norm hu
-      (fun k ↦ ((hdiff k).mul_const _).differentiableOn) Metric.isOpen_ball
-      fun k w hw ↦ hbound k (mem_ball_zero_iff.1 hw) (hR y hy 1)).differentiableAt
-      (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (hR y hy 0)))
-  · -- Holomorphy in the variable, by uniform convergence on the disc `‖z‖ < R`.
-    simp only [Fin.mk_one, Function.update_self,
-      Function.update_of_ne (show (0 : Fin 2) ≠ 1 by decide)]
-    exact (differentiableOn_tsum_of_summable_norm hu
-      (fun k ↦ (differentiable_pow k).const_mul _ |>.differentiableOn) Metric.isOpen_ball
-      fun k z hz ↦ hbound k (hR y hy 0) (mem_ball_zero_iff.1 hz)).differentiableAt
-      (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (hR y hy 1)))
+  refine analyticOnNhd_tsum_of_summable_norm hu (fun k ↦ ?_) Metric.isOpen_ball
+    (fun k x hx ↦ hbound k (hR x hx 0) (hR x hx 1)) v (mem_ball_zero_iff.2 (by linarith))
+  have hk := hdiff k
+  exact Differentiable.differentiableOn (by fun_prop)
 
 /-- **Joint analyticity** (DLMF 33.14(ii)): the regular Coulomb function `f(ε, ℓ; r)` is real
 analytic in `(ε, r)` on `ℝ × ℝ`. -/
@@ -778,6 +765,43 @@ theorem coulombEnergyF_eq_kummer {ε : ℝ} (hε : ε ≠ 0) (ℓ : ℕ) (r : �
   rw [ofReal_coulombEnergyF, coulombEnergyFReduced_eq_kummer (ofReal_mul_coulombKappa_sq hε r),
     mul_pow]
   ring
+
+/-- **The Whittaker form of the entire extension**: for a fixed `κ` with `ε κ² = -1`, the entire
+function `Φ(z) = z^{ℓ+1} ψ(z)` is `κ^{ℓ+1} M_{κ,ℓ+1/2}(2z/κ)/(2ℓ + 1)!`, with the Whittaker
+function `Complex.whittakerM`. -/
+theorem pow_mul_coulombEnergyFReduced_eq_whittakerM {ε : ℝ} {κ : ℂ}
+    (hεκ : (ε : ℂ) * κ ^ 2 = -1) (ℓ : ℕ) :
+    (fun z : ℂ ↦ z ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ z) =
+      fun z ↦ κ ^ (ℓ + 1) * whittakerM κ ((ℓ : ℂ) + 1 / 2) (2 * z / κ) / ((2 * ℓ + 1)! : ℂ) := by
+  have hκ : κ ≠ 0 := by
+    rintro rfl
+    simp at hεκ
+  have hf : ((2 * ℓ + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  -- The parameters of `M_{κ,ℓ+1/2}`: `1/2 + μ - κ = ℓ + 1 - κ`, `1 + 2μ = 2ℓ + 2` and the power
+  -- `1/2 + μ = ℓ + 1` is a natural number.
+  have ha : 1 / 2 + ((ℓ : ℂ) + 1 / 2) - κ = (ℓ : ℂ) + 1 - κ := by ring
+  have hb : 1 + 2 * ((ℓ : ℂ) + 1 / 2) = 2 * (ℓ : ℂ) + 2 := by ring
+  have hp : 1 / 2 + ((ℓ : ℂ) + 1 / 2) = ((ℓ + 1 : ℕ) : ℂ) := by
+    push_cast
+    ring
+  have hG : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
+    rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
+      Gamma_nat_eq_factorial]
+  funext z
+  rw [coulombEnergyFReduced_eq_kummer hεκ, whittakerM_def, ha, hb, hG, hp, cpow_natCast,
+    show -(2 * z / κ / 2) = -z / κ by ring, div_pow]
+  field_simp
+  ring
+
+/-- **The Whittaker form of `f`** (DLMF 33.14.4): for a fixed `κ` with `ε κ² = -1`,
+`f(ε, ℓ; r) = κ^{ℓ+1} M_{κ,ℓ+1/2}(2r/κ)/(2ℓ + 1)!`, with the Whittaker function
+`Complex.whittakerM`. -/
+theorem coulombEnergyF_eq_whittakerM {ε : ℝ} {κ : ℂ} (hεκ : (ε : ℂ) * κ ^ 2 = -1) (ℓ : ℕ)
+    (r : ℝ) :
+    (coulombEnergyF ε ℓ r : ℂ) =
+      κ ^ (ℓ + 1) * whittakerM κ ((ℓ : ℂ) + 1 / 2) (2 * r / κ) / ((2 * ℓ + 1)! : ℂ) := by
+  rw [ofReal_coulombEnergyF]
+  exact congrFun (pow_mul_coulombEnergyFReduced_eq_whittakerM hεκ ℓ) r
 
 /-- The entire extension `Φ(z) = z^{ℓ+1} ψ(z)` of `f(ε, ℓ; ·)` solves the Coulomb equation
 `Φ'' + (ε + 2/z - ℓ(ℓ + 1)/z²) Φ = 0` at every complex `z ≠ 0`. -/
