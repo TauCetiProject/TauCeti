@@ -27,7 +27,7 @@ for spheres both conditions are also equivalent to simplicity in the sense of
 greater than one.
 
 * **Degree one.** `u` is somewhere injective exactly when `π` is injective
-  (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_iff_injective_mk`), exactly when `π` has
+  (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_iff_mk_injective`), exactly when `π` has
   degree one (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_iff_degree_mk_eq_one`). A
   somewhere injective map factors only through covers of degree one
   (`TauCeti.IsSomewhereInjective.degree_eq_one`), and a cover of degree one is a biholomorphism.
@@ -94,7 +94,7 @@ private theorem degree_mk_eq_one_of_isSomewhereInjective (hu : ContMDiff 𝓘(�
   rwa [coe_finiteHolomorphicMap] at hd
 
 /-- **A quotient map of degree one is injective.** -/
-private theorem injective_mk_of_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+private theorem mk_injective_of_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (h : letI := chartedSpace hu hJu hne; degree (mk I u) = 1) :
     Injective (mk I u) := by
@@ -103,14 +103,13 @@ private theorem injective_mk_of_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) 
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne
   have := t2Space hu hJu hne
-  have hd : degree (finiteHolomorphicMap hu hJu hne) = 1 := by
+  have hinj := (degree_eq_one_iff_injective (finiteHolomorphicMap hu hJu hne)).1 <| by
     rwa [coe_finiteHolomorphicMap]
-  have hinj := (biholomorphOfDegreeEqOne _ hd).injective
-  rwa [Diffeomorph.coe_toEquiv, biholomorphOfDegreeEqOne_toFun, coe_finiteHolomorphicMap] at hinj
+  rwa [coe_finiteHolomorphicMap] at hinj
 
 /-- **A curve with an injective quotient map is somewhere injective**: the coincident branches of
 `u` at a point off `B`, which form the fibre of `π` through it, reduce to the point itself. -/
-private theorem isSomewhereInjective_of_injective_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+private theorem isSomewhereInjective_of_mk_injective (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (h : Injective (mk I u)) : IsSomewhereInjective 𝓘(ℝ, ℂ) I u := by
   -- `S` is nonempty since `u` takes two values, so it is connected.
@@ -124,12 +123,12 @@ private theorem isSomewhereInjective_of_injective_mk (hu : ContMDiff 𝓘(ℝ, �
 nonconstant `C²` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann
 surface into a Hausdorff almost complex manifold has an injective point if and only if the quotient
 map `π : S → S / Γ` by the closure of its coincident-branch relation is injective. -/
-theorem isSomewhereInjective_iff_injective_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+theorem isSomewhereInjective_iff_mk_injective (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     IsSomewhereInjective 𝓘(ℝ, ℂ) I u ↔ Injective (mk I u) :=
-  ⟨fun h ↦ injective_mk_of_degree_mk_eq_one hu hJu hne
+  ⟨fun h ↦ mk_injective_of_degree_mk_eq_one hu hJu hne
       (degree_mk_eq_one_of_isSomewhereInjective hu hJu hne h),
-    isSomewhereInjective_of_injective_mk hu hJu hne⟩
+    isSomewhereInjective_of_mk_injective hu hJu hne⟩
 
 /-- **A closed curve is somewhere injective exactly when its quotient map has degree one.** A
 nonconstant `C²` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface into a
@@ -141,7 +140,7 @@ theorem isSomewhereInjective_iff_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ)
     letI := chartedSpace hu hJu hne
     IsSomewhereInjective 𝓘(ℝ, ℂ) I u ↔ degree (mk I u) = 1 :=
   ⟨degree_mk_eq_one_of_isSomewhereInjective hu hJu hne, fun h ↦
-    isSomewhereInjective_of_injective_mk hu hJu hne (injective_mk_of_degree_mk_eq_one hu hJu hne h)⟩
+    isSomewhereInjective_of_mk_injective hu hJu hne (mk_injective_of_degree_mk_eq_one hu hJu hne h)⟩
 
 /-! ### The genus of the quotient -/
 
@@ -224,8 +223,7 @@ theorem exists_finiteHolomorphicMap_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u
     .ofMDifferentiable (ψ.mdifferentiable (by simp))
       ⟨mk I u q₁, mk I u q₂, ψ.injective.ne hq⟩
   have hΨinj : Injective Ψ := by simpa [Ψ] using ψ.toEquiv.injective
-  have hΨ : degree Ψ = 1 :=
-    degree_eq_one_of_injOn Ψ (x := mk I u q₁) Filter.univ_mem hΨinj.injOn fun _ h ↦ hΨinj h
+  have hΨ : degree Ψ = 1 := (degree_eq_one_iff_injective Ψ).2 hΨinj
   refine ⟨Ψ.comp (finiteHolomorphicMap hu hJu hne), curve I hu.continuous ∘ ψ.symm,
     (continuous_curve hu.continuous).comp ψ.symm.continuous, ?_, fun z w ↦ ?_, ?_⟩
   · ext z
