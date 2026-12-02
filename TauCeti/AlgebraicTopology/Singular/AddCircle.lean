@@ -38,7 +38,14 @@ We use Mathlib's `AddCircle.zsmulLoop` and winding-number isomorphism, and the d
 Hurewicz map. The homological convention is the class of the loop itself. The ordered cross
 product of two circuit classes gives the class of a product of period quotients; for positive
 periods this is the positively oriented parameter torus. Reversing its first circle negates it
-(`TauCeti.singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass`).
+(`TauCeti.singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass`), and so does reversing
+its second circle (`TauCeti.singularHomologyMap_prodMap_id_neg_addCircleProdFundamentalClass`).
+Swapping the two circles negates it too, by the graded commutativity of the cross product
+(`TauCeti.singularHomologyMap_prodSwap_addCircleProdFundamentalClass`), so the quarter turn
+`(θ, η) ↦ (η, -θ)`, of Jacobian determinant `+1`, preserves it
+(`TauCeti.singularHomologyMap_prodSwap_comp_prodMap_neg_addCircleProdFundamentalClass`). The
+homology class sees the sign of the determinant of a coordinate change, as a de Rham integral
+over the torus does.
 
 The circuit class is the class of the singular `1`-simplex of the circuit
 (`AddCircle.circuitSimplex`, `AddCircle.fundamentalClass_eq_homologyπ`,
@@ -343,6 +350,45 @@ theorem singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass (p q : ℝ
   rw [TopCat.hom_ofHom, TopCat.hom_id, AddCircle.singularHomologyMap_neg_fundamentalClass,
     ContinuousMap.singularHomologyMap_id, map_neg, LinearMap.neg_apply] at h
   rw [addCircleProdFundamentalClass_def, h]
+
+/-- **Reversing the second circle of the parameter torus negates its class**: the map
+`(θ, η) ↦ (θ, -η)` of `AddCircle p × AddCircle q` sends the class of the parameter torus to its
+negative. -/
+@[simp]
+theorem singularHomologyMap_prodMap_id_neg_addCircleProdFundamentalClass (p q : ℝ) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        ((ContinuousMap.id (AddCircle p)).prodMap
+          (Homeomorph.neg (AddCircle q) : C(AddCircle q, AddCircle q)))
+        (addCircleProdFundamentalClass p q) = -addCircleProdFundamentalClass p q := by
+  rw [addCircleProdFundamentalClass_def, TopCat.singularHomologyCrossBilinear_naturality_right,
+    AddCircle.singularHomologyMap_neg_fundamentalClass, map_neg]
+
+/-- **Swapping the circles of the parameter torus negates its class**: the swap
+`AddCircle p × AddCircle q → AddCircle q × AddCircle p` sends the class of the parameter torus of
+`(p, q)` to minus that of `(q, p)`, the sign `(-1) ^ (1 * 1)` of graded commutativity. -/
+@[simp]
+theorem singularHomologyMap_prodSwap_addCircleProdFundamentalClass (p q : ℝ) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        (ContinuousMap.prodSwap : C(AddCircle p × AddCircle q, AddCircle q × AddCircle p))
+        (addCircleProdFundamentalClass p q) = -addCircleProdFundamentalClass q p := by
+  rw [addCircleProdFundamentalClass_def,
+    TopCat.singularHomologyMap_prodSwap_singularHomologyCrossBilinear,
+    addCircleProdFundamentalClass_def]
+  simp
+
+/-- **The quarter turn of the parameter torus preserves its class**: the map `(θ, η) ↦ (η, -θ)`
+from `AddCircle p × AddCircle q` to `AddCircle q × AddCircle p`, of Jacobian determinant `+1`,
+sends the class of the parameter torus of `(p, q)` to that of `(q, p)`. Reversing the first circle
+and swapping the circles each negate the class. -/
+theorem singularHomologyMap_prodSwap_comp_prodMap_neg_addCircleProdFundamentalClass (p q : ℝ) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        ((ContinuousMap.prodSwap : C(AddCircle p × AddCircle q, AddCircle q × AddCircle p)).comp
+          ((Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)).prodMap
+            (ContinuousMap.id (AddCircle q))))
+        (addCircleProdFundamentalClass p q) = addCircleProdFundamentalClass q p := by
+  rw [ContinuousMap.singularHomologyMap_comp,
+    singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass, map_neg,
+    singularHomologyMap_prodSwap_addCircleProdFundamentalClass, neg_neg]
 
 /-- The shuffle product of the circuit simplices of `AddCircle p` and `AddCircle q` is a cycle of
 the torus `AddCircle p × AddCircle q`. -/
