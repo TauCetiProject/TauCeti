@@ -46,6 +46,9 @@ complete ring `R` and for a complete ultrametric module `M` with contractive sca
   unconditional sum of the `repr x i • e i` (`IsOrthonormalBasis.hasSum_repr_smul`), these are its
   only unconditional expansion in the `e i` (`IsOrthonormalBasis.repr_apply_of_hasSum`), and
   `repr (e i) = single i 1`;
+* `IsOrthonormalBasis.projection` transports `ZeroAtInftyContinuousMap.indicatorCLM` through
+  `IsOrthonormalBasis.repr`, giving idempotent projections onto arbitrary sets of coordinates
+  and a decomposition into complementary projections;
 * conversely a linear isometry `c : M ≃ₗᵢ[R] C₀(I, R)` pulls the coordinate vectors back to the
   orthonormal basis `i ↦ c.symm (single i 1)`, whose coefficient isometry is `c` again.
 
@@ -399,6 +402,42 @@ theorem repr_apply_of_hasSum {a : I → R} {x : M} (h : HasSum (fun i ↦ a i �
   have hx : he.isOrthonormalFamily.linearIsometry (mkOfDiscrete a ha) = x :=
     (he.isOrthonormalFamily.hasSum_linearIsometry _).unique (by simpa only [coe_mkOfDiscrete])
   rw [← hx, ← he.repr_symm_apply, LinearIsometryEquiv.apply_symm_apply, coe_mkOfDiscrete]
+
+/-- The projection onto `s` transports `ZeroAtInftyContinuousMap.indicatorCLM` through
+the coefficient isometry `he.repr`. -/
+noncomputable def projection (he : IsOrthonormalBasis R e) (s : Set I) : M →L[R] M :=
+  he.repr.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    ((indicatorCLM R s).comp he.repr.toContinuousLinearEquiv.toContinuousLinearMap)
+
+/-- In the coefficient isometry `he.repr`, `he.projection s` keeps the coordinates in `s`
+and replaces the others by zero. -/
+@[simp]
+theorem repr_projection_apply (he : IsOrthonormalBasis R e) (s : Set I) (x : M) (i : I) :
+    he.repr (he.projection s x) i = s.indicator (he.repr x) i := by
+  rw [projection]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply,
+    coe_indicatorCLM]
+
+/-- The projections onto `s` and its complement reconstruct each vector `x`. -/
+theorem projection_add_projection_compl (he : IsOrthonormalBasis R e) (s : Set I) (x : M) :
+    he.projection s x + he.projection sᶜ x = x := by
+  apply he.repr.injective
+  ext i
+  simp only [map_add, _root_.add_apply, repr_projection_apply]
+  exact Set.indicator_self_add_compl_apply s (he.repr x) i
+
+/-- The coordinate projection `he.projection s` is idempotent under composition. -/
+theorem projection_isIdempotent (he : IsOrthonormalBasis R e) (s : Set I) :
+    IsIdempotentElem (he.projection s) := by
+  rw [IsIdempotentElem, ContinuousLinearMap.mul_def]
+  ext1 x
+  apply he.repr.injective
+  ext i
+  rw [ContinuousLinearMap.comp_apply, repr_projection_apply]
+  by_cases hi : i ∈ s
+  · rw [Set.indicator_of_mem hi]
+  · rw [Set.indicator_of_notMem hi, repr_projection_apply, Set.indicator_of_notMem hi]
 
 end Repr
 
