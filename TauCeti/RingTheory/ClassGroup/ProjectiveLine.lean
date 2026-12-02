@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.GroupTheory.DoubleCoset.Fiber
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.RingTheory.ClassGroup.Basic
 
@@ -49,6 +50,8 @@ has finitely many cusps.
 * `Projectivization.finite_orbitRel_quotient_of_relIndex_range_map_ne_zero`: for a finite class
   group, a subgroup of `GL₂(K)` meeting the image of `GL₂(A)` with finite index has finitely many
   orbits on `ℙ¹(K)`.
+* `Projectivization.finite_orbitRel_quotient_map_of_finiteIndex`: for a finite class group, the
+  image of a finite-index subgroup of `GL₂(A)` has finitely many orbits on `ℙ¹(K)`.
 
 ## References
 
@@ -255,5 +258,17 @@ theorem finite_orbitRel_quotient_of_relIndex_range_map_ne_zero [Finite (ClassGro
   have := TauCeti.finite_orbitRelQuotient_of_le (X := ℙ K (Fin 2 → K)) (inf_le_right : Γ ⊓ G ≤ G)
   exact .of_surjective _ (Setoid.map_of_le_surjective
     (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℙ K (Fin 2 → K)) (inf_le_left : Γ ⊓ G ≤ Γ)))
+
+/-- If the class group of `A` is finite, the image in `GL₂(K)` of every finite-index subgroup of
+`GL₂(A)` has finitely many orbits on `ℙ¹(K)`. -/
+theorem finite_orbitRel_quotient_map_of_finiteIndex [Finite (ClassGroup A)]
+    {H : Subgroup (GL (Fin 2) A)} [H.FiniteIndex] :
+    Finite (orbitRel.Quotient (H.map (GeneralLinearGroup.map (algebraMap A K)))
+      (ℙ K (Fin 2 → K))) := by
+  refine finite_orbitRel_quotient_of_relIndex_range_map_ne_zero (A := A) ?_
+  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
+    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)),
+    Subgroup.relIndex_top_right]
+  exact Subgroup.FiniteIndex.index_ne_zero
 
 end Projectivization

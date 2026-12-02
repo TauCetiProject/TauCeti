@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
 public import TauCeti.RingTheory.ClassGroup.ProjectiveLine
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Finitely many cusps for the congruence level `K₀(I)`
@@ -16,8 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 Let `A` be a Dedekind domain with fraction field `K` and finite class group, and let `I` be an
 ideal of `A` with finite quotient. The congruence subgroup `K₀(I)` has finite index in `GL₂(A)`,
 so its image in `GL₂(K)` has finitely many orbits on the projective line `ℙ¹(K)`, because the
-image of `GL₂(A)` has one orbit per ideal class
-(`Projectivization.finite_orbitRel_quotient_of_relIndex_range_map_ne_zero`). For the ring of
+image of every finite-index subgroup of `GL₂(A)` does
+(`Projectivization.finite_orbitRel_quotient_map_of_finiteIndex`). For the ring of
 integers of an imaginary quadratic field these orbits are the cusps of the Bianchi congruence
 subgroup `Γ₀(𝔫)`.
 
@@ -42,11 +41,7 @@ the congruence subgroup `K₀(I) ≤ GL₂(A)` in `GL₂(K)` has finitely many o
 theorem GL2K0.finite_orbitRel_quotient_map [Finite (ClassGroup A)] (I : Ideal A)
     [Finite (A ⧸ I)] :
     Finite (orbitRel.Quotient ((GL2K0 I).map (GeneralLinearGroup.map (algebraMap A K)))
-      (ℙ K (Fin 2 → K))) := by
-  refine finite_orbitRel_quotient_of_relIndex_range_map_ne_zero (A := A) ?_
-  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
-    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)),
-    Subgroup.relIndex_top_right]
-  exact Subgroup.FiniteIndex.index_ne_zero
+      (ℙ K (Fin 2 → K))) :=
+  finite_orbitRel_quotient_map_of_finiteIndex
 
 end TauCeti
