@@ -246,12 +246,12 @@ theorem cokerTrajectoryOperatorEquiv_mk (hA : Continuous A) {Aminus Aplus : E �
       Submodule.Quotient.mk (w 0) := by
   have := (isClosed_range_trajectoryOperator_of_hasLyapunovForm hA hminus hplus hbot htop AL
     hAL).completeSpace_coe
+  have h0 := coe_orthogonalRangeEquiv hA hminus hplus hbot htop AL hAL ⟨v, hv⟩ hw hvw
   simp only [cokerTrajectoryOperatorEquiv, LinearEquiv.trans_apply,
     LinearIsometryEquiv.coe_toLinearEquiv, Submodule.quotientEquivOrthogonal_mk _ v hv]
-  rw [LinearIsometryEquiv.symm_apply_eq, Submodule.quotientEquivOrthogonal_mk _ _
-      (by rw [← coe_orthogonalRangeEquiv hA hminus hplus hbot htop AL hAL ⟨v, hv⟩ hw hvw]
-          exact Subtype.property _)]
-  exact Subtype.ext (coe_orthogonalRangeEquiv hA hminus hplus hbot htop AL hAL ⟨v, hv⟩ hw hvw)
+  rw [LinearIsometryEquiv.symm_apply_eq,
+    Submodule.quotientEquivOrthogonal_mk _ _ (h0 ▸ Subtype.property _)]
+  exact Subtype.ext h0
 
 /-- **The determinant line of the trajectory operator.** Let `A` be a continuous family of
 operators on a finite-dimensional real inner product space `E` whose limits at `±∞` have Lyapunov

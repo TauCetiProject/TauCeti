@@ -258,10 +258,12 @@ theorem prev_orthogonalRangeTrajectoryOperatorEquivKer [FiniteDimensional ℝ E]
     (v : ↥(trajectoryOperator (p := 2) AL).rangeᗮ) :
     prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))
       (orthogonalRangeTrajectoryOperatorEquivKer hadj v).val = v := by
-  rw [orthogonalRangeTrajectoryOperatorEquivKer, LinearEquiv.trans_apply, ← prevL_apply,
-    ← ContinuousLinearMap.coe_coe,
-    ← Submodule.coe_equivMapOfInjective_apply _ (prevL_injective _), LinearEquiv.apply_symm_apply,
-    LinearEquiv.coe_ofEq_apply]
+  -- `equivMapOfInjective` acts as `prevL`, so its inverse picks the kernel element with value `v`.
+  simpa only [orthogonalRangeTrajectoryOperatorEquivKer, LinearEquiv.trans_apply,
+    Submodule.coe_equivMapOfInjective_apply, ContinuousLinearMap.coe_coe, prevL_apply,
+    LinearEquiv.coe_ofEq_apply] using congrArg Subtype.val
+      ((Submodule.equivMapOfInjective _ (prevL_injective _) _).apply_symm_apply
+        (LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj) v))
 
 /-- **The index of a trajectory operator with closed range.** Let `B` be almost everywhere the
 pointwise adjoint of the coefficient of `D_A u = u' + A u`, let `E` be finite dimensional and let
