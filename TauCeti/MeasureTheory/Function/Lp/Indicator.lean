@@ -81,7 +81,7 @@ supporting sets.
   pairwise disjoint sets sum in operator norm to the indicator map of their union.
 * `MeasureTheory.MemLp.toLp_indicator_eq_indicatorConstLp`: the cut-off to `s` of a function that is
   a.e. equal to a constant `c` on `s` is the indicator class of `c`.
-* `TauCeti.integral_comp_sum_indicatorConstLp_one`, `TauCeti.norm_sum_indicatorConstLp_one`: the
+* `TauCeti.integral_comp_sum_indicatorConstLp`, `TauCeti.norm_sum_indicatorConstLp_one`: the
   integral of `φ` along, and the `L¹` norm of, a sum of indicator classes of pairwise disjoint sets;
   `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
 * `TauCeti.tendsto_indicatorConstLp_of_monotone`: for a finite exponent, the indicator classes of
@@ -322,17 +322,17 @@ variable {ι : Type*} [Fintype ι] {s : ι → Set α}
 /-- Integrating `φ` along a sum of indicator classes of pairwise disjoint sets of finite measure,
 for a map `φ` vanishing at `0`, gives the sum of the values `φ (c i)` weighted by the measures of
 the sets. -/
-theorem integral_comp_sum_indicatorConstLp_one {F : Type*} [NormedAddCommGroup F]
+theorem integral_comp_sum_indicatorConstLp {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
     (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) {φ : E → F} (hφ : φ 0 = 0) :
-    ∫ x, φ ((∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)) x) ∂μ =
+    ∫ x, φ ((∑ i, indicatorConstLp p (hs i) (hμs i) (c i)) x) ∂μ =
       ∑ i, μ.real (s i) • φ (c i) := by
   -- Almost everywhere, at most one of the indicator functions is nonzero.
-  have hae : (fun x ↦ φ ((∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)) x)) =ᵐ[μ]
+  have hae : (fun x ↦ φ ((∑ i, indicatorConstLp p (hs i) (hμs i) (c i)) x)) =ᵐ[μ]
       fun x ↦ ∑ i, (s i).indicator (fun _ ↦ φ (c i)) x := by
     filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-        fun i ↦ indicatorConstLp 1 (hs i) (hμs i) (c i),
-      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := 1) (hs := hs i) (hμs := hμs i)
+        fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
+      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
         (c := c i)] with x h₁ h₂
     simp only [h₁, h₂]
     by_cases hx : ∃ k, x ∈ s k
@@ -353,7 +353,7 @@ theorem norm_sum_indicatorConstLp_one (hs : ∀ i, MeasurableSet (s i)) (hμs : 
     (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) :
     ‖∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)‖ = ∑ i, μ.real (s i) * ‖c i‖ := by
   rw [L1.norm_eq_integral_norm,
-    integral_comp_sum_indicatorConstLp_one hs hμs hd c (φ := fun x ↦ ‖x‖) norm_zero]
+    integral_comp_sum_indicatorConstLp hs hμs hd c (φ := fun x ↦ ‖x‖) norm_zero]
   simp only [smul_eq_mul]
 
 /-- A sum of indicator classes `c i 𝟙_{s i}` of pairwise disjoint sets contained in a set `t` of

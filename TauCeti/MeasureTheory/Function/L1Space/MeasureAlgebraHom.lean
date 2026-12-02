@@ -186,8 +186,8 @@ private theorem integral_comp_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraH
     exact Finset.sum_congr rfl fun w _ ↦ by
       rw [transportL1CLM_indicatorConstLp]
       exact indicatorConstLp_congr_ae _ _ _ _ (hD w).symm _
-  rw [himage, integral_comp_sum_indicatorConstLp_one hDm hνD hnd _ hφ, hdec,
-    integral_comp_sum_indicatorConstLp_one hA hμA hd _ hφ]
+  rw [himage, integral_comp_sum_indicatorConstLp hDm hνD hnd _ hφ, hdec,
+    integral_comp_sum_indicatorConstLp hA hμA hd _ hφ]
   exact Finset.sum_congr rfl fun w _ ↦ by
     rw [measureReal_congr (hD w), hθ.measureReal_eq (hA w) (hμA w)]
 
