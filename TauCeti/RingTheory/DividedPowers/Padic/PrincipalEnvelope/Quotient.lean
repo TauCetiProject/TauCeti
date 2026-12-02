@@ -31,64 +31,6 @@ public noncomputable section
 
 open TauCeti Ideal
 
-namespace TauCeti
-
-variable (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A] [Algebra ℤ_[p] A]
-
-/-- The principal envelope of zero is the image of the base ring in its localization. -/
-@[simp]
-theorem periodPDEnvelope_zero :
-    periodPDEnvelope p A 0 = (⊥ : Subalgebra A (Localization.Away (p : A))) := by
-  apply le_antisymm _ bot_le
-  rw [periodPDEnvelope_le_iff]
-  intro n
-  cases n with
-  | zero => simp
-  | succ n => simp
-
-namespace periodPDEnvelope
-
-/-- If `p` is regular in `A`, its envelope of zero is canonically `A`. -/
-def zeroEquiv (hp : IsRegular (p : A)) : periodPDEnvelope p A 0 ≃ₐ[A] A :=
-  (Subalgebra.equivOfEq _ _ (periodPDEnvelope_zero p A)).trans <|
-    Algebra.botEquivOfInjective <|
-      (IsLocalization.injective_iff_isRegular (Submonoid.powers (p : A))).mpr fun s ↦ by
-        obtain ⟨n, hn⟩ := s.property
-        exact hn ▸ hp.pow n
-
-variable (ξ : A)
-
-/-- Every element of the envelope is a base-ring element modulo the positive divided powers. -/
-theorem exists_sub_algebraMap_mem_xiIdeal (x : periodPDEnvelope p A ξ) :
-    ∃ a : A, x - algebraMap A _ a ∈ xiIdeal p A ξ := by
-  have hx : x ∈ Algebra.adjoin A (Set.range (dp p A ξ)) := by
-    rw [adjoin_range_dp]
-    trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem y hy =>
-    obtain ⟨n, rfl⟩ := hy
-    by_cases hn : n = 0
-    · exact ⟨1, by simp [hn]⟩
-    · exact ⟨0, by simpa using dp_mem_xiIdeal p A ξ hn⟩
-  | algebraMap a => exact ⟨a, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    exact ⟨a + b, by simpa [map_add, add_sub_add_comm] using add_mem ha hb⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    refine ⟨a * b, ?_⟩
-    have heq : x * y - algebraMap A _ (a * b) =
-        x * (y - algebraMap A _ b) + (x - algebraMap A _ a) * algebraMap A _ b := by
-      rw [map_mul]
-      ring
-    rw [heq]
-    exact add_mem (mul_mem_left _ _ hb) (mul_mem_right _ _ ha)
-
-end periodPDEnvelope
-end TauCeti
-
 namespace RingHom
 
 variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
@@ -146,9 +88,7 @@ theorem ker_augmentPeriodPDEnvelope (f : A →+* B) (hξ : f ξ = 0)
   obtain ⟨a, ha⟩ := periodPDEnvelope.exists_sub_algebraMap_mem_xiIdeal p A ξ x
   have hfa : f a = 0 := by
     have hz := f.xiIdeal_le_ker_augmentPeriodPDEnvelope hξ hp ha
-    rw [RingHom.mem_ker, map_sub, augmentPeriodPDEnvelope_algebraMap,
-      RingHom.mem_ker.mp hx, zero_sub, neg_eq_zero] at hz
-    exact hz
+    simpa [RingHom.mem_ker.mp hx] using hz
   have hamem : algebraMap A (periodPDEnvelope p A ξ) a ∈ periodPDEnvelope.xiIdeal p A ξ := by
     have ha' : a ∈ Ideal.span {ξ} := hf ▸ hfa
     obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp ha'
@@ -158,21 +98,22 @@ theorem ker_augmentPeriodPDEnvelope (f : A →+* B) (hξ : f ξ = 0)
 
 /-- The augmentation identifies `D/J₀` with the target of a surjection with kernel `(ξ)`.
 For Fontaine's map this is `D/J₀ ≃+* O_C`. -/
-def quotientPeriodPDEnvelopeXiIdealEquiv (f : A →+* B) (hξ : f ξ = 0) (hp : IsRegular (p : B))
+def quotientPeriodPDEnvelopeXiIdealEquiv (f : A →+* B) (hp : IsRegular (p : B))
     (hf : Function.Surjective f) (hker : RingHom.ker f = Ideal.span {ξ}) :
     (periodPDEnvelope p A ξ ⧸ periodPDEnvelope.xiIdeal p A ξ) ≃+* B :=
+  let hξ : f ξ = 0 := RingHom.mem_ker.mp (hker ▸ Ideal.mem_span_singleton_self ξ)
   (Ideal.quotEquivOfEq (f.ker_augmentPeriodPDEnvelope hξ hp hker).symm).trans
     (f.augmentPeriodPDEnvelope hξ hp |>.quotientKerEquivOfSurjective
       (f.augmentPeriodPDEnvelope_surjective hξ hp hf))
 
 /-- The quotient equivalence is induced by the augmentation. -/
 @[simp]
-theorem quotientPeriodPDEnvelopeXiIdealEquiv_mk (f : A →+* B) (hξ : f ξ = 0)
-    (hp : IsRegular (p : B))
+theorem quotientPeriodPDEnvelopeXiIdealEquiv_mk (f : A →+* B) (hp : IsRegular (p : B))
     (hf : Function.Surjective f) (hker : RingHom.ker f = Ideal.span {ξ})
     (x : periodPDEnvelope p A ξ) :
-    f.quotientPeriodPDEnvelopeXiIdealEquiv hξ hp hf hker (Ideal.Quotient.mk _ x) =
-      f.augmentPeriodPDEnvelope hξ hp x := by
+    f.quotientPeriodPDEnvelopeXiIdealEquiv hp hf hker (Ideal.Quotient.mk _ x) =
+      f.augmentPeriodPDEnvelope
+        (RingHom.mem_ker.mp (hker ▸ Ideal.mem_span_singleton_self ξ)) hp x := by
   simp [quotientPeriodPDEnvelopeXiIdealEquiv]
 
 end RingHom
