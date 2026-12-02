@@ -269,20 +269,19 @@ theorem isLagrangian_prod_iff (H : AddSubgroup A) (K : AddSubgroup B) :
     (A.prod B).IsLagrangian (H.prod K) ↔ A.IsLagrangian H ∧ B.IsLagrangian K := by
   constructor
   · intro h
-    have hisotropic := (A.isIsotropic_prod_iff B H K).mp (IsLagrangian.isIsotropic _ h)
+    have hisotropic := (A.isIsotropic_prod_iff B H K).mp h.isIsotropic
     have hlagrangian := (FiniteBilinearModule.isLagrangian_prod_iff
       A.toFiniteBilinearModule B.toFiniteBilinearModule H K).mp
-      (IsLagrangian.toFiniteBilinearModule _ h)
+      h.toFiniteBilinearModule
     exact ⟨(A.isLagrangian_def H).mpr ⟨hisotropic.1, hlagrangian.1⟩,
       (B.isLagrangian_def K).mpr ⟨hisotropic.2, hlagrangian.2⟩⟩
   · intro h
     refine ((A.prod B).isLagrangian_def (H.prod K)).mpr
       ⟨(A.isIsotropic_prod_iff B H K).mpr
-        ⟨IsLagrangian.isIsotropic _ h.1, IsLagrangian.isIsotropic _ h.2⟩, ?_⟩
+        ⟨h.1.isIsotropic, h.2.isIsotropic⟩, ?_⟩
     exact (FiniteBilinearModule.isLagrangian_prod_iff
       A.toFiniteBilinearModule B.toFiniteBilinearModule H K).mpr
-      ⟨IsLagrangian.toFiniteBilinearModule _ h.1,
-        IsLagrangian.toFiniteBilinearModule _ h.2⟩
+      ⟨h.1.toFiniteBilinearModule, h.2.toFiniteBilinearModule⟩
 
 /-! ## The orthogonal quotient of an orthogonal direct sum -/
 

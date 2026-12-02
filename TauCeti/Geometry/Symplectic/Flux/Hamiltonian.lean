@@ -96,6 +96,8 @@ vanishes on both ends of the cylinder, so the cochain-homotopy identity of the h
   `TauCeti.Diffeotopy.HasHamiltonian.transDiffeomorph`: Hamiltonians of composites, inverses
   and conjugates.
 * `TauCeti.Diffeotopy.HasHamiltonian.add`: Hamiltonians are additive in the two-form.
+* `TauCeti.Diffeotopy.HasHamiltonian.sub_comp_snd`: subtracting a smooth function of time from a
+  Hamiltonian gives a Hamiltonian.
 * `TauCeti.Diffeotopy.HasHamiltonian.mpullback_of_semiconj`,
   `TauCeti.Diffeotopy.IsHamiltonian.mpullback_of_semiconj`: if a smooth map `g` intertwines two
   diffeotopies, `g ∘ φ'_t = φ_t ∘ g`, a Hamiltonian `F` of `φ_t` for `σ` gives the Hamiltonian
@@ -110,6 +112,8 @@ vanishes on both ends of the cylinder, so the cochain-homotopy identity of the h
 * `TauCeti.SmoothForm.hamiltonianGroup_le_isotopyStabilizer`,
   `TauCeti.SmoothForm.mul_mul_inv_mem_hamiltonianGroup`: `Ham(M, σ)` lies in `G_σ` and is normal
   in the group of diffeomorphisms preserving `σ`.
+* `TauCeti.SmoothForm.mpullback_eq_of_mem_hamiltonianGroup`: Hamiltonian diffeomorphisms
+  preserve `σ`.
 * `TauCeti.hamiltonianGroup_subgroupOf_le_ker_endpointFlux`: Hamiltonian diffeomorphisms have
   trivial endpoint flux.
 
@@ -438,6 +442,26 @@ theorem HasHamiltonian.add {τ : SmoothForm J M ℝ 2} (hF : Φ.HasHamiltonian �
     ContinuousAlternatingMap.add_apply, hF.2 p v, hG.2 p v]
   exact (DFunLike.congr_fun (mvfderiv_fun_add (g := F) (g' := G) (x := p)
     (hF.1.mdifferentiableAt (by simp)) (hG.1.mdifferentiableAt (by simp))) _).symm
+
+/-- **Shifting a Hamiltonian by a function of time.** If `F` is a Hamiltonian of `φ_t`,
+then so is `(x, t) ↦ F (x, t) - c t` for every smooth function `c` of time alone. -/
+theorem HasHamiltonian.sub_comp_snd (hF : Φ.HasHamiltonian σ F) {c : unitInterval → ℝ}
+    (hc : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ c) : Φ.HasHamiltonian σ (fun p ↦ F p - c p.2) := by
+  have hc' : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ fun p : M × unitInterval ↦ c p.2 :=
+    hc.comp contMDiff_snd
+  refine ⟨hF.1.sub hc', fun p v ↦ ?_⟩
+  -- The function of time has zero derivative along the spatial vector `(v, 0)`.
+  have h0 : mvfderiv (J.prod (𝓡∂ 1)) (fun p : M × unitInterval ↦ c p.2) p
+      (v, (0 : EuclideanSpace ℝ (Fin 1))) = 0 := by
+    rw [(hc'.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero (v := (v, 0)) rfl]
+    dsimp only
+    rw [mvfderiv_const]
+    exact zero_apply _
+  -- So the derivative of `F - c ∘ snd` along `(v, 0)` is that of `F`.
+  have hsub := DFunLike.congr_fun (mvfderiv_fun_sub (hF.1.mdifferentiableAt (by simp))
+    (hc'.mdifferentiableAt (by simp)) (x := p)) (v, (0 : EuclideanSpace ℝ (Fin 1)))
+  refine (hF.2 p v).trans (hsub.trans ?_).symm
+  exact (sub_apply _ _ _).trans (sub_eq_self.2 h0)
 
 section Semiconj
 
@@ -782,6 +806,12 @@ theorem final_mem_hamiltonianGroup {Φ : Diffeotopy J ∞ M} (hΦ : Φ.IsHamilto
 theorem hamiltonianGroup_le_isotopyStabilizer : hamiltonianGroup σ ≤ isotopyStabilizer σ := by
   rintro _ ⟨Φ, hΦ, rfl⟩
   exact final_mem_isotopyStabilizer hΦ.1
+
+/-- Hamiltonian diffeomorphisms preserve `σ`: `φ^* σ = σ`. -/
+theorem mpullback_eq_of_mem_hamiltonianGroup {φ : M ≃ₘ⟮J, J⟯ M} (hφ : φ ∈ hamiltonianGroup σ) :
+    mpullback φ φ.contMDiff σ = σ :=
+  mem_diffeomorphStabilizer.1
+    (isotopyStabilizer_le_diffeomorphStabilizer (hamiltonianGroup_le_isotopyStabilizer hφ))
 
 /-- Conjugating a Hamiltonian diffeomorphism by a diffeomorphism `f` preserving `σ` gives a
 Hamiltonian diffeomorphism. -/

@@ -414,8 +414,6 @@ def sphereLoopHomologyMulRightEquiv (q : ℕ) :
       ((normalizedCubicalChainComplex k).obj
         (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))).homology (q + (m + 1)) :=
   have := isIso_homologyMap_sphereCubePairToLoopPair h k (q + (m + 1 + 1))
-  have : ContractibleSpace (MoorePathFrom.loopPair Sph (spherePolePoint h)).fst :=
-    inferInstanceAs (ContractibleSpace (MoorePathFrom Sph (spherePolePoint h)))
   have : IsIso ((MoorePathFrom.loopPair Sph (spherePolePoint h)).cubicalHomologyδ k
       (q + (m + 1) + 1) (q + (m + 1)) rfl) :=
     TopPair.isIso_cubicalHomologyδ_of_contractibleSpace k _ (q + m)
