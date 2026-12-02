@@ -120,25 +120,27 @@ theorem dualDensityCenterChart_symm_apply (i : Fin A.n) {y : E}
 /-- The dual-density center chart at the center of chart `i`, restricted to the domain of chart
 `i`: its source is `A.dom i` (`TauCeti.FiniteBundleAtlas.dualDensityDomChart_source`) and its
 target `A.image i` (`TauCeti.FiniteBundleAtlas.dualDensityDomChart_target`). -/
-noncomputable abbrev dualDensityDomChart (i : Fin A.n) : OpenPartialHomeomorph M E :=
+noncomputable def dualDensityDomChart (i : Fin A.n) : OpenPartialHomeomorph M E :=
   (A.dualDensityCenterChart i).restrOpen (A.dom i) (A.isOpen_dom i)
 
 /-- The restricted center chart has source the domain of chart `i`. -/
+@[simp]
 theorem dualDensityDomChart_source (i : Fin A.n) :
     (A.dualDensityDomChart i).source = A.dom i := by
-  rw [OpenPartialHomeomorph.restrOpen_source,
+  rw [dualDensityDomChart, OpenPartialHomeomorph.restrOpen_source,
     inter_eq_right.2 (A.dom_subset_baseSetChart_source i)]
 
 /-- The restricted center chart has the same values as the preferred extended chart. -/
 theorem dualDensityDomChart_apply (i : Fin A.n) (x : M) :
     A.dualDensityDomChart i x = extChartAt 𝓘(ℝ, E) (A.center i) x := by
-  rw [OpenPartialHomeomorph.coe_restrOpen, dualDensityCenterChart_apply]
+  rw [dualDensityDomChart, OpenPartialHomeomorph.coe_restrOpen, dualDensityCenterChart_apply]
 
 /-- The restricted center chart has target the image of chart `i`. -/
+@[simp]
 theorem dualDensityDomChart_target (i : Fin A.n) :
     (A.dualDensityDomChart i).target = A.image i := by
   rw [← (A.dualDensityDomChart i).image_source_eq_target, dualDensityDomChart_source,
-    OpenPartialHomeomorph.coe_restrOpen, image_dualDensityCenterChart_dom]
+    dualDensityDomChart, OpenPartialHomeomorph.coe_restrOpen, image_dualDensityCenterChart_dom]
 
 /-- The restricted center chart lies over the base set of the preferred frame of the dual-density
 bundle at the center of chart `i`. -/
@@ -164,13 +166,11 @@ theorem exists_chartCutoffs_dualDensityDomChart [IsManifold 𝓘(ℝ, E) ∞ M] 
   exact ⟨{
     chart := A.dualDensityDomChart
     contMDiffOn_chart := fun i ↦ (contMDiffOn_baseSetChart _ _).mono fun x hx ↦ by
-      rw [OpenPartialHomeomorph.restrOpen_source] at hx
-      exact hx.1
+      rw [dualDensityDomChart_source] at hx
+      exact A.dom_subset_baseSetChart_source i hx
     contMDiffOn_chart_symm := fun i ↦ (contMDiffOn_baseSetChart_symm _ _).mono fun y hy ↦ by
-      have hz := (A.dualDensityDomChart i).map_target hy
-      rw [← (A.dualDensityDomChart i).right_inv hy, OpenPartialHomeomorph.coe_restrOpen]
-      rw [OpenPartialHomeomorph.restrOpen_source] at hz
-      exact (A.dualDensityCenterChart i).map_source hz.1
+      rw [dualDensityDomChart_target] at hy
+      exact A.image_subset_dualDensityCenterChart_target i hy
     cutoff := fun i ↦ ⟨ρ i, (ρ i).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)⟩
     tsupport_subset := fun i ↦ by rw [dualDensityDomChart_source]; exact hρ i
     isCompact_tsupport := fun i ↦ (A.isCompact_closure_dom i).of_isClosed_subset
