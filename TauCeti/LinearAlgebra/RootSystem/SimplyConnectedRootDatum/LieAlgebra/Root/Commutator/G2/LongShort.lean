@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Subgroup
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.RootString
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.RingTheory.Nilpotent.RootString.G2.Basic
 
 /-!
@@ -105,7 +106,6 @@ private theorem long_short_divisibility
     And.intro (dvd α γ) (And.intro (dvd α δ) (dvd δ γ))
 
 private theorem long_short_zero_brackets
-    (hα : g2Length α = 1) (hβ : g2Length β = 3)
     (hγ : g2Root γ = g2Root α + g2Root β)
     (hδ : g2Root δ = g2Root α + g2Root γ)
     (hε : g2Root ε = g2Root α + g2Root δ)
@@ -114,25 +114,14 @@ private theorem long_short_zero_brackets
     (⁅e α, e ε⁆ = 0) ∧ (⁅e α, e ζ⁆ = 0) ∧ (⁅e β, e γ⁆ = 0) ∧
       (⁅e δ, e ε⁆ = 0) ∧ (⁅e γ, e ζ⁆ = 0) ∧ (⁅e δ, e ζ⁆ = 0) ∧
       (⁅e ε, e ζ⁆ = 0) := by
-  have hz (i j : Fin G2.numRoots) (a b : ℕ)
-      (hab : (a, b) ∈ ({(4, 1), (4, 2), (1, 2), (5, 2), (4, 3), (5, 3), (6, 3)} :
-        Finset (ℕ × ℕ)))
-      (heq : g2Root i + g2Root j = a • g2Root α + b • g2Root β) :
-      ⁅G2.chevalleySystem ht i, G2.chevalleySystem ht j⁆ = 0 := by
-    obtain ⟨hnot, hne⟩ :=
-      g2_smul_short_add_smul_long_notMem_range_root_and_ne_zero α β hα hβ a b hab
-    simp only [g2SimplyConnectedRootDatum_root] at hnot hne
-    apply lie_chevalleySystem_eq_zero (t := G2) (ht := ht) <;>
-      rw [simplyConnectedRootDatum_G2]
-    · simpa only [g2SimplyConnectedRootDatum_root] using heq.symm ▸ hnot
-    · simpa only [g2SimplyConnectedRootDatum_root] using heq.symm ▸ hne
-  exact ⟨hz α ε 4 1 (by decide) (by rw [hε, hδ, hγ]; module),
-    hz α ζ 4 2 (by decide) (by rw [hζ, hδ, hγ]; module),
-    hz β γ 1 2 (by decide) (by rw [hγ]; module),
-    hz δ ε 5 2 (by decide) (by rw [hε, hδ, hγ]; module),
-    hz γ ζ 4 3 (by decide) (by rw [hζ, hδ, hγ]; module),
-    hz δ ζ 5 3 (by decide) (by rw [hζ, hδ, hγ]; module),
-    hz ε ζ 6 3 (by decide) (by rw [hε, hζ, hδ, hγ]; module)⟩
+  have hγ' := g2_root_eq_add_of_coordinates (ht := ht) hγ
+  have hδ' := g2_root_eq_add_of_coordinates (ht := ht) hδ
+  have hε' := g2_root_eq_add_of_coordinates (ht := ht) hε
+  have hζ' := g2_root_eq_add_of_coordinates (ht := ht) hζ
+  have h := RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_triple_chain
+    hγ' hδ' hε' hζ'
+  simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
+    fun p hp ↦ lie_chevalleySystem_eq_zero (h p hp).1 (h p hp).2
 
 noncomputable section
 
@@ -184,7 +173,6 @@ computed from the native structure constants, with exact division performed befo
 in the value ring. The last coefficient is for the displayed product order, not for the
 commutator order. -/
 theorem chevalleyRootSubgroup_mul_of_g2_long_short
-    (hα : g2Length α = 1) (hβ : g2Length β = 3)
     (hγ : g2Root γ = g2Root α + g2Root β)
     (hδ : g2Root δ = g2Root α + g2Root γ)
     (hε : g2Root ε = g2Root α + g2Root δ)
@@ -208,7 +196,7 @@ theorem chevalleyRootSubgroup_mul_of_g2_long_short
   obtain ⟨hbracket, hscaled2, hscaled3, hscaled3'⟩ :=
     long_short_scaled_brackets (ht := ht) hγ hδ hε hζ
   obtain ⟨hαε, hαζ, hβγ, hδε, hγζ, hδζ, hεζ⟩ :=
-    long_short_zero_brackets (ht := ht) hα hβ hγ hδ hε hζ
+    long_short_zero_brackets (ht := ht) hγ hδ hε hζ
   -- Translate the native brackets into the scaled operator relations of the integral identity.
   have hxy : E α * E β = E β * E α + c • E γ :=
     mul_eq_mul_add_zsmul_of_lie_eq ρ hbracket
