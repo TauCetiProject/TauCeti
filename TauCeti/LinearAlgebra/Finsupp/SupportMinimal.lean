@@ -46,8 +46,10 @@ vectors span `S` (`Submodule.span_setOf_isSupportMinimal`).
   nonzero vector of `S` with strictly smaller support.
 * `Submodule.isSupportMinimal_iff_minimal`: support minimality as minimality of the support among
   the supports of nonzero vectors of `S`, in the sense of Mathlib's `Minimal`.
-* `Submodule.IsSupportMinimal.eq_smul_of_support_subset`: a vector of `S` supported inside the
-  support of a support-minimal `v` is a multiple of `v`.
+* `Submodule.IsSupportMinimal.smul_eq_smul_of_support_subset`: over a commutative ring, a vector of
+  `S` supported inside the support of a support-minimal `v` satisfies `v i • w = w i • v`.
+* `Submodule.IsSupportMinimal.eq_smul_of_support_subset`: over a division ring, a vector of `S`
+  supported inside the support of a support-minimal `v` is a multiple of `v`.
 * `Submodule.isSupportMinimal_iff_forall_exists_eq_smul`: the corresponding characterization.
 * `Submodule.IsSupportMinimal.apply_eq_apply_of_smul_mem`: **scalar rigidity**, a coordinate
   rescaling `f` with `f • v ∈ S` is constant on the support of a support-minimal `v`.
@@ -74,17 +76,30 @@ open Finset
 
 namespace Finsupp
 
+/-- If `x` and `y` agree at coordinate `i`, then `x - y` is supported inside
+`(x.support ∪ y.support).erase i`. -/
+theorem support_sub_subset_erase_of_apply_eq {ι M : Type*} [DecidableEq ι] [AddGroup M]
+    {x y : ι →₀ M} {i : ι} (h : x i = y i) :
+    (x - y).support ⊆ (x.support ∪ y.support).erase i :=
+  subset_erase.mpr ⟨support_sub, by simp [h]⟩
+
+/-- Eliminating coordinate `i` from `v` and `w` by cross-multiplying leaves a vector supported on
+the union of their supports, with `i` removed. -/
+theorem support_smul_sub_smul_subset_erase {ι R : Type*} [DecidableEq ι] [CommRing R]
+    (v w : ι →₀ R) (i : ι) :
+    (v i • w - w i • v).support ⊆ (w.support ∪ v.support).erase i :=
+  (support_sub_subset_erase_of_apply_eq (by simp [mul_comm])).trans
+    (erase_subset_erase i (union_subset_union support_smul support_smul))
+
 variable {ι K : Type*} [DivisionRing K]
 
 /-- Subtracting from `w` the multiple of `v` that agrees with `w` at a coordinate `i` where `v`
 does not vanish leaves a vector supported on the union of the supports, with `i` removed. -/
 theorem support_sub_mul_inv_smul_subset_erase [DecidableEq ι] (v w : ι →₀ K) {i : ι}
     (hi : v i ≠ 0) :
-    (w - (w i * (v i)⁻¹) • v).support ⊆ (w.support ∪ v.support).erase i := by
-  intro j hj
-  refine mem_erase.mpr ⟨?_, union_subset_union subset_rfl support_smul (support_sub hj)⟩
-  rintro rfl
-  simp [mul_assoc, inv_mul_cancel₀ hi] at hj
+    (w - (w i * (v i)⁻¹) • v).support ⊆ (w.support ∪ v.support).erase i :=
+  (support_sub_subset_erase_of_apply_eq (by simp [mul_assoc, inv_mul_cancel₀ hi])).trans
+    (erase_subset_erase i (union_subset_union subset_rfl support_smul))
 
 end Finsupp
 
@@ -177,6 +192,28 @@ theorem exists_isSupportMinimal_support_subset (hv : v ∈ S) (hv0 : v ≠ 0) :
   exact hmin u ⟨hu, hu0, huw.trans hwv⟩ (card_lt_card (huw.ssubset_of_ne hne))
 
 end Semiring
+
+section CommRing
+
+variable [CommRing R] {S : Submodule R (ι →₀ R)} {v w : ι →₀ R}
+
+/-- Over a commutative ring, any vector `w ∈ S` supported inside the support of a support-minimal
+vector `v` satisfies `v i • w = w i • v` for every coordinate `i`. -/
+theorem IsSupportMinimal.smul_eq_smul_of_support_subset (hv : S.IsSupportMinimal v) (hw : w ∈ S)
+    (hwv : w.support ⊆ v.support) (i : ι) :
+    v i • w = w i • v := by
+  classical
+  by_cases hi : i ∈ v.support
+  · refine sub_eq_zero.mp (hv.eq_zero_of_support_ssubset
+      (S.sub_mem (S.smul_mem _ hw) (S.smul_mem _ hv.mem)) ?_)
+    refine ((Finsupp.support_smul_sub_smul_subset_erase v w i).trans ?_).trans_ssubset
+      (erase_ssubset hi)
+    rw [union_eq_right.mpr hwv]
+  · have hvi : v i = 0 := Finsupp.notMem_support_iff.mp hi
+    have hwi : w i = 0 := Finsupp.notMem_support_iff.mp fun h ↦ hi (hwv h)
+    simp [hvi, hwi]
+
+end CommRing
 
 section DivisionRing
 
