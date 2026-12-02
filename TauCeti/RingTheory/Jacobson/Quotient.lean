@@ -10,12 +10,15 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.RingTheory.Jacobson.Semiprimary
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Equivalences and dimension of Jacobson radical quotients
 
-A ring equivalence descends to the quotients by the Jacobson radicals. When an algebra is
-isomorphic to a semisimple algebra, its radical quotient has the dimension of that algebra.
+A ring equivalence descends to the quotients by the Jacobson radicals, and so does a surjective
+ring homomorphism whose kernel lies in the Jacobson radical: it identifies the radical quotient of
+its source with that of its target. When an algebra is isomorphic to a semisimple algebra, its
+radical quotient has the dimension of that algebra.
 -/
 
 public section
@@ -32,6 +35,26 @@ theorem RingEquiv.quotientJacobsonCongr_mk {R S : Type*} [Ring R] [Ring S]
     (e : R ≃+* S) (r : R) :
     e.quotientJacobsonCongr (Ideal.Quotient.mk _ r) = Ideal.Quotient.mk _ (e r) :=
   Ideal.quotientEquiv_mk _ _ e _ r
+
+/-- A surjective ring homomorphism whose kernel lies in the Jacobson radical induces an isomorphism
+of the quotients by the Jacobson radicals: the radical of the source is the preimage of the radical
+of the target (`TauCeti.Ring.comap_jacobson_of_ker_le`). -/
+noncomputable def RingHom.quotientJacobsonEquivOfSurjective {R S : Type*} [Ring R] [Ring S]
+    (f : R →+* S) (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) :
+    R ⧸ Ring.jacobson R ≃+* S ⧸ Ring.jacobson S :=
+  (Ideal.quotEquivOfEq (by
+    rw [← RingHom.comap_ker, Ideal.mk_ker, TauCeti.Ring.comap_jacobson_of_ker_le hf h])).trans
+    (((Ideal.Quotient.mk (Ring.jacobson S)).comp f).quotientKerEquivOfSurjective
+      (Ideal.Quotient.mk_surjective.comp hf))
+
+/-- The induced isomorphism of radical quotients sends the class of an element to the class of its
+image. -/
+@[simp]
+theorem RingHom.quotientJacobsonEquivOfSurjective_mk {R S : Type*} [Ring R] [Ring S]
+    (f : R →+* S) (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) (r : R) :
+    f.quotientJacobsonEquivOfSurjective hf h (Ideal.Quotient.mk _ r) =
+      Ideal.Quotient.mk _ (f r) :=
+  (rfl)
 
 /-- If an algebra is isomorphic to a semisimple algebra, its quotient by the Jacobson radical
 has the same dimension over the base as the semisimple algebra. -/

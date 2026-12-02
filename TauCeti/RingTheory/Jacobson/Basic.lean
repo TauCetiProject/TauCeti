@@ -36,6 +36,8 @@ mechanism behind the left-right symmetry of the radical, proved in
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_mk_jacobson`: units lift modulo the Jacobson radical.
+* `TauCeti.Ring.comap_jacobson_of_ker_le`: along a surjection whose kernel lies in the radical,
+  the radical is the preimage of the radical of the target.
 * `TauCeti.Ring.instNontrivialQuotientJacobson`: the quotient of a nontrivial ring by its Jacobson
   radical is nontrivial.
 * `Ideal.subsingleton_of_le_jacobson`: a commutative ring is trivial if its quotient by some
@@ -151,6 +153,16 @@ instance isLocalHom_mk_jacobson : IsLocalHom (Ideal.Quotient.mk (Ring.jacobson R
     have hr : a * (b * ↑u⁻¹) = 1 := by rw [← mul_assoc, ← hu, Units.mul_inv]
     have hl : (↑v⁻¹ * b) * a = 1 := by rw [mul_assoc, ← hv, Units.inv_mul]
     exact isUnit_iff_exists_and_exists.mpr ⟨⟨_, hr⟩, ⟨_, hl⟩⟩
+
+/-- **The radical is the preimage of the radical along a surjection with radical kernel.** If
+`f : R →+* S` is surjective and its kernel lies in the Jacobson radical of `R`, then the Jacobson
+radical of `R` is the preimage of that of `S`. Mathlib's `Ring.map_jacobson_of_ker_le` is the
+statement for the image. -/
+theorem comap_jacobson_of_ker_le {S : Type*} [Ring S] {f : R →+* S}
+    (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) :
+    (Ring.jacobson S).comap f = Ring.jacobson R := by
+  have : RingHomSurjective f := ⟨hf⟩
+  exact Module.comap_jacobson_of_ker_le (f := f.toSemilinearMap) hf h
 
 end Ring
 
