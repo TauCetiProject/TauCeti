@@ -121,8 +121,8 @@ basis vector is fixed. -/
 theorem not_isHyperbolicSet_diag_two_one :
     ¬ IsHyperbolicSet 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
       ((diagCLE ![2, 1] two_one_ne_zero).toContDiffDiffeomorph 1) {0} := by
-  refine (diagCLE _ _).not_isHyperbolicSet_toContDiffDiffeomorph (singleton_nonempty 0)
-    (v := EuclideanSpace.single 1 1) (by simp) (c := 1) (by simp) ?_
+  refine (diagCLE _ _).not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul
+    (singleton_nonempty 0) (v := EuclideanSpace.single 1 1) (by simp) (c := 1) (by simp) ?_
   ext i
   fin_cases i <;> simp
 

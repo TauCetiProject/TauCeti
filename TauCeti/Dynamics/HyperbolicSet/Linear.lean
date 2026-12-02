@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Linear
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
@@ -23,12 +22,15 @@ derivative is `A` at every point. The fixed point `0` is a hyperbolic set when `
 a uniform exponential rate
 (`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`).
 No nonempty set is hyperbolic when `A` has a real eigenvalue `±1`
-(`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph`): the orbit of an eigenvector
-under `A` and `A⁻¹` has constant norm.
+(`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul`): the orbit
+of an eigenvector under `A` and `A⁻¹` has constant norm.
 
-These are the linear case of the criterion that a fixed point `p` of a diffeomorphism `f` is
-hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`. The diagonal maps `diag(2, 1/2)`
-and `diag(2, 1)` of `ℝ²` are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`.
+These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism `f`
+is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
+hyperbolic set from an invariant splitting with exponential bounds, the second rules out
+hyperbolicity for a real eigenvalue `±1`. Non-real eigenvalues of modulus `1` and the spectral form
+of the criterion are not covered here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²`
+are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`.
 
 ## References
 
@@ -93,8 +95,8 @@ theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
 /-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
 `|c| = 1`, then no nonempty set is a hyperbolic set of `A`: at every point the derivative orbit of
 `v` under `A` and `A⁻¹` has constant norm. -/
-theorem not_isHyperbolicSet_toContDiffDiffeomorph (A : F ≃L[ℝ] F) {Λ : Set F}
-    (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[ℝ] F)
+    {Λ : Set F} (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
     ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
   intro h
   obtain ⟨x, hx⟩ := hΛ
