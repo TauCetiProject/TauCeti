@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DualNumber
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.AdditiveGenerator
+import Mathlib.LinearAlgebra.Matrix.Module
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
@@ -16,6 +17,7 @@ import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveGenerator
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.RingTheory.Morita.Auslander.Basic
+import TauCeti.RingTheory.Morita.Auslander.Correspondence
 import TauCeti.RingTheory.Morita.EndomorphismRing
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
@@ -40,7 +42,9 @@ Morita-Tachikawa and Auslander correspondences on the dual numbers `B = k[ε]` o
 * Over a field `k`, the additive generators `k` and `k ⊕ k` of `mod k` have Morita equivalent
   endomorphism algebras `k` and `Mat₂(k)`, as the Auslander correspondence requires, and the
   endomorphism algebra `k` of the additive generator `k` is semisimple, of global dimension `0`.
-  For the zero algebra the endomorphism algebra is zero, of global dimension `⊥`.
+  For the zero algebra the endomorphism algebra is zero, of global dimension `⊥`. Over the
+  semisimple `Mat₂(k)`, the column module `k²` has projective dimension `0` and the zero module
+  `⊥`. The Auslander correspondence sends the Morita class of `k` to the Morita class of `k`.
 
 ## References
 
@@ -178,6 +182,34 @@ generator `k`, the endomorphism algebra is semisimple, of global dimension `0`. 
 example : globalDimension.{u} (Module.End k (FGModuleCat.of k k).obj) = 0 :=
   have := IsSemisimpleRing.moduleEnd (R := k) (M := (FGModuleCat.of k k).obj)
   globalDimension_eq_zero_of_isSemisimpleRing _
+
+open Matrix.Module in
+/-- *projectiveDimension_matrix*: over `Mat₂(k) = End_k(k²)`, which is semisimple, the column
+module `k²` has projective dimension `0` and the zero module has projective dimension `⊥`. -/
+example : projectiveDimension (ModuleCat.of (Matrix (Fin 2) (Fin 2) k) (Fin 2 → k)) = 0 ∧
+    projectiveDimension (ModuleCat.of (Matrix (Fin 2) (Fin 2) k) PUnit.{u + 1}) = ⊥ := by
+  refine ⟨(projectiveDimension_eq_zero_iff _).2 ⟨?_, ?_⟩,
+    (projectiveDimension_eq_bot_iff _).2 (ModuleCat.isZero_of_subsingleton _)⟩
+  · have := Module.projective_of_isSemisimpleRing (Matrix (Fin 2) (Fin 2) k) (Fin 2 → k)
+    exact (IsProjective.iff_projective _).1 inferInstance
+  · rw [ModuleCat.isZero_iff_subsingleton]
+    intro h
+    have h1 : (Pi.single 0 (1 : k) : Fin 2 → k) 0 = (0 : Fin 2 → k) 0 :=
+      congrFun (h.elim (Pi.single 0 (1 : k)) 0) 0
+    simp at h1
+
+/-- *auslanderCorrespondence_field*: the Auslander correspondence sends the Morita class of `k`
+to the Morita class of `k`, the endomorphism algebra of the additive generator `k` of `mod k`. -/
+example (A : {A : AlgCat.{u} k // Module.Finite k A ∧ IsRepresentationFinite.{u} A})
+    (Γ : {Γ : AlgCat.{u} k // Module.Finite k Γ ∧ IsAuslanderAlgebra Γ})
+    (hA : A.val = AlgCat.of k k) (hΓ : Γ.val = AlgCat.of k k) :
+    auslanderCorrespondence k (Quotient.mk _ A) = Quotient.mk _ Γ := by
+  obtain ⟨A, hA'⟩ := A
+  obtain ⟨Γ, hΓ'⟩ := Γ
+  subst hA hΓ
+  exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _ (isAdditiveGenerator_field k)).2
+    (.of_algEquiv k ((AlgEquiv.moduleEndSelf (R := k) (A := k)).symm.trans
+      (AlgEquiv.toOpposite k k).symm))
 
 end Field
 
