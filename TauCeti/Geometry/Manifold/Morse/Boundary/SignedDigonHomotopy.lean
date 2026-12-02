@@ -105,6 +105,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   Morse–Smale family, the comparison map is onto, and an isomorphism on rigid parametrized
   intersections.
 * `parametrizedPairSign_eq_one_or_eq_neg_one`: the signs are `±1` there.
+* `parametrizedPairSign_of_bijective`, `exists_parametrizedPairSign_eq_and_map_eq`,
+  `parametrizedPairSign_eq_of_map_eq`: the sign is `1` or `-1` according as the comparison map
+  preserves or reverses the orientations.
 * `parametrizedPairSign_neg_left`, `parametrizedPairSign_neg_right`: reversing an orientation
   reverses the signs.
 * `parametrizedPairSign_map_negativeChange`: the signs do not depend on the Morse charts.
@@ -232,6 +235,47 @@ theorem parametrizedPairSign_of_not_bijective
     (h : ¬Bijective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z)) :
     hX₀.parametrizedPairSign hX₁ φp φq Φ op oq hpq z = 0 :=
   Orientation.linearMapSign_of_not_bijective h
+
+open scoped Classical in
+/-- Where the comparison map is an isomorphism, the sign compares the orientation it carries the
+standard orientation of the parameter line followed by `op` to with `oq`, reindexed. -/
+theorem parametrizedPairSign_of_bijective
+    (h : Bijective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z)) :
+    hX₀.parametrizedPairSign hX₁ φp φq Φ op oq hpq z =
+      if Orientation.map _
+          (LinearEquiv.ofBijective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap h)
+          ((Module.Basis.singleton (Fin 1) ℝ).orientation.prod op (Module.finrank_self ℝ)
+            φp.finrank_negativeWeight_fun) =
+          Orientation.reindex ℝ _ (finCongr (hpq.trans (add_comm _ _))) oq then 1 else -1 :=
+  Orientation.linearMapSign_of_bijective h
+
+/-- **The sign as a unit.** Where the comparison map is an isomorphism, it carries the standard
+orientation of the parameter line followed by `op` to `oq`, reindexed, scaled by a unit sign `u`,
+and the sign of the point is `u`. -/
+theorem exists_parametrizedPairSign_eq_and_map_eq
+    (h : Bijective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z)) :
+    ∃ u : ℤˣ, hX₀.parametrizedPairSign hX₁ φp φq Φ op oq hpq z = u ∧
+      Orientation.map _
+          (LinearEquiv.ofBijective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap h)
+          ((Module.Basis.singleton (Fin 1) ℝ).orientation.prod op (Module.finrank_self ℝ)
+            φp.finrank_negativeWeight_fun) =
+        Units.map (Int.castRingHom ℝ).toMonoidHom u •
+          Orientation.reindex ℝ _ (finCongr (hpq.trans (add_comm _ _))) oq :=
+  Orientation.exists_linearMapSign_eq_and_map_eq (card_fin_eq_finrank φq hpq) h
+
+/-- **Reading off the sign.** If a linear equivalence `L` agrees with the comparison map and
+carries the standard orientation of the parameter line followed by `op` to `oq`, reindexed, scaled
+by a unit sign `u`, the sign of the point is `u`. -/
+theorem parametrizedPairSign_eq_of_map_eq
+    (L : (ℝ × ({i // φp.weight i < 0} → ℝ)) ≃ₗ[ℝ] ({i // φq.weight i < 0} → ℝ))
+    (hL : ∀ w, L w = hX₀.parametrizedPairComparison hX₁ φp φq Φ z w) {u : ℤˣ}
+    (hu : Orientation.map _ L
+        ((Module.Basis.singleton (Fin 1) ℝ).orientation.prod op (Module.finrank_self ℝ)
+          φp.finrank_negativeWeight_fun) =
+      Units.map (Int.castRingHom ℝ).toMonoidHom u •
+        Orientation.reindex ℝ _ (finCongr (hpq.trans (add_comm _ _))) oq) :
+    hX₀.parametrizedPairSign hX₁ φp φq Φ op oq hpq z = u :=
+  Orientation.linearMapSign_eq_of_map_eq L hL hu
 
 /-- **Reversing the orientation at the source reverses the sign.** -/
 @[simp]
@@ -411,6 +455,14 @@ theorem parametrizedPairDegreeOneSign_eq_zero_of_morseIndex_ne_add_one
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₁ q ≠ manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1) :
     hX₀.parametrizedPairDegreeOneSign hX₁ 𝔬₀ 𝔬₁ Φ p q z = 0 :=
   dite_eq_right hpq
+
+/-- **The signs are supported on the rigid parametrized intersections**: a nonzero sign joins
+critical points with `ind q = ind p + 1`. -/
+theorem morseIndex_eq_add_one_of_parametrizedPairDegreeOneSign_ne_zero
+    (h : hX₀.parametrizedPairDegreeOneSign hX₁ 𝔬₀ 𝔬₁ Φ p q z ≠ 0) :
+    manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 := by
+  by_contra hpq
+  exact h (parametrizedPairDegreeOneSign_eq_zero_of_morseIndex_ne_add_one hpq)
 
 /-- **Reversing orientations changes the signs.** Reversing the orientations of `𝔬₀` at the
 critical points of `S₀` and those of `𝔬₁` at the critical points of `S₁` multiplies the sign of a
