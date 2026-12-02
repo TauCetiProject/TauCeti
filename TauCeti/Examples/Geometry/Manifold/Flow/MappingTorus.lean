@@ -53,13 +53,14 @@ theorem scalarDiffeomorph_apply (a : ℝˣ) (x : ℝ) : scalarDiffeomorph a x = 
 theorem mfderiv_iterate_scalarDiffeomorph (a : ℝˣ) (m : ℕ) (x : ℝ) (u : TangentSpace 𝓘(ℝ) x) :
     mfderiv 𝓘(ℝ) 𝓘(ℝ) (⇑(scalarDiffeomorph a))^[m] x u = (a : ℝ) ^ m • u := by
   -- The `m`-th iterate of multiplication by `a` is multiplication by `a ^ m`.
-  change mfderiv 𝓘(ℝ) 𝓘(ℝ) (· * (a : ℝ))^[m] x u = _
-  rw [mul_right_iterate]
+  have hcoe : ⇑(scalarDiffeomorph a) = (· * (a : ℝ)) := funext (scalarDiffeomorph_apply a)
+  rw [hcoe, mul_right_iterate]
   refine (congrArg (fun L ↦ L u)
     (hasDerivAt_mul_const (x := x) ((a : ℝ) ^ m)).hasFDerivAt.hasMFDerivAt.mfderiv).trans ?_
   -- Tangent vectors of the line are real numbers, on which both scalar actions are multiplication.
-  exact (ContinuousLinearMap.toSpanSingleton_apply ℝ ((a : ℝ) ^ m) u).trans
-    ((smul_eq_mul _ _).trans (mul_comm _ _) |>.trans (smul_eq_mul _ _).symm)
+  have hmul (v : ℝ) : ContinuousLinearMap.toSpanSingleton ℝ ((a : ℝ) ^ m) v = (a : ℝ) ^ m • v := by
+    simp [mul_comm]
+  exact hmul u
 
 /-- The origin is a fixed point of multiplication by `a`, so a periodic point of every period. -/
 theorem isPeriodicPt_scalarDiffeomorph_zero (a : ℝˣ) (m : ℕ) :

@@ -153,15 +153,17 @@ theorem exists_linearEquiv_normalReturnDerivative_timeVectorField
   have hconj := equivOfIsCompl_conj_normalReturnDerivative (contMDiff_one_timeVectorField φ)
     (mem_flowDomain_timeVectorField φ d p) (flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t) hg
     hgT (h := h) hξ (R := ι'.conj D) (by
-      rintro ⟨_, u, rfl⟩
-      change ((ι'.conj D (ι' u) : TangentSpace (𝓘(ℝ).prod I) p)) = _
-      rw [hflow, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+      intro w
+      obtain ⟨u, rfl⟩ := ι'.surjective w
+      rw [hflow, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
+        LinearEquiv.ofInjective_apply, LinearEquiv.ofInjective_apply]
       exact (mfderiv_flow_natCast_mfderiv_mk_of_isPeriodicPt φ t hx u).symm)
   set P := Submodule.equivOfIsCompl _ _ _ (isCompl_ker_mvfderiv_span_singleton hgT) hξ
   refine ⟨ι'.trans P.symm, fun u ↦ ?_, fun u ↦ P.injective ?_⟩
-  · rw [LinearEquiv.trans_apply, Submodule.equivOfIsCompl_symm, Submodule.equivOfIsCompl_def,
-      LinearEquiv.trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply]
-    exact (Submodule.Quotient.eq _).1 (Submodule.mk_quotientEquivOfIsCompl_apply _ _)
+  · have := Submodule.equivOfIsCompl_apply_sub_mem _ _ _ hξ
+      (isCompl_ker_mvfderiv_span_singleton hgT) (ι' u)
+    rw [LinearEquiv.ofInjective_apply, ContinuousLinearMap.coe_coe] at this
+    rwa [LinearEquiv.trans_apply, Submodule.equivOfIsCompl_symm]
   · have := LinearMap.congr_fun hconj (ι' u)
     rw [LinearEquiv.conj_apply_apply, LinearEquiv.conj_apply_apply,
       LinearEquiv.symm_apply_apply] at this
@@ -189,6 +191,9 @@ theorem hasEigenvalue_normalReturnDerivative_timeVectorField_iff
       Submodule.comap_equiv_eq_map_symm, Submodule.map_eq_bot_iff]
   rw [← hμ, Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, and_comm]
+  -- `D u` is `mfderiv I I (⇑φ)^[d] x u` (`ContinuousLinearMap.coe_coe`) only up to the defeq
+  -- `TangentSpace I (φ^[d] x) = TangentSpace I x = E` used to type `D` as an endomorphism, so
+  -- `simp` cannot rewrite it and the two sides agree by `rfl`.
   rfl
 
 /-- **The eigenvalue-one test for a closed suspension orbit.** For a periodic point `x` of `φ` of
