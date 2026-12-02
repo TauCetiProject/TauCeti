@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Complex.OperatorNorm
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure

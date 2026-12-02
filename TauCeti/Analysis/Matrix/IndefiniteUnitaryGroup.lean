@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
@@ -38,8 +38,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * For invertible `A` over a Hausdorff commutative topological ring with continuous star,
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
-  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup`); over `ℝ` or `ℂ` this makes `U(p, q)` locally
-  compact and second countable.
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
+  `U(p, q)` locally compact and second countable.
 * Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
   unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
 * For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
@@ -59,6 +59,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   a nonpositive vector with zero negative coordinates vanishes.
 * `Matrix.mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero`: a nonpositive vector
   orthogonal to a nonpositive column space of dimension at least `Fintype.card q` belongs to it.
+* `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
+  `‖det g‖ = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
@@ -129,6 +131,12 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
   intro z
   rw [sub_mulVec, dotProduct_sub, sub_eq_zero, ← h z, star_eq_conjTranspose,
     star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+/-- Over `ℝ` or `ℂ`, an element of `unitaryGroupOf A`, for invertible `A`, has determinant of
+norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`). -/
+theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
+  CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
 
 section OperatorNorm
 

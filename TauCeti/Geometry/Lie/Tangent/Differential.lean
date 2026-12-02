@@ -32,6 +32,8 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
   `MonoidHom.groupLieAlgebraMap_inl`, `MonoidHom.groupLieAlgebraMap_inr`: the tangent Lie algebra
   of `G × K` at the identity is the product of those of `G` and `K`, and the projections and
   inclusions of the factors have the linear projections and inclusions as differentials.
+* `MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd`: an element of the tangent Lie
+  algebra of `G × K` is the pair of its two projections.
 -/
 
 public section
@@ -178,6 +180,15 @@ theorem groupLieAlgebraMap_snd_groupLieAlgebraMap_inr (ξ : GroupLieAlgebra J K)
     (snd G K).groupLieAlgebraMap (I.prod J) J ((inr G K).groupLieAlgebraMap J (I.prod J) ξ) =
       ξ := by
   rw [groupLieAlgebraMap_snd, groupLieAlgebraMap_inr]
+  rfl
+
+/-- An element of the Lie algebra of `G × K` is the pair of its two projections. -/
+@[simp]
+theorem prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd
+    (ξ : GroupLieAlgebra (I.prod J) (G × K)) :
+    ((fst G K).groupLieAlgebraMap (I.prod J) I ξ, (snd G K).groupLieAlgebraMap (I.prod J) J ξ) =
+      ξ := by
+  rw [groupLieAlgebraMap_fst, groupLieAlgebraMap_snd]
   rfl
 
 /-- An element of the Lie algebra of `G × K` is the sum of the inclusions of its two

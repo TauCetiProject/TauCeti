@@ -63,6 +63,11 @@ other.
   commutative, and `y` need not commute with `b` or `c`.
 * `Algebra.IsIntegral.of_finrank_pos`: a free algebra of positive finite rank over a commutative
   ring with the strong rank condition is integral.
+* `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
+  `O`-algebra `B` is a unit in the subalgebra if and only if it is a unit in `B`.
+* `Algebra.exists_finset_subset_span_of_isIntegral`: any finite set `G` of elements integral over
+  `R` sits inside the `R`-span of a finite set `S` whose pairwise products `S * S` also lie in
+  `Submodule.span R S`.
 
 ## Integrality from a monic quadratic relation
 
@@ -399,3 +404,33 @@ theorem Algebra.IsIntegral.of_finrank_pos {K L : Type*} [CommRing K] [Ring L] [A
     Algebra.IsIntegral K L :=
   haveI := Module.finite_of_finrank_pos h
   Algebra.IsIntegral.of_finite K L
+
+/-- **Units in a subalgebra of an integral algebra**: if `B` is integral over `O` and
+`A : Subalgebra O B`, an element `y ∈ A` is a unit in `A` if and only if `(y : B)` is a unit in
+`B`. -/
+theorem Subalgebra.isUnit_iff_isUnit_val_of_isIntegral {O B : Type*} [CommRing O] [CommRing B]
+    [Algebra O B] [Algebra.IsIntegral O B] {A : Subalgebra O B} {y : A} :
+    IsUnit y ↔ IsUnit (y : B) := by
+  have hint : (A.val : A →+* B).IsIntegral :=
+    RingHom.IsIntegral.tower_top (algebraMap O A) (A.val : A →+* B) <| by
+      simpa [A.val.comp_algebraMap] using
+        (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral O B))
+  have : IsLocalHom (A.val : A →+* B) := hint.isLocalHom Subtype.val_injective
+  exact (isUnit_map_iff (A.val : A →+* B) y).symm
+
+open scoped Pointwise in
+/-- For a finite set `G` of elements of a commutative `R`-algebra `D` that are integral over `R`,
+there is a finite set `S : Finset D` whose `R`-span contains `insert 1 G` and `S * S`. -/
+theorem Algebra.exists_finset_subset_span_of_isIntegral {R D : Type*} [CommRing R] [CommRing D]
+    [Algebra R D] (G : Set D) [Finite G] (hD : ∀ g ∈ G, IsIntegral R g) :
+    ∃ S : Finset D, insert 1 G ∪ (S : Set D) * (S : Set D) ⊆ ↑(Submodule.span R (S : Set D)) := by
+  classical
+  obtain ⟨S, hS⟩ : (Algebra.adjoin R G).toSubmodule.FG := fg_adjoin_of_finite G.toFinite hD
+  refine ⟨S, ?_⟩
+  have hS_sub : (S : Set D) ⊆ (Algebra.adjoin R G).toSubmodule := by
+    rw [← hS]
+    exact Submodule.subset_span
+  rw [hS]
+  refine Set.union_subset (Set.insert_subset (Algebra.adjoin R G).one_mem Algebra.subset_adjoin) ?_
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  exact (Algebra.adjoin R G).mul_mem (hS_sub ha) (hS_sub hb)

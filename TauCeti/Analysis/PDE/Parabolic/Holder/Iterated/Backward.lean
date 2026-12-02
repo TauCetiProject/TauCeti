@@ -35,6 +35,8 @@ and follow their proofs.
 
 * `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL`: the backward operator.
 * `TauCeti.ParabolicCkHolderSpace.terminalDataL`: the operator `u ↦ (P_back u, u(·, b))`.
+* `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL_restrictL`: the backward operator
+  commutes with restriction to a smaller slab.
 * `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL_sub_backwardParabolicOperatorL`,
   `terminalDataL_sub_terminalDataL` and `norm_terminalDataL_sub`: differences of backward and
   terminal-data operators in terms of the differences of the coefficients.
@@ -130,6 +132,18 @@ theorem norm_backwardParabolicOperatorL_le (hα : α ≤ 1)
     ‖backwardParabolicOperatorL hα A B C‖ ≤ 1 + 21 * (k + 1) ^ 2 * 2 ^ k *
       (‖A‖ + 8 * (k + 1) ^ 2 * ‖B‖ + 64 * (k + 1) ^ 2 * (k + 2) ^ 2 * ‖C‖) :=
   (norm_add_le _ _).trans (add_le_add norm_timeDerivL_le_one (norm_spatialOperatorL_le hα A B C))
+
+/-- The backward operator commutes with restriction to a smaller slab: restricting `u` and the
+coefficient fields `A`, `B`, `C` to `E × [a', b']` restricts `P_back u`. -/
+theorem backwardParabolicOperatorL_restrictL (hα : α ≤ 1)
+    (A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab)
+    (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
+    (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab) {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b)
+    (hab' : a' < b') (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
+    backwardParabolicOperatorL hα (restrictL ha hb hab' A) (restrictL ha hb hab' B)
+        (restrictL ha hb hab' C) (restrictL ha hb hab' u) =
+      restrictL ha hb hab' (backwardParabolicOperatorL hα A B C u) :=
+  ext fun p ↦ by simp
 
 /-- The terminal-data operator `u ↦ (P_back u, u(·, b))` from `C_{par,b}^{(k+2)+α}` to
 `C_{par,b}^{k+α} × C_b^{k+2,α}`, for `α ≤ 1`: the forcing and the terminal spatial trace of `u`. -/

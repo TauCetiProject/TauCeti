@@ -40,6 +40,11 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_flow_ne_zero`: so the orbit of a regular point consists
   of regular points.
+* `TauCeti.IsAdaptedPseudoGradient.strictAnti_flow_of_mfderiv_ne_zero` and
+  `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`: `f` strictly decreases along
+  the orbit of a regular point, so an orbit through a regular level lies below it at positive times.
+* `TauCeti.IsAdaptedPseudoGradient.flow_eq_self_of_apply_flow_eq`: so a point of an orbit on the
+  level of its start is the start.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_eq_of_isMIntegralCurve`: every integral curve is an
   orbit, and `TauCeti.IsAdaptedPseudoGradient.eqOn_flow_of_isMIntegralCurveOn`: so is every
   integral curve on an open interval, on that interval;
@@ -200,6 +205,30 @@ theorem mfderiv_flow_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y �
   have := hX.flow_apply_of_mfderiv_eq_zero h (-t)
   rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply] at this
   rwa [this]
+
+/-- **`f` strictly decreases along the orbit of a regular point.** The orbit of a regular point
+of `f` consists of regular points, along which `f` strictly decreases. -/
+theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
+    StrictAnti fun t ↦ f (hX.flow t y) :=
+  hX.strictAnti_comp (hX.isMIntegralCurve_flow y) (hX.mfderiv_flow_ne_zero hy)
+
+/-- **A point of an orbit on the level of its start is the start.** If the orbit of `y` returns to
+the level of `y` at the time `t`, then `flow t y = y`: the orbit is constant at a critical point,
+and `f` strictly decreases along it otherwise. -/
+theorem flow_eq_self_of_apply_flow_eq {y : M} {t : ℝ} (h : f (hX.flow t y) = f y) :
+    hX.flow t y = y := by
+  by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
+  · rw [hX.flow_apply_of_mfderiv_eq_zero hy]
+  · have h0 : t = 0 := (hX.strictAnti_flow_of_mfderiv_ne_zero hy).injective
+      (by rw [h, Flow.map_zero_apply])
+    rw [h0, Flow.map_zero_apply]
+
+/-- The orbit of a point on a regular level `f⁻¹(c)` lies strictly below that level at every
+positive time. -/
+theorem apply_flow_lt_of_isRegularValue {c : ℝ} (hc : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c) (y : M)
+    (hy : f y = c) (t : ℝ) (ht : 0 < t) : f (hX.flow t y) < c := by
+  simpa [Flow.map_zero_apply, hy] using
+    hX.strictAnti_flow_of_mfderiv_ne_zero (hc.mfderiv_ne_zero hy) ht
 
 /-- **Integral curves are orbits.** Every integral curve of an adapted pseudo-gradient on a compact
 boundaryless manifold is the orbit of its value at time `0`. -/
@@ -446,6 +475,14 @@ theorem mem_unstableSet_inter_stableSet_self {x : M} (hx : mfderiv 𝓘(ℝ, E) 
   ⟨Flow.self_mem_unstableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hx),
     Flow.self_mem_stableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hx)⟩
 
+/-- **The only trajectory from a critical point to itself is the constant one**:
+`W^u(x) ∩ W^s(x) = {x}` for a critical point `x`. -/
+theorem unstableSet_inter_stableSet_self {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) :
+    hX.flow.unstableSet x ∩ hX.flow.stableSet x = {x} :=
+  eq_singleton_iff_unique_mem.2
+    ⟨hX.mem_unstableSet_inter_stableSet_self hx,
+      fun _ hy ↦ hX.eq_of_mem_unstableSet_inter_stableSet hy⟩
+
 /-- **A critical point lies only on its own unstable manifold.** If `x` is a critical point of `f`
 and `x ∈ W^u(p)`, then `x = p`: the flow fixes `x`, so `x ∈ W^u(x)`, and unstable sets of distinct
 points are disjoint. -/
@@ -454,6 +491,15 @@ theorem eq_of_mem_unstableSet_of_mfderiv_eq_zero {x p : M}
   by_contra hxp
   exact disjoint_left.1 (Flow.disjoint_unstableSet hxp)
     (hX.mem_unstableSet_inter_stableSet_self hx).1 h
+
+/-- **A critical point lies only on its own stable manifold.** If `x` is a critical point of `f`
+and `x ∈ W^s(q)`, then `x = q`: the flow fixes `x`, so `x ∈ W^s(x)`, and stable sets of distinct
+points are disjoint. -/
+theorem eq_of_mem_stableSet_of_mfderiv_eq_zero {x q : M}
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (h : x ∈ hX.flow.stableSet q) : x = q := by
+  by_contra hxq
+  exact disjoint_left.1 (Flow.disjoint_stableSet hxq)
+    (hX.mem_unstableSet_inter_stableSet_self hx).2 h
 
 /-- A critical point lies in its own unstable set. -/
 theorem mem_unstableSet_self {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) :

@@ -78,10 +78,6 @@ variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
 
 noncomputable section
 
-/-- The whole of the integral scheme `X` is a nonempty open subset, so global sections of `𝒦_X`
-are rational functions. -/
-local instance : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
-
 section Step
 
 variable {D : SchemeWeilDivisor X} {y : CodimensionOnePoint X}
@@ -313,7 +309,6 @@ theorem nonempty_completeLinearSystem_iff_nontrivial_globalSections_sheaf
     (D : SchemeWeilDivisor X) :
     ((WeilDivisor.OrderSystem.ofScheme X).completeLinearSystem D).Nonempty ↔
       Nontrivial Γ(sheaf D, ⊤) := by
-  have : Nonempty (⊤ : X.Opens) := ⟨⟨Nonempty.some inferInstance, trivial⟩⟩
   constructor
   · rintro ⟨E, hE⟩
     obtain ⟨hEeff, γ, rfl⟩ :=

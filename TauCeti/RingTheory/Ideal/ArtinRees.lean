@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -47,6 +48,16 @@ Nothing here is topological or adic-space-specific — it is filtration algebra 
 commutative noetherian ring — so it sits beside Mathlib's own Artin–Rees material rather than in
 the Huber development that consumes it.
 
+The last section isolates the conclusion of the Artin–Rees lemma as a property of an ideal,
+`Ideal.IsArtinRees`: for every inclusion `M ⊆ N` of finitely generated modules, the `I`-adic
+topology of `N` induces the `I`-adic topology of `M`. Every ideal of a noetherian ring has it, and
+it replaces noetherianity in coherence arguments over non-noetherian rings (Bhatt–Morrow–Scholze,
+Lemma 3.27).
+
+## Main definitions
+
+* `Ideal.IsArtinRees I`: the Artin–Rees property of the ideal `I`.
+
 ## Main results
 
 * `TauCeti.ArtinRees.exists_controlled_lift`: there is a shift depending only on `I` and the
@@ -55,10 +66,20 @@ the Huber development that consumes it.
 * `Ideal.exists_pow_add_smul_inf_eq_pow_smul`: for `N₀` finitely generated and a submodule `L`,
   one shift `k` gives `I ^ (n + k) • N₀ ⊓ L = I ^ n • (I ^ k • N₀ ⊓ L)` for all `n`; this is the
   form used to compare natural topologies of finite modules over Huber rings.
+* `Ideal.exists_inf_pow_add_le_pow_smul`: one shift `k` gives `J ⊓ I ^ (n + k) ≤ I ^ n • J` for
+  ideals `I` and `J` and all `n`, so the `I`-adic topology of `R` induces that of `J`.
 * `Ideal.exists_mem_pow_smul_top_of_range_le`: there is a shift `k` such that a linear map between
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
   `I ^ n N` of any linear map `M → N / I ^ (n + k) N` lifts to a linear map `M → N`.
+* `Ideal.isArtinRees_of_isNoetherianRing`: every ideal of a noetherian ring has the Artin–Rees
+  property.
+* `Ideal.IsArtinRees.exists_pow_smul_eq_smul`: for a principal ideal `(f)` with the Artin–Rees
+  property and a finitely generated `M ≤ N`, there is `c` such that `f ^ c • y ∈ M` forces
+  `f ^ c • y ∈ f • M`.
+* `Ideal.IsArtinRees.exists_pow_smul_mem_of_pow_smul_mem`: for a principal ideal `(f)` with the
+  Artin–Rees property, a nonzerodivisor `f` on `N` and a finitely generated `M ≤ N`, the `f`-power
+  torsion of `N ⧸ M` is killed by a single power of `f`.
 
 ## Provenance
 
@@ -85,6 +106,8 @@ One declaration is not ported: the source's `pi_smul_top_component`, which has n
 
 * B. Bhatt, *On the direct summand conjecture and its derived variant*, Invent. Math. 212 (2018),
   Lemma 5.3 (the pro-isomorphism comparing `Hom` with reduction modulo powers of `I`).
+* B. Bhatt, M. Morrow and P. Scholze, *Integral `p`-adic Hodge theory*,
+  Publ. Math. IHÉS 128 (2018), §3.4, Lemma 3.27 (the Artin–Rees property of an ideal).
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Lemma 8.31 (flatness of
   `A⟨X⟩`; cited by the AINTLIB source).
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
@@ -144,6 +167,19 @@ theorem exists_pow_add_smul_inf_eq_pow_smul [IsNoetherianRing R] (I : Ideal R)
   have h := congrArg (Submodule.map N₀.subtype) (hk (n + k) (Nat.le_add_left k n))
   rwa [Submodule.map_subtype_smul_top_inf_comap, Nat.add_sub_cancel, Submodule.map_smul'',
     Submodule.map_subtype_smul_top_inf_comap] at h
+
+/-- **Artin–Rees for an ideal.** For ideals `I` and `J` of a noetherian ring there is a shift `k`
+such that `J ⊓ I ^ (n + k) ≤ I ^ n • J` for every `n`: the `I`-adic topology of `R` induces the
+`I`-adic topology of `J`. -/
+theorem exists_inf_pow_add_le_pow_smul [IsNoetherianRing R] (I J : Ideal R) :
+    ∃ k : ℕ, ∀ n : ℕ, J ⊓ I ^ (n + k) ≤ I ^ n • J := by
+  obtain ⟨k, hk⟩ := I.exists_pow_add_smul_inf_eq_pow_smul (IsNoetherian.noetherian ⊤) J
+  refine ⟨k, fun n ↦ ?_⟩
+  -- `J ⊓ I ^ (n + k) = I ^ n • (I ^ k ⊓ J) ≤ I ^ n • J`.
+  have h := hk n
+  rw [smul_eq_mul, Ideal.mul_top] at h
+  rw [inf_comm, h]
+  exact Submodule.smul_mono le_rfl inf_le_right
 
 section Hom
 
@@ -225,5 +261,96 @@ theorem exists_mkQ_comp_eq_factorPow_comp [IsNoetherianRing R] [Module.Finite R 
 end Hom
 
 end Ideal
+
+/-! ### The Artin–Rees property of an ideal -/
+
+section IsArtinRees
+
+universe u v
+
+variable {R : Type u} [CommRing R]
+
+namespace Ideal
+
+/-- An ideal `I` of `R` has the *Artin–Rees property* if for every finitely generated submodule
+`M` of a finitely generated `R`-module `N`, the `I`-adic topology of `N` induces the `I`-adic
+topology of `M`: for every `n` there is `c` with `I ^ c • N ∩ M ≤ I ^ n • M`. -/
+def IsArtinRees (I : Ideal R) : Prop :=
+  ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N] (M : Submodule R N), M.FG →
+    ∀ n : ℕ, ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M
+
+/-- Unfolds `Ideal.IsArtinRees`; use it to establish the property from another module. -/
+theorem isArtinRees_iff (I : Ideal R) :
+    I.IsArtinRees ↔ ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N]
+      (M : Submodule R N), M.FG → ∀ n : ℕ, ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M :=
+  Iff.rfl
+
+/-- If `I` has the Artin–Rees property, then for every finitely generated submodule `M` of a
+finitely generated module `N` and every `n` there is `c` with `I ^ c • N ∩ M ≤ I ^ n • M`. -/
+theorem IsArtinRees.exists_pow_smul_inf_le {I : Ideal R} (hI : I.IsArtinRees) {N : Type v}
+    [AddCommGroup N] [Module R N] [Module.Finite R N] {M : Submodule R N} (hM : M.FG) (n : ℕ) :
+    ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M := by
+  -- Transport to a module in the universe of `R`, along `Shrink.{u} N ≃ₗ[R] N`.
+  have : Small.{u} N := Module.Finite.small.{u} R N
+  let e := Shrink.linearEquiv.{u} R N
+  obtain ⟨c, hc⟩ := (isArtinRees_iff I).mp hI (Shrink.{u} N) (M.comap e.toLinearMap)
+    (by rw [Submodule.comap_equiv_eq_map_symm]; exact hM.map _) n
+  refine ⟨c, ?_⟩
+  simpa [Submodule.map_inf _ e.injective, Submodule.map_smul'',
+    Submodule.map_comap_eq_of_surjective e.surjective] using
+    Submodule.map_mono (f := e.toLinearMap) hc
+
+/-- **Artin–Rees lemma**: every ideal of a noetherian ring has the Artin–Rees property. -/
+theorem isArtinRees_of_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) : I.IsArtinRees := by
+  refine (isArtinRees_iff I).mpr fun N _ _ _ M _ n ↦ ?_
+  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul M
+  refine ⟨n + k, ?_⟩
+  rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel]
+  exact smul_mono_right _ inf_le_right
+
+/-- The Artin–Rees property of a principal ideal `(f)`: for every finitely generated submodule `M`
+of a finitely generated module `N` there is `c` such that whenever `f ^ c • y ∈ M`, already
+`f ^ c • y = f • z` for some `z ∈ M`. -/
+theorem IsArtinRees.exists_pow_smul_eq_smul {f : R} (hf : (span {f}).IsArtinRees) {N : Type v}
+    [AddCommGroup N] [Module R N] [Module.Finite R N] {M : Submodule R N} (hM : M.FG) :
+    ∃ c : ℕ, ∀ y : N, f ^ c • y ∈ M → ∃ z ∈ M, f ^ c • y = f • z := by
+  obtain ⟨c, hc⟩ := hf.exists_pow_smul_inf_le hM 1
+  refine ⟨c, fun y hy ↦ ?_⟩
+  have hmem : f ^ c • y ∈ span {f} ^ c • (⊤ : Submodule R N) ⊓ M := by
+    refine ⟨?_, hy⟩
+    rw [span_singleton_pow, Submodule.ideal_span_singleton_smul]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+  have h := hc hmem
+  rw [pow_one, Submodule.ideal_span_singleton_smul] at h
+  obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
+  exact ⟨z, hz, hzy.symm⟩
+
+/-- If the principal ideal `(f)` has the Artin–Rees property, `f` is a nonzerodivisor on a finitely
+generated module `N` and `M ≤ N` is finitely generated, then the `f`-power torsion of `N ⧸ M` is
+killed by a single power `f ^ c`: whenever `f ^ k • y ∈ M`, already `f ^ c • y ∈ M`. -/
+theorem IsArtinRees.exists_pow_smul_mem_of_pow_smul_mem {f : R} (hf : (span {f}).IsArtinRees)
+    {N : Type v} [AddCommGroup N] [Module R N] [Module.Finite R N] (hreg : IsSMulRegular N f)
+    {M : Submodule R N} (hM : M.FG) :
+    ∃ c : ℕ, ∀ (y : N) (k : ℕ), f ^ k • y ∈ M → f ^ c • y ∈ M := by
+  obtain ⟨c, hc⟩ := hf.exists_pow_smul_eq_smul hM
+  -- Induction on the excess `k` in `f ^ (k + c) • y ∈ M`.
+  have key (y : N) (k : ℕ) (hy : f ^ (k + c) • y ∈ M) : f ^ c • y ∈ M := by
+    induction k with
+    | zero => simpa using hy
+    | succ k ih =>
+      refine ih ?_
+      obtain ⟨z, hz, hzy⟩ := hc (f ^ (k + 1) • y) (by rwa [smul_smul, ← pow_add, add_comm c])
+      convert hz using 1
+      -- Cancel the nonzerodivisor `f` from `f • (f ^ (k + c) • y) = f • z`.
+      apply hreg
+      simp only [← hzy, smul_smul, ← pow_succ', ← pow_add]
+      ring_nf
+  refine ⟨c, fun y k hy ↦ key y k ?_⟩
+  rw [add_comm, pow_add, mul_smul]
+  exact M.smul_mem _ hy
+
+end Ideal
+
+end IsArtinRees
 
 end

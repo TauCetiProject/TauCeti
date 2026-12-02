@@ -38,11 +38,14 @@ annihilating an operator on compactly supported test maps. This file passes betw
   (`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`), and the integral over the plane
   of a compactly supported continuous function times a locally integrable function of period one
   in `t` unfolds onto the strip (`TauCeti.CylinderSobolev.integral_smul_eq_integral_tsum_smul`).
-* **Weak annihilators.** Let `M` be a continuous coefficient field of period one in `t`,
-  essentially bounded on the strip, so that `x ↦ M x` is a bounded operator
-  `TauCeti.jetOperator 2 stripMeasure M` on `L²` jets. If `η ∈ L²(ℝ × [0, 1], W)` is orthogonal to
-  `M x` for every `x ∈ W^{1,2}(ℝ × S¹, V)`, then the periodic extension `g` of `η` satisfies
-  `∫ ⟪g z, M z (jet ξ z)⟫ = 0` over the whole plane for every compactly supported `C²` map `ξ`
+* **Weak annihilators.** Let `M` be a continuous coefficient field of period one in `t`. If a
+  locally integrable function `g` of period one in `t` satisfies `∫ ⟪g, M (jet ξ)⟫ = 0` over the
+  strip for every test section `ξ`, then `∫ ⟪g z, M z (jet ξ z)⟫ = 0` over the whole plane for every
+  compactly supported `C²` map `ξ`
+  (`TauCeti.CylinderSobolev.integral_inner_jet_eq_zero_of_forall_testSection`). In particular,
+  when `M` is essentially bounded on the strip, so that `x ↦ M x` is a bounded operator
+  `TauCeti.jetOperator 2 stripMeasure M` on `L²` jets, this applies to the periodic extension `g`
+  of any `η ∈ L²(ℝ × [0, 1], W)` orthogonal to `M x` for every `x ∈ W^{1,2}(ℝ × S¹, V)`
   (`TauCeti.CylinderSobolev.integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero`).
   The integral unfolds onto the strip, where it becomes the pairing of `η` with `M` applied to the
   jet of the periodization of `ξ` (`TauCeti.integral_eq_setIntegral_tsum_add_zsmul`).
@@ -185,30 +188,24 @@ section Annihilator
 
 variable [InnerProductSpace ℝ W]
 
-/-- **`L²` annihilators of a periodic first-order operator are weak annihilators on the plane.**
-Let `M` be a continuous coefficient field of period one in `t`, essentially bounded on the strip,
-and let `η ∈ L²(ℝ × [0, 1], W)` be orthogonal to `M x` for every `x` in the Sobolev space
-`W^{1,2}(ℝ × S¹, V)`. If `g` is a strongly measurable function of period one in `t` agreeing with
-`η` on the strip, then `∫ ⟪g z, M z (jet ξ z)⟫ = 0` over the whole plane for every compactly
-supported `C²` map `ξ`. -/
-theorem integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero
-    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure) (hMc : Continuous M)
-    (hMper : ∀ s t, M (s, t + 1) = M (s, t)) {η : Lp W 2 stripMeasure}
-    (hη : ∀ x ∈ H1 V, ⟪η, jetOperator 2 stripMeasure M x⟫_ℝ = 0) {g : ℝ × ℝ → W}
-    (hg : StronglyMeasurable g) (hgper : ∀ s t, g (s, t + 1) = g (s, t))
-    (hgη : g =ᵐ[stripMeasure] η) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
-    (hξc : HasCompactSupport ξ) :
+/-- **Annihilators of a periodic first-order operator on test sections are weak annihilators on
+the plane.** Let `M` be a continuous coefficient field of period one in `t`, and let `g` be a
+locally integrable function of period one in `t` with `∫ ⟪g, M (jet ξ)⟫ = 0` over the strip for
+every test section `ξ` of the cylinder. Then `∫ ⟪g z, M z (jet ξ z)⟫ = 0` over the whole plane for
+every compactly supported `C²` map `ξ`. -/
+theorem integral_inner_jet_eq_zero_of_forall_testSection
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hMc : Continuous M)
+    (hMper : ∀ s t, M (s, t + 1) = M (s, t)) {g : ℝ × ℝ → W} (hg : LocallyIntegrable g)
+    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (h : ∀ ξ ∈ testSection V, ∫ z, ⟪g z, M z (jet ξ z)⟫_ℝ ∂stripMeasure = 0)
+    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactSupport ξ) :
     ∫ z, ⟪g z, M z (jet ξ z)⟫_ℝ = 0 := by
   set F : ℝ × ℝ → ℝ := fun z ↦ ⟪g z, M z (jet ξ z)⟫_ℝ
   have hξ1 : ContDiff ℝ 1 ξ := hξ.of_le one_le_two
-  have hgloc := memLpLoc_univ_of_periodic hg hgper one_le_two ((Lp.memLp η).ae_eq hgη.symm)
-  have hFint : Integrable F := integrable_inner_apply_jet hMc (locallyIntegrableOn_univ.1
-    (hgloc.locallyIntegrableOn one_le_two isOpen_univ.isLocallyClosed)) hξ1 hξc
-  -- The periodization of `ξ` is a test section, so `η` annihilates `M` applied to its jet.
+  have hFint : Integrable F := integrable_inner_apply_jet hMc hg hξ1 hξc
+  -- The periodization of `ξ` is a test section, so `g` annihilates `M` applied to its jet.
   set P : ℝ × ℝ → V := fun z ↦ ∑' n : ℤ, ξ (z.1, z.2 + n)
   have hP : P ∈ testSection V := tsum_add_intCast_mem_testSection hξ hξc
-  have h0 := hη _ (jetLp_mem_jetClosure ⟨P, hP⟩)
-  rw [MeasureTheory.L2.inner_def] at h0
   -- Pointwise on the plane, `⟪g, M (jet P)⟫` is the sum of the translates of `F`.
   have hsum (z : ℝ × ℝ) : ⟪g z, M z (jet P z)⟫_ℝ = ∑' n : ℤ, F (z.1, z.2 + n • (1 : ℝ)) := by
     obtain ⟨S, hS⟩ := exists_finset_eventually_eq_zero_add_intCast hξc z
@@ -225,7 +222,30 @@ theorem integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero
     (by rwa [← Measure.volume_eq_prod]) 0
   rw [← Measure.volume_eq_prod, zero_add] at hunf
   simp only [hunf, ← hsum]
-  rw [← stripMeasure_eq_restrict_univ_prod_Ico, ← h0]
+  rw [← stripMeasure_eq_restrict_univ_prod_Ico]
+  exact h P hP
+
+/-- **`L²` annihilators of a periodic first-order operator are weak annihilators on the plane.**
+Let `M` be a continuous coefficient field of period one in `t`, essentially bounded on the strip,
+and let `η ∈ L²(ℝ × [0, 1], W)` be orthogonal to `M x` for every `x` in the Sobolev space
+`W^{1,2}(ℝ × S¹, V)`. If `g` is a strongly measurable function of period one in `t` agreeing with
+`η` on the strip, then `∫ ⟪g z, M z (jet ξ z)⟫ = 0` over the whole plane for every compactly
+supported `C²` map `ξ`. -/
+theorem integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure) (hMc : Continuous M)
+    (hMper : ∀ s t, M (s, t + 1) = M (s, t)) {η : Lp W 2 stripMeasure}
+    (hη : ∀ x ∈ H1 V, ⟪η, jetOperator 2 stripMeasure M x⟫_ℝ = 0) {g : ℝ × ℝ → W}
+    (hg : StronglyMeasurable g) (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hgη : g =ᵐ[stripMeasure] η) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
+    (hξc : HasCompactSupport ξ) :
+    ∫ z, ⟪g z, M z (jet ξ z)⟫_ℝ = 0 := by
+  have hgloc := memLpLoc_univ_of_periodic hg hgper one_le_two ((Lp.memLp η).ae_eq hgη.symm)
+  refine integral_inner_jet_eq_zero_of_forall_testSection hMc hMper (locallyIntegrableOn_univ.1
+    (hgloc.locallyIntegrableOn one_le_two isOpen_univ.isLocallyClosed)) hgper (fun P hP ↦ ?_) hξ
+    hξc
+  have h0 := hη _ (jetLp_mem_jetClosure ⟨P, hP⟩)
+  rw [MeasureTheory.L2.inner_def] at h0
+  rw [← h0]
   refine integral_congr_ae ?_
   filter_upwards [hgη, coeFn_jetOperator hM (jetLp 2 (testSection V) ⟨P, hP⟩),
     coeFn_jetLp 2 (S := testSection V) ⟨P, hP⟩] with z hgz hMz hjz

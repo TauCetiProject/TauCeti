@@ -49,6 +49,13 @@ along field and completion isomorphisms.
   annihilates `f a` on the left and right for any multiplicative map `f`.
 * `MulHom.unitize`: the unitization `a ↦ f a + (1 - f 1)` of a multiplicative map from a monoid
   to a ring, which is a monoid homomorphism.
+* `NonUnitalRingHom.unitsMap`: the induced group homomorphism `Kˣ →* Rˣ` (`Units.map
+  f.toMulHom.unitize`) sending `u ↦ f u + (1 - f 1)` (equal to `1 + f (u - 1)` when `K` is a ring),
+  with evaluation (`val_unitsMap`, `val_unitsMap_inv`, `val_unitsMap_eq_one_add_sub`),
+  functoriality (`unitsMap_id`, `unitsMap_comp`), unital compatibility
+  (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
+* `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
+  `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
@@ -56,6 +63,17 @@ along field and completion isomorphisms.
   `b = x² - a y²`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
+* `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
+  homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
+  (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
+
+## Provenance
+
+`NonUnitalRingHom.unitsMap` is adapted from `New.unitsMapNonUnital` in
+`grh/src/Lib/General/Measure/HaarModulus.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/HaarModulus.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to semiring sources and
+expressed via `MulHom.unitize`.
 -/
 
 public section
@@ -95,6 +113,27 @@ theorem apply_mul_one_sub_map_one {F M R : Type*} [MulOneClass M] [NonAssocRing 
     [FunLike F M R] [MulHomClass F M R] (f : F) (a : M) :
     f a * (1 - f 1) = 0 := by
   rw [mul_sub, mul_one, ← map_mul, mul_one, sub_self]
+
+/-- For any ring endomorphism `σ` of a commutative semiring, the trace `z⁻¹ + σ z⁻¹` of a unit's
+inverse equals the trace `z + σ z` of the unit multiplied by the norm `z⁻¹ * σ z⁻¹` of its
+inverse. -/
+theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
+    [RingHomClass F R R] (σ : F) (z : Rˣ) :
+    ((z⁻¹ : Rˣ) : R) + σ ((z⁻¹ : Rˣ) : R) =
+      ((z : R) + σ (z : R)) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) := by
+  have h1 : (z : R) * ((z⁻¹ : Rˣ) : R) = 1 := z.mul_inv
+  have h2 : σ (z : R) * σ ((z⁻¹ : Rˣ) : R) = 1 := map_mul_eq_one σ z.mul_inv
+  have hs1 : (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) = σ ((z⁻¹ : Rˣ) : R) := by
+    calc (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R))
+        = (z : R) * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) := by ac_rfl
+      _ = σ ((z⁻¹ : Rˣ) : R) := by simp [h1]
+  have hs2 : σ (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) = ((z⁻¹ : Rˣ) : R) := by
+    calc σ (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R))
+        = (σ (z : R) * σ ((z⁻¹ : Rˣ) : R)) * ((z⁻¹ : Rˣ) : R) := by ac_rfl
+      _ = ((z⁻¹ : Rˣ) : R) := by simp [h2]
+  symm
+  rw [add_mul, hs1, hs2]
+  ac_rfl
 
 end TauCeti
 
@@ -141,6 +180,80 @@ theorem unitize_apply (f : M →ₙ* R) (a : M) : f.unitize a = f a + (1 - f 1) 
 
 end MulHom
 
+namespace NonUnitalRingHom
+
+section Semiring
+
+variable {K R S : Type*} [Semiring K] [Ring R] [Ring S]
+
+/-- For a non-unital ring homomorphism `f : K →ₙ+* R` from a semiring to a ring, the induced group
+homomorphism `Kˣ →* Rˣ` obtained from `MulHom.unitize`, sending `u` to `f u + (1 - f 1)`. -/
+def unitsMap (f : K →ₙ+* R) : Kˣ →* Rˣ :=
+  Units.map f.toMulHom.unitize
+
+/-- The underlying ring element of `f.unitsMap u` is `f u + (1 - f 1)`. -/
+@[simp]
+theorem val_unitsMap (f : K →ₙ+* R) (u : Kˣ) :
+    ((f.unitsMap u : Rˣ) : R) = f (u : K) + (1 - f 1) := by
+  rw [unitsMap, Units.coe_map, MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom]
+
+/-- The underlying ring element of `(f.unitsMap u)⁻¹` is `f ↑u⁻¹ + (1 - f 1)`. -/
+@[simp]
+theorem val_unitsMap_inv (f : K →ₙ+* R) (u : Kˣ) :
+    (((f.unitsMap u)⁻¹ : Rˣ) : R) = f ((u⁻¹ : Kˣ) : K) + (1 - f 1) := by
+  rw [← map_inv, val_unitsMap]
+
+/-- The induced maps on units compose in the same order as the non-unital ring homomorphisms. -/
+@[simp]
+theorem unitsMap_comp (g : R →ₙ+* S) (f : K →ₙ+* R) :
+    (g.comp f).unitsMap = g.unitsMap.comp f.unitsMap := by
+  rw [unitsMap, unitsMap, unitsMap, ← Units.map_comp]
+  congr 1
+  ext x
+  simp only [MonoidHom.comp_apply, MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom,
+    NonUnitalRingHom.comp_apply, map_add, map_sub]
+  abel
+
+/-- Injectivity of `f` implies injectivity of the induced homomorphism `f.unitsMap` on units. -/
+theorem unitsMap_injective {f : K →ₙ+* R} (hf : Function.Injective f) :
+    Function.Injective f.unitsMap := by
+  rw [unitsMap]
+  refine Units.map_injective ?_
+  intro x y hxy
+  simp only [MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom, add_left_inj] at hxy
+  exact hf hxy
+
+end Semiring
+
+section Ring
+
+variable {K R : Type*} [Ring K] [Ring R]
+
+/-- When `K` is a ring, the underlying ring element of `f.unitsMap u` equals `1 + f (u - 1)`. -/
+theorem val_unitsMap_eq_one_add_sub (f : K →ₙ+* R) (u : Kˣ) :
+    ((f.unitsMap u : Rˣ) : R) = 1 + f ((u : K) - 1) := by
+  rw [val_unitsMap, map_sub]
+  abel
+
+/-- When `K` is a ring, the underlying ring element of `(f.unitsMap u)⁻¹` equals
+`1 + f (↑u⁻¹ - 1)`. -/
+theorem val_unitsMap_inv_eq_one_add_sub (f : K →ₙ+* R) (u : Kˣ) :
+    (((f.unitsMap u)⁻¹ : Rˣ) : R) = 1 + f (((u⁻¹ : Kˣ) : K) - 1) := by
+  rw [← map_inv, val_unitsMap_eq_one_add_sub]
+
+/-- The identity non-unital ring homomorphism induces the identity homomorphism on units. -/
+@[simp]
+theorem unitsMap_id : (NonUnitalRingHom.id K).unitsMap = MonoidHom.id Kˣ := by
+  rw [unitsMap, ← Units.map_id]
+  congr 1
+  ext x
+  simp only [MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom, NonUnitalRingHom.id_apply,
+    sub_self, add_zero, MonoidHom.id_apply]
+
+end Ring
+
+end NonUnitalRingHom
+
 namespace RingEquiv
 
 -- Not `@[simp]`: the left-hand side is headed by `Exists`, which would index under a wildcard key.
@@ -159,11 +272,38 @@ end RingEquiv
 
 namespace RingHom
 
+/-- For a unital ring homomorphism `f : K →+* R` from a semiring to a ring, `unitsMap` on
+`f.toNonUnitalRingHom` agrees with `Units.map f.toMonoidHom`. -/
+@[simp]
+theorem unitsMap_toNonUnitalRingHom {K R : Type*} [Semiring K] [Ring R] (f : K →+* R) :
+    f.toNonUnitalRingHom.unitsMap = Units.map f.toMonoidHom := by
+  rw [NonUnitalRingHom.unitsMap]
+  congr 1
+  ext x
+  simp [MulHom.unitize_apply]
+
 /-- Viewing a composite ring homomorphism as a monoid homomorphism gives the composite of the
 converted monoid homomorphisms. -/
 theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     [NonAssocSemiring T] (g : S →+* T) (f : R →+* S) :
     (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
   MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
+
+/-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
+`g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,
+then `R` is a domain. -/
+theorem isDomain_of_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [Ring R]
+    [Nontrivial R] [CommSemiring S] [Nontrivial S] (g g' : R →+* S) {d n : ℕ}
+    (hdn : d ≠ 0 ∨ n ≠ 0) (h : ∀ x : R, x ≠ 0 → g x ^ d * g' x ^ n = 1) : IsDomain R :=
+  let _ : NoZeroDivisors R := ⟨fun {a b} hab => by_contra fun hne => by
+    rw [not_or] at hne
+    have h1 : (g a ^ d * g' a ^ n) * (g b ^ d * g' b ^ n) = 1 := by
+      rw [h a hne.1, h b hne.2, mul_one]
+    rw [mul_mul_mul_comm, ← mul_pow, ← mul_pow, ← map_mul, ← map_mul, hab, map_zero,
+      map_zero] at h1
+    rcases hdn with hd | hn
+    · rw [zero_pow hd, zero_mul] at h1; exact zero_ne_one h1
+    · rw [zero_pow hn, mul_zero] at h1; exact zero_ne_one h1⟩
+  NoZeroDivisors.to_isDomain R
 
 end RingHom

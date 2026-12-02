@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -236,7 +237,7 @@ lemma isLagrangian_top_iff : ω.IsLagrangian ⊤ ↔ Subsingleton V := by
 isotropic. -/
 lemma IsIsotropic.sup_span_singleton (h : ω.IsIsotropic L) {v : V} (hv : v ∈ ω.orthogonal L) :
     ω.IsIsotropic (L ⊔ ℝ ∙ v) :=
-  ω.isAlt.sup_span_singleton_le_orthogonal h hv
+  ω.isAlt.isRefl.sup_span_singleton_le_orthogonal h hv (ω.isAlt v)
 
 /-- An isotropic subspace contained in no strictly larger isotropic subspace is coisotropic. -/
 lemma isCoisotropic_of_maximal_isIsotropic (h : Maximal ω.IsIsotropic L) :

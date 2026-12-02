@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
@@ -36,7 +36,7 @@ boundary is understood: index differences at most two. Writing `ind` for the Mor
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`), since then every broken
   trajectory is unbroken, and it is discrete when `ind x ≤ ind y + 2`
   (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`, in
-  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face`): then every broken
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic`): then every broken
   trajectory breaks once, at a critical point `z` with `ind x = ind z + 1 = ind y + 2`, and the
   face of `z` is an open copy of the product of two discrete spaces of rigid trajectories. Both
   are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
@@ -53,8 +53,11 @@ trajectory spaces represents them. This is the chain-level input of the Barraud�
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle`). The existence theorem works in a single
 universe, that of the coefficients and of the model spaces `ℝⁿ` of the trajectory spaces, so the
 main theorem takes `M`, the index type of the levels and `k` in `Type`. In higher index differences
-the boundary has corners, and its collar and its charts need the gluing of trajectories broken
-several times, which is not treated here.
+the boundary has corners. In index difference three its charts come from the collars of the
+index-two spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`), but its collar, and its charts beyond
+index difference three, need the gluing of trajectories broken several times, which is not treated
+here.
 
 In the same range the representing chain systems are **unique up to homotopy** (Proposition 5.2.8
 of Barraud, Damian, Humilière and Oancea, which asks this in every index difference). The
@@ -160,9 +163,7 @@ private theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le [Countable �
   rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1 ∨
       manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 2) with h₁ | h₂
   · have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) h₁]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁]
       infer_instance
     exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
       fun x ↦ isEmptyElim x⟩

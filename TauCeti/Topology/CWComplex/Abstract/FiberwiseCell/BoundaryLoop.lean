@@ -21,7 +21,8 @@ Milnor's comparison of two cell attachments `A ∪_{α₁} D^k` and `A ∪_{α�
 (`TauCeti.fiberwiseCellReattachment`) is built from a self-map `h` of the disc pair and a homotopy
 `K : χ₁ ≃ χ₀ ∘ h` of characteristic maps keeping the boundary sphere in `A`. The map itself only
 reads `K` on the boundary sphere, that is, it only depends on the *boundary homotopy*
-`H = K|∂D^k : α₁ ≃ α₀ ∘ h` in `A` (`TauCeti.fiberwiseCellReattachment_eq_of_forall_eq`). When the
+`H = K|∂D^k : α₁ ≃ α₀ ∘ h` in `A` (`TauCeti.fiberwiseCellReattachment_congr`, in
+`TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.BoundaryHomotopy`). When the
 comparison map of the target attachment has a left homotopy inverse, as for the cells of a Morse
 function, the relative homotopy class of the reattachment map does not depend on `K`
 (`TauCeti.exists_homotopyRel_fiberwiseCellReattachment_fiberwiseCellReattachment`).
@@ -46,8 +47,6 @@ whose end `1` runs once around the circle have the same endpoints, but their loo
 
 ## Main results
 
-* `TauCeti.fiberwiseCellReattachment_eq_of_forall_eq`: two reattachment maps whose homotopies
-  agree on the boundary spheres are equal.
 * `TauCeti.homotopic_arcBoundaryTrack_trans_symm_of_homotopicRel_fiberwiseCellReattachment`: for
   an arc attached at both ends to `a`, the reattachment class relative to `A` determines the
   homotopy class of the loop `H₋ · H₊⁻¹` of the boundary homotopy.
@@ -70,50 +69,6 @@ open CategoryTheory Set Metric unitInterval
 universe u
 
 namespace TauCeti
-
-section BoundaryHomotopy
-
-variable {P Y : Type u} [TopologicalSpace P] [TopologicalSpace Y] {A : Set Y} {ι : Type u}
-  {k : ι → ℕ} (α₀ α₁ : ∀ i, C(P × TopCat.diskBoundary.{u} (k i), A))
-  {χ₀ χ₁ χ₀' χ₁' : ∀ i, C(P × TopCat.disk.{u} (k i), Y)}
-  (hχ₀ : ∀ i p s, χ₀ i (p, TopCat.diskBoundaryInclusion (k i) s) = α₀ i (p, s))
-  (hχ₁ : ∀ i p s, χ₁ i (p, TopCat.diskBoundaryInclusion (k i) s) = α₁ i (p, s))
-  (hχ₀' : ∀ i p s, χ₀' i (p, TopCat.diskBoundaryInclusion (k i) s) = α₀ i (p, s))
-  (hχ₁' : ∀ i p s, χ₁' i (p, TopCat.diskBoundaryInclusion (k i) s) = α₁ i (p, s))
-  (h : ∀ i, C(P × TopCat.disk.{u} (k i), TopCat.disk.{u} (k i)))
-  (hh : ∀ i p, MapsTo (fun w ↦ h i (p, w)) (range (TopCat.diskBoundaryInclusion (k i)))
-    (range (TopCat.diskBoundaryInclusion (k i))))
-  {K : ∀ i, (χ₁ i).Homotopy ((χ₀ i).comp (ContinuousMap.fst.prodMk (h i)))}
-  {K' : ∀ i, (χ₁' i).Homotopy ((χ₀' i).comp (ContinuousMap.fst.prodMk (h i)))}
-  (hK : ∀ i t p s, K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈ A)
-  (hK' : ∀ i t p s, K' i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈ A)
-
-/-- **The reattachment map only depends on the boundary homotopy.** Two fiberwise reattachment maps
-between the same attachments, with the same self-maps `h i` of the discs, are equal as soon as
-their homotopies of characteristic maps agree on the boundary spheres; the characteristic maps
-themselves may differ. -/
-theorem fiberwiseCellReattachment_eq_of_forall_eq
-    (hKK' : ∀ i t p s, K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) =
-      K' i (t, (p, TopCat.diskBoundaryInclusion (k i) s))) :
-    fiberwiseCellReattachment α₀ α₁ χ₀ χ₁ hχ₀ hχ₁ h hh K hK =
-      fiberwiseCellReattachment α₀ α₁ χ₀' χ₁' hχ₀' hχ₁' h hh K' hK' := by
-  refine fiberwiseCellAttachment_hom_ext α₁ (fun x ↦ by
-    rw [fiberwiseCellReattachment_fiberwiseCellAttachmentIncl,
-      fiberwiseCellReattachment_fiberwiseCellAttachmentIncl]) fun i ⟨p, w⟩ ↦ ?_
-  rcases le_total ‖w.down.val‖ (1 / 2) with hw | hw
-  · rw [fiberwiseCellReattachment_fiberwiseCellAttachmentCell_of_norm_le (hw := hw)
-        (hv := TopCat.coe_reattachmentRadial_of_norm_le hw),
-      fiberwiseCellReattachment_fiberwiseCellAttachmentCell_of_norm_le (hw := hw)
-        (hv := TopCat.coe_reattachmentRadial_of_norm_le hw)]
-  · rw [fiberwiseCellReattachment_fiberwiseCellAttachmentCell_of_le_norm (hw := hw)
-        (ht := TopCat.coe_reattachmentTime_of_le_norm hw)
-        (hs := TopCat.coe_annulusDir (by norm_num) ⟨w, hw⟩),
-      fiberwiseCellReattachment_fiberwiseCellAttachmentCell_of_le_norm (hw := hw)
-        (ht := TopCat.coe_reattachmentTime_of_le_norm hw)
-        (hs := TopCat.coe_annulusDir (by norm_num) ⟨w, hw⟩)]
-    exact congrArg _ (Prod.ext rfl (Subtype.ext (hKK' i _ p _)))
-
-end BoundaryHomotopy
 
 section Arc
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.FormKernel
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
+import TauCeti.Examples.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
+import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
 
 /-!
 # Checks for the kernel-orthogonal Poincaré connector
@@ -32,68 +32,26 @@ open RCLike ComplexConjugate
 
 namespace TauCeti.FormKernelExamples
 
+open CompactFormPairExamples VariationalExamples
+
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The compact form pair on `𝕜²` with `j = id`, for a Hermitian form `a` with
-`‖u‖² ≤ re a(u, u) + ω ‖u‖²`. -/
-def idPair (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
-    (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ)
-    (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2) :
-    CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) where
-  inclusion := ContinuousLinearMap.id 𝕜 _
-  injective := Function.injective_id
-  denseRange := Function.Surjective.denseRange Function.surjective_id
-  isCompactOperator := (isCompactOperator_id_iff_finiteDimensional (𝕜 := 𝕜)).2 inferInstance
-  form := a
-  hermitian := ha
-  exists_shifted_coercive := ⟨1, one_pos, ω, fun u ↦ by simpa using hω u⟩
-
-section idPair
-
-variable (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
-  (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ) (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2)
-
-/-- The inclusion of `idPair` is the identity. -/
-@[simp]
-theorem idPair_inclusion : (idPair a ha ω hω).inclusion = ContinuousLinearMap.id 𝕜 _ :=
-  (rfl)
-
-/-- The form of `idPair a` is `a`. -/
-@[simp]
-theorem idPair_form : (idPair a ha ω hω).form = a :=
-  (rfl)
-
-end idPair
-
 /-! ### `diag(1, -1)` -/
-
-/-- The form `a(u, v) = ⟪u, diag(1, -1) v⟫ = conj(u₁) v₁ - conj(u₂) v₂` on `𝕜²`. -/
-def diagOneNegOneForm : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜 :=
-  ContinuousLinearMap.toSesqForm (Matrix.toEuclideanCLM (𝕜 := 𝕜) (Matrix.diagonal ![1, -1]))
-
-/-- The values of the form `diag(1, -1)`. -/
-@[simp]
-theorem diagOneNegOneForm_apply (u v : EuclideanSpace 𝕜 (Fin 2)) :
-    diagOneNegOneForm u v = conj (u 0) * v 0 - conj (u 1) * v 1 := by
-  simp [diagOneNegOneForm, PiLp.inner_apply, Fin.sum_univ_two, Matrix.mulVec_diagonal, mul_comm]
-  ring
 
 /-- The compact form pair `(id, diag(1, -1))` on `𝕜²`, with shift `ω = 2`. -/
 def diagOneNegOnePair :
     CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) :=
-  idPair diagOneNegOneForm
-    (fun u v ↦ by simp only [diagOneNegOneForm_apply]; simp [mul_comm]) 2 fun u ↦ by
-      simp only [diagOneNegOneForm_apply, map_sub, RCLike.conj_mul, EuclideanSpace.norm_sq_eq,
-        Fin.sum_univ_two]
-      norm_cast
-      nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
+  idPair (diagForm ![1, -1]) (diagForm_hermitian _) 2 fun u ↦ by
+    rw [re_diagForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
 
 /-- The energy of `diag(1, -1)` is `|u₁|² - |u₂|²`. -/
 theorem energy_diagOneNegOnePair (u : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneNegOnePair.energy u = ‖u 0‖ ^ 2 - ‖u 1‖ ^ 2 := by
-  rw [CompactFormPair.energy_def, diagOneNegOnePair, idPair_form]
-  simp only [diagOneNegOneForm_apply, map_sub, RCLike.conj_mul]
-  norm_cast
+  rw [CompactFormPair.energy_def, diagOneNegOnePair, idPair_form, re_diagForm_self]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
 
 /-- The energy of `diag(1, -1)` is not nonnegative: `q(e₂) = -1`. -/
 example : diagOneNegOnePair.energy (EuclideanSpace.single (1 : Fin 2) (1 : 𝕜)) = -1 := by

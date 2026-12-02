@@ -101,6 +101,15 @@ theorem contDiffAt_apply_comp (ω : SymplecticForm V) {E : Type*} [NormedAddComm
   simpa only [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply] using
     (ω.toBilinForm.toContinuousBilinearMap.contDiff.contDiffAt.comp x hp).clm_apply hq
 
+/-- For a `C^n` family `D` of linear maps into `V`, such as the derivatives of a `C^{n+1}` map, and
+a fixed vector `v`, the linear functions `ω(D(x) v, ·)` form a `C^n` function of `(x, y)`. -/
+theorem contDiffAt_apply_clm_apply (ω : SymplecticForm V) {X W : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup W] [NormedSpace ℝ W] {D : X → W →L[ℝ] V} {x : X}
+    (v : W) (y : V) {n : WithTop ℕ∞} (hD : ContDiffAt ℝ n D x) :
+    ContDiffAt ℝ n (fun p : X × V ↦ ω (D p.1 v) p.2) (x, y) :=
+  ω.contDiffAt_apply_comp ((hD.clm_apply contDiffAt_const).comp (x, y) contDiffAt_fst)
+    contDiffAt_snd
+
 /-! ### Covectors as vectors through `ω` -/
 
 /-- The isomorphism `ω♭ : v ↦ ω(v, ·)` of a finite-dimensional symplectic vector space with its

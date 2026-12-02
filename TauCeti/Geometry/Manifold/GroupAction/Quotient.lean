@@ -109,6 +109,8 @@ nonempty `dim G ≤ dim M` (`TauCeti.finrank_le_of_properSMul_of_isCancelSMul`,
   `ProperSMul.existsUnique_contMDiff_comp_quotientMk_eq`,
   `ProperSMul.contMDiff_orbitRelQuotientMap` (and their `ProperVAdd.*` counterparts): smooth
   descent, universal property, and functoriality for `m ≤ ∞`.
+* `ProperSMul.isSubmersion_orbitRelQuotientMap`, `ProperVAdd.isSubmersion_orbitRelQuotientMap`: an
+  equivariant `C^m` submersion descends to a `C^m` submersion of orbit spaces, for `1 ≤ m ≤ ∞`.
 * `ProperSMul.contMDiffSMul_orbitRelQuotient`, `ProperSMul.contMDiffConstSMul_orbitRelQuotient`
   (and their `ProperVAdd.*` counterparts): a smooth action commuting with that of `G`, or an action
   by smooth maps commuting with it, descends to one on `M ⧸ G`.
@@ -839,6 +841,27 @@ theorem contMDiff_orbitRelQuotientMap (hm : m ≤ ∞) {σ : G → G₂} {φ : M
     Quotient.mk_surjective hm, MulActionHom.orbitRelQuotientMap_comp_mk]
   exact ((contMDiff_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm).comp hφ
 
+/-- **Submersions on orbit spaces.** For `1 ≤ m ≤ ∞`, a `C^m` submersion `φ : M →ₑ[σ] M₂` between
+two free proper smooth Lie group actions descends to a `C^m` submersion `M ⧸ G → M₂ ⧸ G₂`. -/
+theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ : G → G₂}
+    {φ : M →ₑ[σ] M₂} (hφ : IsSubmersion I' I₂' m φ) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+    IsSubmersion 𝓘(ℝ, QuotientModelSpace E E') 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
+      (MulActionHom.orbitRelQuotientMap φ) := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+  have : IsManifold I' m M := .of_le hm
+  have : IsManifold 𝓘(ℝ, QuotientModelSpace E E') m (_root_.MulAction.orbitRel.Quotient G M) :=
+    .of_le hm
+  have : IsManifold 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
+      (_root_.MulAction.orbitRel.Quotient G₂ M₂) := .of_le hm
+  have hq := (isSubmersion_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm
+  refine IsSubmersion.of_comp ?_ ((contMDiff_quotientMk (I := I) (G := G)).of_le hm)
+    Quotient.mk_surjective (contMDiff_orbitRelQuotientMap hm hφ.contMDiff) hm₁
+  rw [MulActionHom.orbitRelQuotientMap_comp_mk]
+  exact hq.comp hφ hm₁
+
 variable (I I₂) in
 /-- **An equivariant `C^m` diffeomorphism induces a `C^m` diffeomorphism of orbit manifolds.**
 For `m ≤ ∞`, if `e : M ≃ₘ^m⟮I', I₂'⟯ M₂` intertwines two free proper smooth Lie group actions
@@ -1297,6 +1320,28 @@ theorem contMDiff_orbitRelQuotientMap (hm : m ≤ ∞) {σ : G → G₂} {φ : A
   rw [← (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiff_comp_iff
     Quotient.mk_surjective hm, AddActionHom.orbitRelQuotientMap_comp_mk]
   exact ((contMDiff_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm).comp hφ
+
+/-- **Submersions on additive orbit spaces.** For `1 ≤ m ≤ ∞`, a `C^m` submersion
+`φ : AddActionHom σ M M₂` between two free proper smooth additive Lie group actions descends to a
+`C^m` submersion of additive orbit spaces. -/
+theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ : G → G₂}
+    {φ : AddActionHom σ M M₂} (hφ : IsSubmersion I' I₂' m φ) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+    IsSubmersion 𝓘(ℝ, QuotientModelSpace E E') 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
+      (AddActionHom.orbitRelQuotientMap φ) := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+  have : IsManifold I' m M := .of_le hm
+  have : IsManifold 𝓘(ℝ, QuotientModelSpace E E') m (_root_.AddAction.orbitRel.Quotient G M) :=
+    .of_le hm
+  have : IsManifold 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
+      (_root_.AddAction.orbitRel.Quotient G₂ M₂) := .of_le hm
+  have hq := (isSubmersion_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm
+  refine IsSubmersion.of_comp ?_ ((contMDiff_quotientMk (I := I) (G := G)).of_le hm)
+    Quotient.mk_surjective (contMDiff_orbitRelQuotientMap hm hφ.contMDiff) hm₁
+  rw [AddActionHom.orbitRelQuotientMap_comp_mk]
+  exact hq.comp hφ hm₁
 
 variable (I I₂) in
 /-- **An equivariant `C^m` diffeomorphism induces a `C^m` diffeomorphism of additive orbit

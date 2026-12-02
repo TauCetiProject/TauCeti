@@ -94,6 +94,16 @@ theorem isManifoldNondegenerateCriticalPoint_neg_iff {I : ModelWithCorners ℝ E
     IsManifoldNondegenerateCriticalPoint I (-f) x ↔ IsManifoldNondegenerateCriticalPoint I f x :=
   ⟨fun h ↦ by simpa using h.neg, IsManifoldNondegenerateCriticalPoint.neg⟩
 
+/-- Being a nondegenerate critical point is invariant under scaling the function by a nonzero
+constant. -/
+@[simp]
+theorem isManifoldNondegenerateCriticalPoint_const_smul_iff {I : ModelWithCorners ℝ E H}
+    {c : ℝ} (hc : c ≠ 0) :
+    IsManifoldNondegenerateCriticalPoint I (c • f) x ↔
+      IsManifoldNondegenerateCriticalPoint I f x := by
+  rw [isManifoldNondegenerateCriticalPoint_iff, isManifoldNondegenerateCriticalPoint_iff,
+    Pi.smul_comp, isNondegenerateCriticalPoint_const_smul_iff hc]
+
 /-- Nondegeneracy of a critical point depends only on the germ of the function there. -/
 theorem IsManifoldNondegenerateCriticalPoint.congr_of_eventuallyEq {I : ModelWithCorners ℝ E H}
     (h : IsManifoldNondegenerateCriticalPoint I f x) (hfg : f =ᶠ[𝓝 x] g) :

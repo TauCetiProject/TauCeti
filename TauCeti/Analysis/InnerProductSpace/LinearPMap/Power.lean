@@ -49,6 +49,15 @@ Balakrishnan's real-axis form of the resolvent integral. Classically it is the c
 form in which a parametrix for `A - λ` describes `A^{-σ}` as a pseudodifferential operator; the
 contour integral itself is not formalized here.
 
+A parametrix computes the powers up to an explicit correction. If bounded operators `B t` invert
+`A + t` up to remainders `R t`, that is `(A + t) B t = 1 + R t` for `t > 0`, then
+`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`, and for remainders that are measurable and bounded in `t`
+
+`A^{-σ} = (sin (π σ) / π) (∫₀^∞ t ^ (-σ) B t dt - ∫₀^∞ t ^ (-σ) (A + t)⁻¹ R t dt)`.
+
+The correction inherits the regularity of the remainders: if `R t = A^{-s} R' t` with `R'` bounded,
+it is `A^{-s}` times a bounded operator, since the resolvents and the powers commute.
+
 ## Main definitions and results
 
 * `LinearPMap.negPow`: the negative power `A^{-s}`, a positive (`LinearPMap.negPow_nonneg`),
@@ -57,6 +66,11 @@ contour integral itself is not formalized here.
   `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
+* `LinearPMap.range_negPow_eq_of_le_one`: the ranges of all `A^{-s}` follow from those of order
+  `s ≤ 1` and the action of the integer powers on a scale of subspaces.
+* `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
+  `LinearPMap.negPow_mem_range_iff_of_negPow_eq`: if `A^{-τ}` and `A^{-(σ + τ)}` map `H`
+  isomorphically onto normed spaces `X` and `Y`, then `A^{-σ}` maps `X` isomorphically onto `Y`.
 * `LinearPMap.posPow`: the positive power `A^s`, a self-adjoint operator
   (`LinearPMap.isSelfAdjoint_posPow`) inverse to `A^{-s}`
   (`LinearPMap.posPow_negPow`, `LinearPMap.negPow_posPow`), with `A^1 = A`
@@ -64,12 +78,18 @@ contour integral itself is not formalized here.
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
   (`LinearPMap.posPow_posPow`).
+* `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
+  isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
 * `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
   `LinearPMap.resolvent_neg_eq_neg_cfc`: the resolvent at `-t` is
   `-(A + t)⁻¹ = -G (1 + t G)⁻¹`.
 * `LinearPMap.negPow_eq_integral_resolvent`: the resolvent integral of `A^{-σ}` for `0 < σ < 1`,
   and `LinearPMap.posPow_apply_eq_integral_resolvent`: on the domain of `A`,
   `A^σ u = (sin (π σ) / π) ∫₀^∞ t ^ (σ - 1) A (A + t)⁻¹ u dt`.
+* `LinearPMap.negPow_eq_integral_sub_integral`: the resolvent integral of `A^{-σ}` computed with
+  approximate resolvents `B t`, corrected by the integral of `t ^ (-σ) (A + t)⁻¹ R t`, and
+  `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`: for remainders `A^{-s} R' t`, the
+  correction is `A^{-s} S` for a bounded `S`.
 * `LinearPMap.commute_negPow` and `LinearPMap.posPow_apply_of_commute`: a bounded operator
   commuting with `A`, such as the unitary action of a symmetry group, commutes with every power
   and preserves its domain.
@@ -219,6 +239,62 @@ theorem hasSum_negPow_apply (hker : A.ker = ⊥) (s : ℝ≥0) {κ : Type*} (b :
   exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩
     (pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) hb0 hAk) hAk
 
+/-- **The ranges of the real powers from those of order at most one.** Let `Y r`, `r ≥ 0`, be
+subspaces of `H`, such as Sobolev spaces, such that the range of `A^{-θ}` is `Y θ` for `θ ≤ 1`, and
+such that for `k : ℕ` and `θ ≤ 1`, `Y (k + θ)` lies in the range of `A^{-k}`, and `A^{-k} f` lies
+in `Y (k + θ)` exactly when `f` lies in `Y θ`. Then the range of `A^{-s}` is `Y s` for every
+`s ≥ 0`, since `s = k + θ` with `k = ⌊s⌋` and `A^{-s} = A^{-k} A^{-θ}`. -/
+theorem range_negPow_eq_of_le_one {Y : ℝ≥0 → Submodule ℂ H}
+    (hY : ∀ θ ≤ 1, LinearMap.range (A.negPow hA h θ : H →ₗ[ℂ] H) = Y θ)
+    (hle : ∀ (k : ℕ) θ, θ ≤ 1 → Y (k + θ) ≤ LinearMap.range (A.negPow hA h k : H →ₗ[ℂ] H))
+    (hmem : ∀ (k : ℕ) θ, θ ≤ 1 → ∀ f, A.negPow hA h k f ∈ Y (k + θ) ↔ f ∈ Y θ) (s : ℝ≥0) :
+    LinearMap.range (A.negPow hA h s : H →ₗ[ℂ] H) = Y s := by
+  obtain ⟨k, θ, hθ, rfl⟩ : ∃ (k : ℕ) (θ : ℝ≥0), θ ≤ 1 ∧ s = k + θ :=
+    ⟨⌊s⌋₊, s - ⌊s⌋₊, tsub_le_iff_left.2 (Nat.lt_floor_add_one s).le,
+      (add_tsub_cancel_of_le (Nat.floor_le (by positivity))).symm⟩
+  ext x
+  rw [LinearMap.mem_range]
+  simp only [ContinuousLinearMap.coe_coe, negPow_add hpos, mul_apply_eq_comp]
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact (hmem k θ hθ _).2 (hY θ hθ ▸ LinearMap.mem_range_self _ g)
+  · intro hx
+    -- `x = A^{-k} g` with `g ∈ Y θ`, the range of `A^{-θ}`.
+    obtain ⟨g, rfl⟩ := LinearMap.mem_range.1 (hle k θ hθ hx)
+    obtain ⟨g', hg'⟩ := LinearMap.mem_range.1 ((hY θ hθ).symm ▸ (hmem k θ hθ g).1 hx)
+    simp only [ContinuousLinearMap.coe_coe] at hg'
+    exact ⟨g', by rw [hg', ContinuousLinearMap.coe_coe]⟩
+
+/-- **Isomorphisms carried by `A^{-σ}`.** If `A^{-τ}` and `A^{-(σ + τ)}`, read in `H` through maps
+`ιX : X → H` and `ιY : Y → H`, are isomorphisms `L : H ≃ X` and `L' : H ≃ Y`, then `A^{-σ}`, read
+in `H`, is an isomorphism `X ≃ Y`. For an elliptic operator of order `m`, this is `A^{-σ}` mapping
+`H^{τ m}` onto `H^{(σ + τ) m}`. -/
+theorem exists_continuousLinearEquiv_eq_negPow_of_negPow_eq {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y] {ιX : X → H} {ιY : Y → H}
+    {σ τ : ℝ≥0} (L : H ≃L[ℂ] X) (hL : ∀ f, ιX (L f) = A.negPow hA h τ f) (L' : H ≃L[ℂ] Y)
+    (hL' : ∀ f, ιY (L' f) = A.negPow hA h (σ + τ) f) :
+    ∃ e : X ≃L[ℂ] Y, ∀ x, ιY (e x) = A.negPow hA h σ (ιX x) := by
+  -- `e = L' ∘ L⁻¹`, and `A^{-(σ + τ)} = A^{-σ} A^{-τ}`.
+  refine ⟨L.symm.trans L', fun x ↦ ?_⟩
+  rw [ContinuousLinearEquiv.trans_apply, hL', negPow_add hpos, mul_apply_eq_comp, ← hL,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **`A^{-σ}` gains exactly the difference of two levels.** If `A^{-τ}` and `A^{-(σ + τ)}`, read in
+`H` through maps `ιX : X → H` and `ιY : Y → H`, are isomorphisms `L : H ≃ X` and `L' : H ≃ Y`, then
+`A^{-σ} f` lies in the image of `Y` exactly when `f` lies in the image of `X`. -/
+theorem negPow_mem_range_iff_of_negPow_eq (hker : A.ker = ⊥) {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y] {ιX : X → H} {ιY : Y → H}
+    {σ τ : ℝ≥0} (L : H ≃L[ℂ] X) (hL : ∀ f, ιX (L f) = A.negPow hA h τ f) (L' : H ≃L[ℂ] Y)
+    (hL' : ∀ f, ιY (L' f) = A.negPow hA h (σ + τ) f) (f : H) :
+    A.negPow hA h σ f ∈ Set.range ιY ↔ f ∈ Set.range ιX := by
+  obtain ⟨e, he⟩ := exists_continuousLinearEquiv_eq_negPow_of_negPow_eq hpos L hL L' hL'
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨e.symm y, negPow_injective (hA := hA) (h := h) hpos hker σ ?_⟩
+    rw [← he, ContinuousLinearEquiv.apply_symm_apply, hy]
+  · rintro ⟨x, rfl⟩
+    exact ⟨e x, he x⟩
+
 end NegPow
 
 /-! ### Positive powers -/
@@ -306,6 +382,27 @@ theorem posPow_apply_eq_iff (s : ℝ≥0) (u : (A.posPow hA h s).domain) (f : H)
   · intro hu
     rw [show u = ⟨A.negPow hA h s f, negPow_mem_posPow_domain s f⟩ from Subtype.ext hu,
       posPow_negPow hpos hker]
+
+/-- **Norms equivalent to the graph norm of `A^s`.** If `A^{-s}`, read through a map `ι : X → H`,
+is an isomorphism `L` of `H` onto a normed space `X`, that is `ι (L f) = A^{-s} f`, then the norm
+of `x ∈ X` is equivalent to `‖A^s (ι x)‖`. This is how a concrete description of the domain of
+`A^s`, such as a Sobolev space, comes with an equivalent norm. -/
+theorem exists_norm_le_mul_norm_posPow_of_negPow_eq {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {s : ℝ≥0} {ι : X → H} (L : H ≃L[ℂ] X)
+    (hL : ∀ f, ι (L f) = A.negPow hA h s f) :
+    ∃ C, ∀ x (hx : ι x ∈ (A.posPow hA h s).domain),
+      ‖x‖ ≤ C * ‖A.posPow hA h s ⟨ι x, hx⟩‖ ∧ ‖A.posPow hA h s ⟨ι x, hx⟩‖ ≤ C * ‖x‖ := by
+  refine ⟨max ‖(L : H →L[ℂ] X)‖ ‖(L.symm : X →L[ℂ] H)‖, fun x hx ↦ ?_⟩
+  -- `A^s (ι x)` is `L⁻¹ x`, since `ι x = ι (L (L⁻¹ x)) = A^{-s} (L⁻¹ x)`.
+  have hx' : A.posPow hA h s ⟨ι x, hx⟩ = L.symm x := by
+    rw [posPow_apply_eq_iff hpos hker, ← hL, ContinuousLinearEquiv.apply_symm_apply]
+  rw [hx']
+  constructor
+  · calc ‖x‖ = ‖L (L.symm x)‖ := by rw [ContinuousLinearEquiv.apply_symm_apply]
+      _ ≤ ‖(L : H →L[ℂ] X)‖ * ‖L.symm x‖ := (L : H →L[ℂ] X).le_opNorm _
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+  · calc ‖L.symm x‖ ≤ ‖(L.symm : X →L[ℂ] H)‖ * ‖x‖ := (L.symm : X →L[ℂ] H).le_opNorm _
+      _ ≤ _ := by gcongr; exact le_max_right _ _
 
 /-- **The semigroup law for positive powers.** On the domain of `A^{s + t}`, the power `A^t` takes
 values in the domain of `A^s`, and `A^s A^t = A^{s + t}`. -/
@@ -471,6 +568,148 @@ theorem posPow_apply_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 :
   module
 
 end ResolventIntegral
+
+/-! ### Approximate resolvents -/
+
+section ApproximateResolvent
+
+open MeasureTheory Set
+
+variable {hA h} (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
+include hpos hker
+
+variable (hA h) in
+include hA h in
+/-- The resolvent `(A + t)⁻¹ = -LinearPMap.resolvent A (-t)` on the negative half-line, from an
+inverse `B` of `A + t` up to a remainder `R`: if `(A + t) B = 1 + R`, then
+`(A + t)⁻¹ = B - (A + t)⁻¹ R`. -/
+private theorem neg_resolvent_neg_eq_sub_mul {t : ℝ} (ht : 0 ≤ t) {B R : H →L[ℂ] H}
+    (hBR : ∀ f, ∃ hf : B f ∈ A.domain, A ⟨B f, hf⟩ + (t : ℂ) • B f = f + R f) :
+    -A.resolvent (-(t : ℂ)) = B - -A.resolvent (-(t : ℂ)) * R := by
+  ext f
+  obtain ⟨hf, hBf⟩ := hBR f
+  -- `-B f` solves `(-t - A) x = f` up to the error `R f`.
+  have hB := resolvent_apply_eq_sub_of_smul_sub_apply_eq
+    (neg_ofReal_mem_resolventSet hA h hpos hker ht) (-⟨B f, hf⟩) (y := f) (z := R f)
+    (by rw [A.map_neg, Submodule.coe_neg, ← hBf]; module)
+  simp only [_root_.sub_apply, _root_.neg_apply, mul_apply_eq_comp, hB, Submodule.coe_neg]
+  abel
+
+/-- The negative powers `A^{-s}` commute with the resolvents `(A + t)⁻¹` on the negative
+half-line, both being functions of the Green operator. -/
+theorem commute_negPow_neg_resolvent (s : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
+    Commute (A.negPow hA h s) (-A.resolvent (-(t : ℂ))) := by
+  rw [resolvent_neg_eq_neg_cfc hpos hker ht, neg_neg, negPow_def, CFC.rpow_def]
+  exact ((Commute.refl _).cfc_real _).symm.cfc_nnreal _
+
+variable (hA h) in
+include hA h in
+/-- For `0 < σ < 1` and remainders `R t` that are a.e. strongly measurable and essentially bounded
+on `(0, ∞)`, the remainder term `t ↦ t ^ (-σ) (A + t)⁻¹ R t` of the resolvent integral is integrable
+on `(0, ∞)` in operator norm. -/
+theorem integrableOn_rpow_neg_smul_neg_resolvent_mul {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ < 1)
+    {R : ℝ → H →L[ℂ] H} (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (-A.resolvent (-(t : ℂ)) * R t)) (Ioi 0) := by
+  have hint := (integrableOn_rpow_neg_smul_neg_resolvent hA h hpos hker hσ hσ1).mul_bdd hRm hRC
+  simp only [smul_mul_assoc] at hint
+  exact hint
+
+variable (hA h) in
+include hA h in
+/-- For `0 < σ < 1`, if `B t` inverts `A + t` up to remainders `R t`, for `t > 0`, which are a.e.
+strongly measurable and essentially bounded on `(0, ∞)`, then `t ↦ t ^ (-σ) B t` is integrable on
+`(0, ∞)` in operator norm, like `t ↦ t ^ (-σ) (A + t)⁻¹`. -/
+theorem integrableOn_rpow_neg_smul_of_apply_add_smul_eq {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ < 1)
+    {B R : ℝ → H →L[ℂ] H}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain, A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + R t f)
+    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • B t) (Ioi 0) := by
+  -- `B t = (A + t)⁻¹ + (A + t)⁻¹ R t`.
+  refine ((integrableOn_rpow_neg_smul_neg_resolvent hA h hpos hker hσ hσ1).add
+    (integrableOn_rpow_neg_smul_neg_resolvent_mul hA h hpos hker hσ hσ1 hRm hRC)).congr_fun
+    (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
+  rw [Pi.add_apply, ← smul_add,
+    eq_sub_iff_add_eq.1 (neg_resolvent_neg_eq_sub_mul hA h hpos hker ht.le (hBR t ht))]
+
+/-- **Negative powers from approximate resolvents.** Let `A` be a strictly positive operator with
+compact resolvent and `0 < σ < 1`. Suppose that for every `t > 0` the bounded operator `B t` inverts
+`A + t` up to a remainder `R t`: it takes its values in the domain of `A`, and
+`(A + t) B t = 1 + R t`. If the remainders are a.e. strongly measurable and essentially bounded on
+`(0, ∞)`, then Balakrishnan's resolvent integral of `A^{-σ}`
+(`LinearPMap.negPow_eq_integral_resolvent`) can be computed with `B t` in place of `(A + t)⁻¹`, up
+to an explicit correction:
+
+`A^{-σ} = (sin (π σ) / π) (∫₀^∞ t ^ (-σ) B t dt - ∫₀^∞ t ^ (-σ) (A + t)⁻¹ R t dt)`.
+
+Both integrals converge in operator norm (`integrableOn_rpow_neg_smul_of_apply_add_smul_eq`,
+`integrableOn_rpow_neg_smul_neg_resolvent_mul`). This is how a resolvent parametrix `B t`
+describes the power `A^{-σ}`; the correction inherits the regularity of the remainders
+(`LinearPMap.integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul`). -/
+theorem negPow_eq_integral_sub_integral {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1)
+    {B R : ℝ → H →L[ℂ] H}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain, A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + R t f)
+    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
+      ((∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) -
+        ∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • (-A.resolvent (-(t : ℂ)) * R t)) := by
+  have hσ' : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
+  have hσ1' : (σ : ℝ) < 1 := NNReal.coe_lt_one.2 hσ1
+  rw [negPow_eq_integral_resolvent hpos hker hσ hσ1, ← integral_sub
+    (integrableOn_rpow_neg_smul_of_apply_add_smul_eq hA h hpos hker hσ' hσ1' hBR hRm hRC)
+    (integrableOn_rpow_neg_smul_neg_resolvent_mul hA h hpos hker hσ' hσ1' hRm hRC)]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [← smul_sub, ← neg_resolvent_neg_eq_sub_mul hA h hpos hker ht.le (hBR t ht)]
+
+/-- **The correction term inherits the regularity of the remainders.** If the remainders gain
+`s` orders, `R t = A^{-s} R' t`, so does the correction term of
+`LinearPMap.negPow_eq_integral_sub_integral`:
+
+`∫₀^∞ t ^ (-σ) (A + t)⁻¹ A^{-s} R' t dt = A^{-s} ∫₀^∞ t ^ (-σ) (A + t)⁻¹ R' t dt`,
+
+because the resolvents `(A + t)⁻¹ = G (1 + t G)⁻¹` and the powers `A^{-s} = G ^ s` are both
+functions of the Green operator `G`, and so commute. -/
+theorem integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul (s : ℝ≥0) {σ : ℝ} (hσ : 0 < σ)
+    (hσ1 : σ < 1) {R : ℝ → H →L[ℂ] H} (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0)))
+    {C : ℝ} (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    ∫ t in Ioi (0 : ℝ), t ^ (-σ) • (-A.resolvent (-(t : ℂ)) * (A.negPow hA h s * R t)) =
+      A.negPow hA h s * ∫ t in Ioi (0 : ℝ), t ^ (-σ) • (-A.resolvent (-(t : ℂ)) * R t) := by
+  have hcomm := (ContinuousLinearMap.mul ℂ (H →L[ℂ] H) (A.negPow hA h s)).integral_comp_comm
+    (integrableOn_rpow_neg_smul_neg_resolvent_mul hA h hpos hker hσ hσ1 hRm hRC)
+  simp only [ContinuousLinearMap.mul_apply'] at hcomm
+  rw [← hcomm]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, (commute_negPow_neg_resolvent hpos hker s ht.le).eq]
+
+/-- **Negative powers from approximate resolvents with smoothing remainders.** In the setting of
+`LinearPMap.negPow_eq_integral_sub_integral`, if the remainders gain `s` orders,
+`(A + t) B t = 1 + A^{-s} R' t` with `R' t` a.e. strongly measurable and essentially bounded on
+`(0, ∞)`, then `A^{-σ}` is the Balakrishnan integral of the approximate resolvents up to an operator
+that also gains `s` orders: there is a bounded `S` with
+
+`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt - A^{-s} S`. -/
+theorem exists_negPow_eq_integral_sub_negPow_mul (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ)
+    (hσ1 : σ < 1) {B R : ℝ → H →L[ℂ] H}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
+      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + A.negPow hA h s (R t f))
+    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    ∃ S : H →L[ℂ] H, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
+      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - A.negPow hA h s * S := by
+  have hσ' : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
+  have hσ1' : (σ : ℝ) < 1 := NNReal.coe_lt_one.2 hσ1
+  refine ⟨(Real.sin (Real.pi * σ) / Real.pi) •
+    ∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • (-A.resolvent (-(t : ℂ)) * R t), ?_⟩
+  rw [negPow_eq_integral_sub_integral hpos hker hσ hσ1 (R := fun t ↦ A.negPow hA h s * R t) hBR
+      (aestronglyMeasurable_const.mul hRm) (C := ‖A.negPow hA h s‖ * C)
+      (hRC.mono fun t ht ↦ (norm_mul_le _ _).trans (by gcongr)),
+    integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul hpos hker s hσ' hσ1' hRm hRC, smul_sub,
+    mul_smul_comm]
+
+end ApproximateResolvent
 
 /-! ### Operators commuting with `A` -/
 

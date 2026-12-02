@@ -112,8 +112,11 @@ argument holds for any family of operators on `L²` with these properties
 ## Homogeneous blocks on `Lᵖ`
 
 The last section bounds a single homogeneous block `Pⱼ`, whose symbol is the dilate
-`ψ₀ (2^{-j} ·)` (`ContDiffBump.ae_eq_littlewoodPaley_zero_comp_smul`), on every `Lᵖ`,
-`1 ≤ p ≤ ∞`, uniformly in the scale: `‖Pⱼ f‖_p ≤ ‖𝓕⁻ ψ₀‖₁ ‖f‖_p` for `f ∈ L²`
+`ψ₀ (2^{-j} ·)` (`ContDiffBump.ae_eq_littlewoodPaley_zero_comp_smul`), so that its kernel has
+`‖𝓕⁻ ψⱼ‖_r = (2^j)^{n - n/r} ‖𝓕⁻ ψ₀‖_r` (`ContDiffBump.eLpNorm_fourierInv_littlewoodPaley`) and
+in particular `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` (`ContDiffBump.eLpNorm_one_fourierInv_littlewoodPaley_eq`).
+The block is bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in the scale:
+`‖Pⱼ f‖_p ≤ ‖𝓕⁻ ψ₀‖₁ ‖f‖_p` for `f ∈ L²`
 (`ContDiffBump.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le`), and `‖Pⱼ‖ ≤ 1` on `L²`
 (`ContDiffBump.norm_fourierMultiplierCLM_littlewoodPaley_le`). In dimension `0` every block
 vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`). The blocks near `Pⱼ`
@@ -956,6 +959,27 @@ theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
   rw [← coe_littlewoodPaleySchwartz]
   exact (littlewoodPaleySchwartz φ j).memLp p volume
 
+/-- **The `Lʳ` norms of the homogeneous kernels.** Since `𝓕⁻ ψⱼ = 2^{jn} 𝓕⁻ ψ₀ (2^j ·)` in
+dimension `n`, the `Lʳ` norm of `𝓕⁻ ψⱼ` is `(2^j)^{n - n/r}` times that of `𝓕⁻ ψ₀`, for every
+`j ∈ ℤ`, where `1/∞ = 0`. -/
+theorem eLpNorm_fourierInv_littlewoodPaley (j : ℤ) (r : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) r volume =
+      ENNReal.ofReal
+          ((2 ^ j : ℝ) ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / r.toReal)) *
+        eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) r volume := by
+  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
+  exact TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
+    (zpow_pos two_pos j) r
+
+/-- At `p = 1` dilation does not change the `L¹` norm of the kernel: `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` for
+every `j ∈ ℤ`. -/
+theorem eLpNorm_one_fourierInv_littlewoodPaley_eq (j : ℤ) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 1 volume =
+      eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume := by
+  -- At `r = 1` the dilation factor `(2^j)^{n - n / r}` is `1`.
+  rw [φ.eLpNorm_fourierInv_littlewoodPaley j 1]
+  simp
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- **The homogeneous Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in the scale.** For
@@ -969,12 +993,7 @@ theorem eLpNorm_fourierMultiplierCLM_littlewoodPaley_le {j : ℤ}
       eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume * eLpNorm f p volume := by
   rw [eq_toLp_littlewoodPaleySchwartz φ hm]
   refine ((littlewoodPaleySchwartz φ j).eLpNorm_fourierMultiplierCLM_toLp_le f hp).trans_eq ?_
-  have h : (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) =
-      fun ξ ↦ (fun η ↦ (φ.littlewoodPaley 0 η : ℂ)) (((2 : ℝ) ^ j)⁻¹ • ξ) :=
-    funext fun ξ ↦ by rw [littlewoodPaley_apply_eq_littlewoodPaley_zero_apply]
-  rw [coe_littlewoodPaleySchwartz, h, TauCeti.eLpNorm_fourierInv_comp_inv_smul
-    (fun η ↦ (φ.littlewoodPaley 0 η : ℂ)) (zpow_pos two_pos j)]
-  simp
+  rw [coe_littlewoodPaleySchwartz, φ.eLpNorm_one_fourierInv_littlewoodPaley_eq j]
 
 /-- The homogeneous Littlewood–Paley block `Pⱼ` has norm at most `1` on `L²`. -/
 theorem norm_fourierMultiplierCLM_littlewoodPaley_le {j : ℤ}

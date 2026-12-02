@@ -43,7 +43,8 @@ the integral to `z`.
   `exists_hasLaplace_neg_smul_and_hasDerivAt`, `hasDerivAt_of_hasLaplace`,
   `differentiableOn_of_hasLaplace`, and `differentiableOn_of_hasLaplace_re_gt` (holomorphic
   differentiation under the integral sign with respect to `s`, producing the transform of
-  `t ↦ -(t : ℂ) • f t`).
+  `t ↦ -(t : ℂ) • f t`); `hasLaplace_neg_smul_deriv` and `hasLaplace_neg_smul_deriv_of_re_gt`
+  state that `F'(s)` is that transform.
 * Higher derivatives: `hasLaplace_neg_pow_smul_iteratedDeriv` (the `n`-th derivative is the
   transform of `t ↦ (-t) ^ n • f t`) and `hasLaplace_pow_div_factorial_smul_iteratedDeriv` (the
   normalised coefficient `(-1) ^ n / n ! • F⁽ⁿ⁾` is the transform of `t ↦ (t ^ n / n !) • f t`).
@@ -257,15 +258,18 @@ theorem hasLaplace_sum {ι : Type*} {u : Finset ι} {F : ι → ℝ → E} {s : 
 
 end DistribSMul
 
-/-- Scalar multiplication by a normed ring commuting with the `ℝ`- and `ℂ`-actions scales the
-Laplace transform. -/
+/-- Scalar multiplication by a normed ring commuting with the `ℂ`-action scales the Laplace
+transform. Commutation with the `ℝ`-action is automatic: scalar multiplication by `c` is a
+continuous additive map, hence `ℝ`-linear. -/
 @[to_fun]
 theorem HasLaplace.const_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [SMul ℂ E] [Module R E] [IsBoundedSMul R E]
-    [SMulCommClass ℝ R E] [SMulCommClass ℂ R E]
+    [SMulCommClass ℂ R E]
     {f : ℝ → E} {s : ℂ} {z : E} {μ : Measure ℝ}
     (hf : HasLaplace f s z μ) (c : R) :
     HasLaplace (c • f) s (c • z) μ := by
+  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
   refine ⟨?_, ?_⟩
   · simpa only [Pi.smul_def, Pi.smul_apply, smul_comm _ c] using hf.1.smul c
   · simpa only [Pi.smul_apply, smul_comm _ c, ← hf.2] using hf.1.integral_smul c
@@ -549,6 +553,23 @@ theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
       (hF.eventually_nhds.mono fun w hw ↦ ih hw)
     rw [iteratedDeriv_succ, hder.deriv]
     simpa only [pow_succ', mul_smul] using hz'
+
+/-- **The derivative of a Laplace transform.** If `F` is the one-sided Laplace transform of `f`
+near `s`, then `F'(s)` is the Laplace transform of `t ↦ -(t : ℂ) • f t` at `s`. -/
+theorem hasLaplace_neg_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {s : ℂ} (hF : ∀ᶠ w in 𝓝 s, HasLaplace f w (F w)) :
+    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) := by
+  simpa only [pow_one, iteratedDeriv_one] using hasLaplace_neg_pow_smul_iteratedDeriv hF 1
+
+/-- **The derivative of a Laplace transform on a half-plane.** If `F` is the one-sided Laplace
+transform of `f` on the open half-plane `Re s > a`, then at every point of that half-plane `F'(s)`
+is the Laplace transform of `t ↦ -(t : ℂ) • f t`. -/
+theorem hasLaplace_neg_smul_deriv_of_re_gt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {a : ℝ} (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) {s : ℂ}
+    (hs : a < s.re) :
+    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) :=
+  hasLaplace_neg_smul_deriv
+    (((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF)
 
 open scoped Nat in
 /-- **Taylor coefficients of a Laplace transform.** If `F` is the one-sided Laplace transform of

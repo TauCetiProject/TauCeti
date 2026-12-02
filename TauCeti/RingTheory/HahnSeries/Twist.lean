@@ -97,7 +97,7 @@ noncomputable def twist (χ : Multiplicative Γ →* R) : HahnSeries Γ A →ₐ
     · refine sum_congr rfl fun ij hij ↦ ?_
       rw [coeff_twistFun, coeff_twistFun, ← (mem_antidiagonal.1 hij).2.2, ofAdd_add, map_mul,
         smul_mul_smul_comm]
-    · simp only [mem_antidiagonal, mem_support, ne_eq, not_and] at hij hij'
+    · simp only [Finset.mem_antidiagonal, mem_support, ne_eq, not_and] at hij hij'
       rw [not_not.1 fun h ↦ hij' hij.1 h hij.2.2, mul_zero]
   map_zero' := by
     ext g

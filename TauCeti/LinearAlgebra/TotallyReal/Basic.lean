@@ -97,6 +97,10 @@ namespace IsMaximalTotallyReal
 
 variable {J : E →ₗ[R] E} {K : F →ₗ[R] F} {L L' : Submodule R E} {M : Submodule R F}
 
+/-- The inclusion of a maximal totally real submodule has maximal totally real range. -/
+theorem range_subtype (hL : IsMaximalTotallyReal J L) : IsMaximalTotallyReal J L.subtype.range := by
+  simpa only [Submodule.range_subtype] using hL
+
 /-- A maximal totally real submodule is complementary to its `J`-image. -/
 theorem isCompl (hL : IsMaximalTotallyReal J L) : IsCompl L (L.map J) :=
   hL

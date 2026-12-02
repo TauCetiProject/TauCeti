@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -56,6 +58,11 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
 * `TauCeti.integral_comp_inv_smul_smul`: the average of a function against the dilation
   `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel is the average of its rescaling `g (ε • ·)` against `k`.
+* `MeasureTheory.Integrable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of an
+  integrable function is integrable for every real `ε`.
+* `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0` the dilation `k_ε` has
+  the same `L¹` norm as `k`, and `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le`
+  bounds its `L¹` norm by that of `k` for every real `ε`.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul`: for an integrable real or complex kernel `k` and
   a bounded function `g` continuous at `0`, the averages of `g` against `k_ε` converge to
   `(∫ k) • g 0` as `ε → 0⁺`.
@@ -154,6 +161,19 @@ namespace TauCeti
 
 open MeasureTheory
 
+/-- Dilation of the argument of a real function by a positive factor `L⁻¹`
+rescales its squared derivative integral by the same factor. -/
+theorem integral_deriv_sq_comp_div (φ : ℝ → ℝ) {L : ℝ} (hLp : 0 < L) :
+    (∫ x, deriv (fun y ↦ φ (y / L)) x ^ 2) = (∫ x, deriv φ x ^ 2) / L := by
+  have hp (x : ℝ) :
+      deriv (fun y ↦ φ (y / L)) x ^ 2 = L⁻¹ ^ 2 * deriv φ (x / L) ^ 2 := by
+    simp only [div_eq_inv_mul, deriv_comp_mul_left, smul_eq_mul, mul_pow]
+  simp_rw [hp]
+  rw [integral_const_mul, Measure.integral_comp_div (fun y ↦ deriv φ y ^ 2) L,
+    abs_of_pos hLp, smul_eq_mul]
+  field_simp
+
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]
 
@@ -198,6 +218,51 @@ theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (
   simp_rw [h]
   rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg μ G hε.le,
     inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
+
+omit [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- On a zero-dimensional space every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of `k` is `k` itself. -/
+private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero
+    (hd : finrank ℝ E = 0) (k : E → V) (ε : ℝ) (y : E) :
+    (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y) = k y := by
+  have : Subsingleton E := Module.finrank_zero_iff.1 hd
+  simp only [hd, pow_zero, inv_one, one_smul, Subsingleton.elim (ε⁻¹ • y) y]
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- **Dilations of an integrable function are integrable**, at every real scale `ε`. For
+`ε ≠ 0` this is Mathlib's `MeasureTheory.Integrable.comp_smul`. For `ε = 0` the dilation
+`y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` is, by the conventions `0⁻¹ = 0` and `0 ^ d = 0`, the zero function in
+positive dimension and `k` itself on a zero-dimensional space. So the `L¹` classes of the
+dilations of `k` form a family indexed by all of `ℝ`. -/
+theorem _root_.MeasureTheory.Integrable.inv_pow_finrank_smul_comp_inv_smul {k : E → V}
+    (hk : Integrable k μ) (ε : ℝ) :
+    Integrable (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · exact hk.congr (ae_of_all _ fun y ↦
+      (inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd k ε y).symm)
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp [zero_pow hd]
+  · exact (hk.comp_smul (inv_ne_zero hε)).smul _
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- For `ε ≠ 0`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has the same `L¹` norm
+`∫ ‖k‖` as `k`. -/
+theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul (k : E → V) {ε : ℝ} (hε : ε ≠ 0) :
+    ∫ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ∂μ = ∫ y, ‖k y‖ ∂μ := by
+  simp_rw [norm_smul, norm_inv, Real.norm_eq_abs]
+  rw [integral_const_mul, Measure.integral_comp_inv_smul μ (fun y ↦ ‖k y‖) ε, smul_eq_mul,
+    inv_mul_cancel_left₀ (abs_ne_zero.2 (pow_ne_zero _ hε))]
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- At every real scale `ε`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has `L¹`
+norm at most `∫ ‖k‖`: with equality for `ε ≠ 0`, while for `ε = 0` the dilation is `0` in
+positive dimension and `k` itself on a zero-dimensional space. -/
+theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul_le (k : E → V) (ε : ℝ) :
+    ∫ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ∂μ ≤ ∫ y, ‖k y‖ ∂μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · simp only [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd, le_refl]
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simpa [zero_pow hd] using integral_nonneg fun y ↦ norm_nonneg (k y)
+  · exact (integral_norm_inv_pow_finrank_smul_comp_inv_smul k hε).le
 
 /-- **Dilations of an integrable kernel concentrate at the origin.** Let `k` be an integrable
 real or complex kernel and let `g` be an almost everywhere strongly measurable, essentially

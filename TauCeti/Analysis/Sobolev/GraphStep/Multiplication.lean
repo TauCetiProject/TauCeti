@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.Sobolev.Leibniz
 
 /-!
@@ -36,11 +36,16 @@ composition `ι.compLpL p (mu.restrict Ω)` with a continuous linear map `ι : D
 
 * `TauCeti.WeakDerivStep.smulLeftCLM`: multiplication by `ψ` on the graph of a base `T`, in
   particular on `W^{1,p}(Ω, F)`.
+* `TauCeti.WeakDerivStep.prev_smulLeftCLM`, `TauCeti.WeakDerivStep.weakFDeriv_smulLeftCLM`: the
+  underlying `D`-valued field of `ψ u` is the `L∞` multiplication operator of `ψ` applied to the
+  underlying field of `u`, and its weak derivative is `ψ Du + Dψ ⊗ T u` as an `Lᵖ` class.
 * `TauCeti.WeakDerivStep.prev_smulLeftCLM_ae`, `TauCeti.WeakDerivStep.weakFDeriv_smulLeftCLM_ae`:
   its field is `ψ u` and its weak derivative is `ψ Du + Dψ ⊗ T u`.
 * `TauCeti.WeakDerivStep.norm_smulLeftCLM_apply_le`: the bound `‖ψ u‖ ≤ (√2 C₀ + C₁) ‖u‖`, and
   `TauCeti.WeakDerivStep.norm_smulLeftCLM_apply_le_mul_opNorm`, `‖ψ u‖ ≤ (√2 C₀ + C₁ ‖T‖) ‖u‖`
   over a base `T`.
+* `TauCeti.WeakDerivStep.inner_prev_smulLeftCLM`: multiplication by `ψ` is symmetric for the
+  inner product of `L²(Ω, D)` on the underlying `D`-valued fields, `⟪ψ u, v⟫ = ⟪u, ψ v⟫`.
 * `TauCeti.WeakDerivStep.sum_smulLeftCLM`: if `∑ᵢ ψᵢ = 1` on `Ω`, then `∑ᵢ ψᵢ u = u`.
 * `TauCeti.WeakDerivStep.exists_forall_norm_fderiv_le_of_abs_deriv_le`: a bound on `|ψ'|` over an
   open `U ⊆ ℝ` in the form of the derivative hypothesis of `smulLeftCLM`.
@@ -134,7 +139,10 @@ def smulLeftCLM (ψ : E → ℝ) (hψ : ContDiffOn ℝ ∞ ψ Omega) (h₀ : ∃
       · simpa using
           (multiplicationOperator_add_smulRightLp_ae hψ h₀ h₁ (weakFDeriv _ u) (T (prev _ u))).symm
 
-private theorem prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
+/-- The underlying `D`-valued field `prev (ψ u)` of `ψ u` is the multiplication of the underlying
+field `prev u` of `u` by the `L∞` class of `ψ`. -/
+@[simp]
+theorem prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
     (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C) (h₁ : ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C)
     (hT : ∀ (a : Lp ℝ ∞ (mu.restrict Omega)) g,
       T (Lp.multiplicationOperator a g) = Lp.multiplicationOperator a (T g))
@@ -143,7 +151,7 @@ private theorem prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
       (linftyOfContinuousOn mu hψ.continuousOn Omega.isOpen.measurableSet h₀) (prev _ u) := by
   simp [prev_coe, smulLeftCLM]
 
-private theorem weakFDeriv_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
+private theorem weakFDeriv_smulLeftCLM_eq_add_smulRightLp (hψ : ContDiffOn ℝ ∞ ψ Omega)
     (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C) (h₁ : ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C)
     (hT : ∀ (a : Lp ℝ ∞ (mu.restrict Omega)) g,
       T (Lp.multiplicationOperator a g) = Lp.multiplicationOperator a (T g))
@@ -152,6 +160,23 @@ private theorem weakFDeriv_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
         (linftyOfContinuousOn mu hψ.continuousOn Omega.isOpen.measurableSet h₀) (weakFDeriv _ u) +
       smulRightLp hψ h₁ (T (prev _ u)) := by
   simp [weakFDeriv_coe, smulLeftCLM]
+
+/-- **The Leibniz rule as an identity of `Lᵖ` classes.** The weak derivative of `T (ψ u)` is
+`ψ Du + Dψ ⊗ T u`: the multiplication of `Du` by the `L∞` class of `ψ`, plus the rank-one
+correction obtained by applying `(ℓ, w) ↦ ℓ.smulRight w` to the `L∞` class of `Dψ` and to
+`T u`. -/
+@[simp]
+theorem weakFDeriv_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
+    (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C) (h₁ : ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C)
+    (hT : ∀ (a : Lp ℝ ∞ (mu.restrict Omega)) g,
+      T (Lp.multiplicationOperator a g) = Lp.multiplicationOperator a (T g))
+    (u : WeakDerivStep mu Omega p T) :
+    weakFDeriv _ (smulLeftCLM ψ hψ h₀ h₁ hT u) = Lp.multiplicationOperator
+        (linftyOfContinuousOn mu hψ.continuousOn Omega.isOpen.measurableSet h₀) (weakFDeriv _ u) +
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).holder p
+        (linftyOfContinuousOn mu (hψ.continuousOn_fderiv_of_isOpen Omega.isOpen (by simp))
+          Omega.isOpen.measurableSet h₁) (T (prev _ u)) :=
+  weakFDeriv_smulLeftCLM_eq_add_smulRightLp hψ h₀ h₁ hT u
 
 /-- The field of `ψ u` is represented almost everywhere by `x ↦ ψ x • u x`. -/
 theorem prev_smulLeftCLM_ae (hψ : ContDiffOn ℝ ∞ ψ Omega) (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C)
@@ -182,7 +207,7 @@ theorem weakFDeriv_smulLeftCLM_ae (hψ : ContDiffOn ℝ ∞ ψ Omega)
     (u : WeakDerivStep mu Omega p T) :
     ⇑(weakFDeriv _ (smulLeftCLM ψ hψ h₀ h₁ hT u)) =ᵐ[mu.restrict Omega]
       fun x ↦ ψ x • weakFDeriv _ u x + (fderiv ℝ ψ x).smulRight (T (prev _ u) x) := by
-  rw [weakFDeriv_smulLeftCLM hψ h₀ h₁ hT]
+  rw [weakFDeriv_smulLeftCLM_eq_add_smulRightLp hψ h₀ h₁ hT]
   exact multiplicationOperator_add_smulRightLp_ae hψ h₀ h₁ (weakFDeriv _ u) (T (prev _ u))
 
 private theorem norm_prev_smulLeftCLM_le (hψ : ContDiffOn ℝ ∞ ψ Omega)
@@ -206,7 +231,7 @@ private theorem norm_weakFDeriv_smulLeftCLM_le (hψ : ContDiffOn ℝ ∞ ψ Omeg
     ‖weakFDeriv _ (smulLeftCLM ψ hψ h₀ h₁ hT u)‖ ≤
       C₀ * ‖weakFDeriv _ u‖ + C₁ * ‖T (prev _ u)‖ := by
   have hΩ := Omega.isOpen.measurableSet
-  rw [weakFDeriv_smulLeftCLM hψ h₀ h₁ hT]
+  rw [weakFDeriv_smulLeftCLM_eq_add_smulRightLp hψ h₀ h₁ hT]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
     filter_upwards [Lp.multiplicationOperator_linftyOfContinuousOn_ae hψ.continuousOn hΩ h₀
@@ -302,5 +327,28 @@ of the derivative hypothesis of `TauCeti.WeakDerivStep.smulLeftCLM`. -/
 theorem exists_forall_norm_fderiv_le_of_abs_deriv_le {U : Opens ℝ} {χ : ℝ → ℝ} {C : ℝ}
     (h : ∀ s ∈ U, |deriv χ s| ≤ C) : ∃ C, ∀ s ∈ U, ‖fderiv ℝ χ s‖ ≤ C :=
   ⟨C, fun s hs ↦ by rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]; exact h s hs⟩
+
+end TauCeti.WeakDerivStep
+
+namespace TauCeti.WeakDerivStep
+
+variable {E F D : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [BorelSpace E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup D] [InnerProductSpace ℝ D] {mu : Measure E} [IsFiniteMeasureOnCompacts mu]
+  {Omega : Opens E} {ψ : E → ℝ} {T : Lp D 2 (mu.restrict Omega) →L[ℝ] Lp F 2 (mu.restrict Omega)}
+
+open scoped InnerProductSpace
+
+/-- **Multiplication by a real function is symmetric for the `L²` pairing of fields**:
+`⟪ψ u, v⟫ = ⟪u, ψ v⟫`, for the inner product of `L²(Ω, D)` on the underlying `D`-valued fields
+`prev (ψ u)`, `prev v`, `prev u` and `prev (ψ v)`. -/
+theorem inner_prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
+    (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C) (h₁ : ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C)
+    (hT : ∀ (a : Lp ℝ ∞ (mu.restrict Omega)) g,
+      T (Lp.multiplicationOperator a g) = Lp.multiplicationOperator a (T g))
+    (u v : WeakDerivStep mu Omega 2 T) :
+    ⟪prev _ (smulLeftCLM ψ hψ h₀ h₁ hT u), prev _ v⟫_ℝ =
+      ⟪prev _ u, prev _ (smulLeftCLM ψ hψ h₀ h₁ hT v)⟫_ℝ := by
+  rw [prev_smulLeftCLM, prev_smulLeftCLM, Lp.inner_multiplicationOperator_left, star_trivial]
 
 end TauCeti.WeakDerivStep

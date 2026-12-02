@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 For submodule families `F` and `G`, the total degree `n` part of their tensor product is
 spanned by `x ⊗ y` with `x ∈ F i`, `y ∈ G j`, and `i + j ≤ n`. No flatness is needed:
 we use the images of the tensor factors, not an asserted embedding of their tensor product.
-Tensoring maps that preserve the factor families preserves the total filtration.
+Tensoring maps that preserve the factor families preserves the total filtration, and tensoring
+with a linear equivalence that matches them in both directions identifies the total filtrations.
 Multiplicative families give a multiplicative total filtration. This allows coproduct degree
 bounds to be stated with the sum of the two degrees, rather than separate bounds on each leg.
 Exhaustive factor families give an exhaustive tensor filtration. If the
@@ -101,6 +102,19 @@ theorem exists_mem_tensorFiltration (F : ℕ → Submodule R M) (G : ℕ → Sub
   rw [← Submodule.mem_iSup_of_directed _ (tensorFiltration_mono F G).directed_le,
     iSup_tensorFiltration_eq_top F G hFtop hGtop]
   exact Submodule.mem_top
+
+/-- A linear equivalence `e` matching families `G` and `G'` on its source and target in both
+directions matches the total filtrations of `F, G` and `F, G'` under `id ⊗ e`. -/
+theorem lTensor_mem_tensorFiltration_iff_of_linearEquiv {N' : Type*} [AddCommMonoid N']
+    [Module R N'] (e : N ≃ₗ[R] N') {F : ℕ → Submodule R M} {G : ℕ → Submodule R N}
+    {G' : ℕ → Submodule R N'} (he : ∀ j x, e x ∈ G' j ↔ x ∈ G j) {n : ℕ} {t : M ⊗[R] N} :
+    e.toLinearMap.lTensor M t ∈ tensorFiltration F G' n ↔ t ∈ tensorFiltration F G n := by
+  refine ⟨fun h ↦ ?_, fun h ↦ tensorFiltration_le_comap_map (f := LinearMap.id)
+    (g := e.toLinearMap) (fun _ ↦ le_rfl) (fun j x hx ↦ (he j x).mpr hx) n h⟩
+  have := tensorFiltration_le_comap_map (f := LinearMap.id) (g := e.symm.toLinearMap)
+    (F := F) (G := G') (G' := G) (fun _ ↦ le_rfl)
+    (fun j x hx ↦ (he j (e.symm x)).mp (by simpa using hx)) n h
+  simpa [← LinearMap.lTensor_comp_apply] using this
 
 section Algebra
 

@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.PDE.Vortex.ExponentialRegularity
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Decay
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.WindowEstimate
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
+import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
 
 /-!
 # Weighted Sobolev estimates for the kernel projection at a plane vortex
@@ -63,9 +64,11 @@ included; every compact window of `Sym ℂ m` lies in such a disc. The decay of 
 there (`exists_forall_eLpNorm_exp_mul_smul_le_of_mem_weakGaugeFixedKernel_of_forall_mem_norm_le`),
 because the exterior estimate behind it is. The projection is then estimated without a basis of
 the kernel: `p = Π f` satisfies `‖p‖₂² = ⟪p, f⟫ ≤ ‖exp(-c ρ) p‖₂ ‖exp(c ρ) f‖₂`, and of the two
-weights `exp(± c ρ)` on `p` one is at most one while the other is controlled by the uniform decay.
-This gives `‖exp(c ρ) Π f‖₂ ≤ K ‖exp(c ρ) f‖₂` and `‖exp(c ρ) (f - Π f)‖₂ ≤ K ‖exp(c ρ) f‖₂` with
-`K` depending only on `m`, the radius of the disc and `c`
+weights `exp(± c ρ)` on `p` one is at most one while the other is controlled by the uniform decay
+(`Submodule.eLpNorm_exp_mul_smul_starProjection_le`, for any subspace of `L²` and any nonnegative
+weight). This gives `‖exp(c ρ) Π f‖₂ ≤ K ‖exp(c ρ) f‖₂` and
+`‖exp(c ρ) (f - Π f)‖₂ ≤ K ‖exp(c ρ) f‖₂` with `K` depending only on `m`, the radius of the disc
+and `c`
 (`exists_forall_eLpNorm_exp_mul_smul_starProjection_le_of_forall_mem_norm_le`,
 `exists_forall_eLpNorm_exp_mul_smul_sub_starProjection_le_of_forall_mem_norm_le`).
 
@@ -82,8 +85,34 @@ radius of the disc, `B`, `c` and `k`
 (`exists_forall_norm_exp_mul_smul_starProjection_le_mul_eLpNorm_of_forall_mem_norm_le`,
 `exists_forall_norm_exp_mul_smul_sub_starProjection_le_mul_norm_of_forall_mem_norm_le`), the
 counterparts for the projections of the uniform estimates for the right inverse in
-`TauCeti.Analysis.PDE.Vortex.WindowEstimate`. Nothing here is uniform over the whole noncompact
-moduli space of vortices.
+`TauCeti.Analysis.PDE.Vortex.WindowEstimate`.
+
+**Uniformity over the moduli space.** The weight `exp(c ρ)` is centred at the origin, so constants
+for it can only be uniform while the zeros stay in a fixed disc. The weight `exp(c d_D)`, where
+`d_D(z)` is the distance from `z` to the zeros, follows the zeros instead, and the kernel decays
+for it with a constant depending only on `m` and `c`, over the whole noncompact moduli space
+(`exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_weakGaugeFixedKernel`, from the decay of
+the smooth kernel `exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_gaugeFixedKernel`). The
+same duality then gives `‖exp(c d_D) Π f‖₂ ≤ K ‖exp(c d_D) f‖₂` and
+`‖exp(c d_D) (f - Π f)‖₂ ≤ K ‖exp(c d_D) f‖₂` with `K` depending only on `m` and `c`
+(`exists_forall_eLpNorm_exp_mul_infDist_smul_starProjection_le`,
+`exists_forall_eLpNorm_exp_mul_infDist_smul_sub_starProjection_le`). These cover vortices whose
+zeros separate without bound or move off to infinity, where no window of divisors applies; the
+constant is also uniform through collisions of zeros.
+
+In Sobolev norms the weight is the smooth soft minimum `Φ_D = softMinDist 1 D.toFinset` of the
+regularized distances to the zeros, within `1 + log m` of `d_D`, so the `L²` estimates pass to
+`exp(c Φ_D)` (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`). As over a window, `exp(c Φ_D) Π f`
+is a weak solution of `L_x Y = A Y` for the commutator `A = fderivWeightCoeff Φ_D c` of `L_x` with
+the weight, and the derivatives of `Φ_D` of every order are bounded independently of the zeros
+(`TauCeti.exists_forall_norm_iteratedFDeriv_softMinDist_le`), so the uniform elliptic estimate
+applies. This gives `‖exp(c Φ_D) Π f‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) f‖₂` and
+`‖exp(c Φ_D) (f - Π f)‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) f‖_(H^(k+1))` with `K` depending only on `m`,
+the bound `B` on the derivatives of the vortex through order `k`, `c` and `k`
+(`exists_forall_norm_exp_mul_softMinDist_smul_starProjection_le_mul_eLpNorm`,
+`exists_forall_norm_exp_mul_softMinDist_smul_sub_starProjection_le_mul_norm`), the counterparts for
+the projections of the zero-centred estimates for the right inverse in
+`TauCeti.Analysis.PDE.Vortex.WindowEstimate`.
 
 ## Main results
 
@@ -101,6 +130,14 @@ moduli space of vortices.
 * `exists_forall_norm_exp_mul_smul_starProjection_le_mul_eLpNorm_of_forall_mem_norm_le`,
   `exists_forall_norm_exp_mul_smul_sub_starProjection_le_mul_norm_of_forall_mem_norm_le`: the
   weighted Sobolev estimates for both projections, uniformly over a window of divisors.
+* `TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_infDist_smul_starProjection_le`,
+  `TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_infDist_smul_sub_starProjection_le`: the weighted
+  `L²` estimates for both projections with the weight centred on the zeros, uniformly over the
+  moduli space.
+* `TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_starProjection_le_mul_eLpNorm`,
+  `TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_sub_starProjection_le_mul_norm`: the
+  weighted Sobolev estimates for both projections with the weight centred on the zeros, uniformly
+  over the moduli space.
 
 ## References
 
@@ -116,7 +153,7 @@ noncomputable section
 
 namespace TauCeti.Vortex
 
-open Complex MeasureTheory Filter BesselPotentialSpace
+open Complex MeasureTheory Filter Metric BesselPotentialSpace
 open scoped Topology RealInnerProductSpace ContDiff BesselPotentialSpace NNReal ENNReal
 
 variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
@@ -234,27 +271,27 @@ theorem exists_norm_exp_mul_smul_starProjection_le_mul_eLpNorm {s : ℝ} (hs : 0
     calc |⟪e i, f⟫| * ‖v i‖ ≤ C i * N * ‖v i‖ := by gcongr
       _ = C i * ‖v i‖ * N := by ring
 
-/-- A weighted Sobolev bound `‖exp(c ρ) Π f‖_(H^s) ≤ K ‖exp(c ρ) f‖_(L²)` for the kernel projection
-gives the bound `‖exp(c ρ) (f - Π f)‖_(H^s) ≤ (1 + 4 K) ‖exp(c ρ) f‖_(H^s)` for the complementary
-projection, since the `L²` norm of a field is at most `4` times the norm of its coordinates in
-`H^s`. -/
-private theorem exists_norm_exp_mul_smul_sub_starProjection_le {s : ℝ} (hs : 0 ≤ s) {c K : ℝ}
-    (hK : 0 ≤ K)
+/-- For a real weight `φ`, a weighted Sobolev bound `‖exp(c φ) Π f‖_(H^s) ≤ K ‖exp(c φ) f‖_(L²)` for
+the kernel projection gives the bound `‖exp(c φ) (f - Π f)‖_(H^s) ≤ (1 + 4 K) ‖exp(c φ) f‖_(H^s)`
+for the complementary projection, since the `L²` norm of a field is at most `4` times the norm of
+its coordinates in `H^s`. -/
+private theorem exists_norm_exp_mul_smul_sub_starProjection_le {s : ℝ} (hs : 0 ≤ s) {φ : ℂ → ℝ}
+    {c K : ℝ} (hK : 0 ≤ K)
     (hKproj : ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ),
-      MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume →
+      MemLp (fun z ↦ Real.exp (c * φ z) • f z) 2 volume →
       ∃ u : Fin 4 → H^{s}(ℂ),
         (∀ a, ⇑(inclusionLp hs (u a)) =ᵐ[volume] fun z ↦
-          ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (weakGaugeFixedKernel x).starProjection f z) a : ℂ)) ∧
-        ‖u‖ ≤ K * (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume).toReal)
+          ((Real.exp (c * φ z) • (weakGaugeFixedKernel x).starProjection f z) a : ℂ)) ∧
+        ‖u‖ ≤ K * (eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume).toReal)
     (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)) (v : Fin 4 → H^{s}(ℂ))
     (hv : ∀ a, ⇑(inclusionLp hs (v a)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) a : ℂ)) :
+      fun z ↦ ((Real.exp (c * φ z) • f z) a : ℂ)) :
     ∃ u : Fin 4 → H^{s}(ℂ),
       (∀ a, ⇑(inclusionLp hs (u a)) =ᵐ[volume] fun z ↦
-        ((Real.exp (c * √(1 + ‖z‖ ^ 2)) •
+        ((Real.exp (c * φ z) •
           (f - (weakGaugeFixedKernel x).starProjection f) z) a : ℂ)) ∧
       ‖u‖ ≤ (1 + 4 * K) * ‖v‖ := by
-  have hf : MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume :=
+  have hf : MemLp (fun z ↦ Real.exp (c * φ z) • f z) 2 volume :=
     memLp_of_forall_inclusionLp_ae_eq hs hv
   obtain ⟨w, hw, hwK⟩ := hKproj f hf
   refine ⟨v - w, fun a ↦ ?_, ?_⟩
@@ -265,8 +302,8 @@ private theorem exists_norm_exp_mul_smul_sub_starProjection_le {s : ℝ} (hs : 0
     filter_upwards [hsub, hv a, hw a,
       Lp.coeFn_sub f ((weakGaugeFixedKernel x).starProjection f)] with z hz hvz hwz hfz
     simp only [Pi.sub_apply, hz, hvz, hwz, hfz, smul_sub, PiLp.sub_apply, Complex.ofReal_sub]
-  · -- `‖exp(c ρ) f‖_(L²) ≤ 4 ‖v‖`.
-    have hN : (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume).toReal ≤
+  · -- `‖exp(c φ) f‖_(L²) ≤ 4 ‖v‖`.
+    have hN : (eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume).toReal ≤
         4 * ‖v‖ :=
       ENNReal.toReal_le_of_le_ofReal (by positivity) (eLpNorm_le_of_forall_inclusionLp_ae_eq hs hv)
     calc ‖v - w‖ ≤ ‖v‖ + ‖w‖ := norm_sub_le _ _
@@ -345,6 +382,20 @@ theorem exists_norm_exp_mul_smul_sub_starProjection_le_mul_norm_of_forall_mem_fr
 
 /-! ### Uniformity over windows of divisors -/
 
+/-- A weak kernel element of `L_x`, at a smooth vortex whose coordinates have bounded derivatives,
+agrees almost everywhere with a smooth kernel element `y`, so it has the same norm as `y` under
+every weight. -/
+private theorem exists_mem_gaugeFixedKernel_eLpNorm_eq (hx : ContDiff ℝ ∞ x)
+    (hbound : ∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
+    {u : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)} (hu : u ∈ weakGaugeFixedKernel x) :
+    ∃ y ∈ gaugeFixedKernel x, eLpNorm u 2 volume = eLpNorm y 2 volume ∧
+      ∀ w : ℂ → ℝ, eLpNorm (fun z ↦ w z • u z) 2 volume = eLpNorm (fun z ↦ w z • y z) 2 volume := by
+  obtain ⟨y, -, -, hy, huy⟩ :=
+    exists_contDiff_and_mem_gaugeFixedKernel_ae_eq_of_mem_weakGaugeFixedKernel hx hbound hu
+  refine ⟨y, hy, eLpNorm_congr_ae huy, fun w ↦ eLpNorm_congr_ae ?_⟩
+  filter_upwards [huy] with z hz
+  rw [hz]
+
 /-- **Exponential decay of the weak kernel, uniformly over a window of divisors.** For every
 degree `m`, radius `R₀` and rate `c < 1/2` there is a constant `K` with the following property,
 where `ρ(z) = √(1 + |z|²)`. Let `x` be a smooth plane vortex with the degree-`m` end framing whose
@@ -365,36 +416,8 @@ theorem exists_forall_eLpNorm_exp_mul_smul_le_of_mem_weakGaugeFixedKernel_of_for
   obtain ⟨K, hK⟩ :=
     exists_forall_eLpNorm_exp_mul_smul_le_of_mem_gaugeFixedKernel_of_forall_mem_norm_le m R₀ hc
   refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ u hu ↦ ?_⟩
-  obtain ⟨y, -, -, hy, huy⟩ :=
-    exists_contDiff_and_mem_gaugeFixedKernel_ae_eq_of_mem_weakGaugeFixedKernel hx hbound hu
-  have hw : (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • u z) =ᵐ[volume]
-      fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z := by
-    filter_upwards [huy] with z hz
-    rw [hz]
-  rw [eLpNorm_congr_ae hw, eLpNorm_congr_ae huy]
-  exact hK x D hx hsol hframe hD hD₀ y hy
-
-/-- The projection `p = Π f` onto the weak kernel satisfies
-`‖p‖₂² = ⟪p, f⟫ ≤ ‖exp(-c ρ) p‖₂ ‖exp(c ρ) f‖₂`. So if the weight `exp(-c ρ)` costs at most `a` on
-`p` and the weight `exp(c ρ)` at most `b`, then `‖exp(c ρ) p‖₂ ≤ b a ‖exp(c ρ) f‖₂`, where either
-side may be infinite. -/
-private theorem eLpNorm_exp_mul_smul_starProjection_le {c : ℝ}
-    {f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)} {a b : ℝ≥0}
-    (ha : eLpNorm (fun z ↦ Real.exp (-c * √(1 + ‖z‖ ^ 2)) •
-      (weakGaugeFixedKernel x).starProjection f z) 2 volume ≤
-        a * eLpNorm ((weakGaugeFixedKernel x).starProjection f) 2 volume)
-    (hb : eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
-      (weakGaugeFixedKernel x).starProjection f z) 2 volume ≤
-        b * eLpNorm ((weakGaugeFixedKernel x).starProjection f) 2 volume) :
-    eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
-      (weakGaugeFixedKernel x).starProjection f z) 2 volume ≤
-        (b * a : ℝ≥0) * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume := by
-  set p := (weakGaugeFixedKernel x).starProjection f
-  -- `‖p‖₂² = ⟪p, f⟫`, since `f - p` is orthogonal to the kernel.
-  have hpf : ⟪p, f⟫ = ‖p‖ ^ 2 := by
-    have h := (weakGaugeFixedKernel x).re_inner_starProjection_eq_normSq f
-    rwa [RCLike.re_to_real, ← Submodule.norm_coe, ← Submodule.starProjection_apply] at h
-  exact TauCeti.eLpNorm_exp_mul_smul_le_of_sq_le_abs_inner hb ha (hpf ▸ le_abs_self _)
+  obtain ⟨y, hy, hn, hw⟩ := exists_mem_gaugeFixedKernel_eLpNorm_eq hx hbound hu
+  exact (hw _).trans_le ((hK x D hx hsol hframe hD hD₀ y hy).trans_eq (by rw [hn]))
 
 /-- **The weighted estimate for the kernel projection, uniformly over a window of divisors.** For
 every degree `m`, radius `R₀` and rate `|c| < 1/2` there is a constant `K` with the following
@@ -423,32 +446,10 @@ theorem exists_forall_eLpNorm_exp_mul_smul_starProjection_le_of_forall_mem_norm_
   obtain ⟨K, hK⟩ :=
     exists_forall_eLpNorm_exp_mul_smul_le_of_mem_weakGaugeFixedKernel_of_forall_mem_norm_le m R₀
       hc
-  refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ f ↦ ?_⟩
-  set p := (weakGaugeFixedKernel x).starProjection f
-  have hKp := hK x D hx hbound hsol hframe hD hD₀ p
-    ((weakGaugeFixedKernel x).starProjection_apply_mem f)
-  -- A smaller rate gives a smaller weighted norm.
-  have hmono (c' c'' : ℝ) (h : c' ≤ c'') :
-      eLpNorm (fun z ↦ Real.exp (c' * √(1 + ‖z‖ ^ 2)) • p z) 2 volume ≤
-        eLpNorm (fun z ↦ Real.exp (c'' * √(1 + ‖z‖ ^ 2)) • p z) 2 volume := by
-    have hW : Continuous fun z : ℂ ↦ Real.exp (c' * √(1 + ‖z‖ ^ 2)) :=
-      (contDiff_exp_mul_sqrt_add_norm_sq (n := 0) c' one_pos).continuous
-    refine eLpNorm_mono (hW.aestronglyMeasurable.smul (Lp.aestronglyMeasurable p)) fun z ↦ ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
-      Real.norm_of_nonneg (Real.exp_pos _).le]
-    gcongr
-  -- So the weights of rate at most `|c|` cost at most `K`, those of rate at most `0` at most `1`.
-  have hw (c' : ℝ) (h : c' ≤ |c|) :
-      eLpNorm (fun z ↦ Real.exp (c' * √(1 + ‖z‖ ^ 2)) • p z) 2 volume ≤
-        K * eLpNorm p 2 volume := (hmono c' |c| h).trans hKp
-  have hw₀ (c' : ℝ) (h : c' ≤ 0) :
-      eLpNorm (fun z ↦ Real.exp (c' * √(1 + ‖z‖ ^ 2)) • p z) 2 volume ≤
-        (1 : ℝ≥0) * eLpNorm p 2 volume := by
-    simpa using hmono c' 0 h
-  rcases le_total 0 c with h0 | h0
-  · simpa using eLpNorm_exp_mul_smul_starProjection_le (hw₀ (-c) (by linarith))
-      (hw c (le_abs_self c))
-  · simpa using eLpNorm_exp_mul_smul_starProjection_le (hw (-c) (neg_le_abs c)) (hw₀ c h0)
+  exact ⟨K, fun x D hx hbound hsol hframe hD hD₀ ↦
+    (weakGaugeFixedKernel x).eLpNorm_exp_mul_smul_starProjection_le
+      (continuous_const.add (continuous_norm.pow 2)).sqrt.aestronglyMeasurable
+      (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _) (hK x D hx hbound hsol hframe hD hD₀)⟩
 
 /-- **The weighted estimate for the complementary projection, uniformly over a window of
 divisors.** For every degree `m`, radius `R₀` and rate `|c| < 1/2` there is a constant `K` such
@@ -467,19 +468,62 @@ theorem exists_forall_eLpNorm_exp_mul_smul_sub_starProjection_le_of_forall_mem_n
         eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
           (f - (weakGaugeFixedKernel x).starProjection f) z) 2 volume ≤
             K * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume := by
-  obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_smul_starProjection_le_of_forall_mem_norm_le m
-    R₀ hc
+  obtain ⟨K, hK⟩ :=
+    exists_forall_eLpNorm_exp_mul_smul_le_of_mem_weakGaugeFixedKernel_of_forall_mem_norm_le m R₀
+      hc
   refine ⟨1 + K, fun x D hx hbound hsol hframe hD hD₀ f ↦ ?_⟩
+  rw [ENNReal.coe_add, ENNReal.coe_one]
+  exact (weakGaugeFixedKernel x).eLpNorm_exp_mul_smul_sub_starProjection_le
+    (continuous_const.add (continuous_norm.pow 2)).sqrt.aestronglyMeasurable
+    (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _) (hK x D hx hbound hsol hframe hD hD₀) f
+
+/-- A weighted `L²` bound `‖exp(c φ) Π f‖₂ ≤ K₀ ‖exp(c φ) f‖₂` for the kernel projection gives
+the Sobolev bound `‖exp(c φ) Π f‖_(H^(k+1)) ≤ K₁ K₀ ‖exp(c φ) f‖₂`, where `K₁` is a constant in the
+elliptic estimate for `L_x - A` with `A = fderivWeightCoeff φ c`, since `exp(c φ) Π f` solves
+`L_x Y = A Y`. The weight exponent `φ` is arbitrary; it is `ρ` or the soft distance to the zeros
+below. -/
+private theorem exists_norm_exp_mul_smul_starProjection_le_of_eLpNorm_le (k : ℕ)
+    (hx : ContDiff ℝ ∞ x)
+    (hbound : ∀ i, ∀ n ≤ k, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
+    {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ) {c K₁ : ℝ}
+    (hφb : ∀ i j, ∃ M ≥ 0, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fderivWeightCoeff φ c i j) z‖ ≤ M)
+    (hK₁ : 0 ≤ K₁)
+    (hK₁b : ∀ (y f : ℂ → EuclideanSpace ℝ (Fin 4)) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ))
+      (v : Fin 4 → H^{(k : ℝ)}(ℂ)),
+      (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) →
+      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume] fun z ↦ (f z a : ℂ)) →
+      (∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ η → HasCompactSupport η →
+        ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ =
+          ∫ z, ⟪f z + WithLp.toLp 2 (fun i ↦ ∑ j : Fin 4, fderivWeightCoeff φ c i j z * y z j),
+            η z⟫) →
+      ‖u‖ ≤ K₁ * (‖v‖ + (eLpNorm y 2 volume).toReal))
+    {K₀ : ℝ≥0} (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ))
+    (hf : MemLp (fun z ↦ Real.exp (c * φ z) • f z) 2 volume)
+    (hK : eLpNorm (fun z ↦ Real.exp (c * φ z) • (weakGaugeFixedKernel x).starProjection f z) 2
+        volume ≤ K₀ * eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume) :
+    ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+      (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦
+        ((Real.exp (c * φ z) • (weakGaugeFixedKernel x).starProjection f z) a : ℂ)) ∧
+      ‖u‖ ≤ K₁ * K₀ * (eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume).toReal := by
   set p := (weakGaugeFixedKernel x).starProjection f
-  have hw : (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • (f - p) z) =ᵐ[volume]
-      (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) -
-        fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • p z := by
-    filter_upwards [Lp.coeFn_sub f p] with z hz
-    rw [hz]
-    simp only [Pi.sub_apply, smul_sub]
-  rw [eLpNorm_congr_ae hw, ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul]
-  exact (eLpNorm_sub_le one_le_two).trans
-    (add_le_add le_rfl (hK x D hx hbound hsol hframe hD hD₀ f))
+  have hwp : MemLp (fun z ↦ Real.exp (c * φ z) • p z) 2 volume :=
+    memLp_iff.2 <| hK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
+  have hweak (η : ℂ → EuclideanSpace ℝ (Fin 4)) (hη : ContDiff ℝ 2 η)
+      (hηc : HasCompactSupport η) :
+      ∫ z, ⟪p z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪(0 : ℂ → EuclideanSpace ℝ (Fin 4)) z, η z⟫ := by
+    simpa using (mem_weakGaugeFixedKernel_iff_contDiff_two hx.continuous).1
+      ((weakGaugeFixedKernel x).starProjection_apply_mem f) η hη hηc
+  -- The elliptic estimate with right side `0` bounds `exp(c φ) Π f` by its `L²` norm.
+  obtain ⟨u, hu, hun⟩ := exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k hx
+    hbound hφ hφb hK₁b MemLp.zero (Lp.memLp p) hweak hwp (v := 0)
+    (fun a ↦ by simpa [Pi.zero_def] using Lp.coeFn_zero ℂ 2 (volume : Measure ℂ))
+  have hY : (eLpNorm (fun z ↦ Real.exp (c * φ z) • p z) 2 volume).toReal ≤
+      K₀ * (eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume).toReal := by
+    simpa [ENNReal.toReal_mul] using
+      ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hf.eLpNorm_ne_top) hK
+  refine ⟨u, hu, hun.trans ?_⟩
+  rw [norm_zero, zero_add, mul_assoc]
+  gcongr
 
 /-- **The weighted Sobolev estimate for the kernel projection, uniformly over a window of
 divisors.** For every degree `m`, radius `R₀`, bound `B`, rate `|c| < 1/2` and order `k` there is a
@@ -514,41 +558,17 @@ theorem exists_forall_norm_exp_mul_smul_starProjection_le_mul_eLpNorm_of_forall_
   -- bounds by `‖exp(c ρ) f‖₂`.
   obtain ⟨K₀, hK₀⟩ :=
     exists_forall_eLpNorm_exp_mul_smul_starProjection_le_of_forall_mem_norm_le m R₀ hc
-  obtain ⟨M, -, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  have hρ : ContDiff ℝ ∞ fun z : ℂ ↦ √(1 + ‖z‖ ^ 2) := contDiff_sqrt_add_norm_sq one_pos
+  obtain ⟨M, hM0, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  rw [expWeightCoeff_eq_fderivWeightCoeff] at hM
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
-  refine ⟨K₁ * K₀, by positivity, fun x D hx hbound hsol hframe hD hD₀ hxb f hf ↦ ?_⟩
-  set p := (weakGaugeFixedKernel x).starProjection f
-  have hweak (η : ℂ → EuclideanSpace ℝ (Fin 4)) (hη : ContDiff ℝ ∞ η)
-      (hηc : HasCompactSupport η) :
-      ∫ z, ⟪p z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪(0 : ℂ → EuclideanSpace ℝ (Fin 4)) z, η z⟫ := by
-    simpa using (mem_weakGaugeFixedKernel_iff hx.continuous).1
-      ((weakGaugeFixedKernel x).starProjection_apply_mem f) η hη hηc
-  have hL2 := hK₀ x D hx hbound hsol hframe hD hD₀ f
-  have hwp : MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • p z) 2 volume :=
-    memLp_iff.2 <| hL2.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
-  have hwf : (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • (0 : ℂ → EuclideanSpace ℝ (Fin 4)) z) ∈
-      sobolevFields k := by
-    convert (sobolevFields k).zero_mem using 1
-    funext z
-    simp
-  obtain ⟨u, hu⟩ := (mem_sobolevFields_iff_exists_inclusionLp_ae_eq (by positivity)).1
-    (exp_mul_smul_mem_sobolevFields_natCast_add_one_of_memLp k hx (fun i n _ ↦ hbound i n)
-      (Lp.memLp p) MemLp.zero hweak hwp hwf)
-  have hu' := hK₁b x (expWeightCoeff c) hx
-    (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _)) (contDiff_expWeightCoeff c)
-    (fun i j n hn z ↦ (hM i j n hn z).trans (le_max_right _ _)) _ 0 u 0 hu
-    (fun a ↦ by simpa [Pi.zero_def] using Lp.coeFn_zero ℂ 2 (volume : Measure ℂ))
-    (fun η hη hηc ↦ by
-      simpa using integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq (c := c) hx.continuous
-        (Lp.memLp p) MemLp.zero hweak hη hηc)
-  have hY : (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • p z) 2 volume).toReal ≤
-      K₀ * (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume).toReal := by
-    simpa [ENNReal.toReal_mul] using
-      ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hf.eLpNorm_ne_top) hL2
-  refine ⟨u, hu, hu'.trans ?_⟩
-  rw [norm_zero, zero_add, mul_assoc]
-  gcongr
+  exact ⟨K₁ * K₀, by positivity, fun x D hx hbound hsol hframe hD hD₀ hxb f hf ↦
+    exists_norm_exp_mul_smul_starProjection_le_of_eLpNorm_le k hx (fun i n hn ↦ ⟨B, hxb i n hn⟩)
+      hρ (fun i j ↦ ⟨M, hM0, hM i j⟩) hK₁
+      (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+        (contDiff_fderivWeightCoeff hρ c) fun i j n hn z ↦ (hM i j n hn z).trans (le_max_right _ _))
+      f hf (hK₀ x D hx hbound hsol hframe hD hD₀ f)⟩
 
 /-- **The weighted Sobolev estimate for the complementary projection, uniformly over a window of
 divisors.** For every degree `m`, radius `R₀`, bound `B`, rate `|c| < 1/2` and order `k` there is a
@@ -583,5 +603,178 @@ theorem exists_forall_norm_exp_mul_smul_sub_starProjection_le_mul_norm_of_forall
   exact ⟨1 + 4 * K, by positivity, fun x D hx hbound hsol hframe hD hD₀ hxb ↦
     exists_norm_exp_mul_smul_sub_starProjection_le (by positivity) hK
       (hKproj x D hx hbound hsol hframe hD hD₀ hxb)⟩
+
+/-! ### Uniformity over the moduli space -/
+
+/-- **Exponential decay of the weak kernel away from the zeros, uniformly over the moduli
+space.** For every degree `m` and rate `c < 1/2` there is a constant `K` with the following
+property, where `d_D(z)` is the distance from `z` to the zeros. Let `x` be a smooth plane vortex
+with the degree-`m` end framing and zero divisor `D` whose coordinates have bounded derivatives of
+every order. Then every element `u` of the weak `L²` kernel of `L_x` satisfies
+
+`‖exp(c d_D) u‖₂ ≤ K ‖u‖₂`.
+
+The constant depends only on `m` and `c`, not on the vortex or on the position of its zeros; the
+derivative bounds only serve to identify the weak kernel with the smooth one. -/
+theorem exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_weakGaugeFixedKernel (m : ℕ) {c : ℝ}
+    (hc : c < 1 / 2) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ u ∈ weakGaugeFixedKernel x,
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • u z) 2 volume ≤
+          K * eLpNorm u 2 volume := by
+  obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_gaugeFixedKernel m hc
+  refine ⟨K, fun x D hx hbound hsol hframe hD u hu ↦ ?_⟩
+  obtain ⟨y, hy, hn, hw⟩ := exists_mem_gaugeFixedKernel_eLpNorm_eq hx hbound hu
+  exact (hw _).trans_le ((hK x D hx hsol hframe hD y hy).trans_eq (by rw [hn]))
+
+/-- **The weighted estimate for the kernel projection, uniformly over the moduli space.** For
+every degree `m` and rate `|c| < 1/2` there is a constant `K` with the following property, where
+`d_D(z)` is the distance from `z` to the zeros. Let `x` be a smooth plane vortex with the
+degree-`m` end framing and zero divisor `D` whose coordinates have bounded derivatives of every
+order, and let `Π` be the `L²`-orthogonal projection onto the weak kernel of `L_x`. Then every
+field `f` satisfies
+
+`‖exp(c d_D) Π f‖₂ ≤ K ‖exp(c d_D) f‖₂`,
+
+where either side may be infinite.
+
+The constant depends only on `m` and `c`: unlike
+`exists_forall_eLpNorm_exp_mul_smul_starProjection_le_of_forall_mem_norm_le`, whose weight is
+centred at the origin, this holds over the whole noncompact moduli space, including clusters of
+zeros that collide, separate or move off to infinity. -/
+theorem exists_forall_eLpNorm_exp_mul_infDist_smul_starProjection_le (m : ℕ) {c : ℝ}
+    (hc : |c| < 1 / 2) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ),
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) •
+          (weakGaugeFixedKernel x).starProjection f z) 2 volume ≤
+            K * eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • f z) 2 volume := by
+  obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_weakGaugeFixedKernel m hc
+  exact ⟨K, fun x D hx hbound hsol hframe hD ↦
+    (weakGaugeFixedKernel x).eLpNorm_exp_mul_smul_starProjection_le
+      (continuous_infDist_pt _).aestronglyMeasurable (ae_of_all _ fun _ ↦ infDist_nonneg)
+      (hK x D hx hbound hsol hframe hD)⟩
+
+/-- **The weighted estimate for the complementary projection, uniformly over the moduli space.**
+For every degree `m` and rate `|c| < 1/2` there is a constant `K` such that, under the hypotheses
+of `exists_forall_eLpNorm_exp_mul_infDist_smul_starProjection_le`, the component `f - Π f`
+orthogonal to the weak kernel satisfies
+
+`‖exp(c d_D) (f - Π f)‖₂ ≤ K ‖exp(c d_D) f‖₂`,
+
+where either side may be infinite. The constant depends only on `m` and `c`. -/
+theorem exists_forall_eLpNorm_exp_mul_infDist_smul_sub_starProjection_le (m : ℕ) {c : ℝ}
+    (hc : |c| < 1 / 2) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ),
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) •
+          (f - (weakGaugeFixedKernel x).starProjection f) z) 2 volume ≤
+            K * eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • f z) 2 volume := by
+  obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_weakGaugeFixedKernel m hc
+  refine ⟨1 + K, fun x D hx hbound hsol hframe hD f ↦ ?_⟩
+  rw [ENNReal.coe_add, ENNReal.coe_one]
+  exact (weakGaugeFixedKernel x).eLpNorm_exp_mul_smul_sub_starProjection_le
+    (continuous_infDist_pt _).aestronglyMeasurable (ae_of_all _ fun _ ↦ infDist_nonneg)
+    (hK x D hx hbound hsol hframe hD) f
+
+/-- **The weighted Sobolev estimate for the kernel projection with weights centred on the zeros,
+uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and order `k`
+there is a constant `K` with the following property. Let `x` be a smooth plane vortex with the
+degree-`m` end framing and zero divisor `D`, whose coordinates have bounded derivatives of every
+order and derivatives bounded by `B` through order `k`, let `Φ_D = softMinDist 1 D.toFinset`, a
+smooth function within `1 + log m` of the distance to the zeros, and let `Π` be the
+`L²`-orthogonal projection onto the weak kernel of `L_x`. For every field `f` with `exp(c Φ_D) f`
+square integrable, the coordinates of `exp(c Φ_D) Π f` are given by some
+`u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K ‖exp(c Φ_D) f‖₂`. That is,
+
+`‖exp(c Φ_D) Π f‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) f‖₂`,
+
+with `K` depending only on `m`, `B`, `c` and `k`, not on the position of the zeros. Unlike
+`exists_forall_norm_exp_mul_smul_starProjection_le_mul_eLpNorm_of_forall_mem_norm_le`, whose
+weight is centred at the origin, this holds over the whole noncompact moduli space, for clusters
+of zeros that collide, separate or move off to infinity. -/
+theorem exists_forall_norm_exp_mul_softMinDist_smul_starProjection_le_mul_eLpNorm (m : ℕ) (B : ℝ)
+    {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ),
+      MemLp (fun z ↦ Real.exp (c * softMinDist 1 D.toFinset z) • f z) 2 volume →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦
+          ((Real.exp (c * softMinDist 1 D.toFinset z) •
+            (weakGaugeFixedKernel x).starProjection f z) a : ℂ)) ∧
+        ‖u‖ ≤ K *
+          (eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D.toFinset z) • f z) 2 volume).toReal := by
+  -- The weighted `L²` estimate with the distance to the zeros, moved to the comparable smooth
+  -- weight `exp(c Φ_D)`, and the uniform elliptic estimate for `Y = exp(c Φ_D) Π f`, a weak
+  -- solution of `L_x Y = A Y` for the commutator `A` of `L_x` with the weight, whose coefficients
+  -- have derivatives bounded independently of the zeros.
+  obtain ⟨K₀, hK₀⟩ := exists_forall_eLpNorm_exp_mul_infDist_smul_starProjection_le m hc
+  obtain ⟨M, hM0, hM⟩ :=
+    exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le one_pos c k
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
+  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
+  refine ⟨K₁ * (E ^ 2 * K₀ : ℝ≥0), by positivity,
+    fun x D hx hbound hsol hframe hD hxb f hf ↦ ?_⟩
+  have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
+  exact exists_norm_exp_mul_smul_starProjection_le_of_eLpNorm_le k hx
+    (fun i n hn ↦ ⟨B, hxb i n hn⟩) hΦ (fun i j ↦ ⟨M, hM0, fun n hn z ↦ hM _ i j n hn z⟩) hK₁
+    (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+      (contDiff_fderivWeightCoeff hΦ c) fun i j n hn z ↦ (hM _ i j n hn z).trans (le_max_right _ _))
+    f hf (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
+      (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe) (Lp.aestronglyMeasurable f)
+      (Lp.aestronglyMeasurable _) (hK₀ x D hx hbound hsol hframe hD f))
+
+/-- **The weighted Sobolev estimate for the complementary projection with weights centred on the
+zeros, uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and
+order `k` there is a constant `K` such that, under the hypotheses of
+`exists_forall_norm_exp_mul_softMinDist_smul_starProjection_le_mul_eLpNorm`, with
+`Φ_D = softMinDist 1 D.toFinset`, the component `f - Π f` orthogonal to the weak kernel satisfies
+
+`‖exp(c Φ_D) (f - Π f)‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) f‖_(H^(k+1))`,
+
+the Sobolev norms being those of the coordinates. The constant depends only on `m`, `B`, `c` and
+`k`, not on the position of the zeros. Over a window of divisors with the weight centred at the
+origin this is
+`exists_forall_norm_exp_mul_smul_sub_starProjection_le_mul_norm_of_forall_mem_norm_le`. -/
+theorem exists_forall_norm_exp_mul_softMinDist_smul_sub_starProjection_le_mul_norm (m : ℕ)
+    (B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ),
+      ∀ v : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+      (∀ a, ⇑(inclusionLp (by positivity) (v a)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • f z) a : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦
+          ((Real.exp (c * softMinDist 1 D.toFinset z) •
+            (f - (weakGaugeFixedKernel x).starProjection f) z) a : ℂ)) ∧
+        ‖u‖ ≤ K * ‖v‖ := by
+  obtain ⟨K, hK, hKproj⟩ :=
+    exists_forall_norm_exp_mul_softMinDist_smul_starProjection_le_mul_eLpNorm m B hc k
+  exact ⟨1 + 4 * K, by positivity, fun x D hx hbound hsol hframe hD hxb ↦
+    exists_norm_exp_mul_smul_sub_starProjection_le (by positivity) hK
+      (hKproj x D hx hbound hsol hframe hD hxb)⟩
 
 end TauCeti.Vortex

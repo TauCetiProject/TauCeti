@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.SingularSupport
 public import TauCeti.Analysis.Distribution.WaveFrontSet.VectorValued
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Closure
 
 /-!
 # The Sobolev wave front set of a vector-valued distribution
@@ -58,6 +59,9 @@ finite Sobolev order near every compact set
   `Distribution.vectorSobolevSingularSupport_sum_mapCLM_smulLeftCLM_subset`: smooth changes of
   frame.
 * `Distribution.exists_disjoint_vectorSobolevSingularSupport`: the local finite Sobolev order.
+* `Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`: inclusions of
+  `H^s` wave front sets with a fixed order shift, on an open set, give the inclusion of wave front
+  sets there.
 * `Distribution.vectorSobolevWaveFrontSet_mapCLM_toSpanSingleton_delta_eq_empty`,
   `Distribution.vectorSobolevSingularSupport_mapCLM_toSpanSingleton_delta_eq_empty`: in dimension
   `d`, the point mass `δ_{x₀} v` is `H^s` for `s < -d / 2`.
@@ -620,6 +624,29 @@ theorem exists_disjoint_vectorSobolevSingularSupport (T : 𝓓'(Ω, F)) {K : Set
   calc -∑ j, |r j| ≤ -|r i| :=
         neg_le_neg (Finset.single_le_sum (fun j _ ↦ abs_nonneg (r j)) (Finset.mem_univ i))
     _ ≤ r i := neg_abs_le (r i)
+
+/-- **From `H^s` order shifts to the wave front set.** If on an open set `O`, for every `s`, the
+`H^{s+m}` wave front set of `T` lies in the `H^s` wave front set of `Y`, then on `O` the wave front
+set of `T` lies in that of `Y`. Away from `ξ = 0`, the wave front set of a component of `T` is the
+closure of the union of its `H^s` wave front sets
+(`Distribution.waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet`), and the points of `O`
+at which `Y` is microlocally smooth form an open set. -/
+theorem vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet {T : 𝓓'(Ω, F')}
+    {Y : 𝓓'(Ω, F)} {O : Set (E × E)} (hO : IsOpen O) (m : ℝ)
+    (h : ∀ s, T.vectorSobolevWaveFrontSet (s + m) ∩ O ⊆ Y.vectorSobolevWaveFrontSet s) :
+    T.vectorWaveFrontSet ∩ O ⊆ Y.vectorWaveFrontSet := by
+  rintro p ⟨hp, hpO⟩
+  by_contra hY
+  -- Some `H^s` wave front set of a component `ℓ T` meets the open neighbourhood of `p` in `O` on
+  -- which `Y` is microlocally smooth.
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
+  rw [waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet] at hℓ
+  obtain ⟨q, ⟨⟨-, hqY⟩, hqO⟩, hq⟩ := mem_closure_iff_nhds.1 hℓ.2 _
+    (((isOpen_diff_vectorWaveFrontSet Y).inter hO).mem_nhds ⟨⟨hℓ.1, hY⟩, hpO⟩)
+  obtain ⟨s, hs⟩ := mem_iUnion.1 hq
+  refine hqY (vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet (s - m) _ (h (s - m) ⟨?_, hqO⟩))
+  rw [sub_add_cancel]
+  exact sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet s ℓ T hs
 
 end Frame
 

@@ -141,7 +141,7 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
         permutationGL (k := k) τ) * b₄ := by
     group
   rw [hfactor]
-  rcases permutationGL_swap_mul_mul_permutationGL_mem hab
+  rcases permutationGL_swap_mul_mul_permutationGL_mem (Fin.covBy_of_val_add_one_eq hab)
       (mul_mem (mul_mem hb₂ hb₃) hd) τ with h | h
   · exact Or.inl (DoubleCoset.doubleCoset_eq_of_mem h ▸
       DoubleCoset.mem_doubleCoset.mpr ⟨b₁, hb₁, b₄, hb₄, rfl⟩)
@@ -155,16 +155,11 @@ private theorem permutationGL_swap_mul_transvectionUnit_mul_inv_notMem {m : ℕ}
     (hab : a < b) :
     permutationGL (k := k) (Equiv.swap a b) * transvectionUnit hab.ne (1 : k) *
         (permutationGL (k := k) (Equiv.swap a b))⁻¹ ∉ upperTriangularGroup (Fin m) k := by
-  have hconj : permutationGL (k := k) (Equiv.swap a b) * transvectionUnit hab.ne (1 : k) *
-      (permutationGL (k := k) (Equiv.swap a b))⁻¹ =
-        (permutationGL (k := k) (Equiv.swap a b))⁻¹ * transvectionUnit hab.ne (1 : k) *
-          permutationGL (k := k) (Equiv.swap a b) := by
-    rw [← map_inv, Equiv.swap_inv]
   intro hmem
+  rw [permutationGL_swap_inv,
+    permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hab.ne] at hmem
   have hentry := UpperTriangularGroup.mem_iff.mp hmem (i := b) (j := a) hab
-  rw [hconj, coe_permutationGL_inv_mul_mul_permutationGL_apply, Equiv.swap_apply_left,
-    Equiv.swap_apply_right, coe_transvectionUnit, Matrix.transvection] at hentry
-  simp [hab.ne] at hentry
+  simp at hentry
 
 /-- The permutation matrix of the transposition of `i` and `i + 1`, as an element of the
 diagonal-torus normalizer. -/

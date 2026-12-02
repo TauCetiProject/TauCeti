@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Geometry.Symplectic.Cayley.Tangent
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The linearized Floer operator under holomorphic changes of domain coordinates
@@ -79,12 +81,21 @@ Let `dφ_w` be complex linear, so that it is multiplication by a complex number 
   structure and `φ` has period one in `t`, the form `η'` is `C^n` when the end structure, `u` and
   `η` are, and has period one
   (`TauCeti.Floer.contDiff_covectorPullback_of_eqOn`,
-  `TauCeti.Floer.covectorPullback_add_snd_of_periodic_snd`). For a holomorphic chart the norms of
+  `TauCeti.Floer.covectorPullback_add_snd_of_periodic_snd`). It depends on the map `u` only on
+  the support of `η` (`TauCeti.Floer.covectorPullback_congr_map_of_support`). For a holomorphic
+  chart the norms of
   `η'(w)` and `η (φ w)` agree up to the Jacobian and the factor `(1 + ‖J‖)²`
-  (`TauCeti.Floer.det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le`).
+  (`TauCeti.Floer.det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le`), so where
+  `det dφ > 0` and `‖J‖ ≤ B`, `|det dφ| ‖η ∘ φ‖²` is at most `(1 + B)²` times the energy density of
+  `η'` (`TauCeti.Floer.abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart`).
 
 Away from solutions, `floerLinearization_perturbationPullback_eq_sub` gives the correction
-`-b (dJ ξ) F(u)` for endomorphism-valued families with `J² = -1` near the target point.
+`-b (dJ ξ) F(u)` for endomorphism-valued families with `J² = -1` near the target point. For the
+zeroth-order coefficient it is `-b (dJ(·)) F(u)`
+(`TauCeti.SymplecticForm.floerLinearizationCoeff_perturbationPullback_eq_sub`), and the formal
+adjoint acquires the correction `-b η' ∘ (dJ(·)) F(u)`
+(`TauCeti.SymplecticForm.floerLinearizationAdjoint_perturbationPullback_eq_sub`); this is how
+the transformation laws apply to approximate solutions such as pre-glued maps.
 
 These are the identities through which the end estimates of the linearized operator on a cylinder
 (`TauCeti.Geometry.Symplectic.Floer.EndLinearization`) apply on the ends of a punctured domain.
@@ -160,6 +171,16 @@ theorem covectorPullback_eq_zero_of_apply_eq_zero (φ : ℝ × ℝ → ℝ × �
     (h : η (φ w) = 0) : covectorPullback φ J u η w = 0 := by
   simp only [covectorPullback_apply, h, ContinuousLinearMap.zero_comp]
 
+/-- The pulled-back covector field depends on the map only on the support of the covector field. -/
+theorem covectorPullback_congr_map_of_support (φ : ℝ × ℝ → ℝ × ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {u u' : ℝ × ℝ → V} (η : ℝ × ℝ → V →L[ℝ] ℝ) (h : ∀ z ∈ support η, u z = u' z) :
+    covectorPullback φ J u η = covectorPullback φ J u' η := by
+  funext w
+  by_cases hw : φ w ∈ support η
+  · rw [covectorPullback_apply, covectorPullback_apply, h _ hw]
+  · rw [covectorPullback_eq_zero_of_apply_eq_zero _ _ _ (notMem_support.1 hw),
+      covectorPullback_eq_zero_of_apply_eq_zero _ _ _ (notMem_support.1 hw)]
+
 /-- The pulled-back covector field has period `c` in the second coordinate when `φ` has, as an end
 chart `(s, t) ↦ φ (s, t)` of a cylindrical end does for `c = 1`. -/
 theorem covectorPullback_add_snd_of_periodic_snd {φ : ℝ × ℝ → ℝ × ℝ} {c : ℝ}
@@ -190,6 +211,34 @@ theorem contDiff_covectorPullback_of_eqOn {φ : ℝ × ℝ → ℝ × ℝ} {J : 
     (contDiffAt_const (c := (1 : V →L[ℝ] V)))).add (hA.snd.smul hJζ)) ?_).contDiffWithinAt
   filter_upwards [hU.mem_nhds hζ] with ζ' hζ'
   simp only [Pi.smul_apply', ← hJeq hζ', Function.comp_apply]
+
+variable [FiniteDimensional ℝ V] in
+/-- Far out in the chart `ψ`, where `ψ` is `C³`, `J` is a `C²` family `J_e(t)` and `u` is `C²`, a
+`C²` covector field `η` vanishing in the chart outside a band `(R, b) × ℝ` with `R > R₁` reads in
+the chart as a `C²` form `η (ψ ·) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`). -/
+theorem contDiff_covectorPullback_of_chart {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {ψ : ℝ × ℝ → ℝ × ℝ} {R₁ : ℝ} (hψ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 3 ψ ζ)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (ψ ζ) = Je ζ.2)
+    {u : ℝ × ℝ → V} (hu : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 2 u (ψ ζ))
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) {R b : ℝ} (hR : R₁ < R)
+    (hvan : ∀ s t, s ∉ Ioo R b → η (ψ (s, t)) = 0) :
+    ContDiff ℝ 2
+      (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) := by
+  -- Before the height `R > R₁` the form `η ∘ ψ` vanishes near every point.
+  have hvan₀ (ζ : ℝ × ℝ) (hζ : ζ.1 ≤ R₁) : η ∘ ψ =ᶠ[𝓝 ζ] 0 :=
+    eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc (f := η ∘ ψ) hvan
+      fun h ↦ lt_irrefl _ ((hζ.trans_lt hR).trans_le h.1)
+  refine contDiff_covectorPullback_of_eqOn (U := {ζ | R₁ < ζ.1})
+    (Je := fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
+    (isOpen_lt continuous_const continuous_fst) hψ
+    (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
+    (fun ζ hζ ↦ by simp only [Function.comp_apply, hJeq ζ hζ]) hu
+    (contDiff_iff_contDiffAt.2 fun ζ ↦ ?_) fun ζ hζ ↦ not_le.1 fun h ↦
+      notMem_tsupport_iff_eventuallyEq.2 (hvan₀ ζ h) hζ
+  rcases lt_or_ge R₁ ζ.1 with hζ | hζ
+  · exact hη.contDiffAt.comp ζ ((hψ ζ hζ).of_le (by norm_num))
+  · exact contDiffAt_const.congr_of_eventuallyEq (hvan₀ ζ hζ)
 
 /-- The pulled-back covector field is `C^n` when `φ` is `C^(n+1)`, `η` is `C^n` with support in a
 set `S`, and on `S` the map `u` is `C^n` and `J` is `C^n` along `u`: near a point whose image lies
@@ -276,6 +325,26 @@ theorem det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le [FiniteDime
           pow_le_pow_left₀ (norm_nonneg _)
             ((θ.opNorm_comp_le _).trans (mul_le_mul_of_nonneg_left hM (norm_nonneg _))) 2
       _ = _ := by rw [← hr2]; ring
+
+/-- **The `L²` density on the band of a holomorphic chart.** Let `φ = realChart f` be the real chart
+of a map `f` with complex derivative at `ζ` and `det dφ > 0` there, and let `‖J‖ ≤ B` at `φ ζ`
+along `u`. Then `|det dφ| ‖η ∘ φ‖²` is at most `(1 + B)²` times the `W^{1,2}` energy density of the
+pulled-back form `η' = η (φ ·) ∘ (a + b J)` at `ζ`. This is the pointwise comparison by which the
+energy of `η'` on an end bounds the `L²` norm of `η` on the image of the end. -/
+theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart [FiniteDimensional ℝ V]
+    {f : ℂ → ℂ} {f' : ℂ} {ζ : ℝ × ℝ} (hf : HasDerivAt f f' (Complex.equivRealProdCLM.symm ζ))
+    (hdet : 0 < (fderiv ℝ (TauCeti.Complex.realChart f) ζ).det)
+    (J : ℝ × ℝ → V → AlmostComplexStructure V) (u : ℝ × ℝ → V) (η : ℝ × ℝ → V →L[ℝ] ℝ) {B : ℝ}
+    (hB : ‖(J (TauCeti.Complex.realChart f ζ)
+      (u (TauCeti.Complex.realChart f ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B) :
+    |(fderiv ℝ (TauCeti.Complex.realChart f) ζ).det| *
+        ‖η (TauCeti.Complex.realChart f ζ)‖ ^ 2 ≤
+      (1 + B) ^ 2 * sobolevDensity (covectorPullback (TauCeti.Complex.realChart f)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) ζ := by
+  have hf' := Complex.normSq_pos.1 (by rw [← TauCeti.Complex.det_fderiv_realChart hf]; exact hdet)
+  exact abs_det_mul_norm_sq_le_mul_sobolevDensity hdet
+    (det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le hf hf' J u η).1 (norm_nonneg _)
+    hB
 
 end TauCeti.Floer
 
@@ -737,6 +806,43 @@ section Adjoint
 
 variable {η : ℝ × ℝ → V →L[ℝ] ℝ}
 
+/-- **The zeroth-order coefficient under a holomorphic change of coordinates, off solutions.**
+Let `dφ_w` be complex linear, with `(a, b) = dφ_w (1, 0)`, and let the Hamiltonians be
+differentiable near `u (φ w)` with Hamiltonian vector fields differentiable there. Then the
+zeroth-order part of the linearized operator of the pulled-back data at `w` is
+`a C - b J C - b (dJ(·)) F(u)`, for the zeroth-order part `C` of the linearized operator at `φ w`,
+the target derivative `dJ` of `J(φ w, ·)` at `u (φ w)` and the Floer operator `F(u)` at `φ w`. -/
+theorem floerLinearizationCoeff_perturbationPullback_eq_sub (ω : SymplecticForm V)
+    (hφ : DifferentiableAt ℝ φ w)
+    (hφJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ φ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hu : DifferentiableAt ℝ u (φ w))
+    (hKs : ∀ᶠ y in 𝓝 (u (φ w)), DifferentiableAt ℝ (Ks (φ w)) y)
+    (hKt : ∀ᶠ y in 𝓝 (u (φ w)), DifferentiableAt ℝ (Kt (φ w)) y)
+    (hXs : DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks (φ w))) (u (φ w)))
+    (hXt : DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt (φ w))) (u (φ w))) :
+    ω.floerLinearizationCoeff (fun w' y ↦ (J (φ w') y).toLinearMap.toContinuousLinearMap)
+        (perturbationPullback φ Ks Kt stdComplexLineReal)
+        (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ) w =
+      (fderiv ℝ φ w stdComplexLineReal).1 • ω.floerLinearizationCoeff
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w) -
+        (fderiv ℝ φ w stdComplexLineReal).2 •
+          ((J (φ w) (u (φ w))).toLinearMap.toContinuousLinearMap.comp (ω.floerLinearizationCoeff
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w))) -
+        (fderiv ℝ φ w stdComplexLineReal).2 •
+          (fderiv ℝ (fun y ↦ (J (φ w) y).toLinearMap.toContinuousLinearMap) (u (φ w))).flip
+            (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+              (φ w)) := by
+  ext v
+  -- On the constant direction `v` the linearized operator is its zeroth-order part.
+  have h := ω.floerLinearization_perturbationPullback_eq_sub
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (ξ := fun _ ↦ v) hφ hφJ hu
+    (differentiableAt_const v) hKs hKt hXs hXt
+    (.of_forall fun y ↦ (J (φ w) y).toContinuousLinearMap_mul_self)
+  have hc : (fun _ : ℝ × ℝ ↦ v) ∘ φ = fun _ ↦ v := rfl
+  simp only [hc, floerLinearization_eq_add] at h
+  simpa using h
+
 /-- **The zeroth-order coefficient under a holomorphic change of coordinates.** Under the
 hypotheses of `floerLinearization_perturbationPullback`, the zeroth-order part of the linearized
 operator of the pulled-back data at `w` is `a C - b J C`, for the zeroth-order part `C` of the
@@ -760,22 +866,18 @@ theorem floerLinearizationCoeff_perturbationPullback (ω : SymplecticForm V)
         (fderiv ℝ φ w stdComplexLineReal).2 •
           ((J (φ w) (u (φ w))).toLinearMap.toContinuousLinearMap.comp (ω.floerLinearizationCoeff
             (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w))) := by
-  ext v
-  -- On the constant direction `v` the linearized operator is its zeroth-order part.
-  have h := ω.floerLinearization_perturbationPullback (J := J) (ξ := fun _ ↦ v) hφ hφJ hu
-    (differentiableAt_const v) hKs hKt hXs hXt hF
-  have hc : (fun _ : ℝ × ℝ ↦ v) ∘ φ = fun _ ↦ v := rfl
-  simp only [hc, floerLinearization_eq_add] at h
-  simpa using h
+  rw [ω.floerLinearizationCoeff_perturbationPullback_eq_sub hφ hφJ hu hKs hKt hXs hXt, hF,
+    map_zero, smul_zero, sub_zero]
 
-/-- **Holomorphic changes of coordinates multiply the formal adjoint by the Jacobian.** Let `φ` be
-`C²` at `w` with complex-linear derivative near `w`, with `(a, b) = dφ_w (1, 0)`, and let `u` solve
-the Floer equation at `φ w`. Read the covector field `η` in the new coordinates as the
-`(0, 1)`-form `η' (w') = η (φ w') ∘ (a + b J(φ w', u (φ w')))` (`TauCeti.Floer.covectorPullback`).
-Then the formal adjoint of the linearized Floer operator of the pulled-back data along `u ∘ φ`,
-applied to `η'` at `w`, is `det dφ_w = a² + b²` times the formal adjoint along `u` applied to `η`
-at `φ w`. -/
-theorem floerLinearizationAdjoint_perturbationPullback (ω : SymplecticForm V)
+/-- **The formal adjoint under a holomorphic change of coordinates, off solutions.** Let `φ` be
+`C²` at `w` with complex-linear derivative near `w`, with `(a, b) = dφ_w (1, 0)`. Read the
+covector field `η` in the new coordinates as the `(0, 1)`-form
+`η' (w') = η (φ w') ∘ (a + b J(φ w', u (φ w')))` (`TauCeti.Floer.covectorPullback`). Then the
+formal adjoint of the linearized Floer operator of the pulled-back data along `u ∘ φ`, applied to
+`η'` at `w`, is `det dφ_w = a² + b²` times the formal adjoint along `u` applied to `η` at `φ w`,
+minus `b η'(w) ∘ (dJ(·)) F(u)`, for the target derivative `dJ` of `J(φ w, ·)` at `u (φ w)` and the
+Floer operator `F(u)` at `φ w`. -/
+theorem floerLinearizationAdjoint_perturbationPullback_eq_sub (ω : SymplecticForm V)
     (hφ : ContDiffAt ℝ 2 φ w)
     (hφJ : ∀ᶠ w' in 𝓝 w, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.product ℝ) (fderiv ℝ φ w' : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
@@ -784,8 +886,6 @@ theorem floerLinearizationAdjoint_perturbationPullback (ω : SymplecticForm V)
     (hKt : ∀ᶠ y in 𝓝 (u (φ w)), DifferentiableAt ℝ (Kt (φ w)) y)
     (hXs : DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks (φ w))) (u (φ w)))
     (hXt : DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt (φ w))) (u (φ w)))
-    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w) =
-      0)
     (hη : DifferentiableAt ℝ η (φ w))
     (hJu : DifferentiableAt ℝ (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) (φ w)) :
     ω.floerLinearizationAdjoint (fun w' y ↦ (J (φ w') y).toLinearMap.toContinuousLinearMap)
@@ -793,7 +893,12 @@ theorem floerLinearizationAdjoint_perturbationPullback (ω : SymplecticForm V)
         (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ)
         (covectorPullback φ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) w =
       (fderiv ℝ φ w).det • ω.floerLinearizationAdjoint
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η (φ w) := by
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η (φ w) -
+        (fderiv ℝ φ w stdComplexLineReal).2 •
+          (covectorPullback φ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η w).comp
+            ((fderiv ℝ (fun y ↦ (J (φ w) y).toLinearMap.toContinuousLinearMap) (u (φ w))).flip
+              (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+                (φ w))) := by
   have hφd : DifferentiableAt ℝ φ w := hφ.differentiableAt (by norm_num)
   have hφJw := hφJ.self_of_nhds
   set Ψ : ℝ × ℝ → V →L[ℝ] ℝ := fun z ↦ (η z).comp (J z (u z)).toLinearMap.toContinuousLinearMap
@@ -827,7 +932,7 @@ theorem floerLinearizationAdjoint_perturbationPullback (ω : SymplecticForm V)
   rw [floerLinearizationAdjoint_def, floerLinearizationAdjoint_def, hηeJ, hηe,
     ((ha.fun_smul hηφ).fun_add (hb.fun_smul hΨφ)).fderiv,
     ((ha.fun_smul hΨφ).fun_sub (hb.fun_smul hηφ)).fderiv,
-    ω.floerLinearizationCoeff_perturbationPullback hφd hφJw hu hKs hKt hXs hXt hF, hdet]
+    ω.floerLinearizationCoeff_perturbationPullback_eq_sub hφd hφJw hu hKs hKt hXs hXt, hdet]
   -- Expand everything on a vector; the derivatives of `a` and `b` cancel by the Cauchy–Riemann
   -- equations.
   ext v
@@ -843,6 +948,36 @@ theorem floerLinearizationAdjoint_perturbationPullback (ω : SymplecticForm V)
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_snd', hCR]
   ring
+
+
+/-- **Holomorphic changes of coordinates multiply the formal adjoint by the Jacobian.** Let `φ` be
+`C²` at `w` with complex-linear derivative near `w`, with `(a, b) = dφ_w (1, 0)`, and let `u` solve
+the Floer equation at `φ w`. Read the covector field `η` in the new coordinates as the
+`(0, 1)`-form `η' (w') = η (φ w') ∘ (a + b J(φ w', u (φ w')))` (`TauCeti.Floer.covectorPullback`).
+Then the formal adjoint of the linearized Floer operator of the pulled-back data along `u ∘ φ`,
+applied to `η'` at `w`, is `det dφ_w = a² + b²` times the formal adjoint along `u` applied to `η`
+at `φ w`. -/
+theorem floerLinearizationAdjoint_perturbationPullback (ω : SymplecticForm V)
+    (hφ : ContDiffAt ℝ 2 φ w)
+    (hφJ : ∀ᶠ w' in 𝓝 w, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ φ w' : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hu : DifferentiableAt ℝ u (φ w))
+    (hKs : ∀ᶠ y in 𝓝 (u (φ w)), DifferentiableAt ℝ (Ks (φ w)) y)
+    (hKt : ∀ᶠ y in 𝓝 (u (φ w)), DifferentiableAt ℝ (Kt (φ w)) y)
+    (hXs : DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks (φ w))) (u (φ w)))
+    (hXt : DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt (φ w))) (u (φ w)))
+    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w) =
+      0)
+    (hη : DifferentiableAt ℝ η (φ w))
+    (hJu : DifferentiableAt ℝ (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) (φ w)) :
+    ω.floerLinearizationAdjoint (fun w' y ↦ (J (φ w') y).toLinearMap.toContinuousLinearMap)
+        (perturbationPullback φ Ks Kt stdComplexLineReal)
+        (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ)
+        (covectorPullback φ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) w =
+      (fderiv ℝ φ w).det • ω.floerLinearizationAdjoint
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η (φ w) := by
+  rw [ω.floerLinearizationAdjoint_perturbationPullback_eq_sub hφ hφJ hu hKs hKt hXs hXt hη hJu, hF,
+    map_zero, ContinuousLinearMap.comp_zero, smul_zero, sub_zero]
 
 end Adjoint
 

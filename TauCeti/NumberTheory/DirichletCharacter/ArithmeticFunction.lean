@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.ArithmeticFunction.CompletelyMultiplicative
 public import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
 # Arithmetic functions of Dirichlet characters
@@ -35,7 +36,7 @@ variable {R : Type*} [CommMonoidWithZero R] {M N : ℕ}
 
 /-- At a power of a nonzero natural number, a character's arithmetic function is the
 corresponding power of its character value. -/
-@[simp] theorem toArithmeticFunction_apply_pow (χ : DirichletCharacter R M)
+theorem toArithmeticFunction_apply_pow (χ : DirichletCharacter R M)
     {n : ℕ} (hn : n ≠ 0) (k : ℕ) : toArithmeticFunction (χ ·) (n ^ k) = χ n ^ k := by
   rw [← χ.apply_eq_toArithmeticFunction_apply (pow_ne_zero _ hn), Nat.cast_pow, map_pow]
 
@@ -64,10 +65,8 @@ end CommMonoidWithZero
 
 /-- The coefficients of the Möbius-twisted Dirichlet character have norm at most one. -/
 theorem norm_mul_moebius_le_one {N : ℕ} (χ : DirichletCharacter ℂ N) (n : ℕ) :
-    ‖χ n * (μ n : ℂ)‖ ≤ 1 := by
-  rw [norm_mul]
-  have hμ : ‖(μ n : ℂ)‖ ≤ 1 := by exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := n)
-  exact (mul_le_of_le_one_right (norm_nonneg _) hμ).trans (χ.norm_le_one n)
+    ‖χ n * (μ n : ℂ)‖ ≤ 1 :=
+  (ArithmeticFunction.norm_mul_moebius_le n (χ n)).trans (χ.norm_le_one n)
 
 /-- On `Re s > 1`, a character's arithmetic function has an absolutely convergent
 Dirichlet series with sum equal to its continued L-function. -/

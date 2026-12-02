@@ -50,6 +50,7 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   `Int.negOnePow_mul_negOnePow_sub`, `Int.negOnePow_add_one_sub`,
   `TauCeti.negOnePow_mul_negOnePow_of_even`: the parity identities behind the sign cancellations
   of twisted differentials.
+* `Int.negOnePow_mul_negOnePow_mul_neg`: the sign `(-1) ^ (d (q - d))` of a reindexing by `d`.
 * `TauCeti.negOnePow_smul_op_smul_negOnePow_smul_op_smul`: reassociating two right actions past
   two signs.
 -/
@@ -286,6 +287,14 @@ theorem negOnePow_mul_negOnePow_of_even {a b c : ℤ} (h : Even (a + b - c)) :
     a.negOnePow * b.negOnePow = c.negOnePow := by
   rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
   exact h
+
+/-- The signs `(-1) ^ d` and `(-1) ^ (q (-d))` combine to `(-1) ^ (d (q - d))`: the exponents
+differ by `d (d + 1) - 2 d q`, which is even. -/
+theorem _root_.Int.negOnePow_mul_negOnePow_mul_neg (d q : ℤ) :
+    d.negOnePow * (q * -d).negOnePow = (d * (q - d)).negOnePow :=
+  negOnePow_mul_negOnePow_of_even <| by
+    rw [show d + q * -d - d * (q - d) = d * (d + 1) - 2 * (d * q) by ring]
+    exact (Int.even_mul_succ_self d).sub (even_two_mul _)
 
 end Parity
 

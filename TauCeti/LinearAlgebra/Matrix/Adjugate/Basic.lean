@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
+import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
 # Matrix adjugation
@@ -33,7 +34,8 @@ In particular, such scalar quasi-inverses commute: `A * B = c • 1 ↔ B * A = 
 a form with its `c`-scaled dual, whose Gram matrix is `c` times the inverse Gram matrix. Such
 inverses up to `c` are transported by congruence: if `B₁ = Pᵀ * B₂ * P` where `P` has a right
 inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ * P'ᵀ`
-(`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`).
+(`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`), and they transport along ring homomorphisms
+(`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
 Cramer's rule expresses the determinant of `A` with one row or one column replaced through the
 adjugate. Summing over the replaced row, or over the replaced column, gives in both cases
@@ -42,7 +44,12 @@ adjugate. Summing over the replaced row, or over the replaced column, gives in b
 `A` in the direction `B`, read row by row or column by column.
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
-minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`).
+minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
+type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
+(`Matrix.adjugate_apply_self_eq_det_submatrix`). When the rows of `A` other than row `j` sum to
+`0`, column `j` of the adjugate is constant
+(`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
+Laplacian is computed from its principal minors.
 -/
 
 public section
@@ -182,5 +189,68 @@ theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
     (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
   simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
+
+/-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
+the row and the column of `i`. -/
+theorem adjugate_apply_self_eq_det_submatrix {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (i : n) :
+    A.adjugate i i = (A.submatrix ((↑) : {j // j ≠ i} → n) (↑)).det := by
+  rw [adjugate_apply, twoBlockTriangular_det _ (· ≠ i) fun k hk j hj ↦ by
+    simp [not_not.1 hk, hj]]
+  have hblock : toSquareBlockProp (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) = 1 := by
+    ext ⟨a, ha⟩ ⟨b, hb⟩
+    obtain rfl := not_not.1 ha
+    obtain rfl := not_not.1 hb
+    simp [toSquareBlockProp_def]
+  rw [hblock, det_one, mul_one]
+  congr 1
+  ext a b
+  simp [toSquareBlockProp_def, updateRow_ne a.property]
+
+/-- If every row of `A` other than row `j` sums to `0`, then column `j` of the adjugate is
+constant: `adj A i j = adj A j j` for every `i`. -/
+theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) {j : n} (hA : ∀ k, k ≠ j → ∑ l, A k l = 0) (i : n) :
+    A.adjugate i j = A.adjugate j j := by
+  set B := A.updateRow j (Pi.single i 1)
+  -- `B` sends the all-ones vector to `Pi.single j 1`.
+  have hB : B *ᵥ 1 = Pi.single j 1 := by
+    ext k
+    by_cases hk : k = j
+    · subst hk
+      simp [B, mulVec, dotProduct]
+    · simp [B, mulVec, dotProduct, hk, hA k hk]
+  -- Hence `det B = adj B j j`, from `adj B * B = det B • 1`.
+  have hdet : B.det = B.adjugate j j := by
+    simpa [mulVec_mulVec, adjugate_mul, smul_mulVec, mulVec_single] using
+      congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
+  rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
+
+end Matrix
+
+namespace Matrix
+
+/-- Mapping a scalar multiple of the identity matrix along a ring homomorphism `f : R →+* S`
+gives `(f a) • 1`. -/
+theorem map_smul_one {n R S : Type*} [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) (a : R) :
+    (a • (1 : Matrix n n R)).map f = f a • (1 : Matrix n n S) := by
+  rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
+`M.map f * J.map f = f a • 1`. -/
+theorem map_mul_eq_smul_one {n R S : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M J : Matrix n n R} {a : R}
+    (h : M * J = a • 1) : M.map f * J.map f = f a • 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_smul_one]
+
+/-- Along an injective ring homomorphism `f : R →+* S`, `M * J = a • 1` is equivalent to
+`M.map f * J.map f = f a • 1`. -/
+theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] {f : R →+* S} (hf : Function.Injective f)
+    (M J : Matrix n n R) (a : R) :
+    M.map f * J.map f = f a • 1 ↔ M * J = a • 1 :=
+  ⟨fun h ↦ Matrix.map_injective hf <| by dsimp only; rw [Matrix.map_mul, h, Matrix.map_smul_one],
+   map_mul_eq_smul_one f⟩
 
 end Matrix

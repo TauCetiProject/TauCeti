@@ -174,8 +174,8 @@ theorem fderiv_comp_neg_fst_add_neg_apply_eq_zero_iff (ω : SymplecticForm V)
       fderiv ℝ u (-z.1, z.2) stdComplexLineReal +
         J (fderiv ℝ u (-z.1, z.2) stdComplexLineImag -
           ω.hamiltonianVectorField (H z.2) (u (-z.1, z.2))) = 0 := by
-  simp only [stdComplexLineReal, stdComplexLineImag, fderiv_comp_neg_fst_apply_one_zero,
-    fderiv_comp_neg_fst_apply_zero_one, AlmostComplexStructure.neg_apply, ← neg_add, neg_eq_zero]
+  simp only [stdComplexLineReal, stdComplexLineImag, fderiv_comp_neg_fst_apply_mk_zero,
+    fderiv_comp_neg_fst_apply_zero_mk, AlmostComplexStructure.neg_apply, ← neg_add, neg_eq_zero]
 
 /-- **Reflection negates the energy density.** For the cylindrical perturbation `K = H_t dt`, the
 Floer energy density of `v(s, t) = u(-s, t)` at `z` is minus that of `u` at `(-z.1, z.2)`. -/
@@ -186,8 +186,8 @@ theorem floerEnergyDensity_comp_neg_fst (ω : SymplecticForm V) (z : ℝ × ℝ)
   rw [floerEnergyDensity_def, floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag]
-  simp only [stdComplexLineReal, stdComplexLineImag, fderiv_comp_neg_fst_apply_one_zero,
-    fderiv_comp_neg_fst_apply_zero_one, hamiltonianVectorField_const, Pi.zero_apply, sub_zero,
+  simp only [stdComplexLineReal, stdComplexLineImag, fderiv_comp_neg_fst_apply_mk_zero,
+    fderiv_comp_neg_fst_apply_zero_mk, hamiltonianVectorField_const, Pi.zero_apply, sub_zero,
     map_neg, LinearMap.neg_apply]
 
 /-- **The action decreases along a Floer solution for a structure whose negative is tamed.** Let
