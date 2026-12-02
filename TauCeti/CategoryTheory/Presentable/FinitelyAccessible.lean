@@ -118,6 +118,33 @@ noncomputable def compRestrictedShrinkYonedaIso {C : Type*} [Category.{w} C]
     F ⋙ Presheaf.restrictedShrinkYoneda.{w} F ≅ CategoryTheory.yoneda :=
   (asIso (shrinkYonedaMap₂.{w} F)).symm ≪≫ shrinkYonedaIsoYoneda
 
+/-- Whiskering the restricted shrunk Yoneda functor along an equivalence `e : C ≌ C'` cancels
+`e.inverse`. -/
+noncomputable def restrictedShrinkYonedaCompWhiskeringLeftIso {C : Type*} [Category* C]
+    {C' : Type*} [Category* C'] {D : Type u} [Category.{v} D] [LocallySmall.{w} D]
+    (F : C ⥤ D) (e : C ≌ C') :
+    Presheaf.restrictedShrinkYoneda.{w} (e.inverse ⋙ F) ⋙
+        (Functor.whiskeringLeft _ _ _).obj e.op.functor ≅
+      Presheaf.restrictedShrinkYoneda.{w} F :=
+  let hComp : e.functor ⋙ e.inverse ⋙ F ≅ F :=
+    (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight e.unitIso.symm _ ≪≫
+      Functor.leftUnitor _
+  -- `Presheaf.restrictedShrinkYoneda G` unfolds definitionally to
+  -- `shrinkYoneda ⋙ (Functor.whiskeringLeft _ _ _).obj G.op`.
+  let hUnfold₁ : Presheaf.restrictedShrinkYoneda.{w} (e.inverse ⋙ F) ≅
+      shrinkYoneda.{w} ⋙ (Functor.whiskeringLeft _ _ _).obj (e.inverse ⋙ F).op :=
+    Iso.refl _
+  let hUnfold₂ : shrinkYoneda.{w} ⋙ (Functor.whiskeringLeft _ _ _).obj F.op ≅
+      Presheaf.restrictedShrinkYoneda.{w} F :=
+    Iso.refl _
+  Functor.isoWhiskerRight hUnfold₁ _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft shrinkYoneda.{w}
+      ((Functor.whiskeringLeftObjCompIso e.op.functor (e.inverse ⋙ F).op).symm ≪≫
+        (Functor.whiskeringLeft _ _ _).mapIso (NatIso.op hComp.symm)) ≪≫
+    hUnfold₂
+
 end Functor
 
 end CategoryTheory

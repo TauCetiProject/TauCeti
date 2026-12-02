@@ -163,36 +163,6 @@ noncomputable def restrictedYonedaEquivFlat [IsFinitelyAccessibleCategory.{w} �
     ((ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).symm.trans
       (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.restrictFlat.symm)
 
-private noncomputable def restrictedShrinkYonedaWhiskeringIso
-    [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    Presheaf.restrictedShrinkYoneda.{w}
-        ((equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse ⋙
-          (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι) ⋙
-        (Functor.whiskeringLeft _ _ _).obj
-          (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).op.functor ≅
-      Presheaf.restrictedShrinkYoneda.{w}
-        (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι :=
-  let e := equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)
-  let ι := (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι
-  let hComp : e.functor ⋙ e.inverse ⋙ ι ≅ ι :=
-    (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight e.unitIso.symm _ ≪≫
-      Functor.leftUnitor _
-  -- `Presheaf.restrictedShrinkYoneda F` unfolds definitionally to
-  -- `shrinkYoneda ⋙ (Functor.whiskeringLeft _ _ _).obj F.op`.
-  let hUnfold₁ : Presheaf.restrictedShrinkYoneda.{w} (e.inverse ⋙ ι) ≅
-      shrinkYoneda.{w} ⋙ (Functor.whiskeringLeft _ _ _).obj (e.inverse ⋙ ι).op :=
-    Iso.refl _
-  let hUnfold₂ : shrinkYoneda.{w} ⋙ (Functor.whiskeringLeft _ _ _).obj ι.op ≅
-      Presheaf.restrictedShrinkYoneda.{w} ι :=
-    Iso.refl _
-  Functor.isoWhiskerRight hUnfold₁ _ ≪≫
-    Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft shrinkYoneda.{w}
-      ((Functor.whiskeringLeftObjCompIso e.op.functor (e.inverse ⋙ ι).op).symm ≪≫
-        (Functor.whiskeringLeft _ _ _).mapIso (NatIso.op hComp.symm)) ≪≫
-    hUnfold₂
-
 /-- The underlying presheaf of `restrictedYonedaEquivFlat 𝒜` is naturally isomorphic to the
 restricted shrunk Yoneda functor along `FinitelyPresented 𝒜 ⥤ 𝒜`. -/
 noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleCategory.{w} 𝒜] :
@@ -207,13 +177,6 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
       Ind.inclusion _ :=
     (Functor.associator _ _ _).symm ≪≫
       Iso.inverseCompIso (G := eFlat) (ModCat.flatEquivIndCompInclusion _).symm
-  -- By `restrictModCat_inverse_obj_obj`, `e.symm.restrictModCat.inverse` precomposes with
-  -- `e.op.functor`, so composing with `ModCat.toPresheaf` is definitionally whiskering.
-  let hToPresheaf : e.symm.restrictModCat.inverse ⋙ ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
-      ModCat.toPresheaf _ ⋙ (Functor.whiskeringLeft _ _ _).obj e.op.functor :=
-    NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ by
-      ext
-      rfl)
   let hRestr : e.symm.restrictFlat.inverse ⋙
         (ModCat.flat.{w} (FinitelyPresented.{w} 𝒜)).ι ⋙
         ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
@@ -222,7 +185,8 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
     (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight e.symm.restrictFlatInverseCompιIso _ ≪≫
       Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft (ModCat.flat.{w} _).ι hToPresheaf ≪≫
+      Functor.isoWhiskerLeft (ModCat.flat.{w} _).ι
+        e.symm.restrictModCatInverseCompToPresheafIso ≪≫
       (Functor.associator _ _ _).symm
   -- `(restrictedYonedaEquivFlat 𝒜).functor` unfolds definitionally to the composite functor
   -- `(equivIndFinitelyPresented 𝒜).functor ⋙ eFlat.inverse ⋙ e.symm.restrictFlat.inverse`.
@@ -234,7 +198,7 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
         Functor.isoWhiskerRight hFlat _) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (equivIndFinitelyPresentedCompInclusion.{w} 𝒜) _ ≪≫
-    restrictedShrinkYonedaWhiskeringIso.{w} 𝒜
+    (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι.restrictedShrinkYonedaCompWhiskeringLeftIso e
 
 /-- Crawley-Boevey's representation theorem: every finitely accessible additive category is
 equivalent to the category of flat modules over its finitely presentable objects. -/
