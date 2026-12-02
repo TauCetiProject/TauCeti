@@ -53,9 +53,8 @@ No countability or other hypothesis on the index set or the alphabet is needed.
 
 ## Main results
 
-* `TauCeti.Probability.measurableConstSMul_of_reindex`,
-  `TauCeti.Probability.smulInvariantMeasure_infinitePi_const_of_reindex`: reindexing actions act
-  measurably and, when the reindexing maps are injective, preserve the product measure.
+* `TauCeti.Probability.smulInvariantMeasure_infinitePi_const_of_reindex`: actions by injective
+  reindexing preserve the product measure.
 * `TauCeti.Probability.mixingAlong_infinitePi_const_of_reindex`,
   `TauCeti.Probability.weakMixingSMul_infinitePi_const_of_reindex`: reindexing actions moving
   finite sets off finite sets are mixing and weakly mixing.
@@ -102,7 +101,7 @@ private theorem measurePreserving_smul_infinitePi_const_of_reindex
   exact measurePreserving_infinitePi_comp_of_injective (fun _ => ν) (hσ m)
 
 /-- An action by reindexing, `m • x = x ∘ σ m`, acts measurably on `ι → S`. -/
-theorem measurableConstSMul_of_reindex (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
+private theorem measurableConstSMul_of_reindex (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
     MeasurableConstSMul M (ι → S) :=
   ⟨fun m => by
     rw [show (m • · : (ι → S) → ι → S) = fun x i => x (σ m i) from funext (hsmul m)]

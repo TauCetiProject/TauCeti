@@ -99,11 +99,9 @@ theorem abs_toReal_iInter_sub_le_sum_toReal_symmDiff {ι : Type*} [Fintype ι] {
     (h : ∀ i, μ (s i ∆ t i) ≠ ∞) :
     |(μ (⋂ i, s i)).toReal - (μ (⋂ i, t i)).toReal| ≤ ∑ i, (μ (s i ∆ t i)).toReal := by
   have hsub : (⋂ i, s i) ∆ (⋂ i, t i) ⊆ ⋃ i, s i ∆ t i := by
-    intro x hx
-    simp only [mem_symmDiff, mem_iInter, not_forall] at hx
-    simp only [mem_iUnion, mem_symmDiff]
-    rcases hx with ⟨hxs, i, hxt⟩ | ⟨hxt, i, hxs⟩
-    exacts [⟨i, .inl ⟨hxs i, hxt⟩⟩, ⟨i, .inr ⟨hxt i, hxs⟩⟩]
+    rw [← compl_symmDiff_compl (a := ⋂ i, s i), compl_iInter, compl_iInter]
+    simpa only [compl_symmDiff_compl] using
+      iUnion_symmDiff_iUnion_subset (f := fun i ↦ (s i)ᶜ) (g := fun i ↦ (t i)ᶜ)
   have hle : μ ((⋂ i, s i) ∆ (⋂ i, t i)) ≤ ∑ i, μ (s i ∆ t i) :=
     (measure_mono hsub).trans (measure_iUnion_fintype_le _ _)
   have hfin : ∑ i, μ (s i ∆ t i) ≠ ∞ := ENNReal.sum_ne_top.2 fun i _ ↦ h i
