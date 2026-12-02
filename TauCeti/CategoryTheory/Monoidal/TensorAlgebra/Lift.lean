@@ -80,12 +80,11 @@ def tensorAlgebraLiftEquiv : (X ⟶ A.X) ≃ (Mon.mk (tensorAlgebraObj X) ⟶ A)
   right_inv g := by
     apply tensorAlgebra_hom_ext
     intro n
-    rw [ιTotal_tensorAlgebraLift_hom]
     have h : (tensorAlgebraFamily g).generator = tensorAlgebraι X ≫ g.hom := by
-      apply (cancel_epi (ρ_ X).hom).1
-      simp [tensorAlgebraι, tensorAlgebraFamily]
-    exact (congrArg (fun f ↦ tensorPowLift f n) h.symm).trans
-      ((tensorAlgebraFamily g).tensorPowLift_generator n)
+      rw [tensorAlgebraι_eq, Category.assoc, Iso.eq_inv_comp]
+      exact (tensorAlgebraFamily g).rightUnitor_hom_generator
+    simp only [ιTotal_tensorAlgebraLift_hom, ← h]
+    exact (tensorAlgebraFamily g).tensorPowLift_generator n
 
 @[simp]
 theorem tensorAlgebraLiftEquiv_apply (f : X ⟶ A.X) :

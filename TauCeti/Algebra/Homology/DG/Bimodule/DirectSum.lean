@@ -103,14 +103,9 @@ theorem directSumObj_grading : (directSumObj M).grading = (G).piece := (rfl)
 /-- Direct sums of bimodules concentrated in degree zero remain concentrated in degree zero. -/
 theorem isConcentratedInDegreeZero_directSumObj
     (hM : ∀ i, (M i).toDGRightModuleCat.IsConcentratedInDegreeZero) :
-    (directSumObj M).toDGRightModuleCat.IsConcentratedInDegreeZero := by
-  apply DGRightModuleCat.isConcentratedInDegreeZero_iff.2
-  intro p hp
-  rw [Submodule.eq_bot_iff]
-  intro x hx
-  apply DFinsupp.ext
-  intro i
-  exact ((hM i).mem_grading_iff.1 ((mem_sum_grading M p x).1 hx i)).resolve_left hp
+    (directSumObj M).toDGRightModuleCat.IsConcentratedInDegreeZero :=
+  DGRightModuleCat.IsConcentratedInDegreeZero.of_forall_mem_grading_zero
+    fun x ↦ (mem_sum_grading M 0 x).2 fun i ↦ (hM i).mem_grading_zero (x i)
 
 /-- The differential of a direct sum is the componentwise differential. -/
 @[simp]
