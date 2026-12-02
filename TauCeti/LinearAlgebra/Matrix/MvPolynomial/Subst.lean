@@ -102,7 +102,8 @@ theorem mvPolynomialSubst_one_one [DecidableEq m] [DecidableEq n] :
     Matrix.one_mul, Matrix.mul_one]
   simp
 
-private theorem map_map_C_mvPolynomialSubst {k l : Type*} (A : Matrix m m R) (B : Matrix n n R)
+/-- Applying `mvPolynomialSubst A B` entrywise fixes any constant matrix `M.map C`. -/
+theorem map_map_C_mvPolynomialSubst {k l : Type*} (A : Matrix m m R) (B : Matrix n n R)
     (M : Matrix k l R) :
     (M.map (C (σ := m × n))).map (mvPolynomialSubst A B) = M.map C :=
   Matrix.ext fun _ _ ↦ by simp

@@ -118,9 +118,8 @@ private theorem map_mvPolynomialSubst_stackedMatrix [Fintype a] [Fintype N] [Fin
       (fromBlocks 1 0 0 A).map C *
         ((((B.map C).fromRows (mvPolynomialX N L R)).submatrix id e) *
           (G.submatrix e e).map C) := by
-  have hBG : ((B * G).map (C (σ := N × L))).map (mvPolynomialSubst A G) = (B * G).map C :=
-    Matrix.ext fun i j ↦ by simp only [Matrix.map_apply, algHom_C, algebraMap_eq]
-  rw [← submatrix_map, fromRows_map, hBG, mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul]
+  rw [← submatrix_map, fromRows_map, map_map_C_mvPolynomialSubst A G (B * G),
+    mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul]
   have hmul : (B.map (C (σ := N × L)) * G.map C).fromRows
       (A.map (C (σ := N × L)) * mvPolynomialX N L R * G.map C) =
       ((fromBlocks (1 : Matrix a a R) 0 0 A).map C *
