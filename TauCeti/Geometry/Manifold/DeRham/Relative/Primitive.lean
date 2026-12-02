@@ -130,7 +130,7 @@ theorem exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero {U : Op
       have hy : Φ (Opens.inclusion (le_top : U ≤ ⊤) y) = (y : M) := hΦ _
       rw [SmoothForm.mpullback_apply, SmoothForm.mpullback_apply, mextDerivₗ_apply, hy,
         hη _ y.property]
-      rfl)
+      simp)
   refine ⟨SmoothForm.mpullback Φ.symm Φ.symm.contMDiff μ, ?_⟩
   have hT : Tendsto Φ.symm (𝓝ˢ K) (𝓝ˢ (Φ ⁻¹' K)) :=
     Φ.symm.continuous.tendsto_nhdsSet fun x hx ↦ by simpa using hx

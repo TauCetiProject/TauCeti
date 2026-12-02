@@ -172,8 +172,8 @@ symplectic forms on compact boundaryless surfaces `M` and `N`, and `β` a two-fo
 is positive on both coordinate planes, with positive square on the quadruples
 `((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation, and which differs from the product
 form `ω = pr₁^*σ + pr₂^*τ` by an exact form, `β - ω = dα`. Suppose that `β = ω` on an open set `U`
-without first de Rham cohomology, and let `K ⊆ U` be closed. Then a diffeomorphism `φ` of `M × N`
-which fixes every point near `K` pulls `β` back to `ω`. -/
+without first de Rham cohomology, and let `K ⊆ U` be closed. Then there is a diffeomorphism `φ` of
+`M × N` which fixes every point near `K` and pulls `β` back to `ω`. -/
 theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E = 2)
     (hF : finrank ℝ F = 2) (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic)
     {α : SmoothForm (I.prod J) (M × N) ℝ 1} (hα : (β - σ.prod τ).val = mextDeriv α.val)
