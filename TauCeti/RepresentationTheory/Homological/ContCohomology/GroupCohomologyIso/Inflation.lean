@@ -138,7 +138,7 @@ theorem explicitH1IsoGroupCohomology_explicitInfl1
     simp only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.subtype_apply,
       Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
     -- `quotientToInvariants_lift` is the abbreviation `Submodule.subtype`.
-    exact (fixedPointsAddEquivQuotientToInvariants_val M N _).symm
+    exact (fixedPointsAddEquivQuotientToInvariants_apply_coe M N _).symm
 
 /-- **Explicit inflation in degree two is Mathlib's inflation**: the comparisons carry
 `explicitInfl2` to `(groupCohomology.HInfRes A N 2).f`. -/
@@ -160,6 +160,6 @@ theorem explicitH2IsoGroupCohomology_explicitInfl2
     simp only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.subtype_apply,
       Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
     -- `quotientToInvariants_lift` is the abbreviation `Submodule.subtype`.
-    exact (fixedPointsAddEquivQuotientToInvariants_val M N _).symm
+    exact (fixedPointsAddEquivQuotientToInvariants_apply_coe M N _).symm
 
 end TauCeti.ContCohomology

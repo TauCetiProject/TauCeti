@@ -85,7 +85,7 @@ noncomputable def fixedPointsAddEquivQuotientToInvariants :
 
 /-- `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying elements. -/
 @[simp]
-theorem fixedPointsAddEquivQuotientToInvariants_val (m : FixedPoints.addSubgroup H M) :
+theorem fixedPointsAddEquivQuotientToInvariants_apply_coe (m : FixedPoints.addSubgroup H M) :
     (fixedPointsAddEquivQuotientToInvariants M H m).val = m.val :=
   -- `Representation.equivOfIso i` applies as `i.hom.hom` by definition; Mathlib states no
   -- `apply` lemma for it.
@@ -94,7 +94,7 @@ theorem fixedPointsAddEquivQuotientToInvariants_val (m : FixedPoints.addSubgroup
 /-- The inverse of `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying
 elements. -/
 @[simp]
-theorem fixedPointsAddEquivQuotientToInvariants_symm_val
+theorem fixedPointsAddEquivQuotientToInvariants_symm_apply_coe
     (m : (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H) :
     ((fixedPointsAddEquivQuotientToInvariants M H).symm m).val = m.val :=
   -- The inverse of `Representation.equivOfIso i` applies as `i.inv.hom` by definition; Mathlib
