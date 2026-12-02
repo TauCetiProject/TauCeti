@@ -33,9 +33,9 @@ bounds `‖g t‖ₑ²` at every `t ∈ [a, b]` by the integral over `[a, b]` of
 Hahn–Banach theorem (`exists_dual_vector`) extends this immediately to any real seminormed space `E`
 (`TauCeti.eNorm_sq_le_setLIntegral_sobolevTrace_Icc`).
 
-Integrating against an `SFinite` measure `σ` via Tonelli's theorem and Cauchy–Schwarz yields the
-parameterized trace inequality (`TauCeti.lintegral_eNorm_sq_le_setLIntegral_sobolevTrace`), and
-iterating over a finite coordinate set `D` via marginal Lebesgue integrals (`lmarginal`) yields the
+Integrating against an `SFinite` measure `σ` via Tonelli's theorem yields the parameterized trace
+inequality (`TauCeti.lintegral_eNorm_sq_le_setLIntegral_sobolevTrace`), and iterating over a finite
+coordinate set `D` via Cauchy–Schwarz and marginal Lebesgue integrals (`lmarginal`) yields the
 pointwise cube Sobolev trace inequality (`TauCeti.lintegral_eNorm_sq_le_sobolevTrace_cube`).
 
 ## Main results
@@ -210,6 +210,56 @@ theorem eNorm_sq_le_setLIntegral_sobolevTrace_Icc {E : Type*} [SeminormedAddComm
 
 /-! ### Parameterized 1D Sobolev trace -/
 
+/-- **Parameterized 1D Sobolev trace inequality.** Let `(Ω, σ)` be an `SFinite` measure space, `E`
+a real seminormed space with `[OpensMeasurableSpace E]`, `a < b`, and `t ∈ [a, b]`. Assume that
+`↿g` and `↿B` are measurable, and that for `σ`-almost all `ω`, `s ↦ g s ω` is continuous on
+`[a, b]` and has a derivative at every `s ∈ (a, b)` of norm at most `B s ω`. Then
+`∫⁻ ω, ‖g t ω‖ₑ ^ 2 ∂σ` is at most
+`∫⁻ s in Icc a b, ENNReal.ofReal (2 / (b - a)) * (∫⁻ ω, ‖g s ω‖ₑ ^ 2 ∂σ +`
+`ENNReal.ofReal ((b - a) ^ 2) * ∫⁻ ω, ENNReal.ofReal (B s ω ^ 2) ∂σ)`. -/
+theorem lintegral_eNorm_sq_le_setLIntegral_sobolevTrace {Ω E : Type*} [MeasurableSpace Ω]
+    {σ : Measure Ω} [SFinite σ] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
+    {g : ℝ → Ω → E} {B : ℝ → Ω → ℝ} (hg : Measurable ↿g) (hB : Measurable ↿B)
+    {a b t : ℝ} (hab : a < b) (ht : t ∈ Icc a b)
+    (hderiv : ∀ᵐ ω : Ω ∂σ, ContinuousOn (fun s : ℝ ↦ g s ω) (Icc a b) ∧
+      ∀ s ∈ Ioo a b, ∃ c : E, HasDerivAt (fun r : ℝ ↦ g r ω) c s ∧ ‖c‖ ≤ B s ω) :
+    ∫⁻ ω : Ω, ‖g t ω‖ₑ ^ 2 ∂σ ≤
+      ∫⁻ s : ℝ in Icc a b, ENNReal.ofReal (2 / (b - a)) *
+        (∫⁻ ω : Ω, ‖g s ω‖ₑ ^ 2 ∂σ +
+          ENNReal.ofReal ((b - a) ^ 2) * ∫⁻ ω : Ω, ENNReal.ofReal (B s ω ^ 2) ∂σ) := by
+  have : 0 < b - a := sub_pos.mpr hab
+  have hswap : Measurable fun p : Ω × ℝ ↦
+      ENNReal.ofReal (2 / (b - a) * (‖g p.2 p.1‖ ^ 2 + (b - a) ^ 2 * B p.2 p.1 ^ 2)) := by
+    have : Measurable fun p : Ω × ℝ ↦ g p.2 p.1 := hg.comp measurable_swap
+    have : Measurable fun p : Ω × ℝ ↦ B p.2 p.1 := hB.comp measurable_swap
+    fun_prop
+  calc ∫⁻ ω : Ω, ‖g t ω‖ₑ ^ 2 ∂σ
+      ≤ ∫⁻ ω, (∫⁻ s in Icc a b,
+          ENNReal.ofReal (2 / (b - a) * (‖g s ω‖ ^ 2 + (b - a) ^ 2 * B s ω ^ 2))) ∂σ :=
+        lintegral_mono_ae (hderiv.mono fun ω hω ↦
+          eNorm_sq_le_setLIntegral_sobolevTrace_Icc hab hω.1 hω.2 ht)
+    _ = ∫⁻ s in Icc a b, ∫⁻ ω,
+          ENNReal.ofReal (2 / (b - a) * (‖g s ω‖ ^ 2 + (b - a) ^ 2 * B s ω ^ 2)) ∂σ :=
+        lintegral_lintegral_swap hswap.aemeasurable
+    _ = _ := by
+        refine setLIntegral_congr_fun measurableSet_Icc fun s _ ↦ ?_
+        have hpt (ω : Ω) :
+            ENNReal.ofReal (2 / (b - a) * (‖g s ω‖ ^ 2 + (b - a) ^ 2 * B s ω ^ 2)) =
+              ENNReal.ofReal (2 / (b - a)) *
+                (‖g s ω‖ₑ ^ 2 + ENNReal.ofReal ((b - a) ^ 2) * ENNReal.ofReal (B s ω ^ 2)) := by
+          simp [ofReal_mul (show (0 : ℝ) ≤ 2 / (b - a) by positivity),
+            ofReal_add (sq_nonneg _) (mul_nonneg (sq_nonneg _) (sq_nonneg _)),
+            ofReal_mul (sq_nonneg (b - a)), ofReal_pow (norm_nonneg _), ofReal_norm]
+        simp_rw [hpt]
+        have hg_s : Measurable fun ω : Ω ↦ ‖g s ω‖ₑ ^ 2 := by
+          have : Measurable fun ω : Ω ↦ g s ω := hg.comp measurable_prodMk_left
+          fun_prop
+        rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hg_s,
+          lintegral_const_mul' _ _ ofReal_ne_top]
+
+/-! ### Iterated Sobolev trace on a cube -/
+
 private theorem lintegral_mul_add_mul_sum {α L : Type*} [MeasurableSpace α] [Fintype L]
     {μ : Measure α} {c₁ c₂ : ℝ} {f : α → ℝ≥0∞} {g : L → α → ℝ≥0∞}
     (hf : Measurable f) (hg : ∀ l : L, Measurable (g l)) :
@@ -218,70 +268,40 @@ private theorem lintegral_mul_add_mul_sum {α L : Type*} [MeasurableSpace α] [F
   rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hf,
     lintegral_const_mul' _ _ ofReal_ne_top, lintegral_finsetSum _ fun l _ ↦ hg l]
 
-/-- **Parameterized 1D Sobolev trace inequality.** Let `(Ω, σ)` be an `SFinite` measure space, `E`
-a real seminormed space with `[OpensMeasurableSpace E]`, `L` a finite type, `a < b`, and
-`t ∈ [a, b]`. Assume that `↿g` and each `↿(h l)` are measurable, and that for `σ`-almost all `ω`,
-`s ↦ g s ω` is continuous on `[a, b]` and has a derivative at every `s ∈ (a, b)` of norm at most
-`∑ l, Λ * ‖h l s ω‖`. Then `∫⁻ ω, ‖g t ω‖ₑ ^ 2 ∂σ` is at most
-`∫⁻ s in Icc a b, ENNReal.ofReal (2 / (b - a)) * (∫⁻ ω, ‖g s ω‖ₑ ^ 2 ∂σ +`
-`ENNReal.ofReal ((b - a) ^ 2 * Fintype.card L * Λ ^ 2) * ∑ l, ∫⁻ ω, ‖h l s ω‖ₑ ^ 2 ∂σ)`. -/
-theorem lintegral_eNorm_sq_le_setLIntegral_sobolevTrace {Ω E L : Type*} [MeasurableSpace Ω]
-    {σ : Measure Ω} [SFinite σ] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] [Fintype L]
-    {g : ℝ → Ω → E} {h : L → ℝ → Ω → E}
-    (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
-    {a b t Λ : ℝ} (hab : a < b) (ht : t ∈ Icc a b)
-    (hderiv : ∀ᵐ ω : Ω ∂σ, ContinuousOn (fun s : ℝ ↦ g s ω) (Icc a b) ∧
-      ∀ s ∈ Ioo a b, ∃ c : E, HasDerivAt (fun r : ℝ ↦ g r ω) c s ∧ ‖c‖ ≤ ∑ l : L, Λ * ‖h l s ω‖) :
-    ∫⁻ ω : Ω, ‖g t ω‖ₑ ^ 2 ∂σ ≤
-      ∫⁻ s : ℝ in Icc a b, ENNReal.ofReal (2 / (b - a)) *
-        (∫⁻ ω : Ω, ‖g s ω‖ₑ ^ 2 ∂σ +
-          ENNReal.ofReal ((b - a) ^ 2 * Fintype.card L * Λ ^ 2) *
-            ∑ l : L, ∫⁻ ω : Ω, ‖h l s ω‖ₑ ^ 2 ∂σ) := by
-  have : 0 < b - a := sub_pos.mpr hab
-  have hswap : Measurable fun p : Ω × ℝ ↦
-      ENNReal.ofReal (2 / (b - a) * (‖g p.2 p.1‖ ^ 2 +
-        (b - a) ^ 2 * (∑ l : L, Λ * ‖h l p.2 p.1‖) ^ 2)) := by
-    have : Measurable fun p : Ω × ℝ ↦ g p.2 p.1 := hg.comp measurable_swap
-    have : ∀ l : L, Measurable fun p : Ω × ℝ ↦ h l p.2 p.1 := fun l ↦ (hh l).comp measurable_swap
-    fun_prop
-  calc ∫⁻ ω : Ω, ‖g t ω‖ₑ ^ 2 ∂σ
-      ≤ ∫⁻ ω, (∫⁻ s in Icc a b, ENNReal.ofReal (2 / (b - a) *
-          (‖g s ω‖ ^ 2 + (b - a) ^ 2 * (∑ l : L, Λ * ‖h l s ω‖) ^ 2))) ∂σ :=
-        lintegral_mono_ae (hderiv.mono fun ω hω ↦
-          eNorm_sq_le_setLIntegral_sobolevTrace_Icc hab hω.1 hω.2 ht)
-    _ = ∫⁻ s in Icc a b, ∫⁻ ω, ENNReal.ofReal (2 / (b - a) *
-          (‖g s ω‖ ^ 2 + (b - a) ^ 2 * (∑ l : L, Λ * ‖h l s ω‖) ^ 2)) ∂σ :=
-        lintegral_lintegral_swap hswap.aemeasurable
-    _ ≤ ∫⁻ s in Icc a b, ∫⁻ ω, ENNReal.ofReal (2 / (b - a) *
-          (‖g s ω‖ ^ 2 + (b - a) ^ 2 * (Fintype.card L * ∑ l : L, (Λ * ‖h l s ω‖) ^ 2))) ∂σ := by
-        refine setLIntegral_mono' measurableSet_Icc fun s _ ↦ lintegral_mono fun ω ↦ ofReal_mono ?_
-        gcongr
-        simpa only [Finset.card_univ] using
-          sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun l : L ↦ Λ * ‖h l s ω‖)
-    _ = _ := by
-        refine setLIntegral_congr_fun measurableSet_Icc fun s _ ↦ ?_
-        have hstep (ω : Ω) :
-            ENNReal.ofReal (2 / (b - a) * (‖g s ω‖ ^ 2 +
-                (b - a) ^ 2 * (Fintype.card L * ∑ l : L, (Λ * ‖h l s ω‖) ^ 2))) =
-              ENNReal.ofReal (2 / (b - a)) * (‖g s ω‖ₑ ^ 2 +
-                ENNReal.ofReal ((b - a) ^ 2 * Fintype.card L * Λ ^ 2) *
-                  ∑ l : L, ‖h l s ω‖ₑ ^ 2) := by
-          have hreal : 2 / (b - a) * (‖g s ω‖ ^ 2 +
-                (b - a) ^ 2 * (Fintype.card L * ∑ l : L, (Λ * ‖h l s ω‖) ^ 2)) =
-              2 / (b - a) * (‖g s ω‖ ^ 2 +
-                ((b - a) ^ 2 * Fintype.card L * Λ ^ 2) * ∑ l : L, ‖h l s ω‖ ^ 2) := by
-            simp only [mul_pow, ← Finset.mul_sum]; ring
-          rw [hreal, ofReal_mul (by positivity), ofReal_add (sq_nonneg _) (by positivity),
-            ofReal_mul (by positivity), ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _)]
-          simp only [ofReal_pow (norm_nonneg _), ofReal_norm]
-        simp_rw [hstep]
-        exact lintegral_mul_add_mul_sum
-          ((continuous_eNorm.measurable.comp (hg.comp measurable_prodMk_left)).pow_const 2)
-          (fun l ↦ (continuous_eNorm.measurable.comp
-            ((hh l).comp measurable_prodMk_left)).pow_const 2)
+private theorem updateFinset_mem_Icc {D : Type*} [DecidableEq D] {lo hi x : D → ℝ}
+    {s : Finset D} {y : s → ℝ} (hx : x ∈ Icc lo hi) (hy : ∀ j : s, y j ∈ Icc (lo j) (hi j)) :
+    updateFinset x s y ∈ Icc lo hi := by
+  have hcoord (j : D) : updateFinset x s y j ∈ Icc (lo j) (hi j) := by
+    simp only [updateFinset_def]
+    split_ifs with hj
+    · exact hy ⟨j, hj⟩
+    · exact ⟨hx.1 j, hx.2 j⟩
+  exact ⟨fun j ↦ (hcoord j).1, fun j ↦ (hcoord j).2⟩
 
-/-! ### Iterated Sobolev trace on a cube -/
+private theorem lintegral_ofReal_sum_mul_norm_sq_le {Ω E L : Type*} [MeasurableSpace Ω]
+    {σ : Measure Ω} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [Fintype L] {h : L → Ω → E} (hh : ∀ l : L, Measurable (h l)) {ε Λ : ℝ} :
+    ENNReal.ofReal (ε ^ 2) * ∫⁻ ω : Ω, ENNReal.ofReal ((∑ l : L, Λ * ‖h l ω‖) ^ 2) ∂σ ≤
+      ENNReal.ofReal (ε ^ 2 * Fintype.card L * Λ ^ 2) * ∑ l : L, ∫⁻ ω : Ω, ‖h l ω‖ₑ ^ 2 ∂σ := by
+  have hpt (ω : Ω) : ENNReal.ofReal ((∑ l : L, Λ * ‖h l ω‖) ^ 2) ≤
+      ENNReal.ofReal (Fintype.card L * Λ ^ 2) * ∑ l : L, ‖h l ω‖ₑ ^ 2 := by
+    have hsq : (∑ l : L, Λ * ‖h l ω‖) ^ 2 ≤ (Fintype.card L * Λ ^ 2) * ∑ l : L, ‖h l ω‖ ^ 2 := by
+      have := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun l : L ↦ Λ * ‖h l ω‖)
+      simpa only [Finset.card_univ, mul_pow, ← Finset.mul_sum, mul_assoc] using this
+    refine (ofReal_mono hsq).trans_eq ?_
+    simp [ofReal_mul (show (0 : ℝ) ≤ Fintype.card L * Λ ^ 2 by positivity),
+      ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _), ofReal_pow (norm_nonneg _), ofReal_norm]
+  have hf_meas (l : L) : Measurable fun ω : Ω ↦ ‖h l ω‖ₑ ^ 2 := by
+    have := hh l
+    fun_prop
+  calc ENNReal.ofReal (ε ^ 2) * ∫⁻ ω, ENNReal.ofReal ((∑ l : L, Λ * ‖h l ω‖) ^ 2) ∂σ
+      ≤ ENNReal.ofReal (ε ^ 2) *
+          (ENNReal.ofReal (Fintype.card L * Λ ^ 2) * ∑ l : L, ∫⁻ ω, ‖h l ω‖ₑ ^ 2 ∂σ) := by
+        gcongr
+        exact (lintegral_mono hpt).trans_eq (by
+          rw [lintegral_const_mul' _ _ ofReal_ne_top,
+            lintegral_finsetSum _ fun l _ ↦ hf_meas l])
+    _ = _ := by rw [← mul_assoc, ← ofReal_mul (sq_nonneg ε), mul_assoc]
 
 private theorem lmarginal_sobolevTrace_step {L D : Type*} [Fintype L] [DecidableEq D]
     {μ : D → Measure ℝ} {normSq : List L → (D → ℝ) → ℝ≥0∞}
@@ -323,8 +343,11 @@ private theorem lmarginal_sobolevTrace_step {L D : Type*} [Fintype L] [Decidable
               Fintype.card L) := by
           have hreal : 2 / ε * (1 + (ε * Fintype.card L * Λ) ^ 2) =
               2 / ε * (1 + (ε ^ 2 * Fintype.card L * Λ ^ 2) * Fintype.card L) := by ring
-          rw [hreal, ofReal_mul (by positivity), ofReal_add zero_le_one (by positivity),
-            ofReal_one, ofReal_mul (by positivity), ofReal_natCast]
+          rw [hreal]
+          simp [ofReal_mul (show (0 : ℝ) ≤ 2 / ε by positivity),
+            ofReal_add zero_le_one (show (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 * Fintype.card L
+              by positivity),
+            ofReal_mul (show (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 by positivity)]
         rw [hcoeff, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
 
@@ -366,24 +389,24 @@ private theorem lintegral_eNorm_sq_le_lmarginal_sobolevTrace_cube {Ω E L D : Ty
       (hM' i (Nat.le_succ_of_le hi))
       (fun l ↦ hM' (l :: i) (by simpa [List.length_cons] using Nat.succ_le_succ hi)) (fun _ ↦ rfl)
     set z : D → ℝ := updateFinset x s y with hz_def
-    have hz : z ∈ Icc x₀ (fun j : D ↦ x₀ j + ε) :=
-      ⟨fun j ↦ by
-        simp only [hz_def, updateFinset_def]; split_ifs with hj
-        · exact (hy ⟨j, hj⟩).1
-        · exact hx.1 j,
-       fun j ↦ by
-        simp only [hz_def, updateFinset_def]; split_ifs with hj
-        · exact (hy ⟨j, hj⟩).2
-        · exact hx.2 j⟩
+    have hz : z ∈ Icc x₀ (fun j : D ↦ x₀ j + ε) := updateFinset_mem_Icc hx hy
     have hupd : update z d (x d) = z :=
       update_eq_self_iff.mpr (by simp only [hz_def, updateFinset_def, hd, ↓reduceDIte])
     have hslice_meas (k : List L) : Measurable (uncurry fun r ω ↦ f k (update z d r) ω) := by
       have hup : Measurable fun p : ℝ × Ω ↦ (update z d p.1, p.2) := by fun_prop
       exact (hmeas k).comp hup
-    have h := lintegral_eNorm_sq_le_setLIntegral_sobolevTrace (hslice_meas i)
-      (fun l ↦ hslice_meas (l :: i)) (lt_add_of_pos_right (x₀ d) hε) ⟨hx.1 d, hx.2 d⟩
+    have hB_meas : Measurable (uncurry fun r ω ↦ ∑ l : L, Λ * ‖f (l :: i) (update z d r) ω‖) := by
+      have (l : L) : Measurable fun p : ℝ × Ω ↦ f (l :: i) (update z d p.1) p.2 :=
+        hslice_meas (l :: i)
+      fun_prop
+    have h := lintegral_eNorm_sq_le_setLIntegral_sobolevTrace (hslice_meas i) hB_meas
+      (lt_add_of_pos_right (x₀ d) hε) ⟨hx.1 d, hx.2 d⟩
       (hderiv.mono fun ω hω ↦ hω i (Nat.lt_succ_of_le hi) d z hz)
-    simpa only [normSq, μ, hupd, add_sub_cancel_left] using h
+    refine le_trans (by simpa only [normSq, μ, hupd, add_sub_cancel_left] using h) ?_
+    refine setLIntegral_mono' measurableSet_Icc fun r _ ↦
+      mul_le_mul_right (add_le_add_right
+        (lintegral_ofReal_sum_mul_norm_sq_le
+          (fun l ↦ (hslice_meas (l :: i)).comp (measurable_prodMk_left (x := r)))) _) _
 
 /-- **Pointwise Sobolev trace on a cube.** Let `D` and `L` be finite types, `σ` an `SFinite`
 measure on `Ω`, and `E` a real seminormed space with `[OpensMeasurableSpace E]`. For every word

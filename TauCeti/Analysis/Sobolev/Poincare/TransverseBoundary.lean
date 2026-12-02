@@ -80,11 +80,12 @@ theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {
       2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2 := by
     have hreal : (b - a) * (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
         2 * ‖v u‖ ^ 2 + 2 * (b - a) ^ 2 * ‖deriv v u‖ ^ 2 := by field_simp [hba.ne']
-    rw [← ENNReal.ofReal_mul hba.le, hreal, ENNReal.ofReal_add (by positivity) (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat,
-      ENNReal.ofReal_pow hba.le, ENNReal.ofReal_pow (norm_nonneg _),
-      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ofReal_norm]
+    rw [← ENNReal.ofReal_mul hba.le, hreal]
+    simp [ENNReal.ofReal_add (show (0 : ℝ) ≤ 2 * ‖v u‖ ^ 2 by positivity)
+        (show (0 : ℝ) ≤ 2 * (b - a) ^ 2 * ‖deriv v u‖ ^ 2 by positivity),
+      ENNReal.ofReal_mul (show (0 : ℝ) ≤ 2 by positivity),
+      ENNReal.ofReal_mul (show (0 : ℝ) ≤ 2 * (b - a) ^ 2 by positivity),
+      ENNReal.ofReal_pow hba.le, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hv_meas : AEMeasurable (fun u ↦ 2 * ‖v u‖ₑ ^ 2) (volume.restrict (Icc a b)) :=
     (((continuous_eNorm.comp_continuousOn hv.continuousOn).aemeasurable
       measurableSet_Icc).pow_const 2).const_mul 2
