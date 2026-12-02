@@ -75,6 +75,7 @@ Herbrand shift instead.
   norm does.
 * `TauCeti.isUnit_norm_integerRing_iff`: an integer of `L` has unit norm exactly when it is a
   unit.
+* `TauCeti.normUnits_mem_unitFiltration_one`: the norm carries principal units to principal units.
 * `TauCeti.normUnits_mem_unitFiltration_of_mem` and
   `TauCeti.map_normUnits_unitFiltration_le`: the norm carries `U(L, e(L/K) i)` into `U(K,i)`.
 * `TauCeti.not_map_normUnits_unitFiltration_le_succ`: when `[L : K]` is prime to the residue
@@ -264,6 +265,23 @@ theorem normUnits_mem_unitFiltration_zero_iff {y : Lˣ} :
   rw [mem_unitFiltration_zero, mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff,
     ← normalizedValuation_eq_one_iff, normalizedValuation_norm,
     pow_eq_one_iff_left (inertiaDegree_pos (K := K) (L := L)).ne']
+
+/-- The norm of a principal unit is a principal unit in every finite local-field extension. -/
+theorem normUnits_mem_unitFiltration_one {x : Lˣ} (hx : x ∈ unitFiltration L 1) :
+    Algebra.normUnits K x ∈ unitFiltration K 1 := by
+  let u := unitFiltrationToIntegerUnits 1 (⟨x, hx⟩ : unitFiltration L 1)
+  have hu : Units.map (Subring.subtype 𝒪[L] : 𝒪[L] →* L) u = x :=
+    unitsMap_subtype_unitFiltrationToIntegerUnits 1 _
+  have hres : residue 𝒪[L] (u : 𝒪[L]) = 1 :=
+    (mem_unitFiltration_one_iff_residue_eq_one u).mp (hu.symm ▸ hx)
+  have hnorm : Algebra.normUnits K x =
+      Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) (Algebra.normUnits 𝒪[K] u) := by
+    apply Units.ext
+    rw [← hu]
+    simp only [Algebra.coe_normUnits, Units.coe_map]
+    exact (coe_norm_integerRing (K := K) (u : 𝒪[L])).symm
+  rw [hnorm, mem_unitFiltration_one_iff_residue_eq_one, Algebra.coe_normUnits,
+    IsDiscreteValuationRing.residue_norm, hres, map_one, one_pow]
 
 /-- An element of `L` has valuation zero exactly when its norm has valuation zero in `K`. -/
 theorem valuation_norm_eq_one_iff {z : L} :
