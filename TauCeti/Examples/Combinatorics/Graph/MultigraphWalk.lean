@@ -13,7 +13,8 @@ public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Simplification
 This file checks the two smallest examples that distinguish edge-labelled multigraph walks from
 walks in simple graphs. A loop gives a unique one-edge closed walk, which is a cycle. Two parallel
 edges give a two-edge cycle, whereas traversing the same edge in both directions is not a cycle.
-After forgetting edge identities, the two-edge cycle has no simple-graph counterpart.
+After forgetting edge identities, the corresponding simplified walk traverses one simple edge
+twice and is not a cycle.
 -/
 
 public section
