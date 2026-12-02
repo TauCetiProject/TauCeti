@@ -27,7 +27,6 @@ open MeasureTheory NumberField NumberField.InfinitePlace IsDedekindDomain
 
 namespace TauCeti.GlobalNumberFields
 
-open scoped Classical in
 /-- **The ideles of `ℚ` congruent to one modulo `4` at `2`.** For the place `v = (2)` of `ℚ`, the
 ideles with `x_2 ∈ U(ℚ₂, 2) = 1 + 4ℤ₂`, `x_p ∈ ℤ_pˣ` at every odd prime `p` and `x_∞ ∈ [1, e]`
 have `d^×x` mass `1/2`. -/

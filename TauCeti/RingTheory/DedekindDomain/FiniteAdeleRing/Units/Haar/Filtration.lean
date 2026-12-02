@@ -54,49 +54,25 @@ variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 section Box
 
-variable [DecidableEq (HeightOneSpectrum R)] (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
+variable (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
 
 variable (K) in
 /-- The box of finite ideles congruent to one modulo `v ^ n` at the place `v`: its factor at `v`
 is the `n`-th unit group `U(K_v,n)`, and its factor at every other place `w` is `𝒪_wˣ`. All the
 factors are subgroups, so the box is a subgroup of the finite ideles. -/
 def unitFiltrationBox (n : ℕ) : Subgroup 𝔸ᶠ[R, K]ˣ where
-  carrier := unitsContinuousMulEquiv R K ⁻¹' box (Function.update
-    (fun w : HeightOneSpectrum R ↦
-      ((Submonoid.ofClass (w.adicCompletionIntegers K)).units : Set (w.adicCompletion K)ˣ))
-    v (unitFiltration (v.adicCompletion K) n : Set (v.adicCompletion K)ˣ))
-  one_mem' := by
-    rw [Set.mem_preimage, map_one, mem_box]
-    intro w
-    rcases eq_or_ne w v with rfl | hw
-    · rw [Function.update_self]; exact one_mem _
-    · rw [Function.update_of_ne hw]; exact one_mem _
-  mul_mem' {x y} hx hy := by
-    rw [Set.mem_preimage, mem_box] at hx hy ⊢
-    intro w
-    specialize hx w
-    specialize hy w
-    rw [map_mul, RestrictedProduct.mul_apply]
-    rcases eq_or_ne w v with rfl | hw
-    · rw [Function.update_self] at hx hy ⊢; exact mul_mem hx hy
-    · rw [Function.update_of_ne hw] at hx hy ⊢; exact mul_mem hx hy
-  inv_mem' {x} hx := by
-    rw [Set.mem_preimage, mem_box] at hx ⊢
-    intro w
-    specialize hx w
-    rw [map_inv, RestrictedProduct.inv_apply]
-    rcases eq_or_ne w v with rfl | hw
-    · rw [Function.update_self] at hx ⊢; exact inv_mem hx
-    · rw [Function.update_of_ne hw] at hx ⊢; exact inv_mem hx
-
-/-- `unitFiltrationBox K v n` unfolded: the preimage of the box with factor `U(K_v,n)` at `v`
-and `𝒪_wˣ` elsewhere. -/
-theorem unitFiltrationBox_def (n : ℕ) :
-    (unitFiltrationBox K v n : Set 𝔸ᶠ[R, K]ˣ) = unitsContinuousMulEquiv R K ⁻¹' box
-      (Function.update (fun w : HeightOneSpectrum R ↦
-        ((Submonoid.ofClass (w.adicCompletionIntegers K)).units : Set (w.adicCompletion K)ˣ))
-      v (unitFiltration (v.adicCompletion K) n : Set (v.adicCompletion K)ˣ)) :=
-  (rfl)
+  carrier := {x | unitsContinuousMulEquiv R K x v ∈ unitFiltration (v.adicCompletion K) n ∧
+    ∀ w ≠ v, unitsContinuousMulEquiv R K x w ∈
+      (Submonoid.ofClass (w.adicCompletionIntegers K)).units}
+  one_mem' := ⟨by rw [map_one, RestrictedProduct.one_apply]; exact one_mem _,
+    fun w _ ↦ by rw [map_one, RestrictedProduct.one_apply]; exact one_mem _⟩
+  mul_mem' {x y} hx hy :=
+    ⟨by rw [map_mul, RestrictedProduct.mul_apply]; exact mul_mem hx.1 hy.1,
+      fun w hw ↦ by
+        rw [map_mul, RestrictedProduct.mul_apply]; exact mul_mem (hx.2 w hw) (hy.2 w hw)⟩
+  inv_mem' {x} hx :=
+    ⟨by rw [map_inv, RestrictedProduct.inv_apply]; exact inv_mem hx.1,
+      fun w hw ↦ by rw [map_inv, RestrictedProduct.inv_apply]; exact inv_mem (hx.2 w hw)⟩
 
 variable {v} in
 /-- A finite idele lies in `unitFiltrationBox K v n` exactly when its component at `v` lies in
@@ -106,8 +82,18 @@ theorem mem_unitFiltrationBox_iff {n : ℕ} {x : 𝔸ᶠ[R, K]ˣ} :
     x ∈ unitFiltrationBox K v n ↔
       unitsContinuousMulEquiv R K x v ∈ unitFiltration (v.adicCompletion K) n ∧
         ∀ w ≠ v, unitsContinuousMulEquiv R K x w ∈
-          (Submonoid.ofClass (w.adicCompletionIntegers K)).units := by
-  rw [← SetLike.mem_coe, unitFiltrationBox_def, Set.mem_preimage, mem_box,
+          (Submonoid.ofClass (w.adicCompletionIntegers K)).units :=
+  Iff.rfl
+
+/-- `unitFiltrationBox K v n` as a box: the preimage of the box with factor `U(K_v,n)` at `v` and
+`𝒪_wˣ` elsewhere. -/
+theorem coe_unitFiltrationBox_eq_preimage_box [DecidableEq (HeightOneSpectrum R)] (n : ℕ) :
+    (unitFiltrationBox K v n : Set 𝔸ᶠ[R, K]ˣ) = unitsContinuousMulEquiv R K ⁻¹' box
+      (Function.update (fun w : HeightOneSpectrum R ↦
+        ((Submonoid.ofClass (w.adicCompletionIntegers K)).units : Set (w.adicCompletion K)ˣ))
+      v (unitFiltration (v.adicCompletion K) n : Set (v.adicCompletion K)ˣ)) := by
+  ext x
+  rw [SetLike.mem_coe, mem_unitFiltrationBox_iff, Set.mem_preimage, mem_box,
     Function.forall_update_iff (p := fun w (C : Set (w.adicCompletion K)ˣ) ↦
       unitsContinuousMulEquiv R K x w ∈ C)]
   simp only [SetLike.mem_coe]
@@ -116,7 +102,8 @@ theorem mem_unitFiltrationBox_iff {n : ℕ} {x : 𝔸ᶠ[R, K]ˣ} :
 ideles. -/
 @[simp]
 theorem unitFiltrationBox_zero : unitFiltrationBox K v 0 = integralUnits R K := by
-  rw [← SetLike.coe_set_eq, unitFiltrationBox_def,
+  classical
+  rw [← SetLike.coe_set_eq, coe_unitFiltrationBox_eq_preimage_box,
     ← units_adicCompletionIntegers_eq_unitFiltration_zero, Function.update_eq_self,
     preimage_unitsContinuousMulEquiv_box]
 
@@ -136,7 +123,8 @@ theorem unitFiltrationBox_le_integralUnits (n : ℕ) :
 /-- The box `unitFiltrationBox K v n` is an open subgroup of the finite ideles. -/
 theorem isOpen_unitFiltrationBox (n : ℕ) :
     IsOpen (unitFiltrationBox K v n : Set 𝔸ᶠ[R, K]ˣ) := by
-  rw [unitFiltrationBox_def]
+  classical
+  rw [coe_unitFiltrationBox_eq_preimage_box]
   refine (isOpen_box_of_eventually_eq (fun w ↦ ?_) ((Filter.eventually_cofinite_ne v).mono
     fun w hw ↦ Function.update_of_ne hw _ _)).preimage (unitsContinuousMulEquiv R K).continuous
   rcases eq_or_ne w v with rfl | hw
@@ -157,15 +145,14 @@ end Box
 variable [Countable (HeightOneSpectrum R)] [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
   [∀ v : HeightOneSpectrum R, MeasurableSpace (v.adicCompletion K)]
   [∀ v : HeightOneSpectrum R, BorelSpace (v.adicCompletion K)]
-  [DecidableEq (HeightOneSpectrum R)]
 
 variable (R K) in
 /-- **The mass of a box with one prescribed factor.** The Haar measure on the finite ideles giving
 `Ôˣ` mass one gives the finite ideles in a set `S` at the place `v` and in `𝒪_wˣ` at every other
 place `w` the mass `d^×x_v(S)`, for the Haar measure `d^×x_v = unitsHaar K_v` giving `𝒪_vˣ` mass
 one. -/
-theorem haarMeasure_preimage_box_update (v : HeightOneSpectrum R)
-    (S : Set (v.adicCompletion K)ˣ) :
+theorem haarMeasure_preimage_box_update [DecidableEq (HeightOneSpectrum R)]
+    (v : HeightOneSpectrum R) (S : Set (v.adicCompletion K)ˣ) :
     haarMeasure (integralUnitsPositiveCompacts R K) (unitsContinuousMulEquiv R K ⁻¹'
       box (Function.update (fun w : HeightOneSpectrum R ↦
         ((Submonoid.ofClass (w.adicCompletionIntegers K)).units : Set (w.adicCompletion K)ˣ))
@@ -191,7 +178,9 @@ theorem haarMeasure_unitFiltrationBox (v : HeightOneSpectrum R) (n : ℕ) :
     haarMeasure (integralUnitsPositiveCompacts R K) (unitFiltrationBox K v n) =
       ((unitFiltration (v.adicCompletion K) n).relIndex
         (unitFiltration (v.adicCompletion K) 0) : ℝ≥0∞)⁻¹ := by
-  rw [unitFiltrationBox_def, haarMeasure_preimage_box_update, unitsHaar_unitFiltration]
+  classical
+  rw [coe_unitFiltrationBox_eq_preimage_box, haarMeasure_preimage_box_update,
+    unitsHaar_unitFiltration]
 
 variable (R K) in
 /-- **The mass of the finite ideles congruent to one modulo `v ^ (m + 1)`.** If `v` has absolute
