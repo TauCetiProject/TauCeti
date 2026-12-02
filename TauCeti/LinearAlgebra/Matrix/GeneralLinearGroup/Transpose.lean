@@ -49,9 +49,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 theorem dotProductEquiv_transpose_mulVec {R : Type*} [CommSemiring R] (A : Matrix n n R)
     (y : n → R) :
     dotProductEquiv R n (Aᵀ *ᵥ y) = (mulVecLin A).dualMap (dotProductEquiv R n y) := by
-  apply LinearMap.ext
-  intro z
-  change (Aᵀ *ᵥ y) ⬝ᵥ z = y ⬝ᵥ (A *ᵥ z)
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [dotProductEquiv_apply_apply, LinearMap.dualMap_apply, mulVecLin_apply]
   rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
 
 /-- Every square matrix over a field is conjugate to its transpose, by
