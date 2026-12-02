@@ -720,6 +720,18 @@ theorem length_map_le (f : C(X, Y)) (hf : f x₀ = y₀) (w : JamesReducedProduc
   refine Finset.card_le_card fun i hi => Finset.mem_filter.2 ⟨Finset.mem_univ i, fun h => ?_⟩
   exact (Finset.mem_filter.1 hi).2 (by rw [Function.comp_apply, h, hf])
 
+/-- A based continuous map sending no point other than the basepoint to the basepoint preserves
+the length of reduced words. -/
+theorem length_map (f : C(X, Y)) (hf : f x₀ = y₀) (h : ∀ x, f x = y₀ → x = x₀)
+    (w : JamesReducedProduct X x₀) : length (map f hf w) = length w := by
+  classical
+  obtain ⟨n, v, rfl⟩ := exists_mk_eq w
+  rw [map_mk, length_mk, length_mk]
+  congr 1
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply]
+  exact ⟨fun hi hv => hi (by rw [hv, hf]), fun hi hv => hi (h _ hv)⟩
+
 /-- The homomorphism `map f hf` induced by a based continuous map preserves each stage `J_r` of
 the word-length filtration. -/
 theorem mapsTo_map_filtration (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) :
