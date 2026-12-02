@@ -195,11 +195,6 @@ private theorem sphereHeight_sq_eq_one_of_mem_span_pair (hx : sphereHeight v x ^
   rw [hb] at hnorm
   linarith
 
-/-- The point at height `c ∈ [-1, 1]` of the meridian in the direction `u` has height `c`. -/
-theorem sphereHeight_latitude_of_mem (v : sphere (0 : E) 1) (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1)
-    {c : ℝ} (hc : c ∈ Icc (-1 : ℝ) 1) : sphereHeight v (latitude v u c) = c := by
-  rw [sphereHeight_apply, inner_latitude, projIcc_of_mem _ hc]
-
 end Plane
 
 /-- A point which is not a critical point of `φ ∘ h` is not a pole. -/
