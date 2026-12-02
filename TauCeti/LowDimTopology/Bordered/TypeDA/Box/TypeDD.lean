@@ -9,7 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeDD
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Invariance

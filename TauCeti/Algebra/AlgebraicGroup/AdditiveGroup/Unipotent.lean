@@ -207,7 +207,7 @@ noncomputable def coactDecomposition : V →ₗ[R] (ℕ →₀ V) :=
 @[simp]
 theorem coactDecomposition_apply (v : V) (n : ℕ) :
     coactDecomposition R V v n = coactComponent R V n v := by
-  simp only [coactDecomposition, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [coactDecomposition, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.equivFinsuppOfBasisRight_apply, coactComponent_apply,
     LinearMap.tensorComponent_def, coeff]
 

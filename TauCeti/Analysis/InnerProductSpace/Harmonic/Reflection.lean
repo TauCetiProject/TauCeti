@@ -107,28 +107,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
   {w : WithLp 2 (ℝ × E) → ℝ} {G : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)}
 
-/-- The reflection `φ ∘ ρ` of a test function `φ` on `U`, for `U` mapped into itself by `ρ`. -/
-private noncomputable def reflectTestFunction (hU : MapsTo (normalReflection E a) U U)
-    (φ : 𝓓(U, ℝ)) : 𝓓(U, ℝ) :=
-  ⟨fun x => φ (normalReflection E a x), φ.contDiff.comp (contDiff_normalReflection a),
-    φ.hasCompactSupport.comp_homeomorph (normalReflection E a).toHomeomorph, fun x hx => by
-      -- Rewrite the reflected function as a composition with a homeomorphism, so that its
-      -- topological support is the preimage of that of `φ`.
-      have hfun : (fun x => φ (normalReflection E a x)) =
-          (φ : WithLp 2 (ℝ × E) → ℝ) ∘ (normalReflection E a).toHomeomorph := by
-        funext x
-        simp only [Function.comp_apply, AffineIsometryEquiv.coe_toHomeomorph]
-      rw [hfun, tsupport_comp_eq_preimage] at hx
-      simpa only [AffineIsometryEquiv.coe_toHomeomorph, normalReflection_normalReflection] using
-        hU (φ.tsupport_subset hx)⟩
-
-omit [MeasurableSpace E] [BorelSpace E] in
-@[simp]
-private theorem reflectTestFunction_apply (hU : MapsTo (normalReflection E a) U U)
-    (φ : 𝓓(U, ℝ)) (x : WithLp 2 (ℝ × E)) :
-    reflectTestFunction hU φ x = φ (normalReflection E a x) :=
-  rfl
-
 /-- The pairing of the weak gradient with the gradient of a test function on `U` vanishing on the
 hyperplane `{a} × E` is zero, when `w` is weakly harmonic on `U ∩ H` and `G` vanishes off `H`. -/
 private theorem integral_fderiv_apply_eq_zero
@@ -223,9 +201,9 @@ theorem WeaklyHarmonicOn.sub_comp_normalReflection
       hU).locallyIntegrableOn
   refine weaklyHarmonicOn_iff.2 ⟨hwl.sub hwρ, fun φ => ?_⟩
   -- The reflected test function `φ ∘ ρ` and the odd combination `ψ = φ - φ ∘ ρ`.
-  set φρ := reflectTestFunction hU φ
+  set φρ := normalReflectionTestFunction hU φ
   have hφρ : (φρ : WithLp 2 (ℝ × E) → ℝ) = fun x => φ (ρ x) :=
-    funext (reflectTestFunction_apply hU φ)
+    funext (normalReflectionTestFunction_apply hU φ)
   have hΔ (x : WithLp 2 (ℝ × E)) : Δ (φρ : WithLp 2 (ℝ × E) → ℝ) x = Δ (φ : _ → ℝ) (ρ x) := by
     rw [hφρ]
     exact congrFun (laplacian_comp_affineIsometryEquiv_right ρ φ) x

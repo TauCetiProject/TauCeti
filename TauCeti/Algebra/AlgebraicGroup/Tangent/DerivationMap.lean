@@ -56,8 +56,8 @@ private noncomputable def counitAlgebraCongr (φ : A' →ₐc[R] A)
     (hmap : ∀ a : A', algebraMap A' (Bialgebra.CounitAlgebra R A B) a =
       algebraMap A (Bialgebra.CounitAlgebra R A B) ((φ : A' →ₐ[R] A) a)) :
     Bialgebra.CounitAlgebra R A B ≃ₐ[A'] Bialgebra.CounitAlgebra R A' B :=
-  AlgEquiv.ofRingEquiv
-    (f := (Bialgebra.CounitAlgebra.algEquivSelf R A B).toRingEquiv.trans
+  AlgEquiv.ofCommutes
+    (e := (Bialgebra.CounitAlgebra.algEquivSelf R A B).toRingEquiv.trans
       (Bialgebra.CounitAlgebra.algEquivSelf R A' B).symm.toRingEquiv) (by
     intro a
     simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
@@ -122,7 +122,7 @@ private lemma derivationCompAux_apply (φ : A' →ₐc[R] A)
   -- non-reflexive type, does not match this occurrence, and `rw`/`simp only` find no pattern.
   simp only [derivationCompAux, counitAlgebraCongr, Derivation.linearEquiv_coe_comp,
     LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    AlgEquiv.toLinearMap_apply, AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply,
+    AlgEquiv.toLinearMap_apply, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply,
     AlgEquiv.coe_toRingEquiv, Bialgebra.CounitAlgebra.algEquivSelf_apply]
   -- The remaining transport erases at this value, and the precomposition is
   -- definitional in Mathlib's `compAlgebraMap`.
