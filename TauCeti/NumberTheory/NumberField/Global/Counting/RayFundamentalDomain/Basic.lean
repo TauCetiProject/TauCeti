@@ -351,10 +351,8 @@ theorem index_unitsCongruenceSubgroup_mul_card_unitsCongruenceTorsion (𝔪 : Mo
     rw [unitsCongruenceSubgroupSupTorsion_def, Subgroup.relIndex_sup_left,
       ← Subgroup.inf_relIndex_right, ← unitsCongruenceTorsion_def]
   -- `#μ_K = #(E_𝔪 ∩ μ_K) · [μ_K : E_𝔪 ∩ μ_K]`
-  have hle : unitsCongruenceTorsion 𝔪 ≤ NumberField.Units.torsion K := by
-    rw [unitsCongruenceTorsion_def]
-    exact inf_le_right
-  have hcard := Subgroup.relIndex_mul_relIndex ⊥ (unitsCongruenceTorsion 𝔪) _ bot_le hle
+  have hcard := Subgroup.relIndex_mul_relIndex ⊥ (unitsCongruenceTorsion 𝔪) _ bot_le
+    (unitsCongruenceTorsion_le_torsion 𝔪)
   rw [Subgroup.relIndex_bot_left, Subgroup.relIndex_bot_left] at hcard
   rw [NumberField.Units.torsionOrder, ← hcard, ← Subgroup.relIndex_mul_index
     (unitsCongruenceSubgroup_le_unitsCongruenceSubgroupSupTorsion 𝔪), hrel]

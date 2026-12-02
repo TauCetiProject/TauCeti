@@ -593,9 +593,21 @@ theorem mem_unitsCongruenceTorsion {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
       u ∈ unitsCongruenceSubgroup 𝔪 ∧ u ∈ NumberField.Units.torsion K :=
   Iff.rfl
 
+/-- Congruence roots of unity form a subgroup of all roots of unity. -/
+theorem unitsCongruenceTorsion_le_torsion (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_right
+
+/-- Congruence roots of unity form a subgroup of the congruence units. -/
+theorem unitsCongruenceTorsion_le_unitsCongruenceSubgroup (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ unitsCongruenceSubgroup 𝔪 := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_left
+
 /-- `unitsCongruenceTorsion 𝔪` is finite, being a subgroup of the roots of unity. -/
 instance (𝔪 : Modulus K) : Finite (unitsCongruenceTorsion 𝔪) :=
-  Finite.of_injective _ (Subgroup.inclusion_injective inf_le_right)
+  Finite.of_injective _ (Subgroup.inclusion_injective (unitsCongruenceTorsion_le_torsion 𝔪))
 
 /-- The image of an integer unit is a unit at every finite place, hence lies in
 `primeToSubgroup 𝔪`. -/
@@ -649,6 +661,11 @@ prime divides, and its infinite part is empty. -/
 @[simp] theorem unitsCongruenceSubgroup_one :
     unitsCongruenceSubgroup (Modulus.one K) = ⊤ := by
   rw [unitsCongruenceSubgroup, congruenceSubgroup_one, Subgroup.comap_top]
+
+/-- Every root of unity is congruent to one for the trivial modulus. -/
+@[simp] theorem unitsCongruenceTorsion_one :
+    unitsCongruenceTorsion (Modulus.one K) = NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def, unitsCongruenceSubgroup_one, top_inf_eq]
 
 /-- **Congruence to one modulo the narrow modulus is total positivity.**  The finite part of
 `narrowModulus K` is the unit ideal, so only the sign conditions survive, and they are imposed at
