@@ -80,6 +80,10 @@ almost everywhere.
   (`contDiff_sobolevGaugeFixedAdjoint_comp_orthogonalLeftInverse_polynomialVortexLp`) and the
   projections `1 - L_P* R_P` onto their cokernels, the values of the kernels of `L_P`
   (`contDiff_id_sub_sobolevGaugeFixedAdjoint_comp_orthogonalLeftInverse_polynomialVortexLp`).
+* `TauCeti.Vortex.continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp`:
+  the complementary inverses `R_P` depend continuously on the parameter along families with
+  continuous coefficients, the counterpart of
+  `TauCeti.Vortex.continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp`.
 
 ## References
 
@@ -510,6 +514,23 @@ theorem hasLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp {P : _root_.P
     (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow
       (tendsto_sectionValue_polynomialVortex hP hm))
     (polynomialVortexLp_ae_eq P)
+
+/-- **Continuity of the complementary inverses of the adjoint blocks along the vortex family.**
+For a family of monic polynomials of a fixed degree `m ≥ 1` whose coefficients depend continuously
+on a parameter, the left inverse of `L_P* : H¹ → L²` vanishing on the `L²`-orthogonal complement
+of its range depends continuously on the parameter, in operator norm. -/
+theorem continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp {Y : Type*}
+    [TopologicalSpace Y] {P : Y → _root_.Polynomial ℂ} (hm : 0 < m) (hmonic : ∀ y, (P y).Monic)
+    (hdeg : ∀ y, (P y).natDegree = m) (hcoeff : ∀ k, Continuous fun y ↦ (P y).coeff k) :
+    Continuous fun y ↦
+      (sobolevGaugeFixedAdjoint (polynomialVortexLp (P y))).orthogonalLeftInverse :=
+  continuous_iff_continuousAt.2 fun y ↦
+    ((ContinuousLinearMap.contDiffAt_orthogonalLeftInverse (n := 0)
+      (hasLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp (hmonic y)
+        ((hdeg y).symm ▸ hm))).continuousAt).comp
+      (f := fun y ↦ sobolevGaugeFixedAdjoint (polynomialVortexLp (P y)))
+      (continuous_sobolevGaugeFixedAdjoint.comp
+        (continuous_polynomialVortexLp hm hdeg hcoeff)).continuousAt
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {P : X → _root_.Polynomial ℂ}
   {n : ℕ∞}
