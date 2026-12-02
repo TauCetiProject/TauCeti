@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
@@ -32,7 +33,9 @@ compact open subgroup of `G(E)` for the point topology.
   the integral points of a Hopf algebra over `𝒪[E]` are compact, and open for finite type.
 * `TauCeti.IntegralModel.SmoothModel.isCompact_integralPoints`,
   `TauCeti.IntegralModel.SmoothModel.isOpen_integralPoints`: the integral points of a smooth model
-  form a compact open subgroup of `G(E)`.
+  are compact and open in `G(E)`.
+* `TauCeti.IntegralModel.SmoothModel.isCompactOpenSubgroup_integralPoints`: the integral points
+  are the underlying subgroup of a `TauCeti.CompactOpenSubgroup` of `G(E)`.
 -/
 
 public section
@@ -115,6 +118,18 @@ theorem isCompact_integralPoints :
     BialgEquiv.toBialgHom_eq_coe, ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
   exact (i.mapDomainContinuousMulEquiv.toHomeomorph.isCompact_preimage).2
     (IntegralModel.isCompact_integralPoints 𝒢.coord)
+
+/-- The compact open subgroup of generic-fibre points of a smooth model `𝒢` over the valuation
+ring `𝒪[E]` of a nonarchimedean local field `E` that extend to `𝒪[E]`. -/
+noncomputable def integralPointsCompactOpenSubgroup : CompactOpenSubgroup (WithConv (H →ₐ[E] E)) :=
+  { toSubgroup := 𝒢.integralPoints
+    isOpen' := 𝒢.isOpen_integralPoints
+    isCompact' := 𝒢.isCompact_integralPoints }
+
+@[simp]
+theorem integralPointsCompactOpenSubgroup_toSubgroup :
+    𝒢.integralPointsCompactOpenSubgroup.toSubgroup = 𝒢.integralPoints := by
+  simp only [integralPointsCompactOpenSubgroup]
 
 end LocalField
 
