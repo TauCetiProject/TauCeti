@@ -105,8 +105,8 @@ private theorem succ_iterate_le_iff_of_succ_iterate_eq {P : Type*} [LinearOrder 
       (succ^[e] y ≤ succ^[d] x ↔ succ^[e + c] y ≤ succ^[d] u) := by
   subst hx
   rw [← Function.iterate_add_apply]
-  exact ⟨(succ_iterate_add_le_succ_iterate_add_iff d e c (not_isMax _)).symm,
-    (succ_iterate_add_le_succ_iterate_add_iff e d c (not_isMax _)).symm⟩
+  exact ⟨(succ_iterate_add_le_succ_iterate_add_iff d e c fun _ _ => not_isMax _).symm,
+    (succ_iterate_add_le_succ_iterate_add_iff e d c fun _ _ => not_isMax _).symm⟩
 
 variable [NoMaxOrder M] [NoMaxOrder N]
 

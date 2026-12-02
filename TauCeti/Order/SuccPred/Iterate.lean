@@ -42,19 +42,17 @@ theorem succ_iterate_lt_succ_iterate_of_succ_iterate_le [Preorder α] [SuccOrder
     _ ≤ succ^[k] b := h.trans (le_succ_iterate k b)
 
 /-- In a linear order, taking `k` further successor steps on both sides preserves and reflects the
-order, provided the left-hand side `succ^[m + k] a` is not maximal. -/
+order, provided each of the `k` steps on the left-hand side starts at a non-maximal element, that
+is, none of `succ^[m] a, …, succ^[m + k - 1] a` is maximal. -/
 theorem succ_iterate_add_le_succ_iterate_add_iff [LinearOrder α] [SuccOrder α] {a b : α}
-    (m n k : ℕ) (ha : ¬IsMax (succ^[m + k] a)) :
+    (m n k : ℕ) (ha : ∀ j < k, ¬IsMax (succ^[m + j] a)) :
     succ^[m + k] a ≤ succ^[n + k] b ↔ succ^[m] a ≤ succ^[n] b := by
-  rw [Nat.add_comm m k, Function.iterate_add_apply] at ha
-  rw [Nat.add_comm m k, Nat.add_comm n k, Function.iterate_add_apply, Function.iterate_add_apply]
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [Function.iterate_succ_apply'] at ha
-    have hk : ¬IsMax (succ^[k] (succ^[m] a)) := fun h => ha (h.mono (le_succ _))
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      succ_le_succ_iff_of_not_isMax hk, ih hk]
+    rw [← Nat.add_assoc, ← Nat.add_assoc, Function.iterate_succ_apply',
+      Function.iterate_succ_apply', succ_le_succ_iff_of_not_isMax (ha k k.lt_succ_self),
+      ih fun j hj => ha j (hj.trans k.lt_succ_self)]
 
 /-- An element `b ≥ a` that is none of `a, succ a, …, succ^[n - 1] a` lies at least `n` successor
 steps above `a`. -/
