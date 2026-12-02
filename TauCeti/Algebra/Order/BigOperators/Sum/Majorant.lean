@@ -14,6 +14,8 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 term of which is dominated by a product `m x * b a`, using a uniform bound on the partial sums of
 the majorant `m`. `Fintype.sum_ite_le_of_injective` bounds a sum along an injective family of
 points satisfying a predicate by a bound on its sums over finite sets of such points.
+`Fintype.le_ite_mul_sum_of_exists_le_mul` bounds a value dominated by `m * X a` for some index
+`a` by `m * ∑ a, X a`, or by `0` when `m < 0`.
 `Finset.sum_sum_mul_add_le_of_sum_le` is a Schur-type bound: if every row sum and every column sum
 of `K` is at most `δ`, then `∑ t u, K t u * (g t + h u) ≤ δ * (∑ t, g t + ∑ u, h u)` for
 nonnegative `g` and `h`. These are the counting steps of the large-sieve tower estimates.
@@ -50,6 +52,19 @@ theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B R : Type*} [Fintype B
     _ ≤ _ := by
       rw [← Finset.sum_mul]
       exact mul_le_mul_of_nonneg_right (hδ T ht) (Finset.sum_nonneg fun a _ => hb a)
+
+/-- If `x ≤ m * X a` for some index `a`, with `X ≥ 0`, then `x` is at most `m * ∑ a, X a` when
+`0 ≤ m`, and at most `0` otherwise. -/
+theorem Fintype.le_ite_mul_sum_of_exists_le_mul {ι R : Type*} [Fintype ι] [Semiring R]
+    [LinearOrder R] [IsOrderedRing R] {x m : R} {X : ι → R} (hX : ∀ a, 0 ≤ X a)
+    (h : ∃ a, x ≤ m * X a) :
+    x ≤ (if 0 ≤ m then m else 0) * ∑ a, X a := by
+  obtain ⟨a, ha⟩ := h
+  refine ha.trans ?_
+  split_ifs with hm
+  · exact mul_le_mul_of_nonneg_left (Finset.single_le_sum (fun b _ => hX b) (Finset.mem_univ a)) hm
+  · rw [zero_mul]
+    exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hm) (hX a)
 
 /-- The values of `m` at the points `d a` satisfying `p`, for injective `d`, sum to at most any
 bound on the sums of `m` over finite sets of points satisfying `p`. -/

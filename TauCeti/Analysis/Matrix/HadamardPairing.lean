@@ -75,7 +75,7 @@ noncomputable def hadamardPairingLinear {ι : Type*} [Fintype ι] (G : Matrix ι
 /-- If `⟪v p, v q⟫ = K p q * G p q`, the square root of the pairing restricted along `g` is the
 norm of `∑ x, v (g x)` divided by `√w`. -/
 theorem sqrt_hadamardPairing_submatrix_eq_norm {ι X : Type*} [Fintype X] {G K : Matrix ι ι 𝕜}
-    {w : ℝ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {w : ℝ} {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     (v : ι → F) (hv : ∀ p q, ⟪v p, v q⟫_𝕜 = K p q * G p q) (g : X → ι) :
     √(hadamardPairing (G.submatrix g g) (K.submatrix g g) w) = ‖∑ x, v (g x)‖ / √w := by
   have heq : hadamardPairing (G.submatrix g g) (K.submatrix g g) w = ‖∑ x, v (g x)‖ ^ 2 / w := by
@@ -110,7 +110,7 @@ theorem sqrt_hadamardPairing_le_sum {ι A : Type*} {B : A → Type*} [Fintype ι
 `K - ∑ ρ ∈ R, c ρ (c ρ)ᴴ` is positive semidefinite and `G` agrees on the support of `K`
 with the transpose of the Gram matrix of `V`, that is `G p q = ⟪V q, V p⟫`, then
 `∑ ρ ∈ R, ‖∑ p, c ρ p • V p‖ ^ 2` is at most the pairing of `G` and `K`. -/
-theorem sum_norm_sq_le_hadamardPairing {ι α F : Type*} [Fintype ι] [NormedAddCommGroup F]
+theorem sum_norm_sq_le_hadamardPairing {ι α F : Type*} [Fintype ι] [SeminormedAddCommGroup F]
     [InnerProductSpace 𝕜 F] (V : ι → F) (c : α → ι → 𝕜) (R : Finset α)
     (G K : Matrix ι ι 𝕜) (hK : (K - ∑ ρ ∈ R,
       of (fun p q => c ρ p * conj (c ρ q))).PosSemidef)

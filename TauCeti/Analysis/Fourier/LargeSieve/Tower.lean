@@ -72,18 +72,6 @@ private theorem fits_of_mem_towerLevel {T : Type*} (S : Finset T) {i : ℕ} {p :
   | nil => exact Point.fits_nil _
   | snoc _ _ t ih => exact (Point.fits_snoc _ _ _ _).mpr ⟨ih, t.property⟩
 
-/-- A complex number whose norm is at most `m * X a` for some index `a`, with `X ≥ 0`, has real
-part at most `m * ∑ a, X a` if `0 ≤ m`, and at most `0` otherwise. -/
-private theorem re_le_ite_mul_sum_of_exists {ι : Type*} [Fintype ι] {z : ℂ} {m : ℝ}
-    {X : ι → ℝ} (hX : ∀ a, 0 ≤ X a) (h : ∃ a, ‖z‖ ≤ m * X a) :
-    z.re ≤ (if 0 ≤ m then m else 0) * ∑ a, X a := by
-  obtain ⟨a, ha⟩ := h
-  refine (Complex.re_le_norm z).trans (ha.trans ?_)
-  split_ifs with hm
-  · exact mul_le_mul_of_nonneg_left (Finset.single_le_sum (fun b _ => hX b) (Finset.mem_univ a)) hm
-  · rw [zero_mul]
-    exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hm) (hX a)
-
 section FiniteTower
 
 variable {E W : Type*} [Field E] [Fintype W] {L f : ℕ} {D : TowerData E W L f}
@@ -368,8 +356,9 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
           -- Fold the local abbreviations `N`, `m`, `inv` and `d` into the lift bound.
           change ∃ a, ‖N w t u‖ ≤ m (inv t - inv u) *
             ∑ v, (P a).weights v * ((d v.1 t + d v.2 u) / 2) at hlift
-          refine (re_le_ite_mul_sum_of_exists (fun a => Finset.sum_nonneg fun b _ =>
-            mul_nonneg ((P a).weights_nonneg b) (hd' b t u)) hlift).trans_eq ?_
+          refine (Fintype.le_ite_mul_sum_of_exists_le_mul (fun a => Finset.sum_nonneg fun b _ =>
+            mul_nonneg ((P a).weights_nonneg b) (hd' b t u))
+            (hlift.imp fun _ => (Complex.re_le_norm _).trans)).trans_eq ?_
           simp only [K, G, hp, true_and, ← Finset.sum_add_distrib, ← mul_add, ← add_div]
         · have hz := hzero t u he (fun h => hp ⟨h.2, sub_ne_zero.mpr (hinv.ne he)⟩)
           rw [hz, Complex.zero_re]
@@ -627,15 +616,6 @@ private theorem energy_zero (S : Finset Eˣ) (w : W) :
   simp only [energy, pairing_def, Matrix.submatrix_apply, hUniv, Finset.sum_singleton,
     Point.eq_nil, H.kernel_zero, one_mul]
 
-/-- The reflected geometric sum `∑ j ≤ i, a ^ (i - j)` with ratio `0 ≤ a ≤ 1 / 2` is at most
-`1 + 2 * a`. -/
-private theorem sum_pow_sub_le {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2) (i : ℕ) :
-    ∑ j : Fin (i + 1), a ^ (i - (j : ℕ)) ≤ 1 + 2 * a := by
-  have hr := Finset.sum_range_reflect (fun k => a ^ k) (i + 1)
-  simp only [Nat.add_sub_cancel] at hr
-  rw [Fin.sum_univ_eq_sum_range (fun k => a ^ (i - k)), hr]
-  exact geom_sum_le_one_add_two_mul ha ha' _
-
 include H hε in
 private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
     (S : Finset Eˣ) {c J : ℝ} (ht : 1 ≤ D.separation) (hc₁ : 3 * C₁ ≤ c)
@@ -721,7 +701,8 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
             hstep.trans (Finset.sum_le_sum fun j _ => hterm j)
           _ ≤ ((1 + 2 * a) * √B) * (1 + 2 * a) := by
             rw [← Finset.mul_sum]
-            exact mul_le_mul_of_nonneg_left (sum_pow_sub_le ha ha₁ i) (by positivity)
+            exact mul_le_mul_of_nonneg_left (sum_pow_sub_le_one_add_two_mul ha ha₁ i)
+              (by positivity)
           _ = (1 + 2 * a) ^ 2 * √B := by ring
           _ ≤ _ := mul_le_mul_of_nonneg_right
             (by nlinarith [mul_nonneg ha (sub_nonneg.mpr ha₁)]) (Real.sqrt_nonneg _)
@@ -804,7 +785,7 @@ private theorem budget_scale {L f : ℕ} (hf : 1 ≤ f) {c θ : ℝ} (hc : 1 ≤
         exact le_mul_of_one_le_left hterm hcoef
 
 private theorem finite_coefficient_bound {E W F α : Type*} [Field E] [Fintype W]
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] {L f : ℕ} {D : TowerData E W L f}
+    [SeminormedAddCommGroup F] [InnerProductSpace ℂ F] {L f : ℕ} {D : TowerData E W L f}
     {C₁ C₄ jmath c₀ B : ℝ} (H : TowerBounds D C₁ C₄ jmath)
     (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄) (ht : 1 ≤ D.separation)
     (hc₁ : 3 * C₁ ≤ c₀) (hc₄ : C₄ ≤ c₀) (ha' : (c₀ / D.separation) ^ f ≤ 1 / 2)
@@ -872,7 +853,7 @@ and `C'` depend only on `C₁` and `C₄`, so they are uniform in the height, th
 coordinates, the pivot sets and the coefficients. -/
 theorem tower_inequality (C₁ C₄ : ℝ) (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄) :
     ∃ C C' : ℝ, 1 ≤ C ∧ 1 ≤ C' ∧
-      ∀ {E W F α : Type*} [Field E] [Fintype W] [NormedAddCommGroup F]
+      ∀ {E W F α : Type*} [Field E] [Fintype W] [SeminormedAddCommGroup F]
         [InnerProductSpace ℂ F] {L f : ℕ} (D : TowerData E W L f) {jmath : ℝ},
       TowerBounds D C₁ C₄ jmath → 1 ≤ f → C' ≤ D.separation →
       (L : ℝ) * (C / D.separation) ^ f ≤ 1 →
