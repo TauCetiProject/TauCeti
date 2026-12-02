@@ -10,6 +10,7 @@ public import TauCeti.Topology.ConnectedComponents
 import TauCeti.Geometry.Manifold.RegularValue.Fibre
 import TauCeti.Geometry.Manifold.Sard.EqualDimension
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Degree over the connected components of the source
@@ -40,8 +41,7 @@ open Manifold.Orientation
 
 /-- The degree of a proper smooth map between boundaryless manifolds, with connected target,
 is the sum of the degrees on the pieces of any disjoint open partition of the source, with their
-restricted orientations. Each piece is closed, its complement being the union of the others, so
-the restriction of `f` to it is proper. -/
+restricted orientations. -/
 theorem degree_eq_finsum_of_iSup_eq_top
     [IsManifold I ∞ M] [BoundarylessManifold I M] [T2Space M]
     [IsManifold J ∞ N] [BoundarylessManifold J N] [T2Space N] [SigmaCompactSpace N]
@@ -58,13 +58,10 @@ theorem degree_eq_finsum_of_iSup_eq_top
     (hy.finite_preimage_of_isProperMap hdim hfp)).trans ?_
   apply finsum_congr
   intro i
-  -- A point outside `U i` lies in some other piece, which is an open set missing `U i`.
-  have hclosed : IsClosed (U i : Set M) := isOpen_compl_iff.1 <| isOpen_iff_mem_nhds.2
-    fun x hx ↦ by
-      obtain ⟨j, hj⟩ := Opens.mem_iSup.1 (hU ▸ Opens.mem_top x : x ∈ ⨆ i, U i)
-      have hji : j ≠ i := fun h ↦ hx (h ▸ hj)
-      exact Filter.mem_of_superset ((U j).isOpen.mem_nhds hj)
-        fun z hz hzi ↦ Set.disjoint_left.1 (Opens.coe_disjoint.2 (hdisj hji)) hz hzi
+  -- Each piece is closed, its complement being the union of the others, so the restriction
+  -- of `f` to it is proper.
+  have hclosed : IsClosed (U i : Set M) :=
+    (TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top U hU hdisj i).isClosed
   have hlocal : IsLocalDiffeomorph I I ∞ (Subtype.val : U i → M) :=
     isLocalDiffeomorph_subtype_val
   exact (degree_eq_degreeAtRegularValue (o.restrict (U i)) o' (hf.comp hlocal.contMDiff)
