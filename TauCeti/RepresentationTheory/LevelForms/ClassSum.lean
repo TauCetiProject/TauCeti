@@ -95,6 +95,27 @@ theorem levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
   simpa only [hstar, levelFormsValueCoord_apply] using
     hinner ((f : G → M) (c q)) ((g : G → M) (c q))
 
+/-- At a free level with a unitary coefficient action the class-sum pairing is the unweighted
+sum of the coefficient inner products at any system of representatives. -/
+theorem doubleCosetClassSum_inner_eq_sum_inner
+    {M : Type*} [SeminormedAddCommGroup M] [InnerProductSpace ℂ M]
+    (ρ : Representation ℂ Jᵐᵒᵖ M) (Γ : Subgroup G)
+    [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
+    (c : DoubleCoset.Quotient (Γ : Set G) J → G) (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
+    (hfree : ∀ q, Nat.card (mackeySubgroup (c q) J Γ) = 1)
+    (hρ : ∀ u x y, ⟪ρ (op u) x, ρ (op u) y⟫_ℂ = ⟪x, y⟫_ℂ)
+    (f g : ρ.levelForms Γ) :
+    doubleCosetClassSum Γ J (fun a ↦ ⟪(f : G → M) a, (g : G → M) a⟫_ℂ) =
+      ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_ℂ := by
+  have hleft (γ : G) (hγ : γ ∈ Γ) (a : G) :
+      ⟪(f : G → M) (γ * a), (g : G → M) (γ * a)⟫_ℂ = ⟪(f : G → M) a, (g : G → M) a⟫_ℂ := by
+    rw [levelForms_apply_mul_left f hγ, levelForms_apply_mul_left g hγ]
+  have hright (u : G) (hu : u ∈ J) (a : G) :
+      ⟪(f : G → M) (a * u), (g : G → M) (a * u)⟫_ℂ = ⟪(f : G → M) a, (g : G → M) a⟫_ℂ := by
+    rw [levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right g ⟨u, hu⟩, hρ]
+  rw [doubleCosetClassSum_eq_finsum hleft hright c hc, finsum_eq_sum_of_fintype]
+  simp only [hfree, Nat.cast_one, inv_one, one_smul]
+
 /-- At a level with trivial stabilizers and an inner-product-preserving coefficient action,
 the class sum of inner products is independent of the choice of representatives. If `Q` represents
 the coefficient inner product in the coordinates `e`, the class sum pairs the value coordinates
@@ -115,15 +136,8 @@ theorem doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
     let coord := ρ.levelFormsValueCoord Γ c e
     doubleCosetClassSum Γ J (fun a ↦ ⟪(f : G → M) a, (g : G → M) a⟫_ℂ) =
       star (coord f) ⬝ᵥ (A *ᵥ coord g) := by
-  have hleft (γ : G) (hγ : γ ∈ Γ) (a : G) :
-      ⟪(f : G → M) (γ * a), (g : G → M) (γ * a)⟫_ℂ = ⟪(f : G → M) a, (g : G → M) a⟫_ℂ := by
-    rw [levelForms_apply_mul_left f hγ, levelForms_apply_mul_left g hγ]
-  have hright (u : G) (hu : u ∈ J) (a : G) :
-      ⟪(f : G → M) (a * u), (g : G → M) (a * u)⟫_ℂ = ⟪(f : G → M) a, (g : G → M) a⟫_ℂ := by
-    rw [levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right g ⟨u, hu⟩, hρ]
   dsimp only
-  rw [doubleCosetClassSum_eq_finsum hleft hright c hc, finsum_eq_sum_of_fintype]
-  simpa only [hfree, Nat.cast_one, inv_one, one_smul] using
-    ρ.levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec Γ c e Q hinner f g
+  rw [ρ.doubleCosetClassSum_inner_eq_sum_inner Γ c hc hfree hρ]
+  exact ρ.levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec Γ c e Q hinner f g
 
 end Representation
