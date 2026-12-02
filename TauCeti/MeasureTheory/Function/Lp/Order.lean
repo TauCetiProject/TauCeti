@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.Order.PartialSups
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # `Lᵖ` is an ordered module
@@ -113,15 +114,11 @@ theorem posPart_eq_zero_iff {f : Lp ℝ p μ} : Lp.posPart f = 0 ↔ f ≤ 0 := 
 
 /-! ### Truncation above a nonnegative level -/
 
-/-- The truncation `x ↦ (x - k)⁺` is `1`-Lipschitz. -/
-theorem _root_.lipschitzWith_max_sub_zero (k : ℝ) : LipschitzWith 1 fun x : ℝ ↦ max (x - k) 0 :=
-  (LipschitzWith.of_dist_le_mul fun x y ↦ by simp [Real.dist_eq]).max_const 0
-
 /-- **Truncation above a level `k ≥ 0`**: the class of `x ↦ (f x - k)⁺` for a real `Lᵖ` class `f`.
 It lies in `Lᵖ` because `x ↦ (x - k)⁺` is `1`-Lipschitz and vanishes at `0`. At the level `0` it
 is the positive part `MeasureTheory.Lp.posPart` (`MeasureTheory.Lp.posPartAbove_zero`). -/
 def posPartAbove {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ p μ) : Lp ℝ p μ :=
-  (lipschitzWith_max_sub_zero k).compLp (max_eq_right (by linarith)) f
+  (TauCeti.lipschitzWith_max_sub_const_zero k).compLp (max_eq_right (by linarith)) f
 
 /-- The truncation `(f - k)⁺` is computed almost everywhere pointwise. -/
 theorem coeFn_posPartAbove {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ p μ) :
@@ -138,7 +135,8 @@ theorem posPartAbove_zero (f : Lp ℝ p μ) : posPartAbove le_rfl f = Lp.posPart
 /-- Truncation above a nonnegative level is continuous on `Lᵖ`, `1 ≤ p`. -/
 theorem continuous_posPartAbove [Fact (1 ≤ p)] {k : ℝ} (hk : 0 ≤ k) :
     Continuous (posPartAbove (μ := μ) (p := p) hk) :=
-  LipschitzWith.continuous_compLp (lipschitzWith_max_sub_zero k) (max_eq_right (by linarith))
+  LipschitzWith.continuous_compLp (TauCeti.lipschitzWith_max_sub_const_zero k)
+    (max_eq_right (by linarith))
 
 /-- The truncation of a real `Lᵖ` class above a nonnegative level is nonnegative. -/
 @[simp]
