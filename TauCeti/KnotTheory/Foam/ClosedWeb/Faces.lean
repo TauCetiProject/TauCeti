@@ -96,12 +96,14 @@ theorem faceExternalEnd_ne_endSwap (d : W.End) :
 theorem incident_eq_incident_facePerm_iff (d x : W.End) :
     W.incident x = W.incident (W.facePerm d) ↔
       x = W.endSwap d ∨ x = W.facePerm d ∨ x = W.faceExternalEnd d := by
-  obtain ⟨v, i, hd, hp, he⟩ := W.exists_face_corner_ends d
-  rw [hp, he, hd, W.endSwap_involutive, W.incident_ends, W.incident_eq_iff]
   constructor
-  · rintro ⟨j, rfl⟩
-    by_cases hv : W.IsSplit v <;> fin_cases i <;> fin_cases j <;> simp [hv]
-  · rintro (rfl | rfl | rfl) <;> exact ⟨_, rfl⟩
+  · intro hx
+    obtain ⟨v, i, hd, _, _⟩ := W.exists_face_corner_ends d
+    have hx' : W.incident x = v := by simpa [hd, facePerm_apply] using hx
+    obtain ⟨j, rfl⟩ := (W.incident_eq_iff x v).mp hx'
+    rw [faceExternalEnd_def, facePerm_apply, hd, W.endSwap_involutive]
+    exact W.ends_eq_or v i j
+  · rintro (rfl | rfl | rfl) <;> simp [facePerm_apply]
 
 /-- A face of the interval-edge rotation system, represented in its ribbon graph. -/
 abbrev Face := W.toRibbonGraph.Face
