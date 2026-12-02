@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
+import TauCeti.Algebra.CharZero.OrderOfNegOne
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 
 /-!
@@ -104,7 +105,7 @@ theorem halfTorsionOrder_eq_relIndex_zpowers_neg_one :
   have hle : Subgroup.zpowers (-1 : (𝓞 K)ˣ) ≤ torsion K :=
     Subgroup.zpowers_le.mpr neg_one_mem_torsion
   have h := Subgroup.relIndex_mul_card (Subgroup.zpowers (-1 : (𝓞 K)ˣ)) (torsion K)
-  rw [inf_of_le_left hle, Nat.card_zpowers, orderOf_neg_one] at h
+  rw [inf_of_le_left hle, Nat.card_zpowers, TauCeti.Units.orderOf_neg_one_of_charZero] at h
   rw [halfTorsionOrder, torsionOrder, ← h]
   push_cast
   ring
