@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -260,15 +261,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_
       contDiff_snd).contDiffOn (s := univ ×ˢ (extChartAt I α).target)
       fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
         almostComplexInChartAt_comp _ p
-  have hH' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-      (uncurry fun (w : ℝ × ℝ) x ↦ positiveEndHamiltonian H q w.2 x) :=
-    (contMDiff_uncurry_positiveEndHamiltonian hHq).comp
-      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
     (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ positiveEndHamiltonian H q w.2)
     (J := fun z ↦ Jq (q.endSign * z.2)) he he_inj isOpen_univ hD (subset_univ D) hJ'
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ contMDiffAt_const)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun _ _ _ ↦ hH'.contMDiffAt)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2) hHq univ)
     (fun _ _ x ↦ hJt _ x) hc (fun _ _ x v ↦ hJc _ x v)
     (fun _ _ x ↦ (norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e x).trans
       ((norm_nonneg _).trans (hL 0 x)))
