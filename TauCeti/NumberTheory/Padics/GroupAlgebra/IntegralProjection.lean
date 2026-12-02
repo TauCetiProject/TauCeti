@@ -8,16 +8,16 @@ module
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.RepresentationTheory.GroupAlgebra.IntegralAction
-import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Prime-adic integrality after a scaled projection
 
-In a theta lift equivariant for a finite group, one can project a translate before lifting
-without losing prime-adic integrality, provided the group order clears the denominators of the
-projector's coefficients. The scalar used to normalize the lift need not itself be integral:
-it is the *scaled lift* that must be integral.
+A scaled monoid-algebra action preserves local integrality through an intertwiner if the
+scaled coefficients are algebraic integers and the target integral submodule is stable. In
+particular, an equivariant theta lift can apply a group-order-scaled projection to a translate
+without losing prime-adic integrality. The scalar used to normalize the lift need not itself be
+integral: it is the *normalized lift* that must be integral.
 
 This is the integrality argument in `New.Data.goodProjTranslate_mem_integralForms` in
 `grh/src/New/UpperBound/Size/ArchimedeanSize.lean` of lsernau/grh-lean (revision `72fead1`).
