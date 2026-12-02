@@ -569,7 +569,7 @@ theorem IsComplexPositive.neg_one_pow_smul_detLineCongr [FiniteDimensional ℂ E
   obtain ⟨b', hb'⟩ := g.exists_basis_coe_eq_comp_of_map_I_smul hg b
   refine (isComplexPositive_iff b').2 ⟨c, hc, ?_⟩
   have hmap := map_ιMulti_complexToRealFamily_of_map_I_smul g.toLinearMap hg b
-  rw [LinearEquiv.coe_coe, ← hb'] at hmap
+  rw [LinearEquiv.coe_toLinearMap, ← hb'] at hmap
   rw [Submodule.coe_smul, LinearEquiv.coe_detLineCongr, hx, map_smul, hmap, smul_comm c, smul_smul,
     ← mul_pow]
   simp
@@ -584,7 +584,7 @@ theorem IsComplexPositiveDual.neg_one_pow_smul_comp_detLineCongr [FiniteDimensio
       ((-1 : ℝ) ^ finrank ℂ F • φ ∘ₗ (LinearEquiv.detLineCongr g).toLinearMap) := by
   obtain ⟨y, hy⟩ := exists_isComplexPositive (E := F)
   rw [hy.isComplexPositiveDual_iff, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, ← map_smul]
+    LinearEquiv.coe_toLinearMap, ← map_smul]
   exact (hy.neg_one_pow_smul_detLineCongr g hg).isComplexPositiveDual_iff.1 hφ
 
 /-- The isomorphism `det E ⊗ (det F)^* ≃ det E' ⊗ (det F')^*` induced by conjugate-linear

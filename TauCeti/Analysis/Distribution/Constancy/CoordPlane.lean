@@ -286,7 +286,7 @@ theorem coordPlaneCurrent_ne_zero {I : Fin k ↪ Fin n} {x : EuclideanSpace ℝ 
     (coordForm I)) ρ)
   rw [coordPlaneCurrent_apply, zero_apply] at hzero
   simp only [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
-    ContinuousAlternatingMap.smul_apply, coordForm_apply_single, smul_eq_mul, mul_one] at hzero
+    smul_apply, coordForm_apply_single, smul_eq_mul, mul_one] at hzero
   refine (Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := s₀)
     (ρ.continuous.comp (coordPlaneMap I x).continuous)
     (ρ.hasCompactSupport.comp_isClosedEmbedding (isometry_coordPlaneMap I x).isClosedEmbedding)

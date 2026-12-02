@@ -12,7 +12,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
 
 /-!
 # Uniform row and column norms of truncated sample covariance data

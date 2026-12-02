@@ -114,7 +114,7 @@ theorem fixedCartanLattice_le_fixedSubmodule (hσ : B.reindex σ σ = B) :
     fixedCartanLattice B σ ≤ (reindex σ hσ).toLinearMap.fixedSubmodule := by
   rintro _ ⟨v, hv, rfl⟩
   apply LinearMap.mem_fixedSubmodule_iff.mpr
-  rw [LinearEquiv.coe_coe, reindex_cartan]
+  rw [LinearEquiv.coe_toLinearMap, reindex_cartan]
   have hinv : v ∘ σ = v := LinearMap.mem_fixedSubmodule_iff.mp hv
   exact congrArg (cartan B) (by
     funext i

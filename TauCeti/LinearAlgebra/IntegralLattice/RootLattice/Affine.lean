@@ -370,7 +370,7 @@ private noncomputable def radicalQuotientIsometryAux (ht : t.Valid)
         intro x y
         induction x using Submodule.Quotient.induction_on with | _ x =>
         induction y using Submodule.Quotient.induction_on with | _ y =>
-        rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, quotientEquiv_mk, quotientEquiv_mk,
+        rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, quotientEquiv_mk, quotientEquiv_mk,
           radicalQuotient_form, mk_eq_mk_extend_deleteAffineNode ht L hrad x,
           mk_eq_mk_extend_deleteAffineNode ht L hrad y, radicalQuotientForm_mk, hform] }
   map_carrier := by

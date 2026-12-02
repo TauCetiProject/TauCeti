@@ -248,9 +248,9 @@ matrix form of `LinearMap.trace_eq_finrank_range_of_isIdempotentElem`. -/
 theorem IsIdempotentElem.trace_eq_rank {ι A : Type*} [Fintype ι] [CommRing A] [IsLocalRing A]
     {e : Matrix ι ι A} (he : IsIdempotentElem e) : e.trace = (e.rank : A) := by
   classical
-  have h : IsIdempotentElem (toLin' e) := by
-    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← toLin'_mul, he.eq]
-  rw [← trace_toLin'_eq, ← finrank_range_mulVecLin, ← toLin'_apply']
+  have h : IsIdempotentElem (mulVecLin e) := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← mulVecLin_mul, he.eq]
+  rw [← trace_mulVecLin_eq, ← finrank_range_mulVecLin]
   exact LinearMap.trace_eq_finrank_range_of_isIdempotentElem h
 
 /-- Over a field of characteristic zero, an idempotent matrix of trace zero is zero: the trace of
@@ -262,6 +262,6 @@ theorem IsIdempotentElem.eq_zero_of_trace_eq_zero {ι K : Type*} [Fintype ι] [F
   refine toLinAlgEquiv'.injective ?_
   rw [map_zero]
   exact LinearMap.IsIdempotentElem.eq_zero_of_trace_eq_zero (hA.map toLinAlgEquiv')
-    ((trace_toLin'_eq A).trans htr)
+    ((trace_mulVecLin_eq A).trans htr)
 
 end Matrix
