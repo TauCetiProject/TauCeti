@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.CardIntervalMod
+public import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Data.Nat.Periodic
 import TauCeti.Algebra.Order.Floor.Abs
+import TauCeti.Data.Int.Progression
+import TauCeti.Data.Nat.Periodic.Card
 
 /-!
 # Bounds for the integers of an interval with given residue
@@ -110,5 +114,53 @@ theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℕ} (hr : 0 < r) {a b : ℕ} 
     (a := a) (b := b) (by exact_mod_cast hab) v
   rw [← Nat.Ioc_filter_modEq_cast a b, card_map] at h
   simpa only [Int.cast_natCast] using h
+
+/-- The number of indices `k < ⌊Y⌋₊` for which `u * (k + 1) ≡ a` modulo `q` differs
+from `Y / q` by at most one when `u` is coprime to the positive modulus `q`. -/
+theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+    {q : ℕ} (hq : 0 < q) (a : ℕ) {u : ℕ} (hu : u.Coprime q) {Y : K} (hY : 0 ≤ Y) :
+    |(#{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD q]} : K) - Y / q| ≤ 1 := by
+  have hgcd : (u : ℤ).gcd q = 1 := by simpa using hu
+  obtain ⟨b, _, hb⟩ := Int.exists_dvd_progressionTerm_iff_modEq ((u : ℤ) - a) hq hgcd
+  have hcong (k : ℕ) : u * (k + 1) ≡ a [MOD q] ↔ k ≡ b [MOD q] := by
+    rw [← hb k, ← Int.natCast_modEq_iff, Int.modEq_comm, Int.modEq_iff_dvd]
+    have he : ((u : ℤ) - a).progressionTerm u k = (u : ℤ) * (k + 1) - a := by
+      rw [Int.progressionTerm_def]
+      ring
+    push_cast
+    rw [he]
+  have hcount : q.count (· ≡ b [MOD q]) = 1 := by
+    rw [Nat.count_modEq_card q hq b, Nat.div_self hq, Nat.mod_self]
+    simp
+  have hp : Function.Periodic (fun k : ℕ ↦ k ≡ b [MOD q]) q :=
+    (Nat.periodic_mod q).comp (· = b % q)
+  simpa only [hcong, zero_add, Nat.Ico_zero_eq_range, hcount, Nat.cast_one, mul_one] using
+    hp.abs_card_filter_Ico_floor_sub_le_count hq 0 hY
+
+/-- Counting multiples of `u > 0` in `(0, X]` with residue `a` modulo `q` reduces to
+counting indices of the progression `u * (k + 1)` below the rescaled cutoff. -/
+theorem card_Ioc_filter_modEq_filter_dvd {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+    {q a u : ℕ} {X : K} (hu : 0 < u) :
+    #{n ∈ {n ∈ Ioc 0 ⌊X⌋₊ | n ≡ a [MOD q]} | u ∣ n} =
+      #{k ∈ range ⌊X / (u : K)⌋₊ | u * (k + 1) ≡ a [MOD q]} := by
+  have hScale (k : ℕ) : k < ⌊X / (u : K)⌋₊ ↔ u * (k + 1) ≤ ⌊X⌋₊ := by
+    rw [Nat.floor_div_natCast, Nat.lt_iff_add_one_le, Nat.le_div_iff_mul_le hu, Nat.mul_comm]
+  symm
+  refine card_bij (fun k _ ↦ u * (k + 1)) ?_ ?_ ?_
+  · intro k hk
+    simp only [mem_filter, mem_range] at hk
+    simp only [mem_filter, mem_Ioc]
+    exact ⟨⟨⟨Nat.mul_pos hu (Nat.succ_pos k), (hScale k).mp hk.1⟩, hk.2⟩, dvd_mul_right _ _⟩
+  · intro k _ l _ h
+    exact Nat.add_right_cancel (Nat.mul_left_cancel hu h)
+  · intro n hn
+    obtain ⟨hs, k, rfl⟩ := mem_filter.mp hn
+    simp only [mem_filter, mem_Ioc] at hs
+    cases k with
+    | zero => simp at hs
+    | succ k =>
+      exact ⟨k, mem_filter.mpr ⟨mem_range.mpr ((hScale k).mpr hs.1.2), hs.2⟩, rfl⟩
 
 end Nat

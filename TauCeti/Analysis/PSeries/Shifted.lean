@@ -171,6 +171,27 @@ theorem tsum_inv_natCast_add_pow_le (N : ℕ) {k : ℕ} (hk : 1 ≤ k) :
   congr 1
   exact tsum_congr fun i ↦ by rw [hinv _ (by positivity) 2]; push_cast; rfl
 
+/-- The reciprocal-square tail beyond a positive integer `T` is at most `1 / T`. -/
+theorem tsum_one_div_natCast_add_add_one_sq_le {T : ℕ} (hT : 0 < T) :
+    (∑' k : ℕ, 1 / ((k : ℝ) + T + 1) ^ 2) ≤ 1 / (T : ℝ) := by
+  have hs : Summable (fun k : ℕ ↦ 1 / ((k : ℝ) + T + 1) ^ 2) := by
+    simpa only [Nat.cast_add, Nat.cast_one, add_assoc] using
+      (Real.summable_one_div_nat_add_pow_iff ((T : ℝ) + 1)).mpr one_lt_two
+  apply hs.tsum_le_of_sum_range_le
+  intro M
+  calc
+    _ = ∑ i ∈ Finset.Ioc T (T + M), ((i : ℝ) ^ 2)⁻¹ := by
+      rw [← Finset.Ico_add_one_add_one_eq_Ioc, Finset.sum_Ico_eq_sum_range]
+      rw [show T + M + 1 - (T + 1) = M by omega]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      push_cast
+      rw [one_div]
+      congr 2
+      ring
+    _ ≤ (T : ℝ)⁻¹ - ((T + M : ℕ) : ℝ)⁻¹ :=
+      sum_Ioc_inv_sq_le_sub hT.ne' (Nat.le_add_right T M)
+    _ ≤ _ := by rw [one_div]; exact sub_le_self _ (by positivity)
+
 /-- **Terms of a shifted complex `p`-series.** For `‖w‖ ≤ R` and `2R ≤ k`, the term
 `c / (k + w) ^ p` has norm at most `‖c‖ 2ᵖ / kᵖ`. For `k = 0` the hypotheses force `w = 0`, and
 both sides are `‖c‖` for `p = 0` and `0` otherwise, by the conventions `0 ^ 0 = 1` and

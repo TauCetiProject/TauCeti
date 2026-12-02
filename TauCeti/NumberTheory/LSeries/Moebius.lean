@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.LSeries.Convergence
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.NumberTheory.EulerProduct.Moebius
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.LSeries.Positivity
@@ -45,6 +46,18 @@ open Nat Complex
 open scoped ArithmeticFunction.Moebius LSeries.notation ComplexOrder
 
 namespace TauCeti
+
+/-- At exponent two, the Möbius series over integers coprime to a positive modulus equals
+`6 / π²` times the reciprocal Euler factors at primes dividing the modulus. -/
+theorem tsum_coprime_moebius_div_sq (q : ℕ) (hq : 0 < q) :
+    (∑' d : ℕ, if d.Coprime q then (ArithmeticFunction.moebius d : ℝ) * (1 / (d : ℝ) ^ 2)
+      else 0) = (6 / Real.pi ^ 2) * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹ := by
+  have hpi : Real.pi ^ 2 / 6 ≠ 0 := by positivity
+  calc
+    _ = (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) / (Real.pi ^ 2 / 6) :=
+      (eq_div_iff hpi).mpr (tsum_coprime_moebius_div_sq_mul_pi_sq_div_six q hq)
+    _ = _ := by ring
+
 
 /-- The Möbius-square and Möbius Dirichlet-series terms have the same norm. -/
 private theorem norm_term_moebius_sq (s : ℂ) (n : ℕ) :
