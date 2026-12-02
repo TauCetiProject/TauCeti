@@ -72,12 +72,13 @@ manifold modelled on a finite-dimensional space:
   `{exp (t ξ) | t ∈ ℝ}` is the whole group, the critical set is the fixed-point set `M^G`
   (`TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints_of_eq_top`), so the `S a` are
   the connected components of `M^G` (`TauCeti.IsMorseBottFamily.range_eq_connectedComponentIn`);
-* the negative normal bundle of every nondegenerate critical submanifold of `μ^ξ` is a complex
-  vector bundle, and hence oriented, relative to a suitable smooth fibre metric
-  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`): an
-  invariant compatible almost complex structure preserves the Hessian of `μ^ξ`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`), so it
-  preserves the negative normal spaces;
+* the negative normal bundle of every nondegenerate critical submanifold of `μ^ξ` of constant
+  index is oriented relative to a suitable smooth fibre metric
+  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`); its
+  orientation comes from a complex structure
+  (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`),
+  since an invariant compatible almost complex structure preserves the Hessian of `μ^ξ`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`);
 * consequently, if every piece has vanishing odd Betti numbers over a field `K`, such as `ℚ` or
   `𝔽₂`, then `μ^ξ` is perfect over `K`:
   `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)` over the pieces of index `λ_a ≤ n`
@@ -309,14 +310,13 @@ theorem even_index_neg (hi : IsMorseBottFamily i fun y ↦ μ y ξ) (a : ι) :
   rw [hi.neg.index_def]
   exact h.even_manifoldMorseIndex_neg hσ hσG (hi.range_subset_criticalPoints a (mem_range_self _))
 
-/-- **The negative normal bundles of moment map components are complex.** For a compact Lie group
-acting smoothly by symplectomorphisms of a σ-compact manifold, with moment map `μ`, let `i` be a
-nondegenerate critical submanifold of a component `μ^ξ`, of constant index `r`. An invariant
-compatible almost complex structure preserves the Hessian of `μ^ξ`
-(`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`), so relative to a
-suitable smooth fibre metric the negative normal bundle of `i` is a complex vector bundle
-(`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`), and
-its complex orientation orients it. -/
+/-- **The negative normal bundles of moment map components are orientable.** For a compact Lie
+group acting smoothly by symplectomorphisms of a σ-compact manifold, with moment map `μ`, let `i` be
+a nondegenerate critical submanifold of a component `μ^ξ`, of constant index `r`. Then there is a
+smooth fibre metric `g` on the normal bundle of `i` relative to which the negative normal bundle of
+`i` is oriented. See also
+`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure` for the
+complex structure of the negative normal bundle. -/
 theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) ≠ 0) {F₀ H₀ S₀ P₀ : Type*}
     [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀] [TopologicalSpace H₀]
     {J₀ : ModelWithCorners ℝ F₀ H₀} [TopologicalSpace S₀] [ChartedSpace H₀ S₀]
@@ -328,6 +328,8 @@ theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) �
     letI := i₀.normalSpaceVectorBundle hn hdim
     ∃ g : ContMDiffRiemannianMetric J₀ ∞ P₀ (fun s ↦ i₀.isImmersion.NormalSpace s hn),
       Nonempty (hi₀.NegativeNormalBundleOrientation hn (h.contMDiff ξ) hdim g hr) := by
+  -- An invariant compatible almost complex structure preserves the Hessian of `μ^ξ`, so the
+  -- negative normal bundle is complex, and its complex orientation orients it.
   obtain ⟨K, hK, hKG⟩ := hσ.exists_compatible_mfderiv_smul_apply_of_compactSpace (IG := I) hσG
   exact hi₀.exists_nonempty_negativeNormalBundleOrientation hn (h.contMDiff ξ) hdim
     (fun s u v ↦ h.criticalHessian_apply_apply_eq_of_invariant hσ hK.invariant hKG
@@ -353,13 +355,13 @@ compact Lie group acting smoothly by symplectomorphisms of a compact manifold, w
 let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`, the piece `S a` having index
 `λ_a`, and let `K` be any field, such as `ℚ`. If the odd Betti numbers of every piece over `K`
 vanish, then `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)`, the sum running over the pieces of index at most
-`n`. The negative normal bundles of the pieces are complex, hence oriented
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`), so no
-hypothesis on the characteristic of `K` or on the topology of the pieces is needed. -/
+`n`. -/
 theorem bettiNumber_eq_sum (K : Type u) [Field K]
     (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) (n : ℕ) :
     bettiNumber K M n = ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) := by
   have hr (a : ι) (s : S a) := hi.manifoldMorseIndex_eq_index (by simp) a s
+  -- The negative normal bundles of the pieces are oriented, so no hypothesis on the characteristic
+  -- of `K` or on the topology of the pieces is needed.
   choose g o using fun a ↦ h.exists_nonempty_negativeNormalBundleOrientation hσ hσG (by simp)
     (hi.isNondegenerateCriticalSubmanifold a) finrank_euclideanSpace_fin (hr a)
   exact hi.bettiNumber_eq_sum_of_orientation_of_even (by simp) K

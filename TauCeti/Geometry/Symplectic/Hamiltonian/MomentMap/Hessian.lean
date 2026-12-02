@@ -201,8 +201,7 @@ theorem criticalHessian_apply_eq_eval₂_isotropyLinearization [CompleteSpace E]
 omit [IsTopologicalGroup G] in
 /-- **Equivariant almost complex structures preserve the Hessians of moment map components.**
 Let `K` be an almost complex structure preserving `σ` and commuting with the differentials of the
-action, `d(a •) ∘ K = K ∘ d(a •)`. At a critical point `p` of `μ^ξ`, the Hessian of `μ^ξ` is
-`σ_p(A_ξ ·, ·)` for the linearized isotropy action `A_ξ`, which commutes with `K_p`; so
+action, `d(a •) ∘ K = K ∘ d(a •)`. Then at every critical point `p` of `μ^ξ`,
 `Hess μ^ξ (p) (K u, K v) = Hess μ^ξ (p) (u, v)`. -/
 theorem criticalHessian_apply_apply_eq_of_invariant
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)

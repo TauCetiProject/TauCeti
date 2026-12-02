@@ -213,12 +213,7 @@ include hK in
 structure is oriented.** Let `M` be Hausdorff and σ-compact, and let `K` be an almost complex
 structure preserving the Hessian of `f` along a nondegenerate critical submanifold of constant
 index `r`. Then there is a smooth fibre metric `g` on the normal bundle relative to which the
-negative normal bundle `ν⁻` is oriented.
-
-In the proof, `g` is the metric induced on the normal bundle by a smooth metric on `M` for which
-`K` is an isometry, and the orientation is the complex orientation of `ν⁻` for its complex
-structure
-(`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`). -/
+negative normal bundle `ν⁻` is oriented. -/
 theorem exists_nonempty_negativeNormalBundleOrientation [T2Space M] [SigmaCompactSpace M] :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
@@ -226,8 +221,9 @@ theorem exists_nonempty_negativeNormalBundleOrientation [T2Space M] [SigmaCompac
       Nonempty (h.NegativeNormalBundleOrientation hn hfs hdim g hr) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  -- A smooth metric on `M` for which `K` is an isometry induces a normal metric for which `K_N` is
-  -- an isometry.
+  -- A smooth metric on `M` for which `K` is an isometry induces a normal metric `g` for which `K_N`
+  -- is an isometry; the complex orientation of `ν⁻` for `negativeNormalComplexStructure` then
+  -- orients it.
   obtain ⟨gM, hgM⟩ := K.exists_contMDiffRiemannianMetric_compatible (n := ⊤)
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨gM.toRiemannianMetric⟩
   have : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
