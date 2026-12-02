@@ -167,24 +167,19 @@ private theorem moebiusInv_denom_ne_zero {κ ℓ μ ν z : ℂ} (hdet : κ * ν 
   exact neg_mul_moebius_add_ne_zero (hdet ▸ one_ne_zero) hz
 
 /-- Off the pole of the inverse `S(t) = (νt − ℓ)/(κ − μt)` of `T(z) = (κz + ℓ)/(μz + ν)`, with
-`κν − ℓμ = 1`, the image `S t` is off the pole of `T`: `μ S(t) + ν = (κ − μt)⁻¹`. -/
+`κν − ℓμ = 1`, the image `S t` is off the pole of `T`. -/
 private theorem moebiusInv_denom_ne_zero' {κ ℓ μ ν t : ℂ} (hdet : κ * ν - ℓ * μ = 1)
     (ht : κ - μ * t ≠ 0) : μ * ((ν * t - ℓ) / (κ - μ * t)) + ν ≠ 0 := by
-  have h : μ * ((ν * t - ℓ) / (κ - μ * t)) + ν = (κ - μ * t)⁻¹ := by
-    field_simp
-    linear_combination hdet
-  rw [h]
-  exact inv_ne_zero ht
+  rw [sub_eq_neg_add κ, ← neg_mul] at ht ⊢
+  exact mul_moebius_inv_add_ne_zero (hdet ▸ one_ne_zero) ht
 
 /-- The Möbius map `T(z) = (κz + ℓ)/(μz + ν)` with `κν − ℓμ = 1` recovers `t` from
 `S t = (νt − ℓ)/(κ − μt)` off the pole of `S`. -/
 private theorem moebius_moebiusInv {κ ℓ μ ν t : ℂ} (hdet : κ * ν - ℓ * μ = 1)
     (ht : κ - μ * t ≠ 0) :
     (κ * ((ν * t - ℓ) / (κ - μ * t)) + ℓ) / (μ * ((ν * t - ℓ) / (κ - μ * t)) + ν) = t := by
-  rw [div_eq_iff (moebiusInv_denom_ne_zero' hdet ht), mul_div_assoc', mul_div_assoc',
-    div_add' _ _ _ ht, div_add' _ _ _ ht, mul_div_assoc']
-  congr 1
-  ring
+  rw [sub_eq_neg_add κ, ← neg_mul] at ht ⊢
+  exact moebius_moebius_inv (hdet ▸ one_ne_zero) ht
 
 /-- Near each point `z` off the pole of `T(x) = (κx + ℓ)/(μx + ν)`, with `κν − ℓμ = 1`, the
 composite `w ∘ S ∘ T` with the inverse `S(t) = (νt − ℓ)/(κ − μt)` is `w`. -/
