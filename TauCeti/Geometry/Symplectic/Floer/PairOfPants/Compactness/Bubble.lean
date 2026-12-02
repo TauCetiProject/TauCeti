@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
-import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # A bubble at every bubbling point of Floer pairs of pants in a closed manifold
@@ -32,13 +30,13 @@ same namespace): along a further subsequence, the solutions rescaled at points `
 `∫ ω(∂ₛw, ∂ₜw)` lies between a quantum `κ z > 0`, fixed with the data before the sequence, and the
 mass `m z`.
 
-The quanta and the bubbles come from the bubble at an energy concentration point, applied on a
-closed disc about each point of the open domain `S`
-(`exists_forall_closedBall_subset_forall_exists_rescale_of_concentration`, in the same namespace).
-The pair of pants is not compact, but each such disc is, so the structures are uniformly tame and
-the Hamiltonian vector fields bounded there; the quantum of the disc about `z` depends only on the
-frozen structure `J(z, ·)`. The upper bound by the mass is
-`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
+The quanta and the bubbles, with their areas at most the masses, come from the bubble below the
+mass lost at a bubbling point of a family
+(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric`, in the same
+namespace), for the family that does not depend on its parameter. It applies the bubble at an
+energy concentration point on a closed disc about each point of the open domain `S`. The pair of
+pants is not compact, but each such disc is, so the structures are uniformly tame and the
+Hamiltonian vector fields bounded there.
 
 The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
 at infinity for manifold targets, which is not proved here, and neither is the breaking of Floer
@@ -196,34 +194,37 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun _ _ ↦ hJt) (fun D hD hDS ↦ (hJc D hD hDS).imp fun _ h ↦ ⟨h.1, fun _ _ ↦ h.2⟩)
       (fun D hD hDS ↦ (hB D hD hDS).imp fun _ h _ _ ↦ h) (fun _ _ ↦ hKH) hH hHs
       (fun _ _ ↦ hJe) he he_inj
-  -- The quanta and the bubbles on closed discs about the points of `S`.
+  -- The quanta and the bubbles below the masses, for the same family.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration hS
-    (fun α ↦ (hJ α).of_le one_le_two) (fun α ↦ (hXs α).of_le one_le_two)
-    (fun α ↦ (hXt α).of_le one_le_two) hJt hJ₀ hJc hB he he_inj
-  refine ⟨δ, hδ, κ, fun z hz ↦ (hrκ z hz).2.2.1, fun u E hu hfl hint hE ↦ ?_⟩
+  have hsnd {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (hDS : D ⊆ univ ×ˢ S) :
+      IsCompact (Prod.snd '' D) ∧ Prod.snd '' D ⊆ S :=
+    ⟨hD.image continuous_snd, fun _ ⟨q, hq, hqz⟩ ↦ hqz ▸ (hDS hq).2⟩
+  obtain ⟨κ, hκ, hbub⟩ :=
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric
+      (J := fun _ : ℝ ↦ J) (Ks := fun _ z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (Kt := fun _ z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (isOpen_univ.prod hS) hS
+      (fun _ hq ↦ hq.2)
+      (fun α ↦ (contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hT α)).of_le one_le_two)
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α)
+        (hT α)).of_le one_le_two)
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α)
+        (hT α)).of_le one_le_two)
+      (fun q hq ↦ hJt q.2 hq.2) (fun q hq ↦ hJ₀ q.2 hq.2)
+      (fun D hD hDS ↦ (hJc _ (hsnd hD hDS).1 (hsnd hD hDS).2).imp fun _ ⟨hc, h⟩ ↦
+        ⟨hc, fun q hq ↦ h q.2 ⟨q, hq, rfl⟩⟩)
+      (fun D hD hDS ↦ (hB _ (hsnd hD hDS).1 (hsnd hD hDS).2).imp fun _ h q hq ↦
+        h q.2 ⟨q, hq, rfl⟩) he he_inj
+  refine ⟨δ, hδ, fun z ↦ κ (0, z), fun z hz ↦ hκ _ ⟨mem_univ _, hz⟩,
+    fun u E hu hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, -, -, -, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
     hδm, hm, hmE⟩ := hacc (p := fun _ ↦ 0) (fun _ ↦ rfl) hu hfl hint hE
   refine ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ ?_⟩
-  have hzS : z ∈ S := hZ hz
-  obtain ⟨hr0, hrS, -, hbub⟩ := hrκ z hzS
-  have hballS : ball z (r z) ⊆ S := ball_subset_closedBall.trans hrS
-  have hρ0 (n : ℕ) : ∀ y ∈ S, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u n) y := fun y hy ↦
-    floerEnergyDensity_nonneg hω (hJt y hy _) (hfl n y hy)
-  -- Energy at least `δ` concentrates at `z` within the disc of radius `r z`, so `z` carries a
-  -- bubble.
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩ :=
-    hbub hδ (fun n ↦ (hu (φ n)).mono hballS) (fun n y hy ↦ hfl (φ n) y (hballS hy))
-      (forall_eventually_le_setIntegral_ball_inter_of_subset isOpen_ball (mem_ball_self hr0)
-        hballS (fun n ↦ hint (φ n)) (fun n ↦ hρ0 (φ n)) (hconc z hz))
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
-  -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hS Z.finite_toSet hzS
-  exact le_ofReal_of_tendsto_setIntegral_ball hS hzS hr₀ (hint_v.mono_set hr₀S)
-    (fun n ↦ hint _) (fun n ↦ hρ0 _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+  -- Energy at least `δ` concentrates at `z` and the mass `m z` is lost there, so `z` carries a
+  -- bubble of area at most `m z`.
+  exact hbub (p := fun _ ↦ 0) ⟨mem_univ _, hZ hz⟩ tendsto_const_nhds hδ (fun n ↦ hu (φ n))
+    (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n))
+    (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y hy _) (hfl (φ n) y hy)) (hconc z hz)
+    hint_v (hm z hz)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
