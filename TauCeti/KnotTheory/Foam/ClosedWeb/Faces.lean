@@ -14,8 +14,10 @@ import TauCeti.GroupTheory.Perm.Semiconj
 /-!
 # Face lengths and small faces of closed webs
 
-Faces are cycles of the effective face traversal on interval ends. Their lengths count
-boundary occurrences, including repeated visits to the same edge or vertex. Vertex-free
+Faces are cycles of the effective face traversal on interval ends. The third end at each
+face corner is `faceExternalEnd`; together with the arriving and departing boundary ends,
+it exhausts the incidence fibre at that vertex. Face lengths count boundary occurrences,
+including repeated visits to the same edge or vertex. Vertex-free
 circles do not enter this rotation system and are treated separately in web reduction.
 
 Trivalence gives the identity `∑ f, (6 - length f) = 6 * eulerChar`. For a compatibly
@@ -45,6 +47,55 @@ universe u
 namespace ClosedWeb
 
 variable (W : ClosedWeb.{u})
+
+/-- The third end at the corner reached from `d` by face traversal. The two boundary
+ends at this vertex are `endSwap d` and `facePerm d`. -/
+def faceExternalEnd (d : W.End) : W.End := W.rotation (W.facePerm d)
+
+/-- The external end is the next effective rotation after the departing boundary end. -/
+theorem faceExternalEnd_def (d : W.End) :
+    W.faceExternalEnd d = W.rotation (W.facePerm d) := (rfl)
+
+/-- All three ends at a face corner are incident to its next boundary vertex. -/
+@[simp] theorem incident_faceExternalEnd (d : W.End) :
+    W.incident (W.faceExternalEnd d) = W.incident (W.facePerm d) := by
+  simp [faceExternalEnd]
+
+/-- The third corner end differs from the departing boundary end. -/
+@[simp] theorem faceExternalEnd_ne_facePerm (d : W.End) :
+    W.faceExternalEnd d ≠ W.facePerm d := W.rotation_ne_self _
+
+/-- The third corner end differs from the arriving boundary end. -/
+theorem faceExternalEnd_ne_endSwap (d : W.End) :
+    W.faceExternalEnd d ≠ W.endSwap d := by
+  obtain ⟨⟨v, i⟩, hi⟩ := W.ends.surjective (W.endSwap d)
+  rw [faceExternalEnd, facePerm_apply, ← hi, W.rotation_ends, W.rotation_ends]
+  apply W.ends.injective.ne
+  by_cases hv : W.IsSplit v <;> simp only [hv, ite_true, ite_false] <;>
+    fin_cases i <;> intro h
+  all_goals
+    have h' := congrArg Prod.snd h
+    dsimp only at h'
+    exact absurd h' (by decide)
+
+/-- The three corner occurrences exhaust the incident ends at the next boundary vertex. -/
+theorem incident_eq_facePerm_iff (d x : W.End) :
+    W.incident x = W.incident (W.facePerm d) ↔
+      x = W.endSwap d ∨ x = W.facePerm d ∨ x = W.faceExternalEnd d := by
+  constructor
+  · intro hx
+    obtain ⟨⟨v, i⟩, hi⟩ := W.ends.surjective (W.endSwap d)
+    rw [facePerm_apply, ← hi, W.rotation_ends, W.incident_ends,
+      W.incident_eq_iff] at hx
+    obtain ⟨j, rfl⟩ := hx
+    rw [faceExternalEnd_def, facePerm_apply, ← hi, W.rotation_ends, W.rotation_ends]
+    have hneg : (-1 : Fin 3) = 2 := by decide
+    by_cases hv : W.IsSplit v <;> simp only [hv, ite_true, ite_false] <;>
+      fin_cases i <;> fin_cases j <;> simp [finRotate_apply, hneg]
+  · rintro (rfl | rfl | rfl)
+    · simp [facePerm_apply]
+    · rfl
+    · exact W.incident_faceExternalEnd d
 
 /-- A face of the interval-edge rotation system, represented in its ribbon graph. -/
 abbrev Face := W.toRibbonGraph.Face
