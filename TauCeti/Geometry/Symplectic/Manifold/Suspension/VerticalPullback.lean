@@ -123,12 +123,13 @@ theorem verticalPullback_apply (t : ℝ) (x : M) (v : TangentSpace I x) :
 
 /-- The pullback of `J` at `(t, x)` corresponds to `J` at `[t, x]` under the differential of the
 fibre inclusion. -/
+@[simp]
 theorem mfderivMkEquiv_verticalPullback_apply (t : ℝ) (x : M) (v : TangentSpace I x) :
     mfderivMkEquiv φ t x (verticalPullback J (t, x) v) = J (mk φ t x) (mfderivMkEquiv φ t x v) :=
   LinearEquiv.apply_symm_apply _ _
 
-/-- **The pullback is characterized by the fibre inclusions.** Every differential of a fibre
-inclusion `x ↦ [t, x]` is complex linear from the pullback of `J` to `J`. -/
+/-- **The fibre inclusions are complex linear.** Every differential of a fibre inclusion
+`x ↦ [t, x]` is complex linear from the pullback of `J` to `J`. -/
 @[simp]
 theorem mfderiv_mk_verticalPullback_apply (t : ℝ) (x : M) (v : TangentSpace I x) :
     mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (verticalPullback J (t, x) v) =
@@ -142,8 +143,9 @@ private theorem verticalPullback_congr_fst {t t' : ℝ} (h : t = t') (x : M) :
   subst h
   rfl
 
-/-- The pullback of `J` is the only family of complex structures on the tangent spaces of `M`
-for which every differential of a fibre inclusion `x ↦ [t, x]` is complex linear to `J`. -/
+/-- **The pullback is characterized by the fibre inclusions.** The pullback of `J` is the only
+family of complex structures on the tangent spaces of `M` for which every differential of a fibre
+inclusion `x ↦ [t, x]` is complex linear to `J`. -/
 theorem eq_verticalPullback_iff (K : ∀ p : ℝ × M, AlmostComplexStructure (TangentSpace I p.2)) :
     K = verticalPullback J ↔
       ∀ (t : ℝ) (x : M) (v : TangentSpace I x),
@@ -171,10 +173,10 @@ theorem mfderiv_symm_verticalPullback (t : ℝ) (x : M) (v : TangentSpace I x) :
       verticalPullback J (t + 1, φ.symm x) (mfderiv I I φ.symm x v) := by
   apply injective_mfderiv_mk φ (by simp) (t + 1) (φ.symm x)
   have hmk : mk φ t x = mk φ (t + 1) (φ.symm x) := by simp [mk_add_one]
-  rw [mfderiv_mk_add_one_mfderiv_symm, mfderiv_mk_verticalPullback_apply,
+  rw [mfderiv_mk_add_one_mfderiv_symm φ (by simp), mfderiv_mk_verticalPullback_apply,
     mfderiv_mk_verticalPullback_apply]
   refine coe_apply_congr J hmk _ _ ?_
-  simp only [coe_mfderivMkEquiv_apply, mfderiv_mk_add_one_mfderiv_symm]
+  simp only [coe_mfderivMkEquiv_apply, mfderiv_mk_add_one_mfderiv_symm φ (by simp)]
 
 /-! ### Compatibility with the fiber form -/
 
@@ -273,6 +275,9 @@ theorem contMDiff_totalSpace_mfderivMkEquiv :
     simp only [Function.comp_apply, tangentMap, equivTangentBundleProd_symm_apply_snd,
       zeroSection_snd, coe_mfderivMkEquiv_apply]
     rw [mfderiv_mk_apply φ (by simp), Manifold.tangentSpaceProdEquiv_symm_apply]
+    -- Both sides are `⟨[t, x], d(t, x)[·] (0, v)⟩` by unfolding: the base point of
+    -- `(equivTangentBundleProd …).symm (zeroSection t, ⟨x, v⟩)` is `(t, x)`, and
+    -- `uncurry (mk φ) (t, x)` is `mk φ t x`.
     rfl
   exact fun r ↦ hD.contMDiffAt_totalSpace_mk (hw r)
     fun r ↦ (mfderivMkEquiv φ r.1 r.2.proj r.2.snd).property
@@ -516,7 +521,9 @@ theorem exists_suspensionAlmostComplexStructure_eqOn_verticalPullback [IsManifol
       (mfderiv_mk_apply φ (by simp) t x _)
   have h := hA l s t x hq 0 0 v
   rw [neg_zero] at h
-  exact h₁ ▸ h₂ ▸ h
+  rw [h₁]
+  exact h.trans (congrArg (fun w ↦ (Manifold.tangentSpaceProdEquiv
+    ((s : UnitAddCircle), mk φ t x)).symm (0, w)) h₂.symm)
 
 end Smooth
 
