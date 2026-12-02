@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Spectrum
 
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
@@ -16,9 +15,12 @@ import TauCeti.Combinatorics.SimpleGraph.Degree
 
 A noncomplete strongly regular graph with positive common-neighbour parameter `μ` has the
 three distinct adjacency eigenvalues `k > r > s`. The degree `k` has multiplicity one, and the
-dimension and trace give explicit formulas for the multiplicities of `r` and `s`. Their
-integrality restricts the possible strongly regular parameters. The second spectral moment
-gives the Frame quotient.
+dimension and trace identities give explicit formulas for the multiplicities of `r` and `s`.
+Their integrality restricts the possible strongly regular parameters. The second spectral
+moment gives the Frame quotient.
+
+The dimension and trace identities are `IsSRGWith.adjEigenMultiplicity_add` and
+`IsSRGWith.adjEigenMultiplicity_mul_add`.
 
 ## References
 
@@ -62,31 +64,29 @@ private theorem sum_adjEigenvalues_apply [DecidableEq V] (F : ℝ → ℝ) :
   have hmaps : (↑(univ : Finset (Fin (Fintype.card V))) : Set _).MapsTo
       G.adjEigenvalues (↑({(k : ℝ), r, s} : Finset ℝ) : Set ℝ) := by
     intro i _
-    have hi := (G.isHermitian_adjMatrix ℝ).eigenvalues_mem_spectrum_real
-      (Fintype.equivOfCardEq (Fintype.card_fin _) i)
-    rw [Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq, ← G.adjEigenvalues_def,
-      h.spectrum_adjMatrix htop hbot] at hi
+    have hi := G.adjEigenvalues_mem_spectrum i
+    rw [h.spectrum_adjMatrix htop hbot] at hi
     simpa only [mem_coe, mem_insert, mem_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
       using hi
   rw [← sum_fiberwise_of_maps_to' hmaps F]
-  have hcard (θ : ℝ) :
-      #{i ∈ (univ : Finset (Fin (Fintype.card V))) | G.adjEigenvalues i = θ} =
-        G.adjEigenMultiplicity θ := by
-    rw [G.adjEigenMultiplicity_eq_card, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp [sum_const, hcard, h.adjEigenMultiplicity_degree hμ htop, hrk.ne', hsk.ne', hsr.ne',
-    nsmul_eq_mul, add_assoc]
+  simp [sum_const, ← G.adjEigenMultiplicity_eq_card_filter, h.adjEigenMultiplicity_degree hμ htop,
+    hrk.ne', hsk.ne', hsr.ne', nsmul_eq_mul, add_assoc]
 
 include h hμ htop in
-private theorem restricted_multiplicity_relations :
-    f + g = (n : ℝ) - 1 ∧ f * r + g * s = -(k : ℝ) := by
+/-- The two restricted adjacency multiplicities sum to the number of vertices minus one. -/
+theorem adjEigenMultiplicity_add : f + g = (n : ℝ) - 1 := by
   classical
   have hdim : (n : ℝ) = 1 + f + g := by
     simpa [h.card] using h.sum_adjEigenvalues_apply hμ htop (fun _ ↦ 1)
+  linarith only [hdim]
+
+include h hμ htop in
+/-- The restricted eigenvalues weighted by their multiplicities sum to the negative degree. -/
+theorem adjEigenMultiplicity_mul_add : f * r + g * s = -(k : ℝ) := by
+  classical
   have htrace : 0 = (k : ℝ) + f * r + g * s := by
     simpa using h.sum_adjEigenvalues_apply hμ htop id
-  constructor
-  · linarith only [hdim]
-  · linarith only [htrace]
+  linarith only [htrace]
 
 include h hμ htop in
 /-- For a noncomplete strongly regular graph with `0 < μ`, the degree has multiplicity one.
@@ -100,7 +100,8 @@ theorem adjEigenMultiplicity :
       2 * g * Real.sqrt (srgDiscriminant k ℓ μ) =
         ((n : ℝ) - 1) * Real.sqrt (srgDiscriminant k ℓ μ) +
           (2 * k + ((n : ℝ) - 1) * ((ℓ : ℝ) - μ)) := by
-  obtain ⟨hdim, htrace⟩ := h.restricted_multiplicity_relations hμ htop
+  have hdim := h.adjEigenMultiplicity_add hμ htop
+  have htrace := h.adjEigenMultiplicity_mul_add hμ htop
   have hsum : r + s = (ℓ : ℝ) - μ := srgEigenvalueR_add_srgEigenvalueS
   have hdiff : r - s = Real.sqrt (srgDiscriminant k ℓ μ) := srgEigenvalueR_sub_srgEigenvalueS
   refine ⟨h.adjEigenMultiplicity_degree hμ htop, ?_, ?_⟩
@@ -115,9 +116,12 @@ the restricted multiplicities times the squared eigenvalue gap is `n k (n - 1 - 
 theorem frame_quotient :
     f * g * (r - s) ^ 2 = (n : ℝ) * k * ((n : ℝ) - 1 - k) := by
   classical
-  obtain ⟨hdim, htrace⟩ := h.restricted_multiplicity_relations hμ htop
+  have hdim := h.adjEigenMultiplicity_add hμ htop
+  have htrace := h.adjEigenMultiplicity_mul_add hμ htop
   have hedge : 2 * (#G.edgeFinset : ℝ) = (n : ℝ) * k := by
-    exact_mod_cast h.card ▸ h.regular.two_mul_card_edgeFinset
+    have hcount := h.regular.two_mul_card_edgeFinset
+    rw [h.card] at hcount
+    exact_mod_cast hcount
   have hsq : (n : ℝ) * k = (k : ℝ) ^ 2 + f * r ^ 2 + g * s ^ 2 := by
     rw [← hedge, ← G.sum_adjEigenvalues_sq]
     exact h.sum_adjEigenvalues_apply hμ htop (fun θ ↦ θ ^ 2)

@@ -49,6 +49,13 @@ noncomputable def adjEigenvalues : Fin (Fintype.card V) → ℝ :=
 theorem adjEigenvalues_def :
     G.adjEigenvalues = (G.isHermitian_adjMatrix ℝ).eigenvalues₀ := (rfl)
 
+/-- Every entry in the sorted adjacency eigenvalue list belongs to the real spectrum. -/
+theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
+    G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+  rw [G.adjEigenvalues_def, ← spectrum_toLpLin 2, IsHermitian.eigenvalues₀_eq_eigenvalues]
+  have hA := isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_adjMatrix ℝ)
+  exact (hA.hasEigenvalue_eigenvalues _ i).mem_spectrum
+
 /-- The adjacency eigenvalues are listed in nonincreasing order. -/
 theorem adjEigenvalues_antitone : Antitone G.adjEigenvalues :=
   (G.isHermitian_adjMatrix ℝ).eigenvalues₀_antitone

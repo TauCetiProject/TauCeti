@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -21,7 +22,7 @@ kernel of the Laplacian.
 
 public section
 
-open Matrix
+open Finset Matrix
 
 namespace SimpleGraph
 
@@ -49,6 +50,12 @@ theorem adjEigenMultiplicity_eq_card [DecidableEq V] (θ : ℝ) :
       id_eq] using hu i
   rw [adjEigenMultiplicity_def, b.finrank_eigenspace_eq_card hb]
 
+/-- Adjacency multiplicity counts the indices of the sorted eigenvalue list equal to `θ`. -/
+theorem adjEigenMultiplicity_eq_card_filter [DecidableEq V] (θ : ℝ)
+    [DecidablePred (fun i ↦ G.adjEigenvalues i = θ)] :
+    G.adjEigenMultiplicity θ = #{i | G.adjEigenvalues i = θ} := by
+  rw [G.adjEigenMultiplicity_eq_card, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
 /-- An adjacency eigenvalue has positive multiplicity exactly when it belongs to the spectrum. -/
 @[simp]
 theorem adjEigenMultiplicity_pos_iff [DecidableEq V] (θ : ℝ) :
@@ -65,12 +72,8 @@ theorem IsRegularOfDegree.adjEigenMultiplicity_eq_card_connectedComponent {k : �
     (h : G.IsRegularOfDegree k) :
     G.adjEigenMultiplicity k = Nat.card G.ConnectedComponent := by
   classical
-  have heq : Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ) =
-      (G.lapMatrix ℝ).toLin'.ker := by
-    ext x
-    rw [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply, toLin'_apply,
-      lapMatrix, h.degMatrix_eq ℝ, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
-  rw [adjEigenMultiplicity_def, heq, ← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix,
+  rw [adjEigenMultiplicity_def, h.eigenspace_adjMatrix_eq_ker_lapMatrix ℝ,
+    ← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix,
     Nat.card_eq_fintype_card]
 
 end SimpleGraph
