@@ -9,16 +9,17 @@ public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
 # Laplacian bounds on cuts
 
 For a set `S` of vertices of a finite simple graph `G`, the quadratic form of the Laplacian `L` at
 the indicator vector `𝟙_S` counts the edges leaving `S`: `𝟙_Sᵀ L 𝟙_S = #(G.interedges S Sᶜ)`
-(`SimpleGraph.dotProduct_lapMatrix_mulVec_indicator`, in `LapMatrix/Basic.lean`). On `n ≥ 1`
-vertices the vector `𝟙_S - (|S|/n) 𝟙` is orthogonal to `𝟙`, has the
-same quadratic form and squared norm `|S| (n - |S|) / n`; comparing its Rayleigh quotient with the
-algebraic connectivity `ν_{n-1}` and the largest Laplacian eigenvalue `ν₁` gives
+(`SimpleGraph.dotProduct_lapMatrix_mulVec_indicator`, in `LapMatrix/QuadraticForm.lean`). On
+`n ≥ 1` vertices the vector `𝟙_S - (|S|/n) 𝟙` is orthogonal to `𝟙`, has the same quadratic form
+and squared norm `|S| (n - |S|) / n`; comparing its Rayleigh quotient with the algebraic
+connectivity `ν_{n-1}` and the largest Laplacian eigenvalue `ν₁` gives
 `ν_{n-1} |S| (n - |S|) / n ≤ #(G.interedges S Sᶜ) ≤ ν₁ |S| (n - |S|) / n`.
 
 ## Main results
@@ -73,12 +74,10 @@ theorem cut_bounds [Nonempty V] (S : Finset V) :
     ring
   -- `L 𝟙 = 0` and `L` is symmetric, so the quadratic form at `u` is the one at `v`.
   have hL1 : G.lapMatrix ℝ *ᵥ 1 = 0 := G.lapMatrix_mulVec_one_eq_zero (R := ℝ)
-  have h1L : (1 : V → ℝ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ v) = 0 := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, (isSymm_lapMatrix ℝ G).eq, hL1, zero_dotProduct]
   have hq : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = #(G.interedges S Sᶜ) := by
     rw [← G.dotProduct_lapMatrix_mulVec_indicator S]
     simp only [u, mulVec_sub, mulVec_smul, hL1, smul_zero, sub_zero, sub_dotProduct,
-      smul_dotProduct, h1L, smul_zero, sub_zero, v]
+      smul_dotProduct, G.one_dotProduct_lapMatrix_mulVec, smul_zero, sub_zero, v]
   have hlo := G.algebraicConnectivity_mul_dotProduct_self_le hu
   have hhi := G.dotProduct_mulVec_le_largestLapEigenvalue_mul u
   rw [hq, huu] at hlo hhi
