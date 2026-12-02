@@ -28,21 +28,22 @@ open Filter Finset Real
 
 namespace TauCeti
 
-private theorem eventually_legendreTwist_window_scale (K δ U₀ : ℝ) :
-    ∀ᶠ Y : ℝ in atTop, ∀ {U F : ℝ}, exp (log Y ^ 2) ≤ U → 1 ≤ F →
+private theorem eventually_legendreTwist_window_scale {c : ℝ} (hc : 0 < c) (K δ U₀ : ℝ) :
+    ∀ᶠ Y : ℝ in atTop, ∀ {U F : ℝ}, exp (c * log Y ^ 2) ≤ U → 1 ≤ F →
       U₀ ≤ U ∧ 4 ≤ U ∧ (Y ^ K) ^ (1 / δ) ≤ √U ∧ (Y ^ K) ^ (1 / δ + 3) ≤ F * U := by
   have hlog := tendsto_log_atTop.eventually_ge_atTop
-    (max 0 (max (2 * (K * (1 / δ))) (K * (1 / δ + 3))))
-  have hlarge := (tendsto_exp_atTop.comp ((tendsto_pow_atTop (by decide : 2 ≠ 0)).comp
-    tendsto_log_atTop)).eventually_ge_atTop (max U₀ 4)
+    (max 0 (max (2 * (K * (1 / δ))) (K * (1 / δ + 3))) / c)
+  have hlarge := (tendsto_exp_atTop.comp (((tendsto_pow_atTop (by decide : 2 ≠ 0)).comp
+    tendsto_log_atTop).const_mul_atTop hc)).eventually_ge_atTop (max U₀ 4)
   filter_upwards [hlog, hlarge, eventually_gt_atTop (0 : ℝ)] with Y hlog hlarge hY U F hU hF
   have hU₀ : 0 < U := (exp_pos _).trans_le hU
-  have hlogU : log Y ^ 2 ≤ log U := by simpa only [log_exp] using log_le_log (exp_pos _) hU
-  have hy₀ : 0 ≤ log Y := (le_max_left _ _).trans hlog
-  have hsq (r : ℝ) (hr : r ≤ log Y) : r * log Y ≤ log U :=
-    (mul_le_mul_of_nonneg_right hr hy₀).trans (by simpa only [pow_two] using hlogU)
-  have h₁ := hsq _ ((le_max_left _ _).trans ((le_max_right _ _).trans hlog))
-  have h₂ := hsq _ ((le_max_right _ _).trans ((le_max_right _ _).trans hlog))
+  have hlogU : c * log Y ^ 2 ≤ log U := by simpa only [log_exp] using log_le_log (exp_pos _) hU
+  have hM := (div_le_iff₀' hc).mp hlog
+  have hy₀ : 0 ≤ log Y := (div_nonneg (le_max_left _ _) hc.le).trans hlog
+  have hsq (r : ℝ) (hr : r ≤ c * log Y) : r * log Y ≤ log U :=
+    (mul_le_mul_of_nonneg_right hr hy₀).trans (by simpa only [pow_two, mul_assoc] using hlogU)
+  have h₁ := hsq _ ((le_max_left _ _).trans ((le_max_right _ _).trans hM))
+  have h₂ := hsq _ ((le_max_right _ _).trans ((le_max_right _ _).trans hM))
   refine ⟨(le_max_left _ _).trans (hlarge.trans hU), (le_max_right _ _).trans (hlarge.trans hU),
     ?_, ?_⟩
   · rw [← rpow_mul hY.le, sqrt_eq_rpow,
@@ -58,21 +59,22 @@ bound `Q` number at most `C₀ * Q^d` for large `Q`. For a prime sample `P` in `
 `U^γ ≤ #P` with `3d/2 < γ`, and assume short-modulus Jacobi cancellation in `P` away from one
 exception. If the primes lie in one odd class modulo a multiple of eight, then all but an
 `η` fraction give good twists for every member of the family `Ξ`. The box has height `F * U`,
-where `F` bounds the original conductors and is at most `√U`. At the cutoff
+where `F` bounds the original conductors and is at most `√U`, and `U` is at least
+`exp (c * log Y ^ 2)` for some fixed `c > 0`. At the cutoff
 `N = ⌊(Y ^ K) ^ (1 / δ)⌋₊`, only the prime divisors of the modulus up to `N` enter the
 small-prime count, and only Jacobi moduli up to `N²` enter the cancellation hypothesis.
 The logarithmic derivative and Riesz bounds are uniform on the family, and the Riesz bound
 holds throughout `[Y,Y^K]`. -/
 theorem exists_eventually_legendreTwist_bounds_on_window_of_density_and_jacobi
-    {δ ε a b d γ K τ η C₀ : ℝ} (hδ : 0 < δ) (hwidth : δ ≤ 1 / 2) (hε : 0 < ε)
-    (ha : a < 1 / 2) (hd : 0 ≤ d) (hdγ : 3 / 2 * d < γ) (hτ : 0 < τ)
+    {δ ε a b c d γ K τ η C₀ : ℝ} (hc : 0 < c) (hδ : 0 < δ) (hwidth : δ ≤ 1 / 2)
+    (hε : 0 < ε) (ha : a < 1 / 2) (hd : 0 ≤ d) (hdγ : 3 / 2 * d < γ) (hτ : 0 < τ)
     (hη : 0 < η) (hgap : 2 * b < 1 / 2 + τ) (R : ℕ)
     (hdensity : ∀ᶠ Q : ℝ in atTop,
       ((primitiveCharactersWithBoxZero Q (1 - δ) Q).ncard : ℝ) ≤ C₀ * Q ^ d) :
     ∃ C : ℝ, ∀ᶠ Y : ℝ in atTop,
       ∀ {P : Finset ℕ} {Ξ : Finset PrimitiveDirichletCharacter} {m r sStar : ℕ} {F U : ℝ},
         let N := ⌊(Y ^ K) ^ (1 / δ)⌋₊
-        exp (log Y ^ 2) ≤ U → F ≤ √U → log (F * U) ≤ Y ^ b →
+        exp (c * log Y ^ 2) ≤ U → F ≤ √U → log (F * U) ≤ Y ^ b →
         8 ∣ m →
         (∀ p ∈ P, p.Prime ∧ √U < (p : ℝ) ∧ (p : ℝ) ≤ U ∧ p ≡ r [MOD m]) →
         U ^ γ ≤ (P.card : ℝ) → Ξ.card ≤ R → (∀ ξ ∈ Ξ, (ξ.level : ℝ) ≤ F) →
@@ -93,7 +95,7 @@ theorem exists_eventually_legendreTwist_bounds_on_window_of_density_and_jacobi
   have hmax := eventually_card_exists_rpow_lt_norm_clippedSum_vonMangoldt_jacobiSym_le
     ha hτ (half_pos hη) (K / δ) R
   refine ⟨C, ?_⟩
-  filter_upwards [hselect, eventually_legendreTwist_window_scale K δ U₀, hmax,
+  filter_upwards [hselect, eventually_legendreTwist_window_scale hc K δ U₀, hmax,
     eventually_gt_atTop (0 : ℝ)] with Y hselect hscale hmax hY
   intro P Ξ m r sStar F U N hU hFU hlog h8 hP hcard hΞ hlevels hshort horth
   have hne : P.Nonempty :=
