@@ -183,8 +183,8 @@ theorem detLineSign_complexDetLineOrientation_torusDivisorOperator_of_irrational
   have hF := isFredholm_torusDivisorOperator A c m hp hp_top
   have := hF.finite_ker
   have := hF.finite_coker
-  have hb := bijective_torusDivisorOperator_of_irrational A m hω₀L hω₀ hidx hp hp_top
-  rw [(isComplexLinearMap_torusDivisorOperator A c m p).complexDetLineOrientation_of_bijective hb,
-    Module.Ray.detLineSign_rayOfNeZero hb, LinearEquiv.apply_symm_apply, sign_one]
+  exact (isComplexLinearMap_torusDivisorOperator A c m p)
+    |>.detLineSign_complexDetLineOrientation_of_bijective
+      (bijective_torusDivisorOperator_of_irrational A m hω₀L hω₀ hidx hp hp_top)
 
 end TauCeti
