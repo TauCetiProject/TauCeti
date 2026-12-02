@@ -28,7 +28,13 @@ exact, so it commutes with cohomology, and the cochain map induces the **change 
 `H^n_M(f; R) → H^n_M(f; S)` on Morse cohomology, a `φ`-semilinear map
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap`). It sends the class of a cocycle
 `a` to the class of `φ ∘ a`
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_homologyπ`).
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_homologyπ`). The change of
+coefficients is functorial: it is the identity along the identity ring homomorphism, and along a
+composite `ψ.comp φ` it is the change along `φ` followed by the change along `ψ`
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_id` and
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_comp`, with the cochain-level
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplexCoeffMap_id_f_apply` and
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplexCoeffMap_comp_f_apply`).
 
 **The Bockstein map.** For `n ≠ 0`, the coefficient sequence `0 → ℤ --n--> ℤ → ℤ/n → 0` stays
 exact after applying `Hom_ℤ(CM_k(f; ℤ), -)`, because the integral Morse chains are free. So
@@ -68,6 +74,9 @@ counterpart of the Bockstein map of singular cohomology, `TopCat.singularCohomol
 
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_homologyπ`: change of coefficients
   on classes of cocycles.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_id` and
+  `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_comp`: functoriality of the
+  change of coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein_homologyπ`: the Bockstein map on classes
   of cocycles.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_eq_zero_iff`,
@@ -141,6 +150,34 @@ theorem signedMorseCochainComplexCoeffMap_f_apply (n : ℕ)
       φ.toAddMonoidHom.toIntLinearMap ∘ₗ a :=
   (rfl)
 
+-- Not `@[simp]`: `signedMorseCochainComplexCoeffMap_f_apply` already rewrites the left-hand side.
+/-- The change of coefficients along the identity ring homomorphism fixes every Morse cochain. -/
+theorem signedMorseCochainComplexCoeffMap_id_f_apply (n : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
+    ConcreteCategory.hom
+        (Y := (ModuleCat.restrictScalars (RingHom.id R)).obj
+          ((hX.signedMorseCochainComplex 𝔬 hf R hsq).X n))
+        ((hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq (RingHom.id R)).f n) a = a :=
+  (rfl)
+
+-- Not `@[simp]`: `signedMorseCochainComplexCoeffMap_f_apply` already rewrites both sides.
+/-- The change of coefficients along a composite `ψ.comp φ` of ring homomorphisms is the change of
+coefficients along `φ` followed by the change of coefficients along `ψ`. -/
+theorem signedMorseCochainComplexCoeffMap_comp_f_apply {T : Type v} [Ring T] (ψ : S →+* T)
+    (n : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
+    ConcreteCategory.hom
+        (Y := (ModuleCat.restrictScalars (ψ.comp φ)).obj
+          ((hX.signedMorseCochainComplex 𝔬 hf T hsq).X n))
+        ((hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq (ψ.comp φ)).f n) a =
+      ConcreteCategory.hom
+        (Y := (ModuleCat.restrictScalars ψ).obj ((hX.signedMorseCochainComplex 𝔬 hf T hsq).X n))
+        ((hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq ψ).f n)
+        (ConcreteCategory.hom
+          (Y := (ModuleCat.restrictScalars φ).obj ((hX.signedMorseCochainComplex 𝔬 hf S hsq).X n))
+          ((hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ).f n) a) :=
+  (rfl)
+
 variable (hX 𝔬 hf) in
 /-- **Change of coefficients on Morse cohomology.** The map `H^n_M(f; R) → H^n_M(f; S)` induced by
 a ring homomorphism `φ : R →+* S`, as a morphism of `R`-modules into the restriction of scalars of
@@ -198,6 +235,46 @@ theorem signedMorseCohomologyCoeffMap_homologyπ {n : ℕ}
   -- (`signedMorseCochainComplexCoeffMap_f_apply`).
   exact congrArg (fun g ↦ ModuleCat.Hom.hom g z)
     (HomologicalComplex.cyclesMap_i (hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ) n)
+
+/-- **Change of coefficients along the identity.** The change of coefficients along the identity
+ring homomorphism is the identity of Morse cohomology. -/
+theorem signedMorseCohomologyCoeffMap_id {n : ℕ}
+    (y : (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology n) :
+    hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (RingHom.id R) n y = y := by
+  obtain ⟨z, rfl⟩ := (hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_homologyπ_surjective n y
+  exact signedMorseCohomologyCoeffMap_homologyπ hsq _ z z rfl
+
+/-- **Change of coefficients along a composite.** The change of coefficients along a composite
+`ψ.comp φ` of ring homomorphisms is the change of coefficients along `φ` followed by the change of
+coefficients along `ψ`. -/
+theorem signedMorseCohomologyCoeffMap_comp {T : Type v} [Ring T] (ψ : S →+* T) {n : ℕ}
+    (y : (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology n) :
+    hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (ψ.comp φ) n y =
+      hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq ψ n
+        (hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq φ n y) := by
+  obtain ⟨z, rfl⟩ := (hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_homologyπ_surjective n y
+  -- For a ring homomorphism `χ` out of `R`, the cochain `χ ∘ z` is again a cocycle.
+  have hd {A : Type v} [Ring A] (χ : R →+* A) :
+      (hX.signedMorseCochainComplex 𝔬 hf A hsq).d n (n + 1)
+        (χ.toAddMonoidHom.toIntLinearMap ∘ₗ (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z) =
+          0 := by
+    have h0 := (signedMorseCochainComplex_d_apply hsq n _).symm.trans
+      ((hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_d_iCycles_apply n (n + 1) z)
+    exact (signedMorseCochainComplex_d_apply hsq n _).trans
+      (LinearMap.ext fun c ↦ (congrArg χ (LinearMap.congr_fun h0 c)).trans (map_zero χ))
+  -- The cocycles `φ ∘ z` and `(ψ.comp φ) ∘ z`.
+  obtain ⟨z₁, hz₁⟩ : ∃ z₁, (hX.signedMorseCochainComplex 𝔬 hf S hsq).iCycles n z₁ =
+      φ.toAddMonoidHom.toIntLinearMap ∘ₗ (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z :=
+    ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ (n + 1) (by simp) (hd φ)⟩
+  obtain ⟨z₂, hz₂⟩ : ∃ z₂, (hX.signedMorseCochainComplex 𝔬 hf T hsq).iCycles n z₂ =
+      (ψ.comp φ).toAddMonoidHom.toIntLinearMap ∘ₗ
+        (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z :=
+    ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ (n + 1) (by simp) (hd (ψ.comp φ))⟩
+  rw [signedMorseCohomologyCoeffMap_homologyπ hsq φ z z₁ hz₁,
+    signedMorseCohomologyCoeffMap_homologyπ hsq (ψ.comp φ) z z₂ hz₂]
+  -- Both cocycles have underlying cochain `ψ ∘ φ ∘ z`.
+  exact (signedMorseCohomologyCoeffMap_homologyπ hsq ψ z₁ z₂
+    (hz₂.trans (congrArg (ψ.toAddMonoidHom.toIntLinearMap ∘ₗ ·) hz₁.symm))).symm
 
 end ChangeOfCoefficients
 
