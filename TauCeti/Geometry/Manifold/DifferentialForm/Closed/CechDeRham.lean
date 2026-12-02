@@ -43,6 +43,14 @@ on a shrinking of the cover because the primitive cocycle uses one-forms defined
 while the one-forms `Σₖ ρₖ c k i` live on the `U i` and need not extend to `B`. Only the
 coefficient sheaf `Z¹` is treated: modulo a nonzero family of subgroups `Λ`, as for the period
 lattices of a Lagrangian torus fibration, a cocycle of `Z¹/Λ` need not come from a two-form.
+The class of `c` restricted to `V` is also the image of the class of `c` under the map
+`H¹(U; Z¹) → H¹(V; Z¹)` induced by the refinement
+(`TauCeti.exists_toHomology_primitiveCocycle_eq_homologyMap`).
+
+Some shrinking is needed. Cover the sphere `S²` by the complements `U₁` and `U₂` of the two
+poles. If a global one-form `α` has `dα = η` on the dense set `U₁`, then `dα = η` on all of `S²` by
+continuity, so `η` is exact. On this cover only exact two-forms have primitive cocycles, while
+`H¹(U; Z¹)` contains the nonzero class of the angular form `dθ` on `U₁ ∩ U₂`.
 
 ## Main results
 
@@ -50,12 +58,14 @@ lattices of a Lagrangian torus fibration, a cocycle of `Z¹/Λ` need not come fr
   on a shrinking of the cover, the primitive cocycle of a closed two-form.
 * `TauCeti.exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁`: the same statement for
   classes in degree one Čech cohomology, the surjectivity half of `H²_dR(B) ≅ H¹(B; Z¹)`.
+* `TauCeti.exists_toHomology_primitiveCocycle_eq_homologyMap`: the same statement with the
+  restriction of classes written as the map `H¹(U; Z¹) → H¹(V; Z¹)` induced by the refinement.
 
 ## References
 
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in Mathematics
   82, Springer, 1982, Section 8 (the Čech–de Rham isomorphism), in particular Proposition 8.5
-  (the generalized Mayer–Vietoris principle).
+  (the generalized Mayer–Vietoris principle) and Theorem 8.9.
 * J. J. Duistermaat, *On global action-angle coordinates*, Comm. Pure Appl. Math. 33 (1980),
   687–706, Section 2.
 -/
@@ -296,5 +306,28 @@ theorem exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁ {ι : Ty
   refine ⟨V, hVU, η, α, hα, hV, hη, congrArg _ (Subtype.ext ?_)⟩
   rw [coe_primitiveCocycle, Topology.CechOne.cocyclesMap₁_apply_coe]
   exact h
+
+/-- **Surjectivity of the Čech–de Rham map in degree two, through the refinement map.** Every
+class in the degree one Čech cohomology `H¹(U; Z¹)` of an open cover `U` of `B` with values in the
+sheaf of closed one-forms is sent, by the map `H¹(U; Z¹) → H¹(V; Z¹)` induced by some shrinking
+`V i ⊆ U i` of the cover still covering `B`, to the class of the primitive cocycle of a closed
+two-form `η` with primitives `α i` on the `V i`. -/
+theorem exists_toHomology_primitiveCocycle_eq_homologyMap {ι : Type u}
+    {U : ι → Opens (TopCat.of B)} (hU : ∀ b, ∃ i, b ∈ U i)
+    (c : Topology.CechOne.cocycles₁
+      (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))) U) :
+    ∃ (V : ι → Opens (TopCat.of B)) (hVU : ∀ i, V i ≤ U i) (η : SmoothForm J B ℝ 2)
+      (α : ι → SmoothForm J B ℝ 1)
+      (hα : ∀ i, ∀ y ∈ V i, (mextDerivₗ J 1 (α i)).val y = η.val y),
+      (∀ b, ∃ i, b ∈ V i) ∧ η.IsClosed ∧
+        Topology.CechOne.toHomology (closedFormModPresheaf J fun _ ↦ ⊥) V
+            (primitiveCocycle (fun _ ↦ ⊥) hα) =
+          HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexMap
+            (closedFormModPresheaf J fun _ ↦ ⊥)
+            (⟨id, fun i ↦ homOfLE (hVU i)⟩ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)) 1
+            (Topology.CechOne.toHomology (closedFormModPresheaf J fun _ ↦ ⊥) U c) := by
+  obtain ⟨V, hVU, η, α, hα, hV, hη, h⟩ :=
+    exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁ hU c
+  exact ⟨V, hVU, η, α, hα, hV, hη, h.trans (Topology.CechOne.toHomology_cocyclesMap₁ _ c)⟩
 
 end TauCeti
