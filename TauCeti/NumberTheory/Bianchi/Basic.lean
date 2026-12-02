@@ -9,8 +9,8 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 
 /-!
@@ -24,7 +24,8 @@ For an ideal `I` of `𝓞 F`, `bianchiGamma F ι I` is the image of the kernel o
 These algebraic constructions require no degree or signature assumption. Their classical
 geometric application is to imaginary quadratic fields. For `e : K ≃+* F`, the embedding
 `ι.comp e.toRingHom` of `K` gives the same Bianchi group as `ι` on `F`. The corresponding levels
-are related by `RingOfIntegers.mapRingEquiv e`.
+are related by `RingOfIntegers.mapRingEquiv e`. In contrast, entrywise complex conjugation
+changes the embedding but leaves the level ideal unchanged (`bianchiGamma_map_complexConj`).
 
 The congruence subgroup is defined using reduction in the special linear group. Over a quotient
 ring the centre can contain scalars other than `±1`, so reduction in the projective special
@@ -147,6 +148,25 @@ theorem bianchiGamma_mono : Monotone (bianchiGamma F ι) := by
 @[simp] theorem bianchiGamma_top : bianchiGamma F ι ⊤ = bianchi F ι := by
   rw [bianchiGamma_def, Matrix.SpecialLinearGroup.ker_map_quotientMk_top, Subgroup.map_top,
     bianchi_def]
+
+variable {F} in
+/-- Mapping by an endomorphism of ℂ carries a Bianchi congruence subgroup to the subgroup
+for the composed embedding, without changing its level ideal. -/
+theorem bianchiGamma_map (σ : ℂ →+* ℂ) {I : Ideal (𝓞 F)} :
+    (bianchiGamma F ι I).map (SpecialLinear.projectiveMap 2 σ) =
+      bianchiGamma F (σ.comp ι) I := by
+  have hcomp : (SpecialLinear.projectiveMap 2 σ).comp (bianchiMap F ι) =
+      bianchiMap F (σ.comp ι) := by
+    simp only [bianchiMap_def, ← SpecialLinear.projectiveMap_comp_mk', ← MonoidHom.comp_assoc,
+      SpecialLinear.projectiveMap_comp, RingHom.comp_assoc]
+  rw [bianchiGamma_def, bianchiGamma_def, Subgroup.map_map, hcomp]
+
+/-- Entrywise complex conjugation on `PSL(2, ℂ)` sends `bianchiGamma F ι I` to the principal
+congruence subgroup for the conjugate embedding at the same ideal `I`. -/
+theorem bianchiGamma_map_complexConj {I : Ideal (𝓞 F)} :
+    (bianchiGamma F ι I).map (SpecialLinear.projectiveMap 2 (starRingEnd ℂ)) =
+      bianchiGamma F ((starRingEnd ℂ).comp ι) I :=
+  bianchiGamma_map (F := F) (ι := ι) (starRingEnd ℂ)
 
 section ChangeOfField
 
