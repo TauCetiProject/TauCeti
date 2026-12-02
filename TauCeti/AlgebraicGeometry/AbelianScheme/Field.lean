@@ -67,20 +67,14 @@ open scoped TauCeti.AlgebraicGeometry.AbelianScheme AbelianVariety.Hom
 laws (enabled by `open scoped TauCeti.AlgebraicGeometry.AbelianScheme` and
 `open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom`, i.e., `AbelianVariety.Hom`). -/
 def toAbelianVarietyMulEquiv (A B : AbelianScheme (Spec (.of K))) :
-    (A ⟶ B) ≃* (toAbelianVariety A ⟶ toAbelianVariety B) where
-  toFun f := toAbelianVarietyFunctor.map f
-  invFun g := (Functor.FullyFaithful.ofFullyFaithful
-    (toAbelianVarietyFunctor (K := K))).preimage g
-  left_inv f := (Functor.FullyFaithful.ofFullyFaithful
-    (toAbelianVarietyFunctor (K := K))).preimage_map f
-  right_inv g := (Functor.FullyFaithful.ofFullyFaithful
-    (toAbelianVarietyFunctor (K := K))).map_preimage g
-  map_mul' f g := AbelianVariety.Hom.toOverHom_injective <| by
-    have hL := (toOverHom_toAbelianVarietyFunctor_map (f * g)).trans (toOverHom_mul f g)
-    have hR := AbelianVariety.Hom.toOverHom_mul
-      (toAbelianVarietyFunctor.map f) (toAbelianVarietyFunctor.map g)
-    simp only [toOverHom_toAbelianVarietyFunctor_map] at hR
-    exact hL.trans hR.symm
+    (A ⟶ B) ≃* (toAbelianVariety A ⟶ toAbelianVariety B) :=
+  MulEquiv.mk' (Functor.FullyFaithful.ofFullyFaithful (toAbelianVarietyFunctor (K := K))).homEquiv
+    fun f g ↦ AbelianVariety.Hom.toOverHom_injective <| by
+      have hL := (toOverHom_toAbelianVarietyFunctor_map (f * g)).trans (toOverHom_mul f g)
+      have hR := AbelianVariety.Hom.toOverHom_mul
+        (toAbelianVarietyFunctor.map f) (toAbelianVarietyFunctor.map g)
+      simp only [toOverHom_toAbelianVarietyFunctor_map] at hR
+      exact hL.trans hR.symm
 
 @[simp]
 lemma toAbelianVarietyMulEquiv_apply {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
