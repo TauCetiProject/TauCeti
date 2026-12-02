@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Topology.Circle.Lift
 public import TauCeti.Topology.Homotopy.Isotopy.Compact
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Circle.Basic
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.CompactManifold
 
 import TauCeti.Topology.Instances.AddCircle.Lift
 
@@ -40,6 +41,8 @@ the identity and of the reflection.
   `Homeo₀(S¹)`.
 * `Circle.ambientMappingClassGroupMulEquivUnits`: `Mod^±(S¹) ≃* ℤˣ`.
 * `Circle.natCard_ambientMappingClassGroup`: `Mod^±(S¹)` has two elements.
+* `Circle.natCard_mappingClassGroupFull`: the full mapping class group of the circle has two
+  elements.
 * `Circle.eq_one_or_eq_mk_inv`: every ambient mapping class of the circle is the identity or the
   class of the reflection.
 -/
@@ -134,6 +137,12 @@ theorem ambientMappingClassGroupMulEquivUnits_mk (f : Circle ≃ₜ Circle) :
 theorem natCard_ambientMappingClassGroup : Nat.card (AmbientMappingClassGroup Circle) = 2 := by
   rw [Nat.card_congr ambientMappingClassGroupMulEquivUnits.toEquiv, Nat.card_eq_fintype_card,
     Fintype.card_units_int]
+
+/-- **The full mapping class group of the circle has two elements**: isotopy classes of
+homeomorphisms of the circle are its ambient mapping classes. -/
+theorem natCard_mappingClassGroupFull : Nat.card (MappingClassGroupFull Circle) = 2 := by
+  rw [← Nat.card_congr (ambientMappingClassGroupEquivMappingClassGroupFull Circle
+    (EuclideanSpace ℝ (Fin 1))).toEquiv, natCard_ambientMappingClassGroup]
 
 /-- Every ambient mapping class of the circle is the identity or the class of the reflection. -/
 theorem eq_one_or_eq_mk_inv (a : AmbientMappingClassGroup Circle) :
