@@ -157,6 +157,14 @@ lemma homEquiv_symm_apply
 
 end lift
 
+/-- Transporting the chosen cartesian lift along an equality of base morphisms. -/
+@[simp]
+lemma fiberInclusion_map_eqToHom_comp_hom {R S : 𝒮} {f f' : R ⟶ S} (h : f = f') (a : Fiber p S)
+    (e : L.obj f a = L.obj f' a) :
+    fiberInclusion.map (eqToHom e) ≫ L.hom f' a = L.hom f a := by
+  subst h
+  simp
+
 /-- The pullback functor `Fiber p S ⥤ Fiber p R` along `f : R ⟶ S` determined by a cleavage. -/
 @[expose, implicit_reducible]
 noncomputable def pullback {R S : 𝒮} (f : R ⟶ S) : Fiber p S ⥤ Fiber p R where

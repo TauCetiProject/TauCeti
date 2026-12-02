@@ -45,14 +45,6 @@ open Category Opposite Bicategory Fiber
 variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
   [p.IsFibered] (L : p.Cleavage)
 
-omit [p.IsFibered] in
-/-- Transporting the chosen cartesian lift along an equality of base morphisms. -/
-lemma fiberInclusion_map_eqToHom_comp_hom {R S : 𝒮} {f f' : R ⟶ S} (h : f = f') (a : Fiber p S)
-    (e : L.obj f a = L.obj f' a) :
-    fiberInclusion.map (eqToHom e) ≫ L.hom f' a = L.hom f a := by
-  subst h
-  simp
-
 /-- The pseudofunctor `𝒮ᵒᵖ ⥤ Cat` determined by a cleavage of a fibred functor `p`: it sends `S`
 to the fibre `Fiber p S`, a morphism `f` to the pullback functor `L.pullback f`, and its identity
 and composition isomorphisms are `L.pullbackId` and `L.pullbackComp`. -/
@@ -63,27 +55,24 @@ noncomputable def pseudofunctor : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.{v₂, u
     (fun f ↦ (L.pullback f.unop).toCatHom)
     (fun S ↦ Cat.Hom.isoMk (L.pullbackId S.unop))
     (fun f g ↦ Cat.Hom.isoMk (L.pullbackComp g.unop f.unop))
-    (fun f g h ↦ by
-      ext a
-      apply L.hom_ext
-      simpa using (L.fiberInclusion_map_eqToHom_comp_hom (by simp) a _).symm)
-    (fun f ↦ by
-      ext a
-      apply L.hom_ext
-      simpa using (L.fiberInclusion_map_eqToHom_comp_hom (by simp) a _).symm)
-    (fun f ↦ by
-      ext a
-      apply L.hom_ext
-      simpa using (L.fiberInclusion_map_eqToHom_comp_hom (by simp) a _).symm)
+    (fun _ _ _ ↦ by ext a; exact L.hom_ext (by simp))
+    (fun _ ↦ by ext a; exact L.hom_ext (by simp))
+    (fun _ ↦ by ext a; exact L.hom_ext (by simp))
 
 variable (L' : p.Cleavage)
 
 /-- The strong transformation between the pseudofunctors of two cleavages `L` and `L'`. Its
 components are identity functors and its naturality isomorphisms are `L.pullbackIso L'`. -/
+@[expose, simps app naturality]
 noncomputable def pseudofunctorStrongTrans :
     Pseudofunctor.StrongTrans L.pseudofunctor L'.pseudofunctor where
   app S := 𝟙 _
   naturality f := Cat.Hom.isoMk (L.pullbackIso L' f.as.unop)
+  -- The fibres of `L.pseudofunctor` and `L'.pseudofunctor` agree only after unfolding
+  -- `pseudofunctor`, so the bicategorical simp lemmas for `Cat` do not fire on the goals below.
+  -- In `Cat`, components of whiskerings are components or images under the functor, and the
+  -- unitors and associators have identity components, so each `change` restates the goal
+  -- componentwise with these identities made explicit.
   naturality_naturality η := by
     obtain rfl := LocallyDiscrete.eq_of_hom η
     obtain rfl := Subsingleton.elim η (𝟙 _)
