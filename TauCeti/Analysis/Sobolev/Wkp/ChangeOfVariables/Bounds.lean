@@ -37,6 +37,9 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   bounded on `Lᵖ`, between measurable subsets of its domain and of its target, and
   `TauCeti.Wkp.IsChangeOfVariables.lpNorm_le_of_ae_le_mul_comp` the resulting bound for a function
   dominated pointwise by such a composition.
+* `TauCeti.Wkp.IsChangeOfVariables.memLp_of_ae_eq_adjoint_comp`: a vector field transported by
+  the adjoint derivative of a change of variables, the shape of the weak gradient of `u ∘ Φ`,
+  stays in `L^q`.
 * `TauCeti.Wkp.norm_value_compL_le` and `TauCeti.Wkp.norm_gradient_firstOrder_compL_le`: the
   `Lᵖ` bounds for the value and the weak gradient of `u ∘ Φ`, with
   `TauCeti.Wkp.norm_value_compOfLipschitzFDerivL_le` and
@@ -52,8 +55,11 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   `M`-Lipschitz.
 * `TauCeti.Wkp.iteratedGradient_compL_smul_add_const_ae`: the weak Hessian under a homothety
   `Φ y = R y + a` is `R² D²u ∘ Φ`.
-* `TauCeti.Wkp.exists_value_eq_value_restrictL_of_w1pCompL`: if `u ∘ Φ` is `W^{k,p}` near a
-  point, then so is `u` near its image.
+* `TauCeti.Wkp.value_eq_value_restrictL_of_ae_eq_comp` and
+  `TauCeti.Wkp.value_compL_eq_value_restrictL`: if `w` has value `u ∘ Φ` and `Φ ∘ Ψ = id`, then
+  `w ∘ Ψ` has the value of the restriction of `u`, and
+  `TauCeti.Wkp.value_eq_value_restrictL_of_w1pCompL` the same when `u ∘ Φ` is the first-order
+  change of variables of `u`.
 * `TauCeti.Wkp.IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_of_ae_eq` and
   `TauCeti.Wkp.IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_compL`: zero boundary values
   of `u ∈ W^{2,p}(Ω)` on a boundary portion carry over to `u ∘ Φ`.
@@ -169,6 +175,22 @@ theorem memLp_comp [mu.IsAddHaarMeasure] {p : ℝ≥0∞} (h : IsChangeOfVariabl
   (hg.mono_measure (Measure.restrict_mono hST.image_subset le_rfl)).comp_restrict_of_le_abs_det
     U.isOpen h.differentiableOn (h.injOn.mono hSU) hSU hS h.pos fun x hx => h.le_abs_det x (hSU hx)
 
+/-- Transporting a vector field by the adjoint derivative preserves `L^q`: if `f ∈ L^q(V)` and
+`g` is a.e. strongly measurable with `g x = DΦ(x)* (f (Φ x))` for almost every `x ∈ U`, then
+`g ∈ L^q(U)`. This is the shape of the weak gradient of `u ∘ Φ`. -/
+theorem memLp_of_ae_eq_adjoint_comp [mu.IsAddHaarMeasure] {q : ℝ≥0∞}
+    (h : IsChangeOfVariables (k + 1) U V Φ L c) {f g : E → E} (hf : MemLp f q (mu.restrict V))
+    (hg : AEStronglyMeasurable g (mu.restrict U))
+    (hfg : g =ᵐ[mu.restrict U] fun x => (fderiv ℝ Φ x).adjoint (f (Φ x))) :
+    MemLp g q (mu.restrict U) := by
+  have hU : MeasurableSet (U : Set E) := U.isOpen.measurableSet
+  refine (h.memLp_comp hU subset_rfl h.mapsTo hf).of_le_mul (c := L) hg ?_
+  filter_upwards [hfg, ae_restrict_mem hU] with x h1 hx
+  rw [h1]
+  refine ((fderiv ℝ Φ x).adjoint.le_opNorm _).trans ?_
+  rw [LinearIsometryEquiv.norm_map]
+  exact mul_le_mul_of_nonneg_right (h.norm_fderiv_le x hx) (norm_nonneg _)
+
 /-- Precomposition with a change of variables is bounded on `Lᵖ`: if `Φ` maps a measurable
 `S ⊆ U` into `T`, then `‖g ∘ Φ‖_{Lᵖ(S)} ≤ c^(-1/p) ‖g‖_{Lᵖ(T)}`. -/
 theorem lpNorm_comp_le [mu.IsAddHaarMeasure] {p : ℝ≥0∞} (h : IsChangeOfVariables k U V Φ L c)
@@ -274,15 +296,27 @@ that of `compL h u` in `L^q(U)`, for any exponent `q`. -/
 theorem IsChangeOfVariables.memLp_gradient_firstOrder_compL
     (h : IsChangeOfVariables (k + 1) U V Φ L c) (u : Wkp mu V p (k + 1)) {q : ℝ≥0∞}
     (hu : MemLp (W1p.gradient (firstOrder k u)) q (mu.restrict V)) :
-    MemLp (W1p.gradient (firstOrder k (compL h u))) q (mu.restrict U) := by
-  have hU : MeasurableSet (U : Set E) := U.isOpen.measurableSet
-  refine (h.memLp_comp hU subset_rfl h.mapsTo hu).of_le_mul (c := L)
-    (Lp.aestronglyMeasurable _) ?_
-  filter_upwards [gradient_firstOrder_compL_ae h u, ae_restrict_mem hU] with x h1 hx
-  rw [h1]
-  refine ((fderiv ℝ Φ x).adjoint.le_opNorm _).trans ?_
-  rw [LinearIsometryEquiv.norm_map]
-  exact mul_le_mul_of_nonneg_right (h.norm_fderiv_le x hx) (norm_nonneg _)
+    MemLp (W1p.gradient (firstOrder k (compL h u))) q (mu.restrict U) :=
+  h.memLp_of_ae_eq_adjoint_comp hu (Lp.aestronglyMeasurable _) (gradient_firstOrder_compL_ae h u)
+
+/-- If the value of `u ∈ W^{2,p}(V)` lies in `L^q(V)`, so does the value of
+`compOfLipschitzFDerivL h hM hp u` in `L^q(U)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_value_compOfLipschitzFDerivL
+    (h : IsChangeOfVariables 1 U V Φ L c) {M : ℝ≥0} (hM : LipschitzOnWith M (fderiv ℝ Φ) U)
+    (hp : p ≠ ⊤) (u : Wkp mu V p 2) {q : ℝ≥0∞} (hu : MemLp (value 2 u) q (mu.restrict V)) :
+    MemLp (value 2 (compOfLipschitzFDerivL h hM hp u)) q (mu.restrict U) :=
+  (h.memLp_comp U.isOpen.measurableSet subset_rfl h.mapsTo hu).ae_eq
+    (value_compOfLipschitzFDerivL_ae h hM hp u).symm
+
+/-- If the weak gradient of the first-order part of `u ∈ W^{2,p}(V)` lies in `L^q(V)`, so does
+that of `compOfLipschitzFDerivL h hM hp u` in `L^q(U)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_gradient_firstOrder_compOfLipschitzFDerivL
+    (h : IsChangeOfVariables 1 U V Φ L c) {M : ℝ≥0} (hM : LipschitzOnWith M (fderiv ℝ Φ) U)
+    (hp : p ≠ ⊤) (u : Wkp mu V p 2) {q : ℝ≥0∞}
+    (hu : MemLp (W1p.gradient (firstOrder 1 u)) q (mu.restrict V)) :
+    MemLp (W1p.gradient (firstOrder 1 (compOfLipschitzFDerivL h hM hp u))) q (mu.restrict U) :=
+  h.memLp_of_ae_eq_adjoint_comp hu (Lp.aestronglyMeasurable _)
+    (gradient_firstOrder_compOfLipschitzFDerivL_ae h hM hp u)
 
 /-- **The Hessian under a change of variables.** Let `Φ` be a change of variables of order two
 from `U` into `V` with constant `L`, and `1 ≤ p < ∞`. For `u ∈ W^{2,p}(V)`, the weak Hessian of
@@ -323,29 +357,56 @@ theorem iteratedGradient_compL_smul_add_const_ae (hp : p ≠ ⊤) {R : ℝ} {a :
     inner_smul_left, inner_smul_right, RCLike.conj_to_real]
   ring
 
-/-- **Pushing `W^{k,p}` forward along a change of variables.** Let `Φ` be a change of variables
-from `Ω'` into `D ⊆ Ω`, and `Ψ` one of order `k` from `Ω ∩ V ⊆ D` into `Ω' ∩ V''` with
-`Φ ∘ Ψ = id` on `Ω ∩ V`. If `u ∘ Φ` is the value of an element of `W^{k,p}(Ω' ∩ V'')`, then `u` is
-the value of an element of `W^{k,p}(Ω ∩ V)`. -/
-theorem exists_value_eq_value_restrictL_of_w1pCompL {Omega D V Ω' V'' : Opens E} {Ψ : E → E}
-    {L' c' : ℝ} (hp : p ≠ ⊤) (hD : D ≤ Omega) (hVD : Omega ⊓ V ≤ D)
+/-- **Undoing a change of variables.** Let `Ψ` be a change of variables of any order from `V ⊆ Ω`
+into `U` with `Φ ∘ Ψ = id` on `V`. If the value of `w ∈ W^{k,p}(U)` is `u ∘ Φ` almost everywhere
+on `U`, then every `w' ∈ W^{k,p}(V)` whose value is `w ∘ Ψ` almost everywhere on `V` has the value
+of the restriction of `u` to `V`. -/
+theorem value_eq_value_restrictL_of_ae_eq_comp {Omega : Opens E} {Ψ : E → E} {j : ℕ} {L' c' : ℝ}
+    (hV : V ≤ Omega) (hΨ : IsChangeOfVariables j V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V)
+    {u : W1p mu Omega p} {w : Wkp mu U p k}
+    (hw : value k w =ᵐ[mu.restrict U] fun y => W1p.value u (Φ y)) {w' : Wkp mu V p k}
+    (hw' : value k w' =ᵐ[mu.restrict V] fun x => value k w (Ψ x)) :
+    value k w' = W1p.value (W1p.restrictL hV u) := by
+  refine Lp.ext ?_
+  filter_upwards [hw', hΨ.ae_comp hw, W1p.value_restrictL_ae hV u,
+    ae_restrict_mem V.isOpen.measurableSet] with x h1 h2 h3 hx
+  rw [h1, h2, hΦΨ hx, h3]
+
+/-- **Undoing a change of variables by precomposition.** Let `Ψ` be a change of variables of order
+`k` from `V ⊆ Ω` into `U` with `Φ ∘ Ψ = id` on `V`. If the value of `w ∈ W^{k,p}(U)` is `u ∘ Φ`
+almost everywhere on `U`, then the value of `w ∘ Ψ ∈ W^{k,p}(V)` is that of the restriction of `u`
+to `V`. -/
+theorem value_compL_eq_value_restrictL {Omega : Opens E} {Ψ : E → E} {L' c' : ℝ}
+    (hV : V ≤ Omega) (hΨ : IsChangeOfVariables k V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V)
+    {u : W1p mu Omega p} {w : Wkp mu U p k}
+    (hw : value k w =ᵐ[mu.restrict U] fun y => W1p.value u (Φ y)) :
+    value k (compL hΨ w) = W1p.value (W1p.restrictL hV u) :=
+  value_eq_value_restrictL_of_ae_eq_comp hV hΨ hΦΨ hw (value_compL_ae hΨ w)
+
+/-- **Pulling `W^{k,p}` back from a straightened side.** Let `Φ` be a change of variables from `Ω'`
+into `D ⊆ Ω`, and `Ψ` one of any order from `Ω ∩ V` into `Ω' ∩ V''` with `Φ ∘ Ψ = id` on `Ω ∩ V`.
+If `u ∘ Φ` is the value of `w ∈ W^{k,p}(Ω' ∩ V'')`, then every `w' ∈ W^{k,p}(Ω ∩ V)` whose value is
+`w ∘ Ψ` almost everywhere has the value of the restriction of `u` to `Ω ∩ V`. -/
+theorem value_eq_value_restrictL_of_w1pCompL {Omega D V Ω' V'' : Opens E} {Ψ : E → E} {j : ℕ}
+    {L' c' : ℝ} (hp : p ≠ ⊤) (hD : D ≤ Omega)
     (hΦ : IsChangeOfVariables 1 Ω' D Φ L c)
-    (hΨ : IsChangeOfVariables k (Omega ⊓ V) (Ω' ⊓ V'') Ψ L' c')
+    (hΨ : IsChangeOfVariables j (Omega ⊓ V) (Ω' ⊓ V'') Ψ L' c')
     (hΦΨ : RightInvOn Ψ Φ (Omega ⊓ V : Opens E)) {u : W1p mu Omega p}
     {w : Wkp mu (Ω' ⊓ V'') p k}
     (hw : value k w =
-      W1p.value (W1p.restrictL inf_le_left (hΦ.w1pCompL hp (W1p.restrictL hD u)))) :
-    ∃ w' : Wkp mu (Omega ⊓ V) p k, value k w' = W1p.value (W1p.restrictL inf_le_left u) := by
-  refine ⟨compL hΨ w, Lp.ext ?_⟩
+      W1p.value (W1p.restrictL inf_le_left (hΦ.w1pCompL hp (W1p.restrictL hD u))))
+    {w' : Wkp mu (Omega ⊓ V) p k}
+    (hw' : value k w' =ᵐ[mu.restrict (Omega ⊓ V : Opens E)] fun x => value k w (Ψ x)) :
+    value k w' = W1p.value (W1p.restrictL inf_le_left u) := by
+  refine value_eq_value_restrictL_of_ae_eq_comp inf_le_left hΨ hΦΨ ?_ hw'
   have hΩ'V : ((Ω' ⊓ V'' : Opens E) : Set E) ⊆ Ω' := fun x hx => hx.1
-  filter_upwards [value_compL_ae hΨ w,
-    hΨ.ae_comp (W1p.value_restrictL_ae (mu := mu) (p := p) inf_le_left _),
-    hΨ.ae_comp (ae_restrict_of_ae_restrict_of_subset hΩ'V
-      (hΦ.value_w1pCompL_ae hp (W1p.restrictL hD u))),
-    ae_restrict_of_ae_restrict_of_subset hVD (W1p.value_restrictL_ae hD u),
-    W1p.value_restrictL_ae (inf_le_left : Omega ⊓ V ≤ Omega) u,
-    ae_restrict_mem (Omega ⊓ V).isOpen.measurableSet] with x h1 h2 h3 h4 h5 hx
-  rw [h1, hw, h2, h3, hΦΨ hx, h4, h5]
+  rw [hw]
+  filter_upwards [W1p.value_restrictL_ae (mu := mu) (p := p) (inf_le_left : Ω' ⊓ V'' ≤ Ω') _,
+    ae_restrict_of_ae_restrict_of_subset hΩ'V
+      (hΦ.value_w1pCompL_ae hp (W1p.restrictL hD u)),
+    ae_restrict_of_ae_restrict_of_subset hΩ'V
+      (hΦ.ae_comp (W1p.value_restrictL_ae hD u))] with x h1 h2 h3
+  rw [h1, h2, h3]
 
 /-- **Zero boundary values along a straightening chart.** Let `Φ` be a change of variables of order
 one from `Ω'` into `Ω ∩ O`, with continuous left inverse `Ψ` mapping `Ω ∩ O` into `Ω'`, and let

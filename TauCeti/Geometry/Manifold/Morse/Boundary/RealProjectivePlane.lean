@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.Boundary.IndexOne
+public import TauCeti.Geometry.Manifold.Morse.Boundary.NonorientableDuality
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
@@ -27,6 +28,8 @@ boundary, for pseudo-gradients `X` adapted to this function.
 
 * `X` is Morse–Smale, whatever its choice. The saddle is the only critical point whose index is
   neither `0` nor `2`, so `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.of_subsingleton` applies.
+  The same holds for `f ∘ σ`, for every diffeomorphism `σ` of `ℝℙ²`, whose critical points are
+  the preimages `σ⁻¹ [eₗ]` of the coordinate points, with the same indices.
 * There are exactly two trajectories from the maximum to the saddle and exactly two from the
   saddle to the minimum. The stable manifold of the saddle is a line, whose two halves both come
   from the only critical point of index `2`; its unstable manifold is a line, whose two halves both
@@ -84,14 +87,19 @@ The integral Morse cochain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseC
 
 So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts, and
 `H⁰ = ℤ` differs from `H₂ = 0`: Poincaré duality with untwisted coefficients fails on the
-nonorientable `ℝℙ²`.
+nonorientable `ℝℙ²`. With coefficients in the orientation local system `o(Tℝℙ²)` it holds: the
+Morse homology of `-f` in degree `2` with coefficients in `o(Tℝℙ²)` is `R` over any ring `R`, for
+every adapted pseudo-gradient and all orientations, since by Poincaré duality with coefficients in
+the orientation system (`IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology` in the
+namespace `TauCeti.IsAdaptedPseudoGradient`) it is the integral Morse cohomology `H⁰ = R` of `f`.
 
 ## Main declarations
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `isMorseSmale_projectiveMomentFunction_real`: every pseudo-gradient adapted to the moment
-  function on `ℝℙ²` is Morse–Smale.
+* `isMorseSmale_projectiveMomentFunction_comp_real`, `isMorseSmale_projectiveMomentFunction_real`:
+  every pseudo-gradient adapted to the moment function on `ℝℙ²`, or to its composite with a
+  diffeomorphism of `ℝℙ²`, is Morse–Smale.
 * `ncard_morseTrajectorySlice_projectiveMomentFunction_real`: between critical points whose indices
   differ by one there are exactly two trajectories.
 * `IsMorseSmale.morseBoundary_projectiveMomentFunction_real`: the mod-two Morse boundary is zero.
@@ -122,6 +130,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real`: the
   integral Morse cohomology in degree `0` is `R` over any ring; over `ℤ`, for pseudo-gradients
   commuting with the sign changes, it is `0` in degree `1` and `ℤ/2` in degree `2`.
+* `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projectiveMomentFunction_real`:
+  the Morse homology of `-f` in degree `2` with coefficients in the orientation local system is
+  `R` over any ring.
 
 ## References
 
@@ -144,19 +155,42 @@ namespace IsAdaptedPseudoGradient
 
 variable {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
 
+/-- **The moment function of `ℝℙ²` composed with a diffeomorphism is Morse–Smale for every
+pseudo-gradient.** For distinct weights and a diffeomorphism `σ` of `ℝℙ²`, the function `f ∘ σ` has
+a single critical point whose index is neither `0` nor `2`, the preimage of the saddle of `f`. -/
+theorem isMorseSmale_projectiveMomentFunction_comp_real (hw : Injective w)
+    (σ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ))
+    {Y : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
+    (hY : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w ∘ σ) Y) : hY.IsMorseSmale := by
+  refine IsMorseSmale.of_subsingleton
+    ((isMorse_comp_diffeomorph_iff σ).2 (isMorse_projectiveMomentFunction hw)) ?_
+  have hsub := subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 1
+  -- `σ` sends a critical point of `f ∘ σ` of index neither `0` nor `2` to the saddle of `f`.
+  have h1 (z : ℙ ℝ (Fin 3 → ℝ))
+      (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0 ∧
+        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z ≠ 0 ∧
+        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z ≠
+          Module.finrank ℝ (Fin 2 → ℝ)) :
+      σ z ∈ {x | mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) x = 0 ∧
+        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x = 1} := by
+    obtain ⟨hz, hz0, hz2⟩ := hz
+    obtain ⟨l, hl⟩ :=
+      exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero σ hw hz
+    rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single σ hl, ← hl]
+      at hz0 hz2
+    rw [Module.finrank_fin_fun] at hz2
+    have hle : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) (σ z) ≤ 2 :=
+      manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
+    exact ⟨hl ▸ mfderiv_projectiveMomentFunction_mk_single_eq_zero l, by omega⟩
+  exact fun x hx y hy ↦ σ.injective (hsub (h1 x hx) (h1 y hy))
+
 /-- **The moment function on `ℝℙ²` is Morse–Smale for every pseudo-gradient.** For distinct
 weights, every pseudo-gradient adapted to the moment function on the real projective plane
 satisfies the Morse–Smale condition: its saddle is its only critical point of index neither `0`
 nor `2`. -/
 theorem isMorseSmale_projectiveMomentFunction_real (hw : Injective w)
-    (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X) : hX.IsMorseSmale := by
-  refine IsMorseSmale.of_subsingleton (isMorse_projectiveMomentFunction hw)
-    ((subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 1).anti ?_)
-  rintro x ⟨hx, hx0, hx2⟩
-  have hle : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x ≤ 2 :=
-    manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
-  rw [Module.finrank_fin_fun] at hx2
-  exact ⟨hx, by omega⟩
+    (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X) : hX.IsMorseSmale :=
+  isMorseSmale_projectiveMomentFunction_comp_real hw (Diffeomorph.refl _ _ _) hX
 
 /-- **Two trajectories between consecutive indices on `ℝℙ²`.** For distinct weights and every
 pseudo-gradient adapted to the moment function on the real projective plane, there are exactly two
@@ -317,23 +351,16 @@ private theorem reflection_ne_of_mem_morseTrajectorySlice {p : ℙ ℝ (Fin 3 �
   intro hfix
   obtain ⟨-, hys, hyv⟩ := hX.mem_morseTrajectorySlice.1 hy
   have hlt := hX.value_lt_of_mem_morseTrajectorySlice hpb hy
-  have hq0 := mem_criticalPoints_iff_mfderiv_eq_zero.1
-    (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b)
-  -- The flow commutes with the reflection, so it carries `y` through fixed points of it, none of
-  -- which is the rest point `[e_b]`, below the level of `y`.
-  have hout (t : ℝ) : hX.flow t y ∈ (Projectivization.affineOpen b)ᶜ := fun hmem ↦ by
-    have hσt : reflection b (hX.flow t y) = hX.flow t y := by
-      rw [← flow_apply_diffeomorph hX hX (mfderiv_reflection hXε b), hfix]
-    rw [Diffeomorph.constSmul_apply] at hσt
-    have hq := eq_mk_single_of_mulSingle_neg_one_smul_eq hσt hmem
-    have hyq : y = Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp) := by
-      rw [← hX.flow_apply_of_mfderiv_eq_zero hq0 (-t), ← hq, ← Flow.map_add, neg_add_cancel,
-        Flow.map_zero_apply]
-    rw [hyq] at hyv
+  rw [Diffeomorph.constSmul_apply] at hfix
+  -- The fixed point `y` of the reflection lies above `[e_b]`, so it is off the affine open at `b`,
+  -- and its trajectory stays on the closed line `v b = 0`, which does not contain `[e_b]`.
+  have hyb : y ∉ Projectivization.affineOpen b := fun hmem ↦ by
+    rw [eq_mk_single_of_mulSingle_neg_one_smul_eq hfix hmem] at hyv
     linarith
-  -- So the limit `[e_b]` of the flow lies in the closed complement of the affine open at `b`.
-  exact (Projectivization.isOpen_affineOpen b).isClosed_compl.mem_of_tendsto
-    (Flow.mem_stableSet.1 hys) (Filter.Eventually.of_forall hout) (by simp)
+  exact notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet hX
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b))
+    (hXε _) hyb hys ((Projectivization.mk_single_mem_affineOpen_iff b b).2 rfl)
 
 /-- In the affine chart at `a`, the reflection negating another coordinate `b` changes the sign of
 exactly one affine coordinate, so as a linear map of `ℝ²` it has negative determinant. -/
@@ -883,6 +910,47 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
       (hexact.linearEquivOfSurjective hψ)⟩
 
 end Maximum
+
+/-! ### Homology with coefficients in the orientation system -/
+
+/-- **The orientation-twisted top homology of `ℝℙ²` is `R`.** For every pseudo-gradient `X`
+adapted to the moment function `f` on the real projective plane, all orientations `𝔬` of the
+unstable manifolds of `X` and `o'` of those of `-X`, and every ring `R`, the Morse homology of
+`-f` in degree `2` with coefficients in the orientation local system `o(Tℝℙ²)`, the cohomology of
+the Morse complex with local coefficients in degree `-2`, is `R`. By Poincaré duality with
+coefficients in the orientation system
+(`IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology`) it is the integral Morse
+cohomology of `f` in degree `0`. Without the twist, the integral Morse homology of `ℝℙ²` in degree
+`2` vanishes (`isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real`, for the
+pseudo-gradients commuting with the sign changes of the homogeneous coordinates): untwisted
+Poincaré duality fails on the nonorientable `ℝℙ²`, while the twisted form holds. -/
+theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projectiveMomentFunction_real
+    (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (o' : ∀ p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w),
+      Orientation ℝ ({i // ((𝔬.chart (Set.equivOfEq criticalPoints_neg p)).neg
+        (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+          (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
+        (Fin (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) p)))
+    {R : Type} [Ring R] :
+    Nonempty (((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
+      (VectorBundleOrientationCover.signLocalSystem (Fin 2 → ℝ)
+        (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
+        (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        ).twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
+          (signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ))
+      ).homology (-2) ≃ₗ[R] R) := by
+  have hsqℤ := signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ
+  obtain ⟨e⟩ :=
+    nonempty_linearEquiv_homology_zero_signedMorseCochainComplex_projectiveMomentFunction_real hX hf
+      𝔬 (R := R) hsqℤ
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+  -- Poincaré duality with coefficients in the orientation system, for `0 + 2 = dim ℝℙ²`.
+  exact ⟨(hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' hsqℤ (i := 0) (k := 2)
+    (by simp)).symm.trans e⟩
 
 end IsAdaptedPseudoGradient
 

@@ -41,8 +41,10 @@ the negative normal bundles of the pieces relative to given smooth fibre metrics
 complex structures, and when the pieces are simply connected, over which every vector bundle is
 orientable (the `_of_simplyConnectedSpace` versions). In characteristic two, when no two
 consecutive `cⱼ` are both nonzero the inequalities force `bⱼ = cⱼ`, the lacunary principle: the
-function is perfect over `K`. For a Morse function every piece is a point of index the Morse index,
-so `cⱼ` is the number of critical points of index `j`
+function is perfect over `K`. This happens when every piece has even index and vanishing odd Betti
+numbers over `K`, for then `cⱼ` vanishes in odd degrees; the same holds over every field when the
+pieces are moreover simply connected. For a Morse function every piece is a point of index the
+Morse index, so `cⱼ` is the number of critical points of index `j`
 (`TauCeti.IsMorseBottFamily.morseBottCount_eq_criticalCount`). A point is simply connected, so the
 `_of_simplyConnectedSpace` versions apply to the family of critical points of a Morse function
 (`TauCeti.IsMorse.exists_isMorseBottFamily`) over every field, where they are the Morse
@@ -116,6 +118,9 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `𝔽₂`, for every Morse–Bott function.
 * `bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero`: the lacunary principle in characteristic two,
   `bₙ = cₙ` when no two consecutive `cₙ` are both nonzero.
+* `bettiNumber_eq_sum_of_even` and `bettiNumber_eq_zero_of_odd_of_even`: if every piece has even
+  index and vanishing odd Betti numbers over a field `K` of characteristic two, then `cₙ = 0` for
+  odd `n`, so the Morse–Bott function is perfect over `K` and the odd Betti numbers of `M` vanish.
 * `finrank_singularHomology_sublevelPair_eq_sum_of_orientation`,
   `bettiNumber_le_sum_of_orientation`,
   `sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_orientation`,
@@ -129,6 +134,10 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `sum_range_neg_one_pow_mul_bettiNumber_eq_sum_of_simplyConnectedSpace` and
   `exists_sum_range_monomial_sum_eq_add_mul_of_simplyConnectedSpace`: the same over every field,
   when the pieces are simply connected, for instance points.
+* `bettiNumber_eq_sum_of_simplyConnectedSpace_of_even` and
+  `bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace_of_even`: perfection over every field, and
+  vanishing of the odd Betti numbers of `M`, when the pieces are simply connected of even index and
+  have vanishing odd Betti numbers.
 
 ## References
 
@@ -600,6 +609,33 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass {n : ℕ}
 
 end ThomClass
 
+/-! #### Pieces of even index -/
+
+section Even
+
+variable (heven : ∀ j, Even (r j)) (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0)
+
+include heven hodd
+
+/-- If every piece `S j` of a Morse–Bott family has even index `r j` and vanishing odd Betti numbers
+over `K`, then the Morse–Bott count `cₖ = ∑ b_{k - r j}(S j; K)`, over the pieces of index at most
+`k`, vanishes for every odd `k`. -/
+private theorem sum_bettiNumber_eq_zero_of_odd {k : ℕ} (hk : Odd k) :
+    ∑ p with r p ≤ k, bettiNumber K (S p) (k - r p) = 0 :=
+  Finset.sum_eq_zero fun p hp ↦
+    hodd p _ (Nat.Odd.sub_even (Finset.mem_filter.1 hp).2 hk (heven p))
+
+/-- If every piece `S j` of a Morse–Bott family has even index `r j` and vanishing odd Betti numbers
+over `K`, then of any two consecutive Morse–Bott counts `cₖ` and `cₖ₊₁` one vanishes. -/
+private theorem sum_bettiNumber_eq_zero_or_eq_zero_of_even (k : ℕ) :
+    ∑ p with r p ≤ k, bettiNumber K (S p) (k - r p) = 0 ∨
+      ∑ p with r p ≤ k + 1, bettiNumber K (S p) (k + 1 - r p) = 0 := by
+  rcases k.even_or_odd with hk | hk
+  · exact .inr (sum_bettiNumber_eq_zero_of_odd K heven hodd hk.add_one)
+  · exact .inl (sum_bettiNumber_eq_zero_of_odd K heven hodd hk)
+
+end Even
+
 /-! #### Coefficients of characteristic two -/
 
 section TwoEqZero
@@ -704,6 +740,30 @@ theorem bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero
     bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
   congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
     (h.sum_range_neg_one_pow_mul_bettiNumber_le_sum K h2 hr) hlac) n
+
+/-- **A Morse–Bott function with pieces of even index is perfect in characteristic two.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the
+piece `S j` having even index `r j`, and let `K` be a field of characteristic two, such as
+`ZMod 2`. If the odd Betti numbers of every piece over `K` vanish, then
+`bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces of index at most `n`. -/
+theorem bettiNumber_eq_sum_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  h.bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero K h2 hr
+    (sum_bettiNumber_eq_zero_or_eq_zero_of_even K heven hodd) n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers in characteristic two vanish for pieces of even index.** Let the family
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the piece
+`S j` having even index `r j`, and let `K` be a field of characteristic two. If the odd Betti
+numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {n : ℕ} (hn' : Odd n) :
+    bettiNumber K M n = 0 := by
+  have : Finite ι := h.finite
+  have := Fintype.ofFinite ι
+  rw [h.bettiNumber_eq_sum_of_even K h2 hr heven hodd n,
+    sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
 
 end TwoEqZero
 
@@ -916,6 +976,31 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_simplyConnectedSpace {n : �
   h.exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass (by simp) K
     (fun _ ↦ finrank_euclideanSpace_fin) (h.exists_isThomClass_of_simplyConnectedSpace _ K hr)
     hdimn
+
+/-- **A Morse–Bott function with simply connected pieces of even index is perfect.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the
+piece `S j` being simply connected of even index `r j`, and let `K` be any field, such as `ℚ`. If
+the odd Betti numbers of every piece over `K` vanish, then `bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the
+sum running over the pieces of index at most `n`. -/
+theorem bettiNumber_eq_sum_of_simplyConnectedSpace_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
+    (h.sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_simplyConnectedSpace K hr)
+    (sum_bettiNumber_eq_zero_or_eq_zero_of_even K heven hodd)) n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers vanish for simply connected pieces of even index.** Let the family
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the piece
+`S j` being simply connected of even index `r j`, and let `K` be any field. If the odd Betti
+numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace_of_even (heven : ∀ j, Even (r j))
+    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {n : ℕ} (hn' : Odd n) :
+    bettiNumber K M n = 0 := by
+  have : Finite ι := h.finite
+  have := Fintype.ofFinite ι
+  rw [h.bettiNumber_eq_sum_of_simplyConnectedSpace_of_even K hr heven hodd n,
+    sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
 
 end SimplyConnected
 

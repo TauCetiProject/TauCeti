@@ -46,7 +46,9 @@ The lemmas of `TauCeti.LowDimTopology.Heegaard.MapRegion` apply to `joinBasepoin
   (`TauCeti.HeegaardRegionSystem.joinBasepointsPeriodicDomainsEquiv`). On a geometric diagram
   both groups are `H₂(Y_b; ℤ)` (this identification is not formalized here): besides the classes
   of `H₂(Y; ℤ)`, the multipointed periodic domains include the differences of the components of
-  `Σ - α` and of `Σ - β` around a basepoint, which become the spheres of the `S¹ × S²` summands.
+  `Σ - α` and of `Σ - β` around a basepoint, which become the spheres of the `S¹ × S²` summands
+  (`TauCeti.HeegaardRegionSystem.pointStabilizationDomain`, in
+  `TauCeti.LowDimTopology.Heegaard.PointStabilization`).
   The two systems are weakly admissible together
   (`TauCeti.HeegaardRegionSystem.weaklyAdmissible_joinBasepoints_iff`), and weakly admissible at a
   generator together (`TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_joinBasepoints_iff`).

@@ -66,9 +66,14 @@ A torus tiling is invariant under all of `L`, so for `n₁, n₂ ≥ 1` it is de
 * `TauCeti.exists_isTorusTiling_heightChange_eq_iff`: for `n₁, n₂ ≥ 1` the attainable height
   changes are exactly the `(a, b)` with `n₂ a + n₁ b ≤ n₁ n₂`.
 * `TauCeti.IsTorusTiling.vadd_mem_iff`: torus tilings are invariant under all of `L`.
+* `TauCeti.isTorusTiling_vadd_iff`, `TauCeti.IsTorusTiling.vadd`,
+  `TauCeti.IsTorusTiling.heightChange_vadd`: a translate of `M` is a torus tiling exactly when `M`
+  is, and then it has the same height change.
 * `TauCeti.IsTorusTiling.eq_of_inter_eq`: a torus tiling is determined by its edges with initial
   vertex in the fundamental domain.
 * `TauCeti.finite_setOf_isTorusTiling`: for `n₁, n₂ ≥ 1` there are finitely many torus tilings.
+* `TauCeti.IsTorusTiling.eq_edgesOfDir_two`, `TauCeti.isTorusTiling_and_heightChange_eq_zero_iff`:
+  for `n₁, n₂ ≥ 1` the all-type-3 tiling `M₃` is the only torus tiling with height change `(0, 0)`.
 
 ## References
 
@@ -155,6 +160,25 @@ theorem vadd_mem_iff (m₁ m₂ : ℤ) (e : TriEdge) :
   conv_rhs => rw [← hneg]
   rw [Set.mem_vadd_set_iff_neg_vadd_mem, neg_neg]
 
+/-- **Translates of torus tilings are torus tilings.** -/
+theorem vadd (w : ℤ × ℤ) : IsTorusTiling n₁ n₂ (w +ᵥ M) := by
+  refine isTorusTiling_def.2 ⟨?_, ?_, ?_⟩
+  · simpa using (isTiling_vadd_iff (R := Set.univ) w).2 h.isTiling
+  · rw [vadd_vadd, add_comm, ← vadd_vadd, h.vadd_fst]
+  · rw [vadd_vadd, add_comm, ← vadd_vadd, h.vadd_snd]
+
+end IsTorusTiling
+
+/-- **A translate of `M` is a torus tiling exactly when `M` is.** -/
+@[simp] theorem isTorusTiling_vadd_iff (w : ℤ × ℤ) :
+    IsTorusTiling n₁ n₂ (w +ᵥ M) ↔ IsTorusTiling n₁ n₂ M :=
+  ⟨fun h => by simpa using h.vadd (-w), fun h => h.vadd w⟩
+
+namespace IsTorusTiling
+
+variable (h : IsTorusTiling n₁ n₂ M)
+include h
+
 /-- **The height change by heights**: `H_M(v + (n₁, 0)) − H_M(v) = h₁`. -/
 theorem tilingHeight_add_sub_eq_heightChange_fst (v : ℤ × ℤ) :
     tilingHeight M (v + ((n₁ : ℤ), 0)) - tilingHeight M v = (heightChange n₁ n₂ M).1 := by
@@ -188,6 +212,15 @@ theorem card_filter_range_eq_heightChange_snd (a b : ℤ) :
     add_zero] at this
   rw [← Nat.cast_inj (R := ℤ), this, ← h.tilingHeight_add_sub_eq_heightChange_snd (a, b),
     Prod.mk_add_mk, add_zero]
+
+/-- **Translating a torus tiling keeps its height change.** -/
+theorem heightChange_vadd (w : ℤ × ℤ) :
+    heightChange n₁ n₂ (w +ᵥ M) = heightChange n₁ n₂ M := by
+  classical
+  obtain ⟨w₁, w₂⟩ := w
+  rw [Prod.ext_iff, ← h.card_filter_range_eq_heightChange_fst (-w₁) (-w₂),
+    ← h.card_filter_range_eq_heightChange_snd (-w₁) (-w₂)]
+  simp [heightChange_def, Set.mem_vadd_set_iff_neg_vadd_mem]
 
 /-- Along `m` periods in the first direction the height function rises by `m h₁`. -/
 theorem tilingHeight_add_mul_sub_fst (v : ℤ × ℤ) (m : ℕ) :
@@ -412,5 +445,53 @@ theorem finite_setOf_isTorusTiling (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
   refine ((finite_setOf_v_mem_torusDomain n₁ n₂).finite_subsets).subset ?_
   rintro _ ⟨M, -, rfl⟩
   exact Set.inter_subset_right
+
+/-! ### The all-type-3 tiling -/
+
+/-- **The tilings by lozenges of a single type are torus tilings** of every torus. -/
+theorem isTorusTiling_edgesOfDir (n₁ n₂ : ℕ) (k : Fin 3) : IsTorusTiling n₁ n₂ (edgesOfDir k) := by
+  refine isTorusTiling_def.2 ⟨isTiling_edgesOfDir k, ?_, ?_⟩ <;>
+  · ext e
+    simp [Set.mem_vadd_set_iff_neg_vadd_mem]
+
+/-- The all-type-3 tiling `M₃` has height change `(0, 0)`. -/
+@[simp] theorem heightChange_edgesOfDir_two (n₁ n₂ : ℕ) :
+    heightChange n₁ n₂ (edgesOfDir 2) = (0, 0) := by
+  simp [heightChange_def]
+
+/-- **The torus tilings with height change `(0, 0)`.** For `n₁, n₂ ≥ 1` the only torus tiling
+with height change `(0, 0)` is the all-type-3 tiling `M₃`. -/
+theorem IsTorusTiling.eq_edgesOfDir_two (h : IsTorusTiling n₁ n₂ M) (hn₁ : 0 < n₁)
+    (hn₂ : 0 < n₂) (hc : heightChange n₁ n₂ M = (0, 0)) : M = edgesOfDir 2 := by
+  classical
+  -- `M` has no lozenge of type 1 or 2 on any segment, so the white face `W(v)` contains `(v, 3)`.
+  have h₀ : ∀ v : ℤ × ℤ, (⟨v, 0⟩ : TriEdge) ∉ M := fun v hv => by
+    have := h.card_filter_range_eq_heightChange_fst v.1 v.2
+    rw [hc, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at this
+    exact this (Finset.mem_range.2 hn₁) (by simpa using hv)
+  have h₁ : ∀ v : ℤ × ℤ, (⟨v, 1⟩ : TriEdge) ∉ M := fun v hv => by
+    have := h.card_filter_range_eq_heightChange_snd v.1 v.2
+    rw [hc, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at this
+    exact this (Finset.mem_range.2 hn₂) (by simpa using hv)
+  have h₂ : ∀ v : ℤ × ℤ, (⟨v, 2⟩ : TriEdge) ∈ M := fun v => by
+    obtain ⟨e, ⟨he, hef⟩, -⟩ := h.isTiling.existsUnique (Set.mem_univ (⟨v, true⟩ : TriFace))
+    simp only [TriFace.edges_mk_true, Finset.mem_insert, Finset.mem_singleton] at hef
+    rcases hef with rfl | rfl | rfl
+    · exact absurd he (h₀ v)
+    · exact absurd he (h₁ _)
+    · exact he
+  ext ⟨v, k⟩
+  simp only [mem_edgesOfDir]
+  fin_cases k
+  · simpa using h₀ v
+  · simpa using h₁ v
+  · simpa using h₂ v
+
+/-- For `n₁, n₂ ≥ 1` a set of edges is a torus tiling with height change `(0, 0)` exactly when
+it is the all-type-3 tiling `M₃`. -/
+theorem isTorusTiling_and_heightChange_eq_zero_iff (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
+    IsTorusTiling n₁ n₂ M ∧ heightChange n₁ n₂ M = (0, 0) ↔ M = edgesOfDir 2 :=
+  ⟨fun h => h.1.eq_edgesOfDir_two hn₁ hn₂ h.2,
+    fun h => h ▸ ⟨isTorusTiling_edgesOfDir n₁ n₂ 2, heightChange_edgesOfDir_two n₁ n₂⟩⟩
 
 end TauCeti

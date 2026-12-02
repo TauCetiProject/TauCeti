@@ -187,10 +187,7 @@ theorem compComparison_hom_app {a b c : O} (f : D.HorizontalGenerator a b)
     (g : D.HorizontalGenerator b c) :
     (R.compComparison a b c).hom.app (f, g) = (R.mulIso f g).hom := by
   dsimp [compComparison, Functor.prod, NatIso.ofComponents]
-  have e := R.repIso_cons_cons (@Quiver.Path.nil O H a) f g
-  rw [repIso_cons_nil] at e
-  erw [Functor.mapIso_refl, Iso.refl_trans] at e
-  exact congrArg Iso.hom e
+  exact congrArg Iso.hom (R.repIso_cons_cons_nil f g)
 
 @[simp]
 theorem compComparison_inv_app {a b c : O} (f : D.HorizontalGenerator a b)

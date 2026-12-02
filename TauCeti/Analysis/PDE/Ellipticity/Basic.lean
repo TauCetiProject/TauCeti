@@ -49,8 +49,7 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.uniformlyEllipticOn_const_one`: the identity matrix is uniformly elliptic.
 * `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
-* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the
-  predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -68,6 +67,8 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.contDiff_matrixBilinearForm_gradient` and
   `TauCeti.PDE.tsupport_matrixBilinearForm_gradient_subset`: smoothness and support of a
   conormal component of a smooth gradient.
+* `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_forall`: a coefficient field with locally
+  Lipschitz entries has a locally Lipschitz bilinear form.
 * `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn`: a coefficient field with
   `C¹` entries on an open set has locally Lipschitz bilinear forms there.
 * `TauCeti.PDE.holderOnWith_matrixBilinearForm_of_forall` and
@@ -106,11 +107,11 @@ constants are parameters, not hidden existential data.
   the pairing of the matrix with the coordinates of two continuous linear functionals.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
-* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space which are elliptic with
-  given constants; `TauCeti.PDE.convex_ellipticCLMSet` and `TauCeti.PDE.isClosed_ellipticCLMSet`:
-  they form a closed convex set, with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, which
-  `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
-  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate to uniform ellipticity.
+* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
+  a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
+  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`; `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
+  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.isCoercive_matrixBilinearForm`: pointwise coercivity of
   the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.opNorm_matrixBilinearForm_le`: pointwise operator-norm
@@ -539,8 +540,7 @@ lemma toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq (A : Matrix n n ℝ)
 @[simp]
 lemma toQuadraticForm'_coefficientSymmetricPart (A : Matrix n n ℝ) (ξ : EuclideanSpace ℝ n) :
     (coefficientSymmetricPart A).toQuadraticForm' ξ = A.toQuadraticForm' ξ := by
-  rw [coefficientSymmetricPart_def, toQuadraticForm'_smul, toQuadraticForm'_add_transpose,
-    smul_smul, one_div_mul_cancel two_ne_zero, one_smul]
+  rw [toQuadraticForm'_apply, toQuadraticForm'_apply, dotProduct_coefficientSymmetricPart_mulVec]
 
 /-- A pointwise absorption estimate for matrix bilinear forms. If the quadratic form is
 bounded below at `g` by `λ ‖g‖²` and the bilinear form at `(q, g)` is bounded by
@@ -696,6 +696,14 @@ theorem mem_ellipticCLMSet_iff {lam Lam : ℝ} {M : EuclideanSpace ℝ n →L[�
     M ∈ ellipticCLMSet lam Lam ↔
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, M ξ⟫_ℝ) ∧ ∀ η ξ, |⟪η, M ξ⟫_ℝ| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+omit [DecidableEq n] in
+/-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/
+theorem le_of_mem_ellipticCLMSet [Nonempty n] {lam Lam : ℝ}
+    {M : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n} (hM : M ∈ ellipticCLMSet lam Lam) :
+    lam ≤ Lam := by
+  obtain ⟨ξ, hξ⟩ := exists_norm_eq (EuclideanSpace ℝ n) zero_le_one
+  simpa [hξ] using (hM.1 ξ).trans ((le_abs_self _).trans (hM.2 ξ ξ))
 
 omit [DecidableEq n] in
 /-- The elliptic operators with constants `λ, Λ` form a convex set. -/
@@ -1262,31 +1270,6 @@ theorem contDiff_matrixBilinearForm_apply {k : WithTop ℕ∞}
   contDiffOn_univ.1 (contDiffOn_matrixBilinearForm_apply
     (fun i j ↦ (ha i j).contDiffOn) hη.contDiffOn hξ.contDiffOn)
 
-/-- **`C¹` coefficient fields have locally Lipschitz bilinear forms.** If the entries of `a` are
-continuously differentiable on an open set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally Lipschitz
-on `s` in the operator norm. -/
-theorem locallyLipschitzOn_matrixBilinearForm_of_contDiffOn {a : EuclideanSpace ℝ n → Matrix n n ℝ}
-    {s : Set (EuclideanSpace ℝ n)} (hs : IsOpen s)
-    (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) s) :
-    LocallyLipschitzOn s fun x => matrixBilinearForm (a x) := by
-  intro x hx
-  -- Near `x` each entry is Lipschitz, and the operator norm is at most the sum of the entries.
-  choose K t ht hKt using fun i j =>
-    ((ha i j).contDiffAt (hs.mem_nhds hx)).exists_lipschitzOnWith
-  refine ⟨∑ i, ∑ j, K i j, ⋂ i, ⋂ j, t i j,
-    mem_nhdsWithin_of_mem_nhds (Filter.iInter_mem.2 fun i => Filter.iInter_mem.2 (ht i)), ?_⟩
-  refine LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_
-  simp only [mem_iInter] at hy hz
-  rw [dist_eq_norm, ← matrixBilinearForm_sub]
-  refine (norm_matrixBilinearForm_le_sum_abs _).trans ?_
-  push_cast
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ => ?_
-  rw [Matrix.sub_apply, ← Real.dist_eq]
-  exact (hKt i j).dist_le_mul y (hy i j) z (hz i j)
-
 /-- **Hölder entries give a Hölder bilinear form.** If every entry of a coefficient field `a` is
 `α`-Hölder on `s` with constant `L i j`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is `α`-Hölder on `s` in the
 operator norm, with constant `∑ᵢⱼ L i j`. -/
@@ -1311,17 +1294,34 @@ norm, with constant `∑ᵢⱼ L i j`. -/
 theorem lipschitzWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace X]
     {a : X → Matrix n n ℝ} {L : n → n → ℝ≥0}
     (ha : ∀ i j, LipschitzWith (L i j) fun x => a x i j) :
-    LipschitzWith (∑ i, ∑ j, L i j) fun x => matrixBilinearForm (a x) := by
-  refine LipschitzWith.of_dist_le_mul fun y z => ?_
-  rw [dist_eq_norm, ← matrixBilinearForm_sub]
-  refine (norm_matrixBilinearForm_le_sum_abs _).trans ?_
-  push_cast
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ => ?_
-  rw [Matrix.sub_apply, ← Real.dist_eq]
-  exact (ha i j).dist_le_mul y z
+    LipschitzWith (∑ i, ∑ j, L i j) fun x => matrixBilinearForm (a x) :=
+  holderWith_one.1 <| holderOnWith_univ.1 <| holderOnWith_matrixBilinearForm_of_forall fun i j =>
+    holderOnWith_univ.2 ((ha i j).holderWith)
+
+/-- **Locally Lipschitz entries give a locally Lipschitz bilinear form.** If every entry of a
+coefficient field `a` is locally Lipschitz on a set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally
+Lipschitz on `s` in the operator norm. -/
+theorem locallyLipschitzOn_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} (ha : ∀ i j, LocallyLipschitzOn s fun x => a x i j) :
+    LocallyLipschitzOn s fun x => matrixBilinearForm (a x) := by
+  intro x hx
+  -- Near `x` each entry is Lipschitz, and the operator norm is at most the sum of the entries.
+  choose K t ht hKt using fun i j => ha i j hx
+  refine ⟨∑ i, ∑ j, K i j, ⋂ i, ⋂ j, t i j,
+    Filter.iInter_mem.2 fun i => Filter.iInter_mem.2 (ht i), ?_⟩
+  exact holderOnWith_one.1 (holderOnWith_matrixBilinearForm_of_forall fun i j =>
+    ((hKt i j).mono (iInter_subset_of_subset i (iInter_subset _ j))).holderOnWith)
+
+/-- **`C¹` coefficient fields have locally Lipschitz bilinear forms.** If the entries of `a` are
+continuously differentiable on an open set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally Lipschitz
+on `s` in the operator norm. -/
+theorem locallyLipschitzOn_matrixBilinearForm_of_contDiffOn {a : EuclideanSpace ℝ n → Matrix n n ℝ}
+    {s : Set (EuclideanSpace ℝ n)} (hs : IsOpen s)
+    (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) s) :
+    LocallyLipschitzOn s fun x => matrixBilinearForm (a x) :=
+  locallyLipschitzOn_matrixBilinearForm_of_forall fun i j x hx => by
+    obtain ⟨K, t, ht, hK⟩ := ((ha i j).contDiffAt (hs.mem_nhds hx)).exists_lipschitzOnWith
+    exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
 
 /-- **`C¹` coefficient fields have Hölder bilinear forms on compact sets.** If the entries of `a`
 are continuously differentiable on an open set `s`, then on every compact `S ⊆ s` the map
@@ -1460,8 +1460,7 @@ end TauCeti
 
 namespace Continuous
 
-variable {n : Type*} [Fintype n]
-variable {X : Type*} [TopologicalSpace X]
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
 
 /-- A continuous principal coefficient field gives a continuous field of principal bilinear
 forms. -/
@@ -1483,3 +1482,16 @@ lemma matrixBilinearForm {s : Set X} {a : X → Matrix n n ℝ} (ha : Continuous
   TauCeti.PDE.continuous_matrixBilinearForm.comp_continuousOn ha
 
 end ContinuousOn
+
+namespace ContinuousWithinAt
+
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
+
+/-- A principal coefficient field continuous within a set at a point gives a field of principal
+bilinear forms continuous within that set at that point. -/
+lemma matrixBilinearForm {s : Set X} {x : X} {a : X → Matrix n n ℝ}
+    (ha : ContinuousWithinAt a s x) :
+    ContinuousWithinAt (fun y => TauCeti.PDE.matrixBilinearForm (a y)) s x :=
+  TauCeti.PDE.continuous_matrixBilinearForm.continuousAt.comp_continuousWithinAt ha
+
+end ContinuousWithinAt

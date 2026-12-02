@@ -40,13 +40,21 @@ infinite then `V` is not finitely generated over `E` and the determinant is the 
   `k` has infinite degree.
 * `TauCeti.CMType.reflexNorm_apply_of_coe_eq_singleton`: for a one-element type `Φ = {φ}` on a
   number field, `N_Φ(φ c) = c`.
+* `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a number field `E` and a subfield
+  `k ⊆ ℂ` containing `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne,
+  *Complex Multiplication*, Proposition 1.23). If `V` is the representation of `E` over `E*` with
+  the type trace, then `k ⊗_{E*} V` is a representation over `k` with the type trace, and the
+  determinants over `E` on these are compared by `TauCeti.smulDet_baseChange`.
 
 ## References
 
-* J. S. Milne, *Complex Multiplication*, §1, Proposition 1.21, p.15, and p.16.
+* J. S. Milne, *Complex Multiplication*, §1, Proposition 1.21, p.15, and p.16, Proposition 1.23,
+  p.16.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti.CMType
 
@@ -212,6 +220,32 @@ theorem reflexNorm_apply_of_coe_eq_singleton {Φ : CMType E} {φ : E →+* ℂ}
     rw [hψ, smul_eq_mul, show ψ c = a from Subtype.ext ((hψφ c).trans ha.symm)]
   rw [reflexNorm_eq_smulDet Φ le_rfl Φ.reflexField htrace, smulDet_eq_pow_of_smul_eq hsmul, hdim,
     pow_one]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing
+the reflex field `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}`. If `k` has infinite
+degree, both sides are the junk value `1`. -/
+theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) (a : k) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  let C := Φ.reflexField
+  -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
+  obtain ⟨n, ρ, hρ⟩ := Φ.exists_trace_eq_typeTrace (le_refl Φ.reflexField)
+  let V := Fin n → C
+  let := Module.compHom V ρ
+  have := SMul.comp.smulCommClass (α := V) (β := C) ρ
+  have hV (c : E) : (LinearMap.trace C V (DistribSMul.toLinearMap C V c) : ℂ) = Φ.typeTrace c := by
+    rw [DistribSMul.toLinearMap_compHom]
+    exact hρ c
+  have hW (c : E) : (LinearMap.trace k (k ⊗[C] V) (DistribSMul.toLinearMap k (k ⊗[C] V) c) : ℂ) =
+      Φ.typeTrace c := by
+    rw [toLinearMap_baseChangeModule, LinearMap.trace_baseChange, ← hV,
+      RingHom.algebraMap_toAlgebra]
+    exact IntermediateField.coe_inclusion hk _
+  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[C] V) hW, reflexNorm_eq_smulDet Φ le_rfl V hV,
+    smulDet_baseChange]
 
 end Field
 

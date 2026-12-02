@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Normalized
+import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Unique
 
 /-!
 # Outer functions normalized at infinity
@@ -20,7 +21,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Topology
+open Complex Filter MeasureTheory Set Topology
 open scoped Real
 open UpperHalfPlane (upperHalfPlaneSet)
 
@@ -110,5 +111,37 @@ theorem tendsto_upperHalfPlaneOuterNormalized_ofReal_mul_I (hh : Integrable h) :
   refine tendsto_upperHalfPlaneOuterNormalized_of_tendsto_im hh ?_
   simp only [mul_I_im, ofReal_re]
   exact tendsto_id
+
+/-- A zero-free holomorphic function with the Poisson extension of an integrable real function
+as its logarithmic modulus is the normalized outer function if it tends to one along a filter
+on which the imaginary part escapes to infinity. -/
+theorem eqOn_upperHalfPlaneOuterNormalized_of_log (hh : Integrable h)
+    {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
+    (hF₀ : ∀ z ∈ upperHalfPlaneSet, F z ≠ 0)
+    (hlog : ∀ z ∈ upperHalfPlaneSet,
+      Real.log ‖F z‖ = ∫ x, upperHalfPlanePoissonKernel z x * h x)
+    {ι : Type*} {l : Filter ι} [l.NeBot] {z : ι → ℂ}
+    (hz : Tendsto (fun i ↦ (z i).im) l atTop)
+    (hlim : Tendsto (fun i ↦ F (z i)) l (𝓝 1)) :
+    EqOn F (upperHalfPlaneOuterNormalized h) upperHalfPlaneSet := by
+  obtain ⟨c, -, hc⟩ := exists_eqOn_mul_upperHalfPlaneOuter_of_log
+    (integrable_upperHalfPlanePoissonMeasure_of_integrable hh) hF hF₀ hlog
+  let phase := exp (-(I / π) * Complex.ofReal (∫ x : ℝ, x / (1 + x ^ 2) * h x))
+  have hphase : phase ≠ 0 := exp_ne_zero _
+  have heq (w : ℂ) (hw : w ∈ upperHalfPlaneSet) :
+      F w = (c / phase) * upperHalfPlaneOuterNormalized h w := by
+    rw [hc hw, upperHalfPlaneOuterNormalized_eq_mul_upperHalfPlaneOuter hh (ne_of_gt hw)]
+    -- Fold the normalizing phase to cancel it.
+    change c * upperHalfPlaneOuter h w = (c / phase) * (phase * upperHalfPlaneOuter h w)
+    rw [← mul_assoc, div_mul_cancel₀ c hphase]
+  have hcLim : Tendsto (fun i ↦ F (z i)) l (𝓝 (c / phase)) := by
+    have h := (tendsto_upperHalfPlaneOuterNormalized_of_tendsto_im hh hz).const_mul (c / phase)
+    rw [mul_one] at h
+    refine h.congr' ?_
+    filter_upwards [hz.eventually_gt_atTop (0 : ℝ)] with i hi
+    exact (heq (z i) hi).symm
+  have hcEq := tendsto_nhds_unique hcLim hlim
+  intro w hw
+  rw [heq w hw, hcEq, one_mul]
 
 end TauCeti

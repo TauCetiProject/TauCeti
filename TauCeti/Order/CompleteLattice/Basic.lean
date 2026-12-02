@@ -23,6 +23,8 @@ This file adds supremum and infimum identities for complete lattices that are no
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
   the integers splits by the sign of `n * c` into the parts with `n * c` positive, `n = 0`, and
   `n * c` negative.
+* `TauCeti.iSup_mul_add_eq_iSup`: for `k ≠ 0`, a supremum over `ℕ` is the supremum of its `k`
+  subsequences along the residues modulo `k`.
 * `TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc`: reversing the indices up to `m` turns a supremum
   over `k ≤ m - n` into one over `i ∈ [n, m]`.
 * `TauCeti.biSup_Ici_eq_biSup_Icc`: a supremum over `i ≥ k` of a family vanishing above `m` is
@@ -55,6 +57,15 @@ theorem iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg {α : Type*} [CompleteL
   · obtain rfl : n = 0 := (mul_eq_zero.mp h).resolve_right hc
     exact le_sup_of_le_left le_sup_right
   · exact le_sup_of_le_left (le_sup_of_le_left (le_iSup₂_of_le n h le_rfl))
+
+/-- A supremum over `ℕ` is the supremum, over the residues `r` modulo `k ≠ 0`, of its subsequences
+`n ↦ f (k * n + r)`. -/
+theorem iSup_mul_add_eq_iSup {α : Type*} [CompleteLattice α] {k : ℕ} (hk : k ≠ 0) (f : ℕ → α) :
+    ⨆ (r : Fin k) (n : ℕ), f (k * n + r) = ⨆ n, f n := by
+  refine le_antisymm (iSup₂_le fun r n ↦ le_iSup f _) (iSup_le fun n ↦ ?_)
+  -- `n = k * (n / k) + n % k`, with `n % k < k`.
+  exact le_iSup₂_of_le (⟨n % k, Nat.mod_lt n (Nat.pos_of_ne_zero hk)⟩ : Fin k) (n / k)
+    (by rw [Fin.val_mk, Nat.div_add_mod])
 
 /-- **Reversing the indices up to `m`.** For `n ≤ m`, the supremum over `k ≤ m - n` of the family
 `k ↦ f (m - k)`, extended by `⊥` beyond `m`, is the supremum of `f` over `[n, m]`. -/

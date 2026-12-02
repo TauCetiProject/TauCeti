@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -21,8 +22,9 @@ off-diagonal form `star v ⬝ᵥ (A - diagonal A.diag) *ᵥ v`
 `Matrix.re_star_dotProduct_mulVec_eq_sum_diag_add`.
 
 The form of a diagonal matrix is the weighted sum `∑ i, d i * ‖v i‖ ^ 2`
-(`Matrix.star_dotProduct_diagonal_mulVec`), and the form of `B * diagonal d * Bᴴ` is the same
-sum for the coordinates of `Bᴴ *ᵥ v`
+(`Matrix.star_dotProduct_diagonal_mulVec`), so isotropy of `v` for a real diagonal Hermitian form
+gives `∑ k, d k * ‖v k‖ ^ 2 = 0` (`Matrix.sum_mul_norm_sq_eq_zero_of_isotropic`), and the form of
+`B * diagonal d * Bᴴ` is the same sum for the coordinates of `Bᴴ *ᵥ v`
 (`Matrix.star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec`). With `B` the eigenvector
 unitary of a Hermitian matrix, the latter expands a quadratic form over the eigenbasis.
 
@@ -50,6 +52,35 @@ theorem star_dotProduct_diagonal_mulVec (d v : n → 𝕜) :
   simp only [dotProduct, mulVec_diagonal, Pi.star_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mul_left_comm, RCLike.star_def, RCLike.conj_mul]; norm_cast
+
+/-- Isotropy of `v : n → 𝕜` for a real diagonal Hermitian form `diagonal (fun i ↦ (d i : 𝕜))`
+translates to the real sum identity `∑ k, d k * ‖v k‖ ^ 2 = 0`. -/
+theorem sum_mul_norm_sq_eq_zero_of_isotropic {d : n → ℝ} {v : n → 𝕜}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : 𝕜)) *ᵥ v = 0) :
+    ∑ k : n, d k * ‖v k‖ ^ 2 = 0 :=
+  RCLike.ofReal_eq_zero.mp <| by
+    rw [star_dotProduct_diagonal_mulVec] at hv
+    simpa only [RCLike.ofReal_sum, RCLike.ofReal_mul] using hv
+
+/-- An isotropic vector `v : n → 𝕜` for a `±1` diagonal Hermitian form with `0 < ∑ i, ‖v i‖ ^ 2`
+forces both signs `+1` and `-1` to occur among `s`. -/
+theorem exists_sign_eq_one_and_neg_one_of_isotropic {s : n → ℤˣ} {v : n → 𝕜}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (s i : 𝕜)) *ᵥ v = 0)
+    (hsum_pos : 0 < ∑ i : n, ‖v i‖ ^ 2) :
+    (∃ i : n, s i = 1) ∧ (∃ j : n, s j = -1) := by
+  have hsum_sign : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = 0 :=
+    sum_mul_norm_sq_eq_zero_of_isotropic (by simpa using hv)
+  refine ⟨?_, ?_⟩
+  · by_contra hno
+    have hall : ∀ k : n, s k = -1 := fun k ↦ Int.units_ne_iff_eq_neg.mp fun hk ↦ hno ⟨k, hk⟩
+    have hneg : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = -(∑ k : n, ‖v k‖ ^ 2) := by
+      simp [hall, Finset.sum_neg_distrib]
+    linarith
+  · by_contra hno
+    have hall : ∀ k : n, s k = 1 := fun k ↦ by
+      by_contra hk; exact hno ⟨k, Int.units_ne_iff_eq_neg.mp hk⟩
+    have hpos : ∑ k : n, (s k : ℝ) * ‖v k‖ ^ 2 = ∑ k : n, ‖v k‖ ^ 2 := by simp [hall]
+    linarith
 
 /-- The form of `B * diagonal d * Bᴴ` at `v` is the weighted sum of the squared moduli of the
 coordinates of `Bᴴ *ᵥ v`. -/

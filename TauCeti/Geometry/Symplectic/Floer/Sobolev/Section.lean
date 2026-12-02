@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
-public import TauCeti.Analysis.Sobolev.QuasilinearSection
+public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
+public import TauCeti.Analysis.Sobolev.QuasilinearSection.Smooth
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The Floer section on spaces of `W^{1,p}` jets
@@ -41,7 +45,15 @@ If moreover `J` and `G` are differentiable in `y`, with bounded, jointly continu
 `J'`, `G'` that are uniformly equicontinuous, it is strictly differentiable, with derivative the
 linearization `TauCeti.quasilinearLinearization` of these coefficients
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`), and hence continuously differentiable
-(`TauCeti.SymplecticForm.contDiff_floerSection`).
+(`TauCeti.SymplecticForm.contDiff_floerSection`). It is `C^(n+1)` when, along `w` and uniformly
+in `z`, `J` is uniformly `C^(n+1)` in `y` and `J'` (paired with `∂t w`) and `G'` are uniformly
+`C^n`, as maps into bounded continuous functions with the sup norm
+(`TauCeti.SymplecticForm.contDiff_floerSection_of_uniformContDiffOn`, from
+`TauCeti.contDiff_quasilinearSection`); the Sard–Smale theorem asks for class `C^k` with `k`
+larger than the Fredholm index. It is also `C²` when `J` and `G` are twice differentiable in `y`,
+with bounded, continuous, uniformly equicontinuous second derivatives `J''`, `G''`
+(`TauCeti.SymplecticForm.contDiff_two_floerSection`), the regularity the Sard–Smale theorem asks
+of it for problems of index one.
 
 **The derivative is the linearized Floer operator.** The zeroth-order part of the linearized Floer
 operator along a map `u` is `η ↦ (dJ(z, u) η) ∂t u + dG(z, u) η`
@@ -77,7 +89,20 @@ the strip it is not proved here. The Floer section is the map to which the impli
 theorem and the Sard–Smale theorem are applied in the transversality theory of Floer cylinders and
 strips. For a reference map with `F(w)` in `Lᵖ`, such as a pre-glued map, the Floer section plus the
 constant `F(w)` agrees with `ξ ↦ F(w + ξ)` on jets of differentiable sections, and has the same
-derivative.
+derivative. For any `c ∈ Lᵖ` representing `F(w)`, the zeros of `c + S` are exactly the `x` for which
+`w + ξ` is a weak solution of the Floer equation
+(`TauCeti.SymplecticForm.add_floerSection_eq_zero_iff`).
+
+**Zeros near an approximate solution.** On `W^{1,p}` of the cylinder, a right inverse `Q` of `D_w`
+is a right inverse of the derivative of the Floer section at `0`
+(`TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerSobolevOperator`), so the Newton
+iteration of `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero` applies: when the
+coefficients have bounded and Lipschitz derivatives in `y` and `‖c‖` is small compared with `‖Q‖`,
+`c + S` has a zero in the range of `Q` of norm at most `2 ‖Q‖ ‖c‖`
+(`TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`), and it is the only
+one in a ball of radius depending only on `‖Q‖` and the coefficient bounds
+(`TauCeti.SymplecticForm.eq_of_add_floerSection_eq_zero`). This is the analytic core of gluing
+Floer cylinders, where `w` is a pre-glued map and `c = F(w)` its error.
 
 ## Main definitions
 
@@ -97,6 +122,11 @@ derivative.
   differentiable, with derivative the linearization of the Floer coefficients.
 * `TauCeti.SymplecticForm.contDiff_floerSection`: under the same hypotheses, the Floer section is
   `C¹`.
+* `TauCeti.SymplecticForm.contDiff_floerSection_of_uniformContDiffOn`: when `J` is uniformly
+  `C^(n+1)` and `J'` (paired with `∂t w`) and `G'` are uniformly `C^n` in `y` along `w`,
+  uniformly in `z`, the Floer section is `C^(n+1)`.
+* `TauCeti.SymplecticForm.contDiff_two_floerSection`: with bounded, uniformly equicontinuous second
+  derivatives of the coefficients, the Floer section is `C²`.
 * `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`: at a point whose
   value has bounded classical `t`-derivative equal to its weak one, the linearization of the Floer
   coefficients is the Sobolev realization of the linearized Floer operator.
@@ -104,14 +134,24 @@ derivative.
   derivative of the Floer section at such a point `x₀` is `D_{w + ξ₀}`.
 * `TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerSobolevOperator`: the
   linearization of the Floer coefficients at the reference map is `D_w`.
+* `TauCeti.SymplecticForm.add_floerSection_eq_zero_iff`: the zeros of the Floer section plus the
+  defect `F(w)` are the weak solutions of the Floer equation.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`: the strict derivative of the Floer
   section at the reference map is `D_w`.
+* `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`,
+  `TauCeti.SymplecticForm.eq_of_add_floerSection_eq_zero`: existence and uniqueness of zeros of the
+  Floer section plus a small constant, in the range of a right inverse of `D_w`.
+* `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`: a right
+  inverse `Q` of `D_w` gives a right inverse of norm at most `2 ‖Q‖` of the derivative of the Floer
+  section at every point of a ball around `0` whose radius depends only on `‖Q‖` and the bounds on
+  the coefficients.
 
 ## References
 
 * A. Floer, H. Hofer and D. Salamon, *Transversality in elliptic Morse theory for the symplectic
   action*, Duke Math. J. 80 (1995), 251–292, Section 3.
-* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Section 3.1.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Sections 3.1
+  and 3.5 (the latter on the Newton iteration near an approximate solution).
 * D. Auroux, *A beginner's introduction to Fukaya categories*, in *Contact and Symplectic
   Topology*, Bolyai Soc. Math. Stud. 26 (2014), §1.2, on Floer strips with Lagrangian boundary.
 -/
@@ -156,13 +196,6 @@ theorem floerSection_zero (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ �
     ω.floerSection e J Ks Kt w 0 = 0 :=
   quasilinearSection_zero
 
-/-- The `t`-derivative `∂t w` of any map `w` is measurable, which supplies the measurability of
-the coefficient `b = ∂t w` of the Floer section. -/
-private theorem aestronglyMeasurable_fderiv_apply (w : ℝ × ℝ → V) :
-    AEStronglyMeasurable (fun z ↦ fderiv ℝ w z (0, 1)) μ := by
-  borelize V
-  exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable
-
 variable {ω : SymplecticForm V} {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
 
@@ -184,8 +217,8 @@ theorem floerSection_apply_ae
         (J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2) -
           J z (w z) (fderiv ℝ w z (0, 1))) +
         (ω.floerZerothOrder J Ks Kt z (w z + e x z) - ω.floerZerothOrder J Ks Kt z (w z)) :=
-  quasilinearSection_apply_ae he hJc hGc hw (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL
-    hGL x
+  quasilinearSection_apply_ae he hJc hGc hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1))
+    hwB hJC hJL hGL x
 
 /-- **The Floer section on jets of sections is the change of the Floer operator.** Let `e` give
 continuous representatives of the values of the elements of `X`, let `w` be differentiable with
@@ -204,12 +237,47 @@ theorem floerSection_ae_eq_of_ae_eq_jet
     ω.floerSection e J Ks Kt w x =ᵐ[μ] fun z ↦
       ω.floerOperator J Ks Kt (w + ξ) z - ω.floerOperator J Ks Kt w z := by
   filter_upwards [quasilinearSection_ae_eq_of_ae_eq_jet he hJc hGc
-    hw.continuous.aestronglyMeasurable (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hGL hx]
+    hw.continuous.aestronglyMeasurable (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1))
+    hwB hJC hJL hGL hx]
     with z hz
   rw [floerSection_def, hz, floerOperator_eq_add_floerZerothOrder,
     floerOperator_eq_add_floerZerothOrder, fderiv_add (hw z) (hξ z), Pi.add_apply]
   simp only [add_apply, map_add]
   abel
+
+/-- **The zeros of the Floer section plus the defect are the weak solutions.** Let `e` give
+continuous representatives of the values of the elements of `X`, let `∂t w` be bounded, and let `J`
+and the zeroth-order term `G = -X_{K_s} - J X_{K_t}` be continuous in `(z, y)` and Lipschitz in `y`
+uniformly in `z`, with `J` bounded. Let `c ∈ Lᵖ` represent the Floer operator `F(w)` of the
+reference map. Then `c + S x = 0` for the Floer section `S` around `w` exactly when `u = w + ξ`,
+with `ξ` the value of `x = (ξ, ξ_s, ξ_t)`, solves the Floer equation almost everywhere with the weak
+derivatives `∂s w + ξ_s` and `∂t w + ξ_t` in place of `∂s u` and `∂t u`. -/
+theorem add_floerSection_eq_zero_iff
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z)) (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    {c : Lp V p μ} (hc : c =ᵐ[μ] ω.floerOperator J Ks Kt w) (x : X) :
+    c + ω.floerSection e J Ks Kt w x = 0 ↔ ∀ᵐ z ∂μ,
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + e x z) +
+        J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
+          ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0 := by
+  have h : ⇑(c + ω.floerSection e J Ks Kt w x) =ᵐ[μ] fun z ↦
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + e x z) +
+        J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
+          ω.hamiltonianVectorField (Kt z) (w z + e x z)) := by
+    filter_upwards [Lp.coeFn_add c (ω.floerSection e J Ks Kt w x), hc,
+      floerSection_apply_ae he hJc hGc hw hwB hJC hJL hGL x] with z h₁ h₂ h₃
+    rw [h₁, Pi.add_apply, h₂, h₃, floerOperator_eq_add_floerZerothOrder]
+    simp only [floerZerothOrder_def, map_sub, map_add]
+    abel
+  rw [Lp.eq_zero_iff_ae_eq_zero]
+  exact ⟨fun h₀ ↦ by filter_upwards [h, h₀] with z h₁ h₂; rwa [← h₁],
+    fun h₀ ↦ by filter_upwards [h, h₀] with z h₁ h₂; rwa [h₁]⟩
 
 /-- **The Floer section is strictly differentiable.** Let `e` give continuous representatives of
 the values of the elements of `X`, and let `∂t w` be bounded. Let `J` and the zeroth-order term
@@ -234,7 +302,7 @@ theorem hasStrictFDerivAt_floerSection
       (quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) x₀) x₀ := by
   rw [floerSection_def]
   exact hasStrictFDerivAt_quasilinearSection he hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
 
 /-- **The Floer section is `C¹`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, the Floer section is strictly
@@ -254,6 +322,76 @@ theorem contDiff_floerSection
     ContDiff ℝ 1 (ω.floerSection e J Ks Kt w) :=
   contDiff_one_of_forall_hasStrictFDerivAt fun x₀ ↦ hasStrictFDerivAt_floerSection he hJc hGc
     hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
+
+/-- **The Floer section is `C^(n+1)`.** Let `e` give continuous representatives of the values of
+the elements of `X`, and let `∂t w` be bounded and continuous. Let `J` and the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` be differentiable in `y`, with derivatives `J'` and `G'`, let `J`, `J'`,
+`G`, `G'` be continuous in `(z, y)`, and let `J` and `G'` be bounded. Suppose that, along `w`
+and uniformly in `z`, `J` is uniformly `C^(n+1)` in `y` and `(J' ·) ∂t w` and `G'` are uniformly
+`C^n`: as maps into bounded continuous functions with the sup norm, `y ↦ (z ↦ J z (w z + y))` is
+uniformly `C^(n+1)`, and `y ↦ (z ↦ (J' z (w z + y) ·) (∂t w z))` and `y ↦ (z ↦ G' z (w z + y))`
+are Lipschitz and uniformly `C^n`. Then the Floer section is `C^(n+1)`. This is the regularity
+that the Sard–Smale theorem asks of the Floer section for moduli spaces of index at most `n`. -/
+theorem contDiff_floerSection_of_uniformContDiffOn
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) {b : ℝ × ℝ →ᵇ V} (hb : ⇑b = fun z ↦ fderiv ℝ w z (0, 1))
+    {C : ℝ} {L : ℝ≥0} (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) {n : ℕ}
+    {JF : V → ℝ × ℝ →ᵇ (V →L[ℝ] V)} (hJF : ∀ y z, JF y z = J z (w z + y))
+    (hJFn : UniformContDiffOn ℝ (n + 1) JF Set.univ)
+    {J'bF : V → ℝ × ℝ →ᵇ (V →L[ℝ] V)} (hJ'bF : ∀ y z, J'bF y z = (J' z (w z + y)).flip (b z))
+    {CJ'b : ℝ≥0} (hJ'bFL : LipschitzWith CJ'b J'bF) (hJ'bFn : UniformContDiffOn ℝ n J'bF Set.univ)
+    {G'F : V → ℝ × ℝ →ᵇ (V →L[ℝ] V)} (hG'F : ∀ y z, G'F y z = G' z (w z + y)) {CG' : ℝ≥0}
+    (hG'FL : LipschitzWith CG' G'F) (hG'Fn : UniformContDiffOn ℝ n G'F Set.univ) :
+    ContDiff ℝ (n + 1) (ω.floerSection e J Ks Kt w) := by
+  rw [floerSection_def, ← hb]
+  exact contDiff_quasilinearSection he hJc hGc hJ'c hG'c hw hJC hJ hG hG'K hJF hJFn hJ'bF hJ'bFL
+    hJ'bFn hG'F hG'FL hG'Fn
+
+section ContDiffTwo
+
+/- The operator-space shortcuts of `TauCeti.Analysis.Normed.Operator.Trilinear`, under which
+instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second derivatives of
+the first-order coefficient. -/
+attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp
+  instNormedAddCommGroupTrilinOp instNormedSpaceTrilinOp
+
+/-- **The Floer section is `C²`.** Let `e` give continuous representatives of the values of the
+elements of `X`, and let `∂t w` be bounded. Let `J` and the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` be twice differentiable in `y`, with `J`, its derivative `J'` and the
+derivative `G'` of `G` bounded, and with second derivatives `J''` and `G''` that are bounded and
+uniformly continuous in `y` uniformly in `z`; let `J`, `G` and their derivatives be continuous in
+`(z, y)`. Then the Floer section is twice continuously differentiable. This is the regularity the
+Sard–Smale theorem asks of the section for Fredholm problems of index one, such as the Floer
+cylinders of the differential. -/
+theorem contDiff_two_floerSection
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {J'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hJ''c : Continuous (Function.uncurry J'')) (hG''c : Continuous (Function.uncurry G''))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ' : ∀ z y, HasFDerivAt (J' z) (J'' z y) y) (hJ''K : ∀ z y, ‖J'' z y‖ ≤ M)
+    (hJ''u : UniformEquicontinuous J'')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG' : ∀ z y, HasFDerivAt (G' z) (G'' z y) y)
+    (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'') :
+    ContDiff ℝ 2 (ω.floerSection e J Ks Kt w) := by
+  rw [floerSection_def]
+  exact contDiff_two_quasilinearSection he hJc hGc hJ'c hG'c hJ''c hG''c hw
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K
+    hG' hG''K hG''u
+
+end ContDiffTwo
 
 /-! ### The derivative is the linearized Floer operator -/
 
@@ -299,7 +437,7 @@ theorem quasilinearLinearization_eq_floerSobolevOperator (hp : 2 < p) (hpt : p �
       hx₀B
   refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
   filter_upwards [quasilinearLinearization_apply_ae (e := continuousValue p) hJc hJ'c hG'c hw
-      (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ'K hG'K x₀ h,
+      (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ'K hG'K x₀ h,
     coeFn_floerSobolevOperator ω hM h, hx₀, fst_ae_eq_continuousValue hp hpt h]
     with z e₁ e₂ e₃ e₄
   rw [e₁, e₂, ω.floerJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z),
@@ -382,10 +520,113 @@ theorem hasStrictFDerivAt_floerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.floerSection (continuousValue p) J Ks Kt w)
       (ω.floerSobolevOperator p J Ks Kt w) 0 := by
-  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
-    hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt]
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt]
   exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
     hJC hJ hJ'K hJ'u hG hG'K hG'u 0
+
+/-! ### Zeros near an approximate solution -/
+
+/-- **Zeros of the Floer section near an approximate solution.** Let `2 < p < ∞`, let `∂t w` be
+bounded by `B`, let `J` be bounded and continuous, and let `J` and the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` be differentiable in `y`, with derivatives `J'` and `G'` continuous in
+`(z, y)`, `J'` bounded by `K` and `M`-Lipschitz in `y`, `G'` bounded and `N`-Lipschitz in `y`,
+uniformly in `z`; let the Hamiltonian vector fields be differentiable at the values of `w`. Let `Q`
+be a right inverse of the Sobolev realization `D_w` of the linearized Floer operator along `w` on
+`W^{1,p}` of the cylinder, and let `c ∈ Lᵖ` satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where
+`Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then `c + S` has a zero `x` in the range
+of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`, for the Floer section `S` around `w`. For `c` representing the Floer
+operator `F(w)`, such a zero is a weak solution of the Floer equation near `w`
+(`TauCeti.SymplecticForm.add_floerSection_eq_zero_iff`). -/
+theorem exists_mem_range_norm_le_add_floerSection_eq_zero (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w stripMeasure) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
+    {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQ : (ω.floerSobolevOperator p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
+    {c : Lp V p stripMeasure}
+    (hc : 2 * ‖Q‖ ^ 2 * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * ‖c‖ < 1) :
+    ∃ x ∈ Set.range Q, ‖x‖ ≤ 2 * ‖Q‖ * ‖c‖ ∧
+      c + ω.floerSection (continuousValue p) J Ks Kt w x = 0 := by
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+  exact exists_mem_range_norm_le_add_quasilinearSection_eq_zero
+    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hc
+
+/-- **Uniqueness of the zeros of the Floer section near an approximate solution.** Under the
+hypotheses of `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`, without
+the smallness of `c`, two zeros of `c + S` in the range of the right inverse `Q` of `D_w`, both of
+norm at most `r` with `‖Q‖ Λ r < 1`, where `Λ = ‖e‖ (2 K + M B + N)`, coincide. -/
+theorem eq_of_add_floerSection_eq_zero (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w stripMeasure) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
+    {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQ : (ω.floerSobolevOperator p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
+    {c : Lp V p stripMeasure} {r : ℝ}
+    (hr : ‖Q‖ * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) {x y : W1p V p}
+    (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r) (hxQ : x ∈ Set.range Q)
+    (hxc : c + ω.floerSection (continuousValue p) J Ks Kt w x = 0) (hyQ : y ∈ Set.range Q)
+    (hyc : c + ω.floerSection (continuousValue p) J Ks Kt w y = 0) : x = y := by
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+  exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c
+    hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hr
+    hx hy hxQ hxc hyQ hyc
+
+/-- **The derivative of the Floer section is onto near the reference map.** Under the hypotheses
+of `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`, let `Q` be a right
+inverse of the Sobolev realization `D_w` of the linearized Floer operator along `w` on `W^{1,p}` of
+the cylinder. At every `x ∈ W^{1,p}` with `2 ‖Q‖ Λ ‖x‖ ≤ 1`, where `Λ = ‖e‖ (2 K + M B + N)` with
+`e` the Sobolev embedding, the derivative of the Floer section around `w` has a bounded linear right
+inverse of norm at most `2 ‖Q‖`. In particular every zero of the Floer section in that ball is a
+regular zero. -/
+theorem exists_rightInverse_fderiv_floerSection_of_mul_norm_le (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w stripMeasure) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
+    {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQ : (ω.floerSobolevOperator p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _) {x : W1p V p}
+    (hx : 2 * ‖Q‖ * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * ‖x‖ ≤ 1) :
+    ∃ Q' : Lp V p stripMeasure →L[ℝ] W1p V p,
+      (fderiv ℝ (ω.floerSection (continuousValue p) J Ks Kt w) x).comp Q' =
+        ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ 2 * ‖Q‖ := by
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+  -- `J` is `K`-Lipschitz in `y`, as its derivative is bounded by `K`.
+  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
+    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
+  rw [(hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
+    hJC hJ hJ'K (LipschitzWith.uniformEquicontinuous J' M hJ'L) hG hG'K
+    (LipschitzWith.uniformEquicontinuous G' N hG'L) x).hasFDerivAt.fderiv]
+  exact exists_rightInverse_quasilinearLinearization_of_mul_norm_le hJc hJ'c hG'c hw
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hJ'K hJ'L hG'K hG'L hQ
+    (by rwa [← two_mul])
 
 end Linearization
 

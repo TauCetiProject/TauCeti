@@ -67,8 +67,10 @@ analytic diffeomorphism with derivative `p⁻¹ * q`.
   lifts and the inverses of the extended charts have derivative the identity of `ℝ`.
 * `AddCircle.coe_extChartAt_apply`, `AddCircle.coe_extChartAt_self`,
   `AddCircle.extChartAt_symm_apply`: the extended charts are local lifts, and their inverses are
-  the quotient map on their targets. On a torus `∀ i, AddCircle (p i)`, the inverses of the
-  extended charts are the coordinatewise quotient map (`AddCircle.extChartAt_pi_symm_apply`).
+  the quotient map on their targets. Hence a `C^n` map into `AddCircle p` is, near each point, the
+  class of a `C^n` real function (`AddCircle.exists_contMDiffOn_coe_comp_eq`). On a torus
+  `∀ i, AddCircle (p i)`, the inverses of the extended charts are the coordinatewise quotient map
+  (`AddCircle.extChartAt_pi_symm_apply`).
 * `AddCircle.exists_extChartAt_coe_self_eq_add_zsmul`,
   `AddCircle.exists_eventually_extChartAt_coe_eq_add_zsmul`: read along the quotient map, an
   extended chart is near each point a translation by an integer multiple of the period. So a map
@@ -553,6 +555,24 @@ variable {p} in
 /-- The extended chart of `AddCircle p` at `x` sends `x` to a real number representing it. -/
 theorem coe_extChartAt_self (x : AddCircle p) : (extChartAt 𝓘(ℝ) x x : AddCircle p) = x :=
   coe_extChartAt_apply x (mem_extChartAt_source x)
+
+section LocalLift
+
+variable {p} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+
+/-- **Smooth local lifts to `ℝ`.** A `C^n` map `g` into `AddCircle p` is, near each point `x`, the
+class of a `C^n` real function: on the open neighbourhood `g ⁻¹' (chartAt ℝ (g x)).source` of `x`,
+the function `extChartAt 𝓘(ℝ) (g x) ∘ g` is `C^n` and represents `g`. -/
+theorem exists_contMDiffOn_coe_comp_eq {n : ℕ∞ω} {g : N → AddCircle p} (hg : ContMDiff I 𝓘(ℝ) n g)
+    (x : N) : ∃ W : Set N, IsOpen W ∧ x ∈ W ∧ ∃ f : N → ℝ, ContMDiffOn I 𝓘(ℝ) n f W ∧
+      ∀ y ∈ W, (f y : AddCircle p) = g y := by
+  refine ⟨g ⁻¹' (chartAt ℝ (g x)).source,
+    (chartAt ℝ (g x)).open_source.preimage hg.continuous, mem_chart_source ℝ (g x),
+    extChartAt 𝓘(ℝ) (g x) ∘ g, ?_, fun y hy ↦ coe_extChartAt_apply (g x) (by simpa using hy)⟩
+  exact (contMDiffOn_extChartAt (n := n)).comp hg.contMDiffOn fun y hy ↦ hy
+
+end LocalLift
 
 variable {p} in
 /-- On its target, the inverse of an extended chart of `AddCircle p` is the quotient map

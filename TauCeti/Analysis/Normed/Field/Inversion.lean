@@ -63,8 +63,9 @@ estimates that describe a Cauchy-type integral far from its data.
   inverted closure as closure; inverting an unbounded preconnected set maps it into the
   complementary component of `0`; and for a set with bounded complement and a centre outside its
   closure, the inverted frontier as frontier.
-* `TauCeti.mapsTo_inv_ball_diff_singleton_compl_closedBall`: the inversion maps the punctured ball
-  of radius `R⁻¹` about `0` outside the closed ball of radius `R`.
+* `TauCeti.mapsTo_inv_ball_diff_singleton_compl_closedBall` and
+  `TauCeti.mapsTo_inv_compl_closedBall_ball_diff_singleton`: the inversion maps the punctured ball
+  of radius `R⁻¹` about `0` outside the closed ball of radius `R`, and, for `R > 0`, back.
 * `TauCeti.norm_inv_sub_le_of_mem_closedBall`, `TauCeti.norm_inv_sub_pow_le_of_mem_closedBall`
   and `TauCeti.norm_inv_sub_sub_inv_sub_le_of_mem_closedBall`: on a closed ball `closedBall c r`
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
@@ -178,6 +179,15 @@ theorem mapsTo_inv_ball_diff_singleton_compl_closedBall (R : ℝ) :
   simp only [mem_ball_zero_iff, mem_singleton_iff] at hw hw0
   have hR : 0 < R := inv_pos.1 ((norm_nonneg w).trans_lt hw)
   simpa [norm_inv] using (lt_inv_comm₀ (norm_pos_iff.2 hw0) hR).1 hw
+
+/-- The inversion maps the exterior of the closed ball of radius `R > 0` about `0` into the
+punctured ball of radius `R⁻¹`. -/
+theorem mapsTo_inv_compl_closedBall_ball_diff_singleton {R : ℝ} (hR : 0 < R) :
+    MapsTo (·⁻¹) (closedBall (0 : 𝕜) R)ᶜ (ball 0 R⁻¹ \ {0}) := by
+  intro w hw
+  simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hw
+  have hw0 : w ≠ 0 := norm_pos_iff.1 (hR.trans hw)
+  simpa [norm_inv, hw0] using inv_strictAnti₀ hR hw
 
 /-- On a closed ball `closedBall c r` not containing `w`, the inversion about `w` is bounded:
 `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`. -/

@@ -373,7 +373,7 @@ theorem mass_comp_monoCLM {Ω' : Opens E} (h : Ω' ≤ Ω) :
   · exact enorm_le_localMass (f := f) (φ := ι ψ) (by rw [hι]; exact ψ.tsupport_subset)
       (by simpa [hι] using hψ)
   · -- A test on `Ω` supported in `Ω'` is the image of a test on `Ω'`.
-    obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset h hφU
+    obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ h hφU
     simpa using enorm_le_mass (f := f ∘ ι) (φ := ψ) (by simpa [h] using hφ)
 
 /-- Precomposing with `TestFunction.monoCLM` does not increase mass. This covers restriction to an
@@ -399,7 +399,7 @@ theorem localMass_comp_monoCLM {Ω' : Opens E} (f : 𝓓^{n}(Ω, F) → V) (h : 
       (by rw [hcoe]; exact subset_inter hψU ψ.tsupport_subset)
       (by simpa [hcoe] using hψ)
   · obtain ⟨ψ, rfl⟩ :=
-      TestFunction.exists_monoCLM_eq_of_tsupport_subset h (hφU.trans inter_subset_right)
+      TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ h (hφU.trans inter_subset_right)
     simpa [Function.comp_apply] using
       (enorm_le_localMass (f := f ∘ (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _))
         (φ := ψ) (by simpa [hcoe] using hφU.trans inter_subset_left) (by simpa [hcoe] using hφ))

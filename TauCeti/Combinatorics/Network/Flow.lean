@@ -44,7 +44,8 @@ flows is assembled.
 * `TauCeti.Flow.IsMaximum`: an ordinary `s`–`t` flow of largest value.
 * `TauCeti.Flow.zero`: the zero flow for nonnegative capacities.
 * `TauCeti.BoundedFlow.swapFlow`: terminal exchange, turning a capacity-feasible assignment of
-  nonpositive value into an ordinary flow in the opposite direction.
+  nonpositive value into an ordinary flow in the opposite direction, with value computed by
+  `TauCeti.BoundedFlow.val_swap`.
 * `TauCeti.Flow.augment`: augmentation of a flow by a flow of its residual network.
 
 ## Main results
@@ -76,6 +77,8 @@ flows is assembled.
   `n • d` for a natural number `n`.
 * `TauCeti.Flow.exists_nsmul_eq_val_and_nsmul_eq_arrowSum_and_le`: a compatible flow value and
   the capacity of any source--sink cut have natural multipliers `n ≤ m`.
+* `TauCeti.Network.cutBound`, `TauCeti.Network.BoundedFlow`, and `TauCeti.Network.UpperFlow`: the
+  signed cut function and terminal assignment types specialized to a bundled network.
 
 ## References
 
@@ -798,7 +801,14 @@ end BoundedFlow
 
 namespace Network
 
-variable [Fintype V] [AddCommGroup K] [Preorder K]
+variable [Fintype V]
+
+/-- The upper cut bound of a network: upper bounds leaving `S` minus lower bounds entering `S`. -/
+abbrev cutBound [AddCommGroup K] [LE K] (N : Network K V)
+    [∀ x y, Fintype (N.Hom x y)] [DecidableEq V] (S : Finset V) : K :=
+  TauCeti.cutBound N.lower N.upper S
+
+variable [AddCommGroup K] [Preorder K]
 
 /-- The bounded `s`–`t` assignments of a network, respecting both its lower and upper bounds. -/
 abbrev BoundedFlow (N : Network K V) [∀ x y, Fintype (N.Hom x y)] (s t : V) :=

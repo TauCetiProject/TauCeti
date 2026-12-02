@@ -72,6 +72,7 @@ including annihilating base change in degree zero.
   the roots of a nonzero `g` with `g.natDegree` entries is injective if and only if `g` is
   separable.
 * `Polynomial.IsRootEnumeration.range_eq_rootSet`: the entries of an enumeration are the roots.
+* `Polynomial.IsRootEnumeration.aeval_eq_zero`: every entry of an enumeration is a root.
 * `Polynomial.IsRootEnumeration.eq_C_mul_prod_X_sub_C`: an enumeration with enough entries
   gives a complete linear factorization of the mapped polynomial.
 * `Polynomial.IsRootEnumeration.aeval_esymm_eq_coeff`: Vieta's formulas, read through an
@@ -138,6 +139,11 @@ theorem range_eq_rootSet (hx : IsRootEnumeration f x) : Set.range x = f.rootSet 
   ext a
   rw [mem_rootSet', ← mem_aroots', aroots_def, isRootEnumeration_iff.mp hx]
   simp
+
+/-- Every entry of a root enumeration is a root of the polynomial. -/
+@[simp]
+theorem aeval_eq_zero (hx : IsRootEnumeration f x) (i : ι) : aeval (x i) f = 0 :=
+  aeval_eq_zero_of_mem_rootSet (hx.range_eq_rootSet ▸ Set.mem_range_self i)
 
 /-- An enumeration with at least as many entries as the degree of the image of `f` in `L` has
 exactly that many entries, since the number of roots never exceeds the degree. This applies in

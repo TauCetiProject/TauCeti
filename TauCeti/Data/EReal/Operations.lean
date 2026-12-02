@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Operations
-import Mathlib.Data.EReal.Inv
+public import Mathlib.Data.EReal.Inv
 
 /-!
 # Operations on extended real numbers
@@ -23,8 +23,9 @@ distributes over a nonnegative combination in `ℝ≥0∞` read in `EReal`. The 
 inclusion `WithTop.toEReal` embeds real heights with a possible top value into `EReal` without
 installing a coercion; it is additive. Finally, the adjunction `a + b ≤ c ↔ b ≤ c - a` is
 recorded for arbitrary operands, with `c - a` replaced by `⊤` in the cases `c = ⊤` or `a = ⊥`, a
-positive finite multiple of a supremum is bounded termwise, and `x ≤ y` follows from `x ≤ y + δ`
-for every positive real `δ`.
+positive finite multiple of a supremum is bounded termwise and equals the supremum of the multiples,
+a nonzero real factor cancels against the same factor of a real denominator, and `x ≤ y` follows
+from `x ≤ y + δ` for every positive real `δ`.
 
 ## Main results
 
@@ -81,6 +82,8 @@ for every positive real `δ`.
 * `EReal.add_le_iff_le_ite` — `a + b ≤ c` is equivalent to `b ≤ c - a` with no finiteness
   hypothesis, once `c - a` is replaced by `⊤` when `c = ⊤` or `a = ⊥`;
 * `EReal.mul_iSup_le` — a positive finite multiple of a supremum is bounded termwise;
+* `EReal.mul_iSup` — multiplication by a positive finite extended real commutes with suprema;
+* `EReal.mul_div_coe_mul_cancel` — `c * (x / (c * t)) = x / t` for real `c ≠ 0` and `t`;
 * `EReal.le_of_forall_pos_le_add` — a bound `x ≤ y + δ` for every positive real `δ` gives
   `x ≤ y`;
 * `WithTop.toEReal_add` and `WithTop.toEReal_add_sub_coe_add` — the inclusion of `WithTop ℝ` into
@@ -376,6 +379,19 @@ theorem mul_iSup_le {a : EReal} (ha : 0 < a) (ha' : a ≠ ⊤) {ι : Sort*} {f :
     {c : EReal} (h : ∀ i, a * f i ≤ c) : a * ⨆ i, f i ≤ c := by
   rw [mul_comm, ← le_div_iff_mul_le ha ha']
   exact iSup_le fun i ↦ (le_div_iff_mul_le ha ha').2 (mul_comm a (f i) ▸ h i)
+
+/-- Multiplication by a positive finite extended real commutes with suprema. -/
+theorem mul_iSup {a : EReal} (ha : 0 < a) (ha' : a ≠ ⊤) {ι : Sort*} (f : ι → EReal) :
+    a * ⨆ i, f i = ⨆ i, a * f i :=
+  le_antisymm (mul_iSup_le ha ha' fun i ↦ le_iSup_of_le i le_rfl)
+    (iSup_le fun i ↦ mul_le_mul_of_nonneg_left (le_iSup f i) ha.le)
+
+/-- A nonzero real factor `c` cancels against the same factor of a real denominator:
+`c * (x / (c * t)) = x / t`. -/
+theorem mul_div_coe_mul_cancel {c : ℝ} (hc : c ≠ 0) (x : EReal) (t : ℝ) :
+    (c : EReal) * (x / ((c * t : ℝ) : EReal)) = x / t := by
+  rw [mul_div, coe_mul, mul_comm (c : EReal) x, mul_comm (c : EReal) (t : EReal),
+    mul_div_mul_cancel (coe_ne_bot c) (coe_ne_top c) (coe_ne_zero.2 hc)]
 
 /-- An extended real `x` that is at most `y + δ` for every positive real `δ` is at most `y`. The
 general `_root_.le_of_forall_pos_le_add` does not apply, since `EReal` has no `ExistsAddOfLE`

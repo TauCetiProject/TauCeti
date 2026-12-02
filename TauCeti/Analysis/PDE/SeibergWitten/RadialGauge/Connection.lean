@@ -10,15 +10,17 @@ public import TauCeti.Analysis.PDE.SeibergWitten.IteratedCovariantDeriv
 public import TauCeti.Analysis.Calculus.DifferentialForm.Poincare
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.ContDiff.Compactness
 import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Data.Set.Finite
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
-# The radial connection of an abelian Higgs pair and compactness modulo gauge in `Cᵏ`
+# The radial connection of an abelian Higgs pair and compactness modulo gauge in `Cᵏ` and `C^∞`
 
 The radial phase and the local compactness of abelian Higgs pairs in radial gauge are in
 `TauCeti.Analysis.PDE.SeibergWitten.RadialGauge`; this file treats the gauge `exp (i K b)` as a
@@ -79,7 +81,10 @@ the sections in `Cˡ_loc`
 above is its case `l = 0`. When the bounds hold on every ball about `x₀`, uniformly for finitely
 many sections transformed by the same gauge, such as the components of a spinor, one subsequence
 converges in this sense on the whole space
-(`exists_strictMono_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul`).
+(`exists_strictMono_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul`). For smooth pairs
+bounded in every order, a diagonal extraction gives one subsequence converging in every order, to
+a smooth limit
+(`exists_strictMono_contDiff_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul`).
 These are the gauge-theoretic half of the local compactness of Taubes's rescaled solutions; the
 bounds on the curvature and on the covariant derivatives themselves come from the equations.
 
@@ -455,6 +460,73 @@ theorem exists_strictMono_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul
     fun i hi ↦ tendstoLocallyUniformlyOn_univ.1
       ((hconv i hi).comp_tendsto hψ.tendsto_atTop),
     fun i hi ↦ tendstoLocallyUniformlyOn_univ.1 (hconvα i hi)⟩
+
+/-- **Compactness modulo gauge in every order.** Let `bₙ` be smooth connection forms on a
+finite-dimensional space and `αₙ = (αₙⱼ)ⱼ` finitely many smooth sections, such as the components
+of a spinor in a constant frame. Suppose that for every order `m` and on every ball about `x₀`, the
+derivatives of order `m` of the curvatures and the iterated covariant derivatives `∇ᵐ αₙⱼ` are
+bounded uniformly in `n` and in the component. Then along one subsequence the radial gauge pairs
+converge locally uniformly on the whole space in every order: the radial connections `K (dbₙ)`
+with their derivatives of every order to a smooth connection form, and the sections `(uₙ αₙⱼ)ⱼ`,
+all transformed by the same radial gauge `uₙ`, with their derivatives of every order to a smooth
+section. -/
+theorem exists_strictMono_contDiff_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul
+    [FiniteDimensional ℝ E] {κ : Type*} [Fintype κ] {b : ℕ → E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α : ℕ → κ → E → ℂ} (x₀ : E)
+    (hb : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (b n)) (hα : ∀ n j, ContDiff ℝ (⊤ : ℕ∞) (α n j))
+    (hF : ∀ m R, ∃ A, ∀ n, ∀ x ∈ ball x₀ R, ‖iteratedFDeriv ℝ m (extDeriv (b n)) x‖ ≤ A)
+    (hcov : ∀ m R, ∃ C, ∀ n j, ∀ x ∈ ball x₀ R,
+      ‖iteratedCovariantDeriv (b n) (α n j) m x‖ ≤ C) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ (b' : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α' : E → κ → ℂ),
+      ContDiff ℝ (⊤ : ℕ∞) b' ∧ ContDiff ℝ (⊤ : ℕ∞) α' ∧
+      (∀ m, TendstoLocallyUniformly
+        (fun n ↦ iteratedFDeriv ℝ m (radialConnection x₀ (b (φ n)))) (iteratedFDeriv ℝ m b')
+          atTop) ∧
+      ∀ m, TendstoLocallyUniformly
+        (fun n ↦ iteratedFDeriv ℝ m (fun x j ↦ radialGauge x₀ (b (φ n)) x * α (φ n) j x))
+          (iteratedFDeriv ℝ m α') atTop := by
+  set U : ℕ → E → κ → ℂ := fun n x j ↦ radialGauge x₀ (b n) x * α n j x
+  have hK (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (radialConnection x₀ (b n)) :=
+    contDiff_radialConnection x₀ (by simpa using hb n)
+  have hU (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (U n) :=
+    contDiff_pi.2 fun j ↦ (contDiff_radialGauge x₀ (hb n)).mul (hα n j)
+  -- Every subsequence has, for each order `m`, a further subsequence converging in order `m`, by
+  -- the compactness in `Cᵐ`, whose hypotheses take the largest of the bounds of order at most
+  -- `m + 1`.
+  have hCm (m : ℕ) (ψ : ℕ → ℕ) : ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧
+      (∃ g, TendstoLocallyUniformlyOn
+        (fun n ↦ iteratedFDeriv ℝ m (radialConnection x₀ (b (ψ (ψ' n))))) g atTop univ) ∧
+      ∃ g, TendstoLocallyUniformlyOn (fun n ↦ iteratedFDeriv ℝ m (U (ψ (ψ' n)))) g atTop univ := by
+    obtain ⟨ψ', hψ', b₁, α₁, -, -, hc, hcα⟩ :=
+      exists_strictMono_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul
+        (b := fun n ↦ b (ψ n)) (α := fun n ↦ α (ψ n)) x₀ m m (by omega)
+        (fun n ↦ by exact_mod_cast contDiff_infty.1 (hb (ψ n)) (m + 2))
+        (fun n j ↦ by exact_mod_cast contDiff_infty.1 (hα (ψ n) j) (m + 1))
+        (fun R ↦
+          let ⟨A, hA⟩ := (finite_Iic (m + 1)).exists_forall_of_forall_exists
+            (p := fun i A ↦ ∀ n, ∀ x ∈ ball x₀ R, ‖iteratedFDeriv ℝ i (extDeriv (b n)) x‖ ≤ A)
+            (fun _ _ _ _ hAB hA n x hx ↦ (hA n x hx).trans hAB) fun i _ ↦ hF i R
+          ⟨A, fun n i hi x hx ↦ hA i hi (ψ n) x hx⟩)
+        (fun R ↦
+          let ⟨C, hC⟩ := (finite_Iic (m + 1)).exists_forall_of_forall_exists
+            (p := fun i C ↦ ∀ n j, ∀ x ∈ ball x₀ R,
+              ‖iteratedCovariantDeriv (b n) (α n j) i x‖ ≤ C)
+            (fun _ _ _ _ hCD hC n j x hx ↦ (hC n j x hx).trans hCD) fun i _ ↦ hcov i R
+          ⟨C, fun n j i hi x hx ↦ hC i hi (ψ n) j x hx⟩)
+    exact ⟨ψ', hψ', ⟨_, tendstoLocallyUniformlyOn_univ.2 (hc m le_rfl)⟩,
+      ⟨_, tendstoLocallyUniformlyOn_univ.2 (hcα m le_rfl)⟩⟩
+  -- Diagonal extractions, first for the connections and then for the sections, converge in every
+  -- order to smooth limits.
+  obtain ⟨φ₁, hφ₁, b', hb', hconv⟩ :=
+    isOpen_univ.exists_strictMono_forall_tendstoLocallyUniformlyOn_iteratedFDeriv
+      (fun n ↦ (hK n).contDiffOn) fun m ψ _ ↦ (hCm m ψ).imp fun _ h ↦ ⟨h.1, h.2.1⟩
+  obtain ⟨φ₂, hφ₂, α', hα', hconvα⟩ :=
+    isOpen_univ.exists_strictMono_forall_tendstoLocallyUniformlyOn_iteratedFDeriv
+      (fun n ↦ (hU (φ₁ n)).contDiffOn) fun m ψ _ ↦
+        (hCm m (φ₁ ∘ ψ)).imp fun _ h ↦ ⟨h.1, h.2.2⟩
+  exact ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, b', α', contDiffOn_univ.1 hb', contDiffOn_univ.1 hα',
+    fun m ↦ tendstoLocallyUniformlyOn_univ.1 ((hconv m).comp_tendsto hφ₂.tendsto_atTop),
+    fun m ↦ tendstoLocallyUniformlyOn_univ.1 (hconvα m)⟩
 
 /-- **Compactness modulo gauge.** Let `(bₙ, αₙ)` be pairs on a finite-dimensional space, with
 `bₙ` of class `C^(k+2)` and `αₙ` of class `C¹`, whose curvatures have derivatives of order at most

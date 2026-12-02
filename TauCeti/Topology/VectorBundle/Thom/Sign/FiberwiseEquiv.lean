@@ -21,9 +21,11 @@ dimension `r`, and let `φ b : E'_b ≃ E_b` be a fibrewise isomorphism whose to
 continuous. Its map of Thom pairs `Φ : (E', E'₀) ⟶ (E, E₀)` (`TauCeti.thomPairMapOfFiberwise`)
 lies over the identity of `B`, and the transport of orientations by `φ` identifies the
 orientation local systems `o(E) ≅ o(E')`
-(`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise`). Pulled back to the total
-spaces this is an isomorphism `Φ^*π^*o(E) ≅ π'^*o(E')` of the coefficient systems of the Thom
-classes with coefficients in the orientation systems
+(`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise`). Since `Φ` lies over the
+identity of `B`, the pull-backs `Φ^*π^*L` and `π'^*L` of a local system `L` on `B` agree
+(`TauCeti.thomPairPullbackIsoOfFiberwise`). Pulled back to the total spaces, the isomorphism of
+orientation systems is therefore an isomorphism `Φ^*π^*o(E) ≅ π'^*o(E')` of the coefficient
+systems of the Thom classes with coefficients in the orientation systems
 (`TauCeti.thomPairSignLocalSystemIsoOfFiberwise`). No orientation of `E` or `E'` is involved.
 
 This file proves that the Thom class with coefficients in the orientation system
@@ -53,6 +55,10 @@ systems (`TauCeti.thomPairSignFiberMap_comp_twistedHomologyMap_thomPairMapOfFibe
 
 ## Main definitions and results
 
+* `TauCeti.thomPairPullbackIsoOfFiberwise`: the isomorphism `Φ^*π^*L ≅ π'^*L` for a local system
+  `L` on `B`, since `Φ` lies over the identity of `B`, with components
+  `TauCeti.thomPairPullbackIsoOfFiberwise_hom_app` and
+  `TauCeti.thomPairPullbackIsoOfFiberwise_inv_app`.
 * `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`: the isomorphism `Φ^*π^*o(E) ≅ π'^*o(E')`, with
   components `TauCeti.thomPairSignLocalSystemIsoOfFiberwise_hom_app` and
   `TauCeti.thomPairSignLocalSystemIsoOfFiberwise_inv_app`, evaluated at orientations by
@@ -100,6 +106,95 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [
   {φ : ∀ b, E' b ≃L[ℝ] E b}
   (hφ : Continuous fun v : TotalSpace F E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
 
+omit [FiniteDimensional ℝ F] in
+/-- The map of Thom pairs `Φ` of a fibrewise isomorphism lies over the identity of `B`, so for a
+local system `L` on `B` the pull-backs `Φ^*π^*L` and `π'^*L` to the total space of `E'` are
+isomorphic (`TauCeti.LocalCoefficientSystem.pullbackCompIso`). -/
+def thomPairPullbackIsoOfFiberwise (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) :
+    (LocalCoefficientSystem.pullback
+        (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).obj
+        ((LocalCoefficientSystem.pullback
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj L) ≅
+      (LocalCoefficientSystem.pullback
+        (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom).obj L :=
+  ((LocalCoefficientSystem.pullbackCompIso
+      (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
+      (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).app L).symm ≪≫
+    eqToIso (congrArg (fun f ↦ (LocalCoefficientSystem.pullback f).obj L)
+      (ContinuousMap.ext fun v ↦ congrArg TotalSpace.proj
+        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ v) :
+        (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom.comp
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom =
+        (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom))
+
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [VectorBundle ℝ F E] [VectorBundle ℝ F E'] in
+/-- `TauCeti.thomPairPullbackIsoOfFiberwise` is the identification `Φ^*π^*L ≅ (π ∘ Φ)^*L` followed
+by the transport along `π ∘ Φ = π'`. -/
+theorem thomPairPullbackIsoOfFiberwise_hom (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) :
+    (thomPairPullbackIsoOfFiberwise R hφ L).hom =
+      (LocalCoefficientSystem.pullbackCompIso
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).inv.app L ≫
+        eqToHom (congrArg (fun f ↦ (LocalCoefficientSystem.pullback f).obj L)
+          (ContinuousMap.ext fun v ↦ congrArg TotalSpace.proj
+            (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ v) :
+            (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom.comp
+              (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom =
+            (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom)) :=
+  (rfl)
+
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [VectorBundle ℝ F E] [VectorBundle ℝ F E'] in
+/-- The inverse of `TauCeti.thomPairPullbackIsoOfFiberwise` is the transport along `π' = π ∘ Φ`
+followed by the identification `(π ∘ Φ)^*L ≅ Φ^*π^*L`. -/
+theorem thomPairPullbackIsoOfFiberwise_inv (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) :
+    (thomPairPullbackIsoOfFiberwise R hφ L).inv =
+      eqToHom (congrArg (fun f ↦ (LocalCoefficientSystem.pullback f).obj L)
+          (ContinuousMap.ext fun v ↦ (congrArg TotalSpace.proj
+            (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ v)).symm :
+            (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom =
+            (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom.comp
+              (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom)) ≫
+        (LocalCoefficientSystem.pullbackCompIso
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).hom.app L :=
+  (rfl)
+
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [VectorBundle ℝ F E] [VectorBundle ℝ F E'] in
+/-- **The components of `TauCeti.thomPairPullbackIsoOfFiberwise`.** Over a vector `w` of `E'`,
+the component is the identity of the fibre of `L` over the base point of `w`, read as the fibre
+over the base point of `Φ w`. -/
+@[simp]
+theorem thomPairPullbackIsoOfFiberwise_hom_app
+    (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B))
+    (w : FundamentalGroupoid (thomPair F E').fst) :
+    (thomPairPullbackIsoOfFiberwise R hφ L).hom.app w =
+      eqToHom (congrArg (fun b ↦ L.obj (FundamentalGroupoid.mk b))
+        (congrArg TotalSpace.proj
+          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as))) := by
+  -- The `pullbackCompIso` component is an identity. `erw`, as in
+  -- `TauCeti.fiberThomPairSignLocalSystemIso_hom_app_apply`: its fibres match the neighbouring ones
+  -- only after unfolding `pullback`. The two sides are then the same transport, between fibres of
+  -- `L` written through `(FundamentalGroupoid.map _).obj` and through `FundamentalGroupoid.mk`.
+  rw [thomPairPullbackIsoOfFiberwise_hom, NatTrans.comp_app, eqToHom_app]
+  erw [LocalCoefficientSystem.pullbackCompIso_inv_app_app, Category.id_comp]
+  rfl
+
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [VectorBundle ℝ F E] [VectorBundle ℝ F E'] in
+/-- The inverse components of `TauCeti.thomPairPullbackIsoOfFiberwise`: over a vector `w` of `E'`,
+the identity of the fibre of `L` over the base point of `w`, read as the fibre over the base point
+of `Φ w`. -/
+@[simp]
+theorem thomPairPullbackIsoOfFiberwise_inv_app
+    (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B))
+    (w : FundamentalGroupoid (thomPair F E').fst) :
+    (thomPairPullbackIsoOfFiberwise R hφ L).inv.app w =
+      eqToHom (congrArg (fun b ↦ L.obj (FundamentalGroupoid.mk b))
+        (congrArg TotalSpace.proj
+          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as)).symm) := by
+  have h := (thomPairPullbackIsoOfFiberwise R hφ L).hom_inv_id_app w
+  rw [thomPairPullbackIsoOfFiberwise_hom_app] at h
+  exact ((eqToHom_comp_iff _ _ _).1 h).trans (Category.comp_id _)
+
 /-- **The coefficient systems of the twisted Thom classes of isomorphic bundles.** For a fibrewise
 isomorphism `φ b : E'_b ≃ E_b` with continuous total-space map, the pull-back along its map of
 Thom pairs `Φ` of the orientation system `π^*o(E)` on the total space of `E` is isomorphic to the
@@ -115,21 +210,26 @@ def thomPairSignLocalSystemIsoOfFiberwise :
   (LocalCoefficientSystem.pullback
       (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).mapIso
       (eqToIso (thomPairSignLocalSystem_def hι)) ≪≫
-    ((LocalCoefficientSystem.pullbackCompIso
-      (Y := TopCat.of (TotalSpace F E)) (Z := TopCat.of B)
-      (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
-      (⟨π F E, FiberBundle.continuous_proj F E⟩ : C(TotalSpace F E, B))).app
-      (signLocalSystem F E R hι)).symm ≪≫
-    -- `Φ` lies over the identity of `B`, so `π ∘ Φ = π'`.
-    eqToIso (congrArg (fun f ↦ (LocalCoefficientSystem.pullback f).obj (signLocalSystem F E R hι))
-      (ContinuousMap.ext fun _ ↦ rfl :
-        (⟨π F E, FiberBundle.continuous_proj F E⟩ : C(TotalSpace F E, B)).comp
-          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom =
-        (⟨π F E', FiberBundle.continuous_proj F E'⟩ : C(TotalSpace F E', B)))) ≪≫
-    (LocalCoefficientSystem.pullback (X := TopCat.of (TotalSpace F E')) (Y := TopCat.of B)
-      ⟨π F E', FiberBundle.continuous_proj F E'⟩).mapIso
+    thomPairPullbackIsoOfFiberwise R hφ (signLocalSystem F E R hι) ≪≫
+    (LocalCoefficientSystem.pullback
+      (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom).mapIso
       (signLocalSystemIsoOfFiberwise R hι hι hφ) ≪≫
     eqToIso (thomPairSignLocalSystem_def hι).symm
+
+/-- The inverse of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise` is the pull-back along `π'` of
+the inverse of `o(E) ≅ o(E')`, followed by the inverse of
+`TauCeti.thomPairPullbackIsoOfFiberwise`, up to unfolding `TauCeti.thomPairSignLocalSystem`. -/
+theorem thomPairSignLocalSystemIsoOfFiberwise_inv :
+    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv =
+      ((eqToHom (thomPairSignLocalSystem_def hι) ≫
+        (LocalCoefficientSystem.pullback
+          (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom).map
+          (signLocalSystemIsoOfFiberwise R hι hι hφ).inv) ≫
+        (thomPairPullbackIsoOfFiberwise R hφ (signLocalSystem F E R hι)).inv) ≫
+        (LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
+          (eqToHom (thomPairSignLocalSystem_def hι).symm) :=
+  (rfl)
 
 /-- **The components of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`.** Over a vector `w` of
 `E'`, unfolding `TauCeti.thomPairSignLocalSystem` (`TauCeti.thomPairSignLocalSystem_def`) and
@@ -146,11 +246,11 @@ theorem thomPairSignLocalSystemIsoOfFiberwise_hom_app
             (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ w.as))) ≫
         (signLocalSystemIsoOfFiberwise R hι hι hφ).hom.app (FundamentalGroupoid.mk w.as.proj) ≫
         (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E') (R := R) hι).symm).app w := by
-  -- The `pullbackCompIso` component is an identity. `erw`, as in
-  -- `TauCeti.fiberThomPairSignLocalSystemIso_hom_app_apply`: its fibres match the neighbouring ones
-  -- only after unfolding `pullback`. The remaining transports then close by `rfl`.
-  change _ ≫ ((LocalCoefficientSystem.pullbackCompIso (R := R) _ _).inv.app _).app w ≫ _ = _
-  erw [LocalCoefficientSystem.pullbackCompIso_inv_app_app, Category.id_comp]
+  -- The component of `TauCeti.thomPairPullbackIsoOfFiberwise` is the transport along `π ∘ Φ = π'`;
+  -- the remaining factors are those of the statement.
+  change _ ≫ (thomPairPullbackIsoOfFiberwise R hφ _).hom.app w ≫ _ = _
+  rw [thomPairPullbackIsoOfFiberwise_hom_app]
+  rfl
 
 /-- The inverse components of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`: over a vector `w` of
 `E'`, they are those of `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise` at the
@@ -168,8 +268,9 @@ theorem thomPairSignLocalSystemIsoOfFiberwise_inv_app
           (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
           (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι).symm)).app w := by
   -- As for `TauCeti.thomPairSignLocalSystemIsoOfFiberwise_hom_app`.
-  change (_ ≫ ((LocalCoefficientSystem.pullbackCompIso (R := R) _ _).hom.app _).app w) ≫ _ = _
-  erw [LocalCoefficientSystem.pullbackCompIso_hom_app_app, Category.comp_id]
+  change (_ ≫ (thomPairPullbackIsoOfFiberwise R hφ _).inv.app w) ≫ _ = _
+  rw [thomPairPullbackIsoOfFiberwise_inv_app]
+  rfl
 
 /-- Evaluated at an orientation `o`, the component of
 `TauCeti.thomPairSignLocalSystemIsoOfFiberwise` over a vector `w` of `E'` is evaluation at the
@@ -211,21 +312,6 @@ theorem liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply
   exact (liftFiberEquiv_apply hι _ _ _).trans
     ((signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply hι hι hφ
       (FundamentalGroupoid.mk w.as.proj) y o).trans (liftFiberEquiv_apply hι _ _ _).symm)
-
-omit [FiniteDimensional ℝ F] in
-/-- Transport along `TauCeti.thomPairSignLocalSystem_def`, pulled back along any map, does not
-change an element of a fibre. -/
-private theorem pullback_map_eqToHom_app_apply {E : B → Type w}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] {Y : TopCat.{w}}
-    (f : C(Y, TopCat.of (TotalSpace F E))) (v : FundamentalGroupoid Y)
-    (z : ((LocalCoefficientSystem.pullback f).obj (thomPairSignLocalSystem F E R hι)).obj v) :
-    ((LocalCoefficientSystem.pullback f).map (eqToHom (thomPairSignLocalSystem_def hι))).app v z =
-      z := by
-  rw [LocalCoefficientSystem.pullback_map_app, eqToHom_app]
-  -- The two sides of the transport are the same fibre once `thomPairSignLocalSystem` is unfolded.
-  erw [eqToHom_refl]
-  rfl
 
 /-- The square of `TauCeti.thomPairSignFiberMap_comp_twistedHomologyMap_thomPairMapOfFiberwise`
 with the constant coefficients of the fibre pairs left twisted: both composites are the map of
@@ -276,7 +362,7 @@ private theorem twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomP
       ModuleCat.comp_apply, ModuleCat.comp_apply]
     have key := liftFiberEquiv_fiberThomPairSignLocalSystemIso_inv_app_apply (E := E') hι b o v
       (1 : R)
-    erw [pullback_map_eqToHom_app_apply] at key
+    erw [pullback_map_eqToHom_thomPairSignLocalSystem_app_apply] at key
     -- What remains is the evaluation of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`.
     exact (liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply R hι hφ
       (FundamentalGroupoid.mk (TotalSpace.mk b v.as)) o _).trans key
@@ -287,7 +373,7 @@ private theorem twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomP
     have key := liftFiberEquiv_fiberThomPairSignLocalSystemIso_inv_app_apply (E := E) hι b
       (Orientation.map ι (φ b).toLinearEquiv o)
       ((FundamentalGroupoid.map (TopPair.Hom.fst (φ b).complZeroPairIso.hom).hom).obj v) (1 : R)
-    erw [pullback_map_eqToHom_app_apply] at key
+    erw [pullback_map_eqToHom_thomPairSignLocalSystem_app_apply] at key
     exact key.symm
 
 /-- **The map of Thom pairs of a fibrewise isomorphism on the fibre maps.** For an orientation `o`

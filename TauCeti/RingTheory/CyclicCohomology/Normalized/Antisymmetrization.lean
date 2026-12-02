@@ -7,11 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.CoefficientAction
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Antisymmetrized normalized Hochschild cycles
@@ -19,9 +21,12 @@ import TauCeti.GroupTheory.Perm.Basic
 Antisymmetrization supplies the differential-forms-to-homology direction of the
 Hochschild–Kostant–Rosenberg comparison. For a commutative algebra the signed
 permutation tensors give cycles and homology classes alternating in the entries
-after the initial coefficient. In degree one these homology classes satisfy the
-Leibniz relation with multiplication on the initial coefficient, as required for
-the map from Kähler differentials.
+after the initial coefficient. In every degree the classes are linear in the initial
+coefficient for the zeroth-factor action (`zerothFactorHomologyAction_antisymmetrizedClass`).
+
+For any `A` with a unit, Connes' boundary `B` sends the antisymmetrization of
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to that of `1 ⊗ a₀ ⊗ ⋯ ⊗ aₙ` (`B_antisymmetrizedChain`); this is the chain-level
+input to the comparison of `B` with the de Rham differential under the HKR map.
 
 ## References
 
@@ -67,7 +72,59 @@ theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
   rw [antisymmetrizedChain_apply, Fintype.sum_unique]
   simp
 
+/-- In degree two the antisymmetrized chain is the difference of the two orders of its
+noninitial entries. -/
+@[simp]
+theorem antisymmetrizedChain_two (a₀ : A) (a : Fin 2 → A) :
+    antisymmetrizedChain R A 2 a₀ a =
+      tensor R A 2 ![a₀, a 0, a 1] - tensor R A 2 ![a₀, a 1, a 0] := by
+  have huniv : (Finset.univ : Finset (Perm (Fin 2))) = {1, Equiv.swap 0 1} := by decide
+  obtain ⟨b, c, rfl⟩ : ∃ b c, a = ![b, c] :=
+    ⟨a 0, a 1, by simp [funext_iff, Fin.forall_fin_two]⟩
+  rw [antisymmetrizedChain_apply, huniv, Finset.sum_pair (by decide)]
+  simp [sub_eq_add_neg]
+
+/-- An antisymmetrized chain with a unit among its noninitial entries vanishes. -/
+theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
+    (hi : a i = 1) : antisymmetrizedChain R A n a₀ a = 0 := by
+  rw [antisymmetrizedChain_apply]
+  refine Finset.sum_eq_zero fun σ _ ↦ ?_
+  rw [tensor_eq_zero R A _ (σ.symm i).succ (Fin.succ_ne_zero _) (by simp [hi])]
+  exact smul_zero (Perm.sign σ)
+
+/-- **Connes' boundary of an antisymmetrized chain**: `B` sends the antisymmetrization of
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to the antisymmetrization of `1 ⊗ a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. -/
+@[simp]
+theorem B_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    B R A n (antisymmetrizedChain R A n a₀ a) =
+      antisymmetrizedChain R A (n + 1) 1 (Fin.cons a₀ a) := by
+  -- The cyclic rotations of the words `a₀ a_σ(1) ⋯ a_σ(n)` run once through all orderings of
+  -- `a₀, …, aₙ` (`Equiv.Perm.finRotatePowEquiv`), and the sign `(-1)^(nk)` of the `k`-th rotation
+  -- is the sign of the `k`-th power of the cyclic permutation of `n + 1` letters.
+  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum,
+    ← (Perm.finRotatePowEquiv n).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [Units.smul_def, map_zsmul, B_tensor, ← Fin.sum_univ_eq_sum_range, ← Finset.sum_zsmul]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Perm.sign_finRotatePowEquiv, Perm.finRotatePowEquiv_apply, Perm.coe_mul, ← comp_assoc,
+    ← Fin.cons_comp_perm]
+  simp [mul_smul, Units.smul_def]
+
 end Chain
+
+section Ring
+
+variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
+
+/-- Multiplying the zeroth factor of an antisymmetrized chain multiplies its coefficient. -/
+@[simp]
+theorem zerothFactorMul_antisymmetrizedChain (n : ℕ) (x a₀ : A) (a : Fin n → A) :
+    zerothFactorMul R A n x (antisymmetrizedChain R A n a₀ a) =
+      antisymmetrizedChain R A n (x * a₀) a := by
+  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum]
+  simp only [Units.smul_def, map_zsmul, zerothFactorMul_tensor, Fin.cons_zero, Fin.tail_cons]
+
+end Ring
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
@@ -201,29 +258,31 @@ theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
       (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
   rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
 
-/-- The degree-one homology classes satisfy the Leibniz relation, with multiplication
-by the corresponding factor on the initial coefficient. -/
-theorem antisymmetrizedClass_one_mul (a₀ x y : A) :
-    antisymmetrizedClass R A 1 a₀ (fun _ ↦ x * y) =
-      antisymmetrizedClass R A 1 (a₀ * x) (fun _ ↦ y) +
-        antisymmetrizedClass R A 1 (a₀ * y) (fun _ ↦ x) := by
-  simp only [antisymmetrizedClass_apply, ← map_add]
-  apply ((chainComplex R A).moduleCat_homologyπ_eq_iff (ChainComplex.prev ℕ 1) _ _).mpr
-  let u := tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))
-  refine ⟨-(chainComplexXIso R A 2).inv u, ?_⟩
-  have hd := ConcreteCategory.congr_hom (chainComplex_d R A 1) ((chainComplexXIso R A 2).inv u)
-  simp only [ConcreteCategory.comp_apply, Iso.inv_hom_id_apply] at hd
-  apply (chainComplexXIso R A 1).toLinearEquiv.injective
-  -- Identify each degree-one cycle with its underlying normalized tensor.
-  change (chainComplexXIso R A 1).hom _ = (chainComplexXIso R A 1).hom _
-  simp only [map_neg, map_sub, map_add]
-  rw [iCycles_antisymmetrizedCycle R A 1 a₀ (fun _ ↦ x * y),
-    iCycles_antisymmetrizedCycle R A 1 (a₀ * x) (fun _ ↦ y),
-    iCycles_antisymmetrizedCycle R A 1 (a₀ * y) (fun _ ↦ x)]
-  simp only [antisymmetrizedChain_one]
-  rw [hd, ModuleCat.ofHom_apply]
-  dsimp only [u]
-  rw [b_tensor_pair, mul_comm y a₀]
-  abel
+/-- A cycle whose underlying chain is the antisymmetrized chain represents the antisymmetrized
+class. -/
+theorem antisymmetrizedClass_eq_homologyπ_of_chain {n : ℕ} {a₀ : A} {a : Fin n → A}
+    {z : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z) =
+      antisymmetrizedChain R A n a₀ a) :
+    antisymmetrizedClass R A n a₀ a = (chainComplex R A).homologyπ n z := by
+  rw [antisymmetrizedClass_apply]
+  congr 1
+  exact cycles_ext R A (by rw [iCycles_antisymmetrizedCycle, h])
+
+/-- An antisymmetrized class with a unit among its noninitial entries vanishes. -/
+theorem antisymmetrizedClass_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
+    (hi : a i = 1) : antisymmetrizedClass R A n a₀ a = 0 := by
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).trans (map_zero _)
+  rw [map_zero, map_zero, antisymmetrizedChain_eq_zero_of_eq_one R A a₀ a i hi]
+
+/-- **Antisymmetrized classes are linear in the coefficient**: the zeroth-factor action of `x`
+sends `ε(a₀; a)` to `ε(x a₀; a)`. -/
+theorem zerothFactorHomologyAction_antisymmetrizedClass (n : ℕ) (x a₀ : A) (a : Fin n → A) :
+    zerothFactorHomologyAction R A n x (antisymmetrizedClass R A n a₀ a) =
+      antisymmetrizedClass R A n (x * a₀) a := by
+  rw [antisymmetrizedClass_apply, zerothFactorHomologyAction_homologyπ]
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).symm
+  rw [iCycles_zerothFactorChainMap, iCycles_antisymmetrizedCycle,
+    zerothFactorMul_antisymmetrizedChain]
 
 end TauCeti.normalizedHochschildChains

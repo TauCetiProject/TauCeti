@@ -26,6 +26,10 @@ insertions there. It also shows how `Fin.snoc` interacts with reindexing along a
 send the last position to the last position. The image of an initial segment under `Fin.cons`
 is obtained by inserting the first entry into the corresponding image for the tail.
 Dropping the first entries of a tuple corresponds to `List.drop` on its list of entries.
+Inserting an entry commutes with dropping the first or last entry away from the insertion
+(`Fin.tail_insertNth_succ`, `Fin.init_insertNth_castSucc`) and with contracting two adjacent
+entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
+`Fin.contractNth_succ_castSucc_insertNth_castSucc`).
 A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
 the left, ends on the right and never steps from right to left steps from left to right exactly
 once. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
@@ -50,6 +54,7 @@ set of the earlier ones.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
+* `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
 * `Fin.forall_snoc_eq_iff_snoc_eq`: appending one entry to each of two tuples gives the same
   equality pattern exactly when the old patterns agree and the new entries repeat the same
@@ -86,6 +91,10 @@ set of the earlier ones.
   contracting the two overwrites entry `j` by the contraction.
 * `Fin.contractNth_castSucc_window_apply`: contracting two adjacent entries inside a window of
   consecutive entries is contracting them in the whole tuple.
+* `Fin.contractNth_castSucc_castAdd_apply_castAdd`, `Fin.contractNth_castSucc_castAdd_apply_natAdd`,
+  `Fin.contractNth_castSucc_natAdd_apply_castAdd`, `Fin.contractNth_castSucc_natAdd_apply_natAdd`:
+  contracting inside one of the two blocks of a tuple of length `p + q + 1` contracts inside that
+  block and leaves the other block unchanged.
 * `Fin.insertNth_apply_zero_of_ne_zero`, `Fin.insertNth_apply_last_of_ne_last`: inserting away
   from the first (last) position keeps the first (last) entry.
 * `Fin.insertNth_apply_of_ne_fin_two`: in a pair, inserting at one position puts the single entry
@@ -198,6 +207,13 @@ theorem init_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :
     init (a ∘ rev) = tail a ∘ rev := by
   funext i
   simp [init, tail, rev_castSucc]
+
+/-- Dropping the last entry of `Fin.cons z a` is prepending `z` to `Fin.init a`. -/
+@[simp]
+theorem init_cons {n : ℕ} (z : α) (a : Fin (n + 1) → α) :
+    init (cons z a : Fin (n + 2) → α) = cons z (init a) := by
+  funext k
+  cases k using cases <;> simp [init]
 
 /-- Closing a tuple up with its first entry: the entry of `q 0, …, q n, q 0` after the `i`-th is
 `q (i + 1)`, with `q n` followed by `q 0`. -/
@@ -469,7 +485,55 @@ theorem contractNth_castSucc_window_apply {m c : ℕ} (a : Fin (m + 1) → α) {
       contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
     exact congrArg a (Fin.ext (by simp; omega))
 
+/-- Contracting two adjacent entries among the first `p + 1` entries of a tuple of length
+`p + q + 1` and reading off one of the first `p` entries is contracting them in the first
+`p + 1` entries. -/
+theorem contractNth_castSucc_castAdd_apply_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (i k : Fin p) :
+    contractNth (castAdd q i).castSucc op a (castAdd q k) =
+      contractNth i.castSucc op
+        (fun k : Fin (p + 1) ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (castAdd q k))) k := by
+  have := contractNth_castSucc_window_apply op a (x := 0) (c := p) (by omega) i k
+  simp only [Nat.zero_add] at this
+  exact this.symm
+
+/-- Contracting two adjacent entries among the first `p + 1` entries of a tuple of length
+`p + q + 1` leaves its last `q` entries unchanged. -/
+theorem contractNth_castSucc_castAdd_apply_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (i : Fin p) (j : Fin q) :
+    contractNth (castAdd q i).castSucc op a (natAdd p j) =
+      a (Fin.cast (Nat.add_right_comm p 1 q) (natAdd (p + 1) j)) := by
+  rw [contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
+  exact congrArg a (Fin.ext (by simp; omega))
+
+/-- Contracting two adjacent entries among the last `q + 1` entries of a tuple of length
+`p + q + 1` leaves its first `p` entries unchanged. -/
+theorem contractNth_castSucc_natAdd_apply_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (j : Fin q) (k : Fin p) :
+    contractNth (natAdd p j).castSucc op a (castAdd q k) =
+      a (Fin.cast (Nat.add_assoc p q 1).symm (castAdd (q + 1) k)) := by
+  rw [contractNth_apply_of_lt _ _ _ _ (by simp; omega)]
+  exact congrArg a (Fin.ext (by simp))
+
+/-- Contracting two adjacent entries among the last `q + 1` entries of a tuple of length
+`p + q + 1` and reading off one of the last `q` entries is contracting them in the last
+`q + 1` entries. -/
+theorem contractNth_castSucc_natAdd_apply_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (j l : Fin q) :
+    contractNth (natAdd p j).castSucc op a (natAdd p l) =
+      contractNth j.castSucc op
+        (fun l : Fin (q + 1) ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (natAdd p l))) l :=
+  (contractNth_castSucc_window_apply op a (x := p) le_rfl j l).symm
+
 end ContractNth
+
+/-- Deleting an entry before the last commutes with appending a last entry. -/
+theorem removeNth_castSucc_snoc {n : ℕ} (i : Fin (n + 1)) (a : Fin (n + 1) → α) (x : α) :
+    removeNth (α := fun _ => α) i.castSucc (snoc a x) = snoc (removeNth i a) x := by
+  funext j
+  refine Fin.lastCases ?_ (fun k ↦ ?_) j
+  · simp [removeNth_apply, succAbove_ne_last_last i.castSucc_lt_last.ne]
+  · simp [removeNth_apply, castSucc_succAbove_castSucc]
 
 /-- Deleting entry `j + 1` and then overwriting entry `j` by the deleted entry is deleting
 entry `j`. -/
@@ -771,5 +835,66 @@ theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : 
   · have hk : p.val < k.val := h
     rw [Fin.insertNth_apply_above h, Nat.insertNat_apply_above hk]
     simp
+
+section InsertNth
+
+variable {α : Type*} {n : ℕ}
+
+/-- Inserting an entry after the first commutes with dropping the first entry. -/
+theorem tail_insertNth_succ (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → α) :
+    tail (j.succ.insertNth (α := fun _ ↦ α) x a) = j.insertNth x (tail a) := by
+  conv_lhs => rw [← cons_self_tail a, insertNth_succ_cons, tail_cons]
+
+/-- Inserting an entry before the last commutes with dropping the last entry. -/
+theorem init_insertNth_castSucc (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → α) :
+    init (j.castSucc.insertNth (α := fun _ ↦ α) x a) = j.insertNth x (init a) := by
+  obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  funext i
+  exact (insertNth_comp_val_apply j.castSucc i.castSucc x g).trans
+    (insertNth_comp_val_apply j i x g).symm
+
+variable (op : α → α → α)
+
+/-- Contracting the adjacent entries at `k` and `k + 1` of a tuple read off a sequence `g` indexed
+by `ℕ` gives the tuple read off another sequence `G` indexed by `ℕ`. -/
+private theorem exists_contractNth_castSucc_comp_val (k : Fin n) (g : ℕ → α) :
+    ∃ G : ℕ → α, contractNth k.castSucc op (g ∘ val) = (fun t : Fin n ↦ G t) ∧
+      G = fun t : ℕ ↦ if t < k then g t else if t = k then op (g t) (g (t + 1)) else g (t + 1) :=
+  ⟨_, funext fun t ↦ by simp [contractNth], rfl⟩
+
+/-- Inserting an entry after a contracted pair of adjacent entries commutes with the
+contraction. -/
+theorem contractNth_castSucc_castSucc_insertNth_succ {j : Fin (n + 1)} {k : Fin n}
+    (hkj : k.castSucc < j) (x : α) (a : Fin (n + 1) → α) :
+    contractNth k.castSucc.castSucc op (j.succ.insertNth (α := fun _ ↦ α) x a) =
+      j.insertNth x (contractNth k.castSucc op a) := by
+  obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  -- Write both tuples as restrictions of sequences indexed by `ℕ`, and compare entries by
+  -- the arithmetic of their indices.
+  obtain ⟨G, hc, hG⟩ := exists_contractNth_castSucc_comp_val op k g
+  funext i
+  rw [hc, insertNth_comp_val_apply]
+  simp only [Function.comp_def, contractNth, insertNth_comp_val_apply, val_castSucc, val_succ,
+    Nat.insertNat_def, hG]
+  rw [lt_def, val_castSucc] at hkj
+  split_ifs <;> first | omega | rfl | (congr 1; omega)
+
+/-- Inserting an entry before a contracted pair of adjacent entries commutes with the
+contraction. -/
+theorem contractNth_succ_castSucc_insertNth_castSucc {j : Fin (n + 1)} {k : Fin n}
+    (hjk : j ≤ k.castSucc) (x : α) (a : Fin (n + 1) → α) :
+    contractNth k.succ.castSucc op (j.castSucc.insertNth (α := fun _ ↦ α) x a) =
+      j.insertNth x (contractNth k.castSucc op a) := by
+  obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  -- As in `contractNth_castSucc_castSucc_insertNth_succ`, compare entries through `ℕ`.
+  obtain ⟨G, hc, hG⟩ := exists_contractNth_castSucc_comp_val op k g
+  funext i
+  rw [hc, insertNth_comp_val_apply]
+  simp only [Function.comp_def, contractNth, insertNth_comp_val_apply, val_castSucc, val_succ,
+    Nat.insertNat_def, hG]
+  rw [le_def, val_castSucc] at hjk
+  split_ifs <;> first | omega | rfl | (congr 1; omega) | (congr 2; omega)
+
+end InsertNth
 
 end Fin

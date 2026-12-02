@@ -24,9 +24,10 @@ inherits left and right invariance, openness positivity, finiteness on compact s
 structure, outer regularity, compact inner regularity on finite-measure sets, inner regularity, and
 regularity directly as typeclass instances. When `H` is σ-compact and `μ` is finite on compact
 sets, `μ.comap ((↑) : H → G)` is σ-finite (`OpenSubgroup.sigmaFinite_comap`), hence inner regular
-whenever `μ` is inner regular on sets of finite measure (`OpenSubgroup.innerRegular_comap`). On a
-locally compact group, the modular character of `H` agrees with the restriction of the modular
-character of `G` (`OpenSubgroup.modularCharacter_eq`).
+whenever `μ` is inner regular on sets of finite measure
+(`OpenSubgroup.innerRegular_comap_of_isSigmaCompact`). On a locally compact group, the modular
+character of `H` agrees with the restriction of the modular character of `G`
+(`OpenSubgroup.modularCharacter_eq`).
 
 This file develops five families of results for `(H, μ.comap ((↑) : H → G))`:
 
@@ -63,8 +64,8 @@ This file develops five families of results for `(H, μ.comap ((↑) : H → G))
   `μ.comap ((↑) : H → G)`; its left and right invariance are the instances
   `Measure.isMulLeftInvariant_comap_subtype` and `Measure.isMulRightInvariant_comap_subtype`,
   which hold for every subgroup.
-* `OpenSubgroup.sigmaFinite_comap`, `OpenSubgroup.innerRegular_comap`: σ-finiteness and inner
-  regularity of `μ.comap ((↑) : H → G)` when `IsSigmaCompact (H : Set G)`.
+* `OpenSubgroup.sigmaFinite_comap`: σ-finiteness of `μ.comap ((↑) : H → G)` when
+  `IsSigmaCompact (H : Set G)`.
 * `OpenSubgroup.modularCharacter_eq`:
   `Measure.modularCharacter (y : G) = Measure.modularCharacter y` for `y : H`.
 * `OpenSubgroup.integral_eq_comap`, `OpenSubgroup.integral_comap_congr`: ambient Bochner integral
@@ -149,16 +150,6 @@ instance instOuterRegularComap [OpensMeasurableSpace G] [μ.OuterRegular] :
 theorem sigmaFinite_comap [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
     (hH : IsSigmaCompact (H : Set G)) : SigmaFinite (μ.comap ((↑) : H → G)) :=
   hH.sigmaFinite_comap_subtype H.isOpen.measurableSet
-
-/-- If `H` is σ-compact and `μ` is finite on compact sets and inner regular on sets of finite
-measure, then `μ.comap ((↑) : H → G)` is inner regular on all measurable sets. -/
-@[to_additive /-- If `H` is σ-compact and `μ` is finite on compact sets and inner regular on sets of
-finite measure, then `μ.comap ((↑) : H → G)` is inner regular on all measurable sets. -/]
-theorem innerRegular_comap [BorelSpace G] [IsFiniteMeasureOnCompacts μ]
-    [μ.InnerRegularCompactLTTop] (hH : IsSigmaCompact (H : Set G)) :
-    (μ.comap ((↑) : H → G)).InnerRegular := by
-  have := H.sigmaFinite_comap μ hH
-  infer_instance
 
 end Instances
 

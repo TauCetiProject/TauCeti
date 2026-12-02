@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.Quiver.Reorient
+public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Basic
@@ -33,11 +34,19 @@ one convenient witness that every graph admits an orientation.
   to its larger endpoint.
 * `TauCeti.DoubledQuiver.Orientation.comap`: pull an orientation back along a graph homomorphism.
   It is functorial (`comap_id`, `comap_comp`).
+* `TauCeti.DoubledQuiver.Orientation.sumDartEquiv`: every dart is a chosen dart or the reversal
+  of one, so a sum over the darts splits into the chosen darts and their reversals
+  (`TauCeti.DoubledQuiver.Orientation.sum_add_sum_symm`).
+* `TauCeti.DoubledQuiver.Orientation.edgeEquiv`: the chosen darts correspond to the edges, so an
+  orientation has as many darts as the graph has edges
+  (`TauCeti.DoubledQuiver.Orientation.card_carrier`).
 * `SimpleGraph.Coloring.sourceSink`: direct every edge toward the `true` endpoint of a
   two-colouring.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
+* `TauCeti.DoubledQuiver.OrientedQuiver.underlyingGraphIso`: the graph underlying the oriented
+  quiver is the graph itself.
 * `TauCeti.DoubledQuiver.OrientedQuiver.map`: a graph homomorphism that sends chosen darts to
   chosen darts maps one oriented quiver to the other. It is functorial (`map_id`, `map_comp`) and
   commutes with `forget` (`map_comp_forget`).
@@ -161,6 +170,78 @@ theorem comap_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) (f : G →g H)
   ext d
   rw [mem_comap_iff, mem_comap_iff, mem_comap_iff, SimpleGraph.Hom.mapDart_comp]
 
+/-! ### Chosen darts, reversed darts and edges -/
+
+variable (o : Orientation G)
+
+/-- Every dart is either a chosen dart or the reversal of a chosen dart, and not both: the left
+summand is sent to the chosen darts and the right summand to their reversals. -/
+noncomputable def sumDartEquiv : o.carrier ⊕ o.carrier ≃ G.Dart where
+  toFun := Sum.elim Subtype.val fun d => d.val.symm
+  invFun d := by
+    classical
+    exact if h : d ∈ o then .inl ⟨d, h⟩ else .inr ⟨d.symm, (o.symm_mem_iff_notMem d).2 h⟩
+  left_inv := by
+    rintro (d | d)
+    · simp
+    · have hd : d.val.symm ∉ o := (o.symm_notMem_iff_mem d.val).2 d.property
+      simp [hd]
+  right_inv d := by
+    by_cases h : d ∈ o <;> simp [h]
+
+/-- A chosen dart in the left summand is sent to itself. -/
+@[simp]
+theorem sumDartEquiv_inl (d : o.carrier) : o.sumDartEquiv (.inl d) = d.val :=
+  (rfl)
+
+/-- A chosen dart in the right summand is sent to its reversal. -/
+@[simp]
+theorem sumDartEquiv_inr (d : o.carrier) : o.sumDartEquiv (.inr d) = d.val.symm :=
+  (rfl)
+
+/-- A sum over all darts is the sum over the chosen darts plus the sum over their reversals. -/
+theorem sum_add_sum_symm [Fintype G.Dart] [Fintype o.carrier] {M : Type*} [AddCommMonoid M]
+    (f : G.Dart → M) : ∑ d : o.carrier, f d.val + ∑ d : o.carrier, f d.val.symm = ∑ d, f d := by
+  have h := Fintype.sum_equiv o.sumDartEquiv (fun s => f (o.sumDartEquiv s)) f fun _ => rfl
+  simpa only [Fintype.sum_sum_type, sumDartEquiv_inl, sumDartEquiv_inr] using h
+
+/-- Taking the underlying edge is a bijection from the chosen darts of an orientation onto the
+edges of the graph. -/
+noncomputable def edgeEquiv : o.carrier ≃ G.edgeSet :=
+  Equiv.ofBijective (fun d => ⟨d.val.edge, d.val.edge_mem⟩) <| by
+    refine ⟨fun d₁ d₂ h => ?_, fun e => ?_⟩
+    · rcases (SimpleGraph.dart_edge_eq_iff d₁.val d₂.val).1 (congrArg Subtype.val h) with h | h
+      · exact Subtype.ext h
+      · exact absurd (h ▸ d₁.property) ((o.symm_notMem_iff_mem d₂.val).2 d₂.property)
+    · obtain ⟨⟨x, y⟩, he⟩ := e
+      have hxy : G.Adj x y := G.mem_edgeSet.1 he
+      by_cases hd : (⟨(x, y), hxy⟩ : G.Dart) ∈ o
+      · exact ⟨⟨_, hd⟩, rfl⟩
+      · exact ⟨⟨_, (o.symm_mem_iff_notMem _).2 hd⟩, Subtype.ext Sym2.eq_swap⟩
+
+/-- A chosen dart is sent to its underlying edge. -/
+@[simp]
+theorem coe_edgeEquiv_apply (d : o.carrier) : (o.edgeEquiv d : Sym2 V) = d.val.edge :=
+  (rfl)
+
+/-- The chosen dart over an edge lies over that edge. -/
+@[simp]
+theorem edge_edgeEquiv_symm_apply (e : G.edgeSet) : (o.edgeEquiv.symm e).val.edge = e := by
+  rw [← coe_edgeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- A sum over the chosen darts of a function of their edges is the sum over the edges. -/
+theorem sum_edge [Fintype G.edgeSet] [Fintype o.carrier] {M : Type*}
+    [AddCommMonoid M] (f : Sym2 V → M) :
+    ∑ d : o.carrier, f d.val.edge = ∑ e ∈ G.edgeFinset, f e := by
+  rw [← Finset.sum_coe_sort G.edgeFinset]
+  exact Fintype.sum_equiv (o.edgeEquiv.trans (Equiv.subtypeEquivRight fun _ => by simp)) _ _
+    fun _ => rfl
+
+/-- An orientation chooses as many darts as the graph has edges. -/
+theorem card_carrier [Fintype G.edgeSet] [Fintype o.carrier] :
+    Fintype.card o.carrier = G.edgeFinset.card := by
+  rw [Fintype.card_congr o.edgeEquiv, SimpleGraph.edgeFinset_card]
+
 end Orientation
 
 /-- The quiver obtained by retaining only the darts selected by an orientation. -/
@@ -246,6 +327,34 @@ theorem homEquiv_symm_apply {i j : V} (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G
 theorem exists_eq_arrow {i j : V} (e : vertex G o i ⟶ vertex G o j) :
     ∃ (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G.Dart) ∈ o), e = arrow G o h ho :=
   ⟨(homEquiv G o i j e).val, (homEquiv G o i j e).property, Subsingleton.elim _ _⟩
+
+/-- Two vertices are adjacent in the graph underlying an oriented quiver exactly when they are
+adjacent in the graph: one of the two darts over each edge is chosen. -/
+@[simp high]
+theorem underlyingGraph_adj_vertex {i j : V} :
+    (Quiver.underlyingGraph (OrientedQuiver G o)).Adj (vertex G o i) (vertex G o j) ↔
+      G.Adj i j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Quiver.underlyingGraph_adj.mpr ⟨?_, ?_⟩⟩
+  · obtain ⟨-, e | e⟩ := Quiver.underlyingGraph_adj.mp h
+    · exact (exists_eq_arrow G o e.some).1
+    · exact (exists_eq_arrow G o e.some).1.symm
+  · simpa [← vertexEquiv_apply] using h.ne
+  · by_cases ho : (⟨(i, j), h⟩ : G.Dart) ∈ o
+    · exact .inl ⟨arrow G o h ho⟩
+    · exact .inr ⟨arrow G o h.symm ((o.symm_mem_iff_notMem _).2 ho)⟩
+
+/-- The graph underlying the oriented quiver of an orientation of `G` is `G`. -/
+def underlyingGraphIso : G ≃g Quiver.underlyingGraph (OrientedQuiver G o) where
+  toEquiv := vertexEquiv G o
+  map_rel_iff' := underlyingGraph_adj_vertex G o
+
+@[simp]
+theorem underlyingGraphIso_apply (i : V) : underlyingGraphIso G o i = vertex G o i :=
+  (rfl)
+
+@[simp]
+theorem underlyingGraphIso_symm_vertex (i : V) : (underlyingGraphIso G o).symm (vertex G o i) = i :=
+  vertexEquiv_symm_vertex G o i
 
 /-- For the linear-order orientation, there is one arrow from `i` to `j` exactly when `i < j`
 and the vertices are adjacent. -/
@@ -356,11 +465,12 @@ theorem sum_card_hom_add_card_hom_mul [Fintype V] [DecidableRel G.Adj] {S : Type
   simp only [vertexEquiv_apply, vertexEquiv_symm_vertex, hc j]
 
 /-- **A positive superadditive weight on an oriented graph excludes isolated vertices.** Let `δ`
-be a weight on the vertices of an orientation of a finite simple graph over an ordered
-semiring, positive at every vertex, with `2 δ_i ≤ ∑_j (#(i ⟶ j) + #(j ⟶ i)) δ_j` at every
-vertex of the oriented quiver. Then every vertex of the graph has a neighbour. -/
+be a weight on the vertices of an orientation of a finite simple graph, valued in a
+non-associative semiring whose addition is ordered, positive at every vertex, with
+`2 δ_i ≤ ∑_j (#(i ⟶ j) + #(j ⟶ i)) δ_j` at every vertex of the oriented quiver. Then every vertex
+of the graph has a neighbour. -/
 theorem exists_adj_of_pos_two_mul_le_sum [Finite V]
-    {S : Type*} [Semiring S] [PartialOrder S] [IsOrderedRing S]
+    {S : Type*} [NonAssocSemiring S] [PartialOrder S] [IsOrderedAddMonoid S]
     (δ : OrientedQuiver G o → S) (hδ : ∀ i, 0 < δ i)
     (hδle : ∀ i, 2 * δ i ≤
       ∑ j, ((Fintype.card (i ⟶ j) + Fintype.card (j ⟶ i) : ℕ) : S) * δ j)

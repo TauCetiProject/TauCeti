@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Complex.JensenFormula
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -94,6 +95,17 @@ theorem MemUpperHalfPlaneHardy.upperHalfPlaneHardyNorm_lt_top (hF : MemUpperHalf
 theorem eLpNorm_le_upperHalfPlaneHardyNorm (p : ℝ≥0∞) {y : ℝ} (hy : 0 < y) :
     eLpNorm (fun x : ℝ ↦ F (x + y * I)) p ≤ upperHalfPlaneHardyNorm p F :=
   le_iSup₂ (f := fun (y : ℝ) (_ : 0 < y) ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I)) p) y hy
+
+/-- Each positive-height slice of a Hardy function is continuous. -/
+theorem MemUpperHalfPlaneHardy.continuous_slice (hF : MemUpperHalfPlaneHardy p F)
+    {y : ℝ} (hy : 0 < y) : Continuous (fun x : ℝ ↦ F (x + y * I)) :=
+  hF.differentiableOn.continuousOn.comp_ofReal_add_mul_I_upperHalfPlane hy
+
+/-- Each positive-height slice belongs to the same Lebesgue space as the Hardy exponent. -/
+theorem MemUpperHalfPlaneHardy.memLp_slice (hF : MemUpperHalfPlaneHardy p F)
+    {y : ℝ} (hy : 0 < y) : MemLp (fun x : ℝ ↦ F (x + y * I)) p volume :=
+  memLp_iff.mpr ((eLpNorm_le_upperHalfPlaneHardyNorm p hy).trans_lt
+    hF.upperHalfPlaneHardyNorm_lt_top)
 
 /-- The Hardy norm is at most `C` iff the `L^p` norm of `F` on every horizontal line in `ℂ₊` is. -/
 theorem upperHalfPlaneHardyNorm_le_iff {C : ℝ≥0∞} :

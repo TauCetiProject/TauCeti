@@ -244,6 +244,50 @@ theorem hasHenstockIntervalIntegral_zero (a b : ℝ) :
     HasHenstockIntervalIntegral (0 : ℝ → E) a b 0 := by
   simpa only [Pi.zero_def, smul_zero] using hasHenstockIntervalIntegral_const (0 : E) a b
 
+private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
+    (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C * |b - a| := by
+  rw [uIoc_of_le hab.le, ← ae_restrict_iff' measurableSet_Ioc] at hC
+  have : (ae (volume.restrict (Ioc a b))).NeBot := ae_restrict_neBot.2 (by simp [hab])
+  have hC0 : 0 ≤ C := by
+    obtain ⟨x, hx⟩ := hC.exists
+    exact (norm_nonneg _).trans hx
+  -- Changing `f` on a null set makes the bound hold at every point of the closed box.
+  set S := {x | x ∈ Ioc a b ∧ ‖f x‖ ≤ C}
+  have hg : HasHenstockIntervalIntegral (S.indicator f) a b y := by
+    refine h.congr_ae ?_
+    rw [uIoc_of_le hab.le]
+    filter_upwards [hC, ae_restrict_mem measurableSet_Ioc] with x hx hxs
+    exact (indicator_of_mem (s := S) ⟨hxs, hx⟩ f).symm
+  have hle (x : Fin 1 → ℝ) : ‖S.indicator f (x 0)‖ ≤ C := by
+    by_cases hx : x 0 ∈ S
+    · simpa only [indicator_of_mem hx] using hx.2
+    · simpa only [indicator_of_notMem hx, norm_zero] using hC0
+  have hbox := (hasHenstockIntervalIntegral_iff_of_lt hab).mp hg
+  have hnorm : ‖integral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ S.indicator f (x 0)) BoxAdditiveMap.volume‖ ≤
+        volume.real (intervalBox a b hab : Set (Fin 1 → ℝ)) * C :=
+    norm_integral_le_of_le_const (fun x _ ↦ hle x) volume
+  rwa [hbox.integral_eq, volume_real_intervalBox, mul_comm, ← abs_of_pos (sub_pos.2 hab)] at hnorm
+
+/-- An almost everywhere bound on the norm of the integrand on the interval bounds the norm of
+its oriented Henstock integral. The integrand need not be Bochner integrable. -/
+theorem HasHenstockIntervalIntegral.norm_le_of_norm_le_const_ae {C : ℝ}
+    (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C * |b - a| := by
+  rcases lt_trichotomy a b with hab | rfl | hba
+  · exact norm_le_of_norm_le_const_ae_of_lt hab h hC
+  · simp [hasHenstockIntervalIntegral_same.mp h]
+  · simpa only [norm_neg, abs_sub_comm] using
+      norm_le_of_norm_le_const_ae_of_lt hba h.symm (by simpa only [uIoc_comm] using hC)
+
+/-- A bound on the norm of the integrand on the interval bounds the norm of its oriented Henstock
+integral. The integrand need not be Bochner integrable. -/
+theorem HasHenstockIntervalIntegral.norm_le_of_norm_le_const {C : ℝ}
+    (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ x ∈ uIoc a b, ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C * |b - a| :=
+  h.norm_le_of_norm_le_const_ae (Filter.Eventually.of_forall hC)
+
 /-- A linear isometry `e : E →ₗᵢ[ℝ] F` preserves and reflects the oriented Henstock integral with a
 prescribed value: `e ∘ f` has integral `e y` if and only if `f` has integral `y`. This does not
 assert that every integral of `e ∘ f` is of this form, since an integral in `F` need not lie in the

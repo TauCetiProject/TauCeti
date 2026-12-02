@@ -13,10 +13,12 @@ import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
+import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.LocallyConvex.DominatedSeries
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
@@ -656,7 +658,7 @@ private theorem summable_badCoeff_smul_modulate [DiscreteTopology L] [IsZLattice
       ℂ ⊤ ⟨tsupport χ₁, χ₁.hasCompactSupport.isCompact⟩ k χ₁.toSupportedInTSupport *
         (1 + 2 * π) ^ k) * ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹ / (1 + ‖ζ‖) ^ N
   have hb (k : ℕ) : Summable (b k) := (hq.mul_left _).div_const _
-  refine ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ ?_
+  refine (ContDiffMapSupportedIn.withSeminorms ..).summable_smul_of_le hb fun k m ↦ ?_
   have h := one_add_pow_mul_norm_badCoeff_mul_seminorm_le (A₁ := A₁) χ₁
     (le_max_right (C (q + k)) 0) (fun n hn ↦ (hC (q + k) n hn).trans (le_max_left _ _)) m
   rw [le_div_iff₀ hζ]

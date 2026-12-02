@@ -58,37 +58,10 @@ theorem mgf_sub_integral_le_of_nonneg_exp_le_two [IsProbabilityMeasure μ] {Y : 
   let Z : Ω → ℝ := fun ω ↦ Y ω - m; have hZ_int : Integrable Z μ := hY_int.sub (integrable_const m)
   have hZ_mean : ∫ ω, Z ω ∂μ = 0 := by
     rw [integral_sub hY_int (integrable_const m), integral_const, probReal_univ, one_smul, sub_self]
-  have hexp_half_le : exp (1 / 2 : ℝ) ≤ 3 := by
-    have h := mul_le_mul_of_nonneg_right
-      (exp_neg (1 / 2 : ℝ) ▸ add_one_le_exp (-(1 / 2 : ℝ))) (exp_pos (1 / 2 : ℝ)).le
-    rw [inv_mul_cancel₀ (exp_pos _).ne'] at h; linarith
   have hpt : ∀ᵐ ω ∂μ, exp (θ * Z ω) ≤ 1 + θ * Z ω + 12 * B ^ 2 * θ ^ 2 * exp (Y ω / B) := by
     filter_upwards [hY_nonneg] with ω hω
-    let u : ℝ := Y ω / B; have hu0 : 0 ≤ u := div_nonneg hω hB.le
-    have hY_eq : Y ω = B * u := (mul_div_cancel₀ _ hB.ne').symm
-    have hZ_abs : |Z ω| ≤ B * (u + 1) := abs_le.2 ⟨by dsimp [Z]; nlinarith, by dsimp [Z]; nlinarith⟩
-    have hθZ : |θ * Z ω| ≤ u / 2 + 1 / 2 := (abs_mul θ (Z ω)) ▸
-      (mul_le_mul_of_nonneg_left hZ_abs (abs_nonneg θ)).trans
-        (by linarith [mul_le_mul_of_nonneg_right hθ (by positivity : 0 ≤ u + 1)])
-    have hu_quad : (u + 1) ^ 2 ≤ 8 * exp (u / 2) := by
-      have hpoly : (u + 1) ^ 2 ≤ 8 * (1 + u / 2 + (u / 2) ^ 2 / 2) := by nlinarith
-      linarith [hpoly, Real.quadratic_le_exp_of_nonneg (by positivity : 0 ≤ u / 2)]
-    have hu_exp : (u + 1) ^ 2 * exp (u / 2 + 1 / 2) ≤ 24 * exp u := by
-      have hmul := mul_le_mul hu_quad (mul_le_mul_of_nonneg_left hexp_half_le (exp_pos (u / 2)).le)
-        (by positivity) (by positivity)
-      have hexp_sq : exp (u / 2) * exp (u / 2) = exp u := by rw [← exp_add]; ring_nf
-      rw [exp_add]; linarith [hexp_sq]
-    have h1 : (θ * Z ω) ^ 2 / 2 * exp |θ * Z ω| ≤
-        (B ^ 2 * θ ^ 2 / 2) * ((u + 1) ^ 2 * exp (u / 2 + 1 / 2)) := by
-      have hZ_sq : (θ * Z ω) ^ 2 ≤ B ^ 2 * θ ^ 2 * (u + 1) ^ 2 := by
-        have habs_sq : (θ * Z ω) ^ 2 = θ ^ 2 * |Z ω| ^ 2 := by rw [sq_abs]; ring
-        rw [habs_sq]; nlinarith [pow_le_pow_left₀ (abs_nonneg _) hZ_abs 2, sq_nonneg θ]
-      have hreassoc : (B ^ 2 * θ ^ 2 / 2) * ((u + 1) ^ 2 * exp (u / 2 + 1 / 2)) =
-          (B ^ 2 * θ ^ 2 * (u + 1) ^ 2 / 2) * exp (u / 2 + 1 / 2) := by ring
-      rw [hreassoc]
-      exact mul_le_mul (by linarith) (exp_le_exp.2 hθZ) (exp_pos _).le (by positivity)
-    exact (Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (θ * Z ω)).trans
-      (by linarith [mul_le_mul_of_nonneg_left hu_exp (by positivity : 0 ≤ B ^ 2 * θ ^ 2 / 2)])
+    have h := Real.exp_mul_sub_le_one_add_add_mul_exp hm_nonneg hm_le hθ (div_nonneg hω hB.le)
+    rwa [mul_div_cancel₀ _ hB.ne'] at h
   have hf1 : Integrable (fun ω ↦ 1 + θ * Z ω) μ := (integrable_const 1).add (hZ_int.const_mul θ)
   have hdom : Integrable (fun ω ↦ 1 + θ * Z ω + 12 * B ^ 2 * θ ^ 2 * exp (Y ω / B)) μ :=
     hf1.add (hY_int_exp.const_mul (12 * B ^ 2 * θ ^ 2))

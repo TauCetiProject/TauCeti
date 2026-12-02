@@ -45,9 +45,14 @@ throughout (`TauCeti.pontryaginThomCollapseMap_homotopicRel`,
 `TauCeti.pontryaginThomCollapseMap_comp_prodUnitsHomeomorph_homotopicRel`). So for a base point
 of `M` outside the tubes they are based homotopies, with `∞` as the base point of `OnePoint V`.
 
+For a constant change of framing by `A`, the collapse of the reframed tube is the collapse of `τ`
+followed by the extension of `A⁻¹` to `OnePoint V`
+(`TauCeti.pontryaginThomCollapse_comp_prodUnitsHomeomorph_const`).
+
 For `V = ℝᵏ`, composing with a homeomorphism `OnePoint ℝᵏ ≃ₜ Sᵏ` sending `∞` to a basepoint `s₀`
 gives the collapse onto the sphere, `TauCeti.pontryaginThomSphereMap`, which sends the complement
-of the tube to `s₀`.
+of the tube to `s₀`. A constant change of framing by `A` composes it with the homeomorphism of `Sᵏ`
+induced by `A⁻¹` (`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const`).
 
 ## Main declarations
 
@@ -55,6 +60,11 @@ of the tube to `s₀`.
   section.
 * `TauCeti.pontryaginThomCollapse τ`: the Pontryagin–Thom collapse `M → OnePoint V`.
 * `TauCeti.IsFramedTube.isEmbedding`: the core of a framed tube is an embedding.
+* `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
+  its core is a framed tube around that point, and near that point the two collapses agree
+  (`TauCeti.IsFramedTube.pontryaginThomCollapse_eventuallyEq_comp_prodMap_const`).
+* `Topology.IsOpenEmbedding.isFramedTube_prodMap`: an open embedding `e : V → F` gives the product
+  tube `(x, v) ↦ (x, e v)` around the slice `S × {e 0}` of `S × F`.
 * `TauCeti.isLocalHomeomorphOn_pontryaginThomCollapse_comp`: the collapse along a map
   is a local homeomorphism where the normal coordinate of the map is.
 * `TauCeti.pontryaginThomCollapseMap`: the collapse as a continuous map.
@@ -62,6 +72,8 @@ of the tube to `s₀`.
   relative to the points outside every tube of the isotopy.
 * `TauCeti.pontryaginThomCollapseMap_homotopic`: isotopic tubes have homotopic collapses.
 * `TauCeti.pontryaginThomSphereMap`: the collapse onto the sphere `Sᵏ`.
+* `TauCeti.pontryaginThomSphereMap_homeomorph_comp`: following the tube by a homeomorphism `e`
+  of the ambient space precomposes the collapse with `e⁻¹`.
 
 ## References
 
@@ -177,6 +189,42 @@ theorem continuous (h : IsFramedTube f τ) : Continuous f :=
 theorem isClosed_range [CompactSpace S] [T2Space M] (h : IsFramedTube f τ) : IsClosed (range f) :=
   (isCompact_range h.continuous).isClosed
 
+/-- **The tube around an isolated point of the core.** If `s` is an isolated point of the core
+`S` of a framed tube `τ : S × V → M`, then `v ↦ τ (s, v)` is a framed tube around the single point
+`f s`. -/
+theorem comp_prodMap_const (h : IsFramedTube f τ) {s : S} (hs : IsOpen ({s} : Set S)) :
+    IsFramedTube (fun _ : Unit ↦ f s) (τ ∘ Prod.map (fun _ : Unit ↦ s) id) := by
+  refine ⟨h.isOpenEmbedding.comp (IsOpenEmbedding.prodMap ?_ IsOpenEmbedding.id),
+    fun _ ↦ h.apply_zero s⟩
+  -- A map out of `Unit` is an open embedding exactly when its image is open.
+  refine IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_const
+    (injective_of_subsingleton _) fun U _ ↦ ?_
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
+  · simp
+  · rwa [Subsingleton.eq_univ_of_nonempty ⟨u, hu⟩, image_univ, range_const]
+
+/-- Near a point `f s` of the core, the collapse of the tube `τ` agrees with the collapse of the
+tube `v ↦ τ (s, v)` around the single point `f s`: on the open set `τ ({s} × V)` both read the
+normal coordinate. -/
+theorem pontryaginThomCollapse_eventuallyEq_comp_prodMap_const (h : IsFramedTube f τ) {s : S}
+    (hs : IsOpen ({s} : Set S)) :
+    pontryaginThomCollapse τ =ᶠ[𝓝 (f s)]
+      pontryaginThomCollapse (τ ∘ Prod.map (fun _ : Unit ↦ s) id) := by
+  have hs' := h.comp_prodMap_const hs
+  filter_upwards [hs'.isOpenEmbedding.isOpenMap.isOpen_range.mem_nhds
+    ⟨((), 0), hs'.apply_zero ()⟩] with m hm
+  obtain ⟨⟨u, v⟩, rfl⟩ := hm
+  rw [pontryaginThomCollapse_apply hs'.isOpenEmbedding.injective, comp_apply, Prod.map_apply,
+    pontryaginThomCollapse_apply h.isOpenEmbedding.injective, id]
+
+omit [TopologicalSpace M] in
+/-- **The product tube.** An open embedding `e : V → F` gives the framed tube
+`(x, v) ↦ (x, e v)` of `S × F` around the slice `S × {e 0}`, with the framing read off `e`. -/
+theorem _root_.Topology.IsOpenEmbedding.isFramedTube_prodMap {F : Type*} [TopologicalSpace F]
+    {e : V → F} (he : IsOpenEmbedding e) :
+    IsFramedTube (fun x : S ↦ (x, e 0)) (Prod.map id e) :=
+  ⟨IsOpenEmbedding.id.prodMap he, fun _ ↦ rfl⟩
+
 /-- A map of the ambient spaces carrying the tube `τ'` to the tube `τ` fibrewise carries the core
 of `τ'` into the core of `τ`. -/
 lemma mapsTo_range_of_apply_eq {B' S' : Type*} [TopologicalSpace B'] [TopologicalSpace S']
@@ -274,6 +322,24 @@ theorem pontryaginThomCollapse_comp_prodUnitsHomeomorph_apply (hτ : Injective �
     ((↑(A x)⁻¹ : V →L[𝕜] V) v)
   simpa [← mul_apply_eq_comp] using h
 
+omit [TopologicalSpace M] in
+/-- **Changing the framing by a linear automorphism `A` composes the collapse with `A⁻¹`.** The
+Pontryagin–Thom collapse of the tube `(x, v) ↦ τ (x, A v)` is the collapse of `τ` followed by the
+extension of `A⁻¹` to the one-point compactification of `V`. -/
+theorem pontryaginThomCollapse_comp_prodUnitsHomeomorph_const (hτ : Injective τ)
+    (A : (V →L[𝕜] V)ˣ) :
+    pontryaginThomCollapse (τ ∘ prodUnitsHomeomorph (fun _ : S ↦ A) continuous_const) =
+      OnePoint.map (↑A⁻¹ : V →L[𝕜] V) ∘ pontryaginThomCollapse τ := by
+  -- Pointwise `A⁻¹ (A v) = v`: the normal coordinate is `A⁻¹` of that of the reframed tube.
+  have hsnd : (Prod.snd : S × V → V) =
+      (⇑(↑A⁻¹ : V →L[𝕜] V) ∘ Prod.snd) ∘ prodUnitsHomeomorph (fun _ : S ↦ A) continuous_const := by
+    ext ⟨x, v⟩
+    simp [← mul_apply_eq_comp]
+  rw [pontryaginThomCollapse_eq_onePointCollapse, hsnd,
+    onePointCollapse_comp hτ (prodUnitsHomeomorph _ continuous_const).bijective,
+    pontryaginThomCollapse_eq_onePointCollapse]
+  exact (funext (map_onePointCollapse hτ _)).symm
+
 /-- **Homotopic framings give homotopic collapses, relative to the complement of the tube.** For
 a continuous family `A : [0, 1] × S → GL(V)` of linear automorphisms, the Pontryagin–Thom
 collapses of the tubes `(x, v) ↦ τ (x, A (0, x) v)` and `(x, v) ↦ τ (x, A (1, x) v)` are
@@ -363,6 +429,43 @@ theorem pontryaginThomSphereMap_homotopicRel {k : ℕ} [CompactSpace S] [T2Space
   rw [pontryaginThomSphereMap_eq_comp, pontryaginThomSphereMap_eq_comp]
   exact (pontryaginThomCollapseMap_homotopicRel h₀ h₁ hτ hτ₀ hτ₁).comp_continuousMap _
 
+/-- **The collapse onto the sphere of a reframed tube.** The collapse onto `Sᵏ` of the tube
+`(x, v) ↦ τ (x, A v)` is the collapse of `τ` followed by the homeomorphism of `Sᵏ` induced by
+`A⁻¹`. -/
+theorem pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const {k : ℕ} [CompactSpace S]
+    [T2Space M] {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ)
+    (A : ((Fin k → ℝ) →L[ℝ] (Fin k → ℝ))ˣ)
+    (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    pontryaginThomSphereMap
+        (hτ.comp (prodUnitsHomeomorph (fun _ : S ↦ A) continuous_const).isOpenEmbedding) s₀ =
+      ((ContinuousLinearEquiv.unitsEquiv ℝ (Fin k → ℝ) A⁻¹).onePointSphereHomeomorph s₀ :
+        C(_, _)).comp (pontryaginThomSphereMap hτ s₀) := by
+  -- The automorphism `unitsEquiv A⁻¹` is the unit `A⁻¹` itself, as a function.
+  have hA : ⇑(ContinuousLinearEquiv.unitsEquiv ℝ (Fin k → ℝ) A⁻¹) =
+      ⇑(↑A⁻¹ : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)) :=
+    funext (ContinuousLinearEquiv.unitsEquiv_apply ℝ (Fin k → ℝ) A⁻¹)
+  ext1 m
+  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap,
+    ContinuousMap.coe_ofClass, Function.comp_apply,
+    pontryaginThomCollapse_comp_prodUnitsHomeomorph_const hτ.injective,
+    ContinuousLinearEquiv.onePointSphereHomeomorph_onePointHomeomorphSphere, hA]
+
 end Framing
+
+/-- **Transport of the collapse onto the sphere along a homeomorphism.** The collapse onto `Sᵏ` of
+the tube `e ∘ τ`, for a homeomorphism `e : M ≃ₜ M'`, is the collapse of `τ` precomposed with
+`e⁻¹`. -/
+theorem pontryaginThomSphereMap_homeomorph_comp {M' : Type*} [TopologicalSpace S]
+    [TopologicalSpace M] [TopologicalSpace M'] [CompactSpace S] [T2Space M] [T2Space M'] {k : ℕ}
+    {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ) (e : M ≃ₜ M')
+    (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    pontryaginThomSphereMap (e.isOpenEmbedding.comp hτ) s₀ =
+      (pontryaginThomSphereMap hτ s₀).comp (e.symm : C(M', M)) := by
+  have h := onePointCollapse_equiv_comp (g := Prod.snd) hτ.injective e.toEquiv
+  rw [Homeomorph.coe_toEquiv, ← pontryaginThomCollapse_eq_onePointCollapse,
+    ← pontryaginThomCollapse_eq_onePointCollapse] at h
+  ext1 m
+  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, ContinuousMap.coe_ofClass,
+    comp_apply, h, Homeomorph.coe_symm_toEquiv]
 
 end TauCeti

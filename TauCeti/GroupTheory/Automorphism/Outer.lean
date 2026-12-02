@@ -40,6 +40,8 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
 * `TauCeti.OuterAut.congr`: the isomorphism of outer automorphism groups induced by an isomorphism
   of groups.
 * `TauCeti.OuterAut.mulEquivOfIsMulCommutative`: for commutative `G`, `OuterAut G ≃* MulAut G`.
+* `MonoidHom.outerAutMulActionOfCommMonoid`: for a commutative monoid `K`, the based action
+  `φ • ρ = ρ ∘ φ⁻¹` of `MulAut G` on `G →* K` descends to `OuterAut G`.
 
 ## Main results
 
@@ -218,6 +220,45 @@ theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
     (φ : TauCeti.OuterAut G) • c = φ • c := by
   rfl
 
+/-- Changing the source group by an isomorphism intertwines the outer automorphism actions. -/
+theorem congr_outerAut_smul {G' : Type*} [Group G'] (e : G ≃* G')
+    (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
+    congr e (a • c) = TauCeti.OuterAut.congr e a • congr e c := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [outerAut_coe_smul, TauCeti.OuterAut.congr_mk, smul_conjugacyClass,
+    congr_conjugacyClass]
+  congr 1
+  ext g
+  simp [MulAut.congr_apply]
+
+/-- The target homomorphism intertwines the actions of outer automorphisms of the source. -/
+theorem postcomp_outerAut_smul {L : Type*} [Group L] (f : K →* L)
+    (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
+    postcomp f (a • c) = a • postcomp f c := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+  rw [outerAut_coe_smul, outerAut_coe_smul, postcomp_smul]
+
 end ConjugacyClass
+
+section CommMonoid
+
+variable {G K : Type*} [Group G] [CommMonoid K]
+
+/-- For a commutative target, the based action descends to an action of the outer automorphism
+group on homomorphisms. -/
+instance outerAutMulActionOfCommMonoid : MulAction (TauCeti.OuterAut G) (G →* K) :=
+  MulAction.ofEndHom <| QuotientGroup.lift _
+    (MulAction.toEndHom (M := MulAut G) (α := G →* K)) <| by
+      rintro _ ⟨g, rfl⟩
+      exact funext (conj_smul_eq_self_of_commMonoid g)
+
+/-- For a commutative target, the outer class of an automorphism acts as the automorphism. -/
+@[simp]
+theorem outerAut_coe_smul (φ : MulAut G) (ρ : G →* K) :
+    (φ : TauCeti.OuterAut G) • ρ = φ • ρ :=
+  rfl
+
+end CommMonoid
 
 end MonoidHom

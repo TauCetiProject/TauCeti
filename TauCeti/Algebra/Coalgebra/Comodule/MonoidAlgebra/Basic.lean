@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -757,10 +758,8 @@ dimension of the `g`-weight space is the number of basis vectors of weight `g`. 
 theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
     (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
     finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
-  have hli : LinearIndepOn k id (b '' {i | wt i = g}) :=
-    b.linearIndependent.linearIndepOn_id.mono (Set.image_subset_range _ _)
-  rw [b.comoduleWeightSpace_eq_span wt hb g, finrank_span_set_eq_ncard hli,
-    Set.ncard_image_of_injective _ b.injective, ← Nat.card_coe_set_eq]
+  rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
+    ← Nat.card_coe_set_eq]
   rfl
 
 end WeightBasis

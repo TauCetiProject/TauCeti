@@ -12,8 +12,11 @@ public import TauCeti.Analysis.SpecialFunctions.Sigmoid
 /-!
 # Connecting orbits of a real flow
 
-Time translation on connecting points defines `Flow.connectingOrbitSetoid`, with no separation
-assumption on the phase space. Its quotient represents unparametrized connecting orbits.
+Time translation on the points of a set `S` defines `Flow.orbitRelOn`, with no separation
+assumption on the phase space. For the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` it is
+`Flow.connectingOrbitSetoid`, whose quotient represents unparametrized connecting orbits; unions of
+connecting sets, such as the trajectories between two critical submanifolds of a Morse–Bott
+function, are handled the same way.
 
 A periodic orbit with a forward or backward limit is constant. A nonconstant orbit with either
 limit is therefore injectively parametrized by time. In particular, an orbit connecting distinct
@@ -46,20 +49,25 @@ namespace Flow
 
 section OrbitRelation
 
-variable {E : Type*} [TopologicalSpace E] {φ : _root_.Flow ℝ E} {p q : E}
+variable {E : Type*} [TopologicalSpace E] {φ : _root_.Flow ℝ E} {S : Set E}
 
-/-- Time translation on connecting points, obtained by restricting the ambient orbit relation.
-The topology on its quotient is the quotient of the connecting set's subspace topology. -/
-def connectingOrbitSetoid (φ : _root_.Flow ℝ E) (p q : E) :
-    Setoid ↥(unstableSet φ p ∩ stableSet φ q) :=
+/-- Time translation on the points of a set `S`, obtained by restricting the ambient orbit relation.
+The topology on its quotient is the quotient of the subspace topology of `S`. For the connecting set
+`S = Wᵘ(p) ∩ Wˢ(q)` its classes are the unparametrized orbits from `p` to `q`. -/
+def orbitRelOn (φ : _root_.Flow ℝ E) (S : Set E) : Setoid ↥S :=
   (@AddAction.orbitRel ℝ E _ φ.toAddAction).comap Subtype.val
 
-/-- Connecting points are related exactly when one is a time translate of the other. -/
+/-- Two points of `S` are related exactly when one is a time translate of the other. -/
 @[simp]
-theorem connectingOrbitSetoid_apply
-    (x y : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    connectingOrbitSetoid φ p q x y ↔ ∃ t : ℝ, φ t y.val = x.val :=
+theorem orbitRelOn_apply (x y : ↥S) : orbitRelOn φ S x y ↔ ∃ t : ℝ, φ t y.val = x.val :=
   Iff.rfl
+
+/-- Time translation on connecting points: the orbit relation on `Wᵘ(p) ∩ Wˢ(q)`. Its quotient
+represents unparametrized orbits from `p` to `q`, with the quotient of the connecting set's subspace
+topology. -/
+abbrev connectingOrbitSetoid (φ : _root_.Flow ℝ E) (p q : E) :
+    Setoid ↥(unstableSet φ p ∩ stableSet φ q) :=
+  orbitRelOn φ (unstableSet φ p ∩ stableSet φ q)
 
 end OrbitRelation
 

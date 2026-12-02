@@ -69,6 +69,14 @@ noncomputable def externalProduct [M.HasFlatValues] [G.HasFlatValues]
   ((y.mapExactFunctor ((T).obj M)).comp (x.mapExactFunctor ((T).flip.obj G))
     (by lia)).comp (mk₀ μ) (add_zero n)
 
+/-- Unfolding lemma for `externalProduct`. -/
+lemma externalProduct_def [M.HasFlatValues] [G.HasFlatValues]
+    (μ : ((T).obj F).obj G ⟶ K) (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    externalProduct μ x y h =
+      ((y.mapExactFunctor ((T).obj M)).comp (x.mapExactFunctor ((T).flip.obj G))
+        (by lia)).comp (mk₀ μ) (add_zero n) := by
+  rfl
+
 /-- The external product is additive in the first argument. -/
 lemma add_externalProduct [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).obj G ⟶ K)
     (x x' : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :

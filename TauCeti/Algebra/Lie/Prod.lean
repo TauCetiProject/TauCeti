@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Hom
 
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # Products of Lie modules and Lie algebras
@@ -330,8 +331,8 @@ theorem ker_prodRepresentation (rho : L →ₗ⁅R⁆ Module.End R M)
     (sigma : L →ₗ⁅R⁆ Module.End R N) :
     (rho.prodRepresentation sigma).ker = rho.ker ⊓ sigma.ker := by
   ext x
-  simp only [LieHom.mem_ker, LieSubmodule.mem_inf, LinearMap.ext_iff, prodRepresentation_apply,
-    LinearMap.zero_apply, Prod.forall, Prod.mk_eq_zero]
+  simp only [LieSubmodule.mem_inf, mem_ker_iff_forall_apply_eq_zero, prodRepresentation_apply,
+    Prod.forall, Prod.mk_eq_zero]
   exact ⟨fun h ↦ ⟨fun m ↦ (h m 0).1, fun n ↦ (h 0 n).2⟩, fun h m n ↦ ⟨h.1 m, h.2 n⟩⟩
 
 /-- A product representation is faithful exactly when the kernels of its factors are disjoint. -/

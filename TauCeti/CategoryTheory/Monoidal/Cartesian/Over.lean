@@ -14,9 +14,9 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 # Products and base-change factorizations in a slice category
 
 The pullback of two sections over the same base has equal projections to that base.
-Consequently a product chart followed by multiplication in a monoid object evaluates as the
-product of its two sections. This is useful for restricting group operations to a subscheme
-covered by sections.
+Consequently a product chart followed by any morphism out of a product in `Over S`, such as
+multiplication in a monoid object, evaluates on the pairing of its two sections. This is useful
+for restricting group operations to a subscheme covered by sections.
 
 Multiplicative morphisms between slices over different bases preserve products of points; when
 the target is a group object they preserve identities, and between group objects they preserve
@@ -41,40 +41,30 @@ open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj
 
 attribute [local instance] Over.cartesianMonoidalCategory
 
-namespace TauCeti.CategoryTheory.Over
-
-variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
-
-/-- On a product of two section charts, multiplication after a map to a monoid object is the
-product of the resulting sections, pulled back from the base. -/
-@[reassoc]
-theorem pullback_map_comp_mul_left {D G : Over S} [MonObj G] (i : D ⟶ G)
-    (a b : 𝟙_ (Over S) ⟶ D) :
-    pullback.map (a.left ≫ D.hom) (b.left ≫ D.hom) D.hom D.hom a.left b.left (𝟙 S)
-      (Category.comp_id _) (Category.comp_id _) ≫ ((i ⊗ₘ i) ≫ μ[G]).left =
-      pullback.fst (a.left ≫ D.hom) (b.left ≫ D.hom) ≫ ((a ≫ i) * (b ≫ i)).left := by
-  have hsb (a : 𝟙_ (Over S) ⟶ D) : a.left ≫ D.hom = 𝟙 S := Over.w a
-  have hab : pullback.fst (a.left ≫ D.hom) (b.left ≫ D.hom) =
-      pullback.snd (a.left ≫ D.hom) (b.left ≫ D.hom) := by
-    have h := pullback.condition (f := a.left ≫ D.hom) (g := b.left ≫ D.hom)
-    simp only [hsb] at h
-    exact (Category.comp_id _).symm.trans (h.trans (Category.comp_id _))
-  rw [Hom.mul_def]
-  simp only [Over.comp_left, Over.lift_left, Over.tensorHom_left]
-  refine (Category.assoc _ _ _).symm.trans ?_
-  conv_rhs => rw [← Category.assoc]
-  apply congrArg (fun k ↦ k ≫ (μ[G]).left)
-  apply pullback.hom_ext
-  · simp [pullback.map, Category.assoc]
-  · simp [pullback.map, Category.assoc, hab]
-
-end TauCeti.CategoryTheory.Over
-
 namespace CategoryTheory.Over
 
 variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
 
 open scoped Obj
+
+/-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
+so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
+of `a` and `b`. Composing with any morphism out of `D ⊗ D'` evaluates it on this pairing. -/
+@[reassoc]
+theorem pullback_map_eq_fst_comp_lift_left {D D' : Over S} (a : 𝟙_ (Over S) ⟶ D)
+    (b : 𝟙_ (Over S) ⟶ D') :
+    pullback.map (a.left ≫ D.hom) (b.left ≫ D'.hom) D.hom D'.hom a.left b.left (𝟙 S)
+      (Category.comp_id _) (Category.comp_id _) =
+      pullback.fst (a.left ≫ D.hom) (b.left ≫ D'.hom) ≫ (lift a b).left := by
+  have hab : pullback.fst (a.left ≫ D.hom) (b.left ≫ D'.hom) =
+      pullback.snd (a.left ≫ D.hom) (b.left ≫ D'.hom) := by
+    have hs {E : Over S} (e : 𝟙_ (Over S) ⟶ E) : e.left ≫ E.hom = 𝟙 S := Over.w e
+    have h := pullback.condition (f := a.left ≫ D.hom) (g := b.left ≫ D'.hom)
+    simp only [hs] at h
+    exact (Category.comp_id _).symm.trans (h.trans (Category.comp_id _))
+  apply pullback.hom_ext
+  · simp [pullback.map]
+  · simp [pullback.map, hab]
 
 /-- The transpose along `Over.map p ⊣ Over.pullback p` of `g • y`, for points `g` and `y` of the
 base changes of `M` and `Y`, is the action of the transpose of `g` on the transpose of `y`. -/

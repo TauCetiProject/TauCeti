@@ -353,6 +353,23 @@ lemma twistedChainComplexMap_comp :
     LocalCoefficientSystem.twistedChainComplexMap_comp]
   simp only [Iso.app_hom, Category.assoc]
 
+/-- Two composable maps of pairs induce on relative twisted chains the map induced by any map
+equal to their composite, after the canonical identifications of the pulled-back coefficient
+systems. -/
+@[reassoc]
+lemma twistedChainComplexMap_comp_of_comp_eq {φ : P ⟶ S} (hφ : f ≫ g = φ) :
+    twistedChainComplexMap f ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K) ≫
+        twistedChainComplexMap g K =
+      P.twistedChainComplexCoefficientMap
+          ((fstPullbackCompIso f g K).inv ≫
+            eqToHom (congrArg (fun h : P ⟶ S ↦
+              (LocalCoefficientSystem.pullback (Hom.fst h).hom).obj K) hφ)) ≫
+        twistedChainComplexMap φ K := by
+  subst hφ
+  simp only [twistedChainComplexMap_comp, eqToHom_refl, Category.comp_id,
+    ← twistedChainComplexCoefficientMap_comp_assoc, Iso.inv_hom_id,
+    twistedChainComplexCoefficientMap_id, Category.id_comp]
+
 /-- The morphism between the short exact sequences of twisted chains induced by a map of
 topological pairs. -/
 def twistedChainComplexShortComplexMap :

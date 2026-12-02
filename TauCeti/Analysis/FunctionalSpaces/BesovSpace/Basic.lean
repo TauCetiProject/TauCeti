@@ -106,9 +106,10 @@ both its tempered distribution and this `Lᵖ` data.
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`, by which a block that is a sum of boundedly many pieces of nearby index is
   controlled by the weighted pieces.
-* `Memℓp.two_rpow_mul_mono` and `Memℓp.two_rpow_mul_of_lt`: for `a ≥ 0`, `(2^{js} aⱼ)ⱼ ∈ ℓ^q`
-  implies `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` when `s' ≤ s` and `q ≤ q'`, or when `s' < s` and `q' ≠ 0`; the
-  monotonicity of the Besov scale, here and on the torus, is this statement for `aⱼ = ‖Δⱼ u‖_p`.
+* `Memℓp.two_rpow_mul_mono` and `Memℓp.two_rpow_mul_of_lt`: for a real sequence `a`,
+  `(2^{js} aⱼ)ⱼ ∈ ℓ^q` implies `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` when `s' ≤ s` and `q ≤ q'`, or when
+  `s' < s` and `q' ≠ 0`; the monotonicity of the Besov scale, here and on the torus, is this
+  statement for `aⱼ = ‖Δⱼ u‖_p`.
 * `TauCeti.two_rpow_mul_norm_tsum_le`: the weighted estimate
   `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}` when
   `gⱼ = 0` for `j + N ≤ k`, `‖gⱼ‖ ≤ K xⱼ` and `2^{js} xⱼ ≤ aⱼ`, by which a block meeting all pieces
@@ -149,29 +150,29 @@ theorem TauCeti.two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGro
         · exact (hg j).trans (by gcongr; exact le_max_left C 0)
     _ = _ := by ring
 
-/-- **Monotonicity of dyadically weighted sequences.** If `a ≥ 0` and `(2^{js} aⱼ)ⱼ ∈ ℓ^q`, then
-`(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' ≤ s` and `q ≤ q'`. -/
+/-- **Monotonicity of dyadically weighted sequences.** If `(2^{js} aⱼ)ⱼ ∈ ℓ^q` for a real sequence
+`a`, then `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' ≤ s` and `q ≤ q'`. -/
 theorem Memℓp.two_rpow_mul_mono {a : ℕ → ℝ} {s s' : ℝ} {q q' : ℝ≥0∞}
-    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (ha : ∀ j, 0 ≤ a j) (hs : s' ≤ s)
-    (hq : q ≤ q') : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
-  refine (h.of_exponent_ge hq).mono fun j ↦ ?_
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (ha j))]
+    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (hs : s' ≤ s) (hq : q ≤ q') :
+    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
+  refine (h.of_exponent_ge hq).mono' fun j ↦ ?_
+  rw [norm_mul, norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ (s' * j)) (by positivity),
+    Real.norm_of_nonneg (r := (2 : ℝ) ^ (s * j)) (by positivity)]
   gcongr
-  · exact ha j
-  · exact one_le_two
+  exact one_le_two
 
-/-- **Strict monotonicity of dyadically weighted sequences.** If `a ≥ 0` and
-`(2^{js} aⱼ)ⱼ ∈ ℓ^q`, then `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' < s`, every `q` and every `q' ≠ 0`: the
+/-- **Strict monotonicity of dyadically weighted sequences.** If `(2^{js} aⱼ)ⱼ ∈ ℓ^q` for a real
+sequence `a`, then `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' < s`, every `q` and every `q' ≠ 0`: the
 weighted sequence for `s'` decays geometrically. -/
 theorem Memℓp.two_rpow_mul_of_lt {a : ℕ → ℝ} {s s' : ℝ} {q q' : ℝ≥0∞}
-    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (ha : ∀ j, 0 ≤ a j) (hs : s' < s)
-    (hq' : q' ≠ 0) : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
+    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (hs : s' < s) (hq' : q' ≠ 0) :
+    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
   obtain ⟨C, hC⟩ := memℓp_infty_iff.1 (h.of_exponent_ge le_top)
   refine Memℓp.of_norm_le_geometric (C := C) (by positivity)
     (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.2 hs)) (fun j ↦ ?_) hq'
   have hj : ‖(2 : ℝ) ^ (s * j) * a j‖ ≤ C := hC ⟨j, rfl⟩
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (ha j))] at hj
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (ha j)),
+  rw [norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ (s * j)) (by positivity)] at hj
+  rw [norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ (s' * j)) (by positivity),
     ← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s j, mul_assoc, mul_comm C]
   exact mul_le_mul_of_nonneg_left hj (by positivity)
 
@@ -179,14 +180,29 @@ theorem Memℓp.two_rpow_mul_of_lt {a : ℕ → ℝ} {s s' : ℝ} {q q' : ℝ≥
 and `2^{js} xⱼ ≤ aⱼ`. Splitting `∑ⱼ gⱼ` at `j = k`, the contributing terms below `k` lie within
 `N` of `k`, and each term above `k` carries the weight `2^{(k - j)s} = (2^{-s})^{j - k}`, so
 `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}`. -/
-theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G] [CompleteSpace G]
+theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G]
     {s K T : ℝ} (hK : 0 ≤ K) {k N : ℕ} {g : ℕ → G} {x a : ℕ → ℝ}
     (hg0 : ∀ j, j + N ≤ k → g j = 0) (hgx : ∀ j, ‖g j‖ ≤ K * x j)
-    (hx0 : ∀ j, 0 ≤ x j) (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
-    (hsum : Summable fun j ↦ ‖g j‖)
+    (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
     (hT : HasSum (fun d ↦ ((2 : ℝ) ^ (-s)) ^ d • a (d + k)) T) :
     2 ^ (s * k) * ‖∑' j, g j‖ ≤
       K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j + K * T := by
+  rcases hK.eq_or_lt with rfl | hKpos
+  · -- `K = 0` forces `g = 0`.
+    have hg : ∀ j, g j = 0 := fun j ↦ norm_le_zero_iff.1 (by simpa using hgx j)
+    simp [hg]
+  have hx0 (j : ℕ) : 0 ≤ x j :=
+    (mul_nonneg_iff_of_pos_left hKpos).1 ((norm_nonneg _).trans (hgx j))
+  by_cases hgs : Summable g
+  swap
+  · -- A non-summable family has `tsum` zero, and the right-hand side is nonnegative.
+    have ha0 (j : ℕ) : 0 ≤ a j := (mul_nonneg (by positivity) (hx0 j)).trans (hxa j)
+    have hT0 : 0 ≤ T := hT.nonneg fun d ↦ by
+      rw [smul_eq_mul]
+      exact mul_nonneg (by positivity) (ha0 _)
+    rw [tsum_eq_zero_of_not_summable hgs, norm_zero, mul_zero]
+    exact add_nonneg (mul_nonneg (mul_nonneg hK (by positivity))
+      (Finset.sum_nonneg fun j _ ↦ ha0 j)) (mul_nonneg hK hT0)
   -- The terms below `k`, a window sum around `k`.
   have hlow : 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j‖ ≤
       K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j := by
@@ -212,18 +228,22 @@ theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G] [Co
     exact hxa j
   -- The terms above `k`.
   have hhigh : 2 ^ (s * k) * ‖∑' d, g (d + k)‖ ≤ K * T := by
-    have hsum' : Summable fun d ↦ ‖g (d + k)‖ := (summable_nat_add_iff k).2 hsum
+    have hterm (d : ℕ) : 2 ^ (s * k) * ‖g (d + k)‖ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) :=
+      calc 2 ^ (s * k) * ‖g (d + k)‖
+          ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
+            rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
+            exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
+        _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
+        _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    have hsum' : Summable fun d ↦ ‖g (d + k)‖ :=
+      Summable.of_nonneg_of_le (fun d ↦ norm_nonneg _)
+        (fun d ↦ (le_inv_mul_iff₀ (by positivity)).2 (hterm d))
+        ((hT.summable.mul_left K).mul_left (2 ^ (s * k) : ℝ)⁻¹)
     refine (mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hsum') (by positivity)).trans ?_
-    refine hasSum_le (fun d ↦ ?_) (hsum'.hasSum.mul_left _) (hT.mul_left K)
-    calc 2 ^ (s * k) * ‖g (d + k)‖
-        ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
-          rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
-          exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
-      _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
-      _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    exact hasSum_le hterm (hsum'.hasSum.mul_left _) (hT.mul_left K)
   calc 2 ^ (s * k) * ‖∑' j, g j‖
       = 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j + ∑' d, g (d + k)‖ := by
-        rw [hsum.of_norm.sum_add_tsum_nat_add k]
+        rw [hgs.sum_add_tsum_nat_add k]
     _ ≤ 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j‖ + 2 ^ (s * k) * ‖∑' d, g (d + k)‖ := by
         rw [← mul_add]
         exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)
@@ -305,6 +325,11 @@ theorem MemBesov.add {u v : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (hv : v.MemB
   refine ⟨a + b, fun j ↦ ?_⟩
   rw [lp.coeFn_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
 
+/-- A finite sum of tempered distributions in `B^s_{p,q}` lies in `B^s_{p,q}`. -/
+theorem MemBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
+    (hg : ∀ i ∈ t, (g i).MemBesov φ s p q) : (∑ i ∈ t, g i).MemBesov φ s p q :=
+  Finset.sum_induction g (MemBesov φ s p q) (fun _ _ ↦ MemBesov.add) MemBesov.zero hg
+
 theorem MemBesov.smul {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (c : ℂ) :
     (c • u).MemBesov φ s p q := by
   obtain ⟨a, ha⟩ := hu
@@ -323,14 +348,14 @@ theorem MemBesov.smul_of_tower {R : Type*} [SMul R ℂ] [SMul R 𝓢'(E, F)]
 theorem MemBesov.mono {u : 𝓢'(E, F)} {s' : ℝ} {q' : ℝ≥0∞} (hu : u.MemBesov φ s p q)
     (hs : s' ≤ s) (hq : q ≤ q') : u.MemBesov φ s' p q' := by
   obtain ⟨f, hf, hmem⟩ := memBesov_iff.1 hu
-  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_mono (fun _ ↦ norm_nonneg _) hs hq⟩
+  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_mono hs hq⟩
 
 /-- **Strict monotonicity of the Besov scale.** `B^s_{p,q} ⊆ B^{s'}_{p,q'}` for `s' < s`, every
 `q` and every `q' ≠ 0`: the weighted blocks for `s'` decay geometrically. -/
 theorem MemBesov.of_lt {u : 𝓢'(E, F)} {s' : ℝ} {q' : ℝ≥0∞} (hu : u.MemBesov φ s p q)
     (hs : s' < s) (hq' : q' ≠ 0) : u.MemBesov φ s' p q' := by
   obtain ⟨f, hf, hmem⟩ := memBesov_iff.1 hu
-  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_of_lt (fun _ ↦ norm_nonneg _) hs hq'⟩
+  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_of_lt hs hq'⟩
 
 theorem MemBesov.neg {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) : (-u).MemBesov φ s p q := by
   simpa using hu.smul (-1)
@@ -559,6 +584,12 @@ theorem coe_block (u : BesovSpace F φ s p q) (j : ℕ) :
   rw [block, Lp.toTemperedDistribution_smul, coe_weightedBlocks_apply,
     inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
 
+/-- The block `u.block j` vanishes exactly when the Littlewood–Paley block `Δⱼ u` does. -/
+theorem block_eq_zero_iff {u : BesovSpace F φ s p q} {j : ℕ} :
+    u.block j = 0 ↔ littlewoodPaleyBlock F φ j u.toDistr = 0 := by
+  rw [← coe_block, ← Lp.toTemperedDistribution_zero (F := F) (p := p) (μ := volume),
+    Lp.toTemperedDistribution_injective.eq_iff]
+
 theorem weightedBlocks_apply (u : BesovSpace F φ s p q) (j : ℕ) :
     u.weightedBlocks j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • u.block j := by
   rw [block, smul_inv_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
@@ -710,15 +741,23 @@ theorem hasSum_norm (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
   simpa only [norm_weightedBlocks_apply, norm_weightedBlocks] using h
 
 open Filter Topology in
-/-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`, since their
-`q`-th powers are summable. -/
+omit [Fact (1 ≤ q)] in
+/-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`. -/
 theorem tendsto_rpow_mul_norm_block (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
     Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
-  have h := ((hasSum_norm hq u).summable.tendsto_atTop_zero).rpow_const
-    (p := q.toReal⁻¹) (Or.inr (inv_nonneg.2 hq0.le))
-  rw [Real.zero_rpow (inv_ne_zero hq0.ne')] at h
-  exact h.congr fun j ↦ Real.rpow_rpow_inv (by positivity) hq0.ne'
+  simp_rw [← norm_weightedBlocks_apply]
+  have hmem := lp.memℓp u.weightedBlocks
+  rcases eq_or_ne q 0 with rfl | hq0'
+  · -- For `q = 0` only finitely many blocks are nonzero.
+    refine tendsto_const_nhds.congr' ?_
+    rw [← Nat.cofinite_eq_atTop]
+    filter_upwards [hmem.finite_dsupport.compl_mem_cofinite] with j hj
+    exact (norm_eq_zero.2 (not_not.1 hj)).symm
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq0' hq
+    have h := (hmem.summable hq0).tendsto_atTop_zero.rpow_const
+      (p := q.toReal⁻¹) (Or.inr (inv_nonneg.2 hq0.le))
+    rw [Real.zero_rpow (inv_ne_zero hq0.ne')] at h
+    exact h.congr fun j ↦ Real.rpow_rpow_inv (norm_nonneg _) hq0.ne'
 
 open Filter Topology in
 /-- The set of `u ∈ B^s_{p,q}` whose weighted block norms `2^{js} ‖Δⱼ u‖_p` vanish at high
@@ -790,13 +829,13 @@ theorem exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq_of_forall_le {u
     fun j ↦ (hc j).trans_eq (hbj j).symm
   exact ⟨v, hv, hvb.trans (lp.norm_le_of_forall_le hc0 fun _ ↦ (Real.norm_of_nonneg hc0).le)⟩
 
-/-- **A blockwise criterion for Besov membership.** Let `u ∈ B^s_{p,q}` and `B ≥ 0`. If every
-block `Δ'ⱼ w`, for a bump function `φ'`, of a tempered distribution `w` with values in `F'` is an
-`L^{p'}` function `gⱼ` with `2^{js'} ‖gⱼ‖_{p'} ≤ B 2^{js} ‖Δⱼ u‖_p`, then `w ∈ B^{s'}_{p',q}`
+/-- **A blockwise criterion for Besov membership.** Let `u ∈ B^s_{p,q}` and `B` a real number. If
+every block `Δ'ⱼ w`, for a bump function `φ'`, of a tempered distribution `w` with values in `F'` is
+an `L^{p'}` function `gⱼ` with `2^{js'} ‖gⱼ‖_{p'} ≤ B 2^{js} ‖Δⱼ u‖_p`, then `w ∈ B^{s'}_{p',q}`
 (for `φ'`) with `‖w‖_{B^{s'}_{p',q}} ≤ B ‖u‖_{B^s_{p,q}}`. -/
 theorem exists_toDistr_eq_and_norm_le_of_block {F' : Type*} [NormedAddCommGroup F']
     [NormedSpace ℂ F'] [CompleteSpace F'] {φ' : ContDiffBump (0 : E)} {p' : ℝ≥0∞}
-    [Fact (1 ≤ p')] {s' B : ℝ} (hB : 0 ≤ B)
+    [Fact (1 ≤ p')] {s' B : ℝ}
     (u : BesovSpace F φ s p q) {w : 𝓢'(E, F')} (g : ℕ → Lp F' p' (volume : Measure E))
     (hg : ∀ j, littlewoodPaleyBlock F' φ' j w = g j)
     (hgn : ∀ j : ℕ, 2 ^ (s' * j) * ‖g j‖ ≤ B * (2 ^ (s * j) * ‖u.block j‖)) :
@@ -807,7 +846,19 @@ theorem exists_toDistr_eq_and_norm_le_of_block {F' : Type*} [NormedAddCommGroup 
         rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply]
         exact hgn j
   refine ⟨v, hv, hvn.trans ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg hB, norm_weightedBlockNorms]
+  rw [norm_smul, norm_weightedBlockNorms, Real.norm_eq_abs]
+  rcases le_or_gt 0 B with hB | hB
+  · rw [abs_of_nonneg hB]
+  · -- For `B < 0` the hypothesis `hgn` forces every weighted block norm of `u` to vanish.
+    have hu : ‖u‖ = 0 := by
+      rw [← norm_weightedBlockNorms, norm_eq_zero]
+      refine lp.ext (funext fun j ↦ ?_)
+      have hx : 0 ≤ 2 ^ (s * j) * ‖u.block j‖ := by positivity
+      have hg0 : 0 ≤ 2 ^ (s' * j) * ‖g j‖ := by positivity
+      have := hgn j
+      simp only [weightedBlockNorms_apply, lp.coeFn_zero, Pi.zero_apply]
+      nlinarith
+    rw [hu, mul_zero, mul_zero]
 
 end Normed
 

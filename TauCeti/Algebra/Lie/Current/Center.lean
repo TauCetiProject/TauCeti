@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Completion
 public import TauCeti.Topology.Algebra.Algebra.Center
 public import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The center of the completed enveloping algebra at a fixed level
@@ -121,7 +122,7 @@ theorem topologicalClosure_adjoin_range_envelopingι :
   have hrange : Algebra.adjoin R (Set.range
       (toCompletedEnveloping Φ hΦ hΦs a ∘ envelopingι c a)) =
         (toCompletedEnveloping Φ hΦ hΦs a).range := by
-    rw [Set.range_comp, ← AlgHom.map_adjoin, adjoin_range_envelopingι, Algebra.map_top]
+    rw [Set.range_comp, Algebra.adjoin_image_eq_range _ (adjoin_range_envelopingι c a)]
   rw [hrange, SetLike.ext'_iff]
   simpa using (ModuleTower.denseRange_toLimQuotients _ _).closure_range
 

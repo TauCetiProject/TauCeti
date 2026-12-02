@@ -9,28 +9,46 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 public import TauCeti.Analysis.Holder.Distribution
 public import TauCeti.Analysis.Pseudodifferential.BesovSpace
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegularity
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Microlocality
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Postcomp
+import TauCeti.Analysis.Distribution.WaveFrontSet.VectorValued
 
 /-!
 # Elliptic regularity of properly supported pseudodifferential operators on Besov spaces
 
-Let `a` be a scalar symbol of order `m` on `ℝⁿ` whose quantization has kernel supported within
-distance `R` of the diagonal (`TauCeti.Symbol.HasNearDiagonalKernel a R`), so that `Op(a)` acts on
-all distributions `T ∈ 𝓓'(ℝⁿ)` (`TauCeti.Symbol.quantizeDistribution`). This file proves **local
-elliptic regularity** of `Op(a)` on the inhomogeneous Besov scale `B^s_{p,q}`, for every real `s`,
-`1 < p ≤ ∞` and `1 ≤ q ≤ ∞`: if `a` has a formal left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`,
-then
+Let `a` be a symbol of order `m` on `ℝⁿ` with values in `V →L[ℂ] W`, for finite-dimensional
+complex inner product spaces `V` and `W`, whose quantization has kernel supported within distance
+`R` of the diagonal (`TauCeti.Symbol.HasNearDiagonalKernel a R`), so that `Op(a)` acts on all
+`V`-valued distributions `T ∈ 𝓓'(ℝⁿ; V)` (`TauCeti.Symbol.quantizeDistribution`). This file proves
+**local elliptic regularity** of `Op(a)` on the inhomogeneous Besov scale `B^s_{p,q}`, for every
+real `s` and all `1 ≤ p, q ≤ ∞`: if `a` has a formal left parametrix `b`,
+`1 ∼ ∑ₖ sharpTerm b a k`, then
 
 `Op(a) T ∈ B^s_{p,q}` near `x` ⟹ `T ∈ B^{s + m}_{p,q}` near `x`,
 
-with no a priori regularity of `T` (`Distribution.IsLocallyMemBesovAt.of_quantizeDistribution`).
-Every symbol elliptic above some radius
-(`TauCeti.Symbol.IsEllipticAbove.isLocallyMemBesovAt_of_quantizeDistribution`) and every elliptic
-classical symbol (`TauCeti.ClassicalSymbol.IsElliptic.isLocallyMemBesovAt_of_quantizeDistribution`)
-qualifies.
+with no a priori regularity of `T`, where a `V`-valued distribution is `B^s_{p,q}` near `x` when
+each of its components `ℓ ∘ T` is
+(`Distribution.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution`).
+Every system elliptic above some radius
+(`TauCeti.Symbol.IsEllipticAbove.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution`) and every
+elliptic classical system
+(`TauCeti.ClassicalSymbol.IsElliptic.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution`)
+qualifies. In a local frame, an operator between vector bundles has such a symbol and acts on
+such distributions. For a system, ellipticity is the invertibility of the matrix `a(x, ξ)` at
+large frequencies, and the scalar theorem does not apply entry by entry, since a component of
+`Op(a) T` involves every component of `T`. The scalar case `V = W = ℂ` is
+`Distribution.IsLocallyMemBesovAt.of_quantizeDistribution`, with its corollaries
+`TauCeti.Symbol.IsEllipticAbove.isLocallyMemBesovAt_of_quantizeDistribution` and
+`TauCeti.ClassicalSymbol.IsElliptic.isLocallyMemBesovAt_of_quantizeDistribution`.
 
-Conversely, for all `1 ≤ p, q ≤ ∞`, properly supported operators of order `m` map
+Conversely, for all `1 ≤ p, q ≤ ∞`, properly supported scalar operators of order `m` map
 `B^{s + m}_{p,q}` locally to `B^s_{p,q}`
-(`Distribution.memBesov_cutoffTempered_quantizeDistribution`).
+(`Distribution.memBesov_cutoffTempered_quantizeDistribution`), and even point by point: if `T` is
+`B^s_{p,q}` near `x`, then `Op(a) T` is `B^{s - m}_{p,q}` near `x`
+(`TauCeti.Symbol.isLocallyMemBesovAt_quantizeDistribution`), since `Op(a)` is pseudolocal. The same
+holds for the transpose `φ ↦ T (Re (Op(a) φ))`
+(`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt`),
+which is how operators between bundles over a manifold act on distributional sections.
 For `p = q = ∞` these are the local mapping and regularity theorems on the Hölder–Zygmund scale
 `𝒞^s = B^s_{∞,∞}`, which at positive non-integer orders `k + α` is the scale of the Hölder spaces
 `C^{k,α}` (`TauCeti.BesovSpace.ckHolderSpaceEquiv`): an elliptic operator of order `m` gains back
@@ -39,21 +57,28 @@ For `p = q = ∞` these are the local mapping and regularity theorems on the Hö
 
 `Op(a) T ∈ C^{k,α}` near `x` ⟹ `T ∈ C^{l,α}` near `x`
 
-(`Distribution.IsLocallyCkHolderAt.of_quantizeDistribution`), which is the local Schauder theorem
-for properly supported elliptic operators of integer order acting on distributions, through the
+(`Distribution.isLocallyCkHolderAt_mapCLM_of_quantizeDistribution`, and in the scalar case
+`Distribution.IsLocallyCkHolderAt.of_quantizeDistribution`), which is the local Schauder theorem
+for properly supported elliptic systems of integer order acting on distributions, through the
 local identification `Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt`. Conversely,
-`Op(a)` maps `C^{l,α}` locally to `C^{k,α}`: if `T` is `C^{l,α}` near every point of the closed
-`R`-neighbourhood of a neighbourhood of `x`, then `Op(a) T` is `C^{k,α}` near `x`
-(`Distribution.isLocallyCkHolderAt_quantizeDistribution`).
+`Op(a)` maps `C^{l,α}` locally to `C^{k,α}`, point by point: if `T` is `C^{l,α}` near `x`, then
+`Op(a) T` is `C^{k,α}` near `x` (`Distribution.isLocallyCkHolderAt_quantizeDistribution`).
 
 ## The argument
 
-The local regularity reduces to interior regularity on the Besov scale
-(`TauCeti.Symbol.memBesov_smulLeftCLM_of_memBesov_quantizeTempered`) exactly as on the `H^s` scale
-(`Distribution.IsLocallySobolevAt.of_quantizeDistribution`). For the nested cutoffs `φ`, `ψ` and
-`χ` of `TauCeti.Symbol.HasNearDiagonalKernel.exists_cutoffs_of_mem_nhds`,
-`Op(ψ a) (χ T) = ψ Op(a) T` (`TauCeti.Symbol.quantizeTempered_cutoffTempered`), and `χ T` lies in
-some `B^r_{p,q}` (`Distribution.exists_memBesov_cutoffTempered`, which needs `1 < p`).
+The local regularity reduces to interior regularity, exactly as on the `H^s` scale (the statement
+`vectorSobolevSingularSupport_subset_vectorSobolevSingularSupport_quantizeDistribution` in the
+namespace `Distribution`).
+For the nested cutoffs `φ`, `ψ` and `χ` of `TauCeti.Symbol.exists_cutoffs_of_mem_nhds`, some
+`u ∈ H^r(ℝⁿ; V)` has the cut-off components `χ (c_j ∘ T)` as coordinates
+(`Distribution.exists_toDistr_postcomp_coord_eq_cutoffTempered`), and the components of
+`Op(ψ a) u` are the cut-off components `ψ (ℓ ∘ Op(a) T)`
+(`TauCeti.Symbol.toDistr_postcomp_quantizeSobolev_smulLeft`). Interior regularity of systems on the
+Besov scale (`TauCeti.Symbol.memBesov_smulLeftCLM_of_memBesov_quantizeSobolev`) then places `φ u`,
+whose coordinates are `φ (c_j ∘ T)`, in `B^{s + m}_{p,q}`. The Sobolev order `r` of `u` plays no
+role there: the remainder of the local parametrix is smoothing, and maps `H^r` into every Besov
+space, so no restriction on `p` is needed. The localization steps are shared with the `H^s` scale
+(`Distribution.exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution`).
 
 ## References
 
@@ -95,27 +120,86 @@ theorem memBesov_cutoffTempered_quantizeDistribution (ha : a.HasNearDiagonalKern
   simpa using (memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt
     fun y hy ↦ hχU hy).quantizeTempered hc.isUniform
 
+/-! ### Systems -/
+
+section Vector
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+
+/-- **Local elliptic regularity of properly supported systems on Besov spaces.** Let `a` be a
+symbol of order `m` with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces
+`V` and `W`, whose quantization has kernel supported within distance `R` of the diagonal, and let
+`a` have a formal left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. If every component `ℓ ∘ Op(a) T`
+of `Op(a) T` is `B^s_{p,q}` near `x`, for a `V`-valued distribution `T`, then every component
+`ℓ ∘ T` of `T` is `B^{s + m}_{p,q}` near `x`, for all `1 ≤ p, q ≤ ∞`. -/
+theorem isLocallyMemBesovAt_mapCLM_of_quantizeDistribution {a : Symbol n V W m}
+    (ha : a.HasNearDiagonalKernel R) {b : Symbol n W V (-m)}
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)} {x : CoordinateSpace n} {s : ℝ}
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemBesovAt φ s p q x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemBesovAt φ (s + m) p q x := by
+  set bV := Module.finBasis ℂ V
+  set bW := Module.finBasis ℂ W
+  -- Interior regularity on the Besov scale places `φ₀ (c_j ∘ T)` in `B^{s + m}_{p,q}`.
+  obtain ⟨φ₀, hφ₀x, hφ₀⟩ :=
+    exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution bV bW ha
+      (P := (·.MemBesov φ s p q)) (Q := (·.MemBesov φ (s + m) p q)) Filter.univ_mem
+      (fun k ↦ (isLocallyMemBesovAt_iff.1 (h (bW.coord k).toContinuousLinearMap)).imp
+        fun _ ⟨hU', _, hU's⟩ ↦ ⟨hU', hU's⟩)
+      fun ψ _ _ _ hφSc hpa _ u hv _ ↦ (memBesov_smulLeftCLM_of_memBesov_quantizeSobolev hab hφSc
+        (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) hpa u
+        ((memBesov_iff_forall_postcomp_coord bW).2 hv)).postcomp _
+  have hj (j : Fin (Module.finrank ℂ V)) :
+      (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).IsLocallyMemBesovAt φ
+        (s + m) p q x :=
+    isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨φ₀, hφ₀x, hφ₀ j⟩
+  rw [mapCLM_eq_sum_basis bV]
+  exact IsLocallyMemBesovAt.sum (mem_univ x) fun j _ ↦ (hj j).smul _
+
+/-- **Local Schauder regularity of properly supported systems.** Let `a` be a symbol of order `m`
+with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, whose
+quantization has kernel supported within distance `R` of the diagonal, let `a` have a formal left
+parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`, and let `0 < α < 1` and `k + m = l` for natural numbers
+`k` and `l`. If every component `ℓ ∘ Op(a) T` of `Op(a) T` is a `C^{k,α}` function near `x`, for a
+`V`-valued distribution `T`, then every component `ℓ ∘ T` of `T` is a `C^{l,α}` function near
+`x`. -/
+theorem isLocallyCkHolderAt_mapCLM_of_quantizeDistribution {a : Symbol n V W m}
+    (ha : a.HasNearDiagonalKernel R) {b : Symbol n W V (-m)}
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    {k l : ℕ} {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l)
+    {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)} {x : CoordinateSpace n}
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyCkHolderAt k α x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyCkHolderAt l α x := by
+  have hreg := isLocallyMemBesovAt_mapCLM_of_quantizeDistribution ha hab
+    (fun ℓ' ↦ (h ℓ').isLocallyMemBesovAt default) ℓ
+  rw [add_right_comm, hkl] at hreg
+  exact hreg.isLocallyCkHolderAt hα0 hα1
+
+end Vector
+
 /-- **Local elliptic regularity of properly supported operators on Besov spaces.** Let `Op(a)`
-have order `m` and kernel supported within distance `R` of the diagonal, let `a` have a formal
-left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`, and let `1 < p ≤ ∞`. If `Op(a) T` is `B^s_{p,q}`
-near `x` for a distribution `T`, then `T` is `B^{s + m}_{p,q}` near `x`. -/
+have order `m` and kernel supported within distance `R` of the diagonal, and let `a` have a formal
+left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. If `Op(a) T` is `B^s_{p,q}` near `x` for a
+distribution `T`, then `T` is `B^{s + m}_{p,q}` near `x`, for all `1 ≤ p, q ≤ ∞`. This is the
+scalar case of `Distribution.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution`. -/
 theorem IsLocallyMemBesovAt.of_quantizeDistribution (ha : a.HasNearDiagonalKernel R)
     {b : Symbol n ℂ ℂ (-m)}
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
       (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
-    (hp : 1 < p) {x : CoordinateSpace n} {s : ℝ}
+    {x : CoordinateSpace n} {s : ℝ}
     (h : (quantizeDistribution ha T).IsLocallyMemBesovAt φ s p q x) :
     T.IsLocallyMemBesovAt φ (s + m) p q x := by
-  obtain ⟨U, hU, -, hUs⟩ := isLocallyMemBesovAt_iff.1 h
-  obtain ⟨φ₀, ψ, χ, φS, hφ₀x, hψU, hφS, hca, hT⟩ := ha.exists_cutoffs_of_mem_nhds hU
-  obtain ⟨hcT, hφ₀T⟩ := hT T
-  -- `χ T` lies in some `B^r_{p,q}`, and `Op(ψ a) (χ T) = ψ Op(a) T ∈ B^s_{p,q}`.
-  obtain ⟨r, hr⟩ := exists_memBesov_cutoffTempered φ hp
-    (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne' T χ
-  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  have hreg := memBesov_smulLeftCLM_of_memBesov_quantizeTempered hab hφS hc hca hr
-    (hcT ▸ hUs ψ hψU)
-  exact isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨φ₀, hφ₀x, hφ₀T ▸ hreg⟩
+  -- The components `ℓ ∘ S` of a complex distribution `S` are the multiples `ℓ 1 • S`.
+  have h' := isLocallyMemBesovAt_mapCLM_of_quantizeDistribution ha hab
+    (fun ℓ ↦ by rw [mapCLM_restrictScalars_eq_smul]; exact h.smul _) (.id ℂ ℂ)
+  rwa [mapCLM_restrictScalars_eq_smul, ContinuousLinearMap.id_apply, one_smul] at h'
 
 /-- **Local Schauder regularity of properly supported operators.** Let `Op(a)` have order `m` and
 kernel supported within distance `R` of the diagonal, let `a` have a formal left parametrix `b`,
@@ -129,31 +213,9 @@ theorem IsLocallyCkHolderAt.of_quantizeDistribution (ha : a.HasNearDiagonalKerne
     {k l : ℕ} {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l)
     {x : CoordinateSpace n} (h : (quantizeDistribution ha T).IsLocallyCkHolderAt k α x) :
     T.IsLocallyCkHolderAt l α x := by
-  have hreg := (h.isLocallyMemBesovAt default).of_quantizeDistribution ha hab ENNReal.one_lt_top
+  have hreg := (h.isLocallyMemBesovAt default).of_quantizeDistribution ha hab
   rw [add_right_comm, hkl] at hreg
   exact hreg.isLocallyCkHolderAt hα0 hα1
-
-/-- **Properly supported operators map `C^{l,α}` locally to `C^{k,α}`.** Let `Op(a)` have order
-`m` and kernel supported within distance `R` of the diagonal, and let `0 < α < 1` and `k + m = l`
-for natural numbers `k` and `l`. If `T` is a `C^{l,α}` function near every point of the closed
-`R`-neighbourhood of a neighbourhood `V` of `x`, then `Op(a) T` is a `C^{k,α}` function near
-`x`. -/
-theorem isLocallyCkHolderAt_quantizeDistribution (ha : a.HasNearDiagonalKernel R) {k l : ℕ}
-    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l) {x : CoordinateSpace n}
-    {V : Set (CoordinateSpace n)} (hV : V ∈ 𝓝 x)
-    (h : ∀ y ∈ Metric.cthickening R V, T.IsLocallyCkHolderAt l α y) :
-    (quantizeDistribution ha T).IsLocallyCkHolderAt k α x := by
-  -- A cutoff `ψ` equal to one near `x` and supported in `V` has `ψ Op(a) T ∈ 𝒞^{k+α}`.
-  obtain ⟨ψ, hψ1, hψV⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    isCompact_singleton isOpen_interior
-    (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hV)) (by simp)
-  rw [nhdsSet_singleton] at hψ1
-  refine IsLocallyMemBesovAt.isLocallyCkHolderAt (φ := default) hα0 hα1
-    (isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2
-      ⟨ψ, hψ1, memBesov_cutoffTempered_quantizeDistribution ha fun y hy ↦ ?_⟩)
-  rw [add_right_comm, hkl]
-  exact (h y (Metric.cthickening_subset_of_subset R (hψV.trans interior_subset) hy)
-    ).isLocallyMemBesovAt default
 
 end Distribution
 
@@ -163,24 +225,64 @@ variable {n : ℕ} {m R : ℝ} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ
   {s : ℝ} {φ : ContDiffBump (0 : CoordinateSpace n)} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 /-- **Local Besov regularity for symbols elliptic above a radius.** If `a` is elliptic above some
-radius, `Op(a)` has kernel supported within distance `R` of the diagonal and `1 < p ≤ ∞`, then
+radius and `Op(a)` has kernel supported within distance `R` of the diagonal, then
 `Op(a) T ∈ B^s_{p,q}` near `x` implies `T ∈ B^{s + m}_{p,q}` near `x`. -/
 theorem Symbol.IsEllipticAbove.isLocallyMemBesovAt_of_quantizeDistribution
     {a : Symbol n ℂ ℂ m} {R' : ℝ} (hell : a.IsEllipticAbove R') (ha : a.HasNearDiagonalKernel R)
-    (hp : 1 < p) (h : (quantizeDistribution ha T).IsLocallyMemBesovAt φ s p q x) :
+    (h : (quantizeDistribution ha T).IsLocallyMemBesovAt φ s p q x) :
     T.IsLocallyMemBesovAt φ (s + m) p q x :=
   let ⟨_, hab, _⟩ := hell.exists_isAsymptoticSum_sharpTerm
-  h.of_quantizeDistribution ha hab hp
+  h.of_quantizeDistribution ha hab
 
 /-- **Local Besov regularity for elliptic classical symbols.** If the classical symbol `a` is
-elliptic, `Op(a)` has kernel supported within distance `R` of the diagonal and `1 < p ≤ ∞`, then
+elliptic and `Op(a)` has kernel supported within distance `R` of the diagonal, then
 `Op(a) T ∈ B^s_{p,q}` near `x` implies `T ∈ B^{s + m}_{p,q}` near `x`. -/
 theorem ClassicalSymbol.IsElliptic.isLocallyMemBesovAt_of_quantizeDistribution
     {a : ClassicalSymbol n ℂ ℂ m} (hell : a.IsElliptic) (ha : a.toSymbol.HasNearDiagonalKernel R)
-    (hp : 1 < p) (h : (Symbol.quantizeDistribution ha T).IsLocallyMemBesovAt φ s p q x) :
+    (h : (Symbol.quantizeDistribution ha T).IsLocallyMemBesovAt φ s p q x) :
     T.IsLocallyMemBesovAt φ (s + m) p q x :=
   let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
-  h.of_quantizeDistribution ha hab hp
+  h.of_quantizeDistribution ha hab
+
+/-- **Properly supported operators shift local Besov regularity at each point.** If `Op(a)` has
+order `m` and kernel supported within distance `R` of the diagonal, and the distribution `T` is
+`B^s_{p,q}` near `x`, then `Op(a) T` is `B^{s - m}_{p,q}` near `x`. Unlike
+`Distribution.memBesov_cutoffTempered_quantizeDistribution`, no regularity of `T` away from `x` is
+assumed: `Op(a)` is pseudolocal (`TauCeti.Symbol.singularSupport_quantizeDistribution_subset`). -/
+theorem Symbol.isLocallyMemBesovAt_quantizeDistribution {a : Symbol n ℂ ℂ m}
+    (ha : a.HasNearDiagonalKernel R) (h : T.IsLocallyMemBesovAt φ s p q x) :
+    (quantizeDistribution ha T).IsLocallyMemBesovAt φ (s - m) p q x :=
+  quantizeDistribution_of_forall_cutoffTempered ha (fun _ _ ↦ .add)
+    (fun _ ↦ Distribution.isLocallyMemBesovAt_of_notMem_singularSupport trivial)
+    (Distribution.isOpen_setOf_isLocallyMemBesovAt φ s p q T) h fun χ hχ ↦
+      -- The cut-off `χ T` lies in `B^s_{p,q}`, so `Op(a) (χ T)` is `B^{s - m}_{p,q}` everywhere.
+      Distribution.isLocallyMemBesovAt_iff.2 ⟨univ, Filter.univ_mem, fun _ _ ↦ trivial, fun _ _ ↦
+        Distribution.memBesov_cutoffTempered_quantizeDistribution ha fun _ _ ↦ by
+          rw [sub_add_cancel]
+          exact (Distribution.memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt
+            fun _ hz ↦ hχ hz).isLocallyMemBesovAt_toDistribution trivial⟩
+
+/-- **The transpose of a properly supported operator shifts local Besov regularity.** Let `T` be a
+distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel supported
+within distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real part of
+`Op(a)` is a distribution `D`, which is `B^{s - m}_{p,q}` near every point near which `T` is
+`B^s_{p,q}`. Indeed `D` is the average of the quantization on distributions of the adjoint symbol,
+of order `m`, applied to `T` and of the conjugate of the same quantization applied to the conjugate
+of `T` (`TauCeti.Symbol.smul_add_apply_eq_re_quantizeTestFunctionCLM`). -/
+theorem Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt
+    {a : Symbol n ℂ ℂ m} (ha : a.HasNearDiagonalKernel R)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ', D φ' = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ')))) ∧
+      ∀ (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)]
+        [Fact (1 ≤ q)] (x : CoordinateSpace n), T.IsLocallyMemBesovAt φ s p q x →
+          D.IsLocallyMemBesovAt φ (s - m) p q x :=
+  let ⟨D, hD, h⟩ := exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp ha T
+  ⟨D, hD, fun φ s p q _ _ x hT ↦ h (P := (·.IsLocallyMemBesovAt φ s p q x))
+    (Q := (·.IsLocallyMemBesovAt φ (s - m) p q x)) (isLocallyMemBesovAt_quantizeDistribution ·)
+    Distribution.isLocallyMemBesovAt_conj_iff.2 Distribution.isLocallyMemBesovAt_conj_iff.2 .add
+    (fun c _ h ↦ h.smul c) hT⟩
 
 variable {k l : ℕ} {α : ℝ≥0}
 
@@ -207,4 +309,86 @@ theorem ClassicalSymbol.IsElliptic.isLocallyCkHolderAt_of_quantizeDistribution
   let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
   h.of_quantizeDistribution ha hab hα0 hα1 hkl
 
+section Vector
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)}
+
+/-- **Local Besov regularity for systems elliptic above a radius.** If the matrix-valued symbol `a`
+is elliptic above some radius and `Op(a)` has kernel supported within distance `R` of the diagonal,
+then for a `V`-valued distribution `T` whose components `ℓ ∘ Op(a) T` are all `B^s_{p,q}` near `x`,
+every component `ℓ ∘ T` is `B^{s + m}_{p,q}` near `x`. -/
+theorem Symbol.IsEllipticAbove.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution
+    {a : Symbol n V W m} {R' : ℝ} (hell : a.IsEllipticAbove R') (ha : a.HasNearDiagonalKernel R)
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemBesovAt φ s p q x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemBesovAt φ (s + m) p q x :=
+  let ⟨_, hab, _⟩ := hell.exists_isAsymptoticSum_sharpTerm
+  Distribution.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution ha hab h ℓ
+
+/-- **Local Besov regularity for elliptic classical systems.** If the matrix-valued classical
+symbol `a` is elliptic and `Op(a)` has kernel supported within distance `R` of the diagonal, then
+for a `V`-valued distribution `T` whose components `ℓ ∘ Op(a) T` are all `B^s_{p,q}` near `x`,
+every component `ℓ ∘ T` is `B^{s + m}_{p,q}` near `x`. -/
+theorem ClassicalSymbol.IsElliptic.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution
+    {a : ClassicalSymbol n V W m} (hell : a.IsElliptic) (ha : a.toSymbol.HasNearDiagonalKernel R)
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (Symbol.quantizeDistribution ha T)).IsLocallyMemBesovAt φ s p q x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemBesovAt φ (s + m) p q x :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  Distribution.isLocallyMemBesovAt_mapCLM_of_quantizeDistribution ha hab h ℓ
+
+/-- **Local Schauder regularity for systems elliptic above a radius.** If the matrix-valued symbol
+`a` is elliptic above some radius, `Op(a)` has kernel supported within distance `R` of the diagonal,
+`0 < α < 1` and `k + m = l` for natural numbers `k` and `l`, then for a `V`-valued distribution `T`
+whose components `ℓ ∘ Op(a) T` are all `C^{k,α}` near `x`, every component `ℓ ∘ T` is `C^{l,α}`
+near `x`. -/
+theorem Symbol.IsEllipticAbove.isLocallyCkHolderAt_mapCLM_of_quantizeDistribution
+    {a : Symbol n V W m} {R' : ℝ} (hell : a.IsEllipticAbove R') (ha : a.HasNearDiagonalKernel R)
+    (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l)
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyCkHolderAt k α x)
+    (ℓ : V →L[ℂ] ℂ) : (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyCkHolderAt l α x :=
+  let ⟨_, hab, _⟩ := hell.exists_isAsymptoticSum_sharpTerm
+  Distribution.isLocallyCkHolderAt_mapCLM_of_quantizeDistribution ha hab hα0 hα1 hkl h ℓ
+
+/-- **Local Schauder regularity for elliptic classical systems.** If the matrix-valued classical
+symbol `a` is elliptic, `Op(a)` has kernel supported within distance `R` of the diagonal,
+`0 < α < 1` and `k + m = l` for natural numbers `k` and `l`, then for a `V`-valued distribution `T`
+whose components `ℓ ∘ Op(a) T` are all `C^{k,α}` near `x`, every component `ℓ ∘ T` is `C^{l,α}`
+near `x`. -/
+theorem ClassicalSymbol.IsElliptic.isLocallyCkHolderAt_mapCLM_of_quantizeDistribution
+    {a : ClassicalSymbol n V W m} (hell : a.IsElliptic) (ha : a.toSymbol.HasNearDiagonalKernel R)
+    (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l)
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (Symbol.quantizeDistribution ha T)).IsLocallyCkHolderAt k α x)
+    (ℓ : V →L[ℂ] ℂ) : (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyCkHolderAt l α x :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  Distribution.isLocallyCkHolderAt_mapCLM_of_quantizeDistribution ha hab hα0 hα1 hkl h ℓ
+
+end Vector
+
 end TauCeti
+
+namespace Distribution
+
+open TauCeti TauCeti.Symbol
+
+variable {n : ℕ} {m R : ℝ} {a : Symbol n ℂ ℂ m} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)}
+
+/-- **Properly supported operators map `C^{l,α}` locally to `C^{k,α}`.** Let `Op(a)` have order
+`m` and kernel supported within distance `R` of the diagonal, and let `0 < α < 1` and `k + m = l`
+for natural numbers `k` and `l`. If `T` is a `C^{l,α}` function near `x`, then `Op(a) T` is a
+`C^{k,α}` function near `x`. No regularity of `T` away from `x` is needed. -/
+theorem isLocallyCkHolderAt_quantizeDistribution (ha : a.HasNearDiagonalKernel R) {k l : ℕ}
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l) {x : CoordinateSpace n}
+    (h : T.IsLocallyCkHolderAt l α x) :
+    (quantizeDistribution ha T).IsLocallyCkHolderAt k α x := by
+  have hB := Symbol.isLocallyMemBesovAt_quantizeDistribution ha (h.isLocallyMemBesovAt default)
+  rw [← hkl, add_right_comm, add_sub_cancel_right] at hB
+  exact hB.isLocallyCkHolderAt hα0 hα1
+
+end Distribution

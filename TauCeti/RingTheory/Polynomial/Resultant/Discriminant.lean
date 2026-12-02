@@ -105,7 +105,8 @@ depressed specialization of that formula is used to compare a quartic with its c
 * `Polynomial.Monic.resultant_deriv_eq_zero_iff`: over a field, the resultant of a monic
   polynomial and its derivative vanishes exactly when the polynomial is not separable.
 * `Polynomial.discr_eq_discrim_of_degree_eq_two`: the discriminant of a quadratic is Mathlib's
-  `discrim` of its coefficients, `b ^ 2 - 4ac`.
+  `discrim` of its coefficients, `b ^ 2 - 4ac`, and
+  `Polynomial.Monic.discr_eq_discrim_of_natDegree_eq_two` is its monic case `b ^ 2 - 4c`.
 * `Cubic.toPoly_discr`: the two discriminants of a cubic with nonzero leading coefficient agree,
   so that `Cubic.discr` and `Polynomial.discr` may be used interchangeably in degree three.
 * `Polynomial.Monic.discr_of_natDegree_eq_four`, `TauCeti.discr_depressedQuartic`: the
@@ -976,6 +977,12 @@ theorem discr_eq_discrim_of_degree_eq_two {f : R[X]} (hf : f.degree = 2) :
     f.discr = discrim (f.coeff 2) (f.coeff 1) (f.coeff 0) := by
   rw [discr_of_degree_eq_two hf, discrim]
   ring
+
+/-- A monic quadratic `X ^ 2 + b X + c` has discriminant `discrim 1 b c = b ^ 2 - 4c`. -/
+theorem Monic.discr_eq_discrim_of_natDegree_eq_two {f : R[X]} (hm : f.Monic)
+    (hf : f.natDegree = 2) : f.discr = discrim 1 (f.coeff 1) (f.coeff 0) := by
+  have h2 : f.coeff 2 = 1 := hf ▸ hm.coeff_natDegree
+  rw [discr_eq_discrim_of_degree_eq_two ((degree_eq_iff_natDegree_eq_of_pos two_pos).mpr hf), h2]
 
 end Polynomial
 

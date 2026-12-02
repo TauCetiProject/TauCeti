@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Flat.Homology
 public import TauCeti.Algebra.Homology.Semisimple
+public import TauCeti.Algebra.Homology.SpectralObject.Finrank
 public import TauCeti.AlgebraicTopology.Singular.Fibration.BaseRow
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
@@ -56,7 +57,18 @@ the spectral sequence of the skeletal filtration of `C`, by tensoring with the h
   at `(k, q)` is a sum of cross products `aᵢ × bᵢ` of cellular cycles `aᵢ` of `C` with classes
   `bᵢ` of `F`. A cellular cycle comes from `H_k(Xᵏ, X⁻¹; K)`, so the cycle comes from
   `H_{k+q}(p⁻¹(Xᵏ), p⁻¹(X⁻¹); K)`, and such classes have vanishing higher differentials
-  (`TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero`).
+  (`TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero`). So the spectral
+  sequence degenerates at the second page
+  (`TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`).
+* **The abutment.** For a CW complex `B` the spectral sequence converges strongly to the homology
+  of `B × F`, filtered by the images `F_j Hₙ` of the homology of the preimages `Xʲ × F` of the
+  skeleta. By the degeneration, the graded piece `F_k H_{k+q} / F_{k-1} H_{k+q}` is the second
+  page `H_k(B; K) ⊗ H_q(F; K)`
+  (`TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). The filtration of
+  `Hₙ(B × F; K)` starts at `0` and ends at the `n`-skeleton, so adding up the graded pieces gives
+  the Künneth formula for ranks, `rank Hₙ(B × F; K) = ∑_{a + b = n} rank H_a(B; K) · rank H_b(F; K)`
+  (`TauCeti.TopCat.rank_singularHomology_tensor_of_cwComplex`). For any two spaces the same count
+  follows from the Künneth theorem (`TopCat.rank_singularHomology_tensor`).
 
 The cross product takes values in homology with coefficients in `K ⊗ K`. The two spectral sequences
 of `p` with coefficients in `K ⊗ K` and in `K` are identified by the isomorphism of spectral
@@ -75,6 +87,8 @@ is the page numbered `2`, the second page is the page numbered `3`, and the clas
   `E¹_{k,q}(p) ≅ E¹_{k,0}(𝟙 B) ⊗ H_q(F; K)`.
 * `TauCeti.TopCat.serreSpectralSequenceFstSecondPageXIsoTensor`:
   `E²_{k,q}(p) ≅ H_k(B; K) ⊗ H_q(F; K)` for a CW complex `B`.
+* `TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`: the graded piece
+  `F_k H_{k+q} / F_{k-1} H_{k+q}` of the homology of `B × F` is `H_k(B; K) ⊗ H_q(F; K)`.
 
 ## Main results
 
@@ -89,8 +103,11 @@ is the page numbered `2`, the second page is the page numbered `3`, and the clas
 * `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensor_hom`: the second
   page identification sends the class of a cycle to the class of the corresponding cycle of the
   skeletal filtration of `B`, tensored with `H_q(F; K)`.
-* `TauCeti.TopCat.serreSpectralSequence_fst_page_d_eq_zero`: the Serre spectral sequence of a
+* `TauCeti.TopCat.serreSpectralSequence_fst_page_d_eq_zero`,
+  `TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`: the Serre spectral sequence of a
   product collapses from the second page on.
+* `TauCeti.TopCat.rank_singularHomology_tensor_of_cwComplex`: the Künneth formula for ranks, read
+  off the abutment.
 
 ## References
 
@@ -828,7 +845,110 @@ theorem serreSpectralSequence_fst_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq
   rw [h₀, zero_comp] at hcomm
   exact (cancel_epi e.hom).1 (hcomm.trans comp_zero.symm)
 
+variable (C) in
+/-- **The Serre spectral sequence of a product degenerates at the second page.** For the first
+projection `p : B × F ⟶ B`, a relative CW complex `C ⊆ B` and a field `K`, the Serre spectral
+sequence of `p` degenerates at the page numbered `3`, the classical `E²` page. -/
+theorem serreSpectralSequence_fst_degeneratesAt :
+    (serreSpectralSequence C (fst B F) K).DegeneratesAt 3 :=
+  ((serreSpectralSequence C (fst B F) K).degeneratesAt_iff 3).2
+    fun r hr _ _ ↦ serreSpectralSequence_fst_page_d_eq_zero C F K r hr _ _
+
 end Collapse
+
+/-! ### The abutment -/
+
+section Abutment
+
+variable {B : _root_.TopCat.{u}} [T2Space B] [CWComplex (univ : Set B)] (F : _root_.TopCat.{u})
+  (K : Type u) [Field K]
+
+variable (B) in
+/-- **The graded pieces of the homology of a product.** For the first projection `p : B × F ⟶ B`
+over a CW complex `B` and a field `K`, filter `H_{k+q}(B × F; K)` by the images `F_j` of the
+homology of the preimages `Xʲ × F` of the skeleta of `B`. The graded piece `F_k / F_{k-1}` is
+`H_k(B; K) ⊗ H_q(F; K)`. It is the cokernel of the map `abutmentFiltrationMap b m` of the Serre
+spectral object, for `b = k - 1` and `m = -(q + k)`. The spectral sequence degenerates at the second
+page (`TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`) and converges strongly
+(`TauCeti.TopCat.serreSpectralSequencePageXIsoGraded`), so its limit term at the position
+`(m - b, b)`, the classical position `(k, q)`, is `E²_{k,q} ≅ H_k(B; K) ⊗ H_q(F; K)`
+(`TauCeti.TopCat.serreSpectralSequenceFstSecondPageXIsoTensor`). -/
+def cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso (k q : ℕ) (b m : ℤ)
+    (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
+    cokernel ((serreSpectralObject univ (fst B F) K).abutmentFiltrationMap b m) ≅
+      ((singularHomologyFunctor (ModuleCat.{u} K) k).obj (ModuleCat.of K K)).obj B ⊗
+        ((singularHomologyFunctor _ q).obj (ModuleCat.of K K)).obj F :=
+  eqToIso (by dsimp only; rw [sub_add_cancel]) ≪≫
+    (serreSpectralSequencePageXIsoGraded mem_serreFibrations_fst K (subset_univ _) (k + q + 3)
+      (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).symm ≪≫
+    ((serreSpectralSequence univ (fst B F) K).pageXIsoOfStabilises (m - b, b) 3 (by norm_num)
+      ((serreSpectralSequence_fst_degeneratesAt univ F K).stabilisesAt (m - b, b)) (k + q + 3)
+      (by lia)).symm ≪≫
+    serreSpectralSequenceFstSecondPageXIsoTensor B F K k q (m - b, b) hb (by dsimp only; lia)
+
+variable (B) in
+/-- The identification of the graded pieces of the homology of a product is the identification of
+the limit page with the graded pieces, followed by the identification of the limit page with the
+second page and that of the second page with `H_k(B; K) ⊗ H_q(F; K)`. -/
+lemma cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k q : ℕ) (b m : ℤ)
+    (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
+    (cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso B F K k q b m hb hm).hom =
+      eqToHom (by dsimp only; rw [sub_add_cancel]) ≫
+        (serreSpectralSequencePageXIsoGraded mem_serreFibrations_fst K (subset_univ _) (k + q + 3)
+          (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).inv ≫
+        ((serreSpectralSequence univ (fst B F) K).pageXIsoOfStabilises (m - b, b) 3 (by norm_num)
+          ((serreSpectralSequence_fst_degeneratesAt univ F K).stabilisesAt (m - b, b)) (k + q + 3)
+          (by lia)).inv ≫
+        (serreSpectralSequenceFstSecondPageXIsoTensor B F K k q (m - b, b) hb
+          (by dsimp only; lia)).hom :=
+  (rfl)
+
+variable (B) in
+/-- **The Serre spectral sequence of a product recovers the Künneth formula for ranks.** For a CW
+complex `B`, a space `F` and a field `K`, the rank of `Hₙ(B × F; K)` is the sum over `a + b = n` of
+the products of the ranks of `H_a(B; K)` and `H_b(F; K)`, with no finiteness assumption. This is the
+abutment of the Serre spectral sequence of the first projection: the graded pieces of the
+filtration of `Hₙ(B × F; K)` by the skeleta of `B` are the `H_a(B; K) ⊗ H_b(F; K)`
+(`TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). For any two spaces, the
+same count follows from the Künneth theorem instead (`TopCat.rank_singularHomology_tensor`, with
+coefficients in `K ⊗ K`). -/
+theorem rank_singularHomology_tensor_of_cwComplex (n : ℕ) :
+    Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
+      (B ⊗ F)) =
+      ∑ x ∈ Finset.antidiagonal n,
+        Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) x.1).obj
+          (ModuleCat.of K K)).obj B) *
+        Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) x.2).obj
+          (ModuleCat.of K K)).obj F) := by
+  -- `Hₙ(B × F; K)` is the abutment of the Serre spectral object in degree `-n`.
+  refine ((chainFiltrationAbutmentIso (singularChains K) (monotone_preimageSkeleton (C := univ)
+      (fst B F)) n).toLinearEquiv.rank_eq).symm.trans ?_
+  rw [(serreSpectralObject univ (fst B F) K).rank_abutment_eq_sum (a := -1) (b := n) (by lia)
+      (isZero_serreSpectralObject_abutmentFiltration (fst B F) K univ (by lia) _)
+      (isIso_serreSpectralObject_abutmentFiltrationι mem_serreFibrations_fst K univ
+        (subset_univ _) n le_rfl),
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  -- The graded piece `F_a / F_{a-1}`, the cokernel at `a - 1 ∈ [-1, n)`, is `H_a(B) ⊗ H_{n-a}(F)`.
+  refine Finset.sum_nbij' (fun j ↦ (j + 1).toNat) (fun a ↦ (a : ℤ) - 1) ?_ ?_ ?_ ?_ ?_
+  · intro j hj
+    simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢
+    lia
+  · intro a ha
+    simp only [Finset.mem_Ico, Finset.mem_range] at ha ⊢
+    lia
+  · intro j hj
+    simp only [Finset.mem_Ico] at hj
+    lia
+  · intro a _
+    lia
+  intro j hj
+  simp only [Finset.mem_Ico] at hj
+  obtain ⟨a, rfl⟩ : ∃ a : ℕ, j = a - 1 := ⟨(j + 1).toNat, by lia⟩
+  rw [(cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso B F K a (n - a) _ _ rfl
+      (by lia)).toLinearEquiv.rank_eq, show ((a : ℤ) - 1 + 1).toNat = a by lia]
+  exact rank_tensorProduct'
+
+end Abutment
 
 end TopCat
 

@@ -387,17 +387,16 @@ private theorem sumElim_simplexSupport_comp_rectangleFacetEquiv :
 
 /-- The levels of the rectangle and of the product of two intervals correspond along
 `rectangleFacetEquiv`. -/
-theorem prodMap_piLpCongrLeft_mem_delzantLevel_rectangle_iff
+theorem weightReindex_mem_delzantLevel_rectangle_iff
     (x : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
-    Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ rectangleFacetEquiv)
-        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ rectangleFacetEquiv) x ∈
+    weightReindex rectangleFacetEquiv x ∈
         delzantLevel (((Int.castAddHom ℝ).compLeft (Fin 1)).prodMap
           ((Int.castAddHom ℝ).compLeft (Fin 1)))
           (prodNormal (simplexNormal (Fin 1)) (simplexNormal (Fin 1)))
           (Sum.elim (simplexSupport a) (simplexSupport b)) ↔
       x ∈ delzantLevel ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal 0)
         (hirzebruchSupport a b) := by
-  rw [prodMap_piLpCongrLeft_mem_delzantLevel_iff, prodNormal_comp_rectangleFacetEquiv,
+  rw [weightReindex_mem_delzantLevel_iff, prodNormal_comp_rectangleFacetEquiv,
     sumElim_simplexSupport_comp_rectangleFacetEquiv,
     delzantLevel_comp_left injective_rectangleLinearMap rectangleLinearMap_intCast]
 
@@ -440,7 +439,7 @@ private def rectangleCongrDiffeomorph (ha : 0 < a) (hb : 0 < b) :
         (isDelzant_simplex hb))
     (isDelzant_rectangle ha hb) ((isIntegralLattice_intCast 1).prod (isIntegralLattice_intCast 1))
     (isIntegralLattice_intCast 2) rectangleFacetEquiv
-    prodMap_piLpCongrLeft_mem_delzantLevel_rectangle_iff
+    weightReindex_mem_delzantLevel_rectangle_iff
     comp_symm_mem_ker_facetTorusHom_rectangle_iff
 
 /-- **The Delzant quotient of the rectangle is `ℂP¹ × ℂP¹` as a smooth manifold.** For `a, b > 0`,
@@ -474,7 +473,7 @@ theorem coe_rectangleDiffeomorph (ha : 0 < a) (hb : 0 < b) :
       (isIntegralLattice_intCast 1).injective (isDelzant_simplex hb)).delzantQuotientChartedSpace
       ((isIntegralLattice_intCast 1).prod (isIntegralLattice_intCast 1))
     ⇑(rectangleDiffeomorph ha hb) = simplexProdDiffeomorph 1 1 ha hb ∘
-      DelzantQuotient.congr rectangleFacetEquiv prodMap_piLpCongrLeft_mem_delzantLevel_rectangle_iff
+      DelzantQuotient.congr rectangleFacetEquiv weightReindex_mem_delzantLevel_rectangle_iff
         comp_symm_mem_ker_facetTorusHom_rectangle_iff := by
   let _ := (isDelzant_rectangle ha hb).delzantQuotientChartedSpace (isIntegralLattice_intCast 2)
   let _ := ((isDelzant_simplex ha).prod (isIntegralLattice_intCast 1).injective
@@ -493,7 +492,7 @@ theorem coe_rectangleDiffeomorph_symm (ha : 0 < a) (hb : 0 < b) :
       ((isIntegralLattice_intCast 1).prod (isIntegralLattice_intCast 1))
     ⇑(rectangleDiffeomorph ha hb).symm =
       (DelzantQuotient.congr rectangleFacetEquiv
-        prodMap_piLpCongrLeft_mem_delzantLevel_rectangle_iff
+        weightReindex_mem_delzantLevel_rectangle_iff
         comp_symm_mem_ker_facetTorusHom_rectangle_iff).symm ∘
         (simplexProdDiffeomorph 1 1 ha hb).symm := by
   let _ := (isDelzant_rectangle ha hb).delzantQuotientChartedSpace (isIntegralLattice_intCast 2)
@@ -589,13 +588,13 @@ private theorem reducedMomentMap_rectangleDiffeomorph_symm_apply_single (ha : 0 
         (isIntegralLattice_intCast 1).injective (isDelzant_simplex hb)).delzantQuotientChartedSpace
     ((isIntegralLattice_intCast 1).prod (isIntegralLattice_intCast 1))
   have h := reducedMomentMap_congr_apply_sub rectangleFacetEquiv
-    prodMap_piLpCongrLeft_mem_delzantLevel_rectangle_iff
+    weightReindex_mem_delzantLevel_rectangle_iff
     comp_symm_mem_ker_facetTorusHom_rectangle_iff
     (surjective_linearCombination_prodNormal surjective_linearCombination_simplexNormal
       surjective_linearCombination_simplexNormal) hβ ((rectangleDiffeomorph ha hb).symm p)
     j.castSucc.castSucc
   have hq : DelzantQuotient.congr rectangleFacetEquiv
-      prodMap_piLpCongrLeft_mem_delzantLevel_rectangle_iff
+      weightReindex_mem_delzantLevel_rectangle_iff
       comp_symm_mem_ker_facetTorusHom_rectangle_iff ((rectangleDiffeomorph ha hb).symm p) =
       (simplexProdDiffeomorph 1 1 ha hb).symm p := by
     rw [coe_rectangleDiffeomorph_symm, Function.comp_apply, Homeomorph.apply_symm_apply]

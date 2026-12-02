@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
+import TauCeti.Probability.Kernel.Condexp
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Kernel.Composition.Power
 
@@ -176,26 +177,11 @@ theorem IsMarkovChain.map_prefix_succ_eq_compProd (h : IsMarkovChain ℱ X κ μ
   have hs : MeasurableSet[ℱ n] s :=
     (@Measurable.of_eval _ _ _ (ℱ n) _ _ fun i : Fin (n + 1) =>
       (h.adapted i).mono (ℱ.mono (Fin.is_le i)) le_rfl) hA
-  have hfin : ∫⁻ ω in s, κ (X n ω) C ∂μ ≠ ⊤ := by
-    refine ne_top_of_le_ne_top (measure_ne_top μ s) ?_
-    calc ∫⁻ ω in s, κ (X n ω) C ∂μ ≤ ∫⁻ _ in s, 1 ∂μ := lintegral_mono fun _ => prob_le_one
-      _ = μ s := setLIntegral_one s
-  refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) hfin).1 ?_
-  -- Integrate the one-step conditional law of the event `X (n + 1) ∈ C` over the prefix event.
   have hc := h.condExp_indicator_add n 1 hC
   simp only [pow_one] at hc
-  calc (μ (s ∩ X (n + 1) ⁻¹' C)).toReal
-      = ∫ ω in s, (X (n + 1) ⁻¹' C).indicator (fun _ => (1 : ℝ)) ω ∂μ := by
-        rw [integral_indicator_const _ ((hX (n + 1)) hC), smul_eq_mul, mul_one,
-          measureReal_restrict_apply ((hX (n + 1)) hC), Set.inter_comm, measureReal_def]
-    _ = ∫ ω in s, μ[(X (n + 1) ⁻¹' C).indicator (fun _ => (1 : ℝ)) | ℱ n] ω ∂μ :=
-        (setIntegral_condExp (ℱ.le n)
-          ((integrable_const (1 : ℝ)).indicator ((hX (n + 1)) hC)) hs).symm
-    _ = ∫ ω in s, (κ (X n ω) C).toReal ∂μ :=
-        setIntegral_congr_ae (ℱ.le n s hs) (hc.mono fun _ hω _ => hω)
-    _ = (∫⁻ ω in s, κ (X n ω) C ∂μ).toReal :=
-        integral_toReal ((κ.measurable_coe hC).comp (hX n)).aemeasurable
-          (Eventually.of_forall fun _ => measure_lt_top _ _)
+  exact μ.measure_inter_preimage_eq_setLIntegral_of_condExp_indicator (ℱ.le n) hs
+    (hX (n + 1) hC).nullMeasurableSet
+    (measure_ne_top _ _) (.of_forall fun _ => measure_ne_top _ _) (ae_restrict_of_ae hc)
 
 /-- The finite-prefix recursion gives the Markov property for the history filtration. -/
 private theorem isMarkovChain_of_prefix_recursion [IsFiniteMeasure μ]

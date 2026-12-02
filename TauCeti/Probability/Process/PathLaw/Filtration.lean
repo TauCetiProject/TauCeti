@@ -99,12 +99,26 @@ namespace TauCeti.Probability
 
 open MeasureTheory
 
+/-- The first entrance time after time `m` of a measurable set `s` by the coordinate process on
+path space is measurable. -/
+theorem measurable_hittingAfter_coord {α : Type*} [MeasurableSpace α] {s : Set α}
+    (hs : MeasurableSet s) (m : ℕ) :
+    Measurable (hittingAfter (fun k (x : ℕ → α) => x k) s m) :=
+  (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hs).measurable'
+
 /-- The event that the coordinate process enters a measurable set `s` at some time at least `m`
 is measurable. -/
 theorem measurableSet_hittingAfter_coord_ne_top {α : Type*} [MeasurableSpace α] {s : Set α}
     (hs : MeasurableSet s) (m : ℕ) :
     MeasurableSet {x : ℕ → α | hittingAfter (fun k (x : ℕ → α) => x k) s m x ≠ ⊤} :=
-  ((measurableSet_singleton ⊤).preimage
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hs).measurable').compl
+  ((measurableSet_singleton ⊤).preimage (measurable_hittingAfter_coord hs m)).compl
+
+/-- The event that the coordinate process enters a measurable set `s` after time `m` strictly
+before it enters a measurable set `t` after time `k` is measurable. -/
+theorem measurableSet_hittingAfter_coord_lt {α : Type*} [MeasurableSpace α] {s t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (m k : ℕ) :
+    MeasurableSet {x : ℕ → α | hittingAfter (fun n (x : ℕ → α) => x n) s m x <
+      hittingAfter (fun n (x : ℕ → α) => x n) t k x} :=
+  measurableSet_lt (measurable_hittingAfter_coord hs m) (measurable_hittingAfter_coord ht k)
 
 end TauCeti.Probability

@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 import Mathlib.CategoryTheory.Abelian.ShortExact
-import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
@@ -41,7 +40,6 @@ public section
 universe w v u
 
 open CategoryTheory Category DirectSum Limits Opposite
-open CoproductsFromFiniteFiltered
 
 namespace TauCeti.ModCat
 
@@ -51,6 +49,12 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 /-- The sequence of representable modules induced by a sequence in a preadditive category. -/
 abbrev bassDiagram : ℕ ⥤ ModCat.{v} C :=
   Functor.ofSequence f ⋙ yoneda C
+
+/-- The transition from a stage of the Bass diagram to its successor is the map of representable
+modules induced by the arrow of the sequence. -/
+theorem bassDiagram_map_homOfLE_succ (i : ℕ) :
+    (bassDiagram c f).map (homOfLE (Nat.le_succ i)) = (yoneda C).map (f i) := by
+  simp [Functor.ofSequence_map_homOfLE_succ]
 
 /-- The Bass module of a sequence is the colimit of its sequence of representable modules. -/
 noncomputable abbrev bassModule : ModCat.{v} C :=
@@ -184,6 +188,11 @@ theorem shortExact_bassTelescope : (bassTelescope c f).ShortExact := by
   have : PreservesColimitsOfShape (Discrete ℕ) ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
   exact shortExact_map_bassTelescope c f ((U ⋙ E) ⋙ A)
 
+attribute [local instance] Cardinal.fact_isRegular_aleph0
+
+private local instance : IsCardinalFiltered ℕ Cardinal.aleph0.{v} :=
+  (isCardinalFiltered_aleph0_iff ℕ).2 inferInstance
+
 /-- A colimit leg of the Bass diagram vanishes exactly when some transition out of its stage
 vanishes in the original sequence. -/
 theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
@@ -192,9 +201,9 @@ theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
   let F := bassDiagram c f
   constructor
   · intro hi
-    obtain ⟨j, g, hg⟩ := exists_comp_map_eq_of_comp_colimit_ι_eq
-      (F := F) (a := 𝟙 ((yoneda C).obj (c i))) (b := 0)
-      (by simpa only [id_comp, zero_comp] using hi)
+    obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
+      (colimit.isColimit F) (i := i) (𝟙 ((yoneda C).obj (c i))) 0 (by
+        simpa only [colimit.cocone_ι, id_comp, zero_comp] using hi)
     refine ⟨j, leOfHom g, (yoneda C).map_injective ?_⟩
     have hg' : F.map g = 0 := by simpa only [id_comp, zero_comp] using hg
     rw [Subsingleton.elim (homOfLE (leOfHom g)) g]
@@ -218,35 +227,24 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
       colimit.ι (bassDiagram c f) i ≫ s ≫ p ≫ colimit.ι (bassDiagram c f) j =
       colimit.ι (bassDiagram c f) i ≫ s ≫ Sigma.desc (colimit.ι (bassDiagram c f)) := by
   let F := bassDiagram c f
-  let E := forgetEval (c i)
-  let K := finiteSubcoproductsCocone F.obj
   let a := colimit.ι F i ≫ s
-  let x : E.obj (F.obj i) := 𝟙 (c i)
-  obtain ⟨S, y, hy⟩ := Types.jointly_surjective_of_isColimit
-    (isColimitOfPreserves E (isColimitFiniteSubproductsCocone F.obj)) (E.map a x)
-  let j := max i (S.sup Discrete.as)
+  obtain ⟨S, b, hb⟩ := exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor
+    F.obj (isFinitelyGeneratedFunctor_preadditiveYoneda_obj (c i)) a
+  let j := max i (S.sup id)
   let p : (∐ F.obj) ⟶ F.obj j := Sigma.desc fun n ↦
     if hn : n ≤ j then F.map (homOfLE hn) else 0
   let q := Sigma.desc (colimit.ι F)
-  let d : (liftToFinsetObj (Discrete.functor F.obj)).obj S ⟶ ∐ F.obj := K.ι.app S
+  let d := Sigma.map' (Subtype.val : S → ℕ) (fun n ↦ 𝟙 (F.obj n.val))
   have hp : d ≫ p ≫ colimit.ι F j = d ≫ q := by
-    -- Display the finite coproduct inclusion so that its components can be rewritten.
-    change Sigma.desc (fun n : S ↦ Sigma.ι F.obj n.val.as) ≫ p ≫ colimit.ι F j =
-      Sigma.desc (fun n : S ↦ Sigma.ι F.obj n.val.as) ≫ q
-    apply Sigma.hom_ext
-    intro n
-    have hn : n.val.as ≤ j := (Finset.le_sup n.property).trans (le_max_right _ _)
-    rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc]
-    simp [q, hn]
-  refine ⟨j, le_max_left _ _, p, yoneda_hom_ext_of_forgetEval ?_⟩
-  have h : E.map (p ≫ colimit.ι F j) (E.map d y) = E.map q (E.map d y) := by
-    have hh := congrArg (fun m => E.map m y) hp
-    simp only [Functor.map_comp] at hh ⊢
-    exact hh
-  rw [Functor.mapCocone_ι_app] at hy
-  -- Identify the mapped cocone leg as the image of the finite coproduct inclusion `d`.
-  rw [show E.map d y = E.map a x from hy] at h
-  simpa only [Functor.map_comp] using! h
+    refine Sigma.hom_ext _ _ fun n ↦ ?_
+    have hn : n.val ≤ j := (Finset.le_sup (f := id) n.property).trans (le_max_right _ _)
+    simp [d, p, q, hn]
+  refine ⟨j, le_max_left _ _, p, ?_⟩
+  calc
+    a ≫ p ≫ colimit.ι F j = b ≫ d ≫ p ≫ colimit.ι F j :=
+      ((reassoc_of% hb) (p ≫ colimit.ι F j)).symm
+    _ = b ≫ d ≫ q := b ≫= hp
+    _ = a ≫ q := (reassoc_of% hb) q
 
 /-- If the Bass module is projective then the original sequence is factorizable. -/
 theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
@@ -265,7 +263,8 @@ theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
       F.map (homOfLE hij) ≫ colimit.ι F j := by
     rw [colimit.w]
     simpa only [Category.assoc] using hp
-  obtain ⟨l, g, hg⟩ := exists_comp_map_eq_of_comp_colimit_ι_eq he
+  obtain ⟨l, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
+    (colimit.isColimit F) (X := (yoneda C).obj (c i)) _ _ he
   have hjl := leOfHom g
   refine ⟨l, hij.trans hjl, fun k hlk ↦ ?_⟩
   obtain ⟨t, ht⟩ := (yoneda C).map_surjective (colimit.ι F k ≫ s ≫ p ≫ F.map g)

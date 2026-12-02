@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.LSeries.Quadratic.ZeroFreePrime
 
 The quadratic-twist density estimate allows the twisting prime in Landau's criterion to be
 chosen after the threshold and height are fixed. On the parametrized classes of moduli
-`18480 * N`, the resulting criterion gives zero-freeness right of the critical line at all
+`1680 * N`, the resulting criterion gives zero-freeness right of the critical line at all
 levels, provided the signed remainders have the asserted one-sided power decay.
 
 The criterion and modulus reduction follow `New.LFunction_ne_zero_of_primeRemainder_le` and
@@ -28,17 +28,17 @@ open DirichletCharacter Filter
 
 namespace TauCeti.OneSidedBound
 
-/-- An eventual one-sided bound `R(y) ≤ y^(β-1)` for each twisting prime in a reduced
+/-- An eventual one-sided bound `R(y) ≤ C * y ^ (β - 1)` for each twisting prime in a reduced
 class of primes `7 mod 8` excludes zeros to the right of `β > 1/2`, except at the principal
-pole. The starting point of the bound can depend on the twisting prime. -/
+pole. The coefficient and starting point of the bound can depend on the twisting prime. -/
 theorem LFunction_ne_zero_of_eventually_primeRemainder_le {q : ℕ} [NeZero q] {a : ZMod q}
     (ha : IsUnit a) (ha₈ : ∀ ⦃d : ℕ⦄, d.Prime → (d : ZMod q) = a → d % 8 = 7)
     (χ : DirichletCharacter ℂ q) {β : ℝ} {ρ : ℂ} (hβ : 1 / 2 < β) (hρ : β < ρ.re)
     (hreg : ρ ≠ 1 ∨ χ ≠ 1)
     (hR : ∀ ⦃d : ℕ⦄ [Fact d.Prime], (d : ZMod q) = a →
-      ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1)) :
+      ∃ C : ℝ, ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ C * y ^ (β - 1)) :
     χ.LFunction ρ ≠ 0 := by
-  refine LFunction_ne_zero_of_primeRemainder_le_of_density ha χ (by linarith) hρ hreg
+  refine LFunction_ne_zero_of_primeRemainder_le_of_density ha χ (by linarith) hρ le_rfl hreg
     ⟨1 - (β - 1 / 2) / 18, by linarith, isBigO_ncard_quadraticTwistBadPrimes ?_ hβ⟩
     (fun {_} _ hda _ ↦ hR hda)
   intro d hd hda
@@ -59,6 +59,7 @@ theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le
   refine ⟨?_, Nat.Coprime.symm ?_⟩
   · simpa only [Parameters.ofModEq_d] using (Parameters.ofModEq hq hd hdmod).d_mod_eight
   · rw [Nat.coprime_iff_gcd_eq_one, hdmod.gcd_eq]
-    exact (coprime_div_two_sub_one_of_dvd (NeZero.ne q) hq).gcd_eq_one
+    exact (Nat.coprime_div_two_sub_one_of_four_dvd (NeZero.ne q)
+      ((by norm_num : 4 ∣ 1680).trans hq)).gcd_eq_one
 
 end TauCeti.OneSidedBound

@@ -42,9 +42,6 @@ namespace TauCeti.OneSidedBound
 
 variable (d q : ℕ) [Fact d.Prime] [NeZero q]
 
-local instance : NeZero (q * d) :=
-  ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
-
 /-- The meromorphic normal form of `(G_q(z) / z - G_q(1)) / (z - 1)`. -/
 noncomputable def primeRemainderTransform : ℂ → ℂ :=
   toMeromorphicNFOn (fun z ↦ (logDerivMean d q z / z - logDerivMean d q 1) / (z - 1)) univ

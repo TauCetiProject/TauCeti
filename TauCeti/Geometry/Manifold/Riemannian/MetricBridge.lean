@@ -30,9 +30,12 @@ This is the chart-level estimate needed when transferring vector-valued variatio
 interval-integral estimate
 `eNorm_sub_le_lintegral_derivWithin_Icc_of_contDiffOn_Icc` and the chain rule for `mfderivWithin`.
 
-The pairwise bound develops the local metric comparison in
-`eventually_enorm_apply_extChartAt_sub_le`. It uses the ball displacement estimate, which comes
-from the path-length comparison `enorm_sub_le_mul_pathELength`.
+The pairwise model-coordinate bound composes the tangent-space bound
+`exists_open_lipschitzOnWith_extChartAt_tangentSpace`, which comes from
+`exists_open_enorm_apply_extChartAt_sub_le`, with the identification of the central tangent fibre
+with the model space. A `C¹` coordinate change moves it to other points of the chart source.
+Separately, the ball displacement estimate `norm_sub_le_mul_dist_of_mem_ball` comes from the
+path-length comparison `enorm_sub_le_mul_pathELength`.
 The interval-integral estimate and the local-coordinate differential argument follow the
 corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lean`.
 
@@ -50,12 +53,15 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   in the tangent space at its center has Lipschitz constant arbitrarily close to one.
 * `TauCeti.Manifold.exists_open_edist_le_mul_edist_extChartAt_tangentSpace`: the reverse distance
   bound in the same tangent norm.
+* `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn`: on one
+  neighborhood, this chart and a left inverse on its image are both `r`-Lipschitz.
 * `TauCeti.Manifold.edist_le_mul_riemannianEDist`: a `C¹` map whose differential stretches tangent
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
 * `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
   controls distances from its center.
-* `TauCeti.Manifold.exists_lipschitzOnWith_extChartAt`: any two points in a sufficiently small
-  chart ball have coordinate distance bounded by a constant times their ambient distance.
+* `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
+  `TauCeti.Manifold.locallyLipschitzOn_extChartAt`: forward model-coordinate bounds for
+  the induced extended Riemannian distance, including boundary and corner points.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -343,6 +349,42 @@ theorem exists_open_lipschitzOnWith_extChartAt_tangentSpace [IsRiemannianManifol
     _ ≤ (r : ℝ≥0∞) * 1 * edist y z := by gcongr
     _ = _ := by rw [mul_one]
 
+/-- The extended chart is Lipschitz into its model norm on an open neighborhood of its center
+for the induced extended Riemannian distance. -/
+theorem exists_open_lipschitzOnWith_extChartAt [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
+    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ C : ℝ≥0, LipschitzOnWith C (extChartAt I x) U := by
+  obtain ⟨U, hU, hxU, h⟩ :=
+    exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) x one_lt_two
+  let L := (trivializationAt E (fun z : M ↦ TangentSpace I z) x).continuousLinearMapAt ℝ x
+  refine ⟨U, hU, hxU, ‖L‖₊ * 2, ?_⟩
+  simpa only [Function.comp_def, L, Trivialization.continuousLinearMapAt_symmL _
+    (FiberBundle.mem_baseSet_trivializationAt' x)] using L.lipschitzWith.comp_lipschitzOnWith h
+
+/-- An extended chart is locally Lipschitz on its source for the extended Riemannian distance.
+This holds for any model with corners, including at boundary and corner points of the manifold,
+and needs no boundarylessness assumption. -/
+theorem locallyLipschitzOn_extChartAt [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
+    LocallyLipschitzOn (extChartAt I x).source (extChartAt I x) := by
+  intro q hq
+  obtain ⟨U, hU, hqU, K, hK⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) q
+  let c := extChartAt I q
+  let e := extChartAt I x ∘ c.symm
+  have he : ContDiffWithinAt ℝ 1 e (range I) (c q) :=
+    contDiffWithinAt_ext_coord_change x q (c.mem_symm_trans_source (mem_extChartAt_source q) hq)
+  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
+  let V := (U ∩ c ⁻¹' W) ∩ c.source
+  have hV : V ∈ 𝓝 q :=
+    inter_mem (inter_mem (hU.mem_nhds hqU)
+      (extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (mem_extChartAt_source q) hW))
+      ((isOpen_extChartAt_source q).mem_nhds (mem_extChartAt_source q))
+  have hmap : MapsTo c V W := fun _ hy ↦ hy.1.2
+  refine ⟨L * K, V, mem_nhdsWithin_of_mem_nhds hV, fun a ha b hb ↦ ?_⟩
+  have hK' : LipschitzOnWith K c V := hK.mono fun _ hz ↦ hz.1.1
+  have h := hL.comp hK' hmap ha hb
+  simpa only [Function.comp_apply, e, c.left_inv ha.2, c.left_inv hb.2] using h
+
 /-- The ambient distance is bounded by `r` times the distance in the tangent norm of the
 chart center, for every pair in a neighborhood of that center. -/
 theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianManifold I M]
@@ -440,6 +482,33 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
     simp only [univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
     rw [map_sub, ← eDist_eq_eNorm_sub, edist_comm]
 
+/-- For every `r > 1`, on an open neighborhood of the chart center inside the chart source, the
+chart taking values in the tangent space at the center is `r`-Lipschitz, and it has a left inverse
+that is `r`-Lipschitz on its image. The tangent space carries the Riemannian norm at the center. -/
+theorem exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn
+    [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (x : M) {r : ℝ≥0} (hr : 1 < r) :
+    let c : M → TangentSpace I x := fun y ↦
+      (trivializationAt E (fun z : M ↦ TangentSpace I z) x).symmL ℝ x (extChartAt I x y)
+    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ U ⊆ (extChartAt I x).source ∧
+      LipschitzOnWith r c U ∧ ∃ g, LeftInvOn g c U ∧ LipschitzOnWith r g (c '' U) := by
+  intro c
+  obtain ⟨U, hU, hxU, hforward⟩ :=
+    exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) x hr
+  obtain ⟨V, hV, hxV, hreverse⟩ :=
+    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) x hr
+  let W := U ∩ V ∩ (extChartAt I x).source
+  have hgc : LeftInvOn (extChartAt I x).symm c W := fun y hy ↦ by
+    simp only [c, symmL_trivializationAt_self (I := I) x, (extChartAt I x).left_inv hy.2]
+  have ha : AntilipschitzWith r (W.domRestrict c) := fun y z ↦
+    hreverse y y.property.1.2 z z.property.1.2
+  refine ⟨W, (hU.inter hV).inter (isOpen_extChartAt_source x),
+    ⟨⟨hxU, hxV⟩, mem_extChartAt_source x⟩, inter_subset_right,
+    hforward.mono fun y hy ↦ hy.1.1, (extChartAt I x).symm, hgc, ?_⟩
+  refine lipschitzOnWith_iff_restrict.2 (ha.to_rightInvOn' ?_ hgc.rightInvOn_image)
+  rintro _ ⟨y, hy, rfl⟩
+  rwa [hgc hy]
+
 end LocalComparison
 
 section Ball
@@ -504,17 +573,10 @@ variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
 each point `y` at most a constant times `dist x y` away from the image of `x`. -/
 theorem exists_eventually_dist_extChartAt_le_mul_dist (x : M) :
     ∃ C : ℝ≥0, ∀ᶠ y in 𝓝 x, dist (extChartAt I x x) (extChartAt I x y) ≤ C * dist x y := by
-  -- The tangent chart at its own centre is the identity on coordinates, although its domain
-  -- carries the Riemannian norm and its codomain carries the model-space norm.
-  let ℓ : TangentSpace I x →L[ℝ] E :=
-    (trivializationAt E (fun x : M ↦ TangentSpace I x) x).continuousLinearMapAt ℝ x
-  have hℓ (v : E) : ℓ v = v := continuousLinearMapAt_trivializationAt_self (I := I) x v
-  refine ⟨2 * ‖ℓ‖₊, ?_⟩
-  filter_upwards [eventually_enorm_apply_extChartAt_sub_le (I := I) (F := E) x one_lt_two]
-    with y hy
-  have h := ENNReal.toReal_mono (by finiteness) (hy ℓ)
-  rw [hℓ] at h
-  simpa [← ofReal_norm, ENNReal.toReal_mul, edist_dist, dist_eq_norm, norm_sub_rev] using h
+  obtain ⟨U, hU, hx, C, hC⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) x
+  refine ⟨C, ?_⟩
+  filter_upwards [hU.mem_nhds hx] with y hy
+  exact hC.dist_le_mul _ hx _ hy
 
 /-- **The inverse extended chart is Lipschitz at the centre.** Near `x`, the distance from `x` to
 `y` is at most a constant times the distance between their images under the extended chart at
@@ -525,61 +587,6 @@ theorem exists_eventually_dist_le_mul_dist_extChartAt (x : M) :
   refine ⟨C, hC.mono fun y hy ↦ ?_⟩
   rw [← IsRiemannianManifold.out (I := I)] at hy
   simpa [edist_dist, ENNReal.toReal_mul] using ENNReal.toReal_mono (by finiteness) hy
-
-/-- An extended chart is Lipschitz on a metric ball around its center. This gives a
-pairwise version of `exists_eventually_dist_extChartAt_le_mul_dist` for comparing the local
-coordinate and Riemannian distances. -/
-theorem exists_lipschitzOnWith_extChartAt (x : M) :
-    ∃ r > 0, ∃ C : ℝ≥0, LipschitzOnWith C (extChartAt I x) (Metric.ball x r) := by
-  obtain ⟨K, hK, hbound⟩ := eventually_norm_mfderiv_extChartAt_lt I x
-  have hchart := (isOpen_extChartAt_source (I := I) x).mem_nhds (mem_extChartAt_source (I := I) x)
-  obtain ⟨c, hc, hsub⟩ := Metric.mem_nhds_iff.1 (inter_mem hchart hbound)
-  refine ⟨c / 4, by positivity, ⟨K, hK.le⟩, LipschitzOnWith.of_dist_le_mul ?_⟩
-  intro y hy z hz
-  have hxy : dist x y < c / 4 := by simpa only [Metric.mem_ball, dist_comm] using hy
-  have hyz : z ∈ Metric.ball y (c / 2) := by
-    have hz' : dist z x < c / 4 := hz
-    exact (dist_triangle z x y).trans_lt (by linarith)
-  have hball : Metric.ball y (c / 2) ⊆ Metric.ball x c := by
-    intro w hw
-    have hw' : dist w y < c / 2 := hw
-    have hxy' : dist y x = dist x y := dist_comm _ _
-    exact (dist_triangle w y x).trans_lt (by linarith)
-  have hd : ContMDiffOn I 𝓘(ℝ, E) 1 (extChartAt I x) (Metric.ball y (c / 2)) :=
-    (contMDiffOn_extChartAt (I := I) (x := x)).mono (fun w hw ↦ by
-      rw [← extChartAt_source I]
-      exact (hsub (hball hw)).1)
-  have hdiff (w : M) (hw : w ∈ Metric.ball y (c / 2)) (v : TangentSpace I w) :
-      ‖mvfderiv I (extChartAt I x) w v‖ ≤ K * ‖v‖ :=
-    (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right (hsub (hball hw)).2.le (norm_nonneg _))
-  -- The Lipschitz constant was packaged as a nonnegative real; use its real value here.
-  change dist (extChartAt I x y) (extChartAt I x z) ≤ K * dist y z
-  simpa only [dist_eq_norm, norm_sub_rev] using
-    norm_sub_le_mul_dist_of_mem_ball hd hK.le hdiff hyz
-
-/-- An extended chart is locally Lipschitz on its source in a boundaryless Riemannian manifold.
-A Lipschitz bound in a chart centered at each point transfers by a smooth chart change. -/
-theorem locallyLipschitzOn_extChartAt [I.Boundaryless] (x : M) :
-    LocallyLipschitzOn (extChartAt I x).source (extChartAt I x) := by
-  intro q hq
-  obtain ⟨r, hr, K, hK⟩ := exists_lipschitzOnWith_extChartAt (I := I) q
-  let e := extChartAt I x ∘ (extChartAt I q).symm
-  have he : ContDiffAt ℝ 1 e (extChartAt I q q) :=
-    contDiffAt_ext_coord_change_extChartAt
-      (by simpa only [extChartAt_source] using hq) (mem_chart_source H q)
-  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith
-  let V := (Metric.ball q r ∩ (extChartAt I q) ⁻¹' W) ∩ (extChartAt I q).source
-  have hV : V ∈ 𝓝 q :=
-    inter_mem (inter_mem (Metric.ball_mem_nhds q hr)
-      ((continuousAt_extChartAt (I := I) q).preimage_mem_nhds hW))
-      ((isOpen_extChartAt_source q).mem_nhds (mem_extChartAt_source q))
-  refine ⟨L * K, V, mem_nhdsWithin_of_mem_nhds hV, fun a ha b hb ↦ ?_⟩
-  have hK' : LipschitzOnWith K (extChartAt I q) V := hK.mono fun _ hz ↦ hz.1.1
-  have hmap : MapsTo (extChartAt I q) V W := fun _ hz ↦ hz.1.2
-  have h := hL.comp hK' hmap ha hb
-  simpa only [Function.comp_apply, e, (extChartAt I q).left_inv ha.2,
-    (extChartAt I q).left_inv hb.2] using h
 
 end Centre
 

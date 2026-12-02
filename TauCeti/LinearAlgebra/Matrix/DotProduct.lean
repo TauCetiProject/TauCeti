@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
@@ -84,12 +85,9 @@ theorem Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {n 𝕜 : Type*}
   have he : u ⬝ᵥ (A - diagonal A.diag) *ᵥ v =
       ∑ p ∈ (Finset.univ : Finset n) ×ˢ (Finset.univ : Finset n), f p := by
     rw [dot_mulVec_eq_sum_sum, Finset.sum_comm, Finset.sum_product]
-  rw [he, ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag _),
-    Finset.sum_diag]
-  simp only [f, Matrix.sub_apply, diagonal_apply_eq, diag_apply, sub_self, mul_zero, zero_mul,
-    Finset.sum_const_zero, zero_add]
+  rw [he, ← Finset.sum_offDiag_eq_sum_product _ fun a _ ↦ by simp [f]]
   exact Finset.sum_congr rfl fun _ hp ↦ by
-    rw [diagonal_apply_ne _ (Finset.mem_offDiag.mp hp).2.2, sub_zero]
+    simp only [f, Matrix.sub_apply, diagonal_apply_ne _ (Finset.mem_offDiag.mp hp).2.2, sub_zero]
 
 
 /-- `n` linearly independent linear forms on `K ^ n` do not all vanish at a nonzero point. -/

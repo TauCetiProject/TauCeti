@@ -8,12 +8,15 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Homology
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
 public import TauCeti.AlgebraicTopology.Singular.Sphere
+public import TauCeti.AlgebraicTopology.Singular.Transfer.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Sign
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Deck
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 import TauCeti.AlgebraicTopology.LocalCoefficient.Sign.Character
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Basic
 import TauCeti.CategoryTheory.Groupoid.ConnectedFunctor
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Top homology of even-dimensional real projective space with twisted coefficients
@@ -53,6 +56,16 @@ and both systems have fibres `ℤ`, so they are isomorphic
 
 `H_N(ℝPᴺ; o) ≅ ℤ`.
 
+Its generators, the twisted fundamental classes `[ℝPᴺ]_or`, live over the fundamental class at
+every point `x`: the localization `H_N(ℝPᴺ; o) → H_N(ℝPᴺ, ℝPᴺ ∖ {x}; o)` sends every nonzero class
+to a nonzero class
+(`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero`), in the
+sense of `TauCeti.LocalCoefficientSystem.LivesOverFundamentalClass`. With sign coefficients this
+is read on the cover
+(`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover`): a nonzero
+sign class is a nonzero class of `H_N(Sᴺ)`, and the local homology of the sphere at a point over
+`x` detects it (`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_of_ne_zero`).
+
 ## Main definitions
 
 * `TauCeti.RealProjectiveSpace.twistedHomologyTopLinearEquivOfEven`: `H_N(ℝPᴺ; sign) ≅ R` for even
@@ -62,6 +75,13 @@ and both systems have fibres `ℤ`, so they are isomorphic
 * `TauCeti.RealProjectiveSpace.twistedHomologyLocalHomologySystemTopLinearEquivOfEven`:
   `H_N(ℝPᴺ; o) ≅ ℤ` for even `N > 0`.
 
+## Main results
+
+* `TauCeti.RealProjectiveSpace.livesOverFundamentalClass_of_ne_zero`: for even `N > 0`, every
+  nonzero class of `H_N(ℝPᴺ; sign)` lives over the fundamental class at every point.
+* `TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero`: for even
+  `N > 0`, every nonzero class of `H_N(ℝPᴺ; o)` lives over the fundamental class at every point.
+
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
@@ -69,6 +89,8 @@ and both systems have fibres `ℤ`, so they are isomorphic
   twisted integer coefficients of a nonorientable manifold, Section 3.3 for the orientation local
   system and orientation characters, and Example 2.42 for the homology of real projective
   space.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4 (Definition 2.3).
 -/
 
 public section
@@ -268,5 +290,88 @@ theorem twistedHomologyLocalHomologySystemTopLinearEquivOfEven_apply (hN : Even 
   rfl
 
 end Orientation
+
+/-! ### Twisted top classes live over the fundamental class -/
+
+section LivesOver
+
+/-- **A nonzero sign class of `ℝPᴺ` lives over the fundamental class at every point**, for even
+`N > 0` and a ring `R` in which `2` is not a right zero divisor: the localization
+`H_N(ℝPᴺ; sign) → H_N(ℝPᴺ, ℝPᴺ ∖ {b}; sign)` sends every nonzero class to a nonzero class. On the
+cover the class is a nonzero class of `H_N(Sᴺ; R)`, and its image in the local homology of `Sᴺ` at
+a point over `b` is nonzero, since `Sᴺ` is a compact connected manifold. -/
+theorem livesOverFundamentalClass_of_ne_zero (h2 : IsRightRegular (2 : R)) (hN : Even N)
+    (hN0 : N ≠ 0)
+    {α : twistedHomology
+      ((isCoveringMap_coverHom N).signLocalSystem R ((antipode N).val : C(_, _))
+        (coverHom_comp_antipode N)) N}
+    (hα : α ≠ 0) (b : RealProjectiveSpace N) :
+    ((isCoveringMap_coverHom N).signLocalSystem R ((antipode N).val : C(_, _))
+      (coverHom_comp_antipode N)).LivesOverFundamentalClass id b α := by
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (N + 1))) = N + 1) :=
+    ⟨finrank_euclideanSpace_fin⟩
+  have : NeZero N := ⟨hN0⟩
+  have := connectedSpace_sphere (E := EuclideanSpace ℝ (Fin (N + 1))) N
+  -- The reading of `α` on the cover is nonzero, since the equivalence with `R` factors through it.
+  have hγ : ((isCoveringMap_coverHom N).signHomologyToCover R (coverHom_comp_antipode N)
+      (finite_preimage_coverHom N) N).hom α ≠ 0 := by
+    intro h
+    apply hα
+    apply (twistedHomologyTopLinearEquivOfEven R h2 hN hN0).injective
+    rw [twistedHomologyTopLinearEquivOfEven_apply, h, LinearEquiv.map_zero]
+    exact map_zero _
+  obtain ⟨e, rfl⟩ := mk_surjective N b
+  refine IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover
+    (isCoveringMap_coverHom N) R id _ _ (finite_preimage_coverHom N) ?_
+  -- The local homology of `Sᴺ` at the point `e` over `b` detects the top homology of the sphere.
+  rw [← coverHom_apply N e]
+  exact .of_singularHomologyToLocalHomology_ne_zero _ fun h ↦ hγ <|
+    singularHomologyToLocalHomology_injective (ModuleCat.of R R) (E := EuclideanSpace ℝ (Fin N))
+      finrank_euclideanSpace_fin e (h.trans (map_zero _).symm)
+
+/-- **A nonzero class of `ℝPᴺ` with orientation coefficients lives over the fundamental class at
+every point**, for even `N > 0`. On the manifold `ℙ ℝ (Fin (N + 1) → ℝ)`, with coefficients in its
+orientation local system `o`, the local homology system in degree `N`, the localization
+`H_N(ℝPᴺ; o) → H_N(ℝPᴺ, ℝPᴺ ∖ {x}; o)` sends every nonzero class to a nonzero class. Since
+`H_N(ℝPᴺ; o) ≅ ℤ`
+(`TauCeti.RealProjectiveSpace.twistedHomologyLocalHomologySystemTopLinearEquivOfEven`), this
+applies to both generators, the twisted fundamental classes `[ℝPᴺ]_or`, while the untwisted
+integral top homology vanishes. -/
+theorem livesOverFundamentalClass_localHomologySystem_of_ne_zero (hN : Even N) (hN0 : N ≠ 0)
+    {c : twistedHomology (X := TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))
+      (localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ℙ ℝ (Fin (N + 1) → ℝ)) (Fin N → ℝ) N) N}
+    (hc : c ≠ 0) (x : ℙ ℝ (Fin (N + 1) → ℝ)) :
+    LocalCoefficientSystem.LivesOverFundamentalClass (E := TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))
+      (localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ℙ ℝ (Fin (N + 1) → ℝ)) (Fin N → ℝ) N) id x c := by
+  -- Identify the orientation local system with the pulled-back sign local system, using a point
+  -- over `x` and a local orientation at `x`.
+  obtain ⟨e, he⟩ := mk_surjective N ((homeomorphProjectivization N).symm x)
+  obtain ⟨z⟩ := LocalOrientation.nonempty (M := ℙ ℝ (Fin (N + 1) → ℝ)) (E := Fin N → ℝ)
+    (Module.finrank_fin_fun ℝ) x
+  let I := signLocalSystemIsoLocalHomologySystem hN hN0 x ⟨e, (coverHom_apply N e).trans he⟩ z
+  refine (livesOverFundamentalClass_twistedHomologyCoefficientMap_iff I.symm c).1 ?_
+  -- Push forward along the homeomorphism to `ℝPᴺ = Sᴺ/±1`, where the class is a nonzero sign
+  -- class.
+  refine LivesOverFundamentalClass.of_twistedHomologyMap
+    (TopCat.ofHom (X := ℙ ℝ (Fin (N + 1) → ℝ)) (Y := RealProjectiveSpace N)
+      (homeomorphProjectivization N).symm)
+    (p := id) (p' := homeomorphProjectivization N)
+    (funext fun y ↦ (homeomorphProjectivization N).apply_symm_apply y) ?_
+  have hpre : (homeomorphProjectivization N : RealProjectiveSpace N → _) ⁻¹' {x} =
+      id ⁻¹' {(homeomorphProjectivization N).symm x} := by
+    ext y
+    simp [(homeomorphProjectivization N).eq_symm_apply]
+  refine (LocalCoefficientSystem.livesOverFundamentalClass_congr _ hpre _).2
+    (livesOverFundamentalClass_of_ne_zero ℤ (IsRegular.of_ne_zero two_ne_zero).right hN hN0
+      (fun h ↦ hc ?_) _)
+  apply (twistedHomologyLocalHomologySystemTopLinearEquivOfEven hN hN0 x
+    ⟨e, (coverHom_apply N e).trans he⟩ z).injective
+  rw [twistedHomologyLocalHomologySystemTopLinearEquivOfEven_apply,
+    ContinuousMap.HomotopyEquiv.twistedHomologyIso_hom, map_zero]
+  exact (congrArg _ h).trans (map_zero _)
+
+end LivesOver
 
 end TauCeti.RealProjectiveSpace

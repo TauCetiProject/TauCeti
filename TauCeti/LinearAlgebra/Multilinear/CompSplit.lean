@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.Algebra.BigOperators.Fin
 
@@ -17,7 +19,10 @@ For multilinear maps `G` in `j` arguments valued in linear maps `N → P` and `F
 valued in linear maps `M → N`, and `i + j = n`, the map
 `(a₁, …, aₙ) ↦ G (aᵢ₊₁, …, aₙ) ∘ F (a₁, …, aᵢ)` is multilinear in `n` arguments
 (`MultilinearMap.compSplit`). Such composites are the terms of the composition of morphisms of
-`A∞` modules, and of their relations.
+`A∞` modules, and of their relations. Likewise, for multilinear maps `F` in `i` arguments and `G`
+in `j` arguments valued in matrices, `(a₁, …, aₙ) ↦ F (a₁, …, aᵢ) * G (aᵢ₊₁, …, aₙ)` is multilinear
+in `n` arguments (`MultilinearMap.mulSplit`). Such products are the terms of composites of
+homomorphisms of type `DA` bimodules.
 
 Along matrices `F₁, …, Fᵢ` and `G₁, …, Gⱼ` indexed by a finite type `X`, applying `G` along the
 paths `y₀ → ⋯ → yⱼ = z` in `X` to the sum of `F` along the paths ending at `y₀` is applying the
@@ -28,6 +33,7 @@ is how operations of `A∞` modules compose on matrix modules and on box tensor 
 ## Main definitions and results
 
 * `MultilinearMap.compSplit`: `(a₁, …, aₙ) ↦ G (aᵢ₊₁, …, aₙ) ∘ F (a₁, …, aᵢ)`.
+* `MultilinearMap.mulSplit`: `(a₁, …, aₙ) ↦ F (a₁, …, aᵢ) * G (aᵢ₊₁, …, aₙ)` for matrices.
 * `MultilinearMap.sum_ite_apply_sum_ite_eq_sum`: composing two path sums of multilinear maps
   along matrices.
 -/
@@ -66,6 +72,37 @@ theorem compSplit_apply {i j n : ℕ}
   -- `Fin.cast h (Fin.natAdd i l)` and `Fin.cast h (Fin.castAdd j l)` are `⟨i + l, _⟩` and
   -- `⟨l, _⟩` by definition.
   rfl
+
+section Matrix
+
+variable {B l m o : Type*} [NonUnitalNonAssocSemiring B] [Module R B] [SMulCommClass R B B]
+  [IsScalarTower R B B] [Fintype m]
+
+/-- The product of `F` and `G` along the split of `n = i + j` inputs after the `i`-th:
+`(a₁, …, aₙ) ↦ F (a₁, …, aᵢ) * G (aᵢ₊₁, …, aₙ)`, for multilinear maps valued in matrices. -/
+noncomputable def mulSplit {i j n : ℕ}
+    (F : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (Matrix l m B))
+    (G : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (Matrix m o B)) (h : i + j = n) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix l o B) :=
+  ((TensorProduct.lift (_root_.mulLinearMap R)).compMultilinearMap
+    (F.domCoprod G)).domDomCongr (finSumFinEquiv.trans (finCongr h))
+
+/-- `F.mulSplit G h` applied to `(a₁, …, aₙ)` is `F (a₁, …, aᵢ) * G (aᵢ₊₁, …, aₙ)`. -/
+@[simp]
+theorem mulSplit_apply {i j n : ℕ}
+    (F : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (Matrix l m B))
+    (G : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (Matrix m o B)) (h : i + j = n)
+    (a : Fin n → A) :
+    F.mulSplit G h a = F (fun t => a ⟨t, by omega⟩) * G (fun t => a ⟨i + t, by omega⟩) := by
+  simp only [mulSplit, domDomCongr_apply, LinearMap.compMultilinearMap_apply, domCoprod_apply,
+    TensorProduct.lift.tmul, mulLinearMap_apply_apply, Equiv.trans_apply,
+    finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finCongr_apply]
+  -- The indices `Fin.cast h (Fin.castAdd j t)` and `Fin.cast h (Fin.natAdd i t)` have the values
+  -- `t` and `i + t`.
+  exact congrArg₂ (· * ·) (congrArg F (funext fun t => congrArg a (Fin.ext (by simp))))
+    (congrArg G (funext fun t => congrArg a (Fin.ext (by simp))))
+
+end Matrix
 
 /-- **Composing path sums.** For multilinear maps `ψ` and `φ`, applying `ψ` along the paths
 `y₀ → ⋯ → yⱼ = z` to the sum of `φ` over the paths ending at `y₀` gives the sum over the paths

@@ -21,12 +21,16 @@ import Mathlib.Probability.Independence.InfinitePi
 On one-sided paths `ℕ → Bool` with the i.i.d. law of fair bits, the itinerary of length `n` of
 the coordinate label `x ↦ x 0` under the shift reads the first `n` coordinates. Its `2 ^ n` atoms
 each have mass `2⁻¹ ^ n`, so it has entropy `n log 2`, and the coordinate label has entropy rate
-`log 2`. Hence the fair Bernoulli shift has entropy at least `log 2`. The same holds for the
-two-sided shift `x ↦ (m ↦ x (1 + m))` on `ℤ → Bool`, whose itineraries read the coordinates
-`0, …, n - 1`; both reduce to the entropy of an injective block of i.i.d. fair bits.
+`log 2`. The same holds for the two-sided shift `x ↦ (m ↦ x (1 + m))` on `ℤ → Bool`, whose
+itineraries read the coordinates `0, …, n - 1`; both reduce to the entropy of an injective block
+of i.i.d. fair bits.
 
-The equality `measureEntropy = log 2` needs the Kolmogorov-Sinai generator theorem. The identity
-has measure entropy `0` (`TauCeti.measureEntropy_id`, illustrated on the fair bit in
+The equalities `measureEntropy = log 2` follow from the Kolmogorov-Sinai generator theorems:
+`TauCeti.MeasureEntropyExamples.measureEntropy_fairBernoulli` for the one-sided shift, in
+`TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Generator`, and
+`TauCeti.MeasureEntropyExamples.measureEntropy_fairBernoulliTwoSided` for the two-sided shift, in
+`TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.TwoSidedGenerator`. The identity has measure
+entropy `0` (`TauCeti.measureEntropy_id`, illustrated on the fair bit in
 `TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic`).
 -/
 
@@ -107,12 +111,6 @@ theorem partitionEntropyRate_fairBernoulli :
     rw [countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli,
       ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast]
 
-/-- The fair Bernoulli shift has entropy at least `log 2`. -/
-theorem ofReal_log_two_le_measureEntropy_fairBernoulli :
-    ENNReal.ofReal (log 2) ≤ measureEntropy fairBernoulli (shift Bool) :=
-  partitionEntropyRate_fairBernoulli.symm.le.trans
-    (partitionEntropyRate_le_measureEntropy_of_finite _ measurable_coordZero)
-
 /-! ### The two-sided fair Bernoulli shift -/
 
 /-- The fair Bernoulli law on two-sided paths: i.i.d. fair bits indexed by `ℤ`. -/
@@ -157,12 +155,5 @@ theorem partitionEntropyRate_fairBernoulliTwoSided :
   partitionEntropyRate_eq_of_countablePartitionEntropy_eq_mul fun n _ ↦ by
     rw [countablePartitionEntropy_iteratedPartitionLabel_fairBernoulliTwoSided,
       ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast]
-
-/-- The two-sided fair Bernoulli shift has entropy at least `log 2`. -/
-theorem ofReal_log_two_le_measureEntropy_fairBernoulliTwoSided :
-    ENNReal.ofReal (log 2) ≤
-      measureEntropy fairBernoulliTwoSided (SymbolicDynamics.FullShift.shift (1 : ℤ)) :=
-  partitionEntropyRate_fairBernoulliTwoSided.symm.le.trans
-    (partitionEntropyRate_le_measureEntropy_of_finite _ measurable_coordZeroTwoSided)
 
 end TauCeti.MeasureEntropyExamples

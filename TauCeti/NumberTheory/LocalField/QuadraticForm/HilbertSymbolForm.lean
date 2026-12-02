@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 Let `K` be a nonarchimedean local field in which `2` is invertible, in any residue characteristic.
 The Hilbert symbol `(a, b)_K ∈ {±1}` only depends on the square classes of `a` and `b`, so it is a
 pairing on the finite `𝔽₂`-vector space `Kˣ/(Kˣ)²`. Read additively through the sign dictionary
-`+1 ↦ 0`, `-1 ↦ 1` (`TauCeti.hilbertSign`), this pairing is a **nondegenerate symmetric
+`+1 ↦ 0`, `-1 ↦ 1`, inverse to `x ↦ (-1) ^ x`, this pairing is a **nondegenerate symmetric
 `𝔽₂`-bilinear form** `TauCeti.hilbertSymbolForm` on `TauCeti.SquareClassGroup K`.
 
 The three properties are the square-class forms of the field-level results: symmetry is
@@ -40,7 +40,7 @@ matrix is `TauCeti.toMatrix_hilbertSymbolForm_padicTwo`.
   bimultiplicative.
 * `TauCeti.exists_hilbertSymbolOnSquareClasses_eq_neg_one`: every nonzero square class pairs to
   `-1` with some square class.
-* `TauCeti.hilbertSign_hilbertSymbolForm`, `TauCeti.hilbertSymbolForm_eq_zero_iff` and
+* `TauCeti.neg_one_uzpow_hilbertSymbolForm`, `TauCeti.hilbertSymbolForm_eq_zero_iff` and
   `TauCeti.hilbertSymbolForm_eq_one_iff`: the sign of the form is the Hilbert symbol.
 * `TauCeti.isSymm_hilbertSymbolForm` and `TauCeti.nondegenerate_hilbertSymbolForm`: the form is
   symmetric and nondegenerate.
@@ -93,7 +93,7 @@ variable (K) in
 /-- **The Hilbert symbol as a bilinear form over `𝔽₂`.** Over a nonarchimedean local field in which
 `2` is invertible, the Hilbert symbol on square classes, read in `ZMod 2` through the dictionary
 `+1 ↦ 0`, `-1 ↦ 1`, is a `ZMod 2`-bilinear form on `Kˣ/(Kˣ)²`. Its sign is the symbol
-(`TauCeti.hilbertSign_hilbertSymbolForm`). -/
+(`TauCeti.neg_one_uzpow_hilbertSymbolForm`). -/
 noncomputable def hilbertSymbolForm : LinearMap.BilinForm (ZMod 2) (SquareClassGroup K) :=
   LinearMap.mk₂ (ZMod 2)
     (fun x y ↦ additiveIntUnitsAddEquiv (Additive.ofMul (hilbertSymbolOnSquareClasses x y)))
@@ -113,15 +113,15 @@ theorem hilbertSymbolForm_apply (x y : SquareClassGroup K) :
 
 /-- **The sign of the Hilbert symbol form is the Hilbert symbol.** -/
 @[simp]
-theorem hilbertSign_hilbertSymbolForm (x y : SquareClassGroup K) :
-    hilbertSign (hilbertSymbolForm K x y) = hilbertSymbolOnSquareClasses x y := by
-  rw [eq_comm, eq_hilbertSign_iff, hilbertSymbolForm_apply]
+theorem neg_one_uzpow_hilbertSymbolForm (x y : SquareClassGroup K) :
+    (-1 : ℤˣ) ^ hilbertSymbolForm K x y = hilbertSymbolOnSquareClasses x y := by
+  rw [eq_comm, eq_neg_one_uzpow_iff, hilbertSymbolForm_apply]
   simp
 
 /-- The Hilbert symbol form vanishes exactly where the Hilbert symbol is `+1`. -/
 theorem hilbertSymbolForm_eq_zero_iff (x y : SquareClassGroup K) :
     hilbertSymbolForm K x y = 0 ↔ hilbertSymbolOnSquareClasses x y = 1 := by
-  rw [← hilbertSign_hilbertSymbolForm, hilbertSign_eq_one_iff]
+  rw [← neg_one_uzpow_hilbertSymbolForm, neg_one_uzpow_eq_one_iff]
 
 /-- The Hilbert symbol form is `1` exactly where the Hilbert symbol is `-1`. -/
 theorem hilbertSymbolForm_eq_one_iff (x y : SquareClassGroup K) :

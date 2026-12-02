@@ -151,6 +151,35 @@ theorem stateTensor_unit_right {X : C} (x : State (𝟙_ C) ev X) :
 
 section
 
+variable (hmul : ∀ a b : 𝟙_ C ⟶ 𝟙_ C, ev (a ≫ b) = ev a * ev b)
+
+/-- Placing a unit state beside a state acts by its evaluation after the left unitor. -/
+theorem stateMap_leftUnitor_stateTensor {Y : C} (x : State (𝟙_ C) ev (𝟙_ C))
+    (y : State (𝟙_ C) ev Y) :
+    stateMap (𝟙_ C) ev (λ_ Y).hom (stateTensor ev (𝟙_ C) Y x y) =
+      unitEvaluation (𝟙_ C) ev hmul x • y := by
+  obtain ⟨a, rfl⟩ := (radical (𝟙_ C) ev (𝟙_ C)).mkQ_surjective x
+  rw [Submodule.mkQ_apply, unitEvaluation_mk]
+  conv_lhs => rw [mk_unit (𝟙_ C) ev hmul a]
+  simp only [map_smul, LinearMap.smul_apply, stateTensor_unit_left]
+
+include hmul in
+/-- Testing the first tensor factor contracts it to the outgoing pairing scalar. -/
+theorem stateMap_tensor_test_left {X Y : C} (b : X ⟶ 𝟙_ C)
+    (x : State (𝟙_ C) ev X) (y : State (𝟙_ C) ev Y) :
+    stateMap (𝟙_ C) ev (b ▷ Y ≫ (λ_ Y).hom) (stateTensor ev X Y x y) =
+      statePairing (𝟙_ C) ev X x b • y := by
+  rw [stateMap_comp, LinearMap.comp_apply]
+  have ht := stateTensor_naturality ev b (𝟙 Y) x y
+  simp only [stateMap_id, LinearMap.id_apply, tensorHom_id] at ht
+  rw [← ht, stateMap_leftUnitor_stateTensor ev hmul]
+  obtain ⟨a, rfl⟩ := (radical (𝟙_ C) ev X).mkQ_surjective x
+  simp
+
+end
+
+section
+
 -- ModuleCat's monoidal structure requires the scalar and carrier universes to agree.
 variable {R : Type v} [CommRing R] [Linear R C] [MonoidalLinear R C]
   (ev : (𝟙_ C ⟶ 𝟙_ C) →ₗ[R] R)

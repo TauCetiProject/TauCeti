@@ -121,6 +121,15 @@ theorem isFactorMap_naturalExtensionProjection (hT : MeasurePreserving T μ μ) 
       simpa only [Function.comp_apply, naturalExtensionEquiv_apply] using
         naturalExtensionProjection_forward x⟩
 
+/-- Iterates of the backward shift are factor maps of the natural extension to itself. -/
+theorem isFactorMap_iterate_naturalExtensionBackward (hT : MeasurePreserving T μ μ) (n : ℕ) :
+    IsFactorMap (naturalExtensionBackward^[n]) (naturalExtensionEquiv hT.measurable)
+      (naturalExtensionEquiv hT.measurable) (naturalExtensionHistoryLaw hT)
+      (naturalExtensionHistoryLaw hT) :=
+  ⟨(measurePreserving_naturalExtensionBackward hT).iterate n, .of_forall fun x ↦ by
+    simp only [comp_apply, coe_naturalExtensionEquiv]
+    exact (commute_naturalExtensionBackward_forward.iterate_left n x)⟩
+
 /-- A law on the history subtype is determined by backward invariance and the present marginal. -/
 theorem eq_naturalExtensionHistoryLaw_of_backward (hT : MeasurePreserving T μ μ)
     {ρ : Measure (NaturalExtensionSpace T)}

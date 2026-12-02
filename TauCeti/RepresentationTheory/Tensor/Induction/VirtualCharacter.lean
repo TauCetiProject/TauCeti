@@ -18,6 +18,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.FinRotate

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
-public import TauCeti.Geometry.Manifold.RegularValue.Level
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -159,6 +159,16 @@ theorem normalize_eq_self_of_norm_eq_one {q : CotangentBundle I M} (hq : ‖q.sn
     normalize q = q := by
   rw [normalize, NormedSpace.normalize_eq_self_of_norm_eq_one hq]
 
+/-- A covector is its norm times its normalization. The covector is written as the anonymous
+constructor, the form in which the flow `p ↦ e^t p` of the radial field returns it
+(`TauCeti.flowOf_vectorBundleEulerField`). -/
+theorem mk_norm_smul_normalize (q : CotangentBundle I M) :
+    (⟨(normalize q).proj, ‖q.snd‖ • (normalize q).snd⟩ : CotangentBundle I M) = q :=
+  CotangentBundle.ext (proj_normalize q) fun v ↦ by
+    simp only [snd_normalize]
+    exact congrArg (· v) (NormedSpace.norm_smul_normalize (V := TangentSpace I q.proj →L[ℝ] ℝ)
+      q.snd)
+
 variable [FiniteDimensional ℝ E]
 
 section Topology
@@ -226,6 +236,16 @@ instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
   isCompact_iff_compactSpace.1 isCompact_cosphereBundle
 
 end Topology
+
+/-- When the unit cosphere bundle is not empty, its model space has one dimension less than the
+cotangent bundle: a unit covector exists, so `dim T*M` is positive. -/
+theorem finrank_add_one_of_nonempty_cosphereBundle [Nonempty (cosphereBundle I M)] :
+    Module.finrank ℝ (Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) + 1 =
+      Module.finrank ℝ (E × (E →L[ℝ] ℝ)) := by
+  obtain ⟨z⟩ := ‹Nonempty (cosphereBundle I M)›
+  have : Nontrivial (E →L[ℝ] ℝ) := ⟨⟨z.val.snd, 0, snd_ne_zero_of_mem_cosphereBundle z.property⟩⟩
+  rw [Module.finrank_fin_fun]
+  exact Nat.sub_add_cancel Module.finrank_pos
 
 section Manifold
 

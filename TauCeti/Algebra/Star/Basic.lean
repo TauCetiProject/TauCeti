@@ -56,11 +56,15 @@ equivalence of complex vector spaces is real-linear.
 * `TauCeti.faithfulSMul_mulOpposite_of_isProperStar`: if `c * x = c * y` for all `c`, then
   `x = y`.
 * `TauCeti.faithfulSMul_of_isProperStar`: if `x * c = y * c` for all `c`, then `x = y`.
+* `TauCeti.star_algebraMap`: the involution of a star module over a ring with trivial involution
+  fixes the image of `algebraMap`.
 * `TauCeti.mul_smul_comm_of_starModule`: in a star module with a multiplicative star and a scalar
   tower, scalars commute with left multiplication, so no `SMulCommClass` assumption is needed
   there.
 * `TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero`: in a field with
   involution, `b + star b + c = 0` implies `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0`, also at `b = 0`.
+* `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
+  `star z * z = a` implies `star z = a / z`, also at `z = 0`.
 * `LinearEquiv.restrictScalarsₛₗ`: a star-linear equivalence over `S` is `R`-linear when `R` acts
   on `S` with trivial star.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
@@ -216,6 +220,13 @@ end TauCeti
 
 namespace TauCeti
 
+/-- The involution fixes the image of a ring with trivial involution. -/
+@[simp]
+theorem star_algebraMap {F E : Type*} [CommSemiring F] [StarMul F] [TrivialStar F] [Semiring E]
+    [StarMul E] [Algebra F E] [StarModule F E] (r : F) :
+    star (algebraMap F E r) = algebraMap F E r := by
+  rw [Algebra.algebraMap_eq_smul_one, star_smul, star_trivial, star_one]
+
 /-- Admissibility for the scalar equation `a + star a + a * star a * d = 0` is preserved by
 conjugating the parameter. -/
 theorem add_star_add_mul_eq_zero_star {R : Type*} [CommSemiring R] [StarRing R]
@@ -264,6 +275,14 @@ theorem inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero {K : Type*} [Fi
   · simp
   have h0' : star b ≠ 0 := star_ne_zero.mpr h0
   rw [inv_add_inv h0 h0', div_eq_inv_mul, mul_inv, ← mul_add, h, mul_zero]
+
+/-- In a division ring with involution, if `star z * z = a`, then `star z = a / z`; this also holds
+at `z = 0`, where `a / z = 0`. -/
+theorem star_eq_div_of_star_mul_self_eq {K : Type*} [DivisionRing K] [StarRing K] {z a : K}
+    (h : star z * z = a) : star z = a / z := by
+  rcases eq_or_ne z 0 with rfl | h0
+  · rw [star_zero, div_zero]
+  · rw [eq_div_iff h0, h]
 
 end TauCeti
 

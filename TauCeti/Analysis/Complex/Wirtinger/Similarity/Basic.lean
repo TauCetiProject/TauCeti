@@ -21,11 +21,11 @@ nowhere-zero `Cᵏ` integrating factor depending on the point. On a preconnected
 a nonzero solution has isolated zeros and factors near each point as a nonnegative
 integral power of the complex coordinate times a factor `Cᵏ` at the point and nonzero
 there. The exponent of such a factorization is unique, already among factors that are only
-continuous at the point (`TauCeti.eq_of_eventually_sub_pow_mul_eq` in
-`TauCeti.Analysis.Analytic.Order`). For a solution on the plane that is nonzero outside a compact
-set, the zero set is finite, by the general finiteness criterion for local power factorizations
-`TauCeti.finite_setOfPred_eq_zero_of_eventually_eq_pow_mul`. No curvature equation or
-analyticity of the coefficient is needed.
+continuous at the point (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq` in
+`TauCeti.Topology.Algebra.Module.LocalFactorization`). For a solution on the plane that is
+nonzero outside a compact set, the zero set is finite, by the general finiteness criterion for
+local power factorizations `TauCeti.finite_setOfPred_eq_zero_of_eventually_eq_pow_mul`. No
+curvature equation or analyticity of the coefficient is needed.
 
 Every solution `g` of `bar∂ g = a` is an integrating factor: `exp (-g) f` is holomorphic
 (`TauCeti.differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul`). Locally such a
@@ -47,6 +47,20 @@ namespace TauCeti
 
 variable {k : ℕ∞} {U : Set ℂ}
 
+/-- The conjugate Wirtinger derivative of `exp (-g) f` is
+`exp (-g) (bar∂ f - (bar∂ g) f)`. -/
+theorem conjWirtingerDeriv_exp_neg_mul_apply_one {f g : ℂ → ℂ} {z : ℂ}
+    (hg : DifferentiableAt ℝ g z) (hf : DifferentiableAt ℝ f z) :
+    conjWirtingerDeriv (fun w ↦ exp (-g w) * f w) z 1 =
+      exp (-g z) * (conjWirtingerDeriv f z 1 - conjWirtingerDeriv g z 1 * f z) := by
+  have hd : HasFDerivAt (fun w ↦ exp (-g w) * f w)
+      (exp (-g z) • fderiv ℝ f z + f z • (exp (-g z) • -fderiv ℝ g z)) z :=
+    hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt
+  simp only [conjWirtingerDeriv_apply, smul_eq_mul]
+  rw [hd.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
+  ring
+
 /-- **The integrating factor of a scalar Cauchy–Riemann equation.** If `bar∂ f = a f` and
 `bar∂ g = a` at a point `w`, then `exp (-g) f` is complex differentiable at `w`. -/
 theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f g : ℂ → ℂ}
@@ -54,13 +68,8 @@ theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f
     (hgeq : conjWirtingerDeriv g w 1 = a w) (heq : conjWirtingerDeriv f w 1 = a w * f w) :
     DifferentiableAt ℂ (fun w ↦ exp (-g w) * f w) w := by
   refine (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-    ((hg.neg.cexp).mul hf)).mpr ?_
-  have hG := congrArg (fun c : ℂ ↦ 2 * c) hgeq
-  have hF := congrArg (fun c : ℂ ↦ 2 * c) heq
-  simp only [conjWirtingerDeriv_apply, smul_eq_mul, mul_one] at hG hF ⊢
-  rw [hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt |>.fderiv]
-  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
-  linear_combination exp (-g w) / 2 * (hF - f w * hG)
+    (f := fun w ↦ exp (-g w) * f w) ((hg.neg.cexp).mul hf)).mpr ?_
+  rw [conjWirtingerDeriv_exp_neg_mul_apply_one hg hf, hgeq, heq, sub_self, mul_zero]
 
 /-- A `Cᵏ` integrating factor makes a solution of `bar∂ f = a f` holomorphic locally. -/
 theorem exists_contDiff_analyticAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f : ℂ → ℂ}

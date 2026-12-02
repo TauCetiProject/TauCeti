@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Topology.Sheaves.Leray.Basic
 import Mathlib.Algebra.Category.Grp.AB
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.ShortComplex.Injective
 import TauCeti.CategoryTheory.Limits.Lattice
 
 /-!
@@ -373,13 +374,16 @@ theorem homologyMap_comp_homologyCechComplexIsoHOne_hom
         (homologyCechComplexIsoHOne U hU G hG).hom =
       (homologyCechComplexIsoHOne U hU F hF).hom ≫
         AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map f 1) := by
-  simpa only [cechInjectiveCokernelSequenceMap_τ₁, injectiveCokernelSequenceMap_τ₁] using
+  simpa only [cechInjectiveCokernelSequenceMap_τ₁,
+    ShortComplex.ShortExact.homOfInjective_τ₁] using
     lerayOneIso_naturality U U hU hU hF hG (cechInjectiveCokernelSequenceMap U f)
-      (injectiveCokernelSequenceMap f)
+      ((injectiveCokernelSequence_shortExact F).homOfInjective
+        (T := injectiveCokernelSequence G) f)
       (by
         rw [cechInjectiveCokernelSequenceMap_τ₃]
         exact homologyMap_comp_homologyZeroCechIso_hom U hU
-          (injectiveCokernelSequenceMap f).τ₃)
+          ((injectiveCokernelSequence_shortExact F).homOfInjective
+            (T := injectiveCokernelSequence G) f).τ₃)
 
 /-- Degree-one Leray comparison commutes with the actual map induced by a cover refinement. -/
 @[reassoc]

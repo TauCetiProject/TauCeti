@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Linear
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.Algebra.Homology.Linear
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -108,13 +109,7 @@ theorem b_comp_zerothFactorMul (n : ℕ) (a : A) :
 
 /-- The normalized chain endomorphism given by multiplication of the zeroth factor. -/
 def zerothFactorChainMap (a : A) : chainComplex R A ⟶ chainComplex R A :=
-  ChainComplex.ofHom (fun n ↦ (chainComplexXIso R A n).hom ≫
-    ModuleCat.ofHom (zerothFactorMul R A n a) ≫ (chainComplexXIso R A n).inv) fun n ↦ by
-      rw [← cancel_mono (chainComplexXIso R A n).hom]
-      simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-      rw [chainComplex_d_assoc, chainComplex_d, Iso.inv_hom_id_assoc]
-      congr 1
-      exact ModuleCat.hom_ext (b_comp_zerothFactorMul R A n a)
+  chainMapOfComm (fun n ↦ zerothFactorMul R A n a) fun n ↦ b_comp_zerothFactorMul R A n a
 
 /-- Multiplication on normalized homology induced by the zeroth-factor chain endomorphism. -/
 def zerothFactorHomologyMap (n : ℕ) (a : A) :
@@ -125,8 +120,8 @@ def zerothFactorHomologyMap (n : ℕ) (a : A) :
 /-- The component of the zeroth-factor chain map is the corresponding coefficient endomorphism. -/
 theorem zerothFactorChainMap_f (a : A) (n : ℕ) :
     (zerothFactorChainMap R A a).f n ≫ (chainComplexXIso R A n).hom =
-      (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (zerothFactorMul R A n a) := by
-  simp [zerothFactorChainMap, ChainComplex.ofHom]
+      (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (zerothFactorMul R A n a) :=
+  chainMapOfComm_f _ _ n
 
 /-- The zeroth-factor chain endomorphism is additive in the coefficient. -/
 theorem zerothFactorChainMap_add (a b : A) :
@@ -230,6 +225,13 @@ theorem zerothFactorHomologyAction_algebraMap (n : ℕ) (r : R) :
 abbrev zerothFactorHomologyModule (n : ℕ) : Module A ((chainComplex R A).homology n) :=
   Module.compHom _ (zerothFactorHomologyAction R A n)
 
+/-- In the zeroth-factor module structure, scalar multiplication is the homology action. -/
+theorem zerothFactorHomologyModule_smul (n : ℕ) (x : A)
+    (h : (chainComplex R A).homology n) :
+    letI := zerothFactorHomologyModule R A n
+    x • h = zerothFactorHomologyAction R A n x h :=
+  (rfl)
+
 /-- The zeroth-factor module structure is compatible with restriction of scalars to the base. -/
 theorem zerothFactorHomologyTower (n : ℕ) :
     letI := zerothFactorHomologyModule R A n
@@ -237,9 +239,8 @@ theorem zerothFactorHomologyTower (n : ℕ) :
   let := zerothFactorHomologyModule R A n
   apply IsScalarTower.of_algebraMap_smul
   intro r x
-  -- In the transported module, scalar multiplication evaluates the endomorphism.
-  change zerothFactorHomologyAction R A n (algebraMap R A r) x = r • x
-  rw [zerothFactorHomologyAction_algebraMap, LinearMap.smul_apply, one_apply_eq_self]
+  rw [zerothFactorHomologyModule_smul, zerothFactorHomologyAction_algebraMap, LinearMap.smul_apply,
+    one_apply_eq_self]
 
 /-- The homology coefficient action takes a class to the class of the acted-on cycle. -/
 theorem zerothFactorHomologyAction_homologyπ (n : ℕ) (a : A)
@@ -247,21 +248,14 @@ theorem zerothFactorHomologyAction_homologyπ (n : ℕ) (a : A)
     zerothFactorHomologyAction R A n a ((chainComplex R A).homologyπ n z) =
       (chainComplex R A).homologyπ n
         (HomologicalComplex.cyclesMap (zerothFactorChainMap R A a) n z) := by
-  have h := ConcreteCategory.congr_hom
-    (HomologicalComplex.homologyπ_naturality (zerothFactorChainMap R A a) n) z
-  simp only [ConcreteCategory.comp_apply] at h
-  simpa only [zerothFactorHomologyAction, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-    zerothFactorHomologyMap] using h
+  rw [zerothFactorHomologyAction_apply, zerothFactorHomologyMap,
+    HomologicalComplex.moduleCat_homologyMap_homologyπ]
 
 /-- The cycle action multiplies the zeroth factor of the underlying chain. -/
 theorem iCycles_zerothFactorChainMap (n : ℕ) (a : A) (z : (chainComplex R A).cycles n) :
     (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n
       (HomologicalComplex.cyclesMap (zerothFactorChainMap R A a) n z)) =
-      zerothFactorMul R A n a ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
-  have h := ConcreteCategory.congr_hom
-    (HomologicalComplex.cyclesMap_i (zerothFactorChainMap R A a) n) z
-  simp only [ConcreteCategory.comp_apply] at h
-  rw [h, ← ConcreteCategory.comp_apply, zerothFactorChainMap_f, ConcreteCategory.comp_apply,
-    ModuleCat.ofHom_apply]
+      zerothFactorMul R A n a ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) :=
+  iCycles_cyclesMap_chainMapOfComm _ _ n z
 
 end TauCeti.normalizedHochschildChains

@@ -366,7 +366,7 @@ theorem rotatingLineAdjointPairing_surjective (hα0 : 0 < α) (hα1 : α ≤ 1) 
     (fun z : unitBallOpens ℂ ↦ (⟨z, ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1
       z.property)⟩ : closedBall (0 : ℂ) 1))
     (LipschitzWith.subtype_mk (LipschitzWith.subtypeVal _) _)
-    (HolderSpace.ofHolderOnWith hα0 (isCompact_closedBall 0 1) hGH), eqOn_ballExtendₗ fun _ ↦ ?_⟩
+    (HolderSpace.ofHolderOnWith hα0 Metric.isBounded_closedBall hGH), eqOn_ballExtendₗ fun _ ↦ ?_⟩
   simp only [HolderSpace.compLipschitzL_apply, HolderSpace.ofHolderOnWith_apply]
 
 variable (k α) in

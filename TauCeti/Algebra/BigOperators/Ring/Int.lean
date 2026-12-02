@@ -19,6 +19,7 @@ it equals `-1`. The statement includes the empty product and imposes sign hypoth
 only on the factors in the indexing finset.
 
 A finite sum of integer units is the number of terms equal to `1` minus the number of terms
+equal to `-1`; over a finite type, it is the number of terms minus twice the number of terms
 equal to `-1`.
 -/
 
@@ -44,5 +45,15 @@ theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤ
     Finset.natCast_card_filter, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rcases units_eq_one_or (s i) with h | h <;> simp [h, Units.ext_iff]
+
+/-- The sum of a family of integer units over a finite type is the number of indices minus twice
+the number of indices at which it is `-1`. -/
+theorem sum_units_eq_card_sub_two_mul_card_filter {ι : Type*} [Fintype ι] (s : ι → ℤˣ) :
+    ∑ i, (s i : ℤ) = Fintype.card ι - 2 * (Finset.univ.filter fun i ↦ s i = -1).card := by
+  have h (i : ι) : (s i : ℤ) = 1 - 2 * if s i = -1 then 1 else 0 := by
+    rcases units_eq_one_or (s i) with h | h <;> simp [h, Units.ext_iff]
+  rw [Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    Finset.sum_boole]
+  simp
 
 end Int
