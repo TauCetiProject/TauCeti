@@ -90,10 +90,6 @@ private theorem mulHom_comp_f2CoeffIso (t : U.toSubgroup.LeftTransversal) :
       trivialF2Equiv U.toSubgroup ((f2CoeffIso U).hom.hom.hom a) = trivialF2Equiv G a := by
     rw [f2CoeffIso_hom]
     exact trivialF2Equiv_eqToHom_ofDiscreteModule_subgroup_trivialF2 G U.toSubgroup a
-  let e : (trivialF2 G).V →* ZMod 2 :=
-    { toFun := trivialF2Equiv G
-      map_one' := trivialF2Equiv_one G
-      map_mul' := trivialF2Equiv_mul G }
   -- Retain the module instances of the captured coefficient morphisms.
   let := (trivialF2 G).hV2
   let : Module ℤ (DiscreteRep.trivialF2 U.toSubgroup).V :=
@@ -107,19 +103,24 @@ private theorem mulHom_comp_f2CoeffIso (t : U.toSubgroup.LeftTransversal) :
     -- These linear maps are the underlying maps of the captured categorical composites.
     change trivialF2Equiv G (l (PiTensorProduct.tprod ℤ a)) =
       trivialF2Equiv G (r (PiTensorProduct.tprod ℤ a))
-    dsimp only [l, r]
-    refine (congrArg (trivialF2Equiv G) ((TopRep.comp_apply _ _ _).trans
-      ((eqToHom_ofDiscreteModule_trivialF2_apply G _).trans (hm a)))).trans ?_
-    refine Eq.trans ?_ (congrArg (trivialF2Equiv G) (TopRep.comp_apply _ _ _)).symm
-    refine Eq.trans ?_ (congrArg (fun w ↦ trivialF2Equiv G
-      ((smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom.hom w))
-      (hf (PiTensorProduct.tprod ℤ a))).symm
-    refine Eq.trans ?_ (congrArg (fun w ↦ trivialF2Equiv G
-      ((smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom.hom w))
-      (PiTensorProduct.map_tprod _ a)).symm
-    rw [he]
-    refine (map_prod e _ _).trans (Finset.prod_congr rfl fun i _ ↦ ?_)
-    exact (congrArg e (trivialF2_ρ_apply_apply G _ (a i))).trans (hv (a i)).symm
+    -- `rw` and `simp` cannot evaluate the composites: `PiTensorProduct.tprod ℤ a` has the
+    -- tensor-power type, which is the carrier of the tensor-induced object only after unfolding,
+    -- so the goal is not type-correct at instance transparency. Each side is evaluated by its
+    -- application rules instead.
+    have hl : trivialF2Equiv G (l (PiTensorProduct.tprod ℤ a)) = ∏ i, trivialF2Equiv G (a i) :=
+      (congrArg (trivialF2Equiv G) ((TopRep.comp_apply _ _ _).trans
+        ((eqToHom_ofDiscreteModule_trivialF2_apply G _).trans (hm a)))).trans
+        (by
+          rw [← coe_trivialF2RingEquiv, map_prod]
+          exact Finset.prod_congr rfl fun i _ ↦ congrArg _ (trivialF2_ρ_apply_apply G _ (a i)))
+    have hr : trivialF2Equiv G (r (PiTensorProduct.tprod ℤ a)) = ∏ i, trivialF2Equiv G (a i) := by
+      let φ w := trivialF2Equiv G
+        ((smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom.hom w)
+      refine (congrArg (trivialF2Equiv G) (TopRep.comp_apply _ _ _)).trans ?_
+      refine (congrArg φ (hf (PiTensorProduct.tprod ℤ a))).trans ?_
+      refine (congrArg φ (PiTensorProduct.map_tprod _ a)).trans ?_
+      exact (he _).trans (Finset.prod_congr rfl fun i _ ↦ hv (a i))
+    exact hl.trans hr.symm
   exact (TopRep.hom_ext (DFunLike.ext _ _ fun z ↦ LinearMap.congr_fun h z) : l = r)
 
 /-- The general characteristic-two Evens norm specializes to the canonical `𝔽₂` norm.

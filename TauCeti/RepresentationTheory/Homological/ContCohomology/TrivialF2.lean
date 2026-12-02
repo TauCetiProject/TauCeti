@@ -64,8 +64,10 @@ is required for the induced cohomology maps.
 * The carrier has its lifted `CommRing` structure, and the trivial action preserves it;
   `TauCeti.trivialF2Equiv_mul` and `TauCeti.trivialF2Equiv_one` identify its multiplication
   and unit.
+* `TauCeti.trivialF2RingEquiv`: `TauCeti.trivialF2Equiv` as a ring equivalence.
 * `TauCeti.trivialF2Pairing`: multiplication in `𝔽₂` as a biadditive pairing on the lifted
-  carrier, with `TauCeti.trivialF2Pairing_smul_smul` its equivariance.
+  carrier, with `TauCeti.trivialF2Pairing_eq_mul` identifying it with the ring multiplication
+  and `TauCeti.trivialF2Pairing_smul_smul` its equivariance.
 * `TauCeti.ofDiscreteModule_trivialF2`: the coefficient dictionary recovers `trivialF2`, with
   `TauCeti.eqToHom_ofDiscreteModule_trivialF2_apply` and
   `TauCeti.eqToHom_ofDiscreteModule_trivialF2_symm_apply` its carrier-level reading.
@@ -158,6 +160,15 @@ theorem trivialF2Equiv_mul (x y : (trivialF2 G).V) :
 @[simp]
 theorem trivialF2Equiv_one : trivialF2Equiv G 1 = 1 := (rfl)
 
+/-- The ring equivalence from the lifted carrier of `trivialF2 G` to `ZMod 2`, whose underlying
+additive equivalence is `trivialF2Equiv`. -/
+noncomputable def trivialF2RingEquiv : (trivialF2 G).V ≃+* ZMod 2 :=
+  { trivialF2Equiv G with map_mul' := trivialF2Equiv_mul G }
+
+/-- The ring equivalence `trivialF2RingEquiv` is the function `trivialF2Equiv`. -/
+@[simp]
+theorem coe_trivialF2RingEquiv : ⇑(trivialF2RingEquiv G) = trivialF2Equiv G := (rfl)
+
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- Applying the discrete coefficient dictionary to the carrier of `trivialF2` recovers the
@@ -209,12 +220,15 @@ noncomputable instance : MulSemiringAction G (trivialF2 G).V where
   smul_mul g x y := by simp
   smul_one g := by simp
 
-/-- Multiplication in `𝔽₂`, transported along `trivialF2Equiv` to a biadditive pairing on the
-lifted carrier of `trivialF2 G`. It is the coefficient pairing of the `𝔽₂`-valued cup products
-and of the identities of the Evens norm. -/
+/-- Multiplication in `𝔽₂` on the lifted carrier of `trivialF2 G`, as a biadditive pairing.
+It is the coefficient pairing of the `𝔽₂`-valued cup products and of the identities of the
+Evens norm. -/
 noncomputable def trivialF2Pairing : (trivialF2 G).V →+ (trivialF2 G).V →+ (trivialF2 G).V :=
-  ((AddMonoidHom.mul.comp (trivialF2Equiv G).toAddMonoidHom).compl₂
-    (trivialF2Equiv G).toAddMonoidHom).compr₂ (trivialF2Equiv G).symm.toAddMonoidHom
+  AddMonoidHom.mul
+
+/-- The pairing is the ring multiplication of the carrier. -/
+theorem trivialF2Pairing_eq_mul (x y : (trivialF2 G).V) : trivialF2Pairing G x y = x * y :=
+  (rfl)
 
 /-- The pairing multiplies the underlying values in `ZMod 2`. -/
 @[simp]
