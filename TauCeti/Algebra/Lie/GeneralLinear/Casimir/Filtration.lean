@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 
 import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Algebra.Lie.Matrix.Single
 import TauCeti.LinearAlgebra.End.Adjoin
 
@@ -224,5 +225,16 @@ theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module
           · exact map_single_mem_glBlockFiltration_succ hz c b
           · exact zero_mem _
     exact Submodule.mem_comap.mp (hle hy)
+
+/-- Finite generation of the compact cyclic span implies finite generation at every step,
+over any commutative scalar ring. -/
+theorem fg_glBlockFiltration_of_fg_span {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {x : M} (h₀ : (glBlockSpan ρ ε x).FG) (s : ℕ) :
+    (glBlockFiltration ρ ε x s).FG := by
+  induction s with
+  | zero => simpa only [glBlockFiltration_zero] using h₀
+  | succ s ih =>
+    rw [glBlockFiltration_succ]
+    exact ih.sup (Submodule.fg_iSup _ fun a ↦ Submodule.fg_iSup _ fun b ↦ ih.map _)
 
 end TauCeti
