@@ -203,11 +203,7 @@ private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
   filter_upwards [ae_restrict_of_ae (ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
     (μ := (volume : Measure E)) (𝕜 := ℂ) (g j)),
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
-  have hyc : y ∈ ((𝒫).chartData i).chart.target := by
-    simpa using A.image_subset_dualDensityCenterChart_target i hyi
-  rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, (𝒫).chartCutoff_apply_of_mem hyc,
-    dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
+  rw [A.coord_sqrtNormalized_smul_chartSection ρ hρ _ hyi]
   simp only [Basis.sumReSmulPredualVector_apply, hy]
 
 end Surjective
