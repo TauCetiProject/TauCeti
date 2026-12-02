@@ -79,6 +79,7 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   isomorphisms `subgroupOfEquivOfLe` and `congrOfMapEq` commute with the inclusions of subgroups.
 * `Subgroup.subgroupOf_smul_eq`: the actions of `V` and of `V.subgroupOf U` through a scalar
   action of `G` agree on elements with the same image in `G`.
+* `MonoidHom.subgroupMap_smul`: the image in `H.map f` of an element `h` of `H` acts as `f h`.
 * `MonoidHom.closure_preimage_eq_of_injective`, `AddMonoidHom.closure_preimage_eq_of_injective`:
   taking subgroup closure commutes with preimage under an injective homomorphism when the
   generating set lies in its range.
@@ -618,6 +619,13 @@ theorem QuotientGroup.congrOfSurjectiveOfKerLe_mk (ψ : G →* H)
 end TauCeti
 
 namespace MonoidHom
+
+/-- The image `f.subgroupMap H h` in `H.map f` of an element `h` of a subgroup `H` acts as
+`f h`. -/
+@[simp]
+theorem subgroupMap_smul {G G' X : Type*} [Group G] [Group G'] [SMul G' X]
+    (f : G →* G') (H : Subgroup G) (h : H) (x : X) : f.subgroupMap H h • x = f (h : G) • x :=
+  (rfl)
 
 variable {A B : Type*} [CommGroup A] [Group B]
 

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.IterateAct
+public import TauCeti.Algebra.Group.Action.Basic
 public import TauCeti.Dynamics.ForwardOrbit
 
 /-!
@@ -136,10 +137,8 @@ theorem orbit_subgroup_mono {G α : Type*} [Group G] [MulAction G α] {L H : Sub
 and translating the point by `c` preserves the minimal period of the action. -/
 theorem minimalPeriod_conj_smul {G α : Type*} [Group G] [MulAction G α] (g c : G) (x : α) :
     Function.minimalPeriod ((c * g * c⁻¹) • ·) (c • x) = Function.minimalPeriod (g • ·) x := by
-  have hsc : Function.Semiconj (c • ·) (g • ·) ((c * g * c⁻¹) • ·) := fun y : α ↦ calc
-    c • (g • y) = (c * g) • y := (mul_smul c g y).symm
-    _ = ((c * g * c⁻¹) * c) • y := by rw [inv_mul_cancel_right]
-    _ = (c * g * c⁻¹) • (c • y) := mul_smul (c * g * c⁻¹) c y
+  have hsc : Function.Semiconj (c • · : α → α) (g • ·) ((c * g * c⁻¹) • ·) :=
+    TauCeti.smul_smul_eq_mul_mul_inv_smul_smul c g
   refine Function.minimalPeriod_eq_minimalPeriod_iff.mpr fun n ↦ ?_
   simp only [Function.IsPeriodicPt, Function.IsFixedPt, ← (hsc.iterate_right n).eq]
   exact (MulAction.injective c).eq_iff
