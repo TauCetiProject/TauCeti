@@ -488,11 +488,13 @@ subsequence `φ`:
 
 * the maps `u_{φ n}` converge in `C¹` on `Ω` off a finite set `Z` to a map `v`, which solves there
   the Floer equation of the pair-of-pants perturbation `TauCeti.Floer.pairOfPantsPerturbation G` of
-  the inner Hamiltonians, for the pair-of-pants structure of `J₁`;
+  the inner Hamiltonians, for the pair-of-pants structure of `J₁`, and every disc about a point of
+  `Z` eventually carries Floer energy at least `δ` in `Ω` for that perturbation;
 * for each end `q`, the translated maps `u_{φ n} ∘ χ_{q, φ n}`, for the translations
   `χ_{q,k} = TauCeti.ThricePuncturedSphere.Puncture.endShift q (Lₖ q - c)`, converge in `C¹` on
   `Ω'_q` off a finite set `Z'_q` to a map `v'_q`, which solves there the Floer equation of the datum
-  with every neck at `c`, for the structure of the family with every neck at `c`.
+  with every neck at `c`, for the structure of the family with every neck at `c`, and every disc
+  about a point of `Z'_q` eventually carries Floer energy at least `δ` in `Ω'_q` for that datum.
 
 Here `#Z * δ` and every `#Z'_q * δ` are at most `A + ∑ q, (B_q + Δ_q)`, the limits are `C¹` off the
 bubbling points, and convergence in `C¹` means: locally uniformly after applying `e`, pointwise in
@@ -567,7 +569,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (Z' : Puncture → Finset (ℝ × ℝ)) (v : ℝ × ℝ → M)
         (v' : Puncture → ℝ × ℝ → M), StrictMono φ ∧
-        ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + ∑ q, (B q + Δ q) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
+        ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + ∑ q, (B q + Δ q) ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
         (∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
         (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
@@ -581,6 +588,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
               (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
               v y).toLinearMap) ∧
         ∀ q, ↑(Z' q) ⊆ Ω' q ∧ (Z' q).card * δ ≤ A + ∑ q, (B q + Δ q) ∧
+          (∀ z ∈ Z' q, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω' q, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) y) ∧
           ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v' q) (Ω' q \ ↑(Z' q)) ∧
           TendstoLocallyUniformlyOn
             (fun n ↦ e ∘ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))) (e ∘ v' q) atTop
@@ -618,15 +631,27 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
   have hcard {δ' : ℝ} (hδ' : δ ≤ δ') {Z₀ : Finset (ℝ × ℝ)}
       (h : Z₀.card * δ' ≤ A + ∑ q, (B q + Δ q)) : Z₀.card * δ ≤ A + ∑ q, (B q + Δ q) :=
     (mul_le_mul_of_nonneg_left hδ' (Nat.cast_nonneg _)).trans h
+  -- Energy `δ' ≥ δ` concentrating at a point is energy `δ` concentrating there.
+  have hconcδ {δ' : ℝ} (hδ' : δ ≤ δ') {Z₀ : Finset (ℝ × ℝ)} {f : ℕ → ℝ × ℝ → ℝ}
+      {W : Set (ℝ × ℝ)} (h : ∀ z ∈ Z₀, ∀ ε > 0, ∀ᶠ n in atTop, δ' ≤ ∫ y in ball z ε ∩ W, f n y) :
+      ∀ z ∈ Z₀, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ W, f n y :=
+    fun z hz ε hε ↦ (h z hz ε hε).mono fun _ hn ↦ hδ'.trans hn
   -- `C¹` convergence on the pair of pants, then on the three necks along one further subsequence.
-  obtain ⟨φ₀, hφ₀, Z, hZ, hZE, -, -, v, hvC, hv, hvp, hvd, hvfl⟩ :=
+  obtain ⟨φ₀, hφ₀, Z, hZ, hZE, hconc, -, v, hvC, hv, hvp, hvd, hvfl⟩ :=
     hcore hΩ hΩD hLT hu hfl hx hint harea htop
   -- `P q ψ` is the conclusion of the neck theorem at the end `q` along `φ₀ ∘ ψ`. Each end has such
   -- a `ψ` inside any subsequence, and `P q` passes to further subsequences, so a single extraction
   -- serves the three ends.
   obtain ⟨ψ, hψ, hψneck⟩ := extraction_forall_mem_finset (s := Finset.univ)
     (P := fun q ψ ↦ ∃ (Z' : Finset (ℝ × ℝ)) (v' : ℝ × ℝ → M), ↑Z' ⊆ Ω' q ∧
-      Z'.card * δ ≤ A + ∑ q, (B q + Δ q) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' (Ω' q \ ↑Z') ∧
+      Z'.card * δ ≤ A + ∑ q, (B q + Δ q) ∧
+      (∀ z ∈ Z', ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω' q, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x Complex.I)
+        (u (φ₀ (ψ n)) ∘ realChart (q.endShift (L (φ₀ (ψ n)) q - c))) y) ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' (Ω' q \ ↑Z') ∧
       TendstoLocallyUniformlyOn
         (fun n ↦ e ∘ (u (φ₀ (ψ n)) ∘ realChart (q.endShift (L (φ₀ (ψ n)) q - c)))) (e ∘ v')
         atTop (Ω' q \ ↑Z') ∧
@@ -648,17 +673,20 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
               (equivRealProdCLM.symm z) x Complex.I)
             v' y).toLinearMap)
     (fun q _ ψ _ ↦ by
-      obtain ⟨φ, hφ, Z', hZ', hZ'E, -, -, v', hv'C, hv', hv'p, hv'd, hv'fl⟩ :=
+      obtain ⟨φ, hφ, Z', hZ', hZ'E, hconc', -, v', hv'C, hv', hv'p, hv'd, hv'fl⟩ :=
         hneck q (L := fun k ↦ L (φ₀ (ψ k))) (u := fun k ↦ u (φ₀ (ψ k)))
           (x := fun k ↦ x (φ₀ (ψ k))) (hΩ' q) (hΩ'D q) (fun k ↦ hLc _ q) (fun k ↦ hu _)
           (fun k ↦ hfl _) (fun k ↦ hx _) (fun k ↦ hint _) (fun k ↦ harea _) (fun k ↦ htop _)
-      exact ⟨φ, hφ, Z', v', hZ', hcard (hδp' q) hZ'E, hv'C, hv', hv'p, hv'd, hv'fl⟩)
-    fun q _ ψ ψ' hψ' ⟨Z', v', hZ', hZ'E, hv'C, hv', hv'p, hv'd, hv'fl⟩ ↦ ⟨Z', v', hZ', hZ'E, hv'C,
+      exact ⟨φ, hφ, Z', v', hZ', hcard (hδp' q) hZ'E, hconcδ (hδp' q) hconc', hv'C, hv', hv'p,
+        hv'd, hv'fl⟩)
+    fun q _ ψ ψ' hψ' ⟨Z', v', hZ', hZ'E, hconc', hv'C, hv', hv'p, hv'd, hv'fl⟩ ↦ ⟨Z', v', hZ',
+      hZ'E, fun z hz ε hε ↦ hψ'.tendsto_atTop.eventually (hconc' z hz ε hε), hv'C,
       (hv'.comp_tendsto hψ'.tendsto_atTop :), fun z hz ↦ (hv'p z hz).comp hψ'.tendsto_atTop,
       fun α ↦ ((hv'd α).comp_tendsto hψ'.tendsto_atTop :), hv'fl⟩
   choose Z' v' hZ' using fun q ↦ hψneck q (Finset.mem_univ q)
   have hψt := hψ.tendsto_atTop
-  exact ⟨φ₀ ∘ ψ, Z, Z', v, v', hφ₀.comp hψ, hZ, hcard (min_le_left _ _) hZE, hvC,
+  exact ⟨φ₀ ∘ ψ, Z, Z', v, v', hφ₀.comp hψ, hZ, hcard (min_le_left _ _) hZE,
+    fun z hz ε hε ↦ hψt.eventually (hconcδ (min_le_left _ _) hconc z hz ε hε), hvC,
     (hv.comp_tendsto hψt :), fun z hz ↦ (hvp z hz).comp hψt,
     fun α ↦ ((hvd α).comp_tendsto hψt :), hvfl, hZ'⟩
 
