@@ -47,6 +47,8 @@ through the stalk map of `Spec σ` is a left action of the Galois group.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint S`: the category of geometric points of `S`.
+* `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.map f`: the geometric points of `T` obtained by
+  composing those of `S` with a morphism `f : S ⟶ T`.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.toPointFunctor S`: the functor to points of
   the small étale site of `S`.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.isIso_toPointFunctor_map`: every morphism of
@@ -146,6 +148,28 @@ variable (S) in
 noncomputable def forget : GeometricPoint S ⥤ Scheme.{u} where
   obj s := Spec (.of s.Ω)
   map f := f.hom
+
+section Map
+
+variable {T : Scheme.{u}} (f : S ⟶ T)
+
+/-- **Geometric points are covariant in the scheme.** A morphism `f : S ⟶ T` sends a geometric
+point `(Ω, s)` of `S` to the geometric point `(Ω, s ≫ f)` of `T`, and a morphism of geometric
+points of `S` to the same morphism of spectra. -/
+@[expose]
+noncomputable def map : GeometricPoint S ⥤ GeometricPoint T where
+  obj s := { Ω := s.Ω, hom := s.hom ≫ f }
+  map φ := homMk φ.hom
+
+@[simp]
+lemma map_obj_hom (s : GeometricPoint S) : ((map f).obj s).hom = s.hom ≫ f :=
+  (rfl)
+
+@[simp]
+lemma map_map_hom {s₁ s₂ : GeometricPoint S} (φ : s₁ ⟶ s₂) : ((map f).map φ).hom = φ.hom :=
+  (rfl)
+
+end Map
 
 /-- Two automorphisms in `(Aut s)ᵐᵒᵖ` are equal when their underlying morphisms of spectra are. -/
 @[ext]
