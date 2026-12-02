@@ -25,7 +25,7 @@ coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_no
 `v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A vector with a
 coordinate of positive norm has positive `Lᵖ` norm for every `p`
 (`PiLp.norm_pos_of_norm_apply_pos`), and for
-`0 < q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
+`0 < q < ∞` rescaling a nonnegative family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
 from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
@@ -313,31 +313,35 @@ theorem norm_le_mul_of_forall_norm_le_mul [Fact (1 ≤ p)]
     rw [hy, mul_zero]
     simpa using norm_mono (y := (0 : PiLp p E)) fun i ↦ by simpa [hy0] using h i
 
-/-- Rescaling a positive family `c` with `N = ‖c‖_{ℓ^q}`, `0 < q < ∞`, to
+/-- Rescaling a nonnegative family `c` with `N = ‖c‖_{ℓ^q}`, `0 < q < ∞`, to
 `(N (c i / N) ^ (q / p))_i` preserves its norm in `ℓ^p` for every `p ≠ 0`. -/
 theorem norm_toLp_mul_div_rpow {q : ℝ≥0∞} (hq₀ : q ≠ 0) (hq : q ≠ ∞) (hp : p ≠ 0)
-    {c : ι → ℝ} (hc : ∀ i, 0 < c i) :
+    {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) :
     ‖WithLp.toLp p fun i ↦ ‖WithLp.toLp q c‖ * (c i / ‖WithLp.toLp q c‖) ^ (q.toReal / p.toReal)‖
       = ‖WithLp.toLp q c‖ := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ (hι.false i).elim),
-      norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ (hι.false i).elim)]
+  by_cases hc₀ : ∀ i, c i = 0
+  · have hN : ‖WithLp.toLp q c‖ = 0 :=
+      norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ by simp [hc₀ i])
+    simp only [hN, zero_mul]
+    exact norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ by simp)
+  obtain ⟨i, hi⟩ := not_forall.mp hc₀
+  have : Nonempty ι := ⟨i⟩
   set N := ‖WithLp.toLp q c‖
   have hN : 0 < N := norm_pos_of_norm_apply_pos (x := WithLp.toLp q c)
-    (norm_pos_iff.2 (hc (Classical.arbitrary ι)).ne')
+    (norm_pos_iff.2 hi)
   rcases eq_or_ne p ∞ with rfl | hp'
   · simp [abs_of_pos hN]
   have hp₀ := ENNReal.toReal_pos hp hp'
   -- `∑ᵢ (c i / N) ^ q = 1`
   have hsum : ∑ i, (c i / N) ^ q.toReal = 1 := by
     have h := norm_rpow_eq_sum (ENNReal.toReal_pos hq₀ hq) (WithLp.toLp q c)
-    simp only [Real.norm_eq_abs, abs_of_pos (hc _)] at h
-    simp_rw [Real.div_rpow (hc _).le hN.le, ← Finset.sum_div, ← h]
+    simp only [Real.norm_eq_abs, abs_of_nonneg (hc _)] at h
+    simp_rw [Real.div_rpow (hc _) hN.le, ← Finset.sum_div, ← h]
     exact div_self (by positivity)
   rw [← Real.rpow_left_inj (PiLp.norm_nonneg' _) hN.le hp₀.ne', norm_rpow_eq_sum hp₀]
   have hterm (i : ι) : ‖(WithLp.toLp p fun i ↦ N * (c i / N) ^ (q.toReal / p.toReal)) i‖ ^
       p.toReal = N ^ p.toReal * (c i / N) ^ q.toReal := by
-    have hb : 0 ≤ c i / N := (div_pos (hc i) hN).le
+    have hb : 0 ≤ c i / N := div_nonneg (hc i) hN.le
     rw [toLp_apply, Real.norm_of_nonneg (by positivity), Real.mul_rpow hN.le (by positivity),
       ← Real.rpow_mul hb, div_mul_cancel₀ _ hp₀.ne']
   simp_rw [hterm, ← Finset.mul_sum, hsum, mul_one]
