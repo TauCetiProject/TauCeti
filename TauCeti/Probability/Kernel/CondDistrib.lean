@@ -33,6 +33,8 @@ masses.
 
 ## Main statements
 
+* `ProbabilityTheory.condDistrib_pair_ae_eq_compProd` — the conditional distribution of a pair
+  `(Y, Z)` given `X` is `condDistrib Y X ⊗ₖ condDistrib Z (X, Y)`.
 * `ProbabilityTheory.condDistrib_ae_eq_comp` — the identity above.
 * `ProbabilityTheory.condDistrib_const_right_apply` — the conditional distribution given a
   constant is the normalised law.
@@ -50,6 +52,20 @@ namespace ProbabilityTheory
 variable {Ω β γ δ : Type*} [MeasurableSpace Ω] [MeasurableSpace β] [MeasurableSpace γ]
   [MeasurableSpace δ] [StandardBorelSpace γ] [Nonempty γ] [StandardBorelSpace δ] [Nonempty δ]
 
+/-- **Disintegration of a pair.** The conditional distribution of `(Y, Z)` given `X` is, almost
+everywhere for the law of `X`, the composition-product of the conditional distribution of `Y`
+given `X` with the conditional distribution of `Z` given `(X, Y)`. -/
+theorem condDistrib_pair_ae_eq_compProd {μ : Measure Ω} [IsFiniteMeasure μ] {Y : Ω → γ}
+    {Z : Ω → δ} {X : Ω → β} (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ)
+    (hX : AEMeasurable X μ) :
+    condDistrib (fun ω ↦ (Y ω, Z ω)) X μ =ᵐ[μ.map X]
+      condDistrib Y X μ ⊗ₖ condDistrib Z (fun ω ↦ (X ω, Y ω)) μ := by
+  refine condDistrib_ae_eq_of_measure_eq_compProd hX (hY.prodMk hZ) ?_
+  rw [← Measure.compProd_assoc', compProd_map_condDistrib hX hY,
+    compProd_map_condDistrib (hX.prodMk hY) hZ,
+    AEMeasurable.map_map_of_aemeasurable (by fun_prop) ((hX.prodMk hY).prodMk hZ)]
+  simp [Function.comp_def, MeasurableEquiv.prodAssoc]
+
 /-- The conditional distribution of `Z` given `X` is the conditional distribution of `Z` given
 `(X, Y)` averaged over the conditional distribution of `Y` given `X`, almost everywhere for the
 law of `X`. Here `μ` is a finite measure, `X`, `Y` and `Z` are almost everywhere measurable, and
@@ -60,16 +76,12 @@ theorem condDistrib_ae_eq_comp {μ : Measure Ω} [IsFiniteMeasure μ] {Z : Ω �
     condDistrib Z X μ =ᵐ[μ.map X]
       condDistrib Z (fun ω ↦ (X ω, Y ω)) μ ∘ₖ (Kernel.id ×ₖ condDistrib Y X μ) := by
   -- Both sides disintegrate the joint law of `(X, Z)`: the conditional law of `(Y, Z)` given
-  -- `X` is `condDistrib Y X μ ⊗ₖ condDistrib Z (X, Y) μ` (by `compProd_map_condDistrib` for
-  -- `(X, Y)` and for `((X, Y), Z)`), and its second marginal is the right-hand side.
-  have hassoc : (μ.map fun ω ↦ ((X ω, Y ω), Z ω)).map MeasurableEquiv.prodAssoc =
-      μ.map fun ω ↦ (X ω, (Y ω, Z ω)) :=
-    AEMeasurable.map_map_of_aemeasurable MeasurableEquiv.prodAssoc.measurable.aemeasurable
-      ((hX.prodMk hY).prodMk hZ)
+  -- `X` is `condDistrib Y X μ ⊗ₖ condDistrib Z (X, Y) μ`, and its second marginal is the
+  -- right-hand side.
   have hjoint : HasCondDistrib (fun ω ↦ (Y ω, Z ω)) X
       (condDistrib Y X μ ⊗ₖ condDistrib Z (fun ω ↦ (X ω, Y ω)) μ) μ :=
-    ⟨by fun_prop, by rw [← Measure.compProd_assoc', compProd_map_condDistrib hX hY,
-      compProd_map_condDistrib (hX.prodMk hY) hZ, hassoc]⟩
+    ⟨by fun_prop, (condDistrib_ae_eq_iff_measure_eq_compProd hX (hY.prodMk hZ) _).1
+      (condDistrib_pair_ae_eq_compProd hY hZ hX)⟩
   have hZX := hjoint.snd
   rw [Kernel.snd_compProd_eq_comp_id_prod] at hZX
   exact condDistrib_ae_eq_of_measure_eq_compProd hX hZ hZX.map_eq

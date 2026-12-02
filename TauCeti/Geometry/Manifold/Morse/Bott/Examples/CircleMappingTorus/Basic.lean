@@ -149,7 +149,8 @@ variable (R) in
 monodromy `u = ±1`. With one vertex `v`, one positively oriented edge `e` and coefficient frames
 chosen at `v` and along `e`, the boundary of `e` is `ρ(g) v - v = (u - 1) v`, and that of `v` is
 `0`: on `R × R` it sends `(a, b)` to `((u - 1) b, 0)`. This records the formula for the cellular
-differential; its comparison with the twisted cellular complex of the circle is not made here. -/
+differential; it is the cellular differential of the circle with local coefficients by
+`TauCeti.WedgeSum.circleCellBoundary_eq_circleFramedDifferential`. -/
 def circleCellBoundary (u : ℤˣ) : R × R →ₗ[R] R × R :=
   ((u : ℤ) - 1) • (LinearMap.inl R R R ∘ₗ LinearMap.snd R R R)
 

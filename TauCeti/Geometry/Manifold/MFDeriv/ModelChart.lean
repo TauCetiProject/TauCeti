@@ -79,6 +79,9 @@ open set.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff`: in an open partial
   homeomorphism `c` into a real Hilbert space, smooth with smooth inverse, a covector at a point of
   the source is read as zero exactly when it is zero.
+* `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv`,
+  `OpenPartialHomeomorph.toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv`: in such a `c`,
+  reading covectors at a point of the source is inverse to `v ↦ ⟪v, ·⟫ ∘ D c`.
 * `OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm`: for a map `f` read in
   open partial homeomorphisms `c`, `c'` into real Hilbert spaces, the transpose of the derivative of
   `c' ∘ f ∘ c⁻¹` pulls a covector `η` read in `c'` back to `η ∘ df` read in `c`.
@@ -565,6 +568,38 @@ theorem toDual_symm_comp_mfderiv_symm_eq_zero_iff (c : OpenPartialHomeomorph M V
     fun h ↦ by subst h; exact ContinuousLinearMap.zero_comp _⟩
   rw [← c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v]
   exact congr($h (mfderiv IV 𝓘(ℝ, V) c x v))
+
+/-- In an open partial homeomorphism `c` into a real Hilbert space, smooth on its source with
+smooth inverse on its target, the covector `⟪v, ·⟫ ∘ D c(x)` at `x ∈ c.source` is read as `v`. -/
+theorem toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv (c : OpenPartialHomeomorph M V)
+    (hc : ContMDiffOn IV 𝓘(ℝ, V) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, V) IV ∞ c.symm c.target)
+    {x : M} (hx : x ∈ c.source) (v : V) :
+    (toDual ℝ V).symm ((toDual ℝ V v ∘L mfderiv IV 𝓘(ℝ, V) c x) ∘L
+      mfderiv 𝓘(ℝ, V) IV c.symm (c x)) = v := by
+  have hdiff : c.MDifferentiable IV 𝓘(ℝ, V) :=
+    ⟨hc.mdifferentiableOn (by simp), hcs.mdifferentiableOn (by simp)⟩
+  refine (toDual ℝ V).symm_apply_eq.2 (ContinuousLinearMap.ext fun w ↦ ?_)
+  -- `D c(x) ∘ D(c⁻¹)(c x)` is the identity, since `c⁻¹ (c x) = x`.
+  have h := congr($(hdiff.comp_symm_deriv (c.map_source hx)) w)
+  rw [c.left_inv hx] at h
+  exact congr_arg (toDual ℝ V v) h
+
+/-- In an open partial homeomorphism `c` into a real Hilbert space, smooth on its source with
+smooth inverse on its target, a covector `ξ` at `x ∈ c.source` is recovered from its reading
+`v = ξ ∘ D(c⁻¹)(c x)` in the chart as `⟪v, ·⟫ ∘ D c(x)`. -/
+theorem toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv (c : OpenPartialHomeomorph M V)
+    (hc : ContMDiffOn IV 𝓘(ℝ, V) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, V) IV ∞ c.symm c.target)
+    {x : M} (hx : x ∈ c.source) (ξ : TangentSpace IV x →L[ℝ] ℝ) :
+    toDual ℝ V ((toDual ℝ V).symm (ξ ∘L mfderiv 𝓘(ℝ, V) IV c.symm (c x))) ∘L
+      mfderiv IV 𝓘(ℝ, V) c x = ξ := by
+  have hcx : MDifferentiableAt IV 𝓘(ℝ, V) c x :=
+    (hc.mdifferentiableOn (by simp) x hx).mdifferentiableAt (c.open_source.mem_nhds hx)
+  have hcsx : MDifferentiableAt 𝓘(ℝ, V) IV c.symm (c x) :=
+    (hcs.mdifferentiableOn (by simp) _ (c.map_source hx)).mdifferentiableAt
+      (c.open_target.mem_nhds (c.map_source hx))
+  ext v
+  rw [LinearIsometryEquiv.apply_symm_apply]
+  exact congr_arg ξ (c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v)
 
 /-- **Covectors along a map, read in charts.** For a map `f : M → N`, open partial homeomorphisms
 `c` at `x` and `c'` at `f x` into real Hilbert spaces, and a covector `η` at `f x`, the transpose of
