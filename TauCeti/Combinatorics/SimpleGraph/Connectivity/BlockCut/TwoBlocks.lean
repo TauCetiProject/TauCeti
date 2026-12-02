@@ -12,9 +12,9 @@ import Mathlib.Tactic.FinCases
 /-!
 # Block--cut graphs with two blocks
 
-This file identifies the block--cut incidence graph when a graph has exactly two blocks and one
-cut vertex, contained in both blocks. The incidence graph is the three-vertex path with the cut
-vertex in the middle.
+This file identifies the block--cut incidence graph when a graph has exactly two distinct blocks
+and one cut vertex, contained in both blocks. The incidence graph is the three-vertex path with
+the cut vertex in the middle.
 
 The construction is independent of any particular example. Its application lemmas expose where
 the three vertices go, so consumers need not unfold the isomorphism.
@@ -33,26 +33,9 @@ universe u
 
 variable {V : Type u} {G : SimpleGraph V}
 
-/-- If `B₀` and `B₂` are all the blocks of a graph, a vertex is a cut vertex exactly when it
-belongs to both blocks. -/
-theorem isCutVertex_iff_mem_both_of_forall_isBlock_eq
-    (B₀ B₂ : Set V) (hB₀ : G.IsBlock B₀) (hB₂ : G.IsBlock B₂) (hne : B₀ ≠ B₂)
-    (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = B₀ ∨ B = B₂) {v : V} :
-    G.IsCutVertex v ↔ v ∈ B₀ ∧ v ∈ B₂ := by
-  constructor
-  · intro hv
-    obtain ⟨B, C, hB, hC, hBC, hvB, hvC⟩ := hv.exists_isBlock_ne
-    rcases hblocks hB with rfl | rfl <;> rcases hblocks hC with rfl | rfl
-    · exact (hBC rfl).elim
-    · exact ⟨hvB, hvC⟩
-    · exact ⟨hvC, hvB⟩
-    · exact (hBC rfl).elim
-  · rintro ⟨hv₀, hv₂⟩
-    exact hB₀.isCutVertex_of_ne hB₂ hne hv₀ hv₂
-
-/-- If a graph has exactly two blocks and a cut vertex, then its block--cut incidence graph is the
-path on three vertices. The path endpoints correspond to the two blocks, and its middle vertex
-corresponds to the cut vertex. -/
+/-- If a graph has exactly two distinct blocks and a cut vertex, then its block--cut incidence
+graph is the path on three vertices. The path endpoints correspond to the two blocks, and its
+middle vertex corresponds to the cut vertex. -/
 noncomputable def pathGraphThreeIsoBlockCutGraph
     (B₀ B₂ : G.BlockVertex) (c : G.CutVertex)
     (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = (B₀ : Set V) ∨ B = (B₂ : Set V)) :
@@ -66,7 +49,7 @@ noncomputable def pathGraphThreeIsoBlockCutGraph
   have hne' : B₀ ≠ B₂ := fun h ↦ hne (congrArg Subtype.val h)
   have hcut_mem (v : G.CutVertex) :
       (v : V) ∈ (B₀ : Set V) ∧ (v : V) ∈ (B₂ : Set V) :=
-    (isCutVertex_iff_mem_both_of_forall_isBlock_eq
+    (SimpleGraph.isCutVertex_iff_mem_and_mem_of_forall_isBlock_eq
       B₀ B₂ B₀.property B₂.property hne hblocks).mp v.property
   obtain ⟨hc₀, hc₂⟩ := hcut_mem c
   have hcuts (v : G.CutVertex) : v = c := by
@@ -115,5 +98,32 @@ theorem pathGraphThreeIsoBlockCutGraph_apply_two
     (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = (B₀ : Set V) ∨ B = (B₂ : Set V)) :
     pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks 2 = .inl B₂ := by
   rfl
+
+/-- The inverse sends the first block back to vertex `0` of the three-vertex path. -/
+@[simp]
+theorem pathGraphThreeIsoBlockCutGraph_symm_apply_inl_left
+    (B₀ B₂ : G.BlockVertex) (c : G.CutVertex)
+    (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = (B₀ : Set V) ∨ B = (B₂ : Set V)) :
+    (pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks).symm (.inl B₀) = 0 := by
+  apply (pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks).injective
+  simp
+
+/-- The inverse sends the cut vertex back to vertex `1` of the three-vertex path. -/
+@[simp]
+theorem pathGraphThreeIsoBlockCutGraph_symm_apply_inr
+    (B₀ B₂ : G.BlockVertex) (c : G.CutVertex)
+    (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = (B₀ : Set V) ∨ B = (B₂ : Set V)) :
+    (pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks).symm (.inr c) = 1 := by
+  apply (pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks).injective
+  simp
+
+/-- The inverse sends the second block back to vertex `2` of the three-vertex path. -/
+@[simp]
+theorem pathGraphThreeIsoBlockCutGraph_symm_apply_inl_right
+    (B₀ B₂ : G.BlockVertex) (c : G.CutVertex)
+    (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = (B₀ : Set V) ∨ B = (B₂ : Set V)) :
+    (pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks).symm (.inl B₂) = 2 := by
+  apply (pathGraphThreeIsoBlockCutGraph B₀ B₂ c hblocks).injective
+  simp
 
 end TauCeti

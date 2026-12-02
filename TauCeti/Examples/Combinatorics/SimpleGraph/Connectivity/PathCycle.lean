@@ -68,29 +68,17 @@ theorem path_not_isIsolated (v : Fin 4) : ¬(pathGraph 4).IsIsolated v :=
 theorem path_not_isVertexConnected_two : ¬(pathGraph 4).IsVertexConnected 2 := by
   exact fun h ↦ path_not_isEdgeConnected_two h.isEdgeConnected
 
-/-- The first edge of the four-vertex path is a block. -/
-theorem path_isBlock_zero_one : (pathGraph 4).IsBlock ({0, 1} : Set (Fin 4)) := by
-  exact (isAcyclic_pathGraph 4).isBlock_pair (by simp [pathGraph_adj])
-
-/-- The middle edge of the four-vertex path is a block. -/
-theorem path_isBlock_one_two : (pathGraph 4).IsBlock ({1, 2} : Set (Fin 4)) := by
-  exact (isAcyclic_pathGraph 4).isBlock_pair (by simp [pathGraph_adj])
-
-/-- The last edge of the four-vertex path is a block. -/
-theorem path_isBlock_two_three : (pathGraph 4).IsBlock ({2, 3} : Set (Fin 4)) := by
-  exact (isAcyclic_pathGraph 4).isBlock_pair (by simp [pathGraph_adj])
-
 /-- The blocks of the four-vertex path are exactly its three edges. -/
 theorem path_isBlock_iff {B : Set (Fin 4)} :
     (pathGraph 4).IsBlock B ↔ B = {0, 1} ∨ B = {1, 2} ∨ B = {2, 3} := by
   constructor
   · intro hB
-    obtain ⟨i, rfl⟩ := TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mp hB
+    obtain ⟨i, rfl⟩ := TauCeti.isBlock_pathGraph_iff_exists_eq_pair.mp hB
     fin_cases i <;> simp
   · rintro (rfl | rfl | rfl)
-    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨0, by simp⟩
-    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨1, by simp⟩
-    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨2, by simp⟩
+    · exact TauCeti.isBlock_pathGraph_iff_exists_eq_pair.mpr ⟨0, by simp⟩
+    · exact TauCeti.isBlock_pathGraph_iff_exists_eq_pair.mpr ⟨1, by simp⟩
+    · exact TauCeti.isBlock_pathGraph_iff_exists_eq_pair.mpr ⟨2, by simp⟩
 
 /-! ## The four-vertex cycle -/
 

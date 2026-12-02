@@ -161,9 +161,10 @@ theorem isBlock_iff {B : Set V(graph)} :
     exacts [isBlock_firstTriangle, isBlock_secondTriangle]
 
 /-- **The cut vertices of `graph`.** The shared vertex `0` is the only cut vertex. -/
+@[simp]
 theorem isCutVertex_iff {i : Fin 5} : graph.IsCutVertex i ↔ i = 0 := by
   rw [graph.isCutVertex_iff_toSimpleGraph_isCutVertex (mem_vertexSet i),
-    TauCeti.isCutVertex_iff_mem_both_of_forall_isBlock_eq
+    SimpleGraph.isCutVertex_iff_mem_and_mem_of_forall_isBlock_eq
       firstTriangle secondTriangle isBlock_firstTriangle isBlock_secondTriangle
       firstTriangle_ne_secondTriangle (fun {_} hB ↦ isBlock_iff.mp hB)]
   simp only [mem_firstTriangle, mem_secondTriangle]
@@ -212,6 +213,24 @@ theorem pathGraphIsoBlockCutGraph_apply_one : pathGraphIsoBlockCutGraph 1 = .inr
 @[simp]
 theorem pathGraphIsoBlockCutGraph_apply_two : pathGraphIsoBlockCutGraph 2 = .inl secondBlock :=
   TauCeti.pathGraphThreeIsoBlockCutGraph_apply_two _ _ _ _
+
+/-- The inverse block--cut isomorphism sends the first block vertex to path vertex `0`. -/
+@[simp]
+theorem pathGraphIsoBlockCutGraph_symm_apply_firstBlock :
+    pathGraphIsoBlockCutGraph.symm (.inl firstBlock) = 0 :=
+  TauCeti.pathGraphThreeIsoBlockCutGraph_symm_apply_inl_left _ _ _ _
+
+/-- The inverse block--cut isomorphism sends the shared cut vertex to path vertex `1`. -/
+@[simp]
+theorem pathGraphIsoBlockCutGraph_symm_apply_sharedCutVertex :
+    pathGraphIsoBlockCutGraph.symm (.inr sharedCutVertex) = 1 :=
+  TauCeti.pathGraphThreeIsoBlockCutGraph_symm_apply_inr _ _ _ _
+
+/-- The inverse block--cut isomorphism sends the second block vertex to path vertex `2`. -/
+@[simp]
+theorem pathGraphIsoBlockCutGraph_symm_apply_secondBlock :
+    pathGraphIsoBlockCutGraph.symm (.inl secondBlock) = 2 :=
+  TauCeti.pathGraphThreeIsoBlockCutGraph_symm_apply_inl_right _ _ _ _
 
 /-- The block–cut graph of `graph` is a tree. -/
 theorem blockCutGraph_isTree : graph.toSimpleGraph.blockCutGraph.IsTree :=

@@ -287,7 +287,7 @@ open Set SimpleGraph
 
 /-- The blocks of a path with at least two vertices are exactly the endpoint sets of its
 consecutive edges. -/
-theorem pathGraph_isBlock_iff_exists_eq_pair {n : ℕ} {B : Set (Fin (n + 2))} :
+theorem isBlock_pathGraph_iff_exists_eq_pair {n : ℕ} {B : Set (Fin (n + 2))} :
     (pathGraph (n + 2)).IsBlock B ↔
       ∃ i : Fin (n + 1), B = {i.castSucc, i.succ} := by
   constructor
@@ -296,17 +296,16 @@ theorem pathGraph_isBlock_iff_exists_eq_pair {n : ℕ} {B : Set (Fin (n + 2))} :
     rcases hacyclic.isBlock_iff_exists_isIsolated_eq_singleton_or_exists_adj_eq_pair.mp hB with
       ⟨v, hv, -⟩ | ⟨u, v, huv, hBpair⟩
     · exact ((preconnected_pathGraph (n + 2)).not_isIsolated v hv).elim
-    · rcases pathGraph_adj.mp huv with huv | hvu
-      · let i : Fin (n + 1) := ⟨u, by omega⟩
+    · have ordered {u v : Fin (n + 2)} (huv : u.val + 1 = v.val)
+          (hBpair : B = {u, v}) : ∃ i : Fin (n + 1), B = {i.castSucc, i.succ} := by
+        let i : Fin (n + 1) := ⟨u, by omega⟩
         refine ⟨i, ?_⟩
         have hu : u = i.castSucc := Fin.ext rfl
         have hv : v = i.succ := Fin.ext huv.symm
         simpa only [hu, hv] using hBpair
-      · let i : Fin (n + 1) := ⟨v, by omega⟩
-        refine ⟨i, ?_⟩
-        have hv : v = i.castSucc := Fin.ext rfl
-        have hu : u = i.succ := Fin.ext hvu.symm
-        simpa only [hu, hv, pair_comm] using hBpair
+      rcases pathGraph_adj.mp huv with huv | hvu
+      · exact ordered huv hBpair
+      · exact ordered hvu (hBpair.trans (pair_comm u v))
   · rintro ⟨i, rfl⟩
     exact (isAcyclic_pathGraph (n + 2)).isBlock_pair
       (pathGraph_adj.mpr (Or.inl rfl))
@@ -506,6 +505,23 @@ theorem isCutVertex_iff_exists_isBlock_ne :
     G.IsCutVertex v ↔ ∃ B C, G.IsBlock B ∧ G.IsBlock C ∧ B ≠ C ∧ v ∈ B ∧ v ∈ C :=
   ⟨IsCutVertex.exists_isBlock_ne, fun ⟨_, _, hB, hC, hBC, hvB, hvC⟩ ↦
     hB.isCutVertex_of_ne hC hBC hvB hvC⟩
+
+/-- If `B₀` and `B₂` are exactly the two distinct blocks of a graph, a vertex is a cut vertex
+exactly when it belongs to both blocks. -/
+theorem isCutVertex_iff_mem_and_mem_of_forall_isBlock_eq
+    (B₀ B₂ : Set V) (hB₀ : G.IsBlock B₀) (hB₂ : G.IsBlock B₂) (hne : B₀ ≠ B₂)
+    (hblocks : ∀ ⦃B : Set V⦄, G.IsBlock B → B = B₀ ∨ B = B₂) {v : V} :
+    G.IsCutVertex v ↔ v ∈ B₀ ∧ v ∈ B₂ := by
+  constructor
+  · intro hv
+    obtain ⟨B, C, hB, hC, hBC, hvB, hvC⟩ := hv.exists_isBlock_ne
+    rcases hblocks hB with rfl | rfl <;> rcases hblocks hC with rfl | rfl
+    · exact (hBC rfl).elim
+    · exact ⟨hvB, hvC⟩
+    · exact ⟨hvC, hvB⟩
+    · exact (hBC rfl).elim
+  · rintro ⟨hv₀, hv₂⟩
+    exact hB₀.isCutVertex_of_ne hB₂ hne hv₀ hv₂
 
 /-- A vertex is not a cut vertex exactly when it lies in a unique block. -/
 theorem not_isCutVertex_iff_existsUnique_isBlock_mem :
