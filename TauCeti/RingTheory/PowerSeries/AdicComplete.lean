@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Adic completeness of power series rings
@@ -32,6 +35,8 @@ algebra `O⟦T⟧` over a complete discrete valuation ring is complete for its m
 
 * `PowerSeries.mem_comap_constantCoeff_pow_iff`: `f ∈ I⟦X⟧ ^ N` exactly when
   `coeff k f ∈ I ^ (N - k)` for every `k`.
+* `PowerSeries.WithPiTopology.isAdic_comap_constantCoeff`: for an `I`-adic coefficient ring,
+  the coefficientwise topology coincides with the adic topology for this ideal.
 * `PowerSeries.isHausdorff_comap_constantCoeff`, `PowerSeries.isPrecomplete_comap_constantCoeff`,
   `PowerSeries.isAdicComplete_comap_constantCoeff`: `R⟦X⟧` inherits `I`-adic Hausdorffness,
   precompleteness and completeness from `R`.
@@ -84,6 +89,42 @@ theorem mem_comap_constantCoeff_pow_iff {N : ℕ} {f : R⟦X⟧} :
     refine Ideal.mul_mem_mul (Ideal.pow_right_mono hC _ ?_) (Ideal.pow_mem_pow hX k)
     rw [← Ideal.map_pow]
     exact Ideal.mem_map_of_mem C (hf k)
+
+open scoped WithPiTopology Topology in
+/-- Over an `I`-adic ring, the coefficientwise topology on formal power series is the
+adic topology for the ideal of series with constant coefficient in `I`. -/
+theorem WithPiTopology.isAdic_comap_constantCoeff [TopologicalSpace R] (hI : IsAdic I) :
+    IsAdic (I.comap constantCoeff) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  rw [isAdic_iff]
+  constructor
+  · intro N
+    have hset : (((I.comap constantCoeff) ^ N : Ideal R⟦X⟧) : Set R⟦X⟧) =
+        ⋂ k ∈ Finset.range N, (coeff k) ⁻¹' ((I ^ (N - k) : Ideal R) : Set R) := by
+      ext f
+      simp only [SetLike.mem_coe, mem_comap_constantCoeff_pow_iff, Set.mem_iInter,
+        Set.mem_preimage, Finset.mem_range]
+      refine ⟨fun h k _ ↦ h k, fun h k ↦ ?_⟩
+      by_cases hk : k < N
+      · exact h k hk
+      · simp [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hk)]
+    rw [hset]
+    exact isOpen_biInter_finset fun k _ ↦ (hI.isOpen_pow _).preimage (continuous_coeff R k)
+  · let U : ℕ → Filter R⟦X⟧ :=
+      fun N ↦ Filter.principal (((I.comap constantCoeff) ^ N : Ideal R⟦X⟧) : Set R⟦X⟧)
+    have hle : (⨅ N, U N) ≤ 𝓝 (0 : R⟦X⟧) := by
+      rw [← Filter.tendsto_id', tendsto_iff_coeff_tendsto]
+      intro k
+      rw [map_zero, hI.hasBasis_nhds_zero.tendsto_right_iff]
+      intro j _
+      refine Filter.mem_iInf_of_mem (j + k) (Filter.mem_principal.mpr fun f hf ↦ ?_)
+      simpa only [Set.mem_ofPred_eq, SetLike.mem_coe, id_eq, Nat.add_sub_cancel] using
+        (mem_comap_constantCoeff_pow_iff I).mp hf k
+    have hdir : Directed (· ≥ ·) U := fun i j ↦
+      ⟨max i j, Filter.principal_mono.mpr (Ideal.pow_le_pow_right (le_max_left _ _)),
+        Filter.principal_mono.mpr (Ideal.pow_le_pow_right (le_max_right _ _))⟩
+    intro s hs
+    simpa only [U, Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
 
 /-- If `R` is `I`-adically Hausdorff, then `R⟦X⟧` is Hausdorff for the ideal of series with
 constant coefficient in `I`. -/

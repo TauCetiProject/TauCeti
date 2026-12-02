@@ -24,6 +24,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   and `hasSum_sum_of_ne_finset_zero`. For distinct degrees,
   `TauCeti.hasSum_X_pow_mk_range` gives the range indicator as the coefficient function.
 
+* `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
+  maps of formal series.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
@@ -86,6 +88,16 @@ theorem hasSum_X_pow_mk_range (hd : Function.Injective d) :
 end TauCeti
 
 namespace PowerSeries.WithPiTopology
+
+/-- A continuous coefficient homomorphism induces a continuous map of formal power series
+for the coefficientwise topologies. -/
+@[fun_prop]
+theorem continuous_map {R A : Type*} [Semiring R] [Semiring A]
+    [TopologicalSpace R] [TopologicalSpace A] {φ : R →+* A}
+    (hφ : Continuous φ) : Continuous (PowerSeries.map φ) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto A _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_map, Function.comp_def] using (hφ.comp (continuous_coeff R n)).tendsto f
 
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
