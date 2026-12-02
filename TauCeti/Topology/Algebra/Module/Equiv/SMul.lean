@@ -19,7 +19,8 @@ scalar equivalence `ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)`, so results
 composition with equivalences apply to scalar multiples. As a continuous linear map, the scalar
 equivalence of a group element `g` is `g • id`, and its inverse is `g⁻¹ • id`
 (`ContinuousLinearEquiv.coe_smulLeft`, `ContinuousLinearEquiv.coe_smulLeft_symm`), for any group
-acting as `smulLeft` requires.
+acting as `smulLeft` requires; pointwise, the inverse is multiplication by `g⁻¹`
+(`ContinuousLinearEquiv.smulLeft_symm_apply`).
 -/
 
 public section
@@ -74,5 +75,10 @@ theorem coe_smulLeft_symm (g : G) :
   ext v
   rw [_root_.smul_apply, ContinuousLinearMap.id_apply, coe_coe, symm_apply_eq,
     smulLeft_apply_apply, smul_inv_smul]
+
+/-- The inverse of the scalar equivalence `smulLeft g` acts as multiplication by `g⁻¹`. -/
+@[simp]
+theorem smulLeft_symm_apply (g : G) (x : M) : (smulLeft g : M ≃L[R] M).symm x = g⁻¹ • x := by
+  rw [symm_apply_eq, smulLeft_apply_apply, smul_inv_smul]
 
 end ContinuousLinearEquiv
