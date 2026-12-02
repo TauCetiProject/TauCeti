@@ -98,9 +98,10 @@ private theorem map_card_filter_uniformOn_powersetCard_univ [Fintype α] [Decida
     simp [FunOnFinite.map_apply_apply]
 
 /-- The category-count law for sampling from a finite subpopulation in an arbitrary carrier. -/
-theorem map_card_filter_uniformOn_powersetCard [DecidableEq β] (s : Finset α) (f : α → β) (n : ℕ) :
+theorem _root_.Finset.map_card_filter_uniformOn_powersetCard [DecidableEq β] (s : Finset α)
+    (f : α → β) (n : ℕ) :
     (uniformOn (s.powersetCard n : Set (Finset α))).map (fun u j ↦ #(u.filter (f · = j))) =
-      multivariateHypergeometricMeasure (fun j ↦ #(s.filter (f · = j))) n := by
+      TauCeti.Probability.multivariateHypergeometricMeasure (fun j ↦ #(s.filter (f · = j))) n := by
   classical
   let : MeasurableSpace (Finset s) := ⊤
   let e := Function.Embedding.subtype (· ∈ s)
@@ -140,7 +141,7 @@ theorem card_filter_multivariateHypergeometricMeasure {P : Measure Ω} {S : Ω �
     HasLaw (fun ω j ↦ #((S ω).filter (fun i ↦ f i = j)))
       (TauCeti.Probability.multivariateHypergeometricMeasure
         (fun j ↦ #(s.filter (fun i ↦ f i = j))) n) P := by
-  simpa only [TauCeti.Probability.map_card_filter_uniformOn_powersetCard] using
+  simpa only [Finset.map_card_filter_uniformOn_powersetCard] using
     hS.fun_comp_uniformOn (fun u j ↦ #(u.filter (fun i ↦ f i = j)))
 
 end ProbabilityTheory.HasLaw

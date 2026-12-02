@@ -38,7 +38,7 @@ theorem uniform_two_subset_marked_count_masses :
     cases b <;> decide
   have hμ : μ = Probability.multivariateHypergeometricMeasure (fun b ↦ if b then 2 else 3) 2 := by
     rw [← hK]
-    exact Probability.map_card_filter_uniformOn_powersetCard univ f 2
+    exact univ.map_card_filter_uniformOn_powersetCard f 2
   rw [hμ]
   norm_num [Probability.multivariateHypergeometricMeasure_singleton,
     Probability.multivariateHypergeometricWeight_def, Fintype.sum_bool, Fintype.prod_bool,
@@ -48,7 +48,7 @@ theorem uniform_two_subset_marked_count_masses :
 example (f : Fin 0 → Bool) :
     (uniformOn ((univ : Finset (Fin 0)).powersetCard 0 : Set (Finset (Fin 0)))).map
         (fun s j ↦ #(s.filter (fun i ↦ f i = j))) = Measure.dirac 0 := by
-  rw [Probability.map_card_filter_uniformOn_powersetCard,
+  rw [Finset.map_card_filter_uniformOn_powersetCard,
     Probability.multivariateHypergeometricMeasure_zero_sample]
 
 -- A sample larger than its population has zero measure; in particular this holds on the empty
@@ -58,7 +58,7 @@ example {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
     (f : α → β) {n : ℕ} (hn : Fintype.card α < n) :
     (uniformOn ((univ : Finset α).powersetCard n : Set (Finset α))).map
         (fun s j ↦ #(s.filter (fun i ↦ f i = j))) = 0 := by
-  rw [Probability.map_card_filter_uniformOn_powersetCard]
+  rw [Finset.map_card_filter_uniformOn_powersetCard]
   apply Probability.multivariateHypergeometricMeasure_eq_zero_of_lt
   simpa [sum_card_fiberwise_eq_card_filter] using hn
 
@@ -69,7 +69,7 @@ example :
     ((uniformOn (s.powersetCard 1 : Set (Finset ℕ))).map (fun u j ↦ #(u.filter (f · = j))))
       {fun b ↦ if b then 1 else 0} = 1 / 3 := by
   intro s f
-  rw [Probability.map_card_filter_uniformOn_powersetCard]
+  rw [Finset.map_card_filter_uniformOn_powersetCard]
   have hK : (fun j ↦ #(s.filter (f · = j))) = (fun b ↦ if b then 1 else 2) := by
     funext b
     cases b <;> decide
