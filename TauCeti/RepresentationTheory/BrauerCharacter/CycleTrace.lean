@@ -74,7 +74,7 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
   rw [he', hf, hf, he, hw x.val x.property]
   simp [Units.smul_def, smul_smul, mul_left_comm]
 
-open Equiv.Perm (CycleIndex CycleCarrier cycleCoordinates cycleCoordinates_apply
+open Equiv.Perm (SameCycleQuotient CycleCarrier cycleCoordinates cycleCoordinates_apply
   cycleCoordinates_symm_apply equivSigmaCycleCarrier)
 
 section
@@ -82,20 +82,20 @@ variable {α k L V : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V] [Fintype α]
 
 private def cycleBlock (p : Equiv.Perm α) (A : α → Module.End k V)
-    (q : CycleIndex p) : Module.End k (CycleCarrier p q → V) where
+    (q : SameCycleQuotient p) : Module.End k (CycleCarrier p q → V) where
   toFun v x := A x.val (v ⟨p x.val, x.property.apply_right⟩)
   map_add' _ _ := funext fun x => map_add (A x.val) _ _
   map_smul' _ _ := funext fun x => map_smul (A x.val) _ _
 
 omit [FiniteDimensional k V] [Fintype α] in
 private theorem cycleBlock_apply (p : Equiv.Perm α) (A : α → Module.End k V)
-    (q : CycleIndex p) (v : CycleCarrier p q → V) (x : CycleCarrier p q) :
+    (q : SameCycleQuotient p) (v : CycleCarrier p q → V) (x : CycleCarrier p q) :
     cycleBlock p A q v x = A x.val (v ⟨p x.val, x.property.apply_right⟩) := rfl
 
 omit [FiniteDimensional k V] [Fintype α] in
 private theorem cycleBlock_pow (p : Equiv.Perm α) (A : α → Module.End k V)
     (f : Module.End k (α → V)) (hf : ∀ v x, f v x = A x (v (p x)))
-    {m : ℕ} (hpow : f ^ m = 1) (q : CycleIndex p) :
+    {m : ℕ} (hpow : f ^ m = 1) (q : SameCycleQuotient p) :
     cycleBlock p A q ^ m = 1 := by
   classical
   let e := cycleCoordinates (k := k) (V := V) p
@@ -114,7 +114,7 @@ private theorem cycleBlock_pow (p : Equiv.Perm α) (A : α → Module.End k V)
 private theorem rootSum_cycleBlock [DecidableEq α] (p : Equiv.Perm α) (A : α → Module.End k V)
     {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (hp : p ^ m = 1)
-    (q : CycleIndex p) (hpow : cycleBlock p A q ^ m = 1) :
+    (q : SameCycleQuotient p) (hpow : cycleBlock p A q ^ m = 1) :
     ((cycleBlock p A q).charpoly.roots.map (rootsOfUnityLift τ)).sum =
       ∑ x : CycleCarrier p q,
         if p x.val = x.val then ((A x.val).charpoly.roots.map (rootsOfUnityLift τ)).sum else 0 := by
@@ -150,7 +150,7 @@ theorem sum_map_rootsOfUnityLift_roots_charpoly_eq_sum_ite_of_weightedPerm [Deci
     (f.charpoly.roots.map (rootsOfUnityLift τ)).sum =
       ∑ x : α, if p x = x then ((A x).charpoly.roots.map (rootsOfUnityLift τ)).sum else 0 := by
   classical
-  let := Fintype.ofFinite (CycleIndex p)
+  let := Fintype.ofFinite (SameCycleQuotient p)
   let e := cycleCoordinates (k := k) (V := V) p
   have hconj : e.conj f = LinearMap.piMap (cycleBlock p A) := by
     apply LinearMap.ext

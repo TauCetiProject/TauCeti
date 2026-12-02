@@ -45,10 +45,8 @@ theorem exists_cycleWeight_rootsOfUnity
   refine ⟨U, w, hUne, ?_⟩
   intro x hx
   have hj : j ⟨p x, hx.apply_right⟩ = (j ⟨x, hx⟩ + 1) % d := by
-    have h : e.symm ⟨p x, hx.apply_right⟩ = finRotate _ (e.symm ⟨x, hx⟩) := by
-      rw [e.symm_apply_eq]
-      exact Subtype.ext (by rw [p.cycleIterateEquiv_finRotate a hd, e.apply_symm_apply])
-    simp [j, d, h, finRotate_apply, Fin.val_add]
+    simp [j, e, d, p.cycleIterateEquiv_symm_apply_right a hd ⟨x, hx⟩, finRotate_apply,
+      Fin.val_add]
   dsimp only [w]
   rw [hj, hU.eq_orderOf, pow_mod_orderOf, pow_succ']
 

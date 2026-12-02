@@ -28,25 +28,26 @@ variable {α : Type*} (σ : Perm α) {k V : Type*} [Semiring k] [AddCommMonoid V
 
 /-- Reindex a function on a permutation's underlying type by its cycles. -/
 noncomputable def cycleCoordinates :
-    (α → V) ≃ₗ[k] ((q : σ.CycleIndex) → σ.CycleCarrier q → V) :=
+    (α → V) ≃ₗ[k] ((q : σ.SameCycleQuotient) → σ.CycleCarrier q → V) :=
   (LinearEquiv.piCongrLeft' k (fun _ : α ↦ V) σ.equivSigmaCycleCarrier).trans
-      (LinearEquiv.piCurry k (fun (q : σ.CycleIndex) (_ : σ.CycleCarrier q) ↦ V))
+      (LinearEquiv.piCurry k (fun (q : σ.SameCycleQuotient) (_ : σ.CycleCarrier q) ↦ V))
 
 /-- Evaluating in cycle coordinates is evaluation at the underlying point. -/
-@[simp] theorem cycleCoordinates_apply (v : α → V) (q : σ.CycleIndex) (x : σ.CycleCarrier q) :
+@[simp] theorem cycleCoordinates_apply (v : α → V) (q : σ.SameCycleQuotient)
+    (x : σ.CycleCarrier q) :
     σ.cycleCoordinates (k := k) v q x = v x.val := by
   simp [cycleCoordinates, Sigma.curry]
 
 /-- Recover a function value by selecting the cycle containing the given point. -/
-theorem cycleCoordinates_symm_apply (w : (q : σ.CycleIndex) → σ.CycleCarrier q → V)
-    (x : α) (q : σ.CycleIndex) (hq : σ.SameCycle q.out x) :
+theorem cycleCoordinates_symm_apply (w : (q : σ.SameCycleQuotient) → σ.CycleCarrier q → V)
+    (x : α) (q : σ.SameCycleQuotient) (hq : σ.SameCycle q.out x) :
     (σ.cycleCoordinates (k := k)).symm w x = w q ⟨x, hq⟩ := by
-  simpa using congrArg (fun r : (q : σ.CycleIndex) → σ.CycleCarrier q → V ↦ r q ⟨x, hq⟩)
+  simpa using congrArg (fun r : (q : σ.SameCycleQuotient) → σ.CycleCarrier q → V ↦ r q ⟨x, hq⟩)
     ((σ.cycleCoordinates (k := k) (V := V)).apply_symm_apply w)
 
 /-- A function value is read off in the coordinates of the cycle `⟦x⟧` of the point `x`. -/
-@[simp] theorem cycleCoordinates_symm_apply_mk (w : (q : σ.CycleIndex) → σ.CycleCarrier q → V)
-    (x : α) :
+@[simp] theorem cycleCoordinates_symm_apply_mk
+    (w : (q : σ.SameCycleQuotient) → σ.CycleCarrier q → V) (x : α) :
     (σ.cycleCoordinates (k := k)).symm w x = w ⟦x⟧ ⟨x, σ.sameCycle_out_iff.mpr rfl⟩ :=
   σ.cycleCoordinates_symm_apply w x _ _
 
