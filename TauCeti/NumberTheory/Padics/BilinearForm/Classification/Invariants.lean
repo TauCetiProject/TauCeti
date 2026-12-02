@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -39,6 +40,12 @@ with respect to `2`, each constituent `N i` has a unique unimodular rescaling `C
 
 ## Main definitions and results
 
+In `LinearMap.BilinForm.IsJordanSplitting`:
+
+* `equivalent_two_pow_smul_constituentForm_of_forall_ne_eq_bot`: the scaled constituent
+  recovers the form when the splitting is supported at one index.
+* `equivalent_iff_constituentForm_equivalent_of_forall_ne_eq_bot`: at a common index,
+  equivalence reduces to equivalence of the unimodular rescalings.
 * `LinearMap.BilinForm.IsJordanSplitting.constituentForm`, `two_pow_smul_constituentForm`,
   `eq_constituentForm_iff`, `isPerfPair_constituentForm`, `isSymm_constituentForm`,
   `constituentCharVec`, `isCharacteristic_constituentCharVec`: canonical unimodular rescaling and
@@ -88,6 +95,35 @@ noncomputable def IsJordanSplitting.constituentForm (h : B.IsJordanSplitting 2 N
 theorem IsJordanSplitting.two_pow_smul_constituentForm (h : B.IsJordanSplitting 2 N) (i : ℕ) :
     (2 : ℤ_[2]) ^ i • h.constituentForm i = B.restrict (N i) :=
   (isModular_def.mp (h.isModular i)).choose_spec.1
+
+/-- If `N` is supported at `i`, the form `B` is isometric to the rescaling
+`2 ^ i • h.constituentForm i` on `N i`. -/
+theorem IsJordanSplitting.equivalent_two_pow_smul_constituentForm_of_forall_ne_eq_bot
+    (h : B.IsJordanSplitting 2 N) {i : ℕ} (hSupport : ∀ j ≠ i, N j = ⊥) :
+    B.Equivalent ((2 : ℤ_[2]) ^ i • h.constituentForm i) := by
+  rw [h.two_pow_smul_constituentForm]
+  exact ⟨B.isometryEquivOfCompLinearEquiv
+    (LinearEquiv.ofTop (N i) (h.eq_top_of_forall_ne_eq_bot hSupport))⟩
+
+/-- Two forms with dyadic Jordan splittings supported at the same index `i` are isometric
+if and only if their unimodular rescalings `h.constituentForm i` and `h'.constituentForm i`
+are isometric. -/
+theorem IsJordanSplitting.equivalent_iff_constituentForm_equivalent_of_forall_ne_eq_bot
+    {M' : Type*} [AddCommGroup M'] [Module ℤ_[2] M'] {B' : BilinForm ℤ_[2] M'}
+    {N' : ℕ → Submodule ℤ_[2] M'} (h : B.IsJordanSplitting 2 N) (h' : B'.IsJordanSplitting 2 N')
+    {i : ℕ} (hSupport : ∀ j ≠ i, N j = ⊥) (hSupport' : ∀ j ≠ i, N' j = ⊥) :
+    B.Equivalent B' ↔ (h.constituentForm i).Equivalent (h'.constituentForm i) := by
+  have e : B.Equivalent ((2 : ℤ_[2]) ^ i • h.constituentForm i) :=
+    h.equivalent_two_pow_smul_constituentForm_of_forall_ne_eq_bot hSupport
+  have e' : B'.Equivalent ((2 : ℤ_[2]) ^ i • h'.constituentForm i) :=
+    h'.equivalent_two_pow_smul_constituentForm_of_forall_ne_eq_bot hSupport'
+  calc
+    B.Equivalent B' ↔
+        ((2 : ℤ_[2]) ^ i • h.constituentForm i).Equivalent
+          ((2 : ℤ_[2]) ^ i • h'.constituentForm i) :=
+      ⟨fun he ↦ e.symm.trans (he.trans e'), fun he ↦ e.trans (he.trans e'.symm)⟩
+    _ ↔ (h.constituentForm i).Equivalent (h'.constituentForm i) :=
+      equivalent_smul_iff (IsRegular.pow i (PadicInt.isRegular_natCast_p (p := 2)))
 
 /-- Characterization of the canonical constituent form: `C` equals `h.constituentForm i` iff
 `2 ^ i • C = B.restrict (N i)`. -/

@@ -76,6 +76,8 @@ dyadic constituent of type II between constituents of type II
 
 ## Main results
 
+* `LinearMap.BilinForm.IsJordanSplitting.eq_top_of_forall_ne_eq_bot`: the sole supported
+  constituent of a Jordan splitting is the whole module.
 * `LinearMap.BilinForm.IsJordanSplitting.hasFiniteSupport`,
   `LinearMap.BilinForm.IsJordanSplitting.finite_support_finrank`: a finitely generated module has
   only finitely many nonzero Jordan constituents, hence only finitely many of nonzero rank.
@@ -138,6 +140,14 @@ structure IsJordanSplitting (B : BilinForm R M) (π : R) (N : ℕ → Submodule 
   apply_eq_zero : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0
   /-- The `i`-th constituent is `π ^ i`-modular. -/
   isModular : ∀ i, (B.restrict (N i)).IsModular (π ^ i)
+
+/-- If every constituent of a Jordan splitting except `N i` is bottom, then `N i`
+is the whole module. -/
+theorem IsJordanSplitting.eq_top_of_forall_ne_eq_bot {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) {i : ℕ}
+    (hSupport : ∀ j ≠ i, N j = ⊥) : N i = ⊤ := by
+  simpa only [iSup_split_single N i, iSup₂_eq_bot.mpr hSupport, sup_bot_eq]
+    using h.isInternal.submodule_iSup_eq_top
 
 /-- A Jordan splitting is transported by a linear equivalence, mapping every constituent. -/
 theorem IsJordanSplitting.congr {M' : Type*} [AddCommMonoid M'] [Module R M'] {π : R}
