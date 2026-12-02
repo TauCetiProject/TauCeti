@@ -78,18 +78,16 @@ theorem mul_eq_smul_of_aeval_mul_pow_eq_zero {R A : Type*} [CommRing R] [IsDomai
       rw [← aeval_eq_smeval, ← aeval_eq_smeval] at hs
       have h0 : aeval (ζ ^ b.val • F) (q * (X - C (α * ζ ^ b.val))) * S = 0 := by
         rw [← hs.eq, hF b, mul_zero]
-      rw [map_mul, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, mul_comm α,
-        mul_smul, ← smul_sub] at h0
-      exact h0
+      simpa [Algebra.algebraMap_eq_smul_one, _root_.smul_pow, smul_sub, smul_smul,
+        mul_comm α] using h0
     have h_cancel : aeval (ζ ^ b.val • F) q * (F - α • 1) * S = 0 := by
       have h_pow_ne : ζ ^ b.val ≠ 0 := pow_ne_zero b.val hζ_ne
       rw [mul_smul_comm, smul_mul_assoc, smul_eq_zero_iff_right h_pow_ne] at h_move
       exact h_move
     rw [aeval_eq_sum_range, Finset.sum_mul, Finset.sum_mul] at h_cancel
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans h_cancel
-    dsimp only [u]
-    rw [_root_.smul_pow, smul_mul_assoc, smul_mul_assoc, smul_mul_assoc, smul_mul_assoc,
-      smul_mul_assoc, smul_mul_assoc, smul_comm]
+    simp only [u, _root_.smul_pow, smul_mul_assoc, smul_smul]
+    rw [mul_comm ((ζ ^ b.val) ^ i)]
   have hV : (Matrix.vandermonde fun b : Fin (q.natDegree + 1) ↦ ζ ^ b.val).det ≠ 0 :=
     Matrix.det_vandermonde_ne_zero_iff.mpr hζ_inj
   have hu0 : u 0 = 0 := by
