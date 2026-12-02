@@ -196,7 +196,7 @@ theorem ncard_image_mkQ_waldschmidtPoint (b : Fin (n + 1) → K) {V' : Submodule
     (hV' : Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) ∈ V') (A : Set (Fin (n + 1) → ℤ)) :
     ((fun s ↦ (V'.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1).mkQ (waldschmidtPoint b s)) ''
       A).ncard = ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) '' A).ncard := by
-  rw [Set.ncard_def, Set.ncard_def, Set.encard_image_eq_encard_image_of_eq_iff fun s s' ↦ ?_]
+  rw [Set.ncard_def, Set.ncard_def, Set.encard_image_eq_encard_image_of_eq_iff fun s _ s' _ ↦ ?_]
   simp only [Submodule.mkQ_apply, Submodule.Quotient.eq, ← waldschmidtPointMap_intCast, ← map_sub,
     ← Submodule.mem_comap, comap_waldschmidtPointMap_map_sup b hV']
 
