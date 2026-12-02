@@ -70,6 +70,7 @@ def diagonalModification (S : Finset (HeightOneSpectrum (𝓞 E))) (a : ℚˣ) (
 open Classical in
 /-- The local matrix scales the marked coordinate by a factor `a` for membership of the place
 in `S`, and by a factor `a⁻¹` for membership of its conjugate in `S`. -/
+@[simp]
 theorem coe_proj_diagonalModification (S : Finset (HeightOneSpectrum (𝓞 E))) (a : ℚˣ)
     (l : ι) (w : HeightOneSpectrum (𝓞 E)) :
     (proj E ι w (diagonalModification S a l) : Matrix ι ι (w.adicCompletion E)) =
@@ -82,36 +83,35 @@ theorem coe_proj_diagonalModification (S : Finset (HeightOneSpectrum (𝓞 E))) 
     have hw := eq_conjPlace_iff.mp (conjPlace_conjPlace w).symm
     rw [star_apply_eq_adicCompletionCongr hw, diagonalModificationIdele_apply]
     split_ifs <;> simp
-  have hinv (v : 𝔸ᶠ[E]ˣ) : (↑v⁻¹ : 𝔸ᶠ[E]) w = ((v : 𝔸ᶠ[E]) w)⁻¹ := by
-    rw [← coe_unitsProj_apply, map_inv, Units.val_inv_eq_inv_val, coe_unitsProj_apply]
   ext i j
   rw [proj_apply, diagonalModification, diagGL_apply, Matrix.diagonal_apply]
   by_cases hij : i = j
   · rw [ite_eq_left hij, ite_eq_left hij]
     by_cases hi : i = l
-    · simp only [hi, ite_true, Units.val_mul, FiniteAdeleRing.mul_apply, hinv, Units.coe_star,
-        diagonalModificationIdele_apply, hstar, div_eq_mul_inv]
+    · simp only [hi, ite_true, Units.val_mul, FiniteAdeleRing.mul_apply, coe_units_inv_apply,
+        Units.coe_star, diagonalModificationIdele_apply, hstar, div_eq_mul_inv]
     · simp [hi]
   · simp [hij]
 
 open Classical in
 /-- In the standard local frame, the lattice obtained by a diagonal modification consists of
 vectors integral off the marked coordinate, with the marked coordinate integral after undoing
-its scaling. This form applies when the conjugate place is not in the selected set. -/
+its scaling at the place and its conjugate. -/
 theorem mem_range_proj_diagonalModification_mulVec_iff (S : Finset (HeightOneSpectrum (𝓞 E)))
-    (a : ℚˣ) (l : ι) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ∉ S)
-    (x : ι → w.adicCompletion E) :
+    (a : ℚˣ) (l : ι) {w : HeightOneSpectrum (𝓞 E)} (x : ι → w.adicCompletion E) :
     x ∈ Set.range (fun y : ι → w.adicCompletionIntegers E ↦
       (proj E ι w (diagonalModification S a l) : Matrix ι ι (w.adicCompletion E)) *ᵥ
         fun i ↦ (y i : w.adicCompletion E)) ↔
     (∀ i ≠ l, x i ∈ w.adicCompletionIntegers E) ∧
-      x l / (if w ∈ S then ((a : ℚ) : w.adicCompletion E) else 1) ∈ w.adicCompletionIntegers E := by
-  let c : w.adicCompletion E := if w ∈ S then ((a : ℚ) : w.adicCompletion E) else 1
+      x l / ((if w ∈ S then ((a : ℚ) : w.adicCompletion E) else 1) /
+        (if w.conjPlace ∈ S then ((a : ℚ) : w.adicCompletion E) else 1)) ∈
+          w.adicCompletionIntegers E := by
+  simp only [coe_proj_diagonalModification, Set.mem_range]
+  set c := (if w ∈ S then ((a : ℚ) : w.adicCompletion E) else 1) /
+    (if w.conjPlace ∈ S then ((a : ℚ) : w.adicCompletion E) else 1) with hc_def
   have hc : c ≠ 0 := by
-    dsimp only [c]
+    rw [hc_def]
     split_ifs <;> simp [Units.ne_zero]
-  have hc_def : (if w ∈ S then ((a : ℚ) : w.adicCompletion E) else 1) = c := rfl
-  simp only [coe_proj_diagonalModification, ite_eq_right hw, div_one, hc_def, Set.mem_range]
   constructor
   · rintro ⟨y, rfl⟩
     refine ⟨fun i hi ↦ ?_, ?_⟩
