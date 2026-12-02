@@ -78,7 +78,7 @@ private theorem map_indicator_uniformOn_powersetCard_univ [Fintype α] [Decidabl
 
 /-- Counts of the categories in a uniform subset of size `n` have the multivariate
 hypergeometric law with population sizes given by the fibres of the category map. -/
-theorem map_card_filter_uniformOn_powersetCard_univ [Fintype α] [DecidableEq β]
+private theorem map_card_filter_uniformOn_powersetCard_univ [Fintype α] [DecidableEq β]
     (f : α → β) (n : ℕ) :
     (uniformOn ((univ : Finset α).powersetCard n : Set (Finset α))).map
         (fun s j ↦ #(s.filter (fun i ↦ f i = j))) =
