@@ -46,7 +46,8 @@ theorem isAdicComplete_iff_of_isAdic (hI : IsAdic I) (hJ : IsAdic J) :
 the Jacobson radical. -/
 theorem topologicalNilradical_le_jacobson [IsLinearTopology R R] (hI : IsAdic I)
     [IsAdicComplete I R] : topologicalNilradical R ≤ Ring.jacobson R :=
-  _root_.topologicalNilradical_le_jacobson (by simpa using hI.isOpen_pow 1)
+  _root_.topologicalNilradical_le_jacobson
+    ((by simpa using hI.isOpen_pow 1 : IsOpen (I : Set R)).mem_nhds I.zero_mem)
     (IsAdicComplete.le_jacobson I)
 
 end IsAdic

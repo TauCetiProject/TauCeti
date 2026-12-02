@@ -78,7 +78,8 @@ noncomputable def extendValuation (P : PairOfDefinition A) (w : Valuation P.ring
     (hw : w ⟨s, hs⟩ ≠ 0) : Valuation A Γ₀ :=
   w.extendOfPowMulMem hs (Commute.all s)
     (fun a ↦ by simpa only [mul_comm] using
-      exists_mul_pow_mem_of_isTopologicallyNilpotent hnil P.isOpen_ringOfDefinition a) hw
+      exists_mul_pow_mem_of_isTopologicallyNilpotent hnil
+        (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) a) hw
 
 /-- **The defining formula**, at every exponent that carries `a` into the ring of definition. -/
 theorem extendValuation_apply (P : PairOfDefinition A) (w : Valuation P.ringOfDefinition Γ₀)
