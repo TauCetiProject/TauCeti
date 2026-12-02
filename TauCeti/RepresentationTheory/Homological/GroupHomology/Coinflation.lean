@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
-import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
 /-!
 # Coinflation is an isomorphism when the normal subgroup is acyclic
@@ -27,26 +27,23 @@ In degree `0` both sides are the `G`-coinvariants of `A`, with no hypothesis. In
 statement is Mathlib's exactness of `H₁(S, A) ⟶ H₁(G, A) ⟶ H₁(G ⧸ S, A_S)` and surjectivity of
 coinflation. Higher degrees follow by dimension shifting along
 `0 ⟶ K ⟶ Ind_⊥^G A ⟶ A ⟶ 0` (`Rep.dimensionShiftDownSES`). The kernel `K` inherits the vanishing
-hypothesis, and the hypothesis `H₁(S, A) = 0` keeps the sequence exact after taking
-`S`-coinvariants. The induced module is acyclic over `G`, and so are its `S`-coinvariants over
-`G ⧸ S`, since they are induced from the trivial subgroup of `G ⧸ S`
-(`Rep.quotientToCoinvariantsIndBotIso`). The connecting maps over `G` and over `G ⧸ S` therefore
-identify coinflation for `A` with coinflation for `K` one degree lower, using the naturality of
-the connecting map along the change of group (`TauCeti.groupHomology.δ_naturality`).
-
-## Main definitions
-
-* `Rep.quotientToCoinvariantsIndBotIso`: the `S`-coinvariants of `Ind_⊥^G X` are
-  `Ind_⊥^{G ⧸ S} X`.
+hypothesis one degree lower, and the hypothesis `H₁(S, A) = 0` keeps the sequence exact after
+taking `S`-coinvariants (`TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`).
+The induced module is acyclic over `G`, and so are its `S`-coinvariants over `G ⧸ S`, since they
+are induced from the trivial subgroup of `G ⧸ S`
+(`TauCeti.groupHomology.isZero_quotientToCoinvariants_indBot_succ`). The connecting maps over `G`
+and over `G ⧸ S` therefore identify coinflation for `A` with coinflation for `K` one degree lower,
+using the naturality of the connecting map along the change of group
+(`TauCeti.groupHomology.δ_naturality`).
 
 ## Main statements
 
-* `TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`: taking `S`-coinvariants
-  preserves a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` when `H₁(S, X₃) = 0`.
 * `TauCeti.groupHomology.isIso_coinfNatTrans_app_zero`: coinflation is an isomorphism in
   degree `0`.
 * `TauCeti.groupHomology.isIso_coinfNatTrans_app_one`: coinflation is an isomorphism in degree
   `1` when `H₁(S, A) = 0`.
+* `TauCeti.groupHomology.isIso_coinfNatTrans_app_succ`: coinflation is an isomorphism in degree
+  `n + 1` when `Hᵢ(S, A) = 0` for `0 < i ≤ n + 1`.
 * `TauCeti.groupHomology.isIso_coinfNatTrans_app_of_isZero_groupHomology_res`: Spiess's edge
   isomorphism, in every degree.
 * `TauCeti.groupHomology.coinfNatTrans_app_hom_injective`: under the same hypothesis, a class of
@@ -66,140 +63,11 @@ universe u
 
 open CategoryTheory Limits Rep Representation
 
-namespace Rep
-
-variable {k G : Type u} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
-  (X : Type u) [AddCommGroup X] [Module k X]
-
-/-- An element of `S` acts trivially on a representation of `G ⧸ S` restricted to `G`. -/
-private theorem res_mk'_ρ_apply_of_mem {B : Rep k (G ⧸ S)} {g : G} (hg : g ∈ S) (b : B) :
-    (res (QuotientGroup.mk' S) B).ρ g b = b := by
-  simp [(QuotientGroup.eq_one_iff g).2 hg]
-
-/-- The `G`-equivariant map `⟦g ⊗ₜ x⟧ ↦ ⟦g S ⊗ₜ x⟧` from `Ind_⊥^G X` to `Ind_⊥^{G ⧸ S} X`. -/
-private def indBotToIndBotQuotient :
-    indBot k G X ⟶ res (QuotientGroup.mk' S) (indBot k (G ⧸ S) X) :=
-  fromIndBot _ (IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
-    (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) 1)
-
-private theorem indBotToIndBotQuotient_hom_mk (g : G) (x : X) :
-    (indBotToIndBotQuotient S X).hom
-        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
-      IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
-        (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x := by
-  rw [indBotToIndBotQuotient, fromIndBot_hom_mk]
-  exact (ind_mk _ _ _ _ x).trans (congrArg (fun q => IndV.mk _ _ q x) (by simp))
-
-/-- The map `⟦g S ⊗ₜ x⟧ ↦ ⟦⟦g ⊗ₜ x⟧⟧` from `Ind_⊥^{G ⧸ S} X` to the `S`-coinvariants of
-`Ind_⊥^G X`. -/
-private def indBotQuotientToCoinvariants :
-    indBot k (G ⧸ S) X ⟶ (indBot k G X).quotientToCoinvariants S :=
-  fromIndBot _ (Coinvariants.mk _ ∘ₗ IndV.mk (⊥ : Subgroup G).subtype
-    (Representation.trivial k (⊥ : Subgroup G) X) 1)
-
-private theorem indBotQuotientToCoinvariants_hom_mk (g : G) (x : X) :
-    (indBotQuotientToCoinvariants S X).hom
-        (IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
-          (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x) =
-      Coinvariants.mk _
-        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) := by
-  rw [indBotQuotientToCoinvariants, fromIndBot_hom_mk]
-  exact congrArg (Coinvariants.mk _)
-    ((ind_mk _ _ _ _ x).trans (congrArg (fun q => IndV.mk _ _ q x) (by simp)))
-
-/-- For a normal subgroup `S`, the `S`-coinvariants of the representation induced from the trivial
-subgroup of `G` are induced from the trivial subgroup of `G ⧸ S`:
-`⟦⟦g ⊗ₜ x⟧⟧ ↦ ⟦g S ⊗ₜ x⟧` (`quotientToCoinvariantsIndBotIso_hom_hom_mk`). -/
-def quotientToCoinvariantsIndBotIso :
-    (indBot k G X).quotientToCoinvariants S ≅ indBot k (G ⧸ S) X where
-  hom := ofHom
-    { toLinearMap := Coinvariants.lift _ (indBotToIndBotQuotient S X).hom.toLinearMap
-        fun s => LinearMap.ext fun a =>
-          (hom_comm_apply (indBotToIndBotQuotient S X) (s : G) a).trans
-            (res_mk'_ρ_apply_of_mem S s.property _)
-      isIntertwining' := fun q => by
-        induction q using QuotientGroup.induction_on with | H g => ?_
-        exact Coinvariants.hom_ext (LinearMap.ext fun a =>
-          hom_comm_apply (indBotToIndBotQuotient S X) g a) }
-  inv := indBotQuotientToCoinvariants S X
-  hom_inv_id := Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <|
-    IndV.hom_ext _ _ fun h => LinearMap.ext fun x =>
-      (congrArg (indBotQuotientToCoinvariants S X).hom
-        (indBotToIndBotQuotient_hom_mk S X h x)).trans
-        (indBotQuotientToCoinvariants_hom_mk S X h x)
-  inv_hom_id := indBot_hom_ext fun x =>
-    (congrArg _ (indBotQuotientToCoinvariants_hom_mk S X 1 x)).trans
-      (indBotToIndBotQuotient_hom_mk S X 1 x)
-
-/-- `Rep.quotientToCoinvariantsIndBotIso` on generators: `⟦⟦g ⊗ₜ x⟧⟧ ↦ ⟦g S ⊗ₜ x⟧`. -/
-theorem quotientToCoinvariantsIndBotIso_hom_hom_mk (g : G) (x : X) :
-    (quotientToCoinvariantsIndBotIso S X).hom.hom (Coinvariants.mk _
-        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x)) =
-      IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
-        (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x :=
-  indBotToIndBotQuotient_hom_mk S X g x
-
-/-- The inverse of `Rep.quotientToCoinvariantsIndBotIso` on generators:
-`⟦g S ⊗ₜ x⟧ ↦ ⟦⟦g ⊗ₜ x⟧⟧`. -/
-theorem quotientToCoinvariantsIndBotIso_inv_hom_mk (g : G) (x : X) :
-    (quotientToCoinvariantsIndBotIso S X).inv.hom
-        (IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
-          (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x) =
-      Coinvariants.mk _
-        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) :=
-  indBotQuotientToCoinvariants_hom_mk S X g x
-
-end Rep
-
 namespace TauCeti.groupHomology
 
 open _root_.groupHomology
 
 variable {k G : Type u} [CommRing k] [Group G]
-
-/-- Taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to
-short complexes of representations of `G ⧸ S`. -/
-instance (S : Subgroup G) [S.Normal] : (quotientToCoinvariantsFunctor k S).Additive where
-  -- Both sides act on classes of representatives by the sum of the underlying maps.
-  map_add :=
-    Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <| LinearMap.ext fun _ => rfl
-
-/-- The `S`-coinvariants of `Ind_⊥^G X` have no homology over `G ⧸ S` in positive degrees: they
-are induced from the trivial subgroup of `G ⧸ S`. -/
-theorem isZero_quotientToCoinvariants_indBot_succ (S : Subgroup G) [S.Normal] (X : Type u)
-    [AddCommGroup X] [Module k X] (n : ℕ) :
-    IsZero (groupHomology ((indBot k G X).quotientToCoinvariants S) (n + 1)) :=
-  (isZero_indBot_succ X n).of_iso
-    ((functor k (G ⧸ S) (n + 1)).mapIso (quotientToCoinvariantsIndBotIso S X))
-
-variable (k G) in
-/-- Taking coinvariants preserves a short exact sequence of `G`-representations when the first
-homology of its cokernel vanishes. -/
-theorem shortExact_map_coinvariantsFunctor {X : ShortComplex (Rep k G)}
-    (hX : X.ShortExact) (h1 : IsZero (groupHomology X.X₃ 1)) :
-    (X.map (coinvariantsFunctor k G)).ShortExact := by
-  have h0 : (X.map (functor k G 0)).ShortExact :=
-    { exact := mapShortComplex₂_exact hX 0
-      mono_f := (mapShortComplex₁_exact hX (i := 1) (j := 0) rfl).mono_g (h1.eq_of_src _ _)
-      epi_g := have := hX.epi_g; epi_map_0_of_epi X.g }
-  exact ShortComplex.shortExact_of_iso
-    (ShortComplex.isoMk (H0Iso X.X₁) (H0Iso X.X₂) (H0Iso X.X₃)
-      (map_id_comp_H0Iso_hom X.f).symm (map_id_comp_H0Iso_hom X.g).symm) h0
-
-/-- If `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is short exact and `H₁(S, X₃) = 0`, then taking `S`-coinvariants
-preserves short exactness as a sequence of representations of `G ⧸ S`. -/
-theorem shortExact_map_quotientToCoinvariantsFunctor (S : Subgroup G) [S.Normal]
-    {X : ShortComplex (Rep k G)} (hX : X.ShortExact)
-    (h1 : IsZero (groupHomology (res S.subtype X.X₃) 1)) :
-    (X.map (quotientToCoinvariantsFunctor k S)).ShortExact := by
-  have h := shortExact_map_coinvariantsFunctor k S ((Rep.shortExact_res S.subtype).2 hX) h1
-  exact (CategoryTheory.ShortExact.reflects_shortExact_of_faithful
-    (forget₂ (Rep k (G ⧸ S)) (ModuleCat k))) (by
-      -- After forgetting the quotient action, the objects and maps of
-      -- `quotientToCoinvariantsFunctor` unfold to coinvariants of the restriction;
-      -- rewriting functor composition alone does not identify these fields.
-      change ((X.map (resFunctor S.subtype)).map (coinvariantsFunctor k S)).ShortExact
-      exact h)
 
 /-- In degree `0`, coinflation `H₀(G, A) ⟶ H₀(G ⧸ S, A_S)` is an isomorphism for every
 representation `A`: both sides are the `G`-coinvariants of `A`. -/
@@ -250,25 +118,23 @@ private theorem isZero_res_dimensionShiftDown_succ (S : Subgroup G) (A : Rep k G
     (j := n + 1) rfl).isZero_X₂ (hA.eq_of_src _ _)
     ((isZero_res_indBot_succ S A.V n).eq_of_tgt _ _)
 
--- Degrees `n + 1` by induction on `n`, generalizing over the representation: the downward
--- dimension shift `0 ⟶ K ⟶ Ind_⊥^G A ⟶ A ⟶ 0` identifies coinflation in degree `n + 2` for `A`
--- with coinflation in degree `n + 1` for `K`, through the connecting maps over `G` and over
--- `G ⧸ S`, which are isomorphisms because the induced module and its `S`-coinvariants are acyclic.
-private theorem isIso_coinfNatTrans_app_succ (S : Subgroup G) [S.Normal] (n : ℕ) :
-    ∀ A : Rep k G, (∀ q : ℕ, 0 < q → IsZero (groupHomology (res S.subtype A) q)) →
-      IsIso ((coinfNatTrans k S (n + 1)).app A) := by
-  induction n with
-  | zero => exact fun A hA => isIso_coinfNatTrans_app_one S A (hA 1 one_pos)
+/-- Coinflation `Hₙ₊₁(G, A) ⟶ Hₙ₊₁(G ⧸ S, A_S)` is an isomorphism when `Hᵢ(S, A) = 0` for
+`0 < i ≤ n + 1`. The proof is by induction on `n`, generalizing over the representation: the
+downward dimension shift `0 ⟶ K ⟶ Ind_⊥^G A ⟶ A ⟶ 0` identifies coinflation in degree `n + 2` for
+`A` with coinflation in degree `n + 1` for `K`, through the connecting maps over `G` and over
+`G ⧸ S`, which are isomorphisms because the induced module and its `S`-coinvariants are acyclic. -/
+theorem isIso_coinfNatTrans_app_succ (S : Subgroup G) [S.Normal] (A : Rep k G) (n : ℕ)
+    (hA : ∀ i ≤ n, IsZero (groupHomology (res S.subtype A) (i + 1))) :
+    IsIso ((coinfNatTrans k S (n + 1)).app A) := by
+  induction n generalizing A with
+  | zero => exact isIso_coinfNatTrans_app_one S A (hA 0 le_rfl)
   | succ n ih =>
-    intro A hA
     let X := dimensionShiftDownSES A
     have hX : X.ShortExact := dimensionShiftDownSES_shortExact A
     have hY : (X.map (quotientToCoinvariantsFunctor k S)).ShortExact :=
-      shortExact_map_quotientToCoinvariantsFunctor S hX (hA 1 one_pos)
-    have hK : IsIso ((coinfNatTrans k S (n + 1)).app X.X₁) := ih _ fun q hq => by
-      cases q with
-      | zero => exact absurd hq (lt_irrefl 0)
-      | succ q => exact isZero_res_dimensionShiftDown_succ S A q (hA (q + 2) (by omega))
+      shortExact_map_quotientToCoinvariantsFunctor S hX (hA 0 n.succ.zero_le)
+    have hK : IsIso ((coinfNatTrans k S (n + 1)).app X.X₁) := ih _ fun i hi =>
+      isZero_res_dimensionShiftDown_succ S A i (hA (i + 1) (by omega))
     let Φ : X ⟶ (X.map (quotientToCoinvariantsFunctor k S)).map
         (resFunctor (QuotientGroup.mk' S)) :=
       { τ₁ := Rep.toCoinvariantsMkQ X.X₁ S
@@ -301,7 +167,7 @@ theorem isIso_coinfNatTrans_app_of_isZero_groupHomology_res (S : Subgroup G) [S.
     IsIso ((coinfNatTrans k S n).app A) := by
   cases n with
   | zero => exact isIso_coinfNatTrans_app_zero S A
-  | succ n => exact isIso_coinfNatTrans_app_succ S n A hA
+  | succ n => exact isIso_coinfNatTrans_app_succ S A n fun i _ => hA (i + 1) i.succ_pos
 
 /-- Under the hypothesis of Spiess's edge isomorphism, a class of `Hₙ(G, A)` whose image under
 coinflation in `Hₙ(G ⧸ S, A_S)` vanishes is itself zero. -/
