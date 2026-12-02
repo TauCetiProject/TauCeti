@@ -265,7 +265,7 @@ theorem edgeDifferentialLinear_swap (R : Type*) [Semiring R] {A : Type w}
     edgeDifferentialLinear R (A := A) (edgeSwapTail tail head p) (edgeSwapHead tail head p) =
       (TauCeti.piSignChange R p).toLinearMap.comp (edgeDifferentialLinear R tail head) := by
   ext f e
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, edgeDifferentialLinear_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, edgeDifferentialLinear_apply,
     TauCeti.piSignChange_apply, edgeDifferential_swap]
 
 /-- Changing the selected endpoint pairs and cochain signs preserves divergence. -/

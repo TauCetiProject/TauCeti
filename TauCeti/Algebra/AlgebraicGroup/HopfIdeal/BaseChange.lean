@@ -1140,7 +1140,7 @@ noncomputable def mapBaseChangeHopfIdeal
   (baseChangeHopfIdeal (K := K₂) I).comapOfSurjective
     (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm.toBialgHom
     (by
-      simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
+      simpa only [BialgEquiv.coe_toBialgHom] using
         EquivLike.surjective
           (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
 
@@ -1156,7 +1156,7 @@ theorem mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv
       (baseChangeHopfIdeal (K := K₂) I).comapOfSurjective
         (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm.toBialgHom
         (by
-          simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
+          simpa only [BialgEquiv.coe_toBialgHom] using
             EquivLike.surjective
               (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm) := by
   have halg : alg = e.toRingHom.toAlgebra := Algebra.algebra_ext _ _ he

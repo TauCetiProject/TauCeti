@@ -139,8 +139,8 @@ theorem connectionOneJetForm_apply (a : SmoothForm I M ℝ 1) (w : CotangentBund
         w.2 * a.val w.1.proj ![mfderiv ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) I
           (fun w : CotangentBundle I M × ℝ ↦ w.1.proj) w v] := by
   rw [connectionOneJetForm_def, SmoothForm.add_toRoughForm, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, SmoothForm.coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.mpullback_apply_one, smul_eq_mul,
+    _root_.add_apply, SmoothForm.coe_funSMulₗ,
+    _root_.smul_apply, SmoothForm.mpullback_apply_one, smul_eq_mul,
     ContMDiffMap.snd_apply]
 
 /-- For the flat connection `d`, the one-jet form is the standard contact form `dz - λ` of the
@@ -264,10 +264,10 @@ private theorem mpullback_connectionShift_mpullback_fst_liouvilleForm (a : Smoot
           (fun w : CotangentBundle I M × ℝ ↦ w.1.proj) w (v 0) :=
     funext fun i ↦ by rw [Subsingleton.elim i 0]
   rw [mpullback_liouvilleForm_apply_of_proj_fst (Prod.fst ∘ connectionShift I a) _ (fun _ ↦ rfl),
-    Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+    Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
     mpullback_liouvilleForm_apply_of_proj_fst Prod.fst contMDiff_fst (fun _ ↦ rfl),
     SmoothForm.coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.mpullback_apply, hv]
+    _root_.smul_apply, SmoothForm.mpullback_apply, hv]
   rw [Function.comp_apply, connectionShift_fst_snd_apply, Matrix.vec_single_eq_const,
     ContMDiffMap.snd_apply, smul_eq_mul]
 
@@ -412,7 +412,7 @@ private theorem mpullback_connectionFrameChange_mpullback_fst_liouvilleForm {g :
       g w.1.proj • (SmoothForm.mpullback Prod.fst contMDiff_fst (liouvilleForm I M)).val w := by
   rw [SmoothForm.mpullback_mpullback]
   ext v
-  rw [ContinuousAlternatingMap.smul_apply,
+  rw [_root_.smul_apply,
     mpullback_liouvilleForm_apply_of_proj_fst (Prod.fst ∘ connectionFrameChange I hg hg₀) _
       (fun _ ↦ rfl),
     mpullback_liouvilleForm_apply_of_proj_fst Prod.fst contMDiff_fst (fun _ ↦ rfl),

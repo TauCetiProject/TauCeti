@@ -82,7 +82,7 @@ private noncomputable def scaledLegendreRootEvalPi :
       (Ideal.quotientInfRingEquivPiQuotient I hI).trans <|
         RingEquiv.piCongrRight fun i ↦ (quotientSpanXSubCAlgEquiv (roots i)).toRingEquiv
   have he (p : K[X]) (i : Fin 3) : e (AdjoinRoot.mk _ p) i = p.eval (roots i) := (rfl)
-  refine AlgEquiv.ofRingEquiv (f := e) fun a ↦ ?_
+  refine AlgEquiv.ofCommutes (e := e) fun a ↦ ?_
   funext i
   rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, he, eval_C]
   rfl

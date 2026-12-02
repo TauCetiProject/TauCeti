@@ -34,10 +34,10 @@ frozen at the limit parameter and the bubbling point, whose area `∫ ω(∂ₛw
 quantum `κ(c₀, z) > 0`, fixed with the data before the sequence, and the mass `m z`. The point `0`,
 where the plane is inserted, is treated like any other point of `S₁`, so it may carry a bubble.
 
-The quanta and the bubbles, with the upper bound by the mass, come from the bubbles of a family on
-an open domain
-(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric`, in the
-same namespace), applied with the domain `S₁` on `W ∩ (ℝ × S₁)`; the quantum at `(c, z)` depends
+The quanta and the bubbles, with the upper bound by the mass, come from the bubble below the mass
+lost at a bubbling point of a family
+(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric`, in the same
+namespace), applied with the domain `S₁` on `W ∩ (ℝ × S₁)`; the quantum at `(c, z)` depends
 only on the frozen structure `J_c(z, ·)`. The Hamiltonian vector fields of the family are `C²` in
 every chart jointly in the parameter
 (`contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation`), and bounded through
@@ -230,18 +230,20 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
     ((contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL w
       α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric
       (J := J) (Ks := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
       (Kt := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
-      (hW.inter (isOpen_univ.prod hS₁)) hS₁ (fun q hq ↦ ⟨hCW hq, mem_univ _, hq.2⟩)
+      (hW.inter (isOpen_univ.prod hS₁)) hS₁ (fun q hq ↦ hq.2.2)
       (fun α ↦ ((hJ α).of_le one_le_two).mono (hsub α)) (hX 1) (hX Complex.I)
-      (fun q hq ↦ hJt q hq.1) (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
+      (fun q hq ↦ hJt q hq.1) (T := C ×ˢ S₁) (fun q hq ↦ ⟨hCW hq, mem_univ _, hq.2⟩)
+      (fun q hq ↦ hJ₀ q.1 hq.1 q.2 hq.2) (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
       (fun D hD hDW ↦ (exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le hω hH
         hHs hL (hD.image continuous_fst) (hD.image continuous_snd)
         (by rintro _ ⟨q, hq, rfl⟩; exact (hDW hq).2.2) he).imp
         fun _ h q hq ↦ h q.1 (mem_image_of_mem _ hq) q.2 (mem_image_of_mem _ hq))
-      he he_inj hJ₀
-  refine ⟨δ, hδ, κ, hκ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+      he he_inj
+  refine ⟨δ, hδ, κ, fun c hc z hz ↦ hκ (c, z) ⟨hc, hz⟩,
+    fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := hacc hcC hu hfl hx₁ hxinf hint harea htop
   -- The capped domain `S₁` is the pair of pants `S = ℂ ∖ {0, 1}` up to the null set `{0}`, so the
@@ -249,8 +251,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
   have hS₁S : S₁ ≤ᵐ[volume] thricePuncturedSphereReal := by
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, fun z hz ↦ hbub (fun n ↦ hcC (φ n)) hc₀ hcφ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n))
-      (fun n ↦ (hint (φ n)).mono_set_ae hS₁S) (hZ hz) hδ (hconc z hz) Z.finite_toSet hint_v
-      (hm z hz)⟩
+    hmE, fun z hz ↦ hbub (mk_mem_prod hc₀ (hZ hz)) hcφ hδ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n))
+      (fun n ↦ (hint (φ n)).mono_set_ae hS₁S)
+      (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt (c (φ n), y) (hCW ⟨hcC _, hy⟩) _)
+        (hfl _ y hy)) (hconc z hz) hint_v (hm z hz)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

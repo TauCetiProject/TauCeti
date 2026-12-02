@@ -57,12 +57,12 @@ def specialUnitaryStabilizer (V : Submodule α (n → α)) :
     let S : Subalgebra α (Matrix n n α) :=
       { carrier := {A | ∀ v ∈ V, Matrix.toLin' A v ∈ V}
         mul_mem' {A B} hA hB v hv := by
-          simpa [Matrix.toLin'_apply, Matrix.mulVec_mulVec] using hA _ (hB v hv)
+          simpa [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using hA _ (hB v hv)
         one_mem' _ hv := by simpa using hv
         add_mem' {A B} hA hB v hv := by simpa using V.add_mem (hA v hv) (hB v hv)
         zero_mem' _ _ := by simp
         algebraMap_mem' c v hv := by
-          simpa [Algebra.algebraMap_eq_smul_one, Matrix.toLin'_apply] using V.smul_mem c hv }
+          simpa [Algebra.algebraMap_eq_smul_one, Matrix.mulVecLin_apply] using V.smul_mem c hv }
     have hinv : (a : Matrix n n α)⁻¹ ∈ S := Matrix.nonsing_inv_mem (S := S) ha
     have hcoe : ((a⁻¹ : Matrix.specialUnitaryGroup n α) : Matrix n n α) =
         (a : Matrix n n α)⁻¹ :=

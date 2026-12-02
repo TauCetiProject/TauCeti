@@ -278,7 +278,7 @@ theorem gaussSumTwisted_comap {m' : dual (ZLattice.comap ℝ L e.toLinearEquiv.t
       ((c : ℝ) • ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap).submoduleOf
         (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) := by
     ext x
-    simp only [mem_map, mem_smul_submoduleOf_iff, LinearEquiv.coe_coe]
+    simp only [mem_map, mem_smul_submoduleOf_iff, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
       exact ⟨φ w, (map_nsmul φ c w).symm⟩
@@ -287,7 +287,7 @@ theorem gaussSumTwisted_comap {m' : dual (ZLattice.comap ℝ L e.toLinearEquiv.t
   refine (Fintype.sum_equiv (Submodule.Quotient.equiv _ _ φ hφ).toEquiv _ _ fun y => ?_).symm
   induction y using Submodule.Quotient.induction_on with | H v
   rw [LinearEquiv.coe_toEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    gaussTerm_mk, gaussTerm_mk, LinearEquiv.coe_coe, ZLattice.comap_equiv_apply, hm]
+    gaussTerm_mk, gaussTerm_mk, LinearEquiv.coe_toLinearMap, ZLattice.comap_equiv_apply, hm]
   simp only [LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.norm_map]
   rw [← e.inner_map_map, e.apply_symm_apply]
 

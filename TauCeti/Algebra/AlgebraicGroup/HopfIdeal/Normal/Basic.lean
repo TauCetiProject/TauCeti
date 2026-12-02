@@ -280,7 +280,7 @@ theorem IsNormal.comapOfSurjective_of_bijective {I : HopfIdeal R K} (hI : I.IsNo
   intro A
   let e := BialgEquiv.ofBijective f ⟨hinj, hsurj⟩
   let E := BialgEquiv.mapDomainMulEquiv (A := A) e
-  have he : (e : H →ₐc[R] K) = f := by
+  have he : e.toBialgHom = f := by
     ext x
     exact congrFun (BialgEquiv.coe_ofBijective f ⟨hinj, hsurj⟩) x
   have hmem (x) : E x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)

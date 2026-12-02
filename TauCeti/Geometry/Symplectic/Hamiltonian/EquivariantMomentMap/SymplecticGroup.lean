@@ -93,7 +93,8 @@ theorem fundamentalLinearMap_symplecticGroup
     funext g
     simp [L, Submonoid.smul_def]
   rw [fundamentalLinearMap_apply, horbit, L.mvfderiv_comp_apply
-    ((Lie.contMDiff_val_symplecticGroup (Fin n) ℝ).mdifferentiableAt (by simp)), toLin'_apply]
+    ((Lie.contMDiff_val_symplecticGroup (Fin n) ℝ).mdifferentiableAt (by simp)),
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   -- `L A` is `A *ᵥ v` by definition; `simp` does not see through the tangent-space type of `A`.
   rfl
 
@@ -121,7 +122,7 @@ theorem linearActionMomentMap_symplecticGroup_apply (v : Fin n ⊕ Fin n → ℝ
         (fun g : symplecticGroup (Fin n) ℝ ↦ (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ))
         1 ξ *ᵥ v) v / 2 := by
   rw [SymplecticForm.linearActionMomentMap_apply, fundamentalLinearMap_symplecticGroup,
-    toLin'_apply]
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
 variable (n) in
 /-- **The moment map of the linear symplectic group is equivariant.** The quadratic moment map

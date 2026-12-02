@@ -147,7 +147,7 @@ variable (R : Type*) [CommSemiring R] [Algebra R A]
 /-- The corner quotient equivalence preserves the scalar algebra structure. -/
 noncomputable def cornerQuotientAlgEquiv :
     (he.Corner ⧸ he.cornerIdeal I) ≃ₐ[R] (he.map (Ideal.Quotient.mk I)).Corner :=
-  AlgEquiv.ofRingEquiv (f := he.cornerQuotientEquiv I) fun r => by
+  AlgEquiv.ofCommutes (e := he.cornerQuotientEquiv I) fun r => by
     rw [← (Ideal.Quotient.mkₐ R (he.cornerIdeal I)).commutes r]
     rw [Ideal.Quotient.mkₐ_eq_mk, cornerQuotientEquiv_mk]
     apply Subtype.ext

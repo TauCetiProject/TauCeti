@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Unbundled.IsPowMulFaithful
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import TauCeti.Analysis.Normed.Unbundled.RootBound
 public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Point norms and the supremum seminorm of an affinoid algebra

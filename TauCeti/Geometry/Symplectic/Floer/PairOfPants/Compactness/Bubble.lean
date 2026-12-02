@@ -39,11 +39,11 @@ smooth plane `w : ℝ × ℝ → M`, holomorphic for the structure `J_{p₀}(z, 
 parameter and the bubbling point, whose area `∫ ω(∂ₛw, ∂ₜw)` lies between a quantum
 `κ(p₀, z) > 0`, fixed with the data before the sequence, and the mass `m z`.
 
-The quanta and the bubbles, with the upper bound by the mass, come from the bubbles of a family on
-an open domain
-(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric`, in the
-same namespace), applied with the domain `S`; the quantum at `(p, z)` depends only on the frozen
-structure `J_p(z, ·)`.
+The quanta and the bubbles, with the upper bound by the mass, come from the bubble below the mass
+lost at a bubbling point of a family
+(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric`, in the same
+namespace), applied with the domain `S` on `W ∩ (P × S)`; the quantum at `(p, z)` depends only on
+the frozen structure `J_p(z, ·)`.
 
 The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
 at infinity for manifold targets, which is not proved here, and neither is the breaking of Floer
@@ -212,20 +212,29 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun D hD hDS ↦ (hB _ (hC.prod hD) ((prod_mono subset_rfl hDS).trans hCW)).imp
         fun _ h p hp z hz ↦ h (p, z) ⟨hp, hz⟩)
       ha hKH hKH' hH hHs hJe hJe' he he_inj
-  -- The quanta at the points of `C × S`, and the bubbles of area at most the lost masses.
+  -- The quanta at the points of `C × S`, and the bubbles of area at most the lost masses, on
+  -- `W ∩ (P × S)`, where the Floer equation holds.
+  have hsub (α : M) := prod_mono (inter_subset_left (s := W) (t := univ ×ˢ S))
+    (subset_refl (extChartAt I α).target)
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric
       (J := J) (Ks := fun p z x ↦ K p (equivRealProdCLM.symm z) x 1)
-      (Kt := fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I) hW hS hCW
-      (fun α ↦ (hJ α).of_le one_le_two) (fun α ↦ (hXs α).of_le one_le_two)
-      (fun α ↦ (hXt α).of_le one_le_two) hJt hJc hB he he_inj hJ₀
-  refine ⟨δ, hδ, κ, hκ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
+      (Kt := fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I)
+      (hW.inter (isOpen_univ.prod hS)) hS (fun q hq ↦ hq.2.2)
+      (fun α ↦ ((hJ α).of_le one_le_two).mono (hsub α))
+      (fun α ↦ ((hXs α).of_le one_le_two).mono (hsub α))
+      (fun α ↦ ((hXt α).of_le one_le_two).mono (hsub α)) (fun q hq ↦ hJt q hq.1)
+      (T := C ×ˢ S) (fun q hq ↦ ⟨hCW hq, mem_univ _, hq.2⟩) (fun q hq ↦ hJ₀ q.1 hq.1 q.2 hq.2)
+      (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
+      (fun D hD hDW ↦ hB D hD (hDW.trans inter_subset_left)) he he_inj
+  refine ⟨δ, hδ, κ, fun p hp z hz ↦ hκ (p, z) ⟨hp, hz⟩, fun p u E hpC hu hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
     hint_v, hδm, hm, hmE⟩ := hacc hpC hu hfl hint hE
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
-    hint_v, hδm, hm, hmE, fun z hz ↦ hbub (fun n ↦ hpC (φ n)) hp₀ hpφ (fun n ↦ hu (φ n))
-      (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n)) (hZ hz) hδ (hconc z hz) Z.finite_toSet hint_v
-      (hm z hz)⟩
+    hint_v, hδm, hm, hmE, fun z hz ↦ hbub (mk_mem_prod hp₀ (hZ hz)) hpφ hδ (fun n ↦ hu (φ n))
+      (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n))
+      (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt (p (φ n), y) (hCW ⟨hpC _, hy⟩) _)
+        (hfl _ y hy)) (hconc z hz) hint_v (hm z hz)⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble at every bubbling point.** The case of an output end that is not recentred
