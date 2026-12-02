@@ -109,7 +109,7 @@ section Weight
 
 /-- The weight dominating the Balakrishnan integrand, split at `t = w`: `(C' / w) t ^ (-σ)` for
 `t ≤ w` and `C t ^ (-σ - 1)` for `t > w`. -/
-private def splitWeight (σ w C C' t : ℝ) : ℝ :=
+def splitWeight (σ w C C' t : ℝ) : ℝ :=
   if t ≤ w then C' / w * t ^ (-σ) else C * t ^ (-σ - 1)
 
 variable {σ w C C' : ℝ}
@@ -126,7 +126,8 @@ private theorem integrableOn_Ioi_splitWeight (hσ0 : 0 < σ) (hw : 0 < w) :
   exact IntegrableOn.congr_fun h (fun t (ht : w < t) ↦ by simp [splitWeight, not_le.2 ht])
     measurableSet_Ioi
 
-private theorem integrableOn_splitWeight (hσ0 : 0 < σ) (hσ1 : σ < 1) (hw : 0 < w) :
+/-- For `0 < σ < 1` the split weight is integrable on `(0, ∞)`. -/
+theorem integrableOn_splitWeight (hσ0 : 0 < σ) (hσ1 : σ < 1) (hw : 0 < w) :
     IntegrableOn (splitWeight σ w C C') (Ioi 0) := by
   rw [← Ioc_union_Ioi_eq_Ioi hw.le]
   exact (integrableOn_Ioc_splitWeight hσ1 hw).union (integrableOn_Ioi_splitWeight hσ0 hw)
@@ -152,7 +153,7 @@ private theorem integral_splitWeight (hσ0 : 0 < σ) (hσ1 : σ < 1) (hw : 0 < w
 
 /-- A quantity `y` bounded by `C`, and by `t C' / w`, is dominated after multiplication by the
 weight `t ^ (-σ - 1)` by the split weight. -/
-private theorem rpow_mul_le_splitWeight {t y : ℝ} (ht : 0 < t) (hyC : y ≤ C)
+theorem rpow_mul_le_splitWeight {t y : ℝ} (ht : 0 < t) (hyC : y ≤ C)
     (hyC' : y ≤ t * (C' / w)) : t ^ (-σ - 1) * y ≤ splitWeight σ w C C' t := by
   have h0 : 0 ≤ t ^ (-σ - 1) := Real.rpow_nonneg ht.le _
   unfold splitWeight
@@ -240,7 +241,7 @@ variable (hR : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R)
 include hR
 
 /-- The reciprocal parameter `-t⁻¹` of the point `λ = -t`, `t > 0`, of the negative real axis. -/
-private theorem neg_inv_mem {t : ℝ} (ht : 0 < t) : -(t : ℂ)⁻¹ ∈ R := by
+theorem neg_inv_mem {t : ℝ} (ht : 0 < t) : -(t : ℂ)⁻¹ ∈ R := by
   simpa using hR (-t⁻¹) (by simpa using ht)
 
 variable (a : WeakParameterSymbol n R V W d m)
