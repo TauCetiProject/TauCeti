@@ -126,13 +126,50 @@ lemma precomp_precomp (d : TripleJoinData X K L M) (g : Y ⟶ X) (h : Z ⟶ Y) :
   ext (by simp) (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
 
 /-- Composition of triple join data with maps `f : K ⟶ K'`, `g : L ⟶ L'` and `h : M ⟶ M'`. -/
-@[expose, simps]
 def postcomp (d : TripleJoinData X K L M) (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M') :
     TripleJoinData X K' L' M' where
   p := d.p
   left := d.left ≫ f
   middle := d.middle ≫ g
   right := d.right ≫ h
+
+/-- Postcomposing explicit triple join data composes their three component maps. -/
+@[simp]
+lemma postcomp_mk (p : X ⟶ Δ[2]) (l : (joinFiber p 0 : SSet) ⟶ K)
+    (m : (joinFiber p 1 : SSet) ⟶ L) (r : (joinFiber p 2 : SSet) ⟶ M)
+    (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M') :
+    (mk p l m r).postcomp f g h = mk p (l ≫ f) (m ≫ g) (r ≫ h) :=
+  (rfl)
+
+/-- Composition with maps of the three factors does not change the map to `Δ[2]`. -/
+@[simp]
+lemma postcomp_p (d : TripleJoinData X K L M) (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M') :
+    (d.postcomp f g h).p = d.p :=
+  (rfl)
+
+/-- The map to `K'` of the composite triple join data is the map to `K` followed by `f`. -/
+@[simp]
+lemma postcomp_left_app (d : TripleJoinData X K L M) (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M')
+    {n : SimplexCategoryᵒᵖ} (x : X.obj n) (hx : x ∈ (joinFiber (d.postcomp f g h).p 0).obj n) :
+    dsimp% (d.postcomp f g h).left.app n ⟨x, hx⟩ =
+      f.app n (d.left.app n ⟨x, by rwa [postcomp_p] at hx⟩) :=
+  (rfl)
+
+/-- The map to `L'` of the composite triple join data is the map to `L` followed by `g`. -/
+@[simp]
+lemma postcomp_middle_app (d : TripleJoinData X K L M) (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M')
+    {n : SimplexCategoryᵒᵖ} (x : X.obj n) (hx : x ∈ (joinFiber (d.postcomp f g h).p 1).obj n) :
+    dsimp% (d.postcomp f g h).middle.app n ⟨x, hx⟩ =
+      g.app n (d.middle.app n ⟨x, by rwa [postcomp_p] at hx⟩) :=
+  (rfl)
+
+/-- The map to `M'` of the composite triple join data is the map to `M` followed by `h`. -/
+@[simp]
+lemma postcomp_right_app (d : TripleJoinData X K L M) (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M')
+    {n : SimplexCategoryᵒᵖ} (x : X.obj n) (hx : x ∈ (joinFiber (d.postcomp f g h).p 2).obj n) :
+    dsimp% (d.postcomp f g h).right.app n ⟨x, hx⟩ =
+      h.app n (d.right.app n ⟨x, by rwa [postcomp_p] at hx⟩) :=
+  (rfl)
 
 @[simp]
 lemma postcomp_id (d : TripleJoinData X K L M) : d.postcomp (𝟙 K) (𝟙 L) (𝟙 M) = d := by
@@ -305,13 +342,15 @@ lemma map_rightTripleπ (f : K ⟶ K') (g : L ⟶ L') (h : M ⟶ M') :
 from `Δ[0] ⋆ Δ[0] ≅ Δ[1]` and `Δ[1] ⋆ Δ[0] ≅ Δ[2]`. -/
 lemma leftTripleπ_stdSimplex_zero : leftTripleπ (Δ[0] : SSet.{u}) Δ[0] Δ[0] =
     map (stdSimplexIso 0 0).hom (𝟙 _) ≫ (stdSimplexIso 1 0).hom := by
-  rw [leftTripleπ, stdSimplexIso_zero_zero_hom, stdSimplex.isTerminalObj₀.hom_ext (𝟙 _)]
+  rw [leftTripleπ, stdSimplexIso_zero_zero_hom,
+    stdSimplex.isTerminalObj₀.hom_ext (stdSimplex.isTerminalObj₀.from _) (𝟙 _)]
 
 /-- For three points, the projection of `Δ[0] ⋆ (Δ[0] ⋆ Δ[0])` to `Δ[2]` is the isomorphism obtained
 from `Δ[0] ⋆ Δ[0] ≅ Δ[1]` and `Δ[0] ⋆ Δ[1] ≅ Δ[2]`. -/
 lemma rightTripleπ_stdSimplex_zero : rightTripleπ (Δ[0] : SSet.{u}) Δ[0] Δ[0] =
     map (𝟙 _) (stdSimplexIso 0 0).hom ≫ (stdSimplexIso 0 1).hom := by
-  rw [rightTripleπ, stdSimplexIso_zero_zero_hom, stdSimplex.isTerminalObj₀.hom_ext (𝟙 _)]
+  rw [rightTripleπ, stdSimplexIso_zero_zero_hom,
+    stdSimplex.isTerminalObj₀.hom_ext (stdSimplex.isTerminalObj₀.from _) (𝟙 _)]
 
 /-- Maps `F` and `G` to `(K ⋆ L) ⋆ M` are equal when they agree on the parts over the three vertices
 of `Δ[2]` along the projection of `F`. -/
@@ -335,8 +374,8 @@ theorem leftTriple_hom_ext {F G : X ⟶ join (join K L) M}
       ← Category.assoc, ← Category.assoc]
     refine comp_eq_comp_of_joinFiber (h e.castSucc) _ ?_
     rw [Category.assoc, ← reassoc_of% ha, inl_leftTripleπ, ← Category.assoc a,
-      joinFiber_ι_comp_assoc, const_comp]
-    exact congrArg const (stdSimplex.ext _ _ fun _ ↦ by fin_cases e <;> rfl)
+      joinFiber_ι_comp_assoc, stdSimplex.const_comp_δ]
+    exact congrArg (fun k ↦ const (stdSimplex.const 2 k _)) (Fin.succAbove_last_apply e)
   · refine comp_eq_comp_of_joinFiber (h 2) _ ((range_le_joinFiber_iff _ _ _).1 ?_)
     rw [← joinFiber_σ_zero_one, Category.assoc, leftTripleπ_σ_zero]
     exact (Subfunctor.range_ι _).le
@@ -366,8 +405,7 @@ theorem rightTriple_hom_ext {F G : X ⟶ join K (join L M)}
       ← Category.assoc, ← Category.assoc]
     refine comp_eq_comp_of_joinFiber (h e.succ) _ ?_
     rw [Category.assoc, ← reassoc_of% ha, inr_rightTripleπ, ← Category.assoc a,
-      joinFiber_ι_comp_assoc, const_comp]
-    exact congrArg const (stdSimplex.ext _ _ fun _ ↦ by fin_cases e <;> rfl)
+      joinFiber_ι_comp_assoc, stdSimplex.const_comp_δ, Fin.zero_succAbove]
 
 /-- The splitting of the part of `X` over the vertices `0` and `1` of `Δ[2]` given by triple join
 data on `X`. -/
@@ -456,16 +494,16 @@ variable (K L M) in
 @[reassoc (attr := simp)]
 lemma inl_inl_leftTripleπ :
     inl K L ≫ inl (join K L) M ≫ leftTripleπ K L M = const (stdSimplex.const 2 0 _) := by
-  rw [inl_leftTripleπ, inl_π_assoc, const_comp]
-  exact congrArg const (stdSimplex.ext _ _ fun _ ↦ rfl)
+  rw [inl_leftTripleπ, inl_π_assoc, stdSimplex.const_comp_δ,
+    show (2 : Fin 3).succAbove (0 : Fin 2) = 0 by decide]
 
 variable (K L M) in
 /-- The projection of `(K ⋆ L) ⋆ M` to `Δ[2]` sends `L` to the vertex `1`. -/
 @[reassoc (attr := simp)]
 lemma inr_inl_leftTripleπ :
     inr K L ≫ inl (join K L) M ≫ leftTripleπ K L M = const (stdSimplex.const 2 1 _) := by
-  rw [inl_leftTripleπ, inr_π_assoc, const_comp]
-  exact congrArg const (stdSimplex.ext _ _ fun _ ↦ rfl)
+  rw [inl_leftTripleπ, inr_π_assoc, stdSimplex.const_comp_δ,
+    show (2 : Fin 3).succAbove (1 : Fin 2) = 1 by decide]
 
 private lemma ι_comp_leftTripleOfData_left (d : TripleJoinData X K L M) :
     (joinFiber d.p 0).ι ≫ leftTripleOfData d = d.left ≫ inl K L ≫ inl (join K L) M := by
@@ -670,16 +708,16 @@ variable (K L M) in
 @[reassoc (attr := simp)]
 lemma inl_inr_rightTripleπ :
     inl L M ≫ inr K (join L M) ≫ rightTripleπ K L M = const (stdSimplex.const 2 1 _) := by
-  rw [inr_rightTripleπ, inl_π_assoc, const_comp]
-  exact congrArg const (stdSimplex.ext _ _ fun _ ↦ rfl)
+  rw [inr_rightTripleπ, inl_π_assoc, stdSimplex.const_comp_δ,
+    show (0 : Fin 3).succAbove (0 : Fin 2) = 1 by decide]
 
 variable (K L M) in
 /-- The projection of `K ⋆ (L ⋆ M)` to `Δ[2]` sends `M` to the vertex `2`. -/
 @[reassoc (attr := simp)]
 lemma inr_inr_rightTripleπ :
     inr L M ≫ inr K (join L M) ≫ rightTripleπ K L M = const (stdSimplex.const 2 2 _) := by
-  rw [inr_rightTripleπ, inr_π_assoc, const_comp]
-  exact congrArg const (stdSimplex.ext _ _ fun _ ↦ rfl)
+  rw [inr_rightTripleπ, inr_π_assoc, stdSimplex.const_comp_δ,
+    show (0 : Fin 3).succAbove (1 : Fin 2) = 2 by decide]
 
 private lemma ι_comp_rightTripleOfData_left (d : TripleJoinData X K L M) :
     (joinFiber d.p 0).ι ≫ rightTripleOfData d = d.left ≫ inl K (join L M) := by

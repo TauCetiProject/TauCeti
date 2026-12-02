@@ -49,6 +49,7 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   on vertices.
 * `SSet.stdSimplex.σ_app_apply`, `SSet.stdSimplex.const_comp_σ`: the degeneracy
   `σ i : Δ[n + 1] ⟶ Δ[n]` on the vertices of a simplex and on constant maps.
+* `SSet.stdSimplex.const_comp_δ`: the face `δ k : Δ[n] ⟶ Δ[n + 1]` on constant maps.
 * `SSet.stdSimplex.hom_ext_σ`: maps to `Δ[n + 1]` are determined by their composites with any two
   different degeneracies.
 * `SSet.stdSimplex.edge_edge_apply_zero`, `SSet.stdSimplex.edge_edge_apply_one`: the endpoints of an
@@ -238,6 +239,15 @@ map at `i.predAbove e`. -/
 lemma const_comp_σ {X : SSet.{u}} {n : ℕ} (i : Fin (n + 1)) (e : Fin (n + 2)) :
     (SSet.const (stdSimplex.const (n + 1) e _) : X ⟶ Δ[n + 1]) ≫ stdSimplex.σ i =
       SSet.const (stdSimplex.const n (i.predAbove e) _) := by
+  rw [SSet.const_comp]
+  exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
+
+/-- The face `δ k : Δ[n] ⟶ Δ[n + 1]` sends the constant map at the vertex `e` to the constant map at
+`k.succAbove e`. -/
+@[reassoc (attr := simp high)]
+lemma const_comp_δ {X : SSet.{u}} {n : ℕ} (k : Fin (n + 2)) (e : Fin (n + 1)) :
+    (SSet.const (stdSimplex.const n e _) : X ⟶ Δ[n]) ≫ stdSimplex.δ k =
+      SSet.const (stdSimplex.const (n + 1) (k.succAbove e) _) := by
   rw [SSet.const_comp]
   exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
 
