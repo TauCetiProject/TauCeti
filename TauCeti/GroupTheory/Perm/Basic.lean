@@ -200,6 +200,15 @@ theorem isCycleOn_swap_fiber {α β : Type*} [DecidableEq α] [Subsingleton β] 
   ext p
   rcases hα p with rfl | rfl <;> simp [Subsingleton.elim (f _) i]
 
+/-- A permutation carrying every point to every other point by one of its powers is one cycle on
+every fibre of a map to a subsingleton. -/
+theorem isCycleOn_fiber_of_forall_exists_pow_eq {α β : Type*} [Subsingleton β]
+    {σ : Equiv.Perm α} (h : ∀ x y, ∃ k : ℕ, (σ ^ k) x = y) (f : α → β) (i : β) :
+    σ.IsCycleOn {p | f p = i} := by
+  refine ⟨σ.bijOn fun p => by simp [Subsingleton.elim (f _) (f p)], fun x _ y _ => ?_⟩
+  obtain ⟨k, hk⟩ := h x y
+  exact ⟨k, by simpa using hk⟩
+
 end TauCeti
 
 namespace Equiv.Perm
