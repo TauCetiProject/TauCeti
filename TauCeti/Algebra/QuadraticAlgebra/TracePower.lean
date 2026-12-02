@@ -7,40 +7,45 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Group.Idempotent
 import Mathlib.Data.ZMod.Basic
+import Mathlib.RingTheory.Int.Basic
 
 /-!
-# Power traces of a trace-one quadratic generator
+# Power traces of a quadratic generator
 
 The trace of a power of the universal quadratic generator computes the sum of two
-conjugate powers in any commutative ring. Modulo a divisor of the norm, the generator
-becomes idempotent, so the trace of every positive power is one.
+conjugate powers in any commutative ring. If the generator has trace one, it becomes
+idempotent modulo any divisor of its norm. Its positive power traces are thus coprime
+to every modulus whose prime divisors divide the norm.
 -/
 
 public section
 
 namespace QuadraticAlgebra
 
-/-- If `x + y = 1` and `xy = N`, the universal quadratic trace computes `x^j + y^j`. -/
-theorem intCast_trace_omega_pow {R : Type*} [CommRing R] {N : ℤ} {x y : R}
-    (hadd : x + y = 1) (hmul : x * y = (N : R)) (j : ℕ) :
-    ((trace ((ω : QuadraticAlgebra ℤ (-N) 1) ^ j) : ℤ) : R) = x ^ j + y ^ j := by
-  let f : QuadraticAlgebra ℤ (-N) 1 →ₐ[ℤ] R := lift ⟨x, by
-    simp only [neg_smul, Int.smul_one_eq_cast, one_smul]
+/-- If `x + y = b` and `xy = -a`, the universal quadratic trace computes `x^j + y^j`. -/
+theorem intCast_trace_omega_pow {R : Type*} [CommRing R] {a b : ℤ} {x y : R}
+    (hadd : x + y = (b : R)) (hmul : x * y = -(a : R)) (j : ℕ) :
+    ((trace ((ω : QuadraticAlgebra ℤ a b) ^ j) : ℤ) : R) = x ^ j + y ^ j := by
+  let f : QuadraticAlgebra ℤ a b →ₐ[ℤ] R := lift ⟨x, by
+    simp only [zsmul_eq_mul, mul_one]
     calc
       x * x = x * (x + y) - x * y := by ring
-      _ = -(N : R) + x := by rw [hadd, hmul, mul_one]; abel⟩
+      _ = (a : R) + (b : R) * x := by rw [hadd, hmul, sub_neg_eq_add, add_comm, mul_comm x]⟩
   have hf : f ω = x := by simp [f]
   have hfs : f (star ω) = y := by
     apply add_left_cancel (a := x)
     calc
       x + f (star ω) = f (ω + star ω) := by rw [map_add, hf]
-      _ = (1 : R) := by rw [← algebraMap_trace_eq_add_star, trace_omega, map_one, map_one]
+      _ = (b : R) := by rw [← algebraMap_trace_eq_add_star, trace_omega, AlgHom.commutes,
+        algebraMap_int_eq, Int.coe_castRingHom]
       _ = x + y := hadd.symm
   simpa only [AlgHom.commutes, map_add, star_pow, map_pow, hf, hfs,
     algebraMap_int_eq, Int.coe_castRingHom, map_intCast] using
-    congrArg f (algebraMap_trace_eq_add_star ((ω : QuadraticAlgebra ℤ (-N) 1) ^ j))
+    congrArg f (algebraMap_trace_eq_add_star ((ω : QuadraticAlgebra ℤ a b) ^ j))
 
 /-- The trace of any positive power of a trace-one quadratic generator is congruent to
 one modulo any divisor of its norm. -/
@@ -62,3 +67,23 @@ theorem trace_omega_pow_modEq_one {N : ℤ} {m j : ℕ} (hm : (m : ℤ) ∣ N) (
       rw [map_pow, mapRingHom_omega, hω.pow_succ_eq, trace_omega, map_one, Int.cast_one]
 
 end QuadraticAlgebra
+
+namespace TauCeti
+
+/-- If `x + y = 1` and `xy = N`, the sum of their positive `j`th powers is the cast of
+an integer coprime to any `n` whose prime divisors divide `N`. -/
+theorem exists_isCoprime_pow_add_pow {R : Type*} [CommRing R] {n : ℕ} {N : ℤ}
+    (hN : ∀ p : ℕ, p.Prime → p ∣ n → (p : ℤ) ∣ N) {x y : R}
+    (hadd : x + y = 1) (hmul : x * y = (N : R)) {j : ℕ} (hj : 0 < j) :
+    ∃ c : ℤ, IsCoprime (n : ℤ) c ∧ (c : R) = x ^ j + y ^ j := by
+  let c : ℤ := QuadraticAlgebra.trace ((QuadraticAlgebra.omega : QuadraticAlgebra ℤ (-N) 1) ^ j)
+  refine ⟨c, ?_, QuadraticAlgebra.intCast_trace_omega_pow (a := -N) (b := 1)
+    (by simpa only [Int.cast_one] using hadd) (by simpa only [Int.cast_neg, neg_neg] using hmul) j⟩
+  rw [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
+  refine Nat.coprime_of_dvd fun p hp hpn hpc ↦ ?_
+  have hc : c ≡ 1 [ZMOD p] := QuadraticAlgebra.trace_omega_pow_modEq_one (hN p hp hpn) hj
+  have hd : (p : ℤ) ∣ 1 := by
+    simpa only [sub_add_cancel] using dvd_add hc.dvd (Int.natCast_dvd.mpr hpc)
+  exact hp.not_dvd_one (Int.natCast_dvd_natCast.mp hd)
+
+end TauCeti

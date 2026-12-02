@@ -6,9 +6,9 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.RingTheory.Int.Basic
+public import Mathlib.RingTheory.Coprime.Basic
 import TauCeti.Algebra.QuadraticAlgebra.TracePower
+import TauCeti.Data.Nat.Factorization.DvdPow
 
 /-!
 # Arithmetic of the trace-dual frame length
@@ -31,21 +31,8 @@ namespace TauCeti.OneSidedBound.Parameters
 cyclotomic order, not just its prime divisors. -/
 theorem q₁_dvd_halfGeneratorNorm_pow (P : Parameters) {s j : ℕ} (hj : P.q₁ s ≤ 2 ^ j) :
     P.q₁ s ∣ ((P.d + 1) / 4) ^ j := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by have := P.sixty_four_lt_d; omega
-  rw [← Nat.factorization_le_iff_dvd (P.q₁_pos s).ne' (pow_ne_zero _ hn),
-    Nat.factorization_pow]
-  intro p
-  by_cases h : p ∈ (P.q₁ s).primeFactors
-  · have hp := Nat.prime_of_mem_primeFactors h
-    have hd := P.dvd_d_add_one_div_four hp (Nat.dvd_of_mem_primeFactors h)
-    have h₁ : (P.q₁ s).factorization p ≤ j :=
-      Nat.factorization_le_of_le_pow (hj.trans (Nat.pow_le_pow_left hp.two_le _))
-    simpa only [Finsupp.smul_apply, smul_eq_mul] using
-      h₁.trans (Nat.le_mul_of_pos_right _ (hp.factorization_pos_of_dvd hn hd))
-  · have hzero : (P.q₁ s).factorization p = 0 :=
-      Finsupp.notMem_support_iff.mp (by simpa only [Nat.support_factorization] using h)
-    rw [hzero]
-    exact Nat.zero_le _
+  exact (P.q₁ s).dvd_pow_of_le_two_pow_of_forall_prime_dvd (P.q₁_pos s).ne' hj
+    fun _ hp hq ↦ P.dvd_d_add_one_div_four hp hq
 
 /-- Adding the trace correction to a multiple of `q₁` gives an integer coprime to `q₁`.
 The pair `β, β'` represents the two roots of the quadratic polynomial of the half-generator;
@@ -55,24 +42,11 @@ theorem exists_isCoprime_trace_dual_frame_length (P : Parameters) (s : ℕ)
     (hmul : β * β' = (((P.d + 1) / 4 : ℕ) : R)) {j : ℕ} (hj : 0 < j) (t : ℤ) :
     ∃ h : ℤ, IsCoprime (P.q₁ s : ℤ) h ∧
       (h : R) = (P.q₁ s : R) * (t : R) + β ^ j + β' ^ j := by
-  let N := (P.d + 1) / 4
-  let c : ℤ := QuadraticAlgebra.trace
-    ((QuadraticAlgebra.omega : QuadraticAlgebra ℤ (-(N : ℤ)) 1) ^ j)
-  have hc : (c : R) = β ^ j + β' ^ j :=
-    QuadraticAlgebra.intCast_trace_omega_pow (N := (N : ℤ)) hadd
-      (by simpa only [Int.cast_natCast, N] using hmul) j
-  refine ⟨(P.q₁ s : ℤ) * t + c, ?_, by simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast, hc,
-    add_assoc]⟩
-  rw [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
-  by_contra h
-  obtain ⟨p, hp, hq, hh⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-  have hc' : c ≡ 1 [ZMOD p] := QuadraticAlgebra.trace_omega_pow_modEq_one
-    (Int.natCast_dvd_natCast.mpr (P.dvd_d_add_one_div_four hp hq)) hj
-  have hq' : (P.q₁ s : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hq
-  have hh' := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr (Int.natCast_dvd.mpr hh)
-  have hc'' := (ZMod.intCast_eq_intCast_iff _ _ p).mpr hc'
-  have : Fact p.Prime := ⟨hp⟩
-  simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast, hq', zero_mul, zero_add, hc'',
-    Int.cast_one, one_ne_zero] at hh'
+  obtain ⟨c, hc, hcast⟩ := exists_isCoprime_pow_add_pow (n := P.q₁ s)
+    (N := (((P.d + 1) / 4 : ℕ) : ℤ))
+    (fun _ hp hq ↦ Int.natCast_dvd_natCast.mpr (P.dvd_d_add_one_div_four hp hq))
+    hadd (by simpa only [Int.cast_natCast] using hmul) hj
+  exact ⟨(P.q₁ s : ℤ) * t + c, hc.mul_add_left_right t,
+    by simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast, hcast, add_assoc]⟩
 
 end TauCeti.OneSidedBound.Parameters
