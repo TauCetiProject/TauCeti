@@ -40,13 +40,15 @@ produce a new Brownian motion.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_sub_of_le`: for `s ≤ t`, the increment
   `W_t - W_s` has law `N(0, t - s)`.
 * `ProbabilityTheory.IsPreBrownianReal.memLp_pow_sub`: every power of an increment has every
-  finite `Lᵖ` moment.
+  finite `Lᵖ` moment, in either time order.
 * `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_of_le` and
-  `ProbabilityTheory.IsPreBrownianReal.integral_pow_four_sub`: second and fourth moments
-  of increments; the centered square has every finite `Lᵖ` moment, mean zero and second moment
-  twice the squared interval length.
-* `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_sub_eq_zero`: the centered square
-  of an increment has mean zero.
+  `ProbabilityTheory.IsPreBrownianReal.integral_pow_four_sub`: the second moment of an increment
+  (for `s ≤ t`) and its fourth moment (in either time order).
+* `ProbabilityTheory.IsPreBrownianReal.memLp_sq_sub_sub`: the centered square
+  `(W_t - W_s)² - (t - s)` has every finite `Lᵖ` moment, in either time order.
+* `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_sub_eq_zero` and
+  `ProbabilityTheory.IsPreBrownianReal.integral_sq_sq_sub_sub`: for `s ≤ t`, the centered square
+  has mean zero and second moment `2 (t - s)²`.
 * `MeasureTheory.Adapted.isFilteredPreBrownianReal`: the characterization by Gaussian marginals
   and increments independent of the past.
 

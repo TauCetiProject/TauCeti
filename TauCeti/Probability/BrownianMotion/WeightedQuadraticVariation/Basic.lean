@@ -137,19 +137,10 @@ theorem memLp_sum_eval_mul_sq_sub_sub (hB : IsPreBrownianReal B P)
     (t : ℕ → ℝ≥0) (n : ℕ) :
     MemLp (fun ω ↦ ∑ i ∈ range n, B (t i) ω *
       ((B (t (i + 1)) ω - B (t i) ω) ^ 2 - ((t (i + 1) : ℝ) - t i))) 2 P := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
   let : ENNReal.HolderTriple 4 4 2 := .of_toReal (by norm_num [Real.holderTriple_iff])
-  apply memLp_finsetSum
-  intro i _
-  have hs : MemLp (fun ω ↦ (B (t (i + 1)) ω - B (t i) ω) ^ 2) 4 P := by
-    have h := ((hB.hasLaw_sub (t (i + 1)) (t i)).memLp
-      (memLp_id_gaussianReal' 8 (by norm_num))).norm_rpow_div 2
-    have he : (4 : ENNReal) = 8 / 2 :=
-      (ENNReal.eq_div_iff (by norm_num) (by norm_num)).2 (by norm_num)
-    simpa only [← he, ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs,
-      sq_abs, Pi.sub_apply] using h
-  exact (hB.memLp_eval (t i) (p := 4) (by norm_num)).fun_mul
-    (hs.sub (memLp_const _))
+  exact memLp_finsetSum _ fun i _ ↦
+    (hB.memLp_eval (t i) (p := 4) (by norm_num)).fun_mul
+      (hB.memLp_sq_sub_sub (p := 4) (by norm_num))
 
 /-- For heights equal to the Brownian left endpoint, the second moment of the centered
 quadratic error is `2 ∑ᵢ tᵢ (tᵢ₊₁ - tᵢ)²`, without a prescribed filtration. -/
