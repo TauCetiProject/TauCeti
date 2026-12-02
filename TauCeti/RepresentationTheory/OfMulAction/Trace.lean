@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Traces of permutation representations
@@ -26,16 +26,8 @@ cast into the commutative coefficient semiring `R`. -/
 theorem trace_ofMulAction (R : Type*) [CommSemiring R] {G X : Type*} [Monoid G]
     [MulAction G X] [Finite X] (g : G) :
     LinearMap.trace R _ (ofMulAction R G X g) = (Nat.card {x : X // g • x = x} : R) := by
-  classical
-  let : Fintype X := Fintype.ofFinite X
-  let b := MonoidAlgebra.basis X R
-  have h_basis (x : X) : ofMulAction R G X g (b x) = b (g • x) := by
-    simp only [b, MonoidAlgebra.basis_apply, ofMulAction_single]
-  have h_diag (x : X) : LinearMap.toMatrix b b (ofMulAction R G X g) x x =
-      if g • x = x then 1 else 0 := by
-    rw [LinearMap.toMatrix_apply, h_basis, Module.Basis.repr_self, Finsupp.single_apply]
-  rw [LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
-  simp only [Matrix.diag_apply, h_diag, Finset.sum_boole, Nat.card_eq_fintype_card,
-    Fintype.card_subtype]
+  apply LinearMap.trace_eq_natCard_of_apply_basis_eq (MonoidAlgebra.basis X R)
+  intro x
+  simp only [MonoidAlgebra.basis_apply, ofMulAction_single]
 
 end Representation
