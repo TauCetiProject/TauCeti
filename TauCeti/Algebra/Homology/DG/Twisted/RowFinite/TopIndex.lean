@@ -117,12 +117,13 @@ theorem exists_sub_coefficientDifferential_mem_iff {p : ℤ} {f : P →₀ M}
         rw [← hβ]
         exact exists_single_sub_coefficientDifferential_mem hM hm hxp
       · refine ⟨0, zero_mem _, ?_⟩
-        rw [map_zero, sub_zero]
-        refine (mem_rowFiniteIndexFiltration_iff ind).2 fun y hy ↦ ?_
-        rcases eq_or_ne x y with rfl | hxy
-        · rw [Finsupp.single_eq_same]
-          exact (mem_rowFiniteIndexFiltration_iff ind).1 hf x (by omega)
-        · exact Finsupp.single_eq_of_ne hxy.symm
+        rw [map_zero, sub_zero, rowFiniteIndexFiltration_eq_supported]
+        by_cases hfx : f x = 0
+        · rw [hfx, Finsupp.single_zero]
+          exact zero_mem _
+        -- A nonzero coefficient of `f ∈ F_p` sits at a generator of index at most `p`.
+        have := not_lt.1 (mt ((mem_rowFiniteIndexFiltration_iff ind).1 hf x) hfx)
+        exact Finsupp.single_mem_supported R _ (show ind x ≤ p - 1 by omega)
     choose g hg hfg using hx
     refine ⟨f.sum fun x _ ↦ g x, Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ hg x, ?_⟩
     have hsum : (f.sum fun x α ↦ Finsupp.single x α - m.coefficientDifferential hM (g x)) =
