@@ -23,9 +23,13 @@ how the structure of the resolution reads on these values:
 * the recursively defined differential `TopRep.d` becomes the alternating sum of face maps,
   `(d F) x = ∑ᵢ (-1)ⁱ F (x₀, …, x̂ᵢ, …, xₙ)` (`TopRep.resolutionEval_d_apply`);
 * every continuous function on `Gⁿ` is the evaluation of an element, its iterated currying
-  `TopRep.resolutionCurry` (`TopRep.resolutionEval_resolutionCurry`);
+  `TopRep.resolutionCurry` (`TopRep.resolutionEval_resolutionCurry`), built from the parametric
+  currying map `TopRep.resolutionCurryParam` (`TopRep.resolutionEval_resolutionCurryParam`);
 * over a locally compact group, the evaluation of every element is continuous
-  (`TopRep.continuous_resolutionEval`).
+  (`TopRep.continuous_resolutionEval`), and uncurried evaluation of a continuous family is jointly
+  continuous (`TopRep.continuous_resolutionEval_uncurry`);
+* the map `ContinuousCohomology.resolutionMap` induced by a compatible pair `(φ, f)` evaluates
+  at `j` as `f` applied to the evaluation at `φ ∘ j` (`TopRep.resolutionEval_resolutionMap_apply`).
 
 Over a locally compact group, evaluation thus identifies the `n`-th term of the resolution with
 the continuous functions `C(Gⁿ, X)` with the diagonal action, and its differential with the
@@ -38,6 +42,8 @@ joint continuity of `C(G, Y) × G → Y`.
 
 * `TopRep.resolutionEval`: evaluation of the `n`-th term of the resolution at `n`-tuples, as a
   linear map.
+* `TopRep.resolutionCurryParam`: iterated currying of a continuous function of a parameter and an
+  `n`-tuple into a continuous family in the `n`-th term of the resolution.
 * `TopRep.resolutionCurry`: the element of the `n`-th term obtained by currying a continuous
   function on `Gⁿ`.
 -/
@@ -49,6 +55,8 @@ namespace TopRep
 open CategoryTheory
 
 universe u v w
+
+section Evaluation
 
 variable {k : Type u} {G : Type v} [Ring k] [TopologicalSpace k] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] (X : TopRep.{max v w} k G)
@@ -130,27 +138,28 @@ theorem resolutionEval_d_apply :
 `x : Fin n → G`, into a continuous family of elements of the `n`-th term of the coinduced
 resolution. The parameter makes the recursion possible: currying the first entry of the tuple
 moves it into the parameter. -/
-private noncomputable def resolutionCurryAux :
+noncomputable def resolutionCurryParam :
     (n : ℕ) → {T : Type (max v w)} → [TopologicalSpace T] → C(T × (Fin n → G), X.V) →
       C(T, (resolutionX X n).V)
   | 0, _, _, φ => φ.comp ⟨fun t ↦ (t, Fin.elim0), by fun_prop⟩
-  | n + 1, _, _, φ => ContinuousMap.curry (resolutionCurryAux n
+  | n + 1, _, _, φ => ContinuousMap.curry (resolutionCurryParam n
       (φ.comp ⟨fun p ↦ (p.1.1, Fin.cons p.1.2 p.2), by fun_prop⟩))
 
-private theorem resolutionEval_resolutionCurryAux :
+/-- Evaluating `resolutionCurryParam` at a parameter `t` and tuple `x` recovers `φ (t, x)`. -/
+theorem resolutionEval_resolutionCurryParam :
     ∀ (n : ℕ) {T : Type (max v w)} [TopologicalSpace T] (φ : C(T × (Fin n → G), X.V)) (t : T)
-      (x : Fin n → G), resolutionEval X n (resolutionCurryAux X n φ t) x = φ (t, x)
+      (x : Fin n → G), resolutionEval X n (resolutionCurryParam X n φ t) x = φ (t, x)
   | 0, _, _, φ, t, x => by
     rw [resolutionEval_zero_apply]
     exact congrArg (fun y ↦ φ (t, y)) (Subsingleton.elim _ _)
   | n + 1, _, _, φ, t, x => by
     rw [resolutionEval_succ_apply]
-    exact (resolutionEval_resolutionCurryAux n _ (t, x 0) (Fin.tail x)).trans (by simp)
+    exact (resolutionEval_resolutionCurryParam n _ (t, x 0) (Fin.tail x)).trans (by simp)
 
 /-- The element `(x₀ ↦ (x₁ ↦ ⋯ ↦ f (x₀, …, xₙ₋₁)))` of the `n`-th term of the coinduced resolution
 obtained by currying a continuous function `f` on `Gⁿ`. -/
 noncomputable def resolutionCurry (n : ℕ) (f : C(Fin n → G, X.V)) : (resolutionX X n).V :=
-  resolutionCurryAux X n (f.comp ⟨Prod.snd, continuous_snd⟩ : C(PUnit × (Fin n → G), X.V))
+  resolutionCurryParam X n (f.comp ⟨Prod.snd, continuous_snd⟩ : C(PUnit × (Fin n → G), X.V))
     PUnit.unit
 
 /-- Currying is a right inverse of evaluation: every continuous function on `Gⁿ` is the
@@ -158,27 +167,57 @@ evaluation of an element of the `n`-th term of the coinduced resolution. -/
 @[simp]
 theorem resolutionEval_resolutionCurry (n : ℕ) (f : C(Fin n → G, X.V)) :
     resolutionEval X n (resolutionCurry X n f) = f :=
-  funext fun x ↦ resolutionEval_resolutionCurryAux X n _ PUnit.unit x
+  funext fun x ↦ resolutionEval_resolutionCurryParam X n _ PUnit.unit x
 
 /-! ### Continuity of evaluations over a locally compact group -/
 
+section LocallyCompact
+
 variable [LocallyCompactSpace G]
 
-private theorem continuous_resolutionEval_aux :
+/-- Over a locally compact group, evaluating a continuous family of elements of `resolutionX X n`
+at tuples is jointly continuous on the product of the parameter space and `Gⁿ`. -/
+theorem continuous_resolutionEval_uncurry :
     ∀ (n : ℕ) {T : Type (max v w)} [TopologicalSpace T] (Φ : T → (resolutionX X n).V),
       Continuous Φ → Continuous fun p : T × (Fin n → G) ↦ resolutionEval X n (Φ p.1) p.2
   | 0, _, _, Φ, hΦ => (hΦ.comp continuous_fst).congr fun p ↦ (resolutionEval_zero_apply X _ _).symm
   | n + 1, _, _, Φ, hΦ => by
     have hΨ : Continuous fun q : _ × G ↦ (Φ q.1 : C(G, (resolutionX X n).V)) q.2 :=
       (hΦ.comp continuous_fst).eval continuous_snd
-    exact (continuous_resolutionEval_aux n _ hΨ).comp
-      (f := fun p : _ × (Fin (n + 1) → G) ↦ ((p.1, p.2 0), Fin.tail p.2)) (by fun_prop)
+    exact ((continuous_resolutionEval_uncurry n _ hΨ).comp
+      (f := fun p : _ × (Fin (n + 1) → G) ↦ ((p.1, p.2 0), Fin.tail p.2)) (by fun_prop)).congr
+      fun p ↦ (resolutionEval_succ_apply X n (Φ p.1) p.2).symm
 
 /-- Over a locally compact group, the values of an element of the coinduced resolution at tuples
 form a continuous function on `Gⁿ`. -/
 theorem continuous_resolutionEval (n : ℕ) (F : (resolutionX X n).V) :
     Continuous (resolutionEval X n F) :=
-  (continuous_resolutionEval_aux X n (fun _ : PUnit ↦ F) continuous_const).comp
+  (continuous_resolutionEval_uncurry X n (fun _ : PUnit ↦ F) continuous_const).comp
     (f := fun x ↦ (PUnit.unit, x)) (by fun_prop)
+
+end LocallyCompact
+
+end Evaluation
+
+/-- Evaluating `ContinuousCohomology.resolutionMap φ f n` at a tuple `j : Fin n → J` applies
+`f` to the evaluation at `φ ∘ j`. -/
+theorem resolutionEval_resolutionMap_apply {k : Type u} {J H : Type v}
+    [Ring k] [TopologicalSpace k]
+    [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+    [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    (φ : J →ₜ* H) {A : TopRep.{max v w} k H} {C : TopRep.{max v w} k J}
+    (f : res (φ : J →* H) A ⟶ C) :
+    ∀ (n : ℕ) (F : (resolutionX A n).V) (j : Fin n → J),
+      resolutionEval C n ((_root_.ContinuousCohomology.resolutionMap φ f n).hom F) j =
+        f.hom (resolutionEval A n F (φ ∘ j))
+  | 0, F, j => by
+    rw [resolutionEval_zero_apply C, resolutionEval_zero_apply A,
+      _root_.ContinuousCohomology.resolutionMap_zero]
+  | n + 1, F, j => by
+    rw [resolutionEval_succ_apply, _root_.ContinuousCohomology.resolutionMap_succ, hom_ofHom,
+      ContRepresentation.coind₁ResMap_apply,
+      resolutionEval_resolutionMap_apply φ f n (F (φ (j 0))) (Fin.tail j),
+      resolutionEval_succ_apply]
+    rfl -- `Fin.tail (φ ∘ j)` is definitionally `φ ∘ Fin.tail j`
 
 end TopRep
