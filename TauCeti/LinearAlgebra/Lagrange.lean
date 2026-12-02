@@ -359,14 +359,14 @@ theorem sum_aeval_basis_mul_algebraMap_eval {ι K A : Type*} [DecidableEq ι] [F
   have h := congrArg (aeval t) (eq_interpolate hx hf).symm
   simpa [Lagrange.interpolate_apply, mul_comm] using h
 
-/-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < a`) and
-`A = K[X]`: `∑ k : Fin a, aeval t (Lagrange.basis univ r k) * C (r k) ^ j = t ^ j`. -/
-theorem sum_aeval_basis_mul_C_pow {a : ℕ} {K : Type*} [Field K]
-    (r : Fin a ↪ K) (t : K[X]) {j : ℕ} (hj : j < a) :
-    ∑ k : Fin a, aeval t (Lagrange.basis univ r k) * C (r k) ^ j = t ^ j := by
-  have h := sum_aeval_basis_mul_algebraMap_eval (A := K[X]) (s := univ) (f := (X : K[X]) ^ j)
+/-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < a`):
+`∑ k : Fin a, aeval t (Lagrange.basis univ r k) * algebraMap K A (r k) ^ j = t ^ j`. -/
+theorem sum_aeval_basis_mul_algebraMap_pow {a : ℕ} {K A : Type*} [Field K] [CommSemiring A]
+    [Algebra K A] (r : Fin a ↪ K) (t : A) {j : ℕ} (hj : j < a) :
+    ∑ k : Fin a, aeval t (Lagrange.basis univ r k) * algebraMap K A (r k) ^ j = t ^ j := by
+  have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (s := univ) (f := (X : K[X]) ^ j)
     r.injective.injOn (by simpa [degree_X_pow] using hj) t
-  simpa [Polynomial.algebraMap_eq, map_pow] using h
+  simpa [map_pow] using h
 
 end Aeval
 

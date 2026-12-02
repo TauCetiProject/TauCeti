@@ -115,6 +115,7 @@ theorem rootCoeffEval_X {a : ℕ} {R₀ R : Type*} [CommSemiring R₀] [CommRing
   simp [rootCoeffEval_def]
 
 /-- `rootCoeffEval` commutes with `R₀`-algebra homomorphisms applied to the multiset of roots. -/
+@[simp]
 theorem rootCoeffEval_map {a : ℕ} {R₀ R S F : Type*} [CommSemiring R₀] [CommRing R] [CommRing S]
     [Algebra R₀ R] [Algebra R₀ S] [FunLike F R S] [AlgHomClass F R₀ R S] (f : F) (s : Multiset R)
     (q : MvPolynomial (Fin a) R₀) :
@@ -128,9 +129,10 @@ theorem rootCoeffEval_map {a : ℕ} {R₀ R S F : Type*} [CommSemiring R₀] [Co
 
 /-- Mapping `Polynomial.freeMonic R₀ a` along `rootCoeffEval s`, for a multiset `s` of
 cardinality `a`, gives `∏ t ∈ s, (X - C t)`. -/
+@[simp]
 theorem map_rootCoeffEval_freeMonic {a : ℕ} {R₀ R : Type*} [CommRing R₀] [CommRing R]
     [Algebra R₀ R] (s : Multiset R) (hs : Multiset.card s = a) :
-    (freeMonic R₀ a).map (rootCoeffEval (R₀ := R₀) s).toRingHom =
+    (freeMonic R₀ a).map (rootCoeffEval (a := a) (R₀ := R₀) s : MvPolynomial (Fin a) R₀ →+* R) =
       (s.map fun t : R ↦ X - C t).prod := by
   nontriviality R
   rw [rootCoeffEval_def]
@@ -148,11 +150,11 @@ theorem rootCoeffEval_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀
   nontriviality R
   have : Nontrivial R₀ := (algebraMap R₀ R).domain_nontrivial
   let φ : MvPolynomial (Fin a) R₀ →ₐ[R₀] R := rootCoeffEval (Finset.univ.val.map r)
-  have hφ_free : (freeMonic R₀ a).map φ.toRingHom = ∏ t : Fin a, (X - C (r t)) := by
+  have hφ_free : (freeMonic R₀ a).map (φ : _ →+* R) = ∏ t : Fin a, (X - C (r t)) := by
     rw [map_rootCoeffEval_freeMonic _ (by simp), Finset.prod_eq_multiset_prod, Multiset.map_map,
       Function.comp_def]
-  have hrem (i j : Fin a) : (X ^ l j %ₘ freeMonic R₀ a).eval₂ φ.toRingHom (r i) = r i ^ l j := by
-    have hroot : (freeMonic R₀ a).eval₂ φ.toRingHom (r i) = 0 := by
+  have hrem (i j : Fin a) : (X ^ l j %ₘ freeMonic R₀ a).eval₂ (φ : _ →+* R) (r i) = r i ^ l j := by
+    have hroot : (freeMonic R₀ a).eval₂ (φ : _ →+* R) (r i) = 0 := by
       rw [eval₂_eq_eval_map, hφ_free, eval_prod]
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
     rw [eval₂_modByMonic_eq_self_of_root hroot, eval₂_X_pow]
@@ -163,7 +165,7 @@ theorem rootCoeffEval_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀
     rw [Matrix.of_apply, ← hrem i j, Matrix.mul_apply]
     have hdeg : (X ^ l j %ₘ freeMonic R₀ a).degree < a :=
       (degree_modByMonic_lt _ (monic_freeMonic R₀ a)).trans_eq (degree_freeMonic R₀ a)
-    rw [Polynomial.eval₂_eq_sum_fin φ.toRingHom hdeg (r i)]
+    rw [Polynomial.eval₂_eq_sum_fin (φ : _ →+* R) hdeg (r i)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [vandermonde_apply, mul_comm]
   rw [monicAlternantQuotient_def, mul_comm, AlgHom.map_det, ← det_mul, hmul]
@@ -201,8 +203,9 @@ theorem sum_aeval_lagrangeBasis_mul_rootCoeffEval_monicAlternantQuotient {a : �
     ext k j : 1
     by_cases hk : k = i
     · subst hk
-      simp [vandermonde_apply, Finset.sum_apply,
-        Lagrange.sum_aeval_basis_mul_C_pow r _ j.isLt]
+      have hlag := Lagrange.sum_aeval_basis_mul_algebraMap_pow (A := K[X]) r (C (r k) * X) j.isLt
+      simp only [Polynomial.algebraMap_eq] at hlag
+      simpa [vandermonde_apply, Finset.sum_apply] using hlag
     · simp [hk, vandermonde_apply]
   have hleft (i : Fin a) : aeval (X * C (r i)) (Lagrange.basis Finset.univ r i) *
       rootCoeffEval (Finset.univ.val.map fun k : Fin a ↦ (if k = i then X else 1) * C (r k))
