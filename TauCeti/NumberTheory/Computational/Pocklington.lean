@@ -15,9 +15,9 @@ import Mathlib.FieldTheory.Finite.Basic
 
 Let `F ∣ n - 1`, and suppose that for every prime `q ∣ F` there is a witness `a` with
 `a ^ (n - 1) ≡ 1 [MOD n]` and `a ^ ((n - 1) / q) - 1` coprime to `n`. Then every prime divisor
-`p` of `n` satisfies `F ∣ p - 1`; so if moreover `n < F ^ 2`, then `n` is prime. Only a factor
-`F` of `n - 1` above `√n` has to be factored, the witness may depend on `q`, and `F` need not be
-coprime to `(n - 1) / F`.
+`p` of `n` satisfies `F ∣ p - 1`; so if moreover `1 < n` and `n < F ^ 2`, then `n` is prime. Only
+a factor `F` of `n - 1` above `√n` has to be factored, the witness may depend on `q`, and `F` need
+not be coprime to `(n - 1) / F`.
 
 For the congruence, let `q ^ (j + 1) ∣ F` and `n - 1 = q ^ (j + 1) * c`. In `ZMod p` the
 element `a ^ c` satisfies `(a ^ c) ^ q ^ (j + 1) = 1`, while `(a ^ c) ^ q ^ j = a ^ ((n - 1) / q)`
@@ -29,7 +29,8 @@ impossible when `F ∣ p - 1`.
 
 * `TauCeti.Computational.dvd_sub_one_of_pocklington`: every prime divisor `p` of `n` satisfies
   `F ∣ p - 1`.
-* `TauCeti.Computational.pocklington_prime`: if moreover `n < F ^ 2`, then `n` is prime.
+* `TauCeti.Computational.pocklington_prime`: if moreover `1 < n` and `n < F ^ 2`, then `n` is
+  prime.
 
 The file ends with a computed check: `F = 8` and the witness `3` prove that `17` is prime.
 
@@ -91,8 +92,8 @@ theorem pocklington_prime (n F : ℕ) (hn : 1 < n) (hF : F ∣ n - 1) (hF2 : n <
 
 example : Nat.Prime 17 := by
   refine pocklington_prime 17 8 (by norm_num) (by norm_num) (by norm_num) fun q hq hq8 ↦ ?_
-  obtain rfl : q = 2 := (Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1
-    (hq.dvd_of_dvd_pow (show q ∣ 2 ^ 3 from hq8))
+  rw [show (8 : ℕ) = 2 ^ 3 by norm_num] at hq8
+  obtain rfl : q = 2 := (Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1 (hq.dvd_of_dvd_pow hq8)
   exact ⟨3, by decide, by norm_num⟩
 
 end TauCeti.Computational
