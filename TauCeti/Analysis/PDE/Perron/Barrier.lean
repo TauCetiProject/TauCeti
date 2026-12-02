@@ -34,6 +34,9 @@ function `log ‖x - y‖ - log ‖ξ - y‖` plays the same role. In every dime
 problem in `ℝⁿ` is therefore solvable on every bounded open set satisfying this exterior sphere
 condition at each boundary point.
 
+A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere c r`, with the pole
+`y = Equiv.pointReflection ξ c = 2 ξ - c`, the reflection of the centre through `ξ`.
+
 ## Main declarations
 
 * `TauCeti.IsBarrier`: a barrier at a point relative to `Ω`.
@@ -47,6 +50,8 @@ condition at each boundary point.
   solution of continuous boundary data is continuous on `closure Ω`.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier`: **the Dirichlet problem**
   is solvable when every boundary point admits a barrier.
+* `TauCeti.lt_dist_pointReflection`, `TauCeti.dist_lt_dist_pointReflection`: a ball satisfies
+  the exterior sphere condition with the pole `Equiv.pointReflection ξ c`.
 * `TauCeti.isBarrier_newtonianKernel_sub`: the exterior sphere barrier in `ℝⁿ`, `n ≠ 2`.
 * `TauCeti.isBarrier_log_norm_sub`: the logarithmic exterior sphere barrier in two dimensions.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_exterior_sphere`: the
@@ -246,6 +251,50 @@ theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier (hΩ : IsOpen Ω
     eqOn_frontier_perronSolution hΩ hb hreg hg⟩
 
 /-! ### The exterior sphere condition -/
+
+section Ball
+
+/-! The ball `ball c r` satisfies the exterior sphere condition at each point `ξ` of `sphere c r`,
+with the pole `Equiv.pointReflection ξ c = 2 ξ - c`, the reflection of the centre `c` through `ξ`.
+Mathlib's `dist_left_pointReflection` puts `ξ` at distance `dist ξ c` from this pole. -/
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {c ξ x : V}
+
+/-- **The exterior sphere condition for a ball.** Every point `x ≠ ξ` at distance at most
+`dist ξ c` from `c` is farther than `dist ξ c` from the reflection `2 ξ - c` of `c` through `ξ`.
+Indeed, with `a = x - c` and `b = ξ - c`, `‖a - 2 b‖² - ‖b‖² = 2 ‖a - b‖² + (‖b‖² - ‖a‖²)`, which
+is positive. -/
+theorem lt_dist_pointReflection (hx : dist x c ≤ dist ξ c) (hxξ : x ≠ ξ) :
+    dist ξ c < dist x (Equiv.pointReflection ξ c) := by
+  rw [dist_eq_norm, dist_eq_norm] at hx ⊢
+  have hpos : 0 < ‖(x - c) - (ξ - c)‖ ^ 2 := by
+    have := norm_pos_iff.2 (sub_ne_zero.2 hxξ)
+    rw [sub_sub_sub_cancel_right]
+    positivity
+  have key (a b : V) : ‖a - (2 : ℝ) • b‖ ^ 2 = 2 * ‖a - b‖ ^ 2 + (‖b‖ ^ 2 - ‖a‖ ^ 2) + ‖b‖ ^ 2 := by
+    rw [norm_sub_sq_real, norm_sub_sq_real, norm_smul, inner_smul_right]
+    norm_num
+    ring
+  have hsq := key (x - c) (ξ - c)
+  rw [show x - c - (2 : ℝ) • (ξ - c) = x - Equiv.pointReflection ξ c by
+    rw [Equiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add]; module] at hsq
+  have hx2 : ‖x - c‖ ^ 2 ≤ ‖ξ - c‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+  nlinarith [norm_nonneg (x - Equiv.pointReflection ξ c), norm_nonneg (ξ - c)]
+
+/-- **The exterior sphere condition for a ball**, in the form taken by the exterior sphere
+barriers: for `ξ` on `sphere c r`, every point `x ≠ ξ` of `closure (ball c r)` is farther from
+the reflection `2 ξ - c` of `c` through `ξ` than `ξ` is. -/
+theorem dist_lt_dist_pointReflection {r : ℝ} (hξ : ξ ∈ sphere c r) :
+    ∀ x ∈ closure (ball c r), x ≠ ξ →
+      dist ξ (Equiv.pointReflection ξ c) < dist x (Equiv.pointReflection ξ c) := by
+  intro x hx hxξ
+  rw [mem_sphere] at hξ
+  rw [dist_left_pointReflection]
+  refine lt_dist_pointReflection ?_ hxξ
+  rw [hξ]
+  exact closure_ball_subset_closedBall hx
+
+end Ball
 
 /-- **The exterior sphere barrier.** In `ℝⁿ` with `n ≠ 2`, suppose a closed ball centred at
 `y ≠ ξ` meets `closure Ω` only at `ξ`, that is, every other point of `closure Ω` is farther from
