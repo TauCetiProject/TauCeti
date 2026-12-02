@@ -329,12 +329,11 @@ section AuxFlow
 
 variable [PartialOrder K] {cap : Assignment Q K} {A B : Finset V}
 
-namespace SetFlow
-
 /-- The excess at an original vertex of the restriction of an ordinary flow of the auxiliary
 network is the value sent to the fresh sink minus the value arriving from the fresh source. -/
-private theorem excessAt_auxTerminalRestrict
-    (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) (v : V) :
+theorem Flow.excessAt_auxTerminalRestrict
+    {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (g : Flow auxCap (inr false) (inr true)) (v : V) :
     excessAt (auxTerminalRestrict g.toFun) v =
       ∑ e : AuxTerminalHom Q A B (inl v) (inr true), g.toFun e -
         ∑ e : AuxTerminalHom Q A B (inr false) (inl v), g.toFun e := by
@@ -342,6 +341,8 @@ private theorem excessAt_auxTerminalRestrict
   rw [AuxTerminalHom.excessAt_inl] at h
   rw [← sub_eq_zero, ← h]
   abel
+
+namespace SetFlow
 
 /-- The assignment of the auxiliary network corresponding to an `A`–`B` flow is conserved at every
 original vertex. -/
@@ -404,14 +405,14 @@ def Flow.toSetFlow (g : Flow (setFlowCapacity cap A B) (inr false) (inr true))
   mem_Icc := ⟨fun _ _ e ↦ by simpa using g.nonneg (AuxTerminalHom.original e),
     fun _ _ e ↦ by simpa using g.le_upper (AuxTerminalHom.original e)⟩
   conserve v hA hB := by
-    rw [SetFlow.excessAt_auxTerminalRestrict, AuxTerminalHom.sum_sink_of_notMem hB,
+    rw [g.excessAt_auxTerminalRestrict, AuxTerminalHom.sum_sink_of_notMem hB,
       AuxTerminalHom.sum_source_of_notMem hA, sub_zero]
   excessAt_nonpos a ha := by
-    rw [SetFlow.excessAt_auxTerminalRestrict,
+    rw [g.excessAt_auxTerminalRestrict,
       AuxTerminalHom.sum_sink_of_notMem (disjoint_left.1 hAB ha), zero_sub, neg_nonpos]
     exact sum_nonneg fun e _ ↦ g.nonneg e
   excessAt_nonneg b hb := by
-    rw [SetFlow.excessAt_auxTerminalRestrict,
+    rw [g.excessAt_auxTerminalRestrict,
       AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), sub_zero]
     exact sum_nonneg fun e _ ↦ g.nonneg e
 
@@ -437,10 +438,10 @@ def auxFlowEquiv (hAB : Disjoint A B) :
       ⟨fun _ _ e ↦ ?_, fun a ha ↦ ?_, fun b hb ↦ ?_⟩)) <;>
       simp only [toAuxFlow_toFun, Flow.toSetFlow_toFun]
     · rw [auxTerminalCapacity_original, auxTerminalRestrict_apply]
-    · rw [auxTerminalCapacity_source, excessAt_auxTerminalRestrict,
+    · rw [auxTerminalCapacity_source, Flow.excessAt_auxTerminalRestrict,
         AuxTerminalHom.sum_sink_of_notMem (disjoint_left.1 hAB ha), AuxTerminalHom.sum_source ha,
         zero_sub, neg_neg]
-    · rw [auxTerminalCapacity_sink, excessAt_auxTerminalRestrict,
+    · rw [auxTerminalCapacity_sink, Flow.excessAt_auxTerminalRestrict,
         AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), AuxTerminalHom.sum_sink hb,
         sub_zero]
 
