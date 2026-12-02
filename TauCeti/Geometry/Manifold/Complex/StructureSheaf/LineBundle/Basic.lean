@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 
 /-!
 # The sheaf of holomorphic sections of a holomorphic vector bundle
@@ -118,29 +119,14 @@ theorem holomorphicSectionLocalPredicate_pred {U : Opens (TopCat.of X)} (s : (x 
 
 variable [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
 
-/-- Extension by zero of a section over an open set, used to apply Mathlib's lemmas about
-sections defined on all of `X`. -/
-private def extendSection {U : Opens X} (s : (x : U) → V x) : (x : X) → V x :=
-  open Classical in fun x ↦ if h : x ∈ U then s ⟨x, h⟩ else 0
-
-omit [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
-private theorem mk_extendSection {U : Opens X} (s : (x : U) → V x) :
-    (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) =
-      fun x : U ↦ TotalSpace.mk' F (x : X) (extendSection V s x) := by
-  funext x
-  simp [extendSection, x.property]
-
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- A section over an open set is analytic exactly when its extension by zero is analytic at
 every point of the open set. -/
 private theorem contMDiff_mk_iff {U : Opens X} (s : (x : U) → V x) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) ↔
       ∀ x : U, ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω
-        (fun y : X ↦ TotalSpace.mk' F y (extendSection V s y)) x := by
-  rw [mk_extendSection]
-  exact forall_congr' fun x ↦
-    contMDiffAt_subtype_iff (f := fun y : X ↦ TotalSpace.mk' F y (extendSection V s y))
+        (fun y : X ↦ TotalSpace.mk' F y (extendSectionByZero s y)) x :=
+  forall_congr' (contMDiffAt_mk_subtype_iff_extendSectionByZero s)
 
 /-- The holomorphic sections of `V` over an open set `U`, as a complex subspace of all sections:
 those whose bundled map into the total space is complex analytic. -/
@@ -152,13 +138,13 @@ def holomorphicBundleSections (U : Opens X) : Submodule ℂ ((x : U) → V x) wh
     refine (((contMDiff_mk_iff I F V s).1 hs x).add_section
       ((contMDiff_mk_iff I F V t).1 ht x)).congr_of_eventuallyEq ?_
     filter_upwards [U.isOpen.mem_nhds x.property] with y (hy : y ∈ U)
-    simp [extendSection, hy]
+    simp [extendSectionByZero_of_mem _ hy]
   smul_mem' c s hs := by
     refine (contMDiff_mk_iff I F V _).2 fun x ↦ ?_
     refine (((contMDiff_mk_iff I F V s).1 hs x).const_smul_section (a := c)).congr_of_eventuallyEq
       ?_
     filter_upwards [U.isOpen.mem_nhds x.property] with y (hy : y ∈ U)
-    simp [extendSection, hy]
+    simp [extendSectionByZero_of_mem _ hy]
 
 namespace holomorphicBundleSections
 
@@ -250,6 +236,12 @@ def ofContMDiff {U : Opens X} (s : (x : U) → V x)
 theorem ofContMDiff_apply {U : Opens X} (s : (x : U) → V x)
     (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) (x : U) :
     ofContMDiff s hs x = s x := (rfl)
+
+/-- The underlying section of `ofContMDiff s hs` is `s`. -/
+@[simp]
+theorem coe_ofContMDiff {U : Opens X} (s : (x : U) → V x)
+    (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) :
+    ⇑(ofContMDiff s hs) = s := (rfl)
 
 @[simp]
 theorem zero_apply {U : (Opens (TopCat.of X))ᵒᵖ} (x : ↥(unop U)) :
