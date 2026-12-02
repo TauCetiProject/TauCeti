@@ -98,6 +98,54 @@ def restrictionTensorHomologyIso (j n : ℤ) (h : j + n = 0) :
         hom_inv_id := by simp [← mapBifunctorMap_comp]
         inv_hom_id := by simp [← mapBifunctorMap_comp] }) n
 
+/-- On the summand `K⁻_p ⊗ L⁻_q`, the map of complexes inducing `restrictionTensorHomologyIso` is
+the inclusion of the summand `K^(-p) ⊗ L^(-q)` of `K ⊗ L`. -/
+private lemma ιTensorObj_comp_restrictionTensorHom_f (p q j n : ℤ) (hpq : p + q = j)
+    (h : j + n = 0) :
+    ιTensorObj (K.restriction embeddingDownIntUpInt) (L.restriction embeddingDownIntUpInt)
+        p q j hpq ≫
+        ((HomologicalComplex.tensorObj (K.restriction embeddingDownIntUpInt)
+          (L.restriction embeddingDownIntUpInt)).restrictionXIso
+            (embeddingUpIntDownIntSub (0 + 0)) (by simp; omega)).inv ≫
+        ((ChainComplex.regradeTensorIso 0 0 _ _).inv ≫
+          HomologicalComplex.tensorHom K.regradeRestrictionDownIntUpIntIso.hom
+            L.regradeRestrictionDownIntUpIntIso.hom).f n =
+      ((K.restrictionXIso embeddingDownIntUpInt
+          (show embeddingDownIntUpInt.f p = -p by simp)).hom ⊗ₘ
+        (L.restrictionXIso embeddingDownIntUpInt
+          (show embeddingDownIntUpInt.f q = -q by simp)).hom) ≫
+        ιTensorObj K L (-p) (-q) n (by omega) := by
+  rw [comp_f, ChainComplex.ιTensorObj_restrictionXIso_inv_comp_regradeTensorIso_inv_f_assoc _ _ _ _
+    hpq, ChainComplex.regradeTensorInvSummand_def]
+  -- up to identifications of indices, both sides are the inclusion of the summand
+  simp only [zero_mul, Int.negOnePow_zero, one_smul, Category.assoc, ι_tensorHom,
+    tensorHom_comp_tensorHom_assoc,
+    restrictionXIso_inv_comp_regradeRestrictionDownIntUpIntIso_hom_f]
+  rw [← tensorHom_comp_tensorHom_assoc, XIsoOfEq_hom_tensorHom_XIsoOfEq_hom_ιTensorObj]
+
+/-- On cycles, the map inducing `restrictionTensorHomologyIso` sends the product of cycles of `K⁻`
+and `L⁻` to that of `K` and `L`, through `Z_p(K⁻) ≅ Z^(-p)(K)` and `Z_q(L⁻) ≅ Z^(-q)(L)`. -/
+@[reassoc]
+private lemma cyclesCross_comp_restrictionTensorCyclesMap (p q j n : ℤ) (hpq : p + q = j)
+    (h : j + n = 0) :
+    cyclesCross (K.restriction embeddingDownIntUpInt) (L.restriction embeddingDownIntUpInt)
+        p q j hpq ≫
+        ((HomologicalComplex.tensorObj (K.restriction embeddingDownIntUpInt)
+          (L.restriction embeddingDownIntUpInt)).restrictionCyclesIso
+            (embeddingUpIntDownIntSub (0 + 0)) n (n + 1) (by simp)
+            (j' := j) (k' := j - 1) (by simp; omega) (by simp; omega) (by simp)).inv ≫
+        cyclesMap ((ChainComplex.regradeTensorIso 0 0 _ _).inv ≫
+          HomologicalComplex.tensorHom K.regradeRestrictionDownIntUpIntIso.hom
+            L.regradeRestrictionDownIntUpIntIso.hom) n =
+      ((K.restrictionDownIntUpIntCyclesIso p (-p) (add_neg_cancel p)).hom ⊗ₘ
+        (L.restrictionDownIntUpIntCyclesIso q (-q) (add_neg_cancel q)).hom) ≫
+        cyclesCross K L (-p) (-q) n (by omega) := by
+  rw [← cancel_mono ((HomologicalComplex.tensorObj K L).iCycles n)]
+  simp only [Category.assoc, cyclesMap_i, restrictionCyclesIso_inv_iCycles_assoc,
+    cyclesCross_iCycles_assoc, cyclesCross_iCycles,
+    ιTensorObj_comp_restrictionTensorHom_f K L p q j n hpq h, tensorHom_comp_tensorHom_assoc,
+    restrictionDownIntUpIntCyclesIso_hom_iCycles]
+
 /-- **The cross products of `K⁻` and `L⁻` are those of `K` and `L`.** Under the identifications
 `Hₚ(K⁻) ≅ H^(-p)(K)`, `H_q(L⁻) ≅ H^(-q)(L)` and `Hⱼ(K⁻ ⊗ L⁻) ≅ H^(-j)(K ⊗ L)`, the cross product
 `Hₚ(K⁻) ⊗ H_q(L⁻) ⟶ Hⱼ(K⁻ ⊗ L⁻)` is the cross product `H^(-p)(K) ⊗ H^(-q)(L) ⟶ H^(-j)(K ⊗ L)`. -/
@@ -113,30 +161,22 @@ theorem homologyCross_comp_restrictionTensorHomologyIso_hom (p q j n : ℤ) (hpq
     (tensorRight ((L.restriction embeddingDownIntUpInt).cycles q))
   have := Functor.preservesEpimorphisms_of_isLeftAdjoint
     (tensorLeft ((K.restriction embeddingDownIntUpInt).homology p))
+  -- on classes of cycles, the identifications of homology are those of cycles
+  have hπ : ((K.restriction embeddingDownIntUpInt).homologyπ p ⊗ₘ
+      (L.restriction embeddingDownIntUpInt).homologyπ q) ≫
+      ((K.restrictionDownIntUpIntHomologyIso p (-p) (add_neg_cancel p)).hom ⊗ₘ
+        (L.restrictionDownIntUpIntHomologyIso q (-q) (add_neg_cancel q)).hom) =
+      ((K.restrictionDownIntUpIntCyclesIso p (-p) (add_neg_cancel p)).hom ⊗ₘ
+        (L.restrictionDownIntUpIntCyclesIso q (-q) (add_neg_cancel q)).hom) ≫
+        (K.homologyπ (-p) ⊗ₘ L.homologyπ (-q)) := by
+    simp
   -- both sides are determined by the classes of pairs of cycles
   rw [← cancel_epi ((K.restriction embeddingDownIntUpInt).homologyπ p ⊗ₘ
-    (L.restriction embeddingDownIntUpInt).homologyπ q), homologyπ_tensorHom_homologyCross_assoc,
-    tensorHom_comp_tensorHom_assoc, homologyπ_restrictionDownIntUpIntHomologyIso_hom,
-    homologyπ_restrictionDownIntUpIntHomologyIso_hom, ← tensorHom_comp_tensorHom_assoc,
-    homologyπ_tensorHom_homologyCross]
-  simp only [restrictionTensorHomologyIso, Iso.trans_hom, Iso.symm_hom, homologyMapIso_hom,
-    homologyπ_restrictionHomologyIso_inv_assoc, homologyπ_naturality]
-  simp only [← Category.assoc]
-  congr 1
-  -- it remains to compare the products of cycles, read in the terms of `K ⊗ L`
-  rw [← cancel_mono ((HomologicalComplex.tensorObj K L).iCycles n)]
-  simp only [Category.assoc, cyclesMap_i, restrictionCyclesIso_inv_iCycles_assoc,
-    cyclesCross_iCycles_assoc, cyclesCross_iCycles]
-  rw [tensorHom_comp_tensorHom_assoc, restrictionDownIntUpIntCyclesIso_hom_iCycles,
-    restrictionDownIntUpIntCyclesIso_hom_iCycles, ← tensorHom_comp_tensorHom_assoc]
-  congr 1
-  -- on the summand `K^(-p) ⊗ L^(-q)` both sides are the inclusion, up to identifications of indices
-  rw [comp_f, ChainComplex.ιTensorObj_restrictionXIso_inv_comp_regradeTensorIso_inv_f_assoc _ _ _ _
-    hpq, ChainComplex.regradeTensorInvSummand_def]
-  simp only [zero_mul, Int.negOnePow_zero, one_smul, Category.assoc, ι_tensorHom,
-    tensorHom_comp_tensorHom_assoc,
-    restrictionXIso_inv_comp_regradeRestrictionDownIntUpIntIso_hom_f]
-  rw [← tensorHom_comp_tensorHom_assoc, XIsoOfEq_hom_tensorHom_XIsoOfEq_hom_ιTensorObj]
+    (L.restriction embeddingDownIntUpInt).homologyπ q), reassoc_of% hπ]
+  simp only [homologyπ_tensorHom_homologyCross_assoc, homologyπ_tensorHom_homologyCross,
+    restrictionTensorHomologyIso, Iso.trans_hom, Iso.symm_hom, homologyMapIso_hom,
+    homologyπ_restrictionHomologyIso_inv_assoc, homologyπ_naturality,
+    cyclesCross_comp_restrictionTensorCyclesMap_assoc K L p q j n hpq h]
 
 /-- The graded object of the homology of the chain complex `K⁻`, with `K⁻ᵢ = K⁻ⁱ`, is that of the
 cochain complex `K` reindexed by `p ↦ -p`. -/
@@ -190,7 +230,7 @@ theorem homologyKunneth_comp_restrictionTensorHomologyIso_hom (j n : ℤ) (h : j
   refine Eq.trans ?_ (ι_restrictionHomologyBifunctorIso_hom_assoc K L (curriedTensor _) j n h
     p q hpq _).symm
   rw [← ι_homologyKunneth K L n (-p) (-q), curriedTensor_map_app, curriedTensor_obj_map,
-    tensorHom_def_assoc, GradedObject.Monoidal.ιTensorObj_eq]
+    tensorHom_def_assoc, GradedObject.Monoidal.ιTensorObj]
 
 /-- The Künneth map of `K` and `L` in degree `n` is that of `K⁻` and `L⁻` in degree `j = -n`. -/
 @[reassoc]

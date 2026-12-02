@@ -179,14 +179,6 @@ lemma tensorHom_id_eq_mapMap [AddMonoid I] [MonoidalCategory C] {X X' : GradedOb
   dsimp [tensorHom, mapBifunctorMapMap]
   simp only [CategoryTheory.Functor.map_id, Category.comp_id]
 
-/-- The inclusion of the summand `X₁ i₁ ⊗ X₂ i₂` into the tensor product of graded objects is the
-inclusion `ιMapBifunctorMapObj` of the summand for the bifunctor `curriedTensor C`. -/
-lemma ιTensorObj_eq [AddMonoid I] [MonoidalCategory C] (X₁ X₂ : GradedObject I C)
-    [HasTensor X₁ X₂] (i₁ i₂ i₁₂ : I) (h : i₁ + i₂ = i₁₂) :
-    ιTensorObj X₁ X₂ i₁ i₂ i₁₂ h =
-      ιMapBifunctorMapObj (curriedTensor C) (fun x ↦ x.1 + x.2) X₁ X₂ i₁ i₂ i₁₂ h :=
-  (rfl)
-
 /-- The inclusion of the summand `X₁ i₁ ⊗ X₂ i₂` into the tensor product of graded objects in
 degree `i₁ + i₂` is a split monomorphism in a category with zero morphisms, being a coprojection
 into a coproduct. -/
