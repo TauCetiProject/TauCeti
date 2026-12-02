@@ -25,7 +25,7 @@ public section
 partial sum of `m` over a subset of `S` is at most `δ`, then `∑ x ∈ S, g x ≤ δ * ∑ a, b a`.
 The terms `g x` may have any sign: those with `m x < 0` are nonpositive and are dropped. -/
 theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B R : Type*} [Fintype B]
-    [CommSemiring R] [LinearOrder R] [IsOrderedRing R] (S : Finset A)
+    [Semiring R] [LinearOrder R] [IsOrderedRing R] (S : Finset A)
     (g m : A → R) (b : B → R) (δ : R) (hb : ∀ a, 0 ≤ b a)
     (h : ∀ x ∈ S, ∃ a, g x ≤ m x * b a)
     (hδ : ∀ T ⊆ S, ∑ x ∈ T, m x ≤ δ) :

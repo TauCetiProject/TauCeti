@@ -116,6 +116,8 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
     ∑ t ∈ S, (D.blockPairing ε hj w Y (D.slice hj Y t) t t).re ≤
       (1 + D.error i) * F ((D.kernel j).submatrix (↑) (↑)) := by
   classical
+  -- Choose one representative `r a ∈ S` of each coset `a` met by `S`; these representatives
+  -- are pairwise in distinct cosets, so `hsum` applies to them.
   let cls (t : Eˣ) := QuotientAddGroup.mk (s := D.lattice (j + 1) (i - j)) (t : E)
   let A := S.image cls
   have hrep (a) : ∃ r : Eˣ, a ∈ A → r ∈ S ∧ cls r = a := by
@@ -136,6 +138,7 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp ht
     obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hu
     exact congrArg r ((hr a ha).2 ▸ (hr b hb).2 ▸ he)
+  -- Replace each slice by its periodic majorant `J t`, which is monotone for the pairing.
   have hjpos (t : Eˣ) (ht : t ∈ S) : (J t).PosSemidef := by
     simpa only [sub_add_cancel] using (hJ t ht).add (H.slice_posSemidef hj hi Y t)
   have hmono (t : Eˣ) (ht : t ∈ S) :
@@ -146,12 +149,14 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
       (D.weight_pos w).le
   apply (Finset.sum_le_sum hmono).trans
   calc
+    -- Split the sum over `S` by coset.
     ∑ t ∈ S, (D.blockPairing ε hj w Y (J t) t t).re =
         ∑ a ∈ A, ∑ t ∈ cosetPivots (D.lattice (j + 1) (i - j)) S a,
           (D.blockPairing ε hj w Y (J t) t t).re :=
       by
         simp only [cosetPivots_eq_filter]
         exact (Finset.sum_fiberwise_of_maps_to (fun t ht => Finset.mem_image_of_mem cls ht) _).symm
+    -- On each coset `J` is constant, so `hcoset` bounds the coset sum by `F (J (r a))`.
     _ ≤ ∑ a ∈ A, F (J (r a)) := by
       apply Finset.sum_le_sum
       intro a ha
@@ -160,6 +165,8 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
       have ht' : t ∈ S ∧ cls t = a := mem_cosetPivots.mp ht
       rw [hper t ht'.1 (r a) (hr a ha).1 (ht'.2.trans (hr a ha).2.symm)]
     _ = F (∑ t ∈ A.image r, J t) := by rw [map_sum, Finset.sum_image hr_inj]
+    -- Applying `hF` to the positive semidefinite matrix `hsum` gives for the representatives
+    -- closes the bound.
     _ ≤ _ := by
       have h := hF _ (hsum _ hsub hcls)
       have hsmul : ((1 + D.error i : ℝ) : ℂ) • ((D.kernel j).submatrix (↑) (↑) : Matrix Y Y ℂ) =
@@ -469,6 +476,8 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   let Yi := towerLevel S (i + 1)
   let G : Matrix Yi Yi ℂ := (D.gram ε (i + 1) w).submatrix (↑) (↑)
   let K : Matrix Yi Yi ℂ := (D.kernel (i + 1)).submatrix (↑) (↑)
+  -- Split the level-`i + 1` pairing along `towerSplit` into one square-root term per prefix
+  -- level `j ≤ i`, and bound the terms one level at a time.
   have hsplit := Matrix.sqrt_hadamardPairing_le_sum (towerSplit S i)
     ((H.gram_posSemidef ε hε (i + 1) hi w).submatrix (↑))
     ((H.kernel_posSemidef (i + 1) hi).submatrix (↑)) (D.weight w)
@@ -480,6 +489,7 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   intro j _
   apply Real.sqrt_le_sqrt
   let Y := towerLevel S j
+  -- The level-`j` term is a double sum over `t u : S` of block pairings of `blockKernel`.
   have hrewrite :
       Matrix.hadamardPairing (G.submatrix (fun b : Y × S => (towerSplit S i).symm ⟨j, b⟩)
           (fun b => (towerSplit S i).symm ⟨j, b⟩))
@@ -502,6 +512,8 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
       Finset.sum_div]
     exact Finset.sum_congr rfl fun t _ => Finset.sum_comm
   rw [hrewrite]
+  -- Reduce, via `block_total_le` and the periodic majorants of `H.periodic`, to a bound on the
+  -- diagonal block sums for each admissible word `u`.
   obtain ⟨Th, hTh⟩ := H.periodic fun _ _ => S
   obtain ⟨hJ, hper, hsum⟩ := hTh j.isLt hi Y (fun p hp => fits_of_mem_towerLevel S hp)
   have he : 0 ≤ 1 + D.error (i + 1) := by linarith [H.error_nonneg (i + 1)]
@@ -513,6 +525,8 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
     (fun u hu => ?_)
   have hspan : 4 * D.exponent * (L + 1 - j) ≤ 4 * D.exponent * (L + 1) :=
     Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+  -- Unit blocks (`j = i`) use `coset_unit_bound`; larger blocks use `coset_block_bound`.
+  -- Both then conclude through `periodic_diagonal_le`.
   by_cases hs : i + 1 - (j : ℕ) = 1
   · have hj : j = ⟨i, Nat.lt_succ_self i⟩ := by
       apply Fin.ext
@@ -529,6 +543,9 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
       omega
     obtain ⟨F, hF, hcoset, hFM⟩ := coset_unit_bound H hε hi u Y S (M i)
       (hbefore.trans hspan) (fun v hv => hM i le_rfl v (hv.trans hbefore))
+    -- `periodic_diagonal_le` needs the bound over `D.lattice (i + 1) (i + 1 - i)`, but `i + 1 - i`
+    -- is not definitionally `1` inside the quotient type; generalising the size to `s` with
+    -- `s = 1` lets `subst` transport `hcoset` across that equation.
     have hcoset' (s : ℕ) (h : s = 1) (κ : Matrix Y Y ℂ) (hκ : κ.PosSemidef)
         (a : E ⧸ D.lattice (i + 1) s) :
         ∑ t ∈ cosetPivots (D.lattice (i + 1) s) S a,

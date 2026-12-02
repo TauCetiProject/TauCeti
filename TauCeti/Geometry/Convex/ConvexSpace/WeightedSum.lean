@@ -21,7 +21,7 @@ namespace Convexity.StdSimplex
 
 /-- A weighted average over a point of the standard simplex is at most any bound that holds at
 every index of positive weight. -/
-theorem sum_weights_mul_le {A R : Type*} [Fintype A] [CommSemiring R] [PartialOrder R]
+theorem sum_weights_mul_le {A R : Type*} [Fintype A] [Semiring R] [PartialOrder R]
     [IsOrderedRing R] (P : StdSimplex R A) (g : A → R) (B : R)
     (h : ∀ a, P.weights a ≠ 0 → g a ≤ B) :
     ∑ a, P.weights a * g a ≤ B := by
