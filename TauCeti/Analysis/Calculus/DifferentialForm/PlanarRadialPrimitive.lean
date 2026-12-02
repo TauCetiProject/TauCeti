@@ -40,7 +40,7 @@ def planarRadialPrimitive (P Q : ℂ → V) (a z : ℂ) : V :=
 
 /-- The radial integral is the sum of the two interval integrals of the coefficients, each
 weighted by the corresponding coordinate displacement. -/
-@[simp low] theorem planarRadialPrimitive_apply (P Q : ℂ → V) (a z : ℂ) :
+theorem planarRadialPrimitive_def (P Q : ℂ → V) (a z : ℂ) :
     planarRadialPrimitive P Q a z =
       (z - a).re • (∫ t : ℝ in (0)..1, P (a + t • (z - a))) +
         (z - a).im • (∫ t : ℝ in (0)..1, Q (a + t • (z - a))) := by
@@ -49,7 +49,7 @@ weighted by the corresponding coordinate displacement. -/
 /-- The radial integral of `P dx + Q dy` vanishes at its base point `a`. -/
 @[simp] theorem planarRadialPrimitive_self (P Q : ℂ → V) (a : ℂ) :
     planarRadialPrimitive P Q a a = 0 := by
-  simp only [planarRadialPrimitive_apply, sub_self, Complex.zero_re, Complex.zero_im, zero_smul,
+  simp only [planarRadialPrimitive_def, sub_self, Complex.zero_re, Complex.zero_im, zero_smul,
     add_zero]
 
 /-- For coefficients continuous along the segment, the segment integral of `P dx + Q dy`
@@ -65,7 +65,7 @@ theorem curveIntegral_segment_eq_planarRadialPrimitive {P Q : ℂ → V} {a z : 
     have hcont : ContinuousOn (fun t : ℝ ↦ G (AffineMap.lineMap a z t)) (Icc 0 1) :=
       hG.comp AffineMap.lineMap_continuous.continuousOn (fun _ ht ↦ lineMap_mem_segment ℝ a z ht)
     simpa only [hline] using hcont.intervalIntegrable_of_Icc zero_le_one
-  rw [curveIntegral_segment, planarRadialPrimitive_apply]
+  rw [curveIntegral_segment, planarRadialPrimitive_def]
   simp only [_root_.add_apply, ContinuousLinearMap.smulRight_apply, Complex.reCLM_apply,
     Complex.imCLM_apply, hline, ← intervalIntegral.integral_smul]
   exact intervalIntegral.integral_add ((hInt P hP).smul _) ((hInt Q hQ).smul _)
@@ -81,7 +81,7 @@ theorem planarRadialPrimitive_hasFDerivAt [CompleteSpace V] {P Q : ℂ → V} {a
       (Complex.reCLM.smulRight (P z) + Complex.imCLM.smulRight (Q z)) z := by
   let rePart : V →L[ℝ] ℂ →L[ℝ] V := StrongDual.smulRightL ℝ ℂ V Complex.reCLM
   let imPart : V →L[ℝ] ℂ →L[ℝ] V := StrongDual.smulRightL ℝ ℂ V Complex.imCLM
-  let form (x : ℂ) : ℂ →L[ℝ] V := rePart (P x) + imPart (Q x)
+  let form (x : ℂ) : ℂ →L[ℝ] V := Complex.reCLM.smulRight (P x) + Complex.imCLM.smulRight (Q x)
   let dForm (x : ℂ) := rePart.comp (fderiv ℝ P x) + imPart.comp (fderiv ℝ Q x)
   suffices hd : HasFDerivWithinAt (fun y ↦ curveIntegral form (Path.segment a y)) (form z) s z by
     exact (hd.congr' (fun y hy ↦ (curveIntegral_segment_eq_planarRadialPrimitive
@@ -91,6 +91,13 @@ theorem planarRadialPrimitive_hasFDerivAt [CompleteSpace V] {P Q : ℂ → V} {a
     (dω := dForm) ?_ ?_ ha hz
   · intro x hx
     have hnx := hso.mem_nhds hx
+    have hform : (fun y ↦ rePart (P y) + imPart (Q y)) =
+        (fun y ↦ Complex.reCLM.smulRight (P y) + Complex.imCLM.smulRight (Q y)) := by
+      funext y
+      ext1 w
+      simp only [rePart, imPart, _root_.add_apply,
+        ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.smulRight_apply]
+    rw [← hform]
     exact ((rePart.hasFDerivAt.comp x (hP.differentiableAt hnx).hasFDerivAt).add
       (imPart.hasFDerivAt.comp x (hQ.differentiableAt hnx).hasFDerivAt)).hasFDerivWithinAt
   · intro x hx u _ v _
