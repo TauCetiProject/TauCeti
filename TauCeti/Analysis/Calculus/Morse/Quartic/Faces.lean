@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import TauCeti.Data.SignType.Basic
+public import TauCeti.Data.SignType.Specializes
 public import TauCeti.Data.SignType.Sum
 
 /-!
@@ -18,7 +19,8 @@ The critical points of the Euclidean quartic `∑ i, (yᵢ² - 1)² / 4` on `ι 
 (`TauCeti.morseIndex_quarticWellSum_signType`). There is a nonconstant trajectory from `s` to `r`
 in the cube `[-1, 1]^ι` exactly when `r ≠ s` is obtained from `s` by replacing some zero
 coordinates by `±1` (`TauCeti.quarticDescends_iff`); we write `TauCeti.QuarticDescends s r`. This
-relation is a strict order (an `IsStrictOrder` instance), and it lowers the index
+is the strict part of the specialization order `TauCeti.SignSpecializes s r`, so the relation is a
+strict order (an `IsStrictOrder` instance), and it lowers the index
 (`TauCeti.QuarticDescends.card_lt`).
 
 The compactified unstable cell of a critical point `p` adds to the open cell the broken
@@ -114,19 +116,19 @@ theorem morseIndex_quarticWellSum_signType [Fintype ι] (s : ι → SignType) :
 /-! ### The descent relation -/
 
 /-- `QuarticDescends s r`: the critical point `r` of the Euclidean quartic is distinct from `s`
-and obtained from it by replacing some zero coordinates by `±1`. These are the pairs of critical
-points joined by a nonconstant trajectory in the cube (`TauCeti.quarticDescends_iff`). -/
+and obtained from it by replacing some zero coordinates by `±1`, that is, `s` strictly specializes
+`r` (`TauCeti.SignSpecializes`). These are the pairs of critical points joined by a nonconstant
+trajectory in the cube (`TauCeti.quarticDescends_iff`). -/
 def QuarticDescends (s r : ι → SignType) : Prop :=
-  s ≠ r ∧ ∀ i, s i ≠ 0 → r i = s i
+  s ≠ r ∧ SignSpecializes s r
 
-/-- The definition of `TauCeti.QuarticDescends`: `r ≠ s` agrees with `s` at its nonzero
-coordinates. -/
-theorem quarticDescends_iff_ne_and_forall {s r : ι → SignType} :
-    QuarticDescends s r ↔ s ≠ r ∧ ∀ i, s i ≠ 0 → r i = s i :=
+/-- The definition of `TauCeti.QuarticDescends`: `s ≠ r` specializes `r`. -/
+theorem quarticDescends_iff_ne_and_signSpecializes {s r : ι → SignType} :
+    QuarticDescends s r ↔ s ≠ r ∧ SignSpecializes s r :=
   Iff.rfl
 
 instance [Fintype ι] (s r : ι → SignType) : Decidable (QuarticDescends s r) :=
-  decidable_of_iff' _ quarticDescends_iff_ne_and_forall
+  decidable_of_iff' _ quarticDescends_iff_ne_and_signSpecializes
 
 /-- **Descent as trajectories.** There is a trajectory from `s` to `r` in the cube, and the two
 critical points are distinct, exactly when `QuarticDescends s r`. -/
@@ -135,7 +137,8 @@ theorem quarticDescends_iff {s r : ι → SignType} :
       (quarticConnectingSet (fun i ↦ (s i : ℝ)) fun i ↦ (r i : ℝ)).Nonempty := by
   have hcast : ∀ i, (s i : ℝ) = r i ↔ s i = r i := fun i ↦ by
     cases s i <;> cases r i <;> norm_num
-  rw [quarticConnectingSet_nonempty_iff, quarticDescends_iff_ne_and_forall]
+  rw [quarticConnectingSet_nonempty_iff, quarticDescends_iff_ne_and_signSpecializes,
+    signSpecializes_iff]
   refine and_congr (not_congr ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦
     (hcast i).1 (congrFun h i)⟩) ?_
   simp only [SignType.cast_eq_neg_one_or_eq_zero_or_eq_one, implies_true, true_and]
@@ -145,24 +148,22 @@ theorem quarticDescends_iff {s r : ι → SignType} :
 theorem QuarticDescends.ne {s r : ι → SignType} (h : QuarticDescends s r) : s ≠ r :=
   h.1
 
+theorem QuarticDescends.signSpecializes {s r : ι → SignType} (h : QuarticDescends s r) :
+    SignSpecializes s r :=
+  h.2
+
 theorem QuarticDescends.apply_eq {s r : ι → SignType} (h : QuarticDescends s r) {i : ι}
     (hi : s i ≠ 0) : r i = s i :=
-  h.2 i hi
+  h.2.apply_eq hi
 
 theorem QuarticDescends.irrefl (s : ι → SignType) : ¬QuarticDescends s s :=
   fun h ↦ h.ne rfl
 
 theorem QuarticDescends.trans {s r t : ι → SignType} (hsr : QuarticDescends s r)
     (hrt : QuarticDescends r t) : QuarticDescends s t := by
-  refine ⟨fun hst ↦ ?_, fun i hi ↦ by rw [hrt.apply_eq (by rwa [hsr.apply_eq hi]),
-    hsr.apply_eq hi]⟩
+  refine ⟨fun hst ↦ ?_, hsr.2.trans hrt.2⟩
   subst hst
-  refine hsr.ne (funext fun i ↦ ?_)
-  by_cases hi : s i = 0
-  · by_contra h
-    have hr : r i ≠ 0 := fun hr ↦ h (hi.trans hr.symm)
-    exact h (hrt.apply_eq hr)
-  · exact (hsr.apply_eq hi).symm
+  exact hsr.ne (hsr.2.antisymm hrt.2)
 
 /-- Descent is a strict order on the critical points. -/
 instance : IsStrictOrder (ι → SignType) QuarticDescends where
@@ -300,12 +301,13 @@ theorem sum_neg_one_pow_mul_card_quarticCellChains (p : ι → SignType) :
   | zero => intro p hp; omega
   | succ B ih =>
     intro p hp
-    have hsplit : (univ.filter fun r : ι → SignType ↦ ∀ i, p i ≠ 0 → r i = p i) =
+    have hsplit : (univ.filter fun r : ι → SignType ↦ SignSpecializes p r) =
         insert p (univ.filter (QuarticDescends p)) := by
       ext r
-      simp only [mem_filter, mem_univ, true_and, mem_insert, quarticDescends_iff_ne_and_forall]
+      simp only [mem_filter, mem_univ, true_and, mem_insert,
+        quarticDescends_iff_ne_and_signSpecializes]
       by_cases hr : r = p
-      · simp [hr]
+      · simp [hr, SignSpecializes.refl]
       · simp [hr, Ne.symm hr]
     have hsum := SignType.sum_neg_one_pow_card_filter_eq_zero_eq_one p
     rw [hsplit, sum_insert (by simpa using QuarticDescends.irrefl p)] at hsum

@@ -25,9 +25,10 @@ Adapted from `Mei/Geometry/Convex/Polyhedron/SignCell/Face.lean` at commit
 
 public section
 
-open TauCeti.Convex (SignSpecializes closure_signCell
+open TauCeti (SignSpecializes signSpecializes_iff)
+open TauCeti.Convex (closure_signCell
   mem_signCell_sign mem_weakSignCell_iff_rows
-  mem_weakSignCell_iff_specializes realizedSignCellClosures signCell signSpecializes_iff
+  mem_weakSignCell_iff_specializes realizedSignCellClosures signCell
   weakSignCell weakSignCellRows weakSignCellRows_eq_zero_iff weakSignCell_eq_setOf_rows
   weakSignCell_subset_of_specializes)
 
