@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
-import Mathlib.Probability.Independence.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -20,13 +20,13 @@ measures.
 **Projecting along an embedding.** If `e : ι ↪ κ`, restriction of a product-distributed
 assignment on `κ` to the coordinates in the image of `e` has the corresponding product law on
 `ι`. This is the finite-family form of the fact that a subfamily of independent coordinates is
-still independent.
+still independent. Only the discarded coordinates need to carry probability measures.
 
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction; composing a measurable function with `Fin.cons` is measurable on the product
-of the head and the tail. Read forwards, `Fin.cons` carries the product of a measure `μ` with
-the product measure `Measure.pi ν` on `Fin n → β` to the product measure `Fin.cons μ ν` on
-`Fin (n + 1) → β`.
+of the head and the tail. Read forwards, `Fin.cons` carries the product of a measure `μ` on `α 0`
+with the product measure `Measure.pi ν` on `∀ i : Fin n, α i.succ` to the product measure
+`Measure.pi (Fin.cons μ ν)` on `∀ i : Fin (n + 1), α i`.
 
 **Currying.** A product measure over the pairs `⟨i, j⟩` of a sigma type is the product over `i`
 of the product measures over `j`: `MeasurableEquiv.piCurry` carries one to the other. Mathlib has
@@ -42,33 +42,32 @@ remain independent, so distribution-specific aggregation reduces to the law of e
 pushes `Measure.pi μ` forward to `μ a ⊗ μ b`: distinct coordinates of a product measure are
 independent, and each single coordinate has law `μ a` (Mathlib's `measurePreserving_eval`). This
 is the two-variable companion of `measurePreserving_eval`, and is what transports an
-almost-everywhere statement about a pair back to the product space.
+almost-everywhere statement about a pair back to the product space. It is the restriction along
+the embedding `![a, b]` of `Fin 2`, so only the coordinates other than `a` and `b` need to carry
+probability measures.
 
 **Splitting off one coordinate.** `MeasurableEquiv.piSplitAt` pushes `Measure.pi μ` forward to
 `μ i₀ ⊗ Measure.pi fun j : {i // i ≠ i₀} ↦ μ j`. Mathlib splits a product measure along a
 predicate and leaves both halves as products over subtypes; a construction that singles out one
 index wants the one-element half collapsed to the factor itself.
 
-**Refreshing a pair of coordinates.** Overwriting two *distinct*
-probability coordinates by an independent pair samples the same law: the map
+**Refreshing a pair of coordinates.** Overwriting two probability coordinates by an independent
+pair samples the same law: the map
 
 `(z, s, t) ↦ Function.update (Function.update z a s) b t`
 
 pushes `(Measure.pi μ) ⊗ (μ a ⊗ μ b)` forward to `Measure.pi μ`. The two overwritten coordinates
 carry the fresh samples and the remaining coordinates keep the ones they had, which is the product
-law again.
-
-For `a = b` the pair degenerates to a single refresh because the second update overwrites the
-first. The distinctness hypothesis records the two-slot factorisation needed by consumers of this
-construction.
+law again. The coordinates need not be distinct: for `a = b` the second update overwrites the
+first, and the map is a single refresh.
 
 **Three and four coordinates.** Mathlib identifies `Fin 2 → β` with `β × β`
 (`MeasurableEquiv.finTwoArrow`, `measurePreserving_finTwoArrow`). `finThreeArrow`
 and `finFourArrow` are the next two cases, identifying `Fin 3 → β` and `Fin 4 → β`
 with the right-nested products `β × β × β` and `β × β × β × β`; under them the product measure
-`Measure.pi fun _ => μ` becomes the iterated product of `μ`. The paired version,
+`Measure.pi μ` becomes the iterated product of the factors `μ i`. The paired version,
 `finFourArrowPairPair`, groups alternate coordinates as `((x 0, x 2), (x 1, x 3))` and carries
-the product measure to `(μ ⊗ μ) ⊗ (μ ⊗ μ)`.
+the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
@@ -130,25 +129,20 @@ product of a mixture of laws into products of its components.
 
 ## Implementation
 
-`measurePreserving_eval_pair` reads the pair law off Mathlib's independence of the coordinates of a
-product measure, `ProbabilityTheory.iIndepFun_pi`, through
-`ProbabilityTheory.indepFun_iff_map_prod_eq_prod_map_map`.
+`measurePreserving_pi_comp_embedding` splits off the coordinates in the range of the embedding with
+`MeasurableEquiv.piEquivPiSubtypeProd`, forgets the others, whose product is a probability measure,
+and reindexes the rest along the embedding.
 
-The proof of `measurePreserving_update_update` splits the product into the coordinates `{a, b}`
-and their complement using Mathlib's measure-preserving product equivalences. The fresh pair
-replaces the selected coordinates, while the complementary coordinates are projected from the
-original assignment; recombining the two parts is pointwise the double update.
+`measurePreserving_update_update` is two one-coordinate refreshes in a row.
 -/
 
 public section
 
-open Function MeasureTheory ProbabilityTheory Set
+open Function MeasureTheory Set
 
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-open ProbabilityTheory
 
 /-- The inverse of `MeasurableEquiv.piFinSuccAbove` at `0` on a constant family is `Fin.cons`. -/
 theorem _root_.MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons {β : Type*}
@@ -156,43 +150,59 @@ theorem _root_.MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons {β : Type
     (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => β) 0).symm (a, w) = Fin.cons a w := by
   simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
 
-/-- Composing a measurable function on `Fin (n + 1) → β` with `Fin.cons` is measurable on the
-product of the head and the tail. -/
-theorem _root_.Measurable.comp_finCons {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ] {n : ℕ}
-    {F : (Fin (n + 1) → β) → γ} (hF : Measurable F) :
-    Measurable (fun p : β × (Fin n → β) => F (Fin.cons p.1 p.2)) := by
-  convert hF.comp (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => β) 0).symm.measurable
-    using 1
-  exact funext fun p => congrArg F (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons ..).symm
+/-- Composing a measurable function on `∀ i : Fin (n + 1), α i` with `Fin.cons` is measurable on
+the product of the head and the tail. -/
+theorem _root_.Measurable.comp_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] {γ : Type*} [MeasurableSpace γ] {F : (∀ i, α i) → γ}
+    (hF : Measurable F) :
+    Measurable (fun p : α 0 × (∀ i : Fin n, α i.succ) => F (Fin.cons p.1 p.2)) :=
+  hF.comp <| measurable_pi_iff.2 <| Fin.forall_fin_succ.2
+    ⟨measurable_fst, fun i => (measurable_pi_apply i).comp measurable_snd⟩
 
 /-- Restricting a finite product-distributed assignment along an embedding of index types is
-measure preserving. The target product uses exactly the marginals selected by the embedding. -/
+measure preserving. The target product uses exactly the marginals selected by the embedding.
+Only the discarded coordinates, those outside the range of the embedding, need to carry
+probability measures; the selected ones need only be σ-finite. -/
 theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j))
-    [∀ j, IsProbabilityMeasure (μ j)] (e : ι ↪ κ) :
+    {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
+    [∀ i, SigmaFinite (μ (e i))] [∀ j : {j // j ∉ range e}, IsProbabilityMeasure (μ j)] :
     MeasurePreserving (fun x : ∀ j, α j => fun i => x (e i))
       (Measure.pi μ) (Measure.pi fun i => μ (e i)) := by
-  refine ⟨measurable_pi_iff.mpr fun i => measurable_pi_apply (e i), ?_⟩
-  have hindep : iIndepFun (fun i (x : ∀ j, α j) => x (e i)) (Measure.pi μ) :=
-    (iIndepFun_pi (μ := μ) fun _ => aemeasurable_id).precomp e.injective
-  rw [hindep.map_fun_eq_pi_map fun i => (measurable_pi_apply (e i)).aemeasurable]
-  congr 1
-  funext i
-  exact (measurePreserving_eval μ (e i)).map_eq
+  classical
+  have (j : κ) : SigmaFinite (μ j) := by
+    by_cases hj : j ∈ range e
+    · obtain ⟨i, rfl⟩ := hj
+      infer_instance
+    · have := ‹∀ j : {j // j ∉ range e}, IsProbabilityMeasure (μ j)› ⟨j, hj⟩
+      infer_instance
+  -- Split off the coordinates in the range of `e`, forget the others, and reindex along `e`;
+  -- the reindexing uses the same `Fintype` instance on the range as the splitting.
+  let _ : Fintype (range e) := Subtype.fintype _
+  exact ((measurePreserving_piCongrLeft (fun j : range e => μ j)
+    (Equiv.ofInjective e e.injective)).symm _).comp
+      (measurePreserving_fst.comp (measurePreserving_piEquivPiSubtypeProd μ (· ∈ range e)))
 
-/-- **Prepending a coordinate.** `Fin.cons` carries the product of a measure `μ` with the product
-measure `Measure.pi ν` on `Fin n → β` to the product measure `Measure.pi (Fin.cons μ ν)` on
-`Fin (n + 1) → β`, whose first factor is `μ` and whose other factors are the `ν i`. -/
-theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {β : Type*} [MeasurableSpace β]
-    {n : ℕ} (μ : Measure β) (ν : Fin n → Measure β) [SigmaFinite μ] [∀ i, SigmaFinite (ν i)] :
-    MeasurePreserving (fun p : β × (Fin n → β) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → β))
+/-- **Prepending a coordinate.** `Fin.cons` carries the product of a measure `μ` on `α 0` with the
+product measure `Measure.pi ν` on `∀ i : Fin n, α i.succ` to the product measure
+`Measure.pi (Fin.cons μ ν)` on `∀ i : Fin (n + 1), α i`, whose first factor is `μ` and whose
+other factors are the `ν i`. -/
+theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (μ : Measure (α 0))
+    (ν : ∀ i : Fin n, Measure (α i.succ)) [SigmaFinite μ] [∀ i, SigmaFinite (ν i)] :
+    MeasurePreserving (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i))
       (μ.prod (Measure.pi ν)) (Measure.pi (Fin.cons μ ν)) := by
-  have (i : Fin (n + 1)) : SigmaFinite ((Fin.cons μ ν : Fin (n + 1) → Measure β) i) := by
+  have (i : Fin (n + 1)) : SigmaFinite ((Fin.cons μ ν : ∀ i, Measure (α i)) i) := by
     cases i using Fin.cases <;> simp only [Fin.cons_zero, Fin.cons_succ] <;> infer_instance
-  have h := (measurePreserving_piFinSuccAbove (Fin.cons μ ν : Fin (n + 1) → Measure β) 0).symm
-  simp only [Fin.cons_zero, Fin.succAbove_zero, Fin.cons_succ] at h
-  convert h using 1
-  exact funext fun p ↦ (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2).symm
+  have hm : Measurable fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i) :=
+    measurable_id.comp_finCons
+  refine ⟨hm, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
+  have hpre : (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i)) ⁻¹'
+      univ.pi s = s 0 ×ˢ univ.pi fun i : Fin n ↦ s i.succ := by
+    ext p
+    simp [Fin.forall_fin_succ]
+  rw [Measure.map_apply hm (.univ_pi hs), hpre, Measure.prod_prod, Measure.pi_pi,
+    Fin.prod_univ_succ]
+  simp
 
 /-- **Currying a finite product measure.** A product measure indexed by the pairs `⟨i, j⟩` with
 `j : κ i` is carried by `MeasurableEquiv.piCurry` to the product over `i` of the product measures
@@ -259,19 +269,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
 omit [DecidableEq ι] in
 /-- **Two distinct coordinates of a product measure carry the product of their laws.** Reading off
 the coordinates `a ≠ b` of a product-distributed assignment pushes `Measure.pi μ` forward to
-`μ a ⊗ μ b`.
+`μ a ⊗ μ b`. The two selected factors need only be σ-finite; the discarded ones are probability
+measures.
 
 The one-coordinate statement is Mathlib's `MeasureTheory.measurePreserving_eval`; distinctness is
 what makes the pair independent, and hence its law a product. -/
-theorem measurePreserving_eval_pair (μ : ∀ i, Measure (α i))
-    [∀ i, IsProbabilityMeasure (μ i)] {a b : ι} (hab : a ≠ b) :
+theorem measurePreserving_eval_pair (μ : ∀ i, Measure (α i)) {a b : ι} [SigmaFinite (μ a)]
+    [SigmaFinite (μ b)] [∀ i : {i // i ≠ a ∧ i ≠ b}, IsProbabilityMeasure (μ i)] (hab : a ≠ b) :
     MeasurePreserving (fun x : ∀ i, α i => (x a, x b)) (Measure.pi μ) ((μ a).prod (μ b)) := by
-  refine ⟨(measurable_pi_apply a).prodMk (measurable_pi_apply b), ?_⟩
-  have hindep : (fun x : ∀ i, α i => x a) ⟂ᵢ[Measure.pi μ] fun x : ∀ i, α i => x b :=
-    (iIndepFun_pi (X := fun i => (id : α i → α i)) fun _ => aemeasurable_id).indepFun hab
-  rw [indepFun_iff_map_prod_eq_prod_map_map (measurable_pi_apply a).aemeasurable
-    (measurable_pi_apply b).aemeasurable] at hindep
-  rw [hindep, (measurePreserving_eval μ a).map_eq, (measurePreserving_eval μ b).map_eq]
+  let e : Fin 2 ↪ ι := ⟨![a, b], Matrix.injective_pair_iff_ne.2 hab⟩
+  have : ∀ i, SigmaFinite (μ (e i)) := Fin.forall_fin_two.2 ⟨‹_›, ‹_›⟩
+  have (j : {j // j ∉ range e}) : IsProbabilityMeasure (μ j) := by
+    have hj : (j : ι) ≠ a ∧ (j : ι) ≠ b :=
+      ⟨fun h => j.property ⟨0, h.symm⟩, fun h => j.property ⟨1, h.symm⟩⟩
+    exact ‹∀ i : {i // i ≠ a ∧ i ≠ b}, IsProbabilityMeasure (μ i)› ⟨j, hj⟩
+  exact (measurePreserving_piFinTwo fun i => μ (e i)).comp (measurePreserving_pi_comp_embedding μ e)
 
 /-- **Splitting off one coordinate of a finite product measure.** `MeasurableEquiv.piSplitAt`,
 which reads a product-distributed assignment as its value at `i₀` paired with its values at the
@@ -331,65 +343,19 @@ theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, Si
   rw [h1]
   simp [mul_comm]
 
-/-- Overwriting the two distinct coordinates `a` and `b` of a product-distributed assignment by an
-independent pair leaves the product law unchanged. -/
+/-- Overwriting the coordinates `a` and `b` of a product-distributed assignment by an independent
+pair leaves the product law unchanged. The coordinates need not be distinct: for `a = b` the second
+update overwrites the first. -/
 theorem measurePreserving_update_update (μ : ∀ i, Measure (α i))
-    [∀ i, SigmaFinite (μ i)] {a b : ι} [IsProbabilityMeasure (μ a)]
-    [IsProbabilityMeasure (μ b)] (hab : a ≠ b) :
+    [∀ i, SigmaFinite (μ i)] (a b : ι) [IsProbabilityMeasure (μ a)]
+    [IsProbabilityMeasure (μ b)] :
     MeasurePreserving
       (fun w : (∀ i, α i) × α a × α b => update (update w.1 a w.2.1) b w.2.2)
-      ((Measure.pi μ).prod ((μ a).prod (μ b))) (Measure.pi μ) := by
-  let s : Finset ι := {a}
-  let t : Finset ι := {b}
-  have hdis : Disjoint s t := Finset.disjoint_singleton.2 hab
-  let p : ι → Prop := fun i => i ∈ s ∪ t
-  let splitEquiv := MeasurableEquiv.piEquivPiSubtypeProd α p
-  let singleA := (MeasurableEquiv.piUnique fun i : s => α i).symm
-  let singleB := (MeasurableEquiv.piUnique fun i : t => α i).symm
-  have hsplit := measurePreserving_piEquivPiSubtypeProd μ p
-  have hsingleA : MeasurePreserving singleA (μ a) (Measure.pi fun i : s => μ i) := by
-    simpa [singleA, s] using MeasurePreserving.symm
-      (MeasurableEquiv.piUnique fun i : s => α i)
-      (measurePreserving_piUnique fun i : s => μ i)
-  have hsingleB : MeasurePreserving singleB (μ b) (Measure.pi fun i : t => μ i) := by
-    simpa [singleB, t] using MeasurePreserving.symm
-      (MeasurableEquiv.piUnique fun i : t => α i)
-      (measurePreserving_piUnique fun i : t => μ i)
-  have hselected := (measurePreserving_piFinsetUnion hdis μ).comp (hsingleA.prod hsingleB)
-  have hpi : (@Measure.pi (Subtype p) (fun i => α i)
-      (Finset.Subtype.fintype (s ∪ t)) (fun i => inferInstance) fun i => μ i) =
-      @Measure.pi (Subtype p) (fun i => α i) (Subtype.fintype p)
-        (fun i => inferInstance) fun i => μ i := by
-    congr 1
-    exact Subsingleton.elim _ _
-  let _ : IsProbabilityMeasure (@Measure.pi (Subtype p) (fun i => α i) (Subtype.fintype p)
-      (fun i => inferInstance) fun i => μ i) := by
-    rw [← hpi, ← hselected.map_eq]
-    infer_instance
-  have hrest := measurePreserving_snd.comp hsplit
-  have hcombine := (hselected.prod hrest).comp
-    (Measure.measurePreserving_swap (μ := Measure.pi μ) (ν := (μ a).prod (μ b)))
-  have hcombine' : MeasurePreserving
-      (Prod.map ((MeasurableEquiv.piFinsetUnion α hdis) ∘ Prod.map singleA singleB)
-        (Prod.snd ∘ MeasurableEquiv.piEquivPiSubtypeProd α p) ∘ Prod.swap)
-      ((Measure.pi μ).prod ((μ a).prod (μ b)))
-      ((@Measure.pi (Subtype p) (fun i => α i) (Subtype.fintype p)
-          (fun i => inferInstance) fun i => μ i).prod
-        (Measure.pi fun i : {i // ¬p i} => μ i)) := by
-    refine ⟨hcombine.measurable, ?_⟩
-    exact hcombine.map_eq.trans
-      (congrArg (fun m => m.prod (Measure.pi fun i : {i // ¬p i} => μ i)) hpi)
-  have hrefresh := (MeasurePreserving.symm splitEquiv hsplit).comp hcombine'
-  refine hrefresh.congr (by fun_prop) (ae_of_all _ fun w => ?_)
-  -- `MeasurePreserving.comp` stores the composite function definitionally, so the pointwise
-  -- statement of the helper applies as it stands.
-  change splitEquiv.symm
-      (MeasurableEquiv.piFinsetUnion α hdis (singleA w.2.1, singleB w.2.2),
-        (splitEquiv w.1).2) = update (update w.1 a w.2.1) b w.2.2
-  rw [Function.update_eq_updateFinset, Function.update_eq_updateFinset,
-    Function.updateFinset_updateFinset hdis]
-  exact Finset.measurableEquiv_piEquivPiSubtypeProd_symm_apply_eq_updateFinset (s ∪ t) w.1
-    (Equiv.piFinsetUnion α hdis (singleA w.2.1, singleB w.2.2))
+      ((Measure.pi μ).prod ((μ a).prod (μ b))) (Measure.pi μ) :=
+  -- Regroup the fresh pair, refresh `a`, then refresh `b`.
+  (measurePreserving_update_prod_pi μ b).comp
+    (((measurePreserving_update_prod_pi μ a).prod (MeasurePreserving.id (μ b))).comp
+      (measurePreserving_prodAssoc (Measure.pi μ) (μ a) (μ b)).symm)
 
 section FinArrow
 
@@ -412,13 +378,12 @@ theorem finThreeArrow_symm_apply (p : β × β × β) :
     finThreeArrow.symm p = ![p.1, p.2.1, p.2.2] :=
   finThreeArrow.symm_apply_eq.2 (by simp)
 
-/-- Under `finThreeArrow` the product measure on `Fin 3 → β` is the iterated
-product `μ ⊗ (μ ⊗ μ)`. -/
-theorem measurePreserving_finThreeArrow (μ : Measure β) [SigmaFinite μ] :
-    MeasurePreserving (finThreeArrow (β := β)) (Measure.pi fun _ : Fin 3 => μ)
-      (μ.prod (μ.prod μ)) :=
-  ((MeasurePreserving.id μ).prod (measurePreserving_finTwoArrow μ)).comp
-    (measurePreserving_piFinSuccAbove (fun _ : Fin 3 => μ) 0)
+/-- Under `finThreeArrow` the product measure `Measure.pi μ` on `Fin 3 → β` is the iterated
+product `μ 0 ⊗ (μ 1 ⊗ μ 2)`. -/
+theorem measurePreserving_finThreeArrow (μ : Fin 3 → Measure β) [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (finThreeArrow (β := β)) (Measure.pi μ) ((μ 0).prod ((μ 1).prod (μ 2))) :=
+  ((MeasurePreserving.id (μ 0)).prod (measurePreserving_piFinTwo fun i => μ i.succ)).comp
+    (measurePreserving_piFinSuccAbove μ 0)
 
 /-- Functions on `Fin 4` are quadruples, reading off the four coordinates. -/
 def finFourArrow : (Fin 4 → β) ≃ᵐ β × β × β × β :=
@@ -437,13 +402,13 @@ theorem finFourArrow_symm_apply (p : β × β × β × β) :
     finFourArrow.symm p = ![p.1, p.2.1, p.2.2.1, p.2.2.2] :=
   finFourArrow.symm_apply_eq.2 (by simp)
 
-/-- Under `finFourArrow` the product measure on `Fin 4 → β` is the iterated
-product `μ ⊗ (μ ⊗ (μ ⊗ μ))`. -/
-theorem measurePreserving_finFourArrow (μ : Measure β) [SigmaFinite μ] :
-    MeasurePreserving (finFourArrow (β := β)) (Measure.pi fun _ : Fin 4 => μ)
-      (μ.prod (μ.prod (μ.prod μ))) :=
-  ((MeasurePreserving.id μ).prod (measurePreserving_finThreeArrow μ)).comp
-    (measurePreserving_piFinSuccAbove (fun _ : Fin 4 => μ) 0)
+/-- Under `finFourArrow` the product measure `Measure.pi μ` on `Fin 4 → β` is the iterated
+product `μ 0 ⊗ (μ 1 ⊗ (μ 2 ⊗ μ 3))`. -/
+theorem measurePreserving_finFourArrow (μ : Fin 4 → Measure β) [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (finFourArrow (β := β)) (Measure.pi μ)
+      ((μ 0).prod ((μ 1).prod ((μ 2).prod (μ 3)))) :=
+  ((MeasurePreserving.id (μ 0)).prod (measurePreserving_finThreeArrow fun i => μ i.succ)).comp
+    (measurePreserving_piFinSuccAbove μ 0)
 
 /-- Functions on `Fin 4` are two pairs of alternate coordinates. -/
 def finFourArrowPairPair : (Fin 4 → β) ≃ᵐ (β × β) × (β × β) :=
@@ -463,14 +428,15 @@ theorem finFourArrowPairPair_symm_apply (p : (β × β) × (β × β)) :
     finFourArrowPairPair.symm p = ![p.1.1, p.2.1, p.1.2, p.2.2] :=
   finFourArrowPairPair.symm_apply_eq.2 (by simp)
 
-/-- Under `finFourArrowPairPair` the product measure on `Fin 4 → β` is
-`(μ ⊗ μ) ⊗ (μ ⊗ μ)`. -/
-theorem measurePreserving_finFourArrowPairPair (μ : Measure β) [SigmaFinite μ] :
-    MeasurePreserving (finFourArrowPairPair (β := β)) (Measure.pi fun _ : Fin 4 => μ)
-      ((μ.prod μ).prod (μ.prod μ)) :=
-  (measurePreserving_prodAssoc μ μ (μ.prod μ)).symm.comp
-    ((measurePreserving_finFourArrow μ).comp
-      (measurePreserving_piCongrLeft (fun _ : Fin 4 => μ) (Equiv.swap 1 2)))
+/-- Under `finFourArrowPairPair` the product measure `Measure.pi μ` on `Fin 4 → β` is
+`(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`. -/
+theorem measurePreserving_finFourArrowPairPair (μ : Fin 4 → Measure β) [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (finFourArrowPairPair (β := β)) (Measure.pi μ)
+      (((μ 0).prod (μ 2)).prod ((μ 1).prod (μ 3))) := by
+  have hswap := measurePreserving_piCongrLeft (fun i => μ (Equiv.swap 1 2 i)) (Equiv.swap 1 2)
+  simp only [Equiv.swap_apply_self] at hswap
+  exact (measurePreserving_prodAssoc (μ 0) (μ 2) ((μ 1).prod (μ 3))).symm.comp
+    ((measurePreserving_finFourArrow _).comp hswap)
 
 end FinArrow
 
