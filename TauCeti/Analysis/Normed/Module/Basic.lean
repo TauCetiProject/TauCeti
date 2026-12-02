@@ -117,6 +117,16 @@ instance RingHomIsometric.intCastRingHom {R : Type*} [SeminormedRing R]
 
 namespace TauCeti
 
+/-- Dividing an increment bound by a nonzero step cancels the scale of the direction. -/
+theorem norm_inv_smul_le_of_le_mul_norm_smul {𝕜 E F : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {v : F} {e : E} {t : 𝕜} {C : ℝ} (ht : t ≠ 0) (h : ‖v‖ ≤ C * ‖t • e‖) :
+    ‖t⁻¹ • v‖ ≤ C * ‖e‖ := by
+  calc
+    _ = ‖t‖⁻¹ * ‖v‖ := by rw [norm_smul, norm_inv]
+    _ ≤ ‖t‖⁻¹ * (C * ‖t • e‖) := mul_le_mul_of_nonneg_left h (by positivity)
+    _ = _ := by rw [norm_smul]; field_simp
+
 /-- Having a small linear combination with coefficients in any fixed set is an open condition
 on a family of vectors, with a fixed finite set of indices. -/
 theorem isOpen_exists_mem_norm_sum_lt {𝕜 E ι : Type*} [SeminormedAddCommGroup E]
