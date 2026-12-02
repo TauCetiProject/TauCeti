@@ -125,12 +125,6 @@ theorem kernelConstant_transpose
     kernelConstant (fun x y ↦ K y x) q = kernelConstant K p :=
   (kernelConstant_eq_lintegral_one_left hK hpq).symm
 
-/-- `∫₀^∞ h(x) dx = ∫ x h(x) dx / x`. -/
-private theorem setLIntegral_Ioi_eq_lintegral_multHaar (h : ℝ → ℝ≥0∞) :
-    ∫⁻ x in Ioi 0, h x = ∫⁻ x, ENNReal.ofReal x * h x ∂multHaar := by
-  rw [setLIntegral_eq_setLIntegral_multHaar measurableSet_Ioi subset_rfl,
-    multHaar_restrict_Ioi_of_nonpos le_rfl]
-
 /-- The kernel `(y, x) ↦ y^(1/p) x^(1 - 1/p) K(x, y)` of Schur's test against `dt / t`: it is
 homogeneous of degree `0` when `K` is homogeneous of degree `-1`. -/
 private noncomputable def schurKernel (K : ℝ → ℝ → ℝ≥0∞) (p y x : ℝ) : ℝ≥0∞ :=

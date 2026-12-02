@@ -495,6 +495,13 @@ theorem setLIntegral_eq_setLIntegral_multHaar {s : Set ℝ} (hs : MeasurableSet 
   rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ht0.le), inv_mul_cancel₀ ht0.ne',
     ENNReal.ofReal_one, one_mul]
 
+/-- The Lebesgue lower integral of `f` over `(0, ∞)` is the lower integral of `t * f t` against
+`dt / t`; the converse of `TauCeti.lintegral_multHaar_eq_setLIntegral`. -/
+theorem setLIntegral_Ioi_eq_lintegral_multHaar (f : ℝ → ℝ≥0∞) :
+    ∫⁻ t in Ioi 0, f t = ∫⁻ t, ENNReal.ofReal t * f t ∂multHaar := by
+  rw [setLIntegral_eq_setLIntegral_multHaar measurableSet_Ioi subset_rfl,
+    multHaar_restrict_Ioi_of_nonpos le_rfl]
+
 /-- `∫_a^b dt / t = log b - log a` for `0 < a ≤ b`, as a Lebesgue lower integral. -/
 theorem setLIntegral_Icc_ofReal_inv {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     ∫⁻ t in Icc a b, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log b - Real.log a) := by
