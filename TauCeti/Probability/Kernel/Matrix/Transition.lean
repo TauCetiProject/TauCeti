@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Real transition matrices and the stationary matrix
@@ -32,7 +33,8 @@ the fundamental matrix of a finite chain.
   between the bounds of `g` (`transitionMatrix_mulVec_apply_le_of_forall_le`,
   `le_transitionMatrix_mulVec_apply_of_forall_le`).
 * `ProbabilityTheory.Kernel.invariant_iff_vecMul_transitionMatrix`: stationarity of a finite
-  measure as the real row-vector identity `π ᵥ* P = π`.
+  measure as the real row-vector identity `π ᵥ* P = π`, read entrywise in
+  `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_transitionMatrix`.
 * `MeasureTheory.Measure.stationaryMatrix`: the matrix with every row equal to `π`.
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
@@ -171,6 +173,21 @@ theorem invariant_iff_vecMul_transitionMatrix (κ : Kernel S S) [IsFiniteKernel 
   refine forall_congr' fun y => ?_
   rw [← NNReal.coe_inj, ← NNReal.coe_toRealHom, RingHom.map_vecMul]
   simp [transitionMatrix, Function.comp_def, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
+
+/-- For a finite measure `π` invariant under a kernel, every state receives its own mass:
+`Σ_x π {x} · P x y = π {y}`. The kernel need not be finite. -/
+theorem Invariant.sum_measureReal_mul_transitionMatrix {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (y : S) :
+    ∑ x, π.real {x} * κ.transitionMatrix x y = π.real {y} := by
+  have h := invariant_iff_singleton.1 hπ y
+  rw [tsum_fintype] at h
+  -- Each flux into `y` is at most `π {y} < ∞`.
+  have hfin (x : S) : π {x} * κ x {y} ≠ ∞ :=
+    ne_top_of_le_ne_top (h.symm ▸ measure_ne_top π {y})
+      (Finset.single_le_sum (f := fun z => π {z} * κ z {y}) (fun z _ => zero_le)
+        (Finset.mem_univ x))
+  simp only [transitionMatrix_apply, measureReal_def, ← ENNReal.toReal_mul]
+  rw [← ENNReal.toReal_sum fun x _ => hfin x, h]
 
 end Fintype
 
