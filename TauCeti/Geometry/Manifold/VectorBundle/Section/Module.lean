@@ -234,6 +234,23 @@ theorem restrict_eq_pullback (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     s.restrict U = s.pullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) :=
   (rfl)
 
+/-- An ambient section that agrees on an open neighbourhood with a section of the pullback
+along an open inclusion is `C^n` at that point. -/
+theorem contMDiffAt_of_eqOn_open {U : Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯)
+    {O : Set M} (ho : IsOpen O) (hOU : O ⊆ U)
+    {g : ∀ x, V x} (heq : ∀ x (hx : x ∈ O), g x = s ⟨x, hOU hx⟩) {x : M} (hx : x ∈ O) :
+    ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (T% g) x := by
+  let u : U := ⟨x, hOU hx⟩
+  let b : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hs : ContMDiff I (I.prod 𝓘(𝕜, F)) n
+      (fun y : U ↦ TotalSpace.mk' F (y : M) (s y)) :=
+    (Pullback.contMDiff_lift b contMDiff_subtypeVal).comp s.contMDiff
+  apply (contMDiffAt_subtype_iff (x := u)).1
+  apply hs.contMDiffAt.congr_of_eventuallyEq
+  filter_upwards [(ho.preimage continuous_subtypeVal).mem_nhds hx] with y hy
+  exact congrArg (TotalSpace.mk' F (y : M)) (heq y hy)
+
 end Restriction
 
 variable [∀ x, AddCommGroup (V x)]
@@ -290,6 +307,11 @@ theorem restrictLinearMap_apply (U : Opens M) (s : Cₛ^n⟮I; F, V⟯) :
     dsimp% only [ContinuousMap.coe_mk]
       (restrictLinearMap I F n V U s = s.restrict U) := (rfl)
 
+@[simp]
+theorem restrict_sum {ι : Type*} (t : Finset ι) (f : ι → Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    (∑ i ∈ t, f i).restrict U = ∑ i ∈ t, (f i).restrict U :=
+  map_sum (restrictLinearMap I F n V U) f t
+
 /-! ### Functions with values in a normed algebra -/
 
 section NormedAlgebra
@@ -334,6 +356,20 @@ theorem tsupport_smul_function_subset_of_normedAlgebra (f : C^n⟮I, M; 𝓘(�
   by_cases hf : x ∈ _root_.tsupport f
   · simp [s.eq_zero_of_notMem_tsupport fun hs ↦ hx ⟨hf, hs⟩]
   · simp [_root_.image_eq_zero_of_notMem_tsupport hf]
+
+/-- Multiplication by a compactly supported `𝕜'`-valued function gives a compactly supported
+section. -/
+theorem isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
+    {f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯} (hf : HasCompactSupport f) (s : Cₛ^n⟮I; F, V⟯) :
+    IsCompact (f • s).tsupport :=
+  hf.of_isClosed_subset (f • s).isClosed_tsupport
+    ((tsupport_smul_function_subset_of_normedAlgebra f s).trans Set.inter_subset_left)
+
+/-- Multiplication by a `𝕜'`-valued function preserves compact support of a section. -/
+theorem isCompact_tsupport_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
+    {s : Cₛ^n⟮I; F, V⟯} (hs : IsCompact s.tsupport) : IsCompact (f • s).tsupport :=
+  hs.of_isClosed_subset (f • s).isClosed_tsupport
+    ((tsupport_smul_function_subset_of_normedAlgebra f s).trans Set.inter_subset_right)
 
 section Pullback
 

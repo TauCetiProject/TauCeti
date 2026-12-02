@@ -58,6 +58,8 @@ basic example on which the dyadic decomposition can be computed exactly.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
   homogeneous blocks of the constant `1` vanish.
 * `TemperedDistribution.lineDerivOp_fourierInv_delta`: the derivatives of a plane wave.
+* `TemperedDistribution.smulLeftCLM_fourierChar_inner_fourierInv_delta`: modulation by `e_ξ` maps
+  the plane wave `e_η` to `e_{ξ + η}`.
 * `TauCeti.two_mul_pi_le_of_forall_lineDerivOp_eq_and_norm_le`: the constant of Bernstein's
   inequality for one derivative in `L^∞` is at least `2π`.
 
@@ -93,21 +95,9 @@ then the plane wave `𝓕⁻ δ_ξ` is its own block of index `j + 1`, and all i
 theorem littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
     (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) (k : ℕ) :
     littlewoodPaleyBlock ℂ φ k (𝓕⁻ (delta ξ)) = if k = j + 1 then 𝓕⁻ (delta ξ) else 0 := by
-  rw [littlewoodPaleyBlock_fourierInv_delta]
-  split_ifs with hk
-  · subst hk
-    rw [φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le h₁ h₂]
-    simp
-  · rcases le_or_gt k j with hkj | hkj
-    · rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm]
-      · simp
-      have hr : 0 < φ.rOut := φ.rOut_pos
-      exact le_trans (by gcongr; norm_num) h₁
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-      rw [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le]
-      · simp
-      have hr : 0 < φ.rIn := φ.rIn_pos
-      exact h₂.trans (by gcongr <;> first | omega | norm_num)
+  rw [littlewoodPaleyBlock_fourierInv_delta,
+    φ.inhomogeneousLittlewoodPaley_eq_ite_of_le_norm_of_norm_le h₁ h₂ k]
+  split_ifs <;> simp
 
 /-- **The homogeneous blocks of the constant `1` vanish.** The Fourier transform of the constant
 function `1`, the tempered distribution `volume.toTemperedDistribution`, is the Dirac mass at the
@@ -129,6 +119,17 @@ theorem lineDerivOp_fourierInv_delta (m ξ : E) :
   have hg : (fun x : E ↦ ((⟪x, m⟫ : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   rw [lineDerivOp_fourierInv_eq, smulLeftCLM_delta hg, smul_smul,
     FourierTransform.fourierInv_smul]
+
+/-- **Modulation shifts the frequency of a plane wave.** Multiplying the plane wave `𝓕⁻ δ_η` by
+the plane wave `x ↦ 𝐞 ⟪x, ξ⟫` gives the plane wave `𝓕⁻ δ_{ξ + η}`. For `η = 0` this is the
+plane wave `e_ξ` as the product of `e_ξ` and the constant `1`. -/
+theorem smulLeftCLM_fourierChar_inner_fourierInv_delta (ξ η : E) :
+    smulLeftCLM ℂ (fun x : E ↦ (𝐞 ⟪x, ξ⟫ : ℂ)) (𝓕⁻ (delta η)) = 𝓕⁻ (delta (ξ + η)) := by
+  rw [fourierInv_delta, fourierInv_delta]
+  ext f
+  simp [smulLeftCLM_apply_apply,
+    SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_fourierChar_inner ξ), inner_add_right,
+    AddChar.map_add_eq_mul, mul_assoc, mul_left_comm]
 
 end TemperedDistribution
 

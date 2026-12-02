@@ -10,17 +10,16 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Sobolev.Strip.Basic
+public import TauCeti.Analysis.Sobolev.Strip.Cutoff
 public import TauCeti.Analysis.Sobolev.Strip.Operator
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.Algebra.Order.Floor
 import TauCeti.Topology.Compactness.Normed
 
@@ -36,12 +35,12 @@ bounded coefficients on the cylinder into finite-dimensional kernel and closed r
 setting of the linearized operators of Floer theory along Floer cylinders.
 
 * The strip measure is the product of Lebesgue measure and Lebesgue measure on `[0, 1]`
-  (`TauCeti.CylinderSobolev.stripMeasure_eq_prod`). A section that is bounded on a box
+  (`TauCeti.StripSobolev.stripMeasure_eq_prod`). A section that is bounded on a box
   `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ` of the strip
   (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a continuous
   section vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`)
   and a product section `φ(s) ψ(t)` with `φ` compactly supported
-  (`TauCeti.CylinderSobolev.memLp_smul_of_hasCompactSupport`). A section depending continuously
+  (`TauCeti.StripSobolev.memLp_smul_of_hasCompactSupport`). A section depending continuously
   on `t` alone is essentially bounded (`TauCeti.CylinderSobolev.memLp_top_comp_snd`,
   `TauCeti.CylinderSobolev.memLp_top_of_eq_comp_snd`), and multiplication by a continuous family
   of invertible maps depending on `t` alone is an isomorphism of `Lᵖ`
@@ -58,7 +57,9 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   with boundary conditions. The test sections are invariant under translation in `s`
   (`TauCeti.CylinderSobolev.comp_add_right_mem_testSection`), so the translation
   `TauCeti.StripSobolev.translate 2 (testSection V) a` of that file is a linear isometric
-  equivalence of `H1 V`.
+  equivalence of `H1 V`. They are also invariant under multiplication by `C²` functions of `s`
+  (`TauCeti.CylinderSobolev.smul_fst_mem_testSection`), so the cutoffs
+  `TauCeti.StripSobolev.cutoffL` act on `W1p V p`.
 * `TauCeti.CylinderSobolev.H1` is the closure of the jets of test sections: the completion of the
   test sections in the `W^{1,2}` norm, realized inside `L²` as a closed subspace, hence complete.
   It is the case `p = 2` of the closure `TauCeti.CylinderSobolev.W1p V p` of the `Lᵖ` jets, for
@@ -68,11 +69,12 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   (`TauCeti.CylinderSobolev.valueL_injective`): `H1` lies in the Sobolev space of the strip with
   no boundary conditions (`TauCeti.CylinderSobolev.H1_le_strip`), whose elements are determined
   by their values (`TauCeti.StripSobolev.valueL_injective`).
-* **Rellich's theorem on the cylinder.** The value on a compact piece `[-T, T] × [0, 1]`
-  (`TauCeti.StripSobolev.restrictValue`) is a compact operator on `H1`
+* **Rellich's theorem on the cylinder.** For `1 ≤ p < ∞`, the value on a compact piece
+  `[-T, T] × [0, 1]` (`TauCeti.StripSobolev.restrictValue`) is a compact operator from
+  `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`, in particular on `H1`
   (`TauCeti.CylinderSobolev.isCompactOperator_restrictValue_comp_subtypeL`). The proof cuts a test
-  section off near `[-T, T] × [0, 1]`, bounds the result and its derivative in `L²(ℝ²)` by the
-  `W^{1,2}` norm on the strip through periodicity in `t`
+  section off near `[-T, T] × [0, 1]`, bounds the result and its derivative in `Lᵖ(ℝ²)` by the
+  `W^{1,p}` norm on the strip through periodicity in `t`
   (`TauCeti.eLpNorm_fderiv_smul_le_of_tsupport_subset`), and applies the Fréchet–Kolmogorov
   criterion for `C¹` functions `TauCeti.totallyBounded_of_contDiff_of_eLpNorm_fderiv_le`.
 * A first-order operator `D ξ = M (ξ, ∂s ξ, ∂t ξ)` with an essentially bounded coefficient field
@@ -95,10 +97,6 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   (`TauCeti.CylinderSobolev.comp_fract_mem_testSection`) that agrees with the map near every point
   of the open strip (`TauCeti.apply_fract_snd_eventuallyEq_self`). The open strip carries the
   strip measure (`TauCeti.StripSobolev.stripMeasure_eq_restrict_univ_prod_Ioo`).
-* **Translation in `s`.** Translation in `s` commutes with a first-order operator, the coefficient
-  field being translated too (`TauCeti.CylinderSobolev.translateLp_jetOperator`), so its right
-  inverses on `W^{1,p}` translate with the same norm, for every exponent `p ≥ 1`
-  (`TauCeti.CylinderSobolev.exists_rightInverse_jetOperator_comp_add`).
 * **An estimate from below.** If `D` moreover bounds every test section in `L²` over the whole
   strip, `∫ ‖ξ‖² ≤ C' ∫ ‖D ξ‖²`, the compact error term disappears: the extension satisfies
   `‖x‖ ≤ K ‖D x‖` on `H1`
@@ -132,11 +130,6 @@ open StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The strip measure is the product of Lebesgue measure and Lebesgue measure on `[0, 1]`. -/
-theorem stripMeasure_eq_prod :
-    stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
-  rw [stripMeasure, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
-
 omit [NormedSpace ℝ V] in
 /-- A section depending continuously on `t` alone is essentially bounded on the strip. -/
 theorem memLp_top_comp_snd {f : ℝ → V} (hf : Continuous f) :
@@ -161,16 +154,6 @@ theorem toLp_eq_toLp_comp_snd {f : ℝ × ℝ → V} (hc : Continuous fun t ↦ 
     (hf : ∀ z, f z = f (0, z.2)) :
     (memLp_top_of_eq_comp_snd hc hf).toLp f = (memLp_top_comp_snd hc).toLp _ :=
   MemLp.toLp_congr _ _ (ae_of_all _ hf)
-
-/-- A product section `φ(s) ψ(t)`, with `φ` continuous of compact support and `ψ` continuous,
-lies in every `Lᵖ` of the strip. -/
-theorem memLp_smul_of_hasCompactSupport {φ : ℝ → ℝ} (hφ : Continuous φ)
-    (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) (p : ℝ≥0∞) :
-    MemLp (fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2) p stripMeasure := by
-  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
-  exact memLp_stripMeasure_of_continuous (u := fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2)
-    ((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)) (R := R)
-    (fun z hz ↦ by rw [hR z.1 (by rw [Real.norm_eq_abs]; exact hz.le), zero_smul]) p
 
 variable (V) in
 /-- The test sections of the trivial bundle with fibre `V` over the cylinder: `C²` maps
@@ -240,6 +223,13 @@ theorem comp_add_right_mem_testSection (hξ : ξ ∈ testSection V) (a : ℝ) :
   rw [add_neg_cancel_right, abs_neg] at this
   simpa using hR (s + a) t (by linarith)
 
+/-- A test section multiplied by a `C²` function of `s` is a test section. -/
+theorem smul_comp_fst_mem_testSection {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) (hξ : ξ ∈ testSection V) :
+    (fun z : ℝ × ℝ ↦ β z.1 • ξ z) ∈ testSection V := by
+  obtain ⟨hξ2, hξp, R, hR⟩ := mem_testSection_iff.1 hξ
+  exact ⟨(hβ.comp contDiff_fst).smul hξ2, fun s t ↦ by simp [hξp], R,
+    fun s t hs ↦ by simp [hR s t hs]⟩
+
 /-- **Periodizing a map supported in the open strip.** A `C²` map `ξ` with compact support in the
 open strip `ℝ × (0, 1)`, read through the fractional part `Int.fract` of `t`, is a test section.
 On the open strip it agrees with `ξ` near every point
@@ -268,6 +258,20 @@ theorem comp_fract_mem_testSection (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactS
 /-- The test sections are invariant under translation in the `s` direction. -/
 instance : IsTranslationInvariant (testSection V) :=
   ⟨fun _ hξ a ↦ comp_add_right_mem_testSection hξ a⟩
+
+/-- The product `β(s) ξ` of a test section of the cylinder with a `C²` function `β` is a test
+section. -/
+theorem smul_fst_mem_testSection (hξ : ξ ∈ testSection V) {β : ℝ → ℝ}
+    (hβ : ContDiff ℝ 2 β) : (fun z ↦ β z.1 • ξ z) ∈ testSection V := by
+  obtain ⟨h2, hp, R, hR⟩ := mem_testSection_iff.1 hξ
+  exact mem_testSection_iff.2 ⟨(hβ.comp contDiff_fst).smul h2, fun s t ↦ by simp only [hp],
+    R, fun s t hs ↦ by simp [hR s t hs]⟩
+
+/-- The test sections of the cylinder are invariant under cutoffs in `s`, so multiplication by a
+`C²` function `β(s)` with `β` and `β'` bounded acts on `W1p V p`
+(`TauCeti.StripSobolev.cutoffL`). -/
+instance : IsCutoffInvariant (testSection V) :=
+  ⟨fun _ hξ _ hβ ↦ smul_fst_mem_testSection hξ hβ⟩
 
 variable (V) in
 /-- The closure in `Lᵖ(ℝ × [0, 1], V × V × V)` of the jets of test sections. For `1 ≤ p < ∞` it
@@ -375,21 +379,22 @@ private theorem exists_cutoff (T : ℝ) : ∃ χ : ℝ × ℝ → ℝ, ContDiff 
   · exact (hχ.continuous_fderiv (by simp)).bounded_above_of_compact_support
       (hχc.fderiv (𝕜 := ℝ))
 
-private theorem cutoff_estimates (T : ℝ) : ∃ (χ : ℝ × ℝ → ℝ) (A : ℝ),
+private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (T : ℝ) :
+    ∃ (χ : ℝ × ℝ → ℝ) (A : ℝ),
     (∀ z ∈ Icc (-T) T ×ˢ Icc (0 : ℝ) 1, χ z = 1) ∧
     (∀ z, χ z ≠ 0 → z ∈ Icc (-(|T| + 2)) (|T| + 2) ×ˢ Icc (-1 : ℝ) 2) ∧
     ∀ ξ ∈ testSection V, ContDiff ℝ 2 (fun z ↦ χ z • ξ z) ∧
-      eLpNorm (fun z ↦ χ z • ξ z) 2 volume ≤ 2 * eLpNorm (jet ξ) 2 stripMeasure ∧
-      eLpNorm (fderiv ℝ (fun z ↦ χ z • ξ z)) 2 volume ≤
-        ENNReal.ofReal A * eLpNorm (jet ξ) 2 stripMeasure := by
+      eLpNorm (fun z ↦ χ z • ξ z) p volume ≤ 3 * eLpNorm (jet ξ) p stripMeasure ∧
+      eLpNorm (fderiv ℝ (fun z ↦ χ z • ξ z)) p volume ≤
+        ENNReal.ofReal A * eLpNorm (jet ξ) p stripMeasure := by
   obtain ⟨χ, hχ, hχ1, hχT, hχB, hχP, C, hC⟩ := exists_cutoff T
-  refine ⟨χ, 2 * (C + 2), hχT, hχB, fun ξ hξ ↦ ?_⟩
+  refine ⟨χ, 3 * (C + 2), hχT, hχB, fun ξ hξ ↦ ?_⟩
   set P : Set (ℝ × ℝ) := univ ×ˢ Icc (-1 : ℝ) 2
   have hP : MeasurableSet P := MeasurableSet.univ.prod measurableSet_Icc
   have hξ2 := (mem_testSection_iff.1 hξ).1
   have hjm : AEStronglyMeasurable (jet ξ) volume :=
     (continuous_jet (hξ2.of_le (by norm_num))).aestronglyMeasurable
-  have hper := TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le hjm (jet_add_one hξ)
+  have hper := TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le hp hp' hjm (jet_add_one hξ)
   have hf : ContDiff ℝ 2 (fun z ↦ χ z • ξ z) := hχ.smul hξ2
   refine ⟨hf, ?_, ?_⟩
   · have hsub : Function.support (fun z ↦ χ z • ξ z) ⊆ P := fun z hz ↦
@@ -398,69 +403,73 @@ private theorem cutoff_estimates (T : ℝ) : ∃ (χ : ℝ × ℝ → ℝ) (A : 
     refine (eLpNorm_mono hf.continuous.aestronglyMeasurable fun z ↦ ?_).trans hper
     rw [norm_smul, Real.norm_eq_abs]
     exact (mul_le_of_le_one_left (norm_nonneg _) (hχ1 z)).trans (norm_le_norm_jet ξ z)
-  · calc eLpNorm (fderiv ℝ (fun z ↦ χ z • ξ z)) 2 volume
-        ≤ ENNReal.ofReal (C + 2) * eLpNorm (jet ξ) 2 (volume.restrict P) :=
+  · calc eLpNorm (fderiv ℝ (fun z ↦ χ z • ξ z)) p volume
+        ≤ ENNReal.ofReal (C + 2) * eLpNorm (jet ξ) p (volume.restrict P) :=
           eLpNorm_fderiv_smul_le_of_tsupport_subset (hχ.of_le (by norm_num)) hχ1 hC hP hχP
-            (hξ2.of_le (by norm_num)) (norm_le_norm_jet ξ) (norm_fderiv_le_two_mul_norm_jet ξ) 2
-      _ ≤ ENNReal.ofReal (C + 2) * (2 * eLpNorm (jet ξ) 2 stripMeasure) := by gcongr
-      _ = ENNReal.ofReal (2 * (C + 2)) * eLpNorm (jet ξ) 2 stripMeasure := by
+            (hξ2.of_le (by norm_num)) (norm_le_norm_jet ξ) (norm_fderiv_le_two_mul_norm_jet ξ) p
+      _ ≤ ENNReal.ofReal (C + 2) * (3 * eLpNorm (jet ξ) p stripMeasure) := by gcongr
+      _ = ENNReal.ofReal (3 * (C + 2)) * eLpNorm (jet ξ) p stripMeasure := by
           rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
           ring
 
 /-! ### Compactness of the restriction to a compact piece of the cylinder -/
 
-/-- An element of `H1` of norm less than `2` is a limit of jets of test sections of jet norm at
-most `2`, as `{f | ‖f‖ < 2}` is open (`IsOpen.inter_closure`). -/
-private theorem mem_closure_image_jetLp (x : H1 V) (hx : ‖x‖ < 2) :
-    (x : Lp (V × V × V) 2 stripMeasure) ∈
-      closure (jetLp 2 (testSection V) ''
-        {ξ | eLpNorm (jet (ξ : ℝ × ℝ → V)) 2 stripMeasure ≤ 2}) := by
+section Rellich
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- An element of `W1p V p` of norm less than `2` is a limit of jets of test sections of jet norm
+at most `2`, as `{f | ‖f‖ < 2}` is open (`IsOpen.inter_closure`). -/
+private theorem mem_closure_image_jetLp (x : W1p V p) (hx : ‖x‖ < 2) :
+    (x : Lp (V × V × V) p stripMeasure) ∈
+      closure (jetLp p (testSection V) ''
+        {ξ | eLpNorm (jet (ξ : ℝ × ℝ → V)) p stripMeasure ≤ 2}) := by
   have hxH :
-      (x : Lp (V × V × V) 2 stripMeasure) ∈ closure (Set.range (jetLp 2 (testSection V))) := by
-    rw [← coe_jetClosure 2 (testSection V)]
+      (x : Lp (V × V × V) p stripMeasure) ∈ closure (Set.range (jetLp p (testSection V))) := by
+    rw [← coe_jetClosure p (testSection V)]
     exact x.property
   refine closure_mono ?_ ((isOpen_lt continuous_norm continuous_const).inter_closure
     ⟨(Submodule.norm_coe x).trans_lt hx, hxH⟩)
   rintro _ ⟨hnorm, ξ, rfl⟩
   refine ⟨ξ, ?_, rfl⟩
-  rw [mem_ofPred_eq, norm_jetLp 2] at hnorm
-  simpa using (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property 2).ne (by norm_num)).2 hnorm.le
+  rw [mem_ofPred_eq, norm_jetLp p] at hnorm
+  simpa using (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property p).ne (by norm_num)).2 hnorm.le
 
-/-- **Rellich's theorem on the cylinder.** The value on the compact piece `[-T, T] × [0, 1]` is a
-compact operator from `W^{1,2}(ℝ × S¹, V)` to `L²`. -/
-theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] (T : ℝ) :
-    IsCompactOperator ((restrictValue (V := V) T).comp (H1 V).subtypeL) := by
-  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) T
+/-- **Rellich's theorem on the cylinder.** For `1 ≤ p < ∞`, the value on the compact piece
+`[-T, T] × [0, 1]` is a compact operator from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`. -/
+theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] (hp : p ≠ ∞)
+    (T : ℝ) : IsCompactOperator ((restrictValue (V := V) p T).comp (W1p V p).subtypeL) := by
+  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) Fact.out hp T
   set rect : Set (ℝ × ℝ) := Icc (-T) T ×ˢ Icc 0 1
-  set S := {f : Lp V 2 (volume : Measure (ℝ × ℝ)) | ∃ ξ ∈ testSection V,
-      eLpNorm (jet ξ) 2 stripMeasure ≤ 2 ∧ f =ᵐ[volume] fun z ↦ χ z • ξ z}
-  -- The cut-off test sections of jet norm at most `2` are totally bounded in `L²` of the plane.
+  set S := {f : Lp V p (volume : Measure (ℝ × ℝ)) | ∃ ξ ∈ testSection V,
+      eLpNorm (jet ξ) p stripMeasure ≤ 2 ∧ f =ᵐ[volume] fun z ↦ χ z • ξ z}
+  -- The cut-off test sections of jet norm at most `2` are totally bounded in `Lᵖ` of the plane.
   have htb : TotallyBounded S := by
-    refine totallyBounded_of_contDiff_of_eLpNorm_fderiv_le (by norm_num)
+    refine totallyBounded_of_contDiff_of_eLpNorm_fderiv_le hp
       (s := Icc (-(|T| + 2)) (|T| + 2) ×ˢ Icc (-1 : ℝ) 2)
-      ((isBounded_Icc _ _).prod (isBounded_Icc _ _)) (M := ENNReal.ofReal A * 2 ⊔ 4)
+      ((isBounded_Icc _ _).prod (isBounded_Icc _ _)) (M := ENNReal.ofReal A * 2 ⊔ 6)
       (by finiteness) fun f ⟨ξ, hξ, hξ2, hf⟩ ↦
         ⟨fun z ↦ χ z • ξ z, (hest ξ hξ).1.of_le (by norm_num), fun z hz ↦ ?_,
           le_sup_of_le_right ((hest ξ hξ).2.1.trans ?_),
           le_sup_of_le_left ((hest ξ hξ).2.2.trans (by gcongr)), hf⟩
     · by_contra h
       exact hz (hχB z (left_ne_zero_of_smul h))
-    · calc 2 * eLpNorm (jet ξ) 2 stripMeasure ≤ 2 * 2 := by gcongr
-        _ = 4 := by norm_num
-  -- Restriction from `L²(ℝ × ℝ)` to `L²([-T, T] × [0, 1])`.
-  let Res : Lp V 2 (volume : Measure (ℝ × ℝ)) →L[ℝ] Lp V 2 (stripMeasure.restrict rect) :=
-    (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure 2 rect).comp
-      (LpToLpRestrictCLM (ℝ × ℝ) V ℝ volume 2 (univ ×ˢ Icc 0 1))
+    · calc 3 * eLpNorm (jet ξ) p stripMeasure ≤ 3 * 2 := by gcongr
+        _ = 6 := by norm_num
+  -- Restriction from `Lᵖ(ℝ × ℝ)` to `Lᵖ([-T, T] × [0, 1])`.
+  let Res : Lp V p (volume : Measure (ℝ × ℝ)) →L[ℝ] Lp V p (stripMeasure.restrict rect) :=
+    (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure p rect).comp
+      (LpToLpRestrictCLM (ℝ × ℝ) V ℝ volume p (univ ×ˢ Icc 0 1))
   -- On a test section the restricted value is the restriction of the cut-off section.
-  have hsub : restrictValue T '' (jetLp 2 (testSection V) ''
-      {ξ | eLpNorm (jet (ξ : ℝ × ℝ → V)) 2 stripMeasure ≤ 2}) ⊆ Res '' S := by
+  have hsub : restrictValue p T '' (jetLp p (testSection V) ''
+      {ξ | eLpNorm (jet (ξ : ℝ × ℝ → V)) p stripMeasure ≤ 2}) ⊆ Res '' S := by
     rintro _ ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩
-    have hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) 2 volume :=
-      (hest ξ ξ.property).2.1.trans_lt (ENNReal.mul_lt_top (by simp) (memLp_jet ξ.property 2))
+    have hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) p volume :=
+      (hest ξ ξ.property).2.1.trans_lt (ENNReal.mul_lt_top (by simp) (memLp_jet ξ.property p))
     refine ⟨hmem.toLp _, ⟨ξ, ξ.property, hξ, hmem.coeFn_toLp⟩, Lp.ext ?_⟩
-    have h₁ := coeFn_restrictValue T (jetLp 2 (testSection V) ξ)
-    have h₂ : (jetLp 2 (testSection V) ξ : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure.restrict rect]
-        jet (ξ : ℝ × ℝ → V) := ae_restrict_of_ae (coeFn_jetLp 2 ξ)
+    have h₁ := coeFn_restrictValue p T (jetLp p (testSection V) ξ)
+    have h₂ : (jetLp p (testSection V) ξ : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure.restrict rect]
+        jet (ξ : ℝ × ℝ → V) := ae_restrict_of_ae (coeFn_jetLp p ξ)
     have h₃ : Res (hmem.toLp _) =ᵐ[stripMeasure.restrict rect] hmem.toLp _ :=
       (LpToLpRestrictCLM_coeFn ℝ _ _).trans (ae_restrict_of_ae (LpToLpRestrictCLM_coeFn ℝ _ _))
     have h₄ : (hmem.toLp _ : ℝ × ℝ → V) =ᵐ[stripMeasure.restrict rect]
@@ -473,8 +482,10 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] 
     ⟨ball 0 1, ball_mem_nhds 0 one_pos, _,
       (htb.image Res.uniformContinuous).closure.isCompact_of_isClosed isClosed_closure, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
-  exact closure_mono hsub (image_closure_subset_closure_image (restrictValue T).continuous
+  exact closure_mono hsub (image_closure_subset_closure_image (restrictValue p T).continuous
     ⟨_, mem_closure_image_jetLp x ((mem_ball_zero_iff.1 hx).trans one_lt_two), rfl⟩)
+
+end Rellich
 
 /-! ### First-order operators with bounded coefficients and Peetre's estimate -/
 
@@ -533,7 +544,7 @@ theorem norm_jetLp_le {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M
     {C T : ℝ} (hest : HasSemiFredholmEstimate M C T) (ξ : testSection V) :
     ‖jetLp 2 (testSection V) ξ‖ ≤
       √(max C 0) * (‖jetOperator 2 stripMeasure M (jetLp 2 (testSection V) ξ)‖ +
-        ‖restrictValue T (jetLp 2 (testSection V) ξ)‖) := by
+        ‖restrictValue 2 T (jetLp 2 (testSection V) ξ)‖) := by
   obtain ⟨hξ, hper, R, hR⟩ := mem_testSection_iff.1 ξ.property
   have hR₀ : ∀ s t, max R 0 ≤ |s| → (ξ : ℝ × ℝ → V) (s, t) = 0 := fun s t hs ↦
     hR s t ((le_max_left R 0).trans hs)
@@ -555,7 +566,7 @@ theorem finiteDimensional_ker_jetOperator_comp_subtypeL [FiniteDimensional ℝ V
     (hest : HasSemiFredholmEstimate M C T) :
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure M).comp (H1 V).subtypeL).ker :=
   finiteDimensional_ker_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
-    (isCompactOperator_restrictValue_comp_subtypeL T) (norm_jetLp_le hM hest)
+    (isCompactOperator_restrictValue_comp_subtypeL ENNReal.ofNat_ne_top T) (norm_jetLp_le hM hest)
 
 /-- **Peetre's argument on the cylinder: closed range.** Under the semi-Fredholm estimate of
 `finiteDimensional_ker_jetOperator_comp_subtypeL`, the extension of `D` to
@@ -566,7 +577,7 @@ theorem isClosed_range_jetOperator_comp_subtypeL [FiniteDimensional ℝ V]
     IsClosed (((jetOperator 2 stripMeasure M).comp (H1 V).subtypeL).range :
       Set (Lp W 2 stripMeasure)) :=
   isClosed_range_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
-    (isCompactOperator_restrictValue_comp_subtypeL T) (norm_jetLp_le hM hest)
+    (isCompactOperator_restrictValue_comp_subtypeL ENNReal.ofNat_ne_top T) (norm_jetLp_le hM hest)
 
 /-- **An estimate from below on `W^{1,2}`.** Let `M` be an essentially bounded coefficient field on
 the cylinder whose first-order operator `D ξ = M (ξ, ∂s ξ, ∂t ξ)` satisfies the semi-Fredholm
@@ -597,86 +608,6 @@ theorem ker_jetOperator_comp_subtypeL_eq_bot {M : ℝ × ℝ → V × V × V →
     ((jetOperator 2 stripMeasure M).comp (H1 V).subtypeL).ker = ⊥ := by
   obtain ⟨K, hK⟩ := exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL hM hest hL2
   exact LinearMap.ker_eq_bot.2 ((ContinuousLinearMap.antilipschitz_of_bound _ hK).injective)
-
-/-! #### Translation in the `s` direction -/
-
-section Translation
-
-variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Translation commutes with first-order operators.** Translating `D_M f` by `a` in the `s`
-direction gives the operator of the translated coefficient field `M (· + a, ·)` applied to the
-translate of `f`. -/
-theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
-    (a : ℝ) (f : Lp (V × V × V) p stripMeasure) :
-    translateLp a (jetOperator p stripMeasure M f) =
-      jetOperator p stripMeasure (fun z ↦ M (z + (a, 0))) (translateLp a f) := by
-  have hMa : MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure :=
-    hM.comp_measurePreserving (measurePreserving_add_strip a)
-  refine Lp.ext ?_
-  filter_upwards [coeFn_translateLp a (jetOperator p stripMeasure M f),
-    coeFn_jetOperator hMa (translateLp a f), coeFn_translateLp a f,
-    (measurePreserving_add_strip a).quasiMeasurePreserving.ae_eq_comp (coeFn_jetOperator hM f)]
-    with z h₁ h₂ h₃ h₄
-  simp only [Function.comp_apply] at h₄
-  rw [h₁, h₂, h₃, h₄]
-
-/-- **Right inverses of stabilized operators translate.** Let `ι : S →L[ℝ] Lᵖ` be a bounded linear
-map, such as the inclusion of a space of sections complementing the range of `D_M`. If the
-stabilized operator `(ξ, σ) ↦ D_M ξ + ι σ` on `W^{1,p}(ℝ × S¹, V) × S` has a bounded linear right
-inverse `Q`, then so does the stabilized operator `(ξ, σ) ↦ D_{M(· + a, ·)} ξ + (ι σ)(· + a, ·)` of
-the translated data, with norm at most `‖Q‖`: it is `Q` conjugated by the translations by `a`. -/
-theorem exists_rightInverse_coprod_jetOperator_comp_add {S : Type*} [NormedAddCommGroup S]
-    [NormedSpace ℝ S] {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
-    {ι : S →L[ℝ] Lp W p stripMeasure} {Q : Lp W p stripMeasure →L[ℝ] W1p V p × S}
-    (hQ : (((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).coprod ι).comp Q =
-      ContinuousLinearMap.id ℝ _) (a : ℝ) :
-    ∃ Q' : Lp W p stripMeasure →L[ℝ] W1p V p × S,
-      (((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp (W1p V p).subtypeL).coprod
-          ((translateLp (E := W) (p := p) a).toContinuousLinearEquiv.toContinuousLinearMap.comp
-            ι)).comp Q' = ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
-  refine ⟨((translate p (testSection V) a).toContinuousLinearEquiv.toContinuousLinearMap.prodMap
-    (ContinuousLinearMap.id ℝ S)).comp
-    (Q.comp (translateLp (E := W) (p := p) (-a)).toContinuousLinearEquiv.toContinuousLinearMap),
-    ?_, ?_⟩
-  · refine ContinuousLinearMap.ext fun η ↦ ?_
-    have h := congrArg (fun T ↦ T (translateLp (-a) η)) hQ
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-      Submodule.subtypeL_apply, ContinuousLinearMap.id_apply] at h
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-      ContinuousLinearMap.coe_prodMap', Prod.map_fst, Prod.map_snd, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, Submodule.subtypeL_apply, coe_translate,
-      ContinuousLinearMap.id_apply, ← translateLp_jetOperator hM, ← map_add, h,
-      translateLp_translateLp, add_neg_cancel, translateLp_zero]
-  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun η ↦ ?_
-    have h := Q.le_opNorm (translateLp (-a) η)
-    rw [LinearIsometryEquiv.norm_map] at h
-    refine le_of_eq_of_le ?_ h
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap',
-      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      Prod.norm_def, Prod.map_fst, Prod.map_snd, LinearIsometryEquiv.norm_map,
-      ContinuousLinearMap.id_apply]
-
-/-- **Right inverses translate.** If the operator of the coefficient field `M` has a bounded
-linear right inverse `Q` on `W^{1,p}`, then so does the operator of the translated coefficient
-field `M (· + a, ·)`, with norm at most `‖Q‖`: it is `Q` conjugated by the translation by `a`.
-This is the case of the zero stabilizer in `exists_rightInverse_coprod_jetOperator_comp_add`. -/
-theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ stripMeasure) {Q : Lp W p stripMeasure →L[ℝ] W1p V p}
-    (hQ : ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).comp Q =
-      ContinuousLinearMap.id ℝ _) (a : ℝ) :
-    ∃ Q' : Lp W p stripMeasure →L[ℝ] W1p V p,
-      ((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp (W1p V p).subtypeL).comp Q' =
-        ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM
-    (ι := (0 : Unit →L[ℝ] Lp W p stripMeasure)) (Q := Q.prod 0)
-    (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
-  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
-    (hQ'n.trans_eq Q.opNorm_prod_zero)⟩
-  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_right,
-    ← ContinuousLinearMap.comp_assoc]
-
-end Translation
 
 end Operator
 

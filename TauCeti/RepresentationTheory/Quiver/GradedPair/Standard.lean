@@ -225,7 +225,7 @@ private theorem grade_standardSpace_eq_span_mem (m : Multisegment) (a : ℤ) :
     exact ⟨i.val, rfl⟩
 
 /-- The standard vectors of the occurrences containing `a` are linearly independent. -/
-private theorem linearIndependent_standardVector_mem (m : Multisegment) (a : ℤ) :
+theorem linearIndependent_standardVector_mem (m : Multisegment) (a : ℤ) :
     LinearIndependent ℂ
       fun i : {i : Fin m.card // a ∈ occurrenceInterval m i} ↦ standardVector m i a := by
   have hinj : Function.Injective fun i : {i : Fin m.card // a ∈ occurrenceInterval m i} ↦

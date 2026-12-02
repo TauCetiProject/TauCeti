@@ -26,6 +26,8 @@ of a preconnected space from second-countable pieces with countably many neighbo
 * `TauCeti.secondCountableTopology_of_preimage_isOpen_cover`: a preconnected space mapping into a
   second-countable space whose image is covered by open sets with preimages covered by pairwise
   disjoint open second-countable pieces is second countable.
+* `WellFounded.countable_range_min_of_isOpen_cover`: a least-index choice in a well-ordered open
+  cover takes countably many values on any second-countable subset of the union.
 * `TauCeti.mk_le_continuum_of_secondCountableTopology`: a second-countable `T₀` space has at most
   `𝔠` points; in particular so does every Polish space.
 * `Pairwise.lift_mk_le_of_isOpen_disjoint_of_denseRange`: a pairwise disjoint family of nonempty
@@ -152,5 +154,29 @@ theorem secondCountableTopology_of_preimage_isOpen_cover [PreconnectedSpace E]
       (fun j₁ _ j₂ _ hne ↦ (hSd i.val hne).preimage _)
       (fun j _ ↦ (hSo i.val j).preimage continuous_subtypeVal)
       (fun j ⟨e, he, he'⟩ ↦ ⟨⟨e, he⟩, he'⟩)
+
+/-- Let `V` be an open cover, indexed by a well-founded trichotomous order, of a subset `t` of
+`X` that is second countable in the subspace topology. Choosing for each point of `t` the least
+index of a cover member containing it takes only countably many values. -/
+theorem _root_.WellFounded.countable_range_min_of_isOpen_cover {X ι : Type*} [TopologicalSpace X]
+    {r : ι → ι → Prop} [Std.Trichotomous r] (wf : WellFounded r) {V : ι → Set X}
+    (hV : ∀ i, IsOpen (V i)) {t : Set X} [SecondCountableTopology t] (ht : t ⊆ ⋃ i, V i) :
+    (range fun x : t ↦ wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))).Countable := by
+  let B := {b : Set t | b ∈ countableBasis t ∧ ∃ i, b ⊆ Subtype.val ⁻¹' V i}
+  have hB : B.Countable := (countable_countableBasis t).mono fun _ hb ↦ hb.1
+  have : Countable B := hB.to_subtype
+  let m (b : B) := wf.min {i | b.val ⊆ Subtype.val ⁻¹' V i} b.property.2
+  refine (countable_range m).mono ?_
+  rintro _ ⟨x, rfl⟩
+  set j := wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))
+  have hxj : x.val ∈ V j := wf.prop_min (mem_iUnion.mp (ht x.property))
+  obtain ⟨b, hb, hxb, hbj⟩ := (isBasis_countableBasis t).mem_nhds_iff.mp
+    (((hV j).preimage continuous_subtypeVal).mem_nhds (mem_preimage.2 hxj))
+  refine ⟨⟨b, hb, j, hbj⟩, ?_⟩
+  -- The least index for `b` is at most `j`, and it contains `x`, so it is also at least `j`.
+  apply Std.Trichotomous.trichotomous (r := r)
+  · exact wf.not_lt_min {i | x.val ∈ V i} ((wf.prop_min (p := fun i ↦ b ⊆ Subtype.val ⁻¹' V i)
+      ⟨j, hbj⟩) hxb)
+  · exact wf.not_lt_min {i | b ⊆ Subtype.val ⁻¹' V i} hbj
 
 end TauCeti

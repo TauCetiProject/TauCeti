@@ -125,10 +125,6 @@ end Loop
 
 variable (T : ℝ) [hT : Fact (0 < T)] [FiniteDimensional ℂ F] (n : ℕ) [NeZero n]
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceOrbitTorusCover : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-! ### The Fredholm alternative on the covers -/
 
 /-- **The Fredholm alternative on the `n`-fold cover along the orbit.** For `ℓ ≠ 0` and an

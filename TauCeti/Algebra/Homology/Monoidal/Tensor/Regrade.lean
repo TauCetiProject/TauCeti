@@ -83,7 +83,9 @@ the regraded product in cochain degree `0`; on the right it introduces the sign 
 ## Main results
 
 * `ChainComplex.ι_regradeTensorHom_f`, `ChainComplex.ι_regradeTensorIso_inv_f`: the components of
-  the isomorphism, whose `hom` is `ChainComplex.regradeTensorHom`, and of its inverse on summands.
+  the isomorphism, whose `hom` is `ChainComplex.regradeTensorHom`, and of its inverse on summands,
+  also read from the summands of `K ⊗ L` in an arbitrary degree
+  (`ChainComplex.ιTensorObj_restrictionXIso_inv_comp_regradeTensorIso_inv_f`).
 * `ChainComplex.regradeTensorHom_naturality`, `ChainComplex.regradeTensorIso_inv_naturality`: the
   comparison is natural in both complexes.
 * `ChainComplex.regradeTensorHom_associativity`: the comparison is compatible with the associators
@@ -102,6 +104,14 @@ the regraded product in cochain degree `0`; on the right it introduces the sign 
   `(-1)^(n₁ n₂)`.
 * `ChainComplex.regradeSingleLeftUnitor_zero`, `ChainComplex.regradeSingleRightUnitor_zero`: for the
   unit in chain degree `0` these unitors are the regradings of the unitors of chain complexes.
+* `ChainComplex.regradeZeroCoreMonoidal`: these axioms for the shifts `0` make the regrading by
+  `0` a monoidal functor, with tensor comparison `ChainComplex.regradeTensorIso 0 0` and unit
+  comparison `ChainComplex.regradeSingleIso 0`.
+* `ChainComplex.restrictionMap_evaluation_coevaluation`: regrading `X` by `n` and `Y` by `-n`
+  carries morphisms `η : 𝟙 ⟶ X ⊗ Y` and `ε : Y ⊗ X ⟶ 𝟙` satisfying the zigzag identity on `X` to
+  morphisms satisfying the zigzag identity on the regrading of `X`, with no sign. For the dual of a
+  chain complex of modules this determines the regrading of its coevaluation
+  (`ChainComplex.restrictionMap_linearDualCoevaluation`).
 
 The tensor product of the regradings exists whenever `K ⊗ L` does, since their summands agree;
 this is an instance. The tensor signs on `ComplexShape.down ℤ` that define `K ⊗ L` are
@@ -324,6 +334,21 @@ lemma ι_regradeTensorIso_inv_f (p q k : ℤ) (h : p + q = n₁ + n₂ - k) :
     ιTensorObj K L p q (n₁ + n₂ - k) h ≫ (regradeTensorIso n₁ n₂ K L).inv.f k =
       regradeTensorInvSummand n₁ n₂ K L p q k h :=
   ι_regradeTensorInvF n₁ n₂ K L p q k h
+
+/-- On the summand `K_p ⊗ L_q` of `K ⊗ L` in degree `j`, the identification with the regrading of
+`K ⊗ L` by `n₁ + n₂` in degree `k`, for `n₁ + n₂ - k = j`, followed by the inverse of
+`ChainComplex.regradeTensorIso` is `ChainComplex.regradeTensorInvSummand`. -/
+@[reassoc]
+lemma ιTensorObj_restrictionXIso_inv_comp_regradeTensorIso_inv_f {p q j k : ℤ} (hpq : p + q = j)
+    (hj : (embeddingUpIntDownIntSub (n₁ + n₂)).f k = j) :
+    ιTensorObj K L p q j hpq ≫
+        ((tensorObj K L).restrictionXIso (embeddingUpIntDownIntSub (n₁ + n₂)) hj).inv ≫
+        (regradeTensorIso n₁ n₂ K L).inv.f k =
+      regradeTensorInvSummand n₁ n₂ K L p q k (by simp at hj; omega) := by
+  subst hj
+  simp only [restrictionXIso, eqToIso_refl, Iso.refl_inv]
+  -- the terms of the regrading are those of `K ⊗ L`, so the identification is an identity
+  exact (_ ≫= Category.id_comp _).trans (ι_regradeTensorIso_inv_f n₁ n₂ K L p q k _)
 
 variable {n₁ n₂ K L} in
 private lemma regradeTensorSummand_naturality {K₂ L₂ : ChainComplex C ℤ} [K₂.HasTensor L₂]
@@ -898,5 +923,280 @@ theorem regradeTensorHom_right_unitality :
     Iso.inv_hom_id, id_f]
 
 end Unitor
+
+end ChainComplex
+
+/-! ### The regrading by `0` is monoidal, and regrading transports zigzag identities -/
+
+namespace ChainComplex
+
+open HomologicalComplex ComplexShape
+
+section Naturality
+
+variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [HasZeroObject C] [∀ X₁ X₂ : GradedObject ℤ C, GradedObject.HasTensor X₁ X₂]
+  [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+  [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ C, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+  [∀ X₁ X₂ X₃ : GradedObject ℤ C, GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ X₁ X₂ X₃ : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+  (n₁ n₂ : ℤ) (K L : ChainComplex C ℤ)
+
+/-- Changing the shift of the second factor along `n₂ = n₂'` commutes with the comparison
+`ChainComplex.regradeTensorHom`. -/
+@[reassoc]
+theorem whiskerLeft_regradeIsoOfEq_hom_comp_regradeTensorHom {n₂' : ℤ} (h : n₂ = n₂') :
+    K.restriction (embeddingUpIntDownIntSub n₁) ◁ (regradeIsoOfEq h L).hom ≫
+        regradeTensorHom n₁ n₂' K L =
+      regradeTensorHom n₁ n₂ K L ≫ (regradeIsoOfEq (by omega) (K ⊗ L)).hom := by
+  subst h
+  simp only [regradeIsoOfEq_refl, Iso.refl_hom, whiskerLeft_id, Category.id_comp]
+  -- The identity of the regrading of `K ⊗ L` is spelled with `HomologicalComplex.tensorObj`.
+  exact (Category.comp_id _).symm
+
+/-- Changing the shift of the first factor along `n₁ = n₁'` commutes with the comparison
+`ChainComplex.regradeTensorHom`. -/
+@[reassoc]
+theorem regradeIsoOfEq_hom_whiskerRight_comp_regradeTensorHom {n₁' : ℤ} (h : n₁ = n₁') :
+    (regradeIsoOfEq h K).hom ▷ L.restriction (embeddingUpIntDownIntSub n₂) ≫
+        regradeTensorHom n₁' n₂ K L =
+      regradeTensorHom n₁ n₂ K L ≫ (regradeIsoOfEq (by omega) (K ⊗ L)).hom := by
+  subst h
+  simp only [regradeIsoOfEq_refl, Iso.refl_hom, id_whiskerRight, Category.id_comp]
+  -- The identity of the regrading of `K ⊗ L` is spelled with `HomologicalComplex.tensorObj`.
+  exact (Category.comp_id _).symm
+
+variable {L} in
+/-- The comparison `ChainComplex.regradeTensorHom` is natural in the second factor, stated with
+the left whiskering. -/
+@[reassoc]
+theorem whiskerLeft_restrictionMap_comp_regradeTensorHom {L' : ChainComplex C ℤ} (φ : L ⟶ L') :
+    K.restriction (embeddingUpIntDownIntSub n₁) ◁ restrictionMap φ (embeddingUpIntDownIntSub n₂) ≫
+        regradeTensorHom n₁ n₂ K L' =
+      regradeTensorHom n₁ n₂ K L ≫ restrictionMap (K ◁ φ) (embeddingUpIntDownIntSub (n₁ + n₂)) := by
+  -- `regradeTensorHom_naturality` is stated with the unbundled `HomologicalComplex.tensorHom`,
+  -- which is `⊗ₘ` by `HomologicalComplex.tensorHom_eq_mapBifunctorMap`.
+  rw [← id_tensorHom, ← id_tensorHom, tensorHom_eq_mapBifunctorMap, tensorHom_eq_mapBifunctorMap,
+    ← restrictionMap_id]
+  exact regradeTensorHom_naturality n₁ n₂ K L (𝟙 K) φ
+
+variable {K} in
+/-- The comparison `ChainComplex.regradeTensorHom` is natural in the first factor, stated with
+the right whiskering. -/
+@[reassoc]
+theorem restrictionMap_whiskerRight_comp_regradeTensorHom {K' : ChainComplex C ℤ} (φ : K ⟶ K') :
+    restrictionMap φ (embeddingUpIntDownIntSub n₁) ▷ L.restriction (embeddingUpIntDownIntSub n₂) ≫
+        regradeTensorHom n₁ n₂ K' L =
+      regradeTensorHom n₁ n₂ K L ≫ restrictionMap (φ ▷ L) (embeddingUpIntDownIntSub (n₁ + n₂)) := by
+  -- As above, `regradeTensorHom_naturality` is stated with `HomologicalComplex.tensorHom`.
+  rw [← tensorHom_id, ← tensorHom_id, tensorHom_eq_mapBifunctorMap, tensorHom_eq_mapBifunctorMap,
+    ← restrictionMap_id]
+  exact regradeTensorHom_naturality n₁ n₂ K L φ (𝟙 L)
+
+end Naturality
+
+section Monoidal
+
+variable (C : Type*) [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [HasZeroObject C] [∀ X₁ X₂ : GradedObject ℤ C, GradedObject.HasTensor X₁ X₂]
+  [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+  [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ C, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+  [∀ X₁ X₂ X₃ : GradedObject ℤ C, GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ X₁ X₂ X₃ : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+
+/-- **The regrading by `0` is a monoidal functor.** Its tensor comparison is
+`ChainComplex.regradeTensorIso 0 0`, which carries no sign, and its unit comparison is
+`ChainComplex.regradeSingleIso 0`. The axioms are `ChainComplex.regradeTensorHom_naturality`,
+`ChainComplex.regradeTensorHom_associativity`, `ChainComplex.regradeTensorHom_left_unitality` and
+`ChainComplex.regradeTensorHom_right_unitality` for the shifts `0`. -/
+noncomputable def regradeZeroCoreMonoidal : (regradeEquivalence C 0).functor.CoreMonoidal where
+  εIso := (regradeSingleIso 0 (𝟙_ C)).symm
+  μIso K L := regradeTensorIso 0 0 K L
+  -- Each axiom is the corresponding axiom of `ChainComplex.regradeTensorHom` for the shifts `0`.
+  -- `dsimp` writes the functor as `restriction`/`restrictionMap` and evaluates the shifts
+  -- `0 + 0` and `0 + 0 + 0` to `0` (`Int.reduceAdd`), after which the two sides agree.
+  μIso_hom_natural_left {K _} φ L := by
+    have h := restrictionMap_whiskerRight_comp_regradeTensorHom 0 0 L φ
+    dsimp only [regradeEquivalence_functor_obj, regradeEquivalence_functor_map,
+      Int.reduceAdd] at h ⊢
+    rw [regradeTensorIso_hom, regradeTensorIso_hom]
+    exact h
+  μIso_hom_natural_right {K _} L φ := by
+    have h := whiskerLeft_restrictionMap_comp_regradeTensorHom 0 0 L φ
+    dsimp only [regradeEquivalence_functor_obj, regradeEquivalence_functor_map,
+      Int.reduceAdd] at h ⊢
+    rw [regradeTensorIso_hom, regradeTensorIso_hom]
+    exact h
+  associativity K L M := by
+    have h := regradeTensorHom_associativity 0 0 0 K L M
+    rw [regradeIsoOfEq_refl, Iso.refl_hom, Category.comp_id] at h
+    dsimp only [regradeEquivalence_functor_obj, regradeEquivalence_functor_map,
+      Int.reduceAdd] at h ⊢
+    rw [regradeTensorIso_hom, regradeTensorIso_hom, regradeTensorIso_hom, regradeTensorIso_hom]
+    exact h
+  left_unitality K := by
+    have h := regradeTensorHom_left_unitality 0 0 K
+    rw [regradeSingleLeftUnitor_zero, regradeIsoOfEq_refl, Iso.refl_hom, Category.comp_id] at h
+    dsimp only [regradeEquivalence_functor_obj, regradeEquivalence_functor_map,
+      Int.reduceAdd] at h ⊢
+    rw [regradeTensorIso_hom]
+    exact h
+  right_unitality K := by
+    have h := regradeTensorHom_right_unitality 0 0 K
+    rw [regradeSingleRightUnitor_zero, regradeIsoOfEq_refl, Iso.refl_hom, Category.comp_id,
+      mul_zero, Int.negOnePow_zero, one_smul] at h
+    dsimp only [regradeEquivalence_functor_obj, regradeEquivalence_functor_map,
+      Int.reduceAdd] at h ⊢
+    rw [regradeTensorIso_hom]
+    exact h
+
+/-- The monoidal structure of the regrading by `0`, from `ChainComplex.regradeZeroCoreMonoidal`. -/
+noncomputable instance : (regradeEquivalence C 0).functor.Monoidal :=
+  (regradeZeroCoreMonoidal C).toMonoidal
+
+/-- The tensor comparison of the regrading by `0` is `ChainComplex.regradeTensorHom 0 0`. -/
+@[simp]
+theorem regradeEquivalence_zero_μ (K L : ChainComplex C ℤ) :
+    Functor.LaxMonoidal.μ (regradeEquivalence C 0).functor K L = regradeTensorHom 0 0 K L :=
+  (rfl)
+
+/-- The inverse tensor comparison of the regrading by `0` is the inverse of
+`ChainComplex.regradeTensorIso 0 0`. -/
+@[simp]
+theorem regradeEquivalence_zero_δ (K L : ChainComplex C ℤ) :
+    Functor.OplaxMonoidal.δ (regradeEquivalence C 0).functor K L =
+      (regradeTensorIso 0 0 K L).inv :=
+  (rfl)
+
+/-- The unit comparison of the regrading by `0` is the inverse of
+`ChainComplex.regradeSingleIso 0`. -/
+@[simp]
+theorem regradeEquivalence_zero_ε :
+    Functor.LaxMonoidal.ε (regradeEquivalence C 0).functor = (regradeSingleIso 0 (𝟙_ C)).inv :=
+  (rfl)
+
+/-- The inverse unit comparison of the regrading by `0` is `ChainComplex.regradeSingleIso 0`. -/
+@[simp]
+theorem regradeEquivalence_zero_η :
+    Functor.OplaxMonoidal.η (regradeEquivalence C 0).functor = (regradeSingleIso 0 (𝟙_ C)).hom :=
+  (rfl)
+
+variable {C}
+
+omit [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+  [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ C, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄] in
+/-- The unit of chain complexes is the unit of `C` placed in chain degree `0`, by definition of
+Mathlib's monoidal structure on homological complexes. -/
+private theorem tensorUnit_eq_single : 𝟙_ (ChainComplex C ℤ) = (single C (down ℤ) 0).obj (𝟙_ C) :=
+  rfl
+
+/-- The `ε` side of `ChainComplex.restrictionMap_evaluation_coevaluation`: the regrading by `-n + n`
+of `ε : Y ⊗ X ⟶ 𝟙`, whiskered by the regrading of `X` by `n` and followed by the identification
+of the regraded unit and the comparison `regradeTensorHom n 0`, is the comparison followed by the
+regrading of `X ◁ ε`. -/
+@[reassoc]
+private theorem whiskerLeft_restrictionMap_comp_regradeTensorHom_unit (n : ℤ)
+    {X Y : ChainComplex C ℤ} (ε : Y ⊗ X ⟶ 𝟙_ (ChainComplex C ℤ)) :
+    X.restriction (embeddingUpIntDownIntSub n) ◁ restrictionMap ε
+        (embeddingUpIntDownIntSub (-n + n)) ≫
+      X.restriction (embeddingUpIntDownIntSub n) ◁ (restrictionSingleIso
+        (embeddingUpIntDownIntSub (-n + n)) (𝟙_ C) 0 0 (by simp)).hom ≫
+      X.restriction (embeddingUpIntDownIntSub n) ◁ (regradeSingleIso 0 (𝟙_ C)).inv ≫
+        regradeTensorHom n 0 X (𝟙_ (ChainComplex C ℤ)) =
+      regradeTensorHom n (-n + n) X (Y ⊗ X) ≫
+        restrictionMap (X ◁ ε) (embeddingUpIntDownIntSub (n + (-n + n))) ≫
+          (regradeIsoOfEq (by omega) (X ⊗ 𝟙_ (ChainComplex C ℤ))).hom := by
+  -- The regraded units in degrees `-n + n` and `0` differ by `regradeIsoOfEq`.
+  have e₁ : (restrictionSingleIso (embeddingUpIntDownIntSub (-n + n)) (𝟙_ C) 0 0
+      (by simp)).hom ≫ (regradeSingleIso 0 (𝟙_ C)).inv =
+        (regradeIsoOfEq (neg_add_cancel n) (𝟙_ (ChainComplex C ℤ))).hom := by
+    rw [regradeSingleIso_def]
+    exact restrictionSingleIso_hom_comp_restrictionSingleIso_inv (neg_add_cancel n) (𝟙_ C) _ _
+  rw [← whiskerLeft_comp_assoc _ _ (regradeSingleIso 0 (𝟙_ C)).inv, e₁,
+    whiskerLeft_regradeIsoOfEq_hom_comp_regradeTensorHom,
+    whiskerLeft_restrictionMap_comp_regradeTensorHom_assoc]
+
+/-- The `η` side of `ChainComplex.restrictionMap_evaluation_coevaluation`: the regrading by
+`n + -n` of `η : 𝟙 ⟶ X ⊗ Y`, read from the identification of the regraded unit, whiskered by the
+regrading of `X` by `n` and followed by the comparison `regradeTensorHom (n + -n) n`, is the
+comparison `regradeTensorHom 0 n` followed by the regrading of `η ▷ X`. -/
+@[reassoc]
+private theorem restrictionMap_whiskerRight_comp_regradeTensorHom_unit (n : ℤ)
+    {X Y : ChainComplex C ℤ} (η : 𝟙_ (ChainComplex C ℤ) ⟶ X ⊗ Y) :
+    ((restrictionSingleIso (embeddingUpIntDownIntSub (n + -n)) (𝟙_ C) 0 0
+        (by simp)).inv ≫ restrictionMap η (embeddingUpIntDownIntSub (n + -n))) ▷
+          X.restriction (embeddingUpIntDownIntSub n) ≫
+        regradeTensorHom (n + -n) n (X ⊗ Y) X =
+      (regradeSingleIso 0 (𝟙_ C)).inv ▷ X.restriction (embeddingUpIntDownIntSub n) ≫
+        regradeTensorHom 0 n (𝟙_ (ChainComplex C ℤ)) X ≫
+          (regradeIsoOfEq (by omega) (𝟙_ (ChainComplex C ℤ) ⊗ X)).hom ≫
+            restrictionMap (η ▷ X) (embeddingUpIntDownIntSub (n + -n + n)) := by
+  -- The regraded units in degrees `0` and `n + -n` differ by `regradeIsoOfEq`.
+  have e₂ : (regradeSingleIso 0 (𝟙_ C)).inv ≫
+      (regradeIsoOfEq (add_neg_cancel n).symm (𝟙_ (ChainComplex C ℤ))).hom =
+        (restrictionSingleIso (embeddingUpIntDownIntSub (n + -n)) (𝟙_ C) 0 0 (by simp)).inv := by
+    rw [regradeSingleIso_def]
+    exact restrictionSingleIso_inv_comp_regradeIsoOfEq_hom _ (𝟙_ C) _ _
+  rw [comp_whiskerRight_assoc, restrictionMap_whiskerRight_comp_regradeTensorHom, ← e₂,
+    comp_whiskerRight_assoc, regradeIsoOfEq_hom_whiskerRight_comp_regradeTensorHom_assoc]
+
+/-- **Regrading transports the zigzag identity.** Let `η : 𝟙 ⟶ X ⊗ Y` and `ε : Y ⊗ X ⟶ 𝟙` be
+morphisms of chain complexes satisfying the zigzag identity
+`η ▷ X ≫ α ≫ X ◁ ε = λ ≫ ρ⁻¹` on `X`. Regrade `X` by `n` and `Y` by `-n`, and read the
+regradings of `η` and `ε` through the comparisons `ChainComplex.regradeTensorIso` and the
+identification of the regraded unit with the unit of cochain complexes. Then the regraded
+morphisms satisfy the same zigzag identity on the regrading of `X`, with no sign: the comparisons
+are compatible with the associators and with the unitors of a unit placed in degree `0`. -/
+theorem restrictionMap_evaluation_coevaluation (n : ℤ) {X Y : ChainComplex C ℤ}
+    (η : 𝟙_ (ChainComplex C ℤ) ⟶ X ⊗ Y) (ε : Y ⊗ X ⟶ 𝟙_ (ChainComplex C ℤ))
+    (h : η ▷ X ≫ (α_ X Y X).hom ≫ X ◁ ε = (λ_ X).hom ≫ (ρ_ X).inv) :
+    ((restrictionSingleIso (embeddingUpIntDownIntSub (n + -n)) (𝟙_ C) 0 0 (by simp)).inv ≫
+        restrictionMap η (embeddingUpIntDownIntSub (n + -n)) ≫
+          (regradeTensorIso n (-n) X Y).inv) ▷ X.restriction (embeddingUpIntDownIntSub n) ≫
+      (α_ _ _ _).hom ≫
+        X.restriction (embeddingUpIntDownIntSub n) ◁ (regradeTensorHom (-n) n Y X ≫
+          restrictionMap ε (embeddingUpIntDownIntSub (-n + n)) ≫
+            (restrictionSingleIso (embeddingUpIntDownIntSub (-n + n)) (𝟙_ C) 0 0
+              (by simp)).hom) =
+      (λ_ _).hom ≫ (ρ_ _).inv := by
+  rw [← cancel_mono (ρ_ _).hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  -- Express both unitors of the regrading of `X` through the comparisons and the regradings of
+  -- the unitors of `X`.
+  have hrho : (ρ_ (X.restriction (embeddingUpIntDownIntSub n))).hom =
+      X.restriction (embeddingUpIntDownIntSub n) ◁ (regradeSingleIso 0 (𝟙_ C)).inv ≫
+        regradeTensorHom n 0 X (𝟙_ (ChainComplex C ℤ)) ≫
+          restrictionMap (ρ_ X).hom (embeddingUpIntDownIntSub (n + 0)) ≫
+            (regradeIsoOfEq (add_zero n) X).hom := by
+    have h' := regradeTensorHom_right_unitality n 0 X
+    rw [mul_zero, Int.negOnePow_zero, one_smul, regradeSingleRightUnitor_zero] at h'
+    dsimp only [tensorUnit_eq_single]
+    exact h'
+  have hlam : (λ_ (X.restriction (embeddingUpIntDownIntSub n))).hom =
+      (regradeSingleIso 0 (𝟙_ C)).inv ▷ X.restriction (embeddingUpIntDownIntSub n) ≫
+        regradeTensorHom 0 n (𝟙_ (ChainComplex C ℤ)) X ≫
+          restrictionMap (λ_ X).hom (embeddingUpIntDownIntSub (0 + n)) ≫
+            (regradeIsoOfEq (zero_add n) X).hom := by
+    have h' := regradeTensorHom_left_unitality 0 n X
+    rw [regradeSingleLeftUnitor_zero] at h'
+    dsimp only [tensorUnit_eq_single]
+    exact h'
+  rw [hrho, hlam]
+  simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]
+  -- Move the regraded `ε` past the comparisons, then the associator, then the regraded `η`, so
+  -- that the left-hand side becomes the regrading of the zigzag of `X` followed by
+  -- identifications of shifts.
+  rw [whiskerLeft_restrictionMap_comp_regradeTensorHom_unit_assoc,
+    ← regradeTensorHom_associativity_assoc, ← regradeTensorIso_hom n (-n) X Y,
+    inv_hom_whiskerRight_assoc, ← comp_whiskerRight_assoc,
+    restrictionMap_whiskerRight_comp_regradeTensorHom_unit_assoc]
+  congr 2
+  simp only [← regradeIsoOfEq_hom_naturality_assoc, regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom,
+    ← restrictionMap_comp_assoc]
+  rw [reassoc_of% h, Iso.inv_hom_id, Category.comp_id]
+
+end Monoidal
 
 end ChainComplex

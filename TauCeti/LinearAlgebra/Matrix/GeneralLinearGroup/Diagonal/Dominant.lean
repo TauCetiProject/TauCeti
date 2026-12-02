@@ -1,0 +1,74 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus
+
+/-!
+# Dominant diagonal matrices in `GL_m(R)` for a valuation
+
+Given a valuation `v : Valuation R Γ₀` on a ring `R` and a finite preordered index type `m`, a
+diagonal matrix `TauCeti.diagGL t` (`t : m → Rˣ`) is *dominant* if its diagonal entries have weakly
+increasing multiplicative valuations (`i ≤ j → v (t i) ≤ v (t j)`).
+
+This file packages these matrices as the submonoid `Valuation.dominantDiagSubmonoid v m` of
+`GL m R`, defined as the image of `TauCeti.dominantTorus m v` under `TauCeti.diagGL`:
+
+* `Valuation.dominantDiagSubmonoid`: the submonoid `T⁺ ⊆ GL_m(R)` of dominant diagonal matrices.
+* `Valuation.mem_dominantDiagSubmonoid_iff`: existential membership characterization.
+* `Valuation.diagGL_mem_dominantDiagSubmonoid_iff`: `diagGL t ∈ v.dominantDiagSubmonoid m` iff
+  `i ↦ v (t i)` is monotone.
+* `Valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid`: if `v (ϖ : R) ≤ 1`, then
+  `diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`.
+-/
+
+public section
+
+open Matrix TauCeti
+
+namespace Valuation
+
+variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀)
+  {m : Type*} [Fintype m] [DecidableEq m] [Preorder m]
+
+/-- The submonoid of `GL_m(R)` consisting of dominant diagonal matrices `diagGL t`, where
+`t : m → Rˣ` has weakly increasing multiplicative valuations (`i ≤ j → v (t i) ≤ v (t j)`). -/
+def dominantDiagSubmonoid (m : Type*) [Fintype m] [DecidableEq m] [Preorder m] :
+    Submonoid (GL m R) :=
+  (dominantTorus m v).map diagGL
+
+/-- A matrix lies in `v.dominantDiagSubmonoid m` iff it is `diagGL t` for some `t : m → Rˣ` with
+weakly increasing multiplicative valuations. -/
+theorem mem_dominantDiagSubmonoid_iff {g : GL m R} :
+    g ∈ v.dominantDiagSubmonoid m ↔
+      ∃ t : m → Rˣ, (Monotone fun i ↦ v (t i : R)) ∧ diagGL t = g := by
+  simp [dominantDiagSubmonoid]
+
+/-- A diagonal matrix `diagGL t` lies in `v.dominantDiagSubmonoid m` iff its diagonal entries have
+weakly increasing multiplicative valuations. -/
+@[simp]
+theorem diagGL_mem_dominantDiagSubmonoid_iff {t : m → Rˣ} :
+    diagGL t ∈ v.dominantDiagSubmonoid m ↔ Monotone fun i ↦ v (t i : R) := by
+  simpa only [dominantDiagSubmonoid, mem_dominantTorus_iff] using
+    (Submonoid.mem_map_iff_mem diagGL_injective (S := dominantTorus m v) (x := t))
+
+/-- If `v (ϖ : R) ≤ 1`, then the step diagonal matrix
+`diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`. -/
+theorem diagGL_ite_inv_mem_dominantDiagSubmonoid {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) {m : Type*} [Fintype m]
+    [DecidableEq m] [Preorder m] [DecidableLE m] {ϖ : Rˣ} (hϖ : v (ϖ : R) ≤ 1) (a : m) :
+    diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1) ∈ v.dominantDiagSubmonoid m := by
+  have hne : v (ϖ : R) ≠ 0 :=
+    left_ne_zero_of_mul (by rw [← map_mul, Units.mul_inv, map_one]; exact one_ne_zero)
+  have h1 : 1 ≤ (v (ϖ : R))⁻¹ := (one_le_inv₀ (pos_iff_ne_zero.mpr hne)).mpr hϖ
+  rw [diagGL_mem_dominantDiagSubmonoid_iff]
+  intro i j hij
+  by_cases hi : a ≤ i
+  · simp [hi, hi.trans hij]
+  · by_cases hj : a ≤ j <;> simp [hi, hj, h1]
+
+end Valuation

@@ -146,6 +146,11 @@ theorem padicUnitPart_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
     padicUnitPart p (padicIntUnitsInclusion p u) = u :=
   padicUnitPart_apply_of_eq (k := 0) (by simp)
 
+/-- The unramified character `μ_a` of `ℚ_pˣ` is trivial on `ℤ_pˣ`. -/
+theorem unramifiedCharacter_padicIntUnitsInclusion {G : Type*} [Group G] [TopologicalSpace G]
+    (a : G) (u : ℤ_[p]ˣ) : unramifiedCharacter ℚ_[p] a (padicIntUnitsInclusion p u) = 1 := by
+  simp [PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
+
 /-- **Homomorphisms out of `ℚ_pˣ`.** A homomorphism from `ℚ_pˣ` to a monoid is determined by its
 value at `p` and its restriction to `ℤ_pˣ`. -/
 theorem padicUnits_hom_ext {M : Type*} [Monoid M] {f g : ℚ_[p]ˣ →* M}

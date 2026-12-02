@@ -33,6 +33,8 @@ are the orthogonal matrices.
 
 * `TauCeti.sq_eq_one_of_smul_one_mem_orthogonalGroup`: a scalar orthogonal matrix over a nonempty
   index type has scalar a square root of one.
+* `TauCeti.det_mul_self_of_mem_orthogonalGroup`: the determinant of an orthogonal matrix squares to
+  one.
 * `TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup`: the determinant of an orthogonal matrix
   is `1` or `-1`.
 * `TauCeti.det_orthogonalDiagonalReflection`: the diagonal reflection has determinant `-1`.
@@ -61,14 +63,20 @@ theorem sq_eq_one_of_smul_one_mem_orthogonalGroup {n : Type*} [Fintype n] [Decid
   have hentry := congrFun (congrFun h (Classical.arbitrary n)) (Classical.arbitrary n)
   simpa [sq] using hentry
 
-/-- Over a ring without zero divisors, the determinant of an orthogonal matrix is `1` or `-1`: the
-orthogonality relation `Aᵀ * A = 1` gives `det A * det A = 1`. -/
+/-- The determinant of an orthogonal matrix squares to one: the orthogonality relation
+`Aᵀ * A = 1` gives `det A * det A = 1`. -/
+theorem det_mul_self_of_mem_orthogonalGroup {n : Type*} [Fintype n] [DecidableEq n]
+    {R : Type*} [CommRing R] {A : Matrix n n R} (hA : A ∈ Matrix.orthogonalGroup n R) :
+    A.det * A.det = 1 := by
+  have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff n R).1 hA)
+  rwa [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at h
+
+/-- Over a ring without zero divisors, the determinant of an orthogonal matrix is `1` or `-1`, since
+`det A * det A = 1` (`TauCeti.det_mul_self_of_mem_orthogonalGroup`). -/
 theorem det_eq_one_or_neg_one_of_mem_orthogonalGroup {n : Type*} [Fintype n] [DecidableEq n]
     {R : Type*} [CommRing R] [NoZeroDivisors R] {A : Matrix n n R}
-    (hA : A ∈ Matrix.orthogonalGroup n R) : A.det = 1 ∨ A.det = -1 := by
-  have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff n R).1 hA)
-  rw [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at h
-  exact mul_self_eq_one_iff.1 h
+    (hA : A ∈ Matrix.orthogonalGroup n R) : A.det = 1 ∨ A.det = -1 :=
+  mul_self_eq_one_iff.1 (det_mul_self_of_mem_orthogonalGroup hA)
 
 section DiagonalReflection
 

@@ -418,7 +418,6 @@ theorem spanYoungSymmetrizerEquivOfFinrankEq_apply_generator
   spanSingletonHomEquivRange_symm_apply_generator ρ _ _ w
 
 /-- The inverse of `Representation.spanYoungSymmetrizerEquivOfFinrankEq` sends `r w` to `r c_μ`. -/
-@[simp]
 theorem spanYoungSymmetrizerEquivOfFinrankEq_symm_apply_asAlgebraHom
     {μ : d.Partition} (hM : finrank k M = finrank ℚ (spechtModule (R := ℚ) μ))
     (w : LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k))) (hw : w ≠ 0)
@@ -492,7 +491,6 @@ theorem spanYoungSymmetrizerEquivSpechtModuleℂ_apply_generator (μ : d.Partiti
 
 /-- The inverse of `Nat.Partition.spanYoungSymmetrizerEquivSpechtModuleℂ` sends `r w` to `r c_μ`,
 for the chosen vector `w` of `c_μ S^μ_ℂ`. -/
-@[simp]
 theorem spanYoungSymmetrizerEquivSpechtModuleℂ_symm_apply_asAlgebraHom (μ : d.Partition)
     (r : MonoidAlgebra ℂ (Equiv.Perm (Fin d))) :
     μ.spanYoungSymmetrizerEquivSpechtModuleℂ.symm

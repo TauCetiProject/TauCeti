@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Basic
+public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Semisimple.Restriction
+public import TauCeti.RepresentationTheory.Semisimplification
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Semisimplicity of induced representations
@@ -33,12 +36,21 @@ form that needs only the spanning images rather than the direct sum. The two fac
 generator maps hold over any commutative ring and live with the rest of the generator API in
 `TauCeti.RepresentationTheory.Induction.Basic`.
 
+Under the same hypotheses on `N ≤ H`, induction commutes with semisimplification: for every
+finite-dimensional `ρ`, `(Ind_H^G ρ)^ss ≅ Ind_H^G (ρ^ss)`
+(`Representation.nonempty_equiv_semisimplification_ind`). Induction from a finite-index subgroup
+is exact, so `Ind_H^G` of a composition series of `ρ` is a filtration of `Ind_H^G ρ` whose
+subquotients `Ind_H^G` of the composition factors are semisimple by the previous result; their sum
+is `Ind_H^G (ρ^ss)`.
+
 ## Main results
 
 * `Representation.isSemisimpleRepresentation_ind_comp_subtype`: if the restriction of `ρ` to `N`
   is semisimple, so is the restriction of `Ind_H^G ρ` to `N`, with no finiteness assumption.
 * `Representation.isSemisimpleRepresentation_ind`: induction from a subgroup containing a normal
   subgroup of invertible index preserves semisimplicity.
+* `Representation.nonempty_equiv_semisimplification_ind`: under the same hypotheses, the
+  semisimplification of `Ind_H^G ρ` is `Ind_H^G` of the semisimplification of `ρ`.
 -/
 
 public section
@@ -88,5 +100,42 @@ theorem isSemisimpleRepresentation_ind (ρ : Representation k H U) (hNH : N ≤ 
     infer_instance
   have := isSemisimpleRepresentation_ind_comp_subtype ρ hNH
   exact isSemisimpleRepresentation_of_comp_subtype _ N
+
+/-- **Induction commutes with semisimplification** when a normal subgroup of invertible index is
+contained in the inducing subgroup. Let `N ≤ H ≤ G` with `N` normal in `G` and `[G : N]` invertible
+in `k`. For a finite-dimensional representation `ρ` of `H`, the semisimplification of `Ind_H^G ρ`
+is equivalent to `Ind_H^G` of the semisimplification of `ρ`. -/
+theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH : N ≤ H)
+    [H.FiniteIndex] [NeZero (N.index : k)] [FiniteDimensional k U] :
+    Nonempty ((ind H.subtype ρ).semisimplification.Equiv
+      (ind H.subtype ρ.semisimplification)) := by
+  induction hn : Module.finrank k U using Nat.strong_induction_on generalizing U with
+  | _ n ih =>
+  by_cases hρ : ρ.IsSemisimpleRepresentation
+  · -- A semisimple `ρ` induces to a semisimple representation, its own semisimplification.
+    have := isSemisimpleRepresentation_ind ρ hNH
+    obtain ⟨e₁⟩ := (ind H.subtype ρ).nonempty_equiv_semisimplification_iff.mpr this
+    obtain ⟨e₂⟩ := ρ.nonempty_equiv_semisimplification_iff.mpr hρ
+    exact ⟨e₁.trans (Equiv.ind H.subtype e₂.symm)⟩
+  -- Otherwise `ρ` has a subrepresentation `X` other than `⊥` and `⊤`.
+  obtain ⟨X, hX₀, hX₁⟩ : ∃ X : Subrepresentation ρ, X ≠ ⊥ ∧ X ≠ ⊤ := by
+    by_contra! h
+    exact hρ ⟨fun X ↦ (eq_or_ne X ⊥).elim (fun hX ↦ ⟨⊤, hX ▸ isCompl_bot_top⟩)
+      fun hX ↦ ⟨⊥, h X hX ▸ isCompl_top_bot⟩⟩
+  -- Both `X` and `U / X` have smaller dimension, so the statement holds for them.
+  have hX₀' : X.toSubmodule ≠ ⊥ := fun h ↦ hX₀ (Subrepresentation.toSubmodule_injective h)
+  have hX₁' : X.toSubmodule ≠ ⊤ := fun h ↦ hX₁ (Subrepresentation.toSubmodule_injective h)
+  have hsum := Submodule.finrank_quotient_add_finrank X.toSubmodule
+  have hpos := Submodule.one_le_finrank_iff.mpr hX₀'
+  obtain ⟨eX⟩ := ih _ (hn ▸ Submodule.finrank_lt hX₁') X.toRepresentation rfl
+  obtain ⟨eQ⟩ := ih _ (by omega) X.quotient rfl
+  -- Induce the short exact sequence `0 → X → U → U / X → 0` and compare semisimplifications.
+  obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_prod_of_exact (X.subtype.ind H.subtype)
+    (X.mkQ.ind H.subtype) (X.subtype.ind_injective X.subtype_injective)
+    (X.mkQ.ind_surjective H.subtype X.mkQ_surjective)
+    (X.subtype.ind_exact X.mkQ X.exact_subtype_mkQ)
+  obtain ⟨e₂⟩ := X.nonempty_equiv_semisimplification_prod_quotient
+  exact ⟨e₁.trans ((eX.prodCongr eQ).trans ((indProdEquiv _ _ _).symm.trans
+    (Equiv.ind H.subtype e₂.symm)))⟩
 
 end Representation

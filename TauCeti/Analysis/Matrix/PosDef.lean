@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Topology.Instances.Matrix
@@ -24,7 +25,8 @@ complex matrices is convex over `ℝ`.
 Positivity of the real part of `star x ⬝ᵥ M *ᵥ x` on nonzero vectors cuts out an open set
 of real or complex square matrices, Hermitian or not. Hence it survives a small multiple of a
 converging perturbation, eventually along any filter. A sesquilinear form has this positivity
-exactly when its Gram matrix in a finite basis does.
+exactly when its Gram matrix in a finite basis does, and then the Gram matrix of a Hermitian form
+is positive definite.
 
 The positive-definite cone itself is not open in the space of all square matrices — the
 Hermitian condition cuts out a proper subspace once there are at least two rows. On the
@@ -47,16 +49,31 @@ bound. These inverse-segment arguments are adapted from the
   a small fixed multiple of a converging perturbation;
 * `LinearMap.forall_re_pos_iff_toMatrix₂` — a sesquilinear form has this positivity exactly when
   its Gram matrix in a finite basis does;
+* `Module.Basis.posDef_toMatrix₂` — the Gram matrix of a Hermitian form with this positivity is
+  positive definite;
 * `TauCeti.measurableSet_setOfPred_posDef` — the positive-definite real matrices form a
   measurable set.
+* `TauCeti.strictlyAccretiveEntries` — the strictly accretive real entry arrays, whose quadratic
+  form is positive on nonzero vectors, an open set (`TauCeti.isOpen_strictlyAccretiveEntries`);
+* `TauCeti.isClosed_setOf_le_dotProduct` — the real entry arrays with
+  `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` form a closed set, compact once the entries are bounded
+  (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
-* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields.
+* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
+* `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
+  definite.
 -/
 
 public section
+
+open scoped ComplexOrder MatrixOrder in
+/-- A matrix above a positive-definite matrix in Loewner order is positive definite. -/
+theorem Matrix.PosDef.of_le {ι 𝕜 : Type*} [RCLike 𝕜] {P Q : Matrix ι ι 𝕜} (hP : P.PosDef)
+    (hPQ : P ≤ Q) : Q.PosDef := by
+  simpa only [add_sub_cancel] using hP.add_posSemidef (Matrix.le_iff.mp hPQ)
 
 noncomputable section
 
@@ -133,6 +150,46 @@ theorem measurableSet_setOfPred_posDef {ι : Type*} [Finite ι] :
     (by simpa only [star_trivial, RCLike.re_to_real] using
       (isOpen_setOfPred_re_dotProduct_pos (𝕜 := ℝ) (ι := ι)).measurableSet)
 
+section StrictlyAccretiveEntries
+
+variable {n : Type*} [Fintype n]
+
+/-- The strictly accretive real entry arrays: those whose matrix has a quadratic form that is
+positive on nonzero vectors. The matrix need not be symmetric; over `ℝ` this says exactly that
+`of p + (of p)ᵀ` is positive definite. -/
+def strictlyAccretiveEntries (n : Type*) [Fintype n] : Set (n → n → ℝ) :=
+  {p | ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)}
+
+@[simp]
+theorem mem_strictlyAccretiveEntries {p : n → n → ℝ} :
+    p ∈ strictlyAccretiveEntries n ↔ ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ) :=
+  Iff.rfl
+
+/-- Strict accretivity, positivity of the quadratic form on nonzero vectors, is an open condition
+on the entries. -/
+theorem isOpen_strictlyAccretiveEntries : IsOpen (strictlyAccretiveEntries n) := by
+  have h := (isOpen_setOfPred_re_dotProduct_pos (ι := n) (𝕜 := ℝ)).preimage
+    (continuous_matrixOf.2 continuous_id)
+  simpa only [strictlyAccretiveEntries, Set.preimage_ofPred_eq, id, star_trivial,
+    RCLike.re_to_real] using h
+
+/-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` form a closed set. -/
+theorem isClosed_setOf_le_dotProduct (c : ℝ) :
+    IsClosed {p : n → n → ℝ | ∀ ξ : n → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)} := by
+  rw [Set.ofPred_forall]
+  exact isClosed_iInter fun ξ ↦ isClosed_le continuous_const
+    (continuous_const.dotProduct
+      ((continuous_matrixOf.2 continuous_id).matrix_mulVec continuous_const))
+
+/-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` and norm at most `C`
+form a compact set. -/
+theorem isCompact_setOf_le_dotProduct_inter_closedBall (c C : ℝ) :
+    IsCompact ({p : n → n → ℝ | ∀ ξ : n → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)} ∩
+      Metric.closedBall 0 C) :=
+  (isCompact_closedBall 0 C).inter_left (isClosed_setOf_le_dotProduct c)
+
+end StrictlyAccretiveEntries
+
 end TauCeti
 
 namespace Matrix
@@ -172,6 +229,17 @@ theorem LinearMap.forall_re_pos_iff_toMatrix₂ {𝕜 E n : Type*} [RCLike 𝕜]
     exact hB _ (b.equivFun.symm.map_ne_zero_iff.2 hx)
   · rw [apply_eq_star_dotProduct_toMatrix₂_mulVec b]
     exact hB _ (by simpa using hv)
+
+open scoped ComplexOrder in
+/-- The matrix of a Hermitian sesquilinear form with positive real part on nonzero vectors is
+positive definite, in any finite basis. -/
+theorem Module.Basis.posDef_toMatrix₂ {𝕜 E ι : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι 𝕜 E) {g : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜}
+    (hg : g.IsSymm) (hpos : ∀ v, v ≠ 0 → 0 < RCLike.re (g v v)) :
+    (LinearMap.toMatrix₂ b b g).PosDef := by
+  have hH := (LinearMap.isSymm_iff_isHermitian_toMatrix b).mp hg
+  exact Matrix.PosDef.of_dotProduct_mulVec_pos hH fun x hx ↦ RCLike.pos_iff.mpr
+    ⟨(LinearMap.forall_re_pos_iff_toMatrix₂ b).mp hpos x hx, hH.im_star_dotProduct_mulVec_self x⟩
 
 /-- Every real convex combination of positive-definite matrices is positive definite. -/
 theorem Matrix.PosDef.one_sub_smul_add_smul {ι R : Type*} [Ring R] [PartialOrder R]

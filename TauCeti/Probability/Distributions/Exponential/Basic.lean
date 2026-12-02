@@ -75,7 +75,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `hasLaw_min_iid_expMeasure` — minimum of `d` i.i.d. exponentials of rate `r` is exponential of
   rate `d * r`.
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
-  and its law equivalence with `expMeasure`.
+  and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`.
 
 ## References
 
@@ -586,6 +586,31 @@ theorem isProbabilityMeasure_nnrealExpMeasure {r : ℝ} (hr : 0 < r) :
   let _ := isProbabilityMeasure_expMeasure hr
   rw [nnrealExpMeasure_def]
   infer_instance
+
+/-- The exponential measure on `ℝ≥0` is finite for every rate: it is a probability measure for a
+positive rate and the zero measure otherwise. -/
+instance isFiniteMeasure_nnrealExpMeasure (r : ℝ) : IsFiniteMeasure (nnrealExpMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [nnrealExpMeasure_def, expMeasure_of_nonpos hr, Measure.map_zero]
+    infer_instance
+  · have := isProbabilityMeasure_nnrealExpMeasure hr
+    infer_instance
+
+/-- The mean of the exponential measure of rate `r` on `ℝ≥0` is `r⁻¹`, as an extended nonnegative
+integral. This holds for every rate: for `r ≤ 0` the measure is zero and so is
+`ENNReal.ofReal r⁻¹`. -/
+@[simp]
+theorem lintegral_coe_nnrealExpMeasure (r : ℝ) :
+    ∫⁻ x, (x : ℝ≥0∞) ∂nnrealExpMeasure r = ENNReal.ofReal r⁻¹ := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [nnrealExpMeasure_def, expMeasure_of_nonpos hr,
+      ENNReal.ofReal_of_nonpos (inv_nonpos.2 hr)]
+  have := isProbabilityMeasure_expMeasure hr
+  rw [nnrealExpMeasure_def, lintegral_map (by fun_prop) measurable_real_toNNReal,
+    ← integral_id_expMeasure hr, ofReal_integral_eq_lintegral_ofReal (f := fun x ↦ x)
+      ((memLp_id_expMeasure hr).integrable one_le_two)
+      (by filter_upwards [ae_pos_expMeasure r] with x hx using hx.le)]
+  simp only [ENNReal.ofReal]
 
 /-- Coercing `nnrealExpMeasure r` back to `ℝ` recovers `expMeasure r`, for every rate `r`
 (including nonpositive rates, where both measures are zero). -/

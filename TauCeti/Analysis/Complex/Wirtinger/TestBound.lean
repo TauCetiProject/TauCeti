@@ -43,6 +43,7 @@ open scoped ContDiff Convolution Distributions ENNReal NNReal Topology
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
   {p q : ℝ≥0∞} [p.HolderConjugate q]
 
+omit [CompleteSpace F] in
 private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
     (hp_top : p ≠ (∞ : ℝ≥0∞)) {U : Opens ℂ} {W K : Set ℂ} {C : ℝ≥0}
     (hC : ∀ v : ℂ → F, ContDiffOn ℝ ∞ v W →

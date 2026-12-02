@@ -25,7 +25,10 @@ cut into many pieces of comparable size, as in the dyadic decompositions behind 
 lemma.
 
 A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a function in `Lᵖ(t)`
-(`TauCeti.memLp_indicator_of_memLp_restrict_inter`).
+(`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
+seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
+vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
+(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`).
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
@@ -96,6 +99,20 @@ theorem memLp_indicator_of_memLp_restrict_inter {α ε : Type*} [MeasurableSpace
     MemLp (s.indicator f) p (μ.restrict t) := by
   rwa [memLp_indicator_iff_restrict hs.nullMeasurableSet, Measure.restrict_restrict hs,
     Set.inter_comm]
+
+/-- The `Lᵖ(t)` seminorm of `f` extended by zero off the measurable set `s` is the `Lᵖ(s ∩ t)`
+seminorm of `f`. -/
+theorem eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter {α ε : Type*} [MeasurableSpace α]
+    [TopologicalSpace ε] [ESeminormedAddMonoid ε] {μ : Measure α} {s : Set α}
+    (hs : MeasurableSet s) (t : Set α) (f : α → ε) (p : ℝ≥0∞) :
+    eLpNorm (s.indicator f) p (μ.restrict t) = eLpNorm f p (μ.restrict (s ∩ t)) := by
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet, Measure.restrict_restrict hs]
+
+/-- A function vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`. -/
+theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [MeasurableSpace α]
+    [TopologicalSpace ε] [Zero ε] [ENorm ε] {μ : Measure α} {f : α → ε} {s : Set α}
+    (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
+  rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
 
 /-- **Exhaustion.** If the restrictions of `f` to measurable sets `A k` have `Lᵖ` seminorm at
 most `M`, and almost every point where `f` does not vanish lies in `A k` for all large `k`, then

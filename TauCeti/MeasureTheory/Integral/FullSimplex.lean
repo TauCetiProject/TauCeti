@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Convex.FullSimplex
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -39,6 +40,8 @@ These are the scalar computations behind Stokes' theorem on the standard simplex
 ## Main results
 
 * `TauCeti.volume_real_fullSimplex_zero`: `Δ⁰` has real volume `1`.
+* `TauCeti.volume_fullSimplex_diff_interior`: the points of `Δᵖ` outside its interior form a null
+  set.
 * `TauCeti.setIntegral_fullSimplex_eq_iterated`: the integral over `Δᵖ⁺¹` of a function integrable
   on it, as an iterated integral along the `j`-th coordinate and then over `Δᵖ`.
 * `ContDiffOn.integral_fderivWithin_fullSimplex`: the integral over `Δᵖ⁺¹` of the `j`-th partial
@@ -67,6 +70,12 @@ theorem volume_real_fullSimplex_zero : volume.real (fullSimplex 0) = 1 := by
   rw [fullSimplex_zero_eq_univ, volume_euclideanSpace_eq_dirac]
   simp
 
+/-- The points of the standard simplex outside its interior form a null set. -/
+theorem volume_fullSimplex_diff_interior (p : ℕ) :
+    volume (fullSimplex p \ interior (fullSimplex p)) = 0 := by
+  rw [← (isClosed_fullSimplex p).frontier_eq]
+  exact Convex.addHaar_frontier volume (convex_fullSimplex p)
+
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 omit [CompleteSpace F] in
@@ -82,13 +91,10 @@ theorem setIntegral_fullSimplex_eq_iterated {p : ℕ}
   -- the `j`-th coordinate.
   set Δ := fullSimplex (p + 1)
   have hΔc : IsCompact Δ := isCompact_fullSimplex _
-  set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (p + 1) ↦ ℝ) j
-  set Γ := e.symm.trans (MeasurableEquiv.toLp 2 (Fin (p + 1) → ℝ))
-  have hΓ : MeasurePreserving Γ :=
-    (PiLp.volume_preserving_toLp _).comp
-      (volume_preserving_piFinSuccAbove (fun _ : Fin (p + 1) ↦ ℝ) j).symm
-  have hΓγ (q : ℝ × (Fin p → ℝ)) : Γ q = toLp 2 (j.insertNth q.1 q.2) := by
-    simp [Γ, e, MeasurableEquiv.piFinSuccAbove_symm_apply]
+  set Γ := (euclideanSpaceEquivProd j).symm
+  have hΓ : MeasurePreserving Γ := (measurePreserving_euclideanSpaceEquivProd j).symm
+  have hΓγ (q : ℝ × (Fin p → ℝ)) : Γ q = toLp 2 (j.insertNth q.1 q.2) :=
+    euclideanSpaceEquivProd_symm_apply j q
   set S : Set (ℝ × (Fin p → ℝ)) := Γ ⁻¹' Δ
   have hmem (y : Fin p → ℝ) (t : ℝ) :
       (t, y) ∈ S ↔ y ∈ coordinateSimplex (Fin p) ∧ t ∈ Icc 0 (1 - ∑ k, y k) := by

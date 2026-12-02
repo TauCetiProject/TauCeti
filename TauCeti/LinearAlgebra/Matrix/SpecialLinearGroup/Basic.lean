@@ -10,21 +10,24 @@ public import Mathlib.GroupTheory.Complement
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.GroupTheory.Index.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.ZMod.Units
+import Mathlib.Data.ZMod.QuotientRing
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Special linear groups: reduction, centers, and coordinate descriptions
 
-The natural reduction map `SL₂(ℤ) → SL₂(ℤ/dℤ)` is surjective (strong approximation for
-`SL₂`; Shimura §1.6, Serre Ch. VII) — jointly so at two coprime moduli, by the Chinese
-remainder theorem — and the base-change map `SL(n, R) → GL(n, S)` commutes with
-negation, sending `-I` to `-I`. Basic coordinate descriptions for `SL₂` and its image under
-`mapGL` are also recorded here for downstream matrix computations, together with what the
-determinant says about a matrix with a prescribed bottom row `(c, d)`: it is the Bézout relation
-`a d - b c = 1` for the top row `(a, b)`.
+The natural reduction map `SL(n, ℤ) → SL(n, ℤ/dℤ)` is surjective for every finite matrix size.
+For `SL₂` it is jointly surjective at two coprime moduli by the Chinese remainder theorem.
+For `n` of even cardinality, scalar extension `SL(n, R) → SL(n, S)` commutes with negation, and
+the base-change map `SL(n, R) → GL(n, S)` commutes with negation, sending `-I` to `-I`. Basic
+coordinate descriptions for `SL₂` and its image under `mapGL` are also recorded here for
+downstream matrix computations, together with what the determinant says about a matrix with a
+prescribed bottom row `(c, d)`: it is the Bézout relation `a d - b c = 1` for the top row
+`(a, b)`.
 
 `mem_center_iff_eq_one_or_eq_neg_one` pins down `±I` itself, which is what the base-change
 statement moves around:
@@ -39,7 +42,9 @@ congruence subgroup of level `N`, is described entrywise: it consists of the mat
 to the identity modulo `N`. The same description holds for reduction `SL(ι, A) → SL(ι, A ⧸ I)`
 modulo an ideal of a commutative ring.
 
-The surjectivity is ported from the AINTLIB `LeanModularForms` project
+Surjectivity follows from `Ideal.specialLinearGroup_map_quotientMk_surjective` and Mathlib’s
+`Int.quotientSpanNatEquivZMod`. The original `SL₂` proof was ported from the AINTLIB
+`LeanModularForms` project
 (`LeanModularForms/HeckeRIngs/GLn/SL2Surjection.lean`, Chris Birkbeck). It realizes every unit of
 `ZMod N` as the lower-right entry of a matrix in `Γ₀(N)`, providing the lifts used to define
 diamond operators.
@@ -52,8 +57,9 @@ proof is independent of the source's.
 
 ## Main results
 
-* `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`: strong approximation for `SL₂`,
-  with `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` its two-modulus form:
+* `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`: surjective reduction in every finite
+  size.
+  `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` is the two-modulus form for `SL₂`:
   reductions prescribed at coprime `d` and `d'` are realized by one integral matrix.
 * `Matrix.SpecialLinearGroup.exists_mul_diagonal_eq_diagonal_mul`: for a unit `u` modulo `d`,
   every `γ ∈ SL₂(ℤ)` has a twist `γ'` with `γ' diag(1, u) = diag(1, u) γ` modulo `d`.
@@ -68,8 +74,18 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.toGL_mem_ker_map_iff`, `Matrix.SpecialLinearGroup.kerMapToGL`:
   `toGL` identifies the kernel of base change on `SL(ι, -)` with its preimage of the kernel of
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
+* `Matrix.SpecialLinearGroup.ker_map_quotientMk_bot` and
+  `Matrix.SpecialLinearGroup.ker_map_quotientMk_top`: the kernels at the zero and unit ideals are
+  trivial and full, respectively.
+* `RingEquiv.map_specialLinearGroup_ker_map_quotientMk`: a ring isomorphism carries the kernel
+  at `I` to the kernel at `I.map e`. The induced isomorphism on special linear groups over the
+  quotient rings is `Matrix.SpecialLinearGroup.mapEquiv` of Mathlib's `Ideal.quotientEquiv`.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
+* `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
+  `Matrix.SpecialLinearGroup.map_zpowers_neg_one`: for `n` of even cardinality,
+  `map f (-g) = -map f g`, `map f (-1) = -1`, and
+  `(Subgroup.zpowers (-1)).map (map f) = Subgroup.zpowers (-1)`.
 * `Matrix.SpecialLinearGroup.mapGL_neg` and `Matrix.SpecialLinearGroup.mapGL_neg_one`:
   `mapGL S (-g) = -mapGL S g`, in particular `mapGL S (-1) = -1`.
 * `Matrix.SpecialLinearGroup.toGL_neg_one`, `Matrix.SpecialLinearGroup.neg_one_eq_one_iff` and
@@ -123,8 +139,13 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
   zero divisors.
 * `Matrix.SpecialLinearGroup.card_center_le_two`: the centre of `SL₂` has order at most two.
+* `Matrix.SpecialLinearGroup.card_center_eq_two` and
+  `Matrix.SpecialLinearGroup.card_center_eq_two_of_neZero`: it has order exactly two when
+  `-I ≠ I`, equivalently when `(2 : R) ≠ 0`.
 * `Matrix.SpecialLinearGroup.center_le_iff_neg_one_mem`: a subgroup of `SL₂` contains the centre
   exactly when it contains `-I`.
+* `Matrix.SpecialLinearGroup.center_le_range_map_intCast`: the centre of `SL₂(R)` lies in the
+  image of `SL₂(ℤ)`.
 * `Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem` and
   `Matrix.SpecialLinearGroup.relIndex_withCenter_eq_two_of_neg_one_notMem`: when `-I ∉ Γ`,
   `[SL₂(R) : Γ] = 2 · [SL₂(R) : ±Γ]`.
@@ -184,14 +205,6 @@ theorem map_intCast_coe {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
     map f (g : SpecialLinearGroup n R) = (g : SpecialLinearGroup n S) := by
   rw [← MonoidHom.comp_apply, map_comp_map,
     RingHom.ext_int (f.comp (Int.castRingHom R)) (Int.castRingHom S)]
-
-/-- The inclusion into the general linear group commutes with entrywise ring maps. -/
-theorem toGL_map {R S : Type*} [CommRing R] [CommRing S] {n : Type*}
-    [Fintype n] [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) :
-    toGL (map f g) = GeneralLinearGroup.map f (toGL g) := by
-  apply GeneralLinearGroup.ext
-  intro i j
-  simp only [coe_GL_coe_matrix, map_apply_coe, GeneralLinearGroup.map_apply, Matrix.map_apply]
 
 /-- A matrix of `SL(n, R)` lies in the kernel of base change along `f` on `GL n` exactly when it
 lies in the kernel of base change along `f` on `SL(n, -)`. -/
@@ -397,6 +410,27 @@ theorem coe_centerMulEquivRootsOfUnityFin_symm_apply (n : ℕ) (hn : 0 < n)
   rw [coe_centerMulEquivRootsOfUnityFin_apply] at h
   exact h
 
+/-- For `n` of even cardinality, scalar extension `SL(n, R) →* SL(n, S)` commutes with negation. -/
+@[simp]
+protected lemma map_neg {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) (g : SpecialLinearGroup n R) :
+    map f (-g) = -map f g :=
+  Subtype.ext <| f.mapMatrix.map_neg (g : Matrix n n R)
+
+/-- For `n` of even cardinality, `-I` maps to `-I` under scalar extension
+`SL(n, R) →* SL(n, S)`. -/
+lemma map_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) :
+    map f (-1 : SpecialLinearGroup n R) = -1 := by
+  rw [SpecialLinearGroup.map_neg, map_one]
+
+/-- For `n` of even cardinality, scalar extension maps `{±I}` onto `{±I}`. -/
+lemma map_zpowers_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) :
+    (Subgroup.zpowers (-1 : SpecialLinearGroup n R)).map (map f) =
+      Subgroup.zpowers (-1 : SpecialLinearGroup n S) := by
+  rw [MonoidHom.map_zpowers, map_neg_one]
+
 /-- The base-change map `SL(n, R) → GL(n, S)` commutes with negation. -/
 @[simp]
 lemma mapGL_neg {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
@@ -551,6 +585,12 @@ theorem card_center_eq_two [NoZeroDivisors R]
   rw [h, Nat.card_coe_set_eq]
   exact Set.ncard_pair (Ne.symm hne)
 
+/-- **The centre of `SL₂` has exactly two elements** when `(2 : R) ≠ 0`, the typeclass form of
+`card_center_eq_two`'s hypothesis `-I ≠ I`. -/
+theorem card_center_eq_two_of_neZero [NoZeroDivisors R] [NeZero (2 : R)] :
+    Nat.card (Subgroup.center (SpecialLinearGroup (Fin 2) R)) = 2 :=
+  card_center_eq_two neg_one_ne_one_of_neZero_two
+
 -- the count is between one and two, and the name says both halves: the identity is always
 -- there, and the inclusion of `Γ ⊓ {±I}` into `{±I}` caps it by `card_center_le_two`
 private theorem card_center_subgroupOf_pos_and_le_two [NoZeroDivisors R]
@@ -630,6 +670,12 @@ theorem center_le_iff_neg_one_mem [NoZeroDivisors R]
   rcases mem_center_iff_eq_one_or_eq_neg_one.mp hg with rfl | rfl
   · exact Γ.one_mem
   · exact h
+
+/-- The centre `{±I}` of `SL₂(R)` lies in the image of `SL₂(ℤ)`, for `R` without zero divisors. -/
+theorem center_le_range_map_intCast [NoZeroDivisors R] :
+    Subgroup.center (SpecialLinearGroup (Fin 2) R) ≤
+      (map (Int.castRingHom R) : SL(2, ℤ) →* SpecialLinearGroup (Fin 2) R).range :=
+  center_le_iff_neg_one_mem.mpr ⟨-1, by simp⟩
 
 /-- **The `±Γ` factor of two, index form**: when `-I ∉ Γ`, the index of `Γ` in `SL₂(R)` is
 twice the index of `±Γ`, the centre being `{±I}` by `mem_center_iff_eq_one_or_eq_neg_one`.
@@ -718,61 +764,14 @@ lemma inv_apply_zero_one (M : SpecialLinearGroup (Fin 2) R) :
   rw [SL2_inv_expl]
   rfl
 
-private lemma mul_apply_one_zero (M g : SpecialLinearGroup (Fin 2) R) :
-    (M * g) 1 0 = M 1 0 * g 0 0 + M 1 1 * g 1 0 := by
-  simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
-
-private lemma mul_apply_zero_zero (M g : SpecialLinearGroup (Fin 2) R) :
-    (M * g) 0 0 = M 0 0 * g 0 0 + M 0 1 * g 1 0 := by
-  simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
-
-private lemma inv_mul_one_zero_eq_zero
-    (M g : SpecialLinearGroup (Fin 2) R)
-    (h0 : M 0 0 = g 0 0) (h1 : M 1 0 = g 1 0) : (M⁻¹ * g) 1 0 = 0 := by
-  rw [mul_apply_one_zero, inv_apply_one_zero, inv_apply_one_one, ← h0, ← h1]
-  ring
-
-private lemma inv_mul_zero_zero_eq_one
-    (M g : SpecialLinearGroup (Fin 2) R)
-    (h0 : M 0 0 = g 0 0) (h1 : M 1 0 = g 1 0) : (M⁻¹ * g) 0 0 = 1 := by
-  have hdet : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 1 :=
-    fin_two_mul_sub_mul_eq_one M
-  rw [mul_apply_zero_zero, inv_apply_zero_zero, inv_apply_zero_one, ← h0, ← h1]
-  linear_combination hdet
-
-/-- An element of `SL₂(ℤ/dℤ)` with first column `(1, 0)` is upper unitriangular, and lifts
-to `SL₂(ℤ)` as a transvection, by lifting its upper-right entry. -/
-private lemma exists_map_eq_of_col_eq (h : SpecialLinearGroup (Fin 2) (ZMod d))
-    (h00 : h 0 0 = 1) (h10 : h 1 0 = 0) :
-    ∃ τ : SpecialLinearGroup (Fin 2) ℤ,
-      SpecialLinearGroup.map (Int.castRingHom (ZMod d)) τ = h := by
-  obtain ⟨t₀, ht₀⟩ := ZMod.intCast_surjective (h 0 1)
-  have h11 : h 1 1 = 1 := by
-    have hdet := fin_two_mul_sub_mul_eq_one h
-    rw [h00, h10] at hdet
-    linear_combination hdet
-  refine ⟨transvection (by decide : (0 : Fin 2) ≠ 1) t₀, ?_⟩
-  ext i j
-  simp only [map_apply_coe, Matrix.map_apply, Int.coe_castRingHom, transvection_coe]
-  fin_cases i <;> fin_cases j <;> simp [h00, h10, h11, ht₀]
-
-/-- **Strong approximation for `SL₂` over `ℤ`**: the reduction map `SL₂(ℤ) → SL₂(ℤ/dℤ)` is
-surjective. -/
-theorem map_intCast_zmod_surjective :
-    Function.Surjective (SpecialLinearGroup.map (Int.castRingHom (ZMod d)) :
-      SpecialLinearGroup (Fin 2) ℤ →* SpecialLinearGroup (Fin 2) (ZMod d)) := by
-  intro g
-  obtain ⟨a₀, c₀, ha₀, hc₀, hcop⟩ := (g.isCoprime_col 0).exists_int_lifts
-  obtain ⟨σ, hσ0, hσ1⟩ := hcop.exists_SL2_col (0 : Fin 2)
-  set M := SpecialLinearGroup.map (Int.castRingHom (ZMod d)) σ with hMdef
-  have hentry : ∀ i j, M i j = ((σ i j : ℤ) : ZMod d) := fun i j => by
-    rw [hMdef]
-    simp only [map_apply_coe, Matrix.map_apply, Int.coe_castRingHom]
-  have hcol0 : M 0 0 = g 0 0 := by rw [hentry, hσ0, ha₀]
-  have hcol1 : M 1 0 = g 1 0 := by rw [hentry, hσ1, hc₀]
-  obtain ⟨τ, hτ⟩ := exists_map_eq_of_col_eq (M⁻¹ * g)
-    (inv_mul_zero_zero_eq_one M g hcol0 hcol1) (inv_mul_one_zero_eq_zero M g hcol0 hcol1)
-  exact ⟨σ * τ, by rw [map_mul, ← hMdef, hτ, mul_inv_cancel_left]⟩
+/-- Reduction of integral determinant-one matrices modulo `d` is surjective in every finite
+matrix size. For `SL₂` this is strong approximation (Shimura §1.6; Serre Ch. VII). -/
+theorem map_intCast_zmod_surjective {n : Type*} [Fintype n] [DecidableEq n] :
+    Function.Surjective (SpecialLinearGroup.map (n := n) (Int.castRingHom (ZMod d))) := by
+  rw [← Int.quotientSpanNatEquivZMod_comp_Quotient_mk d, ← map_comp_map,
+    ← toMonoidHom_mapEquiv]
+  exact (mapEquiv n (Int.quotientSpanNatEquivZMod d)).surjective.comp
+    (Ideal.span {(d : ℤ)}).specialLinearGroup_map_quotientMk_surjective
 
 /-- **Twisting by a diagonal matrix.** For a unit `u` modulo `d`, every `γ ∈ SL₂(ℤ)` has a twist
 `γ' ∈ SL₂(ℤ)` with `γ' diag(1, u) = diag(1, u) γ` modulo `d`. -/
@@ -852,5 +851,40 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
     [CommRing A] {I J : Ideal A} (h : I ≤ J) :
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
+
+section Congruence
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- Reduction of special linear matrices modulo the zero ideal has trivial kernel. -/
+@[simp] theorem ker_map_quotientMk_bot :
+    (map (n := n) (Ideal.Quotient.mk (⊥ : Ideal R))).ker = ⊥ :=
+  MonoidHom.ker_eq_bot _ (map_injective
+    ((Ideal.Quotient.mk_bijective_iff_eq_bot (⊥ : Ideal R)).2 rfl).1)
+
+/-- Every special linear matrix reduces to the identity modulo the unit ideal. -/
+@[simp] theorem ker_map_quotientMk_top :
+    (map (n := n) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ := by
+  ext A
+  simp only [mem_ker_map_quotientMk_iff, Submodule.mem_top, implies_true, Subgroup.mem_top]
+
+/-- A ring isomorphism `e` carries the kernel of special linear reduction modulo `I` to the
+kernel of reduction modulo `I.map e`. -/
+@[simp] theorem _root_.RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
+    (e : R ≃+* S) (I : Ideal R) :
+    ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
+      (map (n := n) (Ideal.Quotient.mk (I.map e))).ker := by
+  let q := Ideal.quotientEquiv I (I.map e) e rfl
+  have hq : (q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map e)) =
+      (Ideal.Quotient.mk I).comp (e.symm : S →+* R) := by
+    exact Ideal.quotientMap_comp_mk (Ideal.map_comap_of_equiv e).le
+  have hcomm :
+      (map (n := n) (Ideal.Quotient.mk I)).comp (mapEquiv n e).symm =
+        ((mapEquiv n q).symm : _ →* _).comp (map (n := n) (Ideal.Quotient.mk (I.map e))) := by
+    simp only [symm_mapEquiv, toMonoidHom_mapEquiv, map_comp_map, hq]
+  simpa only [MonoidHom.ker_comp_mulEquiv, MulEquiv.symm_symm, toMonoidHom_mapEquiv,
+    MonoidHom.ker_mulEquiv_comp] using congrArg MonoidHom.ker hcomm
+
+end Congruence
 
 end Matrix.SpecialLinearGroup

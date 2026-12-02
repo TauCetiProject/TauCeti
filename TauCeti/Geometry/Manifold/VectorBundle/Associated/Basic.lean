@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Associated.Basic
+public import TauCeti.Topology.FiberBundle.Associated.Section
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 
 /-!
@@ -20,6 +21,11 @@ principal transition functions acting on the model vector space.
 The smoothness assertion is over the base field. For a complex representation over a real base,
 use it with the underlying real normed space; the topological associated-vector-bundle
 construction also supplies the compatible complex-linear vector-bundle structure.
+
+The section of a vector fixed by the structure group
+(`TauCeti.AssociatedBundle.fixedPointSection`) is smooth
+(`TauCeti.AssociatedBundle.contMDiff_fixedPointSection`), whatever the regularity of the principal
+bundle: its coordinate in every preferred trivialization is constant.
 
 ## References
 
@@ -61,5 +67,17 @@ theorem contMDiffVectorBundle [ContMDiffSMul IG 𝓘(𝕜, F) n G F]
     (IF := 𝓘(𝕜, F)) (n := n) e e').comp
     (contMDiffOn_id.prodMk (contMDiffOn_const (c := v))) (fun _ hx ↦ ⟨hx, mem_univ _⟩)
   exact (h.congr fun x hx ↦ e.coordChangeL_apply' e' hx v) b hb
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [SMulCommClass G 𝕜 F] in
+/-- **The section of a fixed vector is smooth.** For a vector `v` of `F` fixed by `G`, the section
+`b ↦ [p, v]` of `P ×_G F` (`TauCeti.AssociatedBundle.fixedPointSection`) is `C^n` for every `n`: in
+each preferred trivialization its coordinate is the constant `v`. -/
+theorem contMDiff_fixedPointSection (v : MulAction.fixedPoints G F) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F)) n
+      fun b ↦ TotalSpace.mk' F b (fixedPointSection (P := P) v b) := by
+  intro x
+  rw [contMDiffAt_section_iff]
+  exact (contMDiffAt_const (c := (v : F))).congr_of_eventuallyEq
+    (eventually_trivializationAt_fixedPointSection_snd v x)
 
 end TauCeti.AssociatedBundle

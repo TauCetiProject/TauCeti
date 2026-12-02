@@ -16,6 +16,9 @@ inverse of `g`, then `(x, y) ↦ f x + l y` is a bijection `M × P → N`
 inverse of `f`, then `y ↦ (l y, g y)` is a bijection `N → M × P`
 (`Function.Exact.bijective_prod_of_comp_eq_id`).
 
+For a submodule `F ⊂ M` and a section `s` of the quotient map `M → M ⧸ F`, the first bijection is
+the splitting `F × M ⧸ F ≃ M`, `(x, y) ↦ x + s y` (`Submodule.prodEquivOfSection`).
+
 Both are read off from Mathlib's `Function.Exact.splitSurjectiveEquiv` and
 `Function.Exact.splitInjectiveEquiv`, whose underlying linear equivalences are
 `LinearEquiv.ofBijective` of these maps (up to `symm`); the lemmas record this once so that callers
@@ -43,3 +46,36 @@ theorem bijective_prod_of_comp_eq_id (h : Exact f g) (hg : Surjective g) {l : N 
   (h.splitInjectiveEquiv hg ⟨l, hl⟩).val.bijective
 
 end Function.Exact
+
+namespace Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (F : Submodule R M)
+  (s : M ⧸ F →ₗ[R] M) (hs : F.mkQ ∘ₗ s = LinearMap.id)
+
+/-- The splitting `F × M ⧸ F ≃ M`, `(x, y) ↦ x + s y`, given by a section `s` of the quotient map
+`M → M ⧸ F`. -/
+noncomputable def prodEquivOfSection : (F × (M ⧸ F)) ≃ₗ[R] M :=
+  LinearEquiv.ofBijective (F.subtype.coprod s)
+    ((LinearMap.exact_subtype_mkQ F).bijective_coprod_of_comp_eq_id F.injective_subtype hs)
+
+@[simp]
+theorem prodEquivOfSection_apply (a : F × (M ⧸ F)) :
+    F.prodEquivOfSection s hs a = a.1 + s a.2 :=
+  (rfl)
+
+@[simp]
+theorem prodEquivOfSection_symm_apply_snd (m : M) :
+    ((F.prodEquivOfSection s hs).symm m).2 = F.mkQ m := by
+  -- Apply `mkQ` to `m = x + s y`: the `F` part `x` vanishes and `mkQ (s y) = y`.
+  have hs' (y : M ⧸ F) : Quotient.mk (s y) = y := LinearMap.congr_fun hs y
+  simpa [hs', (Quotient.mk_eq_zero F).2 (Subtype.prop _), -LinearEquiv.apply_symm_apply] using
+    congrArg F.mkQ ((F.prodEquivOfSection s hs).apply_symm_apply m)
+
+@[simp]
+theorem prodEquivOfSection_symm_apply_fst (m : M) :
+    (((F.prodEquivOfSection s hs).symm m).1 : M) = m - s (F.mkQ m) := by
+  rw [eq_sub_iff_add_eq, ← prodEquivOfSection_symm_apply_snd F s hs,
+    ← prodEquivOfSection_apply F s hs,
+    LinearEquiv.apply_symm_apply]
+
+end Submodule

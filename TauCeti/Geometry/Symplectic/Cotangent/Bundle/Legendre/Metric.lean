@@ -77,7 +77,7 @@ theorem contMDiff_mechanicalLagrangian_zero :
 `v ↦ g(v, ·)` is a bijection `TM → T*M`, for every potential `V`. -/
 theorem isHyperregularLagrangian_mechanicalLagrangian [FiniteDimensional ℝ E] (V : M → ℝ) :
     IsHyperregularLagrangian (mechanicalLagrangian g V) :=
-  (isHyperregularLagrangian_mechanicalLagrangian_iff g.apply_comm V).2 g.isInvertible
+  (isHyperregularLagrangian_mechanicalLagrangian_iff g.apply_comm V).2 g.isStrong.isInvertible
 
 end Manifold.ContMDiffNondegenerateMetric
 

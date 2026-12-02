@@ -67,7 +67,24 @@ a map of double covers, so pulling functions on orientations back along it is an
 `IsCoveringMap.signLocalSystemIsoOfMap`). Hence homology and cohomology twisted by the
 orientation local system depend only on the isomorphism class of the bundle. Tensored with itself,
 this isomorphism carries the canonical pairing `o(E) ⊗ o(E) ≅ R` to that of `o(E')`
-(`signLocalSystemIsoOfFiberwise_hom_tensorHom_signLocalSystemTensorIso_hom`).
+(`signLocalSystemIsoOfFiberwise_hom_tensorHom_signLocalSystemTensorIso_hom`). The construction is
+functorial: the identity of `E` induces the identity of `o(E)`
+(`signLocalSystemIsoOfFiberwise_refl`), and a composite of fibrewise isomorphisms induces the
+composite of the induced isomorphisms, in the opposite order
+(`signLocalSystemIsoOfFiberwise_trans`), and the inverse isomorphisms `(φ b)⁻¹` induce the
+inverse isomorphism (`signLocalSystemIsoOfFiberwise_symm`). If `φ` carries an orientation `o'` of
+`E'` to an orientation `o` of `E`, it carries the trivialization of `o(E')` given by `o'` to the one
+of `o(E)` given by `o`
+(`VectorBundleOrientation.signLocalSystemIsoOfFiberwise_hom_signLocalSystemIso_hom`).
+
+An automorphism `φ` of `E` acts on `o(E)` through the signs of its determinants: on the fibre over
+`b` it is the identity if `det (φ b) > 0` and `-1` if `det (φ b) < 0`
+(`signLocalSystemIsoOfFiberwise_hom_app_apply_of_det_pos`,
+`signLocalSystemIsoOfFiberwise_hom_app_apply_of_det_neg`). So an automorphism with determinant of
+constant sign induces the identity or `-1` of `o(E)`
+(`signLocalSystemIsoOfFiberwise_eq_refl_of_det_pos`,
+`signLocalSystemIsoOfFiberwise_hom_eq_neg_id_of_det_neg`), and hence the identity or `-1` on
+homology and cohomology twisted by `o(E)`.
 
 Every loop acts on a fibre of `o(E)` by `1` or by `-1`
 (`VectorBundleOrientationCover.monodromyRepresentation_signLocalSystem_eq_one_or_eq_neg_one`).
@@ -105,6 +122,14 @@ two orientations of a fibre, and it projects to a loop whose monodromy exchanges
 * `TauCeti.VectorBundleOrientationCover.exists_monodromyRepresentation_signLocalSystem_eq_neg_one`:
   a non-orientable bundle over a connected, locally path-connected base has an
   orientation-reversing loop.
+* `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_trans`: the isomorphism of
+  orientation local systems induced by a composite of fibrewise isomorphisms.
+* `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_symm`: the isomorphism of
+  orientation local systems induced by the inverses of fibrewise isomorphisms.
+* `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_eq_refl_of_det_pos` and
+  `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_hom_eq_neg_id_of_det_neg`: an
+  automorphism with positive, or negative, determinant on every fibre acts on the orientation local
+  system by `1`, or by `-1`.
 
 ## References
 
@@ -396,6 +421,16 @@ theorem finrank_signLocalSystem_obj [StrongRankCondition R]
   obtain ⟨q, hq⟩ := surjective_proj (F := F) (E := E) hι b
   exact (liftFiberEquiv hι q hq).finrank_eq.trans (finrank_self R)
 
+/-- Two elements of the fibre of the orientation local system over `b` are equal when they have
+the same value at every orientation of `E_b`. -/
+theorem signLocalSystem_obj_ext {b : B}
+    {f g : (signLocalSystem F E R hι).obj (FundamentalGroupoid.mk b)}
+    (h : ∀ o : Orientation ℝ (E b) ι,
+      signLocalSystemFiberEquiv hι o f = signLocalSystemFiberEquiv hι o g) : f = g := by
+  obtain ⟨⟨b', o⟩, hb⟩ := surjective_proj (F := F) (E := E) hι b
+  obtain rfl : b' = b := hb
+  exact (signLocalSystemFiberEquiv hι o).injective (h o)
+
 /-- **A non-orientable bundle has an orientation-reversing loop.** Over a connected, locally
 path-connected base, if `E` is not orientable, some loop at `b` acts by `-1` on the fibre of the
 orientation local system over `b`. -/
@@ -635,6 +670,19 @@ def signLocalSystemIsoOfFiberwise : signLocalSystem F E R hι ≅ signLocalSyste
     (fun _ _ h ↦ eq_or_eq_deck hι h) (surjective_proj hι')
 
 omit [FiniteDimensional ℝ F] in
+variable (R) in
+/-- The isomorphism of orientation local systems induced by `φ` is the isomorphism of sign local
+systems induced by the map of orientation double covers
+(`IsCoveringMap.signLocalSystemIsoOfMap`). -/
+theorem signLocalSystemIsoOfFiberwise_def :
+    signLocalSystemIsoOfFiberwise R hι hι' hφ =
+      (isCoveringMap_proj hι').signLocalSystemIsoOfMap (isCoveringMap_proj hι)
+        (funext (proj_map (g := ContinuousMap.id B) hι' hφ))
+        (funext (map_deck (g := ContinuousMap.id B) hι' hφ)) deck_ne_self
+        (fun _ _ h ↦ eq_or_eq_deck hι' h) (fun _ _ h ↦ eq_or_eq_deck hι h) (surjective_proj hι') :=
+  (rfl)
+
+omit [FiniteDimensional ℝ F] in
 /-- The isomorphism of orientation local systems induced by `φ` evaluates a function on the
 orientations of `E_b` at the image under `φ b` of an orientation of `E'_b`. -/
 @[simp]
@@ -708,7 +756,138 @@ theorem signLocalSystemTensorIso_inv_signLocalSystemIsoOfFiberwise_hom_tensorHom
 
 end Tensor
 
+omit [FiniteDimensional ℝ F] in
+/-- Read at an orientation `o` of `E'_b`, the isomorphism `o(E) ≅ o(E')` induced by `φ` is
+evaluation at the orientation of `E_b` to which `φ b` carries `o`. -/
+private theorem signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app {b : B}
+    (o : Orientation ℝ (E' b) ι) (f : (signLocalSystem F E R hι).obj (FundamentalGroupoid.mk b)) :
+    signLocalSystemFiberEquiv hι' o
+        (((signLocalSystemIsoOfFiberwise R hι hι' hφ).hom.app (FundamentalGroupoid.mk b)).hom f) =
+      signLocalSystemFiberEquiv hι (Orientation.map ι (φ b).toLinearEquiv o) f := by
+  rw [signLocalSystemFiberEquiv_apply, signLocalSystemFiberEquiv_apply]
+  exact signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_hom_app_apply hι hι' hφ _ f o
+
+omit [FiniteDimensional ℝ F] in
+/-- **The isomorphism of orientation local systems is compatible with composition.** For fibrewise
+isomorphisms `ψ b : E''_b ≃ E'_b` and `φ b : E'_b ≃ E_b`, the isomorphism `o(E) ≅ o(E'')` induced
+by the composite `φ ∘ ψ` is the isomorphism `o(E) ≅ o(E')` induced by `φ` followed by the
+isomorphism `o(E') ≅ o(E'')` induced by `ψ`. -/
+theorem signLocalSystemIsoOfFiberwise_trans {F'' : Type*} [NormedAddCommGroup F'']
+    [NormedSpace ℝ F''] [FiniteDimensional ℝ F''] {E'' : B → Type uE}
+    [TopologicalSpace (TotalSpace F'' E'')] [∀ b, AddCommMonoid (E'' b)] [∀ b, Module ℝ (E'' b)]
+    [∀ b, TopologicalSpace (E'' b)] [FiberBundle F'' E''] [VectorBundle ℝ F'' E'']
+    {ψ : ∀ b, E'' b ≃L[ℝ] E' b} (hι'' : Fintype.card ι = finrank ℝ F'')
+    (hψ : Continuous fun v : TotalSpace F'' E'' ↦ TotalSpace.mk' F' v.proj (ψ v.proj v.snd))
+    (hψφ : Continuous fun v : TotalSpace F'' E'' ↦
+      TotalSpace.mk' F v.proj ((ψ v.proj).trans (φ v.proj) v.snd)) :
+    signLocalSystemIsoOfFiberwise (φ := fun b ↦ (ψ b).trans (φ b)) R hι hι'' hψφ =
+      signLocalSystemIsoOfFiberwise R hι hι' hφ ≪≫ signLocalSystemIsoOfFiberwise R hι' hι'' hψ := by
+  ext ⟨b⟩ f
+  refine signLocalSystem_obj_ext hι'' fun o ↦ ?_
+  rw [Iso.trans_hom, NatTrans.comp_app, ModuleCat.comp_apply,
+    signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
+    signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
+    signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
+    ContinuousLinearEquiv.trans_toLinearEquiv, Orientation.map_trans]
+
+/-- **The isomorphism of orientation local systems is compatible with inverses.** The isomorphism
+`o(E') ≅ o(E)` induced by the inverses `(φ b)⁻¹ : E_b ≃ E'_b` of a fibrewise isomorphism is the
+inverse of the isomorphism `o(E) ≅ o(E')` induced by `φ`. -/
+theorem signLocalSystemIsoOfFiberwise_symm
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    signLocalSystemIsoOfFiberwise (φ := fun b ↦ (φ b).symm) R hι' hι hφ' =
+      (signLocalSystemIsoOfFiberwise R hι hι' hφ).symm := by
+  ext ⟨b⟩ f
+  refine signLocalSystem_obj_ext hι fun o ↦ ?_
+  have ho : Orientation.map ι (φ b : E' b ≃ₗ[ℝ] E b)
+      (Orientation.map ι ((φ b).symm : E b ≃ₗ[ℝ] E' b) o) = o := by
+    rw [ContinuousLinearEquiv.toLinearEquiv_symm, ← Orientation.map_symm, Equiv.apply_symm_apply]
+  rw [signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app, Iso.symm_hom]
+  conv_rhs => rw [← ho]
+  rw [signLocalSystemFiberEquiv_apply, signLocalSystemFiberEquiv_apply]
+  exact (signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply hι hι' hφ _ f _).symm
+
 end Fiberwise
+
+/-- **The identity of a bundle induces the identity of its orientation local system.** -/
+@[simp]
+theorem signLocalSystemIsoOfFiberwise_refl
+    (hφ : Continuous fun v : TotalSpace F E ↦
+      TotalSpace.mk' F v.proj (ContinuousLinearEquiv.refl ℝ (E v.proj) v.snd)) :
+    signLocalSystemIsoOfFiberwise (φ := fun b ↦ ContinuousLinearEquiv.refl ℝ (E b)) R hι hι hφ =
+      Iso.refl _ := by
+  ext ⟨b⟩ f
+  refine signLocalSystem_obj_ext hι fun o ↦ ?_
+  -- The linear equivalence underlying `ContinuousLinearEquiv.refl` is `LinearEquiv.refl` by
+  -- definition; Mathlib states no lemma for it.
+  have h : (ContinuousLinearEquiv.refl ℝ (E b)).toLinearEquiv = LinearEquiv.refl ℝ (E b) := rfl
+  rw [signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app, h, Orientation.map_refl,
+    Equiv.refl_apply, Iso.refl_hom, NatTrans.id_app, ModuleCat.id_apply]
+
+section Automorphism
+
+/-! ### Automorphisms of a bundle
+
+The determinant needs additive inverses in the fibres, so the bundle here has fibres which are
+additive groups. -/
+
+variable {V : B → Type uE} [TopologicalSpace (TotalSpace F V)] [∀ b, AddCommGroup (V b)]
+  [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)] [FiberBundle F V] [VectorBundle ℝ F V]
+  {φ : ∀ b, V b ≃L[ℝ] V b}
+  (hφ : Continuous fun v : TotalSpace F V ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+
+/-- **An orientation-preserving automorphism acts trivially on the orientation local system.** If
+`φ b` has positive determinant, the isomorphism `o(V) ≅ o(V)` induced by the automorphism `φ` fixes
+every element of the fibre over `b`. -/
+theorem signLocalSystemIsoOfFiberwise_hom_app_apply_of_det_pos {b : B}
+    (hb : 0 < LinearMap.det ((φ b).toLinearEquiv : V b →ₗ[ℝ] V b))
+    (f : (signLocalSystem F V R hι).obj (FundamentalGroupoid.mk b)) :
+    ((signLocalSystemIsoOfFiberwise R hι hι hφ).hom.app (FundamentalGroupoid.mk b)).hom f = f := by
+  refine signLocalSystem_obj_ext hι fun o ↦ ?_
+  rw [signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
+    (Orientation.map_eq_iff_det_pos_of_card_eq_finrank o _
+      (hι.trans (VectorBundle.finrank_eq ℝ F V b).symm)).2 hb]
+
+/-- **An orientation-reversing automorphism acts by `-1` on the orientation local system.** If
+`φ b` has negative determinant, the isomorphism `o(V) ≅ o(V)` induced by the automorphism `φ`
+negates every element of the fibre over `b`. -/
+theorem signLocalSystemIsoOfFiberwise_hom_app_apply_of_det_neg {b : B}
+    (hb : LinearMap.det ((φ b).toLinearEquiv : V b →ₗ[ℝ] V b) < 0)
+    (f : (signLocalSystem F V R hι).obj (FundamentalGroupoid.mk b)) :
+    ((signLocalSystemIsoOfFiberwise R hι hι hφ).hom.app (FundamentalGroupoid.mk b)).hom f = -f := by
+  refine signLocalSystem_obj_ext hι fun o ↦ ?_
+  rw [signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
+    (Orientation.map_eq_neg_iff_det_neg o _ (hι.trans (VectorBundle.finrank_eq ℝ F V b).symm)).2 hb,
+    signLocalSystemFiberEquiv_neg, map_neg]
+
+/-- **An automorphism with positive determinant on every fibre induces the identity of the
+orientation local system.** -/
+theorem signLocalSystemIsoOfFiberwise_eq_refl_of_det_pos
+    (h : ∀ b, 0 < LinearMap.det ((φ b).toLinearEquiv : V b →ₗ[ℝ] V b)) :
+    signLocalSystemIsoOfFiberwise R hι hι hφ = Iso.refl _ := by
+  ext ⟨b⟩ f
+  exact signLocalSystemIsoOfFiberwise_hom_app_apply_of_det_pos hι hφ (h b) f
+
+/-- **An automorphism with negative determinant on every fibre induces `-1` on the orientation
+local system.** -/
+theorem signLocalSystemIsoOfFiberwise_hom_eq_neg_id_of_det_neg
+    (h : ∀ b, LinearMap.det ((φ b).toLinearEquiv : V b →ₗ[ℝ] V b) < 0) :
+    (signLocalSystemIsoOfFiberwise R hι hι hφ).hom = -𝟙 _ := by
+  ext ⟨b⟩ f
+  rw [NatTrans.app_neg, ModuleCat.hom_neg, LinearMap.neg_apply, NatTrans.id_app,
+    ModuleCat.id_apply]
+  exact signLocalSystemIsoOfFiberwise_hom_app_apply_of_det_neg hι hφ (h b) f
+
+/-- The inverse form of
+`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_hom_eq_neg_id_of_det_neg`. -/
+theorem signLocalSystemIsoOfFiberwise_inv_eq_neg_id_of_det_neg
+    (h : ∀ b, LinearMap.det ((φ b).toLinearEquiv : V b →ₗ[ℝ] V b) < 0) :
+    (signLocalSystemIsoOfFiberwise R hι hι hφ).inv = -𝟙 _ :=
+  Iso.inv_ext (by
+    rw [signLocalSystemIsoOfFiberwise_hom_eq_neg_id_of_det_neg hι hφ h, Preadditive.neg_comp_neg,
+      Category.id_comp])
+
+end Automorphism
 
 end VectorBundleOrientationCover
 
@@ -795,6 +974,32 @@ inverse of the one given by `o`. -/
 theorem signLocalSystemIso_neg_inv (o : VectorBundleOrientation F E ι) :
     (signLocalSystemIso (R := R) hι (-o)).inv = -(signLocalSystemIso hι o).inv :=
   Iso.inv_ext (by rw [signLocalSystemIso_neg_hom, Preadditive.neg_comp_neg, Iso.hom_inv_id])
+
+/-- **Orientation-preserving bundle isomorphisms respect the trivializations.** Let
+`φ b : E'_b ≃ E_b` be a fibrewise isomorphism carrying the orientation `o' b` of `E'_b` to the
+orientation `o b` of `E_b` for every `b`. Then the isomorphism `o(E) ≅ o(E')` induced by `φ`,
+followed by the trivialization of `o(E')` given by `o'`, is the trivialization of `o(E)` given
+by `o`. -/
+@[reassoc]
+theorem signLocalSystemIsoOfFiberwise_hom_signLocalSystemIso_hom {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F'] {E' : B → Type uE}
+    [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
+    [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+    {φ : ∀ b, E' b ≃L[ℝ] E b} (hι' : Fintype.card ι = finrank ℝ F')
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (o : VectorBundleOrientation F E ι) (o' : VectorBundleOrientation F' E' ι)
+    (h : ∀ b, Orientation.map ι (φ b).toLinearEquiv (o' b) = o b) :
+    (VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise R hι hι' hφ).hom ≫
+        (signLocalSystemIso hι' o').hom =
+      (signLocalSystemIso hι o).hom := by
+  ext ⟨b⟩ f
+  rw [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- `rw` cannot match the fibre of the constant system at reducible transparency, as in
+  -- `signLocalSystemIso_neg_hom`, so the evaluation lemmas are applied by `trans`.
+  refine (signLocalSystemIso_hom_app_apply hι' o' b _).trans
+    ((congrArg ULift.up ?_).trans (signLocalSystemIso_hom_app_apply hι o b f).symm)
+  rw [VectorBundleOrientationCover.signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
+    h]
 
 end VectorBundleOrientation
 

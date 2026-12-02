@@ -5,6 +5,7 @@ Authors: Tau Ceti
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.LocallyFiniteSum
@@ -69,6 +70,8 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.classicalPseudodifferentialOperators m`: the properly supported operators all of whose
   chart compressions are quantizations of classical symbols of order `m`, a complex submodule of
   the operators on `C^∞(M, ℂ)`.
+* `TauCeti.exists_hasNearDiagonalKernel_of_eq_complexChartCompression`: the symbol of a chart
+  compression has its kernel supported within a bounded distance of the diagonal.
 * `TauCeti.classicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`, has
   order `m`.
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem`: the class is
@@ -105,6 +108,9 @@ values on compactly supported functions, and hence by its chart compressions.
   Grothendieck's sense, is a classical pseudodifferential operator of order `m`. Its symbol in a
   chart is the polynomial symbol of the compression, with no smoothing remainder
   (`ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperator_eq_complexChartCompression`).
+  Applied to a function `(θ w) ∘ e` pulled back from a chart, when `θ = 1` on the support of `w`,
+  it is the pullback of the quantization of the symbol of its chart compression by `θ`
+  (`TauCeti.complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue`).
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_mem_differentialOperators`: more generally,
   a complex-linear differential operator of order at most `m` on the complex-valued smooth
   functions, for commutators with complex-valued functions, is a classical pseudodifferential
@@ -491,6 +497,42 @@ theorem hasCompactSpatialSupport_of_eq_complexChartCompression {m : ℝ}
       P (e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))) (e.symm y) from
     funext fun y ↦ by rw [hb, OpenPartialHomeomorph.complexChartCompression_apply]]
   exact tsupport_smul_subset_left _ _
+
+/-- **The symbol of a chart compression has kernel near the diagonal.** The chart compression of an
+operator on `M` by cutoffs `φ` and `ψ` only sees its input on the compact support of `ψ` and is
+supported in the compact support of `φ`, so the kernel of its symbol is supported within a bounded
+distance of the diagonal. -/
+theorem exists_hasNearDiagonalKernel_of_eq_complexChartCompression {m : ℝ}
+    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {b : ClassicalSymbol n ℂ ℂ m}
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.toSymbol.coefficient u y =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
+    ∃ R, b.toSymbol.HasNearDiagonalKernel R := by
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff.1
+    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact).isBounded
+  refine ⟨C + 1, Symbol.hasNearDiagonalKernel_iff.2 fun u y hu ↦ ?_⟩
+  rw [hb, OpenPartialHomeomorph.complexChartCompression_apply]
+  by_cases hy : y ∈ tsupport φ
+  · -- The input `u` vanishes on the support of `ψ`, which lies within distance `C` of `y`.
+    have h0 : e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) = 0 := by
+      refine ContMDiffMap.ext fun p ↦ ?_
+      by_cases hp : p ∈ e.source
+      · rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hp,
+          ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_zero, Pi.zero_apply]
+        by_cases hψ : e p ∈ tsupport ψ
+        · have hd : dist (e p) y < C + 1 := by
+            rw [dist_comm]
+            exact (hC (Or.inl hy) (Or.inr hψ)).trans_lt (lt_add_one C)
+          rw [hu _ (Metric.mem_ball.2 hd), smul_zero]
+        · rw [image_eq_zero_of_notMem_tsupport hψ, zero_smul]
+      · rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hp,
+          ContMDiffMap.coe_zero, Pi.zero_apply]
+    rw [h0, map_zero, ContMDiffMap.coe_zero, Pi.zero_apply, smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
 
 /-- **Inclusion of orders.** A classical pseudodifferential operator of order `m' = m - k`,
 `k ∈ ℕ`, has order `m`. As for classical symbols (`TauCeti.ClassicalSymbol.inclusion`), orders
@@ -883,6 +925,55 @@ theorem complexifyLinearMap_apply_eq_zero_of_mem_differentialOperators
     ContMDiffMap.complexifyLinearMap D f x = 0 :=
   ContMDiffMap.complexifyLinearMap_apply_eq_zero (fun g hg ↦ by
     simpa using differentialOperators_apply_eq_of_eventuallyEq hD (g := 0) hg) hf
+
+open OpenPartialHomeomorph in
+/-- **A differential operator on a function pulled back from a chart.** Let `w` be a Schwartz
+function on `ℝⁿ` and `θ` a cutoff in the target of a chart `e` with `θ = 1` on the support of `w`.
+The complexification of a differential operator `D` of order at most `m` sends the function
+`(θ w) ∘ e` on `M`, extended by `0`, to the pullback `(θ · Op(a) w) ∘ e` of the quantization of
+the symbol `a` of the chart compression of `D` by `θ`
+(`TauCeti.ClassicalSymbol.ofDifferentialOperator`). -/
+theorem complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ m)
+    {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {w : 𝓢(CoordinateSpace n, ℂ)}
+    (hθw : ∀ y ∈ tsupport w, θ y = 1) :
+    ContMDiffMap.complexifyLinearMap D.val
+        (e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff w (w.smooth ⊤))) =
+      e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
+        (quantizeSchwartzValue (ClassicalSymbol.ofDifferentialOperator ℂ
+          (e.chartCompressionDifferentialOperators he θ θ m D)).toSymbol.coefficient w)
+        (Symbol.contDiff_quantizeSchwartzValue _ w)) := by
+  set g := e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff w (w.smooth ⊤))
+  -- In the chart, `Op(a) w` is the chart compression `θ · (P g) ∘ e⁻¹`.
+  have hq (y : CoordinateSpace n) :
+      quantizeSchwartzValue (ClassicalSymbol.ofDifferentialOperator ℂ
+        (e.chartCompressionDifferentialOperators he θ θ m D)).toSymbol.coefficient w y =
+          θ y • ContMDiffMap.complexifyLinearMap D.val g (e.symm y) := by
+    rw [ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperator_eq_complexChartCompression,
+      complexChartCompression_apply]
+  have hwt : tsupport w ⊆ e.target := fun y hy ↦
+    θ.tsupport_subset (subset_tsupport _ (by simp [hθw y hy]))
+  -- Away from `e⁻¹(supp w)`, `g` vanishes nearby, so `P g` vanishes by locality.
+  have hzero (p : M) (hp : p ∉ e.symm '' tsupport w) :
+      ContMDiffMap.complexifyLinearMap D.val g p = 0 := by
+    refine complexifyLinearMap_apply_eq_zero_of_mem_differentialOperators D.property ?_
+    refine notMem_tsupport_iff_eventuallyEq.1 fun hpg ↦ hp ?_
+    obtain ⟨y, hy, rfl⟩ := tsupport_complexCutoffPullback_subset_inter he θ _ hpg
+    rw [ContMDiffMap.coe_ofContDiff] at hy
+    exact ⟨y, hy.2, rfl⟩
+  ext p
+  by_cases hp : p ∈ e.source
+  · rw [complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_ofContDiff, hq,
+      e.left_inv hp, smul_smul]
+    by_cases hpw : e p ∈ tsupport w
+    · rw [hθw _ hpw, mul_one, one_smul]
+    · have h0 := hzero p fun ⟨y, hy, hyp⟩ ↦ hpw (by rw [← hyp, e.right_inv (hwt hy)]; exact hy)
+      rw [h0, smul_zero]
+  · rw [complexCutoffPullback_apply_of_notMem he _ _ hp]
+    exact hzero p fun ⟨y, hy, hyp⟩ ↦ hp (hyp ▸ e.map_target (hwt hy))
 
 /-- **Differential operators are classical pseudodifferential operators.** The complexification of
 a differential operator `D` of order at most `m` on the real-valued smooth functions on `M`, in

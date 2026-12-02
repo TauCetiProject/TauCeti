@@ -33,6 +33,7 @@ The frontier is compact, so a single Lipschitz bound serves all frontier points
 ## Main declarations
 
 * `TauCeti.halfDisc`: the open half-disc of radius `r`.
+* `TauCeti.halfDisc_le_normalHalfSpace`: every half-disc lies in the right normal half-space.
 * `TauCeti.closure_halfDisc`, `TauCeti.frontier_halfDisc`: its closure is the closed half-disc and
   its frontier is the flat segment together with the closed arc.
 * `TauCeti.halfDisc_mono`, `TauCeti.halfDiscFlatSegment_mono`: increasing the radius enlarges
@@ -74,6 +75,12 @@ theorem coe_halfDisc (r : ℝ) :
 @[simp]
 theorem mem_halfDisc {r : ℝ} {x : WithLp 2 (ℝ × ℝ)} : x ∈ halfDisc r ↔ ‖x‖ < r ∧ 0 < x.fst := by
   rw [← SetLike.mem_coe, coe_halfDisc, mem_inter_iff, mem_ball_zero_iff, mem_ofPred_eq]
+
+/-- The model half-disc lies in the open upper half-space of the normal coordinate. -/
+theorem halfDisc_le_normalHalfSpace (r : ℝ) :
+    halfDisc r ≤ normalHalfSpace (E := ℝ) 0 := by
+  intro x hx
+  exact (mem_normalHalfSpace 0 x).2 (mem_halfDisc.1 hx).2
 
 theorem isBounded_halfDisc (r : ℝ) : Bornology.IsBounded (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) :=
   isBounded_ball.subset inter_subset_left

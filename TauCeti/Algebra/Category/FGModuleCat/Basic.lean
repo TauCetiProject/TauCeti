@@ -27,6 +27,8 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   analogue of Mathlib's `ModuleCat.hom_ofHom`.
 * `FGModuleCat.forget₂_obj`, `FGModuleCat.forget₂_map`: the forgetful functor to `ModuleCat R`
   takes underlying modules and morphisms.
+* `FGModuleCat.finite_comp_forget₂_obj`: the values of a functor to `FGModuleCat R`, composed
+  with the forgetful functor, are finitely generated modules.
 * `FGModuleCat.hom_hom_add`, `FGModuleCat.hom_hom_smul`: morphisms of finitely generated modules
   add and scale pointwise, the companions of Mathlib's `FGModuleCat.hom_hom_comp` and
   `FGModuleCat.hom_hom_id`.
@@ -43,6 +45,7 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
 * `FGModuleCat.preservesMonomorphisms_ι`: a monomorphism of `FGModuleCat R` is injective.
 * `ModuleCat.isFG_isClosedUnderSubobjects`: over a left Noetherian ring, finitely generated modules
   are closed under subobjects.
+* `ModuleCat.isFG_isClosedUnderQuotients`: finitely generated modules are closed under quotients.
 * `TauCeti.FGModuleCat.homLinearEquivOfIsScalarTower`: for an algebra `R` over a field `k`,
   morphisms into `FGModuleCat.of R M` are the `R`-linear maps into `M`, `k`-linearly for the
   original `k`-action on `M` rather than the category's restricted scalar action.
@@ -78,6 +81,15 @@ morphism of modules. -/
 theorem _root_.FGModuleCat.forget₂_map {R : Type u} [Ring R] {X Y : FGModuleCat.{v} R}
     (f : X ⟶ Y) : (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map f = f.hom :=
   rfl
+
+/-- The values of a functor to finitely generated modules, regarded as modules, are finitely
+generated. This lets results stated for functors `F : D ⥤ ModuleCat R` with finitely generated
+values, such as `CategoryTheory.Functor.reconstructionEquivalence`, apply to a functor
+`w : D ⥤ FGModuleCat R` through `w ⋙ forget₂ (FGModuleCat R) (ModuleCat R)`. -/
+instance _root_.FGModuleCat.finite_comp_forget₂_obj {R : Type u} [Ring R] {D : Type*}
+    [Category D] (F : D ⥤ FGModuleCat.{v} R) (X : D) :
+    Module.Finite R ((F ⋙ forget₂ (FGModuleCat R) (ModuleCat R)).obj X) :=
+  (F.obj X).property
 
 /-- The linear map underlying a sum of morphisms of finitely generated modules is the sum of the
 linear maps underlying them: addition of morphisms in a full subcategory of `ModuleCat R` is the
@@ -274,6 +286,14 @@ instance _root_.ModuleCat.isFG_isClosedUnderSubobjects [IsNoetherianRing R] :
   prop_of_mono f _ hY := by
     rw [ModuleCat.isFG_iff] at hY ⊢
     exact Module.Finite.of_injective f.hom ((ModuleCat.mono_iff_injective f).1 inferInstance)
+
+/-- **Finitely generated modules are closed under quotients**: a quotient of a finitely generated
+module is finitely generated. -/
+instance _root_.ModuleCat.isFG_isClosedUnderQuotients :
+    (ModuleCat.isFG.{v} R).IsClosedUnderQuotients where
+  prop_of_epi f _ hX := by
+    rw [ModuleCat.isFG_iff] at hX ⊢
+    exact Module.Finite.of_surjective f.hom ((ModuleCat.epi_iff_surjective f).1 inferInstance)
 
 instance : HasFiniteBiproducts (FGModuleCat.{v} R) :=
   .of_hasFiniteProducts

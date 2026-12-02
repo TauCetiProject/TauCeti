@@ -16,9 +16,11 @@ Mathlib computes the volume of a ball in a finite-dimensional real inner product
 extended nonnegative real (`InnerProductSpace.volume_ball`). This file records the real volume of
 the unit ball in the form `π ^ (d / 2) / Γ(d / 2 + 1)`, where `d` is the dimension, which is the
 form used in normalizing constants. It also shows that every finite-dimensional real inner
-product space has a closed ball of volume one about the origin, that a closed ball of
+product space has a closed ball of volume one about the origin, that a ball of radius `r > 0` in
+a space of dimension `2 * g` has real volume `(π r²)^g / g!`, that a closed ball of
 radius `r` in a one-dimensional space has volume `2 * r` (in particular, balls and closed balls
-of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in
+of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in a
+two-dimensional space has real volume `π * r ^ 2`, that a ball of radius `r` in
 `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, and that a disc
 of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²` norm
 `‖c‖ₑ r √π`.
@@ -71,12 +73,35 @@ theorem exists_volume_closedBall_eq_one : ∃ ρ : ℝ, 0 < ρ ∧ volume (close
   rw [Measure.addHaar_closedBall volume 0 (by positivity), hpow, hinv,
     ENNReal.inv_mul_cancel (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne]
 
+/-- In a real inner product space of dimension `2 * g`, such as `ℂ^g`, a ball of radius `r > 0`
+has real volume `(π r²)^g / g!`. Unlike `InnerProductSpace.volume_ball_of_dim_even`, this includes
+the zero space, where the ball is everything and has volume one. -/
+theorem volume_real_ball_of_finrank_eq_two_mul {g : ℕ} (h : finrank ℝ V = 2 * g) (x : V)
+    {r : ℝ} (hr : 0 < r) : volume.real (ball x r) = (π * r ^ 2) ^ g / (g.factorial : ℝ) := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · obtain rfl : g = 0 := by rw [finrank_zero_of_subsingleton] at h; omega
+    simp [measureReal_def, volume_eq_one_of_subsingleton (nonempty_ball.2 hr : (ball x r).Nonempty)]
+  have hvol := InnerProductSpace.volume_ball_of_dim_even h x r
+  rw [h] at hvol
+  have hc : 0 ≤ π ^ g / (g.factorial : ℝ) := by positivity
+  simp only [measureReal_def, hvol, ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal hr.le, ENNReal.toReal_ofReal hc]
+  ring
+
 /-- In a one-dimensional real inner product space, a closed ball of radius `r ≥ 0` has volume
 `2 * r`. -/
 theorem volume_real_closedBall_of_finrank_eq_one (h : finrank ℝ V = 1) (x : V) {r : ℝ}
     (hr : 0 ≤ r) : volume.real (closedBall x r) = 2 * r := by
   rw [measureReal_def, InnerProductSpace.volume_closedBall_of_dim_odd (k := 0) h, h]
   simp [ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- In a two-dimensional real inner product space, a ball of radius `r ≥ 0` has real volume
+`π * r ^ 2`. -/
+theorem volume_real_ball_of_finrank_eq_two (h : finrank ℝ V = 2) (x : V) {r : ℝ}
+    (hr : 0 ≤ r) : volume.real (ball x r) = π * r ^ 2 := by
+  have : Nontrivial V := nontrivial_of_finrank_eq_succ h
+  rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 1) h, h]
+  simp [ENNReal.toReal_ofReal hr, pi_nonneg, mul_comm]
 
 end TauCeti
 

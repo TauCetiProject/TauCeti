@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.SelbergSieve.UnitWeight
 
 /-!
 # Lower bounds for finite Selberg normalizers
@@ -164,15 +165,13 @@ theorem sum_nu_le_sum_selbergTerms (s : BoundingSieve) (z : ℝ)
 
 private noncomputable def reciprocalDensity (s : BoundingSieve) : BoundingSieve :=
   { s with
-    nu := ⟨fun n ↦ (n : ℝ)⁻¹, by simp⟩
-    nu_mult := ⟨by simp, by intro a b _; simp [Nat.cast_mul, mul_comm]⟩
-    nu_pos_of_prime := by intro p hp _; exact inv_pos.mpr (Nat.cast_pos.mpr hp.pos)
-    nu_lt_one_of_prime := by
-      intro p hp _
-      exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt) }
+    nu := reciprocalNu
+    nu_mult := isMultiplicative_reciprocalNu
+    nu_pos_of_prime := fun _ hp _ ↦ reciprocalNu_pos_iff.2 hp.ne_zero
+    nu_lt_one_of_prime := fun _ hp _ ↦ reciprocalNu_lt_one_iff.2 hp.ne_one }
 
 @[simp] private theorem reciprocalDensity_nu_apply (s : BoundingSieve) (n : ℕ) :
-    (reciprocalDensity s).nu n = (n : ℝ)⁻¹ := (rfl)
+    (reciprocalDensity s).nu n = (n : ℝ)⁻¹ := reciprocalNu_apply n
 
 @[simp] private theorem reciprocalDensity_prodPrimes (s : BoundingSieve) :
     (reciprocalDensity s).prodPrimes = s.prodPrimes := (rfl)
@@ -208,7 +207,7 @@ theorem inv_totient_le_selbergTerms (s : BoundingSieve) {d : ℕ} (hd : d ∣ s.
   have hd0 := (s.squarefree_of_dvd_prodPrimes hd).ne_zero
   have ht : (reciprocalDensity s).selbergTerms d = (φ d : ℝ)⁻¹ := by
     simp only [selbergTerms_apply, reciprocalDensity_nu_apply,
-      TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hd0]
+      TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hd0)]
     field_simp
   exact ht ▸ selbergTerms_le_of_prime_le s _ d hd (fun p _ ↦ by simp) (by simpa using hnu)
 
