@@ -128,8 +128,8 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
     intro i
     have := integrable_lineDeriv_smul_of_locallyIntegrableOn hu_loc
       (TestFunction.lineDerivCLM ℝ (b i) φ) (b i)
-    rw [TestFunction.coe_lineDerivCLM] at this
-    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] using this
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top] using this
   have hint₂ : ∀ i,
       Integrable (fun x ↦ (φ : E → ℝ) x • fderiv ℝ (fun y ↦ fderiv ℝ u y (b i)) x (b i)) μ :=
     fun i ↦ φ.integrable_smul
@@ -246,22 +246,23 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner [OpensMeas
       -∫ x, fderiv ℝ (φ : E → ℝ) x (b i) • ⟪g x, b i⟫_ℝ ∂μ := fun i ↦ by
     have e := (h.hasWeakLineDerivOn (b i)).integral_lineDeriv_smul_eq_neg_integral_smul
       (TestFunction.lineDerivCLM ℝ (b i) φ)
-    rw [TestFunction.coe_lineDerivCLM] at e
-    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv, hline, innerSL_apply_apply] at e
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at e
+    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top, hline,
+      innerSL_apply_apply] at e
     exact e
   have hint₁ : ∀ i,
       Integrable (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) • u x) μ := by
     intro i
     have := integrable_lineDeriv_smul_of_locallyIntegrableOn h.locallyIntegrableOn
       (TestFunction.lineDerivCLM ℝ (b i) φ) (b i)
-    rw [TestFunction.coe_lineDerivCLM] at this
-    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] using this
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top] using this
   have hint₂ : ∀ i,
       Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) • ⟪g x, b i⟫_ℝ) μ := by
     intro i
     have := TestFunction.integrable_smul (TestFunction.lineDerivCLM ℝ (b i) φ : 𝓓(Ω, ℝ))
       (h.hasWeakLineDerivOn (b i)).locallyIntegrableOn_deriv
-    rw [TestFunction.coe_lineDerivCLM] at this
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
     simpa only [hline, innerSL_apply_apply] using this
   calc ∫ x, Δ (φ : E → ℝ) x • u x ∂μ
       = ∑ i, ∫ x, fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) • u x ∂μ := by

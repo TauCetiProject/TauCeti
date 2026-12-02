@@ -172,17 +172,17 @@ private theorem divergenceCLM_sum_sub_eq_zero (hK : ∀ i j, ContDiffOn ℝ ∞ 
       (EuclideanSpace.single i 1)) x, WithLp.toLp 2 (K x i)⟫_ℝ = 0 := by
     rw [← sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg
       (ψ.contDiff.contDiffAt (x := x)) (by simp) (fun j ↦ EuclideanSpace.single j 1) (hKt x hx)]
-    simp [-inner_gradient_left, TestFunction.lineDeriv_eq_fderiv ψ, PiLp.inner_apply,
+    simp [-inner_gradient_left, TestFunction.lineDeriv_eq_fderiv ψ le_top, PiLp.inner_apply,
       gradient_apply_eq_fderiv_apply_single,
       (ψ.contDiff.contDiffAt.hasFDerivAt_fderiv_apply (by simp) _).fderiv]
   have hgrad : ⟪∇ (ψ : EuclideanSpace ℝ ι → ℝ) x, g x⟫_ℝ =
       ∑ i, lineDeriv ℝ (ψ : EuclideanSpace ℝ ι → ℝ) x (EuclideanSpace.single i 1) * g x i := by
     simp [-inner_gradient_left, PiLp.inner_apply, gradient_apply_eq_fderiv_apply_single,
-      TestFunction.lineDeriv_eq_fderiv ψ, mul_comm]
+      TestFunction.lineDeriv_eq_fderiv ψ le_top, mul_comm]
   rw [map_sub, map_sum, sub_apply, sum_apply, Finset.sum_congr rfl fun i _ ↦
       divergenceCLM_smulTestField (hr i) _ hx, divergenceCLM_smulTestField hgs ψ hx,
     Finset.sum_add_distrib]
-  simp only [coe_lineDerivCLM]
+  simp only [coe_lineDerivCLM _ le_top]
   rw [hhess, htrg, hgrad]
   simp [htr]
 
@@ -264,8 +264,8 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_transpose_eq_neg
     filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 ψ] with x hx
     rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_apply]
     simp [Φ, sum_apply, sum_inner, inner_smul_left, dotProduct, Matrix.mulVec,
-      gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv ψ, PiLp.inner_apply,
-      mul_comm]
+      gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv ψ le_top,
+      PiLp.inner_apply, mul_comm]
   have hΨ : energyFormH1 0 g 0 u (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
       ∫ x, ⟪Ψ x, W1p.gradient u x⟫_ℝ ∂mu := by
     rw [energyFormH1_def, ← hpair]
@@ -374,7 +374,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_of_contDiffOn
     have h0 : (ψ : EuclideanSpace ℝ ι → ℝ) =ᶠ[𝓝 x] 0 :=
       notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hx (ψ.tsupport_subset h)
     refine ⟨h0.eq_of_nhds, fun v ↦ ?_⟩
-    rw [TestFunction.lineDeriv_eq_fderiv ψ, h0.fderiv_eq]
+    rw [TestFunction.lineDeriv_eq_fderiv ψ le_top, h0.fderiv_eq]
     simp
   have hgradu := W1p.gradient_ae_eq_of_contDiffOn u (hf.of_le (by simp)) hu
   -- The left side is `∫ ∑ᵢⱼ ∂ᵢψ (∂ⱼf) Kᵢⱼ`; the integrand vanishes off `Ω`.
@@ -390,7 +390,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_of_contDiffOn
     filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 ψ, hgradu] with x hx hxu
     rw [W1p.gradient_ofTestFunctionₗ, hx, hxu, matrixBilinearForm_apply]
     simp [dotProduct, Matrix.mulVec, gradient_apply_eq_fderiv_apply_single,
-      TestFunction.lineDeriv_eq_fderiv ψ, Finset.mul_sum, mul_comm, mul_left_comm]
+      TestFunction.lineDeriv_eq_fderiv ψ le_top, Finset.mul_sum, mul_comm, mul_left_comm]
   -- The right side is `∫ ψ ⟪g, ∇f⟫`, again with an integrand vanishing off `Ω`.
   have hR : energyFormH1 0 g 0 u (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
       -∫ x, ∑ i, ∑ j, (ψ : EuclideanSpace ℝ ι → ℝ) x •
@@ -766,10 +766,8 @@ theorem exists_energyFormH1_one_add_coord_smul_skew_ne
   -- A nonzero test function `ψ` on `Ω`; its derivative `∂₁ψ` is nonzero too.
   obtain ⟨ψ, -, -, hψ⟩ := TestFunction.exists_nonneg_integral_eq_one (n := ⊤) (μ := mu) Ω.isOpen
     hne subset_rfl
-  have hψ' : ∂_{e} ψ ≠ 0 := fun h0 ↦ by
-    obtain ⟨z, hz⟩ := exists_lineDerivOp_apply_ne_zero (φ := ψ) (v := e)
-      (fun h ↦ by simp [h] at hψ) (by simp [e])
-    exact hz (by rw [h0]; simp)
+  have hψ' : ∂_{e} ψ ≠ 0 :=
+    (lineDerivOp_eq_zero_iff (by simp [e])).not.2 fun h ↦ by simp [h] at hψ
   refine ⟨⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩,
     ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (∂_{e} ψ)⟩, fun h ↦ ?_⟩
   have hsub := energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq (mu := mu) hΩ ψ

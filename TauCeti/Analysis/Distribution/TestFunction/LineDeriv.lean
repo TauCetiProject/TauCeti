@@ -15,6 +15,8 @@ import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 
 /-!
 # Directional derivatives of test functions
@@ -30,8 +32,12 @@ directional derivative. Finally, a test function `φ` on `Ω` times a function `
 `TestFunction.exists_coe_eq_smul_of_contDiffOn`, which makes `g φ` a test function, this is what
 lets a weak derivative be tested against `g φ` when `g` is only smooth inside `Ω`. On a real inner
 product space, the directional derivative of a scalar test function is the pairing with its
-gradient, and the product of a scalar test function with a smooth function supported in `Ω` is a
-test function on `Ω` whose gradient obeys the product rule.
+gradient. There, for `1 ≤ n`, the product of a scalar `C^n` test function on an open set `U` with a
+function that is `C^n` on `U ∩ Ω`, and whose support meets that of the test function only inside
+`Ω`, is a `C^n` test function on `Ω` whose gradient obeys the product rule. Mathlib defines `∂_{v}`
+and the Laplacian only for smooth test functions, but `lineDerivCLM` for every pair of smoothness
+indices; the statements about `lineDerivCLM`, the classical derivatives and the products are for
+`C^n` test functions `𝓓^{n}(Ω, F)`, with `n` as large as they need.
 
 ## Main declarations
 
@@ -39,8 +45,8 @@ test function on `Ω` whose gradient obeys the product rule.
 * `TestFunction.lineDerivOp_apply_eq_fderiv`, `TestFunction.coe_lineDerivOp_eq_fderiv`:
   `∂_{v} φ x = Dφ(x) v`.
 * `TestFunction.tsupport_lineDerivOp_subset`: `∂_{v} φ` is supported in the support of `φ`.
-* `TestFunction.exists_lineDerivOp_apply_ne_zero`: a nonzero test function has a nonzero
-  derivative in every nonzero direction.
+* `TestFunction.lineDerivOp_eq_zero_iff`: in a nonzero direction, the derivative of a test
+  function vanishes exactly when the test function does.
 * `TestFunction.norm_iteratedFDeriv_lineDerivOp_le`: the derivatives of order at most `r` of
   `∂_{v} φ` are bounded by `‖v‖` times a bound on those of order at most `r + 1` of `φ`.
 * `TestFunction.smul_fderiv_apply_eq_of_eqOn_one`: a first derivative of `φ` is unchanged by a
@@ -51,27 +57,32 @@ test function on `Ω` whose gradient obeys the product rule.
   the iterates of the ordinary derivative.
 * `TestFunction.im_lineDerivOp_ofReal_apply_ofReal`: in the plane, a derivative along a real
   direction of a complex test function real on the real axis is real there.
-* `TestFunction.lineDeriv_eq_fderiv`: the classical directional derivative of a test function is
-  its Fréchet derivative in that direction.
+* `TestFunction.lineDeriv_eq_fderiv`: the classical directional derivative of a `C^n` test
+  function, `1 ≤ n`, is its Fréchet derivative in that direction.
 * `TestFunction.lineDerivCLM_postcompCLM`: directional derivatives commute with postcomposition
   by a continuous linear map.
 * `TestFunction.iteratedLineDerivOp_postcompCLM`: so do iterated directional derivatives.
-* `TestFunction.lineDerivCLM_lineDerivCLM_apply`: `∂_{v} (∂_{w} φ) x = D²φ(x) v w`.
+* `TestFunction.lineDerivCLM_lineDerivCLM_apply`: `∂_{v} (∂_{w} φ) x = D²φ(x) v w`, for a `C^n`
+  test function `φ` differentiated through `C^k` and `C^l` test functions with `k + 1 ≤ n` and
+  `l + 1 ≤ k`.
 * `TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv`: an iterated directional derivative
   is the iterated Fréchet derivative evaluated on the directions.
 * `TestFunction.lineDerivOp_comm` and `TestFunction.lineDeriv_lineDerivOp_comm`: directional
   derivatives of test functions commute.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
-* `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a test function on `Ω`
-  with a function differentiable on `Ω` obeys the product rule.
+* `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
+  `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
+  normed space and acts continuously, obeys the product rule.
 * `TestFunction.laplacianCLM_apply`: the test-function Laplacian agrees pointwise with the
   classical Laplacian.
 * `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable when `u` is locally
   integrable on `Ω`.
-* `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar test function.
-* `TauCeti.exists_testFunction_mul`: for `ζ` smooth with `tsupport ζ ⊆ Ω`, the product `ζ φ` is a
-  test function on `Ω` with gradient `ζ ∇φ + φ ∇ζ`.
+* `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar `C^n` test
+  function `φ`, with the derivative taken as a `C^k` test function, `k + 1 ≤ n`.
+* `TauCeti.exists_testFunction_mul`: for a `C^n` test function `φ` on `U`, `1 ≤ n`, and `ζ` that
+  is `C^n` on `U ∩ Ω` with `tsupport ζ ∩ tsupport φ ⊆ Ω`, the product `ζ φ` is a `C^n` test
+  function on `Ω` with gradient `ζ ∇φ + φ ∇ζ`.
 -/
 
 public section
@@ -118,14 +129,14 @@ theorem tsupport_lineDerivOp_subset (φ : 𝓓(Ω, F)) (v : E) :
   rw [coe_lineDerivOp_eq_fderiv]
   exact tsupport_fderiv_apply_subset ℝ v
 
-/-- A nonzero test function has a nonzero derivative in every nonzero direction `v`: a compactly
-supported function whose derivative along `v` vanishes identically is zero. -/
-theorem exists_lineDerivOp_apply_ne_zero {φ : 𝓓(Ω, F)} (hφ : φ ≠ 0) {v : E} (hv : v ≠ 0) :
-    ∃ x, ∂_{v} φ x ≠ 0 := by
-  by_contra! h0
-  exact hφ (ext fun x ↦ φ.hasCompactSupport.eq_zero_of_fderiv_apply_eq_zero (𝕂 := ℝ)
+/-- The derivative of a test function in a nonzero direction `v` vanishes exactly when the test
+function does: a compactly supported function whose derivative along `v` vanishes identically is
+zero. -/
+theorem lineDerivOp_eq_zero_iff {φ : 𝓓(Ω, F)} {v : E} (hv : v ≠ 0) : ∂_{v} φ = 0 ↔ φ = 0 := by
+  refine ⟨fun h0 ↦ ext fun x ↦ φ.hasCompactSupport.eq_zero_of_fderiv_apply_eq_zero (𝕂 := ℝ)
     (φ.contDiff.differentiable (by simp)) hv
-    (fun w ↦ by rw [← lineDerivOp_apply_eq_fderiv, h0]) x)
+    (fun w ↦ by rw [← lineDerivOp_apply_eq_fderiv, h0, zero_apply]) x, fun h ↦ ?_⟩
+  rw [h, lineDerivOp_zero]
 
 /-- The derivatives of order at most `r` of `∂_v φ` are bounded by `‖v‖` times a bound on the
 derivatives of order at most `r + 1` of `φ`. -/
@@ -137,9 +148,11 @@ theorem norm_iteratedFDeriv_lineDerivOp_le (φ : 𝓓(Ω, F)) (v : E) {r : ℕ} 
     hi y).trans_eq (mul_comm _ _)
 
 /-- Scaling a first derivative of a test function on `Ω` by a function equal to `1` on `Ω` does not
-change it, since the derivative vanishes off `Ω`. -/
-theorem smul_fderiv_apply_eq_of_eqOn_one (φ : 𝓓(Ω, F)) {χ : E → ℝ} (hχ : Set.EqOn χ 1 Ω)
-    (x v : E) : χ x • fderiv ℝ (φ : E → F) x v = fderiv ℝ (φ : E → F) x v := by
+change it, since the derivative vanishes off `Ω`. This holds at every smoothness `n`, for a factor
+valued in any monoid acting distributively on `F`. -/
+theorem smul_fderiv_apply_eq_of_eqOn_one {n : ℕ∞} (φ : 𝓓^{n}(Ω, F)) {R : Type*} [Monoid R]
+    [DistribMulAction R F] {χ : E → R} (hχ : Set.EqOn χ 1 Ω) (x v : E) :
+    χ x • fderiv ℝ (φ : E → F) x v = fderiv ℝ (φ : E → F) x v := by
   by_cases hx : x ∈ Ω
   · rw [hχ hx, Pi.one_apply, one_smul]
   · rw [fderiv_of_notMem_tsupport ℝ fun h => hx (φ.tsupport_subset h)]
@@ -149,8 +162,7 @@ theorem smul_fderiv_apply_eq_of_eqOn_one (φ : 𝓓(Ω, F)) {χ : E → ℝ} (h�
 derivative. -/
 theorem lineDerivOp_one_apply_eq_deriv {Ω : Opens ℝ} (φ : 𝓓(Ω, F)) (x : ℝ) :
     ∂_{(1 : ℝ)} φ x = deriv φ x := by
-  rw [lineDerivOp_apply, (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv,
-    fderiv_apply_one_eq_deriv]
+  rw [lineDerivOp_apply_eq_fderiv, fderiv_apply_one_eq_deriv]
 
 /-- Iterating the directional derivative in direction `1` on a real-line test function
 agrees with iterating its ordinary derivative. -/
@@ -179,18 +191,19 @@ theorem im_lineDerivOp_ofReal_apply_ofReal {Ω : Opens ℂ} (φ : 𝓓(Ω, ℂ))
     (Filter.Eventually.of_forall fun t ↦ by simpa using hφ (x + t * v)))
   simpa using h0
 
-/-- The underlying function of a directional derivative of a test function is its classical
-directional derivative. -/
+/-- The underlying function of a directional derivative of a `C^n` test function, taken as a `C^k`
+test function with `k + 1 ≤ n`, is its classical directional derivative. -/
 @[simp]
-theorem coe_lineDerivCLM (φ : 𝓓(Ω, F)) (v : E) :
-    ⇑(lineDerivCLM ℝ v φ : 𝓓(Ω, F)) = fun x ↦ lineDeriv ℝ (φ : E → F) x v :=
-  funext (lineDerivOp_apply φ v)
+theorem coe_lineDerivCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {n k : ℕ∞} (φ : 𝓓^{n}(Ω, F)) (hk : k + 1 ≤ n) (v : E) :
+    ⇑(lineDerivCLM 𝕜 v φ : 𝓓^{k}(Ω, F)) = fun x ↦ lineDeriv ℝ (φ : E → F) x v :=
+  funext fun _ ↦ lineDerivCLM_apply_of_le hk
 
-/-- The classical directional derivative of a test function is its Fréchet derivative evaluated in
-that direction. -/
-theorem lineDeriv_eq_fderiv (φ : 𝓓(Ω, F)) (x v : E) :
+/-- The classical directional derivative of a `C^n` test function with `1 ≤ n` is its Fréchet
+derivative evaluated in that direction. -/
+theorem lineDeriv_eq_fderiv {n : ℕ∞} (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (x v : E) :
     lineDeriv ℝ (φ : E → F) x v = fderiv ℝ (φ : E → F) x v :=
-  (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv
+  (φ.contDiff.differentiable (mod_cast (zero_lt_one.trans_le hn).ne') x).lineDeriv_eq_fderiv
 
 /-- Directional derivatives of test functions commute with postcomposition by a continuous linear
 map, at every pair of orders. -/
@@ -237,40 +250,44 @@ theorem iteratedLineDerivOp_apply_eq_iteratedFDeriv (φ : 𝓓(Ω, F)) {k : ℕ}
         ((φ.contDiff.differentiable_iteratedFDeriv (mod_cast ENat.natCast_lt_top k)) x)]
     simp only [funext (ih (Fin.tail m))]
 
-/-- Iterated directional derivatives of a test function agree with its iterated Fréchet
-derivatives evaluated in those directions. -/
-theorem lineDeriv_lineDeriv_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
+/-- Two classical directional derivatives of a `C^n` test function with `2 ≤ n` agree with its
+iterated Fréchet derivatives evaluated in those directions. -/
+theorem lineDeriv_lineDeriv_eq_fderiv_fderiv {n : ℕ∞} (φ : 𝓓^{n}(Ω, F)) (hn : 2 ≤ n)
+    (v w x : E) :
     lineDeriv ℝ (fun y ↦ lineDeriv ℝ (φ : E → F) y v) x w =
       fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → F) y v) x w := by
-  have hφ : ∀ y, lineDeriv ℝ (φ : E → F) y v = fderiv ℝ (φ : E → F) y v := fun y ↦
-    (φ.contDiff.differentiable (by simp) y).lineDeriv_eq_fderiv
-  simp_rw [hφ]
-  exact (((φ.contDiff.fderiv_right (by simp)).clm_apply contDiff_const).differentiable
-    one_ne_zero x).lineDeriv_eq_fderiv
+  simp_rw [φ.lineDeriv_eq_fderiv (one_le_two.trans hn)]
+  exact (((φ.contDiff.fderiv_right (m := 1)
+      (WithTop.coe_le_coe.2 (one_add_one_eq_two.trans_le hn))).clm_apply
+    contDiff_const).differentiable one_ne_zero x).lineDeriv_eq_fderiv
 
-/-- Two directional derivatives of a test function evaluate to its second Fréchet derivative:
+/-- Two directional derivatives of a `C^n` test function, taken through `C^k` and `C^l` test
+functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluate to its second Fréchet derivative:
 `∂_{v} (∂_{w} φ) x = D²φ(x) v w`. -/
-theorem lineDerivCLM_lineDerivCLM_apply (φ : 𝓓(Ω, F)) (v w x : E) :
-    (lineDerivCLM ℝ v (lineDerivCLM ℝ w φ : 𝓓(Ω, F)) : 𝓓(Ω, F)) x =
+theorem lineDerivCLM_lineDerivCLM_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {n k l : ℕ∞} (φ : 𝓓^{n}(Ω, F))
+    (hk : k + 1 ≤ n) (hl : l + 1 ≤ k) (v w x : E) :
+    (lineDerivCLM 𝕜 v (lineDerivCLM 𝕜 w φ : 𝓓^{k}(Ω, F)) : 𝓓^{l}(Ω, F)) x =
       fderiv ℝ (fderiv ℝ (φ : E → F)) x v w := by
+  have hn : 2 ≤ n := by
+    calc (2 : ℕ∞) = 1 + 1 := one_add_one_eq_two.symm
+      _ ≤ k + 1 := add_le_add_left (le_add_self.trans hl) 1
+      _ ≤ n := hk
   have hd : DifferentiableAt ℝ (fderiv ℝ (φ : E → F)) x :=
-    (φ.contDiff.fderiv_right (m := 1) (by simp)).differentiable one_ne_zero x
-  rw [coe_lineDerivCLM, coe_lineDerivCLM]
+    (φ.contDiff.fderiv_right (m := 1)
+      (WithTop.coe_le_coe.2 (one_add_one_eq_two.trans_le hn))).differentiable one_ne_zero x
+  rw [coe_lineDerivCLM _ hl, coe_lineDerivCLM φ hk]
   dsimp only
-  rw [lineDeriv_lineDeriv_eq_fderiv_fderiv]
+  rw [lineDeriv_lineDeriv_eq_fderiv_fderiv φ hn]
   simp [fderiv_clm_apply hd (differentiableAt_const _)]
 
 /-- **Directional derivatives of test functions commute.** -/
 theorem lineDerivOp_comm (φ : 𝓓(Ω, F)) (v w : E) : ∂_{v} (∂_{w} φ) = ∂_{w} (∂_{v} φ) := by
   ext x
-  have hd : DifferentiableAt ℝ (fderiv ℝ (φ : E → F)) x :=
-    (φ.contDiff.fderiv_right (m := 1) (by simp)).differentiable one_ne_zero x
-  rw [lineDerivOp_apply, lineDerivOp_apply]
   simp only [lineDerivOp_eq_lineDerivCLM ℝ]
-  rw [coe_lineDerivCLM, coe_lineDerivCLM,
-    lineDeriv_lineDeriv_eq_fderiv_fderiv, lineDeriv_lineDeriv_eq_fderiv_fderiv]
-  simpa [fderiv_clm_apply hd (differentiableAt_const _)] using
-    ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq v w
+  rw [lineDerivCLM_lineDerivCLM_apply φ le_top le_top,
+    lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
+  exact ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq v w
 
 /-- The classical directional derivative of `∂_{v} φ` in the direction `w` is that of `∂_{w} φ`
 in the direction `v`. -/
@@ -280,30 +297,30 @@ theorem lineDeriv_lineDerivOp_comm (φ : 𝓓(Ω, F)) (v w x : E) :
 
 /-! ### Multiplication by a function differentiable on `Ω` -/
 
-/-- **The product rule for a test function times a function differentiable on `Ω`**:
-`∂_v (g φ) = g ∂_v φ + (∂_v g) φ` at every point of `E`. Off `tsupport φ` both sides vanish, so
-nothing is needed of `g` outside `Ω`. -/
-theorem lineDeriv_fun_smul_of_differentiableOn {g : E → ℝ} (hg : DifferentiableOn ℝ g Ω)
-    (φ : 𝓓(Ω, F)) (x v : E) :
+/-- **The product rule for a `C^n` test function, `1 ≤ n`, times a function differentiable on
+`Ω`**: `∂_v (g φ) = g ∂_v φ + (∂_v g) φ` at every point of `E`. Off `tsupport φ` both sides vanish,
+so nothing is needed of `g` outside `Ω`. The function `g` may take values in any normed ring that
+is a real normed space and acts continuously on `F`, as in
+`TestFunction.exists_coe_eq_smul_of_contDiffOn`. -/
+theorem lineDeriv_fun_smul_of_differentiableOn {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+    [Module R F] [ContinuousSMul R F] {g : E → R} (hg : DifferentiableOn ℝ g Ω) {n : ℕ∞}
+    (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (x v : E) :
     lineDeriv ℝ (fun y => g y • φ y) x v = g x • lineDeriv ℝ φ x v + fderiv ℝ g x v • φ x := by
-  have hφx : DifferentiableAt ℝ φ x := φ.contDiff.differentiable (by simp) x
+  have hφx : DifferentiableAt ℝ φ x :=
+    φ.contDiff.differentiable (mod_cast (zero_lt_one.trans_le hn).ne') x
   by_cases hx : x ∈ tsupport φ
   · have hgx : DifferentiableAt ℝ g x :=
       hg.differentiableAt (Ω.isOpen.mem_nhds (φ.tsupport_subset hx))
-    rw [(hgx.fun_smul hφx).lineDeriv_eq_fderiv, hφx.lineDeriv_eq_fderiv, fderiv_fun_smul hgx hφx]
+    -- Scalar multiplication is a continuous real-bilinear map, so the product rule applies.
+    have h := (((ContinuousLinearMap.lsmulReal R F).hasFDerivAt_of_bilinear hgx.hasFDerivAt
+      hφx.hasFDerivAt).hasLineDerivAt v)
+    simp only [ContinuousLinearMap.lsmulReal_apply] at h
+    rw [h.lineDeriv, hφx.lineDeriv_eq_fderiv]
     simp
-  · -- Near `x` both `φ` and `g φ` vanish identically.
-    have hnhds : (tsupport φ)ᶜ ∈ nhds x := (isClosed_tsupport φ).isOpen_compl.mem_nhds hx
-    have h0 : (fun y => g y • φ y) =ᶠ[nhds x] fun _ => 0 := by
-      filter_upwards [hnhds] with y hy
-      simp [image_eq_zero_of_notMem_tsupport hy]
-    have hφ0 : (φ : E → F) =ᶠ[nhds x] fun _ => 0 := by
-      filter_upwards [hnhds] with y hy
-      exact image_eq_zero_of_notMem_tsupport hy
-    rw [(((hasFDerivAt_const (0 : F) x).congr_of_eventuallyEq h0).hasLineDerivAt v).lineDeriv,
-      (((hasFDerivAt_const (0 : F) x).congr_of_eventuallyEq hφ0).hasLineDerivAt v).lineDeriv,
-      image_eq_zero_of_notMem_tsupport hx]
-    simp
+  · -- Off `tsupport φ`, the functions `φ` and `g φ` and their derivatives vanish.
+    have hx' : x ∉ tsupport fun y => g y • φ y := fun h ↦ hx (tsupport_smul_subset_right g φ h)
+    rw [TauCeti.lineDeriv_of_notMem_tsupport hx', TauCeti.lineDeriv_of_notMem_tsupport hx,
+      image_eq_zero_of_notMem_tsupport hx, smul_zero, smul_zero, add_zero]
 
 end TestFunction
 
@@ -328,17 +345,11 @@ open InnerProductSpace Laplacian in
 @[simp]
 theorem laplacianCLM_apply (φ : 𝓓(Ω, F)) (x : E) :
     (laplacianCLM ℝ E (𝓓(Ω, F)) φ) x = Δ (φ : E → F) x := by
-  have hcoe (v : E) : ⇑(lineDerivCLM ℝ v φ : 𝓓(Ω, F)) =
-      fun y ↦ fderiv ℝ (φ : E → F) y v := by
-    funext y
-    rw [lineDerivCLM_eq_fderivCLM, fderivCLM_apply_of_le _ le_top]
   simp only [LineDeriv.laplacianCLM, sum_apply,
     ContinuousLinearMap.comp_apply, lineDerivOpCLM_eq_lineDerivCLM,
     laplacian_eq_iteratedFDeriv_stdOrthonormalBasis, iteratedFDeriv_two_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [lineDerivCLM_eq_fderivCLM, fderivCLM_apply_of_le _ le_top, hcoe,
-    fderiv_clm_apply ((φ.contDiff.fderiv_right (by simp)).differentiable one_ne_zero x)
-      (differentiableAt_const _)]
+  rw [lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
   simp
 
 open MeasureTheory InnerProductSpace Laplacian in
@@ -359,13 +370,12 @@ open scoped Distributions Gradient InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {Ω : Opens E}
 
-/-- The directional derivative of a test function along `v` is the pairing of `v` with its
-gradient. -/
-theorem lineDerivCLM_apply_eq_inner (phi : 𝓓(Ω, ℝ)) (v x : E) :
-    (lineDerivCLM (n := ⊤) (k := ⊤) ℝ v phi : E → ℝ) x = ⟪v, ∇ (phi : E → ℝ) x⟫_ℝ := by
-  rw [lineDerivCLM_apply_of_le le_top, real_inner_comm, gradient,
-    InnerProductSpace.toDual_symm_apply,
-    (phi.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv]
+/-- The directional derivative along `v` of a `C^n` test function, taken as a `C^k` test function
+with `k + 1 ≤ n`, is the pairing of `v` with its gradient. -/
+theorem lineDerivCLM_apply_eq_inner {n k : ℕ∞} (phi : 𝓓^{n}(Ω, ℝ)) (hk : k + 1 ≤ n) (v x : E) :
+    (lineDerivCLM ℝ v phi : 𝓓^{k}(Ω, ℝ)) x = ⟪v, ∇ (phi : E → ℝ) x⟫_ℝ := by
+  rw [lineDerivCLM_apply_of_le hk, real_inner_comm, gradient,
+    InnerProductSpace.toDual_symm_apply, phi.lineDeriv_eq_fderiv (le_add_self.trans hk)]
 
 end TestFunction
 
@@ -377,17 +387,33 @@ open scoped ContDiff Distributions Gradient InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {Ω : Opens E}
 
-/-- The product `ζ φ` of a test function `φ` with a smooth function `ζ` whose support lies in
-`Ω` is a test function on `Ω`, with gradient `ζ ∇φ + φ ∇ζ`. -/
-theorem exists_testFunction_mul {U : Opens E} {ζ : E → ℝ} (hζ : ContDiff ℝ ∞ ζ)
-    (hts : tsupport ζ ⊆ Ω) (phi : 𝓓(U, ℝ)) :
-    ∃ psi : 𝓓(Ω, ℝ), (psi : E → ℝ) = (fun x => ζ x * phi x) ∧
+/-- The product `ζ φ` of a `C^n` test function `φ` on `U`, `1 ≤ n`, with a function `ζ` that is
+`C^n` on `U ∩ Ω` is a `C^n` test function on `Ω`, with gradient `ζ ∇φ + φ ∇ζ`, provided the supports
+of `ζ` and `φ` meet only inside `Ω`, that is, `tsupport ζ ∩ tsupport φ ⊆ Ω`. -/
+theorem exists_testFunction_mul {n : ℕ∞} {U : Opens E} {ζ : E → ℝ} (hn : 1 ≤ n)
+    (hζ : ContDiffOn ℝ n ζ ((U : Set E) ∩ Ω)) (phi : 𝓓^{n}(U, ℝ))
+    (hts : tsupport ζ ∩ tsupport phi ⊆ Ω) :
+    ∃ psi : 𝓓^{n}(Ω, ℝ), (psi : E → ℝ) = (fun x => ζ x * phi x) ∧
       ∀ x, ∇ (psi : E → ℝ) x = ζ x • ∇ (phi : E → ℝ) x + phi x • ∇ ζ x := by
-  refine ⟨⟨fun x => ζ x * phi x, hζ.mul phi.contDiff, phi.hasCompactSupport.mul_left,
-    tsupport_mul_subset_left.trans hts⟩, TestFunction.coe_mk, fun x => ?_⟩
+  have hV : IsOpen ((U : Set E) ∩ Ω) := U.isOpen.inter Ω.isOpen
+  have hsub {x : E} (hx : x ∈ tsupport ζ ∩ tsupport phi) : x ∈ (U : Set E) ∩ Ω :=
+    ⟨phi.tsupport_subset hx.2, hts hx⟩
+  have hsupp : tsupport (fun x => ζ x * phi x) ⊆ tsupport ζ ∩ tsupport phi := fun _ hx ↦
+    ⟨tsupport_mul_subset_left hx, tsupport_mul_subset_right hx⟩
+  refine ⟨⟨fun x => ζ x * phi x, (hζ.mul phi.contDiff.contDiffOn).contDiff_of_tsupport_subset hV
+    (hsupp.trans fun _ ↦ hsub), phi.hasCompactSupport.mul_left, hsupp.trans hts⟩,
+    TestFunction.coe_mk, fun x => ?_⟩
   rw [TestFunction.coe_mk]
   apply (InnerProductSpace.toDual ℝ E).injective
   simp only [toDual_gradient, map_add, map_smul]
-  exact fderiv_fun_mul (hζ.differentiable (by simp) x) (phi.contDiff.differentiable (by simp) x)
+  have hn0 : (n : WithTop ℕ∞) ≠ 0 := mod_cast (zero_lt_one.trans_le hn).ne'
+  by_cases hx : x ∈ tsupport ζ ∩ tsupport phi
+  · exact fderiv_fun_mul ((hζ.differentiableOn hn0).differentiableAt (hV.mem_nhds (hsub hx)))
+      (phi.contDiff.differentiable hn0 x)
+  -- Off `tsupport ζ ∩ tsupport φ`, one factor and the product vanish near `x`.
+  have hx' : x ∉ tsupport (fun x => ζ x * phi x) := fun h ↦ hx (hsupp h)
+  rw [fderiv_of_notMem_tsupport ℝ hx']
+  rcases not_and_or.1 hx with h | h <;>
+    simp [fderiv_of_notMem_tsupport ℝ h, image_eq_zero_of_notMem_tsupport h]
 
 end TauCeti
