@@ -31,7 +31,8 @@ projections are right and left fibrations.
 * `SSet.join.stdSimplexIso n m`: the isomorphism `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`.
 * `SSet.join.coneIso n`: the cone `Δ[0] ⋆ Δ[n]` as `Δ[n + 1]`, with the cone point as the
   vertex `0`; `SSet.join.coneIso_hom_eq` identifies it with `stdSimplexIso 0 n`, and
-  `SSet.join.coneIso_zero` identifies `coneIso 0` with `stdSimplexIso 0 0`.
+  `SSet.join.coneIso_zero` identifies `coneIso 0` with `stdSimplexIso 0 0`, which is
+  the projection to `Δ[1]` by `SSet.join.stdSimplexIso_zero_zero_hom`.
 * `SSet.join.joinVertexIso k`: the join `stdSimplex.obj k ⋆ Δ[0]` with a final vertex as
   `stdSimplex.obj (SimplexCategory.joinVertex.obj k)`, that is `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]` for
   `k = ⦋n⦌`, with `Δ[n]` as the face opposite to the last vertex;
@@ -475,6 +476,17 @@ lemma δ_succ_comp_coneIso_inv (i : Fin (n + 2)) :
 /-- For `n = 0`, the cone isomorphism is `stdSimplexIso 0 0 : Δ[0] ⋆ Δ[0] ≅ Δ[1]`. -/
 lemma coneIso_zero : coneIso.{u} 0 = stdSimplexIso 0 0 :=
   Iso.ext (by simp [coneIso])
+
+/-- The projection `Δ[0] ⋆ Δ[0] ⟶ Δ[1]` is the isomorphism `SSet.join.stdSimplexIso 0 0`. -/
+lemma stdSimplexIso_zero_zero_hom :
+    (stdSimplexIso.{u} 0 0).hom = π (Δ[0] : SSet.{u}) Δ[0] := by
+  refine hom_ext_stdSimplex ?_ ?_
+  · rw [inl_π]
+    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    exact (yonedaEquiv_inl_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
+  · rw [inr_π]
+    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    exact (yonedaEquiv_inr_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
 
 /-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the cone point is the source of the edge. -/
 lemma δ_one_comp_stdSimplexIso_inv :
