@@ -144,7 +144,7 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `Submodule.length_torsionBy_prod`, `Submodule.length_torsionBy_pi` and
   `LinearEquiv.length_torsionBy_eq`: the length of the `a`-torsion is additive over finite
   products and invariant under linear equivalences.
-* `Submodule.isTorsionBy_iff_length_torsionBy_eq`: a module of finite length is killed by `a`
+* `Module.isTorsionBy_iff_length_torsionBy_eq`: a module of finite length is killed by `a`
   exactly when its `a`-torsion has its full length.
 * `Submodule.IsDetectedBy.length_le`: a module `Z` of functions `G → B` detected by a finite set
   `s` has length at most that of `Z` modulo its `C`-torsion plus `#s` times that of the
@@ -963,7 +963,7 @@ theorem length_torsionBy_pi {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i,
 
 /-- A module of finite length is killed by `a` exactly when its `a`-torsion has the length of the
 whole module. -/
-theorem isTorsionBy_iff_length_torsionBy_eq {a : A} (hM : Module.length A M ≠ ⊤) :
+theorem _root_.Module.isTorsionBy_iff_length_torsionBy_eq {a : A} (hM : Module.length A M ≠ ⊤) :
     Module.IsTorsionBy A M a ↔ Module.length A (torsionBy A M a) = Module.length A M := by
   rw [Module.isTorsionBy_iff_torsionBy_eq_top, ← Module.length_top (R := A) (M := M)]
   refine ⟨fun h ↦ by rw [h], fun h ↦ eq_of_le_of_length_eq le_top ?_ h⟩
