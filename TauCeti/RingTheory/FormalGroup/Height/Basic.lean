@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Nat.Log
 import TauCeti.RingTheory.FormalGroup.ZSMul
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -339,7 +338,8 @@ theorem height_𝔾ₐ [CharP K p] : (𝔾ₐ : FormalGroup K).height p = ⊤ :=
 @[simp]
 theorem height_𝔾ₘ [Fact p.Prime] [CharP K p] : (𝔾ₘ : FormalGroup K).height p = 1 := by
   rw [← Nat.cast_one, height_eq_natCast_iff]
-  rw [nsmulSeries_𝔾ₘ_charP, pow_one, PowerSeries.order_X_pow]
+  simpa only [pow_one, PowerSeries.order_X_pow] using
+    congrArg PowerSeries.order (nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (R := K) p 1)
 
 end Height
 
