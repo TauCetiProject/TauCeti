@@ -92,6 +92,18 @@ theorem hkrProjection_tensor (n : ℕ) (a : Fin (n + 1) → A) :
   rw [hkrProjection, lift_tensor]
   exact hkrMultilinear_apply R A n a
 
+/-- The HKR projection of `c ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n)` is `sgn σ • c da₁ ∧ ⋯ ∧ daₙ`. -/
+theorem hkrProjection_tensor_cons_comp_perm (n : ℕ) (c : A) (a : Fin n → A)
+    (σ : Equiv.Perm (Fin n)) :
+    hkrProjection R A n (tensor R A n (Fin.cons c (a ∘ σ))) =
+      (Equiv.Perm.sign σ : ℤ) •
+        c • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
+  rw [hkrProjection_tensor]
+  simp only [Fin.cons_zero, Fin.cons_succ]
+  rw [← Function.comp_def (KaehlerDifferential.D R A) (a ∘ σ), ← Function.comp_assoc,
+    AlternatingMap.map_perm]
+  simp [smul_comm (Equiv.Perm.sign σ : ℤ) c, Units.smul_def, Function.comp_def]
+
 
 /-- In degree zero the HKR projection is the canonical identification with the algebra. -/
 theorem hkrProjection_zeroEquiv (x : normalizedHochschildChains R A 0) :
@@ -235,12 +247,8 @@ theorem hkrProjection_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A
   have hterm (σ : Equiv.Perm (Fin n)) :
       hkrProjection R A n (σ.sign • tensor R A n (Fin.cons a₀ (a ∘ σ))) =
         a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
-    rw [Units.smul_def, map_zsmul, hkrProjection_tensor]
-    simp only [Fin.cons_zero, Fin.cons_succ]
-    rw [← Function.comp_def (KaehlerDifferential.D R A) (a ∘ σ), ← Function.comp_assoc,
-      AlternatingMap.map_perm]
-    simp [smul_comm (σ.sign : ℤ) a₀, Units.smul_def, smul_smul, Int.units_coe_mul_self,
-      Function.comp_def]
+    rw [Units.smul_def, map_zsmul, hkrProjection_tensor_cons_comp_perm, smul_smul,
+      Int.units_coe_mul_self, one_smul]
   rw [antisymmetrizedChain_apply, map_sum, Finset.sum_congr rfl fun σ _ ↦ hterm σ,
     Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
 

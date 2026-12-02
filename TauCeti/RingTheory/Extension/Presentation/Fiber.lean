@@ -170,7 +170,7 @@ theorem exists_notMem_forall_mul_mem_of_map_ker_le [Module.Flat R A]
   have h₂ : Q' ∉ Module.support (MvPolynomial V R) (K ⧸ N) := fun hm ↦
     h₁ (by rw [Module.support_quotient]; exact ⟨hm, hIQ⟩)
   -- Hence some `g ∉ Q` annihilates the finite module `M`.
-  rw [Module.mem_support_iff_of_finite, IsConcreteLE.not_le_iff_exists] at h₂
+  rw [Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem] at h₂
   obtain ⟨g, hg, hgQ⟩ := h₂
   refine ⟨g, hgQ, fun k hk ↦ ?_⟩
   have := Module.mem_annihilator.mp hg (N.mkQ ⟨k, hk⟩)

@@ -31,9 +31,10 @@ The two numerical invariants of a presentation satisfy
 `deg K A = n * index K A`.
 
 The index is `1` exactly when `A` is split. Combining the construction with the maximal-subfield
-theorem gives the index its arithmetic meaning: every central simple algebra has a finite splitting
-field whose degree over `K` is exactly its index. Conversely, the index divides the degree of every
-splitting field, separable or not, so the index is the least degree of a finite splitting field.
+theorem gives the index its arithmetic meaning: every central simple algebra has a finite separable
+splitting field whose degree over `K` is exactly its index. Conversely, the index divides the degree
+of every splitting field, separable or not, so the index is the least degree of a finite splitting
+field.
 
 ## Main results
 
@@ -44,7 +45,7 @@ splitting field, separable or not, so the index is the least degree of a finite 
 * `TauCeti.Algebra.isSplittingField_self_iff_index_eq_one`: a central simple algebra is split over
   its base field exactly when its index is one.
 * `TauCeti.Algebra.exists_isSplittingField_finrank_eq_index`: every central simple algebra has a
-  finite splitting field of degree its index.
+  finite separable splitting field of degree its index.
 * `TauCeti.Algebra.IsSplittingField.index_dvd_finrank`: the index divides the degree of every
   splitting field.
 * `TauCeti.Algebra.isSplittingField_matrix_iff`: a field splits a positive-size matrix algebra over
@@ -252,24 +253,24 @@ theorem index_eq_one_of_finite [Finite K] : index K A = 1 :=
   (isSplittingField_self_iff_index_eq_one K A).1
     (isSplittingField_self_of_finite K A)
 
-/-- **Every central simple algebra has a finite splitting field of degree its index.**
+/-- **Every central simple algebra has a finite separable splitting field of degree its index.**
 
-Choose `A ≃ Mₙ(D)`, take a maximal subfield `L` of `D`, and use that `L` splits `D`. It then
-splits `Mₙ(D)`, hence `A`, while `finrank K L = deg K D = index K A`. -/
+Choose `A ≃ Mₙ(D)`, take a separable maximal subfield `L` of `D`, and use that `L` splits `D`. It
+then splits `Mₙ(D)`, hence `A`, while `finrank K L = deg K D = index K A`. -/
 theorem exists_isSplittingField_finrank_eq_index :
-    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L),
-      FiniteDimensional K L ∧ finrank K L = index K A ∧ IsSplittingField K A L := by
+    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), FiniteDimensional K L ∧
+      _root_.Algebra.IsSeparable K L ∧ finrank K L = index K A ∧ IsSplittingField K A L := by
   let W := wedderburnData K A
   let _ := W.divisionRing
   let _ := W.algebra
   let _ := W.isCentral
   let _ := W.finiteDimensional
   let _ := W.matrixSize_neZero
-  obtain ⟨L, hLfield, hLalg, -, hLfinite, -, hLdegree, hsplit⟩ :=
+  obtain ⟨L, hLfield, hLalg, -, hLfinite, hLsep, hLdegree, hsplit⟩ :=
     exists_isSplittingField_isSeparable_finrank_eq_deg K W.divisionAlgebra
   let _ : Field L := hLfield
   let _ : Algebra K L := hLalg
-  refine ⟨L, inferInstance, inferInstance, hLfinite, ?_, ?_⟩
+  refine ⟨L, inferInstance, inferInstance, hLfinite, hLsep, ?_, ?_⟩
   · rw [hLdegree, index_eq_deg_of_algEquiv_matrix W.equiv]
   · exact IsSplittingField.of_algEquiv K _ L W.equiv.symm
       (IsSplittingField.matrix K W.divisionAlgebra L hsplit W.matrixSize)

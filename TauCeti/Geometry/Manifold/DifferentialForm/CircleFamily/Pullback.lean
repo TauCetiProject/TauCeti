@@ -265,7 +265,7 @@ theorem mpullback_rescale_timeForm (hp : ContMDiff IB 𝓘(ℝ) ∞ p) (hq : Con
     (congrFun (congrArg Subtype.val (mpullback_rescale_angleForm p IB q)) z) v
   rw [SmoothForm.mpullback_apply] at h
   rw [SmoothForm.mpullback_apply, timeForm_apply, base_rescale, h,
-    ContinuousAlternatingMap.smul_apply, timeForm_apply, smul_eq_mul]
+    _root_.smul_apply, timeForm_apply, smul_eq_mul]
   field_simp [(p z.base).property.ne']
 
 end CircleFamily.Pullback

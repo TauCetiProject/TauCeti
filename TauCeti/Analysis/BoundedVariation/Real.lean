@@ -189,14 +189,14 @@ private theorem ofReal_sum_mul_sub_le_totalVariationOn {Ω : Opens ℝ} {u : ℝ
     · refine Finset.sum_congr rfl fun i _ => ?_
       rw [integral_const_mul, integral_sub (hkint _) (hkint _)]
     · exact ((hkint _).sub (hkint _)).const_mul _
-  have hTnorm : ‖(T : ℝ →ᵇ ℝ)‖ₑ ≤ 1 := by
+  have hTnorm : ‖T.toBoundedContinuousFunction‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 ((BoundedContinuousFunction.norm_le zero_le_one).2
       (abs_sum_mul_smoothTransition_sub_le hx hε hc.le))
   rw [← hpair]
   calc ENNReal.ofReal (∫ y, ∂_{(1 : ℝ)} T y * u y)
       ≤ ENNReal.ofReal |∫ y, ∂_{(1 : ℝ)} T y * u y| := ENNReal.ofReal_le_ofReal (le_abs_self _)
-    _ ≤ ‖(1 : ℝ)‖ₑ * ‖(T : ℝ →ᵇ ℝ)‖ₑ * totalVariationOn volume Ω u :=
+    _ ≤ ‖(1 : ℝ)‖ₑ * ‖T.toBoundedContinuousFunction‖ₑ * totalVariationOn volume Ω u :=
         ofReal_abs_integral_lineDeriv_mul_le_enorm_mul_enorm_mul_totalVariationOn T 1
     _ ≤ totalVariationOn volume Ω u := by
         rw [eNorm_one, one_mul]

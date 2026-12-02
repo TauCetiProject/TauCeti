@@ -50,7 +50,8 @@ radius `r` about each of its points, a square for the sup norm, in a set of area
 This is the uniform lower bound on the local measure of a domain under which Sobolev estimates on
 rectangles of unbounded length have uniform constants. In the other direction, the part of
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
-(`TauCeti.volume_Icc_inter_ball`).
+(`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
+length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
 -/
 
 public section
@@ -203,6 +204,14 @@ theorem volume_Icc_inter_ball {a b y r : ℝ} :
     volume (Icc a b ∩ ball y r) = ENNReal.ofReal (min b (y + r) - max a (y - r)) := by
   have h : Icc a b ∩ ball y r =ᵐ[volume] Ioo a b ∩ ball y r := Ioo_ae_eq_Icc.symm.inter .rfl
   rw [measure_congr h, Real.ball_eq_Ioo, Ioo_inter_Ioo, Real.volume_Ioo]
+
+/-- The intervals `[s, s + y]` and `[t, t + y]` of the same length `y` overlap in a closed interval
+of length `y - |s - t|`, or in the empty set when `y < |s - t|`. -/
+theorem volume_Icc_max_min_add_add (s t y : ℝ) :
+    volume (Icc (max s t) (min (s + y) (t + y))) = ENNReal.ofReal (y - |s - t|) := by
+  rw [Real.volume_Icc, min_add_add_right]
+  congr 1
+  linarith [max_sub_min_eq_abs s t, max_sub_min_eq_abs' s t]
 
 open Metric in
 /-- If `ℓ, ℓ' ≤ r`, then a rectangle in `ℝ × ℝ` with sides of lengths at least `ℓ` and `ℓ'` meets

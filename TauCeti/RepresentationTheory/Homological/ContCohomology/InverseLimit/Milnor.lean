@@ -134,7 +134,7 @@ def cohomologyToLim (n : ℕ) :
 @[simp]
 theorem cohomologyToLim_apply (n i : ℕ) (x : continuousCohomology n (limit X)) :
     (cohomologyToLim X n x).val i = coeffMap (limit.π X (op i)) n x := by
-  simp only [cohomologyToLim, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [cohomologyToLim, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ModuleTower.limEquivOfIso_apply, ModuleTower.coe_limMap_apply,
     ModuleTower.productMap_apply, cochainTowerHomologyIso_hom_app,
     ComplexTower.coe_homologyToLim_apply]
@@ -225,7 +225,7 @@ theorem limOneToCohomology_mk (n : ℕ) (x : (cohomologyTower X n).Product) :
         (((cochainTower X).shortComplex_shortExact (cochainTower_shift_surjective X hX hπ)).δ
           n (n + 1) rfl ((cochainTower X).productHomologyEquiv n |>.symm <|
             ModuleTower.productMap (cochainTowerHomologyIso X n).inv x)) := by
-  simp only [limOneToCohomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [limOneToCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ModuleTower.limOneEquivOfIso_symm_apply, ModuleTower.limOneMap_mk,
     ComplexTower.limOneToHomology_mk]
 
