@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # The `p`-adic affine groups `P(ℤ_p) ⊆ P(ℚ_p)`
@@ -30,6 +31,8 @@ linear part is a `p`-adic unit. Conjugation by `φ` multiplies translation parts
 * `TauCeti.AffineGroup.padicPhi_mul_map_mul_inv`: `φ (b, a) φ⁻¹ = (p b, a)`.
 * `TauCeti.AffineGroup.exists_map_eq_padicPhi_pow_mul_mul_inv_pow`: for every `g ∈ P(ℚ_p)` and
   `n`, some `φ^m g φ^{-l}` with `n ≤ m` lies in `P(ℤ_p)`.
+* `TauCeti.AffineGroup.exists_eq_inl_mul_inr_mul_padicPhi_zpow`: every `g ∈ P(ℚ_p)` is
+  `u(b) diag(a, 1) φ^j` with `‖a‖ = 1`.
 -/
 
 public noncomputable section
@@ -66,6 +69,17 @@ theorem padicPhi_pow_left (k : ℕ) : (padicPhi p ^ k).left = 1 := by
 @[simp]
 theorem coe_padicPhi_pow_right (k : ℕ) : ((padicPhi p ^ k).right : ℚ_[p]) = (p : ℚ_[p]) ^ k := by
   simp [padicPhi, ← map_pow]
+
+/-- `φ^m` has no translation part, for every integer `m`. -/
+@[simp]
+theorem padicPhi_zpow_left (m : ℤ) : (padicPhi p ^ m).left = 1 := by
+  simp [padicPhi, ← map_zpow]
+
+/-- `φ^m` is the dilation by `p^m`, for every integer `m`. -/
+@[simp]
+theorem coe_padicPhi_zpow_right (m : ℤ) :
+    ((padicPhi p ^ m).right : ℚ_[p]) = (p : ℚ_[p]) ^ m := by
+  simp [padicPhi, ← map_zpow]
 
 /-- `φ^k` acts on `ℚ_p` by `x ↦ p^k x`. -/
 @[simp]
@@ -159,5 +173,15 @@ theorem exists_map_eq_padicPhi_pow_mul_mul_inv_pow (g : AffineGroup ℚ_[p]) (n 
     ring
   obtain ⟨h, hh⟩ := (exists_map_padicInt_eq_iff _).mpr ⟨hleft, hright⟩
   exact ⟨m, l, h, by omega, hh⟩
+
+/-- Every `g ∈ P(ℚ_p)` is `u(b) diag(a, 1) φ^j` with `u(b)` its translation part, `‖a‖ = 1` and
+`j` the valuation of its linear part. -/
+theorem exists_eq_inl_mul_inr_mul_padicPhi_zpow (g : AffineGroup ℚ_[p]) :
+    ∃ a : ℚ_[p]ˣ, ‖(a : ℚ_[p])‖ = 1 ∧
+      g = SemidirectProduct.inl g.left * SemidirectProduct.inr a *
+        padicPhi p ^ Padic.valuation (g.right : ℚ_[p]) := by
+  refine ⟨g.right * (padicPhi p ^ Padic.valuation (g.right : ℚ_[p])).right⁻¹, ?_, ?_⟩
+  · simpa [zpow_neg] using Padic.norm_mul_zpow_neg_valuation g.right.ne_zero
+  · ext <;> simp
 
 end TauCeti.AffineGroup

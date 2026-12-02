@@ -47,9 +47,8 @@ dimension, commutative or not. For a subspace `s ⊆ 𝔤` of dimension at most 
 of this projection is convex
 (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_finrank_le_two`). For the coadjoint
 orbit of a compact connected group, with the orbit map as moment map, this gives the convexity of
-the projections of the orbit to planes of the dual of a maximal torus, and hence Kostant's
-convexity theorem for those planes
-(`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_of_le_of_finrank_le_two`).
+the projections of the orbit to the duals `s*` of all planes `s ⊆ 𝔤`, including planes not contained
+in the Lie algebra of a torus (`Module.Dual.convex_range_domRestrict_coadjointRepresentation`).
 
 ## Main results
 

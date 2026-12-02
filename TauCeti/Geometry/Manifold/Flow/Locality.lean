@@ -32,6 +32,8 @@ transitions whose last leg runs where the fields agree
 
 * `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
   of `w`.
+* `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: the trajectories of the points near a
+  trajectory segment inside an open set stay in it.
 * `TauCeti.flowOf_eq_of_eqOn`, `TauCeti.eventually_flowOf_eq_of_eqOn`: the flows of fields
   agreeing on an open set containing the trajectory of `x` from time `0` to `t` agree at `(t, x)`
   and on a neighbourhood of `(t, x)`.
@@ -75,6 +77,21 @@ theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Ta
   refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 (flowOf_zero v x) ht), ?_⟩
   rw [flowOf_apply]
   exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
+
+/-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
+the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open set `O` for
+the times between `0` and `t`, then so do the trajectories of all points near `q`. -/
+theorem eventually_mem_flowDomain_and_mapsTo_flowOf [CompleteSpace E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {O : Set M} (hO : IsOpen O) {q : M}
+    (ht : (t, q) ∈ flowDomain v) (htO : MapsTo (fun s ↦ flowOf v s q) (uIcc 0 t) O) :
+    ∀ᶠ y in 𝓝 q, (t, y) ∈ flowDomain v ∧ MapsTo (fun s ↦ flowOf v s y) (uIcc 0 t) O := by
+  have hO' := isOpen_setOf_mem_flowDomain_and_flowOf_mem hv hO
+  have hev : ∀ᶠ y in 𝓝 q, ∀ s ∈ uIcc 0 t, (s, y) ∈ flowDomain v ∧ flowOf v s y ∈ O :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
+      (continuous_swap.tendsto (q, s)).eventually
+        (hO'.mem_nhds ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htO hs⟩)
+  filter_upwards [hev] with y hy
+  exact ⟨(hy t right_mem_uIcc).1, fun s hs ↦ (hy s hs).2⟩
 
 section Flow
 

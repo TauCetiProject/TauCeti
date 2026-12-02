@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Basic
+public import TauCeti.AlgebraicTopology.AlexanderSpanier.Homotopy
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
 
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.AlgebraicTopology.AlexanderSpanier.Excision
 
 /-!
 # The relative cup product in Alexander–Spanier cohomology
@@ -40,6 +42,16 @@ the absolute cup product along the map `H^*(X, A; Λ) → H^*(X; Λ)`
 (`TauCeti.AlexanderSpanier.relativeCohomologyMap_relativeCohomologyCup`), and natural under maps
 of pairs `f : (Y, B) → (X, A)`
 (`TauCeti.AlexanderSpanier.homologyMap_relativeCochainComplexMap_relativeCohomologyCup`).
+Consequently, if `π : X → Y` is continuous and cup product `v ↦ π^* v ⌣ u` with a class
+`u ∈ H^K(X, A; Λ)` is a bijection `Hʲ(Y; Λ) → H^{j+K}(X, A; Λ)`, then so is its pullback along a
+homotopy equivalence of pairs of compact spaces with closed subspaces
+(`TauCeti.AlexanderSpanier.bijective_relativeCohomologyCup_homologyMap_of_homotopicWith`).
+
+Combined with excision, naturality shows that the relative cup product `α ⌣ β` vanishes as soon as
+`α` restricts to zero on a subset `B` such that the interiors of `A` and `B` cover `X` and `B ∩ A`
+is closed in `B`
+(`TauCeti.AlexanderSpanier.relativeCohomologyCup_eq_zero_of_cohomologyMap_subtypeVal_eq_zero`):
+excision restricts `α ⌣ β` injectively to `(B, B ∩ A)`, where it becomes `α|_B ⌣ β|_B = 0`.
 
 **Cup products vanish on unions.** If `α` restricts to zero on an open set `U` and `β` restricts to
 zero on an open set `V`, then `α ⌣ β` restricts to zero on `U ∪ V`
@@ -64,6 +76,7 @@ public section
 noncomputable section
 
 open CategoryTheory HomologicalComplex
+open scoped Set.Notation
 
 universe w u v
 
@@ -226,6 +239,53 @@ theorem homologyMap_relativeCochainComplexMap_relativeCohomologyCup {Y : Type u}
   TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _
     (fun _ _ _ h a b ↦ d_relativeCup B h a b) _ _ _
     (fun _ _ _ h a b ↦ relativeCochainComplexMap_f_relativeCup A h B f hf a b) p q n h α β
+
+variable {A} in
+/-- **Shifted cup modules transport along homotopy equivalences of pairs.** Let
+`f : (X', A') → (X, A)` be a homotopy equivalence of pairs of compact spaces with closed
+subspaces, let `π : X → Y` be continuous, and let `u ∈ H^K(X, A; Λ)` be such that
+`v ↦ π^* v ⌣ u` is a bijection `Hʲ(Y; Λ) → H^{j+K}(X, A; Λ)`. Then
+`v ↦ (π ∘ f)^* v ⌣ f^* u` is a bijection `Hʲ(Y; Λ) → H^{j+K}(X', A'; Λ)`. -/
+theorem bijective_relativeCohomologyCup_homologyMap_of_homotopicWith {Y X' : Type u}
+    [TopologicalSpace Y] [TopologicalSpace X'] [CompactSpace X] [CompactSpace X'] {A' : Set X'}
+    (hA : IsClosed A) (hA' : IsClosed A') {f : C(X', X)} {g : C(X, X')} (hf : Set.MapsTo f A' A)
+    (hg : Set.MapsTo g A A')
+    (hgf : (g.comp f).HomotopicWith (ContinuousMap.id X') fun k ↦ Set.MapsTo k A' A')
+    (hfg : (f.comp g).HomotopicWith (ContinuousMap.id X) fun k ↦ Set.MapsTo k A A)
+    (π : C(X, Y)) {K : ℕ} (u : relativeCohomology R Λ A K) {j : ℕ}
+    (hu : Function.Bijective fun v : cohomology R Y Λ j ↦
+      relativeCohomologyCup R Λ A j K (j + K) rfl ((cohomologyMap R Λ π j).hom v) u) :
+    Function.Bijective fun v : cohomology R Y Λ j ↦
+      relativeCohomologyCup R Λ A' j K (j + K) rfl ((cohomologyMap R Λ (π.comp f) j).hom v)
+        ((homologyMap (relativeCochainComplexMap R Λ A A' f hf) K).hom u) := by
+  have key : (fun v : cohomology R Y Λ j ↦
+      relativeCohomologyCup R Λ A' j K (j + K) rfl ((cohomologyMap R Λ (π.comp f) j).hom v)
+        ((homologyMap (relativeCochainComplexMap R Λ A A' f hf) K).hom u)) =
+      (homologyMap (relativeCochainComplexMap R Λ A A' f hf) (j + K)).hom ∘ fun v ↦
+        relativeCohomologyCup R Λ A j K (j + K) rfl ((cohomologyMap R Λ π j).hom v) u := by
+    funext v
+    rw [Function.comp_apply, homologyMap_relativeCochainComplexMap_relativeCohomologyCup,
+      cohomologyMap_comp_apply]
+  have : IsIso (homologyMap (relativeCochainComplexMap R Λ A A' f hf) (j + K)) := by
+    rw [← relativeCohomologyIsoOfHomotopicWith_hom (R := R) (M := Λ) hA' hA hf hg hgf hfg]
+    infer_instance
+  rw [key]
+  exact (ConcreteCategory.bijective_of_isIso _).comp hu
+
+/-- **The relative cup product vanishes by excision.** Let `A` and `B` be subsets of `X` whose
+interiors cover `X`, with `B ∩ A` closed in `B` (for instance, `A` closed). If a class `α` of
+`Hᵖ(X; Λ)` restricts to zero on `B`, then `α ⌣ β = 0` in `Hⁿ(X, A; Λ)` for every class `β` of
+`H^q(X, A; Λ)`. -/
+theorem relativeCohomologyCup_eq_zero_of_cohomologyMap_subtypeVal_eq_zero {B : Set X}
+    (hA : IsClosed (B ↓∩ A)) (hAB : interior A ∪ interior B = Set.univ) {p q n : ℕ}
+    (h : p + q = n) {α : cohomology R X Λ p}
+    (hα : (cohomologyMap R Λ (ContinuousMap.subtypeVal B) p).hom α = 0)
+    (β : relativeCohomology R Λ A q) : relativeCohomologyCup R Λ A p q n h α β = 0 := by
+  refine (injective_iff_map_eq_zero (excisionIso R Λ hA hAB n).hom.hom).1
+    ((ModuleCat.mono_iff_injective _).1 inferInstance) _ ?_
+  rw [excisionIso_hom]
+  exact (homologyMap_relativeCochainComplexMap_relativeCohomologyCup A (B ↓∩ A)
+    (ContinuousMap.subtypeVal B) (fun _ h ↦ h) h α β).trans (by rw [hα, LinearMap.map_zero₂])
 
 end Cohomology
 

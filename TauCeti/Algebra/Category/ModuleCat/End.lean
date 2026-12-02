@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.Algebra.Group.Units.Opposite
-public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.ULift
-public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 
 /-!
@@ -22,6 +21,9 @@ the scalar comparing the images of one under two isomorphisms is a unit as well.
 
 A natural number `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M` vanishes
 (`ModuleCat.nsmul_id_eq_zero_iff`).
+
+Conjugating an endomorphism by an isomorphism of modules does not change its trace
+(`ModuleCat.trace_hom_conj`).
 
 `TauCeti.rightRegularEnd` is the ring homomorphism from a ring to the endomorphisms of its
 lifted right regular module. `TauCeti.rightRegularEnd_asHom` computes it as left multiplication.
@@ -69,8 +71,7 @@ variable {R : Type u} [Ring R]
 /-- An automorphism of the rank-one free module sends one to a unit. -/
 theorem isUnit_apply_one_of_isIso (f : ModuleCat.of R R ⟶ ModuleCat.of R R) [IsIso f] :
     IsUnit (f 1) :=
-  (((Module.End.isUnit_iff _).2 (ConcreteCategory.bijective_of_isIso f)).map
-    (RingEquiv.moduleEndSelf R).symm).unop
+  (asIso f).toLinearEquiv.isUnit_apply_one
 
 /-- The scalar comparing the images of one under two module isomorphisms is a unit. -/
 theorem isUnit_of_apply_one_eq_smul {M : ModuleCat R}
@@ -85,6 +86,12 @@ theorem isUnit_of_apply_one_eq_smul {M : ModuleCat R}
 theorem nsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℕ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
   ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
 
+/-- Conjugating an endomorphism by an isomorphism of modules does not change its trace. -/
+theorem trace_hom_conj {R : Type u} [CommRing R] {M N : ModuleCat.{v} R} (e : M ≅ N)
+    (f : N ⟶ N) : LinearMap.trace R M (e.hom ≫ f ≫ e.inv).hom = LinearMap.trace R N f.hom := by
+  simp [← LinearMap.trace_conj' f.hom e.symm.toLinearEquiv, LinearEquiv.conj_apply,
+    ModuleCat.hom_comp]
+
 end ModuleCat
 
 universe w
@@ -98,7 +105,7 @@ variable (R : Type*) [CommSemiring R] {A B : Type*} [Ring A] [Algebra R A] [Ring
 
 /-- An `R`-linear fully faithful functor `F` between module categories, for instance a Morita
 equivalence, identifies the endomorphism algebra of a module `M` with that of `F M`. -/
-noncomputable def moduleEndAlgEquiv (M : ModuleCat.{v} A) :
+def moduleEndAlgEquiv (M : ModuleCat.{v} A) :
     Module.End A M ≃ₐ[R] Module.End B (F.obj M) :=
   AlgEquiv.ofRingEquiv (f := (ModuleCat.endRingEquiv M).symm.trans
     ((hF.ringEquivEnd M).trans (ModuleCat.endRingEquiv (F.obj M)))) fun r ↦ by

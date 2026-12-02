@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 
@@ -20,7 +20,7 @@ any finite exceptional set shows that every nonempty open subset of `G_F` contai
 Frobenius of a Frobenius datum (`IsOpen.exists_frobeniusDatum_mem`).
 
 Specializing the abstract density implication `Filter.Eventually.dense_of_mostFrobeniiOf` from
-`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii` to `mostFrobenii F` yields
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic` to `mostFrobenii F` yields
 `Filter.Eventually.dense_of_mostFrobenii` and properness (`NeBot`) of the localized filter
 `mostFrobeniiAt F g` (`TauCeti.GaloisRep.instNeBotMostFrobeniiAt`).
 
@@ -100,5 +100,6 @@ instance instNeBotMostFrobeniiAt (g : Field.absoluteGaloisGroup F) :
 /-- The filter `mostFrobenii F` is proper (`NeBot`). -/
 instance instNeBotMostFrobenii : NeBot (mostFrobenii F) :=
   neBot_of_le (mostFrobeniiAt_le_mostFrobenii (1 : Field.absoluteGaloisGroup F))
+
 
 end TauCeti.GaloisRep

@@ -8,6 +8,8 @@ module
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 import Mathlib.NumberTheory.Padics.PadicNumbers
+import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Checks: unramified Galois characters
@@ -15,6 +17,11 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 * `λ(1) = 1`.
 * `λ(q) = χ_ℓ|_{G_K}`: for `ℓ` prime to the residue characteristic, the `ℓ`-adic cyclotomic
   character is the unramified character of `q`, the cardinality of the residue field.
+* The geometric variant of `λ(q)` takes an arithmetic Frobenius lift `Φ` to `q⁻¹`: `λ(q)(Φ⁻¹)`.
+* `λ(α) mod ℓ = λ(α mod ℓ)` for a unit `α` of `ℤ_ℓ`: every such unit, and every unit of `𝔽_ℓ`,
+  extends to `ℤ̂` (`zHat.lift`, the unit groups being profinite), and reduction modulo `ℓ` is a
+  continuous homomorphism `ℤ_ℓˣ → 𝔽_ℓˣ`, so coefficient change (`comp_unramifiedCharacter`)
+  applies.
 * There is no unramified `ℚ_p^×`-valued character of `G_K` sending an arithmetic Frobenius lift
   to `p`: it would factor through a continuous character of the compact group `ℤ̂` into `ℚ_pˣ`,
   which takes values of norm `1`, since the norms of the powers of a value stay bounded, and
@@ -48,6 +55,23 @@ example (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar (𝓀[K]))) :
   rw [← unramifiedCharacter_apply_arithFrobLift (K := K) u hu, ← h,
     continuousLocalCyclotomicCharacter_apply]
   exact (isArithFrobeniusLift_arithFrobLift K).coe_localCyclotomicCharacter ℓ hℓ
+
+/-- The geometric variant of `λ(q)`: for a unit `u` of `ℤ_ℓ` equal to `q = #𝓀[K]`, the unramified
+character `λ(u)` takes the inverse `Φ⁻¹` of an arithmetic Frobenius lift to `q⁻¹`. -/
+example (ℓ : ℕ) [Fact ℓ.Prime] (u : ℤ_[ℓ]ˣ) (hq : (u : ℤ_[ℓ]) = Nat.card (𝓀[K]))
+    {σ : Field.absoluteGaloisGroup K} (hσ : IsArithFrobeniusLift K σ) :
+    ((unramifiedCharacter K u ⟨zHat.lift u, zHat.lift_gen u⟩ σ⁻¹ : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) *
+      Nat.card (𝓀[K]) = 1 := by
+  rw [unramifiedCharacter_apply_inv_of_isArithFrobeniusLift u _ hσ, ← hq, Units.inv_mul]
+
+/-- `λ(α) mod ℓ = λ(α mod ℓ)`: reducing the values of the unramified character of a unit `α` of
+`ℤ_ℓ` modulo `ℓ` gives the unramified character of `α mod ℓ`. -/
+example (ℓ : ℕ) [Fact ℓ.Prime] (α : ℤ_[ℓ]ˣ) :
+    let red : ℤ_[ℓ]ˣ →ₜ* (ZMod ℓ)ˣ := ⟨Units.map (PadicInt.toZMod : ℤ_[ℓ] →+* ZMod ℓ).toMonoidHom,
+      Continuous.units_map _ PadicInt.continuous_toZMod⟩
+    red.comp (unramifiedCharacter K α ⟨zHat.lift α, zHat.lift_gen α⟩) =
+      unramifiedCharacter K (red α) ⟨zHat.lift (red α), zHat.lift_gen _⟩ :=
+  comp_unramifiedCharacter _ α _
 
 end One
 

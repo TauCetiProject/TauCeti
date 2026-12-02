@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Topology.Order.Monotone
 
 /-!
@@ -77,20 +78,12 @@ theorem MemUpperHalfPlaneHardy.antitoneOn_eLpNorm_slice
   · exact le_rfl
   let u : ℝ := t - s
   have hu : 0 < u := sub_pos.mpr hst
-  have hslice : Continuous (fun x : ℝ ↦ F (x + s * I)) := by
-    apply hF.differentiableOn.continuousOn.comp_continuous (by fun_prop)
-    intro x
-    -- Every point of the line at height `s` lies in the upper half-plane.
-    change 0 < ((x : ℂ) + s * I).im
-    simpa only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] using (mem_Ioi.mp hs)
+  have hslice := hF.continuous_slice (mem_Ioi.mp hs)
   have heq : (fun x : ℝ ↦ F (x + t * I)) = fun x : ℝ ↦
       upperHalfPlanePoissonIntegralFun (fun u : ℝ ↦ F (u + s * I)) (x + u * I) := by
     funext x
     have h := hF.eq_upperHalfPlanePoissonIntegralFun_slice (zero_lt_one.trans_le hp) hs
-      (z := x + u * I) (by
-        -- This line lies at positive height `t - s`.
-        change 0 < ((x : ℂ) + ↑u * I).im
-        simpa only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] using hu)
+      (z := x + u * I) (add_mul_I_mem_upperHalfPlaneSet x hu)
     have hus : u + s = t := sub_add_cancel _ _
     have he : (x : ℂ) + ↑u * I + s * I = x + t * I := by
       rw [add_assoc, ← add_mul, ← ofReal_add, hus]

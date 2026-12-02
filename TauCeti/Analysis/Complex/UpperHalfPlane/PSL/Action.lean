@@ -50,6 +50,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
+* `TauCeti.UpperHalfPlane.exists_psl_smul_eq_iff_mem_range`: an element of `PGL(2, ℝ)` acts on
+  `ℍ` as an element of `PSL(2, ℝ)` exactly when it lies in the image of `toPGL`.
 
 Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/PSL2Action.lean`); the AINTLIB Jacobian computation of
@@ -243,5 +245,16 @@ and divides it by `normSq w`: `((g * pslS)⁻¹ • z).re = -w.re / normSq w`. -
 theorem re_mul_pslS_inv_smul (g : PSL(2, ℝ)) (z : ℍ) :
     ((g * pslS)⁻¹ • z : ℍ).re = -(g⁻¹ • z : ℍ).re / Complex.normSq ((g⁻¹ • z : ℍ) : ℂ) := by
   rw [mul_inv_rev, pslS_inv, mul_smul, re_pslS_smul]
+
+/-- The action of `c : PGL(2, ℝ)` on `ℍ` is the action of an element of `PSL(2, ℝ)` exactly when
+`c` lies in the image of `PSL(2, ℝ)`, the action of `PGL(2, ℝ)` being faithful. -/
+theorem exists_psl_smul_eq_iff_mem_range (c : PGL(2, ℝ)) :
+    (∃ q : PSL(2, ℝ), ∀ z : ℍ, q • z = c • z) ↔
+      c ∈ (Matrix.ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range := by
+  constructor
+  · rintro ⟨q, hq⟩
+    exact ⟨q, eq_of_smul_eq_smul fun z : ℍ ↦ by rw [toPGL_smul, hq]⟩
+  · rintro ⟨q, rfl⟩
+    exact ⟨q, fun z ↦ (toPGL_smul q z).symm⟩
 
 end TauCeti.UpperHalfPlane

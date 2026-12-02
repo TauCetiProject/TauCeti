@@ -172,6 +172,16 @@ theorem value_restrictL_ae (hU : U ≤ Omega) (k : ℕ) (u : Wkp mu Omega p k) :
     value k (restrictL hU k u) =ᵐ[mu.restrict U] value k u :=
   value_restrictAux_ae hU k u
 
+/-- A function agreeing almost everywhere on `Ω` with the value of an element of `W^{k,p}(Ω)` agrees
+almost everywhere on an open `U ⊆ Ω` with the value of an element of `W^{k,p}(U)`, its
+restriction. -/
+theorem exists_value_ae_eq_of_le (hU : U ≤ Omega) {k : ℕ} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    ∃ u : Wkp mu U p k, (value k u : E → ℝ) =ᵐ[mu.restrict U] f :=
+  let ⟨u, hu⟩ := h
+  ⟨restrictL hU k u, (value_restrictL_ae hU k u).trans
+    (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU) hu)⟩
+
 /-- A Sobolev function on `Omega` whose value agrees almost everywhere on the smaller open set `U`
 with the value of `u` restricts to `u` on `U`. -/
 theorem restrictL_eq_of_value_ae_eq (hU : U ≤ Omega) (k : ℕ) {u : Wkp mu U p k}
@@ -313,7 +323,7 @@ theorem norm_value_restrictL_eq_of_value_ae_eq_zero (hU : U ≤ Omega) {K : Set 
     (hu : ∀ᵐ x ∂mu.restrict (Omega : Set E), x ∉ K → value k u x = 0) :
     ‖value k (restrictL hU k u)‖ = ‖value k u‖ := by
   refine Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-    U.isOpen.measurableSet.nullMeasurableSet (value_restrictL_ae hU k u) ?_
+    (value_restrictL_ae hU k u) ?_
   filter_upwards [hu, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ hxU
   exact hx fun hxK ↦ hxU (hKU ⟨hxΩ, hxK⟩)
 
@@ -339,7 +349,7 @@ theorem norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed (hU : U ≤ Omega) {K 
     have hgrad : ‖iteratedGradient (k + 1) (restrictL hU (k + 2) u)‖ =
         ‖iteratedGradient (k + 1) u‖ := by
       refine Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-        U.isOpen.measurableSet.nullMeasurableSet (iteratedGradient_restrictL_ae hU (k + 1) u) ?_
+        (iteratedGradient_restrictL_ae hU (k + 1) u) ?_
       filter_upwards [iteratedGradient_ae_eq_zero_of_value_ae_eq_zero_of_isOpen (k + 1) u
         hK.isOpen_compl hu, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ hxU
       exact hx fun hxK ↦ hxU (hKU ⟨hxΩ, hxK⟩)

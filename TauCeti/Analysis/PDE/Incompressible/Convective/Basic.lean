@@ -80,7 +80,6 @@ theorem HasWeakDivergenceOn.integral_inner_apply_add_integral_inner_apply
     gcongr
     norm_num
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
-  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   let B : F →L[ℝ] F →L[ℝ] ℝ := innerSL ℝ
   have hB (a b : F) : B a b = ⟪a, b⟫_ℝ := rfl
   -- The weak derivative of `⟪v, w⟫`.

@@ -948,6 +948,51 @@ theorem singularHomology_topCatSphere_eq_smul_generator {k : Type w} [Ring k] (m
     ← reducedSingularHomologySuccIso_hom]
   exact (Iso.inv_hom_id_apply ((reducedSingularHomologySuccIso _ m).app _) z).symm
 
+/-- **The standard generator of `H_redₙ(TopCat.sphere n)`, read on the unit sphere of
+`EuclideanSpace ℝ (Fin (n + 1))`.**  In the smallest universe, `TopCat.sphere n` is the universe
+lift of that unit sphere, and `ULift.down` carries its standard generator
+`TauCeti.reducedSingularHomologyTopCatSphereIso` to the generator
+`TauCeti.reducedSingularHomologySphereIso` determined by the standard basis. -/
+@[reassoc]
+theorem reducedSingularHomologyTopCatSphereIso_inv_comp_map_uliftDown {C : Type u}
+    [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C) (n : ℕ) :
+    (reducedSingularHomologyTopCatSphereIso R n).inv ≫
+        (reducedSingularHomologyFunctor R n).map
+          (TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩ :
+            TopCat.sphere.{0} n ⟶ TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) =
+      (reducedSingularHomologySphereIso R (EuclideanSpace.basisFun (Fin (n + 1)) ℝ)).inv := by
+  -- `ULift.down` is `TauCeti.diskBoundaryHomeomorph` followed by the linear isometry `L`
+  -- reindexing the coordinates back along `Equiv.ulift`, which matches the two standard bases.
+  set L := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
+    (Equiv.ulift.{0} : ULift.{0} (Fin (n + 1)) ≃ Fin (n + 1)) with hL
+  have hbasis (i : Fin (n + 1)) :
+      L.toLinearIsometry
+          (((EuclideanSpace.basisFun (ULift.{0} (Fin (n + 1))) ℝ).reindex Equiv.ulift) i) =
+        EuclideanSpace.basisFun (Fin (n + 1)) ℝ i := by
+    simp [hL]
+  let e := TopCat.isoOfHomeo (X := TopCat.sphere.{0} n)
+    (Y := TopCat.of (sphere (0 : EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) 1))
+    (diskBoundaryHomeomorph (n + 1))
+  have hdown : (TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩ :
+        TopCat.sphere.{0} n ⟶ TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) =
+      e.hom ≫ TopCat.ofHom ⟨L.toLinearIsometry.unitSphereMap,
+          L.toLinearIsometry.continuous_unitSphereMap⟩ := by
+    refine TopCat.ext fun x ↦ Subtype.ext ?_
+    -- `diskBoundaryHomeomorph` reindexes the coordinates along `Equiv.ulift.symm`, which is
+    -- `L.symm` on the underlying vectors, and `L` undoes it.
+    have h : (diskBoundaryHomeomorph (n + 1) x : EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) =
+        L.symm x.down := by
+      rw [hL, LinearIsometryEquiv.piLpCongrLeft_symm]
+      exact coe_diskBoundaryHomeomorph_apply x
+    exact ((congrArg L h).trans (L.apply_symm_apply _)).symm.trans
+      (L.toLinearIsometry.coe_unitSphereMap_apply _).symm
+  -- `e.hom` is the map `TauCeti.reducedSingularHomologyTopCatSphereIso_hom` starts with, written
+  -- through `TopCat.isoOfHomeo`; the last step closes this difference of presentation.
+  rw [Iso.inv_comp_eq, Iso.eq_comp_inv, reducedSingularHomologyTopCatSphereIso_hom,
+    ← reducedSingularHomologySphereIso_hom_naturality R _ _ _ hbasis, hdown, Functor.map_comp,
+    Category.assoc]
+  rfl
+
 end TopCatSphere
 
 section TopCatSphereGenerator

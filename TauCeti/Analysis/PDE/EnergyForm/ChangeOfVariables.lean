@@ -113,10 +113,10 @@ formulation transfers (`TauCeti.PDE.energyFormH1_compL_eq_setIntegral`).
   inverse changes of variables of order one with Jacobian determinants at least one in absolute
   value, a uniformly elliptic `r`-Hölder principal coefficient stays so where `x ↦ DΨ(Φ x)` is
   `r`-Hölder.
-* `TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`: for a change of
-  variables `Φ` of order one with an inverse `Ψ` of order two, both with Jacobian determinants at
-  least one in absolute value, a uniformly elliptic Lipschitz principal coefficient stays so on
-  compact convex pieces.
+* `TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`: for mutually
+  inverse changes of variables of order one with Jacobian determinants at least one in absolute
+  value, the inverse having a locally Lipschitz derivative, a uniformly elliptic Lipschitz
+  principal coefficient stays so on compact convex pieces.
 * `TauCeti.PDE.exists_uniformlyEllipticOn_pullbackPrincipal`: for mutually inverse changes of
   variables of order one with Jacobian determinants at least one in absolute value, a uniformly
   elliptic principal coefficient stays uniformly elliptic.
@@ -894,13 +894,16 @@ theorem exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal [Nonempty 
     fun y hy => (ha.opNorm_matrixBilinearForm_le hy).trans (Real.le_coe_toNNReal Lam)⟩
 
 /-- **Ellipticity and Lipschitz bounds under mutually inverse changes of variables.** Let `Φ` and
-`Ψ` be mutually inverse changes of variables, `Φ` of order one and `Ψ` of order two, with Jacobian
-determinants at least one in absolute value, and let `Φ` map a nonempty subset `s` of a compact
-convex subset of its domain into `t`. If `a` is uniformly elliptic and Lipschitz on `t`, the
-pulled-back principal coefficient is uniformly elliptic and Lipschitz on `s`. -/
+`Ψ` be mutually inverse changes of variables of order one, with Jacobian determinants at least one
+in absolute value, such that the derivative of `Ψ` is locally Lipschitz on its domain, and let `Φ`
+map a nonempty subset `s` of a compact convex subset of its domain into `t`. If `a` is uniformly
+elliptic and Lipschitz on `t`, the pulled-back principal coefficient is uniformly elliptic and
+Lipschitz on `s`. This applies to the flattening of a `C^{1,1}` boundary, and to every `Ψ` of
+order two. -/
 theorem exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal [Nonempty ι]
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
-    (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1) (hΨΦ : LeftInvOn Ψ Φ U')
+    (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L' 1) (hΨM : LocallyLipschitzOn U (fderiv ℝ Ψ))
+    (hΨΦ : LeftInvOn Ψ Φ U')
     (hΦΨ : RightInvOn Ψ Φ U) {B s t : Set (EuclideanSpace ℝ ι)} (hB : IsCompact B)
     (hBc : Convex ℝ B) (hBU : B ⊆ U') (hs : s ⊆ B) (hsne : s.Nonempty) (hmaps : MapsTo Φ s t)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {K : ℝ≥0}
@@ -908,14 +911,16 @@ theorem exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal [Nonemp
     (hK : LipschitzOnWith K (fun y => matrixBilinearForm (a y)) t) :
     ∃ (lam' Lam' : ℝ) (K' : ℝ≥0), UniformlyEllipticOn s (pullbackPrincipal Φ a) lam' Lam' ∧
       LipschitzOnWith K' (fun x => matrixBilinearForm (pullbackPrincipal Φ a x)) s := by
-  -- `Φ` and `DΨ ∘ Φ` are `C¹` on `U'`, hence Lipschitz on the compact convex set `B`.
+  -- `Φ` is `C¹` on `U'`, hence Lipschitz on the compact convex set `B`, and `DΨ` is Lipschitz on
+  -- the compact image `Φ B ⊆ U`, so `DΨ ∘ Φ` is Lipschitz on `B`.
   obtain ⟨KΦ, hKΦ⟩ := (hΦ.contDiffOn.mono hBU).exists_lipschitzOnWith (by norm_num) hBc hB
-  have hT : ContDiffOn ℝ 1 (fun x => fderiv ℝ Ψ (Φ x)) U' :=
-    (hΨ.contDiffOn.fderiv_of_isOpen U.isOpen (by norm_num)).comp hΦ.contDiffOn hΦ.mapsTo
-  obtain ⟨KT, hKT⟩ := (hT.mono hBU).exists_lipschitzOnWith one_ne_zero hBc hB
+  have hΦB : Φ '' B ⊆ U := fun _ ⟨x, hx, hxy⟩ => hxy ▸ hΦ.mapsTo (hBU hx)
+  obtain ⟨KΨ, hKΨ⟩ := (hΨM.mono hΦB).exists_lipschitzOnWith_of_compact
+    (hB.image_of_continuousOn (hΦ.contDiffOn.continuousOn.mono hBU))
   obtain ⟨lam', Lam', K', hellip, hK'⟩ :=
-    exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal hΦ (hΨ.mono one_le_two) hΨΦ hΦΨ
-      (hs.trans hBU) hsne hmaps (hKΦ.mono hs) (hKT.mono hs).holderOnWith ha hK.holderOnWith
+    exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal hΦ hΨ hΨΦ hΦΨ
+      (hs.trans hBU) hsne hmaps (hKΦ.mono hs)
+      ((hKΨ.comp hKΦ (mapsTo_image Φ B)).mono hs).holderOnWith ha hK.holderOnWith
   exact ⟨lam', Lam', K', hellip, holderOnWith_one.1 hK'⟩
 
 /-- **Smoothness of the transformed principal coefficient.** Let `Φ` and `Ψ` be mutually inverse

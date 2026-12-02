@@ -34,6 +34,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 
 * `TauCeti.norm_sub_I_lt_norm_add_I_iff`: a point is closer to `i` than to `-i` exactly when it
   lies in the open upper half-plane.
+* `TauCeti.im_pos_of_norm_sub_I_lt_one`: a point at distance less than `1` from `i` lies in the
+  open upper half-plane.
 * `TauCeti.norm_sub_I_div_add_I_le_one_iff` and `TauCeti.norm_sub_I_div_add_I_lt_one_iff`: the
   transform lands in the closed (open) unit disc exactly at points of the closed (open) upper
   half-plane.
@@ -125,10 +127,29 @@ theorem norm_add_I_sq (z : ℂ) : ‖z + I‖ ^ 2 = ‖z - I‖ ^ 2 + 4 * z.im :
   simp only [Complex.sq_norm, normSq_apply, add_re, add_im, sub_re, sub_im, I_re, I_im]
   ring
 
+/-- On the closed upper half-plane, the denominator of the Cayley transform has norm at least
+`1`. -/
+theorem one_le_norm_add_I_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : 1 ≤ ‖z + I‖ :=
+  calc (1 : ℝ) ≤ (z + I).im := by simp; linarith
+    _ ≤ |(z + I).im| := le_abs_self _
+    _ ≤ ‖z + I‖ := abs_im_le_norm _
+
+/-- At a real point `x`, the squared norm of the denominator of the Cayley transform is
+`1 + x²`. -/
+theorem norm_ofReal_add_I_sq (x : ℝ) : ‖(x : ℂ) + I‖ ^ 2 = 1 + x ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
+  ring
+
 /-- A point is closer to `i` than to `-i` exactly when it lies in the open upper half-plane. -/
 theorem norm_sub_I_lt_norm_add_I_iff {z : ℂ} : ‖z - I‖ < ‖z + I‖ ↔ 0 < z.im := by
   rw [← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_I_sq]
   constructor <;> intro h <;> linarith
+
+/-- A point at distance less than `1` from `i` lies in the open upper half-plane. -/
+theorem im_pos_of_norm_sub_I_lt_one {z : ℂ} (hz : ‖z - I‖ < 1) : 0 < z.im := by
+  have h := (abs_im_le_norm (z - I)).trans_lt hz
+  rw [sub_im, I_im] at h
+  linarith [neg_abs_le (z.im - 1)]
 
 /-- The Cayley transform lies in the closed unit disc exactly on the closed upper half-plane. -/
 theorem norm_sub_I_div_add_I_le_one_iff {z : ℂ} (hz : z + I ≠ 0) :
@@ -646,6 +667,14 @@ theorem contDiffAt_I_mul_sub_div_add {n : ℕ∞ω} (ζ : ℂ) {z : ℂ} (hz : �
     ContDiffAt ℂ n (fun z : ℂ ↦ I * (ζ - z) / (ζ + z)) z :=
   (contDiffAt_const.mul (contDiffAt_const.sub contDiffAt_id)).div
     (contDiffAt_const.add contDiffAt_id) hz
+
+/-- The derivative of the rotated inverse Cayley transform away from its pole. -/
+theorem hasDerivAt_mul_I_sub_div_add_I (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
+    HasDerivAt (fun z : ℂ ↦ ζ * (I - z) / (z + I)) (-2 * ζ * I / (w + I) ^ 2) w := by
+  refine ((((hasDerivAt_id w).const_sub I).const_mul ζ).div
+    ((hasDerivAt_id w).add_const I) hw).congr_deriv ?_
+  simp only [id]
+  ring
 
 /-- The map `w ↦ ζ (i - w) / (w + i)` is analytic away from its pole `-i`. -/
 theorem contDiffAt_mul_I_sub_div_add_I {n : ℕ∞ω} (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :

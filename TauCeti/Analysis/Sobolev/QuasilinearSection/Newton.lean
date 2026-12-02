@@ -64,6 +64,20 @@ the gluing parameter, the correction therefore tends to zero with the defect. Th
 `x ∈ range Q` singles out one zero near `w` among the zeros of a section whose linearization has a
 kernel.
 
+**All zeros near the reference map.** The other zeros near `w` are described by their kernel
+components `x - Q (D₀ x)`, which lie in the kernel of `D₀`.
+
+* **Injectivity.** Two zeros `x`, `y` of `c + S` of norm at most `r` satisfy
+  `(1 - ‖Q‖ Λ r) ‖x - y‖ ≤ ‖(x - Q (D₀ x)) - (y - Q (D₀ y))‖`
+  (`TauCeti.one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero`).
+* **Surjectivity.** If `X` is complete, every `k` in the kernel of `D₀` with `‖k‖ ≤ κ` is the kernel
+  component of a zero `x` with `‖x - k‖ ≤ ρ`, as soon as `2 ‖Q‖ Λ (κ + ρ) ≤ 1` and
+  `2 ‖Q‖ ‖c‖ + ‖Q‖ Λ κ² ≤ ρ`
+  (`TauCeti.exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq`).
+
+So the zeros of `c + S` near `0` form a Lipschitz graph over a ball in the kernel of `D₀`, with
+radii depending only on `‖Q‖`, `Λ` and `‖c‖`.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
@@ -304,5 +318,72 @@ theorem eq_of_add_quasilinearSection_eq_zero
     (fun x _ ↦ (hf x).hasFDerivWithinAt) (fun x _ ↦ by simpa [hΛ] using hf' x)
     (fun y ↦ by simpa using DFunLike.congr_fun hQ y) Q.le_opNorm le_rfl (by simpa [hΛ] using hr)
     hx hy hxQ hxc hyQ hyc
+
+/-! ### All zeros near an approximate solution -/
+
+/-- **Zeros near an approximate solution are determined by their kernel components.** Under the
+hypotheses of `TauCeti.eq_of_add_quasilinearSection_eq_zero`, let `Q` be any bounded linear map
+`Lᵖ → X`, typically a right inverse of the linearization `D₀` of the quasilinear section `S` at `0`,
+and let `Λ = ‖e‖ (2 K + M B + N)`. Two zeros `x` and `y` of `c + S`, of norm at most `r`, satisfy
+`(1 - ‖Q‖ Λ r) ‖x - y‖ ≤ ‖(x - Q (D₀ x)) - (y - Q (D₀ y))‖`. Neither zero needs to lie in the range
+of `Q`: when `Q` is a right inverse of `D₀`, `x - Q (D₀ x)` is the component of `x` in the kernel
+of `D₀`, and for `‖Q‖ Λ r < 1` it determines the zero. -/
+theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
+    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
+    (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
+    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
+    (hG : ∀ z y, HasFDerivAt (G z) (G' z y) y) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (G' z)) (Q : Lp V p μ →L[ℝ] X) {c : Lp V p μ} {r : ℝ}
+    {x y : X} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r) (hxc : c + quasilinearSection e A G w b x = 0)
+    (hyc : c + quasilinearSection e A G w b y = 0) :
+    (1 - ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * r) * ‖x - y‖ ≤
+      ‖(x - Q (quasilinearLinearization e A A' G' w b 0 x)) -
+        (y - Q (quasilinearLinearization e A A' G' w b 0 y))‖ := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hAc hGc hA'c hG'c hw
+    hb hbB hAC hA hA'K hA'L hG hG'K hG'L c
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
+  have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_apply_eq_zero
+    (f := fun x ↦ c + quasilinearSection e A G w b x)
+    (f' := quasilinearLinearization e A A' G' w b) (Q := Q) (C := ‖Q‖₊) (L := Λ) (δ := r)
+    (fun x _ ↦ (hf x).hasFDerivWithinAt) (fun x _ ↦ by simpa [hΛ] using hf' x) Q.le_opNorm le_rfl
+    hx hy hxc hyc
+  simpa only [coe_nnNorm, hΛ] using h
+
+/-- **A zero near an approximate solution with a prescribed kernel component.** Under the
+hypotheses of `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero`, with `X`
+complete, let `Q` be a right inverse of the linearization `D₀` of the quasilinear section `S` at
+`0`, let `Λ = ‖e‖ (2 K + M B + N)`, and let `k` lie in the kernel of `D₀` with `‖k‖ ≤ κ`. If
+`2 ‖Q‖ Λ (κ + ρ) ≤ 1` and `2 ‖Q‖ ‖c‖ + ‖Q‖ Λ κ² ≤ ρ`, then `c + S` has a zero `x` with
+`‖x - k‖ ≤ ρ` whose kernel component `x - Q (D₀ x)` is `k`. For `k = 0` this is the zero of
+`TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero`, in the range of `Q`. -/
+theorem exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq [CompleteSpace X]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
+    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
+    (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
+    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
+    (hG : ∀ z y, HasFDerivAt (G z) (G' z y) y) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (G' z)) {Q : Lp V p μ →L[ℝ] X}
+    (hQ : (quasilinearLinearization e A A' G' w b 0).comp Q = ContinuousLinearMap.id ℝ _)
+    {c : Lp V p μ} {k : X} (hk : quasilinearLinearization e A A' G' w b 0 k = 0) {κ ρ : ℝ}
+    (hkκ : ‖k‖ ≤ κ) (hκρ : 2 * ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * (κ + ρ) ≤ 1)
+    (hρ : 2 * ‖Q‖ * ‖c‖ + ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * κ ^ 2 ≤ ρ) :
+    ∃ x, ‖x - k‖ ≤ ρ ∧ c + quasilinearSection e A G w b x = 0 ∧
+      x - Q (quasilinearLinearization e A A' G' w b 0 x) = k := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hAc hGc hA'c hG'c hw
+    hb hbB hAC hA hA'K hA'L hG hG'K hG'L c
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
+  exact exists_norm_sub_le_apply_eq_zero_and_sub_apply_eq
+    (f := fun x ↦ c + quasilinearSection e A G w b x)
+    (f' := quasilinearLinearization e A A' G' w b) (Q := Q) (C := ‖Q‖₊) (L := Λ) (δ := κ + ρ)
+    (fun x _ ↦ (hf x).hasFDerivWithinAt) (fun x _ ↦ by simpa [hΛ] using hf' x)
+    (fun y ↦ by simpa using DFunLike.congr_fun hQ y) Q.le_opNorm hk hkκ le_rfl
+    (by simpa only [coe_nnNorm, hΛ] using hκρ) (by simpa [hΛ] using hρ)
 
 end TauCeti

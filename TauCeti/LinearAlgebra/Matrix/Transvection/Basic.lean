@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Data.Matrix.Basis
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -18,8 +19,12 @@ nonsingular matrices over a domain vanishes if it vanishes on nonsingular diagon
 transvections. The proof clears denominators to apply Mathlib's diagonal-transvection induction
 over the fraction field.
 
-The file also records the action `Matrix.toLin'_transvection_single` of a transvection on the
-standard basis vectors, and
+The file also records the `(i, j)` entry identity `Matrix.one_add_single_apply_same` for
+`1 + Matrix.single i j c` (`i ≠ j`), the action `Matrix.toLin'_transvection_single` of a
+transvection on the standard basis vectors, the column-update formula
+`Matrix.mul_one_add_single_apply` and the unit-pivot elimination formula
+`Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero` for right multiplication by `1 + c E_{ab}`,
+and
 `TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which
 writes a scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
 transvection over `A` with entry `x` between two diagonal matrices with nonzero entries.
@@ -40,6 +45,28 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
   by_cases h : a = j <;>
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
+
+/-- The `(i, j)` entry of `1 + Matrix.single i j c` (`i ≠ j`) is `c`. -/
+theorem one_add_single_apply_same {n : Type*} [DecidableEq n] {A : Type*}
+    [Semiring A] {i j : n} (hij : i ≠ j) (c : A) :
+    (1 + Matrix.single i j c : Matrix n n A) i j = c := by
+  rw [Matrix.add_apply, Matrix.one_apply_ne hij, Matrix.single_apply_same, zero_add]
+
+/-- Multiplying a matrix on the right by `1 + Matrix.single a b c` adds `M i a * c` to column `b`
+and leaves all other columns unchanged. -/
+theorem mul_one_add_single_apply {m n A : Type*} [DecidableEq n] [Fintype n] [NonAssocSemiring A]
+    (M : Matrix m n A) (a b : n) (c : A) (i : m) (j : n) :
+    (M * (1 + Matrix.single a b c : Matrix n n A)) i j =
+      M i j + if j = b then M i a * c else 0 := by
+  rw [Matrix.mul_add, Matrix.mul_one, Matrix.add_apply, Matrix.mul_single_apply]
+
+/-- Multiplying a matrix `M` on the right by `1 + Matrix.single a b (-(↑u⁻¹ * M i b))` clears
+the `(i, b)` entry whenever `M i a = u` is a unit. -/
+theorem mul_one_add_single_neg_inv_mul_apply_eq_zero {m n A : Type*} [DecidableEq n] [Fintype n]
+    [Ring A] (M : Matrix m n A) {a b : n} {i : m} {u : Aˣ} (hu : M i a = u) :
+    (M * (1 + Matrix.single a b (-(↑u⁻¹ * M i b)) : Matrix n n A)) i b = 0 := by
+  rw [mul_one_add_single_apply, ite_eq_left rfl, hu, mul_neg, ← mul_assoc, Units.mul_inv, one_mul,
+    add_neg_cancel]
 
 end Matrix
 

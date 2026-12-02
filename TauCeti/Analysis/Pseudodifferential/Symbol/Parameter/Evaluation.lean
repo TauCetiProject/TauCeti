@@ -51,6 +51,8 @@ operator norm, as needed to integrate the operators along a contour.
   it is linear in the symbol and commutes with the order inclusions and the composition.
 * `TauCeti.ParameterSymbol.exists_seminorm_inclusion_toSymbol_le`: the decay of its seminorms of
   order `m' ∈ [m, 0]` in the spectral parameter.
+* `TauCeti.ParameterSymbol.bddAbove_seminorm_inclusion_toSymbol`: hence their uniform
+  boundedness on `Λ`.
 * `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol`: its continuity in the spectral
   parameter, in the topology of the symbols of any order `m' > m`.
 
@@ -260,6 +262,25 @@ theorem exists_seminorm_inclusion_toSymbol_le (a : ParameterSymbol n Λ V W m) (
             (parameterWeight_rpow_le_one_add_sqrt_rpow ξ z (by linarith)) (by positivity)
             (by positivity)) hC
     _ = _ := by ring
+
+/-- For orders `m ≤ m' ≤ 0`, the seminorms of order `m'` of the symbols of a parameter-dependent
+symbol of order `m` are bounded uniformly on `Λ`. -/
+theorem bddAbove_seminorm_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h : m ≤ m')
+    (h' : m' ≤ 0) (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (range fun z : Λ => Symbol.seminorm K α β (Symbol.inclusion h (a.toSymbol z))) := by
+  obtain ⟨C, hC, hb⟩ := a.exists_seminorm_inclusion_toSymbol_le h h' K α β
+  refine ⟨C, ?_⟩
+  rintro _ ⟨z, rfl⟩
+  refine (hb z z.property).trans (mul_le_of_le_one_right hC
+    (Real.rpow_le_one_of_one_le_of_nonpos ?_ (by linarith)))
+  linarith [Real.sqrt_nonneg ‖(z : ℂ)‖]
+
+/-- For an order `m ≤ 0`, the seminorms of the symbols of a parameter-dependent symbol of order
+`m` are bounded uniformly on `Λ`. -/
+theorem bddAbove_seminorm_toSymbol (a : ParameterSymbol n Λ V W m) (h : m ≤ 0)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (range fun z : Λ => Symbol.seminorm K α β (a.toSymbol z)) := by
+  simpa only [Symbol.inclusion_self] using a.bddAbove_seminorm_inclusion_toSymbol le_rfl h K α β
 
 /-! ### Continuity in the spectral parameter -/
 

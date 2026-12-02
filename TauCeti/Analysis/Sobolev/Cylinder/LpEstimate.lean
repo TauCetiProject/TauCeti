@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.JetOperator
 import TauCeti.Analysis.Sobolev.Cylinder.Morrey
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
 import TauCeti.Analysis.Complex.Wirtinger.Weak
 import TauCeti.Data.ENNReal.Inv
@@ -96,33 +97,6 @@ open StripSobolev (jet stripMeasure jet_apply jet_smul_fst jetLp coeFn_jetLp nor
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The integral over the rectangle `[-1, 1] × [0, 1]` of `ℂ` of `g (w.re + c, w.im)` is the
-integral of `g` over the window `[c - 1, c + 1] × [0, 1]` of the strip. -/
-private theorem setLIntegral_reProdIm_Icc_comp_add (g : ℝ × ℝ → ℝ≥0∞) (c : ℝ) :
-    ∫⁻ w in Icc (-1) 1 ×ℂ Icc 0 1, g (w.re + c, w.im) =
-      ∫⁻ z in Icc (c - 1) (c + 1) ×ˢ Icc 0 1, g z := by
-  have h := setLIntegral_reProdIm_comp_add g c (Icc (c - 1) (c + 1)) (Icc 0 1)
-  rwa [preimage_add_const_Icc, sub_sub_cancel_left, add_sub_cancel_left] at h
-
-/-- For `g` of period one in `t`, the integral over the rectangle `(-2, 2) × (-1, 2)` of `ℂ` of
-`g (w.re + c, w.im)` is at most three times the integral of `g` over the window
-`(c - 2, c + 2) × [0, 1]` of the strip. -/
-private theorem setLIntegral_reProdIm_Ioo_comp_add_le {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) (c : ℝ) :
-    ∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2, g (w.re + c, w.im) ≤
-      3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, g z := by
-  have h := setLIntegral_reProdIm_comp_add g c (Ioo (c - 2) (c + 2)) (Ioo (-1) 2)
-  rw [preimage_add_const_Ioo, sub_sub_cancel_left, add_sub_cancel_left] at h
-  have hper : Periodic g ((0 : ℝ), (1 : ℝ)) := fun z ↦ by
-    obtain ⟨a, b⟩ := z
-    simpa using hg a b
-  have hsub : Ioo (-1 : ℝ) 2 ⊆ Ico (((-1 : ℤ) : ℝ)) ((-1 : ℤ) + (3 : ℕ)) := fun t ht ↦ by
-    push_cast
-    exact ⟨ht.1.le, by linarith [ht.2]⟩
-  refine h.trans_le ((hper.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo
-    hsub).trans_eq ?_)
-  norm_num
-
 /-- **The interior estimate on a rectangle of `ℂ`.** For `1 < p < ∞` there is a constant `A` such
 that every `C¹` map `u : ℂ → F` satisfies `∫_K ‖u‖ᵖ + ∫_K ‖Du‖ᵖ ≤ A (∫_Ω ‖\bar∂u‖ᵖ + ∫_Ω ‖u‖ᵖ)` for
 the rectangles `K = [-1, 1] × [0, 1]` and `Ω = (-2, 2) × (-1, 2)`: the interior Calderón–Zygmund
@@ -183,38 +157,14 @@ private theorem exists_setLIntegral_rpow_le_conjWirtingerDeriv {p : ℝ≥0} (hp
         gcongr; exact le_add_self
     _ = _ := by ring
 
-omit [FiniteDimensional ℂ F] in
-/-- The translate `w ↦ ξ (w.re + c, w.im)` of a section, read on `ℂ`: its derivatives along `1`
-and `I` are the partial derivatives `∂s ξ` and `∂t ξ`. -/
-private theorem fderiv_comp_equivRealProdCLM_add {ξ : ℝ × ℝ → F} (hξ : ContDiff ℝ 1 ξ) (c : ℝ)
-    (w : ℂ) :
-    fderiv ℝ (fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))) w 1 =
-        fderiv ℝ ξ (w.re + c, w.im) (1, 0) ∧
-      fderiv ℝ (fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))) w I =
-        fderiv ℝ ξ (w.re + c, w.im) (0, 1) := by
-  have hφ : equivRealProdCLM w + ((c, 0) : ℝ × ℝ) = (w.re + c, w.im) := by simp
-  have h : HasFDerivAt (fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ)))
-      ((fderiv ℝ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))).comp
-        (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) w :=
-    ((hξ.differentiable one_ne_zero) _).hasFDerivAt.comp w
-      (equivRealProdCLM.hasFDerivAt.add_const ((c, 0) : ℝ × ℝ))
-  rw [h.fderiv, hφ]
-  simp
-
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- If a real-linear map `D : ℂ → F` reads the partial derivatives of `ξ` at `z` along `1` and
 `I`, then `‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖`. -/
 private theorem norm_jet_le_of_fderiv_apply [NormedSpace ℝ F] {ξ : ℝ × ℝ → F} {z : ℝ × ℝ}
     {D : ℂ →L[ℝ] F} (h₁ : D 1 = fderiv ℝ ξ z (1, 0)) (h₂ : D I = fderiv ℝ ξ z (0, 1)) :
-    ‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖ := by
-  have h₁' := D.le_opNorm 1
-  have h₂' := D.le_opNorm I
-  rw [h₁, norm_one, mul_one] at h₁'
-  rw [h₂, Complex.norm_I, mul_one] at h₂'
-  rw [jet_apply, Prod.norm_mk, Prod.norm_mk]
-  exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (max_le
-    (h₁'.trans (le_add_of_nonneg_left (norm_nonneg _)))
-    (h₂'.trans (le_add_of_nonneg_left (norm_nonneg _))))
+    ‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖ :=
+  StripSobolev.norm_jet_le_norm_add_of_le (by simpa [h₁] using D.le_opNorm 1)
+    (by simpa [h₂] using D.le_opNorm I)
 
 /-- **The local `Lᵖ` estimate on the cylinder.** For `1 < p < ∞` there is a constant `A` such
 that every `C¹` section `ξ` of period one in `t` satisfies, on every window `[c - 1, c + 1]` of the
@@ -236,18 +186,19 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
   refine ⟨2 ^ ((p : ℝ) - 1) * A * 3, ENNReal.mul_ne_top (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp)) hA) (by simp), fun ξ hξ hper c ↦ ?_⟩
   -- The translate `u` of `ξ`, read on `ℂ`.
-  set u : ℂ → F := fun w ↦ ξ (equivRealProdCLM w + ((c, 0) : ℝ × ℝ))
-  have hφ (w : ℂ) : equivRealProdCLM w + ((c, 0) : ℝ × ℝ) = (w.re + c, w.im) := by simp
-  have hu : ContDiff ℝ 1 u := hξ.comp (equivRealProdCLM.contDiff.add contDiff_const)
-  have hd := fderiv_comp_equivRealProdCLM_add hξ c
+  set u : ℂ → F := ξ ∘ translateChart c
+  have hu : ContDiff ℝ 1 u := hξ.comp (contDiff_translateChart c)
+  have hd₁ (w : ℂ) := fderiv_comp_translateChart_one ξ c w
+  have hd₂ (w : ℂ) := fderiv_comp_translateChart_I ξ c w
+  simp only [translateChart_apply] at hd₁ hd₂
   -- Pointwise, the jet of `ξ` is controlled by `u` and `Du`, and `\bar∂u` by `∂s ξ + i ∂t ξ`.
   have hjet (w : ℂ) : ‖jet ξ (w.re + c, w.im)‖ ≤ ‖u w‖ + ‖fderiv ℝ u w‖ := by
-    rw [show u w = ξ (w.re + c, w.im) from congrArg ξ (hφ w)]
-    exact norm_jet_le_of_fderiv_apply (hd w).1 (hd w).2
+    rw [show u w = ξ (w.re + c, w.im) by simp [u]]
+    exact norm_jet_le_of_fderiv_apply (hd₁ w) (hd₂ w)
   have hcr (w : ℂ) : ‖conjWirtingerDeriv u w 1‖ₑ ^ (p : ℝ) ≤
       ‖fderiv ℝ ξ (w.re + c, w.im) (1, 0) + I • fderiv ℝ ξ (w.re + c, w.im) (0, 1)‖ₑ ^ (p : ℝ) := by
     refine ENNReal.rpow_le_rpow ?_ (by linarith)
-    rw [conjWirtingerDeriv_apply, smul_eq_mul, mul_one, (hd w).1, (hd w).2, eNorm_smul]
+    rw [conjWirtingerDeriv_apply, smul_eq_mul, mul_one, hd₁ w, hd₂ w, eNorm_smul]
     exact mul_le_of_le_one_left zero_le (by simp [eNorm_eq_nnNorm])
   calc ∫⁻ z in Icc (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)
       = ∫⁻ w in Icc (-1) 1 ×ℂ Icc 0 1, ‖jet ξ (w.re + c, w.im)‖ₑ ^ (p : ℝ) :=
@@ -270,7 +221,7 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
           have h := jet_add_one_of_periodic hper s t
           simp only [jet_apply, Prod.mk.injEq] at h
           rw [h.2.1, h.2.2]
-        · simp only [u, hφ]
+        · simp only [u, Function.comp_apply, translateChart_apply]
           exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
             (fun s t ↦ by rw [hper]) c
     _ = _ := by ring

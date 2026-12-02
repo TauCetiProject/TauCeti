@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.SpectralGap
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -35,8 +36,11 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
 * `TauCeti.SymplecticForm.floerJetCoeff` is the coefficient field of `D_u` on jets:
   `(v, v_s, v_t) ↦ v_s + J(z, u z) v_t + A(z) v`, so that on the jet `(ξ, ∂s ξ, ∂t ξ)` of a section
   it gives `D_u ξ` (`TauCeti.SymplecticForm.floerJetCoeff_jet`). At `z` it depends on the data only
-  through their values at `z` (`TauCeti.SymplecticForm.floerJetCoeff_congr_data`), and it
-  translates with the data (`TauCeti.SymplecticForm.floerJetCoeff_comp_add_right`); for a constant
+  through their values at `z` (`TauCeti.SymplecticForm.floerJetCoeff_congr_data`), it
+  translates with the data (`TauCeti.SymplecticForm.floerJetCoeff_comp_add_right`), and moving the
+  map by `d` is moving the data: the coefficient field along `u + d` is that along `u` of the data
+  read at `y + d(z)`, with `K_t` corrected by `-ω(∂t d(z), ·)`
+  (`TauCeti.SymplecticForm.floerJetCoeff_fun_add_eq_comp_add_right`); for a constant
   complex structure `J₀` it is that of `∂s + J₀ ∂t - dX_{K_s}(u) - J₀ dX_{K_t}(u)`
   (`TauCeti.SymplecticForm.floerJetCoeff_const`); it is
   continuous for data that are `C¹` (with `C²` Hamiltonians `K_s`, `K_t`) along the graph of `u`
@@ -57,6 +61,8 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   (`TauCeti.SymplecticForm.floerSobolevOperator_jetLp_ae_eq`), provided its coefficients are
   essentially bounded on the cylinder. Conversely, the coefficients of a realization with a right
   inverse are essentially bounded (`TauCeti.SymplecticForm.memLp_floerJetCoeff_of_comp_eq_id`).
+  Along `u + d` it is the operator along `u` of the moved data
+  (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`).
 * For data cylindrical near the ends (`TauCeti.Floer.IsCylindricalNearEnds`), if the loops of `u`
   converge uniformly at both ends and the slice defects `∂t u - X_{H±_t}(u)` of the end data tend
   uniformly to zero at the corresponding end, the coefficients are bounded
@@ -272,6 +278,36 @@ theorem floerJetCoeff_comp_add_right (ω : SymplecticForm V) (J : ℝ × ℝ →
   ContinuousLinearMap.ext fun x ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, fderiv_comp_add_right]
 
+/-- **Moving the map is moving the data.** The coefficient field on jets at `z` along the map
+`u + d` is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
+corrected by the linear function `-ω(∂t d(z), ·)`
+(`TauCeti.SymplecticForm.floerLinearizationCoeff_fun_add_eq_comp_add_right`). -/
+theorem floerJetCoeff_fun_add_eq_comp_add_right (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u d : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (hu : DifferentiableAt ℝ u z) (hd : DifferentiableAt ℝ d z)
+    (hKt : ∀ᶠ y in 𝓝 (u z + d z), DifferentiableAt ℝ (Kt z) y) :
+    ω.floerJetCoeff J Ks Kt (fun w ↦ u w + d w) z =
+      ω.floerJetCoeff (fun w y ↦ J w (y + d w)) (fun w y ↦ Ks w (y + d w))
+        (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) u z := by
+  rw [floerJetCoeff_def, floerJetCoeff_def,
+    ω.floerLinearizationCoeff_fun_add_eq_comp_add_right J Ks Kt hu hd hKt]
+
+/-- **Moving the map is moving the data.** Along a map `u + d`, with `u` and `d` differentiable
+and each `K_t(z, ·)` differentiable near `u z + d z`, the Sobolev realization of the linearized
+Floer operator is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
+corrected by the linear function `-ω(∂t d(z), ·)`
+(`TauCeti.SymplecticForm.floerJetCoeff_fun_add_eq_comp_add_right`). -/
+theorem floerSobolevOperator_fun_add_eq_comp_add_right (ω : SymplecticForm V) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u d : ℝ × ℝ → V}
+    (hu : Differentiable ℝ u) (hd : Differentiable ℝ d)
+    (hKt : ∀ z, ∀ᶠ y in 𝓝 (u z + d z), DifferentiableAt ℝ (Kt z) y) :
+    ω.floerSobolevOperator p J Ks Kt (fun w ↦ u w + d w) =
+      ω.floerSobolevOperator p (fun w y ↦ J w (y + d w)) (fun w y ↦ Ks w (y + d w))
+        (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) u := by
+  rw [floerSobolevOperator_def, floerSobolevOperator_def]
+  congr 2
+  exact funext fun z ↦ ω.floerJetCoeff_fun_add_eq_comp_add_right J Ks Kt (hu z) (hd z) (hKt z)
+
 /-- For a constant complex structure `J₀`, the coefficient field of the linearized Floer operator
 is that of `∂s + J₀ ∂t - dX_{K_s}(u) - J₀ dX_{K_t}(u)`: the term in the derivative of the complex
 structure vanishes. -/
@@ -350,12 +386,9 @@ theorem memLp_top_floerJetCoeff (ω : SymplecticForm V) {J : ℝ × ℝ → V �
     have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V) (hΦc : Continuous (uncurry Φ)) :
         AEStronglyMeasurable (fun z ↦ Φ z (u z)) μ :=
       hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
-    have hut : AEStronglyMeasurable (fun z ↦ fderiv ℝ u z (0, 1)) μ := by
-      borelize V
-      exact (measurable_fderiv_apply_const ℝ u (0, 1)).aestronglyMeasurable
     exact hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
       ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)).prodMk
-        hut |>.prodMk (hy G' hG'c)))
+        (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1)) |>.prodMk (hy G' hG'c)))
   · filter_upwards [huB] with z hz
     rw [hcoeff]
     refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)

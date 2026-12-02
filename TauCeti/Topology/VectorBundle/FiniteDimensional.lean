@@ -14,7 +14,9 @@ public import Mathlib.Topology.VectorBundle.FiniteDimensional
 For a vector bundle `E` with finite-dimensional model fibre `F` and finitely many base points
 `x : ι → B`, the product `Π i, E (x i)` of the fibres is finite-dimensional
 (`VectorBundle.finiteDimensional_pi`), of dimension `Nat.card ι * finrank R F`
-(`VectorBundle.finrank_pi`).
+(`VectorBundle.finrank_pi`). The fibres are also finite-dimensional over every division ring over
+which the scalars are finite-dimensional, such as `ℝ` for a complex vector bundle
+(`VectorBundle.finiteDimensional_of_isScalarTower`).
 
 A bijective linear map between the fibres `E x → E' x` of two vector bundles forces their model
 fibres to have the same rank (`TauCeti.finrank_eq_of_bijective_fiber`), and if the zero map
@@ -52,6 +54,15 @@ protected theorem finrank_pi {ι : Type*} [Finite ι] (x : ι → B) :
   have := Fintype.ofFinite ι
   have (i : ι) : FiniteDimensional R (E (x i)) := VectorBundle.finiteDimensional R F E (x i)
   simp [Module.finrank_pi_fintype, VectorBundle.finrank_eq R F E, Nat.card_eq_fintype_card]
+
+/-- The fibres of a finite-rank vector bundle over `R` are finite-dimensional over every division
+ring `K` over which `R` is finite-dimensional, for instance over `ℝ` for a complex vector
+bundle. -/
+protected theorem finiteDimensional_of_isScalarTower (K : Type*) [DivisionRing K] [Module K R]
+    [Module.Finite K R] [(x : B) → Module K (E x)] [∀ x, IsScalarTower K R (E x)] (b : B) :
+    FiniteDimensional K (E b) :=
+  have := VectorBundle.finiteDimensional R F E b
+  Module.Finite.trans R (E b)
 
 end VectorBundle
 

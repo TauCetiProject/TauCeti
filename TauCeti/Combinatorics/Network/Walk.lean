@@ -41,6 +41,8 @@ capacity; for residual capacities these are augmenting walks.
 * `TauCeti.ArrowWalk Q s t`: directed walks from `s` to `t` along the arrow family `Q`.
 * `TauCeti.ArrowWalk.arrows`: the arrows traversed by a walk, in order.
 * `TauCeti.ArrowWalk.IsPath` and `TauCeti.ArrowWalk.IsCycle`: directed paths and cycles.
+* `TauCeti.ArrowWalk.extractPath`: a simple path extracted from a walk without introducing arrows
+  or vertices.
 * `TauCeti.Assignment.IsAcyclic`: arrow assignments whose positive support contains no directed
   cycle.
 * `TauCeti.ArrowWalk.bottleneck`: the least capacity along a walk that traverses an arrow.
@@ -356,6 +358,21 @@ theorem IsPath.of_comp_right {s t x : V} {p : ArrowWalk Q s t} {p' : ArrowWalk Q
   rw [isPath_def, hcomp] at hp
   exact hp.of_append_right
 
+/-- A composition is a path exactly when both constituents are paths and no vertex before the
+joining point in the first constituent occurs in the second. -/
+theorem isPath_comp {s t x : V} (p : ArrowWalk Q s t) (q : ArrowWalk Q t x) :
+    (p.comp q).IsPath ↔
+      p.IsPath ∧ q.IsPath ∧ p.vertices.dropLast.Disjoint q.vertices := by
+  constructor
+  · intro h
+    refine ⟨h.of_comp_left, h.of_comp_right, ?_⟩
+    rw [isPath_def, vertices_comp] at h
+    exact List.disjoint_of_nodup_append h
+  · rintro ⟨hp, hq, hdisj⟩
+    rw [isPath_def, vertices_comp]
+    exact List.Nodup.append (List.dropLast_sublist p.vertices |>.nodup ((isPath_def p).mp hp))
+      ((isPath_def q).mp hq) hdisj
+
 /-- The walk before the last arrow of a path is a path. -/
 theorem IsPath.of_cons {s t x : V} {p : ArrowWalk Q s t} {e : Q t x} (hp : (p.cons e).IsPath) :
     p.IsPath := by
@@ -497,6 +514,46 @@ theorem vertices_subset_of_arrows_subset {s t t' : V} {p : ArrowWalk Q s t}
     {p' : ArrowWalk Q s t'} (h : p'.arrows ⊆ p.arrows) : p'.vertices ⊆ p.vertices := by
   rw [vertices_eq_cons_map_target_arrows p', vertices_eq_cons_map_target_arrows p]
   exact List.cons_subset_cons _ (List.map_subset _ h)
+
+private noncomputable def extractionData {s t : V} (p : ArrowWalk Q s t) :
+    {q : ArrowWalk Q s t // q.IsPath ∧ q.arrows ⊆ p.arrows} := by
+  classical
+  by_cases hp : p.IsPath
+  · exact ⟨p, hp, fun _ ↦ id⟩
+  · let h := p.exists_isPath_arrows_subset
+    exact ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2⟩
+
+/-- Choose a simple path with the same endpoints as `p`, using only arrows traversed by `p`.
+An already simple path is left unchanged. -/
+noncomputable def extractPath {s t : V} (p : ArrowWalk Q s t) : ArrowWalk Q s t :=
+  (extractionData p).val
+
+/-- The path extracted from a directed walk is simple. -/
+@[simp]
+theorem isPath_extractPath {s t : V} (p : ArrowWalk Q s t) : p.extractPath.IsPath :=
+  (extractionData p).property.1
+
+/-- Extracting a path introduces no arrows. -/
+theorem arrows_extractPath_subset {s t : V} (p : ArrowWalk Q s t) :
+    p.extractPath.arrows ⊆ p.arrows :=
+  (extractionData p).property.2
+
+/-- Extracting a path introduces no vertices. -/
+theorem vertices_extractPath_subset {s t : V} (p : ArrowWalk Q s t) :
+    p.extractPath.vertices ⊆ p.vertices :=
+  vertices_subset_of_arrows_subset p.arrows_extractPath_subset
+
+/-- Extracting a path from an already simple path leaves it unchanged. -/
+theorem IsPath.extractPath_eq_self {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) :
+    p.extractPath = p := by
+  classical
+  simp [extractPath, extractionData, hp]
+
+/-- A directed walk is fixed by path extraction exactly when it is already a path. -/
+@[simp]
+theorem extractPath_eq_self_iff_isPath {s t : V} {p : ArrowWalk Q s t} :
+    p.extractPath = p ↔ p.IsPath :=
+  ⟨fun h ↦ h ▸ p.isPath_extractPath, IsPath.extractPath_eq_self⟩
 
 /-- A vertex of a walk other than its source is a vertex after the first. -/
 theorem mem_tail_vertices_of_ne {s t v : V} {p : ArrowWalk Q s t} (hv : v ∈ p.vertices)

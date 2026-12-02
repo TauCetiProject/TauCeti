@@ -149,6 +149,16 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p := by
   ext; rfl
 
+/-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
+to zero. -/
+theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
+    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 := by
+  refine LinearMap.ext fun q => ?_
+  induction q using Submodule.Quotient.induction_on with
+  | _ x =>
+    rw [LinearMap.comp_apply, map_mk, map_mk, LinearMap.zero_apply, GradedPiece.mk_eq_zero_iff]
+    simp [← LinearMap.comp_apply, h]
+
 end TauCeti
 
 namespace LinearMap

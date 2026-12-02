@@ -65,8 +65,13 @@ Euclidean operators (`Matrix.eigenvalues₀_smul_add_smul`), so operator stateme
 All statements use Mathlib's decreasing enumeration `Matrix.IsHermitian.eigenvalues₀`,
 including multiplicities. For positive-semidefinite matrices its nonzero entries form an
 initial segment of length equal to the rank. Thus a rank bound is equivalent to vanishing
-of the corresponding sorted tail. Arbitrary finite index types, including empty ones, are
-allowed.
+of the corresponding sorted tail. A Hermitian matrix is positive (semi)definite exactly when its
+sorted eigenvalues are positive (nonnegative), and the shift `c • 1 - A` is positive definite
+(semidefinite) exactly when every eigenvalue of `A` is below (at most) `c`
+(`Matrix.IsHermitian.posDef_smul_one_sub_iff`, `Matrix.IsHermitian.posSemidef_smul_one_sub_iff`),
+since its sorted eigenvalues are `c - λ` in reverse order
+(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`).
+Arbitrary finite index types, including empty ones, are allowed.
 
 The perturbation estimate combines the operator Weyl inequality in
 `TauCeti.Analysis.InnerProductSpace.CourantFischer` with the entrywise operator bound in
@@ -473,6 +478,15 @@ theorem IsHermitian.rank_eq_card_non_zero_eigenvalues₀ (hA : A.IsHermitian) :
       (fun _ ↦ by rw [hA.eigenvalues₀_equivOfCardEq_symm]))
 
 open Finset in
+/-- Counting the eigenvalues of a Hermitian matrix with a given property, indexed by `ι`, is
+counting the sorted eigenvalues with that property. -/
+theorem IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ (hA : A.IsHermitian) (p : ℝ → Prop)
+    [DecidablePred p] :
+    Fintype.card {i // p (hA.eigenvalues i)} = #{i | p (hA.eigenvalues₀ i)} := by
+  rw [Fintype.card_subtype, card_filter, card_filter]
+  exact hA.sum_comp_eigenvalues (M := ℕ) fun t ↦ if p t then 1 else 0
+
+open Finset in
 /-- For a Hermitian matrix, the multiplicity of the eigenvalue `0` plus the rank is the size of
 the matrix. -/
 theorem IsHermitian.card_eigenvalues₀_eq_zero_add_rank (hA : A.IsHermitian) :
@@ -523,6 +537,49 @@ theorem PosSemidef.rank_le_iff_eigenvalues₀_eq_zero (hA : A.PosSemidef)
     intro i j hij
     exact Subtype.ext (Fin.ext (congrArg (fun x : Fin d ↦ x.val) hij))
   simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
+
+/-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
+positive. -/
+theorem IsHermitian.posDef_iff_eigenvalues₀_pos (hA : A.IsHermitian) :
+    A.PosDef ↔ ∀ i, 0 < hA.eigenvalues₀ i := by
+  rw [hA.posDef_iff_eigenvalues_pos]
+  exact ⟨fun h i ↦ hA.eigenvalues_apply_equivOfCardEq i ▸ h _,
+    fun h i ↦ hA.eigenvalues₀_equivOfCardEq_symm i ▸ h _⟩
+
+/-- A Hermitian matrix is positive semidefinite exactly when all its sorted eigenvalues are
+nonnegative. -/
+theorem IsHermitian.posSemidef_iff_eigenvalues₀_nonneg (hA : A.IsHermitian) :
+    A.PosSemidef ↔ ∀ i, 0 ≤ hA.eigenvalues₀ i := by
+  rw [hA.posSemidef_iff_eigenvalues_nonneg]
+  exact ⟨fun h i ↦ hA.eigenvalues_apply_equivOfCardEq i ▸ h _,
+    fun h i ↦ hA.eigenvalues₀_equivOfCardEq_symm i ▸ h _⟩
+
+/-- The sorted eigenvalues of the shift `-A + c • 1` of a Hermitian matrix are `c - λ`, for the
+sorted eigenvalues `λ` of `A` in reverse order. -/
+theorem IsHermitian.eigenvalues₀_neg_add_smul_one (hA : A.IsHermitian) (c : ℝ)
+    (hB : (-A + c • (1 : Matrix ι ι 𝕜)).IsHermitian) (i : Fin (Fintype.card ι)) :
+    hB.eigenvalues₀ i = c - hA.eigenvalues₀ i.rev := by
+  rw [hA.neg.eigenvalues₀_add_smul_one c hB, Pi.add_apply, hA.eigenvalues₀_neg, neg_add_eq_sub]
+
+/-- **Shifted positive definiteness.** For a Hermitian matrix `A` and a real `c`, the matrix
+`c • 1 - A` is positive definite exactly when every eigenvalue of `A` is less than `c`. -/
+theorem IsHermitian.posDef_smul_one_sub_iff (hA : A.IsHermitian) (c : ℝ) :
+    (c • (1 : Matrix ι ι 𝕜) - A).PosDef ↔ ∀ i, hA.eigenvalues₀ i < c := by
+  have hB : (-A + c • (1 : Matrix ι ι 𝕜)).IsHermitian :=
+    hA.neg.add (isHermitian_one.smul (IsSelfAdjoint.all c))
+  rw [← neg_add_eq_sub, hB.posDef_iff_eigenvalues₀_pos]
+  simp only [hA.eigenvalues₀_neg_add_smul_one c hB, sub_pos]
+  exact (Fin.rev_surjective.forall (p := fun i ↦ hA.eigenvalues₀ i < c)).symm
+
+/-- **Shifted positive semidefiniteness.** For a Hermitian matrix `A` and a real `c`, the matrix
+`c • 1 - A` is positive semidefinite exactly when every eigenvalue of `A` is at most `c`. -/
+theorem IsHermitian.posSemidef_smul_one_sub_iff (hA : A.IsHermitian) (c : ℝ) :
+    (c • (1 : Matrix ι ι 𝕜) - A).PosSemidef ↔ ∀ i, hA.eigenvalues₀ i ≤ c := by
+  have hB : (-A + c • (1 : Matrix ι ι 𝕜)).IsHermitian :=
+    hA.neg.add (isHermitian_one.smul (IsSelfAdjoint.all c))
+  rw [← neg_add_eq_sub, hB.posSemidef_iff_eigenvalues₀_nonneg]
+  simp only [hA.eigenvalues₀_neg_add_smul_one c hB, sub_nonneg]
+  exact (Fin.rev_surjective.forall (p := fun i ↦ hA.eigenvalues₀ i ≤ c)).symm
 
 /-! ### Weyl's additive inequalities and rank perturbations -/
 

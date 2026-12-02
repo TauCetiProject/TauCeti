@@ -11,11 +11,13 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
+import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.LocallyConvex.DominatedSeries
 import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 
@@ -480,7 +482,7 @@ private theorem summable_badCoeff_smul_modulate (B : F →L[ℝ] E) (L : Submodu
     (V := V) B L hε χ 0 (S := {f}) fun M ↦ (hf M).imp fun C hC g hg ↦ by
       rw [mem_singleton_iff.1 hg]
       exact hC
-  refine ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ ?_
+  refine (ContDiffMapSupportedIn.withSeminorms ..).summable_smul_of_le hb fun k m ↦ ?_
   simpa using hbound f rfl ξ hξ k m
 
 /-! ### Compact sets of test functions -/

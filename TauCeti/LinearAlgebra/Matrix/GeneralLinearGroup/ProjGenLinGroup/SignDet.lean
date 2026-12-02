@@ -38,6 +38,8 @@ orientation-reversing ones.
   determinant on `PGL(n, R)` is the image of `PSL(n, R)`.
 * `Matrix.ProjGenLinGroup.signDet_surjective`: for nonempty matrices of even size over a linearly
   ordered commutative ring, the sign is onto.
+* `Matrix.ProjectiveSpecialLinearGroup.signDet_toPGL`: in even size over a linearly ordered
+  commutative ring, the sign is `1` on the image of `PSL(n, R)`.
 * `Matrix.ProjectiveSpecialLinearGroup.index_range_toPGL_eq_two`: for nonempty matrices of even
   size, the image of `PSL(n, R)` has index two in `PGL(n, R)`.
 * `Matrix.ProjectiveSpecialLinearGroup.finiteIndex_range_toPGL`: in every dimension, the image of
@@ -131,6 +133,19 @@ theorem signDet_surjective {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrd
   cases h : (s : SignType) <;> simp_all
 
 end Matrix.ProjGenLinGroup
+
+namespace Matrix.ProjectiveSpecialLinearGroup
+
+/-- Over a linearly ordered commutative ring, in even dimension, the sign of the determinant is `1`
+on the image of `PSL(n, R)`. -/
+@[simp]
+theorem signDet_toPGL {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [Fact (Even (Fintype.card n))] (q : ProjectiveSpecialLinearGroup n R) :
+    ProjGenLinGroup.signDet (toPGL q) = 1 := by
+  induction q using QuotientGroup.induction_on with
+  | H g => exact Units.ext <| by simp
+
+end Matrix.ProjectiveSpecialLinearGroup
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 

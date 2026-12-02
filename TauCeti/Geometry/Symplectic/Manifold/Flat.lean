@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -53,6 +54,9 @@ skew-adjoint everywhere without changing that value.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.interior_injective`: for a nondegenerate form,
   `X ↦ ι_X σ` is injective.
 * `TauCeti.SmoothTwoForm.contMDiff_flat`: the flat maps form a smooth section.
+* `TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp`: the pullback of a two-form to a
+  smooth vector bundle along `C^m` fibrewise linear maps into the tangent bundle is a `C^m` section
+  of bilinear forms.
 * `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flatL` and
   `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flat`: the flat maps of a smooth family of
   two-forms along a map depend smoothly on the parameter.
@@ -204,6 +208,50 @@ theorem toBilinForm_flat (σ : SmoothTwoForm I M) (x : M) :
     (σ.flat x).toBilinForm = σ.bilinFormAt x := by
   ext v w
   simp
+
+/-! ### Pulling a two-form back to a vector bundle -/
+
+section Pullback
+
+variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  {m : ℕ∞ω} {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  {W : M' → Type*} [TopologicalSpace (TotalSpace P W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [FiberBundle P W] [VectorBundle ℝ P W]
+  [ContMDiffVectorBundle m P W I']
+
+variable (σ) in
+/-- **Pulling a two-form back to a vector bundle is smooth.** Let `W` be a `C^m` vector bundle
+over `M'`, with `m` finite or `∞`, and let `L x : W x →L[ℝ] T_(f x) M` be fibrewise linear maps
+whose total-space map `w ↦ L x w` into `TM` is `C^m`. Then the pullbacks `σ_(f x)(L x ·, L x ·)`
+are a `C^m` section of the bundle of bilinear forms on `W`. -/
+theorem contMDiff_precomp_comp_flat_comp [ENat.LEInfty m]
+    {f : M' → M} (L : ∀ x, W x →L[ℝ] TangentSpace I (f x))
+    (hL : ContMDiff (I'.prod 𝓘(ℝ, P)) (I.prod 𝓘(ℝ, E)) m
+      (fun w : TotalSpace P W ↦ (⟨f w.proj, L w.proj w.snd⟩ : TangentBundle I M))) :
+    ContMDiff I' (I'.prod 𝓘(ℝ, P →L[ℝ] P →L[ℝ] ℝ)) m
+      (fun x ↦ TotalSpace.mk' (P →L[ℝ] P →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] W x →L[ℝ] ℝ) x
+        ((ContinuousLinearMap.precomp ℝ (L x)).comp ((σ.flat (f x)).comp (L x)))) := by
+  intro x
+  let e := trivializationAt P W x
+  let b := Module.Basis.ofVectorSpace ℝ P
+  -- The images of the frame sections are `C^m` tangent fields along `f`.
+  have hframe (i) : ContMDiffOn I' I.tangent m
+      (fun y ↦ TotalSpace.mk' E (f y) (L y (e.localFrame b i y))) e.baseSet :=
+    hL.comp_contMDiffOn (e.contMDiffOn_localFrame_baseSet m b i)
+  -- Test the bilinear section on two copies of the local frame.
+  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I') (n := m) b
+    (e := e) subset_rfl
+    (A := fun y ↦ (ContinuousLinearMap.precomp ℝ (L y)).comp ((σ.flat (f y)).comp (L y)))
+    fun i j y hy ↦ by
+    have hpair := (σ.contMDiffAt_eval₂ ((hframe i y hy).contMDiffAt
+      (e.open_baseSet.mem_nhds hy)) ((hframe j y hy).contMDiffAt
+      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
+    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
+    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
+  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+
+end Pullback
 
 /-- A two-form is nondegenerate exactly when all its flat maps are injective. This is *weak*
 nondegeneracy; in infinite dimensions the flat maps need not be onto the continuous dual. -/

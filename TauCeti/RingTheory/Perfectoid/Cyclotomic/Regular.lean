@@ -141,7 +141,7 @@ theorem isRegular_natCast_xiTilde (ε : PreTilt A p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
     IsRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), xiTilde p ε] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) (fontaineThetaShifted_xiTilde_eq_zero ε hε)
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) (fontaineThetaShifted_one_xiTilde_eq_zero ε hε)
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply, coeff_frobenius_charP]
   exact pow_ne_zero p (coeff_zero_xi_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε))
 
@@ -152,11 +152,11 @@ theorem isRegular_natCast_xiTildeLevel (ε : PreTilt A p)
     IsRegular (WittVector p (PreTilt A p))
       [(p : WittVector p (PreTilt A p)), xiTildeLevel p ε r] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) ?_
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) ?_
   · rw [← iterate_frobeniusEquiv_xiLevel, WittVector.frobeniusEquiv_apply, iterate_frobenius_coeff]
     exact pow_ne_zero _ (coeff_zero_xiLevel_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε) r)
   · obtain ⟨c, hc⟩ := xiTilde_dvd_xiTildeLevel p ε hr
-    rw [hc, map_mul, fontaineThetaShifted_xiTilde_eq_zero ε hε, zero_mul]
+    rw [hc, map_mul, fontaineThetaShifted_one_xiTilde_eq_zero ε hε, zero_mul]
 
 end RegularPairs
 

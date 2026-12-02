@@ -306,6 +306,30 @@ theorem W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le {p 
   · linarith [Real.le_coe_toNNReal (2 * B), hv x hx, hv y hy, dist_le_norm_add_norm
       (preciseRepresentative μ (W1p.value u) x) (preciseRepresentative μ (W1p.value u) y)]
 
+/-- A Sobolev function whose weak gradient is essentially bounded on the `ρ`-thickening, `ρ > 0`,
+of a bounded measurable set `S` inside its domain is essentially bounded on `S`, so its value and
+its weak gradient lie in every `L^q` on `S`. -/
+theorem W1p.memLp_value_and_memLp_gradient_of_ae_norm_gradient_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (u : W1p μ Ω p) {S : Set E} (hSm : MeasurableSet S) (hSb : Bornology.IsBounded S) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρS : thickening ρ S ⊆ Ω) {M : ℝ≥0}
+    (hg : ∀ᵐ x ∂μ.restrict (thickening ρ S), ‖W1p.gradient u x‖ ≤ M) (q : ℝ≥0∞) :
+    MemLp (W1p.value u) q (μ.restrict S) ∧ MemLp (W1p.gradient u) q (μ.restrict S) := by
+  have hSΩ : S ⊆ Ω := (self_subset_thickening hρ S).trans hρS
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSb.measure_lt_top.ne
+  have hle : μ.restrict S ≤ μ.restrict Ω := Measure.restrict_mono hSΩ le_rfl
+  refine ⟨?_, MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure hle) M
+    (ae_restrict_of_ae_restrict_of_subset (self_subset_thickening hρ S) hg)⟩
+  -- The precise representative of the value is Lipschitz, hence bounded, on `S`.
+  obtain ⟨C, hC⟩ := W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le u hρS hg
+    (γ := 1) le_rfl
+  obtain ⟨B, hB⟩ :=
+    ((hC.mono (self_subset_thickening (half_pos hρ) S)).isBounded_image hSb).exists_norm_le
+  refine MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure hle) B ?_
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSΩ (W1p.ae_eq_preciseRepresentative u),
+    ae_restrict_mem hSm] with x hx hxS
+  rw [hx]
+  exact hB _ (mem_image_of_mem _ hxS)
+
 /-- **A bounded gradient gives a Lipschitz function up to the boundary.** On an open convex set
 `Ω`, bounded or not, an element of `W^{1,p}(Ω)` whose weak gradient is essentially bounded by `M`
 agrees almost everywhere with a function that is `M`-Lipschitz on `closure Ω`: the precise

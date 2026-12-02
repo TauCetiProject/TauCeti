@@ -287,7 +287,7 @@ theorem tendsto_measure_notMem_nhds_of_tendsto_measure_integral_pow
       {ω | δ ≤ |∫ x, x ^ n ∂(μs i ω : Measure ℝ) - ∫ x, x ^ n ∂(μ : Measure ℝ)|})
     (fun n _ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using (hint N).add (h n δ hδ)) (fun _ ↦ zero_le) fun _ ↦ measure_union_le _ _)
-    fun i ω hω ↦ ?_
+    (Eventually.of_forall fun i ω hω ↦ ?_)
   by_contra hcon
   simp only [mem_iUnion, mem_union, mem_ofPred_eq, Finset.mem_range, not_exists, not_or,
     not_le, not_not] at hcon
