@@ -51,8 +51,9 @@ domains, every weak derivative of a member of `MemWkpLoc p Ω (k + 1)` is in
 their weak derivatives through a given order.
 In positive order, completeness is inherited from the native weak-derivative predicate; the
 definitions admit every real normed codomain without an additional typeclass assumption.
-The continuous-linear composition result requires a complete target, as does the native
-weak-derivative result it uses.
+The complete target in `TauCeti.MemWkpLoc.clm_comp` is needed only to return from
+`TauCeti.MemWkpLocInCompletion` to `MemWkpLoc`; `TauCeti.MemWkpLocInCompletion.clm_comp` handles
+arbitrary normed targets.
 
 `TauCeti.MemWkpLocInCompletion` is the same class with each weak derivative tested in the
 completion of its target (`TauCeti.HasWeakFDerivInCompletionOn`) and every witness kept in the
@@ -440,8 +441,10 @@ theorem MemWkpLoc.congr (hf : MemWkpLoc p U k f) (hgf : Set.EqOn g f U) : MemWkp
 the one supplied by the definition: weak derivatives are unique almost everywhere. -/
 theorem MemWkpLoc.memWkpLoc_of_hasWeakFDerivOn (hf : MemWkpLoc p Ω (k + 1) f)
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) : MemWkpLoc p Ω k D := by
-  obtain ⟨D', hD', hD'k⟩ := hf.exists_weakFDeriv_of_isOpen
-  exact hD'k.congr_ae (hD'.ae_eq hD)
+  have := hf.completeSpace
+  exact memWkpLocInCompletion_iff_memWkpLoc.1
+    (hf.memWkpLocInCompletion.memWkpLocInCompletion_of_hasWeakFDerivInCompletionOn
+      hD.hasWeakFDerivInCompletionOn)
 
 /-- Every weak derivative of a member of `MemWkpLoc p Ω 1` is locally `Lᵖ` on `Ω`, not only the
 one supplied by the definition: weak derivatives are unique almost everywhere. -/
@@ -495,11 +498,8 @@ theorem MemWkpLoc.clm_comp [CompleteSpace G] (hf : MemWkpLoc p U k f)
 in the same class, with values in the product. -/
 theorem MemWkpLoc.prodMk [CompleteSpace F] [CompleteSpace G] {g : ℂ → G}
     (hf : MemWkpLoc p U k f) (hg : MemWkpLoc p U k g) :
-    MemWkpLoc p U k (fun z => (f z, g z)) := by
-  have h := (hf.clm_comp (ContinuousLinearMap.inl ℝ F G)).add
-    (hg.clm_comp (ContinuousLinearMap.inr ℝ F G))
-  convert h using 1
-  ext z <;> simp
+    MemWkpLoc p U k (fun z => (f z, g z)) :=
+  memWkpLocInCompletion_iff_memWkpLoc.1 (hf.memWkpLocInCompletion.prodMk hg.memWkpLocInCompletion)
 
 /-- **Products of operator fields.** If two fields of continuous linear maps are in the local
 Sobolev class of order `k`, so is their pointwise product map `(A z).prodMap (B z)`. -/
@@ -507,31 +507,22 @@ theorem MemWkpLoc.prodMap {E₁ E₂ E₃ E₄ : Type*} [NormedAddCommGroup E₁
     [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [CompleteSpace E₂] [NormedAddCommGroup E₃]
     [NormedSpace ℝ E₃] [NormedAddCommGroup E₄] [NormedSpace ℝ E₄] [CompleteSpace E₄]
     {A : ℂ → E₁ →L[ℝ] E₂} {B : ℂ → E₃ →L[ℝ] E₄} (hA : MemWkpLoc p U k A)
-    (hB : MemWkpLoc p U k B) : MemWkpLoc p U k (fun z => (A z).prodMap (B z)) := by
-  simpa using (hA.prodMk hB).clm_comp (ContinuousLinearMap.prodMapL ℝ E₁ E₂ E₃ E₄)
+    (hB : MemWkpLoc p U k B) : MemWkpLoc p U k (fun z => (A z).prodMap (B z)) :=
+  memWkpLocInCompletion_iff_memWkpLoc.1
+    (hA.memWkpLocInCompletion.prodMap hB.memWkpLocInCompletion)
 
 /-- A continuous linear change of codomain preserves and reflects every local weak
 Sobolev order. -/
 @[simp]
 theorem _root_.ContinuousLinearEquiv.comp_memWkpLoc_iff (e : F ≃L[ℝ] G) :
     MemWkpLoc p U k (fun z => e (f z)) ↔ MemWkpLoc p U k f := by
-  cases k with
-  | zero =>
-    simpa only [memWkpLoc_zero_iff] using
-      (e.comp_memLpLoc_iff (p := p) (U := U) (f := f))
-  | succ k =>
-    constructor
-    · intro h
-      have : CompleteSpace G := h.completeSpace
-      have : CompleteSpace F :=
-        (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mpr inferInstance
-      simpa only [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] using
-        h.clm_comp e.symm.toContinuousLinearMap
-    · intro h
-      have : CompleteSpace F := h.completeSpace
-      have : CompleteSpace G :=
-        (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mp inferInstance
-      exact h.clm_comp e.toContinuousLinearMap
+  have hFG : CompleteSpace F ↔ CompleteSpace G :=
+    e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact (e.comp_memWkpLocInCompletion_iff.1 h.memWkpLocInCompletion).memWkpLoc
+      fun hk ↦ hFG.2 (h.completeSpace_of_ne_zero hk)
+  · exact (e.comp_memWkpLocInCompletion_iff.2 h.memWkpLocInCompletion).memWkpLoc
+      fun hk ↦ hFG.1 (h.completeSpace_of_ne_zero hk)
 
 /-- Constant functions belong to every local Sobolev class. -/
 @[simp]
@@ -541,15 +532,9 @@ theorem memWkpLoc_const [CompleteSpace F] (c : F) : MemWkpLoc p U k (fun _ => c)
 /-- Finite sums of local Sobolev functions remain in the same class. -/
 theorem MemWkpLoc.sum {ι : Type*} [CompleteSpace F] (s : Finset ι)
     {f : ι → ℂ → F} (hf : ∀ i ∈ s, MemWkpLoc p U k (f i)) :
-    MemWkpLoc p U k (fun z => ∑ i ∈ s, f i z) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simpa only [Finset.sum_empty, Pi.zero_def] using
-      (memWkpLoc_zero_fun (p := p) (U := U) (k := k) (F := F))
-  | @insert i s hi ih =>
-    simpa only [Finset.sum_insert hi, Pi.add_def] using
-      (hf i (Finset.mem_insert_self i s)).add (ih fun j hj => hf j (Finset.mem_insert_of_mem hj))
+    MemWkpLoc p U k (fun z => ∑ i ∈ s, f i z) :=
+  memWkpLocInCompletion_iff_memWkpLoc.1
+    (MemWkpLocInCompletion.sum s fun i hi ↦ (hf i hi).memWkpLocInCompletion)
 
 /-- A map that is `Cᵏ` on an open neighbourhood of `U` has locally `Lᵖ` weak derivatives
 through order `k` on `U`, with bounds reaching its boundary, for every exponent. -/
