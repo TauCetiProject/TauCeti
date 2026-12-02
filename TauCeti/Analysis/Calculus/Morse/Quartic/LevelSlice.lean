@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import TauCeti.Dynamics.Flow.LevelCrossing
-public import TauCeti.Dynamics.Flow.Translation
+public import TauCeti.Dynamics.Flow.ConstantVelocity
 
 /-!
 # Level slices of the trajectory spaces of the Euclidean quartic
@@ -38,9 +38,10 @@ description of the unparametrized trajectories as the points of a level slice.
   modulo constants (`TauCeti.quarticConnectingOrbitHomeomorph`), a real vector space of dimension
   `morseIndex p - morseIndex q - 1`.
 
-The crossing time of the level is continuous by the general theory of level crossings of flows
-(`Flow.continuousOn_levelCrossingTime`), applied in the time-shift chart, where the flow is the
-translation along the constant vectors.
+Both homeomorphisms come from the general theory of level crossings of flows
+(`Flow.orbitQuotientHomeomorphLevelSlice` and `Flow.levelSliceHomeomorph`), applied in the
+time-shift chart, where the flow is the translation along the constant vectors
+(`TauCeti.constantVelocityFlow`).
 
 ## References
 
@@ -192,95 +193,67 @@ private theorem ne_of_mem_Ioo_quarticWellSum (hc : c ∈ Ioo (quarticWellSum q) 
   rintro rfl
   exact lt_irrefl _ (hc.1.trans hc.2)
 
-/-- The point at which the trajectory through a point of the connecting set crosses the level
-`c`, read in the time-shift chart. -/
-private def quarticLevelSliceRetraction (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
-    (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p))
-    (y : quarticConnectingSet p q) :
-    ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c}) :=
-  ⟨quarticTrajectoryPoint p q (constantVelocityFlow 1
-      (Flow.levelCrossingTime (constantVelocityFlow (1 : {i // p i ≠ q i} → ℝ))
-        (fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ)) c (quarticTimeShift p q y))
-      (quarticTimeShift p q y)),
-    quarticTrajectoryPoint_mem_quarticConnectingSet hq hpq _,
-    by
-      rw [mem_ofPred_eq]
-      exact Flow.apply_flow_levelCrossingTime (φ := constantVelocityFlow 1)
-        (f := fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ))
-        (exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow_eq hq hpq hc
-          (quarticTimeShift p q y))⟩
+/-- Following the translation flow of the time shifts, the quartic in the time-shift chart crosses
+each level strictly between the critical values at a continuous time. These are the hypotheses of
+`Flow.orbitQuotientHomeomorphLevelSlice` for the translation flow on all time shifts. -/
+private theorem quarticTrajectoryPoint_levelCrossing (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p)) :
+    IsInvariant (constantVelocityFlow (1 : {i // p i ≠ q i} → ℝ)) univ ∧
+      ContinuousOn (fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ)) univ ∧
+      (∀ τ ∈ univ, StrictAnti fun s ↦
+        quarticWellSum (quarticTrajectoryPoint p q (constantVelocityFlow 1 s τ))) ∧
+      ∀ τ ∈ univ,
+        ∃ s, quarticWellSum (quarticTrajectoryPoint p q (constantVelocityFlow 1 s τ)) = c :=
+  ⟨fun _ _ _ ↦ mem_univ _,
+    (continuous_quarticWellSum.comp continuous_quarticTrajectoryPoint).continuousOn,
+    fun τ _ ↦ strictAnti_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow hq hpq
+      (ne_of_mem_Ioo_quarticWellSum hc) τ,
+    fun τ _ ↦ exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow_eq hq hpq hc τ⟩
 
-private theorem coe_quarticLevelSliceRetraction (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
-    (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p))
-    (y : quarticConnectingSet p q) :
-    (quarticLevelSliceRetraction hq hpq hc y : ι → ℝ) =
-      quarticTrajectoryPoint p q (constantVelocityFlow 1
-        (Flow.levelCrossingTime (constantVelocityFlow (1 : {i // p i ≠ q i} → ℝ))
-          (fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ)) c (quarticTimeShift p q y))
-        (quarticTimeShift p q y)) :=
+/-- Lying on the same trajectory, read in the time-shift chart, is lying on the same orbit of the
+translation flow. -/
+private def quarticConnectingOrbitHomeomorphOrbitQuotient (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) :
+    Quotient (quarticConnectingOrbitSetoid p q) ≃ₜ
+      Quotient (Flow.orbitRelOn (constantVelocityFlow (1 : {i // p i ≠ q i} → ℝ)) univ) :=
+  Homeomorph.Quotient.congr ((quarticTimeShiftHomeomorph hq hpq).trans (Homeomorph.Set.univ _).symm)
+    fun y y' ↦ by
+      rw [(Flow.orbitRelOn _ _).comm', Flow.orbitRelOn_apply, quarticConnectingOrbitSetoid_apply]
+      refine exists_congr fun s ↦ ?_
+      rw [← (quarticTrajectoryPoint_injective hq hpq).eq_iff]
+      simp only [Homeomorph.trans_apply, quarticTimeShiftHomeomorph_apply,
+        Homeomorph.Set.univ_symm_apply_coe, quarticTrajectoryPoint_constantVelocityFlow hq]
+      rw [quarticTrajectoryPoint_quarticTimeShift y.property,
+        quarticTrajectoryPoint_quarticTimeShift y'.property]
+
+/-- The level slice of the time shifts is the level slice of the connecting set. -/
+private def quarticTimeShiftLevelSliceHomeomorph (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (c : ℝ) :
+    ↥(univ ∩ {τ : {i // p i ≠ q i} → ℝ | quarticWellSum (quarticTrajectoryPoint p q τ) = c}) ≃ₜ
+      ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c}) where
+  toFun τ := ⟨quarticTrajectoryPoint p q τ,
+    quarticTrajectoryPoint_mem_quarticConnectingSet hq hpq _, τ.property.2⟩
+  invFun y := ⟨quarticTimeShift p q y, mem_univ _, by
+    rw [mem_ofPred_eq, quarticTrajectoryPoint_quarticTimeShift y.property.1]
+    exact y.property.2⟩
+  left_inv τ := Subtype.ext (quarticTimeShift_quarticTrajectoryPoint hq hpq τ)
+  right_inv y := Subtype.ext (quarticTrajectoryPoint_quarticTimeShift y.property.1)
+  continuous_toFun := (continuous_quarticTrajectoryPoint.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuousOn_quarticTimeShift.comp_continuous continuous_subtypeVal
+    fun y ↦ y.property.1).subtype_mk _
+
+private theorem coe_quarticTimeShiftLevelSliceHomeomorph (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (c : ℝ)
+    (τ : ↥(univ ∩ {τ : {i // p i ≠ q i} → ℝ | quarticWellSum (quarticTrajectoryPoint p q τ) = c})) :
+    (quarticTimeShiftLevelSliceHomeomorph hq hpq c τ : ι → ℝ) = quarticTrajectoryPoint p q τ :=
   (rfl)
 
-private theorem continuous_quarticLevelSliceRetraction (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
-    (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p)) :
-    Continuous (quarticLevelSliceRetraction hq hpq hc) := by
-  have hT : Continuous (Flow.levelCrossingTime (constantVelocityFlow (1 : {i // p i ≠ q i} → ℝ))
-      (fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ)) c) :=
-    continuousOn_univ.1 <| Flow.continuousOn_levelCrossingTime (fun _ _ _ ↦ mem_univ _)
-      (continuous_quarticWellSum.comp continuous_quarticTrajectoryPoint).continuousOn
-      (fun τ _ ↦ strictAnti_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow hq hpq
-        (ne_of_mem_Ioo_quarticWellSum hc) τ)
-      fun τ _ ↦ exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow_eq hq hpq hc τ
-  have hτ : Continuous fun y : quarticConnectingSet p q ↦ quarticTimeShift p q y :=
-    continuousOn_quarticTimeShift.comp_continuous continuous_subtypeVal fun y ↦ y.property
-  refine continuous_induced_rng.2 ?_
-  simp only [Function.comp_def, coe_quarticLevelSliceRetraction]
-  exact continuous_quarticTrajectoryPoint.comp
-    ((constantVelocityFlow 1).continuous (hT.comp hτ) hτ)
-
-/-- The point of the level slice on a trajectory lies on that trajectory. -/
-private theorem quarticWellSumFlow_eq_quarticLevelSliceRetraction
-    (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1) (hpq : ∀ i, p i ≠ q i → p i = 0)
-    (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p)) (y : quarticConnectingSet p q) :
-    ∃ s, quarticWellSumFlow s (y : ι → ℝ) = quarticLevelSliceRetraction hq hpq hc y := by
-  refine ⟨Flow.levelCrossingTime (constantVelocityFlow 1)
-    (fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ)) c (quarticTimeShift p q y), ?_⟩
-  rw [coe_quarticLevelSliceRetraction, quarticTrajectoryPoint_constantVelocityFlow hq,
-    quarticTrajectoryPoint_quarticTimeShift y.property]
-
-/-- Points of the same trajectory have the same point on the level slice. -/
-private theorem quarticLevelSliceRetraction_eq_of_rel (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
-    (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p))
-    {y y' : quarticConnectingSet p q} (h : quarticConnectingOrbitSetoid p q y y') :
-    quarticLevelSliceRetraction hq hpq hc y = quarticLevelSliceRetraction hq hpq hc y' := by
-  obtain ⟨s, hs⟩ := quarticConnectingOrbitSetoid_apply.1 h
-  have hτ : quarticTimeShift p q y' = constantVelocityFlow 1 s (quarticTimeShift p q y) := by
-    rw [← hs, quarticTimeShift_quarticWellSumFlow y.property, constantVelocityFlow_apply]
-    funext j
-    simp [add_comm]
-  refine Subtype.ext ?_
-  rw [coe_quarticLevelSliceRetraction, coe_quarticLevelSliceRetraction, hτ,
-    Flow.flow_levelCrossingTime_flow
-    (strictAnti_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow hq hpq
-      (ne_of_mem_Ioo_quarticWellSum hc) _)
-    (Flow.apply_flow_levelCrossingTime
-      (exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow_eq hq hpq hc _)) s]
-
-/-- A point of the level slice is its own point on the level slice. -/
-private theorem quarticLevelSliceRetraction_inclusion (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
-    (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p))
-    (x : ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c})) :
-    quarticLevelSliceRetraction hq hpq hc (inclusion inter_subset_left x) = x := by
-  have hx : quarticTrajectoryPoint p q (quarticTimeShift p q x) = x :=
-    quarticTrajectoryPoint_quarticTimeShift x.property.1
-  have hzero : Flow.levelCrossingTime (constantVelocityFlow (1 : {i // p i ≠ q i} → ℝ))
-      (fun τ ↦ quarticWellSum (quarticTrajectoryPoint p q τ)) c (quarticTimeShift p q x) = 0 :=
-    (Flow.levelCrossingTime_eq_zero_iff
-      (strictAnti_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow hq hpq
-        (ne_of_mem_Ioo_quarticWellSum hc) _)
-      (exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow_eq hq hpq hc _)).2
-      (by rw [hx]; exact x.property.2)
-  refine Subtype.ext ?_
-  rw [coe_quarticLevelSliceRetraction, coe_inclusion, hzero, Flow.map_zero_apply, hx]
+private theorem coe_quarticTimeShiftLevelSliceHomeomorph_symm
+    (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1) (hpq : ∀ i, p i ≠ q i → p i = 0) (c : ℝ)
+    (y : ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c})) :
+    ((quarticTimeShiftLevelSliceHomeomorph hq hpq c).symm y : {i // p i ≠ q i} → ℝ) =
+      quarticTimeShift p q y :=
+  (rfl)
 
 /-- **The unparametrized trajectories are the points of a level slice.** For a level `c` strictly
 between the critical values of `q` and `p`, the space of trajectories of the Euclidean quartic from
@@ -290,16 +263,11 @@ unique point on the level, and the inverse sends a point of the slice to its tra
 def quarticConnectingOrbitHomeomorphLevelSlice (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
     (hpq : ∀ i, p i ≠ q i → p i = 0) (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p)) :
     Quotient (quarticConnectingOrbitSetoid p q) ≃ₜ
-      ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c}) where
-  toFun := Quotient.lift (quarticLevelSliceRetraction hq hpq hc) fun _ _ h ↦
-    quarticLevelSliceRetraction_eq_of_rel hq hpq hc h
-  invFun x := ⟦inclusion inter_subset_left x⟧
-  left_inv := Quotient.ind fun y ↦ by
-    obtain ⟨s, hs⟩ := quarticWellSumFlow_eq_quarticLevelSliceRetraction hq hpq hc y
-    exact (Quotient.sound (quarticConnectingOrbitSetoid_apply.2 ⟨s, hs⟩)).symm
-  right_inv := quarticLevelSliceRetraction_inclusion hq hpq hc
-  continuous_toFun := continuous_quot_lift _ (continuous_quarticLevelSliceRetraction hq hpq hc)
-  continuous_invFun := continuous_quot_mk.comp (continuous_inclusion inter_subset_left)
+      ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c}) :=
+  have h := quarticTrajectoryPoint_levelCrossing hq hpq hc
+  (quarticConnectingOrbitHomeomorphOrbitQuotient hq hpq).trans
+    ((Flow.orbitQuotientHomeomorphLevelSlice h.1 h.2.1 h.2.2.1 h.2.2.2).trans
+      (quarticTimeShiftLevelSliceHomeomorph hq hpq c))
 
 /-- The inverse of `TauCeti.quarticConnectingOrbitHomeomorphLevelSlice` sends a point of the level
 slice to its trajectory. -/
@@ -309,8 +277,13 @@ theorem quarticConnectingOrbitHomeomorphLevelSlice_symm_apply
     (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p))
     (x : ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c})) :
     (quarticConnectingOrbitHomeomorphLevelSlice hq hpq hc).symm x =
-      ⟦inclusion inter_subset_left x⟧ :=
-  (rfl)
+      ⟦inclusion inter_subset_left x⟧ := by
+  simp only [quarticConnectingOrbitHomeomorphLevelSlice, Homeomorph.symm_trans_apply,
+    Flow.orbitQuotientHomeomorphLevelSlice_symm_apply]
+  rw [Homeomorph.symm_apply_eq]
+  refine congrArg (Quotient.mk _) (Subtype.ext ?_)
+  simp only [coe_quarticTimeShiftLevelSliceHomeomorph_symm, EquivLike.coe_coe,
+    Homeomorph.trans_apply, quarticTimeShiftHomeomorph_apply, Homeomorph.Set.univ_symm_apply_coe]
 
 /-- **Evaluation on the level slice.** A trajectory is sent to the point `x` of the level slice
 exactly when `x` lies on it. -/
@@ -333,8 +306,11 @@ def quarticLevelSliceHomeomorph (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
     (hc' : c' ∈ Ioo (quarticWellSum q) (quarticWellSum p)) :
     ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c}) ≃ₜ
       ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c'}) :=
-  (quarticConnectingOrbitHomeomorphLevelSlice hq hpq hc).symm.trans
-    (quarticConnectingOrbitHomeomorphLevelSlice hq hpq hc')
+  have h := quarticTrajectoryPoint_levelCrossing hq hpq hc
+  (quarticTimeShiftLevelSliceHomeomorph hq hpq c).symm.trans
+    ((Flow.levelSliceHomeomorph h.1 h.2.1 h.2.2.1 h.2.2.2
+      (quarticTrajectoryPoint_levelCrossing hq hpq hc').2.2.2).trans
+      (quarticTimeShiftLevelSliceHomeomorph hq hpq c'))
 
 /-- `TauCeti.quarticLevelSliceHomeomorph` sends a point of the first slice to the point of the
 second slice on the same trajectory. -/
@@ -344,18 +320,21 @@ theorem exists_quarticWellSumFlow_eq_quarticLevelSliceHomeomorph
     (hc' : c' ∈ Ioo (quarticWellSum q) (quarticWellSum p))
     (x : ↥(quarticConnectingSet p q ∩ {y | quarticWellSum y = c})) :
     ∃ s, quarticWellSumFlow s (x : ι → ℝ) = quarticLevelSliceHomeomorph hq hpq hc hc' x := by
-  obtain ⟨s, hs⟩ := (quarticConnectingOrbitHomeomorphLevelSlice_mk_eq_iff hq hpq hc'
-    (inclusion inter_subset_left x) (quarticLevelSliceHomeomorph hq hpq hc hc' x)).1
-    (by rw [quarticLevelSliceHomeomorph, Homeomorph.trans_apply,
-      quarticConnectingOrbitHomeomorphLevelSlice_symm_apply])
-  exact ⟨s, by rwa [coe_inclusion] at hs⟩
+  simp only [quarticLevelSliceHomeomorph, Homeomorph.trans_apply]
+  rw [coe_quarticTimeShiftLevelSliceHomeomorph, Flow.coe_levelSliceHomeomorph,
+    coe_quarticTimeShiftLevelSliceHomeomorph_symm, quarticTrajectoryPoint_constantVelocityFlow hq,
+    quarticTrajectoryPoint_quarticTimeShift x.property.1]
+  exact ⟨_, rfl⟩
 
 @[simp]
 theorem quarticLevelSliceHomeomorph_symm (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
     (hpq : ∀ i, p i ≠ q i → p i = 0) {c' : ℝ}
     (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p))
     (hc' : c' ∈ Ioo (quarticWellSum q) (quarticWellSum p)) :
-    (quarticLevelSliceHomeomorph hq hpq hc hc').symm = quarticLevelSliceHomeomorph hq hpq hc' hc :=
-  (rfl)
+    (quarticLevelSliceHomeomorph hq hpq hc hc').symm =
+      quarticLevelSliceHomeomorph hq hpq hc' hc := by
+  ext x
+  simp only [quarticLevelSliceHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+    Homeomorph.trans_apply, Flow.levelSliceHomeomorph_symm]
 
 end TauCeti

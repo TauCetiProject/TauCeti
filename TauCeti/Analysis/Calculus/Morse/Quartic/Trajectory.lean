@@ -86,8 +86,8 @@ time shifts tend to infinity.
   modulo constants.
 * `TauCeti.finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum`: their dimension is
   the index difference minus one.
-* `TauCeti.nonempty_quarticConnectingOrbit_homeomorph_fin`: for `p ≠ q` the space of
-  unparametrized trajectories is homeomorphic to `ℝ^(morseIndex p - morseIndex q - 1)`.
+* `TauCeti.nonempty_homeomorph_quotient_quarticConnectingOrbitSetoid_fin`: for `p ≠ q` the space
+  of unparametrized trajectories is homeomorphic to `ℝ^(morseIndex p - morseIndex q - 1)`.
 
 ## References
 
@@ -485,23 +485,20 @@ theorem quarticConnectingOrbitEquiv_symm_mk (hq : ∀ i, q i = -1 ∨ q i = 0 �
 
 /-- The time-shift chart is continuous. -/
 theorem continuous_quarticTrajectoryPoint : Continuous (quarticTrajectoryPoint p q) := by
-  have horbit : Continuous (intervalBaseOrbit 1) :=
-    continuous_iff_continuousAt.2 fun s ↦ (hasDerivAt_intervalBaseOrbit 1 s).continuousAt
   refine continuous_pi fun i ↦ ?_
   by_cases h : p i = q i
   · simp only [quarticTrajectoryPoint_apply_of_eq _ h]
     exact continuous_const
   · simp only [quarticTrajectoryPoint_apply_of_ne _ h]
-    exact continuous_const.mul (horbit.comp (continuous_apply _))
+    exact continuous_const.mul ((continuous_intervalBaseOrbit 1).comp (continuous_apply _))
 
 /-- The time shifts are continuous on the connecting set, where every moving coordinate `|y i|`
 lies in `(0, 1)`, the domain of the time coordinate. -/
 theorem continuousOn_quarticTimeShift :
     ContinuousOn (quarticTimeShift p q) (quarticConnectingSet p q) := by
-  have hU : ContinuousOn intervalBaseTimeCoordinate (Ioo 0 1) := fun t ht ↦
-    (hasDerivAt_intervalBaseTimeCoordinate ht).continuousAt.continuousWithinAt
   refine continuousOn_pi.2 fun j ↦ ?_
-  exact hU.comp (continuous_const.mul (continuous_apply _)).continuousOn
+  exact continuousOn_intervalBaseTimeCoordinate.comp
+    (continuous_const.mul (continuous_apply _)).continuousOn
     fun y hy ↦ mul_mem_Ioo_of_mem_quarticConnectingSet hy j.property
 
 /-- **The time-shift chart as a homeomorphism.** The time shifts identify the connecting set, with
@@ -612,7 +609,7 @@ theorem finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum
 /-- **Quotient charts of the trajectory spaces.** For `p ≠ q`, the space of unparametrized
 trajectories of the Euclidean quartic from `p` to `q` in the cube, with the quotient topology, is
 homeomorphic to `ℝ^(morseIndex p - morseIndex q - 1)`. -/
-theorem nonempty_quarticConnectingOrbit_homeomorph_fin
+theorem nonempty_homeomorph_quotient_quarticConnectingOrbitSetoid_fin
     (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1) (hpq : ∀ i, p i ≠ q i → p i = 0) (hne : p ≠ q) :
     Nonempty (Quotient (quarticConnectingOrbitSetoid p q) ≃ₜ
       (Fin (morseIndex quarticWellSum p - morseIndex quarticWellSum q - 1) → ℝ)) := by
