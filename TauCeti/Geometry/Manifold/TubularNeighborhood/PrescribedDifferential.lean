@@ -659,9 +659,8 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq [I.Boundaryless] [J.Bou
   have : ContMDiffConstSMul K ∞ Γ N := ContMDiffSMul.contMDiffConstSMul IΓ
   have : ContinuousSMul Γ M := ContMDiffSMul.continuousSMul (I := IΓ) (I' := J) ∞
   -- The action on `Q` is continuous, since `i` is an equivariant embedding.
-  have : ContinuousSMul Γ Q := ⟨i.isEmbedding.isInducing.continuous_iff.2 <| by
-    simp only [Function.comp_def, ← hi]
-    exact continuous_fst.smul (i.isEmbedding.continuous.comp continuous_snd)⟩
+  have : ContinuousSMul Γ Q :=
+    i.isEmbedding.isInducing.continuousSMul continuous_id fun {a q} ↦ (hi a q).symm
   have : LocallyCompactSpace G := J.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace G M
   have : LocallyCompactSpace H' := K.locallyCompactSpace
