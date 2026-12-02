@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
+public import TauCeti.Probability.Distributions.InfinitelyDivisible.LevyTriplet
+
+/-!
+# Subordinator Laplace exponent
+
+We define `laplaceExponent` from a `LevyTriplet` and identify its formula with
+`bernsteinLevyKhintchineExponent` after pushing the jump measure to `ℝ≥0`.
+-/
+
+public section
+
+open MeasureTheory Set
+open scoped NNReal
+
+namespace TauCeti
+
+/-- A total formula on arbitrary triplets, using the compensated drift obtained by subtracting
+the first moment of jumps in `Ioc 0 1`. Under the subordinator hypotheses, it has the
+probabilistic Laplace-exponent interpretation for nonnegative `s`; for negative `s`, the
+exponential integral can diverge even though this formula still returns a real value. -/
+noncomputable def laplaceExponent (T : LevyTriplet) (s : ℝ) : ℝ :=
+  (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) * s +
+    ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure
+
+/-- The compensated drift and jump integral giving `laplaceExponent`. -/
+@[simp]
+lemma laplaceExponent_apply (T : LevyTriplet) (s : ℝ) :
+    laplaceExponent T s =
+      (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) * s +
+        ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure := (rfl)
+
+/-- If the jump measure of `T` is carried by `Ici 0`, its Laplace exponent formula agrees
+with the Bernstein Lévy–Khintchine formula with zero killing, the compensated drift, and
+the pushforward of the jump measure along `Real.toNNReal`. -/
+theorem laplaceExponent_eq_bernsteinLevyKhintchineExponent (T : LevyTriplet)
+    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (s : ℝ) :
+    laplaceExponent T s =
+      bernsteinLevyKhintchineExponent 0 (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure)
+        (T.levyMeasure.map Real.toNNReal) s := by
+  have hm : Continuous (fun x : ℝ≥0 ↦ 1 - Real.exp (-(s * (x : ℝ)))) := by
+    fun_prop
+  have hjump :
+      (∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure) =
+        ∫ x : ℝ≥0, (1 - Real.exp (-(s * (x : ℝ)))) ∂(T.levyMeasure.map Real.toNNReal) := by
+    rw [integral_map measurable_real_toNNReal.aemeasurable hm.aestronglyMeasurable]
+    apply integral_congr_ae
+    filter_upwards [hν] with x hx
+    rw [Real.coe_toNNReal x hx]
+  simp only [laplaceExponent_apply, bernsteinLevyKhintchineExponent_apply,
+    bernsteinLevyJumpExponent_apply, zero_add, hjump]
+
+end TauCeti
