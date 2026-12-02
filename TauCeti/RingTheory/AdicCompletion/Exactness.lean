@@ -24,6 +24,12 @@ Surjectivity on the right is already supplied by `AdicCompletion.map_surjective`
 In particular, completion commutes with kernels of maps whose target and cokernel
 have bounded `r`-power torsion.
 
+Over a principal ideal ring, an injective map whose range is saturated (`a • y` lies in the range
+only if `y` does, for `a ≠ 0`) stays injective after completion at every ideal
+(`AdicCompletion.map_injective_of_smul_mem_range`). For abelian groups this is the injectivity of
+the completion of a subgroup with torsion-free quotient, such as the units of an integrally closed
+domain inside the units of its fraction field.
+
 These comparisons are used when completing complexes of sections: bounded torsion in the
 next cohomology group controls the discrepancy between reduction of a kernel and the kernel
 of reduction. This is the algebraic filtration step in the formal-section comparisons of
@@ -273,5 +279,35 @@ theorem map_span_singleton_exact_of_bounded_torsion_range_of_pow_smul_mem_range
   map_span_singleton_exact_of_bounded_torsion_range_of_bounded_torsion_homology
     hfg hgh hrange hrangeP
     (fun _ y hy _ ↦ hkill y hy)
+
+end AdicCompletion
+
+namespace AdicCompletion
+
+variable {R : Type*} [CommRing R] [IsPrincipalIdealRing R]
+variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- Over a principal ideal ring, completion at every ideal preserves injectivity of a map with
+saturated range: one such that `a • y` lies in the range only if `y` does, for every `a ≠ 0`.
+For abelian groups this applies to a subgroup `H ≤ G` with torsion-free quotient `G ⧸ H`,
+completed at any ideal of `ℤ`. Neither module need be finitely generated. For a single principal
+ideal `(r)` with `r ≠ 0`, only saturation under `r` is needed; that is the cokernel form
+`map_span_singleton_injective_of_isSMulRegular`. -/
+theorem map_injective_of_smul_mem_range (I : Ideal R) {f : M →ₗ[R] N}
+    (hf : Function.Injective f)
+    (hsat : ∀ a : R, a ≠ 0 → ∀ y : N, a • y ∈ LinearMap.range f → y ∈ LinearMap.range f) :
+    Function.Injective (map I f) := by
+  refine map_injective_of_comap_pow_smul_top_le (k := 0) fun n x hx ↦ ?_
+  obtain ⟨a, ha⟩ := Submodule.IsPrincipal.principal (I ^ n)
+  rw [Nat.add_zero, ha, Submodule.ideal_span_singleton_smul, Submodule.mem_comap,
+    Submodule.mem_smul_pointwise_iff_exists] at hx
+  rw [ha, Submodule.ideal_span_singleton_smul]
+  obtain ⟨y, -, hy⟩ := hx
+  rcases eq_or_ne a 0 with rfl | ha0
+  · rw [zero_smul, eq_comm, map_eq_zero_iff f hf] at hy
+    simp [hy]
+  · obtain ⟨z, rfl⟩ := hsat a ha0 y ⟨x, hy.symm⟩
+    exact (Submodule.mem_smul_pointwise_iff_exists ..).mpr
+      ⟨z, trivial, hf (by rw [map_smul, hy])⟩
 
 end AdicCompletion
