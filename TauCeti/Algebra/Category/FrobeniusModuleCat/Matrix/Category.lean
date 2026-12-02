@@ -114,13 +114,24 @@ def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
   (homEquivMatrix (Pi.basisFun R _) (Pi.basisFun R _)).trans
     (Equiv.subtypeEquivRight fun _ ↦ by simp only [systemMatrix_toFrobeniusModule])
 
+/-- The horizontal matrix of a realized morphism is its matrix in the standard bases. -/
+@[simp] theorem realizationHomEquiv_apply_val {A B : MatrixDifferenceSystem σ}
+    (f : A.toFrobeniusModule ⟶ B.toFrobeniusModule) :
+    (realizationHomEquiv A B f).val =
+      LinearMap.toMatrix (Pi.basisFun R _) (Pi.basisFun R _) f.hom.f.hom := by
+  rw [realizationHomEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
+  exact homEquivMatrix_apply (Pi.basisFun R _) (Pi.basisFun R _) f
+
 /-- Realization sends a horizontal matrix to its linear map on columns. -/
 @[expose] def realization (σ : R →+* R) : MatrixDifferenceSystem σ ⥤ FrobeniusModuleCat σ where
   obj A := A.toFrobeniusModule
   map {A B} := (realizationHomEquiv A B).symm
   map_id A := by
     apply (realizationHomEquiv A A).symm_apply_eq.mpr
-    exact hom_ext (homEquivMatrix_id (M := A.toFrobeniusModule) (Pi.basisFun R _)).symm
+    apply hom_ext
+    rw [realizationHomEquiv_apply_val, id_val]
+    exact (homEquivMatrix_id (M := A.toFrobeniusModule) (Pi.basisFun R _)).symm.trans
+      (homEquivMatrix_apply (Pi.basisFun R _) (Pi.basisFun R _) (𝟙 A.toFrobeniusModule))
   map_comp {A B C} f g := by
     apply (realizationHomEquiv A C).symm_apply_eq.mpr
     apply hom_ext
@@ -128,7 +139,15 @@ def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
         Basis (Fin X.size) R X.toFrobeniusModule.carrier := Pi.basisFun R _
     have hf := congrArg Subtype.val ((realizationHomEquiv A B).apply_symm_apply f)
     have hg := congrArg Subtype.val ((realizationHomEquiv B C).apply_symm_apply g)
-    exact ((homEquivMatrix_comp (b A) (b B) (b C) _ _).trans (congrArg₂ (· * ·) hg hf)).symm
+    simp only [realizationHomEquiv_apply_val, comp_val] at hf hg ⊢
+    have hcomp := homEquivMatrix_comp (b A) (b B) (b C)
+      ((realizationHomEquiv A B).symm f) ((realizationHomEquiv B C).symm g)
+    simp only [homEquivMatrix_apply] at hcomp
+    exact (hcomp.trans (congrArg₂ (· * ·) hg hf)).symm
+
+/-- The inverse coordinate equivalence is the map of the realization functor. -/
+@[simp] theorem realizationHomEquiv_symm_apply {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+    (realizationHomEquiv A B).symm f = (realization σ).map f := (rfl)
 
 @[simp] theorem realization_obj (A : MatrixDifferenceSystem σ) :
     (realization σ).obj A = A.toFrobeniusModule := (rfl)
