@@ -71,6 +71,10 @@ values that give the order of `GL_n` over a field with `Q` elements.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
+* `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
+  evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
+  monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
+  for `j < #s`.
 
 ## References
 
@@ -87,6 +91,10 @@ values that give the order of `GL_n` over a field with `Q` elements.
   and `New.DiscreteSeries.one_le_abs_derivative_nodal`, the factorisation
   `New.DiscreteSeries.eval_nodal_eq_mul_erase`, and the residue sum with a second family of nodes
   the computation of `New.DiscreteSeries.AreOppositeNodes.alternatingSignForm_polyVec_nodal_erase`.
+* The same repository (`commit 72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  `src/Lib/General/Combinatorics.lean`: `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and
+  `Lagrange.sum_aeval_basis_mul_algebraMap_pow` are adapted from
+  `New.Variety.sum_aeval_lagrange_basis_mul_C_pow`.
 -/
 
 public section
@@ -343,5 +351,29 @@ theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
     _ = _ := by rw [prod_mul_distrib, prod_const, card_range]
 
 end PowNodes
+
+section Aeval
+
+/-- Evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`:
+for `x : ι → K` injective on `s` and `f : K[X]` of degree `< #s`,
+`∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (f.eval (x i)) = aeval t f`. -/
+theorem sum_aeval_basis_mul_algebraMap_eval {ι K A : Type*} [DecidableEq ι] [Field K]
+    [CommSemiring A] [Algebra K A] {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s) {f : K[X]}
+    (hf : f.degree < #s) (t : A) :
+    ∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (f.eval (x i)) = aeval t f := by
+  have h := congrArg (aeval t) (eq_interpolate hx hf).symm
+  simpa [Lagrange.interpolate_apply, mul_comm] using h
+
+/-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < #s`):
+`∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j`. -/
+theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Field K]
+    [CommSemiring A] [Algebra K A] {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s) (t : A)
+    {j : ℕ} (hj : j < #s) :
+    ∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j := by
+  have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (f := (X : K[X]) ^ j)
+    hx (by simpa [degree_X_pow] using hj) t
+  simpa [map_pow] using h
+
+end Aeval
 
 end Lagrange
