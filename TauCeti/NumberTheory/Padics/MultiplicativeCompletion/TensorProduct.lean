@@ -75,12 +75,10 @@ multiplicative `p`-adic completion is surjective. -/
 theorem padicCompletionUnitsOfTensorProduct_surjective_of_finiteIndex
     [(powMonoidHom p : Lˣ →* Lˣ).range.FiniteIndex] :
     Function.Surjective (padicCompletionUnitsOfTensorProduct p L) := by
-  rw [← LinearMap.range_eq_top, padicCompletionUnitsOfTensorProduct,
-    LinearMap.range_liftBaseChange, LinearMap.coe_range,
-    AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive,
-    ← Function.comp_assoc, Additive.toMul.surjective.range_comp]
-  simpa only [Function.comp_def] using
-    span_range_padicCompletionUnitsOf_eq_top p L
+  rw [← LinearMap.range_eq_top, eq_top_iff,
+    ← span_range_padicCompletionUnitsOf_eq_top p L, Submodule.span_le]
+  rintro _ ⟨u, rfl⟩
+  exact ⟨1 ⊗ₜ Additive.ofMul u, by simp⟩
 
 /-- For a nonarchimedean local field in which `p` is nonzero, the canonical
 algebraic tensor map to the multiplicative `p`-adic completion is surjective. -/
