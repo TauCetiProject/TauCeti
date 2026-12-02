@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
 /-!
 # The norm-one ideles of a CM field
@@ -108,18 +109,16 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/
 noncomputable def ideleDivConj : IdeleGroup (𝓞 E) E →ₜ* cmNormOneIdeles E where
-  toFun y := ⟨y / (complexConj E • y), mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.2
-    ((ideleNormMap_eq_one_iff_exists_div_smul
-      (fun τ ↦ by simp [zpowers_complexConj_eq_top]) _).2 ⟨y, rfl⟩)⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' x y := Subtype.ext (by simp only [Subgroup.coe_mul, smul_mul', mul_div_mul_comm])
-  continuous_toFun := by
-    exact (continuous_id.div' (continuous_idele_smul (complexConj E))).subtype_mk _
+  toMonoidHom := normOneIdeleDivSmul (complexConj E)
+  continuous_toFun := continuous_induced_rng.2 <|
+    (continuous_id.div' (continuous_idele_smul (complexConj E))).congr
+      (fun y ↦ (coe_normOneIdeleDivSmul_apply (complexConj E) y).symm)
 
 /-- The image under `ideleDivConj` has underlying idele `y / conj(y)`. -/
 @[simp]
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
-    (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) := (rfl)
+    (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
+  coe_normOneIdeleDivSmul_apply (complexConj E) y
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by
