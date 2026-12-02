@@ -33,7 +33,7 @@ to primal sections. The Haar scalar factor accounts for the measure of the chart
 * `TauCeti.SobolevSection.memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero`:
   the order-zero comparison for an atlas with extension by zero.
 * `TauCeti.SobolevSection.memSobolev_zero_iff_exists_toBundleDistribution_eq`: the order-zero
-  comparison for closed surfaces.
+  comparison for smooth bundles.
 -/
 
 public section
@@ -220,28 +220,14 @@ theorem memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero
   rintro ⟨w, rfl⟩
   simpa using memSobolev_toBundleDistribution B w
 
-
-end TauCeti.SobolevSection
-
-namespace TauCeti.SobolevSection
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
-  [IsManifold 𝓘(ℝ, ℂ) ∞ M] [T2Space M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
-  (A : FiniteBundleAtlas ℂ M F V)
-
-/-- **Order-zero carrier comparison on surfaces.** A distributional section is `H⁰` exactly
-when it is the distribution of a chartwise `L²` section. -/
+/-- **Order-zero carrier comparison.** A distributional section is `H⁰` exactly when it is the
+distribution of a chartwise `L²` section. -/
 theorem memSobolev_zero_iff_exists_toBundleDistribution_eq {κ : Type*} [Fintype κ]
-    (B : SquareChartPartition κ 𝓘(ℝ, ℂ) (F →L[ℝ] ℝ)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, ℂ) M x))
-    (T : BundleDistribution 𝓘(ℝ, ℂ) M F V) :
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (T : BundleDistribution 𝓘(ℝ, E) M F V) :
     B.MemSobolev 0 T ↔
       ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T :=
-  memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero A
-    (hasExtensionByZero_of_le (n := ∞) (by simp) (by simp)) B T
+  memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero A hasExtensionByZero B T
 
 end TauCeti.SobolevSection

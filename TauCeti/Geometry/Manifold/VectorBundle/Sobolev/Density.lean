@@ -16,7 +16,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Transfer
 import TauCeti.Analysis.Sobolev.Local.Coordinates
 import TauCeti.Analysis.Sobolev.Local.Wkp
-import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Interior
@@ -56,15 +55,11 @@ Alternatively, an element `u` vanishing off a closed subset `L` of the domain of
 extension by zero `TauCeti.SobolevSection.extendByZeroL` of its chart-`i` components, whenever
 `W^{k,p}(V)` admits extension by zero from a single chart
 (`TauCeti.SobolevSection.HasExtensionByZero`), and extension by zero is continuous. For smooth
-bundles it holds in every dimension, at every order `k` and for every `1 ≤ p ≤ ∞`
-(`TauCeti.SobolevSection.hasExtensionByZero`): a section vanishing off a closed subset `L` of the
-domain of chart `i` whose chart-`i` reading has Sobolev components defines an element of
-`W^{k,p}(V)` (`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`). In chart `j`
-its reading is the transfer of its chart-`i` reading on the piece of
-`TauCeti.FiniteBundleAtlas.exists_transfer_piece`
-(`TauCeti.FiniteBundleAtlas.value_transferL_ae_of_coord`) and zero on the open set lying over the
-complement of `L`; the two glue (`TauCeti.Wkp.exists_glue`), and
-`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_isCompact_closure` assembles the charts.
+bundles over the compact Hausdorff manifold `M`, with an additive Haar measure `μ`, it holds in
+every dimension, at every order `k` and for every `1 ≤ p ≤ ∞`
+(`TauCeti.SobolevSection.hasExtensionByZero`), because a section vanishing off a closed subset of
+the domain of one chart, whose reading in that chart has Sobolev components, defines an element of
+`W^{k,p}(V)` (`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`).
 Over surfaces (`E = ℂ`, with Lebesgue measure) extension by zero also holds for `Cⁿ` bundles at
 every order `k ≤ n` (`TauCeti.SobolevSection.hasExtensionByZero_of_le`), by the invariance of the
 local Sobolev classes under changes of chart and trivialization
@@ -86,11 +81,9 @@ local Sobolev classes under changes of chart and trivialization
 * `TauCeti.SobolevSection.denseRange_ofContMDiffSection`: the `Cᵏ` sections are dense.
 * `TauCeti.SobolevSection.denseRange_ofExponentLEL`: lowering the exponent has dense range.
 * `TauCeti.SobolevSection.denseRange_lowerOrdersL`: lowering the order has dense range.
-* `TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`: a section supported in a
-  closed subset of the domain of one chart, with Sobolev reading in that chart, is a Sobolev
-  section.
 * `TauCeti.SobolevSection.hasExtensionByZero`: extension by zero from one chart holds for smooth
-  bundles at every order and every `1 ≤ p ≤ ∞`.
+  bundles over compact Hausdorff manifolds, with an additive Haar measure, at every order and every
+  `1 ≤ p ≤ ∞`.
 * `TauCeti.SobolevSection.hasExtensionByZero_of_le`: over surfaces, extension by zero holds for
   `Cⁿ` bundles at orders `k ≤ n`; `hasExtensionByZero_of_le_one` is the case `k ≤ 1` for `C¹`
   bundles.
@@ -532,51 +525,11 @@ theorem denseRange_lowerOrdersL (hp : p ≠ ⊤) (d : ℕ) :
   rw [LinearMap.comp_apply]
   exact congrArg _ (ContMDiffSection.ext fun _ ↦ by simp)
 
-/-- **Sections supported in one chart are Sobolev sections.** Let `L` be a closed subset of the
-domain of chart `i`, and `s` a section vanishing off `L` whose chart-`i` reading has components
-`u l ∈ W^{k,p}(A.image i)` in the basis `Module.finBasis ℝ F`. Then `s` defines an element of
-`W^{k,p}(V)`: there is an element whose chart data are the readings of `s` in every chart. In
-chart `j`, the image of chart `j` is covered by a piece on which the reading of `s` is the transfer
-of its chart-`i` reading (`TauCeti.FiniteBundleAtlas.value_transferL_ae_of_coord`) and an open set
-lying over the complement of `L`, on which it vanishes, so the reading of `s` in chart `j` is
-`W^{k,p}` on the whole chart image
-(`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_isCompact_closure`). -/
-theorem exists_ae_eq_coord_of_forall_notMem_eq_zero {i : Fin A.n} {L : Set M} (hL : IsClosed L)
-    (hLi : L ⊆ A.dom i) {s : ∀ x, V x} (hs : ∀ x ∉ L, s x = 0)
-    (u : Fin (finrank ℝ F) → Wkp μ (A.image i) p k)
-    (hu : ∀ l, (Wkp.value k (u l) : E → ℝ) =ᵐ[μ.restrict (A.image i)]
-      fun y ↦ (finBasis ℝ F).repr (A.coord i s y) l) :
-    ∃ w : SobolevSection A μ p k,
-      ∀ j, A.sectionChartData.chartValueL μ p k j w =ᵐ[μ.restrict (A.image j)] A.coord j s := by
-  have := A.compactSpace
-  have := ChartedSpace.locallyCompactSpace E M
-  obtain ⟨U, hU, hLU, hUi, -⟩ :=
-    exists_open_between_and_isCompact_closure hL.isCompact (A.isOpen_dom i) hLi
-  refine exists_ae_eq_coord_of_forall_isCompact_closure fun j Q _ hQj m ↦ ?_
-  obtain ⟨P, R, hP, hPc, hPD, hPQ, hR, hcov, hRL⟩ :=
-    A.exists_transfer_piece hLU hU hUi hL.isCompact j
-  have hPj : P ≤ A.image j := SetLike.coe_subset_coe.1 (hP.trans (A.overlap_subset_image i j))
-  -- On `P` the reading of `s` is the transfer of its chart-`i` reading; on `R` it vanishes.
-  let W : Bool → Opens E := fun b ↦ cond b P R
-  let w : ∀ b, Wkp μ (W b) p k := fun b ↦
-    Bool.rec (motive := fun b ↦ Wkp μ (W b) p k) 0 (A.transferL μ p k i j hPc hPD hPQ u m) b
-  have hR0 : (Wkp.value k (0 : Wkp μ R p k) : E → ℝ) =ᵐ[μ.restrict R]
-      fun y ↦ (finBasis ℝ F).repr (A.coord j s y) m := by
-    filter_upwards [Lp.coeFn_zero ℝ p (μ.restrict (R : Set E)),
-      ae_restrict_mem R.isOpen.measurableSet] with y h0 hy
-    rw [← Wkp.valueL_apply k (0 : Wkp μ R p k), map_zero, h0, Pi.zero_apply,
-      A.coord_eq_zero (hR hy) (hs _ (hRL y hy)), map_zero, Finsupp.coe_zero, Pi.zero_apply]
-  obtain ⟨v, hv, -, -⟩ := Wkp.exists_glue (V := W) (Bool.forall_bool.2 ⟨hR, hPj⟩)
-    (hcov.trans (iSup_bool_eq (f := W)).ge) k w (Bool.forall_bool.2
-      ⟨hR0, A.value_transferL_ae_of_coord μ p k hP hPc hPD hPQ s u hu m⟩)
-  have hQ : Q ≤ A.image j := SetLike.coe_subset_coe.1 (subset_closure.trans hQj)
-  exact ⟨Wkp.restrictL hQ k v, (Wkp.value_restrictL_ae hQ k v).trans
-    (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hQ) hv)⟩
-
-/-- **Extension by zero.** For a smooth bundle over a compact smooth manifold, given by a finite
-bundle atlas, `W^{k,p}(V)` admits extension by zero from a single chart, for every order `k` and
-every `1 ≤ p ≤ ∞`: every tuple of chart-`i` Sobolev functions vanishing off a closed subset of the
-domain of chart `i` consists of the chart-`i` components of an element of `W^{k,p}(V)`. -/
+/-- **Extension by zero.** For a smooth bundle over a compact Hausdorff smooth manifold, given by a
+finite bundle atlas, and an additive Haar measure `μ`, `W^{k,p}(V)` admits extension by zero from a
+single chart, for every order `k` and every `1 ≤ p ≤ ∞`: every tuple of chart-`i` Sobolev functions
+vanishing off a closed subset of the domain of chart `i` consists of the chart-`i` components of an
+element of `W^{k,p}(V)`. -/
 theorem hasExtensionByZero : HasExtensionByZero A μ p k :=
   hasExtensionByZero_of_forall_exists_ae_eq_coord fun _ _ hL hLi _ hs u hu ↦
     exists_ae_eq_coord_of_forall_notMem_eq_zero hL hLi hs u hu
@@ -592,17 +545,15 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
   {A : FiniteBundleAtlas ℂ M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
 
 /-- **Extension by zero over surfaces.** For a `Cⁿ` bundle over a `Cⁿ` surface, `n ≠ 0`, and an
-order `k ≤ n`: let `L` be a closed subset of the domain of chart `i`, and `s` a section vanishing
-off `L` whose chart-`i` reading has components in `W^{k,p}(A.image i)`. Then `s` has locally
-`W^{k,p}` readings in chart `i` and in every chart away from `L`, so it defines an element of
-`W^{k,p}(V)`
-(`TauCeti.SobolevSection.exists_ae_eq_coord_of_memWkpLoc_trivialization_comp_chart_symm`).
-For smooth bundles this holds in every dimension (`TauCeti.SobolevSection.hasExtensionByZero`). -/
+order `k ≤ n`, `W^{k,p}(V)` with Lebesgue measure admits extension by zero from a single chart:
+every tuple of chart-`i` Sobolev functions vanishing off a closed subset of the domain of chart `i`
+consists of the chart-`i` components of an element of `W^{k,p}(V)`. For smooth bundles this holds
+in every dimension (`TauCeti.SobolevSection.hasExtensionByZero`). -/
 theorem hasExtensionByZero_of_le {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, ℂ) n M]
     [ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ)] (hn : n ≠ 0)
     (hkn : (k : WithTop ℕ∞) ≤ n) : HasExtensionByZero A volume p k := by
   refine hasExtensionByZero_of_forall_exists_ae_eq_coord fun i L hL hLi s hs u hu ↦ ?_
-  -- Chart `i` near `L`, and every chart away from `L`.
+  -- `s` has locally `W^{k,p}` readings in chart `i` near `L`, and in every chart away from `L`.
   have hopen : ∀ i', IsOpen ((A.image i' : Set ℂ) ∩ (A.chart i').symm ⁻¹' Lᶜ) := fun i' ↦
     ((A.chart i').continuousOn_symm.mono ((A.image_subset_chart_image_closure_dom i').trans
       ((A.chart_image_closure_dom_subset i').trans inter_subset_left))).isOpen_inter_preimage

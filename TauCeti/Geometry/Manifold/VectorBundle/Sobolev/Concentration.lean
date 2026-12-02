@@ -43,13 +43,12 @@ the chart data of chart `i` on an open set is a compact operator
 (`TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL_of_hasExtensionByZero`).
 
 Both statements assume that extension by zero from one chart is available at the order in question
-(`TauCeti.SobolevSection.HasExtensionByZero`). For smooth bundles over smooth manifolds it is, in
-every dimension (`TauCeti.SobolevSection.hasExtensionByZero`), so for a smooth bundle with nonzero
-fibre over a compact smooth manifold of positive dimension the critical embedding
-`W^{n,1}(V) → C⁰` is not compact. Over surfaces
-it is also available for bundles and manifolds of class `C^{2+l}`
-(`TauCeti.SobolevSection.hasExtensionByZero_of_le`), so on a compact `C²` surface the critical
-embedding `W^{2,1}(V) → C⁰` is not compact
+(`TauCeti.SobolevSection.HasExtensionByZero`). For smooth bundles over Hausdorff smooth manifolds
+it is, in every dimension (`TauCeti.SobolevSection.hasExtensionByZero`), and supplying it
+discharges this hypothesis of both statements for smooth bundles over compact Hausdorff smooth
+manifolds with finite bundle atlases. Over surfaces it is also available for bundles and
+manifolds of class `C^{2+l}` (`TauCeti.SobolevSection.hasExtensionByZero_of_le`), so on a compact
+`C²` surface the critical embedding `W^{2,1}(V) → C⁰` is not compact
 (`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub`,
 `TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL`).
 
