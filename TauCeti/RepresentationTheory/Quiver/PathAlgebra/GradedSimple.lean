@@ -212,7 +212,7 @@ theorem gradedVertexProjectiveSubtype_gradedVertexProjectiveArrowHom_hom_apply {
     gradedVertexProjectiveSubtype k Q i ((gradedVertexProjectiveArrowHom k a).hom x) =
       gradedVertexProjectiveSubtype k Q j x * ofArrow a := by
   rw [← coe_gradedVertexProjectiveEquiv_apply, gradedVertexProjectiveArrowHom,
-    GradedModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    GradedModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   refine (LinearMap.codRestrict_apply _ _ _).trans ?_
   rw [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, smul_eq_mul]

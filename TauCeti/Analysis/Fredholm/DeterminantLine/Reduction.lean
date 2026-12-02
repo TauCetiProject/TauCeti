@@ -231,18 +231,18 @@ private theorem detLineCongrKerCoker_detLineCoprodEquiv {Mₑ : W ≃ₗ[ℝ] W}
   have hsq₁ : (kerCoprodHom A (ContinuousLinearMap.id ℝ W) : _ →ₗ[ℝ] _) ∘ₗ eK.toLinearMap =
       Φ.toLinearMap ∘ₗ (kerCoprodHom T σ : _ →ₗ[ℝ] _) := by
     refine LinearMap.ext fun k ↦ Subtype.ext ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, coe_coe,
       kerCoprodHom_apply, hΦ, heK, map_zero]
   have hsq₂ : (parameterProj A (ContinuousLinearMap.id ℝ W) : _ →ₗ[ℝ] _) ∘ₗ Φ.toLinearMap =
       Mₑ.toLinearMap ∘ₗ (parameterProj T σ : _ →ₗ[ℝ] _) := by
     refine LinearMap.ext fun x ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, coe_coe,
       parameterProj_apply, hΦ]
     exact (LinearMap.congr_fun hMₑ _).symm
   have hsq₃ : parameterToCoker A (ContinuousLinearMap.id ℝ W) ∘ₗ Mₑ.toLinearMap =
       eC.toLinearMap ∘ₗ parameterToCoker T σ := by
     refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       parameterToCoker_apply, Submodule.mkQ_apply, heC, ContinuousLinearMap.id_apply]
     rw [show Mₑ w = M w from LinearMap.congr_fun hMₑ w]
   rw [LinearMap.detLineCongrKerCoker_def, detLineCoprodEquiv_def, detLineCoprodEquiv_def]

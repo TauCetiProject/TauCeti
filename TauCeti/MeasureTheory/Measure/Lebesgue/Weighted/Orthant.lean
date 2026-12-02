@@ -114,7 +114,7 @@ theorem map_volume_restrict_pi_Ici_mul {a : ι → ℝ} (ha : ∀ i, 0 < a i) :
     funext x i
     simp [D, Matrix.mulVec_diagonal]
   have hdet : LinearMap.det D = ∏ i, a i := by
-    simp [D, LinearMap.det_toLin', Matrix.det_diagonal]
+    simp [D, Matrix.det_mulVecLin, Matrix.det_diagonal]
   have hpos : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
   have hS : MeasurableSet (univ.pi fun _ : ι ↦ Ici (0 : ℝ)) :=
     MeasurableSet.univ_pi fun _ ↦ measurableSet_Ici

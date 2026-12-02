@@ -42,7 +42,7 @@ noncomputable def reindexTensorDistribEquiv :
   .mk (tensorDistribEquiv R (fun _ : ι ↦ V) (fun _ ↦ W)) fun s ↦ by
     apply LinearMap.ext
     intro z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, reindexRepresentation_apply,
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reindexRepresentation_apply,
       Representation.tprod_apply] using
       (tensorDistribEquiv_reindex (M := fun _ : ι ↦ V) (N := fun _ : ι ↦ W) s z)
 
@@ -116,7 +116,7 @@ noncomputable def symmetricPowerExternalTensorEquiv (ρ : Representation R G V)
   .mk ((SymmetricPower.toInvariantsEquiv (ι := Fin d) (by rwa [Fintype.card_fin])).trans
       reindexTensorDistribEquiv.invariantsLinearEquiv)
     fun g ↦ LinearMap.ext fun z ↦ Subtype.ext (by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         Equiv.coe_invariantsLinearEquiv_apply, reindexTensorDistribEquiv_apply,
         SymmetricPower.coe_toInvariantsEquiv_apply, coe_diagonalTensorInvariants_apply,
         symmetricPower_apply, externalTensor_apply]

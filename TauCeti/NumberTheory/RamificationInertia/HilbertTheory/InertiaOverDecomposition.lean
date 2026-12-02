@@ -70,8 +70,9 @@ theorem primesOver_under_eq_singleton_under [P.IsPrime] [Finite (stabilizer Gal(
     [Algebra S B] [IsScalarTower 𝓞D S B] [FaithfulSMul S B] :
     primesOver (P.under 𝓞D) S = {P.under S} :=
   have : Algebra.IsIntegral S B := .tower_top 𝓞D
+  have := Ideal.IsDecompositionRing.of_isFractionRing Gal(L/K) P 𝓞D L D
   primesOver_eq_singleton_under_of_primesOver_eq_singleton
-    (_root_.IsDecompositionField.primesOver_eq_singleton K L P D 𝓞D (P.under 𝓞D))
+    (Ideal.IsDecompositionRing.primesOver_eq_singleton Gal(L/K) P 𝓞D (P.under 𝓞D))
 
 end IsDecompositionField
 

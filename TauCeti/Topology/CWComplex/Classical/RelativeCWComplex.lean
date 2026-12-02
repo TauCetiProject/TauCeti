@@ -112,7 +112,7 @@ private lemma exists_desc_skeletonObj_succ {Y : TopCat.{w}} (φ : skeletonObj C 
       (skeletonFunctor C).map (homOfLE n.le_succ) ≫ χ = φ ∧ ∀ j, cellDiskHom j ≫ χ = ψ j := by
   obtain ⟨F, hF₀, hF⟩ := exists_continuousMap_prod_skeletonLT_succ (Z := Unit)
     (φ.hom.comp ContinuousMap.snd)
-    (fun j ↦ ((ψ j).hom.comp ((diskHomeomorphClosedBall n).symm : C(_, _))).comp
+    (fun j ↦ ((ψ j).hom.comp (diskHomeomorphClosedBall n).symm.toContinuousMap).comp
       ContinuousMap.snd)
     fun j _ y hy ↦ by
       obtain ⟨z, hz⟩ := (norm_diskHomeomorphClosedBall_eq_one_iff

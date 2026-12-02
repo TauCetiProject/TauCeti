@@ -113,7 +113,7 @@ def comp : CoefficientHom R A B →ₗ[R] CoefficientHom R B C →ₗ[R] Coeffic
 @[simp] lemma comp_tmul (r s : R) (f : A ⟶ B) (g : B ⟶ C) :
     comp (r ⊗ₜ[ℤ] Additive.ofMul f) (s ⊗ₜ[ℤ] Additive.ofMul g) =
       (r * s) ⊗ₜ[ℤ] Additive.ofMul (f ≫ g) := by
-  simp only [comp, TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [comp, TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AlgebraTensorModule.distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
     TensorProduct.lift.tmul, integralComp, AddMonoidHom.coe_toIntLinearMap,
     AddMonoidHom.coe_mk, ZeroHom.coe_mk, MonoidHom.coe_toAdditive, Function.comp_apply,
@@ -392,10 +392,9 @@ def homLinearEquiv (A B : WithCoefficients R K) :
 native endomorphism ring. -/
 def endAlgEquiv (A : WithCoefficients R K) :
     CategoryTheory.End A ≃ₐ[R] R ⊗[ℤ] End A.toAbelianVariety :=
-  AlgEquiv.ofLinearEquiv
+  AlgEquiv.ofLinearEquiv (A₂ := R ⊗[ℤ] End A.toAbelianVariety)
     ((CategoryTheory.End.linearEquiv.trans (homLinearEquiv A A)).trans
       (CoefficientHom.endEquiv R A.toAbelianVariety))
-    (by exact CoefficientHom.endEquiv_id A.toAbelianVariety)
     (fun f g => by exact CoefficientHom.endEquiv_comp g.asHom f.asHom)
 
 /-- The endomorphism algebra comparison acts on a categorical endomorphism by viewing it

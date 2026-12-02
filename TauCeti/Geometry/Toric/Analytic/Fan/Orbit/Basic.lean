@@ -311,7 +311,7 @@ noncomputable def coneEquivOrbitRelQuotient :
       (Φ.analyticDistinguishedPoint_mem_analyticConeOrbit hΦ σ) ?_
     rw [analyticConeOrbit_eq_orbit]
     exact Quotient.exact' h, fun q ↦ by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x =>
       obtain ⟨σ, hx⟩ := Φ.exists_mem_analyticConeOrbit hΦ x
       rw [analyticConeOrbit_eq_orbit] at hx

@@ -127,7 +127,7 @@ def oneAddSqAreaForm : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) :=
 theorem eval₂_oneAddSqAreaForm (x : ℝ × ℝ) (v w : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) :
     oneAddSqAreaForm.eval₂ x v w = (1 + x.2 ^ 2) * (v.1 * w.2 - v.2 * w.1) := by
   rw [SmoothBundleForm.eval₂_apply, oneAddSqAreaForm, SmoothForm.coe_funSMulₗ]
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [smul_apply, smul_eq_mul]
   rw [oneAddSq_apply, ← SmoothBundleForm.eval₂_apply, eval₂_constSmooth_stdSymplecticForm]
 
 /-- **`(1 + y²) dx ∧ dy` and `dx ∧ dy` agree along the `x`-axis**, as full ambient tensors. -/
@@ -268,7 +268,7 @@ theorem eval₂_two_smul_constSmooth (x : ℝ × ℝ) (v w : TangentSpace 𝓘(�
     ((2 : ℝ) • (stdSymplecticForm (V := ℝ)).constSmooth).eval₂ x v w =
       2 * (v.1 * w.2 - v.2 * w.1) := by
   rw [SmoothBundleForm.eval₂_apply, SetLike.val_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, ← SmoothBundleForm.eval₂_apply,
+    smul_apply, ← SmoothBundleForm.eval₂_apply,
     eval₂_constSmooth_stdSymplecticForm, smul_eq_mul]
 
 /-- **`2 dx ∧ dy` and `dx ∧ dy` differ at every point**, in particular along the `x`-axis. -/

@@ -96,7 +96,7 @@ private theorem exists_finite_subset_le_sum_finrank_span_inter
         span K ((W : Set V) ∩ F) ≤ span K ((W : Set V) ∩ (F ∪ w '' 𝒞)) :=
       span_mono (inter_subset_inter_right _ subset_union_left)
     have hlt : span K ((W₀ : Set V) ∩ F) < span K ((W₀ : Set V) ∩ (F ∪ w '' 𝒞)) :=
-      IsConcreteLE.lt_iff_le_and_exists.mpr
+      lt_iff_le_and_exists_mem_notMem.mpr
         ⟨hmono W₀, w 𝒰, subset_span ⟨haW₀, Or.inr ⟨𝒰, h𝒰, rfl⟩⟩, hnot⟩
     exact Nat.succ_le_of_lt <| (hk 𝒲 ht hp (subset_union_left.trans hcover)).trans_lt <|
       Finset.sum_lt_sum (fun W _ ↦ finrank_mono (hmono W))

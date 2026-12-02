@@ -184,7 +184,7 @@ theorem exists_algHom_apply_eq_aeval_iff (hx : k⟮x⟯ = ⊤)
     refine RatFunc.algHom_ext ?_
     rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply, hq,
       ← aeval_algHom_apply, hgx, ← aeval_comp, h, hq']
-  exact ⟨{ g with commutes' := fun r ↦ DFunLike.congr_fun hgt r }, hgx⟩
+  exact ⟨{ g.toRingHom with commutes' := fun r ↦ DFunLike.congr_fun hgt r }, hgx⟩
 
 /-- **Polynomial extensions are isomorphic exactly when the polynomials differ by an affine
 change of variable**: let `t` act as `q(x)` on `F = k(x)` and as `q'(x')` on `F' = k(x')`. Then

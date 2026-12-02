@@ -101,7 +101,7 @@ theorem trace_restrict_span_singleton
     refine ext fun x ↦ Subtype.ext ?_
     obtain ⟨a, rfl⟩ := e.surjective x
     rw [coe_restrict_apply, LinearEquiv.conj_apply, comp_apply, comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, e.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
     simp [e, hf, smul_smul, mul_comm]
   rw [hconj, trace_conj', map_smul, trace_id, Module.finrank_self, Nat.cast_one,
     smul_eq_mul, mul_one]

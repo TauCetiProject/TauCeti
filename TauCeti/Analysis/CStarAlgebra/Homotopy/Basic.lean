@@ -110,7 +110,8 @@ theorem eval_refl (φ : A →⋆ₙₐ[𝕜] B) (t : I) : (refl φ).eval t = φ 
 
 /-- Reverse a homotopy using `unitInterval.symmHomeomorph` (`t ↦ 1 - t`). -/
 def symm (H : Homotopy φ₀ φ₁) : Homotopy φ₁ φ₀ where
-  toHom := (ContinuousMap.compNonUnitalStarAlgHom' 𝕜 B unitInterval.symmHomeomorph).comp H.toHom
+  toHom := (ContinuousMap.compNonUnitalStarAlgHom' 𝕜 B
+    unitInterval.symmHomeomorph.toContinuousMap).comp H.toHom
   toHom_apply_zero a := by simp
   toHom_apply_one a := by simp
 

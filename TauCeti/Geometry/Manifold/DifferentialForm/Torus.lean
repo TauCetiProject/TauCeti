@@ -602,10 +602,11 @@ theorem mpullback_piAddCases_torusVolumeForm (p : Fin (m + k) → ℝ) [∀ i, F
   -- Both sides are top-degree forms on the tangent space `(Fin m → ℝ) × (Fin k → ℝ)` that agree on
   -- the basis `b`, so they are equal.
   refine sub_eq_zero.1 ((ContinuousAlternatingMap.map_basis_eq_zero_iff _ b).1 ?_)
-  exact (ContinuousAlternatingMap.sub_apply _ _ _).trans
+  refine (?_ : _ = _).trans
     ((congrArg₂ (· - ·) hL
       (Module.Basis.coe_prod_reindex_finSumFinEquiv (Pi.basisFun ℝ (Fin m))
         (Pi.basisFun ℝ (Fin k)) ▸ hR)).trans (sub_self 1))
+  rfl
 
 /-- **The one-factor torus, time form.** For an index type with a single element, evaluation at
 it, from the torus to its circle, pulls the time form of the circle back to the coordinate time
@@ -741,8 +742,9 @@ theorem mpullback_piCons_torusVolumeForm (p : Fin (m + 1) → ℝ) [∀ i, Fact 
   -- Both sides are top-degree forms on the tangent space `ℝ × (Fin m → ℝ)` that agree on the
   -- basis `b`, so they are equal.
   refine sub_eq_zero.1 ((ContinuousAlternatingMap.map_basis_eq_zero_iff _ b).1 ?_)
-  exact (ContinuousAlternatingMap.sub_apply _ _ _).trans
+  refine (?_ : _ = _).trans
     ((congrArg₂ (· - ·) hL hR).trans (sub_self 1))
+  rfl
 
 /-- **The empty torus is a point.** For no factors the volume form is the constant function `1`,
 the positive orientation form of a point. -/

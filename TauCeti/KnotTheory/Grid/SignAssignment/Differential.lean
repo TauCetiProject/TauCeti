@@ -221,7 +221,7 @@ theorem signedUnblockedDifferential_gauge (f : GridState n → ℤˣ) :
         G.signedUnblockedDifferential S R ∘ₗ
           (Finsupp.signEquiv (MvPolynomial (Fin n) R) f).toLinearMap := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun y => ?_)
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.signEquiv_single]
   rw [signedUnblockedDifferential_single_apply, signedUnblockedCoefficient_gauge,
     Finsupp.signEquiv_apply]

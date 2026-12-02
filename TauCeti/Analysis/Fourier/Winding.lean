@@ -218,14 +218,14 @@ theorem windingNumber_eq_of_norm_sub_lt {f g : C(AddCircle T, ℂ)}
 /-- The `k`-th Fourier monomial `x ↦ exp(2πikx / T)` has winding number `k`. -/
 @[simp]
 theorem windingNumber_fourier [hT : Fact (0 < T)] (k : ℤ)
-    (hf : ∀ x : AddCircle T, fourier k x ≠ 0 := fourier_apply_ne_zero k) :
-    (fourier (T := T) k).windingNumber hf = k := by
+    (hf : ∀ x : AddCircle T, AddCircle.fourier k x ≠ 0 := fourier_apply_ne_zero k) :
+    (AddCircle.fourier (T := T) k).windingNumber hf = k := by
   have hTne : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.out.ne'
   refine Circle.degree_eq_of_sub_eq _ (θ := fun t : I => k * (2 * Real.pi) * (t : ℝ))
     (by fun_prop) (fun t => ?_) (by simp)
   apply Circle.ext
   rw [Circle.coe_exp, normalizedLoop_apply, coe_normalizeToCircle_apply, norm_fourier_apply,
-    Complex.ofReal_one, div_one, fourier_coe_apply]
+    Complex.ofReal_one, div_one, AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   field_simp
@@ -234,23 +234,26 @@ theorem windingNumber_fourier [hT : Fact (0 < T)] (k : ℤ)
 `k`. -/
 theorem windingNumber_fourier_sub_const_of_norm_lt_one [Fact (0 < T)] (k : ℤ) {w : ℂ}
     (hw : ‖w‖ < 1)
-    (hf : ∀ x : AddCircle T, (fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x ≠ 0 :=
+    (hf : ∀ x : AddCircle T,
+        (AddCircle.fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x ≠ 0 :=
       fun x hx => hw.ne <| by simpa using (congrArg norm (sub_eq_zero.mp hx)).symm) :
-    (fourier (T := T) k - ContinuousMap.const (AddCircle T) w).windingNumber hf = k := by
+    (AddCircle.fourier (T := T) k - ContinuousMap.const (AddCircle T) w).windingNumber hf = k := by
   have hlt (x : AddCircle T) :
-      ‖(fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x - fourier k x‖ <
-        ‖fourier (T := T) k x‖ := by
+      ‖(AddCircle.fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x - AddCircle.fourier k
+          x‖ <
+        ‖AddCircle.fourier (T := T) k x‖ := by
     simpa using hw
   rw [windingNumber_eq_of_norm_sub_lt (fourier_apply_ne_zero k) hlt, windingNumber_fourier]
 
 /-- Subtracting a constant `w` with `1 < ‖w‖` from `fourier k` produces winding number `0`. -/
 theorem windingNumber_fourier_sub_const_of_one_lt_norm (k : ℤ) {w : ℂ} (hw : 1 < ‖w‖)
-    (hf : ∀ x : AddCircle T, (fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x ≠ 0 :=
+    (hf : ∀ x : AddCircle T,
+        (AddCircle.fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x ≠ 0 :=
       fun x hx => hw.ne <| by simpa using congrArg norm (sub_eq_zero.mp hx)) :
-    (fourier (T := T) k - ContinuousMap.const (AddCircle T) w).windingNumber hf = 0 := by
+    (AddCircle.fourier (T := T) k - ContinuousMap.const (AddCircle T) w).windingNumber hf = 0 := by
   have hw0 : -w ≠ 0 := neg_ne_zero.mpr (norm_pos_iff.mp (zero_lt_one.trans hw))
   have hlt (x : AddCircle T) :
-      ‖(fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x -
+      ‖(AddCircle.fourier (T := T) k - ContinuousMap.const (AddCircle T) w) x -
           ContinuousMap.const (AddCircle T) (-w) x‖ <
         ‖ContinuousMap.const (AddCircle T) (-w) x‖ := by
     simpa [sub_neg_eq_add, add_sub_cancel_right] using hw
@@ -277,20 +280,21 @@ continuous `f : C(AddCircle T, ℂ)` factors as `f x = fourier (f.windingNumber 
 for some continuous `g : C(AddCircle T, ℂ)`. -/
 theorem exists_eq_fourier_mul_exp [Fact (0 < T)] (f : C(AddCircle T, ℂ))
     (hf : ∀ x, f x ≠ 0) :
-    ∃ g : C(AddCircle T, ℂ), ∀ x, f x = fourier (f.windingNumber hf) x * Complex.exp (g x) := by
+    ∃ g : C(AddCircle T, ℂ), ∀ x,
+        f x = AddCircle.fourier (f.windingNumber hf) x * Complex.exp (g x) := by
   obtain ⟨d, hd⟩ := exists_hasContinuousLogOn_div_fourier f.continuous hf
   obtain ⟨L, hL_cont, hL_exp⟩ := hasContinuousLogOn_iff.mp hd
   let g : C(AddCircle T, ℂ) := ⟨L, continuousOn_univ.mp hL_cont⟩
-  have hfg (x : AddCircle T) : f x = fourier d x * Complex.exp (g x) := by
+  have hfg (x : AddCircle T) : f x = AddCircle.fourier d x * Complex.exp (g x) := by
     simp only [g, ContinuousMap.coe_mk]
     rw [hL_exp x (mem_univ x), mul_div_cancel₀ _ (fourier_apply_ne_zero d x)]
   let eg : C(AddCircle T, ℂ) := ⟨fun x => Complex.exp (g x), by fun_prop⟩
   have heg : ∀ x, eg x ≠ 0 := fun _ => Complex.exp_ne_zero _
-  have hfeq (x : AddCircle T) : f x = (fourier (T := T) d * eg) x := by
+  have hfeq (x : AddCircle T) : f x = (AddCircle.fourier (T := T) d * eg) x := by
     rw [ContinuousMap.mul_apply]
     exact hfg x
   have hd_eq : f.windingNumber hf = d := by
-    rw [windingNumber_congr (g := fourier (T := T) d * eg) hf
+    rw [windingNumber_congr (g := AddCircle.fourier (T := T) d * eg) hf
         (fun x => mul_ne_zero (fourier_apply_ne_zero d x) (heg x)) hfeq,
       windingNumber_mul _ _ (fourier_apply_ne_zero d) heg, windingNumber_fourier,
       windingNumber_eq_zero_of_forall_eq_exp heg (fun _ => rfl), add_zero]
@@ -313,9 +317,9 @@ nowhere-zero functions to the Fourier monomial `fourier (f.windingNumber hf)`. -
 theorem exists_homotopy_fourier [Fact (0 < T)] (f : C(AddCircle T, ℂ)) (hf : ∀ x, f x ≠ 0) :
     ∃ H : C(I × AddCircle T, ℂ),
       (∀ p, H p ≠ 0) ∧ (∀ x, H (0, x) = f x) ∧
-        ∀ x, H (1, x) = fourier (f.windingNumber hf) x := by
+        ∀ x, H (1, x) = AddCircle.fourier (f.windingNumber hf) x := by
   obtain ⟨g, hg⟩ := f.exists_eq_fourier_mul_exp hf
-  refine ⟨⟨fun p => fourier (f.windingNumber hf) p.2 *
+  refine ⟨⟨fun p => AddCircle.fourier (f.windingNumber hf) p.2 *
       Complex.exp (((1 - (p.1 : ℝ)) : ℂ) * g p.2), by fun_prop⟩,
     fun p => mul_ne_zero (fourier_apply_ne_zero _ _) (Complex.exp_ne_zero _),
     fun x => ?_, fun x => ?_⟩
@@ -329,7 +333,7 @@ theorem windingNumber_eq_iff_exists_homotopy_fourier [Fact (0 < T)] (f : C(AddCi
     (hf : ∀ x, f x ≠ 0) (k : ℤ) :
     f.windingNumber hf = k ↔
       ∃ H : C(I × AddCircle T, ℂ),
-        (∀ p, H p ≠ 0) ∧ (∀ x, H (0, x) = f x) ∧ ∀ x, H (1, x) = fourier k x := by
+        (∀ p, H p ≠ 0) ∧ (∀ x, H (0, x) = f x) ∧ ∀ x, H (1, x) = AddCircle.fourier k x := by
   constructor
   · rintro rfl
     exact f.exists_homotopy_fourier hf
@@ -354,24 +358,24 @@ theorem coe_windingNumber_eq_contour_windingNumber {T : ℝ} [hT : Fact (0 < T)]
   obtain ⟨g, hg⟩ := f.exists_eq_fourier_mul_exp hf
   have hf0 : f 0 = Complex.exp (g 0) := by simpa using hg 0
   have hfg (x : AddCircle T) :
-      f x = f 0 * fourier k x * Complex.exp (g x - g 0) := by
+      f x = f 0 * AddCircle.fourier k x * Complex.exp (g x - g 0) := by
     rw [hf0, mul_comm (Complex.exp (g 0)), mul_assoc, ← Complex.exp_add, add_sub_cancel, hg x]
   let γ : ℝ → ℂ := fun t => f (((t * T : ℝ) : AddCircle T))
   let δ : ℝ → ℂ := fun t => f 0 * Complex.exp (2 * Real.pi * Complex.I * k * t)
-  have hδ_fourier (t : ℝ) : f 0 * fourier k (((t * T : ℝ) : AddCircle T)) = δ t := by
-    rw [fourier_coe_apply]
+  have hδ_fourier (t : ℝ) : f 0 * AddCircle.fourier k (((t * T : ℝ) : AddCircle T)) = δ t := by
+    rw [AddCircle.fourier_coe_apply]
     simp only [δ, Complex.ofReal_mul]
     congr 2
     field_simp
   let p : Path (f 0) (f 0) := f.toLoop
   let q : Path (f 0) (f 0) :=
-    { toFun t := f 0 * fourier k ((((t : ℝ) * T : ℝ) : AddCircle T))
+    { toFun t := f 0 * AddCircle.fourier k ((((t : ℝ) * T : ℝ) : AddCircle T))
       continuous_toFun := by fun_prop
       source' := by simp
       target' := by simp [AddCircle.coe_period] }
   -- Fixed-endpoint homotopy in `ℂ \ {0}` damping the oscillatory factor `g x - g 0`.
   let φ : p.Homotopy q :=
-    { toFun st := f 0 * fourier k ((((st.2 : ℝ) * T : ℝ) : AddCircle T)) *
+    { toFun st := f 0 * AddCircle.fourier k ((((st.2 : ℝ) * T : ℝ) : AddCircle T)) *
         Complex.exp (((1 - (st.1 : ℝ)) : ℂ) * (g ((((st.2 : ℝ) * T : ℝ) : AddCircle T)) - g 0))
       continuous_toFun := by fun_prop
       map_zero_left t := by
@@ -434,16 +438,18 @@ private theorem exists_norm_sub_lt_windingNumber_ne_of_norm_lt [Fact (0 < T)]
   have hc : c ≠ 0 := Complex.ofReal_ne_zero.mpr hpos.ne'
   have hc_norm : ‖c‖ = (ε - η) / 2 := by
     rw [Complex.norm_real, Real.norm_of_nonneg hpos.le]
-  have hbound (k : ℤ) : ‖(c • fourier (T := T) k) - f‖ < ε := by
-    have hck : ‖(c • fourier (T := T) k : C(AddCircle T, ℂ))‖ ≤ (ε - η) / 2 := by
+  have hbound (k : ℤ) : ‖(c • AddCircle.fourier (T := T) k) - f‖ < ε := by
+    have hck : ‖(c • AddCircle.fourier (T := T) k : C(AddCircle T, ℂ))‖ ≤ (ε - η) / 2 := by
       rw [ContinuousMap.norm_le _ hpos.le]
       intro x
       simp [hc_norm]
     calc
-      ‖(c • fourier (T := T) k) - f‖ ≤ ‖c • fourier (T := T) k‖ + ‖f‖ := norm_sub_le _ _
+      ‖(c • AddCircle.fourier (T := T) k) - f‖ ≤ ‖c • AddCircle.fourier (T := T) k‖ + ‖f‖ :=
+          norm_sub_le _ _
       _ < (ε - η) / 2 + η := add_lt_add_of_le_of_lt hck hf
       _ < ε := by linarith
-  refine ⟨c • fourier 1, c • fourier 0, fun x => mul_ne_zero hc (fourier_apply_ne_zero 1 x),
+  refine ⟨c • AddCircle.fourier 1, c • AddCircle.fourier 0,
+      fun x => mul_ne_zero hc (fourier_apply_ne_zero 1 x),
     fun x => mul_ne_zero hc (fourier_apply_ne_zero 0 x), hbound 1, hbound 0, ?_⟩
   simp [windingNumber_smul hc]
 
@@ -454,7 +460,8 @@ private def pushUnitCircleRoot (r : ℂ) (δ : ℝ) : ℂ :=
 /-- Product of the deformed linear Fourier factors `fourier 1 - const (pushUnitCircleRoot r δ)`
 over a multiset of roots `M`. -/
 private def pushedRootsProd (M : Multiset ℂ) (δ : ℝ) : C(AddCircle T, ℂ) :=
-  (M.map fun r => fourier 1 - ContinuousMap.const (AddCircle T) (pushUnitCircleRoot r δ)).prod
+  (M.map fun r => AddCircle.fourier 1 - ContinuousMap.const (AddCircle T) (pushUnitCircleRoot r
+      δ)).prod
 
 private theorem continuous_pushedRootsProd (M : Multiset ℂ) :
     Continuous (pushedRootsProd (T := T) M) := by
@@ -466,7 +473,7 @@ private theorem continuous_pushedRootsProd (M : Multiset ℂ) :
 
 private theorem pushedRootsProd_apply (M : Multiset ℂ) (δ : ℝ) (x : AddCircle T) :
     pushedRootsProd (T := T) M δ x =
-      (M.map fun r => fourier (T := T) 1 x - pushUnitCircleRoot r δ).prod := by
+      (M.map fun r => AddCircle.fourier (T := T) 1 x - pushUnitCircleRoot r δ).prod := by
   have hprod : ∀ S : Multiset C(AddCircle T, ℂ), S.prod x = (S.map (· x)).prod :=
     ((Pi.evalMonoidHom (fun _ : AddCircle T => ℂ) x).comp coeFnMonoidHom).map_multiset_prod
   simp [pushedRootsProd, hprod, Function.comp_def]
@@ -490,8 +497,8 @@ private theorem pushedRootsProd_apply_ne_zero (M : Multiset ℂ) {δ : ℝ} (hδ
 /-- Continuous one-parameter root-deformation family pushing a distinguished root `z₀` to
 `(1 + s * δ) * z₀` while pushing every unit-circle root in `M` inward to `(1 - δ) * r`. -/
 private def rootPushFamily (c z₀ : ℂ) (N : ℕ) (M : Multiset ℂ) (s δ : ℝ) : C(AddCircle T, ℂ) :=
-  (fourier 1 - ContinuousMap.const (AddCircle T) (((1 + s * δ : ℝ) : ℂ) * z₀)) *
-    (ContinuousMap.const (AddCircle T) c * fourier (-N) * pushedRootsProd M δ)
+  (AddCircle.fourier 1 - ContinuousMap.const (AddCircle T) (((1 + s * δ : ℝ) : ℂ) * z₀)) *
+    (ContinuousMap.const (AddCircle T) c * AddCircle.fourier (-N) * pushedRootsProd M δ)
 
 private theorem continuous_rootPushFamily (c z₀ : ℂ) (N : ℕ) (M : Multiset ℂ) (s : ℝ) :
     Continuous (rootPushFamily (T := T) c z₀ N M s) :=
@@ -517,20 +524,21 @@ and `q x₀ = 0`, pushing `z₀ = fourier 1 x₀` slightly inside vs slightly ou
 within `η` of `q` whose winding numbers differ by `1`. -/
 private theorem exists_norm_sub_lt_windingNumber_ne_of_eq_fourier_mul_eval [Fact (0 < T)]
     {q : C(AddCircle T, ℂ)} {N : ℕ} {P : Polynomial ℂ} (hP0 : P ≠ 0)
-    (hP : ∀ x, q x = fourier (-N) x * P.eval (fourier 1 x))
+    (hP : ∀ x, q x = AddCircle.fourier (-N) x * P.eval (AddCircle.fourier 1 x))
     {x₀ : AddCircle T} (hqx₀ : q x₀ = 0) {η : ℝ} (hη : 0 < η) :
     ∃ (g₁ g₂ : C(AddCircle T, ℂ)) (hg₁ : ∀ x, g₁ x ≠ 0) (hg₂ : ∀ x, g₂ x ≠ 0),
       ‖g₁ - q‖ < η ∧ ‖g₂ - q‖ < η ∧ g₁.windingNumber hg₁ ≠ g₂.windingNumber hg₂ := by
   -- 1. Factor out the unit-circle root `z₀ = fourier 1 x₀` of `P` and identify `q` at `δ = 0`.
-  set z₀ : ℂ := fourier 1 x₀
+  set z₀ : ℂ := AddCircle.fourier 1 x₀
   have hz₀_norm : ‖z₀‖ = 1 := norm_fourier_apply 1 x₀
   have hz₀_mem : z₀ ∈ P.roots := (Polynomial.mem_roots hP0).mpr <|
     (mul_eq_zero.mp ((hP x₀).symm.trans hqx₀)).resolve_left (fourier_apply_ne_zero (-N) x₀)
   set M : Multiset ℂ := P.roots.erase z₀
   have hG0 (s : ℝ) : rootPushFamily (T := T) P.leadingCoeff z₀ N M s 0 = q := by
     ext x
-    have hsplit : P.eval (fourier 1 x) =
-        P.leadingCoeff * ((fourier 1 x - z₀) * (M.map fun r => fourier 1 x - r).prod) := by
+    have hsplit : P.eval (AddCircle.fourier 1 x) =
+        P.leadingCoeff * ((AddCircle.fourier 1 x - z₀) * (M.map fun r => AddCircle.fourier 1 x -
+            r).prod) := by
       rw [(IsAlgClosed.splits P).eval_eq_prod_roots, ← Multiset.cons_erase hz₀_mem,
         Multiset.map_cons, Multiset.prod_cons]
     simp only [rootPushFamily, ContinuousMap.mul_apply, ContinuousMap.sub_apply,
@@ -583,8 +591,9 @@ theorem exists_norm_sub_lt_windingNumber_ne [Fact (0 < T)] (f : C(AddCircle T, �
     ∃ (g₁ g₂ : C(AddCircle T, ℂ)) (hg₁ : ∀ x, g₁ x ≠ 0) (hg₂ : ∀ x, g₂ x ≠ 0),
       ‖g₁ - f‖ < ε ∧ ‖g₂ - f‖ < ε ∧ g₁.windingNumber hg₁ ≠ g₂.windingNumber hg₂ := by
   -- Approximate `f` within `ε / 3` by a trigonometric polynomial `p`, then shift so `q x₀ = 0`.
-  have hdense : Dense (Submodule.span ℂ (Set.range (fourier (T := T))) : Set C(AddCircle T, ℂ)) :=
-    Submodule.dense_iff_topologicalClosure_eq_top.mpr span_fourier_closure_eq_top
+  have hdense : Dense (Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) : Set C(AddCircle
+      T, ℂ)) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr AddCircle.span_fourier_closure_eq_top
   obtain ⟨p, hp_dist, hp_mem⟩ := Metric.dense_iff.mp hdense f (ε / 3) (by positivity)
   rw [Metric.mem_ball, dist_eq_norm] at hp_dist
   have hpx₀ : ‖p x₀‖ < ε / 3 := by
@@ -592,23 +601,23 @@ theorem exists_norm_sub_lt_windingNumber_ne [Fact (0 < T)] (f : C(AddCircle T, �
       ‖p x₀‖ = ‖(p - f) x₀‖ := by simp [hx₀]
       _ ≤ ‖p - f‖ := ContinuousMap.norm_coe_le_norm (p - f) x₀
       _ < ε / 3 := hp_dist
-  let q : C(AddCircle T, ℂ) := p - p x₀ • fourier 0
-  have hq_mem : q ∈ Submodule.span ℂ (Set.range (fourier (T := T))) :=
+  let q : C(AddCircle T, ℂ) := p - p x₀ • AddCircle.fourier 0
+  have hq_mem : q ∈ Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) :=
     Submodule.sub_mem _ hp_mem
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
   have hqx₀ : q x₀ = 0 := by simp [q]
   have hq_norm : ‖q - f‖ < 2 * ε / 3 := by
-    have hconst_norm : ‖(p x₀ • fourier (T := T) 0 : C(AddCircle T, ℂ))‖ ≤ ‖p x₀‖ := by
+    have hconst_norm : ‖(p x₀ • AddCircle.fourier (T := T) 0 : C(AddCircle T, ℂ))‖ ≤ ‖p x₀‖ := by
       rw [ContinuousMap.norm_le _ (norm_nonneg _)]
       intro x
       simp
     calc
-      ‖q - f‖ = ‖(p - f) - p x₀ • fourier 0‖ := by
+      ‖q - f‖ = ‖(p - f) - p x₀ • AddCircle.fourier 0‖ := by
         congr 1
         ext x
         simp [q]
         ring
-      _ ≤ ‖p - f‖ + ‖(p x₀ • fourier (T := T) 0 : C(AddCircle T, ℂ))‖ := norm_sub_le _ _
+      _ ≤ ‖p - f‖ + ‖(p x₀ • AddCircle.fourier (T := T) 0 : C(AddCircle T, ℂ))‖ := norm_sub_le _ _
       _ < ε / 3 + ε / 3 := add_lt_add hp_dist (hconst_norm.trans_lt hpx₀)
       _ = 2 * ε / 3 := by ring
   obtain ⟨N, P, hP⟩ := exists_polynomial_of_mem_span_fourier hq_mem

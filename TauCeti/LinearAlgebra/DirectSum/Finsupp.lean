@@ -332,7 +332,7 @@ theorem finsuppTensorFinsupp'_map_signReversal_apply (S₁ : Set α) [DecidableP
   induction t with
   | tmul x y =>
     rw [TensorProduct.map_tmul, finsuppTensorFinsupp'_apply_apply,
-      finsuppTensorFinsupp'_apply_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      finsuppTensorFinsupp'_apply_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_apply, Finsupp.signReversal_apply]
     by_cases hq : q ∈ S₁ <;> by_cases hr : r ∈ S₂ <;> simp [hq, hr]
   | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht', mul_add]
@@ -348,7 +348,7 @@ theorem finsuppTensorFinsupp'_map_signEquiv_apply {β' : Type*} (ε : α → ℤ
   induction t with
   | tmul x y =>
     rw [TensorProduct.map_tmul, LinearMap.lTensor_tmul, finsuppTensorFinsupp'_apply_apply,
-      finsuppTensorFinsupp'_apply_apply, LinearEquiv.coe_coe, Finsupp.signEquiv_apply,
+      finsuppTensorFinsupp'_apply_apply, LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_apply,
       zsmul_eq_mul, mul_assoc]
   | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht', mul_add]
 

@@ -167,7 +167,7 @@ it is zero or its kernel is `H`. -/
 theorem domRestrict_eq_zero_iff_of_index_eq {p : ℕ} [Fact p.Prime] {H : AddSubgroup G}
     (hH : H.index = p) {χ : G →+ ZMod p} : χ.domRestrict H = 0 ↔ χ = 0 ∨ χ.ker = H := by
   have hle : χ.domRestrict H = 0 ↔ H ≤ χ.ker := by
-    simp [IsConcreteLE.le_iff]
+    simp [IsMemLE.le_iff_mem_imp_mem]
   rw [hle]
   refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hχ ↦ le_antisymm ?_ h, ?_⟩
   · have hmul := AddSubgroup.relIndex_mul_index h

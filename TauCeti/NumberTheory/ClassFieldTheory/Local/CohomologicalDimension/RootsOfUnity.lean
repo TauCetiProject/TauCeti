@@ -102,6 +102,10 @@ theorem subsingleton_h3_unitsCoeff_of_isOpen (V : Subgroup (AbsoluteGaloisGroup 
   let _ := algebraicExtensionValuativeRel K E
   let _ := algebraicExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
+  -- Instance search for these two times out here, first trying the `IntermediateField` instance
+  -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
+  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
+  let : Module E (SeparableClosure E) := Algebra.toModule
   have := subsingleton_h3_unitsRep E
   have : Subsingleton (continuousCohomology 3
       (ofDiscreteModule ℤ (Field.absoluteGaloisGroup E) (galRepOfModule ℤ E (UnitsCoeff E)).V)) :=

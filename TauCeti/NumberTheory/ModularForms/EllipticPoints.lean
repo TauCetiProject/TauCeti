@@ -33,6 +33,7 @@ weight `k` at the fixed point reads `f z = ζᵏ f z`. Hence a form invariant un
 public section
 
 open UpperHalfPlane ModularGroup MatrixGroups Matrix.SpecialLinearGroup
+open UpperHalfPlane (I)
 
 namespace TauCeti.ModularForm
 

@@ -243,11 +243,12 @@ theorem _root_.LinearMap.trace_symmetricTensorsRestrict_sub_trace_antisymmetricT
   set F := TensorProduct.map f f ∘ₗ (TensorProduct.comm K M M).toLinearMap with hF
   have hmapsPos : ∀ x ∈ symmetricTensors K M, F x ∈ symmetricTensors K M := by
     intro x hx
-    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_coe, mem_symmetricTensors.1 hx]
+    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mem_symmetricTensors.1 hx]
     exact f.map_self_mem_symmetricTensors hx
   have hmapsNeg : ∀ x ∈ antisymmetricTensors K M, F x ∈ antisymmetricTensors K M := by
     intro x hx
-    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_coe, mem_antisymmetricTensors.1 hx, map_neg]
+    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mem_antisymmetricTensors.1 hx,
+        map_neg]
     exact Submodule.neg_mem _ (f.map_self_mem_antisymmetricTensors hx)
   have hmaps : ∀ i : Bool, Set.MapsTo F
       (cond i (symmetricTensors K M) (antisymmetricTensors K M) : Submodule K (M ⊗[K] M))

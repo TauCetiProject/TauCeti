@@ -302,8 +302,8 @@ private theorem le_ker_proj_or_le_ker_proj_of_isTotallyIsotropic [IsDomain R]
   have hQ : ∀ v ∈ W, v 0 * v 1 = 0 := fun v hv ↦ by
     simpa [binaryQuadraticForm_apply] using hW.apply_eq_zero hv
   by_contra! h
-  obtain ⟨⟨a, ha, ha1⟩, ⟨b, hb, hb0⟩⟩ := And.intro (IsConcreteLE.not_le_iff_exists.mp h.1)
-    (IsConcreteLE.not_le_iff_exists.mp h.2)
+  obtain ⟨⟨a, ha, ha1⟩, ⟨b, hb, hb0⟩⟩ := And.intro (not_le_iff_exists_mem_notMem.mp h.1)
+    (not_le_iff_exists_mem_notMem.mp h.2)
   simp only [LinearMap.mem_ker, LinearMap.proj_apply] at ha1 hb0
   have ha0 : a 0 = 0 := (mul_eq_zero.mp (hQ a ha)).resolve_right ha1
   have hb1 : b 1 = 0 := (mul_eq_zero.mp (hQ b hb)).resolve_left hb0

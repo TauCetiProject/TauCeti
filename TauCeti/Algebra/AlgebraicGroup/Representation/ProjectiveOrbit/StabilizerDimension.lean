@@ -138,7 +138,7 @@ theorem preimage_toProjectiveOrbit_augmentationPoint
     exact (projectiveOrbitι m hm).isEmbedding.injective.eq_iff.symm
   rw [Set.mem_preimage, Set.mem_singleton_iff, hfg, ← hstab (toConv g),
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simp [IsConcreteLE.le_iff]
+  simp [IsMemLE.le_iff_mem_imp_mem]
 
 variable [_root_.IsReduced H]
 

@@ -110,10 +110,10 @@ noncomputable def hodgeTateMaps (u : ℤ) : Submodule (PadicAlgCl p) (T →ₛ�
   zero_mem' _ := by simp
   add_mem' hf hf' x := by
     filter_upwards [hf x, hf' x] with g h h'
-    simp [h, h', mul_add]
+    simp [h, h', mul_add, algEquiv_smul_add]
   smul_mem' a f hf x := by
     filter_upwards [hf x, (mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩).comap j] with g h ha
-    simp only [LinearMap.smul_apply, Algebra.smul_def, smul_mul', h]
+    simp only [LinearMap.smul_apply, Algebra.smul_def, algEquiv_smul_mul, h]
     rw [← coe_eq, ha, mul_left_comm]
 
 variable {j ρ γ} in
@@ -136,9 +136,9 @@ theorem mem_hodgeTateMaps_of_span {s : Set T} (hs : Submodule.span R s = ⊤)
   refine Submodule.span_induction (fun y hy ↦ hf y hy) (by simp) (fun y z _ _ hy hz ↦ ?_)
     (fun r y _ hy ↦ ?_) hx
   · filter_upwards [hy, hz] with g hgy hgz
-    simp [hgy, hgz, mul_add]
+    simp [hgy, hgz, mul_add, algEquiv_smul_add]
   · filter_upwards [hy, hγ r] with g hgy hgr
-    simp only [map_smul, map_smulₛₗ, smul_eq_mul, smul_mul', hgy, hgr]
+    simp only [map_smul, map_smulₛₗ, smul_eq_mul, algEquiv_smul_mul, hgy, hgr]
     ring
 
 section Pull
@@ -272,9 +272,9 @@ private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j �
         twist (-k i) σ.toRingEquiv * c i) * f i x = 0 := fun x hx ↦ by
       obtain ⟨h₁, h₂⟩ := hg x hx
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, h₂,
-        Finset.smul_sum, smul_mul'] at h₁
-      rw [← smul_eq_zero_iff_eq σ, Finset.smul_sum]
-      simp only [smul_mul', smul_inv_smul]
+        algEquiv_smul_sum, algEquiv_smul_mul] at h₁
+      rw [← algEquiv_smul_eq_zero_iff σ, algEquiv_smul_sum]
+      simp only [algEquiv_smul_mul, algEquiv_smul_inv_smul]
       calc _ = twist (-u) σ.toRingEquiv * ∑ i, σ • c i * σ • f i x -
             ∑ i, c i * (twist (-k i) σ.toRingEquiv * σ • f i x) := by
             simp only [sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
@@ -282,7 +282,7 @@ private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j �
         _ = 0 := by rw [h₁]; ring
     have := Fintype.linearIndependent_iff.1 hs _ (funext fun x : s ↦ by
       simpa [L, Finset.sum_apply] using hrel x x.property) i
-    rwa [smul_eq_zero_iff_eq, sub_eq_zero] at this
+    rwa [algEquiv_smul_eq_zero_iff, sub_eq_zero] at this
   have hkey' : ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
       twist (-u) σ.toRingEquiv * σ • c i = twist (-k i) σ.toRingEquiv * c i := by
     rw [← map_comap_of_mem hj]

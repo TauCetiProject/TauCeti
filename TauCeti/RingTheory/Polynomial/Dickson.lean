@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Algebra.Ring.GeomSum
 
 /-!
 # Evaluating Dickson polynomials

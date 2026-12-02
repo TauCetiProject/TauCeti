@@ -162,7 +162,7 @@ of the same knot exterior are isotopic homeomorphisms of the torus `S¹ × S¹`,
 are homeomorphic, by a homeomorphism that is the identity on the exterior. The two fillings then
 have the same slope (`TauCeti.IsSolidTorusNeighborhood.fillingSlope_eq_of_homotopic`). -/
 theorem exists_homeomorph_of_isotopic (F : DehnFilling h s Y) (F' : DehnFilling h s' Y')
-    (hFF' : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) F'.gluing) :
+    (hFF' : Isotopic F.gluing.toContinuousMap F'.gluing.toContinuousMap) :
     ∃ e : Y ≃ₜ Y', ∀ x, e (F.exteriorEmbedding x) = F'.exteriorEmbedding x := by
   obtain ⟨ψ, hψ⟩ := SolidTorus.exists_homeomorph_boundaryInclusion_symm_apply_of_isotopic hFF'.symm
   exact ⟨homeomorphOfSolidTorus F F' ψ hψ, homeomorphOfSolidTorus_exteriorEmbedding F F' ψ hψ⟩
@@ -173,8 +173,8 @@ homeomorphisms induced by invertible integral matrices, are homeomorphic, by a h
 is the identity on the exterior. -/
 theorem exists_homeomorph_of_isotopic_torusHomeomorph (F : DehnFilling h s Y)
     (F' : DehnFilling h s Y') {A A' : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph)
-    (hA' : Isotopic (F'.gluing : C(Circle × Circle, Circle × Circle)) A'.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap)
+    (hA' : Isotopic F'.gluing.toContinuousMap A'.torusHomeomorph.toContinuousMap) :
     ∃ e : Y ≃ₜ Y', ∀ x, e (F.exteriorEmbedding x) = F'.exteriorEmbedding x := by
   have hslope : h.fillingSlope A.torusHomeomorph = h.fillingSlope A'.torusHomeomorph := by
     rw [← h.fillingSlope_eq_of_homotopic hA.homotopic,
@@ -195,10 +195,10 @@ theorem exists_homeomorph_of_isotopic_torusHomeomorph (F : DehnFilling h s Y)
 induced by an invertible integral matrix is homeomorphic to the ambient space of the knot. -/
 theorem nonempty_homeomorph_of_fillingSlope_meridian
     (F : DehnFilling h h.framedBoundaryTorus.meridian Y) {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ X) := by
-  have h₁ : Isotopic (h.meridianDehnFilling.gluing : C(Circle × Circle, Circle × Circle))
-      (1 : GL (Fin 2) ℤ).torusHomeomorph := by
+  have h₁ : Isotopic h.meridianDehnFilling.gluing.toContinuousMap
+      (1 : GL (Fin 2) ℤ).torusHomeomorph.toContinuousMap := by
     rw [IsSolidTorusNeighborhood.meridianDehnFilling_gluing,
       Matrix.GeneralLinearGroup.torusHomeomorph_one]
     exact Isotopic.refl _ (Homeomorph.refl _).isEmbedding

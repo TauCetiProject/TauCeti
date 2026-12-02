@@ -64,7 +64,7 @@ noncomputable def cokernelDifferential : (N ⧸ LinearMap.range (closedHom f)) �
 theorem cokernelDifferential_mk (x : N) :
     cokernelDifferential f (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (N.differential x) := by
-  simp only [cokernelDifferential, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [cokernelDifferential, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply,
     LinearMap.restrictScalars_apply, Submodule.mkQ_apply]
 
@@ -139,7 +139,7 @@ noncomputable def cokernelπ :
     (fun _ x hx ↦ (mem_cokernelObj_grading_iff f).mpr ⟨x, hx, by simp⟩)
     (fun x ↦ by
       apply (cokernelEquiv f).injective
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cokernelEquiv_differential,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cokernelEquiv_differential,
         LinearEquiv.apply_symm_apply, Submodule.mkQ_apply, cokernelDifferential_mk])
 
 /-- The underlying cokernel projection is the quotient map followed by its carrier comparison. -/
@@ -156,7 +156,7 @@ theorem comp_cokernelπ : f ≫ cokernelπ f = 0 := by
   apply closedHom_ext
   intro x
   apply (cokernelEquiv f).injective
-  simp only [closedHom_comp, hom_cokernelπ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [closedHom_comp, hom_cokernelπ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, closedHom_zero, LinearMap.zero_apply, map_zero]
   exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨x, rfl⟩
 
@@ -192,11 +192,11 @@ noncomputable def cokernelIsColimit : IsColimit (cokernelCocone f) :=
           using hs).comp (cokernelEquiv f).toLinearMap)
       (fun _ x hx ↦ by
         obtain ⟨y, hy, he⟩ := (mem_cokernelObj_grading_iff f).mp hx
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         rw [← he, Submodule.liftQ_apply]
         exact closedHom_mem g hy)
       (fun x ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cokernelEquiv_differential]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cokernelEquiv_differential]
         induction (cokernelEquiv f x) using Submodule.Quotient.induction_on with
         | _ y =>
           simp only [Submodule.liftQ_apply, cokernelDifferential_mk]
@@ -205,7 +205,7 @@ noncomputable def cokernelIsColimit : IsColimit (cokernelCocone f) :=
       apply closedHom_ext
       intro x
       simp only [closedHom_comp, hom_cokernelπ, LinearMap.comp_apply, closedHom_closedHomOf,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, Submodule.mkQ_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, Submodule.mkQ_apply,
         Submodule.liftQ_apply])
     (fun g hg m hm ↦ by
       apply closedHom_ext
@@ -214,9 +214,9 @@ noncomputable def cokernelIsColimit : IsColimit (cokernelCocone f) :=
       induction z using Submodule.Quotient.induction_on with
       | _ y =>
         have hs := congrArg (fun l ↦ closedHom l y) hm
-        simp only [closedHom_comp, hom_cokernelπ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [closedHom_comp, hom_cokernelπ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           Submodule.mkQ_apply] at hs
-        simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearEquiv.apply_symm_apply, Submodule.liftQ_apply]
           using hs)
 

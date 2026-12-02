@@ -52,7 +52,7 @@ theorem precomp (hfg : AmbientIsotopic f g) (e : C(W, X)) :
 /-- Ambient isotopy survives postcomposition by a homeomorphism of ambient spaces. The witnessing
 ambient isotopy is obtained by transporting the original one across the homeomorphism. -/
 theorem postcomp_homeomorph (hfg : AmbientIsotopic f g) (h : Y ≃ₜ Z) :
-    AmbientIsotopic ((h : C(Y, Z)).comp f) ((h : C(Y, Z)).comp g) := by
+    AmbientIsotopic (h.toContinuousMap.comp f) (h.toContinuousMap.comp g) := by
   obtain ⟨Φ, hΦ⟩ := ambientIsotopic_def.mp hfg
   refine ambientIsotopic_def.mpr ⟨Φ.transport h, ?_⟩
   ext x
@@ -62,7 +62,7 @@ theorem postcomp_homeomorph (hfg : AmbientIsotopic f g) (h : Y ≃ₜ Z) :
 /-- The two-sided coordinate-change form: precompose the source by any continuous map and
 postcompose the ambient space by a homeomorphism. -/
 theorem postcomp_homeomorph_precomp (hfg : AmbientIsotopic f g) (h : Y ≃ₜ Z) (e : C(W, X)) :
-    AmbientIsotopic ((h : C(Y, Z)).comp (f.comp e)) ((h : C(Y, Z)).comp (g.comp e)) :=
+    AmbientIsotopic (h.toContinuousMap.comp (f.comp e)) (h.toContinuousMap.comp (g.comp e)) :=
   (hfg.precomp e).postcomp_homeomorph h
 
 end AmbientIsotopic

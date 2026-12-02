@@ -65,7 +65,8 @@ theorem exists_conj_eq_diagonal_of_henselian_fin_two
   have heig (γ : A) (hγ : P.IsRoot γ) :
       ∃ w, Module.End.HasEigenvector (toLin' M) (algebraMap A K γ) w :=
     ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ _).mpr (by
-      rw [IsRoot, Matrix.charpoly_toLin', ← hP, eval_map_apply, hγ.eq_zero, map_zero])
+      rw [IsRoot, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, ← hP, eval_map_apply,
+          hγ.eq_zero, map_zero])
       ).exists_hasEigenvector
   obtain ⟨w₁, hw₁⟩ := heig α hα
   obtain ⟨w₂, hw₂⟩ := heig β hβ

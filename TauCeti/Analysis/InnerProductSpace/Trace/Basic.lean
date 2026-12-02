@@ -160,7 +160,7 @@ theorem metricTrace_compl₁₂_linearIsometryEquiv {W' : Type*} [NormedAddCommG
       metricTrace B := by
   let b := stdOrthonormalBasis ℝ W
   rw [metricTrace_eq_sum _ b, metricTrace_eq_sum B (b.map e)]
-  simp only [LinearMap.compl₁₂_apply, OrthonormalBasis.map_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.compl₁₂_apply, OrthonormalBasis.map_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- The metric trace of the rank-one bilinear map `(v, w) ↦ ⟪u, v⟫ • A w` is `A u`. For the

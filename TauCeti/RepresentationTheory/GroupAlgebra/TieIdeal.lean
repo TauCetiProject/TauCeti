@@ -132,7 +132,7 @@ theorem tieIdeal_le_iff {𝔟 : Ideal (MvPolynomial J O)[G]} :
           (single (φ k) 1 - 1)) ∈ 𝔟) ∧
       ∀ r ∈ RingHom.ker (augmentation (MvPolynomial J O) G), r * ρ₀ ∈ 𝔟 := by
   simp only [tieIdeal, sup_le_iff, Submodule.map_le_iff_le_comap, Submodule.span_le,
-    Set.range_subset_iff, SetLike.mem_coe, IsConcreteLE.le_iff (S := RingHom.ker _),
+    Set.range_subset_iff, SetLike.mem_coe, IsMemLE.le_iff_mem_imp_mem (S := RingHom.ker _),
     Submodule.mem_comap, LinearMap.mulRight_apply, ← Algebra.commutes, ← Algebra.smul_def,
     and_assoc]
 

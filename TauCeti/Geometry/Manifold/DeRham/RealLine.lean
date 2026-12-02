@@ -103,7 +103,7 @@ theorem mem_exactCompactlySupportedForms_one_real {φ : SmoothForm 𝓘(ℝ, ℝ
     have hβ : (g - κ.val).val x 0 = F x - F R := by simp [κ, F]
     refine RoughForm.mem_support_iff.mp hx (ContinuousAlternatingMap.ext fun v ↦ ?_)
     rw [Subsingleton.elim v 0, hβ, hFc x (not_le.mp hxr), sub_self,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
   · rw [map_sub, hg, (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp κ.property, sub_zero]
 
 /-- Integration `H¹_c(ℝ) → ℝ` against the standard orientation is bijective. -/
@@ -154,7 +154,7 @@ theorem compactlySupportedDeRhamCohomology.integral_mk_funSMulₗ_realLineCoordF
     (SmoothForm.isSmoothForm _ |>.of_le (by simp)) ((mem_compactlySupportedForms _).mp
       ((mem_compactlySupportedClosedForms _).mp
         (funSMulₗ_realLineCoordForm_mem_compactlySupportedClosedForms hgc)).1)]
-  simp only [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+  simp only [SmoothForm.coe_funSMulₗ, FunLike.coe_smul, Pi.smul_apply,
     SmoothForm.realLineCoordForm_apply]
   -- The value of `g dx` on the unit vector `1` is `g r • 1 = g r`.
   exact congrArg (fun f : ℝ → ℝ ↦ ∫ r, f r) (funext fun r ↦ mul_one (g r))

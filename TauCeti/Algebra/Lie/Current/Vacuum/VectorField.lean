@@ -113,7 +113,7 @@ theorem vacuumVectorField_smul_vacuum {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (u 
     vacuumVectorField Φ hΦ hΦs a h hh (u • vacuum Φ hΦ hΦs a) =
       (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK) u • vacuum Φ hΦ hΦs a := by
   rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum]
-  simp only [vacuumVectorField, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [vacuumVectorField, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
     Submodule.Quotient.restrictScalarsEquiv_mk]
 

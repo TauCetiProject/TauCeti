@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Module.Projective.Schanuel
 import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Prod
+import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.Prod
 
 /-!

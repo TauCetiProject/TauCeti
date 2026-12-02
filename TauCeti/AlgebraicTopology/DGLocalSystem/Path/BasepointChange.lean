@@ -162,7 +162,7 @@ theorem pathChainToLoopChain_differential (δ : MoorePathBetween B a b)
     (x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     pathChainToLoopChain R δ (cubicalChainModuleDifferential _ _ R x) =
       cubicalChainDifferential (MooreLoopSpace B a) R (pathChainToLoopChain R δ x) := by
-  simp only [pathChainToLoopChain, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [pathChainToLoopChain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     cubicalChainModuleEquiv_differential, cubicalChainDifferential_cubicalChainSumMap]
 
 /-- Acting on the `0`-chain of `δ` after `pathChainToLoopChain` is the push-forward of appending
@@ -354,7 +354,7 @@ theorem tensorPathChainAct_tmul (m : M)
     (c : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     tensorPathChainAct M δ (tmul R (loopChainAlgebra B a R) m c) =
       op (pathChainToLoopChain R δ c) • m := by
-  rw [tensorPathChainAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_coe, rid_tmul,
+  rw [tensorPathChainAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_toLinearMap, rid_tmul,
     LinearMap.id_apply]
 
 /-- The map `M → M ⊗ C_*(P_{a→b} B)`, `m ↦ m ⊗ [δ]`, tensoring with the `0`-chain of `δ`. -/

@@ -108,7 +108,7 @@ theorem cartanMatrix_mul_inverseCartanMatrix
   have hcomp : (cartanEquiv R h).toIntLinearEquiv.toLinearMap.comp
       (cartanInverse R h).toIntLinearMap = LinearMap.id := by
     ext x
-    simpa only [LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_coe,
+    simpa only [LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
       AddEquiv.coe_toIntLinearEquiv, AddMonoidHom.coe_toIntLinearMap,
       ← cartanEquiv_symm_apply] using (cartanEquiv R h).apply_symm_apply x
   rw [hcomp, LinearMap.toMatrix_id]

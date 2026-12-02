@@ -104,8 +104,8 @@ theorem connectionForm_eq_sum_coeff_smul {κ : Type*} [Fintype κ] {t : κ → �
         ∑ k, ht.coeff k x (s j x) • ht.connectionForm cov k m x) := by
   ext v
   rw [connectionForm_apply, ht.coeff_sum_eq (fun y ↦ cov (s j) y (v 0)) (mem_of_mem_nhds hu')]
-  simp only [map_sum, map_smul, smul_eq_mul, ContinuousAlternatingMap.sum_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.add_apply]
+  simp only [map_sum, map_smul, smul_eq_mul, _root_.sum_apply,
+    _root_.smul_apply, _root_.add_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [mul_comm, ht.coeff_covariantDerivative_eq_add_sum cov hn' hu' hP m (v 0),
     TauCeti.mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply]

@@ -85,8 +85,8 @@ variable {p : ℕ} [Fact p.Prime] (hn3 : 3 < n) (c : ℤ_[p])
 `x₁^q (x₁, x₂)(x₃, x₄) ⋯ (x_{n-1}, x_n)` in `gr_1(F)`, for `n ≥ 4` and `p ∣ q`. -/
 theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (hq : p ∣ q) :
     gradedMap p
-        (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1
+        (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
+        (symplecticTransvection hn3 c).toContinuousMonoidHom.continuous 1
         (gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo q n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one hq n _⟩) =
       gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo q n (freeProPGen p n),
@@ -95,14 +95,14 @@ theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (
   -- `[ξ₁, c ξ₄]` it creates from `(x₁, x₂)` and `[-c ξ₁, ξ₄]` from `(x₃, x₄)` cancel.
   obtain ⟨k, hk⟩ : ∃ k, n / 2 = k + 2 := ⟨n / 2 - 2, by omega⟩
   have hσ : ∀ m, m ≠ 1 → m ≠ 2 →
-      (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+      (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
         (freeProPGen p n m) = freeProPGen p n m :=
     fun m hm₁ hm₂ ↦ symplecticTransvection_freeProPGen_of_ne hn3 c m hm₁ hm₂
-  have hσ₁ : (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+  have hσ₁ : (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
       (freeProPGen p n 1) =
       freeProPGen p n 1 * (isProP_freeProP p (Fin n)).padicPow (freeProPGen p n 3) c :=
     symplecticTransvection_freeProPGen_one hn3 c
-  have hσ₂ : (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+  have hσ₂ : (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
       (freeProPGen p n 2) =
       freeProPGen p n 2 * (isProP_freeProP p (Fin n)).padicPow (freeProPGen p n 0) (-c) :=
     symplecticTransvection_freeProPGen_two hn3 c
@@ -115,10 +115,10 @@ theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (
   have hrest : ∀ i ∈ Finset.range k,
       gradedBracket p (freeProP p (Fin n)) 0 0
         (gradedMkZero p _
-          ((symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+          ((symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
             (freeProPGen p n (2 * (i + 1 + 1)))))
         (gradedMkZero p _
-          ((symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+          ((symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
             (freeProPGen p n (2 * (i + 1 + 1) + 1)))) =
       gradedBracket p (freeProP p (Fin n)) 0 0
         (gradedMkZero p _ (freeProPGen p n (2 * (i + 1 + 1))))
@@ -411,12 +411,12 @@ private theorem gradedMk_demushkinWordTwoEven_eq_gradedMk_symm (hn3 : 3 < n) (d 
   -- normal-form word.
   have hinj := gradedMap_injective (p := 2) (symplecticTransvection hn3 d) 1
   have h : gradedMap 2
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.toMonoidHom
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.continuous 1
         (gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨(symplecticTransvection hn3 d).symm r, hr₂₁⟩) =
       gradedMap 2
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.toMonoidHom
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.continuous 1
         (gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordNeTwo 2 n (freeProPGen 2 n), h₀⟩) := by
     rw [gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo hn3 d dvd_rfl,
       gradedMap_gradedMk, ← hcls]
@@ -502,25 +502,26 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_isCro
   -- Step 4: the symplectic transvection pair `x₂ ↦ x₂ x₄^d`, `x₃ ↦ x₃ x₁^{-d}` makes `χ(x₂) = -1`.
   obtain ⟨χ₂, hχ₂⟩ : ∃ χ₂ : freeProP 2 (Fin n) →ₜ* ℤ_[2]ˣ,
       ∀ y, χ₂ y = χ (symplecticTransvection hn3 d y) :=
-    ⟨χ.comp (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)),
+    ⟨χ.comp (symplecticTransvection hn3 d).toContinuousMonoidHom,
       fun y ↦ by
-        rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe]⟩
+        rw [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+          ContinuousMulEquiv.coe_toContinuousMonoidHom]⟩
   obtain ⟨hχ₂₁, hχ₂₃, hχ₂ne⟩ :=
     apply_freeProPGen_of_forall_apply_eq_symplecticTransvection hn3 hχ₂ hd hv
   -- The relator `r₂` in the new basis: every crossed homomorphism for `χ₂` kills it.
   have hr₂₁ : (symplecticTransvection hn3 d).symm r ∈
       pLowerCentralSeries 2 (freeProP 2 (Fin n)) 1 :=
     MonoidHom.map_pLowerCentralSeries_le
-      ((symplecticTransvection hn3 d).symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-      ((symplecticTransvection hn3 d).symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous
+      (symplecticTransvection hn3 d).symm.toContinuousMonoidHom.toMonoidHom
+      (symplecticTransvection hn3 d).symm.toContinuousMonoidHom.continuous
       1 ⟨r, hr₁, rfl⟩
   have hkill₂ : ∀ D : freeProP 2 (Fin n) → ℤ_[2], Continuous D → IsCrossedHom χ₂ D →
       D ((symplecticTransvection hn3 d).symm r) = 0 := fun D hDc hD ↦
-    hkill _ (hDc.comp ((symplecticTransvection hn3 d).symm :
-        freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous)
-      (hD.comp ((symplecticTransvection hn3 d).symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n))
+    hkill _ (hDc.comp (symplecticTransvection hn3 d).symm.toContinuousMonoidHom.continuous)
+      (hD.comp (symplecticTransvection hn3 d).symm.toContinuousMonoidHom
         fun y ↦ by
-          rw [hχ₂, ContinuousMonoidHom.coe_coe, (symplecticTransvection hn3 d).apply_symm_apply])
+          rw [hχ₂, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+            (symplecticTransvection hn3 d).apply_symm_apply])
   -- `r₂` has the class of the exact normal-form word in `gr_1(F)`.
   have hcls := gradedMk_demushkinWordTwoEven_eq_gradedMk_symm hn3 d (by omega) hr₁ hr₂₁
     (demushkinWordNeTwo_mem_pLowerCentralSeries_one dvd_rfl n _)
@@ -574,8 +575,8 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq
     labuteComm (freeProPGen 2 n 0) (freeProPGen 2 n 1) *
     demushkinWordNeTwo q (n - 2) (fun i ↦ freeProPGen 2 n (i + 2)) with hrex
   have hrex₁ : rex ∈ pLowerCentralSeries 2 (freeProP 2 (Fin n)) 1 := he₀ ▸
-    (e₀ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom.map_pLowerCentralSeries_le
-      (e₀ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+    e₀.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₀.toContinuousMonoidHom.continuous 1
       ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two).symm.le hr, rfl⟩
   -- Step 2: the presented group on `rex` is Demushkin with the same image of the canonical
   -- character, which is read on `F` as a character `χ₁` killed by the crossed homomorphisms.
