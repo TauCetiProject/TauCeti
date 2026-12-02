@@ -366,8 +366,7 @@ theorem HasWeakFDerivOn.integral_inner_gradient_add_mul_laplacian_mul_eq {v : E 
   have hgχ : ContDiff ℝ ∞ (∇ χ) := hχ.gradient_right (m := ∞) (by simp)
   have hts : tsupport (fun x ↦ φ x • ∇ χ x) ⊆ tsupport χ :=
     (tsupport_smul_subset_right _ _).trans <|
-      tsupport_subset_of_forall_notMem_eq_zero (fun _ ↦ gradient_of_notMem_tsupport)
-        (isClosed_tsupport χ)
+      (isClosed_tsupport χ).tsupport_subset_iff.2 fun _ ↦ gradient_of_notMem_tsupport
   let Φ : 𝓓(Ω, E) := ⟨fun x ↦ φ x • ∇ χ x, hφ.smul hgχ,
     hχc.of_isClosed_subset (isClosed_tsupport _) hts, hts.trans hχΩ⟩
   have hΦ : (Φ : E → E) = fun x ↦ φ x • ∇ χ x := TestFunction.coe_mk
@@ -398,7 +397,7 @@ theorem HasWeakFDerivOn.integral_laplacian_mul_cutoff_mul_eq {v f : E → ℝ} {
       LocallyIntegrableOn q Ω μ → Integrable (fun x ↦ c x * q x) μ := fun {c _} hc hc0 hq ↦ by
     simpa only [smul_eq_mul] using hq.integrable_smul_left_of_hasCompactSupport hc.continuousOn
       (.intro hχc hc0)
-      ((tsupport_subset_of_forall_notMem_eq_zero hc0 (isClosed_tsupport χ)).trans hχΩ)
+      (((isClosed_tsupport χ).tsupport_subset_iff.2 hc0).trans hχΩ)
   have I₁ : Integrable (fun x ↦ Δ (fun y ↦ χ y * φ y) x * v x) μ :=
     hint ((hχ.mul hφ).of_le (m := 2) (by simp)).continuous_laplacian (fun _ hx ↦
       laplacian_of_notMem_tsupport fun h ↦ hx (tsupport_mul_subset_left h)) hv.locallyIntegrableOn
@@ -418,7 +417,7 @@ theorem HasWeakFDerivOn.integral_laplacian_mul_cutoff_mul_eq {v f : E → ℝ} {
     simpa only [real_inner_smul_left] using
       hv.locallyIntegrableOn_gradient.integrable_inner_left_of_hasCompactSupport (𝕜 := ℝ)
         (g := fun x ↦ φ x • ∇ χ x) (hφ.continuous.smul hcgχ).continuousOn (.intro hχc h0)
-        ((tsupport_subset_of_forall_notMem_eq_zero h0 (isClosed_tsupport χ)).trans hχΩ)
+        (((isClosed_tsupport χ).tsupport_subset_iff.2 h0).trans hχΩ)
   -- Poisson's equation against `χ φ`, then split both sides by linearity.
   have hB : ∫ x, Δ (fun y ↦ χ y * φ y) x * v x ∂μ = ∫ x, χ x * φ x * f x ∂μ := by
     simpa only [TestFunction.coe_mk, smul_eq_mul] using
