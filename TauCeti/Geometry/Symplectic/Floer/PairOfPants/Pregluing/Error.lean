@@ -355,8 +355,10 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
   set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
   have hFc : ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ = 0 :=
-    floerOperator_preglueEnd_comp_positiveEndChart_eq_zero ω hR1 hxp hvp huF' hvF
-      (by linarith) hζ2 fun h ↦ by linarith [h.2]
+    preglueEnd_eq_preglueEndChart q x u v R ▸
+      ω.floerOperator_preglueEndChart_comp_eq_zero (isEndChart_positiveEndChart q) Je'
+        (positiveEndHamiltonian H q) hR1 hxp hvp huF' hvF (by linarith) hζ2
+        fun h ↦ by linarith [h.2]
   have h0 := hΦ (by linarith)
   rw [scaledEndError, hFc, map_zero, smul_zero, smul_zero, add_zero, smul_zero,
     smul_eq_zero] at h0
