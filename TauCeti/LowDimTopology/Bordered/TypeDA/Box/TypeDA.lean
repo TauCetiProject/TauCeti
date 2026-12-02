@@ -447,30 +447,8 @@ theorem boxTypeDACoeff_eq_zero_of_mul_lt (hdB : IsUngradedDGAlgebra dB) {K L : �
   swap
   · rfl
   -- Some block of the cut carries no operation of `Q`: it is decreasing or of length `≥ L`.
-  obtain ⟨t, ht⟩ : ∃ t : Fin k, Q.blockMatrix c (x t.castSucc) (x t.succ) = 0 := by
-    by_contra hne
-    push Not at hne
-    have hstep (t : Fin k) :
-        (x t.castSucc : ℕ) ≤ x t.succ ∧ (x t.succ : ℕ) < x t.castSucc + L := by
-      have hle : (x t.castSucc : ℕ) ≤ x t.succ := by
-        by_contra hlt
-        exact hne t (Q.blockMatrix_apply_of_lt c (Fin.lt_def.mpr (not_le.mp hlt)))
-      refine ⟨hle, ?_⟩
-      by_contra hge
-      exact hne t (by rw [Q.blockMatrix_apply_of_le c hle, hL _ (by omega), zero_apply])
-    -- Along such a cut the endpoint after `t` blocks is at most `t * L`.
-    have hbound (t : Fin (k + 1)) : (x t : ℕ) ≤ t * L := by
-      induction t using Fin.induction with
-      | zero => simp [hx.1]
-      | succ t ih =>
-        have := hstep t
-        rw [Fin.val_succ, add_mul, one_mul]
-        rw [Fin.val_castSucc] at ih
-        omega
-    have hlast := hbound (Fin.last k)
-    rw [hx.2.1, Fin.val_last, Fin.val_last] at hlast
-    have : k * L ≤ K * L := Nat.mul_le_mul_right L (Finset.mem_range.mp hk).le
-    omega
+  obtain ⟨t, ht⟩ := Q.exists_blockMatrix_eq_zero_of_mul_lt hL c hx.1 hx.2.1
+    ((Nat.mul_le_mul_right L (Finset.mem_range.mp hk).le).trans_lt hn)
   rw [(P.coeff k).map_coord_zero t (by rw [ht, Matrix.zero_apply]), Matrix.zero_apply]
 
 /-- The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do, so that

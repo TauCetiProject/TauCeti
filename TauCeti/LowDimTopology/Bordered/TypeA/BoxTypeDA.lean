@@ -71,6 +71,12 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
 * `TauCeti.TypeDAStructure.typeABoxAct_apply`: the operations of `M ⊠ P` as sums over cuts.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`: the operations of `M ⊠ P` as
   a twisted differential along the block matrix.
+* `TauCeti.TypeDAStructure.typeABoxAct_map`: `M ⊠ P` is natural in isomorphisms of `A∞` modules.
+* `TauCeti.TypeDAStructure.exists_blockMatrix_eq_zero_of_mul_lt` and
+  `TauCeti.TypeDAStructure.exists_forall_ge_typeABoxModule_act_eq_zero`: the operations of `M ⊠ P`
+  vanish from some arity on when those of `M` and `P` do, so that `M ⊠ P` can be paired again.
+* `TauCeti.TypeDAStructure.blockMatrix_comp_add`: the block matrix of a block of the inputs is a
+  part of the block matrix of all of them.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
   are the composite terms of the structure relations of `P`.
 * `TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero` and
@@ -137,6 +143,50 @@ theorem blockMatrix_apply_mul_idem {n : ℕ} (a : Fin n → A) (x x' : Fin (n + 
   split_ifs
   · exact P.coeff_mul_idem _ _ _ _
   · rw [Matrix.zero_apply, zero_mul]
+
+/-- The block matrix of a block `a_{s+1}, …, a_{s+m}` of the inputs is the part of the block
+matrix of `a` between `s` and `s + m`: its entry from `x` to `x'` is the entry of the block matrix
+of `a` from `s + x` to `s + x'`. -/
+theorem blockMatrix_comp_add {n : ℕ} (a : Fin n → A) {s m : ℕ} (h : s + m ≤ n)
+    (x x' : Fin (m + 1)) :
+    P.blockMatrix (fun l : Fin m => a ⟨s + l, by omega⟩) x x' =
+      P.blockMatrix a ⟨s + x, by omega⟩ ⟨s + x', by omega⟩ := by
+  by_cases hx : (x : ℕ) ≤ x'
+  · rw [P.blockMatrix_apply_of_le _ hx, P.blockMatrix_apply_of_le _ (by simp only; omega)]
+    exact multilinearFamily_congr P.coeff (by simp only; omega) fun l =>
+      congrArg a (Fin.ext (by simp only [Fin.val_cast]; omega))
+  · rw [P.blockMatrix_apply_of_lt _ (Fin.lt_def.mpr (by omega)),
+      P.blockMatrix_apply_of_lt _ (Fin.lt_def.mpr (by simp only; omega))]
+
+/-- **Long cuts meet a vanishing block.** If the operations of `P` vanish from arity `L` on, a cut
+`0 = x₀, …, x_k = n` of `a₁, …, aₙ` into `k` blocks with `k * L < n` has a block whose entry of the
+block matrix vanishes: either it is decreasing, or it has length at least `L`. -/
+theorem exists_blockMatrix_eq_zero_of_mul_lt {L : ℕ} (hL : ∀ l, L ≤ l → P.coeff l = 0) {n k : ℕ}
+    (a : Fin n → A) {x : Fin (k + 1) → Fin (n + 1)} (hx0 : x 0 = 0)
+    (hxl : x (Fin.last k) = Fin.last n) (hn : k * L < n) :
+    ∃ t : Fin k, P.blockMatrix a (x t.castSucc) (x t.succ) = 0 := by
+  by_contra hne
+  push Not at hne
+  have hstep (t : Fin k) :
+      (x t.castSucc : ℕ) ≤ x t.succ ∧ (x t.succ : ℕ) < x t.castSucc + L := by
+    have hle : (x t.castSucc : ℕ) ≤ x t.succ := by
+      by_contra hlt
+      exact hne t (P.blockMatrix_apply_of_lt a (Fin.lt_def.mpr (not_le.mp hlt)))
+    refine ⟨hle, ?_⟩
+    by_contra hge
+    exact hne t (by rw [P.blockMatrix_apply_of_le a hle, hL _ (by omega), zero_apply])
+  -- Along such a cut the endpoint after `t` blocks is at most `t * L`.
+  have hbound (t : Fin (k + 1)) : (x t : ℕ) ≤ t * L := by
+    induction t using Fin.induction with
+    | zero => simp [hx0]
+    | succ t ih =>
+      have := hstep t
+      rw [Fin.val_succ, add_mul, one_mul]
+      rw [Fin.val_castSucc] at ih
+      omega
+  have hlast := hbound (Fin.last k)
+  rw [hxl, Fin.val_last, Fin.val_last] at hlast
+  omega
 
 /-- Changing an input outside the block from `x` to `x'` does not change the entry. -/
 theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
@@ -907,6 +957,49 @@ theorem typeABoxAct_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : 
   rw [P.typeABoxAct_eq_sum Mm hK, _root_.sum_apply, LinearMap.sum_apply]
   exact Finset.sum_congr rfl fun k _ =>
     (Mm.matrix Y).matrixAct_single_apply (Fin (n + 1)) k _ 0 ψ (Fin.last n)
+
+/-- **The box tensor product is natural in isomorphisms of `A∞` modules.** If a linear equivalence
+`e : M ≃ M'` carries the operations of `M` to those of `M'`, and those of `M` vanish from some
+arity on, then `e`, applied to each component of the row vectors, carries the operations of
+`M ⊠ P` to those of `M' ⊠ P`. -/
+theorem typeABoxAct_map {M' : Type*} [AddCommGroup M'] [Module R M']
+    (Mm' : UngradedAInfinityRightModule dB M') (e : M ≃ₗ[R] M')
+    (he : ∀ n b m, Mm'.act n b (e m) = e (Mm.act n b m)) {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A) (ψ : Y → M) (y : Y) :
+    P.typeABoxAct Mm' n a (fun y => e (ψ y)) y = e (P.typeABoxAct Mm n a ψ y) := by
+  have hK' (k : ℕ) (hk : K ≤ k) : Mm'.act k = 0 := by
+    refine MultilinearMap.ext fun b => LinearMap.ext fun m => ?_
+    rw [← e.apply_symm_apply m, he, hK k hk]
+    simp
+  rw [P.typeABoxAct_apply Mm' hK', P.typeABoxAct_apply Mm hK]
+  simp only [Finset.sum_apply, map_sum, apply_ite (fun m : Y → M => m y), Pi.zero_apply,
+    apply_ite e, map_zero, UngradedAInfinityRightModule.matrix_act,
+    UngradedAInfinityRightModule.matrixAct_apply, apply_ite (fun m : Y → M' => m y), he]
+
+/-- **The operations of `M ⊠ P` vanish from some arity on when those of `M` and `P` do.** If the
+operations of `M` vanish from arity `K` on and those of `P` from arity `L` on, those of `M ⊠ P`
+vanish beyond arity `K * L`: a cut of `a₁, …, aₙ` into fewer than `K` blocks has a block of length
+at least `L` once `n > K * L`. -/
+theorem typeABoxAct_eq_zero_of_mul_lt {K L : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
+    (hL : ∀ l, L ≤ l → P.coeff l = 0) {n : ℕ} (hn : K * L < n) : P.typeABoxAct Mm n = 0 := by
+  refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => ?_
+  rw [P.typeABoxAct_apply Mm hK, zero_apply, LinearMap.zero_apply]
+  refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun x _ => ?_
+  split_ifs with hx
+  · obtain ⟨t, ht⟩ := P.exists_blockMatrix_eq_zero_of_mul_lt hL a hx.1 hx.2
+      ((Nat.mul_le_mul_right L (Finset.mem_range.mp hk).le).trans_lt hn)
+    rw [((Mm.matrix Y).act k).map_coord_zero t ht, LinearMap.zero_apply]
+  · rfl
+
+/-- The operations of `M ⊠ P` vanish from some arity on when those of `M` and `P` do, so that
+`M ⊠ P` can in turn be paired with type `D` structures and with type `DA` bimodules. -/
+theorem exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2]
+    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
+    ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm hM).act k = 0 :=
+  let ⟨K, hK⟩ := hM
+  let ⟨L, hL⟩ := hP
+  ⟨K * L + 1, fun k hk => by
+    rw [typeABoxModule_act, P.typeABoxAct_eq_zero_of_mul_lt Mm hK hL (by omega)]⟩
 
 /-- **For a differential module, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.**
 A differential module, viewed as an `A∞` module, has no operations beyond `m₂`, so only the cuts
