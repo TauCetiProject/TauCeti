@@ -32,7 +32,8 @@ are related by `RingOfIntegers.mapRingEquiv e`.
 The named imaginary quadratic fields are `GaussianField` and `EisensteinField`, modeled by the
 fourth and third cyclotomic fields over `ℚ`. Their complex embeddings `gaussianEmbedding` and
 `eisensteinEmbedding` are chosen via `IsAlgClosed.lift`. The chosen integral primitive roots
-`gaussianI` and `eisensteinOmega` satisfy `gaussianI_sq` and `eisensteinOmega_sq_add_self_add_one`.
+`gaussianI` and `eisensteinOmega` satisfy `gaussianI_sq` and
+`eisensteinOmega_sq_add_eisensteinOmega_add_one`.
 
 The congruence subgroup is defined using reduction in the special linear group. Over a quotient
 ring the centre can contain scalars other than `±1`, so reduction in the projective special
@@ -93,7 +94,7 @@ noncomputable def eisensteinOmega : 𝓞 EisensteinField :=
   (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger
 
 /-- The Eisenstein integer `eisensteinOmega` is a root of `X ^ 2 + X + 1`. -/
-@[simp] theorem eisensteinOmega_sq_add_self_add_one :
+@[simp] theorem eisensteinOmega_sq_add_eisensteinOmega_add_one :
     eisensteinOmega ^ 2 + eisensteinOmega + 1 = 0 := calc
   _ = 1 + eisensteinOmega + eisensteinOmega ^ 2 := by ac_rfl
   _ = 0 :=
