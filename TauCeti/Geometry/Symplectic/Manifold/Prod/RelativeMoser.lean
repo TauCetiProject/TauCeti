@@ -114,18 +114,14 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
   have h4 : finrank ℝ (TangentSpace (I.prod J) p) = 4 :=
     (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
   -- The product form pairs the two coordinate planes trivially and is positive on each.
-  have hω (a b : TangentSpace I p.1) (c d : TangentSpace J p.2) :
-      (σ.prod τ).eval₂ p (a, c) (b, d) = σ.eval₂ p.1 a b + τ.eval₂ p.2 c d := by
-    -- `erw`: the pairs `(a, c)` are elaborated in `E × F` rather than in the tangent space.
-    erw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply]
   have hcross (a : TangentSpace I p.1) (d : TangentSpace J p.2) :
-      (σ.prod τ).eval₂ p (a, 0) (0, d) = 0 := (hω a 0 0 d).trans (by
+      (σ.prod τ).eval₂ p (a, 0) (0, d) = 0 := (eval₂_prod_mk σ τ p a 0 0 d).trans (by
     rw [SmoothBundleForm.eval₂_zero_right, SmoothBundleForm.eval₂_zero_left, add_zero])
   have hω₁ : 0 < (σ.prod τ).eval₂ p (v, 0) (v', 0) := by
-    refine hv.trans_eq ((hω v v' 0 0).trans ?_).symm
+    refine hv.trans_eq ((eval₂_prod_mk σ τ p v v' 0 0).trans ?_).symm
     rw [SmoothBundleForm.eval₂_zero_right, add_zero]
   have hω₂ : 0 < (σ.prod τ).eval₂ p (0, w) (0, w') := by
-    refine hw.trans_eq ((hω 0 0 w w').trans ?_).symm
+    refine hw.trans_eq ((eval₂_prod_mk σ τ p 0 0 w w').trans ?_).symm
     rw [SmoothBundleForm.eval₂_zero_left, zero_add]
   -- The value of the path at `p` lies on the segment between the values of `ω` and `β`.
   have hseg : (σ.prod τ + s • (β - σ.prod τ)).val p ∈ segment ℝ ((σ.prod τ).val p) (β.val p) := by
@@ -198,8 +194,9 @@ theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E 
     (η := α) fun p hp ↦ by
       rw [← hα, Submodule.coe_sub, Pi.sub_apply, hβU p hp, sub_self]
   have hα' : (β - σ.prod τ).val = mextDeriv (α - mextDerivₗ (I.prod J) 0 μ).val := by
-    rw [← mextDerivₗ_apply, map_sub, ← LinearMap.comp_apply (mextDerivₗ (I.prod J) 1),
-      mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply, sub_zero, mextDerivₗ_apply, hα]
+    -- `d (α - dμ) = dα - d(dμ) = dα`
+    rw [← mextDerivₗ_apply, map_sub]
+    simpa using hα
   have hβc : β.IsClosed :=
     (isClosed_prod hσ.isClosed hτ.isClosed).of_mextDeriv_eq_sub (β := α) hα.symm
   obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_mpullback_add_smul_eq (σ.prod τ) β _ hα'
