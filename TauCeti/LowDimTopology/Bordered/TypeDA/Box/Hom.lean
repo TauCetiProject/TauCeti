@@ -45,10 +45,11 @@ product of type `DA` bimodules is invariant under homotopy equivalences of its f
   coefficients are given by the same formula with the coefficients of the homotopy
   (`TauCeti.TypeDAHom.Homotopy.boxTypeDA_coeff_eq_sum`).
 * **Composites.** For `f : P → P'` and `g : P' → P''`, the family `fromBlocks (g ∘ f) 0 0 g` is a
-  homomorphism from the mapping cone of `f` to that of the identity of `P''`: in its corner, the
-  composite of `f` with `g` cancels that of `g ∘ f` with the identity. Its box tensor product with
-  `Q` is a homomorphism whose blocks are `(g ∘ f) ⊠ Q`, `g ⊠ Q` and zero, between box tensor
-  products of mapping cones whose corners are `f ⊠ Q` and `id ⊠ Q`. Its relation in the corner
+  homomorphism from the mapping cone of `f` to that of the identity of `P''`
+  (`TauCeti.TypeDAHom.compConeHom`): in its corner, the composite of `f` with `g` cancels that of
+  `g ∘ f` with the identity. Its box tensor product with `Q` is a homomorphism whose blocks are
+  `(g ∘ f) ⊠ Q`, `g ⊠ Q` and zero, between box tensor products of mapping cones whose corners are
+  `f ⊠ Q` and `id ⊠ Q`. Its relation in the corner
   (`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr`) is
   `(g ⊠ Q) ∘ (f ⊠ Q) + ((g ∘ f) ⊠ Q) ∘ id = 0`, so `(g ∘ f) ⊠ Q = (g ⊠ Q) ∘ (f ⊠ Q)`
   (`TauCeti.TypeDAHom.boxTypeDA_comp`).
@@ -97,6 +98,11 @@ variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
   (Q : TypeDAStructure dC dA ιA Z) [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
   (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hP' : ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
 
+/-- Two properties holding from some arity on hold together from some arity on. -/
+private theorem exists_forall_ge_and {p q : ℕ → Prop} (hp : ∃ K, ∀ k, K ≤ k → p k)
+    (hq : ∃ K, ∀ k, K ≤ k → q k) : ∃ K, ∀ k, K ≤ k → p k ∧ q k :=
+  Filter.eventually_atTop.1 ((Filter.eventually_atTop.2 hp).and (Filter.eventually_atTop.2 hq))
+
 /-! ### The box tensor product of a mapping cone -/
 
 section ConeBlocks
@@ -104,26 +110,12 @@ section ConeBlocks
 variable (f : TypeDAHom P P') {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
 include hK
 
-omit [DecidableEq Y] [DecidableEq Y'] [CharP R 2] in
-/-- The operations of `P` vanish beyond any arity beyond which those of the mapping cone do. -/
-private theorem coeff_eq_zero_of_cone (k : ℕ) (hk : K ≤ k) : P.coeff k = 0 :=
-  MultilinearMap.ext fun a => by
-    ext y y'
-    simpa using congrFun (congrFun (congrArg (· a) (hK k hk)) (.inl y)) (.inl y')
-
-omit [DecidableEq Y] [DecidableEq Y'] [CharP R 2] in
-/-- The operations of `P'` vanish beyond any arity beyond which those of the mapping cone do. -/
-private theorem coeff_eq_zero_of_cone' (k : ℕ) (hk : K ≤ k) : P'.coeff k = 0 :=
-  MultilinearMap.ext fun a => by
-    ext y y'
-    simpa using congrFun (congrFun (congrArg (· a) (hK k hk)) (.inr y)) (.inr y')
-
 /-- The block of `cone f ⊠ Q` on the generators of `P` is `P ⊠ Q`. -/
 private theorem boxTypeDACoeff_cone_inl_inl (n : ℕ) (c : Fin n → C) (y y' : Y) (z z' : Z) :
     f.cone.boxTypeDACoeff Q hdB n c (.inl y, z) (.inl y', z') =
       P.boxTypeDACoeff Q hdB n c (y, z) (y', z') := by
   rw [TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB hK,
-    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (coeff_eq_zero_of_cone f hK)]
+    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (coeff_eq_zero_of_cone_coeff_eq_zero hK)]
   simp
 
 /-- The block of `cone f ⊠ Q` on the generators of `P'` is `P' ⊠ Q`. -/
@@ -131,7 +123,7 @@ private theorem boxTypeDACoeff_cone_inr_inr (n : ℕ) (c : Fin n → C) (y y' : 
     f.cone.boxTypeDACoeff Q hdB n c (.inr y, z) (.inr y', z') =
       P'.boxTypeDACoeff Q hdB n c (y, z) (y', z') := by
   rw [TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB hK,
-    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (coeff_eq_zero_of_cone' f hK)]
+    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (coeff_eq_zero_of_cone_coeff_eq_zero' hK)]
   simp
 
 /-- The corner of `cone f ⊠ Q`: the sum over cuts and paths of the coefficients of `f`. -/
@@ -199,32 +191,30 @@ private theorem boxTypeDA_coeff_apply (f : TypeDAHom P P') (hf : ∃ K, ∀ k, K
 
 /-- **`– ⊠ Q` is additive**: `(f + g) ⊠ Q = f ⊠ Q + g ⊠ Q`. -/
 theorem boxTypeDA_add (f g : TypeDAHom P P') (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
-    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) (hfg : ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0) :
-    (f + g).boxTypeDA Q hdB hP hP' hfg =
+    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    (f + g).boxTypeDA Q hdB hP hP' (exists_forall_ge_add_coeff_eq_zero hf hg) =
       f.boxTypeDA Q hdB hP hP' hf + g.boxTypeDA Q hdB hP hP' hg := by
-  have ⟨Kf, hKf⟩ := hf
-  have ⟨Kg, hKg⟩ := hg
-  have hf' (k : ℕ) (hk : Kf + Kg ≤ k) : f.coeff k = 0 := hKf k (by omega)
-  have hg' (k : ℕ) (hk : Kf + Kg ≤ k) : g.coeff k = 0 := hKg k (by omega)
-  have hfg' (k : ℕ) (hk : Kf + Kg ≤ k) : (f + g).coeff k = 0 := by
-    rw [add_coeff, hf' k hk, hg' k hk, add_zero]
+  obtain ⟨K, hK⟩ := exists_forall_ge_and (exists_forall_ge_and hf hg)
+    (exists_forall_ge_add_coeff_eq_zero hf hg)
   ext n c p q
   rw [add_coeff, add_apply, Matrix.add_apply,
-    boxTypeDA_coeff_eq_sum Q hdB hP hP' _ hfg hfg',
-    boxTypeDA_coeff_eq_sum Q hdB hP hP' _ hf hf', boxTypeDA_coeff_eq_sum Q hdB hP hP' _ hg hg']
+    boxTypeDA_coeff_eq_sum Q hdB hP hP' _ _ fun k hk => (hK k hk).2,
+    boxTypeDA_coeff_eq_sum Q hdB hP hP' _ hf fun k hk => (hK k hk).1.1,
+    boxTypeDA_coeff_eq_sum Q hdB hP hP' _ hg fun k hk => (hK k hk).1.2]
   simp only [add_coeff, add_apply, Matrix.add_apply, ← sum_add_distrib, ite_add_ite,
     add_zero]
 
 /-- **The identity induces the identity**: for idempotents `ιB s` that are idempotent cycles,
-`id ⊠ Q` is the identity homomorphism of `P ⊠ Q`. Only the length-zero coefficient of the identity,
-the diagonal matrix of the idempotents, contributes, on the empty cut of `c₁, …, cₙ` (so `n = 0`)
-and the constant path of generators of `Q`. -/
+`id ⊠ Q` is the identity homomorphism of `P ⊠ Q`. -/
 @[simp]
-theorem boxTypeDA_id (hι : ∀ s, IsIdempotentElem (ιB s)) (hdι : ∀ s, dB (ιB s) = 0)
-    (hid : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0) :
-    (id P hι hdι).boxTypeDA Q hdB hP hP hid = id (P.boxTypeDA Q hdB hP) hι hdι := by
+theorem boxTypeDA_id (hι : ∀ s, IsIdempotentElem (ιB s)) (hdι : ∀ s, dB (ιB s) = 0) :
+    (id P hι hdι).boxTypeDA Q hdB hP hP (exists_forall_ge_id_coeff_eq_zero P hι hdι) =
+      id (P.boxTypeDA Q hdB hP) hι hdι := by
+  -- Only the length-zero coefficient of the identity, the diagonal matrix of the idempotents,
+  -- contributes, on the empty cut of `c₁, …, cₙ` (so `n = 0`) and the constant path of generators
+  -- of `Q`.
   ext n c p q
-  rw [boxTypeDA_coeff_eq_sum Q hdB hP hP _ hid (K := 1)
+  rw [boxTypeDA_coeff_eq_sum Q hdB hP hP _ _ (K := 1)
       (fun k hk => id_coeff_eq_zero P hι hdι (by omega)), id_coeff_apply, range_one,
     sum_singleton, ← (Equiv.funUnique (Fin 1) (Fin (n + 1))).symm.sum_comp]
   simp_rw [← (Equiv.funUnique (Fin 1) Z).symm.sum_comp]
@@ -253,78 +243,6 @@ variable {Y'' : Type*} [Fintype Y''] [DecidableEq Y''] {P'' : TypeDAStructure dA
   (hP'' : ∃ K, ∀ k, K ≤ k → P''.coeff k = 0) (hι : ∀ s, IsIdempotentElem (ιB s))
   (hdι : ∀ s, dB (ιB s) = 0) (g : TypeDAHom P' P'') (f : TypeDAHom P P')
 
-/-- The coefficient matrices `fromBlocks (g ∘ f)ₙ 0 0 gₙ` from `cone f` to `cone id`. -/
-private noncomputable def compConeCoeff (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix (Y ⊕ Y') (Y'' ⊕ Y'') B) where
-  toFun a := Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a)
-  map_update_add' a i x y := by
-    simp only [MultilinearMap.map_update_add, Matrix.fromBlocks_add, add_zero]
-  map_update_smul' a i c x := by
-    simp only [MultilinearMap.map_update_smul, Matrix.fromBlocks_smul, smul_zero]
-
-omit [DecidableEq Y] [DecidableEq Y'] [DecidableEq Y''] in
-private theorem compConeCoeff_apply (n : ℕ) (a : Fin n → A) :
-    compConeCoeff hdB g f n a = Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a) :=
-  (rfl)
-
-/-- **The homomorphism `fromBlocks (g ∘ f) 0 0 g` from `cone f` to `cone id`.** In the corner from
-`Y` to the second copy of `Y''`, its differential of morphisms is the composite of the corner `f` of
-`cone f` with `g`, plus the composite of `g ∘ f` with the corner `id` of `cone id`: twice `g ∘ f`,
-which vanishes in characteristic two. -/
-private noncomputable def compConeHom : TypeDAHom f.cone (id P'' hι hdι).cone where
-  coeff := compConeCoeff hdB g f
-  idem_mul_coeff n a i j := by
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp [compConeCoeff_apply, (g.comp f hdB).idem_mul_coeff, g.idem_mul_coeff]
-  coeff_mul_idem n a i j := by
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp [compConeCoeff_apply, (g.comp f hdB).coeff_mul_idem, g.coeff_mul_idem]
-  morphismDifferential_eq_zero n a := by
-    have hmul : ungradedStasheffMul (compConeCoeff hdB g f) n a = Matrix.fromBlocks
-        (ungradedStasheffMul (g.comp f hdB).coeff n a) 0 0 (ungradedStasheffMul g.coeff n a) := by
-      cases n with
-      | zero => simp
-      | succ n =>
-        ext (i | i) (j | j) <;>
-          simp [ungradedStasheffMul_succ, compConeCoeff_apply, Matrix.sum_apply]
-    -- `∑ (g ∘ f)ₖ idₙ₋ₖ = (g ∘ f)ₙ = ∑ fₖ gₙ₋ₖ`.
-    have hid := congrArg (fun φ => φ.coeff n a) (id_comp hι hdι hdB (g.comp f hdB))
-    simp only [comp_coeff_apply hdB (id P'' hι hdι)] at hid
-    have hgf := comp_coeff_apply hdB g f n a
-    have h₁ := (g.comp f hdB).morphismDifferential_eq_zero n a
-    have h₂ := g.morphismDifferential_eq_zero n a
-    rw [TypeDAStructure.morphismDifferential_def, hmul]
-    ext (i | i) (j | j)
-    · simpa [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def,
-        compConeCoeff_apply, Matrix.sum_apply, Matrix.fromBlocks_multiply,
-        Matrix.fromBlocks_map] using congrFun (congrFun h₁ i) j
-    · simp only [Matrix.add_apply, Matrix.sum_apply, cone_coeff_apply, compConeCoeff_apply,
-        Matrix.fromBlocks_multiply, Matrix.fromBlocks_apply₁₂, Matrix.map_apply,
-        ungradedStasheffDiff_def, Matrix.zero_apply, Matrix.mul_zero, Matrix.zero_mul, zero_add,
-        add_zero, map_zero, sum_const_zero, sum_add_distrib]
-      rw [← Matrix.sum_apply, ← Matrix.sum_apply, ← hgf, hid]
-      exact add_self_eq_zero_of_charTwo R _
-    · simp [ungradedStasheffDiff_def, compConeCoeff_apply, Matrix.sum_apply,
-        Matrix.fromBlocks_multiply, Matrix.fromBlocks_map]
-    · simpa [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def,
-        compConeCoeff_apply, Matrix.sum_apply, Matrix.fromBlocks_multiply,
-        Matrix.fromBlocks_map] using congrFun (congrFun h₂ i) j
-
-omit [DecidableEq Y] [DecidableEq Y'] in
-private theorem compConeHom_coeff_apply (n : ℕ) (a : Fin n → A) :
-    (compConeHom hdB hι hdι g f).coeff n a =
-      Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a) :=
-  (rfl)
-
-omit [DecidableEq Y] [DecidableEq Y'] in
-private theorem exists_forall_ge_compConeHom_coeff_eq_zero
-    (hgf : ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
-    ∃ K, ∀ k, K ≤ k → (compConeHom hdB hι hdι g f).coeff k = 0 :=
-  let ⟨K₁, h₁⟩ := hgf
-  let ⟨K₂, h₂⟩ := hg
-  ⟨K₁ + K₂, fun k hk => MultilinearMap.ext fun a => by
-    simp [compConeHom_coeff_apply, h₁ k (by omega), h₂ k (by omega)]⟩
-
 /-- The block of `fromBlocks (g ∘ f) 0 0 g ⊠ Q` from the generators of `P ⊠ Q` to the first copy
 of those of `P'' ⊠ Q` is `(g ∘ f) ⊠ Q`. -/
 private theorem boxTypeDA_compConeHom_coeff_inl_inl
@@ -337,10 +255,9 @@ private theorem boxTypeDA_compConeHom_coeff_inl_inl
         ((Equiv.sumProdDistrib Y Y' Z).symm (.inl p))
         ((Equiv.sumProdDistrib Y'' Y'' Z).symm (.inl q)) =
       ((g.comp f hdB).boxTypeDA Q hdB hP hP'' hgf).coeff n c p q := by
-  have ⟨K₁, h₁⟩ := hΨ
-  have ⟨K₂, h₂⟩ := hgf
-  rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ (K := K₁ + K₂) fun k hk => h₁ k (by omega),
-    boxTypeDA_coeff_eq_sum Q hdB hP hP'' _ _ (K := K₁ + K₂) fun k hk => h₂ k (by omega)]
+  obtain ⟨K, hK⟩ := exists_forall_ge_and hΨ hgf
+  rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ fun k hk => (hK k hk).1,
+    boxTypeDA_coeff_eq_sum Q hdB hP hP'' _ _ fun k hk => (hK k hk).2]
   simp [compConeHom_coeff_apply]
 
 /-- The block of `fromBlocks (g ∘ f) 0 0 g ⊠ Q` between the generators of `P' ⊠ Q` and the second
@@ -354,10 +271,9 @@ private theorem boxTypeDA_compConeHom_coeff_inr_inr
         ((Equiv.sumProdDistrib Y Y' Z).symm (.inr p))
         ((Equiv.sumProdDistrib Y'' Y'' Z).symm (.inr q)) =
       (g.boxTypeDA Q hdB hP' hP'' hg).coeff n c p q := by
-  have ⟨K₁, h₁⟩ := hΨ
-  have ⟨K₂, h₂⟩ := hg
-  rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ (K := K₁ + K₂) fun k hk => h₁ k (by omega),
-    boxTypeDA_coeff_eq_sum Q hdB hP' hP'' _ _ (K := K₁ + K₂) fun k hk => h₂ k (by omega)]
+  obtain ⟨K, hK⟩ := exists_forall_ge_and hΨ hg
+  rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ fun k hk => (hK k hk).1,
+    boxTypeDA_coeff_eq_sum Q hdB hP' hP'' _ _ fun k hk => (hK k hk).2]
   simp [compConeHom_coeff_apply]
 
 /-- The block of `fromBlocks (g ∘ f) 0 0 g ⊠ Q` from the generators of `P ⊠ Q` to the second copy of
@@ -377,22 +293,20 @@ private theorem boxTypeDA_compConeHom_coeff_inl_inr
 
 include hι hdι in
 /-- **Composites go to composites**: `(g ∘ f) ⊠ Q = (g ⊠ Q) ∘ (f ⊠ Q)` for homomorphisms
-`f : P → P'` and `g : P' → P''` whose coefficients vanish from some arity on, as do those of
-`g ∘ f` (`TauCeti.TypeDAHom.comp_coeff_eq_zero`). The proof boxes with `Q` the homomorphism
-`fromBlocks (g ∘ f) 0 0 g` from the mapping cone of `f` to that of the identity of `P''`, and reads
-its relation in the corner, where `f ⊠ Q` composed with `g ⊠ Q` meets `(g ∘ f) ⊠ Q` composed with
-the identity. It uses the identity of `P''`, which needs the idempotents `ιB s` to be idempotent
-cycles. -/
+`f : P → P'` and `g : P' → P''` whose coefficients vanish from some arity on, the idempotents
+`ιB s` being idempotent cycles. -/
 theorem boxTypeDA_comp (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
-    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
-    (hgf : ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0) :
-    (g.comp f hdB).boxTypeDA Q hdB hP hP'' hgf =
+    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    (g.comp f hdB).boxTypeDA Q hdB hP hP'' (exists_forall_ge_comp_coeff_eq_zero hdB hf hg) =
       (g.boxTypeDA Q hdB hP' hP'' hg).comp (f.boxTypeDA Q hdB hP hP' hf) hdB := by
+  -- Box with `Q` the homomorphism `fromBlocks (g ∘ f) 0 0 g` from the mapping cone of `f` to that
+  -- of the identity of `P''`, and read its relation in the corner, where `f ⊠ Q` composed with
+  -- `g ⊠ Q` meets `(g ∘ f) ⊠ Q` composed with the identity.
+  have hgf := exists_forall_ge_comp_coeff_eq_zero hdB hf hg
+  have hid := exists_forall_ge_id_coeff_eq_zero P'' hι hdι
   have hc := f.exists_forall_ge_cone_coeff_eq_zero hP hP' hf
-  have hid : ∃ K, ∀ k, K ≤ k → (id P'' hι hdι).coeff k = 0 :=
-    ⟨1, fun k hk => id_coeff_eq_zero P'' hι hdι (by omega)⟩
   have hci := (id P'' hι hdι).exists_forall_ge_cone_coeff_eq_zero hP'' hP'' hid
-  have hΨ := exists_forall_ge_compConeHom_coeff_eq_zero hdB hι hdι g f hgf hg
+  have hΨ := exists_forall_ge_compConeHom_coeff_eq_zero hdB hι hdι g f hf hg
   ext n c p q
   -- The relation of `fromBlocks (g ∘ f) 0 0 g ⊠ Q` in the corner.
   have h := congrFun (congrFun (((compConeHom hdB hι hdι g f).boxTypeDA Q hdB hc hci
@@ -422,13 +336,6 @@ namespace Homotopy
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g) (hι : ∀ s, IsIdempotentElem (ιB s))
   (hdι : ∀ s, dB (ιB s) = 0)
 
-omit [DecidableEq Y'] [Fintype Z] [DecidableEq Z] in
-private theorem exists_forall_ge_toConeHom_coeff_eq_zero
-    (hH : ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
-    ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
-  let ⟨K, hK⟩ := hH
-  ⟨K + 1, toConeHom_coeff_eq_zero H hι hdι hK⟩
-
 variable (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
   (hH : ∃ K, ∀ k, K ≤ k → H.coeff k = 0)
 
@@ -451,7 +358,7 @@ private theorem boxTypeDA_toConeHom_coeff_inl
   have hK' (k : ℕ) (hk : K + 1 ≤ k) : (H.toConeHom hι hdι).coeff k = 0 := hK k (by omega)
   have hid (k : ℕ) (hk : K + 1 ≤ k) : (id P hι hdι).coeff k = 0 :=
     id_coeff_eq_zero P hι hdι (by omega)
-  rw [← boxTypeDA_id Q hdB hP hι hdι ⟨K + 1, hid⟩, boxTypeDA_coeff_eq_sum Q hdB hP hP _ _ hid,
+  rw [← boxTypeDA_id Q hdB hP hι hdι, boxTypeDA_coeff_eq_sum Q hdB hP hP _ _ hid,
     boxTypeDA_coeff_eq_sum Q hdB hP _ _ _ hK']
   simp [toConeHom_coeff_apply]
 
@@ -460,8 +367,7 @@ homomorphisms `f` and `g` of type `DA` bimodules, for idempotents `ιB s` that a
 and coefficients of `f`, `g` and `H` vanishing from some arity on. Its coefficients are the columns
 on the generators of `P' ⊠ Q` of the homomorphism `(id, h) ⊠ Q` from `P ⊠ Q` to
 `cone (f + g) ⊠ Q` (`TauCeti.TypeDAHom.Homotopy.toConeHom`), the sums over cuts and paths of the
-coefficients of `H` (`TauCeti.TypeDAHom.Homotopy.boxTypeDA_coeff_eq_sum`), and its relation
-`∂(H ⊠ Q) = f ⊠ Q + g ⊠ Q` is the relation of `(id, h) ⊠ Q` in these columns. -/
+coefficients of `H` (`TauCeti.TypeDAHom.Homotopy.boxTypeDA_coeff_eq_sum`). -/
 noncomputable def boxTypeDA :
     (f.boxTypeDA Q hdB hP hP' hf).Homotopy (g.boxTypeDA Q hdB hP hP' hg) where
   coeff n := (Matrix.submatrixLinearMap R _root_.id
@@ -480,6 +386,7 @@ noncomputable def boxTypeDA :
       (exists_forall_ge_toConeHom_coeff_eq_zero H hι hdι hH)).coeff_mul_idem n c p
         ((Equiv.sumProdDistrib Y Y' Z).symm (.inr q))
   morphismDifferential_eq n c := by
+    -- The relation `∂(H ⊠ Q) = f ⊠ Q + g ⊠ Q` is the relation of `(id, h) ⊠ Q` in these columns.
     have hU := exists_forall_ge_cone_add_coeff_eq_zero hf hg hP hP'
     have hΦ := exists_forall_ge_toConeHom_coeff_eq_zero H hι hdι hH
     -- The block of `cone (f + g) ⊠ Q` on the generators of `P' ⊠ Q`.
@@ -527,9 +434,11 @@ theorem boxTypeDA_coeff_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → H.coeff k = 0)
         else 0 := by
   simp only [boxTypeDA, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
     Matrix.submatrix_apply, Function.comp_apply, id_eq]
-  rw [TypeDAHom.boxTypeDA_coeff_eq_sum Q hdB hP _ _ _ (toConeHom_coeff_eq_zero H hι hdι hK),
-    sum_range_succ]
-  simp [toConeHom_coeff_apply, hK K le_rfl]
+  obtain ⟨L, hL⟩ := exists_forall_ge_toConeHom_coeff_eq_zero H hι hdι hH
+  rw [TypeDAHom.boxTypeDA_coeff_eq_sum Q hdB hP _ _ _ (K := K + L) fun k hk => hL k (by omega)]
+  refine (sum_subset (range_subset_range.2 (Nat.le_add_right K L)) fun k _ hk => ?_).symm.trans ?_
+  · simp [toConeHom_coeff_apply, hK k (by simpa using hk)]
+  · simp [toConeHom_coeff_apply]
 
 end Homotopy
 
@@ -546,16 +455,15 @@ equivalence from `P` to `P'` induces one from `P ⊠ Q` to `P' ⊠ Q`. -/
 theorem morphismDifferential_boxTypeDA_eq_comp_add_id (hι : ∀ s, IsIdempotentElem (ιB s))
     (hdι : ∀ s, dB (ιB s) = 0) {f : TypeDAHom P P'} {g : TypeDAHom P' P}
     (H : (g.comp f hdB).Homotopy (id P hι hdι)) (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
-    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
-    (hgf : ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0)
-    (hid : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0) (hH : ∃ K, ∀ k, K ≤ k → H.coeff k = 0)
-    (n : ℕ) (c : Fin n → C) :
+    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) (hH : ∃ K, ∀ k, K ≤ k → H.coeff k = 0) (n : ℕ)
+    (c : Fin n → C) :
     (P.boxTypeDA Q hdB hP).morphismDifferential (P.boxTypeDA Q hdB hP)
-        (H.boxTypeDA Q hdB hP hP hι hdι hgf hid hH).coeff n c =
+        (H.boxTypeDA Q hdB hP hP hι hdι (exists_forall_ge_comp_coeff_eq_zero hdB hf hg)
+          (exists_forall_ge_id_coeff_eq_zero P hι hdι) hH).coeff n c =
       ((g.boxTypeDA Q hdB hP' hP hg).comp (f.boxTypeDA Q hdB hP hP' hf) hdB).coeff n c +
         (id (P.boxTypeDA Q hdB hP) hι hdι).coeff n c := by
-  rw [(H.boxTypeDA Q hdB hP hP hι hdι hgf hid hH).morphismDifferential_eq,
-    boxTypeDA_comp Q hdB hP hP' hP hι hdι g f hf hg hgf, boxTypeDA_id]
+  rw [Homotopy.morphismDifferential_eq, boxTypeDA_comp Q hdB hP hP' hP hι hdι g f hf hg,
+    boxTypeDA_id]
 
 end Homotopy
 

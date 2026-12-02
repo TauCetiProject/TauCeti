@@ -43,7 +43,10 @@ compatible with right idempotents. Over a ring of characteristic two no signs ap
   is determined by `B ⊠ f`, and composition is associative (`TauCeti.TypeDAHom.comp_assoc`)
   because composition of morphisms of `A∞` modules is. The identity homomorphisms are units
   (`TauCeti.TypeDAHom.comp_id`, `TauCeti.TypeDAHom.id_comp`), since only their length-zero
-  coefficients, the idempotents, contribute.
+  coefficients, the idempotents, contribute. For `f : P → P'` and `g : P' → P''`, the family
+  `fromBlocks (g ∘ f) 0 0 g` is a homomorphism from the mapping cone of `f` to that of the identity
+  of `P''` (`TauCeti.TypeDAHom.compConeHom`): in its corner, the composite of `f` with `g` cancels
+  that of `g ∘ f` with the identity.
 * **Associativity.** The map of box tensor products with `N` induced by `M ⊠ f`
   (`TauCeti.TypeDStructure.typeABoxMapOfHom`) is the action of `f ⊠ N` on the box tensor products
   of `M` with `P ⊠ N` and `P' ⊠ N`: `(M ⊠ f) ⊠ N = M ⊠ (f ⊠ N)` on row vectors
@@ -86,6 +89,8 @@ coefficients of the bimodules and homomorphisms involved vanish from some arity 
 
 * `TauCeti.TypeDAHom.boxModuleHom`: the morphism `M ⊠ f` of type `A` modules.
 * `TauCeti.TypeDAHom.comp`: the composite of homomorphisms of type `DA` bimodules.
+* `TauCeti.TypeDAHom.compConeHom`: the homomorphism `fromBlocks (g ∘ f) 0 0 g` from the mapping cone
+  of `f` to that of the identity.
 
 ## Main results
 
@@ -364,6 +369,14 @@ theorem comp_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB) {g : TypeDAHom P' P''}
   · rw [hf k hk, zero_apply, Matrix.zero_mul]
   · rw [hg (n - k) (by omega), zero_apply, Matrix.mul_zero]
 
+/-- The coefficients of `g ∘ f` vanish from some arity on when those of `f` and `g` do. -/
+theorem exists_forall_ge_comp_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB) {g : TypeDAHom P' P''}
+    {f : TypeDAHom P P'} (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) : ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 :=
+  let ⟨K, hK⟩ := hf
+  let ⟨K', hK'⟩ := hg
+  ⟨K + K', fun _ hk => comp_coeff_eq_zero hdB hK hK' hk⟩
+
 /-- **`M ⊠ –` respects composites**: `M ⊠ (g ∘ f) = (M ⊠ g) ∘ (M ⊠ f)` as morphisms of `A∞`
 modules from `M ⊠ P` to `M ⊠ P''`. -/
 theorem boxModuleHom_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'')
@@ -457,6 +470,91 @@ theorem id_comp [DecidableEq Y'] (hdB : IsUngradedDGAlgebra dB) (f : TypeDAHom P
   simp [Matrix.mul_diagonal, f.coeff_mul_idem]
 
 end Identity
+
+/-! ### A homomorphism of mapping cones -/
+
+section CompCone
+
+variable [DecidableEq Y''] (hdB : IsUngradedDGAlgebra dB) (hι : ∀ s, IsIdempotentElem (ιB s))
+  (hdι : ∀ s, dB (ιB s) = 0) (g : TypeDAHom P' P'') (f : TypeDAHom P P')
+
+/-- The coefficient matrices `fromBlocks (g ∘ f)ₙ 0 0 gₙ` from `cone f` to `cone id`. -/
+private noncomputable def compConeCoeff (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix (Y ⊕ Y') (Y'' ⊕ Y'') B) where
+  toFun a := Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a)
+  map_update_add' a i x y := by
+    simp only [MultilinearMap.map_update_add, Matrix.fromBlocks_add, add_zero]
+  map_update_smul' a i c x := by
+    simp only [MultilinearMap.map_update_smul, Matrix.fromBlocks_smul, smul_zero]
+
+omit [DecidableEq Y''] in
+private theorem compConeCoeff_apply (n : ℕ) (a : Fin n → A) :
+    compConeCoeff hdB g f n a = Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a) :=
+  (rfl)
+
+/-- **The homomorphism `fromBlocks (g ∘ f) 0 0 g` from the mapping cone of `f` to that of the
+identity of `P''`**, for homomorphisms `f : P → P'` and `g : P' → P''` of type `DA` bimodules, when
+`dB` is a differential, over a ring of characteristic two, with idempotents `ιB s` that are
+idempotent cycles. Its coefficient matrices are `fromBlocks (g ∘ f)ₙ(a) 0 0 gₙ(a)`
+(`TauCeti.TypeDAHom.compConeHom_coeff_apply`). -/
+noncomputable def compConeHom : TypeDAHom f.cone (id P'' hι hdι).cone where
+  coeff := compConeCoeff hdB g f
+  idem_mul_coeff n a i j := by
+    rcases i with i | i <;> rcases j with j | j <;>
+      simp [compConeCoeff_apply, (g.comp f hdB).idem_mul_coeff, g.idem_mul_coeff]
+  coeff_mul_idem n a i j := by
+    rcases i with i | i <;> rcases j with j | j <;>
+      simp [compConeCoeff_apply, (g.comp f hdB).coeff_mul_idem, g.coeff_mul_idem]
+  morphismDifferential_eq_zero n a := by
+    have hmul : ungradedStasheffMul (compConeCoeff hdB g f) n a = Matrix.fromBlocks
+        (ungradedStasheffMul (g.comp f hdB).coeff n a) 0 0 (ungradedStasheffMul g.coeff n a) := by
+      cases n with
+      | zero => simp
+      | succ n =>
+        ext (i | i) (j | j) <;>
+          simp [ungradedStasheffMul_succ, compConeCoeff_apply, Matrix.sum_apply]
+    -- In the corner from `Y` to the second copy of `Y''`, the differential of morphisms is the
+    -- composite of the corner `f` of `cone f` with `g`, plus the composite of `g ∘ f` with the
+    -- corner `id` of `cone id`: `∑ fₖ gₙ₋ₖ = (g ∘ f)ₙ = ∑ (g ∘ f)ₖ idₙ₋ₖ`, so twice `(g ∘ f)ₙ`,
+    -- which vanishes in characteristic two.
+    have hid := congrArg (fun φ => φ.coeff n a) (id_comp hι hdι hdB (g.comp f hdB))
+    simp only [comp_coeff_apply hdB (id P'' hι hdι)] at hid
+    have hgf := comp_coeff_apply hdB g f n a
+    have h₁ := (g.comp f hdB).morphismDifferential_eq_zero n a
+    have h₂ := g.morphismDifferential_eq_zero n a
+    rw [TypeDAStructure.morphismDifferential_def, hmul]
+    ext (i | i) (j | j)
+    · simpa [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def,
+        compConeCoeff_apply, Matrix.sum_apply, Matrix.fromBlocks_multiply,
+        Matrix.fromBlocks_map] using congrFun (congrFun h₁ i) j
+    · simp only [Matrix.add_apply, Matrix.sum_apply, cone_coeff_apply, compConeCoeff_apply,
+        Matrix.fromBlocks_multiply, Matrix.fromBlocks_apply₁₂, Matrix.map_apply,
+        ungradedStasheffDiff_def, Matrix.zero_apply, Matrix.mul_zero, Matrix.zero_mul, zero_add,
+        add_zero, map_zero, sum_const_zero, sum_add_distrib]
+      rw [← Matrix.sum_apply, ← Matrix.sum_apply, ← hgf, hid]
+      exact add_self_eq_zero_of_charTwo R _
+    · simp [ungradedStasheffDiff_def, compConeCoeff_apply, Matrix.sum_apply,
+        Matrix.fromBlocks_multiply, Matrix.fromBlocks_map]
+    · simpa [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def,
+        compConeCoeff_apply, Matrix.sum_apply, Matrix.fromBlocks_multiply,
+        Matrix.fromBlocks_map] using congrFun (congrFun h₂ i) j
+
+theorem compConeHom_coeff_apply (n : ℕ) (a : Fin n → A) :
+    (compConeHom hdB hι hdι g f).coeff n a =
+      Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a) :=
+  (rfl)
+
+/-- The coefficients of `fromBlocks (g ∘ f) 0 0 g` vanish from some arity on when those of `f` and
+`g` do. -/
+theorem exists_forall_ge_compConeHom_coeff_eq_zero (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    ∃ K, ∀ k, K ≤ k → (compConeHom hdB hι hdι g f).coeff k = 0 :=
+  let ⟨K₁, h₁⟩ := exists_forall_ge_comp_coeff_eq_zero hdB hf hg
+  let ⟨K₂, h₂⟩ := hg
+  ⟨K₁ + K₂, fun k hk => MultilinearMap.ext fun a => by
+    simp [compConeHom_coeff_apply, h₁ k (by omega), h₂ k (by omega)]⟩
+
+end CompCone
 
 end Comp
 
@@ -692,14 +790,10 @@ theorem Homotopy.morphismDifferential_boxMorphism_eq_mul_add_idMorphism
     (hH : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P.boxTypeD N hdB hP)
       (H.boxMorphism N) = f.boxMorphism N * g.boxMorphism N + (P.boxTypeD N hdB hP).idMorphism := by
-  have hgf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 := by
-    rcases hf with hN | ⟨K, hK⟩
-    · exact Or.inl hN
-    rcases hg with hN | ⟨K', hK'⟩
-    · exact Or.inl hN
-    exact Or.inr ⟨K + K', fun k hk => comp_coeff_eq_zero hdB hK hK' hk⟩
+  have hgf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 :=
+    hf.elim Or.inl fun hf => hg.imp_right (exists_forall_ge_comp_coeff_eq_zero hdB hf)
   rw [H.morphismDifferential_boxMorphism_eq_add N hι hdι hdB hP hP hgf
-    (Or.inr ⟨1, fun k hk => id_coeff_eq_zero P hι hdι (by omega)⟩) hH,
+    (Or.inr (exists_forall_ge_id_coeff_eq_zero P hι hdι)) hH,
     boxMorphism_comp N hdB g f hf hg, boxMorphism_id P hι hdι N hdB hP]
 
 end Box

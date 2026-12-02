@@ -369,6 +369,24 @@ theorem exists_forall_ge_cone_coeff_eq_zero (hP : ∃ K, ∀ k, K ≤ k → P.co
   exact ⟨K₁ + K₂ + K₃, fun k hk => MultilinearMap.ext fun a => by
     simp [h₁ k (by omega), h₂ k (by omega), h₃ k (by omega)]⟩
 
+variable {f}
+
+/-- The operations of `P` vanish from any arity on from which those of the mapping cone of `f`
+vanish. -/
+theorem coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
+    (k : ℕ) (hk : K ≤ k) : P.coeff k = 0 :=
+  MultilinearMap.ext fun a => by
+    ext y y'
+    simpa using congrFun (congrFun (congrArg (· a) (hK k hk)) (.inl y)) (.inl y')
+
+/-- The operations of `P'` vanish from any arity on from which those of the mapping cone of `f`
+vanish. -/
+theorem coeff_eq_zero_of_cone_coeff_eq_zero' {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
+    (k : ℕ) (hk : K ≤ k) : P'.coeff k = 0 :=
+  MultilinearMap.ext fun a => by
+    ext y y'
+    simpa using congrFun (congrFun (congrArg (· a) (hK k hk)) (.inr y)) (.inr y')
+
 end Cone
 
 /-! ### Corners of bimodules with diagonal blocks -/
@@ -731,6 +749,10 @@ theorem id_coeff_apply (n : ℕ) (a : Fin n → A) :
 theorem id_coeff_eq_zero {n : ℕ} (hn : n ≠ 0) : (id P hι hdι).coeff n = 0 :=
   MultilinearMap.ext fun a => by simp [id_coeff_apply, hn]
 
+/-- The coefficients of the identity vanish from arity `1` on. -/
+theorem exists_forall_ge_id_coeff_eq_zero : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0 :=
+  ⟨1, fun _ hk => id_coeff_eq_zero P hι hdι (by omega)⟩
+
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 
@@ -903,21 +925,25 @@ private theorem morphismDifferential_toConeCoeff (n : ℕ) (a : Fin n → A) :
         (P.morphismDifferential P' H.coeff n a +
           ∑ k : Fin (n + 1), (id P hι hdι).coeff k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) *
             (f + g).coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)) := by
-  have hmul : ungradedStasheffMul (H.toConeCoeff hι hdι) n a = Matrix.fromCols
-      (ungradedStasheffMul (id P hι hdι).coeff n a) (ungradedStasheffMul H.coeff n a) := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      ext y (j | j) <;> simp [ungradedStasheffMul_succ, toConeCoeff_apply, Matrix.sum_apply]
-  rw [TypeDAStructure.morphismDifferential_def, hmul]
   ext y (j | j)
-  · simp [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def, toConeCoeff_apply,
-      cone_coeff_apply, Matrix.sum_apply, Matrix.fromCols_mul_fromBlocks, Matrix.mul_fromCols,
-      Matrix.fromCols_map, sum_add_distrib]
-  · simp [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def, toConeCoeff_apply,
-      cone_coeff_apply, Matrix.sum_apply, Matrix.fromCols_mul_fromBlocks, Matrix.mul_fromCols,
-      Matrix.fromCols_map, sum_add_distrib]
-    abel
+  · have hmul : ungradedStasheffMul (H.toConeCoeff hι hdι) n a y (.inl j) =
+        ungradedStasheffMul (id P hι hdι).coeff n a y j := by
+      cases n with
+      | zero => simp
+      | succ n => simp [ungradedStasheffMul_succ, toConeCoeff_apply, Matrix.sum_apply]
+    simp [TypeDAStructure.morphismDifferential_def, hmul, ungradedStasheffDiff_def,
+      toConeCoeff_apply, cone_coeff_apply, Matrix.sum_apply, Matrix.fromCols_mul_fromBlocks,
+      Matrix.mul_fromCols, Matrix.fromCols_map, sum_add_distrib]
+  · -- The second column, by `TauCeti.TypeDAStructure.morphismDifferential_apply_inr`.
+    have hcol : (fun k => (Matrix.submatrixLinearMap R _root_.id
+        ((Equiv.refl (Y ⊕ Y')) ∘ .inr)).compMultilinearMap (H.toConeCoeff hι hdι k)) = H.coeff :=
+      funext fun k => MultilinearMap.ext fun a => by ext; simp [toConeCoeff_apply]
+    have h := P.morphismDifferential_apply_inr (f + g).cone P' (Equiv.refl _)
+      (fun _ _ _ _ => rfl) (H.toConeCoeff hι hdι) n a y j
+    rw [hcol] at h
+    simp only [Equiv.refl_apply] at h
+    rw [h]
+    simp [toConeCoeff_apply, Matrix.sum_apply, Matrix.mul_apply]
 
 /-- **A homotopy as a homomorphism into a mapping cone.** Over a ring of characteristic two, for
 idempotents `ιB s` that are cycles, a homotopy `H` between `f` and `g` gives the homomorphism
@@ -941,13 +967,13 @@ theorem toConeHom_coeff_apply (n : ℕ) (a : Fin n → A) :
     (H.toConeHom hι hdι).coeff n a = Matrix.fromCols ((id P hι hdι).coeff n a) (H.coeff n a) :=
   (rfl)
 
-/-- The coefficients of `(id, h)` vanish from arity `K + 1` on when those of `h` vanish from arity
-`K` on. -/
-theorem toConeHom_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → H.coeff k = 0) (k : ℕ)
-    (hk : K + 1 ≤ k) : (H.toConeHom hι hdι).coeff k = 0 :=
-  MultilinearMap.ext fun a => by
+/-- The coefficients of `(id, h)` vanish from some arity on when those of `h` do. -/
+theorem exists_forall_ge_toConeHom_coeff_eq_zero (hH : ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
+    ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
+  let ⟨K, hK⟩ := hH
+  ⟨K + 1, fun k hk => MultilinearMap.ext fun a => by
     rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι (by omega), hK k (by omega)]
-    simp
+    simp⟩
 
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
@@ -990,12 +1016,9 @@ theorem morphismDifferential_boxMorphism_eq_add (hι : ∀ s, IsIdempotentElem (
       (H.boxMorphism N) = f.boxMorphism N + g.boxMorphism N := by
   classical
   have hfg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 :=
-    isBounded_or_of_forall N hf hg fun k h₁ h₂ => by rw [add_coeff, h₁, h₂, add_zero]
+    hf.elim Or.inl fun hf => hg.imp_right fun hg => exists_forall_ge_add_coeff_eq_zero hf hg
   have hΦ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
-    isBounded_or_of_forall N (Or.inr ⟨1, fun k hk => Nat.one_le_iff_ne_zero.mp hk⟩) hH
-      fun k hk h => MultilinearMap.ext fun a => by
-        rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι hk, h]
-        simp
+    hH.imp_right (exists_forall_ge_toConeHom_coeff_eq_zero H hι hdι)
   have h := (H.toConeHom hι hdι).morphismDifferential_boxMorphism_eq_zero N hdB hP
     ((f + g).cone_bound N hP hP' hfg) hΦ
   ext p q
