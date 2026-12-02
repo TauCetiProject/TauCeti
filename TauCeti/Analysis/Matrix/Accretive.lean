@@ -177,9 +177,7 @@ theorem isStrictlyAccretive_inv_iff [Fintype ι] [DecidableEq ι] :
 `A + Aᴴ` is strictly positive. -/
 theorem isStrictlyAccretive_iff_spectrum_pos [Fintype ι] [DecidableEq ι] :
     A.IsStrictlyAccretive ↔ ∀ t ∈ spectrum ℝ (A + Aᴴ), 0 < t := by
-  have hH : (A + Aᴴ).IsHermitian := by
-    rw [← star_eq_conjTranspose]
-    exact IsSelfAdjoint.add_star_self A
+  have hH := isHermitian_add_transpose_self A
   rw [isStrictlyAccretive_iff_posDef, hH.posDef_iff_eigenvalues_pos,
     hH.spectrum_real_eq_range_eigenvalues, Set.forall_mem_range]
 
