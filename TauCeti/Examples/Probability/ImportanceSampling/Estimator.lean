@@ -18,7 +18,7 @@ indicator of the observed atom.
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory
+open MeasureTheory Measure ProbabilityTheory TauCeti.Probability
 open scoped ENNReal Function
 
 namespace TauCeti.Examples
@@ -34,7 +34,7 @@ private theorem weight_false : (target.rnDeriv (dirac false) false).toReal = 1 /
   have he := hadd.trans (rnDeriv_self (dirac false))
   simp only [ae_dirac_eq, Filter.EventuallyEq, Filter.eventually_pure] at he hscale
   rw [target, hscale]
-  change ((2 : ℝ≥0∞)⁻¹ * ((dirac false + dirac true).rnDeriv (dirac false) false)).toReal = _
+  simp only [Pi.smul_apply, smul_eq_mul]
   norm_num [he]
 
 /-- Every sample is `false`. For both observables the estimate is one half at every positive
@@ -49,6 +49,7 @@ theorem isEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
   intro p X f
   have h (g : Bool → ℝ) (hg : g false = 1) : isEstimator p (dirac false) g X n () = 1 / 2 := by
     rw [isEstimator_def]
+    -- The local target is the two-atom measure and every draw is false.
     change (↑n : ℝ)⁻¹ * ∑ _ ∈ Finset.range n, (target.rnDeriv (dirac false) false).toReal *
       g false = _
     rw [weight_false, hg]
@@ -67,9 +68,9 @@ example {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω] {q : Measure �
     (hX : ∀ i, HasLaw (X i) q P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
     {f : α → ℝ} (hf : MemLp f 2 q) (n : ℕ) :
     variance (isEstimator q q f X n) P = variance f q / n := by
-  have he (g : α → ℝ) : (fun x ↦ (q.rnDeriv q x).toReal * g x) =ᵐ[q] g := by
+  have he (g : α → ℝ) : (fun x ↦ isWeight q q x * g x) =ᵐ[q] g := by
     filter_upwards [rnDeriv_self q] with x hx
-    simp [show q.rnDeriv q x = 1 from hx]
+    simp [isWeight_def, show q.rnDeriv q x = 1 from hx]
   rw [variance_isEstimator n (fun i _ ↦ hX i) (fun _ _ _ _ hij ↦ hind hij)
     hf.aestronglyMeasurable (withDensity_absolutelyContinuous _ _)
     ((memLp_congr_ae (he f)).2 hf), variance_eq_sub hf]
