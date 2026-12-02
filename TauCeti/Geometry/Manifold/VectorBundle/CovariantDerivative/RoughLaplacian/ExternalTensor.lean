@@ -100,9 +100,8 @@ theorem secondCovariantDerivative_externalTensor_prod_mk_zero (hs : CMDiff ∞ (
         ExternalTensor ℝ V W p) := by
   set σ : Π q : M × N, ExternalTensor ℝ V W q := fun q ↦ s q.1 ⊗ₜ[ℝ] t q.2
   have hσ : ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
-      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q (σ q)) := by
-    simpa using (ContMDiffSection.externalTensor (⟨s, hs⟩ : Cₛ^∞⟮I; F, V⟯)
-      (⟨t, ht⟩ : Cₛ^∞⟮J; G, W⟯)).contMDiff
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q (σ q)) :=
+    contMDiff_externalTensor_tmul hs ht
   obtain ⟨X, -, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I EM ∞ u
   obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I EM ∞ w
   set Z : Π y : N, TangentSpace J y := fun _ ↦ 0
@@ -118,10 +117,7 @@ theorem secondCovariantDerivative_externalTensor_prod_mk_zero (hs : CMDiff ∞ (
       covV.externalTensor covW σ q (prodVectorField Y' Z q) =
         (covV s q.1 (Y' q.1) ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q) := by
     rw [hpair]
-    refine (externalTensor_tmul_apply covV covW (hsd q.1) (htd q.2) _ _).trans ?_
-    rw [map_zero, TensorProduct.tmul_zero, add_zero]
-    -- The two sides differ only in how the fibre `V q.1` of the pullback is presented.
-    rfl
+    exact externalTensor_tmul_apply_mk_zero covV covW (hsd q.1) (htd q.2) _
   have hs₁ : CMDiff ∞ (T% (fun x ↦ covV s x (Y x))) := covV.contMDiff_apply hY (by simpa using hs)
   have hcov₁ : covV.externalTensor covW (fun q ↦ covV.externalTensor covW σ q
       (prodVectorField Y Z q)) p (prodVectorField X Z p) =
@@ -129,9 +125,8 @@ theorem secondCovariantDerivative_externalTensor_prod_mk_zero (hs : CMDiff ∞ (
     rw [show (fun q ↦ covV.externalTensor covW σ q (prodVectorField Y Z q)) =
         fun q ↦ (covV s q.1 (Y q.1) ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q) from funext (hcov Y),
       hpair]
-    refine (externalTensor_tmul_apply covV covW ((hs₁ p.1).mdifferentiableAt (by simp))
-      (htd p.2) _ _).trans ?_
-    rw [map_zero, TensorProduct.tmul_zero, add_zero]
+    exact externalTensor_tmul_apply_mk_zero covV covW ((hs₁ p.1).mdifferentiableAt (by simp))
+      (htd p.2) _
   -- The Levi-Civita connection of the product differentiates `(Y, 0)` factor by factor.
   have hT : leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y Z) p
       (prodVectorField X Z p) =
@@ -157,9 +152,8 @@ theorem secondCovariantDerivative_externalTensor_prod_zero_mk (hs : CMDiff ∞ (
         ExternalTensor ℝ V W p) := by
   set σ : Π q : M × N, ExternalTensor ℝ V W q := fun q ↦ s q.1 ⊗ₜ[ℝ] t q.2
   have hσ : ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
-      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q (σ q)) := by
-    simpa using (ContMDiffSection.externalTensor (⟨s, hs⟩ : Cₛ^∞⟮I; F, V⟯)
-      (⟨t, ht⟩ : Cₛ^∞⟮J; G, W⟯)).contMDiff
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q (σ q)) :=
+    contMDiff_externalTensor_tmul hs ht
   obtain ⟨X, -, rfl⟩ := FiberBundle.exists_contMDiff_section_eq J EN ∞ u
   obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq J EN ∞ w
   set Z : Π x : M, TangentSpace I x := fun _ ↦ 0
@@ -175,10 +169,7 @@ theorem secondCovariantDerivative_externalTensor_prod_zero_mk (hs : CMDiff ∞ (
       covV.externalTensor covW σ q (prodVectorField Z Y' q) =
         (s q.1 ⊗ₜ[ℝ] covW t q.2 (Y' q.2) : ExternalTensor ℝ V W q) := by
     rw [hpair]
-    refine (externalTensor_tmul_apply covV covW (hsd q.1) (htd q.2) _ _).trans ?_
-    rw [map_zero, TensorProduct.zero_tmul, zero_add]
-    -- The two sides differ only in how the fibre `W q.2` of the pullback is presented.
-    rfl
+    exact externalTensor_tmul_apply_zero_mk covV covW (hsd q.1) (htd q.2) _
   have ht₁ : CMDiff ∞ (T% (fun y ↦ covW t y (Y y))) := covW.contMDiff_apply hY (by simpa using ht)
   have hcov₁ : covV.externalTensor covW (fun q ↦ covV.externalTensor covW σ q
       (prodVectorField Z Y q)) p (prodVectorField Z X p) =
@@ -186,9 +177,8 @@ theorem secondCovariantDerivative_externalTensor_prod_zero_mk (hs : CMDiff ∞ (
     rw [show (fun q ↦ covV.externalTensor covW σ q (prodVectorField Z Y q)) =
         fun q ↦ (s q.1 ⊗ₜ[ℝ] covW t q.2 (Y q.2) : ExternalTensor ℝ V W q) from funext (hcov Y),
       hpair]
-    refine (externalTensor_tmul_apply covV covW (hsd p.1)
-      ((ht₁ p.2).mdifferentiableAt (by simp)) _ _).trans ?_
-    rw [map_zero, TensorProduct.zero_tmul, zero_add]
+    exact externalTensor_tmul_apply_zero_mk covV covW (hsd p.1)
+      ((ht₁ p.2).mdifferentiableAt (by simp)) _
   -- The Levi-Civita connection of the product differentiates `(0, Y)` factor by factor.
   have hT : leviCivitaConnection (I.prod J) (M × N) (prodVectorField Z Y) p
       (prodVectorField Z X p) =

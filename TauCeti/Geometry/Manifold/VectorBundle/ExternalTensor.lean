@@ -21,11 +21,11 @@ modelled on the projective tensor product of the model fibres, and a `C^n` vecto
 `M × N` when `V` and `W` are `C^n` vector bundles.
 
 For sections `s` of `V` and `t` of `W`, the section `(x, y) ↦ s x ⊗ t y` of `V ⊠ W`
-(`ContMDiffSection.externalTensor`) is `C^n` when `s` and `t` are, and it is supported in the
-product of their supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
-read at each point in the trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its
-coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
-transition maps of `V` and `W`.
+(`ContMDiffSection.externalTensor`, `TauCeti.contMDiff_externalTensor_tmul`) is `C^n` when `s` and
+`t` are, and it is supported in the product of their supports
+(`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is read at each point in the
+trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its coordinates are the pure
+tensors of those of `s` and `t`, so it needs no regularity of the transition maps of `V` and `W`.
 
 External tensor products are the coefficient bundles of distributional kernels: an operator from
 sections of `W` to distributional sections of a bundle over `M` has a kernel on `M × N` whose
@@ -221,6 +221,15 @@ def externalTensor (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
 theorem externalTensor_apply (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) (p : M × N) :
     s.externalTensor t p = (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) :=
   (rfl)
+
+/-- The external tensor product `(x, y) ↦ s x ⊗ t y` of a `C^n` section `s` of `V` and a `C^n`
+section `t` of `W` is a `C^n` section of `V ⊠ W`. -/
+theorem _root_.TauCeti.contMDiff_externalTensor_tmul {s : Π x : M, V x} {t : Π y : N, W y}
+    (hs : CMDiff n (T% s)) (ht : CMDiff n (T% t)) :
+    ContMDiff (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G)) n
+      (fun p ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) p
+        (s p.1 ⊗ₜ[𝕜] t p.2)) :=
+  (externalTensor (⟨s, hs⟩ : Cₛ^n⟮I; F, V⟯) (⟨t, ht⟩ : Cₛ^n⟮J; G, W⟯)).contMDiff
 
 /-- The external tensor product of sections is supported in the product of the supports. -/
 theorem tsupport_externalTensor_subset (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
