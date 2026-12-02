@@ -70,9 +70,10 @@ Representing chain systems of the fundamental classes are also natural under dif
 `σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X` adapted to `f' ∘ σ` with a
 pseudo-gradient `X'` adapted to `f'`. The homeomorphisms `L(x, y) ≃ₜ L'(σ x, σ y)` of trajectory
 spaces keep the boundaries, so they carry relative classes generating the local homology at every
-unbroken trajectory to classes with the same property, and representing chains to representing
-chains (`TauCeti.IsRepresentingChain.map`). So the pullback along `σ` of a twisting chain system of
-`X'` representing the fundamental classes
+unbroken trajectory to classes with the same property
+(`TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`), and representing chains to
+representing chains (`TauCeti.IsRepresentingChain.map`). So the pullback along `σ` of a twisting
+chain system of `X'` representing the fundamental classes
 (`TauCeti.IsAdaptedPseudoGradient.chainSystemPullback`) represents the fundamental classes of the
 trajectory spaces of `X` (`exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback`,
 in the namespace `TauCeti.IsAdaptedPseudoGradient`).
@@ -347,61 +348,6 @@ end IsMorseSmale
 
 section Diffeomorph
 
-/-- A homeomorphism `g : Z ≃ₜ Z'` carrying `A` onto `A'` pulls a chain `a` representing a class
-`μ'` of `Hₙ(Z', A')` back to a chain representing a class of `Hₙ(Z, A)`, and if the image of `μ'`
-generates the local homology `H_n(Z', Z' ∖ {r'})` at every `r' ∉ A'`, then the image of the
-pulled-back class generates the local homology at every `r ∉ A`. The degree is stated up to an
-equality `n = m`, so that it can be read in the gradings on both sides of `g`. -/
-private theorem exists_isRepresentingChain_and_span_eq_top_of_homeomorph {k : Type} [CommRing k]
-    {Z Z' : Type} [TopologicalSpace Z] [TopologicalSpace Z'] (g : Z ≃ₜ Z')
-    {A : Set (TopCat.of Z)} {A' : Set (TopCat.of Z')} (hA : ∀ z, g z ∈ A' ↔ z ∈ A) {n m : ℕ}
-    (hnm : n = m) {μ' : ((TopPair.ofSubset A').cubicalChainComplex k).homology n}
-    {a : normalizedCubicalChainAlgebra (TopCat.of Z') k} (ha : IsRepresentingChain a μ')
-    (hμ' : ∀ r (hr : r ∉ A'), (k ∙ (TopPair.singularHomologyMap
-      (TopPair.ofSubsetMap (𝟙 (TopCat.of Z')) (subset_compl_singleton_iff.2 hr))
-        (ModuleCat.of k k) n).hom ((TopPair.singularCubicalHomologyIso k _ _).inv.hom μ')) = ⊤) :
-    ∃ μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology m,
-      IsRepresentingChain (cubicalChainSumMap k (g.symm : C(Z', Z)) a) μ ∧
-      ∀ r (hr : r ∉ A), (k ∙ (TopPair.singularHomologyMap
-        (TopPair.ofSubsetMap (𝟙 (TopCat.of Z)) (subset_compl_singleton_iff.2 hr))
-          (ModuleCat.of k k) m).hom ((TopPair.singularCubicalHomologyIso k _ _).inv.hom μ)) =
-        ⊤ := by
-  subst hnm
-  have hgA : Set.MapsTo (TopCat.ofHom (g.symm : C(Z', Z))) A' A := fun z hz ↦
-    (hA _).1 (by simpa using hz)
-  refine ⟨_, ha.map _ hgA, fun r hr ↦ ?_⟩
-  have hr' : g r ∉ A' := fun h ↦ hr ((hA r).1 h)
-  have hs : Set.MapsTo (TopCat.ofHom (g.symm : C(Z', Z))) ({g r}ᶜ : Set (TopCat.of Z')) {r}ᶜ :=
-    fun z hz hzr ↦ hz (by simp [← (show g.symm z = r from hzr)])
-  have hf : Set.MapsTo (TopCat.ofHom (g : C(Z, Z'))) ({r}ᶜ : Set (TopCat.of Z)) {g r}ᶜ :=
-    fun z hz hzr ↦ hz (g.injective hzr)
-  -- The local homology at `r` of the pulled-back class is the image under `g⁻¹` of the local
-  -- homology at `g r` of `μ'`.
-  have hsq := TopPair.ofSubsetMap_comp_ofSubsetMap_eq (g' := 𝟙 (TopCat.of Z))
-    (a' := 𝟙 (TopCat.of Z')) hgA (subset_compl_singleton_iff.2 hr)
-    (subset_compl_singleton_iff.2 hr') hs (by simp)
-  have heq := congrArg (fun φ ↦ φ.hom ((TopPair.singularCubicalHomologyIso k _ n).inv.hom μ'))
-    (congrArg (fun f ↦ TopPair.singularHomologyMap f (ModuleCat.of k k) n) hsq)
-  simp only [TopPair.singularHomologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply] at heq
-  -- The map induced by `g⁻¹` on local homology is onto, with section the map induced by `g`.
-  have hid : TopPair.ofSubsetMap (TopCat.ofHom (g : C(Z, Z'))) hf ≫
-      TopPair.ofSubsetMap (TopCat.ofHom (g.symm : C(Z', Z))) hs = 𝟙 _ :=
-    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g'' := 𝟙 (TopCat.of Z)) hf hs
-      (fun _ h ↦ h) (by ext; simp)).trans (TopPair.ofSubsetMap_id _)
-  have hsurj : Function.Surjective (TopPair.singularHomologyMap
-      (TopPair.ofSubsetMap (TopCat.ofHom (g.symm : C(Z', Z))) hs) (ModuleCat.of k k) n).hom := by
-    intro w
-    refine ⟨(TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom (g : C(Z, Z'))) hf)
-      (ModuleCat.of k k) n).hom w, ?_⟩
-    rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopPair.singularHomologyMap_comp, hid,
-      TopPair.singularHomologyMap_id, ModuleCat.hom_id, LinearMap.id_apply]
-  have hnat := congrArg (fun φ ↦ φ.hom μ') (TopPair.singularCubicalHomologyIso_inv_naturality
-    (k := k) (TopPair.ofSubsetMap (TopCat.ofHom (g.symm : C(Z', Z))) hgA) n)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
-  rw [hnat, heq, ← Set.image_singleton,
-    ← Submodule.map_span, hμ' _ hr', Submodule.map_top, LinearMap.range_eq_top]
-  exact hsurj
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M M' : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
@@ -456,15 +402,17 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
         (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y)
         (hX.chainSystemPullback hX' hσX hc S') μ := by
   -- The homeomorphisms of trajectory spaces keep the boundaries.
-  have hbd (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) (w : hX.morseBrokenTrajectorySpace c x y) :
-      hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y w ∈
-          hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
-            (criticalPointsEquivOfComp rfl y) ↔
-        w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y := by
-    rw [morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply]
+  have hbd (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) (w) :
+      w ∈ hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
+          (criticalPointsEquivOfComp rfl y) ↔
+        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm w ∈
+          hX.morseBrokenTrajectorySpaceBoundary c x y := by
+    conv_lhs => rw [← Homeomorph.apply_symm_apply
+      (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y) w,
+      morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply]
     exact
       morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
-        hX hX' hσX w
+        hX hX' hσX _
   have key : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
       ∃ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -481,15 +429,24 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
       have hyx' : manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp rfl y) <
           manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp rfl x) := by
         rwa [hx, hy]
-      obtain ⟨ν, hrep, hgen⟩ := exists_isRepresentingChain_and_span_eq_top_of_homeomorph
-        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y)
-        (hbd x y)
-        (by rw [hx, hy])
-        ((TwistingChainSystem.isRepresenting_iff _ _).1 hS' _ _ (by exact_mod_cast hyx'))
-        ((isFundamentalClassRel_iff hX' c k _).1 (hμ' _ _ hyx'))
-      refine ⟨ν, fun _ ↦ ⟨(isFundamentalClassRel_iff hX c k ν).2 hgen, ?_⟩⟩
-      rw [chainSystemPullback_chain]
-      exact hrep
+      let g := hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y
+      have hmaps : Set.MapsTo (TopCat.ofHom (g.symm : C(_, _)))
+          (hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
+            (criticalPointsEquivOfComp rfl y)) (hX.morseBrokenTrajectorySpaceBoundary c x y) :=
+        fun w ↦ (hbd x y w).1
+      have hrep := (TwistingChainSystem.isRepresenting_iff _ _).1 hS' _ _ (by exact_mod_cast hyx')
+      have hgen := (isFundamentalClassRel_iff hX' c k _).1 (hμ' _ _ hyx')
+      simp only [isFundamentalClassRel_iff, chainSystemPullback_chain]
+      -- The Morse indices agree only propositionally across `σ`, so the degree is rewritten.
+      rw [← hx, ← hy]
+      refine ⟨_, fun _ ↦ ⟨fun r hr ↦ ?_, hrep.map _ hmaps⟩⟩
+      -- Through the cubical–singular comparison, the class is the push-forward along `g⁻¹`.
+      have hnat := congrArg (fun φ ↦ φ.hom (μ' _ _))
+        (TopPair.singularCubicalHomologyIso_inv_naturality (k := k) (TopPair.ofSubsetMap _ hmaps) _)
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
+      rw [hnat]
+      simpa only [TopPair.ofSubsetIso_hom] using
+        span_singularHomologyMap_ofSubsetIso_hom_eq_top g.symm (hbd x y) hgen r hr
     · exact ⟨0, fun h ↦ absurd h hyx⟩
   choose μ hμ using key
   exact ⟨μ, fun x y hyx ↦ (hμ x y hyx).1, (TwistingChainSystem.isRepresenting_iff _ _).2

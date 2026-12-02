@@ -81,6 +81,9 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   equal.
 * `TauCeti.IsFundamentalClass.map_homeomorph`: homeomorphisms carry fundamental classes to
   fundamental classes.
+* `TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`: homeomorphisms of pairs carry
+  relative classes generating the local homology at every point outside the subspace to classes
+  with the same property.
 * `TauCeti.isFundamentalClass_iff_forall_isLocalOrientation`: with integral coefficients, `μ` is a
   fundamental class exactly when its image at each point is a local orientation.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_fundamentalClass`: the integral fundamental
@@ -250,6 +253,37 @@ theorem IsFundamentalClass.map_homeomorph
   rw [singularHomologyFunctor_obj_map_hom_apply,
     singularHomologyToLocalHomology_singularHomologyMap N (e : C(M, M')) hx]
   exact h
+
+/-- **Local generation by relative classes is natural under homeomorphisms of pairs**, the relative
+analogue of `TauCeti.IsFundamentalClass.map_homeomorph`. Let `e : M ≃ₜ M'` carry `A` onto `A'`. If
+the image of a class `μ` of `Hₙ(M, A; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every
+`x ∉ A`, then the image of `e_* μ ∈ Hₙ(M', A'; N)` generates the local homology
+`Hₙ(M', M' ∖ {y}; N)` at every `y ∉ A'`. -/
+theorem span_singularHomologyMap_ofSubsetIso_hom_eq_top {A : Set (TopCat.of M)}
+    {A' : Set (TopCat.of M')} (e : M ≃ₜ M') (h : ∀ x, x ∈ A ↔ e x ∈ A')
+    {μ : ((TopPair.ofSubset A).singularHomology N n : ModuleCat.{w} R)}
+    (hμ : ∀ x (hx : x ∉ A), (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx)) N n).hom μ) = ⊤)
+    (y : M') (hy : y ∉ A') :
+    (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy)) N n).hom
+        ((TopPair.singularHomologyMap
+          (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom N n).hom μ)) =
+      ⊤ := by
+  obtain ⟨x, rfl⟩ := e.surjective y
+  have hx : x ∉ A := fun hx ↦ hy ((h x).1 hx)
+  -- Near `x`, the homeomorphism `e` is an isomorphism of pairs `(M, M ∖ {x}) ≅ (M', M' ∖ {e x})`.
+  let L := TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e
+    (B := {x}ᶜ) (B' := {e x}ᶜ) fun z ↦ e.injective.eq_iff.not.symm
+  have hsq : (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom ≫
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy) =
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx) ≫ L.hom := by
+    rw [TopPair.ofSubsetIso_hom, show L.hom = _ from TopPair.ofSubsetIso_hom _ _]
+    exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ rfl
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopPair.singularHomologyMap_comp, hsq,
+    TopPair.singularHomologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
+  exact (TopPair.singularHomologyMapIso N L n).toLinearEquiv.span_singleton_apply_eq_top_iff.2
+    (hμ x hx)
 
 end Homeomorph
 
