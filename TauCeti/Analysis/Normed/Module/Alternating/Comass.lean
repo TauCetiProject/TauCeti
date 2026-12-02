@@ -14,6 +14,9 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 The seminorm `ContinuousLinearEquiv.frameComass` measures the operator norm of the pullback of a
 real `k`-form along a continuous linear equivalence. The identity frame recovers the reference
 norm, and a change of frame distorts this seminorm by at most the `k`-th power of its operator norm.
+When the reference norm comes from a real inner product, this pulled-back operator norm is
+Federer's comass for the transported Euclidean norm. No such identification is asserted for
+an arbitrary normed space.
 
 ## References
 
@@ -32,8 +35,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : ℕ}
 local notation "Form" => E [⋀^Fin k]→L[ℝ] ℝ
 
 /-- The pullback operator norm `φ ↦ ‖φ ∘ A‖` as a seminorm on alternating forms.
-When `A` identifies the reference unit ball with the unit ball of a new metric, this is
-its frame comass. -/
+If the reference norm is Euclidean and `A` identifies its unit ball with the unit ball of a
+new norm, this is Federer's comass for that transported Euclidean norm. For a general normed
+space it is only the pulled-back operator norm. -/
 def frameComass (A : E ≃L[ℝ] E) : Seminorm ℝ Form :=
   (normSeminorm ℝ Form).comp (compContinuousLinearMapCLM A.toContinuousLinearMap).toLinearMap
 
@@ -45,7 +49,11 @@ def frameComass (A : E ≃L[ℝ] E) : Seminorm ℝ Form :=
     frameComass (k := k) (ContinuousLinearEquiv.refl ℝ E) = normSeminorm ℝ Form := by
   ext φ
   rw [frameComass_apply, coe_normSeminorm]
-  congr 1
+  have hφ : φ.compContinuousLinearMap
+      (ContinuousLinearEquiv.refl ℝ E).toContinuousLinearMap = φ := by
+    ext v
+    simp [compContinuousLinearMap_apply]
+  exact congrArg norm hφ
 
 /-- The operator norm of the change of frame controls its action on the comass of `k`-forms
 by its `k`-th power. -/
