@@ -32,8 +32,6 @@ The transgression of an invariant character is minus this class
 
 ## Main results
 
-* `TauCeti.ContCohomology.H1EquivOfSmulEqSelf_conjNormal`: for any topological group, the
-  character of a conjugation-invariant class is invariant under conjugation.
 * `TauCeti.ContCohomology.discreteTransgression_eq_neg_factorSetCocycle`: the transgression of an
   invariant character `χ` is minus the class of `χ ∘ α`.
 -/
@@ -45,34 +43,6 @@ namespace TauCeti.ContCohomology
 open TauCeti.GroupExtension
 
 universe u v
-
-section ConjInvariant
-
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
-  (htriv : ∀ (g : G) (m : M), g • m = m)
-
-include htriv in
-/-- **Invariant classes are invariant characters.** With trivial coefficients, the character
-`N → M` of a conjugation-invariant class of `H¹(N, M)` is invariant under conjugation by `G`. -/
-theorem H1EquivOfSmulEqSelf_conjNormal (y : H1ConjInvariants G M N) (g : G) (n : N) :
-    Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M))
-        (MulAut.conjNormal g n) =
-      Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)) n := by
-  obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (y : H1 N M)
-  have hcy : (c : H1 N M) ∈ H1ConjInvariants G M N := hc ▸ y.property
-  obtain ⟨m, hm⟩ := exists_smul_conj_sub_eq_d0_of_mem_H1ConjInvariants hcy g⁻¹
-  have h := hm n
-  rw [d0_apply, Subgroup.smul_def, htriv, htriv, sub_self, sub_eq_zero] at h
-  have hconj : N.inverseConjugationHom g⁻¹ n = MulAut.conjNormal g n :=
-    Subtype.ext (by simp [Subgroup.inverseConjugationHom_apply, MulAut.conjNormal_apply])
-  rw [← hc]
-  change Additive.toMul (H1EquivOfSmulEqSelf _ (c : H1 N M)) _ =
-    Additive.toMul (H1EquivOfSmulEqSelf _ (c : H1 N M)) _
-  rw [H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply, Z1EquivOfSmulEqSelf_apply, ← hconj, h]
-
-end ConjInvariant
 
 section Discrete
 
@@ -175,11 +145,12 @@ theorem discreteTransgression_eq_neg_factorSetCocycle (y : H1ConjInvariants G M 
       -(factorSetCocycle htriv σ
         (Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)
           (y : H1 N M))).toMonoidHom
-        (H1EquivOfSmulEqSelf_conjNormal htriv y) : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) := by
+        ((mem_H1ConjInvariants_iff_of_smul_eq_self htriv).1 y.property) :
+        H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) := by
   set χ : N →* Multiplicative M := (Additive.toMul (H1EquivOfSmulEqSelf
     (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M))).toMonoidHom
   have hχ : ∀ (g : G) (n : N), χ (MulAut.conjNormal g n) = χ n :=
-    H1EquivOfSmulEqSelf_conjNormal htriv y
+    (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).1 y.property
   let c : Z1 N M := ⟨fun n => Multiplicative.toAdd (χ n),
     mem_Z1_of_smul_eq_self_of_continuousMonoidHom (fun (n : N) (m : M) ↦ htriv n m)
       (Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)))⟩
