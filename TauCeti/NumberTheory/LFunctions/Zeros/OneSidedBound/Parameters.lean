@@ -49,6 +49,7 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 * `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, and the zero-inclusive
   upper bound `TauCeti.OneSidedBound.l₀_le_mul_max`.
 * `Parameters.two_pow_succ_dvd_q₁`.
+* `Parameters.five_thousand_forty_dvd_q₁`: the host order is divisible by `5040`.
 * `Parameters.dvd_q₀_of_dvd_q₁`, `Parameters.primeFactors_q₁`,
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
@@ -238,6 +239,13 @@ theorem two_pow_succ_dvd_q₁ (s : ℕ) : 2 ^ (s + 1) ∣ P.q₁ s := by
 
 /-- `q₀ ∣ q₁ s`. -/
 theorem q₀_dvd_q₁ (s : ℕ) : P.q₀ ∣ P.q₁ s := dvd_mul_right _ _
+
+/-- The order `q₁(s)` is a multiple of `5040`. A primitive `q₁(s)`-th root therefore gives a
+primitive `5040`-th root by taking the `q₁(s) / 5040`-th power. -/
+theorem five_thousand_forty_dvd_q₁ (s : ℕ) : 5040 ∣ P.q₁ s := by
+  rw [q₁_def, towerDeg_def, mul_assoc 3]
+  exact (by decide : 5040 ∣ 1680 * 3).trans
+    (Nat.mul_dvd_mul P.dvd_q₀ (dvd_mul_right 3 _))
 
 /-- Every prime factor of `q₁ s` divides `q₀`. -/
 theorem dvd_q₀_of_dvd_q₁ {p s : ℕ} (hp : p.Prime) (h : p ∣ P.q₁ s) : p ∣ P.q₀ := by
