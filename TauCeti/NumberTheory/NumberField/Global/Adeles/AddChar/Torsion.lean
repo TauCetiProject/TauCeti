@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Torsion values of the finite adelic character
@@ -37,8 +38,6 @@ theorem isOfFinOrder_finiteAdeleAddChar {K : Type*} [Field K] [NumberField K] (a
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation ℂ Γ₀) (a : 𝔸ᶠ[K]) :
     v (finiteAdeleAddChar K a : ℂ) = 1 := by
   obtain ⟨m, hm, hpow⟩ := (isOfFinOrder_finiteAdeleAddChar a).exists_pow_eq_one
-  have h := congrArg (fun z : Circle ↦ v (z : ℂ)) hpow
-  simp only [Circle.coe_pow, Circle.coe_one, map_pow, map_one] at h
-  exact (pow_eq_one_iff_of_nonneg zero_le hm.ne').mp h
+  exact v.map_eq_one_of_pow_eq_one hm.ne' (by rw [← Circle.coe_pow, hpow, Circle.coe_one])
 
 end TauCeti.GlobalNumberFields

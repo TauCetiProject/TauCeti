@@ -63,7 +63,7 @@ underlying function values of a reproducing-model vector. -/
 finite-point theta values again has integral finite-point theta values. In particular, if the
 sum is a scalar multiple of the vacuum, its finite-point theta values are integral. The
 second shift may vary by summand, and there is no restriction on the size of the finite sum. -/
-theorem valuation_le_one_of_eq_sum_signedFinVec {ι : Type*} (S : Finset ι)
+theorem valuation_le_one_of_eq_sum_semichar_smul {ι : Type*} (S : Finset ι)
     (a b : ι → n → 𝔸ᶠ[E]) {f g : M} (hf : ∀ x, v (θ (ρ (W.finVec x) f)) ≤ 1)
     (hg : g = ∑ i ∈ S, (W.semichar (a i) : ℂ) • ρ (W.finVec (a i)) (ρ (W.finVec (b i)) f))
     (x : n → 𝔸ᶠ[E]) : v (θ (ρ (W.finVec x) g)) ≤ 1 := by
