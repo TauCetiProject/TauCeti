@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# Identities for finite sums and products in commutative rings
+# Identities for finite sums and products in rings
 
 `Finset.sq_dvd_prod_sub_one_sub_sum_add_card` expands a product of elements congruent to `1`
 modulo `r`, up to terms divisible by `r ^ 2`.
@@ -75,6 +76,21 @@ antisymmetric kernel, expressing it as the negative pairing of its row sums with
 public section
 
 namespace TauCeti
+
+open Finset in
+/-- Expand a product of two sums with distinguished terms, grouping the mixed terms by index. -/
+theorem add_sum_mul_add_sum {A ι : Type*} [Ring A] [Fintype ι]
+    (x y : A) (u v : ι → A) :
+    (x + ∑ i, u i) * (y + ∑ i, v i) =
+      x * y + (∑ i, u i) * (∑ i, v i) +
+        ∑ i, ((x + u i) * (y + v i) - x * y - u i * v i) := by
+  have h (i : ι) : (x + u i) * (y + v i) - x * y - u i * v i =
+      x * v i + u i * y := by
+    rw [add_mul, mul_add, mul_add]
+    abel
+  simp_rw [h, sum_add_distrib, ← mul_sum, ← sum_mul]
+  rw [add_mul, mul_add, mul_add]
+  abel
 
 /-- Scaling a weighted sum of natural numbers `cᵢ` by a natural number `d` gives the same weighted
 sum of the products `cᵢ d`: `d ∑ᵢ sᵢ cᵢ = ∑ᵢ sᵢ (cᵢ d)`. This turns the strong inequalities for

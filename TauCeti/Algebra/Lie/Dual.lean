@@ -22,7 +22,9 @@ between invariant bilinear forms and morphisms `M → M*`, and the equivalence `
 nondegenerate invariant form. All three are stated for an arbitrary Lie algebra acting on an
 arbitrary module. It also records that an integer eigenspace decomposition for one element passes
 to the dual, which is how polynomial functions on a module inherit a grading from such an
-element.
+element. Contraction of `Module.Dual R V ⊗[R] M` against `V` intertwines the
+diagonal tensor action with the commutator action on linear maps from `V` to
+`M`. This gives equivariance of evaluation in iterated dual tensor powers.
 
 The first is that irreducibility passes to the dual in finite dimensions. If `N ≤ M*` is stable
 under the action then so is the set of vectors every functional in `N` kills, because `⁅x, f⁆`

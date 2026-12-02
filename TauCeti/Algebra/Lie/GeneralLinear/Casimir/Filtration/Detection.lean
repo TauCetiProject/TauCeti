@@ -32,6 +32,9 @@ private def wordAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (w : List (n × n)) : Module.End ℂ H :=
   w.foldr (fun p T ↦ ρ (single p.1 p.2 1) * T) 1
 
+private theorem wordAction_nil (y : H) : wordAction ρ [] y = y :=
+  rfl
+
 private theorem wordAction_cons (a : n × n) (w : List (n × n)) (y : H) :
     wordAction ρ (a :: w) y = ρ (single a.1 a.2 1) (wordAction ρ w y) := by
   simp only [wordAction, List.foldr_cons, mul_apply_eq_comp]
@@ -42,6 +45,11 @@ private theorem wordAction_append (w u : List (n × n)) (y : H) :
   | nil => rfl
   | cons p w ih => rw [List.cons_append, wordAction_cons, wordAction_cons, ih]
 
+omit [Fintype n] [DecidableEq n] in
+private theorem signatureSign_ne_zero (ε : n → Bool) (a b : n) :
+    (if ε a = ε b then (1 : ℂ) else -1) ≠ 0 := by
+  split_ifs <;> simp
+
 private theorem inner_wordAction_eq_zero_iff
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) (w : List (n × n)) (u v : H) :
     ⟪wordAction ρ w u, v⟫_ℂ = 0 ↔ ⟪u, wordAction ρ (w.reverse.map Prod.swap) v⟫_ℂ = 0 := by
@@ -51,7 +59,7 @@ private theorem inner_wordAction_eq_zero_iff
     rw [wordAction_cons, hρ.inner_eq trivial, List.reverse_cons, List.map_append,
       wordAction_append]
     simp only [List.map_cons, List.map_nil]
-    have hn : (if ε p.1 = ε p.2 then (1 : ℂ) else -1) ≠ 0 := by split_ifs <;> simp
+    have hn := signatureSign_ne_zero ε p.1 p.2
     exact ⟨fun h ↦ (ih _).mp ((mul_eq_zero.mp h).resolve_left hn),
       fun h ↦ mul_eq_zero.mpr (Or.inr ((ih _).mpr h))⟩
 
@@ -83,7 +91,7 @@ private theorem mem_orthogonal_of_wordAction
           (ih (fun w hw ↦ h w (Nat.le_succ_of_le hw)) u hu)
       · intro a b u hu
         apply mem_orthogonal_singleton_iff_inner_left.mpr
-        have hn : (if ε a = ε b then (1 : ℂ) else -1) ≠ 0 := by split_ifs <;> simp
+        have hn := signatureSign_ne_zero ε a b
         have he : ρ (single b a 1) y ∈ (glBlockFiltration ρ ε x t)ᗮ := ih (by
           intro w hw v hv
           have hh := h ((a, b) :: w) (Nat.succ_le_succ hw) v hv
@@ -99,6 +107,13 @@ noncomputable def glBlockWordProjection (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Mod
     H →ₗ[ℂ] ({w : List (n × n) // w.length = t} → glBlockSpan ρ ε x) :=
   LinearMap.pi fun w ↦
     (orthogonalProjectionOnto (glBlockSpan ρ ε x)).toLinearMap.comp (wordAction ρ w.val)
+
+private theorem glBlockWordProjection_apply
+    [(glBlockSpan ρ ε x).HasOrthogonalProjection] (t : ℕ) (y : H)
+    (w : {w : List (n × n) // w.length = t}) :
+    glBlockWordProjection ρ ε x t y w =
+      (glBlockSpan ρ ε x).orthogonalProjectionOnto (wordAction ρ w.val y) :=
+  rfl
 
 /-- If the degree-`s + 1` word projections of a vector vanish and it is orthogonal to step
 `s`, then it is orthogonal to step `s + 1`. In particular the projections detect every
@@ -117,7 +132,7 @@ theorem mem_orthogonal_of_glBlockWordProjection_eq_zero
     let w' : {w : List (n × n) // w.length = s + 1} :=
       ⟨w.reverse.map Prod.swap, by simpa only [List.length_map, List.length_reverse] using hw'⟩
     have he := congrFun hp w'
-    change orthogonalProjectionOnto (glBlockSpan ρ ε x) (wordAction ρ w'.val y) = 0 at he
+    simp only [glBlockWordProjection_apply, Pi.zero_apply] at he
     have ho := orthogonalProjectionOnto_eq_zero_iff.mp he
     exact (inner_wordAction_eq_zero_iff hρ w u y).mpr (ho _ hu)
 
@@ -170,10 +185,8 @@ theorem exists_first_layer_glBlockWordProjection_section
     have hd := sub_mem hu (orthogonal_le hle hsub)
     simpa only [sub_sub_cancel] using hd
   refine ⟨z, ⟨M₁.starProjection_apply_mem u, hz⟩, fun p ↦ ?_⟩
-  let P := orthogonalProjectionOnto (glBlockSpan ρ ε x)
-  change P (wordAction ρ (p :: w.val) y) = P (wordAction ρ [p] z)
-  rw [wordAction_cons, wordAction_cons]
-  change P (ρ (single p.1 p.2 1) u) = P (ρ (single p.1 p.2 1) z)
+  rw [glBlockWordProjection_apply, glBlockWordProjection_apply, wordAction_cons, wordAction_cons,
+    wordAction_nil]
   rw [← sub_eq_zero, ← map_sub, ← map_sub]
   apply orthogonalProjectionOnto_eq_zero_iff.mpr
   intro v hv
@@ -182,7 +195,7 @@ theorem exists_first_layer_glBlockWordProjection_section
       (by simpa only [glBlockFiltration_zero] using hv) p.2 p.1
   have h := hρ.inner_eq (a := p.2) (b := p.1) trivial v (u - z)
   rw [hsub _ hv', eq_comm, mul_eq_zero] at h
-  exact h.resolve_left (by split_ifs <;> simp)
+  exact h.resolve_left (signatureSign_ne_zero ε p.2 p.1)
 
 /-- Swapping two adjacent letters leaves the projected word unchanged on a vector orthogonal
 to the preceding step. The difference is the projection of a shorter commutator word. -/
@@ -201,13 +214,11 @@ theorem glBlockWordProjection_swap_adjacent
     rw [show v = wordAction ρ post y from rfl, ← wordAction_cons, ← wordAction_append]
     apply orthogonalProjectionOnto_eq_zero_iff.mpr
     exact wordAction_mem_orthogonal_glBlockSpan hρ hy _ (by simp [Nat.add_assoc])
-  change P (wordAction ρ (pre ++ p :: q :: post) y) =
-    P (wordAction ρ (pre ++ q :: p :: post) y)
-  rw [← sub_eq_zero, ← map_sub]
-  simp only [wordAction_append, wordAction_cons]
-  change P (wordAction ρ pre (ρ (single p.1 p.2 1) (ρ (single q.1 q.2 1) v)) -
-    wordAction ρ pre (ρ (single q.1 q.2 1) (ρ (single p.1 p.2 1) v))) = 0
-  rw [← map_sub]
+  simp only [glBlockWordProjection_apply, wordAction_append, wordAction_cons]
+  -- Name the projection and the common trailing word applied to y.
+  change P (wordAction ρ pre (ρ (single p.1 p.2 1) (ρ (single q.1 q.2 1) v))) =
+    P (wordAction ρ pre (ρ (single q.1 q.2 1) (ρ (single p.1 p.2 1) v)))
+  rw [← sub_eq_zero, ← map_sub, ← map_sub]
   have h := LinearMap.congr_fun (ρ.map_single_mul_sub_mul p.1 p.2 q.1 q.2) v
   simp only [LinearMap.sub_apply, mul_apply_eq_comp,
     apply_ite (fun A : Module.End ℂ H ↦ A v), LinearMap.zero_apply] at h
@@ -240,17 +251,14 @@ theorem glBlockWordProjectionList_eq [(glBlockSpan ρ ε x).HasOrthogonalProject
 theorem glBlockWordProjectionList_nil [(glBlockSpan ρ ε x).HasOrthogonalProjection] (y : H) :
     glBlockWordProjectionList ρ ε x [] y =
       (glBlockSpan ρ ε x).orthogonalProjectionOnto y := by
-  change (glBlockSpan ρ ε x).orthogonalProjectionOnto (wordAction ρ [] y) = _
-  simp only [wordAction, List.foldr_nil, one_apply_eq_self]
+  rw [glBlockWordProjectionList_apply, glBlockWordProjection_apply, wordAction_nil]
 
 /-- Appending a letter applies its matrix unit before the remaining word projection. -/
 theorem glBlockWordProjectionList_append_singleton [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (w : List (n × n)) (p : n × n) (y : H) :
     glBlockWordProjectionList ρ ε x (w ++ [p]) y =
       glBlockWordProjectionList ρ ε x w (ρ (single p.1 p.2 1) y) := by
-  change (glBlockSpan ρ ε x).orthogonalProjectionOnto (wordAction ρ (w ++ [p]) y) =
-    (glBlockSpan ρ ε x).orthogonalProjectionOnto (wordAction ρ w (ρ (single p.1 p.2 1) y))
-  rw [wordAction_append, wordAction_cons]
-  rfl
+  simp only [glBlockWordProjectionList_apply, glBlockWordProjection_apply,
+    wordAction_append, wordAction_cons, wordAction_nil]
 
 end TauCeti

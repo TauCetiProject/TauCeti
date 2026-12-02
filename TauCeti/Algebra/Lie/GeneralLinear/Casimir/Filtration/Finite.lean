@@ -186,7 +186,7 @@ theorem IsKHighest.finite_glBlockSpan (hx : IsKHighest ρ ε l ν x)
       norm_weight_le hρ hc hw (hweight w) i
     have hlow : -B ≤ realWeightHeight l (loweringWeight ν w) := by
       rw [show -B = ∑ i, -(|(l i : ℝ)| * (|c.re| + 1)) by simp [B, sum_neg_distrib],
-        realWeightHeight]
+        realWeightHeight_def]
       refine sum_le_sum fun i _ ↦ (neg_abs_le _).trans' ?_
       rw [abs_mul, neg_le_neg_iff]
       exact mul_le_mul_of_nonneg_left

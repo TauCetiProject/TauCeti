@@ -37,15 +37,20 @@ variable {n M : Type*} [Fintype n] [DecidableEq n] [AddCommGroup M] [Module ℂ 
 
 omit [DecidableEq n] in
 /-- The real part of a weight paired with the integer order labels. -/
-@[expose]
 def realWeightHeight (l : n → ℤ) (μ : n → ℂ) : ℝ :=
   ∑ i, (l i : ℝ) * (μ i).re
+
+omit [DecidableEq n] in
+/-- Real weight height is the sum of the real weight coordinates times the order labels. -/
+theorem realWeightHeight_def (l : n → ℤ) (μ : n → ℂ) :
+    realWeightHeight l μ = ∑ i, (l i : ℝ) * (μ i).re :=
+  (rfl)
 
 /-- A matrix-unit root changes real weight height by the difference of its labels. -/
 theorem realWeightHeight_add_root (l : n → ℤ) (μ : n → ℂ) (a b : n) :
     realWeightHeight l (μ + (Pi.single a 1 - Pi.single b 1)) =
       realWeightHeight l μ + ((l a : ℝ) - l b) := by
-  simp [realWeightHeight, Pi.add_apply, Pi.sub_apply, Complex.add_re, Complex.sub_re,
+  simp [realWeightHeight_def, Pi.add_apply, Pi.sub_apply, Complex.add_re, Complex.sub_re,
     mul_add, mul_sub, sum_add_distrib, sum_sub_distrib, Pi.single_apply,
     apply_ite Complex.re, mul_ite]
 

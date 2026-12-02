@@ -119,6 +119,7 @@ theorem re_inner_smul_real {S : Type*} [NormedAddCommGroup S] [InnerProductSpace
     (v : S) (c : ℝ) :
     RCLike.re ⟪v, (c : ℂ) • v⟫_ℂ = c * ‖v‖ ^ 2 := by
   rw [inner_smul_right]
+  -- The real scalar action on the scalar field is multiplication by its real embedding.
   change RCLike.re (RCLike.ofReal c * ⟪v, v⟫_ℂ) = _
   rw [RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
 

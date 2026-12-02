@@ -65,6 +65,7 @@ private theorem glBlockCasimirEigenvalue_root_sub (l : n → ℤ) (e : n → Boo
   simp only [glBlockCasimirEigenvalue_def, Pi.add_apply, ← sum_sub_distrib]
   convert on_root_shift_sum a b hne (fun i ↦ 2 * Λ i + r i) using 1
   refine sum_congr rfl fun i _ ↦ ?_
+  -- The local names μ and r denote the root coordinate and signed root count.
   change (Λ i + μ i) * (Λ i + μ i + r i) - Λ i * (Λ i + r i) =
     μ i * (μ i + (2 * Λ i + r i))
   ring
@@ -99,7 +100,7 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
     hg.sum_card_sq_add_mul_nonneg hbound hz hne
   rw [sum_add_distrib, on_root_shift_sum a b hab' l, sum_const, card_univ, nsmul_eq_mul] at hq
   have hquad : 0 ≤ N ^ 3 + (2 + (l a - l b)) := by
-    change 0 ≤ N * N ^ 2 + (2 + l a - l b) at hq
+    dsimp only [N]
     convert hq using 1
     ring
   have hn : 1 ≤ N := by
@@ -119,6 +120,7 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
   have hRb : R b ≤ N := (abs_le.mp (abs_twoRhoOn_le l (fun _ _ ↦ True) b)).2
   have hra : r a ≤ N := (abs_le.mp (abs_twoRhoOn_le l (fun i j ↦ e i = e j) a)).2
   have hrb : -N ≤ r b := (abs_le.mp (abs_twoRhoOn_le l (fun i j ↦ e i = e j) b)).1
+  -- Introduce the local names for the signature, weights and matrix cardinality.
   change glBlockCasimirEigenvalue l e Λ + (4 * N + 2) ≤ glBlockCasimirEigenvalue l e (Λ + μ)
   linarith only [hdiff, hΛ a, hΛ b, hRa, hRb, hra, hrb, hlarge, hcub, hn]
 
