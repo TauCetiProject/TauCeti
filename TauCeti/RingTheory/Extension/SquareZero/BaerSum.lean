@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Extension.SquareZero.Basic
+public import TauCeti.RingTheory.Extension.SquareZero.Prod
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -20,8 +20,6 @@ negative.
 
 ## Main definitions
 
-* `TauCeti.SquareZeroExtension.fiberProduct`: the fibre product `E ×_B F`, with its universal
-  property `TauCeti.SquareZeroExtension.fiberProductLift`.
 * `TauCeti.SquareZeroExtension.antidiagonal`: the ideal `{(ι_E m, -ι_F m)}` of `E ×_B F`.
 * `TauCeti.SquareZeroExtension.baerSum`: the Baer sum `E + F` of two extensions, with the
   projection `TauCeti.SquareZeroExtension.baerSumMk : E ×_B F → E + F` and the morphisms out of it
@@ -63,30 +61,6 @@ namespace SquareZeroExtension
 section FiberProduct
 
 variable (E F : SquareZeroExtension.{w} A B M)
-
-/-- The fibre product `E ×_B F` of two square-zero extensions of `B`: the pairs `(x, y)` with
-`π_E x = π_F y`. -/
-def fiberProduct : Subalgebra A (E.Ring × F.Ring) :=
-  AlgHom.equalizer (E.π.comp (AlgHom.fst A E.Ring F.Ring)) (F.π.comp (AlgHom.snd A E.Ring F.Ring))
-
-variable {E F} in
-@[simp]
-theorem mem_fiberProduct {p : E.Ring × F.Ring} : p ∈ fiberProduct E F ↔ E.π p.1 = F.π p.2 :=
-  Iff.rfl
-
-variable {E F} in
-/-- The universal property of the fibre product: two algebra maps to `E` and `F` that agree
-after projecting to `B` define an algebra map to `E ×_B F`. -/
-def fiberProductLift {P : Type*} [Semiring P] [Algebra A P] (f : P →ₐ[A] E.Ring)
-    (g : P →ₐ[A] F.Ring) (h : ∀ p, E.π (f p) = F.π (g p)) : P →ₐ[A] fiberProduct E F :=
-  (f.prod g).codRestrict _ h
-
-variable {E F} in
-@[simp]
-theorem coe_fiberProductLift_apply {P : Type*} [Semiring P] [Algebra A P] (f : P →ₐ[A] E.Ring)
-    (g : P →ₐ[A] F.Ring) (h : ∀ p, E.π (f p) = F.π (g p)) (p : P) :
-    (fiberProductLift f g h p : E.Ring × F.Ring) = (f p, g p) :=
-  (rfl)
 
 /-- The antidiagonal kernel `{(ι_E m, -ι_F m)}` of the fibre product `E ×_B F`. -/
 def antidiagonal : Ideal (fiberProduct E F) where
