@@ -54,18 +54,6 @@ namespace TopPair
 
 variable {k : Type u} [CommRing k] {X : TopCat.{u}} [TotallyDisconnectedSpace X]
 
-/-- A `0`-chain pushed forward along a map missing a point `r` has coefficient zero at `r`. -/
-private theorem zeroEquiv_map_apply_eq_zero {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
-    (g : C(Y, Z)) {r : Z} (hr : ∀ y, g y ≠ r) (e : NormalizedCubicalChain Y k 0) :
-    zeroEquiv Z k (NormalizedCubicalChain.map k g 0 e) r = 0 := by
-  induction e using NormalizedCubicalChain.induction_on with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb]
-  | smul s a ha => simp [ha]
-  | ofCube c =>
-    rw [map_ofCube, SingularCube.eq_point c, SingularCube.comp_point, zeroEquiv_ofCube_point,
-      Finsupp.single_eq_of_ne' (hr _)]
-
 /-- **A generator of `H₀(X, X ∖ {r})` has a unit coefficient at `r`.** Let `r` be a point of a
 totally disconnected space `X`. If a `0`-chain `a` of `X` represents a class generating the
 relative cubical homology `H₀(X, X ∖ {r})`, then the coefficient of `a` at `r` is a unit. -/
@@ -86,10 +74,9 @@ theorem isUnit_zeroEquiv_apply_of_span_eq_top {r : X} {a : NormalizedCubicalChai
   have he' : NormalizedCubicalChain.map k (ContinuousMap.subtypeVal ({r}ᶜ : Set X)) 0 e =
       ofCube X k (SingularCube.point r) - s • a :=
     (normalizedCubicalChainComplex_map_f_apply _ _ _).symm.trans he
-  have h := zeroEquiv_map_apply_eq_zero (ContinuousMap.subtypeVal ({r}ᶜ : Set X))
-    (fun y ↦ y.property) e
-  rw [he', map_sub, map_smul, zeroEquiv_ofCube_point, Finsupp.sub_apply, Finsupp.smul_apply,
-    Finsupp.single_eq_same, smul_eq_mul, sub_eq_zero] at h
+  have h := DFunLike.congr_fun (zeroEquiv_map k (ContinuousMap.subtypeVal ({r}ᶜ : Set X)) e) r
+  rw [he', Finsupp.mapDomain_of_notMem_range _ _ fun ⟨y, hy⟩ ↦ y.property hy] at h
+  simp [sub_eq_zero] at h
   exact IsUnit.of_mul_eq_one_right s h.symm
 
 /-- **A chain representing a local generator at `r` has a unit coefficient at `r`.** Let `r` be a
@@ -107,20 +94,15 @@ theorem isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top {A : Set X} {r
   have hmap := ha.map (ofSubsetMap (𝟙 X) (Set.subset_compl_singleton_iff.2 hr))
   -- The map of ambient spaces is the identity, so the pushed-forward chain is `a` itself.
   have hid : NormalizedCubicalChain.map k
-      (Hom.fst (ofSubsetMap (𝟙 X) (Set.subset_compl_singleton_iff.2 hr))).hom 0 a = a :=
-    (congrArg (fun g ↦ NormalizedCubicalChain.map k g 0 a)
-      ((congrArg TopCat.Hom.hom (ofSubsetMap_fst (B := A) (𝟙 X)
-        (Set.subset_compl_singleton_iff.2 hr))).trans TopCat.hom_id)).trans
-      (LinearMap.congr_fun (NormalizedCubicalChain.map_id (X := X) k 0) a)
+      (Hom.fst (ofSubsetMap (𝟙 X) (Set.subset_compl_singleton_iff.2 hr))).hom 0 a = a := by
+    rw [ofSubsetMap_fst (B := A) (𝟙 X) (Set.subset_compl_singleton_iff.2 hr)]
+    exact LinearMap.congr_fun (map_id k 0) a
   refine isUnit_zeroEquiv_apply_of_span_eq_top (hid ▸ hmap) ?_
   rw [← ModuleCat.comp_apply, ← singularCubicalHomologyIso_inv_naturality,
     ModuleCat.comp_apply] at hμ
   -- The comparison isomorphism carries generators to generators.
-  refine Submodule.eq_top_iff'.2 fun z ↦ Submodule.mem_span_singleton.2 ?_
-  obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1
-    (hμ ▸ Submodule.mem_top : (singularCubicalHomologyIso k _ 0).inv.hom z ∈ _)
-  refine ⟨s, (singularCubicalHomologyIso k _ 0).toLinearEquiv.symm.injective ?_⟩
-  rw [map_smul]
-  exact hs
+  have := congrArg (Submodule.map (singularCubicalHomologyIso k _ 0).toLinearEquiv.toLinearMap) hμ
+  rwa [Submodule.map_span, Set.image_singleton, Submodule.map_top, LinearEquiv.range,
+    LinearEquiv.coe_coe, Iso.toLinearEquiv_apply, Iso.inv_hom_id_apply] at this
 
 end TopPair
