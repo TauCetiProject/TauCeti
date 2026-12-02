@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.ContinuousFamily
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.FractionalPower
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition

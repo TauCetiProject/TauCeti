@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
-import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # Green operators and spectral powers of continuous families on a common domain
@@ -22,7 +21,8 @@ Sobolev space `H^m` and `T` the extension of the operator to `H^m → L²`.
 
 If `A` is self-adjoint with compact resolvent and injective, then `T` is invertible
 (`ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot`) and the Green operator of `A` is
-`ι ∘ T⁻¹` (`ContinuousLinearMap.greenOperator_domainOperator`). Inversion is continuous on the
+`ι ∘ T⁻¹` (`ContinuousLinearMap.greenOperator_domainOperator`); both facts are in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Green`. Inversion is continuous on the
 invertible operators (`Continuous.clm_inverse`), so the Green operator depends continuously on
 `T`: for a family `y ↦ T y` of such operators, continuous in the operator norm, the Green
 operators `G y` of the operators `A y = domainOperator ι (T y) hι` are continuous in the operator
@@ -38,9 +38,6 @@ to the subtype of that set.
 
 ## Main results
 
-* `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot`: `T` is invertible when `A` is
-  self-adjoint with compact resolvent and injective.
-* `ContinuousLinearMap.greenOperator_domainOperator`: the Green operator of `A` is `ι ∘ T⁻¹`.
 * `ContinuousLinearMap.continuous_greenOperator_domainOperator`: the Green operators of a continuous
   family are continuous.
 * `ContinuousLinearMap.continuous_negPow_domainOperator`: so are the spectral powers `A^{-s}` of a
@@ -63,51 +60,6 @@ namespace ContinuousLinearMap
 
 variable {H D : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [NormedAddCommGroup D] [NormedSpace ℂ D] [CompleteSpace D] {ι : D →L[ℂ] H} {hι : Injective ι}
-
-section Single
-
-variable {T : D →L[ℂ] H}
-
-variable
-  (hA : IsSelfAdjoint (ι.toLinearMap.domainOperator T.toLinearMap hι))
-  (h : (ι.toLinearMap.domainOperator T.toLinearMap hι).HasCompactResolvent)
-  (hker : (ι.toLinearMap.domainOperator T.toLinearMap hι).ker = ⊥)
-
-include hA h hker in
-/-- **Invertibility on a common domain.** If the operator `ι x ↦ T x` with domain the range of an
-injective `ι : D →L H`, for a Banach space `D`, is self-adjoint with compact resolvent and
-injective, then `T : D →L H` is invertible. -/
-theorem isInvertible_of_ker_domainOperator_eq_bot : T.IsInvertible := by
-  set A := ι.toLinearMap.domainOperator T.toLinearMap hι
-  refine isInvertible_iff_bijective.2 ⟨fun x y hxy ↦ hι ?_, fun f ↦ ?_⟩
-  · -- `ι x = G (T x)`, and likewise for `y`.
-    have hx := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
-      ⟨ι x, LinearMap.apply_mem_domain_domainOperator _ _ hι x⟩
-    have hy := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
-      ⟨ι y, LinearMap.apply_mem_domain_domainOperator _ _ hι y⟩
-    rw [LinearMap.domainOperator_apply _ _ hι rfl] at hx hy
-    exact hx.symm.trans (hxy ▸ hy)
-  · -- `G f = ι x` for some `x`, and then `T x = A (G f) = f`.
-    obtain ⟨x, hx⟩ := (LinearMap.mem_domain_domainOperator_iff _ _ hι).1
-      (A.greenOperator_mem_domain hA h f)
-    refine ⟨x, ?_⟩
-    rw [← A.apply_greenOperator_of_ker_eq_bot hA h hker f]
-    exact (LinearMap.domainOperator_apply _ _ hι (y := ⟨_, A.greenOperator_mem_domain hA h f⟩)
-      hx).symm
-
-include hA h hker in
-/-- **The Green operator on a common domain.** If the operator `A : ι x ↦ T x` with domain the
-range of an injective `ι : D →L H`, for a Banach space `D`, is self-adjoint with compact resolvent
-and injective, then its Green operator is `ι ∘ T⁻¹`. -/
-theorem greenOperator_domainOperator :
-    (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator hA h = ι ∘L T.inverse := by
-  have hT := isInvertible_of_ker_domainOperator_eq_bot hA h hker
-  ext f
-  have hf := (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator_apply_apply_of_ker_eq_bot
-    hA h hker ⟨ι (T.inverse f), LinearMap.apply_mem_domain_domainOperator _ _ hι _⟩
-  rwa [LinearMap.domainOperator_apply _ _ hι rfl, coe_coe, hT.self_apply_inverse] at hf
-
-end Single
 
 section Family
 
