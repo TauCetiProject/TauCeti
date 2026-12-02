@@ -9,11 +9,6 @@ public import TauCeti.Geometry.Contact.Contactomorphism
 public import TauCeti.Geometry.Contact.Hamiltonian.Linearization
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
 # Time-dependent contact Hamiltonian flows
@@ -26,8 +21,9 @@ field `X_{G_u}` (`TauCeti.SmoothForm.contactHamiltonianVectorField`) is defined 
 time-dependent flow `φ_{s,t}` of `u ↦ X_{G_u}` (`TauCeti.timeDependentFlowOf`), wherever it is
 defined; no completeness is assumed.
 
-* **Regularity.** The field `(u, x) ↦ X_{G_u}(x)` is jointly `C^n` when `G` is jointly `C^(n+1)`,
-  over any parameter manifold.
+* **Regularity.** The field `(u, x) ↦ X_{G_u}(x)` is jointly `C^n` when `G` is jointly `C^(n+1)`
+  (`TauCeti.SmoothForm.IsContactForm.contMDiff_contactHamiltonianVectorField_uncurry`, in
+  `TauCeti.Geometry.Contact.Hamiltonian`).
 * **Rescaling.** Since `L_{X_{G_u}} α = (R_α G_u) α`, the flow rescales the contact form along each
   trajectory: `(φ_{s,t}^* α)ₓ = exp (∫ₛᵗ (R_α G_u)(φ_{s,u} x) du) αₓ`. So every time map is a
   coorientation-preserving contactomorphism between open subsets of `M`.
@@ -58,8 +54,6 @@ Hamiltonian.
 
 All declarations are in the namespace `TauCeti.SmoothForm.IsContactForm`.
 
-* `contMDiff_contactHamiltonianVectorField_uncurry`: joint regularity of the contact Hamiltonian
-  vector fields of a family of functions.
 * `mpullback_timeDependentFlowOf_contactHamiltonianVectorField`: the flow rescales `α`.
 * `mpullback_timeDependentFlowOf_contactHamiltonianVectorField_of_jet_eq_zero`,
   `apply_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField`: at a second-order zero of the
@@ -93,61 +87,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] {α : SmoothForm I M ℝ 1}
 
-/-! ### Families of contact Hamiltonians -/
-
-section Family
-
-variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
-  {n : WithTop ℕ∞} {G : N → M → ℝ}
-
-/-- **The Reeb derivatives of a family of functions.** For a contact form `α` and a family of
-functions `G : N → M → ℝ` which is jointly `C^(n+1)`, the derivatives `(a, x) ↦ (R_α G_a)(x)` of
-its members along the Reeb vector field form a jointly `C^n` function, for `n ≤ ∞`. -/
-theorem contMDiff_mvfderiv_reebVectorField_uncurry (hα : α.IsContactForm) (hn : n ≤ ∞)
-    (hG : ContMDiff (J.prod I) 𝓘(ℝ) (n + 1) (uncurry G)) :
-    ContMDiff (J.prod I) 𝓘(ℝ) n
-      fun q : N × M ↦ mvfderiv I (G q.1) q.2 (α.reebVectorField q.2) :=
-  fun q ↦ (hG.contMDiff_totalSpaceMk_mvfderiv_uncurry q).clm_bundle_apply_scalar
-    (((hα.contMDiff_reebVectorField.of_le hn) q.2).comp q contMDiffAt_snd)
-
-/-- **Regularity of families of contact Hamiltonian vector fields.** For a contact form `α` and a
-family of functions `G : N → M → ℝ` which is jointly `C^(n+1)`, the contact Hamiltonian vector
-fields `(a, x) ↦ X_{G_a}(x)` form a jointly `C^n` map into the tangent bundle, for `n ≤ ∞`. For
-`N = ℝ` this is the regularity in time and space of the contact Hamiltonian vector field of a
-time-dependent Hamiltonian. -/
-theorem contMDiff_contactHamiltonianVectorField_uncurry (hα : α.IsContactForm) (hn : n ≤ ∞)
-    (hG : ContMDiff (J.prod I) 𝓘(ℝ) (n + 1) (uncurry G)) :
-    ContMDiff (J.prod I) I.tangent n fun q : N × M ↦
-      (⟨q.2, α.contactHamiltonianVectorField (G q.1) q.2⟩ : TangentBundle I M) := by
-  intro q
-  simp only [contactHamiltonianVectorField_def]
-  -- The covector `(G_a + R_α G_a) α - dG_a` is jointly `C^n` along the projection to `M`.
-  have hc : ContMDiffAt (J.prod I) 𝓘(ℝ) n
-      (fun q : N × M ↦ G q.1 q.2 + mvfderiv I (G q.1) q.2 (α.reebVectorField q.2)) q :=
-    ((hG q).of_le le_self_add).add (hα.contMDiff_mvfderiv_reebVectorField_uncurry hn hG q)
-  have hcov : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n (fun q : N × M ↦
-      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun z : M ↦ TangentSpace I z →L[ℝ] ℝ) q.2
-        ((G q.1 q.2 + mvfderiv I (G q.1) q.2 (α.reebVectorField q.2)) •
-            degreeOneEquiv α q.2 - mvfderiv I (G q.1) q.2)) q :=
-    (hc.smul_totalSpace ((((degreeOneEquiv α).contMDiff q.2).of_le hn).comp q
-      contMDiffAt_snd)).sub_sectionAlong
-        (hG.contMDiff_totalSpaceMk_mvfderiv_uncurry q)
-  -- Apply the inverse contact flat map, which is smooth where `α` is contact.
-  have hflat : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞ (fun q : N × M ↦
-      TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) q.2
-        (α.contactFlat q.2)) q :=
-    (contMDiff_contactFlat α q.2).comp q contMDiffAt_snd
-  exact ((ContMDiffAt.clm_bundle_inverse (b := Prod.snd) (ϕ := fun q : N × M ↦ α.contactFlat q.2)
-    hflat (isInvertible_contactFlat_of_isContactFormAt
-      (isContactForm_iff_forall_isContactFormAt.1 hα q.2))).of_le hn).clm_bundle_apply hcov
-
-end Family
-
 /-! ### The time-dependent flow -/
 
 variable [I.Boundaryless] [T2Space M] {G : ℝ → M → ℝ}
+
+omit [I.Boundaryless] [T2Space M] in
+/-- The contact Hamiltonian vector fields of a jointly `C^n` time-dependent Hamiltonian are jointly
+`C^m` in time and point, for `m + 1 ≤ n` and `m ≤ ∞`. -/
+private theorem contMDiff_timeDependent_contactHamiltonianVectorField (hα : α.IsContactForm)
+    {m n : WithTop ℕ∞} (hm : m ≤ ∞) (hmn : m + 1 ≤ n)
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry G)) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent m fun q : ℝ × M ↦
+      (⟨q.2, α.contactHamiltonianVectorField (G q.1) q.2⟩ : TangentBundle I M) :=
+  hα.contMDiff_contactHamiltonianVectorField_uncurry hm (hG.of_le hmn)
 
 /-- **A time-dependent contact Hamiltonian flow rescales the contact form.** For a contact form
 `α` and a jointly `C²` time-dependent Hamiltonian `G`, wherever the time-dependent flow `φ` of the
@@ -165,9 +117,8 @@ theorem mpullback_timeDependentFlowOf_contactHamiltonianVectorField (hα : α.Is
             (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s u x))) •
         α.val x := by
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M) :=
-    hα.contMDiff_contactHamiltonianVectorField_uncurry (by simp) (hG.of_le (by norm_num))
+  have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
+    (by norm_num) hG
   refine mpullback_timeDependentFlowOf_apply_eq_exp_integral_smul hX
     (g := fun u y ↦ mvfderiv I (G u) y (α.reebVectorField y))
     (hα.contMDiff_mvfderiv_reebVectorField_uncurry (G := G) (n := 0) (by simp)
@@ -186,9 +137,11 @@ private theorem contactHamiltonianVectorField_eq_zero_of_jet {p : M}
 
 /-- **A time-dependent contact Hamiltonian flow preserves the contact form at second-order zeros
 of the Hamiltonian.** For a contact form `α` and a jointly `C²` time-dependent Hamiltonian `G`,
-let `p` be a point where every `G_u` vanishes together with its differential. Then the flow `φ` of
-the contact Hamiltonian vector fields is defined at `p` for all times and fixes it, and
-`(φ_{s,t}^* α)_p = α_p`: the rescaling factor is `1` at `p`. -/
+let `p` be a point where every `G_u` vanishes together with its differential. Since the flow `φ` of
+the contact Hamiltonian vector fields is defined at `p` for all times and fixes it
+(`TauCeti.mem_timeDependentFlowDomain_of_forall_eq_zero`,
+`TauCeti.timeDependentFlowOf_eq_self_of_forall_eq_zero`), `(φ_{s,t}^* α)_p = α_p`: the rescaling
+factor is `1` at `p`. -/
 theorem mpullback_timeDependentFlowOf_contactHamiltonianVectorField_of_jet_eq_zero
     (hα : α.IsContactForm) (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 2 (uncurry G)) {p : M}
     (hp : ∀ u, G u p = 0 ∧ mvfderiv I (G u) p = 0) (s t : ℝ) :
@@ -199,9 +152,8 @@ theorem mpullback_timeDependentFlowOf_contactHamiltonianVectorField_of_jet_eq_ze
     (mem_timeDependentFlowDomain_of_forall_eq_zero
       (contactHamiltonianVectorField_eq_zero_of_jet hp) s t)]
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M) :=
-    hα.contMDiff_contactHamiltonianVectorField_uncurry (by simp) (hG.of_le (by norm_num))
+  have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
+    (by norm_num) hG
   -- The flow fixes `p`, where the rescaling rate `R_α G_u` vanishes.
   have hrate (u : ℝ) : mvfderiv I (G u) (timeDependentFlowOf X s u p)
       (α.reebVectorField (timeDependentFlowOf X s u p)) = 0 := by
@@ -224,9 +176,8 @@ theorem apply_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField (hα : �
   have h := congrArg (· ![v])
     (hα.mpullback_timeDependentFlowOf_contactHamiltonianVectorField_of_jet_eq_zero hG hp s t)
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M) :=
-    hα.contMDiff_contactHamiltonianVectorField_uncurry (by simp) (hG.of_le (by norm_num))
+  have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
+    (by norm_num) hG
   rw [TauCeti.mpullback_apply, timeDependentFlowOf_eq_self_of_forall_eq_zero hX
     (contactHamiltonianVectorField_eq_zero_of_jet hp) s t] at h
   -- The two sides differ only in how the one-element family of vectors is written.
@@ -252,9 +203,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_jet_eq_zero (hα : α.IsC
       K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ p ∈ K, φ p = p) ∧
       ∀ x ∈ φ.source, ∃ c : ℝ, 0 < c ∧ TauCeti.mpullback I I φ α.val x = c • α.val x := by
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M) :=
-    hα.contMDiff_contactHamiltonianVectorField_uncurry le_rfl (by simpa using hG)
+  have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα le_rfl (by simp) hG
   have hφ : ⇑(timeDependentFlowPartialDiffeomorph le_top hX s t) = timeDependentFlowOf X s t :=
     funext (timeDependentFlowPartialDiffeomorph_apply le_top hX s t)
   have hK' (p : M) (hp : p ∈ K) : ∀ u, X u p = 0 :=
@@ -324,9 +273,8 @@ theorem hasDerivAt_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_iff
         -criticalHessian I (G t) p (mfderiv I I
           (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s t) p w) v := by
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
-      fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M) :=
-    hα.contMDiff_contactHamiltonianVectorField_uncurry (by simp) (hG.of_le (by norm_num))
+  have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 2) (by simp)
+    (by norm_num) hG
   -- The linearized flow solves `A' = L_t A`, for the linearization `L_t` of `X_{G_t}` at `p`.
   have hd := hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero hX
     (contactHamiltonianVectorField_eq_zero_of_jet hp) s t
@@ -338,8 +286,9 @@ theorem hasDerivAt_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_iff
       (mfderiv I I (timeDependentFlowOf X s t) p w)
   constructor
   · intro h w
-    exact (hL w _).1 (by rw [h.unique hd]; rfl)
+    exact (hL w _).1 (by rw [h.unique hd]; exact ContinuousLinearMap.comp_apply _ _ w)
   · intro h
-    exact hd.congr_deriv (ContinuousLinearMap.ext fun w ↦ (hL w (B w)).2 (h w))
+    exact hd.congr_deriv (ContinuousLinearMap.ext fun w ↦
+      (ContinuousLinearMap.comp_apply _ _ w).trans ((hL w (B w)).2 (h w)))
 
 end TauCeti.SmoothForm.IsContactForm
