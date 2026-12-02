@@ -800,8 +800,7 @@ distributional section. -/
 @[simp]
 theorem BundleDistribution.ofSection_smul (u : (x : M) → W x) (a : ℝ) :
     BundleDistribution.ofSection I G (a • u) = a • BundleDistribution.ofSection I G u := by
-  -- Multiples of sections are pointwise.
-  change BundleDistribution.ofSection I G (fun x ↦ a • u x) = _
+  rw [Pi.smul_def]
   by_cases hu : LocallyIntegrableSection I G u
   · ext φ
     rw [smul_apply, BundleDistribution.ofSection_apply (hu.smul a),
