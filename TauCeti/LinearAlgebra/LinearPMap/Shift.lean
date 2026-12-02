@@ -21,7 +21,8 @@ The base ring `R` is any ring, and `omega` ranges over any scalars `S` acting on
 * `LinearPMap.subScalar_domain`: scalar shifts preserve the domain.
 * `LinearPMap.subScalar_apply`: pointwise evaluation of a scalar shift.
 * `LinearPMap.mem_ker_subScalar_iff`: the kernel of `A - omega I` consists of the vectors of the
-  domain of `A` on which `A` acts by `omega`.
+  domain of `A` on which `A` acts by `omega`; `LinearPMap.mem_ker_subScalar_iff_mem_graph` states
+  this through the graph of `A`.
 * `LinearPMap.vadd_subScalar` and `LinearPMap.subScalar_vadd`: scalar shifts
   commute with adding a globally defined map, and absorb into it.
 -/
@@ -70,6 +71,15 @@ theorem mem_ker_subScalar_iff {A : X →ₗ.[R] X} {omega : S} {x : X} :
     refine ⟨⟨x, (subScalar_domain A omega).symm ▸ hx⟩, rfl, ?_⟩
     rw [subScalar_apply, sub_eq_zero]
     exact hAx
+
+/-- The kernel of `A - omega I` consists of the vectors `x` with `(x, omega • x)` on the graph of
+`A`. -/
+theorem mem_ker_subScalar_iff_mem_graph {A : X →ₗ.[R] X} {omega : S} {x : X} :
+    x ∈ (subScalar A omega).ker ↔ (x, omega • x) ∈ A.graph := by
+  rw [mem_ker_subScalar_iff, mem_graph_iff]
+  refine ⟨fun ⟨hx, h⟩ ↦ ⟨⟨x, hx⟩, rfl, h⟩, fun ⟨⟨y, hy⟩, hyx, h⟩ ↦ ?_⟩
+  obtain rfl : y = x := hyx
+  exact ⟨hy, h⟩
 
 /-- A globally defined linear summand and a scalar shift commute: adding the map to `A` and then
 subtracting `omega I` gives the same operator either way round. -/
