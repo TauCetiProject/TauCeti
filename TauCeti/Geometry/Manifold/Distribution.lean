@@ -52,6 +52,7 @@ while its regularity and involutivity are predicates on that family.
   `C^n` vector field tangent to `D` near `x`.
 * `TauCeti.isContMDiffDistribution_top` and `TauCeti.isInvolutiveDistribution_top`: the whole
   tangent bundle is a `C^n` involutive distribution.
+* `TauCeti.isContMDiffDistribution_bot`: the zero distribution is a `C^n` distribution of rank `0`.
 * `TauCeti.IsInvolutiveDistribution.isInvolutiveDistributionOn`: an involutive distribution is
   involutive on every set.
 * `TauCeti.mlieBracket_sum_smul_mem`: if vector fields differentiable at `x` have values and
@@ -318,6 +319,12 @@ theorem IsContMDiffDistribution.of_le (hD : IsContMDiffDistribution I n k D) (hm
     IsContMDiffDistribution I m k D := fun x ↦ by
   obtain ⟨U, hU, hx, X, hX⟩ := hD x
   exact ⟨U, hU, hx, X, hX.of_le hmn⟩
+
+/-- The zero distribution is a `C^n` distribution of rank `0`: the empty family is a global frame
+of it. -/
+theorem isContMDiffDistribution_bot : IsContMDiffDistribution I n 0 (fun _ : M ↦ ⊥) :=
+  IsDistributionFrameOn.isContMDiffDistribution (X := finZeroElim)
+    ⟨fun i ↦ i.elim0, fun _ ↦ linearIndependent_empty_type, fun _ ↦ by simp⟩
 
 /-- On a manifold modelled on a finite-dimensional space, the whole tangent bundle is a `C^n`
 distribution whose rank is the dimension. The local frames are those of the trivializations of the
