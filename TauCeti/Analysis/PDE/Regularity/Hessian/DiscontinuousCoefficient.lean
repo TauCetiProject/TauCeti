@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.Sobolev.Wkp.NormRpow
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.Average
@@ -536,12 +537,14 @@ private theorem exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc {F 
 
 /-- A measurable function bounded by `C (1 + ‖y‖ ^ 2) ^ (γ / 2 - 1)` lies in `Lᵖ(ℝⁿ)` when
 `n < (2 - γ) p` and `p < ∞`. -/
-private theorem memLp_of_norm_le_one_add_norm_sq_rpow {F : Type*} [NormedAddCommGroup F]
+private theorem memLp_of_norm_le_one_add_norm_sq_rpow [Nontrivial (EuclideanSpace ℝ (Fin n))]
+    {F : Type*} [NormedAddCommGroup F]
     {G : EuclideanSpace ℝ (Fin n) → F} (hG : AEStronglyMeasurable G volume) {C : ℝ}
     (hle : ∀ y, ‖G y‖ ≤ C * (1 + ‖y‖ ^ 2) ^ (γ / 2 - 1)) {p : ℝ≥0∞} (hp : p ≠ ∞)
     (hpγ : (n : ℝ) < (2 - γ) * p.toReal) : MemLp G p volume := by
-  have hg := memLp_one_add_norm_sq_rpow_neg volume (s := 1 - γ / 2) hp
-    (by rw [finrank_euclideanSpace_fin, show 2 * (1 - γ / 2) = 2 - γ by ring]; exact hpγ)
+  have hg := (memLp_rpow_neg_one_add_norm_sq_iff volume (2 - γ)
+    (ne_zero_of_natCast_lt_mul_toReal hpγ) hp).2
+    (by rw [finrank_euclideanSpace_fin, mul_comm]; exact hpγ)
   refine hg.of_le_mul (c := C) hG (Eventually.of_forall fun y => (hle y).trans_eq ?_)
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _)]
   congr 2
@@ -574,8 +577,9 @@ private theorem iteratedFDeriv_two_one_add_norm_sq_rpow_zero_ne_zero_and_memLp (
 
 /-- `radialOperatorProfile n b γ` is continuous, does not vanish at the origin for `γ ≠ 0` and
 `n + b ≠ 0`, and lies in `Lᵖ(ℝⁿ)` when `n < (2 - γ) p < ∞`. -/
-private theorem continuous_radialOperatorProfile_and_memLp (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0)
-    {p : ℝ≥0∞} (hp : p ≠ ∞) (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
+private theorem continuous_radialOperatorProfile_and_memLp
+    [Nontrivial (EuclideanSpace ℝ (Fin n))] (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
     Continuous (radialOperatorProfile n b γ) ∧ radialOperatorProfile n b γ 0 ≠ 0 ∧
       MemLp (radialOperatorProfile n b γ) p volume := by
   set K := (n : ℝ) + γ - 2 + b * (γ - 1)

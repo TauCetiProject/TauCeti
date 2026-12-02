@@ -63,8 +63,6 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
   `x ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)` is integrable exactly when `d < r`.
 * `TauCeti.memLp_two_one_add_norm_rpow_neg`: the power `x ↦ (1 + ‖x‖) ^ (-r)` is square
   integrable for `d < 2 r`, for every additive Haar measure.
-* `TauCeti.memLp_one_add_norm_sq_rpow_neg`: the bracket power `x ↦ (1 + ‖x‖ ^ 2) ^ (-s)` lies in
-  `Lᵖ` for finite `p` with `d < 2 s p`, for every additive Haar measure.
 * `TauCeti.integrable_one_add_norm_sq_rpow_neg_succ_div_two`: on `ℝⁿ` the weight
   `x ↦ (1 + ‖x‖ ^ 2) ^ (-(n + 1) / 2)` is integrable.
 * `TauCeti.integrable_one_add_mul_norm_pow_mul_rpow_neg_one_add_norm_sq`: the weight
@@ -294,25 +292,6 @@ theorem memLp_two_one_add_norm_rpow_neg (μ : Measure V) [μ.IsAddHaarMeasure] {
   congr 1
   push_cast
   ring
-
-/-- The bracket power `x ↦ (1 + ‖x‖ ^ 2) ^ (-s)` lies in `Lᵖ`, for every additive Haar measure on a
-finite-dimensional real normed space of dimension `d` and every finite exponent `p` with
-`d < 2 s p`. -/
-theorem memLp_one_add_norm_sq_rpow_neg (μ : Measure V) [μ.IsAddHaarMeasure] {s : ℝ}
-    {p : ENNReal} (hp : p ≠ ⊤) (hs : (finrank ℝ V : ℝ) < 2 * s * p.toReal) :
-    MemLp (fun x : V ↦ (1 + ‖x‖ ^ 2) ^ (-s)) p μ := by
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    simp only [ENNReal.toReal_zero, mul_zero] at hs
-    exact (Nat.cast_nonneg _).not_gt hs
-  have hcont : Continuous fun x : V ↦ (1 + ‖x‖ ^ 2) ^ (-s) :=
-    (continuous_const.add (continuous_norm.pow 2)).rpow_const fun _ ↦
-      Or.inl (add_pos_of_pos_of_nonneg one_pos (sq_nonneg _)).ne'
-  refine (integrable_norm_rpow_iff hcont.aestronglyMeasurable hp0 hp).1
-    ((integrable_rpow_neg_one_add_norm_sq (μ := μ) hs).congr (.of_forall fun x ↦ ?_))
-  beta_reduce
-  rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_mul (by positivity)]
-  ring_nf
 
 /-- The radial moment `x ↦ ‖x‖ ^ p (1 + ‖x‖ ^ 2) ^ (-r / 2)` of order `p ≥ 0` of the Japanese
 bracket is integrable for every additive Haar measure when its decay exponent exceeds
