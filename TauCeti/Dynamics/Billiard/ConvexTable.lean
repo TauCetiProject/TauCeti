@@ -496,7 +496,11 @@ theorem curvature_circle (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) :
 /-! ### Comparison with strictly convex billiard tables -/
 
 /-- A convex table is a strictly convex billiard table, of period `ℓ`, for the standard orientation
-of `ℂ`, whose area form is the cross product `(a, b) ↦ Im (conj a * b)`. -/
+of `ℂ`, whose area form is the cross product `(a, b) ↦ Im (conj a * b)`.
+
+It is exposed so that its period is definitionally `ℓ` at the type level: the conjugation in
+`TauCeti.ConvexTable.closedBilliardHomeomorph` identifies `AddCircle ℓ` with `AddCircle` of this
+period, where `TauCeti.ConvexTable.toStrictConvexBilliardTable_period` cannot be used to rewrite. -/
 @[expose] def toStrictConvexBilliardTable : StrictConvexBilliardTable Complex.orientation where
   toFun := T
   period := ℓ

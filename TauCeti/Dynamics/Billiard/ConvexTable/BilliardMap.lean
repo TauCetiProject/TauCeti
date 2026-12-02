@@ -169,9 +169,8 @@ theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
       (csInf_Ioo (lt_add_of_pos_right s Fact.out))
     simpa using (T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht).le
   refine Prod.ext h₁ ?_
-  rw [billiardLift_snd_eq, h₁, ofReal_zero, zero_mul, exp_zero, one_mul,
-    ← normSq_eq_conj_mul_self, normSq_eq_norm_sq, norm_deriv]
-  simp
+  rw [billiardLift_snd_eq, h₁]
+  simp [← normSq_eq_conj_mul_self, normSq_eq_norm_sq]
 
 /-! ### The exit parameter as an infimum -/
 

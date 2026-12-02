@@ -19,7 +19,9 @@ to the open strip `ℝ × (0, π)` extends to a homeomorphism `F'` of the closed
 (`TauCeti.ConvexTable.closedBilliardLift`), equal to the identity on `δ = 0`
 (`TauCeti.ConvexTable.closedBilliardLift_zero`) and to `(s, π) ↦ (s + ℓ, π)` on `δ = π`
 (`TauCeti.ConvexTable.closedBilliardLift_pi`), whose first coordinate `s₁(s, ·)` is strictly
-increasing on `[0, π]` (`TauCeti.ConvexTable.strictMono_closedBilliardLift_fst`). It agrees with
+increasing on `[0, π]` (`TauCeti.ConvexTable.strictMono_closedBilliardLift_fst`), and which
+commutes with the deck translation `(s, δ) ↦ (s + ℓ, δ)`
+(`TauCeti.ConvexTable.closedBilliardLift_add_period`). It agrees with
 the billiard lift on the open strip (`TauCeti.ConvexTable.closedBilliardLift_of_mem_Ioo`) and on
 `δ = 0` (`TauCeti.ConvexTable.billiardLift_zero`); on `δ = π` the billiard lift carries no
 meaning.
@@ -130,6 +132,24 @@ theorem closedBilliardLift_pi (s : ℝ) :
   refine Prod.ext (by simp) (Subtype.ext ?_)
   simp [StrictConvexBilliardTable.closedNextTangential_neg_one]
 
+/-- The extended lift commutes with the deck translation `(s, δ) ↦ (s + ℓ, δ)`. -/
+theorem closedBilliardLift_add_period (x : ℝ × Icc 0 Real.pi) :
+    T.closedBilliardLift (x.1 + ℓ, x.2) =
+      ((T.closedBilliardLift x).1 + ℓ, (T.closedBilliardLift x).2) := by
+  refine Prod.ext (by simp) (Subtype.ext ?_)
+  simpa using congrArg Real.arccos
+    (T.toStrictConvexBilliardTable.closedNextTangential_add_period x.1 (Real.cos x.2))
+
+/-- The inverse of the extended lift commutes with the deck translation `(s, δ) ↦ (s + ℓ, δ)`. -/
+theorem closedBilliardLift_symm_add_period (x : ℝ × Icc 0 Real.pi) :
+    T.closedBilliardLift.symm (x.1 + ℓ, x.2) =
+      ((T.closedBilliardLift.symm x).1 + ℓ, (T.closedBilliardLift.symm x).2) := by
+  refine T.closedBilliardLift.injective ?_
+  rw [Homeomorph.apply_symm_apply]
+  have h := T.closedBilliardLift_add_period (T.closedBilliardLift.symm x)
+  rw [Homeomorph.apply_symm_apply] at h
+  exact h.symm
+
 /-- **The extended exit parameter `s₁(s, ·)` is strictly increasing on `[0, π]`.** -/
 theorem strictMono_closedBilliardLift_fst (s : ℝ) :
     StrictMono fun δ : Icc 0 Real.pi => (T.closedBilliardLift (s, δ)).1 := fun a b hab => by
@@ -153,14 +173,19 @@ def closedBilliardHomeomorph : AddCircle ℓ × Icc 0 Real.pi ≃ₜ AddCircle �
 theorem closedBilliardHomeomorph_coe (s : ℝ) (δ : Icc 0 Real.pi) :
     T.closedBilliardHomeomorph ((s : AddCircle ℓ), δ) =
       (((T.closedBilliardLift (s, δ)).1 : AddCircle ℓ), (T.closedBilliardLift (s, δ)).2) := by
-  refine (congrArg ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
-    ((congrFun T.toStrictConvexBilliardTable.coe_closedBilliardHomeomorph _).trans
-      (T.toStrictConvexBilliardTable.closedBilliardMap_coe s (cosIccHomeomorph δ)))).trans
-      (Prod.ext ?_ (Subtype.ext ?_))
-  · exact congrArg ((↑) : ℝ → AddCircle ℓ)
-      (by rw [closedBilliardLift_apply_fst, exitParam_def, coe_cosIccHomeomorph_apply])
-  · exact (coe_cosIccHomeomorph_symm_apply _).trans
-      (by simp only [coe_closedBilliardLift_apply_snd, coe_cosIccHomeomorph_apply])
+  -- The middle factor acts on `AddCircle T.toStrictConvexBilliardTable.period`, which is `ℓ` only
+  -- up to unfolding the table, so `simp` cannot split the composite; `change` exposes it instead.
+  change ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
+    (T.toStrictConvexBilliardTable.closedBilliardHomeomorph (s, cosIccHomeomorph δ)) = _
+  rw [StrictConvexBilliardTable.coe_closedBilliardHomeomorph,
+    StrictConvexBilliardTable.closedBilliardMap_coe]
+  simp only [Homeomorph.prodCongr_symm, Homeomorph.refl_symm, Homeomorph.coe_prodCongr,
+    Homeomorph.refl_apply, coe_cosIccHomeomorph_apply]
+  ext
+  · simp only [closedBilliardLift_apply_fst, exitParam_def]
+    rfl
+  · simp only [coe_closedBilliardLift_apply_snd]
+    exact coe_cosIccHomeomorph_symm_apply _
 
 /-- The inverse of the extended billiard map sends the class of `(s, δ)` to the class of the
 inverse of its extended lift. -/
@@ -169,15 +194,17 @@ theorem closedBilliardHomeomorph_symm_coe (s : ℝ) (δ : Icc 0 Real.pi) :
     T.closedBilliardHomeomorph.symm ((s : AddCircle ℓ), δ) =
       (((T.closedBilliardLift.symm (s, δ)).1 : AddCircle ℓ),
         (T.closedBilliardLift.symm (s, δ)).2) := by
-  refine (congrArg ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
-    ((congrFun T.toStrictConvexBilliardTable.coe_closedBilliardHomeomorph_symm _).trans
-      (T.toStrictConvexBilliardTable.closedBilliardMap_symm_coe s (cosIccHomeomorph δ)))).trans
-      (Prod.ext ?_ (Subtype.ext ?_))
-  · simp only [closedBilliardLift_symm_apply_fst, coe_cosIccHomeomorph_apply]
-    exact (congrArg ((↑) : ℝ → AddCircle ℓ) (sub_add_cancel _ ℓ).symm).trans
-      (AddCircle.coe_add_period (p := ℓ) _)
-  · exact (coe_cosIccHomeomorph_symm_apply _).trans
-      (by simp only [coe_closedBilliardLift_symm_apply_snd, coe_cosIccHomeomorph_apply])
+  change ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
+    (T.toStrictConvexBilliardTable.closedBilliardHomeomorph.symm (s, cosIccHomeomorph δ)) = _
+  rw [StrictConvexBilliardTable.coe_closedBilliardHomeomorph_symm,
+    StrictConvexBilliardTable.closedBilliardMap_symm_coe]
+  simp only [Homeomorph.prodCongr_symm, Homeomorph.refl_symm, Homeomorph.coe_prodCongr,
+    Homeomorph.refl_apply, coe_cosIccHomeomorph_apply]
+  ext
+  · simp only [closedBilliardLift_symm_apply_fst, QuotientAddGroup.mk_sub]
+    exact (sub_eq_self.2 (AddCircle.coe_period ℓ)).symm
+  · simp only [coe_closedBilliardLift_symm_apply_snd]
+    exact coe_cosIccHomeomorph_symm_apply _
 
 /-- The extended billiard map fixes the boundary circle `δ = 0` pointwise. -/
 @[simp]
