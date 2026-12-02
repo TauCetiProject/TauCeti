@@ -166,26 +166,6 @@ theorem externalTensor_tmul_apply_zero_mk {s : Π x : M, V x} {t : Π y : N, W y
   -- The two sides differ only in how the fibre `W p.2` of the pullback is presented.
   rfl
 
-omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
-  [ContMDiffVectorBundle 1 F V I] [∀ y, IsTopologicalAddGroup (W y)]
-  [∀ y, ContinuousSMul 𝕜 (W y)] [ContMDiffVectorBundle 1 G W J] in
-/-- Over the product of the base sets of trivializations `e` of `V` and `e'` of `W`, the frame of
-`V ⊠ W` induced by them consists of the pure tensors `eᵢ ⊠ fⱼ` of their frames. -/
-private theorem localFrame_externalTensor (e : Trivialization F (π F V)) [MemTrivializationAtlas e]
-    (e' : Trivialization G (π G W)) [MemTrivializationAtlas e'] {ι κ : Type*}
-    (b₁ : Module.Basis ι 𝕜 F) (b₂ : Module.Basis κ 𝕜 G) {p : M × N}
-    (hp : p ∈ e.baseSet ×ˢ e'.baseSet) (k : ι × κ) :
-    (e.externalTensor 𝕜 e').localFrame (ProjectiveTensor.basis b₁ b₂) k p =
-      (e.localFrame b₁ k.1 p.1 ⊗ₜ[𝕜] e'.localFrame b₂ k.2 p.2 : ExternalTensor 𝕜 V W p) := by
-  have hp' : p ∈ (e.externalTensor 𝕜 e').baseSet := by
-    rwa [Trivialization.baseSet_externalTensor]
-  rw [Trivialization.localFrame_apply_of_mem_baseSet _ _ hp',
-    Trivialization.localFrame_apply_of_mem_baseSet _ _ hp.1,
-    Trivialization.localFrame_apply_of_mem_baseSet _ _ hp.2]
-  simp only [Trivialization.basisAt, Module.Basis.map_apply,
-    Trivialization.linearEquivAt_symm_apply, ProjectiveTensor.basis_apply]
-  exact Trivialization.externalTensor_symm_apply_tmul hp _ _
-
 /-- **The Leibniz rule characterizes the external product connection.** If a covariant derivative
 on `V ⊠ W` differentiates pure tensors `s ⊠ t` of sections differentiable at `p = (x, y)` by
 `∇_(u, w) (s ⊠ t) = ∇^V_u s ⊗ t y + s x ⊗ ∇^W_w t`, then it agrees at `p` with
@@ -226,7 +206,7 @@ theorem eq_externalTensor_apply
       (e.externalTensor 𝕜 e').localFrame (ProjectiveTensor.basis b₁ b₂) k q =
         (e.localFrame b₁ k.1 q.1 ⊗ₜ[𝕜] e'.localFrame b₂ k.2 q.2 : ExternalTensor 𝕜 V W q) := by
     filter_upwards [(e.open_baseSet.prod e'.open_baseSet).mem_nhds hp] with q hq
-    exact localFrame_externalTensor e e' b₁ b₂ hq k
+    exact e.localFrame_externalTensor e' b₁ b₂ hq k
   rw [cov.isCovariantDerivativeOn.congr_of_eventuallyEq_of_mem hk heq,
     (covV.externalTensor covW).isCovariantDerivativeOn.congr_of_eventuallyEq_of_mem hk heq]
   ext v

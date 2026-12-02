@@ -29,7 +29,7 @@ additivity and Leibniz laws of `alongMap` give those of the pullback. Over the r
 of a smooth connection along a smooth map is smooth
 (`CovariantDerivative.contMDiffCovariantDerivative_pullback`), since covariant differentiation
 along a map loses one derivative of the section and of the map
-(`CovariantDerivative.contMDiffAt_alongMap_apply_bundle`).
+(`CovariantDerivative.contMDiffAt_alongMap_apply`).
 
 ## Main declarations
 
@@ -119,12 +119,15 @@ theorem contMDiffCovariantDerivative_pullback (cov : CovariantDerivative I F₀ 
   refine ⟨⟨fun {σ} hσ ↦ ?_⟩⟩
   rw [contMDiffOn_univ] at hσ ⊢
   refine (TauCeti.Manifold.contMDiff_hom_iff _).2 fun X hX x ↦ ?_
-  -- Read the sections of `f *ᵖ B` as sections of `B` along `f`.
+  -- Read the sections of `f *ᵖ B` as sections of `B` along `f`. The two `simpa` steps below only
+  -- rewrite the smoothness index `∞ + 1` as `∞`.
   have hσ' : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) ∞
       (fun y ↦ TotalSpace.mk' F₀ (E := B) (f y) (σ y)) x :=
-    ((Bundle.Pullback.contMDiffAt_iff f (hf x)).1 (by simpa using hσ x)).2
+    ((Bundle.Pullback.contMDiffAt_iff f (hf x)).1
+      (by simpa only [ENat.coe_top_add_one] using hσ x)).2
   refine (Bundle.Pullback.contMDiffAt_iff f (hf x)).2 ⟨contMDiffAt_id, ?_⟩
-  exact cov.contMDiffAt_alongMap_apply_bundle (n := ∞) (by simpa using hσ') (hX x)
+  exact cov.contMDiffAt_alongMap_apply (n := ∞) (by simpa only [ENat.coe_top_add_one] using hσ')
+    (hX x)
 
 end Smooth
 

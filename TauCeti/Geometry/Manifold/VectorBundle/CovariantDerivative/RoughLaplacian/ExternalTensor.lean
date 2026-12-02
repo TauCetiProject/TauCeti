@@ -133,7 +133,8 @@ theorem secondCovariantDerivative_externalTensor_prod_mk_zero (hs : CMDiff ∞ (
         prodVectorField (fun x ↦ leviCivitaConnection I M Y x (X x)) Z p := by
     rw [leviCivitaConnection_prodVectorField ((hY p.1).mdifferentiableAt (by simp))
       ((hZ p.2).mdifferentiableAt (by simp)), show Z = 0 from rfl, CovariantDerivative.zero]
-    rfl
+    -- The connection differentiates the zero field to the zero map, which vanishes everywhere.
+    simp only [Pi.zero_apply, zero_apply, ← Pi.zero_def]
   rw [← hpair X p, ← hpair Y p,
     secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hY hZ), hcov₁, hT, hcov,
     secondCovariantDerivative_apply covV _ hs p.1 hY]
@@ -185,7 +186,8 @@ theorem secondCovariantDerivative_externalTensor_prod_zero_mk (hs : CMDiff ∞ (
         prodVectorField Z (fun y ↦ leviCivitaConnection J N Y y (X y)) p := by
     rw [leviCivitaConnection_prodVectorField ((hZ p.1).mdifferentiableAt (by simp))
       ((hY p.2).mdifferentiableAt (by simp)), show Z = 0 from rfl, CovariantDerivative.zero]
-    rfl
+    -- The connection differentiates the zero field to the zero map, which vanishes everywhere.
+    simp only [Pi.zero_apply, zero_apply, ← Pi.zero_def]
   rw [← hpair X p, ← hpair Y p,
     secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hZ hY), hcov₁, hT, hcov,
     secondCovariantDerivative_apply covW _ ht p.2 hY]

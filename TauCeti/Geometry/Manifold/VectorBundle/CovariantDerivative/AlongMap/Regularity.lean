@@ -20,11 +20,10 @@ coordinate reading of the section, `φ` the chart reading of the map and `Γ` th
 of the connection in these trivializations
 (`CovariantDerivative.alongMap_apply_of_mem_baseSet_bundle`). Hence differentiating a `C^(n+1)`
 section along a `C^n` vector field gives a `C^n` section along the map
-(`CovariantDerivative.contMDiffAt_alongMap_apply_bundle`); for tangent fields along a map these
-are `CovariantDerivative.alongMap_apply_of_mem_baseSet` and
-`CovariantDerivative.contMDiffAt_alongMap_apply`. This gives regularity up to the boundary of the
-source, since the frame expansion uses the full manifold derivative and does not require a curve
-through the source point.
+(`CovariantDerivative.contMDiffAt_alongMap_apply`); for tangent fields along a map the
+coordinate formula reads `CovariantDerivative.alongMap_apply_of_mem_baseSet`. This gives
+regularity up to the boundary of the source, since the frame expansion uses the full manifold
+derivative and does not require a curve through the source point.
 
 ## References
 
@@ -160,7 +159,7 @@ variable [IsManifold I 1 M] [IsManifold J ∞ N] [T2Space N] [ContMDiffVectorBun
 
 /-- Differentiating a section along a map loses one derivative of the map and the section. This
 also holds at boundary and corner points of the source. -/
-theorem contMDiffAt_alongMap_apply_bundle
+theorem contMDiffAt_alongMap_apply
     (hW : ContMDiffAt I (J.prod 𝓘(ℝ, F₀)) (n + 1) (fun y ↦ TotalSpace.mk' F₀ (f y) (W y)) x)
     {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
     ContMDiffAt I (J.prod 𝓘(ℝ, F₀)) n
@@ -239,15 +238,6 @@ end Coordinates
 variable [IsManifold I 1 M] [IsManifold J ∞ N] [T2Space N]
   (cov : CovariantDerivative J F (TangentSpace J : N → Type _))
   {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffCovariantDerivative cov n]
-
-/-- Differentiating a tangent field along a map loses one derivative of the map and field.
-This also holds at boundary and corner points of the source. -/
-theorem contMDiffAt_alongMap_apply
-    (hV : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (V y)) x)
-    {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
-    ContMDiffAt I J.tangent n
-      (fun y ↦ TotalSpace.mk' F (f y) (cov.alongMap I f V y (X y))) x :=
-  cov.contMDiffAt_alongMap_apply_bundle hV hX
 
 /-- Differentiating a tangent field `V` along `f` which is `C²` at `x` (as a map into the tangent
 bundle), in the direction of a vector field differentiable at `x`, gives a field along `f`
