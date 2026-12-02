@@ -514,25 +514,12 @@ theorem norm_integral_le_of_norm_le_const {E : Type*} [NormedAddCommGroup E] [No
     {f : ℂ → E} {C : Cycle} {M : ℝ} (hM : ∀ z ∈ trace C, ‖f z‖ ≤ M) :
     ‖integral f C‖ ≤ (∑ γ ∈ FreeAddCommGroup.support C,
       |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖) * M := by
-  -- Each generator contributes at most its length times `M`.
-  have hgen : ∀ γ ∈ FreeAddCommGroup.support C,
-      ‖∫ t in γ.a..γ.b, deriv γ t • f (γ t)‖ ≤ (∫ t in Ι γ.a γ.b, ‖deriv γ t‖) * M := by
-    intro γ hγ
-    have hbound : ∀ᵐ t ∂volume.restrict (Ι γ.a γ.b), ‖deriv γ t • f (γ t)‖ ≤ ‖deriv γ t‖ * M :=
-      ae_restrict_of_forall_mem measurableSet_uIoc fun t ht ↦ by
-        rw [norm_smul]
-        exact mul_le_mul_of_nonneg_left
-          (hM _ (mem_trace_iff.mpr ⟨γ, hγ, t, uIoc_subset_uIcc ht, rfl⟩)) (norm_nonneg _)
-    calc ‖∫ t in γ.a..γ.b, deriv γ t • f (γ t)‖
-        ≤ ∫ t in Ι γ.a γ.b, ‖deriv γ t • f (γ t)‖ := norm_integral_le_integral_norm_uIoc
-      _ ≤ ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ * M :=
-          integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
-            (γ.intervalIntegrable_deriv.norm.mul_const M).def' hbound
-      _ = (∫ t in Ι γ.a γ.b, ‖deriv γ t‖) * M := integral_mul_const M _
   rw [integral_eq_sum_support, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun γ hγ ↦ ?_)
   rw [norm_zsmul ℝ, Real.norm_eq_abs, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hgen γ hγ) (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_left
+    (γ.intervalIntegrable_deriv.norm_intervalIntegral_deriv_smul_le
+      fun z ⟨t, ht, htz⟩ ↦ hM z (mem_trace_iff.mpr ⟨γ, hγ, t, ht, htz⟩)) (abs_nonneg _)
 
 /-- The winding number of a cycle, obtained by additively extending the generalized winding number
 of its generators. Off the trace of the cycle each generator's principal value is an ordinary

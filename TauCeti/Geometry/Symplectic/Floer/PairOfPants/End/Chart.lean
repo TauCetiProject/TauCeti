@@ -126,6 +126,8 @@ apply to all three ends.
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
   preserving, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in `t`, so loops read
   far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+* `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
+  `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.positiveEndChart_endSign_mul_endCoord`,
   `TauCeti.Floer.exists_endCoord_positiveEndChart`: the signed end coordinates `(±Re ζ_q, ±Im ζ_q)`
   invert the positive end chart, up to an integer shift of the angular coordinate.
@@ -926,6 +928,13 @@ theorem positiveEndChart_mk (q : Puncture) (s t : ℝ) :
 theorem endChart_eq_positiveEndChart (q : Puncture) (s t : ℝ) :
     endChart q (q.endSign * s, t) = positiveEndChart q (s, q.endSign * t) := by
   rw [positiveEndChart_mk, ← mul_assoc, endSign_mul_self, one_mul]
+
+/-- The positive end chart of `q` is the real chart of `w ↦ φ_q(ε_q w)`, for the sign `ε_q`. -/
+theorem positiveEndChart_eq_realChart (q : Puncture) : positiveEndChart q =
+    TauCeti.Complex.realChart fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w) := by
+  funext z
+  rw [positiveEndChart_apply, endChart_eq_realChart, TauCeti.Complex.realChart_apply,
+    TauCeti.Complex.realChart_apply, map_smul, Complex.real_smul]
 
 /-- The end loop `t ↦ u(φ_q(±s, t))` is the loop of `u ∘ φ'_q` at the height `s`, read with the
 time `±t` of the end. -/

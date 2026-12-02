@@ -210,10 +210,7 @@ theorem _root_.Subgroup.hasUnitProOrder_subgroupOf_iff {H K : Subgroup U} (hHK :
 /-- The top subgroup of `U` has invertible pro-order if and only if `U` does. -/
 @[simp]
 theorem hasUnitProOrder_top_iff : HasUnitProOrder A (⊤ : Subgroup U) ↔ HasUnitProOrder A U :=
-  hasUnitProOrder_congr
-    { toMulEquiv := Subgroup.topEquiv
-      continuous_toFun := continuous_subtypeVal
-      continuous_invFun := continuous_id.subtype_mk _ }
+  hasUnitProOrder_congr Subgroup.topContinuousMulEquiv
 
 /-- On a discrete group `U` (finite or infinite), `HasUnitProOrder A U` holds if and only if
 `Nat.card U` casts to a unit in `A`. When `U` is infinite, `Nat.card U = 0`, and both sides hold
@@ -428,14 +425,20 @@ theorem HasUnitProOrder.isUnit_relIndex_openSubgroup [SeparatelyContinuousMul U]
   with_compact_openSubgroup hKc fun {_ _} ↦
     hK.isUnit_index (H.isOpen.preimage continuous_subtypeVal)
 
+/-- If `P` is a compact subgroup with invertible pro-order in `A`, then every subgroup `S ≤ P`
+whose copy `S.subgroupOf P` is open in `P` also has invertible pro-order in `A`. -/
+theorem HasUnitProOrder.of_le_of_isOpen_subgroupOf [SeparatelyContinuousMul U]
+    {S P : Subgroup U} [CompactSpace P] (hP : HasUnitProOrder A P) (hSP : S ≤ P)
+    (hS : IsOpen ((S.subgroupOf P : Subgroup P) : Set P)) : HasUnitProOrder A S :=
+  (Subgroup.hasUnitProOrder_subgroupOf_iff hSP).mp (hP.of_isOpen hS)
+
 /-- If `K` is a compact open subgroup of `G` with invertible pro-order in `A`, then every open
 subgroup `H ≤ K` also has invertible pro-order in `A`. -/
 theorem HasUnitProOrder.mono_openSubgroup [SeparatelyContinuousMul U]
     {H K : OpenSubgroup U} (hK : HasUnitProOrder A K) (hKc : IsCompact (K : Set U))
     (hHK : H ≤ K) : HasUnitProOrder A H :=
   with_compact_openSubgroup hKc fun {_ _} ↦
-    (Subgroup.hasUnitProOrder_subgroupOf_iff hHK).mp
-      (hK.of_isOpen (H.isOpen.preimage continuous_subtypeVal))
+    hK.of_le_of_isOpen_subgroupOf hHK (H.isOpen.preimage continuous_subtypeVal)
 
 /-- In a profinite group, invertible pro-order passes to every subgroup `H` in the subspace
 topology. Closedness of `H` is not needed here (it is needed only when `H` must itself be

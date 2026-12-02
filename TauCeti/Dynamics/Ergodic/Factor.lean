@@ -118,14 +118,8 @@ theorem measurePreserving_target (h : IsFactorMap π T S μ ν) (hT : MeasurePre
 /-- A factor map intertwines all iterates almost everywhere, when `T` is quasi-measure-preserving:
 `π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π`. -/
 theorem comp_iterate_ae_eq (h : IsFactorMap π T S μ ν) (hT : QuasiMeasurePreserving T μ μ)
-    (k : ℕ) : π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have h₁ : π ∘ T^[k] ∘ T =ᵐ[μ] (S^[k] ∘ π) ∘ T := hT.ae_eq_comp ih
-    have h₂ : S^[k] ∘ (π ∘ T) =ᵐ[μ] S^[k] ∘ (S ∘ π) := h.comp_ae_eq.fun_comp _
-    rw [iterate_succ, iterate_succ]
-    exact h₁.trans h₂
+    (k : ℕ) : π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π :=
+  hT.comp_iterate_ae_eq h.comp_ae_eq k
 
 /-- **Invariant conull realization for a single map.** A factor map from a measurable
 quasi-measure-preserving system `T` satisfies `π ∘ T = S ∘ π` on a measurable conull set that is

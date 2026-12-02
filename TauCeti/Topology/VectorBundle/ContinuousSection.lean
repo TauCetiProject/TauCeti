@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Section
+import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
 
 /-!
@@ -321,8 +322,7 @@ instance instCompleteSpace [CompactSpace B] : CompleteSpace (ContinuousSection �
   refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
   -- The fibres are finite-dimensional, hence complete.
   have (x : B) : CompleteSpace (E x) :=
-    have := ((trivializationAt F E x).continuousLinearEquivAt 𝕜 x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).symm.toLinearEquiv.finiteDimensional
+    have := VectorBundle.finiteDimensional 𝕜 F E x
     FiniteDimensional.completeSpace 𝕜 (E x)
   -- The sequence converges pointwise, since evaluation is `1`-Lipschitz.
   have hux (x : B) : CauchySeq fun n ↦ u n x :=

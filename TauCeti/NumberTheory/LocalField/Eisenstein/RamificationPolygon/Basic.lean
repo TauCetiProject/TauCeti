@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Polynomial
+public import TauCeti.NumberTheory.LocalField.Monogenic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
-import Mathlib.FieldTheory.Minpoly.Field
-import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.FieldTheory.SplittingField.Construction
 import TauCeti.Analysis.Convex.Sequence.Rationality
 import TauCeti.Data.Nat.Choose.Factorization
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
-import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.NumberTheory.LocalField.TotallyRamified
 import TauCeti.NumberTheory.NewtonPolygon.Roots
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
@@ -30,16 +29,6 @@ For an Eisenstein polynomial `φ ∈ 𝒪[K][X]` of degree `n` with root `α` ge
 segment `[p ^ w, n]`, rational negative-slope face structure, and conjugate root-difference
 invariance.
 
-## Main definitions
-
-* `TauCeti.conjugateBreaks`: multiset of rational numbers
-  `((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) / e(M/L) - 1`
-  over `K`-embeddings `σ : L →ₐ[K] M` distinct from `IsScalarTower.toAlgHom K L M`. When `ξ`
-  distinguishes these embeddings from the inclusion (for instance, when `K⟮ξ⟯ = ⊤`), each entry
-  equals the root-difference valuation break `v_M(σ ξ - ξ) / e(M/L) - 1`; if
-  `σ ξ = algebraMap L M ξ`, the totalized `WithZero.log 0 = 0` convention yields `-1` rather than
-  an infinite valuation.
-
 ## Main results
 
 * `TauCeti.exists_eq_pow_of_mem_supportingFace_of_neg` and
@@ -49,10 +38,9 @@ invariance.
   `TauCeti.exists_rat_neg_eq_and_den_dvd_of_isFiniteFace_of_neg` and
   `TauCeti.unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow`: `p`-power endpoints,
   rational slopes and constancy on `[p ^ k, p ^ (k + 1))`.
-* `TauCeti.mem_conjugateBreaks_iff`, `TauCeti.conjugateBreaks_eq_of_irreducible`,
-  `TauCeti.newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks` and
-  `TauCeti.newtonPolygon_ramificationPolynomial_eq`: break membership, uniformizer invariance and
-  generator invariance.
+* `TauCeti.newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks` and
+  `TauCeti.newtonPolygon_ramificationPolynomial_eq`: the slope-to-break formula and generator
+  invariance.
 
 ## References
 
@@ -442,50 +430,6 @@ end SeparablePolygon
 
 end PolygonGeometry
 
-section ConjugateBreaks
-
-open Classical in
-/-- The multiset of rational numbers
-`((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) / e(M/L) - 1`
-over all `K`-embeddings `σ : L →ₐ[K] M` distinct from `IsScalarTower.toAlgHom K L M`.
-
-When `ξ` distinguishes every such embedding from the inclusion (for example, when `ξ` generates
-`L/K`), every difference `σ ξ - algebraMap L M ξ` is nonzero, so each entry is the genuine
-root-difference valuation break `v_M(σ ξ - ξ) / e(M/L) - 1`. For embeddings fixing `ξ`
-(`σ ξ = algebraMap L M ξ`), the totalized convention `WithZero.log 0 = 0` is used, assigning the
-value `-1` rather than an infinite valuation. -/
-def conjugateBreaks (K L M : Type*) [Field K] [Field L] [Algebra K L] [Module.Finite K L]
-    [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
-    [Algebra K M] [Algebra L M] [IsScalarTower K L M] (ξ : L) : Multiset ℚ :=
-  ((Finset.univ : Finset (L →ₐ[K] M)).filter (· ≠ IsScalarTower.toAlgHom K L M)).val.map
-    fun σ ↦ ((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) /
-      ramificationIndex L M - 1
-
-/-- Unfolding `conjugateBreaks` to its defining multiset map. -/
-theorem conjugateBreaks_def (K L M : Type*) [Field K] [Field L] [Algebra K L] [Module.Finite K L]
-    [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K M]
-    [Algebra L M] [IsScalarTower K L M] [DecidableEq (L →ₐ[K] M)] (ξ : L) :
-    conjugateBreaks K L M ξ =
-      ((Finset.univ : Finset (L →ₐ[K] M)).filter (· ≠ IsScalarTower.toAlgHom K L M)).val.map
-      fun σ ↦ ((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) /
-        ramificationIndex L M - 1 := by
-  unfold conjugateBreaks; congr
-
-/-- A rational number belongs to `conjugateBreaks K L M ξ` iff it is the break
-`((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) / e(M/L) - 1`
-for some `K`-embedding `σ : L →ₐ[K] M` distinct from `IsScalarTower.toAlgHom K L M`. -/
-@[simp]
-theorem mem_conjugateBreaks_iff {K L M : Type*} [Field K] [Field L] [Algebra K L]
-    [Module.Finite K L] [Field M] [ValuativeRel M] [TopologicalSpace M]
-    [IsNonarchimedeanLocalField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
-    {ξ : L} {q : ℚ} :
-    q ∈ conjugateBreaks K L M ξ ↔
-      ∃ σ : L →ₐ[K] M, σ ≠ IsScalarTower.toAlgHom K L M ∧
-        ((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) /
-          ramificationIndex L M - 1 = q := by
-  classical
-  simp [conjugateBreaks_def]
-
 section Tower
 
 variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
@@ -493,19 +437,6 @@ variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
   [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
   [Algebra K M] [Algebra L M] [IsScalarTower K L M] [ValuativeExtension L M]
-
-/-- **Uniformizer invariance of `conjugateBreaks`.** Two uniformizers of a totally ramified
-extension `L/K` yield the same multiset of rational root-difference breaks in `M`. -/
-theorem conjugateBreaks_eq_of_irreducible [Module.Finite K L] (h : IsTotallyRamified K L)
-    {ξ ξ' : 𝒪[L]} (hξ : Irreducible ξ) (hξ' : Irreducible ξ') :
-    conjugateBreaks K L M (ξ : L) = conjugateBreaks K L M (ξ' : L) := by
-  classical
-  rw [conjugateBreaks_def, conjugateBreaks_def]
-  refine Multiset.map_congr rfl fun σ _ ↦ ?_
-  have heq := congrArg WithTop.untop₀
-    (normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
-  rw [untop₀_normalizedRealAddVal_valuation, untop₀_normalizedRealAddVal_valuation] at heq
-  rw [Int.cast_injective heq]
 
 omit [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra L M]
   [IsScalarTower K L M] [ValuativeExtension L M] in
@@ -517,22 +448,17 @@ private theorem map_univ_algHom_eq_roots [Algebra.IsSeparable K L] [Module.Finit
   classical
   obtain ⟨hα, hroot', -, -, -, -⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  set ξ : 𝒪[L] := ⟨α, hα⟩
-  have hint : IsIntegral 𝒪[K] ξ := IsIntegral.of_finite 𝒪[K] ξ
-  have hassoc := hφ.associated_minpoly hφ.isUnit_leadingCoeff hroot'
-  have hscale : φ = C φ.leadingCoeff * minpoly 𝒪[K] ξ :=
-    Polynomial.eq_leadingCoeff_mul_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint) hassoc.dvd
-      (Polynomial.natDegree_le_natDegree (Polynomial.degree_eq_degree_of_associated hassoc).symm.le)
+  let ξ : 𝒪[L] := ⟨α, hα⟩
+  have hassoc : Associated (minpoly K α) (φ.map (algebraMap 𝒪[K] K)) := by
+    simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
+      hφ.associated_map_minpoly_of_isFractionRing (K := K) (L := L)
+        (ξ := ξ) hφ.isUnit_leadingCoeff hroot'
   let pb : PowerBasis K L := PowerBasis.ofAdjoinSimpleEqTop (Algebra.IsIntegral.isIntegral α) hgen
   have hpb : pb.gen = α := PowerBasis.ofAdjoinSimpleEqTop_gen _ hgen
-  have hmin : minpoly K α = (minpoly 𝒪[K] ξ).map (algebraMap 𝒪[K] K) := by
-    simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
-      minpoly.isIntegrallyClosed_eq_field_fractions K L hint
   have hroots : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K M)).roots =
       ((minpoly K pb.gen).map (algebraMap K M)).roots := by
-    rw [hpb, hmin, hscale, Polynomial.map_mul, map_C, Polynomial.map_mul, map_C,
-      Algebra.algebraMap_ofSubsemiring_apply, roots_C_mul _ ((map_ne_zero (algebraMap K M)).mpr
-        (ZeroMemClass.coe_eq_zero.not.mpr hφ.isUnit_leadingCoeff.ne_zero))]
+    rw [hpb]
+    exact (associated_map_map (algebraMap K M) hassoc).roots_eq.symm
   refine (Multiset.Nodup.ext (Finset.univ.nodup.map fun _ _ h ↦
     pb.algHom_ext (by simpa [hpb] using h)) (hroots ▸ nodup_roots
       (Polynomial.Separable.map (Algebra.IsSeparable.isSeparable K pb.gen)))).mpr fun y ↦ ?_
@@ -547,14 +473,16 @@ private theorem map_univ_algHom_eq_roots [Algebra.IsSeparable K L] [Module.Finit
 Newton slopes of `ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α` are the negations of
 `conjugateBreaks K L M α`. -/
 theorem newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks
-    [Algebra.IsSeparable K L] [Module.Finite K L] {φ : 𝒪[K][X]}
+    [Algebra.IsSeparable K L] {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     (hsplit : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K M)).Splits) :
+    letI : Module.Finite K L := finite_of_valuativeExtension K L
     (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
-        (valuation L).normalizedRealAddVal =
+      (valuation L).normalizedRealAddVal =
       (conjugateBreaks K L M α).map (fun q : ℚ ↦ -(q : ℝ)) := by
   classical
+  let _ : Module.Finite K L := finite_of_valuativeExtension K L
   have : ValuativeExtension K M := ValuativeExtension.trans K L M
   obtain ⟨-, -, -, hα0, hvα, -⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
@@ -587,8 +515,10 @@ theorem newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks
   | top => rw [hq, top_add] at hvprod; exact absurd hvprod WithTop.top_ne_coe
   | coe r =>
     rw [hq, ← WithTop.coe_add, WithTop.coe_eq_coe] at hvprod
-    simp only [WithTop.untop₀_coe, Rat.cast_sub, Rat.cast_div, Rat.cast_intCast,
-      Rat.cast_natCast, Rat.cast_one]; field_simp [hepos.ne']; linarith
+    rw [cast_conjugateBreak, normalizedRealAddVal_valuation_of_ne_zero hsub_ne]
+    simp only [WithTop.untop₀_coe]
+    field_simp [hepos.ne']
+    linarith
 
 omit [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
   [ValuativeExtension L M] in
@@ -607,8 +537,8 @@ private theorem minpoly_eisenstein_data [Normal K M]
   · simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
       IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top (K := K) (L := L)
         (h.adjoin_eq_top_of_irreducible hξ)
-  · rw [← hminK, ← minpoly.algebraMap_eq (algebraMap L M).injective (ξ : L)]
-    exact (Normal.out ‹Normal K M› (algebraMap L M (ξ : L))).2
+  · rw [← hminK]
+    exact (IsScalarTower.toAlgHom K L M).splits_map_minpoly (ξ : L)
 
 /-- In separable totally ramified `L/K` in normal `M/K`, breaks in `conjugateBreaks` are `≥ 0`. -/
 theorem nonneg_of_mem_conjugateBreaks [Algebra.IsSeparable K L] [Normal K M] [Module.Finite K L]
@@ -742,6 +672,5 @@ theorem newtonPolygon_ramificationPolynomial_eq {φ φ' : 𝒪[K][X]}
 
 end GeneratorInvariance
 
-end ConjugateBreaks
 
 end TauCeti

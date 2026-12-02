@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 import TauCeti.Analysis.InnerProductSpace.HodgeLaplacian
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -371,13 +370,11 @@ theorem finiteDimensional_ker_comp_add_comp [OpensMeasurableSpace M] [IsFiniteMe
     (.of_compactSpace P') hPP'
   have hQ' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hF hG hQ
     (.of_compactSpace Q') hQQ'
-  -- The Laplacian is elliptic, so it has a parametrix `R` with `R Δ - 1` of order `-1`.
+  -- The Laplacian is elliptic, so its kernel is finite-dimensional.
   have hΔe := isSectionClassicalElliptic_comp_add_comp_of_exact hμ hE hF hG hP hQ
     (.of_compactSpace P') (.of_compactSpace Q') hPP' hQQ' hexact
-  obtain ⟨R, -, hR⟩ := hΔe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
+  exact hΔe.finiteDimensional_ker
     (comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ')
-  exact finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
-    (hR 1).2 (by norm_num)
 
 /-- **The harmonic sections of an elliptic complex are finite-dimensional.** Let `M` be a compact
 manifold, `μ` a finite measure on `M` with a smooth positive density, and

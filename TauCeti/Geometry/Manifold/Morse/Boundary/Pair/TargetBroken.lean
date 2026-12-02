@@ -72,6 +72,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `tendsto_pairComparison_of_targetBroken`: the comparison maps near a configuration broken at the
   target tend to `snd ∘ C_{br}(z₀) ∘ C_{pb}(y₀)`.
+* `tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken`: the λ-lemma on frames
+  there: rescaled by `e^{-T}`, the derivatives of `g ∘ Ψ_T` along the unstable frame of
+  `W^u_{X₀}(p)` tend to `dg_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)`.
 * `surjective_snd_comp_trajectoryComparison_comp_pairComparison`: for `ind p = ind b = ind r + 1`
   this limit is onto, so its kernel is a line
   (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_of_surjective`).
@@ -121,6 +124,35 @@ include hφp hφb hφr
 
 /-! ### The limit of the comparison maps -/
 
+omit hφr in
+/-- **The orbits near a configuration broken at the target cross the chart of `b` linearly.** Let
+`y₀` be a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` and `z₀` a point of `W^u_{X₁}(b)`. Let
+`wₙ ∈ W^u_{X₀}(p)` tend to `y₀`, with `Ψ_{Tₙ} wₙ → z₀` for the flow `Ψ` of `X₁`. There are a time
+`a` of linear forward flow of `y₀` and a time `c` of linear backward flow of `z₀` in `φb` such that
+the unstable frame of `W^u_{X₀}(p)` at `wₙ`, read through `φb ∘ Ψ_a`, converges to the one at `y₀`,
+and eventually the orbit of `wₙ` crosses the chart of `b` along the linear flow between the times
+`a` and `Tₙ - c`. These are the hypotheses of the λ-lemmas near `b`. -/
+private theorem exists_linearTimes_of_targetBroken (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {y₀ z₀ : M}
+    (hy₀ : y₀ ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b) (hz₀ : z₀ ∈ hX₁.flow.unstableSet b)
+    {ι : Type*} {l : Filter ι} {w : ι → M} {T : ι → ℝ} (hw : Tendsto w l (𝓝 y₀))
+    (hwu : ∀ᶠ n in l, w n ∈ hX₀.flow.unstableSet p)
+    (hz : Tendsto (fun n ↦ hX₁.flow (T n) (w n)) l (𝓝 z₀)) :
+    ∃ a ∈ hX₁.linearForwardTimes φb y₀, ∃ c ∈ hX₁.linearBackwardTimes φb z₀,
+      Tendsto (fun n ↦ (mvfderiv 𝓘(ℝ, E) (φb.toChart ∘ hX₁.flow a) (w n)).comp
+          (hX₀.unstableFrame φp (w n))) l
+        (𝓝 ((mvfderiv 𝓘(ℝ, E) (φb.toChart ∘ hX₁.flow a) y₀).comp (hX₀.unstableFrame φp y₀))) ∧
+      ∀ᶠ n in l, ∀ t ∈ Icc 0 (T n - a - c),
+        φb.coord.symm (φb.linearFlow t (φb.coord (φb.toChart (hX₁.flow a (w n))))) ∈
+          φb.toChart.target := by
+  obtain ⟨a, ha⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφb hy₀.2
+  obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearBackwardTimes hφb hf₁ hz₀
+  replace ha := ha.self_of_nhds hy₀.2
+  replace hc := hc.self_of_nhds hz₀
+  exact ⟨a, ha, c, hc, tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf₀ hy₀.1
+    ((hX₁.mem_linearForwardTimes φb).1 ha).1 hw hwu,
+    eventually_forall_linearFlow_mem_target_of_broken hφb hf₁ hy₀.2 ha hz₀ hc hw hz⟩
+
 /-- **Comparison maps of a pair near a configuration broken at the target.** Let `y₀` be a point
 of `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` and `z₀` a point of `W^u_{X₁}(b) ∩ W^s_{X₁}(r)`, on a trajectory of
 `X₁` from `b` to `r`. Let `wₙ ∈ W^u_{X₀}(p) ∩ W^s_{X₁}(r)` tend to `y₀`, and `Tₙ → ∞` with
@@ -140,19 +172,12 @@ theorem tendsto_pairComparison_of_targetBroken (hf₀ : IsMorse 𝓘(ℝ, E) f�
     Tendsto (fun n ↦ hX₀.pairComparison hX₁ φp φr (w n)) l
       (𝓝 ((ContinuousLinearMap.snd ℝ ℝ _).comp
         ((hX₁.trajectoryComparison φb φr z₀).comp (hX₀.pairComparison hX₁ φp φb y₀)))) := by
-  -- A time of linear forward flow of `y₀` and one of linear backward flow of `z₀` in the chart
-  -- `φb`, for the flow of `X₁`. The unstable frame of `W^u_{X₀}(p)` converges along `W^u_{X₀}(p)`,
-  -- read through `φb ∘ Ψ_a`, and the dual λ-lemma for the normal coordinates of `W^s_{X₁}(r)` near
-  -- `b` applies to it.
-  obtain ⟨a, ha⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφb hy₀.2
-  obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearBackwardTimes hφb hf₁ hz₀.1
-  replace ha := ha.self_of_nhds hy₀.2
-  replace hc := hc.self_of_nhds hz₀.1
-  have hL := tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf₀ hy₀.1
-    ((hX₁.mem_linearForwardTimes φb).1 ha).1 hw (hwl.mono fun _ hn ↦ hn.1)
+  -- The orbits of `wₙ` cross the chart `φb` linearly, and the dual λ-lemma for the normal
+  -- coordinates of `W^s_{X₁}(r)` near `b` applies to the unstable frame of `W^u_{X₀}(p)`.
+  obtain ⟨a, ha, c, hc, hL, hcross⟩ := exists_linearTimes_of_targetBroken hφp hφb hf₀ hf₁ hy₀
+    hz₀.1 hw (hwl.mono fun _ hn ↦ hn.1) hz
   have hlim := tendsto_stableNormal_comp_of_broken hφb hφr ha hc hz₀.2 hw
-    (hwl.mono fun _ hn ↦ hn.2) hL hT
-    (eventually_forall_linearFlow_mem_target_of_broken hφb hf₁ hy₀.2 ha hz₀.1 hc hw hz) hz
+    (hwl.mono fun _ hn ↦ hn.2) hL hT hcross hz
   have hG : (ContinuousLinearMap.snd ℝ ℝ _).comp
       ((hX₁.trajectoryComparison φb φr z₀).comp (hX₀.pairComparison hX₁ φp φb y₀)) =
       (hX₁.stableNormal φr z₀).comp ((hX₁.unstableFrame φb z₀).comp
@@ -163,6 +188,37 @@ theorem tendsto_pairComparison_of_targetBroken (hf₀ : IsMorse 𝓘(ℝ, E) f�
   refine hlim.congr fun n ↦ ?_
   ext v : 1
   rw [ContinuousLinearMap.comp_apply, pairComparison_apply]
+
+omit hφr in
+/-- **Derivatives along the unstable frame near a configuration broken at the target (the
+λ-lemma on frames).** Let `y₀` be a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` and `z₀` a point of
+`W^u_{X₁}(b)`. Let `wₙ ∈ W^u_{X₀}(p)` tend to `y₀`, and `Tₙ → ∞` with `Ψ_{Tₙ} wₙ → z₀` for the
+flow `Ψ` of `X₁`. Then for every function `g` which is `C¹` at `z₀`, the derivatives of
+`g ∘ Ψ_{Tₙ}` at `wₙ` along the unstable frame of `W^u_{X₀}(p)`, rescaled by `e^{-Tₙ}`, tend to
+
+`dg_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)`,
+
+the derivative of `g` along the unstable frame of `W^u_{X₁}(b)` at `z₀`, after the comparison map
+of the point `y₀`. -/
+theorem tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : M → F} {y₀ z₀ : M}
+    (hy₀ : y₀ ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b) (hz₀ : z₀ ∈ hX₁.flow.unstableSet b)
+    (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) 1 g z₀) {ι : Type*} {l : Filter ι} {w : ι → M}
+    {T : ι → ℝ} (hw : Tendsto w l (𝓝 y₀)) (hwu : ∀ᶠ n in l, w n ∈ hX₀.flow.unstableSet p)
+    (hT : Tendsto T l atTop) (hz : Tendsto (fun n ↦ hX₁.flow (T n) (w n)) l (𝓝 z₀)) :
+    Tendsto (fun n ↦ Real.exp (-T n) •
+        (mvfderiv 𝓘(ℝ, E) (g ∘ hX₁.flow (T n)) (w n)).comp (hX₀.unstableFrame φp (w n))) l
+      (𝓝 ((mvfderiv 𝓘(ℝ, E) g z₀).comp
+        ((hX₁.unstableFrame φb z₀).comp (hX₀.pairComparison hX₁ φp φb y₀)))) := by
+  obtain ⟨a, ha, c, hc, hL, hcross⟩ := exists_linearTimes_of_targetBroken hφp hφb hf₀ hf₁ hy₀
+    hz₀ hw hwu hz
+  have hC : (hX₁.stableNormal φb y₀).comp (hX₀.unstableFrame φp y₀) =
+      hX₀.pairComparison hX₁ φp φb y₀ := by
+    ext v : 1
+    rw [ContinuousLinearMap.comp_apply, pairComparison_apply]
+  rw [← hC]
+  exact hX₁.tendsto_exp_smul_mvfderiv_comp_flow_comp hφb ha hc hg hw hL hT hcross hz
 
 /-! ### The orientation of the limiting kernel -/
 

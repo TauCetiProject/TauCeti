@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Distributions.GeneralizedPareto.Basic
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.GeneralizedPareto.Relations
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Exponential integrability of generalized Pareto laws
@@ -16,6 +18,9 @@ At positive scale `s`, the exact exponential-integrability domain is the nonposi
 half-line for positive shape, `Iio s⁻¹` for zero shape, and all of `ℝ` for negative shape.
 Thus positive shape has no positive exponential moment, including when its mean exists;
 negative shape has every exponential moment because its support is bounded.
+
+The corresponding `ProbabilityTheory.HasLaw` declarations give the pointwise integrability
+criterion and exact domain for random variables with a positive-scale generalized Pareto law.
 
 ## References
 
@@ -64,3 +69,30 @@ theorem integrableExpSet_id_generalizedParetoMeasure {s ξ : ℝ} (hs : 0 < s) :
       simpa only [id_eq, mul_comm] using hmul.le
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The exact exponential-integrability domain of a positive-scale generalized Pareto random
+variable is the nonpositive half-line for positive shape, the interval below `s⁻¹` at zero
+shape, and the whole line for negative shape. -/
+theorem integrableExpSet_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) :
+    integrableExpSet X P =
+      if 0 < ξ then Set.Iic 0 else if ξ = 0 then Set.Iio s⁻¹ else Set.univ := by
+  rw [hX.integrableExpSet_eq,
+    TauCeti.Probability.integrableExpSet_id_generalizedParetoMeasure hs]
+
+/-- A positive-scale generalized Pareto random variable has an exponential moment at `t` exactly
+when `t` belongs to the shape-dependent domain. -/
+theorem integrable_exp_mul_generalizedParetoMeasure_iff
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔
+      t ∈ if 0 < ξ then Set.Iic 0 else if ξ = 0 then Set.Iio s⁻¹ else Set.univ := by
+  have hmem := Set.ext_iff.mp (hX.integrableExpSet_generalizedParetoMeasure hs) t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq] using hmem
+
+end ProbabilityTheory.HasLaw

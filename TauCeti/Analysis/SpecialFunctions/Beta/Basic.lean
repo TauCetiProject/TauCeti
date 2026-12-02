@@ -98,9 +98,14 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integrable_one_add_sq_div_rpow`, and `TauCeti.integral_one_add_sq_div_rpow` — the
   Cauchy-type kernel `(1 + x ^ 2 / ν) ^ (-s)` is integrable on the line for `0 < ν` and
   `1 / 2 < s`, with total mass `√ν * Β(1 / 2, s - 1 / 2)`;
+* `TauCeti.integrable_sq_add_sq_rpow` and `TauCeti.integral_sq_add_sq_rpow` — the Cauchy-type
+  kernel `(x ^ 2 + b ^ 2) ^ (-s)` is integrable on the line for `b ≠ 0` and `1 / 2 < s`, with
+  total mass `|b| ^ (1 - 2 s) * Β(1 / 2, s - 1 / 2)`;
 * `ProbabilityTheory.beta_comm` — symmetry of `Β`;
 * `ProbabilityTheory.beta_one_half_left_eq_two_rpow_mul_beta_self` — Legendre's duplication
   formula as a relation between `Β(1/2, a)` and `Β(a, a)`;
+* `ProbabilityTheory.beta_one_half_mul_beta_sub_one` — by the duplication formula,
+  `Β(1/2, s - 1/2) Β(s - 1, s) = π / ((s - 1) 4 ^ (s - 1))` for `s > 1`;
 * `ProbabilityTheory.beta_one_right_of_forall_ne`, `ProbabilityTheory.beta_one_left_of_forall_ne`
   — the values `Β(a, 1) = Β(1, a) = 1 / a` for `a` not a negative integer, with the simp forms
   `ProbabilityTheory.beta_one_right` and `ProbabilityTheory.beta_one_left` for `0 ≤ a`;
@@ -666,6 +671,33 @@ theorem integral_one_add_sq_div_rpow {ν s : ℝ} (hν : 0 < ν) (hs : 1 / 2 < s
   simp only [Real.inv_sqrt_mul_sq hν.le, abs_of_nonneg (Real.sqrt_nonneg ν), smul_eq_mul] at h
   rw [h, integral_one_add_sq_rpow hs]
 
+/-- The Cauchy-type kernel `(x ^ 2 + b ^ 2) ^ (-s)` is `b ^ (-2 s) (1 + x ^ 2 / b ^ 2) ^ (-s)`. -/
+private lemma sq_add_sq_rpow_eq (hb : b ≠ 0) (s x : ℝ) :
+    (x ^ 2 + b ^ 2) ^ (-s) = (b ^ 2) ^ (-s) * (1 + x ^ 2 / b ^ 2) ^ (-s) := by
+  have hb2 : 0 < b ^ 2 := by positivity
+  rw [← Real.mul_rpow hb2.le (by positivity), mul_add, mul_one, mul_div_cancel₀ _ hb2.ne',
+    add_comm]
+
+/-- The Cauchy-type kernel `(x ^ 2 + b ^ 2) ^ (-s)` is integrable on the line for `b ≠ 0` and
+`1 / 2 < s`. -/
+theorem integrable_sq_add_sq_rpow (hb : b ≠ 0) (hs : 1 / 2 < s) :
+    Integrable fun x : ℝ => (x ^ 2 + b ^ 2) ^ (-s) := by
+  simp_rw [sq_add_sq_rpow_eq hb s]
+  exact (integrable_one_add_sq_div_rpow (by positivity) hs).const_mul _
+
+/-- **The total mass of the Cauchy-type kernel `(x ^ 2 + b ^ 2) ^ (-s)`**: for `b ≠ 0` and
+`1 / 2 < s`, `∫ (x ^ 2 + b ^ 2) ^ (-s) dx = |b| ^ (1 - 2 s) Β(1/2, s - 1/2)`. -/
+theorem integral_sq_add_sq_rpow (hb : b ≠ 0) (hs : 1 / 2 < s) :
+    ∫ x : ℝ, (x ^ 2 + b ^ 2) ^ (-s) = |b| ^ (1 - 2 * s) * beta (1 / 2) (s - 1 / 2) := by
+  have hab : 0 < |b| := abs_pos.2 hb
+  simp_rw [sq_add_sq_rpow_eq hb s]
+  rw [integral_const_mul, integral_one_add_sq_div_rpow (by positivity) hs, Real.sqrt_sq_eq_abs,
+    ← mul_assoc, ← sq_abs b, ← Real.rpow_natCast |b| 2, ← Real.rpow_mul hab.le,
+    ← Real.rpow_add_one hab.ne']
+  congr 2
+  push_cast
+  ring
+
 /-- **Euler's second beta integral in radial form.** For `0 < s < r`, the substitution `u = y ^ 2`
 gives `∫ y in Ioi 0, y ^ (s - 1) * (1 + y ^ 2) ^ (-r / 2) = Β(s / 2, (r - s) / 2) / 2`. This is
 the radial integral of the Japanese bracket power `(1 + ‖x‖ ^ 2) ^ (-r / 2)`. -/
@@ -1177,6 +1209,31 @@ theorem beta_one_half_left_eq_two_rpow_mul_beta_self :
     rw [beta, beta, Real.Gamma_one_half_eq, add_comm (1 / 2) a, ← two_mul a]
     rw [← mul_div_assoc, div_eq_div_iff hΓh hΓ₂]
     linear_combination Real.Gamma a * hdup'
+
+/-- **A beta product evaluated by Legendre's duplication formula**:
+`Β(1/2, s - 1/2) Β(s - 1, s) = π / ((s - 1) 4 ^ (s - 1))` for real `s > 1`, written with
+`4 ^ (s - 1) = 2 ^ (2 s - 2)`. -/
+theorem beta_one_half_mul_beta_sub_one {s : ℝ} (hs : 1 < s) :
+    beta (1 / 2) (s - 1 / 2) * beta (s - 1) s = Real.pi / ((s - 1) * 2 ^ (2 * s - 2)) := by
+  have hdup := Real.Gamma_mul_Gamma_add_half (s - 1 / 2)
+  rw [show s - 1 / 2 + 1 / 2 = s by ring, show 2 * (s - 1 / 2) = 2 * s - 1 by ring,
+    show 1 - (2 * s - 1) = -(2 * s - 2) by ring] at hdup
+  have hs1 : 0 < s - 1 := by linarith
+  have hΓs : Real.Gamma s = (s - 1) * Real.Gamma (s - 1) := by
+    rw [← Real.Gamma_add_one hs1.ne', sub_add_cancel]
+  have hΓs1 : 0 < Real.Gamma (s - 1) := Real.Gamma_pos_of_pos hs1
+  have hΓ2 : 0 < Real.Gamma (2 * s - 1) := Real.Gamma_pos_of_pos (by linarith)
+  have h2 : (2 : ℝ) ^ (-(2 * s - 2)) * 2 ^ (2 * s - 2) = 1 := by
+    rw [← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero]
+  simp only [beta, Real.Gamma_one_half_eq, show 1 / 2 + (s - 1 / 2) = s by ring,
+    show s - 1 + s = 2 * s - 1 by ring]
+  have hsq : √Real.pi * √Real.pi = Real.pi := Real.mul_self_sqrt Real.pi_pos.le
+  rw [hΓs] at hdup
+  rw [hΓs, div_mul_div_comm, div_eq_div_iff (by positivity) (by positivity)]
+  linear_combination (√Real.pi * Real.Gamma (s - 1) * (s - 1) * 2 ^ (2 * s - 2)) * hdup +
+    (Real.Gamma (2 * s - 1) * Real.Gamma (s - 1) * (s - 1) * 2 ^ (-(2 * s - 2)) *
+      2 ^ (2 * s - 2)) * hsq +
+    (Real.Gamma (2 * s - 1) * Real.Gamma (s - 1) * (s - 1) * Real.pi) * h2
 
 /-- Euler's beta function at second parameter `1`, for `a` not a negative integer. At `a = 0`
 both sides are `0`, through `Γ(0) = 0` and `1 / 0 = 0`; at a negative integer `a` the left side

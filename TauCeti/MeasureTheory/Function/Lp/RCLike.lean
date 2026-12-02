@@ -22,9 +22,9 @@ operator `T₀ : Lp ℝ p μ → Lp ℝ q ν` of norm at most `C` along `RCLike.
 `‖T f‖ ≤ 2 * C * ‖f‖` (`TauCeti.norm_apply_le_two_mul_of_compLp_ofRealCLM`).
 
 In `L²` the cast preserves inner products, `⟪f, g⟫_𝕜 = ⟪f, g⟫_ℝ` for real `f` and `g`
-(`MeasureTheory.Lp.inner_ofRealCLM_compLp`), and the real part of the inner product of a cast real
-`f` with `w : L² 𝕜` is the inner product of `f` with the real part of `w`
-(`MeasureTheory.Lp.re_inner_ofRealCLM_compLp`).
+(`MeasureTheory.Lp.inner_ofRealCLM_compLp`), and the real and imaginary parts of the inner product
+of a cast real `f` with `w : L² 𝕜` are the inner products of `f` with the real and imaginary parts
+of `w` (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp`, `MeasureTheory.Lp.im_inner_ofRealCLM_compLp`).
 -/
 
 public section
@@ -98,6 +98,17 @@ theorem re_inner_ofRealCLM_compLp (f : Lp ℝ 2 μ) (w : Lp 𝕜 2 μ) :
   refine integral_congr_ae ?_
   filter_upwards [(RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f,
     (RCLike.reCLM (K := 𝕜)).coeFn_compLp w] with x hf hw
+  simp [hf, hw, mul_comm]
+
+/-- The imaginary part of the inner product in `L² 𝕜` of a cast real function `f` with `w` is the
+inner product in `L² ℝ` of `f` with the imaginary part of `w`. -/
+theorem im_inner_ofRealCLM_compLp (f : Lp ℝ 2 μ) (w : Lp 𝕜 2 μ) :
+    RCLike.im ⟪(RCLike.ofRealCLM (K := 𝕜)).compLp f, w⟫_𝕜 =
+      ⟪f, (RCLike.imCLM (K := 𝕜)).compLp w⟫_ℝ := by
+  rw [L2.inner_def, L2.inner_def, ← integral_im (L2.integrable_inner _ _)]
+  refine integral_congr_ae ?_
+  filter_upwards [(RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f,
+    (RCLike.imCLM (K := 𝕜)).coeFn_compLp w] with x hf hw
   simp [hf, hw, mul_comm]
 
 end MeasureTheory.Lp

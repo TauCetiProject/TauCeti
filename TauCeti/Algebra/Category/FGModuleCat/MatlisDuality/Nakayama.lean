@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.Injective
 public import TauCeti.Algebra.Category.ModuleCat.MatlisDuality.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RegularDual
-public import TauCeti.RingTheory.MatlisDuality.Nakayama
+public import TauCeti.RingTheory.MatlisDuality.Nakayama.Basic
 
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 import TauCeti.CategoryTheory.Linear.FullSubcategory
