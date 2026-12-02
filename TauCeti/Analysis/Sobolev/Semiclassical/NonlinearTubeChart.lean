@@ -29,33 +29,34 @@ that maps the zero section into itself and whose derivative is invertible along 
 set `U` with compact closure whose base points `P_{Vᗮ} x` lie in `Ω`, there are `h₀ > 0`
 and constants `L`, `c > 0` such that for every `0 < h ≤ h₀` the rescaled chart `Φ'_h` is a change of
 variables of order `j` on `U` with derivatives of orders `1` through `j` bounded by `L` and
-Jacobian determinant at least `c`
+absolute value of the Jacobian determinant at least `c`
 (`Submodule.exists_pos_forall_isChangeOfVariables_normalDilation_inv_comp_comp`). Consequently the
 mixed norms at scale `h ≤ h₀` of fields with `f ∘ Φ` supported in `N_h '' U` satisfy
-`‖f ∘ Φ‖_{j,h,V} ≤ C ‖f‖_{j,h,V}` with `C` independent of `h`
-(`Submodule.exists_pos_forall_mixedSemiclassicalSobolevNorm_comp_le_of_mapsTo_orthogonal`). For
-`U` the part of the tube `‖P_V x‖ < R` over a bounded open set of base points, these are the fields
-supported in the thin tube `‖P_V x‖ < R h`. When `j ≥ 1` and `U` is convex, the first derivative
-bound makes the rescaled charts Lipschitz on `U` uniformly in `h`, and the uniformly local mixed
-norms (`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm`) are stable in the same way, up to
-the change of cutoff of
+`‖f ∘ Φ‖_{j,h,V} ≤ C ‖f‖_{j,h,V}` with `C` independent of `h`, and the mixed derivatives of `f ∘ Φ`
+are square integrable
+(`exists_pos_forall_memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le`, in
+`Submodule`). For `U` the part of the tube `‖P_V x‖ < R` over a bounded open set of base points,
+these are the fields supported in the thin tube `‖P_V x‖ < R h`. When `j ≥ 1` and `U` is convex,
+the first derivative bound makes the rescaled charts Lipschitz on `U` uniformly in `h`, and the
+uniformly local mixed norms (`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm`) are stable in
+the same way, up to the change of cutoff of
 `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset`
 (`exists_pos_forall_uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_mapsTo_orthogonal`).
 
 The Jacobian determinant of `Φ'_h` at `x` is that of `Φ` at `N_h x`, a point within `h ‖P_V x‖` of
-the zero section. In the splitting `E = Vᗮ × V`, `(z, w) ↦ z + w`, the rescaled chart `Φ'_h` is the
-normal dilation map `(z, w) ↦ (g₁(z, h w), h⁻¹ g₂(z, h w))` of `Φ` read in the splitting
-(`TauCeti.normalDilationMap`), whose derivatives are bounded uniformly in small `h` because `Φ`
-preserves the zero section
+the zero section. In the splitting `E = Vᗮ × V`, `(z, w) ↦ z + w`
+(`Submodule.prodEquivOfIsTopCompl`), the rescaled chart `Φ'_h` is the normal dilation map
+`(z, w) ↦ (g₁(z, h w), h⁻¹ g₂(z, h w))` of `Φ` read in the splitting (`TauCeti.normalDilationMap`),
+whose derivatives are bounded uniformly in small `h` because `Φ` preserves the zero section
 (`TauCeti.exists_eventually_forall_norm_iteratedFDeriv_normalDilationMap_le`).
 
 ## Main results
 
 * `Submodule.exists_pos_forall_isChangeOfVariables_normalDilation_inv_comp_comp`: the rescaled
   charts of a nonlinear change of tube are changes of variables with constants uniform in small `h`.
-* `Submodule.exists_pos_forall_mixedSemiclassicalSobolevNorm_comp_le_of_mapsTo_orthogonal`: the
-  mixed semiclassical norms of fields supported near the zero section are stable under a nonlinear
-  change of tube, uniformly in small `h`.
+* `exists_pos_forall_memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le`, in
+  `Submodule`: the mixed semiclassical norms of fields supported near the zero section are stable
+  under a nonlinear change of tube, uniformly in small `h`.
 * `exists_pos_forall_uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_mapsTo_orthogonal`, in
   `Submodule`: the same for the uniformly local mixed norms, on a convex chart domain.
 
@@ -77,57 +78,36 @@ namespace Submodule
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   (V : Submodule ℝ E)
 
-/-! ### The splitting `E = Vᗮ × V` -/
+/-! ### The chart read in the splitting `E = Vᗮ × V` -/
 
-/-- The splitting `Vᗮ × V ≃ E`, `(z, w) ↦ z + w`, of `E` into the zero section and the normal
-directions. -/
-private def splitEquiv : (Vᗮ × V) ≃L[ℝ] E :=
-  (Vᗮ.prodEquivOfIsCompl V V.isCompl_orthogonal.symm).toContinuousLinearEquiv
-
-private theorem splitEquiv_apply (p : Vᗮ × V) : V.splitEquiv p = (p.1 : E) + p.2 :=
-  (rfl)
-
-/-- A point of `E` lies on the zero section exactly when its normal component vanishes. -/
-private theorem splitEquiv_symm_snd_eq_zero_iff (x : E) :
-    (V.splitEquiv.symm x).2 = 0 ↔ x ∈ Vᗮ :=
-  prodEquivOfIsCompl_symm_apply_snd_eq_zero _ _ V.isCompl_orthogonal.symm
-
-/-- The base component of a point is its orthogonal projection onto the zero section. -/
-private theorem coe_splitEquiv_symm_fst (x : E) :
-    ((V.splitEquiv.symm x).1 : E) = Vᗮ.starProjection x := by
-  conv_rhs => rw [← V.splitEquiv.apply_symm_apply x, splitEquiv_apply]
-  rw [map_add, (Vᗮ.starProjection_eq_self_iff).2 (V.splitEquiv.symm x).1.property,
-    (Vᗮ.starProjection_apply_eq_zero_iff).2 (V.le_orthogonal_orthogonal
-      (V.splitEquiv.symm x).2.property),
-    add_zero]
-
-/-- Read in the splitting, the normal dilation by `t` is `(z, w) ↦ (z, t w)`. -/
-private theorem normalDilation_splitEquiv (t : ℝ) (p : Vᗮ × V) :
-    V.normalDilation t (V.splitEquiv p) = V.splitEquiv (p.1, t • p.2) := by
-  rw [splitEquiv_apply, splitEquiv_apply, coe_smul]
-  exact V.normalDilation_add_of_mem_orthogonal p.1.property p.2.property t
-
-/-- Read in the splitting, the chart `Φ` conjugated by the normal dilations is the normal dilation
-map of `Φ` read in the splitting. -/
+/-- Read in the splitting `Vᗮ × V ≃L E`, the chart `Φ` conjugated by the normal dilations is the
+normal dilation map of `Φ` read in the splitting. -/
 private theorem normalDilation_inv_comp_comp_eq (Φ : E → E) (t : ℝ) :
     V.normalDilation t⁻¹ ∘ Φ ∘ V.normalDilation t =
-      V.splitEquiv ∘ TauCeti.normalDilationMap (V.splitEquiv.symm ∘ Φ ∘ V.splitEquiv) t ∘
-        V.splitEquiv.symm := by
+      prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm ∘
+        TauCeti.normalDilationMap ((prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm).symm ∘
+          Φ ∘ prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm) t ∘
+            (prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm).symm := by
+  set σ := prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm
   funext x
-  obtain ⟨p, rfl⟩ := V.splitEquiv.surjective x
-  have hq := V.splitEquiv.apply_symm_apply (Φ (V.splitEquiv (p.1, t • p.2)))
-  simp only [comp_apply, normalDilation_splitEquiv, ContinuousLinearEquiv.symm_apply_apply,
-    TauCeti.normalDilationMap_apply]
-  rw [← hq, normalDilation_splitEquiv, ContinuousLinearEquiv.symm_apply_apply]
+  obtain ⟨p, rfl⟩ := σ.surjective x
+  have hq := σ.apply_symm_apply (Φ (σ (p.1, t • p.2)))
+  simp only [σ, comp_apply, normalDilation_prodEquivOfIsTopCompl_orthogonal,
+    ContinuousLinearEquiv.symm_apply_apply, TauCeti.normalDilationMap_apply]
+  rw [← hq, normalDilation_prodEquivOfIsTopCompl_orthogonal, ContinuousLinearEquiv.symm_apply_apply]
 
-/-- Read in the splitting, a chart that maps the zero section into itself where it meets `Ω` has
-vanishing normal component along the zero section. -/
-private theorem splitEquiv_symm_comp_comp_snd_eq_zero {Ω : Set E} {Φ : E → E}
-    (hΦV : ∀ x ∈ Ω, x ∈ Vᗮ → Φ x ∈ Vᗮ) (z : Vᗮ) (hz : (z, (0 : V)) ∈ V.splitEquiv ⁻¹' Ω) :
-    ((V.splitEquiv.symm ∘ Φ ∘ V.splitEquiv) (z, 0)).2 = 0 := by
-  have hz' : V.splitEquiv (z, 0) = z := by rw [splitEquiv_apply, ZeroMemClass.coe_zero, add_zero]
+/-- Read in the splitting `Vᗮ × V ≃L E`, a chart that maps the zero section into itself where it
+meets `Ω` has vanishing normal component along the zero section. -/
+private theorem prodEquivOfIsTopCompl_symm_comp_comp_snd_eq_zero {Ω : Set E} {Φ : E → E}
+    (hΦV : ∀ x ∈ Ω, x ∈ Vᗮ → Φ x ∈ Vᗮ) (z : Vᗮ)
+    (hz : (z, (0 : V)) ∈ prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm ⁻¹' Ω) :
+    (((prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm).symm ∘ Φ ∘
+      prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm) (z, 0)).2 = 0 := by
+  have hz' : prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm (z, 0) = z := by
+    rw [prodEquivOfIsTopCompl_apply, ZeroMemClass.coe_zero, add_zero]
   rw [mem_preimage, hz'] at hz
-  rw [comp_apply, comp_apply, hz', splitEquiv_symm_snd_eq_zero_iff]
+  rw [comp_apply, comp_apply, hz', coe_symm_prodEquivOfIsTopCompl,
+    prodEquivOfIsCompl_symm_apply_snd_eq_zero]
   exact hΦV _ hz z.property
 
 /-! ### The rescaled charts -/
@@ -142,18 +122,19 @@ private theorem exists_pos_forall_norm_iteratedFDeriv_normalDilation_inv_comp_co
     (hKΩ : ∀ x ∈ K, Vᗮ.starProjection x ∈ Ω) :
     ∃ ε > 0, ∃ L, ∀ h, h ≠ 0 → |h| < ε → ∀ i ≤ j, ∀ x ∈ K,
       ‖iteratedFDeriv ℝ i (V.normalDilation h⁻¹ ∘ Φ ∘ V.normalDilation h) x‖ ≤ L := by
-  set σ := V.splitEquiv
+  set σ := prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm
   set g := σ.symm ∘ Φ ∘ σ
   have hg : ContDiffOn ℝ (j + 1) g (σ ⁻¹' Ω) :=
     σ.symm.contDiff.comp_contDiffOn (hΦ.comp σ.contDiff.contDiffOn (mapsTo_preimage _ _))
   have hKg : ∀ p ∈ σ.symm '' K, (p.1, (0 : V)) ∈ σ ⁻¹' Ω := by
     rintro _ ⟨x, hx, rfl⟩
-    rw [mem_preimage, splitEquiv_apply, ZeroMemClass.coe_zero, add_zero, coe_splitEquiv_symm_fst]
+    rw [mem_preimage, prodEquivOfIsTopCompl_apply, ZeroMemClass.coe_zero, add_zero,
+      coe_prodEquivOfIsTopCompl_orthogonal_symm_fst]
     exact hKΩ x hx
   have hM : ∀ i ∈ Finset.range (j + 1), ∃ M, ∀ᶠ a in 𝓝[≠] (0 : ℝ), ∀ p ∈ σ.symm '' K,
       ‖iteratedFDeriv ℝ i (TauCeti.normalDilationMap g a) p‖ ≤ M := fun i hi ↦
     TauCeti.exists_eventually_forall_norm_iteratedFDeriv_normalDilationMap_le
-      (hΩ.preimage σ.continuous) hg (V.splitEquiv_symm_comp_comp_snd_eq_zero hΦV)
+      (hΩ.preimage σ.continuous) hg (V.prodEquivOfIsTopCompl_symm_comp_comp_snd_eq_zero hΦV)
       (by exact_mod_cast Nat.succ_le_succ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)))
       (hK.image σ.symm.continuous) hKg
   choose! M hM using hM
@@ -217,8 +198,8 @@ private theorem exists_pos_forall_normalDilation_mem_and_le_abs_det {Ω : Set E}
 which the derivative of `Φ` is invertible. Then there are `h₀ > 0` and constants `L` and `c` such
 that for every `0 < h ≤ h₀` the chart read in the rescaled normal coordinate,
 `N_h⁻¹ ∘ Φ ∘ N_h` with `N_h = normalDilation V h`, is a change of variables of order `j` on `U`,
-with derivatives of orders `1` through `j` bounded by `L` and Jacobian determinant at least
-`c > 0`. -/
+with derivatives of orders `1` through `j` bounded by `L` and absolute value of the Jacobian
+determinant at least `c > 0`. -/
 theorem exists_pos_forall_isChangeOfVariables_normalDilation_inv_comp_comp {Ω : Set E}
     (hΩ : IsOpen Ω) {Φ : E → E} {j : ℕ} (hΦ : ContDiffOn ℝ (j + 1) Φ Ω)
     (hΦV : ∀ x ∈ Ω, x ∈ Vᗮ → Φ x ∈ Vᗮ) (hinj : InjOn Φ Ω) {U : Opens E}
@@ -275,8 +256,8 @@ is invertible. Then there are `h₀ > 0` and `C` such that for every `0 < h ≤ 
 class `Cʲ` whose mixed derivatives through total order `j` are square integrable, with `f ∘ Φ`
 supported in `N_h '' U`, the mixed derivatives of `f ∘ Φ` through total order `j` are square
 integrable and `‖f ∘ Φ‖_{j,h,V} ≤ C ‖f‖_{j,h,V}`. -/
-theorem exists_pos_forall_mixedSemiclassicalSobolevNorm_comp_le_of_mapsTo_orthogonal {Ω : Set E}
-    (hΩ : IsOpen Ω) {Φ : E → E} {j : ℕ} (hΦ : ContDiffOn ℝ (j + 1) Φ Ω)
+theorem exists_pos_forall_memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le
+    {Ω : Set E} (hΩ : IsOpen Ω) {Φ : E → E} {j : ℕ} (hΦ : ContDiffOn ℝ (j + 1) Φ Ω)
     (hΦV : ∀ x ∈ Ω, x ∈ Vᗮ → Φ x ∈ Vᗮ) (hinj : InjOn Φ Ω) {U : Opens E}
     (hU : IsCompact (closure (U : Set E)))
     (hUΩ : ∀ x ∈ closure (U : Set E), Vᗮ.starProjection x ∈ Ω)
