@@ -62,7 +62,7 @@ theorem X_sub_C_mul_divXSubC {c : ℤ_[p]} (hc : (p : ℤ_[p]) ∣ c) {f : Power
     (PowerSeries.X - PowerSeries.C c) *
         PowerSeries.divXSubC (TauCeti.Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr hc) f =
       f :=
-  PowerSeries.X_sub_C_mul_divXSubC _ hf
+  (PowerSeries.X_sub_C_mul_divXSubC_eq_iff_aeval_eq_zero _ f).2 hf
 
 /-- **Divisibility by `X - c` over `ℤ_[p]`.** For a `p`-adic integer `c` divisible by `p`, a power
 series over `ℤ_[p]` is divisible by `X - C c` exactly when its value at `c` is zero. -/
