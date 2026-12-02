@@ -20,20 +20,21 @@ factor `-1 + 1 + 1 = 1` for each zero coordinate of `p`.
 
 ## Main results
 
-* `SignType.sum_neg_one_pow_card_filter_eq_zero_eq_one`: the alternating count is `1`.
+* `TauCeti.sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one`: the alternating count is
+  `1`.
 -/
 
 public section
 
-open Finset TauCeti
+open Finset
 
-namespace SignType
+namespace TauCeti
 
 /-- The sign vectors `r` that `p` specializes, obtained from `p` by replacing some zero coordinates
 by `±1`, satisfy `∑ (-1) ^ #{i | r i = 0} = 1`: the sum is a product with one factor `-1 + 1 + 1`
 for each zero coordinate of `p`. -/
-theorem sum_neg_one_pow_card_filter_eq_zero_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (p : ι → SignType) :
+theorem sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (p : ι → SignType) :
     ∑ r : ι → SignType with SignSpecializes p r, (-1 : ℤ) ^ #{i | r i = 0} = 1 := by
   have hset : ({r | SignSpecializes p r} : Finset (ι → SignType)) =
       Fintype.piFinset fun i ↦ if p i = 0 then univ else {p i} := by
@@ -52,4 +53,4 @@ theorem sum_neg_one_pow_card_filter_eq_zero_eq_one {ι : Type*} [Fintype ι] [De
   · decide
   · simp [h]
 
-end SignType
+end TauCeti

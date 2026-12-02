@@ -50,7 +50,7 @@ develops the combinatorics of this stratification.
   by dimension is `1`, as for a closed ball, and that of the boundary strata is `1 - (-1) ^ ind p`,
   as for a sphere of dimension `ind p - 1`. The proof chooses the first break and uses that the
   sign vectors `r` with `p ≼ r` satisfy `∑ (-1) ^ ind r = 1`
-  (`SignType.sum_neg_one_pow_card_filter_eq_zero_eq_one`), a product of one factor
+  (`TauCeti.sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one`), a product of one factor
   `-1 + 1 + 1 = 1` for each zero coordinate of `p`.
 
 From the origin of `ℝ²` there are eight chains of length one and eight of length two
@@ -296,7 +296,7 @@ theorem sum_neg_one_pow_mul_card_quarticCellChains (p : ι → SignType) :
       by_cases hr : r = p
       · simp [hr, SignSpecializes.refl]
       · simp [hr, Ne.symm hr]
-    have hsum := SignType.sum_neg_one_pow_card_filter_eq_zero_eq_one p
+    have hsum := sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one p
     rw [hsplit, sum_insert (by simpa using QuarticDescends.irrefl p)] at hsum
     have hdesc : ∑ k ∈ range B, (-1 : ℤ) ^ (k + 1) * #(quarticCellChains p (k + 1)) =
         -∑ r with QuarticDescends p r, (-1 : ℤ) ^ #{i | r i = 0} := by
