@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Twisted norms in general linear groups
@@ -22,6 +23,8 @@ Hilbert's Theorem 90 for `GL n`; it is the matrix case of
 
 * `Matrix.GeneralLinearGroup.iterate_mul_map_eq_twistedNorm_mul_map`: the iterates of
   `v ↦ c * σ(v)` are `v ↦ N_i(c) * σ^i(v)`.
+* `Matrix.GeneralLinearGroup.twistedNorm_diagGL_val`: the twisted norm of a diagonal matrix
+  `diagGL u` has diagonal entries `∏ l ∈ Finset.range p, (σ ^ l) (u i)`.
 -/
 
 public section
@@ -53,5 +56,25 @@ theorem iterate_mul_map_eq_twistedNorm_mul_map (c : GL n R) (σ : R →+* R) (i 
       fun w ↦ (c : Matrix n n R) * τ w :=
     funext fun w ↦ by rw [hτ]
   rw [hf, τ.iterate_mul_map_eq_twistedNorm_mul, hN, hτi]
+
+/-- The twisted norm of a diagonal matrix `diagGL u` under `GeneralLinearGroup.map σ` has
+diagonal entries `∏ l ∈ Finset.range p, (σ ^ l) (u i)`. -/
+@[simp]
+theorem twistedNorm_diagGL_val (σ : R →+* R) (p : ℕ) (u : n → Rˣ) :
+    ((MonoidHom.twistedNorm (map σ) p (TauCeti.diagGL u) : GL n R) : Matrix n n R) =
+      Matrix.diagonal fun i ↦ ∏ l ∈ Finset.range p, (σ ^ l) (u i : R) := by
+  let τ : (n → Rˣ) →* (n → Rˣ) :=
+    MonoidHom.pi fun i ↦ (Units.map (σ : R →* R)).comp (Pi.evalMonoidHom _ i)
+  have hdiag : MonoidHom.twistedNorm (map σ) p (TauCeti.diagGL u) =
+      TauCeti.diagGL (MonoidHom.twistedNorm τ p u) :=
+    (MonoidHom.map_twistedNorm TauCeti.diagGL (fun v ↦ (TauCeti.map_diagGL σ v).symm) p u).symm
+  rw [hdiag, TauCeti.diagGL_coe]
+  congr 1; ext i
+  have heval : ((Units.coeHom R).comp (Pi.evalMonoidHom (fun _ : n ↦ Rˣ) i))
+      (MonoidHom.twistedNorm τ p u) =
+      MonoidHom.twistedNorm (σ : R →* R) p (u i : R) :=
+    MonoidHom.map_twistedNorm ((Units.coeHom R).comp (Pi.evalMonoidHom (fun _ : n ↦ Rˣ) i))
+      (fun _ ↦ rfl) p u
+  simpa [MonoidHom.twistedNorm_ringHom_eq_prod_pow] using heval
 
 end Matrix.GeneralLinearGroup
