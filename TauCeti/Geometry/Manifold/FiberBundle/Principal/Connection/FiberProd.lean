@@ -138,7 +138,7 @@ theorem mapCoeff_fst_connectionForm :
       SmoothForm.mpullback (totalSpaceFst G H P Q) contMDiff_totalSpaceFst A :=
   Subtype.ext <| funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      show v = ![v 0] from funext fun i ↦ by fin_cases i; rfl, connectionForm_apply,
+      show v = ![v 0] from (FinVec.etaExpand_eq v).symm, connectionForm_apply,
       ContinuousLinearMap.coe_fst']
 
 /-- The second component of the product connection form is the pullback of `A'` along the second
@@ -149,7 +149,7 @@ theorem mapCoeff_snd_connectionForm :
       SmoothForm.mpullback (totalSpaceSnd G H P Q) contMDiff_totalSpaceSnd A' :=
   Subtype.ext <| funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      show v = ![v 0] from funext fun i ↦ by fin_cases i; rfl, connectionForm_apply,
+      show v = ![v 0] from (FinVec.etaExpand_eq v).symm, connectionForm_apply,
       ContinuousLinearMap.coe_snd']
 
 /-- **The product connection form is determined by its components.** A `𝔤 × 𝔥`-valued one-form on
@@ -167,7 +167,7 @@ theorem eq_connectionForm_iff
   · rintro rfl
     exact ⟨mapCoeff_fst_connectionForm, mapCoeff_snd_connectionForm⟩
   · refine Subtype.ext <| funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [show v = ![v 0] from funext fun i ↦ by fin_cases i; rfl, connectionForm_apply, ← h₁, ← h₂]
+    rw [show v = ![v 0] from (FinVec.etaExpand_eq v).symm, connectionForm_apply, ← h₁, ← h₂]
     simp [RoughForm.mapCoeff_apply]
 
 /-- **The curvature of the product connection, first component.** For a bracket `β` on `𝔤 × 𝔥`
@@ -232,12 +232,17 @@ theorem fiberProd (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
     -- spaces by definition, and `(ξ.1, ξ.2) = ξ` there; `simp` does not see through that
     -- identification of types.
     rfl
-  · rw [connectionForm_apply, connectionForm_apply,
+  · -- Write `g⁻¹` as the pair of its components, so that `Ad g⁻¹` splits as the `prodMap` of the
+    -- two adjoint actions, and write the inverses `(fst g)⁻¹`, `(snd g)⁻¹` as components of `g⁻¹`.
+    rw [connectionForm_apply, connectionForm_apply,
       hA.mpullback_apply_mfderiv_op_smul _ contMDiff_totalSpaceFst hfst,
       hA'.mpullback_apply_mfderiv_op_smul _ contMDiff_totalSpaceSnd hsnd,
-      ← Prod.mk.eta (p := g⁻¹), Lie.adjointContinuousLinearMap_prod]
-    -- As above, the pair of the two adjoint actions acts on the Lie algebra `EG × EH` of `G × H`
-    -- componentwise by definition of `ContinuousLinearMap.prodMap`.
+      ← Prod.mk.eta (p := g⁻¹), Lie.adjointContinuousLinearMap_prod, MonoidHom.coe_fst,
+      MonoidHom.coe_snd, ← Prod.fst_inv, ← Prod.snd_inv]
+    -- Both sides now use `Ad (g⁻¹.1)` and `Ad (g⁻¹.2)`. The right side applies their `prodMap`,
+    -- whose coercion is `Prod.map` by definition (`ContinuousLinearMap.coe_prodMap'`), to a pair in
+    -- the Lie algebra `GroupLieAlgebra (IG.prod IH) (G × H)`, which is `EG × EH` by definition; as
+    -- above, `simp` does not see through that identification of types.
     rfl
 
 end IsConnectionForm
