@@ -28,8 +28,9 @@ formal adjoint `δ₀*`, that is the closed functions and the closed self-dual f
 complementarity to the range of `δ₀`, the Hodge decomposition, is not proved here: the theorems
 below take complementarity as the hypothesis `hH`. Since `R` preserves
 `H₀ ⊕ Hplus` (`TauCeti.SeibergWitten.map_deformationTargetRescale_prod`), the same space is a
-complement of the range of `T`
-(`TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), and the kernels agree
+complement of the range of `T`, which is the image of the range of `δ₀` under `R`
+(`TauCeti.SeibergWitten.range_abelianDeformationOperator_eq_map_range_asdDeformationOperator`,
+`TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), and the kernels agree
 (`TauCeti.SeibergWitten.ker_abelianDeformationOperator_eq_ker_asdDeformationOperator`). So both
 determinant lines are identified with `det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*`, kernel factor first
 (`LinearMap.detLineEquivOfIsCompl`). In these identifications the transport is multiplication by
@@ -46,6 +47,9 @@ orientation.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.range_abelianDeformationOperator_eq_map_range_asdDeformationOperator` and
+  `TauCeti.SeibergWitten.ker_abelianDeformationOperator_eq_ker_asdDeformationOperator`: the range
+  of `T` is the image of the range of `δ₀` under `R`, and the kernels of `T` and `δ₀` agree.
 * `TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`: a product `H₀ ⊕ Hplus`
   complements the range of `T` exactly when it complements the range of `δ₀`.
 * `TauCeti.SeibergWitten.detLineEquivOfIsCompl_asdDeformationDetLineEquiv`: read through a
@@ -87,13 +91,13 @@ theorem map_deformationTargetRescale_prod :
   ext p
   have hsnd : ((deformationTargetRescale o).symm p).2 = √2 • p.2 :=
     Subtype.ext (coe_deformationTargetRescale_symm_apply_snd o p)
-  rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, Submodule.mem_prod,
-    Submodule.mem_prod, LinearEquiv.coe_coe, deformationTargetRescale_symm_apply_fst, hsnd,
-    Submodule.smul_mem_iff _ (inv_ne_zero two_ne_zero),
+  simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, Submodule.mem_prod,
+    LinearEquiv.coe_coe, deformationTargetRescale_symm_apply_fst, hsnd,
+    Submodule.smul_mem_iff _ (inv_ne_zero (two_ne_zero' ℝ)),
     Submodule.smul_mem_iff _ (Real.sqrt_ne_zero'.2 two_pos)]
 
 /-- The range of `T = R ∘ δ₀` is the image of the range of `δ₀` under the target rescaling `R`. -/
-private theorem range_abelianDeformationOperator :
+theorem range_abelianDeformationOperator_eq_map_range_asdDeformationOperator :
     range (abelianDeformationOperator o) =
       (range (asdDeformationOperator o)).map (deformationTargetRescale o).toLinearMap := by
   rw [← deformationTargetRescale_comp_asdDeformationOperator, range_comp]
@@ -104,7 +108,9 @@ it. -/
 theorem isCompl_range_abelianDeformationOperator_iff :
     IsCompl (range (abelianDeformationOperator o)) (H₀.prod Hplus) ↔
       IsCompl (range (asdDeformationOperator o)) (H₀.prod Hplus) := by
-  conv_lhs => rw [range_abelianDeformationOperator, ← map_deformationTargetRescale_prod o]
+  conv_lhs =>
+    rw [range_abelianDeformationOperator_eq_map_range_asdDeformationOperator,
+      ← map_deformationTargetRescale_prod o]
   exact (Submodule.orderIsoMapComap (deformationTargetRescale o)).isCompl_iff.symm
 
 /-- The kernels of `δ₀ = (-d*, √2 d⁺)` and of `T = (-2 d*, d⁺)` agree, on every oriented

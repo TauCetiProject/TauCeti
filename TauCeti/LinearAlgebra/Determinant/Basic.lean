@@ -473,7 +473,8 @@ theorem det_eq_pow_mul_pow_of_coe_apply_eq {V W : Type*} [AddCommGroup V] [Modul
     refine LinearMap.ext fun x ↦ Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · simpa using congrArg Prod.fst (hf x)
     · simpa using congrArg Prod.snd (hf x)
-  rw [det_eq_of_comp_eq _ h, det_prodMap, det_smul, det_smul, det_id, det_id, mul_one, mul_one]
+  rw [det_eq_of_comp_eq _ h, det_prodMap]
+  simp
 
 end LinearMap
 
