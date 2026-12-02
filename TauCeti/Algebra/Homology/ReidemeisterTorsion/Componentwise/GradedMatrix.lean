@@ -33,8 +33,9 @@ monomials: if `D' i k = u i * D i k * (u k)⁻¹` and the classes of all `f (u i
 `D'` and `D` have the same torsion class, even if the parities are written differently
 (`TauCeti.gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul`). Changing the reference lifts of the
 generators of a Floer–Novikov complex, or their orientations, is such a rescaling. In particular
-`-D` has the torsion class of `D` (`TauCeti.gradedMatrixTorsionClass_neg`), by the rescaling of the
-odd generators by `-1`.
+reversing the orientations of some generators (`Matrix.orientationChange`) does not change the
+class (`TauCeti.gradedMatrixTorsionClass_orientationChange`), and `-D` has the torsion class of `D`
+(`TauCeti.gradedMatrixTorsionClass_neg`), by the rescaling of the odd generators by `-1`.
 
 Exchanging the two parities, `e ↦ e + 1`, takes the componentwise inverse of the class
 (`TauCeti.gradedMatrixTorsionClass_add_one`): the complex becomes the shift of
@@ -59,7 +60,9 @@ where `f a` does not vanish, and `0` on the others.
   ordering of the generators.
 * `TauCeti.gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul`: rescaling the generators by units
   with trivial classes does not change the class.
-* `TauCeti.gradedMatrixTorsionClass_neg`: `-D` has the torsion class of `D`.
+* `TauCeti.gradedMatrixTorsionClass_orientationChange`,
+  `TauCeti.gradedMatrixTorsionClass_neg`: reversing orientations does not change the class, and
+  `-D` has the torsion class of `D`.
 * `TauCeti.gradedMatrixTorsionClass_add_one`: exchanging the parities takes the componentwise
   inverse of the class.
 * `TauCeti.gradedMatrixTorsionClass_of_isEmpty`, `TauCeti.gradedMatrixTorsionClass_elementary`:
@@ -150,17 +153,17 @@ theorem gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2} {D'
   -- The two rescalings have determinants with trivial classes.
   have hprod (a : ZMod 2) : TorsionClass.mk m' (f ↑(∏ r, w a r)) = 1 := by
     simp [w, map_prod, hm]
-  have hinv (x : Aˣ) (hx : TorsionClass.mk m' (f x) = 1) :
-      TorsionClass.mk m' (f ↑x⁻¹) = 1 := by
-    calc TorsionClass.mk m' (f ↑x⁻¹) = TorsionClass.mk m' (f x) * TorsionClass.mk m' (f ↑x⁻¹) := by
-          rw [hx, one_mul]
-      _ = 1 := by rw [← map_mul, ← map_mul, Units.mul_inv, map_one, map_one]
   rw [gradedMatrixTorsionClass_eq_mk σ,
     componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) hd, RingHom.comp_id,
-    componentwiseParityTorsion_eq_mul_det (c := c), map_mul, map_mul, Basis.det_unitsSMul_self,
-    Basis.det_unitsSMul, smul_apply, Basis.det_self, smul_eq_mul, mul_one, ← Units.coe_prod, hprod,
-    hinv _ (hprod 1), mul_one, mul_one,
-    gradedMatrixTorsionClass]
+    componentwiseParityTorsion_eq_mul_det (c := c), gradedMatrixTorsionClass]
+  -- The base changes have determinants `∏ r, w 0 r` and `(∏ r, w 1 r)⁻¹`, of trivial classes.
+  have h₀ : (c 0).det ((c 0).unitsSMul (w 0)) = ↑(∏ r, w 0 r) := by
+    rw [Basis.det_unitsSMul_self, Units.coe_prod]
+  have h₁ : ((c 1).unitsSMul (w 1)).det (c 1) = ↑(∏ r, w 1 r)⁻¹ := by
+    rw [Basis.det_unitsSMul, smul_apply, Basis.det_self, smul_eq_mul, mul_one]
+  have hinv : TorsionClass.mk m' (f ↑(∏ r, w 1 r)⁻¹) = 1 :=
+    TorsionClass.mk_inv_eq_one m' (u := Units.map (f : A →* Q) (∏ r, w 1 r)) (hprod 1)
+  rw [map_mul, map_mul, h₀, h₁, hprod, hinv, mul_one, mul_one]
 
 /-- **Negating the differential.** `-D` has the torsion class of `D`: rescaling the odd generators
 by `-1` negates `D`, since `D` changes the parity of the generators. -/
@@ -174,8 +177,20 @@ theorem gradedMatrixTorsionClass_neg {hD' : ∀ i k, (-D) i k ≠ 0 → e k = e 
   · simp [h]
   · have hk := hD i k h
     have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
-    have h11 : (1 : ZMod 2) + 1 = 0 := rfl
+    have h11 : (1 : ZMod 2) + 1 = 0 := by decide
     rcases h2 (e i) with hi | hi <;> simp [hi, hk, h11]
+
+/-- **Reversing orientations.** Multiplying each entry `D i k` by the sign `ε i * ε k`, which
+reverses the orientations of the generators `i` with `ε i = -1`, does not change the torsion class:
+it is the rescaling of each generator `i` by `ε i`. -/
+theorem gradedMatrixTorsionClass_orientationChange (ε : ι → ℤˣ)
+    {hD' : ∀ i k, D.orientationChange ε i k ≠ 0 → e k = e i + 1}
+    {hDD' : D.orientationChange ε * D.orientationChange ε = 0} :
+    gradedMatrixTorsionClass e (D.orientationChange ε) hD' hDD' f m' =
+      gradedMatrixTorsionClass e D hD hDD f m' :=
+  gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul (fun _ ↦ rfl)
+    (fun i ↦ Units.map (Int.castRingHom A).toMonoidHom (ε i))
+    (fun i k ↦ by simp [Int.units_inv_eq_self, zsmul_eq_mul]; ring) fun i ↦ by simp
 
 /-- **Exchanging the parities.** Adding `1` to the parity of every generator takes the
 componentwise inverse of the torsion class: the complex is the shift of `gradedMatrixComplex e D`
@@ -193,15 +208,16 @@ theorem gradedMatrixTorsionClass_add_one
     revert a x
     decide
   let σ (a : ZMod 2) := (Equiv.subtypeEquivRight (he a)).trans (τ (a + ((1 : ℤ) : ZMod 2)))
+  -- `-D` changes the exchanged parities and squares to zero.
+  have hDn (i k : ι) (h : (-D) i k ≠ 0) : e k + 1 = e i + 1 + 1 :=
+    hD' i k fun h' ↦ h (by rw [Matrix.neg_apply, h', neg_zero])
+  have hDDn : -D * -D = 0 := by rw [neg_mul_neg, hDD]
   -- In matching bases, the shift `C⟦1⟧` has the differential `-D`.
   have hd (a b : ZMod 2) :
-      LinearMap.toMatrix ((gradedMatrixComplexBasis (fun i ↦ e i + 1) (-D)
-          (fun i k h ↦ hD' i k fun h' ↦ h (by rw [Matrix.neg_apply, h', neg_zero]))
-          (by rw [neg_mul_neg, hDD]) a).reindex (σ a))
-        ((gradedMatrixComplexBasis (fun i ↦ e i + 1) (-D)
-          (fun i k h ↦ hD' i k fun h' ↦ h (by rw [Matrix.neg_apply, h', neg_zero]))
-          (by rw [neg_mul_neg, hDD]) b).reindex (σ b))
-        ((gradedMatrixComplex (fun i ↦ e i + 1) (-D) _ _).d a b).hom =
+      LinearMap.toMatrix
+        ((gradedMatrixComplexBasis (fun i ↦ e i + 1) (-D) hDn hDDn a).reindex (σ a))
+        ((gradedMatrixComplexBasis (fun i ↦ e i + 1) (-D) hDn hDDn b).reindex (σ b))
+        ((gradedMatrixComplex (fun i ↦ e i + 1) (-D) hDn hDDn).d a b).hom =
       (LinearMap.toMatrix (c (a + ((1 : ℤ) : ZMod 2))) (c (b + ((1 : ℤ) : ZMod 2)))
         ((C⟦(1 : ℤ)⟧).d a b).hom).map (RingHom.id A) := by
     ext r s
@@ -209,9 +225,8 @@ theorem gradedMatrixTorsionClass_add_one
       toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) σ,
       toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) τ]
     simp [σ]
-  rw [← gradedMatrixTorsionClass_neg (hD := hD') (hDD := hDD)
-      (hD' := fun i k h ↦ hD' i k fun h' ↦ h (by rw [Matrix.neg_apply, h', neg_zero]))
-      (hDD' := by rw [neg_mul_neg, hDD]), gradedMatrixTorsionClass_eq_mk σ,
+  rw [← gradedMatrixTorsionClass_neg (hD := hD') (hDD := hDD) (hD' := hDn) (hDD' := hDDn),
+    gradedMatrixTorsionClass_eq_mk σ,
     componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) hd, RingHom.comp_id]
   exact TorsionClass.mk_componentwiseParityTorsion_shift_of_odd (c := c) odd_one f
 
@@ -258,6 +273,7 @@ theorem gradedMatrixTorsionClass_elementary (a : A)
     Matrix.det_unique, Basis.toMatrix_apply, ← LinearMap.toMatrix_apply,
     toMatrix_matrixBaseChange_d, map_apply,
     toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin 1), h₀, h₁]
-  rfl
+  -- The entry `(0, 1)` of the matrix is `a`.
+  simp
 
 end TauCeti

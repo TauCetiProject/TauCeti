@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Data.Matrix.Mul
 
+import Mathlib.GroupTheory.GroupAction.Ring
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
@@ -47,6 +48,10 @@ transpose of the block of `D` with rows of degree `a` and columns of degree `b`
 (`TauCeti.toMatrix_gradedMatrixComplex_d`), also when the generators of each degree are reordered
 (`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_apply`).
 
+Reversing the orientations of the generators `i` with `ε i = -1` multiplies the entry `D i k` by
+the sign `ε i * ε k` (`Matrix.orientationChange`), and keeps the square of `D` zero
+(`Matrix.orientationChange_mul_self_eq_zero`).
+
 Over a field, the total dimension of the homology of a complex homotopy equivalent to
 `gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
 generators (`TauCeti.sum_finrank_homology_le_card_of_homotopyEquiv`). This is the chain-rank
@@ -78,6 +83,38 @@ public section
 noncomputable section
 
 open CategoryTheory Matrix Module
+
+namespace Matrix
+
+variable {ι α : Type*}
+
+/-- Reversing the orientations of the generators `i` with `ε i = -1` multiplies the entry `D i k`
+of a matrix read by rows by the sign `ε i * ε k`. -/
+def orientationChange [AddGroup α] (D : Matrix ι ι α) (ε : ι → ℤˣ) : Matrix ι ι α :=
+  of fun i k ↦ ((ε i * ε k : ℤˣ) : ℤ) • D i k
+
+@[simp]
+theorem orientationChange_apply [AddGroup α] (D : Matrix ι ι α) (ε : ι → ℤˣ) (i k : ι) :
+    D.orientationChange ε i k = ((ε i * ε k : ℤˣ) : ℤ) • D i k :=
+  (rfl)
+
+/-- Reversing orientations keeps the square of `D` zero. -/
+theorem orientationChange_mul_self_eq_zero [NonUnitalNonAssocRing α] [Fintype ι]
+    {D : Matrix ι ι α} (hDD : D * D = 0) (ε : ι → ℤˣ) :
+    D.orientationChange ε * D.orientationChange ε = 0 := by
+  refine Matrix.ext fun i k ↦ ?_
+  have h := congrFun (congrFun hDD i) k
+  simp only [Matrix.mul_apply, Matrix.zero_apply] at h ⊢
+  calc ∑ l, D.orientationChange ε i l * D.orientationChange ε l k =
+        ((ε i * ε k : ℤˣ) : ℤ) • ∑ l, D i l * D l k := by
+        rw [Finset.smul_sum]
+        refine Finset.sum_congr rfl fun l _ ↦ ?_
+        rw [orientationChange_apply, orientationChange_apply, smul_mul_smul_comm]
+        congr 1
+        rw [← Units.val_mul, mul_assoc, ← mul_assoc (ε l), Int.units_mul_self, one_mul]
+    _ = 0 := by rw [h, smul_zero]
+
+end Matrix
 
 namespace TauCeti
 

@@ -29,20 +29,22 @@ contributes the component `0`. It is the torsion class of the parity matrix as a
 (`TauCeti.gradedMatrixTorsionClass`), so it does not depend on the order of the generators
 (`TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`).
 
-The torsion does not depend on the choices made to write down `D`, except for the global
-parity of the degrees.
+The torsion does not depend on the order of the generators, the reference lifts, the orientations
+or the sign of `g`, and changes under index shifts only through their parity; the change
+`g ↦ g + k₀` is not covered.
 
 * **Reference lifts and orientations.** If the parity matrix of `D'` is obtained from that of `D` by
   rescaling each generator `i` by a signed deck monomial `±e^(s i)` of `K`, with degrees of the same
   parities, `D'` and `D` have the same torsion
   (`TauCeti.NovikovSeries.parityComplexTorsion_eq_of_parityMatrix_apply_eq`). Moving the reference
   lift of each generator by a deck transformation
-  (`TauCeti.NovikovSeries.parityComplexTorsion_liftChange`) and reversing the orientations of some
-  generators (`TauCeti.NovikovSeries.parityComplexTorsion_orientationChange`) are such rescalings.
+  (`TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mul_mul_diagonal`) and reversing the
+  orientations of some generators (`Matrix.orientationChange`,
+  `TauCeti.NovikovSeries.parityComplexTorsion_orientationChange`) are such rescalings.
 * **The generator of the index.** Replacing the generator `g` of the image of `ψ` by `-g` does not
   change the torsion (`TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`).
-* **Index shifts.** Shifting every degree by an integer `k` does not change the parity matrix. For
-  even `k` it does not change the torsion either
+* **Index shifts.** Shifting every degree by an integer `k` does not change the parity matrix
+  (`TauCeti.NovikovSeries.parityMatrix_add_deg`). For even `k` it does not change the torsion either
   (`TauCeti.NovikovSeries.parityComplexTorsion_add_of_even`); for odd `k` it exchanges the even and
   odd terms of the parity complex, and the torsion becomes its componentwise inverse, which inverts
   the nonzero field components and keeps the zero ones
@@ -65,7 +67,7 @@ The parity complex without generators has torsion `1`
 * `TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`: the torsion in any order of the generators.
 * `TauCeti.NovikovSeries.parityComplexTorsion_eq_of_parityMatrix_apply_eq`: rescaling the
   generators by signed deck monomials does not change the torsion.
-* `TauCeti.NovikovSeries.parityComplexTorsion_liftChange`,
+* `TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityComplexTorsion_orientationChange`,
   `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`: independence of the reference lifts,
   of the orientations and of the sign of the generator of the index.
@@ -157,7 +159,7 @@ theorem parityComplexTorsion_eq_of_parityMatrix_apply_eq {g' : H} {deg' : ι →
 
 /-- **Change of reference lifts.** Moving the reference lift of each generator `i` by the deck
 transformation `s i` does not change the torsion of the parity complex. -/
-theorem parityComplexTorsion_liftChange [DecidableEq ι] (s : ι → H) :
+theorem parityComplexTorsion_diagonal_mul_mul_diagonal [DecidableEq ι] (s : ι → H) :
     parityComplexTorsion ψ g (fun i ↦ deg i + ψ (s i))
         (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1) hg hψ
         (diagonal_mul_mul_diagonal_mem_gradeBy ψ s hD)
@@ -168,49 +170,14 @@ theorem parityComplexTorsion_liftChange [DecidableEq ι] (s : ι → H) :
   rw [parityMatrix_diagonal_mul_mul_diagonal ψ hg s, mul_diagonal, diagonal_mul]
   simp
 
-variable (D) in
-/-- Reversing the orientations of the generators `i` with `ε i = -1` multiplies the entry `D i k`
-by `ε i * ε k`. -/
-def orientationChange (ε : ι → ℤˣ) : Matrix ι ι (NovikovSeries R H N) :=
-  of fun i k ↦ ((ε i * ε k : ℤˣ) : ℤ) • D i k
-
-omit [Fintype ι] in
-@[simp]
-theorem orientationChange_apply (ε : ι → ℤˣ) (i k : ι) :
-    orientationChange D ε i k = ((ε i * ε k : ℤˣ) : ℤ) • D i k :=
-  (rfl)
-
-omit [Fintype ι] in
-/-- Reversing orientations keeps the entries homogeneous of the same degrees. -/
-theorem orientationChange_mem_gradeBy (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k))
-    (ε : ι → ℤˣ) (i k : ι) :
-    orientationChange D ε i k ∈ gradeBy R N ψ (deg i + 1 - deg k) :=
-  zsmul_mem (hD i k) _
-
-/-- Reversing orientations keeps the square of `D` zero. -/
-theorem orientationChange_mul_self_eq_zero (hDD : D * D = 0) (ε : ι → ℤˣ) :
-    orientationChange D ε * orientationChange D ε = 0 := by
-  refine Matrix.ext fun i k ↦ ?_
-  have h := congrFun (congrFun hDD i) k
-  simp only [Matrix.mul_apply, Matrix.zero_apply] at h ⊢
-  calc ∑ l, orientationChange D ε i l * orientationChange D ε l k =
-        ((ε i * ε k : ℤˣ) : ℤ) • ∑ l, D i l * D l k := by
-        rw [Finset.smul_sum]
-        refine Finset.sum_congr rfl fun l _ ↦ ?_
-        rw [orientationChange_apply, orientationChange_apply, smul_mul_smul_comm]
-        congr 1
-        rw [← Units.val_mul, mul_assoc, ← mul_assoc (ε l), Int.units_mul_self, one_mul]
-    _ = 0 := by rw [h, smul_zero]
-
 /-- **Change of orientations.** Reversing the orientations of the generators `i` with `ε i = -1`
 does not change the torsion of the parity complex. -/
 theorem parityComplexTorsion_orientationChange (ε : ι → ℤˣ) :
-    parityComplexTorsion ψ g deg (orientationChange D ε) hg hψ (orientationChange_mem_gradeBy hD ε)
-        (orientationChange_mul_self_eq_zero hDD ε) Q =
-      parityComplexTorsion ψ g deg D hg hψ hD hDD Q :=
-  parityComplexTorsion_eq_of_parityMatrix_apply_eq (fun _ ↦ rfl) ε 0 fun i k ↦ by
-    rw [parityMatrix_apply, orientationChange_apply, map_zsmul, parityMatrix_apply]
-    simp
+    parityComplexTorsion ψ g deg (D.orientationChange ε) hg hψ
+        (orientationChange_mem_gradeBy ψ hD ε) (orientationChange_mul_self_eq_zero hDD ε) Q =
+      parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
+  simp only [parityComplexTorsion, parityMatrix_orientationChange]
+  exact gradedMatrixTorsionClass_orientationChange ε
 
 /-- **The sign of the generator of the index.** Replacing `g` by `-g` does not change the torsion
 of the parity complex. -/
@@ -218,23 +185,6 @@ theorem parityComplexTorsion_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
     parityComplexTorsion ψ (-g) deg D hg' hψ hD hDD Q =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q :=
   parityComplexTorsion_eq_of_parityMatrix_apply_eq (fun _ ↦ rfl) 1 0 fun i k ↦ by simp
-
-omit [Fintype ι] in
-/-- Shifting every degree by `k` keeps the entries of `D` homogeneous of the shifted degrees. -/
-theorem mem_gradeBy_add_deg (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (k : ℤ)
-    (i l : ι) :
-    D i l ∈ gradeBy R N ψ (deg i + k + 1 - (deg l + k)) := by
-  convert hD i l using 2
-  ring
-
-omit [Fintype ι] in
-/-- Shifting every degree by `k` does not change the parity matrix. -/
-@[simp]
-theorem parityMatrix_add_deg (k : ℤ) :
-    parityMatrix ψ g (fun i ↦ deg i + k) D = parityMatrix ψ g deg D := by
-  ext i l : 1
-  rw [parityMatrix_apply, parityMatrix_apply,
-    show deg i + k + 1 - (deg l + k) = deg i + 1 - deg l by ring]
 
 /-- **Even index shifts.** Shifting every degree by an even integer does not change the torsion of
 the parity complex. -/

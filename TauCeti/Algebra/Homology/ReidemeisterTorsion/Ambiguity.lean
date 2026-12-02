@@ -192,6 +192,11 @@ theorem mk_coe_eq_one_iff (u : Aˣ) : mk m u = 1 ↔ u ∈ signedMonomialSubgrou
   refine ⟨fun ⟨v, hv, h⟩ ↦ ?_, fun hu ↦ ⟨u, hu, (mul_one _).symm⟩⟩
   rwa [Units.ext (h.trans (mul_one _))]
 
+/-- The inverse of a unit with trivial class has trivial class. -/
+theorem mk_inv_eq_one {u : Aˣ} (hu : mk m u = 1) : mk m ↑u⁻¹ = 1 := by
+  rw [mk_coe_eq_one_iff] at hu ⊢
+  exact inv_mem hu
+
 /-- The sign/monomial ambiguity preserves the zero pattern in every ring image, in particular
 in each field component of a total quotient ring. -/
 theorem map_eq_zero_iff_of_mk_eq_mk {B : Type*} [Semiring B] (f : A →+* B) {a b : A}
