@@ -11,8 +11,10 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -82,6 +84,10 @@ at `f x`.
   the transition `ψ ∘ φ⁻¹` is differentiable.
 * `PartialDiffeomorph.fderiv_comp_symm_eq_comp`: the derivatives of transitions compose, the
   chain rule `D(ψ ∘ φ⁻¹) = D(ψ ∘ χ⁻¹) ∘ D(χ ∘ φ⁻¹)`.
+* `PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
+  boundaryless manifold, the differential of a `C¹` map into a normed space read through a partial
+  diffeomorphism onto a normed space is bounded by a multiple of the one read in the preferred
+  chart.
 * `IsLocalDiffeomorphAt.mfderiv_apply_mfderiv_localInverse_apply`,
   `IsLocalDiffeomorphAt.mfderiv_localInverse_apply_mfderiv_apply`: the differentials of a local
   diffeomorphism and of its chosen local inverse are mutually inverse at corresponding points near
@@ -401,6 +407,52 @@ theorem fderiv_comp_symm_eq_comp (ψ : PartialDiffeomorph I 𝓘(𝕜, G'') M G'
   (ψ.toOpenPartialHomeomorph.hasFDerivAt_comp_symm_trans χ.toOpenPartialHomeomorph
     φ.toOpenPartialHomeomorph hχ hφ (ψ.differentiableAt_comp_symm χ hn hψ hχ).hasFDerivAt
     (χ.differentiableAt_comp_symm φ hn hχ hφ).hasFDerivAt).fderiv
+
+/-- **Bounds on the differential read through a partial diffeomorphism onto a normed space.** On a
+boundaryless `C¹` manifold, if `f` is `C¹` at `x` and `ψ` is a partial diffeomorphism of nonzero
+regularity from `M` to a normed space whose source contains `x`, then near `x` the Fréchet
+derivative of the coordinate expression `f ∘ ψ⁻¹` at `ψ y` has norm at most a fixed multiple of
+that of the coordinate expression of `f` in the preferred extended chart at `x`. Its special case
+for maximal-atlas charts is
+`TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`. -/
+theorem exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm [IsManifold I 1 M]
+    [I.Boundaryless] (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) (hn : n ≠ 0) {f : M → G}
+    {x : M} (hx : x ∈ ψ.source) (hf : ContMDiffAt I 𝓘(𝕜, G) 1 f x) :
+    ∃ K > 0, ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 (f ∘ ψ.symm) (ψ y)‖ ≤
+      K * ‖fderiv 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y)‖ := by
+  set φ := extChartAt I x
+  have hψx : ψ.symm (ψ x) = x := ψ.left_inv hx
+  -- The change of coordinates `χ = φ ∘ ψ⁻¹` is `C¹` on the open set `S` around `ψ x`.
+  set S := ψ.target ∩ ψ.symm ⁻¹' φ.source
+  have hS : IsOpen S :=
+    ψ.symm.contMDiffOn_toFun.continuousOn.isOpen_inter_preimage ψ.open_target
+      (isOpen_extChartAt_source x)
+  have hxS : ψ x ∈ S :=
+    ⟨ψ.map_source hx, by rw [Set.mem_preimage, hψx]; exact mem_extChartAt_source x⟩
+  have hχ : ContDiffOn 𝕜 1 (φ ∘ ψ.symm) S :=
+    contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (n := 1)).comp
+      ((ψ.symm.contMDiffOn_toFun.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)).mono
+        Set.inter_subset_left) fun v hv ↦ by simpa [φ] using hv.2)
+  have hχd : ∀ᶠ v in 𝓝 (ψ x), DifferentiableAt 𝕜 (φ ∘ ψ.symm) v :=
+    eventually_of_mem (hS.mem_nhds hxS) fun v hv ↦
+      (hχ.contDiffAt (hS.mem_nhds hv)).differentiableAt one_ne_zero
+  have hχx : (φ ∘ ψ.symm) (ψ x) = φ x := by rw [Function.comp_apply, hψx]
+  -- Near `ψ x`, the expression of `f` through `ψ` is its expression in the preferred chart
+  -- composed with `χ`, so its differential is at most `K` times that in the preferred chart.
+  obtain ⟨K, hK, hKb⟩ := TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv
+    (f := f ∘ φ.symm) (φ := φ ∘ ψ.symm) (g := f ∘ ψ.symm)
+    (eventually_of_mem (hS.mem_nhds hxS) fun v hv ↦ by
+      simp only [Function.comp_apply, φ.left_inv hv.2])
+    hχd ((hχ.continuousOn_fderiv_of_isOpen hS le_rfl).continuousAt (hS.mem_nhds hxS))
+    (hχd.self_of_nhds.continuousAt.eventually (hχx ▸
+      (hf.contDiffAt_comp_extChartAt_symm.eventually (by simp)).mono fun w hw ↦
+        hw.differentiableAt one_ne_zero))
+  -- Read the bound at `ψ y` for `y` near `x`.
+  refine ⟨K, hK, ?_⟩
+  filter_upwards [(ψ.contMDiffOn_toFun.continuousOn.continuousAt
+    (ψ.open_source.mem_nhds hx)).eventually hKb, ψ.open_source.mem_nhds hx] with y hy hyx
+  have hψy : ψ.symm (ψ y) = y := ψ.left_inv hyx
+  rwa [Function.comp_apply, hψy] at hy
 
 end Transition
 

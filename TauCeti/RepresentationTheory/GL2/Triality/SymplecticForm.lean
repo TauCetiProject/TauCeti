@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 The tensor product of the two-by-two determinant pairing with the standard area form on
 `R²` is alternating and perfect over any commutative ring. On pure tensors it pairs the
-matrix factors by determinant polarization and the vector factors by their wedge.
+matrix factors by determinant polarization and the vector factors by their wedge, so on the
+rank-one tensors `x₀ x₂ᵀ ⊗ x₁` it is the product of the area forms of the three factors.
 
 This is the form of Gal Dor, [*Exotic Monoidal Structures and Abstractly Automorphic
 Representations for GL(2)*](https://doi.org/10.1017/fmp.2023.18), Construction 2.7.
@@ -45,6 +46,16 @@ theorem symplecticForm_tmul_tmul (A B : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 �
       Matrix.detFinTwoBilin R A B * (x 0 * y 1 - x 1 * y 0) := by
   rw [symplecticForm, BilinForm.tensorDistrib_tmul]
   simp [Matrix.toBilin'_apply, Fin.sum_univ_two]
+  ring
+
+/-- On the rank-one tensors `x₀ x₂ᵀ ⊗ x₁`, the triality form is the product of the area forms of
+the three factors. -/
+theorem symplecticForm_vecMulVec_tmul (x y : Fin 3 → Fin 2 → R) :
+    symplecticForm R (Matrix.vecMulVec (x 0) (x 2) ⊗ₜ x 1)
+        (Matrix.vecMulVec (y 0) (y 2) ⊗ₜ y 1) =
+      ∏ k, (x k 0 * y k 1 - x k 1 * y k 0) := by
+  simp only [symplecticForm_tmul_tmul, Matrix.detFinTwoBilin_apply_entries, Matrix.vecMulVec_apply,
+    Fin.prod_univ_three]
   ring
 
 /-- The triality form is alternating, including in characteristic two. -/

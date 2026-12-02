@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.Analysis.Fourier.Dilation
 
 /-!
 # Fourier analysis on the finite adeles of a number field
@@ -252,16 +253,11 @@ theorem finiteAdeleFourier_finiteAdeleFourier_of_forall_add_eq {g : 𝔸f → �
     (isOpen_finiteAdelicIdeal _).measurableSet hA
     (characterAnnihilator_characterAnnihilator_finiteAdelicIdeal _).le
     (real_mul_real_characterAnnihilator hd t) hg (fun u hu y ↦ hper u hu y) x
-  have hν (h : 𝔸f → ℂ) : VectorFourier.fourierIntegral (finiteAdeleAddChar K)
-      (c⁻¹ • finiteAdeleHaar K) (LinearMap.mul 𝔸f 𝔸f).flip h =
-        (c⁻¹ : NNReal) • finiteAdeleFourier K h := by
-    ext y
-    simp [VectorFourier.fourierIntegral, finiteAdeleFourier, integral_smul_nnreal_measure]
-  rw [hν, Pi.smul_apply] at key
+  rw [VectorFourier.fourierIntegral_smul_nnreal_measure, LinearMap.flip_mul, Pi.smul_apply] at key
   have hreal : |(discr K : ℝ)| = c := by
     rw [← finiteAdeleHaar_real_finiteAdelicIdeal_dual_one, measureReal_def, ← hd,
       finiteAdeleHaar_finiteAdelicIdeal, ENNReal.coe_toReal]
-  rw [hreal, ← key, NNReal.smul_def, smul_smul, NNReal.coe_inv,
+  rw [hreal, ← key, smul_smul, NNReal.coe_inv,
     mul_inv_cancel₀ (NNReal.coe_ne_zero.mpr hc), one_smul]
   -- `key` is stated for `VectorFourier.fourierIntegral`, which `finiteAdeleFourier` unfolds to.
   simp only [finiteAdeleFourier]

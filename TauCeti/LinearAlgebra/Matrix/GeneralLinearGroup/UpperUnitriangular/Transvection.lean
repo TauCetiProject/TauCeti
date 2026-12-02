@@ -122,10 +122,7 @@ theorem coe_mul_transvection_apply (g : upperUnitriangularGroup m R) (hij : i < 
     (((g * transvection hij c : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) k l =
       ((g : GL m R) : Matrix m m R) k l +
         if l = j then ((g : GL m R) : Matrix m m R) k i * c else 0 := by
-  simp only [Subgroup.coe_mul, Units.val_mul, coe_transvection,
-    coe_transvectionUnit_eq_one_add_single, mul_add, mul_one, Matrix.add_apply]
-  split_ifs with hlj
-  · rw [hlj, mul_single_apply_same]
-  · rw [mul_single_apply_of_ne (hbj := hlj)]
+  simpa only [Subgroup.coe_mul, coe_transvection] using
+    coe_mul_transvectionUnit_apply (g : GL m R) hij.ne c k l
 
 end TauCeti.UpperUnitriangularGroup

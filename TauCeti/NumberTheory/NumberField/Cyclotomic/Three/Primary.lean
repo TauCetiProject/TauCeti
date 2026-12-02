@@ -249,19 +249,33 @@ namespace IsPrimitiveRoot
 
 open TauCeti
 
-variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K] {ζ : K}
-  (hζ : IsPrimitiveRoot ζ 3)
+variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 
 /-- **The coordinate criterion for primary Eisenstein integers.** For integers `a` and `b`, the
-element `a + b ζ` of `𝓞 K = ℤ[ζ]` is primary if and only if `a ≡ 2` and `b ≡ 0` modulo `3`. -/
+element `a + b ζ` of `𝓞 K` is primary if and only if `a ≡ 2` and `b ≡ 0` modulo `3`. Here `K` is
+any field of characteristic zero containing `ζ`. -/
 @[simp]
-theorem isPrimaryEisenstein_add_mul_iff {a b : ℤ} :
+theorem isPrimaryEisenstein_add_mul_iff [CharZero K] {a b : ℤ} :
     IsPrimaryEisenstein ((a : 𝓞 K) + b * hζ.toInteger) ↔ a ≡ 2 [ZMOD 3] ∧ b ≡ 0 [ZMOD 3] := by
   have h : (a : 𝓞 K) + b * hζ.toInteger - 2 = ((a - 2 : ℤ) : 𝓞 K) + b * hζ.toInteger := by
     push_cast; ring
   rw [isPrimaryEisenstein_iff, h, ← Int.cast_ofNat,
     hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff (by decide), Int.modEq_comm,
     Int.modEq_iff_dvd, Int.modEq_zero_iff_dvd]
+
+/-- **The coordinate criterion modulo `3`.** For integers `a` and `b`, the element `a + b ζ` of
+`𝓞 K` is `≡ 1 (mod 3)` if and only if `a ≡ 1` and `b ≡ 0` modulo `3`. Here `K` is any field of
+characteristic zero containing `ζ`. -/
+@[simp]
+theorem isOneModThree_add_mul_iff [CharZero K] {a b : ℤ} :
+    IsOneModThree ((a : 𝓞 K) + b * hζ.toInteger) ↔ a ≡ 1 [ZMOD 3] ∧ b ≡ 0 [ZMOD 3] := by
+  have h : -((a : 𝓞 K) + b * hζ.toInteger) = ((-a : ℤ) : 𝓞 K) + (-b : ℤ) * hζ.toInteger := by
+    push_cast; ring
+  rw [← isPrimaryEisenstein_neg_iff, h, hζ.isPrimaryEisenstein_add_mul_iff]
+  simp only [Int.ModEq]
+  omega
+
+variable [NumberField K] [IsCyclotomicExtension {3} ℚ K]
 
 /-- Every element of `𝓞 K` not divisible by `ζ - 1` has a primary multiple by a unit. See Xu,
 *Reciprocity Laws*, Proposition 4.5. -/
@@ -326,17 +340,6 @@ theorem existsUnique_isPrimaryEisenstein_unit_mul {x : 𝓞 K} (hx : ¬ hζ.toIn
       push_cast
       ring
     exact absurd ((isPrimaryEisenstein_intCast_iff (a := 0)).mp h0) (by decide)
-
-/-- **The coordinate criterion modulo `3`.** For integers `a` and `b`, the element `a + b ζ` of
-`𝓞 K = ℤ[ζ]` is `≡ 1 (mod 3)` if and only if `a ≡ 1` and `b ≡ 0` modulo `3`. -/
-@[simp]
-theorem isOneModThree_add_mul_iff {a b : ℤ} :
-    IsOneModThree ((a : 𝓞 K) + b * hζ.toInteger) ↔ a ≡ 1 [ZMOD 3] ∧ b ≡ 0 [ZMOD 3] := by
-  have h : -((a : 𝓞 K) + b * hζ.toInteger) = ((-a : ℤ) : 𝓞 K) + (-b : ℤ) * hζ.toInteger := by
-    push_cast; ring
-  rw [← isPrimaryEisenstein_neg_iff, h, hζ.isPrimaryEisenstein_add_mul_iff]
-  simp only [Int.ModEq]
-  omega
 
 /-- An element `≡ 1 (mod 3)` of `𝓞 K` is not divisible by `ζ - 1`, the prime above `3`. -/
 theorem not_toInteger_sub_one_dvd_of_isOneModThree {x : 𝓞 K} (hx : IsOneModThree x) :

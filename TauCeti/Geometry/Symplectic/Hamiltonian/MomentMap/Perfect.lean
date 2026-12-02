@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Bott.EulerCharacteristic
+public import TauCeti.Geometry.Manifold.Morse.Bott.Inequalities
 public import TauCeti.Geometry.Manifold.Morse.Connected
 public import TauCeti.Geometry.Manifold.Morse.FundamentalGroup
 public import TauCeti.Geometry.Manifold.Morse.Perfect
@@ -12,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Isolated
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.MorseBott
 
 /-!
-# Moment map components with isolated fixed points are perfect
+# Perfect moment map components
 
 Let a compact Lie group `G` act smoothly by symplectomorphisms on a compact manifold `M` with a
 nondegenerate two-form `σ` and moment map `μ`. At every critical point, the component
@@ -57,6 +59,37 @@ even, the integral homology of `M` is also free and vanishes in odd degrees, by 
 in `TauCeti.Geometry.Manifold.Morse.IntegralHomology`; no cell structure beyond finiteness is
 needed.
 
+Without isolated fixed points, `μ^ξ` is still a Morse–Bott function
+(`TauCeti.SmoothTwoForm.IsMomentMap.isMorseBott`), and the indices of the pieces `S a` of every
+Morse–Bott family `i a : S a → M` of `μ^ξ` are even
+(`TauCeti.SmoothTwoForm.IsMomentMap.even_index`), as are their coindices. Hence, on a compact
+manifold modelled on a finite-dimensional space:
+
+* the Euler characteristic of `M` is the sum `χ(M) = ∑ₐ χ(S a)` of those of the critical
+  submanifolds (`TauCeti.SmoothTwoForm.IsMomentMap.eulerChar_eq_sum_eulerChar`); when the closure of
+  `{exp (t ξ) | t ∈ ℝ}` is the whole group, the critical set is the fixed-point set `M^G`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints_of_eq_top`), so the `S a` are
+  the connected components of `M^G` (`TauCeti.IsMorseBottFamily.range_eq_connectedComponentIn`);
+* if every piece has vanishing odd Betti numbers over a field `K` of characteristic two, such as
+  `𝔽₂`, then `μ^ξ` is perfect over `K`:
+  `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)` over the pieces of index `λ_a ≤ n`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_sum_of_two_eq_zero`), and the odd Betti
+  numbers of `M` over `K` vanish
+  (`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_zero_of_odd_of_two_eq_zero`);
+* the same holds over every field `K`, such as `ℚ`, when the pieces are moreover simply connected
+  (`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_sum_of_simplyConnectedSpace`,
+  `TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace`).
+
+These are the corresponding results for Morse–Bott families with pieces of even index
+(`TauCeti.IsMorseBottFamily.eulerChar_eq_sum_eulerChar_of_even`,
+`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_even`,
+`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_simplyConnectedSpace_of_even` and their
+odd-degree companions), which follow from the lacunary principle for the Morse–Bott inequalities
+(`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero`): since every index is
+even, the counts `cₙ = ∑ b_{n - λ_a}(S a; K)` vanish in odd degrees. The hypotheses on the pieces
+cannot be dropped: a trivial action on a symplectic surface of positive genus has a single critical
+submanifold, the whole surface, which has nonzero first Betti number.
+
 Closedness of `σ` and equivariance of `μ` are not used.
 
 ## References
@@ -79,6 +112,8 @@ namespace TauCeti.SmoothTwoForm.IsMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
+
+section Morse
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -224,5 +259,113 @@ theorem simplyConnectedSpace [ConnectedSpace M]
     fun _ ↦ h.manifoldMorseIndex_ne_one hσ hσG (.inl rfl)
 
 end Torus
+
+end Morse
+
+/-! ### Morse–Bott components -/
+
+section MorseBott
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  [IsTopologicalGroup G] [CompactSpace G]
+  {E' : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {ξ : GroupLieAlgebra I G}
+  {ι : Type*} {F HF : ι → Type*} [∀ a, NormedAddCommGroup (F a)] [∀ a, NormedSpace ℝ (F a)]
+  [∀ a, TopologicalSpace (HF a)] {J : ∀ a, ModelWithCorners ℝ (F a) (HF a)} {S : ι → Type u}
+  [∀ a, TopologicalSpace (S a)] [∀ a, ChartedSpace (HF a) (S a)]
+  (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+  (hσG : ∀ (a : G) (x : M) (u v : TangentSpace I' x),
+    σ.eval₂ (a • x) (mfderiv I' I' (a • ·) x u) (mfderiv I' I' (a • ·) x v) = σ.eval₂ x u v)
+
+include h hσ hσG
+
+section Index
+
+variable [SigmaCompactSpace M] {n : ℕ∞ω} {i : ∀ a, SmoothEmbedding (J a) I' n (S a) M}
+
+/-- **The pieces of a Morse–Bott family of a moment map component have even index.** For a compact
+Lie group acting smoothly by symplectomorphisms of a σ-compact manifold, with moment map `μ`,
+every piece of a Morse–Bott family of a component `μ^ξ` has even index. -/
+theorem even_index (hi : IsMorseBottFamily i fun y ↦ μ y ξ) (a : ι) : Even (hi.index a) := by
+  rw [hi.index_def]
+  exact h.even_manifoldMorseIndex hσ hσG (hi.range_subset_criticalPoints a (mem_range_self _))
+
+/-- **The pieces of a Morse–Bott family of a moment map component have even coindex.** For a
+compact Lie group acting smoothly by symplectomorphisms of a σ-compact manifold, with moment map
+`μ`, every piece of a Morse–Bott family of a component `μ^ξ` has even index for `-μ^ξ`. -/
+theorem even_index_neg (hi : IsMorseBottFamily i fun y ↦ μ y ξ) (a : ι) :
+    Even (hi.neg.index a) := by
+  rw [hi.neg.index_def]
+  exact h.even_manifoldMorseIndex_neg hσ hσG (hi.range_subset_criticalPoints a (mem_range_self _))
+
+end Index
+
+variable [SecondCountableTopology M] [CompactSpace M] [Fintype ι] [∀ a, FiniteDimensional ℝ (F a)]
+  [∀ a, (J a).Boundaryless] [∀ a, IsManifold (J a) ∞ (S a)]
+  {i : ∀ a, SmoothEmbedding (J a) I' ∞ (S a) M} (hi : IsMorseBottFamily i fun y ↦ μ y ξ)
+
+include hi
+
+/-- **The Euler characteristic of a Hamiltonian manifold is that of the critical set.** For a
+compact Lie group acting smoothly by symplectomorphisms of a compact manifold, with moment map `μ`,
+let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`. Then `χ(M) = ∑ₐ χ(S a)`. -/
+theorem eulerChar_eq_sum_eulerChar [FiniteCWType M] [∀ a, FiniteCWType (S a)] :
+    eulerChar M = ∑ a, eulerChar (S a) :=
+  hi.eulerChar_eq_sum_eulerChar_of_even (h.even_index hσ hσG hi)
+
+/-- **Moment map components are perfect in characteristic two over evenly graded critical
+submanifolds.** For a compact Lie group acting smoothly by symplectomorphisms of a compact
+manifold, with moment map `μ`, let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`,
+the piece `S a` having index `λ_a`, and let `K` be a field of characteristic two. If the odd Betti
+numbers of every piece over `K` vanish, then `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)`, the sum running
+over the pieces of index at most `n`. -/
+theorem bettiNumber_eq_sum_of_two_eq_zero (K : Type u) [Field K] (h2 : (2 : K) = 0)
+    (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) :=
+  hi.bettiNumber_eq_sum_of_even K h2 (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s)
+    (h.even_index hσ hσG hi) hodd n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers in characteristic two vanish over evenly graded critical submanifolds.**
+For a compact Lie group acting smoothly by symplectomorphisms of a compact manifold, with moment
+map `μ`, let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ` and `K` a field of
+characteristic two. If the odd Betti numbers of every piece over `K` vanish, so do those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_two_eq_zero (K : Type u) [Field K] (h2 : (2 : K) = 0)
+    (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) {n : ℕ} (hn : Odd n) :
+    bettiNumber K M n = 0 :=
+  hi.bettiNumber_eq_zero_of_odd_of_even K h2
+    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s) (h.even_index hσ hσG hi) hodd hn
+
+/-- **Moment map components are perfect over simply connected evenly graded critical
+submanifolds.** For a compact Lie group acting smoothly by symplectomorphisms of a compact
+manifold, with moment map `μ`, let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`,
+the piece `S a` being simply connected of index `λ_a`, and let `K` be any field, such as `ℚ`. If
+the odd Betti numbers of every piece over `K` vanish, then `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)`, the
+sum running over the pieces of index at most `n`. -/
+theorem bettiNumber_eq_sum_of_simplyConnectedSpace [∀ a, SimplyConnectedSpace (S a)] (K : Type u)
+    [Field K] (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) (n : ℕ) :
+    bettiNumber K M n = ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) :=
+  hi.bettiNumber_eq_sum_of_simplyConnectedSpace_of_even K
+    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s) (h.even_index hσ hσG hi) hodd n
+
+omit [Fintype ι] in
+/-- **Odd Betti numbers vanish over simply connected evenly graded critical submanifolds.** For a
+compact Lie group acting smoothly by symplectomorphisms of a compact manifold, with moment map
+`μ`, let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ` whose pieces are simply
+connected, and let `K` be any field. If the odd Betti numbers of every piece over `K` vanish, so do
+those of `M`. -/
+theorem bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace [∀ a, SimplyConnectedSpace (S a)]
+    (K : Type u) [Field K] (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) {n : ℕ}
+    (hn : Odd n) : bettiNumber K M n = 0 :=
+  hi.bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace_of_even K
+    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s) (h.even_index hσ hσG hi) hodd hn
+
+end MorseBott
 
 end TauCeti.SmoothTwoForm.IsMomentMap

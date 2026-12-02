@@ -86,6 +86,11 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
+* `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
+  in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
+  has trivial fixing subgroup.
+* `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
+  intermediate field is determined by its fixing subgroup.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
 * `IntermediateField.finiteDimensional_fixedField` and `IntermediateField.isGalois_fixedField`:
   Artin's theorem on the fixed field of a finite subgroup, with no hypothesis on `M / K`
@@ -166,6 +171,20 @@ theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGalois E M] :
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
 
+/-- In a Galois extension, an intermediate field is fixed by every automorphism exactly when it
+is `⊥`. -/
+theorem fixingSubgroup_eq_top_iff [IsGalois K M] {E : IntermediateField K M} :
+    E.fixingSubgroup = ⊤ ↔ E = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ fixingSubgroup_bot⟩
+  rw [← fixedField_fixingSubgroup E, h, InfiniteGalois.fixedField_bot]
+
+/-- An intermediate field `E` with `M / E` Galois is fixed by no automorphism other than the
+identity exactly when it is `⊤`. -/
+theorem fixingSubgroup_eq_bot_iff {E : IntermediateField K M} [IsGalois E M] :
+    E.fixingSubgroup = ⊥ ↔ E = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ fixingSubgroup_top⟩
+  rw [← fixedField_fixingSubgroup E, h, fixedField_bot]
+
 /-- **A finite group of automorphisms is the whole fixing subgroup of its fixed field.** Every
 `K`-automorphism of `M` that fixes `M ^ H` pointwise already lies in `H`.
 
@@ -243,6 +262,17 @@ theorem finrank_fixedField_stabilizer_of_isOpen [IsGalois K M] {X : Type*}
   rw [finrank_fixedField_of_isOpen hx, MulAction.index_stabilizer, Nat.card_coe_set_eq]
 
 end IntermediateField
+
+namespace InfiniteGalois
+
+/-- In a Galois extension `E/F`, possibly infinite, an intermediate field is determined by its
+fixing subgroup. -/
+theorem fixingSubgroup_injective {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E] :
+    Function.Injective (IntermediateField.fixingSubgroup : IntermediateField F E → _) :=
+  Function.LeftInverse.injective (g := IntermediateField.fixedField)
+    fun L ↦ fixedField_fixingSubgroup L
+
+end InfiniteGalois
 
 namespace Subgroup
 

@@ -550,7 +550,7 @@ theorem mem_range_compSlabTimeL_iff (F : HolderSpace α (slab (E := E) a b) Y) :
 parabolically `α`-Hölder field on `E × [a, b]`. -/
 def ofHolderTime (hα : 0 < α) {H : ℝ≥0} {f : ℝ → Y}
     (hH : HolderOnWith H (α / 2) f (Icc a b)) : HolderSpace α (slab (E := E) a b) Y :=
-  compSlabTimeL (ofHolderOnWith (half_pos hα) isCompact_Icc hH)
+  compSlabTimeL (ofHolderOnWith (half_pos hα) (Metric.isBounded_Icc a b) hH)
 
 @[simp] theorem ofHolderTime_apply (hα : 0 < α) {H : ℝ≥0} {f : ℝ → Y}
     (hH : HolderOnWith H (α / 2) f (Icc a b)) (p : slab (E := E) a b) :
@@ -562,7 +562,7 @@ theorem norm_ofHolderTime_le (hα : 0 < α) {M H : ℝ≥0} {f : ℝ → Y}
     (hM : ∀ t ∈ Icc a b, ‖f t‖ ≤ M) (hH : HolderOnWith H (α / 2) f (Icc a b)) :
     ‖ofHolderTime (E := E) hα hH‖ ≤ (M : ℝ) + H :=
   (norm_compSlabTimeL_apply_le _).trans
-    (norm_ofHolderOnWith_le (half_pos hα) isCompact_Icc M.coe_nonneg hM hH)
+    (norm_ofHolderOnWith_le (half_pos hα) (Metric.isBounded_Icc a b) M.coe_nonneg hM hH)
 
 /-- Assemble a bounded parabolically `α`-Hölder field on `E × [a, b]` (with `0 < α`) from a map
 `f : E → ℝ → Y` bounded by `M` on `E × [a, b]`, uniformly `α`-Hölder in space on each time slice,

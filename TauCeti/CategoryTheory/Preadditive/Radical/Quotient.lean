@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+public import TauCeti.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Preadditive.Radical.Functor
 -- Finiteness of the irreducible-morphism space between each pair of objects.
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
@@ -13,6 +14,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 -- here standing in for them, and the dimension bound only inside proofs.
 import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.CategoryTheory.Linear.FullyFaithful
 
 /-!
 # The space of irreducible morphisms of a linear category
@@ -65,6 +67,8 @@ its positivity exactly when an irreducible morphism exists.
   `TauCeti.irreducibleMorphismSpace_linearMap_ext`.
 * `TauCeti.irreducibleMorphismSpaceCongr`: the `k`-linear equivalence induced by a pair of
   isomorphisms of the source and the target.
+* `CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv`: the `k`-linear equivalence induced
+  by an additive, `k`-linear equivalence of categories.
 
 ## Main results
 
@@ -83,6 +87,11 @@ its positivity exactly when an irreducible morphism exists.
 * `TauCeti.irreducibleMorphismSpaceCongr_refl`, `TauCeti.irreducibleMorphismSpaceCongr_trans` and
   `TauCeti.irreducibleMorphismSpaceCongr_symm`: the invariance is functorial in the two
   isomorphisms.
+* `CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_mk`,
+  `CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_refl` and
+  `CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_trans`: transport along an equivalence
+  of categories is computed on representatives, is trivial for the identity equivalence, and is
+  compatible with composition of equivalences.
 * `TauCeti.exists_isIrreducibleMorphism_irreducibleMorphismMk_eq`: every nonzero class is
   represented by an irreducible morphism.
 * `TauCeti.finrank_irreducibleMorphismSpace_le`: over a division ring the space is no larger than
@@ -111,7 +120,12 @@ for Mathlib's quotient operations, with `TauCeti.irreducibleMorphismMk` for
 Conjugation by a pair of isomorphisms needs no quotient theory, so the equivalence of radicals it
 induces, `TauCeti.jacobsonRadicalSubmoduleCongr`, lives with the radical itself in
 `TauCeti.CategoryTheory.Preadditive.Radical.Basic`; the induced equivalence of quotients built here
-is Mathlib's `Submodule.Quotient.equiv` applied to it.
+is Mathlib's `Submodule.Quotient.equiv` applied to it.  Transport along a linear equivalence of
+categories is built in the same way from `CategoryTheory.Functor.homLinearEquiv`, and the two
+constructions share one private helper, which takes a linear equivalence of morphism spaces
+carrying the radical onto the radical and its square onto its square.  For an equivalence of
+categories the second condition is `CategoryTheory.Equivalence.jacobsonRadicalIdeal_pow_comap`
+at power two.
 
 ## References
 
@@ -296,6 +310,43 @@ theorem subsingleton_irreducibleMorphismSpace_iff :
 
 end Local
 
+/-! ### Transport along an equivalence of morphism spaces -/
+
+section Transport
+
+variable {D : Type*} [Category* D] [Preadditive D] (k : Type*) [Ring k] [Linear k C] [Linear k D]
+  {X Y : C} {X' Y' : D}
+
+/-- A `k`-linear equivalence of morphism spaces that carries the radical onto the radical and its
+square onto its square induces a `k`-linear equivalence of the spaces of irreducible morphisms.
+Both invariance statements below, under isomorphisms of the two objects and under linear
+equivalences of categories, are instances of this construction. -/
+private noncomputable def irreducibleMorphismSpaceEquivOfHomEquiv
+    (l : (X ⟶ Y) ≃ₗ[k] (X' ⟶ Y'))
+    (hl : (jacobsonRadicalSubmodule k X Y).map l.toLinearMap = jacobsonRadicalSubmodule k X' Y')
+    (hl₂ : (jacobsonRadicalSqSubmodule k X Y).map l.toLinearMap =
+      jacobsonRadicalSqSubmodule k X' Y') :
+    irreducibleMorphismSpace k X Y ≃ₗ[k] irreducibleMorphismSpace k X' Y' :=
+  Submodule.Quotient.equiv _ _ (l.ofSubmodules _ _ hl) <| by
+    ext g
+    have h := congrArg (fun P : Submodule k (X' ⟶ Y') => (g : X' ⟶ Y') ∈ P) hl₂
+    simpa only [Submodule.mem_map_equiv, mem_jacobsonRadicalSqSubmoduleIn,
+      mem_jacobsonRadicalSqSubmodule, LinearEquiv.ofSubmodules_symm_apply] using Iff.of_eq h
+
+/-- The induced equivalence sends the class of a radical morphism to the class of its image. -/
+private theorem irreducibleMorphismSpaceEquivOfHomEquiv_mk
+    (l : (X ⟶ Y) ≃ₗ[k] (X' ⟶ Y'))
+    (hl : (jacobsonRadicalSubmodule k X Y).map l.toLinearMap = jacobsonRadicalSubmodule k X' Y')
+    (hl₂ : (jacobsonRadicalSqSubmodule k X Y).map l.toLinearMap =
+      jacobsonRadicalSqSubmodule k X' Y')
+    (f : jacobsonRadicalSubmodule k X Y) :
+    irreducibleMorphismSpaceEquivOfHomEquiv k l hl hl₂ (irreducibleMorphismMk k X Y f) =
+      irreducibleMorphismMk k X' Y' (l.ofSubmodules _ _ hl f) :=
+  (Submodule.Quotient.equiv_apply _ _ (l.ofSubmodules _ _ hl) _ _).trans
+    (Submodule.mapQ_apply _ _ _ f)
+
+end Transport
+
 /-! ### Invariance of the quotient under isomorphism -/
 
 section Congr
@@ -308,13 +359,8 @@ objects**: a pair of isomorphisms `X ≅ X'` and `Y ≅ Y'` induces a `k`-linear
 indexed by isomorphism classes of indecomposables rather than by objects. -/
 noncomputable def irreducibleMorphismSpaceCongr (e : X ≅ X') (e' : Y ≅ Y') :
     irreducibleMorphismSpace k X Y ≃ₗ[k] irreducibleMorphismSpace k X' Y' :=
-  Submodule.Quotient.equiv _ _ (jacobsonRadicalSubmoduleCongr k e e') <| by
-    ext g
-    have h := congrArg (fun P : Submodule k (X' ⟶ Y') => (g : X' ⟶ Y') ∈ P)
-      (jacobsonRadicalSqSubmodule_map_homCongr k e e')
-    simpa only [Submodule.mem_map_equiv, mem_jacobsonRadicalSqSubmoduleIn,
-      mem_jacobsonRadicalSqSubmodule, Linear.homCongr_symm_apply,
-      coe_jacobsonRadicalSubmoduleCongr_symm_apply] using Iff.of_eq h
+  irreducibleMorphismSpaceEquivOfHomEquiv k (Linear.homCongr k e e')
+    (jacobsonRadicalSubmodule_map_homCongr k e e') (jacobsonRadicalSqSubmodule_map_homCongr k e e')
 
 /-- **Conjugation of the quotient is computed on representatives**: the image of the class of a
 radical morphism `f` is the class of its conjugate
@@ -324,8 +370,9 @@ theorem irreducibleMorphismSpaceCongr_mk (e : X ≅ X') (e' : Y ≅ Y')
     (f : jacobsonRadicalSubmodule k X Y) :
     irreducibleMorphismSpaceCongr k e e' (irreducibleMorphismMk k X Y f) =
       irreducibleMorphismMk k X' Y' (jacobsonRadicalSubmoduleCongr k e e' f) :=
-  (Submodule.Quotient.equiv_apply _ _ (jacobsonRadicalSubmoduleCongr k e e') _ _).trans
-    (Submodule.mapQ_apply _ _ _ f)
+  (irreducibleMorphismSpaceEquivOfHomEquiv_mk k _ _ _ f).trans
+    (congrArg _ (Subtype.ext ((LinearEquiv.ofSubmodules_apply _ _ f).trans
+      (coe_jacobsonRadicalSubmoduleCongr_apply k e e' f).symm)))
 
 /-- Conjugating by the identity isomorphisms does nothing. -/
 @[simp]
@@ -362,6 +409,92 @@ theorem irreducibleMorphismSpaceCongr_symm (e : X ≅ X') (e' : Y ≅ Y') :
   exact congrArg _ (Subtype.ext (by simp))
 
 end Congr
+
+/-! ### Invariance under linear equivalences -/
+
+section Equivalence
+
+variable {D : Type*} [Category* D] [Preadditive D]
+variable (e : C ≌ D) (k : Type*) [Ring k] [Linear k C] [Linear k D]
+  [e.functor.Additive] [e.functor.Linear k]
+
+/-- The morphism map of a linear equivalence carries the radical onto the radical. -/
+private theorem jacobsonRadicalSubmodule_map_homLinearEquiv (X Y : C) :
+    (jacobsonRadicalSubmodule k X Y).map (e.functor.homLinearEquiv k X Y).toLinearMap =
+      jacobsonRadicalSubmodule k (e.functor.obj X) (e.functor.obj Y) := by
+  ext f
+  rw [Submodule.mem_map_equiv, mem_jacobsonRadicalSubmodule, mem_jacobsonRadicalSubmodule,
+    ← e.functor.map_mem_jacobsonRadical_iff]
+  simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
+
+/-- The morphism map of a linear equivalence carries the square of the radical onto the square
+of the radical, by `CategoryTheory.Equivalence.jacobsonRadicalIdeal_pow_comap` at power two. -/
+private theorem jacobsonRadicalSqSubmodule_map_homLinearEquiv (X Y : C) :
+    (jacobsonRadicalSqSubmodule k X Y).map (e.functor.homLinearEquiv k X Y).toLinearMap =
+      jacobsonRadicalSqSubmodule k (e.functor.obj X) (e.functor.obj Y) := by
+  ext f
+  rw [Submodule.mem_map_equiv, mem_jacobsonRadicalSqSubmodule, mem_jacobsonRadicalSqSubmodule,
+    ← jacobsonRadicalIdeal_sq_hom, ← jacobsonRadicalIdeal_sq_hom,
+    ← e.jacobsonRadicalIdeal_pow_comap 2, MorphismIdeal.mem_comap_hom]
+  simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
+
+/-- An additive, `k`-linear equivalence of categories induces a linear equivalence on spaces of
+irreducible morphisms. Its action is induced by mapping the radical morphisms that represent the
+classes.
+
+The functor preserves and reflects radical morphisms
+(`CategoryTheory.Functor.map_mem_jacobsonRadical_iff`). The induced map on classes is
+well-defined and injective because an equivalence carries each power of the radical ideal to the
+corresponding power: this is `CategoryTheory.Equivalence.jacobsonRadicalIdeal_pow_comap`, used
+here at power two. -/
+noncomputable def _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv
+    (X Y : C) :
+    irreducibleMorphismSpace k X Y ≃ₗ[k]
+      irreducibleMorphismSpace k (e.functor.obj X) (e.functor.obj Y) :=
+  irreducibleMorphismSpaceEquivOfHomEquiv k (e.functor.homLinearEquiv k X Y)
+    (jacobsonRadicalSubmodule_map_homLinearEquiv e k X Y)
+    (jacobsonRadicalSqSubmodule_map_homLinearEquiv e k X Y)
+
+/-- On a radical morphism class the induced equivalence is given by the functor's morphism map. -/
+@[simp]
+theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_mk
+    {X Y : C} (f : jacobsonRadicalSubmodule k X Y) :
+    e.irreducibleMorphismSpaceEquiv k X Y (irreducibleMorphismMk k X Y f) =
+      irreducibleMorphismMk k (e.functor.obj X) (e.functor.obj Y)
+        ⟨e.functor.map f, mem_jacobsonRadicalSubmodule.mpr
+          ((e.functor.map_mem_jacobsonRadical_iff (f : X ⟶ Y)).mpr
+            (mem_jacobsonRadicalSubmodule.mp f.property))⟩ :=
+  (irreducibleMorphismSpaceEquivOfHomEquiv_mk k _ _ _ f).trans <|
+    congrArg _ <| Subtype.ext ((LinearEquiv.ofSubmodules_apply _ _ f).trans
+      (e.functor.homLinearEquiv_apply k (f : X ⟶ Y)))
+
+/-- Transport along the identity equivalence does nothing. -/
+@[simp]
+theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_refl
+    (X Y : C) :
+    (CategoryTheory.Equivalence.refl : C ≌ C).irreducibleMorphismSpaceEquiv k X Y =
+      LinearEquiv.refl k (irreducibleMorphismSpace k X Y) := by
+  refine LinearEquiv.ext fun x => ?_
+  obtain ⟨f, rfl⟩ := irreducibleMorphismMk_surjective x
+  rw [Equivalence.irreducibleMorphismSpaceEquiv_mk, LinearEquiv.refl_apply]
+  exact congrArg (irreducibleMorphismMk k X Y) (Subtype.ext (Functor.id_map (f : X ⟶ Y)))
+
+/-- Transport along two equivalences in succession is transport along their composite. -/
+@[simp]
+theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_trans
+    {E : Type*} [Category* E] [Preadditive E] [Linear k E] (e' : D ≌ E)
+    [e'.functor.Additive] [e'.functor.Linear k] (X Y : C) :
+    (e.irreducibleMorphismSpaceEquiv k X Y).trans
+        (e'.irreducibleMorphismSpaceEquiv k (e.functor.obj X) (e.functor.obj Y)) =
+      (e.trans e').irreducibleMorphismSpaceEquiv k X Y := by
+  refine LinearEquiv.ext fun x => ?_
+  obtain ⟨f, rfl⟩ := irreducibleMorphismMk_surjective x
+  rw [LinearEquiv.trans_apply, Equivalence.irreducibleMorphismSpaceEquiv_mk,
+    Equivalence.irreducibleMorphismSpaceEquiv_mk, Equivalence.irreducibleMorphismSpaceEquiv_mk]
+  exact congrArg (irreducibleMorphismMk k _ _)
+    (Subtype.ext (Functor.comp_map e.functor e'.functor (f : X ⟶ Y)).symm)
+
+end Equivalence
 
 /-! ### Finiteness -/
 

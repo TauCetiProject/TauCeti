@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -53,8 +54,12 @@ At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard chara
 * `TauCeti.GlobalNumberFields.adeleTensor_mem_adeleSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.adeleSchwartzBruhat_eq_span`: tensors with test functions on `𝔸_f`
   are Schwartz–Bruhat, and span `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.exists_mem_adeleSchwartzBruhat_ne_zero`: some Schwartz–Bruhat
+  function does not vanish at `0`.
 * `TauCeti.GlobalNumberFields.integrable_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
   are integrable.
+* `TauCeti.GlobalNumberFields.continuous_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
+  are continuous.
 * `TauCeti.GlobalNumberFields.adeleFourier_adeleTensor`: the transform acts factorwise.
 * `TauCeti.GlobalNumberFields.adeleFourier_mem_adeleSchwartzBruhat`: it preserves `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.adeleFourier_adeleFourier`: Fourier inversion on `S(𝔸_K)`.
@@ -207,6 +212,13 @@ this is `𝓕 f (y) = f̂ (-y)`. -/
 def adeleFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
   VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
 
+/-- `adeleFourier` is `VectorFourier.fourierIntegral` for `adeleAddChar`, `adeleHaar` and the
+multiplication pairing. -/
+theorem adeleFourier_eq_fourierIntegral (f : 𝔸[K] → ℂ) :
+    adeleFourier K f =
+      VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f :=
+  (rfl)
+
 theorem adeleFourier_apply (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
     adeleFourier K f y = ∫ x, adeleAddChar K (-(x * y)) • f x ∂adeleHaar K :=
   (rfl)
@@ -247,6 +259,18 @@ theorem integrable_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ 
   | zero => exact integrable_zero _ _ _
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.smul c
+
+open scoped Classical in
+/-- Adelic Schwartz–Bruhat functions are continuous. -/
+theorem continuous_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
+    Continuous f := by
+  induction hf using adeleSchwartzBruhat_induction with
+  | tensor φ L a _ =>
+    exact (φ.continuous.comp ((InfiniteAdeleRing.continuousAddEquivMixedSpace K).continuous.comp
+      continuous_fst)).mul ((L.isLocallyConstant_indicator_sub a).continuous.comp continuous_snd)
+  | zero => exact continuous_zero
+  | add f g _ _ hf hg => exact hf.add hg
+  | smul c f _ hf => exact hf.const_smul c
 
 /-- The adelic transform is additive on integrable functions. -/
 theorem adeleFourier_add {f g : 𝔸[K] → ℂ} (hf : Integrable f (adeleHaar K))
@@ -358,5 +382,24 @@ theorem adeleSchwartzBruhatFourier_bijective : Bijective (adeleSchwartzBruhatFou
     simp only [coe_adeleSchwartzBruhatFourier, adeleFourier_smul, Pi.smul_apply,
       adeleFourier_adeleFourier hg, neg_neg, Complex.real_smul, smul_eq_mul]
     field_simp
+
+variable (K) in
+/-- **`S(𝔸_K)` has a function not vanishing at `0`**: `φ ⊗ 1_Ô`, with `φ` a smooth compactly
+supported bump on the mixed space with `φ 0 = 1`. -/
+theorem exists_mem_adeleSchwartzBruhat_ne_zero :
+    ∃ f ∈ adeleSchwartzBruhat K, f 0 ≠ 0 := by
+  classical
+  obtain ⟨u, -, hu, hsm, -, hu0⟩ := exists_contDiff_tsupport_subset (n := ⊤)
+    (Filter.univ_mem (f := nhds (0 : mixedSpace K)))
+  let φ : 𝓢(mixedSpace K, ℂ) :=
+    (hu.comp_left (g := Complex.ofRealCLM) rfl).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hsm)
+  let L : OpenAddSubgroup 𝔸f :=
+    ⟨(FiniteAdeleRing.integralAdeles (𝓞 K) K).toSubring.toAddSubgroup,
+      FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K⟩
+  refine ⟨_, adeleTensor_indicator_mem_adeleSchwartzBruhat φ (L := L)
+    FiniteAdeleRing.isCompact_integralAdeles 0, ?_⟩
+  rw [adeleTensor_apply, Prod.fst_zero, Prod.snd_zero, map_zero, sub_zero,
+    Set.indicator_of_mem (show (0 : 𝔸f) ∈ (L : Set 𝔸f) from zero_mem L)]
+  simp [φ, hu0]
 
 end TauCeti.GlobalNumberFields
