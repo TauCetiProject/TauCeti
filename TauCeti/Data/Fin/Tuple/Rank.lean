@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
+import TauCeti.Data.Fin.Tuple.Sort
+
 /-!
 # Ranks of the entries of a finite tuple
 
@@ -40,6 +42,8 @@ of the coordinates.
   `x : Fin n → α`, `rank x i = ((Tuple.sort x).symm i : ℕ) + 1`;
 * `TauCeti.forall_rank_eq_iff_sort_eq_symm` — for distinct entries, the ranks are `σ + 1`
   exactly when `Tuple.sort x = σ.symm`;
+* `TauCeti.absRank_pos`, `TauCeti.absRank_le_card`, `TauCeti.absRank_comp_equiv` — the bounds
+  and the relabelling rule for absolute ranks;
 * `TauCeti.measurable_rank`, `TauCeti.measurable_absRank` — measurability.
 -/
 
@@ -91,6 +95,22 @@ theorem rank_comp_equiv {κ : Type*} [Fintype κ] (x : ι → α) (e : κ ≃ ι
   simp only [rank_def, comp_apply]
   exact card_equiv e fun j ↦ by simp
 
+section Measurable
+
+variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [OrderClosedTopology α]
+  [SecondCountableTopology α]
+
+/-- Each rank is a measurable function of the tuple. -/
+@[fun_prop]
+theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := by
+  simp only [rank_def, card_filter]
+  -- The event `x j ≤ x i` is the preimage of the closed graph of `≤` under `(x j, x i)`.
+  exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
+    (OrderClosedTopology.isClosed_le'.measurableSet.preimage
+      ((measurable_pi_apply j).prodMk (measurable_pi_apply i))) measurable_const measurable_const
+
+end Measurable
+
 end Preorder
 
 section PartialOrder
@@ -108,17 +128,6 @@ theorem rank_eq_card_lt_add_one [DecidableLT α] {x : ι → α} {i : ι}
     exact ⟨fun h ↦ h.elim Or.inr fun h ↦ Or.inl (hi j h),
       fun h ↦ h.elim (fun h ↦ Or.inr (congrArg x h)) Or.inl⟩
   rw [rank_def, h, card_insert_of_notMem (by simp)]
-
-variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [OrderClosedTopology α]
-  [SecondCountableTopology α]
-
-/-- Each rank is a measurable function of the tuple. -/
-@[fun_prop]
-theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := by
-  simp only [rank_def, card_filter]
-  exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
-    (measurableSet_le (measurable_pi_apply j) (measurable_pi_apply i)) measurable_const
-    measurable_const
 
 end PartialOrder
 
@@ -153,17 +162,7 @@ an injective tuple, the rank of `x i` is one more than its position in the sorte
 `rank x i = ((Tuple.sort x).symm i : ℕ) + 1`. -/
 theorem rank_eq_sort_symm_add_one {n : ℕ} (x : Fin n → α) (i : Fin n)
     (hi : ∀ j, x j = x i → j = i) : rank x i = ((Tuple.sort x).symm i : ℕ) + 1 := by
-  set p := (Tuple.sort x).symm i
-  have hp : Tuple.sort x p = i := (Tuple.sort x).apply_symm_apply i
-  -- The sorted tuple puts the entries below `x i` exactly at the positions before `p`.
-  have hlt (q : Fin n) : x (Tuple.sort x q) < x i ↔ q < p := by
-    refine ⟨fun h ↦ lt_of_not_ge fun hpq ↦ h.not_ge ?_, fun hqp ↦ ?_⟩
-    · simpa [hp] using Tuple.monotone_sort x hpq
-    · refine lt_of_le_of_ne (by simpa [hp] using Tuple.monotone_sort x hqp.le) fun h ↦ hqp.ne ?_
-      exact (Tuple.sort x).injective ((hi _ h).trans hp.symm)
-  rw [rank_eq_card_lt_add_one hi, ← Fin.card_Iio p]
-  congr 1
-  exact (card_equiv (Tuple.sort x) fun q ↦ by simp [hlt]).symm
+  rw [rank_eq_card_lt_add_one hi, Tuple.val_sort_symm_apply hi]
 
 /-- For distinct entries, the ranks are the permutation `σ` shifted by one exactly when the
 sorting permutation is `σ.symm`. -/
@@ -200,6 +199,22 @@ theorem absRank_congr {x y : ι → α} (h : ∀ j, |x j| = |y j|) : absRank x =
 @[simp]
 theorem absRank_neg (x : ι → α) : absRank (-x) = absRank x :=
   absRank_congr fun j ↦ by simp
+
+/-- Every absolute rank is positive. -/
+@[simp]
+theorem absRank_pos (x : ι → α) (i : ι) : 0 < absRank x i :=
+  rank_pos _ i
+
+/-- No absolute rank exceeds the number of entries. -/
+@[simp]
+theorem absRank_le_card (x : ι → α) (i : ι) : absRank x i ≤ Fintype.card ι :=
+  rank_le_card _ i
+
+/-- Absolute ranks are equivariant under relabelling of the coordinates. -/
+@[simp]
+theorem absRank_comp_equiv {κ : Type*} [Fintype κ] (x : ι → α) (e : κ ≃ ι) (k : κ) :
+    absRank (x ∘ e) k = absRank x (e k) :=
+  rank_comp_equiv (fun j ↦ |x j|) e k
 
 variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [OrderClosedTopology α]
   [SecondCountableTopology α] [MeasurableNeg α]

@@ -155,4 +155,10 @@ theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace 
   · exact Filter.Eventually.of_forall fun _ h ↦ (h hij).elim
   · exact (ae_eval_ne_eval_infinitePi P hij).mono fun _ h _ ↦ h
 
+/-- An atomless finite product sample has pairwise distinct coordinates almost surely. -/
+theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [MeasurableEq β]
+    (P : ι → Measure β) [∀ i, IsProbabilityMeasure (P i)] [∀ i, NullSingletonClass (P i)] :
+    ∀ᵐ x ∂Measure.pi P, Function.Injective x := by
+  simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi P
+
 end TauCeti.Probability
