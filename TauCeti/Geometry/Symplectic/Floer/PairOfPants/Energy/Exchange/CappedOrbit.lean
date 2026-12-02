@@ -34,7 +34,9 @@ orbits are these discs followed by `u` along the whole end, and the capped actio
   (`TauCeti.Floer.exchangeMap`), which is the identity on the disc `‖w‖ ≤ 3`. The input ends beyond
   the height `0`, the core of `S` and the circle `‖w‖ = 2` of the output end at height `0` all lie
   in this disc, and `Φ_c` maps the part `‖w‖ > 2` of `S` beyond the height `0` of the output end
-  onto itself. So the glued disc and the asymptotic capped actions of `u ∘ Φ_c` are those of `u`
+  onto itself
+  (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf`).
+  So the glued disc and the asymptotic capped actions of `u ∘ Φ_c` are those of `u`
   (`TauCeti.Floer.pairOfPantsGluedDisc_comp_exchangeMap`,
   `TauCeti.Floer.asymptoticCappedAction_comp_exchangeMap`): along the output end the area of
   `u ∘ Φ_c` beyond the height `0` is that of `u`, by the change of variables along `Φ_c`.
@@ -49,7 +51,8 @@ orbits are these discs followed by `u` along the whole end, and the capped actio
   in `TauCeti.SmoothTwoForm`). It is the identity of the pair of pants for `u ∘ Φ_c`, transported
   along `Φ_c`.
 * **The action bound and the energy cutoff.** Let `u` solve the Floer equation for `K_c` with
-  almost complex structures tamed by `ω`, with `|H_q| ≤ B_q`. Its energy is then integrable
+  almost complex structures tamed by `ω`, with `|H_q| ≤ B_q` and with integrable symplectic area
+  density over `S`. Its energy is then integrable
   (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation` in
   `TauCeti.SmoothTwoForm`) and nonnegative, and its integrated curvature is at most
   `B₀ + B₁ + B_∞` in absolute value, so:
@@ -87,69 +90,6 @@ namespace TauCeti
 namespace Floer
 
 variable {c : ℝ}
-
-/-! ### The map `Φ_c` away from the output end -/
-
-/-- Beyond the height `0` of an input end, points lie in the disc `‖w‖ < 3`. -/
-private theorem norm_lt_three_of_pos_fst_positiveEndCoord {q : Puncture} (hq : q ≠ inf)
-    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) :
-    ‖Complex.equivRealProdCLM.symm z‖ < 3 := by
-  have hsign : q.endSign = 1 := by
-    cases q <;> simp_all
-  rw [fst_positiveEndCoord, hsign, one_mul] at hz
-  have hlt : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ < 1 / 2 :=
-    not_le.1 fun h ↦ (not_le.2 hz) (re_endCoord_nonpos_of_le_norm_sub_endCenter hq h)
-  have h₁ := norm_add_le (Complex.equivRealProdCLM.symm z - q.endCenter) q.endCenter
-  rw [sub_add_cancel] at h₁
-  linarith [norm_endCenter_le_one q]
-
-/-- On the circle `s = R ≥ 0` of an input end, `Φ_c` is the identity. -/
-private theorem exchangeMap_endChart {q : Puncture} (hq : q ≠ inf) {R : ℝ} (hR : 0 ≤ R)
-    (t : ℝ) : exchangeMap c (endChart q (R, t)) = endChart q (R, t) := by
-  rw [endChart_mk, exchangeMap_cylindricalEndLift c hq hR]
-
-/-- A point of `S` lies beyond the height `0` of the output end exactly when `‖w‖ > 2`. -/
-private theorem mem_outputEnd_iff {z : ℝ × ℝ} :
-    z ∈ thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} ↔
-      2 < ‖Complex.equivRealProdCLM.symm z‖ := by
-  constructor
-  · rintro ⟨hS, hz⟩
-    simpa using (lt_fst_positiveEndCoord_inf_iff (r := 0)
-      (mem_thricePuncturedSphereReal_iff.1 hS).1).1 hz
-  · intro h
-    have h0 : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
-      rw [h0, norm_zero] at h
-      linarith
-    exact ⟨mem_thricePuncturedSphereReal_of_two_le_norm h.le,
-      (lt_fst_positiveEndCoord_inf_iff (r := 0) h0).2 (by simpa using h)⟩
-
-/-- For `0 ≤ c ≤ 1`, `Φ_c` maps the part of `S` beyond the height `0` of the output end, the
-points with `‖w‖ > 2`, onto itself. -/
-private theorem image_exchangeMap_outputEnd (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
-    exchangeMap c '' (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1}) =
-      thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} := by
-  have h : thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} =
-      exchangeMap c ⁻¹' (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1}) := by
-    ext y
-    rw [mem_preimage, mem_outputEnd_iff, mem_outputEnd_iff]
-    rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
-    · rw [exchangeMap_of_norm_le h₃]
-    · -- Off the disc `‖w‖ ≤ 3`, `Φ_c` moves points horizontally by at most `c ≤ 1`.
-      have he : Complex.equivRealProdCLM.symm (exchangeMap c y) -
-          Complex.equivRealProdCLM.symm y = (((exchangeMap c y).1 - y.1 : ℝ) : ℂ) := by
-        simp only [Complex.equivRealProdCLM_symm_apply, snd_exchangeMap]
-        push_cast
-        ring
-      have hd : ‖Complex.equivRealProdCLM.symm (exchangeMap c y) -
-          Complex.equivRealProdCLM.symm y‖ ≤ 1 := by
-        rw [he, Complex.norm_real, Real.norm_eq_abs, abs_le]
-        constructor <;> linarith [le_fst_exchangeMap hc₀ y, fst_exchangeMap_le hc₀ y]
-      have h₁ := norm_sub_norm_le (Complex.equivRealProdCLM.symm y)
-        (Complex.equivRealProdCLM.symm (exchangeMap c y))
-      rw [norm_sub_rev] at h₁
-      exact iff_of_true (by linarith) (by linarith)
-  conv_lhs => rw [h]
-  exact image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))
 
 /-- **The glued disc does not change under `Φ_c`.** The core of the pair of pants and its output
 cylinder lie in the disc `‖w‖ ≤ 2`, where `Φ_c` is the identity, so the disc glued from `D₀` and
@@ -194,13 +134,17 @@ theorem asymptoticCappedAction_comp_exchangeMap (ω : SmoothTwoForm I M) (hc₀ 
     rcases eq_or_ne q inf with rfl | hq
     · -- On the output end, change variables along `Φ_c`.
       have h := SmoothTwoForm.integral_area_image_exchangeMap ω hc₀ hc₁ hu hs inter_subset_left
-      rw [image_exchangeMap_outputEnd hc₀ hc₁] at h
+      rw [image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf hc₀ hc₁]
+        at h
       simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using
         h.symm
     · -- On an input end, `Φ_c` is the identity near every point beyond the height `0`, so the
       -- area density of `u ∘ Φ_c` there is that of `u`, with Jacobian `1`.
       refine setIntegral_congr_fun hs fun z hz ↦ ?_
-      have hz₃ := norm_lt_three_of_pos_fst_positiveEndCoord hq hz.2
+      have hz₃ : ‖Complex.equivRealProdCLM.symm z‖ < 3 := by
+        have h : 0 < (positiveEndCoord q z).1 := hz.2
+        rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+        linarith [norm_lt_three_halves_of_re_endCoord_pos hq h]
       have h := ω.eval₂_mfderiv_comp_stdComplexLine
         ((contDiff_exchangeMap c).differentiable two_ne_zero z)
         (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hz.1)
@@ -211,31 +155,6 @@ theorem asymptoticCappedAction_comp_exchangeMap (ω : SmoothTwoForm I M) (hc₀ 
   rw [asymptoticCappedAction_def, asymptoticCappedAction_def, harea]
 
 end Manifold
-
-/-! ### The end loops of `u ∘ Φ_c` -/
-
-/-- The loops of `u ∘ Φ_c` along the circles of the three ends of `S` are eventually those of `u`
-along the circles of the input ends and of the output end recentred at `c`, so they converge to
-the same limits. -/
-private theorem tendsto_comp_exchangeMap_endChart {M : Type*} [TopologicalSpace M]
-    {u : ℝ × ℝ → M} {x : Puncture → ℝ → M}
-    (hx : ∀ q ≠ inf, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)))
-    (q : Puncture) (t : ℝ) :
-    Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c) (endChart q (q.endSign * R, t))) atTop
-      (𝓝 (x q t)) := by
-  rcases eq_or_ne q inf with rfl | hq
-  · refine (hxinf t).congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [endSign_inf, neg_one_mul, endChart_mk, comp_apply,
-      exchangeMap_cylindricalEndLift_inf c hR]
-  · have hsign : q.endSign = 1 := by
-      cases q <;> simp_all
-    refine (hx q hq t).congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with R hR
-    rw [hsign, one_mul, comp_apply, exchangeMap_endChart hq hR, endChart_mk]
 
 end Floer
 
@@ -308,9 +227,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
       (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hw)
   -- The input caps end at the loops of `u ∘ Φ_c`, which are those of `u` near the inputs.
   have h₀v (t : ℝ) : D₀ (1, t) = (u ∘ exchangeMap c) (endChart zero (0, t)) := by
-    rw [comp_apply, exchangeMap_endChart (by decide) le_rfl, h₀]
+    rw [comp_apply, exchangeMap_endChart c (by decide) le_rfl, h₀]
   have h₁v (t : ℝ) : D₁ (1, t) = (u ∘ exchangeMap c) (endChart one (0, t)) := by
-    rw [comp_apply, exchangeMap_endChart (by decide) le_rfl, h₁]
+    rw [comp_apply, exchangeMap_endChart c (by decide) le_rfl, h₁]
   have key := hω.integral_floerEnergyDensity_pairOfPantsPerturbation_eq_asymptoticCappedAction hH
     hHs hB hv hD₀ hD₁ h₀₁ h₁₀ h₀v h₁v (tendsto_comp_exchangeMap_endChart hx hxinf) hEv hAv
   rw [pairOfPantsGluedDisc_comp_exchangeMap, asymptoticCappedAction_comp_exchangeMap ω hc₀ hc₁ hu,
@@ -320,8 +239,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
     ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]
   exact key
 
-/-- The energy density of a Floer solution along the input-exchange family whose end loops
-converge is integrable over `S`. -/
+/-- The energy density of a Floer solution along the input-exchange family, for almost complex
+structures tamed by the two-form and Hamiltonians bounded by `B_q`, whose end loops converge and
+whose symplectic area density is integrable over `S`, is integrable over `S`. -/
 private theorem IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
@@ -354,13 +274,8 @@ private theorem IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturba
   refine hω.integrableOn_floerEnergyDensity_exchangePerturbation hH hHs hc₀ hc₁ hu hJ hfloer hA
     (h := fun q ↦ ∫ t in (0 : ℝ)..1, H q t (x q t)) (fun q hq ↦ (hh q).congr' ?_)
     ((hh inf).congr' ?_)
-  · have hsign : q.endSign = 1 := by
-      cases q <;> simp_all
-    filter_upwards [eventually_ge_atTop 0] with R hR
-    simp only [hsign, one_mul, comp_apply, endChart_mk, exchangeMap_cylindricalEndLift c hq hR]
-  · filter_upwards [eventually_ge_atTop 1] with R hR
-    simp only [endSign_inf, neg_one_mul, endChart_mk, comp_apply,
-      exchangeMap_cylindricalEndLift_inf c hR]
+  · exact (eventually_exchangeMap_endChart c hq).mono fun R hR ↦ by simp only [comp_apply, hR]
+  · exact (eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ by simp only [comp_apply, hR]
 
 /-- **The capped asymptotic actions along the input-exchange family are bounded below.** Under the
 hypotheses of

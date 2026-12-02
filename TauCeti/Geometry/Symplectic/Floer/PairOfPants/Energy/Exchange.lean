@@ -360,15 +360,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation
   have hxv (q : Puncture) (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c)
       (Complex.equivRealProdCLM (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))
       atTop (𝓝 (x q t)) := by
-    rcases eq_or_ne q inf with rfl | hq
-    · refine (hxinf t).congr' ?_
-      filter_upwards [eventually_ge_atTop 1] with R hR
-      simp only [endSign_inf, neg_one_mul, comp_apply, exchangeMap_cylindricalEndLift_inf c hR]
-    · have hsign : q.endSign = 1 := by
-        cases q <;> simp_all
-      refine (hx q hq t).congr' ?_
-      filter_upwards [eventually_ge_atTop 0] with R hR
-      simp only [hsign, one_mul, comp_apply, exchangeMap_cylindricalEndLift c hq hR]
+    simpa only [endChart_mk] using tendsto_comp_exchangeMap_endChart hx hxinf q t
   rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs subset_rfl,
     integral_area_image_exchangeMap ω hc₀ hc₁ hu hs subset_rfl,
     ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]
