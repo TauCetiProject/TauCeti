@@ -43,7 +43,7 @@ section `s_j` of `μ_j` over an open set `U ∋ μ_j(x_j)` of `𝔤*`, through f
 `ω₀((Y, b), (Y', b')) = b' Y - b Y'` of `𝔤 × 𝔤*`, the same for both manifolds, so it is a local
 diffeomorphism. Two points of `𝔤 × U` have the same image under `Ψ_j` exactly when their actions
 agree and their angles have the same exponential, again a condition independent of `j`. Hence
-`Φ = Ψ₂ ∘ Ψ₁⁻¹` is a well-defined injective local diffeomorphism on the open set `G • s₁(U)`
+`Φ = Ψ₂ ∘ Ψ₁⁻¹` is a well-defined injective local diffeomorphism on the open set `Ψ₁(𝔤 × U)`
 (`exists_partialDiffeomorph_comp_torusAngleMap_eq`). It pulls `σ₂` back to `σ₁`, since both are
 `ω₀` in angle coordinates (`eval₂_mfderiv_of_comp_torusAngleMap_eq`), it is equivariant, since
 translating the angle by `Z` acts by `exp Z` and the exponential of a connected commutative group
@@ -112,8 +112,8 @@ omit [I₁.Boundaryless] [T2Space M₁] [I₂.Boundaryless] [T2Space M₂] in
 /-- **Comparing two angle maps.** Let `s₁` and `s₂` be smooth isotropic sections of the moment
 maps `μ₁` and `μ₂` over the same open set `U ⊆ 𝔤*`, through points with trivial stabilizers, on
 manifolds of dimension `2 dim G`. Then there is a partial diffeomorphism `Φ` from the open set
-`Ψ₁(𝔤 × U) = G • s₁(U)` onto its image with `Φ ∘ Ψ₁ = Ψ₂` on `𝔤 × U`, for the angle maps
-`Ψ_j(X, c) = exp X • s_j c`. -/
+`Ψ₁(𝔤 × U)` onto its image with `Φ ∘ Ψ₁ = Ψ₂` on `𝔤 × U`, for the angle maps
+`Ψ_j(X, c) = exp X • s_j c`. For connected `G` this source is the orbit `G • s₁(U)`. -/
 theorem exists_partialDiffeomorph_comp_torusAngleMap_eq [Nonempty M₁]
     (h₁ : σ₁.HamiltonianTorusData μ₁) (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
     (h₂ : σ₂.HamiltonianTorusData μ₂) (hdim₂ : finrank ℝ E₂ = 2 * finrank ℝ E) (hU : IsOpen U)
