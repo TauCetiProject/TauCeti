@@ -41,7 +41,7 @@ variable {R : Type*} [CommRing R]
 
 @[simp] theorem binaryKloostermanCurve_equation (c x y : R) :
     (binaryKloostermanCurve c).toAffine.Equation x y ↔ y ^ 2 + x * y = x ^ 3 + c * x := by
-  simp [WeierstrassCurve.Affine.equation_iff, binaryKloostermanCurve]
+  simp [WeierstrassCurve.Affine.equation_iff]
 
 variable [CharP R 2]
 
@@ -49,7 +49,7 @@ variable [CharP R 2]
 @[simp] theorem binaryKloostermanCurve_Δ (c : R) :
     (binaryKloostermanCurve c).Δ = c ^ 2 := by
   have h₂ : (2 : R) = 0 := CharP.cast_eq_zero R 2
-  simp [binaryKloostermanCurve, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
+  simp [WeierstrassCurve.Δ, WeierstrassCurve.b₂,
     WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈, h₂]
 
 /-- In characteristic two the binary model is elliptic exactly when its parameter is a unit. -/
@@ -70,8 +70,7 @@ private theorem card_binaryKloostermanCurve_fiber (c x : F) :
         (p := fun t : F ↦ t ^ 2 + t = x + c * x⁻¹)
         (q := fun y : F ↦ (binaryKloostermanCurve c).toAffine.Equation x y) fun t ↦ by
       rw [binaryKloostermanCurve_equation]
-      -- On the unit fiber the coordinate substitution is Y = x t.
-      change _ ↔ (x * t) ^ 2 + x * (x * t) = x ^ 3 + c * x
+      simp only [Equiv.mulLeft₀_apply]
       field_simp
     rw [← Nat.card_congr e, FiniteField.natCard_sq_add_self_eq_one_add_stdAddChar,
       MulChar.one_apply (isUnit_iff_ne_zero.mpr hx), one_mul]
@@ -100,19 +99,16 @@ private theorem norm_kloostermanSum_one_le_of_ne_zero_left {ψ : AddChar F ℂ} 
   classical
   let := Fintype.ofFinite F
   obtain ⟨u, ⟨hu, rfl⟩, _⟩ := FiniteField.existsUnique_ne_zero_mulShift_stdAddChar_eq hψ
-  have hshift : kloostermanSum 1 ((FiniteField.stdAddChar F).mulShift u) a b =
-      kloostermanSum 1 (FiniteField.stdAddChar F) (u * a) (u * b) := by
-    simp only [kloostermanSum_def, AddChar.mulShift_apply, mul_add, mul_assoc]
-  rw [hshift, ← Units.val_mk0 (mul_ne_zero hu ha),
-    kloostermanSum_unit_left, inv_one, MulChar.one_apply_coe, one_mul,
-    kloostermanSum_one_stdAddChar_eq_neg_binaryKloostermanCurve_frobeniusTrace,
-    norm_neg, Complex.norm_intCast, Units.val_mk0]
-  set W := binaryKloostermanCurve ((u * a) * (u * b))
-  have h : (W.frobeniusTrace : ℝ) ^ 2 ≤ 4 * (Nat.card F : ℝ) := by
-    exact_mod_cast W.frobeniusTrace_sq_le_four_mul_card
-  have hq : (0 : ℝ) ≤ Nat.card F := by positivity
-  apply (sq_le_sq₀ (abs_nonneg _) (by positivity)).mp
-  simpa only [sq_abs, mul_pow, Real.sq_sqrt hq, show (2 : ℝ) ^ 2 = 4 by norm_num] using h
+  let v := Units.mk0 (u * a) (mul_ne_zero hu ha)
+  have hv : kloostermanSum 1 (FiniteField.stdAddChar F) (u * a) (u * b) =
+      kloostermanSum 1 (FiniteField.stdAddChar F) 1 ((u * a) * (u * b)) := by
+    have h := kloostermanSum_unit_left (1 : MulChar F ℂ) (FiniteField.stdAddChar F) v (u * b)
+    rw [inv_one, MulChar.one_apply_coe, one_mul] at h
+    simpa only [v, Units.val_mk0] using h
+  rw [kloostermanSum_mulShift, hv,
+    kloostermanSum_one_stdAddChar_eq_neg_binaryKloostermanCurve_frobeniusTrace, norm_neg,
+    Complex.norm_intCast]
+  exact (binaryKloostermanCurve ((u * a) * (u * b))).abs_frobeniusTrace_le_two_mul_sqrt_card
 
 /-- Weil's bound for the untwisted Kloosterman sum over a binary field, including the cases
 where one frequency vanishes. -/

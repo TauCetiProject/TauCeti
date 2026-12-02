@@ -29,7 +29,7 @@ theorem natCard_sq_add_self_eq_one_add_stdAddChar (s : F) :
   classical
   let := ZMod.algebra F 2
   let T : F →+ F := (frobenius F 2).toAddMonoidHom + AddMonoidHom.id F
-  have hT (t : F) : T t = t ^ 2 + t := rfl
+  have hT (t : F) : T t = t ^ 2 + t := by simp [T, frobenius_def]
   have hk : Nat.card T.ker = 2 := by
     rw [← AddSubgroup.index_range]
     exact index_range_frobenius_two_add_id F
