@@ -58,6 +58,8 @@ coefficients of `P` become equations for `P` along a curve, and, at a root, for 
   `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
 * `Multiset.prod_map_sub_erase_eq_sum_esymm`: the derivative at a root,
   `∏_{w ∈ s ∖ v} (v - w) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
+* `Multiset.sum_map_prod_map_sub_erase_of_mem`: at a root, the two forms of the derivative agree,
+  `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u) = ∏_{u ∈ s ∖ v} (v - u)`.
 * `Multiset.prod_map_sub_erase_ne_zero`: it is nonzero at a simple root of a multiset over a
   domain.
 * `Multiset.sum_mul_esymm_eq_mul_sum_sub_mul_prod`: Euler's identity,
@@ -266,6 +268,13 @@ theorem sum_map_mul_prod_map_sub_erase (f : R → R) (hv : v ∈ s) :
     · exact (mem_erase_of_ne (Ne.symm h)).2 hv
   rw [prod_eq_zero (mem_map.2 ⟨v, hvw, sub_self v⟩), mul_zero]
 
+/-- **The derivative at a root, as a sum.** At a root `v ∈ s`, the derivative
+`∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u)` of `∏_{w ∈ s} (W - w)` is `∏_{u ∈ s ∖ v} (v - u)`. -/
+theorem sum_map_prod_map_sub_erase_of_mem (hv : v ∈ s) :
+    (s.map fun w ↦ ((s.erase w).map fun u ↦ v - u).prod).sum =
+      ((s.erase v).map fun u ↦ v - u).prod := by
+  simpa using sum_map_mul_prod_map_sub_erase (fun _ ↦ (1 : R)) hv
+
 /-- **Euler's identity.** If `s` has `m` elements, then for every `v`,
 `∑_{j=1}^{m} (-1)^(j-1) v^(m-j) j e_j(s) = v P'(v) - m P(v)`, where `P = ∏_{w ∈ s} (W - w)`, so
 that `P(v) = ∏_{w ∈ s} (v - w)` and `P'(v) = ∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u)`. -/
@@ -306,10 +315,8 @@ theorem sum_mul_esymm_eq_mul_sum_sub_mul_prod (hs : card s = m) (v : R) :
 theorem sum_mul_esymm_eq_mul_prod_map_sub_erase (hs : card s = m) (hv : v ∈ s) :
     ∑ j ∈ Finset.Icc 1 m, (-1) ^ (j - 1) * v ^ (m - j) * (j * s.esymm j) =
       v * ((s.erase v).map fun w ↦ v - w).prod := by
-  have h := sum_map_mul_prod_map_sub_erase (fun _ ↦ (1 : R)) hv
-  simp only [one_mul] at h
   rw [sum_mul_esymm_eq_mul_sum_sub_mul_prod hs, prod_eq_zero (mem_map.2 ⟨v, hv, sub_self v⟩),
-    mul_zero, sub_zero, h]
+    mul_zero, sub_zero, sum_map_prod_map_sub_erase_of_mem hv]
 
 /-- For any weights `f` and any `v`, with `s` of `m` elements,
 `∑_{j=1}^{m} (-1)^(j-1) v^(m-j) ∑_{w ∈ s} f(w) e_{j-1}(s ∖ w)` is the weighted sum

@@ -200,9 +200,8 @@ theorem prod_map_sub_smul_conjWirtingerDeriv_add_add_eq_sum {m : ℕ} {b : ℕ �
   -- At a root, `P_x(v) = 0`, `P_x'(v) = ∏_{w ∈ R ∖ v} (v - w)` and the `μ`-coefficient vanishes.
   have hroot' : (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) =ᶠ[𝓝 x]
       fun _ ↦ (0 : ℂ) := hroot
-  have hP' := Multiset.sum_map_mul_prod_map_sub_erase (fun _ ↦ (1 : ℂ)) hvR
-  simp only [one_mul] at hP'
-  rw [hroot'.conjWirtingerDeriv_eq, (differentiableAt_const _).conjWirtingerDeriv_eq_zero, hP',
+  rw [hroot'.conjWirtingerDeriv_eq, (differentiableAt_const _).conjWirtingerDeriv_eq_zero,
+    Multiset.sum_map_prod_map_sub_erase_of_mem hvR,
     Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨v x, hvR, sub_self _⟩),
     Multiset.sum_map_mul_prod_map_sub_erase (fun w ↦ conj (v x - w)) hvR, sub_self, map_zero,
     zero_mul] at h

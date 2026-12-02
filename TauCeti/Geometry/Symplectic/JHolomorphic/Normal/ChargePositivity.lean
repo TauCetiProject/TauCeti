@@ -28,10 +28,10 @@ In Taubes's analysis of Seiberg–Witten solutions concentrating along a pseudoh
 `C`, these are the limits of the Newton coefficients of the normal moments of the curvature
 current, and the root multigraph `Z = {(y, w) : w ∈ R(y)}` in the normal model `ℂ × ℂ` with the
 almost complex structure `J_N = TauCeti.normalModelStructure` of `D_C` is the candidate limiting
-curve. Its integers are the zero charges `ContinuousMap.zeroCharge` of the function
-`(y, w) ↦ P_y(w)`, whose zero set is `Z`: the number of zeros of `P_y(w)` along a disc, counted
-with their topological multiplicities. This file proves that these integers are positive on
-`J_N`-holomorphic discs meeting `Z`, collisions of the roots included.
+curve. Over `U`, its integers are the zero charges `ContinuousMap.zeroCharge` of the
+function `(y, w) ↦ P_y(w)` on `U × ℂ`, whose zero set is `Z ∩ (U × ℂ)`: the number of zeros of
+`P_y(w)` along a disc, counted with their topological multiplicities. This file proves that these
+integers are positive on `J_N`-holomorphic discs meeting `Z`, collisions of the roots included.
 
 **The `\bar∂`-equation along a disc.** Let `u = (f, g)` be a `J_N`-holomorphic disc, so that `f` is
 holomorphic and `\bar∂ g + \bar f' (ν(f) g + μ(f) \bar g) = 0`. Then `Φ(z) = P_{f(z)}(g(z))`
@@ -92,6 +92,15 @@ namespace TauCeti
 
 variable {U : Set ℂ} {m : ℕ} {b : ℕ → ℂ → ℂ} {R : ℂ → Multiset ℂ} {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}
 
+/-- Over `U`, where `b_j(y) = e_j(R(y))`, the root polynomial `∏_{a ∈ R(y)} (w - a)` is
+`wᵐ + ∑_{j=1}^{m} (-1)ʲ b_j(y) w^(m-j)`. -/
+private theorem prod_map_sub_eq_pow_add_sum_of_mem
+    (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
+    {y : ℂ} (hy : y ∈ U) (w : ℂ) :
+    ((R y).map fun a ↦ w - a).prod = w ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * w ^ (m - j) := by
+  rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm (hR y hy).1]
+  exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [(hR y hy).2 j hj])
+
 /-- **The `\bar∂`-equation of the root polynomial along a `J_N`-holomorphic disc.** Let
 `b₁, …, b_m` and the multisets `R(y)` of `m` points satisfy `b_j(y) = e_j(R(y))` on an open set
 `U`, and let the `b_j` be real differentiable at `y₀ = (u z).1 ∈ U` and solve there the equation
@@ -122,8 +131,7 @@ theorem conjWirtingerDeriv_prod_map_sub_apply_one_eq_of_isJHolomorphicAt (hU : I
   have hΦ : (fun t ↦ ((R (f t)).map fun a ↦ g t - a).prod) =ᶠ[𝓝 z]
       fun t ↦ g t ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j (f t) * g t ^ (m - j) := by
     filter_upwards [hf.continuousAt.preimage_mem_nhds (hU.mem_nhds hz)] with t ht
-    rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm (hR _ ht).1]
-    exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [(hR _ ht).2 j hj])
+    exact prod_map_sub_eq_pow_add_sum_of_mem hR ht (g t)
   -- The pulled-back forms `ν(f z) ∘ f'(z)`, `μ(f z) ∘ f'(z)` and the remainders, which vanish.
   set L : ℂ →L[ℂ] ℂ := fderiv ℂ f z
   have hbf (j : ℕ) (hj : j ∈ Icc 1 m) : DifferentiableAt ℝ (fun t ↦ b j (f t)) z :=
@@ -202,9 +210,9 @@ the elementary symmetric functions of `m` solutions of `D_C = \bar∂ + ν W + �
 continuous forms `ν`, `μ`. Let `u : ℂ → ℂ × ℂ` be `C¹` and `J_N`-holomorphic on the unit disc for
 the structure `J_N` of `D_C`, lying over `U`, and let `σ : 𝔻 → Y` be a disc and `F : Y → ℂ` a
 continuous function with `F(σ z) = ∏_{a ∈ R(f z)} (g z - a)`, where `u = (f, g)`; for instance
-`Y = ℂ × ℂ`, `σ = u` and `F(y, w) = P_y(w)`, whose zero set is the root multigraph
-`{(y, w) : w ∈ R(y)}`. If `σ⁻¹(F⁻¹(0))` is compact and nonempty, the zero charge of `σ` is
-positive. -/
+`Y = U × ℂ`, `σ` the restriction of `u` to `𝔻` and `F(y, w) = P_y(w)`, whose zero set is the
+root multigraph over `U`, `{(y, w) : y ∈ U, w ∈ R(y)}`. If `σ⁻¹(F⁻¹(0))` is compact and
+nonempty, the zero charge of `σ` is positive. -/
 theorem zeroCharge_pos_of_isJHolomorphicOn_normalModelStructure {Y : Type*} [TopologicalSpace Y]
     {F : C(Y, ℂ)} {σ : C(𝔻, Y)} (hU : IsOpen U) (hb : ∀ j ∈ Icc 1 m, ContDiffOn ℝ 1 (b j) U)
     (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
@@ -232,9 +240,7 @@ theorem zeroCharge_pos_of_isJHolomorphicOn_normalModelStructure {Y : Type*} [Top
         (ball 0 1) :=
       (hg.pow m).add (ContDiffOn.sum fun j hj ↦
         (contDiffOn_const.mul ((hb j hj).comp hfC huU)).mul (hg.pow _))
-    refine hΨ.congr fun t ht ↦ ?_
-    rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm (hR _ (huU ht)).1]
-    exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [(hR _ (huU ht)).2 j hj])
+    exact hΨ.congr fun t ht ↦ prod_map_sub_eq_pow_add_sum_of_mem hR (huU ht) _
   refine ContinuousMap.zeroCharge_pos_of_norm_le h (fun z ↦ (hF z).symm) hΦC
     (M := fun z ↦ 2 * (m * ‖deriv f z‖ * (‖ν (f z)‖ + ‖μ (f z)‖))) (fun z hz ↦ ?_)
     (fun z hz ↦ ?_) hZ
