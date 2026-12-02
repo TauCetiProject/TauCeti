@@ -26,12 +26,10 @@ double cover is not. Neither does making the orbit through `p` nondegenerate con
 orbits near it of period near a multiple of `T₀`, which need not be covers of nearby orbits. The
 argument therefore treats every iterate at once.
 
-**Returns of a point of least period.** If `p` returns to itself at time `T₀ > 0`, its trajectory
-is defined for all time and is `T₀`-periodic (`TauCeti.flowOf_intCast_mul_add_of_flowOf_eq`), and
-every point of it is reached at a time in `[0, T₀)` (`TauCeti.exists_mem_Ico_flowOf_eq_flowOf`).
-If moreover `p` does not return before `T₀`, its returns to itself at positive times are at the
-multiples `k T₀`, `k ≠ 0` (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A field `w` agreeing
-with `v` on `{Φ_t(p) : 0 ≤ t ≤ T₀}` therefore has the same trajectory through `p`
+**Returns of a point of least period.** If `p` returns to itself at time `T₀ > 0` and not before,
+its returns to itself at positive times are at the multiples `k T₀`, `k ≠ 0`
+(`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`), and a field `w` agreeing with `v` on
+`{Φ_t(p) : 0 ≤ t ≤ T₀}` has the same trajectory through `p`
 (`TauCeti.flowOf_eq_of_forall_mem_Icc_eq`), so `p` has least period `T₀` for `w` as well.
 
 **The perturbation.** The flow-box dilation `W` of
@@ -47,12 +45,6 @@ where the linearized return map is the `k`-th power of the one at time `T₀`
 
 ## Main results
 
-* `TauCeti.flowOf_intCast_mul_add_of_flowOf_eq`, `TauCeti.exists_mem_Ico_flowOf_eq_flowOf`: the
-  trajectory of a point returning at time `T₀ > 0` is `T₀`-periodic and traced out on `[0, T₀)`.
-* `TauCeti.exists_natCast_mul_eq_of_flowOf_eq`: if `T₀` is the least period, the positive return
-  times are the positive multiples of `T₀`.
-* `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
-  trajectory there.
 * `TauCeti.exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul`: a smooth field
   `W`, vanishing outside a compact subset of any prescribed neighbourhood of `p` and along the
   orbit, such that for all but countably many `a` and every `B`, the closed orbits of `v + a • W`
@@ -76,79 +68,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M]
-
-section Periodic
-
-variable [IsManifold I 1 M] [BoundarylessManifold I M] {v w : (x : M) → TangentSpace I x}
-  {T₀ : ℝ} {p : M} (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-  (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
-include hv hP hp
-
-/-- If `p` returns to itself at time `T₀`, flowing it for the time `k * T₀ + t`, for an integer
-`k`, gives the same point as flowing it for the time `t`. -/
-theorem flowOf_intCast_mul_add_of_flowOf_eq (k : ℤ) (t : ℝ) :
-    flowOf v (k * T₀ + t) p = flowOf v t p := by
-  rcases eq_or_ne T₀ 0 with rfl | hT₀
-  · rw [mul_zero, zero_add]
-  have hnat (n : ℕ) (t : ℝ) : flowOf v (n * T₀ + t) p = flowOf v t p := by
-    obtain ⟨hn, hnp⟩ := flowOf_natCast_mul_of_flowOf_eq hv hP hp n
-    have ht : (t, flowOf v ((n : ℝ) * T₀) p) ∈ flowDomain v := by
-      rw [hnp]
-      exact mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT₀ t
-    rw [← (flowOf_add hv hn ht).2, hnp]
-  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-  · exact_mod_cast hnat n t
-  · have h := hnat n (-(n * T₀) + t)
-    rw [add_neg_cancel_left] at h
-    rw [Int.cast_neg, Int.cast_natCast, neg_mul]
-    exact h.symm
-
-/-- If `p` returns to itself at a time `T₀ > 0`, every point of its trajectory is reached at a time
-in `[0, T₀)`. -/
-theorem exists_mem_Ico_flowOf_eq_flowOf (hT₀ : 0 < T₀) (t : ℝ) :
-    ∃ r ∈ Ico 0 T₀, flowOf v t p = flowOf v r p := by
-  obtain ⟨k, hk, -⟩ := existsUnique_sub_zsmul_mem_Ico hT₀ t 0
-  rw [zero_add, zsmul_eq_mul] at hk
-  refine ⟨t - k * T₀, hk, ?_⟩
-  rw [← flowOf_intCast_mul_add_of_flowOf_eq hv hP hp k (t - k * T₀), add_sub_cancel]
-
-/-- **Return times of a point of least period.** If `p` returns to itself at time `T₀ > 0` and not
-at any time in `(0, T₀)`, then its returns to itself at positive times are at the multiples
-`k * T₀` with `k ≠ 0`. -/
-theorem exists_natCast_mul_eq_of_flowOf_eq (hT₀ : 0 < T₀)
-    (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) {t : ℝ} (ht : 0 < t) (htp : flowOf v t p = p) :
-    ∃ k : ℕ, k ≠ 0 ∧ t = k * T₀ := by
-  obtain ⟨k, hk, -⟩ := existsUnique_sub_zsmul_mem_Ico hT₀ t 0
-  rw [zero_add, zsmul_eq_mul] at hk
-  -- The remainder `t - k * T₀ ∈ [0, T₀)` is a return time of `p`, hence `0`.
-  have hr : flowOf v (t - k * T₀) p = p := by
-    rw [← flowOf_intCast_mul_add_of_flowOf_eq hv hP hp k, add_sub_cancel, htp]
-  have hr0 : t - k * T₀ = 0 := by
-    by_contra hne
-    exact hmin _ ⟨lt_of_le_of_ne hk.1 (Ne.symm hne), hk.2⟩ hr
-  have hk0 : 0 < k := by
-    by_contra hk0
-    have : (k : ℝ) ≤ 0 := by exact_mod_cast not_lt.1 hk0
-    nlinarith
-  refine ⟨k.toNat, by omega, ?_⟩
-  rw [← Int.cast_natCast, Int.toNat_of_nonneg hk0.le]
-  linarith
-
-/-- **Fields agreeing along a closed orbit.** If `p` returns to itself at time `T₀ > 0` and a `C¹`
-field `w` agrees with `v` at the points `flowOf v s p`, `s ∈ [0, T₀]`, then the trajectory of `p`
-under `w` is defined for all time and is the trajectory of `p` under `v`. -/
-theorem flowOf_eq_of_forall_mem_Icc_eq (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)))
-    (hT₀ : 0 < T₀) (hvw : ∀ s ∈ Icc 0 T₀, w (flowOf v s p) = v (flowOf v s p)) (t : ℝ) :
-    (t, p) ∈ flowDomain w ∧ flowOf w t p = flowOf v t p := by
-  refine flowOf_eq_of_forall_mem_Ioo hv hw (a := -|t| - 1) (b := |t| + 1)
-    ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
-    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT₀.ne' s) (fun s _ ↦ ?_)
-    ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
-  obtain ⟨r, hr, hsr⟩ := exists_mem_Ico_flowOf_eq_flowOf hv hP hp hT₀ s
-  rw [hsr]
-  exact hvw r (Ico_subset_Icc_self hr)
-
-end Periodic
 
 section Perturbation
 
@@ -193,7 +112,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul
   have hVp : (v + a • W) p = v p := by
     simp only [Pi.add_apply, Pi.smul_apply, hWp, smul_zero, add_zero]
   have hminV : ∀ t ∈ Ioo 0 T₀, flowOf (v + a • W) t p ≠ p := fun t ht ↦ by
-    rw [(flowOf_eq_of_forall_mem_Icc_eq hv1 hP hp hV hT₀ hVorb t).2]
+    rw [(flowOf_eq_of_forall_mem_Icc_eq hv1 hV hT₀ hP hp hVorb t).2]
     exact hmin t ht
   have hgV : mvfderiv I g p ((v + a • W) p) ≠ 0 := by rwa [hVp]
   -- Every return of `p` is at a time `k * T₀`, where the linearized return map is the `k`-th power
@@ -201,7 +120,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
     (fun t _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hV hPV hpV hT₀.ne' t)
     fun t ht htp ↦ ⟨g, hg, hgV, ?_⟩
-  obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hPV hpV hT₀ hminV ht.1 htp
+  obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT₀ hPV hpV hminV ht.1 htp
   rw [returnDerivative_natCast_mul hV hPV hpV hg hgV hk]
   exact fun h ↦ ha ⟨k, hk, h⟩
 
