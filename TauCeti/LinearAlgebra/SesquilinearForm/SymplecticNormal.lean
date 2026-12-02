@@ -137,7 +137,7 @@ theorem _root_.LinearEquiv.map_orthogonalBilin (e : V ≃ₗ[K] V') {eQ : Q →�
     Submodule.mem_orthogonalBilin]
   refine ⟨fun h _ hw' ↦ ?_, fun h w hw ↦ heQ ?_⟩
   · obtain ⟨w, hw, rfl⟩ := hw'
-    rw [LinearEquiv.coe_coe, he, h w hw, map_zero]
+    rw [LinearEquiv.coe_toLinearMap, he, h w hw, map_zero]
   · rw [← he, map_zero]
     exact h _ (Submodule.mem_map_of_mem hw)
 

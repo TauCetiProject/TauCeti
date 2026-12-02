@@ -272,7 +272,7 @@ private lemma localizedDecalageComponentIso_hom_apply (n : ℤ) (hi : IsSMulRegu
       (toLocalizedModuleZPow f n).app (C.X n) x.val := by
   rw [localizedDecalageComponentIso, Iso.trans_hom, Iso.symm_hom, CategoryTheory.comp_apply,
     ModuleCat.hom_inv_apply, LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   simp only [localizedDecalageEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     Submodule.coe_equivMapOfInjective_apply]
 

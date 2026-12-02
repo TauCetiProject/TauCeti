@@ -12,6 +12,7 @@ import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.RingTheory.NoetherNormalization
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Noether normalization of a cone by linear forms

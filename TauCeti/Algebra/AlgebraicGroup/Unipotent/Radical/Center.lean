@@ -173,7 +173,6 @@ theorem unipotentRadicalCenterConjLinearAut_apply
     ext p
     simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.mapDomain_apply_apply]
     exact congrArg m.ofConv (unipotentRadicalCenterVectorGroupEquiv_ι G p)
-  simp only [BialgEquiv.toBialgHom_eq_coe] at hlin
   rw [← hlin, ← hlin]
   exact hN.conjLinearAut_apply (unipotentRadicalCenterVectorGroupEquiv G) A g n
 

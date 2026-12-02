@@ -414,7 +414,7 @@ private theorem fluxForm_torusShearDiffeotopy_eq_smul_mpullback :
   refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
   have hw : w = ![w 0] := funext fun j ↦ by rw [Fin.fin_one_eq_zero j]; rfl
   rw [hw, fluxForm_torusShearDiffeotopy_apply p hv g hσ]
-  simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     SmoothForm.mpullback_apply, SmoothForm.coe_funSMulₗ, AddCircle.timeForm_apply,
     TauCeti.mfderiv_apply, Matrix.cons_val_zero, smul_eq_mul]
   -- Both sides are real numbers: the left side is `g(x i) β(v, w 0)` and the right side is
@@ -440,7 +440,7 @@ private theorem hasHamiltonian_torusShearDiffeotopy {G : AddCircle (p i) → ℝ
     simp only [mextDeriv_ofFunction_apply] at h
     rw [h]
     simp only [Submodule.coe_sub, Submodule.coe_smul, SmoothForm.coe_funSMulₗ, Pi.sub_apply,
-      Pi.smul_apply, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+      Pi.smul_apply, _root_.sub_apply, _root_.smul_apply,
       AddCircle.timeForm_apply, Matrix.cons_val_zero]
     -- Tangent vectors of the circle are real numbers, on which both sides are `(g(x i) - m) u`.
     exact (show ∀ a b r : ℝ, a * r - b * r = r * (a - b) by intros; ring) (g (x i)) m u

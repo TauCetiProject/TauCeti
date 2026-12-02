@@ -86,7 +86,7 @@ private theorem tensorGradedObjectRetraction_tmul (G : InternalGrading R M ℤ)
     (x : G.piece p) (y : H.piece q) :
     tensorGradedObjectRetraction G H n ((x : M) ⊗ₜ[R] (y : N)) =
       ιTensorObj G.toGradedObject H.toGradedObject p q n h (x ⊗ₜ[R] y) := by
-  simp only [tensorGradedObjectRetraction, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [tensorGradedObjectRetraction, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     tensorBidegreeEquiv_tmul, DirectSum.toModule_lof, dite_eq_left h]
 
 private theorem tensorGradedObjectHom_bijective (G : InternalGrading R M ℤ)

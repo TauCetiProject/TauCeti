@@ -373,7 +373,7 @@ theorem contMDiffCovariantDerivativeOn_averageOperator
 there is a complex linear real Cauchy–Riemann operator with the same regularity that commutes
 with reflection. The case `n = ∞` is smooth. -/
 theorem exists_reflectionInvariant_complexLinear
-    [FiniteDimensional ℝ E] [T2Space M] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [FiniteDimensional ℝ E] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [VectorBundle ℝ F V] [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V I]
     [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
     {n : ℕ∞ω} (hn : n + 1 ≤ ∞) (hD : IsRealCauchyRiemannOperator F j D)

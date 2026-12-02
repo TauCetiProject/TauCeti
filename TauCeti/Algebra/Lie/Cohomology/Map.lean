@@ -255,7 +255,7 @@ noncomputable def cochainComplexMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ 
     cochainComplex R L M ⟶ cochainComplex R L' M' :=
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom (cochainMap e φ n)) fun n ↦ by
     rw [cochainComplex_d_succ, cochainComplex_d_succ]
-    exact ModuleCat.hom_ext (cochainMap_comp_d e φ he n).symm
+    exact ModuleCat.hom_ext (cochainMap_comp_d e φ he n)
 
 /-- In degree `n`, `cochainComplexMap` acts by `cochainMap e φ n`. -/
 @[simp]

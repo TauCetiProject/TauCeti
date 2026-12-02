@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Data.Nat.Choose.Bounds
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Uniform derivative bounds on compact sets

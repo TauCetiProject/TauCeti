@@ -88,16 +88,16 @@ theorem orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm
     HomologicalComplex.homologyMap S n ≫ (orderedSimplicialHomologyIsoSingularHomology L R n).hom =
       (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
         ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
-          (ModuleCat.of R R)).map (TopCat.ofHom (h.symm : C(_, _))) := by
+          (ModuleCat.of R R)).map (TopCat.ofHom h.symm.toContinuousMap) := by
   -- `l` induces `h_*`, and `h_*` is inverted by `(h⁻¹)_*`, so the identification for `L` is
   -- `l_*` followed by the identification for `K` and `(h⁻¹)_*`.
   have hL : (orderedSimplicialHomologyIsoSingularHomology L R n).hom =
       HomologicalComplex.homologyMap (orderedSimplicialChainComplexMap R l) n ≫
         (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
           ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
-            (ModuleCat.of R R)).map (TopCat.ofHom (h.symm : C(_, _))) := by
+            (ModuleCat.of R R)).map (TopCat.ofHom h.symm.toContinuousMap) := by
     rw [hl.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_assoc
-      (φ := (h : C(_, _))) R n, ← Functor.map_comp, ← TopCat.ofHom_comp,
+      (φ := h.toContinuousMap) R n, ← Functor.map_comp, ← TopCat.ofHom_comp,
       Homeomorph.symm_comp_toContinuousMap, TopCat.ofHom_id, CategoryTheory.Functor.map_id,
       Category.comp_id]
   rw [hL, ← HomologicalComplex.homologyMap_comp_assoc, hS, HomologicalComplex.homologyMap_id,
@@ -113,7 +113,7 @@ theorem orderedSimplicialHomologyIsoSingularHomology_hom_naturality_comp
     (hl : l.IsSimplicialApproximation h) (hS : S ≫ orderedSimplicialChainComplexMap R l = 𝟙 _)
     {a : SimplicialMap L.toPreAbstractSimplicialComplex M.toPreAbstractSimplicialComplex}
     {φ : C(AbstractSimplicialComplex.Realization K, AbstractSimplicialComplex.Realization M)}
-    (ha : a.IsSimplicialApproximation (φ.comp h)) (n : ℕ) :
+    (ha : a.IsSimplicialApproximation (φ.comp h.toContinuousMap)) (n : ℕ) :
     HomologicalComplex.homologyMap (S ≫ orderedSimplicialChainComplexMap R a) n ≫
         (orderedSimplicialHomologyIsoSingularHomology M R n).hom =
       (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
@@ -145,8 +145,8 @@ theorem subdivisionChainMap_orderedSimplicialHomologyIsoSingularHomology_hom_nat
       (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
         ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
           (ModuleCat.of R R)).map
-            (TopCat.ofHom ((orderedBarycentricSubdivisionRealizationHomeomorph K).symm :
-              C(_, _))) :=
+            (TopCat.ofHom
+              (orderedBarycentricSubdivisionRealizationHomeomorph K).symm.toContinuousMap) :=
   IsSimplicialApproximation.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm R
     (isSimplicialApproximation_lastVertexMap K)
     (subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R) n

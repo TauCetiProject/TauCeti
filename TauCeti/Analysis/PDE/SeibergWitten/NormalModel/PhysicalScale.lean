@@ -167,7 +167,7 @@ theorem scaledFamilyConnection_apply (h : ℝ) (Φ : ℂ × ℂ → EuclideanSpa
         Φ (baseCoord e y, h⁻¹ • normalCoord e y) 1 * ⟪e 3, v⟫) := by
   rcases eq_or_ne h 0 with rfl | hh
   · simp [scaledFamilyConnection_def]
-  · simp only [scaledFamilyConnection_def, ContinuousAlternatingMap.smul_apply,
+  · simp only [scaledFamilyConnection_def, _root_.smul_apply,
       familyNormalModelConnection_apply, map_smul, smul_smul, mul_inv_cancel₀ hh, one_smul,
       Pi.zero_apply, PiLp.zero_apply, zero_mul, sub_zero, zero_add, smul_eq_mul]
 

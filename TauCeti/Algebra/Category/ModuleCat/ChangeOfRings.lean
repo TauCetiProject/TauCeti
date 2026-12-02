@@ -424,7 +424,7 @@ theorem isIso_extendRestrictScalarsAdj_homEquiv_symm_of_isBaseChange
     refine hom_ext (LinearMap.ext fun z ↦ ?_)
     induction z using TensorProduct.inductionOn with
     | tmul s m =>
-      rw [hom_ofHom, LinearEquiv.coe_coe, IsBaseChange.equiv_tmul, hom_comp,
+      rw [hom_ofHom, LinearEquiv.coe_toLinearMap, IsBaseChange.equiv_tmul, hom_comp,
         LinearMap.comp_apply, extendScalarsAlgebraMapIso_inv_tmul]
       -- The adjoint of a morphism into a restriction of scalars is Mathlib's
       -- `fromExtendScalars`, which sends `s ⊗ m` to `s • f m`.
@@ -526,10 +526,10 @@ theorem nonempty_extendScalars_cokernel_pi_iso
       LinearMap.toMatrix' r := by
     ext row col
     exact hcoeff row col
-  have hsource : (LinearMap.toMatrix' rᵢ).mulVecLin = rᵢ := Matrix.toLin'_toMatrix' rᵢ
+  have hsource : (LinearMap.toMatrix' rᵢ).mulVecLin = rᵢ := LinearMap.mulVecLin_toMatrix' rᵢ
   have htarget : ((LinearMap.toMatrix' rᵢ).map (algebraMap R S)).mulVecLin = r := by
     rw [hmatrix]
-    exact Matrix.toLin'_toMatrix' r
+    exact LinearMap.mulVecLin_toMatrix' r
   let eQ : S ⊗[R] ((Fin n → R) ⧸ LinearMap.range rᵢ) ≃ₗ[S]
       (Fin n → S) ⧸ LinearMap.range r := by
     have comparison := (LinearMap.toMatrix' rᵢ).cokernelBaseChangeEquiv (S := S)

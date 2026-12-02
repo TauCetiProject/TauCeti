@@ -249,7 +249,7 @@ lemma toTopBoundaryIsoDiskBoundary_hom_comp_diskBoundaryInclusion (n : ℕ) :
     (isClosedEmbedding_toTop_map_boundary_ι.{u} n).isEmbedding
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ← hι.toHomeomorph_apply_coe]
   simp only [toTopBoundaryIsoDiskBoundary, TopCat.isoOfHomeo_hom, TopCat.hom_ofHom,
-    ContinuousMap.coe_ofClass, Homeomorph.trans_apply, Homeomorph.apply_symm_apply]
+    Homeomorph.coe_toContinuousMap, Homeomorph.trans_apply, Homeomorph.apply_symm_apply]
   -- `Homeomorph.setCongr` is backed by `Set.equivOfEq`, preserving `.val` definitionally,
   -- and `hcomp.toHomeomorph_apply_coe` unwraps the embedding's `.toHomeomorph` coercion.
   exact (hcomp.toHomeomorph_apply_coe x).trans rfl

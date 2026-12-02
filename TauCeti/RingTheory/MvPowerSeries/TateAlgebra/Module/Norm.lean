@@ -168,7 +168,7 @@ noncomputable def ofFinsupp (c : σ → ℝ) : ((σ →₀ ℕ) →₀ E) →ₗ
 @[simp]
 theorem ofFinsupp_apply (a : (σ →₀ ℕ) →₀ E) (t : σ →₀ ℕ) :
     ofFinsupp R c a t = a t := by
-  simp only [ofFinsupp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [ofFinsupp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     toAddSubgroupLinearEquiv_symm_apply, coe_ofFinsupp]
 
 variable {R}

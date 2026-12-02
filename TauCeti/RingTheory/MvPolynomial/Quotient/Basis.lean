@@ -464,12 +464,12 @@ theorem IsQuotientBasis.map {w : ι → MvPolynomial n R} {source target : Type*
       rw [Ideal.map_map]
       congr 1
       exact RingHom.ext fun p ↦ by simp))
-  let b := (basis.basis.baseChange target).map e.toLinearEquiv
+  let b := (basis.basis.baseChange target).map (LinearEquiv.ofClass e)
   have hb (i : ι) : b i =
       Ideal.Quotient.mk (ideal.map (_root_.MvPolynomial.map scalarMap.toRingHom))
         (_root_.MvPolynomial.map (algebraMap R target) (w i)) := by
     simp only [b, Module.Basis.map_apply, Module.Basis.baseChange_apply,
-      basis_apply, e, AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply,
+      basis_apply, e, LinearEquiv.coe_ofClass, AlgEquiv.trans_apply,
       Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, Ideal.quotientEquivAlg_mk,
       algebraTensorAlgEquiv_tmul, one_smul, map_map,
       RingHom.algebraMap_toAlgebra]

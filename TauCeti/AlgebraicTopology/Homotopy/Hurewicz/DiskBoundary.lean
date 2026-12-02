@@ -99,7 +99,7 @@ private lemma exists_sphereClass_eq_units_smul (n : ℕ) :
     rw [Iso.toLinearEquiv_apply, asIso_hom]
   obtain ⟨ε, hε⟩ := AddMonoidHom.exists_eq_units_smul_of_map_eq
     (es.symm.trans eg).toLinearMap.toAddMonoidHom (x := sphereClass n) (heg ▸ eg.bijective) <| by
-      rw [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe, LinearEquiv.trans_apply, ← hes,
+      rw [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, ← hes,
         LinearEquiv.symm_apply_apply, heg]
       exact one_smul _ _
   refine ⟨ε⁻¹, ?_⟩

@@ -88,7 +88,7 @@ theorem prod_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N
       σ.val p.1 (fun i ↦ (Manifold.tangentSpaceProdEquiv p (v i)).1) +
         τ.val p.2 (fun i ↦ (Manifold.tangentSpaceProdEquiv p (v i)).2) := by
   simp only [Manifold.tangentSpaceProdEquiv_apply, prod_def, SmoothForm.add_toRoughForm,
-    Pi.add_apply, ContinuousAlternatingMap.add_apply, SmoothForm.mpullback_apply, mfderiv_fst,
+    Pi.add_apply, _root_.add_apply, SmoothForm.mpullback_apply, mfderiv_fst,
     mfderiv_snd]
   -- The projections act on product tangent vectors through the identity identification.
   rfl
@@ -104,7 +104,7 @@ theorem prod_toRoughForm_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N)
         (Manifold.tangentSpaceProdEquiv p).toContinuousLinearMap := by
   ext v
   rw [prod_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    _root_.add_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   -- The projections act on product tangent vectors through the identity identification.
   congr 1
@@ -238,8 +238,8 @@ theorem volumeForm_prod_apply_append {n m : ℕ} (σ : SmoothTwoForm I M) (τ : 
         (Fin.cast (Nat.mul_add 2 n m) r) := by
     funext r
     exact (Manifold.tangentSpaceProdEquiv p).apply_symm_apply _
-  rw [volumeForm_apply, volumeForm_apply, volumeForm_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [volumeForm_apply, volumeForm_apply, volumeForm_apply, _root_.smul_apply,
+    _root_.smul_apply, _root_.smul_apply, smul_eq_mul,
     smul_eq_mul, smul_eq_mul, prod_toRoughForm_apply,
     ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, hfam]

@@ -180,7 +180,7 @@ theorem smulDetBaseChange_prod {W : Type*} [AddCommGroup W] [Module E W] [Module
   | tmul x r =>
     refine LinearMap.ext fun z ↦ ?_
     obtain ⟨y, rfl⟩ := e.surjective z
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.symm_apply_apply]
     induction y with
     | add y₁ y₂ h₁ h₂ => simp only [map_add, h₁, h₂]

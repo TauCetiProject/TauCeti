@@ -323,7 +323,7 @@ variable {T : ℝ} [hT : Fact (0 < T)]
 bounded. -/
 theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : ℕ}
     (hf : ContDiff ℝ k fun x : ℝ ↦ f x) :
-    ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖fourierCoeff f n‖ ≤ C := by
+    ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖ ≤ C := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 0 + T)).exists_bound_of_continuousOn
     (hf.continuous_iteratedDeriv k le_rfl).continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, by linarith [hT.out]⟩)
@@ -345,14 +345,15 @@ theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : �
     have hT0 : 0 < T ^ k := pow_pos hT.out k
     rw [div_pow]
     calc |(n : ℝ)| ^ k * _ = T ^ k / (2 * π) ^ k *
-        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) := by
+        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖AddCircle.fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) :=
+            by
           field_simp
       _ ≤ T ^ k / (2 * π) ^ k * M := by gcongr
 
 /-- **A `C²` function on the circle has summable Fourier coefficients**, since they are
 `O(n⁻²)` (`exists_abs_pow_mul_norm_fourierCoeff_le`). -/
 theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
-    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (fourierCoeff f) := by
+    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (AddCircle.fourierCoeff f) := by
   obtain ⟨C, hC⟩ := exists_abs_pow_mul_norm_fourierCoeff_le hf
   refine ((Real.summable_one_div_int_pow.mpr one_lt_two).mul_left C).of_norm_bounded_eventually ?_
   filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
@@ -423,7 +424,7 @@ theorem norm_fourierCoeff_le_of_differentiableOn_strip {f : AddCircle T → ℂ}
     {δ M : ℝ} (hδ : 0 ≤ δ) (hfg : ∀ x : ℝ, f x = g x)
     (hper : ∀ z : ℂ, |z.im| ≤ δ → g (z + T) = g z)
     (hg : DifferentiableOn ℂ g {z | |z.im| ≤ δ}) (hM : ∀ z : ℂ, |z.im| ≤ δ → ‖g z‖ ≤ M)
-    (n : ℤ) : ‖fourierCoeff f n‖ ≤ M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)) := by
+    (n : ℤ) : ‖AddCircle.fourierCoeff f n‖ ≤ M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)) := by
   have hT0 : 0 < T := hT.out
   -- The contour of the coefficient integral is shifted to the horizontal line `Im z = y`, on the
   -- side of the real axis where the Fourier monomial `e^{-2πinz/T}` is small.
@@ -448,12 +449,12 @@ theorem norm_fourierCoeff_le_of_differentiableOn_strip {f : AddCircle T → ℂ}
     rw [hh, norm_mul, norm_exp, hre, mul_comm]
     exact mul_le_mul_of_nonneg_right (hM _ (by simp [hyδ])) (Real.exp_pos _).le
   -- The coefficient is `T⁻¹ ∫₀ᵀ h`, which is now bounded by the shifted integral.
-  rw [fourierCoeff_eq_fourierCoeffOn 0, fourierCoeffOn_eq_integral]
-  have hint : ∫ x in (0 : ℝ)..0 + T, fourier (-n) (x : AddCircle (0 + T - 0)) • f x =
+  rw [fourierCoeff_eq_fourierCoeffOn 0, AddCircle.fourierCoeffOn_eq_integral]
+  have hint : ∫ x in (0 : ℝ)..0 + T, AddCircle.fourier (-n) (x : AddCircle (0 + T - 0)) • f x =
       ∫ x in (0 : ℝ)..T, h x := by
     rw [zero_add]
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [fourier_coe_apply, hfg, smul_eq_mul, hh]
+    rw [AddCircle.fourier_coe_apply, hfg, smul_eq_mul, hh]
     congr 2
     push_cast
     ring
@@ -478,7 +479,8 @@ local instance decayTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 class `C²`, its Fourier coefficients on `[0, 2π]` are summable. -/
 theorem summable_fourierCoeffOn_circleMap_of_contDiff {φ : ℂ → ℂ}
     (hφ : ContDiff ℝ 2 fun θ ↦ φ (circleMap 0 1 θ)) :
-    Summable fun n : ℤ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n := by
+    Summable fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
+        := by
   convert summable_fourierCoeff_of_contDiff (f := fun x : AddCircle (2 * π) ↦ φ (toCircle x))
     (by simpa [coe_toCircle_coe_eq_circleMap] using hφ) using 1
   exact (funext (fourierCoeff_comp_toCircle φ)).symm

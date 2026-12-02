@@ -143,7 +143,11 @@ theorem ringEquivLaurentSeries_algebraMap_const (c : K) :
 /-- Reading a ramified level in its Laurent variable is a `K`-algebra equivalence. -/
 noncomputable def algEquivLaurentSeries : Level K d ≃ₐ[K] K⸨X⸩ where
   __ := ringEquivLaurentSeries K d
-  commutes' := ringEquivLaurentSeries_algebraMap_const K d
+  map_smul' c f := by
+    change ringEquivLaurentSeries K d (c • f) = c • ringEquivLaurentSeries K d f
+    rw [Algebra.smul_def, map_mul, ringEquivLaurentSeries_algebraMap_const]
+    rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, HahnSeries.ofPowerSeries_C, HahnSeries.C_mul_eq_smul]
 
 @[simp]
 theorem algEquivLaurentSeries_apply (f : Level K d) :
