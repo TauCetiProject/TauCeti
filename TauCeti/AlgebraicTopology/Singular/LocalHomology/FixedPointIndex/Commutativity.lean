@@ -29,12 +29,13 @@ dimensions. The maps `φ` and `ψ` are inverse bijections between the two fixed 
 compact exactly when the other is; when they are not compact both indices vanish.
 
 This is the commutativity property of the classical fixed-point index. Applied with `φ = h ∘ f`
-and `ψ = h⁻¹` for a homeomorphism `h` of open sets and a continuous map `f`, it gives
-`i(h ∘ f ∘ h⁻¹) = i(f)` (`ContinuousMap.fixedPointIndex_eq_of_openPartialHomeomorph`): the
-fixed-point index is invariant under topological changes of coordinates, whether or not they
-preserve orientation, and not only under smooth ones. So an index of self-maps of a manifold,
-computed in charts, does not depend on the chart, and the charts may be merely topological, such
-as the piecewise linear charts of a triangulation.
+and `ψ = h⁻¹` for a homeomorphism `h` of open sets and a continuous map `f` whose fixed points
+all lie in the domain of `h`, it gives `i(h ∘ f ∘ h⁻¹) = i(f)`
+(`ContinuousMap.fixedPointIndex_eq_of_openPartialHomeomorph`): the fixed-point index is invariant
+under topological changes of coordinates, whether or not they preserve orientation, and not only
+under smooth ones. Its intended use is to show that an index of self-maps of a manifold, computed
+in charts, does not depend on the chart, even when the charts are merely topological, such as the
+piecewise linear charts of a triangulation; that manifold index is not constructed here.
 
 For differentiable maps, the proof perturbs `ψ` to `ψ + v` for a small vector `v`. Let
 `C ⊆ V ∩ ψ⁻¹(U)` be a compact neighbourhood of the fixed points of `φ ∘ ψ`. For `v` small, the
@@ -408,18 +409,23 @@ private theorem exists_fixedPointIndex_eq_fixedPointIndex_add (hφ : ContinuousO
   rw [← k.fixedPointIndex_comp_inclusion hW₁U' hkW, ← l.fixedPointIndex_comp_inclusion hW₂V' hlW]
   exact ⟨kv, lv, hkv, hlv, hkeq, hleq, hKv, hLv⟩
 
-/-- A compact neighbourhood `C ⊆ V ∩ ψ⁻¹(U)` of the compact fixed set of `φ ∘ ψ`, and a size `η`
-of perturbations of `ψ` as in `exists_pos_forall_norm_lt` for it. -/
+/-- A compact neighbourhood `C ⊆ V ∩ ψ⁻¹(U)` of the compact fixed set of `φ ∘ ψ`, a size `η`
+of perturbations of `ψ` as in `exists_pos_forall_norm_lt` for it, and the open sets
+`W₂ = interior C` and `W₁ = U ∩ φ⁻¹(W₂)` on which the perturbed composites are considered. -/
 private theorem exists_isCompact_pos_forall_norm_lt (hφ : ContinuousOn φ U)
     (hψ : ContinuousOn ψ V) (hV' : (V' : Set E₂) = (V : Set E₂) ∩ ψ ⁻¹' U) (l : C(V', E₂))
     (hl : ∀ w : V', l w = φ (ψ w)) (hK : IsCompact {w | l w = w}) :
     ∃ C : Set E₂, IsCompact C ∧ C ⊆ V' ∧ Subtype.val '' {w | l w = w} ⊆ interior C ∧
-      ∃ η > 0, ∀ w ∈ C, ∀ u : E₁, ‖u‖ < η →
-        ψ w + u ∈ U ∧ (φ (ψ w + u) = w → w ∈ interior C) := by
+      (∃ η > 0, ∀ w ∈ C, ∀ u : E₁, ‖u‖ < η →
+        ψ w + u ∈ U ∧ (φ (ψ w + u) = w → w ∈ interior C)) ∧
+      ∃ (W₂ : Opens E₂) (W₁ : Opens E₁), (W₂ : Set E₂) = interior C ∧
+        (W₁ : Set E₁) = (U : Set E₁) ∩ φ ⁻¹' W₂ := by
   obtain ⟨C, hC, hKC, hCV'⟩ := exists_compact_between (Subtype.isCompact_iff.1 hK) V'.isOpen
     (image_subset_iff.2 fun w _ ↦ w.property)
+  let W₂ : Opens E₂ := ⟨interior C, isOpen_interior⟩
   exact ⟨C, hC, hCV', hKC, exists_pos_forall_norm_lt hφ hψ hC (fun w hw ↦ hV'.subset (hCV' hw))
-    fun w hw h ↦ hKC ⟨⟨w, hCV' hw⟩, (hl _).trans h, rfl⟩⟩
+    (fun w hw h ↦ hKC ⟨⟨w, hCV' hw⟩, (hl _).trans h, rfl⟩), W₂,
+    ⟨_, hφ.isOpen_inter_preimage U.isOpen W₂.isOpen⟩, Opens.coe_mk, Opens.coe_mk⟩
 
 /-- Commutativity of the fixed-point index for differentiable maps, given a compact
 neighbourhood `C ⊆ V ∩ ψ⁻¹(U)` of the fixed points of `φ ∘ ψ` and a size `η` of perturbations of
@@ -430,13 +436,9 @@ private theorem fixedPointIndex_comp_comm_of_differentiableOn (hφ : Differentia
     (hV' : (V' : Set E₂) = (V : Set E₂) ∩ ψ ⁻¹' U) (k : C(U', E₁))
     (hk : ∀ z : U', k z = ψ (φ z)) (l : C(V', E₂)) (hl : ∀ w : V', l w = φ (ψ w))
     (hK : IsCompact {w | l w = w}) : k.fixedPointIndex = l.fixedPointIndex := by
-  obtain ⟨C, hC, hCV', hKC, η, hη, hηC⟩ :=
+  obtain ⟨C, hC, hCV', hKC, ⟨η, hη, hηC⟩, W₂, W₁, hW₂, hW₁⟩ :=
     exists_isCompact_pos_forall_norm_lt hφ.continuousOn hψ.continuousOn hV' l hl hK
   have hCV (w : E₂) (hw : w ∈ C) : w ∈ V ∧ ψ w ∈ U := hV'.subset (hCV' hw)
-  -- The open sets `W₂ = interior C ⊆ V'` and `W₁ = U ∩ φ⁻¹(W₂) ⊆ U'` contain the fixed points.
-  obtain ⟨W₂, hW₂⟩ : ∃ W : Opens E₂, (W : Set E₂) = interior C := ⟨⟨_, isOpen_interior⟩, rfl⟩
-  obtain ⟨W₁, hW₁⟩ : ∃ W : Opens E₁, (W : Set E₁) = (U : Set E₁) ∩ φ ⁻¹' W₂ :=
-    ⟨⟨_, hφ.continuousOn.isOpen_inter_preimage U.isOpen W₂.isOpen⟩, rfl⟩
   have hW₂C (w : W₂) : (w : E₂) ∈ C := interior_subset (hW₂ ▸ w.property)
   have hW₁m (z : W₁) : (z : E₁) ∈ U ∧ φ z ∈ W₂ := hW₁.subset z.property
   -- A regular value `v` of `z ↦ z - ψ (φ z)` on `W₁`, of norm less than `η`.
@@ -472,22 +474,21 @@ private theorem exists_differentiable_fixedPointIndex_eq (hφ : ContinuousOn φ 
       ∃ (k' : C(W₁, E₁)) (l' : C(W₂, E₂)), (∀ z : W₁, k' z = ψ' (φ z)) ∧
         (∀ w : W₂, l' w = φ (ψ' w)) ∧ k.fixedPointIndex = k'.fixedPointIndex ∧
         l.fixedPointIndex = l'.fixedPointIndex ∧ IsCompact {w | l' w = w} := by
-  obtain ⟨C, hC, hCV', hKC, η, hη, hηC⟩ := exists_isCompact_pos_forall_norm_lt hφ hψ hV' l hl hK
+  obtain ⟨C, hC, hCV', hKC, ⟨η, hη, hηC⟩, W₂, W₁, hW₂, hW₁⟩ :=
+    exists_isCompact_pos_forall_norm_lt hφ hψ hV' l hl hK
   have hψC : ContinuousOn ψ C := hψ.mono fun w hw ↦ (hV'.subset (hCV' hw)).1
   -- A smooth `ψ'` within `η` of `ψ` on `C`: extend `ψ` from `C` by Tietze and smooth it.
   have : TietzeExtension E₁ := TietzeExtension.of_tvs ℝ
   obtain ⟨Ψ, hΨ⟩ := ContinuousMap.exists_restrict_eq hC.isClosed ⟨C.domRestrict ψ, hψC.domRestrict⟩
   obtain ⟨ψ', hψ', hψ'Ψ, -⟩ := Ψ.continuous.exists_contDiff_approx 1 continuous_const
     fun _ ↦ hη
-  have hΨC (w : E₂) (hw : w ∈ C) : Ψ w = ψ w := congrArg (· ⟨w, hw⟩) hΨ
+  have hΨC (w : E₂) (hw : w ∈ C) : Ψ w = ψ w := by
+    simpa using DFunLike.congr_fun hΨ ⟨w, hw⟩
   -- The perturbation is `ρ = ψ' - ψ`.
   have hψρ (w : E₂) : ψ w + (ψ' w - ψ w) = ψ' w := add_sub_cancel _ _
   have hρη (w : E₂) (hw : w ∈ C) : ‖ψ' w - ψ w‖ < η := by
     rw [← hΨC w hw, ← dist_eq_norm]
     exact hψ'Ψ w
-  obtain ⟨W₂, hW₂⟩ : ∃ W : Opens E₂, (W : Set E₂) = interior C := ⟨⟨_, isOpen_interior⟩, rfl⟩
-  obtain ⟨W₁, hW₁⟩ : ∃ W : Opens E₁, (W : Set E₁) = (U : Set E₁) ∩ φ ⁻¹' W₂ :=
-    ⟨⟨_, hφ.isOpen_inter_preimage U.isOpen W₂.isOpen⟩, rfl⟩
   obtain ⟨kv, lv, hkv, hlv, hkeq, hleq, -, hLv⟩ :=
     exists_fixedPointIndex_eq_fixedPointIndex_add hφ hψ hU' hV' k hk l hl hC hCV' hKC hηC
       (ρ := fun w ↦ ψ' w - ψ w) (hψ'.continuous.continuousOn.sub hψC) hρη hW₂ hW₁
@@ -549,7 +550,7 @@ theorem fixedPointIndex_eq_of_openPartialHomeomorph {f : C(U, E₁)} {F : E₁ �
     ⟨z.property, by rw [mem_preimage, ← hf, hz]; exact hfix z hz⟩]
   refine (fixedPointIndex_comp_comm (φ := fun z ↦ e (F z)) (V := ⟨e.target, e.open_target⟩)
     (e.continuousOn.comp (hF.mono fun z hz ↦ (hU₁.subset hz).1) fun z hz ↦ (hU₁.subset hz).2)
-    e.continuousOn_symm hU₁' (hV.trans (by rw [hU₁]; rfl)) _ (fun z ↦ ?_) g hg).symm
+    e.continuousOn_symm hU₁' (hV.trans (by simp [hU₁])) _ (fun z ↦ ?_) g hg).symm
   -- The inclusion `U₁ → U` does not move points of `E₁`.
   rw [comp_apply, hf]
   exact (e.left_inv (hU₁.subset z.property).2).symm
