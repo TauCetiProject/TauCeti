@@ -68,8 +68,10 @@ vanishes exactly when `π` is symplectomorphic over `B` to its model `T*B/Λ`
 (`IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`).
 
 This file treats fibrations having a smooth section, which serves as the reference for the local
-Lagrangian sections; the general torsor cocycle and the comparison with the Chern class are not
-treated here.
+Lagrangian sections. The torsor cocycle of arbitrary local Lagrangian sections, which needs no
+global section, is built in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor`; the comparison with
+the Chern class is not treated here.
 
 ## Main results
 
@@ -135,7 +137,7 @@ include hsm in
 /-- **A smooth section is locally the section moved by a one-form `a`**: near every point `b`, a
 smooth section `s'` is `Φ_s ∘ a` for a smooth one-form `a` on `B` whose exterior derivative is
 `s^* σ - s'^* σ` near `b`. -/
-private theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J I ∞ s')
+theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J I ∞ s')
     (hs' : ∀ b, π (s' b) = b) (b : B) :
     ∃ a : SmoothForm J B ℝ 1, ∀ᶠ y in 𝓝 b, h.sectionMapGraph hσc hs a y = s' y ∧
       (mextDerivₗ J 1 a).val y =
