@@ -25,8 +25,8 @@ kernel `1_s(x) 1_t(y) L`, for which this bound is the norm
   scalar Schur estimate `∫ (∫ k(x, y) g(y) dy)² dx ≤ A^(p-1) B ∫ g^p` of
   `TauCeti.lintegral_rpow_lintegral_mul_le` for the input `g = 1_[0,1]` reads `4 ≤ 2 · 2 · 1 = 4`.
 * **A matrix kernel.** On `ℂ²`, `K(x, y) = diag(2, 3)` on `[0, 1]²` has operator-norm row and
-  column bounds `3`, not the entry `2`. It sends `1_[0,1] (0, 1)`, of norm `1`, to
-  `1_[0,1] (0, 3)`, of norm `3`, and has norm `3` on every `Lᵖ`.
+  column bounds `3`, the operator norm of `diag(2, 3)`, which is its larger entry. It sends
+  `1_[0,1] (0, 1)`, of norm `1`, to `1_[0,1] (0, 3)`, of norm `3`, and has norm `3` on every `Lᵖ`.
 * **The zero kernel** gives the zero operator on every `Lᵖ`, for any row and column bounds,
   including `A = 0` at `p = 1`.
 * **A row bound alone does not suffice.** `K(x, y) = 1` on `[0, 2] × [0, 1]` has row integrals at
@@ -64,17 +64,17 @@ private theorem norm_two_smul_id : ‖(2 : ℝ) • ContinuousLinearMap.id ℝ �
   norm_num
 
 /-- The row integrals of the kernel `2 · 1_[0,1](x) 1_[0,1](y)` are at most `2`. -/
-theorem ae_lintegral_enorm_two_left_le :
+theorem ae_lintegral_enorm_twoSmulId_row_le :
     ∀ᵐ x ∂volume, ∫⁻ y, ‖curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) x y‖ₑ ≤ ((2 : ℝ≥0) : ℝ≥0∞) :=
-  ae_lintegral_enorm_curry_indicator_prod_left_le measurableSet_Icc <| by
+  ae_lintegral_enorm_curry_indicator_prod_row_le measurableSet_Icc <| by
     simp [← ofReal_norm, norm_two_smul_id]
 
 /-- The column integrals of the kernel `2 · 1_[0,1](x) 1_[0,1](y)` are at most `2`. -/
-theorem ae_lintegral_enorm_two_right_le :
+theorem ae_lintegral_enorm_twoSmulId_column_le :
     ∀ᵐ y ∂volume, ∫⁻ x, ‖curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) x y‖ₑ ≤ ((2 : ℝ≥0) : ℝ≥0∞) :=
-  ae_lintegral_enorm_curry_indicator_prod_right_le measurableSet_Icc <| by
+  ae_lintegral_enorm_curry_indicator_prod_column_le measurableSet_Icc <| by
     simp [← ofReal_norm, norm_two_smul_id]
 
 variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
@@ -86,7 +86,7 @@ variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (
     fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) x y‖ₑ ≤ B}
 
 /-- The kernel `2 · 1_[0,1](x) 1_[0,1](y)` sends `1_[0,1]` to `2 · 1_[0,1]`. -/
-theorem integralOperatorLp_two_indicatorConstLp_one :
+theorem integralOperatorLp_twoSmulId_indicatorConstLp :
     integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
         fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)) p hK hA hB
         (indicatorConstLp (s := Icc (0 : ℝ) 1) p measurableSet_Icc (by simp) (1 : ℝ)) =
@@ -97,7 +97,7 @@ theorem integralOperatorLp_two_indicatorConstLp_one :
 
 /-- The kernel `2 · 1_[0,1](x) 1_[0,1](y)` has norm `2` on every `Lᵖ`, the bound of Schur's
 test for the row and column bounds `2`. -/
-theorem norm_integralOperatorLp_two :
+theorem norm_integralOperatorLp_twoSmulId :
     ‖integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)) p hK hA hB‖ = 2 := by
   rw [norm_integralOperatorLp_curry_indicator_prod measurableSet_Icc measurableSet_Icc
@@ -109,8 +109,8 @@ theorem norm_integralOperatorLp_two :
 example : ‖integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
     fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)) 2
     (aestronglyMeasurable_uncurry_curry_indicator_prod measurableSet_Icc measurableSet_Icc _)
-    ae_lintegral_enorm_two_left_le ae_lintegral_enorm_two_right_le‖ = 2 :=
-  norm_integralOperatorLp_two
+    ae_lintegral_enorm_twoSmulId_row_le ae_lintegral_enorm_twoSmulId_column_le‖ = 2 :=
+  norm_integralOperatorLp_twoSmulId
 
 end Scalar
 
@@ -181,18 +181,18 @@ theorem norm_diagTwoThree : ‖diagTwoThree‖ = 3 := by
 
 /-- The operator-norm row integrals of the kernel `diag(2, 3) · 1_[0,1](x) 1_[0,1](y)` are at
 most `3`. -/
-theorem ae_lintegral_enorm_diagTwoThree_left_le :
+theorem ae_lintegral_enorm_diagTwoThree_row_le :
     ∀ᵐ x ∂volume, ∫⁻ y, ‖curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ diagTwoThree) x y‖ₑ ≤ ((3 : ℝ≥0) : ℝ≥0∞) :=
-  ae_lintegral_enorm_curry_indicator_prod_left_le measurableSet_Icc <| by
+  ae_lintegral_enorm_curry_indicator_prod_row_le measurableSet_Icc <| by
     simp [← ofReal_norm, norm_diagTwoThree]
 
 /-- The operator-norm column integrals of the kernel `diag(2, 3) · 1_[0,1](x) 1_[0,1](y)` are
 at most `3`. -/
-theorem ae_lintegral_enorm_diagTwoThree_right_le :
+theorem ae_lintegral_enorm_diagTwoThree_column_le :
     ∀ᵐ y ∂volume, ∫⁻ x, ‖curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ diagTwoThree) x y‖ₑ ≤ ((3 : ℝ≥0) : ℝ≥0∞) :=
-  ae_lintegral_enorm_curry_indicator_prod_right_le measurableSet_Icc <| by
+  ae_lintegral_enorm_curry_indicator_prod_column_le measurableSet_Icc <| by
     simp [← ofReal_norm, norm_diagTwoThree]
 
 variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
@@ -213,8 +213,8 @@ theorem integralOperatorLp_diagTwoThree_indicatorConstLp :
     measurableSet_Icc (by simp) (by simp)]
   simp
 
-/-- The kernel `diag(2, 3) · 1_[0,1](x) 1_[0,1](y)` has norm `3` on every `Lᵖ`: Schur's test
-takes the operator norm of the matrix, not one of its entries. -/
+/-- The kernel `diag(2, 3) · 1_[0,1](x) 1_[0,1](y)` has norm `3` on every `Lᵖ`, the operator
+norm of `diag(2, 3)`, which is its larger entry. -/
 theorem norm_integralOperatorLp_diagTwoThree :
     ‖integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ diagTwoThree)) p hK hA hB‖ = 3 := by
@@ -226,7 +226,7 @@ theorem norm_integralOperatorLp_diagTwoThree :
 example : ‖integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
     fun _ ↦ diagTwoThree)) 1
     (aestronglyMeasurable_uncurry_curry_indicator_prod measurableSet_Icc measurableSet_Icc _)
-    ae_lintegral_enorm_diagTwoThree_left_le ae_lintegral_enorm_diagTwoThree_right_le‖ = 3 :=
+    ae_lintegral_enorm_diagTwoThree_row_le ae_lintegral_enorm_diagTwoThree_column_le‖ = 3 :=
   norm_integralOperatorLp_diagTwoThree
 
 end Matrix
@@ -244,11 +244,8 @@ theorem integralOperatorLp_zero {hK : AEStronglyMeasurable (uncurry fun _ _ : �
       (0 : ℝ →L[ℝ] ℝ)) (volume.prod volume)} {A B : ℝ≥0}
     {hA : ∀ᵐ _ ∂(volume : Measure ℝ), ∫⁻ _ : ℝ, ‖(0 : ℝ →L[ℝ] ℝ)‖ₑ ≤ A}
     {hB : ∀ᵐ _ ∂(volume : Measure ℝ), ∫⁻ _ : ℝ, ‖(0 : ℝ →L[ℝ] ℝ)‖ₑ ≤ B} :
-    integralOperatorLp (fun _ _ : ℝ ↦ (0 : ℝ →L[ℝ] ℝ)) p hK hA hB = 0 := by
-  refine ContinuousLinearMap.ext fun u ↦ integralOperatorLp_eq_iff.2 ?_
-  filter_upwards [Lp.coeFn_zero ℝ p (volume : Measure ℝ)] with x hx
-  rw [zero_apply, hx]
-  simp
+    integralOperatorLp (fun _ _ : ℝ ↦ (0 : ℝ →L[ℝ] ℝ)) p hK hA hB = 0 :=
+  integralOperatorLp_eq_zero rfl
 
 /-- The zero kernel, with the bounds `A = B = 0`, gives the zero operator on `L¹`. -/
 example : integralOperatorLp (fun _ _ : ℝ ↦ (0 : ℝ →L[ℝ] ℝ)) 1
@@ -261,17 +258,17 @@ example : integralOperatorLp (fun _ _ : ℝ ↦ (0 : ℝ →L[ℝ] ℝ)) 1
 section Row
 
 /-- The row integrals of the kernel `1_[0,2](x) 1_[0,1](y)` are at most `1`. -/
-theorem ae_lintegral_enorm_rect_left_le :
+theorem ae_lintegral_enorm_rect_row_le :
     ∀ᵐ x ∂volume, ∫⁻ y, ‖curry ((Icc (0 : ℝ) 2 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ ContinuousLinearMap.id ℝ ℝ) x y‖ₑ ≤ ((1 : ℝ≥0) : ℝ≥0∞) :=
-  ae_lintegral_enorm_curry_indicator_prod_left_le measurableSet_Icc <| by
+  ae_lintegral_enorm_curry_indicator_prod_row_le measurableSet_Icc <| by
     simp [← ofReal_norm]
 
 /-- The column integrals of the kernel `1_[0,2](x) 1_[0,1](y)` are at most `2`. -/
-theorem ae_lintegral_enorm_rect_right_le :
+theorem ae_lintegral_enorm_rect_column_le :
     ∀ᵐ y ∂volume, ∫⁻ x, ‖curry ((Icc (0 : ℝ) 2 ×ˢ Icc (0 : ℝ) 1).indicator
       fun _ ↦ ContinuousLinearMap.id ℝ ℝ) x y‖ₑ ≤ ((2 : ℝ≥0) : ℝ≥0∞) :=
-  ae_lintegral_enorm_curry_indicator_prod_right_le measurableSet_Icc <| by
+  ae_lintegral_enorm_curry_indicator_prod_column_le measurableSet_Icc <| by
     simp [← ofReal_norm]
 
 variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 2 ×ˢ Icc (0 : ℝ) 1).indicator
@@ -324,7 +321,7 @@ theorem norm_integralOperatorLp_rect_top :
   simp
 
 /-- **A row bound alone does not suffice.** For `p < ∞` the kernel `1_[0,2](x) 1_[0,1](y)`, whose
-row integrals are at most `1` (`ae_lintegral_enorm_rect_left_le`), has norm greater than `1` on
+row integrals are at most `1` (`ae_lintegral_enorm_rect_row_le`), has norm greater than `1` on
 `Lᵖ`. -/
 theorem one_lt_norm_integralOperatorLp_rect (hp : p ≠ ∞) :
     1 < ‖integralOperatorLp (curry ((Icc (0 : ℝ) 2 ×ˢ Icc (0 : ℝ) 1).indicator
@@ -337,7 +334,7 @@ theorem one_lt_norm_integralOperatorLp_rect (hp : p ≠ ∞) :
 example : ‖integralOperatorLp (curry ((Icc (0 : ℝ) 2 ×ˢ Icc (0 : ℝ) 1).indicator
     fun _ ↦ ContinuousLinearMap.id ℝ ℝ)) 2
     (aestronglyMeasurable_uncurry_curry_indicator_prod measurableSet_Icc measurableSet_Icc _)
-    ae_lintegral_enorm_rect_left_le ae_lintegral_enorm_rect_right_le‖ = √2 :=
+    ae_lintegral_enorm_rect_row_le ae_lintegral_enorm_rect_column_le‖ = √2 :=
   norm_integralOperatorLp_rect_two
 
 end Row

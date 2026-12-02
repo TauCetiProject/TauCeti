@@ -16,8 +16,8 @@ Let `s ⊆ α` and `t ⊆ β` be measurable sets and `L : F →L[𝕜] G` a boun
 `K(x, y) = 1_s(x) 1_t(y) L`, written `curry ((s ×ˢ t).indicator fun _ ↦ L)`,
 
 has operator-norm row integrals `1_s(x) ‖L‖ ν(t)` and column integrals `1_t(y) ‖L‖ μ(s)`
-(`TauCeti.lintegral_enorm_curry_indicator_prod_left`,
-`TauCeti.lintegral_enorm_curry_indicator_prod_right`). Its integral operator on `Lᵖ` sends `u` to
+(`TauCeti.lintegral_enorm_curry_indicator_prod_row`,
+`TauCeti.lintegral_enorm_curry_indicator_prod_column`). Its integral operator on `Lᵖ` sends `u` to
 `1_s ⬝ ∫_t L (u y) dν(y)` (`TauCeti.integralOperatorLp_curry_indicator_prod_ae_eq`), and in
 particular the indicator `1_t v` to `ν(t) 1_s L v`
 (`TauCeti.integralOperatorLp_curry_indicator_prod_indicatorConstLp`).
@@ -29,7 +29,7 @@ sharp row and column bounds `A = ‖L‖ ν(t)` and `B = ‖L‖ μ(s)`, for eve
 
 (`TauCeti.norm_integralOperatorLp_curry_indicator_prod`), provided `μ(s)` and `ν(t)` are nonzero.
 The upper bound is Schur's test with these bounds
-(`TauCeti.norm_integralOperatorLp_curry_indicator_prod_le`); the lower bound is attained on the
+(`TauCeti.norm_integralOperatorLp_curry_indicator_prod_le`); the lower bound comes from the
 inputs `1_t v` (`TauCeti.le_norm_integralOperatorLp_curry_indicator_prod`). So neither the
 exponents of the bound nor the use of the operator norm `‖L‖`, rather than some entry of a matrix
 kernel, can be improved, and for `p < ∞` a bound on the row integrals alone does not bound the
@@ -44,8 +44,8 @@ gives `‖L‖ μ(s)` at `p = 1`.
 
 * `TauCeti.integralOperatorLp_curry_indicator_prod_ae_eq`: the integral operator of the kernel
   `1_s(x) 1_t(y) L` sends `u` to `1_s ⬝ ∫_t L (u y) dν(y)`.
-* `TauCeti.ae_lintegral_enorm_curry_indicator_prod_left_le`,
-  `TauCeti.ae_lintegral_enorm_curry_indicator_prod_right_le`: the row and column bounds of the
+* `TauCeti.ae_lintegral_enorm_curry_indicator_prod_row_le`,
+  `TauCeti.ae_lintegral_enorm_curry_indicator_prod_column_le`: the row and column bounds of the
   kernel, in the form taken by `TauCeti.integralOperatorLp`.
 * `TauCeti.norm_integralOperatorLp_curry_indicator_prod`: its norm on `Lᵖ` is
   `‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`, the bound of Schur's test for the sharp row and column
@@ -75,7 +75,7 @@ variable {α β 𝕜 F G : Type*} [MeasurableSpace α] [MeasurableSpace β]
 omit [MeasurableSpace α] in
 /-- The row integrals of the operator norm of the kernel `1_s(x) 1_t(y) L` are
 `1_s(x) ‖L‖ ν(t)`. -/
-theorem lintegral_enorm_curry_indicator_prod_left (ht : MeasurableSet t) (L : F →L[𝕜] G)
+theorem lintegral_enorm_curry_indicator_prod_row (ht : MeasurableSet t) (L : F →L[𝕜] G)
     (x : α) :
     ∫⁻ y, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂ν =
       s.indicator (fun _ ↦ ‖L‖ₑ * ν t) x := by
@@ -90,7 +90,7 @@ theorem lintegral_enorm_curry_indicator_prod_left (ht : MeasurableSet t) (L : F 
 omit [MeasurableSpace β] in
 /-- The column integrals of the operator norm of the kernel `1_s(x) 1_t(y) L` are
 `1_t(y) ‖L‖ μ(s)`. -/
-theorem lintegral_enorm_curry_indicator_prod_right (hs : MeasurableSet s) (L : F →L[𝕜] G)
+theorem lintegral_enorm_curry_indicator_prod_column (hs : MeasurableSet s) (L : F →L[𝕜] G)
     (y : β) :
     ∫⁻ x, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂μ =
       t.indicator (fun _ ↦ ‖L‖ₑ * μ s) y := by
@@ -111,39 +111,39 @@ theorem aestronglyMeasurable_uncurry_curry_indicator_prod (hs : MeasurableSet s)
 
 /-- The row integrals of the operator norm of the kernel `1_s(x) 1_t(y) L` are at most any bound
 `A` of `‖L‖ ν(t)`. -/
-theorem ae_lintegral_enorm_curry_indicator_prod_left_le (ht : MeasurableSet t)
+theorem ae_lintegral_enorm_curry_indicator_prod_row_le (ht : MeasurableSet t)
     {L : F →L[𝕜] G} {A : ℝ≥0∞} (h : ‖L‖ₑ * ν t ≤ A) :
     ∀ᵐ x ∂μ, ∫⁻ y, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂ν ≤ A :=
-  .of_forall fun x ↦ (lintegral_enorm_curry_indicator_prod_left ht L x).trans_le
+  .of_forall fun x ↦ (lintegral_enorm_curry_indicator_prod_row ht L x).trans_le
     ((indicator_le_self _ _ x).trans h)
 
 /-- The column integrals of the operator norm of the kernel `1_s(x) 1_t(y) L` are at most any
 bound `B` of `‖L‖ μ(s)`. -/
-theorem ae_lintegral_enorm_curry_indicator_prod_right_le (hs : MeasurableSet s)
+theorem ae_lintegral_enorm_curry_indicator_prod_column_le (hs : MeasurableSet s)
     {L : F →L[𝕜] G} {B : ℝ≥0∞} (h : ‖L‖ₑ * μ s ≤ B) :
     ∀ᵐ y ∂ν, ∫⁻ x, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂μ ≤ B :=
-  .of_forall fun y ↦ (lintegral_enorm_curry_indicator_prod_right hs L y).trans_le
+  .of_forall fun y ↦ (lintegral_enorm_curry_indicator_prod_column hs L y).trans_le
     ((indicator_le_self _ _ y).trans h)
 
 /-- If `L ≠ 0` and `μ(s) ≠ 0`, a bound on the row integrals of the kernel `1_s(x) 1_t(y) L`
 forces `ν(t) < ∞`. -/
-private theorem measure_ne_top_of_ae_lintegral_left_le {L : F →L[𝕜] G} {A : ℝ≥0}
+private theorem measure_ne_top_of_ae_lintegral_row_le {L : F →L[𝕜] G} {A : ℝ≥0}
     (ht : MeasurableSet t) (hL : L ≠ 0) (hμs : μ s ≠ 0)
     (hA : ∀ᵐ x ∂μ, ∫⁻ y, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂ν ≤ A) : ν t ≠ ∞ := by
   intro hνt
   refine hμs (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hA))
-  rw [mem_ofPred_eq, lintegral_enorm_curry_indicator_prod_left ht, indicator_of_mem hx, hνt,
+  rw [mem_ofPred_eq, lintegral_enorm_curry_indicator_prod_row ht, indicator_of_mem hx, hνt,
     ENNReal.mul_top (by simpa [← ofReal_norm] using hL), not_le]
   exact ENNReal.coe_lt_top
 
 /-- If `L ≠ 0` and `ν(t) ≠ 0`, a bound on the column integrals of the kernel `1_s(x) 1_t(y) L`
 forces `μ(s) < ∞`. -/
-private theorem measure_ne_top_of_ae_lintegral_right_le {L : F →L[𝕜] G} {B : ℝ≥0}
+private theorem measure_ne_top_of_ae_lintegral_column_le {L : F →L[𝕜] G} {B : ℝ≥0}
     (hs : MeasurableSet s) (hL : L ≠ 0) (hνt : ν t ≠ 0)
     (hB : ∀ᵐ y ∂ν, ∫⁻ x, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂μ ≤ B) : μ s ≠ ∞ := by
   intro hμs
   refine hνt (measure_mono_null (fun y hy ↦ ?_) (ae_iff.1 hB))
-  rw [mem_ofPred_eq, lintegral_enorm_curry_indicator_prod_right hs, indicator_of_mem hy, hμs,
+  rw [mem_ofPred_eq, lintegral_enorm_curry_indicator_prod_column hs, indicator_of_mem hy, hμs,
     ENNReal.mul_top (by simpa [← ofReal_norm] using hL), not_le]
   exact ENNReal.coe_lt_top
 
@@ -194,18 +194,15 @@ theorem norm_integralOperatorLp_curry_indicator_prod_le (hs : MeasurableSet s)
       ‖L‖ * μ.real s ^ p.toReal⁻¹ * ν.real t ^ (1 - p.toReal⁻¹) := by
   have hA' : ∀ᵐ x ∂μ, ∫⁻ y, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂ν ≤
       ((‖L‖₊ * (ν t).toNNReal : ℝ≥0) : ℝ≥0∞) :=
-    ae_lintegral_enorm_curry_indicator_prod_left_le ht <| by
+    ae_lintegral_enorm_curry_indicator_prod_row_le ht <| by
       rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hνt, ← eNorm_eq_nnNorm]
   have hB' : ∀ᵐ y ∂ν, ∫⁻ x, ‖curry ((s ×ˢ t).indicator fun _ ↦ L) x y‖ₑ ∂μ ≤
       ((‖L‖₊ * (μ s).toNNReal : ℝ≥0) : ℝ≥0∞) :=
-    ae_lintegral_enorm_curry_indicator_prod_right_le hs <| by
+    ae_lintegral_enorm_curry_indicator_prod_column_le hs <| by
       rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hμs, ← eNorm_eq_nnNorm]
   -- The operator does not depend on the bounds, so Schur's test applies with the sharp ones.
-  have hT : integralOperatorLp (curry ((s ×ˢ t).indicator fun _ ↦ L)) p hK hA hB =
-      integralOperatorLp _ p hK hA' hB' :=
-    ContinuousLinearMap.ext fun u ↦ (integralOperatorLp_eq_iff.2
-      (coeFn_integralOperatorLp (hK := hK) (hA := hA) (hB := hB) u).symm).symm
-  refine hT ▸ norm_integralOperatorLp_le.trans_eq ?_
+  rw [integralOperatorLp_congr_bounds hA' hB']
+  refine norm_integralOperatorLp_le.trans_eq ?_
   have hL0 : 0 ≤ ‖L‖ := norm_nonneg L
   push_cast
   rw [← measureReal_def, ← measureReal_def, Real.mul_rpow hL0 measureReal_nonneg,
@@ -249,7 +246,8 @@ theorem le_norm_integralOperatorLp_curry_indicator_prod [CompleteSpace G] (hs : 
 `1 ≤ p ≤ ∞`, the integral operator on `Lᵖ` of the kernel `1_s(x) 1_t(y) L` has norm
 `‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`. This is the bound `A ^ (1 - 1/p) B ^ (1/p)` of
 `TauCeti.norm_integralOperatorLp_le` for the row and column bounds `A = ‖L‖ ν(t)` and
-`B = ‖L‖ μ(s)`, attained on the inputs `1_t v`. -/
+`B = ‖L‖ μ(s)`, and it is the supremum of the factors by which the operator multiplies the norms
+of the inputs `1_t v`. -/
 theorem norm_integralOperatorLp_curry_indicator_prod [CompleteSpace G] (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ 0) (hνt : ν t ≠ 0) :
     ‖integralOperatorLp (curry ((s ×ˢ t).indicator fun _ ↦ L)) p hK hA hB‖ =
@@ -258,14 +256,10 @@ theorem norm_integralOperatorLp_curry_indicator_prod [CompleteSpace G] (hs : Mea
   -- For `L = 0` the operator vanishes.
   rcases eq_or_ne L 0 with rfl | hL
   · suffices T = 0 by simp [this]
-    refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
-    filter_upwards [integralOperatorLp_curry_indicator_prod_ae_eq (hK := hK) (hA := hA) (hB := hB)
-      ht u, Lp.coeFn_zero G p μ] with x h₁ h₂
-    rw [zero_apply, h₂]
-    exact h₁.trans (by simp)
+    exact integralOperatorLp_eq_zero (by ext; simp)
   -- Otherwise the row and column bounds force `μ(s)` and `ν(t)` to be finite.
-  have hνt' := measure_ne_top_of_ae_lintegral_left_le ht hL hμs hA
-  have hμs' := measure_ne_top_of_ae_lintegral_right_le hs hL hνt hB
+  have hνt' := measure_ne_top_of_ae_lintegral_row_le ht hL hμs hA
+  have hμs' := measure_ne_top_of_ae_lintegral_column_le hs hL hνt hB
   exact (norm_integralOperatorLp_curry_indicator_prod_le hs ht hμs' hνt').antisymm
     (le_norm_integralOperatorLp_curry_indicator_prod hs ht hμs hνt hμs' hνt')
 
