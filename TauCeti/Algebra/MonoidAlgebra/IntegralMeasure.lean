@@ -58,7 +58,7 @@ theorem IsIntegralMeasure.single {R : Subring ℂ} {G : Type*} [Monoid G]
     (S : Set (G →* ℂˣ)) (g : G) (r : R) :
     IsIntegralMeasure R S (fun ϑ ↦ (r : ℂ) * (ϑ g : ℂ)) :=
   ⟨MonoidAlgebra.single g r, fun ϑ _ ↦ by
-    rw [MonoidAlgebra.lift_single, MonoidHom.comp_apply, Units.coeHom_apply,
+    simp only [MonoidAlgebra.lift_single, MonoidHom.comp_apply, Units.coeHom_apply,
       Subring.smul_def, smul_eq_mul]⟩
 
 /-- An integral measure on `S` also represents the function on a smaller character set. -/
@@ -132,27 +132,15 @@ theorem IsIntegralMeasure.pow {R : Subring ℂ} {G : Type*} [Monoid G]
 theorem IsIntegralMeasure.sum {R : Subring ℂ} {G : Type*} [Monoid G]
     {S : Set (G →* ℂˣ)} {ι : Type*} (t : Finset ι)
     {F : ι → (G →* ℂˣ) → ℂ} (hF : ∀ i ∈ t, IsIntegralMeasure R S (F i)) :
-    IsIntegralMeasure R S (∑ i ∈ t, F i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using IsIntegralMeasure.zero R S
-  | @insert a t ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (hF a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))
+    IsIntegralMeasure R S (∑ i ∈ t, F i) :=
+  Finset.sum_induction _ (IsIntegralMeasure R S) (fun _ _ ↦ .add) (.zero R S) hF
 
 /-- A finite product of integral measures is an integral measure. -/
 theorem IsIntegralMeasure.prod {R : Subring ℂ} {G : Type*} [Monoid G]
     {S : Set (G →* ℂˣ)} {ι : Type*} (t : Finset ι)
     {F : ι → (G →* ℂˣ) → ℂ} (hF : ∀ i ∈ t, IsIntegralMeasure R S (F i)) :
-    IsIntegralMeasure R S (∏ i ∈ t, F i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using IsIntegralMeasure.one R S
-  | @insert a t ha ih =>
-    rw [Finset.prod_insert ha]
-    exact (hF a (Finset.mem_insert_self a t)).mul
-      (ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))
+    IsIntegralMeasure R S (∏ i ∈ t, F i) :=
+  Finset.prod_induction _ (IsIntegralMeasure R S) (fun _ _ ↦ .mul) (.one R S) hF
 
 /-- Conjugation of an integral measure is an integral measure on unitary characters. -/
 theorem IsIntegralMeasure.star {R : Subring ℂ} {G : Type*} [Group G]
