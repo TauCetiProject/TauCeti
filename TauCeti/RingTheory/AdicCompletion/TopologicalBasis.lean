@@ -122,10 +122,12 @@ theorem exists_linearMap_comp_eq_of_comap_le {S F M C : Type*} [CommRing S]
 
 /-! ### `I`-adic topological bases -/
 
-/-- A topological basis of an `S`-module `M` for the `I`-adic topology indexed by `ι`: vectors
-`b i` whose finite `S`-linear combinations are `I`-adically dense in `M`, together with coordinate
-functionals `coord i : M →ₗ[S] S` that read off the coefficients of any finite combination. -/
-structure AdicBasis.{w, u, v} (ι : Type w) {S : Type u} [CommRing S] (I : Ideal S)
+/-- A topological basis of an `S`-module `M` for the `I`-adic topology indexed by `ι` over an
+`I`-adically separated ring `S`: vectors `b i` whose finite `S`-linear combinations are
+`I`-adically dense in `M`, together with coordinate functionals `coord i : M →ₗ[S] S` that read off
+the coefficients of any finite combination. Because `S` is `I`-adically separated, `coord` is
+uniquely determined by `b` (`AdicBasis.ext`). -/
+structure AdicBasis.{w, u, v} (ι : Type w) {S : Type u} [CommRing S] (I : Ideal S) [IsHausdorff I S]
     (M : Type v) [AddCommGroup M] [Module S M] where
   /-- The basis vectors in `M`. -/
   b : ι → M
@@ -142,7 +144,7 @@ attribute [simp] AdicBasis.dual
 namespace AdicBasis
 
 variable {ι S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S}
-  (c : AdicBasis ι I A)
+  [H_S : IsHausdorff I S] (c : AdicBasis ι I A)
 
 /-- The `i`-th coordinate functional evaluates to `1` on the `i`-th basis vector. -/
 @[simp]
@@ -203,12 +205,12 @@ theorem eq_of_forall_coord_eq [IsHausdorff I A] {x y : A}
     (h : ∀ i : ι, c.coord i x = c.coord i y) : x = y :=
   sub_eq_zero.1 <| c.eq_zero_of_forall_coord_eq_zero fun i ↦ by rw [map_sub, h, sub_self]
 
-/-- If `S` is `I`-adically separated, any linear functional `φ : A →ₗ[S] S` agreeing with
-`c.coord i` on the basis vectors `c.b` equals `c.coord i`. -/
-theorem eq_coord_of_apply_b [H : IsHausdorff I S] (i : ι) (φ : A →ₗ[S] S)
+/-- Any linear functional `φ : A →ₗ[S] S` agreeing with `c.coord i` on the basis vectors `c.b`
+equals `c.coord i`. -/
+theorem eq_coord_of_apply_b (i : ι) (φ : A →ₗ[S] S)
     (hφ : ∀ j : ι, φ (c.b j) = c.coord i (c.b j)) : φ = c.coord i := by
   ext y
-  refine sub_eq_zero.1 (H.haus _ fun n ↦ SModEq.zero.2 ?_)
+  refine sub_eq_zero.1 (H_S.haus _ fun n ↦ SModEq.zero.2 ?_)
   obtain ⟨F, hF⟩ := (c.eventually_sub_sum_mem y n).exists
   have hsub : (φ - c.coord i) (y - ∑ j ∈ F, c.coord j y • c.b j) ∈
       I ^ n • (⊤ : Submodule S S) :=
@@ -217,10 +219,9 @@ theorem eq_coord_of_apply_b [H : IsHausdorff I S] (i : ι) (φ : A →ₗ[S] S)
     simp [map_sum, map_smul, hφ]
   simpa only [map_sub, hzero, sub_zero, LinearMap.sub_apply, smul_eq_mul, Ideal.mul_top] using hsub
 
-/-- If `S` is `I`-adically separated, two `I`-adic topological bases with the same basis vectors
-are equal. -/
+/-- Two `I`-adic topological bases with the same basis vectors are equal. -/
 @[ext]
-theorem ext [IsHausdorff I S] {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i) :
+theorem ext {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i) :
     c₁ = c₂ := by
   have hb : c₁.b = c₂.b := funext h
   have hcoord : c₁.coord = c₂.coord := funext fun i ↦
