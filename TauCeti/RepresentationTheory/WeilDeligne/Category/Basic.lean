@@ -262,6 +262,8 @@ theorem CategoryTheory.Iso.toWeilDeligneParameterIso_apply
 theorem CategoryTheory.Iso.toWeilDeligneParameterIso_symm_apply
     {X Y : TauCeti.WeilDeligneCat.{u} E W deg q} (e : X ≅ Y) (y : Y) :
     e.toWeilDeligneParameterIso.symm y = e.inv.hom y := by
+  -- `Iso.symm` is not exposed, so rewrite with its public lemma before unfolding this file's
+  -- definitions by `rfl`.
   rw [TauCeti.WeilDeligneParameter.Iso.symm_apply]
   rfl
 
@@ -279,4 +281,7 @@ theorem TauCeti.WeilDeligneParameter.Iso.toWeilDeligneCatIso_toWeilDeligneParame
     (f : WeilDeligneParameter.Iso D D') :
     f.toWeilDeligneCatIso.toWeilDeligneParameterIso = f := by
   ext x
-  exact WeilDeligneParameter.Iso.coe_toHom f ▸ rfl
+  -- `Iso.toHom` is not exposed, so rewrite with its public lemma before unfolding this file's
+  -- definitions by `rfl`.
+  rw [WeilDeligneParameter.Iso.coe_toLinearEquiv f, ← WeilDeligneParameter.Iso.coe_toHom f]
+  rfl
