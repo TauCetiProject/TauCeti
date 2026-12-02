@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Group.Pow
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange

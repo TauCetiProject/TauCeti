@@ -19,8 +19,6 @@ correspondence identifies `[E : F]` with the index of the fixing subgroup of `E`
 
 * `IntermediateField.eq_iff_finrank_eq_of_isCyclic`: intermediate fields of a finite cyclic
   Galois extension are equal if and only if they have the same degree.
-* `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`: an automorphism `τ` of a finite extension
-  is a power of `g` if and only if it is `g ^ p` for some `p` below the degree.
 -/
 
 public section
@@ -42,18 +40,3 @@ theorem eq_iff_finrank_eq_of_isCyclic [FiniteDimensional F L] [IsGalois F L]
   rwa [← finrank_eq_fixingSubgroup_index, ← finrank_eq_fixingSubgroup_index]
 
 end IntermediateField
-
-namespace AlgEquiv
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
-
-/-- An automorphism `τ` of a finite extension `L / K` is a power of `g` if and only if it is
-`g ^ p` for some `p` below the degree. -/
-theorem mem_zpowers_iff_exists_lt_finrank_eq_pow {g τ : L ≃ₐ[K] L} :
-    τ ∈ Subgroup.zpowers g ↔ ∃ p < finrank K L, τ = g ^ p := by
-  classical
-  refine ⟨fun h ↦ ?_, fun ⟨p, _, hp⟩ ↦ hp ▸ Subgroup.npow_mem_zpowers g p⟩
-  obtain ⟨p, hp, hpτ⟩ := Finset.mem_image.1 (mem_zpowers_iff_mem_range_orderOf.1 h)
-  exact ⟨p, (Finset.mem_range.1 hp).trans_le (orderOf_le_card_univ.trans card_le), hpτ.symm⟩
-
-end AlgEquiv
