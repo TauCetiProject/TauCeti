@@ -146,7 +146,7 @@ theorem eq_one_of_restrictNormal_eq_one [Normal K F] {w : InfinitePlace L}
     (h1 : σ.restrictNormal F = 1) : σ = 1 := by
   have hfix : ∀ x : F, σ (algebraMap F L x) = algebraMap F L x :=
     (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K F L σ).1 h1
-  set τ : L ≃ₐ[F] L := { σ with commutes' := hfix }
+  set τ : L ≃ₐ[F] L := AlgEquiv.ofCommutes σ.toRingEquiv hfix
   have hsmul : τ • w = σ • w := rfl
   have happly (x : L) : τ x = σ x := rfl
   have hmem : τ ∈ MulAction.stabilizer (L ≃ₐ[F] L) w := by

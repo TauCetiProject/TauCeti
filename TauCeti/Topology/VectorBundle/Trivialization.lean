@@ -296,11 +296,12 @@ theorem mk_symm_zero {b : B} (hb : b ∈ e.baseSet) :
 its fibrewise linear equivalence. -/
 theorem coe_linearEquivAt_symm {b : B} (hb : b ∈ e.baseSet) :
     ((e.linearEquivAt R b hb).symm : F →ₗ[R] E b) = e.symmₗ R b :=
-  LinearMap.ext fun u ↦ by rw [LinearEquiv.coe_coe, linearEquivAt_symm_apply, symmₗ_apply e hb]
+  LinearMap.ext fun u ↦ by rw [LinearEquiv.coe_toLinearMap, linearEquivAt_symm_apply,
+      symmₗ_apply e hb]
 
 /-- Over the base set, the fibrewise linear inverse of a linear trivialization is injective. -/
 theorem symmₗ_injective {b : B} (hb : b ∈ e.baseSet) : Function.Injective (e.symmₗ R b) := by
-  rw [← e.coe_linearEquivAt_symm R hb, LinearEquiv.coe_coe]
+  rw [← e.coe_linearEquivAt_symm R hb, LinearEquiv.coe_toLinearMap]
   exact (e.linearEquivAt R b hb).symm.injective
 
 /-- Outside the overlap of two linear trivializations, their linear coordinate change is the

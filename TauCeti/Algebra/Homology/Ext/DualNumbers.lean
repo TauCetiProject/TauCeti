@@ -361,7 +361,7 @@ noncomputable def homDualNumberResidueEquiv :
         ((homDualNumberFreeEquiv k).injective h),
       fun c => ⟨c • 𝟙 (dualNumberResidue k), by
         simp only [LinearMap.comp_apply, Linear.leftComp_apply, Category.comp_id,
-          LinearEquiv.coe_coe, map_smul, homDualNumberFreeEquiv_dualNumberProj, smul_eq_mul,
+          LinearEquiv.coe_toLinearMap, map_smul, homDualNumberFreeEquiv_dualNumberProj, smul_eq_mul,
           mul_one]⟩⟩
 
 /-- `TauCeti.homDualNumberResidueEquiv` reads an endomorphism of `S` off its value on the class
