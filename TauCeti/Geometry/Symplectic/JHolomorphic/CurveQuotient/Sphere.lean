@@ -145,7 +145,7 @@ private theorem isSimpleSphere_of_eq_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
       exact (F.card_fiber_eq_degree_iff _).2 hy.1
     have hφle : (φ ⁻¹' {φ z₀}).ncard ≤ degree φ := by
       rw [Set.ncard_eq_toFinset_card _ (φ.finite_fiber _)]
-      exact (Nat.le_add_right _ _).trans (card_fiber_add_sum_localMultiplicity_sub_one φ _).le
+      exact φ.card_fiber_le_degree _
     have hle := (Set.ncard_le_ncard hsub (φ.finite_fiber _)).trans hφle
     rw [hF, degree_comp] at hle
     have := degree_pos χ
