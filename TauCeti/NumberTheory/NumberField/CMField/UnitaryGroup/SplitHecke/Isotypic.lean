@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial
 
 import TauCeti.LinearAlgebra.Eigenspace.Eventual
+import TauCeti.LinearAlgebra.End.Adjoin
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 
 /-!
@@ -109,13 +110,11 @@ theorem apply_mem_splitIsotypicSpace_of_mem_adjoin {R : Type*} [CommSemiring R] 
     {S : Set (HeightOneSpectrum (𝓞 E))} (hS : S.Finite) {a : Module.End A W}
     (ha : a ∈ Algebra.adjoin R (ρ '' (supportedOn E (Fin n) S : Set _))) {v : W}
     (hv : v ∈ ρ.splitIsotypicSpace t) : a v ∈ ρ.splitIsotypicSpace t := by
-  induction ha using Algebra.adjoin_induction generalizing v with
-  | mem _ hx => rcases hx with ⟨g, hg, rfl⟩
-                exact apply_mem_splitIsotypicSpace_of_mem_supportedOn hS hg hv
-  | algebraMap r => simpa [Algebra.algebraMap_eq_smul_one, algebraMap_smul] using
-                      (ρ.splitIsotypicSpace t).smul_mem (algebraMap R A r) hv
-  | add _ _ _ _ hx hy => exact (ρ.splitIsotypicSpace t).add_mem (hx hv) (hy hv)
-  | mul _ _ _ _ hx hy => exact hx (hy hv)
+  refine (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem a).mp
+    (mem_invtSubmodule_of_mem_adjoin ?_ ha) v hv
+  rintro _ ⟨g, hg, rfl⟩
+  exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem (ρ g)).mpr fun _ hw ↦
+    apply_mem_splitIsotypicSpace_of_mem_supportedOn hS hg hw
 
 /-- Every nonzero vector in `splitIsotypicSpace ρ t` is a split Hecke eigenform. -/
 theorem isSplitHeckeEigenform_of_mem_splitIsotypicSpace
