@@ -64,10 +64,10 @@ theorem isAdditiveGenerator_biproduct_quotient_maximalIdeal_pow
   refine isAdditiveGenerator_biproduct _ fun X hX ↦ ?_
   have hX' : IsIndecomposableModule R X := (indecomposable_iff_isIndecomposableModule X.obj).1
     ((FGModuleCat.indecomposable_obj_iff X).2 hX)
-  obtain ⟨j, hj₀, hj, ⟨e⟩⟩ :=
+  obtain ⟨j, hj₀, -, hjn, ⟨e⟩⟩ :=
     IsLocalRing.exists_linearEquiv_quotient_maximalIdeal_pow hm ⟨n, hn⟩ hX'
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-  have hi : i < n := lt_of_not_ge fun h ↦ hj (by simpa using pow_eq_zero_of_le h hn)
+  have hi : i < n := hjn n hn
   exact ⟨⟨i, hi⟩, ⟨e.toFGModuleCatIso⟩⟩
 
 /-- **`R ⊕ R/𝔪` is an additive generator of `mod R`** for a local ring `R` whose maximal ideal is

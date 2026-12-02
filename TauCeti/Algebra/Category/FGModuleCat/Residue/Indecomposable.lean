@@ -48,11 +48,9 @@ theorem indecomposable_iff_nonempty_iso_regular_or_residueFG (hm : maximalIdeal 
   · have hM' : IsIndecomposableModule R M := (indecomposable_iff_isIndecomposableModule M.obj).1
       ((FGModuleCat.indecomposable_obj_iff M).2 hM)
     have hε2 : ε ^ 2 = 0 := by rw [sq, hε]
-    obtain ⟨j, hj₀, hj, ⟨e⟩⟩ :=
+    obtain ⟨j, hj₀, -, hjn, ⟨e⟩⟩ :=
       IsLocalRing.exists_linearEquiv_quotient_maximalIdeal_pow hm ⟨2, hε2⟩ hM'
-    have hj2 : j ≤ 2 := by
-      by_contra h
-      exact hj (pow_eq_zero_of_le (by omega) hε2)
+    have hj2 : j ≤ 2 := hjn 2 hε2
     interval_cases j
     · exact Or.inr ⟨(e.trans (Submodule.quotEquivOfEq _ _ (pow_one _))).toFGModuleCatIso⟩
     · have h2 : maximalIdeal R ^ 2 = ⊥ := by
