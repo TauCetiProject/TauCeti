@@ -139,7 +139,7 @@ lemma E2_mem_quasiModularWeakAlgebra (Γ : Subgroup SL(2, ℤ)) :
 theorem quasiModularWeakAlgebra_le_iff {A : Subalgebra ℂ (ℍ → ℂ)} :
     quasiModularWeakAlgebra Γ ≤ A ↔ EisensteinSeries.E2 ∈ A ∧ weakFormAlgebra Γ ≤ A := by
   rw [quasiModularWeakAlgebra_def, Algebra.adjoin_le_iff, Set.insert_subset_iff]
-  rfl
+  rw [SetLike.mem_coe, SetLike.coe_subset_coe]
 
 /-- Induction principle for membership in `quasiModularWeakAlgebra Γ`. -/
 @[elab_as_elim]
@@ -300,18 +300,6 @@ theorem mem_weakFormAlgebra_iff :
     rw [hsum, Finsupp.sum]
     exact sum_mem fun k _ ↦ (hg k).mem_weakFormAlgebra⟩
 
-private def IsWeakForm.toSlashInvariantForm (hf : IsWeakForm Γ k f) :
-    SlashInvariantForm (Γ.map (mapGL ℝ)) k where
-  toFun := f
-  slash_action_eq' _ := by
-    rintro ⟨γ, hγ, rfl⟩
-    have := hf.slash_eq γ hγ
-    rwa [ModularForm.SL_slash] at this
-
-private lemma coe_toSlashInvariantForm (hf : IsWeakForm Γ k f) :
-    ⇑hf.toSlashInvariantForm = f :=
-  rfl
-
 /-- **Linear independence of weak forms across weights.** On a finite-index subgroup
 `Γ ≤ SL₂(ℤ)`, if a finitely supported family of weak forms of distinct weights sums to `0`,
 every summand is `0`. -/
@@ -323,18 +311,21 @@ theorem eq_zero_of_isWeakForm_finsupp_sum_eq_zero [Γ.FiniteIndex] {g : ℤ →�
   have hx : SlashInvariantForm.evalDirectSum x = 0 := by
     rw [Finsupp.sum] at hsum
     rw [map_sum]
-    simpa only [SlashInvariantForm.evalDirectSum_of, coe_toSlashInvariantForm] using hsum
+    simpa only [SlashInvariantForm.evalDirectSum_of, IsWeakForm.coe_toSlashInvariantForm]
+      using hsum
   have hx0 : x = 0 :=
     (injective_iff_map_eq_zero _).mp SlashInvariantForm.evalDirectSum_injective x hx
   ext k z
   by_cases hk : k ∈ g.support
-  · have hxk : x k = 0 := by rw [hx0]; rfl
+  · have hxk : x k = 0 := by rw [hx0, DirectSum.zero_apply]
     have hcoeff : x k = (hg k).toSlashInvariantForm := by
       dsimp only [x]
       rw [DirectSum.sum_apply, Finset.sum_eq_single k
         (fun j _ hj ↦ DirectSum.of_eq_of_ne _ _ _ hj.symm) (fun h ↦ absurd hk h)]
       exact DirectSum.of_eq_same k _
-    have hfk : ⇑(hg k).toSlashInvariantForm = 0 := congrArg DFunLike.coe (hcoeff.symm.trans hxk)
+    have hfk : g k = 0 := by
+      simpa only [IsWeakForm.coe_toSlashInvariantForm, FunLike.coe_zero] using
+        congrArg DFunLike.coe (hcoeff.symm.trans hxk)
     exact congrFun hfk z
   · simp [Finsupp.notMem_support_iff.mp hk]
 
@@ -433,24 +424,82 @@ theorem exists_eq_evalDirectSumAlgHom_E2_mul_inv_discriminant_pow [Γ.FiniteInde
     refine ⟨mx + my, px * py, ?_⟩
     simp only [Polynomial.map_mul, map_mul, pow_add]; ring
 
-/-! ### Transcendence of `E₂` over `M^!(Γ)` -/
+/-! ### Transcendence of `E₂` over `M^!(Γ)`
 
-private lemma isWeakForm_smul_STS_inv_pow_vadd {L : ℕ} (hf : IsWeakForm Γ k f)
-    (hL : L = Γ.strictLevel)
-    (hγ : (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹ : SL(2, ℤ)) ^ L ∈ Γ)
-    (τ : ℍ) (r : ℕ) :
-    let γ : SL(2, ℤ) := (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹ : SL(2, ℤ)) ^ L
-    f (γ • (((r * L : ℕ) : ℝ) +ᵥ τ)) =
-      f τ * denom (mapGL ℝ γ) (((r * L : ℕ) : ℝ) +ᵥ τ) ^ k := by
-  intro γ
-  let τr : ℍ := ((r * L : ℕ) : ℝ) +ᵥ τ
+To prove `E₂` is transcendental over `M^!(Γ)`, assume a minimal-degree nonzero polynomial relation
+`∑ j, (∑ k, g j k) * E₂ ^ j = 0` with `g j k` a weak form of weight `k` on `Γ`.
+1. Fix `γ := stsPow Γ = (S * T * S⁻¹) ^ L ∈ Γ` (`L = Γ.strictLevel > 0`). Translating `τ` by
+   `r * L` (`r : ℕ`) fixes `E₂` and every `g j k`, while applying `γ` multiplies `g j k` by `Z ^ k`
+   (`isWeakForm_smul_stsPow_vadd`) and sends `E₂` to `E₂ τ * Z ^ 2 - stsBeta Γ * Z`
+   (`E2_smul_stsPow_vadd`), where `Z = denom (mapGL ℝ γ) (τ + r * L)` takes infinitely many unit
+   values as `r` varies.
+2. Thus the relation lifts to an identity of Laurent polynomials in `Z`
+   (`laurent_relation_of_poly_relation`).
+3. Extracting the top total-weight coefficient (`k + 2 * j = M`) yields a pure-weight relation
+   (`top_weight_relation_of_poly_relation`, packaged by `pure_weight_relation_of_poly`).
+4. In that pure-weight relation, the `T ^ (M - d)` coefficient (`pure_weight_laurent_coeff`)
+   isolates `g d (M - 2 * d) * (-stsBeta Γ) ^ d = 0`, forcing the leading coefficient to vanish
+   (`lead_coeff_eq_zero_of_pure_weight_relation`) since `stsBeta Γ ≠ 0` (`stsBeta_ne_zero`). -/
+
+private lemma denom_toGL_map_intCast (γ : SL(2, ℤ)) (τ : ℍ) :
+    denom (Matrix.SpecialLinearGroup.toGL
+        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ)) τ =
+      denom (mapGL ℝ γ) τ := by
+  have h : Matrix.SpecialLinearGroup.toGL
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ) = mapGL ℝ γ :=
+    Units.ext <| Matrix.ext fun i j ↦ by simp [mapGL_coe_matrix, algebraMap_int_eq]
+  rw [h]
+
+private def stsPow (Γ : Subgroup SL(2, ℤ)) : SL(2, ℤ) :=
+  (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹ : SL(2, ℤ)) ^ Γ.strictLevel
+
+private def stsBeta (Γ : Subgroup SL(2, ℤ)) : ℂ :=
+  (1 / (2 * riemannZeta 2)) * (2 * Real.pi * Complex.I * ((stsPow Γ) 1 0 : ℂ))
+
+private lemma stsBeta_ne_zero [Γ.FiniteIndex] : stsBeta Γ ≠ 0 := by
+  have hz2 : riemannZeta 2 ≠ 0 := by rw [riemannZeta_two]; simp [Real.pi_ne_zero]
+  have hγ10 : ((stsPow Γ) 1 0 : ℂ) ≠ 0 := by
+    dsimp only [stsPow]
+    rw [ModularGroup.STS_inv_pow_one_zero, Int.cast_neg, Int.cast_natCast]
+    exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr Γ.strictLevel_pos.ne')
+  exact mul_ne_zero (one_div_ne_zero (mul_ne_zero two_ne_zero hz2))
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero
+      (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero) hγ10)
+
+private lemma isWeakForm_smul_stsPow_vadd (hf : IsWeakForm Γ k f) (τ : ℍ) (r : ℕ) :
+    f (stsPow Γ • (((r * Γ.strictLevel : ℕ) : ℝ) +ᵥ τ)) =
+      f τ * denom (mapGL ℝ (stsPow Γ)) (((r * Γ.strictLevel : ℕ) : ℝ) +ᵥ τ) ^ k := by
+  let τr : ℍ := ((r * Γ.strictLevel : ℕ) : ℝ) +ᵥ τ
   have hp := (periodic_slash_comp_ofComplex hf.slash_eq 1).nat_mul r
-  rw [SlashAction.slash_one, ← hL, ← Nat.cast_mul] at hp
+  rw [SlashAction.slash_one, ← Nat.cast_mul] at hp
   have hper : f τr = f τ := TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mp hp τ
-  have hslash := congrFun (hf.slash_eq γ hγ) τr
+  have hγ : stsPow Γ ∈ Γ := by
+    simpa [stsPow, conj_pow] using Γ.conj_T_pow_strictLevel_mem ModularGroup.S
+  have hslash := congrFun (hf.slash_eq (stsPow Γ) hγ) τr
   rw [ModularForm.SL_slash_apply, zpow_neg,
-    mul_inv_eq_iff_eq_mul₀ (zpow_ne_zero _ (denom_ne_zero _ _)), hper] at hslash
-  simpa [τr, mapGL, algebraMap_int_eq] using hslash
+    mul_inv_eq_iff_eq_mul₀ (zpow_ne_zero _ (denom_ne_zero _ _)), hper,
+    denom_toGL_map_intCast] at hslash
+  simpa [τr] using hslash
+
+private lemma E2_smul_stsPow_vadd (Γ : Subgroup SL(2, ℤ)) (τ : ℍ) (r : ℕ) :
+    let τr : ℍ := ((r * Γ.strictLevel : ℕ) : ℝ) +ᵥ τ
+    let Z : ℂ := denom (mapGL ℝ (stsPow Γ)) τr
+    EisensteinSeries.E2 (stsPow Γ • τr) = EisensteinSeries.E2 τ * Z ^ 2 - stsBeta Γ * Z := by
+  intro τr Z
+  have hperE2 : EisensteinSeries.E2 τr = EisensteinSeries.E2 τ :=
+    TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mp
+      (by simpa using EisensteinSeries.E2_periodic.nat_mul (r * Γ.strictLevel)) τ
+  have hslash := congrFun (EisensteinSeries.E2_slash_action (stsPow Γ)) τr
+  have hZ : Z ≠ 0 := denom_ne_zero _ _
+  simp only [ModularForm.SL_slash_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    EisensteinSeries.D2, hperE2, denom_toGL_map_intCast] at hslash
+  have hmul := congrArg (· * Z ^ (2 : ℤ)) hslash
+  rw [show denom (mapGL ℝ (stsPow Γ)) τr = Z from rfl, mul_assoc, ← zpow_add₀ hZ,
+    neg_add_cancel, zpow_zero, mul_one] at hmul
+  rw [hmul]
+  field_simp [hZ]
+  simp [stsBeta]
+  ring
 
 private lemma laurent_binom_sub_pow (a β : ℂ) (j : ℕ) :
     (LaurentPolynomial.C a * LaurentPolynomial.T 2 -
@@ -481,24 +530,32 @@ private lemma laurent_binom_sub_pow (a β : ℂ) (j : ℕ) :
         ring
     _ = _ := by rw [hT]
 
+private lemma laurent_term_mul_binom_pow_coeff (a e₂ β : ℂ) (k n : ℤ) (j : ℕ) :
+    ((LaurentPolynomial.C a * LaurentPolynomial.T k) *
+        (LaurentPolynomial.C e₂ * LaurentPolynomial.T 2 -
+          LaurentPolynomial.C β * LaurentPolynomial.T 1) ^ j).coeff n =
+      ∑ m ∈ Finset.range (j + 1),
+        if k + ((j : ℤ) + (m : ℤ)) = n then
+          a * ((Nat.choose j m : ℂ) * e₂ ^ m * (-β) ^ (j - m))
+        else 0 := by
+  rw [laurent_binom_sub_pow, Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [← LaurentPolynomial.single_eq_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
+    AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+
 private lemma laurent_relation_of_poly_relation [Γ.FiniteIndex] {d : ℕ} {s : Finset ℤ}
     {c : Fin (d + 1) → ℤ → ℍ → ℂ} (hc : ∀ j k, IsWeakForm Γ k (c j k))
     (hrel : ∀ z : ℍ,
       ∑ j : Fin (d + 1), (∑ k ∈ s, c j k z) * EisensteinSeries.E2 z ^ (j : ℕ) = 0)
     (τ : ℍ) :
-    let γ : SL(2, ℤ) :=
-      (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹ : SL(2, ℤ)) ^ Γ.strictLevel
-    let β : ℂ := (1 / (2 * riemannZeta 2)) * (2 * Real.pi * Complex.I * (γ 1 0 : ℂ))
     (∑ j : Fin (d + 1),
       (∑ k ∈ s, LaurentPolynomial.C (c j k τ) * LaurentPolynomial.T k) *
         (LaurentPolynomial.C (EisensteinSeries.E2 τ) * LaurentPolynomial.T 2 -
-          LaurentPolynomial.C β * LaurentPolynomial.T 1) ^ (j : ℕ) : ℂ[T;T⁻¹]) = 0 := by
-  intro γ β
+          LaurentPolynomial.C (stsBeta Γ) * LaurentPolynomial.T 1) ^ (j : ℕ) : ℂ[T;T⁻¹]) = 0 := by
   let L := Γ.strictLevel
   have hLpos : 0 < L := Γ.strictLevel_pos
-  have hγ_mem : γ ∈ Γ := by
-    simpa [γ, L, conj_pow] using Γ.conj_T_pow_strictLevel_mem ModularGroup.S
-  let u : ℕ → ℂˣ := fun r ↦ Units.mk0 _ (denom_ne_zero (mapGL ℝ γ) (((r * L : ℕ) : ℝ) +ᵥ τ))
+  let u : ℕ → ℂˣ := fun r ↦
+    Units.mk0 _ (denom_ne_zero (mapGL ℝ (stsPow Γ)) (((r * L : ℕ) : ℝ) +ᵥ τ))
   have hu_inj : Function.Injective u := fun r₁ r₂ h ↦
     mul_right_cancel₀ hLpos.ne' (Nat.cast_injective
       (ModularGroup.denom_mapGL_STS_inv_pow_vadd_injective hLpos τ (congrArg Units.val h)))
@@ -506,30 +563,19 @@ private lemma laurent_relation_of_poly_relation [Γ.FiniteIndex] {d : ℕ} {s : 
     ((Set.infinite_range_of_injective hu_inj).mono ?_)
   rintro _ ⟨r, rfl⟩
   let τr : ℍ := ((r * L : ℕ) : ℝ) +ᵥ τ
-  let Z : ℂ := denom (mapGL ℝ γ) τr
-  have hperE2 : EisensteinSeries.E2 τr = EisensteinSeries.E2 τ :=
-    TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mp
-      (by simpa using EisensteinSeries.E2_periodic.nat_mul (r * L)) τ
-  have hE2 : EisensteinSeries.E2 (γ • τr) = EisensteinSeries.E2 τ * Z ^ 2 - β * Z := by
-    have hslash := congrFun (EisensteinSeries.E2_slash_action γ) τr
-    have hZ : Z ≠ 0 := denom_ne_zero _ _
-    simp only [ModularForm.SL_slash_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      EisensteinSeries.D2, hperE2, show denom (Matrix.SpecialLinearGroup.toGL
-        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ)) τr = Z by
-        simp [Z, mapGL, algebraMap_int_eq]] at hslash
-    have hmul := congrArg (· * Z ^ (2 : ℤ)) hslash
-    rw [mul_assoc, ← zpow_add₀ hZ, neg_add_cancel, zpow_zero, mul_one] at hmul
-    rw [hmul]; field_simp [hZ]; simp [β]; ring
   simp only [Set.mem_ofPred_eq, ← LaurentPolynomial.eval₂_eq_smeval, map_sum, map_mul, map_pow,
     map_sub, LaurentPolynomial.eval₂_C, LaurentPolynomial.eval₂_T, Algebra.algebraMap_self,
     RingHom.id_apply, Units.val_zpow_eq_zpow_val, zpow_one]
   dsimp only [u, Units.val_mk0]
-  convert hrel (γ • τr) using 1
+  convert hrel (stsPow Γ • τr) using 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [show Z ^ (2 : ℤ) = Z ^ (2 : ℕ) by norm_cast, ← hE2]
+  have hE2 := E2_smul_stsPow_vadd Γ τ r
+  dsimp only at hE2
+  dsimp only [τr, L]
+  simp only [zpow_two, ← sq]
+  rw [← hE2]
   congr 1
-  exact Finset.sum_congr rfl fun k _ ↦
-    (isWeakForm_smul_STS_inv_pow_vadd (hc j k) rfl hγ_mem τ r).symm
+  exact Finset.sum_congr rfl fun k _ ↦ (isWeakForm_smul_stsPow_vadd (hc j k) τ r).symm
 
 private lemma top_weight_relation_of_poly_relation [Γ.FiniteIndex] {d : ℕ}
     {g : Fin (d + 1) → ℤ →₀ (ℍ → ℂ)} (hg_wf : ∀ j k, IsWeakForm Γ k (g j k))
@@ -544,10 +590,8 @@ private lemma top_weight_relation_of_poly_relation [Γ.FiniteIndex] {d : ℕ}
     Finsupp.finsetSum_apply] at hQ0
   rw [← hQ0]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [laurent_binom_sub_pow, Finset.sum_mul, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
-  simp_rw [Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.single_mul_single,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  rw [Finset.sum_mul, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  simp_rw [laurent_term_mul_binom_pow_coeff]
   symm
   rw [Finset.sum_eq_single (M - 2 * (j : ℤ))]
   · rw [Finset.sum_eq_single (j : ℕ)]
@@ -576,9 +620,7 @@ private lemma pure_weight_laurent_coeff {d : ℕ} (a : Fin (d + 1) → ℂ) (e�
           LaurentPolynomial.C β * LaurentPolynomial.T 1) ^ (j : ℕ)).coeff (M - d) =
       a ⟨d, Nat.lt_succ_self d⟩ * (-β) ^ d := by
   rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
-  simp_rw [laurent_binom_sub_pow, Finset.mul_sum, AddMonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, ← LaurentPolynomial.single_eq_C_mul_T,
-    AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp_rw [laurent_term_mul_binom_pow_coeff]
   let jd : Fin (d + 1) := ⟨d, Nat.lt_succ_self d⟩
   rw [Finset.sum_eq_single jd]
   · rw [Finset.sum_eq_single 0]
@@ -602,17 +644,8 @@ private lemma lead_coeff_eq_zero_of_pure_weight_relation [Γ.FiniteIndex] {d : �
       ∑ j : Fin (d + 1), g j (M - 2 * (j : ℤ)) τ * EisensteinSeries.E2 τ ^ (j : ℕ) = 0) :
     g ⟨d, Nat.lt_succ_self d⟩ (M - 2 * (d : ℤ)) = 0 := by
   funext τ
-  let γ : SL(2, ℤ) :=
-    (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹ : SL(2, ℤ)) ^ Γ.strictLevel
-  let β : ℂ := (1 / (2 * riemannZeta 2)) * (2 * Real.pi * Complex.I * (γ 1 0 : ℂ))
-  have hz2 : riemannZeta 2 ≠ 0 := by rw [riemannZeta_two]; simp [Real.pi_ne_zero]
-  have hγ10 : (γ 1 0 : ℂ) ≠ 0 := by
-    dsimp only [γ]
-    rw [ModularGroup.STS_inv_pow_one_zero, Int.cast_neg, Int.cast_natCast]
-    exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr Γ.strictLevel_pos.ne')
-  have hβ : β ≠ 0 := mul_ne_zero (one_div_ne_zero (mul_ne_zero two_ne_zero hz2))
-    (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero
-      (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero) hγ10)
+  -- Package the pure-weight terms `g j (M - 2 * j)` into a `Fin (d + 1) → ℤ → ℍ → ℂ` family
+  -- supported on `s₁` so `laurent_relation_of_poly_relation` applies.
   let c₁ (j : Fin (d + 1)) (k : ℤ) : ℍ → ℂ :=
     if k = M - 2 * (j : ℤ) then g j (M - 2 * (j : ℤ)) else 0
   have hc₁ : ∀ j k, IsWeakForm Γ k (c₁ j k) := fun j k ↦ by
@@ -632,6 +665,7 @@ private lemma lead_coeff_eq_zero_of_pure_weight_relation [Γ.FiniteIndex] {d : �
     refine Finset.sum_congr rfl fun j _ ↦ congrArg (· * _) ?_
     exact (Finset.sum_congr rfl fun k _ ↦ by simp [c₁, apply_ite (fun f : ℍ → ℂ ↦ f z)]).trans
       (hsum_f (fun _ ↦ g j (M - 2 * (j : ℤ)) z) j)
+  -- Extract the `T ^ (M - d)` coefficient, which leaves `g d (M - 2 * d) τ * (-stsBeta Γ) ^ d = 0`.
   have hQ₁0 := congrArg (fun P : ℂ[T;T⁻¹] ↦ P.coeff (M - d))
     (laurent_relation_of_poly_relation hc₁ hq₁_rel τ)
   have hsum_s₁ (j : Fin (d + 1)) :
@@ -643,7 +677,7 @@ private lemma lead_coeff_eq_zero_of_pure_weight_relation [Γ.FiniteIndex] {d : �
     by_cases hk : k = M - 2 * (j : ℤ) <;> simp [c₁, hk]
   simp only [hsum_s₁, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hQ₁0
   rw [pure_weight_laurent_coeff] at hQ₁0
-  exact (mul_eq_zero.mp hQ₁0).resolve_right (pow_ne_zero d (neg_ne_zero.mpr hβ))
+  exact (mul_eq_zero.mp hQ₁0).resolve_right (pow_ne_zero d (neg_ne_zero.mpr stsBeta_ne_zero))
 
 private lemma pure_weight_relation_of_poly {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {d : ℕ}
     {q : Polynomial (weakFormAlgebra Γ)} (hq0 : q ≠ 0)
@@ -746,6 +780,7 @@ def quasiModularWeakAlgebra.polynomialEquiv (Γ : Subgroup SL(2, ℤ)) [Γ.Finit
         simp }
   e'.trans (Subalgebra.equivOfEq _ _ (quasiModularWeakAlgebra_eq_restrictScalars_adjoin Γ).symm)
 
+@[simp]
 theorem quasiModularWeakAlgebra.coe_polynomialEquiv (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
     (p : Polynomial (weakFormAlgebra Γ)) :
     ((quasiModularWeakAlgebra.polynomialEquiv Γ p : quasiModularWeakAlgebra Γ) : ℍ → ℂ) =
@@ -786,20 +821,17 @@ theorem not_isWeakForm_E2 (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] (k : ℤ) 
 `Γ`, every element of `M(Γ)[E₂]` is bounded as `Im τ → ∞`, whereas `Δ⁻¹` is unbounded. -/
 theorem inv_discriminant_notMem_adjoin_modularForm_E2 (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] :
     discriminant⁻¹ ∉ Algebra.adjoin ℂ
-      (insert EisensteinSeries.E2 {f | ∃ (k : ℤ) (F : ModularForm Γ k), ⇑F = f}) := by
-  intro hmem
-  have hbdd : ∀ f ∈ Algebra.adjoin ℂ
-      (insert EisensteinSeries.E2 {f | ∃ (k : ℤ) (F : ModularForm Γ k), ⇑F = f}),
-      IsBoundedAtImInfty f := fun f hf ↦ by
-    induction hf using Algebra.adjoin_induction with
-    | mem x hx =>
-      rcases hx with rfl | ⟨k, F, rfl⟩
-      · exact EisensteinSeries.isBoundedAtImInfty_E2
-      · simpa [SlashAction.slash_one] using ModularFormClass.bdd_at_infty_slash F (1 : SL(2, ℤ))
-    | algebraMap c => exact Asymptotics.isBigO_const_const c one_ne_zero atImInfty
-    | add _ _ _ _ ihx ihy => exact ihx.add ihy
-    | mul _ _ _ _ ihx ihy => exact (ihx.mul ihy).congr_right fun _ ↦ by simp
-  exact not_isBoundedAtImInfty_inv_discriminant (hbdd _ hmem)
+      (insert EisensteinSeries.E2 {f | ∃ (k : ℤ) (F : ModularForm Γ k), ⇑F = f}) := fun hmem ↦ by
+  have hle : Algebra.adjoin ℂ
+      (insert EisensteinSeries.E2 {f | ∃ (k : ℤ) (F : ModularForm Γ k), ⇑F = f}) ≤
+      UpperHalfPlane.boundedAtImInftySubalgebra ℂ :=
+    Algebra.adjoin_le (Set.insert_subset_iff.mpr ⟨EisensteinSeries.isBoundedAtImInfty_E2, by
+      rintro _ ⟨k, F, rfl⟩
+      simpa [UpperHalfPlane.boundedAtImInftySubalgebra, Filter.boundedFilterSubalgebra,
+        Filter.boundedFilterSubmodule, UpperHalfPlane.IsBoundedAtImInfty,
+        SlashAction.slash_one] using
+        ModularFormClass.bdd_at_infty_slash F (1 : SL(2, ℤ))⟩)
+  exact not_isBoundedAtImInfty_inv_discriminant (hle hmem)
 
 private lemma E2_mem_of_le_of_normalizedDerivOfComplex_discriminant_mem
     {A : Subalgebra ℂ (ℍ → ℂ)} (hweak : weakFormAlgebra Γ ≤ A)

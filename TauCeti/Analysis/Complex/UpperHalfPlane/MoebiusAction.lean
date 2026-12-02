@@ -406,13 +406,29 @@ theorem sq_smul_smul_eq_vadd_S_smul_vadd (g : SL(2, ℤ)) (hc : g 1 0 ≠ 0) (τ
   linear_combination -hdet
 
 open Matrix.SpecialLinearGroup in
-/-- The `(1, 0)` entry of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` is `-r`. -/
-theorem STS_inv_pow_one_zero (r : ℕ) :
-    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := by
+private lemma coe_STS_inv_pow (r : ℕ) :
+    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+      (S : Matrix (Fin 2) (Fin 2) ℤ) * (T ^ (r : ℤ) : SL(2, ℤ)) *
+        (-S : Matrix (Fin 2) (Fin 2) ℤ) := by
   have hp : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = S * T ^ r * S⁻¹ := by simp [conj_pow]
   rw [hp, ← zpow_natCast]
   simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-    Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
+    Matrix.SpecialLinearGroup.coe_neg]
+
+open Matrix.SpecialLinearGroup in
+/-- The `(1, 0)` entry of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` is `-r`. -/
+theorem STS_inv_pow_one_zero (r : ℕ) :
+    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := by
+  rw [coe_STS_inv_pow]
+  simp only [coe_S, coe_T_zpow]
+  norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+
+open Matrix.SpecialLinearGroup in
+/-- The `(1, 1)` entry of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` is `1`. -/
+theorem STS_inv_pow_one_one (r : ℕ) :
+    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = 1 := by
+  rw [coe_STS_inv_pow]
+  simp only [coe_S, coe_T_zpow]
   norm_num [Matrix.mul_apply, Fin.sum_univ_two]
 
 open Matrix.SpecialLinearGroup in
@@ -420,17 +436,8 @@ open Matrix.SpecialLinearGroup in
 factor at `z` is `-r z + 1`. -/
 theorem denom_mapGL_STS_inv_pow (r : ℕ) (z : ℍ) :
     denom (mapGL ℝ ((S * T * S⁻¹ : SL(2, ℤ)) ^ r)) z = -(r : ℂ) * z + 1 := by
-  let g : SL(2, ℤ) := (S * T * S⁻¹ : SL(2, ℤ)) ^ r
-  have hg : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = g := rfl
-  have hp : g = S * T ^ r * S⁻¹ := by simp [g, conj_pow]
-  have h10 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := STS_inv_pow_one_zero r
-  have h11 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = 1 := by
-    rw [hp, ← zpow_natCast]
-    simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-      Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hg, denom, mapGL_coe_matrix, map_apply_coe]
-  simp only [Matrix.map_apply, h10, h11]
+  rw [denom, mapGL_coe_matrix, map_apply_coe]
+  simp only [Matrix.map_apply, STS_inv_pow_one_zero, STS_inv_pow_one_one]
   simp [algebraMap_int_eq]
 
 open Matrix.SpecialLinearGroup in

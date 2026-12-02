@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 
+import TauCeti.NumberTheory.ModularForms.Derivative
+
 /-!
 # Weak forms on subgroups of `SL₂(ℤ)`
 
@@ -72,8 +74,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   power of `Δ` clears the poles of a weak form at the cusps, and the weak forms are exactly the
   quotients of modular forms by powers of `Δ`.
 * `TauCeti.isWeakForm_E4`: `E₄` is a weak form of weight `4`.
-* `TauCeti.serreDerivative_discriminant_pow`, `TauCeti.IsWeakForm.serreDerivative`: the Serre
-  derivative annihilates powers of `Δ` and preserves weak forms.
+* `TauCeti.IsWeakForm.toSlashInvariantForm`: viewing a weak form as a `SlashInvariantForm`.
+* `TauCeti.IsWeakForm.serreDerivative`: the Serre derivative preserves weak forms.
 
 ## References
 
@@ -245,6 +247,22 @@ theorem tendsto_slash_atImInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : S
   rw [UpperHalfPlane.laurentQExpansion_coeff_zero_of_analyticAt han]
   exact (han.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hN)).congr fun τ ↦
     eq_cuspFunction τ hN.ne' (periodic_slash_comp_ofComplex hf.slash_eq g)
+
+/-- View a weak form of weight `k` on `Γ` as a `SlashInvariantForm` on `Γ.map (mapGL ℝ)`. -/
+def toSlashInvariantForm (hf : IsWeakForm Γ k f) :
+    SlashInvariantForm (Γ.map (mapGL ℝ)) k where
+  toFun := f
+  slash_action_eq' _ := by
+    rintro ⟨γ, hγ, rfl⟩
+    have := hf.slash_eq γ hγ
+    rwa [ModularForm.SL_slash] at this
+
+/-- The underlying function of `hf.toSlashInvariantForm` is `f`. -/
+@[simp]
+theorem coe_toSlashInvariantForm (hf : IsWeakForm Γ k f) :
+    ⇑hf.toSlashInvariantForm = f :=
+  -- Deliberately `(rfl)` rather than `rfl`: `toSlashInvariantForm` is not `@[expose]`.
+  (rfl)
 
 end IsWeakForm
 
@@ -444,63 +462,6 @@ theorem isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow [Γ.Finite
 
 /-! ### Serre derivative -/
 
-/-- Every `m`-th power `Δ ^ m` of the discriminant is annihilated by the Serre derivative of
-weight `12 * m`. -/
-theorem serreDerivative_discriminant_pow (m : ℕ) :
-    Derivative.serreDerivative (12 * m : ℤ) (discriminant ^ m) = 0 := by
-  induction m with
-  | zero =>
-    have hD1 : Derivative.normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 :=
-      Derivative.normalizedDerivOfComplex_const 1
-    ext z
-    simp [Derivative.serreDerivative_apply, hD1]
-  | succ m ih =>
-    have hmd : MDiff (discriminant ^ m) := CuspForm.discriminant.holo'.pow m
-    have hmd₁ : MDiff discriminant := CuspForm.discriminant.holo'
-    have hwt : ((12 * (m + 1 : ℕ) : ℤ) : ℂ) = ((12 * (m : ℤ) : ℤ) : ℂ) + 12 := by
-      push_cast; ring
-    rw [pow_succ, hwt, Derivative.serreDerivative_mul ((12 * (m : ℤ) : ℤ) : ℂ) 12 hmd hmd₁, ih,
-      ModularForm.serreDerivative_discriminant, zero_mul, mul_zero, add_zero]
-
-private lemma normalizedDerivOfComplex_isBigO_exp {F : ℍ → ℂ} (hF : MDiff F) {C : ℝ}
-    (hC : F =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    Derivative.normalizedDerivOfComplex F =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  let e : ℍ → ℂ := fun τ ↦ Complex.exp ((C : ℂ) * Complex.I * (τ : ℂ))
-  have he_norm (τ : ℍ) : ‖e τ‖ = Real.exp (-C * τ.im) := by simp [e, Complex.norm_exp]
-  have he_mdiff : MDiff e := fun τ ↦
-    ((hasDerivAt_id (τ : ℂ)).const_mul
-      ((C : ℂ) * Complex.I)).cexp.differentiableAt.mdifferentiableAt.comp
-      τ τ.mdifferentiable_coe
-  have hprod_bdd : IsBoundedAtImInfty (e * F) := by
-    have he_O : e =O[atImInfty] fun τ ↦ Real.exp (-C * τ.im) :=
-      isBigO_of_le _ fun τ ↦ by simp [he_norm τ, Real.abs_exp]
-    exact (he_O.mul hC).congr_right fun τ ↦ by simp [← Real.exp_add]
-  have hDprod := Derivative.isBoundedAtImInfty_normalizedDerivOfComplex (he_mdiff.mul hF) hprod_bdd
-  have hDe : Derivative.normalizedDerivOfComplex e = (C / (2 * Real.pi) : ℂ) • e := by
-    ext τ
-    have hd : HasDerivAt (e ∘ ofComplex) (((C : ℂ) * Complex.I) * e τ) (τ : ℂ) := by
-      have h0 : HasDerivAt (fun z : ℂ ↦ Complex.exp ((C : ℂ) * Complex.I * z))
-          (((C : ℂ) * Complex.I) * e τ) (τ : ℂ) := by
-        simpa [e, mul_comm] using
-          ((hasDerivAt_id (τ : ℂ)).const_mul ((C : ℂ) * Complex.I)).cexp
-      refine h0.congr_of_eventuallyEq ?_
-      filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
-      simp [e, ofComplex_apply_of_im_pos hz]
-    simp only [Derivative.normalizedDerivOfComplex, hd.deriv, Pi.smul_apply, smul_eq_mul]
-    have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-    field_simp [h2pi, Complex.I_ne_zero]
-  have heDF : IsBoundedAtImInfty (e * Derivative.normalizedDerivOfComplex F) := by
-    have heq : e * Derivative.normalizedDerivOfComplex F =
-        Derivative.normalizedDerivOfComplex (e * F) - (C / (2 * Real.pi) : ℂ) • (e * F) := by
-      rw [Derivative.normalizedDerivOfComplex_mul e F he_mdiff hF, hDe, smul_mul_assoc]
-      ring
-    rw [heq]
-    exact hDprod.sub (hprod_bdd.const_smul_left _)
-  have heinv_O : (fun τ : ℍ ↦ (e τ)⁻¹) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) :=
-    isBigO_of_le _ fun τ ↦ by simp [norm_inv, he_norm τ, ← Real.exp_neg, Real.abs_exp]
-  refine (heinv_O.mul heDF).congr (fun τ ↦ ?_) (fun τ ↦ by simp)
-  simp [e, Complex.exp_ne_zero]
-
 /-- **The Serre derivative preserves weak forms**, raising the weight by `2`. -/
 theorem IsWeakForm.serreDerivative (hf : IsWeakForm Γ k f) :
     IsWeakForm Γ (k + 2) (Derivative.serreDerivative k f) where
@@ -512,7 +473,7 @@ theorem IsWeakForm.serreDerivative (hf : IsWeakForm Γ k f) :
     rw [Derivative.serreDerivative_slash_equivariant hf.mdifferentiable,
       Derivative.serreDerivative_eq]
     have hfg : MDiff (f ∣[k] g) := by rw [SL_slash]; exact hf.mdifferentiable.slash k _
-    have hD := normalizedDerivOfComplex_isBigO_exp hfg hC
+    have hD := Derivative.normalizedDerivOfComplex_isBigO_exp hfg hC
     have hE2 : (EisensteinSeries.E2 * (f ∣[k] g)) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) :=
       (Asymptotics.IsBigO.mul EisensteinSeries.isBoundedAtImInfty_E2 hC).congr_right
         fun _ ↦ by simp
