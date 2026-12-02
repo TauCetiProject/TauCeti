@@ -25,7 +25,8 @@ of the parity complex in the bases of generators of each parity, enumerated in a
 component in each residue field of `Q` is the torsion of the base change of the parity complex to
 that field when this base change is acyclic, and `0` otherwise
 (`HomologicalComplex.componentwiseParityTorsion`). It lives in the whole of `Q`, not in its units,
-so components on which the complex is acyclic are kept beside the others.
+so the zero components, at residue fields where the base change is not acyclic, are kept beside
+the nonzero ones.
 
 The parity complex depends on choices that change its bases by signs and deck monomials of `K`,
 so its torsion is well defined as a class modulo signed deck monomials
@@ -261,24 +262,12 @@ section Shift
 
 variable (k : ℤ)
 
-omit [Fintype ι] in
-/-- Shifting all degrees by `k` does not change the parity matrix. -/
-private theorem parityMatrix_add_const :
-    parityMatrix ψ g (fun i ↦ deg i + k) D = parityMatrix ψ g deg D := by
-  ext i j
-  rw [parityMatrix_apply, parityMatrix_apply,
-    show deg i + k + 1 - (deg j + k) = deg i + 1 - deg j by ring]
-
 /-- The generators of degree `a` for the degrees shifted by `k` are those of degree `a + k`. -/
 private def addConstSubtypeEquiv (a : ZMod 2) :
     {i // ((deg i : ℤ) : ZMod 2) = a + k} ≃ {i // ((deg i + k : ℤ) : ZMod 2) = a} :=
   Equiv.subtypeEquivRight fun i ↦ by
     rw [Int.cast_add]
-    constructor
-    · intro h
-      rw [h, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-    · intro h
-      rw [← h, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+    exact CharTwo.eq_add_iff_add_eq
 
 /-- The generator basis of the shift by `k` of the parity complex, indexed by the generators of
 degree `a` for the degrees shifted by `k` and rescaled by `ε a`. -/
@@ -421,9 +410,10 @@ theorem parityComplexTorsion_of_isEmpty [IsEmpty ι] :
   componentwiseParityTorsion_eq_one (by simp) (by simp)
 
 /-- With at least one generator and the zero differential, no base change of the parity complex to
-a residue field of `Q` is acyclic, so the parity torsion is `0`. For a single generator this is
-the zero-dimensional model: its parity complex is `Λ` in even degree and `0` in odd degree, whose
-even homology does not vanish; it is not the zero complex. -/
+a residue field of `Q` is acyclic, so the parity torsion is `0`. For a single generator, as in
+the zero-dimensional model, its parity complex is `Λ` in the parity of the degree of the generator
+and `0` in the other, whose homology in that parity does not vanish; it is not the zero
+complex. -/
 @[simp]
 theorem parityComplexTorsion_zero [Nonempty ι]
     {hD : ∀ i k, (0 : Matrix ι ι (NovikovSeries R H N)) i k ∈ gradeBy R N ψ (deg i + 1 - deg k)}
