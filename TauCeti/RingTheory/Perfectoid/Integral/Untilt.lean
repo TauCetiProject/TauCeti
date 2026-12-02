@@ -25,7 +25,8 @@ More generally, for an ideal `I` of `W(S)` such that `S` is complete for the ima
 under the zeroth-coordinate map and `p` is a nonunit in `W(S) ⧸ I`, the tilt of `W(S) ⧸ I`
 is canonically `S`. The equivalence is natural for ring homomorphisms inducing maps of the
 Witt-vector quotients, and its coordinates are computed by successive inverse Frobenius iterates.
-If the quotient is `p`-adically complete, Fontaine's map corresponds to the quotient map.
+If the quotient is `p`-adically complete, Fontaine's map corresponds to the quotient map,
+and the sharp of each inverse Frobenius iterate is the corresponding Teichmüller class.
 
 ## References
 
@@ -120,6 +121,17 @@ theorem untilt_preTiltEquivQuotient (x : S) :
     (I.preTiltEquivQuotient x).untilt = Ideal.Quotient.mk I (teichmuller p x) := by
   simpa only [map_teichmuller, fontaineTheta_teichmuller, RingEquiv.coe_toRingHom] using
     I.fontaineTheta_map_preTiltEquivQuotient (teichmuller p x)
+
+/-- The sharp of the `n`th inverse Frobenius iterate in the quotient tilt is the Teichmüller
+class of the corresponding iterate in the coefficient ring. -/
+@[simp]
+theorem untilt_iterate_frobeniusEquiv_symm_preTiltEquivQuotient (n : ℕ) (x : S) :
+    (((_root_.frobeniusEquiv (PreTilt (WittVector p S ⧸ I) p) p).symm^[n])
+      (I.preTiltEquivQuotient x)).untilt =
+      Ideal.Quotient.mk I (teichmuller p (((_root_.frobeniusEquiv S p).symm^[n]) x)) := by
+  exact (congrArg (fun y : PreTilt (WittVector p S ⧸ I) p ↦ y.untilt)
+    (RingHom.map_iterate_frobeniusEquiv_symm p I.preTiltEquivQuotient.toRingHom n x).symm).trans
+      (I.untilt_preTiltEquivQuotient _)
 
 /-- Under the Witt-vector map induced by `preTiltEquivQuotient`, the defining ideal `I`
 maps onto the kernel of Fontaine's map for `W(S) ⧸ I`. -/
