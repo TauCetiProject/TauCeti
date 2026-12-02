@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.Nat.Choose.Factorization
-import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -267,41 +266,17 @@ theorem factorial_dvd_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n :
     rw [norm_mul, norm_pow]
     exact (norm_factorial_eq_norm_factorial_div_mul_pow h n).ge
 
-open Nat Real in
-/-- For three natural summands with total at most `2b`, splitting their factorial loses at
-most `3 * (log b + 2)` from the multiplicity of a prime, including the prime two. -/
-theorem multiplicity_factorial_add_add_le {p b u v w : ℕ} [hp : Fact p.Prime]
-    (h : u + v + w ≤ 2 * b) :
-    (multiplicity p (u + v + w).factorial : ℝ) ≤
-      multiplicity p u.factorial + multiplicity p v.factorial +
-        multiplicity p w.factorial + 3 * (Real.log b + 2) := by
-  rcases b.eq_zero_or_pos with rfl | hb
-  · have hu : u = 0 := by omega
-    have hv : v = 0 := by omega
-    have hw : w = 0 := by omega
-    norm_num [hu, hv, hw]
-  have hsplit₃ : multiplicity p (u + v + w).factorial ≤
+open Nat in
+/-- Splitting a factorial into three summands loses at most twice the base-prime logarithm
+of their total from its prime multiplicity. -/
+theorem multiplicity_factorial_add_add_le {p : ℕ} [Fact p.Prime] (u v w : ℕ) :
+    multiplicity p (u + v + w)! ≤
       multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * Nat.log p (2 * b) := by
-    have h₁ := Nat.log_mono_right (b := p) (show u + v ≤ 2 * b by omega)
-    have h₂ := Nat.log_mono_right (b := p) h
-    have huv := TauCeti.multiplicity_factorial_add_le (p := p) u v
-    have huvw := TauCeti.multiplicity_factorial_add_le (p := p) (u + v) w
-    omega
-  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
-  have hlogp : (2 / 3 : ℝ) < Real.log p :=
-    (by linarith [log_two_gt_d9] : (2 / 3 : ℝ) < Real.log 2).trans_le (log_le_log (by norm_num) hp')
-  have hℓ := Real.natLog_le_logb (2 * b) p
-  rw [Real.logb, le_div_iff₀ (by linarith : 0 < log (p : ℝ))] at hℓ
-  push_cast at hℓ
-  rw [log_mul (by norm_num) (by positivity)] at hℓ
-  have hbound : 2 * (Nat.log p (2 * b) : ℝ) ≤ 3 * (Real.log b + 2) := by
-    nlinarith only [hℓ, log_two_lt_d9, mul_le_mul_of_nonneg_left hlogp.le
-      (Nat.cast_nonneg (Nat.log p (2 * b)) : (0 : ℝ) ≤ Nat.log p (2 * b))]
-  have hreal : (multiplicity p (u + v + w).factorial : ℝ) ≤
-      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * (Nat.log p (2 * b) : ℝ) := by exact_mod_cast hsplit₃
-  linarith only [hreal, hbound]
+        2 * Nat.log p (u + v + w) := by
+  have hlog := Nat.log_mono_right (b := p) (show u + v ≤ u + v + w by omega)
+  have huv := multiplicity_factorial_add_le (p := p) u v
+  have huvw := multiplicity_factorial_add_le (p := p) (u + v) w
+  omega
 
 
 end TauCeti
