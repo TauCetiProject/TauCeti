@@ -13,10 +13,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 The graph of a linear map from a vector space to its dual is Lagrangian, and also isotropic, for
 the canonical cotangent symplectic form precisely when the induced bilinear pairing is symmetric
-(`TauCeti.isLagrangian_cotangent_graph_iff`, `TauCeti.isIsotropic_cotangent_graph_iff`). The same
-criterion holds for the continuous dual of a normed space. In particular, the graph of the
-Hessian of a twice continuously differentiable real function is Lagrangian. The derivative of
-the differential graph has this Hessian graph as its range, and the Liouville form pulls back
+(`TauCeti.isLagrangian_cotangent_graph_iff`, `TauCeti.isIsotropic_cotangent_graph_iff`). The
+Lagrangian criterion also holds for the continuous dual of a normed space. In particular, the graph
+of the Hessian of a twice continuously differentiable real function is Lagrangian. The derivative
+of the differential graph has this Hessian graph as its range, and the Liouville form pulls back
 to the differential of the function.
 
 The Hessian graph is the tangent-space model of the graph of the differential of a function,
