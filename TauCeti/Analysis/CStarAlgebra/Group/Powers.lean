@@ -45,9 +45,12 @@ of the canonical tracial state whenever `TauCeti.HasPowersProperty Γ` holds:
   (`TauCeti.eq_reducedGroupCStarAlgebraTrace_of_hasPowersProperty`,
   `TauCeti.eq_reducedGroupCStarAlgebraTracePositive_of_hasPowersProperty`, and
   `TauCeti.tracialStates_reducedGroupCStarAlgebra_eq_singleton`).
-* **Free groups**: transferring along `TauCeti.reducedGroupCStarAlgebraEquivOfApply` and
-  specializing via `FreeGroup.hasPowersProperty_of_ne` gives
-  `TauCeti.reducedFreeGroup_isSimpleRing` and `TauCeti.reducedFreeGroup_trace_unique`.
+* **Generated C⋆-algebras on `ℓ²(Γ, ℂ)` and free groups**: transferring along
+  `TauCeti.reducedGroupCStarAlgebraEquivOfApply` yields
+  `TauCeti.isSimpleRing_generatedCStarAlgebra_of_hasPowersProperty` and
+  `TauCeti.eq_inner_single_of_hasPowersProperty`, and specializing via
+  `FreeGroup.hasPowersProperty_of_ne` gives `TauCeti.reducedFreeGroup_isSimpleRing` and
+  `TauCeti.reducedFreeGroup_trace_unique`.
 
 ## References
 
@@ -428,19 +431,59 @@ theorem tracialStates_reducedGroupCStarAlgebra_eq_singleton {Γ : Type*} [Group 
       toWeakDual_mem_tracialStates_iff]
     exact isTracialState_reducedGroupCStarAlgebraTracePositive
 
+/-- **Simplicity of `generatedCStarAlgebra ℂ lam` under the Powers property.** When `Γ` has the
+Powers property and `lam : Γ → B(ℓ²(Γ, ℂ))` acts by left translation `(lam g ξ) h = ξ (g⁻¹ * h)`,
+`generatedCStarAlgebra ℂ lam` is a simple ring (every two-sided ideal, closed or not, is `⊥` or
+`⊤`). -/
+theorem isSimpleRing_generatedCStarAlgebra_of_hasPowersProperty {Γ : Type*} [Group Γ]
+    (hΓ : HasPowersProperty Γ)
+    {lam : Γ → (lp (fun _ : Γ ↦ ℂ) 2 →L[ℂ] lp (fun _ : Γ ↦ ℂ) 2)}
+    (hlam : ∀ g ξ h, lam g ξ h = ξ (g⁻¹ * h)) :
+    IsSimpleRing (generatedCStarAlgebra ℂ lam) := by
+  let _ : MeasurableSpace Γ := ⊤
+  have _ : MeasurableMul Γ := DiscreteMeasurableSpace.toMeasurableMul
+  exact IsSimpleRing.of_ringEquiv
+    (reducedGroupCStarAlgebraEquivOfApply hlam).toRingEquiv
+    (isSimpleRing_reducedGroupCStarAlgebra_of_hasPowersProperty hΓ)
+
+/-- **Uniqueness of the trace on `generatedCStarAlgebra ℂ lam` under the Powers property.** When
+`Γ` has the Powers property and `lam : Γ → B(ℓ²(Γ, ℂ))` acts by left translation
+`(lam g ξ) h = ξ (g⁻¹ * h)`, every continuous unital tracial linear functional on
+`generatedCStarAlgebra ℂ lam` equals the vector state
+`x ↦ ⟪lp.single 2 1 1, x (lp.single 2 1 1)⟫_ℂ`. -/
+theorem eq_inner_single_of_hasPowersProperty {Γ : Type*} [Group Γ] [DecidableEq Γ]
+    (hΓ : HasPowersProperty Γ)
+    {lam : Γ → (lp (fun _ : Γ ↦ ℂ) 2 →L[ℂ] lp (fun _ : Γ ↦ ℂ) 2)}
+    (hlam : ∀ g ξ h, lam g ξ h = ξ (g⁻¹ * h))
+    (φ : generatedCStarAlgebra ℂ lam →L[ℂ] ℂ)
+    (hone : φ 1 = 1) (htrace : ∀ x y, φ (x * y) = φ (y * x))
+    (x : generatedCStarAlgebra ℂ lam) :
+    φ x = ⟪lp.single 2 (1 : Γ) (1 : ℂ),
+      (x : lp (fun _ : Γ ↦ ℂ) 2 →L[ℂ] lp (fun _ : Γ ↦ ℂ) 2)
+        (lp.single 2 (1 : Γ) (1 : ℂ))⟫_ℂ := by
+  let _ : MeasurableSpace Γ := ⊤
+  have _ : MeasurableMul Γ := DiscreteMeasurableSpace.toMeasurableMul
+  let e := reducedGroupCStarAlgebraEquivOfApply hlam
+  let eCLM : reducedGroupCStarAlgebra Γ →L[ℂ] generatedCStarAlgebra ℂ lam :=
+    ⟨e.toAlgEquiv.toLinearMap, continuous_reducedGroupCStarAlgebraEquivOfApply hlam⟩
+  have heCLM (u : reducedGroupCStarAlgebra Γ) : eCLM u = e u := rfl
+  let ψ : reducedGroupCStarAlgebra Γ →L[ℂ] ℂ := φ.comp eCLM
+  have hψ : ψ (e.symm x) = reducedGroupCStarAlgebraTrace Γ (e.symm x) :=
+    eq_reducedGroupCStarAlgebraTrace_of_hasPowersProperty hΓ ψ
+      (by simp [ψ, heCLM, hone]) (fun u v ↦ by simp [ψ, heCLM, htrace]) (e.symm x)
+  have hφx : φ x = ψ (e.symm x) := by simp [ψ, heCLM]
+  exact hφx.trans
+    (hψ.trans (reducedGroupCStarAlgebraTrace_reducedGroupCStarAlgebraEquivOfApply_symm hlam x))
+
 /-- Powers's theorem: the reduced C⋆-algebra of a free group on a basis with two distinct elements
 is simple as a ring (every two-sided ideal, closed or not, is `⊥` or `⊤`). -/
 theorem reducedFreeGroup_isSimpleRing {ι : Type*} (a b : ι) (hab : a ≠ b)
     (lam : FreeGroup ι →
       (lp (fun _ : FreeGroup ι ↦ ℂ) 2 →L[ℂ] lp (fun _ : FreeGroup ι ↦ ℂ) 2))
     (hlam : ∀ g ξ h, lam g ξ h = ξ (g⁻¹ * h)) :
-    IsSimpleRing (generatedCStarAlgebra ℂ lam) := by
-  let _ : MeasurableSpace (FreeGroup ι) := ⊤
-  have _ : MeasurableMul (FreeGroup ι) := DiscreteMeasurableSpace.toMeasurableMul
-  exact IsSimpleRing.of_ringEquiv
-    (reducedGroupCStarAlgebraEquivOfApply hlam).toRingEquiv
-    (isSimpleRing_reducedGroupCStarAlgebra_of_hasPowersProperty
-      (FreeGroup.hasPowersProperty_of_ne hab))
+    IsSimpleRing (generatedCStarAlgebra ℂ lam) :=
+  isSimpleRing_generatedCStarAlgebra_of_hasPowersProperty
+    (FreeGroup.hasPowersProperty_of_ne hab) hlam
 
 /-- Uniqueness of the trace: every continuous unital tracial linear functional on the reduced
 C⋆-algebra of a free group on a basis with two distinct elements equals the canonical trace
@@ -454,22 +497,9 @@ theorem reducedFreeGroup_trace_unique {ι : Type*} [DecidableEq ι] (a b : ι) (
     (x : generatedCStarAlgebra ℂ lam) :
     φ x = inner ℂ (lp.single 2 (1 : FreeGroup ι) (1 : ℂ))
       ((x : lp (fun _ : FreeGroup ι ↦ ℂ) 2 →L[ℂ] lp (fun _ : FreeGroup ι ↦ ℂ) 2)
-        (lp.single 2 (1 : FreeGroup ι) (1 : ℂ))) := by
-  let _ : MeasurableSpace (FreeGroup ι) := ⊤
-  have _ : MeasurableMul (FreeGroup ι) := DiscreteMeasurableSpace.toMeasurableMul
-  let e := reducedGroupCStarAlgebraEquivOfApply hlam
-  let eCLM : reducedGroupCStarAlgebra (FreeGroup ι) →L[ℂ] generatedCStarAlgebra ℂ lam :=
-    ⟨e.toAlgEquiv.toLinearMap, continuous_reducedGroupCStarAlgebraEquivOfApply hlam⟩
-  have heCLM (u : reducedGroupCStarAlgebra (FreeGroup ι)) : eCLM u = e u := rfl
-  let ψ : reducedGroupCStarAlgebra (FreeGroup ι) →L[ℂ] ℂ := φ.comp eCLM
-  have hψ : ψ (e.symm x) =
-      reducedGroupCStarAlgebraTrace (FreeGroup ι) (e.symm x) :=
-    eq_reducedGroupCStarAlgebraTrace_of_hasPowersProperty
-      (FreeGroup.hasPowersProperty_of_ne hab) ψ
-      (by simp [ψ, heCLM, hone]) (fun u v ↦ by simp [ψ, heCLM, htrace]) (e.symm x)
-  have hφx : φ x = ψ (e.symm x) := by simp [ψ, heCLM]
-  exact hφx.trans
-    (hψ.trans (reducedGroupCStarAlgebraTrace_reducedGroupCStarAlgebraEquivOfApply_symm hlam x))
+        (lp.single 2 (1 : FreeGroup ι) (1 : ℂ))) :=
+  eq_inner_single_of_hasPowersProperty
+    (FreeGroup.hasPowersProperty_of_ne hab) hlam φ hone htrace x
 
 end SimplicityAndUniqueTrace
 
