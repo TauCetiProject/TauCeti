@@ -530,6 +530,25 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation
       isCompact_univ he_inj.injOn (fun q _ ↦ hde q) hu (fun _ _ ↦ mem_univ _) J hc hJc hfloer hE
   exact ⟨x, hx, h⟩
 
+/-- **Regularity of the structures at infinity.** Structures `J(z, x)` that are cylindrical on the
+end of the plane beyond the height `T₀`, `J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀` where `φ` is the
+end lift of the positive plane, have structures at infinity `J_∞` that are as regular in the charts
+of `M` as `J`: they are the structures of the circle of height `T₀`. -/
+theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_end {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    {T₀ : ℝ} {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α Jend) (univ ×ˢ (extChartAt I α).target) := by
+  have hJend : Jend = fun t ↦ J (realChart positive.cylindricalEndLift (T₀, t)) :=
+    funext fun t ↦ funext fun x ↦ (hJe T₀ t x le_rfl).symm
+  rw [hJend, funext (almostComplexInChartAt_comp (I := I) (α := α) (J := J)
+    fun t ↦ realChart positive.cylindricalEndLift (T₀, t))]
+  exact (hJ α).comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd).contDiffOn
+    fun q hq ↦ ⟨mem_univ _, hq.2⟩
+
 omit [FiniteDimensional ℝ F] in
 /-- **Uniform tameness on the end of the plane.** Structures that are tamed by `ω`, continuous read
 in the charts of the compact manifold `M`, and cylindrical on the end beyond the height `T₀`, that
