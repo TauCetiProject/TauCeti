@@ -157,7 +157,8 @@ theorem exists_memSobolev_smulLeftCLM_one_add_norm_sq_rpow_neg (u : 𝓢'(E, ℂ
       exact ⟨C, fun _ ↦ hC⟩
     · exact ⟨0, fun h ↦ absurd h hi⟩
   choose C hC using hC
-  refine ⟨N, -t, memSobolev_neg_of_norm_le (C := c * ∑ i ∈ S, C i) fun φ ↦ ?_⟩
+  refine ⟨N, -t, memSobolev_neg_of_norm_le (p := 2) ENNReal.ofNat_ne_top (C := c * ∑ i ∈ S, C i)
+    fun φ ↦ ?_⟩
   rw [smulLeftCLM_apply_apply]
   refine (hc' _).trans ?_
   rw [mul_assoc, Finset.sum_mul]
