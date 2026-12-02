@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.AffineSpace.PolynomialGraph.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 
 /-!
 # The marked component of a Kronecker graph pulled back along a chart
@@ -28,8 +30,8 @@ structure; it is affine when `V` is. Write `j` for its inclusion into `W`, and `
 `q = pr_{Spec k[T]} ∘ j`, and `c` for the lift of `w`, so that `g ∘ c = y` and `q ∘ c = 0`.
 
 When `π` is étale (an *étale chart*), `q` is étale, so the marked component is smooth of relative
-dimension one over `Spec k`, with `c` a section of its structure morphism, and it is integral,
-being connected with regular local rings. If `π` maps the complement of `U ⊆ V` into a
+dimension one over `Spec k`, with `c` a section of its structure morphism, and it is
+geometrically integral over `Spec k` (hence integral). If `π` maps the complement of `U ⊆ V` into a
 hypersurface `V(h)` whose pullback `φ(h)` along `a_B` is nonzero, the principal open `D(φ(h))` of
 the line pulls back into `g⁻¹(U)` (this step holds over any commutative ring), and `g⁻¹(U)` is a
 nonempty dense open subset of the marked component, although `y` itself may lie outside `U`.
@@ -48,6 +50,8 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
 
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_markedComponent`: for an étale chart the
   marked component is smooth of relative dimension one over `Spec k`.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyIntegral_markedComponent`: for an étale chart it is
+  geometrically integral over `Spec k`.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_markedComponent`: for an étale chart it is integral.
 * `AlgebraicGeometry.Scheme.Hom.preimage_snd_basicOpen_subset_preimage_fst`: the principal open
   `D(φ(h))` pulls back into the preimage of `U`.
@@ -55,14 +59,14 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
   such as an étale one, the preimage of `U` in the marked component is nonempty.
 * `AlgebraicGeometry.Scheme.Hom.dense_preimage_markedComponent`: for an étale chart and open `U`,
   this preimage is dense.
+* `AlgebraicGeometry.Scheme.Hom.exists_marked_etale_curve`: existence of a marked étale curve
+  through a rational point over the origin meeting a dense open set.
 
 ## References
 
 * M. Kisin and R. Zhou, *Independence of ℓ for Frobenius conjugacy classes attached to abelian
   varieties*, arXiv:2103.09945v2, proofs of Corollary 5.2.7 and Proposition 5.3.5, where a curve
   through a rational point of a smooth chart meeting a dense open set is needed.
-* The Stacks Project, Lemma 33.25.4 (056T) and Properties, Lemma 28.7.7 (033N), for the
-  integrality of a connected scheme smooth over a field.
 -/
 
 public section
@@ -221,16 +225,21 @@ theorem nonempty_preimage_markedComponent [UniversallyOpen π] {h : MvPolynomial
 
 variable [Etale π]
 
-/-- The marked component of an étale chart is integral: it is connected, locally
-Noetherian, and smooth over `k`, hence has regular local rings. -/
-instance isIntegral_markedComponent : IsIntegral (π.markedComponent hB y hy).toScheme :=
+/-- The marked component of an étale chart is geometrically integral over `Spec k`, being
+connected, smooth over `k`, and equipped with a rational point. -/
+instance geometricallyIntegral_markedComponent :
+    GeometricallyIntegral ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _ ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) :=
   have := SmoothOfRelativeDimension.smooth 1 ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _ ≫
     Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
-  have : ∀ x, IsRegularLocalRing ((π.markedComponent hB y hy).toScheme.presheaf.stalk x) :=
-    TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth
-      ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _ ≫
-        Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
-  TauCeti.AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk _
+  TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section
+    (π.markedComponentPoint_comp_SpecMap_algebraMap hB y hy)
+
+/-- The marked component of an étale chart is integral, being geometrically integral over
+`Spec k`. -/
+instance isIntegral_markedComponent : IsIntegral (π.markedComponent hB y hy).toScheme :=
+  GeometricallyIntegral.isIntegral_of_subsingleton ((π.markedComponent hB y hy).ι ≫
+    pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
 
 /-- If the étale chart `π` maps the complement of an open `U` into a hypersurface
 `V(h)` with `φ(h) ≠ 0`, `φ` the base-`B` Kronecker substitution, then the preimage of `U` is a
@@ -240,6 +249,88 @@ theorem dense_preimage_markedComponent {h : MvPolynomial (Fin m) k} {U : V.Opens
     Dense (((π.markedComponent hB y hy).ι ≫ pullback.fst _ _) ⁻¹' U) :=
   (U.isOpen.preimage (Scheme.Hom.continuous _)).dense
     (π.nonempty_preimage_markedComponent hB y hy hU hh)
+
+private theorem exists_marked_etale_curve_of_isIntegral {k : Type u} [Field k] {m : ℕ}
+    {V : Scheme.{u}} [IsIntegral V] [IsAffine V]
+    (π : V ⟶ Spec (.of (MvPolynomial (Fin m) k))) [Etale π]
+    (y : Spec (.of k) ⟶ V)
+    (hy : y ≫ π = Spec.map (CommRingCat.ofHom (MvPolynomial.constantCoeff (R := k))))
+    (U : V.Opens) (hU : Dense (U : Set V)) :
+    ∃ (B : ℕ) (C : Scheme.{u}) (q : C ⟶ Spec (.of (Polynomial k))) (g : C ⟶ V)
+      (c : Spec (.of k) ⟶ C),
+      2 ≤ B ∧ IsAffine C ∧ Etale q ∧
+      g ≫ π = q ≫ Spec.map (CommRingCat.ofHom (polynomialGraph k m B)) ∧
+      c ≫ g = y ∧
+      c ≫ q = Spec.map (CommRingCat.ofHom (Polynomial.constantCoeff (R := k))) ∧
+      SmoothOfRelativeDimension 1
+        (q ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) ∧
+      GeometricallyIntegral
+        (q ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) ∧
+      (g ⁻¹ᵁ U : Set C).Nonempty ∧ Dense (g ⁻¹ᵁ U : Set C) := by
+  have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian π
+  obtain ⟨h, hh, hsub⟩ := π.exists_ne_zero_image_subset_zeroLocus U.isOpen.isClosed_compl
+    (Set.compl_ne_univ.mpr hU.nonempty)
+  obtain ⟨B, hB2, -, hφ⟩ := exists_avoiding_graph hh
+  have hB : B ≠ 0 := by omega
+  refine ⟨B, (π.markedComponent hB y hy).toScheme,
+    (π.markedComponent hB y hy).ι ≫ pullback.snd _ _,
+    (π.markedComponent hB y hy).ι ≫ pullback.fst _ _,
+    π.markedComponentPoint hB y hy, hB2, inferInstance, inferInstance,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [Category.assoc, pullback.condition, ← Category.assoc]
+  · exact π.markedComponentPoint_ι_fst hB y hy
+  · exact π.markedComponentPoint_ι_snd hB y hy
+  · rw [Category.assoc]
+    exact inferInstance
+  · rw [Category.assoc]
+    exact inferInstance
+  · exact π.nonempty_preimage_markedComponent hB y hy hsub hφ
+  · exact π.dense_preimage_markedComponent hB y hy hsub hφ
+
+/-- **The marked étale curve over an étale chart.** Given a scheme `V` with an étale morphism
+`π : V ⟶ Spec k[X_0, …, X_{m-1}]` over a field `k`, a `k`-rational point `y` of `V` with `π(y) = 0`,
+and a dense open `U ⊆ V`, there exist a base `B ≥ 2`, an affine curve `C` smooth of relative
+dimension one and geometrically integral over `k`, an étale morphism `q : C ⟶ Spec k[T]`, a
+morphism `g : C ⟶ V` with `π ∘ g = a_B ∘ q`, and a `k`-point `c` of `C` with `g(c) = y` and
+`q(c) = 0` such that `g⁻¹(U)` is nonempty and dense in `C`. -/
+theorem exists_marked_etale_curve {k : Type u} [Field k] {m : ℕ} {V : Scheme.{u}}
+    (π : V ⟶ Spec (.of (MvPolynomial (Fin m) k))) [Etale π]
+    (y : Spec (.of k) ⟶ V)
+    (hy : y ≫ π = Spec.map (CommRingCat.ofHom (MvPolynomial.constantCoeff (R := k))))
+    (U : V.Opens) (hU : Dense (U : Set V)) :
+    ∃ (B : ℕ) (C : Scheme.{u}) (q : C ⟶ Spec (.of (Polynomial k))) (g : C ⟶ V)
+      (c : Spec (.of k) ⟶ C),
+      2 ≤ B ∧ IsAffine C ∧ Etale q ∧
+      g ≫ π = q ≫ Spec.map (CommRingCat.ofHom (polynomialGraph k m B)) ∧
+      c ≫ g = y ∧
+      c ≫ q = Spec.map (CommRingCat.ofHom (Polynomial.constantCoeff (R := k))) ∧
+      SmoothOfRelativeDimension 1
+        (q ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) ∧
+      GeometricallyIntegral
+        (q ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) ∧
+      (g ⁻¹ᵁ U : Set C).Nonempty ∧ Dense (g ⁻¹ᵁ U : Set C) := by
+  have : Smooth (Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := k) (σ := Fin m)))) :=
+    HasRingHomProperty.Spec_iff.mpr <| by
+      rw [CommRingCat.hom_ofHom, ← MvPolynomial.algebraMap_eq, RingHom.smooth_algebraMap]
+      infer_instance
+  obtain ⟨V₀, hV₀, hV₀int, -, y₀, hy₀_ι⟩ :=
+    Smooth.exists_isAffineOpen_isIntegral_of_mem
+      (π ≫ Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := k)))) y
+      (TopologicalSpace.Opens.mem_top (y default))
+  have : IsAffine V₀.toScheme := hV₀
+  have : IsIntegral V₀.toScheme := hV₀int
+  have : Etale (V₀.ι ≫ π) := inferInstanceAs (Etale (V₀.ι ≫ π))
+  have hy₀ : y₀ ≫ (V₀.ι ≫ π) = Spec.map (CommRingCat.ofHom MvPolynomial.constantCoeff) := by
+    rw [← Category.assoc, hy₀_ι, hy]
+  have hU₀ : Dense ((V₀.ι ⁻¹ᵁ U : V₀.toScheme.Opens) : Set V₀.toScheme) :=
+    hU.preimage V₀.ι.isOpenMap
+  obtain ⟨B, C, q, g₀, c, hB2, _, _, hg₀, hcg₀, hcq, hsmooth, hgi, hne, hdense⟩ :=
+    exists_marked_etale_curve_of_isIntegral (V₀.ι ≫ π) y₀ hy₀ (V₀.ι ⁻¹ᵁ U) hU₀
+  refine ⟨B, C, q, g₀ ≫ V₀.ι, c, hB2, inferInstance, inferInstance,
+    by rw [Category.assoc, hg₀], by rw [← Category.assoc, hcg₀, hy₀_ι], hcq,
+    hsmooth, hgi, ?_, ?_⟩
+  · simpa only [Scheme.Hom.comp_preimage] using hne
+  · simpa only [Scheme.Hom.comp_preimage] using hdense
 
 end Field
 
