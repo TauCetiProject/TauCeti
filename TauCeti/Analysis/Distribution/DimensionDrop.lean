@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
 public import TauCeti.Analysis.Distribution.Mass.Measure
 public import TauCeti.Analysis.Distribution.Rectifiable.Basic
-import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
+import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 
 /-!
 # Pushforwards of currents that lose dimension vanish
@@ -18,7 +18,8 @@ This file proves the forms of this statement that apply to the currents and push
 Euclidean charts:
 
 * **Forms above the dimension.** A test form of degree greater than the dimension of the space is
-  zero (`TestFunction.eq_zero_of_finrank_lt`), so every current of such a degree is zero.
+  zero (`TestFunction.eq_zero_of_finrank_lt`, proved with the top-degree test forms), so every
+  current of such a degree is zero.
 * **Smooth maps of low rank.** Let `T` be a `k`-current of locally finite mass and `Φ` a map
   smooth on `Ω`. If the derivative `DΦ(x)` has rank less than `k` at `‖T‖`-almost every point,
   then the pushforward `T ∘ (χ Φ^*)` is zero, for every cutoff `χ`
@@ -63,19 +64,6 @@ public section
 
 open Set Filter TopologicalSpace TestFunction MeasureTheory
 open scoped Distributions Topology NNReal ENNReal
-
-namespace TestFunction
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞}
-
-/-- A test form of degree greater than the dimension of the space is zero. -/
-theorem eq_zero_of_finrank_lt [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
-    (ω : 𝓓^{n}(Ω, E [⋀^ι]→L[ℝ] F)) (h : Module.finrank ℝ E < Fintype.card ι) : ω = 0 := by
-  ext x : 1
-  simpa using (ω x).eq_zero_of_finrank_lt h
-
-end TestFunction
 
 namespace Distribution
 
