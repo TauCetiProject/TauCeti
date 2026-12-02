@@ -16,9 +16,11 @@ import TauCeti.Analysis.Complex.EquivRealProd
 A real-parametric adapted chart can be used over a complex source by taking `Re z` as the
 parameter and retaining `Im z`. The graph chart and its inverse inherit the `C^m` regularity of
 the real chart inverse and of the real chart, in both real source variables and the fiber
-coordinate. If a family of real charts converges in `C^n` on an open window, together with their
-inverses, then the complex graph charts and their inverses converge in `C^n` over the
-corresponding complex windows.
+coordinate. Convergence is transferred pointwise, in each direction separately: if the real chart
+inverses are eventually `C^n` on an open window and converge in `C^n` at the real reading
+`(re z, y)` of a point `(z, y)`, then the graph charts converge in `C^n` at that point; likewise,
+if the real charts are eventually `C^n` on an open window and converge at the real reading of a
+point, then the inverse graph charts converge at that point.
 -/
 
 public noncomputable section
@@ -193,10 +195,10 @@ section ComplexGraphs
 variable {A E F : Type*} {l : Filter A} {n : ℕ∞}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Let real-parametric charts `c i` be eventually `C^n` on an open set `T`, with inverses
-converging to the inverse of `c₀` in every derivative through order `n` at the real reading
-`(re q.1, q.2)` of a point `q`, which lies in `T`. Then the complex graph charts converge to the
-graph chart of `c₀` in the same sense at `q`. -/
+/-- Let the inverses `(c i).symm` of real-parametric charts be eventually `C^n` on an open
+set `T`, on which `c₀.symm` is `C^n`, and converge to `c₀.symm` in every derivative through order
+`n` at the real reading `(re q.1, q.2)` of a point `q`, which lies in `T`. Then the complex graph
+charts converge to the graph chart of `c₀` in the same sense at `q`. -/
 theorem tendstoContDiffAt_complexGraphFromRealParametricChart
     {c : A → OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)}
     {c₀ : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)} {T : Set (ℝ × E)}
@@ -212,10 +214,10 @@ theorem tendstoContDiffAt_complexGraphFromRealParametricChart
     (hT.preimage hQ.continuous) hT hq hQ.contDiffOn
     contDiff_forwardCoordinates (fun _ h ↦ h) hI₀ hC
 
-/-- Let real-parametric charts `c i` be eventually `C^n` on an open set `S`, converging to the
-`C^n` chart `c₀` in every derivative through order `n` at the point
-`((re q.1, q.2.1), q.2.2)`, which lies in `S`. Then the inverse complex graph charts converge to
-the inverse graph chart of `c₀` in the same sense at `q`. -/
+/-- Let real-parametric charts `c i` be eventually `C^n` on an open set `S`, on which `c₀` is
+`C^n`, and converge to `c₀` in every derivative through order `n` at the real reading
+`((re q.1, q.2.1), q.2.2)` of a point `q`, which lies in `S`. Then the inverse complex graph
+charts converge to the inverse graph chart of `c₀` in the same sense at `q`. -/
 theorem tendstoContDiffAt_complexGraphFromRealParametricChart_symm
     {c : A → OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)}
     {c₀ : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)} {S : Set ((ℝ × F) × F)}
