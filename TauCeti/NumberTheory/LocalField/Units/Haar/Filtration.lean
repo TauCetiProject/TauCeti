@@ -17,8 +17,8 @@ Let `K` be a nonarchimedean local field whose residue field has `q` elements, an
 `d^×x = TauCeti.unitsHaar K` be the Haar measure on `Kˣ` giving the units `𝒪[K]ˣ = U(K,0)` mass
 one. Each step `U(K,n)` of the unit filtration is an open subgroup of the compact group `U(K,0)`,
 so its cosets partition `U(K,0)` into `[U(K,0) : U(K,n)]` pieces of equal mass, and
-`d^×x(U(K,n)) = [U(K,0) : U(K,n)]⁻¹`. In positive depth the index is `(q - 1) q ^ n`, so
-`d^×x(U(K,n+1)) = ((q - 1) q ^ n)⁻¹`; for instance `d^×x(1 + 4ℤ₂) = 1/2`.
+`d^×x(U(K,n)) = [U(K,0) : U(K,n)]⁻¹`. The index of `U(K,n+1)` in `U(K,0)` is `(q - 1) q ^ n`,
+so `d^×x(U(K,n+1)) = ((q - 1) q ^ n)⁻¹`; for instance `d^×x(1 + 4ℤ₂) = 1/2`.
 
 ## Main results
 

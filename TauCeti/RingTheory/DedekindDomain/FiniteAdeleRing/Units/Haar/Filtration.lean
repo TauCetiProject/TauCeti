@@ -20,7 +20,8 @@ component at `v` lies in the `n`-th unit group `U(K_v,n)` and whose component at
 lies in `𝒪_wˣ` form the box `unitFiltrationBox K v n` of the restricted product, of `d^×x_f`
 mass `[U(K_v,0) : U(K_v,n)]⁻¹`: by `haarMeasure_integralUnits_eq_map_restrictedHaar`, `d^×x_f` is
 the restricted product of the local measures `d^×x_w` with `d^×x_w(𝒪_wˣ) = 1`, so a box with factor
-`S` at `v` and `𝒪_wˣ` elsewhere has mass `∏_w d^×x_w(C_w) = d^×x_v(S)`. When `v` has absolute norm
+`S` at `v` and `𝒪_wˣ` elsewhere has mass `∏_w d^×x_w(C_w) = d^×x_v(S)`, where `C_v = S` and
+`C_w = 𝒪_wˣ` for `w ≠ v`. When `v` has absolute norm
 `q` and `n = m + 1`, the mass is `((q - 1) q ^ m)⁻¹`.
 
 ## Main results
