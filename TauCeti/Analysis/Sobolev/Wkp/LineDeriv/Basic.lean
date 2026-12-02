@@ -674,12 +674,9 @@ theorem Wkp.norm_iteratedGradient_one_le_sum {ι : Type*} [Fintype ι] (U : Wkp 
       ‖Wkp.iteratedGradient 1 U x‖ ≤ ‖∑ i, ∑ j, ‖g i j x‖‖ := by
     filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hent i j] with x hx
     rw [Real.norm_of_nonneg (by positivity)]
-    refine ((Wkp.iteratedGradient 1 U x).opNorm_le_sum_norm_apply_orthonormalBasis b).trans
-      (Finset.sum_le_sum fun i _ => ?_)
-    rw [← innerSL_apply_norm ℝ]
-    refine ((innerSL ℝ (Wkp.iteratedGradient 1 U x (b i))).opNorm_le_sum_norm_apply_orthonormalBasis
-      b).trans_eq (Finset.sum_congr rfl fun j _ => ?_)
-    rw [innerSL_apply_apply, hx i j]
+    refine ((Wkp.iteratedGradient 1 U x).opNorm_le_sum_sum_norm_inner_orthonormalBasis b b).trans_eq
+      (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)
+    rw [← hx i j, real_inner_comm]
   -- Integrate, using the triangle inequality in `Lᵖ` for the finite sums.
   have hsum : eLpNorm (fun x => ∑ i, ∑ j, ‖g i j x‖) p (mu.restrict Omega) ≤
       ∑ i, ∑ j, eLpNorm (g i j) p (mu.restrict Omega) := by
