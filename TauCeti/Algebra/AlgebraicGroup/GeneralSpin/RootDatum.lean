@@ -60,6 +60,8 @@ the dual of `TauCeti.Symplectic.diagonalRootBase`, those of `GSpin_{2n}` and `GS
   orthogonal to the coroots, with their counterparts for `GSpin_{2n}`.
 * `TauCeti.gspinOddRootDatum_coreflection_fst` and `TauCeti.gspinEvenRootDatum_coreflection_fst`:
   on the first factor, the coreflections of `GSpin` are those of `SO`.
+* `TauCeti.gspRootDatum_reflection_fst` and `TauCeti.gsoRootDatum_reflection_fst`: on the first
+  factor, the reflections of `GSp₂ₙ` and `GSO₂ₙ` are those of `Sp₂ₙ` and `SO_{2n}`.
 * `TauCeti.gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection` and its counterpart for
   `GSpin_{2n}`: the coreflections preserve the pairing with `Υ`.
 
@@ -294,6 +296,16 @@ theorem gspinOddRootDatum_coreflection_fst (i : GLSymplecticFin.RootSubgroupInde
       (soOddRootDatum.{u} n).coreflection i y.1 := by
   rw [gspinOddRootDatum, RootPairing.extendCoroot_coreflection_fst]
 
+/-- On the first factor, the reflections of `GSp₂ₙ` are those of `Sp₂ₙ`. -/
+@[simp]
+theorem gspRootDatum_reflection_fst (i : GLSymplecticFin.RootSubgroupIndex n)
+    (x : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
+    ((gspRootDatum.{u} n).reflection i x).1 =
+      (Symplectic.diagonalRootDatum.{u} n).reflection i x.1 := by
+  rw [← flip_gspinOddRootDatum, ← RootPairing.coreflection_eq_flip_reflection,
+    gspinOddRootDatum_coreflection_fst, RootPairing.coreflection_eq_flip_reflection,
+    flip_soOddRootDatum]
+
 /-- The coreflections of `GSpin_{2n+1}` preserve the pairing with `Υ`, which is orthogonal to the
 coroots. -/
 theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection
@@ -474,6 +486,15 @@ theorem gspinEvenRootDatum_coreflection_fst (x : TypeDRoot n) (y : (Fin n → �
     ((gspinEvenRootDatum n).coreflection x y).1 =
       (typeDClassicalRootDatum n).coreflection x y.1 := by
   rw [gspinEvenRootDatum, RootPairing.extendCoroot_coreflection_fst]
+
+/-- On the first factor, the reflections of `GSO₂ₙ` are those of `SO_{2n}`. -/
+@[simp]
+theorem gsoRootDatum_reflection_fst (x : TypeDRoot n) (y : (Fin n → ℤ) × ℤ) :
+    ((gsoRootDatum n).reflection x y).1 =
+      (typeDClassicalRootDatum n).reflection x y.1 := by
+  rw [← flip_gspinEvenRootDatum, ← RootPairing.coreflection_eq_flip_reflection,
+    gspinEvenRootDatum_coreflection_fst, RootPairing.coreflection_eq_flip_reflection,
+    flip_typeDClassicalRootDatum]
 
 /-- The coreflections of `GSpin_{2n}` preserve the pairing with `Υ`, which is orthogonal to the
 coroots. -/

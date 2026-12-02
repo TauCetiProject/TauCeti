@@ -41,11 +41,6 @@ with `0` for `SO_{2n+1}`, so the Weyl group permutes them.
 
 ## Main results
 
-* `TauCeti.Symplectic.coe_diagonalRootDatum_reflection`: in coordinates, the reflections of `Sp₂ₙ`
-  are its coreflections.
-* `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_reflection` and
-  `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_coreflection`: the reflections and the
-  coreflections of `Sp₂ₙ` preserve the dot product.
 * `TauCeti.Symplectic.mem_standardWeights` and `TauCeti.mem_soOddStandardWeights`: the weights
   are `±εₐ`, with `0` added for `SO_{2n+1}`; with
   `TauCeti.Symplectic.mem_standardWeights_iff_dotProduct_self_eq_one` and
@@ -75,59 +70,6 @@ universe u
 variable {n : ℕ}
 
 namespace Symplectic
-
-/-- **The coreflections of `Sp₂ₙ` preserve the dot product**: each is a signed permutation of the
-coordinates. -/
-@[simp]
-theorem dotProduct_self_diagonalRootDatum_coreflection (p : GLSymplecticFin.RootSubgroupIndex n)
-    (y : ULift.{u} (Fin n) → ℤ) :
-    (diagonalRootDatum.{u} n).coreflection p y ⬝ᵥ (diagonalRootDatum.{u} n).coreflection p y =
-      y ⬝ᵥ y := by
-  simp only [dotProduct]
-  cases p with
-  | positiveLong i | negativeLong i =>
-    refine Fintype.sum_congr _ _ fun a ↦ ?_
-    simp only [diagonalRootDatum_coreflection_positiveLong_apply,
-      diagonalRootDatum_coreflection_negativeLong_apply]
-    split_ifs <;> ring
-  | difference i j hij =>
-    simp only [diagonalRootDatum_coreflection_difference_apply]
-    exact Fintype.sum_equiv (Equiv.swap _ _) _ _ fun _ ↦ rfl
-  | positiveSum i j hij | negativeSum i j hij =>
-    simp only [diagonalRootDatum_coreflection_positiveSum_apply,
-      diagonalRootDatum_coreflection_negativeSum_apply]
-    refine Fintype.sum_equiv (Equiv.swap (ULift.up i) (ULift.up j)) _ _ fun a ↦ ?_
-    split_ifs with h
-    · ring
-    · rw [not_or] at h
-      rw [Equiv.swap_apply_of_ne_of_ne h.1 h.2]
-
-/-- In coordinates, the reflections of `Sp₂ₙ` are its coreflections: both are the same signed
-permutations of the coordinates. -/
-theorem coe_diagonalRootDatum_reflection (p : GLSymplecticFin.RootSubgroupIndex n)
-    (y : ULift.{u} (Fin n) →₀ ℤ) :
-    ⇑((diagonalRootDatum.{u} n).reflection p y) = (diagonalRootDatum.{u} n).coreflection p ⇑y := by
-  ext a
-  cases p with
-  | positiveLong i => rw [diagonalRootDatum_reflection_positiveLong_apply,
-      diagonalRootDatum_coreflection_positiveLong_apply]
-  | negativeLong i => rw [diagonalRootDatum_reflection_negativeLong_apply,
-      diagonalRootDatum_coreflection_negativeLong_apply]
-  | difference i j hij => rw [diagonalRootDatum_reflection_difference_apply,
-      diagonalRootDatum_coreflection_difference_apply]
-  | positiveSum i j hij => rw [diagonalRootDatum_reflection_positiveSum_apply,
-      diagonalRootDatum_coreflection_positiveSum_apply]
-  | negativeSum i j hij => rw [diagonalRootDatum_reflection_negativeSum_apply,
-      diagonalRootDatum_coreflection_negativeSum_apply]
-
-/-- **The reflections of `Sp₂ₙ` preserve the dot product**: in coordinates they are its
-coreflections. -/
-@[simp]
-theorem dotProduct_self_diagonalRootDatum_reflection (p : GLSymplecticFin.RootSubgroupIndex n)
-    (y : ULift.{u} (Fin n) →₀ ℤ) :
-    ⇑((diagonalRootDatum.{u} n).reflection p y) ⬝ᵥ ⇑((diagonalRootDatum.{u} n).reflection p y) =
-      ⇑y ⬝ᵥ ⇑y := by
-  rw [coe_diagonalRootDatum_reflection, dotProduct_self_diagonalRootDatum_coreflection]
 
 /-! ### The standard representation of `Sp₂ₙ` -/
 

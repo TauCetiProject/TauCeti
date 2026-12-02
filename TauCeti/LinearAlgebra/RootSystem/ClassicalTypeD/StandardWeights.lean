@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.RootDatum
-import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -99,20 +98,6 @@ zero. -/
 @[simp]
 theorem sum_typeDClassicalStandardWeights : ∑ y ∈ typeDClassicalStandardWeights n, y = 0 :=
   sum_signedCoordinateVectors
-
-/-- The reflection of `SO_{2n}` in a root `x` is `y ↦ y - (y ⬝ᵥ x) x`. -/
-theorem typeDClassicalRootDatum_reflection_apply (x : TypeDRoot n) (y : Fin n → ℤ) :
-    (typeDClassicalRootDatum n).reflection x y = y - (y ⬝ᵥ x.val) • x.val := by
-  simp [RootPairing.reflection_apply]
-
-/-- The reflections of `SO_{2n}` preserve the dot product: the Weyl group is orthogonal. -/
-@[simp]
-theorem dotProduct_self_typeDClassicalRootDatum_reflection (x : TypeDRoot n) (y : Fin n → ℤ) :
-    (typeDClassicalRootDatum n).reflection x y ⬝ᵥ (typeDClassicalRootDatum n).reflection x y =
-      y ⬝ᵥ y := by
-  have h := reflect_vecMul_dotProduct_self (M := 1) isSymm_one (u := x.val)
-    (by rw [vecMul_one]; exact x.property) y
-  simpa only [vecMul_one, typeDClassicalRootDatum_reflection_apply] using h
 
 /-- **The Weyl group of `SO_{2n}` permutes the weights of its standard representation.** -/
 @[simp]

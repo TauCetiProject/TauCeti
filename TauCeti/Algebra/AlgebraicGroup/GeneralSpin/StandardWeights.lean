@@ -215,16 +215,6 @@ theorem sum_gspStandardWeights : ∑ x ∈ gspStandardWeights.{u} n, x = n • (
     sum_similitudeStandardWeights]
   simp
 
-/-- On the first factor, the reflections of `GSp₂ₙ` are those of `Sp₂ₙ`. -/
-@[simp]
-theorem gspRootDatum_reflection_fst (i : GLSymplecticFin.RootSubgroupIndex n)
-    (x : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
-    ((gspRootDatum.{u} n).reflection i x).1 =
-      (Symplectic.diagonalRootDatum.{u} n).reflection i x.1 := by
-  rw [← flip_gspinOddRootDatum, ← RootPairing.coreflection_eq_flip_reflection,
-    gspinOddRootDatum_coreflection_fst, RootPairing.coreflection_eq_flip_reflection,
-    flip_soOddRootDatum]
-
 /-- **The Weyl group of `GSp₂ₙ` permutes the weights of its standard representation.** -/
 @[simp]
 theorem weylGroup_smul_mem_gspStandardWeights_iff (w : (gspRootDatum.{u} n).weylGroup)
@@ -287,15 +277,6 @@ theorem card_gsoStandardWeights : #(gsoStandardWeights n) = 2 * n := by
 @[simp]
 theorem sum_gsoStandardWeights : ∑ x ∈ gsoStandardWeights n, x = n • (0, 1) := by
   rw [gsoStandardWeights, sum_similitudeStandardWeights, Fintype.card_fin]
-
-/-- On the first factor, the reflections of `GSO₂ₙ` are those of `SO_{2n}`. -/
-@[simp]
-theorem gsoRootDatum_reflection_fst (x : DynkinType.TypeDRoot n) (y : (Fin n → ℤ) × ℤ) :
-    ((gsoRootDatum n).reflection x y).1 =
-      (DynkinType.typeDClassicalRootDatum n).reflection x y.1 := by
-  rw [← flip_gspinEvenRootDatum, ← RootPairing.coreflection_eq_flip_reflection,
-    gspinEvenRootDatum_coreflection_fst, RootPairing.coreflection_eq_flip_reflection,
-    DynkinType.flip_typeDClassicalRootDatum]
 
 /-- **The Weyl group of `GSO₂ₙ` permutes the weights of its standard representation.** -/
 @[simp]
