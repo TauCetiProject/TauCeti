@@ -34,6 +34,7 @@ always be installed locally using `IsManifold.restrictScalars`.
 
 ## Main results
 
+* `TangentSpace.restrictScalarsEquiv`: the fibrewise `𝕜`-linear comparison of tangent spaces.
 * `TangentBundle.restrictScalarsHomeomorph` and `TangentBundle.restrictScalarsDiffeomorph`:
   the topological and smooth total-space comparisons.
 * `TangentBundle.restrictScalarsHomeomorph_tangentMap`: compatibility with tangent maps.
@@ -49,6 +50,34 @@ noncomputable section
 
 open Bundle Set
 open scoped ContDiff Manifold
+
+namespace TangentSpace
+
+variable (𝕜 : Type*) {𝕜' : Type*}
+  [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E]
+  [IsScalarTower 𝕜 𝕜' E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+
+/-- The tangent space at `x` of a manifold over `𝕜'` is, over a subfield `𝕜`, the tangent space at
+`x` of the manifold with scalars restricted: a tangent vector is read in the same model
+coordinates on both sides. This is the fibre of `TangentBundle.restrictScalarsHomeomorph`. -/
+def restrictScalarsEquiv (x : M) : TangentSpace 𝓘(𝕜', E) x ≃L[𝕜] TangentSpace 𝓘(𝕜, E) x :=
+  ((tangentSpaceCastModel 𝓘(𝕜', E) x).restrictScalars 𝕜).trans
+    (tangentSpaceCastModel 𝓘(𝕜, E) x).symm
+
+@[simp]
+theorem restrictScalarsEquiv_apply (x : M) (v : TangentSpace 𝓘(𝕜', E) x) :
+    restrictScalarsEquiv 𝕜 x v =
+      (tangentSpaceCastModel 𝓘(𝕜, E) x).symm (tangentSpaceCastModel 𝓘(𝕜', E) x v) :=
+  (rfl)
+
+@[simp]
+theorem restrictScalarsEquiv_symm_apply (x : M) (v : TangentSpace 𝓘(𝕜, E) x) :
+    (restrictScalarsEquiv 𝕜 (𝕜' := 𝕜') x).symm v =
+      (tangentSpaceCastModel 𝓘(𝕜', E) x).symm (tangentSpaceCastModel 𝓘(𝕜, E) x v) :=
+  (rfl)
+
+end TangentSpace
 
 namespace TangentBundle
 
@@ -137,16 +166,13 @@ theorem restrictScalarsHomeomorph_symm_proj (p : TangentBundle 𝓘(𝕜, E) M) 
 /-- Scalar restriction reads the tangent vector in the same model coordinates. -/
 @[simp]
 theorem restrictScalarsHomeomorph_apply (x : M) (v : TangentSpace 𝓘(𝕜', E) x) :
-    restrictScalarsHomeomorph 𝕜 M ⟨x, v⟩ =
-      ⟨x, (tangentSpaceCastModel 𝓘(𝕜, E) x).symm
-        (tangentSpaceCastModel 𝓘(𝕜', E) x v)⟩ := (rfl)
+    restrictScalarsHomeomorph 𝕜 M ⟨x, v⟩ = ⟨x, TangentSpace.restrictScalarsEquiv 𝕜 x v⟩ := (rfl)
 
 /-- The inverse scalar comparison reads the tangent vector in the same model coordinates. -/
 @[simp]
 theorem restrictScalarsHomeomorph_symm_apply (x : M) (v : TangentSpace 𝓘(𝕜, E) x) :
     (restrictScalarsHomeomorph 𝕜 (𝕜' := 𝕜') M).symm ⟨x, v⟩ =
-      ⟨x, (tangentSpaceCastModel 𝓘(𝕜', E) x).symm
-        (tangentSpaceCastModel 𝓘(𝕜, E) x v)⟩ := (rfl)
+      ⟨x, (TangentSpace.restrictScalarsEquiv 𝕜 x).symm v⟩ := (rfl)
 
 /-- On each bundle chart, scalar restriction is the identity in base and fibre coordinates. -/
 @[simp]

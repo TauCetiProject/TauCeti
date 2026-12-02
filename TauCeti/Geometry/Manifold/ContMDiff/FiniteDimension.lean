@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
