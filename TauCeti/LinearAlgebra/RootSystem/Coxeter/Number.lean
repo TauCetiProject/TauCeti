@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Classical
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Eigen
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.FixedPoints
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Exponents
 import TauCeti.RingTheory.Polynomial.Vieta
@@ -72,7 +73,6 @@ reduced crystallographic finite root systems:
   linear factorizations over rational domains, and primitive-root containment for canonical Cartan
   Coxeter matrices and `ActsBy` matrices.
 * `RootPairing.Base.orderOf_wordProd_eq_orderOf_wordProd`,
-  `RootPairing.Base.two_le_orderOf_wordProd`,
   `RootPairing.Base.natCard_eq_card_support_mul_orderOf_wordProd`,
   `RootPairing.Base.orderOf_wordProd_eq_natCard_div_card_support`,
   `RootPairing.Base.sum_exponents_eq_ncard_posRoots`,
@@ -609,13 +609,6 @@ theorem orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType (b : P.Base) {l :
     orderOf (wordProd P b l) = (classifiedDynkinType b).coxeterNumber :=
   (hasCartanType_classifiedDynkinType b).orderOf_wordProd (valid_classifiedDynkinType b) hnd hall
 
-/-- **Every Coxeter element of a finite irreducible reduced crystallographic root system has order
-at least `2`.** -/
-theorem two_le_orderOf_wordProd (b : P.Base) {l : List b.support} (hnd : l.Nodup)
-    (hall : ∀ i, i ∈ l) : 2 ≤ orderOf (wordProd P b l) := by
-  rw [b.orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType hnd hall]
-  exact (classifiedDynkinType b).two_le_coxeterNumber (valid_classifiedDynkinType b)
-
 /-- **All Coxeter elements of an irreducible reduced crystallographic finite root system — across
 all bases `b, b'` and all orderings `l, l'` of their simple reflections — have the same order.** -/
 theorem orderOf_wordProd_eq_orderOf_wordProd (b b' : P.Base) {l : List b.support}
@@ -701,8 +694,9 @@ theorem exp_two_pi_I_div_orderOf_mem_roots_charpoly_of_actsBy [DecidableEq ι] (
     (hW : b.ActsBy (wordProd P b l) W) :
     Complex.exp (2 * Real.pi * Complex.I / (orderOf (wordProd P b l) : ℂ)) ∈
       (W.map (Int.castRingHom ℂ)).charpoly.roots := by
+  have : Nontrivial M := IsIrreducible.nontrivial P
   have hmem := b.mem_roots_charpoly_of_actsBy_of_coprime hnd hall hW (e := 1)
-    (b.two_le_orderOf_wordProd hnd hall) (Nat.coprime_one_left _)
+    (P.two_le_orderOf_wordProd b hnd hall) (Nat.coprime_one_left _)
   rw [Nat.cast_one, mul_one_div] at hmem
   exact hmem
 
