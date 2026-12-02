@@ -101,10 +101,11 @@ theorem ae_memLp_pi_update {E : Type*} [NormedAddCommGroup E] (μ : ∀ i, Measu
 
 /-- **Fubini after a two-coordinate refresh.** An integral against a finite product of sigma-finite
 measures is an outer integral over the assignment and an inner integral over a fresh independent
-pair placed at the probability coordinates `a` and `b`. -/
+pair placed at the coordinates `a` and `b`, provided the law `μ a ⊗ μ b` of the pair is a
+probability measure. -/
 theorem integral_pi_eq_integral_integral_update {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (a b : ι)
-    [IsProbabilityMeasure (μ a)] [IsProbabilityMeasure (μ b)] {f : (∀ i, α i) → E}
+    [IsProbabilityMeasure ((μ a).prod (μ b))] {f : (∀ i, α i) → E}
     (hf : Integrable f (Measure.pi μ)) :
     ∫ x, f x ∂(Measure.pi μ) =
       ∫ z, (∫ p : α a × α b, f (update (update z a p.1) b p.2) ∂(μ a).prod (μ b))

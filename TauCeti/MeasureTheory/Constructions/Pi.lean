@@ -17,10 +17,12 @@ import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 This file records measure-preserving coordinate projections and refreshes for finite product
 measures.
 
-**Projecting along an embedding.** If `e : ι ↪ κ`, restriction of a product-distributed
-assignment on `κ` to the coordinates in the image of `e` has the corresponding product law on
-`ι`. This is the finite-family form of the fact that a subfamily of independent coordinates is
-still independent. Only the discarded coordinates need to carry probability measures.
+**Projecting along an embedding.** If `e : ι ↪ κ`, restriction of an assignment on `κ` to the
+coordinates in the image of `e` pushes the product measure `Measure.pi μ` forward to the product
+measure `Measure.pi fun i ↦ μ (e i)` on `ι`. The discarded factors need not be probability
+measures: it suffices that their product is one. For probability factors this is the
+finite-family form of the fact that a subfamily of independent coordinates is still independent,
+with the same laws.
 
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction; composing a measurable function with `Fin.cons` is measurable on the product
@@ -39,20 +41,19 @@ map to each fibre gives the product of the fibre laws. In particular, sums over 
 remain independent, so distribution-specific aggregation reduces to the law of each fibre sum.
 
 **Reading off a pair of coordinates.** The evaluation map `x ↦ (x a, x b)` at two distinct indices
-pushes `Measure.pi μ` forward to `μ a ⊗ μ b`: distinct coordinates of a product measure are
-independent, and each single coordinate has law `μ a` (Mathlib's `measurePreserving_eval`). This
-is the two-variable companion of `measurePreserving_eval`, and is what transports an
-almost-everywhere statement about a pair back to the product space. It is the restriction along
-the embedding `![a, b]` of `Fin 2`, so only the coordinates other than `a` and `b` need to carry
-probability measures.
+pushes `Measure.pi μ` forward to the product measure `μ a ⊗ μ b`. It is the restriction along the
+embedding `![a, b]` of `Fin 2`, so it suffices that the product of the factors other than `μ a`
+and `μ b` is one. This is what transports an almost-everywhere statement about a pair back to the
+product space. For probability factors it says that distinct coordinates are independent, each
+with its own law; it is then the two-variable companion of Mathlib's `measurePreserving_eval`.
 
 **Splitting off one coordinate.** `MeasurableEquiv.piSplitAt` pushes `Measure.pi μ` forward to
 `μ i₀ ⊗ Measure.pi fun j : {i // i ≠ i₀} ↦ μ j`. Mathlib splits a product measure along a
 predicate and leaves both halves as products over subtypes; a construction that singles out one
 index wants the one-element half collapsed to the factor itself.
 
-**Refreshing a pair of coordinates.** Overwriting two probability coordinates by an independent
-pair samples the same law: the map
+**Refreshing a pair of coordinates.** Overwriting two coordinates by an independent pair whose law
+`μ a ⊗ μ b` is a probability measure samples the same law: the map
 
 `(z, s, t) ↦ Function.update (Function.update z a s) b t`
 
@@ -133,7 +134,8 @@ product of a mixture of laws into products of its components.
 `MeasurableEquiv.piEquivPiSubtypeProd`, forgets the others, whose product is a probability measure,
 and reindexes the rest along the embedding.
 
-`measurePreserving_update_update` is two one-coordinate refreshes in a row.
+`measurePreserving_update_update` compares the two measures on boxes. For `a = b` the factor
+`μ a` is a probability measure, and the map is two one-coordinate refreshes in a row.
 -/
 
 public section
@@ -159,22 +161,18 @@ theorem _root_.Measurable.comp_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
   hF.comp <| measurable_pi_iff.2 <| Fin.forall_fin_succ.2
     ⟨measurable_fst, fun i => (measurable_pi_apply i).comp measurable_snd⟩
 
+open Classical in
 /-- Restricting a finite product-distributed assignment along an embedding of index types is
-measure preserving. The target product uses exactly the marginals selected by the embedding.
-Only the discarded coordinates, those outside the range of the embedding, need to carry
-probability measures; the selected ones need only be σ-finite. -/
+measure preserving: the product measure `Measure.pi μ` is pushed forward to the product of the
+factors `μ (e i)` selected by the embedding. The discarded factors, those outside the range of the
+embedding, need not be probability measures; it suffices that their product is one, that is, that
+their total masses multiply to `1`. -/
 theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintype κ]
     {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
-    [∀ i, SigmaFinite (μ (e i))] [∀ j : {j // j ∉ range e}, IsProbabilityMeasure (μ j)] :
+    [∀ j, SigmaFinite (μ j)]
+    [IsProbabilityMeasure (Measure.pi fun j : {j // j ∉ range e} ↦ μ j)] :
     MeasurePreserving (fun x : ∀ j, α j => fun i => x (e i))
       (Measure.pi μ) (Measure.pi fun i => μ (e i)) := by
-  classical
-  have (j : κ) : SigmaFinite (μ j) := by
-    by_cases hj : j ∈ range e
-    · obtain ⟨i, rfl⟩ := hj
-      infer_instance
-    · have := ‹∀ j : {j // j ∉ range e}, IsProbabilityMeasure (μ j)› ⟨j, hj⟩
-      infer_instance
   -- Split off the coordinates in the range of `e`, forget the others, and reindex along `e`;
   -- the reindexing uses the same `Fintype` instance on the range as the splitting.
   let _ : Fintype (range e) := Subtype.fintype _
@@ -263,27 +261,29 @@ theorem measurePreserving_pi_fiberwise {ι κ : Type*} [Fintype ι] [Fintype κ]
   exact ((measurePreserving_pi _ _ hg).comp
     (measurePreserving_piCurry fun (j : κ) (i : {i // f i = j}) => μ i)).comp h₁
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
-  [∀ i, MeasurableSpace (α i)]
+open Classical in
+/-- **Two distinct coordinates of a product measure.** Reading off the coordinates `a ≠ b` of a
+product-distributed assignment pushes `Measure.pi μ` forward to the product measure `μ a ⊗ μ b`.
+The other factors need not be probability measures; it suffices that their product is one, that
+is, that their total masses multiply to `1`.
 
-omit [DecidableEq ι] in
-/-- **Two distinct coordinates of a product measure carry the product of their laws.** Reading off
-the coordinates `a ≠ b` of a product-distributed assignment pushes `Measure.pi μ` forward to
-`μ a ⊗ μ b`. The two selected factors need only be σ-finite; the discarded ones are probability
-measures.
-
-The one-coordinate statement is Mathlib's `MeasureTheory.measurePreserving_eval`; distinctness is
-what makes the pair independent, and hence its law a product. -/
-theorem measurePreserving_eval_pair (μ : ∀ i, Measure (α i)) {a b : ι} [SigmaFinite (μ a)]
-    [SigmaFinite (μ b)] [∀ i : {i // i ≠ a ∧ i ≠ b}, IsProbabilityMeasure (μ i)] (hab : a ≠ b) :
+For probability factors this says that two distinct coordinates are independent, each with its
+own law (the one-coordinate statement is Mathlib's `MeasureTheory.measurePreserving_eval`). -/
+theorem measurePreserving_eval_pair {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {a b : ι}
+    [IsProbabilityMeasure (Measure.pi fun i : {i // i ≠ a ∧ i ≠ b} ↦ μ i)] (hab : a ≠ b) :
     MeasurePreserving (fun x : ∀ i, α i => (x a, x b)) (Measure.pi μ) ((μ a).prod (μ b)) := by
   let e : Fin 2 ↪ ι := ⟨![a, b], Matrix.injective_pair_iff_ne.2 hab⟩
-  have : ∀ i, SigmaFinite (μ (e i)) := Fin.forall_fin_two.2 ⟨‹_›, ‹_›⟩
-  have (j : {j // j ∉ range e}) : IsProbabilityMeasure (μ j) := by
-    have hj : (j : ι) ≠ a ∧ (j : ι) ≠ b :=
-      ⟨fun h => j.property ⟨0, h.symm⟩, fun h => j.property ⟨1, h.symm⟩⟩
-    exact ‹∀ i : {i // i ≠ a ∧ i ≠ b}, IsProbabilityMeasure (μ i)› ⟨j, hj⟩
+  -- The coordinates outside the range of `e` are those other than `a` and `b`.
+  have hcongr := measurePreserving_piCongrLeft (fun j : {j // j ∉ range e} ↦ μ j)
+    (Equiv.subtypeEquivRight fun j : ι ↦ show j ≠ a ∧ j ≠ b ↔ j ∉ range e by
+      simp [e, eq_comm, and_comm])
+  have : IsProbabilityMeasure (Measure.pi fun j : {j // j ∉ range e} ↦ μ j) :=
+    hcongr.map_eq ▸ (Measure.isProbabilityMeasure_map_iff hcongr.measurable.aemeasurable).2 ‹_›
   exact (measurePreserving_piFinTwo fun i => μ (e i)).comp (measurePreserving_pi_comp_embedding μ e)
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
+  [∀ i, MeasurableSpace (α i)]
 
 /-- **Splitting off one coordinate of a finite product measure.** `MeasurableEquiv.piSplitAt`,
 which reads a product-distributed assignment as its value at `i₀` paired with its values at the
@@ -345,17 +345,56 @@ theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, Si
 
 /-- Overwriting the coordinates `a` and `b` of a product-distributed assignment by an independent
 pair leaves the product law unchanged. The coordinates need not be distinct: for `a = b` the second
-update overwrites the first. -/
+update overwrites the first. The two factors need not be probability measures; it suffices that
+the law `μ a ⊗ μ b` of the fresh pair is one, that is, that their total masses multiply to `1`. -/
 theorem measurePreserving_update_update (μ : ∀ i, Measure (α i))
-    [∀ i, SigmaFinite (μ i)] (a b : ι) [IsProbabilityMeasure (μ a)]
-    [IsProbabilityMeasure (μ b)] :
+    [∀ i, SigmaFinite (μ i)] (a b : ι) [IsProbabilityMeasure ((μ a).prod (μ b))] :
     MeasurePreserving
       (fun w : (∀ i, α i) × α a × α b => update (update w.1 a w.2.1) b w.2.2)
-      ((Measure.pi μ).prod ((μ a).prod (μ b))) (Measure.pi μ) :=
-  -- Regroup the fresh pair, refresh `a`, then refresh `b`.
-  (measurePreserving_update_prod_pi μ b).comp
-    (((measurePreserving_update_prod_pi μ a).prod (MeasurePreserving.id (μ b))).comp
-      (measurePreserving_prodAssoc (Measure.pi μ) (μ a) (μ b)).symm)
+      ((Measure.pi μ).prod ((μ a).prod (μ b))) (Measure.pi μ) := by
+  have hmass : μ a univ * μ b univ = 1 := by simp [← Measure.prod_prod]
+  rcases eq_or_ne a b with rfl | hab
+  · -- For `a = b` the first refresh is overwritten, and `μ a` is a probability measure.
+    have : IsProbabilityMeasure (μ a) := ⟨le_antisymm
+      (not_lt.1 fun h ↦ (h.trans_le (le_mul_of_one_le_left' h.le)).ne' hmass)
+      (not_lt.1 fun h ↦ ((mul_le_of_le_one_left' h.le).trans_lt h).ne hmass)⟩
+    exact (measurePreserving_update_prod_pi μ a).comp
+      (((measurePreserving_update_prod_pi μ a).prod (MeasurePreserving.id (μ a))).comp
+        (measurePreserving_prodAssoc (Measure.pi μ) (μ a) (μ a)).symm)
+  refine ⟨by fun_prop, (Measure.pi_eq fun s hs => ?_).symm⟩
+  have hpre : (fun w : (∀ i, α i) × α a × α b => update (update w.1 a w.2.1) b w.2.2) ⁻¹'
+      univ.pi s = univ.pi (update (update s a univ) b univ) ×ˢ (s a ×ˢ s b) := by
+    ext ⟨z, x, y⟩
+    simp only [mem_preimage, mem_pi, mem_univ, true_implies, mem_prod]
+    constructor
+    · intro h
+      refine ⟨fun j => ?_, by simpa [hab] using h a, by simpa using h b⟩
+      by_cases hjb : j = b
+      · subst hjb; simp
+      by_cases hja : j = a
+      · subst hja; simp [hjb]
+      · simpa [hja, hjb] using h j
+    · rintro ⟨h, hx, hy⟩ j
+      by_cases hjb : j = b
+      · subst hjb; simpa using hy
+      by_cases hja : j = a
+      · subst hja; simpa [hjb] using hx
+      · simpa [hja, hjb] using h j
+  -- Split off the factors at `b` and `a`; the remaining factors are untouched.
+  have hsplit (t : ∀ i, Set (α i)) : ∏ j, μ j (t j) =
+      μ b (t b) * (μ a (t a) * ∏ j ∈ (Finset.univ.erase b).erase a, μ j (t j)) := by
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ b),
+      ← Finset.mul_prod_erase _ _ (Finset.mem_erase.2 ⟨hab, Finset.mem_univ a⟩)]
+  have hrest : ∏ j ∈ (Finset.univ.erase b).erase a, μ j (update (update s a univ) b univ j) =
+      ∏ j ∈ (Finset.univ.erase b).erase a, μ j (s j) :=
+    Finset.prod_congr rfl fun j hj => by
+      obtain ⟨hja, hjb⟩ : j ≠ a ∧ j ≠ b := by simpa using hj
+      rw [update_of_ne hjb, update_of_ne hja]
+  rw [Measure.map_apply (by fun_prop) (.univ_pi hs), hpre, Measure.prod_prod, Measure.prod_prod,
+    Measure.pi_pi, hsplit, hsplit, hrest, update_self, update_of_ne hab, update_self]
+  calc _ = μ a univ * μ b univ * (μ b (s b) * (μ a (s a) *
+        ∏ j ∈ (Finset.univ.erase b).erase a, μ j (s j))) := by ring
+    _ = _ := by rw [hmass, one_mul]
 
 section FinArrow
 
