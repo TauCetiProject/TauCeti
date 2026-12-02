@@ -282,7 +282,7 @@ theorem IsRationalCompletion.localizationAlgHom_algebraMap (h : IsRationalComple
 omit [TopologicalSpace B] in
 /-- Any `A`-algebra equivalence `ratLoc P T s hden ≃ₐ[A] B` sends the dense copy of
 `Localization.Away s` to the canonical localization map `IsLocalization.Away.lift s hu`. -/
-theorem algEquiv_coe_eq_lift {hden : P.HasDenominatorPower T s (Localization.Away s)}
+theorem ratLoc_algEquiv_coe_eq_lift {hden : P.HasDenominatorPower T s (Localization.Away s)}
     (e : ratLoc P T s hden ≃ₐ[A] B) (hu : IsUnit (algebraMap A B s)) (x : Localization.Away s) :
     e (@Completion.coe' _ (P.locUniformSpace T s (Localization.Away s) hden) x) =
       IsLocalization.Away.lift s hu x := by
@@ -299,7 +299,7 @@ theorem IsRationalCompletion.algEquiv_coe (h : IsRationalCompletion P T s hT B)
     (x : Localization.Away s) :
     e (@Completion.coe' _
         (P.locUniformSpace T s _ (P.hasDenominatorPower_of_isOpen_span T s _ hT)) x) =
-      h.localizationAlgHom x := algEquiv_coe_eq_lift e h.isUnit_algebraMap x
+      h.localizationAlgHom x := ratLoc_algEquiv_coe_eq_lift e h.isUnit_algebraMap x
 /-- For any `A`-algebra equivalence `e : ratLoc P T s _ ≃ₐ[A] B`, `e.symm` sends
 `h.localizationAlgHom x` to `Completion.coe' x`. -/
 theorem IsRationalCompletion.algEquiv_symm_localizationAlgHom

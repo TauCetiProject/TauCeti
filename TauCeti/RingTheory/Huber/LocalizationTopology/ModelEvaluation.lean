@@ -83,7 +83,7 @@ localization map `Localization.Away s →+* B`. -/
         (divBy (t i) s : Localization.Away s) := by
   let _ := P.toNonarchimedeanRing; rw [modelEvalHom_apply,
     restrictedMvPowerSeriesCompletionEquiv_symm_apply, P.rationalEvalHom_coe_weightedX,
-    algEquiv_coe_eq_lift e _ (divBy (t i) s)]
+    ratLoc_algEquiv_coe_eq_lift e _ (divBy (t i) s)]
 /-- When `t i = s * a`, `modelEvalHom` sends the variable `Xᵢ` to `algebraMap A B a`. -/
 theorem modelEvalHom_X_eq_algebraMap_of_mul (i : Fin k) {a : A} (hti : t i = s * a) :
     letI := P.toNonarchimedeanRing

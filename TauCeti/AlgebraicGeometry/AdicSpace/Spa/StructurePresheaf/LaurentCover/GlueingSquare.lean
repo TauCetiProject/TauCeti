@@ -70,12 +70,10 @@ theorem GlueingSquare.of_simpleLaurent [IsTateRing R] {Aplus : Subring R}
   obtain ⟨hinj, hexact⟩ :=
     laurent_injective_and_exact_of_isSheafyForEveryPresentation hs hL₁ hL₂ hL₁₂ hcL₁ hcL₂
   obtain ⟨P₀, hP₀, -⟩ := hs.exists_compatible_isSheaf
-  have hhom₁ : h₁.laurentLeftAlgHom h₁₂ = IsScalarTower.toAlgHom R R₁ R₁₂ :=
-    ((h₁.existsUnique_continuous_algHom_laurentLeft h₁₂).unique
-      (h₁.continuous_laurentLeftAlgHom h₁₂) hc₁)
-  have hhom₂ : h₂.laurentRightAlgHom h₁₂ = IsScalarTower.toAlgHom R R₂ R₁₂ :=
-    ((h₂.existsUnique_continuous_algHom_laurentRight h₁₂).unique
-      (h₂.continuous_laurentRightAlgHom h₁₂) hc₂)
+  have hhom₁ : IsScalarTower.toAlgHom R R₁ R₁₂ = h₁.laurentLeftAlgHom h₁₂ :=
+    h₁.eq_laurentLeftAlgHom_of_continuous h₁₂ hc₁
+  have hhom₂ : IsScalarTower.toAlgHom R R₂ R₁₂ = h₂.laurentRightAlgHom h₁₂ :=
+    h₂.eq_laurentRightAlgHom_of_continuous h₁₂ hc₂
   exact (GlueingSquare.of_exact hL₁.continuous_algebraMap hL₂.continuous_algebraMap hcL₁ hcL₂
       ⟨hinj, hexact, hL₁.surjective_algebraMap_sub_laurent hL₂ hL₁₂ hcL₁ hcL₂⟩
       (hL₂.denseRange_of_comp_algebraMap_eq hL₁₂
@@ -88,12 +86,12 @@ theorem GlueingSquare.of_simpleLaurent [IsTateRing R] {Aplus : Subring R}
     (fun x ↦ by
       dsimp only [L₁, L₁₂]
       simpa only [AlgEquiv.coe_toRingEquiv, algebraMap_laurentLeftAlgebra, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, hhom₁, IsScalarTower.coe_toAlgHom'] using
+        RingHom.coe_coe, ← hhom₁, IsScalarTower.coe_toAlgHom'] using
         h₁.ratLocEquiv_laurentLeftAlgHom h₁₂ x)
     (fun x ↦ by
       dsimp only [L₂, L₁₂]
       simpa only [AlgEquiv.coe_toRingEquiv, algebraMap_laurentRightAlgebra,
-        AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hhom₂, IsScalarTower.coe_toAlgHom'] using
+        AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← hhom₂, IsScalarTower.coe_toAlgHom'] using
         h₂.ratLocEquiv_laurentRightAlgHom h₁₂ x)
 /-- Convenience form of `GlueingSquare.of_simpleLaurent` for any sheafy complete Hausdorff Tate
 ring `R`, using the canonical Huber pair `(R, R°)`. -/

@@ -30,7 +30,9 @@ algebra, and scalar-tower API, and specializes them to the canonical `ratLoc` mo
 
 * `TauCeti.Huber.IsRationalCompletion.existsUnique_continuous_algHom_laurentLeft`,
   `existsUnique_continuous_algHom_laurentRight`, `continuous_laurentLeftAlgHom`,
-  `continuous_laurentRightAlgHom`, `isScalarTower_laurentLeft`, and `isScalarTower_laurentRight`.
+  `continuous_laurentRightAlgHom`, `eq_laurentLeftAlgHom_of_continuous`,
+  `eq_laurentRightAlgHom_of_continuous`, `isScalarTower_laurentLeft`, and
+  `isScalarTower_laurentRight`.
 * `TauCeti.Huber.continuous_laurentLeftAlgHom`, `continuous_laurentRightAlgHom`,
   `laurentLeftAlgHom_coe`, `laurentRightAlgHom_coe`,
   `IsRationalCompletion.ratLocEquiv_laurentLeftAlgHom`,
@@ -82,6 +84,14 @@ theorem IsRationalCompletion.continuous_laurentLeftAlgHom
     (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) :
     Continuous (h₁.laurentLeftAlgHom h₁₂) :=
   (h₁.existsUnique_continuous_algHom_laurentLeft h₁₂).choose_spec.1
+/-- Any continuous `A`-algebra homomorphism `B₁ →ₐ[A] B₁₂` equals
+`IsRationalCompletion.laurentLeftAlgHom`. -/
+theorem IsRationalCompletion.eq_laurentLeftAlgHom_of_continuous
+    (h₁ : IsRationalCompletion P {f, 1} 1 hT₁ B₁)
+    (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) {ρ : B₁ →ₐ[A] B₁₂}
+    (hρ : Continuous ρ) : ρ = h₁.laurentLeftAlgHom h₁₂ :=
+  (h₁.existsUnique_continuous_algHom_laurentLeft h₁₂).unique hρ
+    (h₁.continuous_laurentLeftAlgHom h₁₂)
 /-- Canonical `B₁`-algebra structure on `B₁₂` induced by
 `IsRationalCompletion.laurentLeftAlgHom`. -/
 @[instance_reducible] noncomputable def IsRationalCompletion.laurentLeftAlgebra
@@ -126,6 +136,14 @@ theorem IsRationalCompletion.continuous_laurentRightAlgHom
     (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) :
     Continuous (h₂.laurentRightAlgHom h₁₂) :=
   (h₂.existsUnique_continuous_algHom_laurentRight h₁₂).choose_spec.1
+/-- Any continuous `A`-algebra homomorphism `B₂ →ₐ[A] B₁₂` equals
+`IsRationalCompletion.laurentRightAlgHom`. -/
+theorem IsRationalCompletion.eq_laurentRightAlgHom_of_continuous
+    (h₂ : IsRationalCompletion P {1} f hT₂ B₂)
+    (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) {ρ : B₂ →ₐ[A] B₁₂}
+    (hρ : Continuous ρ) : ρ = h₂.laurentRightAlgHom h₁₂ :=
+  (h₂.existsUnique_continuous_algHom_laurentRight h₁₂).unique hρ
+    (h₂.continuous_laurentRightAlgHom h₁₂)
 /-- Canonical `B₂`-algebra structure on `B₁₂` induced by
 `IsRationalCompletion.laurentRightAlgHom`. -/
 @[instance_reducible] noncomputable def IsRationalCompletion.laurentRightAlgebra
