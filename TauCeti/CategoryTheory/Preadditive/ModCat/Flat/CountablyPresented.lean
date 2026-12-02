@@ -10,11 +10,14 @@ public import Mathlib.CategoryTheory.Presentable.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CountablyPresented
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.CategoryTheory.Functor.OfSequence
+import Mathlib.Data.Set.FiniteExhaustion
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.CategoryTheory.Preadditive.ModCat.Telescope
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # Projective dimension of countably presented flat modules
@@ -23,9 +26,9 @@ Every countably presented flat module over a preadditive category is a retract o
 colimit of finite free modules (`Flat.exists_retract_colimit_isFiniteFree`), constructed
 recursively using finite-free factorization (`Flat.exists_factorization_of_comp_eq_zero`) to
 absorb each finite batch of generators and kill each finite batch of relations along the chain.
-Since sequential colimits of projectives have projective dimension at most `1` via the telescope
-(`TauCeti.ModCat.hasProjectiveDimensionLE_one_colimit_of_projective`), any countably presented flat
-module has projective dimension at most `1`
+Since the telescope short exact sequence (`TauCeti.ModCat.shortExact_telescopeShortComplex`)
+presents any sequential colimit of projectives by projective coproducts, any countably presented
+flat module has projective dimension at most `1`
 (`TauCeti.ModCat.Flat.hasProjectiveDimensionLE_one_of_cokernel`).
 
 Over an essentially small preadditive category, combining this with
@@ -47,20 +50,11 @@ universe v u
 open CategoryTheory Category Limits
 
 attribute [local instance] Abelian.hasFiniteBiproducts
-attribute [local instance] TauCeti.ModCat.fact_isRegular_aleph_one
+attribute [local instance] Cardinal.fact_isRegular_aleph_one
 
 namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-private lemma exists_finset_exhaustion (α : Type) [Countable α] :
-    ∃ S : ℕ → Finset α, Monotone S ∧ ∀ a : α, ∃ n, a ∈ S n := by
-  classical
-  obtain ⟨enc, henc⟩ := exists_injective_nat α
-  refine ⟨fun n ↦ (Finset.range n).preimage enc (henc.injOn), fun m n hmn a ha ↦ ?_, fun a ↦ ?_⟩
-  · simp only [Finset.mem_preimage, Finset.mem_range] at ha ⊢
-    exact lt_of_lt_of_le ha hmn
-  · exact ⟨enc a + 1, by simp⟩
 
 section CountableFlatRetract
 
@@ -81,14 +75,20 @@ private structure Exhaustion (Y : κ → C) (Z : ι → C)
 
 private noncomputable def mkExhaustion : Exhaustion Y Z f := by
   classical
-  let hS₀Ex := exists_finset_exhaustion ι
-  let hTEx := exists_finset_exhaustion κ
-  let S₀ := hS₀Ex.choose
-  let T := hTEx.choose
-  have hS₀ : Monotone S₀ := hS₀Ex.choose_spec.1
-  have hS₀_cov : ∀ i, ∃ n, i ∈ S₀ n := hS₀Ex.choose_spec.2
-  have hT : Monotone T := hTEx.choose_spec.1
-  have hT_cov : ∀ k, ∃ n, k ∈ T n := hTEx.choose_spec.2
+  let Kι := (Set.countable_univ (α := ι)).finiteExhaustion
+  let Kκ := (Set.countable_univ (α := κ)).finiteExhaustion
+  let S₀ (n : ℕ) : Finset ι := (Kι.finite n).toFinset
+  let T (n : ℕ) : Finset κ := (Kκ.finite n).toFinset
+  have hS₀ : Monotone S₀ := fun m n hmn i hi ↦
+    (Kι.finite n).mem_toFinset.2 (Kι.mono hmn ((Kι.finite m).mem_toFinset.1 hi))
+  have hT : Monotone T := fun m n hmn k hk ↦
+    (Kκ.finite n).mem_toFinset.2 (Kκ.mono hmn ((Kκ.finite m).mem_toFinset.1 hk))
+  have hS₀_cov (i : ι) : ∃ n, i ∈ S₀ n := by
+    obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (Kι.iUnion_eq.symm ▸ Set.mem_univ i)
+    exact ⟨n, (Kι.finite n).mem_toFinset.2 hn⟩
+  have hT_cov (k : κ) : ∃ n, k ∈ T n := by
+    obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (Kκ.iUnion_eq.symm ▸ Set.mem_univ k)
+    exact ⟨n, (Kκ.finite n).mem_toFinset.2 hn⟩
   have hfac (k : κ) :=
     exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor
       (fun i : ι ↦ (yoneda C).obj (Z i)) (isFinitelyGeneratedFunctor_preadditiveYoneda_obj (Y k))
@@ -127,6 +127,7 @@ private noncomputable def Exhaustion.inc (E : Exhaustion Y Z f) {m n : ℕ} (h :
     E.G m ⟶ E.G n :=
   Sigma.map' (fun i : E.S m ↦ ⟨i.val, E.monoS h i.property⟩) (fun _ ↦ 𝟙 _)
 
+@[reassoc]
 private lemma Exhaustion.inc_comp_j (E : Exhaustion Y Z f) {m n : ℕ} (h : m ≤ n) :
     E.inc h ≫ E.j n = E.j m :=
   Sigma.hom_ext _ _ fun i ↦ by simp [Exhaustion.inc, Exhaustion.j]
@@ -160,15 +161,8 @@ private lemma exists_nextStage {F : ModCat.{v} C} [F.Flat] (E : Exhaustion Y Z f
   let q : st.obj ⊞ E.G (n + 1) ⟶ F := biprod.desc st.toTarget (E.j (n + 1) ≫ p)
   have hdq : d ≫ q = 0 := by
     apply biprod.hom_ext'
-    · dsimp only [d, q]
-      rw [biprod.inl_desc_assoc, Category.assoc, Category.assoc, biprod.inl_desc, st.fromGen_comp,
-        ← Category.assoc]
-      dsimp only [Exhaustion.j]
-      rw [E.fn_comp n, Category.assoc, hp, comp_zero, comp_zero]
-    · dsimp only [d, q]
-      rw [biprod.inr_desc_assoc, Preadditive.sub_comp, Category.assoc, Category.assoc,
-        biprod.inl_desc, biprod.inr_desc, st.fromGen_comp, ← Category.assoc, E.inc_comp_j,
-        sub_self, comp_zero]
+    · simp [d, q, st.fromGen_comp, Exhaustion.j, reassoc_of% E.fn_comp n, hp]
+    · simp [d, q, Preadditive.sub_comp, st.fromGen_comp, E.inc_comp_j_assoc]
   obtain ⟨W, hW, a, b, hab, hda⟩ := Flat.exists_factorization_of_comp_eq_zero hU hV d q hdq
   refine ⟨⟨W, hW, b, biprod.inr ≫ a, by simpa [q] using biprod.inr ≫= hab⟩, biprod.inl ≫ a,
     by simpa [q] using biprod.inl ≫= hab, ?_, ?_⟩
@@ -270,13 +264,9 @@ theorem Flat.exists_retract_colimit_isFiniteFree {F : ModCat.{v} C} [F.Flat]
     have hstep : Sigma.ι (fun k : κ ↦ (yoneda C).obj (Y k)) j ≫ f ≫ ch.genToColimit =
         Sigma.ι (fun k : E.T n ↦ (yoneda C).obj (Y k.val)) ⟨j, hn⟩ ≫
           E.fn n ≫ E.j n ≫ ch.genToColimit := by
-      dsimp only [Exhaustion.j]
-      rw [← Category.assoc (E.fn n), E.fn_comp n]
-      simp
+      simp [Exhaustion.j, reassoc_of% E.fn_comp n]
     rw [hstep, ch.j_comp_genToColimit n, ← colimit.w D (homOfLE n.le_succ)]
-    simp only [D, Functor.ofSequence_map_homOfLE_succ]
-    rw [← Category.assoc ((ch.st n).fromGen), ← Category.assoc (E.fn n), ch.fn_fromGen n,
-      zero_comp, comp_zero, comp_zero]
+    simp [D, Functor.ofSequence_map_homOfLE_succ, reassoc_of% ch.fn_fromGen n]
   let s : F ⟶ colimit D := e.inv ≫ cokernel.desc f ch.genToColimit hfσ
   have hps : cokernel.π f ≫ e.hom ≫ s = ch.genToColimit := by simp [s]
   have hsq : s ≫ q = 𝟙 F := by
@@ -296,8 +286,13 @@ theorem Flat.hasProjectiveDimensionLE_one_of_cokernel {F : ModCat.{v} C} [F.Flat
     (e : cokernel f ≅ F) : HasProjectiveDimensionLE F 1 := by
   obtain ⟨D, hD, ⟨r⟩⟩ := Flat.exists_retract_colimit_isFiniteFree e
   have (n : ℕ) : Projective (D.obj n) := projective_of_isFiniteFree (hD n)
+  have : Projective (∐ D.obj) := Projective.of_isColimit_cofan (coproductIsCoproduct D.obj)
+  -- Use the telescope directly rather than `hasProjectiveDimensionLT_succ_of_isColimit` to avoid
+  -- requiring `EnoughProjectives`.
   have : HasProjectiveDimensionLE (colimit D) 1 :=
-    hasProjectiveDimensionLE_one_colimit_of_projective D
+    (shortExact_telescopeShortComplex D (colimit.isColimit D)).hasProjectiveDimensionLT_X₃ 1
+      (inferInstanceAs (HasProjectiveDimensionLT (∐ D.obj) 1))
+      (inferInstanceAs (HasProjectiveDimensionLT (∐ D.obj) 2))
   exact r.hasProjectiveDimensionLT 2
 
 end CountableFlatRetract
