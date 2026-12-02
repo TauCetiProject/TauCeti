@@ -63,7 +63,8 @@ theorem exists_pos_forall_le_norm_heatSemigroup_sub_of_eqOn_norm_rpow [Nontrivia
     ∃ c > 0, (∀ t : ℝ≥0, t ≠ 0 → c ≤ ‖heatSemigroup F φ α ∞ ∞ t u - u‖) ∧
       ∀ v : BesovSpace F φ α ∞ ∞,
         Tendsto (fun j : ℕ ↦ 2 ^ ((α : ℝ) * j) * ‖v.block j‖) atTop (𝓝 0) → c ≤ ‖u - v‖ := by
-  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto (fun j ↦ by positivity)
+  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto
+    (.of_forall fun j ↦ by positivity)
     (not_tendsto_rpow_mul_norm_block_of_eqOn_norm_rpow φ hα0 hα1 hf hr hfr)
   exact ⟨c, hc, fun t ht ↦ le_norm_heatSemigroup_sub_of_frequently_le hcu ht,
     fun v hv ↦ le_norm_sub_of_frequently_le hcu hv⟩

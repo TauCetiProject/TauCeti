@@ -17,8 +17,8 @@ closed intervals (`TendstoIxxClass Icc`). In particular, this applies to a commo
 filter in a preordered space with the order topology.
 
 `Filter.exists_gt_frequently_le_of_not_tendsto` is the contrapositive of the one-sided squeeze in
-a linear order: a function bounded below by `a` that does not tend to `a` is frequently at least
-some `c > a`.
+a linear order: a function eventually bounded below by `a` that does not tend to `a` is
+frequently at least some `c > a`.
 -/
 
 public section
@@ -37,12 +37,12 @@ theorem Filter.Tendsto.squeeze_of_eventually_eventually_le {α β γ : Type*} [P
   obtain ⟨ε, hsub, hbound⟩ := ((tendsto_smallSets_iff.1 (hl.Icc hh) s hs).and H).exists
   exact hbound.mono fun x hx ↦ hsub hx
 
-/-- A function bounded below by `a` that does not tend to `a` is frequently at least some
-`c > a`. For instance, a nonnegative real sequence that does not tend to `0` is at least some
+/-- A function eventually bounded below by `a` that does not tend to `a` is frequently at least
+some `c > a`. For instance, a nonnegative real sequence that does not tend to `0` is at least some
 `c > 0` infinitely often. -/
 theorem Filter.exists_gt_frequently_le_of_not_tendsto {ι α : Type*} [LinearOrder α]
     [TopologicalSpace α] [OrderTopology α] {l : Filter ι} {g : ι → α} {a : α}
-    (hg : ∀ i, a ≤ g i) (h : ¬Tendsto g l (𝓝 a)) : ∃ c > a, ∃ᶠ i in l, c ≤ g i := by
+    (hg : ∀ᶠ i in l, a ≤ g i) (h : ¬Tendsto g l (𝓝 a)) : ∃ c > a, ∃ᶠ i in l, c ≤ g i := by
   by_contra H
   push Not at H
-  exact h (tendsto_order.2 ⟨fun b hb ↦ .of_forall fun i ↦ hb.trans_le (hg i), H⟩)
+  exact h (tendsto_order.2 ⟨fun b hb ↦ hg.mono fun i hi ↦ hb.trans_le hi, H⟩)

@@ -519,7 +519,8 @@ theorem exists_pos_forall_le_norm_heatSemigroup_sub {u : BesovSpace F φ s p ∞
     (hu : ¬Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u)) :
     ∃ c > 0, ∀ t : ℝ≥0, t ≠ 0 → c ≤ ‖heatSemigroup F φ s p ∞ t u - u‖ := by
   rw [tendsto_heatSemigroup_iff] at hu
-  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto (fun j ↦ by positivity) hu
+  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto
+    (.of_forall fun j ↦ by positivity) hu
   exact ⟨c, hc, fun t ht ↦ le_norm_heatSemigroup_sub_of_frequently_le hcu ht⟩
 
 end UniformFailure
