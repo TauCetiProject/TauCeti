@@ -589,6 +589,7 @@ def prodFiberEquiv (y : P) (z : M) :
       simp
 
 /-- The fibre isomorphism `J.prodFiberEquiv L y z` pairs the two tangent vectors. -/
+@[simp]
 theorem prodFiberEquiv_apply (y : P) (z : M)
     (v : (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
       (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) :
@@ -599,6 +600,22 @@ theorem prodFiberEquiv_apply (y : P) (z : M)
   simp only [prodFiberEquiv, ContinuousLinearEquiv.complexOfMapISmul_apply,
     ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.prodCongr_apply]
   exact congrArg _ (Manifold.tangentSpaceProdEquiv_symm_apply _ _)
+
+/-- The inverse of the fibre isomorphism `J.prodFiberEquiv L y z` splits a tangent vector of
+`P × M` into its two components. -/
+@[simp]
+theorem prodFiberEquiv_symm_apply (y : P) (z : M)
+    (w : ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z)) :
+    (prodFiberEquiv J L y z).symm w =
+      (((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y).symm
+          (Manifold.tangentSpaceProdEquiv (y, z)
+            (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z) w)).1,
+        ((L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z).symm
+          (Manifold.tangentSpaceProdEquiv (y, z)
+            (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z) w)).2) := by
+  simp only [prodFiberEquiv, ContinuousLinearEquiv.complexOfMapISmul_symm_apply,
+    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearEquiv.prodCongr_symm, ContinuousLinearEquiv.prodCongr_apply]
 
 variable {J L}
 
