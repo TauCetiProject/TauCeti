@@ -9,16 +9,17 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# The ratio of the main and identity Bessel second moments
+# Numerical bound for the Bessel filling moment quotient
 
-The source class count and the order of the reduced Bessel group have a common factor,
-the order of the reduced stabilizer of the frame. After cancellation the ratio of the
-moments is the coordinate count times `(N^k - 1)^f`, divided by the formal degree, the
-rank mass ratio, and the order of the reduced unipotent. The logarithmic comparison below
-uses the level window and cancels the factorials in the formal degree and rank mass ratio.
+This module proves the scalar estimate used in ShortGRH, SecondMomentsOfPoincareSeries §5.5(c).
+It uses the level window and cancels the factorials in the degree and rank mass bounds.
+Applying it to the actual moments requires a separate identification of their ratio using the
+source class count and the orders of the reduced groups. No filling data are modeled here.
 
-The ratio and constants are those of `New.Data.mainSecondMoment_div_identitySecondMoment_mem_Icc`
-in `New/Spanning/Unfolding/FillingAdmissible.lean` of
+The scalar expression and bounds come from
+`New.Data.mainSecondMoment_div_identitySecondMoment_eq` and
+`New.Data.mainSecondMoment_div_identitySecondMoment_mem_Icc` in
+`New/Spanning/Unfolding/FillingAdmissible.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
 
@@ -40,9 +41,9 @@ private theorem filling_log_cancellation {f k m r ρ : ℝ}
 small on the scale `f k L`. The variables `M`, `D` and `P` are logarithms. -/
 private theorem abs_filling_log_residue_le {f k m ρ L M D P : ℝ}
     (hf : 0 ≤ f) (hρ : 0 ≤ ρ) (hm : m = 2 * ρ + 2) (hk : 1000 * m ^ 2 ≤ k)
-    (hL : 0 ≤ L) (hM : M ∈ Set.Icc (19 * L) (23 * L))
-    (hD : D ∈ Set.Icc 0 L) (hP : P ∈ Set.Icc 0 L) :
+    (hM : M ∈ Set.Icc (19 * L) (23 * L)) (hD : D ∈ Set.Icc 0 L) (hP : P ∈ Set.Icc 0 L) :
     |f * (m - 1) * (ρ * (M + D - P) + D / 2 - P)| ≤ f * k * L / 64 := by
+  have hL : 0 ≤ L := hD.1.trans hD.2
   have hA : |M + D - P| ≤ 24 * L := abs_le.mpr
     ⟨by linarith [hM.1, hD.1, hP.2], by linarith [hM.2, hD.2, hP.1]⟩
   have hB : |D / 2 - P| ≤ L := abs_le.mpr
@@ -67,12 +68,13 @@ private theorem abs_filling_log_residue_le {f k m ρ L M D P : ℝ}
 /-- The degree after adding back its factorials differs from `m k W` by at most
 `f k L / 32` under the rank and weight bounds. -/
 private theorem filling_corrected_degree_error {f k m r W L x d : ℝ}
-    (hf : 0 ≤ f) (hm : 2 ≤ m) (hr₀ : 0 ≤ r) (hr : r + 1 = k + m)
-    (hk : 1000 * m ^ 2 ≤ k) (hL : 256 ≤ L) (hx : m / x ≤ 2)
+    (hf : 0 ≤ f) (hm : 2 ≤ m) (hr : r + 1 = k + m) (hk : 1000 * m ^ 2 ≤ k)
+    (hL : 256 ≤ L) (hx : m / x ≤ 2)
     (hW : W ∈ Set.Icc 0 (f * L)) (hd : d ∈ Set.Icc (m * (k - 1) * W) (m * r * (W + f / x))) :
     |d - m * k * W| ≤ f * k * L / 32 := by
   have hmf : 0 ≤ m := by linarith
   have hk₀ : 0 ≤ k := (mul_nonneg (by norm_num) (sq_nonneg m)).trans hk
+  have hr₀ : 0 ≤ r := by linarith
   have hfL : 0 ≤ f * L := mul_nonneg hf (by linarith)
   have hmk : 32 * m ≤ k := by nlinarith
   have hrk : r ≤ 2 * k := by linarith
@@ -133,13 +135,13 @@ private theorem filling_log_moment_bounds {f k m r ρ L M D P W N A d mass F J C
 
 public section
 
-/-- The numerical ratio of the main and identity Bessel second moments lies between
-`b^(11 k f)` and `(M / b^6)^(k f)`. Here `c` counts Bessel coordinates, `massRatio` is the
-mass in rank `r` divided by that in rank `k`, and `F` is the sum of `log (j!)` for
-`k ≤ j < r`. `W` is the sum of the logarithms of the `f` local weights, `rd` is the
-root discriminant, and `ρ` is the number of hyperbolic planes. The exponent `f ρ (k+r)`
-is the exponent in the order of the reduced Bessel unipotent group. -/
-theorem mainSecondMoment_div_identitySecondMoment_mem_Icc
+/-- Bound the scalar quotient used in the Bessel second-moment comparison between
+`b^(11 k f)` and `(M / b^6)^(k f)` from the logarithmic estimates for its factors.
+In the filling application, `c` counts Bessel coordinates, `massRatio` is the mass in rank `r`
+divided by that in rank `k`, and `F` is the sum of `log (j!)` for `k ≤ j < r`. `W` is the sum
+of the logarithms of the `f` local weights, `rd` is the root discriminant, and `ρ` counts the
+hyperbolic planes. The factor `M ^ (f * ρ * (k + r))` comes from the reduced unipotent order. -/
+theorem fillingMomentQuotient_mem_Icc
     {f k m r ρ c : ℕ} {b M N rd deg massRatio F W x : ℝ}
     (hm : m = 2 * ρ + 2) (hr : r + 1 = k + m) (hk : 1000 * m ^ 2 ≤ k)
     (hb : 256 ≤ log b) (hrd : rd ∈ Set.Icc 1 b) (hM : M ∈ Set.Icc (b ^ 19) (b ^ 23))
@@ -158,9 +160,8 @@ theorem mainSecondMoment_div_identitySecondMoment_mem_Icc
       Set.Icc (b ^ (11 * (k * f))) ((M / b ^ 6) ^ (k * f)) := by
   have hm₂ : 2 ≤ m := by omega
   have hk₁ : 1 ≤ k := by nlinarith
-  have hk_nat : 0 < k := by omega
   have hN₀ : 0 < N := by linarith
-  have hNk : 2 ≤ N ^ k := hN.trans (le_self_pow₀ (by linarith) hk_nat.ne')
+  have hNk : 2 ≤ N ^ k := hN.trans (le_self_pow₀ (by linarith) (Nat.ne_of_gt hk₁))
   have hNk₀ : 0 < N ^ k - 1 := by linarith
   have hL : 0 ≤ log b := by linarith
   have hrd₀ : 0 < rd := zero_lt_one.trans_le hrd.1
@@ -169,10 +170,8 @@ theorem mainSecondMoment_div_identitySecondMoment_mem_Icc
   have hMlog : log M ∈ Set.Icc (19 * log b) (23 * log b) := by
     exact ⟨by simpa only [log_pow, Nat.cast_ofNat] using log_le_log (pow_pos hb₀ 19) hM.1,
       by simpa only [log_pow, Nat.cast_ofNat] using log_le_log hM₀ hM.2⟩
-  have hP₀ : 0 ≤ log (2 * π) := log_nonneg (by linarith [Real.pi_gt_three])
   have hP : log (2 * π) ≤ log b := by
-    have h := log_le_sub_one_of_pos (by positivity : 0 < 2 * π)
-    linarith [Real.pi_lt_four]
+    linarith [log_le_sub_one_of_pos (by positivity : 0 < 2 * π), Real.pi_lt_four]
   have hratio : 0 < (c : ℝ) * (N ^ k - 1) ^ f / (deg * massRatio * M ^ (f * ρ * (k + r))) :=
     by positivity
   have hm' : (m : ℝ) = 2 * ρ + 2 := by exact_mod_cast hm
@@ -190,9 +189,10 @@ theorem mainSecondMoment_div_identitySecondMoment_mem_Icc
   rw [ThetaLift.logLevelMin_def, log_div (mul_ne_zero hM₀.ne' hrd₀.ne') (by positivity),
     log_mul hM₀.ne' hrd₀.ne'] at hlevel
   have hd := filling_corrected_degree_error (Nat.cast_nonneg f) (by exact_mod_cast hm₂)
-    (Nat.cast_nonneg r) hr' hk' hb hx hW hdegree
-  have hres := abs_filling_log_residue_le (Nat.cast_nonneg f) (Nat.cast_nonneg ρ) hm' hk' hL
-    hMlog ⟨log_nonneg hrd.1, log_le_log hrd₀ hrd.2⟩ ⟨hP₀, hP⟩
+    hr' hk' hb hx hW hdegree
+  have hres := abs_filling_log_residue_le (Nat.cast_nonneg f) (Nat.cast_nonneg ρ) hm' hk'
+    hMlog ⟨log_nonneg hrd.1, log_le_log hrd₀ hrd.2⟩
+    ⟨log_nonneg (by linarith [Real.pi_gt_three]), hP⟩
   have hC : 0 ≤ log c + (f : ℝ) * log ((k - 1).factorial : ℝ) :=
     add_nonneg (log_natCast_nonneg c) (mul_nonneg (Nat.cast_nonneg _) (log_natCast_nonneg _))
   have hlog := filling_log_moment_bounds (Nat.cast_nonneg f) hm' hr' hk₁' hb
