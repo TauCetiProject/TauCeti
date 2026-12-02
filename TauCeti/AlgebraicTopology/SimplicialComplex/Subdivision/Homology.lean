@@ -44,7 +44,8 @@ homeomorphism `h` supplies the inverse on homology. The hypotheses are preserved
 subdivision `sd^r K` (`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivision`), with `S`
 the composite `Sd^r` of the subdivision operators, `λ` the composite of the last-vertex maps and
 `h` that of the subdivision homeomorphisms: `Sd^r` induces `(b_r⁻¹)_*`
-(`TauCeti.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_iteratedSubdivision`).
+(`TauCeti.`
+`iteratedSubdivisionHomotopyEquiv_hom_orderedSimplicialHomologyIsoSingularHomology_hom_naturality`).
 
 This is the chain-level computation of the action of a continuous map on homology used in the
 proof of the Lefschetz fixed point theorem: for a continuous map `φ : |K| → |K|` and a
@@ -148,15 +149,15 @@ theorem subdivisionChainMap_orderedSimplicialHomologyIsoSingularHomology_hom_nat
               C(_, _))) :=
   IsSimplicialApproximation.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm R
     (isSimplicialApproximation_lastVertexMap K)
-    (subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _ _ (lastVertexMap K) fun τ ↦ by
-      rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _) n
+    (subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R) n
 
 /-- **The iterated subdivision chain map induces the inverse of the iterated subdivision
 homeomorphism.** Under the identification of ordered simplicial homology with singular homology,
 the iterated subdivision operator `Sd^r : C(K) → C(sd^r K)` induces `(b_r⁻¹)_*` for the canonical
 homeomorphism `b_r : |sd^r K| ≃ₜ |K|`. -/
 @[reassoc]
-theorem orderedSimplicialHomologyIsoSingularHomology_hom_naturality_iteratedSubdivision
+theorem
+    iteratedSubdivisionHomotopyEquiv_hom_orderedSimplicialHomologyIsoSingularHomology_hom_naturality
     (r n : ℕ) :
     HomologicalComplex.homologyMap (iteratedSubdivisionHomotopyEquiv K R r).hom n ≫
         (orderedSimplicialHomologyIsoSingularHomology

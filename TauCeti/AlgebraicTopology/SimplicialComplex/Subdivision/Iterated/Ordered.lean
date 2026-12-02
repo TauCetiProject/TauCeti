@@ -38,8 +38,12 @@ need. It comes with
   (`TauCeti.iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap`).
 
 The unordered iterated subdivision `AbstractSimplicialComplex.iteratedBarycentricSubdivision` has
-the same faces level by level, and the canonical homeomorphisms correspond under the
-relabelling. Transporting the simplicial approximation theorem along this relabelling gives it
+the same faces level by level: the relabelling
+`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivisionRelabel` is an injective simplicial
+map `sd^r K → sd^r K` to the unordered tower, and the canonical homeomorphisms correspond under it
+(`AbstractSimplicialComplex.`
+`iteratedBarycentricSubdivisionRealizationHomeomorph_orderedIteratedBarycentricSubdivisionRelabel`).
+Transporting the simplicial approximation theorem along this relabelling gives it
 for the ordered tower: for a complex `K` with finitely many faces and a continuous map
 `φ : |K| → |L|`, the map `φ ∘ b_r` has a simplicial approximation `sd^r K → L` for all large `r`
 (`AbstractSimplicialComplex.eventually_exists_isSimplicialApproximation_orderedIterated`).
@@ -151,6 +155,8 @@ theorem isSimplicialApproximation_iteratedLastVertexMap (r : ℕ) :
     refine PreAbstractSimplicialComplex.SimplicialMap.isSimplicialApproximation_iff.2
       fun x v hv ↦ ?_
     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hv
+    -- The vertex `w` of `sd^0 K` lies in `α` only up to unfolding the tower, so neither `rw` nor
+    -- `simp` matches `iteratedLastVertexMap_zero_apply` against it; the lemma is stated at `w`.
     rw [show K.iteratedLastVertexMap 0 w = w from iteratedLastVertexMap_zero_apply K w]
     exact hw
   | succ r ih =>
@@ -159,33 +165,38 @@ theorem isSimplicialApproximation_iteratedLastVertexMap (r : ℕ) :
 /-! ### Comparison with the unordered tower and simplicial approximation -/
 
 /-- Decidable equality on the vertices of the unordered iterated subdivision, built level by level
-from that of `α`, so that it agrees with the one the subdivision maps produce. -/
+from that of `α`, so that it agrees with the one the subdivision maps produce. It is a local
+instance here, used by `orderedIteratedBarycentricSubdivisionRelabel`. -/
 @[instance_reducible]
-private def iteratedDecidableEq : (r : ℕ) → DecidableEq (K.iteratedBarycentricSubdivision r).1
+def iteratedBarycentricSubdivisionDecidableEq :
+    (r : ℕ) → DecidableEq (K.iteratedBarycentricSubdivision r).1
   | 0 => inferInstanceAs (DecidableEq α)
   | r + 1 =>
-    letI := iteratedDecidableEq r
+    letI := iteratedBarycentricSubdivisionDecidableEq r
     inferInstanceAs (DecidableEq (TauCeti.SetLike.Face
       (K.iteratedBarycentricSubdivision r).2.toPreAbstractSimplicialComplex))
 
-attribute [local instance] iteratedDecidableEq
+attribute [local instance] iteratedBarycentricSubdivisionDecidableEq
 
-/-- The relabelling of the ordered iterated subdivision as the unordered one: the two have the same
-faces at every level, and a vertex of `sd^(r + 1) K`, a face of `sd^r K`, is sent to the image of
-that face under the relabelling of `sd^r K`. -/
-private def orderedIteratedRelabel :
+/-- The **relabelling of the ordered iterated subdivision as the unordered one**
+(`AbstractSimplicialComplex.iteratedBarycentricSubdivision`): the two have the same faces at every
+level, and a vertex of `sd^(r + 1) K`, a face of `sd^r K`, is sent to the image of that face under
+the relabelling of `sd^r K`. -/
+def orderedIteratedBarycentricSubdivisionRelabel :
     (r : ℕ) → PreAbstractSimplicialComplex.SimplicialMap
       (K.orderedIteratedBarycentricSubdivision r).2.toPreAbstractSimplicialComplex
       (K.iteratedBarycentricSubdivision r).2.toPreAbstractSimplicialComplex
   | 0 => PreAbstractSimplicialComplex.SimplicialMap.id K.toPreAbstractSimplicialComplex
   | r + 1 => (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.barycentricSubdivisionMap
-      (orderedIteratedRelabel r)).comp
+      (orderedIteratedBarycentricSubdivisionRelabel r)).comp
         (orderedBarycentricSubdivisionRelabel (K.orderedIteratedBarycentricSubdivision r).2)
 
-private theorem injective_orderedIteratedRelabel (r : ℕ) :
-    Function.Injective (orderedIteratedRelabel K r) := by
-  -- At each level the defining equation of `orderedIteratedRelabel` identifies the vertex types
-  -- only up to unfolding the towers, so each case is stated on the unfolded map.
+/-- The relabelling of the ordered iterated subdivision as the unordered one is injective. -/
+theorem injective_orderedIteratedBarycentricSubdivisionRelabel (r : ℕ) :
+    Function.Injective (orderedIteratedBarycentricSubdivisionRelabel K r) := by
+  -- At each level the defining equation of `orderedIteratedBarycentricSubdivisionRelabel`
+  -- identifies the vertex types only up to unfolding the towers, so each case is stated on the
+  -- unfolded map.
   induction r with
   | zero =>
     have h : Function.Injective
@@ -196,7 +207,7 @@ private theorem injective_orderedIteratedRelabel (r : ℕ) :
   | succ r ih =>
     have h : Function.Injective
         ((TauCeti.PreAbstractSimplicialComplex.SimplicialMap.barycentricSubdivisionMap
-          (orderedIteratedRelabel K r)).comp
+          (orderedIteratedBarycentricSubdivisionRelabel K r)).comp
             (orderedBarycentricSubdivisionRelabel
               (K.orderedIteratedBarycentricSubdivision r).2)) := by
       intro p q hpq
@@ -210,12 +221,15 @@ private theorem injective_orderedIteratedRelabel (r : ℕ) :
 
 /-- The relabelling of the ordered iterated subdivision as the unordered one intertwines the two
 canonical homeomorphisms to `|K|`. -/
-private theorem iteratedBarycentricSubdivisionRealizationHomeomorph_orderedIteratedRelabel
+@[simp]
+theorem
+    iteratedBarycentricSubdivisionRealizationHomeomorph_orderedIteratedBarycentricSubdivisionRelabel
     (r : ℕ) (x : Realization (K.orderedIteratedBarycentricSubdivision r).2) :
     K.iteratedBarycentricSubdivisionRealizationHomeomorph r
-        ((orderedIteratedRelabel K r).realizationMap x) =
+        ((orderedIteratedBarycentricSubdivisionRelabel K r).realizationMap x) =
       K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r x := by
-  -- As in `injective_orderedIteratedRelabel`, each case is stated on the unfolded maps.
+  -- As in `injective_orderedIteratedBarycentricSubdivisionRelabel`, each case is stated on the
+  -- unfolded maps.
   induction r with
   | zero =>
     have h : (PreAbstractSimplicialComplex.SimplicialMap.id
@@ -231,9 +245,10 @@ private theorem iteratedBarycentricSubdivisionRealizationHomeomorph_orderedItera
         (K.orderedIteratedBarycentricSubdivision r).2)) :
         barycentricSubdivisionRealizationMap (K.iteratedBarycentricSubdivision r).2
           (((TauCeti.PreAbstractSimplicialComplex.SimplicialMap.barycentricSubdivisionMap
-            (orderedIteratedRelabel K r)).comp (orderedBarycentricSubdivisionRelabel
-              (K.orderedIteratedBarycentricSubdivision r).2)).realizationMap x) =
-        (orderedIteratedRelabel K r).realizationMap
+            (orderedIteratedBarycentricSubdivisionRelabel K r)).comp
+              (orderedBarycentricSubdivisionRelabel
+                (K.orderedIteratedBarycentricSubdivision r).2)).realizationMap x) =
+        (orderedIteratedBarycentricSubdivisionRelabel K r).realizationMap
           (orderedBarycentricSubdivisionRealizationHomeomorph
             (K.orderedIteratedBarycentricSubdivision r).2 x) := by
       apply Subtype.ext
@@ -247,9 +262,10 @@ private theorem iteratedBarycentricSubdivisionRealizationHomeomorph_orderedItera
       rw [Finsupp.mapDomain_smul, Function.comp_apply,
         mapDomain_faceBarycenter _ (ofSubdivisionVertex _ p)
           (((TauCeti.PreAbstractSimplicialComplex.SimplicialMap.barycentricSubdivisionMap
-            (orderedIteratedRelabel K r)).comp (orderedBarycentricSubdivisionRelabel
-              (K.orderedIteratedBarycentricSubdivision r).2)) p)
-          (injective_orderedIteratedRelabel K r).injOn
+            (orderedIteratedBarycentricSubdivisionRelabel K r)).comp
+              (orderedBarycentricSubdivisionRelabel
+                (K.orderedIteratedBarycentricSubdivision r).2)) p)
+          (injective_orderedIteratedBarycentricSubdivisionRelabel K r).injOn
           (by simp only [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
             TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap_apply,
             orderedBarycentricSubdivisionRelabel_apply])]
@@ -271,14 +287,14 @@ theorem eventually_exists_isSimplicialApproximation_orderedIterated (hfin : K.fa
       f.IsSimplicialApproximation
         (φ ∘ K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r) := by
   filter_upwards [eventually_exists_isSimplicialApproximation hfin hφ] with r ⟨f, hf⟩
-  refine ⟨f.comp (orderedIteratedRelabel K r), ?_⟩
+  refine ⟨f.comp (orderedIteratedBarycentricSubdivisionRelabel K r), ?_⟩
   have h := hf.comp
     ((PreAbstractSimplicialComplex.SimplicialMap.isSimplicialApproximation_realizationMap_iff
-      (f := orderedIteratedRelabel K r) (g := orderedIteratedRelabel K r)).2 rfl)
+      (f := orderedIteratedBarycentricSubdivisionRelabel K r)
+      (g := orderedIteratedBarycentricSubdivisionRelabel K r)).2 rfl)
   convert h using 1
   funext x
-  exact congrArg φ
-    (iteratedBarycentricSubdivisionRealizationHomeomorph_orderedIteratedRelabel K r x).symm
+  simp
 
 end AbstractSimplicialComplex
 
@@ -368,11 +384,7 @@ theorem iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexM
           (subdivisionHomotopyEquiv (K.orderedIteratedBarycentricSubdivision r).2 R)).inv =
         𝟙 _ := by
       rw [HomotopyEquiv.trans_hom, HomotopyEquiv.trans_inv, Category.assoc,
-        ← Category.assoc (subdivisionHomotopyEquiv _ R).hom, subdivisionHomotopyEquiv_hom,
-        subdivisionHomotopyEquiv_inv,
-        subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _ _ _ fun τ ↦ by
-          rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _,
-        Category.id_comp, ih]
+        subdivisionHomotopyEquiv_hom_comp_inv_assoc, ih]
     exact h
 
 end TauCeti
