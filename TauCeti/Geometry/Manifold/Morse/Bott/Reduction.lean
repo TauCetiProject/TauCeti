@@ -50,14 +50,17 @@ and the internal boundaries `∂'`; since it squares to zero, it is the Bott dif
 on the components `N C` (`TauCeti.BottChainData.transfer`,
 `TauCeti.BottChainData.transfer_correspondence`,
 `TauCeti.BottChainData.differential_transfer`). For values strictly lowered by the pushforwards,
-the perturbation lemma gives a special contraction of the Bott complex onto the transferred one
-(`TauCeti.BottChainData.reduction`), the reduction of the complex of geometric chains to the
-finite model.
+the perturbation lemma gives a special contraction of the Bott differential `D` on `∏_C M C` onto
+the transferred differential on `∏_C N C` (`TauCeti.BottChainData.reduction`), the reduction of the
+geometric chains to the finite model. This is a contraction of ungraded modules with
+endomorphisms: its compatibility with the total-degree grading of the Bott complex is not
+addressed here.
 
-**No higher corrections.** If no component both receives and emits trajectories, then every
-composite `F_ED h F_CE` vanishes and the cascades are the correspondences themselves:
-`X_CD = F_CD` (`TauCeti.BottChainData.cascade_eq_correspondence`). The transferred Bott data then
-have the compressed pushforwards `p_D P_CD i_C`
+**No higher corrections.** If no component both receives and emits trajectories, then the value
+`1` on the components emitting trajectories and `0` on the others is lowered by the pushforwards
+(`TauCeti.BottChainData.emitValue`), every composite `F_ED h F_CE` vanishes and the cascades are
+the correspondences themselves: `X_CD = F_CD` (`TauCeti.BottChainData.cascade_eq_correspondence`).
+The transferred Bott data then have the compressed pushforwards `p_D P_CD i_C`
 (`TauCeti.BottChainData.transfer_pushforward_eq_comp`): the reduction introduces no higher transfer
 corrections.
 
@@ -69,8 +72,10 @@ corrections.
   contractions of the components.
 * `TauCeti.BottChainData.cascade`: the components of the perturbation operator.
 * `TauCeti.BottChainData.transfer`: the transferred Bott data on the contracted components.
-* `TauCeti.BottChainData.reduction`: the special contraction of the Bott complex onto the
-  transferred one.
+* `TauCeti.BottChainData.reduction`: the special contraction of the Bott differential onto the
+  transferred differential.
+* `TauCeti.BottChainData.emitValue`: a value function lowered by the pushforwards when no component
+  both receives and emits trajectories.
 
 ## Main results
 
@@ -175,11 +180,18 @@ theorem proj_comp_trajectoryDifferential_comp_single (C D : ι) :
 
 /-- **The cascade map** from `C` to `D`: the component `X_CD` of the perturbation operator
 `X = (1 + F h)⁻¹ F` that transfers the trajectory part `F` of the Bott differential along the
-diagonal contraction. For values strictly lowered by the pushforwards it is the alternating sum
-of the composites `F h F ⋯ h F` along chains of components of decreasing value
-(`TauCeti.BottChainData.cascade_eq_sub_sum`). -/
+diagonal contraction (`TauCeti.BottChainData.cascade_def`). For values strictly lowered by the
+pushforwards it satisfies the cascade recursion (`TauCeti.BottChainData.cascade_eq_sub_sum`);
+unrolling it, informally, gives the alternating sum of the composites `F h F ⋯ h F` along chains
+of components of decreasing value, with the signed homotopies `(-1)^λ_E h_E`. -/
 noncomputable def cascade (C D : ι) : M C →ₗ[R] M D :=
   proj D ∘ₗ (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ single R M C
+
+theorem cascade_def (C D : ι) :
+    B.cascade c C D =
+      proj D ∘ₗ (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+        single R M C :=
+  (rfl)
 
 /-- The transferred differential has the shape of a Bott differential, with the internal
 boundaries `∂'_C` and the correspondences `p_D X_CD i_C`. -/
@@ -196,7 +208,7 @@ private theorem perturbedDifferential_apply (x : ∀ C, N C) (D : ι) :
   rw [LinearSpecialContraction.perturbedDifferential_def, LinearMap.add_apply, Pi.add_apply,
     LinearMap.comp_apply, LinearMap.comp_apply, hx, map_sum, diagonalContraction_proj]
   simp only [coe_piMap, Pi.map_apply, Finset.sum_apply, map_sum, LinearMap.comp_apply,
-    LinearMap.smul_apply, cascade, proj_apply, single_apply]
+    LinearMap.smul_apply, cascade_def, proj_apply, single_apply]
 
 omit [DecidableEq ι] in
 /-- The transferred differential squares to zero. -/
@@ -265,6 +277,13 @@ of the Bott differential is strictly triangular. -/
 private abbrev valueOrder : Preorder ι :=
   Preorder.lift fun C ↦ OrderDual.toDual (v C)
 
+omit [Fintype ι] [DecidableEq ι] hv in
+/-- In the value order, `C < D` exactly when `v D < v C`. -/
+private theorem valueOrder_lt_iff {C D : ι} :
+    letI := valueOrder v
+    C < D ↔ v D < v C :=
+  Iff.rfl
+
 omit hv in
 /-- The coordinate idempotents of `∏_C M C`. -/
 private theorem completeOrthogonalIdempotents :
@@ -279,7 +298,8 @@ private theorem isStrictlyTriangular_trajectoryDifferential :
   let := valueOrder v
   refine isStrictlyTriangular_iff.2 fun C D hCD ↦ LinearMap.ext fun x ↦ ?_
   have h := LinearMap.congr_fun (B.proj_comp_trajectoryDifferential_comp_single C D) (x C)
-  rw [correspondence_def, hv C D (not_lt.1 hCD), smul_zero, LinearMap.zero_apply] at h
+  rw [valueOrder_lt_iff, not_lt] at hCD
+  rw [correspondence_def, hv C D hCD, smul_zero, LinearMap.zero_apply] at h
   simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, proj_apply] at h ⊢
   rw [h, map_zero, LinearMap.zero_apply]
 
@@ -294,9 +314,11 @@ private theorem isUnit_one_add_mul_homotopy :
     (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy _)
     (B.isStrictlyTriangular_trajectoryDifferential v hv)
 
-/-- **The reduction of the Bott complex to the finite model.** For values strictly lowered by the
-pushforwards, the perturbation lemma turns the diagonal contraction into a special contraction of
-the Bott complex onto the Bott complex of the transferred data. -/
+/-- **The reduction of the Bott differential to the finite model.** For values strictly lowered by
+the pushforwards, the perturbation lemma turns the diagonal contraction into a special contraction
+of the Bott differential `D` on `∏_C M C` onto the transferred differential, the Bott differential
+of the transferred data. This is a contraction of ungraded endomorphisms; its compatibility with
+the total-degree grading is not addressed here. -/
 noncomputable def reduction :
     LinearSpecialContraction B.differential (B.transfer c).differential :=
   ((B.diagonalContraction c).perturb B.trajectoryDifferential
@@ -336,12 +358,12 @@ theorem cascade_eq_zero {C D : ι} (h : v C ≤ v D) : B.cascade c C D = 0 := by
     completeOrthogonalIdempotents
     (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy _)
     (B.isStrictlyTriangular_trajectoryDifferential v hv)).mul_mul_eq_zero
-      (show ¬C < D from not_lt.2 h)
+      ((valueOrder_lt_iff v).not.2 (not_lt.2 h))
   refine LinearMap.ext fun y ↦ ?_
   have h := congr_fun (LinearMap.congr_fun hX (Pi.single C y)) D
   simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, proj_apply, single_apply,
     Pi.single_eq_same, LinearMap.zero_apply, Pi.zero_apply] at h
-  simpa [cascade] using h
+  simpa [cascade_def] using h
 
 /-- **The cascade recursion**: `X_CD = F_CD - ∑_E F_ED ((-1)^λ_E h_E) X_CE`. Unrolling it writes
 `X_CD` as the alternating sum, over the chains `C = E₀, E₁, …, E_m = D` of components of strictly
@@ -362,34 +384,60 @@ theorem cascade_eq_sub_sum (C D : ι) :
   rw [LinearMap.sub_apply, Pi.sub_apply, hF] at h
   simp only [LinearMap.comp_apply, trajectoryDifferential_apply, diagonalContraction_homotopy,
     coe_piMap, Pi.map_apply] at h
-  simp only [cascade, LinearMap.sub_apply, LinearMap.sum_apply, LinearMap.comp_apply, proj_apply,
-    single_apply]
+  simp only [cascade_def, LinearMap.sub_apply, LinearMap.sum_apply, LinearMap.comp_apply,
+    proj_apply, single_apply]
   rw [h]
   abel
 
+end Value
+
+/-! ### Components that do not both receive and emit trajectories -/
+
+section ReceiveOrEmit
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **A value function when no component both receives and emits trajectories**: `1` on the
+components emitting some trajectory and `0` on the others. It is lowered by the pushforwards
+(`TauCeti.BottChainData.pushforward_eq_zero_of_emitValue_le`). -/
+noncomputable def emitValue (E : ι) : ℕ :=
+  open scoped Classical in if ∀ D, B.pushforward E D = 0 then 0 else 1
+
+variable (hE : ∀ E, (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0)
+include hE
+
+omit [DecidableEq ι] in
+/-- If no component both receives and emits trajectories, the pushforwards lower
+`TauCeti.BottChainData.emitValue`. -/
+theorem pushforward_eq_zero_of_emitValue_le (C D : ι) (h : B.emitValue C ≤ B.emitValue D) :
+    B.pushforward C D = 0 := by
+  classical
+  by_cases hC : ∀ D, B.pushforward C D = 0
+  · exact hC D
+  · have hD : ¬∀ D', B.pushforward D D' = 0 := fun hD ↦ by
+      simp [emitValue, hC, hD] at h
+    exact (hE D).resolve_right hD C
+
 /-- **No higher transfer corrections.** If no component both receives and emits trajectories,
 the cascade maps are the correspondences themselves. -/
-theorem cascade_eq_correspondence
-    (hE : ∀ E, (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0) (C D : ι) :
-    B.cascade c C D = B.correspondence C D := by
-  rw [B.cascade_eq_sub_sum c v hv, sub_eq_self]
+theorem cascade_eq_correspondence (C D : ι) : B.cascade c C D = B.correspondence C D := by
+  have hv := B.pushforward_eq_zero_of_emitValue_le hE
+  rw [B.cascade_eq_sub_sum c _ hv, sub_eq_self]
   refine Finset.sum_eq_zero fun E _ ↦ ?_
   rcases hE E with h | h
   · -- `E` receives no trajectories, so the cascades into `E` vanish
     have hF (C' : ι) : B.correspondence C' E = 0 := by rw [correspondence_def, h, smul_zero]
-    rw [B.cascade_eq_sub_sum c v hv, hF, zero_sub, neg_eq_zero.2 (Finset.sum_eq_zero fun _ _ ↦ by
+    rw [B.cascade_eq_sub_sum c _ hv, hF, zero_sub, neg_eq_zero.2 (Finset.sum_eq_zero fun _ _ ↦ by
       rw [hF, zero_comp]), comp_zero, comp_zero]
   · rw [correspondence_def, h, smul_zero, zero_comp]
 
 /-- **The transferred pushforwards without higher corrections.** If no component both receives
 and emits trajectories, the pushforwards of the transferred Bott data are the compressions
 `p_D P_CD i_C` of the pushforwards along the component contractions. -/
-theorem transfer_pushforward_eq_comp
-    (hE : ∀ E, (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0) (C D : ι) :
+theorem transfer_pushforward_eq_comp (C D : ι) :
     (B.transfer c).pushforward C D = (c D).proj ∘ₗ B.pushforward C D ∘ₗ (c C).incl := by
-  rw [transfer_pushforward, B.cascade_eq_correspondence c v hv hE, correspondence_def, smul_comp,
+  rw [transfer_pushforward, B.cascade_eq_correspondence c hE, correspondence_def, smul_comp,
     comp_smul, smul_smul, Int.units_mul_self, one_smul]
 
-end Value
+end ReceiveOrEmit
 
 end TauCeti.BottChainData

@@ -149,8 +149,8 @@ theorem completeOrthogonalIdempotents_single_comp_proj [Fintype ι] [DecidableEq
     CompleteOrthogonalIdempotents
       fun i ↦ (single R M i ∘ₗ proj i : Module.End R (∀ i, M i)) := by
   refine CompleteOrthogonalIdempotents.iff_ortho_complete.2 ⟨fun i j hij ↦ ?_, ?_⟩
-  · change (single R M i ∘ₗ proj i) * (single R M j ∘ₗ proj j) = 0
-    rw [Module.End.mul_eq_comp, comp_assoc, ← comp_assoc (proj j) (single R M j) (proj i),
+  · simp only [Module.End.mul_eq_comp]
+    rw [comp_assoc, ← comp_assoc (proj j) (single R M j) (proj i),
       proj_comp_single_ne R M i j hij, zero_comp, comp_zero]
   · refine LinearMap.ext fun x ↦ ?_
     rw [LinearMap.sum_apply]

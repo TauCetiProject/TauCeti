@@ -940,12 +940,10 @@ private theorem component_eq_zero_of_comp_eq_zero
     exact congrArg (· + _) (Pi.apply_single (fun E z ↦ (rank E : ℤ).negOnePow • boundary E z)
       (fun E ↦ by rw [map_zero, smul_zero]) C y E)
   have h := congr_fun (LinearMap.congr_fun hdd (Pi.single C y)) D
-  rw [LinearMap.comp_apply, hs, map_add, Pi.add_apply, apply_single_of_forall_apply_eq hd, hd,
-    Pi.apply_single (fun E ↦ ⇑(boundary E)) (fun E ↦ map_zero _),
-    LinearMapClass.map_smul_of_tower, hbb, smul_zero, Pi.single_zero, Pi.zero_apply,
-    smul_zero, zero_add] at h
-  simp only [LinearMapClass.map_smul_of_tower, smul_smul, LinearMap.zero_apply,
-    Pi.zero_apply] at h
+  rw [LinearMap.comp_apply, hs, map_add, Pi.add_apply, apply_single_of_forall_apply_eq hd, hd] at h
+  simp only [Pi.apply_single (fun E ↦ ⇑(boundary E)) (fun _ ↦ map_zero _),
+    LinearMapClass.map_smul_of_tower, hbb, smul_zero, Pi.single_zero, Pi.zero_apply, zero_add,
+    smul_smul, LinearMap.zero_apply] at h
   refine Eq.trans ?_ h
   abel
 

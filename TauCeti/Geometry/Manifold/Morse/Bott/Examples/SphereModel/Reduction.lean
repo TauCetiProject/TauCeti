@@ -25,13 +25,15 @@ and the homological perturbation of `TauCeti.Geometry.Manifold.Morse.Bott.Reduct
 higher transfer corrections: given contractions of the chains on the components onto their
 homology under which the pushforwards of `B` compress to those of the model, the transferred Bott
 data are exactly the finite model (`TauCeti.BottChainData.transfer_eq_fourComponentSphere`), and
-the Bott complex of `B` contracts onto that of the finite model
-(`TauCeti.BottChainData.fourComponentSphereReduction`).
+the total Bott differential of `B` on `∏_C M C` has a special contraction onto the Bott
+differential of the finite model (`TauCeti.BottChainData.fourComponentSphereReduction`). This is a
+contraction of ungraded endomorphisms: its compatibility with the total-degree grading of the Bott
+complexes is not established here.
 
 ## Main definitions
 
 * `TauCeti.BottChainData.fourComponentSphereReduction`: the special contraction of the Bott
-  complex of `B` onto the finite model.
+  differential of `B` onto that of the finite model.
 
 ## Main results
 
@@ -57,18 +59,7 @@ variable {R : Type*} [Ring R] {M : FourComponentSphereComponent → Type*}
   (hcomp : ∀ C D, (c D).proj ∘ₗ B.pushforward C D ∘ₗ (c C).incl =
     (fourComponentSphere R).pushforward C D)
 
-/-- The emitting components `S` and `C₃` get the value `1`, the receiving components `C₀` and `N`
-the value `0`. -/
-private def emitValue : FourComponentSphereComponent → ℕ
-  | southPole | highCircle => 1
-  | lowCircle | northPole => 0
-
 include hreceive hemit
-
-/-- The pushforwards lower the value `TauCeti.BottChainData.emitValue`. -/
-private theorem pushforward_eq_zero_of_emitValue_le (C D : FourComponentSphereComponent)
-    (h : emitValue C ≤ emitValue D) : B.pushforward C D = 0 := by
-  cases C <;> cases D <;> simp_all [emitValue]
 
 /-- No component both receives and emits trajectories. -/
 private theorem receive_or_emit_eq_zero (E : FourComponentSphereComponent) :
@@ -87,15 +78,41 @@ theorem transfer_eq_fourComponentSphere : B.transfer c = fourComponentSphere R :
   · funext C
     rw [transfer_boundary, fourComponentSphere_boundary]
   · funext C D
-    rw [B.transfer_pushforward_eq_comp c emitValue
-      (B.pushforward_eq_zero_of_emitValue_le hreceive hemit)
-      (B.receive_or_emit_eq_zero hreceive hemit), hcomp]
+    rw [B.transfer_pushforward_eq_comp c (B.receive_or_emit_eq_zero hreceive hemit), hcomp]
 
 /-- **The reduction of the four-component sphere to its finite model**: a special contraction of
-the Bott complex of geometric chains onto the finite Bott model. -/
+the total Bott differential of geometric chains on `∏_C M C` onto the Bott differential of the
+finite model. It is a contraction of ungraded endomorphisms; compatibility with the total-degree
+grading is not established here. -/
 noncomputable def fourComponentSphereReduction :
     LinearSpecialContraction B.differential (fourComponentSphere R).differential :=
-  (B.reduction c emitValue (B.pushforward_eq_zero_of_emitValue_le hreceive hemit)).copy _ _ _ rfl
-    (by rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp]) rfl rfl rfl
+  (B.reduction c B.emitValue
+    (B.pushforward_eq_zero_of_emitValue_le (B.receive_or_emit_eq_zero hreceive hemit))).copy
+    _ _ _ rfl (by rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp])
+    rfl rfl rfl
+
+/-- The inclusion of the reduction of the four-component sphere is `i - h X i`. -/
+theorem fourComponentSphereReduction_incl :
+    (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl =
+      (B.diagonalContraction c).incl - (B.diagonalContraction c).homotopy ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).incl :=
+  by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_incl, reduction_incl]
+
+/-- The projection of the reduction of the four-component sphere is `p - p X h`. -/
+theorem fourComponentSphereReduction_proj :
+    (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj =
+      (B.diagonalContraction c).proj - (B.diagonalContraction c).proj ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).homotopy :=
+  by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_proj, reduction_proj]
+
+/-- The homotopy of the reduction of the four-component sphere is `h - h X h`. -/
+theorem fourComponentSphereReduction_homotopy :
+    (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).homotopy =
+      (B.diagonalContraction c).homotopy - (B.diagonalContraction c).homotopy ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).homotopy :=
+  by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_homotopy, reduction_homotopy]
 
 end TauCeti.BottChainData
