@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
 # Associativity of the box tensor product of type `DA` bimodules
@@ -284,14 +285,8 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
     (P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hP hQ)
   -- The identification `ψ ↦ fun (y, z) => ψ z y` of the row vectors of `(B ⊠ P) ⊠ Q` with those
   -- of `B ⊠ (P ⊠ Q)` intertwines their operations.
-  let e : (Z → Y → B) →ₗ[R] Y × Z → B :=
-    ((LinearEquiv.curry R B Z Y).symm.trans
-      (LinearEquiv.funCongrLeft R B (Equiv.prodComm Y Z))).toLinearMap
-  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := by
-    funext ⟨y₀, z₀⟩
-    simp only [e, LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.coe_curry_symm,
-      LinearEquiv.funCongrLeft_apply, Equiv.coe_prodComm, LinearMap.funLeft_apply,
-      Prod.swap_prod_mk, Function.uncurry_apply_pair]
+  let e : (Z → Y → B) →ₗ[R] Y × Z → B := (LinearEquiv.curryProdComm R B Z Y).symm.toLinearMap
+  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := LinearEquiv.curryProdComm_symm_apply ψ
   have hact (k : ℕ) (c : Fin k → C) (ψ : Z → Y → B) :
       ((P.boxTypeDA Q hdB hP).boxModule hB).act k c (e ψ) =
         e ((Q.typeABoxModule (P.boxModule hB) hPM).act k c ψ) := by
@@ -301,7 +296,7 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
   have hK' (k : ℕ) (hk : K ≤ k) : (Q.typeABoxModule (P.boxModule hB) hPM).act k = 0 := by
     refine MultilinearMap.ext fun c => LinearMap.ext fun ψ => funext fun z => funext fun y => ?_
     rw [P.typeABoxModule_boxModule_act_apply Q hdB hB hP, hK k hk]
-    rfl
+    simp
   -- The unit row at `(y ⊗ z) ⊗ w` is the image of the unit row at `y ⊗ (z ⊗ w)`.
   set φ : W → Z → Y → B := fun w₀ z₀ u => Pi.single (M := fun _ : Y × (Z × W) => B) (y, (z, w)) 1
     (u, (z₀, w₀)) with hφ

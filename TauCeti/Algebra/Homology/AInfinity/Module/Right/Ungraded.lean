@@ -17,6 +17,7 @@ import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
 # Ungraded `A∞` right modules over a differential algebra
@@ -1081,17 +1082,10 @@ theorem twistedDifferential_prod_apply (Γ : Matrix (Y × X) (Y × X) A) (φ : Y
       ((Mm.matrix Y).matrix X).twistedDifferential
         (Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) (fun x y => φ (y, x)) z y := by
   -- The identification of the row vectors, `φ ↦ fun x y => φ (y, x)`.
-  let e : (Y × X → M) ≃ₗ[R] X → Y → M :=
-    (LinearEquiv.funCongrLeft R M (Equiv.prodComm X Y)).trans (LinearEquiv.curry R M X Y)
-  have he (ψ : Y × X → M) : e ψ = fun x y => ψ (y, x) := by
-    funext x₀ y₀
-    simp only [e, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply, Equiv.coe_prodComm,
-      LinearEquiv.coe_curry, Function.curry_apply, LinearMap.funLeft_apply, Prod.swap_prod_mk]
-  have he' (ψ : X → Y → M) : e.symm ψ = fun p => ψ p.2 p.1 := by
-    funext ⟨y₀, x₀⟩
-    simp only [e, LinearEquiv.trans_symm, LinearEquiv.funCongrLeft_symm, Equiv.prodComm_symm,
-      LinearEquiv.trans_apply, LinearEquiv.coe_curry_symm, LinearEquiv.funCongrLeft_apply,
-      Equiv.coe_prodComm, LinearMap.funLeft_apply, Prod.swap_prod_mk, Function.uncurry_apply_pair]
+  let e := LinearEquiv.curryProdComm R M X Y
+  have he (ψ : Y × X → M) : e ψ = fun x y => ψ (y, x) := LinearEquiv.curryProdComm_apply ψ
+  have he' (ψ : X → Y → M) : e.symm ψ = fun p => ψ p.2 p.1 :=
+    LinearEquiv.curryProdComm_symm_apply ψ
   have hact (n : ℕ) : (((Mm.matrix Y).matrix X).act n fun _ =>
       Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) =
       LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).act n fun _ => Γ) := by
@@ -1128,17 +1122,18 @@ theorem twistedDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq
   -- The identification of the row vectors, `φ ↦ φ ∘ e.symm`.
   let f : (X → M) ≃ₗ[R] X' → M := LinearEquiv.funCongrLeft R M e.symm
   have hf (ψ : X → M) : f ψ = ψ ∘ e.symm := by
-    simp only [f, LinearEquiv.funCongrLeft_apply]
-    exact funext fun _ => LinearMap.funLeft_apply ..
+    ext
+    simp [f]
+  have hf' (ψ : X' → M) : f.symm ψ = ψ ∘ e := by
+    ext
+    simp [f]
   have hact (n : ℕ) : ((Mm.matrix X').act n fun _ => Matrix.reindex e e Γ) =
       LinearEquiv.arrowCongr f f ((Mm.matrix X).act n fun _ => Γ) := by
     refine LinearMap.ext fun ψ => funext fun z' => ?_
     obtain ⟨z, rfl⟩ := e.surjective z'
     rw [LinearEquiv.arrowCongr_apply, hf, Function.comp_apply, e.symm_apply_apply, matrix_act,
       matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => Γ) (fun _ a b => by
-        simp) (fun _ a _ ha => absurd (e.surjective a) ha)]
-    simp only [f, LinearEquiv.funCongrLeft_symm, Equiv.symm_symm, LinearEquiv.funCongrLeft_apply]
-    rw [show LinearMap.funLeft R M e ψ = ψ ∘ e from funext fun _ => LinearMap.funLeft_apply ..]
+        simp) (fun _ a _ ha => absurd (e.surjective a) ha), hf']
   rw [(Mm.matrix X).twistedDifferential_eq_arrowCongr _ f hact, LinearEquiv.arrowCongr_apply,
     ← hf, LinearEquiv.symm_apply_apply, hf, Function.comp_apply, e.symm_apply_apply]
 

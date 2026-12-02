@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
 import TauCeti.Data.Fin.Crossing
+import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
 # The box tensor product of two type `DA` bimodules
@@ -589,11 +590,14 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
       N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
         (P.exists_forall_ge_boxModule_act_eq_zero hM hP)) (fun u z y => φ u (y, z)) x z y := by
   -- The identification of the row vectors, `ψ ↦ fun u (y, z) => ψ u z y`; `he` and `he'` unfold
-  -- it and its inverse by definition.
-  let e : (X → Z → Y → M) ≃ₗ[R] X → Y × Z → M := LinearEquiv.piCongrRight fun _ =>
-    (LinearEquiv.curry R M Z Y).symm.trans (LinearEquiv.funCongrLeft R M (Equiv.prodComm Y Z))
-  have he (ψ : X → Z → Y → M) (u : X) (p : Y × Z) : e ψ u p = ψ u p.2 p.1 := rfl
-  have he' (ψ : X → Y × Z → M) : e.symm ψ = fun u z y => ψ u (y, z) := rfl
+  -- it and its inverse.
+  let e : (X → Z → Y → M) ≃ₗ[R] X → Y × Z → M :=
+    LinearEquiv.piCongrRight fun _ => (LinearEquiv.curryProdComm R M Z Y).symm
+  have he (ψ : X → Z → Y → M) (u : X) (p : Y × Z) : e ψ u p = ψ u p.2 p.1 := by
+    simp [e]
+  have he' (ψ : X → Y × Z → M) : e.symm ψ = fun u z y => ψ u (y, z) := by
+    ext
+    simp [e]
   have hact (n : ℕ) : ((P.boxTypeDA Q hdB hP).boxModule hM).matrixAct X n (fun _ => N.coeff) =
       LinearEquiv.arrowCongr e e ((Q.typeABoxModule (P.boxModule hM)
         (P.exists_forall_ge_boxModule_act_eq_zero hM hP)).matrixAct X n fun _ => N.coeff) := by
