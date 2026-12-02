@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
+public import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # The second fundamental form of a parametrised circle
