@@ -200,6 +200,15 @@ lemma mem_toSet_iff {D : HeckeCoset Δ H₁ H₂} {g : Δ} : (g : G) ∈ D.toSet
     rw [toSet_mk]
     exact mem_doubleCoset_self H₁ H₂ _
 
+/-- The chosen representative of a double coset `D` lies in the double coset of `g : Δ` exactly
+when `D` is the double coset of `g`.
+
+This is `mem_toSet_iff` read at the representative of `D` instead of at `g`. -/
+-- Not `@[simp]`, for the same reason as `mem_toSet_iff`.
+lemma rep_mem_doubleCoset_iff (D : HeckeCoset Δ H₁ H₂) (g : Δ) :
+    (D.rep : G) ∈ doubleCoset (g : G) H₁ H₂ ↔ mk H₁ H₂ g = D := by
+  rw [← toSet_mk, mem_toSet_iff, mk_rep, eq_comm]
+
 /-- A double coset is determined by its underlying set.
 
 This is `eq_iff` read at the level of double cosets rather than of representatives; the `Iff` form
