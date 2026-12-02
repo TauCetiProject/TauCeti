@@ -103,18 +103,6 @@ private def irreducibleComponents_containing_equiv_of_isOpenEmbedding
       ⟨x, c'.property⟩ c'.val.property.1.2
       (isClosed_of_mem_irreducibleComponents c'.val.val c'.val.property)
 
-/-- A ring isomorphism induces an equivalence of minimal primes. -/
-private noncomputable def minimalPrimes_equiv_of_ringEquiv
-    {A B : Type*} [CommRing A] [CommRing B] (e : A ≃+* B) :
-    minimalPrimes A ≃ minimalPrimes B :=
-  let eC := Homeomorph.irreducibleComponentsEquiv
-    (homeomorphOfRingEquiv e).symm
-  let eC_dual : (irreducibleComponents (PrimeSpectrum A))ᵒᵈ ≃
-      (irreducibleComponents (PrimeSpectrum B))ᵒᵈ :=
-    OrderDual.toDual.symm.trans (eC.symm.trans OrderDual.toDual)
-  (minimalPrimes.equivIrreducibleComponents A).toEquiv.trans
-    (eC_dual.trans (minimalPrimes.equivIrreducibleComponents B).symm.toEquiv)
-
 /-- The minimal primes of the localization `A` of a ring `R` at the prime complement of `p`
 are in bijection with the minimal primes of `R` contained in `p`. -/
 private def minimalPrimesEquivMinimalPrimesLe {R : Type*} [CommRing R] (p : PrimeSpectrum R)
@@ -226,7 +214,7 @@ private lemma
   have eStalkX : X.presheaf.stalk x ≃+* U.presheaf.stalk y := by
     rw [← hy]
     exact eStalk
-  let hEq1 := minimalPrimes_equiv_of_ringEquiv eStalkX
+  let hEq1 := minimalPrimes.equivOfRingEquiv eStalkX
   let R := Γ(U, ⊤)
   let g := U.isoSpec
   let eHomeo := Scheme.homeoOfIso g
@@ -234,7 +222,7 @@ private lemma
   have eStalkSpecG := (asIso (g.hom.stalkMap y)).commRingCatIsoToRingEquiv.symm
   let eStalk2 := (Spec.stalkIso R y_spec).commRingCatIsoToRingEquiv
   let eStalkSpec := eStalkSpecG.trans eStalk2
-  let hEq2 := minimalPrimes_equiv_of_ringEquiv eStalkSpec
+  let hEq2 := minimalPrimes.equivOfRingEquiv eStalkSpec
   let hEq3 := stalkMinimalPrimesEquivIrreducibleComponentsContainingSpec R y_spec
   have hYspec : eHomeo.symm y_spec = y := by
     -- `y_spec = eHomeo y` by `Scheme.homeoOfIso_apply`.
@@ -348,7 +336,7 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
     intro y
     haveI hU : Unique (minimalPrimes (Z.presheaf.stalk (f.toLRSHom'.base y))) := hStalks
         (f.toLRSHom'.base y)
-    exact Equiv.unique (minimalPrimes_equiv_of_ringEquiv
+    exact Equiv.unique (minimalPrimes.equivOfRingEquiv
       (asIso <| f.stalkMap y).commRingCatIsoToRingEquiv.symm)
   by_cases hEmpty : (f.toLRSHom'.base ⁻¹' (c : Set Z.carrier)).Nonempty
   · have hNonempty : ((c : Set Z.carrier) ∩ Set.range f.toLRSHom'.base).Nonempty := by
