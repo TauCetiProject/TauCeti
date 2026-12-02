@@ -41,9 +41,7 @@ commutes with convolution by every scalar kernel, in particular with the heat se
   `TauCeti.lerayProjection_dilateLp`: commutation with translations, rigid motions and dilations.
 * `TauCeti.lerayProjection_convolutionLp` and `TauCeti.lerayProjection_heatSemigroup`:
   commutation with convolutions and with the heat semigroup.
-* `TauCeti.HasWeakLineDerivOn.lerayProjection`: commutation with weak derivatives, and
-  `TauCeti.HasWeakLineDerivOn.mem_solenoidalLp`: the weak derivatives of a solenoidal field are
-  solenoidal.
+* `TauCeti.HasWeakLineDerivOn.lerayProjection`: commutation with weak derivatives.
 * `TauCeti.HasWeakFDerivOn.exists_lerayProjection` and
   `TauCeti.HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_lerayProjection_le`: the projection of
   an `H¹` field is an `H¹` field, with no larger Dirichlet energy.
@@ -128,18 +126,6 @@ theorem HasWeakLineDerivOn.lerayProjection {u u' : Lp E 2 μ} {v : E}
     (h : HasWeakLineDerivOn μ ⊤ u u' v) :
     HasWeakLineDerivOn μ ⊤ (TauCeti.lerayProjection μ u) (TauCeti.lerayProjection μ u') v :=
   h.map_of_translateLp _ lerayProjection_translateLp ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top
-
-/-- **Weak derivatives of solenoidal fields are solenoidal:** if `u ∈ L²_σ` has weak derivative
-`u' ∈ L²` in the direction `v` on the whole space, then `u' ∈ L²_σ`. -/
-theorem HasWeakLineDerivOn.mem_solenoidalLp {u u' : Lp E 2 μ} {v : E}
-    (h : HasWeakLineDerivOn μ ⊤ u u' v) (hu : u ∈ solenoidalLp E 2 μ) :
-    u' ∈ solenoidalLp E 2 μ := by
-  have h' := h.lerayProjection
-  rw [lerayProjection_eq_self_iff.2 hu] at h'
-  have hae : u' =ᵐ[μ] TauCeti.lerayProjection μ u' := by
-    simpa only [Opens.coe_top, Measure.restrict_univ] using h.ae_eq h'
-  rw [Lp.ext hae]
-  exact lerayProjection_apply_mem u'
 
 /-- **The Leray projection maps `H¹` to `H¹`:** if `u ∈ L²` has weak derivative `D ∈ L²` on the
 whole space, then `ℙu` has a weak derivative `D' ∈ L²`, with `D' w = ℙ (D w)` for every direction

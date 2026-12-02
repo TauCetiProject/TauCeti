@@ -199,6 +199,39 @@ theorem weakFDerivL_apply (u : SolenoidalW1p E p μ) :
     weakFDerivL E p μ u = WeakDerivStep.topWeakFDerivL _ (subtypeₗᵢ E p μ u) :=
   (rfl)
 
+/-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
+whole space. -/
+theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
+    HasWeakFDerivOn μ ⊤ (toLpL E p μ u : Lp E p μ) (weakFDerivL E p μ u) := by
+  rw [coe_toLpL_apply, weakFDerivL_apply, WeakDerivStep.coeFn_topBaseL,
+    WeakDerivStep.coeFn_topWeakFDerivL, ContinuousLinearMap.id_apply]
+  exact WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E p μ u)
+
+/-- **Elements of `W^{1,p}_σ(E)` from solenoidal fields.** A solenoidal field `g ∈ Lᵖ` with a weak
+derivative `D ∈ Lᵖ` on the whole space is the field of an element of `W^{1,p}_σ(E)` whose weak
+derivative is `D`. -/
+theorem exists_toLpL_eq_and_weakFDerivL_eq {g : Lp E p μ}
+    (hg : g ∈ solenoidalLp E p μ) {D : Lp (E →L[ℝ] E) p μ} (h : HasWeakFDerivOn μ ⊤ g D) :
+    ∃ v : SolenoidalW1p E p μ, (toLpL E p μ v : Lp E p μ) = g ∧ weakFDerivL E p μ v = D := by
+  -- Transport `g` and `D` from `μ` to `μ.restrict ⊤`, where the graph space lives.
+  set c := castLpₗᵢ (𝕜 := ℝ) (E := E) (p := p) (Measure.restrict_coe_opens_top μ)
+  set c' := castLpₗᵢ (𝕜 := ℝ) (E := E →L[ℝ] E) (p := p) (Measure.restrict_coe_opens_top μ)
+  have hxD : HasWeakFDerivOn μ ⊤
+      (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))) (c.symm g)) (c'.symm D) := by
+    have hx : ⇑(c.symm g) = ⇑g := funext fun _ ↦ by simp only [c, castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+    have hD : ⇑(c'.symm D) = ⇑D := funext fun _ ↦ by simp only [c', castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+    rw [ContinuousLinearMap.id_apply, hx, hD]
+    exact h
+  have hw : WeakDerivStep.topBaseL _
+      (WeakDerivStep.mk (ContinuousLinearMap.id ℝ _) (c.symm g) (c'.symm D) hxD) = g := by
+    rw [WeakDerivStep.topBaseL_apply, WeakDerivStep.prev_mk, ContinuousLinearMap.id_apply,
+      LinearIsometryEquiv.apply_symm_apply]
+  refine ⟨mk (WeakDerivStep.mk _ (c.symm g) (c'.symm D) hxD)
+    (mem_solenoidalW1pSubmodule_iff.2 (by rw [hw]; exact hg)), ?_, ?_⟩
+  · rw [coe_toLpL_apply, subtypeₗᵢ_mk, hw]
+  · rw [weakFDerivL_apply, subtypeₗᵢ_mk, WeakDerivStep.topWeakFDerivL_apply,
+      WeakDerivStep.weakFDeriv_mk, LinearIsometryEquiv.apply_symm_apply]
+
 /-- The squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its
 weak derivative, the latter with pointwise operator norms. -/
 theorem norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (u : SolenoidalW1p E p μ) :
@@ -245,31 +278,6 @@ theorem toLpL_injective [IsFiniteMeasureOnCompacts μ] :
     Function.Injective (toLpL E p μ) := fun u v h ↦
   ext <| WeakDerivStep.topBaseL_injective Function.injective_id <| by
     simpa only [coe_toLpL_apply] using congrArg Subtype.val h
-
-/-- **Elements of `W^{1,p}_σ(E)` from solenoidal fields.** A solenoidal field `g ∈ Lᵖ` with a weak
-derivative `D ∈ Lᵖ` on the whole space is the field of an element of `W^{1,p}_σ(E)` whose weak
-derivative is `D`. -/
-theorem exists_toLpL_eq_and_weakFDerivL_eq [IsFiniteMeasureOnCompacts μ] {g : Lp E p μ}
-    (hg : g ∈ solenoidalLp E p μ) {D : Lp (E →L[ℝ] E) p μ} (h : HasWeakFDerivOn μ ⊤ g D) :
-    ∃ v : SolenoidalW1p E p μ, (toLpL E p μ v : Lp E p μ) = g ∧ weakFDerivL E p μ v = D := by
-  -- Transport `g` and `D` from `μ` to `μ.restrict ⊤`, where the graph space lives.
-  set c := castLpₗᵢ (𝕜 := ℝ) (E := E) (p := p) (Measure.restrict_coe_opens_top μ)
-  set c' := castLpₗᵢ (𝕜 := ℝ) (E := E →L[ℝ] E) (p := p) (Measure.restrict_coe_opens_top μ)
-  have hxD : HasWeakFDerivOn μ ⊤
-      (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))) (c.symm g)) (c'.symm D) := by
-    have hx : ⇑(c.symm g) = ⇑g := funext fun _ ↦ by simp only [c, castLpₗᵢ_symm, coeFn_castLpₗᵢ]
-    have hD : ⇑(c'.symm D) = ⇑D := funext fun _ ↦ by simp only [c', castLpₗᵢ_symm, coeFn_castLpₗᵢ]
-    rw [ContinuousLinearMap.id_apply, hx, hD]
-    exact h
-  have hw : WeakDerivStep.topBaseL _
-      (WeakDerivStep.mk (ContinuousLinearMap.id ℝ _) (c.symm g) (c'.symm D) hxD) = g := by
-    rw [WeakDerivStep.topBaseL_apply, WeakDerivStep.prev_mk, ContinuousLinearMap.id_apply,
-      LinearIsometryEquiv.apply_symm_apply]
-  refine ⟨mk (WeakDerivStep.mk _ (c.symm g) (c'.symm D) hxD)
-    (mem_solenoidalW1pSubmodule_iff.2 (by rw [hw]; exact hg)), ?_, ?_⟩
-  · rw [coe_toLpL_apply, subtypeₗᵢ_mk, hw]
-  · rw [weakFDerivL_apply, subtypeₗᵢ_mk, WeakDerivStep.topWeakFDerivL_apply,
-      WeakDerivStep.weakFDeriv_mk, LinearIsometryEquiv.apply_symm_apply]
 
 /-- `W^{1,p}_σ(E)` is separable for `p < ∞`: the field and its weak derivative embed it into a
 product of two separable `Lᵖ` spaces. -/
