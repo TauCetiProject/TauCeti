@@ -157,25 +157,12 @@ theorem toK2_single_of_add_eq_one {r s : Kˣ} (h : (r : K) + s = 1) (n : ℤ) :
 
 /-- **Every element of `K₂ᴹ(K)` is the class of a symbol candidate.** -/
 theorem toK2_surjective : Function.Surjective (toK2 (K := K)) := by
-  suffices h : ∀ x ∈ MilnorK.degree K 2, ∃ α : SymbolCandidate K, (toK2 α : MilnorK K) = x by
-    rintro ⟨x, hx⟩
-    obtain ⟨α, hα⟩ := h x hx
-    exact ⟨α, Subtype.ext hα⟩
-  intro x hx
-  rw [degree_eq_span] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, hl, rfl⟩ := hx
-    obtain ⟨f, g, rfl⟩ := List.length_eq_two.1 hl
-    exact ⟨Finsupp.single (f, g) 1, by simp [symbol_cons]⟩
-  | zero => exact ⟨0, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨α, rfl⟩ := hx
-    obtain ⟨β, rfl⟩ := hy
-    exact ⟨α + β, by simp⟩
-  | smul n x _ hx =>
-    obtain ⟨α, rfl⟩ := hx
-    exact ⟨n • α, by simp⟩
+  rintro ⟨x, hx⟩
+  obtain ⟨α, -, hα⟩ := surjOn_degree_of_symbol_mem_image
+    ((MilnorK.degree K 2).subtype.toAddMonoidHom.comp toK2) (A := ⊤) (fun l hl ↦ by
+      obtain ⟨f, g, rfl⟩ := List.length_eq_two.1 hl
+      exact ⟨Finsupp.single (f, g) 1, trivial, by simp [symbol_cons]⟩) hx
+  exact ⟨α, Subtype.ext hα⟩
 
 /-- **The residue of the class of a candidate is its tame value.** For a place `P` and `t` of
 order one at `P`, the residue map `∂_P : K₂ᴹ(K) → K₁ᴹ(K_P)` of Milnor K-theory sends the class of

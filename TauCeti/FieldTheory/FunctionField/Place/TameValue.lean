@@ -75,22 +75,6 @@ theorem tameValue_def (f g : Kˣ) :
       (P.valuation.tameSymbol f g) :=
   (rfl)
 
-/-- The residue of a unit of the valuation ring of `P` is its residue at the place. -/
-private theorem map_unitGroupToResidueFieldUnits {u : Kˣ} (hu : P.ord (u : K) = 0) :
-    Units.map (P.residueFieldEquivValuationSubring.symm : _ →* P.ResidueField)
-      (P.valuation.valuationSubring.unitGroupToResidueFieldUnits
-        ⟨u, (P.valuation.mem_unitGroup_iff_ord_eq_zero u).2 (by rwa [ord_valuation])⟩) =
-      P.residueUnit u hu := by
-  ext
-  rw [Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
-    ← IsLocalRing.residue_def]
-  simp
-
-/-- The residue of `-1` at a place is `-1`. -/
-private theorem residueUnit_neg_one : P.residueUnit (-1) (by simp [ord_neg]) = -1 := by
-  rw [← map_unitGroupToResidueFieldUnits, ValuationSubring.unitGroupToResidueFieldUnits_neg_one,
-    Units.map_neg_one]
-
 /-- The function `f ^ ord_P g / g ^ ord_P f` entering the tame value has order zero at `P`. -/
 theorem ord_zpow_div_zpow_eq_zero (f g : Kˣ) :
     P.ord ((f ^ P.ord (g : K) / g ^ P.ord (f : K) : Kˣ) : K) = 0 := by
@@ -114,8 +98,8 @@ theorem tameValue_eq_residueUnit (f g : Kˣ) :
       zpow_neg]
   rw [tameValue_def, Valuation.tameSymbol_def]
   simp only [hunit]
-  rw [map_unitGroupToResidueFieldUnits P (ord_mul_eq_zero hn hq), residueUnit_mul hn hq,
-    residueUnit_zpow h1, residueUnit_neg_one]
+  rw [← residueUnit_eq_map_unitGroupToResidueFieldUnits P (ord_mul_eq_zero hn hq),
+    residueUnit_mul hn hq, residueUnit_zpow h1, residueUnit_neg_one]
 
 /-! ### Bimultiplicativity and antisymmetry -/
 
@@ -169,7 +153,8 @@ theorem tameValue_of_ord_eq_zero_left {u : Kˣ} (hu : P.ord (u : K) = 0) (f : K�
     P.tameValue u f = P.residueUnit u hu ^ P.ord (f : K) := by
   have := P.valuation.tameSymbol_coe_left
     ⟨u, (P.valuation.mem_unitGroup_iff_ord_eq_zero u).2 (by rwa [ord_valuation])⟩ f
-  rw [tameValue_def, this, map_zpow, map_unitGroupToResidueFieldUnits, ord_valuation]
+  rw [tameValue_def, this, map_zpow, ← residueUnit_eq_map_unitGroupToResidueFieldUnits P hu,
+    ord_valuation]
 
 /-- The tame value of any `f` and a function `u` of order zero is `u(P) ^ (-ord_P f)`. -/
 theorem tameValue_of_ord_eq_zero_right (f : Kˣ) {u : Kˣ} (hu : P.ord (u : K) = 0) :
@@ -205,11 +190,10 @@ theorem tameValue_zpow_mul_zpow_mul {t : Kˣ} (ht : P.ord (t : K) = 1) (a b : �
     (hu : P.ord (u : K) = 0) (hw : P.ord (w : K) = 0) :
     P.tameValue (t ^ a * u) (t ^ b * w) =
       (-1) ^ (a * b) * P.residueUnit u hu ^ b * P.residueUnit w hw ^ (-a) := by
-  rw [tameValue_mul_left, tameValue_mul_right, tameValue_mul_right, tameValue_zpow_left,
-    tameValue_zpow_left, tameValue_zpow_right, tameValue_zpow_right, tameValue_self, ht,
-    tameValue_of_ord_eq_one_of_ord_eq_zero P ht hw, tameValue_of_ord_eq_zero_of_ord_eq_one P hu ht,
-    tameValue_of_ord_eq_zero P hu hw, zpow_one, ← zpow_mul, inv_zpow', mul_one, mul_comm b a]
-  exact mul_right_comm _ _ _
+  simp only [tameValue_mul_left, tameValue_mul_right, tameValue_zpow_left, tameValue_zpow_right,
+    tameValue_self, ht, tameValue_of_ord_eq_one_of_ord_eq_zero P ht hw,
+    tameValue_of_ord_eq_zero_of_ord_eq_one P hu ht, tameValue_of_ord_eq_zero P hu hw, zpow_one,
+    mul_one, inv_zpow', zpow_mul, mul_zpow]
 
 /-! ### The Steinberg relation and signs -/
 
