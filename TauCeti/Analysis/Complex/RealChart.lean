@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Analysis.Normed.Module.Basic
@@ -36,7 +37,9 @@ conformal matrix of `f'` (`TauCeti.Complex.fderiv_comp_realChart_apply_one_zero`
 is `C^n` over `ℝ` in real coordinates (`TauCeti.Complex.contDiff_realChart`), and likewise at a
 point (`TauCeti.Complex.contDiffAt_realChart`). The inversion `w ↦ w⁻¹` in real coordinates is an
 involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the Euclidean norm
-(`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`); away from `0` it is smooth
+(`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the neighbourhoods of
+infinity to the punctured neighbourhoods of `0` (`TauCeti.Complex.tendsto_realChart_inv_cocompact`);
+away from `0` it is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -218,6 +221,19 @@ theorem contDiffAt_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × 
 theorem realChart_inv_involutive : Function.Involutive (realChart (·⁻¹)) := fun w ↦ by
   rw [realChart_apply, equivRealProdCLM_symm_realChart, inv_inv,
     ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The inversion, read in real coordinates, sends the point at infinity to `0`: it tends to `0`,
+avoiding `0`, along the cocompact filter. -/
+theorem tendsto_realChart_inv_cocompact :
+    Filter.Tendsto (realChart (·⁻¹)) (Filter.cocompact (ℝ × ℝ)) (nhdsWithin 0 {0}ᶜ) := by
+  have h₁ : Filter.Tendsto Complex.equivRealProdCLM.symm (Filter.cocompact (ℝ × ℝ))
+      (Bornology.cobounded ℂ) := by
+    rw [Metric.cobounded_eq_cocompact]
+    exact Complex.equivRealProdCLM.symm.toHomeomorph.isClosedEmbedding.tendsto_cocompact
+  have h₂ : Filter.Tendsto Complex.equivRealProdCLM (nhdsWithin 0 {0}ᶜ) (nhdsWithin 0 {0}ᶜ) := by
+    refine (Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
+    rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
+  exact h₂.comp (Filter.tendsto_inv₀_cobounded'.comp h₁)
 
 /-- The inversion inverts the Euclidean norm. -/
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :
