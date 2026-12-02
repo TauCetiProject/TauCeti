@@ -301,8 +301,8 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
   have heven : Function.Even g := fun φ => by simp only [hg_def, Real.cos_neg]
   simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
     mul_one, hprod]
-  rw [hper.intervalIntegral_eq_two_smul_of_even heven, mul_div_cancel_left₀ π two_ne_zero,
-    real_smul]
+  rw [hper.intervalIntegral_eq_two_smul_of_even (.of_forall heven),
+    mul_div_cancel_left₀ π two_ne_zero, real_smul]
   push_cast
   ring
 
