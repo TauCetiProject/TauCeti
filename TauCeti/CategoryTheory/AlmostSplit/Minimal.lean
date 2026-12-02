@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Exact.Abelian
+import TauCeti.CategoryTheory.Minimal
 
 /-!
 # Minimal morphisms and almost-split sequences
@@ -178,15 +179,7 @@ theorem IsRightAlmostSplit.exists_iso_of_minimal {X X' Y : C}
     ∃ e : X ≅ X', e.hom ≫ g = f := by
   obtain ⟨a, hag⟩ := hg.factors X f hf.not_isSplitEpi
   obtain ⟨b, hbf⟩ := hf.factors X' g hg.not_isSplitEpi
-  have hab : (a ≫ b) ≫ f = f := by
-    rw [Category.assoc, hbf, hag]
-  have hba : (b ≫ a) ≫ g = g := by
-    rw [Category.assoc, hag, hbf]
-  have : IsIso (a ≫ b) := hminf (a ≫ b) hab
-  have : IsIso (b ≫ a) := hming (b ≫ a) hba
-  have : Mono a := mono_of_mono a b
-  have : IsSplitEpi a := IsSplitEpi.mk' ⟨inv (b ≫ a) ≫ b, by simp [Category.assoc]⟩
-  have : IsIso a := isIso_of_mono_of_isSplitEpi a
+  have := IsRightMinimal.isIso_of_factors hminf hming hag hbf
   exact ⟨asIso a, hag⟩
 
 /-- **Right minimality is invariant under an isomorphism.** If every endomorphism `φ` of `Y` with
