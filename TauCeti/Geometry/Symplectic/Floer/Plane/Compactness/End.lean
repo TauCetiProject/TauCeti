@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Plane.EndLift
 import TauCeti.Order.Interval.Set.Prod
 
 /-!

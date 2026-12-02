@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 
+import TauCeti.Geometry.Symplectic.Floer.Plane.EndLift
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
@@ -76,44 +77,6 @@ section End
 
 variable [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : ℝ → V → ℝ}
   {Jq : ℝ → V → AlmostComplexStructure V} {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ}
-
-/-- **The Floer equation of a cylinder on the end of a PSS plane gives that of the plane.** This is
-the converse of
-`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift`. Let
-`𝔎` be a perturbation that is `H(t) dt` on the part `ε s ≥ T₀` of the end of a PSS plane, and let
-`ψ` be the end lift in real coordinates. At a point `ζ = (s, t)` with `ε s ≥ T₀` where `u` is
-differentiable at `ψ(ζ)` and `𝔎` is differentiable in the target point at `u(ψ(ζ))`, if `u ∘ ψ`
-solves the Floer equation `∂_s v + J (∂_t v - X_{H_t}(v)) = 0` of a cylinder at `ζ`, then `u` solves
-the Floer equation `(du - X_𝔎)^{0,1} = 0` of the plane at `ψ(ζ)`. The derivative of `ψ` is complex
-linear and onto, so it cancels. -/
-theorem isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift {p : PSSPlane}
-    {𝔎 : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      𝔎 w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1) {J : AlmostComplexStructure V} {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1)
-    (hu : DifferentiableAt ℝ u (realChart p.cylindricalEndLift ζ))
-    (hK : ∀ v, DifferentiableAt ℝ
-      (fun x ↦ 𝔎 (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) x v)
-      (u (realChart p.cylindricalEndLift ζ)))
-    (hfloer : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u ∘ realChart p.cylindricalEndLift) ζ :
-        ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedFDeriv (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I) u
-        (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
-  rw [perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ,
-    ω.perturbedFDeriv_perturbationPullback
-      ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 1))).differentiable one_ne_zero ζ)
-      hu (hK 1) (hK Complex.I)] at hfloer
-  have hφ := isComplexLinearMap_fderiv_realChart (z := ζ) (p.hasDerivAt_cylindricalEndLift _)
-  rw [isComplexLinearMap_iff_apply] at hφ hfloer ⊢
-  -- The derivative of the end lift is onto, since its determinant is positive.
-  refine (LinearMap.equivOfIsUnitDet (isUnit_iff_ne_zero.2
-    (p.det_fderiv_realChart_cylindricalEndLift_pos ζ).ne')).surjective.forall.2 fun w ↦ ?_
-  simp only [LinearMap.equivOfIsUnitDet_apply, ContinuousLinearMap.coe_coe] at hφ hfloer ⊢
-  rw [← hφ w]
-  exact hfloer w
 
 /-- **The pre-glued plane solves the Floer equation on its end.** Let `v` be a `C¹` map of period
 one in `t` solving the Floer equation `∂_s v + J_q(t) (∂_t v - X_{H_t}(v)) = 0` of the cylinder on

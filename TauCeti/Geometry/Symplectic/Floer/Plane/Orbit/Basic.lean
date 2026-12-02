@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Action
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Plane.EndLift
 
 /-!
 # The asymptotic orbit at the end of a finite-energy PSS plane
@@ -56,9 +57,10 @@ of `u` over the image
 Hence its energy over a band `P × [0, 1]` with `ε s ≥ T₀` on `P` is at most the energy of `u`
 over any set containing the image
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_realChart_cylindricalEndLift_le`).
-These pullback results are proved in `TauCeti.Geometry.Symplectic.Floer.Plane.Curvature`. The end
-is the positive half-cylinder `s > a` on the positive plane and the negative half-cylinder `s < -a`
-on the negative plane, for `a ≥ T₀` large, and the results of
+The pullback is proved in `TauCeti.Geometry.Symplectic.Floer.Plane.Curvature` and the
+consequences in `TauCeti.Geometry.Symplectic.Floer.Plane.EndLift`. The end is the positive
+half-cylinder `s > a` on the positive plane and the negative half-cylinder `s < -a` on the negative
+plane, for `a ≥ T₀` large, and the results of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic` apply to either.
 
 The `C¹` statement uses the half-cylinder theorem on the positive end only. The negative plane is
