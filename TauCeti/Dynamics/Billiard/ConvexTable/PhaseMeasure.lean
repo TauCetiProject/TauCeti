@@ -32,7 +32,7 @@ API:
 
 * integrals against `sin δ dδ` and `μ_A` as integrals against Lebesgue measure on `(0, π)`
   (`TauCeti.lintegral_sinAngleMeasure`, `TauCeti.lintegral_phaseMeasure`);
-* `μ_A(s × t) = |s| · ∫_t sin δ dδ` (`TauCeti.phaseMeasure_prod`), so the band
+* `μ_A(s × t) = |s| · ∫_{t ∩ (0, π)} sin δ dδ` (`TauCeti.phaseMeasure_prod`), so the band
   `AddCircle ℓ × (a, b)` has mass `ℓ (cos a - cos b)` (`TauCeti.phaseMeasure_univ_prod_Ioo`);
 * `μ_A` has total mass `2ℓ` (`TauCeti.phaseMeasure_univ`), is finite and is concentrated on `A`
   (`TauCeti.phaseMeasure_compl_univ_prod_Ioo`);
@@ -178,7 +178,7 @@ theorem lintegral_phaseMeasure {f : AddCircle ℓ × ℝ → ℝ≥0∞}
       ∫⁻ s, ∫⁻ δ in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) * f (s, δ) := by
   simp_rw [phaseMeasure_def, lintegral_prod f hf, lintegral_sinAngleMeasure]
 
-/-- The phase measure of a rectangle `s × t` is `|s| · ∫_t sin δ dδ`. -/
+/-- The phase measure of a rectangle `s × t` is `|s| · ∫_{t ∩ (0, π)} sin δ dδ`. -/
 @[simp]
 theorem phaseMeasure_prod (s : Set (AddCircle ℓ)) (t : Set ℝ) :
     phaseMeasure ℓ (s ×ˢ t) = volume s * sinAngleMeasure t :=
