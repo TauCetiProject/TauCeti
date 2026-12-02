@@ -60,8 +60,9 @@ of any elementary module pseudo-isomorphic to `M`, independently of the choice. 
   pseudo-isomorphic to an elementary module.
 * `TauCeti.Iwasawa.charIdeal_eq_span_C_pow_mul_charPoly`: `char_Λ(M) = (ϖ ^ μ(M) F_M)` for a
   torsion module `M`.
-* `TauCeti.Iwasawa.finite_iff_mu_lambda`: when `O` has finite residue field, a finitely generated
-  torsion module over `Λ` is finite exactly when its `μ`- and `λ`-invariants both vanish.
+* `TauCeti.Iwasawa.finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero`: when `O` has finite
+  residue field, a finitely generated torsion module over `Λ` is finite exactly when its `μ`- and
+  `λ`-invariants both vanish.
 
 The example at the end of the file is over `Λ = ℤ_p⟦T⟧`: `Λ ⧸ (p)` and the finite module
 `Λ ⧸ (p, T)` have `F_M = 1` and `λ = 0`.
@@ -394,7 +395,8 @@ theorem charIdeal_eq_span_C_pow_mul_charPoly (hϖ : Irreducible ϖ)
 /-- A finitely generated torsion module over `O⟦X⟧`, with `O` a complete discrete valuation
 ring with finite residue field, is finite exactly when its `μ`- and `λ`-invariants both vanish
 (NSW, (5.3.9)). -/
-theorem finite_iff_mu_lambda [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M]
+theorem finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero
+    [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M]
     (hM : Module.IsTorsion O⟦X⟧ M) :
     Finite M ↔ muInvariant O M = 0 ∧ lambdaInvariant O M = 0 := by
   rw [← isPseudoNull_iff_finite (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O))]
