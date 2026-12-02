@@ -102,11 +102,11 @@ theorem forall_sign_eq_iff_sum_sq_eq_zero_and_pos {ι R : Type*} [Fintype ι] [R
     forall_and]
 
 /-- In a linear order with zero, the sign of a nonzero element squares to `1`, cast into any
-`MulZeroOneClass` with distributive negation. -/
+`MulOneClass` with a zero and distributive negation. -/
 theorem coe_sign_mul_coe_sign_of_ne_zero {R α : Type*} [Zero R] [LinearOrder R]
-    [MulZeroOneClass α] [HasDistribNeg α] {r : R} (hr : r ≠ 0) :
+    [Zero α] [MulOneClass α] [HasDistribNeg α] {r : R} (hr : r ≠ 0) :
     (SignType.sign r : α) * SignType.sign r = 1 := by
-  rw [← SignType.coe_mul, SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 hr), SignType.coe_one]
+  rcases lt_or_gt_of_ne hr with hr | hr <;> simp [sign_neg, sign_pos, hr]
 
 /-- If `u ≠ 0` and `a + b` is odd, the signs of `u * lc ^ a` and `u * lc ^ b` multiply to the sign
 of `lc`, cast into any `MulZeroOneClass` with distributive negation. -/
