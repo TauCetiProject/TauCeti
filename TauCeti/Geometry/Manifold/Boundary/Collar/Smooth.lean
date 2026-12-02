@@ -279,6 +279,7 @@ theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
     simp
 
 /-- A point of `∂M × [0, 1)` is sent to the interior exactly when its depth is nonzero. -/
+@[simp]
 theorem apply_mem_interior_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     c p ∈ (𝓡∂ (n + 1)).interior M ↔ (p.2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
   rw [← ModelWithCorners.compl_boundary, mem_compl_iff, c.apply_mem_boundary_iff, not_iff_not]
