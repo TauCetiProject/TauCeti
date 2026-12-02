@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
 
 /-!
@@ -20,8 +21,8 @@ the matrix `A` is skew-adjoint for the bilinear form `B(u, v) = u ⬝ᵥ J v`. T
 basic facts about such matrices, independent of any Lie theory.
 
 When `J` is invertible, skew-adjointness makes `Aᵀ` conjugate to `-A`: it says exactly
-that `J⁻¹ * Aᵀ * J = -A`. Using the adjugate of `J` instead of its inverse, `A` has trace zero as
-soon as `det J` and `2` are non-zero-divisors. The linear operator
+that `J⁻¹ * Aᵀ * J = -A`. Even without an inverse, `J` intertwines `Aᵀ` with `-A`, so `A` has
+trace zero as soon as `det J` and `2` are non-zero-divisors. The linear operator
 `Matrix.transposeConj J : Z ↦ J⁻¹ * Zᵀ * J` is an involution when `Jᵀ = ε • J`, and the file
 computes the trace of its composites with left and right multiplications. When `J` is
 symmetric, every pair of vectors `u`, `v` gives a skew-adjoint matrix, the matrix
@@ -155,21 +156,11 @@ is a non-zero-divisor: if `Aᵀ * J = J * -A`, then `trace A = 0`. -/
 theorem IsSkewAdjoint.trace_eq_zero [DecidableEq n] {J A : Matrix n n R} (hJ : J.det ∈ R⁰)
     (h2 : (2 : R) ∈ R⁰) (hA : J.IsSkewAdjoint A) : A.trace = 0 := by
   rw [Matrix.IsSkewAdjoint, Matrix.IsAdjointPair] at hA
-  -- Multiplying `Aᵀ * J = J * -A` on the right by the adjugate of `J` and taking traces gives
-  -- `det J * trace A = -(det J * trace A)`.
-  have h : J.det * A.trace = -(J.det * A.trace) := calc
-    J.det * A.trace = (Aᵀ * J * J.adjugate).trace := by
-      rw [Matrix.mul_assoc, mul_adjugate, Matrix.mul_smul, Matrix.mul_one, trace_smul,
-        trace_transpose, smul_eq_mul]
-    _ = (J * (-A * J.adjugate)).trace := by rw [hA, Matrix.mul_assoc]
-    _ = -(J.det * A.trace) := by
-      rw [trace_mul_comm, Matrix.mul_assoc, adjugate_mul, Matrix.mul_smul, Matrix.mul_one,
-        trace_smul, trace_neg, smul_eq_mul, mul_neg]
-  have h2' : 2 * (J.det * A.trace) = 0 := by
-    rw [two_mul, ← eq_neg_iff_add_eq_zero]
-    exact h
-  rwa [mul_left_mem_nonZeroDivisors_eq_zero_iff h2, mul_left_mem_nonZeroDivisors_eq_zero_iff hJ]
-    at h2'
+  -- `J` intertwines `Aᵀ` with `-A`, so the two have the same trace.
+  have h : A.trace = -A.trace := by
+    simpa only [trace_transpose, trace_neg] using trace_eq_of_mul_eq_mul hJ hA
+  rw [← mul_left_mem_nonZeroDivisors_eq_zero_iff h2, two_mul, ← eq_neg_iff_add_eq_zero]
+  exact h
 
 /-- For a symmetric matrix `J`, the matrix sending `x` to `(u ⬝ᵥ J x) • v - (v ⬝ᵥ J x) • u` is
 skew-adjoint for `J`. -/
