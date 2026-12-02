@@ -217,15 +217,9 @@ theorem fst_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K)
         (Algebra.TensorProduct.map (B := AdeleRing (𝓞 K) K) (AlgHom.id K L)
           (AlgHom.fst K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) y) := by
   induction y using TensorProduct.inductionOn with
-  | tmul x a =>
-    simp only [AlgEquiv.ofCommRight_apply, Algebra.TensorProduct.comm_tmul,
-      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, adeleBaseChangeAlgEquiv_tmul,
-      infiniteAdeleBaseChangeAlgEquiv_tmul]
-    rw [AdeleRing.fst_mul, adeleExtension_fst, AdeleRing.algebraMap_fst_def, AlgHom.fst_apply]
-  | add y z hy hz =>
-    simp only [map_add] at hy hz ⊢
-    rw [← hy, ← hz]
-    exact Prod.fst_add _ _
+  -- The `simp` lemma `AlgHom.fst_apply` only fires on the `AdeleRing` synonym when instantiated.
+  | tmul x a => simp [AdeleRing.algebraMap_fst_def, AlgHom.fst_apply (R := K) a]
+  | add y z hy hz => simp_all
 
 /-- The finite component of the base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor
 factors swapped, is the base change of finite adeles of the finite component. -/
@@ -236,15 +230,9 @@ theorem snd_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K)
         (Algebra.TensorProduct.map (B := AdeleRing (𝓞 K) K) (AlgHom.id K L)
           (AlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) y) := by
   induction y using TensorProduct.inductionOn with
-  | tmul x a =>
-    simp only [AlgEquiv.ofCommRight_apply, Algebra.TensorProduct.comm_tmul,
-      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, adeleBaseChangeAlgEquiv_tmul,
-      finiteAdeleBaseChangeAlgEquiv_tmul]
-    rw [AdeleRing.snd_mul, adeleExtension_snd, AdeleRing.algebraMap_snd_def, AlgHom.snd_apply]
-  | add y z hy hz =>
-    simp only [map_add] at hy hz ⊢
-    rw [← hy, ← hz]
-    exact Prod.snd_add _ _
+  -- As in `fst_adeleBaseChangeAlgEquiv_ofCommRight`, `AlgHom.snd_apply` must be instantiated.
+  | tmul x a => simp [AdeleRing.algebraMap_snd_def, AlgHom.snd_apply (R := K) a]
+  | add y z hy hz => simp_all
 
 variable [TopologicalSpace (AdeleRing (𝓞 K) K ⊗[K] L)]
   [IsModuleTopology (AdeleRing (𝓞 K) K) (AdeleRing (𝓞 K) K ⊗[K] L)]
