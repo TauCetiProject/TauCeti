@@ -30,44 +30,58 @@ public section
 
 namespace TauCeti.TwistedLattice
 
-open scoped Real
+open scoped Pointwise Real
 
 variable {T C V G : Type*} [One T] [Fintype C] [AddCommGroup V] [Module ℂ V]
-  [Group G] [Fintype G] {S : T → Type*}
+  [Group G] [Finite G] {S : T → Type*}
   [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
 
-/-- If a generating set has uniformly short translates, and one scalar per twist clears
-all their translates at the allowed embeddings, the good summand is spanned by vectors
-with the same clearing scalars. Their conjugated squared-length bound costs at most
-`|G|⁴` times that for the unprojected translates. -/
-theorem span_short_cleared_projected_forms (L : TwistedLattice S C V)
+/-- Suppose a set projects onto a spanning set of the image of the supplied central
+idempotent acting through `ρ`. If the translates of the original set are uniformly short
+and cleared at the allowed embeddings by one scalar per twist, the image is spanned by
+vectors with the same clearing scalars and at most `|G|⁴` times the original conjugated
+squared-length bound. -/
+theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
     (ρ : Representation ℂ G V) {e : MonoidAlgebra ℂ G} (he : IsIdempotentElem e)
     (hc : e ∈ Subring.center (MonoidAlgebra ℂ G)) (γ : T → ℂ) (X : Set V)
-    (hX : Submodule.span ℂ X = ⊤) {B : ℝ}
+    (hX : Submodule.span ℂ ((ρ.asAlgebraHom e) '' X) = LinearMap.range (ρ.asAlgebraHom e)) {B : ℝ}
     (hshort : ∀ x ∈ X, ∀ g σ, L.normSqAt σ (ρ g x) ≤ B)
     (hclear : ∀ x ∈ X, ∀ g t ι (ht : L.allowed t ι.primeIndex),
       γ t • L.lift t (ρ g x) ∈ L.integral t ι ht) :
-    Submodule.span ℂ {y | y ∈ LinearMap.range (ρ.asAlgebraHom e) ∧
-      (∀ σ, L.normSqAt σ y ≤ (Fintype.card G : ℝ) ^ 4 * B) ∧
-      (∀ t ι (ht : L.allowed t ι.primeIndex), γ t • L.lift t y ∈ L.integral t ι ht)} =
-        LinearMap.range (ρ.asAlgebraHom e) := by
+    Submodule.span ℂ ({y | (∀ t ι (ht : L.allowed t ι.primeIndex),
+      γ t • L.lift t y ∈ L.integral t ι ht) ∧
+      (∀ σ, L.normSqAt σ y ≤ (Nat.card G : ℝ) ^ 4 * B)} ∩
+      (LinearMap.range (ρ.asAlgebraHom e) : Set V)) = LinearMap.range (ρ.asAlgebraHom e) := by
   classical
-  let P : V →ₗ[ℂ] V := (Fintype.card G : ℂ) • ρ.asAlgebraHom e
-  have hrange : LinearMap.range P = LinearMap.range (ρ.asAlgebraHom e) :=
-    LinearMap.range_smul _ _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
-  refine le_antisymm (Submodule.span_le.mpr fun _ hy ↦ hy.1) ?_
-  have hspan : Submodule.span ℂ (P '' X) = LinearMap.range P := by
-    rw [← Submodule.map_span, hX, Submodule.map_top]
-  refine (hrange.symm.trans hspan.symm).le.trans (Submodule.span_mono ?_)
+  let : Fintype G := Fintype.ofFinite G
+  let P : V →ₗ[ℂ] V := (Nat.card G : ℂ) • ρ.asAlgebraHom e
+  have hcard : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  have himage : P '' X = (Nat.card G : ℂ) • ((ρ.asAlgebraHom e) '' X) := by
+    rw [← Set.image_smul, Set.image_image]
+    rfl
+  have hspan : Submodule.span ℂ (P '' X) = LinearMap.range (ρ.asAlgebraHom e) := by
+    rw [himage, Submodule.span_smul_eq_of_isUnit _ _ (isUnit_iff_ne_zero.mpr hcard), hX]
+  refine le_antisymm (Submodule.span_le.mpr fun _ hy ↦ hy.2) ?_
+  refine hspan.symm.le.trans (Submodule.span_mono ?_)
   rintro _ ⟨x, hx, rfl⟩
-  have hsum : P x = ∑ g, ((Fintype.card G : ℂ) * e.coeff g) • ρ g x := by
+  have hsum : P x = ∑ g, ((Nat.card G : ℂ) * e.coeff g) • ρ g x := by
     simp only [P, ρ.asAlgebraHom_eq_sum, LinearMap.smul_apply, LinearMap.sum_apply,
       Finset.smul_sum, smul_smul]
-  refine ⟨hrange ▸ LinearMap.mem_range_self P x, ?_, ?_⟩
+  refine ⟨⟨?_, ?_⟩, ⟨(Nat.card G : ℂ) • x, by simp [P]⟩⟩
+  · intro t ι ht
+    rw [hsum, map_sum, Finset.smul_sum]
+    refine Submodule.sum_mem _ fun g _ ↦ ?_
+    let a : ℂ := (Nat.card G : ℂ) * e.coeff g
+    have ha : a ∈ ι.integers := by
+      rw [PrimePadicIso.mem_integers]
+      apply IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
+      exact (he.isIntegral_card_mul_coeff hc g).map ι.iso.toRingHom.toIntAlgHom
+    rw [map_smul, smul_comm (γ t)]
+    exact (L.integral t ι ht).smul_mem (⟨a, ha⟩ : ι.integers) (hclear x hx g t ι ht)
   · intro σ
     let : Module ℚ V := Module.restrictScalars ℚ ℂ V
-    have hp : L.seminormAt σ (P x) ≤ (Fintype.card G : ℝ) ^ 2 * √B := by
-      rw [hsum]
+    have hp : L.seminormAt σ (P x) ≤ (Nat.card G : ℝ) ^ 2 * √B := by
+      rw [hsum, Nat.card_eq_fintype_card]
       calc
         _ ≤ ∑ g, L.seminormAt σ (((Fintype.card G : ℂ) * e.coeff g) • ρ g x) :=
           Finset.map_sum_le_sum _ _ _
@@ -76,23 +90,11 @@ theorem span_short_cleared_projected_forms (L : TwistedLattice S C V)
           rw [L.seminormAt_smul, map_mul, map_natCast, norm_mul, Complex.norm_natCast]
           grw [he.norm_map_coeff_le_one hc σ g, mul_one, L.seminormAt_apply,
             Real.sqrt_le_sqrt (hshort x hx g σ)]
-        _ = _ := by simp [pow_two, mul_assoc]
+        _ = (Fintype.card G : ℝ) ^ 2 * √B := by simp [pow_two, mul_assoc]
     have hB := (L.normSqAt_nonneg σ (ρ 1 x)).trans (hshort x hx 1 σ)
     calc
       _ = L.seminormAt σ (P x) ^ 2 := (L.seminormAt_sq σ _).symm
-      _ ≤ ((Fintype.card G : ℝ) ^ 2 * √B) ^ 2 := by gcongr
+      _ ≤ ((Nat.card G : ℝ) ^ 2 * √B) ^ 2 := by gcongr
       _ = _ := by rw [mul_pow, ← pow_mul, Real.sq_sqrt hB]
-  · intro t ι ht
-    rw [hsum, map_sum, Finset.smul_sum]
-    refine Submodule.sum_mem _ fun g _ ↦ ?_
-    let a : ℂ := (Fintype.card G : ℂ) * e.coeff g
-    have ha : a ∈ ι.integers := by
-      rw [PrimePadicIso.mem_integers]
-      apply IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
-      have h := he.isIntegral_card_mul_coeff hc g
-      exact (by simpa only [Nat.card_eq_fintype_card] using h : IsIntegral ℤ a).map
-        ι.iso.toRingHom.toIntAlgHom
-    rw [map_smul, smul_comm (γ t)]
-    exact (L.integral t ι ht).smul_mem (⟨a, ha⟩ : ι.integers) (hclear x hx g t ι ht)
 
 end TauCeti.TwistedLattice
