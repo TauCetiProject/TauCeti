@@ -40,7 +40,8 @@ theorem pow_mul_pow_eq_sum_smul_of_mul_eq_add {K A : Type*}
   have hrel : d * x = x * d + algebraMap K A c := by
     simpa only [Algebra.smul_def, mul_one] using h
   have hpow (k : ℕ) : d * x ^ k = x ^ k * d + k • (c • x ^ (k - 1)) := by
-    simpa only [Algebra.smul_def] using hc.mul_pow_eq_add_of_mul_eq_add hrel k
+    rw [Associative.mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq hrel hc.symm k,
+      ← (Algebra.commutes c _), ← Algebra.smul_def]
   let f (i : ℕ) : A := m.descFactorial i • (c ^ i • x ^ (m - i))
   have step (i : ℕ) : d * f i = f i * d + f (i + 1) := by
     simp only [f, mul_smul_comm, hpow, smul_add, smul_mul_assoc]

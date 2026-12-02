@@ -31,27 +31,6 @@ public section
 
 namespace TauCeti.Associative
 
-theorem _root_.Commute.mul_pow_eq_add_of_mul_eq_add {A : Type*} [Semiring A]
-    {c x d : A} (hc : Commute c x) (h : d * x = x * d + c) (m : ℕ) :
-    d * x ^ m = x ^ m * d + m • (c * x ^ (m - 1)) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-      have hshift : x * (m • (c * x ^ (m - 1))) = m • (c * x ^ m) := by
-        cases m with
-        | zero => simp
-        | succ m =>
-            rw [mul_smul_comm, Nat.add_sub_cancel]
-            rw [← mul_assoc x c, ← hc.eq, mul_assoc, ← pow_succ']
-      calc
-        d * x ^ (m + 1) = (x * d + c) * x ^ m := by rw [pow_succ', ← mul_assoc, h]
-        _ = x * (d * x ^ m) + c * x ^ m := by rw [add_mul, mul_assoc]
-        _ = (x * x ^ m) * d + (m • (c * x ^ m) + c * x ^ m) := by
-          rw [ih, mul_add, hshift, mul_assoc, add_assoc]
-        _ = x ^ (m + 1) * d + (m + 1) • (c * x ^ (m + 1 - 1)) := by
-          rw [pow_succ' x, Nat.add_sub_cancel, succ_nsmul]
-
-
 /-- **Moving a power across a power accumulates the additive shift.** If `a * x = x * (a + c)`
 and `c` commutes with `x`, then `a ^ m * x ^ n = x ^ n * (a + n • c) ^ m`. -/
 theorem pow_mul_pow_eq_pow_mul_add_nsmul_pow {A : Type*} [Semiring A] {a x c : A}
