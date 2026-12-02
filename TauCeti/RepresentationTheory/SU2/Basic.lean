@@ -70,6 +70,10 @@ The lower row of an element of `SU(2)` is `(-conj b, conj a)` for its top row `(
 (`TauCeti.SU2.eq_of_topRow_eq`), the top row satisfies `|a|² + |b|² = 1`
 (`TauCeti.SU2.normSq_topRow_add`, `TauCeti.SU2.norm_topRow_sq_add`), and every element is
 `ofPair` of its top row (`TauCeti.SU2.ofPair_topRow`).
+
+The top-row API and `ofPair` are adapted from lean-SFVK
+(<https://github.com/bjbraams/lean-SFVK>), `SFVK/SU2/Basic/Coordinates.lean` and
+`SFVK/SU2/Coordinates.lean`.
 -/
 
 public section
