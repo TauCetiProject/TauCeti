@@ -71,7 +71,7 @@ private theorem norm_le_integral_norm_sum_smul_rademacher_of_normed (s : Finset 
     have hindPairs : Pairwise fun k l : s ↦ (fun ω ↦ ε k ω) ⟂ᵢ[P] (fun ω ↦ ε l ω) :=
       fun k l hkl ↦ hind k.property l.property (fun h ↦ hkl (Subtype.ext h))
     simpa only [Subtype.mk.injEq, eq_comm] using
-      HasLaw.integral_mul_of_hasLaw_rademacherMeasure hlaw hindPairs ⟨j, hj⟩ ⟨i, hi⟩
+      integral_mul_of_hasLaw_rademacherMeasure hlaw hindPairs ⟨j, hj⟩ ⟨i, hi⟩
   obtain ⟨f, hf, hfv⟩ := exists_dual_vector'' ℝ (v j)
   have heval : (∫ ω, ε j ω * f (∑ i ∈ s, ε i ω • v i) ∂P) = ‖v j‖ := by
     simp_rw [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, ← mul_assoc]

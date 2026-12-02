@@ -13,13 +13,13 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 # Coordinate products of Rademacher variables
 
 `HasLaw.integrable_mul_of_hasLaw_rademacherMeasure` gives integrability without independence.
-`HasLaw.integral_mul_of_hasLaw_rademacherMeasure` computes the coordinate-product moments
+`integral_mul_of_hasLaw_rademacherMeasure` computes the coordinate-product moments
 of a pairwise independent family using the moments of `rademacherMeasure`.
 -/
 
 public section
 
-open MeasureTheory TauCeti.Probability
+open MeasureTheory ProbabilityTheory TauCeti.Probability
 
 namespace ProbabilityTheory.HasLaw
 
@@ -36,11 +36,14 @@ theorem integrable_mul_of_hasLaw_rademacherMeasure {Ω : Type*} [MeasurableSpace
     ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hY.map_eq] with ω hx hy
   rcases hx with hx | hx <;> rcases hy with hy | hy <;> simp [hx, hy]
 
-open scoped Classical in
+end ProbabilityTheory.HasLaw
+
+namespace TauCeti.Probability
+
 /-- Products of pairwise independent coordinates with law `rademacherMeasure` have
 integral one on the diagonal and zero off the diagonal. -/
 theorem integral_mul_of_hasLaw_rademacherMeasure {Ω ι : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} {z : Ω → ι → ℝ}
+    [DecidableEq ι] {μ : Measure Ω} {z : Ω → ι → ℝ}
     (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ)
     (hindep : Pairwise fun i j ↦ (fun ω ↦ z ω i) ⟂ᵢ[μ] (fun ω ↦ z ω j))
     (i j : ι) : (∫ ω, z ω i * z ω j ∂μ) = if i = j then 1 else 0 := by
@@ -56,4 +59,4 @@ theorem integral_mul_of_hasLaw_rademacherMeasure {Ω ι : Type*} [MeasurableSpac
       (hz i).aemeasurable.aestronglyMeasurable (hz j).aemeasurable.aestronglyMeasurable,
       (hz i).integral_eq, integral_id_rademacherMeasure, zero_mul, ite_eq_right hij]
 
-end ProbabilityTheory.HasLaw
+end TauCeti.Probability

@@ -25,7 +25,7 @@ The coordinate-product lemmas are in
 
 public section
 
-open MeasureTheory ProbabilityTheory ProbabilityTheory.HasLaw Matrix
+open MeasureTheory ProbabilityTheory Matrix
 
 namespace TauCeti.Probability
 
