@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 
 /-!
@@ -41,8 +42,9 @@ form is the negative of `TauCeti.minkowskiForm`, and `ℍⁿ` is the preimage of
   `hyperboloid n`.
 * `TauCeti.RealHyperbolic.rotationSubgroup n`, `orbitMap n`: `K` and the orbit map `g ↦ g o`;
   `rotationSubgroup_eq_stabilizer`: `K` is the stabilizer of `o` for the action on `ℍⁿ`.
-* `TauCeti.RealHyperbolic.exists_orbitMap_eq`: `SO₀(n, 1)` acts transitively on `ℍⁿ`.
-* `TauCeti.RealHyperbolic.hyperbolicDist_mulVec`: `d(gx, gy) = d(x, y)`.
+* `TauCeti.RealHyperbolic.exists_orbitMap_eq`: `SO₀(n, 1)` acts transitively on `ℍⁿ`, registered
+  as a `MulAction.IsPretransitive` instance.
+* `TauCeti.RealHyperbolic.hyperbolicDist_mulVec`, `hyperbolicDist_smul`: `d(gx, gy) = d(x, y)`.
 * `TauCeti.RealHyperbolic.one_le_lorentz`, `lorentz_eq_one_iff`: `[x, y] ≥ 1` on `ℍⁿ`, with
   equality only at `x = y`.
 * `TauCeti.RealHyperbolic.hyperboloidEquiv`: `ℍⁿ ≃ TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n))`.
@@ -232,58 +234,53 @@ theorem basePoint_mem_hyperboloid (n : ℕ) : basePoint n ∈ hyperboloid n :=
 
 /-! ### The reverse Cauchy–Schwarz inequality and the distance -/
 
-/-- On `ℍⁿ`, in coordinates `x = (t, p)`, `y = (s, q)`:
-`‖p - q‖² ≤ (t s)² - (1 + ⟪p, q⟫)²`. -/
-private theorem norm_sub_sq_le {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
-    (hy : y ∈ hyperboloid n) :
-    ‖(coordEquiv n x).2 - (coordEquiv n y).2‖ ^ 2 ≤
-      ((coordEquiv n x).1 * (coordEquiv n y).1) ^ 2 -
-        (1 + ⟪(coordEquiv n x).2, (coordEquiv n y).2⟫) ^ 2 := by
-  set p := (coordEquiv n x).2
-  set q := (coordEquiv n y).2
-  -- `t² = 1 + ‖p‖²`, `s² = 1 + ‖q‖²`, and Cauchy–Schwarz `⟪p, q⟫² ≤ ‖p‖² ‖q‖²`
-  have ht := (TauCeti.mem_hyperboloid.mp hx).2
-  have hs := (TauCeti.mem_hyperboloid.mp hy).2
-  rw [minkowskiNormSq_def] at ht hs
-  have hcs : |⟪p, q⟫| ≤ ‖p‖ * ‖q‖ := abs_real_inner_le_norm p q
-  have hcs2 : ⟪p, q⟫ ^ 2 ≤ (‖p‖ * ‖q‖) ^ 2 :=
-    sq_le_sq' (neg_le_of_abs_le hcs) (le_of_abs_le hcs)
-  rw [norm_sub_sq_real, mul_pow]
-  nlinarith [hcs2]
+/-- On `ℍⁿ`, the Minkowski square of `coordEquiv n x` is `-1`. -/
+private theorem minkowskiForm_coordEquiv_self {n : ℕ} {x : Fin (n + 1) → ℝ}
+    (hx : x ∈ hyperboloid n) :
+    minkowskiForm (EuclideanSpace ℝ (Fin n)) (coordEquiv n x) (coordEquiv n x) = -1 := by
+  have h := (mem_hyperboloid.mp hx).1
+  rw [lorentz] at h
+  linarith
 
-/-- **The reverse Cauchy–Schwarz inequality** on `ℍⁿ`: `[x, y] ≥ 1`. -/
+/-- Points of `ℍⁿ` pair positively: `[x, y] > 0`, since `t > ‖p‖`, `s > ‖q‖` and
+`⟪p, q⟫ ≤ ‖p‖ ‖q‖` for `x = (t, p)`, `y = (s, q)`. -/
+private theorem lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
+    (hy : y ∈ hyperboloid n) : 0 < lorentz x y := by
+  have hxc := mem_futureCone.mp (hyperboloid_subset_futureCone (Set.mem_preimage.mp hx))
+  have hyc := mem_futureCone.mp (hyperboloid_subset_futureCone (Set.mem_preimage.mp hy))
+  rw [lorentz_eq_fst_mul_fst_sub_inner]
+  linarith [real_inner_le_norm (coordEquiv n x).2 (coordEquiv n y).2,
+    mul_lt_mul'' hxc hyc (norm_nonneg _) (norm_nonneg _)]
+
+/-- **The reverse Cauchy–Schwarz inequality** on `ℍⁿ`: `[x, y] ≥ 1`. It is the reverse
+Cauchy–Schwarz inequality `1 = b v v * b w w ≤ (b v w) ^ 2 = [x, y] ^ 2` of the Lorentzian form
+`b = TauCeti.minkowskiForm`, for `v`, `w` the coordinates of `x`, `y`. -/
 theorem one_le_lorentz {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hy : y ∈ hyperboloid n) : 1 ≤ lorentz x y := by
-  have h := norm_sub_sq_le hx hy
-  have hpos : 0 < (coordEquiv n x).1 * (coordEquiv n y).1 :=
-    mul_pos (TauCeti.mem_hyperboloid.mp hx).1 (TauCeti.mem_hyperboloid.mp hy).1
-  have h2 : (1 + ⟪(coordEquiv n x).2, (coordEquiv n y).2⟫) ^ 2 ≤
-      ((coordEquiv n x).1 * (coordEquiv n y).1) ^ 2 := by
-    linarith [sq_nonneg ‖(coordEquiv n x).2 - (coordEquiv n y).2‖]
-  rw [lorentz_eq_fst_mul_fst_sub_inner]
-  linarith [(abs_le_of_sq_le_sq' h2 hpos.le).2]
+  have hv := minkowskiForm_coordEquiv_self hx
+  have h := isLorentzian_minkowskiForm.apply_mul_apply_le_sq (hv.trans_le (by norm_num))
+    (coordEquiv n y)
+  rw [hv, minkowskiForm_coordEquiv_self hy] at h
+  rw [← abs_of_pos (lorentz_pos hx hy), ← one_le_sq_iff_one_le_abs, lorentz, neg_sq]
+  linarith
 
-/-- Equality in `[x, y] ≥ 1` holds only at `x = y`. -/
+/-- Equality in `[x, y] ≥ 1` holds only at `x = y`: by the equality case of the reverse
+Cauchy–Schwarz inequality, the coordinates of `y` are a multiple `c` of those of `x`, and
+`[x, y] = c [x, x] = c` forces `c = 1`. -/
 theorem lorentz_eq_one_iff {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hy : y ∈ hyperboloid n) : lorentz x y = 1 ↔ x = y := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ (mem_hyperboloid.mp hx).1⟩
-  rw [lorentz_eq_fst_mul_fst_sub_inner] at h
-  have hle := norm_sub_sq_le hx hy
-  have hts : (coordEquiv n x).1 * (coordEquiv n y).1 =
-      1 + ⟪(coordEquiv n x).2, (coordEquiv n y).2⟫ := by linarith
-  rw [hts, sub_self] at hle
-  -- the spatial parts agree, and then the time coordinates
-  have hp : (coordEquiv n x).2 = (coordEquiv n y).2 :=
-    sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp
-      (hle.antisymm (sq_nonneg _))))
-  have ht := (TauCeti.mem_hyperboloid.mp hx).2
-  have hs := (TauCeti.mem_hyperboloid.mp hy).2
-  rw [minkowskiNormSq_def, hp] at ht
-  rw [minkowskiNormSq_def] at hs
-  have h0 : (coordEquiv n x).1 = (coordEquiv n y).1 :=
-    (pow_left_inj₀ (TauCeti.mem_hyperboloid.mp hx).1.le (TauCeti.mem_hyperboloid.mp hy).1.le
-      two_ne_zero).mp (by linarith)
-  exact (coordEquiv n).injective (Prod.ext h0 hp)
+  have hv := minkowskiForm_coordEquiv_self hx
+  have hvw : minkowskiForm _ (coordEquiv n x) (coordEquiv n y) = -1 := by
+    rw [lorentz] at h
+    linarith
+  have hsq := (isLorentzian_minkowskiForm.apply_mul_apply_eq_sq_iff (w := coordEquiv n y)
+    (LinearMap.BilinForm.isTimelike_iff.mpr (hv.trans_lt (by norm_num)))).mp
+    (by rw [hv, minkowskiForm_coordEquiv_self hy, hvw]; norm_num)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hsq
+  rw [← hc, map_smul, smul_eq_mul, hv] at hvw
+  rw [show c = 1 by linarith, one_smul] at hc
+  exact (coordEquiv n).injective hc
 
 /-- A vector `y` lies in `ℍⁿ` exactly when `[y, y] = 1` and `y` pairs positively with a given
 point `x` of `ℍⁿ`. -/
@@ -377,11 +374,17 @@ theorem mem_lorentzGroup_of_lorentz_mulVec {n : ℕ}
     {g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ}
     (hg : ∀ x y, lorentz (g.val *ᵥ x) (g.val *ᵥ y) = lorentz x y)
     (ho : 0 < (g.val *ᵥ basePoint n) 0) : g ∈ lorentzGroup n := by
-  have hgs : ∀ x y : Fin (n + 1) → ℝ, lorentz (g • x) (g • y) = lorentz x y := hg
+  -- the action `g • x` and `toLin' g x` are both `g.val *ᵥ x`
+  have hgs : ∀ x y : Fin (n + 1) → ℝ, lorentz (g • x) (g • y) = lorentz x y := by
+    simpa only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] using hg
   have hI : g ∈ (lorentzBilin n).isometryGroup.comap Matrix.SpecialLinearGroup.toLin' :=
-    Subgroup.mem_comap.mpr (LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ hg x y)
-  have hg' : ∀ x y : Fin (n + 1) → ℝ, lorentz (g⁻¹ • x) (g⁻¹ • y) = lorentz x y :=
-    fun x y ↦ LinearMap.mem_isometryGroup_iff.mp (Subgroup.mem_comap.mp (inv_mem hI)) x y
+    Subgroup.mem_comap.mpr (LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ by
+      simpa only [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply,
+        lorentzBilin_apply] using hg x y)
+  have hg' : ∀ x y : Fin (n + 1) → ℝ, lorentz (g⁻¹ • x) (g⁻¹ • y) = lorentz x y := fun x y ↦ by
+    simpa only [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply, lorentzBilin_apply,
+      Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] using
+      LinearMap.mem_isometryGroup_iff.mp (Subgroup.mem_comap.mp (inv_mem hI)) x y
   have hgo : g • basePoint n ∈ hyperboloid n := by
     rw [mem_hyperboloid_iff_lorentz_pos (basePoint_mem_hyperboloid n), hgs]
     exact ⟨(mem_hyperboloid.mp (basePoint_mem_hyperboloid n)).1,
@@ -412,6 +415,17 @@ theorem mulVec_mem_hyperboloid {n : ℕ} (g : lorentzGroup n) {x : Fin (n + 1) �
   rw [← (mem_lorentzGroup_iff.mp g.property).2]
   exact Set.mem_image_of_mem _ hx
 
+/-- The action of `SO₀(n, 1)` on vectors is matrix multiplication. -/
+theorem lorentzGroup_smul_eq_mulVec {n : ℕ} (g : lorentzGroup n) (x : Fin (n + 1) → ℝ) :
+    g • x = (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x := by
+  rw [Subgroup.smul_def, Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
+
+/-- Elements of `SO₀(n, 1)` preserve the Lorentz form, for the action `g • x`. -/
+@[simp]
+theorem lorentz_smul {n : ℕ} (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
+    lorentz (g • x) (g • y) = lorentz x y := by
+  rw [lorentzGroup_smul_eq_mulVec, lorentzGroup_smul_eq_mulVec, lorentz_mulVec]
+
 /-- `SO₀(n, 1)` acts on `ℍⁿ` by matrix multiplication. -/
 noncomputable instance (n : ℕ) : MulAction (lorentzGroup n) (hyperboloid n) where
   smul g x := ⟨g • (x : Fin (n + 1) → ℝ), mulVec_mem_hyperboloid g x.property⟩
@@ -423,7 +437,8 @@ noncomputable instance (n : ℕ) : MulAction (lorentzGroup n) (hyperboloid n) wh
 theorem coe_smul_hyperboloid {n : ℕ} (g : lorentzGroup n) (x : hyperboloid n) :
     ((g • x : hyperboloid n) : Fin (n + 1) → ℝ) =
       (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x :=
-  (rfl)
+  -- the action on `ℍⁿ` is defined as the action `g • ↑x` on vectors
+  lorentzGroup_smul_eq_mulVec g x
 
 /-- The maximal compact subgroup `K ≅ SO(n)` of `SO₀(n, 1)`, the stabilizer of `o`. -/
 noncomputable def rotationSubgroup (n : ℕ) : Subgroup (lorentzGroup n) :=
@@ -453,8 +468,8 @@ theorem orbitMap_def (n : ℕ) (g : lorentzGroup n) :
   rw [orbitMap]
 
 /-- The orbit map is the action on the base point. -/
-theorem orbitMap_eq_smul (n : ℕ) (g : lorentzGroup n) : orbitMap n g = g • basePoint n :=
-  (rfl)
+theorem orbitMap_eq_smul (n : ℕ) (g : lorentzGroup n) : orbitMap n g = g • basePoint n := by
+  rw [orbitMap_def, lorentzGroup_smul_eq_mulVec]
 
 /-- The orbit map sends the identity to the base point. -/
 @[simp]
@@ -469,8 +484,7 @@ theorem orbitMap_mem_hyperboloid (n : ℕ) (g : lorentzGroup n) : orbitMap n g �
 /-- The orbit map is equivariant: `(g h) o = g (h o)`. -/
 theorem orbitMap_mul (n : ℕ) (g h : lorentzGroup n) :
     orbitMap n (g * h) = (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ orbitMap n h := by
-  rw [orbitMap_eq_smul, orbitMap_eq_smul, mul_smul]
-  rfl
+  rw [orbitMap_eq_smul, orbitMap_eq_smul, mul_smul, lorentzGroup_smul_eq_mulVec]
 
 /-- The fibers of the orbit map are the left cosets of the rotation subgroup. -/
 theorem orbitMap_eq_orbitMap_iff {n : ℕ} {g h : lorentzGroup n} :
@@ -486,7 +500,8 @@ theorem exists_orbitMap_eq (n : ℕ) {x : Fin (n + 1) → ℝ} (hx : x ∈ hyper
     ∃ g : lorentzGroup n, orbitMap n g = x := by
   set o := basePoint n
   set Q := (lorentzBilin n).toQuadraticMap
-  have hQ (v : Fin (n + 1) → ℝ) : Q v = lorentz v v := rfl
+  have hQ (v : Fin (n + 1) → ℝ) : Q v = lorentz v v := by
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, lorentzBilin_apply]
   have hoo : lorentz o o = 1 := (mem_hyperboloid.mp (basePoint_mem_hyperboloid n)).1
   have hxx : lorentz x x = 1 := (mem_hyperboloid.mp hx).1
   -- `[o + x, o + x] = 2 (1 + x₀) ≠ 0` and `[o, o] = 1`
@@ -519,12 +534,24 @@ theorem exists_orbitMap_eq (n : ℕ) {x : Fin (n + 1) → ℝ} (hx : x ∈ hyper
   have hx0 : 0 < (A.val *ᵥ o) 0 := by rw [hA, hfo]; exact (mem_hyperboloid.mp hx).2
   exact ⟨⟨A, mem_lorentzGroup_of_lorentz_mulVec hAl hx0⟩, (hA o).trans hfo⟩
 
+/-- `SO₀(n, 1)` acts transitively on `ℍⁿ`: every point is in the orbit of the base point. -/
+instance (n : ℕ) : MulAction.IsPretransitive (lorentzGroup n) (hyperboloid n) :=
+  MulAction.IsPretransitive.of_orbit (x₀ := ⟨basePoint n, basePoint_mem_hyperboloid n⟩) fun x ↦ by
+    obtain ⟨g, hg⟩ := exists_orbitMap_eq n x.property
+    exact ⟨g, Subtype.ext (by rw [coe_smul_hyperboloid, ← orbitMap_def, hg])⟩
+
 /-- **Invariance of the distance**: `d(g x, g y) = d(x, y)` for `g ∈ SO₀(n, 1)`. -/
 @[simp]
 theorem hyperbolicDist_mulVec (n : ℕ) (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x)
       ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ y) = hyperbolicDist x y := by
   rw [hyperbolicDist_def, hyperbolicDist_def, lorentz_mulVec]
+
+/-- **Invariance of the distance** for the action `g • x`: `d(g x, g y) = d(x, y)`. -/
+@[simp]
+theorem hyperbolicDist_smul (n : ℕ) (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
+    hyperbolicDist (g • x) (g • y) = hyperbolicDist x y := by
+  rw [hyperbolicDist_def, hyperbolicDist_def, lorentz_smul]
 
 /-! ### Comparison with `TauCeti.hyperboloid` -/
 
