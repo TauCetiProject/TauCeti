@@ -16,6 +16,8 @@ import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
+import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Chart transitions of a complex curve are analytic
@@ -42,7 +44,13 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
   maximal atlas is analytic at the coordinates of every point of both chart sources.
 * `TauCeti.exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas`: near a point in two chart
   sources, the displacement in one chart is bounded by a constant times that in the other.
+* `TauCeti.hasDerivAt_symm_trans`: such a transition has a complex derivative on its domain.
 * `TauCeti.deriv_symm_trans_ne_zero`: the derivative of such a transition vanishes nowhere.
+* `TauCeti.deriv_comp_symm_mul_deriv_comp_symm`: the transitions in the two directions have inverse
+  derivatives.
+* `TauCeti.mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul`: in the tangent coordinates of the
+  preferred chart at a point, the real differential of the inverse of a chart is multiplication by
+  the derivative of the transition to the preferred chart.
 * `TauCeti.analyticAt_chart_comp_comp_symm`: a map holomorphic near `x` has an analytic
   representative in any charts of the maximal atlases at `x` and `f x`;
   `TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm` is the case of the preferred charts.
@@ -88,6 +96,14 @@ theorem differentiableOn_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     ((contMDiffOn_symm_of_mem_maximalAtlas he).mono inter_subset_left)
     inter_subset_right).contDiffOn).differentiableOn one_ne_zero
 
+/-- The transition map between two charts of the maximal atlas of a complex curve has a complex
+derivative at every point of its domain. -/
+theorem hasDerivAt_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X) {ζ : ℂ} (hζ : ζ ∈ (e.symm ≫ₕ e').source) :
+    HasDerivAt (e' ∘ e.symm) (deriv (e' ∘ e.symm) ζ) ζ :=
+  ((differentiableOn_symm_trans he he').differentiableAt
+    ((e.symm ≫ₕ e').open_source.mem_nhds hζ)).hasDerivAt
+
 /-- **The transition between two charts of a complex curve is analytic.** The transition map
 between two charts of the maximal atlas is analytic at the image of a point common to both chart
 domains. -/
@@ -118,6 +134,58 @@ theorem deriv_symm_trans_ne_zero (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
   deriv_ne_zero_of_injOn (differentiableOn_symm_trans he he') (e.symm ≫ₕ e').open_source
     (by simpa only [OpenPartialHomeomorph.coe_trans] using (e.symm ≫ₕ e').injOn)
     (e.toPartialEquiv.mem_symm_trans_source hx hx')
+
+/-- The transitions between two charts of the maximal atlas of a complex curve, in the two
+directions, have inverse derivatives at the coordinates of a point of both chart domains. -/
+theorem deriv_comp_symm_mul_deriv_comp_symm (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
+    deriv (e ∘ e'.symm) (e' x) * deriv (e' ∘ e.symm) (e x) = 1 := by
+  have hmem := e.toPartialEquiv.mem_symm_trans_source hx hx'
+  have hmem' := e'.toPartialEquiv.mem_symm_trans_source hx' hx
+  have hd := hasDerivAt_symm_trans he' he hmem'
+  have hd' := hasDerivAt_symm_trans he he' hmem
+  have hd₀ : HasDerivAt (e ∘ e'.symm) (deriv (e ∘ e'.symm) (e' x)) ((e' ∘ e.symm) (e x)) := by
+    rw [Function.comp_apply, e.left_inv hx]
+    exact hd
+  -- Near `e x`, the transition back to `e` undoes the transition to `e'`.
+  have hid : (e ∘ e'.symm) ∘ (e' ∘ e.symm) =ᶠ[𝓝 (e x)] id := by
+    filter_upwards [(e.symm ≫ₕ e').open_source.mem_nhds hmem] with ξ hξ
+    have hξ' : ξ ∈ e.target ∧ e.symm ξ ∈ e'.source := by simpa using hξ
+    simp [e'.left_inv hξ'.2, e.right_inv hξ'.1]
+  exact ((hd₀.comp (e x) hd').congr_of_eventuallyEq hid.symm).unique (hasDerivAt_id (e x))
+
+/-- **The differential of the inverse of a chart.** In the tangent coordinates of the preferred
+chart at `x`, the differential of the inverse of a chart `e` of the maximal atlas at `e x`, as a
+map of the underlying real manifolds, is multiplication by the derivative of the transition from
+`e` to the preferred chart. -/
+theorem mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul [IsManifold 𝓘(ℂ) 1 X]
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source) (a : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a = deriv (chartAt ℂ x ∘ e.symm) (e x) * a := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
+  set c := chartAt ℂ x
+  have hc : c ∈ maximalAtlas 𝓘(ℂ) 1 X := chart_mem_maximalAtlas x
+  have hζ : e x ∈ (e.symm ≫ₕ c).source :=
+    e.toPartialEquiv.mem_symm_trans_source hx (mem_chart_source ℂ x)
+  have hτζ : (e.symm ≫ₕ c) (e x) = c x := by simp [e.left_inv hx]
+  have hτ := hasDerivAt_symm_trans he hc hζ
+  -- The differential of the inverse of the preferred chart at `c x` is the identity.
+  have hid (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) c.symm (c x) v = v := by
+    have h := mfderivWithin_range_extChartAt_symm (I := 𝓘(ℝ, ℂ)) (x := x)
+    rw [extChartAt_coe_symm, extChartAt_coe, modelWithCornersSelf_coe_symm,
+      modelWithCornersSelf_coe, range_id, mfderivWithin_univ] at h
+    exact DFunLike.congr_fun h v
+  have hcs : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) c.symm ((e.symm ≫ₕ c) (e x)) := by
+    rw [hτζ]
+    exact mdifferentiableAt_symm_of_mem_maximalAtlas
+      (maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero hc)
+      (c.map_source (mem_chart_source ℂ x))
+  have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) c.symm ((e.symm ≫ₕ c) (e x)) (fderiv ℝ (e.symm ≫ₕ c) (e x) a) :=
+    DFunLike.congr_fun (e.mfderiv_symm_eq_mfderiv_symm_comp_fderiv_symm_trans hζ hcs
+      (hτ.differentiableAt.restrictScalars ℝ)) a
+  rw [hd, hτζ, hid, OpenPartialHomeomorph.coe_trans, (hτ.hasFDerivAt.restrictScalars ℝ).fderiv]
+  -- The derivative of the transition, applied to `a`, is `a • τ' = a * τ'`.
+  exact mul_comm a _
 
 end Transition
 
