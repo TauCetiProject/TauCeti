@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.FundamentalGroup.OuterAction
 public import TauCeti.AlgebraicTopology.FundamentalGroup.TopologicalMonoid
-public import TauCeti.AlgebraicTopology.UniversalCover.Circle.OuterAction
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.FundamentalGroup
 public import TauCeti.NumberTheory.Modular.Relations
 public import TauCeti.Topology.Circle.MatrixAction
