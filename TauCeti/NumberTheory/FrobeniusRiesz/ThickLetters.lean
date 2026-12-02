@@ -122,7 +122,7 @@ theorem NoRelation.hasMarkClusters_orbitMarks_thickLetters (hT : NoRelation L T)
     (hTM : ∀ s ∈ T, 0 ≤ s ∧ (s : ℝ) < orderOf a / (4 * L))
     (hdepth : (4 * L < orderOf φ.1 ∧ 2 * j < L) ∨ (orderOf φ.1 ≤ 4 * L ∧ j < orderOf φ.1)) :
     (orbitMarks N y φ (thickLetters (u • ((a ^ ·) '' T)))).HasMarkClusters j := by
-  have hproj := (orderOf_map_dvd (MonoidHom.fst A (C₂ × C₂)) φ).trans hN
+  have hproj := orderOf_fst_dvd_orderOf.trans hN
   apply Set.HasMarkClusters.mono _ (orbitMarks_thickLetters_subset hN)
   rcases hdepth with ⟨hlong, hj⟩ | ⟨hshort, hj⟩
   · exact hT.hasMarkClusters_orbitMarks hproj hTM hlong hj
@@ -165,7 +165,7 @@ theorem NoRelation.sub_two_notMem_orbitMarks_thickLetters (hT : NoRelation L T)
         (y := y) (S := u • ((a ^ ·) '' T)) hperiod
       rw [hφ, hmarks, ite_eq_right hy] at hi
       exact (Set.notMem_empty _ hi).elim
-    · have hproj := (orderOf_map_dvd (MonoidHom.fst A (C₂ × C₂)) φ).trans hN
+    · have hproj := orderOf_fst_dvd_orderOf.trans hN
       intro hi₂
       exact hT.sub_two_notMem_orbitMarks hproj hTM hL hh
         (orbitMarks_thickLetters_subset hN hi) (orbitMarks_thickLetters_subset hN hi₁)
