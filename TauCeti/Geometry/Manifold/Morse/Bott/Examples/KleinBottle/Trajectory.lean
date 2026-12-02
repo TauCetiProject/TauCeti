@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Analysis.Calculus.Morse.ShearedTorus
-public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.KleinBottle.Basic
 
 /-!
 # The trajectories of `cos θ` on the Klein bottle
 
 On the Klein bottle `K = (ℝ × S¹) / ((t + 1, z) ∼ (t, conj z))` (`TauCeti.KleinBottle`), write
-`[t, θ]` for the point `[t, e^{iθ}]` (`TauCeti.KleinBottle.mkAngle`). The height function
+`[t, θ]` for the point `[t, e^{iθ}]` (`TauCeti.KleinBottle.mkAngle`, defined with the Klein bottle
+in `TauCeti.Geometry.Manifold.Instances.KleinBottle`). The height function
 `[t, θ] ↦ cos θ` (`TauCeti.KleinBottle.height`) is Morse–Bott, with the maximum circle
 `C₁ = {θ = 0}`, whose negative normal line is the Möbius line, and the minimum circle
 `C₀ = {θ = π}`. This file describes its trajectories for a product metric `h(θ) dθ² + dt²` with
@@ -71,13 +70,10 @@ nor is the descent of the field to a vector field on the Klein bottle itself.
 
 ## Main definitions
 
-* `TauCeti.KleinBottle.mkAngle`: the point `[t, e^{iθ}]` of the Klein bottle.
 * `TauCeti.KleinBottle.levelSlice`: the level `{height = 0}` parametrized by `ℝ / 2ℤ`.
 
 ## Main results
 
-* `TauCeti.KleinBottle.mkAngle_eq_mkAngle_iff_of_mem_Ioo`: the representatives of a point off the
-  critical circles.
 * `TauCeti.KleinBottle.isClosedEmbedding_levelSlice`, `TauCeti.KleinBottle.range_levelSlice`: the
   level slice is a circle `ℝ / 2ℤ`.
 * `TauCeti.KleinBottle.tendsto_atBot_mkAngle_of_mem_Ioo_zero_pi` and its siblings: the endpoints
@@ -105,113 +101,26 @@ namespace KleinBottle
 
 attribute [local instance] finrank_real_complex_fact'
 
-/-! ### Angular coordinates on the Klein bottle -/
-
-/-- The point `[t, e^{iθ}]` of the Klein bottle. -/
-def mkAngle (t θ : ℝ) : KleinBottle :=
-  mk t (Circle.homeomorphSphere (Circle.exp θ))
-
-theorem mkAngle_def (t θ : ℝ) : mkAngle t θ = mk t (Circle.homeomorphSphere (Circle.exp θ)) :=
-  (rfl)
+/-! ### The critical circles in angular coordinates -/
 
 /-- The height of `[t, e^{iθ}]` is `cos θ`. -/
 @[simp]
 theorem height_mkAngle (t θ : ℝ) : height (mkAngle t θ) = cos θ := by
-  simp [mkAngle, Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
-
-/-- The projection of `[t, e^{iθ}]` to the base circle `ℝ / ℤ` is `t`. -/
-@[simp]
-theorem proj_mkAngle (t θ : ℝ) :
-    SmoothMappingTorus.proj conjCircleDiffeomorph (mkAngle t θ) = t :=
-  SmoothMappingTorus.proj_mk _ t _
-
-/-- **The seam of the Klein bottle**: `[t + 1, θ] = [t, -θ]`. -/
-theorem mkAngle_add_one (t θ : ℝ) : mkAngle (t + 1) θ = mkAngle t (-θ) := by
-  rw [mkAngle_def, mkAngle_def, mk, mk, SmoothMappingTorus.mk_add_one,
-    conjCircleDiffeomorph_homeomorphSphere, Circle.exp_neg]
-
-/-- The seam read backwards: `[t - 1, -θ] = [t, θ]`. -/
-theorem mkAngle_sub_one_neg (t θ : ℝ) : mkAngle (t - 1) (-θ) = mkAngle t θ := by
-  rw [← mkAngle_add_one, sub_add_cancel]
-
-/-- Going twice around the base returns to the same point: `[t + 2, θ] = [t, θ]`. -/
-theorem periodic_mkAngle (θ : ℝ) : Periodic (fun t ↦ mkAngle t θ) 2 := fun t ↦ by
-  beta_reduce
-  rw [show t + 2 = t + 1 + 1 by ring, mkAngle_add_one, mkAngle_add_one, neg_neg]
-
-/-- The angle is defined modulo `2π`. -/
-theorem mkAngle_add_two_pi (t θ : ℝ) : mkAngle t (θ + 2 * π) = mkAngle t θ := by
-  rw [mkAngle, mkAngle, Circle.periodic_exp θ]
+  simp [mkAngle_def, Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
 
 /-- The angle `0` is the maximum circle `C₁`. -/
 theorem mkAngle_zero (t : ℝ) : mkAngle t 0 = criticalCircle 1 (.inl rfl) t := by
-  rw [criticalCircle_coe, mkAngle, Circle.exp_zero, Circle.homeomorphSphere_one]
+  rw [criticalCircle_coe, mkAngle_def, Circle.exp_zero, Circle.homeomorphSphere_one]
 
 /-- The angle `π` is the minimum circle `C₀`. -/
 theorem mkAngle_pi (t : ℝ) : mkAngle t π = criticalCircle (-1) (.inr rfl) t := by
-  rw [criticalCircle_coe, mkAngle]
+  rw [criticalCircle_coe, mkAngle_def]
   congr 1
   exact Subtype.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I, Metric.unitSphere.coe_one])
 
 /-- The angle `-π` is the minimum circle `C₀` too. -/
 theorem mkAngle_neg_pi (t : ℝ) : mkAngle t (-π) = criticalCircle (-1) (.inr rfl) t := by
   rw [← mkAngle_pi, ← mkAngle_add_two_pi t (-π), show -π + 2 * π = π by ring]
-
-/-- The map `(θ, t) ↦ [t, e^{iθ}]` from the cover is continuous. -/
-theorem continuous_mkAngle : Continuous fun x : ℝ × ℝ ↦ mkAngle x.2 x.1 :=
-  (SmoothMappingTorus.continuous_uncurry_mk conjCircleDiffeomorph).comp
-    (continuous_snd.prodMk
-      (Circle.homeomorphSphere.continuous.comp (Circle.exp.continuous.comp continuous_fst)))
-
-/-- Every point of the Klein bottle is `[t, e^{iθ}]` for some `t` and some `0 ≤ θ ≤ π`: an angle
-in `(-π, 0)` is moved across the seam. -/
-theorem exists_mkAngle_eq (x : KleinBottle) : ∃ t, ∃ θ ∈ Icc 0 π, mkAngle t θ = x := by
-  obtain ⟨⟨t, z⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective conjCircleDiffeomorph x
-  set θ := Complex.arg (Circle.homeomorphSphere.symm z : ℂ)
-  have hz : mkAngle t θ = mk t z := by
-    rw [mkAngle, Circle.exp_arg, Homeomorph.apply_symm_apply]
-  rcases le_or_gt 0 θ with hθ | hθ
-  · exact ⟨t, θ, ⟨hθ, Complex.arg_le_pi _⟩, hz⟩
-  · have hπ := Complex.neg_pi_lt_arg (Circle.homeomorphSphere.symm z : ℂ)
-    refine ⟨t - 1, -θ, ⟨by linarith, by linarith⟩, ?_⟩
-    rw [mkAngle_sub_one_neg, hz, uncurry_apply_pair]
-
-/-- **The representatives of a point off the critical circles.** Two points `[s, θ]` and
-`[s', θ']` with angles in `(0, π)` agree exactly when `θ = θ'` and `s - s'` is an even integer,
-that is, `s` and `s'` agree in `ℝ / 2ℤ`: moving `s` by an odd integer crosses the seam, which
-reflects the angle into `(-π, 0)`. -/
-theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 0 π)
-    (hθ' : θ' ∈ Ioo 0 π) :
-    mkAngle s θ = mkAngle s' θ' ↔ θ = θ' ∧ (s : AddCircle (2 : ℝ)) = s' := by
-  constructor
-  · intro heq
-    have hcos : cos θ = cos θ' := by
-      simpa only [height_mkAngle] using congrArg height heq
-    have hθθ' : θ = θ' := injOn_cos (Ioo_subset_Icc_self hθ) (Ioo_subset_Icc_self hθ') hcos
-    subst hθθ'
-    refine ⟨rfl, ?_⟩
-    have hproj := congrArg (SmoothMappingTorus.proj conjCircleDiffeomorph) heq
-    simp only [proj_mkAngle] at hproj
-    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hproj)
-    rw [zsmul_eq_mul, mul_one] at hk
-    obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
-    · exact QuotientAddGroup.eq_iff_sub_mem.2
-        (AddSubgroup.mem_zmultiples_iff.2 ⟨m, by rw [zsmul_eq_mul]; push_cast at hk; linarith⟩)
-    · exfalso
-      have hs : s = s' + 1 + m * 2 := by push_cast at hk; linarith
-      have hper : mkAngle (s' + 1 + m * 2) θ = mkAngle (s' + 1) θ :=
-        (periodic_mkAngle θ).int_mul m _
-      rw [hs, hper, mkAngle_add_one] at heq
-      have hsin := congrArg (fun x ↦ ((x : sphere (0 : ℂ) 1) : ℂ).im)
-        (SmoothMappingTorus.mk_injective conjCircleDiffeomorph s' heq)
-      simp only [Circle.coe_homeomorphSphere_apply, Circle.coe_exp,
-        Complex.exp_ofReal_mul_I_im, sin_neg] at hsin
-      linarith [sin_pos_of_mem_Ioo hθ]
-  · rintro ⟨rfl, hs⟩
-    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hs)
-    rw [zsmul_eq_mul] at hk
-    have hper : mkAngle (s' + k * 2) θ = mkAngle s' θ := (periodic_mkAngle θ).int_mul k s'
-    rw [← hper, show s = s' + k * 2 by linarith]
 
 /-! ### The level slice -/
 
