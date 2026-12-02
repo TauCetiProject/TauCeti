@@ -26,7 +26,8 @@ number (`AddCircle.periodHom_timeForm`). In particular the circuit class
 `AddCircle.fundamentalClass p` has period `p`
 (`AddCircle.homologyPeriodHom_timeForm_fundamentalClass`). Since the circuit class generates the
 first singular homology group `H₁(ℝ / pℤ; ℤ)`, the period of `dt_p` on a class is `p` times its
-winding number (`AddCircle.homologyPeriodHom_timeForm`), an integer multiple of `p`.
+winding number (`AddCircle.homologyPeriodHom_timeForm`), an integer multiple of `p`. As exact
+forms have no periods, the closed form `dt_p` is not exact (`AddCircle.timeForm_notMem_exactForms`).
 
 The winding number of a class is its value on the angular class `θ_p ∈ H¹(ℝ / pℤ; ℤ)`
 (`AddCircle.angularClass`). So `dt_p` integrates to `p ⟨θ_p, c⟩` over every class `c`
@@ -49,6 +50,7 @@ smooth function on the circle with differential `(g - ⨍ g) dt_p`
   `p` times its winding number.
 * `AddCircle.exists_homologyPeriodHom_timeForm_eq_intCast_mul`: the periods of `dt_p` on
   `H₁(ℝ / pℤ; ℤ)` lie in `pℤ`.
+* `AddCircle.timeForm_notMem_exactForms`: `dt_p` is not exact.
 * `AddCircle.homologyPeriodHom_timeForm_eq_singularKronecker_angularClass_mul`: the angular class
   is the class of `dt_p / p`.
 * `AddCircle.funSMulₗ_timeForm_sub_smul_timeForm_mem_exactForms`: `g dt_p` differs from
@@ -110,6 +112,14 @@ theorem exists_homologyPeriodHom_timeForm_eq_intCast_mul
     (c : ((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) :
     ∃ n : ℤ, homologyPeriodHom (timeForm p).val c = n * p :=
   ⟨_, homologyPeriodHom_timeForm c⟩
+
+/-- **The time form is not exact.** The closed one-form `dt_p` of `ℝ / pℤ` is not the differential
+of a smooth function on the circle, since its period over the circuit class is `p ≠ 0`. -/
+theorem timeForm_notMem_exactForms : timeForm p ∉ exactForms 𝓘(ℝ) (AddCircle p) 1 := fun h ↦ by
+  have h₀ := DFunLike.congr_fun (homologyPeriodHom_eq_zero_of_mem_exactForms h)
+    (fundamentalClass p)
+  rw [homologyPeriodHom_timeForm_fundamentalClass] at h₀
+  exact (Fact.out : 0 < p).ne' (by simpa using h₀)
 
 -- `AddCircle.angularClass` is stated with the linear structure of `ModuleCat ℤ` as a category of
 -- modules over a commutative ring, which instance search would otherwise not find.
