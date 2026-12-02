@@ -30,23 +30,25 @@ flag manifold of `ℂ³`. This file describes the fibres of `π` and how the mom
   the projective line of flags `(L, P₀)`, each fibre being the projective line of lines of `P₀`.
 * **The moment map along the exceptional fibres.** The projector diagonals of the lines of `P₀`
   are the points `(s, 1 - s, 0)`, `s ∈ [0, 1]`, of the segment from `e₀` to `e₁`
-  (`TauCeti.BottSamelson.projectorDiagonal_lines_initialPlane`). Hence `μ` maps the fibre of `π`
-  over `(L, P₀)` onto the segment of length `√2 |a|` with endpoints `μ(e₀, P₀, L)` and
-  `μ(e₁, P₀, L)` (`TauCeti.BottSamelson.moment_lines_initialPlane`), and `μ` is constant on this
-  fibre exactly when `a = 0`
-  (`TauCeti.BottSamelson.moment_eq_moment_of_le_initialPlane_iff`). At `a = 0` the moment map
+  (`TauCeti.BottSamelson.setOf_projectorDiagonal_le_initialPlane_eq_segment`). Hence `μ` maps
+  the fibre of `π` over `(L, P₀)` onto the segment of length `√2 |a|` with endpoints
+  `μ(e₀, P₀, L)` and `μ(e₁, P₀, L)` (`TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment`),
+  and `μ` is constant on this fibre exactly when `a = 0`
+  (`TauCeti.BottSamelson.forall_moment_eq_moment_initialPlane_iff`). At `a = 0` the moment map
   forgets `L₁` everywhere (`TauCeti.BottSamelson.moment_zero_left`): it is the moment map of the
   flag manifold pulled back along `π`, and it collapses each exceptional fibre to a point.
 * **The exceptional locus and the edge `z = 0`.** For `b > 0` and `c ≥ 0` a point of `X` lies in
   `E` exactly when its moment value lies in the coordinate plane `z = 0`
   (`TauCeti.BottSamelson.moment_apply_two_eq_zero_iff`): the third diagonal entry of `Π_P`
-  vanishes only for `P = P₀`. For nonnegative weights the moment image of `E` is the whole edge
-  `z = 0` of the moment hexagon, the segment from row `6`, `(b, a + b + c, 0)`, to row `1`,
+  vanishes only for `P = P₀`. For nonnegative `a` and `c` the moment image of `E` is the whole
+  edge `z = 0` of the moment hexagon, the segment from row `6`, `(b, a + b + c, 0)`, to row `1`,
   `(a + b + c, b, 0)`, of `TauCeti.BottSamelson.fixedMoment`
-  (`TauCeti.BottSamelson.moment_exceptionalLocus`). The four fixed flags in `E` are rows `1`, `2`,
-  `5` and `6` (`TauCeti.BottSamelson.fixedFlag_snd_fst_eq_initialPlane_iff`). Rows `1` and `6`
-  are the endpoints of the edge, and for positive weights rows `2` and `5` lie strictly inside it
-  (`TauCeti.BottSamelson.fixedMoment_one_mem_openSegment`): the two fixed points whose moment
+  (`TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment_five_zero`). The four fixed flags
+  in `E` are rows `1`, `2`, `5` and `6`
+  (`TauCeti.BottSamelson.fixedFlag_snd_fst_eq_initialPlane_iff`). Rows `1` and `6` are the
+  endpoints of the edge, and for positive `a` and `c` rows `2` and `5` lie strictly inside it
+  (`TauCeti.BottSamelson.fixedMoment_one_mem_openSegment`,
+  `TauCeti.BottSamelson.fixedMoment_four_mem_openSegment`): the two fixed points whose moment
   values are not vertices of the hexagon both lie in the exceptional locus.
 
 ## Main results
@@ -55,14 +57,14 @@ flag manifold of `ℂ³`. This file describes the fibres of `π` and how the mom
   with `P ≠ P₀` the fibre of `π` is one point.
 * `TauCeti.BottSamelson.exists_ne_finrank_eq_one_le_initialPlane_le_iff`: a point of `X` shares
   its image under `π` with another point exactly when `P = P₀`.
-* `TauCeti.BottSamelson.projectorDiagonal_lines_initialPlane`: the projector diagonals of the
-  lines of `P₀` form the segment from `e₀` to `e₁`.
-* `TauCeti.BottSamelson.moment_lines_initialPlane`,
-  `TauCeti.BottSamelson.moment_eq_moment_of_le_initialPlane_iff`: the moment image of an
+* `TauCeti.BottSamelson.setOf_projectorDiagonal_le_initialPlane_eq_segment`: the projector
+  diagonals of the lines of `P₀` form the segment from `e₀` to `e₁`.
+* `TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment`,
+  `TauCeti.BottSamelson.forall_moment_eq_moment_initialPlane_iff`: the moment image of an
   exceptional fibre is a segment, a single point exactly when `a = 0`.
 * `TauCeti.BottSamelson.moment_apply_two_eq_zero_iff`,
-  `TauCeti.BottSamelson.moment_exceptionalLocus`: the exceptional locus is the preimage of the
-  edge `z = 0` of the moment hexagon, and maps onto it.
+  `TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment_five_zero`: the exceptional locus is
+  the preimage of the edge `z = 0` of the moment hexagon, and maps onto it.
 
 ## References
 
@@ -85,14 +87,8 @@ open Module Set Submodule
 /-- A plane of `ℂ³` other than `P₀` meets `P₀` in a line. -/
 theorem finrank_inf_initialPlane {P : Submodule ℂ (EuclideanSpace ℂ (Fin 3))}
     (hP : finrank ℂ P = 2) (hP₀ : P ≠ initialPlane) : finrank ℂ ↥(P ⊓ initialPlane) = 1 := by
-  have hlt : P ⊓ initialPlane < initialPlane := by
-    refine lt_of_le_of_ne inf_le_right fun h ↦ hP₀ ?_
-    exact (eq_of_le_of_finrank_eq (inf_eq_right.1 h) (by rw [hP, finrank_initialPlane])).symm
-  have hne : P ⊓ initialPlane ≠ ⊥ :=
-    inf_ne_bot_of_finrank_lt (by simp [hP, finrank_initialPlane])
-  have h₁ := finrank_lt_finrank_of_lt hlt
-  have h₂ : finrank ℂ ↥(P ⊓ initialPlane) ≠ 0 := fun h ↦ hne (finrank_eq_zero.1 h)
-  rw [finrank_initialPlane] at h₁
+  have := finrank_inf_add_two_eq_of_ne (by simp [hP]) (by simp [finrank_initialPlane]) hP₀
+  simp at this
   omega
 
 /-- Over a flag `(L, P)` with `P ≠ P₀`, a line `L₁` lies in the fibre of the projection
@@ -153,7 +149,7 @@ theorem projectorDiagonal_eq_of_le_initialPlane {L₁ : Submodule ℂ (Euclidean
   rw [Fin.sum_univ_three, hL₁, h₂] at hsum
   ext i
   fin_cases i
-  · rfl
+  · simp
   · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero]
     push_cast at hsum
     linarith
@@ -161,7 +157,7 @@ theorem projectorDiagonal_eq_of_le_initialPlane {L₁ : Submodule ℂ (Euclidean
 
 /-- **The projector diagonals of the lines of `P₀`** are the points `(s, 1 - s, 0)`,
 `s ∈ [0, 1]`: they form the segment from `e₀` to `e₁`. -/
-theorem projectorDiagonal_lines_initialPlane :
+theorem setOf_projectorDiagonal_le_initialPlane_eq_segment :
     {d | ∃ L₁ : Submodule ℂ (EuclideanSpace ℂ (Fin 3)), finrank ℂ L₁ = 1 ∧ L₁ ≤ initialPlane ∧
       L₁.projectorDiagonal = d} = segment ℝ ![1, 0, 0] ![0, 1, 0] := by
   refine Subset.antisymm ?_ ?_
@@ -192,7 +188,8 @@ theorem projectorDiagonal_lines_initialPlane :
 projection to the flag manifold consists of the triples `(L₁, P₀, L)` for all the lines `L₁` of
 `P₀`, and the moment map sends it onto the segment from `a e₀ + w` to `a e₁ + w`, where
 `w = b diag(Π_{P₀}) + c diag(Π_L)`. -/
-theorem moment_lines_initialPlane (a b c : ℝ) (L : Submodule ℂ (EuclideanSpace ℂ (Fin 3))) :
+theorem setOf_moment_initialPlane_eq_segment (a b c : ℝ)
+    (L : Submodule ℂ (EuclideanSpace ℂ (Fin 3))) :
     {x | ∃ L₁ : Submodule ℂ (EuclideanSpace ℂ (Fin 3)), finrank ℂ L₁ = 1 ∧ L₁ ≤ initialPlane ∧
       moment a b c L₁ initialPlane L = x} =
       segment ℝ (a • ![1, 0, 0] + (b • initialPlane.projectorDiagonal + c • L.projectorDiagonal))
@@ -213,7 +210,7 @@ theorem moment_lines_initialPlane (a b c : ℝ) (L : Submodule ℂ (EuclideanSpa
       exact ⟨_, ⟨L₁, hL₁, h, rfl⟩, by rw [hf, moment_def, add_assoc]⟩
     · rintro ⟨_, ⟨L₁, hL₁, h, rfl⟩, rfl⟩
       exact ⟨L₁, hL₁, h, by rw [hf, moment_def, add_assoc]⟩
-  rw [himage, projectorDiagonal_lines_initialPlane, image_segment, hf, hf]
+  rw [himage, setOf_projectorDiagonal_le_initialPlane_eq_segment, image_segment, hf, hf]
 
 /-- **The moment map is constant along an exceptional fibre exactly when `a = 0`.** Over a flag
 `(L, P₀)`, the moment values of all the triples `(L₁, P₀, L)` with `L₁` a line of `P₀` agree
@@ -269,33 +266,46 @@ theorem moment_apply_two_eq_zero_iff {a b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c)
       projectorDiagonal_two_eq_zero_of_le_initialPlane hLP]
     ring
 
-/-- **The moment image of the exceptional locus.** For nonnegative weights, the moment map sends
-the exceptional locus `{(L₁, P₀, L) | L₁, L ⊆ P₀}` onto the edge `z = 0` of the moment hexagon,
-the segment from row `6`, `(b, a + b + c, 0)`, to row `1`, `(a + b + c, b, 0)`, of
+/-- **The moment image of the exceptional locus.** For nonnegative `a` and `c`, the moment map
+sends the exceptional locus `{(L₁, P₀, L) | L₁, L ⊆ P₀}` onto the edge `z = 0` of the moment
+hexagon, the segment from row `6`, `(b, a + b + c, 0)`, to row `1`, `(a + b + c, b, 0)`, of
 `fixedMoment`. -/
-theorem moment_exceptionalLocus {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
+theorem setOf_moment_initialPlane_eq_segment_five_zero {a b c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) :
     {x | ∃ L₁ L : Submodule ℂ (EuclideanSpace ℂ (Fin 3)), finrank ℂ L₁ = 1 ∧ finrank ℂ L = 1 ∧
       L₁ ≤ initialPlane ∧ L ≤ initialPlane ∧ moment a b c L₁ initialPlane L = x} =
       segment ℝ (fixedMoment a b c 5) (fixedMoment a b c 0) := by
   refine Subset.antisymm ?_ ?_
   · rintro _ ⟨L₁, L, hL₁, hL, h₁, h, rfl⟩
-    rw [← momentPolygon_inter_eq_segment_five_zero ha hb hc]
-    refine ⟨moment_mem_momentPolygon ha hb hc hL₁ finrank_initialPlane hL h₁, ?_⟩
-    simp only [mem_ofPred_eq, moment_apply, projectorDiagonal_two_eq_zero_of_le_initialPlane h₁,
-      projectorDiagonal_two_eq_zero_of_le_initialPlane h,
-      projectorDiagonal_two_eq_zero_of_le_initialPlane le_rfl]
-    ring
+    -- the moment value is `(b + a s + c u, b + a (1 - s) + c (1 - u), 0)`, where `s, u ∈ [0, 1]`
+    -- are the first entries of the projector diagonals of `L₁` and `L`
+    have e₁ := congrFun (projectorDiagonal_eq_of_le_initialPlane hL₁ h₁)
+    have e := congrFun (projectorDiagonal_eq_of_le_initialPlane hL h)
+    have hs₀ := L₁.projectorDiagonal_nonneg 0
+    have hs₁ := L₁.projectorDiagonal_le_one 0
+    have hu₀ := L.projectorDiagonal_nonneg 0
+    have hu₁ := L.projectorDiagonal_le_one 0
+    rcases (add_nonneg ha hc).eq_or_lt with hac | hac
+    · obtain rfl : a = 0 := by linarith
+      obtain rfl : c = 0 := by linarith
+      convert right_mem_segment ℝ (fixedMoment 0 b 0 5) (fixedMoment 0 b 0 0) using 1
+      ext i
+      fin_cases i <;> simp [projectorDiagonal_initialPlane, fixedMoment_def]
+    · refine ⟨(a * (1 - L₁.projectorDiagonal 0) + c * (1 - L.projectorDiagonal 0)) / (a + c),
+        (a * L₁.projectorDiagonal 0 + c * L.projectorDiagonal 0) / (a + c),
+        div_nonneg (by nlinarith) hac.le, div_nonneg (by positivity) hac.le,
+        by field_simp; ring, ?_⟩
+      ext i
+      fin_cases i <;> simp [projectorDiagonal_initialPlane, fixedMoment_def, e₁ 1, e₁ 2, e 1,
+        e 2] <;> field_simp <;> ring
   · rintro _ ⟨s, t, hs, ht, hst, rfl⟩
     -- take `L₁ = L` the line of `P₀` with projector diagonal `(t, s, 0)`
     have hmem : t • ![(1 : ℝ), 0, 0] + s • ![0, 1, 0] ∈ segment ℝ ![1, 0, 0] ![0, 1, 0] :=
       ⟨t, s, ht, hs, by linarith, rfl⟩
-    rw [← projectorDiagonal_lines_initialPlane] at hmem
+    rw [← setOf_projectorDiagonal_le_initialPlane_eq_segment] at hmem
     obtain ⟨L₀, hL₀, h₀, hd⟩ := hmem
     refine ⟨L₀, L₀, hL₀, hL₀, h₀, h₀, ?_⟩
     ext i
-    fin_cases i <;> simp [moment_apply, hd, fixedMoment_def]
-    · linear_combination (-b) * hst
-    · linear_combination (-b) * hst
+    fin_cases i <;> simp [moment_apply, hd, fixedMoment_def] <;> linear_combination (-b) * hst
 
 /-- The torus-fixed flags in the exceptional locus are those with `P = P₀`: rows `1`, `2`, `5`
 and `6` of `fixedMoment`, numbered from `1`. Their moment values lie on the edge `z = 0` of the

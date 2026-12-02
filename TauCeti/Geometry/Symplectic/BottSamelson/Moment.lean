@@ -95,6 +95,7 @@ theorem finrank_initialPlane : finrank ℂ initialPlane = 2 := by
   rfl
 
 /-- A vector lies in `P₀` exactly when its third coordinate vanishes. -/
+@[simp]
 theorem mem_initialPlane_iff {v : EuclideanSpace ℂ (Fin 3)} : v ∈ initialPlane ↔ v 2 = 0 := by
   rw [initialPlane, mem_span_pair]
   refine ⟨?_, fun h ↦ ⟨v 0, v 1, ?_⟩⟩
