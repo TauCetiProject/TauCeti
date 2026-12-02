@@ -262,6 +262,26 @@ theorem coord_mfderiv_fundamentalVectorField_eq_zero
   exact ⟨congrArg Prod.fst hL.symm, congrArg Prod.snd hL.symm⟩
 
 omit [I'.Boundaryless] [I.Boundaryless] in
+/-- The derivative at a point `z` of the target of a chart of the moment map read through the
+inverse of the chart, `μ ∘ chart⁻¹`, is `dμ_y ∘ d(chart⁻¹)_z` for `y = chart⁻¹ z`. -/
+theorem fderiv_comp_symm_apply_of_mem_target
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)} (hz : z ∈ chart.target) {y : M}
+    (hzy : chart.symm z = y) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+    (ξ : GroupLieAlgebra I G) :
+    fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) z
+        w ξ =
+      h.differential y (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
+        chart.symm z w) ξ := by
+  subst hzy
+  have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
+    (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) z w).symm.trans
+    ((mvfderiv_apply_eq_mfderiv_apply _ z w).trans (mfderiv_comp_apply_of_eq z
+      (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp))
+      (chart.symm.mdifferentiableAt (by simp) hz) rfl w))
+  exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply _ _)) ξ)
+
+omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at `0` of the moment map read through the inverse of a chart, `μ ∘ chart⁻¹`,
 is `dμ_x ∘ d(chart⁻¹)_0`. -/
 theorem fderiv_comp_symm_apply_apply
@@ -271,15 +291,9 @@ theorem fderiv_comp_symm_apply_apply
     fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
         w ξ =
       h.differential x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
-        chart.symm 0 w) ξ := by
-  have hs := chart_symm_zero hx hcx
-  have h0 := zero_mem_chart_target hx hcx
-  have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
-    (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0 w).symm.trans
-    ((mvfderiv_apply_eq_mfderiv_apply _ 0 w).trans (mfderiv_comp_apply_of_eq 0
-      (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp))
-      (chart.symm.mdifferentiableAt (by simp) h0) hs w))
-  exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply x _)) ξ)
+        chart.symm 0 w) ξ :=
+  fderiv_comp_symm_apply_of_mem_target h (zero_mem_chart_target hx hcx) (chart_symm_zero hx hcx)
+    w ξ
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read

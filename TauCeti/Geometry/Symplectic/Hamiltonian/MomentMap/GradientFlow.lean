@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
 -- Private: a `C¹` metric is continuous, and `‖T ∘ μ‖²` is smooth, which are used only inside
 -- proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
