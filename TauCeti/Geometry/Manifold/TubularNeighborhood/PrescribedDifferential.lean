@@ -704,7 +704,9 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self [I.Boun
       Ψ.target ⊆ O' ∧ (∀ (a : Γ) x, a • x ∈ Ψ.source ↔ x ∈ Ψ.source) ∧
       (∀ (a : Γ), ∀ x ∈ Ψ.source, Ψ (a • x) = a • Ψ x) ∧
       (∀ q, Ψ (i q) = g q) ∧ ∀ q, mfderiv J K Ψ (i q) = A q := by
-  -- `Γ` acts trivially on `Q`, and `i` and `g` are equivariant for this action.
+  -- `Γ` acts trivially on `Q`, and `i` and `g` are equivariant for this action. The `exact` below
+  -- uses that `a • q` unfolds definitionally to `q` for this local instance, so that `hi`, `hgΓ`
+  -- and `hAΓ` have the types required for equivariant `i`, `g` and `A`.
   let : MulAction Γ Q :=
     { smul := fun _ q ↦ q, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
   exact i.exists_equivariant_partialDiffeomorph_mfderiv_eq IΓ hi hg hgi hgΓ hA hAinv hAi hAΓ hO

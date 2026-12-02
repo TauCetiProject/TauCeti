@@ -22,22 +22,12 @@ metric, and let `f : M → N` be a smooth embedding of a submanifold of fixed po
 point `f x` the differentials of the action fix the tangent space of the submanifold, so `K` acts
 linearly on the normal space `T_(f x) N / df_x (T_x M)` by the isotropy representation
 `TauCeti.SmoothEmbedding.fixedNormalRepresentation`. This file shows that the normal exponential
-tubular neighbourhood of `f` is equivariant for this action. Each result is the case of the
-trivial action on `M` of its counterpart for invariant submanifolds in
+tubular neighbourhood of `f` is equivariant for this action. This is the case of the trivial
+action on `M` of the equivariant tubular neighbourhood theorem for invariant submanifolds in
 `TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Invariant`, since the isotropy
 representation of `k` is the normal map of the square `(k • ·) ∘ f = f ∘ id`
 (`TauCeti.SmoothEmbedding.fixedNormalRepresentation_eq_normalMap`).
 
-* **Orthogonal representatives are equivariant.** The differential of `k` at `f x` is a linear
-  isometry fixing the tangent space of the submanifold, so it preserves its orthogonal complement.
-  Hence the orthogonal representative of `k • ν` is `d(k •)_(f x)` applied to the orthogonal
-  representative of `ν`
-  (`TauCeti.SmoothEmbedding.normalRepresentative_fixedNormalRepresentation`), and `K` acts by
-  isometries of the induced metric on the normal spaces
-  (`TauCeti.SmoothEmbedding.normalRiemannianMetric_inner_fixedNormalRepresentation`).
-* **The normal exponential is equivariant.** Isometries intertwine Riemannian exponential maps, so
-  `exp^⊥(k • ν) = k • exp^⊥(ν)` for every normal vector `ν`
-  (`TauCeti.SmoothEmbedding.normalExp_fixedNormalRepresentation`).
 * **Equivariant tubular neighbourhood.** There is a positive smooth radius `r` on `M` such that the
   normal exponential is a diffeomorphism from the open disc bundle `{ν | ‖ν‖ < r}` onto an open
   neighbourhood of `f(M)` inside any prescribed open neighbourhood
@@ -62,12 +52,6 @@ submanifolds (`TauCeti.exists_isSmoothEmbedding_connectedComponentIn_fixedPoints
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.normalRepresentative_fixedNormalRepresentation`: orthogonal normal
-  representatives are equivariant.
-* `TauCeti.SmoothEmbedding.normalRiemannianMetric_inner_fixedNormalRepresentation`: the isotropy
-  representation preserves the induced metric on the normal spaces.
-* `TauCeti.SmoothEmbedding.normalExp_fixedNormalRepresentation`: the normal exponential is
-  equivariant.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_normalExp_fixedNormalRepresentation`: the
   equivariant tubular neighbourhood theorem for a group of isometries.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_fixedNormalRepresentation_of_compactSpace`:
@@ -88,75 +72,6 @@ open Bundle Manifold Set
 open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothEmbedding
-
-section Normal
-
-variable {E V H G M N : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [FiniteDimensional ℝ V]
-  [TopologicalSpace H] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
-  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  {n : ℕ∞ω} {K : Type*} [Group K] [MulAction K N]
-  (f : SmoothEmbedding I J n M N) (hf : ∀ (k : K) (x : M), k • f x = f x)
-
-include hf in
-/-- **Orthogonal normal representatives are equivariant.** On a submanifold of fixed points of a
-group whose differentials at `f x` preserve the metric, the orthogonal representative of `k • ν`
-is the image under `d(k •)_(f x)` of the orthogonal representative of `ν`. -/
-theorem normalRepresentative_fixedNormalRepresentation (x : M) (hn : n ≠ 0)
-    (hd : ∀ k : K, MDifferentiableAt J J (fun y : N ↦ k • y) (f x))
-    (hK : ∀ (k : K) (u w : TangentSpace J (f x)),
-      inner ℝ (mfderiv J J (k • ·) (f x) u) (mfderiv J J (k • ·) (f x) w) = inner ℝ u w)
-    (k : K) (ν : f.isImmersion.NormalSpace x hn) :
-    f.normalRepresentative x hn (f.fixedNormalRepresentation hf x hn hd k ν) =
-      mfderiv J J (fun y : N ↦ k • y) (f x) (f.normalRepresentative x hn ν) := by
-  -- This is the case of the trivial action on `M`.
-  let : SMul K M := ⟨fun _ x ↦ x⟩
-  rw [fixedNormalRepresentation_eq_normalMap]
-  exact f.normalRepresentative_normalMap_smul hf x hn k (hK k) ν
-
-include hf in
-/-- **The isotropy representation acts by isometries on the normal spaces.** On a submanifold of
-fixed points of a group whose differentials at `f x` preserve the metric, the representation of
-`K` on the normal space at `x` preserves the metric induced by orthogonal representatives. -/
-theorem normalRiemannianMetric_inner_fixedNormalRepresentation (x : M) (hn : n ≠ 0)
-    (hd : ∀ k : K, MDifferentiableAt J J (fun y : N ↦ k • y) (f x))
-    (hK : ∀ (k : K) (u w : TangentSpace J (f x)),
-      inner ℝ (mfderiv J J (k • ·) (f x) u) (mfderiv J J (k • ·) (f x) w) = inner ℝ u w)
-    (k : K) (ν μ : f.isImmersion.NormalSpace x hn) :
-    (f.normalRiemannianMetric hn).inner x (f.fixedNormalRepresentation hf x hn hd k ν)
-        (f.fixedNormalRepresentation hf x hn hd k μ) =
-      (f.normalRiemannianMetric hn).inner x ν μ := by
-  -- This is the case of the trivial action on `M`.
-  let : SMul K M := ⟨fun _ x ↦ x⟩
-  rw [fixedNormalRepresentation_eq_normalMap]
-  exact f.normalRiemannianMetric_inner_normalMap_smul hf x hn k (hK k) ν μ
-
-variable [IsManifold J ∞ N] [J.Boundaryless] [T2Space N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [ContMDiffConstSMul J ∞ K N]
-
-include hf in
-/-- **The normal exponential is equivariant.** For a group acting on `N` by smooth maps preserving
-the metric, the normal exponential of a submanifold of fixed points intertwines the isotropy
-representation on the normal spaces with the action on `N`: `exp^⊥(k • ν) = k • exp^⊥(ν)`. -/
-theorem normalExp_fixedNormalRepresentation {P : Type*} (hn : n ≠ 0)
-    (hK : ∀ (k : K) (y : N) (u w : TangentSpace J y),
-      inner ℝ (mfderiv J J (k • ·) y u) (mfderiv J J (k • ·) y w) = inner ℝ u w)
-    (x : M) (hd : ∀ k : K, MDifferentiableAt J J (fun y : N ↦ k • y) (f x)) (k : K)
-    (ν : f.isImmersion.NormalSpace x hn) :
-    f.normalExp (P := P) hn ⟨x, f.fixedNormalRepresentation hf x hn hd k ν⟩ =
-      k • f.normalExp (P := P) hn ⟨x, ν⟩ := by
-  -- This is the case of the trivial action on `M`.
-  let : MulAction K M :=
-    { smul := fun _ x ↦ x, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
-  have h := f.normalExp_normalBundleMap_smul (P := P) hf hn hK k ⟨x, ν⟩
-  rw [normalBundleMap_apply] at h
-  rw [fixedNormalRepresentation_eq_normalMap]
-  exact h
-
-end Normal
 
 section Tubular
 
@@ -211,7 +126,10 @@ theorem exists_partialDiffeomorph_normalExp_fixedNormalRepresentation [Nonempty 
       (fun g ↦ ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) g _) k p.snd⟩
   obtain ⟨Φ, r, hΦ, hr, hsource, hΦO⟩ := f.exists_partialDiffeomorph_normalExp_norm_lt_subset hdim
     hO hfO
-  -- This is the case of the trivial action on `M`, on whose normal bundle `K` acts by `ρ`.
+  -- This is the case of the trivial action on `M`, on whose normal bundle `K` acts by `ρ`. The
+  -- steps below use that `k • x` unfolds definitionally to `x` for this local instance, so that
+  -- `fun x ↦ k • x` matches the `_root_.id` of `normalBundleMap_smul_apply`, `hf k x` proves
+  -- `k • f x = f (k • x)` and `rfl` proves that `r` is invariant.
   let : MulAction K M :=
     { smul := fun _ x ↦ x, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
   have hρ (k : K) (p : TotalSpace P ν) :
