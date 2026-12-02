@@ -203,15 +203,14 @@ private theorem mul_self_clebschGordan_top {a b L i j : ℕ} (hij : i + j = L) :
       (z₀ := j) (by omega) fun z _ _ ↦ clebschGordanTerm_eq_zero (by omega),
     clebschGordanTerm_eq (a := i) (b := 0) (c := b) (e := a) (f := 0) (by omega) (by omega)
       (by omega) (by omega) (by omega) (by omega),
-    mul_mul_mul_comm, Real.mul_self_sqrt (clebschGordanPrefactor_pos _ _ _ _ _ _).le,
-    div_mul_div_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow,
     clebschGordanPrefactor_eq (a := L) (b := a) (c := b) (s := a + b + L) (by omega) (by omega)
       (by omega) (by omega),
-    show a + L - (a + i) = j by omega, show b + L - (b + j) = i by omega, Nat.sub_self,
-    Nat.cast_mul ((a + i).choose a), Nat.cast_add_choose, Nat.cast_add_choose,
-    Nat.factorial_succ (a + b), show a + b + 1 + L = a + b + L + 1 by omega]
-  push_cast [Nat.factorial_zero]
+    mul_mul_mul_comm, Real.mul_self_sqrt (by positivity), show a + L - (a + i) = j by omega,
+    show b + L - (b + j) = i by omega, Nat.sub_self, show a + b + 1 + L = a + b + L + 1 by omega]
+  push_cast [Nat.cast_add_choose, Nat.factorial_succ, Nat.factorial_zero]
   field_simp
+  rw [← pow_mul]
+  exact Even.neg_one_pow ⟨j, by omega⟩
 
 /-- At the top weight, the coefficients of the admissible triple `(a + L, b + L, a + b)` have
 squared norm `1`. -/
