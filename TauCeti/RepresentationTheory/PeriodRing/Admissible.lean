@@ -158,6 +158,18 @@ theorem periodComparison_surjective_trivial :
     (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
   exact ⟨b ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp [smul_tmul']⟩
 
+variable {B E} in
+/-- If Fontaine's comparison map `ρ.periodComparison B E` is surjective, then any two `B`-linear
+maps out of `B ⊗[F] V` that agree on `ρ.periodInvariants B E` are equal. -/
+theorem ext_of_periodComparison_surjective {W : Type*} [AddCommMonoid W] [Module B W]
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) {ψ₁ ψ₂ : B ⊗[F] V →ₗ[B] W}
+    (heq : ∀ x : ρ.periodInvariants B E, ψ₁ x = ψ₂ x) : ψ₁ = ψ₂ := by
+  refine LinearMap.ext fun y ↦ ?_
+  obtain ⟨z, rfl⟩ := hsurj y
+  induction z using TensorProduct.inductionOn with
+  | tmul b x => simp [heq x]
+  | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
+
 end Invariants
 
 variable {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
