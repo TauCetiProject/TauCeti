@@ -16,7 +16,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Data.Fintype.Order
-import TauCeti.Algebra.BigOperators.Finset.Filter
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
@@ -254,17 +253,18 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
 
 include hm in
 /-- Just below the top index `q + 1` of a vector `f` of total degree `n`, the twisted differential
-only involves the generators of index `q + 1`, with the Koszul sign of their degree `n + (q + 1)`
-in `ℳ`. -/
+at `y` is the coefficient differential of `f y` plus twisting terms involving only the generators
+of index `q + 1`, with the Koszul sign of their degree `n + (q + 1)` in `ℳ`. -/
 theorem twistedDifferential_apply_eq_add_sum_of_forall_lt_eq_zero {n q : ℤ} {f : P → M}
     (hfn : f ∈ twistedTotalGrading ℳ ind n) (hf : ∀ x, q + 1 < ind x → f x = 0) {y : P}
     (hy : ind y = q) :
     twistedDifferential m ℳ dM f y =
       dM (f y) + ∑ x : {x // ind x = q + 1}, (n + (q + 1)).negOnePow • (op (m x y) • f x) := by
-  rw [twistedDifferential_apply,
-    Finset.sum_univ_eq_sum_subtype_of_forall_lt_of_forall_gt ind (a := q + 1) _
-      (fun x hx ↦ by rw [hm x y (by omega), MulOpposite.op_zero, zero_smul])
-      (fun x hx ↦ by rw [hf x hx, map_zero, smul_zero])]
+  rw [twistedDifferential_apply, Finset.sum_congr_set {x | ind x = q + 1} _
+    (fun x ↦ op (m x y) • (InternalGrading.ofDecomposition ℳ).koszulTwist 1 (f x)) (fun _ _ ↦ rfl)
+    fun x hx ↦ (lt_or_gt_of_ne hx).elim
+      (fun hx ↦ by rw [hm x y (by omega), MulOpposite.op_zero, zero_smul])
+      fun hx ↦ by rw [hf x hx, map_zero, smul_zero]]
   refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
   have hx := mem_twistedTotalGrading_iff.1 hfn x
   rw [x.property] at hx

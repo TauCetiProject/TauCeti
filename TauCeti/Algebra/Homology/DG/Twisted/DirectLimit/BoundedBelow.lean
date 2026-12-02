@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 
-import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -163,11 +162,12 @@ private theorem leadingFamily_eq_indexCohomologyHom (h𝒜 : ∀ n, 0 < n → �
   refine congrArg _ (Subtype.ext ?_)
   -- Only the generators of index `q` contribute to the component at `y`, of index `q`.
   simp only [hff', continuationMap_apply]
-  exact Finset.sum_univ_eq_sum_subtype_of_forall_lt_of_forall_gt ind _
-    (fun x hx ↦ by
-      rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hx.trans_eq y.property.symm), MulOpposite.op_zero,
-        zero_smul])
-    (fun x hx ↦ by rw [hf x hx, smul_zero])
+  exact Finset.sum_congr_set {x | ind x = q} _ _ (fun _ _ ↦ rfl) fun x hx ↦
+    (lt_or_gt_of_ne hx).elim
+      (fun hx ↦ by
+        rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hx.trans_eq y.property.symm), MulOpposite.op_zero,
+          zero_smul])
+      fun hx ↦ by rw [hf x hx, smul_zero]
 
 include hM in
 /-- **Primitives of the top components.** If the components of a vector `f` of total degree `n`

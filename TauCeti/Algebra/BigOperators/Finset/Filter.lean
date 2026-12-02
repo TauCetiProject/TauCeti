@@ -30,10 +30,6 @@ level `m ≥ 1`.
   is trivial when every nontrivial factor fails the condition.
 * `Finset.prod_subtype_eq_prod_of_mem`, `Finset.sum_subtype_eq_sum_of_mem`: reindexing a product or
   sum over `Subtype p` to a finite superset `s` when the factors on `s` outside `p` are trivial.
-* `Finset.prod_univ_eq_prod_subtype_of_forall_lt_of_forall_gt`,
-  `Finset.sum_univ_eq_sum_subtype_of_forall_lt_of_forall_gt`: restricting a product or sum over a
-  finite type to a fiber `{x // o x = a}` of a map into a linear order when the factors below and
-  above `a` are trivial.
 * `Finset.prod_filter_eq_one_of_forall_prod_pow_tsub_eq_one`: the level products of a family are
   trivial when all its truncated power products are.
 * `Finset.prod_filter_product`, `Finset.sum_filter_product`: rewriting a filtered product or sum
@@ -107,20 +103,6 @@ theorem prod_subtype_eq_prod_of_mem {ι M : Type*} [CommMonoid M]
   classical
   rw [← prod_subtype (s.filter p) (by grind)]
   exact prod_filter_of_ne fun x hx hfx => by_contra (hfx <| hf x hx ·)
-
-/-- For a map `o : ι → α` into a linear order, if `f` equals `1` at every `x` with `o x < a` and at
-every `x` with `a < o x`, then the product of `f` over `ι` is its product over the fiber
-`{x // o x = a}`. -/
-@[to_additive /-- For a map `o : ι → α` into a linear order, if `f` vanishes at every `x` with
-`o x < a` and at every `x` with `a < o x`, then the sum of `f` over `ι` is its sum over the fiber
-`{x // o x = a}`. -/]
-theorem prod_univ_eq_prod_subtype_of_forall_lt_of_forall_gt {ι α M : Type*} [Fintype ι]
-    [LinearOrder α] [CommMonoid M] (o : ι → α) {a : α} (f : ι → M)
-    (hlt : ∀ x, o x < a → f x = 1) (hgt : ∀ x, a < o x → f x = 1) :
-    ∏ x, f x = ∏ x : {x // o x = a}, f x := by
-  refine (prod_subtype_eq_prod_of_mem _ (fun x _ ↦ mem_univ x) f fun x _ hx ↦ ?_).symm
-  rcases lt_or_gt_of_ne hx with hx' | hx'
-  exacts [hlt x hx', hgt x hx']
 
 /-- If `∏_{i ∈ s} u i ^ (k i - j) = 1` for every `j`, then the product of the `u i` with `k i = m`
 is `1` for every `m ≥ 1`. -/
