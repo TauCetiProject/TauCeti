@@ -100,7 +100,8 @@ theorem isConjSelfDual_diagonalRep_inverseCyclotomicCharacter {F : Type*} [Field
       nondegenerate := by
         rw [hcomp]
         exact χ₀.traceBilinForm_restrict_span_range_diagonalRep_comp_nondegenerate ι
-      trace_conj := fun g => (inverseCyclotomicCharacter H ι).trace_diagonalRep_conj
-        (inverseCyclotomicCharacter_normalizerMonoidHom H ι c g) }
+      trace_conj := fun g =>
+        (inverseCyclotomicCharacter H ι).trace_diagonalRep_eq_pow_mul_trace_inv_of_apply_eq
+          (inverseCyclotomicCharacter_normalizerMonoidHom H ι c g) }
 
 end TauCeti.ConjSelfDual
