@@ -67,12 +67,6 @@ private theorem hasSum_norm_fourierMultiplierCLM_sq_of_toDistr_eq {u : BesovSpac
         (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) _
   simpa only [zero_mul, Real.rpow_zero, one_mul, hblock] using hasSum_norm_sq u
 
-/-- **Inclusion of `L²` in `B^0_{2,2}`.** Every `f ∈ L²` lies in `B^0_{2,2}`, since
-`L² = H^{0,2} = B^0_{2,2}`. -/
-theorem _root_.MeasureTheory.Lp.memBesov_zero_two_two (f : Lp H 2 (volume : Measure E))
-    (φ : ContDiffBump (0 : E)) : (f : 𝓢'(E, H)).MemBesov φ 0 2 2 :=
-  (memBesov_two_two_iff_memSobolev φ).2 (memSobolev_zero_iff.2 ⟨f, rfl⟩)
-
 /-- Every `L²` function is the distribution of an element of `B^0_{2,2}`. -/
 private theorem exists_toDistr_eq (φ : ContDiffBump (0 : E)) (f : Lp H 2 (volume : Measure E)) :
     ∃ u : BesovSpace H φ 0 2 2, u.toDistr = f :=
