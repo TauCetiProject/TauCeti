@@ -150,6 +150,19 @@ theorem inv_mul_mul_mem_unitaryGroupOf {B : Matrix n n R} {x : GL n R}
 
 namespace unitaryGroupOf
 
+/-- If an isometry reduces to the identity, so does its conjugate transpose, provided right
+multiplication by the reduced form is injective. The ring map need not preserve star.
+
+This generalizes the identity case of `New.Filling.intGL_map_reduceAboveM` in
+[grh-lean's `BesselLevelStructure.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean). -/
+theorem conjTranspose_map_eq_one {S : Type*} [Semiring S] (g : unitaryGroupOf A)
+    (f : R →+* S) (hA : IsRightRegular (A.map f))
+    (hg : ((g : GL n R) : Matrix n n R).map f = 1) :
+    (((g : GL n R) : Matrix n n R)ᴴ).map f = 1 := by
+  have h := congrArg (fun B : Matrix n n R ↦ B.map f) (conjTranspose_mul_mul_cancel g)
+  simp only [Matrix.map_mul, hg, Matrix.mul_one] at h
+  exact hA (h.trans (Matrix.one_mul _).symm)
+
 /-- Change of frame for unitary groups over a star semiring. The forward map is
 `g ↦ x⁻¹ g x`, where `star x * A * x = B`. -/
 def frameEquiv {B : Matrix n n R} {x : GL n R}

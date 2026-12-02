@@ -61,6 +61,7 @@ they give the subgroups of its points over any `E`-algebra with involution, such
 
 * `TauCeti.gradedUnipotent X s N`: the unipotent group `U` of the flag of the grades.
 * `TauCeti.gradedUnipotentFiltration X s N d`: its degree filtration.
+* `TauCeti.gradedUnipotentReduction f`: entrywise reduction of its second term.
 * `TauCeti.gradedBesselGroup X s N`: the Bessel group.
 * `TauCeti.gradedInclusion X s N`: the embedding of `U(X)` as the `X`-block.
 * `TauCeti.gradedBesselInclusion X s N`: the same embedding into the Bessel group.
@@ -200,6 +201,22 @@ def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X
       simp [Matrix.mul_sub]
     rw [Set.mem_ofPred_eq, h]
     simpa using (hinv.mul hg).neg
+
+/-- Reduce the entries of an element in the second term of the graded unipotent filtration.
+For an odd string this is the reduction of the full graded unipotent group. -/
+def gradedUnipotentReduction {S : Type*} [CommRing S] (f : R →+* S) :
+    gradedUnipotentFiltration X s N 2 →* GL (X ⊕ Fin s) S :=
+  (GeneralLinearGroup.map (n := X ⊕ Fin s) f).comp
+    ((unitaryGroupOf (gradedGram X s N)).subtype.comp (gradedUnipotentFiltration X s N 2).subtype)
+
+/-- The matrix of a reduced element is obtained by entrywise reduction. -/
+@[simp] theorem coe_gradedUnipotentReduction {S : Type*} [CommRing S] (f : R →+* S)
+    (u : gradedUnipotentFiltration X s N 2) :
+    (gradedUnipotentReduction f u : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S) =
+      ((u.val : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R).map f := by
+  ext i j
+  simp only [gradedUnipotentReduction, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    GeneralLinearGroup.map_apply, Matrix.map_apply]
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when `g - 1` raises the grade by at least `max d 1`. -/
