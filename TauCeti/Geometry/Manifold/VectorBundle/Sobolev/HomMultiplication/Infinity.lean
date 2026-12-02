@@ -21,11 +21,11 @@ this is a bounded bilinear map (`TauCeti.SobolevSection.homMulTopL`).
 
 At `p = ∞` this is the algebra property of `W^{k,∞}` on compact manifolds, in the form in which
 coefficients act on sections: the endpoint `p = ∞` of the algebra property of `W^{k,p}` for
-`k p > n`, where the condition `k p > n` holds at every order, including `k = 0`. For trivial line
-bundles, identifying `ℝ →L[ℝ] ℝ` with `ℝ`, it is multiplication of functions. For `p < ∞` it says
-that coefficients with `k` bounded weak derivatives act on `W^{k,p}` sections, in every dimension
-and without the condition `k p > n` on the section (`TauCeti.SobolevSection.homMulOfFinrankLtL`
-needs it for coefficients in `W^{k,p}`).
+`k p > n`. It holds at every order, including `k = 0`, where it is `L^∞ · L^p ⊆ L^p`. For trivial
+line bundles, identifying `ℝ →L[ℝ] ℝ` with `ℝ`, it is multiplication of functions. For `p < ∞` it
+says that coefficients with `k` bounded weak derivatives act on `W^{k,p}` sections, in every
+dimension and without the condition `k p > n` on the section
+(`TauCeti.SobolevSection.homMulOfFinrankLtL` needs it for coefficients in `W^{k,p}`).
 
 ## The argument
 
@@ -34,10 +34,11 @@ The analytic input is Euclidean: for every open set `Ω`, multiplication by an e
 no compactness or boundary regularity of `Ω`, it applies on the whole chart images. In a chart the
 reading of `x ↦ α x (ξ x)` is the pointwise application of the readings of `α` and `ξ`
 (`TauCeti.FiniteBundleAtlas.coord_hom_apply`), whose coordinates are finite sums of products of
-the coordinates of the two readings with constant coefficients. So the coordinates of the reading
-of the product lie in `W^{k,p}` of every chart image, and together they are the chart data of an
-element of `W^{k,p}(V₂)`. Boundedness needs no further estimate: it follows from the closed graph
-theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
+the coordinates of the two readings with constant coefficients
+(`TauCeti.SobolevSection.exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul`). So the
+coordinates of the reading of the product lie in `W^{k,p}` of every chart image, and together they
+are the chart data of an element of `W^{k,p}(V₂)`. Boundedness needs no further estimate: it
+follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 
 ## Main definitions
 
@@ -57,6 +58,9 @@ theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Academic Press (2003),
   Theorem 4.39.
+* The chart argument is adapted from Tau Ceti contribution
+  [#9522](https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/9522)
+  (`HomMultiplication/Algebra.lean`).
 -/
 
 public section
@@ -119,31 +123,11 @@ private theorem exists_value_ae_eq_repr_coord_hom_apply_top
     (Wkp.value_restrictL_ae _ k _).trans
       (ae_restrict_of_ae_restrict_of_subset hsub (value_ae_eq_repr_coord (hs j) l))
   -- Each product of a coordinate of `φ` with a coordinate of `s` lies in `W^{k,p}`.
-  have hprod (al : Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁)) :
-      ∃ w : Wkp μ ((A.ofBaseSet h).image j) p k, (Wkp.value k w : E → ℝ)
-        =ᵐ[μ.restrict ((A.ofBaseSet h).image j)] fun y ↦
-          (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord j φ y) al.1 *
-            (finBasis ℝ F₁).repr (A.coord j s y) al.2 := by
-    obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_mul_top k (b al.2) (a al.1)
-    refine ⟨w, hw.trans ?_⟩
-    filter_upwards [ha al.1, hb al.2] with y h₁ h₂
-    rw [h₁, h₂, mul_comm]
-  choose w hw using hprod
-  -- The coordinates of `φ x (s x)` are combinations of these products with constant coefficients.
-  let c (al : Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁)) : ℝ :=
-    (finBasis ℝ F₂).repr (finBasis ℝ (F₁ →L[ℝ] F₂) al.1 (finBasis ℝ F₁ al.2)) m
-  refine ⟨∑ al, c al • w al, ?_⟩
-  rw [← Wkp.valueL_apply, map_sum]
-  simp only [map_smul, Wkp.valueL_apply]
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun al ↦ c al • Wkp.value k (w al),
-    ae_all_iff.2 fun al ↦ Lp.coeFn_smul (c al) (Wkp.value k (w al)), ae_all_iff.2 hw,
-    ae_restrict_mem ((A.ofBaseSet h).image j).isOpen.measurableSet] with y hsum hsmul hwy hy
-  have hrepr := LinearMap.sum_repr_mul_repr_mul (finBasis ℝ (F₁ →L[ℝ] F₂)) (finBasis ℝ F₁)
-    (B := ContinuousLinearMap.coeLM ℝ) ((A.hom (𝕜 := ℝ) h).coord j φ y) (A.coord j s y)
-  rw [ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe] at hrepr
-  rw [hsum, ← A.coord_hom_apply h j φ s (hsub hy), ← hrepr]
-  simp [hsmul, hwy, c, Finsupp.sum_fintype, Fintype.sum_prod_type, Finsupp.finsetSum_apply,
-    smul_smul, mul_comm]
+  refine exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul A h hsub (fun al ↦ ?_) m
+  obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_mul_top k (b al.2) (a al.1)
+  refine ⟨w, hw.trans ?_⟩
+  filter_upwards [ha al.1, hb al.2] with y h₁ h₂
+  rw [h₁, h₂, mul_comm]
 
 /-- **Products lie in `W^{k,p}`.** For `1 ≤ p ≤ ∞`, a `W^{k,∞}` section `α` of the hom bundle and
 a `W^{k,p}` section `ξ` of `V₁`, some `W^{k,p}` section of `V₂` has, in every chart, chart data
@@ -189,8 +173,8 @@ theorem chartValueL_homMulTopL_ae (α : SobolevSection (A.hom (𝕜 := ℝ) h) �
           (A.sectionChartData.chartValueL μ p k j ξ z) :=
   chartValueL_bilinOfAeEq_hom_ae (hasAeProducts_hom_top A h) α ξ j
 
-/-- **Sections.** If `φ` represents `α` and `s` represents `ξ`, then `x ↦ φ x (s x)` represents
-`homMulTopL α ξ`. -/
+/-- **Sections.** If, in chart `j`, the chart data of `α` and `ξ` are the readings of sections `φ`
+and `s`, those of `homMulTopL α ξ` are the readings of `x ↦ φ x (s x)`. -/
 theorem chartValueL_homMulTopL_ae_coord {α : SobolevSection (A.hom (𝕜 := ℝ) h) μ ∞ k}
     {ξ : SobolevSection A μ p k} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x} {j : Fin A.n}
     (hφ : (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL μ ∞ k j α
@@ -207,17 +191,8 @@ theorem lowerOrderL_homMulTopL (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ �
     (ξ : SobolevSection A μ p (k + 1)) :
     (A.ofBaseSet h).sectionChartData.lowerOrderL μ p k (homMulTopL A h α ξ) =
       homMulTopL A h ((A.hom (𝕜 := ℝ) h).sectionChartData.lowerOrderL μ ∞ k α)
-        (A.sectionChartData.lowerOrderL μ p k ξ) := by
-  refine SectionChartData.eq_of_chartValueL_ae_eq fun j ↦ ?_
-  rw [SectionChartData.chartValueL_coe_lowerOrderL]
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
-      (chartValueL_homMulTopL_ae A h α ξ j),
-    ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
-      (chartValueL_homMulTopL_ae (p := p) A h _ _ j)] with z h₁ h₂
-  -- The chart index lives in `Fin (A.ofBaseSet h).sectionChartData.n`, so the lowering lemmas are
-  -- instantiated explicitly at the hom and section chart data.
-  rw [h₁, h₂, (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL_coe_lowerOrderL μ ∞ k α j,
-    A.sectionChartData.chartValueL_coe_lowerOrderL μ p k ξ j]
+        (A.sectionChartData.lowerOrderL μ p k ξ) :=
+  lowerOrderL_bilinOfAeEq_hom (hasAeProducts_hom_top A h) (hasAeProducts_hom_top A h) α ξ
 
 end SobolevSection
 
