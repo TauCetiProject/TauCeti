@@ -251,21 +251,14 @@ private theorem seamCollar_eq_inr_rightCollar {p : ↥((𝓡∂ (n + 1)).boundar
 
 private theorem leftCollar_mem_interior {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
     (hp : 0 < (p.2 : ℝ)) : leftCollar c p ∈ (𝓡∂ (n + 1)).interior M := by
-  rw [← ModelWithCorners.compl_boundary, mem_compl_iff, leftCollar, c.apply_mem_boundary_iff]
-  intro h
-  have h0 := congrArg (fun t : normalIioOpens 1 ↦ (t : EuclideanHalfSpace 1).val 0) h
-  simp only [depthPos, normalRay_coe_apply, coe_normalIioOpensZero] at h0
-  rw [max_eq_left hp.le] at h0
-  simp [h0] at hp
+  rw [leftCollar, c.apply_mem_interior_iff]
+  simpa only [depthPos, normalRay_coe_apply, max_eq_left hp.le] using hp.ne'
 
 private theorem rightCollar_mem_interior {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
     (hp : (p.2 : ℝ) < 0) : rightCollar d e p ∈ (𝓡∂ (n + 1)).interior N := by
-  rw [← ModelWithCorners.compl_boundary, mem_compl_iff, rightCollar, d.apply_mem_boundary_iff]
-  intro h
-  have h0 := congrArg (fun t : normalIioOpens 1 ↦ (t : EuclideanHalfSpace 1).val 0) h
-  simp only [depthNeg, normalRay_coe_apply, coe_normalIioOpensZero] at h0
-  rw [max_eq_left (neg_nonneg.2 hp.le)] at h0
-  simp [neg_eq_zero.1 h0] at hp
+  rw [rightCollar, d.apply_mem_interior_iff]
+  simpa only [depthNeg, normalRay_coe_apply, max_eq_left (neg_nonneg.2 hp.le)] using
+    (neg_pos.2 hp).ne'
 
 /-- A point of the cylinder sent into the interior of `M` has positive depth. -/
 private theorem pos_of_seamCollar_eq_inl {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}

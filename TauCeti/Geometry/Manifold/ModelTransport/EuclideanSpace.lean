@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Geometry.Manifold.Boundary.Model
 
 /-!
 # Splitting off a coordinate of a Euclidean model space
@@ -56,33 +57,32 @@ theorem coe_consDiffeomorph_symm (n : ℕ) (k : ℕ∞ω) :
 
 /-- Splitting off the first coordinate, written last: `(x, t) ↦ (t, x₀, …, xₙ₋₁)`, as a `C^k`
 diffeomorphism from the model `ℝⁿ × ℝ` of a cylinder `N × ℝ` over an `n`-manifold `N` to `ℝⁿ⁺¹`.
-This is `EuclideanSpace.consEquivL` precomposed with the swap of the factors. -/
+This is `TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n` as a diffeomorphism. -/
 noncomputable def swapConsDiffeomorph (n : ℕ) (k : ℕ∞ω) :
     ModelProd (EuclideanSpace ℝ (Fin n)) ℝ ≃ₘ^k⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)).prod 𝓘(ℝ),
       𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))⟯ EuclideanSpace ℝ (Fin (n + 1)) where
-  toEquiv := ((ContinuousLinearEquiv.prodComm ℝ (EuclideanSpace ℝ (Fin n)) ℝ).trans
-    (consEquivL ℝ n)).toEquiv
+  toEquiv := (TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n).toEquiv
   -- As for `consDiffeomorph`, the smoothness of the linear equivalence is transported along
   -- `modelWithCornersSelf_prod`.
   contMDiff_toFun := by
     rw [← modelWithCornersSelf_prod]
-    exact ((ContinuousLinearEquiv.prodComm ℝ _ ℝ).trans (consEquivL ℝ n)).contDiff.contMDiff
+    exact (TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n).contDiff.contMDiff
   contMDiff_invFun := by
     rw [← modelWithCornersSelf_prod]
-    exact ((ContinuousLinearEquiv.prodComm ℝ _ ℝ).trans (consEquivL ℝ n)).symm.contDiff.contMDiff
+    exact (TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n).symm.contDiff.contMDiff
 
-/-- `EuclideanSpace.swapConsDiffeomorph n k` sends `(x, t)` to
-`EuclideanSpace.consEquivL ℝ n (t, x)`. -/
+/-- `EuclideanSpace.swapConsDiffeomorph n k` is
+`TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n`. -/
 @[simp]
 theorem swapConsDiffeomorph_apply (n : ℕ) (k : ℕ∞ω) (p : ModelProd (EuclideanSpace ℝ (Fin n)) ℝ) :
-    swapConsDiffeomorph n k p = consEquivL ℝ n (p.2, p.1) :=
+    swapConsDiffeomorph n k p = TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n p :=
   (rfl)
 
 /-- The inverse of `EuclideanSpace.swapConsDiffeomorph n k` is the inverse of
-`EuclideanSpace.consEquivL ℝ n` followed by the swap of the factors. -/
+`TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n`. -/
 @[simp]
 theorem swapConsDiffeomorph_symm_apply (n : ℕ) (k : ℕ∞ω) (v : EuclideanSpace ℝ (Fin (n + 1))) :
-    (swapConsDiffeomorph n k).symm v = ((consEquivL ℝ n).symm v).swap :=
+    (swapConsDiffeomorph n k).symm v = (TauCeti.euclideanHalfSpaceBoundaryNormalEquiv n).symm v :=
   (rfl)
 
 end EuclideanSpace

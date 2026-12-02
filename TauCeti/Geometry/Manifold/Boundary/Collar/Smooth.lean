@@ -53,6 +53,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.contMDiff_of_comp`: a map out of a collared manifold is `C^m` if it is
   `C^m` on the interior and composed with the collar.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
+* `TauCeti.SmoothCollar.apply_mem_interior_iff`: a point is sent to the interior exactly when its
+  depth is nonzero.
 * `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
   boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
@@ -275,6 +277,14 @@ theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
   · obtain ⟨x, t⟩ := p
     obtain rfl : t = normalIioOpensZero one_pos := h
     simp
+
+/-- A point of `∂M × [0, 1)` is sent to the interior exactly when its depth is nonzero. -/
+theorem apply_mem_interior_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c p ∈ (𝓡∂ (n + 1)).interior M ↔ (p.2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
+  rw [← ModelWithCorners.compl_boundary, mem_compl_iff, c.apply_mem_boundary_iff, not_iff_not]
+  refine ⟨fun h ↦ by simp [h], fun h ↦ Subtype.ext ?_⟩
+  rw [coe_normalIioOpensZero, ← EuclideanHalfSpace.normalRay_normalCoord (p.2 : _), h,
+    EuclideanHalfSpace.normalRay_zero]
 
 /-- A smooth collar sends the depth segment over a boundary point into every clopen set
 containing that point: the segment is connected and starts at the point. -/
