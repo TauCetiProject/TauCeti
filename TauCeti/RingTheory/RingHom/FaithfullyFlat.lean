@@ -41,8 +41,6 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `RingHom.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
   flatness of the product module.
-* `RingHom.Flat.faithfullyFlat_of_pi`: a flat map into any product whose factors cover the
-  maximal ideals is faithfully flat.
 * `RingHom.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
   components are flat and every prime lies under a prime of some factor.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
@@ -218,21 +216,6 @@ theorem faithfullyFlat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*}
 
 end RingHom
 
-namespace RingHom.Flat
-
-/-- A flat map into a product is faithfully flat as soon as every maximal ideal of `A` lies under
-a prime of some factor. No finiteness of `ι` is needed. -/
-theorem faithfullyFlat_of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A]
-    [∀ i, CommRing (B i)] {f : ∀ i, A →+* B i} (hf : (RingHom.pi f).Flat)
-    (h : ∀ (m : Ideal A) (hm : m.IsMaximal),
-      ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = ⟨m, hm.isPrime⟩) :
-    (RingHom.pi f).FaithfullyFlat :=
-  .of_flat_of_forall_isMaximal_mem_range_comap hf fun m hm ↦ by
-    obtain ⟨i, q, hq⟩ := h m hm
-    exact ⟨q.comap (Pi.evalRingHom B i), by rw [RingHom.comap_pi_comap_evalRingHom, hq]⟩
-
-end RingHom.Flat
-
 namespace RingHom
 
 /-- **Faithful flatness of a map into a finite product.** `A → ∏ Bᵢ` is faithfully flat iff every
@@ -244,9 +227,13 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     (RingHom.pi f).FaithfullyFlat ↔ (∀ i, (f i).Flat) ∧
       ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p := by
   refine ⟨fun hf ↦ ⟨hf.flat.of_pi, fun p ↦ ?_⟩, fun ⟨hflat, h⟩ ↦
-    ((flat_pi_iff f).mpr hflat).faithfullyFlat_of_pi fun m hm ↦ h ⟨m, hm.isPrime⟩⟩
-  obtain ⟨P, rfl⟩ := (_root_.RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
-  obtain ⟨i, q, rfl⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq P
-  exact ⟨i, q, (comap_pi_comap_evalRingHom f i q).symm⟩
+    FaithfullyFlat.pi_of_exists_map_ne_top hflat fun m hm ↦ ?_⟩
+  · obtain ⟨P, rfl⟩ := (_root_.RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
+    obtain ⟨i, q, rfl⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq P
+    exact ⟨i, q, (comap_pi_comap_evalRingHom f i q).symm⟩
+  · -- A prime `q` of `Bᵢ` over `m` contains `m.map (f i)`, which is therefore proper.
+    obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
+    refine ⟨i, ne_top_of_le_ne_top q.isPrime.ne_top (Ideal.map_le_iff_le_comap.mpr ?_)⟩
+    exact (congrArg PrimeSpectrum.asIdeal hq).ge
 
 end RingHom
