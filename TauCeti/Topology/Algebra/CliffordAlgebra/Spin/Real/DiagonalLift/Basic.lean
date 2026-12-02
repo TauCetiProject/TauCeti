@@ -135,11 +135,9 @@ def realCliffordSpecialOrthogonalRangeDiagonalLift (k : ℕ) :
     MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
         (show QuadraticForm ℝ (Fin k → ℝ) from realCliffordForm k 0)) →ₜ*
       MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm (k + k) 0)) :=
-  (realCliffordSpinContinuousMulEquivUnitsRange (k + k) :
-      realCliffordSpinGroupZero (k + k) →ₜ* _).comp
+  (realCliffordSpinContinuousMulEquivUnitsRange (k + k)).toContinuousMonoidHom.comp
     ((realCliffordSpinDiagonalLiftContinuousMonoidHom k).comp
-      ((realCliffordSpecialOrthogonalContinuousMulEquivRange k).symm :
-        _ →ₜ* QuadraticMap.specialOrthogonalGroup (realCliffordForm k 0)))
+      (realCliffordSpecialOrthogonalContinuousMulEquivRange k).symm.toContinuousMonoidHom)
 
 /-- Evaluating `realCliffordSpecialOrthogonalRangeDiagonalLift` transports
 `realCliffordSpinDiagonalLift` across the closed range equivalences. -/
@@ -167,9 +165,7 @@ theorem realCliffordSpinToSpecialOrthogonalRange_comp_diagonalLift (k : ℕ) :
 def matrixSpecialOrthogonalSpinDiagonalLift (k : ℕ) :
     _root_.Matrix.specialOrthogonalGroup (Fin k) ℝ →ₜ* realCliffordSpinGroupZero (k + k) :=
   (realCliffordSpinDiagonalLiftContinuousMonoidHom k).comp
-    (matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm k :
-      _root_.Matrix.specialOrthogonalGroup (Fin k) ℝ →ₜ*
-        QuadraticMap.specialOrthogonalGroup (realCliffordForm k 0))
+    (matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm k).toContinuousMonoidHom
 
 /-- Evaluating `matrixSpecialOrthogonalSpinDiagonalLift` converts the matrix to an isometry of
 `realCliffordForm k 0` and applies `realCliffordSpinDiagonalLift`. -/
@@ -222,12 +218,12 @@ theorem coe_symm_spinToSpecialOrthogonal_matrixSpecialOrthogonalSpinDiagonalLift
     matrixSpecialOrthogonalSpinDiagonalLift_apply,
     spinToSpecialOrthogonal_realCliffordSpinDiagonalLift]
   apply _root_.Matrix.toLin'.injective
-  rw [_root_.Matrix.toLin'_toMatrix']
+  rw [Matrix.toLin'_apply' (LinearMap.toMatrix' _), LinearMap.mulVecLin_toMatrix']
   refine LinearMap.ext fun x ↦ ?_
-  rw [← Fin.append_castAdd_natAdd (m := k) (n := k) (f := x), LinearEquiv.coe_coe]
-  simp [realCliffordSpecialOrthogonalBlockSum_apply_append, LinearMap.funLeft,
-    _root_.Matrix.fromBlocks_mulVec, Fin.append_comp_finSumFinEquiv,
-    Fin.sumElim_comp_finSumFinEquiv_symm]
+  rw [← Fin.append_castAdd_natAdd (m := k) (n := k) (f := x), LinearEquiv.coe_toLinearMap]
+  simp [realCliffordSpecialOrthogonalBlockSum_apply_append,
+    _root_.Matrix.submatrix_mulVec_equiv, _root_.Matrix.fromBlocks_mulVec,
+    Fin.append_comp_finSumFinEquiv, Fin.sumElim_comp_finSumFinEquiv_symm]
 
 /-! ### Uniqueness of continuous lifts -/
 

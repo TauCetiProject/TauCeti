@@ -130,7 +130,7 @@ private theorem toMatrix_basisChangeBasis_d (i j : ι) :
 private theorem det_basisChangeBasis (i : ι) :
     (C.matrixBaseChangeBasis c φ i).det (basisChangeBasis φ c c' i) =
       φ ((c i).det (c' i)) := by
-  rw [basisChangeBasis, Basis.coe_map, ← LinearEquiv.coe_coe, Basis.det_comp]
+  rw [basisChangeBasis, Basis.coe_map, ← LinearEquiv.coe_toLinearMap, Basis.det_comp]
   simp [basisChangeEquiv_toLinearMap, Basis.det_apply, RingHom.map_det]
 
 /-- The basis-change formula for the torsion of a coordinate base change: replacing the bases

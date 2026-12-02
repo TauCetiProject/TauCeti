@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.CardIntervalMod
+import Mathlib.Algebra.Ring.Divisibility.Basic
 import TauCeti.Algebra.Order.Floor.Abs
 
 /-!

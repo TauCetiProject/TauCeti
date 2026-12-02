@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.Topology.LocallyConstant.Basic
@@ -20,10 +21,11 @@ locally constant, even when its codomain is only a `MulOneClass`
 (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open kernels are preserved
 by taking integer multiples of additive homomorphisms into an additive commutative group. On a
 compact group a homomorphism with open kernel has finite range
-(`MonoidHom.finite_range_of_isOpen_ker`). Conversely, a continuous homomorphism to a `T₁` space
-with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group
-the kernel is open exactly when the range is finite (`MonoidHom.isOpen_ker_iff_finite_range`).
-These three criteria also have additive forms.
+(`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a commutative monoid it has
+finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). Conversely, a continuous homomorphism to a
+`T₁` space with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a
+compact group the kernel is open exactly when the range is finite
+(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
 
 A locally constant function `f : G → A` on a topological group is constant near each point, but
 the neighbourhood on which it is constant depends on the point. On a *compact* group the
@@ -58,6 +60,14 @@ The uniformity statement itself needs only a compact *set* `K ⊆ G` and continu
 chosen point; no associativity, identity or inverse is needed.
 
 `IsLocallyConstant.exists_isOpen_forall_mul_right_eq` specializes to a compact space.
+
+## Provenance
+
+`MonoidHom.isOfFinOrder_of_isOpen_ker` (and its additive form
+`AddMonoidHom.isOfFinAddOrder_of_isOpen_ker`) is adapted from
+`New.QZChar.isOfFinAddOrder_of_compactSpace` in `src/Lib/General/Groups/ProfiniteCharacters.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 -/
 
 public section
@@ -83,6 +93,18 @@ range. -/]
 theorem finite_range_of_isOpen_ker [CompactSpace G] [MulOneClass A] (χ : G →* A)
     (hχ : IsOpen (χ.ker : Set G)) : (Set.range χ).Finite :=
   (χ.isLocallyConstant_of_isOpen_ker hχ).range_finite
+
+/-- A homomorphism with open kernel from a compact group into a commutative monoid has finite
+order. -/
+@[to_additive /-- An additive homomorphism with open kernel from a compact additive group into an
+additive commutative monoid has finite additive order. -/]
+theorem isOfFinOrder_of_isOpen_ker [CompactSpace G] [CommMonoid A] (χ : G →* A)
+    (hχ : IsOpen (χ.ker : Set G)) : IsOfFinOrder χ := by
+  have : Finite (G ⧸ χ.ker) := Subgroup.quotient_finite_of_isOpen χ.ker hχ
+  refine isOfFinOrder_iff_pow_eq_one.2
+    ⟨χ.ker.index, Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite, ?_⟩
+  ext g
+  simpa [MonoidHom.mem_ker] using χ.ker.pow_index_mem g
 
 omit [SeparatelyContinuousMul G] in
 /-- A continuous homomorphism to a `T₁` space with finite range has open kernel. -/

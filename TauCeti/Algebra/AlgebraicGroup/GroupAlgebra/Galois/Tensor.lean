@@ -116,7 +116,9 @@ private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) 
   rw [← hinv]
   exact range_eq_invariants_of_liftBaseChange_surjective
     (ρ := tensorRepresentation rho)
-    (groupAlgebraTensorActionSemilinearEquiv_smul rho)
+    (fun σ a t ↦ by
+      rw [AlgEquiv.smul_def]
+      exact groupAlgebraTensorActionSemilinearEquiv_smul rho σ a t)
     (fun σ x ↦ (mem_groupAlgebraTensorInvariants_iff rho _).mp
       (tensorInclusion_mem rho x) σ) hf
 

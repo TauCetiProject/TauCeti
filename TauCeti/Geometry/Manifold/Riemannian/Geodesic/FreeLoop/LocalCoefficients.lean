@@ -125,10 +125,10 @@ private theorem dist_val_add_one_lt (i : Fin (m + 1)) : dist (q.val i) (q.val (i
 /-- The time `d(q 0, q 1) + ⋯ + d(q (j - 1), q j)` at which the closed broken geodesic through `q`
 passes through its `j`-th vertex, the last one being `q 0` again at the length of the loop. -/
 private def vertexTime (j : Fin (m + 2)) : ℝ :=
-  (Fin.partialSum (fun k ↦ nndist (q.val k) (q.val (k + 1))) j : ℝ≥0)
+  (Fin.partialSum (fun k ↦ nnDist (q.val k) (q.val (k + 1))) j : ℝ≥0)
 
 private theorem vertexTime_succ (i : Fin (m + 1)) :
-    vertexTime q i.succ = vertexTime q i.castSucc + nndist (q.val i) (q.val (i + 1)) := by
+    vertexTime q i.succ = vertexTime q i.castSucc + nnDist (q.val i) (q.val (i + 1)) := by
   rw [vertexTime, vertexTime, Fin.partialSum_succ, NNReal.coe_add]
 
 private theorem vertexTime_zero : vertexTime q 0 = 0 := by
@@ -139,11 +139,11 @@ private theorem vertexTime_last :
   rw [vertexTime, cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum]
 
 /-- An edge of the broken geodesic through `q` is at most its length. -/
-private theorem nndist_le_length (i : Fin (m + 1)) :
-    nndist (q.val i) (q.val (i + 1)) ≤ (cyclicDistanceCutBrokenGeodesic hr hδ q).length := by
+private theorem nnDist_le_length (i : Fin (m + 1)) :
+    nnDist (q.val i) (q.val (i + 1)) ≤ (cyclicDistanceCutBrokenGeodesic hr hδ q).length := by
   rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum,
     Fin.partialSum_last]
-  exact Finset.single_le_sum (f := fun k ↦ nndist (q.val k) (q.val (k + 1)))
+  exact Finset.single_le_sum (f := fun k ↦ nnDist (q.val k) (q.val (k + 1)))
     (fun _ _ ↦ by positivity) (Finset.mem_univ i)
 
 /-- If the loop through `q` has length zero, consecutive vertex times agree. -/
@@ -152,7 +152,7 @@ private theorem vertexTime_succ_of_length_eq_zero (i : Fin (m + 1))
     vertexTime q i.castSucc = vertexTime q i.succ := by
   have hL : (cyclicDistanceCutBrokenGeodesic hr hδ q).length = 0 := by
     simpa [div_eq_zero_iff] using h
-  rw [vertexTime_succ, nonpos_iff_eq_zero.1 ((nndist_le_length hr hδ q i).trans hL.le),
+  rw [vertexTime_succ, nonpos_iff_eq_zero.1 ((nnDist_le_length hr hδ q i).trans hL.le),
     NNReal.coe_zero, add_zero]
 
 /-- The vertex times, with arcs of equal duration, as a broken Moore path in `ℝ`. -/
@@ -206,7 +206,7 @@ private theorem vertexTimeMap_arcPoint_zero (j : Fin (m + 2)) :
 
 /-- The broken path of the segments through the vertices of the vertex time map is itself. -/
 private theorem brokenPath_vertexTimeMap :
-    brokenPath (fun p : ℝ × ℝ ↦ (Path.segment p.1 p.2 : C(unitInterval, ℝ))) (m + 1)
+    brokenPath (fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) (m + 1)
       (vertexTimeMap hr hδ q) = vertexTimeMap hr hδ q := by
   have hA : vertexTimePath hr hδ q ∈ MoorePath.arcsWithin univ (m + 1) :=
     MoorePath.mem_arcsWithin.2 fun _ _ _ ↦ trivial
@@ -228,7 +228,7 @@ private theorem brokenPath_vertexTimeMap :
 the next one. -/
 private theorem vertexTimeMap_arcPoint (i : Fin (m + 1)) (a : unitInterval) :
     (vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i a) =
-      vertexTime q i.castSucc + a * nndist (q.val i) (q.val (i + 1)) := by
+      vertexTime q i.castSucc + a * nnDist (q.val i) (q.val (i + 1)) := by
   rw [← congrFun (brokenPath_vertexTimeMap hr hδ q),
     brokenPath_arcPoint_of_arcsWithin isPathInterpolation_segment (fun _ _ _ ↦ trivial) i.isLt a]
   have h₀ := vertexTimeMap_arcPoint_zero hr hδ q i.castSucc
@@ -236,8 +236,8 @@ private theorem vertexTimeMap_arcPoint (i : Fin (m + 1)) (a : unitInterval) :
   rw [Fin.val_castSucc] at h₀
   rw [Fin.val_succ] at h₁
   rw [h₀, h₁, vertexTime_succ]
-  simp only [coe_nndist, ContinuousMap.coe_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
-    smul_eq_mul]
+  simp only [coe_nnDist, Path.coe_toContinuousMap, Path.segment_apply,
+    AffineMap.lineMap_apply_module, smul_eq_mul]
   ring
 
 /-- **The arcs of the vertex time map are carried to radial geodesics.** Along the closed broken
@@ -251,13 +251,12 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend
           ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i a))) =
       (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend.comp
-        (Path.segment ((vertexTimeMap hr hδ q : C(unitInterval, ℝ))
-            (unitInterval.arcPoint (m + 1) i 0))
-          ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i a)) :
-            C(unitInterval, ℝ)) := by
+        ((Path.segment ((vertexTimeMap hr hδ q : C(unitInterval,
+            ℝ)) (unitInterval.arcPoint (m + 1) i 0)) ((vertexTimeMap hr hδ q : C(unitInterval,
+                ℝ)) (unitInterval.arcPoint (m + 1) i a))).toContinuousMap) := by
   set i' : Fin (m + 1) := ⟨i, hi⟩ with hi'
-  set P := Fin.partialSum (fun k ↦ nndist (q.val k) (q.val (k + 1))) i'.castSucc with hP
-  set d := nndist (q.val i') (q.val (i' + 1))
+  set P := Fin.partialSum (fun k ↦ nnDist (q.val k) (q.val (k + 1))) i'.castSucc with hP
+  set d := nnDist (q.val i') (q.val (i' + 1))
   have h₀ : (vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i 0) =
       ((P : ℝ≥0) : ℝ) := by
     have h := vertexTimeMap_arcPoint_zero hr hδ q i'.castSucc
@@ -273,10 +272,10 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
   ext u
   rw [geodesicInterpolation_brokenGeodesicLoop_apply hr m q.val _ i' a u,
     ContinuousMap.comp_apply, ← cyclicDistanceCutBrokenGeodesic_apply hr hδ q]
-  have hu : (Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a : ℝ≥0) : ℝ) :
-      C(unitInterval, ℝ)) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
+  have hu : ((Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a
+      : ℝ≥0) : ℝ)).toContinuousMap) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
     rw [← hval, ← hval, Set.Icc.coe_mul]
-    simp only [ContinuousMap.coe_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
+    simp only [Path.coe_toContinuousMap, Path.segment_apply, AffineMap.lineMap_apply_module,
       smul_eq_mul]
     ring
   rw [hu, MoorePath.extend_coe, cyclicDistanceCutBrokenGeodesic_apply]
@@ -314,7 +313,7 @@ private theorem closedSample_reparam_vertexTimeMap (j : Fin (m + 2)) :
 
 /-- The straightening homotopy of the vertex time map, jointly in the time and the parameter. -/
 private def straightenVertexTimeMap : C(unitInterval × unitInterval, ℝ) :=
-  ⟨fun p ↦ straightenArcs (fun p : ℝ × ℝ ↦ (Path.segment p.1 p.2 : C(unitInterval, ℝ))) (m + 1)
+  ⟨fun p ↦ straightenArcs (fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) (m + 1)
     (vertexTimeMap hr hδ q) p.1 p.2,
     (continuous_straightenArcs (Y := Unit) isPathInterpolation_segment m.succ_pos continuous_const
       fun _ _ _ _ ↦ trivial).comp (by fun_prop : Continuous fun p : unitInterval × unitInterval ↦
@@ -331,7 +330,7 @@ private def straightenedTimeMap (t : unitInterval) :
 
 private theorem coe_straightenedTimeMap_apply (t s : unitInterval) :
     (straightenedTimeMap hr hδ q t : C(unitInterval, ℝ)) s =
-      straightenArcs (fun p : ℝ × ℝ ↦ (Path.segment p.1 p.2 : C(unitInterval, ℝ))) (m + 1)
+      straightenArcs (fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) (m + 1)
         (vertexTimeMap hr hδ q) t s :=
   (rfl)
 
@@ -368,15 +367,15 @@ private theorem arcStraighteningMap_reparam_vertexTimeMap
   ext s
   rw [MoorePath.toUnitPath_arcStraighteningMap, MooreFreeLoopSpace.coe_toArcsWithin,
     MooreFreeLoopSpace.toUnitPath_reparam, ContinuousMap.comp_apply,
-    straightenArcs_comp (ρ := fun p : ℝ × ℝ ↦ (Path.segment p.1 p.2 : C(unitInterval, ℝ))) _
+    straightenArcs_comp (ρ := fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) _
       m.succ_pos fun i hi a ↦ geodesicInterpolation_extend_vertexTimeMap hr hδ q hi a,
     coe_straightenedTimeMap_apply]
 
 /-! #### Changing the durations of the arcs of the reparametrization -/
 
 /-- The sum of the edges of `q` is the length of the closed broken geodesic through it. -/
-private theorem sum_nndist_eq_length :
-    ∑ i, nndist (q.val i) (q.val (i + 1)) = (cyclicDistanceCutBrokenGeodesic hr hδ q).length := by
+private theorem sum_nnDist_eq_length :
+    ∑ i, nnDist (q.val i) (q.val (i + 1)) = (cyclicDistanceCutBrokenGeodesic hr hδ q).length := by
   rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum,
     Fin.partialSum_last]
 
@@ -385,34 +384,34 @@ reparametrization by the vertex time map: `(1 - s) L / (m + 1) + s d(q i, q (i +
 private def durationTime (s : unitInterval) (i : Fin (m + 1)) : ℝ≥0 :=
   unitInterval.toNNReal (unitInterval.symm s) *
       ((cyclicDistanceCutBrokenGeodesic hr hδ q).length / (m + 1)) +
-    unitInterval.toNNReal s * nndist (q.val i) (q.val (i + 1))
+    unitInterval.toNNReal s * nnDist (q.val i) (q.val (i + 1))
 
-private theorem nndist_eq_zero_of_durationTime_eq_zero {s : unitInterval} {i : Fin (m + 1)}
-    (h : durationTime hr hδ q s i = 0) : nndist (q.val i) (q.val (i + 1)) = 0 := by
+private theorem nnDist_eq_zero_of_durationTime_eq_zero {s : unitInterval} {i : Fin (m + 1)}
+    (h : durationTime hr hδ q s i = 0) : nnDist (q.val i) (q.val (i + 1)) = 0 := by
   obtain ⟨h₁, h₂⟩ := add_eq_zero.1 h
   rcases mul_eq_zero.1 h₂ with hs | hd
   · -- At `s = 0` the duration is `L / (m + 1)`, which only vanishes for a loop of length zero.
     rw [unitInterval.toNNReal_symm, hs, tsub_zero, one_mul, div_eq_zero_iff] at h₁
     have hL := h₁.resolve_right (by positivity)
-    exact nonpos_iff_eq_zero.1 ((nndist_le_length hr hδ q i).trans hL.le)
+    exact nonpos_iff_eq_zero.1 ((nnDist_le_length hr hδ q i).trans hL.le)
   · exact hd
 
 private theorem durationTime_one (i : Fin (m + 1)) :
-    durationTime hr hδ q 1 i = nndist (q.val i) (q.val (i + 1)) := by
+    durationTime hr hδ q 1 i = nnDist (q.val i) (q.val (i + 1)) := by
   simp [durationTime]
 
 /-- The vertex times run with the durations of the arcs at the time `s`. -/
 private def durationPath (s : unitInterval) : MoorePath ℝ :=
   brokenMoorePath isPathInterpolation_segment (m + 1) (vertexTime q) (durationTime hr hδ q s)
     fun i ↦ ⟨trivial, fun h ↦ by
-      rw [vertexTime_succ, nndist_eq_zero_of_durationTime_eq_zero hr hδ q h, NNReal.coe_zero,
+      rw [vertexTime_succ, nnDist_eq_zero_of_durationTime_eq_zero hr hδ q h, NNReal.coe_zero,
         add_zero]⟩
 
 private theorem length_durationPath (s : unitInterval) :
     (durationPath hr hδ q s).length = (cyclicDistanceCutBrokenGeodesic hr hδ q).length := by
   rw [durationPath, length_brokenMoorePath]
   simp only [durationTime, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, sum_nndist_eq_length hr hδ q]
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, sum_nnDist_eq_length hr hδ q]
   rw [Nat.cast_succ, mul_div_cancel₀ _ (by positivity), ← add_mul, add_comm,
     unitInterval.toNNReal_add_toNNReal_symm, one_mul]
 
@@ -454,7 +453,7 @@ private def durationTimeMapPath :
       durationPath, brokenMoorePath_segment_apply _ _ _ fun i ↦ by
         rw [durationTime_one]
         exact vertexTime_succ q i]
-    simp only [durationTime_one, sum_nndist_eq_length hr hδ q]
+    simp only [durationTime_one, sum_nnDist_eq_length hr hδ q]
     rw [vertexTime_zero, zero_add, NNReal.coe_mul, unitInterval.coe_toNNReal,
       min_eq_left (mul_le_of_le_one_right (NNReal.coe_nonneg _) t.property.2)]
 
@@ -477,7 +476,7 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
     fun i ↦ (hc _).trans (extend_vertexTime_succ hr hδ q i)
   have hdur : ∀ i, unitInterval.toNNReal (unitInterval.symm s) * (Λ.length / (m + 1)) +
       unitInterval.toNNReal s *
-        nndist (Λ.closedSample (m + 1) i.castSucc) (Λ.closedSample (m + 1) i.succ) =
+        nnDist (Λ.closedSample (m + 1) i.castSucc) (Λ.closedSample (m + 1) i.succ) =
       durationTime hr hδ q s i := fun i ↦ by
     rw [hcs, hcs', MooreFreeLoopSpace.length_reparam, durationTime]
   have hF : ∀ i : Fin (m + 1),
@@ -485,7 +484,7 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
         ((cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend (vertexTime q i.castSucc),
           (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend (vertexTime q i.succ)) =
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend.comp
-          (Path.segment (vertexTime q i.castSucc) (vertexTime q i.succ) : C(unitInterval, ℝ)) :=
+          ((Path.segment (vertexTime q i.castSucc) (vertexTime q i.succ)).toContinuousMap) :=
     fun i ↦ by
       have h₀ : (vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i 0) =
           vertexTime q i.castSucc := vertexTimeMap_arcPoint_zero hr hδ q i.castSucc
@@ -498,8 +497,8 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
   rw [toMoorePath_brokenPathDurationHomotopy hr m s ⟨Λ, hA⟩ fun i ↦
       ⟨MooreFreeLoopSpace.closedSample_mem_of_mem_arcsWithin hA i, fun h0 ↦ by
         rw [hcs, hcs']
-        exact nndist_eq_zero.1
-          (nndist_eq_zero_of_durationTime_eq_zero hr hδ q ((hdur i).symm.trans h0))⟩,
+        exact nnDist_eq_zero.1
+          (nnDist_eq_zero_of_durationTime_eq_zero hr hδ q ((hdur i).symm.trans h0))⟩,
     MooreFreeLoopSpace.toMoorePath_reparam, coe_durationTimeMap]
   have e := MoorePath.ofUnitPath_toUnitPath_rescale_length
     ((durationPath hr hδ q s).map (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend)
@@ -510,7 +509,7 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
       rw [Set.mem_ofPred_eq, extend_vertexTime_castSucc hr hδ q, extend_vertexTime_succ hr hδ q]
       exact dist_val_add_one_lt hδ q i, fun h0 ↦ by
       rw [extend_vertexTime_castSucc hr hδ q, extend_vertexTime_succ hr hδ q]
-      exact nndist_eq_zero.1 (nndist_eq_zero_of_durationTime_eq_zero hr hδ q h0)⟩) hF]
+      exact nnDist_eq_zero.1 (nnDist_eq_zero_of_durationTime_eq_zero hr hδ q h0)⟩) hF]
   exact brokenMoorePath_congr _ _ _ (funext hc) (funext hdur)
 
 /-! #### The slide as a segment of time maps -/
@@ -589,7 +588,7 @@ private theorem reparam_slideTimeMapPath_mem_arcsWithin
   refine ((lipschitzWith_extend_cyclicDistanceCutBrokenGeodesic hr hδ q).dist_le_mul _ _).trans_lt
     ?_
   set i' : Fin (m + 1) := ⟨i, hi⟩
-  set d : ℝ := (nndist (q.val i') (q.val (i' + 1)) : ℝ)
+  set d : ℝ := (nnDist (q.val i') (q.val (i' + 1)) : ℝ)
   set L : ℝ := ((cyclicDistanceCutBrokenGeodesic hr hδ q).length : ℝ)
   have hd : d < r := dist_val_add_one_lt hδ q i'
   have hℓ : L / (m + 1) < r := (div_lt_iff₀ (by positivity)).2 (by linarith)
@@ -602,7 +601,7 @@ private theorem reparam_slideTimeMapPath_mem_arcsWithin
       smul_eq_mul]
     -- `push_cast` reads the edge `d` as a distance; unfold the abbreviations `d` and `L`.
     push_cast
-    simp only [d, L, coe_nndist]
+    simp only [d, L, coe_nnDist]
   rw [hval, hval, NNReal.coe_one, one_mul, Real.dist_eq]
   have hu₀ := u.property.1
   have hu₁ := u.property.2

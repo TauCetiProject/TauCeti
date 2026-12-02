@@ -246,8 +246,8 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul_demushkin
     (ContinuousMulEquiv.refl _) (hG.exists_cupFp_self_ne_zero_iff_demushkinQ_eq_two.2 hq) hn
     (dvd_zero 4) le_rfl
   have hmem : e₀ r ∈ pLowerCentralSeries 2 (freeProP 2 (Fin n)) 1 :=
-    (e₀ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom.map_pLowerCentralSeries_le
-      (e₀ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ⟨r, hr₁, rfl⟩
+    e₀.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₀.toContinuousMonoidHom.continuous 1 ⟨r, hr₁, rfl⟩
   have h₀ : gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨e₀ r, hmem⟩ =
       gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoEven 0 2 n (freeProPGen 2 n),
         demushkinWordTwoEven_mem_pLowerCentralSeries_one (dvd_zero 2) two_pos n _⟩ := by

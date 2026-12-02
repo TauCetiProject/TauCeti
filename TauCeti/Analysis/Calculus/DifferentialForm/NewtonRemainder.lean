@@ -147,7 +147,7 @@ private theorem abs_apply_sub_apply_le (θ : (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ
   have hm : ![L (v, 0), L (0, n)] = L ∘ ![(v, 0), (0, n)] := by
     ext i : 1
     fin_cases i <;> rfl
-  simp only [ContinuousAlternatingMap.sub_apply,
+  simp only [sub_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, Fin.prod_univ_two] at h
   rw [Real.norm_eq_abs, ← hm] at h
   refine h.trans_eq ?_
