@@ -25,7 +25,8 @@ homotopies of C⋆-algebras).
 ## Main declarations
 
 * `TauCeti.CStarPullback`: the pullback C⋆-algebra, with coordinates `fst`, `snd`, the defining
-  equation `CStarPullback.condition`, and projections `CStarPullback.fstHom`, `sndHom`.
+  equation `CStarPullback.condition`, projections `CStarPullback.fstHom`, `sndHom`, and its
+  C⋆-algebra order.
 * `TauCeti.CStarPullback.lift`, `lift_unique`, `hom_ext`: the universal property of the pullback
   among non-unital `⋆`-algebras over `ℂ`.
 * `TauCeti.CStarPullback.map`, `map_id`, `map_comp`: functoriality for commuting diagrams.
@@ -89,6 +90,17 @@ instance instNonUnitalCommCStarAlgebra {A B C : Type*} [NonUnitalCommCStarAlgebr
     (ψ : B →⋆ₙₐ[ℂ] C) : NonUnitalCommCStarAlgebra (CStarPullback φ ψ) :=
   haveI := NonUnitalStarAlgHom.isClosed_pullbackSubalgebra (map_continuous φ) (map_continuous ψ)
   inferInstanceAs (NonUnitalCommCStarAlgebra (NonUnitalStarAlgHom.pullbackSubalgebra φ ψ))
+
+/-- The C⋆-algebra order on `CStarPullback φ ψ`: an element is nonnegative if and only if it is
+self-adjoint with nonnegative spectrum, equivalently of the form `star x * x`. -/
+instance instPartialOrder (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) :
+    PartialOrder (CStarPullback φ ψ) :=
+  CStarAlgebra.spectralOrder _
+
+/-- `CStarPullback φ ψ` is a star-ordered ring for its C⋆-algebra order. -/
+instance instStarOrderedRing (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) :
+    StarOrderedRing (CStarPullback φ ψ) :=
+  CStarAlgebra.spectralOrderedRing _
 
 section Basic
 
@@ -165,6 +177,16 @@ def sndHom : CStarPullback φ ψ →⋆ₙₐ[ℂ] B :=
 /-- The pullback square commutes: `φ ∘ fstHom = ψ ∘ sndHom`. -/
 theorem comp_fstHom_eq : φ.comp (fstHom φ ψ) = ψ.comp (sndHom φ ψ) :=
   NonUnitalStarAlgHom.ext condition
+
+variable {φ ψ} in
+@[simp] theorem fst_sum {ι : Type*} (s : Finset ι) (f : ι → CStarPullback φ ψ) :
+    (∑ i ∈ s, f i).fst = ∑ i ∈ s, (f i).fst :=
+  map_sum (fstHom φ ψ) f s
+
+variable {φ ψ} in
+@[simp] theorem snd_sum {ι : Type*} (s : Finset ι) (f : ι → CStarPullback φ ψ) :
+    (∑ i ∈ s, f i).snd = ∑ i ∈ s, (f i).snd :=
+  map_sum (sndHom φ ψ) f s
 
 end Basic
 
