@@ -141,29 +141,19 @@ private theorem entryLt_mul_of_two_mul_cancelLength_eq {u v : FreeGroup α}
       (v.toWord.take (cancelLength u v))) :
     EntryLt (u * v) u := by
   have hn := norm_mul_add_two_mul_cancelLength u v
-  have hw := toWord_mul_eq_invRev_drop_append_drop u v
-  have hu : u.toWord = invRev (u⁻¹.toWord.drop (cancelLength u v)) ++
-      invRev (u⁻¹.toWord.take (cancelLength u v)) := by
-    rw [← invRev_append, List.take_append_drop, ← toWord_inv, inv_inv]
+  have hc : cancelLength u v ≤ v.toWord.length := by simp only [norm] at h₁; omega
+  -- Since `v` has length `2 * cancelLength u v`, its surviving half is the inverse of the first
+  -- half of `v⁻¹`.
   have hv : v⁻¹.toWord.take (cancelLength u v) = invRev (v.toWord.drop (cancelLength u v)) := by
     rw [toWord_inv, ← List.take_append_drop (cancelLength u v) v.toWord, invRev_append,
       List.take_append_drop, List.take_left' (by simp [norm] at h₁ ⊢; omega)]
-  have hX : (invRev (u⁻¹.toWord.drop (cancelLength u v))).length = norm u - cancelLength u v := by
-    simp [norm]
-  have hfst : (u * v).toWord.take (norm u / 2) = u.toWord.take (norm u / 2) := by
-    rw [hw, hu, List.take_append_of_le_length (by omega),
-      List.take_append_of_le_length (by omega)]
   simp only [EntryLt, InvImage, halfKey]
-  rw [show norm (u * v) = norm u by omega, hfst]
+  rw [show norm (u * v) = norm u by omega, take_toWord_mul_of_add_le (by omega)]
   refine Prod.Lex.right _ (Prod.GameAdd.snd ?_)
-  rw [toWord_inv (u * v), hw, invRev_append, invRev_invRev, ← hv]
-  conv_rhs => rw [← List.take_append_drop (cancelLength u v) u⁻¹.toWord, take_cancelLength]
-  have hc : cancelLength u v ≤ v.toWord.length := by simp only [norm] at h₁; omega
-  refine List.Shortlex.of_lex (by simp [hc]) ?_
-  rw [List.take_append, List.take_append,
-    List.take_of_length_le (l := v⁻¹.toWord.take (cancelLength u v)) (by simp; omega),
-    List.take_of_length_le (l := v.toWord.take (cancelLength u v)) (by simp; omega)]
-  exact hlex.append_of_length_eq (by simp [hc]) _ _
+  have key := hlex.shortlex_take_append (by simp [hc]) (u⁻¹.toWord.drop (cancelLength u v))
+    (k := norm u / 2) (by simp [hc]; omega)
+  rwa [← take_cancelLength u v, List.take_append_drop, hv,
+    ← toWord_inv_mul_eq_invRev_drop_append_drop] at key
 
 
 end Cancellation
@@ -222,20 +212,20 @@ theorem exists_mem_elementaryNielsenSubgroup_of_reflTransGen {t t' : ι → Free
 
 section Moves
 
+/-- Transformations of the tuple with the entry `t j` inverted give transformations of `t`,
+followed by inverting the entry `j` back. -/
+private theorem reflTransGen_conj_inv (t : ι → FreeGroup α) (j : ι) {s : ι → FreeGroup α}
+    (h : Relation.ReflTransGen NielsenStep (Function.update t j (t j)⁻¹) s) :
+    Relation.ReflTransGen NielsenStep t (Function.update s j (s j)⁻¹) :=
+  (Relation.ReflTransGen.single (.inv t j)).trans (h.tail (.inv s j))
+
 /-- `t i ↦ t i * (t j)⁻¹` is a composite of elementary Nielsen transformations. -/
 private theorem reflTransGen_update_mul_inv (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j) :
     Relation.ReflTransGen NielsenStep t (Function.update t i (t i * (t j)⁻¹)) := by
-  have h₁ := NielsenStep.inv t j
-  have h₂ := NielsenStep.mul (Function.update t j (t j)⁻¹) hij
-  have h₃ := NielsenStep.inv (Function.update (Function.update t j (t j)⁻¹) i
-    (Function.update t j (t j)⁻¹ i * Function.update t j (t j)⁻¹ j)) j
-  convert ((Relation.ReflTransGen.single h₁).tail h₂).tail h₃ using 1
+  convert reflTransGen_conj_inv t j (.single (.mul _ hij)) using 1
   funext k
-  by_cases hki : k = i
-  · subst hki; simp [Function.update_of_ne hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [Function.update_of_ne hki]
-    · simp [Function.update_of_ne hki, Function.update_of_ne hkj]
+  simp only [Function.update_apply]
+  split_ifs <;> simp_all
 
 /-- `t i ↦ t i * (t j)^{±1}` is a composite of elementary Nielsen transformations. -/
 private theorem reflTransGen_update_mul_cond (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j)
@@ -254,16 +244,8 @@ private theorem reflTransGen_update_cond_mul (t : ι → FreeGroup α) {i j : ι
       (cond b (cond b (t i) (t i)⁻¹ * cond c (t j) (t j)⁻¹)
         (cond b (t i) (t i)⁻¹ * cond c (t j) (t j)⁻¹)⁻¹)) := by
   cases b
-  · have h₁ := NielsenStep.inv t i
-    have h₂ := reflTransGen_update_mul_cond (Function.update t i (t i)⁻¹) hij c
-    have h₃ := NielsenStep.inv (Function.update (Function.update t i (t i)⁻¹) i
-      (Function.update t i (t i)⁻¹ i * cond c (Function.update t i (t i)⁻¹ j)
-        (Function.update t i (t i)⁻¹ j)⁻¹)) i
-    convert ((Relation.ReflTransGen.single h₁).trans h₂).tail h₃ using 1
-    funext k
-    by_cases hki : k = i
-    · subst hki; simp [Function.update_of_ne hij.symm]
-    · simp [Function.update_of_ne hki]
+  · simpa [Function.update_of_ne hij.symm] using
+      reflTransGen_conj_inv t i (reflTransGen_update_mul_cond _ hij c)
   · simpa using reflTransGen_update_mul_cond t hij c
 
 end Moves
@@ -371,16 +353,24 @@ private theorem norm_pos (ht : IsNielsenReduced t) {u : FreeGroup α}
   Nat.pos_of_ne_zero (mt norm_eq_zero.1 (ht.ne_one_of_mem hu))
 
 /-- The inductive step of the length property: `g` is a product of `n` factors ending with `x`,
-of which the last `d` letters survive in `g`. -/
+of which the last `d ≥ 1` letters survive at the end of `g` (`_hd`, `_hd₁`). Each of the first
+`n - 1` factors keeps at least one letter of its own in `g`, and the last one keeps `d`, so
+`norm g ≥ (n - 1) + d`, written `n + d ≤ norm g + 1` without truncated subtraction (`_hn`). The
+cancellation of `x` against the next factor is less than `d` (`_hnext`), so multiplying by the
+remaining factors `l` one at a time preserves this invariant. -/
 private theorem le_norm_mul_prod (ht : IsNielsenReduced t) (l : List (FreeGroup α)) :
-    ∀ (g x : FreeGroup α) (d n : ℕ), x ∈ signedEntries t →
-      (∀ u ∈ l, u ∈ signedEntries t) → (x :: l).IsChain (fun u v => u * v ≠ 1) →
-      d ≤ List.commonPrefixLength g⁻¹.toWord x⁻¹.toWord → n + d ≤ norm g + 1 → 1 ≤ d →
-      (∀ y ∈ l.head?, cancelLength x y < d) → n + l.length ≤ norm (g * l.prod) := by
+    ∀ (g x : FreeGroup α) (d n : ℕ) (_hx : x ∈ signedEntries t)
+      (_hl : ∀ u ∈ l, u ∈ signedEntries t) (_hc : (x :: l).IsChain (fun u v => u * v ≠ 1))
+      (_hd : d ≤ List.commonPrefixLength g⁻¹.toWord x⁻¹.toWord) (_hn : n + d ≤ norm g + 1)
+      (_hd₁ : 1 ≤ d) (_hnext : ∀ y ∈ l.head?, cancelLength x y < d),
+      n + l.length ≤ norm (g * l.prod) := by
   induction l with
-  | nil => intro g x d n _ _ _ _ h _ _; simp only [List.length_nil, List.prod_nil, mul_one]; omega
+  | nil =>
+    intro g x d n _ _ _ _ hn hd₁ _
+    simp only [List.length_nil, List.prod_nil, mul_one]
+    omega
   | cons y l ih =>
-    intro g x d n hx hl hc hd hn _ hy
+    intro g x d n hx hl hc hd hn _hd₁ hy
     have hxy : x * y ≠ 1 := (List.isChain_cons_cons.1 hc).1
     have hy' : y ∈ signedEntries t := hl y (List.mem_cons_self ..)
     have hc' := (List.isChain_cons_cons.1 hc).2

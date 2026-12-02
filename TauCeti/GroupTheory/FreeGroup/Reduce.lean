@@ -726,6 +726,26 @@ theorem toWord_mul_eq_invRev_drop_append_drop (x y : FreeGroup α) :
     rw [List.take_append_drop, htake, List.take_append_drop, mk_toWord, mk_toWord, inv_inv]
   rw [hxy, key, toWord_mk, (isReduced_invRev_append hX hY hhead).reduce_eq]
 
+/-- The reduced word of `(x * y)⁻¹` arises by cancelling `cancelLength x y` letters at the
+junction of the reduced words of `y⁻¹` and `x⁻¹`. -/
+theorem toWord_inv_mul_eq_invRev_drop_append_drop (x y : FreeGroup α) :
+    (x * y)⁻¹.toWord =
+      invRev (y.toWord.drop (cancelLength x y)) ++ x⁻¹.toWord.drop (cancelLength x y) := by
+  rw [mul_inv_rev, toWord_mul_eq_invRev_drop_append_drop, cancelLength_inv_inv, inv_inv]
+
+/-- A prefix of the reduced word of `x` that does not reach the letters cancelling in `x * y`
+is a prefix of the reduced word of `x * y`. -/
+theorem take_toWord_mul_of_add_le {x y : FreeGroup α} {k : ℕ} (h : k + cancelLength x y ≤ norm x) :
+    (x * y).toWord.take k = x.toWord.take k := by
+  have hx : x.toWord = invRev (x⁻¹.toWord.drop (cancelLength x y)) ++
+      invRev (x⁻¹.toWord.take (cancelLength x y)) := by
+    rw [← invRev_append, List.take_append_drop, ← toWord_inv, inv_inv]
+  have hk : k ≤ (invRev (x⁻¹.toWord.drop (cancelLength x y))).length := by
+    simp only [invRev_length, List.length_drop, toWord_inv, norm] at h ⊢
+    omega
+  rw [toWord_mul_eq_invRev_drop_append_drop, hx, List.take_append_of_le_length hk,
+    List.take_append_of_le_length hk]
+
 end CommonPrefix
 
 /-- A generator is never the inverse of a generator. -/
