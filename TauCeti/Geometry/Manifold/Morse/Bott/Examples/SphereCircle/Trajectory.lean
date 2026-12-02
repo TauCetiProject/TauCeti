@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
+import TauCeti.Geometry.Manifold.Morse.Trajectory
 import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
 
 /-!
@@ -174,10 +174,7 @@ theorem _root_.IsMIntegralCurve.eq_neg_one_of_neg_mgradient_mul_sphereHeight_one
     (hlim : Tendsto w atBot (𝓝 (-1))) (s : ℝ) : w s = -1 := by
   have hg := contMDiff_mul_sphereHeight_one (m := 1) ε
   -- The function does not increase along `w` and is already minimal at `-∞`.
-  have hanti : Antitone (((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) ∘ w) :=
-    hw.antitone_comp (fun _ ↦ hg.mdifferentiableAt one_ne_zero) fun _ ↦ by
-      rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_nonpos]
-      positivity
+  have hanti := hw.antitone_comp_neg_mgradient (hg.mdifferentiable one_ne_zero)
   have hle : ε * sphereHeight 1 (w s) ≤ ε * sphereHeight 1 (-1) :=
     ge_of_tendsto ((hg.continuous.tendsto _).comp hlim)
       ((eventually_le_atBot s).mono fun t ht ↦ hanti ht)
@@ -403,9 +400,9 @@ theorem existsUnique_mk_eq_sphereCircleSlice (hε : 0 < ε) (huv : ⟪v, (u : E)
     simpa [hju z'] using hF
   exact sphereCircleSlice_injective j hj (hσ.symm.trans (hσσ₀ ▸ hk₀.symm))
 
-/-- **The endpoint maps are the projection to the base circle.** If the trajectory `[t, γ]` meets
-the slice at the point `k` of the Klein bottle, then `k` lies over `[t]`, the common image in
-`ℝ / ℤ` of the starting point `[t, u, -1]` and the end point `[t, -u, -1]` of the trajectory. -/
+/-- **The slice point over `[t, x]` lies over `[t]`.** If the point `[t, x]` of the mapping torus
+is the image of the point `k` of the Klein bottle under the slice, then `k` lies over `[t]` in the
+base circle `ℝ / ℤ`. -/
 theorem proj_eq_of_mk_eq_sphereCircleSlice {t : ℝ} {x : sphere (0 : E) 1 × sphere (0 : ℂ) 1}
     {k : KleinBottle}
     (h : SmoothMappingTorus.mk (sphereCircleReflection v) t x = sphereCircleSlice j hj k) :
@@ -431,13 +428,13 @@ theorem exists_isMIntegralCurve_neg_mgradient_sphereCircleHeight_sphereCircleSli
     hε).2 ⟨fun s ↦ ?_, ?_⟩⟩
   · -- The circle coordinate starts at the critical point `-1` of `ε Re w`, so it stays there.
     have hγ₂ := (isMIntegralCurve_neg_mgradient_sphereCircleHeight_iff.1 hγ).2
-    have hcrit : mvfderiv (𝓡 1) ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) (γ 0).2 = 0 := by
-      rw [mvfderiv_scalar_comp (φ := fun x ↦ ε * x)
+    have hcrit :
+        (γ 0).2 ∈ criticalPoints (𝓡 1) ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) := by
+      rw [mem_criticalPoints, mvfderiv_scalar_comp (φ := fun x ↦ ε * x)
         ((contMDiff_sphereHeight (m := 1) 1).mdifferentiableAt one_ne_zero) (by fun_prop),
         (mvfderiv_sphereHeight_eq_zero_iff 1 _).2 (.inr (by rw [hγ0])), smul_zero]
-    rw [hγ₂.apply_eq_of_eq_zero (contMDiff_neg_mgradient_one
-      (contMDiff_mul_sphereHeight_one (m := 2) ε)).contMDiffAt
-      (by rw [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, hcrit]) s, hγ0]
+    rw [hγ₂.apply_eq_of_mem_criticalPoints_neg_mgradient (contMDiff_mul_sphereHeight_one ε)
+      hcrit s, hγ0]
   · rw [hγ0, sphereHeight_apply]
     simp [hju z]
 
