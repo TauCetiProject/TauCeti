@@ -48,13 +48,13 @@ instance subsingleton_unitizationKOne : Subsingleton (UnitizationKOne ℂ (CStar
 
 /-- The cone quotient `CStarCone A → A` induces zero on `K₀`. -/
 @[simp]
-theorem unitizationKZero_map_evalOne : UnitizationKZero.map (evalOne (A := A)) = 0 :=
-  (isContractibleCStarAlgebra A).unitizationKZero_map_comp_eq_zero (.id ℂ _) evalOne
+theorem unitizationKZero_map_evalOne : UnitizationKZero.map (evalOne (A := A)) = 0 := by
+  simpa using (isContractibleCStarAlgebra A).unitizationKZero_map_comp_eq_zero (.id ℂ _) evalOne
 
 /-- The cone quotient `CStarCone A → A` induces the trivial map on `K₁`. -/
 @[simp]
-theorem unitizationKOne_map_evalOne : UnitizationKOne.map (evalOne (A := A)) = 1 :=
-  (isContractibleCStarAlgebra A).unitizationKOne_map_comp_eq_one (.id ℂ _) evalOne
+theorem unitizationKOne_map_evalOne : UnitizationKOne.map (evalOne (A := A)) = 1 := by
+  simpa using (isContractibleCStarAlgebra A).unitizationKOne_map_comp_eq_one (.id ℂ _) evalOne
 
 end CStarCone
 
