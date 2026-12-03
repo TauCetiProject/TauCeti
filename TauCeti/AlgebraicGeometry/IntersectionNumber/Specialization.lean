@@ -564,8 +564,6 @@ private lemma exists_rat_mul_specialFiberMultiplicity_of_vecMul_eq_zero
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ}
     (hv : v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hη = 0) :
     ∃ c : ℚ, ∀ j, (v j : ℚ) = c * (toBase.specialFiberMultiplicity π j : ℚ) := by
-  have hreg : IsSMulRegular R π :=
-    IsSMulRegular.of_ne_zero (toBase.ne_zero_of_base_ne_closedPoint hη hπ)
   have hAv : toBase.specialFiberIntersectionMatrix hη *ᵥ v = 0 := funext fun j ↦ by
     have hw := congrArg (· * (toBase.specialFiberWeight
       ((mem_toFinset _).mp j.property) : ℤ)) (congrFun hv j)
@@ -580,7 +578,7 @@ private lemma exists_rat_mul_specialFiberMultiplicity_of_vecMul_eq_zero
     rw [Matrix.map_intCast_mulVec, hAv]
     exact funext fun _ ↦ Int.cast_zero
   have h := (toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff
-    hX hη h₀ h₁ hπ hreg hconn (fun j ↦ (v j : ℚ))).mp (by rw [hmul, dotProduct_zero])
+    hX hη h₀ h₁ hπ hconn (fun j ↦ (v j : ℚ))).mp (by rw [hmul, dotProduct_zero])
   -- The cross-products agree, so `v` is the multiple of `m` by any ratio `v i₀ / m i₀`.
   rcases isEmpty_or_nonempty (toBase.finite_setOf_base_eq_closedPoint
     (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset with hC | ⟨⟨i₀⟩⟩
@@ -606,8 +604,6 @@ theorem exists_dvd_specialFiberMultiplicity_and_pow_eq_one
       (∀ j : (toBase.finite_setOf_base_eq_closedPoint
           (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
         d ∣ toBase.specialFiberMultiplicity π j) ∧ a ^ d = 1 := by
-  have hreg : IsSMulRegular R π :=
-    IsSMulRegular.of_ne_zero (toBase.ne_zero_of_base_ne_closedPoint hη hπ)
   have hker : Additive.ofMul a ∈ LinearMap.range (toBase.verticalLineBundleLinear hη) := by
     rw [toBase.range_verticalLineBundleLinear_eq_ker_picardPullbackLinearMap_genericFiberι K hη,
       LinearMap.mem_ker]
@@ -630,7 +626,7 @@ theorem exists_dvd_specialFiberMultiplicity_and_pow_eq_one
         c.num • fun j ↦ (toBase.specialFiberMultiplicity π j.val : ℤ) :=
       funext fun j ↦ by simp [Pi.smul_apply, mul_comm (c.den : ℤ), hrel j]
     rw [hmul, map_zsmul,
-      LinearMap.mem_ker.mp (toBase.multiplicity_mem_ker_verticalLineBundleLinear hη hπ hreg),
+      LinearMap.mem_ker.mp (toBase.multiplicity_mem_ker_verticalLineBundleLinear hη hπ),
       smul_zero]
 
 /-- An `n`-torsion model line bundle on a regular proper flat model with connected special fibre
