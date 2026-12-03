@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FlatLine
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -35,8 +36,8 @@ records its zeros.
 (`TauCeti.DivisorBundle.proj`) and its components `DivisorBundle ψ m → FlatLine (ψ ^ (j + 1))`
 (`TauCeti.DivisorBundle.component`) are holomorphic, and a point is determined by its base point
 and its components (`TauCeti.DivisorBundle.ext_iff`), any compatible family of which occurs
-(`TauCeti.DivisorBundle.exists_proj_eq_and_forall_component_eq`). So it is the Whitney sum of the
-flat lines `N^(j + 1)`, `j < m`.
+(`TauCeti.DivisorBundle.exists_proj_eq_and_forall_component_eq`). So, as a set, it is the fibre
+product over the torus of the flat lines `N^(j + 1)`, `j < m`.
 
 **Coefficients of divisors.** Multiplying the points of `D` by `a` multiplies its `k`-th
 elementary symmetric function `e_k(D)` by `aᵏ`, so `[(z, D)] ↦ [(z, (e_(j + 1)(D))_j)]` is well
@@ -75,8 +76,9 @@ Cauchy–Riemann operators `∂bar + j c` of the flat lines `Nʲ` (`TauCeti.toru
 * `TauCeti.DivisorBundle.contMDiff_proj`, `TauCeti.DivisorBundle.contMDiff_component`: the
   projection and the components are holomorphic.
 * `TauCeti.DivisorBundle.ext_iff`,
-  `TauCeti.DivisorBundle.exists_proj_eq_and_forall_component_eq`: the divisor bundle is the fibre
-  product of the lines `N^(j + 1)` over the torus.
+  `TauCeti.DivisorBundle.exists_proj_eq_and_forall_component_eq`: a point of the divisor bundle is
+  determined by, and can be built from, a compatible family of components, so as a set it is the
+  fibre product of the lines `N^(j + 1)` over the torus.
 * `TauCeti.FlatLineSym.proj_divisorBundleHomeomorph`,
   `TauCeti.FlatLineSym.divisorBundleHomeomorph_mk`: the homeomorphism lies over the torus and its
   components are the elementary symmetric functions.
@@ -220,27 +222,27 @@ theorem mk_add_mul (z : ℂ) (c : Fin m → ℂ) (ω : L) :
 
 /-- The projection of the divisor bundle to the torus, induced by `(z, c) ↦ z`. -/
 def proj : DivisorBundle ψ m → AddAction.orbitRel.Quotient L ℂ :=
-  Quotient.lift (fun p ↦ Quotient.mk _ p.1) fun p q ⟨ω, h⟩ ↦
-    L.orbitRelQuotient_mk_eq_mk_iff.2 (by simp [← h])
+  AddActionHom.orbitRelQuotientMap
+    (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ :
+      ℂ × (Fin m → ℂ) →ₑ[DivisorBundleLattice.toLattice ψ m] ℂ)
 
 @[simp]
 theorem proj_mk (p : ℂ × (Fin m → ℂ)) :
     proj (Quotient.mk _ p : DivisorBundle ψ m) = Quotient.mk (AddAction.orbitRel L ℂ) p.1 :=
-  (rfl)
+  AddActionHom.orbitRelQuotientMap_mk _ p
 
 /-- The `j`-th component of the divisor bundle, with values in the flat line `N^(j + 1)` of
 holonomy `ψ ^ (j + 1)`, induced by `(z, c) ↦ (z, c j)`. -/
 def component (j : Fin m) : DivisorBundle ψ m → FlatLine (ψ ^ ((j : ℕ) + 1)) :=
-  Quotient.lift (fun p ↦ Quotient.mk _ (p.1, p.2 j)) fun p q hpq ↦ by
-    obtain ⟨ω, h₁, h₂⟩ := mk_eq_mk_iff.1
-      (Quotient.sound hpq : (Quotient.mk _ p : DivisorBundle ψ m) = Quotient.mk _ q)
-    refine FlatLine.mk_eq_mk_iff.2 ⟨ω, h₁, ?_⟩
-    rw [h₂ j, pow_apply, Circle.coe_pow]
+  AddActionHom.orbitRelQuotientMap
+    (⟨fun p ↦ (p.1, p.2 j), fun ω p ↦ by simp [pow_apply, Circle.coe_pow]⟩ :
+      ℂ × (Fin m → ℂ) →ₑ[(FlatLineLattice.toLattice (ψ ^ ((j : ℕ) + 1))).symm ∘
+        DivisorBundleLattice.toLattice ψ m] ℂ × ℂ)
 
 @[simp]
 theorem component_mk (j : Fin m) (p : ℂ × (Fin m → ℂ)) :
     component j (Quotient.mk _ p : DivisorBundle ψ m) = Quotient.mk _ (p.1, p.2 j) :=
-  (rfl)
+  AddActionHom.orbitRelQuotientMap_mk _ p
 
 /-- The components of the divisor bundle lie over the same point of the torus. -/
 @[simp]
@@ -256,6 +258,7 @@ theorem ext {x y : DivisorBundle ψ m} (h₀ : proj x = proj y)
     (h : ∀ j, component j x = component j y) : x = y := by
   obtain ⟨⟨z, c⟩, rfl⟩ := Quotient.mk_surjective x
   obtain ⟨⟨z', c'⟩, rfl⟩ := Quotient.mk_surjective y
+  simp only [proj_mk, component_mk] at h₀ h
   have hω := L.orbitRelQuotient_mk_eq_mk_iff.1 h₀
   refine mk_eq_mk_iff.2 ⟨⟨z - z', hω⟩, by simp, fun j ↦ ?_⟩
   obtain ⟨ω', h₁, h₂⟩ := FlatLine.mk_eq_mk_iff.1 (h j)
@@ -272,14 +275,14 @@ theorem ext_iff {x y : DivisorBundle ψ m} :
 
 /-- **Every compatible family of components occurs.** Given a point `b` of the torus and points
 `n j` of the flat lines `N^(j + 1)` over `b`, there is a point of the divisor bundle over `b` with
-components `n j`. With `TauCeti.DivisorBundle.ext`, the divisor bundle is the fibre product of the
-lines `N^(j + 1)` over the torus. -/
+components `n j`. With `TauCeti.DivisorBundle.ext`, the map sending a point to its base point and
+its components is a bijection onto the compatible families. -/
 theorem exists_proj_eq_and_forall_component_eq (b : AddAction.orbitRel.Quotient L ℂ)
     (n : ∀ j : Fin m, FlatLine (ψ ^ ((j : ℕ) + 1))) (hn : ∀ j, FlatLine.proj (n j) = b) :
     ∃ x : DivisorBundle ψ m, proj x = b ∧ ∀ j, component j x = n j := by
   obtain ⟨z, rfl⟩ := Quotient.mk_surjective b
   choose v hv using fun j ↦ FlatLine.exists_eq_mk_of_proj_eq (hn j)
-  exact ⟨Quotient.mk _ (z, v), rfl, fun j ↦ (hv j).symm⟩
+  exact ⟨Quotient.mk _ (z, v), proj_mk _, fun j ↦ (component_mk j _).trans (hv j).symm⟩
 
 variable [DiscreteTopology L]
 
@@ -290,7 +293,7 @@ theorem contMDiff_proj (n : WithTop ℕ∞) :
     (M := ℂ × (Fin m → ℂ)) (I := 𝓘(ℂ, ℂ × (Fin m → ℂ))) (n := ⊤)).contMDiff_comp_iff
     Quotient.mk_surjective le_top).1 ?_
   have h : proj ∘ (Quotient.mk (AddAction.orbitRel (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ))))
-      = Quotient.mk (AddAction.orbitRel L ℂ) ∘ Prod.fst := rfl
+      = Quotient.mk (AddAction.orbitRel L ℂ) ∘ Prod.fst := funext proj_mk
   rw [h]
   exact ((isLocalDiffeomorph_addQuotientMk (G := L) (M := ℂ) (I := 𝓘(ℂ)) (n := ⊤)).contMDiff.of_le
     le_top).comp (contMDiff_iff_contDiff.2 contDiff_fst)
@@ -304,7 +307,7 @@ theorem contMDiff_component (n : WithTop ℕ∞) (j : Fin m) :
   have h : component j ∘
       (Quotient.mk (AddAction.orbitRel (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)))) =
       Quotient.mk (AddAction.orbitRel (FlatLineLattice (ψ ^ ((j : ℕ) + 1))) (ℂ × ℂ)) ∘
-        fun p ↦ (p.1, p.2 j) := rfl
+        fun p ↦ (p.1, p.2 j) := funext (component_mk j)
   rw [h]
   exact ((isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice (ψ ^ ((j : ℕ) + 1)))
     (M := ℂ × ℂ) (I := 𝓘(ℂ, ℂ × ℂ)) (n := ⊤)).contMDiff.of_le le_top).comp
@@ -380,60 +383,43 @@ theorem mk_add_map (z : ℂ) (D : Sym ℂ m) (ω : L) :
 
 /-- The projection of the fibrewise divisors to the torus, induced by `(z, D) ↦ z`. -/
 def proj : FlatLineSym ψ m → AddAction.orbitRel.Quotient L ℂ :=
-  Quotient.lift (fun p ↦ Quotient.mk _ p.1) fun p q ⟨ω, h⟩ ↦
-    L.orbitRelQuotient_mk_eq_mk_iff.2 (by simp [← h])
+  AddActionHom.orbitRelQuotientMap
+    (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × Sym ℂ m →ₑ[FlatLineSymLattice.toLattice ψ m] ℂ)
 
 @[simp]
 theorem proj_mk (p : ℂ × Sym ℂ m) :
     proj (Quotient.mk _ p : FlatLineSym ψ m) = Quotient.mk (AddAction.orbitRel L ℂ) p.1 :=
-  (rfl)
+  AddActionHom.orbitRelQuotientMap_mk _ p
 
 /-! ### Coefficients of fibrewise divisors -/
 
 /-- The elementary symmetric functions of the fibre coordinates,
-`(z, D) ↦ (z, (e_(j + 1)(D))_j)`. -/
-private def esymmCoord (p : ℂ × Sym ℂ m) : ℂ × (Fin m → ℂ) :=
-  (p.1, fun j : Fin m ↦ (p.2 : Multiset ℂ).esymm ((j : ℕ) + 1))
+`(z, D) ↦ (z, (e_(j + 1)(D))_j)`, equivariant for the lattice actions. -/
+private def esymmCoord :
+    ℂ × Sym ℂ m →ₑ[(DivisorBundleLattice.toLattice ψ m).symm ∘ FlatLineSymLattice.toLattice ψ m]
+      ℂ × (Fin m → ℂ) where
+  toFun p := (p.1, fun j : Fin m ↦ (p.2 : Multiset ℂ).esymm ((j : ℕ) + 1))
+  map_vadd' ω p := by
+    refine Prod.ext (by simp) (funext fun j ↦ ?_)
+    simp only [FlatLineSymLattice.vadd_def, DivisorBundleLattice.vadd_def, comp_apply,
+      AddEquiv.apply_symm_apply, Sym.coe_map]
+    -- Multiplying the points by `a` multiplies `e_k` by `aᵏ`.
+    rw [← smul_eq_mul, Multiset.pow_smul_esymm]
+    simp only [smul_eq_mul]
 
-/-- The fibre divisor with prescribed elementary symmetric functions, `(z, d) ↦ (z, ofEsymm d)`. -/
-private def ofEsymmCoord (p : ℂ × (Fin m → ℂ)) : ℂ × Sym ℂ m :=
-  (p.1, Sym.ofEsymm p.2)
-
-private theorem esymmCoord_vadd (ω : L) (p : ℂ × Sym ℂ m) :
-    esymmCoord ((FlatLineSymLattice.toLattice ψ m).symm ω +ᵥ p) =
-      (DivisorBundleLattice.toLattice ψ m).symm ω +ᵥ esymmCoord p := by
-  refine Prod.ext rfl (funext fun j ↦ ?_)
-  simp only [esymmCoord, FlatLineSymLattice.vadd_def, DivisorBundleLattice.vadd_def,
-    AddEquiv.apply_symm_apply, Sym.coe_map]
-  -- Multiplying the points by `a` multiplies `e_k` by `aᵏ`.
-  rw [← smul_eq_mul, Multiset.pow_smul_esymm]
-  simp only [smul_eq_mul]
-
-private theorem ofEsymmCoord_vadd (ω : L) (p : ℂ × (Fin m → ℂ)) :
-    ofEsymmCoord ((DivisorBundleLattice.toLattice ψ m).symm ω +ᵥ p) =
-      (FlatLineSymLattice.toLattice ψ m).symm ω +ᵥ ofEsymmCoord p := by
-  refine Prod.ext rfl (Sym.eq_ofEsymm_iff.2 fun j ↦ ?_).symm
-  simp only [ofEsymmCoord, FlatLineSymLattice.vadd_def, DivisorBundleLattice.vadd_def,
-    AddEquiv.apply_symm_apply, Sym.coe_map]
-  -- Multiplying the points by `a` multiplies `e_k` by `aᵏ`.
-  rw [← Sym.esymm_ofEsymm p.2 j, ← smul_eq_mul, Multiset.pow_smul_esymm]
-  simp only [smul_eq_mul]
-
-private theorem esymmCoord_rel {p q : ℂ × Sym ℂ m}
-    (h : AddAction.orbitRel (FlatLineSymLattice ψ m) (ℂ × Sym ℂ m) p q) :
-    AddAction.orbitRel (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) (esymmCoord p)
-      (esymmCoord q) := by
-  obtain ⟨ω, rfl⟩ := h
-  exact ⟨(DivisorBundleLattice.toLattice ψ m).symm (FlatLineSymLattice.toLattice ψ m ω),
-    (esymmCoord_vadd (FlatLineSymLattice.toLattice ψ m ω) q).symm⟩
-
-private theorem ofEsymmCoord_rel {p q : ℂ × (Fin m → ℂ)}
-    (h : AddAction.orbitRel (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) p q) :
-    AddAction.orbitRel (FlatLineSymLattice ψ m) (ℂ × Sym ℂ m) (ofEsymmCoord p)
-      (ofEsymmCoord q) := by
-  obtain ⟨ω, rfl⟩ := h
-  exact ⟨(FlatLineSymLattice.toLattice ψ m).symm (DivisorBundleLattice.toLattice ψ m ω),
-    (ofEsymmCoord_vadd (DivisorBundleLattice.toLattice ψ m ω) q).symm⟩
+/-- The fibre divisor with prescribed elementary symmetric functions, `(z, d) ↦ (z, ofEsymm d)`,
+equivariant for the lattice actions. -/
+private def ofEsymmCoord :
+    ℂ × (Fin m → ℂ) →ₑ[(FlatLineSymLattice.toLattice ψ m).symm ∘ DivisorBundleLattice.toLattice ψ m]
+      ℂ × Sym ℂ m where
+  toFun p := (p.1, Sym.ofEsymm p.2)
+  map_vadd' ω p := by
+    refine Prod.ext (by simp) (Sym.eq_ofEsymm_iff.2 fun j ↦ ?_).symm
+    simp only [FlatLineSymLattice.vadd_def, DivisorBundleLattice.vadd_def, comp_apply,
+      AddEquiv.apply_symm_apply, Sym.coe_map]
+    -- Multiplying the points by `a` multiplies `e_k` by `aᵏ`.
+    rw [← Sym.esymm_ofEsymm p.2 j, ← smul_eq_mul, Multiset.pow_smul_esymm]
+    simp only [smul_eq_mul]
 
 /-- **Fibrewise divisors are points of the divisor bundle.** The homeomorphism
 `[(z, D)] ↦ [(z, (e_(j + 1)(D))_j)]` from the effective divisors of degree `m` in the fibres of the
@@ -442,30 +428,38 @@ symmetric function of a fibre divisor is a point of `N^(j + 1)`. Its inverse sen
 `[(z, d)]` to the divisor whose points are the roots of `Xᵐ - d₀ Xᵐ⁻¹ + d₁ Xᵐ⁻² - ⋯`, repeated
 roots included. -/
 def divisorBundleHomeomorph : FlatLineSym ψ m ≃ₜ DivisorBundle ψ m where
-  toFun := Quotient.map' esymmCoord fun _ _ ↦ esymmCoord_rel
-  invFun := Quotient.map' ofEsymmCoord fun _ _ ↦ ofEsymmCoord_rel
+  toFun := AddActionHom.orbitRelQuotientMap esymmCoord
+  invFun := AddActionHom.orbitRelQuotientMap ofEsymmCoord
   left_inv x := by
     obtain ⟨⟨z, D⟩, rfl⟩ := Quotient.mk_surjective x
+    rw [AddActionHom.orbitRelQuotientMap_mk, AddActionHom.orbitRelQuotientMap_mk]
     exact congrArg (Quotient.mk _) (Prod.ext rfl (Sym.ofEsymm_esymm D))
   right_inv x := by
     obtain ⟨⟨z, d⟩, rfl⟩ := Quotient.mk_surjective x
+    rw [AddActionHom.orbitRelQuotientMap_mk, AddActionHom.orbitRelQuotientMap_mk]
     exact congrArg (Quotient.mk _) (Prod.ext rfl (funext (Sym.esymm_ofEsymm d)))
-  continuous_toFun := Continuous.quotient_map'
-    (continuous_fst.prodMk (continuous_pi fun j ↦ (Sym.continuous_esymm _).comp continuous_snd)) _
-  continuous_invFun := Continuous.quotient_map'
-    (continuous_fst.prodMk (Sym.continuous_ofEsymm.comp continuous_snd)) _
+  continuous_toFun := by
+    have h : Continuous (esymmCoord (ψ := ψ) (m := m)) :=
+      continuous_fst.prodMk (continuous_pi fun j ↦ (Sym.continuous_esymm _).comp continuous_snd)
+    rw [isQuotientMap_quotient_mk'.continuous_iff]
+    exact (continuous_quot_mk.comp h).congr fun p ↦ (AddActionHom.orbitRelQuotientMap_mk _ p).symm
+  continuous_invFun := by
+    have h : Continuous (ofEsymmCoord (ψ := ψ) (m := m)) :=
+      continuous_fst.prodMk (Sym.continuous_ofEsymm.comp continuous_snd)
+    rw [isQuotientMap_quotient_mk'.continuous_iff]
+    exact (continuous_quot_mk.comp h).congr fun p ↦ (AddActionHom.orbitRelQuotientMap_mk _ p).symm
 
 @[simp]
 theorem divisorBundleHomeomorph_mk (z : ℂ) (D : Sym ℂ m) :
     divisorBundleHomeomorph (Quotient.mk _ (z, D) : FlatLineSym ψ m) =
       Quotient.mk _ (z, fun j : Fin m ↦ (D : Multiset ℂ).esymm ((j : ℕ) + 1)) :=
-  (rfl)
+  AddActionHom.orbitRelQuotientMap_mk _ _
 
 @[simp]
 theorem divisorBundleHomeomorph_symm_mk (z : ℂ) (d : Fin m → ℂ) :
     (divisorBundleHomeomorph (ψ := ψ)).symm (Quotient.mk _ (z, d)) =
       Quotient.mk _ (z, Sym.ofEsymm d) :=
-  (rfl)
+  AddActionHom.orbitRelQuotientMap_mk _ _
 
 /-- The homeomorphism of fibrewise divisors with the divisor bundle lies over the torus. -/
 @[simp]
