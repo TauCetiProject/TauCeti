@@ -92,6 +92,27 @@ theorem dynamicalDistance_le_iff {T : X → X} {n : ℕ} {x y : X} {ε : ℝ} (h
   simp only [← coe_nnDist, NNReal.coe_le_coe, Finset.sup_le_iff,
     Finset.mem_range]
 
+/-- The dynamical distance from a point to itself is zero. -/
+@[simp] theorem dynamicalDistance_self (T : X → X) (n : ℕ) (x : X) :
+    dynamicalDistance T n x x = 0 := by
+  apply le_antisymm
+  · have hzero : (0 : ℝ) ≤ 0 := le_rfl
+    exact (dynamicalDistance_le_iff hzero).mpr fun k _ => by simp
+  · exact dynamicalDistance_nonneg T n x x
+
+/-- The dynamical distance satisfies the triangle inequality. -/
+theorem dynamicalDistance_triangle (T : X → X) (n : ℕ) (x y z : X) :
+    dynamicalDistance T n x z ≤ dynamicalDistance T n x y + dynamicalDistance T n y z := by
+  apply (dynamicalDistance_le_iff (add_nonneg (dynamicalDistance_nonneg T n x y)
+    (dynamicalDistance_nonneg T n y z))).mpr
+  intro k hk
+  calc
+    dist (T^[k] x) (T^[k] z) ≤ dist (T^[k] x) (T^[k] y) + dist (T^[k] y) (T^[k] z) :=
+      dist_triangle _ _ _
+    _ ≤ dynamicalDistance T n x y + dynamicalDistance T n y z :=
+      add_le_add (dist_iterate_le_dynamicalDistance x y hk)
+        (dist_iterate_le_dynamicalDistance y z hk)
+
 /-- At a successor horizon, the dynamical distance is the maximum of the initial distance
 and the dynamical distance between the images at the preceding horizon. -/
 theorem dynamicalDistance_succ (T : X → X) (n : ℕ) (x y : X) :
