@@ -361,6 +361,20 @@ theorem firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule (he : MeasurePreser
     (show lowerOrder 1 u ∈ wkp0Submodule ν W p 1 by rwa [wkp0Submodule_one, ← firstOrder_one])
   rwa [wkp0Submodule_one, ← lowerOrder_compLinearIsometryEquiv, ← firstOrder_one] at h
 
+/-- **The shifted Laplacian along a linear isometry.** If the linear isometry `e` carries `μ` to
+`ν` and `U = e⁻¹(W)`, then for `u ∈ W^{2,p}(W)` and `c : ℝ` the transport `u ∘ e` satisfies
+`tr D²(u ∘ e) - c (u ∘ e) = (tr D²u - c u) ∘ e` almost everywhere on `U`, since the pullback along
+`e` keeps the trace of the Hessian (`LinearIsometryEquiv.trace_iteratedGradientCongr_symm_one`). -/
+theorem trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae (he : MeasurePreserving e μ ν)
+    (hUW : (U : Set E) = e ⁻¹' W) (c : ℝ) (u : Wkp ν W p 2) :
+    ∀ᵐ x ∂μ.restrict U,
+      LinearMap.trace ℝ E (iteratedGradient 1 (compLinearIsometryEquiv he hUW 2 u) x) -
+          c * value 2 (compLinearIsometryEquiv he hUW 2 u) x =
+        LinearMap.trace ℝ E' (iteratedGradient 1 u (e x)) - c * value 2 u (e x) := by
+  filter_upwards [iteratedGradient_compLinearIsometryEquiv_ae he hUW 1 u,
+    value_compLinearIsometryEquiv_ae he hUW 2 u] with x h₁ h₂
+  rw [h₁, h₂, LinearIsometryEquiv.trace_iteratedGradientCongr_symm_one]
+
 /-- **The Dirichlet problem for the Laplacian along a linear isometry.** If the linear isometry `e`
 carries `μ` to `ν` and `U = e⁻¹(W)`, and every `f' ∈ Lᵖ(W)` is `tr D²u' = Δu'` for some
 `u' ∈ W^{2,p}(W) ∩ W^{1,p}_0(W)`, then every `f ∈ Lᵖ(U)` is `tr D²u` for some

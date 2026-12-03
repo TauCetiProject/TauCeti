@@ -63,8 +63,10 @@ agree almost everywhere.
   `W^{2,p}(E)` and in `W^{2,r}(E)` agree almost everywhere.
 * `TauCeti.Wkp.oneSubLaplacianL_injective`, `TauCeti.Wkp.oneSubLaplacianL_surjective`: `1 - Δ` is
   a bijection for `1 < p < ∞`.
-* `TauCeti.Wkp.smul_valueL_sub_laplacianL_surjective`: more generally `μ - Δ` is onto `Lᵖ(E)`
-  for every `μ > 0`, the starting point of the method of continuity for shifted equations.
+* `TauCeti.Wkp.smul_valueL_sub_laplacianL_injective`,
+  `TauCeti.Wkp.smul_valueL_sub_laplacianL_surjective`: more generally `μ - Δ` is injective, and
+  onto `Lᵖ(E)`, for every `μ > 0`, the starting point of the method of continuity for shifted
+  equations.
 * `TauCeti.Wkp.oneSubLaplacianEquiv`: `1 - Δ` as an isomorphism `W^{2,p}(E) ≃L[ℝ] Lᵖ(E)`.
 * `TauCeti.Wkp.value_oneSubLaplacianEquiv_symm_ae`: its inverse is convolution with `G₁`.
 * `TauCeti.exists_wkp_value_ae_eq_heatResolventKernel_convolution`: for `f ∈ Lᵖ(E)`, `G₁ ⋆ f` is
@@ -197,20 +199,28 @@ theorem value_ae_eq_of_smul_value_sub_trace_ae_eq {r : ℝ≥0∞} [Fact (1 ≤ 
   rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hf]
   exact heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq hr_top hμ w
 
+/-- **`μ - Δ` is injective on `W^{2,p}(E)`** for `μ > 0` and every `1 ≤ p ≤ ∞`: if
+`μ w - Δw = 0`, then `w = 0`. -/
+theorem smul_valueL_sub_laplacianL_injective {μ : ℝ} (hμ : 0 < μ) :
+    Function.Injective
+      (μ • valueL 2 - valueL 0 ∘L laplacianL 0 : Wkp (volume : Measure E) ⊤ p 2 →L[ℝ]
+        Lp ℝ p ((volume : Measure E).restrict (⊤ : Opens E))) := by
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  -- The weak Laplacian of `w` is `μ w`, so `(w, μ • w)` lies on the graph of the distributional
+  -- Laplacian.
+  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, valueL_apply,
+    valueL_apply, sub_eq_zero] at hw
+  have hmem := mem_graph_weakLaplacianLp w
+  rw [← hw, map_smul] at hmem
+  have hF := eq_zero_of_mem_graph_weakLaplacianLp_smul hμ hmem
+  rw [LinearIsometryEquiv.map_eq_zero_iff] at hF
+  exact Wkp.ext 2 (by rw [hF, value_zero'])
+
 /-- **`1 - Δ` is injective on `W^{2,p}(E)`**: if `w - Δw = 0`, then `w = 0`. -/
 theorem oneSubLaplacianL_injective :
     Function.Injective (oneSubLaplacianL (E := E) (p := p)) := by
-  refine (injective_iff_map_eq_zero oneSubLaplacianL).2 fun w hw ↦ ?_
-  -- The weak Laplacian of `w` is its value, so `(w, 1 • w)` lies on the graph of the
-  -- distributional Laplacian.
-  rw [oneSubLaplacianL_apply, sub_eq_zero] at hw
-  have hmem := mem_graph_weakLaplacianLp w
-  rw [← hw] at hmem
-  have hF := eq_zero_of_mem_graph_weakLaplacianLp_smul one_pos
-    (f := castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume) (value 2 w))
-    (by rwa [one_smul])
-  rw [LinearIsometryEquiv.map_eq_zero_iff] at hF
-  exact Wkp.ext 2 (by rw [hF, value_zero'])
+  simpa only [oneSubLaplacianL, one_smul] using
+    smul_valueL_sub_laplacianL_injective (E := E) (p := p) one_pos
 
 /-- **`μ - Δ` is onto `Lᵖ(E)` from `W^{2,p}(E)`** for `μ > 0` and `1 < p < ∞`: every
 `f ∈ Lᵖ(E)` is `μ w - Δw` for some `w ∈ W^{2,p}(E)`, namely the element with value `G_μ ⋆ f`. -/
