@@ -248,7 +248,7 @@ private theorem mextDeriv_mlieBracket_apply [CompleteSpace E]
   -- `d(dα)(X, Y, W) = 0`, expanded by the invariant formula.
   have hdd := SmoothForm.mextDeriv_apply_two (φ := mextDerivₗ I 1 α) hXd hYd hW
   simp only [mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero] at hdd
+    FunLike.coe_zero] at hdd
   -- The derivatives of `α(W)` along `X` and `Y`, from `L_X α = (R_α f) α` and `L_Y α = (R_α g) α`.
   have hLX := hX.mvfderiv_apply_sub_apply_mlieBracket hXd hW
   have hLY := hY.mvfderiv_apply_sub_apply_mlieBracket hYd hW

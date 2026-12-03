@@ -207,7 +207,7 @@ theorem Equiv.conjAlgEquiv_asAlgebraHom {W : Type*} [AddCommMonoid W] [Module k 
     e.toLinearEquiv.conjAlgEquiv k (ρ.asAlgebraHom x) = σ.asAlgebraHom x := by
   refine LinearMap.ext fun w => ?_
   obtain ⟨v, rfl⟩ := e.toLinearEquiv.surjective w
-  simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   rw [Representation.Equiv.toLinearEquiv_apply]
   exact e.toIntertwiningMap.apply_asAlgebraHom x v

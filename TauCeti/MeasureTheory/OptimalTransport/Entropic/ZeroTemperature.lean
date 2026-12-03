@@ -548,18 +548,18 @@ theorem tendsto_entropicTransportCost_wassersteinEDist_rpow
   have hK : K ≠ ∞ := (ENNReal.LpAddConst_lt_top _).ne
   have hm : Measurable fun x : X ↦ K * edist x₀ x ^ p.toReal :=
     (measurable_edist_right.pow_const _).const_mul _
-  have hc : Continuous fun z : X × X ↦ nndist z.1 z.2 ^ p.toReal :=
-    (NNReal.continuous_rpow_const ENNReal.toReal_nonneg).comp continuous_nndist
-  have hcoe : (fun z : X × X ↦ ((nndist z.1 z.2 ^ p.toReal : ℝ≥0) : ℝ≥0∞)) =
+  have hc : Continuous fun z : X × X ↦ nnDist z.1 z.2 ^ p.toReal :=
+    (NNReal.continuous_rpow_const ENNReal.toReal_nonneg).comp continuous_nnDist
+  have hcoe : (fun z : X × X ↦ ((nnDist z.1 z.2 ^ p.toReal : ℝ≥0) : ℝ≥0∞)) =
       fun z ↦ edist z.1 z.2 ^ p.toReal := by
     ext z
-    rw [ENNReal.coe_rpow_of_nonneg _ ENNReal.toReal_nonneg, edist_nndist]
+    rw [ENNReal.coe_rpow_of_nonneg _ ENNReal.toReal_nonneg, eDist_nnDist]
   have h := tendsto_entropicTransportCost_transportCost_of_le_add isTightMeasureSet_singleton
     isTightMeasureSet_singleton hc hm.aemeasurable
     (hν.lintegral_const_mul_edist_rpow_ne_top hp0 hp x₀ hK) hm.aemeasurable
     (hμ.lintegral_const_mul_edist_rpow_ne_top hp0 hp x₀ hK)
     (μ := ν) (ν := μ) fun x y ↦ by
-      calc ((nndist x y ^ p.toReal : ℝ≥0) : ℝ≥0∞) = edist x y ^ p.toReal :=
+      calc ((nnDist x y ^ p.toReal : ℝ≥0) : ℝ≥0∞) = edist x y ^ p.toReal :=
             congrFun hcoe (x, y)
         _ ≤ K * edist x₀ x ^ p.toReal + K * edist x₀ y ^ p.toReal :=
           edist_rpow_le_mul_edist_rpow_add_mul_edist_rpow ENNReal.toReal_nonneg x₀ x y

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The area formula for curves
@@ -206,12 +207,8 @@ theorem map_domRestrict_Ioo_eq_euclideanHausdorffMeasure_restrict
       μHE[1].restrict (γ '' Icc a b) := by
   have haem : AEMeasurable γ (volume.restrict (Ioo a b)) :=
     (hγ.lipschitzOnWith.continuousOn.mono Ioo_subset_Icc_self).aemeasurable measurableSet_Ioo
-  have hmap : Measure.map ((Ioo a b).domRestrict γ) (volume.comap ((↑) : Ioo a b → ℝ)) =
-      (volume.restrict (Ioo a b)).map γ := by
-    rw [← map_comap_subtypeVal measurableSet_Ioo] at haem ⊢
-    rw [domRestrict_eq,
-      AEMeasurable.map_map_of_aemeasurable haem measurable_subtypeVal.aemeasurable]
-  rw [hmap, Measure.restrict_congr_set Ioo_ae_eq_Icc,
+  rw [Measure.map_domRestrict_comap_subtypeVal volume measurableSet_Ioo haem,
+    Measure.restrict_congr_set Ioo_ae_eq_Icc,
     hγ.map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict hinj]
 
 /-- **Lebesgue line-integral transport along a unit-speed curve.** For a unit-speed curve on

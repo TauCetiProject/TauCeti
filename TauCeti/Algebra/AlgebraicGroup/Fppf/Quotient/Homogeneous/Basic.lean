@@ -69,12 +69,12 @@ def homogeneousQuotientPresheaf : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (u +
   map_id A := by
     ext q
     obtain ⟨q⟩ := q
-    induction q using Quotient.inductionOn' with | _ g =>
+    induction q using Quotient.inductionOn with | _ g =>
       simp [HopfAlgebra.mapPoints_id]
   map_comp χ ψ := by
     ext q
     obtain ⟨q⟩ := q
-    induction q using Quotient.inductionOn' with | _ g =>
+    induction q using Quotient.inductionOn with | _ g =>
       simp [HopfAlgebra.mapPoints_comp]
 
 /-- The left coset represented by a group point. -/
@@ -84,6 +84,28 @@ def homogeneousQuotientPresheafMk
     (homogeneousQuotientPresheaf H I).obj A :=
   ULift.up (QuotientGroup.mk g)
 
+/-- Sections of the homogeneous quotient presheaf are native left cosets. This equivalence
+forgets the universe lift. -/
+def homogeneousQuotientPresheafObjEquiv (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+    (homogeneousQuotientPresheaf H I).obj A ≃
+      (HopfAlgebra.points (R := R) (H := H) A.unop.unop ⧸
+        quotientPointsSubgroup H I A.unop.unop) :=
+  Equiv.ulift
+
+/-- The native-coset equivalence preserves representatives. -/
+@[simp]
+theorem homogeneousQuotientPresheafObjEquiv_mk (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
+    homogeneousQuotientPresheafObjEquiv H I A (homogeneousQuotientPresheafMk H I A g) =
+      QuotientGroup.mk g := (rfl)
+
+/-- The inverse native-coset equivalence preserves representatives. -/
+@[simp]
+theorem homogeneousQuotientPresheafObjEquiv_symm_mk (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
+    (homogeneousQuotientPresheafObjEquiv H I A).symm (QuotientGroup.mk g) =
+      homogeneousQuotientPresheafMk H I A g := (rfl)
+
 /-- To prove a property of a coset section, it suffices to prove it for representatives. -/
 @[elab_as_elim]
 theorem homogeneousQuotientPresheaf_induction_on
@@ -92,7 +114,7 @@ theorem homogeneousQuotientPresheaf_induction_on
     {P : (homogeneousQuotientPresheaf H I).obj A → Prop}
     (h : ∀ g, P (homogeneousQuotientPresheafMk H I A g)) : P q := by
   obtain ⟨q⟩ := q
-  induction q using Quotient.inductionOn' with | _ g => exact h g
+  induction q using Quotient.inductionOn with | _ g => exact h g
 
 /-- Mapping a left coset maps its representative by the functor of points. -/
 @[simp]
@@ -155,7 +177,7 @@ def homogeneousQuotientPresheafLift
   naturality {A B} χ := by
     ext q
     obtain ⟨q⟩ := q
-    induction q using Quotient.inductionOn' with | _ g =>
+    induction q using Quotient.inductionOn with | _ g =>
       exact congrArg (fun t ↦ t (ULift.up g)) (f.naturality χ)
 
 /-- The descended map has its prescribed value on every representative. -/
@@ -197,7 +219,7 @@ theorem homogeneousQuotientPresheaf_hom_ext
       homogeneousQuotientPresheafProjection H I ≫ g) : f = g := by
   ext A q
   obtain ⟨q⟩ := q
-  induction q using Quotient.inductionOn' with | _ x =>
+  induction q using Quotient.inductionOn with | _ x =>
     exact congrArg (fun t ↦ t.app A (ULift.up x)) h
 
 /-- Maps out of the coset presheaf are precisely natural subgroup-invariant maps out of `G`. -/
