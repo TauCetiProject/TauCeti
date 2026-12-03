@@ -519,6 +519,17 @@ namespace TauCeti
 
 open Matrix.ProjectiveSpecialLinearGroup OnePoint
 
+/-- The image of an element of `SL(2, ℤ)` in `PSL(2, ℝ)` acts on `OnePoint ℝ` as the matrix does
+through `Matrix.SpecialLinearGroup.mapGL`. -/
+theorem sl2zToPSL2R_smul_eq_mapGL_smul (g : SL(2, ℤ)) (c : OnePoint ℝ) :
+    sl2zToPSL2R g • c = Matrix.SpecialLinearGroup.mapGL ℝ g • c := by
+  have h : Matrix.SpecialLinearGroup.mapGL ℝ
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g) =
+        Matrix.SpecialLinearGroup.mapGL ℝ g := by
+    ext i j
+    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
+  rw [sl2zToPSL2R_apply, ← mapGL_smul, h]
+
 /-- An element of `SL(2, ℤ)` fixes `∞ ∈ OnePoint ℝ` exactly when its lower-left entry vanishes. -/
 theorem sl2zToPSL2R_smul_infty_eq_infty_iff (g : SL(2, ℤ)) :
     sl2zToPSL2R g • (∞ : OnePoint ℝ) = ∞ ↔ g 1 0 = 0 := by
