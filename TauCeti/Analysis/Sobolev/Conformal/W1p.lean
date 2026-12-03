@@ -44,7 +44,8 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   radius (`TauCeti.exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball`),
   `‖ξ z‖ ≤ M (r ^ (-2 / p) ‖ξ‖_{Lᵖ(B)} + r ^ (1 - 2 / p) ‖Dξ‖_{Lᵖ(B)})`. On the ball the Lebesgue
   norms are controlled by the norm of the orthonormal jet
-  (`TauCeti.ConformalSobolev.eLpNorm_volume_restrict_le_and_eLpNorm_fderiv_volume_restrict_le`),
+  (`TauCeti.ConformalSobolev.eLpNorm_volume_restrict_le_mul_eLpNorm_orthonormalJet`,
+  `TauCeti.ConformalSobolev.eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet`),
   and the powers of `ρ z` cancel.
 * **The Sobolev embedding.** Consequently the inclusion of the test sections into the bounded
   continuous functions extends to a continuous linear map
@@ -137,14 +138,15 @@ theorem norm_fderiv_le_two_mul_sqrt_mul_norm_orthonormalJet {z : ℝ × ℝ} (hz
     ‖fderiv ℝ ξ z‖ ≤ 2 * √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
   have hs : 0 < √(ρ z) := Real.sqrt_pos.2 hz
   -- Each component of the differential is `√ρ` times a component of the jet.
-  have h₁ : ‖fderiv ℝ ξ z (1, 0)‖ ≤ √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
-    have h := (norm_fst_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
-    rwa [orthonormalJet_apply, norm_smul, norm_inv, Real.norm_of_nonneg hs.le,
-      inv_mul_le_iff₀ hs] at h
-  have h₂ : ‖fderiv ℝ ξ z (0, 1)‖ ≤ √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
-    have h := (norm_snd_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
-    rwa [orthonormalJet_apply, norm_smul, norm_inv, Real.norm_of_nonneg hs.le,
-      inv_mul_le_iff₀ hs] at h
+  have key {v : V} (hv : ‖(√(ρ z))⁻¹ • v‖ ≤ ‖orthonormalJet ρ ξ z‖) :
+      ‖v‖ ≤ √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
+    rwa [norm_smul, norm_inv, Real.norm_of_nonneg hs.le, inv_mul_le_iff₀ hs] at hv
+  have h₁ := key (v := fderiv ℝ ξ z (1, 0)) <| by
+    simpa only [orthonormalJet_apply] using
+      (norm_fst_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
+  have h₂ := key (v := fderiv ℝ ξ z (0, 1)) <| by
+    simpa only [orthonormalJet_apply] using
+      (norm_snd_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
   linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one]
 
 /-! ### Orthonormal jets of test sections -/
@@ -164,8 +166,7 @@ theorem continuous_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSectio
   obtain ⟨hξ2, -, hξU⟩ := mem_testSection_iff.1 hξ
   exact (continuousOn_orthonormalJet hρ (hξ2.of_le (by norm_num)).contDiffOn)
     |>.continuous_of_tsupport_subset hρ.isOpen
-      ((closure_mono (support_orthonormalJet_subset ρ ξ)).trans
-        (closure_closure (s := Function.support ξ)).subset |>.trans hξU)
+      ((closure_minimal (support_orthonormalJet_subset ρ ξ) (isClosed_tsupport ξ)).trans hξU)
 
 /-- A compact subset of `U` has finite area. -/
 theorem IsWeight.areaMeasure_lt_top (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
@@ -227,23 +228,30 @@ theorem eLpNorm_volume_restrict_le_mul_eLpNorm_areaMeasure (hU : MeasurableSet U
     (hf.mono_ac (withDensity_absolutelyContinuous _ _)), smul_eq_mul]
   gcongr
 
-/-- On a measurable subset `B` of `U` on which `a ≤ ρ ≤ b`, `a > 0`, the `Lᵖ` norms for Lebesgue
-measure on `B` of a map `ξ` that is `C¹` on `U` and of its differential are bounded by the
-`W^{1,p}` norm `J` of `ξ` in the metric `ρ (ds² + dt²)`: the first by `a ^ (-1 / p) J`, the second
-by `2 √b a ^ (-1 / p) J`, `p < ∞`. -/
-theorem eLpNorm_volume_restrict_le_and_eLpNorm_fderiv_volume_restrict_le (hρ : IsWeight U ρ)
+/-- On a measurable subset `B` of `U` on which `ρ ≥ a > 0`, the `Lᵖ` norm for Lebesgue measure on
+`B` of a map `ξ` that is `C¹` on `U` is at most `a ^ (-1 / p)` times its `W^{1,p}` norm in the
+metric `ρ (ds² + dt²)`, `p < ∞`. -/
+theorem eLpNorm_volume_restrict_le_mul_eLpNorm_orthonormalJet (hρ : IsWeight U ρ)
+    (hξ : ContDiffOn ℝ 1 ξ U) {B : Set (ℝ × ℝ)} (hB : MeasurableSet B) (hBU : B ⊆ U) {a : ℝ}
+    (ha : 0 < a) (hρB : ∀ y ∈ B, a ≤ ρ y) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    eLpNorm ξ p (volume.restrict B) ≤
+      ENNReal.ofReal a⁻¹ ^ (1 / p).toReal * eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) :=
+  (eLpNorm_mono (hξ.continuousOn.mono hBU |>.aestronglyMeasurable hB)
+    fun y ↦ norm_le_norm_orthonormalJet ρ ξ y).trans
+    (eLpNorm_volume_restrict_le_mul_eLpNorm_areaMeasure hρ.isOpen.measurableSet hB hBU ha hρB
+      ((continuousOn_orthonormalJet hρ hξ).mono hBU |>.aestronglyMeasurable hB) hp)
+
+/-- On a measurable subset `B` of `U` on which `a ≤ ρ ≤ b`, `a > 0`, the `Lᵖ` norm for Lebesgue
+measure on `B` of the differential of a map `ξ` that is `C¹` on `U` is at most `2 √b a ^ (-1 / p)`
+times the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`, `p < ∞`. -/
+theorem eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet (hρ : IsWeight U ρ)
     (hξ : ContDiffOn ℝ 1 ξ U) {B : Set (ℝ × ℝ)} (hB : MeasurableSet B) (hBU : B ⊆ U) {a b : ℝ}
     (ha : 0 < a) (hab : ∀ y ∈ B, a ≤ ρ y ∧ ρ y ≤ b) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    eLpNorm ξ p (volume.restrict B) ≤
-        ENNReal.ofReal a⁻¹ ^ (1 / p).toReal * eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) ∧
-      eLpNorm (fderiv ℝ ξ) p (volume.restrict B) ≤ ENNReal.ofReal (2 * √b) *
-        (ENNReal.ofReal a⁻¹ ^ (1 / p).toReal *
-          eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ)) := by
+    eLpNorm (fderiv ℝ ξ) p (volume.restrict B) ≤ ENNReal.ofReal (2 * √b) *
+      (ENNReal.ofReal a⁻¹ ^ (1 / p).toReal * eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ)) := by
   have hJ := eLpNorm_volume_restrict_le_mul_eLpNorm_areaMeasure hρ.isOpen.measurableSet hB hBU ha
     (fun y hy ↦ (hab y hy).1)
     ((continuousOn_orthonormalJet hρ hξ).mono hBU |>.aestronglyMeasurable hB) hp
-  refine ⟨(eLpNorm_mono (hξ.continuousOn.mono hBU |>.aestronglyMeasurable hB)
-    fun y ↦ norm_le_norm_orthonormalJet ρ ξ y).trans hJ, ?_⟩
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (((hξ.continuousOn_fderiv_of_isOpen
     hρ.isOpen le_rfl).mono hBU).aestronglyMeasurable hB)
     ((ae_restrict_iff' hB).2 (Eventually.of_forall fun y hy ↦ ?_)) _).trans (by gcongr)
@@ -302,18 +310,19 @@ theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet [CompleteS
   have hr : 0 < c / s := div_pos hc hs
   have hB := fun y (hy : y ∈ ball z (c / s)) ↦ hC z hz y hy
   -- `C ≥ 1`, comparing `ρ z` with itself.
-  have hC0 : 0 < C := by
-    have h := (hB z (mem_ball_self hr)).2.1
-    nlinarith [hρ.isWeight.pos z hz]
+  have hC0 : 0 < C := by nlinarith [(hB z (mem_ball_self hr)).2.1, hρ.isWeight.pos z hz]
   obtain ⟨hK₀, hK₁⟩ := rpow_div_mul_rpow_div_sq (P := p) hc hC0 hs
   set q : ℝ := (C / s ^ 2) ^ (1 / (p : ℝ))
   -- On the ball, `ρ z / C ≤ ρ ≤ C ρ z`, so its Lebesgue norms are controlled by the area measure.
-  obtain ⟨hval, hder⟩ := eLpNorm_volume_restrict_le_and_eLpNorm_fderiv_volume_restrict_le
-    hρ.isWeight hξ measurableSet_ball (fun y hy ↦ (hB y hy).1) (div_pos (hρ.isWeight.pos z hz) hC0)
-    (fun y hy ↦ ⟨(div_le_iff₀' hC0).2 (hB y hy).2.2, (hB y hy).2.1⟩) (p := p) ENNReal.coe_ne_top
+  have hBU : ball z (c / s) ⊆ U := fun y hy ↦ (hB y hy).1
+  have ha := div_pos (hρ.isWeight.pos z hz) hC0
+  have hlo := fun y (hy : y ∈ ball z (c / s)) ↦ (div_le_iff₀' hC0).2 (hB y hy).2.2
+  have hval := eLpNorm_volume_restrict_le_mul_eLpNorm_orthonormalJet hρ.isWeight hξ
+    measurableSet_ball hBU ha hlo (p := p) ENNReal.coe_ne_top
+  have hder := eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet hρ.isWeight hξ
+    measurableSet_ball hBU ha (fun y hy ↦ ⟨hlo y hy, (hB y hy).2.1⟩) (p := p) ENNReal.coe_ne_top
   have hq : ENNReal.ofReal (ρ z / C)⁻¹ ^ (1 / (p : ℝ≥0∞)).toReal = ENNReal.ofReal q := by
-    rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 (div_pos (hρ.isWeight.pos z hz) hC0).le)
-      (by positivity), inv_div, hss]
+    rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ha.le) (by positivity), inv_div, hss]
     simp [q]
   have hb : √(C * ρ z) = √C * s := Real.sqrt_mul hC0.le _
   rw [hq] at hval

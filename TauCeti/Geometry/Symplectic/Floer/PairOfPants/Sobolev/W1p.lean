@@ -80,10 +80,10 @@ theorem hasBoundedGeometry_cylindricalWeight :
     have hw₁ : 0 < ‖w - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 h₁)
     have hd₀ : ‖w' - w‖ ≤ ‖w‖ / 2 := by linarith
     have hd₁ : ‖(w' - 1) - (w - 1)‖ ≤ ‖w - 1‖ / 2 := by rw [sub_sub_sub_cancel_right]; linarith
-    have := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hw₀ hd₀
-    have := inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half hw₀ hd₀
-    have := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hw₁ hd₁
-    have := inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half hw₁ hd₁
+    have := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hd₀
+    have := inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half hd₀
+    have := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hd₁
+    have := inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half hd₁
     have hp₀ := (half_pos hw₀).trans_le (half_norm_le_norm_of_norm_sub_le_half hd₀)
     have hp₁ := (half_pos hw₁).trans_le (half_norm_le_norm_of_norm_sub_le_half hd₁)
     refine ⟨mem_thricePuncturedSphereReal_iff.2 ⟨norm_pos_iff.1 hp₀,
