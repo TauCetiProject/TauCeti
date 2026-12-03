@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
-public import TauCeti.Topology.ContinuousMap.Bounded.Closure
+public import TauCeti.Topology.ContinuousMap.Bounded.FiniteSupport
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
