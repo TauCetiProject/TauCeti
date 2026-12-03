@@ -58,6 +58,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   parts do not have the same strict sign have arguments adding up to a value in `(-π, π)`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
+* `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
   `arg w = π / 2 - arctan (re w / im w)`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
@@ -203,6 +205,19 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
       (arg_nonneg_iff.2 hw.le).lt_of_ne' fun h ↦ hw.ne' (arg_eq_zero_iff.1 h).2
     have hπ := arg_lt_pi_iff.2 (Or.inr hw.ne')
     constructor <;> linarith
+
+/-- On the right half-plane the principal argument is an arctangent:
+`arg w = arctan (im w / re w)` for `re w > 0`. -/
+theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
+  have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
+  rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
+`re w > 0`. -/
+theorem norm_mul_exp_arctan_mul_I {w : ℂ} (hw : 0 < w.re) :
+    (‖w‖ : ℂ) * exp ((Real.arctan (w.im / w.re) : ℂ) * I) = w := by
+  rw [← arg_eq_arctan_of_re_pos hw]
+  exact norm_mul_exp_arg_mul_I w
 
 /-- In the open upper half-plane the argument is measured from the imaginary axis by an arctangent:
 `arg w = π / 2 - arctan (re w / im w)`. -/

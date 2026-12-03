@@ -9,6 +9,7 @@ public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import TauCeti.Basic.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -28,6 +29,8 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
   `0 < x ≤ x′`.
 * `Real.norm_Gamma_mul_I_sq`: `|Γ(iy)|² = π / (y sinh(πy))` (DLMF 5.4.3).
 * `TauCeti.norm_Gamma_one_add_mul_I_sq`: `|Γ(1 + iy)|² = πy / sinh(πy)` for `y ≠ 0`.
+* `TauCeti.Gamma_natCast_add_one_add_mul_I_ne_zero`: `Γ(ℓ + 1 + iy) ≠ 0`.
+* `TauCeti.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
 
 ## Implementation notes
 
@@ -38,7 +41,8 @@ lines come from the reflection formula `Complex.Gamma_mul_Gamma_one_sub` and
 
 The proofs of DLMF 5.8.3 and 5.4.3 are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Gamma/Products.lean` and
-`DLMF/Gamma/SpecialValues.lean`.
+`DLMF/Gamma/SpecialValues.lean`. The product for `|Γ(ℓ + 1 + iy)|²` is adapted from
+`DLMF/Coulomb/Basic/Properties.lean` (`norm_Gamma_nat_add_one_add_I_mul_sq`) in the same project.
 -/
 
 public section
@@ -161,5 +165,34 @@ theorem norm_Gamma_one_add_mul_I_sq {y : ℝ} (hy : y ≠ 0) :
   rw [add_comm, Gamma_add_one _ (mul_ne_zero hy' I_ne_zero), norm_mul, mul_pow,
     Real.norm_Gamma_mul_I_sq y, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, sq_abs]
   field_simp
+
+/-- The Gamma recurrence along the vertical lines through positive natural numbers. -/
+theorem Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
+    Gamma (((ℓ + 1 : ℕ) : ℂ) + 1 + η * I) =
+      ((ℓ : ℂ) + 1 + η * I) * Gamma ((ℓ : ℂ) + 1 + η * I) := by
+  -- Align the cast successor with the argument of the Gamma recurrence.
+  rw [show ((ℓ + 1 : ℕ) : ℂ) + 1 + η * I = ((ℓ : ℂ) + 1 + η * I) + 1 by push_cast; ring]
+  exact Gamma_add_one _ (fun h => by simpa [h] using re_natCast_add_one_add_mul_I_pos ℓ η)
+
+/-- `Γ(ℓ + 1 + iη) ≠ 0`. -/
+theorem Gamma_natCast_add_one_add_mul_I_ne_zero (ℓ : ℕ) (η : ℝ) :
+    Gamma ((ℓ : ℂ) + 1 + η * I) ≠ 0 :=
+  Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)
+
+/-- `|Γ(ℓ + 1 + iη)|² = |Γ(1 + iη)|² ∏_{k=1}^{ℓ} (η² + k²)`. -/
+theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
+    ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
+      ‖Gamma (1 + η * I)‖ ^ 2 * ∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2) := by
+  induction ℓ with
+  | zero => simp
+  | succ n ih =>
+    rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, mul_pow, ih,
+      Finset.prod_Icc_succ_top (by omega)]
+    have hn : ‖(n : ℂ) + 1 + η * I‖ ^ 2 = η ^ 2 + ((n + 1 : ℕ) : ℝ) ^ 2 := by
+      rw [← ofReal_natCast, ← ofReal_one, ← ofReal_add, Complex.sq_norm, normSq_add_mul_I,
+        add_comm]
+      norm_cast
+    rw [hn]
+    ring
 
 end TauCeti
