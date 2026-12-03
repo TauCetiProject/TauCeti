@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The Floer equation as a gradient flow, and its reflection
@@ -249,10 +250,10 @@ theorem lintegral_neg_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (ω : S
     (A₁ := A₂) (A₂ := A₁) (by simpa [comp_def] using htop.comp tendsto_neg_atBot_atTop)
     (by simpa [comp_def] using hbot.comp tendsto_neg_atTop_atBot)
   -- The reflection preserves Lebesgue measure and the strip `ℝ × [0, 1]`.
-  rw [← hv, ← LinearIsometryEquiv.measurePreserving_negFst.setLIntegral_comp_preimage_emb
-    r.toHomeomorph.measurableEmbedding, hrU]
+  have hmp : MeasurePreserving r := LinearIsometryEquiv.measurePreserving_negFst volume volume
+  rw [← hv, ← hmp.setLIntegral_comp_preimage_emb r.toHomeomorph.measurableEmbedding, hrU]
   refine setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Icc) fun z _ ↦ ?_
-  simp
+  simp [r]
 
 end Reflection
 

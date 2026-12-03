@@ -31,9 +31,15 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
 * `TauCeti.algebraMap_bijective_of_pow_card_eq_self`: its immediate global consequence, that a
   domain over `K` *all* of whose elements are fixed by the `q`-power map is `K` itself.
-* `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime
-  ideal `I` with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo
-  `I` to a natural number.
+* `TauCeti.FiniteField.exists_natCast_eq_of_pow_eq_self`: its case `K = 𝔽_p` in a domain of
+  characteristic `p ≠ 0`: a fixed point of the `p`-power map is the cast of a natural number
+  `m < p`.
+* `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: the same case read modulo a prime ideal `I`
+  with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo `I` to a
+  natural number.
+* `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self`: the same case read along a ring
+  homomorphism `φ : R →+* L` from a star ring: a fixed point `z` of the `p`-power map lifts to
+  `a ∈ R` with `φ a = z` and `φ (star a) = z ^ p`.
 * `TauCeti.FiniteField.pow_natCard_pow_eq_self_iff_natDegree_dvd`: an element of a reduced
   `K`-algebra is fixed by the `q ^ n`-power map exactly when every irreducible factor of its
   minimal polynomial has degree dividing `n`.
@@ -329,17 +335,43 @@ theorem algebraMap_bijective_of_pow_card_eq_self {K L : Type*} [Field K] [Fintyp
   ⟨(algebraMap K L).injective,
     fun x => (FiniteField.pow_card_eq_self_iff_mem_range_algebraMap x).mp (h x)⟩
 
+/-- **The fixed points of the `p`-power map in a domain of characteristic `p ≠ 0` are the
+naturals below `p`**: every `z` with `z ^ p = z` is the cast of some `m < p`, by
+`TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` over `ZMod p`. -/
+theorem FiniteField.exists_natCast_eq_of_pow_eq_self {L : Type*} [CommRing L] [IsDomain L] {p : ℕ}
+    [CharP L p] (hp : p ≠ 0) {z : L} (hz : z ^ p = z) : ∃ m : ℕ, m < p ∧ (m : L) = z := by
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
+  let _ : Algebra (ZMod p) L := ZMod.algebra L p
+  obtain ⟨m, hm⟩ :=
+    (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := ZMod p) z).mp
+      (by rwa [Nat.card_zmod])
+  refine ⟨m.val, m.val_lt, ?_⟩
+  rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
+
 /-- **The roots of `X ^ p - X` modulo a prime ideal are the integers.** If `I` is a prime ideal
-of `R` such that `R ⧸ I` has prime characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent
-modulo `I` to a natural number: in the domain `R ⧸ I` the roots of `X ^ p - X` form `𝔽_p`
-(`TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`). -/
+of `R` such that `R ⧸ I` has characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent
+modulo `I` to a natural number: for `p ≠ 0` this is
+`TauCeti.FiniteField.exists_natCast_eq_of_pow_eq_self` in the domain `R ⧸ I`, and for `p = 0` the
+hypothesis says `x ≡ 1`. -/
 theorem _root_.Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem {R : Type*} [CommRing R]
-    {p : ℕ} [Fact p.Prime] {I : Ideal R} [I.IsPrime] [CharP (R ⧸ I) p] {x : R}
+    {p : ℕ} {I : Ideal R} [I.IsPrime] [CharP (R ⧸ I) p] {x : R}
     (hx : x ^ p - x ∈ I) : ∃ d : ℕ, x - d ∈ I := by
-  let := ZMod.algebra (R ⧸ I) p
-  obtain ⟨e, he⟩ := (FiniteField.pow_card_eq_self_iff_mem_range_algebraMap
-    (K := ZMod p) (Ideal.Quotient.mk I x)).mp (by rwa [ZMod.card, ← map_pow, Ideal.Quotient.eq])
-  refine ⟨e.val, Ideal.Quotient.eq.mp ?_⟩
-  rw [map_natCast, ← he, ← map_natCast (algebraMap (ZMod p) (R ⧸ I)), ZMod.natCast_zmod_val]
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact ⟨1, by simpa only [Nat.cast_one, pow_zero, neg_sub] using I.neg_mem hx⟩
+  obtain ⟨d, -, hd⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp
+    (z := Ideal.Quotient.mk I x) (by rwa [← map_pow, Ideal.Quotient.eq])
+  exact ⟨d, Ideal.Quotient.eq.mp (by rw [map_natCast, hd])⟩
+
+/-- Lifting a `p`-Frobenius fixed point `z` along a ring homomorphism `φ : R →+* L` from a
+`StarRing` `R`: every `z ∈ L` with `z ^ p = z` lifts to `a ∈ R` with `φ a = z` and
+`φ (star a) = z ^ p`. -/
+theorem _root_.RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self {R L : Type*} [Semiring R]
+    [StarRing R] [CommRing L] [IsDomain L] {p : ℕ} [CharP L p] (φ : R →+* L) {z : L}
+    (hz : z ^ p = z) :
+    ∃ a : R, φ a = z ∧ φ (star a) = z ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact ⟨1, by simpa only [pow_zero, map_one] using hz, by simp⟩
+  obtain ⟨m, -, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp hz
+  exact ⟨(m : R), by simp [hm], by simp [star_natCast, hm, hz]⟩
 
 end TauCeti

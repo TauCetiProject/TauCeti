@@ -85,7 +85,8 @@ theorem exists_subset_rationalSubset_eq_of_isPseudoUniformizer {Aplus : Subring 
       rationalSubset Aplus T₀ s₀ = rationalSubset Aplus T s := by
   have hev : ∀ᶠ m : ℕ in atTop, ∀ a ∈ (insert s₀ T₀ : Finset A), a * ϖ ^ m ∈ Aplus :=
     (eventually_all_finite (insert s₀ T₀).finite_toSet).mpr fun a _ ↦
-      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent hAplus a
+      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+        (hAplus.mem_nhds Aplus.zero_mem) a
   obtain ⟨M, hM⟩ := hev.exists
   have hu : IsUnit (ϖ ^ M) := hϖ.isUnit.pow M
   refine ⟨T₀.image (· * ϖ ^ M), s₀ * ϖ ^ M, ?_, hM s₀ (Finset.mem_insert_self s₀ T₀), ?_,
@@ -122,11 +123,13 @@ theorem exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer {Aplus : Subr
     exact Submodule.mem_top
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp h1
   have hϖev : ∀ᶠ N : ℕ in atTop, ϖ ^ N ∈ Aplus := by
-    simpa only [one_mul] using
-      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent hAplus 1
+    simpa only [one_mul, SetLike.mem_coe] using
+      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+        (hAplus.mem_nhds Aplus.zero_mem) 1
   have hcev : ∀ᶠ N : ℕ in atTop, ∀ t ∈ T, c t * ϖ ^ N ∈ Aplus :=
     (eventually_all_finite T.finite_toSet).mpr fun t _ ↦
-      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent hAplus (c t)
+      eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+        (hAplus.mem_nhds Aplus.zero_mem) (c t)
   obtain ⟨N, hϖN, hcN⟩ := (hϖev.and hcev).exists
   have hsum : ∑ t ∈ T, c t * ϖ ^ N * t = ϖ ^ N := by
     calc ∑ t ∈ T, c t * ϖ ^ N * t
