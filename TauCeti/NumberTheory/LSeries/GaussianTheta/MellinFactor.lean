@@ -17,6 +17,8 @@ archimedean gamma factor. It is holomorphic and nonzero on its half-plane of con
 On any closed vertical strip in this half-plane, its norm is bounded by the larger of its two
 real endpoint norms. In particular the bound on `1/2 ≤ re s ≤ 2` is independent of the height,
 as needed when applying three-lines interpolation to mollified Dirichlet L-functions.
+Its norm also admits a uniform positive lower bound on every compact subset of the
+half-plane, in particular on compact boxes.
 
 ## Reference
 
@@ -68,43 +70,26 @@ theorem norm_gaussianMellin_le_max {a b : ℝ} (ha : -(j.val : ℝ) < a) (hs : s
   exact div_le_div_of_nonneg_right
     (norm_Gammaℝ_le_max_of_re_mem_Icc (by linarith) hΓ) zero_le_two
 
-/-- A compact subset of the half-plane of convergence carries a positive lower bound for
-the Gaussian Mellin factor: the factor is continuous and zero-free there, so its norm attains
-a positive minimum on any nonempty such set. -/
-theorem exists_pos_le_norm_gaussianMellin_of_isCompact {K : Set ℂ} (hK : IsCompact K)
+/-- The norm of the Gaussian Mellin factor admits a uniform positive lower bound on any
+compact subset of its convergence half-plane: the factor is continuous and zero-free there. -/
+theorem IsCompact.exists_pos_le_norm_gaussianMellin {K : Set ℂ} (hK : IsCompact K)
     (hsub : ∀ s ∈ K, -(j.val : ℝ) < s.re) :
     ∃ c : ℝ, 0 < c ∧ ∀ s ∈ K, c ≤ ‖gaussianMellin j s‖ := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨1, one_pos, fun s hs => (Set.notMem_empty s hs).elim⟩
-  · have hcont : ContinuousOn (fun s => ‖gaussianMellin j s‖) K :=
-      ((analyticOnNhd_gaussianMellin j).continuousOn.norm).mono hsub
-    obtain ⟨s₀, hs₀, hmin⟩ := hK.exists_isMinOn hne hcont
-    exact ⟨‖gaussianMellin j s₀‖,
-      norm_pos_iff.mpr (gaussianMellin_ne_zero (hsub s₀ hs₀)),
-      fun s hs => hmin hs⟩
+  have hcont : ContinuousOn (fun s => ‖gaussianMellin j s‖) K :=
+    ((analyticOnNhd_gaussianMellin j).continuousOn.norm).mono hsub
+  exact hK.exists_forall_le' hcont
+    (fun s hs => norm_pos_iff.mpr (gaussianMellin_ne_zero (hsub s hs)))
 
-/-- On a compact box in its half-plane of convergence, the Gaussian Mellin factor is bounded
-below by a positive constant. The boxes `1/2 ≤ re s ≤ 1` with `|im s| ≤ H` are the shape in
-which this bound is applied downstream. -/
+/-- The norm of the Gaussian Mellin factor is uniformly bounded below by a positive constant
+on any compact box in its half-plane of convergence. This is the form used to lower-bound
+theta tail integrals at zeros of Dirichlet L-functions: a zero inside the box forces the
+tail to be large, since the Mellin factor cannot be small anywhere on the box. -/
 theorem exists_pos_le_norm_gaussianMellin {a b H : ℝ} (ha : -(j.val : ℝ) < a) :
     ∃ c : ℝ, 0 < c ∧ ∀ s : ℂ, s.re ∈ Icc a b → |s.im| ≤ H → c ≤ ‖gaussianMellin j s‖ := by
-  have hKcompact : IsCompact {s : ℂ | s.re ∈ Icc a b ∧ |s.im| ≤ H} := by
-    have hclosed : IsClosed {s : ℂ | s.re ∈ Icc a b ∧ |s.im| ≤ H} :=
-      (isClosed_Icc.preimage continuous_re).inter
-        (isClosed_le (continuous_abs.comp continuous_im) continuous_const)
-    have hsub : {s : ℂ | s.re ∈ Icc a b ∧ |s.im| ≤ H} ⊆
-        Metric.closedBall 0 (max |a| |b| + |H|) := by
-      intro s hs
-      have habs : |s.re| ≤ max |a| |b| := abs_le.mpr
-        ⟨by linarith [neg_le_abs a, le_max_left |a| |b|, (Set.mem_Icc.mp hs.1).1],
-         by linarith [le_abs_self b, le_max_right |a| |b|, (Set.mem_Icc.mp hs.1).2]⟩
-      simp only [Metric.mem_closedBall, dist_zero_right]
-      calc ‖s‖ ≤ |s.re| + |s.im| := Complex.norm_le_abs_re_add_abs_im s
-        _ ≤ max |a| |b| + |H| := add_le_add habs (hs.2.trans (le_abs_self H))
-    exact Metric.isCompact_of_isClosed_isBounded hclosed
-      (Metric.isBounded_closedBall.subset hsub)
-  obtain ⟨c, hc, hbound⟩ := exists_pos_le_norm_gaussianMellin_of_isCompact (j := j) hKcompact
-    (fun s hs => ha.trans_le (Set.mem_Icc.mp hs.1).1)
-  exact ⟨c, hc, fun s hsre hsim => hbound s ⟨hsre, hsim⟩⟩
+  have hKcompact : IsCompact (Icc a b ×ℂ Icc (-H) H) := isCompact_Icc.reProdIm isCompact_Icc
+  obtain ⟨c, hc, hbound⟩ := TauCeti.IsCompact.exists_pos_le_norm_gaussianMellin hKcompact
+    (fun s hs => ha.trans_le (Set.mem_Icc.mp (Complex.mem_reProdIm.mp hs).1).1)
+  exact ⟨c, hc, fun s hsre hsim =>
+    hbound s (Complex.mem_reProdIm.mpr ⟨hsre, Set.mem_Icc.mpr (abs_le.mp hsim)⟩)⟩
 
 end TauCeti
