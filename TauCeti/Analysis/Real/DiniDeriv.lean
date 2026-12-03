@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
@@ -16,6 +18,8 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
+using semicontinuity of the slope bounds over fixed sets of increments.
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -76,6 +80,36 @@ theorem upperLeftDini_def (f : ℝ → ℝ) (x : ℝ) :
 neighborhood. -/
 theorem lowerLeftDini_def (f : ℝ → ℝ) (x : ℝ) :
     lowerLeftDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := (rfl)
+
+/-- All four one-sided Dini derivatives of a continuous real function are Borel measurable.
+See A. M. Bruckner, *Differentiation of Real Functions*, 2nd ed., Chapter IV, Theorem 2.2. -/
+theorem measurable_dini_of_continuous {f : ℝ → ℝ} (hf : Continuous f) :
+    Measurable (upperRightDini f) ∧ Measurable (lowerRightDini f) ∧
+      Measurable (upperLeftDini f) ∧ Measurable (lowerLeftDini f) := by
+  have hslope (t : ℝ) : Continuous (fun x ↦ (slope f x (x + t) : EReal)) := by
+    simp only [EReal.continuous_coe_iff, slope_def_field, add_sub_cancel_left]
+    exact ((hf.comp (continuous_id.add continuous_const)).sub hf).div_const t
+  have hmeas (l : Filter ℝ) [l.IsCountablyGenerated] :
+      Measurable (fun x ↦ limsup (fun y ↦ (slope f x y : EReal)) (map (x + ·) l)) ∧
+        Measurable (fun x ↦ liminf (fun y ↦ (slope f x y : EReal)) (map (x + ·) l)) := by
+    obtain ⟨s, hs, _⟩ := l.exists_antitone_basis
+    have hsup (n : ℕ) :
+        Measurable (fun x ↦ ⨆ t ∈ s n, (slope f x (x + t) : EReal)) :=
+      (lowerSemicontinuous_iSup fun t ↦
+        lowerSemicontinuous_iSup fun _ ↦ (hslope t).lowerSemicontinuous).measurable
+    have hinf (n : ℕ) :
+        Measurable (fun x ↦ ⨅ t ∈ s n, (slope f x (x + t) : EReal)) :=
+      (upperSemicontinuous_iInf fun t ↦
+        upperSemicontinuous_iInf fun _ ↦ (hslope t).upperSemicontinuous).measurable
+    simp only [← limsup_comp, ← liminf_comp, Function.comp_def, hs.limsup_eq_iInf_iSup,
+      hs.liminf_eq_iSup_iInf, iInf_true, iSup_true]
+    exact ⟨Measurable.iInf hsup, Measurable.iSup hinf⟩
+  have hright := hmeas (𝓝[>] (0 : ℝ))
+  have hleft := hmeas (𝓝[<] (0 : ℝ))
+  exact ⟨by simpa only [map_add_left_nhdsGT, add_zero, ← upperRightDini_def] using hright.1,
+    by simpa only [map_add_left_nhdsGT, add_zero, ← lowerRightDini_def] using hright.2,
+    by simpa only [map_add_left_nhdsLT, add_zero, ← upperLeftDini_def] using hleft.1,
+    by simpa only [map_add_left_nhdsLT, add_zero, ← lowerLeftDini_def] using hleft.2⟩
 
 /-- The lower right Dini derivative is at most the upper right Dini derivative. -/
 theorem lowerRightDini_le_upperRightDini (f : ℝ → ℝ) (x : ℝ) :

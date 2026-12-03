@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Group.Fin.Basic
 
 /-!
 # Path weights of a square matrix
@@ -24,6 +25,7 @@ max-plus matrix powers maximize.
 ## Main definitions
 
 * `Matrix.pathWeight M w`: the product `∏ k, M (w k) (w (k + 1))` along a word `w`.
+* `Matrix.cycleWeight M c`: the sum along a nonempty word read cyclically.
 * `Matrix.walkWeight M w`: the sum `∑ k, M (w k) (w (k + 1))` along a word `w`.
 
 ## Main results
@@ -79,6 +81,37 @@ theorem pathWeight_snoc (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) 
     Fin.succ_last, Fin.snoc_last]
 
 end CommMonoid
+
+section CycleWeight
+
+variable [AddCommMonoid R]
+
+/-- The weight of a nonempty closed walk, with its vertices read cyclically. -/
+def cycleWeight (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1) → α) : R :=
+  ∑ t, A (c t) (c (t + 1))
+
+theorem cycleWeight_def (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1) → α) :
+    A.cycleWeight c = ∑ t, A (c t) (c (t + 1)) :=
+  (rfl)
+
+/-- A closed walk consisting of one vertex has the weight of its loop. -/
+@[simp]
+theorem cycleWeight_fin_one (A : Matrix α α R) (c : Fin 1 → α) :
+    A.cycleWeight c = A (c 0) (c 0) := by
+  simp [cycleWeight_def]
+
+/-- Closing a word by appending its first vertex gives its closed-walk weight. -/
+theorem cycleWeight_eq_walkWeight (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1) → α) :
+    A.cycleWeight c = A.walkWeight (Fin.snoc c (c 0)) := by
+  rw [walkWeight_snoc]
+  simp [cycleWeight_def, walkWeight_def, Fin.sum_univ_castSucc]
+
+/-- Adding a constant to every arc adds the length times that constant to a closed-walk weight. -/
+theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k + 1) → α) :
+    (A.map (· + a)).cycleWeight c = A.cycleWeight c + (k + 1) • a := by
+  simp [cycleWeight_def, Finset.sum_add_distrib]
+
+end CycleWeight
 
 variable [Fintype α] [DecidableEq α] [CommSemiring R]
 
