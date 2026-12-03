@@ -43,7 +43,7 @@ construction of admissible diagrams. This file constructs only the steps across 
 the region of the finger to its right. Across a `β`-arc having it to its left, the two new points
 follow each other in the opposite order along the `β`-curve; that move is the finger move in the
 diagram with the `β`-curves reversed, `TauCeti.HeegaardRegionSystem.fingerMoveLeft` in
-`TauCeti.LowDimTopology.Heegaard.ReverseBeta`.
+`TauCeti.LowDimTopology.Heegaard.FingerMoveLeft`.
 
 **The new diagram.** The finger crosses the `β`-arc in the new points `Sum.inr 0` and then
 `Sum.inr 1`, which follow `a` along its `α`-curve and `b` along its `β`-curve. The cut-off
