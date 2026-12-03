@@ -39,6 +39,8 @@ generalized Steinberg representations of `GL_{d+1}(K)`.
 ## Main results
 
 * `TauCeti.Hyperplane.mem_submodule_mk`: `x ∈ ker a ↔ a ⬝ᵥ x = 0`.
+* `TauCeti.Hyperplane.submodule_injective`, `TauCeti.Hyperplane.finrank_submodule_add_one`: a
+  hyperplane is determined by its kernel, which has codimension one.
 * `TauCeti.Hyperplane.mem_submodule_smul`: the action is the geometric one, `x ∈ g • H` exactly
   when `g⁻¹ • x ∈ H`.
 * `TauCeti.Hyperplane.independent_smul_iff`: the action preserves and reflects linear
@@ -111,6 +113,40 @@ theorem mem_submodule_mk {a : ι → K} (ha : a ≠ 0) {x : ι → K} :
     x ∈ (mk a ha).submodule ↔ a ⬝ᵥ x = 0 := by
   obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep K a ha
   simp [submodule, ← hc, Units.smul_def]
+
+/-- A hyperplane is determined by its points: distinct hyperplanes have distinct kernels. -/
+theorem submodule_injective :
+    Function.Injective (submodule : Hyperplane K ι → Submodule K (ι → K)) := by
+  classical
+  intro H H'
+  induction H using ind with | h a ha => ?_
+  induction H' using ind with | h b hb => ?_
+  intro h
+  have hle : ⨅ _ : Unit, LinearMap.ker (dotProductBilin K K a) ≤
+      LinearMap.ker (dotProductBilin K K b) := fun x hx ↦ by
+    have hx : x ∈ (mk a ha).submodule := by simpa using hx
+    rw [h, mem_submodule_mk] at hx
+    simpa using hx
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <| by
+    simpa using mem_span_of_iInf_ker_le_ker hle
+  have hab : c • a = b := funext fun i ↦ by simpa using congr($hc (Pi.single i 1))
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hb (by simp [← hab])
+  exact ((mk_eq_mk_iff b a hb ha).2 ⟨Units.mk0 c hc0, by simpa [Units.smul_def]⟩).symm
+
+/-- Two hyperplanes are equal exactly when their kernels are. -/
+@[simp]
+theorem submodule_inj {H H' : Hyperplane K ι} : H.submodule = H'.submodule ↔ H = H' :=
+  submodule_injective.eq_iff
+
+/-- A hyperplane has codimension one. -/
+theorem finrank_submodule_add_one (H : Hyperplane K ι) :
+    Module.finrank K H.submodule + 1 = Fintype.card ι := by
+  rw [← Module.finrank_fintype_fun_eq_card K]
+  refine Module.Dual.finrank_ker_add_one_of_ne_zero fun h ↦
+    (toProjectivization H).rep_ne_zero (dotProduct_eq_zero _ fun w ↦ ?_)
+  simpa using congr($h w)
 
 variable [DecidableEq ι]
 
