@@ -46,10 +46,10 @@ proves the first checks of the construction.
 * **The empty set of indices.** For `B = ∅` the only interval is `(∅, ∅)`, so the inclusion
   `R_∅∅(K) ⟶ C_vir(K; ∅)` is a quasi-isomorphism
   (`TauCeti.ImplicitAtlas.quasiIso_virtualComplexTopι_app_empty`), by Pardon's Lemma A.7.3
-  (`TauCeti.IntervalDiagram.quasiIso_topι`). Here the deformation space `D_(∅,∅,∅)` is the regular
-  locus `X_∅^reg` (`TauCeti.ImplicitAtlas.mem_deformationSpace_empty_iff`), so `R_∅∅(K)` is the
-  complex of relative chains `C_(d - •)(X_∅^reg, X_∅^reg ∖ K)`; for the manifold atlas of a compact
-  `d`-manifold these are the relative chains `C_(d - •)(X, X ∖ K)`.
+  (`TauCeti.IntervalDiagram.quasiIso_vertexι_top`). Here the deformation space `D_(∅,∅,∅)` is the
+  regular locus `X_∅^reg` (`TauCeti.ImplicitAtlas.mem_deformationSpace_empty_iff`), so `R_∅∅(K)` is
+  the complex of relative chains `C_(d - •)(X_∅^reg, X_∅^reg ∖ K)`; for the manifold atlas of a
+  compact `d`-manifold these are the relative chains `C_(d - •)(X, X ∖ K)`.
 * **The empty compact set.** `C_vir(∅; B)` is zero
   (`TauCeti.ImplicitAtlas.isZero_virtualComplex_obj_of_coe_eq_empty`), because every partial
   complex of `∅` is (`TauCeti.ImplicitAtlas.isZero_partialVirtualComplex_obj_of_coe_eq_empty`).
@@ -174,22 +174,22 @@ theorem virtualComplex_map (B : Finset A) {K L : (Compacts (TopCat.of X))ᵒᵖ}
 /-! ### The top partial complex -/
 
 /-- **The inclusion of the top partial complex** `R_BB ⟶ C_vir(−; B)`, as the summand of the
-one-vertex flag `(B)` (`TauCeti.IntervalDiagram.topι`), read in cochain degrees through the
+one-vertex flag `(B)` (`TauCeti.IntervalDiagram.vertexι`), read in cochain degrees through the
 isomorphism of `R_BB(K)` with the extension of its restriction to chain degrees
 (`HomologicalComplex.πStupidTrunc`). -/
 def virtualComplexTopι (B : Finset A) :
     𝒜.partialVirtualComplex k B (subset_refl B) ⟶ 𝒜.virtualComplex k hΓ B where
   app K := ((𝒜.partialVirtualComplex k B (subset_refl B)).obj K).πStupidTrunc
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) ≫
-    HomologicalComplex.extendMap ((𝒜.partialVirtualChainDiagram k hΓ B).obj K).topι
+    HomologicalComplex.extendMap (((𝒜.partialVirtualChainDiagram k hΓ B).obj K).vertexι ⊤)
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))
   naturality K L h := by
-    -- `πStupidTrunc` is natural and `topι` is natural in the diagram. The two composites agree
+    -- `πStupidTrunc` is natural and `vertexι` is natural in the diagram. The two composites agree
     -- because the restriction of `R_BB` along `h` is, definitionally, the component at the top
     -- interval of the map of diagrams, `R_BB` being the value at `(⊤, ⊤) = (B, B)`.
     have hTop := congrArg (HomologicalComplex.extendMap · (ComplexShape.embeddingUpIntLE
       (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))))
-      (IntervalDiagram.topι_totalMap ((𝒜.partialVirtualChainDiagram k hΓ B).map h))
+      (IntervalDiagram.vertexι_totalMap ((𝒜.partialVirtualChainDiagram k hΓ B).map h) ⊤)
     simp only [HomologicalComplex.extendMap_comp] at hTop
     -- The goal typechecks only up to unfolding `stupidTrunc` and the diagram, so `rw` and `simp`
     -- cannot rewrite in it; the two naturality squares are pasted by unification instead.
@@ -201,7 +201,7 @@ theorem virtualComplexTopι_app (B : Finset A) (K : (Compacts (TopCat.of X))ᵒ�
     (𝒜.virtualComplexTopι k hΓ B).app K =
       ((𝒜.partialVirtualComplex k B (subset_refl B)).obj K).πStupidTrunc
           (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) ≫
-        HomologicalComplex.extendMap ((𝒜.partialVirtualChainDiagram k hΓ B).obj K).topι
+        HomologicalComplex.extendMap (((𝒜.partialVirtualChainDiagram k hΓ B).obj K).vertexι ⊤)
           (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) :=
   (rfl)
 
@@ -218,14 +218,14 @@ theorem quasiIso_virtualComplexTopι_app_empty (K : (Compacts (TopCat.of X))ᵒ�
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ ∅, (finrank ℝ (E α) : ℤ)))) := by
     rw [HomologicalComplex.isIso_πStupidTrunc_iff, partialVirtualComplex_obj]
     infer_instance
-  have : QuasiIso ((𝒜.partialVirtualChainDiagram k hΓ ∅).obj K).topι :=
-    IntervalDiagram.quasiIso_topι _ fun I J hIJ _ ↦ by
+  have : QuasiIso (((𝒜.partialVirtualChainDiagram k hΓ ∅).obj K).vertexι ⊤) :=
+    IntervalDiagram.quasiIso_vertexι_top _ fun I J hIJ _ ↦ by
       obtain rfl : I = J := NonemptyInterval.ext (Subsingleton.elim _ _)
       rw [show homOfLE hIJ = 𝟙 I from Subsingleton.elim _ _, op_id, CategoryTheory.Functor.map_id]
       infer_instance
   rw [virtualComplexTopι_app]
   exact (quasiIso_iff_comp_left _ _).2 ((HomologicalComplex.quasiIso_extendMap_iff
-    ((𝒜.partialVirtualChainDiagram k hΓ ∅).obj K).topι
+    (((𝒜.partialVirtualChainDiagram k hΓ ∅).obj K).vertexι ⊤)
     (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ ∅, (finrank ℝ (E α) : ℤ)))).2 this)
 
 /-! ### The empty compact set -/
