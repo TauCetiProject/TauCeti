@@ -48,7 +48,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
     Set (finiteAdelicUnitaryGroup E ι)) (K : Set _))] [FiniteDimensional k W]
 
 /-- Transfer finiteness of the rational class set to the range presentation used by coinduction. -/
-local instance finite_doubleCoset_finiteRationalEmbedding_range :
+instance finite_doubleCoset_finiteRationalEmbedding_range :
     Finite (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
       Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) := by
   simpa only [finiteRationalPoints_def] using
