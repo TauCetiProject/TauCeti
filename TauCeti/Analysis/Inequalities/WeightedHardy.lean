@@ -30,8 +30,10 @@ from `L^p` to `L^q` exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmund
 Every bound `‖T f‖_q ≤ C ‖f‖_p` of the operator dominates the Muckenhoupt constant. For `x > X`,
 `T f(x) ≥ v(x) ∫_{t ≤ X} u f`, so `‖v 1_{(X, ∞)}‖_q ∫ u 1_{(-∞, X]} f ≤ C ‖f‖_p` for every `f`.
 By the duality of `L^p` and `L^{p'}`
-(`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`), this bounds
-`‖u 1_{(-∞, X]}‖_{p'}` by `C / ‖v 1_{(X, ∞)}‖_q`.
+(`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`), when `C < ∞` and
+`‖v 1_{(X, ∞)}‖_q ≠ 0` this bounds `‖u 1_{(-∞, X]}‖_{p'}` by `C / ‖v 1_{(X, ∞)}‖_q`, which is the
+product bound `‖u 1_{(-∞, X]}‖_{p'} ‖v 1_{(X, ∞)}‖_q ≤ C`. The product bound holds trivially when
+`C = ∞`, and when `‖v 1_{(X, ∞)}‖_q = 0`, where the product is `0`.
 
 ## Main results
 
