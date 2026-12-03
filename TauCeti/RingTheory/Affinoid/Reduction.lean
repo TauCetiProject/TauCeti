@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.RingTheory.Affinoid.PowerBounded
+public import TauCeti.RingTheory.Affinoid.Continuity
 public import TauCeti.RingTheory.Nagata
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.Maps.Strict.Basic
@@ -240,9 +241,11 @@ theorem reductionMap_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B)
 induced by the homomorphism as a continuous ring homomorphism (every homomorphism of affinoid
 algebras is continuous, `TauCeti.IsAffinoidAlgebra.continuous_algHom`). -/
 theorem toRingHom_reductionMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
-    (hB : IsAffinoidAlgebra K B) (hf : Continuous f) :
-    (f.reductionMap hA hB).toRingHom = CanonicalReduction.map f.toRingHom hf
-      fun a ha ↦ coe_powerBoundedMap f hA hB ⟨a, ha⟩ ▸ (f.powerBoundedMap hA hB ⟨a, ha⟩).property :=
+    (hB : IsAffinoidAlgebra K B) :
+    (f.reductionMap hA hB).toRingHom =
+      haveI := hA.isNoetherianRing
+      CanonicalReduction.map f.toRingHom (hB.continuous_algHom f) fun _ ha ↦
+        mem_powerBoundedSubring.mpr (hB.isPowerBounded_map f (mem_powerBoundedSubring.mp ha)) :=
   Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, reductionMap_mk,
       CanonicalReduction.map_mk]

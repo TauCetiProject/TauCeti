@@ -137,10 +137,8 @@ theorem canonicalSpecialization_unitGaussPoint_asIdeal :
   refine Ideal.ext fun f ↦ ?_
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective f
   rw [mk_mem_canonicalSpecialization_asIdeal_iff, Homeomorph.setCongr_apply, Ideal.mem_bot,
-    Ideal.Quotient.eq_zero_iff_mem,
-    mem_topologicallyNilpotentIdeal, isTopologicallyNilpotent_iff_unitGaussValuation_lt_one,
-    ← map_one (unitGaussValuation n K), ← not_le, ← not_le, ← unitGaussPoint_vle_iff,
-    ← valuation_le_iff, map_one]
+    Ideal.Quotient.eq_zero_iff_mem, mem_topologicallyNilpotentIdeal,
+    isTopologicallyNilpotent_iff_unitGaussValuation_lt_one, unitGaussPoint_valuation_lt_one_iff]
 
 /-- The canonical reduction of the closed polydisc over a nontrivially normed ultrametric field is
 a domain, since its zero ideal is the specialization of the unit Gauss point. -/

@@ -20,7 +20,8 @@ topological nilpotence of a positive power implies topological nilpotence of the
 No completeness, uniformity or noetherianity is required. A topological ring isomorphism
 induces a ring isomorphism of canonical reductions, and more generally a continuous ring
 homomorphism carrying `A°` into `B°` induces a ring homomorphism `A° / A°° → B° / B°°`,
-functorially.
+functorially; for a topological ring isomorphism it underlies the induced isomorphism
+(`TauCeti.Huber.CanonicalReduction.toRingHom_ringEquiv`).
 
 For an ultrametric normed field `K`, `K°` is a local ring with maximal ideal `K°°`, canonically
 isomorphic to the valuation ring `𝒪[K]`, so `CanonicalReduction K ≃+* 𝓀[K]`. When `K` is
@@ -151,6 +152,19 @@ theorem CanonicalReduction.map_comp (ψ : B →+* C) (hψ : Continuous ψ)
     CanonicalReduction.map (ψ.comp φ) (hψ.comp hφ) (fun a ha ↦ hψplus _ (hφplus a ha)) =
       (CanonicalReduction.map ψ hψ hψplus).comp (CanonicalReduction.map φ hφ hφplus) :=
   Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
+
+/-- The ring homomorphism underlying the isomorphism of canonical reductions induced by a
+topological ring isomorphism `e` is the map of canonical reductions induced by `e`. -/
+theorem CanonicalReduction.toRingHom_ringEquiv (e : A ≃+* B) (he : Continuous e)
+    (he' : Continuous e.symm) :
+    (CanonicalReduction.ringEquiv e he he').toRingHom =
+      CanonicalReduction.map e.toRingHom he
+        fun _ ha ↦ mem_powerBoundedSubring.mpr <|
+          (isPowerBounded_ringEquiv_iff e he he').mpr (mem_powerBoundedSubring.mp ha) :=
+  Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ringEquiv_mk,
+      map_mk]
+    exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (powerBoundedSubringEquiv_apply e he he' a))
 
 end Map
 
