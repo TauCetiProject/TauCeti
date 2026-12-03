@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Riesz derivatives of Schwartz functions
 
-We define `SchwartzMap.rieszDeriv` using Mathlib’s inverse Fourier transform with the
-homogeneous symbol `(2 * Real.pi * ‖ξ‖) ^ s`. We show that the weighted transform is integrable
-for orders above minus the dimension using `TauCeti.integrableOn_norm_rpow_ball`, and use
-Schwartz Fourier inversion to obtain
-`SchwartzMap.rieszDeriv_zero`.
+The order-`s` Riesz derivative `SchwartzMap.rieszDeriv` represents the fractional power
+`(-Δ)^(s/2)` on Schwartz inputs by the Fourier multiplier `(2 * Real.pi * ‖ξ‖) ^ s`.
+For `s > -dim E`, Schwartz singular-weight integrability ensures the inverse Fourier integral
+converges and the operator is additive. It preserves complex scalar multiplication and zero
+at every order, and at order zero it is the identity.
 -/
 
 public section
@@ -48,28 +49,42 @@ theorem integrable_rieszDeriv_symbol_smul_fourier (f : 𝓢(E, ℂ)) {s : ℝ}
   have hc : 0 ≤ 2 * Real.pi := by positivity
   simp only [Real.mul_rpow hc (norm_nonneg _), mul_smul]
   apply Integrable.smul
-  have hmeas : Measurable (fun ξ ↦ ‖ξ‖ ^ s • 𝓕 f ξ) :=
-    (measurable_norm.pow_const s).smul (𝓕 f).continuous.measurable
-  have hball : IntegrableOn (fun ξ ↦ ‖ξ‖ ^ s • 𝓕 f ξ) (Metric.ball 0 1) := by
-    have hkernel : IntegrableOn (fun ξ : E ↦ ‖ξ‖ ^ s) (Metric.ball 0 1) :=
-      TauCeti.integrableOn_norm_rpow_ball hs
-    refine (hkernel.const_mul (SchwartzMap.seminorm ℝ 0 0 (𝓕 f))).mono'
-      hmeas.aestronglyMeasurable ?_
-    filter_upwards with ξ
-    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg ξ) _), mul_comm]
-    gcongr
-    exact (𝓕 f).norm_le_seminorm ℝ ξ
-  have htail : IntegrableOn (fun ξ ↦ ‖ξ‖ ^ s • 𝓕 f ξ) (Metric.ball 0 1)ᶜ := by
-    refine ((𝓕 f).integrable_pow_mul volume ⌈s⌉₊).integrableOn.mono'
-      hmeas.aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball.compl] with ξ hξ
-    have hξnorm : 1 ≤ ‖ξ‖ := by
-      simpa only [Set.mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] using hξ
-    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg ξ) _)]
-    gcongr
-    rw [← Real.rpow_natCast]
-    exact Real.rpow_le_rpow_of_exponent_le hξnorm (Nat.le_ceil s)
-  simpa only [Set.union_compl_self, integrableOn_univ] using hball.union htail
+  cases subsingleton_or_nontrivial E with
+  | inr hE =>
+    have hmeas : AEStronglyMeasurable (fun ξ ↦ ‖ξ‖ ^ s • 𝓕 f ξ) volume :=
+      ((measurable_norm.pow_const s).smul (𝓕 f).continuous.measurable).aestronglyMeasurable
+    apply (integrable_norm_iff hmeas).mp
+    simpa only [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+      (𝓕 f).integrable_norm_rpow_mul_norm_of_neg_finrank_lt volume hs
+  | inl hE =>
+    have hdim : Module.finrank ℝ E = 0 := Module.finrank_eq_zero_of_subsingleton ℝ E
+    have hs0 : 0 < s := by simpa [hdim] using hs
+    have hzero : (fun ξ : E ↦ ‖ξ‖ ^ s • 𝓕 f ξ) = 0 := by
+      funext ξ
+      have hξ : ξ = 0 := Subsingleton.elim _ _
+      simp only [hξ, norm_zero, Real.zero_rpow hs0.ne', zero_smul, Pi.zero_apply]
+    rw [hzero]
+    exact integrable_zero E ℂ volume
+
+/-- At orders strictly greater than minus the dimension, the Riesz derivative preserves sums. -/
+theorem rieszDeriv_add (f g : 𝓢(E, ℂ)) {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s) :
+    (f + g).rieszDeriv s = f.rieszDeriv s + g.rieszDeriv s := by
+  funext x
+  simp only [rieszDeriv_apply, Pi.add_apply, FourierTransform.fourier_add, _root_.add_apply,
+    smul_add]
+  exact congrFun ((f.integrable_rieszDeriv_symbol_smul_fourier hs).fourierInv_add
+    (g.integrable_rieszDeriv_symbol_smul_fourier hs)) x
+
+/-- The Riesz derivative commutes with complex scalar multiplication at every order. -/
+@[simp] theorem rieszDeriv_smul (c : ℂ) (f : 𝓢(E, ℂ)) (s : ℝ) :
+    (c • f).rieszDeriv s = c • f.rieszDeriv s := by
+  funext x
+  simp only [rieszDeriv_apply, Pi.smul_apply, FourierTransform.fourier_smul, _root_.smul_apply,
+    smul_comm _ c, ← Pi.smul_def, Real.fourierInv_const_smul]
+
+/-- The Riesz derivative of the zero Schwartz function is zero at every order. -/
+@[simp] theorem zero_rieszDeriv (s : ℝ) : (0 : 𝓢(E, ℂ)).rieszDeriv s = 0 := by
+  simpa only [zero_smul] using rieszDeriv_smul (0 : ℂ) (0 : 𝓢(E, ℂ)) s
 
 /-- The order-zero Riesz derivative is the original Schwartz function. -/
 @[simp] theorem rieszDeriv_zero (f : 𝓢(E, ℂ)) : f.rieszDeriv 0 = (f : E → ℂ) := by
