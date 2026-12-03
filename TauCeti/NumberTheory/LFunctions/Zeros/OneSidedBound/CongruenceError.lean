@@ -39,7 +39,7 @@ Here `n` is bounded by the last rank, and the box cap allows at most `n` rows of
 `2xb` at each of the `f` places. For the one-lift divisibility bound at step `j`, take
 `n = n_{j+1}` and let `B` count boxes in columns of height below `n` before erasure.
 The estimate is uniform over real bases `2 ≤ p ≤ x₁`, in particular over all small primes. -/
-theorem jet_congruence_error_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+theorem jetCongruenceError_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) {n B : ℕ} {p : ℝ}
     (hp : 2 ≤ p) (hpx : p ≤ D.x₁)
     (hn : n ≤ 3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1))
@@ -64,12 +64,7 @@ theorem jet_congruence_error_le {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   have hn₀ : n ≤ D.b := hn'.trans
     ((Nat.pow_le_pow_right (by omega) (by decide : 7 ≤ 10 ^ 6)).trans
       (D.pow_x_le_x₁.trans hx₁b))
-  have hf_totient : f = (P.q₁ (22 * D.e)).totient := by
-    simpa only [f] using ZMod.card_units_eq_totient (P.q₁ (22 * D.e))
-  have hf : f ≤ D.b := by
-    rw [hf_totient]
-    exact (Nat.totient_le _).trans (Nat.le_of_dvd D.b_pos
-      ((dvd_mul_right _ D.x₁).trans D.order_mul_dvd_b))
+  have hf : f ≤ D.b := D.card_units_le_b
   have hb : 2 ≤ D.b := by omega
   have hxb : x ≤ D.b := hxx₁.trans hx₁b
   have hbox : max B 1 ≤ D.b ^ 5 := by
@@ -82,7 +77,7 @@ theorem jet_congruence_error_le {P : Parameters} {vacuumBound : ℝ≥0} {x : �
     (by positivity) hboxR
   have hsep : D.x₁ ^ 24 ≤ D.b :=
     (Nat.pow_le_pow_right D.x₁_pos (by decide : 24 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
-  have hprod := mul_rank_pow_three_mul_second_cutoff_le_large_cutoff (by omega)
+  have hprod := chainLength_mul_rank_pow_three_mul_cutoff_le (by omega)
     (hm.trans (by omega)) hn' hxx₁ hsep
   have hprodR : (m : ℝ) * (n : ℝ) ^ 3 * p ≤ D.b :=
     (mul_le_mul_of_nonneg_left hpx (by positivity)).trans (by exact_mod_cast hprod)

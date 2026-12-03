@@ -123,15 +123,21 @@ theorem pow_101_le_level : D.b ^ 101 ≤ D.N := by
   exact (pow_le_pow_right₀ D.b_pos (by omega : 101 ≤ (2 : ℕ) ^ D.e)).trans
     D.pow_chainLength_le_level
 
+/-- The number of cyclotomic place labels is at most the large cutoff, since the
+cyclotomic order divides that cutoff. -/
+theorem card_units_le_b : Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ ≤ D.b := by
+  rw [ZMod.card_units_eq_totient]
+  exact (Nat.totient_le _).trans (Nat.le_of_dvd D.b_pos
+    ((dvd_mul_right _ D.x₁).trans D.order_mul_dvd_b))
+
 /-- Even with one ramification condition per cyclotomic place, the fractional codimension
 budget at the level prime is at most `1 / b ^ 8`. -/
 theorem f_div_level_sub_one_le :
     (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) / ((D.N : ℝ) - 1) ≤
       1 / (D.b : ℝ) ^ 8 := by
-  have hq := (dvd_mul_right (P.q₁ (22 * D.e)) D.x₁).trans D.order_mul_dvd_b
   have hf : Fintype.card (InfinitePlace (P.hostField (22 * D.e))) ≤ D.b := by
-    rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
-    exact (Nat.totient_le _).trans (Nat.le_of_dvd D.b_pos hq)
+    rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))]
+    exact D.card_units_le_b
   exact f_div_N_sub_one_le hf
     ((pow_le_pow_right₀ D.b_pos (by decide : 10 ≤ 101)).trans D.pow_101_le_level)
 

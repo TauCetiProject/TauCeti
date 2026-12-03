@@ -156,9 +156,9 @@ theorem definiteRank_le_pow_seven {x m r j : ℕ} (hx : 20 ≤ x) (hj : j ≤ x)
     _ ≤ 20 * x ^ 6 := by omega
     _ ≤ x ^ 7 := by rw [pow_succ' x 6]; exact Nat.mul_le_mul_right _ hx
 
-/-- The second cutoff `x₁` times the chain length and the cube of the rank fits within the
-large cutoff `b` when `x₁^24 ≤ b`. -/
-theorem mul_rank_pow_three_mul_second_cutoff_le_large_cutoff {x m n x₁ b : ℕ}
+/-- If `2 ≤ x ≤ x₁`, `m ≤ 2 * x`, `n ≤ x^7` and `x₁^24 ≤ b`, then the product of the
+chain length `m`, the cube of the rank `n` and the second cutoff `x₁` is at most `b`. -/
+theorem chainLength_mul_rank_pow_three_mul_cutoff_le {x m n x₁ b : ℕ}
     (hx : 2 ≤ x) (hm : m ≤ 2 * x) (hn : n ≤ x ^ 7) (hxx₁ : x ≤ x₁) (hsep : x₁ ^ 24 ≤ b) :
     m * n ^ 3 * x₁ ≤ b := by
   have hbound : m * n ^ 3 ≤ x₁ ^ 23 := calc
