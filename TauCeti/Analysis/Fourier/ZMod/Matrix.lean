@@ -108,7 +108,7 @@ theorem transpose_dftMatrix : (dftMatrix N)ᵀ = dftMatrix N := by
 theorem isSymm_dftMatrix : (dftMatrix N).IsSymm :=
   transpose_dftMatrix
 
-/-- The entry of the conjugate transpose at frequency `k` and position `j` is the character at
+/-- The entry of the conjugate transpose at position `k` and frequency `j` is the character at
 `j * k`. -/
 theorem conjTranspose_dftMatrix_apply (k j : ZMod N) :
     (dftMatrix N)ᴴ k j = ZMod.stdAddChar (j * k) := by
