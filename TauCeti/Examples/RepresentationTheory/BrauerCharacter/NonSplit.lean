@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
@@ -30,8 +31,13 @@ The trivial module has Brauer character `1, 1, 1`.
 These two functions are linearly independent when `3 ≠ 0` in `L`, for instance for `L = ℂ`, but
 they span a plane in the three-dimensional space of functions on `C₃`
 (`linearIndependent_brauerCharacters`, `finrank_span_brauerCharacters_lt`): without a splitting
-field these Brauer characters are independent but do not form a basis. That the trivial module
-and `𝔽₄` are all the simple `𝔽₂[C₃]`-modules is not formalized in this file.
+field these Brauer characters are independent but do not form a basis.
+
+The trivial module and `𝔽₄` are all the simple `𝔽₂[C₃]`-modules
+(`nonempty_equiv_trivial_or_mulAlphaRep`), and they are not isomorphic
+(`not_nonempty_equiv_trivial_mulAlphaRep`). Against them, `C₃` has three `2`-regular classes
+(`card_pRegularConjClasses_two`): two simple modules for three classes, so the count of simple
+modules by `p`-regular classes needs a splitting field.
 -/
 
 public section
@@ -194,5 +200,111 @@ theorem finrank_span_brauerCharacters_lt {L : Type*} [CommRing L] [Nontrivial L]
   calc finrank L (Submodule.span L (Set.range (brauerCharacters (L := L))))
       ≤ Fintype.card (Fin 2) := finrank_range_le_card _
     _ < finrank L (C₃ → L) := by simp
+
+/-! ### The simple `𝔽₂[C₃]`-modules -/
+
+/-- Every element of `C₃` is a power of `r`. -/
+private theorem r_pow_val_toAdd (g : C₃) : r ^ (Multiplicative.toAdd g).val = g := by
+  revert g
+  decide
+
+/-- A representation of `C₃` is determined by the action of `r`: `g` acts by its power. -/
+private theorem apply_eq_pow {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (σ : Representation (ZMod 2) C₃ V) (g : C₃) : σ g = σ r ^ (Multiplicative.toAdd g).val := by
+  rw [← map_pow, r_pow_val_toAdd]
+
+/-- The linear map `𝔽₂² → V` sending the standard basis to `v` and `T v`. In the cyclic basis
+`v, T v` of an irreducible module on which `T = σ r` fixes no nonzero vector, it carries
+`mulAlpha` to `T`. -/
+private noncomputable def cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (T : Module.End (ZMod 2) V) (v : V) : (Fin 2 → ZMod 2) →ₗ[ZMod 2] V :=
+  (Pi.basisFun (ZMod 2) (Fin 2)).constr (ZMod 2) ![v, T v]
+
+private theorem cyclicMap_single_zero {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (T : Module.End (ZMod 2) V) (v : V) : cyclicMap T v (Pi.single 0 1) = v := by
+  rw [cyclicMap, ← Pi.basisFun_apply, Module.Basis.constr_basis]
+  rfl
+
+private theorem cyclicMap_single_one {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (T : Module.End (ZMod 2) V) (v : V) : cyclicMap T v (Pi.single 1 1) = T v := by
+  rw [cyclicMap, ← Pi.basisFun_apply, Module.Basis.constr_basis]
+  rfl
+
+/-- If `T (T v) = v + T v`, then `cyclicMap T v` carries `mulAlpha` to `T`. -/
+private theorem comp_cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (T : Module.End (ZMod 2) V) (v : V) (hv : T (T v) = v + T v) :
+    T ∘ₗ cyclicMap T v = cyclicMap T v ∘ₗ Matrix.mulVecLin mulAlpha := by
+  refine (Pi.basisFun (ZMod 2) (Fin 2)).ext fun i ↦ ?_
+  fin_cases i
+  · have h : mulAlpha.mulVec (Pi.single 0 1) = Pi.single 1 1 := by
+      unfold mulAlpha
+      decide
+    simp [h, cyclicMap_single_zero, cyclicMap_single_one]
+  · have h : mulAlpha.mulVec (Pi.single 1 1) = Pi.single 0 1 + Pi.single 1 1 := by
+      unfold mulAlpha
+      decide
+    simp [h, map_add, cyclicMap_single_zero, cyclicMap_single_one, hv]
+
+/-- **The simple `𝔽₂[C₃]`-modules are the trivial module and `𝔽₄`.** Let `T` be the action of
+`r` on an irreducible representation, so `T³ = 1`. If `T` fixes a nonzero vector `v`, then `C₃`
+fixes the line through `v`, which is everything, and the representation is trivial. Otherwise,
+for every `v`, the vector `T² v + T v + v` is fixed by `T`, so it vanishes; then `T² v = v + T v`
+in characteristic `2`, and `v, T v` span a copy of `𝔽₄` with `r` acting by `α`. -/
+theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    {σ : Representation (ZMod 2) C₃ V} (hσ : σ.IsIrreducible) :
+    Nonempty (σ.Equiv (trivial (ZMod 2) C₃ (ZMod 2))) ∨ Nonempty (σ.Equiv mulAlphaRep) := by
+  let := hσ
+  have := hσ.nontrivial
+  have h3 (w : V) : σ r (σ r (σ r w)) = w := by
+    have h : σ r ^ 3 = 1 := by rw [← map_pow, show r ^ 3 = 1 by decide, map_one]
+    simpa [pow_succ, mul_apply_eq_comp] using LinearMap.congr_fun h w
+  by_cases hfix : ∃ v : V, v ≠ 0 ∧ σ r v = v
+  · obtain ⟨v, hv, hrv⟩ := hfix
+    have hgv (g : C₃) : σ g v = v := by
+      rw [apply_eq_pow, pow_apply_eq_iterate, Function.iterate_fixed hrv]
+    let f : IntertwiningMap (trivial (ZMod 2) C₃ (ZMod 2)) σ :=
+      ⟨LinearMap.toSpanSingleton (ZMod 2) V v, fun g ↦ by ext; simp [hgv]⟩
+    have hf : f ≠ 0 := fun h ↦ hv (by simpa [f] using DFunLike.congr_fun h 1)
+    exact Or.inl ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
+  · push Not at hfix
+    obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    have hT : σ r (σ r v) = v + σ r v := by
+      have hu := hfix (σ r (σ r v) + σ r v + v)
+      rw [map_add, map_add, h3] at hu
+      have h0 : σ r (σ r v) + σ r v + v = 0 := by
+        by_contra hne
+        exact hu hne (by abel)
+      rw [add_assoc] at h0
+      rw [eq_neg_of_add_eq_zero_left h0, ZModModule.neg_eq_self, add_comm]
+    have := isIrreducible_mulAlphaRep
+    have hgen : mulAlphaRep r = Matrix.mulVecLin mulAlpha := by
+      rw [mulAlphaRep_apply, toAdd_ofAdd, ZMod.val_one, pow_one]
+    let f : IntertwiningMap mulAlphaRep σ :=
+      ⟨cyclicMap (σ r) v, fun g ↦ by
+        rw [apply_eq_pow σ g, apply_eq_pow mulAlphaRep g, hgen,
+          Module.End.commute_pow_left_of_commute (comp_cyclicMap (σ r) v hT)]⟩
+    have hf : f ≠ 0 := fun h ↦ hv (by
+      simpa [f, cyclicMap_single_zero] using DFunLike.congr_fun h (Pi.single 0 1))
+    exact Or.inr ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
+
+/-- The trivial module and `𝔽₄` are not isomorphic: they have dimensions `1` and `2`. -/
+theorem not_nonempty_equiv_trivial_mulAlphaRep :
+    ¬ Nonempty ((trivial (ZMod 2) C₃ (ZMod 2)).Equiv mulAlphaRep) := by
+  rintro ⟨φ⟩
+  have h := φ.toLinearEquiv.finrank_eq
+  rw [finrank_self, finrank_fin_fun] at h
+  exact absurd h (by decide)
+
+/-- **`C₃` has three `2`-regular classes**: every element has order dividing `3`, and `C₃` is
+commutative. Against the two simple `𝔽₂[C₃]`-modules, the count of simple modules by `p`-regular
+classes needs the field to split the group. -/
+theorem card_pRegularConjClasses_two : Nat.card (pRegularConjClasses 2 C₃) = 3 := by
+  have h : pRegularConjClasses 2 C₃ = Set.univ := by
+    ext c
+    obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective c
+    simp only [Set.mem_univ, iff_true, mk_mem_pRegularConjClasses_iff]
+    exact (coprime_two_orderOf g).symm
+  rw [h, Nat.card_univ, ← Nat.card_congr ConjClasses.mkEquiv, Nat.card_eq_fintype_card,
+    Fintype.card_multiplicative, ZMod.card]
 
 end TauCeti.Examples.BrauerCharacterNonSplit
