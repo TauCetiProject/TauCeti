@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
-public import TauCeti.CategoryTheory.Preadditive.TowerDifference
+public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
 
 /-!
 # `lim` and `lim¹` of a tower in a preadditive category
@@ -17,7 +17,7 @@ Let `F : ℕᵒᵖ ⥤ C` be a tower `F₀ ← F₁ ← ⋯` in a preadditive ca
 We define `lim F` and `lim¹ F` as the kernel and the cokernel of the product–difference map
 `F.towerDifference = 1 - s` of `∏ₙ Fₙ`. The kernel is a limit of the tower; the cokernel agrees with
 the first right derived functor of `lim` only under exactness hypotheses on countable products (see
-the module docstring of `TauCeti.CategoryTheory.Preadditive.TowerDifference`).
+the module docstring of `TauCeti.CategoryTheory.Preadditive.Tower.Difference`).
 
 We prove that both constructions are functorial in morphisms of towers, that they vanish for
 pro-zero towers, and that `lim¹` vanishes for a tower whose transitions are split epimorphisms,
@@ -144,11 +144,19 @@ lemma towerLimOneMap_comp [HasCokernel F.towerDifference] [HasCokernel G.towerDi
 
 /-- The morphism induced on `lim` is the morphism of limits of the towers. -/
 @[reassoc]
-lemma towerLimMap_π [HasKernel F.towerDifference] [HasKernel G.towerDifference] (α : F ⟶ G)
+lemma towerLimMap_ι_π [HasKernel F.towerDifference] [HasKernel G.towerDifference] (α : F ⟶ G)
     (n : ℕ) :
     towerLimMap α ≫ kernel.ι G.towerDifference ≫ Pi.π _ n =
       kernel.ι F.towerDifference ≫ Pi.π _ n ≫ α.app (op n) := by
   simp [towerLimMap]
+
+/-- The morphism induced on `lim¹` is induced by the morphism of products of the terms. -/
+@[reassoc]
+lemma π_towerLimOneMap [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
+    (α : F ⟶ G) :
+    cokernel.π F.towerDifference ≫ towerLimOneMap α =
+      Limits.Pi.map (fun n ↦ α.app (op n)) ≫ cokernel.π G.towerDifference := by
+  simp [towerLimOneMap]
 
 end Map
 
@@ -210,6 +218,22 @@ def towerLimConstIso [HasKernel ((Functor.const ℕᵒᵖ).obj A).towerDifferenc
     ((Functor.const ℕᵒᵖ).obj A).towerLim ≅ A :=
   haveI : IsConnected ℕᵒᵖ := IsCofiltered.isConnected _
   ((Functor.const ℕᵒᵖ).obj A).isLimitTowerLimCone.conePointUniqueUpToIso (isLimitConstCone _ A)
+
+/-- The isomorphism `lim ≅ A` for the constant tower on `A` is the projection to any term. -/
+@[reassoc]
+lemma towerLimConstIso_hom [HasKernel ((Functor.const ℕᵒᵖ).obj A).towerDifference] (n : ℕ) :
+    (towerLimConstIso A).hom = kernel.ι _ ≫ Pi.π _ n := by
+  have : IsConnected ℕᵒᵖ := IsCofiltered.isConnected _
+  exact (Category.comp_id _).symm.trans
+    (IsLimit.conePointUniqueUpToIso_hom_comp _ (isLimitConstCone _ A) (op n))
+
+/-- The inverse of the isomorphism `lim ≅ A` for the constant tower on `A` is a section of every
+projection. -/
+@[reassoc]
+lemma towerLimConstIso_inv_ι_π [HasKernel ((Functor.const ℕᵒᵖ).obj A).towerDifference] (n : ℕ) :
+    (towerLimConstIso A).inv ≫ kernel.ι _ ≫ Pi.π _ n = 𝟙 A := by
+  have : IsConnected ℕᵒᵖ := IsCofiltered.isConnected _
+  exact IsLimit.conePointUniqueUpToIso_inv_comp _ (isLimitConstCone _ A) (op n)
 
 /-- The constant tower on `A` has `lim¹ = 0`: its transitions are identities. -/
 theorem isZero_towerLimOne_const [HasCokernel ((Functor.const ℕᵒᵖ).obj A).towerDifference] :

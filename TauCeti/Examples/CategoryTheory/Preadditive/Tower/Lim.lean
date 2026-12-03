@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.TowerLim
 /-!
 # `lim` and `lim¹` of three towers of abelian groups
 
-We compute the categorical `lim` and `lim¹` of `TauCeti.CategoryTheory.Preadditive.TowerLim` for
+We compute the categorical `lim` and `lim¹` of `TauCeti.CategoryTheory.Preadditive.Tower.Lim` for
 three towers in `ModuleCat ℤ`:
 
 * the constant tower on `A` with identity transitions has `lim ≅ A` and `lim¹ = 0`;
