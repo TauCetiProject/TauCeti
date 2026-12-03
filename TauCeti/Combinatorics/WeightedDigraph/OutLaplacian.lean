@@ -38,9 +38,8 @@ products of the weights of their arcs. This file does not prove that theorem.
 * `TauCeti.transpose_outLaplacian_swap`: the transpose of the out-degree Laplacian of the
   transposed weights `swap w` is the in-degree Laplacian `diagonal (fun v => ∑ u, w u v) - of w`
   of `w`.
-* `TauCeti.outLaplacian_swap_eq_transpose_iff`: the out-degree Laplacian of `swap w` is the
-  transpose of that of `w` exactly when `w` is balanced, with equal out-weight and in-weight at
-  every vertex.
+* `TauCeti.outLaplacian_transpose_of_sum_eq_sum`: transposing balanced weights transposes
+  their out-degree Laplacian.
 * `TauCeti.outLaplacian_of_mem_rowStochastic`: for a stochastic matrix `P` the Laplacian is
   `1 - P`; `TauCeti.outLaplacian_of_sum_eq_zero`: for a matrix whose rows sum to `0` it is the
   negative of the matrix.
@@ -124,14 +123,16 @@ theorem transpose_outLaplacian_swap (w : V → V → R) :
   · simp [outLaplacian_def, swap]
   · simp [outLaplacian_def, huv, huv.symm]
 
-/-- The out-degree Laplacian of the transposed weights `swap w` is the transpose of the
-out-degree Laplacian of `w` exactly when `w` is balanced: at every vertex the out-weight
-`∑ u, w v u` equals the in-weight `∑ u, w u v`. -/
-theorem outLaplacian_swap_eq_transpose_iff {w : V → V → R} :
-    outLaplacian (swap w) = (outLaplacian w)ᵀ ↔ ∀ v, ∑ u, w v u = ∑ u, w u v := by
-  rw [← transpose_inj, transpose_transpose, transpose_outLaplacian_swap, outLaplacian_def,
-    sub_left_inj, diagonal_injective.eq_iff, funext_iff]
-  exact forall_congr' fun _ => eq_comm
+/-- When the total outgoing and incoming weights agree at every vertex, the out-degree
+Laplacian of the transposed weights is the transpose of the original Laplacian. -/
+theorem outLaplacian_transpose_of_sum_eq_sum {w : V → V → R}
+    (h : ∀ v, ∑ u, w v u = ∑ u, w u v) :
+    outLaplacian (fun u v ↦ w v u) = (outLaplacian w)ᵀ := by
+  ext u v
+  by_cases huv : u = v
+  · subst v
+    simp [h]
+  · simp [huv, Ne.symm huv]
 
 /-- For a weight function whose rows sum to `0`, such as the generator of a continuous-time
 Markov chain, the out-degree Laplacian is the negative of the matrix of weights. -/

@@ -126,10 +126,7 @@ private theorem twiceTowerDeg_le :
     (pow_le_pow_left₀ (log_natCast_nonneg x)
       (log_le_log (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hxx₁)) 6).trans D.log_x₁_pow_le
   have hdyadic : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
-    have hsq : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := by
-      calc
-        _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
-        _ = _ := by rw [mul_pow, sq_sqrt (by positivity)]; norm_num
+    have hsq : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast D.chainLength_sq_mem.2
     calc
       _ = (((2 : ℝ) ^ D.e) ^ 2) ^ 11 := by
         rw [← pow_mul, ← pow_mul, Nat.mul_comm 22 D.e]

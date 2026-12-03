@@ -34,10 +34,6 @@ identity behind the Markov chain tree theorem.
 * `TauCeti.det_submatrix_diagonal_sub_of`: the principal minors of the in-degree Laplacian
   `diagonal (fun v ↦ ∑ u, w u v) - of w` are the arborescence sums of the transposed weights
   `swap w`, which count the spanning arborescences in which the root reaches every vertex.
-* `TauCeti.arborescenceSum_eq_arborescenceSum_swap_of_sum_eq_sum` and
-  `TauCeti.arborescenceSum_eq_arborescenceSum_of_sum_eq_sum`: for balanced weights, with equal
-  out-weight and in-weight at every vertex, the arborescence sum does not depend on the root, and
-  it equals the arborescence sum of the transposed weights.
 * `TauCeti.arborescenceSum_vecMul_outLaplacian_eq_zero`: `τ L = 0` for the row vector `τ` of
   arborescence sums.
 * `TauCeti.arborescenceSum_vecMul_of_mem_rowStochastic`: `τ P = τ` for a row-stochastic matrix
@@ -61,16 +57,12 @@ vector to the coordinate vector of `j`, and `adj B * B = det B • 1` then gives
 `det B = adj B j j`, which is the diagonal entry `adj L j j`, the principal minor at `j`. This
 works over every commutative ring directly, without passing to indeterminate weights.
 
-For balanced weights the out-degree Laplacian of the transposed weights is the transpose of the
-out-degree Laplacian, and the adjugate commutes with transposition; reading the adjugate form
-through the transpose identifies the arborescence sum of `w` at `i` with that of `swap w` at `j`.
-
 ## References
 
 * W. T. Tutte, *The dissection of equilateral triangles into equilateral triangles*,
   Proc. Cambridge Philos. Soc. 44 (1948), 463–482.
 * R. P. Stanley, *Topics in Algebraic Combinatorics*, author's draft, version of 1 February
-  2013, Chapter 10, Corollary 10.3 and Theorem 10.4 with the note after it, p. 193.
+  2013, Chapter 10, Theorem 10.4 and the note after it, p. 193.
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
   §4.4, p. 117 (the Markov chain tree theorem).
 -/
@@ -243,23 +235,6 @@ theorem det_submatrix_diagonal_sub_of (w : V → V → R) (r : V) :
       arborescenceSum (swap w) r := by
   rw [← transpose_outLaplacian_swap, ← transpose_submatrix, det_transpose,
     det_submatrix_outLaplacian]
-
-/-- For balanced weights, with out-weight `∑ u, w v u` equal to in-weight `∑ u, w u v` at every
-vertex, the arborescence sum of `w` at any vertex `i` equals the arborescence sum of the
-transposed weights `swap w` at any vertex `j`. -/
-theorem arborescenceSum_eq_arborescenceSum_swap_of_sum_eq_sum {w : V → V → R}
-    (h : ∀ v, ∑ u, w v u = ∑ u, w u v) (i j : V) :
-    arborescenceSum w i = arborescenceSum (swap w) j := by
-  rw [← adjugate_outLaplacian w j i, ← adjugate_outLaplacian (swap w) i j,
-    outLaplacian_swap_eq_transpose_iff.2 h, ← adjugate_transpose, transpose_apply]
-
-/-- For balanced weights, with out-weight `∑ u, w v u` equal to in-weight `∑ u, w u v` at every
-vertex, the arborescence sum does not depend on the root. -/
-theorem arborescenceSum_eq_arborescenceSum_of_sum_eq_sum {w : V → V → R}
-    (h : ∀ v, ∑ u, w v u = ∑ u, w u v) (i j : V) :
-    arborescenceSum w i = arborescenceSum w j := by
-  rw [arborescenceSum_eq_arborescenceSum_swap_of_sum_eq_sum h i i,
-    arborescenceSum_eq_arborescenceSum_swap_of_sum_eq_sum h j i]
 
 /-- The row vector of arborescence sums is a left null vector of the out-degree Laplacian:
 `∑ u, τ u * L u v = 0` for every `v`, where `τ r = arborescenceSum w r`. -/

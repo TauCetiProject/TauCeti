@@ -38,6 +38,8 @@ all of which a construction transporting a group of matrices along a change of s
   undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
+  exactly when its scalar is congruent to `1`, for nonempty `n`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
@@ -163,6 +165,18 @@ theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
     g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
       ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
   simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
+
+variable (n) in
+/-- For a nonempty index type, a scalar matrix reduces to the identity modulo an ideal exactly
+when its scalar is congruent to `1` modulo that ideal. -/
+theorem scalar_mem_ker_map_quotientMk_iff [Nonempty n] (I : Ideal R) (a : Rˣ) :
+    scalar n a ∈ (map (Ideal.Quotient.mk I)).ker ↔ (a : R) - 1 ∈ I := by
+  rw [MonoidHom.mem_ker, map_scalar, Units.ext_iff, coe_scalar, Units.val_one,
+    ← (Matrix.scalar n).map_one, Matrix.scalar_inj]
+  rw [Units.coe_map]
+  -- The underlying monoid hom of the quotient ring hom has the same function.
+  change Ideal.Quotient.mk I (a : R) = 1 ↔ _
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
 
 /-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
 `ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/
