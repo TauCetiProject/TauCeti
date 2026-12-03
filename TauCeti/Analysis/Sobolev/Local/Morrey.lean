@@ -49,11 +49,12 @@ applied on such a `W`; the vector-valued statement follows coordinatewise in a b
   `MemWkpLoc p Ω 1` subtract on `Ω`.
 * `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp`: the Morrey sup bound
   controls the representative on a compact set by a Sobolev seminorm on a compact neighborhood.
+* `TauCeti.MemWkpLoc.exists_dist_preciseRepresentative_le_eLpNormWkp_sub`: the same estimate
+  controls the distance between two representatives by the seminorm of their difference.
 * `TauCeti.MemWkpLoc.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNormWkp_sub`:
   local Sobolev Cauchy convergence gives uniform Cauchy convergence on compact subsets.
-* `TauCeti.MemWkpLoc.tendstoUniformlyOn_preciseRepresentative_of_tendsto_eLpNormWkp`:
-  local Sobolev convergence gives uniform convergence to the representative of the limit on
-  compact subsets.
+* `TauCeti.MemWkpLoc.tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNormWkp`:
+  local Sobolev convergence gives locally uniform convergence to the representative of the limit.
 * `TauCeti.MemWkpLoc.exists_holderOnWith_preciseRepresentative_of_isCompact`: Hölder continuity
   with exponent `1 - 2 / p` on compact subsets of `Ω`.
 * `TauCeti.MemWkpLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact`: the endpoint
@@ -329,9 +330,24 @@ theorem MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp (hp : 2 < p)
   rw [add_mul, mul_right_comm C]
   gcongr
 
+/-- For `p > 2` and compact `K ⊆ Ω`, the distance between precise representatives of two
+`W^{1,p}_loc` maps on `K` is bounded by the Sobolev seminorm of their difference on one compact
+set `L ⊆ Ω`, with a constant independent of the two maps. -/
+theorem MemWkpLoc.exists_dist_preciseRepresentative_le_eLpNormWkp_sub (hp : 2 < p)
+    {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    ∃ L ⊆ (Ω : Set ℂ), IsCompact L ∧ ∃ C : ℝ, ∀ {u v : ℂ → F},
+      MemWkpLoc p Ω 1 u → MemWkpLoc p Ω 1 v → ∀ x ∈ K,
+        dist (preciseRepresentative volume u x) (preciseRepresentative volume v x) ≤
+          C * (eLpNormWkp p L 1 (u - v)).toReal := by
+  obtain ⟨L, hLΩ, hL, C, hsup⟩ :=
+    MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp (F := F) hp hK hKΩ
+  refine ⟨L, hLΩ, hL, C, fun {u v} hu hv x hx => ?_⟩
+  have hb := hsup (hu.sub hv) x hx
+  rwa [hu.eqOn_preciseRepresentative_sub hp hv (hKΩ hx), Pi.sub_apply, ← dist_eq_norm] at hb
+
 /-- If `2 < p` and the order-one Sobolev seminorms of pairwise differences tend to zero on
 every compact subset of `Ω`, the precise representatives are uniformly Cauchy on each such
-subset, by `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp`. -/
+subset, by `TauCeti.MemWkpLoc.exists_dist_preciseRepresentative_le_eLpNormWkp_sub`. -/
 theorem MemWkpLoc.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNormWkp_sub
     {ι : Type*} {l : Filter ι} {f : ι → ℂ → F} (hp : 2 < p)
     (hf : ∀ i, MemWkpLoc p Ω 1 (f i))
@@ -339,8 +355,8 @@ theorem MemWkpLoc.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNormWkp
       Tendsto (fun ij : ι × ι => eLpNormWkp p L 1 (f ij.1 - f ij.2)) (l ×ˢ l) (𝓝 0))
     {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
     UniformCauchySeqOn (fun i => preciseRepresentative volume (f i)) l K := by
-  obtain ⟨L, hLΩ, hL, C, hsup⟩ :=
-    MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp (F := F) hp hK hKΩ
+  obtain ⟨L, hLΩ, hL, C, hdist⟩ :=
+    MemWkpLoc.exists_dist_preciseRepresentative_le_eLpNormWkp_sub (F := F) hp hK hKΩ
   have hsmall : Tendsto (fun ij : ι × ι =>
       C * (eLpNormWkp p L 1 (f ij.1 - f ij.2)).toReal) (l ×ˢ l) (𝓝 0) := by
     simpa only [Function.comp_apply, ENNReal.toReal_zero, mul_zero] using
@@ -348,32 +364,27 @@ theorem MemWkpLoc.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNormWkp
   intro U hU
   obtain ⟨ε, hε, hεU⟩ := Metric.mem_uniformity_dist.1 hU
   filter_upwards [hsmall.eventually (gt_mem_nhds hε)] with ij hij x hx
-  have hb := hsup ((hf ij.1).sub (hf ij.2)) x hx
-  rw [(hf ij.1).eqOn_preciseRepresentative_sub hp (hf ij.2) (hKΩ hx)] at hb
-  exact hεU (by simpa only [dist_eq_norm, Pi.sub_apply] using hb.trans_lt hij)
+  exact hεU ((hdist (hf ij.1) (hf ij.2) x hx).trans_lt hij)
 
 /-- For `p > 2`, convergence to `u` in the order-one Sobolev seminorms on compact subsets of
-`Ω` implies uniform convergence of precise representatives to the precise representative of
-`u` on each such subset, by `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp`. -/
-theorem MemWkpLoc.tendstoUniformlyOn_preciseRepresentative_of_tendsto_eLpNormWkp
+`Ω` implies locally uniform convergence on `Ω` to the precise representative of `u`. -/
+theorem MemWkpLoc.tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNormWkp
     {ι : Type*} {l : Filter ι} {f : ι → ℂ → F} (hp : 2 < p)
     (hf : ∀ i, MemWkpLoc p Ω 1 (f i)) (hu : MemWkpLoc p Ω 1 u)
     (hlim : ∀ L ⊆ (Ω : Set ℂ), IsCompact L →
-      Tendsto (fun i => eLpNormWkp p L 1 (f i - u)) l (𝓝 0))
-    {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    TendstoUniformlyOn (fun i => preciseRepresentative volume (f i))
-      (preciseRepresentative volume u) l K := by
-  obtain ⟨L, hLΩ, hL, C, hsup⟩ :=
-    MemWkpLoc.exists_norm_preciseRepresentative_le_eLpNormWkp (F := F) hp hK hKΩ
+      Tendsto (fun i => eLpNormWkp p L 1 (f i - u)) l (𝓝 0)) :
+    TendstoLocallyUniformlyOn (fun i => preciseRepresentative volume (f i))
+      (preciseRepresentative volume u) l Ω := by
+  refine (tendstoLocallyUniformlyOn_iff_forall_isCompact Ω.isOpen).2 fun K hKΩ hK => ?_
+  obtain ⟨L, hLΩ, hL, C, hdist⟩ :=
+    MemWkpLoc.exists_dist_preciseRepresentative_le_eLpNormWkp_sub (F := F) hp hK hKΩ
   have hsmall : Tendsto (fun i => C * (eLpNormWkp p L 1 (f i - u)).toReal) l (𝓝 0) := by
     simpa only [Function.comp_apply, ENNReal.toReal_zero, mul_zero] using
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top |>.comp (hlim L hLΩ hL)).const_mul C
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
   filter_upwards [hsmall.eventually (gt_mem_nhds hε)] with i hi x hx
-  have hb := hsup ((hf i).sub hu) x hx
-  rw [(hf i).eqOn_preciseRepresentative_sub hp hu (hKΩ hx)] at hb
-  rw [dist_comm, dist_eq_norm]
-  exact hb.trans_lt hi
+  rw [dist_comm]
+  exact (hdist (hf i) hu x hx).trans_lt hi
 
 /-- **Morrey's embedding for `W^{1,p}_loc` maps on compact sets.** If `2 < p ≤ ∞`, the precise
 representative of `u ∈ MemWkpLoc p Ω 1` is Hölder continuous with exponent `1 - 2 / p` on every
