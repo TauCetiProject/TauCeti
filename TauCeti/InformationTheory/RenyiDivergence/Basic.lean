@@ -17,9 +17,9 @@ of order `α` of `P` and `Q`, with the natural logarithm; it is `∞` when `H` i
 values lie in `[0, ∞]`. Only the orders `0 < α`, `α ≠ 1` are meaningful: at `α = 1` the formula
 divides by `0` and gives `0`, and at `α = 0` it gives `0` for every pair of probability measures.
 
-The Rényi divergence interpolates between the Hellinger affinity (order `1/2`), the
-Kullback–Leibler divergence (the limit at order `1`) and the chi-squared divergence (order `2`).
-It is the divergence behind Rényi differential privacy.
+At order `1/2` it is `-2 log` of the Hellinger affinity, at order `2` it is `log (1 + χ²)` with
+`χ²` the chi-squared divergence, and the Kullback–Leibler divergence is its limit as `α → 1`
+(not proved here). It is the divergence behind Rényi differential privacy.
 
 ## Main definitions
 
@@ -29,10 +29,11 @@ It is the divergence behind Rényi differential privacy.
 
 * `TauCeti.renyiDiv_eq_top_iff`: the divergence is `∞` exactly when the Hellinger integral is
   `0` or `∞`.
-* `TauCeti.toReal_renyiDiv`: for probability measures and `α ≥ 0` the real number
-  `log H / (α - 1)` is never negative, so the definition loses nothing to truncation, and
-  `TauCeti.hellingerIntegral_eq_ofReal_exp` recovers the Hellinger integral from a finite
-  divergence.
+* `TauCeti.log_toReal_hellingerIntegral_div_nonneg`: for probability measures and `α ≥ 0` the
+  real number `log H / (α - 1)` is never negative, so the definition loses nothing to truncation.
+* `TauCeti.toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
+  `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `TauCeti.hellingerIntegral_eq_ofReal_exp`
+  recovers the Hellinger integral from a finite divergence.
 * `TauCeti.renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)`
   for every order.
 * `TauCeti.ofReal_one_sub_mul_renyiDiv`: the skew symmetry
