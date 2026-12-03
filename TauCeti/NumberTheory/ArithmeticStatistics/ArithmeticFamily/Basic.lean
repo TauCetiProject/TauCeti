@@ -167,15 +167,6 @@ theorem count_mono (S : Set ι) : Monotone (F.count S) := by
   intro X Y h
   exact Finset.card_le_card (Finset.filter_subset_filter _ (F.heightLE_mono h))
 
-/-- Counts add on disjoint subfamilies. -/
-theorem count_union_of_disjoint {S T : Set ι} (h : Disjoint S T) (X : ℝ) :
-    F.count (S ∪ T) X = F.count S X + F.count T X := by
-  classical
-  simp only [count, Set.mem_union, Finset.filter_or]
-  apply Finset.card_union_of_disjoint
-  exact Finset.disjoint_left.mpr fun i hi hj ↦
-    Set.disjoint_left.mp h (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
-
 open Function in
 /-- Counts add over a finite family of pairwise disjoint subfamilies. -/
 theorem count_iUnion {J : Type*} [Fintype J] {S : J → Set ι} (h : Pairwise (Disjoint on S))
@@ -189,6 +180,12 @@ theorem count_iUnion {J : Type*} [Fintype J] {S : J → Set ι} (h : Pairwise (D
   · intro j _ k _ hjk
     exact Finset.disjoint_left.mpr fun i hi hk ↦
       Set.disjoint_left.mp (h hjk) (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hk).2
+
+/-- Counts add on disjoint subfamilies. -/
+theorem count_union_of_disjoint {S T : Set ι} (h : Disjoint S T) (X : ℝ) :
+    F.count (S ∪ T) X = F.count S X + F.count T X := by
+  rw [Set.union_eq_iUnion, F.count_iUnion (pairwise_disjoint_on_bool.mpr h), Fintype.sum_bool,
+    Bool.cond_true, Bool.cond_false]
 
 /-- The count over a subfamily on which a second height is a positive multiple `c` of the first
 is the count for the first height at the cutoff divided by `c`. -/
@@ -403,7 +400,7 @@ theorem heightLT_rescale (c : ℝ) (hc : 0 < c) (X : ℝ) :
 /-- The count for a rescaled height is the original count at the divided cutoff. -/
 theorem count_rescale (c : ℝ) (hc : 0 < c) (S : Set ι) (X : ℝ) :
     (F.rescale c hc).count S X = F.count S (X / c) :=
-  F.count_eq_count_div_of_eqOn _ hc (fun _ _ ↦ rfl) X
+  F.count_eq_count_div_of_eqOn _ hc (fun i _ ↦ F.height_rescale c hc i) X
 
 /-- A natural-valued Northcott height, viewed as a real-valued family height. -/
 def ofNat (N : ι → ℕ) [Northcott N] : ArithmeticFamily ι where
