@@ -38,23 +38,24 @@ open scoped Padic
 namespace MvPowerSeries
 
 /-- Suppose `Q` is an integral homogeneous differential operator of degree `B`, and applying
-`Aᵀ` to its variables gives `a • P`. If substituting the integral rows of `A` makes the couplings
-of a series in normal form small through degree `B`, its original jet along `P`, multiplied by
-`ϖ^B * a`, has the factorial bound in the new variables. Neither the matrix nor the extracted
-scalar is required to be invertible. -/
+`Aᵀ` to its variables gives `a • P`. If substituting the integral rows of `A` bounds the coupling
+coefficients through degree `B` by a sufficiently small real number `r`, the original jet along `P`,
+multiplied by `ϖ^B * a`, has the factorial bound in the new variables. Neither the matrix nor the
+extracted scalar is required to be invertible. -/
 theorem HasNormalForm.norm_jetPairing_le_of_aeval_transpose_eq_smul
     {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [Algebra ℚ K] [NormedAlgebra ℚ_[p] K]
     {Φ c τ : Type*} [Fintype Φ] [Fintype c] [Fintype τ]
     {S : Set ℕ} {pr : ℕ → Φ → Φ} {ϖ : K} {l : ℕ → ℕ → K} {F : MvPowerSeries (Φ × c) K}
     (hF : HasNormalForm p S pr ϖ l F) (hl : ∀ e j, ‖l e j‖ ≤ 1)
-    (A : Matrix (Φ × c) τ K) (hA : ∀ i j, ‖A i j‖ ≤ 1) {π a : K}
-    (hπ : ‖π‖ ≤ 1) (hsmall : ‖ϖ ^ (p + 1) / p‖ * ‖π‖ ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
+    (A : Matrix (Φ × c) τ K) (hA : ∀ i j, ‖A i j‖ ≤ 1) {r : ℝ}
+    (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hsmall : ‖ϖ ^ (p + 1) / p‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {B : ℕ} {Q : MvPolynomial τ K} (hQ : Q.IsHomogeneous B)
     (hQint : ∀ d ∈ Q.support, ‖Q.coeff d‖ ≤ 1)
-    {P : MvPolynomial (Φ × c) K} (hP : MvPolynomial.aeval A.transpose.toMvPolynomial Q = a • P)
+    {a : K} {P : MvPolynomial (Φ × c) K}
+    (hP : MvPolynomial.aeval A.transpose.toMvPolynomial Q = a • P)
     (hΓ : ∀ e ∈ S, e ≤ p.log B → ∀ d : τ →₀ ℕ, d.degree ≤ B →
       ‖coeff d ((coupling p pr e : MvPowerSeries (Φ × c) K).subst
-        (fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ K)))‖ ≤ ‖π‖) :
+        (fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ K)))‖ ≤ r) :
     ‖ϖ ^ B * a * jetPairing P F‖ ≤
       (p : ℝ) ^ ((Fintype.card τ : ℝ) * (p.log B + 1) - (B : ℝ) / (p - 1)) := by
   classical
@@ -70,7 +71,7 @@ theorem HasNormalForm.norm_jetPairing_le_of_aeval_transpose_eq_smul
       ← MvPolynomial.constantCoeff_eq]
     exact A.toMvPolynomial_constantCoeff i
   have hcoeff {d : τ →₀ ℕ} (hd : d.degree ≤ B) :=
-    hF.norm_coeff_subst_le_one hl (norm_nonneg π) hπ hsmall hZint hZ₀ hΓ hd
+    hF.norm_coeff_subst_le_one hl hr0 hr1 hsmall hZint hZ₀ hΓ hd
   have hEq : jetPairing Q (F.subst fun i ↦ ϖ • Z i) = ϖ ^ B * a * jetPairing P F := by
     have heq : (F.rescale fun _ ↦ ϖ).subst Z = F.subst (fun i ↦ ϖ • Z i) := by
       rw [subst_rescale _ _ (hasSubst_of_constantCoeff_zero hZ₀)]
