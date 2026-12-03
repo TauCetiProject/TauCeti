@@ -10,6 +10,7 @@ import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.DenseEmbedding
 import TauCeti.Topology.Continuum
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Extension across finite punctures
@@ -20,6 +21,9 @@ compact connected parameter space.
 
 Restriction identifies the marked-set stabilizer with the homeomorphisms of the complement.
 This lets a homeomorphism of the complement induce a permutation of the punctures.
+
+In a connected space the complement of such a finite set of punctures is connected
+(`TauCeti.HasConnectedPunctureBasis.isConnected_compl`).
 -/
 
 public section
@@ -82,6 +86,21 @@ theorem HasConnectedPunctureBasis.dense_compl [T1Space X]
     obtain ⟨V, hV, hVU⟩ := (hasBasis_compl_punctures hP hloc hp).mem_iff.1 (hU.mem_nhds hpU)
     exact hV.2.nonempty.mono (inter_subset_inter_left _ hVU)
   · exact subset_closure hp
+
+/-- **The complement of finitely many punctures is preconnected.** In a preconnected T1 space,
+a finite set `P` whose points have connected deleted neighbourhoods has preconnected
+complement. -/
+theorem HasConnectedPunctureBasis.isPreconnected_compl [T1Space X] [PreconnectedSpace X]
+    (hloc : HasConnectedPunctureBasis P) (hP : P.Finite) : IsPreconnected Pᶜ :=
+  isPreconnected_compl_of_isDiscrete hP.isClosed hP.isDiscrete fun _ hp _ hU ↦
+    let ⟨V, ⟨hVn, _, hVc⟩, hVU⟩ := (hloc.hasBasis hp).mem_iff.1 hU
+    ⟨V, hVn, hVU, hVc⟩
+
+/-- **The complement of finitely many punctures is connected.** In a connected space, a finite
+set `P` whose points have connected deleted neighbourhoods has connected complement. -/
+theorem HasConnectedPunctureBasis.isConnected_compl [T1Space X] [ConnectedSpace X]
+    (hloc : HasConnectedPunctureBasis P) (hP : P.Finite) : IsConnected Pᶜ :=
+  ⟨(hloc.dense_compl hP).nonempty, hloc.isPreconnected_compl hP⟩
 
 section Compact
 
