@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 
@@ -29,11 +28,8 @@ theorem posDef_restrict_orthogonal_span_singleton (hb : b.IsLorentzian) (hv : b.
   intro w hw
   have hvw : b v (w : V) = 0 :=
     (mem_orthogonal_iff.mp w.property) v (Submodule.mem_span_singleton_self v)
-  have hw₀ : (w : V) ≠ 0 := by
-    intro h
-    exact hw (Subtype.ext h)
   have hpos : 0 < b (w : V) (w : V) :=
-    hb.apply_self_pos_of_apply_eq_zero (isTimelike_iff.mp hv) hvw hw₀
+    hb.apply_self_pos_of_apply_eq_zero (isTimelike_iff.mp hv) hvw (Submodule.coe_eq_zero.not.mpr hw)
   simpa only [BilinMap.toQuadraticMap_apply, restrict_apply, domRestrict_apply] using hpos
 
 end LinearMap.BilinForm.IsLorentzian
