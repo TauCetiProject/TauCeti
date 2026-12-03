@@ -179,6 +179,20 @@ theorem heatSemigroup_ae_eq_convolution_coeFn (hp : p ≠ ∞) {t : ℝ≥0} (ht
     heatSemigroup hp t f =ᵐ[volume] heatKernel t ⋆ (f : E → F) := by
   simpa only [Lp.toLp_coeFn] using heatSemigroup_ae_eq_convolution hp ht (Lp.memLp f)
 
+/-- The heat evolutions of two almost-everywhere equal representatives remain almost everywhere
+equal, even when the initial data belong to different finite Lebesgue exponents. -/
+theorem heatSemigroup_ae_eq_of_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hp : p ≠ ∞) (hq : q ≠ ∞) (s : ℝ≥0)
+    {u : Lp F p (volume : Measure E)} {v : Lp F q (volume : Measure E)}
+    (h : u =ᵐ[volume] v) :
+    heatSemigroup hp s u =ᵐ[volume] heatSemigroup hq s v := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simpa using h
+  refine (heatSemigroup_ae_eq_convolution_coeFn hp hs u).trans ?_
+  rw [convolution_congr _ .rfl h]
+  exact (heatSemigroup_ae_eq_convolution_coeFn hq hs v).symm
+
+
 /-- Splitting the evolution in two half-steps writes the heat semigroup at a positive time as the
 heat convolution of an essentially bounded function: `e^{tΔ} f = K_{t/2} ⋆ e^{(t/2)Δ} f`. -/
 theorem heatSemigroup_ae_eq_convolution_heatSemigroup_half {p : ℝ≥0∞} [Fact (1 ≤ p)]
