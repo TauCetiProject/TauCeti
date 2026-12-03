@@ -7,11 +7,11 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Quadratic.Radicand
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+public import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
-import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 
@@ -42,6 +42,8 @@ subgroups.
   `ℚ(√d)` for squarefree `d` is `4` if `d = -1`, `6` if `d = -3`, and `2` otherwise.
 * `TauCeti.NumberField.Units.torsionOrder_eq_of_finrank_eq_two`: the torsion order of a quadratic
   field of discriminant `D` is `4` if `D = -4`, `6` if `D = -3`, and `2` otherwise.
+* `TauCeti.NumberField.Units.halfTorsionOrder_eq_of_finrank_eq_two`: half the number of roots of
+  unity of a quadratic field is `2` at discriminant `-4`, `3` at `-3`, and `1` otherwise.
 * `TauCeti.NumberField.Units.torsion_eq_top_of_isTotallyComplex`: every unit of an imaginary
   quadratic field is a root of unity.
 * `TauCeti.NumberField.Units.card_units_of_isTotallyComplex`: the number of units of an
@@ -155,6 +157,14 @@ theorem torsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
     have h3 : d ≠ -3 := by rintro rfl; norm_num at h4
     have h3' : 4 * d ≠ -3 := by omega
     simp [h3, h3', show 4 * d = -4 ↔ d = -1 by omega]
+
+/-- **Half the number of roots of unity of a quadratic field from its discriminant.** For a
+quadratic field of discriminant `D` it is `2` if `D = -4`, `3` if `D = -3`, and `1` otherwise.
+For an imaginary quadratic field this is the unit index `u`. -/
+theorem halfTorsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
+    halfTorsionOrder K = if discr K = -4 then 2 else if discr K = -3 then 3 else 1 := by
+  rw [halfTorsionOrder_def, torsionOrder_eq_of_finrank_eq_two hK]
+  split_ifs <;> norm_num
 
 /-- **The number of units of an imaginary quadratic field from its discriminant.** An imaginary
 quadratic field of discriminant `D` has four units if `D = -4`, six units if `D = -3`, and two
