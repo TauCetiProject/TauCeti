@@ -83,7 +83,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
   additive in the form (`ContinuousLinearMap.riemannFormHom`) and bounded by
   `‖B‖ ‖u‖ ‖v‖ / π` (`ContinuousLinearMap.abs_riemannForm_le`).
 * `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
-  continuous complex linear endomorphism `g`, whose Riemann form is the pull-back of `E`
+  continuous complex linear endomorphism `g`, additive in the form
+  (`ContinuousLinearMap.pullbackForm_add`), whose Riemann form is the pull-back of `E`
   (`ContinuousLinearMap.riemannForm_pullbackForm`).
 * `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
@@ -247,6 +248,33 @@ noncomputable def pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ
 @[simp]
 theorem pullbackForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
     B.pullbackForm g u w = B (g u) (g w) := (rfl)
+
+/-- The pull-back of the zero form is zero. -/
+@[simp]
+theorem pullbackForm_zero (g : V →L[ℂ] V) : (0 : V →L[ℝ] V →L[ℂ] ℂ).pullbackForm g = 0 := by
+  ext u w
+  simp
+
+/-- Pull-back is additive in the form. -/
+@[simp]
+theorem pullbackForm_add (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (B + B').pullbackForm g = B.pullbackForm g + B'.pullbackForm g := by
+  ext u w
+  simp
+
+/-- Pull-back commutes with subtraction of forms. -/
+@[simp]
+theorem pullbackForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (B - B').pullbackForm g = B.pullbackForm g - B'.pullbackForm g := by
+  ext u w
+  simp
+
+/-- Pull-back commutes with natural multiples of forms. -/
+@[simp]
+theorem pullbackForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (n • B).pullbackForm g = n • B.pullbackForm g := by
+  ext u w
+  simp
 
 /-- The Riemann form of the pull-back of a form is the pull-back of its Riemann form. -/
 @[simp]

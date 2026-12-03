@@ -36,7 +36,7 @@ any fixed nontrivial one.
 
 * `AddChar.sum_sum_apply_eq_card_mul_card_filter`: character orthogonality summed over a finset,
   `∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`.
-* `AddChar.coe_circleEquivComplex_apply`, `AddChar.coe_circleEquivComplex_symm_apply`: Mathlib's
+* `AddChar.circleEquivComplex_apply`, `AddChar.coe_circleEquivComplex_symm_apply`: Mathlib's
   identification `AddChar.circleEquivComplex` of circle-valued and complex characters of a finite
   group preserves values.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
@@ -100,10 +100,10 @@ theorem sum_sum_apply_eq_card_mul_card_filter {G ι : Type*} [AddCommGroup G] [F
 /-- The complex character attached to a circle-valued character `ψ` of a finite group by
 `AddChar.circleEquivComplex` has the same values as `ψ`. -/
 @[simp]
-theorem coe_circleEquivComplex_apply {G : Type*} [AddCommGroup G] [Finite G]
+theorem circleEquivComplex_apply {G : Type*} [AddCommGroup G] [Finite G]
     (ψ : AddChar G Circle) (a : G) : circleEquivComplex ψ a = ψ a :=
   -- `AddChar.circleEquivComplex ψ` is `ψ` followed by the inclusion `Circle.coeHom`.
-  rfl
+  (rfl)
 
 /-- The circle-valued character attached to a complex character `ψ` of a finite group by
 `AddChar.circleEquivComplex` has the same values as `ψ`. -/
@@ -111,7 +111,7 @@ theorem coe_circleEquivComplex_apply {G : Type*} [AddCommGroup G] [Finite G]
 theorem coe_circleEquivComplex_symm_apply {G : Type*} [AddCommGroup G] [Finite G]
     (ψ : AddChar G ℂ) (a : G) : ((circleEquivComplex.symm ψ) a : ℂ) = ψ a :=
   -- `AddChar.circleEquivComplex.symm ψ` sends `a` to `ψ a` with the proof that it has norm one.
-  rfl
+  (rfl)
 
 end AddChar
 

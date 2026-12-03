@@ -53,8 +53,6 @@ bounded size `φ` of degree `A` at `v` and every torsion point `y`. For `c ∈ R
 
 ## Main declarations
 
-* `TauCeti.IsHermitianAction.pullbackForm`: the pull-back of the form of a Hermitian action along
-  an injective `F c`.
 * `TauCeti.IsHermitianAction.hasShiftBound_of_map`: constants descend along `c`.
 * `TauCeti.IsHermitianAction.eventually_hasShiftBound`: some constant exists.
 * `TauCeti.IsHermitianAction.hasMultiplicativeThetaNorm_of_frequently_hasShiftBound`: the
@@ -65,12 +63,17 @@ bounded size `φ` of degree `A` at `v` and every torsion point `y`. For `c ∈ R
 Adapted from `New.ThetaTori.IsHermitianAction.hasShiftBound_of_torsionAction`,
 `New.ThetaTori.IsHermitianAction.eventually_hasShiftBound` and
 `New.ThetaTori.IsHermitianAction.hasMultiplicativeNorm_of_frequently_hasShiftBound`, together with
-the private `isHermitianAction_pullForm`, `mem_torsionPoints` and `torsionAction_surjective` (file
+the private `torsionAction_surjective` (file
 `src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC). Here the descent and the existence of a constant require the constant `1` on the
 kernels only in the degree in which it is used, and `c ≠ 0` in a domain finite over `ℤ` is replaced
-by the injectivity of `F c`, or by its right inverse `e`.
+by the injectivity of `F c`, or by its right inverse `e`. The pull-back of the form
+(`TauCeti.IsHermitianAction.pullbackForm`) and the reflection of torsion points
+(`ZLattice.mem_torsionPoints_of_map_mem`), adapted from the private `isHermitianAction_pullForm`
+and `mem_torsionPoints` of the same file, are in
+`TauCeti.Analysis.Complex.AppellHumbert.HermitianAction` and
+`TauCeti.Algebra.Module.ZLattice.ComapIndex`.
 -/
 
 public section
@@ -86,45 +89,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule �
   {R : Type*} [CommRing R] [StarRing R] {F : R →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ} {β : R}
   (h : IsHermitianAction L F B β)
 
-omit [StarRing R] in
-/-- The multiplications of a commutative ring commute. -/
-private theorem apply_apply_comm (a b : R) (x : V) : F a (F b x) = F b (F a x) := by
-  rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ((Commute.all a b).map F).eq]
-
 include h
 
-/-- **The pull-back of a Hermitian action form along an injective multiplication.** If `F c` is
-injective, the form `c^* B (u, w) = B (F c u, F c w)` is again a Hermitian form for the action `F`,
-with the same `β`. -/
-theorem pullbackForm {c : R} (hc : Injective (F c)) :
-    IsHermitianAction L F (B.pullbackForm (F c)) β where
-  map_mem := h.map_mem
-  conj_apply u v := by simp [h.conj_apply]
-  re_apply_self_pos hu := by
-    simpa using h.re_apply_self_pos fun h0 ↦ hu (hc (h0.trans (map_zero (F c)).symm))
-  exists_riemannForm_eq_intCast hl hm := by
-    simpa using h.exists_riemannForm_eq_intCast (h.map_mem c hl) (h.map_mem c hm)
-  apply_map a u v := by
-    simp only [ContinuousLinearMap.pullbackForm_apply]
-    rw [apply_apply_comm, h.apply_map, apply_apply_comm]
-  star_eq := h.star_eq
+variable {c : R}
+
+/-- The preimage `c⁻¹ L = {y : F c y ∈ L}` of `L` under a multiplication `F c`. -/
+local notation "Λ" => ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)
+
+/-- The quotient `c⁻¹ L ⧸ L`, the kernel of the multiplication by `c` on `V ⧸ L`. -/
+local notation "Λ⧸L" =>
+  ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸ L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))
 
 /-! ### Descent of shift bounds along a multiplication -/
 
 section Descent
 
-variable {v : Valuation ℂ ℝ≥0} {c : R}
-
-omit [StarRing R] h in
-/-- Every `x` with `F c x ∈ L` is mapped into `L` by `#(c⁻¹ L ⧸ L)`. -/
-private theorem natCard_nsmul_mem {x : V} (hx : F c x ∈ L) :
-    Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) • x ∈ L := by
-  have h0 := card_nsmul_eq_zero' (G := ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))
-    (x := Submodule.Quotient.mk ⟨x, hx⟩)
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at h0
-  simpa [Submodule.submoduleOf] using h0
+variable {v : Valuation ℂ ℝ≥0}
 
 /-- The multiplications map the torsion points modulo `L` into themselves. -/
 private theorem map_mem_torsionPoints {x : V} (hx : x ∈ L.torsionPoints) :
@@ -141,31 +121,20 @@ private theorem exists_continuousLinearEquiv (hc : Injective (F c)) :
   -- `LinearEquiv.ofInjectiveEndo` has underlying function `F c` (`LinearEquiv.coe_ofInjectiveEndo`)
   ⟨(LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hc).toContinuousLinearEquiv, fun _ ↦ rfl⟩
 
-omit h [StarRing R] in
-/-- A multiplication with a right inverse is injective. -/
-private theorem injective_of_rightInverse {e : V →L[ℂ] V} (hce : ∀ x, F c (e x) = x) :
-    Injective (F c) :=
-  (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
-
 variable [DiscreteTopology L]
 
 /-- For injective `F c`, the group `c⁻¹ L ⧸ L` is finite. -/
-private theorem finite_quotient (hc : Injective (F c)) :
-    Finite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
+private theorem finite_quotient (hc : Injective (F c)) : Finite (Λ⧸L) :=
   ZLattice.finite_quotient_comap_complex_of_det_ne_zero L (fun _ hl ↦ h.map_mem c hl)
     (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hc)).ne_zero
 
-/-- For injective `F c`, every `x` with `F c x` a torsion point is a torsion point. -/
+/-- For injective `F c`, every `x` with `F c x` a torsion point is a torsion point
+(`ZLattice.mem_torsionPoints_of_map_mem`). -/
 private theorem mem_torsionPoints_of_map_mem (hc : Injective (F c)) {x : V}
-    (hx : F c x ∈ L.torsionPoints) : x ∈ L.torsionPoints := by
-  have := h.finite_quotient hc
-  obtain ⟨n, hn, hnx⟩ := Submodule.mem_torsionPoints_iff.mp hx
-  refine Submodule.mem_torsionPoints_iff.mpr ⟨Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-    L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) * n,
-    mul_ne_zero Nat.card_pos.ne' hn, ?_⟩
-  rw [mul_smul]
-  exact natCard_nsmul_mem (by rwa [map_nsmul])
+    (hx : F c x ∈ L.torsionPoints) : x ∈ L.torsionPoints :=
+  have : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
+  ZLattice.mem_torsionPoints_of_map_mem L (f := (F c : V →ₗ[ℂ] V).restrictScalars ℝ)
+    (fun _ hl ↦ h.map_mem c hl) hc hx
 
 omit [FiniteDimensional ℂ V] [DiscreteTopology L] in
 /-- Pull-back along an inverse `e⁻¹` of `F c` intertwines the normalised translations of `B` by
@@ -177,9 +146,12 @@ private theorem normalizedTranslate_map_comp_symm (hc : Injective (F c)) {e : V 
   ext z
   have hz : e.symm (z + F c a) = e.symm z + a := by rw [map_add, ← he, e.symm_apply_apply]
   have hz' : F c (e.symm z) = z := by rw [← he, e.apply_symm_apply]
+  -- `F β` and `F c` commute, as `R` is commutative
+  have hβc (u : V) : F β (F c u) = F c (F β u) := by
+    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ((Commute.all β c).map F).eq]
   simp only [normalizedTranslate_apply, riemannForm_appellHumbertData_apply, Pi.smul_apply,
     twistedTranslate_apply, form_appellHumbertData, ContinuousLinearMap.pullbackForm_apply,
-    comp_apply, hz, hz', apply_apply_comm β c]
+    comp_apply, hz, hz', hβc]
 
 omit [StarRing R] h [FiniteDimensional ℂ V] [DiscreteTopology L] in
 /-- The size in degree `B` of `t ∘ e⁻¹` at `F c x` is the size of `t` in degree `c^* B` at `x`. -/
@@ -196,23 +168,20 @@ eigensum is a theta function for `B` with the multiplier twisted by `l ↦ ξ (c
 private theorem thetaSize_eigensum_mem_thetaSizes (hc : Injective (F c)) {g : V → ℂ}
     (hg : Differentiable ℂ g)
     (hgL : ∀ l ∈ L, h.appellHumbertData.normalizedTranslate (F β) (F c l) g = g)
-    (ξ : AddChar (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) ℂ)
-    (k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)) → ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))
+    (ξ : AddChar (Λ⧸L) ℂ)
+    (k : Λ⧸L → Λ)
     (hk : ∀ z, Submodule.Quotient.mk (k z) = z) :
     thetaSize L v B
         (∑ᶠ z, ξ (-z) • h.appellHumbertData.normalizedTranslate (F β) (F c (k z)) g) ∈
       thetaSizes L v B := by
   classical
   have := h.finite_quotient hc
-  have := Fintype.ofFinite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-    L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))
+  have := Fintype.ofFinite (Λ⧸L)
   set D := h.appellHumbertData
   set s := ∑ᶠ z, ξ (-z) • D.normalizedTranslate (F β) (F c (k z)) g
   obtain ⟨e, he⟩ := exists_continuousLinearEquiv hc
   -- `ι l = c⁻¹ l` and the twisting character `ψ l = ξ (c⁻¹ l)` of `L`
-  let ι : L →+ ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) :=
+  let ι : L →+ Λ :=
     { toFun l := ⟨e.symm l, (ZLattice.mem_comap ℂ L _).mpr (by
         rw [ContinuousLinearMap.coe_coe, ← he, e.apply_symm_apply]
         exact l.property)⟩
@@ -223,19 +192,13 @@ private theorem thetaSize_eigensum_mem_thetaSizes (hc : Injective (F c)) {g : V 
   have hψ_apply (l : L) : (ψ l : ℂ) = ξ (Submodule.Quotient.mk (ι l)) :=
     AddChar.coe_circleEquivComplex_symm_apply ξ _
   have hψ : IsOfFinOrder (ψ : L → Circle) := by
-    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))), Nat.card_pos, funext fun l ↦ ?_⟩
+    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨Nat.card (Λ⧸L), Nat.card_pos, funext fun l ↦ ?_⟩
     rw [Pi.pow_apply, AddChar.compAddMonoidHom_apply, ← AddChar.map_nsmul_eq_pow,
       card_nsmul_eq_zero', AddChar.map_zero_eq_one, Pi.one_apply]
-  have hN (x : V) : Differentiable ℂ (D.normalizedTranslate (F β) x g) := by
-    rw [show D.normalizedTranslate (F β) x g = fun z ↦ (Circle.exp (π * D.riemannForm x (F β x)) :
-        ℂ)⁻¹ * (exp (-(D.form x z + D.form x x / 2)) * g (z + x)) from
-      funext fun z ↦ by simp only [normalizedTranslate_apply, Pi.smul_apply, twistedTranslate_apply,
-        smul_eq_mul]]
-    fun_prop
   have hs_diff : Differentiable ℂ s := by
     rw [show s = _ from finsum_eq_sum_of_fintype _]
-    exact Differentiable.sum fun z _ ↦ (hN _).const_smul _
+    exact Differentiable.sum fun z _ ↦
+      (D.differentiable_normalizedTranslate (F β) _ hg).const_smul _
   -- `N_l s = ψ (l) s` for `l ∈ L`
   have hs_eigen (l : L) : D.normalizedTranslate (F β) l s = (ψ l : ℂ) • s := by
     have hl : F c (ι l : V) = l := by simp [ι, ← he]
@@ -251,19 +214,14 @@ omit [FiniteDimensional ℂ V] [DiscreteTopology L] in
 `∑ᶠ_z ξ (-z) N_{F c k (z)} g` is `#(c⁻¹ L ⧸ L) • g`. -/
 private theorem sum_eigensum {g : V → ℂ}
     (hgL : ∀ l ∈ L, h.appellHumbertData.normalizedTranslate (F β) (F c l) g = g)
-    [Finite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))]
-    (k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)) → ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))
+    [Finite (Λ⧸L)]
+    (k : Λ⧸L → Λ)
     (hk : ∀ z, Submodule.Quotient.mk (k z) = z) :
-    ∑ ξ : AddChar (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) ℂ,
+    ∑ ξ : AddChar (Λ⧸L) ℂ,
       ∑ᶠ z, ξ (-z) • h.appellHumbertData.normalizedTranslate (F β) (F c (k z)) g =
-      (Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) : ℂ) • g := by
+      (Nat.card (Λ⧸L) : ℂ) • g := by
   classical
-  have := Fintype.ofFinite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-    L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))
+  have := Fintype.ofFinite (Λ⧸L)
   have hk0 : (k 0 : V) ∈ L := by
     have h0 := hk 0
     rw [Submodule.Quotient.mk_eq_zero] at h0
@@ -277,10 +235,8 @@ private theorem sum_eigensum {g : V → ℂ}
 degree `c^* B` at `y + a`, for some torsion point `a` with `F c a ∈ L`. -/
 private theorem exists_thetaSize_eigensum_le {e : V ≃L[ℂ] V} (he : ∀ u, e u = F c u)
     (t : V → ℂ)
-    (ξ : AddChar (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) ℂ)
-    (k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)) → ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))
+    (ξ : AddChar (Λ⧸L) ℂ)
+    (k : Λ⧸L → Λ)
     {y z : L.torsionPoints} (hzy : (z : V) = F c y) :
     ∃ a : L.torsionPoints, F c a ∈ L ∧
       thetaSize L v B
@@ -290,8 +246,7 @@ private theorem exists_thetaSize_eigensum_le {e : V ≃L[ℂ] V} (he : ∀ u, e 
   classical
   have hc : Injective (F c) := fun x x' hxx' ↦ e.injective (by rwa [he, he])
   have := h.finite_quotient hc
-  have := Fintype.ofFinite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-    L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))
+  have := Fintype.ofFinite (Λ⧸L)
   rw [finsum_eq_sum_of_fintype]
   obtain ⟨i, -, hi⟩ := exists_thetaSize_sum_le (v := v) (B := B) ⟨0, Finset.mem_univ 0⟩
     (fun i ↦ ξ (-i) • h.appellHumbertData.normalizedTranslate (F β) (F c (k i)) (t ∘ e.symm)) z
@@ -317,10 +272,8 @@ private theorem thetaSize_eigensum_mul_le (hc : Injective (F c)) [IsZLattice ℝ
     (ht : t ∈ (h.pullbackForm hc).appellHumbertData.thetaSpace)
     (h_ker : ∀ y : L.torsionPoints, F c y ∈ L →
       HasShiftBound L v (B.pullbackForm (F c) + B.pullbackForm (F c)) y 1)
-    (ξ : AddChar (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) ℂ)
-    (k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)) → ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))
+    (ξ : AddChar (Λ⧸L) ℂ)
+    (k : Λ⧸L → Λ)
     {w y z z' : L.torsionPoints} (hz : (z : V) = F c y) (hz' : (z' : V) = F c (y + w)) :
     thetaSize L v B
           (∑ᶠ i, ξ (-i) • h.appellHumbertData.normalizedTranslate (F β) (F c (k i)) (t ∘ e.symm))
@@ -356,8 +309,7 @@ theorem hasShiftBound_of_map (hc : Injective (F c))
     {A : V →L[ℝ] V →L[ℂ] ℂ} (h_pos : (B.pullbackForm (F c) - A).HasPositiveRiemannForm)
     {w w' : L.torsionPoints} (hw : (w' : V) = F c w) {C : ℝ≥0}
     (h_cw : HasShiftBound L v B w' C) :
-    HasShiftBound L v A w (C * (v (Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) : ℂ))⁻¹ ^ 2) := by
+    HasShiftBound L v A w (C * (v (Nat.card (Λ⧸L) : ℂ))⁻¹ ^ 2) := by
   classical
   have := h.finite_quotient hc
   have hpull := h.pullbackForm hc
@@ -365,12 +317,10 @@ theorem hasShiftBound_of_map (hc : Injective (F c))
     (by rwa [form_appellHumbertData]) fun t ht x ↦ ?_
   rw [form_appellHumbertData]
   obtain ⟨e, he⟩ := exists_continuousLinearEquiv hc
-  set n := Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-    L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))
+  set n := Nat.card (Λ⧸L)
   set φ := thetaSize L v (B.pullbackForm (F c)) t
   set S := ⨆ y : L.torsionPoints, φ y * φ (y + w)
-  obtain ⟨k, hk⟩ : ∃ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)) → ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V),
+  obtain ⟨k, hk⟩ : ∃ k : Λ⧸L → Λ,
       ∀ z, Submodule.Quotient.mk (k z) = z :=
     ⟨surjInv (Submodule.Quotient.mk_surjective _), surjInv_eq (Submodule.Quotient.mk_surjective _)⟩
   -- `g = t ∘ (F c)⁻¹` is fixed by the normalised translations `N_{F c l}` of `B`, `l ∈ L`
@@ -380,8 +330,7 @@ theorem hasShiftBound_of_map (hc : Injective (F c))
       ((hpull.mem_thetaSpace_appellHumbertData_iff).mp ht).2 ⟨l, hl⟩]
   have hg : Differentiable ℂ (t ∘ e.symm) :=
     (differentiable_of_mem_thetaSpace ht).comp e.symm.differentiable
-  let s (ξ : AddChar (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) ℂ) : V → ℂ :=
+  let s (ξ : AddChar (Λ⧸L) ℂ) : V → ℂ :=
     ∑ᶠ z, ξ (-z) • h.appellHumbertData.normalizedTranslate (F β) (F c (k z)) (t ∘ e.symm)
   have hx := h.map_mem_torsionPoints (c := c) x.property
   -- each eigensum is bounded at `F c x` through the constant `C` at `F c w`
@@ -434,7 +383,8 @@ private theorem apply_zero_eq_zero_of_vanishes
       (ht.frequently (h_frequently.mono fun e ⟨c, hce, h_one⟩ ↦
         ⟨(F c).restrictScalars ℝ, hce, fun z hz ↦ ?_⟩))
     have hz' : z ∈ L.torsionPoints :=
-      h.mem_torsionPoints_of_map_mem (injective_of_rightInverse hce)
+      h.mem_torsionPoints_of_map_mem
+        ((F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩)
         (L.mem_torsionPoints_of_mem hz)
     obtain ⟨n, hn, hwz⟩ := Submodule.mem_torsionPoints_iff.mp (add_mem w.property hz')
     have hm : (2 : ℂ)⁻¹ • ((w : V) + z) ∈ L.torsionPoints := by
@@ -467,8 +417,8 @@ private theorem mem_thetaSpace_two_smul {D' : AppellHumbertData L} (hD' : D'.for
       (B l z + B l l / 2) + (B l z + B l l / 2) + (B l (x - (z + l)) + B l l / 2) := by
     simp only [map_add, map_sub]
     ring
-  rw [show x + (z + l) = x + z + l by abel, h1, h2, factor_nsmul, factor_def, factor_def,
-    factor_def, hD', form_appellHumbertData, hexp, exp_add, exp_add, mul_pow, hsq]
+  rw [show x + (z + l) = x + z + l by abel, h1, h2, factor_nsmul]
+  simp only [factor_def, hD', form_appellHumbertData, hexp, exp_add, mul_pow, hsq]
   ring
 
 /-- **Some constant exists.** Suppose that arbitrarily close to `0` there are continuous linear maps
@@ -528,11 +478,12 @@ theorem eventually_hasShiftBound
 omit [StarRing R] h [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- If `F c ∘ e = id` and `B - e^* (B + B)` has a positive Riemann form, then
 `c^* (a • B) - (a • B + a • B)` has a positive Riemann form for every `a ≠ 0`. -/
-private theorem hasPositiveRiemannForm_pullbackForm_nsmul_sub {c : R} {e : V →L[ℂ] V}
+private theorem hasPositiveRiemannForm_pullbackForm_nsmul_sub {e : V →L[ℂ] V}
     (hce : ∀ x, F c (e x) = x)
     (h_pos : (B - (B + B).pullbackForm e).HasPositiveRiemannForm) {a : ℕ} (ha : a ≠ 0) :
     ((a • B).pullbackForm (F c) - (a • B + a • B)).HasPositiveRiemannForm := by
-  have hinj := injective_of_rightInverse hce
+  have hinj : Injective (F c) :=
+    (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
   refine ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun z hz ↦ ?_
   have hu : F c z ≠ 0 := fun h0 ↦ hz (hinj (h0.trans (map_zero (F c)).symm))
   have hez : e (F c z) = z := hinj (hce _)
@@ -553,22 +504,21 @@ with the descent `TauCeti.IsHermitianAction.hasShiftBound_of_map`. -/
 private theorem hasShiftBound_inv_sq
     (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, (∀ x, F c (e x) = x) ∧
       ∀ (A : V →L[ℝ] V →L[ℂ] ℂ) (y : L.torsionPoints), F c y ∈ L → HasShiftBound L v A y 1)
-    {c : R} {e : V →L[ℂ] V} (hce : ∀ x, F c (e x) = x)
+    {e : V →L[ℂ] V} (hce : ∀ x, F c (e x) = x)
     (h_ker : ∀ (A : V →L[ℝ] V →L[ℂ] ℂ) (y : L.torsionPoints), F c y ∈ L →
       HasShiftBound L v A y 1)
     (h_pos : (B - (B + B).pullbackForm e).HasPositiveRiemannForm)
     (A : V →L[ℝ] V →L[ℂ] ℂ) (w : L.torsionPoints) :
-    HasShiftBound L v A w ((v (Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) : ℂ))⁻¹ ^ 2) := by
-  have hinj := injective_of_rightInverse hce
+    HasShiftBound L v A w ((v (Nat.card (Λ⧸L) : ℂ))⁻¹ ^ 2) := by
+  have hinj : Injective (F c) :=
+    (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
   have : HasUniqueDiv V := .of_isTorsionFree ℂ V
   obtain ⟨m, hm, hmw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
   obtain ⟨a, ha, h_exceeds⟩ := (h.hasPositiveRiemannForm.eventually_nsmul_sub A).exists
   have h_mul := h.nsmul ha
   -- it suffices to treat the degree `a • B`, which exceeds `A`
   suffices h_aB : ∀ y : L.comap (m • L.torsionPoints.subtype),
-      HasShiftBound L v (a • B) y ((v (Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) : ℂ))⁻¹ ^ 2) by
+      HasShiftBound L v (a • B) y ((v (Nat.card (Λ⧸L) : ℂ))⁻¹ ^ 2) by
     refine HasShiftBound.of_hasPositiveRiemannForm_sub h_mul.isAmpleType
       (by rwa [form_appellHumbertData]) fun f hf ↦ ?_
     have hσ := thetaSize_mem_thetaSizes (v := v) h_mul.isAmpleType hf
