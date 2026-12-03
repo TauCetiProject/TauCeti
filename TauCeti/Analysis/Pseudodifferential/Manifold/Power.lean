@@ -961,26 +961,12 @@ include hA h in
 inverse is the Green operator `G = A⁻¹`. -/
 private theorem chartSobolevExtension_bijective_of_ker_eq_bot :
     Function.Bijective (chartSobolevExtension hc ψ hc ψ P m 0) := by
-  have h₁ := LinearPMap.apply_greenOperator_of_ker_eq_bot hA h hker
-  have h₂ := LinearPMap.greenOperator_apply_apply_of_ker_eq_bot hA h hker
-  set J₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
-  -- The realization of `P` sends the image of `x ∈ H^m(M)` to that of `P x`.
-  have happ (x : chartSobolevSpace hc ψ m) :
-      chartSobolevRealization hμ hc ψ hψ P hm
-          ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hm x⟩ =
-        J₀ (chartSobolevExtension hc ψ hc ψ P m 0 x) :=
-    chartSobolevRealization_apply hμ hc ψ hψ _ hm rfl
-  refine ⟨fun x y hxy ↦ chartSobolevToLp_injective hc ψ hμ hψ hm ?_, fun y ↦ ?_⟩
-  · -- `x = G (P x)`, and likewise for `y`.
-    have hx := h₂ ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hm x⟩
-    have hy := h₂ ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hm y⟩
-    rw [happ] at hx hy
-    exact hx.symm.trans (hxy ▸ hy)
-  · -- `G (J₀ y)` is the image of some `x ∈ H^m(M)`, with `P x = y`.
-    have hf := LinearPMap.greenOperator_mem_domain hA h (J₀ y)
-    obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ _ hm).1 hf
-    refine ⟨x, J₀.injective ?_⟩
-    rw [← chartSobolevRealization_apply hμ hc ψ hψ _ hm (y := ⟨_, hf⟩) hx, h₁]
+  -- The realization is the operator `ι x ↦ J₀ (P x)` on the common domain `H^m(M)`.
+  have hdef := chartSobolevRealization_def hμ hc ψ hψ P hm
+  have hinv := ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot (hdef ▸ hA)
+    (hdef ▸ h) (hdef ▸ hker)
+  exact ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).bijective.of_comp_iff' _).1
+    (ContinuousLinearMap.isInvertible_iff_bijective.1 hinv)
 
 include hA h in
 /-- **`P^k` is an isomorphism `H^t(M) → H^{t - k m}(M)`.** On a compact manifold, let `P` be an

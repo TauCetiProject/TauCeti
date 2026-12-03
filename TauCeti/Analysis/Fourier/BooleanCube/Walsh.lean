@@ -318,6 +318,15 @@ lemma walshCoeff_injective :
 @[simp] lemma walshCoeff_inj {f g : (ι → ZMod 2) → ℝ} : walshCoeff f = walshCoeff g ↔ f = g :=
   walshCoeff_injective.eq_iff
 
+/-- A function whose Walsh coefficients vanish away from `T` is a multiple of `walsh T`. -/
+lemma eq_walshCoeff_smul_walsh {f : (ι → ZMod 2) → ℝ} {T : Finset ι}
+    (h : ∀ S, S ≠ T → walshCoeff f S = 0) : f = walshCoeff f T • walsh T := by
+  refine walshCoeff_injective (funext fun S ↦ ?_)
+  rw [walshCoeff_smul, walshCoeff_walsh]
+  split_ifs with hS
+  · rw [hS, mul_one]
+  · rw [h S hS, mul_zero]
+
 end Fintype
 
 end TauCeti

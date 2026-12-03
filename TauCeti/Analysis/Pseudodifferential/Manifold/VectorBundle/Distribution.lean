@@ -86,31 +86,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-section ChartCutoffs
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
-  [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  {V : Type*} [TopologicalSpace V] {E : M → Type*} [∀ x, TopologicalSpace (E x)]
-  [TopologicalSpace (TotalSpace V E)] [FiberBundle V E]
-  {W : Type*} [TopologicalSpace W] {F : M → Type*} [∀ x, TopologicalSpace (F x)]
-  [TopologicalSpace (TotalSpace W F)] [FiberBundle W F]
-
-/-- Chart cutoffs whose charts lie in the maximal atlas, with sources inside the base sets of the
-trivializations of `E` and of `F` at their points. -/
-private theorem exists_chartCutoffs :
-    ∃ A : ChartCutoffs 𝓘(ℝ, CoordinateSpace n) M ⊤ M,
-      (∀ x, A.chart x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) ∧
-      (∀ x, (A.chart x).source ⊆ (trivializationAt V E x).baseSet) ∧
-      ∀ x, (A.chart x).source ⊆ (trivializationAt W F x).baseSet := by
-  choose c hc hxc hcE hcF using fun x : M ↦
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
-  obtain ⟨A, rfl⟩ := ChartCutoffs.exists_chart_eq (n := ⊤) c
-    (fun x ↦ contMDiffOn_of_mem_maximalAtlas (hc x))
-    (fun x ↦ contMDiffOn_symm_of_mem_maximalAtlas (hc x)) hxc
-  exact ⟨A, hc, hcE, hcF⟩
-
-end ChartCutoffs
-
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
@@ -315,8 +290,15 @@ variable [SigmaCompactSpace M]
 tests. -/
 private theorem continuous_testLinearMap (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     Continuous (testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) := by
-  obtain ⟨A, hA, hAE, hAF⟩ :=
-    exists_chartCutoffs (n := n) (M := M) (V := V) (E := E) (W := W) (F := F)
+  obtain ⟨A, hA, hAEF⟩ := ChartCutoffs.exists_mem_maximalAtlas_source_subset
+    (E := CoordinateSpace n) (n := ⊤)
+    (fun x ↦ (trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet)
+    fun x ↦ ⟨FiberBundle.mem_baseSet_trivializationAt' x,
+      FiberBundle.mem_baseSet_trivializationAt' x⟩
+  have hAE x : (A.chart x).source ⊆ (trivializationAt V E x).baseSet :=
+    (hAEF x).trans inter_subset_left
+  have hAF x : (A.chart x).source ⊆ (trivializationAt W F x).baseSet :=
+    (hAEF x).trans inter_subset_right
   set hP' := (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
   let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     (fun x : M ↦ trivializationAt V E x) (fun x ↦ ⟨_, (trivializationAt V E x).open_baseSet⟩)

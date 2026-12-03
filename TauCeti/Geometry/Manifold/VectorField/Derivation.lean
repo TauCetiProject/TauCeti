@@ -176,6 +176,11 @@ theorem lineDerivation_apply_apply (v : E) (f : C^∞⟮𝓘(𝕜, E), E; 𝕜�
     lineDerivation 𝕜 v f x = fderiv 𝕜 f x v :=
   (ContMDiffSection.vectorFieldDerivation_apply_apply _ f x).trans (mvfderiv_eq_fderiv_apply f x v)
 
+/-- On the scalar field, differentiation in the direction `1` is the derivative `deriv`. -/
+theorem lineDerivation_one_apply_eq_deriv (f : C^∞⟮𝓘(𝕜), 𝕜; 𝕜⟯) (x : 𝕜) :
+    lineDerivation 𝕜 (1 : 𝕜) f x = deriv f x := by
+  rw [lineDerivation_apply_apply, fderiv_apply_one_eq_deriv]
+
 /-- The support of a directional derivative lies in the support of the function. -/
 theorem tsupport_lineDerivation_apply_subset (v : E) (f : C^∞⟮𝓘(𝕜, E), E; 𝕜⟯) :
     tsupport (lineDerivation 𝕜 v f) ⊆ tsupport f :=

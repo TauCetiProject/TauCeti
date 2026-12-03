@@ -161,7 +161,7 @@ theorem HasWeakLineDerivOn.contDiffOn_smul (h : HasWeakLineDerivOn μ Ω u u' v)
   have hlineΦ : ∀ x, lineDeriv ℝ (Φ : E → ℝ) x v
       = ψ x * lineDeriv ℝ (φ : E → ℝ) x v + (Ψ : E → ℝ) x := fun x => by
     rw [hΦ, hΨ, TestFunction.lineDeriv_fun_smul_of_differentiableOn
-      (hψ.differentiableOn (by simp)) φ x v]
+      (hψ.differentiableOn (by simp)) φ le_top x v]
     simp only [smul_eq_mul]
   have hsplit : ∫ x, (φ : E → ℝ) x • (ψ x • u' x + fderiv ℝ ψ x v • u x) ∂μ
       = ∫ x, (Φ : E → ℝ) x • u' x ∂μ + ∫ x, (Ψ : E → ℝ) x • u x ∂μ := by

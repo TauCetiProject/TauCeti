@@ -295,6 +295,27 @@ theorem fromBlocksGL_injective :
   obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
   exact Prod.ext (Units.ext h₁) (Units.ext h₂)
 
+/-- An invertible matrix lies in the range of `fromBlocksGL` if and only if both of its
+off-diagonal blocks vanish. -/
+theorem mem_range_fromBlocksGL_iff {g : GL (m ⊕ k) A} :
+    g ∈ (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A).range ↔
+      (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂ = 0 ∧
+        (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₂₁ = 0 := by
+  refine ⟨?_, fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
+  · rintro ⟨⟨u, v⟩, rfl⟩
+    simp
+  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g
+  set N : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
+  have hM : M = fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ := by
+    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+  have hMN : M * N = 1 := g.mul_inv
+  have hNM : N * M = 1 := g.inv_mul
+  rw [hM, ← fromBlocks_toBlocks N, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at hMN hNM
+  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add] at hMN hNM
+  exact ⟨(⟨M.toBlocks₁₁, N.toBlocks₁₁, hMN.1, hNM.1⟩,
+    ⟨M.toBlocks₂₂, N.toBlocks₂₂, hMN.2.2.2, hNM.2.2.2⟩),
+    Units.ext (by rw [coe_fromBlocksGL]; exact hM.symm)⟩
+
 /-- The determinant of a block-diagonal unit is the product of its block determinants. -/
 theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
     [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] (h : GL b R) (k : GL a R) :

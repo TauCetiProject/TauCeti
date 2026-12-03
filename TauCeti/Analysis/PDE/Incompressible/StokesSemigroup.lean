@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.Semigroups.Generator.Basic
+public import TauCeti.Analysis.Semigroups.Identity
 public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.PDE.HeatKernel.GradientEnergy
@@ -47,7 +48,8 @@ the pointwise Hilbert–Schmidt norm of a weak derivative of `u`. A weak derivat
 ## Main declarations
 
 * `TauCeti.stokesSemigroup E hp ν`: the Stokes semigroup on `Lᵖ_σ(E)`, as a
-  `ContractionSemigroup`, and `TauCeti.coe_stokesSemigroup_apply`: `S_ν(t) u = e^{νtΔ} u`.
+  `ContractionSemigroup`, and `TauCeti.coe_stokesSemigroup_apply`: `S_ν(t) u = e^{νtΔ} u`. For
+  `ν = 0` it is the identity (`TauCeti.stokesSemigroup_zero`).
 * `TauCeti.mem_graph_generator_stokesSemigroup_iff`,
   `TauCeti.mem_domain_stokesSemigroup_iff` and `TauCeti.coe_generator_stokesSemigroup_apply`: the
   generator is `νΔ`.
@@ -120,6 +122,15 @@ theorem coe_realOperator_stokesSemigroup_apply (hp : p ≠ ∞) (ν : ℝ≥0) (
     StronglyContinuousSemigroup.coe_realOperator_restrict_apply,
     ContractionSemigroup.toStronglyContinuousSemigroup_rescale,
     StronglyContinuousSemigroup.realOperator_rescale]
+
+/-- **Without viscosity the Stokes semigroup is the identity:** `S_0(t) = 1`. Its generator is
+therefore `0`, on all of `Lᵖ_σ(E)`. -/
+@[simp]
+theorem stokesSemigroup_zero (hp : p ≠ ∞) :
+    stokesSemigroup E hp 0 = ContractionSemigroup.id _ :=
+  ContractionSemigroup.ext fun t ↦ ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    rw [coe_stokesSemigroup_apply, zero_mul, ContractionSemigroup.id_apply_apply]
+    simp
 
 /-! ### The generator -/
 

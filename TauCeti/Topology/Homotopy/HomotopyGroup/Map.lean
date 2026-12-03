@@ -213,7 +213,13 @@ homomorphism for the standard group structure on homotopy groups. -/
     -- argument of `GenLoop.map`.
     rfl
 
+/-- The underlying function of the induced homomorphism is the induced map on homotopy groups. -/
 @[simp]
+theorem coe_mapHom [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y) :
+    ⇑(mapHom (N := N) f hf) = map f hf :=
+  rfl
+
+/-- The induced homomorphism acts by the induced map on each homotopy class. -/
 theorem mapHom_apply [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y)
     (a : HomotopyGroup N X x) :
     mapHom f hf a = map f hf a :=

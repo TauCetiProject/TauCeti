@@ -123,8 +123,8 @@ omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
 `h ⋆ f`. -/
 theorem integrable_smul_leftTranslation (hp : p ≠ ∞) {h : G → 𝕜} (hh : Integrable h μ)
     (f : Lp E p μ) : Integrable (fun y ↦ h y • leftTranslation μ p 𝕜 y f) μ :=
-  hh.smul_bdd_of_continuous ‖f‖ (continuous_leftTranslation_apply hp f) fun _ ↦
-    (LinearIsometryEquiv.norm_map _ _).le
+  hh.smul_bdd_of_continuous ‖f‖ (continuous_leftTranslation_apply hp f) (.of_forall fun _ ↦
+    (LinearIsometryEquiv.norm_map _ _).le)
 
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] [SMulCommClass ℝ 𝕜 E] in
 /-- The integral defining a convolution is bounded by the product of the norms. -/

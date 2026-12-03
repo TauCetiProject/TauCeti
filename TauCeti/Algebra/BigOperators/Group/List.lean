@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # Products along lists in a noncommutative monoid
@@ -42,7 +43,10 @@ Additively, the differences of consecutive entries sum to `b - a`
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
-entries are multiplied together first (`Fin.contractNth`), by associativity. Multiplying its last
+entries are multiplied together first (`Fin.contractNth`), by associativity. More generally, a
+nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts the tuple into consecutive, possibly empty,
+blocks, and the ordered product of the ordered products of the blocks is the ordered product of the
+tuple (`List.prod_ofFn_prod_ofFn_blocks`). Multiplying its last
 entry on the right by `e` multiplies the ordered product on the right by `e`. A tuple whose middle
 entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`.
 
@@ -67,6 +71,8 @@ entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`.
   `b / a` (sum `b - a`).
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
+* `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
+  blocks is the ordered product of the tuple.
 * `List.prod_ofFn_contractNth`: contracting two adjacent entries of a tuple by multiplication does
   not change its ordered product.
 * `List.prod_ofFn_update_last_mul`: multiplying the last entry of a tuple on the right by `e`
@@ -247,6 +253,51 @@ theorem prod_ofFn_mul_prod_ofFn {n k : ℕ} (hk : k ≤ n) (b : Fin n → M) :
         (ofFn fun l : Fin (n - k) => b ⟨k + l, by omega⟩).prod = (ofFn b).prod := by
   rw [← prod_take_mul_prod_drop (ofFn b) k]
   congr 2 <;> apply ext_getElem <;> simp [hk]
+
+/-- The ordered product of the entries `bᵢ, …, bⱼ₋₁` of a tuple is the product of the window
+`((ofFn b).drop i).take (j - i)` of its list. -/
+theorem prod_ofFn_eq_prod_take_drop_ofFn {n : ℕ} (b : Fin n → M) {i j : ℕ} (h : j ≤ n) :
+    (ofFn fun l : Fin (j - i) => b ⟨i + l, by have := l.isLt; omega⟩).prod =
+      (((ofFn b).drop i).take (j - i)).prod := by
+  congr 1
+  apply ext_getElem
+  · simp only [length_ofFn, length_take, length_drop]
+    omega
+  · intro m h₁ h₂
+    simp
+
+/-- **The ordered product along a nondecreasing cut of a list.** If `x₀ ≤ x₁ ≤ ⋯ ≤ x_k`, the
+ordered product, over the blocks of the cut, of the products of the windows of `l` from `xₜ` to
+`xₜ₊₁` is the product of the window from `x₀` to `x_k`. -/
+theorem prod_ofFn_prod_take_drop (l : List M) :
+    ∀ {k : ℕ} (x : Fin (k + 1) → ℕ), (∀ t : Fin k, x t.castSucc ≤ x t.succ) →
+      (ofFn fun t : Fin k =>
+          ((l.drop (x t.castSucc)).take (x t.succ - x t.castSucc)).prod).prod =
+        ((l.drop (x 0)).take (x (Fin.last k) - x 0)).prod
+  | 0, x, _ => by simp
+  | k + 1, x, hx => by
+    rw [ofFn_succ', prod_concat]
+    have ih := prod_ofFn_prod_take_drop l (k := k) (fun t => x t.castSucc)
+      (fun t => by simpa using hx t.castSucc)
+    simp only [Fin.castSucc_zero] at ih
+    simp only [Fin.succ_castSucc, ih, Fin.succ_last, ← prod_append]
+    -- The two windows are consecutive.
+    have hlast := hx (Fin.last k)
+    rw [Fin.succ_last] at hlast
+    rw [take_drop_append_take_drop l (Fin.monotone_iff_le_succ.mpr hx (Fin.zero_le _)) hlast]
+
+/-- **The ordered product along a cut.** If `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts `b₀, …, bₙ₋₁` into
+the consecutive, possibly empty, blocks `b_{xₜ}, …, b_{xₜ₊₁ - 1}`, the ordered product of the
+ordered products of the blocks is `b₀ ⋯ bₙ₋₁`. -/
+theorem prod_ofFn_prod_ofFn_blocks {n k : ℕ} (b : Fin n → M) (x : Fin (k + 1) → Fin (n + 1))
+    (hx : ∀ t : Fin k, x t.castSucc ≤ x t.succ) (h₀ : x 0 = 0) (hk : x (Fin.last k) = Fin.last n) :
+    (ofFn fun t : Fin k => (ofFn fun l : Fin ((x t.succ : ℕ) - x t.castSucc) =>
+        b ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩).prod).prod =
+      (ofFn b).prod := by
+  simp only [fun t : Fin k => prod_ofFn_eq_prod_take_drop_ofFn b (i := x t.castSucc)
+    (Nat.lt_succ_iff.mp (x t.succ).isLt)]
+  rw [prod_ofFn_prod_take_drop _ (fun t => (x t : ℕ)) fun t => hx t, h₀, hk]
+  simp [take_of_length_le]
 
 /-- **Contracting two adjacent entries does not change the ordered product**:
 `b₀ ⋯ (bₗ bₗ₊₁) ⋯ bₙ = b₀ ⋯ bₙ`. This is `Fin.partialProd_contractNth_castSucc` for the final

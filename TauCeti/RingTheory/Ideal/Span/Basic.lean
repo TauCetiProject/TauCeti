@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Defs
+public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.Algebra.Bilinear
@@ -33,6 +34,8 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
   characteristic-zero semiring, as an instance.
 * `Ideal.eq_of_forall_mul_eq_of_span_eq_top`: if `T` generates the unit ideal and `s x = t x` for
   every `x ∈ T`, then `s = t`.
+* `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
+  unit ideal.
 * `TauCeti.mem_span_singleton_iff_inv_mul_mem`: `x ∈ ϖ O ↔ ϖ⁻¹ x ∈ O` for a unit `ϖ` in a
   subring `O`.
 * `TauCeti.map_eq_zero_iff_inv_mul_mem`: `π x = 0 ↔ ϖ⁻¹ x ∈ O` for a ring homomorphism `π` out
@@ -71,6 +74,12 @@ theorem eq_of_forall_mul_eq_of_span_eq_top {R : Type*} [CommSemiring R] {T : Set
   have hle : span T ≤ LinearMap.eqLocus (LinearMap.mulLeft R s) (LinearMap.mulLeft R t) :=
     span_le.mpr fun x hx ↦ LinearMap.mem_eqLocus.mpr (by simpa using h x hx)
   simpa using LinearMap.mem_eqLocus.mp (hle (hT ▸ Submodule.mem_top : (1 : R) ∈ span T))
+
+/-- Extending a family by `1` at `i` produces a family whose ideal span is `⊤`. -/
+theorem span_range_subtypeNeLift_one_eq_top {R ι : Type*} [Semiring R] [DecidableEq ι] (i : ι)
+    (x : {j : ι // j ≠ i} → R) :
+    span (Set.range (Function.subtypeNeLift i x (1 : R))) = ⊤ :=
+  eq_top_of_isUnit_mem _ (subset_span ⟨i, by simp⟩) isUnit_one
 
 end Ideal
 
