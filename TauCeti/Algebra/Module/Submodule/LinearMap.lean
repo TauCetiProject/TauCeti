@@ -42,7 +42,9 @@ variable (k : Type*) {R A S M : Type*} [Semiring k] [Semiring R] [Semiring A] [S
   {σ : R →+* A}
 
 /-- Postcomposition with `p.subtype` identifies `S →ₛₗ[σ] p` with `S →ₛₗ[σ] M` whenever every
-`σ`-semilinear map from `S` to `M` lands inside the `A`-submodule `p`. -/
+`σ`-semilinear map from `S` to `M` lands inside the `A`-submodule `p`. The inverse is Mathlib's
+`LinearMap.codRestrict`, and the `k`-module structures on both hom spaces are Mathlib's
+`LinearMap.module`. -/
 def linearMapSubtypeEquiv (p : Submodule A M) (hp : ∀ (f : S →ₛₗ[σ] M) (s : S), f s ∈ p) :
     (S →ₛₗ[σ] p) ≃ₗ[k] (S →ₛₗ[σ] M) where
   toFun g := p.subtype.comp g
@@ -53,12 +55,8 @@ def linearMapSubtypeEquiv (p : Submodule A M) (hp : ∀ (f : S →ₛₗ[σ] M) 
   map_smul' c g := by
     ext s
     simp
-  left_inv g := by
-    ext s
-    rfl
-  right_inv f := by
-    ext s
-    rfl
+  left_inv g := LinearMap.ext fun s ↦ Subtype.ext <| LinearMap.codRestrict_apply ..
+  right_inv f := f.subtype_comp_codRestrict p (hp f)
 
 /-- Applying `p.linearMapSubtypeEquiv` postcomposes with `p.subtype`. -/
 @[simp]
@@ -72,7 +70,7 @@ theorem linearMapSubtypeEquiv_apply (p : Submodule A M)
 theorem coe_linearMapSubtypeEquiv_symm_apply (p : Submodule A M)
     (hp : ∀ (f : S →ₛₗ[σ] M) (s : S), f s ∈ p) (f : S →ₛₗ[σ] M) (s : S) :
     ((p.linearMapSubtypeEquiv k hp).symm f s : M) = f s :=
-  (rfl)
+  LinearMap.codRestrict_apply ..
 
 end LinearMapSubtypeEquiv
 
