@@ -19,12 +19,12 @@ For a commutative semiring `R`, an `R`-algebra `S`, and the subalgebra
 `TauCeti.periodicSequences R S` of periodic sequences `ℕ → S`, this file studies homomorphisms out
 of `periodicSequences R S` into semirings without zero divisors.
 
-Any ring homomorphism from `periodicSequences R S` to a semiring `D` with no zero divisors agrees on
-every finite family of periodic sequences with evaluation at a single index `k : ℕ`
-(`TauCeti.periodicSequences.exists_eq_eval`). Dually, any sequence of indices `a : ℕ → ℕ` such that,
-for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all sufficiently large `m` defines a limit evaluation
-ring homomorphism `periodicSequences R S →+* S`
-(`TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`).
+Any ring homomorphism `ψ` from `periodicSequences R S` to a semiring `D` with no zero divisors
+agrees on every finite family of periodic sequences with evaluation at a single index `k : ℕ`
+followed by the restriction of `ψ` to constants (`TauCeti.periodicSequences.exists_eq_eval`).
+Dually, any sequence of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for
+all sufficiently large `m` defines a limit evaluation ring homomorphism
+`periodicSequences R S →+* S` (`TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`).
 
 For multiplicative characters `ζ, r, u : Multiplicative ℚ≥0 →* E` into an integral domain `E` with
 `ζ a` a primitive `a.den`-th root of unity, `r (ofAdd 1) ≠ 0`, and `u (ofAdd 1) = r (ofAdd 1)`,
@@ -45,9 +45,9 @@ compatible root systems of units with points of `periodicSequences` in the toric
 
 ## Main results
 
-* `TauCeti.periodicSequences.exists_eq_eval`: a ring homomorphism from `periodicSequences R S` into
-  a semiring without zero divisors agrees with evaluation at a single index `k : ℕ` on any finite
-  family of periodic sequences.
+* `TauCeti.periodicSequences.exists_eq_eval`: a ring homomorphism `ψ` from `periodicSequences R S`
+  into a semiring without zero divisors agrees on any finite family of periodic sequences with
+  evaluation at a single index `k : ℕ` followed by the restriction of `ψ` to constants.
 * `TauCeti.periodicSequences.exists_periodic_factorial`: every element of `periodicSequences R S`
   has a factorial period `n !`.
 * `TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`: a sequence `a : ℕ → ℕ` with
@@ -197,8 +197,9 @@ theorem exists_eventually_mod_of_isPrimitiveRoot {E : Type*} [CommRing E] [IsDom
       using hζ (q n)
   have h_root (n : ℕ) : ∃ k ∈ Finset.range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
     have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
-    rwa [← Polynomial.mem_nthRoots (Nat.factorial_pos n), (h_prim n).nthRoots_eq rfl,
+    rw [← Polynomial.mem_nthRoots (Nat.factorial_pos n), (h_prim n).nthRoots_eq rfl,
       Multiset.mem_map] at h_pow
+    simpa only [Multiset.mem_range, Finset.mem_range] using h_pow
   choose a ha_lt ha using h_root
   have h_mod (n k : ℕ) (hk : (ζ ^ k * r) (q n) = u (q n)) : a n = k % n ! := by
     have hr : r (q n) ≠ 0 := ne_zero_pow (Nat.factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
