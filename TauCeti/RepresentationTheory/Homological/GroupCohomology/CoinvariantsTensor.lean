@@ -99,6 +99,9 @@ def coinvariantsTensorObjLinearYonedaObjIso :
 @[simp]
 theorem coinvariantsTensorObjLinearYonedaObjIso_hom_f_apply (i : α)
     (f : ((P.coinvariantsTensorObj A).linearYonedaObj k (ModuleCat.of k N)).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, Functor.mapHomologicalComplex_obj_X,
+      Functor.postcompose₂_obj_obj_obj_obj, MonoidalCategory.curriedTensor_obj_obj,
+      linearYoneda_obj_obj_carrier]
     (P.coinvariantsTensorObjLinearYonedaObjIso A N).hom.f i f =
       Rep.coinvariantsTensorHomLinearEquiv A N (P.X i) f :=
   (rfl)
@@ -108,6 +111,9 @@ degree. -/
 @[simp]
 theorem coinvariantsTensorObjLinearYonedaObjIso_inv_f_apply (i : α)
     (φ : (P.linearYonedaObj k ((Rep.ihom A).obj (Rep.trivial k G N))).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, Functor.mapHomologicalComplex_obj_X,
+      Functor.postcompose₂_obj_obj_obj_obj, MonoidalCategory.curriedTensor_obj_obj,
+      linearYoneda_obj_obj_carrier]
     (P.coinvariantsTensorObjLinearYonedaObjIso A N).inv.f i φ =
       (Rep.coinvariantsTensorHomLinearEquiv A N (P.X i)).symm φ :=
   (rfl)

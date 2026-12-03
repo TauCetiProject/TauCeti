@@ -78,7 +78,7 @@ theorem Module.FinitePresentation.restrictScalars_of_ringEquiv
   have hexact : Function.Exact g' f' := by
     intro x
     simp only [f', g', LinearMap.coe_comp, LinearMap.coe_restrictScalars,
-      LinearEquiv.coe_coe, Function.comp_apply]
+      LinearEquiv.coe_toLinearMap, Function.comp_apply]
     rw [hfg (E n x), Set.range_comp, (E m).surjective.range_comp,
       (E n).image_symm_eq_preimage, Set.mem_preimage]
   exact Module.finitePresentation_of_free_of_surjective f' (hf.comp (E n).surjective)

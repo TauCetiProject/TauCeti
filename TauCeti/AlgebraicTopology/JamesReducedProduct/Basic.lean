@@ -323,6 +323,18 @@ theorem exists_mk_eq_of_length_le {w : JamesReducedProduct X x₀} {n : ℕ} (h 
 theorem exists_mk_eq (w : JamesReducedProduct X x₀) : ∃ (n : ℕ) (v : Fin n → X), mk v = w :=
   ⟨length w, exists_mk_eq_of_length_le le_rfl⟩
 
+/-- **Induction on reduced words**: a property of reduced words that holds for the empty word and
+passes from `w` to `letter x * w` for every point `x` other than the basepoint holds for every
+reduced word. -/
+@[elab_as_elim]
+theorem induction_on {motive : JamesReducedProduct X x₀ → Prop} (w : JamesReducedProduct X x₀)
+    (one : motive 1) (letter_mul : ∀ x, x ≠ x₀ → ∀ w, motive w → motive (letter x * w)) :
+    motive w := by
+  obtain ⟨u, rfl⟩ := (freeMonoidEquiv X x₀).symm.surjective w
+  induction u using FreeMonoid.inductionOn' with
+  | one => simpa using one
+  | of_mul x u ih => simpa using letter_mul x x.property _ ih
+
 /-- The letters of the reduced word of `v` are the letters of `v` different from the basepoint. -/
 theorem mem_toList_freeMonoidEquiv_mk {n : ℕ} (v : Fin n → X) (a : {x : X // x ≠ x₀}) :
     a ∈ (freeMonoidEquiv X x₀ (mk v)).toList ↔ ∃ i, v i = a := by
@@ -719,6 +731,18 @@ theorem length_map_le (f : C(X, Y)) (hf : f x₀ = y₀) (w : JamesReducedProduc
   rw [map_mk, length_mk, length_mk]
   refine Finset.card_le_card fun i hi => Finset.mem_filter.2 ⟨Finset.mem_univ i, fun h => ?_⟩
   exact (Finset.mem_filter.1 hi).2 (by rw [Function.comp_apply, h, hf])
+
+/-- A based continuous map sending no point other than the basepoint to the basepoint preserves
+the length of reduced words. -/
+theorem length_map (f : C(X, Y)) (hf : f x₀ = y₀) (h : ∀ x, f x = y₀ → x = x₀)
+    (w : JamesReducedProduct X x₀) : length (map f hf w) = length w := by
+  classical
+  obtain ⟨n, v, rfl⟩ := exists_mk_eq w
+  rw [map_mk, length_mk, length_mk]
+  congr 1
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply]
+  exact ⟨fun hi hv => hi (by rw [hv, hf]), fun hi hv => hi (h _ hv)⟩
 
 /-- The homomorphism `map f hf` induced by a based continuous map preserves each stage `J_r` of
 the word-length filtration. -/

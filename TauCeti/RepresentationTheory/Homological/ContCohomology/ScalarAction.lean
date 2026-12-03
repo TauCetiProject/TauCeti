@@ -201,7 +201,7 @@ theorem ofDiscreteModuleRestrictScalarsIntEquiv_smul (r : R)
       ((ofDiscreteModuleSMulMap_hom_apply (G := G) (M := X.V) r x).trans ?_)
     refine Eq.symm ((restrictScalarsInt_map_hom_apply (r • 𝟙 X) _).trans ?_)
     refine (DFunLike.congr_fun (TopRep.hom_smul r (𝟙 X)) _).trans
-      ((ContIntertwiningMap.smul_apply r (𝟙 X : X ⟶ X).hom _).trans
+      ((smul_apply (𝟙 X : X ⟶ X).hom r _).trans
         (congrArg (r • ·) ((TopRep.id_apply X _).trans (cast_eq _ _))))
   rw [ofDiscreteModuleRestrictScalarsIntEquiv_apply,
     ofDiscreteModuleRestrictScalarsIntEquiv_apply, smul_def, hsq _ _ hf,

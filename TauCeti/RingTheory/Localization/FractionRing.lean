@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
@@ -32,6 +33,11 @@ of `S`, one direction per theorem.
   commutative rings and takes that bound as a hypothesis.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
+
+The file also records how a ring isomorphism acts on fraction rings of quotients:
+
+* `RingEquiv.fractionRingQuotientComap`: a ring isomorphism `f : A ≃+* B` identifies the fraction
+  rings of `A ⧸ p.comap f` and `B ⧸ p`.
 -/
 
 public section
@@ -99,3 +105,25 @@ theorem isFractionRing_of_isLocalization [IsLocalization M S] [IsFractionRing R 
   simp [mul_assoc, e, ← map_mul, hz]
 
 end Submonoid
+
+namespace RingEquiv
+
+variable {A B : Type*} [CommRing A] [CommRing B]
+
+/-- A ring isomorphism `f : A ≃+* B` identifies the fraction rings of `A ⧸ p.comap f` and
+`B ⧸ p`. -/
+noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
+    FractionRing (A ⧸ p.comap f) ≃+* FractionRing (B ⧸ p) :=
+  IsFractionRing.ringEquivOfRingEquiv
+    (Ideal.quotientEquiv (p.comap f) p f
+      (Ideal.map_comap_of_surjective (f : A →+* B) f.surjective p).symm)
+
+/-- The identification of fraction rings reduces `f`. -/
+@[simp]
+theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a : A) :
+    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap f) a)) =
+      algebraMap _ _ (Ideal.Quotient.mk p (f a)) := by
+  rw [fractionRingQuotientComap, IsFractionRing.ringEquivOfRingEquiv_algebraMap]
+  exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)
+
+end RingEquiv
