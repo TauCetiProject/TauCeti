@@ -11,8 +11,11 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
@@ -150,6 +153,52 @@ theorem AdmissibleData.pow_x_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : 
     (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.b := calc
   _ ≤ D.x₁ := (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
   _ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+
+namespace AdmissibleData
+
+variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The large cutoff of admissible data has logarithm at least `64`. -/
+theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
+  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
+    (P.constantBound_le_log vacuumBound D.constant_le)
+
+/-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
+theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
+  have hL := D.sixty_four_le_log_b
+  have h : (3 : ℝ) ^ 8 ≤ x := calc
+    _ ≤ (64 : ℝ) ^ 3 := by norm_num
+    _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
+    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
+    _ ≤ x := D.log_b_pow_le
+  exact_mod_cast h
+
+/-- The square of the dyadic chain length lies between the short cutoff and four times it. -/
+theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
+    ((2 : ℕ) ^ D.e) ^ 2 ∈ Icc x (4 * x) := by
+  refine ⟨?_, ?_⟩
+  · exact_mod_cast (sqrt_le_iff.mp D.length_mem.1).2
+  · have h := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
+    rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
+    exact_mod_cast h
+
+/-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
+theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
+    (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
+  apply P.d_mul_q₁_le_pow_twelve (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
+  exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+
+/-- The cyclotomic host has at most `x ^ 12` infinite places. -/
+theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
+    (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
+  rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
+  calc
+    _ ≤ (P.q₁ (22 * D.e) : ℝ) := by exact_mod_cast Nat.totient_le _
+    _ ≤ (P.d : ℝ) * P.q₁ (22 * D.e) :=
+      le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
+    _ ≤ _ := D.d_mul_q₁_le_pow_twelve
+
+end AdmissibleData
 
 namespace Parameters
 
