@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.UnitEquation.SolutionCount
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 
 /-!
-# Uniform bounds for zeros of simple recurrences
+# Uniform bounds for zeros of simple exponential sums
 
 The unit-equation reduction partitions the terms of a vanishing exponential sum into minimal
 vanishing subsums. Each block contributes a unit equation in a cyclic group, with one fewer

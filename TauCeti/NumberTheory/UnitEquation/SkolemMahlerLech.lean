@@ -11,6 +11,7 @@ public import TauCeti.Algebra.LinearRecurrence.Nondegenerate
 import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.NumberTheory.LocalField.DeepUnits.ExponentialSumZeros
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
 import TauCeti.NumberTheory.Padics.FinitelyGeneratedField
 
 /-!

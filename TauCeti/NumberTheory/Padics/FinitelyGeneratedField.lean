@@ -8,11 +8,8 @@ module
 public import Mathlib.FieldTheory.FinTrdeg
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.RingTheory.EssentialFiniteness
-public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
-public import TauCeti.NumberTheory.LocalField.Padic
 
 import Mathlib.Algebra.Algebra.Hom.Rat
-import Mathlib.Analysis.Normed.Ring.WithAbs
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.NumberTheory.Padics.MvPolynomial
@@ -110,23 +107,3 @@ theorem exists_algHom_padic_of_essFiniteType {K : Type*} [Field K] [CharZero K]
   exact ⟨p, hp, L, hL, fL, hf⟩
 
 end TauCeti
-
-namespace IntermediateField
-
-open TauCeti
-
-/-- The norm induced by the embedding into the p-adic algebraic closure agrees with the
-local-field spectral norm on an intermediate field. -/
-theorem norm_coe_padicAlgCl {p : ℕ} [Fact p.Prime]
-    (L : IntermediateField ℚ_[p] (PadicAlgCl p)) (x : L) :
-    letI := algebraicExtensionNormedField ℚ_[p] L
-    ‖(x : PadicAlgCl p)‖ = ‖x‖ := by
-  let v := (NormedField.toAbsoluteValue (PadicAlgCl p)).under L
-  refine algebraicExtensionNormedField_norm_unique ℚ_[p] (f := v) ?_ x
-  intro y
-  simp only [v, AbsoluteValue.under_apply, NormedField.toAbsoluteValue_apply,
-    ← IsScalarTower.algebraMap_apply, PadicAlgCl.norm_extends]
-  rw [← coe_nnNorm, ← Padic.normalizedAbsoluteValue_eq_nnnorm p y]
-  exact Nonneg.coe_nnratCast _
-
-end IntermediateField
