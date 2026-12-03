@@ -23,6 +23,8 @@ packaged as an order isomorphism, together with its compatibility with normality
 a normal closed subgroup is normal.  An isomorphism carrying one normal subgroup onto another also
 induces an isomorphism of the quotient topological groups, so a normal closed subgroup can be
 transported without changing the topological quotient it defines.
+For subgroups with a specified image, `ContinuousMulEquiv.subgroupMapOfEq` transports
+`ContinuousMulEquiv.subgroupMap` along the image equality.
 
 A closed subgroup `H` of `A × G` projecting onto `G`, that is with `∀ g, ∃ a, (a, g) ∈ H`, is a
 closed relation from `G` to `A` defined everywhere. When `A` is compact, the fibre
@@ -152,6 +154,28 @@ theorem coe_subgroupMap_apply (e : G ≃ₜ* H) (K : Subgroup G) (g : K) :
 theorem coe_subgroupMap_symm_apply (e : G ≃ₜ* H) (K : Subgroup G)
     (h : K.map ((e : G ≃* H) : G →* H)) : ((e.subgroupMap K).symm h : G) = e.symm h :=
   (rfl)
+
+/-- If a subgroup maps onto a specified subgroup under a topological group isomorphism,
+`subgroupMap` gives a topological isomorphism between them. -/
+def subgroupMapOfEq (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
+    (h : S.map e.toMulEquiv.toMonoidHom = T) : S ≃ₜ* T :=
+  h ▸ e.subgroupMap S
+
+/-- The forward map of `subgroupMapOfEq` applies the ambient isomorphism. -/
+@[simp]
+theorem subgroupMapOfEq_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
+    (h : S.map e.toMulEquiv.toMonoidHom = T) (x : S) :
+    (e.subgroupMapOfEq S h x : H) = e x := by
+  subst T
+  exact coe_subgroupMap_apply e S x
+
+/-- The inverse map of `subgroupMapOfEq` applies the inverse ambient isomorphism. -/
+@[simp]
+theorem subgroupMapOfEq_symm_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
+    (h : S.map e.toMulEquiv.toMonoidHom = T) (x : T) :
+    ((e.subgroupMapOfEq S h).symm x : G) = e.symm x := by
+  subst T
+  exact coe_subgroupMap_symm_apply e S x
 
 /-- A topological group isomorphism carrying a normal subgroup onto a normal subgroup induces an
 isomorphism of the quotient topological groups.  This is `QuotientGroup.congr` together with the
