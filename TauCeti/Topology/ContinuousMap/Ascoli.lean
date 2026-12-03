@@ -138,7 +138,9 @@ at distance at least `1` from each other, so no subsequence converges uniformly
 * `TauCeti.isCompact_setOfPred_lipschitzWith`: the uniformly Lipschitz maps into a compact space
   form a compact set, and
   `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom` adds an anchor with a
-  fixed antilipschitz constant.
+  fixed antilipschitz constant, and
+  `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist` a lower bound on
+  the distance from the image of the anchor to a fixed set.
 * `TauCeti.isCompact_setOf_lipschitzWith_apply_eq`: for a proper target, uniformly Lipschitz
   maps with a common value at a fixed point form a compact set, with
   `TauCeti.isCompact_setOf_lipschitzWith_apply_eq_of_isCompact_closedBall` its interval form for
@@ -653,7 +655,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_holderOnWith {Z M : Type*}
 section Lipschitz
 
 open ContinuousMap
-open scoped NNReal unitInterval
+open scoped ENNReal NNReal unitInterval
 
 /-- **Arzelà–Ascoli for Lipschitz maps.** The `C`-Lipschitz maps into a compact space form a
 compact subset of `C(X, Y)`. -/
@@ -677,6 +679,19 @@ theorem isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom {X Y : Type*}
   simpa [ofPred_and, prod_univ] using
     ((isCompact_setOfPred_lipschitzWith (X := X) (Y := Y) C).prod isCompact_univ).inter_right
       (isClosed_setOfPred_antilipschitzWithFrom L)
+
+/-- Between compact spaces, the continuous maps that are `C`-Lipschitz and antilipschitz from an
+anchor point with constant `L`, the image of the anchor lying at extended distance at least `δ` from
+a set `s`, form, together with that point, a compact set. These are the compact pieces of the
+exhaustion of the curves with an injective point away from a fixed region `s`. -/
+theorem isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist {X Y : Type*}
+    [PseudoEMetricSpace X] [PseudoEMetricSpace Y] [CompactSpace X] [CompactSpace Y] (C L : ℝ≥0)
+    (δ : ℝ≥0∞) (s : Set Y) :
+    IsCompact {p : C(X, Y) × X | LipschitzWith C p.1 ∧ AntilipschitzWithFrom L p.1 p.2 ∧
+      δ ≤ Metric.infEDist (p.1 p.2) s} := by
+  simpa [ofPred_and, prod_univ] using
+    ((isCompact_setOfPred_lipschitzWith (X := X) (Y := Y) C).prod isCompact_univ).inter_right
+      (isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist L δ s)
 
 /-- The `C`-Lipschitz maps whose value at `x₀` lies in a closed set `K` form a compact subset
 of `C(X, Y)` when the closed `(C * dist x x₀)`-thickening of `K` is compact for every `x`. -/

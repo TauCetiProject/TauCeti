@@ -93,3 +93,18 @@ theorem testTopFormEquiv_postcomp_compContinuousLinearMap
   simpa using (φ x).compContinuousLinearMap_apply_basis b A
 
 end Module.Basis
+
+namespace TestFunction
+
+open scoped Distributions
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {Ω : TopologicalSpace.Opens E} {n : ℕ∞}
+
+/-- A test form of degree greater than the dimension of the space is zero. -/
+theorem eq_zero_of_finrank_lt [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
+    (ω : 𝓓^{n}(Ω, E [⋀^ι]→L[ℝ] F)) (h : Module.finrank ℝ E < Fintype.card ι) : ω = 0 := by
+  ext x : 1
+  simpa using (ω x).eq_zero_of_finrank_lt h
+
+end TestFunction

@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.PSeries
 import Mathlib.Topology.Instances.Matrix
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Divergence of the Wishart cone integral off the positive-definite cone

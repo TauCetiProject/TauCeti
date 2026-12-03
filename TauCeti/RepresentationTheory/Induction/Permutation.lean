@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.Projection
 public import TauCeti.RepresentationTheory.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.RepresentationTheory.OfMulAction.Trace
 
 /-!
 # The permutation representation as an induced representation
@@ -406,12 +407,7 @@ is the number of points of `X` fixed by `g`, cast into `k`. -/
 @[simp]
 theorem char_ofMulAction (X : Type w) [MulAction G X] [Finite X] (g : G) :
     (Representation.ofMulAction k G X).character g = Nat.card {x : X // g • x = x} := by
-  classical
-  have := Fintype.ofFinite X
-  rw [Representation.character,
-    LinearMap.trace_eq_matrix_trace k (MonoidAlgebra.basis X k), Matrix.trace]
-  simp [LinearMap.toMatrix_apply, MonoidAlgebra.basis, Finsupp.single_apply,
-    Fintype.card_subtype]
+  rw [Representation.character, Representation.trace_ofMulAction]
 
 end PermutationCharacter
 

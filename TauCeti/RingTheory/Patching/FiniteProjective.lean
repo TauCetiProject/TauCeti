@@ -89,7 +89,7 @@ private theorem map_transition_ker_baseChange :
       LinearMap.ker ((Hom.right φ).baseChange L) := by
   ext y
   have hc := congr($(φ.transition_comp_baseChange) (E.transition.symm y))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hc
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hc
   rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker,
     ← D.transition.map_eq_zero_iff, hc]
 
