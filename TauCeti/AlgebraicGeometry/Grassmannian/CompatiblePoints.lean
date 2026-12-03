@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Morphisms to the Grassmannian scheme from an arbitrary scheme
@@ -71,6 +70,7 @@ over `Spec R`: a point `N_U` of `G(k, Γ(Y, U) ⊗[R] M)` for every affine open 
 `R`-algebra structure induced by `π`, such that `N_V` is the base change of `N_U` along restriction
 `Γ(Y, U) → Γ(Y, V)` whenever `V ≤ U`. These are the morphisms `Y ⟶ G(k, M)` over `Spec R`
 (`Module.Grassmannian.homEquivCompatiblePoints`). -/
+@[ext]
 structure CompatiblePoints : Type u where
   /-- The point `N_U` of `G(k, Γ(Y, U) ⊗[R] M)` over the affine open `U`. -/
   point (U : Y.affineOpens) : letI := π.sectionsAlgebra U.val; G(k, Γ(Y, U) ⊗[R] M; Γ(Y, U))
@@ -82,24 +82,6 @@ structure CompatiblePoints : Type u where
 
 variable {π M k}
 
-/-- Two compatible families of points are equal when their points over every affine open are. -/
-theorem CompatiblePoints.ext {N N' : CompatiblePoints π M k} (h : ∀ U, N.point U = N'.point U) :
-    N = N' := by
-  obtain ⟨p, _⟩ := N
-  obtain ⟨p', _⟩ := N'
-  congr
-  exact funext h
-
--- Restriction to a smaller affine open, read on the spectra: main's
--- `IsAffineOpen.SpecMap_presheaf_map_comp_isoSpec_inv` with the isomorphisms inverted.
-private lemma homOfLE_isoSpec_hom {U V : Y.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (h : V ≤ U) :
-    Y.homOfLE h ≫ hU.isoSpec.hom =
-      hV.isoSpec.hom ≫ Spec.map (Y.presheaf.map (homOfLE h).op) := by
-  rw [← Iso.inv_comp_eq, ← Category.assoc,
-    ← IsAffineOpen.SpecMap_presheaf_map_comp_isoSpec_inv hU hV h, Category.assoc,
-    Iso.inv_hom_id, Category.comp_id]
-
 -- The morphisms `U ≅ Spec Γ(Y, U) ⟶ G(k, M)` classifying the points of a compatible family are
 -- compatible with the inclusions of affine opens.
 private lemma homOfLE_comp_isoSpec_hom_toSchemeHom (N : CompatiblePoints π M k)
@@ -110,8 +92,8 @@ private lemma homOfLE_comp_isoSpec_hom_toSchemeHom (N : CompatiblePoints π M k)
   let := π.sectionsAlgebra U.val
   let := π.sectionsAlgebra V.val
   rw [← N.map_point V U h, toSchemeHom_map, ← AlgHom.toRingHom_eq_coe,
-    Scheme.Hom.resₐ_toRingHom, CommRingCat.ofHom_hom, ← Category.assoc,
-    homOfLE_isoSpec_hom V.property U.property h, Category.assoc]
+    Scheme.Hom.resₐ_toRingHom, CommRingCat.ofHom_hom]
+  exact (Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_assoc _ _ h _).symm
 
 /-- The morphism `Y ⟶ G(k, M)` glued from a compatible family of points: on each affine open `U`
 it is `U ≅ Spec Γ(Y, U)` followed by the morphism classifying `N_U`. -/
@@ -189,6 +171,6 @@ def homEquivCompatiblePoints :
   toFun f := compatiblePointsOf f.val f.property
   invFun N := ⟨ofCompatiblePoints N, ofCompatiblePoints_toSpec N⟩
   left_inv f := Subtype.ext (ofCompatiblePoints_compatiblePointsOf f.val f.property)
-  right_inv N := CompatiblePoints.ext fun U ↦ sectionsPoint_ofCompatiblePoints N U
+  right_inv N := CompatiblePoints.ext (funext fun U ↦ sectionsPoint_ofCompatiblePoints N U)
 
 end Module.Grassmannian
