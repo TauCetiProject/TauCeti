@@ -94,6 +94,14 @@ theorem sum_comp_arrow_eq_sum_arrow_comp (F : Hom H H') (S T : Finset ι) :
   · rw [sum_comp_eq_zero_of_not_subset F.arrow_eq_zero H'.arrow_eq_zero hST,
       sum_comp_eq_zero_of_not_subset H.arrow_eq_zero F.arrow_eq_zero hST]
 
+/-- **Vertex maps are chain maps**: the component `F_{S,S}` at a vertex commutes with the vertex
+differentials, `D'_{S,S} ∘ F_{S,S} = F_{S,S} ∘ D_{S,S}`. -/
+@[simp]
+theorem arrow_comp_arrow_self (F : Hom H H') (S : Finset ι) :
+    H'.arrow S S ∘ₗ F.arrow S S = F.arrow S S ∘ₗ H.arrow S S := by
+  rw [← sum_comp_self F.arrow_eq_zero H'.arrow_eq_zero, F.sum_comp_arrow_eq_sum_arrow_comp,
+    sum_comp_self H.arrow_eq_zero F.arrow_eq_zero]
+
 /-! ### The total map -/
 
 /-- The **total map** of a map of hypercubes: the linear map `Π S, C S → Π S, C' S` whose
@@ -120,8 +128,7 @@ theorem proj_comp_total_comp_single [DecidableEq ι] (F : Hom H H') (S T : Finse
 theorem total_injective : Function.Injective (total : Hom H H' → _) :=
   fun _ _ h ↦ Hom.ext (LinearMap.ofBlocks_injective h)
 
-/-- **The total map is a chain map** between the total complexes: by block multiplication, the
-blocks of the two composites are the two sides of the chain map relation. -/
+/-- **The total map is a chain map** between the total complexes: `D' ∘ F = F ∘ D`. -/
 theorem total_comm (F : Hom H H') : H'.total ∘ₗ F.total = F.total ∘ₗ H.total := by
   rw [total_def, ChainHypercube.total_def, ChainHypercube.total_def,
     LinearMap.ofBlocks_comp_ofBlocks, LinearMap.ofBlocks_comp_ofBlocks]
@@ -280,6 +287,13 @@ theorem arrow_sub_arrow (K : Homotopy F G) (S T : Finset ι) :
       sum_comp_eq_zero_of_not_subset K.arrow_eq_zero H'.arrow_eq_zero hST,
       sum_comp_eq_zero_of_not_subset H.arrow_eq_zero K.arrow_eq_zero hST, add_zero]
 
+/-- **The homotopy relation at a vertex**: `K_{S,S}` is a chain homotopy between the vertex maps
+`F_{S,S}` and `G_{S,S}`, `F_{S,S} - G_{S,S} = D'_{S,S} ∘ K_{S,S} + K_{S,S} ∘ D_{S,S}`. -/
+theorem arrow_sub_arrow_self (K : Homotopy F G) (S : Finset ι) :
+    F.arrow S S - G.arrow S S = H'.arrow S S ∘ₗ K.arrow S S + K.arrow S S ∘ₗ H.arrow S S := by
+  rw [K.arrow_sub_arrow, sum_comp_self K.arrow_eq_zero H'.arrow_eq_zero,
+    sum_comp_self H.arrow_eq_zero K.arrow_eq_zero]
+
 /-- The **total homotopy**: the linear map `Π S, C S → Π S, C' S` whose component from `S` to `T`
 is `K_{S,T}`, assembled from the components by `LinearMap.ofBlocks`. -/
 def total (K : Homotopy F G) : ((S : Finset ι) → C S) →ₗ[R] ((S : Finset ι) → C' S) :=
@@ -306,8 +320,7 @@ theorem total_injective : Function.Injective (total : Homotopy F G → _) :=
   fun _ _ h ↦ Homotopy.ext (LinearMap.ofBlocks_injective h)
 
 /-- **A homotopy of hypercube maps is a chain homotopy of total maps**:
-`F - G = D' ∘ K + K ∘ D` on the total complexes: by block multiplication, the blocks of the two
-sides are the two sides of the homotopy relation. -/
+`F - G = D' ∘ K + K ∘ D` on the total complexes. -/
 theorem total_sub_total (K : Homotopy F G) :
     F.total - G.total = H'.total ∘ₗ K.total + K.total ∘ₗ H.total := by
   rw [Hom.total_def, Hom.total_def, total_def, ChainHypercube.total_def, ChainHypercube.total_def,

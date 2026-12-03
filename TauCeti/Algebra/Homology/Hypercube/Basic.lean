@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Data.Finset.Interval
+public import TauCeti.LinearAlgebra.Pi.Blocks
 public import TauCeti.LinearAlgebra.Pi.Idempotent
 public import TauCeti.RingTheory.Idempotents.Triangular
 
@@ -51,8 +52,9 @@ squares to zero.
   vertices and along the edges of the cube.
 * `TauCeti.ChainHypercube.isStrictlyTriangular_total_sub_vertexDifferential`: the arrows between
   distinct vertices form an endomorphism that is strictly triangular with respect to the
-  coordinate idempotents of `Π S, C S`, so that homological perturbation along them is a finite
-  computation
+  coordinate idempotents of `Π S, C S` (`LinearMap.completeOrthogonalIdempotents_single_comp_proj`).
+  So for a contraction whose homotopy commutes with these idempotents, homological perturbation
+  along them is a finite computation
   (`TauCeti.LinearSpecialContraction.perturbationSeries_eq_sum_of_isStrictlyTriangular`).
 
 ## References
@@ -104,6 +106,13 @@ theorem sum_comp_eq_zero_of_not_subset (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T 
     ∑ U, g U T ∘ₗ f S U = 0 :=
   Finset.sum_eq_zero fun _ _ ↦ comp_eq_zero_of_not_subset hf hg fun h' ↦ h (h'.1.trans h'.2)
 
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, the sum
+`∑_U g_{U,S} ∘ f_{S,U}` from a vertex to itself is the single term `g_{S,S} ∘ f_{S,S}`. -/
+theorem sum_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0)
+    (S : Finset ι) : ∑ U, g U S ∘ₗ f S U = g S S ∘ₗ f S S :=
+  Fintype.sum_eq_single S fun _ hU ↦
+    comp_eq_zero_of_not_subset hf hg fun h ↦ hU (h.2.antisymm h.1)
+
 end Triangular
 
 variable {R C} (H : ChainHypercube R C)
@@ -139,8 +148,7 @@ theorem sum_powerset_arrow_comp_arrow [DecidableEq ι] {S T : Finset ι} (hST : 
 /-- **Vertices are chain complexes**: the diagonal arrow `D_{S,S}` squares to zero. -/
 @[simp]
 theorem arrow_comp_arrow_self (S : Finset ι) : H.arrow S S ∘ₗ H.arrow S S = 0 := by
-  rw [← H.sum_arrow_comp_arrow S S, Fintype.sum_eq_single S]
-  exact fun U hU ↦ H.arrow_comp_arrow_eq_zero fun h ↦ hU (h.2.antisymm h.1)
+  rw [← H.sum_arrow_comp_arrow S S, sum_comp_self H.arrow_eq_zero H.arrow_eq_zero]
 
 /-- **Edges are chain maps**: along an edge `S ⋖ T` of the cube, that is `T = S ∪ {a}` for some
 `a ∉ S`, the edge arrow `D_{S,T}` anticommutes with the vertex differentials,
@@ -179,9 +187,8 @@ theorem proj_comp_total_comp_single [DecidableEq ι] (S T : Finset ι) :
 theorem total_injective : Function.Injective (total : ChainHypercube R C → _) :=
   fun _ _ h ↦ ChainHypercube.ext (LinearMap.ofBlocks_injective h)
 
-/-- **The total differential squares to zero.** By block multiplication, the block of
-`total ∘ total` from `S` to `T` is `∑_U D_{U,T} ∘ D_{S,U}`, which vanishes by the hypercube
-relation. -/
+/-- **The total differential squares to zero**, so `Π S, C S` with the total differential is a
+chain complex, the total complex of the hypercube. -/
 @[simp]
 theorem total_comp_total : H.total ∘ₗ H.total = 0 := by
   rw [total_def, LinearMap.ofBlocks_comp_ofBlocks, ← LinearMap.ofBlocks_zero]
