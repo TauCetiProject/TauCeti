@@ -28,12 +28,14 @@ coefficients `a`, `b`, `c` and `L u` are locally `α`-Hölder: if they are `α`-
 for the full operator. On a compact set the local bounds combine into one
 (`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`).
 
-The interior Schauder estimates for `C²` functions (in the `TauCeti.PDE` namespace,
-`exists_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`
-and its scaled form) bound the Hölder constant of `D²u` for functions whose Hessian is already known
-to be Hölder on compact sets. This file supplies that qualitative input for every `C²` solution, so
-those estimates hold for all of them: the classical Schauder theory of Gilbarg–Trudinger,
-Theorem 6.2, as opposed to an a priori estimate.
+The scaled interior Schauder estimate (in the `TauCeti.PDE` namespace,
+`exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`)
+bounds the Hölder constant of `D²u` on `closedBall x₀ r`, and uses this file to obtain the
+qualitative Hölder continuity of `D²u` on the smaller closed balls from its own hypotheses. So it
+holds for every `C²` solution: the classical Schauder theory of Gilbarg–Trudinger, Theorem 6.2, as
+opposed to an a priori estimate. The unscaled estimate
+`exists_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul` still
+assumes that `D²u` is Hölder on every compact subset of its domain.
 
 ## The argument
 
