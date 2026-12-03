@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!

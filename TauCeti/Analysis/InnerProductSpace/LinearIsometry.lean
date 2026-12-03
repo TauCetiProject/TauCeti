@@ -49,6 +49,8 @@ diffeomorphisms.
   the scalar line first.
 * `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
   space of dimension `dim E + 1`.
+* `LinearIsometry.leftInverseProj`: the contractive left inverse obtained by orthogonal
+  projection onto the range, without completeness of the ambient space.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -128,6 +130,44 @@ theorem coe_orthogonalComplementSingletonMap_apply (f : E →ₗᵢ[𝕜] F) {v 
 section ProdOrthogonalRange
 
 variable [CompleteSpace E]
+
+/-- The contractive left inverse of a linear isometry from a complete inner product space,
+obtained by orthogonally projecting onto its range and applying the inverse isometry. The
+ambient inner product space need not be complete. -/
+def leftInverseProj (f : E →ₗᵢ[𝕜] F) : F →L[𝕜] E :=
+  haveI : CompleteSpace (LinearMap.range f.toLinearMap) :=
+    f.equivRange.symm.toIsometryEquiv.completeSpace
+  f.equivRange.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (LinearMap.range f.toLinearMap).orthogonalProjectionOnto
+
+/-- The orthogonal left inverse recovers the source coordinate of an isometric image. -/
+@[simp]
+theorem leftInverseProj_apply_self (f : E →ₗᵢ[𝕜] F) (x : E) :
+    f.leftInverseProj (f x) = x := by
+  have : CompleteSpace (LinearMap.range f.toLinearMap) :=
+    f.equivRange.symm.toIsometryEquiv.completeSpace
+  simp only [leftInverseProj, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    ← f.equivRange_apply_coe x, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
+    LinearIsometryEquiv.symm_apply_apply]
+
+/-- The orthogonal left inverse vanishes on vectors orthogonal to the range. -/
+theorem leftInverseProj_apply_of_mem_orthogonal (f : E →ₗᵢ[𝕜] F) {v : F}
+    (hv : v ∈ (LinearMap.range f.toLinearMap)ᗮ) : f.leftInverseProj v = 0 := by
+  have : CompleteSpace (LinearMap.range f.toLinearMap) :=
+    f.equivRange.symm.toIsometryEquiv.completeSpace
+  simp only [leftInverseProj, ContinuousLinearMap.comp_apply,
+    Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal hv, map_zero]
+
+/-- The orthogonal left inverse of a linear isometry is contractive. -/
+theorem norm_leftInverseProj_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
+    ‖f.leftInverseProj v‖ ≤ ‖v‖ := by
+  have : CompleteSpace (LinearMap.range f.toLinearMap) :=
+    f.equivRange.symm.toIsometryEquiv.completeSpace
+  simp only [leftInverseProj, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometryEquiv.norm_map]
+  exact (LinearMap.range f.toLinearMap).norm_orthogonalProjectionOnto_apply_le v
 
 /-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
 the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/
