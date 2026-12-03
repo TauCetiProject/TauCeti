@@ -15,6 +15,10 @@ isometry. Consequently, any `VectorBundle 𝕜 G W` restricts to a `VectorBundle
 exact same total-space topology and trivialization atlas (`VectorBundle.restrictScalars`), and
 conversely any `VectorBundle 𝕜' G W` whose atlas trivializations are `𝕜`-linear upgrades to a
 `VectorBundle 𝕜 G W` (`VectorBundle.ofLinear`).
+
+The inverse fibre map of a trivialization over `𝕜'` is the scalar restriction of the one over `𝕜`
+(`Bundle.Trivialization.restrictScalars_symmL`), hence it is `𝕜`-linear
+(`Bundle.Trivialization.symmL_smul_of_tower`).
 -/
 
 public section

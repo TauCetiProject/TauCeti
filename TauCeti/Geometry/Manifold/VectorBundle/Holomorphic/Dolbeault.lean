@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame.Dbar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -16,7 +16,17 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 In a holomorphic trivialization the Dolbeault operator differentiates the coefficient
 function by `SmoothAlmostComplexStructure.dbarFunction`. Holomorphic transitions
 intertwine these derivatives, giving an operator with values in the native bundle
-of fibre-valued forms. It satisfies the real Cauchy–Riemann axioms and is complex linear.
+of fibre-valued forms (`TauCeti.bundleDolbeault`, read in any holomorphic chart by
+`TauCeti.bundleDolbeault_eq_symmL_comp_dbarFunction`). On the trivial bundle it is
+`dbarFunction` itself (`TauCeti.bundleDolbeault_trivial`).
+
+A real differentiable section is holomorphic at a point exactly when its Dolbeault derivative
+vanishes there (`TauCeti.bundleDolbeault_eq_zero_iff`). On the domain of a trivialization the
+operator agrees with the flat frame Cauchy–Riemann operator
+(`TauCeti.bundleDolbeault_eq_frameCauchyRiemannOperator`), so it satisfies the real
+Cauchy–Riemann axioms (`TauCeti.isRealCauchyRiemannOperator_bundleDolbeault`), is complex linear
+(`TauCeti.isComplexLinearOperator_bundleDolbeault`), and sends `C^(n+1)` sections to `C^n`
+forms (`TauCeti.contMDiffCovariantDerivativeOn_bundleDolbeault`).
 
 ## References
 
@@ -30,56 +40,6 @@ open Bundle Filter Set
 open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-! ### The frame operator of a complex bundle in a trivialization -/
-
-section FrameDbar
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {j : SmoothAlmostComplexStructure I M}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)]
-
-local instance instVectorBundleRealFrameDbar : VectorBundle ℝ F V :=
-  VectorBundle.restrictScalars ℝ ℂ F V
-
-variable [ContMDiffVectorBundle 1 F V I] {ι : Type*} [Fintype ι]
-  {e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)} [MemTrivializationAtlas e]
-  {x : M} {σ : Π x : M, V x}
-
-/-- At a point of the base set where the section is differentiable, the flat frame operator of a
-complex bundle is the Cauchy–Riemann derivative of the section's coefficient function in the
-trivialization, returned to the fibre. -/
-theorem Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction (b : Module.Basis ι ℝ F)
-    (hx : x ∈ e.baseSet) (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (T% σ) x) :
-    Manifold.frameCauchyRiemannOperator j b e σ x =
-      (e.symmL ℝ x).comp (j.dbarFunction (fun y ↦ (e ⟨y, σ y⟩).2) x) := by
-  let f : M → F := fun y ↦ (e ⟨y, σ y⟩).2
-  have hf : MDifferentiableAt I 𝓘(ℝ, F) f x := (e.mdifferentiableAt_section_iff I σ hx).1 hσ
-  have hcoeff (i : ι) : (fun y ↦ e.localFrameCoeff I b i y (σ y)) =ᶠ[𝓝 x]
-      fun y ↦ b.coord i (f y) := by
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    rw [e.localFrameCoeff_eq_coeff hy, Module.Basis.coord_apply]
-  rw [Manifold.frameCauchyRiemannOperator_apply,
-    Manifold.frameCovariantDerivative_eq_symmL_comp b hf.hasMFDerivAt hcoeff hx]
-  ext v
-  let d : TangentSpace I x →L[ℝ] F := mfderiv I 𝓘(ℝ, F) f x
-  have hd (w : TangentSpace I x) : mvfderiv I f x w = d w :=
-    mvfderiv_apply_eq_mfderiv_apply f x w
-  calc
-    _ = (2⁻¹ : ℝ) • (e.symmL ℝ x (d v) + Complex.I • e.symmL ℝ x (d (j x v))) :=
-      j.zeroOnePart_apply ((e.symmL ℝ x).comp d) v
-    _ = e.symmL ℝ x (j.dbarFunction f x v) := by
-      rw [j.dbarFunction_apply f x v, hd, hd, map_smul, map_add,
-        e.symmL_smul_of_tower ℝ ℂ]
-    _ = _ := ContinuousLinearMap.comp_apply _ _ _ |>.symm
-
-end FrameDbar
 
 variable {E M F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
