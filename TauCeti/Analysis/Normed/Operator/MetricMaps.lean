@@ -120,13 +120,13 @@ variable {𝕜₁ 𝕜₂ 𝕜₃ E F G : Type*}
   {σ₁₂ : 𝕜₁ →+* 𝕜₂} {σ₂₃ : 𝕜₂ →+* 𝕜₃} {σ₁₃ : 𝕜₁ →+* 𝕜₃}
 
 /-- Postcomposing `T` with a metric injection preserves its operator norm. -/
-theorem norm_comp_eq_of_isMetricInjection [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃]
+theorem opNorm_comp_of_isMetricInjection [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃]
     (T : E →SL[σ₁₂] F) {j : F →SL[σ₂₃] G} (hj : j.IsMetricInjection) :
     ‖j.comp T‖ = ‖T‖ := by
   simp only [norm_def, comp_apply, hj.norm_map]
 
 /-- Precomposing `T` with a metric surjection preserves its operator norm. -/
-theorem norm_comp_eq_of_isMetricSurjection [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃]
+theorem opNorm_comp_of_isMetricSurjection [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃]
     (T : F →SL[σ₂₃] G) {q : E →SL[σ₁₂] F} (hq : q.IsMetricSurjection) :
     ‖T.comp q‖ = ‖T‖ := by
   rw [norm_def, norm_def]
@@ -134,7 +134,7 @@ theorem norm_comp_eq_of_isMetricSurjection [RingHomCompTriple σ₁₂ σ₂₃ 
   ext c
   simp only [Set.mem_ofPred_eq, comp_apply]
   refine and_congr_right fun hc ↦ ⟨?_, ?_⟩
-  · exact norm_apply_le_mul_of_norm_lift (fun hε y ↦ hq.norm_lift y hε) hc
+  · exact TauCeti.norm_apply_le_mul_of_norm_lift (fun hε y ↦ hq.norm_lift y hε) hc
   · exact fun h x ↦ (h (q x)).trans (mul_le_mul_of_nonneg_left (hq.norm_le x) hc)
 
 end ContinuousLinearMap

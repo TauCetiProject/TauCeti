@@ -204,7 +204,7 @@ variable [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃] [RingHomIsometric σ₁�
 norm. -/
 theorem opNorm_comp_of_isQuotient (T : F →SL[σ₂₃] G) {q : E →SL[σ₁₂] F}
     (hq : q.toNormedAddGroupHom.IsQuotient) : ‖T.comp q‖ = ‖T‖ :=
-  T.norm_comp_eq_of_isMetricSurjection (q.isMetricSurjection_iff_isQuotient.mpr hq)
+  T.opNorm_comp_of_isMetricSurjection (q.isMetricSurjection_iff_isQuotient.mpr hq)
 
 /-- Precomposing a continuous semilinear map with a normed quotient map preserves the nonnegative
 operator norm. -/
