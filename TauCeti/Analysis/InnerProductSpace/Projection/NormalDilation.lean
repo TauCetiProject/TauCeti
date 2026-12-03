@@ -37,6 +37,10 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
 
 * `Submodule.normalDilation_add_of_mem_orthogonal`: the normal dilation sends `p + q`, with
   `p ∈ Vᗮ` and `q ∈ V`, to `p + t q`.
+* `Submodule.normalDilation_prodEquivOfIsTopCompl_orthogonal`: read in the splitting
+  `Vᗮ × V ≃L E` (`Submodule.prodEquivOfIsTopCompl`), the normal dilation by `t` is
+  `(z, w) ↦ (z, t w)`; in this splitting the `Vᗮ`-component of a vector is its orthogonal projection
+  (`Submodule.coe_prodEquivOfIsTopCompl_orthogonal_symm_fst`).
 * `Submodule.normalDilation_mul`: normal dilations compose by multiplying their factors.
 * `Submodule.normalDilation_add_apply_starProjection`: fibrewise linear maps commute with the
   normal dilations.
@@ -64,6 +68,17 @@ noncomputable section
 open Module
 
 namespace Submodule
+
+/-- In the splitting `Kᗮ × K ≃L E`, `(z, w) ↦ z + w`, of `Submodule.prodEquivOfIsTopCompl`, the
+`Kᗮ`-component of a vector is its orthogonal projection onto `Kᗮ`. -/
+theorem coe_prodEquivOfIsTopCompl_orthogonal_symm_fst {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
+    (x : E) :
+    (((prodEquivOfIsTopCompl Kᗮ K K.isTopCompl_orthogonal.symm).symm x).1 : E) =
+      Kᗮ.starProjection x :=
+  (eq_starProjection_of_mem_orthogonal' (Subtype.property _)
+    (K.le_orthogonal_orthogonal (Subtype.property _))
+    ((prodEquivOfIsTopCompl Kᗮ K K.isTopCompl_orthogonal.symm).apply_symm_apply x).symm).symm
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (V : Submodule ℝ E)
   [V.HasOrthogonalProjection]
@@ -97,6 +112,14 @@ theorem normalDilation_add_of_mem_orthogonal {p q : E} (hp : p ∈ Vᗮ) (hq : q
     V.normalDilation t (p + q) = p + t • q := by
   rw [map_add, ← (Vᗮ.starProjection_eq_self_iff).2 hp, ← (V.starProjection_eq_self_iff).2 hq,
     normalDilation_starProjection_orthogonal, normalDilation_starProjection]
+
+/-- Read in the splitting `Vᗮ × V ≃L E`, `(z, w) ↦ z + w`, of `Submodule.prodEquivOfIsTopCompl`,
+the normal dilation by `t` is `(z, w) ↦ (z, t w)`. -/
+theorem normalDilation_prodEquivOfIsTopCompl_orthogonal (t : ℝ) (p : Vᗮ × V) :
+    V.normalDilation t (prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm p) =
+      prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm (p.1, t • p.2) := by
+  rw [prodEquivOfIsTopCompl_apply, prodEquivOfIsTopCompl_apply, coe_smul]
+  exact V.normalDilation_add_of_mem_orthogonal p.1.property p.2.property t
 
 /-- The normal dilation does not change the horizontal part of a vector. -/
 theorem starProjection_orthogonal_normalDilation (t : ℝ) (x : E) :

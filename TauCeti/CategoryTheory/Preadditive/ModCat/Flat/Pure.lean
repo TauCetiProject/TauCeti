@@ -5,45 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Presentable.CardinalPure
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lazard
-public import TauCeti.CategoryTheory.Preadditive.ModCat.PureEpi
-
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
-import TauCeti.CategoryTheory.Preadditive.ModCat.Projective
+import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 
 /-!
-# Flat modules and pure epimorphisms
+# Pure epimorphisms and the Lazard–Govorov characterization of flat modules
 
-A module `F` over a preadditive category is flat exactly when every epimorphism onto `F` is
-pure. If `F` is flat, a map from a finitely presented module to `F` factors through a finite free,
-hence projective, module, and so lifts along any epimorphism. Conversely, a pure epimorphism from
-a flat module has flat target, and over an essentially small category every module is the target
-of an epimorphism from a projective module, whose maps from finitely generated modules factor
-through finite free modules.
+A morphism `p : L ⟶ M` of modules over a preadditive category is a pure epimorphism
+(`TauCeti.ModCat.IsPureEpi`) if every morphism from a finitely presented module to `M` lifts
+along `p`. Lifting from representables makes `p` an epimorphism. A pure epimorphism with flat
+source has flat target, and every epimorphism onto a flat module is pure, because maps from
+finitely presented modules into a flat module factor through finite free modules. Over an
+essentially small source this characterizes flatness, using an epimorphism from a projective
+module.
 
-Together with finite-free factorization, filteredness of the category of maps from finite free
-modules and the Lazard–Govorov presentation, this gives the five equivalent characterizations of
-flatness of `TauCeti.ModCat.flat_lazard_tfae`.
+For a short exact sequence `0 ⟶ K ⟶ L ⟶ M ⟶ 0`, the map `L ⟶ M` is a pure epimorphism exactly
+when `K ⟶ L` is `ℵ₀`-pure in the sense of Mathlib's `IsCardinalPure`. Over an essentially small
+source the finitely presentable modules are those with a finite presentation by representables,
+so both conditions are lifting conditions against finite presentations.
 
-## Main results
-
-* `TauCeti.ModCat.Flat.isPureEpi`: every epimorphism onto a flat module is pure.
-* `TauCeti.ModCat.Flat.of_isPureEpi`: the target of a pure epimorphism from a flat module is flat.
-* `TauCeti.ModCat.flat_iff_forall_isPureEpi`: over an essentially small category, a module is
-  flat iff every epimorphism onto it is pure.
-* `TauCeti.ModCat.flat_lazard_tfae`: flatness, finite-free factorization, filteredness of
-  `TauCeti.ModCat.FiniteFreeOver F`, being a small filtered colimit of finite free modules, and
-  purity of all epimorphisms onto `F` are equivalent.
+Finally, `TauCeti.ModCat.flat_lazard_tfae` collects the characterizations of flatness by
+finite-free factorization, filteredness of `FiniteFreeOver F`, small filtered colimits of finite
+free modules, and purity of epimorphisms.
 
 ## References
 
-* B. Stenström, *Purity in functor categories*, J. Algebra 8 (1968), 352–361, §2, definition of
-  flat objects and Lemma 8, p. 354, and Theorem 3, (a) ⇔ (b), p. 357.
-* U. Oberst and H. Röhrl, *Flat and coherent functors*, J. Algebra 14 (1970), 91–105,
-  Theorem 3.2, (1) ⇔ (5) ⇔ (6), pp. 96–97.
 * D. Lazard, *Autour de la platitude*, Bull. Soc. Math. France 97 (1969), 81–128, Chapter I,
-  Theorem 1.2 and Corollary 1.3, pp. 84–85.
+  Théorème 1.2 and Corollaire 1.3, pp. 84–85 (finite-free factorization, filtered colimits and
+  purity of surjections onto a flat module), and Lemme 2.2 and Théorème 2.3 (i) ⇔ (ii),
+  pp. 86–87 (purity of the injection and lifting from finitely presented modules).
+* B. Stenström, *Purity in functor categories*, J. Algebra 8 (1968), 352–361, §2, Definition of
+  pure sequences and flat objects and Lemma 8 (a) ⇔ (c), p. 354.
 * W. Crawley-Boevey, *Locally finitely presented additive categories*, Comm. Algebra 22 (1994),
   1641–1674, §1.3, p. 1646.
 -/
@@ -58,44 +53,133 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- Every epimorphism onto a flat module is a pure epimorphism. -/
-instance Flat.isPureEpi {L F : ModCat.{v} C} [F.Flat] (p : L ⟶ F) [Epi p] : IsPureEpi p where
-  exists_lift hP φ := by
-    obtain ⟨Q, hQ, a, b, rfl⟩ := Flat.exists_factorization_of_isFinitelyPresentedFunctor hP φ
-    have := projective_of_isFiniteFree hQ
-    exact ⟨a ≫ Projective.factorThru b p, by simp⟩
+/-- A morphism `p : L ⟶ M` of modules is a *pure epimorphism* if every morphism from a finitely
+presented module to `M` lifts along `p`. Such a morphism is an epimorphism
+(`TauCeti.ModCat.IsPureEpi.epi`). -/
+structure IsPureEpi {L M : ModCat.{v} C} (p : L ⟶ M) : Prop where
+  /-- Every morphism from a finitely presented module lifts along `p`. -/
+  exists_lift ⦃P : ModCat.{v} C⦄ (hP : IsFinitelyPresentedFunctor P.obj) (φ : P ⟶ M) :
+    ∃ ψ : P ⟶ L, ψ ≫ p = φ
 
-/-- The target of a pure epimorphism from a flat module is flat. -/
-theorem Flat.of_isPureEpi {L F : ModCat.{v} C} [L.Flat] (p : L ⟶ F) [IsPureEpi p] : F.Flat :=
-  flat_iff_forall_exists_factorization.mpr fun _ hP φ ↦ by
-    obtain ⟨ψ, rfl⟩ := IsPureEpi.exists_lift (p := p) hP φ
-    obtain ⟨Q, hQ, a, b, rfl⟩ := Flat.exists_factorization_of_isFinitelyPresentedFunctor hP ψ
-    exact ⟨Q, hQ, a, b ≫ p, by simp⟩
+namespace IsPureEpi
 
-/-- If some epimorphism from a projective module onto `F` is pure, then `F` is flat. -/
-theorem flat_of_isPureEpi_of_projective [EssentiallySmall.{v} C] {P F : ModCat.{v} C}
-    [Projective P] (p : P ⟶ F) [IsPureEpi p] : F.Flat :=
-  flat_iff_forall_exists_factorization.mpr fun _ hP φ ↦ by
-    obtain ⟨ψ, rfl⟩ := IsPureEpi.exists_lift (p := p) hP φ
-    obtain ⟨V, hV, s, r, hr⟩ :=
-      exists_finiteFree_factorization_fixing_map_of_projective hP.isFinitelyGeneratedFunctor ψ
-    exact ⟨V, hV, ψ ≫ s, r ≫ p, by simp only [Category.assoc, reassoc_of% hr]⟩
+variable {L M : ModCat.{v} C} {p : L ⟶ M}
 
-/-- Over an essentially small preadditive category, a module is flat iff every epimorphism onto
-it is a pure epimorphism. -/
-theorem flat_iff_forall_isPureEpi [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
+/-- A pure epimorphism is an epimorphism. -/
+theorem epi (hp : IsPureEpi p) : Epi p := by
+  refine ⟨fun {N} g h hgh ↦ isSeparating_yoneda g h ?_⟩
+  rintro _ ⟨X⟩ f
+  obtain ⟨ψ, rfl⟩ := hp.exists_lift
+    (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_yoneda_obj X)) f
+  simp only [Category.assoc, hgh]
+
+/-- A split epimorphism is pure. -/
+theorem of_isSplitEpi [IsSplitEpi p] : IsPureEpi p :=
+  ⟨fun _ _ φ ↦ ⟨φ ≫ section_ p, by simp⟩⟩
+
+/-- A composite of pure epimorphisms is a pure epimorphism. -/
+theorem comp {N : ModCat.{v} C} {q : M ⟶ N} (hp : IsPureEpi p) (hq : IsPureEpi q) :
+    IsPureEpi (p ≫ q) :=
+  ⟨fun _ hP φ ↦ by
+    obtain ⟨ψ, rfl⟩ := hq.exists_lift hP φ
+    obtain ⟨χ, rfl⟩ := hp.exists_lift hP ψ
+    exact ⟨χ, by simp⟩⟩
+
+/-- If a composite is a pure epimorphism, so is its second factor. -/
+theorem of_comp {N : ModCat.{v} C} {q : M ⟶ N} (h : IsPureEpi (p ≫ q)) : IsPureEpi q :=
+  ⟨fun _ hP φ ↦ by
+    obtain ⟨ψ, rfl⟩ := h.exists_lift hP φ
+    exact ⟨ψ ≫ p, by simp⟩⟩
+
+/-- A morphism `φ` from a finitely presented module that vanishes on a morphism `t` from a
+finitely generated module lifts along a pure epimorphism to a morphism that still vanishes on
+`t`: lift the induced morphism out of the finitely presented cokernel of `t`. -/
+theorem exists_lift_of_comp_eq_zero (hp : IsPureEpi p) {X Y : ModCat.{v} C}
+    (hX : IsFinitelyGeneratedFunctor X.obj) (hY : IsFinitelyPresentedFunctor Y.obj) (t : X ⟶ Y)
+    (φ : Y ⟶ M) (h : t ≫ φ = 0) : ∃ ψ : Y ⟶ L, ψ ≫ p = φ ∧ t ≫ ψ = 0 := by
+  obtain ⟨ψ, hψ⟩ := hp.exists_lift
+    (isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (cokernelIsCokernel t) hX hY)
+    (cokernel.desc t φ h)
+  exact ⟨cokernel.π t ≫ ψ, by simp [hψ], by simp⟩
+
+/-- The target of a pure epimorphism with flat source is flat. -/
+theorem flat (hp : IsPureEpi p) [L.Flat] : M.Flat := by
+  refine flat_iff_forall_exists_factorization.mpr fun P hP φ ↦ ?_
+  obtain ⟨ψ, rfl⟩ := hp.exists_lift hP φ
+  obtain ⟨Q, hQ, a, b, rfl⟩ := Flat.exists_factorization_of_isFinitelyPresentedFunctor hP ψ
+  exact ⟨Q, hQ, a, b ≫ p, by simp⟩
+
+end IsPureEpi
+
+/-- Every epimorphism onto a flat module is pure. -/
+theorem Flat.isPureEpi {L F : ModCat.{v} C} [F.Flat] (p : L ⟶ F) [Epi p] : IsPureEpi p := by
+  refine ⟨fun P hP φ ↦ ?_⟩
+  obtain ⟨Q, hQ, a, b, rfl⟩ := Flat.exists_factorization_of_isFinitelyPresentedFunctor hP φ
+  have := projective_of_isFiniteFree hQ
+  exact ⟨a ≫ Projective.factorThru b p, by simp⟩
+
+/-- Over an essentially small preadditive category, a module is flat exactly when every
+epimorphism onto it is pure. -/
+theorem flat_iff_forall_isPureEpi [EssentiallySmall.{v} C] {F : ModCat.{v} C} :
     F.Flat ↔ ∀ ⦃L : ModCat.{v} C⦄ (p : L ⟶ F), Epi p → IsPureEpi p :=
-  ⟨fun _ _ _ _ ↦ inferInstance, fun h ↦
-    have := h (Projective.π F) inferInstance
-    flat_of_isPureEpi_of_projective (Projective.π F)⟩
+  ⟨fun _ _ p _ ↦ Flat.isPureEpi p, fun h ↦ (h (Projective.π F) inferInstance).flat⟩
 
-/-- **Lazard–Govorov theorem with purity.** Over an essentially small preadditive category, the
-following are equivalent for a module `F`:
-1. `F` is flat;
-2. every morphism from a finitely presented module to `F` factors through a finite free module;
-3. the category `FiniteFreeOver F` of maps from finite free modules to `F` is filtered;
-4. `F` is a small filtered colimit of finite free modules;
-5. every epimorphism onto `F` is a pure epimorphism. -/
+section CardinalPure
+
+attribute [local instance] Cardinal.fact_isRegular_aleph0
+
+variable {S : ShortComplex (ModCat.{v} C)}
+
+/-- In a short exact sequence over an essentially small preadditive category, if the second map
+is a pure epimorphism, then the first map is `ℵ₀`-pure. -/
+theorem IsPureEpi.isCardinalPure [EssentiallySmall.{v} C] (hS : S.ShortExact)
+    (hp : IsPureEpi S.g) : IsCardinalPure Cardinal.aleph0.{v} S.f where
+  exists_of_commSq {X' Y' t l r} hX' hY' sq := by
+    obtain ⟨ψ, hψ, htψ⟩ := hp.exists_lift_of_comp_eq_zero
+      ((isFinitelyPresentable_iff_isFinitelyPresentedFunctor X').mp hX').isFinitelyGeneratedFunctor
+      ((isFinitelyPresentable_iff_isFinitelyPresentedFunctor Y').mp hY') t (r ≫ S.g)
+      (by simp [reassoc_of% sq.w])
+    have := hS.mono_f
+    refine ⟨hS.exact.lift (r - ψ) (by simp [hψ]), (cancel_mono S.f).mp ?_⟩
+    simp [sq.w, htψ]
+
+/-- If the first map of an exact sequence with epimorphic second map is `ℵ₀`-pure, then the
+second map is a pure epimorphism. -/
+theorem isPureEpi_of_isCardinalPure (hS : S.Exact) [Epi S.g]
+    [IsCardinalPure Cardinal.aleph0.{v} S.f] : IsPureEpi S.g := by
+  refine ⟨fun P hP φ ↦ ?_⟩
+  obtain ⟨U, V, hU, hV, d, π, hπ, ⟨hc⟩⟩ :=
+    isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.mp hP
+  have := projective_of_isFiniteFree hU
+  have := projective_of_isFiniteFree hV
+  have := isFinitelyPresentable_of_isFiniteFree hU
+  have := isFinitelyPresentable_of_isFiniteFree hV
+  let r := Projective.factorThru (π ≫ φ) S.g
+  have hr : r ≫ S.g = π ≫ φ := Projective.factorThru_comp _ _
+  have hdr : (d ≫ r) ≫ S.g = 0 := by rw [Category.assoc, hr, reassoc_of% hπ, zero_comp]
+  obtain ⟨ρ, hρ⟩ := IsCardinalPure.exists_of_commSq Cardinal.aleph0.{v}
+    (CommSq.mk (hS.liftFromProjective_comp (d ≫ r) hdr).symm)
+  obtain ⟨ψ, hψ⟩ := CokernelCofork.IsColimit.desc' hc (r - ρ ≫ S.f) (by
+    rw [Preadditive.comp_sub, reassoc_of% hρ, hS.liftFromProjective_comp, sub_self])
+  have hψ' : π ≫ ψ = r - ρ ≫ S.f := by simpa only [CokernelCofork.π_ofπ] using hψ
+  refine ⟨ψ, Cofork.IsColimit.hom_ext hc ?_⟩
+  simp only [CokernelCofork.π_ofπ, reassoc_of% hψ', Preadditive.sub_comp, hr, Category.assoc,
+    S.zero, comp_zero, sub_zero]
+
+/-- In a short exact sequence over an essentially small preadditive category, the second map is a
+pure epimorphism exactly when the first map is `ℵ₀`-pure. -/
+theorem isPureEpi_iff_isCardinalPure [EssentiallySmall.{v} C] (hS : S.ShortExact) :
+    IsPureEpi S.g ↔ IsCardinalPure Cardinal.aleph0.{v} S.f := by
+  have := hS.epi_g
+  exact ⟨IsPureEpi.isCardinalPure hS, fun _ ↦ isPureEpi_of_isCardinalPure hS.exact⟩
+
+end CardinalPure
+
+/-- **Lazard–Govorov theorem and purity.** Over an essentially small preadditive category, the
+following conditions on a module `F` are equivalent: `F` is flat; every morphism from a finitely
+presented module to `F` factors through a finite free module; the category of finite free modules
+over `F` is filtered; `F` is a small filtered colimit of finite free modules; and every
+epimorphism onto `F` is pure. -/
 theorem flat_lazard_tfae [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
     List.TFAE
       [F.Flat,
@@ -106,12 +190,8 @@ theorem flat_lazard_tfae [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
         ∀ ⦃L : ModCat.{v} C⦄ (p : L ⟶ F), Epi p → IsPureEpi p] := by
   tfae_have 1 ↔ 2 := flat_iff_forall_exists_factorization
   tfae_have 1 ↔ 3 := flat_iff_isFiltered_finiteFreeOver
-  tfae_have 1 → 4 := fun _ ↦ Flat.ind_isFiniteFree
-  tfae_have 4 → 1 := by
-    rintro ⟨J, _, _, pres, h⟩
-    have (j : J) : (pres.diag.obj j).Flat := flat_of_isFiniteFree (h j)
-    exact Flat.of_isColimit pres.isColimit
-  tfae_have 1 ↔ 5 := flat_iff_forall_isPureEpi F
+  tfae_have 1 ↔ 4 := flat_iff_ind_isFiniteFree
+  tfae_have 1 ↔ 5 := flat_iff_forall_isPureEpi
   tfae_finish
 
 end TauCeti.ModCat

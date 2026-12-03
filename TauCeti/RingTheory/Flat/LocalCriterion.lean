@@ -206,7 +206,7 @@ private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow_of_isHausdorf
   have hcomp : Submodule.inclusion Submodule.smul_le_right ∘ₗ Submodule.inclusion hm =
       Submodule.inclusion (inf_le_left : J ⊓ I ^ m ≤ J) := by
     ext; simp
-  refine range_rTensor_inclusion_smul_le (I ^ n) J ⟨(Submodule.inclusion hm).rTensor M u, ?_⟩
+  refine (range_rTensor_inclusion_smul (I ^ n) J).le ⟨(Submodule.inclusion hm).rTensor M u, ?_⟩
   rw [← rTensor_comp_apply, hcomp]
 
 /-- Let `R` and `S` be Noetherian, `M` a finite `S`-module and `I` an ideal of `R` with `I S` in the

@@ -201,7 +201,7 @@ theorem coe_freeLoopOrientationCharacter_circleClutchingCore_id :
       ← nonempty_vectorBundleOrientation_circleClutchingCore_iff A hι,
       VectorBundleOrientation.nonempty_iff_exists_section hι]
     exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, s.continuous, hs⟩, fun ⟨s, hs, hs'⟩ ↦ ⟨⟨s, hs⟩, hs'⟩⟩
-  exact coe_units_eq_sign_of_eq_one_iff A.det_coe_ne_zero key
+  exact (coe_units_eq_sign_iff A.det_coe_ne_zero).2 key
 
 /-- **Transport around the circle through the two charts is `A`.** For a loop at a point `p` of
 the upper half-circle that runs along a path `γ` in the circle minus `1` to a point `q` of the
