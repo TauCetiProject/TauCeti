@@ -15,21 +15,13 @@ public import TauCeti.Analysis.Normed.Algebra.Unitization.Separable
 The unitization of a separable C⋆-algebra `A` is a separable Banach algebra, so its stable
 component group is countable (`TauCeti.StableComponentGroup.instCountableOfSeparableSpace`).
 Hence so is the `K₁`-group `TauCeti.UnitizationKOne ℂ A`, a subgroup of that stable component
-group.
-
-## Main declarations
-
-* `TauCeti.UnitizationKOne.instCountableOfSeparableSpace`: `K₁(A)` is countable for separable `A`.
+group. Instance search finds this from the imports of this file, with no new declaration; the
+example below records it.
 -/
 
 public section
 
-namespace TauCeti.UnitizationKOne
-
-variable {A : Type*} [NonUnitalCStarAlgebra A] [TopologicalSpace.SeparableSpace A]
-
-/-- **`K₁` of a separable C⋆-algebra is countable.** -/
-instance instCountableOfSeparableSpace : Countable (UnitizationKOne ℂ A) :=
+/- `K₁` of a separable C⋆-algebra is countable, by instance search. -/
+example {A : Type*} [NonUnitalCStarAlgebra A] [TopologicalSpace.SeparableSpace A] :
+    Countable (TauCeti.UnitizationKOne ℂ A) :=
   inferInstance
-
-end TauCeti.UnitizationKOne

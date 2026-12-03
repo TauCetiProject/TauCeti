@@ -22,8 +22,11 @@ map from the projections in `Mₙ(B)` to the projection monoid `V(B)` is locally
 projections in `Mₙ(B)` form a separable space, so this map has countable range, and `V(B)` is the
 union of these ranges over all `n`. Hence `V(B)` is countable
 (`TauCeti.ProjectionMonoid.instCountableOfSeparableSpace`), and so is its Grothendieck group
-`TauCeti.ProjectionKZero B`. Applied to the unitization, the `K₀`-group
-`TauCeti.UnitizationKZero ℂ A` of a separable C⋆-algebra `A` is countable.
+`TauCeti.ProjectionKZero B`. Applied to the unitization, which is separable by
+`Unitization.instSeparableSpace`, instance search then shows that the `K₀`-group
+`TauCeti.UnitizationKZero ℂ A` of a separable C⋆-algebra `A`, a subgroup of
+`TauCeti.ProjectionKZero (Unitization ℂ A)`, is countable; the example at the end of this file
+records this.
 
 ## Main declarations
 
@@ -34,8 +37,6 @@ union of these ranges over all `n`. Hence `V(B)` is countable
 * `TauCeti.ProjectionMonoid.instCountableOfSeparableSpace`: `V(B)` is countable for separable
   `B`.
 * `TauCeti.ProjectionKZero.instCountableOfSeparableSpace`: so is its Grothendieck group.
-* `TauCeti.UnitizationKZero.instCountableOfSeparableSpace`: `K₀(A)` is countable for separable
-  `A`.
 -/
 
 public section
@@ -105,14 +106,9 @@ instance instCountableOfSeparableSpace : Countable (ProjectionKZero B) :=
 
 end ProjectionKZero
 
-namespace UnitizationKZero
-
-variable {A : Type*} [NonUnitalCStarAlgebra A] [SeparableSpace A]
-
-/-- **`K₀` of a separable C⋆-algebra is countable.** -/
-instance instCountableOfSeparableSpace : Countable (UnitizationKZero ℂ A) :=
+/- `K₀` of a separable C⋆-algebra is countable, by instance search. -/
+example {A : Type*} [NonUnitalCStarAlgebra A] [SeparableSpace A] :
+    Countable (UnitizationKZero ℂ A) :=
   inferInstance
-
-end UnitizationKZero
 
 end TauCeti
