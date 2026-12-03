@@ -16,9 +16,9 @@ Let `𝔎` be a perturbation on a PSS plane that is the cylindrical datum `H(t) 
 be the end lift `z ↦ exp (2π ε z)` in real coordinates. There the pullback of `𝔎` along `ψ` is
 `H(t) dt` (`TauCeti.Floer.PSSPlane.perturbationPullback_realChart_cylindricalEndLift_of_le`), so
 the perturbed derivative of `u ∘ ψ` for `H(t) dt` is that of `u` for `𝔎`, read through `ψ`
-(`TauCeti.SymplecticForm.perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift`). This file
-draws the two consequences on the end: `ψ` carries solutions of the Floer equation of the plane to
-solutions of the Floer equation of a cylinder and back, and it preserves the energy.
+(`TauCeti.SymplecticForm.perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le`).
+This file draws the two consequences on the end: `ψ` carries solutions of the Floer equation of the
+plane to solutions of the Floer equation of a cylinder and back, and it preserves the energy.
 
 ## Main results
 
@@ -77,7 +77,7 @@ private theorem differentiableAt_perturbation_realChart
 
 /-- On the part `ε s ≥ T₀` of the end, the perturbed derivative of a map `v` for the cylindrical
 datum `H(t) dt` is its perturbed derivative for the pullback of `𝔎` along the end lift. -/
-theorem perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift
+theorem perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
       𝔎 w x = H (p.endCoord w).im x • p.endAngularForm w)
     (hH : Periodic H 1) (v : ℝ × ℝ → V) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
@@ -118,7 +118,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u ∘ realChart p.cylindricalEndLift) ζ :
         ℝ × ℝ →ₗ[ℝ] V) := by
-  rw [perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ]
+  rw [perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH _ hζ]
   exact ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback
     (Ks := fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -151,7 +151,7 @@ theorem isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift
       (ω.perturbedFDeriv (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I) u
         (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
-  rw [perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ,
+  rw [perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH _ hζ,
     ω.perturbedFDeriv_perturbationPullback
       ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 1))).differentiable one_ne_zero ζ)
       hu (hK 1) (hK Complex.I), ContinuousLinearMap.toLinearMap_comp] at hfloer
@@ -177,7 +177,7 @@ private theorem floerEnergyDensity_comp_realChart_cylindricalEndLift
           (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I) u
           (realChart p.cylindricalEndLift ζ) := by
   rw [floerEnergyDensity_def,
-    perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ,
+    perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH _ hζ,
     ← floerEnergyDensity_def]
   exact ω.floerEnergyDensity_perturbationPullback
     (Ks := fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
