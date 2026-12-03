@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Factor.RelativeProduct
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Kernel versions and integrals of the relatively independent product
@@ -78,53 +79,44 @@ theorem relativeIndependentJoining_eq_comp_of_disintegration [MeasurableEq Z]
   relativeIndependentJoining_eq_comp_of_ae_eq hπ (ae_eq_factorDisintegration hπ hκfib hκ)
     (ae_eq_factorDisintegration hq hηfib hη)
 
-/-- The integral of a bounded measurable function against the composition of a finite measure
-with a finite kernel is the average of its integrals against the kernel. -/
-private theorem integral_comp_of_norm_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {m : Measure α} [IsFiniteMeasure m] {ξ : Kernel α β} [IsFiniteKernel ξ] {F : β → ℝ}
-    (hF : Measurable F) {C : ℝ} (hC : ∀ b, ‖F b‖ ≤ C) :
-    ∫ b, F b ∂(ξ ∘ₘ m) = ∫ a, ∫ b, F b ∂ξ a ∂m := by
-  have hint : Integrable (fun p : α × β ↦ F p.2) (m ⊗ₘ ξ) :=
-    Integrable.of_bound (hF.comp measurable_snd).aestronglyMeasurable C
-      (ae_of_all _ fun p ↦ hC p.2)
-  rw [← Measure.snd_compProd, Measure.snd, integral_map measurable_snd.aemeasurable
-    hF.aestronglyMeasurable, Measure.integral_compProd hint]
-
 /-- **The conditional-integral identity.** If `π` carries `μ` to `ρ`, then for bounded measurable
 `f` on `X` and `g` on `Y`, the integral of `f(x) g(y)` against the relatively independent product
 is `∫ (∫ f dμ_z) (∫ g dν_z) dρ(z)`, where `μ_z` and `ν_z` are the disintegrations of `μ` over `π`
 and of `ν` over `q`. -/
-theorem integral_mul_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ) {f : X → ℝ}
-    {g : Y → ℝ} (hf : Measurable f) (hg : Measurable g) {C D : ℝ} (hfC : ∀ x, ‖f x‖ ≤ C)
-    (hgD : ∀ y, ‖g y‖ ≤ D) :
+theorem integral_mul_relativeIndependentJoining {L : Type*} [RCLike L]
+    (hπ : MeasurePreserving π μ ρ) {f : X → L} {g : Y → L} (hf : Measurable f)
+    (hg : Measurable g) {C D : ℝ} (hfC : ∀ x, ‖f x‖ ≤ C) (hgD : ∀ y, ‖g y‖ ≤ D) :
     ∫ p, f p.1 * g p.2 ∂relativeIndependentJoining π q μ ν =
       ∫ z, (∫ x, f x ∂factorDisintegration π μ z) * (∫ y, g y ∂factorDisintegration q ν z) ∂ρ := by
   have : IsFiniteMeasure ρ := by
     rw [← hπ.map_eq]
     infer_instance
-  rw [relativeIndependentJoining_eq_comp hπ,
-    integral_comp_of_norm_le (F := fun p : X × Y ↦ f p.1 * g p.2) (C := C * D)
-      ((hf.comp measurable_fst).mul (hg.comp measurable_snd)) fun p ↦ ?_]
-  · refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-    simp only
-    rw [Kernel.prod_apply]
-    exact integral_prod_mul f g
-  · rw [norm_mul]
+  have hint : Integrable (fun p : X × Y ↦ f p.1 * g p.2)
+      ((factorDisintegration π μ ×ₖ factorDisintegration q ν) ∘ₘ ρ) := by
+    refine Integrable.of_bound ((hf.comp measurable_fst).mul
+      (hg.comp measurable_snd)).aestronglyMeasurable (C * D) (ae_of_all _ fun p ↦ ?_)
+    rw [norm_mul]
     exact mul_le_mul (hfC _) (hgD _) (norm_nonneg _) ((norm_nonneg _).trans (hfC p.1))
+  rw [relativeIndependentJoining_eq_comp hπ,
+    Measure.integral_bind (Kernel.aemeasurable _) hint]
+  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
+  simp only
+  rw [Kernel.prod_apply]
+  exact integral_prod_mul f g
 
 /-- **The conditional-integral identity, integrated against `μ`.** If `π` carries `μ` to `ρ`, then
 for bounded measurable `f` on `X` and `g` on `Y`, the integral of `f(x) g(y)` against the
 relatively independent product is `∫ f(x) (∫ g dν_(π x)) dμ(x)`, where `ν_z` is the disintegration
 of `ν` over `q`. -/
-theorem integral_mul_relativeIndependentJoining_eq_integral (hπ : MeasurePreserving π μ ρ)
-    {f : X → ℝ} {g : Y → ℝ} (hf : Measurable f) (hg : Measurable g) {C D : ℝ}
-    (hfC : ∀ x, ‖f x‖ ≤ C) (hgD : ∀ y, ‖g y‖ ≤ D) :
+theorem integral_mul_relativeIndependentJoining_eq_integral {L : Type*} [RCLike L]
+    (hπ : MeasurePreserving π μ ρ) {f : X → L} {g : Y → L} (hf : Measurable f)
+    (hg : Measurable g) {C D : ℝ} (hfC : ∀ x, ‖f x‖ ≤ C) (hgD : ∀ y, ‖g y‖ ≤ D) :
     ∫ p, f p.1 * g p.2 ∂relativeIndependentJoining π q μ ν =
       ∫ x, f x * ∫ y, g y ∂factorDisintegration q ν (π x) ∂μ := by
   have : IsFiniteMeasure ρ := by
     rw [← hπ.map_eq]
     infer_instance
-  set G : Z → ℝ := fun z ↦ ∫ y, g y ∂factorDisintegration q ν z
+  set G : Z → L := fun z ↦ ∫ y, g y ∂factorDisintegration q ν z
   have hG : Measurable G := (hg.stronglyMeasurable.integral_kernel).measurable
   have hGD (z : Z) : ‖G z‖ ≤ D := by
     have := norm_integral_le_of_norm_le_const (μ := factorDisintegration q ν z)
