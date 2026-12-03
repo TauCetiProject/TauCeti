@@ -161,6 +161,24 @@ theorem AdmissibleData.pow_x_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : 
   _ ≤ D.x₁ := D.pow_x_le_x₁_of_le hn
   _ ≤ D.b := by simpa using D.pow_x₁_le_b_of_le (by decide : 1 ≤ 10 ^ 6)
 
+namespace AdmissibleData
+
+variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
+
+/-- The first auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₀_modEq_one_q₂ : D.p₀ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₀_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The second auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₁_modEq_one_q₂ : D.p₁ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₁_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The level prime is congruent to one modulo the host splitting modulus. -/
+theorem N_modEq_one_q₂ : D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+end AdmissibleData
+
 namespace Parameters
 
 /-- At every sufficiently large cutoff, admissible data exist with the prescribed rounded
