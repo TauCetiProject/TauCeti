@@ -61,6 +61,11 @@ theorem map_pow_sub_pow_le (v : Valuation R Γ₀) {x y : R} {c : Γ₀} (hx : v
     · rw [map_mul, pow_succ c, ← mul_assoc]
       gcongr
 
+/-- If `v x ≤ 1`, then `v (x ^ n - 1) ≤ v (x - 1)` for every `n : ℕ`. -/
+theorem map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1) (n : ℕ) :
+    v (x ^ n - 1) ≤ v (x - 1) := by
+  simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hx v.map_one.le n
+
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
 @[simp] theorem map_one_add_pow_sub_one (v : Valuation R Γ₀) {x : R} (hx : v x < 1)

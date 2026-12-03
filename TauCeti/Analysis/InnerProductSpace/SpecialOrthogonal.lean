@@ -106,7 +106,7 @@ theorem exists_det_eq_neg_one (hV : 0 < Module.finrank ℝ V) :
     ∃ r : unitary (V →L[ℝ] V), (r : V →L[ℝ] V).det = -1 := by
   have := Module.finite_of_finrank_pos hV
   have := Module.nontrivial_of_finrank_pos hV
-  obtain ⟨r, hr⟩ := TauCeti.exists_det_eq_neg_one (F := V)
+  obtain ⟨r, hr⟩ := TauCeti.exists_det_eq_neg_one ℝ V
   exact ⟨linearIsometryEquiv.symm r, by rw [det_coe_symm_linearIsometryEquiv, hr]⟩
 
 /-- In dimension at least two, every vector `v` is fixed by an orthogonal transformation of
@@ -204,7 +204,7 @@ theorem reflection_orthogonal_singleton_notMem_specialOrthogonalGroup [FiniteDim
   rw [mem_specialOrthogonalGroup_iff, Unitary.coe_symm_linearIsometryEquiv_apply,
     ContinuousLinearMap.det]
   intro h
-  have hdet := linearEquiv_det_reflection_orthogonal_singleton hv
+  have hdet := linearEquiv_det_reflection_orthogonal_singleton (𝕜 := ℝ) hv
   rw [LinearEquiv.coe_det] at hdet
   -- The coercion of the reflection to a linear map is `toLinearMap` by definition.
   have h₁ : (1 : ℝ) = -1 := h.symm.trans hdet
@@ -215,7 +215,7 @@ every vector `w` orthogonal to `v`. -/
 theorem reflection_orthogonal_singleton_mem_stabilizer {v w : V} (h : inner ℝ v w = 0) :
     Unitary.linearIsometryEquiv.symm (ℝ ∙ v)ᗮ.reflection ∈
       MulAction.stabilizer (unitary (V →L[ℝ] V)) w :=
-  MulAction.mem_stabilizer_iff.2 (reflection_orthogonal_singleton_eq_self_of_inner_eq_zero h)
+  MulAction.mem_stabilizer_iff.2 (reflection_orthogonal_singleton_eq_self_iff.2 h)
 
 variable (V) in
 /-- The special orthogonal transformations of `V` fixing a vector `v₀`. For a unit vector of an

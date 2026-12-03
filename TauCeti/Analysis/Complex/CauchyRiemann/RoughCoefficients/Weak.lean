@@ -373,12 +373,12 @@ theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint [FiniteDimensiona
   have hD := φ.integrable_inner (hDξ1.locallyIntegrableOn hq1 hloc)
   have hξ1 : ∫ z, ⟪fderiv ℝ (φ : ℂ → V) z 1, ξ z⟫_ℝ = -∫ z, ⟪(φ : ℂ → V) z, Dξ z 1⟫_ℝ := by
     have h := (hξ.hasWeakLineDerivOn 1).integral_inner_lineDeriv_eq_neg φ
-    simp only [TestFunction.lineDeriv_eq_fderiv] at h
+    simp only [TestFunction.lineDeriv_eq_fderiv _ le_top] at h
     exact h
   have hJξI : ∫ z, ⟪fderiv ℝ (φ : ℂ → V) z I, J z (ξ z)⟫_ℝ =
       -((∫ z, ⟪(φ : ℂ → V) z, DJ z I (ξ z)⟫_ℝ) + ∫ z, ⟪(φ : ℂ → V) z, J z (Dξ z I)⟫_ℝ) := by
     have h := hJξ.integral_inner_lineDeriv_eq_neg φ
-    simp only [TestFunction.lineDeriv_eq_fderiv, inner_add_right] at h
+    simp only [TestFunction.lineDeriv_eq_fderiv _ le_top, inner_add_right] at h
     refine h.trans ?_
     congr 1
     exact integral_add hA hB

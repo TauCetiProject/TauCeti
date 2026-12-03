@@ -54,6 +54,9 @@ integration-by-parts arguments:
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le`:
+  Hölder's inequality `‖h‖_r ≤ c ‖f‖_p ‖g‖_q` for a function `h` with `‖h‖ ≤ c ‖f‖ ‖g‖` almost
+  everywhere.
 * `TauCeti.lintegral_enorm_mul_enorm_le`: Hölder's inequality `∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for
   the lower integral of a product of norms, for `1/p + 1/q = 1`.
 * `TauCeti.lintegral_enorm_mul_enorm_mul_enorm_le`, its Bochner form
@@ -400,6 +403,28 @@ protected theorem one_smul (g : Lp E q μ) : ((1 : Lp 𝕜 ∞ μ) • g : Lp E 
   exact MemLp.toLp_congr _ _ (.of_forall fun x ↦ by simp)
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+/-- **Hölder's inequality** for a function bounded by a product: if `‖h‖ ≤ c ‖f‖ ‖g‖` almost
+everywhere, then `‖h‖_r ≤ c ‖f‖_p ‖g‖_q` for `1/p + 1/q = 1/r`. In Mathlib's
+`MeasureTheory.eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm` the function `h` is a pointwise operation
+applied to `f` and `g`; here `h` is arbitrary. -/
+theorem eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le {α ε ε' ε'' : Type*}
+    [MeasurableSpace α] {μ : Measure α} [TopologicalSpace ε] [ENormedAddMonoid ε]
+    [TopologicalSpace ε'] [ENormedAddMonoid ε'] [TopologicalSpace ε''] [ContinuousENorm ε'']
+    {p q r : ℝ≥0∞} [p.HolderTriple q r] {f : α → ε} {g : α → ε'} {h : α → ε''} {c : ℝ≥0∞}
+    (hh : AEStronglyMeasurable h μ) (hfg : ∀ᵐ x ∂μ, ‖h x‖ₑ ≤ c * ‖f x‖ₑ * ‖g x‖ₑ) :
+    eLpNorm h r μ ≤ c * eLpNorm f p μ * eLpNorm g q μ := by
+  rcases eq_zero_or_pos r with rfl | hr
+  · rw [eLpNorm_exponent_zero hh]
+    exact zero_le
+  refine (eLpNorm_mono_eNorm_ae (g := fun x ↦ c * ‖f x‖ₑ * ‖g x‖ₑ) hh hfg).trans ?_
+  exact eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (fun a b ↦ c * ‖a‖ₑ * ‖b‖ₑ) c
+    (fun hf hg ↦ ((hf.eNorm.const_mul c).mul hg.eNorm).aestronglyMeasurable)
+    (.of_forall fun _ ↦ le_rfl) hr
+
+end MeasureTheory.AEStronglyMeasurable
 
 namespace TauCeti
 
