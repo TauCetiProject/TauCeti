@@ -320,7 +320,32 @@ theorem degreeClass_divisorClass (hF : IsFunctionField k F) (D : Divisor k F) :
   rw [degreeClass, (Place.orderSystem hF).weightedDegreeClass_divisorClass,
     weightedDegree_placeDegree_eq_degree]
 
-/-- **`Cl⁰(F)` is the abstract `Pic⁰` of the function-field order system**: the kernel of the
+/-- A surjective class-group homomorphism that kills a place class has representatives in the
+degree interval `[0, deg P)` for that place `P`. -/
+theorem exists_degreeClass_mem_Ico_of_surjective_of_map_eq_zero
+    (hF : IsFunctionField k F) {P : Place k F} {G : Type*} [AddGroup G]
+    {f : (Place.orderSystem hF).ClassGroup →+ G} (hf : Function.Surjective f)
+    (hP : f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) (x : G) :
+    ∃ c, degreeClass hF c ∈ Set.Ico (0 : ℤ) (P.degree : ℤ) ∧ f c = x := by
+  obtain ⟨c, hc⟩ := hf x
+  have hd : (0 : ℤ) < (P.degree : ℤ) := by
+    exact_mod_cast P.one_le_degree_of_isFunctionField hF
+  let d := c - (degreeClass hF c / (P.degree : ℤ)) •
+    (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)
+  have hmod : degreeClass hF d = degreeClass hF c % (P.degree : ℤ) := by
+    rw [map_sub, map_zsmul, degreeClass_divisorClass, degree_ofPoint, smul_eq_mul]
+    exact (eq_sub_of_add_eq (Int.emod_add_ediv_mul _ _)).symm
+  refine ⟨d, ⟨?_, ?_⟩, ?_⟩
+  · rw [hmod]
+    exact Int.emod_nonneg _ hd.ne'
+  · rw [hmod]
+    exact Int.emod_lt_of_pos _ hd
+  · have hmultiple : f ((degreeClass hF c / (P.degree : ℤ)) •
+        (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0 := by
+      rw [map_zsmul, hP, smul_zero]
+    rw [map_sub, hmultiple, sub_zero, hc]
+
+/-- **`Cl⁰(F)` is the abstract `Pic⁰` of the function-field order system**: the kernel of
 degree map on divisor classes is the weighted-degree-zero part of the class group, for the
 residue-degree weights. -/
 theorem ker_degreeClass_eq_picZero (hF : IsFunctionField k F) :

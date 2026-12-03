@@ -90,13 +90,10 @@ Dedekind `k`-subalgebra of `F` with fraction field `F`. -/
 theorem finite_classGroup (hF : IsFunctionField k F) (hker : Finite (degreeClass hF).ker) :
     Finite (ClassGroup R) := by
   obtain ⟨P, hP⟩ := Place.exists_algebraMap_notMem_integers k F R hF
-  have hfin : Finite (Additive (ClassGroup R)) := by
-    refine Set.finite_univ_iff.mp (Set.Finite.subset
-      (Set.Finite.image (classGroupHom R hF)
-        (finite_preimage_degreeClass hF hker (Set.finite_Ico (0 : ℤ) (P.degree : ℤ))))
-      fun x _ ↦ ?_)
-    obtain ⟨c, hc, hcx⟩ := exists_degreeClass_mem_Ico_and_classGroupHom_eq R hF hP x
-    exact ⟨c, hc, hcx⟩
+  have hfin : Finite (Additive (ClassGroup R)) :=
+    finite_of_surjective_of_map_eq_zero hF hker
+      (classGroupHom_surjective (R := R) hF)
+      (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP)
   exact Finite.of_equiv _ (Additive.ofMul (α := ClassGroup R)).symm
 
 variable (R) in

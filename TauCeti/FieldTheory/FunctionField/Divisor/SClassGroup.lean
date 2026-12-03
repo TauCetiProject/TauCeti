@@ -10,10 +10,12 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 /-!
 # S-class groups of function fields
 
+
 `TauCeti.Divisor.sClassGroup` kills the classes of the places in `S` in the divisor class group.
-For nonempty `S`, `TauCeti.Divisor.finite_sClassGroup_of_finite_ker_degreeClass` uses
-the degree map and finiteness
-of its kernel, supplied over finite constants by `TauCeti.Divisor.finite_ker_degreeClass`.
+The quotient map `TauCeti.Divisor.sClassGroup.mk` admits descent via
+`TauCeti.Divisor.sClassGroup.lift`. For nonempty `S`,
+`TauCeti.Divisor.finite_sClassGroup_of_finite_ker_degreeClass` uses finiteness of the degree
+kernel; `TauCeti.Divisor.finite_sClassGroup` obtains this from finiteness of the constant field.
 -/
 
 public section
@@ -33,36 +35,68 @@ abbrev sClassGroup (hF : IsFunctionField k F) (S : Set (Place k F)) : Type _ :=
     AddSubgroup.closure ((fun P ↦ (Place.orderSystem hF).divisorClass
       (WeilDivisor.ofPoint P)) '' S)
 
+namespace sClassGroup
+
+/-- The quotient homomorphism from divisor classes to `sClassGroup hF S`. -/
+noncomputable def mk (hF : IsFunctionField k F) (S : Set (Place k F)) :
+    (Place.orderSystem hF).ClassGroup →+ sClassGroup hF S :=
+  QuotientAddGroup.mk' _
+
+/-- Every `S`-class is represented by a divisor class. -/
+theorem mk_surjective (hF : IsFunctionField k F) (S : Set (Place k F)) :
+    Function.Surjective (mk hF S) :=
+  QuotientAddGroup.mk'_surjective _
+
+/-- A class vanishes in `sClassGroup hF S` exactly when it belongs to the subgroup generated
+by the classes of places in `S`. -/
+theorem mk_eq_zero_iff (hF : IsFunctionField k F) (S : Set (Place k F))
+    (c : (Place.orderSystem hF).ClassGroup) :
+    mk hF S c = 0 ↔
+      c ∈ AddSubgroup.closure ((fun P ↦ (Place.orderSystem hF).divisorClass
+        (WeilDivisor.ofPoint P)) '' S) :=
+  QuotientAddGroup.eq_zero_iff c
+
+/-- The class of a place in `S` maps to zero in `sClassGroup hF S`. -/
+@[simp]
+theorem mk_divisorClass_ofPoint_of_mem (hF : IsFunctionField k F)
+    {S : Set (Place k F)} {P : Place k F} (hP : P ∈ S) :
+    mk hF S ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0 :=
+  (mk_eq_zero_iff hF S _).mpr (AddSubgroup.subset_closure ⟨P, hP, rfl⟩)
+
+/-- A homomorphism on divisor classes that kills the classes of all places in `S`
+descends to `sClassGroup hF S`. -/
+noncomputable def lift {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddGroup G]
+    (f : (Place.orderSystem hF).ClassGroup →+ G)
+    (hf : ∀ P ∈ S, f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
+    sClassGroup hF S →+ G :=
+  QuotientAddGroup.lift _ f ((AddSubgroup.closure_le _).mpr (by
+    rintro _ ⟨P, hP, rfl⟩
+    exact AddMonoidHom.mem_ker.mpr (hf P hP)))
+
+/-- The descended homomorphism agrees with `f` on the image of the quotient map. -/
+@[simp]
+theorem lift_mk {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddGroup G]
+    (f : (Place.orderSystem hF).ClassGroup →+ G)
+    (hf : ∀ P ∈ S, f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0)
+    (c : (Place.orderSystem hF).ClassGroup) :
+    lift f hf (mk hF S c) = f c :=
+  QuotientAddGroup.lift_mk' _ _ c
+
+end sClassGroup
+
 /-- For nonempty `S`, the `S`-class group is finite if the degree-zero divisor class
-group is finite. This holds over finite constant fields by `finite_ker_degreeClass`. -/
+group is finite. -/
 theorem finite_sClassGroup_of_finite_ker_degreeClass (hF : IsFunctionField k F)
-    {S : Set (Place k F)}
-    (hS : S.Nonempty) (hker : Finite (degreeClass hF).ker) :
+    {S : Set (Place k F)} (hS : S.Nonempty) (hker : Finite (degreeClass hF).ker) :
     Finite (sClassGroup hF S) := by
   obtain ⟨P, hP⟩ := hS
-  let cP := (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)
-  let q : (Place.orderSystem hF).ClassGroup →+ sClassGroup hF S := QuotientAddGroup.mk' _
-  have hq : Function.Surjective q := QuotientAddGroup.mk'_surjective _
-  have hqP : q cP = 0 :=
-    (QuotientAddGroup.eq_zero_iff cP).mpr (AddSubgroup.subset_closure ⟨P, hP, rfl⟩)
-  have hcP : degreeClass hF cP = (P.degree : ℤ) := by
-    rw [degreeClass_divisorClass, degree_ofPoint]
-  have hpos : (0 : ℤ) < (P.degree : ℤ) := by
-    exact_mod_cast P.one_le_degree_of_isFunctionField hF
-  let B := (degreeClass hF) ⁻¹' Set.Ico (0 : ℤ) (P.degree : ℤ)
-  have : Finite B := finite_preimage_degreeClass hF hker (Set.finite_Ico _ _)
-  refine Finite.of_surjective (fun b : B ↦ q b) ?_
-  intro x
-  obtain ⟨c, rfl⟩ := hq x
-  -- Subtracting a multiple of the class of P leaves the quotient class unchanged.
-  let c' := c - (degreeClass hF c / (P.degree : ℤ)) • cP
-  have hmod : degreeClass hF c' = degreeClass hF c % (P.degree : ℤ) := by
-    rw [map_sub, map_zsmul, hcP, smul_eq_mul]
-    exact (eq_sub_of_add_eq (Int.emod_add_ediv_mul _ _)).symm
-  have hc' : c' ∈ B := by
-    exact ⟨hmod.symm ▸ Int.emod_nonneg _ hpos.ne', hmod.symm ▸ Int.emod_lt_of_pos _ hpos⟩
-  have hqc' : q c' = q c := by rw [map_sub, map_zsmul, hqP, smul_zero, sub_zero]
-  exact ⟨⟨c', hc'⟩, hqc'⟩
+  exact finite_of_surjective_of_map_eq_zero hF hker
+    (sClassGroup.mk_surjective hF S) (sClassGroup.mk_divisorClass_ofPoint_of_mem hF hP)
+
+/-- Over a finite constant field, the `S`-class group is finite for nonempty `S`. -/
+theorem finite_sClassGroup [Finite k] (hF : IsFunctionField k F) {S : Set (Place k F)}
+    (hS : S.Nonempty) : Finite (sClassGroup hF S) :=
+  finite_sClassGroup_of_finite_ker_degreeClass hF hS (finite_ker_degreeClass hF)
 
 end Divisor
 

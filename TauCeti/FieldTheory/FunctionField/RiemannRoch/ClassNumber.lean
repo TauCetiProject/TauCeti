@@ -197,6 +197,21 @@ theorem finite_preimage_degreeClass (hF : IsFunctionField k F)
     (⇑(degreeClass hF) ⁻¹' s).Finite :=
   hs.preimage' fun n _ ↦ finite_preimage_degreeClass_singleton hF hker n
 
+/-- A surjective class-group homomorphism killing a place class has finite target when the
+kernel of the degree map is finite. -/
+theorem finite_of_surjective_of_map_eq_zero (hF : IsFunctionField k F)
+    (hker : Finite (degreeClass hF).ker) {P : Place k F} {G : Type*} [AddGroup G]
+    {f : (Place.orderSystem hF).ClassGroup →+ G} (hf : Function.Surjective f)
+    (hP : f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
+    Finite G := by
+  let B := Set.preimage (degreeClass hF) (Set.Ico (0 : ℤ) (P.degree : ℤ))
+  have hB : Finite B := finite_preimage_degreeClass hF hker (Set.finite_Ico _ _)
+  refine Finite.of_surjective (fun b : B ↦ f b) ?_
+  intro x
+  obtain ⟨c, hc, hcx⟩ :=
+    exists_degreeClass_mem_Ico_of_surjective_of_map_eq_zero hF hf hP x
+  exact ⟨⟨c, hc⟩, hcx⟩
+
 /-- The **class number** `h_F = #Cl⁰(F)` of an algebraic function field: the cardinality of its
 degree-zero divisor class group.  Over a finite constant field this is a positive integer
 (`TauCeti.Divisor.classNumber_pos`); in general `Nat.card` returns the junk value `0` for an
