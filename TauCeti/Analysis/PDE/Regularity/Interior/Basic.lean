@@ -112,7 +112,9 @@ to `3 r / 2` has `N ≲ 1 / r` and `L ≲ 1 / r²`
   estimate as a bound on the norm of `u` in `W^{2,2}(B(x₀, r))`.
 * `TauCeti.PDE.divMatrixGradient_eq_sum_fderiv_fderiv_apply`: the classical Hessian contraction.
 * `TauCeti.PDE.contDiff_divMatrixGradient`: `div(a ∇ψ)` is `Cᵏ` when `a` is `Cᵏ⁺¹` and `ψ` is
-  `Cᵏ⁺²`.
+  `Cᵏ⁺²`, with the version `TauCeti.PDE.contDiffOn_divMatrixGradient` on an open set, and
+  `TauCeti.PDE.contDiffOn_divMatrixGradient_of_conormal` when only the conormal components are
+  known to be `Cᵏ⁺¹`.
 * `TauCeti.PDE.integral_matrixBilinearForm_gradient_eq_neg_integral_divMatrixGradient`:
   integration by parts for continuously differentiable conormal components.
 
@@ -182,24 +184,49 @@ theorem exists_lipschitzWith_matrixBilinearForm_gradient
     (fun _ hx => image_eq_zero_of_notMem_tsupport hx)
   exact ⟨_, holderWith_one.1 hmain⟩
 
+/-- On an open set where the conormal components `⟨eᵢ, a ∇ψ⟩` are differentiable,
+`div(a ∇ψ)` is the sum of their Fréchet derivatives in the coordinate directions. -/
+theorem divMatrixGradient_eqOn_sum_fderiv {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s)
+    {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hq : ∀ i, DifferentiableOn ℝ
+      (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) s) :
+    Set.EqOn (divMatrixGradient a ψ)
+      (fun x => ∑ i, fderiv ℝ (fun y => matrixBilinearForm (a y)
+        (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) x (EuclideanSpace.basisFun ι ℝ i)) s :=
+  fun x hx => by
+    rw [divMatrixGradient_def]
+    exact Finset.sum_congr rfl fun i _ =>
+      ((hq i).differentiableAt (hs.mem_nhds hx)).lineDeriv_eq_fderiv
+
+/-- **`div(a ∇ψ)` is `Cᵏ` where the conormal components are `Cᵏ⁺¹`.** On an open set `s`, if
+each conormal component `⟨eᵢ, a ∇ψ⟩` is `Cᵏ⁺¹` on `s`, then `div(a ∇ψ)` is `Cᵏ` on `s`. -/
+theorem contDiffOn_divMatrixGradient_of_conormal {k : WithTop ℕ∞}
+    {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s) {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hq : ∀ i, ContDiffOn ℝ (k + 1)
+      (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) s) :
+    ContDiffOn ℝ k (divMatrixGradient a ψ) s :=
+  (ContDiffOn.sum fun i _ => ((hq i).fderiv_of_isOpen hs le_rfl).clm_apply
+    contDiffOn_const).congr
+    (divMatrixGradient_eqOn_sum_fderiv hs fun i => (hq i).differentiableOn (by simp))
+
+/-- **`div(a ∇ψ)` is `Cᵏ` on an open set for `Cᵏ⁺¹` coefficients.** If the entries of `a` are
+`Cᵏ⁺¹` on an open set `s` and `ψ` is `Cᵏ⁺²` on `s`, then `div(a ∇ψ)` is `Cᵏ` on `s`. -/
+theorem contDiffOn_divMatrixGradient {k : WithTop ℕ∞} {s : Set (EuclideanSpace ℝ ι)}
+    (hs : IsOpen s) (ha : ∀ i j, ContDiffOn ℝ (k + 1) (fun x => a x i j) s)
+    {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiffOn ℝ (k + 2) ψ s) :
+    ContDiffOn ℝ k (divMatrixGradient a ψ) s :=
+  contDiffOn_divMatrixGradient_of_conormal hs fun _ =>
+    contDiffOn_matrixBilinearForm_apply ha contDiffOn_const
+      (hψ.gradient_of_isOpen hs (by rw [add_assoc, one_add_one_eq_two]))
+
 /-- **`div(a ∇ψ)` is `Cᵏ` for `Cᵏ⁺¹` coefficients.** If the entries of `a` are `Cᵏ⁺¹` and `ψ` is
 `Cᵏ⁺²`, then `div(a ∇ψ)` is `Cᵏ`. -/
 theorem contDiff_divMatrixGradient {k : WithTop ℕ∞}
     (ha : ∀ i j, ContDiff ℝ (k + 1) fun x => a x i j) {ψ : EuclideanSpace ℝ ι → ℝ}
     (hψ : ContDiff ℝ (k + 2) ψ) :
-    ContDiff ℝ k (divMatrixGradient a ψ) := by
-  set b := EuclideanSpace.basisFun ι ℝ
-  have hφ : ∀ i, ContDiff ℝ (k + 1) fun y => matrixBilinearForm (a y) (b i) (∇ ψ y) := fun i =>
-    contDiff_matrixBilinearForm_apply ha contDiff_const
-      (hψ.gradient_right (by rw [add_assoc, one_add_one_eq_two]))
-  have h : divMatrixGradient a ψ =
-      fun x => ∑ i, fderiv ℝ (fun y => matrixBilinearForm (a y) (b i) (∇ ψ y)) x (b i) := by
-    funext x
-    rw [divMatrixGradient_def]
-    exact Finset.sum_congr rfl fun i _ =>
-      ((hφ i).differentiable (by simp)).differentiableAt.lineDeriv_eq_fderiv
-  rw [h]
-  exact ContDiff.sum fun i _ => ((hφ i).fderiv_right le_rfl).clm_apply contDiff_const
+    ContDiff ℝ k (divMatrixGradient a ψ) :=
+  contDiffOn_univ.1 (contDiffOn_divMatrixGradient isOpen_univ (fun i j => (ha i j).contDiffOn)
+    hψ.contDiffOn)
 
 section ClassicalOperator
 
@@ -223,19 +250,9 @@ theorem divMatrixGradient_eq_sum_fderiv_fderiv_apply
 /-- The constant-coefficient operator applied to a `C²` function is continuous inside the
 domain. -/
 theorem continuousOn_divMatrixGradient (hg : ContDiffOn ℝ 2 g Omega) :
-    ContinuousOn (divMatrixGradient (fun _ => A) g) Omega := by
-  have hgrad : ContDiffOn ℝ 1 (∇ g) Omega :=
-    (toDual ℝ (EuclideanSpace ℝ ι)).symm.contDiff.comp_contDiffOn
-      (hg.fderiv_of_isOpen Omega.isOpen (by norm_num))
-  rw [funext (divMatrixGradient_def (fun _ ↦ A) g)]
-  refine continuousOn_finsetSum _ fun i _ => ?_
-  have hi : ContDiffOn ℝ 1
-      (fun y => matrixBilinearForm A (EuclideanSpace.basisFun ι ℝ i) (∇ g y)) Omega :=
-    (matrixBilinearForm A _).contDiff.comp_contDiffOn hgrad
-  exact ((hi.continuousOn_fderiv_of_isOpen Omega.isOpen le_rfl).clm_apply
-    (continuousOn_const (c := EuclideanSpace.basisFun ι ℝ i))).congr fun x hx =>
-      ((hi.differentiableOn one_ne_zero).differentiableAt
-        (Omega.isOpen.mem_nhds hx)).lineDeriv_eq_fderiv
+    ContinuousOn (divMatrixGradient (fun _ => A) g) Omega :=
+  (contDiffOn_divMatrixGradient (a := fun _ => A) (k := 0) Omega.isOpen
+    (fun _ _ => contDiffOn_const) (by simpa using hg)).continuousOn
 
 /-- `div(A ∇ψ)` is continuous for smooth `ψ`. -/
 theorem continuous_divMatrixGradient {ψ : EuclideanSpace ℝ ι → ℝ}
@@ -290,9 +307,7 @@ theorem integral_matrixBilinearForm_gradient_eq_neg_integral_divMatrixGradient
 theorem _root_.ContDiffOn.matrixBilinearForm_gradient
     {g : EuclideanSpace ℝ ι → ℝ} (hg : ContDiffOn ℝ 2 g Omega) (η : EuclideanSpace ℝ ι) :
     ContDiffOn ℝ 1 (fun y ↦ matrixBilinearForm A η (∇ g y)) Omega := by
-  have hg₁ : ContDiffOn ℝ 1 (∇ g) Omega :=
-    (toDual ℝ (EuclideanSpace ℝ ι)).symm.contDiff.comp_contDiffOn
-      (hg.fderiv_of_isOpen Omega.isOpen (by norm_num))
+  have hg₁ : ContDiffOn ℝ 1 (∇ g) Omega := hg.gradient_of_isOpen Omega.isOpen (by norm_num)
   exact (matrixBilinearForm A η).contDiff.comp_contDiffOn hg₁
 
 end ClassicalOperator

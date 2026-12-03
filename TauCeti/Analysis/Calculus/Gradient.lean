@@ -294,6 +294,13 @@ theorem _root_.ContDiff.gradient_right {E : Type*} [NormedAddCommGroup E] [Inner
     ContDiff ℝ m (∇ f) :=
   (toDual ℝ E).symm.contDiff.comp (hf.fderiv_right hmn)
 
+/-- The version of `ContDiff.gradient_right` on an open set: over `ℝ`, the gradient of a function
+that is `C^{m+1}` on an open set is `Cᵐ` there. -/
+theorem _root_.ContDiffOn.gradient_of_isOpen {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {m n : WithTop ℕ∞} {f : E → ℝ} {s : Set E}
+    (hf : ContDiffOn ℝ n f s) (hs : IsOpen s) (hmn : m + 1 ≤ n) : ContDiffOn ℝ m (∇ f) s :=
+  (toDual ℝ E).symm.contDiff.comp_contDiffOn (hf.fderiv_of_isOpen hs hmn)
+
 /-- Over `ℝ`, the gradient of a `Cⁿ` function with `n ≠ 0` is continuous, as is its Fréchet
 derivative (`ContDiff.continuous_fderiv`). -/
 theorem _root_.ContDiff.continuous_gradient {E : Type*} [NormedAddCommGroup E]
