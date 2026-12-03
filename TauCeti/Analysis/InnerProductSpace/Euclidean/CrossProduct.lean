@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.InnerProductSpace.Gram.Basic
+import Mathlib.Geometry.Euclidean.Angle.Unoriented.CrossProduct
 
 /-!
 # The cross product of Euclidean three-space
@@ -39,6 +40,9 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 
 * `EuclideanSpace.volumeForm_basisFun_orientation_three`: the volume form is the triple product.
 * `TauCeti.euclideanCrossProduct`: the infinitesimal rotation `v ↦ u ⨯₃ v`, linear in `u`.
+* `TauCeti.inner_self_euclideanCrossProduct`, `TauCeti.inner_euclideanCrossProduct_self` and
+  `TauCeti.norm_euclideanCrossProduct_le`: `u ⨯₃ v` is orthogonal to `u` and to `v`, and
+  `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`.
 * `TauCeti.inner_euclideanCrossProduct_map_map`: a linear map multiplies the triple product by its
   determinant.
 * `TauCeti.euclideanSoThreeEquiv`: the hat map `ℝ³ ≃ₗ[ℝ] so(3)`.
@@ -83,6 +87,22 @@ noncomputable def euclideanCrossProduct :
 theorem euclideanCrossProduct_apply (u v : EuclideanSpace ℝ (Fin 3)) :
     euclideanCrossProduct u v = toLp 2 (ofLp u ⨯₃ ofLp v) :=
   (rfl)
+
+/-- The axis `u` is orthogonal to the rotated vector `u ⨯₃ v`. -/
+theorem inner_self_euclideanCrossProduct (u v : EuclideanSpace ℝ (Fin 3)) :
+    ⟪u, euclideanCrossProduct u v⟫_ℝ = 0 := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, dot_self_cross]
+
+/-- The vector `v` is orthogonal to its rotation `u ⨯₃ v`. -/
+theorem inner_euclideanCrossProduct_self (u v : EuclideanSpace ℝ (Fin 3)) :
+    ⟪v, euclideanCrossProduct u v⟫_ℝ = 0 := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, dot_cross_self]
+
+/-- The cross product is bounded by the product of the norms: `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`. -/
+theorem norm_euclideanCrossProduct_le (u v : EuclideanSpace ℝ (Fin 3)) :
+    ‖euclideanCrossProduct u v‖ ≤ ‖u‖ * ‖v‖ := by
+  rw [euclideanCrossProduct_apply, InnerProductGeometry.norm_ofLp_crossProduct]
+  exact mul_le_of_le_one_right (by positivity) (Real.sin_le_one _)
 
 /-- **A linear map multiplies the triple product by its determinant**:
 `⟪T u × T v, T w⟫ = det T ⟪u × v, w⟫`. -/
