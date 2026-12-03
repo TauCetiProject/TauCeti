@@ -140,6 +140,8 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_infinityDifferential` and
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusDifferential`: the differentials
   have degree `-1`.
+* `TauCeti.HeegaardRegionSystem.exists_eq_add_two_mul_of_notMem_minusLattice`: the degree of a
+  homogeneous chain of `CF^∞` outside `CF⁻` is `gr(x) + 2 (k + 1)` for one of its generators `x`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
   `TauCeti.HeegaardRegionSystem.X_smul_mem_infinityGradedPiece` and
   `TauCeti.HeegaardRegionSystem.X_smul_mem_plusGrading_piece`: `U` has degree `-2`, and
@@ -752,6 +754,20 @@ theorem isHomogeneous_minusLattice :
   refine InternalGrading.isHomogeneous_span (H.infinityGrading gr) _ ?_ q hc
   rintro _ ⟨i, -, rfl⟩
   exact ⟨gr i.1 - 2 * i.2, Submodule.subset_span ⟨i, rfl, rfl⟩⟩
+
+/-- **A chain of `CF^∞` outside `CF⁻` has a term of negative `U`-exponent.** If the chain has
+degree `q`, that term `U ^ j x`, `j < 0`, has degree `gr(x) - 2 j = q`, so `q = gr(x) + 2 (k + 1)`
+for a generator `x` on which the chain does not vanish and some `k : ℕ`. -/
+theorem exists_eq_add_two_mul_of_notMem_minusLattice {q : ℚ}
+    {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hc : c ∈ H.infinityGradedPiece gr q)
+    (hc0 : c ∉ H.minusLattice) : ∃ x, c x ≠ 0 ∧ ∃ k : ℕ, q = gr x + 2 * (k + 1) := by
+  simp only [mem_minusLattice_iff, Set.mem_range, exists_toLaurent_eq_iff, not_forall,
+    exists_prop] at hc0
+  obtain ⟨x, j, hj, hj0⟩ := hc0
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, j = -((k : ℤ) + 1) := ⟨(-j - 1).toNat, by omega⟩
+  have hq := mem_infinityGradedPiece_iff.mp hc x _ hj0
+  push_cast at hq
+  exact ⟨x, fun hx => hj0 (by simp [hx]), k, by linarith⟩
 
 variable (H gr) in
 /-- The grading of `CF⁺ = CF^∞ / CF⁻` by a grading `gr` of the generators: its degree-`q` piece is

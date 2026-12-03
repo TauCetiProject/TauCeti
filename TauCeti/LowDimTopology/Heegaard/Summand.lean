@@ -66,6 +66,8 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
   `ε`-classes of two diagrams by a map of generators that preserves and reflects classes.
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon`: the difference `ε` of two classes.
 * `TauCeti.HeegaardRegionSystem.epsilonSummand`: the chains supported on one class.
+* `TauCeti.HeegaardRegionSystem.epsilonProjection`: the projection of a chain onto the summand of
+  one class.
 
 ## Main results
 
@@ -319,6 +321,52 @@ theorem isInternal_epsilonSummand (R : Type*) [Ring R] [DecidableEq H.EpsilonCla
     DirectSum.IsInternal (H.epsilonSummand R) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (H.iSupIndep_epsilonSummand R)
     (H.iSup_epsilonSummand R)
+
+section Projection
+
+variable (S M : Type*) [Semiring S] [AddCommMonoid M] [Module S M] [DecidableEq H.EpsilonClass]
+
+/-- The projection of the chains with coefficients in `M` onto the summand of the `ε`-class `c`:
+it keeps the terms of a chain on the generators of `c` and discards the others. -/
+def epsilonProjection (c : H.EpsilonClass) : (H.Generator →₀ M) →ₗ[S] H.Generator →₀ M where
+  toFun v := v.filter fun x => H.epsilonClass x = c
+  map_add' _ _ := Finsupp.filter_add
+  map_smul' _ _ := Finsupp.filter_smul
+
+variable {H S M}
+
+@[simp]
+theorem epsilonProjection_apply (c : H.EpsilonClass) (v : H.Generator →₀ M) :
+    H.epsilonProjection S M c v = v.filter fun x => H.epsilonClass x = c :=
+  (rfl)
+
+/-- The projection onto the summand of `c` fixes the chains supported on `c`. -/
+theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →₀ M} :
+    H.epsilonProjection S M c v = v ↔ ∀ x, H.epsilonClass x ≠ c → v x = 0 := by
+  rw [epsilonProjection_apply, Finsupp.filter_eq_self_iff]
+  exact forall_congr' fun x => not_imp_comm
+
+/-- The projections onto the summands are idempotent. -/
+theorem epsilonProjection_epsilonProjection (c : H.EpsilonClass) (v : H.Generator →₀ M) :
+    H.epsilonProjection S M c (H.epsilonProjection S M c v) = H.epsilonProjection S M c v :=
+  epsilonProjection_eq_self_iff.mpr fun x hx => by simp [hx]
+
+/-- The projections onto the summands of distinct classes are orthogonal. -/
+theorem epsilonProjection_epsilonProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
+    (v : H.Generator →₀ M) :
+    H.epsilonProjection S M c (H.epsilonProjection S M d v) = 0 := by
+  ext x
+  by_cases hx : H.epsilonClass x = c
+  · simp [hx, h]
+  · simp [hx]
+
+/-- The projections onto the summands add up to the identity. -/
+theorem sum_epsilonProjection [Fintype H.EpsilonClass] (v : H.Generator →₀ M) :
+    ∑ c, H.epsilonProjection S M c v = v := by
+  ext x
+  simp [Finsupp.filter_apply]
+
+end Projection
 
 end Summand
 
