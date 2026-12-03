@@ -30,7 +30,9 @@ one period.
   characteristic polynomial is `X² - Δ X + 1` (`TauCeti.charpoly_hillMonodromy`): its
   eigenvalues are the roots of `ρ² - Δ ρ + 1` (`TauCeti.mem_spectrum_hillMonodromy_iff`).
 * A *Floquet solution with multiplier `ρ`* (`TauCeti.IsHillFloquet`) is a solution with
-  `w(x + π) = ρ w(x)`. A nonzero one exists iff `ρ` is an eigenvalue of the monodromy matrix
+  `w(x + π) = ρ w(x)`; for fixed `ρ` these are closed under linear combinations
+  (`TauCeti.IsHillFloquet.add`, `TauCeti.IsHillFloquet.smul` and companions). A nonzero one
+  exists iff `ρ` is an eigenvalue of the monodromy matrix
   (`TauCeti.exists_isHillFloquet_iff_mem_spectrum`); with `ρ = e^{iπν}` this is
   `2 cos πν = Δ(λ)` (`TauCeti.exists_hillFloquet_iff`), and such a solution has the form
   `e^{iνx} P(x)` with `P` `π`-periodic (`TauCeti.forall_add_eq_exp_mul_iff_exists_periodic`).
@@ -157,15 +159,6 @@ theorem IsHillSolution.hillMonodromy_mulVec (hQ : Continuous Q) (hw : IsHillSolu
   ext i
   fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> ring
 
-private lemma det_hillMonodromy_sub_smul (hQ : Continuous Q) (lam ρ : ℂ) :
-    (hillMonodromy Q lam - ρ • 1).det = ρ ^ 2 - hillDiscriminant Q lam * ρ + 1 := by
-  rw [Matrix.det_fin_two, hillDiscriminant_def, hillMonodromy_def]
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq, Matrix.of_apply,
-    Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val',
-    Matrix.cons_val_fin_one, Matrix.one_apply_ne Fin.zero_ne_one,
-    Matrix.one_apply_ne Fin.zero_ne_one.symm, smul_eq_mul, mul_one, mul_zero, sub_zero]
-  linear_combination hillWI_mul_deriv_hillWII_sub hQ lam π
-
 end Monodromy
 
 section Floquet
@@ -191,6 +184,33 @@ theorem IsHillFloquet.add_pi {ρ : ℂ} (hw : IsHillFloquet Q lam ρ w) (x : ℝ
     w (x + π) = ρ * w x :=
   hw.2 x
 
+/-- The zero function is a Floquet solution with every multiplier. -/
+theorem isHillFloquet_zero (Q : ℝ → ℝ) (lam ρ : ℂ) : IsHillFloquet Q lam ρ 0 :=
+  ⟨isHillSolution_zero Q lam, fun _ ↦ by simp⟩
+
+/-- The sum of two Floquet solutions with multiplier `ρ` is a Floquet solution with
+multiplier `ρ`. -/
+theorem IsHillFloquet.add {ρ : ℂ} (hu : IsHillFloquet Q lam ρ u) (hw : IsHillFloquet Q lam ρ w) :
+    IsHillFloquet Q lam ρ (u + w) :=
+  ⟨hu.1.add hw.1, fun x ↦ by simp [hu.add_pi x, hw.add_pi x, mul_add]⟩
+
+/-- The negation of a Floquet solution with multiplier `ρ` is a Floquet solution with
+multiplier `ρ`. -/
+theorem IsHillFloquet.neg {ρ : ℂ} (hw : IsHillFloquet Q lam ρ w) : IsHillFloquet Q lam ρ (-w) :=
+  ⟨hw.1.neg, fun x ↦ by simp [hw.add_pi x]⟩
+
+/-- The difference of two Floquet solutions with multiplier `ρ` is a Floquet solution with
+multiplier `ρ`. -/
+theorem IsHillFloquet.sub {ρ : ℂ} (hu : IsHillFloquet Q lam ρ u) (hw : IsHillFloquet Q lam ρ w) :
+    IsHillFloquet Q lam ρ (u - w) :=
+  sub_eq_add_neg u w ▸ hu.add hw.neg
+
+/-- Scaling a Floquet solution with multiplier `ρ` by a complex constant gives a Floquet solution
+with multiplier `ρ`. -/
+theorem IsHillFloquet.smul {ρ : ℂ} (c : ℂ) (hw : IsHillFloquet Q lam ρ w) :
+    IsHillFloquet Q lam ρ (c • w) :=
+  ⟨hw.1.smul c, fun x ↦ by simp [hw.add_pi x, mul_left_comm]⟩
+
 /-- For a `π`-periodic potential, a Hill solution is a Floquet solution with multiplier `ρ` iff its
 Cauchy data satisfy `w(π) = ρ w(0)` and `w'(π) = ρ w'(0)`. -/
 theorem IsHillSolution.isHillFloquet_iff (hQ : Continuous Q) (hper : Function.Periodic Q π)
@@ -214,8 +234,12 @@ monodromy matrix, that is (`TauCeti.mem_spectrum_hillMonodromy_iff`) a root of
 theorem exists_isHillFloquet_iff_mem_spectrum (hQ : Continuous Q) (hper : Function.Periodic Q π)
     (lam ρ : ℂ) :
     (∃ w, IsHillFloquet Q lam ρ w ∧ w ≠ 0) ↔ ρ ∈ spectrum ℂ (hillMonodromy Q lam) := by
-  rw [mem_spectrum_hillMonodromy_iff hQ, ← det_hillMonodromy_sub_smul hQ,
-    ← Matrix.exists_mulVec_eq_zero_iff]
+  have hdet : (hillMonodromy Q lam - ρ • 1).det = ρ ^ 2 - hillDiscriminant Q lam * ρ + 1 := by
+    have h := Matrix.eval_charpoly (hillMonodromy Q lam) ρ
+    rw [charpoly_hillMonodromy hQ, ← neg_sub (hillMonodromy Q lam), Matrix.det_neg,
+      Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at h
+    simpa using h.symm
+  rw [mem_spectrum_hillMonodromy_iff hQ, ← hdet, ← Matrix.exists_mulVec_eq_zero_iff]
   constructor
   · rintro ⟨w, hw, hw0⟩
     obtain ⟨h0, h1⟩ := (hw.isHillSolution.isHillFloquet_iff hQ hper).1 hw
@@ -227,17 +251,7 @@ theorem exists_isHillFloquet_iff_mem_spectrum (hQ : Continuous Q) (hper : Functi
       ext i
       fin_cases i <;> simp
   · rintro ⟨v, hv0, hv⟩
-    set w : ℝ → ℂ := v 0 • hillWI Q lam + v 1 • hillWII Q lam
-    have hw : IsHillSolution Q lam w :=
-      ((isHillSolution_hillWI Q lam).smul _).add ((isHillSolution_hillWII Q lam).smul _)
-    have hw0 : w 0 = v 0 := by simp [w, hillWI_zero hQ]
-    have hw1 : deriv w 0 = v 1 := by
-      have hI := isHillSolution_hillWI Q lam
-      have hII := isHillSolution_hillWII Q lam
-      simp only [w]
-      rw [deriv_add ((hI.smul _).differentiable 0) ((hII.smul _).differentiable 0),
-        deriv_const_smul _ (hI.differentiable 0), deriv_const_smul _ (hII.differentiable 0)]
-      simp [deriv_hillWII_zero hQ]
+    obtain ⟨w, hw, hw0, hw1⟩ := exists_isHillSolution hQ lam 0 (v 0) (v 1)
     have hdata : v = ![w 0, deriv w 0] := by
       ext i
       fin_cases i <;> simp [hw0, hw1]
@@ -350,9 +364,7 @@ theorem IsHillFloquet.of_wronskian_ne_zero (hQ : Continuous Q) {ρ : ℂ} {u₁ 
     IsHillFloquet Q lam ρ w := by
   obtain ⟨c₁, c₂, rfl⟩ :=
     hu₁.isHillSolution.exists_eq_add_of_wronskian_ne_zero hQ hu₂.isHillSolution hW hw
-  refine ⟨hw, fun x ↦ ?_⟩
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hu₁.add_pi x, hu₂.add_pi x]
-  ring
+  exact (hu₁.smul c₁).add (hu₂.smul c₂)
 
 /-- **Coexistence.** Every solution of Hill's equation is a Floquet solution with multiplier `ρ`
 iff the monodromy matrix is `ρ • 1`. -/
@@ -500,27 +512,23 @@ theorem IsHillFloquet.smul_hillWI_and_smul_hillWII_of_even (hQ : Continuous Q) {
     IsHillFloquet Q lam ε (w 0 • hillWI Q lam) ∧
       IsHillFloquet Q lam ε (deriv w 0 • hillWII Q lam) := by
   have hs := hw.isHillSolution
-  have hneg (x : ℝ) : w (-(x + π)) = ε * w (-x) := by
+  have hneg : IsHillFloquet Q lam ε (fun x ↦ w (-x)) := by
+    refine ⟨hs.comp_neg_of_even heven, fun x ↦ ?_⟩
     have h := hw.add_pi (-(x + π))
     rw [show -(x + π) + π = -x by ring] at h
     linear_combination (-ε) * h - w (-(x + π)) * hε
-  have hxy (x : ℝ) :
-      w 0 * hillWI Q lam (x + π) + deriv w 0 * hillWII Q lam (x + π) =
-          ε * (w 0 * hillWI Q lam x + deriv w 0 * hillWII Q lam x) ∧
-        w 0 * hillWI Q lam (x + π) + deriv w 0 * -hillWII Q lam (x + π) =
-          ε * (w 0 * hillWI Q lam x + deriv w 0 * -hillWII Q lam x) := by
-    have hx := hw.add_pi x
-    have hy := hneg x
-    rw [hs.eq_add hQ (x + π), hs.eq_add hQ x] at hx
-    rw [hs.eq_add hQ (-(x + π)), hs.eq_add hQ (-x)] at hy
-    simp only [hillWI_neg hQ heven, hillWII_neg hQ heven] at hy
-    exact ⟨hx, hy⟩
-  refine ⟨⟨(isHillSolution_hillWI Q lam).smul _, fun x ↦ ?_⟩,
-    ⟨(isHillSolution_hillWII Q lam).smul _, fun x ↦ ?_⟩⟩
-  · simp only [Pi.smul_apply, smul_eq_mul]
-    linear_combination ((hxy x).1 + (hxy x).2) / 2
-  · simp only [Pi.smul_apply, smul_eq_mul]
-    linear_combination ((hxy x).1 - (hxy x).2) / 2
+  have hparts (x : ℝ) : w (-x) = w 0 * hillWI Q lam x - deriv w 0 * hillWII Q lam x := by
+    rw [hs.eq_add hQ (-x), hillWI_neg hQ heven, hillWII_neg hQ heven]
+    ring
+  have he : w 0 • hillWI Q lam = (2⁻¹ : ℂ) • (w + fun x ↦ w (-x)) := by
+    funext x
+    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, hparts x]
+    linear_combination (-2⁻¹ : ℂ) * hs.eq_add hQ x
+  have ho : deriv w 0 • hillWII Q lam = (2⁻¹ : ℂ) • (w - fun x ↦ w (-x)) := by
+    funext x
+    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, hparts x]
+    linear_combination (-2⁻¹ : ℂ) * hs.eq_add hQ x
+  exact ⟨he ▸ (hw.add hneg).smul _, ho ▸ (hw.sub hneg).smul _⟩
 
 end Even
 
