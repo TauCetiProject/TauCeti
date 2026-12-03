@@ -26,9 +26,11 @@ G₃(α, α′; x, y)        = ∑_{m,n} (α)₂ₙ₋ₘ (α′)₂ₘ₋ₙ x�
 ```
 
 involve the Pochhammer symbol at an integer index, `(a)ₖ = Γ(a + k) / Γ(a)` (`Complex.pochZ`),
-which for `k = −j < 0` is `(−1)ʲ / (1 − a)ⱼ`. We show that for nonintegral `β, β′` the series
-`G₂` converges absolutely on the bidisc `max(‖x‖, ‖y‖) < 1`, and that for nonintegral `α, α′`
-the series `G₃` converges absolutely on `‖x‖ + ‖y‖ < 1/4`; both sums are analytic there.
+which for `k = −j < 0` is `(−1)ʲ / (1 − a)ⱼ`. The series are Horn's functions for nonintegral
+`β, β′`, resp. `α, α′`. We show that the series `G₂` converges absolutely on the bidisc
+`max(‖x‖, ‖y‖) < 1`, and the series `G₃` on `‖x‖ + ‖y‖ < 1/4`, for all parameters (at integral
+ones only through the value `Γ(a + k) / Γ(a)`, which vanishes at the poles of `Γ`); both sums
+are analytic there.
 
 The proofs rest on the growth of the Pochhammer symbol, from Euler's limit formula: for every
 `σ > 1`, `‖(a)ⱼ‖ ≤ C σʲ j!` and, if `a` is not a nonpositive integer, `j! ≤ C σʲ ‖(a)ⱼ‖`. For `G₂`
@@ -140,50 +142,96 @@ theorem pochZ_natCast {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) :
   rw [pochZ_def, Int.cast_natCast, Gamma_add_natCast_eq_ascPochhammer_eval_mul ha,
     mul_div_cancel_right₀ _ (Gamma_ne_zero ha)]
 
-/-- At a negative index, `(a)₋ₙ = (−1)ⁿ / (1 − a)ₙ` (Aomoto–Kita, (3.3)). -/
-theorem pochZ_neg_natCast {a : ℂ} (ha : ∀ k : ℤ, a ≠ k) (n : ℕ) :
+/-- At a negative index, `(a)₋ₙ = (−1)ⁿ / (1 − a)ₙ` (Aomoto–Kita, (3.3)), for `a` not a
+nonpositive integer. For a positive integer `a ≤ n` both sides are `0`. -/
+theorem pochZ_neg_natCast {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) :
     pochZ a (-n) = (-1) ^ n / (ascPochhammer ℂ n).eval (1 - a) := by
-  have hc : ∀ m : ℕ, a - n ≠ -m := fun m h => ha (n - m) (by push_cast; linear_combination h)
-  have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul hc n
-  rw [sub_add_cancel] at hG
-  have hr : (ascPochhammer ℂ n).eval (a - n) = (-1) ^ n * (ascPochhammer ℂ n).eval (1 - a) := by
-    rw [show a - n = -(n - a) by ring, ascPochhammer_eval_neg_eq_descPochhammer,
-      descPochhammer_eval_eq_ascPochhammer, show (n : ℂ) - a - n + 1 = 1 - a by ring]
-  have hne : (ascPochhammer ℂ n).eval (1 - a) ≠ 0 := fun h0 => by
-    obtain ⟨k, -, hk⟩ := (ascPochhammer_eval_eq_zero_iff n (1 - a)).1 h0
-    exact ha (k + 1) (by push_cast; linear_combination -hk)
-  have hΓ := Gamma_ne_zero hc
-  rw [pochZ_def, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hG, hr]
-  field_simp
-  rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  by_cases hc : ∀ m : ℕ, a - n ≠ -m
+  · have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul hc n
+    rw [sub_add_cancel] at hG
+    have hr : (ascPochhammer ℂ n).eval (a - n) =
+        (-1) ^ n * (ascPochhammer ℂ n).eval (1 - a) := by
+      rw [show a - n = -(n - a) by ring, ascPochhammer_eval_neg_eq_descPochhammer,
+        descPochhammer_eval_eq_ascPochhammer, show (n : ℂ) - a - n + 1 = 1 - a by ring]
+    have hne : (ascPochhammer ℂ n).eval (1 - a) ≠ 0 := fun h0 => by
+      obtain ⟨k, hk, hk'⟩ := (ascPochhammer_eval_eq_zero_iff n (1 - a)).1 h0
+      exact hc (n - (k + 1)) (by
+        rw [Nat.cast_sub (by omega : k + 1 ≤ n)]; push_cast; linear_combination -hk')
+    have hΓ := Gamma_ne_zero hc
+    rw [pochZ_def, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hG, hr]
+    field_simp
+    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  · -- `a - n` is a pole of `Γ`, so `a` is a positive integer `≤ n` and both sides vanish
+    push Not at hc
+    obtain ⟨m, hm⟩ := hc
+    have hmn : m < n := by
+      by_contra! h
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h
+      exact ha j (by push_cast at hm ⊢; linear_combination hm)
+    have h0 : (ascPochhammer ℂ n).eval (1 - a) = 0 :=
+      (ascPochhammer_eval_eq_zero_iff n (1 - a)).2 ⟨n - 1 - m, by omega, by
+        rw [Nat.cast_sub (by omega : m ≤ n - 1), Nat.cast_sub (by omega : 1 ≤ n)]
+        push_cast; linear_combination -hm⟩
+    rw [pochZ_def, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hm, Gamma_neg_nat_eq_zero,
+      h0, zero_div, div_zero]
 
-/-- For nonintegral `a` and every `σ > 1`, `‖(a)ₙ‖ ≤ C σⁿ n!` and `‖(a)₋ₙ‖ n! ≤ C σⁿ`. -/
-theorem exists_norm_pochZ_le {a : ℂ} (ha : ∀ k : ℤ, a ≠ k) {σ : ℝ} (hσ : 1 < σ) :
-    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖pochZ a n‖ ≤ C * σ ^ n * n ! ∧ ‖pochZ a (-n)‖ * n ! ≤ C * σ ^ n := by
-  have har : ∀ m : ℕ, a ≠ -m := fun m h => ha (-m) (by simpa using h)
-  have h1a : ∀ m : ℕ, 1 - a ≠ -m := fun m h => ha (m + 1) (by push_cast; linear_combination -h)
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_ascPochhammer_eval_le a hσ
-  obtain ⟨C₂, -, h₂⟩ := exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval h1a hσ
-  have hp : ∀ n : ℕ, 0 ≤ σ ^ n := fun n => pow_nonneg (by linarith) n
-  refine ⟨max C₁ C₂, le_max_of_le_left hC₁, fun n => ⟨?_, ?_⟩⟩
-  · rw [pochZ_natCast har]
-    exact (h₁ n).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (le_max_left _ _) (hp n)) (by positivity))
-  · have hne : (ascPochhammer ℂ n).eval (1 - a) ≠ 0 := fun h0 => by
+/-- For every `σ > 1`, `‖(a)₋ₙ‖ n! ≤ C σⁿ`. -/
+theorem exists_norm_pochZ_neg_natCast_mul_factorial_le (a : ℂ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖pochZ a (-n)‖ * n ! ≤ C * σ ^ n := by
+  by_cases ha : ∀ m : ℕ, a ≠ -m
+  swap
+  · -- at a pole of `Γ`, `pochZ a` is the junk value `0`
+    push Not at ha
+    obtain ⟨m, rfl⟩ := ha
+    exact ⟨0, le_rfl, fun n => by simp [pochZ_def, Gamma_neg_nat_eq_zero]⟩
+  by_cases h1a : ∀ m : ℕ, 1 - a ≠ -m
+  · obtain ⟨C, hC, h⟩ := exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval h1a hσ
+    refine ⟨C, hC, fun n => ?_⟩
+    have hne : (ascPochhammer ℂ n).eval (1 - a) ≠ 0 := fun h0 => by
       obtain ⟨k, -, hk⟩ := (ascPochhammer_eval_eq_zero_iff n (1 - a)).1 h0
       exact h1a k (by rw [hk, neg_neg])
     rw [pochZ_neg_natCast ha, norm_div, norm_pow, norm_neg, norm_one, one_pow, one_div,
       inv_mul_le_iff₀ (norm_pos_iff.2 hne)]
-    have hm : C₂ * σ ^ n ≤ max C₁ C₂ * σ ^ n :=
-      mul_le_mul_of_nonneg_right (le_max_right _ _) (hp n)
-    nlinarith [h₂ n, norm_nonneg ((ascPochhammer ℂ n).eval (1 - a))]
+    nlinarith [h n, norm_nonneg ((ascPochhammer ℂ n).eval (1 - a))]
+  · -- for a positive integer `a`, only finitely many terms are nonzero
+    push Not at h1a
+    obtain ⟨m, hm⟩ := h1a
+    refine ⟨∑ k ∈ Finset.range (m + 1), ‖pochZ a (-k)‖ * k !, by positivity, fun n => ?_⟩
+    have hσn : 1 ≤ σ ^ n := one_le_pow₀ hσ.le
+    rcases le_or_gt n m with hn | hn
+    · exact (Finset.single_le_sum (f := fun k : ℕ => ‖pochZ a (-k)‖ * k !)
+        (fun k _ => by positivity) (Finset.mem_range.2 (by omega))).trans
+        (le_mul_of_one_le_right (by positivity) hσn)
+    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hn
+      have : a + ((-((m + j + 1 : ℕ) : ℤ) : ℤ) : ℂ) = -(j : ℂ) := by
+        push_cast; linear_combination -hm
+      rw [pochZ_def, this, Gamma_neg_nat_eq_zero, zero_div, norm_zero, zero_mul]
+      positivity
 
-/-- For nonintegral `b, b′` and every `σ > 1`, `‖(b)ₖ (b′)₋ₖ‖ ≤ C σ^(2|k|)` for all `k ∈ ℤ`. -/
-theorem exists_norm_pochZ_mul_pochZ_neg_le {b b' : ℂ} (hb : ∀ k : ℤ, b ≠ k)
-    (hb' : ∀ k : ℤ, b' ≠ k) {σ : ℝ} (hσ : 1 < σ) :
+/-- For every `σ > 1`, `‖(a)ₙ‖ ≤ C σⁿ n!` and `‖(a)₋ₙ‖ n! ≤ C σⁿ`. -/
+theorem exists_norm_pochZ_le (a : ℂ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖pochZ a n‖ ≤ C * σ ^ n * n ! ∧ ‖pochZ a (-n)‖ * n ! ≤ C * σ ^ n := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_ascPochhammer_eval_le a hσ
+  obtain ⟨C₂, -, h₂⟩ := exists_norm_pochZ_neg_natCast_mul_factorial_le a hσ
+  have hp : ∀ n : ℕ, 0 ≤ σ ^ n := fun n => pow_nonneg (by linarith) n
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁, fun n => ⟨?_, (h₂ n).trans
+    (mul_le_mul_of_nonneg_right (le_max_right _ _) (hp n))⟩⟩
+  have hb : C₁ * σ ^ n * n ! ≤ max C₁ C₂ * σ ^ n * n ! :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (hp n))
+      (by positivity)
+  by_cases ha : ∀ m : ℕ, a ≠ -m
+  · rw [pochZ_natCast ha]
+    exact (h₁ n).trans hb
+  · -- at a pole of `Γ`, `pochZ a` is the junk value `0`
+    push Not at ha
+    obtain ⟨m, rfl⟩ := ha
+    simpa [pochZ_def, Gamma_neg_nat_eq_zero] using (norm_nonneg _).trans ((h₁ n).trans hb)
+
+/-- For every `σ > 1`, `‖(b)ₖ (b′)₋ₖ‖ ≤ C σ^(2|k|)` for all `k ∈ ℤ`. -/
+theorem exists_norm_pochZ_mul_pochZ_neg_le (b b' : ℂ) {σ : ℝ} (hσ : 1 < σ) :
     ∃ C, 0 ≤ C ∧ ∀ k : ℤ, ‖pochZ b k * pochZ b' (-k)‖ ≤ C * σ ^ (2 * k.natAbs) := by
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_pochZ_le hb hσ
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_pochZ_le hb' hσ
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_pochZ_le b hσ
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_pochZ_le b' hσ
   have key : ∀ (x y : ℂ) (n : ℕ) {A B : ℝ}, 0 ≤ A → ‖x‖ ≤ A * n ! → ‖y‖ * n ! ≤ B →
       ‖x * y‖ ≤ A * B := fun x y n A B hA hx hy => by
     rw [norm_mul]
@@ -246,14 +294,12 @@ private theorem norm_pochZ_mul_pochZ_le_of_le {a a' : ℂ} {C₁ C₂ σ : ℝ} 
       _ = C₁ * C₂ * (σ ^ (i + j) * 2 ^ i) * (m + n)! := by rw [pow_add]; field_simp
       _ ≤ _ := by gcongr
 
-/-- For nonintegral `a, a′` and every `σ > 1`,
-`‖(a)₂ₙ₋ₘ (a′)₂ₘ₋ₙ‖ ≤ C (4σ³)^(m+n) (m + n)!`. -/
-theorem exists_norm_pochZ_mul_pochZ_le {a a' : ℂ} (ha : ∀ k : ℤ, a ≠ k) (ha' : ∀ k : ℤ, a' ≠ k)
-    {σ : ℝ} (hσ : 1 < σ) :
+/-- For every `σ > 1`, `‖(a)₂ₙ₋ₘ (a′)₂ₘ₋ₙ‖ ≤ C (4σ³)^(m+n) (m + n)!`. -/
+theorem exists_norm_pochZ_mul_pochZ_le (a a' : ℂ) {σ : ℝ} (hσ : 1 < σ) :
     ∃ C, 0 ≤ C ∧ ∀ m n : ℕ, ‖pochZ a (2 * (n : ℤ) - m) * pochZ a' (2 * (m : ℤ) - n)‖ ≤
       C * (4 * σ ^ 3) ^ (m + n) * (m + n)! := by
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_pochZ_le ha hσ
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_pochZ_le ha' hσ
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_pochZ_le a hσ
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_pochZ_le a' hσ
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun m n => ?_⟩
   rcases le_or_gt m (2 * n) with hm | hm
   · exact norm_pochZ_mul_pochZ_le_of_le hC₁ hC₂ hσ.le h₁ h₂ hm
@@ -293,8 +339,7 @@ theorem hornG2_def (a a' b b' x y : ℂ) :
         x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ) := rfl
 
 /-- DLMF 16.14.5: `G₂` converges absolutely on the bidisc. -/
-theorem summable_hornG2 {a a' b b' x y : ℂ} (hb : ∀ n : ℤ, b ≠ n) (hb' : ∀ n : ℤ, b' ≠ n)
-    (h : (x, y) ∈ appellBidisc) :
+theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
     Summable fun p : ℕ × ℕ => ‖(ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' *
       pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 /
         (p.1 ! * p.2 ! : ℂ)‖ := by
@@ -305,7 +350,7 @@ theorem summable_hornG2 {a a' b b' x y : ℂ} (hb : ∀ n : ℤ, b ≠ n) (hb' :
   obtain ⟨σ, ⟨hσx, hσy⟩, hσ⟩ := ((hev _ h.1).and (hev _ h.2)).and self_mem_nhdsWithin |>.exists
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le a' hσ
-  obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_neg_le hb hb' hσ
+  obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_neg_le b b' hσ
   have hg : Summable fun p : ℕ × ℕ => (σ ^ 3 * ‖x‖) ^ p.1 * (σ ^ 3 * ‖y‖) ^ p.2 :=
     (summable_geometric_of_lt_one (by positivity) hσx).mul_of_nonneg
       (summable_geometric_of_lt_one (by positivity) hσy) (fun _ => by positivity)
@@ -342,8 +387,7 @@ theorem hornG2_zero_zero (a a' : ℂ) {b b' : ℂ} (hb : ∀ m : ℕ, b ≠ -m)
     · simp [zero_pow hm.ne']
 
 /-- `G₂` is analytic on the bidisc. -/
-theorem analyticOnNhd_hornG2 (a a' : ℂ) {b b' : ℂ} (hb : ∀ n : ℤ, b ≠ n)
-    (hb' : ∀ n : ℤ, b' ≠ n) :
+theorem analyticOnNhd_hornG2 (a a' b b' : ℂ) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ => hornG2 a a' b b' p.1 p.2) appellBidisc := by
   intro q hq
   rw [mem_appellBidisc] at hq
@@ -352,7 +396,7 @@ theorem analyticOnNhd_hornG2 (a a' : ℂ) {b b' : ℂ} (hb : ∀ n : ℤ, b ≠ 
   have h₂ := le_max_right ‖q.1‖ ‖q.2‖
   have hmax : max ‖q.1‖ ‖q.2‖ < 1 := max_lt hq.1 hq.2
   have hr0 : 0 ≤ r := by rw [hr]; positivity
-  have hs := summable_hornG2 (a := a) (a' := a') hb hb' (x := r) (y := r)
+  have hs := summable_hornG2 (a := a) (a' := a') (b := b) (b' := b') (x := r) (y := r)
     (by rw [mem_appellBidisc, Complex.norm_of_nonneg hr0]; constructor <;> linarith)
   have hc := analyticOnNhd_tsum_mul_pow_mul_pow
     (c := fun p : ℕ × ℕ => (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' *
@@ -382,8 +426,7 @@ theorem hornG3_def (a a' x y : ℂ) :
       pochZ a' (2 * (p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ) := rfl
 
 /-- DLMF 16.14.6: `G₃` converges absolutely on `‖x‖ + ‖y‖ < 1/4`. -/
-theorem summable_hornG3 {a a' x y : ℂ} (ha : ∀ n : ℤ, a ≠ n) (ha' : ∀ n : ℤ, a' ≠ n)
-    (h : (x, y) ∈ hornG3Domain) :
+theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
     Summable fun p : ℕ × ℕ => ‖pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) *
       x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ)‖ := by
   rw [mem_hornG3Domain] at h
@@ -392,7 +435,7 @@ theorem summable_hornG3 {a a' x y : ℂ} (ha : ∀ n : ℤ, a ≠ n) (ha' : ∀ 
       continuous_const).tendsto' 1 (4 * 1 ^ 3 * (‖x‖ + ‖y‖)) rfl).eventually
         (gt_mem_nhds (by linarith)))
   obtain ⟨σ, hσt, hσ⟩ := (hev.and self_mem_nhdsWithin).exists
-  obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_le ha ha' hσ
+  obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_le a a' hσ
   have hg : Summable fun p : ℕ × ℕ =>
       (4 * σ ^ 3 * (‖x‖ + ‖y‖)) ^ p.1 * (4 * σ ^ 3 * (‖x‖ + ‖y‖)) ^ p.2 :=
     (summable_geometric_of_lt_one (by positivity) hσt).mul_of_nonneg
@@ -426,7 +469,7 @@ theorem hornG3_zero_zero {a a' : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (ha' : ∀ m 
     · simp [zero_pow hm.ne']
 
 /-- `G₃` is analytic on `‖x‖ + ‖y‖ < 1/4`. -/
-theorem analyticOnNhd_hornG3 {a a' : ℂ} (ha : ∀ n : ℤ, a ≠ n) (ha' : ∀ n : ℤ, a' ≠ n) :
+theorem analyticOnNhd_hornG3 (a a' : ℂ) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ => hornG3 a a' p.1 p.2) hornG3Domain := by
   intro q hq
   rw [mem_hornG3Domain] at hq
@@ -434,7 +477,7 @@ theorem analyticOnNhd_hornG3 {a a' : ℂ} (ha : ∀ n : ℤ, a ≠ n) (ha' : ∀
   have hd : 0 < d := by rw [hd']; linarith
   have hr₁ : 0 ≤ ‖q.1‖ + d := by positivity
   have hr₂ : 0 ≤ ‖q.2‖ + d := by positivity
-  have hs := summable_hornG3 ha ha' (x := (‖q.1‖ + d : ℝ)) (y := (‖q.2‖ + d : ℝ))
+  have hs := summable_hornG3 (a := a) (a' := a') (x := (‖q.1‖ + d : ℝ)) (y := (‖q.2‖ + d : ℝ))
     (by rw [mem_hornG3Domain, Complex.norm_of_nonneg hr₁, Complex.norm_of_nonneg hr₂]
         linarith)
   have hc := analyticOnNhd_tsum_mul_pow_mul_pow
