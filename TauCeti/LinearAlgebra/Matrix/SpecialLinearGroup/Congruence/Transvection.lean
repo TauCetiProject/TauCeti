@@ -27,9 +27,6 @@ conjugation by elementary matrices kills every such transvection.
 
 ## Main results
 
-* `Matrix.SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk`,
-  `Matrix.SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk`: the entries of a
-  matrix of `SLι(A, I)`.
 * `Function.Embedding.extendSLKer_transvectionKer`: extension by the identity along `e : ι ↪ κ`
   sends `eᵢⱼ(t)` to `e_{e i, e j}(t)`.
 * `TauCeti.map_transvectionKer_eq_one`, `TauCeti.map_eq_one_of_coe_eq_transvection`: a
@@ -45,16 +42,6 @@ open Matrix (SpecialLinearGroup)
 namespace Matrix.SpecialLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] {I : Ideal A}
-
-/-- An off-diagonal entry of a matrix of `SLι(A, I)` lies in `I`. -/
-theorem apply_mem_of_mem_ker_map_quotientMk {g : SpecialLinearGroup ι A}
-    (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) {i j : ι} (hij : i ≠ j) : g i j ∈ I := by
-  simpa [Matrix.one_apply_ne hij] using mem_ker_map_quotientMk_iff.1 hg i j
-
-/-- A diagonal entry of a matrix of `SLι(A, I)` is congruent to `1` modulo `I`. -/
-theorem apply_self_sub_one_mem_of_mem_ker_map_quotientMk {g : SpecialLinearGroup ι A}
-    (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) (i : ι) : g i i - 1 ∈ I := by
-  simpa using mem_ker_map_quotientMk_iff.1 hg i i
 
 /-- The transvection `eᵢⱼ(t) = 1 + t Eᵢⱼ` with `t ∈ I`, as an element of `SLι(A, I)`. -/
 def transvectionKer {i j : ι} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
