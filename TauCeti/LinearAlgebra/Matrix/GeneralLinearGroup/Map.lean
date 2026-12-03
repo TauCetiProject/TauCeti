@@ -24,6 +24,9 @@ all of which a construction transporting a group of matrices along a change of s
 
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
+* `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
+  `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
+  product, the component and its determinant are obtained by the composite evaluation map.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
@@ -66,6 +69,24 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
     (g : GL n (∀ i, A i)) (i : ι) : piEquiv A g i = map (Pi.evalRingHom A i) g := by
   ext j k
   simp
+
+/-- Evaluation after transporting along a ring isomorphism to a product is the matrix
+map for the composite coefficient homomorphism. -/
+theorem piEquiv_mapEquiv_apply_eq_map {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    piEquiv A (mapEquiv n e g) i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
+  rw [piEquiv_apply_eq_map_eval]
+  ext j k
+  simp
+
+/-- The determinant in a product factor is the image of the determinant under the corresponding
+coefficient homomorphism. -/
+theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    det (piEquiv A (mapEquiv n e g) i) =
+      Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
+  rw [piEquiv_mapEquiv_apply_eq_map]
+  exact Matrix.GeneralLinearGroup.map_det _ _
 
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/
