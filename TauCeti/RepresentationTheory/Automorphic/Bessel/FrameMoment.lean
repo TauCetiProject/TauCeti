@@ -29,31 +29,32 @@ open Finset
 namespace TauCeti
 
 /-- Bound both frame terms by `error` times the main second moment
-`((C : ℝ) * ∏ v, (d v : ℝ)) ^ 2 / ((∏ v, deg v) * massR)`, where `massR` is the
+`((C : ℝ) * ∏ v, d v) ^ 2 / ((∏ v, deg v) * massR)`, where `massR` is the
 mass at the target rank. Here `a` is the size of a level residue space, `a - 1` counts its
 nonzero vectors, and `H` is the order of the reduced middle group. The source class count
 `C` is the product of `H`, the nonzero-vector counts, and the source mass `massK`. At each
-place `v`, `d v` counts the Bessel coordinates, `deg v` is their formal degree, and `fr v`
-is the frame mass. With `f` places, `hmass` bounds the product of the frame masses times
-`massR` and the correction `(a / (a - 1)) ^ (2 * f)` by `error * a ^ f * massK`.
+place `v`, `d v` is a real weight (the Bessel coordinate count in the application), `deg v` is
+the formal degree, and `fr v` is the frame mass. With `f` places, `hmass` bounds the product
+of the frame masses times `massR` and the correction `(a / (a - 1)) ^ (2 * f)` by
+`error * a ^ f * massK`.
 The same `error` bounds both weighted terms relative to the main second moment. -/
-theorem card_mul_prod_frameMass_le {ι : Type*} [Fintype ι] (d : ι → ℕ)
+theorem card_mul_prod_frameMass_le {ι : Type*} [Fintype ι] (d : ι → ℝ)
     {fr deg : ι → ℝ} {a massK massR error : ℝ} {H C : ℕ} (ha : 1 < a)
     (hfr : 0 ≤ ∏ v, fr v) (hdeg : 0 ≤ ∏ v, deg v) (hmassR : 0 < massR)
     (hC : (C : ℝ) = H * (a - 1) ^ Fintype.card ι * massK)
     (hmass : (∏ v, fr v) * massR * (a / (a - 1)) ^ (2 * Fintype.card ι) ≤
       error * a ^ Fintype.card ι * massK) :
-    (H : ℝ) * C * (∏ v, fr v * (d v : ℝ) ^ 2 / deg v) ≤
-        error * ((C : ℝ) * ∏ v, (d v : ℝ)) ^ 2 / ((∏ v, deg v) * massR) ∧
-      (H : ℝ) ^ 2 * massK * (∏ v, fr v * a * (d v : ℝ) ^ 2 / deg v) ≤
-        error * ((C : ℝ) * ∏ v, (d v : ℝ)) ^ 2 / ((∏ v, deg v) * massR) := by
+    (H : ℝ) * C * (∏ v, fr v * d v ^ 2 / deg v) ≤
+        error * ((C : ℝ) * ∏ v, d v) ^ 2 / ((∏ v, deg v) * massR) ∧
+      (H : ℝ) ^ 2 * massK * (∏ v, fr v * a * d v ^ 2 / deg v) ≤
+        error * ((C : ℝ) * ∏ v, d v) ^ 2 / ((∏ v, deg v) * massR) := by
   set f := Fintype.card ι
   set F : ℝ := ∏ v, fr v
-  set D : ℝ := (∏ v, (d v : ℝ)) ^ 2 / ∏ v, deg v
+  set D : ℝ := (∏ v, d v) ^ 2 / ∏ v, deg v
   have hD : 0 ≤ D := div_nonneg (sq_nonneg _) hdeg
-  have hprod : (∏ v, fr v * (d v : ℝ) ^ 2 / deg v) = F * D := by
+  have hprod : (∏ v, fr v * d v ^ 2 / deg v) = F * D := by
     simp only [F, D, prod_div_distrib, prod_mul_distrib, prod_pow, mul_div_assoc]
-  have hprod_level : (∏ v, fr v * a * (d v : ℝ) ^ 2 / deg v) = F * a ^ f * D := by
+  have hprod_level : (∏ v, fr v * a * d v ^ 2 / deg v) = F * a ^ f * D := by
     simp only [F, D, f, prod_div_distrib, prod_mul_distrib, prod_const, card_univ, prod_pow,
       mul_div_assoc]
   set u : ℝ := a ^ f
@@ -75,7 +76,7 @@ theorem card_mul_prod_frameMass_le {ι : Type*} [Fintype ι] (d : ι → ℕ)
   have hwu : w ≤ u := pow_le_pow_left₀ (sub_nonneg.mpr ha.le) (sub_le_self a zero_le_one) f
   rw [hprod, hprod_level]
   have hupper : (H : ℝ) ^ 2 * massK * (F * u * D) ≤
-      error * ((C : ℝ) * ∏ v, (d v : ℝ)) ^ 2 / ((∏ v, deg v) * massR) := by
+      error * ((C : ℝ) * ∏ v, d v) ^ 2 / ((∏ v, deg v) * massR) := by
     calc
       _ ≤ (H : ℝ) ^ 2 * massK * (error * w ^ 2 * massK / massR * D) := by
         refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hclear hD) ?_
