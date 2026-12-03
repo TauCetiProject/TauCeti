@@ -12,8 +12,8 @@ public import Mathlib.Analysis.BoxIntegral.Basic
 
 A gauge can prevent tags from crossing the faces of a fixed finite partition. Refinement then
 preserves the Henstock condition, allowing genuinely conditional integrals on the pieces to glue.
-`TauCeti.BoxIntegral.exists_gauge_norm_sum_le_of_tsum_le` combines local gauges
-with summable error bounds into a single gauge.
+`TauCeti.BoxIntegral.exists_gauge_norm_sum_le_of_tsum_le` combines local gauges with summable
+error bounds. The fixed-left-tag estimate is `exists_gauge_norm_sum_le_of_tendsto_left`.
 -/
 
 public section
@@ -27,8 +27,36 @@ open BoxIntegral
 
 namespace TauCeti.BoxIntegral
 
+open scoped Classical in
+/-- Equip a prepartition with tags in the ambient closed box, using its upper corner for boxes
+outside the prepartition. -/
+noncomputable def _root_.BoxIntegral.Prepartition.withTags {ι : Type*} {J : Box ι}
+    (p : Prepartition J) (t : Box ι → ι → ℝ)
+    (ht : ∀ K ∈ p, t K ∈ Box.Icc J) : TaggedPrepartition J where
+  toPrepartition := p
+  tag K := if K ∈ p then t K else J.upper
+  tag_mem_Icc K := by
+    split_ifs with hK
+    · exact ht K hK
+    · exact J.upper_mem_Icc
+
+/-- Adding tags leaves the underlying prepartition unchanged. -/
+@[simp] theorem _root_.BoxIntegral.Prepartition.withTags_toPrepartition
+    {ι : Type*} {J : Box ι} (p : Prepartition J) (t : Box ι → ι → ℝ)
+    (ht : ∀ K ∈ p, t K ∈ Box.Icc J) :
+    (p.withTags t ht).toPrepartition = p := by
+  rw [Prepartition.withTags]
+
+/-- On member boxes, adding tags uses the supplied tag. -/
+@[simp] theorem _root_.BoxIntegral.Prepartition.withTags_tag_of_mem
+    {ι : Type*} {J : Box ι} (p : Prepartition J) (t : Box ι → ι → ℝ)
+    (ht : ∀ K ∈ p, t K ∈ Box.Icc J) {K : Box ι} (hK : K ∈ p) :
+    (p.withTags t ht).tag K = t K := by
+  simp only [Prepartition.withTags, ite_eq_left hK]
+
 /-- Local gauge estimates on boxes `K n` with allowed tags `S n` give
-a global estimate if the errors sum to at most `ε` and every tag has an eligible neighborhood. -/
+a global estimate if the errors sum to at most `ε` and each `x ∈ Box.Icc I` lies in some `S n`
+and has a neighborhood relative to `Box.Icc I` contained in `Box.Icc (K n)` for that same `n`. -/
 theorem exists_gauge_norm_sum_le_of_tsum_le
     {ι κ : Type*} [Fintype ι] {A : Type*} [SeminormedAddCommGroup A]
     {I : Box ι} {K : κ → Box ι} {S : κ → Set (ι → ℝ)}
@@ -59,20 +87,52 @@ theorem exists_gauge_norm_sum_le_of_tsum_le
     have hm J (hJ : J ∈ p) : J ∈ π ∧ l J = i := (π.toPrepartition.mem_filter).1 hJ
     have hle J (hJ : J ∈ p) : J ≤ K i :=
       Box.le_iff_Icc.2 ((hm J hJ).2 ▸ (hball J (hm J hJ).1).1)
-    let q : TaggedPrepartition (K i) :=
-      ⟨⟨p.boxes, hle, p.pairwiseDisjoint⟩, fun J ↦ if J ∈ p then π.tag J else (K i).upper,
-        fun J ↦ by split_ifs with hJ
-                   · exact Box.le_iff_Icc.1 (hle J hJ) (hH J (hm J hJ).1)
-                   · exact Box.upper_mem_Icc _⟩
-    have hq J (hJ : J ∈ q) : q.tag J = π.tag J := ite_eq_left hJ
-    refine le_of_eq_of_le (congrArg norm (Finset.sum_congr rfl fun J hJ ↦
-      congrArg (g J) (hq J hJ).symm)) (hr i q ?_ ?_ ?_)
-    · exact fun J hJ ↦ (hq J hJ).symm ▸ hH J (hm J hJ).1
-    · exact fun J hJ ↦ (hq J hJ).symm ▸ (hm J hJ).2 ▸ (hball J (hm J hJ).1).2
-    · exact fun J hJ ↦ (hq J hJ).symm ▸ (hm J hJ).2 ▸ hn (π.tag J) (π.tag_mem_Icc J)
+    let q := Prepartition.withTags ⟨p.boxes, hle, p.pairwiseDisjoint⟩ π.tag
+      (fun J hJ ↦ Box.le_iff_Icc.1 (hle J hJ) (hH J (hm J hJ).1))
+    have hboxes : q.boxes = p.boxes := by simp only [q, Prepartition.withTags_toPrepartition]
+    have hmem {J} : J ∈ q ↔ J ∈ p := by
+      rw [← TaggedPrepartition.mem_toPrepartition, ← Prepartition.mem_boxes,
+        ← Prepartition.mem_boxes, hboxes]
+    have htag J (hJ : J ∈ p) : q.tag J = π.tag J := Prepartition.withTags_tag_of_mem _ _ _ hJ
+    refine le_of_eq_of_le (congrArg norm (Finset.sum_congr hboxes.symm fun J hJ ↦
+      congrArg (g J) (htag J (p.mem_boxes.1 hJ)).symm)) (hr i q ?_ ?_ ?_)
+    · exact fun J hJ ↦ (htag J (hmem.1 hJ)).symm ▸ hH J (hm J (hmem.1 hJ)).1
+    · exact fun J hJ ↦ (htag J (hmem.1 hJ)).symm ▸
+        (hm J (hmem.1 hJ)).2 ▸ (hball J (hm J (hmem.1 hJ)).1).2
+    · exact fun J hJ ↦ (htag J (hmem.1 hJ)).symm ▸
+        (hm J (hmem.1 hJ)).2 ▸ hn (π.tag J) (π.tag_mem_Icc J)
   rw [← π.toPrepartition.sum_fiberwise l (fun J ↦ g J (π.tag J))]
-  exact (norm_sum_le ..).trans ((Finset.sum_le_sum fun i _ ↦ hf i).trans
-    ((he.sum_le_tsum _ (fun i _ ↦ (norm_nonneg _).trans (hf i))).trans hε))
+  exact (norm_sum_le_of_le _ (fun i _ ↦ hf i)).trans
+    ((he.sum_le_tsum _ (fun i _ ↦ (norm_nonneg _).trans (hf i))).trans hε)
+
+/-- If `g` with its first argument fixed at the ambient interval's left endpoint tends to zero
+as its second argument approaches that endpoint from the right, a sufficiently fine Henstock
+prepartition tagged only at that endpoint has a small sum of `g` on its subinterval endpoints. -/
+theorem exists_gauge_norm_sum_le_of_tendsto_left
+    {A : Type*} [SeminormedAddCommGroup A] {I : Box (Fin 1)} {g : ℝ → ℝ → A}
+    (hg : Tendsto (g (I.lower 0)) (𝓝[>] (I.lower 0)) (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition I,
+      π.IsHenstock → π.IsSubordinate r → (∀ J ∈ π, π.tag J 0 = I.lower 0) →
+      ‖∑ J ∈ π.boxes, g (J.lower 0) (J.upper 0)‖ ≤ ε := by
+  classical
+  obtain ⟨d, hd, hclose⟩ := tendsto_nhdsWithin_nhds.1 hg (ε / 2) (by positivity)
+  refine ⟨fun _ ↦ ⟨d / 2, half_pos hd⟩, fun π hH hs ht ↦ ?_⟩
+  have hc : π.boxes.card ≤ 2 := by
+    have htags J (hJ : J ∈ π.boxes) : π.tag J = fun _ ↦ I.lower 0 :=
+      funext fun i ↦ Subsingleton.elim (0 : Fin 1) i ▸ ht J hJ
+    simpa only [Finset.filter_true_of_mem htags, Fintype.card_fin, pow_one] using
+      hH.card_filter_tag_eq_le (fun _ ↦ I.lower 0)
+  refine (norm_sum_le_of_le π.boxes (n := fun _ ↦ ε / 2) fun J hJ ↦ ?_).trans ?_
+  · have hj := Set.mem_Icc.mp (Box.Icc_def (I := J) ▸ hH J hJ)
+    have hlo := le_antisymm ((hj.1 0).trans_eq (ht J hJ))
+      ((Box.le_iff_bounds.1 (π.le_of_mem hJ)).1 0)
+    have hlen : dist (J.upper 0) (I.lower 0) ≤ d / 2 := ht J hJ ▸
+      (dist_le_pi_dist J.upper (π.tag J) 0).trans (mem_closedBall.mp (hs J hJ J.upper_mem_Icc))
+    simpa only [hlo, dist_zero_right] using
+      (hclose (hlo ▸ J.lower_lt_upper 0) (hlen.trans_lt (by linarith))).le
+  · rw [Finset.sum_const, nsmul_eq_mul]
+    have hc' : (π.boxes.card : ℝ) ≤ 2 := by exact_mod_cast hc
+    nlinarith
 
 variable {ι E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {I J K : Box ι}
@@ -84,17 +144,6 @@ theorem _root_.BoxIntegral.Box.Icc_eq_inter_of_coe_eq_inf {A B C : Box ι}
     Box.Icc C = Box.Icc A ∩ Box.Icc B := by
   obtain ⟨hl, hu⟩ := Box.mk'_eq_coe.mp h.symm
   simp only [Box.Icc_def, Icc_inter_Icc, hl, hu]
-
-open scoped Classical in
-private def taggedPiece (p : Prepartition I) (π : TaggedPrepartition I) (J : Box ι)
-    (h : ∀ K ∈ π.toPrepartition.restrict J, (π.infPrepartition p).tag K ∈ Box.Icc J) :
-    TaggedPrepartition J where
-  toPrepartition := π.toPrepartition.restrict J
-  tag K := if K ∈ π.toPrepartition.restrict J then (π.infPrepartition p).tag K else J.upper
-  tag_mem_Icc K := by
-    split_ifs with hK
-    · exact h K hK
-    · exact J.upper_mem_Icc
 
 private theorem integralSum_eq_sum_pieces {f : (ι → ℝ) → E} {vol : ι →ᵇᵃ E →L[ℝ] F}
     (p : Prepartition I) (hp : p.IsPartition) (π : TaggedPrepartition I)
@@ -200,15 +249,16 @@ theorem _root_.BoxIntegral.Prepartition.IsPartition.hasIntegral_sum {p : Prepart
     p.infPrepartition_tag_mem_Icc_of_gauge hr₀ hsub₀ hJ hK
   -- Refine an arbitrary test partition and restrict its tags to each fixed piece.
   let πi (J : Box ι) : TaggedPrepartition J :=
-    if hJ : J ∈ p then taggedPiece p π J (htag J hJ)
+    if hJ : J ∈ p then
+      (π.toPrepartition.restrict J).withTags (π.infPrepartition p).tag (htag J hJ)
     else TaggedPrepartition.single J J le_rfl J.upper J.upper_mem_Icc
   have hi (J) (hJ : J ∈ p) : (πi J).toPrepartition = π.toPrepartition.restrict J := by
-    simp only [πi, dite_eq_left hJ, taggedPiece]
+    simp only [πi, dite_eq_left hJ, Prepartition.withTags_toPrepartition]
   have ht (J) (hJ : J ∈ p) (K) (hK : K ∈ πi J) :
       (πi J).tag K = (π.infPrepartition p).tag K := by
     have hK' : K ∈ π.toPrepartition.restrict J := by
       rwa [← TaggedPrepartition.mem_toPrepartition, hi J hJ] at hK
-    simp only [πi, dite_eq_left hJ, taggedPiece, ite_eq_left hK']
+    simp only [πi, dite_eq_left hJ, Prepartition.withTags_tag_of_mem _ _ _ hK']
   have hmem (J) (hJ : J ∈ p) (K) (hK : K ∈ πi J) : K ∈ π.infPrepartition p := by
     rw [← TaggedPrepartition.mem_toPrepartition, hi J hJ] at hK
     rw [← TaggedPrepartition.mem_toPrepartition, TaggedPrepartition.infPrepartition_toPrepartition,
