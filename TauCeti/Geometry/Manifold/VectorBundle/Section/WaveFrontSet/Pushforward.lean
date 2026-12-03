@@ -47,7 +47,9 @@ bound (`TauCeti.BundleTest.Pullback.waveFrontSet_cutoffPushforwardCLM_subset`,
 The statement is local in `Y`. Fix a chart `c'` at `y`. The points of `supp χ ∩ supp T` over `y`
 form a compact set, which a finite smooth partition of unity `ρ` splits among charts `c` of `X`
 whose sources `f` maps into the source of `c'`. The piece `(1 - ∑ ρ) χ` of the cutoff vanishes near
-all these points, so its pushforward vanishes near `y`
+all these points
+(`TauCeti.BundleTest.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul`), so its
+pushforward vanishes near `y`
 (`TauCeti.BundleTest.dsupport_cutoffPushforwardCLM_subset`) and is microlocally smooth there
 (`TauCeti.BundleTest.isMicrolocallySmoothAt_of_notMem_dsupport`). For a piece supported in the
 source of a chart `c`, the components of `f_* (ρ χ T)` in `c'` are the Euclidean pushforwards of the
@@ -78,6 +80,9 @@ the charts to the manifold only uses that the pushforwards `Q χ T` with cutoffs
 * `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_of_surjective`: when `D f(x)` is
   surjective on `supp χ ∩ supp T`, the bound
   `WF(f_* (χ T)) ⊆ {(f x, η) | x ∈ supp χ ∩ supp T, (x, η ∘ D f(x)) ∈ WF(T)}`.
+* `TauCeti.BundleTest.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul`: the splitting
+  `χ = ∑ ρ i χ + (1 - ∑ ρ i) χ` of a cutoff into pieces supported in given neighbourhoods and a
+  piece vanishing near the points of `supp χ` over a point `y`.
 * `TauCeti.BundleTest.waveFrontSet_pushforward_subset`: the same bound for the pushforward `f_* T`
   along a map proper on the support of `T`, with `x` ranging over the support of `T`.
 * `TauCeti.BundleTest.Pullback.isMicrolocallySmoothAt_cutoffPushforwardCLM`,
@@ -427,6 +432,40 @@ private theorem waveFrontSet_subset_of_forall_isMicrolocallySmoothAt_of_surjecti
   obtain ⟨u, rfl⟩ := hf x hx w
   exact congr($h0 u)
 
+/-- **Splitting a cutoff near a fibre.** Let `f : X → Y` be continuous, `χ` a compactly supported
+smooth function on `X`, `y` a point of an open set `O ⊆ Y`, and `U x` a neighbourhood of each
+`x ∈ f⁻¹(O)`. Then there are finitely many smooth functions `ρ i`, each supported in `U (c i)` for
+some `c i ∈ f⁻¹(O)`, such that `f` maps the support of the remainder `(1 - ∑ ρ i) χ` away from `y`.
+The cutoff `χ = ∑ ρ i χ + (1 - ∑ ρ i) χ` thus splits into pieces supported in the sets `U (c i)` and
+a piece vanishing near the points of `supp χ` over `y`.
+
+The functions `ρ i` are subordinate to `U` and sum to one on a compact neighbourhood of
+`supp χ ∩ f⁻¹(y)` in `f⁻¹(O)` (`IsCompact.exists_finite_smooth_sum_eq_one_subordinate`). -/
+theorem exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul (hf : Continuous f)
+    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) {y : Y} {O : Set Y} (hO : IsOpen O)
+    (hyO : y ∈ O) {U : X → Set X} (hU : ∀ x ∈ f ⁻¹' O, U x ∈ 𝓝 x) :
+    ∃ (n : ℕ) (c : Fin n → X) (ρ : Fin n → C^∞⟮I, X; ℝ⟯),
+      (∀ i, f (c i) ∈ O ∧ tsupport (ρ i) ⊆ U (c i)) ∧
+        y ∉ f '' tsupport ⇑((1 - ∑ i, ρ i) * χ) := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H X
+  -- The points of `supp χ` over `y` lie in the interior of a compact subset `L` of `f⁻¹(O)`, on
+  -- which finitely many smooth functions `ρ` subordinate to `U` sum to one.
+  obtain ⟨L, hL, hKL, hLO⟩ := exists_compact_between
+    (hχ.inter_right (isClosed_singleton.preimage hf)) (hO.preimage hf)
+    fun x hx ↦ by rwa [mem_preimage, mem_singleton_iff.1 hx.2]
+  obtain ⟨n, ρ, c, hρ, h1⟩ := hL.exists_finite_smooth_sum_eq_one_subordinate (I := I)
+    (U := fun x : f ⁻¹' O ↦ interior (U x)) (fun _ ↦ isOpen_interior)
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hLO hx⟩, mem_interior_iff_mem_nhds.2 (hU x (hLO hx))⟩
+  refine ⟨n, fun k ↦ c k, ρ, fun k ↦ ⟨(c k).property, (hρ k).trans interior_subset⟩, ?_⟩
+  -- The remainder `(1 - ∑ ρ) χ` vanishes on the interior of `L`.
+  rintro ⟨x, hx, hxy⟩
+  rw [ContMDiffMap.coe_mul] at hx
+  have hxL : x ∈ interior L := hKL ⟨tsupport_mul_subset_right hx, hxy⟩
+  refine (notMem_tsupport_iff_eventuallyEq.2 ?_) (tsupport_mul_subset_left hx)
+  filter_upwards [isOpen_interior.mem_nhds hxL] with w hw
+  simp [h1 w (interior_subset hw)]
+
 variable [I.Boundaryless] [J.Boundaryless]
   {Q : ∀ χ : C^∞⟮I, X; ℝ⟯, HasCompactSupport χ →
     (BundleTest I F' V' →L_c[ℝ] ℝ) →L[ℝ] BundleTest J F V →L_c[ℝ] ℝ}
@@ -454,22 +493,12 @@ private theorem isMicrolocallySmoothAt_of_forall_tsupport_subset (hf : Continuou
       tsupport χ' ⊆ U ∩ f ⁻¹' O → tsupport χ' ⊆ tsupport χ →
         IsMicrolocallySmoothAt (Q χ' hχ' T) y η) :
     IsMicrolocallySmoothAt (Q χ hχ T) y η := by
-  have := I.locallyCompactSpace
-  have := ChartedSpace.locallyCompactSpace H X
-  -- The points of `supp χ ∩ supp T` over `y` lie in the interior of a compact subset `L` of
-  -- `f⁻¹(O)`.
-  have hK : IsCompact (tsupport χ ∩ dsupport T ∩ f ⁻¹' {y}) :=
-    (hχ.inter_right (isClosed_dsupport _)).inter_right (isClosed_singleton.preimage hf)
-  obtain ⟨L, hL, hKL, hLO⟩ := exists_compact_between hK (hO.preimage hf) fun x hx ↦ by
-    rw [mem_preimage, mem_singleton_iff.1 hx.2]
-    exact hyO
-  -- A finite smooth partition of unity `ρ` on `L` subordinate to the neighbourhoods `U`.
+  -- A finite family `ρ` subordinate to the neighbourhoods `U`, with a remainder `(1 - ∑ ρ) χ`
+  -- vanishing near the points of `supp χ` over `y`.
   choose! U hU hUχ using hloc
-  obtain ⟨ι, _, fs, hfs⟩ := hL.exists_smoothBumpCovering_isSubordinate (I := I)
-    (U := fun x ↦ U x ∩ f ⁻¹' O)
-    fun x hx ↦ inter_mem (hU x (hLO hx)) ((hO.preimage hf).mem_nhds (hLO hx))
-  set ρ := fs.toSmoothPartitionOfUnity
-  have hρ := hfs.toSmoothPartitionOfUnity
+  obtain ⟨n, c, ρ, hρ, hy⟩ := exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
+    (I := I) hf hχ hO hyO (U := fun x ↦ U x ∩ f ⁻¹' O)
+    fun x hx ↦ inter_mem (hU x hx) ((hO.preimage hf).mem_nhds hx)
   set σ : C^∞⟮I, X; ℝ⟯ := ∑ i, ρ i
   have hdec : Q χ hχ T = ∑ i, Q (ρ i * χ) hχ.mul_left T + Q ((1 - σ) * χ) hχ.mul_left T := by
     conv_lhs => rw [← smulLeftDualCLM_one T, ← add_sub_cancel σ 1, smulLeftDualCLM_add,
@@ -478,21 +507,15 @@ private theorem isMicrolocallySmoothAt_of_forall_tsupport_subset (hf : Continuou
   rw [hdec]
   refine (IsMicrolocallySmoothAt.sum _ fun i _ ↦ ?_).add ?_
   · -- Each piece `ρ i χ` is supported in one of the neighbourhoods `U`.
-    refine hUχ _ (hLO (fs.c_mem' i)) _ _ ?_ ?_
+    refine hUχ _ (hρ i).1 _ _ ?_ ?_
     · rw [ContMDiffMap.coe_mul]
-      exact tsupport_mul_subset_left.trans (hρ i)
+      exact tsupport_mul_subset_left.trans (hρ i).2
     · rw [ContMDiffMap.coe_mul]
       exact tsupport_mul_subset_right
-  · -- The remainder `(1 - ∑ ρ) χ` vanishes near the points of `supp χ ∩ supp T` over `y`.
-    refine isMicrolocallySmoothAt_of_notMem_dsupport (fun hy ↦ ?_) η
-    obtain ⟨x, hx, hxy⟩ := hQsupp _ hχ.mul_left hy
-    rw [ContMDiffMap.coe_mul] at hx
-    have hxL : x ∈ interior L := hKL ⟨⟨tsupport_mul_subset_right hx.1, hx.2⟩, hxy⟩
-    refine (notMem_tsupport_iff_eventuallyEq.2 ?_) (tsupport_mul_subset_left hx.1)
-    filter_upwards [isOpen_interior.mem_nhds hxL] with w hw
-    have h1 := ρ.sum_eq_one (interior_subset hw)
-    rw [finsum_eq_sum_of_fintype] at h1
-    simp [σ, h1]
+  · -- The remainder `(1 - ∑ ρ) χ` vanishes near the points of `supp χ` over `y`.
+    refine isMicrolocallySmoothAt_of_notMem_dsupport (fun hy' ↦ hy ?_) η
+    obtain ⟨x, hx, hxy⟩ := hQsupp _ hχ.mul_left hy'
+    exact ⟨x, hx.1, hxy⟩
 
 omit [I.Boundaryless] in
 /-- **The wave front bound for the pushforward along a map proper on the support**, from the

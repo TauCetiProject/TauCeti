@@ -251,45 +251,28 @@ private theorem exists_continuous_restrictCLM_densityReading_cutoffPushforwardCL
         (chartCone J (f.covectorPushforward (tsupport χ) Γ) α ∩ (B : Set E') ×ˢ univ),
         ∀ u, (P u).toDistribution = Distribution.restrictCLM
           (densityReading (cutoffPushforwardCLM χ hχ f u.toFunctional) α) := by
-  have := I.locallyCompactSpace
-  have := ChartedSpace.locallyCompactSpace H X
   have hfO : IsOpen (f ⁻¹' (scalarDensityChart J α).source) :=
     (scalarDensityChart J α).open_source.preimage f.contMDiff.continuous
-  -- The points of `supp χ` over `y = c_α⁻¹ z` lie in the interior of a compact `L ⊆ f⁻¹(dom c_α)`,
-  -- on which a finite partition of unity `ρ` is subordinate to the preferred charts of `X`.
-  have hy := (scalarDensityChart J α).map_target hz
-  obtain ⟨L, hL, hKL, hLO⟩ := exists_compact_between
-    (hχ.inter_right (isClosed_singleton.preimage f.contMDiff.continuous)) hfO
-    fun x hx ↦ by rwa [mem_preimage, mem_singleton_iff.1 hx.2]
-  obtain ⟨ι, _, fs, hfs⟩ := hL.exists_smoothBumpCovering_isSubordinate (I := I)
+  -- Split `χ` by finitely many functions `ρ i` supported in preferred charts of `X`, with a
+  -- remainder `(1 - ∑ ρ) χ` whose support `f` maps away from `y = c_α⁻¹ z`, to a closed set.
+  obtain ⟨n, c, ρ, hρ, hyZ⟩ := exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
+    (I := I) f.contMDiff.continuous hχ (scalarDensityChart J α).open_source
+    ((scalarDensityChart J α).map_target hz)
     (U := fun x ↦ (scalarDensityChart I x).source ∩ f ⁻¹' (scalarDensityChart J α).source)
     fun x hx ↦ inter_mem ((scalarDensityChart I x).open_source.mem_nhds
-      (mem_baseSetChart_source _ x)) (hfO.mem_nhds (hLO hx))
-  set ρ := fs.toSmoothPartitionOfUnity
-  have hρ := hfs.toSmoothPartitionOfUnity
+      (mem_baseSetChart_source _ x)) (hfO.mem_nhds hx)
   set σ : C^∞⟮I, X; ℝ⟯ := ∑ i, ρ i
-  -- The remainder `(1 - σ) χ` vanishes on the interior of `L`, so `f` maps its support away
-  -- from `y`, to a closed set.
   have hZ : IsClosed (f '' tsupport ⇑((1 - σ) * χ)) :=
     (hχ.mul_left.isCompact.image f.contMDiff.continuous).isClosed
-  have hyZ : (scalarDensityChart J α).symm z ∉ f '' tsupport ⇑((1 - σ) * χ) := by
-    rintro ⟨x, hx, hxy⟩
-    rw [ContMDiffMap.coe_mul] at hx
-    have hxL : x ∈ interior L := hKL ⟨tsupport_mul_subset_right hx, hxy⟩
-    refine (notMem_tsupport_iff_eventuallyEq.2 ?_) (tsupport_mul_subset_left hx)
-    filter_upwards [isOpen_interior.mem_nhds hxL] with w hw
-    have h1 := ρ.sum_eq_one (interior_subset hw)
-    rw [finsum_eq_sum_of_fintype] at h1
-    simp [σ, h1]
   let B : Opens E' := ⟨(scalarDensityChart J α).target ∩
       (scalarDensityChart J α).symm ⁻¹' (f '' tsupport ⇑((1 - σ) * χ))ᶜ,
     (scalarDensityChart J α).isOpen_inter_preimage_symm hZ.isOpen_compl⟩
   refine ⟨B, ⟨hz, hyZ⟩, inter_subset_left, ?_⟩
   -- The pieces `ρ i χ` of the cutoff.
-  have hpiece (i : ι) := exists_restrictCLM_densityReading_cutoffPushforwardCLM hΓ hcone hΓ0
+  have hpiece (i : Fin n) := exists_restrictCLM_densityReading_cutoffPushforwardCLM hΓ hcone hΓ0
     (f := f) (χ := χ) (ψ := ρ i * χ) hχ.mul_left
-    (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right) (fs.c i) α
-    (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_left.trans (hρ i)) B
+    (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right) (c i) α
+    (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_left.trans (hρ i).2) B
   choose P hP using hpiece
   refine ⟨∑ i, P i, fun u ↦ ?_⟩
   -- Split `f_* (χ u)` along `χ = ∑ ρ i χ + (1 - σ) χ`.
