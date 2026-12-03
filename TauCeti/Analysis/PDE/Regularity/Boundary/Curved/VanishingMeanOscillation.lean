@@ -13,7 +13,6 @@ import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
@@ -59,17 +58,18 @@ vanishing mean oscillation. There is a constant `C` such that every `u ∈ H¹�
 (`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph`), with `C`
 depending on `Ω`, `p`, `λ`, `Λ` and the VMO modulus of `a`. The membership `∇u ∈ Lᵖ(Ω)` is again an
 a priori assumption, and the term `‖u‖_{Lᵖ(Ω)}` plays the role of `r₀⁻¹ ‖u‖_{Lᵖ}` in the whole-space
-estimate `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`. This is the
-counterpart for coefficients of vanishing mean oscillation of the estimate for coefficients
-continuous up to the boundary,
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`.
+estimate `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`.
 
 The constant depends on `a` only through `λ`, `Λ` and a radius `r₀` below which `a` is within a
 threshold `δ` in mean of elliptic constant matrices, with `δ` depending only on `Ω`, `p`, `λ` and
 `Λ` (`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph`).
 So one constant serves every coefficient field of such a family, for instance the mollifications
-of one field of vanishing mean oscillation, which is how the a priori assumption is removed in
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`.
+of one field of vanishing mean oscillation. This uniformity is how both the term `‖u‖_{Lᵖ(Ω)}` and
+the a priori assumption `∇u ∈ Lᵖ(Ω)` are removed in the regularity theorem
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, which gives
+`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`. That theorem is the counterpart for coefficients of vanishing mean
+oscillation of the theorem for coefficients continuous up to the boundary,
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`.
 
 ## The argument
 
@@ -472,37 +472,13 @@ private theorem exists_hasLocalGradientLpBound_of_graph {p : ℝ≥0∞} (hp : 2
   rw [dist_eq_norm] at hy'
   exact hy'.le
 
-/-- **One bound for the charts.** On a bounded set with `C¹` graph boundary, the height functions
-of the boundary charts can be chosen with a common bound on their derivatives: finitely many
-charts cover the compact frontier, and a chart at `y` on `B(y, r)` is a chart at every frontier
-point of `B(y, r / 2)`, on the ball of radius `r / 2`. -/
-private theorem exists_forall_mem_frontier_chart {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
-    (hbdry : Ω.HasC1GraphBoundary) :
-    ∃ K : ℝ≥0, ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (r : ℝ), ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧
-      (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧ (∀ z, ‖fderiv ℝ γ z‖ ≤ K) ∧ 0 < r ∧
-      ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} := by
-  have hcpt : IsCompact (frontier Ω) :=
-    hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  choose ν γ G r hν hγ hγν hG hr hpatch using Set.hasC1GraphBoundary_iff.1 hbdry
-  obtain ⟨t, ht⟩ := hcpt.elim_nhds_subcover' (fun x hx => ball x (r x hx / 2))
-    fun x hx => ball_mem_nhds x (half_pos (hr x hx))
-  refine ⟨t.sup fun y => G y y.property, fun x hx => ?_⟩
-  obtain ⟨⟨y, hy⟩, hyt, hxy⟩ := mem_iUnion₂.1 (ht hx)
-  have hsub : ball x (r y hy / 2) ⊆ ball y (r y hy) := fun z hz => by
-    rw [mem_ball] at hz hxy ⊢
-    linarith [dist_triangle z x y]
-  refine ⟨ν y hy, γ y hy, r y hy / 2, hν y hy, hγ y hy, hγν y hy,
-    fun z => (hG y hy z).trans (Finset.le_sup (f := fun y : frontier Ω => G y y.property) hyt),
-    half_pos (hr y hy), ?_⟩
-  rw [← inter_eq_left.2 hsub, inter_assoc, hpatch y hy, ← inter_assoc]
-
 /-- **The local bound at every point of the closure**, with one threshold for the whole closure. -/
 private theorem exists_hasLocalGradientLpBound_of_mem_closure {p : ℝ≥0∞} (hp : 2 < p)
     (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     (hbdry : (Ω : Set E).HasC1GraphBoundary) (lam Lam : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∀ x ∈ closure (Ω : Set E), ∃ r : ℝ, 0 < r ∧
       ∃ C : ℝ≥0, HasLocalGradientLpBound p Ω (SmallOscillationCoeffs lam Lam δ r₀) x r C := by
-  obtain ⟨K, hK⟩ := exists_forall_mem_frontier_chart hΩ hbdry
+  obtain ⟨K, hK⟩ := hbdry.exists_forall_mem_frontier_norm_fderiv_le hΩ
   obtain ⟨δ₁, hδ₁, h₁⟩ := exists_hasLocalGradientLpBound_of_mem (n := n) hp hp_top lam Lam
   obtain ⟨δ₂, hδ₂, h₂⟩ := exists_hasLocalGradientLpBound_of_graph (n := n) hp hp_top lam Lam K
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {r₀} hr₀ x hx => ?_⟩
@@ -546,9 +522,10 @@ private theorem exists_eLpNorm_gradient_le_eLpNorm_value_add_eLpNorm_two_of_setA
         eLpNorm (W1p.gradient i.2.1) 2 (volume.restrict Ω)) fun x hx => by
     obtain ⟨r, hr, C, hC⟩ := hloc hr₀ x hx
     exact ⟨ball x r, ball_mem_nhds x hr, C,
-      fun i hi => hC i.1 hi.1 i.2.1 i.2.2 hi.2.1 hi.2.2.1 hi.2.2.2.1 hi.2.2.2.2.1 hi.2.2.2.2.2⟩
-  exact ⟨C, fun a ha u G hu0 hu hGp hvp hgp =>
-    hC (a, u, G) (And.intro ha (And.intro hu0 (And.intro hu (And.intro hGp (And.intro hvp hgp)))))⟩
+      fun i hi => by
+        obtain ⟨ha, hu0, hu, hGp, hvp, hgp⟩ := hi
+        exact hC i.1 ha i.2.1 i.2.2 hu0 hu hGp hvp hgp⟩
+  exact ⟨C, fun a ha u G hu0 hu hGp hvp hgp => hC (a, u, G) ⟨ha, hu0, hu, hGp, hvp, hgp⟩⟩
 
 /-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, uniformly in the
 coefficients.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph
@@ -586,15 +563,12 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_gr
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C₀, hC₀⟩ := h hr₀
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate.
-  set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  refine ⟨C₀ * (1 + V.toNNReal) + 1, fun {a} ham hell hosc u G hu0 hu hgp => ?_⟩
-  have hV : V ≠ ⊤ := ENNReal.mul_ne_top
-    (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hΩ.measure_lt_top.ne two_ne_zero hp.le)
-    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
+  set V : ℝ≥0 := (volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹).toNNReal
+  refine ⟨C₀ * (1 + V) + 1, fun {a} ham hell hosc u G hu0 hu hgp => ?_⟩
   set Z := eLpNorm G p (volume.restrict Ω)
   set Y := eLpNorm (W1p.value u) p (volume.restrict Ω)
   -- Data outside `Lᵖ(Ω)` make the right side infinite.
-  have hc : ((C₀ * (1 + V.toNNReal) + 1 : ℝ≥0) : ℝ≥0∞) ≠ 0 := by positivity
+  have hc : ((C₀ * (1 + V) + 1 : ℝ≥0) : ℝ≥0∞) ≠ 0 := by positivity
   by_cases hfin : Z ≠ ⊤ ∧ Y ≠ ⊤
   swap
   · rcases not_and_or.1 hfin with hZ | hY
@@ -605,8 +579,8 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_gr
   have hGp : MemLp G p (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hfin.1)
   -- The energy estimate bounds `‖∇u‖_{L²(Ω)}` by `V ‖G‖_{Lᵖ(Ω)}`.
   have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * Z :=
-    (hell.mono_set (subset_univ _)).eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule
-      ham.restrict hΩ.measure_lt_top.ne hu0 hu hp.le hGp
+    UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
+      (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne hu0 hu hp.le hGp
   have hZY : Z + Y + V * Z ≤ (1 + V) * (Z + Y) :=
     calc Z + Y + V * Z = (1 + V) * Z + Y := by ring
       _ ≤ (1 + V) * Z + (1 + V) * Y := add_le_add le_rfl (le_mul_of_one_le_left' le_self_add)
@@ -615,9 +589,8 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_gr
       ≤ C₀ * (Z + Y + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
         hC₀ a ⟨ham, hell, hosc⟩ u G hu0 hu hGp (memLp_iff.2 (lt_top_iff_ne_top.2 hfin.2)) hgp
     _ ≤ C₀ * ((1 + V) * (Z + Y)) := mul_le_mul_right ((add_le_add le_rfl hw).trans hZY) _
-    _ = ((C₀ * (1 + V.toNNReal) : ℝ≥0) : ℝ≥0∞) * (Z + Y) := by
-        rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_toNNReal hV,
-          mul_assoc (C₀ : ℝ≥0∞)]
+    _ = ((C₀ * (1 + V) : ℝ≥0) : ℝ≥0∞) * (Z + Y) := by
+        rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, mul_assoc (C₀ : ℝ≥0∞)]
     _ ≤ _ := mul_le_mul_left (by exact_mod_cast le_self_add) _
 
 /-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary for coefficients of
@@ -635,13 +608,13 @@ operators `a(x)` have vanishing mean oscillation. There is a constant `C` such t
 The constant depends on `Ω`, its boundary charts, `p`, `λ`, `Λ` and the VMO modulus of `a`, but not
 on `u` or `G`; for the dependence on the coefficients see
 `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph`. The
-membership `∇u ∈ Lᵖ(Ω)` is an a priori assumption, removed in
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, and the lower-order
-term `‖u‖_{Lᵖ(Ω)}` records the radius below which the mean oscillation of `a` is small, as in the
-whole-space estimate `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`. For
-coefficients continuous up to the boundary the same estimate holds without the term `‖u‖_{Lᵖ(Ω)}`
-and without the a priori assumption
-(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`). -/
+membership `∇u ∈ Lᵖ(Ω)` is an a priori assumption, and the lower-order term `‖u‖_{Lᵖ(Ω)}` records
+the radius below which the mean oscillation of `a` is small, as in the whole-space estimate
+`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`. Both are removed in the
+regularity theorem `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`,
+which gives `∇u ∈ Lᵖ(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`; its analogue for coefficients
+continuous up to the boundary is
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`. -/
 theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph {p : ℝ≥0∞}
     (hp : 2 < p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     (hbdry : (Ω : Set E).HasC1GraphBoundary) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}

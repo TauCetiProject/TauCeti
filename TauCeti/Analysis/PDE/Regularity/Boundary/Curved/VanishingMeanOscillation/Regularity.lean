@@ -8,19 +8,12 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.PDE.DirichletProblem.Approximation
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
+import TauCeti.Analysis.PDE.Ellipticity.Mollification.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
-import TauCeti.Analysis.Sobolev.FiniteMeasure
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Ehrling
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
-import TauCeti.Analysis.Sobolev.RellichKondrachov
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.Lp.Exponent
 
 /-!
 # Global `W^{1,p}` regularity on a `C¹` domain for coefficients of vanishing mean oscillation
@@ -58,7 +51,8 @@ be shown to have a gradient in the dual exponent.
   map `W^{1,p}_0(Ω) → Lᵖ(Ω)` is compact (Rellich–Kondrachov,
   `TauCeti.W1p0.isCompactOperator_valueL`) and `Lᵖ(Ω) → L²(Ω)` is injective, so Ehrling's inequality
   (`IsCompactOperator.exists_norm_le_mul_norm_add_mul_norm`) bounds `‖u‖_{Lᵖ}` by
-  `ε ‖∇u‖_{Lᵖ} + C_ε ‖u‖_{L²}`, and the Poincaré inequality bounds `‖u‖_{L²}` by `‖∇u‖_{L²}`.
+  `ε ‖∇u‖_{Lᵖ} + C_ε ‖u‖_{L²}`, and the Poincaré inequality bounds `‖u‖_{L²}` by `‖∇u‖_{L²}`
+  (`TauCeti.W1p.exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul_of_isLipschitzDomain`).
   The energy estimate bounds `‖∇u‖_{L²}` by `‖G‖_{Lᵖ}`. With `ε` small against the constant of
   the a priori estimate, which does not depend on the coefficients beyond `λ`, `Λ` and a radius
   `r₀` below which their mean oscillation is small
@@ -104,98 +98,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
-  instSeminormedAddCommGroupW1p instNormedSpaceW1p
-
-/-- The real form of `exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul`. -/
-private theorem exists_toReal_eLpNorm_value_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 2 ≤ p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
-    (hL : (Ω : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n))) {ε : ℝ} (hε : 0 < ε) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : W1p volume Ω 2, u ∈ w1p0Submodule volume Ω 2 →
-      MemLp (W1p.gradient u) p (volume.restrict Ω) →
-      (eLpNorm (W1p.value u) p (volume.restrict Ω)).toReal ≤
-        ε * (eLpNorm (W1p.gradient u) p (volume.restrict Ω)).toReal +
-          C * (eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)).toReal := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  set μ := volume.restrict (Ω : Set E)
-  -- Ehrling's inequality for `W^{1,p}_0(Ω) → Lᵖ(Ω) → L²(Ω)`, with `ε' = min ε 1 / 2 ≤ 1 / 2`.
-  set ε' := min ε 1 / 2
-  have hε' : 0 < ε' := half_pos (lt_min hε one_pos)
-  obtain ⟨C₁, hC₁, hE⟩ := IsCompactOperator.exists_norm_le_mul_norm_add_mul_norm
-    (i := (W1p0.valueL (mu := volume) (Omega := Ω) (p := p)).toLinearMap)
-    (W1p0.isCompactOperator_valueL hp_top hΩ) (Lp.ofExponentLEL_injective (𝕜 := ℝ) hp) hε'
-  -- The Poincaré inequality `‖u‖_{L²(Ω)} ≤ 2R ‖∇u‖_{L²(Ω)}` for `Ω ⊆ B(0, R)`.
-  obtain ⟨R₀, hR₀⟩ := (isBounded_iff_subset_ball (0 : E)).1 hΩ
-  set R := max R₀ 0
-  have hR : (Ω : Set E) ⊆ ball 0 R := hR₀.trans (ball_subset_ball (le_max_left _ _))
-  refine ⟨2 * C₁ * (2 * R),
-    mul_nonneg (mul_nonneg zero_le_two hC₁) (mul_nonneg zero_le_two (le_max_right _ _)),
-    fun u hu0 hgp => ?_⟩
-  obtain ⟨w, hw0, hwv, hwg⟩ :=
-    W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain hp_top hL hΩ hu0 hgp
-  set X := eLpNorm (W1p.gradient u) p μ
-  set Y := eLpNorm (W1p.value u) p μ
-  set W := eLpNorm (W1p.gradient u) 2 μ
-  -- Ehrling's inequality at `w`, read in `eLpNorm`: `Y ≤ ε' (Y + X) + C₁ ‖u‖_{L²(Ω)}`.
-  have hEw := hE ⟨w, hw0⟩
-  simp only [ContinuousLinearMap.coe_coe, W1p0.valueL_apply] at hEw
-  have h1 : ‖W1p.value w‖ = Y.toReal := by rw [Lp.norm_def, eLpNorm_congr_ae hwv]
-  have h2 : ‖Lp.ofExponentLEL ℝ ℝ hp (W1p.value w)‖ = ‖W1p.value u‖ := by
-    rw [Lp.norm_def, Lp.coeFn_ofExponentLEL, eLpNorm_congr_ae hwv, Lp.norm_def]
-  have hnormw : ‖(w : W1p volume Ω p)‖ ≤ Y.toReal + X.toReal := by
-    refine (W1p.norm_le_norm_value_add_norm_gradient w).trans_eq ?_
-    rw [h1, Lp.norm_def, eLpNorm_congr_ae hwg]
-  have hEreal : Y.toReal ≤ ε' * (Y.toReal + X.toReal) + C₁ * ‖W1p.value u‖ := by
-    rw [← h1, ← h2]
-    exact hEw.trans (add_le_add_left (mul_le_mul_of_nonneg_left (h1 ▸ hnormw) hε'.le) _)
-  have hP : ‖W1p.value u‖ ≤ 2 * R * W.toReal := by
-    rw [← Lp.norm_def]
-    exact W1p.norm_value_le_mul_norm_gradient_of_subset_ball hR hu0
-  -- Absorb `ε' Y`: `Y ≤ ε X + 2 C₁ (2R) W`.
-  have hε'1 : ε' ≤ 1 / 2 := by
-    simp only [ε']
-    linarith [min_le_right ε 1]
-  have hε'ε : ε' ≤ ε / 2 := by
-    simp only [ε']
-    linarith [min_le_left ε 1]
-  nlinarith [mul_nonneg (sub_nonneg.2 hε'1) (ENNReal.toReal_nonneg (a := Y)),
-    mul_nonneg (sub_nonneg.2 hε'ε) (ENNReal.toReal_nonneg (a := X)),
-    mul_le_mul_of_nonneg_left hP hC₁]
-
-/-- **Ehrling's inequality on `W^{1,p}_0(Ω)`, with the Poincaré inequality.** Let `Ω ⊆ ℝ^{n+1}` be
-a bounded Lipschitz domain and `2 ≤ p < ∞`. For every `ε > 0` there is `C` such that every
-`u ∈ H¹₀(Ω)` with `∇u ∈ Lᵖ(Ω)` satisfies `‖u‖_{Lᵖ(Ω)} ≤ ε ‖∇u‖_{Lᵖ(Ω)} + C ‖∇u‖_{L²(Ω)}`. -/
-private theorem exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 2 ≤ p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
-    (hL : (Ω : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n))) {ε : ℝ} (hε : 0 < ε) :
-    ∃ C : ℝ≥0, ∀ u : W1p volume Ω 2, u ∈ w1p0Submodule volume Ω 2 →
-      MemLp (W1p.gradient u) p (volume.restrict Ω) →
-      eLpNorm (W1p.value u) p (volume.restrict Ω) ≤
-        ENNReal.ofReal ε * eLpNorm (W1p.gradient u) p (volume.restrict Ω) +
-          C * eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  obtain ⟨C, hC, h⟩ := exists_toReal_eLpNorm_value_le hp hp_top hΩ hL hε
-  refine ⟨C.toNNReal, fun u hu0 hgp => ?_⟩
-  -- All three norms are finite: `∇u ∈ Lᵖ(Ω)`, hence `u ∈ Lᵖ(Ω)` on the Lipschitz domain `Ω`.
-  have hX := hgp.eLpNorm_ne_top
-  have hY :=
-    (W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain hp_top hL hΩ hgp).eLpNorm_ne_top
-  have hW := Lp.eLpNorm_ne_top (W1p.gradient u)
-  calc eLpNorm (W1p.value u) p (volume.restrict Ω)
-      = ENNReal.ofReal (eLpNorm (W1p.value u) p (volume.restrict Ω)).toReal :=
-        (ENNReal.ofReal_toReal hY).symm
-    _ ≤ ENNReal.ofReal (ε * (eLpNorm (W1p.gradient u) p (volume.restrict Ω)).toReal +
-          C * (eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)).toReal) :=
-        ENNReal.ofReal_le_ofReal (h u hu0 hgp)
-    _ = _ := by
-        rw [ENNReal.ofReal_add (mul_nonneg hε.le ENNReal.toReal_nonneg)
-          (mul_nonneg hC ENNReal.toReal_nonneg), ENNReal.ofReal_mul hε.le,
-          ENNReal.ofReal_toReal hX, ENNReal.ofReal_mul hC, ENNReal.ofReal_toReal hW]
-        -- `ENNReal.ofReal C` is `C.toNNReal` by definition.
-        rfl
-
 /-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, without the
 lower-order term and uniformly in the coefficients.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a
 bounded open set with `C¹` graph boundary. There is a threshold `δ > 0`, depending on `Ω`, `p`, `λ`
@@ -222,15 +124,14 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph {p : ℝ�
           ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
         MemLp G p (volume.restrict Ω) → MemLp (W1p.gradient u) p (volume.restrict Ω) →
         eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤ C * eLpNorm G p (volume.restrict Ω) := by
-  have : Fact (1 ≤ p) := ⟨one_le_two.trans hp.le⟩
   obtain ⟨δ, hδ, h⟩ := exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph
     hp hp_top hΩ hbdry lam Lam
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C₀, hC₀⟩ := h hr₀
   -- Ehrling's inequality with `ε = 1 / (2 (C₀ + 1))`, small against `C₀`.
   set ε : ℝ := (2 * ((C₀ : ℝ) + 1))⁻¹
-  obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul hp.le hp_top hΩ
-    (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin)
+  obtain ⟨C₁, hC₁⟩ := W1p.exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul_of_isLipschitzDomain
+    hp.le hp_top hΩ (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin)
     (ε := ε) (by positivity)
   have hCε : (C₀ : ℝ≥0∞) * ENNReal.ofReal ε ≤ 2⁻¹ :=
     calc (C₀ : ℝ≥0∞) * ENNReal.ofReal ε = ENNReal.ofReal (C₀ * ε) := by
@@ -240,18 +141,15 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph {p : ℝ�
           nlinarith [C₀.coe_nonneg])
       _ = 2⁻¹ := by rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate.
-  set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  refine ⟨2 * (C₀ * (1 + C₁ * V.toNNReal)), fun {a} ham hell hosc u G hu0 hu hGp hgp => ?_⟩
-  have hV : V ≠ ⊤ := ENNReal.mul_ne_top
-    (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hΩ.measure_lt_top.ne two_ne_zero hp.le)
-    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
+  set V : ℝ≥0 := (volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹).toNNReal
+  refine ⟨2 * (C₀ * (1 + C₁ * V)), fun {a} ham hell hosc u G hu0 hu hGp hgp => ?_⟩
   set X := eLpNorm (W1p.gradient u) p (volume.restrict Ω)
   set Z := eLpNorm G p (volume.restrict Ω)
   have hX : X ≠ ⊤ := hgp.eLpNorm_ne_top
   -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ V ‖G‖_{Lᵖ(Ω)}`.
   have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * Z :=
-    (hell.mono_set (subset_univ _)).eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule
-      ham.restrict hΩ.measure_lt_top.ne hu0 hu hp.le hGp
+    UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
+      (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne hu0 hu hp.le hGp
   -- `X ≤ C₀ (Z + ‖u‖_{Lᵖ})`, `‖u‖_{Lᵖ} ≤ ε X + C₁ V Z`, and `C₀ ε ≤ 1 / 2`.
   have key : X ≤ C₀ * (1 + C₁ * V) * Z + 2⁻¹ * X :=
     calc X ≤ C₀ * (Z + (ENNReal.ofReal ε * X + C₁ * (V * Z))) :=
@@ -264,9 +162,8 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph {p : ℝ�
     exact key
   calc X = 2 * (X / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
     _ ≤ 2 * (C₀ * (1 + C₁ * V) * Z) := mul_le_mul_right hhalf _
-    _ = ↑(2 * (C₀ * (1 + C₁ * V.toNNReal))) * Z := by
+    _ = ↑(2 * (C₀ * (1 + C₁ * V))) * Z := by
         push_cast
-        rw [ENNReal.coe_toNNReal hV]
         ring
 
 /-- **Mollified coefficients with a common radius of small mean oscillation.** Let `a` be
@@ -331,7 +228,6 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph {p : �
       MemLp G p (volume.restrict Ω) →
       MemLp (W1p.gradient u) p (volume.restrict Ω) ∧
         eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤ C * eLpNorm G p (volume.restrict Ω) := by
-  have : Fact (1 ≤ p) := ⟨one_le_two.trans hp.le⟩
   have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   have ham : AEStronglyMeasurable a volume := Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
