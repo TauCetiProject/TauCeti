@@ -35,10 +35,10 @@ open Module MvPolynomial NumberField
 
 namespace TauCeti.NumberField
 
-variable {K : Type*} [Field K] [NumberField K] {ι σ : Type*} [Fintype σ]
+variable {K : Type*} [Field K] [NumberField K] [DecidableEq (K →+* ℂ)]
+  {ι σ : Type*} [Fintype σ] [DecidableEq σ]
   {d : ℕ} {cols : (K →+* ℂ) × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}}
 
-open Classical in
 /-- If the complex configuration map of a family of algebraic integers is surjective, a nonzero
 universal first-jet minor can be specialized on the parameter grid from `0` to
 `[K : ℚ] * (|σ| + 1) * d`. In particular, the resulting tuple has distinct, well-poised
@@ -51,6 +51,7 @@ theorem exists_bounded_parameterTuple_wellPoised_of_selectedMinor_ne_zero [Finty
       (∀ i j, u i j ≤ finrank ℚ K * (Fintype.card σ + 1) * d) ∧
       Function.Injective (fun (τ : K →+* ℂ) j ↦ τ (parameterTuple α (u.map Nat.cast) j : K)) ∧
       WellPoised (fun (τ : K →+* ℂ) j ↦ τ (parameterTuple α (u.map Nat.cast) j : K)) d := by
+  classical
   let θ (z : (K →+* ℂ) × σ) : MvPolynomial (ι × σ) ℂ :=
     ∑ i, X (i, z.2) * C (z.1 (α i : K))
   let p := aeval θ (selectedMinor ℂ d cols)
@@ -95,7 +96,6 @@ theorem exists_bounded_parameterTuple_wellPoised_of_selectedMinor_ne_zero [Finty
   exact ⟨U, fun i j ↦ hu (i, j), injective_of_det_submatrix_firstJetMatrix_ne_zero hdet,
     wellPoised_of_isUnit_det_submatrix_firstJetMatrix (isUnit_iff_ne_zero.mpr hdet)⟩
 
-open Classical in
 /-- If the universal first-jet matrix has a nonzero maximal minor, there is a short integral
 rational basis `α` and a bounded natural parameter matrix `u` for which the conjugates of
 `parameterTuple α (u.map Nat.cast)` are distinct and well poised. The tuple has houses at most
