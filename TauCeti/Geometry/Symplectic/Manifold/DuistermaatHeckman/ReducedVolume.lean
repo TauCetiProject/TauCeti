@@ -247,17 +247,14 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P₀)) (∑ i, ν (b i) • F i) =
         SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
           (gaugeCurvature β (orbitConnectionForm A)) := by
-    simp only [map_sum, map_smul, hFA]
-    refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-    have key (w : GroupLieAlgebra I G) : ∑ i, ν (b i) * b.coord i w = ν w := by
-      conv_rhs => rw [← b.sum_repr w]
-      simp only [map_sum, map_smul, smul_eq_mul, Module.Basis.coord_apply, mul_comm]
-    simp only [Submodule.coe_sum, Submodule.coe_smul, SmoothForm.coe_mapCoeff, Finset.sum_apply,
-      Pi.smul_apply, sum_apply, smul_apply, RoughForm.mapCoeff_apply, smul_eq_mul]
-    -- The values of the curvature lie in `E`, which `GroupLieAlgebra I G` and the fibres of the
-    -- trivial bundle unfold to, so `LinearMap.coe_toContinuousLinearMap'` does not match them by
-    -- rewriting; `LinearMap.toContinuousLinearMap f` applies as `f` by unification instead.
-    exact key _
+    -- The curvature is `E`-valued, and `GroupLieAlgebra I G` is the tangent space `E` at `1`.
+    have hν : (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) =
+        ∑ i, ν (b i) • (LinearMap.toContinuousLinearMap (b.coord i) : E →L[ℝ] ℝ) := by
+      conv_lhs => rw [← b.sum_dual_apply_smul_coord ν]
+      exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ _ _)
+    rw [hν]
+    simp only [map_sum, map_smul, hFA, SmoothForm.mapCoeff_sum_left,
+      SmoothForm.mapCoeff_smul_left, LinearMap.sum_apply, LinearMap.smul_apply]
   obtain ⟨P, hP, hPc⟩ := exists_totalDegree_le_integralTopForm_volumeForm_eq_eval o
     (β := ω₀ - ∑ i, c₀ (b i) • F i) (F := F) (U := univ)
     (σ := fun a ↦ ω₀ - ∑ i, c₀ (b i) • F i + ∑ i, a i • F i)
