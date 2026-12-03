@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The conjugate of a finite place of a CM field
@@ -48,6 +49,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   involution.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
+* `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
+  have the same absolute norm.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
   for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
@@ -109,10 +112,20 @@ theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjP
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
 
 /-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
+@[simp]
 theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
     w.conjPlace.asIdeal = complexConj E • w.asIdeal := by
   rw [conjPlace, asIdeal_equivOfRingEquiv, ← map_ringOfIntegersComplexConj_eq_smul]
-  rfl
+  refine congrArg (fun f : 𝓞 E →+* 𝓞 E ↦ w.asIdeal.map f)
+    (RingHom.ext fun x ↦ RingOfIntegers.ext ?_)
+  simp
+
+/-- The conjugate of a finite place has the same absolute norm as the place itself. -/
+@[simp]
+theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    Ideal.absNorm w.conjPlace.asIdeal = Ideal.absNorm w.asIdeal := by
+  rw [asIdeal_conjPlace, ← map_ringOfIntegersComplexConj_eq_smul]
+  exact Ideal.absNorm_map_of_ringEquiv (ringOfIntegersComplexConj E).toRingEquiv w.asIdeal
 
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/
@@ -203,13 +216,15 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two
     (u : HeightOneSpectrum (𝓞 K)) {Q : Ideal (𝓞 K)} [Q.IsPrime]
     [Q.LiesOver (u.asIdeal.under ℤ)] :
     Q = u.asIdeal ∨ Q = u.conjPlace.asIdeal := by
-  have : Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) :=
-    ⟨(Ideal.comap_injective_of_surjective (algebraMap ℤ (𝓞 (maximalRealSubfield K)))
-      (RingOfIntegers.bijective_algebraMap_int_of_finrank_eq_one
-        (finrank_maximalRealSubfield_eq_one_of_finrank_eq_two hK)).surjective <|
-        (Ideal.under_under Q).trans <|
-          (Ideal.over_def Q (u.asIdeal.under ℤ)).symm.trans
-            (Ideal.under_under u.asIdeal).symm).symm⟩
+  have hsurj : Function.Surjective (algebraMap ℤ (𝓞 (maximalRealSubfield K))) :=
+    (RingOfIntegers.bijective_algebraMap_int_of_finrank_eq_one
+      (finrank_maximalRealSubfield_eq_one_of_finrank_eq_two hK)).surjective
+  have : Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) := by
+    rw [Ideal.liesOver_iff]
+    have hunder : (u.asIdeal.under (𝓞 (maximalRealSubfield K))).under ℤ =
+        (Q.under (𝓞 (maximalRealSubfield K))).under ℤ := by
+      rw [Ideal.under_under, Ideal.under_under, ← Ideal.over_def Q (u.asIdeal.under ℤ)]
+    exact Ideal.comap_injective_of_surjective _ hsurj hunder
   exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
 
 section Extension
