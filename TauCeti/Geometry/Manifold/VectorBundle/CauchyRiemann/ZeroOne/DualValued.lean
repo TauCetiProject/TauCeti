@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
-import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # Hermitian duality for bundle-valued `(0,1)`-forms
@@ -120,6 +119,8 @@ private theorem hermitianRieszReal_smul_I (x : M) (v : V x) :
 private theorem complexToRealEquiv_smul_I (x : M) (v : TangentSpace 𝓘(ℂ) x) :
     complexToRealEquiv x (I • v) = (J) x (complexToRealEquiv x v) := by
   rw [TangentSpace.complexToRealEquiv_apply, TangentSpace.complexToRealEquiv_apply]
+  -- The model identifications `tangentSpaceCastModel` are the identity of `ℂ` by definition, so
+  -- both sides are `I • v` read in the model; `ofComplexManifold_apply` says `J x` acts by `I`.
   exact (ofComplexManifold_apply x ((tangentSpaceCastModel 𝓘(ℂ) x) v)).symm
 
 private def zeroOneToDualValued (x : M) (η : ZeroOne x) :
@@ -229,6 +230,7 @@ theorem inner_zeroOneFormDualValuedEquiv_symm_apply (x : M)
   simp
 
 /-- The real fibre equivalence is conjugate-linear for the coefficient complex action. -/
+@[simp]
 theorem zeroOneFormDualValuedEquiv_smul (x : M) (c : ℂ) (η : ZeroOne x) :
     zeroOneFormDualValuedEquiv g hI x (c • η) =
       (starRingEnd ℂ c) • zeroOneFormDualValuedEquiv g hI x η := by
