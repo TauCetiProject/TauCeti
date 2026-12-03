@@ -43,12 +43,16 @@ the gradient seminorm:
   the Galerkin problem in `V_h`.
 * `TauCeti.IsGalerkinSolution.energyFormH1_sub_eq_zero`: Galerkin orthogonality,
   `a(u - u_h, v) = 0` for `v ∈ V_h`.
-* `TauCeti.existsUnique_isGalerkinSolution_of_forall_energyFormH1_eq_zero`: unique solvability in
-  a finite-dimensional `V_h` whenever `a(w, ·) = 0` on `V_h` forces `w = 0` for `w ∈ V_h`.
+* `TauCeti.existsUnique_isGalerkinSolution_of_separatingLeft`: unique solvability in a
+  finite-dimensional `V_h` whenever the energy form separates `V_h` on the left, that is,
+  `a(w, ·) = 0` on `V_h` forces `w = 0` for `w ∈ V_h`.
+* `TauCeti.PDE.UniformlyEllipticOn.eq_zero_of_energyFormH1_self_eq_zero`: for a uniformly elliptic
+  operator with no drift and a bounded nonnegative mass coefficient, `a(w, w) = 0` forces `w = 0`
+  in `H¹₀(Ω)`.
 * `TauCeti.existsUnique_isGalerkinSolution`: unique solvability for a uniformly elliptic operator
   with no drift and a bounded nonnegative mass coefficient.
 * `TauCeti.IsGalerkinSolution.eq_of_mem`: the Galerkin method reproduces a weak solution lying in
-  `V_h`.
+  any `V_h`.
 * `TauCeti.norm_gradient_sub_le_div_mul_norm_gradient_sub`: Céa's lemma in the gradient
   seminorm.
 
@@ -132,9 +136,10 @@ theorem IsGalerkinSolution.unique
   exact sub_eq_zero.1 hsub
 
 /-- **Existence and uniqueness of the Galerkin solution in a finite-dimensional space.** If `V_h`
-is finite-dimensional and `a(w, v) = 0` for all `v ∈ V_h` forces `w = 0` for `w ∈ V_h`, then for
-every `f ∈ L²(Ω)` the Galerkin problem in `V_h` has exactly one solution. -/
-theorem existsUnique_isGalerkinSolution_of_forall_energyFormH1_eq_zero [FiniteDimensional ℝ Vh]
+is finite-dimensional and the energy form separates `V_h` on the left, that is, `a(w, v) = 0` for
+all `v ∈ V_h` forces `w = 0` for `w ∈ V_h`, then for every `f ∈ L²(Ω)` the Galerkin problem in
+`V_h` has exactly one solution. -/
+theorem existsUnique_isGalerkinSolution_of_separatingLeft [FiniteDimensional ℝ Vh]
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hVh : ∀ w ∈ Vh, (∀ v ∈ Vh,
       energyFormH1 a b c (w : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) → w = 0)
@@ -144,20 +149,43 @@ theorem existsUnique_isGalerkinSolution_of_forall_energyFormH1_eq_zero [FiniteDi
   -- its dual.
   let B : Vh →ₗ[ℝ] Vh →ₗ[ℝ] ℝ := LinearMap.domRestrict₁₂
     (ContinuousLinearMap.toLinearMap₁₂ (energyFormH1L0 (mu := mu) (Omega := Omega) hcoeff)) Vh Vh
-  have hB (w v : Vh) : B w v = energyFormH1 a b c ((w : W1p0 mu Omega 2) : W1p mu Omega 2)
-      ((v : W1p0 mu Omega 2) : W1p mu Omega 2) :=
-    energyFormH1L0_apply hcoeff _ _
+  have hB (w : Vh) {v : W1p0 mu Omega 2} (hv : v ∈ Vh) :
+      B w ⟨v, hv⟩ = energyFormH1 a b c ((w : W1p0 mu Omega 2) : W1p mu Omega 2)
+        (v : W1p mu Omega 2) := by
+    rw [LinearMap.domRestrict₁₂_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+      energyFormH1L0_apply]
   have hsep : B.SeparatingLeft := fun w hw =>
-    Subtype.ext (hVh w w.property fun v hv => (hB w ⟨v, hv⟩).symm.trans (hw ⟨v, hv⟩))
+    Subtype.ext (hVh w w.property fun v hv => (hB w hv).symm.trans (hw ⟨v, hv⟩))
   obtain ⟨w, hw⟩ := (LinearMap.SeparatingLeft.bijective (V := Vh) hsep).2
     ((dirichletForcing f).toLinearMap.domRestrict Vh)
-  have hsol : IsGalerkinSolution a b c f Vh w :=
-    ⟨w.property, fun v hv => (hB w ⟨v, hv⟩).symm.trans (LinearMap.congr_fun hw ⟨v, hv⟩)⟩
+  have hsol : IsGalerkinSolution a b c f Vh w := ⟨w.property, fun v hv => by
+    rw [← hB w hv, hw, LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe]⟩
   exact ⟨w, hsol, fun uh huh => huh.unique hcoeff hVh hsol⟩
 
 section Elliptic
 
 variable [DecidableEq ι] {lam Lam gamma : ℝ}
+
+/-- **The drift-free energy form is definite on `H¹₀(Ω)`.** Let `a` be measurable and uniformly
+elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient `c` be measurable,
+bounded and nonnegative on `Ω`. If `w ∈ H¹₀(Ω)` has `a(w, w) = 0`, then `w = 0`: from
+`λ ‖∇w‖² ≤ a(w, w) = 0` the gradient of `w` vanishes, and so does `w`. The open set `Ω` is
+arbitrary, and the dimension is at least one. -/
+theorem PDE.UniformlyEllipticOn.eq_zero_of_energyFormH1_self_eq_zero [Nonempty ι]
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {w : W1p0 mu Omega 2}
+    (hw : energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) : w = 0 := by
+  refine W1p0.eq_zero_of_gradient_eq_zero (by simp) ?_
+  -- `λ ‖∇w‖² ≤ a(w, w) = 0` and `λ > 0`.
+  have hle := h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hc hb_zero hc_bound
+    hc_nonneg (w : W1p mu Omega 2)
+  rw [hw] at hle
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    (le_antisymm (nonpos_of_mul_nonpos_right hle h.pos) (sq_nonneg _)))
 
 /-- **Existence and uniqueness of the Galerkin solution.** Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ` and `Λ`, let the drift vanish on `Ω` and let the mass
@@ -179,28 +207,28 @@ theorem existsUnique_isGalerkinSolution [Nonempty ι]
     (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
       filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
       rw [hb_zero x hx, Pi.zero_apply]
-  refine existsUnique_isGalerkinSolution_of_forall_energyFormH1_eq_zero hcoeff
-    (fun w hw hw0 => W1p0.eq_zero_of_gradient_eq_zero (by simp) ?_) f
-  -- `λ ‖∇w‖² ≤ a(w, w) = 0` and `λ > 0`.
-  have hle := h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hc hb_zero hc_bound
-    hc_nonneg (w : W1p mu Omega 2)
-  rw [hw0 w hw] at hle
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm (nonpos_of_mul_nonpos_right hle h.pos) (sq_nonneg _)))
+  exact existsUnique_isGalerkinSolution_of_separatingLeft hcoeff (fun w hw hw0 =>
+    h.eq_zero_of_energyFormH1_self_eq_zero ha hc hb_zero hc_bound hc_nonneg (hw0 w hw)) f
 
 /-- **The Galerkin method reproduces a weak solution lying in the trial space.** Under the
-hypotheses of `TauCeti.existsUnique_isGalerkinSolution`, if the weak solution `u` lies in `V_h`
-then the Galerkin solution in `V_h` is `u`. -/
+hypotheses of `TauCeti.existsUnique_isGalerkinSolution` on the coefficients, if the weak solution
+`u` lies in `V_h` then the Galerkin solution in `V_h` is `u`. The subspace `V_h` need not be
+finite-dimensional. -/
 theorem IsGalerkinSolution.eq_of_mem [Nonempty ι]
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) [FiniteDimensional ℝ Vh]
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x)
     (huh : IsGalerkinSolution a b c f Vh uh) (hu : IsWeakSolutionDirichlet a b c f u)
-    (hmem : u ∈ Vh) : uh = u :=
-  (existsUnique_isGalerkinSolution h ha hc hb_zero hc_bound hc_nonneg Vh f).unique huh
+    (hmem : u ∈ Vh) : uh = u := by
+  have hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+    (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
+      filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+      rw [hb_zero x hx, Pi.zero_apply]
+  exact huh.unique hcoeff (fun w hw hw0 =>
+    h.eq_zero_of_energyFormH1_self_eq_zero ha hc hb_zero hc_bound hc_nonneg (hw0 w hw))
     (hu.isGalerkinSolution hmem)
 
 /-- **Céa's lemma in the gradient seminorm.** Let `a` be measurable and uniformly elliptic on `Ω`
