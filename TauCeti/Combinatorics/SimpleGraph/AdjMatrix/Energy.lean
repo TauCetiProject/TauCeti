@@ -64,6 +64,19 @@ theorem energy_nonneg : 0 ≤ G.energy := by
   rw [energy_def]
   exact sum_nonneg fun i _ ↦ abs_nonneg _
 
+/-- The energy vanishes exactly when the graph has no edges. -/
+@[simp]
+theorem energy_eq_zero_iff : G.energy = 0 ↔ G = ⊥ := by
+  rw [energy_def, sum_eq_zero_iff_of_nonneg (fun i _ ↦ abs_nonneg (G.adjEigenvalues i))]
+  simpa only [mem_univ, forall_const, abs_eq_zero, funext_iff, Pi.zero_apply] using
+    G.adjEigenvalues_eq_zero_iff
+
+/-- The energy of the edgeless graph is zero. -/
+@[simp]
+theorem energy_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
+    (⊥ : SimpleGraph V).energy = 0 :=
+  (energy_eq_zero_iff _).mpr rfl
+
 /-- The square of the energy is twice the number of edges plus the sum of `|θᵢθⱼ|` over the
 pairs of distinct indices. -/
 theorem sq_energy :
@@ -87,7 +100,7 @@ theorem energy_eq_two_mul_sum_posPart : G.energy = 2 * ∑ i, (G.adjEigenvalues 
 values of the adjacency eigenvalues. -/
 theorem abs_det_adjMatrix : |(G.adjMatrix ℝ).det| = ∏ i, |G.adjEigenvalues i| := by
   rw [(G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀, abs_prod, adjEigenvalues_def]
-  rfl
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
 
 /-- Every adjacency eigenvalue is integral over `ℤ`: it is a root of the monic integer
 characteristic polynomial of the adjacency matrix. -/
