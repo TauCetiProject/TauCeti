@@ -111,6 +111,13 @@ theorem coefficientMatrix_basisFun :
       (Comodule.counit_basisFun_of_map_counit R (genericMatrix R n)
         (map_counit_genericMatrix R n))
 
+/-- An entry of the generic matrix is the matrix coefficient of the standard comodule at the
+corresponding basis vector and coordinate. -/
+theorem genericMatrix_eq_matrixCoefficient (i j : Fin n) :
+    genericMatrix R n i j = Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
+      ((Pi.basisFun R (Fin n)).coord i) (Pi.basisFun R (Fin n) j) := by
+  rw [← coefficientMatrix_basisFun, Comodule.coefficientMatrix_apply]
+
 /-- The coordinate morphism of the standard comodule is the identity of `O(GLₙ)`. -/
 @[simp]
 theorem coordinateBialgHom_basisFun :
