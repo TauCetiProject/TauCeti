@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Chris Birkbeck. All rights reserved.
+Copyright (c) 2026 Chris Birkbeck, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Chris Birkbeck
+Authors: Chris Birkbeck, Xiangmiao Yin
 -/
 module
 
@@ -315,6 +315,36 @@ noncomputable def primitiveReps (n : ℤ) : Finset (FixedDetMatrix (Fin 2) ℤ n
 theorem mem_primitiveReps {A : FixedDetMatrix (Fin 2) ℤ n} :
     A ∈ primitiveReps n ↔ A ∈ reps n ∧ TauCeti.IsPrimitive A.val := by
   simp [primitiveReps]
+
+/-- An upper-triangular representative is primitive exactly when its upper-right entry is
+coprime to the gcd of its two diagonal entries. -/
+theorem isPrimitive_iff_coprime_entries (A : reps n) :
+    TauCeti.IsPrimitive A.val.val ↔
+      ((A.val.val 0 0).natAbs.gcd (A.val.val 1 1).natAbs).Coprime (A.val.val 0 1).natAbs := by
+  let g := ((A.val.val 0 0).natAbs.gcd (A.val.val 1 1).natAbs).gcd (A.val.val 0 1).natAbs
+  rw [Nat.coprime_iff_gcd_eq_one]
+  constructor
+  · intro h
+    have hdiv (i j : Fin 2) : (g : ℤ) ∣ A.val.val i j := by
+      rw [Int.natCast_dvd]
+      fin_cases i <;> fin_cases j
+      exacts [(Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _), Nat.gcd_dvd_right _ _,
+        by simp [A.property.1], (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)]
+    apply h.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A.val.val i j / g)
+    ext i j
+    exact (Int.mul_ediv_cancel' (hdiv i j)).symm
+  · intro hg
+    have hne : A.val.val ≠ 0 := fun h ↦ (ne_of_gt A.property.2.1) (congrFun (congrFun h 0) 0)
+    obtain ⟨k, B, hk, hB, he⟩ := TauCeti.exists_eq_zsmul_isPrimitive hne
+    have hd (i j : Fin 2) : k.natAbs ∣ (A.val.val i j).natAbs := by
+      rw [he, Matrix.smul_apply, zsmul_eq_mul, Int.natAbs_mul]
+      exact dvd_mul_right _ _
+    have hone : k.natAbs ∣ 1 :=
+      hg ▸ (Nat.dvd_gcd (Nat.dvd_gcd (hd 0 0) (hd 1 1)) (hd 0 1) : k.natAbs ∣ g)
+    have hk1 : k = 1 := by
+      have := Nat.dvd_one.mp hone
+      omega
+    simpa [he, hk1] using hB
 
 /-- For `n ≠ 0`, every primitive matrix of determinant `n` can be moved into
 `primitiveReps n` by left multiplication by `SL(2, ℤ)`. -/

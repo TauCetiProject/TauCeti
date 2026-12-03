@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Xiangmiao Yin
 -/
 module
 
@@ -150,5 +150,25 @@ theorem Coprime.mul_div_totient_mul {K : Type*} [DivisionSemiring K] {m n : ℕ}
   rw [totient_mul h]
   push_cast
   exact (cast_commute _ _).mul_div_mul_comm (cast_commute _ _).inv_right₀
+
+/-- Among the natural numbers below `k * g`, exactly `k * g.totient` are coprime to `g`. -/
+theorem card_filter_range_coprime_mul (g k : ℕ) :
+    ((Finset.range (k * g)).filter (g.Coprime ·)).card = k * g.totient := by
+  rw [← Nat.count_eq_card_filter_range]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul, Nat.count_add']
+    simp only [Nat.coprime_add_self_right]
+    rw [ih, Nat.count_eq_card_filter_range, ← Nat.totient_eq_card_coprime, Nat.succ_mul]
+
+/-- The number of residues modulo `d` coprime to `gcd a d`, expressed using the totient. -/
+theorem sum_coprime_residues (a d : ℕ) :
+    (∑ b : Fin d, if (a.gcd d).Coprime b.val then 1 else 0) =
+      d / a.gcd d * (a.gcd d).totient := by
+  rw [Fin.sum_univ_eq_sum_range (fun b ↦ if (a.gcd d).Coprime b then 1 else 0) d,
+    ← Finset.sum_filter, ← Finset.card_eq_sum_ones]
+  have h := card_filter_range_coprime_mul (a.gcd d) (d / a.gcd d)
+  rwa [Nat.div_mul_cancel (Nat.gcd_dvd_right a d)] at h
 
 end Nat
