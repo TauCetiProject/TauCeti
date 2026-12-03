@@ -13,7 +13,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
-import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD.Associativity
+import TauCeti.LowDimTopology.Bordered.TypeA.Restrict
 import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
@@ -22,10 +22,12 @@ import TauCeti.RingTheory.Idempotents.Corner.Peirce
 Gluing a bordered three-manifold with one boundary component, whose type `A` module is `M` over
 `B`, a bordered cobordism, whose type `DA` bimodule is `P = ^B P_A`, and a bordered three-manifold
 with two boundary components, whose type `DD` structure is `N` over `A` and `E`, can be done in
-either order. This file proves that the two box tensor products agree,
-`(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`,
-for an `A∞` module `M` whose operations vanish from some arity on, over a ring of characteristic
-two, when `N` is bounded or the operations of `P` vanish from some arity on.
+either order. This file proves the associativity `(M ⊠ P) ⊠ N ≅ M ⊠ (P ⊠ N)` in the following
+form: the reassociation of row vectors embeds those of `M ⊠ (P ⊠ N)` into those of `(M ⊠ P) ⊠ N`
+and intertwines the two box tensor differentials on the row vectors whose entries lie in the
+summands of the idempotents of `E` of their generators. It does so for an `A∞` module `M` whose
+operations vanish from some arity on, over a ring of characteristic two, when `N` is bounded or
+the operations of `P` vanish from some arity on.
 
 Both sides are type `D` structures over `E`, realized through the differential `E`-modules they
 induce (`TauCeti.LowDimTopology.Bordered.TypeA.TypeDD`): for a type `DD` structure `N'` over `B`
@@ -61,8 +63,8 @@ idempotents of `E` of their generators. The proof has three steps.
   others, so the box tensor differential of a row vector supported on them is that of the
   restriction there and vanishes elsewhere
   (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_act_eq_zero`). Cutting each entry
-  of `E ⊗ M` along the idempotents of `E`, which sum to `1`, recovers it.
+  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero`). Cutting each
+  entry of `E ⊗ M` along the idempotents of `E`, which sum to `1`, recovers it.
 
 ## Main definitions
 
@@ -71,16 +73,12 @@ idempotents of `E` of their generators. The proof has three steps.
 
 ## Main results
 
-* `TauCeti.TypeDStructure.typeABoxDifferential_comp_apply`: maps of modules intertwining the
-  operations intertwine the box tensor differentials.
-* `TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxDifferential_reindex_apply`: box tensor differentials of
-  restrictions and relabellings of type `D` structures.
 * `TauCeti.TypeDAStructure.rTensor_typeABoxAct_lTensor_apply`: the operations of `E ⊗ (M ⊠ P)` are
   those of `(E ⊗ M) ⊠ (P ⊗ [I_E])`.
-* `TauCeti.TypeDAStructure.typeABoxDifferential_lTensor_typeABoxModule`: associativity,
-  `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`.
+* `TauCeti.TypeDAStructure.typeABoxDifferential_lTensor_typeABoxModule`: associativity; the
+  reassociation `TauCeti.TypeDStructure.typeABoxTypeDDRowAssoc` intertwines the differentials of
+  `M ⊠ (P ⊠ N)` and `(M ⊠ P) ⊠ N` on row vectors whose entries lie in the `E`-idempotent summands
+  of their generators.
 
 ## References
 
@@ -98,86 +96,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 namespace TypeDStructure
-
-variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
-  {d : A →ₗ[R] A} {S : Type*} {ι : S → A} {X : Type*} [Fintype X] [DecidableEq X]
-  (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M)
-
-/-- **Box tensor differentials commute with maps of modules.** A linear map `e : M → M'`
-intertwining the operations of two `A∞` modules intertwines their box tensor differentials with
-`N`, applied to the row vectors entrywise, when the operations of both matrix modules along the
-coefficient matrix of `N` vanish from some arity on. -/
-theorem typeABoxDifferential_comp_apply {M' : Type*} [AddCommGroup M'] [Module R M']
-    (Mm' : UngradedAInfinityRightModule d M') (e : M →ₗ[R] M')
-    (he : ∀ n a m, Mm'.act n a (e m) = e (Mm.act n a m)) {K : ℕ}
-    (hK : ∀ n, K ≤ n → (Mm.matrixAct X n fun _ => N.coeff) = 0)
-    (hK' : ∀ n, K ≤ n → (Mm'.matrixAct X n fun _ => N.coeff) = 0) (φ : X → M) (z : X) :
-    N.typeABoxDifferential Mm' (fun x => e (φ x)) z = e (N.typeABoxDifferential Mm φ z) := by
-  rw [N.typeABoxDifferential_apply_eq_sum Mm' hK', N.typeABoxDifferential_apply_eq_sum Mm hK]
-  simp only [map_sum]
-  refine sum_congr rfl fun n _ => sum_congr rfl fun x _ => ?_
-  split_ifs
-  · exact he _ _ _
-  · exact (map_zero e).symm
-
-variable {p : X → Prop} [DecidablePred p] (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0)
-
-include hp in
-/-- **The box tensor differential of a restriction.** If no coefficient of `N` leads from the
-generators satisfying `p` to the others, the box tensor differential of the restriction of `N` to
-them is that of `N` on row vectors vanishing off them, when the operations of `M` vanish from some
-arity on. -/
-theorem typeABoxDifferential_restrict_apply_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) {φ : X → M} (hφ : ∀ x, ¬p x → φ x = 0) (z : {x // p x}) :
-    (N.restrict p hp).typeABoxDifferential Mm (fun x => φ x) z = N.typeABoxDifferential Mm φ z := by
-  rw [typeABoxDifferential_def, typeABoxDifferential_def,
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (K := K) fun n hn => by
-      rw [UngradedAInfinityRightModule.matrix_act,
-        Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), _root_.zero_apply],
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (K := K) fun n hn => by
-      rw [UngradedAInfinityRightModule.matrix_act,
-        Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), _root_.zero_apply]]
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  refine (Mm.matrixAct_apply_of_injective_of_forall_notMem_range Subtype.val_injective _ _
-    (fun _ _ _ => by rw [restrict_coeff]) (fun _ a b hb => hp _ _ a.property fun hpb =>
-      hb ⟨⟨b, hpb⟩, rfl⟩) (fun a ha => hφ a fun hpa => ha ⟨⟨a, hpa⟩, rfl⟩) z).symm
-
-omit [DecidablePred p] in
-include hp in
-/-- **The box tensor differential does not leave a closed set of generators.** If no coefficient
-of `N` leads from the generators satisfying `p` to the others, the box tensor differential of a
-row vector vanishing off them vanishes off them, when the operations of `M` vanish from some arity
-on. -/
-theorem typeABoxDifferential_apply_eq_zero_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) {φ : X → M} (hφ : ∀ x, ¬p x → φ x = 0) {z : X}
-    (hz : ¬p z) : N.typeABoxDifferential Mm φ z = 0 := by
-  rw [N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero Mm hK]
-  refine sum_eq_zero fun n _ => sum_eq_zero fun x _ => ?_
-  split_ifs with hxz
-  · by_cases hx0 : p (x 0)
-    · -- A path from a generator satisfying `p` to one that does not steps out of `p`.
-      obtain ⟨l, hl⟩ : ∃ l : Fin n, p (x l.castSucc) ∧ ¬p (x l.succ) := by
-        by_contra! hne
-        have hmem (k : Fin (n + 1)) : p (x k) := by
-          induction k using Fin.induction with
-          | zero => exact hx0
-          | succ k ih => exact hne k ih
-        exact hz (hxz ▸ hmem (Fin.last n))
-      rw [(Mm.act n).map_coord_zero l (hp _ _ hl.1 hl.2), LinearMap.zero_apply]
-    · rw [hφ _ hx0, map_zero]
-  · rfl
-
-/-- **The box tensor differential of a relabelling.** Relabelling the generators of `N` along an
-equivalence `e : X ≃ X'` relabels its box tensor differential. -/
-theorem typeABoxDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq X'] (e : X ≃ X')
-    (φ : X → M) (z : X) :
-    (N.reindex e).typeABoxDifferential Mm (φ ∘ e.symm) (e z) = N.typeABoxDifferential Mm φ z := by
-  have hcoeff : (N.reindex e).coeff = Matrix.reindex e e N.coeff := by
-    ext x y
-    rw [reindex_coeff, Matrix.reindex_apply, Matrix.submatrix_apply]
-  rw [typeABoxDifferential_def, typeABoxDifferential_def, hcoeff,
-    UngradedAInfinityRightModule.twistedDifferential_reindex_apply]
 
 /-! ### Reassociating row vectors -/
 
@@ -227,6 +145,20 @@ variable {R A B E : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 /-! ### Extending `M ⊠ P` by a differential algebra -/
 
 section LTensor
+
+variable (ιE) in
+/-- The map from `E ⊗ (M ⊠ P)` to the row vectors of `(E ⊗ M) ⊠ (P ⊗ [I_E])` of
+`rTensor_typeABoxAct_lTensor_apply`: the entry at `(y, u)` is the entry at `y`, multiplied on the
+right by `ιE u` in the factor `E`. -/
+private noncomputable def lTensorRow : E ⊗[R] (Y → M) →ₗ[R] Y × U → E ⊗[R] M :=
+  LinearMap.pi fun q : Y × U => (LinearMap.mulRight R (ιE q.2)).rTensor M ∘ₗ
+    LinearMap.proj q.1 ∘ₗ (TensorProduct.piRight R R E fun _ : Y => M).toLinearMap
+
+omit [Fintype U] [DecidableEq U] [CharP R 2] in
+private theorem lTensorRow_apply (ξ : E ⊗[R] (Y → M)) (q : Y × U) :
+    lTensorRow ιE ξ q = (LinearMap.mulRight R (ιE q.2)).rTensor M
+      (TensorProduct.piRight R R E (fun _ : Y => M) ξ q.1) :=
+  (rfl)
 
 /-- One cut of the operations of `(E ⊗ M) ⊠ (P ⊗ [I_E])` on pure tensors: along a cut `x` of the
 inputs `aᵢ ⊗ eᵢ` into `k` blocks, the operation of the matrix module of `E ⊗ M` on the row vector
@@ -279,8 +211,7 @@ private theorem rTensor_typeABoxAct_lTensor_tmul_apply (hM : ∃ K, ∀ k, K ≤
         (((P.typeABoxModule Mm hM).lTensor hE).act n (fun i => a i ⊗ₜ[R] e i) (e₀ ⊗ₜ[R] ψ)) y) := by
   have ⟨K, hK⟩ := hM
   have hK' : ∀ k, K + 1 ≤ k → Mm.act k = 0 := fun k hk => hK k (by omega)
-  have hKE : ∀ k, K + 1 ≤ k → (Mm.lTensor hE).act k = 0 := fun k hk =>
-    Mm.lTensor_act_eq_zero hE (by omega) (hK k (by omega))
+  have hKE := Mm.lTensor_act_eq_zero_of_le hE hK
   rw [UngradedAInfinityRightModule.lTensor_act_tmul_tmul, typeABoxModule_act, map_add,
     Pi.add_apply, map_add]
   simp only [TensorProduct.piRight_apply, TensorProduct.piRightHom_tmul, LinearMap.rTensor_tmul,
@@ -328,24 +259,15 @@ theorem rTensor_typeABoxAct_lTensor_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act
           (TensorProduct.piRight R R E (fun _ : Y => M) ξ p.1)) (y, u) =
       (LinearMap.mulRight R (ιE u)).rTensor M (TensorProduct.piRight R R E (fun _ : Y => M)
         (((P.typeABoxModule Mm hM).lTensor hE).act n c ξ) y) := by
-  -- Both sides are additive in `ξ`, so it suffices to treat pure tensors `e₀ ⊗ ψ`.
+  -- The row vector on the left is `lTensorRow ιE ξ`, additive in `ξ`, so it suffices to treat
+  -- pure tensors `e₀ ⊗ ψ`.
+  change (P.rTensor ιE hE hι hιι hsum).typeABoxAct (Mm.lTensor hE) n c (lTensorRow ιE ξ) (y, u) = _
   induction ξ using TensorProduct.inductionOn with
-  | add ξ ξ' hξ hξ' =>
-    have hadd : (fun p : Y × U => (LinearMap.mulRight R (ιE p.2)).rTensor M
-        (TensorProduct.piRight R R E (fun _ : Y => M) (ξ + ξ') p.1)) =
-        (fun p : Y × U => (LinearMap.mulRight R (ιE p.2)).rTensor M
-          (TensorProduct.piRight R R E (fun _ : Y => M) ξ p.1)) +
-        (fun p : Y × U => (LinearMap.mulRight R (ιE p.2)).rTensor M
-          (TensorProduct.piRight R R E (fun _ : Y => M) ξ' p.1)) := by
-      funext p
-      simp only [map_add, Pi.add_apply]
-    rw [hadd, map_add, Pi.add_apply, hξ, hξ', map_add, map_add, Pi.add_apply, map_add]
+  | add ξ ξ' hξ hξ' => simp only [map_add, Pi.add_apply, hξ, hξ']
   | tmul e₀ ψ =>
-    have hv : (fun p : Y × U => (LinearMap.mulRight R (ιE p.2)).rTensor M
-        (TensorProduct.piRight R R E (fun _ : Y => M) (e₀ ⊗ₜ[R] ψ) p.1)) =
-        fun p => (e₀ * ιE p.2) ⊗ₜ[R] ψ p.1 := by
+    have hv : lTensorRow ιE (e₀ ⊗ₜ[R] ψ) = fun p => (e₀ * ιE p.2) ⊗ₜ[R] ψ p.1 := by
       funext p
-      simp
+      simp [lTensorRow_apply]
     rw [hv]
     -- Both sides are multilinear in the inputs, so it suffices to treat pure tensors `aᵢ ⊗ eᵢ`.
     exact MultilinearMap.map_apply_eq_map_apply_of_tmul
@@ -365,20 +287,6 @@ section Associativity
 
 variable {T : Type*} [DecidableEq T] {ιA : T → A} {idemA : Y → T} {X : Type*} [Fintype X]
   [DecidableEq X] (N : TypeDDStructure dA dE ιA ιE X)
-
-variable (ιE) in
-/-- The map from `E ⊗ (M ⊠ P)` to the row vectors of `(E ⊗ M) ⊠ (P ⊗ [I_E])` of
-`rTensor_typeABoxAct_lTensor_apply`: the entry at `(y, u)` is the entry at `y`, multiplied on the
-right by `ιE u` in the factor `E`. -/
-private noncomputable def lTensorRow : E ⊗[R] (Y → M) →ₗ[R] Y × U → E ⊗[R] M :=
-  LinearMap.pi fun q : Y × U => (LinearMap.mulRight R (ιE q.2)).rTensor M ∘ₗ
-    LinearMap.proj q.1 ∘ₗ (TensorProduct.piRight R R E fun _ : Y => M).toLinearMap
-
-omit [Fintype U] [DecidableEq U] [CharP R 2] in
-private theorem lTensorRow_apply (ξ : E ⊗[R] (Y → M)) (q : Y × U) :
-    lTensorRow ιE ξ q = (LinearMap.mulRight R (ιE q.2)).rTensor M
-      (TensorProduct.piRight R R E (fun _ : Y => M) ξ q.1) :=
-  (rfl)
 
 /-- The row vector `φ` of `M ⊠ (P ⊠ N)` extended by zero from the generators `y ⊗ x` of `P ⊠ N`
 to all generators `(y ⊗ u) ⊗ x` of `(P ⊗ [I_E]) ⊠ N`. -/
@@ -435,7 +343,7 @@ private theorem exists_matrixAct_lTensor_typeABoxModule_eq_zero
       (Mm.lTensor hE) hME ⟨L, fun l hl => P.rTensor_coeff_eq_zero (hL l hl)⟩
     refine ⟨K₁ + K₂ + 1, fun n hn => ?_, fun n hn => ?_⟩
     · rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _
-        (UngradedAInfinityRightModule.lTensor_act_eq_zero _ hE (by omega) (hK₁ n (by omega))),
+        (UngradedAInfinityRightModule.lTensor_act_eq_zero_of_le _ hE hK₁ n (by omega)),
         _root_.zero_apply]
     · rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK₂ n (by omega)),
         _root_.zero_apply]
@@ -499,11 +407,11 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
       TypeDStructure.typeABoxDifferential_reindex_apply, boxTensorTypeD_eq_restrict,
       TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero _ _ _ hK hext0,
       coe_boxTensorTypeDDEquiv_symm_apply]
-  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_act_eq_zero _ _ hp hK hext0
+  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero _ _ hp hK hext0
       fun hq => hyu ⟨congrArg Prod.fst hq, congrArg Prod.snd hq⟩
 
 /-- **Associativity of the box tensor product of a type `A` module with a type `DD` structure,
-`(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`.** Let `M` be an `A∞` module over `B` whose operations vanish from
+`(M ⊠ P) ⊠ N ≅ M ⊠ (P ⊠ N)`.** Let `M` be an `A∞` module over `B` whose operations vanish from
 some arity on, `^B P_A` a type `DA` bimodule compatible with right idempotents `idemA` over
 orthogonal idempotents of `A`, and `N` a type `DD` structure over `A` and a differential algebra
 `E` whose idempotents are orthogonal cycles summing to `1`, with `N` bounded or the operations of
@@ -525,9 +433,7 @@ theorem typeABoxDifferential_lTensor_typeABoxModule (hdB : IsUngradedDGAlgebra d
       N.typeABoxTypeDDRowAssoc idemA
         ((P.boxTensorTypeDD N hP hιA hdB hE hι hιι hsum hιo h).typeABoxDifferential
           (Mm.lTensor hE) φ) := by
-  have hME : ∃ K, ∀ k, K ≤ k → (Mm.lTensor hE).act k = 0 :=
-    let ⟨K, hK⟩ := hM
-    ⟨K + 1, fun k hk => Mm.lTensor_act_eq_zero hE (by omega) (hK k (by omega))⟩
+  have hME := Mm.exists_forall_ge_lTensor_act_eq_zero hE hM
   have h' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0 :=
     h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => P.rTensor_coeff_eq_zero (hK k hk)⟩
   -- Cut each entry along the idempotents of `E`, which sum to `1`.
