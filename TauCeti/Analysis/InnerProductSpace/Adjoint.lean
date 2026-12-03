@@ -229,7 +229,6 @@ theorem _root_.IsStarNormal.notMem_spectrum_of_forall_mul_norm_le {T : E →L[�
     r ∉ spectrum 𝕜 T := by
   set S := algebraMap 𝕜 (E →L[𝕜] E) r - T
   have hS : IsStarNormal S := by
-    have := hT
     simp only [S, Algebra.algebraMap_eq_smul_one]
     exact Commute.isStarNormal_sub ((Commute.one_left _).smul_left r)
   have hb : ∀ x, ‖x‖ ≤ c⁻¹ * ‖S x‖ := fun x ↦ by
@@ -270,7 +269,7 @@ theorem exists_adjoint_apply_eq_and_norm_le [CompleteSpace E] [CompleteSpace F] 
   have : CompleteSpace T.range := hclo.completeSpace_coe
   set e := T.equivRange hanti.injective hclo
   -- `T x` is `e x`, viewed in `F`.
-  have he (x : E) : T x = (e x : F) := rfl
+  have he (x : E) : T x = (e x : F) := by simp [e]
   refine ⟨(adjoint (e.symm : T.range →L[𝕜] E) y : F), ext_inner_right 𝕜 fun x ↦ ?_, ?_⟩
   · rw [adjoint_inner_left, he, ← Submodule.coe_inner, adjoint_inner_left,
       ContinuousLinearEquiv.coe_coe, e.symm_apply_apply]
