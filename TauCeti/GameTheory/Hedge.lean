@@ -9,7 +9,6 @@ public import TauCeti.GameTheory.Regret
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Fintype.Order
 import Mathlib.Tactic.Linarith
 import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
 
@@ -130,14 +129,9 @@ initial log potential plus `η` times its cumulative expected payoff and the cor
 theorem log_hedgePotential_le (η : ℝ) {u : ℕ → ι → ℝ} {Δ : ℝ} (hu : HasRange u Δ) (T : ℕ) :
     Real.log (hedgePotential η u T) ≤ Real.log (Fintype.card ι) +
       η * (∑ t ∈ range T, (hedge η).play u t ⬝ᵥ u t) + η ^ 2 * Δ ^ 2 * T / 8 := by
-  have hc (t : ℕ) (i : ι) : u t i ∈ Set.Icc (⨅ j, u t j) ((⨅ j, u t j) + Δ) := by
-    have : Nonempty ι := ⟨i⟩
-    refine Set.mem_Icc.2 ⟨Finite.ciInf_le (u t) i, ?_⟩
-    have hlower : u t i - Δ ≤ ⨅ j, u t j := le_ciInf fun j ↦
-      sub_le_comm.mp (hu.sub_le t i j)
-    exact sub_le_iff_le_add.mp hlower
-  have hsum := sum_le_sum (s := range T) fun t _ ↦
-    log_hedgePotential_succ_sub_log_le η t (hc t)
+  have hsum := sum_le_sum (s := range T) fun t _ ↦ by
+    obtain ⟨c, hc⟩ := hu.exists_mem_Icc t
+    exact log_hedgePotential_succ_sub_log_le η t hc
   rw [sum_range_sub (fun t ↦ Real.log (hedgePotential η u t))] at hsum
   -- Sum the expected payoffs and count the identical per-round corrections.
   rw [sum_add_distrib, ← mul_sum, sum_const, card_range, nsmul_eq_mul] at hsum
