@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Basic.Real.Basic
@@ -263,14 +262,16 @@ theorem maxFinite_pos : 0 < F.maxFinite := by
   apply mul_pos _ (zpow_pos F.radix_pos _)
   exact_mod_cast (sub_pos.mpr F.one_lt_significand_bound)
 
-/-- Every valid representation has magnitude at most the greatest finite number. -/
-theorem abs_value_le_maxFinite {M e : ℤ} (h : F.Valid M e) :
+/-- A representation with bounded significand and exponent has magnitude at most the greatest
+finite number, even below the format's least exponent. -/
+theorem abs_value_le_maxFinite {M e : ℤ}
+    (hM_bound : |M| < (F.radix : ℤ) ^ F.precision) (he_max : e ≤ F.emax) :
     |F.value M e| ≤ F.maxFinite := by
   have hM : (|M| : ℝ) ≤ ((F.radix : ℝ) ^ F.precision - 1) := by
-    exact_mod_cast (Int.le_sub_one_of_lt h.1)
+    exact_mod_cast (Int.le_sub_one_of_lt hM_bound)
   have he : (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) ≤
       (F.radix : ℝ) ^ (F.emax - (F.precision : ℤ) + 1) :=
-    zpow_le_zpow_right₀ F.one_le_radix (by have := h.2.2; omega)
+    zpow_le_zpow_right₀ F.one_le_radix (by omega)
   rw [abs_value, maxFinite_def, value_def, value_def]
   push_cast
   exact mul_le_mul hM he (le_of_lt (zpow_pos F.radix_pos _))
@@ -279,7 +280,8 @@ theorem abs_value_le_maxFinite {M e : ℤ} (h : F.Valid M e) :
 /-- Every number has magnitude at most the largest finite number. -/
 theorem abs_le_maxFinite {x : ℝ} (hx : x ∈ F.numbers) : |x| ≤ F.maxFinite := by
   rcases hx with ⟨M, e, h, rfl⟩
-  exact F.abs_value_le_maxFinite h
+  obtain ⟨hM, _, he⟩ := F.valid_iff.mp h
+  exact F.abs_value_le_maxFinite hM he
 
 /-- The largest finite value is the greatest number of the format. -/
 theorem isGreatest_numbers : IsGreatest F.numbers F.maxFinite :=
