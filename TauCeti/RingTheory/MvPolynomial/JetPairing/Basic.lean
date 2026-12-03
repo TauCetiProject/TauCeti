@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -158,8 +159,8 @@ theorem coeff_jetPairingDualEquiv_symm
   -- The equivalence rewrites use the coefficient-function type underlying MvPowerSeries.
   erw [LinearEquiv.symm_trans_apply, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
-  rw [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def,
-    smul_eq_mul, Module.Basis.constr_symm_apply, coe_basisMonomials]
+  rw [LinearEquiv.smulOfUnit_symm_apply, smul_eq_mul, Module.Basis.constr_symm_apply,
+    coe_basisMonomials]
 
 end CommSemiring
 

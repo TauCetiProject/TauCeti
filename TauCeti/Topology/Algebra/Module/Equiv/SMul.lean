@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Rescaling continuous linear equivalences
@@ -94,7 +95,8 @@ variable {R M : Type*} [CommSemiring R] [TopologicalSpace R] [AddCommMonoid M] [
 /-- The inverse of multiplication by a unit `a`, evaluated at a fixed vector `y`, depends
 continuously on `a`: it is `a⁻¹ • y`, and inversion is continuous on the units. -/
 theorem continuous_smulOfUnit_symm_apply (y : M) :
-    Continuous fun a : Rˣ ↦ (smulOfUnit a : M ≃ₗ[R] M).symm y :=
-  Units.continuous_coe_inv.smul continuous_const
+    Continuous fun a : Rˣ ↦ (smulOfUnit a : M ≃ₗ[R] M).symm y := by
+  simp_rw [smulOfUnit_symm_apply]
+  exact Units.continuous_coe_inv.smul continuous_const
 
 end LinearEquiv
