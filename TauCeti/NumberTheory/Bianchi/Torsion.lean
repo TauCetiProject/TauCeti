@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.Bianchi.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Kleinian.Basic
+import TauCeti.NumberTheory.Bianchi.Discrete
 import TauCeti.NumberTheory.NumberField.Ideal.Norm
 import TauCeti.NumberTheory.NumberField.ProjectiveCongruence
 
@@ -15,6 +18,9 @@ import TauCeti.NumberTheory.NumberField.ProjectiveCongruence
 
 The integral projective torsion-freeness criterion passes to `bianchiGamma` by injective
 scalar extension. In degree at most two it applies when the level contains neither `2` nor `3`.
+For an imaginary quadratic field the Bianchi group is moreover discrete, so such a principal
+congruence subgroup is a torsion-free Kleinian group (`TauCeti.isTorsionFreeKleinian_bianchiGamma`):
+it acts properly discontinuously and freely on hyperbolic three-space.
 -/
 
 public section
@@ -47,5 +53,17 @@ theorem isMulTorsionFree_bianchiGamma_of_finrank_le_two (ι : K →+* ℂ)
     IsMulTorsionFree (bianchiGamma K ι I) :=
   isMulTorsionFree_bianchiGamma_of_absNorm ι
     (I.absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
+
+/-- For an imaginary quadratic field `K`, the Bianchi principal congruence subgroup at a level
+containing neither `2` nor `3` is a torsion-free Kleinian group: it is a subgroup of the discrete
+group `bianchi K ι`, and it is torsion free. -/
+theorem isTorsionFreeKleinian_bianchiGamma [IsTotallyComplex K] (ι : K →+* ℂ)
+    (hK : Module.finrank ℚ K = 2) {I : Ideal (𝓞 K)} (h₂ : (2 : 𝓞 K) ∉ I) (h₃ : (3 : 𝓞 K) ∉ I) :
+    (bianchiGamma K ι I).IsTorsionFreeKleinian := by
+  have := discreteTopology_bianchi_of_isTotallyComplex ι hK
+  have hle : bianchiGamma K ι I ≤ bianchi K ι := bianchiGamma_top K ι ▸ bianchiGamma_mono K ι le_top
+  have := isMulTorsionFree_bianchiGamma_of_finrank_le_two ι hK.le h₂ h₃
+  exact Subgroup.isTorsionFreeKleinian_iff_discreteTopology_and_isMulTorsionFree.2
+    ⟨.of_subset (s := (bianchi K ι : Set PSL(2, ℂ))) ‹_› hle, this⟩
 
 end TauCeti
