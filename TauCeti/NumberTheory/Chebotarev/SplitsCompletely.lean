@@ -149,23 +149,12 @@ theorem ncard_primesOver_eq_finrank_of_mem_frobeniusPrimeSet {F N : Type*} [Fiel
   rw [← zpowers_eq_stabilizer_of_isArithFrobAt Q hγ, Subgroup.zpowers_le]
   exact hfix (γ • Q₀) ⟨inferInstance, inferInstance⟩ (hσ.conj γ).mem_stabilizer
 
-end Chebotarev
-
-end NumberField
-
-namespace IntermediateField
-
-open NumberField.Chebotarev Module
-
-variable {K N : Type*} [Field K] [NumberField K] [Field N] [NumberField N]
-  [Algebra K N] [IsGalois K N]
-
 /-- A prime in a Frobenius fibre splits completely in an intermediate field exactly when
 every member of its Frobenius class fixes that field pointwise. -/
-theorem ncard_primesOver_eq_finrank_iff_carrier_subset (E : IntermediateField K N)
-    {v : HeightOneSpectrum (𝓞 K)} {C : ConjClasses (N ≃ₐ[K] N)}
-    (hv : v ∈ frobeniusPrimeSet K N C) :
-    (v.asIdeal.primesOver (𝓞 E)).ncard = finrank K E ↔ C.carrier ⊆ E.fixingSubgroup := by
+theorem ncard_primesOver_eq_finrank_iff_carrier_subset_fixingSubgroup_of_mem_frobeniusPrimeSet
+    {E : IntermediateField K L} {v : HeightOneSpectrum (𝓞 K)} {C : ConjClasses (L ≃ₐ[K] L)}
+    (hv : v ∈ frobeniusPrimeSet K L C) :
+    (v.asIdeal.primesOver (𝓞 E)).ncard = Module.finrank K E ↔ C.carrier ⊆ E.fixingSubgroup := by
   rw [Ideal.ncard_primesOver_eq_finrank_iff_forall_stabilizer_le]
   constructor
   · intro h σ hσ
@@ -181,4 +170,6 @@ theorem ncard_primesOver_eq_finrank_iff_carrier_subset (E : IntermediateField K 
     rw [← Ideal.zpowers_eq_stabilizer_of_isArithFrobAt Q hγ, Subgroup.zpowers_le]
     exact h (isConj_iff.mpr ⟨γ, rfl⟩)
 
-end IntermediateField
+end Chebotarev
+
+end NumberField

@@ -46,9 +46,9 @@ private theorem le_iff_eventually_splitCompletely_imp_splitCompletely_of_isGaloi
   have : CharZero K := (algebraMap K N).charZero
   have : NumberField K := NumberField.of_tower ℚ N K
   rw [eventually_cofinite_iff_forall_frobeniusClass (L := N) (S := fun C ↦
-    C.carrier ⊆ F.fixingSubgroup → C.carrier ⊆ E.fixingSubgroup) (fun hv ↦ by
-      rw [ncard_primesOver_eq_finrank_iff_carrier_subset F hv,
-        ncard_primesOver_eq_finrank_iff_carrier_subset E hv])]
+    C.carrier ⊆ F.fixingSubgroup → C.carrier ⊆ E.fixingSubgroup) fun hv ↦ by
+    simp only
+      [ncard_primesOver_eq_finrank_iff_carrier_subset_fixingSubgroup_of_mem_frobeniusPrimeSet hv]]
   refine ⟨fun h _ hF ↦ hF.trans (fixingSubgroup_le h), fun h ↦ ?_⟩
   apply IsGalois.intermediateFieldEquivSubgroup.le_iff_le.mp
   intro σ hσ
@@ -66,8 +66,8 @@ private theorem le_iff_eventually_exists_inertiaDeg_eq_one_imp_splitCompletely_o
   have : NumberField K := NumberField.of_tower ℚ N K
   rw [eventually_cofinite_iff_forall_frobeniusClass (L := N) (S := fun C ↦
     (∃ σ ∈ C.carrier, σ ∈ F.fixingSubgroup) → C.carrier ⊆ E.fixingSubgroup) (fun hv ↦ by
-      rw [exists_inertiaDeg_one_iff_class_meets F hv,
-        ncard_primesOver_eq_finrank_iff_carrier_subset E hv])]
+      simp only [exists_inertiaDeg_eq_one_iff_exists_mem_fixingSubgroup_of_mem_frobeniusPrimeSet hv,
+        ncard_primesOver_eq_finrank_iff_carrier_subset_fixingSubgroup_of_mem_frobeniusPrimeSet hv])]
   constructor
   · rintro h C ⟨σ, hσC, hσF⟩
     rw [← ConjClasses.mem_carrier_iff_mk_eq.mp hσC]
