@@ -56,6 +56,18 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
 
 public section
 
+namespace Multiset
+
+/-- For `w ≠ 0`, `∏_{x ∈ a} (x + w) = w^|a| ∏_{x ∈ a} (x w⁻¹ + 1)`. -/
+theorem prod_map_add_eq_pow_mul {K : Type*} [Field K] (a : Multiset K) {w : K} (hw : w ≠ 0) :
+    (a.map (· + w)).prod = w ^ a.card * (a.map fun x => x * w⁻¹ + 1).prod := by
+  rw [← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_mul]
+  congr 1
+  refine Multiset.map_congr rfl fun x _ => ?_
+  field_simp
+
+end Multiset
+
 namespace Finset
 
 /-- **Factoring the leading power out of a product of `q ^ k - 1`.** For `q ≠ 0` in a field,

@@ -11,7 +11,9 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
@@ -33,8 +35,8 @@ The convergence statements are proved on the closed disk `|z| ≤ 1`, the negati
 needed.
 
 Everything follows from the size of the coefficients: by Euler's limit formula,
-`Cₙ / n^(Σ a − Σ b − 1) → ∏_{x ∈ a} 1 / Γ(x)` for all parameters, and the ratio
-`Cₙ₊₁ / Cₙ = ∏ (x + n) / ((n + 1) ∏ (y + n))` is `1 + O(1 / n)`, so that
+`Cₙ / n^(Σ a − Σ b − 1) → ∏_{x ∈ a} 1 / Γ(x)` for all parameters, and the recurrence multiplier
+`∏ (x + n) / ((n + 1) ∏ (y + n))` is `1 + O(1 / n)`, so that
 `Cₙ₊₁ − Cₙ = O(n^(Re(Σ a − Σ b) − 2))`. Convergence for `z ≠ 1` is then Dirichlet's test.
 
 The identification of the sum with the principal branch of the function, and Abel's theorem on
@@ -72,70 +74,7 @@ open scoped Nat Topology
 
 namespace Complex
 
-/-! ### Products over multisets -/
-
-/-- For `w ≠ 0`, `∏_{x ∈ a} w^(x − c) = w^(Σ a − |a| c)`. -/
-theorem multiset_prod_map_cpow_sub (a : Multiset ℂ) (c : ℂ) {w : ℂ} (hw : w ≠ 0) :
-    (a.map fun x => w ^ (x - c)).prod = w ^ (a.sum - a.card * c) := by
-  induction a using Multiset.induction_on with
-  | empty => simp
-  | cons x a ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, ih, ← cpow_add _ _ hw, Multiset.sum_cons,
-      Multiset.card_cons]
-    congr 1
-    push_cast
-    ring
-
-/-- For `w ≠ 0`, `∏_{x ∈ a} (x + w) = w^|a| ∏_{x ∈ a} (x w⁻¹ + 1)`. -/
-theorem multiset_prod_map_add_eq_pow_mul (a : Multiset ℂ) {w : ℂ} (hw : w ≠ 0) :
-    (a.map (· + w)).prod = w ^ a.card * (a.map fun x => x * w⁻¹ + 1).prod := by
-  rw [← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_mul]
-  congr 1
-  refine Multiset.map_congr rfl fun x _ => ?_
-  field_simp
-
 /-! ### The size of the coefficients -/
-
-/-- **Euler's limit formula for `1 / Γ(y + n)`.** For every complex `y`,
-`n! n^(y − 1) / Γ(y + n) → 1` as `n → ∞`. -/
-theorem tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow (y : ℂ) :
-    Tendsto (fun n : ℕ => (Gamma (y + n))⁻¹ * (n ! * (n : ℂ) ^ (y - 1))) atTop (𝓝 1) := by
-  -- off the poles, `Γ(y + n) = (y)ₙ Γ(y)` and Euler's limit formula in Pochhammer form
-  have hpos : ∀ s : ℂ, (∀ m : ℕ, s ≠ -m) →
-      Tendsto (fun n : ℕ => (Gamma (s + n))⁻¹ * (n ! * (n : ℂ) ^ (s - 1))) atTop (𝓝 1) := by
-    intro s hs
-    have h := (tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval s).div_const (Gamma s)
-    rw [div_self (Gamma_ne_zero hs)] at h
-    refine h.congr fun n => ?_
-    rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul hs, mul_inv]
-    ring
-  -- crossing a pole: `1 / Γ(s + n) = (s + n) / Γ(s + 1 + n)` and `n^(s − 1) = n^s / n`
-  have hstep : ∀ s : ℂ, Tendsto (fun n : ℕ => (Gamma (s + 1 + n))⁻¹ *
-      (n ! * (n : ℂ) ^ (s + 1 - 1))) atTop (𝓝 1) →
-      Tendsto (fun n : ℕ => (Gamma (s + n))⁻¹ * (n ! * (n : ℂ) ^ (s - 1))) atTop (𝓝 1) := by
-    intro s h
-    have hlin : Tendsto (fun n : ℕ => s / n + 1) atTop (𝓝 1) := by
-      simpa using (tendsto_const_div_atTop_nhds_zero_nat s).add_const 1
-    have h' := h.mul hlin
-    rw [one_mul] at h'
-    refine h'.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
-    rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n),
-      show s + n + 1 = s + 1 + n by ring, add_sub_cancel_right, cpow_sub _ _ hn', cpow_one]
-    field_simp
-  -- descend from a parameter with positive real part
-  have hind : ∀ (j : ℕ) (s : ℂ), (∀ m : ℕ, s + j ≠ -m) →
-      Tendsto (fun n : ℕ => (Gamma (s + n))⁻¹ * (n ! * (n : ℂ) ^ (s - 1))) atTop (𝓝 1) := by
-    intro j
-    induction j with
-    | zero => intro s hs; exact hpos s (by simpa using hs)
-    | succ j ih =>
-      intro s hs
-      exact hstep s (ih (s + 1) fun m => by rw [add_assoc, add_comm 1]; exact_mod_cast hs m)
-  refine hind (⌈|y.re|⌉₊ + 1) y (ne_neg_natCast_of_re_pos ?_)
-  simp only [add_re, natCast_re, Nat.cast_add, Nat.cast_one, one_re]
-  linarith [Nat.le_ceil |y.re|, neg_abs_le y.re]
 
 /-- **The coefficient asymptotic of the generalized hypergeometric series** for `|a| = |b| + 1`:
 `Cₙ / n^(Σ a − Σ b − 1) → ∏_{x ∈ a} 1 / Γ(x)`, for all complex parameters. When an upper
@@ -164,7 +103,7 @@ theorem tendsto_regularizedHGFunCoeff_div_natCast_cpow {a b : Multiset ℂ}
   have hs0 : (n : ℂ) ^ (a.sum - b.sum - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hn')
   simp only [Multiset.prod_map_div, Multiset.prod_map_mul, Multiset.prod_map_inv,
     Multiset.map_const', Multiset.prod_replicate, regularizedHGFunCoeff]
-  rw [multiset_prod_map_cpow_sub _ _ hn', multiset_prod_map_cpow_sub _ _ hn', hpow, h, pow_succ]
+  rw [Multiset.prod_map_cpow_sub _ _ hn', Multiset.prod_map_cpow_sub _ _ hn', hpow, h, pow_succ]
   field_simp
 
 /-- The coefficients of the generalized hypergeometric series with `|a| = |b| + 1` are
@@ -194,13 +133,13 @@ theorem isTheta_regularizedHGFunCoeff {a b : Multiset ℂ}
   simp only [Function.comp_def, ofReal_natCast] at h'
   exact h'
 
-/-- The ratio `∏_{x ∈ a} (x + n) / (∏_{y ∈ b} (y + n) (n + 1))` of consecutive coefficients is
+/-- The recurrence multiplier `∏_{x ∈ a} (x + n) / (∏_{y ∈ b} (y + n) (n + 1))` is
 `1 + O(1 / n)` when `|a| = |b| + 1`. -/
 theorem isBigO_multiset_prod_map_add_div_sub_one {a b : Multiset ℂ}
     (h : Multiset.card a = Multiset.card b + 1) :
     (fun n : ℕ => (a.map (· + (n : ℂ))).prod / ((b.map (· + (n : ℂ))).prod * (n + 1)) - 1)
       =O[atTop] fun n : ℕ => (n : ℝ) ^ (-1 : ℝ) := by
-  -- the ratio is `R(1 / n)` for a rational function `R` with `R(0) = 1`
+  -- the recurrence multiplier is `R(1 / n)` for a rational function `R` with `R(0) = 1`
   have hd : ∀ s : Multiset ℂ, Differentiable ℂ fun t : ℂ => (s.map fun x => x * t + 1).prod := by
     intro s
     induction s using Multiset.induction_on with
@@ -218,7 +157,7 @@ theorem isBigO_multiset_prod_map_add_div_sub_one {a b : Multiset ℂ}
   · filter_upwards [eventually_ne_atTop 0] with n hn
     have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
     simp only [Function.comp_apply, hR0, R, one_div]
-    rw [multiset_prod_map_add_eq_pow_mul a hn', multiset_prod_map_add_eq_pow_mul b hn', h,
+    rw [Multiset.prod_map_add_eq_pow_mul a hn', Multiset.prod_map_add_eq_pow_mul b hn', h,
       pow_succ]
     field_simp
   · refine IsBigO.of_bound 1 ?_

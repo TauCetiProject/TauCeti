@@ -171,6 +171,22 @@ The derivative `TauCeti.hasDerivAt_sub_div_sub_cpow` is adapted from the lean-DL
 
 public section
 
+namespace Multiset
+
+/-- For `w ≠ 0`, `∏_{x ∈ a} w^(x − c) = w^(Σ a − |a| c)`. -/
+theorem prod_map_cpow_sub (a : Multiset ℂ) (c : ℂ) {w : ℂ} (hw : w ≠ 0) :
+    (a.map fun x => w ^ (x - c)).prod = w ^ (a.sum - a.card * c) := by
+  induction a using Multiset.induction_on with
+  | empty => simp
+  | cons x a ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, ih, ← Complex.cpow_add _ _ hw, Multiset.sum_cons,
+      Multiset.card_cons]
+    congr 1
+    push_cast
+    ring
+
+end Multiset
+
 open Complex ComplexConjugate Filter
 open scoped Topology
 
