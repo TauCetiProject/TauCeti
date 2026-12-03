@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.SphericalCap
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.SphericalCap.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 
 /-!
@@ -41,7 +41,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 point `p` of the unit circle, a unit vector `q` orthogonal to `p` and `0 ≤ R ≤ π`, the cap
 `{⟪x, p⟫ ≥ cos R}` (read as `sphereHeight (-p) x ≤ -cos R`) is the arc `{|θ| ≤ R}` of the
 arc-length parametrisation `θ ↦ cos θ p + sin θ q` centred at `p`. -/
-theorem setOf_sphereHeight_neg_le_eq_image_sphereGreatCircle [Fact (finrank ℝ E = 0 + 1 + 1)]
+theorem setOf_sphereHeight_neg_le_eq_image_sphereGreatCircle (hE : finrank ℝ E = 2)
     (p q : sphere (0 : E) 1) (hpq : ⟪(p : E), (q : E)⟫ = 0) {R : ℝ} (hR₀ : 0 ≤ R)
     (hRπ : R ≤ Real.pi) :
     {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R} =
@@ -52,7 +52,7 @@ theorem setOf_sphereHeight_neg_le_eq_image_sphereGreatCircle [Fact (finrank ℝ 
   simp only [mem_ofPred_eq, mem_image, mem_Icc]
   constructor
   · intro hx
-    obtain ⟨θ, ⟨hθ₁, hθ₂⟩, rfl⟩ := exists_mem_Ioc_sphereGreatCircle_eq p q hpq x
+    obtain ⟨θ, ⟨hθ₁, hθ₂⟩, rfl⟩ := exists_mem_Ioc_sphereGreatCircle_eq hE p q hpq x
     rw [key, neg_le_neg_iff, ← Real.cos_abs θ] at hx
     refine ⟨θ, abs_le.1 (not_lt.1 fun h ↦ ?_), rfl⟩
     exact (Real.cos_lt_cos_of_nonneg_of_le_pi hR₀ (abs_le.2 ⟨hθ₁.le, hθ₂⟩) h).not_ge hx
