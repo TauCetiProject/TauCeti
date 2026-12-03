@@ -37,10 +37,17 @@ a function which is `C²` on `Ω`, with derivatives through order two bounded on
 derivative `α`-Hölder on `Ω`, and `v - φ` tending to `0` at `∂Ω`. For `φ = 0`, every weak solution
 `u ∈ H¹₀(Ω)` agrees almost everywhere with an element of `C^{2,α}(Ω)` vanishing on `∂Ω`
 (`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`).
-Together with the existence of weak solutions
-(`TauCeti.PDE.exists_forall_energyFormH1_quasilinear_eq_and_holderOnWith_gradient_closure`, for
-`G` that is moreover `α`-Hölder on `closure Ω`), the problem with `φ = 0` has a solution in
-`C^{2,α}(Ω)`. No uniqueness is claimed.
+
+Together with the existence of weak solutions by Schauder's fixed-point theorem
+(`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq`), this solves the
+problem in `C^{2,α}`: under the same hypotheses it has a weak solution `u ∈ H¹(Ω)` with
+`u - g ∈ H¹₀(Ω)` which agrees almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` with
+`v - φ` vanishing on `∂Ω`
+(`exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend`, in the
+`TauCeti.PDE` namespace; for `φ = 0`,
+`TauCeti.PDE.exists_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend`). The
+divergence datum enters the existence theorem through `f - d`, which is bounded on `Ω`, so `G`
+itself need not lie in `L²(Ω)`. No uniqueness is claimed.
 
 ## The bootstrap
 
@@ -301,6 +308,122 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
       hα1 hA hAx hAs hAC hdA hf hG hg 0 (g := 0) (by simp)
       (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
+
+/-- **The quasilinear Dirichlet problem has a solution in `C^{2,α}`.** Let `0 < α < 1`, let
+`Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let `A(x, s)` be a field of matrices
+which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ` in `x` for every `s` and, for
+every `M`, `α`-Hölder in `x` with a constant independent of `s ∈ [-M, M]` and Lipschitz in
+`s ∈ [-M, M]` with a constant independent of `x`. Suppose that the entries of `A` are `C¹` in
+`(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for every `M`, let `f` be
+`α`-Hölder on `Ω`, let the vector field `G` have a weak divergence `d` on `Ω` which is `α`-Hölder on
+`Ω`, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. Then the problem
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`
+
+has a weak solution `u ∈ H¹(Ω)`, that is `u - g ∈ H¹₀(Ω)` and
+`∫_Ω ⟨A(x, u) ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test function `ψ`, which agrees almost
+everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` such that `v - φ` vanishes on `∂Ω`. No
+uniqueness is claimed; that every weak solution has this regularity is
+`TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`.
+Every `φ ∈ C^{2,α}(Ω)` has such a representative `g`: it is the restriction of a `C²` function on
+the whole space (`TauCeti.CkHolderSpaceOn.exists_contDiff_eq`), which lies in `H¹(Ω)` on the bounded
+set `Ω` (`TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact`). -/
+theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+      (fun x => A x s) lam Lam)
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
+    (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
+    (hdA : ∀ M : ℝ, ∃ K : ℝ≥0, ∀ i j, HolderOnWith K α
+      (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M))
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kd : ℝ≥0} (hG : HasWeakDivergenceOn volume Ω G d)
+    (hdH : HolderOnWith Kd α d Ω) (φ : CkHolderSpaceOn 2 α Ω ℝ) {g : W1p volume Ω 2}
+    (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend) :
+    ∃ u : W1p volume Ω 2, u - g ∈ w1p0Submodule volume Ω 2 ∧
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+        (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+          (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+            ∫ x in Ω, f x * ψ x) ∧
+      ∃ v : CkHolderSpaceOn 2 α Ω ℝ,
+        v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+          W1p.value u =ᵐ[volume.restrict Ω] v.extend := by
+  have hΩm : MeasurableSet (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) := Ω.isOpen.measurableSet
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA hAx hAs
+  -- The divergence datum is absorbed into the zeroth-order datum `f - d`, bounded on `Ω`.
+  have hF : MemLp (fun x => f x - d x) 2 (volume.restrict Ω) :=
+    ((hf.sub hdH).memLp_top hα hb hΩm subset_rfl).mono_exponent le_top
+  -- **Existence** of a weak solution, by Schauder's fixed-point theorem.
+  obtain ⟨u, hug, hu⟩ := exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq hAΩ hAm
+    hAc hb g (dirichletForcing (hF.toLp _))
+  have hu' : ∀ ψ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+      (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x := fun ψ => by
+    rw [hG.setIntegral_inner_gradient_add_setIntegral_mul_eq
+      ((hf.continuousOn hα).locallyIntegrableOn hΩm) ψ,
+      hu ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩, dirichletForcing_apply_eq_setIntegral]
+    refine integral_congr_ae ?_
+    filter_upwards [hF.coeFn_toLp, W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) ψ]
+      with x h₁ h₂
+    rw [h₁, h₂]
+  -- **Regularity** of every weak solution.
+  exact ⟨u, hug, hu',
+    exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq hb hbdry hα
+      hα1 hA hAx hAs hAC hdA hf hG hdH φ hug hg hu'⟩
+
+/-- **The quasilinear Dirichlet problem with zero boundary values has a solution in `C^{2,α}`.**
+Under the hypotheses of
+`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`, the
+problem
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`
+
+has a weak solution `u ∈ H¹₀(Ω)`, tested against every test function, which agrees almost
+everywhere on `Ω` with an element of `C^{2,α}(Ω)` vanishing on `∂Ω`. No uniqueness is claimed. -/
+theorem exists_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+      (fun x => A x s) lam Lam)
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
+    (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
+    (hdA : ∀ M : ℝ, ∃ K : ℝ≥0, ∀ i j, HolderOnWith K α
+      (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
+      ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M))
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kg : ℝ≥0} (hG : HasWeakDivergenceOn volume Ω G g)
+    (hg : HolderOnWith Kg α g Ω) :
+    ∃ u : W1p0 volume Ω 2,
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value (u : W1p volume Ω 2) x)) 0 0
+        (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+          (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+            ∫ x in Ω, f x * φ x) ∧
+      ∃ v ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ,
+        W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend := by
+  obtain ⟨u, hu0, hu, v, hv, huv⟩ :=
+    exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend hb
+      hbdry hα hα1 hA hAx hAs hAC hdA hf hG hg 0 (g := 0)
+      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
+  exact ⟨⟨u, by simpa using hu0⟩, hu, v, by simpa using hv, huv⟩
 
 end PDE
 
