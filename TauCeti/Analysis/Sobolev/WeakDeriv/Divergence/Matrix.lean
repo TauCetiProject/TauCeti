@@ -28,6 +28,8 @@ differentiable fields that the weak theory of matrix fields uses.
   row of `G` in the direction `a`, has weak divergence `⟪a, div G⟫`. This is the form of the
   divergence of a matrix field in, for instance,
   `TauCeti.coeFn_lerayProjection_heatSemigroup_eq_oseenKernel_convolution`.
+* `ContDiff.memLp_sum_fderiv_apply_of_hasCompactSupport`: the divergence `∑ᵢ ∂ᵢG eᵢ` of a `C¹`
+  compactly supported field lies in every `Lᵖ`.
 * `TauCeti.HasWeakFDerivOn.integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_fderiv`:
   integration by parts, `∫ ⟪G, Dψ⟫_HS = -∫ ⟪div G, ψ⟫` when `G` also has compact support and `ψ`
   has weak derivative `Dψ`, with matrices paired by the Hilbert–Schmidt inner product. So `div G`
@@ -40,7 +42,20 @@ public section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace ContinuousLinearMap
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
+
+/-- **The divergence of a `C¹` compactly supported field lies in every `Lᵖ`.** For a `C¹` field
+`G : E → E →L[ℝ] F` with compact support and vectors `vᵢ`, the field `x ↦ ∑ᵢ DG(x) vᵢ vᵢ` lies in
+`Lᵖ(μ)` for every `p` and every measure `μ` that is finite on compact sets. -/
+theorem _root_.ContDiff.memLp_sum_fderiv_apply_of_hasCompactSupport {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {G : E → E →L[ℝ] F} (hG : ContDiff ℝ 1 G)
+    (hGc : HasCompactSupport G) {ι : Type*} [Fintype ι] (v : ι → E) {p : ℝ≥0∞} {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] :
+    MemLp (fun x ↦ ∑ i, fderiv ℝ G x (v i) (v i)) p μ :=
+  (continuous_finsetSum _ fun i _ ↦ ((hG.continuous_fderiv one_ne_zero).clm_apply
+    continuous_const).clm_apply continuous_const).memLp_of_hasCompactSupport
+    ((hGc.fderiv ℝ).comp_left (g := fun A : E →L[ℝ] E →L[ℝ] F ↦ ∑ i, A (v i) (v i)) (by simp))
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {ι : Type*} [Fintype ι]
@@ -55,7 +70,8 @@ theorem _root_.ContDiffOn.hasWeakDivergenceOn_adjoint_apply [μ.IsAddHaarMeasure
     HasWeakDivergenceOn μ Ω (fun x ↦ adjoint (G x) a)
       fun x ↦ ⟪a, ∑ i, fderiv ℝ G x (b i) (b i)⟫_ℝ := by
   set L : (E →L[ℝ] E) →L[ℝ] E := (apply ℝ E a).comp (starL' ℝ).toContinuousLinearMap
-  have hL : (fun x ↦ adjoint (G x) a) = fun x ↦ L (G x) := rfl
+  have hL : (fun x ↦ adjoint (G x) a) = fun x ↦ L (G x) :=
+    funext fun x ↦ by simp [L, star_eq_adjoint]
   rw [hL]
   refine (L.contDiff.comp_contDiffOn hG).hasWeakDivergenceOn.congr_ae (.rfl)
     ((ae_restrict_iff' Ω.isOpen.measurableSet).2 (.of_forall fun x hx ↦ ?_))
@@ -85,15 +101,13 @@ theorem HasWeakFDerivOn.integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_f
     (hGΩ : tsupport G ⊆ Ω) (b : OrthonormalBasis ι ℝ E) :
     ∫ x, (G x).hilbertSchmidtInner (D x) ∂μ =
       -∫ x, ⟪∑ i, fderiv ℝ G x (b i) (b i), ψ x⟫_ℝ ∂μ := by
-  -- The Hilbert–Schmidt pairing `A ↦ (B ↦ ⟪A, B⟫_HS)` as a continuous linear map, in the basis `b`.
-  set H : (E →L[ℝ] F) →L[ℝ] (E →L[ℝ] F) →L[ℝ] ℝ :=
-    ∑ j, (innerSL ℝ (E := F)).bilinearComp (apply ℝ F (b j)) (apply ℝ F (b j))
+  set H := hilbertSchmidtInnerSL (W := E) (V := F)
   have hH (A B : E →L[ℝ] F) : H A B = A.hilbertSchmidtInner B := by
-    simp [H, hilbertSchmidtInner_eq_sum _ _ b]
+    simp [H]
   have hΦ : ContDiff ℝ 1 fun x ↦ H (G x) := by
     -- `H.contDiff` does not unify with the instances on the operator space, so expand `H`.
     have hHG : (fun x ↦ H (G x)) = fun x ↦ ∑ j, (innerSL ℝ (G x (b j))).comp (apply ℝ F (b j)) :=
-      funext fun x ↦ ext fun B ↦ by simp [H]
+      funext fun x ↦ ext fun B ↦ by simp [hH, hilbertSchmidtInner_eq_sum _ _ b]
     rw [hHG]
     exact ContDiff.sum fun j _ ↦
       ((innerSL ℝ (E := F)).contDiff.comp (hG.clm_apply contDiff_const)).clm_comp contDiff_const

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
 import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Adjoint
 import TauCeti.Analysis.PDE.Incompressible.OseenKernel.LerayProjection
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
+import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -50,6 +51,8 @@ convergent.
   Duhamel's formula tested against every `φ ∈ L²_σ(E)`.
 * `TauCeti.IsLinearStokesSolution.coe_eq_stokesSemigroup_add_setIntegral_oseenConvolutionL`:
   Duhamel's formula in `L²`, when the Oseen term is Bochner integrable.
+* `TauCeti.integrableOn_inner_oseenConvolutionL`: the scalar Oseen term
+  `s ↦ ⟪O_{ν(t-s)} ⋆ F(s), φ⟫` is integrable on `(a, t]` for `F ∈ L²(a, t; L²)`.
 
 ## The argument
 
@@ -96,21 +99,10 @@ private theorem enorm_inner_oseenConvolutionL_le {τ : ℝ≥0} (hτ : τ ≠ 0)
   -- `|⟪A, A'⟫_HS| ≤ d ‖A‖ ‖A'‖` for the operator norms.
   have hHS (A A' : E →L[ℝ] E) :
       ‖A.hilbertSchmidtInner A'‖ₑ ≤ (Module.finrank ℝ E : ℝ≥0∞) * ‖A‖ₑ * ‖A'‖ₑ := by
-    set b := stdOrthonormalBasis ℝ E
     rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_natCast,
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [hilbertSchmidtInner_eq_sum _ _ b, mul_assoc]
-    calc ‖∑ i, ⟪A (b i), A' (b i)⟫_ℝ‖ ≤ ∑ _i : Fin (Module.finrank ℝ E), ‖A‖ * ‖A'‖ := by
-          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-          refine (norm_inner_le_norm _ _).trans ?_
-          calc ‖A (b i)‖ * ‖A' (b i)‖ ≤ (‖A‖ * ‖b i‖) * (‖A'‖ * ‖b i‖) := by
-                gcongr <;> exact le_opNorm _ _
-            _ = ‖A‖ * ‖A'‖ := by rw [b.orthonormal.1 i]; ring
-      _ = _ := by simp
-  have hHSc : Continuous fun A : (E →L[ℝ] E) × (E →L[ℝ] E) ↦ A.1.hilbertSchmidtInner A.2 := by
-    simp_rw [hilbertSchmidtInner_eq_sum _ _ (stdOrthonormalBasis ℝ E)]
-    fun_prop
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), Real.norm_eq_abs]
+    exact ENNReal.ofReal_le_ofReal (abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm A A')
+  have hHSc := continuous_hilbertSchmidtInner (W := E) (V := E)
   have hDN : eLpNorm D 2 volume ≤ eLpNorm (fun x ↦ (D x).hilbertSchmidtNorm) 2 volume := by
     refine eLpNorm_mono_real hD.aestronglyMeasurable fun x ↦ ?_
     obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
@@ -155,10 +147,7 @@ private theorem lintegral_enorm_inner_oseenConvolutionL_le [Nontrivial E] {ν : 
   have hN : ∫⁻ τ in Ioi 0, N τ ^ 2 = ENNReal.ofReal (2 * ν)⁻¹ * ‖φ‖ₑ ^ 2 := by
     refine lintegral_eLpNorm_hilbertSchmidtNorm_sq_eq_of_hasWeakFDerivOn_stokesSemigroup hν
       fun τ hτ ↦ ?_
-    rw [coe_realOperator_stokesSemigroup_apply,
-      Semigroups.StronglyContinuousSemigroup.realOperator_def,
-      Semigroups.ContractionSemigroup.toStronglyContinuousSemigroup_apply,
-      Real.toNNReal_mul ν.coe_nonneg, Real.toNNReal_coe]
+    rw [coe_realOperator_stokesSemigroup_apply_eq_heatSemigroup]
     exact (hD τ hτ).2
   -- The pointwise bound `|⟪O_{ν(t-s)} ⋆ H(s), φ⟫| ≤ d ‖H(s)‖ ‖∇ S_ν(t - s) φ‖`.
   have hpt (s : ℝ) : ‖⟪oseenConvolutionL le_rfl (ν * (t - s)) (H s), (φ : Lp E 2 volume)⟫_ℝ‖ₑ ≤
@@ -183,7 +172,7 @@ private theorem lintegral_enorm_inner_oseenConvolutionL_le [Nontrivial E] {ν : 
   calc ∫⁻ s in s₀, ‖⟪oseenConvolutionL le_rfl (ν * (t - s)) (H s), (φ : Lp E 2 volume)⟫_ℝ‖ₑ
       ≤ ∫⁻ s in s₀, (Module.finrank ℝ E : ℝ≥0∞) * (k * ‖H s‖ₑ ^ 2 + k⁻¹ * N (t - s) ^ 2) :=
         lintegral_mono fun s ↦
-          (hpt s).trans (mul_le_mul_right (ENNReal.mul_le_mul_sq_add_inv_mul_sq hk hk' _ _) _)
+          (hpt s).trans (mul_le_mul_right (ENNReal.mul_le_mul_sq_add_inv_mul_sq k _ _) _)
     _ = (Module.finrank ℝ E : ℝ≥0∞) *
           (k * (∫⁻ s in s₀, ‖H s‖ₑ ^ 2) + k⁻¹ * ∫⁻ s in s₀, N (t - s) ^ 2) := by
         rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _),
@@ -191,14 +180,18 @@ private theorem lintegral_enorm_inner_oseenConvolutionL_le [Nontrivial E] {ν : 
           lintegral_const_mul' _ _ hk', lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hk)]
     _ ≤ _ := by gcongr
 
-/-- The Oseen term `s ↦ ⟪O_{ν(t-s)} ⋆ H(s), φ⟫` of Duhamel's formula is integrable on `(a, t]` for
-`H ∈ L²(a, t; L²)`. -/
-private theorem integrableOn_inner_oseenConvolutionL [Nontrivial E] {ν : ℝ≥0} (hν : ν ≠ 0)
+/-- **The Oseen term of Duhamel's formula is integrable.** For `ν > 0`, a solenoidal `φ ∈ L²_σ` and
+`H ∈ L²(a, t; L²)`, the function `s ↦ ⟪O_{ν(t-s)} ⋆ H(s), φ⟫` is integrable on `(a, t]`. -/
+theorem integrableOn_inner_oseenConvolutionL {ν : ℝ≥0} (hν : ν ≠ 0)
     (φ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) {a t : ℝ}
     {H : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)} (hH : MemLp H 2 (volume.restrict (Ioo a t))) :
     IntegrableOn
       (fun s ↦ ⟪oseenConvolutionL le_rfl (ν * (t - s)) (H s), (φ : Lp E 2 volume)⟫_ℝ)
       (Ioc a t) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the zero space every field vanishes.
+    have hφ : φ = 0 := Subtype.ext (Lp.ext (.of_forall fun x ↦ Subsingleton.elim _ _))
+    simp [hφ]
   rw [integrableOn_Ioc_iff_integrableOn_Ioo]
   have hT : ContinuousOn
       (fun s : ℝ ↦ oseenConvolutionL (E := E) (p := 2) (q := 2) le_rfl (ν * (t - s))) (Ioo a t) :=
@@ -252,11 +245,8 @@ private theorem exists_eLpNorm_sub_le_of_contDiff {a b : ℝ}
     exact ⟨G, hG.of_le (by simp), hGc, hGη⟩
   choose G hG hGc hGη using happrox
   have hGm (c) : MemLp (G c) 2 volume := (hG c).continuous.memLp_of_hasCompactSupport (hGc c)
-  have hdm (c) : MemLp (fun x ↦ ∑ i, fderiv ℝ (G c) x (b' i) (b' i)) 2 volume := by
-    refine (continuous_finsetSum _ fun i _ ↦ (((hG c).continuous_fderiv one_ne_zero).clm_apply
-      continuous_const).clm_apply continuous_const).memLp_of_hasCompactSupport ?_
-    exact ((hGc c).fderiv ℝ).comp_left (g := fun A : E →L[ℝ] E →L[ℝ] E ↦ ∑ i, A (b' i) (b' i))
-      (by simp)
+  have hdm (c) : MemLp (fun x ↦ ∑ i, fderiv ℝ (G c) x (b' i) (b' i)) 2 volume :=
+    (hG c).memLp_sum_fderiv_apply_of_hasCompactSupport (hGc c) b'
   set F'ₛ := sf.map fun c ↦ (hGm c).toLp (G c)
   set gₛ := sf.map fun c ↦ (hdm c).toLp _
   refine ⟨F'ₛ, gₛ, F'ₛ.memLp_of_isFiniteMeasure 2 μ, gₛ.integrable_of_isFiniteMeasure, ?_,
@@ -324,15 +314,8 @@ private theorem inner_eq_of_contDiff {ν : ℝ≥0} (hν : ν ≠ 0) {a b t : �
       IntegrableOn (fun s ↦ S.realOperator (t - s) (solenoidalProjection volume (k s)))
         (Ioc a t) := by
     have hk' : IntegrableOn k (Ioc a b) := by rwa [integrableOn_Ioc_iff_integrableOn_Ioo]
-    have hPk := IntegrableOn.mono_set ((solenoidalProjection (E := E) volume).integrable_comp hk')
-      (Ioc_subset_Ioc_right ht.2)
-    obtain ⟨C, -, hC⟩ := S.exists_norm_realOperator_le (t - a)
-    refine Integrable.mono' (hPk.norm.const_mul C)
-      (S.continuous_realOperator_uncurry.comp_aestronglyMeasurable
-        ((continuous_const.sub continuous_id).aestronglyMeasurable.prodMk hPk.aestronglyMeasurable))
-      ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun s hs ↦ ?_))
-    exact (le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right (hC _ (by linarith [hs.1])) (norm_nonneg _))
+    exact S.integrableOn_realOperator_sub_apply (IntegrableOn.mono_set
+      ((solenoidalProjection (E := E) volume).integrable_comp hk') (Ioc_subset_Ioc_right ht.2))
   have hD := h.eqOn_stokesSemigroup_add_setIntegral
     ((solenoidalProjection (E := E) volume).integrable_comp (hf.add hg)) hw hae ht
   simp only [Pi.add_apply, map_add] at hD
@@ -342,16 +325,11 @@ private theorem inner_eq_of_contDiff {ν : ℝ≥0} (hν : ν ≠ 0) {a b t : �
     integral_Ioc_eq_integral_Ioo]
   refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
   obtain ⟨G, hG, -, hFG, hgG⟩ := hFg s
-  have hτ : 0 ≤ (ν : ℝ) * (t - s) := mul_nonneg ν.coe_nonneg (sub_nonneg.2 hs.2.le)
-  have hτ' : ((ν : ℝ) * (t - s)).toNNReal ≠ 0 :=
-    (Real.toNNReal_pos.2 (mul_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hν))
-      (sub_pos.2 hs.2))).ne'
-  rw [real_inner_comm, Submodule.coe_inner, coe_realOperator_stokesSemigroup_apply,
-    Semigroups.StronglyContinuousSemigroup.realOperator_def,
-    Semigroups.ContractionSemigroup.toStronglyContinuousSemigroup_apply, coe_solenoidalProjection,
-    ← lerayProjection_heatSemigroup,
+  have hτ' : ν * (t - s).toNNReal ≠ 0 := mul_ne_zero hν (Real.toNNReal_pos.2 (sub_pos.2 hs.2)).ne'
+  rw [real_inner_comm, Submodule.coe_inner, coe_realOperator_stokesSemigroup_apply_eq_heatSemigroup,
+    coe_solenoidalProjection, ← lerayProjection_heatSemigroup,
     ← oseenConvolutionL_eq_lerayProjection_heatSemigroup_of_contDiff hτ' hG _ hFG hgG,
-    Real.coe_toNNReal _ hτ]
+    NNReal.coe_mul, Real.coe_toNNReal _ (sub_nonneg.2 hs.2.le)]
 
 /-- `∫ₐᵗ ∫ ‖H(r)‖²_HS ≤ d ‖H‖²_{L²(a, b; L²)}` for `t ∈ [a, b]`, where `d` is the dimension of `E`
 and the norm on the right uses pointwise operator norms. -/
@@ -359,12 +337,6 @@ private theorem intervalIntegral_integral_sq_hilbertSchmidtNorm_le {a b t : ℝ}
     {H : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)} (hH : MemLp H 2 (volume.restrict (Ioo a b))) :
     ∫ r in a..t, ∫ x, (H r x).hilbertSchmidtNorm ^ 2 ≤
       Module.finrank ℝ E * (eLpNorm H 2 (volume.restrict (Ioo a b))).toReal ^ 2 := by
-  have hpt (A : E →L[ℝ] E) : A.hilbertSchmidtNorm ^ 2 ≤ Module.finrank ℝ E * ‖A‖ ^ 2 := by
-    have h := hilbertSchmidtNorm_comp_le_left_of_finiteDimensional A (ContinuousLinearMap.id ℝ E)
-    rw [comp_id, hilbertSchmidtNorm_id] at h
-    calc A.hilbertSchmidtNorm ^ 2 ≤ (‖A‖ * √(Module.finrank ℝ E)) ^ 2 :=
-          pow_le_pow_left₀ (hilbertSchmidtNorm_nonneg _) h 2
-      _ = _ := by rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]; ring
   have hint : IntegrableOn (fun r ↦ Module.finrank ℝ E * ‖H r‖ ^ 2) (Ioo a b) :=
     (hH.integrable_norm_pow two_ne_zero).const_mul _
   have hintb : IntegrableOn (fun r ↦ Module.finrank ℝ E * ‖H r‖ ^ 2) (Ioc a b) := by
@@ -379,7 +351,7 @@ private theorem intervalIntegral_integral_sq_hilbertSchmidtNorm_le {a b t : ℝ}
         rw [← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
         exact integral_mono_of_nonneg (.of_forall fun x ↦ by positivity)
           (((Lp.memLp (H r)).integrable_norm_pow two_ne_zero).const_mul _)
-          (.of_forall fun x ↦ hpt _)
+          (.of_forall fun x ↦ sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm _)
     _ ≤ ∫ r in Ioc a b, Module.finrank ℝ E * ‖H r‖ ^ 2 :=
         setIntegral_mono_set hintb (.of_forall fun r ↦ by positivity)
           (.of_forall (Ioc_subset_Ioc_right ht.2))
@@ -435,9 +407,10 @@ private theorem abs_integral_inner_oseenConvolutionL_le [Nontrivial E] {ν : ℝ
   have hsub : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
   have hHt : MemLp H 2 (volume.restrict (Ioo a t)) :=
     hH.mono_measure (Measure.restrict_mono hsub le_rfl)
+  have hδ0 : ENNReal.ofReal δ ≠ 0 := (ENNReal.ofReal_pos.2 hδ).ne'
   have hb := lintegral_enorm_inner_oseenConvolutionL_le hν φ t (s₀ := Ioo a t) (fun s hs ↦ hs.2)
-    hHt.aestronglyMeasurable (k := ENNReal.ofReal δ⁻¹) (ENNReal.ofReal_pos.2 (inv_pos.2 hδ)).ne'
-    ENNReal.ofReal_ne_top
+    hHt.aestronglyMeasurable (k := (ENNReal.ofReal δ)⁻¹)
+    (ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top) (ENNReal.inv_ne_top.2 hδ0)
   have hA : ∫⁻ s in Ioo a t, ‖H s‖ₑ ^ 2 ≤ ENNReal.ofReal δ ^ 2 := by
     rw [← eLpNorm_two_sq_eq_lintegral hHt.aestronglyMeasurable]
     exact pow_le_pow_left₀ (by simp)
@@ -447,16 +420,13 @@ private theorem abs_integral_inner_oseenConvolutionL_le [Nontrivial E] {ν : ℝ
     (ENNReal.toReal_le_of_le_ofReal (by positivity) ?_)
   simp_rw [ofReal_norm]
   refine hb.trans (le_of_le_of_eq (b := (Module.finrank ℝ E : ℝ≥0∞) *
-    (ENNReal.ofReal δ⁻¹ * ENNReal.ofReal δ ^ 2 +
-      (ENNReal.ofReal δ⁻¹)⁻¹ * (ENNReal.ofReal (2 * ν)⁻¹ * ‖φ‖ₑ ^ 2))) (by gcongr) ?_)
-  rw [ENNReal.ofReal_inv_of_pos hδ, inv_inv, ← ofReal_norm, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_pow hδ.le, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_inv_of_pos hδ, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  have hν' : (ν : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hν
-  field_simp
+    ((ENNReal.ofReal δ)⁻¹ * ENNReal.ofReal δ ^ 2 +
+      (ENNReal.ofReal δ)⁻¹⁻¹ * (ENNReal.ofReal (2 * ν)⁻¹ * ‖φ‖ₑ ^ 2))) (by gcongr) ?_)
+  -- `k x² = δ` for `k = δ⁻¹`; then distribute `ENNReal.ofReal` over the real bound.
+  rw [inv_inv, sq, ← mul_assoc, ENNReal.inv_mul_cancel hδ0 ENNReal.ofReal_ne_top, one_mul]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_pow,
+    ENNReal.ofReal_natCast, ENNReal.ofReal_one, ofReal_norm]
+  ring
 
 /-- **The error of a smooth approximation.** Under the hypotheses of
 `TauCeti.IsLinearStokesSolution.inner_eq_stokesSemigroup_add_setIntegral_oseenConvolutionL`, the

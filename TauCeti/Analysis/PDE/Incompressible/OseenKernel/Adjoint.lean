@@ -91,12 +91,7 @@ private theorem inner_oseenConvolutionL_toLp_eq {t : ℝ≥0} (ht : t ≠ 0) {G 
       -∫ x, (G x).hilbertSchmidtInner (D x) := by
   set b := stdOrthonormalBasis ℝ E
   set d : E → E := fun x ↦ ∑ i, fderiv ℝ G x (b i) (b i)
-  have hdc : Continuous d := continuous_finsetSum _ fun i _ ↦
-    ((hG.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply continuous_const
-  have hdcs : HasCompactSupport d := by
-    refine (hGc.fderiv ℝ).comp_left (g := fun A : E →L[ℝ] E →L[ℝ] E ↦ ∑ i, A (b i) (b i)) ?_
-    simp
-  have hdm := hdc.memLp_of_hasCompactSupport hdcs (p := 2) (μ := volume)
+  have hdm : MemLp d 2 volume := hG.memLp_sum_fderiv_apply_of_hasCompactSupport hGc b
   have hsym := (isSelfAdjoint_heatSemigroup (H := E) t).isSymmetric (hdm.toLp d) φ
   simp only [coe_coe] at hsym
   rw [oseenConvolutionL_eq_lerayProjection_heatSemigroup_of_contDiff ht hG b (MemLp.coeFn_toLp _)

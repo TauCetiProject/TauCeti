@@ -176,11 +176,6 @@ theorem IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint (hdiv : IsSolenoidal
   have hopHS (A : E →L[ℝ] E) : ‖A‖ ≤ A.hilbertSchmidtNorm :=
     A.norm_le_hilbertSchmidtNorm (stdOrthonormalBasis ℝ E).toHilbertBasis
       (A.hilbertSchmidtEnergy_ne_top _)
-  have hHSop (A : E →L[ℝ] E) : A.hilbertSchmidtNorm ^ 2 ≤ Module.finrank ℝ E * ‖A‖ ^ 2 := by
-    have h := A.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional (ContinuousLinearMap.id ℝ E)
-    rw [A.comp_id, hilbertSchmidtNorm_id] at h
-    refine (pow_le_pow_left₀ A.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
-    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
   refine le_of_sq_le_sq ?_ (mul_nonneg (Real.sqrt_nonneg _) lpNorm_nonneg)
   rw [mul_pow, Real.sq_sqrt (by positivity), ← Lp.norm_eq_lpNorm_of_ae_eq hU₂.coeFn_toLp,
     ← Lp.norm_eq_lpNorm_of_ae_eq hΩ.coeFn_toLp, hU₂.norm_toLp_sq, hΩ.norm_toLp_sq]
@@ -192,7 +187,7 @@ theorem IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint (hdiv : IsSolenoidal
     _ ≤ (∫ x, Module.finrank ℝ E * ‖U x - adjoint (U x)‖ ^ 2 ∂μ) / 2 := by
         gcongr ?_ / 2
         exact integral_mono hΩ.hilbertSchmidtNorm.integrable_sq
-          (hΩ.norm.integrable_sq.const_mul _) fun x ↦ hHSop _
+          (hΩ.norm.integrable_sq.const_mul _) fun x ↦ sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm _
     _ = Module.finrank ℝ E / 2 * ∫ x, ‖U x - adjoint (U x)‖ ^ 2 ∂μ := by
         rw [integral_const_mul]
         ring
