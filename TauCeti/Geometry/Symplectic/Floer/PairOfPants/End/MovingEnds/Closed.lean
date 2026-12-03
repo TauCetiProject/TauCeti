@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Topology.Separation.Basic
 
@@ -30,7 +31,10 @@ affine map (`exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_end
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds`) applies. On a sphere with moving
 input ends minus a finite set, the end structures are those of one circle of the end, so they are
 `C³` in the charts of `M` when the structures are
-(`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart`).
+(`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset`). Far out, each end lies in the plane
+minus the centres and the finite set
+(`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff`).
 
 ## Main results
 
@@ -59,42 +63,6 @@ public section
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
 open TauCeti.Complex (realChart realChart_apply realChart_zero_add_one_mul)
-
-namespace TauCeti.Floer
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M]
-
-/-- **Structures cylindrical on an end read through an affine map are as regular as the
-structures.** Let `A(w) = c + a w` send the part `s > T` of the positive end chart of `q` into a set
-`U`, and let `J(z, x)` be structures which are `C^n` in the charts of `M` over `U`. If beyond `T` on
-the end read through `A` they are end structures `J_q(t, x)`, then the end structures are `C^n` in
-the charts of `M`. -/
-theorem contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart {n : WithTop ℕ∞}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
-    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
-    {q : Puncture} {c a : ℂ} {T : ℝ}
-    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ s t x, T ≤ s →
-      J (realChart (fun w ↦ c + a * w) (endChart q (q.endSign * s, t))) x = Jq t x) (α : M) :
-    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-  -- The end structures are the structures on the circle `s = T + 1` of the end, along `g`.
-  set g : ℝ × ℝ → ℝ × ℝ := fun z ↦ realChart (fun w ↦ c + a * w)
-    (endChart q (q.endSign * (T + 1), z.2))
-  have hgJ : (fun z ↦ J (g z)) = fun z : ℝ × ℝ ↦ Jq z.2 :=
-    funext fun z ↦ funext fun x ↦ hJq _ z.2 x (by linarith)
-  rw [← hgJ]
-  refine ((hJ α).comp (((TauCeti.Complex.contDiff_realChart (by fun_prop)).comp
-    ((contDiff_endChart q n).comp (contDiff_const.prodMk contDiff_snd))).comp contDiff_fst
-    |>.prodMk contDiff_snd).contDiffOn (s := univ ×ˢ (extChartAt I α).target)
-    fun w hw ↦ ⟨?_, hw.2⟩).congr fun w _ ↦ almostComplexInChartAt_comp g w
-  simp only [comp_apply, endChart_eq_positiveEndChart]
-  exact hUq _ (by simp)
-
-end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -305,21 +273,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_movingEn
   set S := {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}
   have hSZ : IsOpen (S \ ↑Z) :=
     (isOpen_forall_ne equivRealProdCLM.symm.continuous).sdiff Z.finite_toSet.isClosed
-  -- Far out, every end avoids `Z` and the centres.
-  have hfar (q : Puncture) {c' a' : ℂ} (ha' : a' ≠ 0) :
-      ∃ b : ℝ, ∀ ζ : ℝ × ℝ, b < ζ.1 → realChart (fun w ↦ c' + a' * w) (positiveEndChart q ζ) ∈
-        S \ ↑Z := by
-    obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_notMem q (c := c') ha'
-      (Z.finite_toSet.union (finite_range fun i ↦ equivRealProdCLM (c i)))
-    refine ⟨b, fun ζ hζ ↦ ?_⟩
-    have h := hb ζ hζ
-    simp only [mem_union, mem_range, not_or, not_exists] at h
-    exact ⟨fun i hi ↦ h.2 i (by rw [← hi, ContinuousLinearEquiv.apply_symm_apply]), h.1⟩
   have hE' := hE.lintegral_lt_top.ne
   refine ⟨fun i ↦ ?_, ?_⟩
   · -- The input end `i` is the end of `0` read through `w ↦ c i + a i w`. Its structures are those
     -- of `J` on the end, which lies in the plane minus the centres and `Z` far out.
-    obtain ⟨b, hb⟩ := hfar .zero (ha i)
+    obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff .zero (ha i) c Z
     exact exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindricalEndLift_atTop
       hω (ha i) (hKH i) (hH i) (hHs i) (hnd i) he he_inj hde hSZ (T := b)
       (fun ζ hζ ↦ by simpa only [realChart_add_mul_positiveEndChart_zero] using hb ζ hζ) (hJe i)
@@ -329,7 +287,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_movingEn
           exact hJe i s t x ((le_max_left T₀ b).trans hs))
       hJc hu hfloer hE'
   · -- The output end is the end of `∞` read through the identity.
-    obtain ⟨b, hb⟩ := hfar .inf (c' := 0) one_ne_zero
+    obtain ⟨b, hb⟩ :=
+      exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff .inf (c' := 0) one_ne_zero c Z
     exact exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_atTop hω hKH' hHout
       hHouts hndout he he_inj hde hSZ (T := b) (fun s t hs ↦ by
         simpa only [realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
