@@ -61,6 +61,40 @@ theorem le_norm_equivRealProdCLM_symm_positiveEndChart_inf {R : ℝ} {ζ : ℝ �
   have := add_one_le_exp (2 * π * s)
   nlinarith [le_max_left R 0, le_max_right R 0, two_le_pi]
 
+/-- Away from `0`, a point of norm at most `2 exp (2πR)` lies at height at most `R` on the output
+end. -/
+theorem fst_positiveEndCoord_inf_le_of_norm_le {R : ℝ} {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ 0)
+    (h : ‖Complex.equivRealProdCLM.symm z‖ ≤ 2 * exp (2 * π * R)) :
+    (positiveEndCoord inf z).1 ≤ R :=
+  not_lt.1 fun h' ↦ (lt_fst_positiveEndCoord_inf_iff hz).1 h' |>.not_ge h
+
+/-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
+theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
+  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply]
+  have h := p.norm_cylindricalEndLift_sub_endCenter ((0 : ℝ) + t * Complex.I)
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_zero, sub_zero, add_zero, mul_zero,
+    neg_zero, Real.exp_zero, mul_one] at h
+  have hc := p.norm_endCenter_le_one
+  have hs : ‖p.endScale‖ ≤ 1 / 2 ∨ ‖p.endScale‖ = 2 := by cases p <;> simp
+  have htri := norm_le_norm_add_norm_sub' (p.cylindricalEndLift ((0 : ℝ) + t * Complex.I))
+    p.endCenter
+  rcases hs with hs | hs
+  · linarith
+  · -- The output end at height `0` is the circle `‖w‖ = 2` about its center `0`.
+    have : p = inf := by cases p <;> simp_all <;> norm_num at hs
+    subst this
+    simpa [endCenter_inf, hs] using h.le
+
+/-- The circles at height `0` of the three ends lie at height at most `0` on the output end. -/
+theorem fst_positiveEndCoord_inf_endChart_zero_nonpos (p : Puncture) (t : ℝ) :
+    (positiveEndCoord inf (endChart p (0, t))).1 ≤ 0 :=
+  fst_positiveEndCoord_inf_le_of_norm_le
+    (mem_thricePuncturedSphereReal_iff.1 (endChart_mem_thricePuncturedSphereReal (by simp))).1
+    (by simpa using norm_equivRealProdCLM_symm_endChart_zero_le p t)
+
 /-- The output end, read in the positive end chart `φ'_∞` at `(s, t)`, lies in the direction
 `exp (2π i t)`. -/
 theorem equivRealProdCLM_symm_positiveEndChart_inf_div_norm (ζ : ℝ × ℝ) :

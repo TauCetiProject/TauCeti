@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 import TauCeti.Analysis.InnerProductSpace.Radial.Clamp
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
@@ -150,27 +151,18 @@ private theorem innerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
     exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr hw) (by
       unfold innerClampLow at hab
       linarith)
-  · -- Inside the circle `s_q = L/2 + 1` the clamp lands between the two circles.
-    have hg := clampRadius_mem_uIcc (innerClampLow L) (innerClampHigh L) ‖w - q.endCenter‖
-    have hlow : innerClampLow L ≤
-        clampRadius (innerClampLow L) (innerClampHigh L) ‖w - q.endCenter‖ := by
-      rcases le_or_gt ‖w - q.endCenter‖ (innerClampLow L) with h' | h'
-      · rw [clampRadius_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))]
-      · exact (uIcc_of_le h'.le ▸ hg).1
-    have hhigh : clampRadius (innerClampLow L) (innerClampHigh L) ‖w - q.endCenter‖ <
-        innerClampHigh L := by
-      rcases le_total (innerClampLow L) ‖w - q.endCenter‖ with h' | h'
-      · exact ((uIcc_of_le h' ▸ hg).2).trans_lt h
-      · exact ((uIcc_of_ge h' ▸ hg).2).trans_lt hab
-    have hn := norm_radialClamp_sub (a := innerClampLow L) (b := innerClampHigh L) hwc
-    rw [abs_of_pos ((innerClampLow_pos L).trans_le hlow)] at hn
-    have hc' : radialClamp q.endCenter (innerClampLow L) (innerClampHigh L) w ≠ q.endCenter := by
-      intro he
-      rw [he, sub_self, norm_zero] at hn
-      linarith [innerClampLow_pos L]
+  · -- Inside the circle `s_q = L/2 + 1` the clamp lands between the two circles: at least the
+    -- low radius, and below the threshold, as the point is.
+    have hg := uIcc_of_le hab.le ▸ smoothLowerTruncation_mem_uIcc_of_div_le_one
+      ((div_le_one (by linarith)).2 (by linarith) :
+        (‖w - q.endCenter‖ - innerClampLow L) / (innerClampHigh L - innerClampLow L) ≤ 1)
+    have hhigh : smoothLowerTruncation (innerClampLow L) (innerClampHigh L) ‖w - q.endCenter‖ <
+        innerClampHigh L := smoothLowerTruncation_lt_of_lt hab h
+    have hpos := (innerClampLow_pos L).trans_le hg.1
+    have hn := norm_radialClamp_sub_of_pos hwc hpos
     exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr
-      (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq hc' (by
-        rw [hn]; linarith [innerClampHigh_lt_half hL]))) (by rw [hn]; exact hlow)
+      (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq (radialClamp_ne_of_pos hwc hpos) (by
+        rw [hn]; linarith [innerClampHigh_lt_half hL]))) (by rw [hn]; exact hg.1)
 
 /-- The inner clamp is smooth on the receiving pair of pants. -/
 private theorem contDiffAt_innerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
@@ -255,27 +247,18 @@ private theorem outerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
   · rw [radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
     exact ⟨ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq hpc (by linarith),
       fun h1 ↦ hw.2 (q.plumbingMap_injective L h1)⟩
-  · -- Outside the circle `s_q = L/2 - 1` the clamp lands between the two circles.
-    have hg := clampRadius_mem_uIcc outerClampFar (outerClampNear L) ρ
-    have hlow : outerClampNear L < clampRadius outerClampFar (outerClampNear L) ρ := by
-      rcases le_or_gt outerClampFar ρ with h' | h'
-      · rw [clampRadius_of_nonpos (div_nonpos_iff.2 (.inl ⟨by linarith, by linarith⟩))]
-        exact hab
-      · exact h.trans_le (uIcc_of_ge h'.le ▸ hg).1
-    have hhigh : clampRadius outerClampFar (outerClampNear L) ρ ≤ outerClampFar := by
-      rcases le_total outerClampFar ρ with h' | h'
-      · rw [clampRadius_of_nonpos (div_nonpos_iff.2 (.inl ⟨by linarith, by linarith⟩))]
-      · exact (uIcc_of_ge h' ▸ hg).2
-    have hn := norm_radialClamp_sub (a := outerClampFar) (b := outerClampNear L) hpc
-    rw [abs_of_pos ((outerClampNear_pos L).trans hlow)] at hn
-    have hc' : radialClamp q.endCenter outerClampFar (outerClampNear L) (q.plumbingMap L w) ≠
-        q.endCenter := by
-      intro he
-      rw [he, sub_self, norm_zero] at hn
-      linarith [outerClampNear_pos L]
+  · -- Outside the circle `s_q = L/2 - 1` the clamp lands between the two circles: at most the
+    -- far radius, and beyond the threshold, as it lies between the far radius and `ρ`.
+    have hg := uIcc_of_ge hab.le ▸ smoothLowerTruncation_mem_uIcc_of_div_le_one
+      ((div_le_one_of_neg (by linarith)).2 (by linarith) :
+        (ρ - outerClampFar) / (outerClampNear L - outerClampFar) ≤ 1)
+    have hlow : outerClampNear L < smoothLowerTruncation outerClampFar (outerClampNear L) ρ :=
+      (lt_min hab h).trans_le (smoothLowerTruncation_mem_uIcc _ _ _).1
+    have hpos := (outerClampNear_pos L).trans hlow
+    have hn := norm_radialClamp_sub_of_pos hpc hpos
     exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr
-      (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq hc' (by rw [hn]; linarith)))
-      (by rw [hn]; linarith)
+      (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq (radialClamp_ne_of_pos hpc hpos)
+        (by rw [hn]; linarith [hg.2]))) (by rw [hn]; linarith)
 
 /-- The outer clamp is smooth on the inserted pair of pants. -/
 private theorem contDiffAt_outerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
@@ -313,14 +296,6 @@ private theorem norm_plumbingMap_sub_endCenter_lt_outerClampNear (hq : q ≠ inf
   by_contra h
   have := (re_endCoord_le_iff hq hpc (r := L / 2 - 1)).2 (not_lt.1 h)
   linarith
-
-/-- On the inserted pair of pants, a point of norm at most `2 exp (2πR)` lies at height at most `R`
-on the end at `∞`. -/
-private theorem fst_positiveEndCoord_inf_le_of_norm_le {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 0)
-    (h : ‖Complex.equivRealProdCLM.symm z‖ ≤ 2 * Real.exp (2 * π * R)) :
-    (positiveEndCoord inf z).1 ≤ R :=
-  not_lt.1 fun h' ↦ (lt_fst_positiveEndCoord_inf_iff hz).1 h' |>.not_ge h
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
@@ -363,39 +338,6 @@ private theorem comp_outerClamp_eventuallyEq (hq : q ≠ inf) (hL : 4 < L) (u : 
     u ∘ outerClamp q L =ᶠ[𝓝 z] u ∘ realChart (q.plumbingMap L) :=
   (outerClamp_eventuallyEq hL
     (norm_plumbingMap_sub_endCenter_lt_outerClampNear hq hz hzi)).fun_comp u
-
-/-- The end annulus chart of `p` between heights `a, b ≥ 0` takes values in `S`, at heights
-between `a` and `b` on the end `p`. -/
-private theorem endAnnulusChart_mem_and_fst_positiveEndCoord_mem (p : Puncture) {a b : ℝ}
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (y : ℝ × ℝ) :
-    endAnnulusChart p a b y ∈ thricePuncturedSphereReal ∧
-      (positiveEndCoord p (endAnnulusChart p a b y)).1 ∈ uIcc a b := by
-  have hmem := add_sub_mul_smoothTransition_mem_uIcc a b y.1
-  rw [endAnnulusChart_apply, fst_positiveEndCoord, re_endCoord_endChart, endSign_mul_endSign_mul]
-  refine ⟨endChart_mem_thricePuncturedSphereReal ?_, hmem⟩
-  rw [endSign_mul_endSign_mul]
-  rcases le_total a b with h | h
-  · exact ha.trans (uIcc_of_le h ▸ hmem).1
-  · exact hb.trans (uIcc_of_ge h ▸ hmem).1
-
-/-- The loops of the ends at height `0` lie in the disc `‖w‖ ≤ 2`. -/
-private theorem norm_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
-    ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
-  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply]
-  have h := p.norm_cylindricalEndLift_sub_endCenter ((0 : ℝ) + t * Complex.I)
-  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im, mul_zero, sub_zero, add_zero, mul_zero,
-    neg_zero, Real.exp_zero, mul_one] at h
-  have hc := p.norm_endCenter_le_one
-  have hs : ‖p.endScale‖ ≤ 1 / 2 ∨ ‖p.endScale‖ = 2 := by cases p <;> simp
-  have htri := norm_le_norm_add_norm_sub' (p.cylindricalEndLift ((0 : ℝ) + t * Complex.I))
-    p.endCenter
-  rcases hs with hs | hs
-  · linarith
-  · -- The output end at height `0` is the circle `‖w‖ = 2` about its center `0`.
-    have : p = inf := by cases p <;> simp_all <;> norm_num at hs
-    subst this
-    simpa [endCenter_inf, hs] using h.le
 
 /-! ### The caps of the plumbed sphere -/
 
@@ -470,27 +412,6 @@ private theorem comp_outerClamp_apply (hq : q ≠ inf) (hL : 4 < L) (u : ℝ × 
     u (outerClamp q L z) = u (realChart (q.plumbingMap L) z) :=
   (comp_outerClamp_eventuallyEq hq hL u hz hzi).eq_of_nhds
 
-/-- Points of the core `S₀` and of the output cylinder of the core chart lie at height at most `0`
-on every end. -/
-private theorem pairOfPantsCoreChart_mem_and_le (y : ℝ × ℝ) (p : Puncture) :
-    pairOfPantsCoreChart y ∈ thricePuncturedSphereReal ∧
-      (positiveEndCoord p (pairOfPantsCoreChart y)).1 ≤ 0 :=
-  have h := mem_preimage_truncation_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation y)
-  ⟨h.1, h.2 p⟩
-
-private theorem pairOfPantsOutputCylinder_fst_positiveEndCoord_le (hq : q ≠ inf) (y : ℝ × ℝ) :
-    (positiveEndCoord inf (pairOfPantsOutputCylinder y)).1 ≤ 0 ∧
-      (positiveEndCoord q (pairOfPantsOutputCylinder y)).1 ≤ 0 := by
-  have hn := norm_symm_pairOfPantsOutputCylinder y
-  have h0 : Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder y) ≠ 0 := fun h ↦ by
-    rw [h, norm_zero] at hn; norm_num at hn
-  refine ⟨fst_positiveEndCoord_inf_le_of_norm_le h0 (by rw [hn]; simp), ?_⟩
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
-  have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder y))
-    q.endCenter
-  linarith [q.norm_endCenter_le_one]
-
 omit [TopologicalSpace M] in
 /-- The disc glued along `u ∘ ψ` only sees `u ∘ ψ` where the outer clamp does not change it. -/
 private theorem pairOfPantsGluedDisc_comp_outerClamp (hq : q ≠ inf) (hL : 4 < L)
@@ -500,12 +421,12 @@ private theorem pairOfPantsGluedDisc_comp_outerClamp (hq : q ≠ inf) (hL : 4 < 
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hcore : (u ∘ outerClamp q L) ∘ pairOfPantsCoreChart =
       (u ∘ realChart (q.plumbingMap L)) ∘ pairOfPantsCoreChart := funext fun y ↦ by
-    have h := pairOfPantsCoreChart_mem_and_le y inf
-    exact comp_outerClamp_apply hq hL u h.1 (h.2.trans hL2)
+    exact comp_outerClamp_apply hq hL u (pairOfPantsCoreChart_mem_thricePuncturedSphereReal y)
+      ((fst_positiveEndCoord_pairOfPantsCoreChart_nonpos inf y).trans hL2)
   have hout : (u ∘ outerClamp q L) ∘ pairOfPantsOutputCylinder =
       (u ∘ realChart (q.plumbingMap L)) ∘ pairOfPantsOutputCylinder := funext fun y ↦
     comp_outerClamp_apply hq hL u (pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal y)
-      ((pairOfPantsOutputCylinder_fst_positiveEndCoord_le hq y).1.trans hL2)
+      ((fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos inf y).trans hL2)
   rw [pairOfPantsGluedDisc_def, pairOfPantsGluedDisc_def, hcore, hout]
 
 omit [TopologicalSpace M] in
@@ -516,12 +437,12 @@ private theorem pairOfPantsGluedDisc_comp_innerClamp (hq : q ≠ inf) (hL : 4 < 
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hcore : (u ∘ innerClamp q L) ∘ pairOfPantsCoreChart = u ∘ pairOfPantsCoreChart :=
     funext fun y ↦ by
-      have h := pairOfPantsCoreChart_mem_and_le y q
-      exact comp_innerClamp_apply hq hL u h.1 (h.2.trans hL2)
+      exact comp_innerClamp_apply hq hL u (pairOfPantsCoreChart_mem_thricePuncturedSphereReal y)
+        ((fst_positiveEndCoord_pairOfPantsCoreChart_nonpos q y).trans hL2)
   have hout : (u ∘ innerClamp q L) ∘ pairOfPantsOutputCylinder = u ∘ pairOfPantsOutputCylinder :=
     funext fun y ↦
       comp_innerClamp_apply hq hL u (pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal y)
-        ((pairOfPantsOutputCylinder_fst_positiveEndCoord_le hq y).2.trans hL2)
+        ((fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos q y).trans hL2)
   rw [pairOfPantsGluedDisc_def, pairOfPantsGluedDisc_def, hcore, hout]
 
 omit [TopologicalSpace M] in
@@ -533,9 +454,10 @@ private theorem comp_outerClamp_comp_endAnnulusChart (hq : q ≠ inf) (hL : 4 < 
       u ∘ realChart (q.plumbingMap L) ∘ endAnnulusChart inf 0 (L / 2) := by
   funext y
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
-  have h := endAnnulusChart_mem_and_fst_positiveEndCoord_mem inf le_rfl hL2 y
   simp only [comp_apply]
-  exact comp_outerClamp_apply hq hL u h.1 (uIcc_of_le hL2 ▸ h.2).2
+  exact comp_outerClamp_apply hq hL u
+    (endAnnulusChart_mem_thricePuncturedSphereReal inf le_rfl hL2 y)
+    (uIcc_of_le hL2 ▸ fst_positiveEndCoord_endAnnulusChart_mem_uIcc inf 0 (L / 2) y).2
 
 omit [TopologicalSpace M] in
 /-- Along the annulus of the end `q` of the receiving pair of pants between the middle of the neck
@@ -545,41 +467,10 @@ private theorem comp_innerClamp_comp_endAnnulusChart (hq : q ≠ inf) (hL : 4 < 
     u ∘ innerClamp q L ∘ endAnnulusChart q (L / 2) 0 = u ∘ endAnnulusChart q (L / 2) 0 := by
   funext y
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
-  have h := endAnnulusChart_mem_and_fst_positiveEndCoord_mem q hL2 le_rfl y
   simp only [comp_apply]
-  exact comp_innerClamp_apply hq hL u h.1 (uIcc_of_ge hL2 ▸ h.2).2
-
-/-- The circle at height `0` of an end lies in `S`, at height at most `0` on the end at `∞` and at
-height `0` on its own end. -/
-private theorem endChart_zero_mem_and (p : Puncture) (t : ℝ) :
-    endChart p (0, t) ∈ thricePuncturedSphereReal ∧
-      (positiveEndCoord inf (endChart p (0, t))).1 ≤ 0 ∧
-      (positiveEndCoord p (endChart p (0, t))).1 = 0 := by
-  have hS : endChart p (0, t) ∈ thricePuncturedSphereReal :=
-    endChart_mem_thricePuncturedSphereReal (by simp)
-  refine ⟨hS, fst_positiveEndCoord_inf_le_of_norm_le (mem_thricePuncturedSphereReal_iff.1 hS).1
-    (by simpa using norm_symm_endChart_zero_le p t), ?_⟩
-  rw [fst_positiveEndCoord, re_endCoord_endChart, mul_zero]
-
-/-- The circles at height `0` of the three ends lie at height at most `0` on a finite end `q`. -/
-private theorem fst_positiveEndCoord_endChart_zero_le (hq : q ≠ inf) (p : Puncture) (t : ℝ) :
-    (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
-  rcases eq_or_ne p q with rfl | hpq
-  · exact (endChart_zero_mem_and p t).2.2.le
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
-  have hw : ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
-    rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
-    simp
-  rcases eq_or_ne p inf with rfl | hp
-  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
-    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
-    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
-    linarith [q.norm_endCenter_le_one]
-  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
-      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
-    rw [hw, norm_endScale hp] at this
-    linarith
+  exact comp_innerClamp_apply hq hL u
+    (endAnnulusChart_mem_thricePuncturedSphereReal q hL2 le_rfl y)
+    (uIcc_of_ge hL2 ▸ fst_positiveEndCoord_endAnnulusChart_mem_uIcc q (L / 2) 0 y).2
 
 omit [TopologicalSpace M] in
 /-- The outer clamp does not change `u ∘ ψ` on the circles at height `0` of the ends. -/
@@ -587,16 +478,16 @@ private theorem comp_outerClamp_endChart_zero (hq : q ≠ inf) (hL : 4 < L) (u :
     (p : Puncture) (t : ℝ) :
     (u ∘ outerClamp q L) (endChart p (0, t)) =
       u (realChart (q.plumbingMap L) (endChart p (0, t))) :=
-  comp_outerClamp_apply hq hL u (endChart_zero_mem_and p t).1
-    ((endChart_zero_mem_and p t).2.1.trans (by linarith))
+  comp_outerClamp_apply hq hL u (endChart_mem_thricePuncturedSphereReal (by simp))
+    ((fst_positiveEndCoord_inf_endChart_zero_nonpos p t).trans (by linarith))
 
 omit [TopologicalSpace M] in
 /-- The inner clamp does not change `u` on the circles at height `0` of the ends. -/
 private theorem comp_innerClamp_endChart_zero (hq : q ≠ inf) (hL : 4 < L) (u : ℝ × ℝ → M)
     (p : Puncture) (t : ℝ) :
     (u ∘ innerClamp q L) (endChart p (0, t)) = u (endChart p (0, t)) :=
-  comp_innerClamp_apply hq hL u (endChart_zero_mem_and p t).1
-    ((fst_positiveEndCoord_endChart_zero_le hq p t).trans (by linarith))
+  comp_innerClamp_apply hq hL u (endChart_mem_thricePuncturedSphereReal (by simp))
+    ((fst_positiveEndCoord_endChart_zero_nonpos q p t).trans (by linarith))
 
 /-- The three pieces of the cap of the receiving input are `C¹`, and they meet. -/
 private theorem plumbedNeckCap_pieces (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × ℝ → M}

@@ -208,19 +208,18 @@ theorem contDiff_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} (hf : ContDiff
   Complex.equivRealProdCLM.contDiff.comp
     ((hf.restrict_scalars ℝ).comp Complex.equivRealProdCLM.symm.contDiff)
 
-/-- A map that is `C^n` over `ℂ` at a point is `C^n` over `ℝ` in real coordinates there. -/
-theorem contDiffAt_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
-    (hf : ContDiffAt ℂ n f (Complex.equivRealProdCLM.symm w)) :
-    ContDiffAt ℝ n (realChart f) w :=
-  Complex.equivRealProdCLM.contDiff.contDiffAt.comp w
-    ((hf.restrict_scalars ℝ).comp w Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
-
 /-- A map that is `C^n` over `ℝ` at a point is `C^n` in real coordinates there. -/
 theorem contDiffAt_realChart_of_real {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
     (hf : ContDiffAt ℝ n f (Complex.equivRealProdCLM.symm w)) :
     ContDiffAt ℝ n (realChart f) w :=
   Complex.equivRealProdCLM.contDiff.contDiffAt.comp w
     (hf.comp w Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
+
+/-- A map that is `C^n` over `ℂ` at a point is `C^n` over `ℝ` in real coordinates there. -/
+theorem contDiffAt_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
+    (hf : ContDiffAt ℂ n f (Complex.equivRealProdCLM.symm w)) :
+    ContDiffAt ℝ n (realChart f) w :=
+  contDiffAt_realChart_of_real (hf.restrict_scalars ℝ)
 
 /-- The inversion `w ↦ w⁻¹`, read in real coordinates, is an involution. -/
 theorem realChart_inv_involutive : Function.Involutive (realChart (·⁻¹)) := fun w ↦ by
