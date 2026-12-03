@@ -76,8 +76,9 @@ private theorem norm_sum_sum_intervalSum_add_mul_le (h𝒜 : ∀ a ∈ 𝒜, IsU
     refine sum_congr rfl fun n _ ↦ ?_
     rw [← map_mul, addRightEmbedding_apply, mul_add, mul_left_comm, ZMod.mul_inv_of_unit _ ha,
       mul_one]
+    congr 1
     push_cast
-    ring_nf
+    ring
   calc ‖∑ a ∈ 𝒜, ∑ b ∈ Icc 1 B, χ.intervalSum (M + (a * b : ℕ)) N‖
       = ‖∑ a ∈ 𝒜, χ a * ∑ n ∈ Ioc M (M + N),
           ∑ b ∈ Icc 1 B, χ ((n : ZMod q) * (a : ZMod q)⁻¹ + b)‖ := by
@@ -108,13 +109,6 @@ theorem card_mul_mul_norm_intervalSum_le (h𝒜 : ∀ a ∈ 𝒜, IsUnit (a : ZM
           (∑ x : ZMod q, ‖∑ b ∈ Icc 1 B, χ (x + b)‖ ^ (2 * r)) ^ (2 * r : ℝ)⁻¹ +
         ∑ a ∈ 𝒜, ∑ b ∈ Icc 1 B,
           (‖χ.intervalSum M (a * b)‖ + ‖χ.intervalSum (M + N) (a * b)‖) := by
-  -- Shifting `(M, M + N]` by `h` moves it across `(M, M + h]` and `(M + N, M + N + h]`.
-  have hshift (h : ℕ) : χ.intervalSum M N =
-      χ.intervalSum (M + h) N + (χ.intervalSum M h - χ.intervalSum (M + N) h) := by
-    have h₁ := χ.intervalSum_add M N h
-    have h₂ := χ.intervalSum_add M h N
-    rw [add_comm h N] at h₂
-    linear_combination h₂ - h₁
   have hsum : ((#𝒜 * B : ℕ) : F) * χ.intervalSum M N =
       ∑ a ∈ 𝒜, ∑ b ∈ Icc 1 B, χ.intervalSum (M + (a * b : ℕ)) N +
         ∑ a ∈ 𝒜, ∑ b ∈ Icc 1 B,
@@ -124,7 +118,10 @@ theorem card_mul_mul_norm_intervalSum_le (h𝒜 : ∀ a ∈ 𝒜, IsUnit (a : ZM
           simp [mul_assoc]
       _ = _ := sum_congr rfl fun a _ ↦ by
           rw [← sum_add_distrib]
-          exact sum_congr rfl fun b _ ↦ hshift (a * b)
+          -- Shifting `(M, M + N]` by `h = a b` moves it across `(M, M + h]` and
+          -- `(M + N, M + N + h]`.
+          exact sum_congr rfl fun b _ ↦ by
+            linear_combination χ.intervalSum_add_intervalSum_add_comm M N (a * b)
   -- Hölder's inequality for the count `v` and the short sums, with `p = r`.
   have hholder := Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg univ
     (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hr))
@@ -173,7 +170,7 @@ theorem norm_intervalSum_le_of_forall_norm_intervalSum_le (h𝒜 : ∀ a ∈ �
     refine sum_le_sum fun a ha ↦ ?_
     rw [mul_sum]
     exact sum_le_sum fun b hb ↦ by linarith [hE a ha b hb M, hE a ha b hb (M + N)]
-  rw [div_mul_eq_mul_div, inv_mul_eq_div, ← add_div, le_div_iff₀ hH, mul_comm]
-  exact (χ.card_mul_mul_norm_intervalSum_le h𝒜 M N B hr).trans (by linarith)
+  rw [div_mul_eq_mul_div, inv_mul_eq_div, ← add_div, le_div_iff₀ hH]
+  linarith [χ.card_mul_mul_norm_intervalSum_le h𝒜 M N B hr]
 
 end DirichletCharacter
