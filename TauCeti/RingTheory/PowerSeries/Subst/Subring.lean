@@ -54,12 +54,19 @@ noncomputable def substSubring (𝒪 : Subring K) (y : K⟦X⟧) (hy₀ : consta
     Subring K⟦X⟧ :=
   ((substAlgHom (HasSubst.of_constantCoeff_zero' hy₀)).toRingHom.comp (map 𝒪.subtype)).range
 
+/-- Unfolding lemma for `PowerSeries.substSubring`. -/
+theorem substSubring_def (𝒪 : Subring K) (y : K⟦X⟧) (hy₀ : constantCoeff y = 0) :
+    substSubring 𝒪 y hy₀ =
+      ((substAlgHom (HasSubst.of_constantCoeff_zero' hy₀)).toRingHom.comp (map 𝒪.subtype)).range :=
+  (rfl)
+
 /-- Membership in `PowerSeries.substSubring 𝒪 y hy₀`. -/
 theorem mem_substSubring_iff {hy₀ : constantCoeff y = 0} {f : K⟦X⟧} :
     f ∈ substSubring 𝒪 y hy₀ ↔ ∃ g : 𝒪⟦X⟧, (g.map 𝒪.subtype).subst y = f := by
-  simp [substSubring, coe_substAlgHom]
+  simp [substSubring_def, coe_substAlgHom]
 
 /-- The generator `y` belongs to `PowerSeries.substSubring 𝒪 y hy₀`. -/
+@[simp]
 theorem self_mem_substSubring (𝒪 : Subring K) (hy₀ : constantCoeff y = 0) :
     y ∈ substSubring 𝒪 y hy₀ :=
   mem_substSubring_iff.2 ⟨X, by rw [map_X, subst_X (HasSubst.of_constantCoeff_zero' hy₀)]⟩
