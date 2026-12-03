@@ -31,9 +31,13 @@ degree `k`, including `k = 0`, where the single node is the origin and the shape
 constants.
 
 Moreover `θ_α` vanishes wherever `λᵢ = 0` for an `i` with `αᵢ ≠ 0`. Writing a shape function in
-this basis shows that a shape function vanishing at the nodes of a face vanishes on the whole
-affine span of that face. This is what makes the Lagrange elements on adjacent cells of a
-conforming mesh glue into continuous functions.
+this basis shows that a shape function vanishing at the nodes whose multi-index vanishes outside
+a face vanishes on the whole affine span of that face. For `0 < k` these are exactly the nodes
+lying on that face (`Affine.Simplex.node_mem_closedInterior_face_iff`), which is what makes the
+Lagrange elements of positive degree on adjacent cells of a conforming mesh glue into continuous
+functions. At `k = 0` the single multi-index vanishes outside every face, but its node is the
+origin, so the hypothesis is not a geometric condition on the face; it then forces the shape
+function to vanish.
 
 ## Main definitions
 
@@ -50,7 +54,8 @@ conforming mesh glue into continuous functions.
 * `Affine.Simplex.existsUnique_isLagrangeInterpolant`: every function has exactly one Lagrange
   interpolant of degree `k`, namely `∑_α f(a_α) θ_α`.
 * `Affine.Simplex.eqOn_zero_of_face`: a polynomial function of degree at most `k` vanishing at
-  the nodes of a face vanishes on the affine span of that face.
+  the nodes whose multi-index vanishes outside a face vanishes on the affine span of that face;
+  for `0 < k` these are the nodes lying on that face.
 
 ## References
 
@@ -275,8 +280,10 @@ theorem sum_smul_lagrangeBasis_eq [Finite ι] {q : EuclideanSpace ℝ ι → ℝ
 
 include hK in
 /-- **Face unisolvence**: a polynomial function of degree at most `k` that vanishes at the
-Lagrange nodes of degree `k` lying on a face of a spanning simplex (those whose multi-index
-vanishes outside the face) vanishes on the whole affine span of that face. -/
+Lagrange nodes of degree `k` whose multi-index vanishes outside a face of a spanning simplex
+vanishes on the whole affine span of that face. For `0 < k` these are exactly the nodes lying on
+the face (`Affine.Simplex.node_mem_closedInterior_face_iff`); at `k = 0` the hypothesis covers
+the single node, the origin, whatever the face. -/
 theorem eqOn_zero_of_face [Finite ι] {q : EuclideanSpace ℝ ι → ℝ} (hq : q ∈ polynomialsDegLE ι k)
     {fs : Finset (Fin (d + 1))} {m : ℕ} (h : #fs = m + 1)
     (hnode : ∀ α : LatticeIndex d k, (∀ i ∉ fs, α.val i = 0) → q (K.node k α) = 0) :
