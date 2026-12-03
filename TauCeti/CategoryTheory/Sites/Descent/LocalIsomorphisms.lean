@@ -81,23 +81,6 @@ lemma coe_isomSubfunctorObjEquiv_symm_apply (M N : F.obj (.mk (op U))) (T : (Ove
       (F.map T.unop.hom.op.toLoc).toFunctor.obj N) :
     dsimp% ((F.isomSubfunctorObjEquiv M N T).symm e).val = e.hom := (rfl)
 
-/-- In a prestack, a morphism whose pullbacks along the arrows of a covering sieve are isomorphisms
-is an isomorphism. -/
-lemma IsPrestack.isIso_of_isIso_map {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
-    {J : GrothendieckTopology C} [F.IsPrestack J] {M N : F.obj (.mk (op U))} {R : Sieve U}
-    (hR : R ∈ J U) (φ : M ⟶ N)
-    (h : ∀ ⦃V : C⦄ (f : V ⟶ U), R f → IsIso ((F.map f.op.toLoc).toFunctor.map φ)) : IsIso φ := by
-  obtain ⟨ψ, hψ⟩ := IsPrestack.exists_map_eq hR
-    (fun V f hf ↦ have := h f hf; inv ((F.map f.op.toLoc).toFunctor.map φ))
-    fun V f hf V' g f' hf' e ↦ by
-      have := h f hf
-      have := h f' hf'
-      rw [← inv_pullHom]
-      exact IsIso.inv_eq_inv.2 (pullHom_map φ f g f' e)
-  refine ⟨ψ, hom_ext hR fun V f hf ↦ ?_, hom_ext hR fun V f hf ↦ ?_⟩ <;>
-  · have := h f hf
-    simp [hψ f hf]
-
 /-- The presheaf `Isom(M, N)` of a prestack is a sheaf. -/
 lemma isSheaf_isomSubfunctor (J : GrothendieckTopology C) [F.IsPrestack J]
     (M N : F.obj (.mk (op U))) : Presheaf.IsSheaf (J.over U) (F.isomSubfunctor M N).toFunctor := by

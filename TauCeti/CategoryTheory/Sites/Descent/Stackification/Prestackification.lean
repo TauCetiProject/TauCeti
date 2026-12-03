@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.HomSheafification
 
+import TauCeti.CategoryTheory.Sites.Over.Basic
+
 /-!
 # The Hom-sheafification of a pseudofunctor
 
@@ -699,23 +701,11 @@ instance isPrestack_prestackification : (prestackification J F).IsPrestack J whe
     (prestackificationPresheafHomIso J F (Fiber.obj (J := J) M) (Fiber.obj (J := J) N))).1
       ((presheafToSheaf (J.over U) (Type v')).obj _).property
 
-omit [∀ U : C, HasSheafify (J.over U) (Type v')]
-  [∀ U : C, (J.over U).WEqualsLocallyBijective (Type v')] in
-/-- A covering sieve of the terminal object `Over.mk (𝟙 U)` of the slice site at `U`, as a covering
-sieve of `U`: it contains the arrows `f` such that `Over.mk f ⟶ Over.mk (𝟙 U)` is in the sieve. -/
-private lemma exists_mem_forall_mkIdTerminal_from {U : C} {S : Sieve (Over.mk (𝟙 U))}
-    (hS : S ∈ (J.over U) (Over.mk (𝟙 U))) :
-    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → S (Over.mkIdTerminal.from (Over.mk f)) := by
-  refine ⟨Sieve.overEquiv _ S, (J.mem_over_iff S).1 hS, fun V f hf ↦ ?_⟩
-  have h := S.downward_closed ((Sieve.overEquiv_iff S f).1 hf)
-    (Over.homMk (𝟙 V) (by simp) : Over.mk f ⟶ Over.mk (f ≫ 𝟙 U))
-  exact (Over.mkIdTerminal.hom_ext _ _ : _ = Over.mkIdTerminal.from (Over.mk f)) ▸ h
-
 /-- The comparison with the Hom-sheafification is locally full: the morphisms of the
 Hom-sheafification are locally given by morphisms of `F`. -/
 instance isLocallyFull_toPrestackification : (toPrestackification J F).IsLocallyFull J where
   exists_covering_lift {U M N} z := by
-    obtain ⟨R, hR, h⟩ := exists_mem_forall_mkIdTerminal_from J (Presheaf.imageSieve_mem (J.over U)
+    obtain ⟨R, hR, h⟩ := J.exists_mem_forall_mkIdTerminal_from (Presheaf.imageSieve_mem (J.over U)
       (toSheafify (J.over U) (F.presheafHom M N)) (U := op (Over.mk (𝟙 U)))
         (Fiber.homEquiv (Fiber.mk (J := J) M) (Fiber.mk N) z))
     refine ⟨R, hR, fun V f hf ↦ ?_⟩
@@ -734,7 +724,7 @@ instance isLocallyFaithful_toPrestackification :
       ((congrArg (Fiber.homEquiv (Fiber.mk (J := J) M) (Fiber.mk N)) hy).trans
         (Fiber.homEquiv_homMk (J := J) (M := Fiber.mk M) (N := Fiber.mk N) _))
     rw [GrothendieckTopology.toSheafifySections_app] at hy'
-    obtain ⟨R, hR, h⟩ := exists_mem_forall_mkIdTerminal_from J (Presheaf.equalizerSieve_mem
+    obtain ⟨R, hR, h⟩ := J.exists_mem_forall_mkIdTerminal_from (Presheaf.equalizerSieve_mem
       (J.over U) (toSheafify (J.over U) (F.presheafHom M N)) (X := op (Over.mk (𝟙 U)))
         (F.presheafHomObjHomEquiv y) (F.presheafHomObjHomEquiv y') hy')
     refine ⟨R, hR, fun V f hf ↦ ?_⟩
