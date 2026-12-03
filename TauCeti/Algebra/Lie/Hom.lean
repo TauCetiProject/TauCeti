@@ -17,7 +17,8 @@ actions (`LieEquiv.symm_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`), the 
 `e ∘ θ ∘ e⁻¹` of an automorphism along an isomorphism (`LieEquiv.conj`), the conjugate
 `φ ∘ τ ∘ φ⁻¹` of a semilinear map by a Lie automorphism (`LieEquiv.conjSemilinear`), and the
 restriction of a Lie homomorphism to Lie subalgebras or Lie ideals it maps into each other
-(`LieHom.restrict`, `LieHom.restrictIdeal`).
+(`LieHom.restrict`, `LieHom.restrictIdeal`), and the group structure on Lie automorphisms
+(`LieEquiv.automorphismGroup`).
 -/
 
 public section
@@ -109,6 +110,36 @@ theorem conjSemilinear_apply (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) (
   LinearEquiv.arrowCongr_apply _ _ τ x
 
 end ConjSemilinear
+
+section Automorphisms
+
+/-- The Lie automorphisms of `L` form a group under composition, with `f * g = g.trans f` as for
+Mathlib's `LinearEquiv.automorphismGroup`. -/
+instance automorphismGroup : Group (L ≃ₗ⁅R⁆ L) where
+  mul f g := g.trans f
+  one := 1
+  inv f := f.symm
+  mul_assoc _ _ _ := rfl
+  mul_one _ := ext fun _ ↦ rfl
+  one_mul _ := ext fun _ ↦ rfl
+  inv_mul_cancel f := ext f.left_inv
+
+/-- The identity Lie automorphism is `LieEquiv.refl`. -/
+theorem one_eq_refl : (1 : L ≃ₗ⁅R⁆ L) = refl := rfl
+
+/-- The product `f * g` applies `g` first, then `f`. -/
+theorem mul_eq_trans (f g : L ≃ₗ⁅R⁆ L) : f * g = g.trans f := rfl
+
+/-- The inverse of a Lie automorphism is its symmetric equivalence. -/
+theorem inv_eq_symm (f : L ≃ₗ⁅R⁆ L) : f⁻¹ = f.symm := rfl
+
+/-- The inverse of a Lie automorphism applies its symmetric equivalence. -/
+@[simp]
+theorem coe_inv (f : L ≃ₗ⁅R⁆ L) : ⇑f⁻¹ = ⇑f.symm := rfl
+
+instance : IsMulApplyEqComp (L ≃ₗ⁅R⁆ L) where
+
+end Automorphisms
 
 end LieEquiv
 
