@@ -27,9 +27,10 @@ namespace TauCeti.TwistedLattice
 
 open Module PrimePadicIso
 
-/-- An independent family can be completed using short auxiliary vectors that span together
-with it. Only the missing dimensions incur the squared-length and denominator costs. The scaled
-auxiliary vectors need to be integral for the chosen twist at both conjugate embeddings. -/
+/-- If an independent family with covolume bound `c` and index bound `δ` spans together with
+short auxiliary vectors whose scaled lifts are integral at both conjugate embeddings, then
+`c + 2 * δ` is bounded below by the negative of the dimension deficit times `short + denom`,
+minus `volume`. Only the missing dimensions incur the squared-length and denominator costs. -/
 theorem CovolumeLE.add_two_mul_index_nonneg_of_span_union_eq_top
     {T C V n : Type*} [One T] [Fintype C] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     [FiniteDimensional ℂ V] {S : T → Type*} [∀ t, NormedAddCommGroup (S t)]
