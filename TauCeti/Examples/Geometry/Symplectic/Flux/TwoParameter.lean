@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Manifold.Plane
 
 /-!
 # Examples: the two-parameter flux identity for a family of shears of the plane
@@ -66,15 +67,6 @@ namespace TauCeti.Examples.FluxTwoParameter
 of `ℝ × ℝ`. -/
 abbrev planeForm : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) :=
   (stdSymplecticForm (V := ℝ)).constSmooth
-
-/-- The area form evaluates as `ω(a, b) = a₁ b₂ - a₂ b₁` at every point, on tangent vectors read in
-the model `ℝ × ℝ`. -/
-theorem planeForm_val_apply (p : ℝ × ℝ) (a b : TangentSpace 𝓘(ℝ, ℝ × ℝ) p) :
-    planeForm.val p ![a, b] =
-      (fromTangentSpace p a).1 * (fromTangentSpace p b).2 -
-        (fromTangentSpace p a).2 * (fromTangentSpace p b).1 := by
-  rw [← SmoothBundleForm.eval₂_apply, SymplecticForm.fromTangentSpace_constSmooth_apply,
-    stdSymplecticForm_real_apply]
 
 /-- The two-parameter family of maps `φ_(t, u)(x, y) = (x + t, y + u x)` of the plane, a translation
 by `t` in the `x`-direction after the vertical shear `(x, y) ↦ (x, y + u x)`. -/
@@ -135,9 +127,10 @@ one. -/
 theorem isSymplecticMap_shearFamily (q : ℝ × ℝ) :
     planeForm.IsSymplecticMap planeForm (shearFamily q) := by
   refine SmoothTwoForm.isSymplecticMap_iff.2 fun p v w ↦ ?_
-  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, planeForm_val_apply,
-    planeForm_val_apply, fromTangentSpace_mfderiv_shearFamily,
-    fromTangentSpace_mfderiv_shearFamily]
+  have hv := fromTangentSpace_mfderiv_shearFamily q p v
+  have hw := fromTangentSpace_mfderiv_shearFamily q p w
+  simp only [NormedSpace.fromTangentSpace_apply] at hv hw
+  rw [eval₂_constSmooth_stdSymplecticForm, eval₂_constSmooth_stdSymplecticForm, hv, hw]
   ring
 
 /-- The Eulerian velocity field of `t ↦ φ_(t, u)` is the constant field `X = ∂_x`. -/
@@ -176,8 +169,9 @@ theorem planeForm_eulerianField_shearFamily (t u : ℝ) (p : ℝ × ℝ) :
         ![eulerianField 𝓘(ℝ, ℝ × ℝ) (fun s ↦ shearFamily (s, u)) t (shearFamily (t, u) p),
           eulerianField 𝓘(ℝ, ℝ × ℝ) (fun s ↦ shearFamily (t, s)) u (shearFamily (t, u) p)] =
       p.1 := by
-  rw [planeForm_val_apply, eulerianField_shearFamily_fst, eulerianField_shearFamily_snd]
-  simp
+  rw [← SmoothBundleForm.eval₂_apply, eval₂_constSmooth_stdSymplecticForm,
+    eulerianField_shearFamily_fst, eulerianField_shearFamily_snd]
+  simp [fromTangentSpace_symm_apply]
 
 /-- The pulled-back contraction `β_t = φ^* ι_X ω` is the one-form `dy + u dx`. -/
 theorem planeForm_eulerianField_fst_mfderiv_shearFamily (t u : ℝ) (p : ℝ × ℝ)
@@ -186,8 +180,11 @@ theorem planeForm_eulerianField_fst_mfderiv_shearFamily (t u : ℝ) (p : ℝ × 
         ![eulerianField 𝓘(ℝ, ℝ × ℝ) (fun s ↦ shearFamily (s, u)) t (shearFamily (t, u) p),
           mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (shearFamily (t, u)) p v] =
       (fromTangentSpace p v).2 + u * (fromTangentSpace p v).1 := by
-  rw [planeForm_val_apply, eulerianField_shearFamily_fst, fromTangentSpace_mfderiv_shearFamily]
-  simp
+  have hv := fromTangentSpace_mfderiv_shearFamily (t, u) p v
+  simp only [NormedSpace.fromTangentSpace_apply] at hv ⊢
+  rw [← SmoothBundleForm.eval₂_apply, eval₂_constSmooth_stdSymplecticForm,
+    eulerianField_shearFamily_fst, hv]
+  simp [fromTangentSpace_symm_apply]
 
 /-- The pulled-back contraction `β_u = φ^* ι_Y ω` is the one-form `-x dx`. -/
 theorem planeForm_eulerianField_snd_mfderiv_shearFamily (t u : ℝ) (p : ℝ × ℝ)
@@ -196,8 +193,11 @@ theorem planeForm_eulerianField_snd_mfderiv_shearFamily (t u : ℝ) (p : ℝ × 
         ![eulerianField 𝓘(ℝ, ℝ × ℝ) (fun s ↦ shearFamily (t, s)) u (shearFamily (t, u) p),
           mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (shearFamily (t, u)) p v] =
       -(p.1 * (fromTangentSpace p v).1) := by
-  rw [planeForm_val_apply, eulerianField_shearFamily_snd, fromTangentSpace_mfderiv_shearFamily]
-  simp
+  have hv := fromTangentSpace_mfderiv_shearFamily (t, u) p v
+  simp only [NormedSpace.fromTangentSpace_apply] at hv ⊢
+  rw [← SmoothBundleForm.eval₂_apply, eval₂_constSmooth_stdSymplecticForm,
+    eulerianField_shearFamily_snd, hv]
+  simp [fromTangentSpace_symm_apply]
 
 /-- The left-hand side of the two-parameter identity for the shear family:
 `∂_u β_t - ∂_t β_u = dx`, here evaluated on a tangent vector `v`. -/
