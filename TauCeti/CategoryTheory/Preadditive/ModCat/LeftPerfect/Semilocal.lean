@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Simple
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.Semilocal
@@ -32,14 +31,14 @@ the left ideal of `End_D X` it generates is simple. The ring statement
 This is the semilocal half of Bass, *Finitistic dimension and a homological generalization of
 semi-primary rings*, Trans. Amer. Math. Soc. 95 (1960), proof of Theorem P, (7) implies (1),
 p. 470, and of Anderson and Fuller, *Rings and Categories of Modules*, 28.4, (f) implies (b),
-pp. 316–317, written for preadditive categories.
+pp. 316–317, written for preadditive categories. It is a step towards the categorical form of
+Bass's Theorem P, D. Simson, *On pure global dimension of locally finitely presented Grothendieck
+categories*, Fund. Math. 96 (1977), Thm. 5.4, p. 108 (stated for covariant functors, so applied
+here to `Cᵒᵖ`), whose condition (7) asks that `C ⧸ J(C)` be semisimple; Simson's list does not
+contain the simple-subobject condition, which comes from Bass's condition (7).
 
 ## Main results
 
-* `TauCeti.ModCat.Submodule.simple_toModCat_iff`: a submodule is simple exactly when it is an
-  atom of the submodule lattice.
-* `TauCeti.ModCat.Submodule.isAtomic_of_forall_exists_simple`: if every nonzero module has a
-  simple subobject, every submodule lattice is atomic.
 * `TauCeti.isSemilocalCategory_of_forall_exists_simple`: the semilocality criterion above.
 -/
 
@@ -50,34 +49,6 @@ universe w v u
 open CategoryTheory Limits Opposite
 
 namespace TauCeti
-
-namespace ModCat.Submodule
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] {F : ModCat.{w} C}
-
-/-- A submodule is a simple module exactly when it is an atom of the submodule lattice. -/
-theorem simple_toModCat_iff (S : Submodule F) : Simple S.toModCat ↔ IsAtom S := by
-  rw [← (orderIsoSubobject F).isAtom_iff, ← subobject_simple_iff_isAtom, orderIsoSubobject_apply]
-  exact ⟨fun _ ↦ Simple.of_iso (Subobject.underlyingIso S.ι),
-    fun _ ↦ Simple.of_iso (Subobject.underlyingIso S.ι).symm⟩
-
-/-- If every nonzero module has a simple subobject, then the submodule lattice of each module is
-atomic: every nonzero submodule contains a simple one. -/
-theorem isAtomic_of_forall_exists_simple
-    (h : ∀ N : ModCat.{w} C, ¬ IsZero N → ∃ S : Subobject N, Simple (S : ModCat.{w} C)) :
-    IsAtomic (Submodule F) := by
-  refine ⟨fun T ↦ or_iff_not_imp_left.2 fun hT ↦ ?_⟩
-  obtain ⟨S, hS⟩ := h T.toModCat fun hz ↦ hT (by
-    rw [← range_ι T, range_eq_bot_iff]
-    exact hz.eq_of_src _ _)
-  let P := Subobject.mk (S.arrow ≫ T.ι)
-  have hP : IsAtom P :=
-    (subobject_simple_iff_isAtom P).1 (Simple.of_iso (Subobject.underlyingIso _))
-  refine ⟨(orderIsoSubobject F).symm P, ((orderIsoSubobject F).symm.isAtom_iff P).2 hP, ?_⟩
-  rw [orderIsoSubobject_symm_apply, ← le_mk_ι_iff]
-  exact Subobject.mk_le_mk_of_comm S.arrow rfl
-
-end ModCat.Submodule
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
@@ -91,6 +62,13 @@ private theorem quotientCoyoneda_map_apply {X : (jacobsonRadicalIdeal C).Quotien
     {Y Z : Cᵒᵖᵒᵖ} (g : Y ⟶ Z) (x : X ⟶ (jacobsonRadicalIdeal C).quotientFunctor.obj Y.unop.unop) :
     (quotientCoyoneda X).obj.map g x =
       x ≫ (jacobsonRadicalIdeal C).quotientFunctor.map g.unop.unop :=
+  rfl
+
+/-- The elements of `quotientCoyoneda X` at `Y` are the morphisms `X ⟶ Y` of `C ⧸ J(C)`, and
+its zero element is the zero morphism. -/
+private theorem quotientCoyoneda_zero {X : (jacobsonRadicalIdeal C).Quotient} (Y : C) :
+    (0 : (quotientCoyoneda X).obj.obj (op (op Y))) =
+      (0 : X ⟶ (jacobsonRadicalIdeal C).quotientFunctor.obj Y) :=
   rfl
 
 /-- Submodules of `quotientCoyoneda X` are closed under composition on the right. -/
@@ -121,11 +99,12 @@ private theorem exists_mem_comp_self_ne_zero {X : (jacobsonRadicalIdeal C).Quoti
     {A : ModCat.Submodule (quotientCoyoneda X)} (hA : A ≠ ⊥) :
     ∃ b : X ⟶ X, b ∈ A.carrier (op (op X.as)) ∧ b ≫ b ≠ 0 := by
   obtain ⟨⟨⟨Y⟩⟩, u, hu⟩ := A.exists_ne_zero_of_ne_bot hA
+  -- The element `u` is a morphism of `C ⧸ J(C)`, nonzero by `quotientCoyoneda_zero`.
   let u' : X ⟶ (jacobsonRadicalIdeal C).quotientFunctor.obj Y := u.val
+  have hu' : u' ≠ 0 := fun h ↦ hu (h.trans (quotientCoyoneda_zero Y).symm)
   have hJ : u' ∉ jacobsonRadical X ((jacobsonRadicalIdeal C).quotientFunctor.obj Y) := by
-    rw [← jacobsonRadicalIdeal_hom, jacobsonRadicalIdeal_quotient_jacobsonRadicalIdeal,
+    rwa [← jacobsonRadicalIdeal_hom, jacobsonRadicalIdeal_quotient_jacobsonRadicalIdeal,
       MorphismIdeal.mem_bot]
-    exact hu
   obtain ⟨w, hw⟩ := not_forall.1 (mt mem_jacobsonRadical_iff_isIso_id_sub_comp_right.2 hJ)
   exact ⟨u' ≫ w, comp_mem (Z := X.as) A u.property w, fun h0 ↦
     hw ⟨⟨𝟙 X + u' ≫ w, by simp [h0], by simp [h0]⟩⟩⟩
@@ -145,14 +124,17 @@ private theorem exists_idempotent_mem_of_isAtom {X : (jacobsonRadicalIdeal C).Qu
   let ψ : A.toModCat ⟶ A.toModCat := A.lift (A.ι ≫ leftComp b) hle
   have hψ (a : A.toModCat.obj.obj (op (op X.as))) :
       Subtype.val (ψ.hom.app (op (op X.as)) a) = b ≫ Subtype.val a := by
-    have := congrArg (fun φ ↦ φ.hom.app (op (op X.as)) a) (A.lift_ι _ hle)
-    rw [ModCat.Submodule.ι_comp_hom_app_apply, ObjectProperty.FullSubcategory.comp_hom,
-      NatTrans.comp_app, ConcreteCategory.comp_apply] at this
-    exact (A.ι_hom_app_apply _ _).symm.trans this
+    rw [ModCat.Submodule.lift_hom_app_apply, ModCat.Submodule.ι_comp_hom_app_apply]
+    exact leftComp_hom_app_apply b _ _
   have : IsIso ψ := isIso_of_hom_simple fun h0 ↦ hbb <| by
-    have := hψ ⟨b, hb⟩
-    rw [h0] at this
-    exact this.symm
+    have h0' : A.lift (A.ι ≫ leftComp b) hle = 0 := h0
+    have hr : ModCat.Submodule.range (A.ι ≫ leftComp b) = ⊥ := by
+      rw [ModCat.Submodule.range_eq_bot_iff, ← A.lift_ι _ hle, h0', zero_comp]
+    have hmem : b ≫ b ∈ (ModCat.Submodule.range (A.ι ≫ leftComp b)).carrier (op (op X.as)) :=
+      (ModCat.Submodule.mem_range _).2 ⟨⟨b, hb⟩,
+        (ModCat.Submodule.ι_comp_hom_app_apply A _ _ _).trans (leftComp_hom_app_apply b _ _)⟩
+    rw [hr, ModCat.Submodule.carrier_bot] at hmem
+    exact (AddSubgroup.mem_bot.1 hmem).trans (quotientCoyoneda_zero _)
   have : IsIso ψ.hom := (ObjectProperty.ι _).map_isIso ψ
   have hbij := ConcreteCategory.bijective_of_isIso (ψ.hom.app (op (op X.as)))
   -- Surjectivity gives `f ∈ A` with `b ≫ f = b`, and injectivity gives `f ≫ f = f`.
@@ -173,20 +155,26 @@ private theorem isSimpleModule_span_of_isAtom {X : (jacobsonRadicalIdeal C).Quot
     (hfA : f ∈ A.carrier (op (op X.as))) (hf0 : f ≠ 0) :
     IsSimpleModule (End X) (Submodule.span (End X) {End.of f}) := by
   rw [isSimpleModule_iff_isAtom]
-  refine ⟨fun h0 ↦ hf0 (congrArg End.asHom (Submodule.span_singleton_eq_bot.1 h0)),
-    fun N hN ↦ by_contra fun hN0 ↦ ?_⟩
+  refine ⟨fun h0 ↦ hf0 ((End.ext_iff.1 (Submodule.span_singleton_eq_bot.1 h0)).trans
+      (End.zero_asHom X)), fun N hN ↦ by_contra fun hN0 ↦ ?_⟩
   obtain ⟨t, htN, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN0
   obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 (hN.le htN)
+  have hr : (r • End.of f).asHom = f ≫ r.asHom := by rw [smul_eq_mul, End.mul_asHom]
   -- `t = r • f` generates `A`, so it generates `f`.
   have ht : f ≫ r.asHom ∈ A.carrier (op (op X.as)) := comp_mem (Z := X.as) A hfA r.asHom
   have hsp : ModCat.Submodule.spanSingleton (F := quotientCoyoneda X) (X := op (op X.as))
       (f ≫ r.asHom) = A :=
-    (hA.le_iff.1 (ModCat.Submodule.spanSingleton_le_iff.2 ht)).resolve_left
-      fun h0 ↦ ht0 (End.ext (ModCat.Submodule.spanSingleton_eq_bot.1 h0))
+    (hA.le_iff.1 (ModCat.Submodule.spanSingleton_le_iff.2 ht)).resolve_left fun h0 ↦ ht0 <|
+      End.ext <| by
+        rw [hr, End.zero_asHom]
+        exact (ModCat.Submodule.spanSingleton_eq_bot.1 h0).trans (quotientCoyoneda_zero _)
   obtain ⟨g, hg⟩ := ModCat.Submodule.mem_spanSingleton.1 (hsp ▸ hfA)
+  rw [quotientCoyoneda_map_apply] at hg
   refine hN.not_ge ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
   have : End.of f = End.of (X := X) ((jacobsonRadicalIdeal C).quotientFunctor.map g.unop.unop) *
-      r • End.of f := End.ext hg.symm
+      r • End.of f := End.ext <| by
+    rw [End.mul_asHom, hr]
+    exact hg.symm
   rw [this]
   exact N.smul_mem _ htN
 
@@ -200,23 +188,27 @@ private theorem exists_isSimpleModule_span_corner
       IsSimpleModule (End X) (Submodule.span (End X) {f}) := by
   have hT : ModCat.Submodule.spanSingleton (F := quotientCoyoneda X) (X := op (op X.as))
       e.asHom ≠ ⊥ :=
-    fun h0 ↦ he0 (End.ext (ModCat.Submodule.spanSingleton_eq_bot.1 h0))
+    fun h0 ↦ he0 <| End.ext <| by
+      rw [End.zero_asHom]
+      exact (ModCat.Submodule.spanSingleton_eq_bot.1 h0).trans (quotientCoyoneda_zero _)
   have := ModCat.Submodule.isAtomic_of_forall_exists_simple (F := quotientCoyoneda X) h
   obtain ⟨A, hA, hAT⟩ := (eq_bot_or_exists_atom_le _).resolve_left hT
   obtain ⟨f, hfA, hff, hf0⟩ := exists_idempotent_mem_of_isAtom hA
   obtain ⟨g, hg⟩ := ModCat.Submodule.mem_spanSingleton.1 (ModCat.Submodule.le_def.1 hAT _ hfA)
-  have hFF : End.of f * End.of f = End.of f := End.ext hff
-  have hee : e.asHom ≫ e.asHom = e.asHom := congrArg End.asHom he.eq
-  have hFe : End.of f * e = End.of f := End.ext <| by
+  rw [quotientCoyoneda_map_apply] at hg
+  have hFF : End.of f * End.of f = End.of f := End.ext <| by
     rw [End.mul_asHom]
-    change e.asHom ≫ f = f
-    rw [← hg, quotientCoyoneda_map_apply, ← Category.assoc, hee]
+    exact hff
+  have hee : e.asHom ≫ e.asHom = e.asHom := by
+    rw [← End.mul_asHom, he.eq]
+  have hFe : End.of f * e = End.of f := End.ext <| by
+    rw [End.mul_asHom, ← hg, ← Category.assoc, hee]
   refine ⟨e * End.of f, ?_, fun h0 ↦ hf0 ?_, by rw [← mul_assoc, he.eq],
     by rw [mul_assoc, hFe], ?_⟩
   · rw [IsIdempotentElem, mul_assoc, ← mul_assoc (End.of f), hFe, hFF]
   · have h1 : End.of f * (e * End.of f) = End.of f := by rw [← mul_assoc, hFe, hFF]
     rw [h0, mul_zero] at h1
-    exact congrArg End.asHom h1.symm
+    exact (End.ext_iff.1 h1).symm.trans (End.zero_asHom X)
   · have hspan : Submodule.span (End X) {e * End.of f} = Submodule.span (End X) {End.of f} := by
       refine le_antisymm ((Submodule.span_singleton_le_iff_mem _ _).2
         (Submodule.smul_mem _ e (Submodule.mem_span_singleton_self _)))

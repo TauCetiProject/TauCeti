@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Order
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
@@ -62,6 +63,10 @@ module has a maximal proper subobject.
   `F` form isomorphic orders.
 * `IsModularLattice (ModCat.Submodule F)`; `IsModularLattice (Subobject F)` comes from the instance
   for abelian categories (`CategoryTheory.Subobject.isModularLattice`).
+* `TauCeti.ModCat.Submodule.simple_toModCat_iff`: a submodule is simple exactly when it is an
+  atom of the submodule lattice.
+* `TauCeti.ModCat.Submodule.isAtomic_of_forall_exists_simple`: if every nonzero module has a
+  simple subobject, every submodule lattice is atomic.
 * `TauCeti.ModCat.Submodule.isCompactElement_top`: if `M` is a quotient of a finite sum of
   representable functors, then `⊤` is compact in the submodule lattice of `M`.
 * `TauCeti.ModCat.Submodule.isCoatomic_of_isFinitelyGeneratedFunctor`: the submodule lattice of a
@@ -388,6 +393,12 @@ def lift {A : ModCat.{w} C} (φ : A ⟶ F) (h : range φ ≤ S) : A ⟶ S.toModC
 theorem lift_ι {A : ModCat.{w} C} (φ : A ⟶ F) (h : range φ ≤ S) : S.lift φ h ≫ S.ι = φ :=
   (rfl)
 
+/-- The lift of `φ` through a submodule has the same values as `φ`. -/
+@[simp]
+theorem lift_hom_app_apply {A : ModCat.{w} C} (φ : A ⟶ F) (h : range φ ≤ S) (X : Cᵒᵖ)
+    (a : A.obj.obj X) : ((S.lift φ h).hom.app X a).val = φ.hom.app X a :=
+  (rfl)
+
 @[simp]
 theorem range_ι : range S.ι = S := by
   ext X x
@@ -490,6 +501,28 @@ theorem range_ι_comp_eq_top_of_sup_eq_top {S N : Submodule F} (h : S ⊔ N = �
 theorem range_eq_bot_iff {A : ModCat.{w} C} (p : A ⟶ F) : range p = ⊥ ↔ p = 0 := by
   rw [← (orderIsoSubobject F).injective.eq_iff, OrderIso.map_bot, orderIsoSubobject_range,
     imageSubobject_eq_bot_iff]
+
+/-- A submodule is a simple module exactly when it is an atom of the submodule lattice. -/
+theorem simple_toModCat_iff : Simple S.toModCat ↔ IsAtom S := by
+  rw [← (orderIsoSubobject F).isAtom_iff, ← subobject_simple_iff_isAtom, orderIsoSubobject_apply]
+  exact ⟨fun _ ↦ Simple.of_iso (Subobject.underlyingIso S.ι),
+    fun _ ↦ Simple.of_iso (Subobject.underlyingIso S.ι).symm⟩
+
+/-- If every nonzero module has a simple subobject, then the submodule lattice of each module is
+atomic: every nonzero submodule contains a simple one. -/
+theorem isAtomic_of_forall_exists_simple
+    (h : ∀ N : ModCat.{w} C, ¬ IsZero N → ∃ S : Subobject N, Simple (S : ModCat.{w} C)) :
+    IsAtomic (Submodule F) := by
+  refine ⟨fun T ↦ or_iff_not_imp_left.2 fun hT ↦ ?_⟩
+  obtain ⟨S, hS⟩ := h T.toModCat fun hz ↦ hT (by
+    rw [← range_ι T, range_eq_bot_iff]
+    exact hz.eq_of_src _ _)
+  let P := Subobject.mk (S.arrow ≫ T.ι)
+  have hP : IsAtom P :=
+    (subobject_simple_iff_isAtom P).1 (Simple.of_iso (Subobject.underlyingIso _))
+  refine ⟨(orderIsoSubobject F).symm P, ((orderIsoSubobject F).symm.isAtom_iff P).2 hP, ?_⟩
+  rw [orderIsoSubobject_symm_apply, ← le_mk_ι_iff]
+  exact Subobject.mk_le_mk_of_comm S.arrow rfl
 
 /-- For a colimiting cofan, the range of a map from its vertex is the supremum of the ranges of
 its composites with the injections. -/
