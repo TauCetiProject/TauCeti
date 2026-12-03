@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 
 /-!
@@ -92,12 +91,13 @@ lemma top_sections (U : Cᵒᵖ) :
   -- the full submodule of `R(U)` over the ring `R(U)` is the full ideal
   rfl
 
-/-- The zero ideal sheaf has zero sections: it is the kernel of the identity of `R`. -/
+/-- The zero ideal sheaf has zero sections. -/
 @[simp]
 lemma bot_sections (U : Cᵒᵖ) :
     (⊥ : (SheafOfModules.unit (ringCatSheaf R)).Submodule).sections U = ⊥ := by
-  rw [sections, ← Sheaf.idealKernel_eq_bot_of_isIso (𝟙 R), Sheaf.idealKernel_obj]
-  exact (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id
+  rw [sections, toSubmodule_bot]
+  -- the zero submodule of `R(U)` over the ring `R(U)` is the zero ideal
+  rfl
 
 /-- The submodule of the structure presheaf formed by a family of ideals compatible with
 restriction. -/
