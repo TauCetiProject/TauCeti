@@ -357,7 +357,7 @@ theorem smoothingFun_eq_rpow_of_forall {μ ν : RingSeminorm R} {t : ℝ}
 theorem smoothingFun_normRingSeminorm {A : Type*} [SeminormedCommRing A] (x : A) :
     smoothingFun (normRingSeminorm A) x = gelfandRadius x :=
   tendsto_nhds_unique ((normRingSeminorm A).tendsto_smoothingFun x) <|
-    -- `normRingSeminorm A y` is `‖y‖` by definition; Mathlib records no evaluation lemma for it.
-    (tendsto_gelfandRadius x).congr fun n ↦ by rw [smoothingSeminormSeq, one_div]; rfl
+    (tendsto_gelfandRadius x).congr fun n ↦ by
+      rw [smoothingSeminormSeq, one_div, normRingSeminorm_apply]
 
 end TauCeti

@@ -50,8 +50,6 @@ defines the topology of the field and is not equivalent to its spectral norm `|�
   with a pseudouniformiser, power-bounded elements have spectral seminorm at most one.
 * `TauCeti.Huber.IsUniform.of_mul_norm_le_gelfandRadius`: the metric conditions imply topological
   uniformity in the presence of a pseudouniformiser.
-* `TauCeti.NormedRing.PseudoUniformizer.gelfandRadius_zpow_mul`: integer powers of a
-  multiplicative pseudo-uniformiser scale the spectral seminorm exactly.
 * `TauCeti.Huber.IsUniform.exists_mul_norm_le_gelfandRadius` and
   `TauCeti.Huber.isUniform_iff_exists_mul_norm_le_gelfandRadius`: for a norm with a multiplicative
   pseudo-uniformiser, topological uniformity is the bound of the norm by the spectral seminorm.
@@ -167,24 +165,7 @@ theorem IsUniform.of_mul_norm_le_gelfandRadius {ϖ : A} (hϖ : IsPseudoUniformiz
 
 end SeminormedRing
 
-end Huber
-
-namespace NormedRing.PseudoUniformizer
-
-variable {A : Type*} [SeminormedCommRing A] (ϖ : PseudoUniformizer A)
-
-/-- **Exact scaling of the spectral seminorm**: multiplication by an integer power `ϖ ^ n` of a
-multiplicative pseudo-uniformiser scales `gelfandRadius` by `‖ϖ‖ ^ n`. -/
-theorem gelfandRadius_zpow_mul (n : ℤ) (x : A) :
-    gelfandRadius (((ϖ.unit ^ n : Aˣ) : A) * x) = ‖(ϖ.unit : A)‖ ^ n * gelfandRadius x := by
-  simp only [← smoothingFun_normRingSeminorm]
-  -- `normRingSeminorm A y` is `‖y‖` by definition; Mathlib records no evaluation lemma for it.
-  exact smoothingFun_mul_eq_mul_of_forall (zpow_nonneg ϖ.norm_pos.le n)
-    (fun y ↦ by rw [← smul_eq_mul]; exact ϖ.norm_zpow_smul n y) x
-
-end NormedRing.PseudoUniformizer
-
-namespace Huber
+section Tate
 
 variable {A : Type*} [SeminormedCommRing A]
 
@@ -229,6 +210,8 @@ theorem isUniform_iff_exists_mul_norm_le_gelfandRadius [NormedRing.IsTate A] :
   refine ⟨fun _ ↦ IsUniform.exists_mul_norm_le_gelfandRadius, fun ⟨c, hc, h⟩ ↦ ?_⟩
   obtain ⟨ϖ⟩ := NormedRing.IsTate.nonempty_pseudoUniformizer (R := A)
   exact IsUniform.of_mul_norm_le_gelfandRadius ϖ.isPseudoUniformizer hc h
+
+end Tate
 
 end Huber
 
