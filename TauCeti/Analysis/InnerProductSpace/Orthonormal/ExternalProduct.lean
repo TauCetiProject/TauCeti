@@ -37,6 +37,15 @@ value of `ψ`, and its absolute value is at least `|(φ ⊠ ψ)(u)|`, because bo
 orthonormal bases of `W`. For the form `ψ` of `w₁ ∧ ⋯ ∧ w_l`, `q` is given by the `l` coordinates
 `⟪wⱼ, ·⟫`; for `ψ` of top degree, `q` is the identity of `F`.
 
+The same basis gives Harvey and Lawson's product calibration theorem: if `φ` and `ψ` have comass
+at most one and `ψ` vanishes on such a kernel, every equality plane of `φ ⊠ ψ` is a product of
+equality planes of `φ` and of `ψ`. On a calibrated frame `u` the split value has absolute value
+one, so the first components of the first `k` basis vectors, and the second components of the
+last `l`, are unit vectors, and the basis is a product frame. Hence a frame calibrated by `φ ⊠ ψ`
+has the same wedge as a product of a frame calibrated by `φ` and a frame calibrated by `ψ`.
+Positive degrees are needed for general factors: in degree zero the constant `-1` calibrates no
+frame, while `(-1) ⊠ ψ = -ψ` calibrates the reversed calibrated frames of `ψ`.
+
 ## Main results
 
 * `ContinuousAlternatingMap.norm_externalProduct_of_apply_update_eq_zero`: the comass is the
@@ -50,6 +59,11 @@ orthonormal bases of `W`. For the form `ψ` of `w₁ ∧ ⋯ ∧ w_l`, `q` is gi
   factor on either side.
 * `ContinuousAlternatingMap.IsCalibratedFrame.externalProduct`: the product of calibrated frames
   is calibrated by the external product.
+* `ContinuousAlternatingMap.isCalibratedFrame_externalProduct_iff_of_apply_update_eq_zero`,
+  `ContinuousAlternatingMap.isCalibratedFrame_externalProduct_alternatingFormEquiv_ιMulti_iff` and
+  `ContinuousAlternatingMap.isCalibratedFrame_externalProduct_iff_of_finrank_le_right`: the product
+  calibration theorem, when `ψ` vanishes on such a kernel, is unit decomposable, or is of top
+  degree.
 
 ## References
 
@@ -150,6 +164,227 @@ theorem norm_externalProduct_of_finrank_le_left [FiniteDimensional ℝ E] (φ : 
     (ψ : F [⋀^Fin l]→L[ℝ] ℝ) (hk : finrank ℝ E ≤ k) :
     ‖externalProduct φ ψ‖ = ‖φ‖ * ‖ψ‖ := by
   rw [norm_externalProduct_comm, norm_externalProduct_of_finrank_le_right ψ φ hk, mul_comm]
+
+/-! ### Calibrated frames of external products -/
+
+section CalibratedFrame
+
+/-- A frame `τ` of unit vectors of `E ⊕ F` on which `φ` and `ψ`, of comass at most one, satisfy
+`|φ v| |ψ w| = 1` for the first components `v` of its first `k` vectors and the second components
+`w` of its last `l` vectors is the product frame `((v₁, 0), …, (v_k, 0), (0, w₁), …, (0, w_l))`. -/
+private theorem append_toLp_eq_of_abs_mul_abs_eq_one {φ : E [⋀^Fin k]→L[ℝ] ℝ}
+    {ψ : F [⋀^Fin l]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1) (hψ : ‖ψ‖ ≤ 1) {τ : Fin (k + l) → WithLp 2 (E × F)}
+    (hτ : ∀ i, ‖τ i‖ = 1)
+    (h : |φ fun i ↦ (τ (Fin.castAdd l i)).fst| * |ψ fun j ↦ (τ (Fin.natAdd k j)).snd| = 1) :
+    |φ fun i ↦ (τ (Fin.castAdd l i)).fst| = 1 ∧ |ψ fun j ↦ (τ (Fin.natAdd k j)).snd| = 1 ∧
+      Fin.append (fun i ↦ WithLp.toLp 2 ((τ (Fin.castAdd l i)).fst, (0 : F)))
+        (fun j ↦ WithLp.toLp 2 ((0 : E), (τ (Fin.natAdd k j)).snd)) = τ := by
+  set v : Fin k → E := fun i ↦ (τ (Fin.castAdd l i)).fst
+  set w : Fin l → F := fun j ↦ (τ (Fin.natAdd k j)).snd
+  -- Both values are at most the product of the norms of the components, which are at most one.
+  have hv1 (i : Fin k) : ‖v i‖ ≤ 1 := WithLp.norm_fst_le (x := τ _) |>.trans (hτ _).le
+  have hw1 (j : Fin l) : ‖w j‖ ≤ 1 := WithLp.norm_snd_le (x := τ _) |>.trans (hτ _).le
+  have hφv : |φ v| ≤ ∏ i, ‖v i‖ := by
+    simpa using (φ.le_opNorm v).trans
+      (mul_le_of_le_one_left (Finset.prod_nonneg fun i _ ↦ norm_nonneg _) hφ)
+  have hψw : |ψ w| ≤ ∏ j, ‖w j‖ := by
+    simpa using (ψ.le_opNorm w).trans
+      (mul_le_of_le_one_left (Finset.prod_nonneg fun j _ ↦ norm_nonneg _) hψ)
+  have hP1 : ∏ i, ‖v i‖ ≤ 1 := Finset.prod_le_one₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ hv1 i
+  have hQ1 : ∏ j, ‖w j‖ ≤ 1 := Finset.prod_le_one₀ (fun j _ ↦ norm_nonneg _) fun j _ ↦ hw1 j
+  -- So every bound is an equality: the components `v i` and `w j` are unit vectors.
+  have hφ1 : |φ v| = 1 := by nlinarith [abs_nonneg (φ v), abs_nonneg (ψ w)]
+  have hψ1 : |ψ w| = 1 := by nlinarith [abs_nonneg (φ v), abs_nonneg (ψ w)]
+  have hvn (i : Fin k) : ‖v i‖ = 1 := le_antisymm (hv1 i) <| (hφ1 ▸ hφv).trans <| by
+    simpa using Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {i})
+      (fun i' _ ↦ norm_nonneg (v i')) fun i' _ _ ↦ hv1 i'
+  have hwn (j : Fin l) : ‖w j‖ = 1 := le_antisymm (hw1 j) <| (hψ1 ▸ hψw).trans <| by
+    simpa using Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {j})
+      (fun j' _ ↦ norm_nonneg (w j')) fun j' _ _ ↦ hw1 j'
+  -- Hence the other components vanish, as `‖x‖² = ‖x.fst‖² + ‖x.snd‖²`.
+  refine ⟨hφ1, hψ1, funext fun m ↦ Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) m⟩
+  · have h := WithLp.prod_norm_sq_eq_of_L2 (τ (Fin.castAdd l i))
+    have h0 : (τ (Fin.castAdd l i)).snd = 0 := by
+      rw [← norm_eq_zero]; nlinarith [hτ (Fin.castAdd l i), hvn i]
+    simp only [Fin.append_left]
+    exact WithLp.ofLp_injective 2 (Prod.ext rfl h0.symm)
+  · have h := WithLp.prod_norm_sq_eq_of_L2 (τ (Fin.natAdd k j))
+    have h0 : (τ (Fin.natAdd k j)).fst = 0 := by
+      rw [← norm_eq_zero]; nlinarith [hτ (Fin.natAdd k j), hwn j]
+    simp only [Fin.append_right]
+    exact WithLp.ofLp_injective 2 (Prod.ext h0.symm rfl)
+
+/-- A frame calibrated by `φ ⊠ ψ`, where `φ` and `ψ` have comass at most one and `ψ` vanishes on
+the kernel of a map to a space of dimension at most its degree, spans the same plane as a product
+frame `((v₁, 0), …, (v_k, 0), (0, w₁), …, (0, w_l))` of orthonormal frames on which `φ` and `ψ`
+take the values `±1`; the wedges agree up to the sign `φ v * ψ w`. -/
+private theorem exists_ιMulti_eq_smul_of_isCalibratedFrame_externalProduct
+    {φ : E [⋀^Fin k]→L[ℝ] ℝ} {ψ : F [⋀^Fin l]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1) (hψ : ‖ψ‖ ≤ 1)
+    {G : Type*} [AddCommGroup G] [Module ℝ G] [FiniteDimensional ℝ G] (q : F →ₗ[ℝ] G)
+    (hq : finrank ℝ G ≤ l)
+    (hψq : ∀ x, q x = 0 → ∀ (y : Fin l → F) (j : Fin l), ψ (Function.update y j x) = 0)
+    {u : Fin (k + l) → WithLp 2 (E × F)} (hu : (externalProduct φ ψ).IsCalibratedFrame u) :
+    ∃ (v : Fin k → E) (w : Fin l → F), Orthonormal ℝ v ∧ Orthonormal ℝ w ∧ |φ v| = 1 ∧
+      |ψ w| = 1 ∧ ιMulti ℝ (k + l) u = (φ v * ψ w) • ιMulti ℝ (k + l)
+        (Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+          fun j ↦ WithLp.toLp 2 ((0 : E), w j)) := by
+  -- An orthonormal basis `τ` of the span of `u` whose first `k` vectors have second components in
+  -- the kernel of `q`; as oriented frames, `u` is `±τ`.
+  obtain ⟨c, hc⟩ := hu.orthonormal.exists_orthonormalBasis_span_apply_castAdd_eq_zero
+    (q ∘ₗ (WithLp.sndL 2 ℝ E F).toLinearMap) hq
+  let τ : Fin (k + l) → WithLp 2 (E × F) := fun i ↦ c i
+  have hτ : Orthonormal ℝ τ := c.orthonormal.comp_linearIsometry (Submodule.subtypeₗᵢ _)
+  have hmem (j : Fin (k + l)) : u j ∈ Submodule.span ℝ (Set.range τ) := by
+    have h := congrArg Subtype.val (c.sum_repr' ⟨u j, Submodule.subset_span ⟨j, rfl⟩⟩)
+    simp only [Submodule.coe_sum, Submodule.coe_smul] at h
+    rw [← h]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  have hιu := (ιMulti ℝ (k + l)).map_eq_frameSign_smul_of_mem_span hτ hu.orthonormal hmem
+  have hvalu := (externalProduct φ ψ).toAlternatingMap.map_eq_frameSign_smul_of_mem_span hτ
+    hu.orthonormal hmem
+  rw [coe_toAlternatingMap, hu.apply_eq_one, zsmul_eq_mul] at hvalu
+  -- On `τ` the external product splits as `φ v * ψ w`.
+  set v : Fin k → E := fun i ↦ (τ (Fin.castAdd l i)).fst
+  set w : Fin l → F := fun j ↦ (τ (Fin.natAdd k j)).snd
+  have hsplit : externalProduct φ ψ τ = φ v * ψ w := by
+    rw [← Fin.append_castAdd_natAdd (f := τ)]
+    exact externalProduct_apply_append_of_forall φ ψ _ _ fun y i j ↦
+      hψq _ (by simpa using hc i) y j
+  rw [hsplit] at hvalu
+  -- The value one on `u` forces `|φ v| |ψ w| = 1`, so `τ` is the product frame of `v` and `w`.
+  have hs := TauCeti.abs_frameSign τ u
+  have habs : |φ v| * |ψ w| = 1 := by
+    have := congrArg abs hvalu
+    rwa [abs_one, abs_mul, ← Int.cast_abs, hs, Int.cast_one, one_mul, abs_mul, eq_comm] at this
+  obtain ⟨hφ1, hψ1, hτeq⟩ := append_toLp_eq_of_abs_mul_abs_eq_one hφ hψ hτ.1 habs
+  have hvw := TauCeti.orthonormal_append_toLp_iff.1 (hτeq ▸ hτ)
+  refine ⟨v, w, hvw.1, hvw.2, hφ1, hψ1, ?_⟩
+  -- The sign of the change of frame is `φ v * ψ w`, since the value on `u` is one.
+  have hsign : (TauCeti.frameSign τ u : ℝ) = φ v * ψ w := by
+    rcases abs_eq_abs.1 (hs.trans (abs_one).symm) with h | h <;>
+      simp only [h, Int.cast_one, Int.cast_neg, one_mul, neg_one_mul] at hvalu ⊢ <;> linarith
+  rw [hιu, hτeq, ← Int.cast_smul_eq_zsmul ℝ, hsign]
+
+/-- Rescaling the `i`-th vector of the first factor of a product frame by `a` rescales its wedge
+by `a`. -/
+private theorem ιMulti_append_update_left_smul (v : Fin k → E) (w : Fin l → F) (i : Fin k)
+    (a : ℝ) :
+    ιMulti ℝ (k + l) (Fin.append
+      (fun i' ↦ WithLp.toLp 2 (Function.update v i (a • v i) i', (0 : F)))
+      fun j ↦ WithLp.toLp 2 ((0 : E), w j)) =
+      a • ιMulti ℝ (k + l) (Fin.append (fun i' ↦ WithLp.toLp 2 (v i', (0 : F)))
+        fun j ↦ WithLp.toLp 2 ((0 : E), w j)) := by
+  set P := Fin.append (fun i' ↦ WithLp.toLp 2 (v i', (0 : F))) fun j ↦ WithLp.toLp 2 ((0 : E), w j)
+  have hP : Fin.append (fun i' ↦ WithLp.toLp 2 (Function.update v i (a • v i) i', (0 : F)))
+      (fun j ↦ WithLp.toLp 2 ((0 : E), w j)) =
+      Function.update P (Fin.castAdd l i) (a • P (Fin.castAdd l i)) := by
+    refine funext fun m ↦ Fin.addCases (fun i' ↦ ?_) (fun j ↦ ?_) m
+    · rcases eq_or_ne i' i with rfl | hi
+      · simp [P, ← WithLp.toLp_smul]
+      · simp [P, Function.update_of_ne hi, (Fin.castAdd_injective k l).ne hi]
+    · simp [P]
+  rw [hP, (ιMulti ℝ (k + l)).map_update_smul, Function.update_eq_self]
+
+/-- Rescaling the `j`-th vector of the second factor of a product frame by `b` rescales its wedge
+by `b`. -/
+private theorem ιMulti_append_update_right_smul (v : Fin k → E) (w : Fin l → F) (j : Fin l)
+    (b : ℝ) :
+    ιMulti ℝ (k + l) (Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+      fun j' ↦ WithLp.toLp 2 ((0 : E), Function.update w j (b • w j) j')) =
+      b • ιMulti ℝ (k + l) (Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+        fun j' ↦ WithLp.toLp 2 ((0 : E), w j')) := by
+  set P := Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F))) fun j' ↦ WithLp.toLp 2 ((0 : E), w j')
+  have hP : Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+      (fun j' ↦ WithLp.toLp 2 ((0 : E), Function.update w j (b • w j) j')) =
+      Function.update P (Fin.natAdd k j) (b • P (Fin.natAdd k j)) := by
+    refine funext fun m ↦ Fin.addCases (fun i ↦ ?_) (fun j' ↦ ?_) m
+    · simp [P]
+    · rcases eq_or_ne j' j with rfl | hj
+      · simp [P, ← WithLp.toLp_smul]
+      · simp [P, Function.update_of_ne hj, (Fin.natAdd_injective l k).ne hj]
+  rw [hP, (ιMulti ℝ (k + l)).map_update_smul, Function.update_eq_self]
+
+/-- **The product calibration theorem.** Let `φ` and `ψ` have comass at most one, and let `ψ`
+vanish as soon as one of its arguments lies in the kernel of a linear map `q` from `F` to a space
+of dimension at most `l`. In positive degrees, a frame of `E ⊕ F` is calibrated by `φ ⊠ ψ` exactly
+when it is orthonormal and has the same wedge as a product
+`((v₁, 0), …, (v_k, 0), (0, w₁), …, (0, w_l))` of a frame `v` calibrated by `φ` and a frame `w`
+calibrated by `ψ`: the equality planes of `φ ⊠ ψ` are the products of those of `φ` and `ψ`. -/
+theorem isCalibratedFrame_externalProduct_iff_of_apply_update_eq_zero [NeZero k] [NeZero l]
+    {φ : E [⋀^Fin k]→L[ℝ] ℝ} {ψ : F [⋀^Fin l]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1) (hψ : ‖ψ‖ ≤ 1)
+    {G : Type*} [AddCommGroup G] [Module ℝ G] [FiniteDimensional ℝ G] (q : F →ₗ[ℝ] G)
+    (hq : finrank ℝ G ≤ l)
+    (hψq : ∀ x, q x = 0 → ∀ (y : Fin l → F) (j : Fin l), ψ (Function.update y j x) = 0)
+    {u : Fin (k + l) → WithLp 2 (E × F)} :
+    (externalProduct φ ψ).IsCalibratedFrame u ↔ Orthonormal ℝ u ∧
+      ∃ (v : Fin k → E) (w : Fin l → F), φ.IsCalibratedFrame v ∧ ψ.IsCalibratedFrame w ∧
+        ιMulti ℝ (k + l) u = ιMulti ℝ (k + l) (Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+          fun j ↦ WithLp.toLp 2 ((0 : E), w j)) := by
+  refine ⟨fun hu ↦ ⟨hu.orthonormal, ?_⟩, fun ⟨hu, v, w, hv, hw, h⟩ ↦
+    (hv.externalProduct hw).of_ιMulti_eq hu h⟩
+  obtain ⟨v, w, hv, hw, hφv, hψw, h⟩ :=
+    exists_ιMulti_eq_smul_of_isCalibratedFrame_externalProduct hφ hψ q hq hψq hu
+  refine ⟨_, _, isCalibratedFrame_update_smul_of_abs_apply_eq_one hv hφv 0,
+    isCalibratedFrame_update_smul_of_abs_apply_eq_one hw hψw 0, ?_⟩
+  rw [ιMulti_append_update_right_smul, ιMulti_append_update_left_smul, smul_smul, h, mul_comm]
+
+section Decomposable
+
+variable [FiniteDimensional ℝ F]
+
+/-- **The product calibration theorem with a unit decomposable factor.** If `φ` has comass at
+most one and `‖e₁ ∧ ⋯ ∧ e_l‖ = 1`, a frame of `E ⊕ F` is calibrated by `φ ⊠ ⟪e₁ ∧ ⋯ ∧ e_l, ·⟫`
+exactly when it is orthonormal and has the same wedge as a product of a frame calibrated by `φ`
+and a frame calibrated by `⟪e₁ ∧ ⋯ ∧ e_l, ·⟫`, that is a positively oriented orthonormal frame of
+the span of `e`. -/
+theorem isCalibratedFrame_externalProduct_alternatingFormEquiv_ιMulti_iff [NeZero k]
+    {φ : E [⋀^Fin k]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1) {e : Fin l → F} (he : ‖ιMulti ℝ l e‖ = 1)
+    {u : Fin (k + l) → WithLp 2 (E × F)} :
+    (externalProduct φ (TauCeti.alternatingFormEquiv F l (ιMulti ℝ l e))).IsCalibratedFrame u ↔
+      Orthonormal ℝ u ∧ ∃ (v : Fin k → E) (w : Fin l → F), φ.IsCalibratedFrame v ∧
+        (TauCeti.alternatingFormEquiv F l (ιMulti ℝ l e)).IsCalibratedFrame w ∧
+        ιMulti ℝ (k + l) u = ιMulti ℝ (k + l) (Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+          fun j ↦ WithLp.toLp 2 ((0 : E), w j)) := by
+  set ψ := TauCeti.alternatingFormEquiv F l (ιMulti ℝ l e)
+  have hψ : ‖ψ‖ ≤ 1 := (TauCeti.norm_alternatingFormEquiv_ιMulti e).trans he |>.le
+  -- The form of `e₁ ∧ ⋯ ∧ e_l` vanishes on the kernel of the `l` coordinates `⟪eⱼ, ·⟫`.
+  have hψq : ∀ x, (LinearMap.pi fun j ↦ (innerSL ℝ (e j)).toLinearMap) x = 0 →
+      ∀ (y : Fin l → F) (j : Fin l), ψ (Function.update y j x) = 0 := fun x hx y j ↦
+    TauCeti.alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero e _ (i := j)
+      fun j' ↦ by simpa only [Function.update_self, LinearMap.pi_apply,
+        ContinuousLinearMap.coe_coe, innerSL_apply_apply, Pi.zero_apply] using congr_fun hx j'
+  rcases Nat.eq_zero_or_pos l with rfl | hl
+  · -- In degree zero the decomposable form is the constant one, so only `φ` needs reorienting.
+    refine ⟨fun hu ↦ ⟨hu.orthonormal, ?_⟩, fun ⟨hu, v, w, hv, hw, h⟩ ↦
+      (hv.externalProduct hw).of_ιMulti_eq hu h⟩
+    obtain ⟨v, w, hv, hw, hφv, -, h⟩ := exists_ιMulti_eq_smul_of_isCalibratedFrame_externalProduct
+      hφ hψ _ (by simp) hψq hu
+    have hψw : ψ.IsCalibratedFrame w := by
+      refine ⟨hw, ?_⟩
+      rw [Subsingleton.elim w e, TauCeti.alternatingFormEquiv_apply, real_inner_self_eq_norm_sq,
+        he, one_pow]
+    refine ⟨_, w, isCalibratedFrame_update_smul_of_abs_apply_eq_one hv hφv 0, hψw, ?_⟩
+    rw [ιMulti_append_update_left_smul, h, hψw.apply_eq_one, mul_one]
+  · have : NeZero l := ⟨hl.ne'⟩
+    exact isCalibratedFrame_externalProduct_iff_of_apply_update_eq_zero hφ hψ _ (by simp) hψq
+
+end Decomposable
+
+/-- **The product calibration theorem with a top-degree factor.** If `φ` and `ψ` have comass at
+most one and the degree `l` of `ψ` is at least the dimension of `F`, then in positive degrees the
+frames calibrated by `φ ⊠ ψ` are the orthonormal frames with the same wedge as a product of a
+frame calibrated by `φ` and a frame calibrated by `ψ`. -/
+theorem isCalibratedFrame_externalProduct_iff_of_finrank_le_right [FiniteDimensional ℝ F]
+    [NeZero k] [NeZero l] {φ : E [⋀^Fin k]→L[ℝ] ℝ} {ψ : F [⋀^Fin l]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1)
+    (hψ : ‖ψ‖ ≤ 1) (hl : finrank ℝ F ≤ l) {u : Fin (k + l) → WithLp 2 (E × F)} :
+    (externalProduct φ ψ).IsCalibratedFrame u ↔ Orthonormal ℝ u ∧
+      ∃ (v : Fin k → E) (w : Fin l → F), φ.IsCalibratedFrame v ∧ ψ.IsCalibratedFrame w ∧
+        ιMulti ℝ (k + l) u = ιMulti ℝ (k + l) (Fin.append (fun i ↦ WithLp.toLp 2 (v i, (0 : F)))
+          fun j ↦ WithLp.toLp 2 ((0 : E), w j)) :=
+  isCalibratedFrame_externalProduct_iff_of_apply_update_eq_zero hφ hψ LinearMap.id hl
+    fun x hx y j ↦ by rw [LinearMap.id_apply] at hx; rw [hx, ψ.map_update_zero]
+
+end CalibratedFrame
 
 end InnerProduct
 
