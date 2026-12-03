@@ -449,6 +449,11 @@ theorem tensorBimoduleMap_apply (z : U) :
     tensorBimoduleMap k S V W z = tensorMap k S V W z :=
   Algebra.TensorProduct.linearMapOfFactors_apply ..
 
+/-- The right action on a dual tensor evaluates by left scaling the original tensor. -/
+theorem tensorBimoduleMap_op_smul_apply (s : S) (z : U) (x : T) :
+    tensorBimoduleMap k S V W (op s • z) x = tensorBimoduleMap k S V W z (s • x) := by
+  rw [tensorBimoduleMap_apply, tensorBimoduleMap_apply, tensorMap_op_smul, op_smul_apply]
+
 /-- The enveloping-algebra map computes by ordered evaluation on pure tensors. -/
 @[simp]
 theorem tensorBimoduleMap_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
