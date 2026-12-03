@@ -89,39 +89,23 @@ def plusSimplexIso : IsoCat AugmentedSimplexCategory (plus ⟶ plus) :=
 @[simp]
 theorem plusSimplexIso_functor : plusSimplexIso.functor = plusSimplex := (rfl)
 
-/-- The inverse sends a path to its finite ordinal, with the same object convention
-as the concrete ordinal interpretation. -/
-@[simp]
-theorem plusSimplexIso_inverse_obj (p : plus ⟶ plus) :
-    plusSimplexIso.inverse.obj p = plusOrdinal.obj p := by
-  apply plusSimplex_obj_bijective.injective
-  rw [plusSimplex_obj_plusOrdinal_obj]
-  simpa only [Functor.comp_obj, Functor.id_obj, plusSimplexIso_functor] using
-    Functor.congr_obj plusSimplexIso.counit_eq p
-
 /-- Interpreting a realized augmented simplex map recovers that map, as an equality
 of functors including the empty ordinal. -/
 @[simp]
 theorem plusSimplex_comp_plusOrdinal :
     plusSimplex ⋙ plusOrdinal = 𝟭 AugmentedSimplexCategory := by
   apply Functor.eq_id_of_obj_eq_of_map_augmented_δ _ plusOrdinal_obj_plusSimplex_obj
-  · apply eq_of_heq
+  all_goals
+    apply eq_of_heq
     simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-    refine HEq.trans (b := plusOrdinal.map ((f ≫ g) ◁ unit)) ?_
-      (heq_of_eq plusOrdinal_map_whiskerLeft_unit)
-    simp only [Functor.comp_map]
-    congr! 1
-    exact eq_of_heq plusSimplex_map_δ_zero_heq
-  · apply eq_of_heq
-    simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-    refine HEq.trans (b := plusOrdinal.map (unit ▷ (f ≫ g))) ?_
-      (heq_of_eq plusOrdinal_map_unit_whiskerRight)
-    simp only [Functor.comp_map]
-    congr! 1
-    exact eq_of_heq plusSimplex_map_δ_one_heq
+  · exact HEq.trans (heq_of_eq (congrArg plusOrdinal.map
+      (eq_of_heq plusSimplex_map_δ_zero_heq))) (heq_of_eq plusOrdinal_map_whiskerLeft_unit)
+  · exact HEq.trans (heq_of_eq (congrArg plusOrdinal.map
+      (eq_of_heq plusSimplex_map_δ_one_heq))) (heq_of_eq plusOrdinal_map_unit_whiskerRight)
 
 /-- The strict inverse of positive realization is the concrete ordinal interpretation,
 including its action on arbitrary presented cells. -/
+@[simp]
 theorem plusSimplexIso_inverse_eq_plusOrdinal :
     plusSimplexIso.inverse = plusOrdinal := by
   apply plusSimplexIso.functor_comp_injective

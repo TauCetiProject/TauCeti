@@ -35,6 +35,8 @@ theorem map_const_eq_of_obj_eq (F : SimplexCategory ⥤ SimplexCategory)
     (X : SimplexCategory) (i : Fin (X.len + 1)) :
     eqToHom (hobj _).symm ≫ F.map (SimplexCategory.const ⦋0⦌ X i) ≫ eqToHom (hobj _) =
       SimplexCategory.const ⦋0⦌ X i := by
+  -- copyObj deliberately fixes objects definitionally; its map is the conjugate
+  -- eqToHom (hobj _).symm ≫ F.map f ≫ eqToHom (hobj _).
   let G := F.copyObj id (fun X ↦ eqToIso (hobj X))
   have hz : G.map (δ (0 : Fin 2)) = δ 0 := hzero
   have ho : G.map (δ (1 : Fin 2)) = δ 1 := hone
@@ -63,6 +65,7 @@ theorem map_const_eq_of_obj_eq (F : SimplexCategory ⥤ SimplexCategory)
     exact h0.trans_le (((G.map e).toOrderHom.monotone
       (by decide : (0 : Fin 2) ≤ 1)).trans_eq h1.symm)
   have hid := OrderHom.eq_id_of_injective (OrderHom.mk v hm) hv
+  -- The conclusion is G.map of this vertex, unfolded to the conjugate above.
   exact Hom.ext_zero_left _ _ (congrArg (fun f : Fin (X.len + 1) →o Fin (X.len + 1) ↦ f i) hid)
 
 /-- An endofunctor of the simplex category fixing objects and both vertices of
@@ -72,7 +75,10 @@ theorem eq_id_of_obj_eq_of_map_δ (F : SimplexCategory ⥤ SimplexCategory)
     (hzero : eqToHom (hobj _).symm ≫ F.map (δ (0 : Fin 2)) ≫ eqToHom (hobj _) = δ 0)
     (hone : eqToHom (hobj _).symm ≫ F.map (δ (1 : Fin 2)) ≫ eqToHom (hobj _) = δ 1) :
     F = 𝟭 SimplexCategory := by
+  -- copyObj deliberately fixes objects definitionally; its map is the conjugate
+  -- eqToHom (hobj _).symm ≫ F.map f ≫ eqToHom (hobj _).
   let G := F.copyObj id (fun X ↦ eqToIso (hobj X))
+  -- This is the conjugated-map formula for copyObj, not an extra transport law.
   have hc (X : SimplexCategory) (i : Fin (X.len + 1)) :
       G.map (SimplexCategory.const ⦋0⦌ X i) = SimplexCategory.const ⦋0⦌ X i :=
     F.map_const_eq_of_obj_eq hobj hzero hone X i
@@ -87,6 +93,7 @@ theorem eq_id_of_obj_eq_of_map_δ (F : SimplexCategory ⥤ SimplexCategory)
     -- matches its vertices through the local object-copy wrapper.
     erw [SimplexCategory.const_comp, hc, hc, SimplexCategory.const_comp] at h
     exact (congrArg (fun k ↦ k.toOrderHom 0) h).symm
+  -- isoCopyObj has eqToIso components, so ext_of_iso identifies F with G.
   exact (Functor.ext_of_iso (F.isoCopyObj _ _) hobj (fun _ ↦ rfl)).trans hG
 
 /-- An augmented simplex endofunctor fixing objects and the two nonempty
@@ -101,6 +108,8 @@ theorem eq_id_of_obj_eq_of_map_augmented_δ
       F.map (AugmentedSimplexCategory.inclusion.map (δ (1 : Fin 2))) ≫
         eqToHom (hobj _) = AugmentedSimplexCategory.inclusion.map (δ 1)) :
     F = 𝟭 AugmentedSimplexCategory := by
+  -- copyObj deliberately fixes objects definitionally; its map is the conjugate
+  -- eqToHom (hobj _).symm ≫ F.map f ≫ eqToHom (hobj _).
   let G := F.copyObj id (fun X ↦ eqToIso (hobj X))
   let I := AugmentedSimplexCategory.inclusion
   let H : SimplexCategory ⥤ SimplexCategory := {
@@ -125,6 +134,7 @@ theorem eq_id_of_obj_eq_of_map_augmented_δ
       dsimp only [H]
       -- The lifted map has the inclusion's object boundaries after normalization.
       erw [I.map_preimage]
+    -- After map_preimage, these are precisely the conjugated maps defining G.
     · exact hzero
     · exact hone
   have hG : G = 𝟭 AugmentedSimplexCategory := by
@@ -142,6 +152,7 @@ theorem eq_id_of_obj_eq_of_map_augmented_δ
         dsimp only [H] at h'
         erw [I.map_preimage, I.map_preimage] at h'
         exact h'
+  -- isoCopyObj has eqToIso components, so ext_of_iso identifies F with G.
   exact (Functor.ext_of_iso (F.isoCopyObj _ _) hobj (fun _ ↦ rfl)).trans hG
 
 end CategoryTheory.Functor
