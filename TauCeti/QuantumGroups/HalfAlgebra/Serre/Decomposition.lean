@@ -39,8 +39,10 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
   `σᵢᵏ y` for every `k`, then `(ad θᵢ)^(a + b)` kills `x y`.
 * `TauCeti.halfSerreRemoveRight_halfSerreAd_eq_zero`: `ad θᵢ` preserves `Cᵢ = ker Rᵢ`.
 * `TauCeti.halfSerreRemoveRight_mul_generator_pow_succ`: `Rᵢ (c θᵢⁿ⁺¹) = (n + 1)_t c θᵢⁿ` on `Cᵢ`.
-* `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow`: every element of `H` is a sum `∑ₙ cₙ θᵢⁿ`
-  with `cₙ ∈ Cᵢ`.
+* `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule`: for any subspace `C` containing
+  `1` and stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`,
+  every element of `H` is a sum `∑ₙ cₙ θᵢⁿ` with `cₙ ∈ C`.
+* `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow`: the case `C = ker Rᵢ`.
 * `TauCeti.eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero`: such a sum vanishes only if every
   `cₙ` does.
 
@@ -138,6 +140,73 @@ theorem halfSerreAd_iterate_mul_eq_zero (i : I) {a b : ℕ} {x y : HalfSerre D q
     (halfSerreAd D q i)^[a + b] (x * y) = 0 :=
   (halfSerreAd D q i).iterate_mul_eq_zero (halfSerreScale_halfSerreAd _ i) hx hy
 
+/-! ### Spanning -/
+
+section Spanning
+
+variable {i : I} (C : Submodule K (HalfSerre D q))
+
+/-- The span of the products `c θᵢⁿ` with `c ∈ C`. -/
+private def mulPowSpan (i : I) : Submodule K (HalfSerre D q) :=
+  Submodule.span K {y | ∃ c ∈ C, ∃ n : ℕ, y = c * halfSerreGenerator D q i ^ n}
+
+variable (hθ : ∀ j, j ≠ i → ∀ c ∈ C, halfSerreGenerator D q j * c ∈ C)
+  (had : ∀ c ∈ C, halfSerreAd D q i c ∈ C)
+  (hσ : ∀ c ∈ C, halfSerreScale D q (cartanBraiding D q i) c ∈ C)
+include hθ had hσ
+
+/-- Left multiplication by a generator preserves the span of the `c θᵢⁿ`. -/
+private theorem generator_mul_mem_mulPowSpan (j : I) {y : HalfSerre D q}
+    (hy : y ∈ mulPowSpan C i) : halfSerreGenerator D q j * y ∈ mulPowSpan C i := by
+  induction hy using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨c, hc, n, rfl⟩ := hy
+    by_cases hij : j = i
+    · subst hij
+      rw [← mul_assoc, halfSerreGenerator_mul_eq_halfSerreAd_add, add_mul, mul_assoc, ← pow_succ']
+      exact add_mem (Submodule.subset_span ⟨_, had c hc, n, rfl⟩)
+        (Submodule.subset_span ⟨_, hσ c hc, n + 1, rfl⟩)
+    · rw [← mul_assoc]
+      exact Submodule.subset_span ⟨_, hθ j hij c hc, n, rfl⟩
+  | zero => simp
+  | add x y _ _ hx hy => rw [mul_add]; exact add_mem hx hy
+  | smul a x _ hx => rw [mul_smul_comm]; exact Submodule.smul_mem _ a hx
+
+/-- **The `c θᵢⁿ`, `c ∈ C`, span the Serre half algebra** for any subspace `C` containing `1` and
+stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`: every element
+is a finite sum `∑ₙ cₙ θᵢⁿ` with each `cₙ ∈ C`. -/
+theorem exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule (h1 : (1 : HalfSerre D q) ∈ C)
+    (y : HalfSerre D q) :
+    ∃ c : ℕ →₀ C, y = c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
+  have htop : mulPowSpan C i = ⊤ := by
+    refine Submodule.eq_top_iff'.mpr fun y => ?_
+    obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q y
+    suffices h : ∀ v ∈ mulPowSpan C i, halfSerreMk D q x * v ∈ mulPowSpan C i by
+      simpa using h 1 (Submodule.subset_span ⟨1, h1, 0, by simp⟩)
+    induction x using FreeAlgebra.induction with
+    | grade0 r =>
+      intro v hv; simpa [Algebra.algebraMap_eq_smul_one] using Submodule.smul_mem _ r hv
+    | grade1 j => intro v hv; simpa using generator_mul_mem_mulPowSpan C hθ had hσ j hv
+    | mul x y hx hy => intro v hv; rw [map_mul, mul_assoc]; exact hx _ (hy v hv)
+    | add x y hx hy => intro v hv; rw [map_add, add_mul]; exact add_mem (hx v hv) (hy v hv)
+  have hy : y ∈ mulPowSpan C i := htop ▸ Submodule.mem_top
+  induction hy using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨c, hc, n, rfl⟩ := hy
+    exact ⟨Finsupp.single n ⟨c, hc⟩, by simp⟩
+  | zero => exact ⟨0, by simp⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨c, rfl⟩ := hx
+    obtain ⟨d, rfl⟩ := hy
+    exact ⟨c + d, (Finsupp.sum_add_index' (by simp) fun _ _ _ => by simp [add_mul]).symm⟩
+  | smul a x _ hx =>
+    obtain ⟨c, rfl⟩ := hx
+    refine ⟨a • c, ?_⟩
+    rw [Finsupp.sum_smul_index' (by simp), Finsupp.smul_sum]
+    simp
+
+end Spanning
+
 variable [DecidableEq I]
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
@@ -164,66 +233,17 @@ theorem halfSerreRemoveRight_mul_generator_pow_succ {i : I} {c : HalfSerre D q}
       smul_mul_smul_comm, mul_one, mul_assoc, ← pow_succ]
     module
 
-/-! ### Spanning -/
-
-/-- The span of the products `c θᵢⁿ` with `c ∈ ker Rᵢ`. -/
-private def kerMulPowSpan (i : I) : Submodule K (HalfSerre D q) :=
-  Submodule.span K {y | ∃ c n, halfSerreRemoveRight D q hfac i c = 0 ∧
-    y = c * halfSerreGenerator D q i ^ n}
-
-/-- Left multiplication by a generator preserves the span of the `c θᵢⁿ`. -/
-private theorem generator_mul_mem_kerMulPowSpan (i j : I) {y : HalfSerre D q}
-    (hy : y ∈ kerMulPowSpan hfac i) :
-    halfSerreGenerator D q j * y ∈ kerMulPowSpan hfac i := by
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨c, n, hc, rfl⟩ := hy
-    by_cases hij : i = j
-    · subst hij
-      rw [← mul_assoc, halfSerreGenerator_mul_eq_halfSerreAd_add, add_mul, mul_assoc, ← pow_succ']
-      exact add_mem (Submodule.subset_span ⟨_, n, halfSerreRemoveRight_halfSerreAd_eq_zero hfac hc,
-          rfl⟩)
-        (Submodule.subset_span ⟨_, n + 1, halfSerreRemoveRight_halfSerreScale_eq_zero hfac _ hc,
-          rfl⟩)
-    · rw [← mul_assoc]
-      exact Submodule.subset_span ⟨_, n, halfSerreRemoveRight_mul_eq_zero hfac
-        (halfSerreRemoveRight_generator_of_ne hfac hij) hc, rfl⟩
-  | zero => simp
-  | add x y _ _ hx hy => rw [mul_add]; exact add_mem hx hy
-  | smul a x _ hx => rw [mul_smul_comm]; exact Submodule.smul_mem _ a hx
-
-/-- The products `c θᵢⁿ` with `c ∈ ker Rᵢ` span the Serre half algebra. -/
-private theorem kerMulPowSpan_eq_top (i : I) : kerMulPowSpan hfac (D := D) (q := q) i = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr fun y => ?_
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q y
-  suffices h : ∀ v ∈ kerMulPowSpan hfac i, halfSerreMk D q x * v ∈ kerMulPowSpan hfac i by
-    simpa using h 1 (Submodule.subset_span ⟨1, 0, halfSerreRemoveRight_one hfac i, by simp⟩)
-  induction x using FreeAlgebra.induction with
-  | grade0 r => intro v hv; simpa [Algebra.algebraMap_eq_smul_one] using Submodule.smul_mem _ r hv
-  | grade1 j => intro v hv; simpa using generator_mul_mem_kerMulPowSpan hfac i j hv
-  | mul x y hx hy => intro v hv; rw [map_mul, mul_assoc]; exact hx _ (hy v hv)
-  | add x y hx hy => intro v hv; rw [map_add, add_mul]; exact add_mem (hx v hv) (hy v hv)
-
 /-- **The `c θᵢⁿ` span the Serre half algebra**: every element is a finite sum `∑ₙ cₙ θᵢⁿ` with
 each `cₙ` in the kernel of `Rᵢ`. -/
 theorem exists_eq_sum_mul_halfSerreGenerator_pow (i : I) (y : HalfSerre D q) :
     ∃ c : ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i),
-      y = c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
-  have hy : y ∈ kerMulPowSpan hfac i := kerMulPowSpan_eq_top hfac i ▸ Submodule.mem_top
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨c, n, hc, rfl⟩ := hy
-    exact ⟨Finsupp.single n ⟨c, hc⟩, by simp⟩
-  | zero => exact ⟨0, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨c, rfl⟩ := hx
-    obtain ⟨d, rfl⟩ := hy
-    exact ⟨c + d, (Finsupp.sum_add_index' (by simp) fun _ _ _ => by simp [add_mul]).symm⟩
-  | smul a x _ hx =>
-    obtain ⟨c, rfl⟩ := hx
-    refine ⟨a • c, ?_⟩
-    rw [Finsupp.sum_smul_index' (by simp), Finsupp.smul_sum]
-    simp
+      y = c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n :=
+  exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule (i := i) _
+    (fun _ hj _ hc => halfSerreRemoveRight_mul_eq_zero hfac
+      (halfSerreRemoveRight_generator_of_ne hfac (Ne.symm hj)) hc)
+    (fun _ hc => halfSerreRemoveRight_halfSerreAd_eq_zero hfac hc)
+    (fun _ hc => halfSerreRemoveRight_halfSerreScale_eq_zero hfac _ hc)
+    (halfSerreRemoveRight_one hfac i) y
 
 /-! ### Directness -/
 

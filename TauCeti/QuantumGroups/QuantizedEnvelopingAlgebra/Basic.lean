@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
+public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Tactic.LinearCombination
@@ -292,6 +293,26 @@ inductive Rel (D : CartanDatum ι X Y) (q : K) :
       Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.e l)) i j) 0
   | serre_f {i j : ι} (hij : i ≠ j) :
       Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.f l)) i j) 0
+
+/-- The `q`-commutator string of length `1 - aᵢⱼ` is `(-1)^(1 - aᵢⱼ)` times the quantum Serre
+combination: at that length the twist exponent `aᵢⱼ + r - 1` vanishes and the sum is reversed. -/
+theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
+    qCommString (q ^ D.symmetrizer i) (D.cartan i j) (x i) (x j) (D.serreLength i j) =
+      (-1 : K) ^ D.serreLength i j • serreSum D q x i j := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp [serreSum_def]
+  have hsl := D.natCast_serreLength hij
+  rw [qCommString_def, serreSum_def, smul_sum, ← sum_range_reflect]
+  refine sum_congr rfl fun t ht => ?_
+  have ht : t ≤ D.serreLength i j := Nat.lt_succ_iff.mp (mem_range.mp ht)
+  rw [Nat.add_sub_cancel, Nat.sub_sub_self ht, smul_smul,
+    show (D.cartan i j + (D.serreLength i j : ℤ) - 1) = 0 by omega, mul_zero, zpow_zero, mul_one]
+  congr 1
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le ht
+  rw [hd, Nat.add_sub_cancel_left, pow_add, mul_comm ((-1 : K) ^ t), mul_assoc, ← pow_add,
+    ← two_mul, pow_mul]
+  simp
 
 end SerreSum
 
