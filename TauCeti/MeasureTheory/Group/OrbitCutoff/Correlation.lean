@@ -55,14 +55,11 @@ theorem hasSum_integral_mul_inv_smul {Γ X E : Type*} [Group Γ] [Countable Γ]
   have hf' : Integrable f (Measure.sum fun g : Γ ↦
       μ.withDensity fun x ↦ β x * β (g⁻¹ • x)) :=
     (hβ.sum_withDensity_mul_inv_smul μ).symm ▸ hf
-  have hβ₁ (x : X) : β x ≤ 1 := by
-    rw [← (isOrbitCutoff_count_iff.mp hβ).2 x]
-    simpa using le_tsum (fun g : Γ ↦ β (g • x)) 1
   have heq (g : Γ) : (∫ x, f x ∂μ.withDensity (fun x ↦ β x * β (g⁻¹ • x))) =
       ∫ x, (β x * β (g⁻¹ • x)).toReal • f x ∂μ :=
     integral_withDensity_eq_integral_toReal_smul
       (hβ.measurable.mul (hβ.measurable.comp (measurable_const_smul (g⁻¹))))
-      (ae_of_all μ fun x ↦ (mul_le_mul' (hβ₁ x) (hβ₁ (g⁻¹ • x))).trans_lt
+      (ae_of_all μ fun x ↦ (mul_le_mul' (hβ.le_one x) (hβ.le_one (g⁻¹ • x))).trans_lt
         (by simp : (1 : ℝ≥0∞) * 1 < ∞)) f
   simpa only [heq, hβ.sum_withDensity_mul_inv_smul μ] using hasSum_integral_measure hf'
 

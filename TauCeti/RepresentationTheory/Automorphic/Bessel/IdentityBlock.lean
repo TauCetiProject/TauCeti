@@ -10,12 +10,13 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Correlation
 import TauCeti.MeasureTheory.Measure.WithDensity.Fibre
 
 /-!
-# The diagonal Bessel amplitude at the identity
+# Translated-cutoff correlations for the Bessel identity block
 
-The identity block of a Bessel Poincaré compression is computed by summing correlations
-of a class cutoff against an orthonormal family of Bessel coordinates. On the lattice
-subgroup the phase is trivial; in the real unipotent integral it cancels between a coordinate
-and its conjugate. The remaining fibre integral of the cutoff contributes the covolume.
+An abstract product unfolding computes the sum of translated-cutoff correlations of two
+functions with a common unit phase as the fibre mass times their quotient Gram entry.
+For the intended Bessel identity-block application, the phase is trivial on the class
+lattice, the fibre mass is its covolume in the unipotent direction, and orthonormality
+specializes the Gram entry to a Kronecker delta.
 
 The amplitude normalization is that of `New.Filling.amplitudeSum_besselS_one_eq_ite` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/AmplitudeSums.lean).
@@ -28,45 +29,47 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Bessel
 
-/-- The diagonal class block at the identity, after identifying its terms with `Γ`, is the
-covolume `c` times the identity in Bessel coordinates. Here `m` computes quotient integrals
-for the action of `H`, `ν` is the measure in the unipotent direction, and `β` is the class
-cutoff. The coordinate functions have one common unit phase, trivial on `Γ`. -/
-theorem hasSum_identityAmplitude {H X ι : Type*} [Group H] [MeasurableSpace H]
-    [MeasurableSingletonClass H] [MeasurableSpace X] [MulAction H X] [MeasurableSMul₂ H X]
-    {Γ : Subgroup H} [Countable Γ] {μ m : Measure X} {ν : Measure H} [SFinite ν]
+/-- Under a product unfolding of `μ` from `m × ν`, suppose the counting cutoff `β` for `Γ`
+has constant fibre mass `c` along the `H`-action. For two functions `u` and `v` with the same
+unit phase, trivial on `Γ`, their translated-cutoff correlations over `Γ` sum to `c` times
+their Gram entry under `m`. -/
+theorem hasSum_integral_mul_star_inv_smul {H X : Type*} [Group H] [MeasurableSpace H]
+    [MeasurableSpace X] [MulAction H X] {Γ : Subgroup H} [MeasurableSingletonClass Γ]
+    [Countable Γ] {μ m : Measure X} {ν : Measure H} [SFinite ν]
     (hunfold : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) (m.prod ν) μ)
     {β : X → ℝ≥0∞} (hβ : IsOrbitCutoff (count : Measure Γ) β) {c : ℝ≥0}
-    (hc : ∀ᵐ x ∂m, ∫⁻ u, β (u • x) ∂ν = c)
-    {W : ι → X → ℂ} (i j : ι) [Decidable (i = j)] {χ : H → Circle}
+    (hc : ∀ᵐ x ∂m, ∫⁻ h, β (h • x) ∂ν = c)
+    {u v : X → ℂ} {χ : H → Circle}
     (hχ : ∀ g ∈ Γ, χ g = 1)
-    (hi : ∀ u x, W i (u • x) = (χ u : ℂ) * W i x)
-    (hj : ∀ u x, W j (u • x) = (χ u : ℂ) * W j x)
-    (hFm : Measurable (fun x ↦ W i x * star (W j x)))
-    (hij : Integrable (fun x ↦ W i x * star (W j x)) m)
-    (hgram : ∫ x, W i x * star (W j x) ∂m = if i = j then 1 else 0) :
+    (hu : ∀ h x, u (h • x) = (χ h : ℂ) * u x)
+    (hv : ∀ h x, v (h • x) = (χ h : ℂ) * v x)
+    (hFm : Measurable (fun x ↦ u x * star (v x)))
+    (hF : Integrable (fun x ↦ u x * star (v x)) m) :
     HasSum (fun g : Γ ↦ ∫ x, (β x * β (g⁻¹ • x)).toReal •
-      (W i x * star (W j (g⁻¹ • x))) ∂μ) (if i = j then (c : ℂ) else 0) := by
-  let F : X → ℂ := fun x ↦ W i x * star (W j x)
-  -- On the continuous orbit the common phase disappears in the Gram integrand.
-  have hFinv (u : H) (x : X) : F (u • x) = F x := by
-    have hunit : (χ u : ℂ) * star (χ u : ℂ) = 1 := by
-      rw [Complex.star_def, Complex.mul_conj', Circle.norm_coe, Complex.ofReal_one, one_pow]
+      (u x * star (v (g⁻¹ • x))) ∂μ) ((c : ℂ) * ∫ x, u x * star (v x) ∂m) := by
+  let F : X → ℂ := fun x ↦ u x * star (v x)
+  -- Along an `H`-orbit the common phase disappears in the Gram integrand.
+  have hFinv (h : H) (x : X) : F (h • x) = F x := by
+    have hunit : (χ h : ℂ) * star (χ h : ℂ) = 1 := by
+      rw [Complex.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul]
+      simp
     calc
-      F (u • x) = F x * ((χ u : ℂ) * star (χ u : ℂ)) := by
-        simp only [F, hi, hj, star_mul]
+      F (h • x) = F x * ((χ h : ℂ) * star (χ h : ℂ)) := by
+        simp only [F, hu, hv, star_mul]
         ac_rfl
       _ = F x := by rw [hunit, mul_one]
   have hdist := hunfold.identDistrib_withDensity_of_lintegral_const hβ.measurable hc hFm hFm
     (ae_of_all _ fun p ↦ hFinv p.2 p.1)
-  have hFint := hdist.integrable_iff.mpr (hij.smul_measure_nnreal (c := c))
-  have hFval : (∫ x, F x ∂μ.withDensity β) = if i = j then (c : ℂ) else 0 := by
+  have hFint := hdist.integrable_iff.mpr (hF.smul_measure_nnreal (c := c))
+  have hFval : (∫ x, F x ∂μ.withDensity β) = (c : ℂ) * ∫ x, F x ∂m := by
     rw [hdist.integral_eq, integral_smul_measure]
-    simp only [ENNReal.coe_toReal, hgram, smul_ite, smul_zero, Complex.real_smul, mul_one]
-  -- An individual coordinate is fixed on the lattice orbit, so only the cutoff is translated.
-  have hlattice (g : Γ) (x : X) : W j (g⁻¹ • x) = W j x := by
+    simp only [ENNReal.coe_toReal, Complex.real_smul, F]
+  -- The second function is fixed on the lattice orbit, so only the cutoff is translated.
+  have hlattice (g : Γ) (x : X) : v (g⁻¹ • x) = v x := by
     simpa only [Subgroup.smul_def, hχ _ (g⁻¹).property, Circle.coe_one, one_mul] using
-      hj (g⁻¹ : Γ) x
+      hv (g⁻¹ : Γ) x
+  have : MeasurableConstSMul Γ X := ⟨fun g ↦
+    hunfold.measurable.comp (measurable_id.prodMk (measurable_const (a := (g : H))))⟩
   simpa only [hlattice, F, hFval] using hβ.hasSum_integral_mul_inv_smul hFint
 
 end TauCeti.Bessel
