@@ -59,7 +59,11 @@ Airy's equation, a combination of `Ai` and `Bi` (DLMF 9.12.2). On the real line 
   `TauCeti.Analysis.SpecialFunctions.Airy.Equation`. This file imports that module privately, so
   a caller must also import `TauCeti.Analysis.SpecialFunctions.Airy.Equation` to use it.
 * `Nat.iterate_deriv_scorerHi_zero` — `Hi⁽ⁿ⁾(0) = 3^{(n−2)/3} Γ((n+1)/3) / π`, and
-  `TauCeti.scorerHi_zero` — `Hi(0) = 3^{−2/3} Γ(1/3) / π`.
+  `TauCeti.scorerHi_zero` — `Hi(0) = 3^{−2/3} Γ(1/3) / π`;
+  `TauCeti.deriv_scorerHi_zero` — `Hi′(0) = 3^{−1/3} Γ(2/3) / π`.
+* `TauCeti.deriv_scorerGi` — `Gi′ = Bi′ − Hi′`; `TauCeti.scorerGi_zero` and
+  `TauCeti.deriv_scorerGi_zero` — the Gamma values of `Gi` and `Gi′` at the origin
+  (DLMF 9.12.6–9.12.7), with the corresponding ratios to `Hi`, `Bi` and their derivatives.
 * `TauCeti.scorerHi_zero_eq_two_div_three_mul_airyBi_zero`,
   `TauCeti.deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero` — `Hi(0) = ⅔ Bi(0)` and
   `Hi′(0) = ⅔ Bi′(0)` (DLMF 9.12.6–9.12.7), from `Γ(⅓) Γ(⅔) = 2π/√3`.
@@ -90,7 +94,8 @@ than by the integral used here; that file also states the connection formulas DL
 9.12.12–9.12.14, which are proved here from the integral definition of `Hi` and the uniqueness
 theorem for Airy's equation instead. The equation for `Gi` and the general solution (DLMF 9.12.2)
 are adapted from `scorerGi_ode` and `scorer_general_solution` in lean-DLMF's file
-`DLMF/Airy/Basic/Scorer.lean`.
+`DLMF/Airy/Basic/Scorer.lean`. The values of `Gi` and `Gi′` at the origin are adapted
+from `scorer_zero` and `scorerDeriv_zero` in that same file.
 
 ## References
 
@@ -229,6 +234,11 @@ theorem differentiable_scorerGi : Differentiable ℂ scorerGi := by
   rw [funext Complex.scorerGi_def]
   fun_prop
 
+/-- The derivative of `Gi = Bi − Hi` is `Gi′(z) = Bi′(z) − Hi′(z)`. -/
+theorem deriv_scorerGi (z : ℂ) : deriv scorerGi z = deriv airyBi z - deriv scorerHi z := by
+  rw [funext Complex.scorerGi_def]
+  exact deriv_fun_sub (differentiable_airyBi z) (differentiable_scorerHi z)
+
 /-- The derivative of the real restriction of `Hi` is
 `Real.scorerHi′(x) = π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`. -/
 theorem _root_.Real.hasDerivAt_scorerHi (x : ℝ) :
@@ -305,14 +315,13 @@ theorem scorerHi_rotation_ode {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
 /-- `Gi` solves the inhomogeneous Airy equation `Gi'' = z Gi − 1/π` (DLMF 9.12.3). -/
 theorem _root_.Complex.scorerGi_ode (z : ℂ) :
     deriv^[2] scorerGi z = z * scorerGi z - (π : ℂ)⁻¹ := by
-  have hGi : scorerGi = airyBi - scorerHi :=
-    funext fun y => by simpa only [Pi.sub_apply] using Complex.scorerGi_def y
-  rw [hGi, ← iteratedDeriv_eq_iterate, iteratedDeriv_sub differentiable_airyBi.contDiff.contDiffAt
+  rw [funext Complex.scorerGi_def, ← iteratedDeriv_eq_iterate,
+    iteratedDeriv_fun_sub differentiable_airyBi.contDiff.contDiffAt
     differentiable_scorerHi.contDiff.contDiffAt, iteratedDeriv_eq_iterate,
-    iteratedDeriv_eq_iterate, airyBi_ode, scorerHi_ode, Pi.sub_apply]
+    iteratedDeriv_eq_iterate, airyBi_ode, scorerHi_ode]
   ring
 
-/-! ### The value at the origin -/
+/-! ### Values at the origin -/
 
 /-- The iterated derivatives of `Hi` at the origin:
 `Hi⁽ⁿ⁾(0) = 3^{(n − 2)/3} Γ((n + 1)/3) / π`. -/
@@ -334,6 +343,12 @@ theorem _root_.Nat.iterate_deriv_scorerHi_zero (n : ℕ) :
 @[simp]
 theorem scorerHi_zero : scorerHi 0 = (3 : ℂ) ^ (-2 / 3 : ℂ) * Gamma (1 / 3) / π := by
   simpa using Nat.iterate_deriv_scorerHi_zero 0
+
+/-- The derivative of `Hi` at the origin: `Hi′(0) = 3^{−1/3} Γ(2/3)/π`. -/
+@[simp]
+theorem deriv_scorerHi_zero : deriv scorerHi 0 = (3 : ℂ) ^ (-1 / 3 : ℂ) * Gamma (2 / 3) / π := by
+  rw [← Function.iterate_one deriv, Nat.iterate_deriv_scorerHi_zero]
+  norm_num
 
 /-- The Gamma-value identity behind `Hi(0) = ⅔ Bi(0)` and `Hi′(0) = ⅔ Bi′(0)`: for
 `q = p − 1/2`, `3^q Γ(⅓) Γ(⅔) · 3 = 2π 3^p`, from `Γ(⅓) Γ(⅔) 3^{1/2} = 2π`. -/
@@ -367,18 +382,53 @@ theorem deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero :
     deriv scorerHi 0 = 2 / 3 * deriv airyBi 0 := by
   have h1 : Gamma (1 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hd : deriv scorerHi 0 = (3 : ℂ) ^ (-1 / 3 : ℂ) * Gamma (2 / 3) / π := by
-    have h := Nat.iterate_deriv_scorerHi_zero 1
-    rw [Function.iterate_one] at h
-    rw [h]
-    norm_num
   have key :=
     three_cpow_mul_Gamma_one_third_mul_Gamma_two_thirds (p := 1 / 6) (q := -1 / 3) (by norm_num)
-  rw [hd, deriv_airyBi_zero]
+  rw [deriv_scorerHi_zero, deriv_airyBi_zero]
   generalize (3 : ℂ) ^ (-1 / 3 : ℂ) = a at key ⊢
   generalize (3 : ℂ) ^ (1 / 6 : ℂ) = b at key ⊢
   field_simp
   linear_combination key
+
+/-- `Gi(0) = Hi(0)/2` (DLMF 9.12.6). -/
+theorem scorerGi_zero_eq_scorerHi_zero_div_two : scorerGi 0 = scorerHi 0 / 2 := by
+  rw [Complex.scorerGi_def, scorerHi_zero_eq_two_div_three_mul_airyBi_zero]
+  ring
+
+/-- `Gi(0) = Bi(0)/3` (DLMF 9.12.6). -/
+theorem scorerGi_zero_eq_airyBi_zero_div_three : scorerGi 0 = airyBi 0 / 3 := by
+  rw [Complex.scorerGi_def, scorerHi_zero_eq_two_div_three_mul_airyBi_zero]
+  ring
+
+/-- `Gi(0) = 1/(3^{7/6} Γ(2/3))` (DLMF 9.12.6). -/
+@[simp]
+theorem scorerGi_zero : scorerGi 0 = ((3 : ℂ) ^ (7 / 6 : ℂ) * Gamma (2 / 3))⁻¹ := by
+  have e : (3 : ℂ) ^ (-1 / 6 : ℂ) / 3 = ((3 : ℂ) ^ (7 / 6 : ℂ))⁻¹ := by
+    rw [← cpow_neg, div_eq_mul_inv, ← cpow_neg_one, ← cpow_add _ _ three_ne_zero]
+    norm_num
+  rw [scorerGi_zero_eq_airyBi_zero_div_three, airyBi_zero, mul_inv, ← e]
+  ring
+
+/-- `Gi′(0) = Hi′(0)/2` (DLMF 9.12.7). -/
+theorem deriv_scorerGi_zero_eq_deriv_scorerHi_zero_div_two :
+    deriv scorerGi 0 = deriv scorerHi 0 / 2 := by
+  rw [deriv_scorerGi, deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero]
+  ring
+
+/-- `Gi′(0) = Bi′(0)/3` (DLMF 9.12.7). -/
+theorem deriv_scorerGi_zero_eq_deriv_airyBi_zero_div_three :
+    deriv scorerGi 0 = deriv airyBi 0 / 3 := by
+  rw [deriv_scorerGi, deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero]
+  ring
+
+/-- `Gi′(0) = 1/(3^{5/6} Γ(1/3))` (DLMF 9.12.7). -/
+@[simp]
+theorem deriv_scorerGi_zero : deriv scorerGi 0 = ((3 : ℂ) ^ (5 / 6 : ℂ) * Gamma (1 / 3))⁻¹ := by
+  have e : (3 : ℂ) ^ (1 / 6 : ℂ) / 3 = ((3 : ℂ) ^ (5 / 6 : ℂ))⁻¹ := by
+    rw [← cpow_neg, div_eq_mul_inv, ← cpow_neg_one, ← cpow_add _ _ three_ne_zero]
+    norm_num
+  rw [deriv_scorerGi_zero_eq_deriv_airyBi_zero_div_three, deriv_airyBi_zero, mul_inv, ← e]
+  ring
 
 /-! ### Combinations of rotations of `Hi` -/
 
