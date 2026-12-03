@@ -701,14 +701,9 @@ theorem serreFiberLocalSystemOnMap_app (hf : f ≫ p' = p) (q : ℕ)
         ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
           (f.preimageMap hf {x.as.val}) ≫
         (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk x.as.val)).inv := by
-  -- The map of fibres of the square over `𝟙 B` is `TopCat.Hom.preimageMap`: both send `y` to
-  -- `f y`, and their targets agree up to unfolding the point `(𝟙 B) b = b`.
-  have hmap (b : B) : (CommSq.mk (hf.trans (Category.comp_id p).symm)).fiberMap b =
-      f.preimageMap hf {b} := by
-    ext y
-    exact (CommSq.fiberMap_apply_coe _ b y).trans (f.coe_preimageMap_apply hf {b} y).symm
   rw [serreFiberLocalSystemOnMap, LocalCoefficientSystem.pullback_map_app, NatTrans.comp_app,
-    CommSq.serreFiberLocalSystemMap_app, LocalCoefficientSystem.pullbackIdIso_hom_app_app, hmap]
+    CommSq.serreFiberLocalSystemMap_app, LocalCoefficientSystem.pullbackIdIso_hom_app_app,
+    CommSq.fiberMap_eq_preimageMap _ hf]
   exact Category.comp_id _
 
 end TauCeti.TopCat

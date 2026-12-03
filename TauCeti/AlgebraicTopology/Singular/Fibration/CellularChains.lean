@@ -154,9 +154,11 @@ lemma cellDiskPullbackPairTwistedIso_hom (n q : ℕ) (j : cell C n) :
       (cellDiskPullbackPairSingularHomologyIso hp R n q j).hom ≫
         (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
           (FundamentalGroupoid.mk (map n j 0))).inv ≫
-        eqToHom (congrArg (fun b : B ↦
+        -- Stated by `exact` so that the equation lands in the pulled-back system at the centre
+        -- of the disk, the source of the next map, rather than in the fibre over `χⱼ(0)`.
+        eqToHom (by exact (congrArg (fun b : B ↦
           (serreFiberLocalSystem hp (ModuleCat.of R R) q).obj (FundamentalGroupoid.mk b))
-            (coe_characteristicCellPairMap_fst_diskCenter C j).symm) ≫
+            (coe_characteristicCellPairMap_fst_diskCenter C j).symm)) ≫
         (twistedHomologyDiskBoundaryPairIso n
           ((LocalCoefficientSystem.pullback
             (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
@@ -341,6 +343,32 @@ private lemma map_preimageMap_comp_eqToHom (q : ℕ) {b b' : B} (h : b = b') :
   subst h
   simp
 
+/-- At the centre of the disk of an `n`-cell `j`, the pullback along the characteristic map of the
+morphism of local systems induced by `f` is the map of fibres over `χⱼ(0)`, read through the
+identification of the pulled-back system at the centre with the fibre homology over `χⱼ(0)`. -/
+@[reassoc]
+private lemma map_preimageMap_comp_eqToHom_diskCenter (n q : ℕ) (j : cell C n) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
+        (f.preimageMap hf {map n j 0}) ≫
+      (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk (map n j 0))).inv ≫
+        eqToHom (by exact (congrArg (fun b : B ↦
+          (serreFiberLocalSystem hp' (ModuleCat.of R R) q).obj (.mk b))
+            (coe_characteristicCellPairMap_fst_diskCenter C j).symm)) =
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk (map n j 0))).inv ≫
+        eqToHom (by exact (congrArg (fun b : B ↦
+          (serreFiberLocalSystem hp (ModuleCat.of R R) q).obj (.mk b))
+            (coe_characteristicCellPairMap_fst_diskCenter C j).symm)) ≫
+        ((LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).map
+          (skeletonSystemMap C (serreFiberLocalSystemOnMap C R hp hp' hf q) (n + 1))).app
+          (.mk (diskCenter n)) := by
+  -- The pulled-back systems agree with the fibres only up to unfolding the pullbacks, which
+  -- `rw` does not see through.
+  erw [LocalCoefficientSystem.pullback_map_app, LocalCoefficientSystem.pullback_map_app,
+    serreFiberLocalSystemOnMap_app]
+  exact map_preimageMap_comp_eqToHom hp R hp' hf q
+    (coe_characteristicCellPairMap_fst_diskCenter C j).symm
+
 /-- **Over a single cell, the identification with the homology of the disk is natural in maps over
 the base.** For a map `f` over `B` between Serre fibrations, the identifications
 `Hq+n(Pⱼ, ∂Pⱼ; R) ≅ Hn(Dⁿ, Sⁿ⁻¹; χⱼ*Hq(F))` of `TauCeti.TopCat.cellDiskPullbackPairTwistedIso`
@@ -360,31 +388,12 @@ theorem cellDiskPullbackPairTwistedIso_hom_naturality (n q : ℕ) (j : cell C n)
     cellDiskPullbackPairSingularHomologyIso_hom_naturality_assoc hp R hp' hf n q j
       (f.preimageMap hf _) (fun x ↦ f.coe_preimageMap_apply hf _ x)]
   -- After the common factor `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`, both sides pass from the fibre over the
-  -- centre `χⱼ(0)` to the relative homology of the disk; on the right the map of fibres is the
-  -- component at the centre of the disk of the morphism of local systems, which
-  -- `twistedHomologyDiskBoundaryPairIso_inv_naturality` moves past the identification of the
-  -- disk. The coefficient systems on the disk agree with the fibres only up to unfolding the
-  -- pullbacks, so the steps are composed as terms rather than by rewriting.
-  have key := map_preimageMap_comp_eqToHom hp R hp' hf q
-    (coe_characteristicCellPairMap_fst_diskCenter C j).symm
-  have nat := twistedHomologyDiskBoundaryPairIso_inv_naturality n
-    ((LocalCoefficientSystem.pullback
-      (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).map
-      (skeletonSystemMap C (serreFiberLocalSystemOnMap C R hp hp' hf q) (n + 1)))
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  refine congrArg ((cellDiskPullbackPairSingularHomologyIso hp R n q j).hom ≫ ·) ?_
-  refine ((reassoc_of% key) _).trans ?_
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  refine congrArg (_ ≫ ·) ?_
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  refine congrArg (_ ≫ ·) ?_
-  exact (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans
-    ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ _) (serreFiberLocalSystemOnMap_app C R hp hp' hf q
-        ((FundamentalGroupoid.map (ContinuousMap.inclusion
-          (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).obj
-          ((FundamentalGroupoid.map (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-            (FundamentalGroupoid.mk (diskCenter n))))).symm).trans nat))
+  -- centre `χⱼ(0)` to the relative homology of the disk. On the right,
+  -- `twistedHomologyDiskBoundaryPairIso_inv_naturality` moves the change of coefficients past the
+  -- identification of the disk, where it is the map of fibres over the centre.
+  simp only [Category.assoc]
+  rw [← twistedHomologyDiskBoundaryPairIso_inv_naturality,
+    map_preimageMap_comp_eqToHom_diskCenter_assoc hp R hp' hf]
 
 variable (C) in
 /-- **The identification of the first page with cellular chains is natural in maps over the
