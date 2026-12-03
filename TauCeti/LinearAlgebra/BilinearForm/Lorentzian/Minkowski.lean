@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 
 /-!
@@ -32,6 +34,8 @@ Minkowski form is its underlying bilinear form.
   space is Lorentzian.
 * `TauCeti.isLorentzian_minkowskiForm_iff`: the Minkowski form is Lorentzian exactly when `E` is
   finite-dimensional.
+* `TauCeti.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg`: the timelike vectors that
+  pair negatively with `(1, 0)` are exactly the vectors in the hyperboloid model’s `futureCone`.
 
 ## References
 
@@ -106,4 +110,25 @@ theorem isLorentzian_minkowskiForm_iff :
   have := h.finiteDimensional
   exact Module.Finite.of_surjective (LinearMap.snd ℝ ℝ E) LinearMap.snd_surjective
 
+-- Keep `IsTimelike` abstract for `simp`; use this lemma to pass to coordinates explicitly.
+/-- Timelikeness for `minkowskiForm` is equivalent to the spatial norm squared being less than
+  the time coordinate squared. -/
+theorem isTimelike_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsTimelike v ↔ ‖v.2‖ ^ 2 < v.1 ^ 2 := by
+  rw [LinearMap.BilinForm.isTimelike_iff, minkowskiForm_apply_self]
+  rw [add_comm]
+  norm_num [sub_eq_add_neg]
+
+-- The `simp` normal form for membership is already given by `mem_futureCone`.
+/-- A vector belongs to `futureCone` exactly when it is timelike for `minkowskiForm` and pairs
+negatively with the standard time vector `(1, 0)`. -/
+theorem mem_futureCone_iff_isTimelike_and_minkowskiForm_neg (v : ℝ × E) :
+    v ∈ futureCone E ↔
+      (minkowskiForm E).IsTimelike v ∧ minkowskiForm E v (1, 0) < 0 := by
+  simp only [isTimelike_minkowskiForm_iff, minkowskiForm_apply, mul_one, inner_zero_right,
+    add_zero, neg_neg_iff_pos, mem_futureCone]
+  refine ⟨fun h ↦ ?_, fun ⟨hsq, ht⟩ ↦ ?_⟩
+  · have ht : 0 < v.1 := (norm_nonneg _).trans_lt h
+    exact ⟨(sq_lt_sq₀ (norm_nonneg _) ht.le).mpr h, ht⟩
+  · exact (sq_lt_sq₀ (norm_nonneg _) ht.le).mp hsq
 end TauCeti
