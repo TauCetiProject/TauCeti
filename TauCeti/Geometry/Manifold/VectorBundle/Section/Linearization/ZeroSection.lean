@@ -71,10 +71,10 @@ variable {𝕜 B E H F : Type*} [NontriviallyNormedField 𝕜]
   [FiberBundle F V] [VectorBundle 𝕜 F V]
   {s : ∀ b, V b} {b : B}
 
-/-- **The graph of a section meets the zero section cleanly at an injective zero.** At a zero `b`
-of a section `s`, differentiable as a map into the total space, the tangent spaces of the zero
-section and of the graph of `s` at `0_b` meet only in `0` exactly when the linearization of `s` at
-`b` is injective. -/
+/-- **The tangent spaces of a section and the zero section meet trivially exactly at an injective
+zero.** At a zero `b` of a section `s`, differentiable as a map into the total space, the tangent
+spaces of the zero section and of the graph of `s` at `0_b` meet only in `0` exactly when the
+linearization of `s` at `b` is injective. -/
 theorem disjoint_range_mfderiv_zeroSection_iff_injective_sectionLinearization
     (hs : MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) b)
     (h0 : s b = 0) :

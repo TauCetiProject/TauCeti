@@ -130,7 +130,7 @@ theorem range_mfderiv_zeroSection (b : B) :
     LinearMap.range (mfderiv I (I.prod 𝓘(𝕜, F)) (zeroSection F V) b).toLinearMap =
       LinearMap.range (LinearMap.inl 𝕜 (TangentSpace I b) F) := by
   rw [mfderiv_zeroSection]
-  rfl
+  exact congrArg LinearMap.range (ContinuousLinearMap.coe_inl ..)
 
 /-- The differential of the zero section is the horizontal summand of the canonical
 splitting. -/

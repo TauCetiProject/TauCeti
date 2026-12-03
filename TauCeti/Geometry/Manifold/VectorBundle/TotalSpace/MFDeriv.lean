@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Tangent
-public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 /-!
@@ -308,7 +306,9 @@ theorem range_mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
   refine (congrArg (fun L : EB →L[𝕜] EB × F ↦ LinearMap.range L.toLinearMap)
     (mfderiv_totalSpaceMk hs)).trans ?_
   rw [LinearMap.graph_eq_range_prod]
-  rfl
+  -- The coercion lemmas apply once `TangentSpace IB b` is unfolded to `EB`, which `exact` does.
+  exact congrArg LinearMap.range ((ContinuousLinearMap.coe_prod _ _).trans
+    (congrArg (LinearMap.prod · _) ContinuousLinearMap.coe_id))
 
 end TauCeti.Manifold
 

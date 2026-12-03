@@ -49,30 +49,6 @@ theorem strongDualCotangentZeroSection_inter_differential_graph (f : V → ℝ) 
     exact ⟨(mem_strongDualCotangentZeroSection_iff _).mpr rfl,
       ⟨x, by exact Prod.ext rfl hx⟩⟩
 
-/-- The zero section and the graph of a linear map meet only at the origin exactly when the map
-is injective. This is the tangent-space part of transverse intersection. -/
-theorem disjoint_strongDualCotangentZeroSection_graph_iff
-    (A : V →ₗ[ℝ] StrongDual ℝ V) :
-    Disjoint strongDualCotangentZeroSection A.graph ↔ Function.Injective A := by
-  rw [strongDualCotangentZeroSection_eq_range_inl]
-  exact LinearMap.disjoint_range_inl_graph_iff A
-
-/-- The zero section and the graph of a linear map span the cotangent space exactly when the map
-is surjective. -/
-theorem codisjoint_strongDualCotangentZeroSection_graph_iff
-    (A : V →ₗ[ℝ] StrongDual ℝ V) :
-    Codisjoint strongDualCotangentZeroSection A.graph ↔ Function.Surjective A := by
-  rw [strongDualCotangentZeroSection_eq_range_inl]
-  exact LinearMap.codisjoint_range_inl_graph_iff A
-
-/-- The zero section and the graph of a linear map are complementary exactly when that map is
-bijective. This statement also applies to infinite-dimensional normed spaces. -/
-theorem isCompl_strongDualCotangentZeroSection_graph_iff
-    (A : V →ₗ[ℝ] StrongDual ℝ V) :
-    IsCompl strongDualCotangentZeroSection A.graph ↔ Function.Bijective A := by
-  rw [strongDualCotangentZeroSection_eq_range_inl]
-  exact LinearMap.isCompl_range_inl_graph_iff A
-
 /-- When `df` is differentiable at `x`, the zero section is transverse to the tangent of the graph
 of `df` exactly when the Hessian is invertible. The second derivative is viewed as a map into the
 continuous dual. -/
@@ -88,9 +64,10 @@ theorem isCompl_strongDualCotangentZeroSection_range_fderiv_differential_graph_i
         (fderiv ℝ (fderiv ℝ f) x).toLinearMap.graph := by
     simpa only [ContinuousLinearMap.coe_prod, ContinuousLinearMap.coe_id] using
       (LinearMap.graph_eq_range_prod (fderiv ℝ (fderiv ℝ f) x).toLinearMap).symm
-  rw [hgraph, isCompl_strongDualCotangentZeroSection_graph_iff]
-  exact ⟨fun h ↦ ContinuousLinearMap.isInvertible_of_injective h.1,
-    fun h ↦ ⟨h.injective, h.surjective⟩⟩
+  rw [hgraph, strongDualCotangentZeroSection_eq_range_inl]
+  exact (LinearMap.isCompl_range_inl_graph_iff (fderiv ℝ (fderiv ℝ f) x).toLinearMap).trans
+    ⟨fun h ↦ ContinuousLinearMap.isInvertible_of_injective h.1,
+      fun h ↦ ⟨h.injective, h.surjective⟩⟩
 
 /-- At a `C²` critical point, the zero section and differential graph are transverse precisely
 when the point is nondegenerate in the Morse sense. -/

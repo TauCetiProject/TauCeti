@@ -170,16 +170,13 @@ theorem isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_zeroSection
         (LinearMap.range (mfderiv I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
           (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y (mvfderiv I g y)) x).toLinearMap) := by
   have hg2 : ∀ x, ContMDiffAt I 𝓘(ℝ) 2 g x := fun x ↦ (hg x).of_le (by norm_num)
-  -- A point is critical exactly when the derivative of `g` in the preferred chart vanishes there.
-  have hcrit : ∀ x, x ∈ criticalPoints I g ↔
-      fderiv ℝ (g ∘ (extChartAt I x).symm) (extChartAt I x x) = 0 := fun x ↦
-    mem_criticalPoints_iff_mfderiv_eq_zero.trans mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm
   rw [isMorse_iff]
   refine ⟨fun h x hx ↦ ?_, fun h ↦ ⟨hg, fun x hx ↦ ?_⟩⟩
   · exact (isCompl_range_mfderiv_zeroSection_iff_isManifoldNondegenerateCriticalPoint (hg2 x)
-      hx).2 (h.2 x ((hcrit x).1 hx))
+      hx).2 (h.2 x (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero.1 hx))
   · exact (isCompl_range_mfderiv_zeroSection_iff_isManifoldNondegenerateCriticalPoint (hg2 x)
-      ((hcrit x).2 hx)).1 (h x ((hcrit x).2 hx))
+      (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero.2 hx)).1
+      (h x (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero.2 hx))
 
 end Transverse
 
