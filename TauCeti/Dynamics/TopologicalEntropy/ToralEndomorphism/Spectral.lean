@@ -28,6 +28,13 @@ The volume of real Bowen balls then decays at least like `|det|⁻¹` of the exp
 bounds the entropy through the toral covering estimate
 (`TauCeti.coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVec`). The
 determinant of the expanding block is the product of its characteristic roots.
+
+## References
+
+* R. Bowen, *Entropy for group endomorphisms and homogeneous spaces*, Trans. Amer. Math. Soc. 153
+  (1971), 401–414.
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, §8.4.
 -/
 
 public section
@@ -36,21 +43,6 @@ namespace TauCeti
 
 open Dynamics ExpGrowth Filter MeasureTheory Polynomial Set
 open scoped ENNReal
-
-/-- The logarithm of a product of complex numbers of norm greater than one is the sum of the
-logarithms of their norms. -/
-private theorem log_norm_multiset_prod (s : Multiset ℂ) (hs : ∀ z ∈ s, 1 < ‖z‖) :
-    Real.log ‖s.prod‖ = (s.map fun z ↦ Real.log ‖z‖).sum := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : a ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans (hs a (Multiset.mem_cons_self a s)))
-    have hprod : s.prod ≠ 0 := Multiset.prod_ne_zero fun h ↦ by
-      have := hs 0 (Multiset.mem_cons_of_mem h)
-      norm_num at this
-    rw [Multiset.prod_cons, norm_mul, Real.log_mul (norm_ne_zero_iff.2 ha)
-      (norm_ne_zero_iff.2 hprod), ih fun z hz ↦ hs z (Multiset.mem_cons_of_mem hz),
-      Multiset.map_cons, Multiset.sum_cons]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -74,26 +66,29 @@ theorem coverEntropy_toralEndomorphism_le_sum_log_norm_aroots (A : Matrix ι ι 
     exact LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _)
   have hpos : ∀ z ∈ (A.charpoly.aroots ℂ).filter (fun z ↦ 1 < ‖z‖), 1 < ‖z‖ :=
     fun z hz ↦ (Multiset.mem_filter.1 hz).2
+  have hprod : (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖)).prod ≠ 0 :=
+    Multiset.prod_ne_zero fun h ↦ by
+      have := hpos 0 h
+      norm_num at this
   have hlog : Real.log |d| = (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map
       fun z ↦ Real.log ‖z‖).sum := by
-    rw [← Real.norm_eq_abs, ← Complex.norm_real, hd, log_norm_multiset_prod _ hpos]
-  have hd0 : d ≠ 0 := fun h0 ↦ by
-    have hne : (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖)).prod ≠ 0 :=
-      Multiset.prod_ne_zero fun h ↦ by
-        have := hpos 0 h
-        norm_num at this
-    rw [← hd, h0, Complex.ofReal_zero] at hne
-    exact hne rfl
+    rw [← Real.norm_eq_abs, ← Complex.norm_real, hd, Multiset.norm_prod,
+      Real.log_multiset_prod, Multiset.map_map, Function.comp_def]
+    simp only [Multiset.mem_map]
+    rintro _ ⟨z, hz, rfl⟩
+    exact (zero_lt_one.trans (hpos z hz)).ne'
+  have hd0 : d ≠ 0 := Complex.ofReal_ne_zero.1 (hd ▸ hprod)
   rw [← hlog]
   refine coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVec A
     fun r hr _ ↦ ?_
   have key := MeasureTheory.Measure.log_inv_det_restrict_le_expGrowthInf_measure_linearBowenBall
     volume f hSI hS hI (by rw [hstable]; exact fun z hz ↦ (Multiset.mem_filter.1 hz).2)
-    (by rw [hexp]; exact fun z hz ↦ (Multiset.mem_filter.1 hz).2) hr
+    (by rw [hexp, hroots]; exact hpos) hr
   rw [ENNReal.log_ofReal_of_pos (inv_pos.2 (abs_pos.2 hd0)), Real.log_inv] at key
   rw [← EReal.coe_neg]
   convert key using 4 with n
-  have hfun : (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x) = ⇑f := rfl
+  have hfun : (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x) = ⇑f :=
+    funext fun x ↦ (Matrix.mulVecLin_apply _ x).symm
   ext x
   simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq, FunLike.coe_pow_eq_iterate, hfun]
   refine forall₂_congr fun k _ ↦ ?_
