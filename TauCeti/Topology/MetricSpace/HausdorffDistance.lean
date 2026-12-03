@@ -50,6 +50,9 @@ point close to `A x` at a point `x ∈ K` where `d x` is small lies in `O`
 (`IsCompact.exists_pos_forall_mem_of_norm_le`). The proof bounds `‖d x‖ + infDist (A x) Oᶜ` below
 on `K`.
 
+On a compact set disjoint from a closed set `s`, the inverse extended distance
+`(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`).
+
 For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` has a point `z ∈ D`
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
 (`Isometry.exists_mem_dist_le_two_mul_dist_add`). This brings an approximation made in the ambient
@@ -231,6 +234,17 @@ theorem IsCompact.exists_pos_forall_mem_of_norm_le {X F Y : Type*} [TopologicalS
   have hinf : infDist (A x) S ≤ dist y (A x) :=
     (infDist_le_dist_of_mem (hyS : y ∈ S)).trans_eq (dist_comm _ _)
   linarith [hmK x hx]
+
+open Metric in
+/-- The inverse distance to a closed set is bounded on a compact set disjoint from it. -/
+theorem IsCompact.exists_forall_inv_infEDist_le {X : Type*} [PseudoEMetricSpace X] {L s : Set X}
+    (hL : IsCompact L) (hs : IsClosed s) (hLs : Disjoint L s) :
+    ∃ C : ℝ≥0, ∀ x ∈ L, (infEDist x s)⁻¹ ≤ C := by
+  obtain ⟨r, hr, hrL⟩ := exists_pos_forall_lt_edist hL hs hLs
+  refine ⟨r⁻¹, fun x hx ↦ ?_⟩
+  have hle : (r : ℝ≥0∞) ≤ infEDist x s := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
+  rw [ENNReal.coe_inv hr.ne']
+  exact ENNReal.inv_le_inv.2 hle
 
 /-- For an isometry `ι : Z → E` of a nonempty space, a dense set `D ⊆ Z`, every `y : E` and every
 `r > 0`, there is `z ∈ D` with `dist s z ≤ 2 * dist (ι s) y + r` for every `s : Z`. -/

@@ -105,6 +105,13 @@ theorem detChar_trivial : (trivial R G V).detChar = 1 := by
   ext g
   simp [isTrivial_def]
 
+/-- The determinant character of `ρ ∘ f` is the determinant character of `ρ` composed with `f`. -/
+@[simp]
+theorem detChar_comp {H : Type*} [Group H] (ρ : Representation R G V) (f : H →* G) :
+    detChar (ρ.comp f) = ρ.detChar.comp f := by
+  ext h
+  simp only [coe_detChar_apply, MonoidHom.comp_apply]
+
 end DetChar
 
 variable {R G V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]

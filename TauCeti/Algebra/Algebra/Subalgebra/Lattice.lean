@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 /-!
 # Supplements to the lattice of subalgebras
 
-This file collects six small facts about subalgebras that Mathlib's
+This file collects seven small facts about subalgebras that Mathlib's
 `Mathlib.Algebra.Algebra.Subalgebra.Lattice` does not state.
 
 For an injective `algebraMap R A`, `Algebra.botEquivOfInjective` identifies the bottom subalgebra
@@ -24,6 +24,9 @@ creates nothing beyond its span: the products that `Algebra.adjoin` forms lie in
 
 If a set `s` generates `A` as an `R`-algebra, then its image under an algebra map `f : A →ₐ[R] B`
 generates the range of `f`.
+
+The members `f i` of a family, viewed as elements of the subalgebra `Algebra.adjoin R (Set.range f)`
+that they generate, generate that subalgebra.
 
 Restricting a linear map whose image generates an algebra to a spanning family of submodules still
 yields an algebra-generating image.
@@ -43,6 +46,8 @@ The bottom subalgebra `⊥`, the image of the scalars, is commutative.
   as a submodule, is `Submodule.span R (M : Set A)`.
 * `Algebra.adjoin_image_eq_range`: if `Algebra.adjoin R s = ⊤`, then
   `Algebra.adjoin R (f '' s) = f.range`.
+* `Algebra.adjoin_range_subtype_mk_eq_top`: the elements `⟨f i, _⟩` generate
+  `Algebra.adjoin R (Set.range f)`.
 * `TauCeti.Algebra.adjoin_range_sigma_eq_top`: restricting a linear map with algebra-generating
   range to a spanning family of submodules still has algebra-generating range.
 * `Submodule.smul_mem_of_mem_adjoin`: an `R`-submodule stable under the action of `s` is stable
@@ -80,6 +85,16 @@ generates the range of `f`. -/
 theorem adjoin_image_eq_range {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B) {s : Set A}
     (hs : adjoin R s = ⊤) : adjoin R (f '' s) = f.range := by
   rw [adjoin_image, hs, map_top]
+
+/-- The members `f i` of a family generate the subalgebra `Algebra.adjoin R (Set.range f)`, also
+when viewed as elements of it. -/
+theorem adjoin_range_subtype_mk_eq_top {ι : Type*} (f : ι → A) :
+    adjoin R (Set.range fun i ↦
+      (⟨f i, subset_adjoin (Set.mem_range_self i)⟩ : adjoin R (Set.range f))) = ⊤ := by
+  rw [← adjoin_adjoin_coe_preimage]
+  congr 1
+  ext x
+  simp [Subtype.ext_iff, eq_comm]
 
 end Algebra
 

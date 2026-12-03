@@ -34,12 +34,13 @@ isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`
 
 A degree-preserving matrix `Φ` with `D * Φ = Φ * D'` gives a chain map, again read by rows
 (`TauCeti.gradedMatrixComplexHom`, `TauCeti.gradedMatrixComplexHom_f_basis`). Composition of such
-chain maps is the product of their matrices (`TauCeti.gradedMatrixComplexHom_comp`), and the
-identity matrix gives the identity (`TauCeti.gradedMatrixComplexHom_one`). A matrix `K` lowering
-degrees by one with `Φ - Ψ = D * K + K * D'` gives a chain homotopy between the maps of `Φ` and
-`Ψ` (`TauCeti.gradedMatrixComplexHomotopy`), so two matrices inverse to each other up to such
-homotopies give a homotopy equivalence (`TauCeti.gradedMatrixComplexHomotopyEquiv`), whose maps
-are the chain maps of the two matrices.
+chain maps is the product of their matrices (`TauCeti.gradedMatrixComplexHom_comp`), the
+identity matrix gives the identity (`TauCeti.gradedMatrixComplexHom_one`), and a diagonal matrix
+scales each generator by its diagonal entry (`TauCeti.gradedMatrixComplexHom_diagonal_f_basis`).
+A matrix `K` lowering degrees by one with `Φ - Ψ = D * K + K * D'` gives a chain homotopy between
+the maps of `Φ` and `Ψ` (`TauCeti.gradedMatrixComplexHomotopy`), so two matrices inverse to each
+other up to such homotopies give a homotopy equivalence
+(`TauCeti.gradedMatrixComplexHomotopyEquiv`), whose maps are the chain maps of the two matrices.
 
 In the bases of generators, the matrix of the differential from degree `a` to degree `b` is the
 transpose of the block of `D` with rows of degree `a` and columns of degree `b`
@@ -248,6 +249,21 @@ theorem gradedMatrixComplexHom_f_basis {Φ : Matrix ι κ R} {hΦ : ∀ i k, Φ 
         (gradedMatrixComplexBasis e D hD hDD a i) =
       ∑ k : {k // e' k = a}, Φ i k • gradedMatrixComplexBasis e' D' hD' hDD' a k :=
   blockMap_basisFun e e' a a Φ i
+
+/-- The chain map of a diagonal matrix `diagonal t` between two gradings `e` and `e'` of the same
+generators that agree sends the generator `i` to `t i • i`. -/
+theorem gradedMatrixComplexHom_diagonal_f_basis [DecidableEq ι] {e' : ι → A}
+    {D' : Matrix ι ι R} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0}
+    {t : ι → R} {hΦ : ∀ i k, diagonal t i k ≠ 0 → e' k = e i}
+    {hΦD : D * diagonal t = diagonal t * D'} (he : ∀ i, e' i = e i) (a : A) (i : {i // e i = a}) :
+    ((gradedMatrixComplexHom (hD' := hD') (hDD' := hDD') (diagonal t) hΦ hΦD).f a).hom
+        (gradedMatrixComplexBasis e D hD hDD a i) =
+      t i • gradedMatrixComplexBasis e' D' hD' hDD' a ⟨i, (he i).trans i.property⟩ := by
+  rw [gradedMatrixComplexHom_f_basis, Finset.sum_eq_single ⟨i, (he i).trans i.property⟩]
+  · rw [diagonal_apply_eq]
+  · intro k _ hk
+    rw [diagonal_apply_ne _ fun h ↦ hk (Subtype.ext h.symm), zero_smul]
+  · simp
 
 /-- The composite of the chain maps of two matrices is the chain map of their product. -/
 theorem gradedMatrixComplexHom_comp {Φ : Matrix ι κ R} {Ψ : Matrix κ ν R}

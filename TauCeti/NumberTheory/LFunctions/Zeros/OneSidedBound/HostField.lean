@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
@@ -30,6 +31,8 @@ order `q₁(s) * d`, so it is abelian over `ℚ` as well as over the quadratic b
 This is the field construction in `New.Parameters.E` and `New.Parameters.toCycloField` of
 lsernau/grh-lean (`New/Reduction/Data/FieldsAndPlaces.lean`, commit `72fead1`); the inclusion
 uses `TauCeti.Multiquadratic.mem_of_sq_eq_of_isFundamentalDiscr` for the quadratic generator.
+The infinite-place parity bound follows `New.Data.f_even` in
+`New/Reduction/Data/Sizes.lean` of the same source.
 -/
 
 public section
@@ -217,5 +220,19 @@ instance instIsAbelianGaloisHostFieldRat (s : ℕ) : IsAbelianGalois ℚ (P.host
 /-- The host is abelian Galois over its imaginary quadratic base. -/
 instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P.hostField s) :=
   IsCyclotomicExtension.isAbelianGalois {P.q₁ s} P.baseField (P.hostField s)
+
+/-- Every number field containing a primitive root of the host order has an even number
+of infinite places, independently of the choice of the base quadratic field. -/
+theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E] [NumberField E]
+    {ζ : E} (hζ : IsPrimitiveRoot ζ (P.q₁ s)) :
+    Even (Fintype.card (NumberField.InfinitePlace E)) := by
+  have hdvd : 8 ∣ P.q₁ s := (by decide : 8 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ s)
+  have h₈ := hζ.pow (P.q₁_pos s) (Nat.div_mul_cancel hdvd).symm
+  rw [h₈.card_infinitePlace_eq_totient_div_two_mul_finrank (by decide)]
+  have hφ : Nat.totient 8 = 4 := by
+    simpa using Nat.totient_prime_pow_succ Nat.prime_two 2
+  rw [hφ]
+  exact even_two_mul _
+
 
 end TauCeti.OneSidedBound.Parameters

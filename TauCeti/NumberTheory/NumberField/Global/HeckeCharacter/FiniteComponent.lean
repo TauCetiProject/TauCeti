@@ -283,6 +283,22 @@ theorem conductorExponent_mul_le (χ ψ : HeckeCharacter K) (v : HeightOneSpectr
     ψ.finiteComponent_eq_one_of_mem_unitFiltration
       (TauCeti.unitFiltration_antitone (le_max_right _ _) hu), one_mul]
 
+/-- Twisting by a character unramified at `v` preserves the conductor exponent at `v`. -/
+theorem conductorExponent_mul_of_conductorExponent_eq_zero (χ ψ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) (hψ : ψ.conductorExponent v = 0) :
+    (χ * ψ).conductorExponent v = χ.conductorExponent v := by
+  refine le_antisymm ?_ ?_
+  · simpa [hψ] using conductorExponent_mul_le χ ψ v
+  · simpa [hψ] using conductorExponent_mul_le (χ * ψ) ψ⁻¹ v
+
+/-- Integer powers of a character unramified at `v` are still unramified at `v`. -/
+theorem conductorExponent_zpow_eq_zero (χ : HeckeCharacter K) (n : ℤ)
+    (v : HeightOneSpectrum (𝓞 K)) (hχ : χ.conductorExponent v = 0) :
+    (χ ^ n).conductorExponent v = 0 := by
+  refine (conductorExponent_eq_zero_iff _ v).mpr fun u hu ↦ ?_
+  rw [finiteComponent_apply, ContinuousMonoidHom.zpow_apply, ← finiteComponent_apply,
+    (conductorExponent_eq_zero_iff χ v).mp hχ u hu, one_zpow]
+
 /-! ### The finite conductor -/
 
 /-- The **finite conductor** of a Hecke character `χ`: the integral ideal `∏_v v ^ a_v(χ)`, whose
@@ -527,18 +543,8 @@ theorem finiteConductor_normPow (s : ℂ) : (normPow K s).finiteConductor = ⊤ 
 @[simp]
 theorem conductorExponent_unitaryPart (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
     χ.unitaryPart.conductorExponent v = χ.conductorExponent v := by
-  refine le_antisymm ?_ ?_
-  · calc χ.unitaryPart.conductorExponent v
-      _ ≤ max (χ.conductorExponent v) ((normPow K (-χ.shift)).conductorExponent v) := by
-          rw [unitaryPart_def]
-          exact conductorExponent_mul_le _ _ v
-      _ = χ.conductorExponent v := by simp
-  · calc χ.conductorExponent v
-      _ = (χ.unitaryPart * normPow K χ.shift).conductorExponent v := by
-          rw [unitaryPart_mul_normPow_shift]
-      _ ≤ max (χ.unitaryPart.conductorExponent v) ((normPow K χ.shift).conductorExponent v) :=
-          conductorExponent_mul_le _ _ v
-      _ = χ.unitaryPart.conductorExponent v := by simp
+  rw [unitaryPart_def]
+  exact conductorExponent_mul_of_conductorExponent_eq_zero _ _ v (conductorExponent_normPow _ _)
 
 /-- **Passing to the unitary part preserves the finite conductor.** -/
 @[simp]

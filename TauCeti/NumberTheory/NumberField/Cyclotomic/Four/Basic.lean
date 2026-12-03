@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
+import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 /-!
 # Basic facts about the Gaussian integers as a ring of integers
@@ -330,15 +331,12 @@ namespace NumberField.RingOfIntegers
 
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
-/-- The absolute norm of `x 𝓞 K` is the norm of `x`, which is nonnegative in `𝓞 K = ℤ[i]` as a
-sum of two squares. -/
+/-- The absolute norm of `x 𝓞 K` is the norm of `x`: `K` is totally complex, so this is
+`natCast_absNorm_span_singleton_of_isTotallyComplex`. -/
 theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
     (Ideal.absNorm (Ideal.span {x}) : ℤ) = Algebra.norm ℤ x := by
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  rw [Ideal.absNorm_span_singleton, Int.natCast_natAbs, abs_eq_self]
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
-  positivity
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
+  exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
 end NumberField.RingOfIntegers
 

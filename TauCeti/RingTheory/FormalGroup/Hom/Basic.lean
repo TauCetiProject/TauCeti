@@ -242,7 +242,7 @@ theorem coeff_subst_sub_subst_of_degree_le {τ : Type*} {x y z w : MvPowerSeries
   have hb₀ : ∀ i, constantCoeff (![y, w] i) = 0 := fun i ↦ by fin_cases i; exacts [hy, hw]
   rw [MvPowerSeries.coeff_subst_sub_subst_of_degree_le _ ha₀ hb₀
     (fun i ↦ by fin_cases i; exacts [hxy, hzw]) he,
-    Fin.sum_univ_two, G.lin_coeff_X, G.lin_coeff_Y, one_mul, one_mul]
+    Fin.sum_univ_two, G.lin_coeff_X, G.lin_coeff_Y, one_smul, one_smul]
   rfl
 
 variable (G) in
