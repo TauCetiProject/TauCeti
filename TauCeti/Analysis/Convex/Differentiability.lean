@@ -40,7 +40,8 @@ derivative at any point of the effective domain where the real representative is
 is a subgradient (`TauCeti.mem_subdifferential_of_hasFDerivAt`), since a convex function of one
 variable lies above its tangent lines; this is how the gradient of a convex potential is shown to
 be an optimal transport map. Near such a point every subgradient is close to the gradient
-(`TauCeti.eventually_forall_mem_subdifferential_norm_sub_le`): the subdifferential is outer
+(`TauCeti.tendsto_snd_subdifferentialNhds`, along the filter `TauCeti.subdifferentialNhds` of
+pairs `(x', y')` with `y' ∈ ∂f(x')` and `x'` near `x`): the subdifferential is outer
 semicontinuous at points of differentiability, again with no convexity assumption.
 
 ## Main statements
@@ -57,8 +58,8 @@ semicontinuous at points of differentiability, again with no convexity assumptio
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
   differentiability in the effective domain is a subgradient.
-* `TauCeti.eventually_forall_mem_subdifferential_norm_sub_le` — near a point where `f` is finite
-  nearby and differentiable, every subgradient is close to the gradient.
+* `TauCeti.tendsto_snd_subdifferentialNhds` — near a point where `f` is finite nearby and
+  differentiable, the subgradients tend to the gradient.
 * `ConvexOn.inner_gradient_sub_le` — a real convex function lies above its tangent plane at
   any point of differentiability.
 * `TauCeti.hasGradientAt_toReal_of_continuousAt_subgradient` — a continuous local selection
@@ -167,6 +168,52 @@ theorem mem_subdifferential_of_hasFDerivAt (hf : Convex ℝ {p : E × ℝ | f p.
 
 end Normed
 
+section SubdifferentialNhds
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f : E → EReal} {x : E}
+
+/-- The filter of pairs `(x', y')`, with `y'` a subgradient of `f : E → EReal` at `x'` for the
+inner product, as `x'` tends to `x`: the restriction of `comap Prod.fst (𝓝 x) = 𝓝 x ×ˢ ⊤` to the
+graph of the subdifferential. Asymptotic statements about the subdifferential near `x`, such as its
+first-order expansion `(fun p ↦ p.2 - y - A (p.1 - x)) =o[subdifferentialNhds f x] fun p ↦ p.1 - x`,
+are `Asymptotics` statements along this filter. -/
+def subdifferentialNhds (f : E → EReal) (x : E) : Filter (E × E) :=
+  comap Prod.fst (𝓝 x) ⊓ 𝓟 {p | p.2 ∈ subdifferential (innerₗ E) f p.1}
+
+theorem eventually_subdifferentialNhds {P : E × E → Prop} :
+    (∀ᶠ p in subdifferentialNhds f x, P p) ↔
+      ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x', P (x', y') := by
+  simp only [subdifferentialNhds, eventually_inf_principal, eventually_comap, mem_ofPred_eq]
+  refine eventually_congr (Eventually.of_forall fun x' => ⟨fun h y' hy' => h _ rfl hy',
+    fun h p hp hp' => ?_⟩)
+  subst hp
+  exact h _ hp'
+
+theorem tendsto_fst_subdifferentialNhds : Tendsto Prod.fst (subdifferentialNhds f x) (𝓝 x) :=
+  tendsto_comap.mono_left inf_le_left
+
+theorem eventually_mem_subdifferentialNhds :
+    ∀ᶠ p in subdifferentialNhds f x, p.2 ∈ subdifferential (innerₗ E) f p.1 :=
+  mem_inf_of_right (mem_principal_self _)
+
+/-- A selection `g` of subgradients near `x` along a filter `l ≤ 𝓝 x` gives a map
+`x' ↦ (x', g x')` tending to `subdifferentialNhds f x`. -/
+theorem tendsto_subdifferentialNhds {α : Type*} {l : Filter α} {u : α → E} {g : α → E}
+    (hu : Tendsto u l (𝓝 x)) (hg : ∀ᶠ a in l, g a ∈ subdifferential (innerₗ E) f (u a)) :
+    Tendsto (fun a => (u a, g a)) l (subdifferentialNhds f x) :=
+  tendsto_inf.2 ⟨tendsto_comap_iff.2 hu, tendsto_principal.2 hg⟩
+
+/-- The first-order expansion of the subdifferential along `subdifferentialNhds f x`, in terms of
+`ε`: every subgradient `y'` at a point `x'` close enough to `x` satisfies
+`‖g (x', y')‖ ≤ ε * ‖x' - x‖`. -/
+theorem isLittleO_subdifferentialNhds_iff {F : Type*} [NormedAddCommGroup F] {g : E × E → F} :
+    g =o[subdifferentialNhds f x] (fun p => p.1 - x) ↔
+      ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
+        ‖g (x', y')‖ ≤ ε * ‖x' - x‖ := by
+  simp only [Asymptotics.isLittleO_iff, eventually_subdifferentialNhds]
+
+end SubdifferentialNhds
+
 section InnerProduct
 
 open InnerProductSpace
@@ -207,13 +254,13 @@ theorem gradient_toReal_mem_subdifferential (hf : Convex ℝ {p : E × ℝ | f p
     rw [← toDual_gradient, toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
 
 /-- **Subgradients near a point of differentiability are close to the gradient.** If `f : E → EReal`
-is finite near `x` and its real representative has gradient `y` at `x`, then for every `ε > 0`,
-every subgradient of `f` at every point close enough to `x` lies within `ε` of `y`. No convexity
-is needed. -/
-theorem eventually_forall_mem_subdifferential_norm_sub_le
-    (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) (hd : HasGradientAt (fun x' => (f x').toReal) y x)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y‖ ≤ ε := by
+is finite near `x` and its real representative has gradient `y` at `x`, then the subgradients of
+`f` at points near `x` tend to `y`. No convexity is needed. -/
+theorem tendsto_snd_subdifferentialNhds
+    (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) (hd : HasGradientAt (fun x' => (f x').toReal) y x) :
+    Tendsto Prod.snd (subdifferentialNhds f x) (𝓝 y) := by
+  refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε =>
+    eventually_subdifferentialNhds.2 ?_
   -- On a ball of radius `r` about `x`, `f` is finite and its real representative is within
   -- `ε / 3 ‖z - x‖` of its first-order expansion. A subgradient `y'` at a point of the ball of
   -- radius `r / 3` is then within `ε` of `y`, by
@@ -224,6 +271,7 @@ theorem eventually_forall_mem_subdifferential_norm_sub_le
       |(f z).toReal - (f x).toReal - innerSL ℝ y (z - x)| ≤ ε / 3 * ‖z - x‖ := fun z hz => by
     simpa only [innerSL_apply_apply, Real.norm_eq_abs] using (hball z hz).2
   filter_upwards [Metric.ball_mem_nhds x (show 0 < r / 3 by positivity)] with x' hx' y' hy'
+  rw [Metric.mem_closedBall, dist_eq_norm]
   have hsub : ∀ z ∈ Metric.ball x r, (f x').toReal + innerSL ℝ y' (z - x') ≤ (f z).toReal :=
     fun z hz => by
       simpa only [innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm] using
