@@ -174,13 +174,13 @@ theorem one_div_mul_le_norm_div_sub_div {a b p q : ℕ} (hap : a < p) (hbq : b <
     have hz1 : z < 1 := by exact_mod_cast (show (z : ℝ) < 1 by linarith)
     have hz2 : -1 < z := by exact_mod_cast (show (-1 : ℝ) < z by linarith)
     obtain rfl : z = 0 := by omega
-    have heq : (a : ℝ) * q = b * p := by
-      rw [← div_eq_div_iff hp.ne' hq.ne']; push_cast at hz; linarith
-    have heq' : a * q = b * p := by exact_mod_cast heq
-    have hpq : p ∣ q := ha.symm.dvd_of_dvd_mul_left ⟨b, by rw [heq', mul_comm]⟩
-    have hqp : q ∣ p := hb.symm.dvd_of_dvd_mul_left ⟨a, by rw [← heq', mul_comm]⟩
-    obtain rfl := Nat.dvd_antisymm hpq hqp
-    exact hne (by rw [Nat.eq_of_mul_eq_mul_right (by exact_mod_cast hq) heq'])
+    have heq : ((a : ℤ) : ℚ) / (p : ℤ) = ((b : ℤ) : ℚ) / (q : ℤ) := by
+      refine Rat.cast_injective (α := ℝ) ?_
+      push_cast at hz ⊢
+      linarith
+    obtain ⟨hab, hpq⟩ :=
+      Rat.div_int_inj (by omega) (by omega) (by simpa using ha) (by simpa using hb) heq
+    exact hne (by rw [Int.ofNat_inj.1 hab, Int.ofNat_inj.1 hpq])
   -- `x` is killed by `p q`, so its additive order is at most `p q`, and a nonzero point of finite
   -- order `n` in `UnitAddCircle` has norm at least `1 / n`.
   have hfin : (p * q) • x = 0 := by
