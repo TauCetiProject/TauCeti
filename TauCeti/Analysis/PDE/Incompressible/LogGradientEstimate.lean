@@ -228,6 +228,9 @@ variable {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E} {r : ℝ≥
 private noncomputable def componentL (e : E) : E →L[ℝ] ℂ := Complex.ofRealCLM ∘L innerSL ℝ e
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem componentL_eq (e : E) : componentL e = Complex.ofRealCLM ∘L innerSL ℝ e := rfl
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem componentL_apply (e x : E) : componentL e x = ((⟪e, x⟫_ℝ : ℝ) : ℂ) := by
   simp [componentL]
 
@@ -263,18 +266,23 @@ private noncomputable def entryL (e v : E) : (E →L[ℝ] E) →L[ℝ] ℂ :=
   componentL e ∘L ContinuousLinearMap.apply ℝ E v
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem entryL_eq (e v : E) :
+    entryL e v = componentL e ∘L ContinuousLinearMap.apply ℝ E v := rfl
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem entryL_apply (e v : E) (A : E →L[ℝ] E) :
     entryL e v A = ((⟪e, A v⟫_ℝ : ℝ) : ℂ) := by
   simp [entryL, componentL_apply]
 
 /-- If `U ∈ Lʳ`, the distributional derivatives of the components of `u` are the entries of
 `U`. This is `TauCeti.HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_compLp_eq` for the
-coordinate functional `componentL e`, whose composition with evaluation at `v` is `entryL e v`. -/
+coordinate functional `componentL e`, after unfolding `entryL e v` by `entryL_eq`. -/
 private theorem lineDerivOp_compLp_componentL (hU : HasWeakFDerivOn volume ⊤ u U)
     (hUr : MemLp U r volume) (e v : E) :
     ∂_{v} ((componentL e).compLp u : 𝓢'(E, ℂ)) =
-      ((entryL e v).compLp (hUr.toLp U) : Lp ℂ r (volume : Measure E)) :=
-  hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr (componentL e) v
+      ((entryL e v).compLp (hUr.toLp U) : Lp ℂ r (volume : Measure E)) := by
+  rw [entryL_eq]
+  exact hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr (componentL e) v
 
 /-- For unit vectors `e` and `v`, the entry `⟪e, U v⟫` has `Lʳ` norm at most that of `U`. -/
 private theorem norm_compLp_entryL_le (hUr : MemLp U r volume) {e v : E} (he : ‖e‖ = 1)
@@ -317,6 +325,7 @@ private theorem exists_lineDerivOp_sub_eq_and_norm_le (hU : HasWeakFDerivOn volu
     ?_, ?_⟩
   · simp_rw [lineDerivOp_compLp_componentL hU hUr, Lp.toTemperedDistribution_sub]
   rw [Lp.norm_def, ← toReal_eLpNorm]
+  simp only [entryL_eq, componentL_eq]
   exact ENNReal.toReal_mono
     (hUr.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hUr)).eLpNorm_ne_top
     (hUr.eLpNorm_compLp_sub_compLp_le (b.norm_eq_one j) (b.norm_eq_one k) r)
