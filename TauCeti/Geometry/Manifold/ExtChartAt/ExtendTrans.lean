@@ -20,7 +20,7 @@ smooth; such charts are recorded by `OpenPartialHomeomorph.IsExtendTransChart`.
 * `OpenPartialHomeomorph.extendTrans` and `OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm`:
   charts read in the model vector space and moved by a homeomorphism, and their smooth transition
   maps.
-* `OpenPartialHomeomorph.coe_extendTrans`, `OpenPartialHomeomorph.coe_symm_extendTrans`,
+* `OpenPartialHomeomorph.coe_extendTrans`, `OpenPartialHomeomorph.coe_extendTrans_symm`,
   `OpenPartialHomeomorph.extendTrans_target'` and
   `OpenPartialHomeomorph.toPartialEquiv_extendTrans_refl` relate them to
   `OpenPartialHomeomorph.extend`.
@@ -88,7 +88,7 @@ theorem coe_extendTrans : ⇑(c.extendTrans I Ψ) = Ψ ∘ c.extend I := funext 
 
 /-- The inverse of `c.extendTrans I Ψ` is the inverse of `Ψ`, then that of the extended chart
 `c.extend I`. -/
-theorem coe_symm_extendTrans : ⇑(c.extendTrans I Ψ).symm = (c.extend I).symm ∘ Ψ.symm :=
+theorem coe_extendTrans_symm : ⇑(c.extendTrans I Ψ).symm = (c.extend I).symm ∘ Ψ.symm :=
   funext fun _ ↦ by simp
 
 /-- Moved by the identity, the chart `c.extendTrans I` is the extended chart `c.extend I`. -/
@@ -102,7 +102,7 @@ theorem coe_extendTrans_refl : ⇑(c.extendTrans I (Homeomorph.refl E)) = c.exte
   congrArg (⇑) (c.toPartialEquiv_extendTrans_refl I)
 
 /-- Moved by the identity, the inverse of `c.extendTrans I` is that of `c.extend I`. -/
-theorem coe_symm_extendTrans_refl :
+theorem coe_extendTrans_refl_symm :
     ⇑(c.extendTrans I (Homeomorph.refl E)).symm = (c.extend I).symm :=
   congrArg (fun e : PartialEquiv M E ↦ ⇑e.symm) (c.toPartialEquiv_extendTrans_refl I)
 

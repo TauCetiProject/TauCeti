@@ -281,7 +281,7 @@ theorem contMDiffOn_extendTrans_symm (c : OpenPartialHomeomorph M H)
     (hΨ : ContDiffOn 𝕜 n Ψ.symm (c.extendTrans I Ψ).target) :
     ContMDiffOn 𝓘(𝕜, F) I n (c.extendTrans I Ψ).symm (c.extendTrans I Ψ).target := by
   rw [c.extendTrans_target'] at hΨ ⊢
-  rw [c.coe_symm_extendTrans]
+  rw [c.coe_extendTrans_symm]
   exact (contMDiffOn_extend_symm hc).comp hΨ.contMDiffOn
     (c.extend_target' (I := I) ▸ Set.mapsTo_preimage _ _)
 
@@ -302,7 +302,7 @@ theorem contMDiffAt_extendTrans_symm (c : OpenPartialHomeomorph M H)
     (hΨ : ContDiffAt 𝕜 n Ψ.symm v) (hv : v ∈ (c.extendTrans I Ψ).target) :
     ContMDiffAt 𝓘(𝕜, F) I n (c.extendTrans I Ψ).symm v := by
   rw [c.extendTrans_target'] at hv
-  rw [c.coe_symm_extendTrans]
+  rw [c.coe_extendTrans_symm]
   exact (contMDiffAt_extend_symm hc (c.isOpen_extend_target.mem_nhds hv)).comp v hΨ.contMDiffAt
 
 end OpenPartialHomeomorph
