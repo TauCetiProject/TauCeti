@@ -97,9 +97,21 @@ failure of smoothness. -/
 def IsSingularMod (p : ℕ) {n : ℕ} (x : σ → ZMod n) : Prop :=
   ∀ i, aeval (fun j ↦ ((x j).cast : ZMod p)) (pderiv i Q) = 0
 
+/-- Singularity modulo `p` means that every partial derivative vanishes modulo `p`. -/
+theorem isSingularMod_iff {p n : ℕ} {x : σ → ZMod n} :
+    Q.IsSingularMod p x ↔
+      ∀ i, aeval (fun j ↦ ((x j).cast : ZMod p)) (pderiv i Q) = 0 :=
+  Iff.rfl
+
 /-- The number `ρsing_Q(p ^ k)` of zeros of `Q` modulo `p ^ k` that are singular modulo `p`. -/
 noncomputable def singularZeroCount (p k : ℕ) : ℕ :=
   Nat.card {x : σ → ZMod (p ^ k) // aeval x Q = 0 ∧ Q.IsSingularMod p x}
+
+/-- The singular zero count is the cardinality of the singular zeros modulo `p ^ k`. -/
+theorem singularZeroCount_eq (p k : ℕ) :
+    Q.singularZeroCount p k =
+      Nat.card {x : σ → ZMod (p ^ k) // aeval x Q = 0 ∧ Q.IsSingularMod p x} :=
+  (rfl)
 
 /-- The zeros of `Q` modulo `p ^ (k + 1)` that reduce to `x` modulo `p ^ k`. -/
 def zeroLifts (p k : ℕ) (x : σ → ZMod (p ^ k)) : Set (σ → ZMod (p ^ (k + 1))) :=
@@ -305,7 +317,7 @@ private theorem isSingularMod_castHom_comp_iff (hk : k ≠ 0) (y : σ → ZMod (
     have := congr($(ZMod.castHom_comp (dvd_pow_self p hk)
       (Dvd.intro_left p (pow_succ' p k).symm)) a)
     simpa only [RingHom.comp_apply, ZMod.castHom_apply] using this
-  simp only [IsSingularMod, Function.comp_apply, hc]
+  simp only [isSingularMod_iff, Function.comp_apply, hc]
 
 /-- The zero lifts of `x` above a lift `y₀` correspond to the kernel vectors `v` at which the
 gradient pairing at `y₀` takes the value `-Q(y₀)`. -/
@@ -369,7 +381,7 @@ theorem natCard_zeroLifts_of_not_isSingularMod [Fintype σ] [Fact p.Prime] (hk :
   -- Some partial derivative is a unit modulo `p ^ (k + 1)` at `y₀`.
   obtain ⟨j, hj⟩ : ∃ j, IsUnit (aeval y₀ (pderiv j Q)) := by
     rw [Q.isSingularMod_castHom_comp_iff hk] at hsing
-    simp only [IsSingularMod, not_forall] at hsing
+    simp only [isSingularMod_iff, not_forall] at hsing
     obtain ⟨j, hj⟩ := hsing
     refine ⟨j, (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) (Nat.add_one_ne_zero k)
       _).mpr ?_⟩
@@ -413,7 +425,7 @@ theorem natCard_zeroLifts_of_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k �
     have hg : ZMod.castHom (dvd_pow_self p (Nat.add_one_ne_zero k)) (ZMod p)
         (aeval y₀ (pderiv j Q)) = 0 := by
       rw [comp_aeval_apply_int]
-      simpa only [Function.comp_def, ZMod.castHom_apply] using hsing j
+      simpa only [Function.comp_def, ZMod.castHom_apply] using (Q.isSingularMod_iff.mp hsing) j
     obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd p (pow_succ p k).symm _).mp hg
     have hv := (ZMod.natCast_mul_eq_zero_iff (p ^ k) (pow_succ' p k).symm hp.ne_zero _).mpr
       (mem_reduceKer.mp v.property j)
@@ -429,8 +441,8 @@ theorem singularZeroCount_succ_eq [Fintype σ] [Fact p.Prime] (hk : k ≠ 0) :
   have hp : p.Prime := Fact.out
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero (k + 1) hp.ne_zero⟩
-  rw [singularZeroCount, Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.card_eq_fintype_card,
-    Fintype.card_subtype,
+  rw [singularZeroCount_eq, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Nat.card_eq_fintype_card, Fintype.card_subtype,
     Finset.card_eq_sum_card_fiberwise (f := (reduceHom p k ∘ ·)) (t := Finset.univ)
       fun _ _ ↦ Finset.mem_univ _, Finset.card_filter, Finset.mul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
