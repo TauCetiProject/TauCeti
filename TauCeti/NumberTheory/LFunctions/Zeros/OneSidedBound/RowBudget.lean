@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
 # Row budgets for admissible theta-lift chains
