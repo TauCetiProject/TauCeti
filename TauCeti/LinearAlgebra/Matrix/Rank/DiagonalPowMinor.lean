@@ -154,18 +154,23 @@ theorem totalDegree_optionEquivLeft_symm_charpoly_diagonal_X_mul_le (c : N → �
   rcases subsingleton_or_nontrivial R with hR | hR
   · simp [Subsingleton.elim ((optionEquivLeft R ι).symm _) 0]
   set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * x.map C
-  suffices h : MvPolynomial.totalDegree (∑ σ : Equiv.Perm N, Equiv.Perm.sign σ • ∏ i : N,
-      ((if σ i = i then X (none : Option ι) else 0) -
-        X (some (c (σ i))) * C (x (σ i) i))) ≤ Fintype.card N by
-    simpa [charpoly, det_apply, y, charmatrix, diagonal_apply, apply_ite] using h
+  set M : Matrix N N (MvPolynomial (Option ι) R) :=
+    (charmatrix y).map (optionEquivLeft R ι).symm.toRingHom
+  have hM (i j : N) : (M i j).totalDegree ≤ 1 := by
+    have h_entry : M i j = (if i = j then X (none : Option ι) else 0) -
+        X (some (c i)) * C (x i j) := by
+      simp [M, charmatrix, y, diagonal_apply, apply_ite]
+    rw [h_entry]
+    refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
+    · split_ifs <;> simp
+    · exact (totalDegree_mul _ _).trans (by simp [totalDegree_C])
+  have h_det : (optionEquivLeft R ι).symm y.charpoly = M.det := by
+    simpa [M, charpoly] using RingHom.map_det (optionEquivLeft R ι).symm.toRingHom (charmatrix y)
+  rw [h_det, det_apply]
   refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun σ _ ↦ ?_)
   refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
-  calc ∑ i : N, totalDegree ((if σ i = i then X (none : Option ι) else 0) -
-        X (some (c (σ i))) * C (x (σ i) i))
-    _ ≤ ∑ _i : N, 1 := Finset.sum_le_sum fun i _ ↦ by
-        refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
-        · split_ifs <;> simp
-        · exact (totalDegree_mul _ _).trans (by simp [totalDegree_C])
+  calc ∑ i : N, (M (σ i) i).totalDegree
+    _ ≤ ∑ _i : N, 1 := Finset.sum_le_sum fun i _ ↦ hM (σ i) i
     _ = Fintype.card N := by simp
 
 /-- If `x ∈ GL N R` over a commutative ring without zero divisors and a polynomial `p` killing
@@ -178,6 +183,7 @@ theorem inv_scalar_on_blocks_of_aeval_diagonal_X_mul_eq_zero [Finite ι] [NoZero
     (hα : (p.coeff 0).coeff (Finsupp.equivFunOnFinite.symm 1) ≠ 0)
     {a b : N} (hab : c a = c b) (hne : a ≠ b) :
     x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
+  -- Expand `aeval` twice via `divX`, right-multiply by `x⁻¹`, and take the `∏ X i` coefficient.
   let _ := Classical.decEq ι
   set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * (x : Matrix N N R).map C with hy
   set α : ι →₀ ℕ := Finsupp.equivFunOnFinite.symm 1
@@ -201,28 +207,27 @@ theorem inv_scalar_on_blocks_of_aeval_diagonal_X_mul_eq_zero [Finite ι] [NoZero
       _ = diagonal (X ∘ c) * z * diagonal (X ∘ c) +
             (p.divX.coeff 0) • diagonal (X ∘ c) + (p.coeff 0) • (x : Matrix N N R)⁻¹.map C := by
           rw [h_yx]; simp only [hy, z, mul_assoc]
-  have h_entry (u v : N) : (X (c u) * z u v * X (c v)).coeff α +
-      (if u = v then (X (c u) * p.coeff 1).coeff α else 0) +
-      x⁻¹ u v * (p.coeff 0).coeff α = 0 := by
+  -- On any block `c u = c v`, `X (c u) * z u v * X (c v)` is divisible by `X (c u) ^ 2`.
+  have h_sq {u v : N} (huv : c u = c v) : (X (c u) * z u v * X (c v)).coeff α = 0 := by
+    rw [huv, coeff_mul_X']
+    simp [coeff_X_mul', hα_one]
+  have h_entry {u v : N} (huv : c u = c v) :
+      (if u = v then (p.coeff 1 * X (c u)).coeff α else 0) +
+        x⁻¹ u v * (p.coeff 0).coeff α = 0 := by
     have h0 : (diagonal (X ∘ c) * z * diagonal (X ∘ c) + (p.divX.coeff 0) • diagonal (X ∘ c) +
         (p.coeff 0) • (x : Matrix N N R)⁻¹.map C : Matrix N N _) u v = 0 := by
       rw [← h_prod, hp_root, zero_mul, Matrix.zero_apply]
     have h1 := congr_arg (fun q : MvPolynomial ι R ↦ q.coeff α) h0
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, diagonal_mul, mul_diagonal,
-      diagonal_apply, Function.comp_def, Matrix.map_apply, AddMonoidAlgebra.coeff_zero,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Finsupp.zero_apply, coeff_C_mul,
-      ← coe_units_inv, mul_comm (p.coeff 0)] at h1
-    by_cases huv : u = v
-    · simpa only [huv, ↓reduceIte, Polynomial.coeff_divX, zero_add,
-        mul_comm (p.coeff 1), mul_one] using h1
-    · simpa only [huv, ↓reduceIte, mul_zero, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] using h1
+    simpa [h_sq huv, diagonal_apply, ← coe_units_inv, Polynomial.coeff_divX,
+      mul_comm (p.coeff 0), coeff_C_mul, apply_ite (fun q : MvPolynomial ι R ↦ q.coeff α)] using h1
   have h_ab : x⁻¹ a b = 0 :=
-    Or.resolve_right (by simpa [hab, hne, coeff_X_mul', coeff_mul_X', hα_one] using h_entry a b) hα
-  have h_diag (a' : N) (ha' : c a' = c b) : (X (c b) * p.coeff 1).coeff α +
-      x⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
-    simpa [ha', coeff_X_mul', coeff_mul_X', hα_one] using h_entry a' a'
-  exact ⟨h_ab, mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
+    Or.resolve_right (mul_eq_zero.mp (by simpa [hne] using h_entry hab)) hα
+  have h_diag : x⁻¹ a a * (p.coeff 0).coeff α = x⁻¹ b b * (p.coeff 0).coeff α := by
+    have ha := h_entry (rfl : c a = c a)
+    have hb := h_entry (rfl : c b = c b)
+    simp only [↓reduceIte, hab] at ha hb
+    linear_combination ha - hb
+  exact ⟨h_ab, mul_right_cancel₀ hα h_diag⟩
 
 end CommRing
 
@@ -328,8 +333,7 @@ theorem card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_X_mul_eq_zero {c :
   obtain ⟨h_ab, h_diag⟩ :=
     inv_scalar_on_blocks_of_aeval_diagonal_X_mul_eq_zero hp_root hα hab hne
   have h_inv_K (u v : N) : xK⁻¹ u v = f (x⁻¹ u v) := by
-    simp only [xK, Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      RingHom.mapMatrix_apply, Matrix.map_apply]
+    simp [xK, Units.coe_map_inv]
   refine ⟨IsFractionRing.injective R (FractionRing R) (by rw [← h_inv_K, map_zero]; exact h_ab),
     IsFractionRing.injective R (FractionRing R) ?_⟩
   rw [← h_inv_K, ← h_inv_K]
