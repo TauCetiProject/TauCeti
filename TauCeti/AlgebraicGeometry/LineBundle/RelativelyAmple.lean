@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Relatively ample line bundles
@@ -30,7 +31,10 @@ The preimage of an affine open under an affine morphism is affine, and every lin
 affine scheme is ample, so every line-bundle class is relatively ample for an affine morphism
 (`LineBundleClass.isRelativelyAmple_of_isAffineHom`). The trivial class is relatively ample
 exactly when the preimages of affine opens are quasi-affine, that is, when `f` is quasi-affine
-(`LineBundleClass.isRelativelyAmple_one_iff`).
+(`LineBundleClass.isRelativelyAmple_one_iff`). Over a base with affine diagonal, such as a separated
+one, the inclusions of preimages of affine opens are affine morphisms, so an ample class is
+relatively ample; over an affine base the two notions agree
+(`LineBundleClass.isRelativelyAmple_iff_isAmple`).
 
 ## Main definitions
 
@@ -46,6 +50,10 @@ exactly when the preimages of affine opens are quasi-affine, that is, when `f` i
   is relatively ample, then so is `a`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_of_isAffineHom`: every line-bundle
   class is relatively ample for an affine morphism.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isRelativelyAmple`: an ample class is
+  relatively ample for every morphism to a scheme with affine diagonal.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_isAmple`: over an affine base,
+  relative ampleness is ampleness.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_one_iff`: the trivial class is
   relatively ample exactly when the preimage of every affine open is quasi-affine.
 
@@ -106,6 +114,25 @@ theorem isRelativelyAmple_of_isAffineHom (f : X ⟶ S) [IsAffineHom f] (a : Line
   isAmple_pullback V hV :=
     have : IsAffine (f ⁻¹ᵁ V) := hV.preimage f
     isAmple_of_isAffine _
+
+/-- An ample line-bundle class is relatively ample for every morphism to a base with affine
+diagonal, for instance a separated base. -/
+theorem IsAmple.isRelativelyAmple
+    [IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from S))] {a : LineBundleClass X}
+    (h : a.IsAmple) (f : X ⟶ S) : a.IsRelativelyAmple f where
+  isAmple_pullback V hV :=
+    have : IsAffineHom V.ι := hV.isAffineHom_ι
+    have : IsAffineHom (f ⁻¹ᵁ V).ι :=
+      MorphismProperty.of_isPullback (isPullback_morphismRestrict f V) inferInstance
+    h.pullback _
+
+/-- **Over an affine base, relative ampleness is ampleness.** -/
+theorem isRelativelyAmple_iff_isAmple [IsAffine S] (f : X ⟶ S) (a : LineBundleClass X) :
+    a.IsRelativelyAmple f ↔ a.IsAmple := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.isRelativelyAmple f⟩
+  have : IsIso (f ⁻¹ᵁ ⊤).ι :=
+    isIso_of_isOpenImmersion_of_opensRange_eq_top _ (by simp)
+  exact (isAmple_pullback_iff_of_isIso _ a).mp (h.isAmple_pullback ⊤ (isAffineOpen_top S))
 
 /-- **The structure sheaf is relatively ample exactly for quasi-affine morphisms**: the trivial
 class is relatively ample for `f` if and only if the preimage of every affine open of the base is

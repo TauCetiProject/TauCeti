@@ -73,8 +73,8 @@ theorem comap_affineBlowupι_blowupChart_self {U : X.Opens} (hU : IsAffineOpen U
       ofIdealTop (Ideal.span
         {(Scheme.ΓSpecIso (.of ((I.ideal ⟨U, hU⟩).affineBlowup a S))).inv
           (algebraMap Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S) a)}) := by
-  rw [comap_comp, comap_blowupChart_comap_blowupToBase, toSpecCoeff_reesAlgebra, ← comap_comp]
-  exact comap_affineBlowupι_eq_ofIdealTop S ha
+  rw [comap_comp, comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
+  exact comap_affineBlowupι_affineBlowupExceptionalIdeal S ha
 
 /-- **The exceptional divisor is an effective Cartier divisor.** The inverse image of the centre
 `V(I)` under the blowup `Bl_I X ⟶ X` along an arbitrary ideal sheaf `I` is an effective Cartier
@@ -86,8 +86,8 @@ theorem isEffectiveCartier_comap_blowupToBase : (I.comap I.blowupToBase).IsEffec
   refine ⟨_, I.blowupChart hU, inferInstance, ?_, ?_⟩
   · rw [← Scheme.Hom.coe_opensRange, opensRange_blowupChart]
     exact hxU
-  · rw [comap_blowupChart_comap_blowupToBase, toSpecCoeff_reesAlgebra]
-    exact isEffectiveCartier_comap_toSpecZero_reesAlgebra (I.ideal ⟨U, hU⟩)
+  · rw [comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
+    exact isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)
 
 /-- **Pullback of an effective Cartier divisor along an arbitrary blowup.** For any scheme `X`,
 any ideal sheaf `I`, and any effective Cartier divisor `D` on `X`, the inverse image
