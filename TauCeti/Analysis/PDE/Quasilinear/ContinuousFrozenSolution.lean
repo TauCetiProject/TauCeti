@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Analysis.Convex.SchauderFixedPoint
 import TauCeti.Analysis.PDE.Quasilinear.Stability
+import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformConvergence
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -293,9 +294,21 @@ private theorem exists_forall_exists_ae_eq_and_holderOnWith
         W1p.value (frozenSolution A g ℓ w) =ᵐ[volume.restrict Omega] h ∧
           HolderOnWith C α h Omega := by
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  obtain ⟨α, C, hα, -, -, hreg⟩ := hΩ.exists_ae_eq_and_holderOnWith_add_divergence
-    (mu := volume) hb (lam := lam) (Lam := Lam) hr (by rwa [hcard]) hq (by rwa [hcard])
-  refine ⟨α, _, hα, fun w hw => hreg (UniformlyEllipticOn.apply_of_forall hA w)
+  obtain ⟨α₀, hα₀, hreg⟩ := hΩ.exists_ae_eq_and_holderOnWith_add_divergence
+    (mu := volume) hb (lam := lam) (Lam := Lam)
+  -- Any exponent below `α₀` and the two Morrey gains will do.
+  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hα₀
+    (min_sub_div_pos (Nat.cast_nonneg (Fintype.card (Fin (n + 1)))) (by rwa [hcard])
+      (by rwa [hcard])))
+  obtain ⟨C, -, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) (α := α.toNNReal)
+    (Real.toNNReal_pos.2 hα)
+    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le (min_le_left _ _))
+    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le ((min_le_right _ _).trans
+      (min_le_left _ _)))
+    (by rw [Real.coe_toNNReal _ hα.le]; exact hαm.trans_le ((min_le_right _ _).trans
+      (min_le_right _ _)))
+  refine ⟨α.toNNReal, _, Real.toNNReal_pos.2 hα, fun w hw =>
+    hreg (UniformlyEllipticOn.apply_of_forall hA w)
     (hw.apply_of_forall_of_continuousAt hAm (hAc.mono fun _ hx => hx.continuousAt)) hf hF
     (frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hb g ℓ hw)
     (fun φ => (forall_energyFormH1_frozenSolution_eq hA hAm hAc hb g ℓ hw φ).trans (hℓ φ))

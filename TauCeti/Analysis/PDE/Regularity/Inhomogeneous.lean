@@ -905,19 +905,26 @@ private theorem rpow_min_mul_eq {r q : ℝ≥0} {K R lam A₁ A₂ : ℝ} (hR : 
     _ = _ := by rw [hpow, hpow]; ring
 
 /-- **De Giorgi's interior oscillation estimate with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1`
-be the dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There are
-`α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, `n`, `r`, `q` and the normalization of
-`mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with
-constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with
-`f ∈ Lʳ(B(x₀, R))` and `F ∈ L^q(B(x₀, R); ℝⁿ)`. If `B(x₀, R) ⊆ Ω` and `0 < s ≤ R/2`, then
-almost everywhere on `B(x₀, s)` the function `u` takes values in an interval of length
+be the dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the
+normalization of `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with
+`q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `f ∈ Lʳ(B(x₀, R))` and `F ∈ L^q(B(x₀, R); ℝⁿ)`. If `B(x₀, R) ⊆ Ω`
+and `0 < s ≤ R/2`, then almost everywhere on `B(x₀, s)` the function `u` takes values in an
+interval of length
 
 `C (s / R)^α (R^(-n/2) ‖u‖_{L²(B(x₀, R))} +`
-`(R^(2 - n/r) ‖f‖_{Lʳ(B(x₀, R))} + R^(1 - n/q) ‖F‖_{L^q(B(x₀, R))}) / λ)`. -/
+`(R^(2 - n/r) ‖f‖_{Lʳ(B(x₀, R))} + R^(1 - n/q) ‖F‖_{L^q(B(x₀, R))}) / λ)`.
+
+So the oscillation decays with every exponent below De Giorgi's exponent `α₀` of the homogeneous
+equation and at most the Morrey gains `2 - n/r` and `1 - n/q` of the data. -/
 theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_memLp_add_divergence [Nonempty ι]
-    {lam Lam : ℝ} {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α → α < α₀ →
+    α ≤ 2 - (Fintype.card ι : ℝ) / r → α ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
       {x₀ : EuclideanSpace ℝ ι} {R s : ℝ},
@@ -933,12 +940,15 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_memLp_add_divergence [No
           (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict (ball x₀ R))).toReal +
             R ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam)) := by
+  obtain ⟨α₀, hα₀, hα₀1, hosc⟩ :=
+    exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le (mu := mu) (lam := lam)
+      (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
   obtain ⟨K, -, hcmp⟩ :=
     exists_forall_exists_ae_abs_sub_le_of_memLp_add_divergence (mu := mu) hr hrn hq hqn
-  obtain ⟨α, C, hα, hα1, hC, hosc⟩ :=
-    exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le (mu := mu) (lam := lam)
-      (Lam := Lam) (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
-  refine ⟨α, C * max 1 K, hα, hα1, by positivity, ?_⟩
+  -- The comparison error carries the smaller Morrey gain `min (2 - n/r) (1 - n/q) ≥ α`.
+  obtain ⟨C, hC, hosc⟩ := hosc hα hαα₀ (le_min hαr hαq)
+  refine ⟨C * max 1 K, by positivity, ?_⟩
   intro Omega a f F u x₀ R s h ha hf hF hu hs hsR hball
   have hR : 0 < R := by linarith only [hs, hsR]
   obtain ⟨m', hm'⟩ := hosc h ha (hcmp h ha hf hF hu subset_rfl hball) hs hsR hball

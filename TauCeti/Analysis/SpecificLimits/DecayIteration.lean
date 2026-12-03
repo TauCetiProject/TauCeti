@@ -37,12 +37,14 @@ theorem and Campanato's characterization of Hölder continuity turn into Hölder
 
 * `TauCeti.exists_le_mul_div_rpow_mul_add_mul_rpow_of_le_mul_add`: the iteration lemma.
 * `TauCeti.exists_le_mul_rpow_of_essOsc_step`: the iteration lemma for an oscillation function with
-  an additive inhomogeneity, turned into a bound `φ s ≤ C (s / R)^β (Q + R^γ F)`.
+  an additive inhomogeneity, turned into a bound `φ s ≤ C (s / R)^β (Q + R^γ F)` for every
+  `β < α₀` with `β ≤ γ`.
 * `TauCeti.one_sub_mul_pow_mul_add_le_pow_succ_mul`,
   `TauCeti.div_pow_rpow_le_rpow_mul_pow` and `TauCeti.pow_le_div_rpow_logb`: the bookkeeping of
   a geometric iteration along the radii `R / bʲ`, in which the bound shrinks by `1 - δ` and an
-  additive datum term `(R / bʲ)^γ` by `b^(-γ)` at each step, and the passage from the radii `R / bʲ`
-  to a power `(ρ / R)^α` of an arbitrary radius.
+  additive datum term `(R / bʲ)^γ` by `b^(-γ)` at each step, so that the bound decays like `qʲ` for
+  every `q > max (1 - δ) b^(-γ)`, and the passage from the radii `R / bʲ` to a power `(ρ / R)^α` of
+  an arbitrary radius.
 
 ## References
 
@@ -224,24 +226,22 @@ private theorem oscillation_decay_bound_aux {C₁ K D β γ s R R₁ F Q M₀ B 
     _ = _ := by ring
 
 /-- The iteration step of the interior oscillation estimate, as a statement about the essential
-oscillation `φ` alone. If `φ s ≤ C₀ (s/ρ)^α₀ φ ρ + K ρ^γ F` for `s ≤ ρ ≤ R / 2`, with `φ`
-nonnegative and monotone on `(0, R/2]` and `φ (R / 2) ≤ 2 D (Q + R^γ F)`, then
-`φ s ≤ C (s / R)^β (Q + R^γ F)` for `s ≤ R / 2`, where `β < α₀` and `C > 0` depend only on
-`α₀`, `C₀`, `K`, `D` and `γ`. -/
-theorem exists_le_mul_rpow_of_essOsc_step {α₀ C₀ K D γ : ℝ} (hα₀ : 0 < α₀) (hC₀ : 0 ≤ C₀)
-    (hK : 0 ≤ K) (hD : 0 ≤ D) (hγ : 0 < γ) :
-    ∃ β C : ℝ, 0 < β ∧ β < α₀ ∧ 0 < C ∧ ∀ {φ : ℝ → ℝ} {R s Q F : ℝ}, 0 < s → s ≤ R / 2 →
+oscillation `φ` alone. Let `0 < β < α₀` with `β ≤ γ`. If `φ s ≤ C₀ (s/ρ)^α₀ φ ρ + K ρ^γ F` for
+`s ≤ ρ ≤ R / 2`, with `φ` nonnegative and monotone on `(0, R/2]` and
+`φ (R / 2) ≤ 2 D (Q + R^γ F)`, then `φ s ≤ C (s / R)^β (Q + R^γ F)` for `s ≤ R / 2`, where `C > 0`
+depends only on `α₀`, `C₀`, `K`, `D`, `γ` and `β`. So the decay rate `α₀` of the comparison step
+is lost only by an arbitrarily small amount, and not at all below the datum exponent `γ`. -/
+theorem exists_le_mul_rpow_of_essOsc_step {α₀ C₀ K D γ β : ℝ} (hC₀ : 0 ≤ C₀) (hK : 0 ≤ K)
+    (hD : 0 ≤ D) (hβ : 0 < β) (hβα : β < α₀) (hβγ : β ≤ γ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {φ : ℝ → ℝ} {R s Q F : ℝ}, 0 < s → s ≤ R / 2 →
       0 ≤ Q → 0 ≤ F → MonotoneOn φ (Ioc 0 (R / 2)) → (∀ ρ ∈ Ioc 0 (R / 2), 0 ≤ φ ρ) →
       φ (R / 2) ≤ 2 * (D * (Q + R ^ γ * F)) →
       (∀ s ρ, 0 < s → s ≤ ρ → ρ ≤ R / 2 → φ s ≤ C₀ * (s / ρ) ^ α₀ * φ ρ + K * ρ ^ γ * F) →
       φ s ≤ C * (s / R) ^ β * (Q + R ^ γ * F) := by
-  obtain ⟨β, hβdef⟩ : ∃ β : ℝ, β = min γ (α₀ / 2) := ⟨_, rfl⟩
-  have hβ : 0 < β := hβdef ▸ lt_min hγ (half_pos hα₀)
-  have hβγ : β ≤ γ := hβdef ▸ min_le_left _ _
-  have hβα : β < α₀ := hβdef ▸ (min_le_right _ _).trans_lt (half_lt_self hα₀)
+  have hγ : 0 < γ := hβ.trans_le hβγ
   obtain ⟨ε₀, C₁, hε₀, hC₁, hiter⟩ :=
     exists_le_mul_div_rpow_mul_add_mul_rpow_of_le_mul_add hC₀ hβα hβα
-  refine ⟨β, max 1 (C₁ * 2 ^ β * (2 * D + K)), hβ, hβα, by positivity, ?_⟩
+  refine ⟨max 1 (C₁ * 2 ^ β * (2 * D + K)), by positivity, ?_⟩
   intro φ R s Q F hs hsR hQ hF hmono hφ0 hφR₁ hstep
   have hR : 0 < R := by linarith only [hs, hsR]
   have hB : 0 ≤ K * F * (R / 2) ^ (γ - β) := by positivity
@@ -254,29 +254,29 @@ theorem exists_le_mul_rpow_of_essOsc_step {α₀ C₀ K D γ : ℝ} (hα₀ : 0 
   gcongr
   exact le_max_right _ _
 
-/-- One step of a geometric iteration with an additive datum term multiplies the bound by
-`q = (1 + q₁)/2`: if `1 - δ ≤ q₁ < 1` and the datum term `A` is at most `q₁ʲ E`, then with
-`X = M + 2 E / (1 - q₁)`, `(1 - δ) qʲ X + A ≤ qʲ⁺¹ X`. -/
-theorem one_sub_mul_pow_mul_add_le_pow_succ_mul {δ q₁ M E A : ℝ} (j : ℕ)
-    (hq₁δ : 1 - δ ≤ q₁) (hq₁0 : 0 < q₁) (hq₁ : q₁ < 1) (hM : 0 ≤ M) (hE : 0 ≤ E)
+/-- One step of a geometric iteration with an additive datum term multiplies the bound by any
+`q > q₁`: if `1 - δ ≤ q₁` with `0 ≤ q₁ < q` and the datum term `A` is at most `q₁ʲ E`, then with
+`X = M + E / (q - q₁)`, `(1 - δ) qʲ X + A ≤ qʲ⁺¹ X`. -/
+theorem one_sub_mul_pow_mul_add_le_pow_succ_mul {δ q₁ q M E A : ℝ} (j : ℕ)
+    (hq₁δ : 1 - δ ≤ q₁) (hq₁0 : 0 ≤ q₁) (hq₁q : q₁ < q) (hM : 0 ≤ M) (hE : 0 ≤ E)
     (hA : A ≤ q₁ ^ j * E) :
-    (1 - δ) * (((1 + q₁) / 2) ^ j * (M + 2 / (1 - q₁) * E)) + A ≤
-      ((1 + q₁) / 2) ^ (j + 1) * (M + 2 / (1 - q₁) * E) := by
-  set q : ℝ := (1 + q₁) / 2
-  set X : ℝ := M + 2 / (1 - q₁) * E
-  -- `q₁ X + E ≤ q X`, since `(q - q₁) X = (1 - q₁)/2 X ≥ E`.
+    (1 - δ) * (q ^ j * (M + E / (q - q₁))) + A ≤ q ^ (j + 1) * (M + E / (q - q₁)) := by
+  have hqq : 0 < q - q₁ := sub_pos.2 hq₁q
+  have hq : 0 ≤ q ^ j := pow_nonneg (hq₁0.trans hq₁q.le) j
+  set X : ℝ := M + E / (q - q₁)
+  have hX : 0 ≤ X := by positivity
+  -- `q₁ X + E ≤ q X`, since `(q - q₁) X ≥ E`.
   have hkey : q₁ * X + E ≤ q * X := by
-    have hDE : E = (1 - q₁) / 2 * (2 / (1 - q₁) * E) := by field_simp
-    have hmono : (1 - q₁) / 2 * (2 / (1 - q₁) * E) ≤ (1 - q₁) / 2 * X :=
-      mul_le_mul_of_nonneg_left (by simp only [X]; linarith) (by linarith)
-    have hqX : q * X = q₁ * X + (1 - q₁) / 2 * X := by simp only [q]; ring
+    have : E ≤ (q - q₁) * X := by
+      rw [mul_add, mul_div_cancel₀ _ hqq.ne']
+      nlinarith
     linarith
-  have hq₁q : q₁ ^ j ≤ q ^ j := pow_le_pow_left₀ hq₁0.le (by simp only [q]; linarith) j
+  have hq₁q : q₁ ^ j ≤ q ^ j := pow_le_pow_left₀ hq₁0 hq₁q.le j
   calc (1 - δ) * (q ^ j * X) + A ≤ q₁ * (q ^ j * X) + q ^ j * E :=
-        add_le_add (mul_le_mul_of_nonneg_right hq₁δ (by positivity))
+        add_le_add (mul_le_mul_of_nonneg_right hq₁δ (mul_nonneg hq hX))
           (hA.trans (mul_le_mul_of_nonneg_right hq₁q hE))
     _ = q ^ j * (q₁ * X + E) := by ring
-    _ ≤ q ^ j * (q * X) := mul_le_mul_of_nonneg_left hkey (by positivity)
+    _ ≤ q ^ j * (q * X) := mul_le_mul_of_nonneg_left hkey hq
     _ = q ^ (j + 1) * X := by ring
 
 /-- A datum term along the radii `R / bʲ` decays geometrically: if `b^(-γ) ≤ q`, then
