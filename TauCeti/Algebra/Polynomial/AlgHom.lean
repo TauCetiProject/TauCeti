@@ -32,7 +32,7 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R[X
 `R[X]`-algebra map. -/
 def toPolynomialAlgHom (φ : A →ₐ[R] B)
     (h : φ (algebraMap R[X] A X) = algebraMap R[X] B X) : A →ₐ[R[X]] B where
-  __ := φ
+  toRingHom := φ.toRingHom
   commutes' p := by
     have : φ.comp (IsScalarTower.toAlgHom R R[X] A) = IsScalarTower.toAlgHom R R[X] B :=
       Polynomial.algHom_ext h

@@ -130,8 +130,8 @@ private theorem puncturedFundamentalGroupEquiv_inl (g : FundamentalGroup (punctu
   -- Fix the range-subtype basepoint before composing the induced maps.
   change FundamentalGroup.map (ContinuousMap.subtypeVal (range (inl e₁ e₂))) _
     (FundamentalGroup.homeomorphMulEquivOfEq _ _ g) = _
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl,
-    FundamentalGroup.mapOfEq_comp]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl]
+  erw [FundamentalGroup.mapOfEq_comp]
   calc
     _ = FundamentalGroup.mapOfEq ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩ rfl g :=
       FundamentalGroup.mapOfEq_congr (by ext; rfl) _ rfl g
@@ -147,8 +147,8 @@ private theorem puncturedFundamentalGroupEquiv_inr (g : FundamentalGroup (punctu
   -- Fix the range-subtype basepoint before composing the induced maps.
   change FundamentalGroup.map (ContinuousMap.subtypeVal (range (inr e₁ e₂))) _
     (FundamentalGroup.homeomorphMulEquivOfEq _ _ g) = _
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl,
-    FundamentalGroup.mapOfEq_comp]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl]
+  erw [FundamentalGroup.mapOfEq_comp]
   exact FundamentalGroup.mapOfEq_congr (by ext; rfl) _ _ g
 
 private theorem puncture_map_bijective {X : Type*} [TopologicalSpace X] [T1Space X]

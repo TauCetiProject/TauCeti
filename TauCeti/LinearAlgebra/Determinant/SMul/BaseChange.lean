@@ -27,9 +27,13 @@ reflex norm of a CM type this is Milne's `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_
 * `TauCeti.baseChangeSMulAlgHom F E k V R`: the action of `k ⊗_F R` on `(E ⊗_F R) ⊗_E V` by
   `E ⊗_F R`-linear maps.
 * `TauCeti.smulDetBaseChange F E k V R`: its determinant, `k ⊗_F R →* E ⊗_F R`.
+* `TauCeti.smulMatrixEntry F E k V b i j`: the `(i, j)` entry of the matrix of `a | V` in a basis
+  `b` of `V`, as an `F`-linear map `k → E`.
 
 ## Main results
 
+* `TauCeti.comm_smulDetBaseChange_comm_eq_det`: read on `R ⊗_F k → R ⊗_F E` by swapping the
+  tensor factors, it is the determinant of the matrix of base changes of the `smulMatrixEntry`.
 * `TauCeti.smulDetBaseChange_congr`: it depends only on the isomorphism class of `V`.
 * `TauCeti.smulDetBaseChange_tmul_one`: on `a ⊗ 1` it is `det_E(a | V) ⊗ 1`, for `V` free of
   finite rank over `E`.
@@ -99,6 +103,43 @@ noncomputable def smulDetBaseChange : k ⊗[F] R →* E ⊗[F] R :=
 theorem smulDetBaseChange_apply (a : k ⊗[F] R) :
     smulDetBaseChange F E k V R a = LinearMap.det (baseChangeSMulAlgHom F E k V R a) :=
   (rfl)
+
+/-- The `(i, j)` entry of the matrix of `a | V` in a basis `b` of `V` over `E`, as an `F`-linear
+map `k → E`. -/
+noncomputable def smulMatrixEntry {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι E V) (i j : ι) : k →ₗ[F] E :=
+  haveI : SMulCommClass k E V := .symm E k V
+  Matrix.entryLinearMap F E i j ∘ₗ
+    (((LinearMap.toMatrixAlgEquiv b).restrictScalars F).toAlgHom.comp
+      (Algebra.lsmul F E V)).toLinearMap
+
+variable {F E k V} in
+/-- `smulMatrixEntry b i j a` is the `(i, j)` entry of the matrix of `a | V` in the basis `b`. -/
+@[simp]
+theorem smulMatrixEntry_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι E V) (i j : ι) (a : k) :
+    haveI : SMulCommClass k E V := .symm E k V
+    smulMatrixEntry F E k V b i j a = LinearMap.toMatrix b b (Algebra.lsmul F E V a) i j :=
+  (rfl)
+
+/-- **The swapped determinant in a basis.** For a basis `b` of `V` over `E` and `x ∈ R ⊗_F k`,
+the determinant `smulDetBaseChange` at the swapped argument, swapped back to `R ⊗_F E`, is the
+determinant of the matrix with entries `(smulMatrixEntry b i j).baseChange R x`. -/
+theorem comm_smulDetBaseChange_comm_eq_det {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι E V) (x : R ⊗[F] k) :
+    Algebra.TensorProduct.comm F E R
+        (smulDetBaseChange F E k V R (Algebra.TensorProduct.comm F R k x)) =
+      (Matrix.of fun i j ↦ (smulMatrixEntry F E k V b i j).baseChange R x).det := by
+  have : SMulCommClass k E V := .symm E k V
+  rw [smulDetBaseChange_apply,
+    ← LinearMap.det_toMatrix (Algebra.TensorProduct.basis (E ⊗[F] R) b)]
+  refine (RingHom.map_det (Algebra.TensorProduct.comm F E R : E ⊗[F] R →+* R ⊗[F] E) _).trans ?_
+  congr 1
+  ext i j
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply]
+  induction x using TensorProduct.inductionOn with
+  | tmul r a => simp [toMatrix_baseChangeSMulAlgHom_tmul]
+  | add x y hx hy => simp only [map_add, Matrix.add_apply, hx, hy]
 
 variable {F E k V R}
 
@@ -180,7 +221,7 @@ theorem smulDetBaseChange_prod {W : Type*} [AddCommGroup W] [Module E W] [Module
   | tmul x r =>
     refine LinearMap.ext fun z ↦ ?_
     obtain ⟨y, rfl⟩ := e.surjective z
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.symm_apply_apply]
     induction y with
     | add y₁ y₂ h₁ h₂ => simp only [map_add, h₁, h₂]

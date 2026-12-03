@@ -415,7 +415,7 @@ def tameInertiaHom :
   have hf : Continuous f :=
     (QuotientGroup.isQuotientMap_mk _).continuous_iff.2
       (QuotientGroup.continuous_mk.comp continuous_subtypeVal)
-  (ContinuousMonoidHom.mk f hf).comp ((quotientWildInertiaSubgroupEquiv K).symm : _ →ₜ* _)
+  (ContinuousMonoidHom.mk f hf).comp (quotientWildInertiaSubgroupEquiv K).symm.toContinuousMonoidHom
 
 variable {K} in
 /-- The inclusion of tame inertia sends the tame character of `τ ∈ I_K` to the image of `τ` in
@@ -423,7 +423,7 @@ the tame quotient. -/
 @[simp]
 theorem tameInertiaHom_inertiaTameCharacter (τ : inertiaSubgroup K) :
     tameInertiaHom K (inertiaTameCharacter K τ) = toTameQuotient K τ := by
-  rw [tameInertiaHom, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_coe,
+  rw [tameInertiaHom, ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
     quotientWildInertiaSubgroupEquiv_symm_inertiaTameCharacter, ContinuousMonoidHom.coe_mk]
   -- Both sides are the class of `τ` in `G_K / P_K`.
   rw [toTameQuotient_apply]

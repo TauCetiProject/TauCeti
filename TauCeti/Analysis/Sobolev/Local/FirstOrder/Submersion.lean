@@ -72,10 +72,10 @@ theorem MemW1pLoc.comp_fst {μ₁ : Measure E₁} [μ₁.IsAddHaarMeasure] {μ�
 theorem MemW1pLoc.comp_surjective {μ : Measure E₁} [μ.IsAddHaarMeasure] {ν : Measure E₂}
     [ν.IsAddHaarMeasure] {Ω : Opens E₁} (hu : MemW1pLoc p Ω u μ) {A : E₂ →L[ℝ] E₁}
     (hA : Function.Surjective A) :
-    MemW1pLoc p (Opens.comap (A : C(E₂, E₁)) Ω) (u ∘ A) ν := by
+    MemW1pLoc p (Opens.comap (ContinuousMap.ofClass A) Ω) (u ∘ A) ν := by
   have hp := hu.comp_fst (μ₂ := (Measure.addHaar : Measure (A : E₂ →ₗ[ℝ] E₁).ker))
   have h := hp.comp_continuousLinearEquiv (μ := ν) (A.linearCoord hA)
-    (U := Opens.comap (A : C(E₂, E₁)) Ω) fun x hx ↦ by simpa using hx
+    (U := Opens.comap (ContinuousMap.ofClass A) Ω) fun x hx ↦ by simpa using hx
   convert h using 1
   ext x
   simp
