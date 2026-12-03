@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Dynamics.OmegaLimit
 
+import TauCeti.Dynamics.OmegaLimit
+
 /-!
 # ω-limit sets of flows and maximal invariant subsets
 
@@ -58,11 +60,9 @@ theorem setOf_forall_apply_mem_subset : {x | ∀ t, ϕ t x ∈ P} ⊆ P :=
 eventually lie in a closed set `P` is contained in the maximal invariant subset of `P`, the set of
 points whose whole orbit lies in `P`. -/
 theorem omegaLimit_subset_setOf_forall_apply_mem (hf : ∀ t, Tendsto (t + ·) f f)
-    (hP : IsClosed P) (hs : ∀ᶠ t in f, MapsTo (ϕ t) s P) : ω f ϕ s ⊆ {x | ∀ t, ϕ t x ∈ P} := by
-  have hω : ω f ϕ s ⊆ P :=
-    (omegaLimit_subset_closure_image2 _ _ _ hs).trans
-      (closure_minimal (image2_subset_iff.2 fun _ ht _ hx ↦ ht hx) hP)
-  exact fun y hy t ↦ hω (isInvariant_omegaLimit f ϕ s hf t hy)
+    (hP : IsClosed P) (hs : ∀ᶠ t in f, MapsTo (ϕ t) s P) : ω f ϕ s ⊆ {x | ∀ t, ϕ t x ∈ P} :=
+  fun _ hy t ↦ TauCeti.omegaLimit_subset_of_isClosed_absorbing hP hs
+    (isInvariant_omegaLimit f ϕ s hf t hy)
 
 /-- **Attraction to the maximal invariant subset.** If `P` is compact in a Hausdorff space and `f`
 is a translation-invariant filter, a set whose images eventually lie in `P` is eventually carried
