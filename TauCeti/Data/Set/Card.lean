@@ -81,7 +81,9 @@ this is the coefficient of a composite of two matrices whose entries are weighte
 signed counts.
 A sum of signs `±1` over a finite set, read in a ring of characteristic two, is the number of
 elements of the set (`Set.intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one`): modulo two, a
-signed count is a count.
+signed count is a count. Over `ℤ` it is the number of signs `1` minus the number of signs `-1`
+(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is split into the images of
+two sets are counted along that splitting (`Set.ncard_sep_eq_add`).
 
 A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n`, leaves at least
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
@@ -289,6 +291,49 @@ theorem intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one {α R : Type*}
   rcases hw x (hs.mem_toFinset.1 hx) with h | h
   · rw [h, Int.cast_one, Nat.cast_one]
   · rw [h, Int.cast_neg, Int.cast_one, CharTwo.neg_one_eq_one, Nat.cast_one]
+
+/-- **A signed count is the difference of the numbers of positive and negative signs.** If `w`
+takes the values `±1` on a finite set `s`, then its sum over `s` is the number of points with
+`w = 1` minus the number of points with `w = -1`. -/
+theorem finsum_mem_eq_ncard_sub_ncard {α : Type*} {s : Set α} (hs : s.Finite)
+    {w : α → ℤ} (hw : ∀ x ∈ s, w x = 1 ∨ w x = -1) :
+    ∑ᶠ x ∈ s, w x = ({x ∈ s | w x = 1}.ncard : ℤ) - {x ∈ s | w x = -1}.ncard := by
+  classical
+  have h₁ : {x ∈ s | w x = 1} = ↑(hs.toFinset.filter fun x ↦ w x = 1) := by ext; simp
+  have h₂ : {x ∈ s | w x = -1} = ↑(hs.toFinset.filter fun x ↦ w x = -1) := by ext; simp
+  rw [h₁, h₂, ncard_coe_finset, ncard_coe_finset, finsum_mem_eq_finite_toFinset_sum _ hs,
+    Finset.card_filter, Finset.card_filter, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  rcases hw x (hs.mem_toFinset.1 hx) with h | h <;> simp [h]
+
+/-- **Counting the points of a set split into two images.** Let `ι` be injective and the image
+under `ι` of a set `B` be the disjoint union of the images of finite sets `s` and `t` under maps
+`R` and `R'`, injective on them. If on the points of `B` coming from `s` a predicate `P` agrees
+with `Ps`, and on those coming from `t` with `Pt`, then the points of `B` satisfying `P` are as
+many as the points of `s` satisfying `Ps` and of `t` satisfying `Pt` together. -/
+theorem ncard_sep_eq_add {Y α β γ : Type*} {ι : Y → γ} (hι : Function.Injective ι) {B : Set Y}
+    {R : α → γ} {R' : β → γ} {s : Set α} {t : Set β} (hs : s.Finite) (ht : t.Finite)
+    (hR : InjOn R s) (hR' : InjOn R' t) (hdisj : Disjoint (R '' s) (R' '' t))
+    (hB : ι '' B = R '' s ∪ R' '' t) {P : Y → Prop} {Ps : α → Prop} {Pt : β → Prop}
+    (hPs : ∀ y ∈ B, ∀ c ∈ s, ι y = R c → (P y ↔ Ps c))
+    (hPt : ∀ y ∈ B, ∀ c ∈ t, ι y = R' c → (P y ↔ Pt c)) :
+    {y ∈ B | P y}.ncard = {c ∈ s | Ps c}.ncard + {c ∈ t | Pt c}.ncard := by
+  have himage : ι '' {y ∈ B | P y} = R '' {c ∈ s | Ps c} ∪ R' '' {c ∈ t | Pt c} := by
+    ext m
+    constructor
+    · rintro ⟨y, ⟨hyB, hyP⟩, rfl⟩
+      rcases (hB ▸ mem_image_of_mem ι hyB : ι y ∈ R '' s ∪ R' '' t) with ⟨c, hc, hcy⟩ | ⟨c, hc, hcy⟩
+      · exact .inl ⟨c, ⟨hc, (hPs y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+      · exact .inr ⟨c, ⟨hc, (hPt y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+    · rintro (⟨c, ⟨hc, hcP⟩, rfl⟩ | ⟨c, ⟨hc, hcP⟩, rfl⟩)
+      · obtain ⟨y, hyB, hy⟩ : R c ∈ ι '' B := hB ▸ .inl (mem_image_of_mem R hc)
+        exact ⟨y, ⟨hyB, (hPs y hyB c hc hy).2 hcP⟩, hy⟩
+      · obtain ⟨y, hyB, hy⟩ : R' c ∈ ι '' B := hB ▸ .inr (mem_image_of_mem R' hc)
+        exact ⟨y, ⟨hyB, (hPt y hyB c hc hy).2 hcP⟩, hy⟩
+  rw [← ncard_image_of_injective _ hι, himage,
+    ncard_union_eq (hdisj.mono (image_mono (sep_subset _ _)) (image_mono (sep_subset _ _)))
+      ((hs.subset (sep_subset _ _)).image _) ((ht.subset (sep_subset _ _)).image _),
+    (hR.mono (sep_subset _ _)).ncard_image, (hR'.mono (sep_subset _ _)).ncard_image]
 
 /-- **The counting invariant gives coinfiniteness.** A set of naturals with at most `n` elements
 up to `2 * n`, for arbitrarily large `n`, has an infinite complement. -/

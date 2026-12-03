@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.LinearAlgebra.Basis.Exact
@@ -57,6 +59,11 @@ In a line, two vectors of the same norm giving the same orientation are equal
   the limit.
 * `TauCeti.eq_of_orientation_basisSingleton_eq`: a unit vector of a line is determined by the
   orientation it gives.
+* `TauCeti.exists_tendsto_and_eventually_apply_eq_zero`: every vector of the kernel of the limit
+  of convergent maps onto a finite-dimensional space is a limit of vectors of their kernels.
+* `TauCeti.eventually_exists_basis_orientation_eq_and_pos`: when the orientations of the
+  one-dimensional kernels are read off a linear form along convergent kernel vectors, eventually
+  some positive kernel vector has the form positive.
 -/
 
 public section
@@ -235,3 +242,94 @@ theorem Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto {α 
     exact hx hg ha b hb (-ov)
 
 end Kernel
+
+/-! ### Kernel vectors of convergent maps -/
+
+section KernelVectors
+
+/-- **Kernel vectors of convergent maps.** If continuous linear maps `C n` into a
+finite-dimensional space tend to a surjection `L`, then every vector `k` of the kernel of `L` is
+a limit of vectors `v n` of the kernels of the `C n`. -/
+theorem TauCeti.exists_tendsto_and_eventually_apply_eq_zero {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [FiniteDimensional ℝ W] {ι : Type*} {l : Filter ι}
+    {C : ι → V →L[ℝ] W} {L : V →L[ℝ] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
+    {k : V}
+    (hk : L k = 0) : ∃ v : ι → V, Tendsto v l (𝓝 k) ∧ ∀ᶠ n in l, C n (v n) = 0 := by
+  obtain ⟨s, hs⟩ := L.toLinearMap.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hL)
+  set R : W →L[ℝ] V := LinearMap.toContinuousLinearMap s
+  have hLR : L.comp R = 1 := by
+    ext w
+    simpa [R] using LinearMap.congr_fun hs w
+  -- `C n ∘ R` tends to the identity, so it is eventually invertible; correct `k` by its inverse.
+  have hA : Tendsto (fun n ↦ (C n).comp R) l (𝓝 1) := by
+    rw [← hLR]
+    exact ((ContinuousLinearMap.compL ℝ W V W).flip R).continuous.tendsto L |>.comp hC
+  refine ⟨fun n ↦ k - R (Ring.inverse ((C n).comp R) (C n k)), ?_, ?_⟩
+  · have hinv : Tendsto (fun n ↦ Ring.inverse ((C n).comp R)) l (𝓝 1) := by
+      simpa [Function.comp_def] using
+        (NormedRing.inverse_continuousAt (1 : (W →L[ℝ] W)ˣ)).tendsto.comp hA
+    have hCk : Tendsto (fun n ↦ C n k) l (𝓝 0) := by
+      simpa [hk, Function.comp_def] using
+        (ContinuousLinearMap.apply ℝ W k).continuous.tendsto L |>.comp hC
+    have := (isBoundedBilinearMap_apply.continuous.tendsto ((1 : W →L[ℝ] W), (0 : W))).comp
+      (hinv.prodMk_nhds hCk)
+    simpa using tendsto_const_nhds.sub ((R.continuous.tendsto 0).comp this)
+  · filter_upwards [hA.eventually (Units.isOpen.mem_nhds isUnit_one)] with n ⟨u, hu⟩
+    have : (C n).comp R * Ring.inverse ((C n).comp R) = 1 := by
+      rw [← hu, Ring.inverse_unit, Units.mul_inv]
+    have h' := congrArg (fun T : W →L[ℝ] W ↦ T (C n k)) this
+    simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
+      one_apply_eq_self] at h'
+    rw [map_sub, h', sub_self]
+
+/-- **A positive kernel vector on which a form is positive.** Let continuous linear maps `C n`
+between finite-dimensional spaces tend to a surjection `L` with one-dimensional kernel, and let
+`O n` orient the kernels of those `C n` which are onto, lines. Suppose that along any vectors `v n`
+tending to a vector spanning `ker L`, eventually `v n`, when it spans `ker (C n)`, is positive for
+`O n` exactly when `ℓ n (v n) > 0`. Then eventually some positive vector of `ker (C n)` has
+`ℓ n` positive. -/
+theorem TauCeti.eventually_exists_basis_orientation_eq_and_pos {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {ι : Type*} {l : Filter ι}
+    {C : ι → V →L[ℝ] W} {L : V →L[ℝ] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
+    (hLk : finrank ℝ (LinearMap.ker L.toLinearMap) = 1)
+    (hk : ∀ n, Function.Surjective (C n) → finrank ℝ (LinearMap.ker (C n).toLinearMap) = 1)
+    (O : ∀ n, Function.Surjective (C n) → Orientation ℝ (LinearMap.ker (C n).toLinearMap) (Fin 1))
+    (ℓ : ι → V → ℝ)
+    (hD : ∀ (b₀ : Basis (Fin 1) ℝ (LinearMap.ker L.toLinearMap)) {v : ι → Fin 1 → V},
+      Tendsto v l (𝓝 fun i ↦ (b₀ i : V)) → ∀ᶠ n in l, ∀ (hCn : Function.Surjective (C n))
+        (b : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap)), (∀ i, (b i : V) = v n i) →
+          (O n hCn = b.orientation ↔ 0 < ℓ n (v n 0))) :
+    ∀ᶠ n in l, ∀ hCn : Function.Surjective (C n),
+      ∃ b : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap),
+      b.orientation = O n hCn ∧ 0 < ℓ n (b 0) := by
+  -- Vectors of the kernels converging to a basis of the limiting kernel, and their opposites.
+  set b₀ := Module.finBasisOfFinrankEq ℝ _ hLk
+  obtain ⟨v, hv, hvker⟩ := TauCeti.exists_tendsto_and_eventually_apply_eq_zero hC hL
+    (LinearMap.mem_ker.1 (b₀ 0).property)
+  set b₀' := b₀.map (LinearEquiv.neg ℝ)
+  have hv₁ : Tendsto (fun n (_ : Fin 1) ↦ v n) l (𝓝 fun i ↦ (b₀ i : V)) :=
+    tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv
+  have hv₂ : Tendsto (fun n (_ : Fin 1) ↦ -v n) l (𝓝 fun i ↦ (b₀' i : V)) :=
+    tendsto_pi_nhds.2 fun i ↦ by
+      rw [Subsingleton.elim i 0, Basis.map_apply, LinearEquiv.neg_apply, Submodule.coe_neg]
+      exact hv.neg
+  filter_upwards [hD b₀ hv₁, hD b₀' hv₂, hvker, hv.eventually_ne fun h0 ↦ b₀.ne_zero 0
+    (Subtype.ext h0)] with n hD₁ hD₂ hker hne hCn
+  -- The basis made of `v n`, and the opposite one: one of them is positive.
+  set bv : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap) :=
+    basisOfLinearIndependentOfCardEqFinrank
+      ((linearIndependent_unique_iff (v := fun _ : Fin 1 ↦ (⟨v n, hker⟩ : LinearMap.ker _))).2
+        fun h0 ↦ hne (congrArg Subtype.val h0)) (by simp [hk n hCn])
+  set bn := bv.unitsSMul (Function.update 1 0 (-1))
+  have hbv : ∀ i, (bv i : V) = v n := fun i ↦ by simp [bv]
+  have hbn : ∀ i, (bn i : V) = -v n := fun i ↦ by
+    rw [Subsingleton.elim i 0]
+    simp [bn, Basis.unitsSMul_apply, hbv]
+  rcases Orientation.eq_or_eq_neg (O n hCn) bv.orientation (by simp [hk n hCn]) with hO | hO
+  · exact ⟨bv, hO.symm, by rw [hbv]; exact (hD₁ hCn bv hbv).1 hO⟩
+  · have hO' := hO.trans (bv.orientation_neg_single 0).symm
+    exact ⟨bn, hO'.symm, by rw [hbn]; exact (hD₂ hCn bn hbn).1 hO'⟩
+
+end KernelVectors

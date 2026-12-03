@@ -93,6 +93,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval around it.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
+* `TauCeti.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at each point
+  increases strictly across it or decreases strictly across it is injective.
 * `ContinuousOn.apply_ne_apply_of_injOn_Ico` — a continuous function injective on `[a, b)` takes
   different values at `a` and `b`.
 * `ContinuousOn.strictMonoOn_Icc_of_strictMonoOn_Ioo`,
@@ -145,6 +147,58 @@ theorem ContinuousOn.piecewise_Iic_Icc {α X : Type*} [LinearOrder α] [Topologi
     (h₂.mono fun _ ht ↦ ⟨ht.2, ht.1.2⟩) hjoin
 
 namespace TauCeti
+
+/-- **Functions strictly monotone at each point of an interval are injective.** A function `h`,
+continuous on an order-connected set `I` of a densely ordered conditionally complete linear order,
+which at each point `t` of `I` increases strictly across `t` or decreases strictly across `t`, is
+injective on `I`: two points with the same value would leave a strict local extremum strictly
+between them. -/
+theorem injOn_of_forall_lt_or_lt {α β : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [LinearOrder β] [TopologicalSpace β]
+    [OrderClosedTopology β] {h : α → β} {I : Set α} (hI : I.OrdConnected)
+    (hc : ContinuousOn h I)
+    (hloc : ∀ t ∈ I, ((∀ᶠ s in 𝓝[<] t, h s < h t) ∧ ∀ᶠ s in 𝓝[>] t, h t < h s) ∨
+      ((∀ᶠ s in 𝓝[<] t, h t < h s) ∧ ∀ᶠ s in 𝓝[>] t, h s < h t)) :
+    InjOn h I := by
+  intro a ha b hb hab
+  by_contra hne
+  wlog hlt : a < b generalizing a b
+  · exact this hb ha hab.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  have hsub : Icc a b ⊆ I := hI.out ha hb
+  -- No point strictly between `a` and `b` is an extremum of `h` on `[a, b]`.
+  have hmax : ∀ t ∈ Ioo a b, ¬IsMaxOn h (Icc a b) t := by
+    intro t ht hmax
+    have := nhdsGT_neBot_of_exists_gt ⟨b, ht.2⟩
+    have := nhdsLT_neBot_of_exists_lt ⟨a, ht.1⟩
+    rcases hloc t (hsub (Ioo_subset_Icc_self ht)) with ⟨-, hr⟩ | ⟨hl, -⟩
+    · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
+      exact (isMaxOn_iff.1 hmax s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
+    · obtain ⟨s, hs, hsI⟩ := (hl.and (Ioo_mem_nhdsLT ht.1)).exists
+      exact (isMaxOn_iff.1 hmax s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
+  have hmin : ∀ t ∈ Ioo a b, ¬IsMinOn h (Icc a b) t := by
+    intro t ht hmin
+    have := nhdsGT_neBot_of_exists_gt ⟨b, ht.2⟩
+    have := nhdsLT_neBot_of_exists_lt ⟨a, ht.1⟩
+    rcases hloc t (hsub (Ioo_subset_Icc_self ht)) with ⟨hl, -⟩ | ⟨-, hr⟩
+    · obtain ⟨s, hs, hsI⟩ := (hl.and (Ioo_mem_nhdsLT ht.1)).exists
+      exact (isMinOn_iff.1 hmin s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
+    · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
+      exact (isMinOn_iff.1 hmin s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
+  -- So the maximum and the minimum are attained at the ends, where `h` takes the same value, and
+  -- `h` is constant on `[a, b]`: every point is a maximum.
+  obtain ⟨c, hcI, hcmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hlt.le) (hc.mono hsub)
+  obtain ⟨m, hmI, hmmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hlt.le) (hc.mono hsub)
+  have hc' : h c = h a := by
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hcI with rfl | rfl | hc
+    exacts [rfl, hab.symm, (hmax c hc hcmax).elim]
+  have hm' : h m = h a := by
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hmI with rfl | rfl | hm
+    exacts [rfl, hab.symm, (hmin m hm hmmin).elim]
+  obtain ⟨t, ht⟩ := exists_between hlt
+  refine hmax t ht (isMaxOn_iff.2 fun s hs ↦ ?_)
+  calc h s ≤ h c := isMaxOn_iff.1 hcmax s hs
+    _ = h m := hc'.trans hm'.symm
+    _ ≤ h t := isMinOn_iff.1 hmmin _ (Ioo_subset_Icc_self ht)
 
 /-- Below the upper endpoint `b`, the closed interval `Icc a b` eventually agrees with the ray
 `Ici a` around `t`. -/
