@@ -62,6 +62,9 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   matchings: a matching of `G ⊕g H` is a pair of matchings, and a matching of `G` with `k` edges
   misses exactly `n - 2k` vertices.
 
+* `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
+  `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).
+
 ## References
 
 * C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §§1–2.
@@ -352,6 +355,76 @@ theorem derivative_matchingPolynomial [Fintype V] (G : SimpleGraph V) :
     map_natCast, show Nat.card V - 1 - 2 * M.val.edgeSet.ncard =
       Nat.card V - 2 * M.val.edgeSet.ncard - 1 by omega]
   ring
+
+/-! ### Vertex deletion -/
+
+variable {G : SimpleGraph V} {u v : V}
+
+open Classical in
+private theorem sum_matchingPolynomial_summand_of_adj [Finite V]
+    [Fintype {M : G.Subgraph // M.IsMatching}] (huv : G.Adj u v) :
+    (∑ M : {M : G.Subgraph // M.IsMatching}, if M.val.Adj u v then
+      C ((-1 : ℤ) ^ M.val.edgeSet.ncard) * X ^ (Nat.card V - 2 * M.val.edgeSet.ncard) else 0) =
+      -(G.induce ({u, v}ᶜ : Set V)).matchingPolynomial := by
+  classical
+  rw [← finsum_eq_sum_of_fintype]
+  simp_rw [← finsum_eq_if]
+  rw [← finsum_subtype_eq_finsum_cond,
+    ← finsum_comp_equiv (matchingContainingEdgeEquiv huv), matchingPolynomial_induce,
+    ← finsum_subtype_eq_finsum_cond, ← finsum_neg_distrib]
+  refine finsum_congr fun M ↦ ?_
+  have hnot : s(u, v) ∉ M.val.val.edgeSet := by
+    intro h
+    exact M.property (Subgraph.mem_edgeSet.1 h).fst_mem (by simp)
+  have hcard : (M.val.val ⊔ G.subgraphOfAdj huv).edgeSet.ncard =
+      M.val.val.edgeSet.ncard + 1 := by
+    rw [Subgraph.edgeSet_sup, edgeSet_subgraphOfAdj, Set.union_singleton,
+      Set.ncard_insert_of_notMem hnot]
+  rw [matchingContainingEdgeEquiv_apply_coe_coe, hcard]
+  have hexp : Nat.card V - 2 * (M.val.val.edgeSet.ncard + 1) =
+      Nat.card V - 2 - 2 * M.val.val.edgeSet.ncard := by omega
+  simp [hexp, Set.ncard_compl, Set.ncard_pair huv.ne, pow_succ]
+
+open Classical in
+private theorem sum_matchingPolynomial_summand_of_notMem [Finite V] (G : SimpleGraph V) (u : V)
+    [Fintype {M : G.Subgraph // M.IsMatching}] :
+    (∑ M : {M : G.Subgraph // M.IsMatching}, if u ∉ M.val.verts then
+      C ((-1 : ℤ) ^ M.val.edgeSet.ncard) * X ^ (Nat.card V - 2 * M.val.edgeSet.ncard) else 0) =
+      X * (G.induce ({u}ᶜ : Set V)).matchingPolynomial := by
+  classical
+  simp only [matchingPolynomial_induce, finsum_eq_if, finsum_eq_sum_of_fintype,
+    Set.subset_compl_singleton_iff, Finset.mul_sum]
+  have hs : ({u}ᶜ : Set V).ncard = Nat.card V - 1 := by
+    rw [Set.ncard_compl, Set.ncard_singleton]
+  rw [hs]
+  refine Finset.sum_congr rfl fun M _ ↦ ?_
+  by_cases hu : u ∉ M.val.verts
+  · simp only [hu, not_false_eq_true, ↓reduceIte]
+    have hbound : 2 * M.val.edgeSet.ncard < Nat.card V := by
+      rw [← M.property.ncard_verts]
+      exact Set.ncard_lt_card fun h ↦ hu (h ▸ Set.mem_univ u)
+    have hexp : Nat.card V - 2 * M.val.edgeSet.ncard =
+        (Nat.card V - 1 - 2 * M.val.edgeSet.ncard) + 1 := by omega
+    rw [hexp, pow_succ]
+    ring
+  · simp [hu]
+
+/-- The vertex-deletion recurrence: matchings either miss `u` or contain its unique incident
+matching edge `uw`. The latter contribute the negative matching polynomial with both endpoints
+deleted. -/
+theorem matchingPolynomial_eq_X_mul_sub_sum [Finite V] (G : SimpleGraph V) (u : V)
+    [Fintype (G.neighborSet u)] :
+    G.matchingPolynomial = X * (G.induce ({u}ᶜ : Set V)).matchingPolynomial -
+      ∑ w : G.neighborSet u, (G.induce ({u, w.val}ᶜ : Set V)).matchingPolynomial := by
+  classical
+  have := Fintype.ofFinite {M : G.Subgraph // M.IsMatching}
+  rw [matchingPolynomial_eq_finsum, finsum_eq_sum_of_fintype]
+  rw [Finset.sum_congr rfl fun M _ ↦ M.property.eq_ite_add_sum u _]
+  rw [Finset.sum_add_distrib, Finset.sum_comm]
+  rw [sum_matchingPolynomial_summand_of_notMem G u]
+  have hedge (w : G.neighborSet u) := sum_matchingPolynomial_summand_of_adj w.property
+  simp_rw [hedge]
+  rw [Finset.sum_neg_distrib, sub_eq_add_neg]
 
 /-! ### Small graphs -/
 
