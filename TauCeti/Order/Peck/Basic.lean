@@ -29,9 +29,9 @@ operator whose powers are bijective between opposite levels) and of Proctor (a r
 an `m × n` box. Writing `N k = #{x : α | grade ℕ x = k}`, this file also proves the first
 consequences of the definition:
 
-* the **Sperner property**: an antichain has at most `N (R / 2)` elements, so the middle level is
-  a largest level;
-* the upper half of **unimodality**: `N` is antitone from `R / 2` on.
+* the **Sperner property**: an antichain has at most `N (R / 2)` elements;
+* the middle level is a largest level, and the upper half of **unimodality**: `N` is antitone
+  from `R / 2` on.
 
 A finite graded order with a symmetric chain decomposition of total rank `R` is Peck with rank
 bound `R`.
@@ -127,13 +127,22 @@ theorem card_le_of_isAntichain {s : Finset α} (hs : IsAntichain (· ≤ ·) (s 
     card_le_one.2 fun x hx y hy ↦
       subsingleton_of_isChain_of_isAntichain ht (hs.subset (coe_subset.2 hts)) hx hy
 
+/-- In a Peck order with rank bound `R`, the levels above `R` are empty. -/
+theorem card_filter_grade_eq_eq_zero {k : ℕ} (hk : R < k) : #{x : α | grade ℕ x = k} = 0 :=
+  card_eq_zero.2 <| filter_eq_empty_iff.2 fun x _ hx ↦ by
+    have := h.grade_le x
+    omega
+
 /-- In a Peck order with rank bound `R`, the middle level `R / 2` is a largest level. -/
 theorem card_filter_grade_eq_le_card_filter_grade_eq_half (k : ℕ) :
-    #{x : α | grade ℕ x = k} ≤ #{x : α | grade ℕ x = R / 2} :=
-  h.card_le_of_isAntichain <| .of_strictMonoOn_antitoneOn (f := grade ℕ)
-    (grade_strictMono.strictMonoOn _) fun x hx y hy _ ↦ by
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hx hy
-      rw [hx, hy]
+    #{x : α | grade ℕ x = k} ≤ #{x : α | grade ℕ x = R / 2} := by
+  rcases lt_or_ge R k with hk | hk
+  · exact (h.card_filter_grade_eq_eq_zero hk).trans_le (Nat.zero_le _)
+  rcases le_or_gt k (R / 2) with hk' | hk'
+  · exact h.rank_unimodal (Set.mem_Iic.2 hk') (Set.mem_Iic.2 le_rfl) hk'
+  -- Above the middle, reflect `k` to `R - k ≤ R / 2` and use the lower half.
+  rw [← h.rank_symmetric hk]
+  exact h.rank_unimodal (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 le_rfl) (by omega)
 
 /-- **Unimodality of the rank numbers, upper half.** In a Peck order with rank bound `R`, the size
 of level `k` is antitone in `k` for `k ≥ R / 2`. -/
@@ -143,10 +152,7 @@ theorem antitoneOn_card_filter_grade_eq :
   simp only [Set.mem_Ici] at hk
   dsimp only
   rcases lt_or_ge R l with hl | hl
-  · -- Levels above the rank bound are empty.
-    refine (card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ hx ↦ ?_)).trans_le (Nat.zero_le _)
-    have := h.grade_le x
-    omega
+  · exact (h.card_filter_grade_eq_eq_zero hl).trans_le (Nat.zero_le _)
   rcases hk.eq_or_lt with rfl | hk
   · exact h.card_filter_grade_eq_le_card_filter_grade_eq_half l
   -- Above the middle, reflect `k ≤ l` to `R - l ≤ R - k ≤ R / 2` and use the lower half.
