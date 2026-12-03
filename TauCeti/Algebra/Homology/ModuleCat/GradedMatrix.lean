@@ -44,7 +44,8 @@ other up to such homotopies give a homotopy equivalence
 
 In the bases of generators, the matrix of the differential from degree `a` to degree `b` is the
 transpose of the block of `D` with rows of degree `a` and columns of degree `b`
-(`TauCeti.toMatrix_gradedMatrixComplex_d`).
+(`TauCeti.toMatrix_gradedMatrixComplex_d`), also when the generators of each degree are reordered
+(`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_apply`).
 
 Over a field, the total dimension of the homology of a complex homotopy equivalent to
 `gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
@@ -202,6 +203,21 @@ theorem toMatrix_gradedMatrixComplex_d [DecidableEq ι] (a b : A) :
   ext k i
   rw [LinearMap.toMatrix_apply, gradedMatrixComplex_d_basis]
   simp [Module.Basis.repr_self, Finsupp.single_apply]
+
+/-- In the bases of generators reordered by `σ a`, the matrix of the differential of
+`gradedMatrixComplex e D` from degree `a` to degree `b` has the entry `D i k` in the column of
+the generator `i` and the row of the generator `k`. -/
+theorem toMatrix_gradedMatrixComplex_d_reindex_apply {κ : A → Type*} [∀ a, Fintype (κ a)]
+    [∀ a, DecidableEq (κ a)] (σ : ∀ a, {i // e i = a} ≃ κ a) (a b : A) (r : κ b)
+    (s : κ a) :
+    LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD a).reindex (σ a))
+        ((gradedMatrixComplexBasis e D hD hDD b).reindex (σ b))
+        ((gradedMatrixComplex e D hD hDD).d a b).hom r s =
+      D ((σ a).symm s) ((σ b).symm r) := by
+  classical
+  rw [LinearMap.toMatrix_apply, Basis.reindex_apply, Basis.repr_reindex_apply,
+    gradedMatrixComplex_d_basis]
+  simp [Finsupp.single_apply]
 
 instance (a : A) : Module.Free R ((gradedMatrixComplex e D hD hDD).X a) :=
   Module.Free.of_basis (gradedMatrixComplexBasis e D hD hDD a)
