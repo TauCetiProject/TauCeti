@@ -161,8 +161,6 @@ theorem exists_gl_trace_eq_of_trace_identities [IsAlgClosed k] [CharZero k] {T :
   let r : G →* GL n k :=
     Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
   have heq : Representation.ofGL r = ρ := ρ.ofGL_mapEquiv_toMatrix_asGroupHom
-  refine ⟨r, heq ▸ hρ, fun g ↦ ?_⟩
-  have hg := congrFun hchar g
-  simpa only [← heq, Representation.character_ofGL_apply] using hg
+  exact ⟨r, heq ▸ hρ, fun g ↦ (ρ.trace_toLin_symm_asGroupHom g).trans (congrFun hchar g)⟩
 
 end TauCeti
