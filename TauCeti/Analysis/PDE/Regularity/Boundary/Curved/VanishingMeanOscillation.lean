@@ -12,6 +12,8 @@ import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Ehrling
+import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -49,26 +51,22 @@ The memberships `u`, `∇u ∈ Lᵖ(Ω ∩ B(x₀, ρ))` are a priori assumption
 enters the right-hand side.
 
 **The global estimate.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary
-(`Set.HasC1GraphBoundary`), and let `a` be uniformly elliptic on `ℝ^{n+1}` with operators `a(x)` of
-vanishing mean oscillation. There is a constant `C` such that every `u ∈ H¹₀(Ω)` solving
-`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `∇u ∈ Lᵖ(Ω)`, satisfies
+(`Set.HasC1GraphBoundary`). There is a threshold `δ`, depending only on `Ω`, `p`, `λ` and `Λ`, such
+that for every radius `r₀ > 0` there is a constant `C` with the following property: for every
+uniformly elliptic coefficient field `a` on `ℝ^{n+1}` that is within `δ` in mean of elliptic
+constant matrices on all balls of radius at most `r₀`, every `u ∈ H¹₀(Ω)` solving
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `G`, `∇u ∈ Lᵖ(Ω)`, satisfies
 
-`‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`
+`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`
 
-(`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph`), with `C`
-depending on `Ω`, `p`, `λ`, `Λ` and the VMO modulus of `a`. The membership `∇u ∈ Lᵖ(Ω)` is again an
-a priori assumption, and the term `‖u‖_{Lᵖ(Ω)}` plays the role of `r₀⁻¹ ‖u‖_{Lᵖ}` in the whole-space
-estimate `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`.
-
-The constant depends on `a` only through `λ`, `Λ` and a radius `r₀` below which `a` is within a
-threshold `δ` in mean of elliptic constant matrices, with `δ` depending only on `Ω`, `p`, `λ` and
-`Λ` (`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph`).
-So one constant serves every coefficient field of such a family, for instance the mollifications
-of one field of vanishing mean oscillation. This uniformity is how both the term `‖u‖_{Lᵖ(Ω)}` and
-the a priori assumption `∇u ∈ Lᵖ(Ω)` are removed in the regularity theorem
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, which gives
-`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`. That theorem is the counterpart for coefficients of vanishing mean
-oscillation of the theorem for coefficients continuous up to the boundary,
+(`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph`). The membership
+`∇u ∈ Lᵖ(Ω)` is again an a priori assumption. Since the constant depends on `a` only through `λ`,
+`Λ` and `r₀`, one constant serves every coefficient field of such a family, for instance the
+mollifications of one field of vanishing mean oscillation. This uniformity is how the a priori
+assumption is removed in the regularity theorem
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, the counterpart
+for coefficients of vanishing mean oscillation of the theorem for coefficients continuous up to the
+boundary,
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`.
 
 ## The argument
@@ -99,20 +97,21 @@ whole closure. At an interior point the interior estimate applies on a ball insi
 frontier point the estimate above applies in a boundary chart of `Ω`, on a ball of radius at most
 `r₀` small enough that `Dγ` stays within the threshold of its value at the point. These radii do
 not depend on the coefficient field, and finitely many of the balls cover the compact closure of
-`Ω`. The energy
-estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ` and Hölder's inequality on `Ω` then bound the remaining
-`L²` term by `‖G‖_{Lᵖ(Ω)}`.
+`Ω`. This gives `‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`. The energy
+estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ` and Hölder's inequality on `Ω` bound the `L²` term by
+`‖G‖_{Lᵖ(Ω)}`. Since `Ω` is a bounded Lipschitz domain, Ehrling's inequality for the compact value
+map of `W^{1,p}_0(Ω)` and the Poincaré inequality give
+`‖u‖_{Lᵖ(Ω)} ≤ ε ‖∇u‖_{Lᵖ(Ω)} + C_ε ‖∇u‖_{L²(Ω)}`
+(`TauCeti.W1p.exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul_of_isLipschitzDomain`); with `ε`
+small against the constant, the term `‖∇u‖_{Lᵖ(Ω)}` is absorbed.
 
 ## Main declarations
 
 * `TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph`: the `W^{1,p}`
   estimate near a curved boundary portion for coefficients of small mean oscillation.
-* `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph`: the
-  global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, with one constant for all
+* `TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph`: the global
+  `W^{1,p}` estimate on a bounded domain with `C¹` boundary, with one constant for all
   coefficient fields of small mean oscillation below a radius `r₀`.
-* `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph`: the global
-  `W^{1,p}` estimate on a bounded domain with `C¹` boundary for coefficients of vanishing mean
-  oscillation.
 
 ## References
 
@@ -122,6 +121,8 @@ estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ` and Hölder's inequal
   Pure Appl. Math. **57** (2004), 1283–1310.
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Section 6.2 (flattening the boundary).
+* G. Ehrling, *On a type of eigenvalue problem for certain elliptic differential operators*,
+  Math. Scand. **2** (1954), 267–285.
 -/
 
 public section
@@ -527,8 +528,8 @@ private theorem exists_eLpNorm_gradient_le_eLpNorm_value_add_eLpNorm_two_of_setA
         exact hC i.1 ha i.2.1 i.2.2 hu0 hu hGp hvp hgp⟩
   exact ⟨C, fun a ha u G hu0 hu hGp hvp hgp => hC (a, u, G) ⟨ha, hu0, hu, hGp, hvp, hgp⟩⟩
 
-/-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, uniformly in the
-coefficients.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph
+/-- **The global `W^{1,p}` estimate with the lower-order term, uniformly in the coefficients.**
+Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph
 boundary (`Set.HasC1GraphBoundary`). There is a threshold `δ > 0`, depending on `Ω`, `p`, `λ` and
 `Λ`, with the following property. For every radius `r₀ > 0` there is a constant `C` such that for
 every measurable coefficient matrix `a` on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`,
@@ -541,8 +542,9 @@ of a constant matrix uniformly elliptic with the same constants, every `u ∈ H�
 The constant depends on `a` only through `λ`, `Λ` and `r₀`, so one constant serves a family of
 coefficient fields with a common radius below which their mean oscillation is small, such as the
 mollifications of one field of vanishing mean oscillation. The membership `∇u ∈ Lᵖ(Ω)` is an a
-priori assumption. -/
-theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph
+priori assumption. The term `‖u‖_{Lᵖ(Ω)}` is absorbed in
+`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph`. -/
+private theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph
     {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     (hbdry : (Ω : Set E).HasC1GraphBoundary) (lam Lam : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ≥0,
@@ -593,47 +595,75 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_gr
         rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, mul_assoc (C₀ : ℝ≥0∞)]
     _ ≤ _ := mul_le_mul_left (by exact_mod_cast le_self_add) _
 
-/-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary for coefficients of
-vanishing mean oscillation.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹`
-graph boundary (`Set.HasC1GraphBoundary`): near each frontier point `x`, inside a ball `B(x, r)`,
-`Ω` is the region `{z | γ z < ⟪z, ν⟫}` above the graph of a `C¹` function `γ` with bounded
-derivative, invariant under translation along a unit vector `ν`. Let `a` be a coefficient matrix
-on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor continuous, whose
-operators `a(x)` have vanishing mean oscillation. There is a constant `C` such that every
-`u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that is
-`∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test function `φ`, with `∇u ∈ Lᵖ(Ω)`, satisfies
+/-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, without the
+lower-order term and uniformly in the coefficients.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a
+bounded open set with `C¹` graph boundary. There is a threshold `δ > 0`, depending on `Ω`, `p`, `λ`
+and `Λ`, such that for every radius `r₀ > 0` there is a constant `C` with the following property.
+For every measurable coefficient matrix `a` on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`
+and within `δ` in mean of an elliptic constant matrix on every ball of radius at most `r₀`, every
+`u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `G` and `∇u` in `Lᵖ(Ω)`,
+satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`.
 
-`‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
-
-The constant depends on `Ω`, its boundary charts, `p`, `λ`, `Λ` and the VMO modulus of `a`, but not
-on `u` or `G`; for the dependence on the coefficients see
-`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph`. The
-membership `∇u ∈ Lᵖ(Ω)` is an a priori assumption, and the lower-order term `‖u‖_{Lᵖ(Ω)}` records
-the radius below which the mean oscillation of `a` is small, as in the whole-space estimate
-`TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`. Both are removed in the
-regularity theorem `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`,
-which gives `∇u ∈ Lᵖ(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`; its analogue for coefficients
-continuous up to the boundary is
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`. -/
-theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph {p : ℝ≥0∞}
+The constant depends on `a` only through `λ`, `Λ` and `r₀`, so one constant serves a family of
+coefficient fields with a common radius below which their mean oscillation is small, such as the
+mollifications of one field of vanishing mean oscillation. The membership `∇u ∈ Lᵖ(Ω)` is an a
+priori assumption; it is removed for coefficients of vanishing mean oscillation in the regularity
+theorem `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`. -/
+theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph {p : ℝ≥0∞}
     (hp : 2 < p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
-    (hbdry : (Ω : Set E).HasC1GraphBoundary) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) :
-    ∃ C : ℝ≥0, ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
-      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-        ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
-      MemLp (W1p.gradient u) p (volume.restrict Ω) →
-      eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
-        C * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.value u) p (volume.restrict Ω)) := by
-  obtain ⟨δ, hδ, h⟩ :=
-    exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph hp hp_top hΩ hbdry
-      lam Lam
-  obtain ⟨r₀, hr₀, hosc⟩ :=
-    exists_pos_forall_exists_uniformlyEllipticOn_const_and_setAverage_le_of_memVMO hvmo hell hδ
-  obtain ⟨C, hC⟩ := h hr₀
-  exact ⟨C, hC (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable) hell hosc⟩
+    (hbdry : (Ω : Set E).HasC1GraphBoundary) (lam Lam : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ≥0,
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}, AEStronglyMeasurable a volume →
+        UniformlyEllipticOn univ a lam Lam →
+        (∀ (c : E) (r : ℝ), 0 < r → r ≤ r₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+          UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+            ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
+        ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
+        (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+          ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+        MemLp G p (volume.restrict Ω) → MemLp (W1p.gradient u) p (volume.restrict Ω) →
+        eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤ C * eLpNorm G p (volume.restrict Ω) := by
+  obtain ⟨δ, hδ, h⟩ := exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_contDiff_graph
+    hp hp_top hΩ hbdry lam Lam
+  refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C₀, hC₀⟩ := h hr₀
+  -- Ehrling's inequality with `ε = 1 / (2 (C₀ + 1))`, small against `C₀`.
+  set ε : ℝ := (2 * ((C₀ : ℝ) + 1))⁻¹
+  obtain ⟨C₁, hC₁⟩ := W1p.exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul_of_isLipschitzDomain
+    hp.le hp_top hΩ (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin)
+    (ε := ε) (by positivity)
+  have hCε : (C₀ : ℝ≥0∞) * ENNReal.ofReal ε ≤ 2⁻¹ :=
+    calc (C₀ : ℝ≥0∞) * ENNReal.ofReal ε = ENNReal.ofReal (C₀ * ε) := by
+          rw [ENNReal.ofReal_mul C₀.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+      _ ≤ ENNReal.ofReal 2⁻¹ := ENNReal.ofReal_le_ofReal (by
+          rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+          nlinarith [C₀.coe_nonneg])
+      _ = 2⁻¹ := by rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate.
+  set V : ℝ≥0 := (volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹).toNNReal
+  refine ⟨2 * (C₀ * (1 + C₁ * V)), fun {a} ham hell hosc u G hu0 hu hGp hgp => ?_⟩
+  set X := eLpNorm (W1p.gradient u) p (volume.restrict Ω)
+  set Z := eLpNorm G p (volume.restrict Ω)
+  have hX : X ≠ ⊤ := hgp.eLpNorm_ne_top
+  -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ V ‖G‖_{Lᵖ(Ω)}`.
+  have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * Z :=
+    UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
+      (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne hu0 hu hp.le hGp
+  -- `X ≤ C₀ (Z + ‖u‖_{Lᵖ})`, `‖u‖_{Lᵖ} ≤ ε X + C₁ V Z`, and `C₀ ε ≤ 1 / 2`.
+  have key : X ≤ C₀ * (1 + C₁ * V) * Z + 2⁻¹ * X :=
+    calc X ≤ C₀ * (Z + (ENNReal.ofReal ε * X + C₁ * (V * Z))) :=
+          (hC₀ ham hell hosc u G hu0 hu hgp).trans (mul_le_mul_right (add_le_add le_rfl
+            ((hC₁ u hu0 hgp).trans (add_le_add le_rfl (mul_le_mul_right hw _)))) _)
+      _ = C₀ * (1 + C₁ * V) * Z + C₀ * ENNReal.ofReal ε * X := by ring
+      _ ≤ C₀ * (1 + C₁ * V) * Z + 2⁻¹ * X := add_le_add le_rfl (mul_le_mul_left hCε _)
+  have hhalf : X / 2 ≤ C₀ * (1 + C₁ * V) * Z := by
+    rw [← ENNReal.sub_half hX, tsub_le_iff_right, ENNReal.div_eq_inv_mul]
+    exact key
+  calc X = 2 * (X / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+    _ ≤ 2 * (C₀ * (1 + C₁ * V) * Z) := mul_le_mul_right hhalf _
+    _ = ↑(2 * (C₀ * (1 + C₁ * V))) * Z := by
+        push_cast
+        ring
 
 end Global
 
