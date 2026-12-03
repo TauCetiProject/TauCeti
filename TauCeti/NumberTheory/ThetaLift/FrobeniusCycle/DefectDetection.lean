@@ -55,31 +55,9 @@ def heightWeight (x : Fin k × ZMod N) : ℝ :=
 
 end Height
 
-variable [Field K] (T : FrobeniusCycle W K N) [CharP K T.p]
+section Iwahori
 
-private theorem letterMatrix_forbidden_eq_zero {g : GL (Fin k) W}
-    (hg : g ∈ parahoricSubgroup id (maximalIdeal W)) {s : ZMod N} {i j : Fin k}
-    (h : T.isEven s = true ∧ i < j ∨ T.isEven s = false ∧ j < i) :
-    T.letterMatrix s g i j = 0 := by
-  simpa only [CharP.cast_eq_zero, zero_dvd_iff] using
-    T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg h
-
-private theorem letterMatrix_diag_ne_zero {g : GL (Fin k) W}
-    (hg : g ∈ parahoricSubgroup id (maximalIdeal W)) (s : ZMod N) (i : Fin k) :
-    T.letterMatrix s g i i ≠ 0 := by
-  have hu : IsUnit (T.letterMatrix (k := k) s g) := (Group.isUnit g).map (T.letterMatrix s)
-  have hd : (T.letterMatrix s g).det ≠ 0 := (hu.map Matrix.detMonoidHom).ne_zero
-  have hprod : (∏ j, T.letterMatrix s g j j) ≠ 0 := by
-    cases hs : T.isEven s
-    · rw [← Matrix.det_of_isUpperTriangular]
-      · exact hd
-      · intro a b hab
-        exact T.letterMatrix_forbidden_eq_zero hg (.inr ⟨hs, hab⟩)
-    · rw [← Matrix.det_of_isLowerTriangular]
-      · exact hd
-      · intro a b hab
-        exact T.letterMatrix_forbidden_eq_zero hg (.inl ⟨hs, hab⟩)
-  exact fun hi ↦ hprod (Finset.prod_eq_zero (Finset.mem_univ i) hi)
+variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p]
 
 /-- A lower Iwahori translate does not kill an occurring coefficient of least height. -/
 theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
@@ -103,14 +81,16 @@ theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
     rcases lt_or_gt_of_ne hne' with hlt | hlt
     · have hs : T.isEven s = true := by
         cases hs : T.isEven s
-        · exact (hij' (T.letterMatrix_forbidden_eq_zero hg (.inr ⟨hs, hlt⟩))).elim
+        · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg
+            (.inr ⟨hs, hlt⟩))).elim
         · rfl
       have h : i.val + 1 ≤ j.val := hlt
       simpa [hs] using (Nat.cast_le (α := ℝ)).mpr h
     · have hs : T.isEven s = false := by
         cases hs : T.isEven s
         · rfl
-        · exact (hij' (T.letterMatrix_forbidden_eq_zero hg (.inl ⟨hs, hlt⟩))).elim
+        · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg
+            (.inl ⟨hs, hlt⟩))).elim
       have h : j.val + 1 ≤ i.val := hlt
       simp only [T.heightWeight_of_not_isEven hs]
       have hreal : (j.val : ℝ) + 1 ≤ (i.val : ℝ) := by exact_mod_cast h
@@ -118,9 +98,15 @@ theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
   rw [T.twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
     f.coeff_linearSubst_eq_coeff_rescale_of_least_weight M T.heightWeight one_pos hM α hmin,
     coeff_rescale]
-  exact mul_ne_zero (Finsupp.prod_ne_zero_iff.mpr fun x _ ↦
-    pow_ne_zero _ (by simpa [M, blockDiagonal_apply] using
-      T.letterMatrix_diag_ne_zero hg x.2 x.1)) hα
+  have hu : IsUnit (α.prod fun x n ↦ M x x ^ n) :=
+    IsUnit.prod_iff.mpr fun x _ ↦ (show IsUnit (M x x) by
+      simpa [M, blockDiagonal_apply] using T.isUnit_letterMatrix_diag_of_mem_lowerIwahori hg
+        x.2 x.1).pow _
+  exact fun h ↦ hα (hu.mul_right_eq_zero.mp h)
+
+end Iwahori
+
+variable [Field K] (T : FrobeniusCycle W K N) [CharP K T.p]
 
 /-- A nonzero polynomial has a least-height coefficient among its Levi translates, visible
 already at some representative modulo the lower Iwahori. Along any adjacent pair of rows of the
