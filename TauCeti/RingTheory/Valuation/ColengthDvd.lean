@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Adjugate
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
@@ -238,23 +238,24 @@ theorem _root_.Module.Basis.colengthDvd_iff_exists_basis_smul_mem [Fintype ι] {
   -- write a matrix carrying `b` into `N` in diagonal form `L * A * Q = diagonal d`
   obtain ⟨A, hdet, hA⟩ := (colengthDvd_iff_exists_matrix b.span_range_coe).1 h
   obtain ⟨L, Q, d, hL, hQ, hLAQ⟩ := exists_mul_mul_eq_diagonal_of_preValuationRing A
-  have hLA : diagonal d * Q⁻¹ = L * A := by
-    rw [← hLAQ, Matrix.mul_assoc, mul_nonsing_inv _ hQ, Matrix.mul_one]
-  -- the new basis is `b'ᵢ = ∑ⱼ Q⁻¹ i j • b j`
-  let e := Matrix.toLinearEquiv b Q⁻¹ᵀ (isUnit_det_transpose _ (isUnit_nonsing_inv_det _ hQ))
-  refine ⟨b.map e, d, ?_, fun i ↦ ?_⟩
+  -- the endomorphism with matrix `Aᵀ` sends `b` into `N`; transposing `L * A * Q = diagonal d`
+  -- presents its range by the rescaled vectors `d i • b' i` of a new basis `b'`
+  obtain ⟨b', -, hrange⟩ :=
+    (Matrix.toLin b b Aᵀ).exists_basis_range_eq_span_range_smul_of_mul_toMatrix_mul_eq
+      (e := Function.Embedding.refl ι) (e' := Function.Embedding.refl ι) (a := d) b b
+      (L := Qᵀ) (Q := Lᵀ) (by rwa [det_transpose]) (by rwa [det_transpose])
+      (by rw [LinearMap.toMatrix_toLin, ← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc,
+        hLAQ, diagonal_transpose]; exact (sum_single_eq_diagonal d).symm)
+  refine ⟨b', d, ?_, fun i ↦ ?_⟩
   · have hprod : ∏ i, d i = A.det * (L.det * Q.det) := by
       rw [← det_diagonal, ← hLAQ, det_mul, det_mul]
       ring
     rwa [hprod, (hL.mul hQ).mul_right_dvd]
-  · have hsum : d i • (b.map e i : V) = ∑ k, L i k • ∑ j, A k j • (b j : V) := by
-      have hd (j : ι) : d i * Q⁻¹ i j = ∑ k, L i k * A k j := by
-        rw [← diagonal_mul, hLA, Matrix.mul_apply]
-      simp only [e, Module.Basis.map_apply, Matrix.toLinearEquiv_apply, toLin_self, transpose_apply,
-        coe_sum, coe_smul, Finset.smul_sum, smul_smul, hd, Finset.sum_smul]
-      exact Finset.sum_comm
-    rw [hsum]
-    exact sum_mem fun k _ ↦ N.smul_mem _ (hA k)
+  · have hle : LinearMap.range (Matrix.toLin b b Aᵀ) ≤ N.comap M.subtype := by
+      rw [LinearMap.range_eq_map, ← b.span_eq, map_span, span_le]
+      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+      simpa [toLin_self] using hA j
+    exact hle (hrange ▸ subset_span (Set.mem_range_self i))
 
 /-- Over a commutative ring with total divisibility, the colength of the ideal `(z)` in `O`
 divides `w` exactly when `z ∣ w`. -/
