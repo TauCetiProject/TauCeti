@@ -166,15 +166,20 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup S₁] [NormedSpace ℝ S₁]
   [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
 
-private theorem measurableSet_beyond (q : Puncture) (R : ℝ) :
+/-- The part of `S` beyond the height `R` of the end `q`, the points whose longitudinal coordinate
+in the positive end coordinates of `q` is at least `R`, is measurable. -/
+theorem measurableSet_le_positiveEndCoord (q : Puncture) (R : ℝ) :
     MeasurableSet {z : ℝ × ℝ | R ≤ (positiveEndCoord q z).1} :=
   measurableSet_le measurable_const (measurable_positiveEndCoord q).fst
 
-/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)`, `0` below `R / 2` and `1` beyond `R`. -/
-private theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 fun s ↦ neckCutoff (2 / R) (s - R) :=
+/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)`, `0` below `R / 2` and `1` beyond `R`, is
+`C²`. -/
+theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 fun s ↦ neckCutoff (2 / R) (s - R) :=
   (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
 
-private theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
+/-- The derivative of the slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is at most `2 L / R`,
+for a bound `L` of the derivative of the smooth transition `ψ`. -/
+theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
     (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (s : ℝ) :
     |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 2 / R * L := by
   rw [deriv_comp_sub_const]
@@ -189,7 +194,7 @@ private def endSpliceRhs (q : Puncture) (R : ℝ) (M' : ℝ × ℝ → V × V ×
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁) :
     Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ] Lp W 2 stripMeasure :=
   (positiveEndChartLp (W := W) q).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    ((Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R)).comp
+    ((Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R)).comp
       (ContinuousLinearMap.id ℝ _ -
       (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
@@ -201,8 +206,9 @@ private theorem endSpliceRhs_apply (q : Puncture) (R : ℝ) (M' : ℝ × ℝ →
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁)
     (η : Lp W 2 (volume.restrict thricePuncturedSphereReal)) :
     endSpliceRhs q R M' ι₁ Q₁ η =
-      (positiveEndChartLp q).symm (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R)
-        (η - (jetOperator 2 _ M' ((Q₁ η).1 : Lp (V × V × V) 2 _) + ι₁ (Q₁ η).2))) :=
+      (positiveEndChartLp q).symm (Lp.indicatorMultiplication ℝ 2
+        (measurableSet_le_positiveEndCoord q R)
+          (η - (jetOperator 2 _ M' ((Q₁ η).1 : Lp (V × V × V) 2 _) + ι₁ (Q₁ η).2))) :=
   (rfl)
 
 /-- The **spliced inverse** of the stabilized glued operator: the right inverse `Q₁` of the
@@ -301,18 +307,19 @@ private theorem norm_endSplice_le {q : Puncture} {R : ℝ} {M' : ℝ × ℝ → 
 
 /-- Where the height on the end is below `R`, only the pair-of-pants piece acts, and the operator
 of `M'` differs from that of `M` by at most `δ`. -/
-private theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Puncture} {R δ : ℝ}
+theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Puncture} {R δ : ℝ}
     (hδ : 0 ≤ δ) {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
     (hcore : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
       (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ)
     (f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) :
-    ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R).compl
+    ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R).compl
         (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f -
           jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f)‖ ≤ δ * ‖f‖ := by
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_beyond q R).compl
+  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ)
+      (measurableSet_le_positiveEndCoord q R).compl
       (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f -
         jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f),
     Lp.coeFn_sub (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f)
@@ -331,7 +338,7 @@ private theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Punct
 within `δ (τ + 1) + 2 ε₀` of the translated cylinder field: beyond `R` by hypothesis, and between
 `R / 2` and `R` because there `M'` is within `δ` of `M`, whose reading is within `ε₀` of the
 common limit `G`, as is the translated cylinder field. -/
-private theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
+theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
     {G : ℝ → V × V × V →L[ℝ] W} {R δ ε₀ τ T₁ T₂ : ℝ} (hR : 4 ≤ R) (hRT₁ : 2 * T₁ ≤ R)
     (hRT₂ : -T₂ ≤ R) (hδ : 0 ≤ δ) (hτ : ∀ ζ, ‖endTransferCoeff (V := V) q (endCutoff q 1) ζ‖ ≤ τ)
@@ -380,11 +387,11 @@ private theorem ae_positiveEndChartLp_symm_indicatorMultiplication_eq_zero (q : 
     (R : ℝ) (g : Lp W 2 (volume.restrict thricePuncturedSphereReal)) :
     ∀ᵐ ζ ∂stripMeasure, ζ.1 < R →
       (positiveEndChartLp q).symm
-        (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) g) ζ = 0 := by
+        (Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R) g) ζ = 0 := by
   filter_upwards [coeFn_positiveEndChartLp_symm q
-      (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) g),
+      (Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R) g),
     (quasiMeasurePreserving_positiveEndChart q).ae
-      (Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_beyond q R) g)]
+      (Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_le_positiveEndCoord q R) g)]
     with ζ h₁ h₂ hζ
   rw [h₁, h₂, indicator_of_notMem (by simpa using hζ), smul_zero]
 
@@ -410,7 +417,7 @@ private theorem jetOperator_endSplice_sub_eq {q : Puncture} {R : ℝ}
           (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
             (Q₂ (endSpliceRhs q R M' ι₁ Q₁ η)).1 : Lp (V × V × V) 2 stripMeasure) -
         (endSpliceRhs q R M' ι₁ Q₁ η - ι₂ (Q₂ (endSpliceRhs q R M' ι₁ Q₁ η)).2)) -
-      Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R).compl
+      Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R).compl
         (η - (jetOperator 2 _ M' ((Q₁ η).1 : Lp (V × V × V) 2 _) + ι₁ (Q₁ η).2)) := by
   set f := η - (jetOperator 2 _ M'
     ((Q₁ η).1 : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) + ι₁ (Q₁ η).2)
@@ -420,11 +427,13 @@ private theorem jetOperator_endSplice_sub_eq {q : Puncture} {R : ℝ}
   have hD'Tr := jetOperator_endTransfer q (memLp_endTransferCoeff_endCutoff (V := V) q le_rfl) hM'
     (y : Lp (V × V × V) 2 stripMeasure)
   have hchart :
-      positiveEndChartLp q P = Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) f := by
+      positiveEndChartLp q P =
+        Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R) f := by
     rw [hP, endSpliceRhs_apply, LinearIsometryEquiv.apply_symm_apply]
-  have hχ : Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) f =
-      f - Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R).compl f :=
-    eq_sub_of_add_eq (Lp.indicatorMultiplication_add_compl (measurableSet_beyond q R) f)
+  have hχ : Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R) f =
+      f - Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R).compl f :=
+    eq_sub_of_add_eq
+      (Lp.indicatorMultiplication_add_compl (measurableSet_le_positiveEndCoord q R) f)
   rw [endSplice_apply]
   dsimp only
   rw [Submodule.coe_add, map_add, coe_farEndTransfer, hD'Tr, map_sub, map_sub, hchart, hχ, hf]

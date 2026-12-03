@@ -545,6 +545,57 @@ theorem norm_endTransferCoeff_le (q : Puncture) (β : ℝ × ℝ → ℝ) (ζ : 
   · exact (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans
       (hcomb _ _ _ _ _ _ (hd (0, 1) (by simp [Prod.norm_def])) hβb hβa h₁ h₂ h₃))
 
+/-- **The jet coefficient of the transfer with the cutoff `1` is bounded below**: it loses at most a
+factor `2`. At `w = φ'_q(ζ)` with conformal scale `r`, the value component is multiplied by
+`r √ρ(w) ≥ 2π`, since `r = 2π |w - c_q|` and `√ρ(w) ≥ |w - c_q|⁻¹`, and the two derivative
+components are rotated by the unit tangent of the chart, which the inverse rotation undoes up to a
+factor `2` in the sup norm. -/
+theorem norm_le_two_mul_norm_endTransferCoeff_one (q : Puncture) (ζ : ℝ × ℝ) (v : V × V × V) :
+    ‖v‖ ≤ 2 * ‖endTransferCoeff q (fun _ ↦ 1) ζ v‖ := by
+  set r := positiveEndChartScale q ζ with hr_def
+  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
+  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
+  set c := endTransferCoeff q (fun _ ↦ 1) ζ v with hc_def
+  have hr : 0 < r := positiveEndChartScale_pos q ζ
+  have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
+    rw [div_pow, div_pow, ← add_div, ← sq_positiveEndChartScale_eq_sq_add_sq]
+    exact div_self (by positivity)
+  have ha : |a / r| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 (by nlinarith [sq_nonneg (b / r)])
+  have hb : |b / r| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 (by nlinarith [sq_nonneg (a / r)])
+  -- The value component is multiplied by `r √ρ(w) ≥ 1`.
+  have hρ : 1 ≤ r * √(cylindricalWeight (positiveEndChart q ζ)) := by
+    have hρ0 := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
+    have h := (inv_le_iff_one_le_mul₀ hρ0).1 (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
+      (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
+    rw [hr_def, positiveEndChartScale_apply]
+    nlinarith [Real.two_le_pi]
+  have hc : c = ((r * √(cylindricalWeight (positiveEndChart q ζ))) • v.1,
+      (a / r) • v.2.1 - (b / r) • v.2.2, (b / r) • v.2.1 + (a / r) • v.2.2) := by
+    simp only [hc_def, endTransferCoeff_apply, fderiv_const_apply, zero_apply, mul_zero, zero_smul,
+      zero_add, mul_one, one_mul]
+    rfl
+  have hc1 : ‖c.1‖ ≤ ‖c‖ := norm_fst_le c
+  have hc2 : ‖c.2.1‖ ≤ ‖c‖ := (norm_fst_le c.2).trans (norm_snd_le c)
+  have hc3 : ‖c.2.2‖ ≤ ‖c‖ := (norm_snd_le c.2).trans (norm_snd_le c)
+  -- The inverse rotation recovers the derivative components.
+  have hy : v.2.1 = (a / r) • c.2.1 + (b / r) • c.2.2 := by
+    rw [hc]
+    calc v.2.1 = ((a / r) ^ 2 + (b / r) ^ 2) • v.2.1 := by rw [hab, one_smul]
+      _ = _ := by module
+  have hz : v.2.2 = -(b / r) • c.2.1 + (a / r) • c.2.2 := by
+    rw [hc]
+    calc v.2.2 = ((a / r) ^ 2 + (b / r) ^ 2) • v.2.2 := by rw [hab, one_smul]
+      _ = _ := by module
+  have hrot (u w : ℝ) (hu : |u| ≤ 1) (hw : |w| ≤ 1) : ‖u • c.2.1 + w • c.2.2‖ ≤ 2 * ‖c‖ := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    nlinarith [abs_nonneg u, abs_nonneg w, norm_nonneg c.2.1, norm_nonneg c.2.2]
+  refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨hy ▸ hrot _ _ ha hb,
+    hz ▸ hrot _ _ (by rwa [abs_neg]) ha⟩⟩
+  have h1 : ‖c.1‖ = r * √(cylindricalWeight (positiveEndChart q ζ)) * ‖v.1‖ := by
+    rw [hc, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  nlinarith [norm_nonneg v.1, norm_nonneg c]
+
 /-- If a continuous function `β` vanishes near every point of the plane outside `S` other than the
 center of the end `q`, then `√ρ β` is continuous away from that center. -/
 theorem continuousAt_sqrt_cylindricalWeight_mul {q : Puncture} {β : ℝ × ℝ → ℝ}
