@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.SimpleModule.Rank
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Private: the range of a representation's monoid-algebra action is used only inside proofs.
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RingTheory.KrullSchmidt.Indecomposable
@@ -102,6 +103,10 @@ an algebra are those of the whole algebra.
   finite-dimensional representation contains an irreducible subrepresentation.
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul`: Schur's lemma over an
   algebraically closed field, for an unbundled equivariant endomorphism.
+* `Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`: over any field, an
+  equivariant endomorphism with an eigenvalue `c` is multiplication by `c`.
+* `Representation.IsIrreducible.finiteDimensional_of_isGFinite`: an irreducible representation
+  with a nonzero `G`-finite vector is finite-dimensional.
 * `Representation.map_mul_of_forall_apply_eq_smul` and
   `Representation.map_one_of_forall_apply_eq_smul`: the scalars by which a representation acts on
   a nonzero space are multiplicative.
@@ -506,6 +511,40 @@ theorem IsIrreducible.exists_forall_apply_eq_smul [IsAlgClosed k] [FiniteDimensi
     (ρ := ρ)).surjective (f.intertwiningMap_of_isIntertwiningMap ρ ρ hf)
   refine ⟨c, fun v ↦ ?_⟩
   simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hc v).symm
+
+/-- **Schur's lemma through an eigenvalue.** An equivariant endomorphism of an irreducible
+representation with an eigenvalue `c` is multiplication by `c`, since its `c`-eigenspace is a
+nonzero subrepresentation. Neither algebraic closure nor finite dimension is needed: over an
+algebraically closed field every endomorphism of a nonzero finite-dimensional space has an
+eigenvalue, as in `IsIrreducible.exists_forall_apply_eq_smul`, and over `ℝ` or `ℂ` a symmetric
+operator on a nonzero finite-dimensional inner product space has one. -/
+theorem IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (f : V →ₗ[k] V) (hf : ∀ g v, f (ρ g v) = ρ g (f v)) {c : k}
+    (hc : Module.End.HasEigenvalue f c) (v : V) : f v = c • v := by
+  let E : Subrepresentation ρ :=
+    { toSubmodule := Module.End.eigenspace f c
+      apply_mem_toSubmodule := fun g w hw ↦ by
+        rw [Module.End.mem_eigenspace_iff] at hw ⊢
+        rw [hf, hw, map_smul] }
+  have hE : E = ⊤ := (hρ.eq_bot_or_eq_top E).resolve_left fun h ↦
+    Module.End.hasEigenvalue_iff.1 hc (by
+      simpa [E] using congrArg Subrepresentation.toSubmodule h)
+  have hv : v ∈ E.toSubmodule := by
+    rw [hE, Subrepresentation.toSubmodule_top]
+    exact Submodule.mem_top
+  exact Module.End.mem_eigenspace_iff.1 hv
+
+/-- **An irreducible representation with a nonzero `G`-finite vector is finite-dimensional**: the
+span of the orbit of that vector is a nonzero subrepresentation, hence everything. In particular
+an irreducible representation with finite image is finite-dimensional. -/
+theorem IsIrreducible.finiteDimensional_of_isGFinite {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) {v : V} (hv : ρ.IsGFinite v) (hv0 : v ≠ 0) :
+    FiniteDimensional k V := by
+  have hW : cyclicSubrepresentation ρ v = ⊤ := (hρ.eq_bot_or_eq_top _).resolve_left fun h ↦
+    hv0 (by simpa [h] using mem_cyclicSubrepresentation_self (ρ := ρ) v)
+  rw [isGFinite_iff, ← toSubmodule_cyclicSubrepresentation, hW,
+    Subrepresentation.toSubmodule_top] at hv
+  exact Module.Finite.equiv (Submodule.topEquiv (R := k) (M := V))
 
 /-- **Scalar operators multiply like the group.** If each `ρ g` acts on a nonzero space as
 multiplication by `c g`, then `c (g * h) = c g * c h`: both act on a nonzero vector as `ρ (g * h)`.
