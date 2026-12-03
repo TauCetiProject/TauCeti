@@ -7,24 +7,27 @@ module
 
 public import Mathlib.Dynamics.FixedPoints.Topology
 public import Mathlib.Topology.Order.MonotoneConvergence
+public import TauCeti.Order.Iterate
 
 /-!
 # Nondecreasing orbits on a closed interval
 
 A self-map of a closed interval `[a, b]` of a conditionally complete linear order which moves no
-point down has nondecreasing orbits, and each orbit converges to its supremum. When the map is
-continuous on `[a, b]`, that limit is a fixed point, so if `b` is the only fixed point in `[a, b]`,
-every orbit starting in `[a, b]` converges to `b`.
+point down has nondecreasing orbits (`Set.MapsTo.monotone_iterate_of_le_map`), and each orbit
+converges to its supremum. When the map is continuous on `[a, b]`, that limit is a fixed point,
+so if `b` is the only fixed point in `[a, b]`, every orbit starting in `[a, b]` converges to `b`.
+If `a` is fixed as well, the same holds for orbits starting in `(a, b]`.
 
 This is the usual way to prove convergence of a scalar iteration from below, such as the
 Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`.
 
 ## Main statements
 
-* `Set.MapsTo.monotone_iterate_of_le_map`: if `f` maps `s` to itself and `y ≤ f y` on `s`, the
-  orbit of a point of `s` is monotone.
-* `Set.MapsTo.tendsto_iterate_of_le_map`: if moreover `s = [a, b]`, `f` is continuous on `s` and
-  `b` is the only fixed point of `f` in `s`, the orbit converges to `b`.
+* `Set.MapsTo.tendsto_iterate_of_le_map`: if `f` maps `[a, b]` to itself, `y ≤ f y` on
+  `[a, b]`, `f` is continuous on `[a, b]` and `b` is its only fixed point there, the orbit of
+  every point of `[a, b]` converges to `b`.
+* `Set.MapsTo.tendsto_iterate_of_le_map_of_mem_Ioc`: the same conclusion for orbits starting in
+  `(a, b]`, when `b` is only assumed to be the only fixed point in `(a, b]`.
 -/
 
 public section
@@ -33,21 +36,13 @@ open Filter Set Topology
 
 namespace Set.MapsTo
 
-variable {α : Type*} {f : α → α} {x : α}
-
-/-- If `f` maps `s` to itself and moves no point of `s` down, then the orbit of every point of
-`s` is monotone. -/
-theorem monotone_iterate_of_le_map [Preorder α] {s : Set α} (hf : MapsTo f s s)
-    (hle : ∀ y ∈ s, y ≤ f y) (hx : x ∈ s) : Monotone fun n ↦ f^[n] x :=
-  monotone_nat_of_le_succ fun n ↦ by
-    rw [Function.iterate_succ_apply']
-    exact hle _ (hf.iterate n hx)
+variable {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
+  {f : α → α} {a b x : α}
 
 /-- If `f` maps the closed interval `[a, b]` to itself, moves no point of it down, is continuous
 on it, and has `b` as its only fixed point there, then the orbit of every point of `[a, b]`
 converges to `b`. -/
-theorem tendsto_iterate_of_le_map [ConditionallyCompleteLinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] {a b : α} (hf : MapsTo f (Icc a b) (Icc a b))
+theorem tendsto_iterate_of_le_map (hf : MapsTo f (Icc a b) (Icc a b))
     (hle : ∀ y ∈ Icc a b, y ≤ f y) (hcont : ContinuousOn f (Icc a b))
     (hfix : ∀ y ∈ Icc a b, f y = y → y = b) (hx : x ∈ Icc a b) :
     Tendsto (fun n ↦ f^[n] x) atTop (𝓝 b) := by
@@ -55,13 +50,22 @@ theorem tendsto_iterate_of_le_map [ConditionallyCompleteLinearOrder α] [Topolog
   have hlim := tendsto_atTop_ciSup (hf.monotone_iterate_of_le_map hle hx)
     ⟨b, by rintro _ ⟨n, rfl⟩; exact (hmem n).2⟩
   have hL : ⨆ n, f^[n] x ∈ Icc a b := isClosed_Icc.mem_of_tendsto hlim (.of_forall hmem)
-  -- The shifted orbit tends both to the limit and to its image, so the limit is fixed.
-  have hshift : Tendsto (fun n ↦ f (f^[n] x)) atTop (𝓝 (f (⨆ n, f^[n] x))) :=
-    (hcont _ hL).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall hmem⟩)
-  have hfixed : f (⨆ n, f^[n] x) = ⨆ n, f^[n] x := by
-    refine tendsto_nhds_unique hshift ?_
-    simpa only [Function.comp_def, Function.iterate_succ_apply'] using
-      hlim.comp (tendsto_add_atTop_nat 1)
-  rwa [← hfix _ hL hfixed]
+  -- The limit is a fixed point of the restriction of `f` to `[a, b]`.
+  have hfixed := isFixedPt_of_tendsto_iterate (f := hf.restrict) (x := ⟨x, hx⟩) (y := ⟨_, hL⟩)
+    (tendsto_subtype_rng.2 <| by simpa only [hf.coe_iterate_restrict] using hlim)
+    (hcont.mapsToRestrict hf).continuousAt
+  rwa [← hfix _ hL (congrArg Subtype.val hfixed)]
+
+/-- If `f` maps the closed interval `[a, b]` to itself, moves no point of it down, is continuous
+on it, and has no fixed point in `(a, b)`, then the orbit of every point of `(a, b]` converges
+to `b`. Unlike `Set.MapsTo.tendsto_iterate_of_le_map`, the endpoint `a` may be fixed. -/
+theorem tendsto_iterate_of_le_map_of_mem_Ioc (hf : MapsTo f (Icc a b) (Icc a b))
+    (hle : ∀ y ∈ Icc a b, y ≤ f y) (hcont : ContinuousOn f (Icc a b))
+    (hfix : ∀ y ∈ Ioc a b, f y = y → y = b) (hx : x ∈ Ioc a b) :
+    Tendsto (fun n ↦ f^[n] x) atTop (𝓝 b) := by
+  have hsub : Icc x b ⊆ Icc a b := Icc_subset_Icc_left hx.1.le
+  refine tendsto_iterate_of_le_map (a := x) (fun y hy ↦ ?_) (fun y hy ↦ hle y (hsub hy))
+    (hcont.mono hsub) (fun y hy ↦ hfix y ⟨hx.1.trans_le hy.1, hy.2⟩) ⟨le_rfl, hx.2⟩
+  exact ⟨hy.1.trans (hle y (hsub hy)), (hf (hsub hy)).2⟩
 
 end Set.MapsTo

@@ -16,16 +16,19 @@ public import TauCeti.Dynamics.FixedPoints.Topology
 # Scalar dynamics of the cubic and quintic Newton–Schulz iterations
 
 An odd polynomial iteration of Newton–Schulz type replaces a linear map `X` by
-`∑ⱼ cⱼ X (X† X)ʲ`. It acts on the singular values of `X` alone, through the odd real polynomial
-`oddScalar c t = ∑ⱼ cⱼ t^(2j+1)`, so whether the iteration converges to the polar factor of `X`
-is a question about the orbits of `oddScalar c` on the singular values. This file answers it
-for the two classical iterations.
+`∑ⱼ cⱼ X (X† X)ʲ`. If `X = U D V†` with `U`, `V` fixed and `D` real diagonal (initially a singular
+value decomposition), the new map is `U D' V†`, where `D'` applies the odd real polynomial
+`oddScalar c t = ∑ⱼ cⱼ t^(2j+1)` to each signed diagonal coefficient of `D`; the singular values
+of the new map are the absolute values of these coefficients. So whether the iteration converges
+to the polar factor `U V†` is a question about the orbits of `oddScalar c` starting at the
+singular values of `X`. This file answers it for the two classical iterations.
 
 * The **cubic** Newton–Schulz map `g(t) = (3t - t³)/2`, with coefficients `cubicCoeffs`. Its
   defect from `1` factors as `1 - g(t) = (1 - t)² (2 + t) / 2`. Every orbit starting in
   `(0, √3)` converges to `1`; on `(0, 1]` the orbit is nondecreasing, and `(1, √3)` is mapped
   into `(0, 1)`. Writing `eₖ = 1 - g^[k] s`, the error satisfies `eₖ₊₁ = eₖ² (3 - eₖ) / 2`, so
-  the convergence is quadratic, with `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` once `s ∈ [0, 1]`. The endpoint
+  the convergence is quadratic: the errors satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and
+  they tend to `0` for `s ∈ (0, 1]`; the orbit from `0` stays at `0`. The endpoint
   `√3` is mapped to `0`, which is fixed.
 * The **quintic** Newton–Schulz map `q(t) = (15t - 10t³ + 3t⁵)/8`, with coefficients
   `quinticCoeffs`. Here `1 - q(t) = (1 - t)³ (3t² + 9t + 8) / 8` and
@@ -45,7 +48,8 @@ recursion, the boundary behaviour and the quintic statements are elementary.
 ## Main statements
 
 * `TauCeti.tendsto_cubic_iterate`: the cubic orbit of every `s ∈ (0, √3)` converges to `1`.
-* `TauCeti.one_sub_cubic_iterate_succ_le`: quadratic convergence of the cubic from `[0, 1]`.
+* `TauCeti.one_sub_cubic_iterate_succ_le`: the quadratic error bound `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` of
+  the cubic for `s ∈ [0, 1]`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
 * `TauCeti.one_sub_oddScalar_quinticCoeffs_le`: the bound `1 - q(t) ≤ (5/2) (1 - t)³`.
 
@@ -64,7 +68,8 @@ namespace TauCeti
 /-! ### Odd polynomials -/
 
 /-- The odd real polynomial `t ↦ ∑ⱼ cⱼ t^(2j+1)` with coefficients `c₀, …, cₙ₋₁`. An odd
-polynomial iteration of Newton–Schulz type applies it to every singular value. -/
+polynomial iteration of Newton–Schulz type applies it to every signed diagonal coefficient in a
+fixed singular-vector representation; the singular values are the absolute values of these. -/
 noncomputable def oddScalar {n : ℕ} (c : Fin n → ℝ) (t : ℝ) : ℝ :=
   ∑ j, c j * t ^ (2 * (j : ℕ) + 1)
 
@@ -116,17 +121,6 @@ theorem oddScalar_quinticCoeffs (t : ℝ) :
     oddScalar quinticCoeffs t = (15 * t - 10 * t ^ 3 + 3 * t ^ 5) / 8 := by
   simp [oddScalar_def, quinticCoeffs_def, Fin.sum_univ_three]
   ring
-
-/-- An orbit of a continuous map which preserves `[0, 1]`, moves no point of `[0, 1]` down, and
-has no fixed point in `(0, 1)`, converges to `1` from every starting point of `(0, 1]`. -/
-private theorem tendsto_iterate_one {f : ℝ → ℝ} (hmaps : MapsTo f (Icc 0 1) (Icc 0 1))
-    (hle : ∀ t ∈ Icc (0 : ℝ) 1, t ≤ f t) (hcont : Continuous f)
-    (hfix : ∀ t ∈ Ioc (0 : ℝ) 1, f t = t → t = 1) {s : ℝ} (hs : s ∈ Ioc 0 1) :
-    Tendsto (fun k ↦ f^[k] s) atTop (𝓝 1) := by
-  have hsub : Icc s 1 ⊆ Icc 0 1 := Icc_subset_Icc_left hs.1.le
-  refine MapsTo.tendsto_iterate_of_le_map (a := s) (fun t ht ↦ ?_) (fun t ht ↦ hle t (hsub ht))
-    hcont.continuousOn (fun t ht ↦ hfix t ⟨hs.1.trans_le ht.1, ht.2⟩) ⟨le_rfl, hs.2⟩
-  exact ⟨ht.1.trans (hle t (hsub ht)), (hmaps (hsub ht)).2⟩
 
 /-! ### The cubic Newton–Schulz map -/
 
@@ -191,8 +185,10 @@ theorem one_sub_oddScalar_cubicCoeffs_le {t : ℝ} (ht : t ≤ 1) :
   rw [one_sub_oddScalar_cubicCoeffs]
   nlinarith [mul_nonneg (sq_nonneg (1 - t)) (sub_nonneg.2 ht)]
 
-/-- Quadratic convergence of the cubic Newton–Schulz iteration from `[0, 1]`: the errors
-`eₖ = 1 - g^[k] s` satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²`. -/
+/-- The quadratic error bound of the cubic Newton–Schulz iteration on `[0, 1]`: for `s ∈ [0, 1]`
+the errors `eₖ = 1 - g^[k] s` satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²`. Together with
+`TauCeti.tendsto_cubic_iterate`, this gives quadratic convergence to `1` for `s ∈ (0, 1]`; the
+orbit from the fixed point `0` does not converge to `1`. -/
 theorem one_sub_cubic_iterate_succ_le {s : ℝ} (hs : s ∈ Icc 0 1) (k : ℕ) :
     0 ≤ 1 - (oddScalar cubicCoeffs)^[k + 1] s ∧
       1 - (oddScalar cubicCoeffs)^[k + 1] s ≤ 3 / 2 * (1 - (oddScalar cubicCoeffs)^[k] s) ^ 2 := by
@@ -206,8 +202,9 @@ theorem tendsto_cubic_iterate {s : ℝ} (hs : s ∈ Ioo 0 √3) :
     Tendsto (fun k ↦ (oddScalar cubicCoeffs)^[k] s) atTop (𝓝 1) := by
   have key {s : ℝ} (hs : s ∈ Ioc 0 1) :
       Tendsto (fun k ↦ (oddScalar cubicCoeffs)^[k] s) atTop (𝓝 1) := by
-    refine tendsto_iterate_one mapsTo_oddScalar_cubicCoeffs_Icc
-      (fun _ ↦ le_oddScalar_cubicCoeffs) (continuous_oddScalar _) (fun t ht hfix ↦ ?_) hs
+    refine mapsTo_oddScalar_cubicCoeffs_Icc.tendsto_iterate_of_le_map_of_mem_Ioc
+      (fun _ ↦ le_oddScalar_cubicCoeffs) (continuous_oddScalar _).continuousOn
+      (fun t ht hfix ↦ ?_) hs
     rw [oddScalar_cubicCoeffs] at hfix
     nlinarith [mul_pos ht.1 (mul_pos ht.1 ht.1), mul_nonneg ht.1.le (sub_nonneg.2 ht.2)]
   rcases le_or_gt s 1 with h | h
@@ -235,16 +232,30 @@ theorem hasDerivAt_oddScalar_quinticCoeffs (t : ℝ) :
   simp only [Nat.add_one_sub_one]
   ring
 
+/-- The displacement `q(t) - t` of the quintic Newton–Schulz map factors as
+`t (1 - t) (1 + t) (7 - 3t²) / 8`. -/
+theorem oddScalar_quinticCoeffs_sub_self (t : ℝ) :
+    oddScalar quinticCoeffs t - t = t * (1 - t) * (1 + t) * (7 - 3 * t ^ 2) / 8 := by
+  rw [oddScalar_quinticCoeffs]
+  ring
+
+/-- The quintic Newton–Schulz map moves every point of `(0, 1)` strictly up. -/
+theorem lt_oddScalar_quinticCoeffs {t : ℝ} (ht : t ∈ Ioo 0 1) :
+    t < oddScalar quinticCoeffs t := by
+  have h := oddScalar_quinticCoeffs_sub_self t
+  have : 0 < t * (1 - t) * (1 + t) * (7 - 3 * t ^ 2) :=
+    mul_pos (mul_pos (mul_pos ht.1 (sub_pos.2 ht.2)) (by linarith [ht.1]))
+      (by nlinarith [ht.1, ht.2])
+  linarith
+
 /-- The quintic Newton–Schulz map moves no point of `[0, 1]` down. -/
 theorem le_oddScalar_quinticCoeffs {t : ℝ} (ht : t ∈ Icc 0 1) :
     t ≤ oddScalar quinticCoeffs t := by
-  have h : oddScalar quinticCoeffs t - t = t * (1 - t) * (1 + t) * (7 - 3 * t ^ 2) / 8 := by
-    rw [oddScalar_quinticCoeffs]
-    ring
-  have h7 : 0 ≤ 7 - 3 * t ^ 2 := by nlinarith [ht.1, ht.2]
-  have : 0 ≤ t * (1 - t) * (1 + t) * (7 - 3 * t ^ 2) :=
-    mul_nonneg (mul_nonneg (mul_nonneg ht.1 (sub_nonneg.2 ht.2)) (by linarith [ht.1])) h7
-  linarith
+  rcases eq_or_lt_of_le ht.1 with rfl | h0
+  · simp
+  rcases eq_or_lt_of_le ht.2 with rfl | h1
+  · norm_num
+  exact (lt_oddScalar_quinticCoeffs ⟨h0, h1⟩).le
 
 /-- The quintic Newton–Schulz map preserves `[0, 1]`. -/
 theorem mapsTo_oddScalar_quinticCoeffs_Icc :
@@ -275,17 +286,10 @@ theorem monotone_quintic_iterate {s : ℝ} (hs : s ∈ Icc 0 1) :
 `q(t) = (15t - 10t³ + 3t⁵)/8` converges to `1`. -/
 theorem tendsto_quintic_iterate {s : ℝ} (hs : s ∈ Ioc 0 1) :
     Tendsto (fun k ↦ (oddScalar quinticCoeffs)^[k] s) atTop (𝓝 1) := by
-  refine tendsto_iterate_one mapsTo_oddScalar_quinticCoeffs_Icc
-    (fun _ ↦ le_oddScalar_quinticCoeffs) (continuous_oddScalar _) (fun t ht hfix ↦ ?_) hs
-  have h : t * (1 - t) * ((1 + t) * (7 - 3 * t ^ 2)) = 0 := by
-    rw [oddScalar_quinticCoeffs] at hfix
-    linarith
-  have hpos : 0 < (1 + t) * (7 - 3 * t ^ 2) :=
-    mul_pos (by linarith [ht.1]) (by nlinarith [ht.1, ht.2])
-  rcases mul_eq_zero.1 h with h | h
-  · rcases mul_eq_zero.1 h with h | h
-    · exact absurd h ht.1.ne'
-    · linarith
-  · exact absurd h hpos.ne'
+  refine mapsTo_oddScalar_quinticCoeffs_Icc.tendsto_iterate_of_le_map_of_mem_Ioc
+    (fun _ ↦ le_oddScalar_quinticCoeffs) (continuous_oddScalar _).continuousOn
+    (fun t ht hfix ↦ ?_) hs
+  by_contra h1
+  exact (lt_oddScalar_quinticCoeffs ⟨ht.1, lt_of_le_of_ne ht.2 h1⟩).ne' hfix
 
 end TauCeti

@@ -60,16 +60,15 @@ So orbits above `√3` can still reach `1`, by way of a negative value. -/
 example {s : ℝ} (hs : s ^ 3 - 3 * s - 4 = 0) (k : ℕ) :
     √3 < s ∧ oddScalar cubicCoeffs s = -2 ∧ (oddScalar cubicCoeffs)^[k + 2] s = 1 := by
   have h2 : 2 < s := by nlinarith [sq_nonneg (s + 1), sq_nonneg (s - 2)]
-  refine ⟨?_, ?_, ?_⟩
+  have hsmap : oddScalar cubicCoeffs s = -2 := by
+    rw [oddScalar_cubicCoeffs]
+    linarith
+  have hm2 : oddScalar cubicCoeffs (-2) = 1 := by norm_num
+  refine ⟨?_, hsmap, ?_⟩
   · rw [Real.sqrt_lt' (by linarith)]
     nlinarith
-  · rw [oddScalar_cubicCoeffs]
-    linarith
-  · have hm2 : oddScalar cubicCoeffs (-2) = 1 := by norm_num
-    have h1 : oddScalar cubicCoeffs 1 = 1 := by norm_num
-    rw [Function.iterate_add_apply, Function.iterate_succ_apply, Function.iterate_one,
-      oddScalar_cubicCoeffs s, show (3 * s - s ^ 3) / 2 = -2 by linarith, hm2]
-    exact Function.iterate_fixed h1 k
+  · rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hsmap, hm2]
+    exact Function.iterate_fixed (by norm_num) k
 
 /-- The defect of the quintic map at `3/10`, from the definition and from the factorization. -/
 example : 1 - oddScalar quinticCoeffs (3 / 10) = 376271 / 800000 ∧
