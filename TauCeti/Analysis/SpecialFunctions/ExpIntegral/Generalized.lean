@@ -18,13 +18,14 @@ This file defines the generalized exponential integral of complex order `p`,
 `E_p(z) = z^{p−1} Γ(1 − p, z)` (DLMF 8.19.1), as the principal power times the principal upper
 incomplete Gamma function `Complex.upperIncompleteGamma`, together with its continuation
 `E_p(e^w)` to the logarithmic plane through `Complex.upperIncompleteGammaLog`. The exponential
-integral `E₁ = Γ(0, ·)` and, through it, `Ein`, `Ei` and the sine and cosine integrals are
-special cases.
+integral `E₁ = Γ(0, ·)` is the case `p = 1`, and `Ein`, `Ei` and the sine and cosine integrals
+are expressed through `E₁`.
 
 ## Main definitions
 
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
-  at `z = 0` it takes the value `0` for `p ≠ 1`, not the limit `1/(p − 1)` of DLMF 8.19.6.
+  at `z = 0` it takes the value `0` for `p ≠ 1`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
+  `Re p > 1`.
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
 
@@ -144,8 +145,8 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
   rw [expIntegralE_def, upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral ha hz,
     sub_sub_cancel, neg_sub, ← mul_assoc, mul_div_assoc]
 
-/-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`; multiplied by `Γ(p)`, this is the terminant
-identity DLMF 8.22.1, `Γ(p) z^{1−p} E_p(z) = Γ(p) Γ(1 − p, z)`. -/
+/-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`. This is the identity behind the terminant
+DLMF 8.22.1, `F_p(z) = Γ(p)/(2π) E_p(z) = Γ(p)/(2π) z^{p−1} Γ(1 − p, z)`. -/
 theorem cpow_one_sub_mul_expIntegralE (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
     z ^ (1 - p) * expIntegralE p z = upperIncompleteGamma (1 - p) z := by
   rw [expIntegralE_def, ← mul_assoc, ← cpow_add _ _ hz, sub_add_sub_cancel', sub_self, cpow_zero,
