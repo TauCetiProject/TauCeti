@@ -176,6 +176,13 @@ private theorem IsNullSubspace.cross_w_eq_zero {W : Submodule R (Octonion R)}
   have := congrArg Octonion.v (hW.mul_eq_zero hy hx)
   simpa [hya, hW.b_eq_neg_a hx, hxa] using this
 
+/-- An element `y` of a null subspace with `y.a = 0`, `y.v = 0` and `y.w = 0` vanishes: its
+remaining entry is `y.b = -y.a`. -/
+private theorem IsNullSubspace.eq_zero_of_a_v_w_eq_zero {W : Submodule R (Octonion R)}
+    (hW : IsNullSubspace W) {y : Octonion R} (hy : y ∈ W) (hya : y.a = 0) (hyv : y.v = 0)
+    (hyw : y.w = 0) : y = 0 :=
+  Octonion.ext hya (by rw [hW.b_eq_neg_a hy, hya, neg_zero, zero_b]) hyv hyw
+
 section Field
 
 variable {K : Type*} [Field K]
@@ -188,54 +195,57 @@ private theorem IsNullSubspace.eq_zero_of_v_eq_zero {W : Submodule K (Octonion K
   have hyw : y.w = 0 := by
     have := congrArg Octonion.w (hW.mul_eq_zero hx hy)
     simpa [hya, hyv, hW.b_eq_neg_a hx, hxa] using this
-  exact Octonion.ext hya (by rw [hW.b_eq_neg_a hy, hya, neg_zero, zero_b]) hyv hyw
+  exact hW.eq_zero_of_a_v_w_eq_zero hy hya hyv hyw
 
 /-- **A null subspace of the split octonions has dimension at most two**, over every field. -/
 theorem IsNullSubspace.finrank_le_two {W : Submodule K (Octonion K)} (hW : IsNullSubspace W) :
     Module.finrank K W ≤ 2 := by
-  -- The coordinate maps `x ↦ x.a`, `x ↦ x.v` and `x ↦ x.w`; on `W` the remaining entry is
-  -- `x.b = -x.a`, because `W` lies in the imaginary octonions.
-  let πa : Octonion K →ₗ[K] K := { toFun := Octonion.a, map_add' := add_a, map_smul' := smul_a }
-  let πv : Octonion K →ₗ[K] Fin 3 → K :=
-    { toFun := Octonion.v, map_add' := add_v, map_smul' := smul_v }
-  let πw : Octonion K →ₗ[K] Fin 3 → K :=
-    { toFun := Octonion.w, map_add' := add_w, map_smul' := smul_w }
+  -- On `W` the coordinates `x.a`, `x.v`, `x.w` determine `x`, because `x.b = -x.a`.
   -- `W₀` is the hyperplane `x.a = 0` of `W`, and `W₀₀` its subspace where also `x.v = 0`.
-  set W₀ := W ⊓ LinearMap.ker πa
-  set W₀₀ := W₀ ⊓ LinearMap.ker πv
-  have hW₀₀ {x : Octonion K} (hx : x ∈ W₀₀) : (x ∈ W ∧ x.a = 0) ∧ x.v = 0 := hx
+  set W₀ := W ⊓ LinearMap.ker (aₗ K)
+  set W₀₀ := W₀ ⊓ LinearMap.ker (vₗ K)
+  have hW₀ {x : Octonion K} : x ∈ W₀ ↔ x ∈ W ∧ x.a = 0 := by
+    rw [Submodule.mem_inf, LinearMap.mem_ker, aₗ_apply]
+  have hW₀₀ {x : Octonion K} : x ∈ W₀₀ ↔ (x ∈ W ∧ x.a = 0) ∧ x.v = 0 := by
+    rw [Submodule.mem_inf, hW₀, LinearMap.mem_ker, vₗ_apply]
   -- Both vector entries take values in subspaces of `K³` on which the cross product vanishes.
-  have hv : Module.finrank K (W₀.map πv) ≤ 1 :=
-    finrank_le_one_of_crossProduct_eq_zero <| by
-      rintro _ ⟨x, ⟨hxW, hxa⟩, rfl⟩ _ ⟨y, ⟨hyW, hya⟩, rfl⟩
-      exact hW.cross_v_eq_zero hxW hyW hxa hya
-  have hw : Module.finrank K (W₀₀.map πw) ≤ 1 :=
-    finrank_le_one_of_crossProduct_eq_zero <| by
-      rintro _ ⟨x, ⟨⟨hxW, hxa⟩, -⟩, rfl⟩ _ ⟨y, ⟨⟨hyW, hya⟩, -⟩, rfl⟩
-      exact hW.cross_w_eq_zero hxW hyW hxa hya
+  have hv : Module.finrank K (W₀.map (vₗ K)) ≤ 1 := by
+    refine finrank_le_one_of_crossProduct_eq_zero ?_
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+    rw [vₗ_apply, vₗ_apply]
+    exact hW.cross_v_eq_zero (hW₀.1 hx).1 (hW₀.1 hy).1 (hW₀.1 hx).2 (hW₀.1 hy).2
+  have hw : Module.finrank K (W₀₀.map (wₗ K)) ≤ 1 := by
+    refine finrank_le_one_of_crossProduct_eq_zero ?_
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+    rw [wₗ_apply, wₗ_apply]
+    exact hW.cross_w_eq_zero (hW₀₀.1 hx).1.1 (hW₀₀.1 hy).1.1 (hW₀₀.1 hx).1.2 (hW₀₀.1 hy).1.2
   -- An element of `W₀₀` with `x.w = 0` vanishes.
-  have hker : W₀₀ ⊓ LinearMap.ker πw = ⊥ := by
+  have hker : W₀₀ ⊓ LinearMap.ker (wₗ K) = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
-    obtain ⟨⟨⟨hxW, hxa⟩, hxv⟩, hxw⟩ := (Submodule.mem_inf.1 hx).imp_left hW₀₀
-    exact Octonion.ext hxa (by rw [hW.b_eq_neg_a hxW, hxa, neg_zero, zero_b]) hxv hxw
-  have h₁ : Module.finrank K (W.map πa) + Module.finrank K W₀ = Module.finrank K W :=
-    πa.finrank_map_add_finrank_inf_ker W
-  have h₂ : Module.finrank K (W₀.map πv) + Module.finrank K W₀₀ = Module.finrank K W₀ :=
-    πv.finrank_map_add_finrank_inf_ker W₀
-  have h₃ := πw.finrank_map_add_finrank_inf_ker W₀₀
+    rw [Submodule.mem_inf, hW₀₀, LinearMap.mem_ker, wₗ_apply] at hx
+    obtain ⟨⟨⟨hxW, hxa⟩, hxv⟩, hxw⟩ := hx
+    exact hW.eq_zero_of_a_v_w_eq_zero hxW hxa hxv hxw
+  -- Rank-nullity for the three coordinate maps; `(e :)` elaborates each instance of the lemma
+  -- before comparing it with the stated type; unifying them directly exceeds the heartbeat limit.
+  have h₁ : Module.finrank K (W.map (aₗ K)) + Module.finrank K W₀ = Module.finrank K W :=
+    ((aₗ K).finrank_map_add_finrank_inf_ker W :)
+  have h₂ : Module.finrank K (W₀.map (vₗ K)) + Module.finrank K W₀₀ = Module.finrank K W₀ :=
+    ((vₗ K).finrank_map_add_finrank_inf_ker W₀ :)
+  have h₃ := (wₗ K).finrank_map_add_finrank_inf_ker W₀₀
   rw [hker, finrank_bot] at h₃
-  have ha : Module.finrank K (W.map πa) ≤ 1 :=
+  have ha : Module.finrank K (W.map (aₗ K)) ≤ 1 :=
     (Submodule.finrank_le _).trans (Module.finrank_self K).le
   by_cases hA : ∀ x ∈ W, x.a = 0
   · -- If `x.a` vanishes on `W`, then `W = W₀`.
-    have : W.map πa = ⊥ := (Submodule.eq_bot_iff _).2 (by rintro _ ⟨x, hx, rfl⟩; exact hA x hx)
+    have : W.map (aₗ K) = ⊥ :=
+      (Submodule.eq_bot_iff _).2 (by rintro _ ⟨x, hx, rfl⟩; exact (aₗ_apply x).trans (hA x hx))
     rw [this, finrank_bot] at h₁
     omega
   · -- Otherwise `W₀₀ = 0`.
     push Not at hA
     obtain ⟨x, hxW, hxa⟩ := hA
     have : W₀₀ = ⊥ := (Submodule.eq_bot_iff _).2 fun y hy =>
-      hW.eq_zero_of_v_eq_zero hxW hxa (hW₀₀ hy).1.1 (hW₀₀ hy).1.2 (hW₀₀ hy).2
+      hW.eq_zero_of_v_eq_zero hxW hxa (hW₀₀.1 hy).1.1 (hW₀₀.1 hy).1.2 (hW₀₀.1 hy).2
     rw [this, finrank_bot] at h₂
     omega
 

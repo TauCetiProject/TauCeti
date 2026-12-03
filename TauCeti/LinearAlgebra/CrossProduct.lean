@@ -119,7 +119,7 @@ theorem finrank_le_one_of_crossProduct_eq_zero {K : Type*} [Field K]
   refine crossProduct_ne_zero_iff_linearIndependent.2 ?_ (h x x.property y y.property)
   convert hxy.map' S.subtype S.ker_subtype using 1
   ext i : 1
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- Two vectors of `R³` of equal squared length, over a linearly ordered commutative ring `R`
 such as `ℝ`, whose cross product has zero square are equal or opposite. -/
