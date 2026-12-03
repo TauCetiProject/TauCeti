@@ -938,7 +938,8 @@ theorem _root_.Diffeomorph.fixedPointDet_eq_of_semiconj {F H' N : Type*}
       (Φ.mfderiv_apply_mfderiv_of_comp_eventuallyEq hn (.of_forall h) w).trans
         (congrArg (fun L : E →L[𝕜] F ↦ L (A w)) hΦ)
     simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, map_sub, ContinuousLinearMap.coe_coe]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, map_sub,
+          ContinuousLinearMap.coe_coe]
     simp only [he]
     exact congrArg (T w - ·) hw
   rw [hB, hconj, LinearMap.det_conj, hA]

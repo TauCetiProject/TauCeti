@@ -831,7 +831,7 @@ it is the fraction field of the ring `R[X]` of functions on the chart `D₊(X₀
 `X₁ / X₀` on that chart going to `X` (`functionFieldEquiv_germToFunctionField`). -/
 noncomputable def functionFieldEquiv : (projectiveLine R).functionField ≃ₐ[R] RatFunc R :=
   haveI := functionField_isFractionRing_of_isAffineOpen _ _ (isAffineOpen_image_awayι_top R 0)
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv R 0))
+  AlgEquiv.ofCommutes (e := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv R 0))
     fun c ↦ by
       rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
         Scheme.baseRingToFunctionField_eq_comp_appLE R _ (awayι R 0 ''ᵁ ⊤), RingHom.comp_apply]
@@ -1054,6 +1054,18 @@ noncomputable def polynomialPoint (f : R →+* A) (i : Fin 2) (a : A) :
 lemma polynomialPoint_def (f : R →+* A) (i : Fin 2) (a : A) :
     polynomialPoint R f i a =
       Spec.map (CommRingCat.ofHom (Polynomial.eval₂RingHom f a)) ≫ polynomialChartι R i := (rfl)
+
+/-- The point with normalized coordinate `a` in a polynomial chart determines `a`. -/
+lemma polynomialPoint_injective (f : R →+* A) (i : Fin 2) :
+    Function.Injective (polynomialPoint R f i) := fun a b h ↦ by
+  rw [polynomialPoint_def, polynomialPoint_def, cancel_mono] at h
+  simpa using congr(($(Spec.map_injective h)).hom Polynomial.X)
+
+/-- Two points of the same polynomial chart agree exactly when their coordinates do. -/
+@[simp]
+lemma polynomialPoint_inj (f : R →+* A) (i : Fin 2) {a b : A} :
+    polynomialPoint R f i a = polynomialPoint R f i b ↔ a = b :=
+  (polynomialPoint_injective R f i).eq_iff
 
 /-- A polynomial chart point is the corresponding homogeneous-localization lift. -/
 lemma polynomialPoint_eq_awayLift (f : R →+* A) (i : Fin 2) (a : A) :

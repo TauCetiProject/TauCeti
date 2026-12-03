@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 
 /-!
 # Proper morphisms, integrality over affine opens, and affine schemes
@@ -26,6 +27,14 @@ and two distinct points would be separated by a clopen set pulled back from the 
 of a finite-dimensional subalgebra. So a connected scheme of positive dimension that is proper over
 a field, such as a proper curve, is not affine.
 
+A preimmersion `f : X ⟶ Y` into a separated scheme over `S` is a closed immersion when the
+composite `X ⟶ S` is universally closed
+(`AlgebraicGeometry.IsClosedImmersion.of_comp_of_isSeparated`).
+
+A separated, locally finite type morphism is proper if its composite with a surjective
+morphism on the source is universally closed
+(`AlgebraicGeometry.IsProper.of_comp_surjective`).
+
 For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral
 (`AlgebraicGeometry.Scheme.Hom.isIntegral_app_of_universallyClosed`). This is Mathlib's
@@ -38,11 +47,28 @@ the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`).
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u
 
 namespace AlgebraicGeometry
+
+/-- A preimmersion into a separated scheme over the base is closed if its composite with
+the target structure morphism is universally closed. -/
+theorem IsClosedImmersion.of_comp_of_isSeparated {X Y S : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ S) [IsPreimmersion f] [IsSeparated g] [UniversallyClosed (f ≫ g)] :
+    IsClosedImmersion f := by
+  have := UniversallyClosed.of_comp_of_isSeparated f g
+  exact IsClosedImmersion.of_isPreimmersion f f.isClosedMap.isClosed_range
+
+/-- A separated, locally finite type morphism is proper if its composite with a surjective
+morphism on the source is universally closed. -/
+theorem IsProper.of_comp_surjective {W X S : Scheme.{u}}
+    (a : W ⟶ X) (p : X ⟶ S)
+    [Surjective a] [UniversallyClosed (a ≫ p)] [IsSeparated p] [LocallyOfFiniteType p] :
+    IsProper p := by
+  have := UniversallyClosed.of_comp_surjective a p
+  exact ⟨⟩
 
 /-- A morphism of affine schemes `Spec S ⟶ Spec R` is proper if and only if the ring map
 `R → S` is finite. -/

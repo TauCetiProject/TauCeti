@@ -76,8 +76,7 @@ theorem integral_rankOne_cutoffMeasure_eq_smul_id :
   have hFi := not_not.mp hn
   have hFinv (h : H) (x : X) : F (h • x) = F x := by
     have hz : conj (χ h : ℂ) * (χ h : ℂ) = 1 := by
-      rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, Circle.norm_coe]
-      norm_num
+      rw [← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
     ext v
     simp only [F, hphase, rankOne_apply, inner_smul_left, smul_smul, mul_right_comm _ _ (χ h : ℂ),
       hz, one_mul]
@@ -130,9 +129,7 @@ theorem integral_norm_inner_sq_cutoffMeasure_le (v : V)
   have hprod (x : X) : ⟪v, W x⟫_ℂ * ⟪W x, v⟫_ℂ = (↑(‖⟪v, W x⟫_ℂ‖ ^ 2) : ℂ) := by
     rw [← inner_conj_symm (W x) v, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   have hself : ⟪v, v⟫_ℂ = (↑(‖v‖ ^ 2) : ℂ) := by
-    apply Complex.ext
-    · simp [← inner_self_eq_norm_sq (𝕜 := ℂ)]
-    · exact (inner_self_im (𝕜 := ℂ) v).trans (Complex.ofReal_im _).symm
+    rw [inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_pow]
   simp only [hprod, integral_complex_ofReal, hself] at heq
   have hreal : (∫ x, ‖⟪v, W x⟫_ℂ‖ ^ 2 ∂ν.cutoffMeasure μ) =
       ((∫ x, ‖W x‖ ^ 2 ∂ν.cutoffMeasure μ) / Module.finrank ℂ V) * ‖v‖ ^ 2 := by

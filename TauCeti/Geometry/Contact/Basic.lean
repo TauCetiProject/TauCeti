@@ -199,7 +199,7 @@ theorem kerDistribution_of_eq_smul {α β : SmoothForm I M ℝ 1} {f : M → ℝ
     (hf₀ : ∀ x, f x ≠ 0) (hβ : ∀ x, β.val x = f x • α.val x) :
     β.kerDistribution = α.kerDistribution := by
   ext x v
-  rw [mem_kerDistribution, mem_kerDistribution, hβ, ContinuousAlternatingMap.smul_apply,
+  rw [mem_kerDistribution, mem_kerDistribution, hβ, _root_.smul_apply,
     smul_eq_mul, mul_eq_zero, or_iff_right (hf₀ x)]
 
 /-- Conversely, if the kernel of `α` at `x` lies in that of `β`, then `β` is proportional to `α`
@@ -217,7 +217,7 @@ theorem apply_eq_smul_of_kerDistribution_le {α β : SmoothForm I M ℝ 1} {x : 
       degreeOneEquiv_coe_apply, hv, smul_eq_mul, mul_one, sub_self]
   rw [kerDistribution_def, LinearMap.mem_ker, map_sub, map_smul, degreeOneEquiv_coe_apply,
     degreeOneEquiv_coe_apply, smul_eq_mul, sub_eq_zero] at hmem
-  rw [ContinuousAlternatingMap.smul_apply, hmem, smul_eq_mul, mul_comm]
+  rw [_root_.smul_apply, hmem, smul_eq_mul, mul_comm]
 
 /-- **Rescaling of contact forms.** If `β = f α` for a nowhere vanishing `C¹` function `f`, then
 `β` is a contact form exactly when `α` is. -/
@@ -229,7 +229,7 @@ theorem isContactForm_iff_of_eq_smul {α β : SmoothForm I M ℝ 1} {f : M → �
   have ha : ∀ v, a v = α.val x ![v] := degreeOneEquiv_coe_apply α x
   have hb : (degreeOneEquiv β x : TangentSpace I x →ₗ[ℝ] ℝ) = f x • a := by
     ext v
-    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, _root_.smul_apply,
       ha]
   -- On `ker α`, the Leibniz rule `d(f α) = df ∧ α + f dα` reduces `dβ` to `f dα`.
   have hdβ : ∀ v w, a v = 0 → a w = 0 →
@@ -293,7 +293,7 @@ theorem IsContactForm.exists_linearEquiv_eq_stdContact [FiniteDimensional ℝ E]
         ∀ v w, mextDeriv α.val x ![v, w] = stdContactBilinForm ℝ n (e v) (e w) := by
   obtain ⟨n, e, ha, hB⟩ := (hα x).exists_linearEquiv_eq_stdContact (isAlt_bilinFormAt _ x)
   refine ⟨n, e, fun v ↦ ?_, fun v w ↦ ?_⟩
-  · rw [← degreeOneEquiv_coe_apply, ← ha, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  · rw [← degreeOneEquiv_coe_apply, ← ha, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   · simpa [bilinFormAt_apply, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply] using
       (LinearMap.congr_fun₂ hB v w).symm
 
@@ -366,7 +366,7 @@ theorem isContactFormAt_congr_smul {α β : RoughForm I M ℝ 1} {x : M} {c : �
     (hd : ∀ v ∈ α.ker x, ∀ w ∈ α.ker x, mextDeriv β x ![v, w] = c * mextDeriv α x ![v, w]) :
     IsContactFormAt β x ↔ IsContactFormAt α x := by
   have hker {v : TangentSpace I x} : v ∈ β.ker x ↔ v ∈ α.ker x := by
-    rw [RoughForm.mem_ker, RoughForm.mem_ker, hval, ContinuousAlternatingMap.smul_apply,
+    rw [RoughForm.mem_ker, RoughForm.mem_ker, hval, _root_.smul_apply,
       smul_eq_mul, mul_eq_zero, or_iff_right hc]
   refine ⟨fun h ↦ ⟨fun h0 ↦ h.ne_zero (by rw [hval, h0, smul_zero]), fun v hv hvw ↦
       h.nondegenerate v (hker.2 hv) fun w hw ↦ ?_⟩,
@@ -425,7 +425,7 @@ theorem SmoothForm.isContactFormAt_iff_isContact [IsManifold I 2 M] {α : Smooth
         ext i
         fin_cases i
         rfl
-      simpa only [hv, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] using hn (v 0)
+      simpa only [hv, FunLike.coe_zero, Pi.zero_apply] using hn (v 0)
     · simpa only [RoughForm.mem_ker] using h.nondegenerate
   · rintro ⟨⟨v, hv⟩, h⟩
     refine ⟨fun hz ↦ hv (by rw [hz]; rfl), ?_⟩

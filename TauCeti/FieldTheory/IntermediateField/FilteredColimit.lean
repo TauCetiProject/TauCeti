@@ -45,7 +45,7 @@ instance : IsDirected (FiniteSubextension K L) (· ≤ ·) where
     · exact le_sup_right (a := E.val) (b := F.val)
 
 instance : IsFiltered (FiniteSubextension K L) :=
-  isFiltered_of_directed_le_nonempty _
+  {}
 
 /-- The commutative rings underlying finite intermediate fields, with their inclusions. -/
 def finiteSubextensionDiagram : FiniteSubextension K L ⥤ CommRingCat where

@@ -147,7 +147,7 @@ theorem toMatrix'_reflection (v : n → R)
         (QuadraticMap.reflection (Matrix.toQuadraticForm' (1 : Matrix n n R)) v).toLinearMap =
       reflectionMatrix v (2 * ⅟(Matrix.toQuadraticForm' (1 : Matrix n n R) v)) := by
   ext i j
-  rw [LinearMap.toMatrix'_apply, LinearEquiv.coe_coe, QuadraticMap.reflection_apply,
+  rw [LinearMap.toMatrix'_apply, LinearEquiv.coe_toLinearMap, QuadraticMap.reflection_apply,
     reflectionMatrix_apply]
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, polar_toQuadraticForm'_one,
     Pi.single_apply, dotProduct_single, mul_one]

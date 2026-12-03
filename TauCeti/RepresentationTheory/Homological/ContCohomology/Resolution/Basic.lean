@@ -122,7 +122,7 @@ theorem d_sum_apply_add_sum_d_apply {ι : Type*} [Fintype ι] (σ : ι → G) (m
       ∑ i, ((d X (m + 1)).hom F : C(G, (resolutionX X (m + 1)).V)) (σ i) =
         Fintype.card ι • F := by
   rw [map_sum, ← Finset.sum_add_distrib]
-  simp [hom_d_succ, ContIntertwiningMap.sub_apply]
+  simp [hom_d_succ, sub_apply]
 
 /-- If every coefficient is its own additive inverse, then so is every element of every term of
 the coinduced resolution, the terms being iterated spaces of continuous functions into the
@@ -162,9 +162,10 @@ theorem homogeneousCochains.d_one_apply (a : (homogeneousCochains X).X 1) (g₀ 
     ((((homogeneousCochains X).d 1 (1 + 1)).hom a).val : C(G, C(G, C(G, X.V)))) g₀ g₁ g₂ =
       a.val g₁ g₂ - (a.val g₀ g₂ - a.val g₀ g₁) := by
   rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, ContIntertwiningMap.sub_apply,
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    ContinuousMap.const_apply, ContinuousMap.comp_apply]
+  rfl
 
 /-- A homogeneous one-cocycle satisfies `a g₀ g₂ = a g₀ g₁ + a g₁ g₂`. -/
 theorem homogeneousCochains.apply_eq_add_of_d_eq_zero {a : (homogeneousCochains X).X 1}
@@ -186,9 +187,10 @@ theorem homogeneousCochains.d_two_apply (a : (homogeneousCochains X).X 2) (g₀ 
         g₀ g₁ g₂ g₃ =
       a.val g₁ g₂ g₃ - (a.val g₀ g₂ g₃ - (a.val g₀ g₁ g₃ - a.val g₀ g₁ g₂)) := by
   rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, ContIntertwiningMap.sub_apply,
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    ContinuousMap.const_apply, ContinuousMap.comp_apply]
+  rfl
 
 /-! ### Classes of homogeneous cocycles -/
 
