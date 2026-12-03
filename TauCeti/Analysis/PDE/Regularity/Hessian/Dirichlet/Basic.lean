@@ -19,6 +19,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -93,8 +94,8 @@ to `u` and `-u`, gives `ū = 0`. For `p ≥ n` the hypothesis in `W^{2,n}_loc` h
 `u` itself. With a drift, Morrey's embedding for `p > n` makes `ū` moreover `C¹` in `Ω`, which the
 weak maximum principle with a drift
 (`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier`) asks for.
-For `u` in `W^{2,q}`, `q > n`, near every compact subset of `Ω`, Morrey's embedding on small balls
-makes `ū` `C¹` in `Ω` (`TauCeti.Wkp.contDiffOn_of_forall_exists_value_ae_eq`), and the weak maximum
+For `u` in `W^{2,q}`, `q > n`, near every compact subset of `Ω`, the interior Morrey embedding
+makes `ū` `C¹` in `Ω` (`TauCeti.Wkp.contDiffOn_preciseRepresentative`), and the weak maximum
 principle with a drift in `W^{2,n}_loc` applies.
 On a `C^{1,1}` domain, Gilbarg–Trudinger's Lemma 9.16 (in the `TauCeti` namespace,
 `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq`)
@@ -447,14 +448,14 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero (hp_
 /-- **Uniqueness for the Dirichlet problem with a drift and strong solutions in `W^{2,q}_loc`,
 `q > n`.** Let `Ω ⊆ F` be a bounded open set of dimension `n` whose image under a linear isometry
 `e : F ≃ₗᵢ[ℝ] ℝ × E` is a Lipschitz domain (for `F = ℝ × E`, take `e` the identity), let `n < 2p`
-and `p < ∞`, and let `n < q < ∞`. Let `A(x)` be positive definite, `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`,
+and `p < ∞`, and let `n < q ≤ ∞`. Let `A(x)` be positive definite, `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`,
 and `c(x) ≤ 0`, for almost every `x ∈ Ω`, and let the drift `b` satisfy `∫_Ω |b|ⁿ / det S < ∞` for
 the symmetric part `S = (A + A†) / 2` of `A`. If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = 0` almost everywhere on `Ω` and lies in `W^{2,q}` near every compact
 subset of `Ω`, then `u = 0`. -/
 theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_wkpLoc
     (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hq_top : q ≠ ⊤) (hqn : (finrank ℝ F : ℝ≥0∞) < q) (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E))
+    (hqn : (finrank ℝ F : ℝ≥0∞) < q) (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E))
     {Omega : Opens F} {L : ℝ≥0} (hΩ : (e '' (Omega : Set F)).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Omega : Set F)) {A : F → F →L[ℝ] F}
     (hA : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ)
@@ -479,12 +480,17 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_w
     ⟨Nat.one_le_cast.2 (e.toLinearEquiv.finrank_eq ▸ Module.finrank_pos)⟩
   -- By Morrey's embedding in `W^{2,q}`, `q > n`, near each point of `Ω`, `ū` is `C¹` in `Ω`.
   have hdiff : ContDiffOn ℝ 1 ū Omega := by
-    lift q to ℝ≥0 using hq_top
-    refine contDiffOn_of_forall_exists_value_ae_eq (j := 1) e (by exact_mod_cast hqn)
-      (hcont.mono subset_closure) fun x hx => ?_
+    refine contDiffOn_of_locally_contDiffOn fun x hx => ?_
     obtain ⟨V, hxV, hVΩ, v, hv⟩ := hloc {x} (singleton_subset_iff.2 hx) isCompact_singleton
-    exact ⟨V, singleton_subset_iff.1 hxV, hVΩ, v,
-      hv.trans (ae_restrict_of_ae_restrict_of_subset hVΩ huū)⟩
+    -- On `V` the precise representative of `v` is `C¹` and agrees with `ū` almost everywhere.
+    have hG := Wkp.contDiffOn_preciseRepresentative hqn 1 v
+    have hGū : ū =ᵐ[volume.restrict (V : Set F)]
+        MeasureTheory.preciseRepresentative volume (value 2 v) :=
+      (hv.trans (ae_restrict_of_ae_restrict_of_subset hVΩ huū)).symm.trans
+        (Wkp.ae_eq_preciseRepresentative 2 v)
+    exact ⟨V, V.isOpen, singleton_subset_iff.1 hxV, (hG.congr fun y hy =>
+      Measure.eqOn_open_of_ae_eq hGū V.isOpen ((hcont.mono subset_closure).mono hVΩ)
+        hG.continuousOn hy).mono inter_subset_right⟩
   -- Near each compact subset of `Ω`, `u` is some `w ∈ W^{2,n}(V)` solving the equation on `V`.
   have hloc' : ∀ K ⊆ (Omega : Set F), IsCompact K →
       ∃ (V : Opens F) (w : Wkp (volume : Measure F) V (finrank ℝ F) 2),

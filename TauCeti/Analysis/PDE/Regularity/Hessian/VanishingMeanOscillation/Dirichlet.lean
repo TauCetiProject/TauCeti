@@ -178,7 +178,7 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_m
       rw [norm_mul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
   refine eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_wkpLoc hp_top hpn
-    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp_top) hpn (LinearIsometryEquiv.refl ℝ _)
+    hpn (LinearIsometryEquiv.refl ℝ _)
     (by simpa using hΩ) hb (ae_of_all _ fun x ξ hξ =>
       (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hell x ξ))
     (PDE.setLIntegral_ofReal_norm_pow_div_det_ne_top hb.measure_lt_top.ne hlam
