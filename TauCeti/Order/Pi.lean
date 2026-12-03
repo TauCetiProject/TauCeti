@@ -27,7 +27,7 @@ theorem IsMin.apply {ι : Type*} {α : ι → Type*} [∀ i, Preorder (α i)]
 namespace OrderIso
 
 /-- Reindex a dependent product of ordered types along an equivalence of index types. -/
-def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, Preorder (α i)] (e : ι ≃ κ) :
+def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, LE (α i)] (e : ι ≃ κ) :
     (∀ i, α i) ≃o (∀ j, α (e.symm j)) :=
   { Equiv.piCongrLeft' α e with
     map_rel_iff' := by
@@ -36,19 +36,19 @@ def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, Preorder (α i)] (e
       exact (e.symm.surjective.forall (p := fun i ↦ x i ≤ y i)).symm }
 
 /-- Reindexing evaluates a function at the corresponding original coordinate. -/
-@[simp] theorem piCongrLeft'_apply {ι κ : Type*} (α : ι → Type*) [∀ i, Preorder (α i)]
+@[simp] theorem piCongrLeft'_apply {ι κ : Type*} (α : ι → Type*) [∀ i, LE (α i)]
     (e : ι ≃ κ) (x : ∀ i, α i) (j : κ) : piCongrLeft' α e x j = x (e.symm j) :=
   (rfl)
 
 /-- The inverse reindexing agrees with the inverse equivalence on dependent functions. -/
 @[simp] theorem piCongrLeft'_symm_apply {ι κ : Type*} (α : ι → Type*)
-    [∀ i, Preorder (α i)] (e : ι ≃ κ) (x : ∀ j, α (e.symm j)) :
+    [∀ i, LE (α i)] (e : ι ≃ κ) (x : ∀ j, α (e.symm j)) :
     (piCongrLeft' α e).symm x = (Equiv.piCongrLeft' α e).symm x :=
   (rfl)
 
 /-- The underlying equivalence of reindexing is `Equiv.piCongrLeft'`. -/
 @[simp] theorem toEquiv_piCongrLeft' {ι κ : Type*} (α : ι → Type*)
-    [∀ i, Preorder (α i)] (e : ι ≃ κ) :
+    [∀ i, LE (α i)] (e : ι ≃ κ) :
     (piCongrLeft' α e).toEquiv = Equiv.piCongrLeft' α e :=
   (rfl)
 
