@@ -307,8 +307,9 @@ theorem exists_continuousLinearEquiv_ker (hn : n ≠ 0) :
   let kerD := LinearMap.ker (R := 𝕜) (R₂ := 𝕜) (M := E) (M₂ := E'')
     (ContinuousLinearMap.toLinearMap (mfderiv I J f x))
   have hB (v : E) : B v = h.equiv (mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x v) := by
-    exact (ContinuousLinearEquiv.trans_apply A h.equiv v).trans (congrArg (fun Q : E →L[𝕜] E ↦
-      h.equiv (Q v)) hA)
+    have hv : B v = h.equiv (D v) := by
+      simp only [B, ContinuousLinearEquiv.trans_apply, ← hA, ContinuousLinearEquiv.coe_coe]
+    exact hv
   have hker (v : E) : v ∈ kerD ↔ (B v).1 = 0 := by
     rw [hB]
     exact LinearMap.mem_ker.trans (h.mfderiv_eq_zero_iff hn h.mem_domChart_source v)

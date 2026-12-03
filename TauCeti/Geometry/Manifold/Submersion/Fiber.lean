@@ -52,14 +52,8 @@ theorem exists_local_fiber_parametrization [I.Boundaryless]
   let g : kerD → E := fun v ↦ e x + a v
   let ρ : M → kerD := fun y ↦ L.symm ((h.equiv (e y)).2 - (h.equiv (e x)).2)
   have hg (v : kerD) : h.equiv (g v) = ((h.equiv (e x)).1, (h.equiv (e x)).2 + L v) := by
-    have ha : a v = mfderiv I 𝓘(𝕜, E) e x (Subtype.val v) :=
-      (ContinuousLinearMap.comp_apply (mfderiv I 𝓘(𝕜, E) e x)
-        (Submodule.subtypeL kerD) v).trans
-        (congrArg (fun w : E ↦ mfderiv I 𝓘(𝕜, E) e x w) (Submodule.subtypeL_apply kerD v))
-    have hv : h.equiv (a v) = (0, L v) :=
-      (congrArg (fun w : E ↦ h.equiv w) ha).trans (hL v)
-    exact (map_add h.equiv (e x) (a v)).trans
-      ((congrArg (h.equiv (e x) + ·) hv).trans (Prod.ext (add_zero _) rfl))
+    have hav : h.equiv (a v) = (0, L v) := hL v
+    apply Prod.ext <;> simp only [g, map_add, hav, Prod.fst_add, Prod.snd_add, add_zero]
   have hgd : ContMDiff 𝓘(𝕜, kerD) 𝓘(𝕜, E) n g := (contDiff_const.add a.contDiff).contMDiff
   have hed : ContMDiffOn 𝓘(𝕜, E) I n e.symm e.target := by
     rw [OpenPartialHomeomorph.extend_target']

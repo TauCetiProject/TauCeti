@@ -69,7 +69,8 @@ theorem OpenPartialHomeomorph.hasMFDerivAt_extend_symm_comp_add
     (he : e ∈ IsManifold.maximalAtlas I 1 M) {x : M} (hx : x ∈ e.source) (P : C →L[𝕜] E) :
     HasMFDerivAt 𝓘(𝕜, C) I
       ((e.extend I).symm ∘ fun v ↦
-        Add.add (α := E) (e.extend I x) (mfderiv I 𝓘(𝕜, E) (e.extend I) x (P v)))
+        -- Addition is in the model space, not in the tangent-space type alias.
+        e.extend I x + (show E from mfderiv I 𝓘(𝕜, E) (e.extend I) x (P v)))
       0 P := by
   let A : E →L[𝕜] E := mfderiv I 𝓘(𝕜, E) (e.extend I) x
   let a := A.comp P
@@ -92,5 +93,5 @@ theorem OpenPartialHomeomorph.hasMFDerivAt_extend_symm_comp_add
     simp only [hg0, a, ← ContinuousLinearMap.comp_assoc, hcomp, ContinuousLinearMap.id_comp]
   have hderiv : HasMFDerivAt 𝓘(𝕜, C) I ((e.extend I).symm ∘ g) 0 ((D (g 0)).comp a) :=
     hd.hasMFDerivAt.comp 0 hg
-  exact Eq.mp (congrArg (fun Q : C →L[𝕜] E ↦
-    HasMFDerivAt 𝓘(𝕜, C) I ((e.extend I).symm ∘ g) 0 Q) hda) hderiv
+  have hP : HasMFDerivAt 𝓘(𝕜, C) I ((e.extend I).symm ∘ g) 0 P := hda ▸ hderiv
+  exact hP
