@@ -139,7 +139,6 @@ with the profinite completion adjunction. -/
   GrpCat.adj.comp ProfiniteGrp.ProfiniteCompletion.adjunction
 
 /-- The unit of the adjunction is the inclusion of the generators. -/
-@[simp]
 theorem adj_unit_app_apply (X : Type u) (x : X) : adj.unit.app X x = of x :=
   (rfl)
 
