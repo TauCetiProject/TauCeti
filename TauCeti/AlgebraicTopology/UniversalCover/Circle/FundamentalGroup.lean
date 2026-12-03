@@ -394,7 +394,7 @@ theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] 
     {x : AddCircle p} {y : AddCircle q} (h : homeomorphAddCircle p q hp.out.ne' hq.out.ne' x = y)
     (g : FundamentalGroup (AddCircle p) x) :
     windingNumber (FundamentalGroup.mapOfEq
-        (homeomorphAddCircle p q hp.out.ne' hq.out.ne' : C(AddCircle p, AddCircle q)) h g) =
+        (homeomorphAddCircle p q hp.out.ne' hq.out.ne').toContinuousMap h g) =
       windingNumber g := by
   subst h
   -- A lift `f` of a loop of `ℝ ⧸ pℤ` rescales to the lift `f q / p` of its image, and the winding
@@ -411,7 +411,8 @@ theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] 
       simp only [Function.comp_apply, ContinuousMap.coe_mk, Path.map_coe]
       rw [← homeomorphAddCircle_apply_mk]
       exact congrArg _ (congrFun hf t))
-  rw [← Int.cast_inj (α := ℝ), FundamentalGroup.mapOfEq_apply]
+  rw [← Int.cast_inj (α := ℝ)]
+  erw [FundamentalGroup.mapOfEq_apply]
   refine (h₂.trans ?_).trans h₁.symm
   have := hq.out.ne'
   simp only [ContinuousMap.coe_mk]
@@ -500,8 +501,9 @@ private theorem monodromy_homeomorphMulEquivOfEq_fromPath (γ : Path (1 : Circle
       AddCircle.homeomorphCircle_symm_one]
   refine congrArg Subtype.val ((AddCircle.isCoveringMap_coe (2 * Real.pi)).monodromy_eq_of_map_eq
     (ey := ⟨a, ha⟩) (Path.Homotopic.Quotient.mk θ) ?_)
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply,
-    ← Path.Homotopic.Quotient.mk_map]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [← Path.Homotopic.Quotient.mk_map]
   -- Casting a path class casts its representative, and `Path.cast` does not change the
   -- underlying function. Both are unfolded definitionally rather than by `mk_cast` and
   -- `Path.cast_coe`, because the endpoint proofs supplied by `monodromy_eq_of_map_eq` are fibre

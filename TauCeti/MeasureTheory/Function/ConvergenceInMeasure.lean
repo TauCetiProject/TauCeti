@@ -53,7 +53,9 @@ This file also develops continuous and algebraic stability of `MeasureTheory.Ten
   (`MeasureTheory.tendsto_measure_le_enorm_mul`), such as square energies in probability.
 
 Convergence in measure transfers to an absolutely continuous finite measure, and is unchanged
-between equivalent finite measures.
+between equivalent finite measures. It can be localized: it suffices that on sets whose
+complements have small measure the functions agree with families converging in measure
+(`MeasureTheory.tendstoInMeasure_of_eqOn_of_tendsto_measure_compl`).
 
 ## Main results
 
@@ -82,6 +84,8 @@ between equivalent finite measures.
   constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
+* `MeasureTheory.tendsto_measure_lt_of_le_add`: vanishing upper tails pass to a function
+  dominated by another one plus a deterministic term tending to `0`.
 * `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
   finitely many events of vanishing measure has vanishing measure, along any filter and on varying
   spaces.
@@ -883,6 +887,22 @@ theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : Measurable
   · exact Set.mem_biUnion (Finset.mem_univ true) hxB
   · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
 
+/-- Convergence to `0` in outer measure of the upper tails is stable under deterministic
+perturbations that tend to `0`: if `d i x ≤ e i x + c i` with `c i → 0`, and
+`μ {x | ε < e i x} → 0` for every `ε > 0`, then `μ {x | ε < d i x} → 0` for every `ε > 0`. No
+measurability of the functions, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_lt_of_le_add {α ι : Type*} {mα : MeasurableSpace α} (μ : Measure α)
+    {l : Filter ι} {d e : ι → α → ℝ} {c : ι → ℝ} (hc : Tendsto c l (𝓝 0))
+    (hle : ∀ i x, d i x ≤ e i x + c i)
+    (he : ∀ ε > 0, Tendsto (fun i ↦ μ {x | ε < e i x}) l (𝓝 0)) :
+    ∀ ε > 0, Tendsto (fun i ↦ μ {x | ε < d i x}) l (𝓝 0) := by
+  intro ε hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (he (ε / 2) (half_pos hε))
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hc.eventually (gt_mem_nhds (half_pos hε))] with i hi
+  refine measure_mono fun x (hx : ε < d i x) ↦ (?_ : ε / 2 < e i x)
+  linarith [hle i x]
+
 /-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
 theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {p : ENNReal} [Fact (1 ≤ p)]
@@ -897,6 +917,33 @@ theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ :
   have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
     ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
   exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
+
+/-- **Localization of convergence in measure.** Suppose that for each level `R` the family
+`f` and its limit `g` agree on a set `A R` with families `F R` converging in measure to `G R`,
+and that the complements of the sets `A R` have measure tending to zero along a nontrivial
+filter. Then `f` converges in measure to `g`. Neither the sets `A R` nor the functions need be
+measurable. -/
+theorem tendstoInMeasure_of_eqOn_of_tendsto_measure_compl {α ι κ E : Type*} [EDist E]
+    {m : MeasurableSpace α} {μ : Measure α} {l : Filter ι} {L : Filter κ} [L.NeBot]
+    {f : ι → α → E} {g : α → E} {F : κ → ι → α → E} {G : κ → α → E} {A : κ → Set α}
+    (hF : ∀ R, TendstoInMeasure μ (F R) l (G R))
+    (hf : ∀ R i, Set.EqOn (f i) (F R i) (A R)) (hg : ∀ R, Set.EqOn g (G R) (A R))
+    (hA : Tendsto (fun R ↦ μ (A R)ᶜ) L (𝓝 0)) :
+    TendstoInMeasure μ f l g := by
+  intro ε hε
+  refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
+  have hη₂ : 0 < η / 2 := ENNReal.half_pos hη.ne'
+  obtain ⟨R, hR⟩ := (ENNReal.tendsto_nhds_zero.1 hA (η / 2) hη₂).exists
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 (hF R ε hε) (η / 2) hη₂] with i hi
+  calc
+    _ ≤ μ ({x | ε ≤ edist (F R i x) (G R x)} ∪ (A R)ᶜ) := measure_mono fun x hx ↦ by
+        by_cases hxA : x ∈ A R
+        · left
+          simpa only [Set.mem_ofPred_eq, hf R i hxA, hg R hxA] using hx
+        · exact Or.inr hxA
+    _ ≤ μ {x | ε ≤ edist (F R i x) (G R x)} + μ (A R)ᶜ := measure_union_le _ _
+    _ ≤ η / 2 + η / 2 := add_le_add hi hR
+    _ = η := ENNReal.add_halves η
 
 end MeasureTheory
 

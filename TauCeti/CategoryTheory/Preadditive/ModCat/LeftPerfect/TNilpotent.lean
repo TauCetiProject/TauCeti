@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.TNilpotent.Basic
 public import TauCeti.Order.Superfluous
 
+import TauCeti.CategoryTheory.Limits.Shapes.Products
+
 /-!
 # T-nilpotence, Bass modules and Nakayama's lemma for all modules
 
@@ -155,8 +157,7 @@ theorem smul_bassModule_eq_top (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1))
     (hf : ∀ i, f i ∈ I.hom (c i) (c (i + 1))) : I.smul (bassModule c f) = ⊤ := by
   -- Each stage `Hom(-, cᵢ)` of the colimit maps into `I · Hom(-, cᵢ₊₁)` along `fᵢ`.
   let F := bassDiagram c f
-  have : Epi (Sigma.desc (colimit.ι F)) := by
-    simpa only [bassTelescope_g] using (shortExact_bassTelescope c f).epi_g
+  have : Epi (Sigma.desc (colimit.ι F)) := (colimit.isColimit F).epi_sigmaDesc
   rw [eq_top_iff, ← (Submodule.range_eq_top_iff _).2 this, Submodule.range_sigma]
   refine iSup_le fun i ↦ ?_
   rw [Sigma.ι_comp_desc, ← colimit.w F (homOfLE (Nat.le_succ i))]

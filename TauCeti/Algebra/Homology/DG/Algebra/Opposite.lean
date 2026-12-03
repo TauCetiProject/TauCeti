@@ -92,4 +92,3 @@ theorem gradedOpposite_toIsNonUnitalDGAlgebra (h : IsDGAlgebra G.piece d) :
 end IsDGAlgebra
 
 end TauCeti
-
