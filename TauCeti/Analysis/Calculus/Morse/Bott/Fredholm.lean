@@ -52,22 +52,30 @@ of the space of trajectories from `C` to `D` near `γ`, before dividing by the t
 time. The spectral gaps come from the finiteness of the spectrum
 (`Module.End.eventually_nhdsNE_not_hasEigenvalue`).
 
-For the weight `δ log (cosh s)`, of slope `δ tanh s`, this holds for every `0 < δ < δ₀`. When `p`
-is a nondegenerate critical point, the index is the Morse count `morseIndex f p - morseIndex f q`,
-with no regularity or Łojasiewicz assumption at the ends. When `q` is nondegenerate too, the free
-variables vanish and this is the index of the unweighted linearized operator
+For the weight `δ log (cosh s)`, of slope `δ tanh s`, this holds for every `0 < δ < δ₀`. The
+threshold is assembled from a statement for explicitly given spectral gaps, which assumes the
+weighted-tail condition instead of proving it
+(`IsIntegralCurve.isFredholm_and_index_coprod_endTailL_hessianOperator`). When `p` is a
+nondegenerate critical point, the free variable at `-∞` vanishes and the index is the Morse count
+`morseIndex f p - morseIndex f q`, with no regularity or Łojasiewicz assumption at `p`; the
+weighted-tail condition for the free variables at `q` is still assumed. When `q` is nondegenerate
+too, the free variables vanish and this is the index of the unweighted linearized operator
 `IsIntegralCurve.index_trajectoryOperator_hessianOperator`: the operator with free endpoints
 reduces to the fixed-end Morse operator.
 
 ## Main results
 
+* `IsIntegralCurve.isFredholm_and_index_coprod_endTailL_hessianOperator`: for slopes with limits
+  inside given punctured spectral gaps at zero, and weights meeting the weighted-tail condition,
+  the extended operator is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
 * `IsIntegralCurve.exists_index_coprod_endTailL_hessianOperator`: a threshold `δ₀ > 0` below
   which every weight gives the weighted-tail condition and the extended operator is Fredholm of
   index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
 * `IsIntegralCurve.exists_index_coprod_endTailL_hessianOperator_log_cosh`: the same for the
   weights `δ log (cosh s)` with `0 < δ < δ₀`.
 * `IsIntegralCurve.exists_index_coprod_endTailL_hessianOperator_of_isNondegenerateCriticalPoint`:
-  from a nondegenerate critical point the index is `morseIndex f p - morseIndex f q`.
+  from a nondegenerate critical point the extended operator is Fredholm of index
+  `morseIndex f p - morseIndex f q`, assuming the weighted-tail condition at `q`.
 
 ## References
 
@@ -88,10 +96,19 @@ namespace IsIntegralCurve
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {f : E → ℝ} {γ : ℝ → E} {p q : E}
 
-/-- The extended operator along `γ` for slopes with limits inside the punctured spectral gaps
-`(-εp, εp)` of `Hess f(p)` and `(-εq, εq)` of `Hess f(q)` at zero: it is Fredholm of index
-`morseIndex f p - morseIndex f q + dim ker Hess f(p)`. -/
-private theorem isFredholm_coprod_endTailL_hessianOperator_and_index
+/-- **The Morse–Bott linearization with free endpoints, for given spectral gaps.** Let `γ` be a
+negative gradient trajectory of a `C²` function `f` on a finite-dimensional real inner product
+space, from `p` at `-∞` to `q` at `+∞`. Suppose `Hess f(p)` has no nonzero eigenvalue in
+`(-εp, εp)` and `Hess f(q)` none in `(-εq, εq)`, and let `c` be a continuous slope with limits
+`δ⁻ ∈ (-εp, 0)` at `-∞` and `δ⁺ ∈ (0, εq)` at `+∞`. For any weight `w` and cutoffs `χ` whose end
+tails of the free variables `v ∈ ker Hess f(p)` and `v ∈ ker Hess f(q)` lie in `L²` (the
+hypothesis `hmem`), the trajectory operator `u ↦ u' + (Hess f(γ) - c) u` with these free variables
+adjoined is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
+
+No regularity or Łojasiewicz assumption is made at the ends: the gaps and the weighted-tail
+condition are hypotheses, so this form can be applied with gaps chosen uniformly over a family of
+trajectories. The gaps exist by `Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue`. -/
+theorem isFredholm_and_index_coprod_endTailL_hessianOperator
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) {εp εq : ℝ}
     (hgapp : ∀ μ, μ ≠ 0 → dist μ 0 < εp →
@@ -194,7 +211,7 @@ theorem exists_index_coprod_endTailL_hessianOperator
   exact ⟨Fin.forall_fin_two.2 ⟨fun v hv ↦ hmemp hw (hχ 0) (hχ' 0) (hχ₁ 0) hχ₀ (hwδ 0)
     (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2, fun v hv ↦ hmemq hw (hχ 1) (hχ' 1) (hχ₁ 1) hχ₁'
     (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2⟩,
-    fun hmem AL hAL ↦ isFredholm_coprod_endTailL_hessianOperator_and_index hγ hf hbot htop hgapp
+    fun hmem AL hAL ↦ isFredholm_and_index_coprod_endTailL_hessianOperator hγ hf hbot htop hgapp
       hgapq hc hcbot hctop (by linarith) hδminus hδplus (hδplus'.trans_le h₄) hmem AL hAL⟩
 
 /-- **The weights `δ log (cosh s)`.** Under the hypotheses of
@@ -244,8 +261,10 @@ theorem exists_index_coprod_endTailL_hessianOperator_log_cosh
 /-- **A nondegenerate starting point.** Let `γ` be a negative gradient trajectory of a `C²`
 function from a nondegenerate critical point `p` to a critical point `q`. The Hessian at `p` has
 zero kernel, so the free endpoint variable at `-∞` vanishes, and there is a threshold `δ₀ > 0` such
-that for every slope with limits in `(-δ₀, 0)` and `(0, δ₀)` the extended operator has index
-`morseIndex f p - morseIndex f q`. When `q` is nondegenerate too, both free endpoint variables
+that for every slope with limits in `(-δ₀, 0)` and `(0, δ₀)`, and every weight and cutoffs meeting
+the weighted-tail condition `hmem` (which is assumed here, and is vacuous at `p`), the extended
+operator is Fredholm of index `morseIndex f p - morseIndex f q`. No regularity or Łojasiewicz
+assumption is made at `p`. When `q` is nondegenerate too, both free endpoint variables
 vanish and this is the index of the unweighted linearized operator
 `IsIntegralCurve.index_trajectoryOperator_hessianOperator`: with free endpoints the operator
 reduces to the fixed-end Morse operator. -/
@@ -262,18 +281,23 @@ theorem exists_index_coprod_endTailL_hessianOperator_of_isNondegenerateCriticalP
         ((trajectoryOperator (p := 2) AL).coprod (endTailL
             (K := ![LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E),
               LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)])
+            w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).IsFredholm ∧
+          ((trajectoryOperator (p := 2) AL).coprod (endTailL
+            (K := ![LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E),
+              LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)])
             w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).index =
-          (morseIndex f p : ℤ) - morseIndex f q := by
+            (morseIndex f p : ℤ) - morseIndex f q := by
   obtain ⟨εp, hεp, hgapp⟩ := Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue
     (hessianOperator f p : E →ₗ[ℝ] E) 0
   obtain ⟨εq, hεq, hgapq⟩ := Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue
     (hessianOperator f q : E →ₗ[ℝ] E) 0
   refine ⟨min εp εq, lt_min hεp hεq,
     fun hc hcbot hctop hδminus' hδminus hδplus hδplus' hmem AL hAL ↦ ?_⟩
-  rw [(isFredholm_coprod_endTailL_hessianOperator_and_index hγ hf hbot htop hgapp hgapq hc hcbot
-      hctop (by linarith [min_le_left εp εq]) hδminus hδplus
-      (hδplus'.trans_le (min_le_right _ _)) hmem AL hAL).2,
-    LinearMap.ker_eq_bot.2 hp.isInvertible_hessianOperator.injective, finrank_bot, Nat.cast_zero,
-    add_zero]
+  have h := isFredholm_and_index_coprod_endTailL_hessianOperator hγ hf hbot htop hgapp hgapq hc
+    hcbot hctop (by linarith [min_le_left εp εq]) hδminus hδplus
+    (hδplus'.trans_le (min_le_right _ _)) hmem AL hAL
+  refine ⟨h.1, ?_⟩
+  rw [h.2, LinearMap.ker_eq_bot.2 hp.isInvertible_hessianOperator.injective, finrank_bot,
+    Nat.cast_zero, add_zero]
 
 end IsIntegralCurve
