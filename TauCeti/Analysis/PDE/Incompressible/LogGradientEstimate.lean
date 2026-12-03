@@ -267,17 +267,13 @@ private theorem entryL_apply (e v : E) (A : E →L[ℝ] E) :
   simp [entryL, componentL_apply]
 
 /-- If `U ∈ Lʳ`, the distributional derivatives of the components of `u` are the entries of
-`U`. -/
+`U`. This is `TauCeti.HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_compLp_eq` for the
+coordinate functional `componentL e`, whose composition with evaluation at `v` is `entryL e v`. -/
 private theorem lineDerivOp_compLp_componentL (hU : HasWeakFDerivOn volume ⊤ u U)
     (hUr : MemLp U r volume) (e v : E) :
     ∂_{v} ((componentL e).compLp u : 𝓢'(E, ℂ)) =
-      ((entryL e v).compLp (hUr.toLp U) : Lp ℂ r (volume : Measure E)) := by
-  refine HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq ?_
-  refine (((hU.hasWeakLineDerivOn v).clm_comp (componentL e)).congr_ae
-    (ae_restrict_of_ae ((componentL e).coeFn_compLp' u).symm)).congr_ae_deriv
-    (ae_restrict_of_ae ?_)
-  filter_upwards [(entryL e v).coeFn_compLp (hUr.toLp U), hUr.coeFn_toLp] with x hx hx'
-  rw [hx, hx', entryL_apply, componentL_apply]
+      ((entryL e v).compLp (hUr.toLp U) : Lp ℂ r (volume : Measure E)) :=
+  hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr (componentL e) v
 
 /-- For unit vectors `e` and `v`, the entry `⟪e, U v⟫` has `Lʳ` norm at most that of `U`. -/
 private theorem norm_compLp_entryL_le (hUr : MemLp U r volume) {e v : E} (he : ‖e‖ = 1)

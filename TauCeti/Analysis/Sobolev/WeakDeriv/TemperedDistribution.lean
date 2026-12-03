@@ -65,6 +65,22 @@ theorem HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
     neg_smul, integral_neg, Complex.coe_smul]
   exact neg_eq_iff_eq_neg.mpr hweak
 
+/-- If `u ∈ Lᵖ` has weak derivative `U ∈ L^q` on the whole space, then for every real-linear map
+`L` into a complex space the tempered derivative of `L ∘ u` in the direction `v` is the function
+`x ↦ L (U x v)`. For `L` a coordinate functional this computes the derivatives of the components
+of a real vector field. -/
+theorem HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_compLp_eq {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {u : Lp G p μ} {U : E → E →L[ℝ] G}
+    (hU : HasWeakFDerivOn μ ⊤ u U) (hUq : MemLp U q μ) (L : G →L[ℝ] F) (v : E) :
+    ∂_{v} (Lp.toTemperedDistribution (L.compLp u)) =
+      Lp.toTemperedDistribution ((L ∘L ContinuousLinearMap.apply ℝ G v).compLp (hUq.toLp U)) := by
+  refine HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq ?_
+  refine (((hU.hasWeakLineDerivOn v).clm_comp L).congr_ae
+    (ae_restrict_of_ae (L.coeFn_compLp' u).symm)).congr_ae_deriv (ae_restrict_of_ae ?_)
+  filter_upwards [(L ∘L ContinuousLinearMap.apply ℝ G v).coeFn_compLp (hUq.toLp U),
+    hUq.coeFn_toLp] with x hx hx'
+  rw [hx, hx', ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
+
 variable [IsLocallyFiniteMeasure μ]
 
 omit [FiniteDimensional ℝ E] in
