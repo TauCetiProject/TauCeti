@@ -24,7 +24,7 @@ the height `R - 1` and the translate `v(s - 2R, t)` beyond the height `R + 1`
 realization `D_{w_R} : W^{1,2}(ℂ, V) → L²(ℂ, V)` of the linearized Floer operator of the PSS
 plane along `w_R` (`TauCeti.SymplecticForm.floerConformalSobolevOperator` for the cylindrical
 weight) is Fredholm for every `R ≥ 1`
-(`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_preglueEnd`), when the
+(`TauCeti.Floer.PSSPlane.isFredholm_floerConformalSobolevOperator_preglueEnd`), when the
 one-periodic orbits of `H` in `K` are nondegenerate.
 
 The Fredholm property of the operator of a PSS plane only involves the end of the plane
@@ -34,13 +34,13 @@ equation, and `x` need not be an orbit: they only enter through the smoothness o
 (`TauCeti.Floer.PSSPlane.contDiff_preglueEnd`). On the part `‖z‖ > exp (2π (R + 1))` of the plane:
 
 * `w_R` solves the Floer equation of the PSS plane
-  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueEnd`): read in the end lift it
+  (`TauCeti.Floer.PSSPlane.isComplexLinearMap_perturbedFDeriv_preglueEnd`): read in the end lift it
   is a translate of `v`, which solves the Floer equation of the cylinder, and the end lift carries
   the Floer equation of the cylinder back to the plane
   (`TauCeti.SymplecticForm.`
   `isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift`);
 * the energy of `w_R` is at most that of `v`
-  (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_preglueEnd_le`), by the invariance of the
+  (`TauCeti.Floer.PSSPlane.setLIntegral_floerEnergyDensity_preglueEnd_le`), by the invariance of the
   energy under the end lift and under translations of the cylinder.
 
 This supplies the closed range of `D_{w_R}`, which together with a vanishing cokernel gives its
@@ -62,15 +62,11 @@ open Set Function Filter MeasureTheory
 open TauCeti.Complex (realChart contDiff_realChart)
 open scoped Topology NNReal Real Manifold
 
-namespace TauCeti
+namespace TauCeti.Floer.PSSPlane
 
-variable {V : Type*}
+open SymplecticForm
 
-namespace SymplecticForm
-
-open Floer Floer.PSSPlane
-
-variable [NormedAddCommGroup V]
+variable {V : Type*} [NormedAddCommGroup V]
 
 section End
 
@@ -234,6 +230,4 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
       hR))
     exact lintegral_mono_set fun z hz ↦ hrR hz
 
-end SymplecticForm
-
-end TauCeti
+end TauCeti.Floer.PSSPlane

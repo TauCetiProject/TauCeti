@@ -224,11 +224,11 @@ theorem typeABoxTensorConeEquiv_comp_typeABoxTensorDifferential :
     (φ.val ∘ Sum.inl) (φ.val ∘ Sum.inr)
   rw [← hφ] at h
   refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-  · simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  · simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       coe_typeABoxTensorConeEquiv_apply_fst, coe_typeABoxTensorDifferential_apply,
       LinearMap.mappingCone_apply, Submodule.coe_neg]
     rw [h, Sum.elim_comp_inl, neg_eq_self_of_charTwo R]
-  · simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  · simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       coe_typeABoxTensorConeEquiv_apply_snd, coe_typeABoxTensorDifferential_apply,
       LinearMap.mappingCone_apply, Submodule.coe_add, coe_typeABoxTensorMap_apply]
     rw [h, Sum.elim_comp_inr, coe_typeABoxTensorConeEquiv_apply_fst]
@@ -312,7 +312,7 @@ theorem exact_typeABoxTensor_cone :
         (LinearMap.inr_comp_eq_mappingCone_comp_inr _ _) := by
     refine LinearMap.ext fun c => ?_
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, eq_comm, LinearEquiv.symm_apply_eq,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eq_comm, LinearEquiv.symm_apply_eq,
       LinearMap.homologyMap_mk, LinearMap.homologyMap_mk, LinearEquiv.homologyEquiv_mk]
     exact congrArg _ (Subtype.ext (E.apply_symm_apply _).symm)
   have hfst : LinearMap.homologyMap (typeABoxTensorConeFst N N' Mm F hF hF') hC hN
@@ -321,7 +321,7 @@ theorem exact_typeABoxTensor_cone :
         (LinearMap.fst_comp_mappingCone _ _) ∘ₗ HE.toLinearMap := by
     refine LinearMap.ext fun c => ?_
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.homologyEquiv_mk,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.homologyEquiv_mk,
       LinearMap.homologyMap_mk, LinearMap.homologyMap_mk]
     -- `typeABoxTensorConeFst` is the projection `fst` after the equivalence, by definition.
     rfl
