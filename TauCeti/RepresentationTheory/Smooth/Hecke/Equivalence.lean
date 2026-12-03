@@ -79,7 +79,7 @@ private theorem representationOfHeckeModuleOp_apply_smul (g : G) (f : HeckeAlgeb
       (↑(HeckeAlgebra.ofCompactlySupported (μ := μ)
         (compactlySupportedRep A G G A g f.toCompactlySupported)) :
         Unitization A (HeckeAlgebra μ)) • m := by
-  rw [representationOfHeckeModuleOp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [representationOfHeckeModuleOp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     (TensorOverSelf.mulLinearEquiv hM).symm_apply_eq.2 (by rw [TensorOverSelf.mulLinearEquiv_apply,
       TensorOverSelf.mulMap_tmul]), TensorOverSelf.lift_tmul, translatedAction_apply]
 
