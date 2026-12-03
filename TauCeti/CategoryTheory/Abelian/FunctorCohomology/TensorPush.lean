@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.LinearAlgebra.TensorProduct.Map
@@ -68,11 +68,8 @@ variable {C : Type u} [Category.{v} C] {S : Type w} [CommRing S]
 /-- For a functor `Φ : C ⥤ ModuleCat S` and an `S`-module `M`, the coefficient functor
 `c ↦ M ⊗[S] Φ(c)` into abelian groups. -/
 @[expose] noncomputable def tensorCoeff (Φ : C ⥤ ModuleCat.{w} S) (M : Type w) [AddCommGroup M]
-    [Module S M] : C ⥤ AddCommGrpCat.{w} where
-  obj c := AddCommGrpCat.of (M ⊗[S] Φ.obj c)
-  map u := AddCommGrpCat.ofHom ((Φ.map u).hom.lTensor M).toAddMonoidHom
-  map_id c := by ext x; simp [LinearMap.lTensor_id]
-  map_comp u v := by ext x; simp [LinearMap.lTensor_comp]
+    [Module S M] : C ⥤ AddCommGrpCat.{w} :=
+  Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S M) ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
 
 @[simp]
 lemma tensorCoeff_map_tmul (Φ : C ⥤ ModuleCat.{w} S) {M : Type w} [AddCommGroup M] [Module S M]
@@ -85,12 +82,10 @@ variable {M M' M'' : Type w} [AddCommGroup M] [Module S M]
 
 /-- The natural transformation `M ⊗ Φ ⟶ M' ⊗ Φ` induced by an `S`-linear map `f : M →ₗ[S] M'`. -/
 noncomputable def tensorCoeffMap (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M') :
-    tensorCoeff Φ M ⟶ tensorCoeff Φ M' where
-  app c := AddCommGrpCat.ofHom (f.rTensor (Φ.obj c)).toAddMonoidHom
-  naturality c d u := by
-    refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun z ↦ ?_)
-    exact LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor M f (Φ.map u).hom).trans
-      (LinearMap.lTensor_comp_rTensor _ f (Φ.map u).hom).symm) z
+    tensorCoeff Φ M ⟶ tensorCoeff Φ M' :=
+  Functor.whiskerLeft Φ
+    (Functor.whiskerRight ((MonoidalCategory.tensoringLeft (ModuleCat.{w} S)).map
+      (ModuleCat.ofHom f)) (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
 
 @[simp]
 lemma tensorCoeffMap_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M') (c : C)
@@ -101,22 +96,22 @@ lemma tensorCoeffMap_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M') 
 @[simp]
 lemma tensorCoeffMap_id (Φ : C ⥤ ModuleCat.{w} S) :
     tensorCoeffMap Φ (LinearMap.id : M →ₗ[S] M) = 𝟙 (tensorCoeff Φ M) := by
-  ext c x; simp [tensorCoeffMap]; rfl
+  simp [tensorCoeffMap, tensorCoeff]
 
 @[simp]
 lemma tensorCoeffMap_comp (Φ : C ⥤ ModuleCat.{w} S) (f : M →ₗ[S] M') (g : M' →ₗ[S] M'') :
     tensorCoeffMap Φ (g ∘ₗ f) = tensorCoeffMap Φ f ≫ tensorCoeffMap Φ g := by
-  ext c x; simp [tensorCoeffMap, LinearMap.rTensor_comp]; rfl
+  simp [tensorCoeffMap, tensorCoeff]
 
 @[simp]
 lemma tensorCoeffMap_zero (Φ : C ⥤ ModuleCat.{w} S) :
     tensorCoeffMap Φ (0 : M →ₗ[S] M') = 0 := by
-  ext c x; simp [tensorCoeffMap]; rfl
+  ext c; simp [tensorCoeffMap]; rfl
 
 @[simp]
 lemma tensorCoeffMap_add (Φ : C ⥤ ModuleCat.{w} S) (f g : M →ₗ[S] M') :
     tensorCoeffMap Φ (f + g) = tensorCoeffMap Φ f + tensorCoeffMap Φ g := by
-  ext c x; simp [tensorCoeffMap]; rfl
+  ext c; simp [tensorCoeffMap]; rfl
 
 /-- If `f ⊗ id` is bijective on `M ⊗[S] Φ(c)` for every object `c`, then `tensorCoeffMap Φ f` is
 an isomorphism of functors. -/
