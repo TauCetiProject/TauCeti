@@ -86,11 +86,8 @@ theorem inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct (hk : Matrix.P
   set A : Matrix (Fin n) (Fin n) ℝ :=
     Matrix.of (fun i j ↦ k (xs i) (xs j)) + ((n : ℝ) * lam) • 1 with hA
   -- The regularized Gram matrix and its inverse are symmetric.
-  have hAT : A⁻¹ᵀ = A⁻¹ := by
-    rw [transpose_nonsing_inv, hA, transpose_add, transpose_smul, transpose_one]
-    congr 3
-    ext i j
-    exact hk.isHermitian.isSymm.apply _ _
+  have hAT : A⁻¹ᵀ = A⁻¹ :=
+    ((hk.submatrix xs).isHermitian.add (isHermitian_one.smul (IsSelfAdjoint.all _))).inv.isSymm
   rw [cmeWeights_def, ← hA, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, hAT]
   simp only [sum_inner, real_inner_smul_left, PosSemidef.inner_kolmogorovFeature, dotProduct]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hk.isHermitian.isSymm.apply]
