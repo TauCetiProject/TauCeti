@@ -46,7 +46,8 @@ over every field of characteristic not two.
 
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular`:
 
-* `map_baseChangeHopfIdeal_orthogonalHopfIdeal`: it commutes with base change.
+* `map_baseChangeHopfIdeal_orthogonalHopfIdeal`: the Hopf ideal `orthogonalHopfIdeal` of the upper
+  triangular subgroup commutes with base change along any `R → K`.
 * `exists_conjugate_orthogonalHopfIdeal_le`: a reduced, connected, solvable closed subgroup of
   `SO_l^J` is contained in a conjugate of the upper triangular subgroup.
 * `isBorelCandidate_orthogonalHopfIdeal`: the upper triangular subgroup is smooth, geometrically
