@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Invertible.Basic
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Regular.SMul
+public import Mathlib.Algebra.Ring.NonZeroDivisors
 
 /-!
 # Nonzerodivisors under multiplicative isomorphisms
@@ -19,6 +20,9 @@ the elements whose left multiplication is injective: `a` is `IsSMulRegular` in `
 `Equiv.isSMulRegular_congr` to an element acting on its own ring, where the compatibility
 hypothesis is `map_mul`.
 
+Over a commutative ring, `IsSMulRegular R a` is equivalent to `a ∈ nonZeroDivisors R`
+(`TauCeti.isSMulRegular_iff_mem_nonZeroDivisors`).
+
 Over a scalar ring in which `2` is invertible, doubling is injective on every module
 (`TauCeti.isSMulRegular_two`): the module has no `2`-torsion. When `IsSMulRegular M (2 : R)` is
 supplied directly, `IsSMulRegular.eq_zero_of_add_self` and `IsSMulRegular.eq_zero_of_eq_neg` deduce
@@ -28,6 +32,12 @@ supplied directly, `IsSMulRegular.eq_zero_of_add_self` and `IsSMulRegular.eq_zer
 public section
 
 namespace TauCeti
+
+/-- Over a commutative ring, scalar multiplication by a ring element is injective exactly
+when the element is a nonzerodivisor. -/
+theorem isSMulRegular_iff_mem_nonZeroDivisors {R : Type*} [CommRing R] (a : R) :
+    IsSMulRegular R a ↔ a ∈ nonZeroDivisors R :=
+  isLeftRegular_iff_isRegular.trans isRegular_iff_mem_nonZeroDivisors
 
 /-- Invertibility of `2` in the scalar ring makes doubling injective on the module. -/
 theorem isSMulRegular_two (R J : Type*) [CommRing R] [AddCommGroup J] [Module R J]
