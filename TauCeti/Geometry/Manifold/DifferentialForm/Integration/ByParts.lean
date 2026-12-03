@@ -52,14 +52,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {j k : ℕ}
 
-/-- Casting a rough form along an equality of degrees evaluates on the cast tuple. -/
-private theorem cast_roughForm_apply {m n : ℕ} (h : m = n) (φ : RoughForm I M ℝ m) (x : M)
-    (v : Fin n → TangentSpace I x) :
-    LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ x v =
-      φ x (v ∘ Fin.cast h) := by
-  subst h
-  rfl
-
 /-- Casting a rough form along an equality of degrees preserves its regularity. -/
 private theorem isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n) {r : WithTop ℕ∞}
     {φ : RoughForm I M ℝ m} :
@@ -118,21 +110,18 @@ theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + 
     refine hcψ.of_isClosed_subset (isClosed_tsupport _) ?_
     rw [tsupport_cast h₁]
     exact tsupport_wedge_subset_right _ _
-  -- Give the support lemma the model fibre explicitly, as in
-  -- `integralTopForm_mextDeriv_eq_zero_of_disjoint_boundary`.
   have hcB : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ)
       ((-1 : ℝ) ^ j • B)) :=
     hcψ.of_isClosed_subset (isClosed_tsupport _)
-      ((_root_.tsupport_smul_subset_right (fun _ : M ↦ (-1 : ℝ) ^ j)
-        (show M → E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ from B)).trans
-          ((tsupport_wedge_subset_right _ _).trans (RoughForm.tsupport_mextDeriv_subset ψ)))
+      ((RoughForm.tsupport_smul_subset _ B).trans
+        ((tsupport_wedge_subset_right _ _).trans (RoughForm.tsupport_mextDeriv_subset ψ)))
   -- The Leibniz rule `d (η ∧ ψ) = dη ∧ ψ + (-1) ^ j η ∧ dψ`.
   have hL : mextDeriv (η.wedge ψ) = A + (-1 : ℝ) ^ j • B := by
     funext x
     ext v
     rw [mextDeriv_wedge (((isSmoothForm_def _ _).1 hη).mdifferentiableAt (by simp))
       (((isSmoothForm_def _ _).1 hψ).mdifferentiableAt (by simp)) v, Pi.add_apply,
-      Pi.smul_apply, add_apply, smul_apply, cast_roughForm_apply]
+      Pi.smul_apply, add_apply, smul_apply, RoughForm.cast_apply]
     -- The transport along `j + (k + 1) = j + k + 1` in the second term is the identity.
     rfl
   -- Stokes' theorem for the compactly supported `C¹` form `η ∧ ψ`.
