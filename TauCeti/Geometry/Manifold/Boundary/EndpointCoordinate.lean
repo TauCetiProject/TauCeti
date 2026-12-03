@@ -28,8 +28,8 @@ oriented endpoints are counted
 * **Coordinates at endpoints.** A half-open chart `[0, δ) ≃ₜ N` at a point `q` gives an injective
   path from `q` filling a neighbourhood of `q` (`TauCeti.exists_injOn_path_of_homeomorph_Ico`).
   Along it, a continuous function ordering the space like the coordinates near each point is
-  injective (`TauCeti.injOn_mul_comp_of_forall_eventually`, which reads injectivity off the
-  pointwise monotonicity, `TauCeti.injOn_of_forall_lt_or_lt`). If moreover `s κ → -∞` at `q` for
+  injective (`TauCeti.injOn_comp_of_forall_eventually`, which reads injectivity off the pointwise
+  monotonicity, `Set.OrdConnected.injOn_of_forall_lt_or_lt`). If moreover `s κ → -∞` at `q` for
   a sign `s`, and `ε κ` orders the space near every other point like the coordinates there, for a
   sign `ε`, then `ε s exp (s κ)`, set to `0` at `q`, is a coordinate at `q` with a local minimum
   there when `ε s = 1` and a local maximum when `ε s = -1`
@@ -124,8 +124,8 @@ theorem exists_pullback_orientingCoordinates {Y Z : Type*} [TopologicalSpace Y]
       hUO ▸ inter_subset_left, fun w hw ↦ ?_, fun w hw w' hw' hww' ↦ ?_⟩
     · rw [hU z hz] at hw
       obtain ⟨hwS, hwU⟩ := hw
-      exact ((show ContinuousAt (g (π z)) (π w) from hgc ⟨π z, hz⟩ ⟨π w, hwS⟩ hwU).comp
-        hπc.continuousAt).continuousWithinAt
+      have hgw : ContinuousAt (g (π z)) (π w) := hgc ⟨π z, hz⟩ ⟨π w, hwS⟩ hwU
+      exact (hgw.comp hπc.continuousAt).continuousWithinAt
     · rw [hU z hz] at hw hw'
       obtain ⟨hwS, hwU⟩ := hw
       obtain ⟨hw'S, hw'U⟩ := hw'
@@ -195,26 +195,25 @@ theorem exists_injOn_path_of_homeomorph_Ico {X : Type*} [TopologicalSpace X] {q 
 
 /-- **A function ordering a path like local coordinates is injective along it.** Let `γ` be a path,
 continuous and injective on `[0, δ')`, through points of a set `P'` carrying functions `ref z`,
-continuous and injective near `z`. If near each `γ u`, `u > 0`, the function `ε κ` orders the space
-as `ref (γ u)` does, on both sides, and `κ` is continuous there, then `ε κ ∘ γ` is injective on
+continuous and injective near `z`. If near each `γ u`, `u > 0`, the function `k` orders the space
+as `ref (γ u)` does, on both sides, and `k` is continuous there, then `k ∘ γ` is injective on
 `(0, δ')`. -/
-theorem injOn_mul_comp_of_forall_eventually {X : Type*} [TopologicalSpace X] {P' : Set X}
+theorem injOn_comp_of_forall_eventually {X : Type*} [TopologicalSpace X] {P' : Set X}
     {ref : X → X → ℝ} {Uref : X → Set X}
-    (hUref : ∀ z ∈ P', IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ P' ∧ ContinuousOn (ref z) (Uref z) ∧
+    (hUref : ∀ z ∈ P', IsOpen (Uref z) ∧ z ∈ Uref z ∧ ContinuousOn (ref z) (Uref z) ∧
       InjOn (ref z) (Uref z))
     {γ : ℝ → X} {δ' : ℝ} (hγc : ContinuousOn γ (Ico 0 δ')) (hγi : InjOn γ (Ico 0 δ'))
-    {κ : X → ℝ} {ε : ℝ}
-    (hγ : ∀ u ∈ Ioo 0 δ', γ u ∈ P' ∧ ContinuousAt κ (γ u) ∧ ∀ᶠ w in 𝓝 (γ u),
-      (ε * κ (γ u) < ε * κ w ↔ ref (γ u) (γ u) < ref (γ u) w) ∧
-        (ε * κ w < ε * κ (γ u) ↔ ref (γ u) w < ref (γ u) (γ u))) :
-    InjOn (fun u ↦ ε * κ (γ u)) (Ioo 0 δ') := by
+    {k : X → ℝ}
+    (hγ : ∀ u ∈ Ioo 0 δ', γ u ∈ P' ∧ ContinuousAt k (γ u) ∧ ∀ᶠ w in 𝓝 (γ u),
+      (k (γ u) < k w ↔ ref (γ u) (γ u) < ref (γ u) w) ∧
+        (k w < k (γ u) ↔ ref (γ u) w < ref (γ u) (γ u))) :
+    InjOn (k ∘ γ) (Ioo 0 δ') := by
   have hγu {u : ℝ} (hu : u ∈ Ioo 0 δ') : ContinuousAt γ u :=
     (hγc u (Ioo_subset_Ico_self hu)).continuousAt (Ico_mem_nhds hu.1 hu.2)
-  refine injOn_of_forall_lt_or_lt ordConnected_Ioo (fun u hu ↦ ?_) fun u hu ↦ ?_
-  · exact (continuousAt_const.mul (ContinuousAt.comp (g := κ) (hγ u hu).2.1
-      (hγu hu))).continuousWithinAt
+  refine ordConnected_Ioo.injOn_of_forall_lt_or_lt (fun u hu ↦ ?_) fun u hu ↦ ?_
+  · exact (ContinuousAt.comp (g := k) (hγ u hu).2.1 (hγu hu)).continuousWithinAt
   · obtain ⟨hP, -, hord⟩ := hγ u hu
-    obtain ⟨hUo, hUm, -, hUc, hUi⟩ := hUref _ hP
+    obtain ⟨hUo, hUm, hUc, hUi⟩ := hUref _ hP
     -- Near `u`, the path stays in the domain of `ref (γ u)`, which is monotone along it.
     obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.1
       (Filter.inter_mem ((hγu hu).preimage_mem_nhds (hUo.mem_nhds hUm)) (Ioo_mem_nhds hu.1 hu.2))
@@ -225,17 +224,17 @@ theorem injOn_mul_comp_of_forall_eventually {X : Type*} [TopologicalSpace X] {P'
       (hUc.comp (hγc.mono fun v hv ↦ Ioo_subset_Ico_self (hJ hv).2) fun v hv ↦ (hJ hv).1)
       fun v hv v' hv' hvv' ↦ hγi (Ioo_subset_Ico_self (hJ hv).2) (Ioo_subset_Ico_self (hJ hv').2)
         (hUi (hJ hv).1 (hJ hv').1 hvv')
-    -- So `ε κ ∘ γ` increases strictly across `u`, or decreases strictly across `u`.
+    -- So `k ∘ γ` increases strictly across `u`, or decreases strictly across `u`.
     have hev := (hγu hu).eventually hord
     have hl : ∀ᶠ s in 𝓝[<] u, s ∈ Ioo (u - η) (u + η) ∧ s < u ∧
-        (ε * κ (γ u) < ε * κ (γ s) ↔ ref (γ u) (γ u) < ref (γ u) (γ s)) ∧
-        (ε * κ (γ s) < ε * κ (γ u) ↔ ref (γ u) (γ s) < ref (γ u) (γ u)) := by
+        (k (γ u) < k (γ s) ↔ ref (γ u) (γ u) < ref (γ u) (γ s)) ∧
+        (k (γ s) < k (γ u) ↔ ref (γ u) (γ s) < ref (γ u) (γ u)) := by
       filter_upwards [Ioo_mem_nhdsLT (show u - η < u by linarith), self_mem_nhdsWithin,
         nhdsWithin_le_nhds hev] with s hs hsu hs'
       exact ⟨⟨hs.1, hs.2.trans (by linarith)⟩, hsu, hs'⟩
     have hg : ∀ᶠ s in 𝓝[>] u, s ∈ Ioo (u - η) (u + η) ∧ u < s ∧
-        (ε * κ (γ u) < ε * κ (γ s) ↔ ref (γ u) (γ u) < ref (γ u) (γ s)) ∧
-        (ε * κ (γ s) < ε * κ (γ u) ↔ ref (γ u) (γ s) < ref (γ u) (γ u)) := by
+        (k (γ u) < k (γ s) ↔ ref (γ u) (γ u) < ref (γ u) (γ s)) ∧
+        (k (γ s) < k (γ u) ↔ ref (γ u) (γ s) < ref (γ u) (γ u)) := by
       filter_upwards [Ioo_mem_nhdsGT (show u < u + η by linarith), self_mem_nhdsWithin,
         nhdsWithin_le_nhds hev] with s hs hsu hs'
       exact ⟨⟨(by linarith : u - η < u).trans hs.1, hs.2⟩, hsu, hs'⟩
@@ -256,7 +255,7 @@ neighbourhood `V` of `q`, orders `X` near every point `z ≠ q` of `V` as `ref z
 local minimum at `q` if `ε s = 1` and a local maximum if `ε s = -1`. -/
 theorem exists_orientingCoordinate_of_tendsto_atBot {X : Type*} [TopologicalSpace X] {P' : Set X}
     (hP' : IsOpen P') {q : X} (hqP : q ∉ P') {ref : X → X → ℝ} {Uref : X → Set X}
-    (hUref : ∀ z ∈ P', IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ P' ∧ ContinuousOn (ref z) (Uref z) ∧
+    (hUref : ∀ z ∈ P', IsOpen (Uref z) ∧ z ∈ Uref z ∧ ContinuousOn (ref z) (Uref z) ∧
       InjOn (ref z) (Uref z))
     {N : Set X} (hN : N ∈ 𝓝 q) {δ : ℝ} (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N)
     (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = q) {κ : X → ℝ} {ε s : ℝ} (hε : ε = 1 ∨ ε = -1)
@@ -286,8 +285,10 @@ theorem exists_orientingCoordinate_of_tendsto_atBot {X : Type*} [TopologicalSpac
     exists_injOn_path_of_homeomorph_Ico hN hδ e he hnear
   have hγne : ∀ u ∈ Ioo 0 δ', γ u ≠ q := fun u hu h ↦
     hu.1.ne' (hγi (Ioo_subset_Ico_self hu) (left_mem_Ico.2 hδ') (h.trans hγ0.symm))
-  have hinj := injOn_mul_comp_of_forall_eventually hUref hγc hγi
-    fun u hu ↦ hγG (Ioo_subset_Ico_self hu) (hγne u hu)
+  have hinj := injOn_comp_of_forall_eventually (k := fun w ↦ ε * κ w) hUref hγc hγi
+    fun u hu ↦ by
+      obtain ⟨hP, hκ, hord⟩ := hγG (Ioo_subset_Ico_self hu) (hγne u hu)
+      exact ⟨hP, continuousAt_const.mul hκ, hord⟩
   have hVG : ∀ z ∈ V, z ≠ q → z ∈ P' ∧ ContinuousAt κ z ∧ ∀ᶠ w' in 𝓝 z,
       (ε * κ z < ε * κ w' ↔ ref z z < ref z w') ∧ (ε * κ w' < ε * κ z ↔ ref z w' < ref z z) :=
     fun z hz hzq ↦ by

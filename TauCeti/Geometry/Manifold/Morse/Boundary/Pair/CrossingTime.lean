@@ -47,6 +47,13 @@ the limiting kernel, of which the orientation is computed in
 `TauCeti.eventually_exists_basis_orientation_eq_and_pos`. The oriented count of the endpoints,
 from these orders, is in `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
 
+## Main definitions
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `IsMorseSmalePair.IsIncreasingAlongOrientation`: functions `g z`, one for each point `z` of the
+  intersection, increasing at `z` along its orientation.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -96,6 +103,23 @@ variable (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (h₁ : 
   {c₀ c₁ : ℝ} (hc₀ : c₀ < f₀ p)
   (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
   (hc₁ : f₁ r < c₁) (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ < f₁ x)
+
+/-- Functions `g z`, one for each point `z` of the one-dimensional intersection
+`W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, are *increasing along its orientation* given by `𝔬₀` and `𝔬₁`
+(`TauCeti.IsAdaptedPseudoGradient.pairIntersectionOrientation`) when each `g z` is differentiable
+at `z`, with a positive derivative there along every positively oriented vector of the
+intersection. The orienting coordinates of `IsMorseSmalePair.exists_isOrientingCoordinates` are
+such functions. -/
+abbrev IsIncreasingAlongOrientation (g : M → M → ℝ) : Prop :=
+  ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
+    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
+      ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
+          (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
+        b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
+          (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
+          (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
+            hf₀ hz) →
+        0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame (𝔬₀.chart p) z (b 0))
 
 /-- **Signed orders along the intersection.** Let `z` be a point of the one-dimensional
 intersection `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` and `v` a vector of the kernel of the comparison map at
@@ -249,7 +273,6 @@ private theorem eventually_exists_basis_of_mem_morseSourceBrokenPairSet
     (tendsto_pairComparison_of_sourceBroken hφp hφa hφr hf₀ ha₁ hy hw
       (hev.mono fun _ h ↦ h.1) hT hy₀) hL
     (finrank_ker_pairComparison_comp_snd_trajectoryComparison hL hpa har)
-    (fun w hC ↦ finrank_ker_pairComparison hC (hind.trans (add_comm _ _)))
     (fun w hC ↦ hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r) (𝔬₀.orientation p)
       (𝔬₁.orientation r) (hind.trans (add_comm _ _)) w.2.1 hC)
     (fun w v ↦ ((hX₀.trajectorySign (𝔬₀.chart p) (𝔬₀.chart a) (𝔬₀.orientation p)
@@ -356,7 +379,6 @@ private theorem eventually_exists_basis_of_mem_morseTargetBrokenPairSet
   have := eventually_exists_basis_orientation_eq_and_pos
     (tendsto_pairComparison_of_targetBroken hφp hφb hφr hf₀ hf₁ hy ha₂ hw
       (hev.mono fun _ h ↦ h.1) hT hz₀) hL (finrank_ker_of_surjective hL (k := 1) (by omega))
-    (fun w hC ↦ finrank_ker_pairComparison hC (hind.trans (add_comm _ _)))
     (fun w hC ↦ hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r) (𝔬₀.orientation p)
       (𝔬₁.orientation r) (hind.trans (add_comm _ _)) w.2.1 hC)
     (fun w v ↦ ((hX₀.pairSign hX₁ (𝔬₀.chart p) (𝔬₁.chart b) (𝔬₀.orientation p)
@@ -370,6 +392,46 @@ private theorem eventually_exists_basis_of_mem_morseTargetBrokenPairSet
         (𝔬₁.orientation r) e₀ hw (hev.mono fun _ h ↦ h.1) hT hz₀ hv
   simpa only [← Int.cast_mul, hε] using this
 
+/-- **The crossing time orders the intersection near a point.** Let `g` be increasing along the
+orientation of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, `z` a point of `S`, and `σ` the time at which the
+orbits of a pseudo-gradient `Y` adapted to `f` cross a level `c`. If near `z` in `S` these orbits
+cross `c` with `f` strictly decreasing along them, and `ε f ∘ Ψ_{σ z}` increases along a positive
+vector of the tangent line of `S` at `z`, `ε = ± 1`, then near `z` the function `ε σ` orders `S`
+as `g z` does. -/
+private theorem eventually_mul_levelCrossingTime_lt_iff {g : M → M → ℝ}
+    (hg : h.IsIncreasingAlongOrientation hf₀ 𝔬₀ 𝔬₁ hind g)
+    {z : M} (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) {f : M → ℝ}
+    {Y : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hY : IsAdaptedPseudoGradient f Y) {c : ℝ} {ε : ℤ}
+    (hε : ε = 1 ∨ ε = -1)
+    (hex : ∀ᶠ y in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z,
+      StrictAnti (fun t ↦ f (hY.flow t y)) ∧ ∃ t, f (hY.flow t y) = c)
+    (hb : ∃ b : Basis (Fin 1) ℝ (LinearMap.ker
+        (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
+      b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
+          (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
+          (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
+            hf₀ hz) ∧
+        0 < (ε : ℝ) * mvfderiv 𝓘(ℝ, E) (f ∘ hY.flow (Flow.levelCrossingTime hY.flow f c z)) z
+          (hX₀.unstableFrame (𝔬₀.chart p) z (b 0))) :
+    ∀ᶠ w' in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z,
+      ((ε : ℝ) * Flow.levelCrossingTime hY.flow f c z <
+          ε * Flow.levelCrossingTime hY.flow f c w' ↔ g z z < g z w') ∧
+        ((ε : ℝ) * Flow.levelCrossingTime hY.flow f c w' <
+          ε * Flow.levelCrossingTime hY.flow f c z ↔ g z w' < g z z) := by
+  obtain ⟨b, hb, hpos⟩ := hb
+  obtain ⟨hgd, hgpos⟩ := hg z hz
+  have hGz : (f ∘ hY.flow (Flow.levelCrossingTime hY.flow f c z)) z = c :=
+    Flow.apply_flow_levelCrossingTime (hex.self_of_nhdsWithin hz).2
+  refine eventually_mul_lt_iff_and_of_mvfderiv_pos (𝔬₀.coord_mfderiv_chart p)
+    (𝔬₁.coord_mfderiv_chart r) h hf₀ (hind.trans (add_comm _ _)) hz
+    (hY.mdifferentiable.mdifferentiableAt.comp _
+      ((hY.contMDiff_flow_apply _).mdifferentiableAt (by simp))) hgd (b 0).property hε hpos
+    (hgpos b hb) ?_
+  -- `f ∘ Ψ_{σ z}` exceeds its value `c` at `z` exactly at the points crossing `c` later than `z`.
+  filter_upwards [hex] with w' ⟨hanti', hcross'⟩
+  rw [hGz, Function.comp_apply]
+  exact ⟨Flow.lt_levelCrossingTime_iff hanti' hcross', Flow.levelCrossingTime_lt_iff hanti' hcross'⟩
+
 include h h₀ hf₀ hind hc₀ hgap₀ in
 /-- **Near a configuration broken at the source, the crossing time orders the arcs.** Let
 `g z` be functions increasing along the orientation of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at each of its
@@ -377,15 +439,7 @@ points `z`. At the records `w` near the record of a configuration broken at the 
 the function `ε σ`, `σ` the time at which the `X₀`-orbit crosses the level `c₀`, orders the
 intersection near `w.2.1` as `g w.2.1` does. -/
 theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenPairSet {g : M → M → ℝ}
-    (hg : ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
-      MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
-        ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
-            (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
-          b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
-            (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
-            (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
-              hf₀ hz) →
-          0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame (𝔬₀.chart p) z (b 0)))
+    (hg : h.IsIncreasingAlongOrientation hf₀ 𝔬₀ 𝔬₁ hind g)
     {x : criticalPoints 𝓘(ℝ, E) f₀ × M × M} (hx : x ∈ hX₀.morseSourceBrokenPairSet hX₁ p r) :
     ∀ᶠ w in 𝓝[hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)]
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2),
@@ -399,31 +453,19 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenPairSet {g : M 
             hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x * Flow.levelCrossingTime hX₀.flow f₀ c₀ w.2.1 ↔
           g w.2.1 w' < g w.2.1 w.2.1) := by
   have hcont₀ : Continuous f₀ := hX₀.mdifferentiable.continuous
-  -- Along the orbits below the level `c₀` in `W^u_{X₀}(p)`, `f₀` decreases and crosses `c₀`.
-  have hex (y : M) (hy : y ∈ hX₀.flow.unstableSet p) (hyc : f₀ y < c₀) :
-      StrictAnti (fun t ↦ f₀ (hX₀.flow t y)) ∧ ∃ t, f₀ (hX₀.flow t y) = c₀ := by
-    obtain ⟨a, hpa, hya⟩ := hX₀.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hy
-      (ne_of_apply_ne f₀ (hyc.trans hc₀).ne)
-    exact ⟨hX₀.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hya,
-      hX₀.exists_flow_eq_of_mem_unstableSet hy hc₀ hyc⟩
   filter_upwards [eventually_exists_basis_of_mem_morseSourceBrokenPairSet h h₀ hf₀ 𝔬₀ 𝔬₁ hind hc₀
     hgap₀ hx, (tendsto_of_mem_morseSourceBrokenPairSet hc₀ hgap₀ hx).2.2] with w hA ⟨hwS, hwc⟩
-  obtain ⟨b, hb, hpos⟩ := hA (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p)
-    (𝔬₁.coord_mfderiv_chart r) h hf₀ hwS)
-  obtain ⟨hgd, hgpos⟩ := hg _ hwS
-  obtain ⟨-, hcross⟩ := hex _ hwS.1 hwc
-  have hGz : (f₀ ∘ hX₀.flow (Flow.levelCrossingTime hX₀.flow f₀ c₀ w.2.1)) w.2.1 = c₀ :=
-    Flow.apply_flow_levelCrossingTime hcross
-  refine eventually_mul_lt_iff_and_of_mvfderiv_pos (𝔬₀.coord_mfderiv_chart p)
-    (𝔬₁.coord_mfderiv_chart r) h hf₀ (hind.trans (add_comm _ _)) hwS
-    (hX₀.mdifferentiable.mdifferentiableAt.comp _
-      ((hX₀.contMDiff_flow_apply _).mdifferentiableAt (by simp))) hgd (b 0).property
-    (h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hx) hpos (hgpos b hb) ?_
+  refine eventually_mul_levelCrossingTime_lt_iff h hf₀ 𝔬₀ 𝔬₁ hind hg hwS hX₀
+    (h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hx) ?_
+    (hA (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h hf₀
+      hwS))
+  -- Along the orbits below the level `c₀` in `W^u_{X₀}(p)`, `f₀` decreases and crosses `c₀`.
   filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds ((hcont₀.tendsto w.2.1).eventually (gt_mem_nhds hwc))] with w' hw'S hw'c
-  obtain ⟨hanti', hcross'⟩ := hex w' hw'S.1 hw'c
-  rw [hGz, Function.comp_apply]
-  exact ⟨Flow.lt_levelCrossingTime_iff hanti' hcross', Flow.levelCrossingTime_lt_iff hanti' hcross'⟩
+    nhdsWithin_le_nhds ((hcont₀.tendsto w.2.1).eventually (gt_mem_nhds hwc))] with y hyS hyc
+  obtain ⟨a, hpa, hya⟩ := hX₀.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hyS.1
+    (ne_of_apply_ne f₀ (hyc.trans hc₀).ne)
+  exact ⟨hX₀.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hya,
+    hX₀.exists_flow_eq_of_mem_unstableSet hyS.1 hc₀ hyc⟩
 
 include h h₁ hf₀ hf₁ hind hc₁ hgap₁ in
 /-- **Near a configuration broken at the target, the crossing time orders the arcs.** Let `g z` be
@@ -432,15 +474,7 @@ functions increasing along the orientation of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` 
 function `ε τ`, `τ` the time at which the `X₁`-orbit crosses the level `c₁`, orders the
 intersection near `w.2.1` as `g w.2.1` does. -/
 theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenPairSet {g : M → M → ℝ}
-    (hg : ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
-      MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
-        ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
-            (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
-          b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
-            (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
-            (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
-              hf₀ hz) →
-          0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame (𝔬₀.chart p) z (b 0)))
+    (hg : h.IsIncreasingAlongOrientation hf₀ 𝔬₀ 𝔬₁ hind g)
     {x : criticalPoints 𝓘(ℝ, E) f₁ × M × M} (hx : x ∈ hX₀.morseTargetBrokenPairSet hX₁ p r) :
     ∀ᶠ w in 𝓝[hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)]
         (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2),
@@ -454,32 +488,20 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenPairSet {g : M 
             hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x * Flow.levelCrossingTime hX₁.flow f₁ c₁ w.2.1 ↔
           g w.2.1 w' < g w.2.1 w.2.1) := by
   have hcont₁ : Continuous f₁ := hX₁.mdifferentiable.continuous
-  -- Along the orbits above the level `c₁` in `W^s_{X₁}(r)`, `f₁` decreases and crosses `c₁`.
-  have hex (y : M) (hy : y ∈ hX₁.flow.stableSet r) (hyc : c₁ < f₁ y) :
-      StrictAnti (fun t ↦ f₁ (hX₁.flow t y)) ∧ ∃ t, f₁ (hX₁.flow t y) = c₁ := by
-    obtain ⟨b, hbr, hyb⟩ := hX₁.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hy
-      (ne_of_apply_ne f₁ (hc₁.trans hyc).ne')
-    exact ⟨hX₁.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbr hyb,
-      hX₁.exists_flow_eq_of_mem_stableSet hy hc₁ hyc⟩
   filter_upwards [eventually_exists_basis_of_mem_morseTargetBrokenPairSet h h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind
     hc₁ hgap₁ hx, (tendsto_of_mem_morseTargetBrokenPairSet (c₀ := c₀) hc₁ hgap₁ hx).2.2]
     with w hA ⟨hwS, hwc⟩
-  obtain ⟨b, hb, hpos⟩ := hA (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p)
-    (𝔬₁.coord_mfderiv_chart r) h hf₀ hwS)
-  obtain ⟨hgd, hgpos⟩ := hg _ hwS
-  obtain ⟨-, hcross⟩ := hex _ hwS.2 hwc
-  have hGz : (f₁ ∘ hX₁.flow (Flow.levelCrossingTime hX₁.flow f₁ c₁ w.2.1)) w.2.1 = c₁ :=
-    Flow.apply_flow_levelCrossingTime hcross
-  refine eventually_mul_lt_iff_and_of_mvfderiv_pos (𝔬₀.coord_mfderiv_chart p)
-    (𝔬₁.coord_mfderiv_chart r) h hf₀ (hind.trans (add_comm _ _)) hwS
-    (hX₁.mdifferentiable.mdifferentiableAt.comp _
-      ((hX₁.contMDiff_flow_apply _).mdifferentiableAt (by simp))) hgd (b 0).property
-    (h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hx) hpos (hgpos b hb) ?_
+  refine eventually_mul_levelCrossingTime_lt_iff h hf₀ 𝔬₀ 𝔬₁ hind hg hwS hX₁
+    (h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hx) ?_
+    (hA (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h hf₀
+      hwS))
+  -- Along the orbits above the level `c₁` in `W^s_{X₁}(r)`, `f₁` decreases and crosses `c₁`.
   filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds ((hcont₁.tendsto w.2.1).eventually (lt_mem_nhds hwc))] with w' hw'S hw'c
-  obtain ⟨hanti', hcross'⟩ := hex w' hw'S.2 hw'c
-  rw [hGz, Function.comp_apply]
-  exact ⟨Flow.lt_levelCrossingTime_iff hanti' hcross', Flow.levelCrossingTime_lt_iff hanti' hcross'⟩
+    nhdsWithin_le_nhds ((hcont₁.tendsto w.2.1).eventually (lt_mem_nhds hwc))] with y hyS hyc
+  obtain ⟨b, hbr, hyb⟩ := hX₁.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hyS.2
+    (ne_of_apply_ne f₁ (hc₁.trans hyc).ne')
+  exact ⟨hX₁.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbr hyb,
+    hX₁.exists_flow_eq_of_mem_stableSet hyS.2 hc₁ hyc⟩
 
 end Ends
 

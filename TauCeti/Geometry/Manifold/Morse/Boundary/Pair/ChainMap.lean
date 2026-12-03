@@ -118,6 +118,7 @@ noncomputable def pairRecord (c₀ c₁ : ℝ) (x : M) : M × M × M :=
 
 /-- The record of a point is the triple of its upper level point, itself and its lower level
 point. -/
+@[simp]
 theorem pairRecord_apply (c₀ c₁ : ℝ) (x : M) :
     hX₀.pairRecord hX₁ c₀ c₁ x = (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ x) :=
   (rfl)
@@ -151,6 +152,26 @@ theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀ c₁ : 
     hy'.1 hy.1
 
 variable {p r : M} {c₀ c₁ : ℝ}
+
+/-- Membership in the records of the configurations broken at the source, unfolded. -/
+theorem mem_sourceBrokenRecords_iff {w : M × M × M} :
+    w ∈ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ↔
+      ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r ∧
+        w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
+        w.2.1 ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet r ∧
+        w.2.2 = hX₁.lowerLevelPoint c₁ w.2.1 :=
+  Iff.rfl
+
+/-- Membership in the records of the configurations broken at the target, unfolded. -/
+theorem mem_targetBrokenRecords_iff {w : M × M × M} :
+    w ∈ hX₀.targetBrokenRecords hX₁ p r c₀ c₁ ↔
+      ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 ∧
+        w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b ∧
+        w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
+        w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁ :=
+  Iff.rfl
 
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenPairSet`, moving the point of the trajectory from `p` to the level `c₀`. -/
@@ -300,7 +321,7 @@ theorem finite_brokenRecords :
 
 /-- The compactified space adds finitely many records to those of the points of the
 intersection. -/
-theorem finite_closure_diff_pairRecords :
+private theorem finite_closure_diff_pairRecords :
     (closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) \
       hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)).Finite :=
   (h.finite_brokenRecords h₀ h₁ hf₀ hf₁ hc₀ hgap₀ hc₁ hgap₁).subset fun _ hw ↦

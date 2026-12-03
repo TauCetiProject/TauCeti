@@ -170,216 +170,94 @@ private theorem pairRecords_facts :
     by_contra hwS
     exact hw ⟨(hB w).2 hwS, hwq⟩
 
-include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
-/-- **A coordinate at a configuration broken at the source.** Let `g z` be functions increasing
-along the orientation of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at each point `z` of `S`, and pulled back
-to the records near the points of `S`. The record of a configuration broken at the source, of sign
-`ε`, has a coordinate `ψ`, continuous and injective near it, ordering the records near every other
-nearby record `z` as `g z.2.1` does, with a local minimum there if `ε = 1` and a local maximum if
-`ε = -1`. -/
-private theorem exists_coordinate_of_mem_morseSourceBrokenPairSet {g : M → M → ℝ}
-    (hg : ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
-      MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
-        ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
-            (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
-          b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
-            (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
-            (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
-              hf₀ hz) →
-          0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame (𝔬₀.chart p) z (b 0)))
-    {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ →
-      Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
-    (hUref : ∀ z ∈ {w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ |
-        (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r},
-      IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ {w | (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩
-        hX₁.flow.stableSet r} ∧
+/-- Coordinates of the records near the records of points of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, read
+through functions `g z` on `M`: for each such record `z`, the function `w ↦ g z.2.1 w.2.1` is
+continuous and injective on an open neighbourhood `Uref z` of `z` made of records of points of
+`S`. -/
+private abbrev IsRecordCoordinates (g : M → M → ℝ)
+    (Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)) :
+    Prop :=
+  ∀ z ∈ {w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ |
+      (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r},
+    IsOpen (Uref z) ∧ z ∈ Uref z ∧
+      Uref z ⊆ {w | (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r} ∧
       ContinuousOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
         g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z) ∧
       InjOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z))
-    {x : criticalPoints 𝓘(ℝ, E) f₀ × M × M} (hx : x ∈ hX₀.morseSourceBrokenPairSet hX₁ p r) :
-    ∃ (hq : (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2) ∈
-        pairRecordClosure hX₀ hX₁ p r c₀ c₁)
-      (V : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁))
-      (ψ : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → ℝ), IsOpen V ∧ ⟨_, hq⟩ ∈ V ∧ ContinuousOn ψ V ∧
+        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z)
+
+include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
+/-- **A coordinate at an endpoint of the compactified intersection.** Let `g z` be functions whose
+pullbacks are coordinates of the records near the records of points of
+`S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, and `q` a record, with a half-open chart at it, whose middle
+component is not in `S`. Let `κ` be a function on `M` with `s κ → -∞` along the middle components
+of the records tending to `q`, for a sign `s`, and such that, for a sign `ε`, near the middle
+component `w.2.1` of every record `w` close to `q`, `κ` is continuous on `S` and `ε κ` orders `S`
+as `g w.2.1` does. Then `q` has a coordinate `ψ`, continuous and injective near it, ordering the
+records near every other nearby record `z` as `g z.2.1` does, with a local minimum at `q` if
+`ε s = 1` and a local maximum if `ε s = -1`. -/
+private theorem exists_coordinate_of_tendsto_atBot {g : M → M → ℝ}
+    {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
+    (hUref : IsRecordCoordinates g Uref) {q : pairRecordClosure hX₀ hX₁ p r c₀ c₁}
+    (hqS : (q : M × M × M).2.1 ∉ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)
+    {N : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)} (hN : N ∈ 𝓝 q) {δ : ℝ} (hδ : 0 < δ)
+    (e : Ico (0 : ℝ) δ ≃ₜ N)
+    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : pairRecordClosure hX₀ hX₁ p r c₀ c₁) = q) {κ : M → ℝ}
+    {ε s : ℝ} (hε : ε = 1 ∨ ε = -1) (hs : s = 1 ∨ s = -1)
+    (hlim : Tendsto (fun w : M × M × M ↦ s * κ w.2.1) (𝓝[hX₀.pairRecord hX₁ c₀ c₁ ''
+      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)] (q : M × M × M)) atBot)
+    (hκ : ∀ᶠ w in 𝓝[hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)]
+        (q : M × M × M),
+      ContinuousWithinAt κ (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) w.2.1 ∧
+      ∀ᶠ w' in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] w.2.1,
+        (ε * κ w.2.1 < ε * κ w' ↔ g w.2.1 w.2.1 < g w.2.1 w') ∧
+          (ε * κ w' < ε * κ w.2.1 ↔ g w.2.1 w' < g w.2.1 w.2.1)) :
+    ∃ (V : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁))
+      (ψ : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → ℝ), IsOpen V ∧ q ∈ V ∧ ContinuousOn ψ V ∧
       InjOn ψ V ∧
-      (∀ z ∈ V, z ≠ ⟨_, hq⟩ →
-        (z : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
+      (∀ z ∈ V, z ≠ q → (z : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
         ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ g (z : M × M × M).2.1 (z : M × M × M).2.1 <
           g (z : M × M × M).2.1 (w : M × M × M).2.1)) ∧
-      (hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x = 1 → IsLocalMin ψ ⟨_, hq⟩) ∧
-      (hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x = -1 → IsLocalMax ψ ⟨_, hq⟩) := by
-  have hRs := hX₀.sourceBrokenRecords_eq_image hX₁ (p := p) (r := r) (c₁ := c₁) hc₀ hgap₀
-  obtain ⟨hq, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_sourceBrokenRecords h₀ h₁
-    hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ (hRs ▸ mem_image_of_mem _ hx)
-  obtain ⟨hP'o, hrec, hB, hsep⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
-  set q : closure _ := ⟨_, hq⟩
+      (ε * s = 1 → IsLocalMin ψ q) ∧ (ε * s = -1 → IsLocalMax ψ q) := by
+  obtain ⟨hP'o, hrec, -, hsep⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
+  -- Near `q`, the other points of the compactified intersection are records of points of `S`.
   have hval : Tendsto (↑) (𝓝[≠] q) (𝓝[hX₀.pairRecord hX₁ c₀ c₁ ''
       (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)] (q : M × M × M)) :=
     tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds, (hsep q).mono fun w hw ↦ (hrec w hw) ▸ mem_image_of_mem _ hw⟩
-  have hπc : Continuous fun w : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) ↦ (w : M × M × M).2.1 :=
+  have hπc : Continuous fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦ (w : M × M × M).2.1 :=
     (continuous_fst.comp continuous_snd).comp continuous_subtypeVal
-  have hA := tendsto_of_mem_morseSourceBrokenPairSet (c₁ := c₁) hc₀ hgap₀ hx
-  have hσ := hX₀.continuousOn_levelCrossingTime_unstableSet hc₀ hgap₀
-  have hε := h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hx (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
-  -- Near the endpoint, the crossing time is continuous and orders the records like `g`.
+  -- So near `q`, `κ` is continuous on the records and orders them like `g`.
   have hnear : ∀ᶠ w in 𝓝 q, w ≠ q →
       (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
-      ContinuousAt (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        Flow.levelCrossingTime hX₀.flow f₀ c₀ (w : M × M × M).2.1) w ∧
+      ContinuousAt (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦ κ (w : M × M × M).2.1) w ∧
       ∀ᶠ w' : pairRecordClosure hX₀ hX₁ p r c₀ c₁ in 𝓝 w,
-        ((hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x : ℝ) *
-            Flow.levelCrossingTime hX₀.flow f₀ c₀ (w : M × M × M).2.1 <
-          hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x *
-            Flow.levelCrossingTime hX₀.flow f₀ c₀ (w' : M × M × M).2.1 ↔
+        (ε * κ (w : M × M × M).2.1 < ε * κ (w' : M × M × M).2.1 ↔
           g (w : M × M × M).2.1 (w : M × M × M).2.1 <
             g (w : M × M × M).2.1 (w' : M × M × M).2.1) ∧
-        ((hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x : ℝ) *
-            Flow.levelCrossingTime hX₀.flow f₀ c₀ (w' : M × M × M).2.1 <
-          hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x *
-            Flow.levelCrossingTime hX₀.flow f₀ c₀ (w : M × M × M).2.1 ↔
+        (ε * κ (w' : M × M × M).2.1 < ε * κ (w : M × M × M).2.1 ↔
           g (w : M × M × M).2.1 (w' : M × M × M).2.1 <
             g (w : M × M × M).2.1 (w : M × M × M).2.1) := by
-    filter_upwards [eventually_nhdsWithin_iff.1 ((hsep q).and (((hval.eventually hA.2.2).and
-      (hval.eventually (eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenPairSet h h₀ hf₀
-        𝔬₀ 𝔬₁ hind hc₀ hgap₀ hg hx)))))] with w hw hwq
-    obtain ⟨hwP, ⟨-, hwc⟩, hwB⟩ := hw hwq
-    refine ⟨hwP, ?_,
-      (tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hP'o.mem_nhds hwP⟩).eventually hwB⟩
-    -- The crossing time is continuous on the points of `W^u_{X₀}(p)` below `f₀ p`.
-    have hlt : f₀ (w : M × M × M).2.1 < f₀ p := hwc.trans hc₀
-    refine (hσ _ ⟨hwP.1, hlt⟩).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, ?_⟩)
-    filter_upwards [hP'o.mem_nhds hwP, hπc.continuousAt.eventually
-      ((hX₀.mdifferentiable.continuous.tendsto _).eventually (gt_mem_nhds hlt))] with w' h₁ h₂
-    exact ⟨h₁.1, h₂⟩
-  obtain ⟨V, ψ, hVo, hqV, hψc, hψi, hψ, hmin, hmax⟩ :=
-    exists_orientingCoordinate_of_tendsto_atBot hP'o
-    ((hB q).1 (.inl (hRs ▸ mem_image_of_mem _ hx))) hUref hN hδ e he
-    (by rcases hε with h' | h' <;> simp [h']) (.inl rfl) hnear
-    ((hA.1.comp hval).congr fun w ↦ (one_mul _).symm)
-  exact ⟨hq, V, ψ, hVo, hqV, hψc, hψi, hψ, fun h' ↦ hmin (by simp [h']),
-    fun h' ↦ hmax (by simp [h'])⟩
+    filter_upwards [eventually_nhdsWithin_iff.1 ((hsep q).and (hval.eventually hκ))] with w hw hwq
+    obtain ⟨hwP, hwc, hwB⟩ := hw hwq
+    have hπ := tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hP'o.mem_nhds hwP⟩
+    exact ⟨hwP, hwc.tendsto.comp hπ, hπ.eventually hwB⟩
+  exact exists_orientingCoordinate_of_tendsto_atBot hP'o hqS
+    (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he hε hs
+    hnear (hlim.comp hval)
 
 include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
-/-- **A coordinate at a configuration broken at the target.** Let `g z` be functions increasing
-along the orientation of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at each point `z` of `S`, and pulled back
-to the records near the points of `S`. The record of a configuration broken at the target, of sign
-`ε`, has a coordinate `ψ`, continuous and injective near it, ordering the records near every other
-nearby record `z` as `g z.2.1` does, with a local maximum there if `ε = 1` and a local minimum if
-`ε = -1`. -/
-private theorem exists_coordinate_of_mem_morseTargetBrokenPairSet {g : M → M → ℝ}
-    (hg : ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
-      MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
-        ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
-            (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
-          b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
-            (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
-            (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
-              hf₀ hz) →
-          0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame (𝔬₀.chart p) z (b 0)))
-    {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ →
-      Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
-    (hUref : ∀ z ∈ {w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ |
-        (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r},
-      IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ {w | (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩
-        hX₁.flow.stableSet r} ∧
-      ContinuousOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z) ∧
-      InjOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z))
-    {x : criticalPoints 𝓘(ℝ, E) f₁ × M × M} (hx : x ∈ hX₀.morseTargetBrokenPairSet hX₁ p r) :
-    ∃ (hq : (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2) ∈
-        pairRecordClosure hX₀ hX₁ p r c₀ c₁)
-      (V : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁))
-      (ψ : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → ℝ), IsOpen V ∧ ⟨_, hq⟩ ∈ V ∧ ContinuousOn ψ V ∧
-      InjOn ψ V ∧
-      (∀ z ∈ V, z ≠ ⟨_, hq⟩ →
-        (z : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
-        ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ g (z : M × M × M).2.1 (z : M × M × M).2.1 <
-          g (z : M × M × M).2.1 (w : M × M × M).2.1)) ∧
-      (hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x = 1 → IsLocalMax ψ ⟨_, hq⟩) ∧
-      (hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x = -1 → IsLocalMin ψ ⟨_, hq⟩) := by
-  have hRt := hX₀.targetBrokenRecords_eq_image hX₁ (p := p) (r := r) (c₀ := c₀) hc₁ hgap₁
-  obtain ⟨hq, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_targetBrokenRecords h₀ h₁
-    hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ (hRt ▸ mem_image_of_mem _ hx)
-  obtain ⟨hP'o, hrec, hB, hsep⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
-  set q : closure _ := ⟨_, hq⟩
-  have hval : Tendsto (↑) (𝓝[≠] q) (𝓝[hX₀.pairRecord hX₁ c₀ c₁ ''
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)] (q : M × M × M)) :=
-    tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds, (hsep q).mono fun w hw ↦ (hrec w hw) ▸ mem_image_of_mem _ hw⟩
-  have hπc : Continuous fun w : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) ↦ (w : M × M × M).2.1 :=
-    (continuous_fst.comp continuous_snd).comp continuous_subtypeVal
-  have hA := tendsto_of_mem_morseTargetBrokenPairSet (c₀ := c₀) hc₁ hgap₁ hx
-  have hτ := hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁
-  have hε := h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hx (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
-  -- Near the endpoint, the crossing time is continuous and orders the records like `g`.
-  have hnear : ∀ᶠ w in 𝓝 q, w ≠ q →
-      (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
-      ContinuousAt (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        Flow.levelCrossingTime hX₁.flow f₁ c₁ (w : M × M × M).2.1) w ∧
-      ∀ᶠ w' : pairRecordClosure hX₀ hX₁ p r c₀ c₁ in 𝓝 w,
-        ((hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x : ℝ) *
-            Flow.levelCrossingTime hX₁.flow f₁ c₁ (w : M × M × M).2.1 <
-          hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x *
-            Flow.levelCrossingTime hX₁.flow f₁ c₁ (w' : M × M × M).2.1 ↔
-          g (w : M × M × M).2.1 (w : M × M × M).2.1 <
-            g (w : M × M × M).2.1 (w' : M × M × M).2.1) ∧
-        ((hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x : ℝ) *
-            Flow.levelCrossingTime hX₁.flow f₁ c₁ (w' : M × M × M).2.1 <
-          hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r x *
-            Flow.levelCrossingTime hX₁.flow f₁ c₁ (w : M × M × M).2.1 ↔
-          g (w : M × M × M).2.1 (w' : M × M × M).2.1 <
-            g (w : M × M × M).2.1 (w : M × M × M).2.1) := by
-    filter_upwards [eventually_nhdsWithin_iff.1 ((hsep q).and (((hval.eventually hA.2.2).and
-      (hval.eventually (eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenPairSet h h₁ hf₀
-        hf₁ 𝔬₀ 𝔬₁ hind hc₁ hgap₁ hg hx)))))] with w hw hwq
-    obtain ⟨hwP, ⟨-, hwc⟩, hwB⟩ := hw hwq
-    refine ⟨hwP, ?_,
-      (tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hP'o.mem_nhds hwP⟩).eventually hwB⟩
-    -- The crossing time is continuous on the points of `W^s_{X₁}(r)` above `f₁ r`.
-    have hlt : f₁ r < f₁ (w : M × M × M).2.1 := hc₁.trans hwc
-    refine (hτ _ ⟨hwP.2, hlt⟩).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, ?_⟩)
-    filter_upwards [hP'o.mem_nhds hwP, hπc.continuousAt.eventually
-      ((hX₁.mdifferentiable.continuous.tendsto _).eventually (lt_mem_nhds hlt))] with w' h₁ h₂
-    exact ⟨h₁.2, h₂⟩
-  obtain ⟨V, ψ, hVo, hqV, hψc, hψi, hψ, hmin, hmax⟩ :=
-    exists_orientingCoordinate_of_tendsto_atBot hP'o
-    ((hB q).1 (.inr (hRt ▸ mem_image_of_mem _ hx))) hUref hN hδ e he
-    (by rcases hε with h' | h' <;> simp [h']) (.inr rfl) hnear
-    ((tendsto_neg_atTop_atBot.comp (hA.1.comp hval)).congr fun w ↦ (neg_one_mul _).symm)
-  exact ⟨hq, V, ψ, hVo, hqV, hψc, hψi, hψ, fun h' ↦ hmax (by simp [h']),
-    fun h' ↦ hmin (by simp [h'])⟩
-
-include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
-/-- **Coordinates at the endpoints of the compactified intersection.** Under the hypotheses of
-`exists_coordinate_of_mem_morseSourceBrokenPairSet`, every record `x` whose middle component is
-not in `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` has such a coordinate, with a local minimum or maximum at `x`
-according to the sign of the broken configuration it records. -/
+/-- **Coordinates at the endpoints of the compactified intersection.** Let `g z` be functions
+increasing along the orientation of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at each point `z` of `S`,
+whose pullbacks are coordinates of the records near the records of points of `S`. Every record `x`
+whose middle component is not in `S` has a coordinate `ψ`, continuous and injective near it,
+ordering the records near every other nearby record `z` as `g z.2.1` does. If `x` records a
+configuration broken at the source, of sign `ε`, then `ψ` has a local minimum at `x` if `ε = 1`
+and a local maximum if `ε = -1`; at a configuration broken at the target, the other way round. -/
 private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
-    (hg : ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
-      MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
-        ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
-            (hX₀.pairComparison hX₁ (𝔬₀.chart p) (𝔬₁.chart r) z).toLinearMap),
-          b.orientation = hX₀.pairIntersectionOrientation hX₁ (𝔬₀.chart p) (𝔬₁.chart r)
-            (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) z
-            (surjective_pairComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r) h
-              hf₀ hz) →
-          0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame (𝔬₀.chart p) z (b 0)))
-    {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ →
-      Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
-    (hUref : ∀ z ∈ {w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ |
-        (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r},
-      IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ {w | (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩
-        hX₁.flow.stableSet r} ∧
-      ContinuousOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z) ∧
-      InjOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z))
-    (x : pairRecordClosure hX₀ hX₁ p r c₀ c₁)
+    (hg : h.IsIncreasingAlongOrientation hf₀ 𝔬₀ 𝔬₁ hind g)
+    {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
+    (hUref : IsRecordCoordinates g Uref) (x : pairRecordClosure hX₀ hX₁ p r c₀ c₁)
     (hx : (x : M × M × M).2.1 ∉ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :
     ∃ (V : Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁))
       (ψ : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → ℝ), IsOpen V ∧ x ∈ V ∧ ContinuousOn ψ V ∧
@@ -399,26 +277,62 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
   have hRt := hX₀.targetBrokenRecords_eq_image hX₁ (p := p) (r := r) (c₀ := c₀) hc₁ hgap₁
   have hdisj := hX₀.disjoint_sourceBrokenRecords_targetBrokenRecords hX₁ p r c₀ c₁
   rcases ((pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁).2.2.1 x).2 hx with hxs | hxt
-  · obtain ⟨c, hc, hcx⟩ := hRs ▸ hxs
-    obtain ⟨hq, V, ψ, hVo, hqV, hψc, hψi, hψ, hmin, hmax⟩ :=
-      exists_coordinate_of_mem_morseSourceBrokenPairSet h h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind hc₀ hgap₀ hc₁
-        hgap₁ hg hUref hc
-    obtain rfl : x = ⟨_, hq⟩ := Subtype.ext hcx.symm
-    refine ⟨V, ψ, hVo, hqV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
-    · obtain rfl : c' = c := hX₀.injOn_sourceBrokenRecords hX₁ hc₀ hgap₀ hc' hc hc'x.symm
-      exact ⟨hmin, hmax⟩
-    · exact absurd hc'x (hdisj.ne_of_mem (hRs ▸ mem_image_of_mem _ hc)
-        (hRt ▸ mem_image_of_mem _ hc'))
-  · obtain ⟨c, hc, hcx⟩ := hRt ▸ hxt
-    obtain ⟨hq, V, ψ, hVo, hqV, hψc, hψi, hψ, hmax, hmin⟩ :=
-      exists_coordinate_of_mem_morseTargetBrokenPairSet h h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind hc₀ hgap₀ hc₁
-        hgap₁ hg hUref hc
-    obtain rfl : x = ⟨_, hq⟩ := Subtype.ext hcx.symm
-    refine ⟨V, ψ, hVo, hqV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
-    · exact absurd hc'x.symm (hdisj.ne_of_mem (hRs ▸ mem_image_of_mem _ hc')
-        (hRt ▸ mem_image_of_mem _ hc))
-    · obtain rfl : c' = c := hX₀.injOn_targetBrokenRecords hX₁ hc₁ hgap₁ hc' hc hc'x.symm
-      exact ⟨hmax, hmin⟩
+  · -- At a configuration broken at the source, the crossing times `σ` of the level `c₀` along the
+    -- orbits of `X₀` tend to `-∞`, and `ε σ` orders the records like `g`.
+    obtain ⟨_, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_sourceBrokenRecords h₀ h₁
+      hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hxs
+    obtain ⟨c, hc, hcx⟩ := hRs.subset hxs
+    have hA := tendsto_of_mem_morseSourceBrokenPairSet (c₁ := c₁) hc₀ hgap₀ hc
+    have hB := eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenPairSet h h₀ hf₀ 𝔬₀ 𝔬₁
+      hind hc₀ hgap₀ (c₁ := c₁) hg hc
+    dsimp only at hcx
+    rw [hcx] at hA hB
+    obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀
+      h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hUref hx hN hδ e he
+      (κ := Flow.levelCrossingTime hX₀.flow f₀ c₀) (ε := hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c)
+      (by rcases h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hc (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
+        with h' | h' <;> simp [h']) (.inl rfl)
+      (hA.1.congr fun w ↦ (one_mul _).symm) (by
+        filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
+        refine ⟨(hX₀.continuousOn_levelCrossingTime_unstableSet hc₀ hgap₀ _
+          ⟨hwS.1, hwc.trans hc₀⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
+        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+          ((hX₀.mdifferentiable.continuous.tendsto _).eventually (gt_mem_nhds (hwc.trans hc₀)))]
+          with y hyS hy
+        exact ⟨hyS.1, hy⟩)
+    refine ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
+    · obtain rfl : c' = c :=
+        hX₀.injOn_sourceBrokenRecords hX₁ hc₀ hgap₀ hc' hc (hc'x.symm.trans hcx.symm)
+      exact ⟨fun h' ↦ hmin (by simp [h']), fun h' ↦ hmax (by simp [h'])⟩
+    · exact absurd hc'x (hdisj.ne_of_mem hxs (hRt.symm.subset (mem_image_of_mem _ hc')))
+  · -- At a configuration broken at the target, the crossing times `τ` of the level `c₁` along the
+    -- orbits of `X₁` tend to `∞`, and `ε τ` orders the records like `g`.
+    obtain ⟨_, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_targetBrokenRecords h₀ h₁
+      hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hxt
+    obtain ⟨c, hc, hcx⟩ := hRt.subset hxt
+    have hA := tendsto_of_mem_morseTargetBrokenPairSet (c₀ := c₀) hc₁ hgap₁ hc
+    have hB := eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenPairSet h h₁ hf₀ hf₁ 𝔬₀ 𝔬₁
+      hind hc₁ hgap₁ (c₀ := c₀) hg hc
+    dsimp only at hcx
+    rw [hcx] at hA hB
+    obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀
+      h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hUref hx hN hδ e he
+      (κ := Flow.levelCrossingTime hX₁.flow f₁ c₁) (ε := hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c)
+      (by rcases h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hc (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
+        with h' | h' <;> simp [h']) (.inr rfl)
+      ((tendsto_neg_atTop_atBot.comp hA.1).congr fun w ↦ (neg_one_mul _).symm) (by
+        filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
+        refine ⟨(hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁ _
+          ⟨hwS.2, hc₁.trans hwc⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
+        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+          ((hX₁.mdifferentiable.continuous.tendsto _).eventually (lt_mem_nhds (hc₁.trans hwc)))]
+          with y hyS hy
+        exact ⟨hyS.2, hy⟩)
+    refine ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
+    · exact absurd hc'x.symm (hdisj.ne_of_mem (hRs.symm.subset (mem_image_of_mem _ hc')) hxt)
+    · obtain rfl : c' = c :=
+        hX₀.injOn_targetBrokenRecords hX₁ hc₁ hgap₁ hc' hc (hc'x.symm.trans hcx.symm)
+      exact ⟨fun h' ↦ hmax (by simp [h']), fun h' ↦ hmin (by simp [h'])⟩
 
 include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **The compactified intersection is oriented.** The closure of the records of the points of
@@ -462,9 +376,10 @@ private theorem exists_isOrientingCoordinates_pairRecordClosure :
     (Y := pairRecordClosure hX₀ hX₁ p r c₀ c₁) (π := fun w ↦ (w : M × M × M).2.1) hgG
     (fun x z hz ↦ by rw [hG x x.property]; exact (hgp x z hz).1.continuousAt)
     ((continuous_fst.comp continuous_snd).comp continuous_subtypeVal) hP'o
-    fun w hw w' hw' hww' ↦ Subtype.ext ((hrec w hw).trans
-      (by rw [show (w : M × M × M).2.1 = (w' : M × M × M).2.1 from hww']
-          exact (hrec w' hw').symm))
+    fun w hw w' hw' hww' ↦ by
+      -- `hww'` equates the middle components of `w` and `w'`, applied as functions.
+      have hmid : (w : M × M × M).2.1 = (w' : M × M × M).2.1 := hww'
+      exact Subtype.ext ((hrec w hw).trans (by rw [hmid]; exact (hrec w' hw').symm))
   refine exists_isOrientingCoordinates_of_forall_notMem hUref hcoh _
     fun x hx ↦ exists_coordinate_of_notMem h h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind hc₀ hgap₀ hc₁ hgap₁
       (fun z hz ↦ ?_) hUref x hx
@@ -538,13 +453,15 @@ private theorem ncard_add_ncard_eq_ncard_add_ncard :
     h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hx (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
   have hεt := fun x (hx : x ∈ hX₀.morseTargetBrokenPairSet hX₁ p r) ↦
     h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hx (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
-  have hsep := @ncard_sep_eq_add _ _ _ _ _ Subtype.val_injective _ _ _ _ _
-    (h.finite_morseSourceBrokenPairSet h₀ h₁ hf₀ hf₁ p r)
-    (h.finite_morseTargetBrokenPairSet h₀ h₁ hf₀ hf₁ p r)
-    (hX₀.injOn_sourceBrokenRecords hX₁ hc₀ hgap₀) (hX₀.injOn_targetBrokenRecords hX₁ hc₁ hgap₁)
-    (hX₀.sourceBrokenRecords_eq_image hX₁ hc₀ hgap₀ ▸ hX₀.targetBrokenRecords_eq_image hX₁ hc₁ hgap₁
-      ▸ hX₀.disjoint_sourceBrokenRecords_targetBrokenRecords hX₁ p r c₀ c₁) hBimg
-  have hmax := hsep (P := fun x ↦ IsLocalMax (φ x) x)
+  have hfs := h.finite_morseSourceBrokenPairSet h₀ h₁ hf₀ hf₁ p r
+  have hft := h.finite_morseTargetBrokenPairSet h₀ h₁ hf₀ hf₁ p r
+  have his := hX₀.injOn_sourceBrokenRecords hX₁ (r := r) (c₁ := c₁) hc₀ hgap₀
+  have hit := hX₀.injOn_targetBrokenRecords hX₁ (p := p) (c₀ := c₀) hc₁ hgap₁
+  have hdisj := hX₀.disjoint_sourceBrokenRecords_targetBrokenRecords hX₁ p r c₀ c₁
+  rw [hX₀.sourceBrokenRecords_eq_image hX₁ hc₀ hgap₀,
+    hX₀.targetBrokenRecords_eq_image hX₁ hc₁ hgap₁] at hdisj
+  have hmax := ncard_sep_eq_add (ι := Subtype.val) Subtype.val_injective hfs hft his hit hdisj hBimg
+    (P := fun x ↦ IsLocalMax (φ x) x)
     (Ps := fun c ↦ hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = -1)
     (Pt := fun c ↦ hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = 1)
     (fun y hy c hc hyc ↦ by
@@ -557,7 +474,8 @@ private theorem ncard_add_ncard_eq_ncard_add_ncard :
       rcases hεt c hc with h' | h'
       · exact iff_of_true (hmax h') h'
       · exact iff_of_false ((hexact y hy).not.2 (not_not.2 (hmin h'))) (by rw [h']; norm_num))
-  have hmin := hsep (P := fun x ↦ IsLocalMin (φ x) x)
+  have hmin := ncard_sep_eq_add (ι := Subtype.val) Subtype.val_injective hfs hft his hit hdisj hBimg
+    (P := fun x ↦ IsLocalMin (φ x) x)
     (Ps := fun c ↦ hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = 1)
     (Pt := fun c ↦ hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = -1)
     (fun y hy c hc hyc ↦ by

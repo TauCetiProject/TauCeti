@@ -93,8 +93,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval around it.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
-* `TauCeti.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at each point
-  increases strictly across it or decreases strictly across it is injective.
+* `Set.OrdConnected.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at
+  each point increases strictly across it or decreases strictly across it is injective.
 * `ContinuousOn.apply_ne_apply_of_injOn_Ico` — a continuous function injective on `[a, b)` takes
   different values at `a` and `b`.
 * `ContinuousOn.strictMonoOn_Icc_of_strictMonoOn_Ioo`,
@@ -153,10 +153,10 @@ continuous on an order-connected set `I` of a densely ordered conditionally comp
 which at each point `t` of `I` increases strictly across `t` or decreases strictly across `t`, is
 injective on `I`: two points with the same value would leave a strict local extremum strictly
 between them. -/
-theorem injOn_of_forall_lt_or_lt {α β : Type*} [ConditionallyCompleteLinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [LinearOrder β] [TopologicalSpace β]
-    [OrderClosedTopology β] {h : α → β} {I : Set α} (hI : I.OrdConnected)
-    (hc : ContinuousOn h I)
+theorem _root_.Set.OrdConnected.injOn_of_forall_lt_or_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {h : α → β} {I : Set α}
+    (hI : I.OrdConnected) (hc : ContinuousOn h I)
     (hloc : ∀ t ∈ I, ((∀ᶠ s in 𝓝[<] t, h s < h t) ∧ ∀ᶠ s in 𝓝[>] t, h t < h s) ∨
       ((∀ᶠ s in 𝓝[<] t, h t < h s) ∧ ∀ᶠ s in 𝓝[>] t, h s < h t)) :
     InjOn h I := by
