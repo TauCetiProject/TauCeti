@@ -18,7 +18,7 @@ translated to contain `0`; the other vertices of a translated clique of `n + 1` 
 `n` elements satisfying `P` whose pairwise differences satisfy `P`. Hence `G` has no clique of
 `n + 1` vertices as soon as no such family of `n` elements exists.
 
-For three, four and five vertices, the same criterion is restated with nested quantifiers over the
+For three and four vertices, the same criterion is restated with nested quantifiers over the
 elements of the group, a form that `decide` can check directly when `P` is membership in an
 explicit finite set of a small finite group. This is how small Ramsey lower bounds are verified.
 
@@ -27,9 +27,8 @@ explicit finite set of a small finite group. This is how small Ramsey lower boun
 * `TauCeti.cliqueFree_succ_of_adj_iff`: a graph whose adjacency is `P` of the difference has no
   clique of `n + 1` vertices if no `n` elements satisfying `P` have pairwise differences
   satisfying `P`.
-* `TauCeti.cliqueFree_three_of_adj_iff`, `TauCeti.cliqueFree_four_of_adj_iff`,
-  `TauCeti.cliqueFree_five_of_adj_iff`: the cases of three, four and five vertices, with nested
-  quantifiers.
+* `TauCeti.cliqueFree_three_of_adj_iff`, `TauCeti.cliqueFree_four_of_adj_iff`: the cases of
+  three and four vertices, with nested quantifiers.
 -/
 
 public section
@@ -67,17 +66,5 @@ theorem cliqueFree_four_of_adj_iff (hG : ∀ x y, G.Adj x y ↔ P (x - y))
   cliqueFree_succ_of_adj_iff hG fun _ hg hP ↦
     h _ (hg 0) _ (hg 1) (hP (i := 1) (j := 0) (by decide))
       _ (hg 2) (hP (i := 2) (j := 0) (by decide)) (hP (i := 2) (j := 1) (by decide))
-
-/-- A graph on an additive group whose adjacency is `P` of the difference has no clique of five
-vertices if no four elements satisfying `P` have pairwise differences satisfying `P`. -/
-theorem cliqueFree_five_of_adj_iff (hG : ∀ x y, G.Adj x y ↔ P (x - y))
-    (h : ∀ b, P b → ∀ c, P c → P (c - b) → ∀ d, P d → P (d - b) → P (d - c) →
-      ∀ e, P e → P (e - b) → P (e - c) → ¬P (e - d)) :
-    G.CliqueFree 5 :=
-  cliqueFree_succ_of_adj_iff hG fun _ hg hP ↦
-    h _ (hg 0) _ (hg 1) (hP (i := 1) (j := 0) (by decide))
-      _ (hg 2) (hP (i := 2) (j := 0) (by decide)) (hP (i := 2) (j := 1) (by decide))
-      _ (hg 3) (hP (i := 3) (j := 0) (by decide)) (hP (i := 3) (j := 1) (by decide))
-      (hP (i := 3) (j := 2) (by decide))
 
 end TauCeti

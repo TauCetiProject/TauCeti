@@ -10,37 +10,42 @@ import Mathlib.Combinatorics.SimpleGraph.Circulant
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.ZMod.Defs
 import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Translation
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Small Ramsey numbers
 
 This file computes the two-colour Ramsey numbers `R(3, 3) = 6`, `R(3, 4) = 9`, `R(3, 5) = 14` and
 `R(4, 4) = 18`, and the three-colour number `R(3, 3, 3) = 17`, following Greenwood and Gleason.
+The upper bounds come from the recurrence `R(s + 2, t + 2) ≤ R(s + 1, t + 2) + R(s + 2, t + 1)` and
+its strict form for even terms, in `TauCeti.Combinatorics.Ramsey.UpperBound`; for three colours,
+from the multicolour recurrence and `R(2, 3, 3) = R(3, 3) = 6`
+(`TauCeti.ramseyNumber_subtype_ne_of_eq_two`). The lower bounds come from explicit colourings,
+through `TauCeti.lt_ramseyNumber_of_indepSetFree_of_cliqueFree` and
+`TauCeti.lt_ramseyNumber_of_forall_cliqueFree`.
 
-The upper bounds come from the recurrence `R(s + 2, t + 2) ≤ R(s + 1, t + 2) + R(s + 2, t + 1)`
-and its strict form for even terms (`TauCeti.Combinatorics.Ramsey.UpperBound`), starting from
-`R(2, t) = t`; for three colours, from the multicolour recurrence and `R(2, 3, 3) = R(3, 3) = 6`.
-The two-colour lower bounds are circulant graphs (`SimpleGraph.circulantGraph`) on `ZMod n`,
-whose adjacency depends only on the difference of the two vertices:
+* The pentagon `SimpleGraph.cycleGraph 5` has neither a triangle nor an independent set of three
+  vertices, so `R(3, 3) > 5`.
+* On `ZMod 13`, join two vertices when their difference is a nonzero cube, that is one of
+  `1, 5, 8, 12` (the circulant graph with these jumps; the set is closed under negation). This
+  graph has no triangle and no independent set of five vertices, so `R(3, 5) > 13`.
+* The Paley graph on `ZMod 17`, the circulant graph whose jumps are the nonzero squares
+  `±1, ±2, ±4, ±8`, has neither a clique nor an independent set of four vertices, so
+  `R(4, 4) > 17`.
+* On the field with `16` elements, written as `𝔽₂[x]/(x⁴ + x + 1)` in coordinates of `(ZMod 2)⁴`,
+  colour the edge between `a ≠ b` by the coset of `a − b` modulo the subgroup of nonzero cubes,
+  which has index `3`. Each coset is sum-free, so no triangle is monochromatic and
+  `R(3, 3, 3) > 16`.
 
-* `R(3, 3) > 5`: the pentagon, the circulant graph on `ZMod 5` with jumps `±1`, has neither a
-  triangle nor an independent set of three vertices;
-* `R(3, 5) > 13`: on `ZMod 13`, the circulant graph with the nonzero cubes `±1, ±5` as jumps has no
-  triangle, and its complement no clique of five vertices;
-* `R(4, 4) > 17`: the Paley graph on `ZMod 17`, the circulant graph with the nonzero squares
-  `±1, ±2, ±4, ±8` as jumps, has neither a clique nor an independent set of four vertices.
-
-Then `14 ≤ R(3, 5) ≤ R(2, 5) + R(3, 4) = 5 + R(3, 4)` gives `R(3, 4) ≥ 9`. For `R(3, 3, 3) > 16`,
-the edge between `a ≠ b` of the complete graph on the field with `16` elements, written as
-`𝔽₂[x]/(x⁴ + x + 1)` in coordinates of `(ZMod 2)⁴`, gets the coset of `a − b` modulo the subgroup
-of nonzero cubes, which has index `3`; each coset is sum-free, so no triangle is monochromatic.
-
-In each case the colour of an edge depends only on the difference of its ends, and the absence of
-monochromatic cliques is checked by translating a clique so that it contains `0`, after which the
-remaining vertices and their differences all lie in one fixed finite set
-(`TauCeti.cliqueFree_three_of_adj_iff` and its analogues for four and five vertices); this finite
-condition is decided by `decide`.
+The value `R(3, 4) = 9` then follows by combining `R(3, 4) < R(2, 4) + R(3, 3) = 10`, valid since
+both terms are even, with `14 ≤ R(3, 5) ≤ R(2, 5) + R(3, 4) = 5 + R(3, 4)`; the same inequality
+gives `R(3, 5) ≤ 14`. The finite checks on the cubic-residue graph are decided by the kernel. For
+the Paley graph and the field with `16` elements, the colour of an edge depends only on the
+difference of its ends, and the absence of monochromatic cliques is checked by translating a
+clique so that it contains `0` (`TauCeti.cliqueFree_three_of_adj_iff` and
+`TauCeti.cliqueFree_four_of_adj_iff`); this finite condition is decided by `decide`.
 
 ## Main results
 
@@ -53,7 +58,7 @@ condition is decided by `decide`.
 ## References
 
 * R. E. Greenwood and A. M. Gleason, *Combinatorial relations and chromatic graphs*, Canadian
-  Journal of Mathematics 7 (1955), 1–7: Theorem 1 (`R(3, 3) = 6`) and §3 (`R(3, 4) = 9`,
+  Journal of Mathematics 7 (1955), 1–7: Theorem 1 (`R(3, 3) = 6`), §3 (`R(3, 4) = 9`,
   `R(3, 5) = 14`, `R(4, 4) = 18`, with the cubic and quadratic residue colourings) and Theorem 4
   (`R(3, 3, 3) = 17`, with the colouring by cubic cosets in the field with `16` elements).
 * S. P. Radziszowski, *Small Ramsey numbers*, Electronic Journal of Combinatorics, Dynamic Survey
@@ -66,55 +71,69 @@ open SimpleGraph
 
 namespace TauCeti
 
-/-- `R(3, 3) > 5`: the pentagon, the circulant graph on `ZMod 5` with jumps `±1`, has no triangle
-and no independent set of three vertices. -/
-private theorem five_lt_ramseyNumber_three_three : 5 < ramseyNumber ![3, 3] := by
-  let G := circulantGraph ({1} : Set (ZMod 5))
-  have hG : ∀ x y, G.Adj x y ↔ x - y ∈ ({1, 4} : Finset (ZMod 5)) := by decide
-  have hGc : ∀ x y, Gᶜ.Adj x y ↔ x - y ∈ ({2, 3} : Finset (ZMod 5)) := by decide
-  simpa using card_lt_ramseyNumber_fin_two_iff.2 ⟨G, (cliqueFree_compl _).1
-    (cliqueFree_three_of_adj_iff hGc (by decide)), cliqueFree_three_of_adj_iff hG (by decide)⟩
+/-- The graph on `ZMod 13` joining two vertices whose difference is a nonzero cube, one of
+`1, 5, 8, 12`, has no triangle. -/
+private theorem cliqueFree_three_circulantGraph_cubes :
+    (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).CliqueFree 3 :=
+  cliqueFree_three_iff.2 (by decide +kernel)
+
+/-- The graph on `ZMod 13` joining two vertices whose difference is a nonzero cube, one of
+`1, 5, 8, 12`, has no independent set of five vertices. -/
+private theorem indepSetFree_five_circulantGraph_cubes :
+    (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).IndepSetFree 5 := by
+  rw [← cliqueFree_compl]
+  by_contra h
+  let φ := topEmbeddingOfNotCliqueFree h
+  let G := (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13)))ᶜ
+  have hφ (i j : Fin 5) (hij : i ≠ j) : decide (G.Adj (φ i) (φ j)) :=
+    decide_eq_true (φ.map_adj_iff.2 hij)
+  -- The quantifiers are interleaved with the adjacency hypotheses, so that the kernel only
+  -- extends tuples of vertices that are already pairwise adjacent. Each hypothesis is stated
+  -- through `decide`, because instance search does not find a decision procedure for the nested
+  -- statement with the adjacency propositions themselves.
+  have key : ∀ a b : ZMod 13, decide (G.Adj a b) →
+      ∀ c, decide (G.Adj a c) → decide (G.Adj b c) →
+      ∀ d, decide (G.Adj a d) → decide (G.Adj b d) → decide (G.Adj c d) →
+      ∀ e, decide (G.Adj a e) → decide (G.Adj b e) → decide (G.Adj c e) →
+        ¬decide (G.Adj d e) := by
+    decide +kernel
+  exact key _ _ (hφ 0 1 (by decide)) _ (hφ 0 2 (by decide)) (hφ 1 2 (by decide))
+    _ (hφ 0 3 (by decide)) (hφ 1 3 (by decide)) (hφ 2 3 (by decide))
+    _ (hφ 0 4 (by decide)) (hφ 1 4 (by decide)) (hφ 2 4 (by decide)) (hφ 3 4 (by decide))
 
 /-- `R(3, 3) = 6`. -/
 @[simp]
 theorem ramseyNumber_three_three : ramseyNumber ![3, 3] = 6 := by
   have hle := ramseyNumber_fin_two_le_add 1 1
-  simp only [Nat.reduceAdd, ramseyNumber_two_left, ramseyNumber_two_right] at hle
-  have := five_lt_ramseyNumber_three_three
+  have hlt := lt_ramseyNumber_of_indepSetFree_of_cliqueFree indepSetFree_three_cycleGraph_five
+    (cliqueFree_three_cycleGraph (by decide))
+  simp only [Nat.reduceAdd, ramseyNumber_two_left, ramseyNumber_two_right, Fintype.card_fin]
+    at hle hlt
   omega
 
-/-- `R(3, 4) ≤ 9`, from the strict recurrence: `R(2, 4) = 4` and `R(3, 3) = 6` are both even. -/
-private theorem ramseyNumber_three_four_le : ramseyNumber ![3, 4] ≤ 9 := by
-  have h := ramseyNumber_fin_two_lt_add_of_even_of_even 1 2 (by simp [Nat.even_iff])
-    (by simp [Nat.even_iff])
-  simp only [Nat.reduceAdd, ramseyNumber_two_left, ramseyNumber_three_three] at h
-  omega
-
-/-- `R(3, 5) > 13`: on `ZMod 13`, the circulant graph whose jumps are the nonzero cubes `±1, ±5` has
-no triangle, and its complement has no clique of five vertices. -/
+/-- `R(3, 5) > 13`, witnessed by the cubic-residue graph on `ZMod 13`. -/
 private theorem thirteen_lt_ramseyNumber_three_five : 13 < ramseyNumber ![3, 5] := by
-  let G := (circulantGraph ({1, 5} : Set (ZMod 13)))ᶜ
-  have hG : ∀ x y, G.Adj x y ↔ x - y ∈ ({2, 3, 4, 6, 7, 9, 10, 11} : Finset (ZMod 13)) := by
-    decide
-  have hGc : ∀ x y, Gᶜ.Adj x y ↔ x - y ∈ ({1, 5, 8, 12} : Finset (ZMod 13)) := by decide
-  simpa using card_lt_ramseyNumber_fin_two_iff.2 ⟨G, (cliqueFree_compl _).1
-    (cliqueFree_three_of_adj_iff hGc (by decide)), cliqueFree_five_of_adj_iff hG (by decide)⟩
+  have h := lt_ramseyNumber_of_indepSetFree_of_cliqueFree indepSetFree_five_circulantGraph_cubes
+    cliqueFree_three_circulantGraph_cubes
+  rwa [ZMod.card, ramseyNumber_comm] at h
+
+/-- `R(3, 4) = 9`. -/
+@[simp]
+theorem ramseyNumber_three_four : ramseyNumber ![3, 4] = 9 := by
+  have hlt := ramseyNumber_fin_two_lt_add_of_even_of_even 1 2
+    (by simp only [Nat.reduceAdd, ramseyNumber_two_left]; decide)
+    (by simp only [Nat.reduceAdd, ramseyNumber_three_three]; decide)
+  have hle := ramseyNumber_fin_two_le_add 1 3
+  have h13 := thirteen_lt_ramseyNumber_three_five
+  simp only [Nat.reduceAdd, ramseyNumber_two_left, ramseyNumber_three_three] at hlt hle
+  omega
 
 /-- `R(3, 5) = 14`. -/
 @[simp]
 theorem ramseyNumber_three_five : ramseyNumber ![3, 5] = 14 := by
   have hle := ramseyNumber_fin_two_le_add 1 3
-  simp only [Nat.reduceAdd, ramseyNumber_two_left] at hle
-  have := ramseyNumber_three_four_le
-  have := thirteen_lt_ramseyNumber_three_five
-  omega
-
-/-- `R(3, 4) = 9`. -/
-@[simp]
-theorem ramseyNumber_three_four : ramseyNumber ![3, 4] = 9 := by
-  have hle := ramseyNumber_fin_two_le_add 1 3
-  simp only [Nat.reduceAdd, ramseyNumber_two_left, ramseyNumber_three_five] at hle
-  have := ramseyNumber_three_four_le
+  have h13 := thirteen_lt_ramseyNumber_three_five
+  simp only [Nat.reduceAdd, ramseyNumber_two_left, ramseyNumber_three_four] at hle
   omega
 
 /-- `R(4, 4) > 17`: the Paley graph on `ZMod 17`, the circulant graph whose jumps are the nonzero
@@ -125,8 +144,9 @@ private theorem seventeen_lt_ramseyNumber_four_four : 17 < ramseyNumber ![4, 4] 
     decide
   have hGc : ∀ x y, Gᶜ.Adj x y ↔ x - y ∈ ({3, 5, 6, 7, 10, 11, 12, 14} : Finset (ZMod 17)) := by
     decide
-  simpa using card_lt_ramseyNumber_fin_two_iff.2 ⟨G, (cliqueFree_compl _).1
-    (cliqueFree_four_of_adj_iff hGc (by decide)), cliqueFree_four_of_adj_iff hG (by decide)⟩
+  simpa using lt_ramseyNumber_of_indepSetFree_of_cliqueFree
+    ((cliqueFree_compl _).1 (cliqueFree_four_of_adj_iff hGc (by decide)))
+    (cliqueFree_four_of_adj_iff hG (by decide))
 
 /-- `R(4, 4) = 18`. -/
 @[simp]
@@ -165,8 +185,8 @@ private theorem sixteen_lt_ramseyNumber_three_three_three :
     simp only [TopEdgeLabeling.labelGraph_adj, EdgeLabeling.get_mk, C, exists_prop,
       ← sub_ne_zero (a := x)]
     exact hclass k (x - y)
-  simpa using card_lt_ramseyNumber_iff.2
-    ⟨C, fun k ↦ cliqueFree_three_of_adj_iff (hC k) (by revert k; decide)⟩
+  simpa using lt_ramseyNumber_of_forall_cliqueFree C
+    fun k ↦ cliqueFree_three_of_adj_iff (hC k) (by revert k; decide)
 
 /-- `R(3, 3, 3) = 17`. -/
 @[simp]
