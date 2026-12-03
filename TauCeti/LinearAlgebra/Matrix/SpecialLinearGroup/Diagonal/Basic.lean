@@ -351,6 +351,7 @@ theorem coe_conjDiagonal {R : Type*} [CommRing R] (d : Rˣ) (g : SL(2, R)) :
 
 /-- Diagonal conjugation is natural in the ring: a ring homomorphism `f` sends the conjugate of
 `g` by `diag(1, d)` to the conjugate of `f g` by `diag(1, f d)`. -/
+@[simp]
 theorem map_conjDiagonal {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (d : Rˣ)
     (g : SL(2, R)) :
     map f (conjDiagonal d g) = conjDiagonal (Units.map (f : R →* S) d) (map f g) := by

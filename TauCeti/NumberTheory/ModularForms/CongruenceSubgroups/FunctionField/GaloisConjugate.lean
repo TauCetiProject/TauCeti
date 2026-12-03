@@ -435,28 +435,21 @@ private theorem orderTop_laurentQExpansion_slash_nonneg [ModularFormClass F (Gam
   exact (UpperHalfPlane.analyticAt_cuspFunction_zero twelve_mul_pos hf.periodic_twelve_mul
     hf.mdifferentiable (ModularFormClass.bdd_at_infty_slash f γ)).meromorphicOrderAt_nonneg
 
-/-- The expansion at period `12 N` of a weak form on `Γ(N)` bounded at `i∞` is its `q`-expansion
-at period `N` in the variable `q ^ 12`. -/
-private theorem IsWeakForm.laurentQExpansion_twelve_mul_eq_expand (hf : IsWeakForm (Gamma N) k f)
-    (hb : IsBoundedAtImInfty f) :
-    TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) f =
-      LaurentSeries.expand ℂ 12 (qExpansion N f : LaurentSeries ℂ) := by
-  rw [hf.laurentQExpansion_twelve_mul, TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-    (UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
-      hf.periodic_level hf.mdifferentiable hb)]
-
-/-- For weak forms on `Γ(N)` bounded at `i∞`, conjugate expansions at period `12 N` are
-conjugate `q`-expansions at period `N`. -/
+/-- For weak forms on `Γ(N)` bounded at `i∞`, conjugate Laurent expansions at period `N`
+are conjugate `q`-expansions at period `N`. -/
 private theorem qExpansion_eq_map_of_laurentQExpansion_eq (σ : ℂ →+* ℂ) {f₁ f₂ : ℍ → ℂ}
     (hf₁ : IsWeakForm (Gamma N) k f₁) (hb₁ : IsBoundedAtImInfty f₁)
     (hf₂ : IsWeakForm (Gamma N) k f₂) (hb₂ : IsBoundedAtImInfty f₂)
-    (h : TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) f₂ =
-      HahnSeries.mapRingHom σ (TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) f₁)) :
+    (h : TauCeti.UpperHalfPlane.laurentQExpansion N f₂ =
+      HahnSeries.mapRingHom σ (TauCeti.UpperHalfPlane.laurentQExpansion N f₁)) :
     qExpansion N f₂ = PowerSeries.map σ (qExpansion N f₁) := by
-  rw [hf₁.laurentQExpansion_twelve_mul_eq_expand hb₁,
-    hf₂.laurentQExpansion_twelve_mul_eq_expand hb₂, LaurentSeries.mapRingHom_expand] at h
-  have hc := HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff.1
-    (LaurentSeries.expand_injective 12 h).symm
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
+      (UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
+        hf₁.periodic_level hf₁.mdifferentiable hb₁),
+    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
+      (UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
+        hf₂.periodic_level hf₂.mdifferentiable hb₂)] at h
+  have hc := HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff.1 h.symm
   exact PowerSeries.ext fun n ↦ by rw [PowerSeries.coeff_map, hc n]
 
 /-- **Conjugates of modular forms, with their translates.** The conjugate of a modular form of
@@ -488,7 +481,7 @@ private theorem exists_conj_modularForm [ModularFormClass F (Gamma N) k] (f : F)
 
 /-- **The twist modulo `N`.** If `σ (ζ_N) = ζ_N ^ d`, then `σ (ζ_{12N}) = ζ_{12N} ^ e` for a
 unit `e` modulo `12 N` reducing to `d`. So when `γ' diag(1, d) = diag(1, d) γ` modulo `N`, some
-`γ''` with `γ'' diag(1, e) = diag(1, e) γ` modulo `12 N` agrees with `γ'` modulo `N`, and
+`γ''` with `γ'' diag(1, e) = diag(1, e) γ` modulo `12 N` has `γ'⁻¹ γ'' ∈ Γ(N)` and therefore
 translates weak forms on `Γ(N)` as `γ'` does. -/
 private theorem exists_twist_twelve_mul {σ : ℂ ≃+* ℂ} {d : (ZMod N)ˣ}
     (hd : σ (ZMod.stdAddChar (1 : ZMod N)) = ZMod.stdAddChar (d : ZMod N)) :
@@ -502,7 +495,7 @@ private theorem exists_twist_twelve_mul {σ : ℂ ≃+* ℂ} {d : (ZMod N)ˣ}
           ((γ'' : SL(2, ZMod (12 * N))) : Matrix (Fin 2) (Fin 2) (ZMod (12 * N))) *
               Matrix.diagonal ![1, (e : ZMod (12 * N))] =
             Matrix.diagonal ![1, (e : ZMod (12 * N))] * (γ : SL(2, ZMod (12 * N))) ∧
-          ∀ {k : ℤ} {f : ℍ → ℂ}, IsWeakForm (Gamma N) k f → f ∣[k] γ'' = f ∣[k] γ' := by
+          γ'⁻¹ * γ'' ∈ Gamma N := by
   obtain ⟨e, he⟩ := ZMod.exists_map_stdAddChar_one_eq (N := 12 * N) σ
   let ρ := ZMod.castHom (dvd_mul_left N 12) (ZMod N)
   -- `ζ_N = ζ_{12N} ^ 12`, so `e` reduces to `d` modulo `N`
@@ -515,22 +508,45 @@ private theorem exists_twist_twelve_mul {σ : ℂ ≃+* ℂ} {d : (ZMod N)ˣ}
   have hed : Units.map (ρ : ZMod (12 * N) →* ZMod N) e = d :=
     Units.ext <| ZMod.injective_stdAddChar <| by
       rw [Units.coe_map, MonoidHom.coe_ofClass, hρ, ← he, ← map_pow, ← hρ, map_one, hd]
-  have hred (δ : SL(2, ℤ)) :
-      (δ : SL(2, ZMod N)) = Matrix.SpecialLinearGroup.map ρ (δ : SL(2, ZMod (12 * N))) := by
-    ext i j
-    simp [ρ]
   refine ⟨e, he, fun γ γ' h ↦ ?_⟩
   obtain ⟨γ'', -, h''⟩ := exists_map_mul_diagonal_eq (dvd_mul_left N 12) e γ
-  refine ⟨γ'', h'', fun {k f} hf ↦ ?_⟩
+  refine ⟨γ'', h'', ?_⟩
   -- modulo `N`, both `γ''` and `γ'` are the conjugate of `γ` by `diag(1, d)`
   have hγ : (γ'' : SL(2, ZMod N)) = γ' := by
-    rw [hred, ← (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff e).2 h'',
-      Matrix.SpecialLinearGroup.map_conjDiagonal, hed, ← hred,
+    rw [← Matrix.SpecialLinearGroup.map_intCast_coe ρ γ'',
+      ← (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff e).2 h'',
+      Matrix.SpecialLinearGroup.map_conjDiagonal, hed, Matrix.SpecialLinearGroup.map_intCast_coe,
       (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff d).2 h]
-  have hmem : γ'⁻¹ * γ'' ∈ Gamma N := Gamma_mem'.2 (by rw [map_mul, map_inv, hγ, inv_mul_cancel])
-  calc f ∣[k] γ'' = (f ∣[k] γ') ∣[k] (γ'⁻¹ * γ'') := by
-        rw [← SlashAction.slash_mul, mul_inv_cancel_left]
-    _ = f ∣[k] γ' := (hf.slash_of_normal γ').slash_eq _ hmem
+  exact Gamma_mem'.2 (by rw [map_mul, map_inv, hγ, inv_mul_cancel])
+
+/-- Transfer the translate law from period `12 N` to period `N`, replacing a lifted partner
+by any partner with the same slash action on weak forms of level `N`. -/
+private theorem laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul {g : ℍ → ℂ}
+    (hf : IsWeakForm (Gamma N) k f) (hg : IsWeakForm (Gamma N) k g)
+    {σ : ℂ →+* ℂ} {e : (ZMod (12 * N))ˣ} (γ γ' : SL(2, ℤ))
+    (htwist : ∃ γ'' : SL(2, ℤ),
+      ((γ'' : SL(2, ZMod (12 * N))) : Matrix (Fin 2) (Fin 2) (ZMod (12 * N))) *
+          Matrix.diagonal ![1, (e : ZMod (12 * N))] =
+        Matrix.diagonal ![1, (e : ZMod (12 * N))] * (γ : SL(2, ZMod (12 * N))) ∧
+      γ'⁻¹ * γ'' ∈ Gamma N)
+    (hγ : ∀ γ'' : SL(2, ℤ),
+      ((γ'' : SL(2, ZMod (12 * N))) : Matrix (Fin 2) (Fin 2) (ZMod (12 * N))) *
+          Matrix.diagonal ![1, (e : ZMod (12 * N))] =
+        Matrix.diagonal ![1, (e : ZMod (12 * N))] * (γ : SL(2, ZMod (12 * N))) →
+      TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (g ∣[k] γ) =
+        HahnSeries.mapRingHom σ
+          (TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (f ∣[k] γ''))) :
+    TauCeti.UpperHalfPlane.laurentQExpansion N (g ∣[k] γ) =
+      HahnSeries.mapRingHom σ
+        (TauCeti.UpperHalfPlane.laurentQExpansion N (f ∣[k] γ')) := by
+  obtain ⟨γ'', h'', hmem⟩ := htwist
+  have hslash : f ∣[k] γ'' = f ∣[k] γ' := by
+    calc f ∣[k] γ'' = (f ∣[k] γ') ∣[k] (γ'⁻¹ * γ'') := by
+          rw [← SlashAction.slash_mul, mul_inv_cancel_left]
+      _ = f ∣[k] γ' := (hf.slash_of_normal γ').slash_eq _ hmem
+  apply LaurentSeries.expand_injective (R := ℂ) 12
+  rw [← hslash, ← (hg.slash_of_normal γ).laurentQExpansion_twelve_mul, hγ γ'' h'',
+    (hf.slash_of_normal γ'').laurentQExpansion_twelve_mul, LaurentSeries.mapRingHom_expand]
 
 /-- **Galois conjugates of weak forms, with their translates.** Let `σ` be an automorphism of `ℂ`,
 which need not be continuous, with `σ (ζ_N) = ζ_N ^ d` for `ζ_N = exp (2 π i / N)`.
@@ -551,10 +567,8 @@ theorem IsWeakForm.exists_laurentQExpansion_slash_eq_mapRingHom {σ : ℂ ≃+* 
             (TauCeti.UpperHalfPlane.laurentQExpansion N (f ∣[k] γ')) := by
   obtain ⟨e, he, htwist⟩ := exists_twist_twelve_mul hd
   obtain ⟨g, hg, hγ⟩ := hf.exists_conj he
-  refine ⟨g, hg, fun γ γ' h ↦ LaurentSeries.expand_injective (R := ℂ) 12 ?_⟩
-  obtain ⟨γ'', h'', hslash⟩ := htwist γ γ' h
-  rw [← hslash hf, ← (hg.slash_of_normal γ).laurentQExpansion_twelve_mul, hγ γ γ'' h'',
-    (hf.slash_of_normal γ'').laurentQExpansion_twelve_mul, LaurentSeries.mapRingHom_expand]
+  exact ⟨g, hg, fun γ γ' h ↦
+    laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul hf hg γ γ' (htwist γ γ' h) (hγ γ)⟩
 
 /-- **Galois conjugates of weak forms.** For a weak form `f` of weight `k` on `Γ(N)` and an
 automorphism `σ` of `ℂ`, which need not be continuous, there is a weak form of weight `k` on
@@ -594,13 +608,13 @@ theorem exists_qExpansion_slash_eq_map (f : ModularForm (Gamma N) k) {σ : ℂ �
   obtain ⟨e, he, htwist⟩ := exists_twist_twelve_mul hd
   obtain ⟨g, hγ⟩ := exists_conj_modularForm f he
   refine ⟨g, fun γ γ' h ↦ ?_⟩
-  obtain ⟨γ'', h'', hslash⟩ := htwist γ γ' h
-  rw [← hslash (ModularFormClass.isWeakForm f)]
   exact qExpansion_eq_map_of_laurentQExpansion_eq _
-    ((ModularFormClass.isWeakForm f).slash_of_normal γ'')
-    (ModularFormClass.bdd_at_infty_slash f γ'')
+    ((ModularFormClass.isWeakForm f).slash_of_normal γ')
+    (ModularFormClass.bdd_at_infty_slash f γ')
     ((ModularFormClass.isWeakForm g).slash_of_normal γ) (ModularFormClass.bdd_at_infty_slash g γ)
-    (hγ γ γ'' h'')
+    (laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul
+      (ModularFormClass.isWeakForm f) (ModularFormClass.isWeakForm g) γ γ'
+      (htwist γ γ' h) (hγ γ))
 
 /-- **Galois conjugates of modular forms of level `N`.** For a modular form `f` of weight `k` on
 `Γ(N)` and an automorphism `σ` of `ℂ`, which need not be continuous, there is a modular form of
@@ -660,13 +674,14 @@ theorem exists_qExpansion_slash_eq_map (f : CuspForm (Gamma N) k) {σ : ℂ ≃+
   -- `g` and `G` share their underlying slash-invariant form, so they have the same coercion
   have hg : ⇑g = ⇑G := ModularForm.toSlashInvariantForm_coe G
   refine ⟨g, fun γ γ' h ↦ ?_⟩
-  obtain ⟨γ'', h'', hslash⟩ := htwist γ γ' h
-  rw [hg, ← hslash (ModularFormClass.isWeakForm f)]
+  rw [hg]
   exact qExpansion_eq_map_of_laurentQExpansion_eq _
-    ((ModularFormClass.isWeakForm f).slash_of_normal γ'')
-    (ModularFormClass.bdd_at_infty_slash f γ'')
+    ((ModularFormClass.isWeakForm f).slash_of_normal γ')
+    (ModularFormClass.bdd_at_infty_slash f γ')
     ((ModularFormClass.isWeakForm G).slash_of_normal γ) (ModularFormClass.bdd_at_infty_slash G γ)
-    (hγ γ γ'' h'')
+    (laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul
+      (ModularFormClass.isWeakForm f) (ModularFormClass.isWeakForm G) γ γ'
+      (htwist γ γ' h) (hγ γ))
 
 /-- **Galois conjugates of cusp forms of level `N`.** For a cusp form `f` of weight `k` on `Γ(N)`
 and an automorphism `σ` of `ℂ`, which need not be continuous, there is a cusp form of weight `k`
