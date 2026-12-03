@@ -38,7 +38,7 @@ weaker than asking that `f` itself have mod `2` degree one. The fold map `M ⊕ 
 compact manifold is nonzero on `Hₙ(−; ℤ/2)`, since the inclusion of either summand is a section,
 but it carries the fundamental class of `M ⊕ M` to twice that of `M`, which is zero
 (`TauCeti.singularHomologyFunctor_map_sumElim_id_id_ne_zero`,
-`TauCeti.singularHomologyFunctor_map_sumElim_id_id_eq_zero`).
+`TauCeti.IsFundamentalClass.singularHomologyFunctor_map_sumElim_id_id_apply_eq_zero`).
 
 For a possibly disconnected closed manifold `S` mapping to a closed connected `Q`, this reads the
 mod `2` degree hypothesis of the criterion of Barraud, Damian, Humilière and Oancea for contractible
@@ -60,8 +60,8 @@ zero.
   map to a connected manifold is nonzero on top homology exactly when some connected component has
   mod `2` degree one.
 * `TauCeti.singularHomologyFunctor_map_sumElim_id_id_ne_zero`,
-  `TauCeti.singularHomologyFunctor_map_sumElim_id_id_eq_zero`: the fold map `M ⊕ M → M` is nonzero
-  on `Hₙ(−; ℤ/2)` but has mod `2` degree zero.
+  `TauCeti.IsFundamentalClass.singularHomologyFunctor_map_sumElim_id_id_apply_eq_zero`: the fold
+  map `M ⊕ M → M` is nonzero on `Hₙ(−; ℤ/2)` but has mod `2` degree zero.
 
 ## References
 
@@ -284,7 +284,8 @@ theorem singularHomologyFunctor_map_sumElim_id_id_ne_zero [CompactSpace M] [None
 /-- **The fold map has mod `2` degree zero.** For a compact `n`-manifold `M`, the fold map
 `M ⊕ M → M` carries the mod `2` fundamental class of `M ⊕ M` to zero: it carries the fundamental
 class of each summand to that of `M`, and `[M] + [M] = 0` over `ZMod 2`. -/
-theorem singularHomologyFunctor_map_sumElim_id_id_eq_zero [CompactSpace M] (hE : finrank ℝ E = n)
+theorem IsFundamentalClass.singularHomologyFunctor_map_sumElim_id_id_apply_eq_zero
+    [CompactSpace M] (hE : finrank ℝ E = n)
     {μ : ((TopCat.toSSet.obj (TopCat.of (M ⊕ M))).homology (ModuleCat.of (ZMod 2) (ZMod 2)) n :
       ModuleCat.{0} (ZMod 2))}
     (hμ : IsFundamentalClass μ) :
