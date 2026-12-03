@@ -167,16 +167,6 @@ private def milnorHandle
   (ψ i).source ∩ ψ i ⁻¹'
     (EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) ⁻¹' quadraticHandle ε μ)
 
-/-- A point lies in the handle of the chart `ψ i` when it lies in the source and its coordinates
-`(u, v)` lie in Milnor's handle `TauCeti.quadraticHandle ε μ`. -/
-private theorem mem_milnorHandle
-    {ψ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞}
-    {k : ι → ℕ} {ε : ℝ} {μ : ℝ → ℝ} {i : ι} {x : M} :
-    x ∈ milnorHandle ψ k ε μ i ↔ x ∈ (ψ i).source ∧
-      EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) (ψ i x) ∈
-        quadraticHandle ε μ :=
-  Iff.rfl
-
 variable [Fintype ι]
 
 private theorem milnorFunction_of_mem (hψ : Pairwise (Disjoint on fun i ↦ (ψ i).source))
@@ -596,8 +586,10 @@ private theorem exists_milnorHandle_homeomorph
     hLz ▸ sqrt_smul_mk_zero_mem_quadraticHandle hε hμa hμε (mem_closedBall_zero_iff.1 w.property)
   have hz : z ∈ φ.target := htarget hzH
   have hψz : ψ i (φ.symm z) = z := φ.right_inv hz
+  -- `milnorHandle ψ k ε μ i` is the intersection of the source of `ψ i` with the preimage of
+  -- Milnor's handle, so membership is a pair of memberships.
   have hx : φ.symm z ∈ milnorHandle ψ k ε μ i :=
-    mem_milnorHandle.2 ⟨φ.map_target hz, by rwa [hψz]⟩
+    ⟨φ.map_target hz, by rwa [mem_preimage, mem_preimage, hψz]⟩
   have hq : quadraticHandleMap ε μ (L (ψ i (φ.symm z))) =
       ((w : EuclideanSpace ℝ {j : Fin n // j.val < k i}), 0) := by
     rw [hψz, hLz, quadraticHandleMap_sqrt_smul_mk_zero hε]
@@ -792,18 +784,15 @@ theorem IsMorse.exists_sublevel_union_cells_deformation (hf : IsMorse I f) {δ :
             (ContinuousMap.id _) {x | (x : M) ∈ {x | f x ≤ c - ε} ∪
               ⋃ p, (ψ p).source ∩ ψ p ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧
                 ∀ i : Fin (Module.finrank ℝ E), manifoldMorseIndex I f p ≤ i.val → y i = 0}}) := by
-  obtain ⟨ε₀, hε₀, hε₀δ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  refine ⟨ε₀, hε₀, hε₀δ, ψ, hψ, fun p ↦ ⟨(hψp p).1, (hψp p).2.2.1, (hψp p).2.2.2⟩,
+  obtain ⟨_, ε₀, hε₀, hε₀δ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  refine ⟨ε₀, hε₀, hε₀δ, ψ, hψ, fun p ↦ ⟨(hψ₀ p).1, (hψ₀ p).2, hball p, hψf p⟩,
     fun ε hε hεε₀ ↦ TauCeti.exists_sublevel_union_cells_deformation hf.contMDiff ψ hψ _
-      (fun p ↦ (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans
-        (hψp p).2.2.2.1) (fun p ↦ (hψp p).2.2.2.2)
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
+      (fun p ↦ (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hball p))
+      hψf
+      (hband.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
         (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband ⟨hx.1, Icc_subset_Icc (by linarith) (by linarith)
-        hx.2⟩⟩, (hψp _).1⟩⟩
+      fun x hx ↦ hcrit ⟨hx.1, Icc_subset_Icc (by linarith) (by linarith) hx.2⟩⟩
 
 /-- **Milnor's handle attachment theorem** (Milnor, Remark 3.3). Let `f` be a Morse function on a
 Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`.
@@ -847,16 +836,11 @@ theorem IsMorse.exists_diffeomorph_sublevel_eq_union_handles (hf : IsMorse I f) 
             (∀ p (h : Φ x ∈ H p), ‖((e p ⟨Φ x, h⟩).2 : EuclideanSpace ℝ
               {i : Fin (Module.finrank ℝ E) // ¬i.val < manifoldMorseIndex I f p})‖ = 1) ∧
             (Φ x ∉ ⋃ p, H p → f (Φ x) = c - ε) := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  exact ⟨ε, hε, hεδ, ψ, hψ, fun p ↦ ⟨(hψp p).1, (hψp p).2.2.1, (hψp p).2.2.2⟩,
-    TauCeti.exists_diffeomorph_sublevel_eq_union_handles hf.contMDiff ψ hψ _ hε
-      (fun p ↦ (hψp p).2.2.2.1) (fun p ↦ (hψp p).2.2.2.2)
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-        (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, (hψp _).1⟩⟩
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  exact ⟨ε, hε, hεδ, ψ, hψ, fun p ↦ ⟨(hψ₀ p).1, (hψ₀ p).2, hball p, hψf p⟩,
+    TauCeti.exists_diffeomorph_sublevel_eq_union_handles hf.contMDiff ψ hψ _ hε hball hψf hband
+      hcrit⟩
 
 end CellAttachment
 

@@ -315,31 +315,6 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
     TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down, R, LinearIsometryEquiv.symm_symm,
     EuclideanSpace.sumComplEquivProd_symm_finCastLEEquiv]
 
-/-- For some width `0 < ε ≤ δ`, normalized Morse charts at the finitely many critical points on
-the level `f⁻¹(c)` of a Morse function satisfy the hypotheses of
-`TauCeti.exists_isPushout_sublevel_handles`. -/
-private theorem IsMorse.exists_morseCharts_of_isCompact (hf : IsMorse I f) {δ : ℝ} (hδ : 0 < δ)
-    (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
-    Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) ∧ ∃ ε, 0 < ε ∧ ε ≤ δ ∧
-      ∃ ψ : ↥(criticalPoints I f ∩ f ⁻¹' {c}) →
-          PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) M
-            (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∞,
-        Pairwise (Disjoint on fun p ↦ (ψ p).source) ∧ (∀ p, ↑p ∈ (ψ p).source ∧ ψ p p = 0) ∧
-        (∀ p, closedBall 0 √(2 * ε) ⊆ (ψ p).target) ∧
-        (∀ p, ∀ y ∈ (ψ p).source,
-          f y = c + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ p y i ^ 2) ∧
-        IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
-        criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ p, (ψ p).source := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  simp only [forall_and] at hψp
-  obtain ⟨hmem, -, hzero, hball, hψf⟩ := hψp
-  exact ⟨(hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype, ε, hε, hεδ, ψ, hψ,
-    fun p ↦ ⟨hmem p, hzero p⟩, hball, hψf,
-    hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-      (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))),
-    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, hmem _⟩⟩
-
 /-- **Milnor's handle attachment theorem, as a pushout** (Milnor, Remark 3.3). Let `f` be a Morse
 function on a Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for
 some `0 < δ`, and write `M_a = {f ≤ a}` and `λ p` for the Morse index of `f` at a critical point
@@ -581,7 +556,10 @@ theorem IsMorse.exists_coreAttachment_sublevel_deformation (hf : IsMorse I f) {�
         manifoldMorseIndex_le_finrank hε.le (hball' p) (hψf p) :=
     Sigma.hom_ext _ _ fun p ↦ by
       rw [Sigma.ι_comp_desc, Sigma.ι_comp_desc]
-      exact ConcreteCategory.hom_ext _ _ fun s ↦ hcore p s
+      refine ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+      rw [ConcreteCategory.comp_apply, TopCat.ofHom_apply, ContinuousMap.prod_eval,
+        ContinuousMap.id_apply, ContinuousMap.const_apply]
+      exact hcore p s
   rw [← hdesc] at hQ
   exact ⟨ε, hε, hεδ, ψ, hψ, hψ₀, hball', hψf, α, χ, j, hP, hemb, hdisj,
     hlev, htop, hbot, TopCat.isClosedEmbedding_of_isPushout_handles hP, hcore,
