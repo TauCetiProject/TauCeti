@@ -12,6 +12,7 @@ import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.RingTheory.NoetherNormalization
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
@@ -53,6 +54,8 @@ unit (`TauCeti.liesOnCone_smul_left_iff`, `TauCeti.isNoetherNormalization_smul_i
   by a unit does not change whether `v` lies on the cone of `g`.
 * `TauCeti.isNoetherNormalization_smul_iff`: scaling `g` by a unit does not change its Noether
   normalizations.
+* `TauCeti.IsNoetherNormalization.isIntegral_of_mem_range`: integrality of a tuple on the cone
+  over a `k`-algebra whose image in `K` contains the values `Λ j (v)`.
 * `TauCeti.exists_isNoetherNormalization`: over an infinite field, a nonzero `g` has a
   Noether normalization `Λ 0, …, Λ d` with `Λ 0 (g) ≠ 0` that is one for every `u • g`, `u ≠ 0`.
 * `TauCeti.exists_isNoetherNormalization_of_charZero`: the same in characteristic zero.
@@ -197,6 +200,26 @@ theorem isNoetherNormalization_smul_iff {Λ : κ → ι → k} {g : ι → L} {u
   refine and_congr (forall₃_congr fun P n hP ↦ ?_) ?_
   · rw [hP.aeval_smul_of_algebra, smul_eq_mul, (hu.pow n).mul_right_eq_zero]
   · simp only [liesOnCone_smul_left_iff hu]
+
+/-- If `Λ` is a Noether normalization of `g`, `v` lies on the cone of `g` in a field `K` over a
+`k`-algebra `R`, and every `∑ i, Λ j i • v i` lies in the range of `IsScalarTower.toAlgHom k R K`,
+then each `v i` is integral over `R`. -/
+theorem IsNoetherNormalization.isIntegral_of_mem_range {R : Type*} {K : Type w} [CommRing R]
+    [Algebra k R] [Field K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] {Λ : κ → ι → k}
+    {g : ι → L} (hΛ : IsNoetherNormalization.{w} k Λ g) {v : ι → K} (hv : LiesOnCone k g v)
+    (hmem : ∀ j, ∑ i, Λ j i • v i ∈ (IsScalarTower.toAlgHom k R K).range) (i : ι) :
+    IsIntegral R (v i) := by
+  let φ := IsScalarTower.toAlgHom k R K
+  let : Algebra R φ.range := φ.rangeRestrict.toAlgebra
+  have : IsScalarTower R φ.range K := IsScalarTower.of_algebraMap_eq' <| by
+    ext r
+    simp [φ, RingHom.algebraMap_toAlgebra]
+  have : Algebra.IsIntegral R φ.range := ⟨fun x ↦ x.property.elim fun r hr ↦ by
+    have hx : algebraMap R φ.range r = x := Subtype.ext <| by
+      rw [RingHom.algebraMap_toAlgebra]
+      exact hr
+    exact hx ▸ isIntegral_algebraMap⟩
+  exact isIntegral_trans _ ((isNoetherNormalization_iff.mp hΛ).right K v hv φ.range hmem i)
 
 end NoetherNormalization
 
