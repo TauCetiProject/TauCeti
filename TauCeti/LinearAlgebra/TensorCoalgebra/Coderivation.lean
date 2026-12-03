@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Basic
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Filtration
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Splice
 
 /-!
@@ -21,12 +20,12 @@ deconcatenation coproduct `Δ` built in `TauCeti.ReducedTensorWords.deconcatenat
 components: composing with the projection `letter` onto single letters is a linear isomorphism
 from the coderivations onto the linear maps `⨁_{n ≥ 1} M^{⊗n} ⟶ M`.
 
-That coderivations are *determined* by their Taylor components is an induction along the
-conilpotence filtration: a word of length at most `n + 1` is cut into two words of length at most
-`n`, so the right-hand side of the co-Leibniz rule is already known by induction, and a tensor word
-is determined by its cut together with its letter.  That *every* family of components occurs is the
-explicit Taylor expansion `coderiv`, which collapses each nonempty block of letters of a word to the
-single letter the components produce from that block.  Verifying its co-Leibniz rule is a
+That coderivations are *determined* by their Taylor components is an induction on tensor length:
+the component of length `n + 2` is read off from the cut after the first `n + 1` letters, where
+the right-hand side of the co-Leibniz rule only involves components already known by induction.
+That *every* family of components occurs is the explicit Taylor expansion `coderiv`, which
+collapses each nonempty block of letters of a word to the single letter the components produce
+from that block.  Verifying its co-Leibniz rule is a
 reindexing: on both sides the summands are indexed by a cut position together with a collapsed
 block, and a cut never splits a block nor the letter that replaced one.
 
@@ -289,62 +288,6 @@ theorem isCoderivation_iff {b : ReducedTensorWords R M →ₗ[R] ReducedTensorWo
             LinearMap.lTensor (ReducedTensorWords R M) b) ∘ₗ deconcatenation R M) :=
   Iff.rfl
 
-/-- Two endomorphisms satisfying the same twisted co-Leibniz identity
-`Δ ∘ b = (b ⊗ 1) ∘ Δ + (1 ⊗ b) ∘ (τ ⊗ 1) ∘ Δ` and agreeing after projection onto letters are
-equal, by induction along the conilpotence filtration.  This is the determinedness argument
-shared by `IsCoderivation.eq_of_letter_comp_eq` (with `τ = LinearMap.id`) and
-`IsGradedCoderivation.eq_of_letter_comp_eq`. -/
-theorem eq_of_letter_comp_eq_of_twist
-    {b₁ b₂ τ : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R M}
-    (h₁ : deconcatenation R M ∘ₗ b₁ =
-      LinearMap.rTensor (ReducedTensorWords R M) b₁ ∘ₗ deconcatenation R M +
-        (LinearMap.lTensor (ReducedTensorWords R M) b₁ ∘ₗ
-          LinearMap.rTensor (ReducedTensorWords R M) τ) ∘ₗ deconcatenation R M)
-    (h₂ : deconcatenation R M ∘ₗ b₂ =
-      LinearMap.rTensor (ReducedTensorWords R M) b₂ ∘ₗ deconcatenation R M +
-        (LinearMap.lTensor (ReducedTensorWords R M) b₂ ∘ₗ
-          LinearMap.rTensor (ReducedTensorWords R M) τ) ∘ₗ deconcatenation R M)
-    (hl : letter R M ∘ₗ b₁ = letter R M ∘ₗ b₂) : b₁ = b₂ := by
-  have hletter : ∀ z, letter R M (b₁ z) = letter R M (b₂ z) := LinearMap.congr_fun hl
-  have happly₁ : ∀ z, deconcatenation R M (b₁ z) =
-      LinearMap.rTensor (ReducedTensorWords R M) b₁ (deconcatenation R M z) +
-        LinearMap.lTensor (ReducedTensorWords R M) b₁
-          (LinearMap.rTensor (ReducedTensorWords R M) τ (deconcatenation R M z)) :=
-    LinearMap.congr_fun h₁
-  have happly₂ : ∀ z, deconcatenation R M (b₂ z) =
-      LinearMap.rTensor (ReducedTensorWords R M) b₂ (deconcatenation R M z) +
-        LinearMap.lTensor (ReducedTensorWords R M) b₂
-          (LinearMap.rTensor (ReducedTensorWords R M) τ (deconcatenation R M z)) :=
-    LinearMap.congr_fun h₂
-  have key : ∀ n : ℕ, ∀ z ∈ filtration R M n, b₁ z = b₂ z := by
-    intro n
-    induction n with
-    | zero =>
-        intro z hz
-        rw [filtration_zero] at hz
-        rw [(Submodule.mem_bot R).1 hz, map_zero, map_zero]
-    | succ n ih =>
-        intro z hz
-        refine eq_of_deconcatenation_eq_of_letter_eq R M ?_ (hletter z)
-        obtain ⟨w, hw⟩ := map_deconcatenation_filtration_succ_le R M n ⟨z, hz, rfl⟩
-        rw [happly₁, happly₂, ← hw]
-        exact Submodule.rTensor_add_lTensor_rTensor_congr _ _ ih ih w
-  refine LinearMap.ext fun z ↦ ?_
-  obtain ⟨n, hn⟩ := exists_mem_filtration R M z
-  exact key n z hn
-
-/-- A coderivation of the reduced tensor coalgebra is determined by its Taylor components, that is
-by its composite with the projection onto single letters.  Two coderivations agreeing there agree
-on every tensor word, by induction along the conilpotence filtration. -/
-theorem IsCoderivation.eq_of_letter_comp_eq
-    {b₁ b₂ : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R M} (h₁ : IsCoderivation R b₁)
-    (h₂ : IsCoderivation R b₂) (hl : letter R M ∘ₗ b₁ = letter R M ∘ₗ b₂) : b₁ = b₂ := by
-  refine eq_of_letter_comp_eq_of_twist (τ := LinearMap.id) ?_ ?_ hl
-  · rw [isCoderivation_iff] at h₁
-    rwa [LinearMap.rTensor_id, LinearMap.comp_id, ← LinearMap.add_comp]
-  · rw [isCoderivation_iff] at h₂
-    rwa [LinearMap.rTensor_id, LinearMap.comp_id, ← LinearMap.add_comp]
-
 section General
 
 variable {C : Type uC} [AddCommMonoid C] [Module R C]
@@ -393,6 +336,37 @@ theorem eq_of_letter_comp_eq {X₁ X₂ P Q : C →ₗ[R] ReducedTensorWords R M
       LinearMap.comp_assoc, h₁, h₂, hcut, hcut, ih, h1]
 
 end General
+
+/-- Two endomorphisms satisfying the same twisted co-Leibniz identity
+`Δ ∘ b = (b ⊗ 1) ∘ Δ + (1 ⊗ b) ∘ (τ ⊗ 1) ∘ Δ` and agreeing after projection onto letters are
+equal: the case `P = 1`, `Q = τ` of `eq_of_letter_comp_eq`.  This is the determinedness argument
+shared by `IsCoderivation.eq_of_letter_comp_eq` (with `τ = LinearMap.id`) and
+`IsGradedCoderivation.eq_of_letter_comp_eq`. -/
+theorem eq_of_letter_comp_eq_of_twist
+    {b₁ b₂ τ : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R M}
+    (h₁ : deconcatenation R M ∘ₗ b₁ =
+      LinearMap.rTensor (ReducedTensorWords R M) b₁ ∘ₗ deconcatenation R M +
+        (LinearMap.lTensor (ReducedTensorWords R M) b₁ ∘ₗ
+          LinearMap.rTensor (ReducedTensorWords R M) τ) ∘ₗ deconcatenation R M)
+    (h₂ : deconcatenation R M ∘ₗ b₂ =
+      LinearMap.rTensor (ReducedTensorWords R M) b₂ ∘ₗ deconcatenation R M +
+        (LinearMap.lTensor (ReducedTensorWords R M) b₂ ∘ₗ
+          LinearMap.rTensor (ReducedTensorWords R M) τ) ∘ₗ deconcatenation R M)
+    (hl : letter R M ∘ₗ b₁ = letter R M ∘ₗ b₂) : b₁ = b₂ := by
+  rw [LinearMap.lTensor_comp_rTensor] at h₁ h₂
+  exact eq_of_letter_comp_eq (P := LinearMap.id) h₁ h₂ hl
+
+/-- A coderivation of the reduced tensor coalgebra is determined by its Taylor components, that is
+by its composite with the projection onto single letters.  Two coderivations agreeing there agree
+on every tensor word, by induction on tensor length. -/
+theorem IsCoderivation.eq_of_letter_comp_eq
+    {b₁ b₂ : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R M} (h₁ : IsCoderivation R b₁)
+    (h₂ : IsCoderivation R b₂) (hl : letter R M ∘ₗ b₁ = letter R M ∘ₗ b₂) : b₁ = b₂ := by
+  refine eq_of_letter_comp_eq_of_twist (τ := LinearMap.id) ?_ ?_ hl
+  · rw [isCoderivation_iff] at h₁
+    rwa [LinearMap.rTensor_id, LinearMap.comp_id, ← LinearMap.add_comp]
+  · rw [isCoderivation_iff] at h₂
+    rwa [LinearMap.rTensor_id, LinearMap.comp_id, ← LinearMap.add_comp]
 
 variable (R)
 

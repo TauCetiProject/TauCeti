@@ -55,8 +55,6 @@ commutative ring: conilpotence of `Δ` is the only finiteness hypothesis.
 
 ## Main results
 
-* `TauCeti.IsNonUnitalDGAlgebra.isHomogeneous_koszulTwist_comp_iff`: `σ ∘ g` raises the degree
-  of `D` by one exactly when `g` has degree zero into the suspended grading.
 * `TauCeti.IsNonCounitalDGCoalgebra.isTwistingCochain_koszulTwist_comp_letter_comp_iff`: a degree
   zero coalgebra map into the bar construction intertwines the differentials exactly when the
   Koszul twist of its letter component is a twisting cochain.
@@ -84,7 +82,7 @@ namespace TauCeti.IsNonCounitalDGCoalgebra
 
 open ReducedTensorWords
 
-universe uR uC uC' uD uE uA uB uM
+universe uR uC uC' uD uE uA uB
 
 section NonUnital
 
@@ -150,20 +148,6 @@ private theorem koszulTwist_twistingSum (hD : IsNonUnitalDGAlgebra 𝒟 d)
   simp only [σ, LinearMap.comp_apply, hD.koszulTwist_one_map,
     InternalGrading.koszulTwist_koszulTwist]
   abel
-
-/-- `σ ∘ g` raises the degree of `D` by one exactly when `g` has degree zero into the suspended
-grading of `D`, for any grading `ℳ` of the source. -/
-theorem _root_.TauCeti.IsNonUnitalDGAlgebra.isHomogeneous_koszulTwist_comp_iff
-    (hD : IsNonUnitalDGAlgebra 𝒟 d) {M : Type uM} [AddCommMonoid M] [Module R M]
-    {ℳ : ℤ → Submodule R M} (g : M →ₗ[R] D) :
-    LinearMap.IsHomogeneous ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) ℳ 𝒟 1 ↔
-      LinearMap.IsHomogeneous g ℳ (hD.toAInfinityAlgebra.grading.shift 1).piece 0 := by
-  have hσ {x : D} {k : ℤ} : (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 x ∈ 𝒟 k ↔ x ∈ 𝒟 k :=
-    ⟨fun h ↦ by simpa using InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1,
-      fun h ↦ InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1⟩
-  simp only [LinearMap.isHomogeneous_def, InternalGrading.shift_piece,
-    IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece,
-    LinearMap.comp_apply, add_zero, hσ]
 
 /-- A coalgebra map `F : C ⟶ Tᶜ(sD)` has degree zero exactly when `σ ∘ π ∘ F` raises the degree
 by one. -/
