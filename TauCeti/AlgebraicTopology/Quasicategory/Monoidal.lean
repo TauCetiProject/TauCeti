@@ -33,9 +33,9 @@ functor is one preserving the coCartesian edges over inert maps. The second is t
 ## Main definitions
 
 * `SSet.MonoidalQuasicategory p`: the map `p : C^⊗ ⟶ N(Assoc^⊗)` is a monoidal quasicategory.
-* `SSet.MonoidalQuasicategory.MonoidalFunctor`, `SSet.MonoidalQuasicategory.LaxMonoidalFunctor`:
-  monoidal and lax monoidal functors. Their identities and composites are those of
-  `SSet.CoCartesianFunctor` and `SSet.InfinityOperad.HomOver`.
+* `SSet.MonoidalFunctor`, `SSet.LaxMonoidalFunctor`: monoidal and lax monoidal functors. Their
+  identities and composites are those of `SSet.CoCartesianFunctor` and
+  `SSet.InfinityOperad.HomOver`.
 
 ## Main results
 
@@ -93,9 +93,9 @@ theorem SymmetricMonoidal.monoidalQuasicategory_of_isPullback {p : X ⟶ nerve F
     (sq : IsPullback t p' p (nerveMap Assoc.toFinPointed.{u})) : MonoidalQuasicategory p' :=
   SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback sq
 
-namespace MonoidalQuasicategory
-
 /-! ### Monoidal and lax monoidal functors -/
+
+section Functors
 
 variable (p : X ⟶ nerve Assoc.{u}) (q : Y ⟶ nerve Assoc.{u})
 
@@ -137,6 +137,6 @@ abbrev LaxMonoidalFunctor.equivInert [InnerFibration p] [InnerFibration q] :
           (e.map f.val).IsCoCartesian q} :=
   InfinityOperad.HomOver.equivInert fun _ _ ↦ Assoc.isCoCartesian_of_inert
 
-end MonoidalQuasicategory
+end Functors
 
 end SSet
