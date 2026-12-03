@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
+import Mathlib.Data.Multiset.Fintype
 import TauCeti.RingTheory.Spectrum.Prime.Basic
 
 /-!
@@ -112,12 +113,11 @@ theorem exists_mem_multiset_forall_dvd (φ : T →+* V) {Z : Multiset (Ideal T)}
     (hZ : Z.prod ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Z.card + 1) ∣ φ r) :
     ∃ q ∈ Z, ∀ r ∈ q, x ∣ φ r := by
-  have hL : (∏ i : Fin Z.toList.length, Z.toList[i]) ≤ α := by
-    simpa [Fin.prod_univ_getElem, Multiset.prod_toList] using hZ
-  have hα' : ∀ r ∈ α, x ^ (Fintype.card (Fin Z.toList.length) + 1) ∣ φ r := by
-    simpa [Multiset.length_toList] using hα
-  obtain ⟨i, hi⟩ := φ.exists_forall_dvd_of_prod_le hL hx_nonunit hα'
-  exact ⟨Z.toList[i], Multiset.mem_toList.mp (List.getElem_mem i.isLt), hi⟩
+  classical
+  rw [Multiset.prod_eq_prod_coe] at hZ
+  rw [← Multiset.card_coe] at hα
+  obtain ⟨i, hi⟩ := φ.exists_forall_dvd_of_prod_le hZ hx_nonunit hα
+  exact ⟨i.1, Multiset.coe_mem, hi⟩
 
 end ValuationDvd
 
