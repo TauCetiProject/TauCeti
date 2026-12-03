@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -31,11 +31,9 @@ attained by setting the coordinates of a maximum matching to `1` and all others 
 
 ## Main results
 
-* `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
-  a permutation diagonal of nonzero entries.
 * `Matrix.exists_matching_card_eq_rank`: the nonzero entries of a matrix over a field contain a
   matching with as many positions as the rank.
-* `Matrix.rank_eq_card_of_forall_ne_zero_iff`: a matrix whose nonzero entries are exactly the
+* `Matrix.rank_eq_card_of_ne_zero_iff_mem`: a matrix whose nonzero entries are exactly the
   positions of a matching `E` has rank `#E`.
 * `Matrix.exists_le_rank_iff_exists_matching`: some matrix with nonzero entries only in a relation
   `r` has rank at least `p` exactly when `r` has a matching of at least `p` positions.
@@ -55,15 +53,6 @@ open Finset
 namespace Matrix
 
 variable {m n K : Type*}
-
-/-- **Leibniz expansion.** A square matrix with nonzero determinant has a permutation diagonal of
-nonzero entries: some permutation `σ` has `A (σ i) i ≠ 0` for every `i`. -/
-theorem exists_perm_forall_ne_zero_of_det_ne_zero {R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] {A : Matrix n n R} (h : A.det ≠ 0) : ∃ σ : Equiv.Perm n, ∀ i, A (σ i) i ≠ 0 := by
-  rw [det_apply] at h
-  obtain ⟨σ, -, hσ⟩ := exists_ne_zero_of_sum_ne_zero h
-  exact ⟨σ, fun i hi => hσ (by
-    rw [prod_eq_zero (f := fun i => A (σ i) i) (mem_univ i) hi, smul_zero])⟩
 
 /-- Two positions of a matching `E` share their row exactly when they are equal, so a position
 taking its row from one member of `E` and its column from another lies in `E` only when the two
@@ -100,9 +89,8 @@ theorem exists_matching_card_eq_rank (A : Matrix m n K) :
     rw [c.injective hkl]
 
 /-- A matrix over a field whose nonzero entries are exactly the positions of a matching `E` has
-rank `#E`: the rows and columns used by `E` carry a diagonal minor with nonzero diagonal, and the
-rank is at most the size of a matching of the nonzero entries. -/
-theorem rank_eq_card_of_forall_ne_zero_iff {A : Matrix m n K} {E : Finset (m × n)}
+rank `#E`. -/
+theorem rank_eq_card_of_ne_zero_iff_mem {A : Matrix m n K} {E : Finset (m × n)}
     (h₁ : Set.InjOn Prod.fst (E : Set (m × n))) (h₂ : Set.InjOn Prod.snd (E : Set (m × n)))
     (hA : ∀ i j, A i j ≠ 0 ↔ (i, j) ∈ E) : A.rank = #E := by
   classical
@@ -134,7 +122,7 @@ theorem rank_eq_card_of_forall_ne_zero_iff {A : Matrix m n K} {E : Finset (m × 
 
 /-- **Maximal rank on a pattern.** For a relation `r` between rows and columns, some matrix over a
 field whose nonzero entries all lie in `r` has rank at least `p` exactly when `r` has a matching
-of at least `p` positions. The `0`/`1` matrix of a matching attains its size. -/
+of at least `p` positions. -/
 theorem exists_le_rank_iff_exists_matching {r : m → n → Prop} {p : ℕ} :
     (∃ A : Matrix m n K, (∀ i j, A i j ≠ 0 → r i j) ∧ p ≤ A.rank) ↔
       ∃ E : Finset (m × n), (∀ e ∈ E, r e.1 e.2) ∧ Set.InjOn Prod.fst (E : Set (m × n)) ∧
@@ -148,7 +136,7 @@ theorem exists_le_rank_iff_exists_matching {r : m → n → Prop} {p : ℕ} :
     have hA : ∀ i j, of (fun i j => if (i, j) ∈ E then (1 : K) else 0) i j ≠ 0 ↔ (i, j) ∈ E :=
       fun i j => by simp
     refine ⟨of fun i j => if (i, j) ∈ E then 1 else 0, fun i j hij => hE _ ((hA i j).1 hij), ?_⟩
-    rw [rank_eq_card_of_forall_ne_zero_iff h₁ h₂ hA]
+    rw [rank_eq_card_of_ne_zero_iff_mem h₁ h₂ hA]
     exact hp
 
 end Matrix
