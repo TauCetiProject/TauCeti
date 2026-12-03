@@ -94,10 +94,12 @@ theorem not_isGeodesicCurveOnFrom_Ico_closedBallSublevel_of_inner_eq_zero
   have ht : ε / 2 ∈ Ico 0 ε := ⟨by positivity, by linarith⟩
   have hmem : ‖((γ (ε / 2) : E)) - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ) := (γ (ε / 2)).property
   have hγt : ((γ (ε / 2) : E)) = (p : E) + (ε / 2) • w := hchord ht
-  rw [hγt, show (p : E) + (ε / 2) • w - c = ((p : E) - c) + (ε / 2) • w by abel,
-    norm_add_sq_real, inner_smul_right, hpv, norm_smul, hp, Real.norm_eq_abs,
-    abs_of_pos (half_pos hε)] at hmem
+  have hdist (t : ℝ) : ‖(p : E) + t • w - c‖ ^ 2 = R ^ 2 + t ^ 2 * ‖w‖ ^ 2 := by
+    rw [add_sub_right_comm, norm_add_sq_real, inner_smul_right, hpv, norm_smul, hp,
+      Real.norm_eq_abs, mul_pow, sq_abs]
+    ring
   have hw : 0 < ‖w‖ := norm_pos_iff.2 hv
+  rw [hγt, hdist] at hmem
   nlinarith [mul_pos (half_pos hε) hw]
 
 end TauCeti

@@ -198,26 +198,6 @@ theorem exists_isGeodesicCurveOnFrom_Ioo_scalarRegularSublevel [T2Space N] {p : 
     fun t ht ↦ (hball t (hsub ht)).1.le
   exact ⟨ε, hε, γ, hγ⟩
 
-omit [RiemannianBundle (fun y : N ↦ TangentSpace I y)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun y : N ↦ TangentSpace I y)] in
-/-- At a point `p` of the level `f⁻¹(a)`, where a tangent vector `v` of the regular sublevel
-`D = {f ≤ a}` points outward, `f` increases along `dj v`: `df(dj v) > 0`, where `j : D → N` is the
-inclusion. -/
-private theorem pos_mvfderiv_of_isOutwardPointing {p : {x | f x ≤ a}}
-    {v : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      TangentSpace (𝓡∂ (n + 1)) p}
-    (hv : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      IsOutwardPointing p v) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    f p = a ∧
-      0 < mvfderiv I f p (mfderiv (𝓡∂ (n + 1)) I (Subtype.val : {x | f x ≤ a} → N) p v) := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  have hpa : f p = a := by
-    have h := (isOutwardPointing_iff.1 hv).1
-    rwa [boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf] at h
-  exact ⟨hpa, (isOutwardPointing_scalarRegularSublevel_iff_mfderiv (hf.of_le ENat.LEInfty.out) hn
-    hreg hpa v).1 hv⟩
-
 /-- **Geodesics entering a regular sublevel.** From a point `p` of the level `f⁻¹(a)` with an
 inward tangent vector `v` (that is, `-v` points outward) there is a geodesic of the regular
 sublevel `D = {f ≤ a}`, with the pulled-back metric, with initial data `(p, v)` on `[0, ε)` for
@@ -237,7 +217,8 @@ theorem exists_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPoint
   let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
   set w := mfderiv (𝓡∂ (n + 1)) I (Subtype.val : {x | f x ≤ a} → N) p v
-  obtain ⟨hpa, hpos⟩ := pos_mvfderiv_of_isOutwardPointing hf hreg hn hv
+  obtain ⟨hpa, hpos⟩ := eq_and_pos_mvfderiv_of_isOutwardPointing_scalarRegularSublevel
+    (hf.of_le ENat.LEInfty.out) hn hreg hv
   have hneg : mvfderiv I f p w < 0 := by
     rw [map_neg, map_neg] at hpos
     exact neg_pos.1 hpos
@@ -288,7 +269,8 @@ theorem not_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPointing
   have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn
   intro hγ
   have hε : 0 < ε := hγ.zero_mem.2
-  obtain ⟨hpa, hpos⟩ := pos_mvfderiv_of_isOutwardPointing hf hreg hn hv
+  obtain ⟨hpa, hpos⟩ := eq_and_pos_mvfderiv_of_isOutwardPointing_scalarRegularSublevel
+    (hf.of_le ENat.LEInfty.out) hn hreg hv
   -- Along `j ∘ γ`, `f` would increase from the value `a` right after `0`, leaving `{f ≤ a}`.
   have hd := Manifold.hasDerivWithinAt_comp_curve (hf.mdifferentiableAt (by simp))
     (hj.isGeodesicCurveOnFrom_comp hγ).hasMFDerivWithinAt_zero
