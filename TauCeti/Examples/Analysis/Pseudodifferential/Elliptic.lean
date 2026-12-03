@@ -13,10 +13,14 @@ public import TauCeti.Examples.Analysis.Pseudodifferential.HomogeneousSymbol
 /-!
 # Checks for elliptic symbols and elliptic regularity
 
-These examples test the conventions of elliptic homogeneous symbols
-(`TauCeti.HomogeneousSymbol.IsElliptic`) and of their inverses
-(`TauCeti.HomogeneousSymbol.inverse`), the leading term of a parametrix. Each pins down a condition
-that a weaker definition would get wrong.
+These examples cover three themes.
+
+* Elliptic homogeneous symbols (`TauCeti.HomogeneousSymbol.IsElliptic`) and their inverses
+  (`TauCeti.HomogeneousSymbol.inverse`), the leading term of a parametrix. Each of these checks
+  pins down a condition that a weaker definition would get wrong.
+* The symbol of the exterior derivative `d` on functions, in dimensions two and one.
+* The exponents `3 → 12 → 6` of the four-dimensional nonlinear bootstrap, and the Hölder embedding
+  of `W^{1,6}(ℝ⁴)` that they lead to.
 
 **The inverse of `ξ²`.** On `ℝ`, with values in `ℂ`, the scalar principal term `ξ²` is the
 homogeneous symbol `HomogeneousSymbol.normRpow ℝ ℝ ℂ 2` of degree `2`. It is elliptic, and its
