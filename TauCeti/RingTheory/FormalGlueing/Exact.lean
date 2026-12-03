@@ -105,7 +105,7 @@ namespace Finset
 open Set
 
 variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
-  [AddCommGroup M] [Module R M]
+  [AddCommMonoid M] [Module R M]
 
 /-- For a flat map `R → S` inducing an isomorphism `R/(G) ≅ S/(G)S`, the formal glueing
 augmentation is injective and its range is the kernel of the overlap differential. -/
@@ -116,6 +116,7 @@ theorem formalGlueingAugmentation_injective_and_exact [Module.Flat R S] (G : Fin
     Injective (formalGlueingAugmentation (S := S) (M := M) (G : Set R)) ∧
       Exact (formalGlueingAugmentation (S := S) (M := M) (G : Set R))
         (formalGlueingDifferential (G : Set R)) := by
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
   constructor
   · intro m n hmn
     apply TauCeti.injective_mk_prod_pi_mkLinearMap hI
