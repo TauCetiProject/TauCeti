@@ -107,6 +107,15 @@ theorem comparator_apply_of_ne {p : Fin n × Fin n} {k : Fin n} (h₁ : k ≠ p.
 theorem comparator_self (i : Fin n) (x : Fin n → β) : comparator (i, i) x = x := by
   simp [comparator]
 
+/-- A comparator either keeps the input or exchanges its two wires, according to the
+comparison of their values. Equal values follow the exchange branch, which has no effect. -/
+theorem comparator_eq_ite (p : Fin n × Fin n) (x : Fin n → β) :
+    comparator p x = if x p.1 < x p.2 then x else x ∘ Equiv.swap p.1 p.2 := by
+  by_cases h : x p.1 < x p.2
+  · simp [comparator, h, min_eq_left h.le, max_eq_right h.le]
+  · simp only [h, ite_false, comparator, min_eq_right (le_of_not_gt h),
+      max_eq_left (le_of_not_gt h), Equiv.comp_swap_eq_update]
+
 /-- A monotone map commutes with every comparator. -/
 theorem comparator_comp_of_monotone {f : β → γ} (hf : Monotone f) (p : Fin n × Fin n)
     (x : Fin n → β) : comparator p (f ∘ x) = f ∘ comparator p x := by
