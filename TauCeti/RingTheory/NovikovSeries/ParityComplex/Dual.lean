@@ -101,14 +101,6 @@ variable {R H : Type*} [CommRing R] [AddCommGroup H] {N : H →+ ℝ}
 
 section Reverse
 
-/-- The period reversal `e^h ↦ e^(-h)` sends a series of degree `d` for `ψ` to a series of degree
-`d` for `-ψ`. -/
-theorem reverseContinuousAlgEquiv_mem_gradeBy_neg {ψ : H →+ ℤ} {d : ℤ}
-    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) :
-    reverseContinuousAlgEquiv R N a ∈ gradeBy R (-N) (-ψ) d := mem_gradeBy_iff.2 fun h hh ↦ by
-  rw [mem_support, coeff_reverseContinuousAlgEquiv, ← mem_support] at hh
-  simpa using mem_gradeBy_iff.1 ha hh
-
 variable (R N) (ψ : H →+ ℤ)
 
 /-- **The period reversal on the kernel.** The algebra equivalence
@@ -165,11 +157,6 @@ theorem parityMatrix_transpose :
 variable [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h) (hψ : ∀ h, Even (ψ h))
   (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (hDD : D * D = 0)
 
-omit [Fintype ι] in
-/-- Negating a degree does not change its parity. -/
-private theorem intCast_neg_deg (i : ι) : ((-deg i : ℤ) : ZMod 2) = deg i := by
-  rw [Int.cast_neg, ZMod.neg_eq_self_mod_two]
-
 include hg hψ hD hDD in
 /-- **A transposed parity matrix.** Let `D'` be an index-graded matrix for an index character `ψ'`
 and degrees `deg'` of the same parities as `deg`, whose parity matrix is the transpose of the image
@@ -211,7 +198,7 @@ theorem parityComplexTorsion_transpose {hD' : ∀ i k, Dᵀ i k ∈ gradeBy R N 
     parityComplexTorsion ψ g (fun i ↦ -deg i) Dᵀ hg hψ hD' hDD' Q =
       IsArtinianRing.componentwiseInv (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
   parityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose hg hψ hD hDD
-    intCast_neg_deg (RingHom.id _)
+    (fun _ ↦ by rw [Int.cast_neg, ZMod.neg_eq_self_mod_two]) (RingHom.id _)
     (by rw [parityMatrix_transpose, RingHom.coe_id, Matrix.map_id]) Q fun _ ↦ rfl
 
 end Dual
@@ -239,8 +226,9 @@ theorem reverseMatrix_apply (D : Matrix ι ι (NovikovSeries R H N)) (i k : ι) 
 /-- The reversed matrix is the transpose of the image under the period reversal. -/
 theorem reverseMatrix_eq_transpose_map (D : Matrix ι ι (NovikovSeries R H N)) :
     reverseMatrix D = (D.map (reverseContinuousAlgEquiv (R := R) R N :
-      NovikovSeries R H N →+* NovikovSeries R H (-N)))ᵀ :=
-  (rfl)
+      NovikovSeries R H N →+* NovikovSeries R H (-N)))ᵀ := by
+  ext i k
+  simp
 
 /-- Reversing a product reverses the order of the factors. -/
 theorem reverseMatrix_mul [Fintype ι] (D E : Matrix ι ι (NovikovSeries R H N)) :
@@ -254,7 +242,7 @@ variable {D : Matrix ι ι (NovikovSeries R H N)}
 theorem reverseMatrix_mem_gradeBy (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k))
     (i k : ι) : reverseMatrix D i k ∈ gradeBy R (-N) (-ψ) (-deg i + 1 - -deg k) := by
   rw [reverseMatrix_apply, show -deg i + 1 - -deg k = deg k + 1 - deg i by ring]
-  exact reverseContinuousAlgEquiv_mem_gradeBy_neg (hD k i)
+  exact reverseContinuousAlgEquiv_mem_gradeBy_neg R (hD k i)
 
 /-- The reversed matrix of a matrix squaring to zero squares to zero. -/
 theorem reverseMatrix_mul_self [Fintype ι] (hDD : D * D = 0) :
@@ -297,9 +285,9 @@ theorem parityComplexTorsion_reverseMatrix {hg' : ∀ h, (-ψ) g ∣ (-ψ) h}
     parityComplexTorsion (-ψ) g (fun i ↦ -deg i) (reverseMatrix D) hg' hψ' hD' hDD' Q =
       IsArtinianRing.componentwiseInv (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
   parityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose hg hψ hD hDD
-    intCast_neg_deg _ (parityMatrix_reverseMatrix ψ g deg D) Q hQ
+    (fun _ ↦ by rw [Int.cast_neg, ZMod.neg_eq_self_mod_two]) _
+    (parityMatrix_reverseMatrix ψ g deg D) Q hQ
 
 end Reversed
-
 
 end TauCeti.NovikovSeries
