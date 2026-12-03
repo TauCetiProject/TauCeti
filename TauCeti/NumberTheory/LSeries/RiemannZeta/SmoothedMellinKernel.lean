@@ -44,7 +44,8 @@ The Mellin continuation uses the factor `a ^ (1 - s)`, while the derivatives at 
   `h_a⁽ⁿ⁾(0) = (1 - a ^ (n + 1)) B_{n + 1} / (n + 1)`.
 * `TauCeti.isBigO_iteratedDeriv_smoothedMellinKernel`: for `a > 0` every derivative of `h_a` is
   `O(exp (-c t))` as `t → ∞`, for every `c < min 1 a`.
-* `TauCeti.mellin_smoothedMellinKernel`: `M(h_a, s) = (1 - a ^ (1 - s)) Γ(s) ζ(s)` for `Re s > 1`.
+* `TauCeti.mellin_smoothedMellinKernel`: `M(h_a, s) = (1 - a ^ (1 - s)) Γ(s) ζ(s)` for `Re s > 0`,
+  `s ≠ 1`.
 * `TauCeti.normalizedMellinContinuation_smoothedMellinKernel_of_ne_one`,
   `TauCeti.normalizedMellinContinuation_smoothedMellinKernel_one`,
   `TauCeti.normalizedMellinContinuation_smoothedMellinKernel_neg_nat`: the values of the
@@ -239,7 +240,8 @@ theorem isSmoothExpDecay_smoothedMellinKernel {a : ℝ} (ha : 0 < a) :
 
 /-- For `a > 0` and `Re s > 1`, the Mellin transform of the smoothed kernel is
 `(1 - a ^ (1 - s)) Γ(s) ζ(s)`. -/
-theorem mellin_smoothedMellinKernel {a : ℝ} (ha : 0 < a) {s : ℂ} (hs : 1 < s.re) :
+private theorem mellin_smoothedMellinKernel_of_one_lt_re {a : ℝ} (ha : 0 < a) {s : ℂ}
+    (hs : 1 < s.re) :
     mellin (fun t ↦ (smoothedMellinKernel a t : ℂ)) s =
       (1 - (a : ℂ) ^ (1 - s)) * (Complex.Gamma s * riemannZeta s) := by
   have hs' : 0 < (s - 1).re := by simp; linarith
@@ -289,7 +291,7 @@ private theorem normalizedMellinContinuation_smoothedMellinKernel_eq {a : ℝ} (
   have hs1 : s ≠ 1 := by rintro rfl; simp at hs
   have hΓ := Complex.Gamma_ne_zero_of_re_pos (by linarith : 0 < s.re)
   rw [hf.normalizedMellinContinuation_eq_mellin_div (by linarith),
-    mellin_smoothedMellinKernel ha hs, dslope_mul_riemannZeta₁ a hs1]
+    mellin_smoothedMellinKernel_of_one_lt_re ha hs, dslope_mul_riemannZeta₁ a hs1]
   field_simp
 
 /-- For `a > 0` and `s ≠ 1`, the normalized Mellin continuation of the smoothed kernel is
@@ -300,6 +302,18 @@ theorem normalizedMellinContinuation_smoothedMellinKernel_of_ne_one {a : ℝ} (h
       (1 - (a : ℂ) ^ (1 - s)) * riemannZeta s := by
   rw [normalizedMellinContinuation_smoothedMellinKernel_eq ha]
   exact dslope_mul_riemannZeta₁ a hs
+
+/-- For `a > 0`, `0 < Re s` and `s ≠ 1`, the Mellin transform of the smoothed kernel is
+`(1 - a ^ (1 - s)) Γ(s) ζ(s)`. At `s = 1` it is `log a` instead
+(`TauCeti.normalizedMellinContinuation_smoothedMellinKernel_one`). -/
+theorem mellin_smoothedMellinKernel {a : ℝ} (ha : 0 < a) {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
+    mellin (fun t ↦ (smoothedMellinKernel a t : ℂ)) s =
+      (1 - (a : ℂ) ^ (1 - s)) * (Complex.Gamma s * riemannZeta s) := by
+  have h := normalizedMellinContinuation_smoothedMellinKernel_of_ne_one ha hs1
+  rw [(isSmoothExpDecay_smoothedMellinKernel ha).normalizedMellinContinuation_eq_mellin_div hs,
+    div_eq_iff (Complex.Gamma_ne_zero_of_re_pos hs)] at h
+  rw [h]
+  ring
 
 /-- For `a > 0`, the normalized Mellin continuation of the smoothed kernel has the removable value
 `log a` at `s = 1`, where the pole of `ζ` meets the zero of `1 - a ^ (1 - s)`. -/
