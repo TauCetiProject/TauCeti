@@ -104,15 +104,4 @@ lemma π_grIsoOfStepEqTop_hom (p : ℤ) (h : F.step (op p) = ⊤) :
     cokernel.π _ ≫ (F.grIsoOfStepEqTop p h).hom = F.stepι (op p) ≫ cokernel.π _ := by
   simp [grIsoOfStepEqTop]
 
-/-- The short complex `F^p ⟶ X ⟶ X / F^p` of the inclusion of a step and its cokernel. -/
-@[expose, simps]
-noncomputable def stepShortComplex (p : ℤ) : ShortComplex C :=
-  ShortComplex.mk (F.stepι (op p)) (cokernel.π _) (cokernel.condition _)
-
-/-- The short complex `0 ⟶ F^p ⟶ X ⟶ X / F^p ⟶ 0` is short exact. -/
-lemma shortExact_stepShortComplex (p : ℤ) : (F.stepShortComplex p).ShortExact where
-  exact := ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)
-  mono_f := inferInstanceAs (Mono (F.stepι (op p)))
-  epi_g := coequalizer.π_epi
-
 end CategoryTheory.FilteredObject
