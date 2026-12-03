@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import TauCeti.Topology.Instances.Real.DyadicGrid
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -98,49 +99,6 @@ theorem dyadicSum_succ (Ξ : ℝ → ℝ → E) (s t : ℝ) (n : ℕ) :
       dyadicSum Ξ s ((s + t) / 2) n + dyadicSum Ξ ((s + t) / 2) t n := by
   rw [dyadicSum, pow_succ, mul_two, sum_range_add]
   congr 1 <;> refine sum_congr rfl fun k _ ↦ ?_ <;> congr 1 <;> push_cast <;> field_simp <;> ring
-
-/-- The `k`-th node `s + k (t - s) / 2 ^ n` of the dyadic partition of `[s, t]` into `2 ^ n`
-pieces, for arbitrary real `s`, `t` and natural `k`. For `s ≤ t` and `k ≤ 2 ^ n` this is the real
-coordinate of `TauCeti.dyadicPoint`, which is bundled as a point of `Set.Icc s t`. -/
-def dyadicNode (s t : ℝ) (n k : ℕ) : ℝ :=
-  s + k * (t - s) / 2 ^ n
-
-theorem dyadicNode_def (s t : ℝ) (n k : ℕ) : dyadicNode s t n k = s + k * (t - s) / 2 ^ n :=
-  (rfl)
-
-/-- The first dyadic node of `[s, t]` is `s`. -/
-@[simp]
-theorem dyadicNode_zero (s t : ℝ) (n : ℕ) : dyadicNode s t n 0 = s := by
-  simp [dyadicNode_def]
-
-/-- The last dyadic node of `[s, t]` at level `n` is `t`. -/
-@[simp]
-theorem dyadicNode_two_pow (s t : ℝ) (n : ℕ) : dyadicNode s t n (2 ^ n) = t := by
-  rw [dyadicNode_def]
-  push_cast
-  field_simp
-  ring
-
-/-- Consecutive dyadic nodes of `[s, t]` at level `n` are `(t - s) / 2 ^ n` apart. -/
-theorem dyadicNode_succ (s t : ℝ) (n k : ℕ) :
-    dyadicNode s t n (k + 1) = dyadicNode s t n k + (t - s) / 2 ^ n := by
-  rw [dyadicNode_def, dyadicNode_def]
-  push_cast
-  ring
-
-/-- For `s ≤ t` the dyadic nodes of `[s, t]` increase. -/
-theorem monotone_dyadicNode {s t : ℝ} (hst : s ≤ t) (n : ℕ) : Monotone (dyadicNode s t n) :=
-  fun i j hij ↦ by
-    have : (i : ℝ) ≤ j := by exact_mod_cast hij
-    have : 0 ≤ t - s := by linarith
-    rw [dyadicNode_def, dyadicNode_def]
-    gcongr
-
-/-- For `s ≤ t` the dyadic nodes `k ≤ 2 ^ n` of `[s, t]` lie in `[s, t]`. -/
-theorem dyadicNode_mem_Icc {s t : ℝ} (hst : s ≤ t) {n k : ℕ} (hk : k ≤ 2 ^ n) :
-    dyadicNode s t n k ∈ Set.Icc s t :=
-  ⟨(dyadicNode_zero s t n).symm.trans_le (monotone_dyadicNode hst n k.zero_le),
-    (monotone_dyadicNode hst n hk).trans_eq (dyadicNode_two_pow s t n)⟩
 
 /-- `dyadicSum Ξ s t n` is the sum of `Ξ` over consecutive dyadic nodes of `[s, t]`. -/
 theorem dyadicSum_eq_sum_dyadicNode (Ξ : ℝ → ℝ → E) (s t : ℝ) (n : ℕ) :
