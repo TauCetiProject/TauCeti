@@ -43,6 +43,8 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
   back to cocliques.
+* `SimpleGraph.isClique_fromRel_iff`: the cliques of the graph `SimpleGraph.fromRel r` of a
+  relation are the chains of `r`.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
@@ -59,7 +61,7 @@ namespace SimpleGraph
 
 open scoped Finset
 
-variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {r : V → V → Prop} {s : Set V}
 
 /-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
 ordered pair of its vertices satisfies `r`. -/
@@ -108,6 +110,13 @@ theorem IsNClique.map_copy {n : ℕ} {s : Finset V} (hs : G.IsNClique n s) (f : 
 theorem Hom.isIndepSet_preimage (f : G →g G') {s : Set W} (hs : G'.IsIndepSet s) :
     G.IsIndepSet (f ⁻¹' s) :=
   fun _ hx _ hy _ hadj ↦ hs hx hy (f.map_adj hadj).ne (f.map_adj hadj)
+
+/-- A set of vertices is a clique in the graph of a relation exactly when it is a chain of the
+relation. -/
+theorem isClique_fromRel_iff : (fromRel r).IsClique s ↔ IsChain r s := by
+  rw [isClique_iff]
+  exact ⟨fun h _ ha _ hb hab ↦ ((fromRel_adj ..).1 (h ha hb hab)).2,
+    fun h _ ha _ hb hab ↦ (fromRel_adj ..).2 ⟨hab, h ha hb hab⟩⟩
 
 /-- A graph isomorphism maps the vertices lying in an `n`-clique to the vertices lying in an
 `n`-clique. -/
