@@ -121,43 +121,23 @@ lemma pullbackMapActions_comparisonNaturality_hom_app (l : Λ)
     (congrArg (· ≫ _) (congrArg (L.transport (α.hom.app l)).map
       ((L.pullback ψ).comparisonNaturality_hom_app l a Y).symm)))
 
-/-- On the image of the fiber comparison, the isomorphism commuting transport along `g` with the
-action of `a` is the commuting isomorphism of the joint functors, conjugated by the unit of the
-fiber comparison and by the naturality isomorphisms of the fiber comparisons at `p` and `q`. -/
-private lemma unit_comp_transport_map_comparisonNaturality_comp_transportCommIso {p q : Γ}
-    (g : p ⟶ q) (a : SingleObj.star H ⟶ SingleObj.star H) (Y : L.jointFiber p) :
-    (L.fiberEquivalence q).functor.map ((L.jointMap g).map
-        ((L.fiberEquivalence p).unit.app ((L.jointAct p a).obj Y))) ≫
-      (L.transport g).map ((L.comparisonNaturality p a).hom.app Y) ≫
-        (L.transportCommIso g a).hom.app ((L.fiberEquivalence p).functor.obj Y) =
-    (L.fiberEquivalence q).functor.map ((L.jointActCommIso g a).hom.app Y) ≫
-      (L.comparisonNaturality q a).hom.app ((L.jointMap g).obj Y) ≫
-        (act actions q a).map ((L.fiberEquivalence q).functor.map ((L.jointMap g).map
-          ((L.fiberEquivalence p).unit.app Y))) := by
-  have hu : (L.fiberEquivalence p).unit.app ((L.jointAct p a).obj Y) ≫
-      (L.fiberEquivalence p).inverse.map ((L.comparisonNaturality p a).hom.app Y) ≫
-        (L.actInverseIso p a).hom.app ((L.fiberEquivalence p).functor.obj Y) =
-      (L.jointAct p a).map ((L.fiberEquivalence p).unit.app Y) := by
-    rw [← cancel_mono ((L.jointAct p a).map ((L.fiberEquivalence p).unitInv.app Y))]
-    simp only [Category.assoc, L.inverse_map_comparisonNaturality_hom_app_comp]
-    simp [← Functor.map_comp]
-  have hκ := (L.jointActCommIso g a).hom.naturality ((L.fiberEquivalence p).unit.app Y)
-  have hc := (L.comparisonNaturality q a).hom.naturality
-    ((L.jointMap g).map ((L.fiberEquivalence p).unit.app Y))
-  dsimp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj] at hκ hc
-  calc _ = (L.fiberEquivalence q).functor.map ((L.jointMap g).map
-          ((L.fiberEquivalence p).unit.app ((L.jointAct p a).obj Y) ≫
-            (L.fiberEquivalence p).inverse.map ((L.comparisonNaturality p a).hom.app Y) ≫
-              (L.actInverseIso p a).hom.app ((L.fiberEquivalence p).functor.obj Y)) ≫
-            (L.jointActCommIso g a).hom.app
-              ((L.fiberEquivalence p).inverse.obj ((L.fiberEquivalence p).functor.obj Y))) ≫
-          (L.comparisonNaturality q a).hom.app ((L.jointMap g).obj
-            ((L.fiberEquivalence p).inverse.obj ((L.fiberEquivalence p).functor.obj Y))) := by
-        simp only [transport_map, transportCommIso_hom_app, Functor.map_comp, Category.assoc]
-        -- The two sides now agree up to the presentation of the objects of the transported
-        -- fibers, which `transport_obj` and `act` give only up to unfolding.
-        rfl
-    _ = _ := by rw [hu, hκ, Functor.map_comp, Category.assoc, hc]
+/-- The inverses of the naturality isomorphisms of the fiber comparisons of
+`L.pullbackMapActions α` are the inverses of the isomorphisms commuting transport along
+`α.hom.app l` with the actions, followed by the transport of those of the pullback along `ψ`. -/
+lemma pullbackMapActions_comparisonNaturality_inv_app (l : Λ)
+    (a : SingleObj.star H ⟶ SingleObj.star H) (Y : (L.pullbackMapActions α).jointFiber l) :
+    ((L.pullbackMapActions α).comparisonNaturality l a).inv.app Y =
+      (L.transportCommIso (α.hom.app l) a).inv.app
+          ((L.fiberEquivalence (ψ.obj l)).functor.obj Y) ≫
+        (L.transport (α.hom.app l)).map (((L.pullback ψ).comparisonNaturality l a).inv.app Y) := by
+  have h := Pseudofunctor.StrongTrans.comp_naturality_inv_app ((L.pullback ψ).comparison l)
+    (L.normalizedTransport.transportStrongTrans (α.hom.app l)) a.toLoc Y
+  rw [NormalizedTransport.transportStrongTrans_naturality_inv_app,
+    normalizedTransport_transportCommIso] at h
+  -- As in `pullbackMapActions_comparisonNaturality_hom_app`.
+  exact ((L.pullbackMapActions α).comparisonNaturality_inv_app l a Y).trans (h.trans
+    (congrArg (_ ≫ ·) (congrArg (L.transport (α.hom.app l)).map
+      ((L.pullback ψ).comparisonNaturality_inv_app l a Y).symm)))
 
 /-- `unit_comp_transport_map_comparisonNaturality_comp_transportCommIso` with the source and target
 of the action functors replaced by equal objects, as they occur for a pulled-back lift. -/
