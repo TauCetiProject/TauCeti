@@ -310,6 +310,13 @@ theorem coeFn_ambientToLp (φ : 𝓓^{n}(Ω, F)) : ambientToLp 𝕜 p ν φ =ᵐ
   rw [ambientToLp_apply]
   exact MemLp.coeFn_toLp _
 
+/-- A representative of the class in `Lᵖ(ν)` of the derivative `fderivCLM ℝ n k φ` of a test
+function, for `k + 1 ≤ n`, agrees almost everywhere with `fderiv ℝ φ`. -/
+theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
+    ambientToLp ℝ p ν (fderivCLM ℝ n k φ) =ᵐ[ν] fun x ↦ fderiv ℝ (φ : E → F) x := by
+  filter_upwards [coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (fderivCLM ℝ n k φ)] with x hx
+  rw [hx, fderivCLM_apply_of_le φ hk]
+
 /-- **A test function is determined by its class in `Lᵖ(μ|_Ω)`**, for a measure `μ` charging
 every nonempty open set. -/
 theorem ambientToLp_restrict_injective {μ : Measure E} [IsFiniteMeasureOnCompacts μ]

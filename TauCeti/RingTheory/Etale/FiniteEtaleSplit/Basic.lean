@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Etale.Idempotent
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.RingTheory.Idempotents.Refinement
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
+public import TauCeti.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.Unramified.Section.Idempotent
 
 import Mathlib.Algebra.Algebra.Shrink
@@ -22,8 +23,6 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Rank
 import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
-import Mathlib.RingTheory.TensorProduct.Pi
-import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdjoinRoot.Separable
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -277,19 +276,18 @@ theorem isFiniteSplit [PreconnectedSpace (PrimeSpectrum R)] (h : IsTotallySplit 
     (AlgEquiv.ofCommutes (e := RingEquiv.piEquivPiSubtypeProd (fun j ↦ e j = 1) Q)
       fun _ ↦ rfl).trans <| AlgEquiv.prodUnique.trans (AlgEquiv.piCongrRight ψ)).symm
 
-open TensorProduct in
+open _root_.TensorProduct in
 /-- Total splitting is stable under base change: if `T ≃ₐ[R] ∏ R ⧸ (1 - e_j)`, then
 `S ⊗[R] T ≃ₐ[S] ∏ S ⧸ (1 - e_j)`, with the images of the same idempotents. -/
 theorem baseChange (S : Type*) [CommRing S] [Algebra R S] (h : IsTotallySplit R T) :
     IsTotallySplit S (S ⊗[R] T) := by
   obtain ⟨m, e, he, ⟨φ⟩⟩ := h
   refine ⟨m, algebraMap R S ∘ e, fun j ↦ (he j).map _, ⟨?_⟩⟩
-  refine (Algebra.TensorProduct.congr AlgEquiv.refl φ).trans <|
-    (Algebra.TensorProduct.piRight R S S _).trans <| AlgEquiv.piCongrRight fun j ↦ ?_
-  exact (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (Ideal.span {1 - e j})).symm.trans
-    (Ideal.quotientEquivAlgOfEq S (by simp [Ideal.map_span]))
+  exact (Algebra.TensorProduct.congr AlgEquiv.refl φ).trans <|
+    (TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv S (fun k ↦ Ideal.span {1 - e k})).trans <|
+      AlgEquiv.piCongrRight fun k ↦ Ideal.quotientEquivAlgOfEq S (by simp [Ideal.map_span])
 
-open TensorProduct in
+open _root_.TensorProduct in
 /-- If an `R`-algebra `S` becomes totally split over an `R`-algebra `B`, then it stays totally
 split over every `B`-algebra `C` compatible with `R`: `C ⊗[R] S` is the base change of `B ⊗[R] S`
 from `B` to `C`. -/
@@ -346,7 +344,7 @@ theorem _root_.Algebra.IsFiniteSplit.of_surjective {K B C : Type*} [Field K] [Co
   exact .of_algEquiv ((Ideal.quotientEquivAlgOfEq K hker.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective hg))
 
-open TensorProduct in
+open _root_.TensorProduct in
 /-- **A nontrivial quotient of an algebra that splits over a field extension maps into that
 extension.** If `K' ⊗[K] B` is totally split over a field extension `K' / K` and `g : B →ₐ[K] C`
 is surjective with `C` nontrivial, then `C` admits a `K`-algebra map into `K'`: the base-changed
@@ -481,7 +479,7 @@ theorem _root_.Algebra.IsFiniteSplit.of_isFiniteEtaleSplit [IsFiniteEtaleSplit R
     [Algebra.Etale R T] [Module.Finite R T] : Algebra.IsFiniteSplit R T :=
   (Algebra.IsTotallySplit.of_isFiniteEtaleSplit T).isFiniteSplit
 
-open TensorProduct in
+open _root_.TensorProduct in
 /-- A faithfully flat finite étale `R`-algebra `T` admits an `R`-algebra map to every
 `R`-algebra `S` without nonsplit finite étale covers: the base change `S ⊗[R] T` is faithfully
 flat and finite étale over `S`, hence has a section. -/
@@ -519,7 +517,7 @@ instance IsFiniteEtaleSplit.prod (A B : Type*) [CommRing A] [CommRing B] [IsFini
 
 section BaseChange
 
-open CategoryTheory CommAlgCat TensorProduct
+open CategoryTheory CommAlgCat _root_.TensorProduct
 
 variable (R' : Type*) [CommRing R'] [Algebra R R']
 
