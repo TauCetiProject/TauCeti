@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.PermutationProducts
 
 /-!
@@ -35,7 +34,7 @@ namespace TauCeti
 solutions to a common affine unit equation. Its columns are the constant one followed by
 the coordinates of the solutions. -/
 theorem aeval_det_mvPolynomialX_eq_zero_of_sum_mul_eq_one {n : ℕ} {K : Type*}
-    [CommRing K] [IsDomain K] (a : Fin n → K) (x : Fin (n + 1) → Fin n → K)
+    [CommRing K] (a : Fin n → K) (x : Fin (n + 1) → Fin n → K)
     (hx : ∀ j, ∑ i, a i * x j i = 1) :
     aeval (fun ij : Fin (n + 1) × Fin (n + 1) ↦ Fin.cons (α := fun _ ↦ K) 1 (x ij.1) ij.2)
       (Matrix.mvPolynomialX (Fin (n + 1)) (Fin (n + 1)) ℤ).det = 0 := by
@@ -45,11 +44,12 @@ theorem aeval_det_mvPolynomialX_eq_zero_of_sum_mul_eq_one {n : ℕ} {K : Type*}
       (Matrix.mvPolynomialX (Fin (n + 1)) (Fin (n + 1)) ℤ) = A := by
     simpa only [A, Matrix.of_apply] using Matrix.mvPolynomialX_mapMatrix_aeval ℤ A
   rw [AlgHom.map_det, hmap]
-  refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨Fin.cons (-1) a, ?_, funext fun j ↦ ?_⟩
-  · intro h
-    have h0 := congrFun h 0
-    simp at h0
-  · simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, mul_comm, hx]
+  let c : Fin (n + 1) → K := Fin.cons 0 a
+  have hcol : (fun j ↦ ∑ i, c i • A j i) = fun j ↦ A j 0 := by
+    funext j
+    simpa [A, c, Fin.sum_univ_succ, smul_eq_mul] using hx j
+  simpa only [hcol, Matrix.updateCol_eq_self, c, Fin.cons_zero, zero_smul] using
+    Matrix.det_updateCol_sum A 0 c
 
 end TauCeti
 
