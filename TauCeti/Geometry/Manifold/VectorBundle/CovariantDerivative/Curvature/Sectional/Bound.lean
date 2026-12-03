@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
@@ -18,6 +18,9 @@ along `v` changes neither the curvature numerator `⟪R(u, v) v, u⟫` nor the G
 for `u ⊥ v` the numerator is at most `Λ ‖u‖² ‖v‖²`. Together with the curvature bound on compact
 sets (`CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`), this gives an upper
 sectional curvature bound on every compact set.
+
+Adapted from Giada Franz's formalization in
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/b9607e94168ac76bbc492b94319400c8f84fddd1/ForTauCeti/Geometry/Manifold/Riemannian/Curvature/SectionalBound.lean).
 
 ## Main results
 
@@ -48,7 +51,7 @@ curvature at `x` is at most `Λ`. -/
 theorem sectionalCurvature_le_of_norm_curvatureTensor_le
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
     {x : M} {Λ : ℝ}
-    (hR : ∀ u v w : TangentSpace I x, ‖cov.curvatureTensor x u v w‖ ≤ Λ * (‖u‖ * ‖v‖ * ‖w‖))
+    (hR : ∀ u v w : TangentSpace I x, ‖cov.curvatureTensor x u v w‖ ≤ Λ * ‖u‖ * ‖v‖ * ‖w‖)
     (u v : TangentSpace I x) (huv : LinearIndependent ℝ ![u, v]) :
     cov.sectionalCurvature hcov x u v ≤ Λ := by
   refine (cov.forall_sectionalCurvature_le_iff hcov x Λ).2 (fun u v ↦ ?_) u v huv
@@ -60,14 +63,14 @@ theorem sectionalCurvature_le_of_norm_curvatureTensor_le
   set c := ⟪u, v⟫_ℝ / ‖v‖ ^ 2 with hc_def
   set u' := u - c • v with hu'_def
   have hu' : ‖u'‖ ^ 2 * ‖v‖ ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 := by
-    rw [hu'_def, @norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow,
-      sq_abs, hc_def]
-    field_simp [hv0]
+    simp only [hu'_def, hc_def, ← real_inner_self_eq_norm_sq, inner_sub_left, inner_sub_right,
+      real_inner_smul_left, real_inner_smul_right, real_inner_comm v u]
+    field_simp [real_inner_self_eq_norm_sq, hv0]
     ring
   rw [← hu', ← hcov.inner_curvatureTensor_sub_smul u v c]
   calc ⟪cov.curvatureTensor x u' v v, u'⟫_ℝ ≤ ‖cov.curvatureTensor x u' v v‖ * ‖u'‖ :=
         real_inner_le_norm _ _
-    _ ≤ Λ * (‖u'‖ * ‖v‖ * ‖v‖) * ‖u'‖ := mul_le_mul_of_nonneg_right (hR u' v v) (norm_nonneg _)
+    _ ≤ Λ * ‖u'‖ * ‖v‖ * ‖v‖ * ‖u'‖ := mul_le_mul_of_nonneg_right (hR u' v v) (norm_nonneg _)
     _ = Λ * (‖u'‖ ^ 2 * ‖v‖ ^ 2) := by ring
 
 end Sectional
