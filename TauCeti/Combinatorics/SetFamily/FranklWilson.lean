@@ -41,7 +41,7 @@ degree at most `s` live in a submodule of rank at most `∑ i ≤ s, C(n, i)`.
 * `Finset.card_le_sum_choose_of_isIntersectingOf`: the nonuniform Frankl–Wilson inequality, bounding
   an `L`-intersecting family with `#L = s` by `∑ i ≤ s, C(n, i)`.
 * `Finset.card_le_sum_choose_of_card_mem`: the Alon–Babai–Suzuki inequality for families whose
-  member sizes lie in `K` (with `k > #L - #K` for all `k ∈ K`) and whose pairwise intersections lie
+  member sizes lie in `K` (with `#L < k + #K` for all `k ∈ K`) and whose pairwise intersections lie
   in `L`.
 * `Finset.card_le_choose_of_card_eq`: the Ray-Chaudhuri–Wilson inequality for uniform families of
   `k`-element sets with `#L ≤ k`.
@@ -65,6 +65,29 @@ degree at most `s` live in a submodule of rank at most `∑ i ≤ s, C(n, i)`.
 public section
 
 namespace Finset
+
+private lemma coeff_eq_zero_of_triangular {R ι X : Type*} [Semiring R] [NoZeroDivisors R]
+    [Fintype ι] (κ : ι → ℕ) (v : ι → X → R) (x : ι → X)
+    (hdiag : ∀ i, v i (x i) ≠ 0)
+    (hoff : ∀ i j, i ≠ j → κ j ≤ κ i → v i (x j) = 0)
+    {c : ι → R} (hc : ∀ j, ∑ i, c i * v i (x j) = 0) : ∀ i, c i = 0 := by
+  classical
+  by_contra! hne
+  let t : Finset ι := univ.filter (fun i ↦ c i ≠ 0)
+  have ht : t.Nonempty := by
+    obtain ⟨i, hi⟩ := hne
+    exact ⟨i, mem_filter.mpr ⟨mem_univ i, hi⟩⟩
+  obtain ⟨j, hjt, hjmin⟩ := mem_image.mp (min'_mem (t.image κ) (ht.image _))
+  have hjne : c j ≠ 0 := (mem_filter.mp hjt).2
+  have hsum : ∑ i, c i * v i (x j) = c j * v j (x j) := by
+    refine sum_eq_single j (fun i _ hij ↦ ?_) (fun hj ↦ absurd (mem_univ j) hj)
+    by_cases hic : c i = 0
+    · simp [hic]
+    · have hit : i ∈ t := mem_filter.mpr ⟨mem_univ i, hic⟩
+      have hle : κ j ≤ κ i := hjmin ▸ min'_le _ _ (mem_image_of_mem _ hit)
+      rw [hoff i j hij hle, mul_zero]
+  have hzero : c j * v j (x j) = 0 := hsum ▸ hc j
+  exact (mul_eq_zero.mp hzero).elim hjne (hdiag j)
 
 section
 
@@ -102,50 +125,23 @@ private lemma fwPoly_eq_zero_of_card_le {F : Finset (Finset α)} {L : Finset ℕ
 
 private lemma fwPoly_coeff_eq_zero {F : Finset (Finset α)} {L : Finset ℕ}
     (h : Set.IsIntersectingOf (L : Set ℕ) (F : Set (Finset α))) {c : F → ℤ}
-    (hc : ∀ B : F, ∑ A : F, c A * fwPoly L A.val B.val = 0) : ∀ A : F, c A = 0 := by
-  by_contra! hne
-  let t : Finset F := univ.filter (fun A : F ↦ c A ≠ 0)
-  have ht : t.Nonempty := by
-    obtain ⟨A, hA⟩ := hne
-    exact ⟨A, mem_filter.mpr ⟨mem_univ A, hA⟩⟩
-  obtain ⟨B, hBt, hBmin⟩ := mem_image.mp (min'_mem (t.image fun A : F ↦ #A.val) (ht.image _))
-  have hBne : c B ≠ 0 := (mem_filter.mp hBt).2
-  have hsum : ∑ A : F, c A * fwPoly L A.val B.val = c B * fwPoly L B.val B.val := by
-    refine sum_eq_single B (fun A _ hAB ↦ ?_) (fun hB ↦ absurd (mem_univ B) hB)
-    by_cases hAc : c A = 0
-    · simp [hAc]
-    · have hAt : A ∈ t := mem_filter.mpr ⟨mem_univ A, hAc⟩
-      have hcard : #B.val ≤ #A.val := hBmin ▸ min'_le _ _ (mem_image_of_mem _ hAt)
-      rw [fwPoly_eq_zero_of_card_le h A.property B.property (Subtype.coe_ne_coe.mpr hAB) hcard,
-        mul_zero]
-  have hzero : c B * fwPoly L B.val B.val = 0 := hsum ▸ hc B
-  exact absurd (mul_eq_zero.mp hzero) (by simp [hBne, fwPoly_self_ne_zero L B.val])
+    (hc : ∀ B : F, ∑ A : F, c A * fwPoly L A.val B.val = 0) : ∀ A : F, c A = 0 :=
+  coeff_eq_zero_of_triangular (fun A : F ↦ #A.val) (fun A : F ↦ fwPoly L A.val) Subtype.val
+    (fun A ↦ fwPoly_self_ne_zero L A.val)
+    (fun A B hAB hcard ↦ fwPoly_eq_zero_of_card_le h A.property B.property
+      (Subtype.coe_ne_coe.mpr hAB) hcard) hc
 
 private lemma multilinearMonomial_mul_coeff_eq_zero {J : Finset (Finset α)} {g : Finset α → ℤ}
     (hg : ∀ I ∈ J, g I ≠ 0) {d : J → ℤ}
     (hd : ∀ I₀ : J, ∑ I : J, d I * (multilinearMonomial ℤ I.val * g) I₀.val = 0) :
-    ∀ I : J, d I = 0 := by
-  by_contra! hne
-  let t : Finset J := univ.filter (fun I : J ↦ d I ≠ 0)
-  have ht : t.Nonempty := by
-    obtain ⟨I, hI⟩ := hne
-    exact ⟨I, mem_filter.mpr ⟨mem_univ I, hI⟩⟩
-  obtain ⟨I₀, hI₀t, hI₀min⟩ := mem_image.mp (min'_mem (t.image fun I : J ↦ #I.val) (ht.image _))
-  have hI₀ne : d I₀ ≠ 0 := (mem_filter.mp hI₀t).2
-  have hI₀_diag : (multilinearMonomial ℤ I₀.val * g) I₀.val = g I₀.val := by
-    simp [multilinearMonomial]
-  have hsum : ∑ I : J, d I * (multilinearMonomial ℤ I.val * g) I₀.val = d I₀ * g I₀.val := by
-    rw [← hI₀_diag]
-    refine sum_eq_single I₀ (fun I _ hII₀ ↦ ?_) (fun hmem ↦ absurd (mem_univ I₀) hmem)
-    by_cases hIc : d I = 0
-    · simp [hIc]
-    · have hIt : I ∈ t := mem_filter.mpr ⟨mem_univ I, hIc⟩
-      have hcard : #I₀.val ≤ #I.val := hI₀min ▸ min'_le _ _ (mem_image_of_mem _ hIt)
+    ∀ I : J, d I = 0 :=
+  coeff_eq_zero_of_triangular (fun I : J ↦ #I.val)
+    (fun I : J ↦ multilinearMonomial ℤ I.val * g) Subtype.val
+    (fun I ↦ by simpa [multilinearMonomial] using hg I.val I.property)
+    (fun I I₀ hII₀ hcard ↦ by
       have hnsub : ¬ I.val ⊆ I₀.val := fun hsub ↦
         hII₀ (Subtype.ext (eq_of_subset_of_card_le hsub hcard))
-      simp [multilinearMonomial, hnsub]
-  have hzero : d I₀ * g I₀.val = 0 := hsum ▸ hd I₀
-  exact (mul_eq_zero.mp hzero).elim hI₀ne (hg I₀.val I₀.property)
+      simp [multilinearMonomial, hnsub]) hd
 
 end
 
@@ -271,20 +267,11 @@ theorem card_le_sum_choose_of_isIntersectingOf (F : Finset (Finset α)) (L : Fin
     (h : Set.IsIntersectingOf (L : Set ℕ) (F : Set (Finset α))) :
     #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
   have hli : LinearIndependent ℤ (fun A : F ↦ fwPoly L A.val) := by
-    rw [linearIndependent_iff']
-    intro s c hc A hA
-    let c' : F → ℤ := fun x ↦ if x ∈ s then c x else 0
-    have hc' : ∀ B : F, ∑ A' : F, c' A' * fwPoly L A'.val B.val = 0 := by
-      intro B
-      have hB : (∑ x ∈ s, c x • fwPoly L x.val) B.val = 0 := congr_fun hc B.val
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hB
-      calc ∑ A' : F, c' A' * fwPoly L A'.val B.val
-          = ∑ A' ∈ s, c' A' * fwPoly L A'.val B.val :=
-              (sum_subset (subset_univ s) fun A' _ hA' ↦ by simp [c', hA']).symm
-        _ = ∑ A' ∈ s, c A' * fwPoly L A'.val B.val :=
-              sum_congr rfl fun A' hA' ↦ by simp [c', hA']
-        _ = 0 := hB
-    simpa [c', hA] using fwPoly_coeff_eq_zero h hc' A
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    exact fwPoly_coeff_eq_zero h fun B ↦ by
+      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
+        congr_fun hc B.val
   rw [← Fintype.card_coe F]
   exact card_le_sum_choose_of_linearIndependent
     (fun A : F ↦ fwPoly_mem_multilinearSubmodule L A.val) hli
@@ -298,20 +285,14 @@ private lemma linearIndependent_fwPoly_elim_abs {F : Finset (Finset α)} {K L : 
     LinearIndependent ℤ
       (Sum.elim (fun A : F ↦ fwPoly L A.val) (fun I : J ↦ multilinearMonomial ℤ I.val * g)) := by
   intro d J g
-  rw [linearIndependent_iff']
-  intro s c hc
-  let c' : F ⊕ J → ℤ := fun x ↦ if x ∈ s then c x else 0
+  rw [Fintype.linearIndependent_iff]
+  intro c hc
   let v : F ⊕ J → Finset α → ℤ :=
     Sum.elim (fun A : F ↦ fwPoly L A.val) (fun I : J ↦ multilinearMonomial ℤ I.val * g)
-  have hc_sum : ∀ B : Finset α, ∑ x : F ⊕ J, c' x * v x B = 0 := fun B ↦ by
-    have hB : (∑ x ∈ s, c x • v x) B = 0 := congr_fun hc B
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hB
-    calc ∑ x : F ⊕ J, c' x * v x B
-        = ∑ x ∈ s, c' x * v x B :=
-            (sum_subset (subset_univ s) fun x _ hx ↦ by simp [c', hx]).symm
-      _ = ∑ x ∈ s, c x * v x B := sum_congr rfl fun x hx ↦ by simp [c', hx]
-      _ = 0 := hB
-  have hF : ∀ A : F, c' (Sum.inl A) = 0 := by
+  have hc_sum : ∀ B : Finset α, ∑ x : F ⊕ J, c x * v x B = 0 := fun B ↦ by
+    have hB : (∑ x : F ⊕ J, c x • v x) B = 0 := congr_fun hc B
+    simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hB
+  have hF : ∀ A : F, c (Sum.inl A) = 0 := by
     refine fwPoly_coeff_eq_zero h fun B ↦ ?_
     have hgB : g B.val = 0 := prod_eq_zero (hK B.val B.property) (sub_self _)
     have htot := hc_sum B.val
@@ -319,7 +300,7 @@ private lemma linearIndependent_fwPoly_elim_abs {F : Finset (Finset α)} {K L : 
     simp only [v, Sum.elim_inl, Sum.elim_inr, Pi.mul_apply, hgB, mul_zero, sum_const_zero,
       add_zero] at htot
     exact htot
-  have hJ : ∀ I : J, c' (Sum.inr I) = 0 := by
+  have hJ : ∀ I : J, c (Sum.inr I) = 0 := by
     refine multilinearMonomial_mul_coeff_eq_zero (g := g) (fun I hIJ ↦ ?_) fun I₀ ↦ ?_
     · obtain ⟨i, hi, hi'⟩ := mem_biUnion.mp hIJ
       have hIcard : #I ≤ d := (mem_powersetCard.mp hi').2 ▸ Nat.le_of_lt_succ (mem_range.mp hi)
@@ -331,14 +312,14 @@ private lemma linearIndependent_fwPoly_elim_abs {F : Finset (Finset α)} {K L : 
     · have htot := hc_sum I₀.val
       rw [Fintype.sum_sum_type] at htot
       simp only [v, Sum.elim_inl, Sum.elim_inr] at htot
-      have hF0 : ∑ A : F, c' (Sum.inl A) * fwPoly L A.val I₀.val = 0 := by simp [hF]
+      have hF0 : ∑ A : F, c (Sum.inl A) * fwPoly L A.val I₀.val = 0 := by simp [hF]
       rwa [hF0, zero_add] at htot
-  rintro (A | I) hx
-  · simpa [c', hx] using hF A
-  · simpa [c', hx] using hJ I
+  rintro (A | I)
+  · exact hF A
+  · exact hJ I
 
 /-- **The Alon–Babai–Suzuki theorem.** Let `K` and `L` be finite sets of natural numbers such that
-`k > #L - #K` for all `k ∈ K`. If every member of a family `F` of subsets of an `n`-element set has
+`#L < k + #K` for all `k ∈ K`. If every member of a family `F` of subsets of an `n`-element set has
 size in `K` and any two distinct members meet in a number of elements in `L`, then
 `#F ≤ ∑ j ∈ Ico (#L + 1 - #K) (#L + 1), C(n, j)`. -/
 theorem card_le_sum_choose_of_card_mem (F : Finset (Finset α)) (K L : Finset ℕ)
@@ -405,22 +386,20 @@ theorem card_le_sum_choose_of_natCast_card_notMem (F : Finset (Finset α))
     #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
   let f : F → Finset α → R := fun A B ↦ ∏ l ∈ L, ((#(A.val ∩ B) : R) - l)
   have hli : LinearIndependent R f := by
-    rw [linearIndependent_iff']
-    intro s c hc B hB
-    have hBval : (∑ A ∈ s, c A • f A) B.val = 0 := congr_fun hc B.val
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hBval
-    have hdiag : ∑ A ∈ s, c A * f A B.val = c B * f B B.val := by
-      refine sum_eq_single B (fun A _ hAB ↦ ?_) (fun h ↦ absurd hB h)
-      have hzero : f A B.val = 0 :=
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    refine coeff_eq_zero_of_triangular (fun _ : F ↦ 0) f Subtype.val
+      (fun B ↦ by
+        dsimp [f]
+        rw [← ne_eq, prod_ne_zero_iff]
+        intro l hl
+        exact sub_ne_zero.mpr fun heq ↦ hsize B.val B.property (by simpa [← heq] using hl))
+      (fun A B hAB _ ↦
         prod_eq_zero (hinter A.val A.property B.val B.property (Subtype.coe_ne_coe.mpr hAB))
-          (sub_self _)
-      simp [hzero]
-    rw [hdiag, mul_eq_zero] at hBval
-    refine hBval.resolve_right ?_
-    dsimp [f]
-    rw [← ne_eq, prod_ne_zero_iff]
-    intro l hl
-    exact sub_ne_zero.mpr fun heq ↦ hsize B.val B.property (by simpa [← heq] using hl)
+          (sub_self _))
+      fun B ↦ by
+        simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
+          congr_fun hc B.val
   rw [← Fintype.card_coe F]
   exact card_le_sum_choose_of_linearIndependent (v := f)
     (fun A ↦ prod_card_inter_sub_mem_multilinearSubmodule A.val L) hli
