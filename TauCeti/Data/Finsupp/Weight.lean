@@ -90,7 +90,6 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
   of degree `n`.
 * `Finsupp.ncard_setOf_support_subset_degree_eq`: there are `T.ncard.multichoose n` exponent
   vectors of degree `n` supported in a finite set `T`.
-* `Finsupp.degree_eq_one_iff`: the exponent vectors of degree one are the single variables.
 * `Finsupp.card_degree_le_eq_choose`: there are `(m + d choose d)` exponent vectors of degree at
   most `m` in `d` variables.
 * `Finsupp.weight_vecCons_one`, `Finsupp.injOn_weight_vecCons_one`: the weight `![1, B]` sends
@@ -418,17 +417,6 @@ theorem ncard_setOf_support_subset_degree_eq {σ : Type*} (T : Set σ) [Finite T
       Finsupp.sum, ← Finset.coe_subset, Set.Finite.coe_toFinset, and_comm]
   rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose,
     Set.ncard_eq_toFinset_card T T.toFinite]
-
-/-- An exponent vector has degree one exactly when it is a single variable. -/
-theorem degree_eq_one_iff {σ : Type*} {s : σ →₀ ℕ} : s.degree = 1 ↔ ∃ a, s = single a 1 := by
-  refine ⟨fun hs ↦ ?_, by rintro ⟨a, rfl⟩; exact degree_single a 1⟩
-  obtain ⟨a, ha⟩ : s.support.Nonempty := support_nonempty_iff.2 (by rintro rfl; simp at hs)
-  have hs' := sub_add_single_one_cancel (mem_support_iff.1 ha)
-  have hdeg : (s - single a 1).degree = 0 := by
-    have h := congrArg degree hs'
-    rw [map_add, degree_single] at h
-    omega
-  exact ⟨a, by rw [← hs', (degree_eq_zero_iff _).1 hdeg, zero_add]⟩
 
 /-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
 form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/

@@ -115,7 +115,7 @@ theorem isHomogeneous_two_of_mem_restrictTotalDegree {p : MvPolynomial σ R}
     exact hs (coeff_eq_zero_of_mem_restrictTotalDegree hp (not_le.1 h))
   have h0' : s.degree ≠ 0 := fun h ↦ hs (by rwa [(Finsupp.degree_eq_zero_iff s).1 h])
   have h1' : s.degree ≠ 1 := fun h ↦ by
-    obtain ⟨a, rfl⟩ := Finsupp.degree_eq_one_iff.1 h
+    obtain ⟨a, rfl⟩ := (Finsupp.sum_eq_one_iff s).1 h
     exact hs (h1 a)
   omega
 

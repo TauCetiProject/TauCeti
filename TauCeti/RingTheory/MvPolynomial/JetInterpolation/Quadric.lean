@@ -131,7 +131,7 @@ theorem ker_firstJetMap_originAndBasisVectors (S : Set σ) :
     refine ⟨fun j hj hjS ↦ ?_, hdeg s hs⟩
     have hsplit := Finsupp.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hj)
     obtain ⟨a, ha⟩ : ∃ a, s - Finsupp.single j 1 = Finsupp.single a 1 := by
-      refine Finsupp.degree_eq_one_iff.1 ?_
+      refine (Finsupp.sum_eq_one_iff _).1 (?_ : Finsupp.degree _ = 1)
       have h := congrArg Finsupp.degree hsplit
       rw [map_add, Finsupp.degree_single, hdeg s hs] at h
       omega
@@ -194,7 +194,7 @@ theorem rank_firstJetMatrix_originAndBasisVectors [Fintype σ] [DecidableEq σ] 
   have h := (firstJetMap (originAndBasisVectors k S) 2).finrank_range_add_finrank_ker
   rw [ker_firstJetMap_originAndBasisVectors, (Submodule.comapSubtypeEquivOfLe hle).finrank_eq,
     finrank_restrictSupport, Nat.card_coe_set_eq, Finsupp.ncard_setOf_support_subset_degree_eq,
-    finrank_restrictTotalDegree_eq_choose_card_add] at h
+    finrank_restrictTotalDegree, add_comm 2, Nat.choose_symm_add] at h
   rw [rank_firstJetMatrix_eq_finrank_range]
   omega
 
@@ -260,7 +260,7 @@ theorem exists_injective_rank_firstJetMatrix_two_eq [Infinite k] [Fintype ι] [F
   · obtain ⟨P, hP, hinj⟩ := exists_injective_firstJetMap_two_injective (k := k) hι.le
     refine ⟨P, hP, ?_⟩
     rw [rank_firstJetMatrix_eq_finrank_range, LinearMap.finrank_range_of_inj hinj,
-      finrank_restrictTotalDegree_eq_choose_card_add, min_eq_right hι.le,
+      finrank_restrictTotalDegree, add_comm 2, Nat.choose_symm_add, min_eq_right hι.le,
       Nat.choose_eq_zero_of_lt (by omega : Fintype.card σ + 2 - (Fintype.card σ + 1) < 2),
       Nat.sub_zero]
 
