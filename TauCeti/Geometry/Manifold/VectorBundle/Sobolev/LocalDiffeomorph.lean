@@ -101,15 +101,15 @@ variable [InnerProductSpace ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold �
 
 include hAi in
 /-- **The coordinate expressions of a local diffeomorphism are changes of variables.** If `f` is
-injective on the closure of the domain of chart `i` of `A`, there is a chart `e` of the maximal
-atlas of `M` which agrees on that domain with `f` followed by chart `i` of the image atlas
-`A.map f`, and the coordinate expression `(chartAt E (center i)).symm ≫ₕ e` of `f` is
-a change of variables of every order from the image of chart `i` of `A` onto that of the image
-atlas. -/
+injective on the closure of the domain of chart `i` of `A`, there is an open partial homeomorphism
+`e` of `M` such that `(chartAt E (center i)).symm ≫ₕ e` is a coordinate expression of `f`: it
+sends the reading of each point `x` of that domain in chart `i` of `A` to the reading of `f x` in
+chart `i` of the image atlas `A.map f`. It is a change of variables of every order from the image
+of chart `i` of `A` onto that of the image atlas. -/
 theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     ∃ e : OpenPartialHomeomorph M E,
-      (∀ x ∈ A.dom i, e x = (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart
-        i (f x)) ∧
+      (∀ x ∈ A.dom i, ((A.chart i).symm ≫ₕ e) (A.chart i x) =
+        (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart i (f x)) ∧
       ∃ L c, Wkp.IsChangeOfVariables k (A.image i)
         ((A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).image i)
         ((A.chart i).symm ≫ₕ e) L c := by
@@ -122,13 +122,21 @@ theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
   have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M :=
     (hUloc.partialDiffeomorphOfInjOn hUo hUinj).trans_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas _)
-  have he_apply (x : M) :
-      e x = (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart i (f x) := by
-    simp [e, chart]
+  have hΦ {x : M} (hx : x ∈ A.dom i) : ((A.chart i).symm ≫ₕ e) (A.chart i x) =
+      (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart i (f x) := by
+    simp only [e, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
+      (A.chart i).left_inv (A.dom_subset_chart_source i hx),
+      PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
+      IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn, chart, map_center]
   have hesrc {x : M} (hx : x ∈ closure (A.dom i)) : x ∈ e.source := by
-    simpa [e] using ⟨hKU hx, hA i (image_closure_subset_closure_image hf.contMDiff.continuous
+    simp only [e, OpenPartialHomeomorph.trans_source,
+      PartialDiffeomorph.toOpenPartialHomeomorph_source,
+      IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source,
+      PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
+      IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn]
+    exact ⟨hKU hx, hA i (image_closure_subset_closure_image hf.contMDiff.continuous
       (mem_image_of_mem f hx))⟩
-  refine ⟨e, fun x _ ↦ he_apply x, ?_⟩
+  refine ⟨e, fun x hx ↦ hΦ hx, ?_⟩
   refine Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas (n := ∞)
     (by exact_mod_cast le_top) (by exact_mod_cast le_top)
     (IsManifold.chart_mem_maximalAtlas (A.center i)) he (A.isCompact_closure_image i)
@@ -137,9 +145,7 @@ theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
     exact ⟨(A.chart i).map_source hxs, by simpa [(A.chart i).left_inv hxs] using hesrc hx⟩
   · obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
-    refine (A.map f _ _ hfs hA).mem_image.2 ⟨f x, mem_image_of_mem f hx, ?_⟩
-    rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-      (A.chart i).left_inv (A.dom_subset_chart_source i hx), he_apply]
+    exact (A.map f _ _ hfs hA).mem_image.2 ⟨f x, mem_image_of_mem f hx, (hΦ hx).symm⟩
 
 include hAi in
 /-- The coordinate expression of `f` chosen in chart `i` by
@@ -214,11 +220,6 @@ private theorem chartValueL_compLocalMapData_ae
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   -- The coordinate expression of `f` sends the reading of `x` in chart `i` of `A` to the reading
   -- of `f x` in chart `i` of the image atlas.
-  have hΦ : ((A.chart i).symm ≫ₕ e) (A.chart i x) =
-      (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart i (f x) := by
-    rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-      (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
-    exact hspec.1 x hx
   have hsum : A.sectionChartData.chartValueL μ p k i (compLocalMapData A hf hfs hA hAi μ p k w)
       (A.chart i x) =
       (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).sectionChartData.chartValueL
@@ -226,7 +227,7 @@ private theorem chartValueL_compLocalMapData_ae
     rw [h₁, h₃]
     simp only [compLocalMapData_apply]
     exact Finset.sum_congr rfl fun j _ ↦ congrArg (· • finBasis ℝ F j) (h₂ j)
-  rw [hsum, h₄, hΦ]
+  rw [hsum, h₄, hspec.1 x hx]
   exact coord_map_chart A f _ _ hfs hA s hx
 
 /-- Precomposition with `f`, from Sobolev sections for the image atlas of `A` to Sobolev sections

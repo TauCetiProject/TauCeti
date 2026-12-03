@@ -115,8 +115,7 @@ representing `w`. -/
 theorem compDiffeomorphL_apply_eq_iff {w : SobolevSection B μ p k} {s : N → F}
     (hs : w.Represents s) {w' : SobolevSection A μ p k} :
     compDiffeomorphL A B φ μ p k w = w' ↔ w'.Represents (s ∘ φ) :=
-  ⟨fun h ↦ h ▸ Represents.compDiffeomorphL hs,
-    fun h ↦ eq_of_ae_eq_coord (Represents.compDiffeomorphL hs) h⟩
+  compLocalDiffeomorphL_apply_eq_iff hs
 
 /-- Precomposition with the identity, from the Sobolev space for one atlas of `M` to that for
 another, is the change of atlas. -/
@@ -134,23 +133,16 @@ Sobolev space for the new atlas. -/
 @[simp]
 theorem changeAtlas_comp_compDiffeomorphL {A' : FiniteBundleAtlas E M F (Trivial M F)}
     (h : TransfersTo A A' μ p k) :
-    (changeAtlas h).comp (compDiffeomorphL A B φ μ p k) = compDiffeomorphL A' B φ μ p k := by
-  ext1 w
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  rw [ContinuousLinearMap.comp_apply, eq_comm, compDiffeomorphL_apply_eq_iff hs]
-  exact chartValueL_changeAtlas_ae h (Represents.compDiffeomorphL hs)
+    (changeAtlas h).comp (compDiffeomorphL A B φ μ p k) = compDiffeomorphL A' B φ μ p k :=
+  changeAtlas_comp_compLocalDiffeomorphL h
 
 /-- Precomposition with `φ` after changing the atlas of `N` is precomposition with `φ` from the
 Sobolev space for the old atlas. -/
 @[simp]
 theorem compDiffeomorphL_comp_changeAtlas {B' : FiniteBundleAtlas E N F (Trivial N F)}
     (h : TransfersTo B' B μ p k) :
-    (compDiffeomorphL A B φ μ p k).comp (changeAtlas h) = compDiffeomorphL A B' φ μ p k := by
-  ext1 w
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  rw [ContinuousLinearMap.comp_apply,
-    compDiffeomorphL_apply_eq_iff (chartValueL_changeAtlas_ae h hs)]
-  exact Represents.compDiffeomorphL hs
+    (compDiffeomorphL A B φ μ p k).comp (changeAtlas h) = compDiffeomorphL A B' φ μ p k :=
+  compLocalDiffeomorphL_comp_changeAtlas h
 
 /-- Precomposition with the identity is the identity. -/
 @[simp]
@@ -167,13 +159,8 @@ theorem compDiffeomorphL_trans {P : Type*} [TopologicalSpace P] [ChartedSpace E 
     [IsManifold 𝓘(ℝ, E) ∞ P] [T2Space P]
     (C : FiniteBundleAtlas E P F (Trivial P F)) (ψ : N ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ P) :
     compDiffeomorphL A C (φ.trans ψ) μ p k =
-      (compDiffeomorphL A B φ μ p k).comp (compDiffeomorphL B C ψ μ p k) := by
-  ext1 w
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  refine (compDiffeomorphL_apply_eq_iff hs).2 ?_
-  rw [Diffeomorph.coe_trans, ← Function.comp_assoc, ContinuousLinearMap.comp_apply]
-  exact Represents.compDiffeomorphL (A := A) (φ := φ)
-    (Represents.compDiffeomorphL (A := B) (φ := ψ) hs)
+      (compDiffeomorphL A B φ μ p k).comp (compDiffeomorphL B C ψ μ p k) :=
+  (compLocalDiffeomorphL_comp C ψ.isLocalDiffeomorph ψ.surjective).symm
 
 /-- **Involutions.** Precomposition with an involutive diffeomorphism, such as the deck
 transformation of a double cover, is an involution of the Sobolev space. -/
