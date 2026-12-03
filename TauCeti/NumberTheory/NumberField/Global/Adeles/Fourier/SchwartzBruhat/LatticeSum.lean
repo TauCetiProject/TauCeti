@@ -159,8 +159,7 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
   obtain ⟨I, hI⟩ := exists_forall_mem_fractionalIdeal T hT hS (C := fun j ↦ tsupport (g j)) hgc
   obtain ⟨A, hA1, hA⟩ := exists_one_add_norm_le T hT hS
   have hb (j : ι) : ∃ c, ∀ y, ‖g j y‖ ≤ c :=
-    ((hg j).continuous.norm.bddAbove_range_of_hasCompactSupport (hgc j).norm).imp
-      fun _ h y ↦ h ⟨y, rfl⟩
+    (hg j).continuous.bounded_above_of_compact_support (hgc j)
   choose c hc using hb
   set k := finrank ℤ (idealLattice K I) + 1
   set n := Fintype.card ι

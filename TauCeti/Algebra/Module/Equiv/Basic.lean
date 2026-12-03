@@ -336,6 +336,7 @@ theorem smulOfUnit_apply (u : Rˣ) (x : M) : (smulOfUnit u : M ≃ₗ[R] M) x = 
   (rfl)
 
 /-- The inverse of multiplication by a unit `u` of the base ring is multiplication by `u⁻¹`. -/
+@[simp]
 theorem smulOfUnit_symm_apply (u : Rˣ) (x : M) :
     (smulOfUnit u : M ≃ₗ[R] M).symm x = ((u⁻¹ : Rˣ) : R) • x := by
   rw [smulOfUnit, DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def]
