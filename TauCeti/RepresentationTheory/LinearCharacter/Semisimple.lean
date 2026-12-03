@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -41,9 +42,7 @@ theorem exists_equiv_prod_ofLinearCharacter {ρ : Representation k G V}
       Nonempty (ρ.Equiv (σ.toRepresentation.prod (ofLinearCharacter χ))) := by
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
   -- the line through `v` is the image of the line of `χ` under `t ↦ t • v`
-  let f : IntertwiningMap (ofLinearCharacter χ) ρ :=
-    (LinearMap.toSpanSingleton k V v).intertwiningMap_of_isIntertwiningMap _ _ fun g t ↦ by
-      simp [ofLinearCharacter_apply, mem_weightSpace.mp hv g, smul_smul, mul_comm]
+  let f := (intertwiningMapOfLinearCharacterEquiv χ ρ).symm ⟨v, hv⟩
   have hf : Function.Injective f := fun s t hst ↦
     smul_left_injective k hv0 (by simpa [f] using hst)
   obtain ⟨σ, hσ⟩ := exists_isCompl f.range

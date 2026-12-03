@@ -37,7 +37,10 @@ random times diverging to `⊤` converge in measure to the unstopped slice
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
-(`MeasureTheory.integrable_untopA_const_min`).
+(`MeasureTheory.integrable_untopA_const_min`). For a real sequence adapted to a discrete filtration,
+the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
+`𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
+first exceed the threshold is predictable.
 -/
 
 public section
@@ -278,6 +281,23 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
       exact WithTop.untopA_le (min_le_left _ _))
 
 end MeasureTheory
+
+namespace TauCeti.MeasureTheory
+
+open _root_.MeasureTheory Finset
+
+/-- For a real sequence `p` strongly adapted to a filtration `𝒢` indexed by `ℕ` and a
+`𝒢 j`-measurable `δ`, the event `{∑_{i ≤ j} p i ≤ δ}` lies in `𝒢 j`. For a threshold `δ` known at
+time `0`, the decision to keep the term `p j` in the sum stopped before its partial sums first
+exceed `δ` is thus known at time `j`. -/
+theorem measurableSet_sum_range_le {Ω : Type*} {m₀ : MeasurableSpace Ω} {𝒢 : Filtration ℕ m₀}
+    {p : ℕ → Ω → ℝ} (hp : StronglyAdapted 𝒢 p) {δ : Ω → ℝ} {j : ℕ}
+    (hδ : StronglyMeasurable[𝒢 j] δ) :
+    MeasurableSet[𝒢 j] {ω | ∑ i ∈ range (j + 1), p i ω ≤ δ ω} :=
+  measurableSet_le (Finset.measurable_fun_sum _ fun i hi ↦ (hp i).measurable.mono
+      (𝒢.mono (Nat.lt_succ_iff.1 (mem_range.1 hi))) le_rfl) hδ.measurable
+
+end TauCeti.MeasureTheory
 
 namespace ProbabilityTheory.Indistinguishable
 

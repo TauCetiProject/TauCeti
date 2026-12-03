@@ -125,7 +125,9 @@ end RepresentedImplicitDoubleFunctor
 namespace RepresentedImplicitDoubleIso
 
 /-- Extract a represented double isomorphism. Its inverse is the extraction of the given
-inverse, and its strict inverse laws follow from functoriality of extraction. -/
+inverse, and its strict inverse laws follow from functoriality of extraction. The exposed body
+lets its boundary maps compute in square types. -/
+@[expose]
 def extract (e : RepresentedImplicitDoubleIso R₁ R₂) : StrictDoubleIso R₁.extract R₂.extract where
   hom := e.hom.extract
   inv := e.inv.extract

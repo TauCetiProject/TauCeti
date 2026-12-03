@@ -50,6 +50,9 @@ The classes are natural in the periodic orbit:
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_const_mul`,
   `TauCeti.SmoothMappingTorus.orbitTorusHomologyClass_const_mul`: traversing an orbit `k` times
   multiplies its class by `k`.
+* `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul`: the same for any period `k * e`.
+* `TauCeti.SmoothMappingTorus.singularHomologyMap_fundamentalClass_of_apply_eq_mk`: a loop
+  `t ↦ [t, x]` of `ℝ/ℤ` through a fixed point `x` represents the closed orbit through `x`.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_apply_iterate`,
   `TauCeti.SmoothMappingTorus.orbitTorusHomologyClass_apply_iterate`: the classes do not depend
   on the starting point in the periodic orbit.
@@ -155,6 +158,15 @@ theorem closedOrbitHomologyClass_congr {d' : ℕ} (hx : Function.IsPeriodicPt φ
   subst h
   rfl
 
+/-- Repeated traversal multiplies the integral closed-orbit class by `k`, for any period `d` with
+`d = k * e`: the form of `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_const_mul` for an
+arbitrary proof of periodicity with period `d`. -/
+theorem closedOrbitHomologyClass_eq_nsmul {e k : ℕ} (hx : Function.IsPeriodicPt φ d x)
+    (he : Function.IsPeriodicPt φ e x) (hk : k * e = d) :
+    closedOrbitHomologyClass hx = k • closedOrbitHomologyClass he := by
+  subst hk
+  exact closedOrbitHomologyClass_const_mul he k
+
 /-- Repeated traversal multiplies the integral orbit-torus class. For `k > 0` the orbit
 tori have the same image, while their parametrized classes retain the factor `k`. -/
 theorem orbitTorusHomologyClass_const_mul (hx : Function.IsPeriodicPt φ d x)
@@ -245,7 +257,7 @@ theorem singularHomologyMap_iterateMap_closedOrbitHomologyClass [Fact (0 < (d : 
       C(SmoothMappingTorus (φ ^ k), SmoothMappingTorus φ)).comp
         ⟨closedOrbit (φ ^ k) hx, continuous_closedOrbit hx⟩ =
       (⟨closedOrbit φ hx', continuous_closedOrbit hx'⟩ : C(_, SmoothMappingTorus φ)).comp
-        ((AddCircle.homeomorphAddCircle _ _ hd hkd : C(_, _)).comp
+        ((AddCircle.homeomorphAddCircle _ _ hd hkd).toContinuousMap.comp
           ⟨fun θ : AddCircle (d : ℝ) ↦ k.sign • θ, continuous_zsmul _⟩) := by
     ext θ
     exact congrFun (iterateMap_comp_closedOrbit k hx hx' hd hkd) θ
@@ -283,6 +295,21 @@ theorem closedOrbitHomologyClass_eq_loopClass (hx : Function.IsPeriodicPt φ d x
       ((AddCircle.zsmulLoop (d : ℝ) 0 1).map (continuous_closedOrbit hx))) := by
   rw [closedOrbitHomologyClass_def, AddCircle.fundamentalClass_def,
     ContinuousMap.singularHomologyMap_loopClass]
+
+/-- A loop `γ : ℝ/ℤ → Y_φ` of the form `t ↦ [t, x]` through a fixed point `x` of `φ` carries the
+circuit class of `ℝ/ℤ` to the class of the closed orbit of period `1` through `x`. -/
+theorem singularHomologyMap_fundamentalClass_of_apply_eq_mk
+    (γ : C(UnitAddCircle, SmoothMappingTorus φ)) (hx : Function.IsPeriodicPt φ 1 x)
+    (hγ : ∀ t : ℝ, γ t = mk φ t x) :
+    ContinuousMap.singularHomologyMap ℤ 1 γ (AddCircle.fundamentalClass 1) =
+      closedOrbitHomologyClass hx := by
+  rw [AddCircle.fundamentalClass_def, ContinuousMap.singularHomologyMap_loopClass,
+    closedOrbitHomologyClass_eq_loopClass]
+  congr 1
+  refine loopClass_eq_of_apply_eq _ _ fun t ↦ ?_
+  simp only [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_zero_apply_eq_coe,
+    closedOrbit_coe, hγ]
+  simp
 
 /-- The inclusion of the fibre induces the same map on singular homology as its composite with
 the monodromy. -/

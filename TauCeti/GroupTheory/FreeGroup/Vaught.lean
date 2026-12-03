@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.NielsenSchreier
 public import TauCeti.GroupTheory.MalcevEquation
-import TauCeti.GroupTheory.FreeGroup.Abelianization
+import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 import TauCeti.GroupTheory.FreeGroup.Commuting
 
 /-!

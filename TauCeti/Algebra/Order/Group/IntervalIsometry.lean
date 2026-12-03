@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Algebra.Order.Interval.Set.Monoid
 
 /-!
 # Isometric maps of an interval into a linearly ordered group

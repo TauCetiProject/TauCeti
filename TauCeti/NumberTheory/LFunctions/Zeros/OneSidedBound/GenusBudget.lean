@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Size
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 
 /-!
@@ -33,7 +31,8 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 
 private theorem cutoff_large (D : AdmissibleData P vacuumBound x) : (10 ^ 12 : ℝ) ^ 4 ≤ x :=
-  (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans D.max_param_pow_four_le_cutoff
+  (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans
+    (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
 
 private theorem twice_last_definite_rank_le (D : AdmissibleData P vacuumBound x) :
     let r := (3 : ℕ) ^ D.e'
@@ -67,9 +66,7 @@ theorem place_count_mul_rank_sq_le (D : AdmissibleData P vacuumBound x) {n : ℕ
     (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) * (n : ℝ) ^ 2 ≤ (x : ℝ) ^ 26 := by
   have hn' := (Nat.cast_le (α := ℝ).mpr hn).trans D.twice_last_definite_rank_le
   calc
-    _ ≤ (x : ℝ) ^ 12 * ((x : ℝ) ^ 7) ^ 2 := by
-      gcongr
-      exact_mod_cast D.card_infinitePlace_hostField_le
+    _ ≤ (x : ℝ) ^ 12 * ((x : ℝ) ^ 7) ^ 2 := by gcongr; exact D.host_place_count_le
     _ = _ := by ring
 
 /-- For the same range of ranks, the short-basis bound `6 (d q₁) (f n)²` used to bound
@@ -82,7 +79,7 @@ theorem short_basis_radius_le (D : AdmissibleData P vacuumBound x) {n : ℕ}
     6 * ((P.d : ℝ) * P.q₁ (22 * D.e)) * ((f : ℝ) * n) ^ 2 ≤ (x : ℝ) ^ 52 := by
   intro f
   have hn' := (Nat.cast_le (α := ℝ).mpr hn).trans D.twice_last_definite_rank_le
-  have hf : (f : ℝ) ≤ (x : ℝ) ^ 12 := by exact_mod_cast D.card_infinitePlace_hostField_le
+  have hf : (f : ℝ) ≤ (x : ℝ) ^ 12 := D.host_place_count_le
   have hx : (6 : ℝ) ≤ x := (by norm_num : (6 : ℝ) ≤ (10 ^ 12) ^ 4).trans D.cutoff_large
   have hx₂ : (6 : ℝ) ≤ (x : ℝ) ^ 2 := by nlinarith only [hx]
   calc

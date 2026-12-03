@@ -16,6 +16,12 @@ Let `s` be a nonempty set in a real inner product space on which the pairing `�
 `⟪y, x⟫ ≥ c - ‖y‖ dist(x, s)` (`TauCeti.sub_mul_infDist_le_inner`). For a cone `s` and `c = 0`,
 this says that a vector of the inner dual of `s` pairs with `x` at least `-‖y‖ dist(x, s)`: points
 near the cone pair almost nonnegatively with its dual.
+
+If moreover `⟪y, ·⟫` controls the norm on `s`, `c₀ ‖κ‖ ≤ ⟪y, κ⟫` with `c₀ ≥ 0`, then it controls
+the norm everywhere up to the distance to `s`: `c₀ ‖x‖ ≤ ⟪y, x⟫ + (‖y‖ + c₀) dist(x, s)`
+(`TauCeti.mul_norm_le_inner_add_mul_infDist`). For the cone of positive `(1,1)`-forms of an almost
+complex structure and a taming form `y`, this bounds the mass of a two-vector by its pairing with
+the taming form and its distance to the cone.
 -/
 
 public section
@@ -45,5 +51,31 @@ theorem sub_mul_infDist_le_inner {F : Type*} [SeminormedAddCommGroup F] [InnerPr
     have h := real_inner_le_norm y (κ - x)
     rw [inner_sub_right] at h
     linarith [hy κ hκ]
+
+/-- **Norm control away from a set**: if `c₀ ‖κ‖ ≤ ⟪y, κ⟫` for every `κ` in a nonempty set `s`,
+with `c₀ ≥ 0`, then `c₀ ‖x‖ ≤ ⟪y, x⟫ + (‖y‖ + c₀) dist(x, s)` for every `x`. -/
+theorem mul_norm_le_inner_add_mul_infDist {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {s : Set F} (hs : s.Nonempty) {y : F} {c₀ : ℝ} (hc₀ : 0 ≤ c₀)
+    (hy : ∀ κ ∈ s, c₀ * ‖κ‖ ≤ ⟪y, κ⟫) (x : F) :
+    c₀ * ‖x‖ ≤ ⟪y, x⟫ + (‖y‖ + c₀) * infDist x s := by
+  -- Each `κ ∈ s` gives `c₀ ‖x‖ ≤ c₀ ‖κ‖ + c₀ ‖x - κ‖ ≤ ⟪y, x⟫ + (‖y‖ + c₀) dist(x, κ)`.
+  have hκ : ∀ κ ∈ s, c₀ * ‖x‖ - ⟪y, x⟫ ≤ (‖y‖ + c₀) * dist x κ := by
+    intro κ hκ
+    have htri : ‖x‖ ≤ ‖κ‖ + ‖x - κ‖ := norm_le_norm_add_norm_sub' x κ
+    have hpair : ⟪y, κ - x⟫ ≤ ‖y‖ * ‖x - κ‖ := by
+      rw [← norm_neg (x - κ), neg_sub]
+      exact real_inner_le_norm y (κ - x)
+    rw [inner_sub_right] at hpair
+    rw [dist_eq_norm]
+    nlinarith [hy κ hκ, norm_nonneg (x - κ)]
+  rcases (add_nonneg (norm_nonneg y) hc₀).eq_or_lt with hA | hA
+  · obtain ⟨κ, hκs⟩ := hs
+    have := hκ κ hκs
+    rw [← hA, zero_mul] at this ⊢
+    linarith
+  · have h : (c₀ * ‖x‖ - ⟪y, x⟫) / (‖y‖ + c₀) ≤ infDist x s :=
+      (le_infDist hs).2 fun κ hκs ↦ (div_le_iff₀ hA).2 (by linarith [hκ κ hκs])
+    rw [div_le_iff₀ hA] at h
+    linarith
 
 end TauCeti

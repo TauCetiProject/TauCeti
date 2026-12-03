@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Computability.Hierarchy.NormalForm.Boolean
+import TauCeti.Computability.Hierarchy.NormalForm.Quantifier
+import TauCeti.Computability.Hierarchy.NormalForm.Substitution
 
 /-!
-# Displayed arithmetical normal-form codes and Boolean code transformations
+# Displayed arithmetical normal-form codes and their effective transformations
 
 These examples exercise only the public API of `QuantifierPrefix` and `NormalFormCode` without
 unfolding module-private bodies: prefix order and contraction, concrete valid oracle-dependent
-codes, primitive recursive Boolean transformations (`neg`, `and`, `or`), soundness and
-completeness for arithmetical pointclasses, and Π⁰₂-completeness / undecidability of validity.
+codes, primitive recursive Boolean transformations (`neg`, `and`, `or`), quantifier addition
+(`addExists`, `addForall`) and substitution (`preimage`), soundness and completeness for
+arithmetical pointclasses, and Π⁰₂-completeness / undecidability of validity.
 -/
 
 open Encodable TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy NormalFormCode
@@ -188,3 +191,49 @@ example (Z : Set ℕ) (p q : QuantifierPrefix) {α : Type*} [Primcodable α] {P 
             l.drop nf₁.quantifiers.depth))) :=
   ⟨by simp, hP.and hQ, hP.or hQ, exists_and_eq_some hq ha, exists_or_eq_some hq ha,
     exists_matrix_and hand, exists_matrix_or hor⟩
+
+-- Quantifying the oracle query `encode [x] ∈ Z` gives a valid Σ⁰₁ code for `∃ x, encode [x] ∈ Z`.
+example (Z : Set ℕ) :
+    let nf : NormalFormCode := ⟨.zero, 1, Code.oracle⟩
+    nf.addExists.quantifiers = .sigma 0 ∧ nf.addExists.IsValid Z ∧
+      (nf.addExists.EvalList Z [] ↔ ∃ x : ℕ, encode [x] ∈ Z) := by
+  intro nf
+  have hval : nf.IsValid Z := isValid_iff.2 fun l _ => by
+    by_cases h : encode l ∈ Z
+    · exact ⟨true, by simp [nf, h]⟩
+    · exact ⟨false, by simp [nf, h]⟩
+  refine ⟨by simp [nf], hval.addExists (by simp [nf]), ?_⟩
+  rw [evalList_addExists]
+  refine exists_congr fun x => ?_
+  rw [evalList_iff, QuantifierPrefix.eval_zero, matrixHolds_iff]
+  simp [nf, Set.indicator]
+
+-- An `∃` in front of a Σ⁰₂ code contracts into its leading block, while an `∀` alternates.
+example (Z : Set ℕ) {nf : NormalFormCode} (h : nf.IsValid Z) (hq : nf.quantifiers = .sigma 1)
+    (xs : List ℕ) :
+    nf.addExists.quantifiers = .sigma 1 ∧ nf.addForall.quantifiers = .pi 2 ∧
+      (nf.addForall.EvalList Z xs ↔ ∀ y, nf.EvalList Z (y :: xs)) ∧
+      (nf.arity ≠ 0 → IsSigma Z 2 (nf.addExists.Holds Z)) := by
+  refine ⟨by simp [hq], by simp [hq], evalList_addForall Z nf xs, fun ha => ?_⟩
+  simpa [hq] using (h.addExists ha).isClass_holds
+
+-- Duplicating a variable by substitution turns a binary code into a unary one.
+example (Z : Set ℕ) {nf : NormalFormCode} (h : nf.IsValid Z) (ha : nf.arity = 2) :
+    ∃ nf' : NormalFormCode, nf'.quantifiers = nf.quantifiers ∧ nf'.arity = 1 ∧
+      nf'.IsValid Z ∧ ∀ x, nf'.EvalList Z [x] ↔ nf.EvalList Z [x, x] := by
+  have hdup : Primrec fun n : ℕ =>
+      encode [(Denumerable.ofNat (List ℕ) n).headI, (Denumerable.ofNat (List ℕ) n).headI] :=
+    Primrec.encode.comp (Primrec.list_cons.comp (Primrec.list_headI.comp (Primrec.ofNat (List ℕ)))
+      (Primrec.list_cons.comp (Primrec.list_headI.comp (Primrec.ofNat (List ℕ)))
+        (Primrec.const [])))
+  obtain ⟨g, hg⟩ := Code.exists_code_of_computable hdup.to_comp
+  have hgx (x : ℕ) : encode [x, x] ∈ Code.eval Z.oracle g (encode [x]) := by simp [hg]
+  refine ⟨nf.preimage 1 g, quantifiers_preimage .., arity_preimage .., h.preimage fun xs hxs => ?_,
+    fun x => evalList_preimage (hgx x)⟩
+  obtain ⟨x, rfl⟩ := List.length_eq_one_iff.1 hxs
+  exact ⟨[x, x], by simp [ha], hgx x⟩
+
+-- Quantifier addition and substitution remain primitive recursive under composition.
+example : Primrec fun p : NormalFormCode × Code => (p.1.preimage 2 p.2).addExists.addForall :=
+  primrec_addForall.comp (primrec_addExists.comp (primrec_preimage.comp
+    (Primrec.fst.pair ((Primrec.const 2).pair Primrec.snd))))

@@ -45,7 +45,9 @@ hypothesis on `G`. Together with the continuity of `u` on `[0, T]` for `G` integ
 
 * `TauCeti.schrodingerDuhamel`: Duhamel's formula.
 * `TauCeti.schrodingerDuhamel_eq_sub_setIntegral_Iio`: on `[0, T]`, Duhamel's formula through the
-  retarded integral of the forcing term cut off to `(0, T]`.
+  retarded integral of the forcing term cut off to `(0, T]`, and
+  `TauCeti.schrodingerDuhamel_eq_sub_setIntegral_Iio_indicator_inter_Ioi` on every interval of times
+  containing `0`, such as `[0, ∞)`.
 * `TauCeti.duhamel_phaseGroup_laplacianSymbol` and
   `TauCeti.schrodingerDuhamel_eq_realOperator_add_duhamel`: Duhamel's formula at nonnegative times
   through the Schrödinger group and its abstract Duhamel integral.
@@ -123,6 +125,24 @@ theorem schrodingerDuhamel_eq_sub_setIntegral_Iio (f : Lp F 2 (volume : Measure 
     by_cases hs : s ∈ Ioc 0 T <;> simp [hs]
   simp_rw [schrodingerDuhamel_def, hind, setIntegral_indicator measurableSet_Ioc, hset,
     intervalIntegral.integral_of_le ht.1, integral_Ioc_eq_integral_Ioo]
+
+/-- On an interval of times `I` containing `0`, Duhamel's formula at a time `t ∈ I`, `t ≥ 0`, is
+the free evolution minus `i` times the retarded integral `∫_{s < t} S(t - s) G(s) ds` of the forcing
+term cut off to the positive times of `I`. -/
+theorem schrodingerDuhamel_eq_sub_setIntegral_Iio_indicator_inter_Ioi
+    (f : Lp F 2 (volume : Measure E)) (G : ℝ → Lp F 2 (volume : Measure E)) {I : Set ℝ}
+    [hI : I.OrdConnected] (hI0 : 0 ∈ I) {t : ℝ} (ht : t ∈ I) (ht0 : 0 ≤ t) :
+    schrodingerDuhamel f G t = schrodingerPropagator F t f - Complex.I •
+      ∫ s in Iio t, schrodingerPropagator F (t - s) ((I ∩ Ioi 0).indicator G s) := by
+  rw [schrodingerDuhamel_eq_sub_setIntegral_Iio f G (T := t) ⟨ht0, le_rfl⟩]
+  refine congrArg (fun x ↦ _ - Complex.I • x) (setIntegral_congr_fun measurableSet_Iio
+    fun s hs ↦ congrArg _ ?_)
+  -- Below `t`, the times in `(0, t]` are exactly the positive times of `I`.
+  have hiff : s ∈ Ioc 0 t ↔ s ∈ I ∩ Ioi 0 :=
+    ⟨fun h ↦ ⟨hI.out hI0 ht ⟨h.1.le, h.2⟩, h.1⟩, fun h ↦ ⟨h.2, (mem_Iio.1 hs).le⟩⟩
+  by_cases h : s ∈ I ∩ Ioi 0
+  · rw [indicator_of_mem h, indicator_of_mem (hiff.2 h)]
+  · rw [indicator_of_notMem h, indicator_of_notMem (hiff.not.2 h)]
 
 /-- The Duhamel integral of the Schrödinger group is `∫_{(0,t]} S(t - s) G(s) ds`. -/
 theorem duhamel_phaseGroup_laplacianSymbol (G : ℝ → Lp F 2 (volume : Measure E)) (t : ℝ) :

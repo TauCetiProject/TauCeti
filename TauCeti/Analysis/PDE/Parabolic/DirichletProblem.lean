@@ -190,7 +190,7 @@ include ha hb hc hell hb_bound hc_bound
 
 /-- Under the standing hypotheses on the coefficients, the energy densities of `L(t)` are
 essentially bounded for almost every `t`. -/
-private theorem ae_memLp_energyIntegrand :
+theorem ae_memLp_energyIntegrand :
     ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
       MemLp (fun x => energyIntegrand (a t x) (b t x) (c t x)) ⊤ (mu.restrict Omega) := by
   filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound]
@@ -616,8 +616,8 @@ theorem exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm [Decidable
       real_inner_smul_left, hA₀]
     linarith [ht v, hM (u t) v]
   obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hv₀, -⟩ :=
-    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm
-      hinj hsymm₀ (half_pos hlam) hcoer hg h hu hu' heq₀ hw hae h₀
+    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm (β := 0)
+      hinj hsymm₀ (half_pos hlam) (fun v ↦ by simpa using hcoer v) hg h hu hu' heq₀ hw hae h₀
   refine ⟨d, hd, hdd, ?_, v, hv, huv, hv₀⟩
   filter_upwards [hu'd] with t ht φ
   exact (DFunLike.congr_fun ht φ).trans (ContinuousLinearMap.gelfandDual_apply _ _ _)
