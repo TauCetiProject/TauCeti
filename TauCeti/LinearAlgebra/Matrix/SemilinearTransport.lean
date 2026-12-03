@@ -12,12 +12,16 @@ import Mathlib.Tactic.Ring
 /-!
 # Semilinear transport of matrix factorizations
 
-Given a ring homomorphism `f : A →+* B` from a semiring `A` to a commutative semiring `B`
-intertwining endomorphisms `mA : A →+* A` and `mB : B →+* B` (`mB ∘ f = f ∘ mA`), any matrix
-factorization `U * Z = f E ^ h • Q.map f` together with the compatibility relations
-`ρ.map f * U.map mB = U * F` and `w * f (mA E) = f (E * r)` transports to
-`U * (w ^ h • (F * Z.map mB)) = f E ^ h • (r ^ h • (ρ * Q.map mA)).map f`
-(`Matrix.mul_smul_mul_map_eq_smul_map_of_mul_eq`).
+This module transports a scaled matrix factorization across a pair of intertwined ring
+endomorphisms `mA : A →+* A` and `mB : B →+* B` (`mB ∘ f = f ∘ mA`), such as a Frobenius or
+Galois twist (`Matrix.mul_smul_mul_map_eq_smul_map_of_mul_eq`).
+
+Mathematically, if `U` factors `Q` up to `E ^ h` via `U * Z = f E ^ h • Q.map f`, and the
+endomorphism action transforms `U` by `ρ.map f * U.map mB = U * F` while changing `mA E` to
+`E * r` via `w * f (mA E) = f (E * r)`, then the twisted frame `w ^ h • (F * Z.map mB)` factors
+the twisted matrix `r ^ h • (ρ * Q.map mA)` up to `E ^ h`. This is applied in period-matrix and
+semilinear frame constructions to transport integrality and divisibility of a matrix factorization
+under Frobenius and Galois actions.
 
 ## Provenance
 
@@ -30,10 +34,11 @@ public section
 
 namespace Matrix
 
-/-- Transport of a matrix factorization `U * Z = f E ^ h • Q.map f` along ring endomorphisms `mA`,
-`mB` intertwined by `f` (`mB ∘ f = f ∘ mA`): under `ρ.map f * U.map mB = U * F` and
-`w * f (mA E) = f (E * r)`, we have
-`U * (w ^ h • (F * Z.map mB)) = f E ^ h • (r ^ h • (ρ * Q.map mA)).map f`. -/
+/-- Semilinear transport of a scaled matrix factorization along intertwined endomorphisms `mA`
+and `mB` (`mB ∘ f = f ∘ mA`): if `U` factors `Q` up to `E ^ h` (`U * Z = f E ^ h • Q.map f`),
+`U` intertwines `ρ` and `F` (`ρ.map f * U.map mB = U * F`), and `w * f (mA E) = f (E * r)`,
+then the twisted frame `w ^ h • (F * Z.map mB)` factors `r ^ h • (ρ * Q.map mA)` up to
+`E ^ h`. -/
 theorem mul_smul_mul_map_eq_smul_map_of_mul_eq {d A B : Type*} [Fintype d]
     [Semiring A] [CommSemiring B] (f : A →+* B) (mA : A →+* A) (mB : B →+* B)
     (hm : ∀ a : A, mB (f a) = f (mA a)) {U Z F : Matrix d d B} {Q ρ : Matrix d d A}

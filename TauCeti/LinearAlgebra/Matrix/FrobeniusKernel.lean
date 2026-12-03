@@ -11,11 +11,16 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 # Iterated Frobenius kernel chains for matrices
 
 Given a matrix relation `Q * B.map i = ρ * Q.map φA` over a semiring `A` and a reduction
-`π : A →+* F` into a commutative ring `F` intertwining `φA` with a `q`-th-power endomorphism
-`frob` of `F`, any kernel vector `a` of `Q.map π` and `n : ℕ` yield a matrix `C` over `S` with
-`(π (i B.det) * k) * π (i C.det) ∣ (π (i B.det) * k) ^ q ^ n` and
-`Q.map π *ᵥ (C.map (π.comp i) *ᵥ a ^ q ^ n) = 0`
+`π : A →+* F` into a commutative ring `F` intertwining `φA` with a `q`-th-power Frobenius
+endomorphism `frob`, this module builds an iterated `q`-th-power kernel chain for `Q.map π`
 (`Matrix.exists_dvd_pow_and_mulVec_mulVec_pow_eq_zero`).
+
+Starting from a kernel vector `a` of `Q.map π`, each step produces a matrix `C` over `S` that
+carries the Frobenius-twisted vector `a ^ q ^ n` back into the kernel of `Q.map π`, while its
+determinant is controlled by dividing a power of `π (i B.det) * k`. The free scalar `k : F`
+lets callers absorb an extra normalizing factor into the common divisibility bound. This is used
+in period-matrix frame arguments to propagate a nontrivial kernel vector modulo `p` along iterated
+Frobenius twists and deduce non-divisibility of determinants.
 
 ## Provenance
 
@@ -29,9 +34,10 @@ public section
 namespace Matrix
 
 /-- Given `Q * B.map i = ρ * Q.map φA` and a reduction `π : A →+* F` intertwining `φA` with a
-`q`-th-power endomorphism `frob` of `F`, every kernel vector `a` of `Q.map π` and `n : ℕ` yield
-`C` over `S` with `(π (i B.det) * k) * π (i C.det) ∣ (π (i B.det) * k) ^ q ^ n` and
-`Q.map π *ᵥ (C.map (π.comp i) *ᵥ a ^ q ^ n) = 0`. -/
+`q`-th-power endomorphism `frob`, every kernel vector `a` of `Q.map π` generates an iterated
+kernel chain: for each `n : ℕ` and any scaling factor `k : F`, there is a matrix `C` over `S`
+carrying the Frobenius-twisted vector `a ^ q ^ n` back into the kernel of `Q.map π` whose
+determinant satisfies `π (i B.det) * k * π (i C.det) ∣ (π (i B.det) * k) ^ q ^ n`. -/
 theorem exists_dvd_pow_and_mulVec_mulVec_pow_eq_zero {d A S F : Type*} [Fintype d] [DecidableEq d]
     [Semiring A] [CommRing S] [CommRing F] {i : S →+* A} {π : A →+* F} {φA : A →+* A}
     {frob : F →+* F} {q : ℕ} (hfrob : ∀ x : F, frob x = x ^ q)
