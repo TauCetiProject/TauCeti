@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 public import TauCeti.Analysis.VonNeumannAlgebra.Polar
 public import TauCeti.Analysis.VonNeumannAlgebra.UltraweakClosure
-import Mathlib.Analysis.InnerProductSpace.MeanErgodic
+import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -73,32 +73,6 @@ namespace VonNeumannAlgebra
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H}
 
-/-- If `ker y ≤ ker u`, then right multiplication by the projection onto `(ker y)ᗮ` fixes `u`. -/
-private theorem mul_starProjection_orthogonal_ker_of_ker_le {u y : H →L[ℂ] H}
-    (h : y.ker ≤ u.ker) : u * y.kerᗮ.starProjection = u := by
-  ext ξ
-  have hξ := y.ker.starProjection_add_starProjection_orthogonal ξ
-  have h0 : u (y.ker.starProjection ξ) = 0 := h (y.ker.starProjection_apply_mem ξ)
-  change u (y.kerᗮ.starProjection ξ) = u ξ
-  conv_rhs => rw [← hξ, map_add, h0, zero_add]
-
-/-- The kernel of a sum of two star projections is contained in the kernel of each summand. -/
-private theorem ker_add_le_ker_left {p q : H →L[ℂ] H} (hp : IsStarProjection p)
-    (hq : IsStarProjection q) : (p + q).ker ≤ p.ker := by
-  intro ξ hξ
-  have hnorm : ∀ r : H →L[ℂ] H, IsStarProjection r → ⟪ξ, r ξ⟫_ℂ = (‖r ξ‖ ^ 2 : ℝ) := by
-    intro r hr
-    calc ⟪ξ, r ξ⟫_ℂ = ⟪ξ, r (r ξ)⟫_ℂ := by rw [← mul_apply_eq_comp, hr.isIdempotentElem.eq]
-      _ = ⟪r ξ, r ξ⟫_ℂ := by
-        rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
-          hr.isSelfAdjoint.star_eq]
-      _ = _ := by rw [inner_self_eq_norm_sq_to_K]; norm_cast
-  have h0 : ⟪ξ, (p + q) ξ⟫_ℂ = 0 := by rw [show (p + q) ξ = 0 from hξ, inner_zero_right]
-  rw [add_apply, inner_add_right, hnorm p hp, hnorm q hq] at h0
-  have h0' : ‖p ξ‖ ^ 2 + ‖q ξ‖ ^ 2 = 0 := by exact_mod_cast h0
-  have hpξ : ‖p ξ‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖q ξ‖]) (sq_nonneg _)
-  simpa using hpξ
-
 /-- A member of `M` that is a limit of an eventually norm-bounded net in an ultraweakly closed left
 ideal `L`, pointwise on `H`, belongs to `L`. -/
 private theorem mem_of_tendsto {L : Ideal M}
@@ -117,39 +91,6 @@ private theorem mem_of_tendsto {L : Ideal M}
     hL.mem_of_tendsto h (hf.mono fun i hi ↦ ⟨_, ⟨f i, hi, rfl⟩, rfl⟩)
   rwa [← Subtype.ext (ContinuousLinearMapUltraweak.ofCLM_injective hyx)]
 
-/-- For a contraction `T`, the Cesàro means of `1 - T ^ k` have norm at most `2`. -/
-private theorem norm_cesaro_one_sub_pow_le {T : H →L[ℂ] H} (hT : ‖T‖ ≤ 1) (N : ℕ) :
-    ‖(N : ℂ)⁻¹ • ∑ k ∈ Finset.range N, (1 - T ^ k)‖ ≤ 2 := by
-  have hk : ∀ k, ‖1 - T ^ k‖ ≤ 2 := fun k ↦ by
-    have h1 : ‖(1 : H →L[ℂ] H)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-    have h2 : ‖T ^ k‖ ≤ 1 := by
-      rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simpa using h1
-      · exact (norm_pow_le' T hk).trans (pow_le_one₀ (norm_nonneg _) hT)
-    linarith [norm_sub_le (1 : H →L[ℂ] H) (T ^ k)]
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp
-  rw [norm_smul, norm_inv, Complex.norm_natCast, inv_mul_le_iff₀ (by exact_mod_cast hN)]
-  refine (norm_sum_le _ _).trans ?_
-  simpa [mul_comm] using Finset.sum_le_sum fun k (_ : k ∈ Finset.range N) ↦ hk k
-
-/-- For a contraction `T`, the Cesàro means of `1 - T ^ k` converge strongly to the projection
-onto the orthogonal complement of the fixed vectors of `T`, by the mean ergodic theorem. -/
-private theorem tendsto_cesaro_one_sub_pow {T : H →L[ℂ] H} (hT : ‖T‖ ≤ 1) (ξ : H) :
-    Tendsto (fun N : ℕ ↦ ((N : ℂ)⁻¹ • ∑ k ∈ Finset.range N, (1 - T ^ k)) ξ) atTop
-      (𝓝 ((T.eqLocus (1 : H →L[ℂ] H))ᗮ.starProjection ξ)) := by
-  have hlim := tendsto_const_nhds (x := ξ) |>.sub
-    (T.tendsto_birkhoffAverage_orthogonalProjection hT ξ)
-  rw [Submodule.coe_orthogonalProjectionOnto_apply] at hlim
-  rw [Submodule.starProjection_orthogonal', sub_apply, one_apply_eq_self]
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with N hN
-  have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
-  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, smul_sub,
-    ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, inv_mul_cancel₀ hN', one_smul, sub_apply,
-    one_apply_eq_self, smul_apply, sum_apply]
-  simp only [birkhoffAverage, birkhoffSum, _root_.id, ← pow_apply_eq_iterate]
-
 /-- **Right supports in ultraweakly closed left ideals.** If `L` is an ultraweakly closed left
 ideal of a von Neumann algebra `M` and `x ∈ L`, then the projection onto `(ker x)ᗮ`, the right
 support of `x`, belongs to `L`. -/
@@ -162,7 +103,7 @@ theorem starProjection_orthogonal_ker_mem_of_mem {L : Ideal M}
   set c : ℂ := (((‖a‖ + 1)⁻¹ : ℝ) : ℂ) with hc_def
   set b : M := c • (star x * x)
   set t : M := 1 - b with ht_def
-  have hb_coe : (b : H →L[ℂ] H) = c • a := rfl
+  have hb_coe : (b : H →L[ℂ] H) = c • a := by simp [b, a]
   have hbL : b ∈ L := Submodule.smul_of_tower_mem _ c (L.mul_mem_left _ hx)
   -- `t = 1 - b` is a contraction, because `b` is a positive contraction.
   have hb0 : 0 ≤ (b : H →L[ℂ] H) := by
@@ -191,8 +132,8 @@ theorem starProjection_orthogonal_ker_mem_of_mem {L : Ideal M}
       rw [← geom_sum_mul_neg, ht_def, sub_sub_cancel]
       exact L.mul_mem_left _ hbL
   refine mem_of_tendsto hL (l := atTop) (Eventually.of_forall hsL)
-    (Eventually.of_forall fun N ↦ hs N ▸ norm_cesaro_one_sub_pow_le ht N) fun ξ ↦ ?_
-  have h := tendsto_cesaro_one_sub_pow ht ξ
+    (Eventually.of_forall fun N ↦ hs N ▸ (t : H →L[ℂ] H).norm_cesaro_one_sub_pow_le ht N) fun ξ ↦ ?_
+  have h := (t : H →L[ℂ] H).tendsto_cesaro_one_sub_pow ht ξ
   rw [Submodule.starProjection_congr (congrArg (Submodule.orthogonal (𝕜 := ℂ)) hfix)] at h
   simpa only [hs] using h
 
@@ -226,6 +167,7 @@ theorem leftIdeal_top : (⊤ : M.Projection).leftIdeal = ⊤ := by
   exact Ideal.span_singleton_one
 
 /-- `M p ≤ M q` if and only if `p ≤ q`. -/
+@[simp]
 theorem leftIdeal_le_leftIdeal_iff {p q : M.Projection} : p.leftIdeal ≤ q.leftIdeal ↔ p ≤ q := by
   refine ⟨fun h ↦ le_iff_mul_eq_left.2 (mem_leftIdeal.1 (h p.mem_leftIdeal_self)),
     fun h x hx ↦ mem_leftIdeal.2 ?_⟩
@@ -235,6 +177,11 @@ theorem leftIdeal_le_leftIdeal_iff {p q : M.Projection} : p.leftIdeal ≤ q.left
 /-- Distinct projections generate distinct left ideals. -/
 theorem leftIdeal_injective : Function.Injective (leftIdeal : M.Projection → Ideal M) :=
   fun _ _ h ↦ le_antisymm (leftIdeal_le_leftIdeal_iff.1 h.le) (leftIdeal_le_leftIdeal_iff.1 h.ge)
+
+/-- `M p = M q` if and only if `p = q`. -/
+@[simp]
+theorem leftIdeal_inj {p q : M.Projection} : p.leftIdeal = q.leftIdeal ↔ p = q :=
+  leftIdeal_injective.eq_iff
 
 /-- The left ideal `M p` is ultraweakly closed. -/
 theorem isClosed_leftIdeal (p : M.Projection) :
@@ -286,15 +233,17 @@ theorem exists_eq_leftIdeal {L : Ideal M}
     intro p hp q hq
     refine ⟨rs (⟨p, p.coe_mem⟩ + ⟨q, q.coe_mem⟩), hrs _ (L.add_mem hp hq),
       Projection.le_iff_mul_eq_left.2 ?_, Projection.le_iff_mul_eq_left.2 ?_⟩
-    · exact mul_starProjection_orthogonal_ker_of_ker_le
-        (ker_add_le_ker_left p.isStarProjection q.isStarProjection)
-    · refine mul_starProjection_orthogonal_ker_of_ker_le (y := (p : H →L[ℂ] H) + (q : H →L[ℂ] H)) ?_
-      rw [add_comm]
-      exact ker_add_le_ker_left q.isStarProjection p.isStarProjection
+    · rw [ContinuousLinearMap.mul_def]
+      exact ContinuousLinearMap.comp_starProjection_orthogonal_ker_of_ker_le _ _
+        (p.isStarProjection.ker_add_le_ker_left q.isStarProjection)
+    · rw [ContinuousLinearMap.mul_def]
+      exact ContinuousLinearMap.comp_starProjection_orthogonal_ker_of_ker_le _ _
+        (p.isStarProjection.ker_add_le_ker_right q.isStarProjection)
   refine ⟨sSup S, le_antisymm (fun x hx ↦ Projection.mem_leftIdeal.2 ?_) ?_⟩
   · -- Every `x ∈ L` satisfies `x = x (rs x) = x (rs x) (sSup S) = x (sSup S)`.
-    have hx1 : (x : H →L[ℂ] H) * rs x = x :=
-      mul_starProjection_orthogonal_ker_of_ker_le le_rfl
+    have hx1 : (x : H →L[ℂ] H) * rs x = x := by
+      rw [ContinuousLinearMap.mul_def]
+      exact ContinuousLinearMap.comp_starProjection_orthogonal_ker _
     conv_lhs => rw [← hx1]
     rw [mul_assoc, Projection.le_iff_mul_eq_left.1 (le_sSup (hrs x hx)), hx1]
   · -- `sSup S` is the strong limit of the directed family `S`, bounded in norm by `1`.
