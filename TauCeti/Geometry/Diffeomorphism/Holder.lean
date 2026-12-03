@@ -128,22 +128,38 @@ theorem range_ofLE_top_le_holderDiff (hα : α ≤ 1) :
 
 section HolderDiffeomorph
 
-variable [hk : Fact (1 ≤ k)] [hα : Fact (α ≤ 1)]
+/-- The underlying diffeomorphism of an inverse is the inverse diffeomorphism. -/
+@[simp] theorem HolderDiffeomorph.toDiffeomorph_inv (f : HolderDiffeomorph I I M M k α) :
+    (f⁻¹).toDiffeomorph = f.toDiffeomorph⁻¹ := by
+  rw [HolderDiffeomorph.inv_def, HolderDiffeomorph.symm_toDiffeomorph, Diffeomorph.inv_def]
+
+variable [hα : Fact (α ≤ 1)]
+
+/-- The underlying diffeomorphism of the identity is the identity diffeomorphism. -/
+@[simp] theorem HolderDiffeomorph.toDiffeomorph_one :
+    (1 : HolderDiffeomorph I I M M k α).toDiffeomorph = 1 := by
+  rw [HolderDiffeomorph.one_def, HolderDiffeomorph.refl_toDiffeomorph, Diffeomorph.one_def]
+
+variable [hk : Fact (1 ≤ k)]
+
+/-- The underlying diffeomorphism of a product is the product of the underlying
+diffeomorphisms. -/
+@[simp] theorem HolderDiffeomorph.toDiffeomorph_mul (f g : HolderDiffeomorph I I M M k α) :
+    (f * g).toDiffeomorph = f.toDiffeomorph * g.toDiffeomorph := by
+  rw [HolderDiffeomorph.mul_def, HolderDiffeomorph.trans_toDiffeomorph, Diffeomorph.mul_def]
 
 /-- The forgetful homomorphism from the group of `C^{k,α}` self-diffeomorphisms to `Diff I M k`.
 -/
 def HolderDiffeomorph.toDiffHom : HolderDiffeomorph I I M M k α →* Diff I M k where
   toFun e := e.toDiffeomorph
-  map_one' := by
-    rw [HolderDiffeomorph.one_def, HolderDiffeomorph.refl_toDiffeomorph, Diffeomorph.one_def]
-  map_mul' f g := by
-    rw [HolderDiffeomorph.mul_def, HolderDiffeomorph.trans_toDiffeomorph, Diffeomorph.mul_def]
+  map_one' := HolderDiffeomorph.toDiffeomorph_one
+  map_mul' := HolderDiffeomorph.toDiffeomorph_mul
 
 /-- The forgetful homomorphism takes a `C^{k,α}` diffeomorphism to its underlying
 diffeomorphism. -/
 @[simp] theorem HolderDiffeomorph.toDiffHom_apply (e : HolderDiffeomorph I I M M k α) :
-    HolderDiffeomorph.toDiffHom e = e.toDiffeomorph := by
-  rw [HolderDiffeomorph.toDiffHom, MonoidHom.coe_mk, OneHom.coe_mk]
+    HolderDiffeomorph.toDiffHom e = e.toDiffeomorph :=
+  (rfl)
 
 /-- The forgetful homomorphism is injective. -/
 theorem HolderDiffeomorph.toDiffHom_injective :
@@ -164,9 +180,8 @@ def holderDiffMulEquiv : HolderDiff I M k α ≃* HolderDiffeomorph I I M M k α
     exact e.contMDiffHolder_symm⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  map_mul' f g := HolderDiffeomorph.ext fun x ↦ by
-    rw [HolderDiffeomorph.coe_mul]
-    rfl
+  map_mul' f g := HolderDiffeomorph.toDiffeomorph_injective <| by
+    simp only [HolderDiffeomorph.toDiffeomorph_mul, Subgroup.coe_mul]
 
 /-- The isomorphism `holderDiffMulEquiv` does not change the underlying map. -/
 @[simp] theorem coe_holderDiffMulEquiv_apply (f : HolderDiff I M k α) :
@@ -189,9 +204,11 @@ theorem HolderDiffeomorph.range_toDiffHom :
     (HolderDiffeomorph.toDiffHom : HolderDiffeomorph I I M M k α →* _).range =
       HolderDiff I M k α := by
   ext f
-  refine ⟨?_, fun hf ↦ ⟨holderDiffMulEquiv ⟨f, hf⟩, rfl⟩⟩
+  refine ⟨?_, fun hf ↦ ⟨holderDiffMulEquiv ⟨f, hf⟩, by
+    rw [toDiffHom_apply, holderDiffMulEquiv_apply_toDiffeomorph]⟩⟩
   rintro ⟨e, rfl⟩
-  exact (holderDiffMulEquiv.symm e).property
+  simpa only [toDiffHom_apply, coe_holderDiffMulEquiv_symm_apply] using
+    (holderDiffMulEquiv.symm e).property
 
 end HolderDiffeomorph
 

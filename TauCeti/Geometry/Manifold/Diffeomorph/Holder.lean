@@ -206,6 +206,9 @@ theorem inv_def (f : HolderDiffeomorph I I M M k α) : f⁻¹ = f.symm := rfl
 /-- The inverse in the group is the inverse map. -/
 @[simp] theorem coe_inv (f : HolderDiffeomorph I I M M k α) : ⇑(f⁻¹) = f.symm := rfl
 
+/-- The inverse in the group evaluates as the inverse map. -/
+@[simp] theorem inv_apply (f : HolderDiffeomorph I I M M k α) (x : M) : f⁻¹ x = f.symm x := rfl
+
 variable [hα : Fact (α ≤ 1)]
 
 /-- The identity `C^{k,α}` diffeomorphism is the unit of the group of `C^{k,α}`
@@ -221,6 +224,10 @@ theorem one_def : (1 : HolderDiffeomorph I I M M k α) = HolderDiffeomorph.refl 
 @[simp] theorem coe_one : ⇑(1 : HolderDiffeomorph I I M M k α) = id := by
   rw [one_def, coe_refl]
 
+/-- The identity element evaluates as the identity map. -/
+@[simp] theorem one_apply (x : M) : (1 : HolderDiffeomorph I I M M k α) x = x := by
+  rw [coe_one, id_eq]
+
 variable [hk : Fact (1 ≤ k)]
 
 /-- Multiplication of `C^{k,α}` self-diffeomorphisms is composition: `f * g` follows `g` then
@@ -234,6 +241,10 @@ theorem mul_def (f g : HolderDiffeomorph I I M M k α) : f * g = g.trans hk.out 
 /-- The product of `C^{k,α}` self-diffeomorphisms is the composite map. -/
 @[simp] theorem coe_mul (f g : HolderDiffeomorph I I M M k α) : ⇑(f * g) = f ∘ g := by
   rw [mul_def, coe_trans]
+
+/-- The product of `C^{k,α}` self-diffeomorphisms evaluates as the composite map. -/
+@[simp] theorem mul_apply (f g : HolderDiffeomorph I I M M k α) (x : M) : (f * g) x = f (g x) := by
+  rw [coe_mul, Function.comp_apply]
 
 /-- For `1 ≤ k` and `α ≤ 1`, the `C^{k,α}` self-diffeomorphisms of `M` form a group, with
 `f * g = g.trans f`, identity `refl` and inverse `symm`, as for `Diffeomorph`. -/
