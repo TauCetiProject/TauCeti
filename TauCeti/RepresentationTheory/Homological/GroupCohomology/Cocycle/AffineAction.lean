@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RingTheory.Length
+public import TauCeti.RepresentationTheory.Affine
 
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RingTheory.Length
@@ -51,16 +52,18 @@ section AffineAction
 variable {G M : Type*} [Group G] [AddCommGroup M] [DistribMulAction G M] {c : G → M}
 
 /-- **The affine action of a `1`-cocycle.** For a `1`-cocycle `c : G → M`, the homomorphism
-`G →* Equiv.Perm M` sending `g` to the permutation `m ↦ g • m + c g`. -/
+`G →* Equiv.Perm M` sending `g` to the permutation `m ↦ g • m + c g`. It is the permutation
+representation of `Representation.affineMulAction` for the `ℤ`-linear representation
+`Representation.ofDistribMulAction ℤ G M`. -/
 def affineAction (hc : IsCocycle₁ c) : G →* Equiv.Perm M :=
-  MonoidHom.mk' (fun g ↦ Equiv.addRight (c g) * MulAction.toPerm g) fun g h ↦ by
-    ext m
-    simp [hc g h, smul_add, mul_smul, add_assoc]
+  letI := (Representation.ofDistribMulAction ℤ G M).affineMulAction c
+    fun g h ↦ by simpa using hc g h
+  MulAction.toPermHom G M
 
 @[simp]
 theorem affineAction_apply (hc : IsCocycle₁ c) (g : G) (m : M) :
     hc.affineAction g m = g • m + c g := by
-  simp [affineAction]
+  simp [affineAction, Representation.affineMulAction_smul]
 
 /-- The affine action of `g` sends `0` to `c g`. Not a `simp` lemma: `affineAction_apply` already
 simplifies the left-hand side to `c g`. -/
