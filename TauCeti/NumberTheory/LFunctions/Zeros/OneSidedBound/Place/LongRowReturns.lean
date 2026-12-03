@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 import Mathlib.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecificLimits.OddGeometric
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
@@ -63,7 +64,7 @@ theorem mem_longRowReturnExponents_iff_partner (P : Parameters) {p e s : ℕ}
       decide
   have hu : IsUnit ((-(p : ℤ) ^ e : ℤ) : ZMod P.q₀) := by
     push_cast
-    exact ((P.isUnit_natCast_q₀_of_legendreSym_ne_one hp h).pow e).neg
+    exact ((P.isUnit_natCast_of_legendreSym_ne_one hp h).pow e).neg
   have hval : (ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s (-(p : ℤ) ^ e)) : ZMod P.q₀) =
       -(p : ZMod P.q₀) ^ e := by
     simpa only [Int.cast_neg, Int.cast_pow, Int.cast_natCast] using
@@ -172,11 +173,6 @@ theorem collisionClearingExponent_def {P : Parameters} {vacuumBound : ℝ≥0}
     {x : ℕ} (D : AdmissibleData P vacuumBound x) (p : ℕ) :
     D.collisionClearingExponent p =
       ⌈2 * (2 : ℝ) ^ D.e * Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ * ((x : ℝ) * D.b) / p⌉₊ := (rfl)
-
-private theorem div_sq_sub_one_le_two_div {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q)
-    (hq : 2 ≤ q ^ 2) : q / (q ^ 2 - 1) ≤ 2 / p := by
-  apply (div_le_div_iff₀ (by linarith) hp).mpr
-  nlinarith only [mul_le_mul_of_nonneg_right hpq (hp.le.trans hpq), hq]
 
 /-- The collision clearing exponent `⌈2mfa/p⌉₊` pays for all long-row returns along the
 chain, including at the exceptional primes. Here `m = 2 ^ D.e`, `a = x * D.b`, and `f`

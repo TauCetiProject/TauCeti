@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+
 /-!
 # Lifting linear independence by expanding coefficients
 
@@ -48,13 +50,9 @@ theorem of_smul_of_algebraMap_mem_span {R S A M : Type*} [Semiring R] [CommSemir
     simp only [Set.mem_range, mapRange.linearMap_apply]
     rw [← Set.mem_range, range_mapRange]
     exact fun i ↦ by simpa [← range_linearCombination] using hγ (f i)
-  -- and mapping them into `A` does not change their combination of `β`
-  have hlc (f : ι →₀ S) : linearCombination A β (f.mapRange (algebraMap S A) (map_zero _)) =
-      linearCombination S β f := by
-    simp [linearCombination_apply, sum_mapRange_index, algebraMap_smul]
   intro f g hfg
   refine mapRange_injective _ (map_zero _) (FaithfulSMul.algebraMap_injective S A)
     (hinj (hrange f) (hrange g) ?_)
-  simpa [hlc] using hfg
+  simpa using hfg
 
 end LinearIndependent

@@ -19,6 +19,9 @@ by the number of ports. Involutivity gives symmetry via port reversal, and the r
 formula partitions the port set into fibers of the destination map. With a nonempty
 port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it belongs
 to Mathlib’s `doublyStochastic` submonoid.
+Conversely, `TauCeti.exists_involutive_adjCount_eq` guarantees that every symmetric
+natural-number matrix whose rows sum to the number of ports is `adjCount R` for
+some involutive `R`.
 
 ## References
 
@@ -73,6 +76,43 @@ theorem sum_adjCount [Fintype V] (R : V × P → V × P) (v : V) :
     ∑ w, adjCount R v w = Fintype.card P := by
   simp only [adjCount_apply]
   exact (card_eq_sum_card_fiberwise (f := fun i ↦ (R (v, i)).1) fun _ _ ↦ mem_univ _).symm
+
+/-- A symmetric natural matrix `A` whose rows sum to the number of ports is `adjCount R`
+for some involutive rotation map `R` (Reingold–Vadhan–Wigderson, §2.1, p. 166). -/
+theorem exists_involutive_adjCount_eq [Fintype V] {A : Matrix V V ℕ}
+    (hA : A.IsSymm) (hrow : ∀ v, ∑ w, A v w = Fintype.card P) :
+    ∃ R : V × P → V × P, Function.Involutive R ∧ adjCount R = A := by
+  let ports (v : V) : P ≃ (Σ w : V, Fin (A v w)) :=
+    Fintype.equivOfCardEq (by simpa only [Fintype.card_sigma, Fintype.card_fin] using (hrow v).symm)
+  let reverse (v : V) (q : Σ w : V, Fin (A v w)) : V × P :=
+    (q.1, (ports q.1).symm ⟨v, q.2.cast (hA.apply v q.1).symm⟩)
+  let R (p : V × P) : V × P := reverse p.1 (ports p.1 p.2)
+  have rotate (v w : V) (k : Fin (A v w)) :
+      R (v, (ports v).symm ⟨w, k⟩) =
+        (w, (ports w).symm ⟨v, k.cast (hA.apply v w).symm⟩) := by
+    exact congrArg (reverse v) ((ports v).apply_symm_apply ⟨w, k⟩)
+  have involutive : Function.Involutive R := by
+    rintro ⟨v, i⟩
+    obtain ⟨⟨w, k⟩, rfl⟩ := (ports v).symm.surjective i
+    have hcast : (k.cast (hA.apply v w).symm).cast (hA.apply w v).symm = k :=
+      Fin.ext rfl
+    simp only [rotate, hcast]
+  have count (v w : V) : adjCount R v w = A v w := by
+    rw [adjCount_apply, ← Fintype.card_fin (A v w)]
+    symm
+    refine card_bij (s := (univ : Finset (Fin (A v w))))
+      (fun k _ ↦ (ports v).symm ⟨w, k⟩) ?_ ?_ ?_
+    · intro k _
+      simp only [mem_filter, mem_univ, true_and, rotate]
+    · intro k _ l _ hkl
+      exact sigma_mk_injective (β := fun u ↦ Fin (A v u)) ((ports v).symm.injective hkl)
+    · intro i hi
+      obtain ⟨⟨u, k⟩, rfl⟩ := (ports v).symm.surjective i
+      have hu : u = w := by
+        simpa only [mem_filter, mem_univ, true_and, rotate] using hi
+      subst u
+      exact ⟨k, mem_univ _, rfl⟩
+  exact ⟨R, involutive, Matrix.ext count⟩
 
 /-- With an empty port type `P`, the adjacency-count matrix is zero. -/
 @[simp] theorem adjCount_eq_zero_of_isEmpty [IsEmpty P] (R : V × P → V × P) : adjCount R = 0 := by

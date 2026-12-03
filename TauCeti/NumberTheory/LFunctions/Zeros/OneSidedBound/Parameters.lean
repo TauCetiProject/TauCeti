@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.PrimeFin
-public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import TauCeti.Data.Nat.ModEq
 import Mathlib.Tactic.NormNum.Prime
@@ -312,12 +311,12 @@ theorem legendreSym_eq_one_of_dvd_q₁ {n s : ℕ} (h : n ∣ P.q₁ s) : legend
     rw [Nat.cast_mul, legendreSym.mul, ha (dvd_of_mul_right_dvd h),
       hb (dvd_of_mul_left_dvd h), one_mul]
 
-/-- A ramified or inert prime is a unit modulo the base modulus, since every prime
-factor of the modulus has Legendre symbol `1`. -/
-theorem isUnit_natCast_q₀_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime)
-    (h : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) := by
-  exact ZMod.isUnit_prime_of_not_dvd hp fun hd ↦
-    h (P.legendreSym_eq_one_of_dvd_q₁ (hd.trans (P.q₀_dvd_q₁ 0)))
+/-- A prime that does not split is a unit modulo the base level: every prime dividing the
+base level has Legendre symbol `1`. -/
+theorem isUnit_natCast_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
+    (hχ : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) :=
+  ZMod.isUnit_prime_of_not_dvd hp
+    (fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) (h.trans (P.q₀_dvd_q₁ 0))))
 
 /-- A prime `p` with `(p / d) ≠ 1` is at least `11`: the primes below `11` divide `q₀`. -/
 theorem eleven_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSym P.d p ≠ 1) :
