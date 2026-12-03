@@ -70,7 +70,7 @@ theorem eq_arborescenceSum_div_of_vecMul_eq (hP : P ∈ rowStochastic K V)
     (by rw [mulVec_transpose, one_smul, arborescenceSum_vecMul_of_mem_rowStochastic hP])
     (by rw [mulVec_transpose, one_smul, hπ])
   have hc' : c * ∑ u, arborescenceSum P u = 1 := by
-    simp [← hsum, hc, mul_sum]
+    simpa [hc, mul_sum] using hsum
   rw [hc, Pi.smul_apply, smul_eq_mul, eq_div_iff (right_ne_zero_of_mul_eq_one hc')]
   linear_combination arborescenceSum P v * hc'
 

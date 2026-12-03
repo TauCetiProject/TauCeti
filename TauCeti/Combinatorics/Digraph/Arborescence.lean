@@ -260,8 +260,9 @@ private theorem prod_nonneg_of_isArborescence [IsOrderedRing R]
 /-- Nonnegative off-diagonal weights have a nonnegative arborescence sum. Loop weights are
 unrestricted, since a loop is never an arc of an arborescence. -/
 theorem arborescenceSum_nonneg [IsOrderedRing R] (hw : ∀ u v, u ≠ v → 0 ≤ w u v) (r : V) :
-    0 ≤ arborescenceSum w r :=
-  sum_nonneg fun _ hp ↦ prod_nonneg_of_isArborescence hw (mem_filter.1 hp).2
+    0 ≤ arborescenceSum w r := by
+  rw [arborescenceSum_def]
+  exact sum_nonneg fun _ hp ↦ prod_nonneg_of_isArborescence hw (mem_filter.1 hp).2
 
 /-- Nonnegative off-diagonal weights have a positive arborescence sum at `r` if every vertex
 can reach `r` along arcs of positive weight. Loop weights are unrestricted. -/
@@ -270,6 +271,7 @@ theorem arborescenceSum_pos_of_reflTransGen [IsStrictOrderedRing R] {r : V}
     (hr : ∀ v, Relation.ReflTransGen (fun u v ↦ 0 < w u v) v r) :
     0 < arborescenceSum w r := by
   obtain ⟨p, hp, hpos⟩ := exists_isArborescence_of_reflTransGen hr
+  rw [arborescenceSum_def]
   exact sum_pos' (fun _ hq ↦ prod_nonneg_of_isArborescence hw (mem_filter.1 hq).2)
     ⟨p, by simp [hp], prod_pos fun v hv ↦ hpos v (ne_of_mem_erase hv)⟩
 
@@ -278,6 +280,7 @@ exactly when every vertex reaches `r` along arcs of positive weight. -/
 theorem arborescenceSum_pos_iff [IsStrictOrderedRing R] (hw : ∀ u v, u ≠ v → 0 ≤ w u v)
     {r : V} : 0 < arborescenceSum w r ↔ ∀ v, Relation.ReflTransGen (fun a b ↦ 0 < w a b) v r := by
   refine ⟨fun h ↦ ?_, arborescenceSum_pos_of_reflTransGen hw⟩
+  rw [arborescenceSum_def] at h
   -- Some arborescence has nonzero weight, so all its arcs have positive weight.
   obtain ⟨p, hp, hne⟩ := exists_ne_zero_of_sum_ne_zero h.ne'
   have hp := (mem_filter.1 hp).2
