@@ -148,7 +148,7 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_fst_inter {s : Set F
   -- In chart coordinates `e (x + r • z) = e x + r • A z`, so membership of `x + r • z` in `s`
   -- compares the increment of `γ` with `r * (A z).fst`.
   have he : e (x + r • z) = e x + r • A z := by
-    rw [add_comm x, ← vadd_eq_add, e.map_vadd, vadd_eq_add, add_comm, map_smul]
+    simpa [add_comm, A] using e.map_vadd x (r • z)
   have hmem : x + r • z ∈ s ↔ γ (y + r • (A z).snd) - γ y < r * (A z).fst := by
     rw [hρs _ (by simpa [norm_smul, abs_of_pos hr0] using hrz.trans_le (min_le_left _ _)), he]
     simp only [WithLp.add_fst, WithLp.add_snd, WithLp.smul_fst, WithLp.smul_snd, smul_eq_mul, hx]
@@ -213,13 +213,10 @@ theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
   -- The half-space above the tangent hyperplane is the half-space of the classical normal `n`.
   have hH : {z | InnerProductSpace.toDual ℝ E g (A z).snd < (A z).fst} = {z | ⟪z, n⟫ < 0} := by
     ext z
-    have hinner : ⟪A z, WithLp.toLp 2 ((-1 : ℝ), g)⟫ = ⟪g, (A z).snd⟫ - (A z).fst := by
-      rw [WithLp.prod_inner_apply, WithLp.toLp_fst, WithLp.toLp_snd, real_inner_comm g,
-        inner_neg_right, RCLike.inner_apply, conj_trivial]
-      ring
-    rw [mem_ofPred_eq, mem_ofPred_eq, ← A.inner_map_eq_flip, real_inner_smul_right,
-      ← smul_eq_mul, smul_neg_iff_of_pos_left hc, hinner, InnerProductSpace.toDual_apply_apply,
-      sub_neg]
+    have hinner : ⟪z, n⟫ = c * (⟪g, (A z).snd⟫ - (A z).fst) := by
+      simp [n, ← A.inner_map_eq_flip, real_inner_smul_right, WithLp.prod_inner_apply,
+        real_inner_comm g, neg_add_eq_sub]
+    simp [hinner, mul_neg_iff, hc, hc.not_gt]
   have hnorm : ‖n‖ = 1 := by
     rw [LinearIsometryEquiv.norm_map, norm_smul, Real.norm_of_nonneg hc.le,
       WithLp.prod_norm_eq_of_L2]
