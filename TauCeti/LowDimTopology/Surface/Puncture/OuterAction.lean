@@ -93,6 +93,7 @@ theorem monodromyClass_smul {x : S.carrier} {n : ℕ}
     (C : ConnectedCoverClass (X := TopCat.of S.carrier) x n) :
     ((a : AmbientMappingClassGroup S.carrier) • C).monodromyClass =
       S.outerAction x a • C.monodromyClass :=
-  ConnectedCoverClass.monodromyClass_ambientMappingClassGroup_smul _ C
+  (ConnectedCoverClass.monodromyClass_ambientMappingClassGroup_smul _ C).trans
+    (S.coe_smul_eq_outerAction_smul a _)
 
 end TauCeti.PuncturedSurface
