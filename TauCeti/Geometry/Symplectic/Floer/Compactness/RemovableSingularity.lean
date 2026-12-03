@@ -732,7 +732,7 @@ theorem IsNondegenerate.exists_continuousOn_update_of_finite_energy
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
     ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) ∧ ContinuousOn (Function.update u z₀ q) (ball z₀ R) := by
-  -- Off the puncture `u` is `C³` by elliptic regularity.
+  -- Off the puncture `u` is smooth by elliptic regularity, in particular `C³`.
   have hu3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
     (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀
       (isOpen_ball.sdiff isClosed_singleton) hu hhol).of_le (WithTop.coe_le_coe.2 le_top)
