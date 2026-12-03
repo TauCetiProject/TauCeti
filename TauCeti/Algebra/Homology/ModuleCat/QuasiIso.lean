@@ -306,8 +306,9 @@ theorem quasiIso_gradedCochainComplexHom_iff (f : M →ₗ[R] N)
 decompositions, the cochain map induced by a degree-preserving map `f` commuting with the
 differentials is a quasi-isomorphism exactly when every relative cycle `(x, y)`, homogeneous or
 not, with `dM x = 0` and `f x = dN y`, is a relative boundary `(dM u, f u + dN v)`. A relative
-cycle splits into homogeneous ones, and the homogeneous components of a relative boundary in the
-right degrees are again one. -/
+cycle splits into homogeneous ones (`TauCeti.exists_relative_boundary_of_forall_mem_exists`), and
+the homogeneous components of a relative boundary in the right degrees are again one
+(`TauCeti.exists_mem_relative_boundary_of_forall_exists`). -/
 theorem quasiIso_gradedCochainComplexHom_iff_forall_exists [DirectSum.Decomposition ℳ]
     [DirectSum.Decomposition 𝒩] (f : M →ₗ[R] N) (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0)
     (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
@@ -315,26 +316,10 @@ theorem quasiIso_gradedCochainComplexHom_iff_forall_exists [DirectSum.Decomposit
         (hsqN := hsqN) f hf hcomm) ↔
       ∀ x y, dM x = 0 → f x = dN y → ∃ u v, dM u = x ∧ f u + dN v = y := by
   refine (quasiIso_gradedCochainComplexHom_iff f hf hcomm).trans
-    ⟨fun h x y hx hy ↦ ?_, fun h n x y hx hy hdx hxy ↦ ?_⟩
-  · -- A relative cycle splits into homogeneous relative cycles, which are relative boundaries.
-    obtain ⟨u, v, -, hu, huv⟩ := exists_relative_boundary_of_forall_homogeneous
-      (A := ⊥) (S := ⊥) (T := ⊤) hdeg hdegN hf
-      (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
-      (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
-      (fun _ _ _ ↦ Submodule.mem_top)
-      (fun i x hx y hy hdx _ hxy ↦ by
-        obtain ⟨u, -, v, -, hu, huv⟩ := h (i - 1) x y (by rwa [sub_add_cancel]) hy
-          ((Submodule.mem_bot R).1 hdx) (sub_eq_zero.1 ((Submodule.mem_bot R).1 hxy))
-        exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩)
-      (x := x) (y := y) ((Submodule.mem_bot R).2 hx) Submodule.mem_top (by simp [hy])
-    exact ⟨u, v, by simpa [sub_eq_zero] using hu, by simpa [sub_eq_zero] using huv⟩
-  · -- The homogeneous components of a relative boundary in the right degrees still work.
-    obtain ⟨u, v, hu, huv⟩ := h x y hdx hxy
-    refine ⟨_, SetLike.coe_mem (DirectSum.decompose ℳ u n), _,
-      SetLike.coe_mem (DirectSum.decompose 𝒩 v (n - 1)), ?_, ?_⟩
-    · rw [hdeg.map_decompose, hu, DirectSum.decompose_of_mem_same _ hx]
-    · rw [hf.map_decompose, hdegN.map_decompose, add_zero, sub_add_cancel, ← Submodule.coe_add,
-        ← DirectSum.add_apply, ← DirectSum.decompose_add, huv,
-        DirectSum.decompose_of_mem_same _ hy]
+    ⟨fun h _ _ ↦ exists_relative_boundary_of_forall_mem_exists hdeg hdegN hf
+      fun n x y hx hy hdx hxy ↦ ?_,
+      fun h _ _ _ ↦ exists_mem_relative_boundary_of_forall_exists hdeg hdegN hf h⟩
+  obtain ⟨u, -, v, -, huv⟩ := h (n - 1) x y (by rwa [sub_add_cancel]) hy hdx hxy
+  exact ⟨u, v, huv⟩
 
 end TauCeti
