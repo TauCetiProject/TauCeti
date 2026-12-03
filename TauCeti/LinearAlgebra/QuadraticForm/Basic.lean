@@ -26,8 +26,6 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.nontrivial_of_ne_zero`: the source of a nonzero quadratic map is nontrivial.
 * `QuadraticMap.anisotropic_of_finrank_eq_one`: a nonzero quadratic form on a one-dimensional
   space is anisotropic.
-* `QuadraticMap.apply_ne_zero_and_smul_eq_mul_sq_of_finrank_eq_one`: on a line, a nonzero
-  quadratic form is a nonzero multiple of the square in the coordinate given by any nonzero vector.
 * `QuadraticMap.exists_basis_apply_smul_eq_mul_sq_of_finrank_eq_one`: a nonzero quadratic form
   on a one-dimensional space has a basis `b` with `Q (x • b 0) = a * x ^ 2` for some `a ≠ 0`.
 * `QuadraticMap.map_sum_of_pairwise_isOrtho`: a quadratic map is additive across a finite sum of
@@ -99,15 +97,6 @@ theorem anisotropic_of_finrank_eq_one {K V : Type*} [Field K] [AddCommMonoid V]
   obtain ⟨x, hx⟩ := exists_smul_eq_of_finrank_eq_one hV hv0 w
   exact hw (by rw [← hx, Q.map_smul, hv, smul_zero, zero_apply])
 
-/-- On a one-dimensional vector space, a nonzero quadratic form is a nonzero multiple of the
-square in the coordinate determined by any nonzero vector. -/
-theorem apply_ne_zero_and_smul_eq_mul_sq_of_finrank_eq_one {K V : Type*} [Field K]
-    [AddCommMonoid V] [Module K V] {Q : QuadraticForm K V} (hV : Module.finrank K V = 1)
-    (hQ : Q ≠ 0) {v : V} (hv : v ≠ 0) :
-    Q v ≠ 0 ∧ ∀ x : K, Q (x • v) = Q v * x ^ 2 := by
-  refine ⟨fun h ↦ hv (anisotropic_of_finrank_eq_one hV hQ v h), fun x ↦ ?_⟩
-  rw [Q.map_smul, smul_eq_mul, pow_two, mul_comm]
-
 /-- A nonzero quadratic form on a one-dimensional vector space has a basis `b` with
 `Q (x • b 0) = a * x ^ 2` for some `a ≠ 0`. This is the rank-one case `m = 0` of the
 normal form in SGA 7 II, Exposé XII, Proposition 1.2, over a field. -/
@@ -117,8 +106,10 @@ theorem exists_basis_apply_smul_eq_mul_sq_of_finrank_eq_one {K V : Type*} [Field
     ∃ (b : Module.Basis (Fin 1) K V) (a : K), a ≠ 0 ∧ ∀ x : K, Q (x • b 0) = a * x ^ 2 := by
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup K
   let b : Module.Basis (Fin 1) K V := Module.basisUnique (Fin 1) hV
-  obtain ⟨hb, hscale⟩ := apply_ne_zero_and_smul_eq_mul_sq_of_finrank_eq_one hV hQ (b.ne_zero 0)
-  exact ⟨b, Q (b 0), hb, hscale⟩
+  refine ⟨b, Q (b 0), ?_, fun x ↦ ?_⟩
+  · intro h
+    exact b.ne_zero 0 (anisotropic_of_finrank_eq_one hV hQ _ h)
+  · rw [Q.map_smul, smul_eq_mul, pow_two, mul_comm]
 
 /-- An injective pullback of an anisotropic quadratic map is anisotropic. -/
 theorem Anisotropic.comp {R M N P : Type*} [CommSemiring R]
