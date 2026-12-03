@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 /-!
@@ -34,8 +35,8 @@ double cosets over `K` into the corresponding double cosets over `L`.
   strict monotonicity under equivalent valuations.
 * `TauCeti.map_mem_map_parahoricSubgroup_iff_of_isEquiv`,
   `TauCeti.map_mem_range_map_algebraMap_iff_of_isEquiv`,
-  `TauCeti.map_mem_map_iwahori_iff_of_isEquiv`, `TauCeti.map_mem_map_iwahoriOne_iff_of_isEquiv`:
-  pullback characterizations of parahoric, integral, Iwahori, and pro-`p` Iwahori subgroups.
+  `TauCeti.map_mem_map_iwahori_iff_of_isEquiv`: pullback characterizations of parahoric,
+  integral, and Iwahori subgroups.
 * `TauCeti.map_mem_doubleCoset_map_iwahoriOne_of_isEquiv`: functoriality of pro-`p` Iwahori
   double cosets under `GeneralLinearGroup.map ι`.
 
@@ -92,12 +93,10 @@ theorem map_diagGL_mem_dominantDiagSubmonoid_iff_of_isEquiv
     (hι : (w.comap ι).IsEquiv v) {t : m → Rˣ} :
     GeneralLinearGroup.map ι (diagGL t) ∈ w.dominantDiagSubmonoid m ↔
       diagGL t ∈ v.dominantDiagSubmonoid m := by
-  have hdiag : GeneralLinearGroup.map ι (diagGL t) =
-      diagGL fun i ↦ Units.map ι.toMonoidHom (t i) := by
-    ext i j; by_cases hij : i = j <;> simp [hij]
-  rw [hdiag, Valuation.diagGL_mem_dominantDiagSubmonoid_iff,
+  rw [map_diagGL, Valuation.diagGL_mem_dominantDiagSubmonoid_iff,
     Valuation.diagGL_mem_dominantDiagSubmonoid_iff]
-  simpa only [mem_dominantTorus_iff] using map_mem_dominantTorus_iff_of_isEquiv (m := m) hι (t := t)
+  simpa only [mem_dominantTorus_iff, RingHom.toMonoidHom_eq_coe] using
+    map_mem_dominantTorus_iff_of_isEquiv (m := m) hι (t := t)
 
 end DominantDiag
 
@@ -131,10 +130,9 @@ theorem map_mem_range_map_algebraMap_iff_of_isEquiv {m : Type*} [Fintype m] [Dec
     (hι : (B.valuation.comap ι).IsEquiv A.valuation) {g : GL m K} :
     GeneralLinearGroup.map ι g ∈ (GeneralLinearGroup.map (algebraMap B L)).range ↔
       g ∈ (GeneralLinearGroup.map (algebraMap A K)).range := by
-  have hA : parahoricSubgroup (fun _ : m ↦ ()) (IsLocalRing.maximalIdeal A) = ⊤ := by ext; simp
-  have hB : parahoricSubgroup (fun _ : m ↦ ()) (IsLocalRing.maximalIdeal B) = ⊤ := by ext; simp
-  rw [MonoidHom.range_eq_map, MonoidHom.range_eq_map, ← hA, ← hB]
-  exact map_mem_map_parahoricSubgroup_iff_of_isEquiv (fun _ : m ↦ ()) hι
+  exact GeneralLinearGroup.map_mem_range_map_subtype_iff (r := A.toSubring) (s := B.toSubring)
+    fun x ↦ by simpa [← ValuationSubring.valuation_le_one_iff, Valuation.comap_apply] using
+      hι.le_one_iff_le_one (x := x)
 
 /-- Under `ι : K →+* L` with `(B.valuation.comap ι).IsEquiv A.valuation`, `GeneralLinearGroup.map ι`
 preserves and reflects membership in the Iwahori subgroup. -/
@@ -147,19 +145,6 @@ theorem map_mem_map_iwahori_iff_of_isEquiv {m : Type*} [Fintype m] [LinearOrder 
   exact map_mem_map_parahoricSubgroup_iff_of_isEquiv OrderDual.toDual hι
 
 /-- Under `ι : K →+* L` with `(B.valuation.comap ι).IsEquiv A.valuation`, `GeneralLinearGroup.map ι`
-preserves and reflects membership in the pro-`p` Iwahori subgroup. -/
-theorem map_mem_map_iwahoriOne_iff_of_isEquiv {m : Type*} [Fintype m] [LinearOrder m]
-    (hι : (B.valuation.comap ι).IsEquiv A.valuation) {g : GL m K} :
-    GeneralLinearGroup.map ι g ∈ (iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L)) ↔
-      g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
-  rw [mem_map_iwahoriOne_iff, mem_map_iwahoriOne_iff]
-  have hle (x : K) : B.valuation (ι x) ≤ 1 ↔ A.valuation x ≤ 1 := by
-    simpa only [Valuation.comap_apply] using hι.le_one_iff_le_one (x := x)
-  have hlt (x : K) : B.valuation (ι x) < 1 ↔ A.valuation x < 1 := by
-    simpa only [Valuation.comap_apply] using hι.lt_one_iff_lt_one (x := x)
-  simp only [GeneralLinearGroup.map_apply, ← map_one ι, ← map_sub ι, hle, hlt]
-
-/-- Under `ι : K →+* L` with `(B.valuation.comap ι).IsEquiv A.valuation`, `GeneralLinearGroup.map ι`
 maps pro-`p` Iwahori double cosets `I₁ x I₁` over `K` into `I₁ (ι x) I₁` over `L`. -/
 theorem map_mem_doubleCoset_map_iwahoriOne_of_isEquiv {m : Type*} [Fintype m] [LinearOrder m]
     (hι : (B.valuation.comap ι).IsEquiv A.valuation) {x g : GL m K}
@@ -169,11 +154,20 @@ theorem map_mem_doubleCoset_map_iwahoriOne_of_isEquiv {m : Type*} [Fintype m] [L
     GeneralLinearGroup.map ι g ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.map ι x)
       ((iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L)))
       ((iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L))) := by
+  have hle (x : K) : B.valuation (ι x) ≤ 1 ↔ A.valuation x ≤ 1 := by
+    simpa only [Valuation.comap_apply] using hι.le_one_iff_le_one (x := x)
+  have hlt (x : K) : B.valuation (ι x) < 1 ↔ A.valuation x < 1 := by
+    simpa only [Valuation.comap_apply] using hι.lt_one_iff_lt_one (x := x)
+  have hmem {k : GL m K}
+      (hk : k ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+      GeneralLinearGroup.map ι k ∈
+        (iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L)) := by
+    rw [mem_map_iwahoriOne_iff] at hk ⊢
+    simpa only [GeneralLinearGroup.map_apply, ← map_one ι, ← map_sub ι, hle, hlt] using hk
   obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
   rw [map_mul, map_mul]
   exact DoubleCoset.mem_doubleCoset.mpr
-    ⟨GeneralLinearGroup.map ι k₁, (map_mem_map_iwahoriOne_iff_of_isEquiv hι).mpr hk₁,
-     GeneralLinearGroup.map ι k₂, (map_mem_map_iwahoriOne_iff_of_isEquiv hι).mpr hk₂, rfl⟩
+    ⟨GeneralLinearGroup.map ι k₁, hmem hk₁, GeneralLinearGroup.map ι k₂, hmem hk₂, rfl⟩
 
 end ValuationSubring
 
