@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
-public import Mathlib.GroupTheory.Solvable
 public import TauCeti.RingTheory.Deformation.FramedLift
 public import TauCeti.RingTheory.Deformation.Restriction
 public import TauCeti.RingTheory.Deformation.Twist
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Twisting actions on framed deformations
@@ -29,9 +28,11 @@ map. The matrix-level input is `MonoidHom.eq_one_of_forall_smul_eq_conj`.
 ## Main definitions and results
 
 * `FramedLift.twist` and `FramedStrictClass.twist` twist framed lifts and their strict classes.
-* `FramedStrictClass.twistAction` is the action of principal-unit-valued characters of a quotient.
-* `StrictClass.twist_eq_self_iff` and `FramedStrictClass.twistAction_apply_eq_self_iff` give
-  trivial stabilizers for rank-two deformations with nonsolvable residual image.
+* `pullbackCharacter` pulls principal-unit-valued characters back along the quotient.
+* `FramedStrictClass.twistAction` is the action of those characters on framed classes, and
+  `FramedStrictClass.forgetFraming_twistAction` relates it to unframed twisting.
+* `FramedStrictClass.twistAction_apply_eq_self_iff` gives trivial stabilizers in rank two
+  for nonsolvable residual image.
 
 ## References
 
@@ -51,33 +52,6 @@ variable {Λ k : Type*} [CommRing Λ] [Field k] [Algebra Λ k]
   {n : Type*} [Fintype n] [DecidableEq n] {G : Type*} [Monoid G] [TopologicalSpace G]
   {T T' : Type t} {A B : ArtinLocalAlg Λ k}
   {ρbar ρbar' ρbar'' : G →* GL n k}
-
-namespace ArtinLocalAlg
-
-/-- The principal units of an Artinian coefficient algebra are the units reducing to one. -/
-theorem mem_principalUnitGroup_maximalIdeal_iff {u : A.obj.leftˣ} :
-    u ∈ (maximalIdeal A.obj.left).principalUnitGroup ↔
-      Units.map (A.augmentation : A.obj.left →* k) u = 1 := by
-  rw [← A.ker_augmentation]
-  exact (SetLike.ext_iff.mp
-    (Ideal.principalUnitGroup_ker (A.augmentation : A.obj.left →+* k)) u).trans MonoidHom.mem_ker
-
-/-- A morphism of coefficient algebras sends principal units to principal units. -/
-def principalUnitMap (f : A ⟶ B) :
-    (maximalIdeal A.obj.left).principalUnitGroup →* (maximalIdeal B.obj.left).principalUnitGroup :=
-  ((Units.map f.hom.left.hom).comp (maximalIdeal A.obj.left).principalUnitGroup.subtype).codRestrict
-    _ fun u ↦ by
-      rw [mem_principalUnitGroup_maximalIdeal_iff]
-      apply Units.ext
-      simpa using congrArg Units.val (mem_principalUnitGroup_maximalIdeal_iff.mp u.property)
-
-@[simp]
-theorem coe_principalUnitMap_apply (f : A ⟶ B) (u : (maximalIdeal A.obj.left).principalUnitGroup) :
-    (principalUnitMap f u : B.obj.leftˣ) =
-      Units.map (f.hom.left.hom : A.obj.left →* B.obj.left) (u : A.obj.leftˣ) :=
-  (rfl)
-
-end ArtinLocalAlg
 
 variable {μ ν : G →* A.obj.leftˣ} {μ' : G →* B.obj.leftˣ}
   {hμ : IsLocallyConstant μ} {hν : IsLocallyConstant ν} {hνμ : IsLocallyConstant (ν * μ)}
@@ -147,6 +121,14 @@ def twist (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
 theorem twist_mk (x : FramedLift ρbar T A) : twist μ hμ h (mk x) = mk (x.twist μ hμ h) :=
   lift_mk _ _ x
 
+/-- Equal characters give equal twists of a framed strict class. -/
+theorem twist_congr {η : G →* A.obj.leftˣ} (he : μ = η)
+    {hc' : IsLocallyConstant η}
+    {hr' : ((Units.map (A.augmentation : A.obj.left →* k)).comp η).charTwist ρbar = ρbar'}
+    (c : FramedStrictClass ρbar T A) : twist μ hμ h c = twist η hc' hr' c := by
+  subst η
+  rfl
+
 @[simp]
 theorem twist_one {h₁ : IsLocallyConstant (1 : G →* A.obj.leftˣ)}
     {hρ : ((Units.map (A.augmentation : A.obj.left →* k)).comp 1).charTwist ρbar = ρbar}
@@ -187,25 +169,28 @@ section Quotient
 
 variable {Q : Type*} [Monoid Q]
 
-private def pullbackCharacter (A : ArtinLocalAlg Λ k) (q : G →* Q) :
+/-- Pull a principal-unit-valued character back along `q` and view it as a units-valued
+character of the source. -/
+def pullbackCharacter (A : ArtinLocalAlg Λ k) (q : G →* Q) :
     (Q →* (maximalIdeal A.obj.left).principalUnitGroup) →* G →* A.obj.leftˣ :=
   (MonoidHom.compHom (maximalIdeal A.obj.left).principalUnitGroup.subtype).comp (q.compHom')
 
 omit [TopologicalSpace G] in
-private theorem pullbackCharacter_apply (q : G →* Q)
+@[simp]
+theorem pullbackCharacter_apply (q : G →* Q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (g : G) :
     pullbackCharacter A q χ g = (χ (q g) : A.obj.leftˣ) :=
-  rfl
+  (rfl)
 
-private theorem isLocallyConstant_pullbackCharacter {q : G →* Q} (hq : IsLocallyConstant q)
+/-- Pullback along a locally constant quotient gives a locally constant character. -/
+theorem isLocallyConstant_pullbackCharacter {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) :
     IsLocallyConstant (pullbackCharacter A q χ) := by
-  rw [show (pullbackCharacter A q χ : G → A.obj.leftˣ) =
-    (fun z ↦ (χ z : A.obj.leftˣ)) ∘ q from funext (pullbackCharacter_apply q χ)]
-  exact hq.comp _
+  exact hq.comp (fun z ↦ (χ z : A.obj.leftˣ))
 
 omit [TopologicalSpace G] in
-private theorem charTwist_pullback_residual_eq (q : G →* Q)
+/-- A pulled-back principal-unit character acts trivially on the residual representation. -/
+theorem charTwist_pullbackCharacter_eq (q : G →* Q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) :
     ((Units.map (A.augmentation : A.obj.left →* k)).comp
       (pullbackCharacter A q χ)).charTwist ρbar = ρbar := by
@@ -223,14 +208,14 @@ quotient of the source group. -/
 def twistOfQuotient {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup)
     (x : FramedLift ρbar T A) : FramedLift ρbar T A :=
-  x.twist _ (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullback_residual_eq q χ)
+  x.twist _ (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ)
 
 @[simp]
 theorem toLift_twistOfQuotient_apply {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (x : FramedLift ρbar T A) (g : G) :
     (x.twistOfQuotient hq χ).toLift g =
       GeneralLinearGroup.scalar n (χ (q g) : A.obj.leftˣ) * x.toLift g := by
-  simp [twistOfQuotient, pullbackCharacter_apply]
+  simp [twistOfQuotient]
 
 @[simp]
 theorem frame_twistOfQuotient {q : G →* Q} (hq : IsLocallyConstant q)
@@ -249,24 +234,16 @@ theorem framedRestrict_twistOfQuotient {H : Type*} [Monoid H] [TopologicalSpace 
   have h (g : H) : q (ι g) = 1 := DFunLike.congr_fun hι g
   exact Lift.ext fun g ↦ by simp [h g]
 
-/-- Twisting a framed lift multiplies its determinant by the rank-th power of the pulled-back
-character. -/
-theorem det_toLift_twistOfQuotient_apply {q : G →* Q} (hq : IsLocallyConstant q)
-    (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup)
-    (x : FramedLift ρbar T A) (g : G) :
-    GeneralLinearGroup.det ((x.twistOfQuotient hq χ).toLift g) =
-      (χ (q g) : A.obj.leftˣ) ^ Fintype.card n * GeneralLinearGroup.det (x.toLift g) := by
-  simp
-
 /-- Pushforward of a framed lift commutes with twisting if the character is pushed forward too. -/
 theorem map_twistOfQuotient (f : A ⟶ B) {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (x : FramedLift ρbar T A) :
     (x.twistOfQuotient hq χ).map f =
-      (x.map f).twistOfQuotient hq ((ArtinLocalAlg.principalUnitMap f).comp χ) := by
+      (x.map f).twistOfQuotient hq ((Ideal.principalUnitGroupMap f.hom.left.hom
+        (maximalIdeal_comap (f.hom.left.hom : A.obj.left →+* B.obj.left)).ge).comp χ) := by
   unfold twistOfQuotient
   apply map_twist
   ext g
-  simp [pullbackCharacter_apply]
+  simp
 
 end FramedLift
 
@@ -275,25 +252,14 @@ namespace FramedStrictClass
 private def twistEndHom (q : G →* Q) (hq : IsLocallyConstant q) :
     (Q →* (maximalIdeal A.obj.left).principalUnitGroup) →*
       Function.End (FramedStrictClass ρbar T A) where
-  toFun χ := twist _ (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullback_residual_eq q χ)
-  map_one' := funext fun c ↦ by
-    have aux (η : G →* A.obj.leftˣ) (hc : IsLocallyConstant η)
-        (hr : ((Units.map (A.augmentation : A.obj.left →* k)).comp η).charTwist ρbar = ρbar)
-        (he : η = 1) : twist η hc hr c = c := by
-      subst η
-      exact twist_one c
-    exact aux _ _ _ (map_one (pullbackCharacter A q))
+  toFun χ := twist _ (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ)
+  map_one' := funext fun c ↦
+    (twist_congr (map_one (pullbackCharacter A q))
+      (hc' := IsLocallyConstant.one) (hr' := by simp) c).trans (twist_one c)
   map_mul' χ ψ := funext fun c ↦ by
-    have aux (η : G →* A.obj.leftˣ) (hc : IsLocallyConstant η)
-        (hr : ((Units.map (A.augmentation : A.obj.left →* k)).comp η).charTwist ρbar = ρbar)
-        (he : η = pullbackCharacter A q χ * pullbackCharacter A q ψ) :
-        twist η hc hr c =
-          twist _ (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullback_residual_eq q χ)
-            (twist _ (isLocallyConstant_pullbackCharacter hq ψ)
-              (charTwist_pullback_residual_eq q ψ) c) := by
-      subst η
-      exact (twist_twist c).symm
-    exact aux _ _ _ (map_mul (pullbackCharacter A q) χ ψ)
+    have e := map_mul (pullbackCharacter A q) χ ψ
+    exact (twist_congr e (hc' := e ▸ isLocallyConstant_pullbackCharacter hq (χ * ψ))
+      (hr' := e ▸ charTwist_pullbackCharacter_eq q (χ * ψ)) c).trans (twist_twist c).symm
 
 /-- Characters of a locally constant quotient `q` with values in the principal units act on
 framed deformations by twisting the representation with their pullbacks along `q`. -/
@@ -314,7 +280,10 @@ theorem map_twistAction (f : A ⟶ B) {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup)
     (c : FramedStrictClass ρbar T A) :
     map f (twistAction q hq χ c) =
-      twistAction q hq ((ArtinLocalAlg.principalUnitMap f).comp χ) (map f c) := by
+      twistAction q hq
+        ((Ideal.principalUnitGroupMap f.hom.left.hom
+          (maximalIdeal_comap (f.hom.left.hom : A.obj.left →+* B.obj.left)).ge).comp χ)
+        (map f c) := by
   obtain ⟨x, rfl⟩ := mk_surjective c
   simp only [twistAction_mk, map_mk, FramedLift.map_twistOfQuotient]
 
@@ -324,20 +293,31 @@ theorem comapFrame_twistAction (e : T' → T) {q : G →* Q} (hq : IsLocallyCons
     (twistAction q hq χ c).comapFrame e = twistAction q hq χ (c.comapFrame e) :=
   comapFrame_twist e c
 
+/-- Forgetting the frames after the quotient-character action gives the unframed twist by the
+pulled-back character. -/
+@[simp]
+theorem forgetFraming_twistAction {q : G →* Q} (hq : IsLocallyConstant q)
+    (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (c : FramedStrictClass ρbar T A) :
+    (twistAction q hq χ c).forgetFraming = StrictClass.twist (pullbackCharacter A q χ)
+      (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ)
+      c.forgetFraming :=
+  forgetFraming_twist c
+
 /-- Characters whose rank-th power is trivial preserve the global fixed-determinant locus. -/
-theorem twistAction_mem_fixedDet_iff {q : G →* Q} (hq : IsLocallyConstant q)
+theorem forgetFraming_twistAction_mem_fixedDetStrictClassFunctor_obj_iff
+    {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (hχ : χ ^ Fintype.card n = 1)
     (δ : G →* Λˣ) (c : FramedStrictClass ρbar T A) :
     (twistAction q hq χ c).forgetFraming ∈ (fixedDetStrictClassFunctor Λ ρbar δ).obj A ↔
       c.forgetFraming ∈ (fixedDetStrictClassFunctor Λ ρbar δ).obj A := by
   obtain ⟨x, rfl⟩ := mk_surjective c
-  simp only [twistAction_mk, forgetFraming_mk,
-    StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff,
-    mem_fixedDetLifts_iff, FramedLift.det_toLift_twistOfQuotient_apply]
+  rw [forgetFraming_twistAction, forgetFraming_mk, StrictClass.twist_mk]
   have h (g : G) : (χ (q g) : A.obj.leftˣ) ^ Fintype.card n = 1 := by
     simpa using congrArg (fun η : Q →* (maximalIdeal A.obj.left).principalUnitGroup ↦
       (η (q g) : A.obj.leftˣ)) hχ
-  simp [h]
+  exact StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.trans <|
+    (Lift.twist_mem_fixedDetLifts_iff _ _ _ (fun g ↦ by simp [h g])).trans
+      StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.symm
 
 end FramedStrictClass
 
@@ -347,46 +327,6 @@ section RankTwo
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
   {rbar : Γ →* GL (Fin 2) k}
-
-/-- Nonsolvability of the specified reduction implies nonsolvability for the canonical residue
-map used by the matrix self-twist theorem. -/
-private theorem not_isSolvable_residue_range (ρ : Lift rbar A)
-    (hr : ¬ Group.IsSolvable rbar.range) :
-    ¬ Group.IsSolvable
-      ((GeneralLinearGroup.map (residue A.obj.left)).comp ρ.toMonoidHom).range := by
-  intro h
-  let f : ResidueField A.obj.left →+* k :=
-    Ideal.Quotient.lift (maximalIdeal A.obj.left) A.augmentation.toRingHom
-      fun _ hx ↦ ArtinLocalAlg.augmentation_eq_zero_iff.mpr hx
-  let r := (GeneralLinearGroup.map (residue A.obj.left)).comp ρ.toMonoidHom
-  have hf : f.comp (residue A.obj.left) = A.augmentation.toRingHom :=
-    RingHom.ext fun _ ↦ rfl
-  have heq : (GeneralLinearGroup.map f).comp r = rbar := by
-    dsimp only [r]
-    rw [← MonoidHom.comp_assoc, ← GeneralLinearGroup.map_comp, hf]
-    exact ρ.map_augmentation_comp'
-  apply hr
-  rw [← heq, MonoidHom.range_comp]
-  exact Group.isSolvable_of_surjective (MonoidHom.subgroupMap_surjective _ r.range)
-
-/-- A twist fixing a rank-two strict deformation with nonsolvable residual image is trivial. -/
-theorem StrictClass.twist_eq_self_iff {χ : Γ →* A.obj.leftˣ} (hc : IsLocallyConstant χ)
-    (he : ((Units.map (A.augmentation : A.obj.left →* k)).comp χ).charTwist rbar = rbar)
-    (hr : ¬ Group.IsSolvable rbar.range) (c : StrictClass rbar A) :
-    StrictClass.twist χ hc he c = c ↔ χ = 1 := by
-  constructor
-  · obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
-    rw [StrictClass.twist_mk]
-    intro hfix
-    obtain ⟨b, hb⟩ := StrictClass.mk_eq_mk_iff.mp hfix.symm
-    apply χ.eq_one_of_forall_smul_eq_conj ρ.toMonoidHom (not_isSolvable_residue_range ρ hr) b
-    intro g
-    have hg := congrArg (fun σ : Lift rbar A ↦ (σ g : Matrix (Fin 2) (Fin 2) A.obj.left)) hb
-    rw [← χ.coe_charTwist_apply ρ.toMonoidHom g]
-    simpa only [Lift.twist_apply, Lift.smul_apply, MonoidHom.charTwist_apply, Lift.coe_toMonoidHom]
-      using hg.symm
-  · rintro rfl
-    exact StrictClass.twist_one hc he c
 
 /-- For a surjective quotient and nonsolvable residual image in rank two, the action of
 quotient characters on framed deformation classes has trivial stabilizers. -/
@@ -398,10 +338,10 @@ theorem FramedStrictClass.twistAction_apply_eq_self_iff {Q : Type*} [Monoid Q]
   constructor
   · intro hfix
     have hforget : StrictClass.twist (pullbackCharacter A q χ)
-        (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullback_residual_eq q χ)
+        (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ)
         c.forgetFraming = c.forgetFraming := by
-      rw [← FramedStrictClass.forgetFraming_twist]
-      exact congrArg FramedStrictClass.forgetFraming hfix
+      simpa only [FramedStrictClass.forgetFraming_twistAction] using
+        congrArg FramedStrictClass.forgetFraming hfix
     have hχ := (StrictClass.twist_eq_self_iff _ _ hr _).mp hforget
     exact MonoidHom.ext fun z ↦ by
       obtain ⟨g, rfl⟩ := hs z
