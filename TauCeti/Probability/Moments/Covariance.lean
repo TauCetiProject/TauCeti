@@ -27,6 +27,8 @@ totalized coordinate by coordinate.
 
 ## Main results
 
+* `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
+  the quadratic form of an integrated centered rank-one operator.
 * `TauCeti.covMatrix` is the matrix of coordinate covariances of a measure.
 * `TauCeti.covarianceBilin_eq_covMatrix` identifies the matrix and bilinear-form views of
   covariance when the measure has a finite second moment.
@@ -59,6 +61,27 @@ open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
 
 namespace TauCeti
+
+/-- The variance of the projection of `f` along `w` is the quadratic form of the integrated
+centered rank-one operator, provided `f` and that operator-valued function are integrable. -/
+theorem variance_inner_eq_inner_integral_rankOne {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} {f : Ω → E} (w : E) (hf : Integrable f μ)
+    (hg : Integrable (fun x ↦ InnerProductSpace.rankOne ℝ
+      (f x - ∫ z, f z ∂μ) (f x - ∫ z, f z ∂μ)) μ) :
+    variance (fun x ↦ ⟪w, f x⟫) μ =
+      ⟪(∫ x, InnerProductSpace.rankOne ℝ (f x - ∫ z, f z ∂μ) (f x - ∫ z, f z ∂μ) ∂μ) w, w⟫ := by
+  let m := ∫ z, f z ∂μ
+  let g (x : Ω) := InnerProductSpace.rankOne ℝ (f x - m) (f x - m)
+  have hm : ∫ x, ⟪w, f x⟫ ∂μ = ⟪w, m⟫ := integral_inner hf w
+  have hint : Integrable (fun x ↦ g x w) μ :=
+    (ContinuousLinearMap.apply ℝ E w).integrable_comp hg
+  have hquad : ⟪(∫ x, g x ∂μ) w, w⟫ = ∫ x, ⟪w, g x w⟫ ∂μ := by
+    rw [real_inner_comm, ContinuousLinearMap.integral_apply hg, integral_inner hint]
+  rw [variance_eq_integral (hf.const_inner w).aemeasurable, hm, hquad]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [g, InnerProductSpace.rankOne_apply, inner_smul_right,
+    real_inner_comm w (f x - m), inner_sub_right, sq]
 
 /-- Covariance is unchanged by almost-everywhere changes to either observable. -/
 theorem covariance_congr_ae {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

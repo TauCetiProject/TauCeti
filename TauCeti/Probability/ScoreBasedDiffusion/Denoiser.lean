@@ -9,10 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
-import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Covariance
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.MeasureTheory.Function.RankOne
-import TauCeti.MeasureTheory.OuterMeasure.AE
+import TauCeti.MeasureTheory.Function.EssSup
 
 /-!
 # The denoiser and the pointwise Tweedie formulas
@@ -41,6 +41,8 @@ convex.
 
 ## Main definitions
 
+* `TauCeti.Probability.gaussianPosteriorMeasure μ₀ c s y`: the data measure reweighted by
+  `φ_{s²}(y - c • x) / p(y)`.
 * `TauCeti.Probability.denoiser μ₀ c s y`: the posterior mean `m(y)`.
 * `TauCeti.Probability.posteriorCov μ₀ c s y`: the posterior covariance `Σ(y)`.
 
@@ -61,6 +63,9 @@ convex.
 * B. Efron, *Tweedie's formula and selection bias*, J. Amer. Statist. Assoc. **106** (2011),
   1602–1614, equation (1.3), for the first-order formula; the same paper expresses the posterior
   variance through the second derivative of `log p` in dimension one.
+* S. Chen, S. Chewi, J. Li, Y. Li, A. Salim and A. Zhang,
+  *Sampling is as easy as learning the score: theory for diffusion models with minimal data
+  assumptions*, ICLR (2023), Appendix B, proof of Lemma 20.
 -/
 
 public section
@@ -473,42 +478,42 @@ theorem norm_denoiser_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
     (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (y : EuclideanSpace ℝ ι) :
     ‖denoiser μ₀ c s y‖ ≤ R := by
   rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
-  · simpa [denoiser_def, ← hp] using nonneg_of_ae_norm_le hR
+  · have hR₀ : 0 ≤ R := nonneg_of_ae_abs_le (hR.mono fun x hx ↦ (abs_norm x).trans_le hx)
+    simpa [denoiser_def, ← hp] using hR₀
   have := isProbabilityMeasure_gaussianPosteriorMeasure hp
   rw [denoiser_eq_integral_gaussianPosteriorMeasure μ₀]
   simpa only [probReal_univ, mul_one] using
     norm_integral_le_of_norm_le_const
       (gaussianPosteriorMeasure_absolutelyContinuous (c := c) (s := s) (y := y) |>.ae_le hR)
 
-/-- The variance of the projection along `w` is the quadratic form of the posterior covariance,
-provided the first moment and centered rank-one operator are integrable. -/
+/-- The variance of the projection along `w` is the quadratic form of the posterior covariance
+when the centered rank-one operator is integrable. -/
 theorem variance_inner_gaussianPosteriorMeasure (w : EuclideanSpace ℝ ι)
-    (hi : Integrable id (gaussianPosteriorMeasure μ₀ c s y))
     (hg : Integrable (fun x ↦ rankOne ℝ (x - denoiser μ₀ c s y) (x - denoiser μ₀ c s y))
       (gaussianPosteriorMeasure μ₀ c s y)) :
     variance (fun x ↦ ⟪w, x⟫) (gaussianPosteriorMeasure μ₀ c s y) =
       ⟪posteriorCov μ₀ c s y w, w⟫ := by
   let ν := gaussianPosteriorMeasure μ₀ c s y
   let m := denoiser μ₀ c s y
-  let g (x : EuclideanSpace ℝ ι) := rankOne ℝ (x - m) (x - m)
-  have hm : ∫ x, ⟪w, x⟫ ∂ν = ⟪w, m⟫ :=
-    (integral_inner hi w).trans (congrArg (fun z ↦ ⟪w, z⟫)
-      (denoiser_eq_integral_gaussianPosteriorMeasure μ₀ y).symm)
-  have hvar : variance (fun x ↦ ⟪w, x⟫) ν = ∫ x, (⟪w, x⟫ - ⟪w, m⟫) ^ 2 ∂ν := by
-    rw [variance_eq_integral (by fun_prop), hm]
-  have hcov : posteriorCov μ₀ c s y = ∫ x, g x ∂ν :=
-    posteriorCov_eq_integral_gaussianPosteriorMeasure μ₀ y
-  have hint : Integrable (fun x ↦ g x w) ν := by
-    simpa only [ContinuousLinearMap.apply_apply] using
-      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) w).integrable_comp hg
-  have hquad : ⟪posteriorCov μ₀ c s y w, w⟫ = ∫ x, ⟪w, g x w⟫ ∂ν := calc
-    _ = ⟪w, (∫ x, g x ∂ν) w⟫ := by rw [hcov, real_inner_comm]
-    _ = ⟪w, ∫ x, g x w ∂ν⟫ :=
-      congrArg (fun z ↦ ⟪w, z⟫) (ContinuousLinearMap.integral_apply hg w)
-    _ = _ := (integral_inner hint w).symm
-  rw [hvar, hquad]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [g, rankOne_apply, inner_smul_right, real_inner_comm w (x - m), inner_sub_right, sq]
+  have : IsFiniteMeasure ν := by
+    rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
+    · simpa only [ν, gaussianPosteriorMeasure_eq_withDensity, ← hp, div_zero, ENNReal.ofReal_zero,
+        ← Pi.zero_def, withDensity_zero] using
+        (inferInstance : IsFiniteMeasure (0 : Measure (EuclideanSpace ℝ ι)))
+    · have := isProbabilityMeasure_gaussianPosteriorMeasure hp
+      infer_instance
+  have hsq : Integrable (fun x ↦ ‖x - m‖ ^ 2) ν := by
+    simpa only [m, sq, norm_rankOne] using hg.norm
+  have hcenter : MemLp (fun x ↦ x - m) 2 ν :=
+    (memLp_two_iff_integrable_sq_norm (by fun_prop)).2 hsq
+  have hi : Integrable id ν := by
+    have hcancel : (fun x ↦ (x - m) + m) = id := by funext x; exact sub_add_cancel x m
+    rw [← hcancel]
+    exact (hcenter.integrable one_le_two).add (integrable_const m)
+  rw [denoiser_eq_integral_gaussianPosteriorMeasure μ₀ y] at hg
+  rw [posteriorCov_eq_integral_gaussianPosteriorMeasure μ₀ y,
+    denoiser_eq_integral_gaussianPosteriorMeasure μ₀ y]
+  exact variance_inner_eq_inner_integral_rankOne w hi hg
 
 /-- If `‖x‖ ≤ R` almost everywhere, the quadratic form of the totalized posteriorCov along `w`
 is at most `R² ‖w‖²`. When the normalizing density is positive this is a bound on posterior
@@ -527,7 +532,6 @@ theorem inner_posteriorCov_le_of_ae_norm_le {R : ℝ}
     hb.mono fun x hx ↦ abs_le.mp (by simpa only [X, real_inner_comm x w] using
       (abs_real_inner_le_norm x w).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg w)))
   rw [← variance_inner_gaussianPosteriorMeasure w
-    (Integrable.of_bound continuous_id.aestronglyMeasurable R hb)
     (continuous_id.aestronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le
       (𝕜 := ℝ) hb _)]
   calc
@@ -545,7 +549,8 @@ theorem norm_noisyScore_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
   by_cases hμ : IsFiniteMeasure μ₀
   swap
   · rw [noisyScore_eq_zero_of_not_isFiniteMeasure hR hμ]
-    have hR₀ : 0 ≤ R := nonneg_of_ae_norm_le hR
+    have hR₀ : 0 ≤ R := nonneg_of_ae_abs_le
+      (hR.mono fun x hx ↦ (abs_norm x).trans_le hx)
     simpa using div_nonneg
       (add_nonneg (norm_nonneg y) (mul_nonneg (abs_nonneg c) hR₀)) (sq_nonneg s)
   rw [noisyScore_eq_denoiser hs, norm_smul, Real.norm_of_nonneg (by positivity), div_eq_mul_inv,

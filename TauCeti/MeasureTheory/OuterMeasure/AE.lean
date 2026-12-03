@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.MeasureTheory.Measure.Filter
+public import Mathlib.MeasureTheory.OuterMeasure.AE
 public import Mathlib.Topology.Order.OrderClosed
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
@@ -22,8 +21,7 @@ almost everywhere bound `g ≤ C (f + δ)` for every `δ = 1/(k + 1)` gives `g �
 everywhere.
 
 A property holding almost everywhere holds at every point of positive mass
-(`Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero`). For a nonzero measure, an almost
-everywhere upper bound on a norm is nonnegative (`TauCeti.nonneg_of_ae_norm_le`).
+(`Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero`).
 -/
 
 public section
@@ -39,13 +37,6 @@ theorem Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero {p : α → Pr
   exact hx (measure_mono_null (Set.singleton_subset_iff.2 hne) (ae_iff.1 h))
 
 namespace TauCeti
-
-/-- An almost everywhere upper bound on the norm of `f` for a nonzero measure is nonnegative. -/
-theorem nonneg_of_ae_norm_le {X E : Type*} [MeasurableSpace X] [SeminormedAddCommGroup E]
-    {μ : Measure X} [NeZero μ] {f : X → E} {R : ℝ}
-    (hR : ∀ᵐ x ∂μ, ‖f x‖ ≤ R) : 0 ≤ R := by
-  obtain ⟨x, hx⟩ := hR.exists
-  exact (norm_nonneg (f x)).trans hx
 
 variable {α ι M : Type*} [FunLike M (Set α) ℝ≥0∞] [OuterMeasureClass M α] {μ : M} {l : Filter ι}
   [l.IsCountablyGenerated]
