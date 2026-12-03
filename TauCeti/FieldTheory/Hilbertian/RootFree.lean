@@ -90,13 +90,18 @@ private theorem exists_liftsResidue (t : K) :
   let gₜ : regularSubring t →+* A :=
     ((algebraMap (RatFunc K) L).comp (regularSubring t).subtype).codRestrict A.toSubring
       fun x ↦ hA ⟨x, mem_regularSubring_iff_mem_integers.mp x.property⟩
+  -- `regularSubring t` is `P.integers` as a subring, so `gₜ` is `g` on the same elements, and
+  -- both are the inclusion into `L` with the codomain restricted to `𝒪`.
+  have hg (x : regularSubring t) :
+      gₜ x = g ⟨x, mem_regularSubring_iff_mem_integers.mp x.property⟩ := rfl
+  have hgₜ : (algebraMap A L).comp gₜ =
+      (algebraMap (RatFunc K) L).comp (regularSubring t).subtype := RingHom.ext fun _ ↦ rfl
   -- The residue of a function regular at `t` is its value at `t`.
   have hres (x : regularSubring t) : IsLocalRing.residue A (gₜ x) = ι (regularEval t x) := by
-    rw [RingHom.comp_apply, algebraMap_regularEval, IsLocalRing.ResidueField.map_residue]
-    rfl
+    rw [hg, RingHom.comp_apply, algebraMap_regularEval, IsLocalRing.ResidueField.map_residue]
   refine ⟨A, ι, fun p hp ↦ ?_⟩
   obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
-  refine ⟨q.map gₜ, by rw [Polynomial.map_map, Polynomial.map_map]; rfl, ?_⟩
+  refine ⟨q.map gₜ, by rw [Polynomial.map_map, Polynomial.map_map, hgₜ], ?_⟩
   rw [specialize_eq_map_regularEval rfl]
   ext n
   simp [hres]
