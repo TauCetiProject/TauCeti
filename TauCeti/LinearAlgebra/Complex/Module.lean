@@ -49,7 +49,8 @@ A real-linear map between complex modules that commutes with multiplication by `
 linear (`LinearMap.map_smul_of_map_I_smul`, `LinearMap.complexOfMapISmul`), and one that
 anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). A
 real-linear map which at each vector either commutes or anticommutes with `I` does one of the two
-everywhere (`LinearMap.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg`). The
+everywhere (`LinearMap.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg`), so it is semilinear for
+the identity or for complex conjugation (`LinearMap.exists_algHom_map_smul_of_map_I_smul`). The
 non-instance `RestrictScalars.realModule` normalizes the restricted real module at the
 additive-group parent for use in constructions on real modules.
 
@@ -472,6 +473,15 @@ theorem forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg (u : V →ₗ[ℝ] W)
   rcases h (v + w) with h' | h' <;> rw [smul_add, map_add, map_add, hv', hw'] at h'
   · exact hv (by rw [hv']; linear_combination (norm := module) h')
   · exact hw (by rw [hw']; linear_combination (norm := module) h')
+
+/-- A real-linear map between complex modules which sends each `I • v` either to `I • u v` or to
+`-(I • u v)` is semilinear for the identity or for complex conjugation. -/
+theorem exists_algHom_map_smul_of_map_I_smul (u : V →ₗ[ℝ] W)
+    (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
+    ∃ σ : ℂ →ₐ[ℝ] ℂ, ∀ (z : ℂ) (v : V), u (z • v) = σ z • u v := by
+  rcases u.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg h with h | h
+  · exact ⟨AlgHom.id ℝ ℂ, u.map_smul_of_map_I_smul h⟩
+  · exact ⟨Complex.conjAe.toAlgHom, u.map_smul_eq_conj_smul_of_map_I_smul h⟩
 
 end LinearMap
 

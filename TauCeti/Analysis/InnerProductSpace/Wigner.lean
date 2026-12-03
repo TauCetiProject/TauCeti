@@ -7,38 +7,41 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Projectivization
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.UnitaryAntiunitary
+import Mathlib.Analysis.Convex.StrictConvexBetween
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.OfMapSMul
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Wigner's theorem
 
-Let `H` be a complex inner product space and `ℙ ℂ H` its space of rays, with the transition
-probability `Projectivization.rayTransitionProbability`. **Wigner's theorem** states that every
-surjection `Φ : ℙ ℂ H → ℙ ℂ H` preserving the transition probability is induced by a unitary or an
-antiunitary operator, that is, by an element of the unitary–antiunitary group
-`TauCeti.unitaryAntiunitary H`. No completeness or separability of `H` is needed.
+Let `H` and `K` be complex inner product spaces and `ℙ ℂ H`, `ℙ ℂ K` their spaces of rays, with
+the transition probability `Projectivization.rayTransitionProbability`. **Wigner's theorem** states
+that every surjection `Φ : ℙ ℂ H → ℙ ℂ K` preserving the transition probability is induced by a
+unitary or an antiunitary operator `H → K`. For `K = H` this is an element of the
+unitary–antiunitary group `TauCeti.unitaryAntiunitary H`. No completeness or separability is
+needed.
 
 Combined with the faithfulness of the ray action in complex dimension at least two
 (`TauCeti.ProjectiveUnitaryAntiunitary.toPermHom_injective`), this identifies the projective
-unitary–antiunitary group `PUA(H)` with the group `TauCeti.rayTransitionAut H` of
+unitary–antiunitary group `PUA(H)` with the group `TauCeti.rayTransitionAut ℂ H` of
 transition-probability-preserving bijections of the rays.
 
 ## Main definitions
 
-* `TauCeti.rayTransitionAut H`: the group of bijections of `ℙ ℂ H` preserving the transition
-  probability.
 * `TauCeti.ProjectiveUnitaryAntiunitary.mulEquivRayTransitionAut`: for `1 < Module.rank ℂ H`, the
-  isomorphism `PUA(H) ≃* rayTransitionAut H` given by the action on rays.
+  isomorphism `PUA(H) ≃* rayTransitionAut ℂ H` given by the action on rays.
 
 ## Main statements
 
-* `TauCeti.wigner_reconstruction`: a transition-probability-preserving surjection of the rays is
-  the action of an element of `UA(H)`.
-* `TauCeti.wigner_reconstruction_map`: the same statement with Mathlib's complex-linear and
-  conjugate-linear isometric equivalences.
+* `TauCeti.wigner_reconstruction_map`: a transition-probability-preserving surjection
+  `ℙ ℂ H → ℙ ℂ K` is the projectivization of a complex-linear or of a conjugate-linear isometric
+  equivalence `H → K`.
+* `TauCeti.wigner_reconstruction`: a transition-probability-preserving surjection of the rays of
+  `H` is the action of an element of `UA(H)`.
 * `TauCeti.ProjectiveUnitaryAntiunitary.range_toPermHom`: the image of `PUA(H)` in the
-  permutations of the rays is exactly `rayTransitionAut H`.
+  permutations of the rays is exactly `rayTransitionAut ℂ H`.
 
 ## Implementation notes
 
@@ -47,10 +50,11 @@ The proof is basis-free. Choose for every vector `x` a vector `φ x` on the ray 
 preservation give `φ (x + y) ∈ span {φ x, φ y}`. Fix a unit vector `u` and, for `y ⊥ u`, fix the
 phase of `φ (u + y)` so that it reads `φ u + g y` with `g y ⊥ φ u`. Then `g y` lies on the ray of
 `φ y`, and comparing `‖1 + ⟪g y, g z⟫‖ = ‖1 + ⟪y, z⟫‖` with `‖⟪g y, g z⟫‖ = ‖⟪y, z⟫‖` shows that
-`g` preserves the real parts of inner products. Hence `x ↦ g (x - ⟪u, x⟫ • u)` is real linear,
-and it sends `i • x` to `± i` times the image of `x`; additivity forces one common sign, so the
-map is complex linear or conjugate linear. The operator is `x ↦ σ ⟪u, x⟫ • φ u + g (x - ⟪u, x⟫ • u)`
-for the corresponding `σ ∈ {id, conj}`.
+`g` preserves the real parts of inner products, so it is an isometry of `(ℂ ∙ u)ᗮ` fixing `0`, hence
+real linear by strict convexity (`Isometry.affineIsometryOfStrictConvexSpace`). Thus
+`x ↦ g (x - ⟪u, x⟫ • u)` is real linear, and it sends `i • x` to `± i` times the image of `x`;
+additivity forces one common sign, so the map is complex linear or conjugate linear. The operator
+is `x ↦ σ ⟪u, x⟫ • φ u + g (x - ⟪u, x⟫ • u)` for the corresponding `σ ∈ {id, conj}`.
 
 ## References
 
@@ -70,18 +74,19 @@ open Projectivization Complex
 
 namespace TauCeti
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [NormedAddCommGroup K]
+  [InnerProductSpace ℂ K]
 
 /-! ### Vector lifts of ray maps -/
 
 section Lift
 
-variable (Φ : (ℙ ℂ H) → ℙ ℂ H)
+variable (Φ : (ℙ ℂ H) → ℙ ℂ K)
 
 open Classical in
 /-- A vector lift of a ray map: a nonzero `x` goes to the vector of norm `‖x‖` on the ray
 `Φ [x]` in the direction of its chosen representative. -/
-private def rayLift (x : H) : H :=
+private def rayLift (x : H) : K :=
   if hx : x = 0 then 0 else ((‖x‖ / ‖(Φ (mk ℂ x hx)).rep‖ : ℝ) : ℂ) • (Φ (mk ℂ x hx)).rep
 
 private theorem rayLift_zero : rayLift Φ 0 = 0 := by
@@ -141,9 +146,9 @@ include hsurj
 up to a scalar, the lift of a vector orthogonal to `x` and `y`, hence orthogonal to `φ (x + y)`. -/
 private theorem rayLift_add_mem_span (x y : H) :
     rayLift Φ (x + y) ∈ Submodule.span ℂ {rayLift Φ x, rayLift Φ y} := by
-  set K := Submodule.span ℂ {rayLift Φ x, rayLift Φ y}
-  have : FiniteDimensional ℂ K := FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
-  rw [← K.orthogonal_orthogonal, Submodule.mem_orthogonal']
+  set S := Submodule.span ℂ {rayLift Φ x, rayLift Φ y}
+  have : FiniteDimensional ℂ S := FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
+  rw [← S.orthogonal_orthogonal, Submodule.mem_orthogonal']
   intro w hw
   rcases eq_or_ne w 0 with rfl | hw0
   · exact inner_zero_right _
@@ -155,7 +160,7 @@ private theorem rayLift_add_mem_span (x y : H) :
     exact rayLift_ne_zero Φ p.rep_ne_zero (by rw [← ha, zero_smul])
   have horth (z : H) (hz : z ∈ ({x, y} : Set H)) : ⟪z, p.rep⟫_ℂ = 0 := by
     refine (inner_rayLift_eq_zero_iff hΦ).1 ?_
-    rw [← ha, inner_smul_right, K.inner_right_of_mem_orthogonal
+    rw [← ha, inner_smul_right, S.inner_right_of_mem_orthogonal
       (Submodule.subset_span (by rcases hz with rfl | rfl <;> simp)) hw, mul_zero]
   have h := (inner_rayLift_eq_zero_iff hΦ (x := x + y) (y := p.rep)).2 <| by
     rw [inner_add_left, horth x (by simp), horth y (by simp), add_zero]
@@ -168,11 +173,11 @@ end Lift
 
 section Gauge
 
-variable (Φ : (ℙ ℂ H) → ℙ ℂ H) (u : H)
+variable (Φ : (ℙ ℂ H) → ℙ ℂ K) (u : H)
 
 /-- For `y ⊥ u`, the lift of `u + y`, rescaled by a phase so that its component along `φ u` is
 `φ u`, minus `φ u`. -/
-private def gauge (y : H) : H :=
+private def gauge (y : H) : K :=
   (⟪rayLift Φ u, rayLift Φ (u + y)⟫_ℂ)⁻¹ • rayLift Φ (u + y) - rayLift Φ u
 
 variable {Φ u} (hΦ : ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q)
@@ -214,13 +219,6 @@ private theorem norm_gauge {y : H} (hy : ⟪u, y⟫_ℂ = 0) : ‖gauge Φ u y�
 private theorem gauge_zero : gauge Φ u 0 = 0 :=
   norm_eq_zero.1 ((norm_gauge hΦ hu (inner_zero_right u)).trans norm_zero)
 
-omit hΦ in
-private theorem inner_add_add {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz : ⟪u, z⟫_ℂ = 0) :
-    ⟪u + y, u + z⟫_ℂ = 1 + ⟪y, z⟫_ℂ := by
-  rw [inner_add_left, inner_add_right, inner_add_right, hz, inner_eq_zero_symm.1 hy,
-    inner_self_eq_norm_sq_to_K, hu]
-  simp
-
 private theorem norm_one_add_inner_gauge {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz : ⟪u, z⟫_ℂ = 0) :
     ‖1 + ⟪gauge Φ u y, gauge Φ u z⟫_ℂ‖ = ‖1 + ⟪y, z⟫_ℂ‖ := by
   have h : ⟪rayLift Φ u + gauge Φ u y, rayLift Φ u + gauge Φ u z⟫_ℂ =
@@ -228,7 +226,11 @@ private theorem norm_one_add_inner_gauge {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz
     rw [inner_add_left, inner_add_right, inner_add_right, inner_gauge hΦ hu hz,
       inner_eq_zero_symm.1 (inner_gauge hΦ hu hy), inner_self_rayLift hu]
     simp
-  rw [← h, ← inner_add_add hu hy hz, rayLift_add_gauge, rayLift_add_gauge, inner_smul_left,
+  have h' : ⟪u + y, u + z⟫_ℂ = 1 + ⟪y, z⟫_ℂ := by
+    rw [inner_add_left, inner_add_right, inner_add_right, hz, inner_eq_zero_symm.1 hy,
+      inner_self_eq_norm_sq_to_K, hu]
+    simp
+  rw [← h, ← h', rayLift_add_gauge, rayLift_add_gauge, inner_smul_left,
     inner_smul_right, norm_mul, norm_mul, RCLike.norm_conj, norm_inv, norm_inv,
     norm_inner_rayLift_add hΦ hu hy, norm_inner_rayLift_add hΦ hu hz, norm_inner_rayLift hΦ]
   simp
@@ -254,7 +256,7 @@ private theorem norm_inner_gauge {y z : H} (hy : ⟪u, y⟫_ℂ = 0) (hz : ⟪u,
   obtain ⟨c, hc⟩ := exists_gauge_eq_smul hΦ hu hsurj hy
   obtain ⟨d, hd⟩ := exists_gauge_eq_smul hΦ hu hsurj hz
   -- `g y = c • φ y` with `‖g y‖ = ‖φ y‖`, so the factor `c` does not change moduli.
-  have key {c : ℂ} {v : H} (h : ‖c • v‖ = ‖v‖) (w : H) : ‖⟪c • v, w⟫_ℂ‖ = ‖⟪v, w⟫_ℂ‖ := by
+  have key {c : ℂ} {v : K} (h : ‖c • v‖ = ‖v‖) (w : K) : ‖⟪c • v, w⟫_ℂ‖ = ‖⟪v, w⟫_ℂ‖ := by
     rcases eq_or_ne v 0 with rfl | hv
     · simp
     rw [norm_smul] at h
@@ -309,90 +311,60 @@ private theorem gauge_I_smul {y : H} (hy : ⟪u, y⟫_ℂ = 0) :
   · exact Or.inr (by rw [hl, show d / c = -I from Complex.ext (by simp [hre]) (by simp [h]),
       neg_smul])
 
+/-- `g` is an isometry of the orthogonal complement of `u`. -/
+private theorem isometry_gauge : Isometry fun y : (ℂ ∙ u)ᗮ ↦ gauge Φ u y := by
+  refine Isometry.of_dist_eq fun y z ↦ ?_
+  have hy := Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property
+  have hz := Submodule.mem_orthogonal_singleton_iff_inner_right.1 z.property
+  rw [dist_eq_norm, dist_eq_norm, ← pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero,
+    norm_sub_sq (𝕜 := ℂ), norm_sub_sq (𝕜 := ℂ), norm_gauge hΦ hu hy, norm_gauge hΦ hu hz,
+    RCLike.re_to_complex, RCLike.re_to_complex, re_inner_gauge hΦ hu hsurj hy hz,
+    Submodule.norm_coe, Submodule.norm_coe, Submodule.coe_inner]
+
 end Gauge
-
-/-! ### Real-linear maps commuting or anticommuting with `I` -/
-
-section Semilinear
-
-/-- A real-linear map which sends each `I • x` to `I • f x` or to `-(I • f x)` is semilinear for
-the identity or for complex conjugation. -/
-private theorem exists_algHom_map_smul {f : H →ₗ[ℝ] H}
-    (hf : ∀ x, f (I • x) = I • f x ∨ f (I • x) = -(I • f x)) :
-    ∃ σ : ℂ →ₐ[ℝ] ℂ, ∀ (c : ℂ) (x : H), f (c • x) = σ c • f x := by
-  rcases f.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg hf with h | h
-  · exact ⟨AlgHom.id ℝ ℂ, f.map_smul_of_map_I_smul h⟩
-  · exact ⟨Complex.conjAe.toAlgHom, f.map_smul_eq_conj_smul_of_map_I_smul h⟩
-
-end Semilinear
 
 /-! ### The inducing operator -/
 
 section Operator
 
-private theorem inner_starProjection_orthogonal (u x : H) :
-    ⟪u, (ℂ ∙ u)ᗮ.starProjection x⟫_ℂ = 0 :=
-  Submodule.mem_orthogonal_singleton_iff_inner_right.1 ((ℂ ∙ u)ᗮ.starProjection_apply_mem x)
-
-variable {Φ : (ℙ ℂ H) → ℙ ℂ H} {u : H}
+variable {Φ : (ℙ ℂ H) → ℙ ℂ K} {u : H}
   (hΦ : ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q)
   (hu : ‖u‖ = 1) (hsurj : Function.Surjective Φ)
 include hΦ hu hsurj
 
-private theorem re_inner_gauge_starProjection (x y : H) :
-    (⟪gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x), gauge Φ u ((ℂ ∙ u)ᗮ.starProjection y)⟫_ℂ).re =
-      (⟪(ℂ ∙ u)ᗮ.starProjection x, (ℂ ∙ u)ᗮ.starProjection y⟫_ℂ).re :=
-  re_inner_gauge hΦ hu hsurj (inner_starProjection_orthogonal u x)
-    (inner_starProjection_orthogonal u y)
-
-/-- The real-linear map `x ↦ g (x - ⟪u, x⟫ • u)`: it preserves the real parts of inner products
-of the components orthogonal to `u`, hence is additive and real homogeneous. -/
-private def gaugeLinear : H →ₗ[ℝ] H where
-  toFun x := gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x)
-  map_add' x y := by
-    have h := re_inner_gauge_starProjection hΦ hu hsurj
-    -- The defect `g (P (x + y)) - g (P x) - g (P y)` has the norm of `P (x + y) - P x - P y = 0`.
-    have h₀ : re ⟪(ℂ ∙ u)ᗮ.starProjection (x + y) - (ℂ ∙ u)ᗮ.starProjection x -
-        (ℂ ∙ u)ᗮ.starProjection y, (ℂ ∙ u)ᗮ.starProjection (x + y) -
-          (ℂ ∙ u)ᗮ.starProjection x - (ℂ ∙ u)ᗮ.starProjection y⟫_ℂ = 0 := by
-      rw [map_add, add_sub_cancel_left, sub_self, inner_zero_left]
-      simp
-    rw [← sub_eq_zero, ← sub_sub, ← re_inner_self_nonpos (𝕜 := ℂ)]
-    simp only [inner_sub_left, inner_sub_right, map_sub, RCLike.re_to_complex, Complex.sub_re, h]
-      at h₀ ⊢
-    exact h₀.le
-  map_smul' r x := by
-    have h := re_inner_gauge_starProjection hΦ hu hsurj
-    -- The defect `g (P (r • x)) - r • g (P x)` has the norm of `P (r • x) - r • P x = 0`.
-    have h₀ : re ⟪(ℂ ∙ u)ᗮ.starProjection ((r : ℂ) • x) - (r : ℂ) • (ℂ ∙ u)ᗮ.starProjection x,
-        (ℂ ∙ u)ᗮ.starProjection ((r : ℂ) • x) - (r : ℂ) • (ℂ ∙ u)ᗮ.starProjection x⟫_ℂ = 0 := by
-      rw [map_smul, sub_self, inner_zero_left]
-      simp
-    rw [RingHom.id_apply, ← sub_eq_zero, ← re_inner_self_nonpos (𝕜 := ℂ), ← Complex.coe_smul,
-      ← Complex.coe_smul]
-    simp only [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
-      Complex.conj_ofReal, map_sub, RCLike.re_to_complex, Complex.sub_re, Complex.re_ofReal_mul, h]
-      at h₀ ⊢
-    exact h₀.le
+/-- The real-linear map `x ↦ g (x - ⟪u, x⟫ • u)`: the isometry `g` of `(ℂ ∙ u)ᗮ` fixes `0`, so it
+is real linear since `K` is strictly convex. -/
+private def gaugeLinear : H →ₗ[ℝ] K :=
+  have := InnerProductSpace.uniformConvexSpace ℂ (F := K)
+  (isometry_gauge hΦ hu hsurj).affineIsometryOfStrictConvexSpace.linearIsometry.toLinearMap ∘ₗ
+    ((ℂ ∙ u)ᗮ.orthogonalProjectionOnto.toLinearMap.restrictScalars ℝ)
 
 private theorem gaugeLinear_apply (x : H) :
-    gaugeLinear hΦ hu hsurj x = gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x) :=
-  rfl
+    gaugeLinear hΦ hu hsurj x = gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x) := by
+  have := InnerProductSpace.uniformConvexSpace ℂ (F := K)
+  have h := (isometry_gauge hΦ hu hsurj).affineIsometryOfStrictConvexSpace.map_vsub
+    ((ℂ ∙ u)ᗮ.orthogonalProjectionOnto x) 0
+  rw [vsub_eq_sub, sub_zero, vsub_eq_sub, Isometry.affineIsometryOfStrictConvexSpace_apply,
+    Isometry.affineIsometryOfStrictConvexSpace_apply, ZeroMemClass.coe_zero, gauge_zero hΦ hu,
+    sub_zero] at h
+  exact h
 
 private theorem gaugeLinear_I_smul (x : H) :
     gaugeLinear hΦ hu hsurj (I • x) = I • gaugeLinear hΦ hu hsurj x ∨
       gaugeLinear hΦ hu hsurj (I • x) = -(I • gaugeLinear hΦ hu hsurj x) := by
   rw [gaugeLinear_apply, gaugeLinear_apply, map_smul]
-  exact gauge_I_smul hΦ hu hsurj (inner_starProjection_orthogonal u x)
+  exact gauge_I_smul hΦ hu hsurj
+    (Submodule.mem_orthogonal_singleton_iff_inner_right.1 ((ℂ ∙ u)ᗮ.starProjection_apply_mem x))
 
 /-- The inducing operator `x ↦ σ ⟪u, x⟫ • φ u + g (x - ⟪u, x⟫ • u)`. -/
-private def wignerOp (σ : ℂ →ₐ[ℝ] ℂ) : H →ₗ[ℝ] H :=
+private def wignerOp (σ : ℂ →ₐ[ℝ] ℂ) : H →ₗ[ℝ] K :=
   (σ.toLinearMap.comp ((innerₛₗ ℂ u).restrictScalars ℝ)).smulRight (rayLift Φ u) +
     gaugeLinear hΦ hu hsurj
 
 private theorem wignerOp_apply (σ : ℂ →ₐ[ℝ] ℂ) (x : H) :
     wignerOp hΦ hu hsurj σ x =
-      σ ⟪u, x⟫_ℂ • rayLift Φ u + gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x) :=
+      σ ⟪u, x⟫_ℂ • rayLift Φ u + gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x) := by
+  rw [← gaugeLinear_apply hΦ hu hsurj]
   rfl
 
 variable {σ : ℂ →ₐ[ℝ] ℂ}
@@ -406,7 +378,8 @@ private theorem wignerOp_smul
   rw [wignerOp_apply, wignerOp_apply, h, inner_smul_right, map_mul, mul_smul, smul_add]
 
 private theorem norm_wignerOp (x : H) : ‖wignerOp hΦ hu hsurj σ x‖ = ‖x‖ := by
-  have hP := inner_starProjection_orthogonal u x
+  have hP :=
+    Submodule.mem_orthogonal_singleton_iff_inner_right.1 ((ℂ ∙ u)ᗮ.starProjection_apply_mem x)
   have h₀ : ⟪σ ⟪u, x⟫_ℂ • rayLift Φ u, gauge Φ u ((ℂ ∙ u)ᗮ.starProjection x)⟫_ℂ = 0 := by
     rw [inner_smul_left, inner_gauge hΦ hu hP, mul_zero]
   have h₁ := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h₀
@@ -469,51 +442,67 @@ private theorem surjective_wignerOp
   rw [wignerOp_smul hΦ hu hsurj hσ, hσσ, ← ha, smul_smul, inv_mul_cancel₀ ha0, one_smul]
 
 /-- Wigner's theorem, with the operator built from a fixed unit vector `u`. -/
-private theorem exists_unitaryAntiunitary_smul_eq :
-    ∃ g : unitaryAntiunitary H, ∀ p, Φ p = g • p := by
-  obtain ⟨σ, hσ⟩ := exists_algHom_map_smul (gaugeLinear_I_smul hΦ hu hsurj)
-  let L : H →ₗᵢ[ℝ] H := { wignerOp hΦ hu hsurj σ with norm_map' := norm_wignerOp hΦ hu hsurj }
+private theorem exists_linearIsometryEquiv_map_eq :
+    (∃ U : H ≃ₗᵢ[ℂ] K, ∀ p, Φ p = p.map U.toLinearEquiv.toLinearMap U.injective) ∨
+      ∃ U : H ≃ₗᵢ⋆[ℂ] K, ∀ p, Φ p = p.map U.toLinearEquiv.toLinearMap U.injective := by
+  obtain ⟨σ, hσ⟩ :=
+    (gaugeLinear hΦ hu hsurj).exists_algHom_map_smul_of_map_I_smul (gaugeLinear_I_smul hΦ hu hsurj)
+  let L : H →ₗᵢ[ℝ] K := { wignerOp hΦ hu hsurj σ with norm_map' := norm_wignerOp hΦ hu hsurj }
   let e := LinearIsometryEquiv.ofSurjective L (surjective_wignerOp hΦ hu hsurj hσ)
   have he (x : H) : e x = wignerOp hΦ hu hsurj σ x :=
     congrFun (LinearIsometryEquiv.coe_ofSurjective L _) x
-  refine ⟨⟨e, ?_⟩, fun p ↦ ?_⟩
-  · rw [mem_unitaryAntiunitary_iff]
-    rcases Complex.real_algHom_eq_id_or_conj σ with rfl | rfl
-    · exact Or.inl fun c x ↦ by rw [he, he, wignerOp_smul hΦ hu hsurj hσ, AlgHom.id_apply]
-    · exact Or.inr fun c x ↦ by
-        rw [he, he, wignerOp_smul hΦ hu hsurj hσ, AlgEquiv.coe_toAlgHom, Complex.conjAe_coe]
-  · induction p using ind with | h x hx =>
+  have hmk {x : H} (hx : x ≠ 0) : Φ (mk ℂ x hx) = mk ℂ (e x) (e.map_ne_zero_iff.2 hx) := by
     obtain ⟨hU, hUx⟩ := mk_wignerOp hΦ hu hsurj hσ hx
-    rw [unitaryAntiunitary.smul_mk, ← hUx]
-    exact (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨1, by rw [one_smul]; exact he x⟩
+    rw [← hUx]
+    exact (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨1, by rw [one_smul, he]⟩
+  rcases Complex.real_algHom_eq_id_or_conj σ with rfl | rfl
+  · refine Or.inl ⟨e.toSemilinearIsometryEquivOfMapSMul fun c x ↦ ?_, fun p ↦ ?_⟩
+    · rw [he, he, wignerOp_smul hΦ hu hsurj hσ, AlgHom.id_apply, RingHom.id_apply]
+    · induction p using ind with | h x hx =>
+      simp only [map_mk, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+        LinearIsometryEquiv.coe_toSemilinearIsometryEquivOfMapSMul]
+      exact hmk hx
+  · refine Or.inr ⟨e.toSemilinearIsometryEquivOfMapSMul fun c x ↦ ?_, fun p ↦ ?_⟩
+    · rw [he, he, wignerOp_smul hΦ hu hsurj hσ, AlgEquiv.coe_toAlgHom, Complex.conjAe_coe]
+    · induction p using ind with | h x hx =>
+      simp only [map_mk, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+        LinearIsometryEquiv.coe_toSemilinearIsometryEquivOfMapSMul]
+      exact hmk hx
 
 end Operator
 
 /-! ### Wigner's theorem -/
 
-/-- **Wigner's theorem**: a surjection of the rays of a complex inner product space preserving the
-transition probability is the action of a unitary or an antiunitary operator, that is, of an
-element of `UA(H)`. -/
+/-- **Wigner's theorem**: a surjection between the rays of two complex inner product spaces
+preserving the transition probability is the projectivization of a complex-linear or of a
+conjugate-linear isometric equivalence. -/
+theorem wigner_reconstruction_map {Φ : (ℙ ℂ H) → ℙ ℂ K} (hsurj : Function.Surjective Φ)
+    (hΦ : ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q) :
+    (∃ U : H ≃ₗᵢ[ℂ] K, ∀ p, Φ p = p.map U.toLinearEquiv.toLinearMap U.injective) ∨
+      ∃ U : H ≃ₗᵢ⋆[ℂ] K, ∀ p, Φ p = p.map U.toLinearEquiv.toLinearMap U.injective := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · -- Then `H` has no rays, so neither has `K` and both are zero.
+    have : Subsingleton K := (subsingleton_or_nontrivial K).resolve_right fun _ ↦ by
+      obtain ⟨y, hy⟩ := exists_ne (0 : K)
+      obtain ⟨p, -⟩ := hsurj (mk ℂ y hy)
+      exact p.rep_ne_zero (Subsingleton.elim _ _)
+    exact Or.inl ⟨{ LinearEquiv.ofSubsingleton H K with
+      norm_map' := fun x ↦ by rw [Subsingleton.elim x 0, map_zero, norm_zero, norm_zero] },
+      fun p ↦ absurd (Subsingleton.elim p.rep 0) p.rep_ne_zero⟩
+  obtain ⟨x, hx⟩ := exists_ne (0 : H)
+  exact exists_linearIsometryEquiv_map_eq hΦ (norm_smul_inv_norm (𝕜 := ℂ) hx) hsurj
+
+/-- **Wigner's theorem** for the rays of one complex inner product space: a surjection of the rays
+preserving the transition probability is the action of a unitary or an antiunitary operator, that
+is, of an element of `UA(H)`. -/
 theorem wigner_reconstruction {Φ : (ℙ ℂ H) → ℙ ℂ H} (hsurj : Function.Surjective Φ)
     (hΦ : ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q) :
     ∃ g : unitaryAntiunitary H, ∀ p, Φ p = g • p := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · exact ⟨1, fun p ↦ absurd (Subsingleton.elim p.rep 0) p.rep_ne_zero⟩
-  obtain ⟨x, hx⟩ := exists_ne (0 : H)
-  exact exists_unitaryAntiunitary_smul_eq hΦ (norm_smul_inv_norm (𝕜 := ℂ) hx) hsurj
-
-/-- **Wigner's theorem**, with Mathlib's isometric equivalences: a surjection of the rays of a
-complex inner product space preserving the transition probability is the projectivization of a
-complex-linear or of a conjugate-linear isometric equivalence. -/
-theorem wigner_reconstruction_map {Φ : (ℙ ℂ H) → ℙ ℂ H} (hsurj : Function.Surjective Φ)
-    (hΦ : ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q) :
-    (∃ U : H ≃ₗᵢ[ℂ] H, ∀ p, Φ p = p.map U.toLinearEquiv.toLinearMap U.injective) ∨
-      ∃ U : H ≃ₗᵢ⋆[ℂ] H, ∀ p, Φ p = p.map U.toLinearEquiv.toLinearMap U.injective := by
-  obtain ⟨g, hg⟩ := wigner_reconstruction hsurj hΦ
-  rcases unitaryAntiunitary.eq_ofLinearIsometryEquiv_or_eq_ofConjLinearIsometryEquiv g with
-    ⟨U, rfl⟩ | ⟨U, rfl⟩
-  · exact Or.inl ⟨U, fun p ↦ (hg p).trans (unitaryAntiunitary.ofLinearIsometryEquiv_smul U p)⟩
-  · exact Or.inr ⟨U, fun p ↦ (hg p).trans (unitaryAntiunitary.ofConjLinearIsometryEquiv_smul U p)⟩
+  rcases wigner_reconstruction_map hsurj hΦ with ⟨U, hU⟩ | ⟨U, hU⟩
+  · exact ⟨unitaryAntiunitary.ofLinearIsometryEquiv H U,
+      fun p ↦ (hU p).trans (unitaryAntiunitary.ofLinearIsometryEquiv_smul U p).symm⟩
+  · exact ⟨unitaryAntiunitary.ofConjLinearIsometryEquiv H U,
+      fun p ↦ (hU p).trans (unitaryAntiunitary.ofConjLinearIsometryEquiv_smul U p).symm⟩
 
 /-- The unitary–antiunitary group preserves the transition probability between rays. -/
 @[simp]
@@ -525,27 +514,11 @@ theorem unitaryAntiunitary.rayTransitionProbability_smul (g : unitaryAntiunitary
   · rw [ofConjLinearIsometryEquiv_smul, ofConjLinearIsometryEquiv_smul]
     exact rayTransitionProbability_map_conjLinearIsometry U.toLinearIsometry p q
 
-variable (H) in
-/-- The group `Aut(ℙ ℂ H, p)` of bijections of the rays of `H` preserving the transition
-probability `Projectivization.rayTransitionProbability`. -/
-def rayTransitionAut : Subgroup (Equiv.Perm (ℙ ℂ H)) where
-  carrier := {Φ | ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q}
-  one_mem' _ _ := rfl
-  mul_mem' hΦ hΨ p q := (hΦ _ _).trans (hΨ p q)
-  inv_mem' {Φ} hΦ p q := by
-    simpa using (hΦ (Φ⁻¹ p) (Φ⁻¹ q)).symm
-
-@[simp]
-theorem mem_rayTransitionAut_iff {Φ : Equiv.Perm (ℙ ℂ H)} :
-    Φ ∈ rayTransitionAut H ↔
-      ∀ p q, (Φ p).rayTransitionProbability (Φ q) = p.rayTransitionProbability q :=
-  Iff.rfl
-
 namespace ProjectiveUnitaryAntiunitary
 
 /-- The image of the projective unitary–antiunitary group in the permutations of the rays is the
 group of transition-probability-preserving bijections; the inclusion `⊇` is Wigner's theorem. -/
-theorem range_toPermHom : (toPermHom H).range = rayTransitionAut H := by
+theorem range_toPermHom : (toPermHom H).range = rayTransitionAut ℂ H := by
   ext Φ
   refine ⟨?_, fun hΦ ↦ ?_⟩
   · rintro ⟨g, rfl⟩
@@ -553,21 +526,23 @@ theorem range_toPermHom : (toPermHom H).range = rayTransitionAut H := by
     rw [mem_rayTransitionAut_iff]
     intro p q
     rw [toPermHom_mk_apply, toPermHom_mk_apply, unitaryAntiunitary.rayTransitionProbability_smul]
-  · obtain ⟨g, hg⟩ := wigner_reconstruction Φ.surjective hΦ
+  · obtain ⟨g, hg⟩ := wigner_reconstruction Φ.surjective (mem_rayTransitionAut_iff.1 hΦ)
     exact ⟨g, Equiv.ext fun p ↦ by rw [toPermHom_mk_apply, hg]⟩
 
 /-- In complex dimension at least two, the action on rays identifies the projective
 unitary–antiunitary group `PUA(H)` with the group of transition-probability-preserving bijections
 of the rays. -/
 def mulEquivRayTransitionAut (h : 1 < Module.rank ℂ H) :
-    ProjectiveUnitaryAntiunitary H ≃* rayTransitionAut H :=
+    ProjectiveUnitaryAntiunitary H ≃* rayTransitionAut ℂ H :=
   (MonoidHom.ofInjective (toPermHom_injective h)).trans (MulEquiv.subgroupCongr range_toPermHom)
 
 @[simp]
 theorem mulEquivRayTransitionAut_apply_apply (h : 1 < Module.rank ℂ H)
     (g : ProjectiveUnitaryAntiunitary H) (p : ℙ ℂ H) :
-    (mulEquivRayTransitionAut h g : Equiv.Perm (ℙ ℂ H)) p = g • p :=
-  (rfl)
+    (mulEquivRayTransitionAut h g : Equiv.Perm (ℙ ℂ H)) p = g • p := by
+  induction g using QuotientGroup.induction_on with | H g =>
+  rw [mulEquivRayTransitionAut, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply, toPermHom_mk_apply, mk_smul]
 
 end ProjectiveUnitaryAntiunitary
 
