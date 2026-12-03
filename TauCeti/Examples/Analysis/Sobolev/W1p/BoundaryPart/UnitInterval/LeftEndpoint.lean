@@ -17,6 +17,10 @@ On `Ω = (0, 1)` with the boundary part `Γ = {0}`:
   (`TauCeti.Examples.UnitIntervalLeftEndpoint.intervalCoord_mem_w1pVanishingOnSubmodule`), since
   its continuous representative vanishes at `0`, although it does not vanish at `1` and so is not
   in `W^{1,p}_0(0, 1)`;
+* for `1 ≤ p ≤ ∞`, the function `1 - x` does not lie in `W^{1,p}_Γ(0, 1)`
+  (`const_sub_intervalCoord_notMem_w1pVanishingOnSubmodule`, in the namespace
+  `TauCeti.Examples.UnitIntervalLeftEndpoint`), since its continuous representative is `1` at `0`,
+  where that of every element of `W^{1,p}_Γ(0, 1)` vanishes;
 * for `1 ≤ p ≤ ∞`, every `u ∈ W^{1,p}_Γ(0, 1)` satisfies `|u(x)| ≤ x^{1 - 1/p} ‖u'‖_{Lᵖ}` on
   `[0, 1]` (`TauCeti.Examples.UnitIntervalLeftEndpoint.abs_intervalRepresentativeL_le`), and
   hence the Poincaré–Friedrichs inequality `‖u‖_{Lᵖ} ≤ ‖u'‖_{Lᵖ}` with constant `1`
@@ -42,12 +46,25 @@ namespace TauCeti.Examples.UnitIntervalLeftEndpoint
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+local instance : IsFiniteMeasure (volume.restrict
+    ((⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
+
 /-- On `(0, 1)` the coordinate `x` lies in `W^{1,p}_{{0}}(0, 1)` for every finite `p`. -/
 theorem intervalCoord_mem_w1pVanishingOnSubmodule (hp : p ≠ ⊤) :
     (W1p.intervalCoord : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ p) ∈
       w1pVanishingOnSubmodule volume ⟨Ioo 0 1, isOpen_Ioo⟩ p {0} := by
   rw [W1p.mem_w1pVanishingOnSubmodule_singleton_iff_intervalTraceL_fst_eq_zero hp zero_lt_one,
     W1p.intervalTraceL_intervalCoord]
+
+/-- On `(0, 1)` the function `1 - x` is not in `W^{1,p}_{{0}}(0, 1)`, for any `p`: its continuous
+representative is `1` at `0`, while that of every class of `W^{1,p}_{{0}}(0, 1)` vanishes at `0`. -/
+theorem const_sub_intervalCoord_notMem_w1pVanishingOnSubmodule :
+    (W1p.const 1 - W1p.intervalCoord : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ p) ∉
+      w1pVanishingOnSubmodule volume ⟨Ioo 0 1, isOpen_Ioo⟩ p {0} := fun h ↦ by
+  have h0 := W1p.intervalTraceL_fst_eq_zero_of_mem_w1pVanishingOnSubmodule_singleton zero_lt_one h
+  simp only [W1p.intervalTraceL_apply, map_sub, W1p.intervalRepresentativeL_const,
+    W1p.intervalRepresentativeL_intervalCoord] at h0
+  norm_num at h0
 
 /-- The coordinate `x` on `(0, 1)` is not in `W^{1,p}_0(0, 1)`, since it is `1` at `1`. -/
 theorem intervalCoord_notMem_w1p0Submodule :

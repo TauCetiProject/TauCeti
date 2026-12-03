@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Classical
@@ -36,6 +37,17 @@ complex of the generators with local coefficients `H^k(𝓕)`. This does not ide
 with the homology of `B` with local coefficients, which needs the comparison of the generators with
 a cell structure of `B`.
 
+The same complex can be read on a classical local system `L` on `B` whose fibre at `b` is
+identified with `H^k(𝓕)`, as a representation of the fundamental group, by an equivalence `e`.
+Such an `e` carries the action of a chain of loops on the fibre of `L` (`TauCeti.classicalAction`)
+to the action of its truncation on `H^k(𝓕)`
+(`TauCeti.IsDGRightModule.coe_apply_classicalAction_op`), so through `e⁻¹` the entries and the
+differential of `indexCohomologyComplex` are `(-1)^k` times the actions of the entries of `m` on
+the fibre of `L` (`TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`,
+`TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`). This is the form in which the classical
+complex of a cocycle evaluated from trajectory spaces is compared with a Morse complex with local
+coefficients.
+
 An entry `m x y` of index difference one is a chain of degree zero of `C_*(Ω_b B; R)`, and its
 class in the cohomology of the chain algebra is the class of its truncation
 `loopChainToGroupAlgebra (m x y)` in the group ring
@@ -63,6 +75,11 @@ that is as `(-1)^k ∑ u_g ρ(g⁻¹)`
   `TauCeti.TwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`: the same formulas for the
   entries and the differential of `indexCohomologyComplex`, with the entries `ū` of the truncated
   cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)`.
+* `TauCeti.IsDGRightModule.coe_apply_classicalAction_op`: an equivalence of the fibre of a local
+  system with `H^k(𝓕)` carries the action of a chain of loops to that of its truncation.
+* `TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`,
+  `TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`: the entries and the differential of
+  `indexCohomologyComplex`, read on the fibre of such a local system.
 
 ## References
 
@@ -178,5 +195,71 @@ theorem coe_indexCohomologyD_apply_eq_smul_sum (q : ℤ)
     m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k _ (c x)
 
 end TwistingCocycle
+
+/-! ### Classical local systems with fibre `H^k(𝓕)` -/
+
+section LocalSystem
+
+variable {B : TopCat.{u}} {b : B} {R : Type u} [CommRing R]
+  {M : Type uM} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra B b R)ᵐᵒᵖ M]
+  [IsScalarTower R (loopChainAlgebra B b R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
+  [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul
+    (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece ℳ]
+  {dM : M →ₗ[R] M} (hM : IsDGRightModule (loopChain_isDGAlgebra B b R) ℳ dM) {k : ℤ}
+  {L : LocalCoefficientSystem.{u, u, uM} R B}
+
+/-- **The action of a chain of loops on a classical local system with fibre `H^k(𝓕)`**: let
+`e` identify the fibre at `b` of a local system `L`, with its monodromy representation, with the
+homology `H^k(𝓕)` of a DG local system, with its representation of the fundamental group. Then
+`e` carries the action of a chain `a` of Moore loops on the fibre of `L`
+(`TauCeti.classicalAction`) to `∑ u_g ρ(g⁻¹)` on `H^k(𝓕)`, where `∑ u_g g` is the truncation of
+`a` in the group ring and `ρ` the representation on `H(𝓕)`. -/
+theorem IsDGRightModule.coe_apply_classicalAction_op
+    (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k))
+    (a : loopChainAlgebra B b R) (v : L.obj (FundamentalGroupoid.mk b)) :
+    (e (classicalAction L (op a) v) : hM.Cohomology) =
+      Finsupp.linearCombination R (fun g ↦ hM.cohomologyRepresentation g⁻¹ (e v))
+        (loopChainToGroupAlgebra B b R a).coeff := by
+  -- The one substantive step: `e` intertwines the two representations.
+  have he (g : FundamentalGroup B b) (w : L.obj (FundamentalGroupoid.mk b)) :
+      e (L.monodromyRepresentation b g w) = hM.cohomologyGradingRepresentation k g (e w) :=
+    Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g w
+  simp [classicalAction_op_apply, MonoidAlgebra.lift_apply, Finsupp.linearCombination_apply,
+    Finsupp.sum, map_sum, LocalCoefficientSystem.fiberRightAction_apply, he,
+    -LocalCoefficientSystem.monodromyRepresentation_apply]
+
+variable {P : Type uP} [Fintype P] {ind : P → ℤ} (m : LoopTwistingCocycle B b R P ind)
+
+/-- **The entries of the classical complex on a classical local system with fibre `H^k(𝓕)`**:
+under an identification `e` of the fibre at `b` of a local system `L` with `H^k(𝓕)` as
+representations of the fundamental group, the entry of `indexCohomologyComplex` between
+generators `x` and `y` whose indices differ by one, read through `e⁻¹`, is `(-1)^k` times the
+action of `m x y` on the fibre of `L` (`TauCeti.classicalAction`). -/
+theorem TwistingCocycle.symm_indexCohomologyEntry_apply
+    (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k)) {x y : P}
+    (hxy : ind x = ind y + 1) (v : hM.cohomologyGrading k) :
+    e.symm (m.indexCohomologyEntry hM k hxy v) =
+      k.negOnePow • classicalAction L (op (m.m x y)) (e.symm v) := by
+  refine (LinearEquiv.symm_apply_eq e.toLinearEquiv).2 (Subtype.ext ?_)
+  simp [m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k hxy,
+    hM.coe_apply_classicalAction_op e, map_m, Representation.Equiv.toLinearEquiv_apply,
+    loopChainToGroupAlgebraDGAlgHom_apply]
+
+/-- **The classical differential on a classical local system with fibre `H^k(𝓕)`**: under an
+identification `e` of the fibre at `b` of a local system `L` with `H^k(𝓕)` as representations of
+the fundamental group, the component at a generator `y` of index `q` of the differential of
+`indexCohomologyComplex` on a family `c`, read through `e⁻¹`, is `(-1)^k ∑ₓ m x y · e⁻¹ (c x)`,
+where `m x y` acts on the fibre of `L` through `TauCeti.classicalAction`. -/
+theorem TwistingCocycle.symm_indexCohomologyD_apply
+    (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k)) (q : ℤ)
+    (c : {x : P // ind x = q + 1} → hM.cohomologyGrading k) (y : {y : P // ind y = q}) :
+    e.symm (m.indexCohomologyD hM k q c y) =
+      k.negOnePow • ∑ x : {x : P // ind x = q + 1},
+        classicalAction L (op (m.m x y)) (e.symm (c x)) := by
+  rw [indexCohomologyD_apply, map_sum, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun x _ ↦ m.symm_indexCohomologyEntry_apply hM e _ (c x)
+
+end LocalSystem
 
 end TauCeti

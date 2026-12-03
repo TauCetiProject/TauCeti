@@ -22,9 +22,9 @@ cocycles a cocycle (`TauCeti.CochainComplex.moduleCatCyclesMap₂`), and the pro
 and a cocycle, in either order, a coboundary. So the product descends to an `R`-bilinear map
 `Hᵖ(K₁) × H^q(K₂) → Hⁿ(K₀)` on cohomology (`TauCeti.CochainComplex.moduleCatHomologyMap₂`),
 computed on classes of cocycles by the product of representatives
-(`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). Associativity and units of products of
-cochains pass to the products on cohomology, and cochain maps which intertwine two such products
-intertwine the products on cohomology
+(`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). Associativity, units and graded
+commutativity of products of cochains pass to the products on cohomology, and cochain maps which
+intertwine two such products intertwine the products on cohomology
 (`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`).
 
 ## Main definitions
@@ -45,6 +45,8 @@ intertwine the products on cohomology
   unit for the product of cochains is a unit for the product on cohomology.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc`: associativity of products of cochains gives
   associativity of the products on cohomology.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm`: two products of cochains related by
+  `μ' b a = c • μ a b` induce products on cohomology related in the same way.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`: naturality under cochain maps
   intertwining the products.
 -/
@@ -311,6 +313,36 @@ theorem moduleCatHomologyMap₂_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h�
   simp [hassoc]
 
 end Assoc
+
+section Comm
+
+variable
+  (μ' : ∀ p q n : ℕ, p + q = n → K₂.X p →ₗ[R] K₁.X q →ₗ[R] K₀.X n)
+  (hμ' : ∀ (p q n : ℕ) (h : p + q = n) (b : K₂.X p) (a : K₁.X q),
+    (K₀.d n (n + 1)).hom (μ' p q n h b a) =
+      μ' (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+          ((K₂.d p (p + 1)).hom b) a +
+        (-1 : ℤ) ^ p • μ' p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) b
+          ((K₁.d q (q + 1)).hom a))
+
+/-- **Commutativity on cohomology.** If products of cochains `μ : K₁ × K₂ → K₀` and
+`μ' : K₂ × K₁ → K₀` satisfy `μ' b a = c • μ a b` on cochains `a` of degree `p` and `b` of degree
+`q`, then the induced products on cohomology satisfy `μ' β α = c • μ α β` on classes of the same
+degrees. For `c = (-1) ^ (p q)` this is graded commutativity. -/
+theorem moduleCatHomologyMap₂_comm {p q n : ℕ} (h : p + q = n) (c : R)
+    (hcomm : ∀ (a : K₁.X p) (b : K₂.X q),
+      μ' q p n ((add_comm q p).trans h) b a = c • μ p q n h a b)
+    (α : K₁.homology p) (β : K₂.homology q) :
+    moduleCatHomologyMap₂ μ' hμ' q p n ((add_comm q p).trans h) β α =
+      c • moduleCatHomologyMap₂ μ hμ p q n h α β := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  simp only [moduleCatHomologyMap₂_homologyπ, ← map_smul]
+  congr 1
+  apply K₀.moduleCat_iCycles_injective
+  simp [hcomm]
+
+end Comm
 
 section Naturality
 

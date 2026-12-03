@@ -106,6 +106,18 @@ theorem homEquiv_comp (x y z : T ⟶ X) (a : point J (G := G) x ⟶ point J y)
       rw [hlabel, homEquiv_apply_map J y z b, homEquiv_apply_map J x y a]
       exact ActionCategory.comp_hom a b
 
+/-- An arrow between embedded points is determined by its label. -/
+theorem hom_ext_of_homEquiv {x y : T ⟶ X} {a b : point J (G := G) x ⟶ point J y}
+    (h : (homEquiv J x y a).val = (homEquiv J x y b).val) : a = b :=
+  (homEquiv J x y).injective (Subtype.ext h)
+
+/-- An `eqToHom` between embedded points has label `1`. -/
+@[simp]
+theorem homEquiv_eqToHom {x y : T ⟶ X} (h : x = y) :
+    (homEquiv J x y (eqToHom (congrArg (point J (G := G)) h))).val = 1 := by
+  subst h
+  exact homEquiv_id J x
+
 /-- Restricting an embedded point is isomorphic to the embedded point of the restricted map. -/
 def pointPullbackIso (x : T ⟶ X) (f : V ⟶ T) :
     ((actionQuotient G X J).map f.op.toLoc).toFunctor.obj (point J (G := G) x) ≅

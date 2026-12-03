@@ -179,7 +179,7 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
     let ψ : 𝓓(V, ℝ) := TestFunction.lineDerivCLM ℝ v φ
     have hψ := ψ.continuous.memLp_of_hasCompactSupport ψ.hasCompactSupport
       (p := q) (μ := (volume : Measure ℂ))
-    simpa only [ψ, TestFunction.coe_lineDerivCLM] using hψ
+    simpa only [ψ, TestFunction.coe_lineDerivCLM _ le_top] using hψ
   have hlim := tendsto_integral_smul_normed_convolution hρ hψ hu₀
   have hnormlim := (continuous_eNorm.tendsto _).comp hlim
   have hfinal := le_of_tendsto hnormlim (Filter.Eventually.of_forall htest)

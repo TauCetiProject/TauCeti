@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
+import TauCeti.MeasureTheory.Integral.EnergyConcentration
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Bubbles at the bubbling points of PSS planes in a closed manifold
@@ -21,7 +23,8 @@ plane `v` of finite energy, with a mass `m z ≥ δ` lost at each `z ∈ Z` (in 
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`). This file proves that every
 bubbling point carries a bubble: a smooth plane in `M`, holomorphic for the structure `J(z, ·)`
-frozen at the bubbling point, whose area is at least a quantum `κ z > 0` fixed before the sequence.
+frozen at the bubbling point, whose area is at least a quantum `κ z > 0` fixed before the sequence
+and at most the mass `m z`.
 
 * **A bubble at every energy concentration point** (in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -32,9 +35,12 @@ frozen at the bubbling point, whose area is at least a quantum `κ z > 0` fixed 
   `w`, holomorphic for `J(z₀, ·)`, of area at least `κ z₀` and at most the lower limit of the
   energies of the solutions over every disc about `z₀`.
 * **Compactness with bubbles** (in the same namespace,
-  `exists_pos_forall_exists_rescale_subseq_off_finset_pssPlanePerturbation`). In the compactness
-  theorem with masses, every bubbling point `z ∈ Z` carries such a bubble along a further
-  subsequence.
+  `exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_pssPlanePerturbation`).
+  In the compactness theorem with masses, every bubbling point `z ∈ Z` carries such a bubble along
+  a further subsequence, and its area is at most the mass `m z`: the energies of the solutions
+  over small discs about `z` converge to `m z` plus the energy of the limit on the punctured disc,
+  which tends to `0` with the radius, so the lower limits bounding the area tend to `m z`
+  (`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`).
 
 The plane is not compact, so the bubble at `z₀` comes from the concentration theorem for Floer
 solutions on the open disc of radius one about `z₀`
@@ -47,9 +53,13 @@ Hamiltonian vector fields of the two components of `K` are bounded (in the same 
 `M`, so it is chosen before the sequence. The Hausdorff property of `M`, which the
 rescaling theorem uses, follows from the injectivity of `e`.
 
-The bubbles are planes; extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets. Iterating to sphere trees and the breaking of Floer cylinders off
-the end are not treated here.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. Iterating to sphere trees and the breaking of
+Floer cylinders off the end are not treated here.
 
 ## References
 
@@ -186,9 +196,8 @@ chosen so that, besides its conclusions, every bubbling point `z ∈ Z` carries 
 there are a further subsequence `ψ`, centres `cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth
 plane `w : ℝ × ℝ → M`, holomorphic for the frozen structure `J(z, ·)`, such that the rescaled maps
 `y ↦ u_{φ (ψ n)}(cₙ + εₙ y)` converge to `w` locally uniformly through `e`, and the area
-`∫ ω(∂ₛw, ∂ₜw)` of `w` is at least `κ z` and, for every `r > 0`, at most the lower limit of the
-energies of the `u_{φ (ψ n)}` over the disc of radius `r` about `z`. -/
-theorem exists_pos_forall_exists_rescale_subseq_off_finset_pssPlanePerturbation
+`∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ z` and the mass `m z` lost at `z`. -/
+theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_pssPlanePerturbation
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {B : ℝ}
     (hB : ∀ t x, |H t x| ≤ B)
@@ -245,13 +254,9 @@ theorem exists_pos_forall_exists_rescale_subseq_off_finset_pssPlanePerturbation
           ENNReal.ofReal (κ z) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
-          ∀ r > 0, ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
-            liminf (fun n ↦ ∫⁻ y in ball z r, ENNReal.ofReal (ω.floerEnergyDensity
-              (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-              (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ (ψ n)))
-              y)) atTop :=
+          ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m z) :=
   -- The name of the compactness theorem with masses fills a whole line.
   have hacc :=
 exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation
@@ -263,8 +268,28 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
   refine ⟨δ, hδ, κ, hκ, fun u a A hu hfl ha hA ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmA⟩ :=
     hacc hu hfl ha hA
-  -- Energy at least `δ` concentrates at every bubbling point along `φ`.
-  exact ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmA,
-    fun z hz ↦ hbub hδ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (hconc z hz)⟩
+  -- The energy densities of the solutions are continuous, hence integrable on bounded sets.
+  have hXc (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH
+    (hHs.of_le (by norm_num)) w
+  have hρc (k : ℕ) := ω.continuousOn_floerEnergyDensity isOpen_univ
+    (Ks := fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+    (Kt := fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I)
+    ((hu k).of_le (by norm_cast)).contMDiffOn (hXc 1).continuousOn (hXc Complex.I).continuousOn
+  refine ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmA,
+    fun z hz ↦ ?_⟩
+  -- Energy at least `δ` concentrates at `z` along `φ`, so `z` carries a bubble.
+  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩ :=
+    hbub hδ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (hconc z hz)
+  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
+  -- The area of the bubble is at most the mass lost at `z`, measured on the disc of radius one.
+  obtain ⟨r, hr, -, hrZ⟩ :=
+    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff isOpen_univ Z.finite_toSet
+      (mem_univ z)
+  exact le_ofReal_of_tendsto_setIntegral_ball isOpen_ball (mem_ball_self one_pos) hr
+    (hint_v.mono_set (hrZ.trans (compl_eq_univ_sdiff _).ge))
+    (fun n ↦ (((hρc _).mono (subset_univ _)).integrableOn_compact
+      (isCompact_closedBall z 1)).mono_set ball_subset_closedBall)
+    (fun n y _ ↦ floerEnergyDensity_nonneg hω (hJt y _) (hfl _ y))
+    ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

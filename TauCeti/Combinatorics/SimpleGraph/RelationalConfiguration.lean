@@ -16,6 +16,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.ModelTheory.BackAndForth.Graph
+import TauCeti.ModelTheory.Scott.Isomorphism
 
 /-!
 # Simple graphs as relational configurations
@@ -29,7 +31,8 @@ Forgetting the simple-graph conditions, a configuration is just its array of tru
 adjacency atoms (`TauCeti.RelationalConfiguration.adjArrayEquiv`), and the array of a simple graph
 is its adjacency array. Because `SimpleGraph.toRelationalConfiguration` is a measurable map whose
 decoded structure is `G.structure`, every infinitary formula or sentence of `L_{ω₁ω}` defines a
-measurable event on `SimpleGraph V` for any countable vertex type `V`.
+measurable event on `SimpleGraph V` for any countable vertex type `V`. The isomorphism class of a
+countable graph is one of these events, cut out by the graph's Scott sentence.
 
 ## Main definitions
 
@@ -50,6 +53,8 @@ measurable event on `SimpleGraph V` for any countable vertex type `V`.
 * `SimpleGraph.measurableSet_setOf_realize` and
   `SimpleGraph.measurableSet_setOf_realize_sentenceInf` — on a countable vertex type, infinitary
   formulas and sentences with countable branching define measurable events on `SimpleGraph V`;
+* `SimpleGraph.measurableSet_setOf_nonempty_iso` — the isomorphism class of any countable graph
+  is a measurable set of graphs;
 * `SimpleGraph.map_comap_toRelationalConfiguration` — a law on configurations concentrated on
   simple graphs is the encoding of its pullback to simple graphs;
 * `SimpleGraph.toRelationalConfiguration_comap` — encoding a pulled-back graph is restricting its
@@ -423,5 +428,29 @@ theorem measurableSet_setOf_realize_sentenceInf {ι : Type*} [Countable ι] [Cou
       @Language.SentenceInf.Realize Language.graph ι φ V G.structure} := by
   simpa only [Language.SentenceInf.realize_def, Language.FormulaInf.realize_def] using
     measurableSet_setOf_realize φ Empty.elim default
+
+/-- **Isomorphism classes of countable graphs are measurable.** The graphs on `V` isomorphic to a
+fixed graph `H` on a countable vertex type form a measurable set. On a countable `V` they are the
+graphs satisfying the Scott sentence of `H`; on an uncountable `V` there are none. -/
+theorem measurableSet_setOf_nonempty_iso {W : Type*} [Countable W] (H : SimpleGraph W) :
+    MeasurableSet {G : SimpleGraph V | Nonempty (G ≃g H)} := by
+  by_cases hV : Countable V
+  swap
+  · -- A graph isomorphism would be a bijection of `V` with the countable `W`.
+    have h : {G : SimpleGraph V | Nonempty (G ≃g H)} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun _ ⟨e⟩ => hV (Countable.of_equiv W e.toEquiv.symm)
+    rw [h]
+    exact .empty
+  let := H.structure
+  have h : {G : SimpleGraph V | Nonempty (G ≃g H)} = {G : SimpleGraph V |
+      @Language.SentenceInf.Realize Language.graph ℕ
+        (TauCeti.scottSentence (L := Language.graph) W) V G.structure} := by
+    ext G
+    let := G.structure
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, TauCeti.realize_scottSentence_iff,
+      nonempty_languageEquiv_iff]
+    exact ⟨fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e⟩ => ⟨e.symm⟩⟩
+  rw [h]
+  exact measurableSet_setOf_realize_sentenceInf _
 
 end SimpleGraph
