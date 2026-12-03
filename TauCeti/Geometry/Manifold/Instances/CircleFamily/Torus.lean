@@ -844,8 +844,7 @@ theorem mdifferentiable_normalization (n : ℕ∞ω) :
     MDifferentiable (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
       (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) (normalization p IB n) := by
   have h : ⇑(normalization p IB n) = normalization p IB 1 :=
-    funext fun z ↦ Prod.ext (by rw [normalization_fst, normalization_fst])
-      (by rw [normalization_snd, normalization_snd])
+    (coe_normalization p IB n).trans (coe_normalization p IB 1).symm
   rw [h]
   exact (normalization p IB 1).mdifferentiable one_ne_zero
 
