@@ -165,56 +165,17 @@ member. -/
 theorem negationClosure_empty : negationClosure (∅ : Set (Σ n, L.BoundedFormulaω Empty n)) = ⊥ :=
   le_bot_iff.1 ((negationClosure_le_iff negationClosed_bot).2 (Set.empty_subset _))
 
-/-! ### Countability of the negation closure
-
-The negation closure of `S` is the union of countably many stages: start from `S`, and at each
-stage add the negations of the members of the previous stage, closing under components. Each stage
-of a countable set is countable, whatever the language, since generating a fragment preserves
-countability. -/
-
-/-- One stage: the members of `X` and their negations, closed under components. -/
-private def negationStep (X : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  generated (X ∪ (fun p => (⟨p.1, p.2.not⟩ : Σ n, L.BoundedFormulaω Empty n)) '' X)
-
-private theorem subset_negationStep (X : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    X ⊆ negationStep X :=
-  fun _ hp => subset_generated _ (Or.inl hp)
-
-/-- The stages of the negation closure of `S`. -/
-private def negationStage (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    ℕ → Set (Σ n, L.BoundedFormulaω Empty n)
-  | 0 => S
-  | k + 1 => negationStep (negationStage S k)
-
-private theorem negationStage_countable {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    (hS : S.Countable) (k : ℕ) : (negationStage S k).Countable := by
-  induction k with
-  | zero => exact hS
-  | succ k ih => exact generated_countable (ih.union (ih.image _))
-
-/-- The union of the stages of the negation closure of `S`, as a fragment. -/
-private def negationLimit (S : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  ⨆ k, negationStep (negationStage S k)
-
-private theorem mem_negationLimit {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    {p : Σ n, L.BoundedFormulaω Empty n} : p ∈ negationLimit S ↔ ∃ k, p ∈ negationStage S k := by
-  rw [negationLimit, _root_.iSup, mem_sSup, Set.exists_range_iff]
-  exact ⟨fun ⟨k, hk⟩ => ⟨k + 1, hk⟩, fun ⟨k, hk⟩ => ⟨k, subset_negationStep _ hk⟩⟩
-
-private theorem negationClosed_negationLimit (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (negationLimit S).NegationClosed :=
-  ⟨fun hφ => by
-    obtain ⟨k, hk⟩ := mem_negationLimit.1 hφ
-    exact mem_negationLimit.2 ⟨k + 1, subset_generated _ (Or.inr ⟨_, hk, rfl⟩)⟩⟩
+/-! ### Countability of the negation closure -/
 
 /-- **Countability.** The negation closure of a countable set of formulas is countable, over any
-language. -/
+language: it lies in a countable fragment closed under negation (`exists_countable_closed`). -/
 theorem negationClosure_countable {S : Set (Σ n, L.BoundedFormulaω Empty n)} (hS : S.Countable) :
     ((negationClosure S : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
-  refine ((Set.countable_iUnion (negationStage_countable hS)).mono
-    fun p hp => Set.mem_iUnion.2 (mem_negationLimit.1 hp)).mono
-    (SetLike.coe_subset_coe.2 ((negationClosure_le_iff (negationClosed_negationLimit S)).2 ?_))
-  exact fun p hp => mem_negationLimit.2 ⟨0, hp⟩
+  obtain ⟨A, hSA, hA, hc⟩ := exists_countable_closed
+    (next := fun p => {(⟨p.1, p.2.not⟩ : Σ n, L.BoundedFormulaω Empty n)})
+    (fun _ => Set.countable_singleton _) hS
+  exact hc.mono (SetLike.coe_subset_coe.2
+    ((negationClosure_le_iff ⟨fun h => hA _ h rfl⟩).2 hSA))
 
 /-! ### Occurring symbols and transport along language maps -/
 
