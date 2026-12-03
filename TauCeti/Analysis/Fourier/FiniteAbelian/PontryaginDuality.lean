@@ -34,6 +34,8 @@ any fixed nontrivial one.
 
 ## Main results
 
+* `AddChar.sum_sum_apply_eq_card_mul_card_filter`: character orthogonality summed over a finset,
+  `∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
@@ -79,6 +81,20 @@ theorem zmodPairing_eq_one_iff (a b : Multiplicative (ZMod n)) :
   exact ZMod.injective_toCircle.eq_iff' (map_zero_eq_one _)
 
 end TauCeti
+
+namespace AddChar
+
+open Finset in
+/-- Character orthogonality summed over a finset `s`:
+`∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`. -/
+theorem sum_sum_apply_eq_card_mul_card_filter {G ι : Type*} [AddCommGroup G] [Fintype G]
+    [DecidableEq G] (s : Finset ι) (f : ι → G) :
+    ∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = (Fintype.card G : ℂ) * #{t ∈ s | f t = 0} := by
+  rw [Finset.sum_comm]
+  simp_rw [AddChar.sum_apply_eq_ite]
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
+
+end AddChar
 
 namespace AddChar
 

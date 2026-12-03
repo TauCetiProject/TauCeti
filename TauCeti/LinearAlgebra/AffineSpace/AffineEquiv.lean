@@ -39,11 +39,15 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   (`AffineEquiv.applyFaithfulSMul`) and transitive.
 * `TauCeti.affineEquivStabilizerMulEquiv`: the isomorphism from the stabilizer of a point in
   `P ≃ᵃ[k] P` to `V ≃ₗ[k] V`.
+* `AffineEquiv.equivProdUnits`: the affine self-equivalences `x ↦ a * x + b` of a commutative ring
+  `R` correspond to their coefficients `(b, a) : R × Rˣ`.
 * `AffineEquiv.toGL`: the embedding of the affine group of a commutative ring `R` into
   `GL (Fin 2) R` sending `x ↦ a * x + b` to the matrix `!![a, b; 0, 1]`.
 
 ## Main results
 
+* `AffineEquiv.apply_eq_linear_vsub_vadd`: an affine equivalence is determined by its linear part
+  and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
   followed by the translation by the image of `0`.
 * `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
@@ -78,6 +82,12 @@ namespace AffineEquiv
 
 variable {k V₁ V₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂]
   [Module k V₂]
+
+/-- An affine equivalence is determined by its linear part and its value at a base point `a`:
+`f x = f.linear (x -ᵥ a) +ᵥ f a`. -/
+theorem apply_eq_linear_vsub_vadd {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [AddTorsor V₂ P₂]
+    (f : P₁ ≃ᵃ[k] P₂) (a x : P₁) : f x = f.linear (x -ᵥ a) +ᵥ f a := by
+  rw [← f.map_vadd, vsub_vadd]
 
 /-- An affine equivalence between modules is its linear part followed by the translation by
 `f 0`; this is `AffineMap.decomp` evaluated at a point. -/
@@ -277,6 +287,40 @@ theorem homothetyUnitsMulHom_apply_ring (c : R) (a : Rˣ) (z : R) :
     homothetyUnitsMulHom c a z = c + a * (z - c) := by
   rw [coe_homothetyUnitsMulHom_apply, AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add,
     smul_eq_mul, add_comm]
+
+/-- **The coefficients of an affine self-equivalence of a commutative ring.** The affine
+self-equivalences of `R` are the maps `x ↦ a * x + b` with `a` a unit, and this equivalence sends
+such a map to `(b, a)` (`AffineEquiv.equivProdUnits_symm_apply`). -/
+noncomputable def equivProdUnits : (R ≃ᵃ[R] R) ≃ R × Rˣ where
+  toFun f := (f 0, f.isUnit_linear_one.unit)
+  invFun p := constVAdd R R p.1 * homothetyUnitsMulHom 0 p.2
+  left_inv f := by
+    ext x
+    simp [AffineMap.homothety_apply, f.apply_eq_linear_one_mul_add x, add_comm]
+  right_inv p := by
+    set f := constVAdd R R p.1 * homothetyUnitsMulHom (0 : R) p.2
+    have hf (x : R) : f x = p.2 * x + p.1 := by
+      simp [f, AffineMap.homothety_apply, add_comm]
+    -- The linear coefficient is the difference of the values at `1` and `0`.
+    have h1 : f.linear 1 = p.2 := by simpa [hf] using (f.apply_eq_linear_one_mul_add 1).symm
+    exact Prod.ext (by simp) (Units.ext h1)
+
+/-- The translation coefficient of an affine self-equivalence `x ↦ a * x + b` is `b = f 0`. -/
+@[simp]
+theorem equivProdUnits_apply_fst (f : R ≃ᵃ[R] R) : (equivProdUnits f).1 = f 0 :=
+  (rfl)
+
+/-- The linear coefficient of an affine self-equivalence `x ↦ a * x + b` is `a = f.linear 1`. -/
+@[simp]
+theorem coe_equivProdUnits_apply_snd (f : R ≃ᵃ[R] R) :
+    ((equivProdUnits f).2 : R) = f.linear 1 :=
+  (rfl)
+
+/-- The affine self-equivalence with coefficients `(b, a)` is `x ↦ a * x + b`. -/
+@[simp]
+theorem equivProdUnits_symm_apply (p : R × Rˣ) (x : R) :
+    equivProdUnits.symm p x = p.2 * x + p.1 := by
+  simp [equivProdUnits, AffineMap.homothety_apply, add_comm]
 
 /-- The invertible matrix `!![a, b; 0, 1]` of an affine self-equivalence `x ↦ a * x + b` of a
 commutative ring. The matrices of affine maps multiply as the maps compose. -/

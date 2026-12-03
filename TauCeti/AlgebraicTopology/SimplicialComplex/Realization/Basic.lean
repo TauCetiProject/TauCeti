@@ -134,6 +134,24 @@ theorem sum_faceBarycenter_eq_one_of_subset (K : AbstractSimplicialComplex ι) (
   rw [Finset.sum_ite_mem, Finset.inter_eq_right.mpr hσs, Finset.sum_const, nsmul_eq_mul,
     mul_inv_cancel₀ hcard]
 
+/-- Pushing the barycenter of a face `σ` forward along a vertex map `f` injective on `σ` gives the
+barycenter of the image face. -/
+theorem mapDomain_faceBarycenter (K : AbstractSimplicialComplex ι) {κ : Type*} [DecidableEq κ]
+    {L : AbstractSimplicialComplex κ} {f : ι → κ} (σ : Face K) (τ : Face L)
+    (hf : Set.InjOn f σ.val) (hτ : τ.val = σ.val.image f) :
+    Finsupp.mapDomain f (faceBarycenter K σ) = faceBarycenter L τ := by
+  ext w
+  by_cases hw : w ∈ τ.val
+  · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 (hτ ▸ hw)
+    rw [Finsupp.mapDomain_apply' σ.val _ (by rw [support_faceBarycenter]) hf hv]
+    simp only [faceBarycenter_apply, hv, ↓reduceIte, hτ, Finset.mem_image_of_mem f hv,
+      Finset.card_image_of_injOn hf]
+  · rw [faceBarycenter_apply, ite_eq_right hw, ← Finsupp.notMem_support_iff]
+    intro h
+    have := Finsupp.mapDomain_support h
+    rw [support_faceBarycenter, ← hτ] at this
+    exact hw this
+
 /-- The topology induced by the coordinatewise topology on `ι → ℝ`. These are the domain
 topologies used to define the weak topology on the whole realization. -/
 instance (σ : Finset ι) : TopologicalSpace (StandardSimplex σ) :=

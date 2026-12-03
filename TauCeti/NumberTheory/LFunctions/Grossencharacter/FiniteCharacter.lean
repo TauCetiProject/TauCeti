@@ -619,7 +619,7 @@ private theorem sub_one_mem_of_valued_sub_le {𝔫 : Ideal (𝓞 K)} (h𝔫 : �
   -- Check the congruence one prime power at a time.
   rw [← Ideal.iInf_maxPowDividing_eq h𝔫ne, Submodule.mem_iInf]
   intro w
-  rw [HeightOneSpectrum.maxPowDividing]
+  rw [HeightOneSpectrum.maxPowDividing, ← Ideal.count_associates_factors_eq_multiplicity]
   by_cases hw : w ∈ 𝔪.support
   · by_cases hwv : w = v
     · subst hwv
@@ -767,7 +767,8 @@ theorem finiteConductor_dvd_iff_residueCharacter_eq_one (χ : Grossencharacter K
   rw [Ideal.dvd_iff_le]
   refine (le_sup_left (b := 𝔪.finitePart)).trans ((le_iInf fun v ↦ ?_).trans
     (Ideal.iInf_maxPowDividing_eq χ.toHeckeCharacter.finiteConductor_ne_bot).le)
-  rw [HeightOneSpectrum.maxPowDividing, χ.toHeckeCharacter.count_finiteConductor]
+  rw [HeightOneSpectrum.maxPowDividing, ← Ideal.count_associates_factors_eq_multiplicity,
+    χ.toHeckeCharacter.count_finiteConductor]
   exact le_pow_conductorExponent_of_residueCharacter_eq_one χ le_sup_right h' v
 
 end Grossencharacter
