@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2026 Tau Ceti. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tau Ceti
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+
+/-!
+# The Jacobi function
+
+`TauCeti.jacobiFunction` uses Pfaff’s transformation to evaluate the Gauss hypergeometric
+expression on the nonpositive real axis using `Complex.regularizedGaussHGFun` inside the unit disc.
+`TauCeti.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
+poles.
+-/
+
+public section
+
+namespace TauCeti
+
+/-- The Jacobi function `φ_λ^{(α,β)}(t)` (DLMF 15.9.11). For `z = -sinh² t`, Pfaff’s
+transformation (DLMF 15.8.1) replaces `z` by `z / (z - 1) ∈ [0, 1)` and the second upper
+parameter `b` by `c - b`, with prefactor `(1 - z)^(-a)`. The ordinary function is recovered
+from the regularized series by multiplying by `Γ(c)`, giving the junk value `0` at its poles. -/
+noncomputable def jacobiFunction (α β lam : ℂ) (t : ℝ) : ℂ :=
+  let a := (α + β + 1 + Complex.I * lam) / 2
+  let b := (α + β + 1 - Complex.I * lam) / 2
+  let c := α + 1
+  let z := -(Real.sinh t : ℂ) ^ 2
+  (1 - z) ^ (-a) * (Complex.Gamma c * Complex.regularizedGaussHGFun a (c - b) c (z / (z - 1)))
+
+/-- The Jacobi function is normalized to `1` at the origin when `α + 1` is not a Gamma pole. -/
+@[simp]
+theorem jacobiFunction_zero (α β lam : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) :
+    jacobiFunction α β lam 0 = 1 := by
+  have hGamma : Complex.Gamma (α + 1) ≠ 0 := Complex.Gamma_ne_zero hα
+  rw [jacobiFunction]
+  simp only [Real.sinh_zero, Complex.ofReal_zero, zero_pow (by decide : 2 ≠ 0),
+    neg_zero, sub_zero, Complex.one_cpow, zero_div, Complex.regularizedGaussHGFun_zero,
+    one_mul, mul_inv_cancel₀ hGamma]
+
+end TauCeti
