@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Integral
+public import TauCeti.Analysis.Pseudodifferential.Integral.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Contour
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Sobolev
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
