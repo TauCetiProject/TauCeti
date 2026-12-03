@@ -7,11 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
-# The Hautus eigenvector test
+# The Hautus eigenvector and rank tests
 
 The Popov–Belevitch–Hautus test reads observability and controllability off eigenvectors. An
 eigenvector `v` of the state matrix `A` with `C v = 0` spans an `A`-invariant line in the kernel
@@ -34,6 +36,8 @@ Over an algebraically closed field the converses hold: a nonzero unobservable su
 * `Matrix.isObservable_iff_forall_mulVec_eq_smul`,
   `Matrix.isControllable_iff_forall_vecMul_eq_smul`: over an algebraically closed field these
   eigenvector conditions characterize observability and controllability.
+* `Matrix.isControllable_iff_forall_rank_fromCols`: the controllability eigenvector test is
+  equivalent to full row rank of `[c I − A, B]` for every scalar `c`.
 
 ## References
 
@@ -123,6 +127,25 @@ theorem isControllable_iff_forall_vecMul_eq_smul [Fintype m] {B : Matrix n m K} 
   rw [← transpose_transpose A, ← transpose_transpose B,
     ← isObservable_iff_isControllable_transpose, isObservable_iff_forall_mulVec_eq_smul]
   simp only [mulVec_transpose, transpose_transpose]
+
+/-- **Hautus rank test.** Over an algebraically closed field, `(A, B)` is controllable if and
+only if the horizontal block matrix `[c I − A, B]` has rank `Fintype.card n`
+for every scalar `c` (Sontag, Lemma 3.3.7). -/
+theorem isControllable_iff_forall_rank_fromCols [Fintype m] {B : Matrix n m K} :
+    IsControllable A B ↔ ∀ c : K, (fromCols (c • (1 : Matrix n n K) - A) B).rank =
+      Fintype.card n := by
+  rw [isControllable_iff_forall_vecMul_eq_smul]
+  simp_rw [rank_eq_card_iff_vecMul_injective, ← coe_vecMulLinear, ← LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_bot']
+  simp only [vecMulLinear_apply, vecMul_fromCols, vecMul_sub, vecMul_smul, vecMul_one]
+  have block_eq_zero (x : n → K) (y : m → K) :
+      Sum.elim x y = 0 ↔ x = 0 ∧ y = 0 := by
+    rw [← (LinearEquiv.sumArrowLequivProdArrow n m K K).map_eq_zero_iff]
+    simp only [Prod.ext_iff, Prod.fst_zero, Prod.snd_zero, funext_iff,
+      LinearEquiv.sumArrowLequivProdArrow_apply_fst, LinearEquiv.sumArrowLequivProdArrow_apply_snd,
+      Sum.elim_inl, Sum.elim_inr]
+  simp only [block_eq_zero, sub_eq_zero, and_imp]
+  exact ⟨fun h c w hw => h c w hw.symm, fun h c w hw => h c w hw.symm⟩
 
 end IsAlgClosed
 
