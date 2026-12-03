@@ -104,9 +104,9 @@ theorem HasNonzeroTraceAround.trace_restrict_inf_iInf_genEigenspace_ne_zero
     { toSubmodule := V₀.toSubmodule ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)
       apply_mem_toSubmodule := fun g _ hx ↦
         ⟨V₀.apply_mem_toSubmodule g hx.left, (Submodule.mem_iInf _).mpr fun i ↦
-          Subrepresentation.mem_genEigenspace.mp
-            ((Subrepresentation.genEigenspace ρ (hS i) (ev i) (k i)).apply_mem_toSubmodule g
-              (Subrepresentation.mem_genEigenspace.mpr ((Submodule.mem_iInf _).mp hx.right i)))⟩ }
+          mem_genEigenspaceSubrepresentation.mp
+            ((ρ.genEigenspaceSubrepresentation (hS i) (ev i) (k i)).apply_mem_toSubmodule g
+              (mem_genEigenspaceSubrepresentation.mpr ((Submodule.mem_iInf _).mp hx.right i)))⟩ }
   have hle : Y ⊓ W.toSubmodule ≤ Y ⊓ V₀.toSubmodule := inf_le_inf_left Y inf_le_left
   have : Module.Finite R ↥(Y ⊓ W.toSubmodule) := (isNoetherian_of_le hle).finite
   revert h_maps
