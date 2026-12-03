@@ -41,12 +41,15 @@ space is normalized fibrewise to a unitary frame, which only depends on the fram
 works as well for a family of compatible complex structures `K y` that depends on the parameter `y`
 and not only on the point `f y`, such as the pullbacks of a complex structure on the vertical
 bundle of a mapping torus to its fibres
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`). Along a loop
-this gives a unitary frame that closes up
-(`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame_loop`): a frame of `(TM, J)`
-along the loop, corrected by a path of complex automorphisms joining its two ends, normalized
-fibrewise. This is a periodic unitary trivialization along a reference loop, in which the
-Conley–Zehnder indices of the orbits graded through cylinders to that loop are read.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`). Along a path
+with a seam map `D` from its start to its end, preserving `σ` and complex linear for these
+structures, this gives a unitary frame carried along the seam by `D`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_seam`): a complex frame
+along the path, corrected by a path of complex automorphisms from the identity to its defect along
+the seam, normalized fibrewise. For a loop and the identity seam map it is a unitary frame that
+closes up (`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame_loop`). This is a
+periodic unitary trivialization along a reference loop, in which the Conley–Zehnder indices of the
+orbits graded through cylinders to that loop are read.
 
 The construction starts from a frame of the complex vector bundle `(TM, J)` along `f`
 (`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame`), which exists because `Y` is
@@ -201,14 +204,68 @@ theorem Compatible.exists_continuous_unitary_frame [Fact (finrank ℝ E = 2 * fi
     fun y v ↦ (hφ₀J y v).trans (J.toContMDiff_apply 0 (f y) _)
   exact ⟨φ, hφ, hφJ, hφg, hφσ⟩
 
+omit [FiniteDimensional ℝ E] in
+/-- **Seamed unitary frames along paths.** Let `σ` be a fiberwise nondegenerate two-form on `M`,
+`G` a complex inner product space, `f : [0, 1] → M` a continuous path, `K t` complex structures on
+the tangent spaces `T_(f t) M` compatible with `σ`, and `D : T_(f 0) M ≃ T_(f 1) M` a seam map
+preserving `σ` and complex linear from `K 0` to `K 1`. Every frame `φ₀` along `f`, continuous into
+the tangent bundle and complex linear for `K`, gives a unitary frame `φ` along `f`, as in
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`, which is carried
+along the seam by `D`: `φ 1 = D ∘ φ 0`. It is the unitarization of `φ₀`, corrected by a path of
+complex automorphisms of `G` from the identity to the defect `φ₀(1)⁻¹ D φ₀(0)`. -/
+theorem IsNondegenerate.exists_continuous_unitary_frame_seam (h : σ.IsNondegenerate)
+    {f : unitInterval → M} (hf : Continuous f)
+    {K : ∀ t, AlmostComplexStructure (TangentSpace I (f t))}
+    (hK : ∀ t, (h.symplecticFormAt (f t)).Compatible (K t))
+    {D : TangentSpace I (f 0) ≃L[ℝ] TangentSpace I (f 1)}
+    (hDσ : ∀ v w, σ.eval₂ (f 1) (D v) (D w) = σ.eval₂ (f 0) v w)
+    (hDK : ∀ v, D (K 0 v) = K 1 (D v)) {φ₀ : ∀ t, G ≃L[ℝ] TangentSpace I (f t)}
+    (hφ₀ : Continuous fun q : unitInterval × G ↦ (⟨f q.1, φ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hφ₀K : ∀ t v, φ₀ t (Complex.I • v) = K t (φ₀ t v)) :
+    ∃ φ : ∀ t, G ≃L[ℝ] TangentSpace I (f t),
+      Continuous (fun q : unitInterval × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
+      (∀ t v, φ t (Complex.I • v) = K t (φ t v)) ∧
+      (∀ t v w, σ.eval₂ (f t) (φ t v) (K t (φ t w)) = (inner ℂ v w).re) ∧
+      (∀ t v w, σ.eval₂ (f t) (φ t v) (φ t w) = (inner ℂ v w).im) ∧
+      ∀ v, φ 1 v = D (φ 0 v) := by
+  -- The defect `Δ = φ₀(1)⁻¹ D φ₀(0)` along the seam is a complex automorphism, joined to the
+  -- identity by a path `P`.
+  let Δ : G ≃L[ℂ] G := (((φ₀ 0).trans D).trans (φ₀ 1).symm).complexOfMapISmul
+    (trans_symm_apply_map_of_intertwine rfl (K := fun _ ↦ K 1)
+      (fun w ↦ by rw [ContinuousLinearEquiv.trans_apply, hφ₀K, hDK]; rfl) (hφ₀K 1))
+  obtain ⟨P, hPc, hP₀, hP₁⟩ := ContinuousLinearEquiv.exists_continuous_path_refl Δ
+  -- The frame `φ₀ ∘ P` is carried along the seam by `D`.
+  let φp : ∀ t, G ≃L[ℝ] TangentSpace I (f t) := fun t ↦ ((P t).restrictScalars ℝ).trans (φ₀ t)
+  have hPc' : Continuous fun t ↦ ((P t : G →L[ℂ] G).restrictScalars ℝ : G →L[ℝ] G) :=
+    (ContinuousLinearMap.restrictScalarsIsometry ℂ G G ℝ ℝ).continuous.comp hPc
+  have hφp : Continuous fun q : unitInterval × G ↦ (⟨f q.1, φp q.1 q.2⟩ : TangentBundle I M) :=
+    hφ₀.comp (continuous_fst.prodMk ((hPc'.comp continuous_fst).clm_apply continuous_snd))
+  have hφpK (t : unitInterval) (v : G) : φp t (Complex.I • v) = K t (φp t v) := by
+    simp only [φp, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.restrictScalars_apply,
+      map_smul, hφ₀K]
+  have hφp₁ : (φp 1 : G →ₗ[ℝ] TangentSpace I (f 1)) =
+      (D : TangentSpace I (f 0) →ₗ[ℝ] TangentSpace I (f 1)) ∘ₗ (φp 0 : G →ₗ[ℝ] _) := by
+    ext v
+    simp only [φp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.trans_apply,
+      ContinuousLinearEquiv.restrictScalars_apply, hP₀, hP₁, ContinuousLinearEquiv.refl_apply, Δ,
+      ContinuousLinearEquiv.complexOfMapISmul_apply]
+    exact (φ₀ 1).apply_symm_apply _
+  obtain ⟨φ, hφc, hφK, hφg, hφσ, hφ⟩ := h.exists_continuous_unitary_frame_of_frame hf hK hφp hφpK
+  refine ⟨φ, hφc, hφK, hφg, hφσ, fun v ↦ ?_⟩
+  -- The unitarization is natural for the seam map, which carries `σ` and `K 0` to `σ` and `K 1`.
+  rw [hφ, hφ, hφp₁]
+  exact SymplecticForm.unitarization_comp (D : TangentSpace I (f 0) →ₗ[ℝ] TangentSpace I (f 1))
+    (fun a b ↦ by simp only [IsNondegenerate.symplecticFormAt_apply]; exact hDσ a b) hDK _ v
+
 /-- **Periodic unitary frames along loops.** Let `σ` be a smooth two-form on `M` with a compatible
 smooth almost complex structure `J`, and `G` a complex inner product space of half the real
 dimension of `M`. Along every continuous loop `f : [0, 1] → M`, `f 0 = f 1`, there is a unitary
 frame of the tangent bundle, as in
 `TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame`, that takes the same value at
-the two ends of the loop. It is the unitarization of a frame of the complex vector bundle `(TM, J)`
-along the loop, corrected at its end by a path of complex automorphisms of `G` that closes it
-up. -/
+the two ends of the loop. It is the seamed unitary frame
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_seam`) of a frame of the
+complex vector bundle `(TM, J)` along the loop, for the identity seam map. -/
 theorem Compatible.exists_continuous_unitary_frame_loop [Fact (finrank ℝ E = 2 * finrank ℂ G)]
     (hJ : σ.Compatible J) {f : unitInterval → M} (hf : Continuous f) (hf₀₁ : f 0 = f 1) :
     ∃ φ : ∀ t, G ≃L[ℝ] TangentSpace I (f t),
@@ -218,32 +275,20 @@ theorem Compatible.exists_continuous_unitary_frame_loop [Fact (finrank ℝ E = 2
       (∀ t v w, σ.eval₂ (f t) (φ t v) (φ t w) = (inner ℂ v w).im) ∧
       ∀ v, φ 0 v = φ 1 v := by
   obtain ⟨φc, hφc, hφcJ⟩ := (J.toContMDiff 0).exists_continuous_frame (G := G) hf
-  replace hφcJ (t : unitInterval) (v : G) : φc t (Complex.I • v) = J (f t) (φc t v) :=
-    (hφcJ t v).trans (J.toContMDiff_apply 0 (f t) _)
-  -- The frame at the end of the loop, read over its start: the tangent spaces are both the model
-  -- space, so this is the same family of maps.
-  let ψ₁ : G ≃L[ℝ] TangentSpace I (f 0) := φc 1
-  have hψ₁J (v : G) : ψ₁ (Complex.I • v) = J (f 0) (ψ₁ v) :=
-    (hφcJ 1 v).trans (J.apply_congr hf₀₁.symm _)
-  -- The defect `D = φc(1)⁻¹ φc(0)` is a complex automorphism, joined to the identity by a path `P`.
-  let D : G ≃L[ℂ] G := ((φc 0).trans ψ₁.symm).complexOfMapISmul
-    (SmoothAlmostComplexStructure.trans_symm_I_smul (hφcJ 0) hψ₁J)
-  obtain ⟨P, hPc, hP₀, hP₁⟩ := ContinuousLinearEquiv.exists_continuous_path_refl D
-  -- The frame `φc ∘ P` closes up along the loop.
-  let φp : ∀ t, G ≃L[ℝ] TangentSpace I (f t) := fun t ↦ ((P t).restrictScalars ℝ).trans (φc t)
-  have hPc' : Continuous fun t ↦ ((P t : G →L[ℂ] G).restrictScalars ℝ : G →L[ℝ] G) :=
-    (ContinuousLinearMap.restrictScalarsIsometry ℂ G G ℝ ℝ).continuous.comp hPc
-  have hφp : Continuous fun q : unitInterval × G ↦ (⟨f q.1, φp q.1 q.2⟩ : TangentBundle I M) :=
-    hφc.comp (continuous_fst.prodMk ((hPc'.comp continuous_fst).clm_apply continuous_snd))
-  have hφpJ (t : unitInterval) (v : G) : φp t (Complex.I • v) = J (f t) (φp t v) := by
-    simp only [φp, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.restrictScalars_apply,
-      map_smul, hφcJ]
-  have hφp₀₁ (v : G) : φp 0 v = φp 1 v := by
-    simp only [φp, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.restrictScalars_apply,
-      hP₀, hP₁, ContinuousLinearEquiv.refl_apply, D,
-      ContinuousLinearEquiv.complexOfMapISmul_apply]
-    exact (ψ₁.apply_symm_apply _).symm
-  obtain ⟨φ, hφ, hφJ, hφg, hφσ, hφ₀₁⟩ := hJ.exists_continuous_unitary_frame_of_frame hf hφp hφpJ
-  exact ⟨φ, hφ, hφJ, hφg, hφσ, hφ₀₁ 0 1 hf₀₁ hφp₀₁⟩
+  -- The identity seam map: the tangent spaces at the two ends are both the model space.
+  obtain ⟨φ, hφ, hφJ, hφg, hφσ, hφ₀₁⟩ := hJ.isNondegenerate.exists_continuous_unitary_frame_seam hf
+    (K := fun t ↦ J.almostComplexStructureAt (f t)) (fun t ↦ hJ.compatibleAt (f t))
+    (D := ContinuousLinearEquiv.refl ℝ (TangentSpace I (f 0)))
+    (fun v w ↦ by
+      change σ.eval₂ (f 1) v w = σ.eval₂ (f 0) v w
+      rw [hf₀₁])
+    (fun v ↦ by
+      simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+      exact J.apply_congr hf₀₁ v)
+    hφc fun t v ↦ by
+      rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+      exact (hφcJ t v).trans (J.toContMDiff_apply 0 (f t) _)
+  simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at hφJ hφg
+  exact ⟨φ, hφ, hφJ, hφg, hφσ, fun v ↦ (hφ₀₁ v).symm⟩
 
 end TauCeti.SmoothTwoForm
