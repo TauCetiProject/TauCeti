@@ -98,9 +98,8 @@ theorem conj_mulInvariantExp_eq_adjointContinuousLinearEquiv (g : G) (X : GroupL
       mulInvariantExp (adjointContinuousLinearEquiv (I := I) g X) := by
   let _ : T2Space G := I.t2Space_of_lieGroup 3
   dsimp only
-  rw [conj_mulInvariantExp, tangentAd_apply, adjointContinuousLinearMap_apply,
-    ← adjointContinuousLinearEquiv_coe]
-  rfl
+  rw [conj_mulInvariantExp, tangentAd_apply, adjointContinuousLinearMap_eq_coe,
+    ContinuousLinearEquiv.coe_coe]
 
 end Tangent
 
