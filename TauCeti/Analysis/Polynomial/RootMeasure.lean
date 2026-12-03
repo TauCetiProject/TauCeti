@@ -105,7 +105,7 @@ instance (p : ℝ[X]) : IsZeroOrProbabilityMeasure p.rootMeasure := by
 
 /-- Precomposition by an invertible affine polynomial pushes the root-counting measure forward
 under the inverse affine map. -/
-theorem rootMeasure_comp_affine (p : ℝ[X]) {a : ℝ} (b : ℝ) (ha : a ≠ 0) :
+theorem rootMeasure_comp_C_mul_X_add_C (p : ℝ[X]) {a : ℝ} (b : ℝ) (ha : a ≠ 0) :
     (p.comp (C a * X + C b)).rootMeasure = p.rootMeasure.map (fun x ↦ a⁻¹ * (x - b)) := by
   have hf : Measurable (fun x : ℝ ↦ a⁻¹ * (x - b)) := by fun_prop
   have hr : (p.comp (C a * X + C b)).roots = p.roots.map (fun x ↦ a⁻¹ * (x - b)) := by
