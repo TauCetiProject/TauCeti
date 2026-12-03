@@ -39,6 +39,8 @@ stronger form that covers *every* module, is
 
 ## Main results
 
+* `TauCeti.IsSemiperfectRing.of_forall_isNilpotent`: a ring whose radical quotient is semisimple
+  and whose radical is nil is semiperfect.
 * `TauCeti.IsSemiperfectRing.of_isSemiprimaryRing`: a semiprimary ring is semiperfect.
 * `TauCeti.IsSemiperfectRing.of_finite`: a ring finite over an Artinian ring, such as a
   finite-dimensional algebra over a field, is semiperfect.
@@ -67,14 +69,21 @@ class IsSemiperfectRing : Prop where
 
 attribute [instance] IsSemiperfectRing.isSemisimpleRing
 
-/-- **A semiprimary ring is semiperfect.** -/
-instance IsSemiperfectRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemiperfectRing R where
+variable {R} in
+/-- **A ring with semisimple radical quotient and nil radical is semiperfect**: idempotents lift
+modulo an ideal all of whose elements are nilpotent. -/
+theorem IsSemiperfectRing.of_forall_isNilpotent [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+    (h : ∀ x ∈ Ring.jacobson R, IsNilpotent x) : IsSemiperfectRing R where
   isSemisimpleRing := inferInstance
-  exists_isIdempotentElem_eq e he := by
-    refine exists_isIdempotentElem_eq_of_ker_isNilpotent (Ideal.Quotient.mk (Ring.jacobson R))
-      (fun x hx => ?_) e (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective e)) he
+  exists_isIdempotentElem_eq e he :=
+    exists_isIdempotentElem_eq_of_ker_isNilpotent (Ideal.Quotient.mk (Ring.jacobson R))
+      (fun x hx => h x (by rwa [Ideal.mk_ker] at hx)) e
+      (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective e)) he
+
+/-- **A semiprimary ring is semiperfect.** -/
+instance IsSemiperfectRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemiperfectRing R :=
+  .of_forall_isNilpotent fun x hx => by
     obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
-    rw [Ideal.mk_ker] at hx
     exact ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
 
 /-- **A ring finite over an Artinian ring is semiperfect**, for an Artinian ring `K` acting on `A`
