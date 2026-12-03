@@ -210,7 +210,7 @@ theorem integral_eq_zero_of_memLp_convolution_biotSavartKernel {μ : Measure E}
 
 /-- **A Biot–Savart velocity with zero total vorticity has finite energy.** If `ω` is integrable,
 bounded and compactly supported with `∫ ω = 0`, then its velocity `ω ⋆ K` is square integrable for
-every additive Haar measure: it is bounded, and it decays like `‖x‖⁻²`. -/
+every additive Haar measure: it is bounded, and it is `O(‖x‖⁻²)` at infinity. -/
 theorem memLp_convolution_biotSavartKernel_of_integral_eq_zero {μ : Measure E}
     [μ.IsAddHaarMeasure] (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M) (hc : HasCompactSupport ω)
     (h0 : ∫ y, ω y = 0) : MemLp (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) 2 μ := by
@@ -225,7 +225,7 @@ theorem memLp_convolution_biotSavartKernel_of_integral_eq_zero {μ : Measure E}
     (.of_forall fun x ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity), rpow_neg (by positivity), rpow_two]
   rcases le_or_gt (2 * R) ‖x‖ with hx | hx
-  · -- Far from the support the velocity decays like `‖x‖⁻²`, since `∫ ω = 0`.
+  · -- Far from the support the velocity is `O(‖x‖⁻²)`, since `∫ ω = 0`.
     have h := hfar x hx
     rw [h0, zero_smul, sub_zero] at h
     exact h.trans (by gcongr; exact le_add_of_nonneg_right (by positivity))
