@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
 # Quadratic reflection of double Dirichlet series variables
 
-The variable change `quadraticReflection` sends `(s, w)` to `(1 - s, s + w - 1 / 2)`.
-It is an involution by `quadraticReflection_involutive`, and
-`quadraticReflection_eq_self_iff` identifies its fixed locus as the line `s = 1 / 2`.
+The variable change `quadraticReflectionVars` sends `(s, w)` to `(1 - s, s + w - 1 / 2)`.
+It is a continuous involution by `continuous_quadraticReflectionVars` and
+`quadraticReflectionVars_involutive`, packaged as `quadraticReflectionVarsEquiv`.
+The theorem `quadraticReflectionVars_eq_self_iff` identifies its fixed locus as the line
+`s = 1 / 2`.
 
 See V. Blomer, *Subconvexity for a double Dirichlet series*, Compos. Math. 147 (2011),
 Lemma 2 and equations (31)–(35).
@@ -25,34 +27,74 @@ namespace TauCeti.LFunctions.DoubleDirichlet
 
 /-- The change of variables `(s, w) ↦ (1 - s, s + w - 1 / 2)` in the quadratic
 double Dirichlet series functional equation. -/
-noncomputable def quadraticReflection (z : ℂ × ℂ) : ℂ × ℂ :=
+noncomputable def quadraticReflectionVars (z : ℂ × ℂ) : ℂ × ℂ :=
   (1 - z.1, z.1 + z.2 - 1 / 2)
 
-/-- The first coordinate of `quadraticReflection`. -/
+/-- The first coordinate of `quadraticReflectionVars`. -/
 @[simp]
-theorem quadraticReflection_fst (z : ℂ × ℂ) : (quadraticReflection z).1 = 1 - z.1 := by
-  rw [quadraticReflection]
+theorem quadraticReflectionVars_fst (z : ℂ × ℂ) : (quadraticReflectionVars z).1 = 1 - z.1 := by
+  rw [quadraticReflectionVars]
 
-/-- The second coordinate of `quadraticReflection`. -/
+/-- The second coordinate of `quadraticReflectionVars`. -/
 @[simp]
-theorem quadraticReflection_snd (z : ℂ × ℂ) : (quadraticReflection z).2 = z.1 + z.2 - 1 / 2 := by
-  rw [quadraticReflection]
+theorem quadraticReflectionVars_snd (z : ℂ × ℂ) :
+    (quadraticReflectionVars z).2 = z.1 + z.2 - 1 / 2 := by
+  rw [quadraticReflectionVars]
 
-/-- Applying `quadraticReflection` twice returns the original pair. -/
-theorem quadraticReflection_involutive : Function.Involutive quadraticReflection := by
+/-- The pair form of `quadraticReflectionVars`. -/
+theorem quadraticReflectionVars_eq_pair (z : ℂ × ℂ) :
+    quadraticReflectionVars z = (1 - z.1, z.1 + z.2 - 1 / 2) := by
+  rw [quadraticReflectionVars]
+
+/-- The value of `quadraticReflectionVars` on a pair. -/
+@[simp]
+theorem quadraticReflectionVars_mk (s w : ℂ) :
+    quadraticReflectionVars (s, w) = (1 - s, s + w - 1 / 2) :=
+  quadraticReflectionVars_eq_pair (s, w)
+
+/-- The involution property of the variable reflection. -/
+theorem quadraticReflectionVars_involutive : Function.Involutive quadraticReflectionVars := by
   intro z
-  apply Prod.ext <;> simp only [quadraticReflection_fst, quadraticReflection_snd] <;> ring
+  apply Prod.ext <;> simp only [quadraticReflectionVars_fst, quadraticReflectionVars_snd] <;> ring
 
-/-- A pair is fixed by `quadraticReflection` exactly when its first coordinate is `1 / 2`;
+/-- Two applications of the variable reflection cancel, before expanding a literal pair. -/
+@[simp↓]
+theorem quadraticReflectionVars_quadraticReflectionVars (z : ℂ × ℂ) :
+    quadraticReflectionVars (quadraticReflectionVars z) = z := quadraticReflectionVars_involutive z
+
+/-- The equivalence induced by the involution `quadraticReflectionVars`. -/
+noncomputable def quadraticReflectionVarsEquiv : ℂ × ℂ ≃ ℂ × ℂ :=
+  quadraticReflectionVars_involutive.toPerm quadraticReflectionVars
+
+/-- The reflection equivalence acts by the variable reflection. -/
+@[simp]
+theorem coe_quadraticReflectionVarsEquiv :
+    ⇑quadraticReflectionVarsEquiv = quadraticReflectionVars :=
+  quadraticReflectionVars_involutive.coe_toPerm
+
+/-- The reflection equivalence is its own inverse. -/
+@[simp]
+theorem quadraticReflectionVarsEquiv_symm :
+    quadraticReflectionVarsEquiv.symm = quadraticReflectionVarsEquiv :=
+  quadraticReflectionVars_involutive.toPerm_symm
+
+/-- The reflection of variables is continuous. -/
+@[fun_prop]
+theorem continuous_quadraticReflectionVars : Continuous quadraticReflectionVars := by
+  fun_prop [quadraticReflectionVars]
+
+/-- A pair is fixed by `quadraticReflectionVars` exactly when its first coordinate is `1 / 2`;
 the second coordinate is unrestricted. -/
 @[simp]
-theorem quadraticReflection_eq_self_iff (z : ℂ × ℂ) : quadraticReflection z = z ↔ z.1 = 1 / 2 := by
+theorem quadraticReflectionVars_eq_self_iff (z : ℂ × ℂ) :
+    quadraticReflectionVars z = z ↔ z.1 = 1 / 2 := by
   constructor
   · intro h
     have hfst : 1 - z.1 = z.1 := by
-      simpa only [quadraticReflection_fst] using congrArg Prod.fst h
+      simpa only [quadraticReflectionVars_fst] using congrArg Prod.fst h
     linear_combination -hfst / 2
   · intro hs
-    apply Prod.ext <;> simp only [quadraticReflection_fst, quadraticReflection_snd, hs] <;> ring
+    apply Prod.ext <;>
+      simp only [quadraticReflectionVars_fst, quadraticReflectionVars_snd, hs] <;> ring
 
 end TauCeti.LFunctions.DoubleDirichlet
