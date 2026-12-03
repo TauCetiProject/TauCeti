@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Co
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Congruence
 import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -23,9 +24,10 @@ Let `A` be a subring of a field `K` and `g ∈ GLₙ(A)`. Suppose that `g` reduc
 characteristic `q'`, for distinct primes `q` and `q'`. Then `g` is neat in `GLₙ(K)`: its
 eigenvalues in `K` generate a torsion-free subgroup of `Kˣ`.
 
-The eigenvalues of `g` and their inverses are integral over `A`. Choose a prime `P` of the
-integral closure `C` of `A` in `K` lying over a maximal ideal of `A` that contains the kernel of
-the reduction of characteristic `q`. With `N = q ^ a` and `g ^ N ≡ 1`, the characteristic
+The eigenvalues of `g` and their inverses are integral over `A`
+(`Matrix.isIntegral_of_hasEigenvalue_map`). Choose a prime `P` of the integral closure `C` of `A`
+in `K` lying over a maximal ideal of `A` that contains the kernel of the reduction of
+characteristic `q`. With `N = q ^ a` and `g ^ N ≡ 1`, the characteristic
 polynomial of `g ^ N` is `(X - 1) ^ n` modulo `P`, so every eigenvalue `λ` satisfies
 `λ ^ N ≡ 1 (mod P)` (`Matrix.sub_one_mem_of_aeval_charpoly_eq_zero`), and hence so does every
 element of the group they generate. A root of unity of `C` congruent to `1` modulo `P` has
@@ -33,11 +35,13 @@ element of the group they generate. A root of unity of `C` congruent to `1` modu
 (`TauCeti.exists_pow_prime_pow_eq_one_of_sub_one_mem`). So a root of unity in the eigenvalue
 group has both `q`-power and `q'`-power order, and is `1`.
 
-This is the criterion by which a compact open level `K = ∏_v K_v` of an adelic group is neat as
-soon as two of its factors `K_v`, `K_{v'}` are pro-`q` and pro-`q'` groups for distinct residue
-characteristics `q ≠ q'`, for instance pro-`v` Iwahori subgroups: every element of an arithmetic
-intersection `G(F) ∩ x K x⁻¹` satisfies the hypotheses at `v` and at `v'`. A single such factor
-does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
+This is the elementwise criterion behind the neatness of a compact open level `K = ∏_v K_v` of
+an adelic group two of whose factors `K_v`, `K_{v'}` are pro-`q` and pro-`q'` groups for distinct
+residue characteristics `q ≠ q'`, for instance pro-`v` Iwahori subgroups. Applying it to an element
+of an arithmetic intersection `G(F) ∩ x K x⁻¹` takes a further step, not carried out here: the
+element must first be conjugated into `GLₙ` of a ring that is integral at `v` and at `v'`, whose
+reductions at `v` and `v'` then have `q`-power and `q'`-power order. A single such factor does not
+suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
 
 ## Main results
 
@@ -66,19 +70,6 @@ section Neat
 
 variable {n A K : Type*} [Fintype n] [DecidableEq n] [CommRing A] [Field K] [Algebra A K]
 
-/-- An eigenvalue in `K` of the image of `g ∈ GLₙ(A)` is a root of the characteristic polynomial
-of `g`, so it is integral over `A`. -/
-private theorem aeval_charpoly_eq_zero_of_hasEigenvalue {g : GL n A} {μ : K}
-    (hμ : Module.End.HasEigenvalue (toLin (map (algebraMap A K) g) : Module.End K (n → K)) μ) :
-    aeval μ (g : Matrix n n A).charpoly = 0 := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, coe_toLin, Matrix.charpoly_mulVecLin] at hμ
-  have hmap : ((map (algebraMap A K) g : GL n K) : Matrix n n K) =
-      (g : Matrix n n A).map (algebraMap A K) := by
-    ext i j
-    rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply]
-  rw [hmap, Matrix.charpoly_map] at hμ
-  rwa [aeval_def, ← eval_map]
-
 /-- The units of the integral closure `C` of `A` in `K` whose `N`-th power is congruent to `1`
 modulo the ideal `P` of `C`, as a subgroup of `Kˣ`. -/
 private noncomputable def congruenceUnits (P : Ideal (integralClosure A K)) (N : ℕ) :
@@ -86,6 +77,17 @@ private noncomputable def congruenceUnits (P : Ideal (integralClosure A K)) (N :
   ((rootsOfUnity N (integralClosure A K ⧸ P)).comap
     (Units.map (Ideal.Quotient.mk P).toMonoidHom)).map
       (Units.map (integralClosure A K).val.toMonoidHom)
+
+/-- An element of `Kˣ` lies in `congruenceUnits P N` exactly when it is a unit `u` of the integral
+closure with `u ^ N ≡ 1` modulo `P`. -/
+private theorem mem_congruenceUnits_iff {P : Ideal (integralClosure A K)} {N : ℕ} {z : Kˣ} :
+    z ∈ congruenceUnits P N ↔ ∃ u : (integralClosure A K)ˣ,
+      (u : integralClosure A K) ^ N - 1 ∈ P ∧
+        Units.map (integralClosure A K).val.toMonoidHom u = z := by
+  refine exists_congr fun u ↦ and_congr_left' ?_
+  rw [SetLike.mem_coe, Subgroup.mem_comap, mem_rootsOfUnity, ← Ideal.Quotient.eq, map_one,
+    Units.ext_iff]
+  simp
 
 /-- If `g` reduces under `f` to an element killed by `N`, then its eigenvalue group lies in the
 units of the integral closure whose `N`-th power is `1` modulo any prime `P` over `ker f`. -/
@@ -95,20 +97,23 @@ private theorem eigenvalueSubgroup_le_congruenceUnits {B : Type*} [CommRing B] {
     eigenvalueSubgroup (toLin (map (algebraMap A K) g)) ≤ congruenceUnits P N := by
   rw [eigenvalueSubgroup_le_iff]
   intro μ hμ
+  -- The image of `h ∈ GLₙ(A)` acts on `Kⁿ` as the matrix of `h` mapped to `K`.
+  have hlin (h : GL n A) : (toLin (map (algebraMap A K) h) : Module.End K (n → K)) =
+      ((h : Matrix n n A).map (algebraMap A K)).mulVecLin := by
+    simp [coe_toLin, Matrix.GeneralLinearGroup.map]
   -- `μ` and `μ⁻¹` are eigenvalues of `g` and `g⁻¹`, hence integral over `A`.
   have hint : ∀ {h : GL n A} {ν : Kˣ},
       Module.End.HasEigenvalue (toLin (map (algebraMap A K) h) : Module.End K (n → K)) ν →
-        (ν : K) ∈ integralClosure A K := fun hν ↦
-    ⟨_, Matrix.charpoly_monic _, by
-      rw [← aeval_def]
-      exact aeval_charpoly_eq_zero_of_hasEigenvalue hν⟩
+        (ν : K) ∈ integralClosure A K := fun hν ↦ by
+    rw [hlin] at hν
+    exact Matrix.isIntegral_of_hasEigenvalue_map hν
   have hμinv : Module.End.HasEigenvalue
       (toLin (map (algebraMap A K) g⁻¹) : Module.End K (n → K)) (μ⁻¹ : Kˣ) := by
     rw [map_inv, map_inv, hasEigenvalue_inv_iff, inv_inv]
     exact hμ
   let u : (integralClosure A K)ˣ :=
     ⟨⟨μ, hint hμ⟩, ⟨(μ⁻¹ : Kˣ), hint hμinv⟩, Subtype.ext μ.mul_inv, Subtype.ext μ.inv_mul⟩
-  refine Subgroup.mem_map.mpr ⟨u, ?_, Units.ext rfl⟩
+  refine mem_congruenceUnits_iff.mpr ⟨u, ?_, Units.ext (by simp [u])⟩
   -- `μ ^ N` is an eigenvalue of `g ^ N`, which reduces to `1`.
   have hμN : Module.End.HasEigenvalue
       (toLin (map (algebraMap A K) (g ^ N)) : Module.End K (n → K)) ((μ : K) ^ N) := by
@@ -119,31 +124,24 @@ private theorem eigenvalueSubgroup_le_congruenceUnits {B : Type*} [CommRing B] {
     apply Subtype.val_injective
     rw [← (integralClosure A K).val_apply, ← aeval_algHom_apply, Subalgebra.val_apply,
       SubmonoidClass.coe_pow, ZeroMemClass.coe_zero]
-    exact aeval_charpoly_eq_zero_of_hasEigenvalue hμN
+    rw [hlin] at hμN
+    exact Matrix.aeval_charpoly_eq_zero_of_hasEigenvalue_map hμN
   have hM : ((g ^ N : GL n A) : Matrix n n A).map f = 1 := by
     ext i j
     rw [Matrix.map_apply, ← Matrix.GeneralLinearGroup.map_apply, map_pow, hg, Units.val_one]
-  have hcong := Matrix.sub_one_mem_of_aeval_charpoly_eq_zero hM hP hroot
-  rw [Subgroup.mem_comap, mem_rootsOfUnity, ← map_pow, Units.ext_iff, Units.coe_map,
-    Units.val_one]
-  exact (Ideal.Quotient.eq.mpr (by rwa [Units.val_pow_eq_pow_val])).trans (map_one _)
+  rw [← Units.val_pow_eq_pow_val]
+  exact Matrix.sub_one_mem_of_aeval_charpoly_eq_zero hM hP hroot
 
 /-- An element of finite order of `congruenceUnits P N`, for a proper ideal `P` containing a
 prime `q`, has order dividing `N * q ^ k` for some `k`. -/
 private theorem exists_pow_mul_prime_pow_eq_one {P : Ideal (integralClosure A K)} (hP : P ≠ ⊤)
     {q : ℕ} (hq : q.Prime) (hqP : (q : integralClosure A K) ∈ P) {N : ℕ} {z : Kˣ}
     (hz : z ∈ congruenceUnits P N) (hfin : IsOfFinOrder z) : ∃ k, z ^ (N * q ^ k) = 1 := by
-  obtain ⟨u, hu, rfl⟩ := Subgroup.mem_map.mp hz
+  obtain ⟨u, hmem, rfl⟩ := mem_congruenceUnits_iff.mp hz
   have hι : Function.Injective (Units.map (integralClosure A K).val.toMonoidHom) :=
     Units.map_injective Subtype.val_injective
   have hm : orderOf u ≠ 0 :=
     (orderOf_injective _ hι u ▸ hfin.orderOf_pos).ne'
-  -- The `N`-th power of `u` is a root of unity congruent to `1` modulo `P`.
-  have hmem : (u : integralClosure A K) ^ N - 1 ∈ P := by
-    rw [Subgroup.mem_comap, mem_rootsOfUnity, ← map_pow, Units.ext_iff, Units.coe_map,
-      Units.val_one] at hu
-    rw [← Ideal.Quotient.eq, map_one, map_pow]
-    exact hu
   obtain ⟨k, hk⟩ := exists_pow_prime_pow_eq_one_of_sub_one_mem hP hq hqP hm
     (by rw [← pow_mul, mul_comm, pow_mul, ← Units.val_pow_eq_pow_val, pow_orderOf_eq_one,
       Units.val_one, one_pow]) hmem

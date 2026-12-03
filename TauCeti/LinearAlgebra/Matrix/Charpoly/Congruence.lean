@@ -154,14 +154,14 @@ theorem sub_one_mem_of_aeval_charpoly_eq_zero {n A B S : Type*} [Fintype n] [Dec
     (hμ : aeval μ M.charpoly = 0) : μ - 1 ∈ Q := by
   -- `M` reduces to the identity in `S ⧸ Q`, whose characteristic polynomial is `(X - 1) ^ n`.
   have hMQ : M.map (algebraMap A (S ⧸ Q)) = 1 := by
+    -- `M` and `1` agree under `f`, so entrywise modulo `ker f ≤ Q.under A`, hence modulo `Q`.
+    have hM1 : M.map f = (1 : Matrix n n A).map f := by simpa using hM
+    have hQ : Q.under A ≤ RingHom.ker (algebraMap A (S ⧸ Q)) := fun x hx ↦ by
+      simpa using Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_comap.mp hx)
+    rw [← Matrix.map_one (algebraMap A (S ⧸ Q)) (map_zero _) (map_one _)]
     ext i j
-    have hij : M i j - (1 : Matrix n n A) i j ∈ Q.under A := hf <| by
-      rw [RingHom.mem_ker, map_sub, ← Matrix.map_apply (f := f), hM, ← Matrix.map_apply (f := f),
-        Matrix.map_one f f.map_zero f.map_one, sub_self]
-    rw [← Matrix.map_one (algebraMap A (S ⧸ Q)) (map_zero _) (map_one _), Matrix.map_apply,
-      Matrix.map_apply, ← sub_eq_zero, ← map_sub, IsScalarTower.algebraMap_apply A S (S ⧸ Q),
-      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
-    exact hij
+    exact (RingHom.sub_mem_ker_iff _).mp
+      (hQ (hf ((RingHom.sub_mem_ker_iff f).mpr congr($hM1 i j))))
   have h : aeval (Ideal.Quotient.mk Q μ) M.charpoly = 0 := by
     rw [← Ideal.Quotient.mkₐ_eq_mk A, aeval_algHom_apply, hμ, map_zero]
   rw [aeval_def, ← eval_map, ← Matrix.charpoly_map, hMQ, Matrix.charpoly_one, eval_pow, eval_sub,

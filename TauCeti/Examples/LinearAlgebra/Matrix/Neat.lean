@@ -169,7 +169,8 @@ theorem exists_mem_upperUnitriangularCongruenceSubgroup_three_not_isNeat :
       ¬ IsNeat (toLin (map (algebraMap ℤ ℂ) g)) := by
   let g : GL (Fin 2) ℤ :=
     Matrix.SpecialLinearGroup.toGL ⟨!![1, 1; -3, -2], by simp [Matrix.det_fin_two]⟩
-  have hcoe : (g : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 1; -3, -2] := rfl
+  have hcoe : (g : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 1; -3, -2] :=
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix _
   refine ⟨g, ?_, fun hneat ↦ ?_⟩
   · rw [mem_upperUnitriangularCongruenceSubgroup_iff, hcoe]
     refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
