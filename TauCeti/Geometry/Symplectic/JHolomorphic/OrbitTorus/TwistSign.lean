@@ -109,7 +109,7 @@ theorem orbitTorusOperator_comp_equivRealProdCLM_symm_apply
   rw [orbitTorusOperator_apply, equivRealProdCLM.symm.comp_right_fderiv,
     ContinuousLinearEquiv.symm_apply_apply, conjWirtingerDeriv_apply]
   simp only [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
-    equivRealProdCLM_symm_apply, stdComplexLineReal, stdComplexLineImag,
+    equivRealProdCLM_symm_apply, stdComplexLineReal_eq, stdComplexLineImag_eq,
     smul_apply, ContinuousLinearMap.id_apply, equivRealProdCLM_apply, Complex.re_add_im,
     Complex.ofReal_one, Complex.ofReal_zero, zero_mul, add_zero, one_mul, zero_add, smul_eq_mul,
     mul_one, hνμ z]

@@ -232,10 +232,9 @@ theorem exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one [
   have hfd (z w : ℝ × ℝ) : fderiv ℝ (fstAverage ρ u) z w =
       w.1 • fstAverage (deriv ρ) u z +
         w.2 • J₀ (fstAverage (deriv ρ) u z + S z.2 (fstAverage ρ u z)) := by
-    have hw : w = w.1 • stdComplexLineReal + w.2 • stdComplexLineImag := by
-      simp [stdComplexLineReal, stdComplexLineImag]
+    have hw := stdComplexLine_eq_smul_real_add_smul_imag w
     have hs' : fderiv ℝ (fstAverage ρ u) z stdComplexLineReal = fstAverage (deriv ρ) u z :=
-      fderiv_fstAverage_apply_one_zero hρ2 hρs hu z
+      stdComplexLineReal_eq ▸ fderiv_fstAverage_apply_one_zero hρ2 hρs hu z
     have hDz := hD' z
     rw [orbitTorusOperator_apply, hs'] at hDz
     have hJ : J₀ (fderiv ℝ (fstAverage ρ u) z stdComplexLineImag) =
@@ -249,7 +248,7 @@ theorem exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one [
         _ = J₀ (fstAverage (deriv ρ) u z + S z.2 (fstAverage ρ u z)) := by
           rw [hJ, map_neg, neg_neg]
     rw [hw, map_add, map_smul, map_smul, ht', hs']
-    simp [stdComplexLineReal, stdComplexLineImag]
+    simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
   rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num, contDiff_succ_iff_fderiv]
   refine ⟨hw1.differentiable one_ne_zero, by simp, contDiff_clm_apply_iff.2 fun w ↦ ?_⟩
   simp_rw [hfd]
