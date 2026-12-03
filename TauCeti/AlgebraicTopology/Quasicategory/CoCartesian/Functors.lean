@@ -20,6 +20,11 @@ imposed on transformation edges.
 Composition and units restrict from relative internal homs. The case with source `𝟙 B`
 recovers `SSet.coCartesianSections q`.
 
+The vertices of `SSet.coCartesianFunctors p q` are the coCartesian functors
+`SSet.CoCartesianFunctor p q`: maps over `B` sending `p`-coCartesian edges to `q`-coCartesian
+edges, with their identities, composites and induced maps of fibres. Over the nerve of the category
+of finite pointed sets they are the symmetric monoidal functors.
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, §3.1.3 (marked mapping objects) and
@@ -202,5 +207,95 @@ lemma coCartesianFunctors_id_left (q : Y ⟶ B) :
   funext f
   exact propext ⟨fun h _ _ e ↦ h e (Edge.isCoCartesian_of_isIso _ _),
     fun h _ _ e _ ↦ h e⟩
+
+/-! ### CoCartesian functors -/
+
+/-- A coCartesian functor from `p : X ⟶ B` to `q : Y ⟶ B`: a map `X ⟶ Y` over `B` sending
+`p`-coCartesian edges to `q`-coCartesian edges. -/
+@[ext]
+structure CoCartesianFunctor (p : X ⟶ B) (q : Y ⟶ B) where
+  /-- The underlying map of total spaces. -/
+  hom : X ⟶ Y
+  hom_comp : hom ≫ q = p
+  isCoCartesian_map {x y : X _⦋0⦌} (f : Edge x y) (hf : f.IsCoCartesian p) :
+    (f.map hom).IsCoCartesian q
+
+attribute [reassoc (attr := simp)] CoCartesianFunctor.hom_comp
+
+namespace CoCartesianFunctor
+
+/-- The identity coCartesian functor. -/
+def id (p : X ⟶ B) : CoCartesianFunctor p p where
+  hom := 𝟙 X
+  hom_comp := Category.id_comp p
+  isCoCartesian_map f hf := hf.of_edge_eq (by simp)
+
+@[simp]
+lemma id_hom (p : X ⟶ B) : (id p).hom = 𝟙 X :=
+  (rfl)
+
+/-- The composite of two coCartesian functors. -/
+def comp (F : CoCartesianFunctor p q) (G : CoCartesianFunctor q r) : CoCartesianFunctor p r where
+  hom := F.hom ≫ G.hom
+  hom_comp := by simp
+  isCoCartesian_map f hf :=
+    (G.isCoCartesian_map _ (F.isCoCartesian_map f hf)).of_edge_eq (by simp)
+
+@[simp]
+lemma comp_hom (F : CoCartesianFunctor p q) (G : CoCartesianFunctor q r) :
+    (F.comp G).hom = F.hom ≫ G.hom :=
+  (rfl)
+
+@[simp]
+lemma id_comp (F : CoCartesianFunctor p q) : (id p).comp F = F :=
+  CoCartesianFunctor.ext (Category.id_comp _)
+
+@[simp]
+lemma comp_id (F : CoCartesianFunctor p q) : F.comp (id q) = F :=
+  CoCartesianFunctor.ext (Category.comp_id _)
+
+lemma comp_assoc (F : CoCartesianFunctor p q) (G : CoCartesianFunctor q r)
+    (H : CoCartesianFunctor r s) : (F.comp G).comp H = F.comp (G.comp H) :=
+  CoCartesianFunctor.ext (Category.assoc _ _ _)
+
+/-- The map `X_b ⟶ Y_b` of fibres over a vertex `b` induced by a coCartesian functor. -/
+abbrev fiberMap (F : CoCartesianFunctor p q) (b : B _⦋0⦌) :
+    (fiber p b : SSet) ⟶ (fiber q b : SSet) :=
+  fiber.map F.hom F.hom_comp b
+
+/-- The identity coCartesian functor induces the identity on fibres. -/
+@[simp]
+lemma id_fiberMap (p : X ⟶ B) (b : B _⦋0⦌) : (id p).fiberMap b = 𝟙 _ :=
+  fiber.map_id _ _
+
+/-- A composite of coCartesian functors induces the composite on fibres. -/
+@[simp]
+lemma comp_fiberMap (F : CoCartesianFunctor p q) (G : CoCartesianFunctor q r) (b : B _⦋0⦌) :
+    (F.comp G).fiberMap b = F.fiberMap b ≫ G.fiberMap b :=
+  fiber.map_comp _ _ _ _ _
+
+/-- CoCartesian functors are the vertices of the simplicial set `SSet.coCartesianFunctors p q`. -/
+def equivObj₀ : CoCartesianFunctor p q ≃ (coCartesianFunctors p q : SSet) _⦋0⦌ where
+  toFun F := coCartesianFunctors.obj₀Equiv.symm ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map⟩
+  invFun f :=
+    { hom := (coCartesianFunctors.obj₀Equiv f).val.val
+      hom_comp := (coCartesianFunctors.obj₀Equiv f).val.property
+      isCoCartesian_map e := (coCartesianFunctors.obj₀Equiv f).property e }
+  left_inv F := by ext1; simp only [Equiv.apply_symm_apply]
+  right_inv f := by simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
+
+/-- The vertex of a coCartesian functor is that of its underlying map over the base. -/
+@[simp]
+lemma equivObj₀_apply (F : CoCartesianFunctor p q) :
+    dsimp% equivObj₀ F =
+      coCartesianFunctors.obj₀Equiv.symm ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map⟩ :=
+  (rfl)
+
+@[simp]
+lemma equivObj₀_symm_apply_hom (f : (coCartesianFunctors p q : SSet) _⦋0⦌) :
+    dsimp% (equivObj₀.symm f).hom = (coCartesianFunctors.obj₀Equiv f).val.val :=
+  (rfl)
+
+end CoCartesianFunctor
 
 end SSet
