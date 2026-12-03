@@ -48,14 +48,8 @@ theorem IsEffectiveCartier.ringKrullDim_stalk_subscheme_add_one_le (hI : I.IsEff
     (z : I.subscheme) :
     ringKrullDim (I.subscheme.presheaf.stalk z) + 1 ≤
       ringKrullDim (X.presheaf.stalk (I.subschemeι z)) := by
-  -- The local ring of the divisor is the ambient local ring modulo the stalk ideal.
-  let e : X.presheaf.stalk (I.subschemeι z) ⧸ I.stalkIdeal (I.subschemeι z) ≃+*
-      I.subscheme.presheaf.stalk z :=
-    (Ideal.quotEquivOfEq (by rw [Scheme.Hom.ker_stalkMap_of_isClosedImmersion,
-      ker_subschemeι])).trans
-      (RingHom.quotientKerEquivOfSurjective (I.subschemeι.stalkMap_surjective z))
   obtain ⟨a, ha, hIa⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
-  rw [← ringKrullDim_eq_of_ringEquiv e, hIa]
+  rw [← ringKrullDim_eq_of_ringEquiv (I.stalkQuotientStalkIdealEquiv z), hIa]
   exact ringKrullDim_quotient_succ_le_of_nonZeroDivisor
     (isLeftRegular_iff_isRegular.mp ha.isLeftRegular).mem_nonZeroDivisors
 
