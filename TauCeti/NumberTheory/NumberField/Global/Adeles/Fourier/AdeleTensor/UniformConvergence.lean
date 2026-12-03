@@ -33,7 +33,7 @@ covers every topology on `GL(V_𝔸)` making `g ↦ g⁻¹ y` continuous (take `
 (`tendstoUniformlyOn_tsum_norm_smul_add_one_tmul`). Only the continuity of the inverses enters,
 since the bound uses that `x + 1 ⊗ v = g⁻¹ (g (x + 1 ⊗ v))` stays controlled by `g (x + 1 ⊗ v)`.
 It cannot be dropped: over `ℚ`, the adeles `aₙ` equal to `1` except for `pₙ` at the `n`-th prime
-tend to `1` in `𝔸`, but `∑_{ξ ∈ ℚ} |f (aₙ ξ)|` for `f = exp (-π x_∞²) ⊗ 1_Ẑ` grows like `pₙ`.
+tend to `1` in `𝔸`, but `∑_{ξ ∈ ℚ} |f (aₙ ξ)|` for `f = exp (-π x_∞²) ⊗ 1_{∏ ℤ_p}` grows like `pₙ`.
 
 The proof gives a summable majorant
 (`exists_summable_forall_norm_comp_linearEquiv_add_one_tmul_le`). In the coordinates of a
