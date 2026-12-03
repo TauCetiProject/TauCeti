@@ -85,7 +85,8 @@ theorem pointsMulEquiv_mapValue (R : Type u) [CommRing R] {ι : Type*} [Finite �
     Symplectic.pointsMulEquiv_mapValue]
 
 /-- The subgroup of actual symplectic matrix tuples cut out by a Hopf ideal of the product. -/
-noncomputable abbrev matrixSubgroup (k : Type u) [CommRing k] {ι : Type*} [Finite ι] (m : ι → ℕ)
+@[expose]
+noncomputable def matrixSubgroup (k : Type u) [CommRing k] {ι : Type*} [Finite ι] (m : ι → ℕ)
     (I : HopfIdeal k (coordinateHopfAlgebra k m)) (K : Type v) [CommRing K] [Algebra k K] :
     Subgroup (∀ i, GLSymplecticFin (m i) K) :=
   (CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k m) I (CommAlgCat.of k K)).map
