@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Normalized.Antisymmetrization
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 import Mathlib.Algebra.Module.ULift
 import Mathlib.Data.Fintype.Perm
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Derivation
 
@@ -90,6 +91,18 @@ theorem hkrProjection_tensor (n : ℕ) (a : Fin (n + 1) → A) :
       a 0 • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i.succ)) := by
   rw [hkrProjection, lift_tensor]
   exact hkrMultilinear_apply R A n a
+
+/-- The HKR projection of `c ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n)` is `sgn σ • c da₁ ∧ ⋯ ∧ daₙ`. -/
+theorem hkrProjection_tensor_cons_comp_perm (n : ℕ) (c : A) (a : Fin n → A)
+    (σ : Equiv.Perm (Fin n)) :
+    hkrProjection R A n (tensor R A n (Fin.cons c (a ∘ σ))) =
+      (Equiv.Perm.sign σ : ℤ) •
+        c • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
+  rw [hkrProjection_tensor]
+  simp only [Fin.cons_zero, Fin.cons_succ]
+  rw [← Function.comp_def (KaehlerDifferential.D R A) (a ∘ σ), ← Function.comp_assoc,
+    AlternatingMap.map_perm]
+  simp [smul_comm (Equiv.Perm.sign σ : ℤ) c, Units.smul_def, Function.comp_def]
 
 
 /-- In degree zero the HKR projection is the canonical identification with the algebra. -/
@@ -203,22 +216,10 @@ theorem hkrProjectionChainMap_f (n : ℕ) (x : (chainComplex R A).X n) :
       hkrProjection R A n ((chainComplexXIso R A n).hom x) := by
   simp [hkrProjectionChainMap, ChainComplex.ofHom, hkrComponent]
 
-private theorem toCycles_comp_hkrComponent (n : ℕ) :
-    ((chainComplex R A).sc n).toCycles ≫ (chainComplex R A).iCycles n ≫
-      hkrComponent R A n = 0 := by
-  rw [← Category.assoc, HomologicalComplex.iCycles, ShortComplex.toCycles_i]
-  rw [HomologicalComplex.shortComplexFunctor_obj_f]
-  have h (i : ℕ) : (chainComplex R A).d i n ≫ hkrComponent R A n = 0 := by
-    by_cases hi : i = n + 1
-    · subst i
-      exact hkrProjection_d R A n
-    · rw [(chainComplex R A).shape _ _ (fun h ↦ hi h.symm), zero_comp]
-  exact h _
-
 private def hkrHomologyProjectionLifted (n : ℕ) :
     (chainComplex R A).homology n ⟶ (hkrTargetComplex R A).X n :=
-  ((chainComplex R A).sc n).descHomology ((chainComplex R A).iCycles n ≫ hkrComponent R A n)
-    (toCycles_comp_hkrComponent R A n)
+  (chainComplex R A).descHomology (hkrComponent R A n) (n + 1) (ChainComplex.prev ℕ n)
+    (hkrProjection_d R A n)
 
 /-- The projection induced by HKR on normalized Hochschild homology. -/
 def hkrHomologyProjection (n : ℕ) :
@@ -233,7 +234,7 @@ theorem hkrHomologyProjection_homologyπ (n : ℕ) (z : (chainComplex R A).cycle
       hkrProjection R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
   have h : (chainComplex R A).homologyπ n ≫ hkrHomologyProjectionLifted R A n =
       (chainComplex R A).iCycles n ≫ hkrComponent R A n :=
-    ShortComplex.π_descHomology _ _ _
+    HomologicalComplex.homologyπ_descHomology _ _ _ _ _
   exact congrArg (fun w ↦ ((hkrTargetComplexXIso R A n).hom w).down)
     (ConcreteCategory.congr_hom h z)
 
@@ -246,12 +247,8 @@ theorem hkrProjection_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A
   have hterm (σ : Equiv.Perm (Fin n)) :
       hkrProjection R A n (σ.sign • tensor R A n (Fin.cons a₀ (a ∘ σ))) =
         a₀ • exteriorPower.ιMulti A n (fun i ↦ KaehlerDifferential.D R A (a i)) := by
-    rw [Units.smul_def, map_zsmul, hkrProjection_tensor]
-    simp only [Fin.cons_zero, Fin.cons_succ]
-    rw [← Function.comp_def (KaehlerDifferential.D R A) (a ∘ σ), ← Function.comp_assoc,
-      AlternatingMap.map_perm]
-    simp [smul_comm (σ.sign : ℤ) a₀, Units.smul_def, smul_smul, Int.units_coe_mul_self,
-      Function.comp_def]
+    rw [Units.smul_def, map_zsmul, hkrProjection_tensor_cons_comp_perm, smul_smul,
+      Int.units_coe_mul_self, one_smul]
   rw [antisymmetrizedChain_apply, map_sum, Finset.sum_congr rfl fun σ _ ↦ hterm σ,
     Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
 

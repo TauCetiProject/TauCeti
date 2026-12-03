@@ -13,16 +13,19 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Sets.Compacts
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # Coordinate overlaps, measurability, precompact chart neighborhoods and transported charts
 
 Mathlib's extended chart at a point is a `PartialEquiv` between a manifold and its model vector
-space. Its restrictions to the chart source and target are mutually continuous, hence the chart
-restricted to its source is a measurable embedding for Borel measurable spaces. This is the
-form used to transport measures between a manifold and coordinates. Conversely, a subset of a
-chart source is measurable exactly when its coordinate image is.
+space. Its restrictions to the chart source and target are mutually continuous, so it is a
+partial homeomorphism onto its (not necessarily open) target
+(`TauCeti.extChartAtPartialHomeomorph`), hence the chart restricted to its source is a measurable
+embedding for Borel measurable spaces. This is the form used to transport measures between a
+manifold and coordinates. Conversely, a subset of a chart source is measurable exactly when its
+coordinate image is.
 
 Before choosing a measurable structure on the manifold, chart measurability expresses
 measurability in each preferred chart. When the chart space `H` is locally compact, compact sets
@@ -320,14 +323,16 @@ theorem extChartAt_mem_closure_preimage_symm_inter_range {s : Set M} {y : M}
   rw [← map_extChartAt_nhdsWithin]
   exact hy.map _
 
+variable (I) in
+/-- Every value of an extended chart lies in the range of the model with corners. -/
+theorem Manifold.extChartAt_mem_range (x y : M) : extChartAt I x y ∈ Set.range I := ⟨_, rfl⟩
+
 /-- A point of the chart source at `x` whose chart image lies in `s` lies in the extended chart
 source, and its chart image lies in `s ∩ range I`. -/
 theorem mem_extChartAt_source_and_mem_of_mem_preimage {x y : M} {s : Set E}
     (hy : y ∈ (chartAt H x).source ∩ extChartAt I x ⁻¹' s) :
-    y ∈ (extChartAt I x).source ∧ extChartAt I x y ∈ s ∩ Set.range I := by
-  rw [extChartAt_source]
-  exact ⟨hy.1, hy.2, extChartAt_target_subset_range x ((extChartAt I x).map_source
-    (by rw [extChartAt_source]; exact hy.1))⟩
+    y ∈ (extChartAt I x).source ∧ extChartAt I x y ∈ s ∩ Set.range I :=
+  ⟨by simpa only [extChartAt_source] using hy.1, hy.2, Manifold.extChartAt_mem_range I x y⟩
 
 /-- Changing extended coordinates transports the coordinate image of a subset of the overlap
 onto its image in the second chart. No differentiability assumption is needed. -/
@@ -354,9 +359,8 @@ theorem injOn_extChartAt_coordChange (α β : M) {s : Set M}
 variable (I) in
 /-- A change of extended charts takes values in the range of the model. -/
 theorem mapsTo_extChartAt_comp_extChartAt_symm (j k : M) (s : Set E) :
-    Set.MapsTo (extChartAt I j ∘ (extChartAt I k).symm) s (Set.range I) := fun _ _ ↦ by
-  rw [Function.comp_apply, extChartAt_coe]
-  exact Set.mem_range_self _
+    Set.MapsTo (extChartAt I j ∘ (extChartAt I k).symm) s (Set.range I) :=
+  fun y _ ↦ Manifold.extChartAt_mem_range I j ((extChartAt I k).symm y)
 
 omit [ChartedSpace H M] in
 /-- For a boundaryless model, the domain of the change of coordinates between two charts is
@@ -1066,18 +1070,14 @@ local instance extChartAtBorelSpaceE : BorelSpace E := ⟨rfl⟩
 measurable spaces. -/
 theorem measurableEmbedding_extChartAt_restrict (x : M) :
     MeasurableEmbedding ((extChartAt I x).source.domRestrict (extChartAt I x)) := by
-  -- The extended chart is continuous in both directions, so it is a partial homeomorphism onto
-  -- its (not necessarily open) target. `e` is built on the very `PartialEquiv` `extChartAt I x`,
-  -- so `e.isEmbedding_restrict` is a statement about the map appearing in the goal.
-  let e : PartialHomeomorph M E :=
-    { toPartialEquiv := extChartAt I x
-      continuousOn_toFun := continuousOn_extChartAt x
-      continuousOn_invFun := continuousOn_extChartAt_symm x }
   have hrange :
       MeasurableSet (Set.range ((extChartAt I x).source.domRestrict (extChartAt I x))) := by
     rw [Set.range_domRestrict, PartialEquiv.image_source_eq_target]
     exact measurableSet_extChartAt_target x
-  exact e.isEmbedding_restrict.measurableEmbedding hrange
+  have he := (extChartAtPartialHomeomorph I x).isEmbedding_restrict
+  rw [PartialHomeomorph.toFun_eq_coe, extChartAtPartialHomeomorph_coe,
+    extChartAtPartialHomeomorph_source] at he
+  exact he.measurableEmbedding hrange
 
 /-- For Borel measurable spaces on the manifold and on the model space, a subset of an extended
 chart's source is measurable exactly when its image in the model space is measurable. -/
@@ -1319,7 +1319,6 @@ theorem coe_openChartTargetHomeomorph_apply (U : Opens E) (x : U)
   -- The set-congruence homeomorphism changes only the membership proof.
   unfold openChartTargetHomeomorph
   rfl
-
 
 end TopologicalSpace.Opens
 

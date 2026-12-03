@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Section
+import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
 
 /-!
@@ -49,6 +50,8 @@ each orbit is continuous since the base is compact.
   sup norm over a compact base.
 * `TauCeti.ContinuousSection.toSubmodule`: the identification with
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
+* `TauCeti.ContinuousSection.evalCLM`: evaluation at a point, a continuous linear map of norm at
+  most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
   `TauCeti.ContinuousSection.compBundleMap_comp` and `TauCeti.ContinuousSection.compBundleMap_id`.
 * `TauCeti.ContinuousSection.compBundleMapₗᵢ`: transport along an isometric bundle map covering a
@@ -241,6 +244,24 @@ instance : NormedSpace 𝕜 (ContinuousSection 𝕜 F E) :=
 theorem dist_apply_le (s t : ContinuousSection 𝕜 F E) (x : B) : dist (s x) (t x) ≤ dist s t := by
   simpa [dist_eq_norm, sub_apply] using (s - t).norm_apply_le x
 
+variable (𝕜) in
+/-- **Evaluation at a point**, `s ↦ s x`, as a continuous linear map from the continuous sections
+with the sup norm to the fibre over `x`. This is the bundle counterpart of
+`ContinuousMap.evalCLM`. -/
+def evalCLM (x : B) : ContinuousSection 𝕜 F E →L[𝕜] E x :=
+  LinearMap.mkContinuous
+    { toFun s := s x
+      map_add' s t := add_apply s t x
+      map_smul' c s := smul_apply c s x } 1
+    fun s ↦ by simpa using s.norm_apply_le x
+
+@[simp]
+theorem evalCLM_apply (x : B) (s : ContinuousSection 𝕜 F E) : evalCLM 𝕜 x s = s x :=
+  (rfl)
+
+theorem norm_evalCLM_le (x : B) : ‖evalCLM 𝕜 (F := F) (E := E) x‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
 end Compact
 
 end ContinuousSection
@@ -301,8 +322,7 @@ instance instCompleteSpace [CompactSpace B] : CompleteSpace (ContinuousSection �
   refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
   -- The fibres are finite-dimensional, hence complete.
   have (x : B) : CompleteSpace (E x) :=
-    have := ((trivializationAt F E x).continuousLinearEquivAt 𝕜 x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).symm.toLinearEquiv.finiteDimensional
+    have := VectorBundle.finiteDimensional 𝕜 F E x
     FiniteDimensional.completeSpace 𝕜 (E x)
   -- The sequence converges pointwise, since evaluation is `1`-Lipschitz.
   have hux (x : B) : CauchySeq fun n ↦ u n x :=

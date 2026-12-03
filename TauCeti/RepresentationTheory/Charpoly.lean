@@ -37,6 +37,8 @@ eigenvalues of arithmetic and geometric Frobenius.
 * `Representation.isUnit_det_apply`: a group element acts with a unit determinant.
 * `Representation.det_apply_eq_one`: over a ring whose only unit is `1`, such as `𝔽₂`, a group
   element acts with determinant `1`.
+* `Representation.detChar`: the determinant character `g ↦ det ρ(g)` of a representation of a
+  group, valued in the units of the coefficient ring, with `Representation.detChar_trivial`.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
@@ -80,6 +82,37 @@ determinant `1`. -/
 theorem det_apply_eq_one {R G V : Type*} [CommRing R] [Subsingleton Rˣ] [Group G]
     [AddCommGroup V] [Module R V] (ρ : Representation R G V) (g : G) : (ρ g).det = 1 :=
   (ρ.isUnit_det_apply g).eq_one
+
+section DetChar
+
+variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
+
+/-- The **determinant character** `g ↦ det ρ(g)` of a representation, valued in the units of the
+coefficient ring. -/
+noncomputable def detChar (ρ : Representation R G V) : G →* Rˣ :=
+  (LinearMap.det.comp ρ).toHomUnits
+
+/-- The determinant character at `g` is the determinant of `ρ g`. -/
+@[simp]
+theorem coe_detChar_apply (ρ : Representation R G V) (g : G) :
+    (ρ.detChar g : R) = LinearMap.det (ρ g) :=
+  (rfl)
+
+variable (R G V) in
+/-- The determinant character of a trivial representation is trivial. -/
+@[simp]
+theorem detChar_trivial : (trivial R G V).detChar = 1 := by
+  ext g
+  simp [isTrivial_def]
+
+/-- The determinant character of `ρ ∘ f` is the determinant character of `ρ` composed with `f`. -/
+@[simp]
+theorem detChar_comp {H : Type*} [Group H] (ρ : Representation R G V) (f : H →* G) :
+    detChar (ρ.comp f) = ρ.detChar.comp f := by
+  ext h
+  simp only [coe_detChar_apply, MonoidHom.comp_apply]
+
+end DetChar
 
 variable {R G V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
   [Module.Finite R V] [AddCommGroup W] [Module R W] [Module.Free R W] [Module.Finite R W]
@@ -153,7 +186,8 @@ theorem charpoly_lsmul_asModule (a : MonoidAlgebra R G) :
     (Algebra.lsmul R R ρ.asModule a).charpoly = (ρ.asAlgebraHom a).charpoly := by
   rw [← ρ.asModuleEquiv.charpoly_conj]
   refine congrArg LinearMap.charpoly (LinearMap.ext fun x => ?_)
-  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, Algebra.lsmul_coe,
+  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Algebra.lsmul_coe,
     asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
 
 variable (ρ) in

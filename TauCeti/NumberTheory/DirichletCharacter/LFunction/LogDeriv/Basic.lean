@@ -188,11 +188,15 @@ theorem summable_prime_mul_log_div_cpow (hs : 1 < s.re) :
     Summable fun p : Nat.Primes ↦ χ p * Real.log p / (p : ℂ) ^ s :=
   (χ.hasSum_prime_mul_log_div_cpow hs).summable
 
-/-- The terms of the prime series vanish at the primes dividing the level. -/
-theorem prime_mul_log_div_cpow_eq_zero_of_dvd {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) (s : ℂ) :
+/-- `χ p * log p / p ^ s` vanishes for every natural number `p` dividing the level, in particular
+at the primes dividing the level. -/
+theorem prime_mul_log_div_cpow_eq_zero_of_dvd {p : ℕ} (hpN : p ∣ N) (s : ℂ) :
     χ p * Real.log p / (p : ℂ) ^ s = 0 := by
-  rw [MulChar.map_nonunit _ fun hu ↦ (ZMod.isUnit_prime_iff_not_dvd hp).mp hu hpN, zero_mul,
-    zero_div]
+  rcases eq_or_ne p 1 with rfl | hp1
+  · simp -- `log 1 = 0`
+  · -- `p` is not a unit mod `N`
+    rw [MulChar.map_nonunit _ fun hu ↦
+      hp1 (((ZMod.isUnit_iff_coprime p N).mp hu).eq_one_of_dvd hpN), zero_mul, zero_div]
 
 /-- For `1 < re s`, the logarithmic derivative of `L(s, χ)` is minus the twisted von Mangoldt
 series `∑ χ(n) Λ(n) / n ^ s`. -/

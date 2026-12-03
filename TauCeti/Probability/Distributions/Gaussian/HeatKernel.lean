@@ -27,6 +27,9 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
   `heatKernel (v / 2)`.
 * `TauCeti.Probability.multivariateGaussian_smul_one_eq_withDensity_heatKernel`: `N(m, v • 1)` is
   Lebesgue measure weighted by this translated heat kernel.
+* `TauCeti.Probability.multivariateGaussian_smul_one_eq_withDensity_sub`: equivalently,
+  `N(m, v • 1)` is Lebesgue measure weighted by `y ↦ φ(y - m)`, for `φ` the density of
+  `N(0, v • 1)`.
 * `TauCeti.Probability.contDiff_multivariateGaussianPDFReal_smul_one` and
   `TauCeti.Probability.exists_norm_iteratedFDeriv_multivariateGaussianPDFReal_smul_one_le`: the
   density of `N(m, v • 1)` is smooth and all of its derivatives are bounded.
@@ -155,6 +158,15 @@ theorem multivariateGaussian_smul_one_eq_withDensity_heatKernel {v : ℝ} (hv : 
   congr 1
   funext y
   rw [multivariateGaussianPDF_def, ← multivariateGaussianPDFReal_smul_one hv]
+
+/-- For `v > 0`, the isotropic Gaussian law `N(m, v • 1)` is Lebesgue measure weighted by
+`y ↦ φ(y - m)`, where `φ` is the density of `N(0, v • 1)`. -/
+theorem multivariateGaussian_smul_one_eq_withDensity_sub {v : ℝ} (hv : 0 < v)
+    (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m (v • 1) = volume.withDensity fun y ↦
+      ENNReal.ofReal (multivariateGaussianPDFReal 0 (v • 1) (y - m)) := by
+  rw [multivariateGaussian_smul_one_eq_withDensity_heatKernel hv,
+    multivariateGaussianPDFReal_zero_smul_one hv]
 
 /-- For `v > 0`, the density `φ` of the isotropic Gaussian law `N(m, v • 1)` has gradient
 `-v⁻¹ φ(y) (y - m)` at `y`; equivalently, the score `∇ log φ` of `N(m, v • 1)` is

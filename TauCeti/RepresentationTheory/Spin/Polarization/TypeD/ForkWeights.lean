@@ -16,7 +16,8 @@ basis vector obtained from it by erasing the final coordinate. This file combine
 identify those vectors in the pinned Serre representation:
 
 * every positive simple generator annihilates each vector;
-* their Cartan weights are respectively the final and penultimate fundamental coordinates.
+* their Cartan weights are respectively the fundamental coordinates at the fork nodes `0` and `1`
+  of `CartanMatrix.D n`.
 
 These are the generator-level inputs for a highest-weight identification. A promotion to
 `IsHighestWeightVector` additionally requires a compatible Borel and the proof that its positive
@@ -56,16 +57,18 @@ vector. This is the action-level calculation used by the type-`D` highest-weight
     (hn : 2 ≤ n) (i : Fin n) :
     spinAction Q P (P.typeDSimpleRootBivector b hn i)
         (b.ExteriorAlgebra (Finset.univ : Finset (Fin n))) = 0 := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  rw [typeDSimpleRootBivector_rev]
   by_cases hnext : (i : ℕ) + 1 < n
   · have hne : i ≠ (⟨(i : ℕ) + 1, hnext⟩ : Fin n) := by
       exact Fin.ne_of_lt (Nat.lt_succ_self _)
-    simp only [P.typeDSimpleRootBivector_def b, dite_eq_left hnext, map_mul,
+    simp only [P.typeDBourbakiRootBivector_def b, dite_eq_left hnext, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_wedge,
       TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector,
       TauCeti.ExteriorAlgebra.contractLeft_coord_basis, Finset.mem_univ, ite_true,
       mul_smul_comm, TauCeti.ExteriorAlgebra.ι_mul_basis]
     simp [hne]
-  · simp only [P.typeDSimpleRootBivector_def b, dite_eq_right hnext, map_mul,
+  · simp only [P.typeDBourbakiRootBivector_def b, dite_eq_right hnext, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_wedge,
       TauCeti.ExteriorAlgebra.ι_mul_basis, Finset.mem_univ, ite_true, mul_zero]
 
@@ -112,23 +115,23 @@ theorem typeDSpinRep_serreE_exteriorBasis_univ_erase_last_eq_zero
 
 /-! ## Exact fork weights -/
 
-/-- The all-coordinate exterior-basis vector has the terminal fork fundamental weight for the
+/-- The all-coordinate exterior-basis vector has the fork fundamental weight at node `0` for the
 type-`D` Serre Cartan action. -/
 @[simp 1100] theorem isCartanWeightVector_typeDSpinRep_exteriorBasis_univ (hn : 4 ≤ n) :
     TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector
       (TauCeti.serreH ℚ (CartanMatrix.D n)) (P.typeDSpinRep b hn)
-      (Pi.single (⟨n - 1, by omega⟩ : Fin n) 1)
+      (Pi.single (⟨0, by omega⟩ : Fin n) 1)
       (b.ExteriorAlgebra (Finset.univ : Finset (Fin n))) := by
   simpa only [TauCeti.DynkinType.typeDSpinWeight_univ_eq_single (n := n) (by omega)] using
     P.isCartanWeightVector_typeDSpinRep_exteriorBasis b hn
       (Finset.univ : Finset (Fin n))
 
-/-- The exterior-basis vector obtained by erasing the final coordinate has the penultimate fork
-fundamental weight for the type-`D` Serre Cartan action. -/
+/-- The exterior-basis vector obtained by erasing the final coordinate has the fork fundamental
+weight at node `1` for the type-`D` Serre Cartan action. -/
 @[simp 1100] theorem isCartanWeightVector_typeDSpinRep_exteriorBasis_univ_erase_last (hn : 4 ≤ n) :
     TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector
       (TauCeti.serreH ℚ (CartanMatrix.D n)) (P.typeDSpinRep b hn)
-      (Pi.single (⟨n - 2, by omega⟩ : Fin n) 1)
+      (Pi.single (⟨1, by omega⟩ : Fin n) 1)
       (b.ExteriorAlgebra
         ((Finset.univ : Finset (Fin n)).erase (⟨n - 1, by omega⟩ : Fin n))) := by
   simpa only

@@ -48,13 +48,19 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
-  conjugation, and `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+  conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
+  `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
+* `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
+  `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
+  map of complex conjugation.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
   fields are compatible along the map of rings of integers.
+* `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
+  itself, as a membership in the submodule `1` of `K`.
 * `NumberField.IsCMField.div_complexConj_mul_complexConj_div_complexConj_eq_one`: for a unit `x`,
   `u = x / conj x` satisfies `u * conj u = 1`.
 * `NumberField.IsCMField.mul_complexConj_eq_one_of_pow_eq`: `n`-th roots of elements with
@@ -119,6 +125,11 @@ conjugation. -/
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
 
+/-- Complex conjugation on a CM field is not the identity. -/
+theorem _root_.TauCeti.NumberField.IsCMField.exists_star_ne_self : ∃ z : K, star z ≠ z := by
+  by_contra! h
+  exact complexConj_ne_one K (AlgEquiv.ext fun z ↦ (star_eq_complexConj z).symm.trans (h z))
+
 variable {K} in
 /-- Elements `x` and `a` of a CM field satisfy `star x * x = a` exactly when, under one complex
 embedding `φ`, `star (φ x) * φ x = φ a`. -/
@@ -165,6 +176,30 @@ theorem ringOfIntegersComplexConj_apply_apply (x : 𝓞 K) :
     ringOfIntegersComplexConj K (ringOfIntegersComplexConj K x) = x := by
   refine RingOfIntegers.ext ?_
   rw [coe_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, complexConj_apply_apply]
+
+variable {K} in
+/-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
+theorem units_map_mapRingEquiv_complexConj :
+    Units.map (RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv).toMonoidHom =
+      (unitsComplexConj K).toMonoidHom :=
+  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
+  rfl
+
+variable {K} in
+/-- The unit map induced by complex conjugation sends `u` to `unitsComplexConj K u`. -/
+@[simp]
+theorem units_map_mapRingEquiv_complexConj_apply (u : (𝓞 K)ˣ) :
+    Units.map ((RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv : 𝓞 K →+* 𝓞 K) :
+      𝓞 K →* 𝓞 K) u = unitsComplexConj K u :=
+  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
+  rfl
+
+variable {K} in
+/-- Complex conjugation on the units of `𝓞 K` is an involution. -/
+@[simp]
+theorem unitsComplexConj_apply_apply (u : (𝓞 K)ˣ) :
+    unitsComplexConj K (unitsComplexConj K u) = u :=
+  Units.ext <| RingOfIntegers.ext <| by simp
 
 section Pow
 
@@ -265,5 +300,13 @@ theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [Number
   apply FaithfulSMul.algebraMap_injective (𝓞 L) L
   simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap]
+
+/-- Complex conjugation maps the integers of a CM number field to integers: the conjugate of an
+element of `𝓞 K` lies in the submodule `1 = 𝓞 K` of `K`. -/
+theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
+    complexConj K (algebraMap (𝓞 K) K x) ∈ (1 : Submodule (𝓞 K) K) := by
+  refine Submodule.mem_one.mpr ⟨ringOfIntegersComplexConj K x, ?_⟩
+  rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+    coe_ringOfIntegersComplexConj]
 
 end NumberField.IsCMField

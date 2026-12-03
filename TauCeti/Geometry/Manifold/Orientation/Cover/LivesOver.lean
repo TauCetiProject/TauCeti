@@ -48,12 +48,13 @@ At a single point `b` more is true: the localization of `[M]_or` generates
 (`TauCeti.Manifold.OrientationCover.span_fiberLocalization_twistedFundamentalClass_eq_top`), so
 `[M]_or` is a fundamental class with coefficients twisted by `o(TM)`, in the sense of Hatcher,
 Section 3.H. That group is the fibre of `o(TM)` at `b`
-(`TauCeti.TopCat.twistedHomologyComplSingletonIso`), a copy of `ℤ`, and so is the local homology
-`Hₙ₊₁(M', M' ∖ {x}; ℤ)` of the cover at a point `x` over `b`. The comparison above, followed by
-restriction to `x`, is a linear map between these two copies of `ℤ` which sends the localization of
-`[M]_or` to the local image of `[M']`, a generator since `[M']` is a fundamental class
-(`TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`). A class whose image
-under such a map generates is itself a generator
+(`TauCeti.TopCat.twistedHomologyComplSingletonIso`), a copy of `ℤ`
+(`TauCeti.Manifold.OrientationCover.nonempty_twistedLocalHomology_linearEquiv`), and so is the
+local homology `Hₙ₊₁(M', M' ∖ {x}; ℤ)` of the cover at a point `x` over `b`. The comparison above,
+followed by restriction to `x`, is a linear map between these two copies of `ℤ` which sends the
+localization of `[M]_or` to the local image of `[M']`, a generator since `[M']` is a fundamental
+class (`TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`). A class whose
+image under such a map generates is itself a generator
 (`LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top`).
 
 ## Main results
@@ -65,6 +66,8 @@ under such a map generates is itself a generator
   orientation-twisted fundamental class lives over the fundamental class at every point.
 * `TauCeti.Manifold.OrientationCover.span_fiberLocalization_twistedFundamentalClass_eq_top`: its
   localization at every point generates the twisted local homology there.
+* `TauCeti.Manifold.OrientationCover.nonempty_twistedLocalHomology_linearEquiv`: the twisted local
+  homology `Hₙ₊₁(M, M ∖ {b}; o(TM))` is a copy of `ℤ`.
 
 ## References
 
@@ -83,7 +86,7 @@ open scoped Manifold
 
 namespace TauCeti.Manifold.OrientationCover
 
-variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M] {n : ℕ}
   (hE : finrank ℝ E = n + 1) [CompactSpace M]
 
@@ -176,6 +179,31 @@ private theorem localHomologyRestriction_fiberLocalization_twistedFundamentalCla
   exact (singularHomologyToLocalHomology_eq_localHomologyRestriction (ModuleCat.of ℤ ℤ)
     (Set.mem_preimage.2 hx) _).symm
 
+omit [CompactSpace M] in
+include hE in
+/-- **The twisted local homology of `M` at a point is a copy of `ℤ`**: the twisted local homology
+`Hₙ₊₁(M, M ∖ {b}; o(TM))` is the fibre of `o(TM)` at `b`
+(`TauCeti.TopCat.twistedHomologyComplSingletonIso`), which evaluation at an orientation of the
+tangent space at `b` identifies with `ℤ` (`TauCeti.signFiberEquiv`). -/
+theorem nonempty_twistedLocalHomology_linearEquiv (b : M) :
+    Nonempty ((TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
+        ((isCoveringMap_projHom E M).signLocalSystem ℤ _
+          VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≃ₗ[ℤ] ℤ) := by
+  obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
+    (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) b
+  obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 (chartAt E b).open_target (chartAt E b b)
+    ((chartAt E b).map_source (mem_chart_source E b))
+  have e₁ : (TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
+        ((isCoveringMap_projHom E M).signLocalSystem ℤ _
+          VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≅
+      ((isCoveringMap_projHom E M).signLocalSystem ℤ _
+          VectorBundleOrientationCover.proj_comp_deck).obj (FundamentalGroupoid.mk b) :=
+    hE ▸ TopCat.twistedHomologyComplSingletonIso _ (chartAt E b) (mem_chart_source E b) hε hε₀
+  exact ⟨(e₁.toLinearEquiv.trans ((isCoveringMap_projHom E M).signLocalSystemObjEquiv _
+    VectorBundleOrientationCover.proj_comp_deck (FundamentalGroupoid.mk b))).trans
+      (signFiberEquiv VectorBundleOrientationCover.deck_ne_self
+        (fun _ _ h ↦ VectorBundleOrientationCover.eq_or_eq_deck (Fintype.card_fin _) h) ⟨x, hx⟩)⟩
+
 /-- **The twisted fundamental class generates the twisted local homology at every point**: the
 localization `Hₙ₊₁(M; o(TM)) → Hₙ₊₁(M, M ∖ {b}; o(TM))` sends the orientation-twisted fundamental
 class `[M]_or` to a generator of the target, which is infinite cyclic
@@ -187,21 +215,8 @@ theorem span_fiberLocalization_twistedFundamentalClass_eq_top (b : M) :
         (twistedFundamentalClass M hE)) = ⊤ := by
   obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
     (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) b
-  obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 (chartAt E b).open_target (chartAt E b b)
-    ((chartAt E b).map_source (mem_chart_source E b))
-  -- The twisted local homology at `b` is the fibre of `o(TM)` at `b`, a copy of `ℤ` by evaluation
-  -- at the orientation `x` of the tangent space at `b`.
-  have e₁ : (TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
-        ((isCoveringMap_projHom E M).signLocalSystem ℤ _
-          VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≅
-      ((isCoveringMap_projHom E M).signLocalSystem ℤ _
-          VectorBundleOrientationCover.proj_comp_deck).obj (FundamentalGroupoid.mk b) :=
-    hE ▸ TopCat.twistedHomologyComplSingletonIso _ (chartAt E b) (mem_chart_source E b) hε hε₀
-  let eM := (e₁.toLinearEquiv.trans ((isCoveringMap_projHom E M).signLocalSystemObjEquiv _
-    VectorBundleOrientationCover.proj_comp_deck (FundamentalGroupoid.mk b))).trans
-      (signFiberEquiv VectorBundleOrientationCover.deck_ne_self
-        (fun _ _ h ↦ VectorBundleOrientationCover.eq_or_eq_deck (Fintype.card_fin _) h) ⟨x, hx⟩)
-  -- The local homology of the cover at `x` is a copy of `ℤ`.
+  -- The twisted local homology at `b` and the local homology of the cover at `x` are copies of `ℤ`.
+  obtain ⟨eM⟩ := nonempty_twistedLocalHomology_linearEquiv hE b
   let eN := localHomologySingletonLinearEquiv (M := OrientationCover 𝓘(ℝ, E) M)
     (ModuleCat.of ℤ ℤ) hE (LinearEquiv.refl ℤ ℤ) x
   refine LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top

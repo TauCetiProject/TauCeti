@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Substituting `z * X` for a rectangular generic matrix
@@ -35,6 +38,8 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`: a square `g` multiplies a maximal minor by
   `det g`.
+* `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
+  rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
 -/
 
 public section
@@ -128,5 +133,19 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor {R : Type*} [CommRing R] [Decidabl
   rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
     submatrix_mul _ _ _ id _ Function.bijective_id, det_mul]
   simp [mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
+
+/-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
+matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the
+columns `col` to the sum, over the `r`-subsets `T` of `m`, of the minor of `g` on the rows `row`
+and the columns `T` times the minor of the generic `m × n` matrix on the rows `T` and the columns
+`col`, the subsets listed in increasing order. -/
+theorem mvPolynomialMulLeft_mvPolynomialMinor_eq_sum {R : Type*} [CommRing R] [LinearOrder m]
+    {r : ℕ} (g : Matrix m' m R) (row : Fin r → m') (col : Fin r → n) :
+    mvPolynomialMulLeft g (mvPolynomialMinor R row col) =
+      ∑ T : Set.powersetCard m r, C (g.submatrix row (Set.powersetCard.ofFinEmbEquiv.symm T)).det *
+        mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm T) col := by
+  rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor, det_submatrix_mul_eq_sum]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, submatrix_map, mvPolynomialMinor_eq_det_submatrix]
 
 end Matrix

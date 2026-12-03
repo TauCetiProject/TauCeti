@@ -38,6 +38,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
   linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
   requires no differentiability hypothesis.
+* `ContinuousLinearMap.mfderiv_iterate`, `ContinuousLinearMap.mfderiv_iterate_apply`: the
+  derivative of the `n`-th iterate of a continuous linear map `A` is `A ^ n` at every point.
 * `MDifferentiableAt.mvfderiv_prod_eq_add_apply`: the vector-valued derivative on a product
   is the sum of its partial derivatives.
 * `MDifferentiableAt.mvfderiv_prod_eq_apply_of_snd_eq_zero`,
@@ -275,6 +277,20 @@ theorem _root_.ContinuousLinearEquiv.mvfderiv_comp_apply (L : F ≃L[𝕜] F') (
   simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hLg,
     mfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.comp_zero, zero_apply, map_zero]
 
+/-- The derivative of an iterate of a continuous linear map is the corresponding power. -/
+theorem _root_.ContinuousLinearMap.mfderiv_iterate (A : E →L[𝕜] E) (n : ℕ) (x : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (⇑A)^[n] x = A ^ n := by
+  rw [← FunLike.coe_pow_eq_iterate]
+  exact (A ^ n).mfderiv_eq
+
+/-- The derivative of an iterate of a continuous linear map, applied to a tangent vector, is the
+iterate applied to that vector. -/
+theorem _root_.ContinuousLinearMap.mfderiv_iterate_apply (A : E →L[𝕜] E) (n : ℕ) (x : E)
+    (v : TangentSpace 𝓘(𝕜, E) x) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (⇑A)^[n] x v = (⇑A)^[n] v := by
+  rw [ContinuousLinearMap.mfderiv_iterate]
+  exact congrFun (FunLike.coe_pow_eq_iterate A n) v
+
 /-- The derivative of a pair map `z ↦ (f z, g z)` into a product of normed spaces is the pair of
 the derivatives of its components. -/
 theorem _root_.MDifferentiableAt.mvfderiv_prodMk_apply {f : M → F} {g : M → F'} {x : M}
@@ -479,6 +495,15 @@ theorem mvfderiv_const_smul {R : Type*} [Semiring R] [Module R F] [SMulCommClass
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
     Function.comp_def, id] at hd ⊢
   exact fderivWithin_const_smul I.uniqueDiffWithinAt_image hd c
+
+/-- Multiplication by a nonzero scalar preserves injectivity of the manifold derivative
+of a differentiable map into a normed space. -/
+theorem _root_.MDifferentiableAt.injective_mfderiv_const_smul {f : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(𝕜, F) f x)
+    (hinj : Function.Injective (mfderiv I 𝓘(𝕜, F) f x)) {c : 𝕜} (hc : c ≠ 0) :
+    Function.Injective (mfderiv I 𝓘(𝕜, F) (c • f) x) := by
+  rw [const_smul_mfderiv hf c]
+  exact (smul_right_injective F hc).comp hinj
 
 /-- A version of `TauCeti.mvfderiv_const_smul` without differentiability hypothesis, for a scalar in
 a division semiring, such as the base field or `ℂ` acting on a complex normed space regarded as a

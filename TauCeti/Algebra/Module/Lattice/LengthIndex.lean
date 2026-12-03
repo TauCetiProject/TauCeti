@@ -46,6 +46,8 @@ measured by length, so it also serves over a discrete valuation ring with infini
 * `Submodule.lengthIndex_map`: an injective linear map preserves the index.
 * `Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det`: `idx(A, gA) = v(det g)`.
 * `Submodule.lengthIndex_smul_right_self`: `idx(A, aA) = v(a) · dim V` for `a ∈ Kˣ`.
+* `Submodule.length_quotient_le_of_smul_mem`: for full lattices `X ≤ A`, a submodule `Y` and a
+  nonzero `a ∈ O` with `a X ⊆ Y`, `length (A / (A ⊓ Y)) ≤ length (A / X) + v(a) · dim V`.
 * `Submodule.lengthIndex_inv_smul_inf`: `idx(t⁻¹B ⊓ W, B ⊓ W) = v(t) · dim W` for a subspace `W`.
 * `Submodule.lengthIndex_inf_mono`, `Submodule.lengthIndex_inf_le`: for `B ≤ A`, the index of
   `B ⊓ P` in `A ⊓ P` increases with the submodule `P` and is at most `idx(A, B)`.
@@ -295,6 +297,33 @@ theorem lengthIndex_smul_right_self [Nontrivial O] (L : Submodule O V) [L.IsFull
   rw [h, lengthIndex_map_right_self_eq_log_ordFrac_det K L (by simp [LinearMap.det_smul]),
     LinearMap.det_smul, LinearMap.det_id, mul_one, map_pow, WithZero.log_pow, nsmul_eq_mul,
     mul_comm]
+
+/-- **Colength through a scaled sublattice.** Let `X ≤ A` be full lattices, `Y` a submodule and
+`a ∈ O` nonzero with `a X ⊆ Y`. Then the colength of `A ∩ Y` in `A` is at most
+`length (A / X) + v(a) · dim V`, with `v = log ∘ Ring.ordFrac O`. -/
+theorem length_quotient_le_of_smul_mem [Nontrivial O] {A X Y : Submodule O V} [A.IsFullLattice K]
+    [X.IsFullLattice K] (hXA : X ≤ A) {a : O} (ha : a ≠ 0) (hY : ∀ x ∈ X, a • x ∈ Y) :
+    ((length O (A ⧸ Y.comap A.subtype)).toNat : ℤ) ≤
+      (length O (A ⧸ X.comap A.subtype)).toNat +
+        WithZero.log (Ring.ordFrac O (algebraMap O K a)) * finrank K V := by
+  have : IsDomain O := (IsFractionRing.injective O K).isDomain _
+  have ha' : algebraMap O K a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr ha
+  set u : Kˣ := Units.mk0 _ ha'
+  have hu : ∀ x : V, u • x = a • x := fun x ↦ by
+    rw [Units.smul_def, Units.val_mk0, algebraMap_smul]
+  have huX : ∀ y ∈ u • X, y ∈ X ⊓ Y := fun y hy ↦ by
+    obtain ⟨x, hx, rfl⟩ := mem_smul_pointwise_iff_exists _ _ _ |>.mp hy
+    rw [hu]
+    exact ⟨X.smul_mem a hx, hY x hx⟩
+  have huA : u • X ≤ A ⊓ Y := fun y hy ↦ ⟨hXA (huX y hy).1, (huX y hy).2⟩
+  have hfin := length_quotient_comap_subtype_ne_top K (IsLattice.fg K A) (u • X)
+  have hle : (length O (A ⧸ Y.comap A.subtype)).toNat ≤
+      (length O (A ⧸ (u • X).comap A.subtype)).toNat :=
+    ENat.toNat_le_toNat (length_quotient_anti (comap_mono (huA.trans inf_le_right))) hfin
+  have hidx := lengthIndex_add_lengthIndex K A X (u • X)
+  rw [lengthIndex_of_le hXA, lengthIndex_smul_right_self K X u,
+    lengthIndex_of_le (huA.trans inf_le_left), Units.val_mk0] at hidx
+  omega
 
 /-- **Restriction to submodules.** For full lattices `B ≤ A`, the index of `B ⊓ P` in `A ⊓ P`
 increases with the submodule `P` (for instance a subspace of `V`, as an `O`-submodule). -/

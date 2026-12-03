@@ -152,7 +152,7 @@ theorem natCard_H2_sq_le_natCard_H2_ker (χ : G →ₜ* Multiplicative (ZMod p))
     erw [explicitMap2Equiv_apply]
     rw [explicitMap2_explicitCup11 (μ' := AddMonoidHom.mul) (hμ' := continuous_mul)
       (hequiv' := smul_mul_smul_of_smul_eq_self htriv)
-      (φ := (ContinuousMulEquiv.refl G : G →ₜ* G)) (fM := AddMonoidHom.id (ZMod p))
+      (φ := (ContinuousMulEquiv.refl G).toContinuousMonoidHom) (fM := AddMonoidHom.id (ZMod p))
       (fN := AddEquiv.ulift.toAddMonoidHom) (fP := AddEquiv.ulift.toAddMonoidHom)
       (hcM := continuous_id) (hcN := continuous_of_discreteTopology)
       (hcP := continuous_of_discreteTopology) (hfM := fun _ _ ↦ rfl) (hfN := fun _ _ ↦ rfl)
@@ -353,14 +353,7 @@ theorem isDemushkin_iff_finrank_cohomFp_two_openSubgroup :
     exact ⟨hD.cohomologicalDimensionAt_eq_two, fun U _ ↦ hD.finrank_cohomFp_two_openSubgroup U⟩
   -- the one-relator hypothesis is the case `U = ⊤`, transported along `G ≃ₜ* ⊤`
   have h2 : Module.finrank (ZMod p) (cohomFp p G 2) = 1 :=
-    (finrank_cohomFp_two_congr p
-      ({ toFun := fun x ↦ ⟨x, Subgroup.mem_top x⟩
-         invFun := Subtype.val
-         left_inv := fun _ ↦ rfl
-         right_inv := fun _ ↦ rfl
-         map_mul' := fun _ _ ↦ rfl
-         continuous_toFun := continuous_id.subtype_mk fun x ↦ Subgroup.mem_top x
-         continuous_invFun := continuous_subtypeVal } : G ≃ₜ* (⊤ : Subgroup G))).trans
+    (finrank_cohomFp_two_congr p Subgroup.topContinuousMulEquiv.symm).trans
       (hU ⊤ Subgroup.normal_top)
   exact CohomologicalDimensionLE.isDemushkin_of_finrank_cohomFp_two_openSubgroup_index_eq
     ((cohomologicalDimensionAt_le_iff p G 2).1 hcd.le) hG hfg h2 fun U hUn _ ↦ hU U hUn

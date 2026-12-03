@@ -13,9 +13,12 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Integrals of derivatives along segments, with a parameter
@@ -38,6 +41,11 @@ Together these say that the normalized primitives `y ↦ g y - g c` of a family 
 on a convex set depend on the parameter as smoothly as the forms do. This is the local step in
 the construction of smooth families of primitives on manifolds
 (`TauCeti.exists_contMDiff_mvfderiv_eq_of_forall_exists`).
+
+The same normalization shows that an integral of exact one-forms over a compact interval of
+parameters is exact, when the forms depend continuously on the parameter and the point
+(`TauCeti.exists_hasFDerivAt_intervalIntegral`). No regularity of the given primitives in the
+parameter is needed.
 
 ## References
 
@@ -115,3 +123,43 @@ theorem contDiffOn_intervalIntegral_lineMap_apply (hs : Convex ℝ s) (hsu : Uni
   exact TauCeti.intervalIntegral_eq_integral_unitInterval _
 
 end Convex
+
+namespace TauCeti
+
+/-- **An integral of exact one-forms is exact.** If `G t` has derivative `G' t y` at every point
+`y`, and `(t, y) ↦ G' t y` is continuous for `t` in the interval between `a` and `b`, then the
+one-form `y ↦ ∫ t in a..b, G' t y` is the derivative of some function. The primitives `G t` need
+not be measurable in `t`; for instance, an arbitrary function of `t` may be added to them. -/
+theorem exists_hasFDerivAt_intervalIntegral [CompleteSpace V] {G : ℝ → E → V}
+    {G' : ℝ → E → E →L[ℝ] V} {a b : ℝ} (hG : ∀ t ∈ uIcc a b, ∀ y, HasFDerivAt (G t) (G' t y) y)
+    (hG' : ContinuousOn (fun p : ℝ × E ↦ G' p.1 p.2) (uIcc a b ×ˢ univ)) :
+    ∃ g : E → V, ∀ y, HasFDerivAt g (∫ t in a..b, G' t y) y := by
+  -- Freeze `G'` outside the interval; the normalized primitives are then continuous in `(y, t)`.
+  obtain ⟨clamp, hclamp, hmem, hfix⟩ := exists_continuous_retraction_uIcc a b
+  have hP : Continuous fun p : ℝ × E ↦ G' (clamp p.1) p.2 :=
+    hG'.comp_continuous ((hclamp.comp continuous_fst).prodMk continuous_snd)
+      fun p ↦ ⟨hmem p.1, mem_univ _⟩
+  have hnorm (y : E) (t : ℝ) (ht : t ∈ uIcc a b) :
+      G t y - G t 0 = ∫ τ in (0 : ℝ)..1, G' (clamp t) (lineMap 0 y τ) (y - 0) := by
+    rw [hfix ht]
+    exact (starConvex_univ (0 : E)).sub_eq_intervalIntegral_lineMap_apply
+      (D := G' t) (hG'.uncurry_left (f := G') t ht)
+      (fun z _ ↦ (hG t ht z).hasFDerivWithinAt) (mem_univ y)
+  refine ⟨fun y ↦ ∫ t in a..b, (G t y - G t 0), fun y ↦ ?_⟩
+  have hfd (t : ℝ) (ht : t ∈ uIcc a b) (z : E) :
+      HasFDerivAt (fun z ↦ G t z - G t 0) (G' t z) z := (hG t ht z).sub_const _
+  have key := intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ)
+    (μ := volume) (f := fun z t ↦ G t z - G t 0) (x₀ := y) Filter.univ_mem (a := a) (b := b)
+    ?_ (fun t ht z _ ↦ (hfd t ht z).differentiableAt.differentiableWithinAt) ?_
+  · rwa [intervalIntegral.integral_congr fun t ht ↦ (hfd t ht y).fderiv] at key
+  · have hcont : Continuous fun q : E × ℝ ↦
+        ∫ τ in (0 : ℝ)..1, G' (clamp q.2) (lineMap 0 q.1 τ) (q.1 - 0) := by
+      refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1
+      exact (hP.comp (f := fun r : (E × ℝ) × ℝ ↦ (r.1.2, lineMap 0 r.1.1 r.2))
+        (by fun_prop)).clm_apply (by fun_prop)
+    exact hcont.continuousOn.congr fun q hq ↦ hnorm q.1 q.2 hq.2
+  · have hmaps : MapsTo (fun q : E × ℝ ↦ (q.2, q.1)) (univ ×ˢ uIcc a b) (uIcc a b ×ˢ univ) :=
+      fun q hq ↦ ⟨hq.2, mem_univ _⟩
+    exact (hG'.comp (by fun_prop) hmaps).congr fun q hq ↦ (hfd q.2 hq.2 q.1).fderiv
+
+end TauCeti
