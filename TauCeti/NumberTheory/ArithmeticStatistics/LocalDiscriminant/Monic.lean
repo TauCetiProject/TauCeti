@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.FieldTheory.Perfect
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -207,23 +208,16 @@ theorem monicProportion_two_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Odd (p :
   set M := (p : ℕ) ^ (j + 1)
   -- Four is a unit modulo the odd modulus `M`.
   have h4 : IsUnit (4 : ZMod M) := by
-    have := (ZMod.isUnit_iff_coprime 4 M).mpr <| Nat.Coprime.pow_right _
-      (Nat.Coprime.pow_left 2 (Nat.coprime_two_left.mpr hp) : Nat.Coprime (2 ^ 2) p)
-    rwa [Nat.cast_ofNat] at this
-  -- Reducing modulo `M` commutes with taking the discriminant.
-  have hdiscr (c : Fin 2 → ZMod M) :
-      (((Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)).discr : ℤ) : ZMod M) =
-        (Polynomial.monicOfCoeff c).discr := by
-    rw [← eq_intCast (Int.castRingHom (ZMod M)), ← (Polynomial.monic_monicOfCoeff _).discr_map,
-      Polynomial.map_monicOfCoeff]
-    simp only [eq_intCast, Int.cast_natCast, ZMod.natCast_zmod_val]
+    rw [show (4 : ZMod M) = ((2 ^ 2 : ℕ) : ZMod M) by norm_num, ZMod.isUnit_iff_coprime]
+    exact (Nat.coprime_two_left.mpr hp).pow 2 (j + 1)
   -- An integer has valuation exactly `j` when its residue modulo `M` is nonzero with
   -- representative divisible by `p ^ j`, a divisor of `M`.
   have hval (D : ℤ) : ((p : ℤ) ^ j ∣ D ∧ ¬ (p : ℤ) ^ (j + 1) ∣ D) ↔
       ((p : ℕ) ^ j ∣ (D : ZMod M).val ∧ (D : ZMod M) ≠ 0) := by
-    rw [← Int.natCast_dvd_natCast, ZMod.val_intCast, Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    rw [ZMod.dvd_val_intCast_iff (pow_dvd_pow _ (j.le_add_right 1)), Ne,
+      ZMod.intCast_zmod_eq_zero_iff_dvd]
     push_cast [M]
-    rw [Int.emod_def, dvd_sub_left (dvd_mul_of_dvd_left (pow_dvd_pow _ (j.le_add_right 1)) _)]
+    rfl
   -- These residues are the `p - 1` multiples `k p ^ j` with `0 < k < p`.
   have hcount : Nat.card {d : ZMod M // (p : ℕ) ^ j ∣ d.val ∧ d ≠ 0} = (p : ℕ) - 1 := by
     have hq : 0 < (p : ℕ) ^ j := by positivity
@@ -238,7 +232,7 @@ theorem monicProportion_two_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Odd (p :
   -- Count the tuples by the residue of their discriminant modulo `M`.
   have hp1 : 1 ≤ (p : ℕ) := p.pos
   rw [monicProportion_def, Nat.card_congr (Equiv.subtypeEquivRight fun c ↦ by
-      rw [hval, hdiscr c]),
+      rw [hval, Polynomial.intCast_discr_monicOfCoeff_val]),
     Polynomial.natCard_subtype_discr_monicOfCoeff_two h4 fun d ↦ (p : ℕ) ^ j ∣ d.val ∧ d ≠ 0,
     Nat.card_zmod, hcount, Nat.cast_mul, Nat.cast_sub hp1]
   have hp0 : (p : ℝ) ≠ 0 := by positivity

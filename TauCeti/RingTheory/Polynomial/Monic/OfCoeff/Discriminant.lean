@@ -16,15 +16,20 @@ import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 # Discriminants of monic polynomials with prescribed coefficients
 
 The discriminant of a monic polynomial commutes with base change
-(`Polynomial.Monic.discr_map`). Two consequences for the monic polynomial
-`TauCeti.Polynomial.monicOfCoeff c` with lower coefficients `c` are recorded here.
+(`Polynomial.Monic.discr_map`). This file records consequences of that for the monic polynomial
+`TauCeti.Polynomial.monicOfCoeff c` with lower coefficients `c`, and computes the discriminant in
+degree two.
 
 * `monicOfCoeff c` is the specialization at `c` of Mathlib's free monic polynomial
   `Polynomial.freeMonic`, whose lower coefficients are the variables, so its discriminant is the
   value at `c` of the discriminant of `Polynomial.freeMonic`: a polynomial function of `c`, and
   over a normed field an analytic one.
 * Reducing modulo `m`, the discriminant of the monic integer polynomial `monicOfCoeff c` depends
-  only on the residues of the coefficients `c` modulo `m`.
+  only on the residues of the coefficients `c` modulo `m`; it is the discriminant over `ZMod m`
+  of the reduced polynomial.
+
+For a monic quadratic the discriminant is `c₁ ^ 2 - 4 c₀`. When `4` is a unit it is, for each
+fixed `c₁`, a bijective function of `c₀`, so its values are equidistributed.
 
 ## Main results
 
@@ -35,6 +40,9 @@ The discriminant of a monic polynomial commutes with base change
 
 * `TauCeti.Polynomial.discr_monicOfCoeff_modEq`: integral coefficient tuples that are congruent
   modulo `m` give monic polynomials with congruent discriminants.
+* `TauCeti.Polynomial.intCast_discr_monicOfCoeff_val`: reducing modulo `m` the discriminant of
+  the canonical integral lift `(c i).val` of a residue tuple `c` gives the discriminant of
+  `monicOfCoeff c` over `ZMod m`.
 * `TauCeti.Polynomial.dvd_discr_monicOfCoeff_val_iff`: divisibility of the discriminant by a
   divisor of `m` can be tested on any integral lift of a residue tuple modulo `m`, in particular
   on the canonical lifts `(a i).val`.
@@ -80,6 +88,14 @@ theorem discr_monicOfCoeff_modEq {m : ℕ} {c d : Fin n → ℤ} (h : ∀ i, c i
   rw [← map_monicOfCoeff, ← map_monicOfCoeff, (monic_monicOfCoeff c).discr_map,
     (monic_monicOfCoeff d).discr_map, eq_intCast, eq_intCast] at this
   exact (ZMod.intCast_eq_intCast_iff _ _ _).mp this
+
+/-- Reducing modulo `m` the discriminant of the canonical integral lift `(c i).val` of a residue
+tuple `c` gives the discriminant of `monicOfCoeff c` over `ZMod m`. -/
+theorem intCast_discr_monicOfCoeff_val {m : ℕ} [NeZero m] (c : Fin n → ZMod m) :
+    ((monicOfCoeff fun i ↦ ((c i).val : ℤ)).discr : ZMod m) = (monicOfCoeff c).discr := by
+  rw [← eq_intCast (Int.castRingHom (ZMod m)), ← (monic_monicOfCoeff _).discr_map,
+    map_monicOfCoeff]
+  simp only [eq_intCast, Int.cast_natCast, ZMod.natCast_zmod_val]
 
 /-- Divisibility of the discriminant by a divisor `k` of the modulus `m` can be tested on any
 integral lift of a residue tuple, in particular on the canonical lifts `(a i).val`. -/

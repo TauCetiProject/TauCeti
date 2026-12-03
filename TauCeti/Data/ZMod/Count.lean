@@ -215,9 +215,10 @@ theorem card_filter_not_self_dvd_val [NeZero m] : #{z : ZMod m | ¬m ∣ z.val} 
 are the residues of the multiples `k, 2k, …` below `m`, so there are `(m - 1) / k` of them. -/
 theorem card_filter_dvd_val_and_ne_zero [NeZero m] (k : ℕ) :
     #{z : ZMod m | k ∣ z.val ∧ z ≠ 0} = (m - 1) / k := by
-  rw [← Nat.card_multiples', Nat.succ_eq_add_one, Nat.sub_add_cancel (NeZero.pos m), card_filter,
-    card_filter, ← sum_val_eq_sum_range fun i ↦ if i ≠ 0 ∧ k ∣ i then 1 else 0]
-  simp only [val_ne_zero, and_comm]
+  rw [← Nat.card_multiples', Nat.succ_eq_add_one, Nat.sub_add_cancel NeZero.one_le]
+  refine card_nbij' val (↑) (fun z hz ↦ ?_) (fun i hi ↦ ?_) (fun z _ ↦ natCast_zmod_val z)
+    fun i hi ↦ val_natCast_of_lt ?_ <;>
+    simp_all [val_lt, Nat.mod_eq_of_lt, ← val_eq_zero]
 
 /-- **Counting the nonunits modulo a prime power.** Modulo a positive power `p ^ k` of a prime,
 the nonunits are the residues reducing to zero modulo `p`, so there are `p ^ (k - 1)` of them. -/
