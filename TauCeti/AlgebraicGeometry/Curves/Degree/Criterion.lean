@@ -7,12 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Serre
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Ample
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
@@ -57,36 +55,12 @@ reproved through the Mayer–Vietoris sequence.
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry TopologicalSpace
+open CategoryTheory AlgebraicGeometry TopologicalSpace
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-/-- A scheme projective over a Noetherian ring carries an ample, globally generated line bundle
-`B` with `H¹(X, B) = 0`: the pullback of a high twist `𝒪(m)` along a closed embedding into
-projective space. -/
-private theorem exists_isAmple_isGloballyGenerated_subsingleton (R : Type u) [CommRing R]
-    [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [X.IsProjectiveOver R] :
-    ∃ B : InvertibleSheaf X, (mk B).IsAmple ∧ B.IsGloballyGenerated ∧
-      Subsingleton (Cohomology B.obj 1) := by
-  obtain ⟨n, i, _, -⟩ := Scheme.IsProjectiveOver.exists_isClosedImmersion_pi R (X := X)
-  let P := Fin (n + 2) → R
-  obtain ⟨m₀, hm₀⟩ := i.exists_subsingleton_cohomology_tensor_pullback_twistingSheaf (𝟙_ X.Modules)
-  let m : ℕ := m₀.toNat + 1
-  have hm : 0 < m := Nat.succ_pos _
-  let O : InvertibleSheaf (Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R P)) :=
-    ⟨Proj.twistingSheaf (TauCeti.SymmetricAlgebra.homogeneousSubmodule R P) (m : ℤ),
-      inferInstance⟩
-  refine ⟨(InvertibleSheaf.pullback i).obj O, ?_, ?_, ?_⟩
-  · rw [← pullback_mk]
-    exact (TauCeti.SymmetricAlgebra.isAmple_twistingSheaf R P hm).pullback i
-  · exact (Proj.isGloballyGenerated_twistingSheaf (_root_.SymmetricAlgebra.ι R P)
-      (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R P)
-      (TauCeti.SymmetricAlgebra.iSup_basicOpen_ι_eq_top R P id (by simp)) m).pullback i
-  · have h := hm₀ m (by omega) 1 one_pos
-    exact ((cohomologyFunctor X 1).mapIso (λ_ _)).addCommGroupIsoToAddEquiv.subsingleton_congr.mp h
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [X.IsProjectiveOver k] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
@@ -102,7 +76,9 @@ theorem isAmple_of_eulerDegree_pos {a : LineBundleClass X} (ha : 0 < eulerDegree
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hdim
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   -- An ample, globally generated `B` with `H¹(X, B) = 0`.
-  obtain ⟨B, hBa, hBg, hB₁⟩ := exists_isAmple_isGloballyGenerated_subsingleton k (X := X)
+  obtain ⟨B, hBa, hBg, hB₁⟩ :=
+    Scheme.IsProjectiveOver.exists_isAmple_isGloballyGenerated_subsingleton_cohomology_one k
+      (X := X)
   -- For large `n`, the class `aⁿ ⊗ B⁻²` has positive degree, larger than `dim H¹(X, 𝒪_X)`.
   let h₁ : ℤ := Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj 1)
   let n : ℕ := (2 * eulerDegree k (mk B) + h₁).toNat + 1
