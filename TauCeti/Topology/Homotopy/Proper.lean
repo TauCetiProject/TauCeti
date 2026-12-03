@@ -64,7 +64,7 @@ theorem isProperMap_curry (F : Homotopy f₀ f₁) (hF : IsProperMap F) (t : I) 
     IsProperMap (F.curry t) := by
   have h : (F.curry t : X → Y) = F ∘ Prod.mk t := by ext x; simp
   rw [h]
-  exact hF.comp (isProperMap_prodMk_left t)
+  exact hF.comp (isClosed_singleton (x := t)).isProperMap_prodMk_left
 
 /-- The initial map of a proper homotopy is proper. -/
 theorem isProperMap_left (F : Homotopy f₀ f₁) (hF : IsProperMap F) : IsProperMap f₀ := by

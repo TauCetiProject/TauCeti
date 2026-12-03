@@ -27,12 +27,18 @@ analytic input is only that `x ↦ φ x (s x)` represents a Sobolev section of `
   application of the chart data.
 * `TauCeti.SobolevSection.hasAeProducts_hom_of_represents`: products exist once the pointwise
   products of representatives represent Sobolev sections.
+* `TauCeti.SobolevSection.exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul`: in a chart, the
+  coordinates of the reading of `x ↦ φ x (s x)` lie in `W^{k,p}` once the products of the
+  coordinates of the readings of `φ` and `s` do.
 * `TauCeti.SobolevSection.chartValueL_bilinOfAeEq_hom_ae`,
   `TauCeti.SobolevSection.chartValueL_bilinOfAeEq_hom_ae_coord`: in every chart the product is
   the pointwise application of the chart data, and of section representatives.
+* `TauCeti.SobolevSection.lowerOrderL_bilinOfAeEq_hom`: the products at consecutive orders
+  commute with forgetting the highest weak derivative.
 
 The surface case with `p > 2` is `TauCeti.SobolevSection.homMulSuccL`, the case `k p > n` in every
-dimension is `TauCeti.SobolevSection.homMulOfFinrankLtL`.
+dimension is `TauCeti.SobolevSection.homMulOfFinrankLtL`, and the action of `W^{k,∞}` coefficients
+on `W^{k,p}` sections is `TauCeti.SobolevSection.homMulTopL`.
 -/
 
 public section
@@ -107,6 +113,38 @@ theorem hasAeProducts_hom_of_represents
   exact ((congrArg₂ (fun (f : F₁ →L[ℝ] F₂) (v : F₁) ↦ f v) hφz hsz).trans
     (A.coord_hom_apply h i φ s hz)).symm.trans (chartProduct_hom A h α ξ i z).symm
 
+open Module TopologicalSpace in
+/-- **Coordinates of the product reading.** In chart `j`, on an open set `U` inside the chart
+image, if every product of a coordinate of the reading of `φ` with a coordinate of the reading of
+`s` is almost everywhere on `U` the value of an element of `W^{k,p}(U)`, then so is every
+coordinate of the reading of `x ↦ φ x (s x)`: these coordinates are combinations of those
+products with constant coefficients. -/
+theorem exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+    {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x} {j : Fin A.n} {U : Opens E}
+    (hU : (U : Set E) ⊆ A.image j)
+    (hprod : ∀ al : Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁),
+      ∃ w : Wkp μ U p k, (Wkp.value k w : E → ℝ) =ᵐ[μ.restrict (U : Set E)] fun y ↦
+        (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord j φ y) al.1 *
+          (finBasis ℝ F₁).repr (A.coord j s y) al.2)
+    (m : Fin (finrank ℝ F₂)) :
+    ∃ w : Wkp μ U p k, (Wkp.value k w : E → ℝ) =ᵐ[μ.restrict (U : Set E)]
+      fun y ↦ (finBasis ℝ F₂).repr ((A.ofBaseSet h).coord j (fun x ↦ φ x (s x)) y) m := by
+  choose w hw using hprod
+  let c (al : Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁)) : ℝ :=
+    (finBasis ℝ F₂).repr (finBasis ℝ (F₁ →L[ℝ] F₂) al.1 (finBasis ℝ F₁ al.2)) m
+  refine ⟨∑ al, c al • w al, ?_⟩
+  rw [← Wkp.valueL_apply, map_sum]
+  simp only [map_smul, Wkp.valueL_apply]
+  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun al ↦ c al • Wkp.value k (w al),
+    ae_all_iff.2 fun al ↦ Lp.coeFn_smul (c al) (Wkp.value k (w al)), ae_all_iff.2 hw,
+    ae_restrict_mem U.isOpen.measurableSet] with y hsum hsmul hwy hy
+  have hrepr := LinearMap.sum_repr_mul_repr_mul (finBasis ℝ (F₁ →L[ℝ] F₂)) (finBasis ℝ F₁)
+    (B := ContinuousLinearMap.coeLM ℝ) ((A.hom (𝕜 := ℝ) h).coord j φ y) (A.coord j s y)
+  rw [ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe] at hrepr
+  rw [hsum, ← A.coord_hom_apply h j φ s (hU hy), ← hrepr]
+  simp [hsmul, hwy, c, Finsupp.sum_fintype, Fintype.sum_prod_type, Finsupp.finsetSum_apply,
+    smul_smul, mul_comm]
+
 variable [IsManifold 𝓘(ℝ, E) 1 M] {A h}
   (H : (A.ofBaseSet h).sectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).sectionChartData
     A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
@@ -142,6 +180,35 @@ theorem chartValueL_bilinOfAeEq_hom_ae_coord
   filter_upwards [chartValueL_bilinOfAeEq_hom_ae H α ξ j, hφ, hs,
     ae_restrict_mem (A.image j).isOpen.measurableSet] with z hz hφz hsz hzj
   rw [hz, hφz, hsz, A.coord_hom_apply h j φ s hzj]
+
+/-- **Compatibility with the order.** Forgetting the highest weak derivative of the product of a
+hom section of order `k₁ + 1` and a section of order `k₂ + 1` gives the product at orders `k₁` and
+`k₂` of the factors regarded as one order rougher. -/
+theorem lowerOrderL_bilinOfAeEq_hom
+    (H₁ : (A.ofBaseSet h).sectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).sectionChartData
+      A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+      μ p₁ p₂ p₃ (k₁ + 1) (k₂ + 1) (k₃ + 1))
+    (H₀ : (A.ofBaseSet h).sectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).sectionChartData
+      A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+      μ p₁ p₂ p₃ k₁ k₂ k₃)
+    (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p₁ (k₁ + 1)) (ξ : SobolevSection A μ p₂ (k₂ + 1)) :
+    (A.ofBaseSet h).sectionChartData.lowerOrderL μ p₃ k₃
+        (SectionChartData.bilinOfAeEq (image_ofBaseSet_subset_image_hom A h)
+          (image_ofBaseSet_subset A h) H₁ α ξ) =
+      SectionChartData.bilinOfAeEq (image_ofBaseSet_subset_image_hom A h)
+        (image_ofBaseSet_subset A h) H₀
+        ((A.hom (𝕜 := ℝ) h).sectionChartData.lowerOrderL μ p₁ k₁ α)
+        (A.sectionChartData.lowerOrderL μ p₂ k₂ ξ) := by
+  refine SectionChartData.eq_of_chartValueL_ae_eq fun j ↦ ?_
+  rw [SectionChartData.chartValueL_coe_lowerOrderL]
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
+      (chartValueL_bilinOfAeEq_hom_ae H₁ α ξ j),
+    ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
+      (chartValueL_bilinOfAeEq_hom_ae H₀ _ _ j)] with z h₁ h₂
+  -- The chart index lives in `Fin (A.ofBaseSet h).sectionChartData.n`, so the lowering lemmas are
+  -- instantiated explicitly at the hom and section chart data.
+  rw [h₁, h₂, (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL_coe_lowerOrderL μ p₁ k₁ α j,
+    A.sectionChartData.chartValueL_coe_lowerOrderL μ p₂ k₂ ξ j]
 
 end SobolevSection
 

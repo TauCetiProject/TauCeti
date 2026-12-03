@@ -51,6 +51,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`: `d_A (d_A η) = [F_A, η]`.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
+* `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
+  only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
 -/
 
@@ -233,5 +235,20 @@ theorem mpullback_gaugeCurvature {E' H' M' : Type*} [NormedAddCommGroup E'] [Nor
     SmoothForm.mextDerivₗ_mpullback]
   -- The wedge has degree `1 + 1`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
   exact congrArg (_ + (2 : ℝ)⁻¹ • ·) (SmoothForm.mpullback_wedgeWith β f hf A A)
+
+/-- **The curvature pulled back at a point.** For a skew-symmetric bracket and a map `f` which is
+`C²` at `x`, the pullback of `F_A` at `x` is computed from the pulled-back form `a = f^* A`,
+`(f^* F_A)_x (v, w) = da_x (v, w) + [a_x v, a_x w]`. Unlike `TauCeti.mpullback_gaugeCurvature`,
+`f` need not be smooth everywhere, as for a local section of a principal bundle. -/
+theorem mpullback_gaugeCurvature_apply_pair {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] (hβ : ∀ a b, β a b = -β b a) {f : M' → M}
+    {x : M'} (hf : ContMDiffAt I' I 2 f x) (A : SmoothForm I M 𝔨 1) (v w : TangentSpace I' x) :
+    mpullback (F := 𝔨) I' I f (gaugeCurvature β A).val x ![v, w] =
+      mextDeriv (mpullback (F := 𝔨) I' I f A.val) x ![v, w] +
+        β (mpullback (F := 𝔨) I' I f A.val x ![v]) (mpullback (F := 𝔨) I' I f A.val x ![w]) := by
+  rw [mpullback_apply_pair, gaugeCurvature_val β hβ, ← mpullback_apply_pair,
+    mpullback_mextDeriv_at hf ((A.contMDiff (f x)).of_le (m := 1) (by simp)),
+    mpullback_apply_one, mpullback_apply_one]
 
 end TauCeti

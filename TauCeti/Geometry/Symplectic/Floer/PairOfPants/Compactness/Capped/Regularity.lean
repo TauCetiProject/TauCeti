@@ -62,9 +62,12 @@ finite-energy hypothesis under which its punctures and its ends are analysed. In
 `TauCeti.SmoothTwoForm.Compatible`, this is
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`.
 
-The pole `∞` is not a point of the plane chart, and its treatment needs the removal of the
-singularity of `uₖ` at `∞` for manifold targets. The bubbles at the points of `Z` and the long-neck
-end `R → ∞` are not treated here either.
+The pole `∞` is not a point of the plane chart. It is treated in the chart at `∞`, after the
+removal of the singularity of `uₖ` at `∞`
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The long-neck end `R → ∞` is not
+treated here. The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Bubble`.
 
 ## Main results
 
@@ -107,9 +110,8 @@ two-form on a closed manifold `M` compatible with a smooth almost complex struct
 end structures `J q t` be tamed by `σ`, of period one in `t` and jointly `C²` on `ℝ × M`, and let
 `H_q` be period-one `C³` Hamiltonians with `|H_q| ≤ B_q`. Take the data `K_R` and the structures
 `J_R` of the capped comparison family. Let `e : M → F` be an injective `C¹` map into a normed
-space, such as the Whitney embedding, fix a compact window `C ⊆ [0, ∞)` of parameters, and let the
-structures `J_R`, `R ∈ C`, be uniformly tame with respect to `e`, `c ‖d e v‖² ≤ σ(v, J_R v)` with
-`c > 0`. There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps of the
+space, such as the Whitney embedding, and fix a compact window `C ⊆ [0, ∞)` of parameters. There
+is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps of the
 plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable energy
 density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
@@ -137,9 +139,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ R ∈ C, ∀ w x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      σ.eval₂ x v (h₀.cappedComparisonAlmostComplex J hJ R w x v)) :
+    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) :
     ∃ δ > 0, ∀ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
       (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -184,18 +184,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
             v y).toLinearMap := by
   have hω := h₀.isNondegenerate
   -- The structures of the family are `C²` jointly in `(R, z, x)`, so `C²` in every chart of `M`.
-  have hJ' (α : M) := contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2)
-    (U := univ) (J := fun q : ℝ × (ℝ × ℝ) ↦
-      h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2))
-    (fun _ _ _ ↦ (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
-      (contDiff_fst.contMDiff.comp contMDiff_fst)
-      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
-      contMDiff_snd).contMDiffAt) α
+  have hJ' := contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex h₀ J hJ hJp hJs
   have hX (w : ℂ) (α : M) :=
     hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_univ h₀ J hJ hJp hJs
-      hH hHs hB he he_inj hC hC₀ hc hJc
+      hH hHs hB he he_inj hC hC₀
   refine ⟨δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
   obtain ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
     h0 hRC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hcurv harea
@@ -247,9 +241,7 @@ theorem
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ R ∈ C, ∀ w x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      σ.eval₂ x v (h₀.cappedComparisonAlmostComplex J hJ R w x v)) :
+    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) :
     ∃ δ > 0, ∀ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
       (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -310,7 +302,7 @@ theorem
     hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComparison_univ h₀ J hJ
-      hJp hJs hH hHs hB he he_inj hC hC₀ hc hJc
+      hJp hJs hH hHs hB he he_inj hC hC₀
   refine ⟨δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
   obtain ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
     h0 hRC hu hfl hint hcurv harea
