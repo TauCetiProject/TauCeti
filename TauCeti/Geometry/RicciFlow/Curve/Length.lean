@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.MetricVariation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Length.MovingMetric
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Fixed-curve length and energy under Ricci flow
@@ -89,13 +90,10 @@ theorem hasDerivAt_toReal_pathELength_of_ricciFlow
           (CovariantDerivative.leviCivitaConnection I M).ricciTensor (γ u)
             (curveVelocity I γ u) (curveVelocity I γ u)) /
         Real.sqrt ((g t).inner (γ u) (curveVelocity I γ u) (curveVelocity I γ u))) t := by
-  rw [← uIcc_of_le hab] at hg hvel hflow
-  have hd := hasDerivAt_integral_speed
-    (fun u hu ↦ ContMDiffAt.contDiffAt_metric_speed_sq
-      (hγ u (by simpa only [uIcc_of_le hab] using hu)) (hg u hu)) hvel hflow
-  refine hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun τ ↦ ?_)
-  exact toReal_pathELength_toWithMetric_eq_integral (g τ) hab
-    (fun u hu ↦ (hγ u hu).of_le (by norm_num))
+  refine TauCeti.Manifold.hasDerivAt_toReal_pathELength_movingMetric (c := fun _ ↦ γ) hab
+    (fun u hu ↦ (hγ u hu).comp (t, u) contDiff_snd.contMDiff.contMDiffAt) hg hvel ?_
+  intro u hu
+  exact ((hflow u hu).sqrt ((g t).pos _ _ (hvel u hu)).ne').congr_deriv (by ring)
 
 /-- The energy of a fixed curve has derivative minus the integral of its Ricci evaluation.
 The curve need not have nonzero velocity, and either orientation of the parameter interval
@@ -122,28 +120,13 @@ theorem hasDerivAt_energy_of_ricciFlow
           (curveVelocity I γ u) (curveVelocity I γ u))) t := by
   let G : ℝ × ℝ → ℝ := fun p ↦
     (g p.1).inner (γ p.2) (curveVelocity I γ p.2) (curveVelocity I γ p.2)
-  obtain ⟨U, V, hUo, hVo, htU, hV, hGU⟩ :=
-    TauCeti.exists_isOpen_prod_contMDiffOn (I' := 𝓘(ℝ, ℝ × ℝ)) (J := 𝓘(ℝ, ℝ))
-      isCompact_uIcc (by simp)
-      (fun u hu ↦ (ContMDiffAt.contDiffAt_metric_speed_sq (hγ u hu) (hg u hu)).contMDiffAt)
-  have hGc : ContDiffOn ℝ 1 G (U ×ˢ V) := hGU.contDiffOn
-  have hsub : {t} ×ˢ uIcc a b ⊆ U ×ˢ V := fun _ hp ↦
-    ⟨by simpa only [mem_singleton_iff.mp hp.1] using htU, hV hp.2⟩
-  obtain ⟨_, hD⟩ := TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn (hUo.prod hVo) hGc hsub
-  have hRic : ∀ u ∈ uIcc a b, fderiv ℝ G (t, u) (1, 0) =
-      -2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-          ⟨(g t).toRiemannianMetric⟩;
-        (CovariantDerivative.leviCivitaConnection I M).ricciTensor (γ u)
-          (curveVelocity I γ u) (curveVelocity I γ u)) := by
+  have hG : ∀ u ∈ uIcc a b, ContDiffAt ℝ 1 G (t, u) := by
     intro u hu
-    have hp : HasDerivAt (fun τ : ℝ ↦ (τ, u)) ((1 : ℝ), (0 : ℝ)) t :=
-      (hasDerivAt_id' (x := t)).prodMk (hasDerivAt_const t u)
-    have hdiff : DifferentiableAt ℝ G (t, u) :=
-      (hGc.differentiableOn one_ne_zero (t, u) (hsub ⟨rfl, hu⟩)).differentiableAt
-        ((hUo.prod hVo).mem_nhds (hsub ⟨rfl, hu⟩))
-    have hparam := hdiff.hasFDerivAt.comp_hasDerivAt t hp
-    exact hparam.unique (hflow u hu)
-  have hd := (hD.congr_deriv (intervalIntegral.integral_congr hRic)).div_const 2
+    have hγ' : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun p : ℝ × ℝ ↦ γ p.2) (t, u) :=
+      (hγ u hu).comp (t, u) contDiff_snd.contMDiff.contMDiffAt
+    exact hγ'.contDiffAt_movingMetric_speed_sq (z := (t, u)) (c := fun _ ↦ γ) (g := g)
+      contDiffAt_fst contDiffAt_id (hg u hu)
+  have hd := (TauCeti.hasDerivAt_intervalIntegral_of_contDiffAt hG hflow).div_const 2
   have he := hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun τ ↦
     energy_toWithMetric_eq_integral (g τ) a b)
   convert he using 1
