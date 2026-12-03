@@ -120,6 +120,8 @@ cap classes of actual loops.
   `TauCeti.Floer.SphericalCapClass.reflect_vadd`,
   `TauCeti.Floer.SphericalCapClass.reflect_vsub_reflect`: reflection reverses recapping and the
   differences of caps.
+* `TauCeti.Floer.RawCap.reflect_comp`, `TauCeti.Floer.SphericalCapClass.reflect_glue`: reflection
+  turns gluing a homotopy of loops into gluing the homotopy of reversed loops.
 * `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
   reflection is a bijection onto the caps of the reversed loop.
 * `TauCeti.Floer.SphericalCapClass.productClass_glue₂_mk`: the product class of actual caps is the
@@ -312,6 +314,14 @@ theorem reflect_vsub_reflect (D' D : RawCap γ) : reflect D' -ᵥ reflect D = -(
   conv_lhs => rw [← vsub_vadd D' D, reflect_vadd]
   exact vadd_vsub _ _
 
+/-- **Reflection commutes with gluing a cylinder.** Gluing a homotopy of loops `p` to a raw cap and
+then reflecting is gluing the homotopy of reversed loops to the reflected cap. -/
+@[simp]
+theorem reflect_comp (p : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂⟩) (D : RawCap γ₂) :
+    reflect (p ≫ D) = (p.map ⟨Path.symm, Path.continuous_symm⟩ :
+      (⟨γ₁.symm⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂.symm⟩) ≫ reflect D :=
+  Functor.map_comp _ _ _
+
 /-- Reflection is a bijection from the raw caps of `γ` to those of the reversed loop `γ.symm`. -/
 theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) := by
   refine ⟨fun D' D h => ?_, fun E => ?_⟩
@@ -503,6 +513,17 @@ theorem reflect_vsub_reflect (q' q : SphericalCapClass ω c γ) :
   induction q' using induction_on with | h D' =>
   induction q using induction_on with
   | h D => rw [reflect_mk, reflect_mk, mk_vsub_mk, mk_vsub_mk, RawCap.reflect_vsub_reflect, map_neg]
+
+/-- **Reflection commutes with gluing a cylinder.** Gluing a homotopy of loops `p` to a cap class
+and then reflecting is gluing the homotopy of reversed loops to the reflected cap class. -/
+@[simp]
+theorem reflect_glue (p : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂⟩)
+    (q : SphericalCapClass ω c γ₂) :
+    reflect (glue p q) =
+      glue (p.map ⟨Path.symm, Path.continuous_symm⟩ :
+        (⟨γ₁.symm⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂.symm⟩) (reflect q) := by
+  induction q using induction_on with
+  | h D => exact congrArg (mk ω c) (RawCap.reflect_comp p D)
 
 /-- Reflection is a bijection from the cap classes of `γ` to those of the reversed loop
 `γ.symm`. -/
