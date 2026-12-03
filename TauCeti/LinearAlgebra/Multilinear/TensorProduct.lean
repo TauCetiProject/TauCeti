@@ -99,7 +99,7 @@ theorem tensorMap_apply_tmul {n : ℕ} (μ : MultilinearMap (RingHom.id R) (fun 
   | succ n ih =>
     rw [tensorMap_def, tensorMapₗ]
     simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, multilinearCurryLeftEquiv_symm_apply, LinearMap.llcomp_apply,
+      LinearEquiv.coe_toLinearMap, multilinearCurryLeftEquiv_symm_apply, LinearMap.llcomp_apply,
       TensorProduct.mapBilinear_apply, LinearMap.uncurryLeft_apply, TensorProduct.map_tmul,
       TensorProduct.lift.tmul, multilinearCurryLeftEquiv_apply]
     rw [← tensorMap_def]

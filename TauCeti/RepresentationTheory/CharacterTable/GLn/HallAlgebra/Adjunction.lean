@@ -43,6 +43,8 @@ adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f
   the classes of size `d`, then `⟨f ∗ A′, A⟩_{d+n} = ⟨A′, ∂_{d,f} A⟩_n`.
 * `TauCeti.HallAlgebra.mulAdjoint_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
   `∂_{d,f} c = ⟨f, c⟩_d · 1`.
+* `TauCeti.HallAlgebra.rankInner_mul_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
+  `⟨c, F ∗ H⟩_d = ⟨c, F⟩_d · H(o) + F(o) · ⟨c, H⟩_d`, for the class `o` of size `0`.
 * `TauCeti.HallAlgebra.mulAdjoint_mul`: for cuspidal `c` and `d ≠ 0`, `∂_{d,c}` is a derivation,
   by Mackey's formula `TauCeti.HallAlgebra.blockAverage_mul`.
 * `TauCeti.HallAlgebra.mulAdjoint_one`, `TauCeti.HallAlgebra.mulAdjoint_one_of_ne_zero`,
@@ -314,6 +316,12 @@ theorem rankInner_smul_right (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
     rankInner n F (a • H) = a * rankInner n F H := by
   simp [rankInner, Finset.mul_expect, mul_left_comm]
 
+/-- The inner product is conjugate-linear in its first argument. -/
+@[simp]
+theorem rankInner_smul_left (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
+    rankInner n (a • F) H = conj a * rankInner n F H := by
+  rw [← conj_rankInner, rankInner_smul_right, map_mul, conj_rankInner]
+
 /-- The inner product is additive in its second argument. -/
 @[simp]
 theorem rankInner_add_right (n : ℕ) (F H H' : HallAlgebra k) :
@@ -364,7 +372,7 @@ theorem mulAdjoint_rankPart_left (d m : ℕ) (f F : HallAlgebra k) :
 /-- In rank `0` the inner product is the product of the values at the class of size `0`. -/
 theorem rankInner_zero (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner 0 F H = conj (F o) * H o := by
-  have h_class (g : GL (Fin 0) k) : ofEnd (Matrix.toLin' (g : Matrix (Fin 0) (Fin 0) k)) = o :=
+  have h_class (g : GL (Fin 0) k) : ofEnd (g : Matrix (Fin 0) (Fin 0) k).mulVecLin = o :=
     eq_of_dim_eq_zero (by simp) ho
   simp [rankInner, h_class]
 
@@ -399,7 +407,7 @@ theorem mulAdjoint_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (f
 
 /-- For cuspidal `c` and `d ≠ 0`, the pairing with `c` in rank `d` satisfies the Leibniz rule, the
 other factor being evaluated at the class `o` of size `0`. -/
-private theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
+theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
     (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner d c (F * H) = rankInner d c F * H o + F o * rankInner d c H := by
   -- In the expansion of `⟨F ∗ H, c⟩_d` only the sizes `(d, 0)` and `(0, d)` contribute.

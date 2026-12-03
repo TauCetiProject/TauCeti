@@ -44,7 +44,10 @@ reachable by `n + 1` steps of lengths `δᵢ`. Hence, when `0 ≤ δᵢ < 1 / 2`
   (`TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`).
 
 So when moreover `∑ᵢ δᵢ < 1`, for instance with a single vertex, the only winding number is `0`
-and the cut has a single path component.
+and the cut has a single path component. Repeating the first vertex of a tuple keeps its winding
+number (`TauCeti.FlatTorus.cyclicDistanceCutWinding_cyclicDistanceCutRepeatFirst`), so the
+components of winding number `k` of the successive cuts of the approximation map to each other
+(`TauCeti.FlatTorus.cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map`).
 
 ## Main definitions
 
@@ -64,6 +67,8 @@ and the cut has a single path component.
   `i`, the winding number `k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`.
 * `TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`: when `0 ≤ δᵢ < 1 / 2` for every `i`,
   the path components of the cut are indexed by these integers.
+* `TauCeti.FlatTorus.cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map`: the maps of the
+  sequence of cuts `𝓛ⁿS¹ → 𝓛ⁿ⁺ᵏS¹`, which repeat the first vertex, keep the winding number.
 
 ## References
 
@@ -428,5 +433,68 @@ theorem cyclicDistanceCutZerothHomotopyEquiv_mk (hδ0 : ∀ i, 0 ≤ δ i) (hδ 
       cyclicDistanceCutWinding q := by
   rw [cyclicDistanceCutZerothHomotopyEquiv, Equiv.ofBijective_apply, zerothHomotopyWinding,
     ZerothHomotopy.lift_mk]
+
+/-! ### Repeating the first vertex keeps the winding number -/
+
+section RepeatFirst
+
+variable {δ' : Fin (m + 2) → ℝ}
+
+/-- Repeating the first vertex of a lift of winding number `k` gives a lift of winding number `k`,
+for cut-offs with `δ 0 ≤ δ' 0`, `0 ≤ δ' 1` and `δ i ≤ δ' (i + 1)` for every `i ≠ 0`. -/
+theorem cons_mem_cyclicDistanceCutLifts (h₀ : δ 0 ≤ δ' 0) (h₁ : 0 ≤ δ' 1)
+    (h : ∀ i : Fin m, δ i.succ ≤ δ' i.succ.succ) {k : ℤ} {y : Fin (m + 1) → ℝ}
+    (hy : y ∈ cyclicDistanceCutLifts δ k) :
+    (Fin.cons (y 0) y : Fin (m + 2) → ℝ) ∈ cyclicDistanceCutLifts δ' k := by
+  rw [mem_cyclicDistanceCutLifts_iff_zero_and_succ] at hy ⊢
+  refine ⟨?_, fun j ↦ Fin.cases ?_ (fun i ↦ ?_) j⟩
+  · rw [Fin.cons_zero, ← Fin.succ_last, Fin.cons_succ]
+    exact hy.1.trans h₀
+  · rw [Fin.cons_succ, Fin.castSucc_zero, Fin.cons_zero, sub_self, abs_zero,
+      Fin.succ_zero_eq_one]
+    exact h₁
+  · rw [Fin.cons_succ, ← Fin.succ_castSucc, Fin.cons_succ]
+    exact (hy.2 i).trans (h i)
+
+/-- **Repeating the first vertex keeps the winding number**, when every new cut-off is less than
+`1 / 2`. -/
+theorem cyclicDistanceCutWinding_cyclicDistanceCutRepeatFirst (hδ' : ∀ i, δ' i < 1 / 2)
+    (h₀ : δ 0 ≤ δ' 0) (h₁ : 0 ≤ δ' 1) (h : ∀ i : Fin m, δ i.succ ≤ δ' i.succ.succ)
+    (q : cyclicDistanceCut (X := FlatTorus 1) δ) :
+    cyclicDistanceCutWinding (cyclicDistanceCutRepeatFirst h₀ h₁ h q) =
+      cyclicDistanceCutWinding q := by
+  obtain ⟨y, hy, hyq⟩ := exists_mem_cyclicDistanceCutLifts_cyclicDistanceCutWinding q
+  refine (cyclicDistanceCutWinding_eq_iff hδ').2
+    ⟨_, cons_mem_cyclicDistanceCutLifts h₀ h₁ h hy, ?_⟩
+  have h0 : circleMk (y 0) = q.val 0 := congrFun hyq 0
+  rw [coe_cyclicDistanceCutRepeatFirst_apply, Fin.comp_cons, hyq, h0]
+
+end RepeatFirst
+
+open CategoryTheory in
+/-- **The maps of the sequence of distance cuts keep the winding number**, when every cut-off is
+less than `1 / 2`: they repeat the first vertex. -/
+theorem cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map {δ : (n : ℕ) → Fin (n + 1) → ℝ}
+    (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (hhalf : ∀ n i, δ n i < 1 / 2)
+    {n m : ℕ} (f : n ⟶ m)
+    (q : cyclicDistanceCut (X := FlatTorus 1) (δ n)) :
+    cyclicDistanceCutWinding (((cyclicDistanceCutFunctor (FlatTorus 1) h0 hδ).map f).hom q) =
+      cyclicDistanceCutWinding q := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
+  rw [Subsingleton.elim f (homOfLE (Nat.le_add_right n k))]
+  clear f
+  induction k with
+  | zero =>
+    rw [Subsingleton.elim (homOfLE (Nat.le_add_right n 0)) (𝟙 n), CategoryTheory.Functor.map_id,
+      TopCat.hom_id, ContinuousMap.id_apply]
+  | succ k ih =>
+    -- The map to the stage `n + k + 1` is the map to the stage `n + k` followed by `ιⁿ⁺ᵏ`.
+    rw [Subsingleton.elim (homOfLE (Nat.le_add_right n (k + 1)))
+      (homOfLE (Nat.le_add_right n k) ≫ homOfLE (Nat.le_add_right (n + k) 1)),
+      Functor.map_comp, TopCat.hom_comp, ContinuousMap.comp_apply,
+      cyclicDistanceCutFunctor_map_homOfLE_succ _ h0 hδ (n + k) (hδ (n + k) 0 0)
+        (h0.trans (cutoff_le_of_forall_le_succ_of_lt hδ (n + k).succ_pos 0 1))
+        fun i ↦ hδ (n + k) i.succ i.succ.succ,
+      cyclicDistanceCutWinding_cyclicDistanceCutRepeatFirst (hhalf _), ih]
 
 end TauCeti.FlatTorus

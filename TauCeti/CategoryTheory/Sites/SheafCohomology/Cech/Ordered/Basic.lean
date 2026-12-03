@@ -187,7 +187,7 @@ def strictMonoCechComplexFunctor : (Cᵒᵖ ⥤ A) ⥤ CochainComplex A ℕ wher
       α.app (op (∏ᶜ fun j ↦ U (a.val j))))
     fun n ↦ by
       simp only [CochainComplex.of_d]
-      exact pi_map_comp_strictMonoCechComplexD U α n
+      exact (pi_map_comp_strictMonoCechComplexD U α n).symm
   map_id P := by
     ext n : 2
     simp
@@ -292,7 +292,7 @@ private def toStrictMonoCechComplexApp (P : Cᵒᵖ ⥤ A) :
     (cechComplexFunctor U).obj P ⟶ (strictMonoCechComplexFunctor U).obj P :=
   CochainComplex.ofHom (toStrictMonoCechX U P) fun n ↦ by
     rw [strictMonoCechComplexFunctor_obj_d]
-    exact toStrictMonoCechX_comp_strictMonoCechComplexD U P n
+    exact (toStrictMonoCechX_comp_strictMonoCechComplexD U P n).symm
 
 @[reassoc]
 private lemma toStrictMonoCechComplexApp_f_π (P : Cᵒᵖ ⥤ A) (n : ℕ)

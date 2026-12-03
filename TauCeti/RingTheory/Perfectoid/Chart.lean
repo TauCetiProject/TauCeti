@@ -237,6 +237,11 @@ theorem untilt_pow_mul_fontaineTheta_unitSeries :
   rw [E_def, map_add, map_mul, map_pow, map_natCast, fontaineTheta_z] at h
   exact eq_neg_of_add_eq_zero_left h
 
+/-- In `A`, `p` divides `c.uniformizer.untilt ^ c.e`. -/
+theorem natCast_dvd_untilt_uniformizer_pow : (p : A) ∣ c.uniformizer.untilt ^ c.e :=
+  c.isUnit_fontaineTheta_unitSeries.dvd_mul_right.mp
+    ⟨-1, by simpa [mul_neg_one] using c.untilt_pow_mul_fontaineTheta_unitSeries⟩
+
 /-- The untilt of `ϖ♭` is not a unit of `A`: otherwise `-p = θ(z) ^ e θ(A(z))` would be one. -/
 theorem not_isUnit_untilt_uniformizer : ¬IsUnit c.uniformizer.untilt := fun h ↦
   (Fact.out : ¬IsUnit (p : A)) <| (IsUnit.neg_iff _).mp <|

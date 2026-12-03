@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.PartitionOfUnity.ChartCutoffs
 public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition
@@ -26,6 +27,10 @@ preferred trivialization of `V` inside the preferred chart source, so the domain
 domain onto the image (`TauCeti.FiniteBundleAtlas.image_dualDensityCenterChart_dom`), which lies in
 the center chart target (`TauCeti.FiniteBundleAtlas.image_subset_dualDensityCenterChart_target`),
 where the two chart inverses agree (`TauCeti.FiniteBundleAtlas.dualDensityCenterChart_symm_apply`).
+Restricted to the domain of chart `i`, the center chart has image exactly the image of chart `i`
+(`TauCeti.FiniteBundleAtlas.dualDensityDomChart`), and a smooth partition of unity subordinate to
+the chart domains gives chart cutoffs along these restricted charts
+(`TauCeti.FiniteBundleAtlas.exists_chartCutoffs_dualDensityDomChart`).
 
 A smooth partition of unity subordinate to the chart domains of `A` gives a square chart partition
 of the dual-density bundle in these charts and preferred frames
@@ -111,6 +116,69 @@ theorem dualDensityCenterChart_symm_apply (i : Fin A.n) {y : E}
     _ = _ := by
       rw [extChartAt_baseSetChart_symm _ _ hy]
       simp
+
+/-- The dual-density center chart at the center of chart `i`, restricted to the domain of chart
+`i`: its source is `A.dom i` (`TauCeti.FiniteBundleAtlas.dualDensityDomChart_source`) and its
+target `A.image i` (`TauCeti.FiniteBundleAtlas.dualDensityDomChart_target`). -/
+noncomputable def dualDensityDomChart (i : Fin A.n) : OpenPartialHomeomorph M E :=
+  (A.dualDensityCenterChart i).restrOpen (A.dom i) (A.isOpen_dom i)
+
+/-- The restricted center chart has source the domain of chart `i`. -/
+@[simp]
+theorem dualDensityDomChart_source (i : Fin A.n) :
+    (A.dualDensityDomChart i).source = A.dom i := by
+  rw [dualDensityDomChart, OpenPartialHomeomorph.restrOpen_source,
+    inter_eq_right.2 (A.dom_subset_baseSetChart_source i)]
+
+/-- The restricted center chart has the same values as the preferred extended chart. -/
+theorem dualDensityDomChart_apply (i : Fin A.n) (x : M) :
+    A.dualDensityDomChart i x = extChartAt 𝓘(ℝ, E) (A.center i) x := by
+  rw [dualDensityDomChart, OpenPartialHomeomorph.coe_restrOpen, dualDensityCenterChart_apply]
+
+/-- The restricted center chart has target the image of chart `i`. -/
+@[simp]
+theorem dualDensityDomChart_target (i : Fin A.n) :
+    (A.dualDensityDomChart i).target = A.image i := by
+  rw [← (A.dualDensityDomChart i).image_source_eq_target, dualDensityDomChart_source,
+    dualDensityDomChart, OpenPartialHomeomorph.coe_restrOpen, image_dualDensityCenterChart_dom]
+
+/-- The restricted center chart lies over the base set of the preferred frame of the dual-density
+bundle at the center of chart `i`. -/
+theorem dualDensityDomChart_source_subset_baseSet (i : Fin A.n) :
+    (A.dualDensityDomChart i).source ⊆ (trivializationAt (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).baseSet := by
+  rw [dualDensityDomChart_source]
+  exact (A.dom_subset_baseSetChart_source i).trans (baseSetChart_source_subset _ _)
+
+/-- Chart cutoffs along the restricted center charts, from a smooth partition of unity subordinate
+to the chart domains of `A`. Each chart lies over the base set of the preferred frame of the
+dual-density bundle at the center of chart `i`, agrees there with the preferred extended chart, and
+has target the image of chart `i`. -/
+theorem exists_chartCutoffs_dualDensityDomChart [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+    [SigmaCompactSpace M] :
+    ∃ C : ChartCutoffs 𝓘(ℝ, E) M ⊤ (Fin A.n), (∀ i, C.chart i = A.dualDensityDomChart i) ∧
+      (∀ i, (C.chart i).source ⊆ (trivializationAt (F →L[ℝ] ℝ)
+        (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).baseSet) ∧
+      (∀ i, ∀ x ∈ (C.chart i).source, C.chart i x = extChartAt 𝓘(ℝ, E) (A.center i) x) ∧
+      ∀ i, (C.chart i).target = A.image i := by
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
+    A.isOpen_dom fun x _ ↦ by rw [A.iUnion_dom]; exact mem_univ x
+  exact ⟨{
+    chart := A.dualDensityDomChart
+    contMDiffOn_chart := fun i ↦ (contMDiffOn_baseSetChart _ _).mono fun x hx ↦ by
+      rw [dualDensityDomChart_source] at hx
+      exact A.dom_subset_baseSetChart_source i hx
+    contMDiffOn_chart_symm := fun i ↦ (contMDiffOn_baseSetChart_symm _ _).mono fun y hy ↦ by
+      rw [dualDensityDomChart_target] at hy
+      exact A.image_subset_dualDensityCenterChart_target i hy
+    cutoff := fun i ↦ ⟨ρ i, (ρ i).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)⟩
+    tsupport_subset := fun i ↦ by rw [dualDensityDomChart_source]; exact hρ i
+    isCompact_tsupport := fun i ↦ (A.isCompact_closure_dom i).of_isClosed_subset
+      (isClosed_tsupport _) ((hρ i).trans subset_closure)
+    finite := fun _ _ ↦ toFinite _
+    sum_eq_one := fun z ↦ ρ.sum_eq_one (mem_univ z) }, fun _ ↦ rfl,
+    A.dualDensityDomChart_source_subset_baseSet, fun i x _ ↦ A.dualDensityDomChart_apply i x,
+    A.dualDensityDomChart_target⟩
 
 /-- The square chart partition of the dual-density bundle given by the dual-density center
 charts and preferred frames at the centres of `A`, with cutoffs the normalized square roots of a

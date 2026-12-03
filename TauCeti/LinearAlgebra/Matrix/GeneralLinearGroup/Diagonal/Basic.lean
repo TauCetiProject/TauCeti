@@ -300,6 +300,14 @@ theorem diagGL_mul_mul_inv_apply_self (t : ι → kˣ) (g : GL ι k) (i : ι) :
       ((g : GL ι k) : Matrix ι ι k) i i := by
   rw [diagGL_mul_mul_inv_apply, mul_right_comm, Units.mul_inv, one_mul]
 
+/-- Over a commutative semiring, inverse conjugation by a diagonal matrix leaves diagonal entries
+unchanged. -/
+@[simp]
+theorem diagGL_inv_mul_mul_apply_self (t : ι → kˣ) (g : GL ι k) (i : ι) :
+    (((diagGL t)⁻¹ * g * diagGL t : GL ι k) : Matrix ι ι k) i i =
+      ((g : GL ι k) : Matrix ι ι k) i i := by
+  rw [diagGL_inv_mul_mul_apply, mul_right_comm, Units.inv_mul, one_mul]
+
 /-- The diagonal torus is commutative. -/
 instance instIsMulCommutativeDiagonalTorus : IsMulCommutative (diagonalTorus k n) :=
   Subgroup.range_isMulCommutative _

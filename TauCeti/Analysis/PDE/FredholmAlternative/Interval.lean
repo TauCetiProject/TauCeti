@@ -324,7 +324,7 @@ private theorem not_forall_existsUnique_forall_energyFormH1_eq (hab : a < b) {k 
   obtain ⟨u, -, huniq⟩ := h 0
   refine hs0 ((huniq s fun v ↦ ?_).trans (huniq 0 fun v ↦ ?_).symm)
   · rw [hs v, zero_apply]
-  · exact (energyFormH1_zero_left _ _ _ _).trans (zero_apply _).symm
+  · exact energyFormH1_zero_left _ _ _ _
 
 /-- A nonzero solution of the homogeneous problem for `-u'' - κ u` makes `κ` a Dirichlet
 eigenvalue of `-Δ`. -/

@@ -661,8 +661,8 @@ precomposing with `Algebra.TensorProduct.comm` produces a `B`-algebra equivalenc
 `B ⊗[A] T ≃ₐ[B] S`. -/
 noncomputable def ofCommRight (e : T ⊗[A] B ≃ₐ[T] S)
     (he : ∀ b : B, e (1 ⊗ₜ[A] b) = algebraMap B S b) : B ⊗[A] T ≃ₐ[B] S :=
-  AlgEquiv.ofRingEquiv
-    (f := (Algebra.TensorProduct.comm A B T).toRingEquiv.trans e.toRingEquiv)
+  AlgEquiv.ofCommutes
+    (e := (Algebra.TensorProduct.comm A B T).toRingEquiv.trans e.toRingEquiv)
     fun b ↦ by simp [Algebra.TensorProduct.algebraMap_apply, he]
 
 /-- `AlgEquiv.ofCommRight` swaps tensor factors and applies `e`. -/

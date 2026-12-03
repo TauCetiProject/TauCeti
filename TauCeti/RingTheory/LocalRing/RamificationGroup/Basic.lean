@@ -197,6 +197,11 @@ theorem ramificationGroup_antitone : Antitone (ramificationGroup G S) := by
   rw [mem_ramificationGroup_iff] at hσ ⊢
   exact fun x ↦ Ideal.pow_le_pow_right (by omega) (hσ x)
 
+/-- If `G_i` is finite and `i ≤ j`, then `G_j` is finite. -/
+theorem finite_ramificationGroup_of_le {i j : ℤ} (h : i ≤ j)
+    [Finite (ramificationGroup G S i)] : Finite (ramificationGroup G S j) :=
+  Finite.of_injective _ (Subgroup.inclusion_injective (ramificationGroup_antitone G S h))
+
 end Defs
 
 section Adjoin
