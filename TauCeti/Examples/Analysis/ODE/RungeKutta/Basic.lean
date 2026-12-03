@@ -56,10 +56,9 @@ example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
 /-! ### Two explicit stages -/
 
 example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
-    heunEulerPair.supplier.increment f t y h =
-      (1 / 2 : ℝ) • (f t y + f (t + h) (y + h • f t y)) := by
-  rw [increment_def, heunEulerPair_stages]
-  simp [Fin.sum_univ_two, smul_add]
+    heunEulerPair.highOutput f t y h =
+      y + h • ((1 / 2 : ℝ) • (f t y + f (t + h) (y + h • f t y))) := by
+  simp [EmbeddedPair.highOutput_eq]
 
 example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
     heunEulerPair.lowOutput f t y h = y + h • explicitEuler.increment f t y h := by
@@ -68,8 +67,9 @@ example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
 example (t y h : ℝ) :
     heunEulerPair.highOutput (fun _ u ↦ u) t y h -
       heunEulerPair.lowOutput (fun _ u ↦ u) t y h = y * h ^ 2 / 2 := by
-  rw [heunEulerPair_difference_eq, heunEulerPair_stages]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
+  rw [heunEulerPair_highOutput_sub_lowOutput]
+  simp only [heunEulerPair_supplier, heun_stages, Matrix.cons_val_zero, Matrix.cons_val_one,
+    smul_eq_mul]
   ring
 
 /-- Transposing the stage matrix of the `heunEulerPair` supplier gives a non-explicit tableau. -/
