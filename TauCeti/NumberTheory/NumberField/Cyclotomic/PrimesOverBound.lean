@@ -9,8 +9,8 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
+import TauCeti.RingTheory.Ideal.CountingOver
 
 /-!
 # Lower bounds on primes above a rational prime from roots of unity
@@ -30,18 +30,17 @@ primitive `5040`-th root of unity, every rational prime has at least five primes
 
 ## Main results
 
-* `TauCeti.NumberField.totient_le_ncard_primesOver_mul_carmichael`: for `p ∤ m`,
+* `IsPrimitiveRoot.totient_le_ncard_primesOver_mul_carmichael`: for `p ∤ m`,
   `φ(m) ≤ #(primesOver (p ℤ) (𝓞 E)) · λ(m)`.
-* `TauCeti.NumberField.dvd_of_ncard_primesOver_mul_carmichael_lt_totient`: contrapositive —
+* `IsPrimitiveRoot.dvd_of_ncard_primesOver_mul_carmichael_lt_totient`: contrapositive —
   `#(primesOver (p ℤ) (𝓞 E)) · λ(m) < φ(m)` forces `p ∣ m`.
-* `TauCeti.NumberField.lt_ncard_primesOver_of_coprime_carmichael_lt_totient`: coprime levels `m₁`,
+* `IsPrimitiveRoot.lt_ncard_primesOver_of_coprime_carmichael_lt_totient`: coprime levels `m₁`,
   `m₂` with `k · λ(mᵢ) < φ(mᵢ)` force `k < #(primesOver (p ℤ) (𝓞 E))` for every prime `p`.
-* `TauCeti.NumberField.exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient`: under the
+* `IsPrimitiveRoot.exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient`: under the
   same hypotheses, every prime `p` has a prime of `𝓞 E` lying over it outside any finite set of
   size at most `k`.
-* `TauCeti.NumberField.four_lt_ncard_primesOver_of_isPrimitiveRoot_5040`: when `E` contains a
-  primitive `5040`-th root of unity, every rational prime has strictly more than `4` primes of
-  `𝓞 E` lying over it.
+* `IsPrimitiveRoot.four_lt_ncard_primesOver_of_5040`: when `E` contains a primitive `5040`-th root
+  of unity, every rational prime has strictly more than `4` primes of `𝓞 E` lying over it.
 
 ## Provenance
 
@@ -57,7 +56,7 @@ public section
 open Ideal NumberField
 open scoped NumberField
 
-namespace TauCeti.NumberField
+namespace IsPrimitiveRoot
 
 variable {E : Type*} [Field E] [NumberField E]
 
@@ -75,19 +74,11 @@ theorem totient_le_ncard_primesOver_mul_carmichael {m p : ℕ} [Fact p.Prime] {�
   have h_order : orderOf (p : ZMod m) ≤ ArithmeticFunction.carmichael m := by
     rw [← hx, orderOf_units, ArithmeticFunction.carmichael_eq_exponent']
     exact Monoid.orderOf_le_exponent Monoid.ExponentExists.of_finite x
-  have h_sum := ncard_primesOver_mul_orderOf_eq_totient (K := K) p hpm
-  have h_fin : (primesOver (span {(p : ℤ)}) (𝓞 E)).Finite := Set.toFinite _
-  have h_sub : primesOver (span {(p : ℤ)}) (𝓞 K) ⊆
-      Ideal.under (𝓞 K) '' primesOver (span {(p : ℤ)}) (𝓞 E) := by
-    rintro P ⟨hP_prime, hP_over⟩
-    obtain ⟨Q, -, hQ_prime, hQ_under⟩ :=
-      Ideal.exists_ideal_over_prime_of_isIntegral P (⊥ : Ideal (𝓞 E)) (by simp)
-    have : Q.LiesOver P := ⟨hQ_under.symm⟩
-    have : Q.LiesOver (span {(p : ℤ)}) := Ideal.LiesOver.trans Q P (span {(p : ℤ)})
-    exact ⟨Q, ⟨hQ_prime, inferInstance⟩, hQ_under⟩
+  have h_sum := TauCeti.NumberField.ncard_primesOver_mul_orderOf_eq_totient (K := K) p hpm
   have h_ncard : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard ≤
       (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard :=
-    (Set.ncard_le_ncard h_sub (h_fin.image _)).trans (Set.ncard_image_le h_fin)
+    Ideal.ncard_primesOver_le_ncard_primesOver_of_tower (S := 𝓞 K) (T := 𝓞 E)
+      (span {(p : ℤ)}) (Set.toFinite _)
   rw [← h_sum]
   exact Nat.mul_le_mul h_ncard h_order
 
@@ -99,7 +90,7 @@ theorem dvd_of_ncard_primesOver_mul_carmichael_lt_totient {m p : ℕ} [Fact p.Pr
       m.totient) :
     p ∣ m := by
   by_contra hpm
-  exact not_le_of_gt hlt (totient_le_ncard_primesOver_mul_carmichael hζ hpm)
+  exact not_le_of_gt hlt (hζ.totient_le_ncard_primesOver_mul_carmichael hpm)
 
 /-- If a number field `E` contains primitive `m₁`-th and `m₂`-th roots of unity for coprime
 `m₁, m₂` with `k · λ(mᵢ) < φ(mᵢ)` for `i = 1, 2`, then every rational prime `p` has strictly more
@@ -112,16 +103,16 @@ theorem lt_ncard_primesOver_of_coprime_carmichael_lt_totient {m₁ m₂ k p : �
     k < (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard := by
   by_contra hle
   push Not at hle
-  have h₁ : p ∣ m₁ := dvd_of_ncard_primesOver_mul_carmichael_lt_totient hζ₁
+  have h₁ : p ∣ m₁ := hζ₁.dvd_of_ncard_primesOver_mul_carmichael_lt_totient
     (lt_of_le_of_lt (Nat.mul_le_mul_right _ hle) hk₁)
-  have h₂ : p ∣ m₂ := dvd_of_ncard_primesOver_mul_carmichael_lt_totient hζ₂
+  have h₂ : p ∣ m₂ := hζ₂.dvd_of_ncard_primesOver_mul_carmichael_lt_totient
     (lt_of_le_of_lt (Nat.mul_le_mul_right _ hle) hk₂)
   exact (Fact.out : p.Prime).not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd h₁ h₂)
 
 /-- Under the coprime Carmichael–totient hypothesis of
-`lt_ncard_primesOver_of_coprime_carmichael_lt_totient`, every rational prime `p` has a prime ideal
-of `𝓞 E` lying over it that avoids any given finite set `S` of ideals whose cardinality satisfies
-`S.card · λ(mᵢ) < φ(mᵢ)`. -/
+`IsPrimitiveRoot.lt_ncard_primesOver_of_coprime_carmichael_lt_totient`, every rational prime `p` has
+a prime ideal of `𝓞 E` lying over it that avoids any given finite set `S` of ideals whose
+cardinality satisfies `S.card · λ(mᵢ) < φ(mᵢ)`. -/
 theorem exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient {m₁ m₂ p : ℕ} [Fact p.Prime]
     {ζ₁ ζ₂ : E} (hζ₁ : IsPrimitiveRoot ζ₁ m₁) (hζ₂ : IsPrimitiveRoot ζ₂ m₂)
     (hcop : m₁.Coprime m₂) (S : Finset (Ideal (𝓞 E)))
@@ -133,28 +124,26 @@ theorem exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient {m₁ m₂
   have h_le : (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard ≤ S.card := by
     simpa [Set.ncard_coe_finset] using Set.ncard_le_ncard h S.finite_toSet
   exact not_lt_of_ge h_le
-    (lt_ncard_primesOver_of_coprime_carmichael_lt_totient hζ₁ hζ₂ hcop hS₁ hS₂)
+    (hζ₁.lt_ncard_primesOver_of_coprime_carmichael_lt_totient hζ₂ hcop hS₁ hS₂)
 
 /-- If a number field `E` contains a primitive `5040`-th root of unity, then every rational prime
 `p` has strictly more than `4` primes of `𝓞 E` lying over it. -/
-theorem four_lt_ncard_primesOver_of_isPrimitiveRoot_5040 {p : ℕ} [Fact p.Prime] {ζ : E}
+theorem four_lt_ncard_primesOver_of_5040 {p : ℕ} [Fact p.Prime] {ζ : E}
     (hζ : IsPrimitiveRoot ζ 5040) :
     4 < (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard := by
-  have h80_eq : (80 : ℕ) = 2 ^ 4 * 5 := by decide
-  have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 := by
-    rw [h80_eq, ArithmeticFunction.carmichael_mul (by decide),
-      ArithmeticFunction.carmichael_two_pow_of_ne_two (by decide),
-      ArithmeticFunction.carmichael_of_prime (by decide : Nat.Prime 5)]
-    decide
-  have h63_eq : (63 : ℕ) = 3 ^ 2 * 7 := by decide
-  have h63 : 4 * ArithmeticFunction.carmichael 63 < Nat.totient 63 := by
-    rw [h63_eq, ArithmeticFunction.carmichael_mul (by decide),
-      ArithmeticFunction.carmichael_pow_of_prime_ne_two 2 (by decide : Nat.Prime 3) (by decide),
-      ArithmeticFunction.carmichael_of_prime (by decide : Nat.Prime 7)]
-    decide
-  have h5040_80 : (5040 : ℕ) = 63 * 80 := rfl
-  have h5040_63 : (5040 : ℕ) = 80 * 63 := rfl
-  exact lt_ncard_primesOver_of_coprime_carmichael_lt_totient
-    (hζ.pow (by decide) h5040_80) (hζ.pow (by decide) h5040_63) (by decide) h80 h63
+  have hcarm {n d : ℕ} [NeZero n] (hx : ∀ a : ZMod n, a.val.Coprime n → a ^ d = 1) (hd : 0 < d) :
+      ArithmeticFunction.carmichael n ≤ d := by
+    rw [ArithmeticFunction.carmichael_eq_exponent']
+    refine Nat.le_of_dvd hd (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ Units.ext ?_)
+    simpa using hx x (ZMod.val_coe_unit_coprime x)
+  have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 :=
+    lt_of_le_of_lt (Nat.mul_le_mul_left 4 (hcarm (n := 80) (d := 4) (by decide) (by decide)))
+      (by decide)
+  have h63 : 4 * ArithmeticFunction.carmichael 63 < Nat.totient 63 :=
+    lt_of_le_of_lt (Nat.mul_le_mul_left 4 (hcarm (n := 63) (d := 6) (by decide) (by decide)))
+      (by decide)
+  exact (hζ.pow (by decide) (by decide : 5040 = 63 * 80))
+    |>.lt_ncard_primesOver_of_coprime_carmichael_lt_totient
+      (hζ.pow (by decide) (by decide : 5040 = 80 * 63)) (by decide) h80 h63
 
-end TauCeti.NumberField
+end IsPrimitiveRoot
