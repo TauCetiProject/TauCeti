@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Pi
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.DividedPowers
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Even
 
 /-!
@@ -36,14 +36,16 @@ products of two vectors.
 
 Under this isomorphism the ideal of elements of positive degree of the even exterior algebra
 corresponds to the ideal of classes of positive degree, those whose component in `H⁰(Tⁿ)` vanishes
-(`AddCircle.mem_evenSingularCohomologyPiAugmentationIdeal_iff`). The divided powers
+(`AddCircle.evenSingularCohomologyPiAugmentationIdeal_def`,
+`AddCircle.mem_evenSingularCohomologyPiAugmentationIdeal_iff`). The divided powers
 `γₖ(u) = uᵏ / k!` of the even exterior algebra (`TauCeti.ExteriorAlgebra.evenDividedPowers`)
 therefore transport to a divided power structure on this ideal
-(`AddCircle.evenSingularCohomologyPiDividedPowers`), characterized by `k! γₖ(u) = uᵏ`
+(`AddCircle.evenSingularCohomologyPiDividedPowers`,
+`AddCircle.evenSingularCohomologyPiDividedPowers_dpow`), characterized by `k! γₖ(u) = uᵏ`
 (`AddCircle.evenSingularCohomologyPiDividedPowers_dpow_eq_iff`). It is the only one, since the even
 cohomology ring of a torus has no torsion (`AddCircle.eq_evenSingularCohomologyPiDividedPowers`).
 The divided powers of a class of degree two are classes of degree `2 k`
-(`AddCircle.exists_evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of`). So for a class
+(`AddCircle.evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of`). So for a class
 `u ∈ H²(Tⁿ; ℤ)` the class `uᵏ / k! ∈ H²ᵏ(Tⁿ; ℤ)` is defined integrally, although `uᵏ` itself is in
 general only divisible by `k!`. For instance
 `γ₂(ν₁ ⌣ ν₂ + ν₃ ⌣ ν₄) = (ν₁ ⌣ ν₂) ⌣ (ν₃ ⌣ ν₄)` for classes `νᵢ` of degree one
@@ -66,9 +68,12 @@ four-manifolds with `b₂⁺ = 1`.
 * `AddCircle.evenSingularCohomologyPiRingEquiv_even_ι_bilin`: it sends `ν ν'` to `ν ⌣ ν'`.
 * `AddCircle.mem_evenSingularCohomologyPiAugmentationIdeal_iff`: the ideal consists of the classes
   with vanishing component in degree zero.
+* `AddCircle.evenSingularCohomologyPiAugmentationIdeal_def`,
+  `AddCircle.evenSingularCohomologyPiDividedPowers_dpow`: the ideal and its divided powers are
+  transported from the even exterior algebra.
 * `AddCircle.evenSingularCohomologyPiDividedPowers_dpow_eq_iff`: `k! γₖ(u) = uᵏ`.
 * `AddCircle.eq_evenSingularCohomologyPiDividedPowers`: uniqueness of the divided powers.
-* `AddCircle.exists_evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of`: `γₖ` sends classes of
+* `AddCircle.evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of`: `γₖ` sends classes of
   degree two to classes of degree `2 k`.
 * `AddCircle.evenSingularCohomologyPiDividedPowers_dpow_two_add`: the second divided power of a
   sum of two products of classes of degree one.
@@ -281,9 +286,12 @@ def evenSingularCohomologyPiAugmentationIdeal :
       (𝟙_ (ModuleCat.{0} ℤ)) (2 * i) : Type)) :=
   (evenAugmentationIdeal ℤ _).map (evenSingularCohomologyPiRingEquiv p n)
 
-private theorem map_evenAugmentationIdeal :
-    (evenAugmentationIdeal ℤ _).map (evenSingularCohomologyPiRingEquiv p n) =
-      evenSingularCohomologyPiAugmentationIdeal p n := by
+/-- The ideal of classes of positive degree is the image under
+`AddCircle.evenSingularCohomologyPiRingEquiv` of the ideal of elements of positive degree of the
+even exterior algebra on `H¹(Tⁿ; ℤ)`. -/
+theorem evenSingularCohomologyPiAugmentationIdeal_def :
+    evenSingularCohomologyPiAugmentationIdeal p n =
+      (evenAugmentationIdeal ℤ _).map (evenSingularCohomologyPiRingEquiv p n) := by
   rw [evenSingularCohomologyPiAugmentationIdeal]
 
 /-- A class lies in the ideal of positive degree exactly when its component in degree zero
@@ -310,7 +318,20 @@ of the even cohomology ring `⨁ i, H²ⁱ(Tⁿ; ℤ)` of `Tⁿ = Fin n → ℝ 
 those of the even exterior algebra on `H¹(Tⁿ; ℤ)` (`TauCeti.ExteriorAlgebra.evenDividedPowers`). -/
 def evenSingularCohomologyPiDividedPowers :
     DividedPowers (evenSingularCohomologyPiAugmentationIdeal p n) :=
-  DividedPowers.ofRingEquiv (map_evenAugmentationIdeal p n) (evenDividedPowers ℤ _)
+  DividedPowers.ofRingEquiv (evenSingularCohomologyPiAugmentationIdeal_def p n).symm
+    (evenDividedPowers ℤ _)
+
+/-- The divided powers of the even cohomology of a torus are those of the even exterior algebra
+on `H¹(Tⁿ; ℤ)`, transported along `AddCircle.evenSingularCohomologyPiRingEquiv`. -/
+theorem evenSingularCohomologyPiDividedPowers_dpow (k : ℕ)
+    (u : ⨁ i, ((TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) (2 * i) : Type)) :
+    (evenSingularCohomologyPiDividedPowers p n).dpow k u =
+      evenSingularCohomologyPiRingEquiv p n
+        ((evenDividedPowers ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)).dpow k
+            ((evenSingularCohomologyPiRingEquiv p n).symm u)) := by
+  rw [evenSingularCohomologyPiDividedPowers, DividedPowers.ofRingEquiv_dpow]
 
 /-- The divided powers of the even cohomology of a torus are characterized by `k! γₖ(u) = uᵏ`. -/
 theorem evenSingularCohomologyPiDividedPowers_dpow_eq_iff {k : ℕ}
@@ -321,8 +342,7 @@ theorem evenSingularCohomologyPiDividedPowers_dpow_eq_iff {k : ℕ}
         (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
           (𝟙_ (ModuleCat.{0} ℤ)) (2 * i) : Type)) * y = u ^ k := by
   set e := evenSingularCohomologyPiRingEquiv p n
-  rw [evenSingularCohomologyPiDividedPowers, DividedPowers.ofRingEquiv_dpow,
-    ← e.eq_symm_apply,
+  rw [evenSingularCohomologyPiDividedPowers_dpow, ← e.eq_symm_apply,
     evenDividedPowers_dpow_eq_iff (Ideal.symm_apply_mem_of_equiv_iff.2 hu),
     ← e.symm.injective.eq_iff, map_mul, map_natCast, map_pow]
 
@@ -332,18 +352,18 @@ positive degree of the even cohomology ring of a torus is
 theorem eq_evenSingularCohomologyPiDividedPowers
     (γ : DividedPowers (evenSingularCohomologyPiAugmentationIdeal p n)) :
     γ = evenSingularCohomologyPiDividedPowers p n := by
-  rw [← (DividedPowers.equiv (map_evenAugmentationIdeal p n)).apply_symm_apply γ,
-    eq_evenDividedPowers ((DividedPowers.equiv (map_evenAugmentationIdeal p n)).symm γ)]
+  set e := DividedPowers.equiv (evenSingularCohomologyPiAugmentationIdeal_def p n).symm
+  rw [← e.apply_symm_apply γ, eq_evenDividedPowers (e.symm γ)]
   rfl
 
 /-- **The divided powers of a class of degree two are classes of degree `2 k`**: for
-`c ∈ H²(Tⁿ; ℤ)`, `γₖ(c) = cᵏ / k!` lies in `H²ᵏ(Tⁿ; ℤ)`. -/
-theorem exists_evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of (k : ℕ)
+`c ∈ H²(Tⁿ; ℤ)`, `γₖ(c) = cᵏ / k!` is concentrated in `H²ᵏ(Tⁿ; ℤ)`, so it is its own component
+`γₖ(c)ₖ` in that degree. -/
+theorem evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of (k : ℕ)
     (c : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) (2 * 1)) :
-    ∃ d : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-        (𝟙_ (ModuleCat.{0} ℤ)) (2 * k),
-      (evenSingularCohomologyPiDividedPowers p n).dpow k (of _ 1 c) = of _ k d := by
+    (evenSingularCohomologyPiDividedPowers p n).dpow k (of _ 1 c) =
+      of _ k ((evenSingularCohomologyPiDividedPowers p n).dpow k (of _ 1 c) k) := by
   set y := (evenSingularCohomologyPiDividedPowers p n).dpow k (of _ 1 c)
   have hc : of _ 1 c ∈ evenSingularCohomologyPiAugmentationIdeal p n := by
     rw [mem_evenSingularCohomologyPiAugmentationIdeal_iff, of_eq_of_ne _ _ _ zero_ne_one]
@@ -354,7 +374,7 @@ theorem exists_evenSingularCohomologyPiDividedPowers_dpow_of_one_eq_of (k : ℕ)
     simp only [← nsmul_eq_mul, ofPow, DirectSum.smul_apply] at h
     rw [of_eq_of_ne _ _ _ (by simpa using hj), ← Nat.cast_smul_eq_nsmul ℤ] at h
     exact (smul_eq_zero.1 h).resolve_left (by exact_mod_cast factorial_ne_zero k)
-  refine ⟨y k, DirectSum.ext fun j ↦ ?_⟩
+  refine DirectSum.ext fun j ↦ ?_
   obtain rfl | hjk := eq_or_ne j k
   · rw [of_eq_same]
   · rw [hj j hjk, of_eq_of_ne _ _ _ hjk]
@@ -375,7 +395,7 @@ theorem evenSingularCohomologyPiDividedPowers_dpow_two_add
           rfl m₃ m₄) := by
   rw [← evenSingularCohomologyPiRingEquiv_even_ι_bilin,
     ← evenSingularCohomologyPiRingEquiv_even_ι_bilin, ← map_add, ← map_mul,
-    evenSingularCohomologyPiDividedPowers, DividedPowers.ofRingEquiv_dpow_apply]
+    evenSingularCohomologyPiDividedPowers_dpow, RingEquiv.symm_apply_apply]
   congr 1
   ext1
   rw [coe_evenDividedPowers_dpow_two_add, Subalgebra.coe_mul, CliffordAlgebra.coe_even_ι_bilin,
