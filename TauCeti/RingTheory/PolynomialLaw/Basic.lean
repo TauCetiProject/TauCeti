@@ -27,6 +27,8 @@ of degree one (see `TauCeti.RingTheory.PolynomialLaw.Homogeneous`).
   `u.toPolynomialLaw` is `u`, so a linear map is determined by its polynomial law.
 * `LinearMap.toPolynomialLaw_id`, `LinearMap.toPolynomialLaw_comp`: compatibility with identities
   and composition.
+* `LinearMap.ground_toPolynomialLaw_comp`: the ground map of a law followed by the law of `u` is
+  the ground map followed by `u`.
 * `LinearMap.toPolynomialLawₗ`: `LinearMap.toPolynomialLaw` as an `R`-linear map.
 
 ## References
@@ -108,6 +110,17 @@ theorem toPolynomialLaw_comp (v : N →ₗ[R] P) (u : M →ₗ[R] N) :
   ext S _ _ x
   simp only [toPolynomialLaw_toFun', PolynomialLaw.comp_toFun', baseChange_comp,
     LinearMap.coe_comp]
+
+/-- The ground map of a polynomial law followed by the law of a linear map `u` is the ground map
+followed by `u`. -/
+@[simp]
+theorem ground_toPolynomialLaw_comp (u : N →ₗ[R] P) (f : M →ₚₗ[R] N) (m : M) :
+    (u.toPolynomialLaw.comp f).ground m = u (f.ground m) := by
+  rw [PolynomialLaw.ground_apply, PolynomialLaw.ground_apply, PolynomialLaw.comp_toFun',
+    Function.comp_apply, toPolynomialLaw_toFun']
+  induction f.toFun' R (1 ⊗ₜ m) using TensorProduct.inductionOn with
+  | tmul r n => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 @[simp]
 theorem toPolynomialLaw_zero : (0 : M →ₗ[R] N).toPolynomialLaw = 0 := by
