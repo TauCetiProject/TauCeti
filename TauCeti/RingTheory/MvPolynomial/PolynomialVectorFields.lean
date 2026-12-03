@@ -56,7 +56,7 @@ noncomputable def xMul : MvPolynomial σ R →ₗ[R] (σ → MvPolynomial σ R) 
   simp only [LinearMap.comp_apply, LinearMap.proj_apply, Derivation.coeFn_coe]
 
 /-- The `i`-th component of `xMul q` is `X i * q`. -/
-@[simp] theorem _root_.MvPolynomial.xMul_apply (q : MvPolynomial σ R) (i : σ) :
+@[simp] theorem xMul_apply (q : MvPolynomial σ R) (i : σ) :
     xMul q i = X i * q := by
   rw [xMul, LinearMap.pi_apply, LinearMap.mulLeft_apply]
 
