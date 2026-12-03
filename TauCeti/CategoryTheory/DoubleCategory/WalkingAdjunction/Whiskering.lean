@@ -19,9 +19,8 @@ is an equality of functors, so it respects composition as well as individual
 cofaces and codegeneracies. Its cell formula retains the equality transports
 between the two descriptions of each boundary path.
 
-The comparison relates the simplex realization to the hom-category adjunction
-induced by `f ⊣ g`, and supplies the whiskering operation needed to compare the
-mixed hom-categories with endpoint-preserving ordinal maps.
+Thus whiskering a realized simplex map by `f` and then `g` agrees with realizing
+its bottom-vertex extension.
 
 ## References
 
@@ -30,7 +29,8 @@ mixed hom-categories with endpoint-preserving ordinal maps.
 * E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
   of monads*, Advances in Mathematics **286** (2016), §3.3.
 
-Reuse the existing comonad resolution and Joël Riou's simplex morphism induction.
+The proof uses the comonad resolution of `plusComonad` and simplex morphism
+induction due to Joël Riou.
 -/
 
 public noncomputable section
@@ -48,6 +48,7 @@ theorem plusSimplex_obj_adjoinBot (X : AugmentedSimplexCategory) :
   -- The object map of the bottom-vertex adjunction is the nonempty ordinal of length X.card.
   simp only [Functor.comp_obj, adjoinBot_obj, forgetBot_obj, card_of,
     TauCeti.SimplexCategory.BotPreserving.mk]
+  -- Composition in the path bicategory is concatenation; expose it for path lengths.
   dsimp only [CategoryStruct.comp]
   rw [Quiver.Path.length_comp, Quiver.Path.length_comp, length_plusSimplex_obj, length_f, length_g]
   omega
@@ -59,6 +60,7 @@ private def whiskeringProperty : MorphismProperty AugmentedSimplexCategory := fu
 private instance : whiskeringProperty.IsMultiplicative where
   id_mem X := by
     dsimp only [whiskeringProperty]
+    -- The two identity cells have equal, but definitionally different, path boundaries.
     erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
     congr 1
     exact plusSimplex_obj_adjoinBot X
@@ -73,25 +75,28 @@ private theorem whiskeringProperty_nonempty :
   apply SimplexCategory.morphismProperty_eq_top
   · intro n i
     dsimp only [MorphismProperty.inverseImage, whiskeringProperty, Functor.comp_map]
-    erw [adjoinBot_map_δ, forgetBot, Functor.comp_map,
-      wideSubcategoryInclusion.map, TauCeti.SimplexCategory.BotPreserving.δ_hom,
-      plusSimplex_map_δ, CategoryTheory.Comonad.resolutionFace_succ_app,
-      plusComonad_map, plusSimplex_map_δ]
+    -- Extended rewriting identifies the ordinal and resolution-stage boundary wrappers.
+    erw [adjoinBot_forgetBot_map_δ, plusSimplex_map_δ,
+      CategoryTheory.Comonad.resolutionFace_succ_app, plusComonad_map, plusSimplex_map_δ]
+    -- The postcomposition functors act by right whiskering on cells.
     rfl
   · intro n i
     dsimp only [MorphismProperty.inverseImage, whiskeringProperty, Functor.comp_map]
-    erw [adjoinBot_map_σ, forgetBot, Functor.comp_map,
-      wideSubcategoryInclusion.map, TauCeti.SimplexCategory.BotPreserving.σ_hom,
-      plusSimplex_map_σ, CategoryTheory.Comonad.resolutionDegeneracy_succ_app,
-      plusComonad_map, plusSimplex_map_σ]
+    -- Extended rewriting identifies the ordinal and resolution-stage boundary wrappers.
+    erw [adjoinBot_forgetBot_map_σ, plusSimplex_map_σ,
+      CategoryTheory.Comonad.resolutionDegeneracy_succ_app, plusComonad_map, plusSimplex_map_σ]
+    -- The postcomposition functors act by right whiskering on cells.
     rfl
 
 private theorem whiskeringProperty_initial :
     whiskeringProperty (WithInitial.starInitial.to (inclusion.obj ⦋0⦌)) := by
   dsimp only [whiskeringProperty, Functor.comp_map]
   erw [adjoinBot_forgetBot_map_unit_app_star, plusSimplex_map_δ]
+  -- Write the final coface index as a successor to apply the recursive face formula.
   rw [← Fin.succ_zero_eq_one]
   erw [CategoryTheory.Comonad.resolutionFace_succ_app, plusComonad_map]
+  -- At stage zero the face is the comonad counit, hence the realized initial unit.
+  -- Apply unop to the component equation before whiskering, keeping its endpoints aligned.
   have h := (plusComonad_ε_app (𝟙 plus)).trans plusSimplex_map_unit.symm
   have hzero := congrArg Quiver.Hom.unop
     (CategoryTheory.Comonad.resolutionFace_zero_app plusComonad 0 (op (𝟙 plus)))
