@@ -47,8 +47,8 @@ pair, are in `TauCeti.Analysis.PDE.Schrodinger.Endpoint`.
   estimate on the line at `(4, ∞)`.
 * `TauCeti.exists_enorm_integral_inner_schrodingerPropagator_le_of_finrank_eq_one`: the
   homogeneous estimate on the line at `(4, ∞)`, in weak form.
-* `TauCeti.two_le_of_admissible`, `TauCeti.ne_top_of_admissible`: an admissible pair has `2 ≤ r`,
-  so the Hölder conjugate `r'` is finite.
+* `TauCeti.two_le_of_admissible`, `TauCeti.ne_top_of_admissible_of_finrank_pos`: an admissible
+  pair has `2 ≤ r`, so the Hölder conjugate `r'` is finite.
 * `TauCeti.holderConjugate_inv_one_sub_inv_of_admissible`: the Hölder conjugates of the exponents
   of an admissible pair.
 * `TauCeti.one_lt_half_finrank_of_eq_two`: the endpoint condition `n ≥ 3` as the decay rate
@@ -192,7 +192,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- In dimension `n ≥ 1`, the Hölder conjugate `r'` of the space exponent of an admissible pair
 `2 / q + n / r = n / 2`, with any time exponent `q`, including `q = ∞`, is finite, since
 `2 ≤ r`. -/
-theorem ne_top_of_admissible {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+theorem ne_top_of_admissible_of_finrank_pos {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
     (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
     r' ≠ ∞ :=
   (ENNReal.HolderConjugate.ne_top_iff_ne_one r' r).2 fun h ↦ by

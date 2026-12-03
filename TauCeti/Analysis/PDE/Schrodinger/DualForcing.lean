@@ -274,7 +274,7 @@ private theorem denseRange_subtype_liftSubmodule_of_admissible (hE : 0 < Module.
     (hqr₁ : 2 * (q₁⁻¹).toReal + Module.finrank ℝ E * (r₁⁻¹).toReal = Module.finrank ℝ E / 2) :
     DenseRange (liftSubmodule E p₁ r₁' I).subtype := by
   refine denseRange_subtype_liftSubmodule ((ENNReal.HolderConjugate.ne_top_iff_ne_one p₁ q₁).2 ?_)
-    (ne_top_of_admissible hE hqr₁)
+    (ne_top_of_admissible_of_finrank_pos hE hqr₁)
   rintro rfl
   norm_num at hq₁
 
