@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 
-import TauCeti.Algebra.Module.Submodule.ChainDenominator
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
@@ -17,7 +16,8 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 A last-path period sums pairings of endpoints of two chains. A scalar clearing the
 branching pairings and a common denominator for each edge yield a single denominator
 for the whole sum, with no factor for the number of its terms. We bound this denominator
-at the separated scales of the theta-lift construction.
+at the separated scales of the theta-lift construction. The algebraic clearance is given
+by `Submodule.mul_pow_mul_sum_pairing_mem_of_chain` in the submodule chain denominator API.
 
 The denominator and scale are those of `New.Data.liftDenominator` and
 `New.Data.exists_mul_lastPathPeriod_mem_embValRing` in
@@ -28,38 +28,6 @@ The denominator and scale are those of `New.Data.liftDenominator` and
 public section
 
 open scoped BigOperators NNReal
-
-namespace TauCeti.ThetaLift
-
-/-- If `d` clears each edge of both halves of a period sum, and `a` clears the pairing of
-integral endpoints, then `a * d ^ (2 * m)` clears the whole period. The coefficients of the
-sum must be integral, but the same denominator works for every finite sum. -/
-theorem mul_sum_pairing_mem_of_chain {R : Type*} [CommSemiring R] {O : Subsemiring R} {m : ℕ}
-    {V : Bool → Fin (m + 1) → Type*} [∀ z j, AddCommMonoid (V z j)]
-    [∀ z j, Module R (V z j)] {I : Type*} (s : Finset I)
-    (L : I → ∀ z j, Submodule O (V z j)) (v : I → ∀ z j, V z j)
-    (A : I → ∀ z, ∀ j : Fin m, V z j.castSucc →ₗ[R] V z j.succ)
-    (B : I → V false (Fin.last m) →ₗ[R] V true (Fin.last m) →ₗ[R] R)
-    (c : I → R) (a d : R) (hc : ∀ i ∈ s, c i ∈ O)
-    (h₀ : ∀ i ∈ s, ∀ z, v i z 0 ∈ L i z 0)
-    (hv : ∀ i ∈ s, ∀ z j, v i z j.succ = A i z j (v i z j.castSucc))
-    (hA : ∀ i ∈ s, ∀ z (j : Fin m) (w : V z j.castSucc),
-      w ∈ L i z j.castSucc → d • A i z j w ∈ L i z j.succ)
-    (hB : ∀ i ∈ s, ∀ u ∈ L i false (Fin.last m), ∀ w ∈ L i true (Fin.last m), a * B i u w ∈ O) :
-    (a * d ^ (2 * m)) * (∑ i ∈ s, c i * B i (v i false (Fin.last m)) (v i true (Fin.last m))) ∈
-      O := by
-  rw [Finset.mul_sum]
-  refine O.sum_mem fun i hi ↦ ?_
-  have hend (z : Bool) : d ^ m • v i z (Fin.last m) ∈ L i z (Fin.last m) :=
-    Submodule.pow_smul_mem_of_chain (L i z) (v i z) (A i z) d (h₀ i hi z) (hv i hi z)
-      (hA i hi z) (Fin.last m)
-  have h := O.mul_mem (hc i hi) (hB i hi _ (hend false) _ (hend true))
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at h
-  convert h using 1
-  rw [two_mul, pow_add]
-  ring
-
-end TauCeti.ThetaLift
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -102,14 +70,13 @@ scale, using the coarse bounds on the number of places and the grid rank. -/
 theorem log_lastPathEdgeDenominator_le (D : AdmissibleData P vacuumBound x) {f n : ℕ}
     (hf : f ≤ x ^ 12) (hn : n ≤ x ^ 7) :
     log (D.lastPathEdgeDenominator f n : ℝ) ≤ (x : ℝ) ^ 31 * (D.b : ℝ) ^ 2 := by
-  have hlog : log (D.b : ℝ) ≤ x :=
-    (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
-  have hx : (64 : ℝ) ≤ x := D.sixty_four_le_log_b.trans hlog
+  have hlog := D.log_b_le_cutoff
+  have hx := D.sixty_four_le_log_b.trans hlog
   have hb : 1 ≤ (D.b : ℝ) := by exact_mod_cast D.b_pos
-  have hd : log (P.d : ℝ) ≤ x := (log_le_self (Nat.cast_nonneg _)).trans
-    ((le_max_left _ _).trans ((le_max_right _ _).trans
-      ((P.max_le_constantBound vacuumBound).trans
-        ((P.constantBound_le_log vacuumBound D.constant_le).trans hlog))))
+  have hd : log (P.d : ℝ) ≤ x := calc
+    _ ≤ P.constantBound vacuumBound := P.log_d_le_constantBound vacuumBound
+    _ ≤ log (D.b : ℝ) := P.constantBound_le_log vacuumBound D.constant_le
+    _ ≤ x := hlog
   have hp₀ : (D.p₀ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_p₀.ne_zero
   have hp₁ : (D.p₁ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_p₁.ne_zero
   have hM : log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * x := by
@@ -153,13 +120,11 @@ theorem log_lastPathEdgeDenominator_le (D : AdmissibleData P vacuumBound x) {f n
 
 /-- At admissible cutoffs, the edge denominators for both halves and a branching-pairing
 factor of log size at most `x^98 b²` fit in `exp (x^99 b²)`. -/
-theorem lastPath_period_denominator_le (D : AdmissibleData P vacuumBound x) {f n a : ℕ}
+theorem mul_lastPathEdgeDenominator_pow_le_exp (D : AdmissibleData P vacuumBound x) {f n a : ℕ}
     (hf : f ≤ x ^ 12) (hn : n ≤ x ^ 7) (ha : log (a : ℝ) ≤ (x : ℝ) ^ 98 * (D.b : ℝ) ^ 2) :
     ((a * D.lastPathEdgeDenominator f n ^ (2 * (2 ^ D.e)) : ℕ) : ℝ) ≤
       exp ((x : ℝ) ^ 99 * (D.b : ℝ) ^ 2) := by
-  have hlog : log (D.b : ℝ) ≤ x :=
-    (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
-  have hx : (64 : ℝ) ≤ x := D.sixty_four_le_log_b.trans hlog
+  have hx := D.sixty_four_le_log_b.trans D.log_b_le_cutoff
   have hraw := D.log_lastPathEdgeDenominator_le hf hn
   have hm : (2 : ℝ) ^ D.e ≤ x := by exact_mod_cast D.chainLength_le_cutoff
   by_cases ha₀ : a = 0
