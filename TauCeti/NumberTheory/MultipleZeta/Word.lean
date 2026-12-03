@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MultipleZeta.Basic
+public import Mathlib.Data.Bool.Count
 
 /-!
 # Index words for multiple zeta values
@@ -33,15 +34,15 @@ namespace TauCeti.MultipleZeta
 
 /-- The word `0^(k₁-1)1 ⋯ 0^(k_r-1)1` associated with a descending index.
 Zero entries have the same encoding as entries equal to one. -/
-def encode : List ℕ → List Bool
-  | [] => []
-  | a :: k => List.replicate (a - 1) false ++ true :: encode k
+def encode (k : List ℕ) : List Bool :=
+  k.flatMap (fun a ↦ List.replicate (a - 1) false ++ [true])
 
 @[simp] theorem encode_nil : encode [] = [] := (rfl)
 
 /-- Encoding splits an index into its first zero block, its terminating one, and its tail. -/
-theorem encode_cons (a : ℕ) (k : List ℕ) :
-    encode (a :: k) = List.replicate (a - 1) false ++ true :: encode k := (rfl)
+@[simp] theorem encode_cons (a : ℕ) (k : List ℕ) :
+    encode (a :: k) = List.replicate (a - 1) false ++ true :: encode k := by
+  simp [encode, List.append_assoc]
 
 /-- The decoder with `c` pending zeros; trailing zeros produce no index entry. -/
 def decodeAux : ℕ → List Bool → List ℕ
@@ -133,14 +134,21 @@ theorem isIndexWord_cons {b : Bool} {w : List Bool} (hw : w ≠ []) :
   | nil => contradiction
   | cons a w => simp [IsIndexWord]
 
+/-- Concatenation preserves the index-word carrier. -/
+theorem IsIndexWord.append {w v : List Bool} (hw : IsIndexWord w) (hv : IsIndexWord v) :
+    IsIndexWord (w ++ v) := by
+  rcases hv with rfl | hv
+  · simpa using hw
+  · exact Or.inr (by simp [List.getLast?_append, hv])
+
 /-- Encoding produces an index word, including when the supplied index contains zero. -/
 @[simp] theorem isIndexWord_encode (k : List ℕ) : IsIndexWord (encode k) := by
   induction k with
   | nil => exact isIndexWord_nil
   | cons a k ih =>
     rcases ih with h | h
-    · simp [encode_cons, h, IsIndexWord]
-    · simp [encode_cons, IsIndexWord, List.getLast?_append, List.getLast?_cons, h]
+    · simp [h, IsIndexWord]
+    · simp [IsIndexWord, List.getLast?_append, List.getLast?_cons, h]
 
 /-- Encoding a decoded nonempty index word restores its pending initial zeros as well. -/
 theorem encode_decodeAux {w : List Bool} (hw : IsIndexWord w) (hne : w ≠ []) (c : ℕ) :
@@ -152,21 +160,28 @@ theorem encode_decodeAux {w : List Bool} (hw : IsIndexWord w) (hne : w ≠ []) (
     | false =>
       have hn : w ≠ [] := by rintro rfl; simp at hw
       have hw' := (isIndexWord_cons hn).mp hw
-      rw [decodeAux_false, ih hw' hn (c + 1), List.replicate_succ', List.append_assoc]
-      rfl
+      simp [ih hw' hn (c + 1), List.replicate_succ', List.append_assoc]
     | true =>
       cases w with
-      | nil => simp [encode_cons]
+      | nil => simp
       | cons b w =>
         have hw' := (isIndexWord_cons (by simp)).mp hw
         have hi := ih hw' (by simp) 0
-        simpa [encode_cons, decode] using congrArg (fun v ↦ List.replicate c false ++ true :: v) hi
+        simpa [decode] using congrArg (fun v ↦ List.replicate c false ++ true :: v) hi
 
-/-- Encoding recovers a word precisely on the carrier of index words. -/
+/-- Encoding recovers every index word from its decoding. -/
 @[simp] theorem encode_decode {w : List Bool} (hw : IsIndexWord w) : encode (decode w) = w := by
   by_cases hn : w = []
   · subst w; rfl
   · simpa [decode] using encode_decodeAux hw hn 0
+
+/-- Encoding recovers a decoded word exactly when it is an index word. -/
+@[simp] theorem encode_decode_iff (w : List Bool) : encode (decode w) = w ↔ IsIndexWord w := by
+  constructor
+  · intro h
+    rw [← h]
+    exact isIndexWord_encode _
+  · exact encode_decode
 
 /-- Positive indices and index words are equivalent via zero-block encoding. -/
 def indexWordEquiv : {k : List ℕ // PositiveIndex k} ≃ {w : List Bool // IsIndexWord w} where
@@ -192,13 +207,35 @@ theorem isIndexWord_iff_exists_encode (w : List Bool) :
 
 /-- Only the empty index encodes to the empty word. -/
 @[simp] theorem encode_eq_nil_iff (k : List ℕ) : encode k = [] ↔ k = [] := by
-  cases k <;> simp [encode_cons]
+  cases k <;> simp
 
 /-- Encoding respects concatenation of indices. -/
 @[simp] theorem encode_append (k l : List ℕ) : encode (k ++ l) = encode k ++ encode l := by
-  induction k with
-  | nil => simp
-  | cons a k ih => simp [encode_cons, ih, List.append_assoc]
+  simp [encode, List.flatMap_append]
+
+/-- Decoding respects concatenation when the first word has no trailing zeros. -/
+@[simp] theorem decode_append {w : List Bool} (hw : IsIndexWord w) (v : List Bool) :
+    decode (w ++ v) = decode w ++ decode v := by
+  have aux (w : List Bool) : ∀ c, IsIndexWord w → w ≠ [] →
+      decodeAux c (w ++ v) = decodeAux c w ++ decode v := by
+    induction w with
+    | nil => simp
+    | cons b w ih =>
+      intro c hw _
+      cases b with
+      | false =>
+        have hn : w ≠ [] := by rintro rfl; simp at hw
+        simpa only [List.cons_append, decodeAux_false] using
+          ih (c + 1) ((isIndexWord_cons hn).mp hw) hn
+      | true =>
+        cases w with
+        | nil => simp [decode_def]
+        | cons b w =>
+          have hw' := (isIndexWord_cons (by simp)).mp hw
+          simpa [decode_def] using congrArg ((c + 1) :: ·) (ih 0 hw' (by simp))
+  by_cases hn : w = []
+  · subst w; simp
+  · exact aux w 0 hw hn
 
 /-- The length of an encoded positive index is its weight. -/
 @[simp] theorem length_encode {k : List ℕ} (hk : PositiveIndex k) : (encode k).length = k.sum := by
@@ -214,7 +251,7 @@ theorem isIndexWord_iff_exists_encode (w : List Bool) :
 @[simp] theorem count_true_encode (k : List ℕ) : (encode k).count true = k.length := by
   induction k with
   | nil => rfl
-  | cons a k ih => simp [encode_cons, List.count_replicate, ih]
+  | cons a k ih => simp [List.count_replicate, ih]
 
 /-- Decoding an index word recovers its weight from the word length. -/
 @[simp] theorem sum_decode {w : List Bool} (hw : IsIndexWord w) :
@@ -235,17 +272,9 @@ theorem isIndexWord_iff_exists_encode (w : List Bool) :
 /-- The number of zeros in an encoded positive index is its weight minus its depth. -/
 @[simp] theorem count_false_encode {k : List ℕ} (hk : PositiveIndex k) :
     (encode k).count false = k.sum - k.length := by
-  induction k with
-  | nil => rfl
-  | cons a k ih =>
-    obtain ⟨ha, hk⟩ := positiveIndex_cons.mp hk
-    have hl := length_encode hk
-    have hc := count_true_encode k
-    have hle : k.length ≤ k.sum := by
-      rw [← hl, ← hc]
-      exact List.count_le_length
-    simp [encode_cons, ih hk]
-    omega
+  have h := List.count_false_add_count_true (encode k)
+  rw [length_encode hk, count_true_encode] at h
+  omega
 
 @[simp] theorem isAdmissibleWord_nil : IsAdmissibleWord [] := Or.inl rfl
 
@@ -253,24 +282,43 @@ theorem isIndexWord_iff_exists_encode (w : List Bool) :
 theorem IsAdmissibleWord.isIndexWord {w : List Bool} (hw : IsAdmissibleWord w) : IsIndexWord w :=
   hw.imp id And.right
 
+@[simp] theorem isAdmissibleWord_singleton (b : Bool) : ¬ IsAdmissibleWord [b] := by
+  cases b <;> simp [IsAdmissibleWord]
+
+/-- A nonempty admissible word begins in zero and has a nonempty index-word tail. -/
+theorem isAdmissibleWord_cons (b : Bool) (w : List Bool) :
+    IsAdmissibleWord (b :: w) ↔ b = false ∧ w ≠ [] ∧ IsIndexWord w := by
+  cases w with
+  | nil => simp
+  | cons a w => simp [IsAdmissibleWord, IsIndexWord]
+
+/-- Concatenation preserves the admissible-word carrier. -/
+theorem IsAdmissibleWord.append {w v : List Bool}
+    (hw : IsAdmissibleWord w) (hv : IsAdmissibleWord v) : IsAdmissibleWord (w ++ v) := by
+  rcases hw with rfl | ⟨hh, ht⟩
+  · simpa using hv
+  rcases hv with rfl | ⟨_, hv⟩
+  · simpa [IsAdmissibleWord] using Or.inr ⟨hh, ht⟩
+  · exact Or.inr ⟨by simp [List.head?_append, hh], by simp [List.getLast?_append, hv]⟩
+
 /-- A nonempty encoded index starts in zero exactly when its first entry is at least two. -/
 theorem head?_encode_cons_eq_some_false_iff (a : ℕ) (k : List ℕ) :
     (encode (a :: k)).head? = some false ↔ 2 ≤ a := by
   cases a with
-  | zero => simp [encode_cons]
-  | succ a => cases a <;> simp [encode_cons, List.replicate_succ]
+  | zero => simp
+  | succ a => cases a <;> simp [List.replicate_succ]
 
-/-- Positivity and admissibility translate exactly into the two endpoint conditions on words. -/
+/-- For a positive index, its encoding is admissible exactly when the index is admissible. -/
 @[simp] theorem isAdmissibleWord_encode_iff {k : List ℕ} (hk : PositiveIndex k) :
     IsAdmissibleWord (encode k) ↔ Admissible k := by
   cases k with
   | nil => simp
   | cons a k =>
     have he := isIndexWord_encode (a :: k)
-    have hn : encode (a :: k) ≠ [] := by simp [encode_cons]
+    have hn : encode (a :: k) ≠ [] := by simp
     simp only [IsIndexWord, hn, false_or] at he
-    simp [IsAdmissibleWord, hn, he, head?_encode_cons_eq_some_false_iff,
-      (positiveIndex_cons.mp hk).2]
+    simp only [IsAdmissibleWord, hn, false_or, he, and_true,
+      head?_encode_cons_eq_some_false_iff, admissible_cons, (positiveIndex_cons.mp hk).2]
 
 /-- Admissibility of a decoded index is characterized by the word's endpoints. -/
 @[simp] theorem admissible_decode_iff {w : List Bool} (hw : IsIndexWord w) :
