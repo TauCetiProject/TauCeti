@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import Mathlib.Analysis.Convex.PathConnected
@@ -47,7 +48,14 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 (`TauCeti.SmoothTwoForm.mem_periodicSolutions_comp_endSign_mul`,
 `TauCeti.SmoothTwoForm.mem_periodicSolutions_positiveEndHamiltonian_iff`,
 `TauCeti.SmoothTwoForm.mem_contractiblePeriodicSolutions_comp_endSign_mul`, and
-`TauCeti.SmoothTwoForm.mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff`).
+`TauCeti.SmoothTwoForm.mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff`). Since this
+reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`-periodic orbits
+of `H'_q` isolated at `t = 0`
+(`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
+Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
+those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`).
 
 **Orbits and convergence at the ends.** Applying the manifold half-cylinder theorems of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold` to `u ∘ φ'_q` gives, at a fixed end `q`:
@@ -150,6 +158,30 @@ theorem mem_periodicSolutions_comp_endSign_mul {q : Puncture} {x : ℝ → M}
   exact ((hasDerivAt_id' t).const_mul q.endSign).hasFDerivAt.congr_fderiv
     (ContinuousLinearMap.ext_ring (by simp))
 
+/-- **Isolated orbits in positive end charts.** Time reversal fixes `t = 0`, so if every
+`1`-periodic orbit of `H_q` in `B` is isolated at `t = 0` among the `1`-periodic orbits of `H_q` in
+`B`, then so is every `1`-periodic orbit in `B` of the positive end Hamiltonian
+`H'_q(t) = ±H_q(±t)`. -/
+theorem forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq {q : Puncture}
+    {B : Set M}
+    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      (∀ t, y t ∈ B) → ∀ᶠ p in 𝓝 (y 0),
+        ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+          (∀ t, y' t ∈ B) → y' 0 = p → y' = y) :
+    ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      (∀ t, x t ∈ B) → ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+        (∀ t, x' t ∈ B) → x' 0 = p → x' = x := by
+  intro x hx hxB
+  have h0 := hiso (fun t ↦ x (q.endSign * t)) (mem_periodicSolutions_comp_endSign_mul hx)
+    (fun t ↦ hxB _)
+  rw [mul_zero] at h0
+  refine h0.mono fun p hp x' hx' hx'B hx'0 ↦ funext fun t ↦ ?_
+  have heq := congrFun (hp (fun r ↦ x' (q.endSign * r))
+    (mem_periodicSolutions_comp_endSign_mul hx') (fun r ↦ hx'B _)
+    (by simpa only [mul_zero] using hx'0)) (q.endSign * t)
+  simpa only [← mul_assoc, endSign_mul_self, one_mul] using heq
+
 /-- A curve `x` is a `1`-periodic orbit of the positive end Hamiltonian `H'_q` if and only if
 `t ↦ x(±t)`, with the sign of the end, is a `1`-periodic orbit of `H_q`. -/
 theorem mem_periodicSolutions_positiveEndHamiltonian_iff {q : Puncture} {x : ℝ → M} :
@@ -241,7 +273,7 @@ private theorem positiveEndChart_halfCylinder (q : Puncture)
 /-- Transfer a `1`-periodic orbit `x` of `H'_q` in `B` and uniform/pointwise convergence of
 `u(φ'_q(σ i, ·))` to `x` into a `1`-periodic orbit `t ↦ x(±t)` of `H_q` in `B` and convergence of
 the end loops `u(φ_q(±σ i, ·))`. -/
-private theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
+theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
     {ι α : Type*} [UniformSpace α] {f : M → α} {l : Filter ι} {σ : ι → ℝ} {B : Set M}
     {u : ℝ × ℝ → M} {q : Puncture} {x : ℝ → M}
     (hx : x ∈ periodicSolutions
@@ -266,7 +298,34 @@ private theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveE
 variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {e : M → F}
 
+/-- Reading a family of structures `J(t)` with the time `±t` of the end `q`, as in the positive end
+chart, keeps it `Cⁿ` in the charts of `M`. -/
+theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : WithTop ℕ∞}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} (q : Puncture) {α : M}
+    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target)) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (q.endSign * z.2))
+      (univ ×ˢ (extChartAt I α).target) :=
+  (hJ.comp (((contDiff_fst.comp contDiff_fst).prodMk
+    (contDiff_const.mul (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
+    (s := univ ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
+      almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J z.2)
+        (fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) p
+
 namespace IsNondegenerate
+
+/-- The Hamiltonian vector field of the positive end Hamiltonian `H'_q(t)` of a `C^(n+1)` end
+Hamiltonian `H_q`, read in the chart at `α`, is `Cⁿ`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian
+    (hω : ω.IsNondegenerate) {q : Puncture} {n : ℕ∞}
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q))) (s : Set (ℝ × ℝ))
+    (α : M) :
+    ContDiffOn ℝ n
+      (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
+      (s ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦
+    ((contMDiff_uncurry_positiveEndHamiltonian hHs).comp
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
 
 /-! #### Breaking off periodic orbits along sequences -/
 
@@ -448,27 +507,13 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
   obtain ⟨hu', hper', huB', hfloer', hE'⟩ :=
     positiveEndChart_halfCylinder q hKH hH hHs hU hu huB hfloer hE haT
       fun ζ hζ ↦ haU ζ (haa.trans_lt hζ)
-  -- Time reversal fixes `t = 0`, so isolation at `0` transfers from `H_q` to `H'_q`.
-  have hiso' : ∀ x ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, (∀ t, x t ∈ B) →
-      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-        (∀ t, x' t ∈ B) → x' 0 = p → x' = x := by
-    intro x hx hxB
-    have h0 := hiso (fun t ↦ x (q.endSign * t)) (mem_periodicSolutions_comp_endSign_mul hx)
-      (fun t ↦ hxB _)
-    rw [mul_zero] at h0
-    refine h0.mono fun p hp x' hx' hx'B hx'0 ↦ funext fun t ↦ ?_
-    have heq := congrFun (hp (fun r ↦ x' (q.endSign * r))
-      (mem_periodicSolutions_comp_endSign_mul hx') (fun r ↦ hx'B _)
-      (by simpa only [mul_zero] using hx'0)) (q.endSign * t)
-    simpa only [← mul_assoc, endSign_mul_self, one_mul] using heq
   obtain ⟨x, hx, hxB, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
       (contMDiff_uncurry_positiveEndHamiltonian hHs)
       (periodic_positiveEndHamiltonian hH) he hB he_inj hde hu' hper' huB'
       (fun z ↦ J (positiveEndChart q z)) hc (fun z hz v ↦ hJc z (hab hz) v) hfloer' hE'
-      (fun z hz ↦ hC z (hab hz)) hiso'
+      (fun z hz ↦ hC z (hab hz))
+      (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq hiso)
   exact ⟨_, mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
     (σ := id) hx hxB hconv hpt⟩
 
