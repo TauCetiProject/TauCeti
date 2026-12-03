@@ -176,6 +176,12 @@ theorem graphSnd_apply_eq_apply_toGraphSpace_symm (z : f.graphSpace) :
     f.graphSnd z = f (f.toGraphSpace.symm z) :=
   (f.apply_toGraphSpace_symm z).symm
 
+/-- On the graph space, `f.graphSnd` is `f` at the first coordinate. -/
+theorem graphSnd_apply_eq_apply_graphFst (z : f.graphSpace) :
+    f.graphSnd z =
+      f ⟨f.graphFst z, f.graphFst_apply z ▸ f.fst_mem_domain_of_mem_graphSpace z.property⟩ :=
+  f.graphSnd_apply_eq_apply_toGraphSpace_symm z
+
 theorem norm_graphFst_apply_le (z : f.graphSpace) : ‖f.graphFst z‖ ≤ ‖z‖ :=
   (WithLp.norm_fst_le (p := 2) (α := E) (β := F) z).trans_eq (Submodule.norm_coe z)
 
@@ -258,8 +264,7 @@ theorem range_graphSnd : f.graphSnd.range = LinearMap.range f.toFun := by
 coordinate lies in the kernel of `f`. -/
 theorem graphSnd_apply_eq_zero_iff (z : f.graphSpace) :
     f.graphSnd z = 0 ↔ f.graphFst z ∈ f.ker := by
-  rw [graphSnd_apply_eq_apply_toGraphSpace_symm, ← coe_mem_ker_iff, coe_toGraphSpace_symm,
-    graphFst_apply]
+  rw [graphSnd_apply_eq_apply_graphFst, ← coe_mem_ker_iff]
 
 /-- The first projection maps the kernel of `f.graphSnd` onto the kernel of `f`. -/
 theorem map_ker_graphSnd : f.graphSnd.ker.map (f.graphFst : f.graphSpace →ₗ[𝕜] E) =

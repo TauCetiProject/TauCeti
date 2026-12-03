@@ -176,10 +176,7 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_eq
     ⟨hdom ▸ negPow_mem_posPow_domain σ f, ?_⟩, ?_, hF.comp_equiv eq.toContinuousLinearEquiv, ?_⟩
   · -- `T f` is `R` at the first coordinate `A^{-σ} f` of `eq f`.
     rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap,
-      graphSndIntertwiningMap_apply, ← graphSnd_apply, graphSnd_apply_eq_apply_toGraphSpace_symm]
-    congr 1
-    ext1
-    rw [coe_toGraphSpace_symm, ← graphFst_apply, graphFst_negPowGraphSpaceEquiv_apply]
+      graphSndIntertwiningMap_apply, ← graphSnd_apply, graphSnd_negPowGraphSpaceEquiv_apply]
   · refine (LinearMap.range_comp_of_range_eq_top _
       (LinearMap.range_eq_top.2 eq.surjective)).trans ?_
     rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
@@ -231,8 +228,7 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_
   · -- `A^{-(σ + τ)} (A^τ u) = A^{-σ} u` for `z = (u, A^τ u)`.
     have hneg : A.negPow hA h (σ + τ) (eq z) = A.negPow hA h σ ((A.posPow hA h τ).graphFst z) := by
       rw [negPow_add hpos, mul_apply_eq_comp, posPowGraphSndEquiv_apply,
-        graphSnd_apply_eq_apply_toGraphSpace_symm, negPow_posPow hpos hker, coe_toGraphSpace_symm,
-        graphFst_apply]
+        graphSnd_apply_eq_apply_graphFst, negPow_posPow hpos hker]
     obtain ⟨hz, hTz⟩ := hT (eq z)
     refine ⟨hneg ▸ hz, ?_⟩
     rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap, hTz]
