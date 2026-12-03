@@ -1243,8 +1243,12 @@ private theorem ChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     (fun y hy ↦ (hφ y hy).symm) hΦ w
   rw [ContinuousLinearMap.comp_apply, hTu,
     hg ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩] at hD
-  set v := W1p.value (W1p.ofTestFunctionₗ volume U 2 φ)
-  have hinner : ∫ y in (U : Set _), g y * v y = ⟪g, v⟫_ℝ := by simp [L2.inner_def, mul_comm]
+  let v := W1p.value (W1p.ofTestFunctionₗ volume U 2 φ)
+  have hinner : ∫ y in (U : Set _), g y * v y = ⟪g, v⟫_ℝ := by
+    rw [L2.inner_def]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+    simp only [RCLike.inner_apply, conj_trivial]
+    ring
   rw [hD, hinner, mul_assoc]
   refine (abs_real_inner_le_norm g v).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg g))
   -- `‖φ‖_{L²(U)} ≤ m^(-1/2) ‖Φ‖_{L²(M)}`, as the chart density is at least `m`.

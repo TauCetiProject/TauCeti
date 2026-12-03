@@ -255,7 +255,7 @@ theorem isLeast_rayleigh_meanZero_zero_of_not_isPreconnected
       ∫ x in Omega, W1p.value u x ∂mu = 0 ∧ r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2} 0 := by
   obtain ⟨u, hu, hgrad, hint⟩ :=
     W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero (mu := mu) (p := 2) hconn
-  refine ⟨⟨u, fun h => hu (W1p.ext_value (h.trans (map_zero W1p.value).symm)), hint,
+  refine ⟨⟨u, fun h => hu (W1p.ext_value (h.trans (map_zero _).symm)), hint,
       by simp [hgrad]⟩,
     ?_⟩
   rintro _ ⟨v, -, -, rfl⟩

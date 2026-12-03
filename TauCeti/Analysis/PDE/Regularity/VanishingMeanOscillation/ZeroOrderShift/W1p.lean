@@ -506,7 +506,8 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     have h2 := W1p.gradient_sub_ae v₁ v₂
     simp only [Opens.coe_top, Measure.restrict_univ] at h1 h2
     filter_upwards [h1, h2] with x hx1 hx2
-    simp only [hx1, hx2, Pi.sub_apply, map_sub]
+    rw [hx1, hx2]
+    simp only [Pi.sub_apply, map_sub]
     ring
   rw [eL, integral_sub (hA₁.fun_add hB₁) (hA₂.fun_add hB₂), h₁, h₂]
   simp only [Pi.sub_apply, sub_mul, inner_sub_left]
@@ -915,7 +916,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   have hum := W1p.memLp_value u
   have hgm := W1p.memLp_gradient u
   -- The error term of the cutoff estimates, independent of the cutoff.
-  set K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
+  let K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
       ENNReal.ofReal (√κ)⁻¹ * (eLpNorm G p volume +
         ENNReal.ofReal Lam * eLpNorm (W1p.gradient u : E → E) p volume)) +
       eLpNorm (W1p.value u : E → ℝ) p volume

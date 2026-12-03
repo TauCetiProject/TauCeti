@@ -226,7 +226,7 @@ private theorem isLeast_of_hilbertBasis {omega : ℝ}
     (kappa := fun j ↦ kappa j + omega)
     (fun v w ↦ by
       simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, mixedForm_apply, hsymm v w,
-        real_inner_comm])
+        real_inner_comm (W1p.value (w : W1p mu Omega 2))])
     (fun v ↦ by
       simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, mixedForm_apply,
         real_inner_self_eq_norm_sq]
