@@ -78,6 +78,8 @@ controlled from one point to the next.
 
 ## Main results
 
+* `TauCeti.SymplecticForm.finrank_symplecticNormal_range_add_two_mul_finrank`: for an injective
+  `ι` with isotropic image `W`, `dim (W^ω ⧸ W) + 2 dim E = dim V`.
 * `TauCeti.SymplecticForm.Tames.sub_add_normalPart_eq_self`: the decomposition
   `ι (τ v) - J (ι (τ (J v))) + ν v = v`.
 * `TauCeti.SymplecticForm.Tames.mk_normalLift`, `TauCeti.SymplecticForm.Tames.apply_normalLift`:
@@ -109,8 +111,9 @@ namespace TauCeti.SymplecticForm
 variable {V E : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup E] [Module ℝ E]
   {ω : SymplecticForm V} {J : AlmostComplexStructure V} {ι : E →ₗ[ℝ] V}
 
-/-- For an injective `ι` with isotropic image `W`, `dim (W^ω ⧸ W) + 2 dim E = dim V`. -/
-private theorem finrank_symplecticNormal_add_two_mul_finrank [FiniteDimensional ℝ V]
+/-- For an injective `ι : E → V` with isotropic image `W`, the symplectic normal space has
+dimension `dim V - 2 dim E`: `dim (W^ω ⧸ W) + 2 dim E = dim V`. -/
+theorem finrank_symplecticNormal_range_add_two_mul_finrank [FiniteDimensional ℝ V]
     (hι : Injective ι) (hιω : ∀ a b, ω (ι a) (ι b) = 0) :
     finrank ℝ (LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) + 2 * finrank ℝ E =
       finrank ℝ V := by
@@ -185,28 +188,30 @@ theorem projCoeff_eq_zero_iff {v : V} :
 theorem projCoeff_apply_self (a : E) : hJ.projCoeff hι (ι a) = a :=
   (hJ.projCoeff_eq_iff hι).2 fun _ ↦ rfl
 
+/-- `τ (J u) = 0` exactly when `u` is `ω`-orthogonal to the image of `ι`. -/
+theorem projCoeff_apply_J_eq_zero_iff {u : V} :
+    hJ.projCoeff hι (J u) = 0 ↔ ∀ b, ω (ι b) u = 0 := by
+  simp only [projCoeff_eq_zero_iff, J.apply_apply, ω.apply_neg, neg_eq_zero]
+
 /-- For an isotropic image, `J (ι a)` is `g`-orthogonal to the image: `τ (J (ι a)) = 0`. -/
 theorem projCoeff_apply_J (hιω : ∀ a b, ω (ι a) (ι b) = 0) (a : E) :
-    hJ.projCoeff hι (J (ι a)) = 0 := by
-  rw [projCoeff_eq_zero_iff]
-  intro b
-  rw [J.apply_apply, ω.apply_neg, hιω, neg_zero]
+    hJ.projCoeff hι (J (ι a)) = 0 :=
+  (hJ.projCoeff_apply_J_eq_zero_iff hι).2 fun b ↦ hιω b a
 
 /-- A vector `ω`-orthogonal to the image of `ι` is sent by `J` to a vector `g`-orthogonal to it:
 `τ (J u) = 0` for `u ∈ W^ω`. -/
 theorem projCoeff_apply_J_of_mem {u : V}
     (hu : u ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm) :
-    hJ.projCoeff hι (J u) = 0 := by
-  rw [projCoeff_eq_zero_iff]
-  intro b
-  rw [J.apply_apply, ω.apply_neg, neg_eq_zero]
-  exact Submodule.mem_orthogonalBilin_range.1 hu b
+    hJ.projCoeff hι (J u) = 0 :=
+  (hJ.projCoeff_apply_J_eq_zero_iff hι).2 (Submodule.mem_orthogonalBilin_range.1 hu)
 
 /-! ### The normal part -/
 
 /-- The **normal part** `ν v = v - ι (τ v) + J (ι (τ (J v)))` of a vector: it removes the
-`g`-orthogonal components of `v` along the image `W` of `ι` and along `J W`, leaving a vector
-`ω`-orthogonal to both when `W` is isotropic and `ω` is compatible with `J`. -/
+`g`-orthogonal component `ι (τ v)` of `v` along the image `W` of `ι` and the component
+`-J (ι (τ (J v)))` along `J W`; the latter is the `g`-orthogonal projection onto `J W` when `J` is
+compatible with `ω`. For isotropic `W` the result is `ω`-orthogonal to `W`, and also to `J W` when
+`J` is compatible with `ω`. -/
 def normalPart : V →ₗ[ℝ] V :=
   LinearMap.id - ι ∘ₗ hJ.projCoeff hι + J.toLinearMap ∘ₗ ι ∘ₗ hJ.projCoeff hι ∘ₗ J.toLinearMap
 
@@ -265,9 +270,8 @@ theorem normalPart_normalPart (v : V) :
   simp
 
 /-- The normal part is `ω`-orthogonal to the image of `ι`. -/
-theorem apply_normalPart_eq_zero (b : E) (v : V) : ω (ι b) (hJ.normalPart hι v) = 0 := by
-  have h := (hJ.projCoeff_eq_zero_iff hι).1 (projCoeff_apply_J_normalPart hJ hι hιω v) b
-  rwa [J.apply_apply, ω.apply_neg, neg_eq_zero] at h
+theorem apply_normalPart_eq_zero (b : E) (v : V) : ω (ι b) (hJ.normalPart hι v) = 0 :=
+  (hJ.projCoeff_apply_J_eq_zero_iff hι).1 (projCoeff_apply_J_normalPart hJ hι hιω v) b
 
 theorem normalPart_mem_orthogonalBilin (v : V) :
     hJ.normalPart hι v ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm :=
@@ -296,7 +300,7 @@ theorem coe_normalLift_mk (u : (LinearMap.range ι).orthogonalBilin ω.toBilinFo
   rw [normalLift, Submodule.liftQ_apply, LinearMap.comp_apply, Submodule.subtype_apply,
     LinearMap.codRestrict_apply]
 
-/-- The normal lift is `g`-orthogonal to the image of `ι`: `τ (ν' x) = 0`. -/
+/-- The normal lift is `g`-orthogonal to the image of `ι`: `τ (normalLift x) = 0`. -/
 @[simp]
 theorem projCoeff_normalLift (x : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) :
     hJ.projCoeff hι (hJ.normalLift hι hιω x) = 0 := by
@@ -347,6 +351,13 @@ theorem normalClass_apply_of_mem {u : V}
   rw [← hJ.mk_normalLift hι hιω (Submodule.Quotient.mk ⟨u, hu⟩)]
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   simp
+
+/-- The normal lift is a right inverse of the normal class: `normalClass (normalLift x) = x`. -/
+@[simp]
+theorem normalClass_normalLift
+    (x : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) :
+    hJ.normalClass hι hιω (hJ.normalLift hι hιω x) = x := by
+  rw [hJ.normalClass_apply_of_mem hι hιω (hJ.normalLift hι hιω x).property, mk_normalLift]
 
 @[simp]
 theorem normalClass_apply_self (a : E) : hJ.normalClass hι hιω (ι a) = 0 := by
@@ -443,9 +454,8 @@ theorem isotropicExtension_normalLift
     (x : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) :
     isotropicExtension hJ hJ' hι hι' f c hιω hιω' S (hJ.normalLift hι hιω x) =
       hJ'.normalLift hι' hιω' (S x) := by
-  have hJx := projCoeff_apply_J_of_mem hJ hι (hJ.normalLift hι hιω x).property
-  rw [isotropicExtension_apply, hJx, normalClass_apply_of_mem hJ hι hιω
-    (hJ.normalLift hι hιω x).property, mk_normalLift]
+  rw [isotropicExtension_apply,
+    projCoeff_apply_J_of_mem hJ hι (hJ.normalLift hι hιω x).property, normalClass_normalLift]
   simp [projCoeff_normalLift hJ hι hιω]
 
 /-- The isotropic extension maps the `ω`-orthogonal `W^ω` of the image of `ι` into the
@@ -595,8 +605,8 @@ theorem bijective_isotropicExtension [FiniteDimensional ℝ V] [FiniteDimensiona
     simp only [hu, map_zero, LinearMap.zero_apply] at h
     exact (mul_eq_zero.1 h.symm).resolve_left hc
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  rw [← finrank_symplecticNormal_add_two_mul_finrank hι hιω,
-    ← finrank_symplecticNormal_add_two_mul_finrank hι' hιω',
+  rw [← finrank_symplecticNormal_range_add_two_mul_finrank hι hιω,
+    ← finrank_symplecticNormal_range_add_two_mul_finrank hι' hιω',
     (LinearEquiv.ofBijective S hSb).finrank_eq, f.finrank_eq]
 
 end Extension
