@@ -9,11 +9,15 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Ideal.Over
+public import Mathlib.RingTheory.Nakayama
 public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Coefficient matrices modulo an extended ideal
@@ -56,6 +60,11 @@ determinant of an `A`-valued matrix coordinatewise.
   `M ⧸ J M`.
 * `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
   `R ⧸ J`.
+* `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
+  combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
+  coefficients reduced modulo `J`.
+* `Module.Basis.liftOfLeJacobson`: conversely, for `J` in the Jacobson radical and `M` finite free,
+  lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -210,7 +219,67 @@ theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
 
 end QuotientSMulTop
 
+section LiftOfLeJacobson
+
+variable {M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
+
+variable [Module.Free R M] [Module.Finite R M]
+
+/-- **Lifting a basis modulo an ideal in the Jacobson radical.** Let `J` lie in the Jacobson
+radical of `R` and let `M` be finite free over `R`. A family `v` in `M` whose classes form a basis
+`b` of `M ⧸ J M` over `R ⧸ J` is a basis of `M`. -/
+noncomputable def liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) : Basis ι R M :=
+  have hspan : Submodule.span R (Set.range v) = ⊤ := by
+    rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top]
+    refine LinearMap.surjective_of_surjective_comp_mkQ _ J hJ ?_
+    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
+      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq, Submodule.restrictScalars_top]
+  Basis.mk (v := v) (by
+    rcases subsingleton_or_nontrivial (R ⧸ J) with _ | _
+    · have := Ideal.subsingleton_of_le_jacobson hJ
+      exact linearIndependent_of_subsingleton
+    have : Nontrivial R := (Ideal.Quotient.mk J).domain_nontrivial
+    have := Module.Finite.finite_basis b
+    have := Fintype.ofFinite ι
+    let bM := Module.Free.chooseBasis R M
+    refine linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge ?_
+    rw [Module.finrank_eq_card_chooseBasisIndex, ← Module.finrank_eq_card_basis b,
+      Module.finrank_eq_card_basis
+        (Basis.mk (bM.linearIndependent_mk_smul_top J) (bM.span_mk_smul_top J).ge)])
+    hspan.ge
+
+@[simp]
+theorem coe_liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) : ⇑(liftOfLeJacobson hJ b v hv) = v := by
+  rw [liftOfLeJacobson, Basis.coe_mk]
+
+theorem liftOfLeJacobson_apply (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) (i : ι) : liftOfLeJacobson hJ b v hv i = v i := by
+  rw [coe_liftOfLeJacobson]
+
+end LiftOfLeJacobson
+
 end Module.Basis
+
+namespace Submodule.Quotient
+
+variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+
+/-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
+of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
+theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
+    {b : ι → M ⧸ J • (⊤ : Submodule S M)} (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
+    (c : ι →₀ S) :
+    Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
+      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
+    ← hv]
+
+end Submodule.Quotient
 
 namespace LinearMap
 

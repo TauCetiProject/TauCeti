@@ -137,7 +137,7 @@ theorem basisTw_repr_apply (x : M.HeckeAlgebra c) :
     (basisTw c cs).repr x = regularRep c cs x (single 1 1) := by
   have h : ((basisTw c cs).repr : M.HeckeAlgebra c →ₗ[R] W →₀ R) = evalOne c cs :=
     (basisTw c cs).ext fun w ↦ by
-      rw [LinearEquiv.coe_coe, Module.Basis.repr_self, evalOne_apply, coe_basisTw,
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, evalOne_apply, coe_basisTw,
         regularRep_Tw_apply_single_one]
   exact (LinearMap.congr_fun h x).trans (evalOne_apply c cs x)
 

@@ -88,7 +88,7 @@ theorem shrinkDualEquiv_evaluation :
   ext φ x
   simp only [hom_hom_comp, shrinkHom_hom_hom,
     LinearEquiv.toFiniteHopfModuleCatIso_hom_hom, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, Function.comp_apply, whiskerRight_tmul, shrinkTensorEquiv_tmul,
+    LinearEquiv.coe_toLinearMap, Function.comp_apply, whiskerRight_tmul, shrinkTensorEquiv_tmul,
     LinearEquiv.apply_symm_apply, dualEval_tmul, dualEquiv_ofShrinkEquiv_shrinkDualEquiv_apply,
     LinearEquiv.symm_apply_apply, dualEvaluation_hom_hom]
   exact (congrArg (ofShrinkEquiv k H (Trivial k H)).symm
@@ -105,7 +105,7 @@ theorem shrinkDualEquiv_coevaluation :
   apply (ofShrinkEquiv k H (Tensor k H V (Dual k H V))).injective
   simp only [hom_hom_comp, shrinkHom_hom_hom,
     LinearEquiv.toFiniteHopfModuleCatIso_hom_hom, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     dualCoevaluation_hom_hom, whiskerLeft_hom_hom]
   -- Composition is pointwise on the canonical coproduct tensor carrier.
   change dualCoeval k H V r = ofShrinkEquiv k H (Tensor k H V (Dual k H V))
@@ -140,7 +140,7 @@ theorem shrinkDualEquiv_naturality_apply (f : V →ₗ[H] W)
         (shrinkDualEquiv k H V (((shrinkHom k H f)ᘁ).hom.hom φ))) x =
       dualEquiv k H W (ofShrinkEquiv k H (Dual k H W) (shrinkDualEquiv k H W φ)) (f x) := by
   simp only [dualEquiv_ofShrinkEquiv_shrinkDualEquiv_apply, dualEquiv_rightAdjointMate_apply,
-    shrinkHom_hom_hom, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    shrinkHom_hom_hom, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply]
 
 /-- The dual comparison intertwines categorical right mates with transported
@@ -157,7 +157,7 @@ theorem shrinkDualEquiv_naturality (f : V →ₗ[H] W) :
   ext x
   simp only [hom_hom_comp, LinearMap.comp_apply,
     LinearEquiv.toFiniteHopfModuleCatIso_hom_hom,
-    shrinkHom_hom_hom, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    shrinkHom_hom_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     dualEquiv_dualTranspose_apply]
   exact shrinkDualEquiv_naturality_apply k H f φ x
 
