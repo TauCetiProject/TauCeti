@@ -35,8 +35,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 /-- For `x` in a finite extension `L / K`, `[L : K] / deg (minpoly K x) = [L : K⟮x⟯]`. -/
 theorem IntermediateField.finrank_div_natDegree_minpoly (x : L) :
     finrank K L / (minpoly K x).natDegree = finrank K⟮x⟯ L := by
-  rw [← adjoin.finrank (.of_finite K x), ← finrank_mul_finrank K K⟮x⟯ L,
-    Nat.mul_div_cancel_left _ finrank_pos]
+  rw [← adjoin.finrank (.of_finite K x), finrank_div_finrank_cancel_left_of_nontrivial]
 
 /-- For `x` in a finite extension `L / K` with minimal polynomial `P`,
 `N_{L/K}(x) = ((-1) ^ deg P · P(0)) ^ ([L : K] / deg P)`. -/
