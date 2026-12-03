@@ -306,16 +306,6 @@ private theorem totalSpaceHomEquiv_lift_totalSpacePullbackFst_comp_totalSpacePai
       totalSpaceHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T e ≫
         totalSpaceDualHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T e' ≫
         (Scheme.Modules.pullbackObjUnitIso ((Over.map f).obj T).hom).inv := by
-  have hinv : (pullbackDualIso f E).inv.hom ≫
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj f (dual E)) ≫
-      ((Scheme.Modules.pullback f).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
-        (ihom ((Scheme.Modules.pullback f).obj E.obj)).map
-          (Scheme.Modules.pullbackObjUnitIso f).hom ≫
-        eqToHom (congrArg (fun M : Y.Modules ↦ (ihom M).obj (𝟙_ Y.Modules))
-          (FiniteLocallyFreeSheaf.pullback_obj_obj f E).symm) = 𝟙 _ := by
-    have h : (pullbackDualIso f E).inv.hom ≫ (pullbackDualIso f E).hom.hom = 𝟙 _ :=
-      congrArg (fun φ ↦ φ.hom) (pullbackDualIso f E).inv_hom_id
-    rwa [pullbackDualIso_hom_hom] at h
   -- the section of the projection of `e'` is the section of `e'`, through `(f^* E)^∨ ≅ f^* E^∨`
   have hsec : totalSpaceHomEquiv (dual E) ((Over.map f).obj T)
       ((Over.map f).map (e' ≫ (MorphismProperty.Over.forget _ _ Y).map
@@ -339,19 +329,12 @@ private theorem totalSpaceHomEquiv_lift_totalSpacePullbackFst_comp_totalSpacePai
           ((toQuasicoherent Y).obj (dual ((FiniteLocallyFreeSheaf.pullback f).obj E))) T e := by
     rw [hsec, relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_totalSpacePullbackFst]
     -- the composition comparisons cancel, and so do the two identifications of `(f^* E)^∨`
-    refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)
-    refine (Category.assoc _ _ _).trans
-      ((congrArg ((Scheme.Modules.pullback T.hom).map ((pullbackDualIso f E).inv.hom ≫
-          eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj f (dual E))) ≫ ·)
-        (Iso.hom_inv_id_app_assoc (Scheme.Modules.pullbackComp T.hom f) _ _)).trans ?_)
-    exact (Functor.map_comp_assoc _ _ _ _).symm.trans
-      ((congrArg (fun g ↦ (Scheme.Modules.pullback T.hom).map g ≫ _)
-        ((Category.assoc _ _ _).trans hinv)).trans
-        ((congrArg (· ≫ _) ((Scheme.Modules.pullback T.hom).map_id _)).trans (Category.id_comp _)))
+    simp only [Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
+      ← pullbackDualIso_hom_hom, ← ObjectProperty.FullSubcategory.comp_hom, Iso.inv_hom_id,
+      ObjectProperty.FullSubcategory.id_hom, CategoryTheory.Functor.map_id, Category.id_comp]
   -- the pairing at the projected points, through the linear functional of the projection of `e`
-  exact (totalSpaceHomEquiv_lift_comp_totalSpacePairing' E _ _).trans
-    ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
-      (hA.trans (totalSpaceHomEquiv_dual_comp_functional _ e e'))).trans (Category.assoc _ _ _)))
+  rw [totalSpaceHomEquiv_lift_comp_totalSpacePairing']
+  exact ((reassoc_of% hA) _).trans (totalSpaceHomEquiv_dual_comp_functional_assoc _ e e' _)
 
 /-- For `q : T ⟶ Y`, the section of `(q ≫ f)^* 𝒪_X` of the projection to `𝕍(𝒪_X)` of the pairing
 of `f^* E` at `(e, e')` is the linear functional of `e'` applied to the section of `e`, read through
