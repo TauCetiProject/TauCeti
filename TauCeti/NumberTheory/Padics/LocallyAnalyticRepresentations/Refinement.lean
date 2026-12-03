@@ -103,39 +103,35 @@ theorem exists_mem_stabilizer_mul_mem_endFamily_union_startFamily {n : ℕ}
       simp only [σ, Equiv.Perm.mul_apply, Equiv.swap_apply_left]
     exact ⟨σ, Equiv.swap_mem_stabilizer.mpr hblock, Or.inl (mem_endFamily_iff.mpr heq)⟩
 
+/-- `endFamily n` is the stabilizer of the last position. -/
+theorem endFamily_eq_stabilizer (n : ℕ) :
+    endFamily n = MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) (Fin.last n) :=
+  Subgroup.ext fun _ ↦ by rw [mem_endFamily_iff, MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def]
+
 /-- Restriction to the first `n` positions identifies `endFamily n` with the permutations of
 `Fin n`: an element of `endFamily n` permutes the positions `Fin.castSucc i`, `i : Fin n`. -/
 def endFamilyMulEquiv (n : ℕ) : endFamily n ≃* Equiv.Perm (Fin n) :=
-  (Equiv.Perm.stabilizerMulEquiv (Fin.last n)).trans
-    (Equiv.permCongrHom (finSuccAboveEquiv (Fin.last n)).symm)
+  (MulEquiv.subgroupCongr (endFamily_eq_stabilizer n)).trans <|
+    (Equiv.Perm.stabilizerMulEquiv (Fin.last n)).trans
+      (Equiv.permCongrHom (finSuccAboveEquiv (Fin.last n)).symm)
 
 /-- `endFamilyMulEquiv` is the restriction of a permutation to the positions `Fin.castSucc i`. -/
 @[simp]
 theorem castSucc_endFamilyMulEquiv_apply {n : ℕ} (w : endFamily n) (i : Fin n) :
     (endFamilyMulEquiv n w i).castSucc = (w : Equiv.Perm (Fin (n + 1))) i.castSucc := by
-  -- `endFamilyMulEquiv n w` is `w` conjugated by `finSuccAboveEquiv (Fin.last n)`.
-  have h : finSuccAboveEquiv (Fin.last n) (endFamilyMulEquiv n w i) =
-      Equiv.Perm.stabilizerMulEquiv _ w (finSuccAboveEquiv (Fin.last n) i) :=
-    Equiv.apply_symm_apply _ _
-  -- `w` is read as an element of the stabilizer of `Fin.last n`, which `endFamily n` unfolds to.
-  have hw := Equiv.Perm.stabilizerMulEquiv_apply_coe (a := Fin.last n) w
-    (finSuccAboveEquiv (Fin.last n) i)
-  rw [h.symm, finSuccAboveEquiv_last_apply, finSuccAboveEquiv_last_apply] at hw
-  exact hw
+  simp [endFamilyMulEquiv, Equiv.permCongr_apply, finSuccAboveEquiv_symm_apply_last]
 
 /-- The inverse of `endFamilyMulEquiv` acts on the positions `Fin.castSucc i` as the given
 permutation of `Fin n`. -/
 @[simp]
 theorem endFamilyMulEquiv_symm_apply_castSucc {n : ℕ} (f : Equiv.Perm (Fin n)) (i : Fin n) :
     ((endFamilyMulEquiv n).symm f : Equiv.Perm (Fin (n + 1))) i.castSucc = (f i).castSucc := by
-  -- The inverse of `endFamilyMulEquiv` conjugates `f` back by `finSuccAboveEquiv (Fin.last n)`.
-  have h : (endFamilyMulEquiv n).symm f = (Equiv.Perm.stabilizerMulEquiv _).symm
-      ((finSuccAboveEquiv (Fin.last n)).permCongr f) :=
-    rfl
-  have hf := Equiv.Perm.stabilizerMulEquiv_symm_apply_coe
-    ((finSuccAboveEquiv (Fin.last n)).permCongr f) (finSuccAboveEquiv (Fin.last n) i)
-  simp only [Equiv.permCongr_apply, Equiv.symm_apply_apply] at hf
-  simpa only [h, finSuccAboveEquiv_last_apply] using hf
+  -- Read `Fin.castSucc i` as the point `finSuccAboveEquiv (Fin.last n) i` other than the last one.
+  have hi : i.castSucc = (finSuccAboveEquiv (Fin.last n) i : Fin (n + 1)) := by
+    rw [finSuccAboveEquiv_last_apply]
+  simp only [endFamilyMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.subgroupCongr_symm_apply, hi,
+    Equiv.Perm.stabilizerMulEquiv_symm_apply_coe]
+  simp [Equiv.permCongr_apply, finSuccAboveEquiv_symm_apply_last]
 
 /-- The inverse of `endFamilyMulEquiv` fixes the last position. -/
 @[simp]
