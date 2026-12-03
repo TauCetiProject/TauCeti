@@ -175,8 +175,9 @@ private theorem hasLocallyFiniteMass_memLp_toLp :
     (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK
       (by simpa using hKΩ)).measure_ne_top
     (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
-    (norm_nonneg (φ : E →ᵇ F))
-    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
+    (norm_nonneg φ.toBoundedContinuousFunction)
+    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction
+        x)
 
 variable (p μ) in
 /-- The class in `Lᵖ(μ)` of the restriction to `Ω` of a test function on `Ω`, for a measure `μ`
@@ -257,8 +258,9 @@ private theorem hasLocallyFiniteMass_memLp_ambientToLp :
     ⟨(ν K ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
   exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _ hK.measure_ne_top
     (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
-    (norm_nonneg (φ : E →ᵇ F))
-    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
+    (norm_nonneg φ.toBoundedContinuousFunction)
+    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction
+        x)
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 

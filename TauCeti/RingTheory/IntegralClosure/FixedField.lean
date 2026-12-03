@@ -54,9 +54,7 @@ def fixedPointsSubalgebraIntegralClosureEquiv :
     invFun y := ⟨⟨(y.val : L), y.property.map (IsScalarTower.toAlgHom A (fixedField H) L)⟩,
       fun h ↦ Subtype.ext (y.val.property h)⟩
     left_inv _ := rfl, right_inv _ := rfl, map_mul' _ _ := rfl, map_add' _ _ := rfl
-    commutes' r := Subtype.ext <| Subtype.ext <| by
-      simp [IsScalarTower.algebraMap_apply A K L r,
-        IsScalarTower.algebraMap_apply A K (fixedField H) r] }
+    map_smul' _ _ := rfl }
 
 @[simp]
 theorem coe_fixedPointsSubalgebraIntegralClosureEquiv_apply

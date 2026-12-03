@@ -9,6 +9,7 @@ public import TauCeti.Data.Int.Cast.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.ViaEmbedding
@@ -201,6 +202,13 @@ theorem isCycleOn_swap_fiber {α β : Type*} [DecidableEq α] [Subsingleton β] 
   convert Equiv.Perm.isCycleOn_swap (a := a) (b := b) using 1
   ext p
   rcases hα p with rfl | rfl <;> simp [Subsingleton.elim (f _) i]
+
+/-- A permutation any two of whose points lie in the same cycle is one cycle on every fibre of a
+map to a subsingleton. -/
+theorem isCycleOn_fiber_of_forall_sameCycle {α β : Type*} [Subsingleton β]
+    {σ : Equiv.Perm α} (h : ∀ x y, σ.SameCycle x y) (f : α → β) (i : β) :
+    σ.IsCycleOn {p | f p = i} :=
+  ⟨σ.bijOn fun p => by simp [Subsingleton.elim (f _) (f p)], fun x _ y _ => h x y⟩
 
 end TauCeti
 
