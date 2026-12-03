@@ -50,7 +50,7 @@ thickened section is `(v, ε) ↦ ds_b(v) + ∑_(α ∈ I) λ_α(b)(ε_α)`
 condition asks that at every zero `b` the derivative of `s` and the maps `λ_α(b)` of some finite
 set of data defined at `b` together span `F`
 (`TauCeti.ImplicitAtlas.ThickeningData.surjective_fderiv_thickenedSection_zero_iff`). This is the
-case for the *standard thickening* `E = F`, `λ = id` over `V_α = U`
+case for the *standard thickening* `E = F`, `λ = id` over `V_α = V`
 (`TauCeti.ImplicitAtlas.ThickeningData.standard`), so every `C¹` map has a zero-set atlas
 (`TauCeti.ImplicitAtlas.ThickeningData.zeroSetAtlasStandard`). At a zero where the derivative of
 `s` is surjective, the empty index set is regular
@@ -81,9 +81,9 @@ variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 variable (V F E) in
 /-- A family of **thickening data** for the zero-set atlas of a map `s : V → F` (Pardon,
 Definition 5.3.1): for every index `α`, an open set `V_α ⊆ V` (`domain α`) and a family
-`λ_α : V → (E_α →L F)` of linear maps (`map α`) which is `C¹` on `V_α`. As for the total
-functions of `PartialEquiv` and `ContDiffOn`, only the values of `λ_α` on `V_α` enter the
-thickenings, their regular loci and the atlas. -/
+`λ_α : V → (E_α →L F)` of linear maps (`map α`) which is `C¹` on `V_α`. Only the values of
+`λ_α` on `V_α` enter the thickenings, so `λ_α` is normalised to vanish off `V_α`, and a datum is
+determined by its sets `V_α` and its maps on them. -/
 @[ext]
 structure ThickeningData where
   /-- The open set `V_α` over which the datum `α` thickens. -/
@@ -92,6 +92,7 @@ structure ThickeningData where
   /-- The linear maps `λ_α(b) : E_α → F`, for `b ∈ V_α`. -/
   map : ∀ α, V → E α →L[ℝ] F
   contDiffOn_map : ∀ α, ContDiffOn ℝ 1 (map α) (domain α)
+  map_eq_zero_of_notMem : ∀ α, ∀ b ∉ domain α, map α b = 0
 
 namespace ThickeningData
 
@@ -413,8 +414,9 @@ private theorem surjective_fderiv_prod_sdiffProj (hU : IsOpen U) (hs : ContDiffO
   have hLι := fderiv_footprintMap_eq_comp hU hs h x
   rintro ⟨f, ε⟩
   -- The extension of `ε` by zero is a preimage under the extra obstruction.
-  have hw : sdiffProj I J (Finset.extendByZero₂ J ε) = ε :=
-    Finset.restrict₂_extendByZero₂ Finset.sdiff_subset ε
+  have hw : sdiffProj I J (Finset.extendByZero₂ J ε) = ε := funext fun α ↦ by
+    rw [sdiffProj, Pi.compRightL_apply]
+    exact Finset.extendByZero₂_of_mem (t := J) ε ⟨α, Finset.sdiff_subset α.property⟩ α.property
   -- The extension by zero of `E_I` is killed by the extra obstruction.
   have hι : ∀ u, sdiffProj (E := E) I J (ι u).2 = 0 := fun u ↦
     funext fun α ↦ by simp [ι, (Finset.mem_sdiff.1 α.property).2]
@@ -583,34 +585,34 @@ theorem regLocus_zeroSetAtlas [FiniteDimensional ℝ V] [FiniteDimensional ℝ F
   (rfl)
 
 variable (V F) in
-/-- The **standard thickening** of maps `V → F` over an open set `U`: a single index, with
-obstruction space `F` itself, `V_α = U` and `λ_α(b) = id`. -/
-def standard (U : Set V) (hU : IsOpen U) : ThickeningData V F (fun _ : Unit ↦ F) where
-  domain _ := U
-  isOpen_domain _ := hU
+/-- The **standard thickening** of maps `V → F`: a single index, with obstruction space `F`
+itself, `V_α = V` and `λ_α(b) = id`. -/
+def standard : ThickeningData V F (fun _ : Unit ↦ F) where
+  domain _ := univ
+  isOpen_domain _ := isOpen_univ
   map _ _ := ContinuousLinearMap.id ℝ F
   contDiffOn_map _ := contDiffOn_const
+  map_eq_zero_of_notMem _ _ hb := absurd (mem_univ _) hb
 
-/-- Every datum of the standard thickening is defined over `U`. -/
+/-- Every datum of the standard thickening is defined over all of `V`. -/
 @[simp]
-theorem standard_domain (U : Set V) (hU : IsOpen U) (α : Unit) :
-    (standard V F U hU).domain α = U :=
+theorem standard_domain (α : Unit) : (standard V F).domain α = univ :=
   (rfl)
 
 /-- Every map of the standard thickening is the identity of `F`. -/
 @[simp]
-theorem standard_map (U : Set V) (hU : IsOpen U) (α : Unit) (b : V) :
-    (standard V F U hU).map α b = ContinuousLinearMap.id ℝ F :=
+theorem standard_map (α : Unit) (b : V) :
+    (standard V F).map α b = ContinuousLinearMap.id ℝ F :=
   (rfl)
 
 /-- The regular footprints of the standard thickening cover the zero set: at every zero `b`,
 the obstruction `e ∈ F` alone already spans `F`. -/
 theorem standard_cover (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U) :
-    ∀ b ∈ U, s b = 0 → ∃ I : Finset Unit, (∀ α ∈ I, b ∈ (standard V F U hU).domain α) ∧
-      Surjective (fderiv ℝ ((standard V F U hU).thickenedSection s I) (b, 0)) := by
+    ∀ b ∈ U, s b = 0 → ∃ I : Finset Unit, (∀ α ∈ I, b ∈ (standard V F).domain α) ∧
+      Surjective (fderiv ℝ ((standard V F).thickenedSection s I) (b, 0)) := by
   intro b hb _
-  refine ⟨Finset.univ, fun _ _ ↦ by simpa using hb, ?_⟩
-  rw [surjective_fderiv_thickenedSection_zero_iff hU hs ⟨hb, fun _ ↦ hb⟩]
+  refine ⟨Finset.univ, fun _ _ ↦ by simp, ?_⟩
+  rw [surjective_fderiv_thickenedSection_zero_iff hU hs ⟨hb, fun _ ↦ mem_univ b⟩]
   exact fun f ↦ ⟨0, fun _ ↦ f, by simp⟩
 
 /-- **Every `C¹` map has a zero-set atlas**: the zero-set atlas of the standard thickening, of
@@ -618,9 +620,9 @@ virtual dimension `dim V - dim F`, on the zero set of a `C¹` map `s : V → F` 
 noncomputable def zeroSetAtlasStandard [FiniteDimensional ℝ V] [FiniteDimensional ℝ F]
     (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U) :
     ImplicitAtlas (fun _ : Unit ↦ Unit) (fun _ ↦ F) (fun _ ↦ 1)
-      (fun I ↦ (standard V F U hU).thickening U s I) (fun _ ↦ 1) {b | b ∈ U ∧ s b = 0}
+      (fun I ↦ (standard V F).thickening U s I) (fun _ ↦ 1) {b | b ∈ U ∧ s b = 0}
       ((finrank ℝ V : ℤ) - finrank ℝ F) :=
-  (standard V F U hU).zeroSetAtlas hU hs (standard_cover hU hs)
+  (standard V F).zeroSetAtlas hU hs (standard_cover hU hs)
 
 end ThickeningData
 
