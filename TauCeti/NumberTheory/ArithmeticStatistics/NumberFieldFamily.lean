@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+public import TauCeti.FieldTheory.ExtensionClass
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.IntermediateField.Isomorphic
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
@@ -18,19 +19,20 @@ Fix a field `A` of characteristic zero; for counting, `A` is an algebraic closur
 *embedded number fields* of `A` are the intermediate fields `ℚ ⊆ K ⊆ A` that are
 finite-dimensional over `ℚ`. Ordered by the absolute value `|Disc(K)|` of the discriminant they
 form an arithmetic family, which is Northcott by Hermite's theorem
-(`NumberField.finite_of_discr_bdd`). Isomorphism over `ℚ` is an equivalence relation on embedded
-fields, and its classes, again ordered by `|Disc(K)|`, form the family of number fields up to
-isomorphism. This is the carrier of the discriminant-ordered field counts of Davenport–Heilbronn
-and Bhargava–Shankar–Tsimerman, which count cubic fields *up to isomorphism*.
+(`NumberField.finite_of_discr_bdd`). Number fields up to `ℚ`-isomorphism are the finite extension
+classes `TauCeti.FiniteExtensionClass ℚ`, and ordered by `|Disc(K)|` they form the family of number
+fields up to isomorphism; an embedded field maps to its class. This is the carrier of the
+discriminant-ordered field counts of Davenport–Heilbronn and Bhargava–Shankar–Tsimerman, which
+count cubic fields *up to isomorphism*.
 
-A class carries its degree `n = [K : ℚ]` and its automorphism weight `n / #Aut(K/ℚ)`, a natural
-number because `#Aut(K/ℚ)` divides `n` (`TauCeti.natCard_algEquiv_dvd_finrank`). When `A` is
-separably closed (equivalently, as `A` has characteristic zero, algebraically closed), a class has
-exactly as many embedded representatives as its weight: the `n` embeddings `K → A` fall into
-images, each the image of exactly `#Aut(K/ℚ)` embeddings
-(`IntermediateField.ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed`). Summing over a set of
-classes, the number of embedded fields in that set below a discriminant cutoff is the weighted
-number of classes. A non-Galois cubic field thus has three conjugate embedded copies in an
+A class carries its degree `n = [K : ℚ]` (`TauCeti.FiniteExtensionClass.finrank`) and its
+automorphism weight `n / #Aut(K/ℚ)`, a natural number because `#Aut(K/ℚ)` divides `n`
+(`TauCeti.natCard_algEquiv_dvd_finrank`). When `A` is separably closed (equivalently, as `A` has
+characteristic zero, algebraically closed), a class has exactly as many embedded representatives as
+its weight: the `n` embeddings `K → A` fall into images, each the image of exactly `#Aut(K/ℚ)`
+embeddings (`IntermediateField.ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed`). Summing over
+a set of classes, the number of embedded fields in that set below a discriminant cutoff is the
+weighted number of classes. A non-Galois cubic field thus has three conjugate embedded copies in an
 algebraic closure of `ℚ` but is a single class, so counting embedded fields is not counting number
 fields.
 
@@ -38,20 +40,22 @@ fields.
 
 * `TauCeti.NumberFieldFamily.Embedded`: the finite-dimensional intermediate fields of `A / ℚ`.
 * `TauCeti.NumberFieldFamily.embeddedFamily`: the embedded fields ordered by `|Disc|`.
-* `TauCeti.NumberFieldFamily.isoSetoid`: `ℚ`-isomorphism of embedded fields.
-* `TauCeti.NumberFieldFamily.isoFamily`: the isomorphism classes ordered by `|Disc|`.
-* `TauCeti.NumberFieldFamily.degree`: the embedded fields of degree `n`.
-* `TauCeti.NumberFieldFamily.isoDegree`: the degree of an isomorphism class.
+* `TauCeti.NumberFieldFamily.Embedded.toFiniteExtensionClass`: the `ℚ`-isomorphism class of an
+  embedded field.
+* `TauCeti.NumberFieldFamily.isoFamily`: the isomorphism classes of number fields ordered by
+  `|Disc|`.
+* `TauCeti.NumberFieldFamily.ofDegree`: the embedded fields of degree `n`.
 * `TauCeti.NumberFieldFamily.autWeight`: the weight `[K : ℚ] / #Aut(K/ℚ)` of a class.
 
 ## Main results
 
-* `TauCeti.NumberFieldFamily.autWeight_mk_mul_natCard_algEquiv`: `w(K) · #Aut(K/ℚ) = [K : ℚ]`.
-* `TauCeti.NumberFieldFamily.natCard_fiber_mk`: over a separably closed `A`, the class of
-  `K` has exactly `w(K)` embedded representatives.
-* `TauCeti.NumberFieldFamily.count_mk_preimage` and `TauCeti.NumberFieldFamily.count_degree`: the
-  embedded fields in a set of classes, up to a discriminant cutoff, number the sum of the weights
-  of those classes; in particular for the fields of degree `n`.
+* `TauCeti.NumberFieldFamily.autWeight_mul_natCardAut`: `w(K) · #Aut(K/ℚ) = [K : ℚ]`.
+* `TauCeti.NumberFieldFamily.natCard_fiber_toFiniteExtensionClass`: over a separably closed `A`,
+  the class of `K` has exactly `w(K)` embedded representatives.
+* `TauCeti.NumberFieldFamily.count_toFiniteExtensionClass_preimage` and
+  `TauCeti.NumberFieldFamily.count_ofDegree`: the embedded fields in a set of classes, up to a
+  discriminant cutoff, number the sum of the weights of those classes; in particular for the
+  fields of degree `n`.
 
 ## References
 
@@ -118,179 +122,189 @@ theorem one_le_height_embeddedFamily (K : Embedded A) : 1 ≤ (embeddedFamily A)
   rw [height_embeddedFamily, ← Int.cast_abs]
   exact_mod_cast Int.one_le_abs (discr_ne_zero K.val)
 
-variable (A) in
-/-- **`ℚ`-isomorphism of embedded number fields.** Two embedded fields are related when they are
-isomorphic as `ℚ`-algebras, whether or not they are equal as subfields of `A`. This is
-`IntermediateField.algEquivSetoid` restricted to the finite-dimensional intermediate fields. -/
-def isoSetoid : Setoid (Embedded A) :=
-  (IntermediateField.algEquivSetoid ℚ A).comap Subtype.val
-
-/-- Two embedded fields are related by `isoSetoid` exactly when they are `ℚ`-isomorphic. -/
-@[simp]
-theorem isoSetoid_r_iff {K L : Embedded A} :
-    (isoSetoid A).r K L ↔ Nonempty (K.val ≃ₐ[ℚ] L.val) := by
-  rw [isoSetoid, Setoid.comap_rel, IntermediateField.algEquivSetoid_apply]
+/-- The `ℚ`-isomorphism class of an embedded number field, as a finite extension class of `ℚ`. -/
+noncomputable def Embedded.toFiniteExtensionClass (K : Embedded A) : FiniteExtensionClass ℚ :=
+  haveI := K.property
+  FiniteExtensionClass.mk ℚ K.val
 
 /-- Two embedded fields have the same class exactly when they are `ℚ`-isomorphic. -/
-theorem mk_eq_mk_iff {K L : Embedded A} :
-    Quotient.mk (isoSetoid A) K = Quotient.mk (isoSetoid A) L ↔ Nonempty (K.val ≃ₐ[ℚ] L.val) :=
-  Quotient.eq.trans isoSetoid_r_iff
-
-/-- Isomorphic embedded fields have the same height. -/
-theorem height_embeddedFamily_eq_of_rel {K L : Embedded A} (h : (isoSetoid A).r K L) :
-    (embeddedFamily A).height K = (embeddedFamily A).height L := by
-  obtain ⟨e⟩ := isoSetoid_r_iff.mp h
-  rw [height_embeddedFamily, height_embeddedFamily, discr_eq_discr_of_algEquiv _ e]
-
-variable (A) in
-/-- **Number fields up to isomorphism, ordered by discriminant.** The carrier is the set of
-`ℚ`-isomorphism classes of embedded number fields of `A`, with height `|Disc(K)|`. When `A` is
-algebraically closed every number field has a class, so this counts number fields up to
-isomorphism. -/
-noncomputable def isoFamily : ArithmeticFamily (Quotient (isoSetoid A)) :=
-  ArithmeticFamily.ofQuotient (isoSetoid A) (embeddedFamily A).height
-    (fun _ _ ↦ height_embeddedFamily_eq_of_rel)
-    ⟨fun X ↦ (((embeddedFamily A).finite_height_le X).image (Quotient.mk _)).subset
-      fun c hc ↦ by
-        induction c using Quotient.inductionOn with
-        | h K => exact ⟨K, hc, rfl⟩⟩
-
-/-- The height of a class is the height of any of its representatives. -/
 @[simp]
-theorem height_isoFamily_mk (K : Embedded A) :
-    (isoFamily A).height (Quotient.mk _ K) = (embeddedFamily A).height K :=
-  ArithmeticFamily.height_ofQuotient_mk _ _ _ _ K
+theorem Embedded.toFiniteExtensionClass_eq_iff {K L : Embedded A} :
+    K.toFiniteExtensionClass = L.toFiniteExtensionClass ↔ Nonempty (K.val ≃ₐ[ℚ] L.val) :=
+  haveI := K.property
+  haveI := L.property
+  FiniteExtensionClass.mk_eq_mk_iff K.val L.val
+
+/-- The class of an embedded field has the degree of the field. -/
+@[simp]
+theorem Embedded.finrank_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.finrank = finrank ℚ K.val :=
+  haveI := K.property
+  FiniteExtensionClass.finrank_mk K.val
+
+/-- **Number fields up to isomorphism, ordered by discriminant.** The carrier is the type
+`TauCeti.FiniteExtensionClass ℚ` of `ℚ`-isomorphism classes of finite extensions of `ℚ`, that is
+of number fields, with height `|Disc(K)|`. Each class of height at most `X` is represented by an
+embedded field of `AlgebraicClosure ℚ` of height at most `X`, so the family is Northcott. -/
+noncomputable def isoFamily : ArithmeticFamily (FiniteExtensionClass ℚ) where
+  height c := c.lift
+    (fun L _ _ _ ↦ haveI := NumberField.of_module_finite ℚ L; |(discr L : ℝ)|)
+    fun L₁ L₂ _ _ _ _ _ _ e ↦ by
+      have := NumberField.of_module_finite ℚ L₁
+      have := NumberField.of_module_finite ℚ L₂
+      rw [discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
+  northcott := ⟨fun X ↦
+    (((embeddedFamily (AlgebraicClosure ℚ)).finite_height_le X).image
+      Embedded.toFiniteExtensionClass).subset fun c hc ↦ by
+        induction c using FiniteExtensionClass.induction_on_intermediateField with
+        | h M =>
+          rw [Set.mem_ofPred_eq, FiniteExtensionClass.lift_mk] at hc
+          exact ⟨⟨M, inferInstance⟩, hc, rfl⟩⟩
+
+/-- The height of the class of a number field `L` is `|Disc(L)|`. -/
+@[simp]
+theorem height_isoFamily_mk (L : Type*) [Field L] [NumberField L] :
+    isoFamily.height (FiniteExtensionClass.mk ℚ L) = |(discr L : ℝ)| := by
+  obtain ⟨M, _, _, _, hM⟩ := FiniteExtensionClass.exists_mk (FiniteExtensionClass.mk ℚ L)
+  obtain ⟨e⟩ := (FiniteExtensionClass.mk_eq_mk_iff L M).1 hM
+  have := NumberField.of_module_finite ℚ M
+  rw [hM]
+  refine (FiniteExtensionClass.lift_mk _ _ M).trans ?_
+  rw [discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
+
+/-- The height of the class of an embedded field is the height of the field. -/
+@[simp]
+theorem height_isoFamily_toFiniteExtensionClass (K : Embedded A) :
+    isoFamily.height K.toFiniteExtensionClass = (embeddedFamily A).height K :=
+  height_isoFamily_mk K.val
 
 /-- Each class has finitely many embedded representatives, since they share its height. -/
-instance tendstoCofinite_mk : Filter.TendstoCofinite (Quotient.mk (isoSetoid A)) := by
-  refine ⟨Filter.Tendsto.cofinite_of_finite_preimage_singleton fun c ↦ ?_⟩
-  induction c using Quotient.inductionOn with
-  | h K =>
-    refine ((embeddedFamily A).finite_height_le ((embeddedFamily A).height K)).subset
-      fun L (hL : Quotient.mk _ L = Quotient.mk _ K) ↦ ?_
-    exact (height_embeddedFamily_eq_of_rel (Quotient.exact hL)).le
+instance tendstoCofinite_toFiniteExtensionClass :
+    Filter.TendstoCofinite (Embedded.toFiniteExtensionClass (A := A)) :=
+  ⟨Filter.Tendsto.cofinite_of_finite_preimage_singleton fun c ↦
+    ((embeddedFamily A).finite_height_le (isoFamily.height c)).subset fun K hK ↦ by
+      obtain rfl : K.toFiniteExtensionClass = c := hK
+      exact (height_isoFamily_toFiniteExtensionClass K).ge⟩
 
 /-- The embedded family is the pullback of the isomorphism-class family along the class map, so
 counting embedded fields is counting classes with the number of their representatives. -/
-theorem comap_mk_isoFamily : (isoFamily A).comap (Quotient.mk _) = embeddedFamily A :=
+theorem comap_toFiniteExtensionClass_isoFamily :
+    isoFamily.comap Embedded.toFiniteExtensionClass = embeddedFamily A :=
   ArithmeticFamily.ext <| funext fun K ↦ by
-    rw [ArithmeticFamily.height_comap, height_isoFamily_mk]
+    rw [ArithmeticFamily.height_comap, height_isoFamily_toFiniteExtensionClass]
 
 variable (A) in
 /-- **The embedded number fields of degree `n`**, as a subfamily of `embeddedFamily`. -/
-def degree (n : ℕ) : Set (Embedded A) :=
+def ofDegree (n : ℕ) : Set (Embedded A) :=
   {K | finrank ℚ K.val = n}
 
-/-- An embedded field lies in `degree n` exactly when `[K : ℚ] = n`. -/
+/-- An embedded field lies in `ofDegree n` exactly when `[K : ℚ] = n`. -/
 @[simp]
-theorem mem_degree {n : ℕ} {K : Embedded A} : K ∈ degree A n ↔ finrank ℚ K.val = n := Iff.rfl
+theorem mem_ofDegree {n : ℕ} {K : Embedded A} : K ∈ ofDegree A n ↔ finrank ℚ K.val = n :=
+  Iff.rfl
 
 /-- The only embedded field of degree one is `ℚ`. -/
-theorem degree_one : degree A 1 = {⊥} := by
+theorem ofDegree_one : ofDegree A 1 = {⊥} := by
   ext K
-  rw [mem_degree, Embedded.finrank_eq_one_iff, Set.mem_singleton_iff]
+  rw [mem_ofDegree, Embedded.finrank_eq_one_iff, Set.mem_singleton_iff]
 
 /-- Up to any cutoff `X ≥ 1` there is exactly one embedded field of degree one, namely `ℚ`. -/
-theorem count_degree_one {X : ℝ} (hX : 1 ≤ X) : (embeddedFamily A).count (degree A 1) X = 1 := by
-  rw [ArithmeticFamily.count_eq_ncard, degree_one, Set.ncard_eq_one]
+theorem count_ofDegree_one {X : ℝ} (hX : 1 ≤ X) :
+    (embeddedFamily A).count (ofDegree A 1) X = 1 := by
+  rw [ArithmeticFamily.count_eq_ncard, ofDegree_one, Set.ncard_eq_one]
   refine ⟨⊥, Set.eq_singleton_iff_unique_mem.mpr ⟨⟨rfl, ?_⟩, fun K hK ↦ hK.1⟩⟩
   rwa [height_embeddedFamily_bot]
 
-/-- The degree of an isomorphism class of number fields. -/
-noncomputable def isoDegree : Quotient (isoSetoid A) → ℕ :=
-  Quotient.lift (fun K ↦ finrank ℚ K.val) fun _ _ h ↦
-    (isoSetoid_r_iff.mp h).some.toLinearEquiv.finrank_eq
-
-/-- The degree of a class is the degree of any of its representatives. -/
-@[simp]
-theorem isoDegree_mk (K : Embedded A) : isoDegree (Quotient.mk _ K) = finrank ℚ K.val := (rfl)
-
 /-- The embedded fields of degree `n` are the representatives of the classes of degree `n`. -/
-theorem mk_preimage_isoDegree_eq (n : ℕ) :
-    Quotient.mk (isoSetoid A) ⁻¹' {c | isoDegree c = n} = degree A n := (rfl)
+theorem toFiniteExtensionClass_preimage_setOf_finrank_eq (n : ℕ) :
+    Embedded.toFiniteExtensionClass ⁻¹' {c | c.finrank = n} = ofDegree A n := by
+  ext K
+  rw [Set.mem_preimage, Set.mem_ofPred_eq, Embedded.finrank_toFiniteExtensionClass, mem_ofDegree]
 
-/-- **The automorphism weight** `w(K) = [K : ℚ] / #Aut(K/ℚ)` of an isomorphism class. The
-division is exact (`autWeight_mk_mul_natCard_algEquiv`). -/
-noncomputable def autWeight : Quotient (isoSetoid A) → ℕ :=
-  Quotient.lift (fun K ↦ finrank ℚ K.val / Nat.card (K.val ≃ₐ[ℚ] K.val)) fun _ _ h ↦ by
-    obtain ⟨e⟩ := isoSetoid_r_iff.mp h
-    rw [e.toLinearEquiv.finrank_eq, Nat.card_congr (AlgEquiv.autCongr e).toEquiv]
+/-- **The automorphism weight** `w(K) = [K : ℚ] / #Aut(K/ℚ)` of an isomorphism class of number
+fields. The division is exact (`autWeight_mul_natCardAut`). -/
+noncomputable def autWeight (c : FiniteExtensionClass ℚ) : ℕ :=
+  c.finrank / c.natCardAut
 
-/-- The weight of a class is computed from any of its representatives. -/
-theorem autWeight_mk (K : Embedded A) :
-    autWeight (Quotient.mk _ K) = finrank ℚ K.val / Nat.card (K.val ≃ₐ[ℚ] K.val) := (rfl)
+/-- The weight of the class of `L` is `[L : ℚ] / #Aut(L/ℚ)`. -/
+theorem autWeight_mk (L : Type*) [Field L] [Algebra ℚ L] [FiniteDimensional ℚ L] :
+    autWeight (FiniteExtensionClass.mk ℚ L) = finrank ℚ L / Nat.card (L ≃ₐ[ℚ] L) := by
+  rw [autWeight, FiniteExtensionClass.finrank_mk, FiniteExtensionClass.natCardAut_mk]
 
 /-- The weight times the number of automorphisms is the degree: `w(K) · #Aut(K/ℚ) = [K : ℚ]`. -/
-theorem autWeight_mk_mul_natCard_algEquiv (K : Embedded A) :
-    autWeight (Quotient.mk _ K) * Nat.card (K.val ≃ₐ[ℚ] K.val) = finrank ℚ K.val :=
-  Nat.div_mul_cancel (natCard_algEquiv_dvd_finrank ℚ K.val)
+theorem autWeight_mul_natCardAut (c : FiniteExtensionClass ℚ) :
+    autWeight c * c.natCardAut = c.finrank := by
+  induction c using FiniteExtensionClass.induction_on with
+  | h L =>
+    rw [autWeight, FiniteExtensionClass.finrank_mk, FiniteExtensionClass.natCardAut_mk]
+    exact Nat.div_mul_cancel (natCard_algEquiv_dvd_finrank ℚ L)
 
 /-- Every class has positive weight. -/
-theorem autWeight_pos (c : Quotient (isoSetoid A)) : 0 < autWeight c := by
-  induction c using Quotient.inductionOn with
-  | h K =>
-    refine Nat.pos_of_ne_zero fun h ↦ (finrank_pos (R := ℚ) (M := K.val)).ne' ?_
-    rw [← autWeight_mk_mul_natCard_algEquiv, h, zero_mul]
+theorem autWeight_pos (c : FiniteExtensionClass ℚ) : 0 < autWeight c :=
+  Nat.pos_of_ne_zero fun h ↦ c.finrank_ne_zero <| by rw [← autWeight_mul_natCardAut, h, zero_mul]
 
 /-- A class has weight `[K : ℚ]` exactly when `K` has no nontrivial automorphism. A cubic field
 with trivial automorphism group therefore has weight `3`, not `1`. -/
-theorem autWeight_mk_eq_finrank_iff (K : Embedded A) :
-    autWeight (Quotient.mk _ K) = finrank ℚ K.val ↔ Nat.card (K.val ≃ₐ[ℚ] K.val) = 1 := by
-  conv_lhs => rw [← autWeight_mk_mul_natCard_algEquiv K]
-  have := autWeight_pos (Quotient.mk _ K)
+theorem autWeight_eq_finrank_iff (c : FiniteExtensionClass ℚ) :
+    autWeight c = c.finrank ↔ c.natCardAut = 1 := by
+  conv_lhs => rw [← autWeight_mul_natCardAut c]
   constructor
   · intro h
-    exact (Nat.mul_eq_left this.ne').mp h.symm
+    exact (Nat.mul_eq_left (autWeight_pos c).ne').mp h.symm
   · intro h
     rw [h, mul_one]
 
 /-- A Galois number field has weight `1`. -/
-theorem autWeight_mk_of_isGalois (K : Embedded A) [IsGalois ℚ K.val] :
-    autWeight (Quotient.mk _ K) = 1 := by
+theorem autWeight_mk_of_isGalois (L : Type*) [Field L] [Algebra ℚ L] [FiniteDimensional ℚ L]
+    [IsGalois ℚ L] : autWeight (FiniteExtensionClass.mk ℚ L) = 1 := by
   rw [autWeight_mk, IsGalois.card_aut_eq_finrank, Nat.div_self finrank_pos]
 
 /-- A quadratic number field is Galois, so it has weight `1`. -/
-theorem autWeight_mk_of_finrank_eq_two (K : Embedded A) (h : finrank ℚ K.val = 2) :
-    autWeight (Quotient.mk _ K) = 1 :=
-  have : Algebra.IsQuadraticExtension ℚ K.val := ⟨h⟩
-  autWeight_mk_of_isGalois K
+theorem autWeight_mk_of_finrank_eq_two (L : Type*) [Field L] [Algebra ℚ L]
+    [FiniteDimensional ℚ L] (h : finrank ℚ L = 2) : autWeight (FiniteExtensionClass.mk ℚ L) = 1 :=
+  have : Algebra.IsQuadraticExtension ℚ L := ⟨h⟩
+  autWeight_mk_of_isGalois L
 
 /-- **Embedded representatives of a class.** Over a separably closed field `A`, such as an
 algebraic closure of `ℚ`, the class of a number field `K` has exactly
 `w(K) = [K : ℚ] / #Aut(K/ℚ)` embedded representatives. -/
-theorem natCard_fiber_mk [IsSepClosed A] (c : Quotient (isoSetoid A)) :
-    Nat.card {L : Embedded A // Quotient.mk _ L = c} = autWeight c := by
-  induction c using Quotient.inductionOn with
-  | h K =>
-    -- the representatives of the class of `K` are the intermediate fields isomorphic to `K`,
+theorem natCard_fiber_toFiniteExtensionClass [IsSepClosed A] (c : FiniteExtensionClass ℚ) :
+    Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} = autWeight c := by
+  induction c using FiniteExtensionClass.induction_on with
+  | h L =>
+    -- the representatives of the class of `L` are the intermediate fields isomorphic to `L`,
     -- which are automatically finite-dimensional
-    let e : {L : Embedded A // Quotient.mk _ L = Quotient.mk _ K} ≃
-        {M : IntermediateField ℚ A // Nonempty (K.val ≃ₐ[ℚ] M)} :=
-      (Equiv.subtypeEquivRight fun L ↦ mk_eq_mk_iff.trans
-        ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩).trans
+    let e : {K : Embedded A // K.toFiniteExtensionClass = FiniteExtensionClass.mk ℚ L} ≃
+        {M : IntermediateField ℚ A // Nonempty (L ≃ₐ[ℚ] M)} :=
+      (Equiv.subtypeEquivRight fun K ↦ by
+        have := K.property
+        exact (FiniteExtensionClass.mk_eq_mk_iff K.val L).trans
+          ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩).trans
         (Equiv.subtypeSubtypeEquivSubtype fun ⟨e⟩ ↦ e.toLinearEquiv.finiteDimensional)
-    have h := IntermediateField.ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed ℚ K.val A
-    rw [← autWeight_mk_mul_natCard_algEquiv K, ← Nat.card_coe_set_eq] at h
+    have h := IntermediateField.ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed ℚ L A
+    rw [← FiniteExtensionClass.finrank_mk (K := ℚ) L, ← autWeight_mul_natCardAut,
+      FiniteExtensionClass.natCardAut_mk, ← Nat.card_coe_set_eq] at h
     rw [Nat.card_congr e]
     exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
 
 /-- **Embedded and isomorphism-class counts of number fields.** Over a separably closed field
 `A`, the embedded number fields whose class lies in a set `S`, with `|Disc(K)| ≤ X`, number
 the sum of the weights `w(K) = [K : ℚ] / #Aut(K/ℚ)` of the classes in `S` with `|Disc(K)| ≤ X`. -/
-theorem count_mk_preimage [IsSepClosed A] (S : Set (Quotient (isoSetoid A))) (X : ℝ) :
-    (embeddedFamily A).count (Quotient.mk _ ⁻¹' S) X =
-      (isoFamily A).weightedCount (S.indicator autWeight) X := by
-  rw [← comap_mk_isoFamily, ArithmeticFamily.count_comap]
-  simp_rw [natCard_fiber_mk]
+theorem count_toFiniteExtensionClass_preimage [IsSepClosed A] (S : Set (FiniteExtensionClass ℚ))
+    (X : ℝ) :
+    (embeddedFamily A).count (Embedded.toFiniteExtensionClass ⁻¹' S) X =
+      isoFamily.weightedCount (S.indicator autWeight) X := by
+  rw [← comap_toFiniteExtensionClass_isoFamily, ArithmeticFamily.count_comap]
+  simp_rw [natCard_fiber_toFiniteExtensionClass]
 
 /-- **Embedded and isomorphism-class counts in degree `n`.** Over a separably closed field
 `A`, `#{K ⊆ A : [K : ℚ] = n, |Disc(K)| ≤ X} = ∑ w(K)`, the sum over the classes of number fields
 of degree `n` with `|Disc(K)| ≤ X`. -/
-theorem count_degree [IsSepClosed A] (n : ℕ) (X : ℝ) :
-    (embeddedFamily A).count (degree A n) X =
-      (isoFamily A).weightedCount ({c | isoDegree c = n}.indicator autWeight) X := by
-  rw [← mk_preimage_isoDegree_eq]
-  exact count_mk_preimage _ X
+theorem count_ofDegree [IsSepClosed A] (n : ℕ) (X : ℝ) :
+    (embeddedFamily A).count (ofDegree A n) X =
+      isoFamily.weightedCount ({c | c.finrank = n}.indicator autWeight) X := by
+  rw [← toFiniteExtensionClass_preimage_setOf_finrank_eq]
+  exact count_toFiniteExtensionClass_preimage _ X
 
 end NumberFieldFamily
 
