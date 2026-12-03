@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.Analysis.InnerProductSpace.RankOne
@@ -51,6 +52,7 @@ convex.
   `-1 / s²` as a quadratic form.
 * `TauCeti.Probability.norm_noisyScore_le` and `TauCeti.Probability.inner_fderiv_noisyScore_le`:
   bounds on the score norm and the quadratic form of its derivative when the data lie in a ball.
+* `TauCeti.Probability.lipschitzWith_noisyScore_of_ae_norm_le`: the global score Lipschitz bound.
 
 ## References
 
@@ -375,18 +377,6 @@ end Derivative
 
 /-! ### Bounds for data in a ball -/
 
-/-- At noise level `0`, the totalized density is constant in the observation, so its score
-vanishes. -/
-@[simp]
-theorem noisyScore_zero_noise (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) :
-    noisyScore μ₀ c 0 = 0 := by
-  have hp (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c 0 y = smoothedDensity μ₀ c 0 0 := by
-    simp only [smoothedDensity_apply, multivariateGaussianPDFReal_smul, inv_zero,
-      zero_pow (by decide : 2 ≠ 0), zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
-  funext y
-  rw [noisyScore_apply, funext hp]
-  simp
-
 /-- If `‖x‖ ≤ R` almost everywhere for a nonzero data measure, the totalized denoiser has norm
 at most `R`. When the normalizing density is positive under probability-measure and nonzero-noise
 assumptions, it is the posterior mean; without these assumptions the theorem covers the totalized
@@ -450,8 +440,8 @@ theorem inner_posteriorCov_le_of_ae_norm_le {R : ℝ}
       (abs_real_inner_le_norm x w).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg w)))
   let m := denoiser μ₀ c s y
   have hi : Integrable id ν := (integrable_const R).mono' continuous_id.aestronglyMeasurable hb
-  have hm : ∫ x, X x ∂ν = ⟪w, m⟫ := by
-    exact (integral_inner hi w).trans (congrArg (fun z ↦ ⟪w, z⟫)
+  have hm : ∫ x, X x ∂ν = ⟪w, m⟫ :=
+    (integral_inner hi w).trans (congrArg (fun z ↦ ⟪w, z⟫)
       ((hν id).trans (denoiser_def μ₀ c s y).symm))
   let g (x : EuclideanSpace ℝ ι) := rankOne ℝ (x - m) (x - m)
   have hg : Integrable g ν := by
@@ -466,6 +456,7 @@ theorem inner_posteriorCov_le_of_ae_norm_le {R : ℝ}
     have hint : Integrable (fun x ↦ g x w) ν := by
       simpa only [ContinuousLinearMap.apply_apply] using
         (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) w).integrable_comp hg
+    -- Express both the variance and the covariance quadratic form as scalar integrals.
     rw [variance_eq_integral hX, hm, ← hcov, ContinuousLinearMap.integral_apply hg,
       real_inner_comm w (∫ x, g x w ∂ν), ← integral_inner hint w]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -485,25 +476,9 @@ theorem norm_noisyScore_le [NeZero μ₀] {R : ℝ}
   swap
   · obtain ⟨x, hx⟩ := hR.exists
     have hR₀ : 0 ≤ R := (norm_nonneg x).trans hx
-    have hd (z : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c s z = 0 := by
-      rw [smoothedDensity_apply]
-      refine integral_undef fun hi ↦ hμ ?_
-      let p (a : EuclideanSpace ℝ ι) :=
-        multivariateGaussianPDFReal 0 (s ^ 2 • 1) (z - c • a)
-      have hball : (Metric.closedBall (0 : EuclideanSpace ℝ ι) R).Nonempty :=
-        ⟨x, by simpa only [Metric.mem_closedBall, dist_zero_right] using hx⟩
-      have hφ : Continuous (multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) (s ^ 2 • 1)) :=
-        (contDiff_multivariateGaussianPDFReal_smul_one (n := 0) (by positivity) 0).continuous
-      obtain ⟨a, _, ha⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ ι) R).exists_isMinOn
-        hball (hφ.comp (by fun_prop) |>.continuousOn : ContinuousOn p _)
-      have ha₀ : 0 < p a := multivariateGaussianPDFReal_pos
-        (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
-      apply (integrable_const_iff_isFiniteMeasure ha₀.ne').mp
-      refine hi.mono' aestronglyMeasurable_const ?_
-      filter_upwards [hR] with a' ha'
-      rw [Real.norm_of_nonneg ha₀.le]
-      exact isMinOn_iff.mp ha a' (by simpa only [Metric.mem_closedBall, dist_zero_right] using ha')
-    rw [noisyScore_apply, funext hd]
+    have hd : smoothedDensity μ₀ c s = 0 :=
+      funext (smoothedDensity_eq_zero_of_not_isFiniteMeasure hR hμ)
+    rw [noisyScore_apply, hd]
     simpa using div_nonneg (add_nonneg (norm_nonneg y) (mul_nonneg (abs_nonneg c) hR₀))
       (sq_nonneg s)
   rw [noisyScore_eq_denoiser hs, norm_smul, Real.norm_of_nonneg (by positivity), div_eq_mul_inv,
@@ -524,7 +499,9 @@ theorem inner_fderiv_noisyScore_le [IsFiniteMeasure μ₀] [NeZero μ₀] {R : �
     ⟪fderiv ℝ (noisyScore μ₀ c s) y w, w⟫ ≤
       (c ^ 2 * R ^ 2 / s ^ 4 - 1 / s ^ 2) * ‖w‖ ^ 2 := by
   by_cases hs : s = 0
-  · simp [hs]
+  · have hzero : noisyScore μ₀ c 0 = 0 := funext fun y ↦ noisyScore_zero_noise (y := y)
+    rw [hs, hzero]
+    simp
   rw [(hasFDerivAt_noisyScore hs y).fderiv]
   simp only [smul_apply, sub_apply, ContinuousLinearMap.id_apply, real_inner_smul_left,
     inner_sub_left, real_inner_self_eq_norm_sq]
@@ -533,6 +510,50 @@ theorem inner_fderiv_noisyScore_le [IsFiniteMeasure μ₀] [NeZero μ₀] {R : �
       gcongr
       exact inner_posteriorCov_le_of_ae_norm_le hR y w
     _ = _ := by field_simp
+
+/-- For data with `‖x‖ ≤ R` almost everywhere, the score is globally Lipschitz with constant
+`max (1 / s²) (c² R² / s⁴ - 1 / s²)`, using totalized division at zero noise. -/
+theorem lipschitzWith_noisyScore_of_ae_norm_le {R : ℝ} (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) :
+    LipschitzWith (max (1 / s ^ 2) (c ^ 2 * R ^ 2 / s ^ 4 - 1 / s ^ 2)).toNNReal
+      (noisyScore μ₀ c s) := by
+  by_cases h : noisyScore μ₀ c s = 0
+  · intro x y
+    simp [h]
+  have hs : s ≠ 0 := by
+    rintro rfl
+    exact h (funext fun y ↦ noisyScore_zero_noise (y := y))
+  have : NeZero μ₀ := ⟨fun hμ ↦ h (hμ ▸ noisyScore_zero c s)⟩
+  have : IsFiniteMeasure μ₀ := by
+    by_contra hμ
+    apply h
+    have hd : smoothedDensity μ₀ c s = 0 :=
+      funext (smoothedDensity_eq_zero_of_not_isFiniteMeasure hR hμ)
+    ext1 y
+    simp [noisyScore_apply, hd]
+  refine lipschitzWith_of_nnNorm_fderiv_le
+    (fun y ↦ (hasFDerivAt_noisyScore hs y).differentiableAt) fun y ↦ ?_
+  have hsym : (fderiv ℝ (noisyScore μ₀ c s) y).IsSymmetric := by
+    rw [(hasFDerivAt_noisyScore hs y).fderiv, ← ContinuousLinearMap.one_def]
+    exact ((IsSelfAdjoint.all _).smul
+      (((IsSelfAdjoint.all _).smul (isPositive_posteriorCov μ₀ c s y).isSelfAdjoint).sub
+        (IsSelfAdjoint.one _))).isSymmetric
+  have hK : 0 ≤ max (1 / s ^ 2) (c ^ 2 * R ^ 2 / s ^ 4 - 1 / s ^ 2) := by positivity
+  rw [Real.le_toNNReal_iff_coe_le hK, coe_nnNorm, norm_eq_iSup_rayleighQuotient _ hsym]
+  refine ciSup_le fun w ↦ ?_
+  by_cases hw : w = 0
+  · simpa only [hw, rayleighQuotient_apply_zero, abs_zero] using hK
+  have hw₂ : 0 < ‖w‖ ^ 2 := by positivity
+  -- Clearing the Rayleigh quotient denominator reduces the bound to two quadratic-form bounds.
+  simp only [rayleighQuotient, reApplyInnerSelf_apply, RCLike.re_to_real, abs_div, abs_of_pos hw₂]
+  rw [div_le_iff₀ hw₂, abs_le]
+  refine ⟨?_, (inner_fderiv_noisyScore_le hR y w).trans
+    (mul_le_mul_of_nonneg_right (le_max_right _ _) hw₂.le)⟩
+  have hlo := mul_le_mul_of_nonneg_right
+    (le_max_left (1 / s ^ 2) (c ^ 2 * R ^ 2 / s ^ 4 - 1 / s ^ 2)) hw₂.le
+  calc
+    _ ≤ -((1 / s ^ 2) * ‖w‖ ^ 2) := neg_le_neg hlo
+    _ = -(‖w‖ ^ 2 / s ^ 2) := by rw [one_div, div_eq_inv_mul]
+    _ ≤ _ := le_inner_fderiv_noisyScore hs y w
 
 /-! ### Point masses -/
 

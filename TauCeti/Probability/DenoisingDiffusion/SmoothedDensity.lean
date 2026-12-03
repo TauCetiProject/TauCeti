@@ -100,6 +100,34 @@ theorem smoothedDensity_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : �
     smoothedDensity μ₀ c s y = ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) ∂μ₀ :=
   (rfl)
 
+/-- A data measure of infinite mass concentrated in a ball has zero totalized
+`smoothedDensity`. -/
+theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
+    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀)
+    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c s y = 0 := by
+  rw [smoothedDensity_apply]
+  by_cases hs : s = 0
+  · simp only [hs, multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
+      zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one, integral_const, smul_eq_mul,
+      Measure.real, not_isFiniteMeasure_iff.mp hμ, ENNReal.toReal_top]
+  refine integral_undef fun hi ↦ hμ ?_
+  have : NeZero μ₀ := ⟨fun h ↦ hμ (by rw [h]; infer_instance)⟩
+  obtain ⟨x, hx⟩ := hR.exists
+  let p (a : EuclideanSpace ℝ ι) := multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • a)
+  have hball : (Metric.closedBall (0 : EuclideanSpace ℝ ι) R).Nonempty :=
+    ⟨x, by simpa only [Metric.mem_closedBall, dist_zero_right] using hx⟩
+  have hφ : Continuous (multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) (s ^ 2 • 1)) :=
+    (contDiff_multivariateGaussianPDFReal_smul_one (n := 0) (by positivity) 0).continuous
+  obtain ⟨a, _, ha⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ ι) R).exists_isMinOn
+    hball (hφ.comp (by fun_prop) |>.continuousOn : ContinuousOn p _)
+  have ha₀ : 0 < p a := multivariateGaussianPDFReal_pos
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
+  apply (integrable_const_iff_isFiniteMeasure ha₀.ne').mp
+  refine hi.mono' aestronglyMeasurable_const ?_
+  filter_upwards [hR] with a' ha'
+  rw [Real.norm_of_nonneg ha₀.le]
+  exact isMinOn_iff.mp ha a' (by simpa only [Metric.mem_closedBall, dist_zero_right] using ha')
+
 /-- The defining formula of the score. -/
 theorem noisyScore_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = gradient (fun y ↦ Real.log (smoothedDensity μ₀ c s y)) y :=
@@ -311,6 +339,16 @@ theorem noisyScore_zero (c s : ℝ) :
     noisyScore (0 : Measure (EuclideanSpace ℝ ι)) c s = 0 := by
   funext y
   simp [noisyScore_apply]
+
+/-- At noise level `0`, the totalized density is constant in the observation, so its score
+vanishes. -/
+@[simp]
+theorem noisyScore_zero_noise {y : EuclideanSpace ℝ ι} : noisyScore μ₀ c 0 y = 0 := by
+  have hp (z : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c 0 z = smoothedDensity μ₀ c 0 0 := by
+    simp only [smoothedDensity_apply, multivariateGaussianPDFReal_smul, inv_zero,
+      zero_pow (by decide : 2 ≠ 0), zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
+  rw [noisyScore_apply, funext hp]
+  simp
 
 /-- **The score is `∇p / p`.** -/
 theorem noisyScore_eq_inv_smul_gradient [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
