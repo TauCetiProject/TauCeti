@@ -31,7 +31,9 @@ public noncomputable section
 open IsDedekindDomain Matrix NumberField IsLocalRing
 open scoped NumberField.AdeleRing
 
-namespace TauCeti
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti
 
 variable {ι κ σ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -81,7 +83,7 @@ private theorem exists_localBlock_of_mem_gluedBlockIntegralSubgroup
       RingHom.map_fromBlocksGL, map_one, finiteAdelicUnitaryGroup.proj_eq_map, aᵥ]
     group
   obtain ⟨t, ht⟩ : aᵥ ∈ (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype).range :=
-    ((fromBlocksGL_mem_range_map_subtype_iff (v.adicCompletionIntegers E).toSubring).mp
+    ((v.adicCompletionIntegers E).toSubring.fromBlocksGL_mem_range_map_subtype_iff.mp
       ⟨c * gᵥ * c⁻¹, he⟩).1
   have heq : c * gᵥ * c⁻¹ = fromBlocksGL (t, 1) := by
     apply GeneralLinearGroup.map_injective (v.adicCompletionIntegers E).subtype_injective
@@ -105,7 +107,7 @@ private theorem conjugated_block_mem_integralGL_of_supported
   intro v
   have hdiag : fromBlocksGL (finiteAdelicUnitaryGroup.proj E ι v a, (1 : GL κ _)) ∈
       (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype).range := by
-    exact (fromBlocksGL_mem_range_map_subtype_iff (v.adicCompletionIntegers E).toSubring).mpr
+    exact (v.adicCompletionIntegers E).toSubring.fromBlocksGL_mem_range_map_subtype_iff.mpr
       ⟨⟨integralAdelicUnitaryGroup.integralProj E ι v a,
         integralAdelicUnitaryGroup.map_subtype_integralProj v a⟩, one_mem _⟩
   simp only [map_mul, map_inv, RingHom.map_fromBlocksGL, map_one,
@@ -172,4 +174,4 @@ theorem relIndex_ker_gluedBlockIntegralSubgroup
   rw [Subgroup.relIndex_ker, map_gluedBlockIntegralSubgroup_eq_range C hw hconj c hc hc']
   exact Nat.card_congr (MonoidHom.ofInjective (piConjBlockHom_injective _)).symm.toEquiv
 
-end TauCeti
+end Matrix.GeneralLinearGroup
