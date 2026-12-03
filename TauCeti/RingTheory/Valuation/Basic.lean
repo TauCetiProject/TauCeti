@@ -151,6 +151,18 @@ theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 
   rw [div_eq_mul_inv]
   exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
 
+/-- **Two roots of unity congruent modulo the maximal ideal are equal when their order is a unit
+for `v`.** If `x ^ m = 1`, `y ^ m = 1`, `v m = 1`, and `v (x - y) < 1`, then `x = y`. -/
+theorem eq_of_pow_eq_one_of_sub_lt_one {F : Type*} [Field F] (v : Valuation F Γ₀) {x y : F}
+    {m : ℕ} (hx : x ^ m = 1) (hy : y ^ m = 1) (hm : v m = 1) (h : v (x - y) < 1) : x = y := by
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  have hy0 : y ≠ 0 := by rintro rfl; simp [zero_pow hm0] at hy
+  have hdiv : v (x / y - 1) < 1 := by
+    rw [div_sub_one hy0, map_div₀, v.map_eq_one_of_pow_eq_one hm0 hy, div_one]
+    exact h
+  exact (div_eq_one_iff_eq hy0).1 <| v.eq_one_of_pow_eq_one_of_sub_one_lt_one
+    (by rw [div_pow, hx, hy, div_one]) hm hdiv
+
 end Valuation
 
 end
