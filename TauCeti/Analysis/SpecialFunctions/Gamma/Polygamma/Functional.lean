@@ -92,14 +92,14 @@ theorem polygamma_one_sub (n : ℕ) {z : ℂ} (hz : ∀ m : ℤ, z ≠ m) :
   have hs : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
   linear_combination (-1 : ℂ) ^ n * h - polygamma n (1 - z) * hs
 
-/-- **Multiplication formula of the polygamma functions**: for `n, m ≥ 1` and `mz` off the poles,
+/-- **Multiplication formula of the polygamma functions**: for `n ≥ 1` and `mz` off the poles,
 `ψ⁽ⁿ⁾(mz) = m^(−n−1) ∑_{k<m} ψ⁽ⁿ⁾(z + k/m)` (DLMF 5.15.7). -/
-theorem polygamma_mul_nat {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) {z : ℂ}
-    (hz : ∀ j : ℕ, (m : ℂ) * z ≠ -j) :
+theorem polygamma_mul_nat {n m : ℕ} (hn : 1 ≤ n) {z : ℂ} (hz : ∀ j : ℕ, (m : ℂ) * z ≠ -j) :
     polygamma n (m * z) =
       ((m : ℂ) ^ (n + 1))⁻¹ * ∑ k ∈ range m, polygamma n (z + k / m) := by
-  have : NeZero m := ⟨by omega⟩
-  have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  -- `m ≠ 0`, since `m z` is not `0`
+  have hm0 : (m : ℂ) ≠ 0 := fun h => hz 0 (by rw [h, zero_mul, Nat.cast_zero, neg_zero])
+  have : NeZero m := ⟨Nat.cast_ne_zero.1 hm0⟩
   have hk : ∀ k : ℕ, ∀ l : ℕ, z + k / m ≠ -l := fun k l h => hz (l * m + k) (by
     rw [show (m : ℂ) * z = m * (z + k / m) - k by field_simp; ring, h]
     push_cast
