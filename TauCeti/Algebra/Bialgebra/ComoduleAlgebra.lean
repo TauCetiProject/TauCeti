@@ -138,6 +138,11 @@ theorem ComoduleAlgebra.isRightComoduleAlgebra [ComoduleAlgebra R H A] :
 def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
   Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
 
+/-- The underlying comodule of `ComoduleAlgebra.trivial` is `Comodule.trivial`. -/
+theorem ComoduleAlgebra.trivial_toComodule :
+    (trivial (R := R) (H := H) (A := A)).toComodule = Comodule.trivial := by
+  rw [trivial, IsRightComoduleAlgebra.toComoduleAlgebra_toComodule]
+
 end
 
 namespace ComoduleAlgebra
@@ -170,8 +175,8 @@ omit [ComoduleAlgebra R H A] in
 theorem coactAlgHom_trivial :
     @coactAlgHom R H A _ _ _ _ _ trivial = Algebra.TensorProduct.includeLeft := by
   apply AlgHom.toLinearMap_injective
-  rw [@toLinearMap_coactAlgHom R H A _ _ _ _ _ trivial, trivial,
-    IsRightComoduleAlgebra.toComoduleAlgebra_toComodule, Comodule.trivial_coact_eq_includeLeft]
+  simpa only [toLinearMap_coactAlgHom, trivial_toComodule] using
+    (Comodule.trivial_coact_eq_includeLeft (R := R) (C := H) (A := A))
 
 /-- The coaction sends a scalar `r` to `r ⊗ 1`. -/
 @[simp]
