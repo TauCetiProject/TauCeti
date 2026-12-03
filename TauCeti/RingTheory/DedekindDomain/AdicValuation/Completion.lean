@@ -688,7 +688,7 @@ Use the scope `AdicCompletionIntegers` for the inherited action on completed int
 noncomputable def residueFieldAlgEquivAdicCompletionIntegers
     (S : Type*) [CommRing S] [Algebra S R] {v : IsDedekindDomain.HeightOneSpectrum R} :
     (R ⧸ v.asIdeal) ≃ₐ[S] IsLocalRing.ResidueField (v.adicCompletionIntegers K) :=
-  AlgEquiv.ofRingEquiv (f := v.residueFieldEquivAdicCompletionIntegers (K := K))
+  AlgEquiv.ofCommutes (e := v.residueFieldEquivAdicCompletionIntegers (K := K))
     (fun c ↦ v.residueFieldEquivAdicCompletionIntegers_apply_mk (K := K)
       (algebraMap S R c))
 

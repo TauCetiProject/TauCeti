@@ -324,7 +324,7 @@ def linearHomComplexCurryIso :
     (fun n m _ => by
       ext (w : ModuleCat.of R (Cochain (K ⊗ L) M n))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [linearHomComplex_d_hom_apply, linearHomComplex_d_hom_apply,
         Cochain.curryLinearEquiv_apply, Cochain.curryLinearEquiv_apply]
       exact Cochain.δ_curry w m)

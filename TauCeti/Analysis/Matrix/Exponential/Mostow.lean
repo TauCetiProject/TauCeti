@@ -118,7 +118,7 @@ theorem commutator_mem_of_exp_mul_mul_exp_neg_mem {X : Matrix n n 𝕜} (hX : X.
     have h1 := hX.star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary 1
     have h2 := hX.star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary (-1)
     simp only [one_smul, one_mul, neg_smul, neg_mul] at h1 h2
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [he_mul, he_mul, he, he (NormedSpace.exp (-X)), h1, h2]
     ext i j
     simp only [Real.exp_neg, map_inv₀, mul_diagonal, diagonal_mul, Real.exp_sub, div_eq_mul_inv,
