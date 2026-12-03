@@ -484,8 +484,9 @@ private theorem exists_eLpNorm_gradient_le_eLpNorm_value_add_eLpNorm_two_of_memV
         eLpNorm (W1p.gradient i.1) 2 (volume.restrict Ω)) fun x hx => by
     obtain ⟨r, hr, C, hC⟩ := exists_hasLocalGradientLpBound_of_mem_closure hp hp_top hbdry ham hvmo
       hell hx
-    exact ⟨ball x r, ball_mem_nhds x hr, C,
-      fun i ⟨hu0, hu, hGp, hvp, hgp⟩ => hC i.1 i.2 hu0 hu hGp hvp hgp⟩
+    refine ⟨ball x r, ball_mem_nhds x hr, C, fun i hi => ?_⟩
+    obtain ⟨hu0, hu, hGp, hvp, hgp⟩ := hi
+    exact hC i.1 i.2 hu0 hu hGp hvp hgp
   exact ⟨C, fun u G hu0 hu hGp hvp hgp => hC (u, G) ⟨hu0, hu, hGp, hvp, hgp⟩⟩
 
 /-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary for coefficients of
