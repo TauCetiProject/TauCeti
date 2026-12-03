@@ -165,8 +165,7 @@ private theorem morseBrokenTrajectorySpace_eq_closure_of_add_two [Countable ι]
       closure (hX.morseTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c)) := by
   have hpr := ne_of_manifoldMorseIndex_eq_add_two hind
   rw [h.closure_morseTrajectoryRecords hf hpr (c := (c ⁻¹' Ioo (f r) (f p)).domRestrict c)
-    (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints.2 (mvfderiv_eq_zero_iff.2 hy')⟩ hy.symm)
-    fun i ↦ i.property]
+    (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val) fun i ↦ i.property]
   ext w
   exact ⟨fun hw ↦ (mem_morseBrokenTrajectorySpace.1 hw).2,
     fun hw ↦ mem_morseBrokenTrajectorySpace.2 ⟨hpr, hw⟩⟩

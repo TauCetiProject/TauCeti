@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.P
 
 import TauCeti.LinearAlgebra.Eigenspace.Eventual
 import TauCeti.LinearAlgebra.End.Adjoin
-import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 
 /-!
 # Split Hecke isotypic spaces for the finite adelic unitary group
@@ -124,8 +123,10 @@ theorem isSplitHeckeEigenform_of_mem_splitIsotypicSpace
       (fun w ↦ glnHeckePolynomial n (Nat.card (𝓞 E ⧸ w.asIdeal) : A) (t w)) := by
   refine isSplitHeckeEigenform_iff.mpr ⟨hv0, ?_⟩
   filter_upwards [mem_splitIsotypicSpace_iff.mp hv,
-    IsCMField.eventually_conjPlace_ne_of_prime_natCard_quotient (K := E)] with w hvw hsplit hq
-  have hs := hsplit hq
+    (TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E).compl_mem_cofinite]
+    with w hvw hsplit hq
+  have hs : w.conjPlace ≠ w := fun heq ↦
+    hsplit ⟨by rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply], heq⟩
   obtain ⟨h₁, h₂⟩ := mem_splitEigenformsAt_iff.mp hvw hs
   exact ⟨hs, hasSplitHeckePolynomialAt_glnHeckePolynomial h₁ h₂⟩
 

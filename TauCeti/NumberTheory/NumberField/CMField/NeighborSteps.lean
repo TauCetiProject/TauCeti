@@ -17,7 +17,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.ResidueDegree
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
@@ -409,6 +408,14 @@ theorem ncard_neighborResidues_sq_le {ϖ : w.adicCompletion E} (hϖ : Valued.v �
     exact Nat.one_le_iff_ne_zero.2 (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.2
       (mem_nonZeroDivisors_of_ne_zero w.ne_bot))
 
+/-- A place with `conj w = w` has residue degree at least two over `ℚ` if `y − conj y ∉ w` for some
+integer `y`: on a residue field with a prime number of elements every element is the class of
+an integer, so conjugation would act trivially on it. -/
+private theorem mem_higherDegreePrimes_of_conjPlace_eq (h : conjPlace w = w) {y : 𝓞 E}
+    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E :=
+  TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm.2 fun hp ↦
+    hy (w.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm hp h y)
+
 end Residues
 
 /-! ### Bounds for the step weights -/
@@ -563,12 +570,7 @@ private theorem stepWeight_le_two_mul {M : ℕ} (hM : 2 * Nat.card ι < M)
       (by norm_num), one_div]
     norm_num
   by_cases hu : conjPlace u = u
-  · have hu' : u ∈ TauCeti.higherDegreePrimes E := by
-      rw [TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm, Ideal.absNorm_apply,
-        Submodule.cardQuot_apply]
-      exact IsCMField.not_prime_natCard_quotient u.asIdeal (map_asIdeal_of_conjPlace_eq hu)
-        ⟨y, by rwa [← neg_sub, neg_mem_iff]⟩
-    rw [Set.indicator_of_mem hu', Real.rpow_neg_one]
+  · rw [Set.indicator_of_mem (mem_higherDegreePrimes_of_conjPlace_eq hu hy), Real.rpow_neg_one]
     refine (stepWeight_le ι hM hϖ hy).trans ?_
     have : 1 / (q - 1) ≤ 2 * q⁻¹ := by
       rw [div_le_iff₀ (by linarith)]
@@ -593,10 +595,7 @@ theorem summable_stepWeight {M : ℕ} (hM : 2 * Nat.card ι < M)
     Summable fun u : HeightOneSpectrum (𝓞 E) ↦ u.stepWeight ι M (ϖ u) := by
   obtain ⟨y, hy⟩ := exists_ringOfIntegersComplexConj_ne (K := E)
   -- The nonzero integer `y − conj y` lies in only finitely many places.
-  have hfin : {u : HeightOneSpectrum (𝓞 E) |
-      y - ringOfIntegersComplexConj E y ∈ u.asIdeal}.Finite := by
-    simpa only [← neg_sub (ringOfIntegersComplexConj E y) y, neg_mem_iff] using
-      IsCMField.finite_ringOfIntegersComplexConj_sub_mem hy
+  have hfin := TauCeti.NumberField.IsCMField.finite_setOf_sub_ringOfIntegersComplexConj_mem hy
   have h₁ : Summable fun u : HeightOneSpectrum (𝓞 E) ↦
       (Ideal.absNorm u.asIdeal : ℝ) ^ (-(3 / 2 : ℝ)) :=
     summable_of_sum_le (fun _ ↦ by positivity)

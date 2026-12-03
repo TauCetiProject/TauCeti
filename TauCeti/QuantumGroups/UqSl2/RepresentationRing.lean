@@ -270,7 +270,7 @@ theorem repRingBasis_repr_apply (hq : IsGenericQuantumParameter q) (x : repRing 
   have h := (repRingBasis hq).ext
     (f₁ := Finsupp.lapply (m, ε) ∘ₗ (repRingBasis hq).repr.toLinearMap)
     (f₂ := (multiplicityHom hq m ε).toIntLinearMap) fun p => by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         Module.Basis.repr_self, Finsupp.lapply_apply, AddMonoidHom.coe_toIntLinearMap]
       rw [repRingBasis_apply, multiplicityHom_of_ladderModule, Finsupp.single_apply]
       simp [Prod.ext_iff, eq_comm]
