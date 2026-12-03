@@ -45,8 +45,8 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
   let ι := Σ A : C, M.obj A
   let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op i.fst)
   let e (i : ι) : (R i).CorepresentableBy i.fst :=
-    { homEquiv := Equiv.ulift.symm
-      homEquiv_comp _ _ := rfl }
+    Functor.corepresentableByUliftFunctorEquiv.symm
+      (Functor.CorepresentableBy.coyoneda (Opposite.op i.fst))
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
   -- The whiskered free functor preserves colimits, so `sigmaComparison F R` is an isomorphism,
   -- transporting flatness from the free abelian functor `F.obj (∐ R)` to `P`.
