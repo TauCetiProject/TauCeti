@@ -126,17 +126,21 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
 
 section Lattice
 
-variable [ContinuousAdd E] [PolynormableSpace 𝕜 E]
+variable [PolynormableSpace 𝕜 E]
 
 /-- The annihilator of the intersection of the closures of `S` and `T` is the
 weak-star closure of the sum of their annihilators. -/
 theorem map_orthogonalBilin_inf_topDualPairing_flip_eq_topologicalClosure
     (S T : Submodule 𝕜 E) :
-    ((S.topologicalClosure ⊓ T.topologicalClosure).orthogonalBilin
+    ((@Submodule.topologicalClosure 𝕜 E _ _ _ _ _
+        (PolynormableSpace.isTopologicalAddGroup 𝕜 E).toContinuousAdd S ⊓
+      @Submodule.topologicalClosure 𝕜 E _ _ _ _ _
+        (PolynormableSpace.isTopologicalAddGroup 𝕜 E).toContinuousAdd T).orthogonalBilin
       (topDualPairing 𝕜 E).flip).map StrongDual.toWeakDual.toLinearMap =
       ((S.orthogonalBilin (topDualPairing 𝕜 E).flip ⊔
         T.orthogonalBilin (topDualPairing 𝕜 E).flip).map
         StrongDual.toWeakDual.toLinearMap).topologicalClosure := by
+  let : ContinuousAdd E := (PolynormableSpace.isTopologicalAddGroup 𝕜 E).toContinuousAdd
   have hsum : (S.orthogonalBilin (topDualPairing 𝕜 E).flip ⊔
       T.orthogonalBilin (topDualPairing 𝕜 E).flip).orthogonalBilin (topDualPairing 𝕜 E) =
       S.topologicalClosure ⊓ T.topologicalClosure := by
@@ -151,8 +155,9 @@ theorem orthogonalBilin_comap_inf_topDualPairing_eq_topologicalClosure
     (((G.map StrongDual.toWeakDual.toLinearMap).topologicalClosure ⊓
         (H.map StrongDual.toWeakDual.toLinearMap).topologicalClosure).comap
       StrongDual.toWeakDual.toLinearMap).orthogonalBilin (topDualPairing 𝕜 E) =
-      (G.orthogonalBilin (topDualPairing 𝕜 E) ⊔
-        H.orthogonalBilin (topDualPairing 𝕜 E)).topologicalClosure := by
+      @Submodule.topologicalClosure 𝕜 E _ _ _ _ _
+        (PolynormableSpace.isTopologicalAddGroup 𝕜 E).toContinuousAdd
+        (G.orthogonalBilin (topDualPairing 𝕜 E) ⊔ H.orthogonalBilin (topDualPairing 𝕜 E)) := by
   have hcomap : (((G.map StrongDual.toWeakDual.toLinearMap).topologicalClosure ⊓
       (H.map StrongDual.toWeakDual.toLinearMap).topologicalClosure).comap
       StrongDual.toWeakDual.toLinearMap) =
