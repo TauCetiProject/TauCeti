@@ -43,6 +43,8 @@ Baire, space on which the group acts transitively.
 
 * `OnePoint.distinctTriples`: the ordered triples of distinct points, as an open subset of
   `Fin 3 → OnePoint 𝕜`.
+* `OnePoint.zeroOneInftyDistinctTriples`: the ordered triple `(0, 1, ∞)`, as a point of
+  `OnePoint.distinctTriples 𝕜`.
 * `OnePoint.pslHomeomorphDistinctTriples`: for an ordered triple `b` of distinct points, the
   homeomorphism `g ↦ (g • b 0, g • b 1, g • b 2)` from `PSL(2, 𝕜)` onto the ordered triples of
   distinct points.
@@ -55,6 +57,8 @@ Baire, space on which the group acts transitively.
   element of `PSL(2, 𝕜)` carrying `b` to `p`.
 * `OnePoint.pslHomeomorphDistinctTriples_symm_eq_mul_inv`: changing the base triple multiplies
   the inverse on the right by a fixed element.
+* `OnePoint.continuous_of_psl_smul_eq`: a family of elements of `PSL(2, 𝕜)` carrying a fixed
+  triple of distinct points to a continuously moving triple is continuous.
 
 ## References
 
@@ -91,6 +95,19 @@ theorem mem_distinctTriples {p : Fin 3 → OnePoint 𝕜} : p ∈ distinctTriple
 theorem coe_distinctTriples :
     (distinctTriples 𝕜 : Set (Fin 3 → OnePoint 𝕜)) = {p | Injective p} :=
   (rfl)
+
+variable (𝕜) in
+/-- The ordered triple `(0, 1, ∞)` of distinct points of the projective line, as a point of
+`OnePoint.distinctTriples 𝕜`. -/
+def zeroOneInftyDistinctTriples : distinctTriples 𝕜 :=
+  ⟨zeroOneInftyTriple 𝕜, mem_distinctTriples.2 (zeroOneInftyTriple 𝕜).property⟩
+
+/-- The points of the ordered triple `(0, 1, ∞)` in `OnePoint.distinctTriples 𝕜`. -/
+@[simp]
+theorem coe_zeroOneInftyDistinctTriples :
+    (zeroOneInftyDistinctTriples 𝕜 : Fin 3 → OnePoint 𝕜) =
+      ![((0 : 𝕜) : OnePoint 𝕜), ((1 : 𝕜) : OnePoint 𝕜), ∞] :=
+  coe_zeroOneInftyTriple
 
 variable [DecidableEq 𝕜]
 
@@ -174,5 +191,22 @@ theorem pslHomeomorphDistinctTriples_symm_eq_mul_inv (b b' p : distinctTriples �
   intro i
   rw [mul_smul, inv_smul_eq_iff.mpr (pslHomeomorphDistinctTriples_symm_smul b' b i).symm,
     pslHomeomorphDistinctTriples_symm_smul]
+
+/-- **Continuity of the Möbius transformation through three moving points.** A family of elements
+of `PSL(2, 𝕜)` carrying a fixed triple `b` of distinct points of the projective line to a
+continuously moving triple `p` is continuous. -/
+theorem continuous_of_psl_smul_eq {X : Type*} [TopologicalSpace X] {s : X → PSL(2, 𝕜)}
+    (b : distinctTriples 𝕜) {p : X → Fin 3 → OnePoint 𝕜} (hp : Continuous p)
+    (hs : ∀ x i, s x • (b : Fin 3 → OnePoint 𝕜) i = p x i) : Continuous s := by
+  -- The moving triple stays distinct, as the image of `b` by a bijection.
+  have hinj (x : X) : Injective (p x) := by
+    have : p x = s x • (b : Fin 3 → OnePoint 𝕜) := funext fun i ↦ (hs x i).symm
+    rw [this]
+    exact (MulAction.injective (s x)).comp (mem_distinctTriples.1 b.property)
+  have hmem (x : X) : p x ∈ distinctTriples 𝕜 := mem_distinctTriples.2 (hinj x)
+  have hs' : s = fun x ↦ (pslHomeomorphDistinctTriples b).symm ⟨p x, hmem x⟩ :=
+    funext fun x ↦ ((pslHomeomorphDistinctTriples_symm_eq_iff _ _ _).2 (hs x)).symm
+  rw [hs']
+  exact (pslHomeomorphDistinctTriples b).symm.continuous.comp (hp.subtype_mk hmem)
 
 end OnePoint

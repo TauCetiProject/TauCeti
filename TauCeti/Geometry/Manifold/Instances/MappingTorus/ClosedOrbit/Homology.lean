@@ -257,7 +257,7 @@ theorem singularHomologyMap_iterateMap_closedOrbitHomologyClass [Fact (0 < (d : 
       C(SmoothMappingTorus (φ ^ k), SmoothMappingTorus φ)).comp
         ⟨closedOrbit (φ ^ k) hx, continuous_closedOrbit hx⟩ =
       (⟨closedOrbit φ hx', continuous_closedOrbit hx'⟩ : C(_, SmoothMappingTorus φ)).comp
-        ((AddCircle.homeomorphAddCircle _ _ hd hkd : C(_, _)).comp
+        ((AddCircle.homeomorphAddCircle _ _ hd hkd).toContinuousMap.comp
           ⟨fun θ : AddCircle (d : ℝ) ↦ k.sign • θ, continuous_zsmul _⟩) := by
     ext θ
     exact congrFun (iterateMap_comp_closedOrbit k hx hx' hd hkd) θ

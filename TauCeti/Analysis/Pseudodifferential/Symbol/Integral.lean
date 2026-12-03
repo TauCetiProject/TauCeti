@@ -241,7 +241,7 @@ theorem continuous_inclusion_of_continuous_jets {m' : ℝ} (h : m < m') :
     Continuous fun y ↦ inclusion h.le (a y) :=
   continuous_iff_continuousAt.2 fun _ ↦ tendsto_inclusion_of_continuousAt_mixedDeriv h
     (fun α β _ ↦ (continuous_mixedDeriv_of_continuous_jets a hjets α β).continuousAt)
-    fun K hK α β ↦ (hbound K hK α β).imp fun _ hC ↦ ⟨hC.1, Filter.Eventually.of_forall hC.2⟩
+    fun K α β ↦ (hbound K K.isCompact α β).imp fun _ hC ↦ Filter.Eventually.of_forall hC.2
 
 /-- The integral of a compact family of symbols that all vanish at positions outside one compact
 set has compact spatial support. -/

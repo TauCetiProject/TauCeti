@@ -182,27 +182,28 @@ topological `K`-algebras. Both directions are coordinatewise the identity: `x` g
 `((x v)_{v ∈ S}, (x v)_{v ∉ S})`. -/
 def awayEquiv (hS : S.Finite) :
     FiniteAdeleRing R K ≃A[K] (∀ v : S, v.val.adicCompletion K) × Away R K S where
-  toFun x := addDecomposition R K hS x
-  invFun y := (addDecomposition R K hS).symm y
-  left_inv := (addDecomposition R K hS).left_inv
-  right_inv := (addDecomposition R K hS).right_inv
-  map_add' := (addDecomposition R K hS).map_add'
-  -- `TauCeti.addAwayDecomposition` is stated for `TauCeti.RestrictedProductAddGroup`, of which
-  -- `FiniteAdeleRing R K` and `Away R K S` are type synonyms, so `change` restates each component
-  -- of the goal at the synonyms, where multiplication is coordinatewise
-  -- (`FiniteAdeleRing.mul_apply`).
-  map_mul' x y := by
-    refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
-    · change (addDecomposition R K hS (x * y)).1 v =
-        (addDecomposition R K hS x).1 v * (addDecomposition R K hS y).1 v
-      simp only [addDecomposition_fst, FiniteAdeleRing.mul_apply]
-    · change (addDecomposition R K hS (x * y)).2 v =
-        (addDecomposition R K hS x).2 v * (addDecomposition R K hS y).2 v
-      simp only [addDecomposition_snd, FiniteAdeleRing.mul_apply]
-  commutes' c := by
-    refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
-    · exact addDecomposition_fst R K hS (algebraMap K (FiniteAdeleRing R K) c) v
-    · exact addDecomposition_snd R K hS (algebraMap K (FiniteAdeleRing R K) c) v
+  toAlgEquiv := AlgEquiv.ofCommutes
+    { toFun x := addDecomposition R K hS x
+      invFun y := (addDecomposition R K hS).symm y
+      left_inv := (addDecomposition R K hS).left_inv
+      right_inv := (addDecomposition R K hS).right_inv
+      map_add' := (addDecomposition R K hS).map_add'
+      -- `TauCeti.addAwayDecomposition` is stated for `TauCeti.RestrictedProductAddGroup`, of
+      -- which `FiniteAdeleRing R K` and `Away R K S` are type synonyms, so `change` restates each
+      -- component of the goal at the synonyms, where multiplication is coordinatewise
+      -- (`FiniteAdeleRing.mul_apply`).
+      map_mul' x y := by
+        refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
+        · change (addDecomposition R K hS (x * y)).1 v =
+            (addDecomposition R K hS x).1 v * (addDecomposition R K hS y).1 v
+          simp only [addDecomposition_fst, FiniteAdeleRing.mul_apply]
+        · change (addDecomposition R K hS (x * y)).2 v =
+            (addDecomposition R K hS x).2 v * (addDecomposition R K hS y).2 v
+          simp only [addDecomposition_snd, FiniteAdeleRing.mul_apply] }
+    fun c ↦ by
+      refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
+      · exact addDecomposition_fst R K hS (algebraMap K (FiniteAdeleRing R K) c) v
+      · exact addDecomposition_snd R K hS (algebraMap K (FiniteAdeleRing R K) c) v
   continuous_toFun := TauCeti.continuous_addAwayDecomposition S hS (integersAddSubgroup R K)
   continuous_invFun := TauCeti.continuous_addAwayDecomposition_symm S hS
     (integersAddSubgroup R K) fun v _ ↦ Valued.isOpen_valuationSubring _

@@ -63,7 +63,7 @@ theorem IsCombinatorialManifold.isPure (h : IsCombinatorialManifold K n) : IsPur
     obtain ⟨hpure, hnonvoid⟩ := hlink
     have hex : ∃ τ ∈ link K {v}, σ.erase v ⊆ τ ∧ τ.card = n + 1 := by
       by_cases hempty : σ.erase v = ∅
-      · obtain ⟨ρ, hρ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hnonvoid)
+      · obtain ⟨ρ, hρ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hnonvoid)
         obtain ⟨τ, hτ, -, hcard⟩ := hpure.exists_coface hρ
         exact ⟨τ, hτ, by simp [hempty], hcard⟩
       · apply hpure.exists_coface

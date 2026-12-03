@@ -314,20 +314,20 @@ private theorem continuousOn_mixedDeriv_coefficient (a : ParameterSymbol n Λ V 
   exact ((ContinuousMultilinearMap.apply ℝ _ _ _).continuous.comp
     (ContinuousMultilinearMap.compContinuousLinearMapL _).continuous).continuousAt.comp hc
 
-/-- **Locally uniform estimates.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
+/-- **Uniform bounds.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
 `∂ₓ^α ∂_ξ^β a((x, ξ), z)` at the positions of a compact set are bounded by a multiple of
-`⟨ξ⟩ ^ (m - |β|)` with one constant for all `z`. -/
+`⟨ξ⟩ ^ (m - |β|)`, uniformly in `z`. -/
 private theorem exists_eventually_norm_mixedDeriv_le (a : ParameterSymbol n Λ V W m)
     {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {z₀ : ℂ}
     (hz₀ : z₀ ∈ Λ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+    ∃ C : ℝ, ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
       ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
   set μ := m - β.length
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Λ.isOpen z₀ hz₀
   obtain ⟨D, hD0, hD⟩ := a.exists_norm_mixedDeriv_coefficient_le hK α β
   set E := (3 * (1 + (‖z₀‖ + r))) ^ (|μ| / 2)
-  refine ⟨D * E, by positivity, ?_⟩
+  refine ⟨D * E, ?_⟩
   filter_upwards [Metric.ball_mem_nhds z₀ hr] with z hz x hx ξ
   have hz' : ‖z‖ ≤ ‖z₀‖ + r := by
     have := norm_le_norm_add_norm_sub' z z₀
@@ -346,7 +346,7 @@ theorem continuousOn_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h : m 
     ContinuousOn (fun z => Symbol.inclusion h.le (a.toSymbol z)) Λ := by
   refine fun z₀ hz₀ => ContinuousAt.continuousWithinAt ?_
   refine Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv h (fun α β q => ?_)
-    fun K hK α β => a.exists_eventually_norm_mixedDeriv_le hK α β hz₀
+    fun K α β => a.exists_eventually_norm_mixedDeriv_le K.isCompact α β hz₀
   exact (a.continuousOn_mixedDeriv_coefficient α β).continuousAt
     (prod_mem_nhds (Λ.isOpen.mem_nhds hz₀) univ_mem)
 
