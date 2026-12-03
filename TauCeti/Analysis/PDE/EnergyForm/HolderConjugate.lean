@@ -80,7 +80,9 @@ theorem UniformlyEllipticOn.energyFormIntegral_jetField_sub_left [DecidableEq ι
   simp only [energyFormIntegral_jetField_eq_setIntegral]
   rw [← integral_sub (hint u₁) (hint u₂)]
   refine integral_congr_ae ((W1p.gradient_sub_ae u₁ u₂).mono fun x hx => ?_)
-  simp only [hx, Pi.sub_apply, map_sub]
+  dsimp only
+  rw [hx]
+  simp only [Pi.sub_apply, map_sub]
 
 /-- **Continuity of the energy form in the test function.** For Hölder conjugate `p` and `q`, a
 measurable uniformly elliptic `a` and `u ∈ W^{1,p}(Ω)`, the drift- and mass-free energy form
