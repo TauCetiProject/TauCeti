@@ -55,10 +55,10 @@ the unique point `[z₀ : z₂]` of `ℂP¹` with `([z₀ : z₁ : z₂], [z₀ 
 complement of `E` onto `ℂP² ∖ {c}`, with inverse the lift `x ↦ (x, [z₀ : z₂])`
 (`TauCeti.blownUpPlaneBlowDown`, `TauCeti.blownUpPlaneLift`).
 
-**The exceptional sphere.** The map `w ↦ (c, w)` is an analytic closed embedding of `ℂP¹` into `B`
+**The exceptional sphere.** The map `w ↦ (c, w)` from `ℂP¹` to `B` is analytic
+(`TauCeti.contMDiff_blownUpPlaneExceptionalSphereEmbedding`) and a topological closed embedding
 with image `E` (`TauCeti.isClosedEmbedding_blownUpPlaneExceptionalSphereEmbedding`,
-`TauCeti.range_blownUpPlaneExceptionalSphereEmbedding`); the analytic projection of `B` to its
-second factor is a left inverse.
+`TauCeti.range_blownUpPlaneExceptionalSphereEmbedding`).
 
 ## Main declarations
 
@@ -71,7 +71,8 @@ second factor is a left inverse.
 * `TauCeti.coe_chartAt_blownUpPlaneLowerPole_symm` and its three analogues: the charts of `B` at
   the four fixed points of the circle action.
 * `TauCeti.blownUpPlaneBlowDown`: the projection to `ℂP²` as a biholomorphism off `E`.
-* `TauCeti.blownUpPlaneExceptionalSphereEmbedding`: the exceptional sphere as an embedded `ℂP¹`.
+* `TauCeti.blownUpPlaneExceptionalSphereEmbedding`: the parametrization of the exceptional sphere
+  by `ℂP¹`, an analytic map and a topological closed embedding.
 
 ## References
 
@@ -562,19 +563,6 @@ noncomputable def blownUpPlaneDirection (x : ℙ ℂ (Fin 3 → ℂ)) : ℙ ℂ 
   if h : ![x.rep 0, x.rep 2] = 0 then mk ℂ (Pi.single 0 1) (by simp)
   else mk ℂ ![x.rep 0, x.rep 2] h
 
-/-- The pair `(z₀, z₂)` of homogeneous coordinates vanishes exactly at the centre `[0 : 1 : 0]`. -/
-private theorem mk_eq_mk_single_one_iff (v : Fin 3 → ℂ) (hv : v ≠ 0) :
-    mk ℂ v hv = mk ℂ (Pi.single 1 1) (by simp) ↔ ![v 0, v 2] = 0 := by
-  rw [mk_eq_mk_single_iff]
-  constructor
-  · intro h
-    ext k
-    fin_cases k
-    exacts [h 0 (by decide), h 2 (by decide)]
-  · intro h k hk
-    fin_cases k
-    exacts [congrFun h 0, absurd rfl hk, congrFun h 1]
-
 /-- Away from the centre, `TauCeti.blownUpPlaneDirection` reads `[z₀ : z₂]` off any homogeneous
 coordinates. -/
 theorem blownUpPlaneDirection_mk (v : Fin 3 → ℂ) (hv : v ≠ 0) (h : ![v 0, v 2] ≠ 0) :
@@ -614,7 +602,8 @@ theorem eq_blownUpPlaneDirection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 
   obtain ⟨y₁, y₂⟩ := y
   induction y₁ using Projectivization.ind with | h z hz =>
   induction y₂ using Projectivization.ind with | h w hw =>
-  have h : ![z 0, z 2] ≠ 0 := fun h ↦ hc ((mk_eq_mk_single_one_iff z hz).2 h)
+  have h : ![z 0, z 2] ≠ 0 := fun h ↦ hc (mem_blownUpPlaneExceptionalSphere_iff.1
+    ((mk_mem_blownUpPlaneExceptionalSphere_iff hz (mk ℂ w hw)).2 ⟨congrFun h 0, congrFun h 1⟩))
   rw [mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff] at hy
   obtain ⟨-, -, hzw⟩ := hy
   dsimp only at hzw ⊢
@@ -653,8 +642,10 @@ theorem contMDiffAt_blownUpPlaneDirection {x : ℙ ℂ (Fin 3 → ℂ)}
   filter_upwards [hFx, isOpen_compl_singleton.mem_nhds hx] with y ⟨hy, hyF⟩ hyc
   have hyF' : y = mk ℂ (F y) hy := hyF
   have h : ![F y 0, F y 2] ≠ 0 := by
-    rw [mem_compl_iff, mem_singleton_iff, hyF', mk_eq_mk_single_one_iff] at hyc
-    exact hyc
+    rw [mem_compl_iff, mem_singleton_iff, hyF'] at hyc
+    exact fun h ↦ hyc (mem_blownUpPlaneExceptionalSphere_iff.1
+      ((mk_mem_blownUpPlaneExceptionalSphere_iff hy (blownUpPlaneDirection y)).2
+        ⟨congrFun h 0, congrFun h 1⟩))
   exact ⟨h, (congrArg blownUpPlaneDirection hyF').trans (blownUpPlaneDirection_mk _ _ h)⟩
 
 /-- The lift `x ↦ (x, [z₀ : z₂])` of `ℂP²` to the blown-up plane, the inverse of the blow-down away
@@ -716,7 +707,7 @@ theorem blownUpPlaneBlowDown_symm_apply (r : ℕ∞ω) (x : ℙ ℂ (Fin 3 → �
 /-! ### The exceptional sphere -/
 
 /-- The exceptional sphere `E = {[0 : 1 : 0]} × ℂP¹` parametrized by `ℂP¹`: `w ↦ ([0 : 1 : 0], w)`.
-It is an analytic closed embedding of `ℂP¹` into the blown-up plane with image `E`. -/
+It is an analytic map, and a topological closed embedding with image `E`. -/
 noncomputable def blownUpPlaneExceptionalSphereEmbedding (w : ℙ ℂ (Fin 2 → ℂ)) :
     projectiveBlownUpPlane :=
   ⟨(mk ℂ (Pi.single 1 1) (by simp), w), blownUpPlaneExceptionalSphere_subset_projectiveBlownUpPlane
