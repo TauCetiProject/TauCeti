@@ -97,7 +97,7 @@ noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → R
       (((b.repr y).prod fun j c => t j ^ c : Rˣ) : R) := by
   simp [addMonoidAlgebraLift]
 
-@[simp] theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
+theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
     b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
   simp
 
