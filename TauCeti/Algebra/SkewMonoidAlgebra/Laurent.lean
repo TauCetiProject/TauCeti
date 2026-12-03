@@ -9,6 +9,7 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Algebra.SkewPolynomial.Basic
+import TauCeti.Algebra.Group.TypeTags.Hom
 
 /-!
 # The universal property of skew Laurent operators
@@ -36,6 +37,10 @@ noncomputable section
 
 open Multiplicative
 
+private theorem toMultiplicative_natCast_apply (n : Multiplicative ℕ) :
+    (Nat.castAddMonoidHom ℤ).toMultiplicative n = ofAdd (n.toAdd : ℤ) := by
+  simp
+
 /-- The natural-number shift action obtained by restricting the integer action.
 Enable it with `attribute [local instance] TauCeti.skewLaurentNatAction` before using
 `SkewPolynomial.toLaurent` or `RingHom.skewLaurentExtend`. -/
@@ -50,7 +55,9 @@ attribute [local instance] TauCeti.skewLaurentNatAction
 @[simp]
 theorem TauCeti.skewLaurentNatAction_smul {R : Type*} [Semiring R]
     [MulSemiringAction (Multiplicative ℤ) R] (n : ℕ) (r : R) :
-    (ofAdd n : Multiplicative ℕ) • r = ofAdd (n : ℤ) • r := (rfl)
+    (ofAdd n : Multiplicative ℕ) • r = ofAdd (n : ℤ) • r := by
+  simpa only [toMultiplicative_natCast_apply, toAdd_ofAdd] using
+    MulAction.compHom_smul_def (Nat.castAddMonoidHom ℤ).toMultiplicative (ofAdd n) r
 
 namespace SkewMonoidAlgebra
 
@@ -181,12 +188,12 @@ theorem existsUnique_skewLaurentLift (f : R →+* B) (u : Bˣ)
     (h : ∀ r, f (ofAdd (1 : ℤ) • r) * u = u * f r) :
     ∃! F : SkewMonoidAlgebra R (Multiplicative ℤ) →+* B,
       (∀ r, F (single 1 r) = f r) ∧ F (shiftUnit R) = u := by
-  refine ⟨f.skewLaurentLift u h, ⟨fun r ↦ by simp, by simp⟩, ?_⟩
+  have hshift : f.skewLaurentLift u h (shiftUnit R) = (u : B) := by simp
+  refine ⟨f.skewLaurentLift u h, ⟨fun r ↦ by simp, hshift⟩, ?_⟩
   intro F hF
   apply laurent_ringHom_ext
   · simpa using hF.1
-  · simpa only [SkewMonoidAlgebra.coe_shiftUnit, skewLaurentLift_single,
-      toAdd_ofAdd, map_one, zpow_one, one_mul] using hF.2
+  · exact hF.2.trans hshift.symm
 
 end RingHom
 
@@ -200,7 +207,7 @@ def toLaurent : SkewPolynomial R →+* SkewMonoidAlgebra R (Multiplicative ℤ) 
   SkewMonoidAlgebra.mapDomainRingHom
     (f := (Nat.castAddMonoidHom ℤ).toMultiplicative) (by
       intro n r
-      simpa only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Nat.coe_castAddMonoidHom,
+      simpa only [toMultiplicative_natCast_apply,
         ofAdd_toAdd] using TauCeti.skewLaurentNatAction_smul n.toAdd r)
 
 variable {R}
@@ -215,7 +222,8 @@ theorem toLaurent_apply (p : SkewPolynomial R) :
 @[simp]
 theorem toLaurent_monomial (n : ℕ) (r : R) :
     toLaurent R (monomial n r) = SkewMonoidAlgebra.single (ofAdd (n : ℤ)) r := by
-  simp [monomial_def, toLaurent_apply, SkewMonoidAlgebra.mapDomain_single]
+  simp only [monomial_def, toLaurent_apply, SkewMonoidAlgebra.mapDomain_single,
+    toMultiplicative_natCast_apply, toAdd_ofAdd]
 
 @[simp]
 theorem toLaurent_C (r : R) :
@@ -227,19 +235,17 @@ theorem toLaurent_X : toLaurent R X = SkewMonoidAlgebra.shiftUnit R := by
   rw [← monomial_one_one_eq_X, toLaurent_monomial, SkewMonoidAlgebra.coe_shiftUnit, Nat.cast_one]
 
 private theorem toMultiplicative_natCast_injective :
-    Function.Injective (Nat.castAddMonoidHom ℤ).toMultiplicative := by
-  intro m n h
-  apply toAdd.injective
-  have h' := congrArg toAdd h
-  simpa only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-    Nat.coe_castAddMonoidHom, Int.natCast_inj] using h'
+    Function.Injective (Nat.castAddMonoidHom ℤ).toMultiplicative :=
+  (Nat.castAddMonoidHom ℤ).toMultiplicative_injective_iff.mpr fun _ _ h ↦ Int.natCast_inj.mp h
 
 /-- Including a skew polynomial preserves its coefficients at natural exponents. -/
 @[simp]
 theorem coeff_toLaurent_natCast (p : SkewPolynomial R) (n : ℕ) :
     (toLaurent R p).coeff (ofAdd (n : ℤ)) = p.coeff n := by
-  simpa [toLaurent_apply, coeff] using Finsupp.mapDomain_apply_of_injective
-    toMultiplicative_natCast_injective (SkewMonoidAlgebra.coeff p) (ofAdd n)
+  simpa only [toLaurent_apply, SkewMonoidAlgebra.coeff_mapDomain_apply, coeff,
+    toMultiplicative_natCast_apply, toAdd_ofAdd] using
+    Finsupp.mapDomain_apply_of_injective
+      toMultiplicative_natCast_injective (SkewMonoidAlgebra.coeff p) (ofAdd n)
 
 /-- The inclusion of skew polynomials into skew Laurent operators is injective. -/
 theorem toLaurent_injective : Function.Injective (toLaurent R) := by
@@ -264,13 +270,14 @@ theorem mem_range_toLaurent_iff (p : SkewMonoidAlgebra R (Multiplicative ℤ)) :
         SkewMonoidAlgebra.coeff_ofCoeff] using hq
   rw [hrange, Finsupp.mem_range_mapDomain_iff _ toMultiplicative_natCast_injective]
   refine ofAdd.symm.forall_congr_left.trans (forall_congr' fun n ↦ imp_congr_left ?_)
-  rw [not_iff_comm, not_lt]
+  rw [Equiv.symm_symm, not_iff_comm, not_lt]
   constructor
   · intro hn
-    exact ⟨ofAdd n.toNat, by simp [Int.toNat_of_nonneg hn]⟩
+    exact ⟨ofAdd n.toNat, by rw [toMultiplicative_natCast_apply, toAdd_ofAdd,
+      Int.toNat_of_nonneg hn]⟩
   · rintro ⟨m, hm⟩
-    have hm' : (m.toAdd : ℤ) = n := by simpa using congrArg toAdd hm
-    exact hm' ▸ Int.natCast_nonneg _
+    rw [toMultiplicative_natCast_apply] at hm
+    exact ofAdd.injective hm ▸ Int.natCast_nonneg _
 
 /-- Negative-exponent coefficients of an included skew polynomial vanish. -/
 @[simp]
