@@ -28,8 +28,8 @@ tensoring with the quotient map lands inside the near-zero submodule of the tens
 
 ## Main definitions
 
-* `Ideal.nearZeros`: the submodule of elements lying in `κ i` whenever `φ i (1 - a)` is a unit
-  for some `a ∈ I`.
+* `Ideal.nearZeros`: the submodule of `x` for which some `a ∈ I` has `x ∈ κ i` whenever
+  `φ i (1 - a)` is a unit.
 
 ## Main results
 
@@ -178,13 +178,15 @@ theorem ker_rTensor_mkₐ_nearZeros_le {R M : Type*} [CommRing R] [Algebra k R]
   have hmk : (Ideal.Quotient.mkₐ k J).toLinearMap =
       (Submodule.Quotient.restrictScalarsEquiv k J).toLinearMap.comp
         (J.restrictScalars k).mkQ :=
-    LinearMap.ext fun _ ↦ rfl
+    LinearMap.ext fun x ↦ by
+      simp [Ideal.Quotient.mkₐ_eq_mk, Submodule.Quotient.restrictScalarsEquiv_mk]
   have hker_eq : LinearMap.ker
       ((Submodule.Quotient.restrictScalarsEquiv k J).toLinearMap.rTensor M) = ⊥ :=
     LinearEquiv.ker ((Submodule.Quotient.restrictScalarsEquiv k J).rTensor M)
   have hker : J.restrictScalars k = nearZeros I φ fun i ↦ LinearMap.ker (ψ i).toLinearMap := by
     rw [restrictScalars_nearZeros]
-    congr 1
+    refine congr_arg (nearZeros I φ) (funext fun i ↦ Submodule.ext fun x ↦ ?_)
+    simp [LinearMap.mem_ker, RingHom.mem_ker]
   rw [hmk, LinearMap.rTensor_comp, LinearMap.ker_comp_of_ker_eq_bot _ hker_eq, hker]
   exact ker_rTensor_mkQ_nearZeros_le I φ fun i ↦ (ψ i).toLinearMap
 
