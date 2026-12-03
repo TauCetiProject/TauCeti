@@ -11,10 +11,11 @@ public import Mathlib.Topology.Connected.PathConnected
 /-!
 # The monoid of path components of a topological monoid
 
-For a topological monoid `M`, the path components `ZerothHomotopy M` form a monoid: if `γ` joins
-`a` to `a'` and `δ` joins `b` to `b'`, then `t ↦ γ t * δ t` joins `a * b` to `a' * b'` (Mathlib's
-`Joined.mul`), so multiplication descends to path components. For a group with continuous
-multiplication the path components form a group, and no continuity of inversion is needed. Being
+For a monoid `M` whose multiplication is separately continuous, the path components
+`ZerothHomotopy M` form a monoid: if `γ` joins `a` to `a'` and `δ` joins `b` to `b'`, then
+`t ↦ γ t * b` joins `a * b` to `a' * b` and `t ↦ a' * δ t` joins `a' * b` to `a' * b'`, so
+multiplication descends to path components. For a group with separately continuous multiplication
+the path components form a group, and no continuity of inversion is needed. Being
 joined by a path is therefore a multiplicative congruence `ZerothHomotopy.pathCon`, and all the
 algebraic structure is that of the quotient `Con.Quotient`. The quotient map `ZerothHomotopy.mk` is
 then the monoid homomorphism `ZerothHomotopy.mkMonoidHom`.
@@ -44,27 +45,29 @@ variable {M : Type*} [TopologicalSpace M]
 
 section Mul
 
-variable [Mul M] [ContinuousMul M]
+variable [Mul M] [SeparatelyContinuousMul M]
 
 variable (M) in
-/-- Being joined by a path is a congruence relation on a topological magma: if `γ` joins `a` to
-`a'` and `δ` joins `b` to `b'`, then `t ↦ γ t * δ t` joins `a * b` to `a' * b'`. Its underlying
-setoid is `pathSetoid M`, so its quotient is `ZerothHomotopy M`. -/
+/-- Being joined by a path is a congruence relation on a magma with separately continuous
+multiplication: if `γ` joins `a` to `a'` and `δ` joins `b` to `b'`, then `t ↦ γ t * b` joins
+`a * b` to `a' * b` and `t ↦ a' * δ t` joins `a' * b` to `a' * b'`. Its underlying setoid is
+`pathSetoid M`, so its quotient is `ZerothHomotopy M`. -/
 @[expose, to_additive pathAddCon /-- Being joined by a path is an additive congruence relation on a
 topological additive magma. Its underlying setoid is `pathSetoid M`, so its quotient is
 `ZerothHomotopy M`. -/]
 def pathCon : Con M where
   toSetoid := pathSetoid M
-  mul' := Joined.mul
+  mul' {_ a' b _} hγ hδ :=
+    (hγ.map (continuous_mul_const b)).trans (hδ.map (continuous_const_mul a'))
 
 @[to_additive (attr := simp) pathAddCon_apply]
 theorem pathCon_apply (a b : M) : pathCon M a b ↔ Joined a b :=
   Iff.rfl
 
-/-- Multiplication of path components of a topological magma, pointwise multiplication of paths
-joining the representatives. -/
-@[to_additive /-- Addition of path components of a topological additive magma, pointwise addition
-of paths joining the representatives. -/]
+/-- Multiplication of path components of a magma with separately continuous multiplication,
+multiplication of representatives. -/
+@[to_additive /-- Addition of path components of an additive magma with separately continuous
+addition, addition of representatives. -/]
 instance instMul : Mul (ZerothHomotopy M) :=
   inferInstanceAs (Mul (pathCon M).Quotient)
 
@@ -86,19 +89,21 @@ theorem mk_one [One M] : mk (1 : M) = 1 :=
 /-- The path components of a topological unital magma form a unital magma. -/
 @[to_additive /-- The path components of a topological additive unital magma form an additive
 unital magma. -/]
-instance instMulOneClass [MulOneClass M] [ContinuousMul M] : MulOneClass (ZerothHomotopy M) :=
+instance instMulOneClass [MulOneClass M] [SeparatelyContinuousMul M] :
+    MulOneClass (ZerothHomotopy M) :=
   inferInstanceAs (MulOneClass (pathCon M).Quotient)
 
 /-- The path components of a topological monoid form a monoid. -/
 @[to_additive /-- The path components of a topological additive monoid form an additive
 monoid. -/]
-instance instMonoid [Monoid M] [ContinuousMul M] : Monoid (ZerothHomotopy M) :=
+instance instMonoid [Monoid M] [SeparatelyContinuousMul M] : Monoid (ZerothHomotopy M) :=
   inferInstanceAs (Monoid (pathCon M).Quotient)
 
 /-- The path components of a commutative topological monoid form a commutative monoid. -/
 @[to_additive /-- The path components of a commutative topological additive monoid form a
 commutative additive monoid. -/]
-instance instCommMonoid [CommMonoid M] [ContinuousMul M] : CommMonoid (ZerothHomotopy M) :=
+instance instCommMonoid [CommMonoid M] [SeparatelyContinuousMul M] :
+    CommMonoid (ZerothHomotopy M) :=
   inferInstanceAs (CommMonoid (pathCon M).Quotient)
 
 variable (M) in
@@ -106,25 +111,31 @@ variable (M) in
 components, as a monoid homomorphism. -/
 @[to_additive /-- The quotient map from a topological additive unital magma (for instance an
 additive monoid) to its path components, as an additive monoid homomorphism. -/]
-def mkMonoidHom [MulOneClass M] [ContinuousMul M] : M →* ZerothHomotopy M :=
+def mkMonoidHom [MulOneClass M] [SeparatelyContinuousMul M] : M →* ZerothHomotopy M :=
   (pathCon M).mk'
 
 @[to_additive (attr := simp)]
-theorem mkMonoidHom_apply [MulOneClass M] [ContinuousMul M] (a : M) : mkMonoidHom M a = mk a :=
+theorem mkMonoidHom_apply [MulOneClass M] [SeparatelyContinuousMul M] (a : M) :
+    mkMonoidHom M a = mk a :=
   (rfl)
 
 @[to_additive]
-theorem mkMonoidHom_surjective [MulOneClass M] [ContinuousMul M] :
+theorem mkMonoidHom_eq_mk' [MulOneClass M] [SeparatelyContinuousMul M] :
+    mkMonoidHom M = (pathCon M).mk' :=
+  (rfl)
+
+@[to_additive]
+theorem mkMonoidHom_surjective [MulOneClass M] [SeparatelyContinuousMul M] :
     Function.Surjective (mkMonoidHom M) :=
-  mk_surjective
+  Con.mk'_surjective
 
 @[to_additive (attr := simp)]
-theorem mk_pow [Monoid M] [ContinuousMul M] (a : M) (n : ℕ) : mk (a ^ n) = mk a ^ n :=
-  map_pow (mkMonoidHom M) a n
+theorem mk_pow [Monoid M] [SeparatelyContinuousMul M] (a : M) (n : ℕ) : mk (a ^ n) = mk a ^ n := by
+  simpa only [mkMonoidHom_apply] using map_pow (mkMonoidHom M) a n
 
 section Lift
 
-variable [MulOneClass M] [ContinuousMul M] {N : Type*} [MulOneClass N]
+variable [MulOneClass M] [SeparatelyContinuousMul M] {N : Type*} [MulOneClass N]
 
 /-- A monoid homomorphism which is constant along paths descends to the path components of its
 source, a topological unital magma. -/
@@ -142,18 +153,23 @@ theorem liftMonoidHom_mk (f : M →* N) (hf : ∀ ⦃x y : M⦄, Path x y → f 
 @[to_additive (attr := simp)]
 theorem liftMonoidHom_comp_mkMonoidHom (f : M →* N) (hf : ∀ ⦃x y : M⦄, Path x y → f x = f y) :
     (liftMonoidHom f hf).comp (mkMonoidHom M) = f :=
-  MonoidHom.ext fun _ => (rfl)
+  MonoidHom.ext (liftMonoidHom_mk f hf)
+
+@[to_additive]
+theorem liftMonoidHom_eq_lift (f : M →* N) (hf : ∀ ⦃x y : M⦄, Path x y → f x = f y)
+    (H : pathCon M ≤ Con.ker f) : liftMonoidHom f hf = (pathCon M).lift f H :=
+  (rfl)
 
 end Lift
 
 section Group
 
-variable [Group M] [ContinuousMul M]
+variable [Group M] [SeparatelyContinuousMul M]
 
 /-- Inversion of path components of a topological group, pointwise inversion of the
-representatives. Continuity of multiplication suffices (`Con.inv`). -/
+representatives. Separate continuity of multiplication suffices (`Con.inv`). -/
 @[to_additive /-- Negation of path components of a topological additive group, pointwise negation
-of the representatives. Continuity of addition suffices (`AddCon.neg`). -/]
+of the representatives. Separate continuity of addition suffices (`AddCon.neg`). -/]
 instance instInv : Inv (ZerothHomotopy M) :=
   inferInstanceAs (Inv (pathCon M).Quotient)
 
@@ -167,19 +183,19 @@ instance instGroup : Group (ZerothHomotopy M) :=
   inferInstanceAs (Group (pathCon M).Quotient)
 
 @[to_additive (attr := simp)]
-theorem mk_div (a b : M) : mk (a / b) = mk a / mk b :=
-  map_div (mkMonoidHom M) a b
+theorem mk_div (a b : M) : mk (a / b) = mk a / mk b := by
+  simpa only [mkMonoidHom_apply] using map_div (mkMonoidHom M) a b
 
 @[to_additive (attr := simp)]
-theorem mk_zpow (a : M) (n : ℤ) : mk (a ^ n) = mk a ^ n :=
-  map_zpow (mkMonoidHom M) a n
+theorem mk_zpow (a : M) (n : ℤ) : mk (a ^ n) = mk a ^ n := by
+  simpa only [mkMonoidHom_apply] using map_zpow (mkMonoidHom M) a n
 
 end Group
 
 /-- The path components of a commutative topological group form a commutative group. -/
 @[to_additive /-- The path components of a commutative topological additive group form a
 commutative additive group. -/]
-instance instCommGroup [CommGroup M] [ContinuousMul M] : CommGroup (ZerothHomotopy M) :=
+instance instCommGroup [CommGroup M] [SeparatelyContinuousMul M] : CommGroup (ZerothHomotopy M) :=
   inferInstanceAs (CommGroup (pathCon M).Quotient)
 
 end ZerothHomotopy
