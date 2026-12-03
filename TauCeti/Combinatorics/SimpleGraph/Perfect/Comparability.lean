@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Order.KrullDimension
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Order.Dilworth.Basic
 
 /-!
@@ -51,8 +51,6 @@ when it is perfect.
 * `SimpleGraph.IsBipartite.isComparabilityGraph`, `SimpleGraph.isComparabilityGraph_top`,
   `SimpleGraph.isComparabilityGraph_cycleGraph_iff`: bipartite and complete graphs are comparability
   graphs, and `cycleGraph n` is one exactly when `n` is even or `n ≤ 3`.
-* `SimpleGraph.isClique_fromRel_iff`, `SimpleGraph.isIndepSet_fromRel_iff`: the cliques and
-  independent sets of `SimpleGraph.fromRel r` are the chains and antichains of `r`.
 
 ## References
 
@@ -68,23 +66,7 @@ public section
 
 namespace SimpleGraph
 
-variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {r : V → V → Prop} {s : Set V}
-
-/-- A set of vertices is a clique in the graph of a relation exactly when it is a chain of the
-relation. -/
-theorem isClique_fromRel_iff : (fromRel r).IsClique s ↔ IsChain r s := by
-  rw [isClique_iff]
-  exact ⟨fun h _ ha _ hb hab ↦ ((fromRel_adj ..).1 (h ha hb hab)).2,
-    fun h _ ha _ hb hab ↦ (fromRel_adj ..).2 ⟨hab, h ha hb hab⟩⟩
-
-/-- A set of vertices is independent in the graph of a relation exactly when it is an antichain
-of the relation. -/
-theorem isIndepSet_fromRel_iff : (fromRel r).IsIndepSet s ↔ IsAntichain r s := by
-  rw [isIndepSet_iff]
-  refine ⟨fun h _ ha _ hb hab hr ↦ h ha hb hab ((fromRel_adj ..).2 ⟨hab, .inl hr⟩),
-    fun h _ ha _ hb hab hadj ↦ ?_⟩
-  obtain ⟨-, hr | hr⟩ := (fromRel_adj ..).1 hadj
-  exacts [h ha hb hab hr, h hb ha hab.symm hr]
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- A graph is a *comparability graph* when two distinct vertices are adjacent exactly when they
 are comparable in some strict partial order on the vertices, that is, when the graph has a
@@ -242,10 +224,7 @@ private theorem IsComparabilityGraph.colorable_cliqueNum_compl [Finite V]
 /-- The complement of every comparability graph is perfect. -/
 theorem IsComparabilityGraph.isPerfect_compl (hG : G.IsComparabilityGraph) : Gᶜ.IsPerfect := by
   refine isPerfect_iff_forall_colorable.2 fun s ↦ ?_
-  have : Gᶜ.induce (s : Set V) = (G.induce (s : Set V))ᶜ := by
-    ext u v
-    rw [induce_adj, compl_adj, compl_adj, induce_adj, ne_eq, ne_eq, Subtype.ext_iff]
-  rw [this]
+  rw [induce_compl]
   exact (hG.induce _).colorable_cliqueNum_compl
 
 end SimpleGraph
