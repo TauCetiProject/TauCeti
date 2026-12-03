@@ -128,7 +128,7 @@ private theorem floerOperator_comp_positiveEndChart_eq_of_le (ω : SymplecticFor
 /-- **The end of a Floer pair of pants solves the Floer equation of the end data.** If `u` is
 `C¹` on `S` and solves `F(u) = 0` there, then beyond the height `max R₁ 2` of the end `q` the Floer
 operator of the end data `(J_e, 0, H'_q)` along `u ∘ φ'_q` vanishes. -/
-private theorem floerOperator_comp_positiveEndChart_eq_zero_of_le (ω : SymplecticForm V)
+theorem floerOperator_comp_positiveEndChart_eq_zero_of_le (ω : SymplecticForm V)
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
