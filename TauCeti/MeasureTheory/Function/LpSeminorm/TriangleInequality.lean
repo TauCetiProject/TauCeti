@@ -37,11 +37,16 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
 That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
+
+For `1 ≤ p`, the `Lᵖ` distance to a fixed function is continuous along `Lᵖ` convergence: if
+`‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every `Y`
+(`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`). Neither side needs to be finite and no
+measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
 -/
 
 public section
 
-open MeasureTheory Filter
+open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
 
 namespace ENNReal
@@ -177,5 +182,22 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
+
+/-- **Continuity of the `Lᵖ` distance.** For `1 ≤ p`, if `‖U - Xᵢ‖_{Lᵖ} → 0`, then
+`‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`. -/
+theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (hp : 1 ≤ p) {ι : Type*} {l : Filter ι}
+    {X : ι → α → E} {U Y : α → E} (h : Tendsto (fun i ↦ eLpNorm (U - X i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (X i - Y) p μ) l (𝓝 (eLpNorm (U - Y) p μ)) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (g := fun i ↦ eLpNorm (U - Y) p μ - eLpNorm (U - X i) p μ)
+    (h := fun i ↦ eLpNorm (U - X i) p μ + eLpNorm (U - Y) p μ) ?_ ?_ (fun i ↦ ?_) (fun i ↦ ?_)
+  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (Or.inr ENNReal.zero_ne_top)
+  · simpa using h.add (tendsto_const_nhds (x := eLpNorm (U - Y) p μ))
+  · rw [tsub_le_iff_left]
+    calc eLpNorm (U - Y) p μ = eLpNorm ((U - X i) + (X i - Y)) p μ := by rw [sub_add_sub_cancel]
+      _ ≤ _ := eLpNorm_add_le hp
+  · calc eLpNorm (X i - Y) p μ = eLpNorm (-(U - X i) + (U - Y)) p μ := by congr 1; abel
+      _ ≤ eLpNorm (-(U - X i)) p μ + eLpNorm (U - Y) p μ := eLpNorm_add_le hp
+      _ = _ := by rw [eLpNorm_neg]
 
 end TauCeti
