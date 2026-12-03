@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -31,8 +32,8 @@ holomorphic there, since `E(t, ·)` has no zeros in the closed upper half-plane,
 holomorphic on the upper half-plane (`TauCeti.differentiableOn_diracWeylFunction`).
 
 The **Dirichlet Weyl function** is `-1 / m`: it is the limit of `E(t, z) / E~(t, z)`
-(`TauCeti.tendsto_div_diracWeylFunction`), holomorphic with positive imaginary part on the upper
-half-plane (`TauCeti.differentiableOn_neg_inv_diracWeylFunction`,
+(`TauCeti.tendsto_div_neg_inv_diracWeylFunction`), holomorphic with positive imaginary part on
+the upper half-plane (`TauCeti.differentiableOn_neg_inv_diracWeylFunction`,
 `TauCeti.im_neg_inv_diracWeylFunction_pos`).
 
 ## References
@@ -84,12 +85,8 @@ theorem tendstoUniformlyOn_neg_div_diracWeylFunction (hq : LocallyIntegrableOn q
   have hδ : 0 < z₀.im := hKU hz₀
   set J : ℝ → ℂ → ℝ := fun t z ↦ ∫ s in (0 : ℝ)..t,
     (‖diracFundamentalMatrix q s z 0 0‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 0‖ ^ 2)
-  have hmono {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (z : ℂ) : J s z ≤ J t z := by
-    have hi := intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec
-      (hq.integrableOn_Icc_of_Ici t) (hs.trans hst) z (Pi.single 0 1)
-    simp only [mulVec_single_one, col_apply] at hi
-    exact intervalIntegral.integral_mono_interval le_rfl hs hst
-      (Eventually.of_forall fun _ ↦ by positivity) hi
+  have hmono {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (z : ℂ) : J s z ≤ J t z :=
+    integral_norm_sq_diracFundamentalMatrix_mono (hq.integrableOn_Icc_of_Ici t) hs hst z
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   have hεδ : 0 < ε * z₀.im := mul_pos hε hδ
@@ -147,7 +144,8 @@ theorem diracWeylFunction_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (hz : 0 <
 
 /-- **The Dirichlet Weyl function.** In the upper half-plane, `E(t, z) / E~(t, z) → -1 / m(z)` as
 `t → ∞`. -/
-theorem tendsto_div_diracWeylFunction (hq : LocallyIntegrableOn q (Ici 0)) (hz : 0 < z.im) :
+theorem tendsto_div_neg_inv_diracWeylFunction (hq : LocallyIntegrableOn q (Ici 0))
+    (hz : 0 < z.im) :
     Tendsto (fun t ↦ diracHermiteBiehler q t z / diracHermiteBiehlerDirichlet q t z) atTop
       (𝓝 (-(diracWeylFunction q z)⁻¹)) := by
   refine (((tendsto_neg_div_diracWeylFunction hq hz).inv₀
@@ -157,9 +155,8 @@ theorem tendsto_div_diracWeylFunction (hq : LocallyIntegrableOn q (Ici 0)) (hz :
 /-- The Dirichlet Weyl function `-1 / m` has positive imaginary part on the upper half-plane. -/
 theorem im_neg_inv_diracWeylFunction_pos (hq : LocallyIntegrableOn q (Ici 0)) (hz : 0 < z.im) :
     0 < (-(diracWeylFunction q z)⁻¹).im := by
-  rw [neg_im, inv_im, neg_div, neg_neg]
-  exact div_pos (im_diracWeylFunction_pos hq hz)
-    (normSq_pos.2 (diracWeylFunction_ne_zero hq hz))
+  simpa [inv_neg] using
+    UpperHalfPlane.im_inv_neg_coe_pos ⟨diracWeylFunction q z, im_diracWeylFunction_pos hq hz⟩
 
 /-- The Dirichlet Weyl function `-1 / m` is holomorphic on the upper half-plane. -/
 theorem differentiableOn_neg_inv_diracWeylFunction (hq : LocallyIntegrableOn q (Ici 0)) :
