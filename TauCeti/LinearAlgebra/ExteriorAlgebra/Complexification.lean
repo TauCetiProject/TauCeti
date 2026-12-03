@@ -103,7 +103,7 @@ theorem sesqComplexification_sesqExteriorAlgebra_eq_zero_of_mem_baseChange_of_ne
     sesqComplexification B.sesqExteriorAlgebra x y = 0 := by
   have hrange (k : ℕ) :
       LinearMap.range ((⋀[ℝ]^k V).subtype.baseChange ℂ) = (⋀[ℝ]^k V).baseChange ℂ := by
-    rw [← LinearMap.baseChange_range, Submodule.range_subtype]
+    rw [LinearMap.range_baseChange, Submodule.range_subtype]
   obtain ⟨u, rfl⟩ := (hrange p).symm ▸ hx
   obtain ⟨v, rfl⟩ := (hrange q).symm ▸ hy
   exact B.sesqComplexification_sesqExteriorAlgebra_subtype_baseChange_eq_zero_of_ne hpq u v

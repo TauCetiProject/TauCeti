@@ -67,7 +67,7 @@ theorem map_scalarTensorBialgEquiv_baseChange_homogeneousSubmodule (n : ℕ) :
   rw [← AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap,
     Submodule.map_pow]
   congr 1
-  rw [LinearMap.baseChange_range, ← LinearMap.range_comp]
+  rw [← LinearMap.range_baseChange, ← LinearMap.range_comp]
   congr 1
   ext m
   simp
