@@ -33,6 +33,7 @@ inverse of `V`, a frame in the sense of displays.
 
 ## Main results
 
+* `WittVector.coeff_frobenius_congr` gives the coordinate dependence needed for truncation.
 * `WittVector.map_frobenius` : `φ` is natural, `W(f) (φ x) = φ (W(f) x)` for every ring
   homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
@@ -70,6 +71,24 @@ namespace WittVector
 section Map
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+
+open Finset MvPolynomial in
+/-- Witt Frobenius coordinate `i` depends only on input coordinates through `i + 1`. -/
+theorem coeff_frobenius_congr {x y : WittVector p R} {i : ℕ}
+    (h : ∀ j ≤ i + 1, x.coeff j = y.coeff j) :
+    (frobenius x).coeff i = (frobenius y).coeff i := by
+  have hvars : (frobeniusPoly p i).vars ⊆ range (i + 2) := by
+    rw [← vars_map_of_injective (frobeniusPoly p i) (f := Int.castRingHom ℚ) Int.cast_injective,
+      map_frobeniusPoly, frobeniusPolyRat]
+    intro j hj
+    obtain ⟨k, hk, hj⟩ := mem_vars_aeval _ _ hj
+    have hk' := mem_range.mp (xInTermsOfW_vars_subset p i hk)
+    have hj' := mem_range.mp (wittPolynomial_vars_subset p ℚ (k + 1) hj)
+    exact mem_range.mpr (by omega)
+  rw [coeff_frobenius, coeff_frobenius]
+  exact eval₂Hom_congr' rfl (fun j hj _ ↦ h j (by
+    have := mem_range.mp (hvars hj)
+    omega)) rfl
 
 /-- The Witt-vector Frobenius is natural: `W(f) (φ x) = φ (W(f) x)` for every ring homomorphism
 `f : R →+* S`. -/
