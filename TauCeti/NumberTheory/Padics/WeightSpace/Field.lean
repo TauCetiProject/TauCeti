@@ -29,7 +29,7 @@ and the equivalence is characterised by the finite part and the coordinate alone
 `TauCeti.WeightSpace.coord_weightSpaceEquivBall_symm`).
 
 The group `Δ` is finite abelian, and its section `ω : Δ → ℤ_pˣ` embeds it into the roots of unity
-of `ℚ_p`, hence of `K`. So `K` has enough roots of unity for `Δ`
+of `ℚ_p`, hence of any field `K` over `ℚ_p`. So `K` has enough roots of unity for `Δ`
 (`TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits`), and the characters of `Δ` with values in `Kˣ`
 form a group isomorphic to `Δ` (Mathlib's `CommGroup.monoidHom_mulEquiv_of_hasEnoughRootsOfUnity`).
 The weights with values in `K`, in particular in `ℂ_p`, are thus `|Δ|` copies of the open unit disc,
@@ -37,12 +37,6 @@ The weights with values in `K`, in particular in `ℂ_p`, are thus `|Δ|` copies
 (`TauCeti.nonempty_weightSpace_equiv_prod_ball`). This identification of sets is not canonical,
 because the isomorphism between `Δ` and its character group is not; the analytic structure on the
 space of weights is not constructed here.
-
-Over a field the values of a weight have norm one
-(`ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace`). In an arbitrary seminormed ring they
-still form a bounded set, as the image of the compact group `ℤ_pˣ`
-(`TauCeti.WeightSpace.isBounded_range`), but the bound need not be one: the trivial weight takes
-the value `1`, whose norm can exceed one.
 
 ## Main definitions
 
@@ -52,10 +46,8 @@ the value `1`, whose norm can exceed one.
 
 ## Main results
 
-* `TauCeti.WeightSpace.isBounded_range`: the values of a weight in a seminormed ring form a bounded
-  set.
-* `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits`: a normed field over `ℚ_p` has enough roots
-  of unity for the characters of `Δ`.
+* `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits`: a field over `ℚ_p` has enough roots of unity
+  for the characters of `Δ`. It is an instance.
 * `TauCeti.nonempty_weightSpace_equiv_prod_ball`: over a complete normed field over `ℚ_p`, such as
   `ℂ_p`, the weights are in bijection with `Δ` times the open unit disc.
 
@@ -70,35 +62,22 @@ namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
 
-namespace WeightSpace
-
-/-- The values of a weight with values in a seminormed ring form a bounded set, as the image of
-the compact group `ℤ_pˣ`. Over a field they have norm one
-(`ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace`); in general the bound need not be one. -/
-theorem isBounded_range {R : Type*} [SeminormedRing R] (κ : WeightSpace p R) :
-    Bornology.IsBounded (Set.range fun x ↦ (κ x : R)) :=
-  (isCompact_range (Units.continuous_val.comp (map_continuous κ))).isBounded
-
-end WeightSpace
-
 variable (p) in
-/-- A normed field over `ℚ_p` has enough roots of unity for the characters of `(ℤ/qℤ)ˣ`: the
-section `ω` and the inclusion `ℤ_p → K` embed `(ℤ/qℤ)ˣ` into the roots of unity of `K` of order the
+/-- A field over `ℚ_p` has enough roots of unity for the characters of `(ℤ/qℤ)ˣ`: the section `ω`
+and the structure map `ℤ_p → K` embed `(ℤ/qℤ)ˣ` into the roots of unity of `K` of order the
 exponent of `(ℤ/qℤ)ˣ`, which is at most its cardinality. No separable closedness is needed: the
 `φ(q)`-th roots of unity already lie in `ℚ_p`. -/
-theorem hasEnoughRootsOfUnity_exponent_zmodUnits (K : Type*) [NormedField K]
-    [NormedAlgebra ℚ_[p] K] :
+instance hasEnoughRootsOfUnity_exponent_zmodUnits (K : Type*) [Field K] [Algebra ℚ_[p] K] :
     HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) := by
   have : NeZero (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
     ⟨Monoid.exponent_ne_zero_of_finite⟩
   let ι : (ZMod (p ^ padicUnitsDepth p))ˣ →*
       rootsOfUnity (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) K :=
-    ((WeightSpace.inclusion (p := p) K).toMonoidHom.comp (padicUnitsSection p)).codRestrict
+    ((Units.map (padicIntAlgebraMap p K).toMonoidHom).comp (padicUnitsSection p)).codRestrict
       _ fun δ ↦ by rw [mem_rootsOfUnity, ← map_pow, Monoid.pow_exponent_eq_one, map_one]
-  have hι : Function.Injective ι := fun δ δ' h ↦ by
-    have h' := congrArg (fun u ↦ PadicInt.unitsToZModPow (padicUnitsDepth p) u)
-      (WeightSpace.inclusion_injective (p := p) (K := K) (congrArg Subtype.val h))
-    simpa [ι] using h'
+  have hι : Function.Injective ι := (MonoidHom.injective_codRestrict _ _ _).2 <|
+    (Units.map_injective (padicIntAlgebraMap_injective (K := K))).comp
+      (Function.LeftInverse.injective unitsToZModPow_padicUnitsSection)
   refine .of_card_le ((Nat.le_of_dvd Nat.card_pos Group.exponent_dvd_nat_card).trans ?_)
   exact Nat.card_le_card_of_injective ι hι
 
@@ -148,7 +127,6 @@ normed field `K` over `ℚ_p`, such as `ℂ_p`, the weights with values in `K` a
 `Kˣ`-valued characters. -/
 theorem nonempty_weightSpace_equiv_prod_ball :
     Nonempty (WeightSpace p K ≃ (ZMod (p ^ padicUnitsDepth p))ˣ × Metric.ball (0 : K) 1) := by
-  have := hasEnoughRootsOfUnity_exponent_zmodUnits p K
   obtain ⟨e⟩ := CommGroup.monoidHom_mulEquiv_of_hasEnoughRootsOfUnity
     (ZMod (p ^ padicUnitsDepth p))ˣ K
   exact ⟨(weightSpaceEquivBall p K).trans (.prodCongr e.toEquiv (.refl _))⟩
