@@ -68,6 +68,8 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
 * `Equiv.Perm.fullCycleType_eq_singleton_iff`: a permutation has full cycle type `{n}` exactly when
   its action has exactly one orbit, counting a fixed point as a one-element orbit, and the carrier
   has `n` points.
+* `Equiv.Perm.fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top`: translation by an
+  additive generator of a finite group has full cycle type consisting of the group order.
 * `Equiv.Perm.fullCycleType_eq_map_card_orbit`: the full cycle type is the multiset of the sizes
   of the orbits of `⟨σ⟩` on the carrier, with `Equiv.Perm.sameCycle_iff_mem_orbit_zpowers`,
   `Equiv.Perm.coe_support_cycleOf_eq_orbit_zpowers` and `Equiv.Perm.orbit_zpowers_eq_singleton`
@@ -772,6 +774,16 @@ theorem fullCycleType_eq_singleton_iff {n : ℕ} :
   refine ⟨fun h => ⟨⟨n, h⟩, by rw [← sum_fullCycleType, h, Multiset.sum_singleton]⟩, ?_⟩
   rintro ⟨⟨a, ha⟩, rfl⟩
   rw [ha, ← sum_fullCycleType σ, ha, Multiset.sum_singleton]
+
+/-- Translation by a generator `b` of a finite additive group `G` has full cycle type
+`{Fintype.card G}`. -/
+theorem fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top {G : Type*}
+    [AddGroup G] [Fintype G] [DecidableEq G] {b : G} (hb : AddSubgroup.zmultiples b = ⊤) :
+    (Equiv.addRight b).fullCycleType = {Fintype.card G} := by
+  have hcycle : (Equiv.addRight b).IsCycleOn _root_.Set.univ :=
+    Equiv.isCycleOn_addRight_univ_iff.mpr hb
+  exact (fullCycleType_eq_singleton_iff (Equiv.addRight b)).mpr
+    ⟨⟨0, fun y => hcycle.2 (_root_.Set.mem_univ 0) (_root_.Set.mem_univ y)⟩, rfl⟩
 
 open scoped Classical in
 /-- The full cycle type of `σ` is the multiset of the sizes of the orbits of `⟨σ⟩` on the

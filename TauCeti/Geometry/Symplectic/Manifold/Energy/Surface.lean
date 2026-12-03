@@ -112,7 +112,7 @@ theorem energyForm_apply (c : C) (v w : TangentSpace I' c) :
           (J (u c) (mfderiv I' I u c w)) -
         SmoothBundleForm.eval₂ form (u c) (mfderiv I' I u c (j c w))
           (J (u c) (mfderiv I' I u c v))) := by
-  simp only [energyForm, ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [energyForm, _root_.smul_apply, _root_.sub_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, smul_eq_mul]
   congr 1
   have key (a b : TangentSpace I (u c)) :
@@ -184,7 +184,7 @@ theorem energyForm_eq_mpullback_of_isPseudoholomorphicAt {c : C}
   have hη : η b₀ = 0 := by
     have halt := LinearMap.IsAlt.neg (SmoothForm.isAlt_bilinFormAt form (u c))
       (J (u c) (mfderiv I' I u c e)) (mfderiv I' I u c e)
-    rw [hb₀, ContinuousAlternatingMap.sub_apply, energyForm_apply_frame, mpullback_apply_pair,
+    rw [hb₀, _root_.sub_apply, energyForm_apply_frame, mpullback_apply_pair,
       hu.mfderiv_apply_commute, J.apply_apply, ← SmoothBundleForm.eval₂_apply]
     simp only [← SmoothForm.bilinFormAt_apply, map_neg] at halt ⊢
     linarith
@@ -293,8 +293,8 @@ private theorem isSmoothForm_mpullback (hu : ContMDiff I' I 1 u) :
 private theorem energyForm_add_neg_mpullback_apply (c : C) (v : Fin 2 → TangentSpace I' c) :
     (form.energyForm J j u + -mpullback I' I u form.val) c v =
       form.energyForm J j u c v - mpullback I' I u form.val c v := by
-  rw [Pi.add_apply, Pi.neg_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.neg_apply, ← sub_eq_add_neg]
+  rw [Pi.add_apply, Pi.neg_apply, _root_.add_apply,
+    _root_.neg_apply, ← sub_eq_add_neg]
 
 /-- For a compatible pair, the difference of the energy form and `u^* form` is nonnegative on every
 frame `(e, j e)`. -/
@@ -470,7 +470,8 @@ theorem energy_comp_diffeomorph
     funext fun c' ↦ energyForm_comp_apply_of_mfderiv_comp (hΦ c')
       (Φ.mfderiv_comp_diffeomorph hn u c')]
   exact Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
-    (fun c' ↦ (hΦ c').isOrientationPreservingAt (ho' c') (ho (Φ c')) (Φ.mfderiv_ne_zero hn))
+    (fun c' ↦ (hΦ c').isOrientationPreservingAt (ho' c') (ho (Φ c'))
+      ((Φ.mfderiv_ne_zero_iff hn).2 inferInstance))
     (by simp)
 
 end Reparametrization

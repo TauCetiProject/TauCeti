@@ -153,7 +153,7 @@ theorem waveFrontSet_densityReading_subset_chartCone
     (t := trivializationAt ℝ (Trivial M ℝ) α) (contMDiffOn_baseSetChart _ α)
     (contMDiffOn_baseSetChart_symm _ α) (by simp) hy hmem
   refine mem_chartCone_iff.2 ⟨TotalSpace.mk y ξ, h.resolve_right fun h0 ↦ hζ ?_, hy,
-    Prod.ext rfl hread⟩
+    Prod.ext rfl ((readCovector_def _ _ _).trans hread)⟩
   rw [← hread, h0.1]
   exact (toDual ℝ E).symm.map_eq_zero_iff.2 (ContinuousLinearMap.zero_comp _)
 

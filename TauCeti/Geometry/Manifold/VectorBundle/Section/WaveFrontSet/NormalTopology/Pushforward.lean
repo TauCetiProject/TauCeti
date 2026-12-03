@@ -112,18 +112,20 @@ theorem covectorPushforward_chartCone_subset_chartCone_covectorPushforward
   set x := (scalarDensityChart I β).symm z
   have hx : x ∈ (scalarDensityChart I β).source := (scalarDensityChart I β).map_target hzc
   have hcx : scalarDensityChart I β x = z := (scalarDensityChart I β).right_inv hzc
-  obtain ⟨η, hη⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hfz ζ
+  obtain ⟨η, hη⟩ := readCovector_surjective hfz ζ
+  rw [readCovector_def] at hη
   -- By the chain rule, `DΦ(z)ᵀ ζ` is the reading of `η ∘ D f(x)` in `c_β`.
   have hadj := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart (f := f) hx hfz η
   rw [hη, hcx] at hadj
   refine mem_chartCone_iff.2 ⟨TotalSpace.mk (f x) η, ContMDiffMap.mem_covectorPushforward.2
     ⟨x, hzK, rfl, ?_⟩, hfz,
-    Prod.ext (by simpa using hzw) hη⟩
+    Prod.ext (by simpa using hzw) ((readCovector_def _ _ _).trans hη)⟩
   rcases h with hΓ | ⟨hζ0, h0⟩
   · -- A covector of `Γ` read as `(c_β x, DΦ(z)ᵀ ζ)` is `η ∘ D f(x)` at `x`.
     left
     rw [hadj, ← hcx] at hΓ
     obtain ⟨⟨x', ξ⟩, hp, hx's, hpq⟩ := mem_chartCone_iff.1 hΓ
+    rw [readCovector_def] at hpq
     have hx' : x' = x := (scalarDensityChart I β).injOn hx's hx (congrArg Prod.fst hpq)
     subst hx'
     have hξ : ξ = η ∘L mfderiv I J f x :=

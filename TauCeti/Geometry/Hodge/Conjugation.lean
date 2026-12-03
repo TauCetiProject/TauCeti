@@ -453,7 +453,7 @@ theorem toEquiv_real_smul (ω : Conjugation W) (r : ℝ) (x : W) :
 theorem twist_eq_realPoints (ω : Conjugation W) (p : ℤ) :
     ω.twist p = realPoints (p.negOnePow • ω.toEquiv.toLinearMap) := by
   ext x
-  rw [mem_twist, mem_realPoints, LinearMap.smul_apply, LinearEquiv.coe_coe]
+  rw [mem_twist, mem_realPoints, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
   constructor <;> intro h
   · rw [h, smul_smul, Int.units_mul_self, one_smul]
   · rw [← h, smul_smul, Int.units_mul_self, one_smul, h]
@@ -472,7 +472,8 @@ noncomputable def twistProj (ω : Conjugation W) (p : ℤ) : W →ₗ[ℝ] W whe
     simp only [conjRealPart_def, map_add, smul_add]
     abel
   map_smul' r x := by
-    simp only [conjRealPart_def, LinearMap.smul_apply, LinearEquiv.coe_coe, RingHom.id_apply,
+    simp only [conjRealPart_def, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
+        RingHom.id_apply,
       toEquiv_real_smul, smul_comm p.negOnePow r, smul_comm (2⁻¹ : ℝ) r, smul_add]
 
 /-- The projection to a real twist is the real part relative to the signed conjugation
@@ -719,7 +720,7 @@ theorem latticeConj_ι (hℂ : IsBaseChange ℂ ιℂ) (v : V) :
 theorem latticeConj_involutive (hℂ : IsBaseChange ℂ ιℂ) :
     Function.Involutive (latticeConj hℂ) := by
   intro x
-  simp only [latticeConj, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [latticeConj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hℂ.equiv.symm_apply_apply, concreteLatticeConj_involutive,
     hℂ.equiv.apply_symm_apply]
 
@@ -920,7 +921,7 @@ theorem Conjugation.map_prod {W : Type*} {W' : Type*} [AddCommGroup W] [Module �
     (U.prod U').map Ω.toEquiv.toLinearMap =
       (U.map ω.toEquiv.toLinearMap).prod (U'.map ω'.toEquiv.toLinearMap) := by
   apply SetLike.coe_injective
-  simpa only [Submodule.map_coe, Submodule.prod_coe, LinearEquiv.coe_coe,
+  simpa only [Submodule.map_coe, Submodule.prod_coe, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap, Prod.map_def, funext hΩ] using
     Set.prodMap_image_prod (ω.toEquiv : W → W) (ω'.toEquiv : W' → W') (U : Set W) (U' : Set W')
 
@@ -1138,13 +1139,13 @@ theorem integralMapToComplex_dualTensorHomEquiv_symm [Module.Finite ℂ W₁] (h
         (dualTensorHomEquiv ℂ W₁ W₂).symm.toLinearMap := by
   refine (isBaseChange_homLatticeMap h₁ h₂).algHom_ext _ _ fun φ ↦ ?_
   apply (dualTensorHomEquiv ℂ W₁ W₂).injective
-  rw [integralMapToComplex_apply_ι, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [integralMapToComplex_apply_ι, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   have h := congr($(integralMapToComplex_dualTensorHom h₁ h₂)
     (tensorLatticeMap (dualLatticeMap h₁) ι₂ ((dualTensorHomEquiv ℤ V₁ V₂).symm φ)))
   rw [integralMapToComplex_apply_ι] at h
   rw [← toLinearMap_dualTensorHomEquiv (R := ℂ)] at h
   simpa only [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe,
-    dualTensorHom_dualTensorHomEquiv_symm, LinearEquiv.coe_coe] using h.symm
+    dualTensorHom_dualTensorHomEquiv_symm, LinearEquiv.coe_toLinearMap] using h.symm
 
 /-- Lattice conjugation on the space of complex-linear maps between two complexifications
 conjugates the input and the output of a map. -/
@@ -1156,7 +1157,8 @@ theorem latticeConj_homLatticeMap_apply (h₁ : IsBaseChange ℂ ι₁) (h₂ : 
     ((latticeConjugation h₁).internalHom (latticeConjugation h₂)).toEquiv.toLinearMap
     fun f ↦ ?_]
   · simp
-  · rw [homLatticeMap_apply, LinearEquiv.coe_coe, Conjugation.internalHom_toEquiv_eq_self_iff]
+  · rw [homLatticeMap_apply, LinearEquiv.coe_toLinearMap,
+      Conjugation.internalHom_toEquiv_eq_self_iff]
     simp [integralMapToComplex_commutes_conj h₁ h₂]
 
 /-- The lattice conjugation of the space of complex-linear maps between two complexifications is
