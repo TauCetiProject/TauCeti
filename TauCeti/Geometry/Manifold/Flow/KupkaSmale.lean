@@ -15,13 +15,15 @@ import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
 
 /-!
-# Generic perturbations of a closed orbit are nondegenerate
+# Generic perturbations make closed orbits nondegenerate
 
 Let `v` be a smooth vector field on a smooth manifold `M` with finite-dimensional boundaryless
 model `E`, and let `p` lie on a closed orbit of `v` of least period `T₀ > 0`. This file shows that
 the flow-box translations of `TauCeti.Geometry.Manifold.Flow.ShiftPerturbation` make the closed
 orbits near this one nondegenerate for almost every value of the parameter: this is the density
-step of the Kupka–Smale theorem for one closed orbit.
+step of the Kupka–Smale theorem for one closed orbit. It then extends this to a compact family `S`
+of closed orbits of least period: a single finite sum of flow-box translation families makes, for
+almost every (and so for a dense set of) parameters, every closed orbit near `S` nondegenerate.
 
 **The family.** For every neighbourhood `N` of `p`,
 `TauCeti.exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top` supplies a linear family `W` of
