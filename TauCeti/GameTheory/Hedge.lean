@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GameTheory.Regret
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Linarith
@@ -24,12 +25,16 @@ action to play. The total weight `TauCeti.hedgePotential` satisfies the one-roun
 `TauCeti.regret_hedge_le` bounds the regret against each fixed action by
 `Real.log (Fintype.card ι) / η + η * Δ ^ 2 * T / 8` at positive learning rate `η` for payoffs of
 range `Δ` over `T` rounds, using `Convexity.StdSimplex.sum_weights_mul_exp_le`.
+`TauCeti.regret_hedge_le_sqrt` tunes the learning rate to `√(8 * Real.log n / T) / Δ`, for `n`
+actions, giving the regret bound `Δ * √(T * Real.log n / 2)`.
 
 ## References
 
 * Y. Freund and R. E. Schapire, *A decision-theoretic generalization of on-line learning and an
   application to boosting*, Journal of Computer and System Sciences **55** (1997), 119–139,
   Section 2.
+* N. Cesa-Bianchi and G. Lugosi, *Prediction, learning, and games*, Cambridge University Press,
+  2006, Theorem 2.2.
 -/
 
 public section
@@ -154,5 +159,50 @@ theorem regret_hedge_le {η Δ : ℝ} (hη : 0 < η) {u : ℕ → ι → ℝ} (h
   apply (mul_le_mul_iff_right₀ hη).mp
   rw [mul_add, mul_div_cancel₀ _ hη.ne', regret_def, sum_sub_distrib]
   linarith only [log_hedgePotential_le η hu T, hAction]
+
+
+/-- **The regret bound of Hedge with a tuned learning rate**: for payoffs of range `Δ` over `n`
+actions, Hedge with the learning rate `η = √(8 * Real.log n / T) / Δ` has regret at most
+`Δ * √(T * Real.log n / 2)` against every action after `T` rounds.
+See Cesa-Bianchi and Lugosi, *Prediction, Learning, and Games*, Theorem 2.2.
+
+The learning rate is positive when `n ≥ 2`, `T ≥ 1` and `Δ > 0`. In each degenerate case
+(`n = 1`, `T = 0` or `Δ = 0`) the bound is `0`, and so is the regret. -/
+theorem regret_hedge_le_sqrt {Δ : ℝ} {u : ℕ → ι → ℝ} (hu : HasRange u Δ) (T : ℕ) (a : ι) :
+    regret ((hedge (√(8 * Real.log (Fintype.card ι) / T) / Δ)).play u) u T a ≤
+      Δ * √(T * Real.log (Fintype.card ι) / 2) := by
+  have : Nonempty ι := ⟨a⟩
+  -- Hedge plays mixed strategies, of total weight `1`, against every payoff sequence.
+  have hp (η : ℝ) (v : ℕ → ι → ℝ) (t : ℕ) (_ : t < T) : ∑ i, (hedge η).play v t i = 1 :=
+    (mem_simplex_iff.1 (hedge_play_mem_simplex η v t)).2
+  -- A single action: every regret is `0`.
+  by_cases hn : Fintype.card ι ≤ 1
+  · have := Fintype.card_le_one_iff_subsingleton.1 hn
+    rw [regret_eq_zero_of_subsingleton (hp _ u)]
+    have := hu.nonneg
+    positivity
+  -- No rounds: the regret is `0`.
+  rcases Nat.eq_zero_or_pos T with rfl | hT
+  · simp
+  -- Range `0`: the payoffs at each time are equal across actions, and every regret is `0`.
+  rcases hu.nonneg.eq_or_lt with rfl | hΔ
+  · have hconst : u = fun t _ ↦ u t a := funext₂ fun t b ↦
+      le_antisymm (by linarith [hu.sub_le t b a]) (by linarith [hu.sub_le t a b])
+    rw [hconst, regret_const (hp _ _)]
+    simp
+  have hT : (0 : ℝ) < T := by exact_mod_cast hT
+  have hL : 0 < Real.log (Fintype.card ι) := Real.log_pos (by exact_mod_cast not_le.1 hn)
+  obtain ⟨r, hr⟩ : ∃ r, r = √(8 * Real.log (Fintype.card ι) / T) := ⟨_, rfl⟩
+  have hr0 : 0 < r := hr ▸ Real.sqrt_pos.2 (div_pos (mul_pos (by norm_num) hL) hT)
+  -- Express `Real.log n` through `r`, so that both terms of the bound equal `Δ * r * T / 8`.
+  have hLr : Real.log (Fintype.card ι) = r ^ 2 * T / 8 := by
+    rw [hr, Real.sq_sqrt (by positivity)]
+    field_simp
+  rw [← hr]
+  refine (regret_hedge_le (div_pos hr0 hΔ) hu T a).trans_eq ?_
+  rw [hLr, show (T : ℝ) * (r ^ 2 * T / 8) / 2 = (r * T / 4) ^ 2 by ring,
+    Real.sqrt_sq (by positivity)]
+  field_simp
+  ring
 
 end TauCeti
