@@ -21,17 +21,16 @@ intersection of the `⁅A, B⁆·U` is `closure ⁅A, B⁆`.
 For a normal subgroup `N` each `N·U` is itself an open normal subgroup containing `N`, so
 `closure ⁅N, N⁆` is the intersection of the closed commutator subgroups of the
 open normal subgroups `H ⊇ N`
-(`Subgroup.topologicalClosure_commutator_self_eq_iInf_le`). Equivalently, the topological
-abelianization of `N` is the inverse limit of those of the open normal `H ⊇ N`. Applied to an
-absolute Galois group `G_K` and `N = G_K^[m]`, the `H` are the absolute Galois groups of the finite
-Galois extensions of `K` inside the fixed field of `G_K^[m]`, which is how the centre of the
-solvable quotient `G_K^{m+1}` is controlled through finite extensions [Hyeon 2025, Prop. A.1].
+(`Subgroup.topologicalClosure_commutator_self_eq_biInf`). Applied to an absolute Galois group
+`G_K` and `N = G_K^[m]`, the `H` are the absolute Galois groups of the finite Galois extensions of
+`K` inside the fixed field of `G_K^[m]`, which is how the centre of the solvable quotient
+`G_K^{m+1}` is controlled through finite extensions [Hyeon 2025, Prop. A.1].
 
 ## Main results
 
 * `Subgroup.topologicalClosure_commutator_eq_iInf`:
   `closure ⁅A, B⁆ = ⨅ U, closure ⁅A ⊔ U, B ⊔ U⁆` over the open normal subgroups `U`.
-* `Subgroup.topologicalClosure_commutator_self_eq_iInf_le`: for `N` normal,
+* `Subgroup.topologicalClosure_commutator_self_eq_biInf`: for `N` normal,
   `closure ⁅N, N⁆ = ⨅ H, closure ⁅H, H⁆` over the open normal subgroups `H ≥ N`.
 
 ## References
@@ -63,7 +62,7 @@ theorem topologicalClosure_commutator_eq_iInf (A B : Subgroup G) :
 /-- In a profinite group, the closure of the commutator subgroup `⁅N, N⁆` of a normal subgroup `N`
 is the intersection of the closed commutator subgroups `closure ⁅H, H⁆` of the open normal
 subgroups `H` containing `N`. -/
-theorem topologicalClosure_commutator_self_eq_iInf_le (N : Subgroup G) [N.Normal] :
+theorem topologicalClosure_commutator_self_eq_biInf (N : Subgroup G) [N.Normal] :
     ⁅N, N⁆.topologicalClosure = ⨅ (H : OpenNormalSubgroup G) (_ : N ≤ H.toSubgroup),
       ⁅H.toSubgroup, H.toSubgroup⁆.topologicalClosure := by
   refine le_antisymm (le_iInf₂ fun H hH => topologicalClosure_mono (commutator_mono hH hH)) ?_
