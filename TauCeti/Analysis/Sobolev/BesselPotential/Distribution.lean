@@ -22,6 +22,8 @@ continuous linear map, so that the spaces `H^{s,p}` for different `s` can be com
 * `BesselPotentialSpace.toDistrCLM`: the inclusion `H^{s,p}(E, F) →L[ℂ] 𝓢'(E, F)`.
 * `BesselPotentialSpace.toDistrCLM_injective`: it is injective.
 * `BesselPotentialSpace.toDistr_sum`: it commutes with finite sums.
+* `BesselPotentialSpace.toDistrPiCLM`: the componentwise inclusion
+  `(J → H^{s,p}(E, F)) →L[ℂ] (J → 𝓢'(E, F))` of tuples.
 * `BesselPotentialSpace.toDistr_eq_toDistr_iff`: elements of `H^{s,p₀}` and `H^{s,p₁}` are the
   same tempered distribution exactly when their `Lᵖ` functions agree almost everywhere.
 * `BesselPotentialSpace.norm_copy`, `BesselPotentialSpace.memSobolev_toDistr_of_eq`: moving an
@@ -81,6 +83,34 @@ theorem toDistrCLM_injective {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] :
 theorem toDistr_sum {ι : Type*} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (t : Finset ι)
     (u : ι → H^{s, p}(E, F)) : (∑ i ∈ t, u i).toDistr = ∑ i ∈ t, (u i).toDistr := by
   simpa only [toDistrCLM_apply] using map_sum (toDistrCLM E F s p) u t
+
+section Pi
+
+variable {J : Type*} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+variable (E F s p) in
+/-- The componentwise inclusion of the tuples of elements of `H^{s,p}(E, F)` into the tuples of
+tempered distributions: `toDistrCLM` applied to each component. -/
+def toDistrPiCLM : (J → H^{s, p}(E, F)) →L[ℂ] (J → 𝓢'(E, F)) :=
+  ContinuousLinearMap.pi fun k ↦ toDistrCLM E F s p ∘L ContinuousLinearMap.proj k
+
+@[simp]
+theorem toDistrPiCLM_apply (u : J → H^{s, p}(E, F)) :
+    toDistrPiCLM E F s p u = fun k ↦ (u k).toDistr :=
+  funext fun _ ↦ toDistrCLM_apply _
+
+theorem toDistrPiCLM_injective : Function.Injective (toDistrPiCLM E F s p (J := J)) :=
+  fun u u' h ↦ funext fun k ↦ ext <| by simpa using congrFun h k
+
+theorem toDistrPiCLM_single [DecidableEq J] (k : J) (x : H^{s, p}(E, F)) :
+    toDistrPiCLM E F s p (Pi.single k x) = Pi.single k x.toDistr := by
+  rw [toDistrPiCLM_apply]
+  ext1 l
+  rcases eq_or_ne l k with rfl | hl
+  · simp
+  · simp [hl]
+
+end Pi
 
 section Exponents
 

@@ -104,6 +104,8 @@ noncomputable section
 open Bundle Set Complex TemperedDistribution TauCeti.CompatibleCouple
 open scoped Manifold ContDiff Distributions SchwartzMap CompactConvergenceCLM ENNReal
   BesselPotentialSpace
+open BesselPotentialSpace (toDistrPiCLM toDistrPiCLM_apply toDistrPiCLM_injective
+  toDistrPiCLM_single)
 
 namespace TauCeti
 
@@ -112,36 +114,6 @@ namespace SquareChartPartition
 attribute [local instance] ContMDiffSection.ChartTestData.memTrivializationAtlas
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-! ### Tempered distributions of tuples of Bessel-potential functions -/
-
-section ToDistrPi
-
-variable [MeasurableSpace E] [BorelSpace E] {J : Type*} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-variable (s p) in
-/-- The tempered distributions of the components of a tuple of elements of `H^{s,p}(E, ℂ)`. -/
-private def toDistrPi : (J → H^{s, p}(E, ℂ)) →L[ℂ] (J → 𝓢'(E, ℂ)) :=
-  ContinuousLinearMap.pi fun k ↦
-    BesselPotentialSpace.toDistrCLM E ℂ s p ∘L ContinuousLinearMap.proj k
-
-private theorem toDistrPi_apply (u : J → H^{s, p}(E, ℂ)) :
-    toDistrPi s p u = fun k ↦ (u k).toDistr :=
-  funext fun _ ↦ BesselPotentialSpace.toDistrCLM_apply _
-
-private theorem toDistrPi_injective : Function.Injective (toDistrPi (E := E) (J := J) s p) :=
-  fun u u' h ↦ funext fun k ↦ BesselPotentialSpace.ext <| by
-    simpa [toDistrPi_apply] using congrFun h k
-
-private theorem toDistrPi_single [DecidableEq J] (k : J) (x : H^{s, p}(E, ℂ)) :
-    toDistrPi s p (Pi.single k x) = Pi.single k x.toDistr := by
-  rw [toDistrPi_apply]
-  ext1 l
-  rcases eq_or_ne l k with rfl | hl
-  · simp
-  · simp [hl]
-
-end ToDistrPi
 
 variable {ι : Type*} [Fintype ι]
   {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -228,8 +200,7 @@ theorem complexProjection_localization (T₁ T₂ : BundleTest I F V →L_c[ℝ]
       zero_add, r₂]
   rw [hL]
   ext1 k
-  rw [complexProjection_apply, h₁, h₂]
-  rfl
+  rw [complexProjection_apply, h₁, h₂, Pi.add_apply, Pi.smul_apply]
 
 /-- The projection is idempotent. -/
 @[simp]
@@ -270,8 +241,8 @@ It is closed (`TauCeti.SquareChartPartition.isClosed_complexBesselPotentialSpace
 with the norm `maxᵢⱼ ‖uᵢⱼ‖_{H^{s,p}}` of the product. -/
 def complexBesselPotentialSpace : Submodule ℂ (ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) :=
   LinearMap.eqLocus
-    (A.complexProjection ∘ₗ (toDistrPi (J := ι × Fin (Module.finrank ℝ F)) s p).toLinearMap)
-    (toDistrPi (J := ι × Fin (Module.finrank ℝ F)) s p).toLinearMap
+    (A.complexProjection ∘ₗ (toDistrPiCLM (J := ι × Fin (Module.finrank ℝ F)) E ℂ s p).toLinearMap)
+    (toDistrPiCLM (J := ι × Fin (Module.finrank ℝ F)) E ℂ s p).toLinearMap
 
 variable {s p}
 
@@ -279,7 +250,7 @@ theorem mem_complexBesselPotentialSpace {u : ι × Fin (Module.finrank ℝ F) �
     u ∈ A.complexBesselPotentialSpace s p ↔
       A.complexProjection (fun l ↦ (u l).toDistr) = fun l ↦ (u l).toDistr := by
   rw [complexBesselPotentialSpace, LinearMap.mem_eqLocus, LinearMap.comp_apply,
-    ContinuousLinearMap.coe_coe, toDistrPi_apply]
+    ContinuousLinearMap.coe_coe, toDistrPiCLM_apply]
 
 /-- The complex Bessel-potential space consists of the tuples of localizations
 `χᵢ T₁ᵢⱼ + i χᵢ T₂ᵢⱼ` of complex functionals `T₁ + i T₂` on bundle tests. -/
@@ -327,7 +298,7 @@ theorem isClosed_complexBesselPotentialSpace :
               (A.reconstruction (-Complex.I • fun l ↦ (u l).toDistr)) ψ := by
       funext u
       rw [complexProjection_apply, one_smul]
-      rfl
+      simp only [add_apply, smul_apply, smul_eq_mul]
     rw [e]
     exact h₁.add (continuous_const.mul h₂)
   · simpa using hv 1 k ψ
@@ -350,11 +321,11 @@ private abbrev realReconstruction :
       (ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) :=
   (A.besselPotentialSpace s p).subtypeL ∘L A.besselPotentialReconstruction s hp hp_top
 
-private theorem toDistrPi_realReconstruction
+private theorem toDistrPiCLM_realReconstruction
     (w : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) :
-    toDistrPi s p (A.realReconstruction s hp hp_top w) =
-      fun k ↦ A.localization k.1 k.2 (A.reconstruction (toDistrPi s p w)) := by
-  rw [toDistrPi_apply, toDistrPi_apply]
+    toDistrPiCLM E ℂ s p (A.realReconstruction s hp hp_top w) =
+      fun k ↦ A.localization k.1 k.2 (A.reconstruction (toDistrPiCLM E ℂ s p w)) := by
+  rw [toDistrPiCLM_apply, toDistrPiCLM_apply]
   ext1 k
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
   rw [← localization_besselPotentialToDistribution,
@@ -365,13 +336,14 @@ private def complexReconstructionAux (u : ι × Fin (Module.finrank ℝ F) → H
     ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ) :=
   A.realReconstruction s hp hp_top u + Complex.I • A.realReconstruction s hp hp_top (-Complex.I • u)
 
-private theorem toDistrPi_complexReconstructionAux
+private theorem toDistrPiCLM_complexReconstructionAux
     (u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) :
-    toDistrPi s p (A.complexReconstructionAux s hp hp_top u) =
-      A.complexProjection (toDistrPi s p u) := by
+    toDistrPiCLM E ℂ s p (A.complexReconstructionAux s hp hp_top u) =
+      A.complexProjection (toDistrPiCLM E ℂ s p u) := by
   ext1 k
   rw [complexReconstructionAux, map_add, map_smul, Pi.add_apply, Pi.smul_apply,
-    toDistrPi_realReconstruction, toDistrPi_realReconstruction, map_smul, complexProjection_apply]
+    toDistrPiCLM_realReconstruction, toDistrPiCLM_realReconstruction, map_smul,
+    complexProjection_apply]
 
 /-- The **complex reconstruction**, for `1 < p < ∞`: the bounded operator
 `∏ᵢⱼ H^{s,p}(E, ℂ) → H^{s,p}_ℂ` sending a tuple `u` to the localizations of the complex functional
@@ -383,12 +355,13 @@ def complexBesselPotentialReconstruction :
     (ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) →L[ℂ] A.complexBesselPotentialSpace s p where
   toFun u := ⟨A.complexReconstructionAux s hp hp_top u, by
     rw [complexBesselPotentialSpace, LinearMap.mem_eqLocus, LinearMap.comp_apply,
-      ContinuousLinearMap.coe_coe, toDistrPi_complexReconstructionAux,
+      ContinuousLinearMap.coe_coe, toDistrPiCLM_complexReconstructionAux,
       complexProjection_complexProjection]⟩
-  map_add' u u' := Subtype.ext <| toDistrPi_injective <| by
-    simp only [Submodule.coe_add, map_add, toDistrPi_complexReconstructionAux]
-  map_smul' c u := Subtype.ext <| toDistrPi_injective <| by
-    simp only [Submodule.coe_smul, map_smul, toDistrPi_complexReconstructionAux, RingHom.id_apply]
+  map_add' u u' := Subtype.ext <| toDistrPiCLM_injective <| by
+    simp only [Submodule.coe_add, map_add, toDistrPiCLM_complexReconstructionAux]
+  map_smul' c u := Subtype.ext <| toDistrPiCLM_injective <| by
+    simp only [Submodule.coe_smul, map_smul, toDistrPiCLM_complexReconstructionAux,
+      RingHom.id_apply]
   cont := by
     refine Continuous.subtype_mk ?_ _
     exact (A.realReconstruction s hp hp_top).continuous.add
@@ -402,8 +375,8 @@ theorem toDistr_complexBesselPotentialReconstruction_apply
     (u : ι × Fin (Module.finrank ℝ F) → H^{s, p}(E, ℂ)) (k : ι × Fin (Module.finrank ℝ F)) :
     ((A.complexBesselPotentialReconstruction s hp hp_top u).val k).toDistr =
       A.complexProjection (fun l ↦ (u l).toDistr) k := by
-  have h := congrFun (A.toDistrPi_complexReconstructionAux s hp hp_top u) k
-  rwa [toDistrPi_apply, toDistrPi_apply] at h
+  have h := congrFun (A.toDistrPiCLM_complexReconstructionAux s hp hp_top u) k
+  rwa [toDistrPiCLM_apply, toDistrPiCLM_apply] at h
 
 /-- The complex reconstruction fixes the elements of the complex Bessel-potential space. -/
 @[simp]
@@ -430,8 +403,9 @@ theorem mem_complexBesselPotentialSpace_iff_exists_besselPotentialSpace
     refine (A.mem_complexBesselPotentialSpace_iff_exists_localization).2
       ⟨A.besselPotentialToDistribution s p ⟨a, ha⟩, A.besselPotentialToDistribution s p ⟨b, hb⟩,
         fun k ↦ ?_⟩
-    rw [localization_besselPotentialToDistribution, localization_besselPotentialToDistribution]
-    rfl
+    rw [localization_besselPotentialToDistribution, localization_besselPotentialToDistribution,
+      ← BesselPotentialSpace.toDistrCLM_apply, Pi.add_apply, Pi.smul_apply, map_add, map_smul,
+      BesselPotentialSpace.toDistrCLM_apply, BesselPotentialSpace.toDistrCLM_apply]
 
 end Reconstruction
 
@@ -445,12 +419,7 @@ variable (s₀ s₁ : ℝ) (p₀ p₁ : ℝ≥0∞) [Fact (1 ≤ p₀)] [Fact (1
 tempered distributions on the model space. -/
 private def complexBesselPotentialEmbed (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     A.complexBesselPotentialSpace s p →L[ℂ] (ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) :=
-  toDistrPi s p ∘L (A.complexBesselPotentialSpace s p).subtypeL
-
-private theorem complexBesselPotentialEmbed_apply (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (u : A.complexBesselPotentialSpace s p) :
-    A.complexBesselPotentialEmbed s p u = toDistrPi s p u.val :=
-  (rfl)
+  toDistrPiCLM E ℂ s p ∘L (A.complexBesselPotentialSpace s p).subtypeL
 
 /-- The **compatible couple `(H^{s₀,p₀}_ℂ, H^{s₁,p₁}_ℂ)`** of the complex Bessel-potential spaces of
 the square chart partition `A`, both embedded in the tuples of tempered distributions on the model
@@ -461,8 +430,8 @@ def complexBesselPotentialCouple :
       (ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) where
   embed₀ := A.complexBesselPotentialEmbed s₀ p₀
   embed₁ := A.complexBesselPotentialEmbed s₁ p₁
-  embed₀_injective _ _ h := Subtype.ext (toDistrPi_injective h)
-  embed₁_injective _ _ h := Subtype.ext (toDistrPi_injective h)
+  embed₀_injective _ _ h := Subtype.ext (toDistrPiCLM_injective h)
+  embed₁_injective _ _ h := Subtype.ext (toDistrPiCLM_injective h)
 
 variable {s₀ s₁ p₀ p₁}
 
@@ -470,13 +439,13 @@ variable {s₀ s₁ p₀ p₁}
 theorem complexBesselPotentialCouple_embed₀_apply (u : A.complexBesselPotentialSpace s₀ p₀)
     (k : ι × Fin (Module.finrank ℝ F)) :
     (A.complexBesselPotentialCouple s₀ s₁ p₀ p₁).embed₀ u k = (u.val k).toDistr :=
-  congrFun (toDistrPi_apply u.val) k
+  congrFun (toDistrPiCLM_apply u.val) k
 
 @[simp]
 theorem complexBesselPotentialCouple_embed₁_apply (u : A.complexBesselPotentialSpace s₁ p₁)
     (k : ι × Fin (Module.finrank ℝ F)) :
     (A.complexBesselPotentialCouple s₀ s₁ p₀ p₁).embed₁ u k = (u.val k).toDistr :=
-  congrFun (toDistrPi_apply u.val) k
+  congrFun (toDistrPiCLM_apply u.val) k
 
 /-- The elements of the sum space `H^{s₀,p₀}_ℂ + H^{s₁,p₁}_ℂ` of `A` are tuples of localizations of
 complex functionals: they are fixed by the projection onto these tuples. -/
@@ -544,12 +513,12 @@ private def single [DecidableEq ι] (s : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)] 
   A.complexBesselPotentialReconstruction s hp hp_top ∘L
     ContinuousLinearMap.single ℂ (fun _ ↦ H^{s, p}(E, ℂ)) k
 
-private theorem toDistrPi_single_apply [DecidableEq ι] (s : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (k : ι × Fin (Module.finrank ℝ F))
+private theorem toDistr_single_apply [DecidableEq ι] (s : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (k l : ι × Fin (Module.finrank ℝ F))
     (x : H^{s, p}(E, ℂ)) :
-    toDistrPi s p (A.single s hp hp_top k x).val = A.complexProjection (Pi.single k x.toDistr) := by
-  rw [← toDistrPi_single, toDistrPi_apply, toDistrPi_apply]
-  ext1 l
+    ((A.single s hp hp_top k x).val l).toDistr =
+      A.complexProjection (Pi.single k x.toDistr) l := by
+  rw [← toDistrPiCLM_single (E := E) (F := ℂ) (s := s) (p := p) k x, toDistrPiCLM_apply]
   exact A.toDistr_complexBesselPotentialReconstruction_apply s hp hp_top _ l
 
 variable (hp₀ : 1 < p₀) (hp₀_top : p₀ ≠ (∞ : ℝ≥0∞)) (hp₁ : 1 < p₁) (hp₁_top : p₁ ≠ (∞ : ℝ≥0∞))
@@ -562,9 +531,9 @@ private theorem single_compatible [DecidableEq ι] (k : ι × Fin (Module.finran
   have hy : ((𝓗).interFst y).toDistr = ((𝓗).interSnd y).toDistr := by
     simpa using (𝓗).embed₀_interFst y
   rw [CompatibleCouple.sumSpaceEmbed_fstToSum, CompatibleCouple.sumSpaceEmbed_sndToSum]
-  change A.complexBesselPotentialEmbed s₀ p₀ _ = A.complexBesselPotentialEmbed s₁ p₁ _
-  rw [complexBesselPotentialEmbed_apply, complexBesselPotentialEmbed_apply,
-    toDistrPi_single_apply, toDistrPi_single_apply, hy]
+  ext1 l
+  rw [complexBesselPotentialCouple_embed₀_apply, complexBesselPotentialCouple_embed₁_apply,
+    toDistr_single_apply, toDistr_single_apply, hy]
 
 /-- Reconstructing from the slot `k` an element of the Euclidean sum space gives, in the tuples of
 tempered distributions, the projection of its distribution placed in the slot `k`. -/
@@ -582,9 +551,9 @@ private theorem sumSpaceEmbed_sumLift_single [DecidableEq ι] (k : ι × Fin (Mo
   simp only [map_add, ContinuousLinearMap.comp_apply, CompatibleCouple.sumSpaceEmbed_fstToSum,
     CompatibleCouple.sumSpaceEmbed_sndToSum, CompatibleCouple.besselPotentialSpace_embed₀_apply,
     CompatibleCouple.besselPotentialSpace_embed₁_apply, Pi.single_add]
-  change A.complexBesselPotentialEmbed s₀ p₀ _ + A.complexBesselPotentialEmbed s₁ p₁ _ = _
-  rw [complexBesselPotentialEmbed_apply, complexBesselPotentialEmbed_apply,
-    toDistrPi_single_apply, toDistrPi_single_apply]
+  ext1 l
+  rw [Pi.add_apply, Pi.add_apply, complexBesselPotentialCouple_embed₀_apply,
+    complexBesselPotentialCouple_embed₁_apply, toDistr_single_apply, toDistr_single_apply]
 
 end Morphisms
 
@@ -609,10 +578,10 @@ private def toTuple :
   ContinuousLinearMap.pi fun k ↦ ((𝓔 : (𝓗).ComplexMethodSpace θ →L[ℂ] _)) ∘L
     ComplexMethodSpace.map θ (A.component s₀ p₀ k) (A.component s₁ p₁ k) (A.component_compatible k)
 
-private theorem toDistrPi_toTuple (u : (𝓒).ComplexMethodSpace θ) :
-    toDistrPi _ p (A.toTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp u) =
+private theorem toDistrPiCLM_toTuple (u : (𝓒).ComplexMethodSpace θ) :
+    toDistrPiCLM E ℂ _ p (A.toTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp u) =
       (𝓒).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
-  rw [toDistrPi_apply]
+  rw [toDistrPiCLM_apply]
   ext1 k
   rw [toTuple, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe,
@@ -622,7 +591,7 @@ private theorem toDistrPi_toTuple (u : (𝓒).ComplexMethodSpace θ) :
 private theorem toTuple_mem (u : (𝓒).ComplexMethodSpace θ) :
     A.toTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp u ∈
       A.complexBesselPotentialSpace ((1 - θ) * s₀ + θ * s₁) p := by
-  rw [mem_complexBesselPotentialSpace, ← toDistrPi_apply, toDistrPi_toTuple,
+  rw [mem_complexBesselPotentialSpace, ← toDistrPiCLM_apply, toDistrPiCLM_toTuple,
     complexProjection_sumSpaceEmbed_complexBesselPotentialCouple]
 
 /-- The sum over the slots `k` of the reconstructions from the slot `k` of the Euclidean
@@ -639,13 +608,13 @@ private def ofTuple [DecidableEq ι] :
 private theorem sumSpaceEmbed_toSum_ofTuple [DecidableEq ι]
     (w : ι × Fin (Module.finrank ℝ F) → H^{(1 - θ) * s₀ + θ * s₁, p}(E, ℂ)) :
     (𝓒).sumSpaceEmbed (ComplexMethodSpace.toSum (A.ofTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp w)) =
-      A.complexProjection (toDistrPi _ p w) := by
+      A.complexProjection (toDistrPiCLM E ℂ _ p w) := by
   simp only [ofTuple, FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.comp_apply, map_sum,
     ContinuousLinearEquiv.coe_coe,
     ComplexMethodSpace.toSum_map, sumSpaceEmbed_sumLift_single,
     sumSpaceEmbed_toSum_besselPotentialSpaceComplexMethodContinuousLinearEquiv_symm_apply,
     ContinuousLinearMap.proj_apply]
-  rw [← map_sum, toDistrPi_apply, ← Finset.univ_sum_single fun k ↦ (w k).toDistr]
+  rw [← map_sum, toDistrPiCLM_apply, ← Finset.univ_sum_single fun k ↦ (w k).toDistr]
 
 /-- **Complex interpolation of the Bessel-potential spaces of a vector bundle.** Let
 `1 < p₀, p₁ < ∞`, `0 < θ < 1`, `s_θ = (1 - θ) s₀ + θ s₁` and
@@ -661,15 +630,15 @@ def complexBesselPotentialCoupleComplexMethodEquiv :
       (A.toTuple_mem hp₀ hp₀_top hp₁ hp₁_top hθ hp))
     (A.ofTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp ∘L
       (A.complexBesselPotentialSpace ((1 - θ) * s₀ + θ * s₁) p).subtypeL)
-    (ContinuousLinearMap.ext fun v ↦ Subtype.ext <| toDistrPi_injective <| by
+    (ContinuousLinearMap.ext fun v ↦ Subtype.ext <| toDistrPiCLM_injective <| by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_codRestrict_apply,
-        toDistrPi_toTuple, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-        sumSpaceEmbed_toSum_ofTuple, ContinuousLinearMap.id_apply, toDistrPi_apply]
+        toDistrPiCLM_toTuple, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+        sumSpaceEmbed_toSum_ofTuple, ContinuousLinearMap.id_apply, toDistrPiCLM_apply]
       exact (A.mem_complexBesselPotentialSpace).1 v.property)
     (ContinuousLinearMap.ext fun u ↦ ComplexMethodSpace.ext <| (𝓒).sumSpace_ext <| by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         Submodule.subtypeL_apply, ContinuousLinearMap.coe_codRestrict_apply,
-        sumSpaceEmbed_toSum_ofTuple, toDistrPi_toTuple,
+        sumSpaceEmbed_toSum_ofTuple, toDistrPiCLM_toTuple,
         complexProjection_sumSpaceEmbed_complexBesselPotentialCouple,
         ContinuousLinearMap.id_apply])
 
@@ -680,8 +649,9 @@ theorem toDistr_complexBesselPotentialCoupleComplexMethodEquiv_apply
     (u : (𝓒).ComplexMethodSpace θ) (k : ι × Fin (Module.finrank ℝ F)) :
     ((A.complexBesselPotentialCoupleComplexMethodEquiv hp₀ hp₀_top hp₁ hp₁_top hθ hp u).val
       k).toDistr = (𝓒).sumSpaceEmbed (ComplexMethodSpace.toSum u) k := by
-  rw [← A.toDistrPi_toTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp u, toDistrPi_apply]
-  rfl
+  rw [← A.toDistrPiCLM_toTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp u, toDistrPiCLM_apply,
+    complexBesselPotentialCoupleComplexMethodEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+    ContinuousLinearMap.coe_codRestrict_apply]
 
 /-- The inverse of the isomorphism `[H^{s₀,p₀}_ℂ, H^{s₁,p₁}_ℂ]_θ ≃L[ℂ] H^{s_θ,p_θ}_ℂ` sends `v` to
 the element of the interpolation space with the tempered distributions of the components of `v`.
@@ -712,8 +682,9 @@ theorem exists_complexMethodSpace_toSum_eq_iff_memSobolev (u : (𝓒).SumSpace) 
       hθ hp]
     exact BesselPotentialSpace.memSobolev_toDistr _
   · intro hu
-    have hw : toDistrPi _ p (fun k ↦ (hu k).toBesselPotentialSpace) = (𝓒).sumSpaceEmbed u := by
-      rw [toDistrPi_apply]
+    have hw : toDistrPiCLM E ℂ _ p (fun k ↦ (hu k).toBesselPotentialSpace) =
+        (𝓒).sumSpaceEmbed u := by
+      rw [toDistrPiCLM_apply]
       exact funext fun k ↦ MemSobolev.toBesselPotentialSpace_toDistr (hu k)
     refine ⟨A.ofTuple hp₀ hp₀_top hp₁ hp₁_top hθ hp fun k ↦ (hu k).toBesselPotentialSpace,
       (𝓒).sumSpace_ext ?_⟩
