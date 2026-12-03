@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainPrimeGain
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Admissible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainSize
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ModOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
@@ -65,32 +62,6 @@ theorem liftRowCost_def (j : ℕ) :
     D.liftRowCost j = ∑ τ, ∑ i ∈ range (k + j * t), jetSize c
       ((ThetaLift.liftDiagram k t j (if τ ∈ D.aPlaces then x * D.b else 0)
         (D.cutoffWeight τ) (r ^ 8)).rowLen i) := (rfl)
-
--- Multiplying the two auxiliary prime windows gives the window for their product.
-private theorem auxiliaryLevel_mem_Icc :
-    (D.p₀ : ℝ) * D.p₁ ∈ Set.Icc ((D.b : ℝ) ^ 20) ((D.b : ℝ) ^ 22) := by
-  constructor
-  -- Split each exponent to match the two individual prime windows.
-  · rw [show (20 : ℕ) = 10 + 10 by decide, pow_add]
-    exact_mod_cast Nat.mul_le_mul D.p₀_mem.1 D.p₁_mem.1
-  · rw [show (22 : ℕ) = 11 + 11 by decide, pow_add]
-    exact_mod_cast Nat.mul_le_mul D.p₀_mem.2 D.p₁_mem.2
-
-/-- On admissible data the logarithmic jet scale `log(M/Ω)` lies between `20 log b` and
-`23 log b`, where `M` is the product of the two auxiliary primes. -/
-theorem log_auxiliaryLevel_div_jetScale_mem_Icc :
-    log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField (22 * D.e))) ∈
-      Set.Icc (20 * log (D.b : ℝ)) (23 * log (D.b : ℝ)) := by
-  have hm := pow_le_pow_left₀ (sqrt_nonneg (x : ℝ)) D.length_mem.1 2
-  rw [sq_sqrt (Nat.cast_nonneg x)] at hm
-  have hdyadic := pow_le_pow_left₀ (by positivity : 0 ≤ (2 : ℝ) ^ D.e) D.length_mem.2 22
-  have hsqrt : √(x : ℝ) ^ 22 = (x : ℝ) ^ 11 := by
-    -- Pair the square-root factors before applying the square identity.
-    rw [show 22 = 2 * 11 by decide, pow_mul, sq_sqrt (Nat.cast_nonneg x)]
-  rw [mul_pow, ← pow_mul', hsqrt] at hdyadic
-  have hxb : x ^ 13 ≤ D.b := D.pow_x_le_b (by decide)
-  exact P.log_M_div_jetScale_hostField_mem_Icc D.constant_le D.log_b_pow_le
-    (m := 2 ^ D.e) (by exact_mod_cast hm) (by rw [← pow_mul']) hdyadic hxb D.auxiliaryLevel_mem_Icc
 
 /-- The sum of the row costs of the lifts is bounded by the reference cost of the long
 rows and direction rows, plus half the error unit `f * a * (log b)^3`. -/
@@ -186,10 +157,8 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     let k := (3 : ℕ) ^ D.e' + 1 - m
     let a := x * D.b
     let f := Fintype.card (ZMod (P.q₁ s))ˣ
-    let c := log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField s))
     let κ := fun τ ↦ (D.cutoffWeight τ : ℝ)
-    let main := (m : ℝ) * k * directionAmount univ D.cutoffWeight c (fun τ ↦
-      P.placePrimeSum s a κ (κ τ) τ)
+    let main := D.mainAmount
     let gain := chainPrimeGain P.d a m k D.aPlaces (a : ℝ) κ
       (fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
     (∑ j ∈ range m, D.liftRowCost j) - D.aPlaces.card * (a : ℝ) * log (D.N : ℝ) ≤
@@ -197,7 +166,7 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
         2 * (∑ p ∈ (Nat.primesLE a).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1),
           gain p * log p) + (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 +
         32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
-  intro s m k a f c κ main gain
+  intro s m k a f κ main gain
   let expected := (a : ℝ) * (log a - (𝔼 τ, log (κ τ)) + (logDerivMean P.d 1 1).re)
   have hκ (τ) : a / (D.x₁ : ℝ) ≤ κ τ ∧ κ τ ≤ a := by
     have h := D.cutoffWeight_mem_Icc τ
@@ -231,7 +200,14 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     exact_mod_cast (card_le_univ D.aPlaces)
   have hnonneg : 0 ≤ 32 * (a : ℝ) * log (D.b : ℝ) := by positivity
   have herr := mul_le_mul_of_nonneg_right hcard hnonneg
-  dsimp only [main, G, c] at hcost ⊢
-  linarith only [D.sum_liftRowCost_le, hcost, herr]
+  dsimp only [main, G] at hcost ⊢
+  rw [mainAmount_def, AdmissibleData.directionAmount_def]
+  simp only [OneSidedBound.directionAmount_def, Parameters.primeSum_def, ← cutoffWeight_def]
+    at hcost ⊢
+  dsimp only [s, a, κ, k, m] at hcost herr ⊢
+  have hrows := D.sum_liftRowCost_le
+  dsimp only at hrows
+  simp only [Nat.cast_pow, Nat.cast_ofNat] at hcost hrows herr ⊢
+  linarith only [hrows, hcost, herr]
 
 end TauCeti.OneSidedBound.AdmissibleData
