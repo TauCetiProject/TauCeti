@@ -14,10 +14,12 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
-# Examples of the `p`-power commutator subspace of a group algebra
+# Examples for `C_p`: `p`-regular classes, the `p`-power commutator subspace, and simple modules
 
-Examples of the count `TauCeti.finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra` for
-`C_p = Multiplicative (ZMod p)` over any field `k` of characteristic `p`:
+For `C_p = Multiplicative (ZMod p)` over any field `k` of characteristic `p`, this file computes
+the `p`-regular classes of `C_p`, instances of the count
+`TauCeti.finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra`, and the simple
+`k[C_p]`-modules, checking that there are as many simple modules as `p`-regular classes:
 
 * the only `p`-regular class of `C_p` is the class of `1`, so `k[C_p] / T(k[C_p])` is
   one-dimensional;
@@ -26,7 +28,7 @@ Examples of the count `TauCeti.finrank_quotient_pPowerCommutatorSubmodule_monoid
   number of conjugacy classes.
 * `k[C_p]` has exactly one simple module up to isomorphism, the trivial module
   `k[C_p] ⧸ ker ε` of the augmentation `ε`, matching the single `p`-regular class: `k[C_p]` is a
-  local ring.
+  local ring, so its augmentation is a local homomorphism.
 -/
 
 public section
@@ -89,32 +91,22 @@ noncomputable abbrev trivialQuotient : Type _ :=
     RingHom.ker (MonoidAlgebra.augmentation k (Multiplicative (ZMod p)))
 
 omit [CharP k p] in
-private theorem isMaximal_ker_augmentation :
-    (RingHom.ker (MonoidAlgebra.augmentation k (Multiplicative (ZMod p)))).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective _ fun a ↦
-    ⟨MonoidAlgebra.single 1 a, MonoidAlgebra.augmentation_single _ _ _⟩
-
-omit [CharP k p] in
 /-- **The trivial `k[C_p]`-module is simple.** -/
 theorem isSimpleModule_trivialQuotient :
     IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) (trivialQuotient p k) :=
-  isSimpleModule_iff_quot_maximal.2 ⟨_, isMaximal_ker_augmentation p k, ⟨LinearEquiv.refl _ _⟩⟩
+  TauCeti.MonoidAlgebra.isSimpleModule_quotient_ker_augmentation k _
 
 /-- **`k[C_p]` has a single simple module**, matching its single `p`-regular class
 (`card_pRegularConjClasses_multiplicative_zmod`): over a field of characteristic `p`, every simple
-`k[C_p]`-module is isomorphic to the trivial module, since `k[C_p]` is a local ring. -/
+`k[C_p]`-module is isomorphic to the trivial module, since the augmentation of `k[C_p]` is a local
+homomorphism. -/
 theorem nonempty_linearEquiv_trivialQuotient (M : Type*) [AddCommGroup M]
     [Module (MonoidAlgebra k (Multiplicative (ZMod p))) M]
     [IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) M] :
     Nonempty (M ≃ₗ[MonoidAlgebra k (Multiplicative (ZMod p))] trivialQuotient p k) := by
-  have hpG : IsPGroup p (Multiplicative (ZMod p)) :=
-    IsPGroup.of_card (n := 1) (by simp)
-  have : IsLocalRing (MonoidAlgebra k (Multiplicative (ZMod p))) :=
-    TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup (by simp) hpG
-  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 ‹_›
-  have hIJ : I = RingHom.ker (MonoidAlgebra.augmentation k (Multiplicative (ZMod p))) :=
-    (IsLocalRing.eq_maximalIdeal hI).trans
-      (IsLocalRing.eq_maximalIdeal (isMaximal_ker_augmentation p k)).symm
-  exact ⟨e.trans (Submodule.quotEquivOfEq _ _ hIJ)⟩
+  have : NeZero p := ⟨hp.out.ne_zero⟩
+  have hpG : IsPGroup p (Multiplicative (ZMod p)) := IsPGroup.of_card (n := 1) (by simp)
+  have := TauCeti.MonoidAlgebra.isLocalHom_augmentation_of_isPGroup (R := k) (by simp) hpG
+  exact TauCeti.MonoidAlgebra.nonempty_linearEquiv_quotient_ker_augmentation M
 
 end TauCeti.PRegularClassesExamples
