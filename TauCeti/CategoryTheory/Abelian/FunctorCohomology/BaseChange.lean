@@ -175,6 +175,17 @@ theorem HasFlatBaseChange.bijective {N : C ⥤ AddCommGrpCat.{w}} (h : HasFlatBa
     (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ) : Function.Bijective (extBaseChange.{t} M N Φ n) :=
   (hasFlatBaseChange_iff.{t} N).1 h S M Φ n
 
+private theorem bijective_iff_of_linearEquiv_square {R M₁ M₂ M₃ M₄ : Type*} [CommRing R]
+    [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃] [AddCommGroup M₄]
+    [Module R M₁] [Module R M₂] [Module R M₃] [Module R M₄] {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄}
+    (eL : M₂ ≃ₗ[R] M₁) (eR : M₄ ≃ₗ[R] M₃) (h : eR.toLinearMap.comp g = f.comp eL.toLinearMap) :
+    Function.Bijective f ↔ Function.Bijective g := by
+  have hfn : ⇑eR ∘ ⇑g = ⇑f ∘ ⇑eL := by
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
+      ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
+  rw [← Function.Bijective.of_comp_iff' eR.bijective g, hfn,
+    Function.Bijective.of_comp_iff f eL.bijective]
+
 /-- Flat base change is preserved along isomorphisms of the source functor `N`. -/
 theorem HasFlatBaseChange.of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N')
     (h : HasFlatBaseChange.{t} N) : HasFlatBaseChange.{t} N' := by
@@ -188,15 +199,7 @@ theorem HasFlatBaseChange.of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N')
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.lTensor_tmul,
       ExtWithAction.toExt_precompLinearEquiv, extBaseChange_tmul]
     exact (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
-  let eL := (ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M
-  let eR := ExtWithAction.precompLinearEquiv
-    (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n
-  have heq : extBaseChange.{t} M N' Φ n =
-      eR.symm.toLinearMap.comp ((extBaseChange.{t} M N Φ n).comp eL.toLinearMap) := by
-    rw [← hcomp, ← LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
-      LinearEquiv.refl_toLinearMap, LinearMap.id_comp]
-  rw [heq]
-  exact eR.symm.bijective.comp ((h.bijective S M Φ n).comp eL.bijective)
+  exact (bijective_iff_of_linearEquiv_square _ _ hcomp).1 (h.bijective S M Φ n)
 
 /-- Isomorphic functors simultaneously have flat base change. -/
 theorem hasFlatBaseChange_iff_of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N') :
@@ -242,12 +245,8 @@ theorem bijective_extBaseChange_free {Y : C ⥤ Type w} [Y.IsCorepresentable]
       -- `m ⊗ₜ[S] y` has type `M ⊗[S] Φ.obj A`, which is only defeq to
       -- `(Φ ⋙ tensorLeft (ModuleCat.of S M)).obj A`, so `simp` needs the functor specified.
       rw [e.toExt_extWithActionFreeZeroLinearEquiv (Φ ⋙ tensorLeft (ModuleCat.of S M))]
-    have heq : extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0 =
-        e₂.toLinearMap.comp (e₁.lTensor M).symm.toLinearMap := by
-      rw [← hsq, LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
-        LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
-    rw [heq]
-    exact e₂.bijective.comp (e₁.lTensor M).symm.bijective
+    exact (bijective_iff_of_linearEquiv_square (e₁.lTensor M) (LinearEquiv.refl S _)
+      (by simpa using hsq.symm)).2 e₂.bijective
   | succ n =>
     have hsub (Ψ : C ⥤ ModuleCat.{w} S) :
         Subsingleton (ExtWithAction (moduleScalarAction Ψ) (Y ⋙ AddCommGrpCat.free) (n + 1)) :=
