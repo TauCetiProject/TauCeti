@@ -84,10 +84,11 @@ theorem isLyapunovStable_iff :
 nonnegative time. -/
 theorem IsLyapunovStable.eq_of_mem_forwardSolutions (h : IsLyapunovStable f x)
     (hγ : γ ∈ forwardSolutions f x) {t : ℝ} (ht : 0 ≤ t) : γ t = x := by
-  by_contra hne
-  obtain ⟨δ, hδ, hclose⟩ := isLyapunovStable_iff.mp h _ (dist_pos.mpr hne)
+  apply eq_of_forall_dist_le
+  intro ε hε
+  obtain ⟨δ, hδ, hclose⟩ := isLyapunovStable_iff.mp h ε hε
   have hxx : dist x x < δ := by simpa only [dist_self]
-  exact (lt_irrefl _) ((hclose x hxx).2 γ hγ t ht)
+  exact ((hclose x hxx).2 γ hγ t ht).le
 
 /-- A Lyapunov stable point `x` of `f` is an equilibrium: `f x = 0`. -/
 theorem IsLyapunovStable.eq_zero (h : IsLyapunovStable f x) : f x = 0 := by
