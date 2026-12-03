@@ -70,12 +70,11 @@ variable (k : Type u) [Field k]
 `2` and dominant dimension `2`. -/
 example : IsAuslanderAlgebra (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) ∧
     globalDimension.{u} (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 ∧
-    dominantDimension (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 :=
-  ⟨isAuslanderAlgebra_end k _ (isAdditiveGenerator_self_biprod_residueFG
-      (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) DualNumber.eps_mul_eps),
-    IsAdditiveGenerator.globalDimension_moduleEnd_eq_two_and_dominantDimension_moduleEnd_eq_two k
-      (isAdditiveGenerator_self_biprod_residueFG
-        (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) DualNumber.eps_mul_eps)
+    dominantDimension (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 := by
+  have hM := isAdditiveGenerator_self_biprod_residueFG
+    (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) DualNumber.eps_mul_eps
+  exact ⟨isAuslanderAlgebra_end k _ hM,
+    IsAdditiveGenerator.globalDimension_moduleEnd_eq_two_and_dominantDimension_moduleEnd_eq_two k hM
       fun _ ↦ DualNumber.not_isReduced (R := k) inferInstance⟩
 
 /-- *isGeneratorCogenerator_dualNumber*: `B ⊕ k` and `B` are generator-cogenerators of `mod B`.
