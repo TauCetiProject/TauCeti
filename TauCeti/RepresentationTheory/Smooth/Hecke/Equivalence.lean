@@ -70,8 +70,8 @@ private def representationOfHeckeModuleOp (g : G) : Module.End A M :=
   (TensorOverSelf.lift (translatedAction μ g) fun f h m ↦ by
     simp only [translatedAction_apply, HeckeAlgebra.toCompactlySupported_mul,
       ← μ.convolution_compactlySupportedRep_left, smul_smul, ← Unitization.inr_mul]
-    rw [← HeckeAlgebra.toCompactlySupported_mul, ← HeckeAlgebra.linearEquiv_apply,
-      ← HeckeAlgebra.linearEquiv_symm_apply, LinearEquiv.symm_apply_apply]).comp
+    rw [← HeckeAlgebra.toCompactlySupported_mul,
+      HeckeAlgebra.ofCompactlySupported_toCompactlySupported]).comp
     (TensorOverSelf.mulLinearEquiv hM).symm.toLinearMap
 
 private theorem representationOfHeckeModuleOp_apply_smul (g : G) (f : HeckeAlgebra μ) (m : M) :
@@ -138,8 +138,7 @@ theorem representationOfHeckeModule_apply_normalizedIndicator_smul (g : G) (U : 
         Unitization A (HeckeAlgebra μ)) • m := by
   rw [representationOfHeckeModule_apply_smul, HeckeAlgebra.normalizedIndicator_eq_smul hvol,
     HeckeAlgebra.toCompactlySupported_smul, map_smul,
-    compactlySupportedRep_apply_compactOpenIndicator, ← HeckeAlgebra.linearEquiv_symm_apply,
-    map_smul, HeckeAlgebra.linearEquiv_symm_apply]
+    compactlySupportedRep_apply_compactOpenIndicator, HeckeAlgebra.ofCompactlySupported_smul]
 
 instance isSmooth_representationOfHeckeModule : (representationOfHeckeModule μ hM).IsSmooth where
   isOpen_stabilizer m := by
@@ -181,10 +180,9 @@ theorem integratedAction_representationOfHeckeModule (f : HeckeAlgebra μ) (m : 
   rw [integratedAction_regular, moduleActionIntertwiningMap_apply,
     moduleActionIntertwiningMap_apply] at h
   rw [← HeckeAlgebra.toCompactlySupported_mul] at h
-  simp only [← HeckeAlgebra.linearEquiv_symm_apply, ← HeckeAlgebra.linearEquiv_apply,
-    LinearEquiv.symm_apply_apply] at h
+  simp only [HeckeAlgebra.ofCompactlySupported_toCompactlySupported] at h
   rw [Unitization.inr_mul, mul_smul, he] at h
-  simpa only [HeckeAlgebra.linearEquiv_apply] using h.symm
+  exact h.symm
 
 /-- Integrating and extending by coefficient scalars recovers the original unitization action. -/
 @[simp]
