@@ -44,7 +44,10 @@ The same localness holds for ideals and elements, for any localizations `B[1/gáµ
 semiring: an ideal whose images in all the `B[1/gáµ¢]` are the unit ideal is the unit ideal
 (`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and two elements whose images all agree are equal
 (`IsLocalization.Away.eq_of_span_eq_top`, with the zero form
-`IsLocalization.Away.eq_zero_of_span_eq_top`).
+`IsLocalization.Away.eq_zero_of_span_eq_top`). Mathlib states these for a subset of generators as
+`Submodule.eq_top_of_isLocalized'_span`, `Module.eq_of_isLocalized_span` and
+`Module.eq_zero_of_isLocalized_span`; here the family is indexed and may repeat elements, and
+`IsLocalization.Away.eq_of_span_eq_top` follows the proof of `Module.eq_of_isLocalized_span`.
 
 ## References
 
