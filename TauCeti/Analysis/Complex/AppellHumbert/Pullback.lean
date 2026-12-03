@@ -96,19 +96,61 @@ theorem pullback_pullback (D : AppellHumbertData K) (B : W →L[ℂ] U) (hB : Se
   · funext l
     simp only [pullback_semichar, ContinuousLinearMap.comp_apply]
 
+/-- Pullback preserves the zero datum. -/
+@[simp]
+theorem pullback_zero (A : V →L[ℂ] W) (hA : Set.MapsTo A L M) :
+    (0 : AppellHumbertData M).pullback A hA = 0 := by
+  apply AppellHumbertData.ext
+  · ext u v
+    simp
+  · funext l
+    simp
+
+/-- Pullback preserves addition of data. -/
+@[simp]
+theorem pullback_add (D D' : AppellHumbertData M) (A : V →L[ℂ] W)
+    (hA : Set.MapsTo A L M) : (D + D').pullback A hA = D.pullback A hA + D'.pullback A hA := by
+  apply AppellHumbertData.ext
+  · ext u v
+    simp
+  · funext l
+    simp
+
+/-- Pullback along a fixed period-preserving map as an additive homomorphism of data. -/
+noncomputable def pullbackAddHom (A : V →L[ℂ] W) (hA : Set.MapsTo A L M) :
+    AppellHumbertData M →+ AppellHumbertData L where
+  toFun D := D.pullback A hA
+  map_zero' := pullback_zero A hA
+  map_add' D D' := pullback_add D D' A hA
+
+/-- The additive homomorphism evaluates to the pullback of the datum. -/
+@[simp]
+theorem pullbackAddHom_apply (A : V →L[ℂ] W) (hA : Set.MapsTo A L M)
+    (D : AppellHumbertData M) : pullbackAddHom A hA D = D.pullback A hA := (rfl)
+
+/-- Pullback commutes with negation of the datum. -/
+@[simp]
+theorem pullback_neg (D : AppellHumbertData M) (A : V →L[ℂ] W)
+    (hA : Set.MapsTo A L M) : (-D).pullback A hA = -D.pullback A hA := by
+  simpa only [pullbackAddHom_apply] using (pullbackAddHom A hA).map_neg D
+
+/-- Pullback preserves subtraction of data. -/
+@[simp]
+theorem pullback_sub (D D' : AppellHumbertData M) (A : V →L[ℂ] W)
+    (hA : Set.MapsTo A L M) : (D - D').pullback A hA = D.pullback A hA - D'.pullback A hA := by
+  simpa only [pullbackAddHom_apply] using (pullbackAddHom A hA).map_sub D D'
+
 /-- Pullback commutes with taking a natural multiple of the datum. -/
 @[simp]
 theorem pullback_nsmul (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) (n : ℕ) : (n • D).pullback A hA = n • D.pullback A hA := by
-  apply AppellHumbertData.ext
-  · ext u v
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      simpa only [succ_nsmul, form_add, add_apply, pullback_form_apply] using
-        congrArg (· + D.form (A u) (A v)) ih
-  · funext l
-    simp
+  simpa only [pullbackAddHom_apply] using (pullbackAddHom A hA).map_nsmul n D
+
+/-- Pullback commutes with taking an integer multiple of the datum. -/
+@[simp]
+theorem pullback_zsmul (D : AppellHumbertData M) (A : V →L[ℂ] W)
+    (hA : Set.MapsTo A L M) (n : ℤ) : (n • D).pullback A hA = n • D.pullback A hA := by
+  simpa only [pullbackAddHom_apply] using (pullbackAddHom A hA).map_zsmul n D
 
 /-- Precomposing a theta function produces a theta function of the pulled-back datum. -/
 theorem comp_mem_thetaSpace_pullback {D : AppellHumbertData M} {f : W → ℂ}
