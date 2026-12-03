@@ -25,7 +25,9 @@ for an object property whose objects admit suitable projective or injective pres
 
 The positive left orthogonal of any object property is resolving precisely when every object
 is a quotient of an object in the orthogonal. This holds in particular when there are enough
-projectives. The positive right orthogonal satisfies the dual criterion.
+projectives. The positive right orthogonal satisfies the dual criterion. For the two halves of
+a cotorsion pair in Krause's sense, the required epimorphisms and monomorphisms come from
+the approximation sequences, as in his Lemma 7.1.12.
 
 ## References
 
@@ -34,6 +36,8 @@ projectives. The positive right orthogonal satisfies the dual criterion.
   Lemma 7.1, pp. 2283–2284.
 * Maurice Auslander and Idun Reiten, *Applications of contravariantly finite subcategories*,
   Advances in Mathematics 86 (1991), 111–152, §3, Lemmas 3.1(a) and 3.2(a).
+* Henning Krause, *Homological Theory of Representations*, Cambridge University Press, 2021,
+  §7.1, Lemma 7.1.12, for resolving and coresolving classes in a cotorsion pair.
 -/
 
 public section
