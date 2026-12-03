@@ -22,7 +22,8 @@ underlying strictly convex billiard table (`TauCeti.ConvexTable.billiardLift_eq_
 That map is `C^n` on its strip `ℝ × (-1, 1)` when the table is `C^(n+1)`
 (`TauCeti.StrictConvexBilliardTable.contDiffOn_nextCollision`), the implicit function theorem
 applied to the generating function, and `arccos` is smooth on `(-1, 1)`. So for `n + 1 ≤ k` the
-lift is `C^n` on the open strip (`TauCeti.ConvexTable.contDiffOn_billiardLift`), and so is its
+lift is `C^n` on the open strip (`TauCeti.ConvexTable.contDiffOn_billiardLift`; for `k ≥ 2` it is
+differentiable there, `TauCeti.ConvexTable.differentiableAt_billiardLift`), and so is its
 inverse `(s, δ) ↦ (s₁ − ℓ, π − δ₁)` with `(s₁, δ₁) = F(s, π − δ)`
 (`TauCeti.ConvexTable.billiardLift_billiardLiftInv`,
 `TauCeti.ConvexTable.billiardLiftInv_billiardLift`), by time reversal
@@ -84,6 +85,13 @@ theorem contDiffOn_billiardLift {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
         (Real.contDiffAt_arccos hw.1.ne' hw.2.ne) ?_
       simpa [comp_def] using (contDiff_snd.comp_contDiffOn hB) x hx
   exact hG.congr fun x hx => T.billiardLift_eq_nextCollision hx.2
+
+/-- If the table is `C²`, the billiard lift is differentiable at every state of the open strip. -/
+theorem differentiableAt_billiardLift (hk : 2 ≤ k) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Ioo 0 Real.pi) :
+    DifferentiableAt ℝ T.billiardLift p :=
+  ((T.contDiffOn_billiardLift (n := 1)
+    (by rw [one_add_one_eq_two]; exact WithTop.coe_le_coe.2 hk)).differentiableOn
+      one_ne_zero).differentiableAt ((isOpen_univ.prod isOpen_Ioo).mem_nhds hp)
 
 /-- If the table is `C^(n+1)`, the inverse lift is `C^n` on the open strip. -/
 theorem contDiffOn_billiardLiftInv {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :

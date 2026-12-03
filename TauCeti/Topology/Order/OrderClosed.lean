@@ -49,7 +49,7 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
   no limit in `α`.
 * `TauCeti.not_tendsto_nhds_of_continuousAt_comp_eq`: a sequence `ℕ → β` whose image under a
   continuous map `β → α` is unbounded above converges to no limit in `β`.
-* `TauCeti.isOpen_setOf_mem_Ioo_add`: the window `{(a, b) | a < b < a + c}` is open.
+* `TauCeti.isOpen_setOfPred_mem_Ioo_add`: the window `{(a, b) | a < b < a + c}` is open.
 * `TauCeti.inter_closure_subset_setOf_le`: if, inside an open set `U`, a set `Ω` is the strict
   sublevel set `{z | f z < g z}` of two functions continuous on `U`, then inside `U` the closure of
   `Ω` lies in `{z | f z ≤ g z}`. This is the local form of Mathlib's `closure_lt_subset_le`.
@@ -217,7 +217,7 @@ theorem not_tendsto_nhds_of_continuousAt_comp_eq {α β : Type*}
 
 /-- The window `{(a, b) | a < b < a + c}` of pairs whose second entry lies in the open interval
 of length `c` above the first is open. -/
-theorem isOpen_setOf_mem_Ioo_add {α : Type*} [TopologicalSpace α] [LinearOrder α]
+theorem isOpen_setOfPred_mem_Ioo_add {α : Type*} [TopologicalSpace α] [LinearOrder α]
     [OrderClosedTopology α] [Add α] [ContinuousAdd α] (c : α) :
     IsOpen {p : α × α | p.2 ∈ Set.Ioo p.1 (p.1 + c)} :=
   (isOpen_lt continuous_fst continuous_snd).inter

@@ -20,13 +20,15 @@ Let `γ` be a convex table of class `C^k`, `k ≥ 2`, of perimeter `ℓ`, with b
 language of exact maps of an open strip (`TauCeti.IsExactForPrimitive`) this says:
 
 * `TauCeti.ConvexTable.isExactForPrimitive_billiardLift`: in the coordinates `(s, δ)` the lift is
-  exact for the primitive `λ = −cos δ ds` of the area form `sin δ ds ∧ dδ`, with the `ℓ`-periodic
-  `C¹` function `S = −L ∘ (s, F₁)`;
+  exact for the primitive `λ = −cos δ ds` of the area form `sin δ ds ∧ dδ`, that is
+  `F*λ − λ = dS` for some `ℓ`-periodic `C¹` function `S`; the proof takes
+  `S(s, δ) = −L(s, F₁(s, δ))`;
 * `TauCeti.ConvexTable.isExactForPrimitive_billiardLift_negCos`: in the coordinates `(s, y)`,
-  `y = −cos δ`, the lift is exact for `λ = y ds`, the convention of exact symplectic twist maps,
-  with generator `−L`: `F*(y ds) − y ds = −d(L ∘ (s, F₁))`.
+  `y = −cos δ`, the lift is exact for `λ = y ds`, the convention of exact symplectic twist maps;
+  the primitive the proof produces is `−L(s, F₁(s, arccos(−y)))`.
 
-These are the exactness statements of MathematicalBilliards §§3.2 and 4.3 for `k ≥ 2`.
+Together with the monotone twist condition, exactness is the input for treating the billiard lift
+as an exact area-preserving twist map of the strip.
 
 ## References
 
@@ -48,16 +50,10 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 
-/-- If the table is `C²`, the billiard lift is differentiable at every state of the open strip. -/
-theorem differentiableAt_billiardLift (hk : 2 ≤ k) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Ioo 0 Real.pi) :
-    DifferentiableAt ℝ T.billiardLift p :=
-  ((T.contDiffOn_billiardLift (n := 1)
-    (by rw [one_add_one_eq_two]; exact WithTop.coe_le_coe.2 hk)).differentiableOn
-      one_ne_zero).differentiableAt ((isOpen_univ.prod isOpen_Ioo).mem_nhds hp)
-
 /-- **The billiard lift is exact in the coordinates `(s, δ)`.** If the table is `C²`, the lift
-is exact on the strip `ℝ × (0, π)` for the primitive `λ = −cos δ ds`: `F*λ − λ = dS` with the
-`ℓ`-periodic `C¹` function `S(s, δ) = −L(s, F₁(s, δ))`. -/
+is exact on the strip `ℝ × (0, π)` for the primitive `λ = −cos δ ds`: `F*λ − λ = dS` for some
+`ℓ`-periodic `C¹` function `S`. The proof uses `S(s, δ) = −L(s, F₁(s, δ))`, by
+`dL = cos δ₁ ds₁ − cos δ ds` along the graph of the lift. -/
 theorem isExactForPrimitive_billiardLift (hk : 2 ≤ k) :
     IsExactForPrimitive ℓ (Ioo 0 Real.pi) T.billiardLift fun p => -Real.cos p.2 := by
   set Q : ℝ × ℝ → ℝ × ℝ := fun p => (p.1, (T.billiardLift p).1)
@@ -91,8 +87,9 @@ theorem isExactForPrimitive_billiardLift (hk : 2 ≤ k) :
 /-- **The billiard lift is exact in the coordinates `(s, y)`, `y = −cos δ`.** If the table is
 `C²`, the lift read through `(s, δ) ↦ (s, −cos δ)`, that is
 `(s, y) ↦ (s₁, −cos δ₁)` with `(s₁, δ₁) = F(s, arccos(−y))`, is exact on the strip `ℝ × (−1, 1)`
-for the primitive `λ = y ds`: `F*(y ds) − y ds = −d(L ∘ (s, F₁))`, so its generator in the
-convention of exact symplectic twist maps is `−L`. -/
+for the primitive `λ = y ds`: `F*(y ds) − y ds = dS` for some `ℓ`-periodic `C¹` function `S`.
+The proof transports the `(s, δ)` statement, so the witness is
+`S(s, y) = −L(s, F₁(s, arccos(−y)))`. -/
 theorem isExactForPrimitive_billiardLift_negCos (hk : 2 ≤ k) :
     IsExactForPrimitive ℓ (Ioo (-1) 1)
       ((fun p : ℝ × ℝ => (p.1, -Real.cos p.2)) ∘ T.billiardLift ∘

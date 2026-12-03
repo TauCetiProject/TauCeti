@@ -133,7 +133,7 @@ private theorem measurable_chordEnd : Measurable χ.chordEnd := by
   exact measurable_snd.prodMk (Measurable.inner ((measurable_deriv χ).comp measurable_snd) hu)
 
 private theorem isOpen_window : IsOpen χ.window :=
-  isOpen_setOf_mem_Ioo_add χ.period
+  isOpen_setOfPred_mem_Ioo_add χ.period
 
 private theorem chordStart_mem_strip (p : ℝ × ℝ) : χ.chordStart p ∈ univ ×ˢ Ioo (-1 : ℝ) 1 :=
   ⟨mem_univ _, χ.inner_deriv_chordDir_mem_Ioo p.1 p.2⟩
