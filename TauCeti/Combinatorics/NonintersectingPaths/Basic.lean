@@ -129,7 +129,7 @@ noncomputable def disjointWeight [AddCommMonoid R] [CommMonoid R] [Fintype ι]
   ∑ᶠ P : {P : ∀ i, Path (a i) (b i) // IsVertexDisjoint P}, ∏ i, (P.val i).weight w
 
 /-- Expand `disjointWeight` as a sum of products of path weights over vertex-disjoint families. -/
-@[simp low] theorem disjointWeight_def [AddCommMonoid R] [CommMonoid R] [Fintype ι]
+theorem disjointWeight_def [AddCommMonoid R] [CommMonoid R] [Fintype ι]
     (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) :
     disjointWeight w a b =
       ∑ᶠ P : {P : ∀ i, Path (a i) (b i) // IsVertexDisjoint P}, ∏ i, (P.val i).weight w := by
