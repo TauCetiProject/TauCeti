@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable
+public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.MultiplicativeType
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.GroupTheory.Finiteness
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Exact
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
@@ -48,10 +53,15 @@ Over `Spec ℤ` these are `TauCeti.DiagonalizableGroup.flat_groupSchemeMap_of_in
   `N → M → P → 0` exact.
 * `TauCeti.GroupScheme.isKernelDiagonalizableMap`: `D_S(M ⧸ φ.range) ⟶ D_S(M)` is a kernel of
   `D(φ)`.
+* `TauCeti.GroupScheme.IsDiagonalizable.of_isSchemeTheoreticallyDominant`: over a field, an
+  affine image of a diagonalizable group under a schematically dominant homomorphism is
+  diagonalizable, by
+  `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.of_injective`.
 
 ## References
 
 * M. Demazure, A. Grothendieck et al., *Schémas en groupes* (SGA 3), Exp. VIII, 3.1 and 3.2 a).
+* J. S. Milne, *Algebraic Groups*, Theorem 12.9(c).
 -/
 
 public section
@@ -128,5 +138,46 @@ noncomputable def isKernelDiagonalizableMap (φ : N →+ M) :
         (AddMonoidHom.exact_iff.2 (QuotientAddGroup.ker_mk' φ.range)).addMonoidHom_comp_eq_zero)) :=
   isKernelDiagonalizableMapOfExact S (QuotientAddGroup.mk'_surjective φ.range)
     (AddMonoidHom.exact_iff.2 (QuotientAddGroup.ker_mk' φ.range))
+
+open Opposite in
+omit [AddCommGroup M] [AddGroup.FG M] [AddCommGroup N] [AddGroup.FG N]
+  [AddCommGroup P] [AddGroup.FG P] in
+/-- Over a field `k`, an affine group scheme `Q` is diagonalizable if it admits a schematically
+dominant homomorphism `q : G ⟶ Q` from a diagonalizable group scheme `G`
+(Milne, Theorem 12.9(c)). In particular, a faithfully flat quotient projection suffices. -/
+theorem IsDiagonalizable.of_isSchemeTheoreticallyDominant {k : Type u} [Field k]
+    {G Q : Grp (Over (Spec (CommRingCat.of k)))} (hG : IsDiagonalizable G)
+    (q : G ⟶ Q) [IsAffine Q.X.left] [IsSchemeTheoreticallyDominant q.hom.hom.left] :
+    IsDiagonalizable Q := by
+  obtain ⟨M, _, _, ⟨e⟩⟩ := isDiagonalizable_iff.mp hG
+  let D := FGCommGrpCat.of (Multiplicative M)
+  let K := DiagonalizableGroup.coordinateRing k D
+  let F := hopfSpec (CommRingCat.of k)
+  let i : G ≅ F.obj (op K.obj) :=
+    e ≪≫ diagonalizableSpecIso M k ≪≫ eqToIso (DiagonalizableGroup.groupScheme_def k D)
+  obtain ⟨A, ⟨j⟩⟩ := essImage_hopfSpec.mpr (inferInstance : IsAffine Q.X.left)
+  let f : A.unop ⟶ K.obj := (hopfSpec.fullyFaithful.preimage (i.inv ≫ q ≫ j.inv)).unop
+  have hf : Function.Injective f.hom := by
+    apply (isSchemeTheoreticallyDominant_SpecMap_iff
+      (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).mp
+    have hmap : F.map f.op = i.inv ≫ q ≫ j.inv := hopfSpec.fullyFaithful.map_preimage _
+    rw [← hopfSpec_map_hom_hom_left, hmap]
+    let U := Grp.forget (Over (Spec (CommRingCat.of k))) ⋙ Over.forget _
+    have : IsSchemeTheoreticallyDominant (U.map q) := ‹_›
+    exact inferInstanceAs (IsSchemeTheoreticallyDominant
+      ((U.mapIso i).inv ≫ U.map q ≫ (U.mapIso j).inv))
+  have hspan : Subcoalgebra.groupLikeSetSpan (R := k) (C := K) Set.univ = ⊤ :=
+    MonoidAlgebra.groupLikeSetSpan_eq_top k D
+  let H : FiniteTypeCommHopfAlgCat.{u, u} k := ⟨A.unop,
+    (finiteTypeCommHopfAlgProperty_iff _).mpr
+      (f.hom.finiteType_of_injective_of_groupLikeSetSpan_eq_top hf hspan)⟩
+  have hH : DiagonalizableGroup.groupLikeSpannedProperty k H :=
+    DiagonalizableGroup.groupLikeSpannedProperty.of_injective k H K
+      (ObjectProperty.homMk f) hf ((DiagonalizableGroup.groupLikeSpannedProperty_iff k K).mpr hspan)
+  obtain ⟨L, ⟨l⟩⟩ := DiagonalizableGroup.essImage_coordinateRingFunctor k ▸ hH
+  let lSpec := F.mapIso (((finiteTypeCommHopfAlgProperty k).ι.mapIso l).op)
+  exact isDiagonalizable_iff.mpr ⟨Additive L, inferInstance, inferInstance,
+    ⟨j.symm ≪≫ lSpec ≪≫ (eqToIso (DiagonalizableGroup.groupScheme_def k L)).symm ≪≫
+      (diagonalizableSpecIso (Additive L) k).symm⟩⟩
 
 end TauCeti.GroupScheme
