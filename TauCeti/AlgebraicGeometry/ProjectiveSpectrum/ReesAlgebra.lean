@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.RingTheory.ReesAlgebra.Grading
 
 /-!
@@ -21,6 +21,14 @@ Basic geometric properties of `Proj R[It]` for an ideal `I` of a commutative rin
   gives a cover of `Proj R[It]` by degree-one standard opens `D₊(sᵢ t)`.
 * `TauCeti.AlgebraicGeometry.sup_basicOpen_monomialDegreeOne_span_pair`: for a two-generator
   ideal `(x₁, x₂)`, the two standard opens `D₊(x₁ t)` and `D₊(x₂ t)` cover `Proj R[(x₁, x₂)t]`.
+* `Ideal.FG.isProjectiveOver_proj_reesAlgebra`: for a finitely generated ideal `I` of `R`,
+  the scheme `Proj R[It]` is projective over `R`.
+
+## References
+
+* The projectivity theorem for `Proj R[It]` is adapted from the QPainleve project
+  (<https://github.com/q-painleve-lean/QPainleve>, Apache-2.0), file
+  `QPainleve/AlgebraicGeometry/Blowup/Projective/Basic.lean`.
 -/
 
 public section
@@ -74,3 +82,29 @@ theorem sup_basicOpen_monomialDegreeOne_span_pair (x₁ x₂ : R) :
   simp [finTwoEquiv]
 
 end TauCeti.AlgebraicGeometry
+
+namespace Ideal
+
+open AlgebraicGeometry
+
+variable {R : Type u} [CommRing R] {I : Ideal R}
+
+/-- **The blowup of an affine scheme along a finitely generated ideal is projective.** For a
+finitely generated ideal `I` of `R`, the projective spectrum `Proj R[It]` of the Rees algebra, a
+scheme over `R` through its coefficient morphism `Proj.toSpecCoeff`, is projective over `R`. The
+statement applies to any `Over` instance whose structure morphism agrees with `Proj.toSpecCoeff`. -/
+theorem FG.isProjectiveOver_proj_reesAlgebra (hI : I.FG)
+    [(Proj (grade I)).Over (Spec (.of R))]
+    (h : Proj (grade I) ↘ Spec (.of R) = Proj.toSpecCoeff (grade I)) :
+    (Proj (grade I)).IsProjectiveOver R := by
+  obtain ⟨n, s, hs⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
+  rw [Ideal.submodule_span_eq] at hs
+  refine Scheme.isProjectiveOver_proj_of_subset_adjoin R _ h
+    (s := Set.range fun i : Fin n ↦ monomialDegreeOne (hs ▸ Ideal.subset_span ⟨i, rfl⟩ : s i ∈ I))
+    (Set.finite_range _) ?_ fun i _ ↦ ?_
+  · rintro _ ⟨f, rfl⟩
+    exact monomialDegreeOne_mem_grade _
+  · rw [adjoin_range_monomialDegreeOne_eq_top hs]
+    exact Set.subset_univ _
+
+end Ideal
