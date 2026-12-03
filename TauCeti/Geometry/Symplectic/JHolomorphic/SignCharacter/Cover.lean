@@ -39,9 +39,12 @@ which is `+` when `φ` is not a restriction
 (`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). That the oriented determinant signs
 of the twisted normal operators of `C'` are these products is an analytic statement not proved
 here; at the level of kernels, the splitting is proved for double covers in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`, and the change of the kernel
-by even dimensions only on covers of odd degree in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover`.
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`, and for covers of every
+finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for a
+twist `φ` of the cover is the sum of those for the twists `χ` of `C` with `χ|H = φ`, in
+`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum`. For the normal operator,
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover` states it only for the untwisted
+operator of the cover (`φ = 0`).
 
 **The fibre of restriction.** The sign characters restricting to `H` like `χ` are the `χ + ψ`
 for the sign characters `ψ` vanishing on `H`, so `s' (χ|H) = ∏ s (χ + ψ)` over these `ψ`

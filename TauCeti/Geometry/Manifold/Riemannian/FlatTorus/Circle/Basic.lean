@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Distance
@@ -19,11 +21,15 @@ differ by an integer (`TauCeti.FlatTorus.circleMk_eq_circleMk_iff`), and the dis
 the distance of `ℝ` up to translations by integers: `π` does not increase distances
 (`TauCeti.FlatTorus.dist_circleMk_circleMk_le`), and every point `b` of `S¹` lifts to a real at
 distance `d(π t, b)` from any given real `t`
-(`TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`).
+(`TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`). As a topological space the flat circle is
+the unit circle `Circle` of `ℂ`, through the homeomorphism induced by `t ↦ exp (2πit)`
+(`TauCeti.FlatTorus.homeomorphCircle`).
 
 ## Main definitions
 
 * `TauCeti.FlatTorus.circleMk`: the projection `ℝ → ℝ / ℤ` onto the flat circle.
+* `TauCeti.FlatTorus.homeomorphCircle`: the homeomorphism of the flat circle with the unit circle
+  `Circle`, induced by `t ↦ exp (2πit)`.
 
 ## Main results
 
@@ -39,6 +45,9 @@ distance `d(π t, b)` from any given real `t`
 * `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map.
 * `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
   of a preconnected space have the same displacements.
+* `TauCeti.FlatTorus.homeomorphCircle_circleMk`: the homeomorphism with `Circle` sends `π t` to
+  `exp (2πit)`, and its inverse sends `exp (2πit)` back to `π t`
+  (`TauCeti.FlatTorus.homeomorphCircle_symm_exp`).
 
 ## References
 
@@ -151,5 +160,39 @@ theorem sub_eq_sub_of_circleMk_comp_eq_circleMk_comp {X : Type*} [TopologicalSpa
     (hg.add continuous_const) (h.trans (funext fun z ↦ (circleMk_add_intCast (g z) c).symm)) x hc
   rw [hfg]
   ring
+
+/-! ### The flat circle is the unit circle -/
+
+/-- **The flat circle is the unit circle**: `S¹ = ℝ / ℤ` is homeomorphic to the unit circle
+`Circle` of `ℂ`, the image `π t` of `t ∈ ℝ` going to `exp (2πit)`
+(`TauCeti.FlatTorus.homeomorphCircle_circleMk`). It is the circle coordinate of the lattice
+quotient (`Module.Basis.orbitRelQuotientLatticeEquiv`) for the standard basis of `ℤ`, followed by
+the homeomorphism `AddCircle.homeomorphCircle` of `ℝ / ℤ` with `Circle`. -/
+def homeomorphCircle : FlatTorus 1 ≃ₜ Circle :=
+  ((latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph.trans
+    (Homeomorph.funUnique (Fin 1) UnitAddCircle)).trans (AddCircle.homeomorphCircle one_ne_zero)
+
+/-- The homeomorphism `S¹ ≃ₜ Circle` sends the image of `t` to `exp (2πit)`. -/
+@[simp]
+theorem homeomorphCircle_circleMk (t : ℝ) :
+    homeomorphCircle (circleMk t) = Circle.exp (2 * Real.pi * t) := by
+  rw [circleMk_def, mk_def]
+  -- `homeomorphCircle` is a composite of three homeomorphisms, the first one stated on the orbit
+  -- space `AddAction.orbitRel.Quotient (lattice 1) ℝ¹` that `FlatTorus 1` unfolds to. Unfolding
+  -- `homeomorphCircle` by `rw` or `simp only` keeps the point typed in `FlatTorus 1`; the result
+  -- is not type-correct at the `implicit` transparency of `rw`, so `Homeomorph.trans_apply` does
+  -- not rewrite it. `change` restates the application at the orbit space.
+  change ((latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph.trans
+      (Homeomorph.funUnique (Fin 1) UnitAddCircle)).trans (AddCircle.homeomorphCircle one_ne_zero)
+    (_root_.Quotient.mk _ (EuclideanSpace.single 0 t)) = _
+  simp [ContinuousAddEquiv.toHomeomorph_eq_ofClass,
+    Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk, AddCircle.homeomorphCircle_apply,
+    AddCircle.toCircle_apply_mk]
+
+/-- The inverse of the homeomorphism `S¹ ≃ₜ Circle` sends `exp (2πit)` to the image of `t`. -/
+@[simp]
+theorem homeomorphCircle_symm_exp (t : ℝ) :
+    homeomorphCircle.symm (Circle.exp (2 * Real.pi * t)) = circleMk t := by
+  rw [Homeomorph.symm_apply_eq, homeomorphCircle_circleMk]
 
 end TauCeti.FlatTorus

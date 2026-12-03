@@ -79,6 +79,8 @@ polynomial in the Morse inequalities.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
+* `TauCeti.mfderiv_ne_zero_of_apply_eq`: on levels none of which is a critical value, no point is
+  critical.
 * `TauCeti.criticalPoints_const`: every point is a critical point of a constant function.
 * `TauCeti.criticalPoints_pow`: the only critical point of `y ↦ yᵐ` on the real line, `m ≥ 2`,
   is `0`.
@@ -209,6 +211,12 @@ theorem _root_.Filter.EventuallyEq.mem_criticalPoints_iff {f₁ f₂ : M → ℝ
 /-- A point is critical exactly when the manifold derivative `mfderiv I 𝓘(ℝ) f` vanishes there. -/
 theorem mem_criticalPoints_iff_mfderiv_eq_zero :
     x ∈ criticalPoints I f ↔ mfderiv I 𝓘(ℝ) f x = 0 := mvfderiv_eq_zero_iff
+
+/-- On levels `c i` none of which is a critical value, no point is critical: the regularity
+hypothesis of `IsAdaptedPseudoGradient.IsMorseSmale.closure_morseTrajectoryRecords`. -/
+theorem mfderiv_ne_zero_of_apply_eq {ι : Type*} {c : ι → ℝ}
+    (hc : ∀ i (q : criticalPoints I f), c i ≠ f q) : ∀ i y, f y = c i → mfderiv I 𝓘(ℝ) f y ≠ 0 :=
+  fun i y hy hyc ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hyc⟩ hy.symm
 
 /-- On a normed space with its trivial model, a point is critical exactly when the Fréchet
 derivative vanishes there. -/

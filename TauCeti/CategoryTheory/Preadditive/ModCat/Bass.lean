@@ -9,10 +9,7 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Functor.Factorizable
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
-import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
-import Mathlib.CategoryTheory.Abelian.ShortExact
-import TauCeti.Algebra.Category.ModuleCat.Colimits
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 
 /-!
@@ -21,10 +18,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 The Bass module of a sequence in a preadditive category is the sequential colimit of its
 contravariant representables. The colimit vanishes precisely when the composite out of each
 stage eventually vanishes. If the colimit is projective, the composites out of each stage
-eventually factor back through all subsequent composites. The telescope gives a short exact
-presentation by coproducts of representables. Its pointwise exactness uses
-`ModuleCat.shortExact_telescopeShortComplex` and the equivalence of abelian groups with
-integer modules.
+eventually factor back through all subsequent composites, proved by splitting the canonical
+epimorphism from the coproduct of the stages
+(`CategoryTheory.Limits.IsColimit.epi_sigmaDesc`).
 
 ## References
 
@@ -39,7 +35,7 @@ public section
 
 universe w v u
 
-open CategoryTheory Category DirectSum Limits Opposite
+open CategoryTheory Category Limits Opposite
 
 namespace TauCeti.ModCat
 
@@ -59,134 +55,6 @@ theorem bassDiagram_map_homOfLE_succ (i : ℕ) :
 /-- The Bass module of a sequence is the colimit of its sequence of representable modules. -/
 noncomputable abbrev bassModule : ModCat.{v} C :=
   colimit (bassDiagram c f)
-
-/-- The telescope of the Bass diagram. Its first map subtracts the successor transition
-from each summand inclusion, and its second map is induced by the colimit legs. -/
-@[expose, implicit_reducible]
-noncomputable def bassTelescope : ShortComplex (ModCat.{v} C) :=
-  let F := bassDiagram c f
-  ShortComplex.mk (X₃ := bassModule c f)
-    (Sigma.desc fun i ↦ Sigma.ι F.obj i -
-      F.map (homOfLE (i.le_add_right 1)) ≫ Sigma.ι F.obj (i + 1))
-    (Sigma.desc (colimit.ι F)) (by
-      apply Sigma.hom_ext
-      intro i
-      simp [Preadditive.sub_comp])
-
-/-- The source of the telescope is the coproduct of the stages. -/
-@[simp]
-theorem bassTelescope_X₁ : (bassTelescope c f).X₁ = ∐ (bassDiagram c f).obj := (rfl)
-
-/-- The middle object of the telescope is the coproduct of the stages. -/
-@[simp]
-theorem bassTelescope_X₂ : (bassTelescope c f).X₂ = ∐ (bassDiagram c f).obj := (rfl)
-
-/-- The target of the telescope is the Bass module. -/
-@[simp]
-theorem bassTelescope_X₃ : (bassTelescope c f).X₃ = bassModule c f := (rfl)
-
-/-- On each summand, the first telescope map subtracts the transition to its successor. -/
-@[simp]
-theorem ι_bassTelescope_f (i : ℕ) :
-    Sigma.ι (bassDiagram c f).obj i ≫ (bassTelescope c f).f =
-      Sigma.ι (bassDiagram c f).obj i -
-        (bassDiagram c f).map (homOfLE (i.le_add_right 1)) ≫
-          Sigma.ι (bassDiagram c f).obj (i + 1) := by
-  exact Sigma.ι_comp_desc _ _
-
-/-- The second telescope map is induced by the colimit legs. -/
-@[simp]
-theorem bassTelescope_g : (bassTelescope c f).g = Sigma.desc (colimit.ι (bassDiagram c f)) :=
-  (rfl)
-
-private theorem bassTelescope_map_g {R : Type w} [Ring R]
-    (E : ModCat.{v} C ⥤ ModuleCat.{v} R)
-    (e : ModuleCat.of R (⨁ i, E.obj ((bassDiagram c f).obj i)) ≅
-      E.obj (∐ (bassDiagram c f).obj))
-    (hι : ∀ i : ℕ, ModuleCat.ofHom (lof R ℕ (fun j ↦ E.obj ((bassDiagram c f).obj j)) i) ≫
-      e.hom = E.map (Sigma.ι (bassDiagram c f).obj i)) :
-    let t := E.mapCocone (colimit.cocone (bassDiagram c f))
-    e.hom ≫ E.map (bassTelescope c f).g =
-      ModuleCat.ofHom (toModule R ℕ t.pt (fun j ↦ (t.ι.app j).hom)) := by
-  intro t
-  let F := bassDiagram c f
-  apply Cofan.IsColimit.hom_ext (ModuleCat.coproductCoconeIsColimit fun i ↦ E.obj (F.obj i))
-  intro i
-  -- Display the concrete direct sum inclusions to apply `DirectSum.toModule_lof`.
-  change ModuleCat.ofHom (lof R ℕ (fun j ↦ E.obj (F.obj j)) i) ≫ e.hom ≫
-      E.map (bassTelescope c f).g =
-    ModuleCat.ofHom (lof R ℕ (fun j ↦ E.obj (F.obj j)) i) ≫
-      ModuleCat.ofHom (toModule R ℕ t.pt (fun j ↦ (t.ι.app j).hom))
-  rw [← assoc, hι, ← E.map_comp]
-  rw [bassTelescope_g, Sigma.ι_comp_desc]
-  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.coe_comp, Function.comp_apply,
-    DirectSum.toModule_lof]
-  simp only [t, Functor.mapCocone_ι_app, colimit.cocone_ι]
-
-private theorem shortExact_map_bassTelescope {R : Type w} [Ring R]
-    (E : ModCat.{v} C ⥤ ModuleCat.{v} R) [E.Additive] [PreservesColimitsOfShape ℕ E]
-    [PreservesColimitsOfShape (Discrete ℕ) E] :
-    ((bassTelescope c f).map E).ShortExact := by
-  let F := bassDiagram c f
-  let H := F ⋙ E
-  let t := E.mapCocone (colimit.cocone F)
-  let S := bassTelescope c f
-  let P := ModuleCat.coproductCoconeIsColimit H.obj
-  let Q := isColimitOfHasCoproductOfPreservesColimit E F.obj
-  let e : ModuleCat.of R (⨁ i, H.obj i) ≅ E.obj (∐ F.obj) := P.coconePointUniqueUpToIso Q
-  have hι (i : ℕ) :
-      ModuleCat.ofHom (DirectSum.lof R ℕ (fun i ↦ H.obj i) i) ≫ e.hom =
-        E.map (Sigma.ι F.obj i) :=
-    P.comp_coconePointUniqueUpToIso_hom Q (Discrete.mk i)
-  have hι_apply (i : ℕ) (x : H.obj i) :
-      e.hom.hom (DirectSum.lof R ℕ (fun j ↦ H.obj j) i x) =
-        (E.map (Sigma.ι F.obj i)).hom x :=
-    congrArg (fun m : H.obj i ⟶ E.obj (∐ F.obj) ↦ m.hom x) (hι i)
-  have hf : e.hom ≫ E.map S.f = ModuleCat.ofHom (ModuleCat.telescopeDiff H) ≫ e.hom := by
-    apply Cofan.IsColimit.hom_ext P
-    intro i
-    -- Display the concrete direct sum inclusions in the comparison square.
-    change ModuleCat.ofHom (lof R ℕ (fun i ↦ H.obj i) i) ≫ e.hom ≫ E.map S.f =
-      ModuleCat.ofHom (lof R ℕ (fun i ↦ H.obj i) i) ≫
-        ModuleCat.ofHom (ModuleCat.telescopeDiff H) ≫ e.hom
-    rw [← assoc, hι, ← E.map_comp]
-    dsimp only [F, S]
-    rw [ι_bassTelescope_f, E.map_sub, E.map_comp]
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    simp only [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.hom_comp, LinearMap.coe_comp,
-      Function.comp_apply, ModuleCat.hom_ofHom, ModuleCat.telescopeDiff_lof, map_sub, hι_apply]
-    simp only [H, F, Functor.comp_map]
-  have hg : e.hom ≫ E.map S.g =
-      ModuleCat.ofHom (toModule R ℕ t.pt (fun j ↦ (t.ι.app j).hom)) :=
-    bassTelescope_map_g c f E e hι
-  -- The module telescope hides its objects, so transport along its object equations.
-  refine ShortComplex.shortExact_of_iso
-    (ShortComplex.isoMk (S₁ := ModuleCat.telescopeShortComplex H t) (S₂ := S.map E)
-      (eqToIso (ModuleCat.telescopeShortComplex_X₁ H t) ≪≫ e)
-      (eqToIso (ModuleCat.telescopeShortComplex_X₂ H t) ≪≫ e)
-      (eqToIso (ModuleCat.telescopeShortComplex_X₃ H t)) ?_ ?_)
-    (ModuleCat.shortExact_telescopeShortComplex H (isColimitOfPreserves E (colimit.isColimit F)))
-  · simpa [ModuleCat.telescopeShortComplex_f, Iso.trans_hom, eqToIso.hom]
-      using congrArg (eqToHom (ModuleCat.telescopeShortComplex_X₁ H t) ≫ ·) hf
-  · simpa [ModuleCat.telescopeShortComplex_g, Iso.trans_hom, eqToIso.hom]
-      using congrArg (eqToHom (ModuleCat.telescopeShortComplex_X₂ H t) ≫ ·) hg
-
-/-- The telescope is a short exact presentation of the Bass module by coproducts of
-representables. -/
-theorem shortExact_bassTelescope : (bassTelescope c f).ShortExact := by
-  let U := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-  let A := (forget₂ (ModuleCat.{v} ℤ) AddCommGrpCat.{v}).asEquivalence.inverse
-  refine ShortExact.reflects_shortExact_of_faithful U
-    (ShortComplex.shortExact_of_forall_evaluation _ fun X ↦ ?_)
-  let E := (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj X
-  have : A.Additive := Functor.additive_of_preserves_binary_products A
-  apply ShortExact.reflects_shortExact_of_faithful A
-  have : PreservesColimitsOfShape ℕ (U ⋙ E) := comp_preservesColimitsOfShape U E
-  have : PreservesColimitsOfShape (Discrete ℕ) (U ⋙ E) := comp_preservesColimitsOfShape U E
-  have : PreservesColimitsOfShape ℕ ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
-  have : PreservesColimitsOfShape (Discrete ℕ) ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
-  exact shortExact_map_bassTelescope c f ((U ⋙ E) ⋙ A)
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0
 
@@ -250,15 +118,15 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
 theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
     (Functor.ofSequence f).IsFactorizable := by
   let F := bassDiagram c f
-  have := (shortExact_bassTelescope c f).epi_g
+  have : Epi (Sigma.desc (colimit.ι F)) := (colimit.isColimit F).epi_sigmaDesc
   have : Projective (colimit F) := ‹Projective (bassModule c f)›
-  let s := Projective.factorThru (𝟙 (colimit F)) (bassTelescope c f).g
-  have hs : s ≫ (bassTelescope c f).g = 𝟙 (colimit F) := Projective.factorThru_comp _ _
+  let s := Projective.factorThru (𝟙 (colimit F)) (Sigma.desc (colimit.ι F))
+  have hs : s ≫ Sigma.desc (colimit.ι F) = 𝟙 (colimit F) := Projective.factorThru_comp _ _
   rw [Functor.isFactorizable_iff]
   intro i
   -- Bound the finite support of the split leg and then compare the two maps at that stage.
   obtain ⟨j, hij, p, hp⟩ := bassDiagram_factors_at_stage c f (i := i) s
-  rw [← bassTelescope_g, hs, comp_id] at hp
+  rw [hs, comp_id] at hp
   have he : (colimit.ι F i ≫ s ≫ p) ≫ colimit.ι F j =
       F.map (homOfLE hij) ≫ colimit.ι F j := by
     rw [colimit.w]

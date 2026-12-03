@@ -29,6 +29,13 @@ Over a Dirac measure `Measure.dirac x₀`, every element of `Lp E p (Measure.dir
 constant class `Lp.const p (Measure.dirac x₀) c`, with no singleton-measurability assumption on
 the domain.
 
+A function vanishing almost everywhere on a part `S ⊆ B` with `μ(B) ≤ 2 μ(S)` is controlled by its
+deviation from any constant `c`: `‖f‖_{Lᵖ(B)} ≤ 3 ‖f - c‖_{Lᵖ(B)}` for `1 ≤ p`. On `S` the constant
+is the deviation itself, which bounds `‖c‖_{Lᵖ(S)}`, and the measure condition bounds
+`‖c‖_{Lᵖ(B)}` by `2 ‖c‖_{Lᵖ(S)}`. This turns a Poincaré inequality for the deviation from the mean
+into one for the function itself, for functions vanishing on a fixed proportion of a ball, as
+Sobolev functions with zero boundary values on a flat boundary portion do on the lower half-ball.
+
 On a nonzero measure space, constant functions whose values are uniformly separated have no
 subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded below.
 
@@ -41,6 +48,7 @@ extend continuously to `t = 1`.
 
 * `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
   everywhere with subtracting `c` pointwise.
+* `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -51,6 +59,8 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.norm_const_of_isProbabilityMeasure`,
   `MeasureTheory.Lp.eNorm_const_of_isProbabilityMeasure`: over a probability measure the constant
   class `c` has norm `‖c‖`.
+* `TauCeti.eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero`: a function vanishing
+  on a part carrying half the measure is controlled by its deviation from any constant.
 * `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
   subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
@@ -72,6 +82,12 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
     ⇑(f - Lp.const p μ c) =ᵐ[μ] fun x ↦ f x - c := by
   filter_upwards [Lp.coeFn_sub f (Lp.const p μ c), Lp.coeFn_const p μ c] with x hx hc
   rw [hx, Pi.sub_apply, hc, Function.const_apply]
+
+/-- On a finite measure space, the squared `L²` norm of the constant class `c` is
+`‖c‖ ^ 2 * μ.real univ`. -/
+theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ.real Set.univ := by
+  rw [Lp.norm_const' _ _ _ two_ne_zero ENNReal.ofNat_ne_top, mul_pow, ENNReal.toReal_ofNat,
+    ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
 
 end MeasureTheory.Lp
 
@@ -130,6 +146,55 @@ theorem eLpNorm_sub_const_restrict_le_liminf {Ω : Set α} {f : α → F}
   simp only [hgdef, eLpNorm_indicator_eq_eLpNorm_restrict (hV _).nullMeasurableSet]
 
 omit [IsFiniteMeasure μ] in
+/-- **A function vanishing on a large part is controlled by its deviation from a constant.** Let
+`1 ≤ p`, let `S ⊆ B` with `μ(B) ≤ 2 μ(S)`, and let `f = 0` almost everywhere on `S`. Then for every
+constant `c`, `‖f‖_{Lᵖ(B)} ≤ 3 ‖f - c‖_{Lᵖ(B)}`. -/
+theorem eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero (hp : 1 ≤ p) {B S : Set α}
+    (hSB : S ⊆ B) (hμ : μ B ≤ 2 * μ S) {f : α → F} (hf0 : ∀ᵐ x ∂μ.restrict S, f x = 0) (c : F) :
+    eLpNorm f p (μ.restrict B) ≤ 3 * eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hc : eLpNorm (fun _ : α ↦ c) p (μ.restrict B) ≤
+      2 * eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by
+    rcases eq_or_ne (μ S) 0 with hS0 | hS0
+    · have hB : μ.restrict B = 0 := by
+        rw [Measure.restrict_eq_zero]
+        exact le_antisymm (hμ.trans (by simp [hS0])) zero_le
+      simp [hB]
+    -- On `S`, where `f = 0`, the constant is the deviation `f - c` up to sign.
+    have hSc : eLpNorm (fun _ : α ↦ c) p (μ.restrict S) ≤
+        eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by
+      calc eLpNorm (fun _ : α ↦ c) p (μ.restrict S)
+          = eLpNorm (fun x ↦ f x - c) p (μ.restrict S) := by
+            rw [← eLpNorm_neg]
+            refine eLpNorm_congr_ae ?_
+            filter_upwards [hf0] with x hx
+            simp [hx]
+        _ ≤ _ := eLpNorm_mono_measure _ (Measure.restrict_mono hSB le_rfl)
+    have hp1 : 1 / p.toReal ≤ 1 := by
+      rcases eq_or_ne p ⊤ with h | h
+      · simp [h]
+      · exact div_le_one_of_le₀ (by simpa using ENNReal.toReal_mono h hp) ENNReal.toReal_nonneg
+    refine le_trans ?_ (mul_le_mul_right hSc 2)
+    rw [eLpNorm_const c hp0 (Measure.restrict_eq_zero.not.2 hS0),
+      eLpNorm_const c hp0 (Measure.restrict_eq_zero.not.2 fun h ↦ hS0 (measure_mono_null hSB h)),
+      Measure.restrict_apply_univ, Measure.restrict_apply_univ]
+    calc ‖c‖ₑ * μ B ^ (1 / p.toReal) ≤ ‖c‖ₑ * (2 * μ S) ^ (1 / p.toReal) := by gcongr
+      _ = ‖c‖ₑ * (2 ^ (1 / p.toReal) * μ S ^ (1 / p.toReal)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+      _ ≤ ‖c‖ₑ * (2 * μ S ^ (1 / p.toReal)) := by
+        gcongr
+        exact (ENNReal.rpow_le_rpow_of_exponent_le one_le_two hp1).trans_eq (ENNReal.rpow_one 2)
+      _ = 2 * (‖c‖ₑ * μ S ^ (1 / p.toReal)) := by ring
+  calc eLpNorm f p (μ.restrict B)
+      = eLpNorm ((fun x ↦ f x - c) + fun _ ↦ c) p (μ.restrict B) := by
+        congr 1; ext x; simp
+    _ ≤ eLpNorm (fun x ↦ f x - c) p (μ.restrict B) + eLpNorm (fun _ : α ↦ c) p (μ.restrict B) :=
+        eLpNorm_add_le hp
+    _ ≤ eLpNorm (fun x ↦ f x - c) p (μ.restrict B) +
+          2 * eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by gcongr
+    _ = 3 * eLpNorm (fun x ↦ f x - c) p (μ.restrict B) := by ring
+
+omit [IsFiniteMeasure μ] in
 /-- If the points `x n` are pairwise at distance at least `δ > 0`, no subsequence of the constant
 functions `t ↦ x n` converges in `Lᵖ(μ)`, for any nonzero measure `μ` and `p ≠ 0`. -/
 theorem not_exists_tendsto_eLpNorm_const_sub [NeZero μ] (hp : p ≠ 0) {δ : ℝ} (hδ : 0 < δ)
@@ -168,7 +233,8 @@ theorem tendsto_norm_lpConst_div_one_sub {α : Type*} [MeasurableSpace α] (μ :
   simp only [Lp.norm_const _ _ _ hp, Complex.norm_real, Real.norm_eq_abs]
   have hμ : 0 < μ.real univ ^ (1 / p.toReal) :=
     Real.rpow_pos_of_pos (measureReal_univ_pos) _
-  exact (tendsto_abs_atTop_atTop.comp TauCeti.tendsto_div_one_sub_nhdsLT_one).atTop_mul_const hμ
+  exact (tendsto_abs_atTop_atTop.comp
+    (TauCeti.tendsto_div_sub_nhdsLT_iff.2 one_pos)).atTop_mul_const hμ
 
 end MeasureTheory.Measure
 
