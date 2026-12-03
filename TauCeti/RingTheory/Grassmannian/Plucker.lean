@@ -155,7 +155,7 @@ private theorem map_mkQ_rTensor_eq_zero (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M
       ((TauCeti.exteriorPower.equivBaseChange B k).symm
         (f.toLinearMap.rTensor (⋀[R]^k M) (TauCeti.exteriorPower.equivBaseChange A k y))) := by
     simp only [T, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_restrictScalars,
-      LinearEquiv.coe_coe, AlgebraTensorModule.coe_rTensor, hf]
+      LinearEquiv.coe_toLinearMap, AlgebraTensorModule.coe_rTensor, hf]
   -- the vectors `1 ⊗ m` span `A ⊗[R] M` over `A`: it is the base change of `⊤`
   have hspan : Submodule.span A (Set.range (TensorProduct.mk R A M 1)) = ⊤ := by
     rw [← LinearMap.coe_range, LinearMap.range_eq_map, ← Submodule.baseChange_eq_span,

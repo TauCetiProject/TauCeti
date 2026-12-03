@@ -90,7 +90,7 @@ theorem demushkinRank_absoluteGaloisGroupProP_two_ratPadic
 back to the cyclotomic orientation of `G_{ℚ₂}(2)`, and the cyclotomic orientation is surjective. -/
 theorem absoluteGaloisGroupProP_two_ratPadic_marked :
     ∃ e : absoluteGaloisGroupProP 2 ℚ_[2] ≃ₜ* demushkinD0,
-      standardD0Orientation.comp (e : absoluteGaloisGroupProP 2 ℚ_[2] →ₜ* demushkinD0) =
+      standardD0Orientation.comp e.toContinuousMonoidHom =
           cyclotomicOrientation 2 ℚ_[2] ratPadicTwo_hasPrimitiveRoot ∧
         Function.Surjective (cyclotomicOrientation 2 ℚ_[2] ratPadicTwo_hasPrimitiveRoot) := by
   have h := absoluteGaloisGroupProP_two_marked_of_degree_odd ℚ_[2] ratPadicTwo_hasPrimitiveRoot
@@ -109,11 +109,11 @@ theorem absoluteGaloisGroupProP_two_ratPadic_marked :
     refine eq_inv_of_mul_eq_one_left (Units.ext ?_)
     rw [← h2, Units.val_mul, negThreeUnit_coe, Units.val_one, ← hY]
     norm_num
-  have hψ : χ.comp (e.symm : demushkinD0 →ₜ* absoluteGaloisGroupProP 2 ℚ_[2]) =
+  have hψ : χ.comp e.symm.toContinuousMonoidHom =
       standardD0Orientation :=
     standardD0Orientation_unique _ (by simpa [h0] using hA)
       (by simpa [h1] using hS 1 one_ne_zero (by decide) (by decide)) (by simpa using hY')
-  have hcomp : standardD0Orientation.comp (e : absoluteGaloisGroupProP 2 ℚ_[2] →ₜ* demushkinD0) =
+  have hcomp : standardD0Orientation.comp e.toContinuousMonoidHom =
       χ := by
     ext g
     simp [← hψ]

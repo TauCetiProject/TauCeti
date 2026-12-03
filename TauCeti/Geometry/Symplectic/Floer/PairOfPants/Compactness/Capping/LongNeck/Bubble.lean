@@ -25,7 +25,11 @@ which grow with the windows have a subsequence such that `uₖ` converges in `C�
 the plumbing charts `ψ_{Lₖ}`, on an open window `Ω'` of the inserted plane off a finite set `Z'`,
 to Floer solutions `v` and `v'` of the two pieces; every `z ∈ Z` carries a mass `m z ≥ δ`, the
 energy lost there, with `∫_{Ω \ Z} ρ(v) + ∑ m z ≤ E`, and likewise every `z ∈ Z'` a mass `m' z` (in
-the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, the energy theorems of the two pieces
+`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_pants` and
+`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_plane`, applied
+along one subsequence; for `R + ρ < Lₖ` the energies of both pieces and all the masses are together
+at most `E`, by
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_longNeck`).
 
 This file proves that, when the frozen structures `J(z, ·)` and `J'(z, ·)` of the two pieces are
@@ -304,18 +308,19 @@ private theorem exists_pos_forall_exists_rescale_capping_plane (hω : ω.IsNonde
   exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩
 
 /-- **Gromov–Floer compactness at the long-neck end of a capping family in a closed manifold, with
-a bubble at every bubbling point.** Under the hypotheses of the energy theorem for the limits at
-this end
-(`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_longNeck`),
-with a compact window `D` of the truncation `S_R` of the pair of pants and a compact window `D'` of
-the inserted plane, let moreover every frozen structure `J(z, ·)`, `z ∈ D`, and `J'(w, ·)`,
+a bubble at every bubbling point.** Under the hypotheses of the energy theorems for the limits on
+the two pieces at this end
+(`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_pants` and
+`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_plane`), with a
+compact window `D` of the truncation `S_R` of the pair of pants and a compact window `D'` of the
+inserted plane, let moreover every frozen structure `J(z, ·)`, `z ∈ D`, and `J'(w, ·)`,
 `w ∈ D'`, be a smooth almost complex structure. There are a threshold `δ > 0` and quanta `κ z > 0`
 and `κ' z > 0` with the following property. Let `uₖ` be smooth maps on the capped cylinder solving
 the Floer equation of the capping datum `K_{Lₖ}` there for structures `Jₖ`, with Floer energy at
 most `E` and neck lengths `Lₖ > 4`, `Lₖ ≥ R + 2` and `Lₖ ≥ 2ρ`, and let `Ω ⊆ D` and `Ω' ⊆ D'` be
 open, with `Jₖ = J` on `Ω` and `Jₖ ∘ ψ_{Lₖ} = J'` on `Ω'`. Then the subsequence `φ`, the bubbling
-points `Z ⊆ Ω` and `Z' ⊆ Ω'`, the `C¹` limits `v` and `v'` and the masses `m` and `m'` of that
-theorem can be chosen so that, besides its conclusions:
+points `Z ⊆ Ω` and `Z' ⊆ Ω'`, the `C¹` limits `v` and `v'` and the masses `m` and `m'` of those
+theorems, along one subsequence for both pieces, can be chosen so that, besides their conclusions:
 
 * every `z ∈ Z` carries a bubble: there are a further subsequence `ψ`, centres `cₙ → z`, scales
   `εₙ > 0` with `εₙ → 0` and a smooth plane `w`, holomorphic for the frozen structure `J(z, ·)`,

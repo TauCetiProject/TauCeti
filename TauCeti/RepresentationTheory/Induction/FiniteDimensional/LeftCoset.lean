@@ -176,7 +176,7 @@ theorem coindVEquivPi_conj_coind (g : G) :
         LinearMap.funLeft k V (g⁻¹ • · : G ⧸ S → G ⧸ S) := by
   ext u q
   obtain ⟨f, rfl⟩ := (coindVEquivPi S ρ).surjective u
-  simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.symm_apply_apply, LinearMap.funLeft_apply,
     LinearMap.pi_apply, LinearMap.proj_apply]
   rw [coindVEquivPi_apply_eq, coindVEquivPi_apply_eq,

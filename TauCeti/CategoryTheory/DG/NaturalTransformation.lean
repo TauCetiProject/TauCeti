@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DG.Functor.Basic
+public import TauCeti.CategoryTheory.DG.FullSubcategory
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.CategoryTheory.Enriched.NaturalTransformation
 
@@ -23,6 +24,9 @@ the source followed by `G f`, with no sign since the components have degree zero
 (`TauCeti.DGNatTrans.dgComp_dgMap_dgApp`).  Conversely, closed degree-zero components satisfying
 this condition define a DG natural transformation (`TauCeti.DGNatTrans.ofDGApp`), and a DG
 natural transformation is determined by its components (`TauCeti.DGNatTrans.ext_dgApp`).
+DG natural transformations and isomorphisms restrict to full DG subcategories which the functors
+map into one another (`TauCeti.DGFullSubcategory.restrictNatTrans` and
+`TauCeti.DGFullSubcategory.restrictIso`), with the ambient components.
 
 ## Reference
 
@@ -384,6 +388,17 @@ theorem mapDGHomotopyCategory_app
   dsimp only [TauCeti.DGHomotopyCategory.underlying_of]
   exact TauCeti.dgClosedToHomotopy_map R _
 
+/-- On an object, the induced transformation is the homotopy class of the component
+`TauCeti.DGNatTrans.dgApp`. -/
+theorem mapDGHomotopyCategory_app_eq_homOf_dgApp
+    {F G : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
+    (α : DGNatTrans F G) (X : C) :
+    (mapDGHomotopyCategory α).app (TauCeti.DGHomotopyCategory.of R X) =
+      TauCeti.DGHomotopyCategory.homOf R (α.dgApp X) (α.dgApp_mem_dgCycles X) := by
+  rw [mapDGHomotopyCategory_app]
+  congr 1
+  exact (dgApp_eq_dgClosedHom α X).symm
+
 /-- A component of the induced transformation vanishes exactly when the corresponding closed
 degree-zero DG morphism is a boundary. -/
 -- This remains outside `simp`: `mapDGHomotopyCategory_app` already reduces its left side.
@@ -428,7 +443,10 @@ end DGNatTrans
 
 /-- Taking `H⁰` sends DG functors and DG natural transformations to ordinary functors and
 natural transformations. -/
-@[expose]
+-- Its values on objects must unfold at implicit transparency, so that the image of a DG natural
+-- isomorphism composes with the comparisons `mapDGHomotopyCategoryIdIso` and
+-- `mapDGHomotopyCategoryCompIso` of the induced functors.
+@[expose, implicit_reducible]
 noncomputable def mapDGHomotopyCategoryFunctor :
     DGFunctor R C D ⥤
       (TauCeti.DGHomotopyCategory R C ⥤ TauCeti.DGHomotopyCategory R D) where
@@ -448,5 +466,88 @@ theorem mapDGHomotopyCategoryFunctor_obj (F : DGFunctor R C D) :
 theorem mapDGHomotopyCategoryFunctor_map {F G : DGFunctor R C D} (α : F ⟶ G) :
     mapDGHomotopyCategoryFunctor.map α = DGNatTrans.mapDGHomotopyCategory α :=
   (rfl)
+
+namespace DGFullSubcategory
+
+variable {P : C → Prop} {Q : D → Prop}
+  {F G H : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
+  {hF : ∀ X, P X → Q (F.obj X)} {hG : ∀ X, P X → Q (G.obj X)} {hH : ∀ X, P X → Q (H.obj X)}
+
+variable (hF hG) in
+/-- The ambient components of a DG natural transformation commute with the restricted DG
+functors. -/
+private theorem dgComp_restrict_dgMap_dgApp (α : DGNatTrans F G) {X Y : DGFullSubcategory P}
+    (n : ℤ) (f : DGHom R n X Y) :
+    dgComp (C := DGFullSubcategory Q) R ((restrict R F hF).dgMap n f) (α.dgApp Y.obj)
+        (add_zero n) =
+      dgComp (C := DGFullSubcategory Q) R (Y := (restrict R G hG).obj X) (α.dgApp X.obj)
+        ((restrict R G hG).dgMap n f) (zero_add n) := by
+  refine (dgComp_eq (P := Q) R _ _ _).trans (Eq.trans ?_ (dgComp_eq (P := Q)
+    (Y := (restrict R G hG).obj X) R _ _ _).symm)
+  rw [restrict_dgMap, restrict_dgMap]
+  exact α.dgComp_dgMap_dgApp (X := X.obj) (Y := Y.obj) f
+
+variable (hF hG) in
+/-- The restriction of a DG natural transformation to full DG subcategories which both DG
+functors map into one another. Its components are the ambient components. -/
+noncomputable def restrictNatTrans (α : DGNatTrans F G) :
+    DGNatTrans (restrict R F hF) (restrict R G hG) :=
+  DGNatTrans.ofDGApp (fun X ↦ α.dgApp X.obj)
+    (fun X ↦ (mem_dgCycles R).2 ((dgDifferential_eq R 0 _).trans
+      ((mem_dgCycles R).1 (α.dgApp_mem_dgCycles X.obj))))
+    (dgComp_restrict_dgMap_dgApp hF hG α)
+
+/-- The components of a restricted DG natural transformation are the ambient components. -/
+@[simp]
+theorem dgApp_restrictNatTrans (α : DGNatTrans F G) (X : DGFullSubcategory P) :
+    (restrictNatTrans hF hG α).dgApp X = α.dgApp X.obj := by
+  unfold restrictNatTrans
+  exact DGNatTrans.dgApp_ofDGApp _ _ (dgComp_restrict_dgMap_dgApp hF hG α) X
+
+/-- Restriction preserves identity DG natural transformations. -/
+@[simp]
+theorem restrictNatTrans_id :
+    restrictNatTrans hF hF (DGNatTrans.id F) = DGNatTrans.id (restrict R F hF) :=
+  DGNatTrans.ext_dgApp fun X ↦ by
+    rw [dgApp_restrictNatTrans, DGNatTrans.dgApp_id, DGNatTrans.dgApp_id]
+    exact (dgId_eq (P := Q) R ((restrict R F hF).obj X)).symm
+
+/-- Restriction preserves composites of DG natural transformations. -/
+@[simp]
+theorem restrictNatTrans_comp (α : DGNatTrans F G) (β : DGNatTrans G H) :
+    restrictNatTrans hF hH (DGNatTrans.comp α β) =
+      DGNatTrans.comp (restrictNatTrans hF hG α) (restrictNatTrans hG hH β) :=
+  DGNatTrans.ext_dgApp fun X ↦ by
+    rw [dgApp_restrictNatTrans, DGNatTrans.dgApp_comp, DGNatTrans.dgApp_comp,
+      dgApp_restrictNatTrans, dgApp_restrictNatTrans, dgCompZero_def]
+    exact ((dgCompZero_def (X := (restrict R F hF).obj X) (Y := (restrict R G hG).obj X)
+      (Z := (restrict R H hH).obj X) R _ _).trans (dgComp_eq (P := Q) R _ _ (zero_add 0))).symm
+
+variable (hF hG) in
+/-- The restriction of a DG natural isomorphism to full DG subcategories which both DG functors
+map into one another. Its components are the ambient components. -/
+noncomputable def restrictIso (e : (⟨F⟩ : DGFunctor R C D) ≅ ⟨G⟩) :
+    (⟨restrict R F hF⟩ : DGFunctor R (DGFullSubcategory P) (DGFullSubcategory Q)) ≅
+      ⟨restrict R G hG⟩ where
+  hom := restrictNatTrans hF hG e.hom
+  inv := restrictNatTrans hG hF e.inv
+  hom_inv_id := (restrictNatTrans_comp e.hom e.inv).symm.trans
+    ((congrArg (restrictNatTrans hF hF) e.hom_inv_id).trans restrictNatTrans_id)
+  inv_hom_id := (restrictNatTrans_comp e.inv e.hom).symm.trans
+    ((congrArg (restrictNatTrans hG hG) e.inv_hom_id).trans restrictNatTrans_id)
+
+/-- The forward components of a restricted DG natural isomorphism are the ambient ones. -/
+@[simp]
+theorem dgApp_restrictIso_hom (e : (⟨F⟩ : DGFunctor R C D) ≅ ⟨G⟩) (X : DGFullSubcategory P) :
+    (restrictIso hF hG e).hom.dgApp X = e.hom.dgApp X.obj :=
+  dgApp_restrictNatTrans e.hom X
+
+/-- The inverse components of a restricted DG natural isomorphism are the ambient ones. -/
+@[simp]
+theorem dgApp_restrictIso_inv (e : (⟨F⟩ : DGFunctor R C D) ≅ ⟨G⟩) (X : DGFullSubcategory P) :
+    (restrictIso hF hG e).inv.dgApp X = e.inv.dgApp X.obj :=
+  dgApp_restrictNatTrans e.inv X
+
+end DGFullSubcategory
 
 end TauCeti

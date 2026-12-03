@@ -227,15 +227,15 @@ theorem boostMatrixElement_zero (τ : ℂ) (n : ℝ) (k : ℤ) :
 `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}`, so the matrix elements with fixed `τ`, `n`, `t` determine
 this function. -/
 theorem fourierCoeffOn_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) (k : ℤ) :
-    fourierCoeffOn Real.two_pi_pos
+    AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ => boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)) k =
       boostMatrixElement τ (n + k) n t := by
-  rw [fourierCoeffOn_eq_integral, boostMatrixElement_eq_integrand,
+  rw [AddCircle.fourierCoeffOn_eq_integral, boostMatrixElement_eq_integrand,
     ← (periodic_integrand τ n k t).intervalIntegral_comp_neg, sub_zero, real_smul, one_div,
     ofReal_inv]
   congr 1
   refine integral_congr fun θ _ => ?_
-  simp only [integrand, neg_neg, fourier_coe_apply, smul_eq_mul, Int.cast_neg,
+  simp only [integrand, neg_neg, AddCircle.fourier_coe_apply, smul_eq_mul, Int.cast_neg,
     ofReal_neg]
   rw [show 2 * π * I * -(k : ℂ) * θ / ((2 * π : ℝ) : ℂ) = k * -θ * I by
     push_cast; field_simp]
@@ -301,8 +301,8 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
   have heven : Function.Even g := fun φ => by simp only [hg_def, Real.cos_neg]
   simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
     mul_one, hprod]
-  rw [hper.intervalIntegral_eq_two_smul_of_even heven, mul_div_cancel_left₀ π two_ne_zero,
-    real_smul]
+  rw [hper.intervalIntegral_eq_two_smul_of_even (.of_forall heven),
+    mul_div_cancel_left₀ π two_ne_zero, real_smul]
   push_cast
   ring
 
