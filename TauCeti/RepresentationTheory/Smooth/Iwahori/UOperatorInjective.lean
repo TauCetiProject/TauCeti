@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 
 import TauCeti.Data.Finset.Inversions
+import TauCeti.RepresentationTheory.Smooth.Iwahori.PermutationTranslate
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 
 /-!
@@ -93,21 +94,8 @@ theorem smoothAverage_apply_permutationGL_swap_eq_zero {m : Type*} [Fintype m] [
   let z : V := ρ (TauCeti.permutationGL τ⁻¹) y
   have hφ : ∀ g ∈ I₁, ∀ v : V, φ (ρ g v) = φ v := fun g hg v ↦
     σ₀.smoothAverage_apply_apply hI ⟨g, hg⟩ v
-  have hx_fix (r : 𝒪) : ρ (TauCeti.transvectionUnit hij.ne' (r : K)) z = z := by
-    have hconj : TauCeti.transvectionUnit hij.ne' (r : K) * TauCeti.permutationGL τ⁻¹ =
-        TauCeti.permutationGL τ⁻¹ * TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K) := by
-      have h := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL
-        (A := K) τ⁻¹ hij.ne' (r : K)
-      rw [Equiv.Perm.inv_def, Equiv.symm_symm] at h
-      exact inv_mul_eq_iff_eq_mul.mp (by rw [← mul_assoc]; exact h)
-    have hmem : TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K) ∈ I₁ :=
-      (TauCeti.transvectionUnit_mem_map_iwahoriOne_iff (A := 𝒪) _ _).mpr
-        (.inl ⟨hτ, 𝒪.valuation_le_one r⟩)
-    calc ρ (TauCeti.transvectionUnit hij.ne' (r : K)) z
-        = ρ (TauCeti.permutationGL τ⁻¹)
-            (ρ (TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K)) y) := by
-          simp only [z, ← mul_apply_eq_comp, ← map_mul, hconj]
-      _ = z := congrArg (ρ (TauCeti.permutationGL τ⁻¹)) (hy ⟨_, hmem⟩)
+  have hx_fix (r : 𝒪) : ρ (TauCeti.transvectionUnit hij.ne' (r : K)) z = z :=
+    apply_transvectionUnit_permutationGL_inv_eq hy hij.ne' hτ r
   have hc_zero (u : Kˣ) (hu : Valued.v (u : K) = 1) :
       φ (ρ (TauCeti.diagGL (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)) z) = 0 := by
     let t : m → Kˣ := Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u
