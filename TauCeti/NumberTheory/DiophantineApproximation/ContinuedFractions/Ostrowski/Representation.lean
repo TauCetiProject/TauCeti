@@ -77,7 +77,7 @@ theorem IsOstrowskiRep.add_single (hb : IsOstrowskiRep ξ b) {k d : ℕ}
       simpa only [map_add, Finsupp.weight_single, smul_eq_mul] using hlt.trans_le hmono
     simpa only [smul_eq_mul] using heq ▸ hw
 
-/-- Every integer below a convergent denominator has an admissible representation. -/
+/-- Every natural number below a convergent denominator has an admissible representation. -/
 theorem exists_isOstrowskiRep_of_lt_convDen (ξ : ℝ) (k N : ℕ) (hN : N < ξ.convDen k) :
     ∃ b : ℕ →₀ ℕ, IsOstrowskiRep ξ b ∧ Finsupp.weight ξ.convDen b = N := by
   induction k generalizing N with
