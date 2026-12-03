@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
@@ -14,7 +15,12 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
-# Iterated derivatives of a composition with a linear map
+# Iterated derivatives of compositions with linear and affine maps
+
+If `f` is `C^k` at `g x` for a continuous affine map `g`, then
+`ContinuousAffineMap.iteratedFDeriv_comp_right` computes the `k`-th derivative of
+`f ∘ g` at `x` from that of `f` at `g x` by applying `g.contLinear` to each argument.
+This transports higher-derivative bounds, such as self-concordance, under affine substitution.
 
 Precomposing a function with a continuous linear map `g` multiplies the norm of its `i`-th
 iterated derivative by at most `‖g‖ ^ i`. This is the norm form of Mathlib's
@@ -168,6 +174,38 @@ theorem norm_iteratedFDeriv_le_norm (g : E →L[𝕜] F) {k : ℕ} (hk : 1 ≤ k
     exact norm_nonneg g
 
 end ContinuousLinearMap
+
+section
+
+open Set
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- At a point where `f` is `C^n`, the derivative of its affine precomposition of order `k ≤ n`
+is the derivative of `f` pulled back in each argument by the linear part. -/
+theorem ContinuousAffineMap.iteratedFDeriv_comp_right (g : E →ᴬ[𝕜] F) {f : F → G}
+    {x : E} {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f (g x)) {k : ℕ} (hk : k ≤ n) :
+    iteratedFDeriv 𝕜 k (f ∘ g) x =
+      (iteratedFDeriv 𝕜 k f (g x)).compContinuousLinearMap (fun _ ↦ g.contLinear) := by
+  let t : F → F := fun z ↦ z + g 0
+  have ht : ContDiff 𝕜 n t := contDiff_id.add contDiff_const
+  have hg (y : E) : g y = t (g.contLinear y) := congrFun g.decomp y
+  have hft : ContDiffAt 𝕜 n (f ∘ t) (g.contLinear x) :=
+    (hg x ▸ hf).comp _ ht.contDiffAt
+  obtain ⟨u, hu, hfu⟩ := hft.contDiffOn hk (by simp)
+  obtain ⟨s, hsu, hs, hx⟩ := mem_nhds_iff.mp hu
+  have hopen : IsOpen (g.contLinear ⁻¹' s) := hs.preimage g.contLinear.continuous
+  have hcomp : f ∘ g = (f ∘ t) ∘ g.contLinear := funext fun y ↦ congrArg f (hg y)
+  have hshift : iteratedFDeriv 𝕜 k (f ∘ t) (g.contLinear x) = iteratedFDeriv 𝕜 k f (g x) :=
+    (iteratedFDeriv_comp_add_right k (g 0) _).trans (congrArg (iteratedFDeriv 𝕜 k f) (hg x).symm)
+  rw [hcomp, ← hshift, ← iteratedFDerivWithin_of_isOpen k hopen hx,
+    ← iteratedFDerivWithin_of_isOpen k hs hx]
+  exact g.contLinear.iteratedFDerivWithin_comp_right (hfu.mono hsu) hs.uniqueDiffOn
+    hopen.uniqueDiffOn hx le_rfl
+
+end
 
 namespace Prod
 

@@ -7,13 +7,19 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompAffine
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 
 /-!
 # Affine substitution for self-concordant functions
 
-`TauCeti.SelfConcordantOn.comp_affine` transports `TauCeti.SelfConcordantOn` by pulling
-back the iterated Fréchet derivatives along a continuous affine substitution.
+`TauCeti.SelfConcordantOn.comp_continuousAffineMap` shows that if `f` is self-concordant on
+`U`, then `f ∘ g` is self-concordant on `g ⁻¹' U` for any continuous affine map `g`.
+`TauCeti.SelfConcordantOn.comp_affine` gives the form `y ↦ A y + b`. This lets one restrict
+self-concordant functions to affine subspaces or lines.
+
+This is the affine substitution rule of Boyd–Vandenberghe, *Convex Optimization*, §9.6.2,
+p. 499, and Nemirovski, *Interior Point Polynomial Time Methods in Convex Programming*,
+Proposition 2.1.1 (i), p. 18. The preimage may be empty here.
 -/
 
 public section
@@ -41,7 +47,7 @@ theorem SelfConcordantOn.comp_continuousAffineMap {f : E → ℝ} {U : Set E}
   have hderiv (k : ℕ) (hk : k ≤ 3) :
       iteratedFDeriv ℝ k (f ∘ g) y (fun _ ↦ v) =
         iteratedFDeriv ℝ k f (g y) (fun _ ↦ g.contLinear v) := by
-    have h := g.iteratedFDeriv_comp_right (k := k) (hfy.of_le (by exact_mod_cast hk))
+    have h := g.iteratedFDeriv_comp_right hfy (k := k) (by exact_mod_cast hk)
     simpa only [Function.comp_def, ContinuousMultilinearMap.compContinuousLinearMap_apply] using
       congrArg (fun m ↦ m (fun _ ↦ v)) h
   rw [hderiv 3 le_rfl, hderiv 2 (by decide)]

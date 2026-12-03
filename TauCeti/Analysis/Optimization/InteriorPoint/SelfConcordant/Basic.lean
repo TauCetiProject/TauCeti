@@ -8,12 +8,18 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Self-concordant functions
 
 `TauCeti.SelfConcordantOn` uses `ContDiffOn` and `ConvexOn` on an open set and compares the
-diagonal evaluations of the third and second Fréchet derivatives.
+diagonal evaluations of the third and second Fréchet derivatives. This is the function
+class used in the analysis of Newton and interior-point methods.
+`TauCeti.SelfConcordantOn.abs_fderiv_fderiv_fderiv_le` expresses the same bound in terms
+of nested Fréchet derivatives. To convert just the second derivative on the diagonal, use
+`iteratedFDeriv_two_apply` with the constant tuple `fun _ ↦ v`; this needs no
+self-concordance or domain membership hypothesis.
 -/
 
 public section
@@ -34,5 +40,13 @@ structure SelfConcordantOn (f : E → ℝ) (U : Set E) : Prop where
   abs_third_le : ∀ x ∈ U, ∀ v : E,
     |iteratedFDeriv ℝ 3 f x (fun _ ↦ v)| ≤
       2 * iteratedFDeriv ℝ 2 f x (fun _ ↦ v) ^ ((3 : ℝ) / 2)
+
+/-- The self-concordance inequality at a point of `U`, expressed using nested Fréchet
+derivatives in a single direction. -/
+theorem SelfConcordantOn.abs_fderiv_fderiv_fderiv_le {f : E → ℝ} {U : Set E}
+    (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) (v : E) :
+    |fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x v v v| ≤
+      2 * fderiv ℝ (fderiv ℝ f) x v v ^ ((3 : ℝ) / 2) := by
+  simpa only [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply] using hf.abs_third_le x hx v
 
 end TauCeti
