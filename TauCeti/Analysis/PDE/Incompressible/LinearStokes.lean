@@ -7,12 +7,18 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
-public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
+public import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
+import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
+import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
+import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.Analysis.Sobolev.WeakDeriv.WeakLimit
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -29,7 +35,11 @@ on `(a, b) × E` has a force `f ∈ L¹(a, b; L²(E; E))`, the divergence `(div 
 field `F ∈ L²(a, b; L²)` and an initial value `u₀ ∈ L²_σ(E)`. This file proves that it has exactly
 one weak solution, that the solution is continuous with values in `L²_σ(E)`, and that it satisfies
 the energy equality. These are the linear estimates on which the existence theory of weak solutions
-of the Navier–Stokes equations rests.
+of the Navier–Stokes equations rests. For `F = 0` and Lebesgue measure, it also proves that the
+weak solution is given by **Duhamel's formula** with the Stokes semigroup `S_ν`
+(`TauCeti.stokesSemigroup`), for every `ν ≥ 0`, including `ν = 0`, where `S_0` is the identity,
+
+`u(t) = S_ν(t - a) u₀ + ∫_{(a,t]} S_ν(t - s) ℙf(s) ds`.
 
 A weak solution (`TauCeti.IsLinearStokesSolution`) is a `u ∈ L²(a, b; H¹_σ(E))` such that, for every
 `v ∈ H¹_σ(E)`,
@@ -64,6 +74,20 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.IsLinearStokesSolution.norm_add_sqrt_le`: the estimate
   `‖w t‖ + √ν ‖∇u‖_{L²(a, t; L²)} ≤ 3 (‖w a‖ + ‖f‖_{L¹(a, t; L²)} + ν^{-1/2} ‖F‖_{L²(a, t; L²)})`,
   in which the constant depends neither on `ν` nor on the dimension or the length of the interval.
+* `TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`: the weak Stokes
+  operator `-ℙΔ` is `-Δ`, so for `ν > 0` the generator `νΔ` of `S_ν` is `ν` times the Laplacian.
+  If `u ∈ H¹_σ(E)` and `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, then
+  `Δu = ℙg` in the sense of distributions. For `ν = 0` the semigroup `S_0` is the identity
+  (`TauCeti.stokesSemigroup_zero`), whose generator is `0` on all of `L²_σ(E)`.
+* `TauCeti.IsLinearStokesSolution.mem_graph_generator_stokesSemigroup`: weak solutions with `F = 0`
+  are mild solutions. For `t ∈ [a, b]`, the generator of `S_ν` sends `∫ₐᵗ w` to
+  `w t - w a - ∫ₐᵗ ℙf`.
+* `TauCeti.IsLinearStokesSolution.eqOn_stokesSemigroup_add_setIntegral`: **Duhamel's formula**
+  `w t = S_ν(t - a) (w a) + ∫_{(a,t]} S_ν(t - s) ℙf(s) ds` for `F = 0` and every `ν ≥ 0`. Only `ℙf`
+  needs to be integrable in time.
+* `TauCeti.IsLinearStokesSolution.eqOn_stokesSemigroup_of_ae_lerayProjection_eq_zero`: if `F = 0`
+  and `ℙf(t) = 0` for almost every `t`, for instance if `f` is a gradient, then
+  `w t = S_ν(t - a) (w a)`.
 
 ## The argument
 
@@ -75,6 +99,21 @@ The general estimate there grows exponentially with the length of the interval. 
 follows from the energy equality, Young's inequality for `div F` and a quadratic Grönwall
 inequality.
 
+For Duhamel's formula, integrating the weak equation over `(a, t)` gives
+`∫ ⟪ν ∇U, ∇v⟫ = -⟪G, v⟫` for every `v ∈ H¹_σ(E)`, where `U = ∫ₐᵗ u` and
+`G = w t - w a - ∫ₐᵗ ℙf`. To identify `ν ΔU = G` in the sense of distributions, test against
+`ψ = φ e` for a scalar test function `φ` and a vector `e`. The field `ψ` is not solenoidal, but
+its Leray projection `ℙψ` lies in `H¹_σ(E)` with `∇ℙψ = ℙ∇ψ`, column by column. Since the columns
+of `∇U` are solenoidal, `∫ ⟪∇U, ∇ℙψ⟫ = ∫ ⟪∇U, ∇ψ⟫`, and since `G` is solenoidal,
+`⟪G, ℙψ⟫ = ⟪G, ψ⟫`. So for `ν > 0`, `∫ₐᵗ w` lies in the domain of the generator `νΔ` of the Stokes
+semigroup, which sends it to `G`. For `ν = 0` the integrated equation gives `G = 0`, and the
+generator of the identity semigroup `S_0` is `0`. In both cases `w` is a mild solution of
+`w' = νΔw + ℙf`, and mild solutions on a bounded interval are given by Duhamel's formula, by
+`StronglyContinuousSemigroup.eqOn_realOperator_sub_add_setIntegral_of_generator_setIntegral_eq`.
+This adapts the weak-to-mild argument of `TauCeti.Analysis.PDE.Parabolic.Duhamel`
+(`HasWeakLineDerivOn.mem_graph_formGenerator_of_gelfandDual` there), which treats the form
+semigroup of a coercive form on a Hilbert space, to the Stokes semigroup and the weak Laplacian.
+
 ## References
 
 * R. Temam, *Navier–Stokes Equations: Theory and Numerical Analysis*, AMS Chelsea, 2001,
@@ -85,6 +124,11 @@ inequality.
   continuous in time and `F = 0`).
 * T. Tao, *254A, Notes 1: Local well-posedness of the Navier–Stokes equations*, Exercise 27 (the
   estimate with both kinds of force, for the heat equation).
+* J. M. Ball, *Strongly continuous semigroups, weak solutions, and the variation of constants
+  formula*, Proc. Amer. Math. Soc. 63 (1977), 370–373 (weak solutions are given by Duhamel's
+  formula).
+* A. Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
+  Springer, 1983, Section 4.2 (mild solutions).
 -/
 
 public section
@@ -470,5 +514,251 @@ theorem exists_isLinearStokesSolution (hν : 0 < ν) (hab : a ≤ b)
     ring
 
 end Haar
+
+/-! ### The Stokes operator and Duhamel's formula -/
+
+section Duhamel
+
+open Semigroups
+open scoped Laplacian Gradient NNReal Distributions
+
+namespace SolenoidalW1p
+
+/-- If the weak derivative of `v ∈ H¹_σ(E)` is the Leray projection of `D`, column by column, then
+`∫ ⟪∇u, ∇v⟫ = ∫ ⟪∇u, D⟫` for every `u ∈ H¹_σ(E)`: the columns of `∇u` are solenoidal. -/
+private theorem gradientForm_eq_integral_of_compLpL_eq {μ : Measure E} [μ.IsAddHaarMeasure]
+    (u v : SolenoidalW1p E 2 μ) {D : Lp (E →L[ℝ] E) 2 μ}
+    (hv : ∀ w, (apply ℝ E w).compLpL 2 μ (weakFDerivL E 2 μ v) =
+      lerayProjection μ ((apply ℝ E w).compLpL 2 μ D)) :
+    gradientForm μ u v = ∫ x, (weakFDerivL E 2 μ u x).hilbertSchmidtInner (D x) ∂μ := by
+  set b := stdOrthonormalBasis ℝ E
+  -- The columns of `∇u` are weak derivatives of the solenoidal field `u`, so they are solenoidal.
+  have hcol (i) : lerayProjection μ ((apply ℝ E (b i)).compLpL 2 μ (weakFDerivL E 2 μ u)) =
+      (apply ℝ E (b i)).compLpL 2 μ (weakFDerivL E 2 μ u) := by
+    refine lerayProjection_eq_self_iff.2 (HasWeakLineDerivOn.mem_solenoidalLp (v := b i) ?_
+      (toLpL E 2 μ u).property)
+    exact ((hasWeakFDerivOn u).hasWeakLineDerivOn (b i)).congr_ae_deriv
+      (ae_restrict_of_ae ((apply ℝ E (b i)).coeFn_compLpL _).symm)
+  rw [gradientForm_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
+    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hv, ← inner_lerayProjection_left_eq_right, hcol]
+
+/-- **The weak Stokes operator is minus the Laplacian.** The weak Stokes operator `-ℙΔ`, given by
+the form `v ↦ ∫ ⟪∇u, ∇v⟫` on solenoidal fields, agrees with `-Δ`, so for `ν > 0` the generator `νΔ`
+of the Stokes semigroup is `ν` times the Laplacian; for `ν = 0` it is `0`. Let `u ∈ H¹_σ(E)` and
+`g ∈ L²(E; E)`, for Lebesgue measure. If `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, that is,
+if `Δu = g` when tested against solenoidal fields, then `Δu = ℙg` in the sense of distributions.
+The solenoidal test fields do not see the gradient part `g - ℙg` of `g`. -/
+theorem mem_graph_weakLaplacianLp_of_forall_gradientForm_eq
+    {u : SolenoidalW1p E 2 (volume : Measure E)} {g : Lp E 2 (volume : Measure E)}
+    (h : ∀ v, gradientForm volume u v = -⟪g, (toLpL E 2 volume v : Lp E 2 volume)⟫_ℝ) :
+    ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), lerayProjection volume g) ∈
+      (weakLaplacianLp E E 2).graph := by
+  rw [mem_graph_weakLaplacianLp_iff]
+  intro φ
+  refine ext_inner_left ℝ fun e ↦ ?_
+  have hu := hasWeakFDerivOn u
+  -- The test field `ψ = φ e`, whose derivative at `x` is `y ↦ ⟪∇φ x, y⟫ e`.
+  set ψ : E → E := fun x ↦ (φ : E → ℝ) x • e
+  have hψ : ContDiff ℝ 1 ψ := (φ.contDiff.of_le (by exact_mod_cast le_top)).smul contDiff_const
+  have hψc : HasCompactSupport ψ := φ.hasCompactSupport.smul_right
+  have hψ₁ : MemLp ψ 2 volume := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using φ.memLp_smul_const (μ := volume) e
+  have hψ₂ : MemLp (fderiv ℝ ψ) 2 volume :=
+    (hψ.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport (hψc.fderiv (𝕜 := ℝ))
+  have hψD : HasWeakFDerivOn volume ⊤ (hψ₁.toLp ψ : E → E) (hψ₂.toLp (fderiv ℝ ψ)) :=
+    (hψ.contDiffOn.hasWeakFDerivOn_fderiv.congr_ae (ae_restrict_of_ae hψ₁.coeFn_toLp.symm))
+      |>.congr_ae_deriv (ae_restrict_of_ae hψ₂.coeFn_toLp.symm)
+  have hfd (x) (y : E) : fderiv ℝ ψ x y = ⟪∇ (φ : E → ℝ) x, y⟫_ℝ • e := by
+    rw [fderiv_smul_const ((φ.contDiff.differentiable (by simp)) x), smulRight_apply,
+      ← toDual_gradient, InnerProductSpace.toDual_apply_apply]
+  -- Its Leray projection lies in `H¹_σ(E)`.
+  obtain ⟨D', hD', hD'w⟩ := hψD.exists_lerayProjection
+  obtain ⟨v, hv, hvD⟩ := exists_toLpL_eq_and_weakFDerivL_eq
+    (lerayProjection_apply_mem (hψ₁.toLp ψ)) hD'
+  have hgrad : gradientForm volume u v =
+      ∫ x, ⟪e, weakFDerivL E 2 volume u x (∇ (φ : E → ℝ) x)⟫_ℝ := by
+    rw [gradientForm_eq_integral_of_compLpL_eq u v (D := hψ₂.toLp (fderiv ℝ ψ))
+      (by simpa only [hvD] using hD'w)]
+    refine integral_congr_ae ?_
+    filter_upwards [hψ₂.coeFn_toLp] with x hx
+    -- `∇ψ x` is the rank-one map `y ↦ ⟪∇φ x, y⟫ e`, so the pairing contracts `∇u x` against it.
+    have hrank : (innerₗ E).compl₁₂ (weakFDerivL E 2 volume u x : E →ₗ[ℝ] E)
+        (fderiv ℝ ψ x : E →ₗ[ℝ] E) =
+          ((innerₗ E).comp (weakFDerivL E 2 volume u x : E →ₗ[ℝ] E)).compl₂
+            ((innerₗ E (∇ (φ : E → ℝ) x)).smulRight e) :=
+      LinearMap.ext₂ fun y z ↦ by simp [hfd]
+    rw [hx, hilbertSchmidtInner_def, hrank, LinearMap.BilinMap.metricTrace_compl₂_innerₗ_smulRight]
+    simp [real_inner_comm e]
+  -- On the left, `Δu` tested against `ψ` is `-∫ ⟪e, ∇u (∇φ)⟫`.
+  have hΔ : ⟪e, ∫ x, Δ (φ : E → ℝ) x • (toLpL E 2 volume u : Lp E 2 volume) x⟫_ℝ =
+      -∫ x, ⟪e, weakFDerivL E 2 volume u x (∇ (φ : E → ℝ) x)⟫_ℝ := by
+    have he := hu.clm_comp (innerSL ℝ e)
+    rw [← integral_inner (TestFunction.integrable_laplacian_smul φ hu.locallyIntegrableOn)]
+    simpa only [real_inner_smul_right, smul_eq_mul, comp_apply, innerSL_apply_apply] using
+      he.integral_laplacian_smul_eq_neg_integral_apply_gradient φ
+  rw [hΔ, ← integral_inner (φ.integrable_smul
+      (((Lp.memLp (lerayProjection volume g)).locallyIntegrable one_le_two).locallyIntegrableOn _)),
+    ← hgrad, h, neg_neg, hv, real_inner_comm, inner_lerayProjection_left_eq_right, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hψ₁.coeFn_toLp] with x hx
+  rw [hx, real_inner_smul_left, real_inner_smul_right]
+
+end SolenoidalW1p
+
+namespace IsLinearStokesSolution
+
+variable {ν : ℝ≥0} {a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
+  {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
+  {w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+
+/-- The integrated weak equation: for `t ∈ [a, b]` and `v ∈ H¹_σ(E)`,
+`ν ∫ₐᵗ ⟪∇u, ∇v⟫ = -⟪w t - w a - ∫ₐᵗ ℙf, v⟫`. -/
+private theorem gradientForm_integral_eq (h : IsLinearStokesSolution ν f 0 a b u)
+    (hPf : IntegrableOn (fun s ↦ solenoidalProjection volume (f s)) (Ioo a b))
+    (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {t : ℝ}
+    (ht : t ∈ Icc a b) (v : SolenoidalW1p E 2 (volume : Measure E)) :
+    (ν : ℝ) * gradientForm volume (∫ s in Ioc a t, u s) v =
+      -⟪w t - w a - ∫ s in Ioc a t, solenoidalProjection volume (f s), toLpL E 2 volume v⟫_ℝ := by
+  set J := toLpL E 2 (volume : Measure E)
+  have hsub : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
+  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
+    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
+  have hF : MemLp (0 : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)) 2
+      (volume.restrict (Ioo a b)) := MemLp.zero
+  have hu : IntegrableOn u (Ioo a b) := h.memLp.integrable one_le_two
+  have hut := hu.mono_set hsub
+  -- `u` also solves the system for the force `ℙf`, which is integrable.
+  have h' := h.congr_lerayProjection (g := fun s ↦ lerayProjection volume (f s))
+    (ae_of_all _ fun s ↦ (lerayProjection_lerayProjection _).symm)
+  have hf' : Integrable (fun s ↦ lerayProjection volume (f s)) (volume.restrict (Ioo a b)) := by
+    simpa only [Submodule.coe_subtypeL, Submodule.coe_subtype, Function.comp_def,
+      coe_solenoidalProjection] using (Submodule.subtypeL _).integrable_comp hPf
+  have hP (s : ℝ) : solenoidalProjection volume (lerayProjection volume (f s)) =
+      solenoidalProjection volume (f s) :=
+    Subtype.ext (by simp only [coe_solenoidalProjection, lerayProjection_lerayProjection])
+  have hPf' : IntegrableOn (fun s ↦ solenoidalProjection volume (lerayProjection volume (f s)))
+      (Ioo a b) := by
+    simpa only [hP] using hPf
+  have hd' := ((h.memLp_dual hF).integrable one_le_two).add (J.gelfandDual.integrable_comp hPf')
+  have hftc := (h'.hasWeakLineDerivOn_gelfandDual hf' hF).integral_eq_sub hd'
+    (J.gelfandDual.continuous.comp_continuousOn hw) (hae.fun_comp J.gelfandDual)
+    (left_mem_Icc.2 (ht.1.trans ht.2)) ht
+  simp only [Pi.zero_apply, map_zero, zero_sub, hP] at hftc
+  have h₁ : IntegrableOn (fun r ↦ -((ν : ℝ) • gradientForm volume) (u r)) (Ioo a t) :=
+    (((ν : ℝ) • gradientForm volume).integrable_comp hut).neg
+  have h₂ : IntegrableOn (fun r ↦ J.gelfandDual (solenoidalProjection volume (f r))) (Ioo a t) :=
+    J.gelfandDual.integrable_comp (hPf.mono_set hsub)
+  rw [intervalIntegral.integral_of_le ht.1, integral_Ioc_eq_integral_Ioo,
+    integral_add h₁ h₂, integral_neg,
+    ((ν : ℝ) • gradientForm volume).integral_comp_comm hut,
+    J.gelfandDual.integral_comp_comm (hPf.mono_set hsub)] at hftc
+  have hv := congrArg (fun φ : StrongDual ℝ (SolenoidalW1p E 2 volume) ↦ φ v) hftc
+  simp only [add_apply, neg_apply, smul_apply, smul_eq_mul, sub_apply, Function.comp_apply,
+    gelfandDual_apply] at hv
+  rw [integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo, inner_sub_left, inner_sub_left]
+  linarith
+
+/-- **Weak solutions are mild solutions.** Let `ν ≥ 0` and let `f` have `ℙf ∈ L¹(a, b; L²_σ(E))`.
+The continuous representative `w` of a weak solution of the linear Stokes system with `F = 0`
+satisfies the integrated equation of `w' = ν Δw + ℙf`: for `t ∈ [a, b]`, the integral `∫ₐᵗ w` lies
+in the domain of the generator of the Stokes semigroup, which sends it to `w t - w a - ∫ₐᵗ ℙf`. -/
+theorem mem_graph_generator_stokesSemigroup
+    (h : IsLinearStokesSolution ν f 0 a b u)
+    (hPf : IntegrableOn (fun s ↦ solenoidalProjection volume (f s)) (Ioo a b))
+    (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {t : ℝ}
+    (ht : t ∈ Icc a b) :
+    ((∫ s in Ioc a t, w s), w t - w a - ∫ s in Ioc a t, solenoidalProjection volume (f s)) ∈
+      (stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top ν).generator.graph := by
+  set G := w t - w a - ∫ s in Ioc a t, solenoidalProjection volume (f s)
+  rcases eq_or_ne ν 0 with rfl | hν
+  · -- Without viscosity, `G = 0` and the Stokes semigroup is the identity, with generator `0`.
+    have hG : G = 0 := by
+      refine gelfandDual_toLpL_injective (ContinuousLinearMap.ext fun v ↦ ?_)
+      have key := h.gradientForm_integral_eq hPf hw hae ht v
+      rw [NNReal.coe_zero, zero_mul] at key
+      rw [gelfandDual_apply, map_zero, zero_apply]
+      linarith
+    rw [hG, stokesSemigroup_zero, ContractionSemigroup.id_toStronglyContinuousSemigroup,
+      StronglyContinuousSemigroup.id_generator_eq_zero]
+    exact (LinearPMap.mem_graph_iff _).2 ⟨⟨_, Submodule.mem_top⟩, rfl, by simp⟩
+  have hsub : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
+  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
+    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
+  have hu : IntegrableOn u (Ioo a b) := h.memLp.integrable one_le_two
+  have hut := hu.mono_set hsub
+  -- The field of `∫ₐᵗ u` is `∫ₐᵗ w`.
+  have hU : toLpL E 2 volume (∫ s in Ioc a t, u s) = ∫ s in Ioc a t, w s := by
+    rw [integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo,
+      ← (toLpL E 2 volume).integral_comp_comm hut]
+    exact setIntegral_congr_ae measurableSet_Ioo ((ae_restrict_iff' measurableSet_Ioo).1
+      (ae_restrict_of_ae_restrict_of_subset hsub hae))
+  have hΔ := SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq
+    (u := ∫ s in Ioc a t, u s) (g := ((ν : ℝ)⁻¹ • G : (solenoidalLp E 2 volume).toSubmodule))
+    fun v ↦ by
+      have hν' : (ν : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hν
+      have key := h.gradientForm_integral_eq hPf hw hae ht v
+      rw [Submodule.coe_smul, real_inner_smul_left, ← Submodule.coe_inner]
+      field_simp
+      linarith
+  rw [lerayProjection_eq_self_iff.2
+      ((ν : ℝ)⁻¹ • G : (solenoidalLp E 2 volume).toSubmodule).property,
+    hU] at hΔ
+  rw [mem_graph_generator_stokesSemigroup_iff _ hν, LinearPMap.smul_graph]
+  refine ⟨_, hΔ, ?_⟩
+  simp only [LinearMap.prodMap_apply, LinearMap.id_coe, id, LinearMap.smul_apply,
+    Submodule.coe_smul, smul_smul, mul_inv_cancel₀ (NNReal.coe_ne_zero.2 hν), one_smul]
+
+/-- **Duhamel's formula for the linear Stokes system.** Let `ν ≥ 0` and let `f` have
+`ℙf ∈ L¹(a, b; L²_σ(E))`; the gradient part `f - ℙf`, which the weak equation does not see, need not
+be integrable. The continuous representative `w` of a weak solution of `∂ₜu - νΔu + ∇p = f`,
+`div u = 0` on `(a, b)` is given by the Stokes semigroup `S_ν`: for every `t ∈ [a, b]`,
+
+`w t = S_ν(t - a) (w a) + ∫_{(a,t]} S_ν(t - s) ℙf(s) ds`. -/
+theorem eqOn_stokesSemigroup_add_setIntegral
+    (h : IsLinearStokesSolution ν f 0 a b u)
+    (hPf : IntegrableOn (fun s ↦ solenoidalProjection volume (f s)) (Ioo a b))
+    (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) :
+    EqOn w (fun t ↦ (stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top ν).realOperator (t - a) (w a) +
+      ∫ s in Ioc a t, (stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top ν).realOperator (t - s)
+        (solenoidalProjection volume (f s))) (Icc a b) := by
+  refine (stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top ν).toStronglyContinuousSemigroup
+    |>.eqOn_realOperator_sub_add_setIntegral_of_generator_setIntegral_eq ?_ hw fun t ht ↦ ?_
+  · rwa [integrableOn_Ioc_iff_integrableOn_Ioo]
+  · have hmem := h.mem_graph_generator_stokesSemigroup hPf hw hae ht
+    exact ⟨LinearPMap.mem_domain_of_mem_graph hmem, ((LinearPMap.image_iff _).2 hmem).symm⟩
+
+/-- **Forces with no solenoidal part leave the Stokes flow unchanged.** Let `ν ≥ 0` and let `f`
+have `ℙf(t) = 0` for almost every `t ∈ (a, b)`, for instance a gradient at every time
+(`TauCeti.HasWeakFDerivOn.lerayProjection_eq_zero`); no integrability of `f` is needed. Then the
+continuous representative `w` of a weak solution of the linear Stokes system with force `f` and
+`F = 0` is the Stokes flow of its initial value: `w t = S_ν(t - a) (w a)` for every `t ∈ [a, b]`.
+This is the velocity part of the statement that such a force changes only the pressure; the
+pressure is not treated here. -/
+theorem eqOn_stokesSemigroup_of_ae_lerayProjection_eq_zero
+    (h : IsLinearStokesSolution ν f 0 a b u)
+    (hPf : ∀ᵐ t ∂volume.restrict (Ioo a b), lerayProjection volume (f t) = 0)
+    (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) :
+    EqOn w (fun t ↦ (stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top ν).realOperator (t - a) (w a))
+      (Icc a b) := by
+  -- `u` is also a weak solution for the zero force.
+  have h0 := h.congr_lerayProjection (g := 0) (by
+    filter_upwards [hPf] with t ht
+    rw [ht, Pi.zero_apply, map_zero])
+  have hP0 : IntegrableOn
+      (fun s ↦ solenoidalProjection volume ((0 : ℝ → Lp E 2 (volume : Measure E)) s)) (Ioo a b) :=
+    (solenoidalProjection (volume : Measure E)).integrable_comp (integrable_zero _ _ _)
+  intro t ht
+  rw [h0.eqOn_stokesSemigroup_add_setIntegral hP0 hw hae ht]
+  simp only [Pi.zero_apply, map_zero, integral_zero, add_zero]
+
+end IsLinearStokesSolution
+
+end Duhamel
 
 end TauCeti

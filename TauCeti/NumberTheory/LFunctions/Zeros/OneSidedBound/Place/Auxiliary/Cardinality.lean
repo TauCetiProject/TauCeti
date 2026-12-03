@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
@@ -25,17 +26,15 @@ The counts are those of `New.Data.card_chosenPlace` and `New.Data.prod_q_chosenP
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
 -/
 
-public section
-
-noncomputable section
+public noncomputable section
 
 open Ideal IntermediateField IsDedekindDomain Module NumberField NumberField.IsCMField
 open TauCeti.NumberField
-open scoped NumberField
+open scoped NNReal NumberField
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
-variable {P : Parameters} {C : NNReal} {x : ℕ} (D : AdmissibleData P C x)
+variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 local notation "ι" => algebraMap (𝓞 P.baseField) (𝓞 E)
@@ -46,21 +45,11 @@ local notation "z" => ι (ringOfIntegersComplexConj P.baseField D.πM)
 private theorem chosen_mul_complexConj [IsCMField E] :
     z * ringOfIntegersComplexConj E z = ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) := by
   have hz : ringOfIntegersComplexConj E z = ι D.πM := by
-    apply RingOfIntegers.ext
-    apply (algebraMap E ℂ).injective
-    simp only [coe_ringOfIntegersComplexConj]
-    rw [complexEmbedding_complexConj E (algebraMap E ℂ)]
-    -- Compare both inclusions of the quadratic integers in the complex numbers.
-    have hι (a : 𝓞 P.baseField) : algebraMap E ℂ ((ι a : 𝓞 E) : E) =
-        algebraMap P.baseField ℂ (a : P.baseField) := by
-      rw [RingOfIntegers.coe_eq_algebraMap,
-        ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
-        IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E,
-        ← IsScalarTower.algebraMap_apply P.baseField E ℂ,
-        ← RingOfIntegers.coe_eq_algebraMap]
-    rw [hι, hι, coe_ringOfIntegersComplexConj,
-      complexEmbedding_complexConj P.baseField (algebraMap P.baseField ℂ)]
-    exact star_star _
+    have h := complexConj_smul_algebraMap_ringOfIntegers E
+      (ringOfIntegersComplexConj P.baseField D.πM)
+    change ringOfIntegersComplexConj E z =
+      ι (ringOfIntegersComplexConj P.baseField (ringOfIntegersComplexConj P.baseField D.πM)) at h
+    rwa [ringOfIntegersComplexConj_apply_apply] at h
   rw [hz, mul_comm z (ι D.πM)]
   simpa only [map_mul, map_natCast, Nat.cast_mul] using congrArg ι D.πM_mul_conj
 
@@ -68,15 +57,14 @@ private theorem chosen_mul_complexConj [IsCMField E] :
 private theorem auxiliary_split {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) :
     ((span {(p : ℤ)}).primesOver (𝓞 E)).ncard = finrank ℚ E := by
   let : Fact p.Prime := ⟨hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)⟩
-  let s := 22 * D.e
-  let n := P.q₁ s * P.d
-  let ξ := Complex.exp (2 * Real.pi * Complex.I / (n : ℂ))
-  have hξ : IsPrimitiveRoot ξ n :=
-    Complex.isPrimitiveRoot_exp n (Nat.mul_ne_zero (P.q₁_pos s).ne' P.prime_d.ne_zero)
-  let : IsCyclotomicExtension {n} ℚ ℚ⟮ξ⟯ := hξ.intermediateField_adjoin_isCyclotomicExtension ℚ
-  have hmod : p ≡ 1 [MOD P.q₂ s ^ 2] := hp.elim (· ▸ D.p₀_modEq) (· ▸ D.p₁_modEq)
-  exact P.ncard_primesOver_eq_finrank_of_level_modEq_one s
-    (IntermediateField.inclusion (P.hostField_le_cyclotomic s hξ))
+  have hmod : p ≡ 1 [MOD P.q₂ (22 * D.e) ^ 2] := hp.elim (· ▸ D.p₀_modEq) (· ▸ D.p₁_modEq)
+  let : NeZero ((P.q₁ (22 * D.e) * P.d : ℕ) : ℚ) :=
+    ⟨by exact_mod_cast Nat.mul_ne_zero (P.q₁_pos _).ne' P.prime_d.ne_zero⟩
+  let : IsCyclotomicExtension {P.q₁ (22 * D.e) * P.d} ℚ
+      (CyclotomicField (P.q₁ (22 * D.e) * P.d) ℚ) :=
+    CyclotomicField.isCyclotomicExtension _ ℚ
+  obtain ⟨e⟩ := P.nonempty_hostField_cyclotomicEmbedding (22 * D.e)
+  exact P.ncard_primesOver_eq_finrank_of_level_modEq_one (22 * D.e) e
     (hmod.of_dvd (dvd_pow_self _ two_ne_zero))
 
 open scoped Classical in

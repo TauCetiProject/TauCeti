@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
 
 /-!
@@ -17,7 +18,9 @@ let `V` be a finite-dimensional `K`-vector space with `V_𝔸 = 𝔸 ⊗[K] V`. 
 whose reading in the coordinates of `Module.finBasis K V` lies in `S(𝔸^n)`
 (`adelePiSchwartzBruhat`). Since `S(𝔸^n)` is stable under `𝔸`-linear isomorphisms
 (`comp_linearEquiv_mem_adelePiSchwartzBruhat`), the coordinates of any basis can be used instead
-(`mem_adeleTensorSchwartzBruhat_iff`): the space does not depend on the basis.
+(`mem_adeleTensorSchwartzBruhat_iff`): the space does not depend on the basis, and composing with
+an `𝔸`-linear isomorphism `V_𝔸 ≃ W_𝔸` carries `S(W_𝔸)` onto `S(V_𝔸)`
+(`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`).
 
 For a nondegenerate bilinear form `B` on `V`, the transform for the pairing `ψ (B_𝔸 (·, ·))` and the
 self-dual measure `dx = adeleTensorSelfDualHaar K V` is Mathlib's
@@ -42,6 +45,8 @@ where `B (τ x) y = B y x` (`fourierIntegral_fourierIntegral_baseChange_of_trans
 
 * `TauCeti.GlobalNumberFields.mem_adeleTensorSchwartzBruhat_iff`: membership in `S(V_𝔸)` in the
   coordinates of any basis of `V`.
+* `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`: `S(V_𝔸)` is
+  carried to `S(W_𝔸)` by `𝔸`-linear isomorphisms `V_𝔸 ≃ W_𝔸`.
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adeleTensorSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adeleTensorSchwartzBruhat`: functions in `S(V_𝔸)`
   are continuous and integrable for the self-dual measure.
@@ -81,7 +86,7 @@ def adeleTensorSchwartzBruhat : Submodule ℂ (𝔸[K] ⊗[K] V → ℂ) :=
     (LinearMap.funLeft ℂ ℂ ((Module.finBasis K V).baseChange 𝔸[K]).equivFun.symm)
 
 /-- **`S(V_𝔸)` does not depend on the basis**: `f ∈ S(V_𝔸)` exactly when `f` read in the coordinates
-of the basis `b ⊗ 1` lies in `S(𝔸^ι)`. -/
+of the basis `b.baseChange 𝔸[K]`, with vectors `1 ⊗ b i`, lies in `S(𝔸^ι)`. -/
 theorem mem_adeleTensorSchwartzBruhat_iff (b : Basis ι K V) {f : 𝔸[K] ⊗[K] V → ℂ} :
     f ∈ adeleTensorSchwartzBruhat K V ↔
       f ∘ (b.baseChange 𝔸[K]).equivFun.symm ∈ adelePiSchwartzBruhat K ι := by
@@ -96,6 +101,27 @@ theorem mem_adeleTensorSchwartzBruhat_iff (b : Basis ι K V) {f : 𝔸[K] ⊗[K]
     funext x
     simp only [LinearMap.funLeft_apply, comp_apply, T, LinearEquiv.symm_trans_apply,
       LinearEquiv.symm_symm, LinearEquiv.symm_apply_apply]
+
+/-- **`S(V_𝔸)` is stable under `𝔸`-linear isomorphisms**: for `g : V_𝔸 ≃ W_𝔸`, `f ∘ g ∈ S(V_𝔸)`
+exactly when `f ∈ S(W_𝔸)`. In the coordinates of bases of `V` and `W`, `g` is an `𝔸`-linear
+isomorphism `𝔸^n ≃ 𝔸^m` (`comp_linearEquiv_mem_adelePiSchwartzBruhat`). In particular `S(V_𝔸)` is
+stable under every `𝔸`-linear automorphism of `V_𝔸`. -/
+theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff {W : Type*} [AddCommGroup W]
+    [Module K W] [FiniteDimensional K W] (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] W))
+    {f : 𝔸[K] ⊗[K] W → ℂ} :
+    f ∘ g ∈ adeleTensorSchwartzBruhat K V ↔ f ∈ adeleTensorSchwartzBruhat K W := by
+  rw [mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K V),
+    mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K W)]
+  set e := ((Module.finBasis K V).baseChange 𝔸[K]).equivFun
+  set e' := ((Module.finBasis K W).baseChange 𝔸[K]).equivFun
+  set T := e.symm.trans (g.trans e')
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T.symm h using 1
+    funext x
+    simp only [comp_apply, T, LinearEquiv.symm_trans_apply, LinearEquiv.apply_symm_apply]
+  · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T h using 1
+    funext x
+    simp only [comp_apply, T, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 variable [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
 
@@ -125,15 +151,15 @@ theorem integrable_of_mem_adeleTensorSchwartzBruhat {f : 𝔸[K] ⊗[K] V → �
 
 /-- **The transform on `V_𝔸` in coordinates**: for a basis `b` of `V` and its `B`-dual basis `c`,
 the transform of `f` for `ψ (B_𝔸 (·, ·))` and the self-dual measure, read in the coordinates of
-`b ⊗ 1`, is the transform `adelePiFourier` of `f` read in the coordinates of `c ⊗ 1`. No
-integrability hypothesis is needed. -/
+`b.baseChange 𝔸[K]`, is the transform `adelePiFourier` of `f` read in the coordinates of
+`c.baseChange 𝔸[K]`. No integrability hypothesis is needed. -/
 theorem fourierIntegral_baseChange_eq_adelePiFourier [DecidableEq ι] (hB : B.Nondegenerate)
     (b : Basis ι K V) (f : 𝔸[K] ⊗[K] V → ℂ) (y : 𝔸[K] ⊗[K] V) :
     VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
         (B.baseChange 𝔸[K]) f y =
       adelePiFourier K ι (f ∘ ((B.dualBasis hB b).baseChange 𝔸[K]).equivFun.symm)
         ((b.baseChange 𝔸[K]).equivFun y) := by
-  rw [adelePiFourier_apply,
+  rw [VectorFourier.fourierIntegral, adelePiFourier_apply,
     ← (measurePreserving_equivFunHomeomorph_baseChange (B.dualBasis hB b)).integral_comp']
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp only [Homeomorph.toMeasurableEquiv_coe, TauCeti.ModuleTopology.equivFunHomeomorph_apply,

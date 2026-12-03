@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Basic.Finite.Sigma
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Finite.Range
 
@@ -34,6 +35,9 @@ for two functions `f` and `g`, it also holds for `f x + g y` on pairs
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
 hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
+
+A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
+finite (`Set.Finite.of_finite_residue_classes`).
 -/
 
 public section
@@ -89,6 +93,18 @@ theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonem
   -- A common upper bound of the finitely many witnesses `f i` is a common witness.
   obtain ⟨b, hb⟩ := (hs.image f).bddAbove
   exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
+
+/-- A set of integers is finite if its pullback along each residue-class parametrization
+`q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/
+theorem of_finite_residue_classes {N : ℤ} (hN : N ≠ 0) {s : Set ℤ}
+    (h : ∀ r, {q : ℤ | r + N * q ∈ s}.Finite) : s.Finite := by
+  refine ((Set.finite_iUnion fun r : Finset.Ico (0 : ℤ) N.natAbs ↦
+    (h r).image fun q ↦ (r : ℤ) + N * q)).subset ?_
+  intro m hm
+  have hr : m % N ∈ Finset.Ico (0 : ℤ) N.natAbs :=
+    Finset.mem_Ico.mpr ⟨Int.emod_nonneg _ hN, Int.emod_lt _ hN⟩
+  refine Set.mem_iUnion.mpr ⟨⟨_, hr⟩, m / N, ?_, Int.emod_add_mul_ediv m N⟩
+  simpa only [Set.mem_ofPred_eq, Int.emod_add_mul_ediv] using hm
 
 end Set.Finite
 

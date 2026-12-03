@@ -412,7 +412,7 @@ noncomputable def ofBasisAction (ρ : Representation A G V)
   intro g
   apply LinearMap.ext
   intro v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
   rw [haction]
   exact (hcoordinates g (e v)).symm
 
@@ -511,7 +511,7 @@ linear form `f` on `V` to `f ∘ e⁻¹`. -/
 def dual (e : Equiv ρ σ) : Equiv ρ.dual σ.dual :=
   .mk e.toLinearEquiv.symm.dualMap fun g ↦ by
     ext f w
-    simp only [dual_apply, Module.Dual.transpose_apply, LinearEquiv.coe_coe,
+    simp only [dual_apply, Module.Dual.transpose_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.dualMap_apply, LinearMap.comp_apply]
     exact congrArg f (IntertwiningMap.isIntertwining σ ρ e.symm.toIntertwiningMap g⁻¹ w).symm
 
@@ -693,11 +693,12 @@ theorem exists_unit_smul_of_intertwines {k G V W : Type*} [Field k] [Monoid G]
     ∃ c : kˣ, ∀ x, a x = (c : k) • b x := by
   obtain ⟨c, hc⟩ := hscalar ((b.symm : W →ₗ[k] V) ∘ₗ (a : V →ₗ[k] W)) fun g ↦ by
     refine (commute_iff_eq _ _).2 (LinearMap.ext fun x ↦ ?_)
-    simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe, ha]
+    simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ha]
     rw [LinearEquiv.symm_apply_eq, hb, LinearEquiv.apply_symm_apply]
   have hx (x : V) : a x = c • b x := by
     have := LinearMap.congr_fun hc x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.algebraMap_end_apply] at this
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Module.algebraMap_end_apply] at this
     rw [← map_smul, ← this, LinearEquiv.apply_symm_apply]
   have hc₀ : c ≠ 0 := by
     rintro rfl

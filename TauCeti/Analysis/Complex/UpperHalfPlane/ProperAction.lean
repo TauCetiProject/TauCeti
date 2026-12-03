@@ -102,14 +102,14 @@ instance : MulAction.IsPretransitive PSL(2, ℝ) ℍ where
     exact ⟨(g : PSL(2, ℝ)), by simpa only [UpperHalfPlane.pslMk_smul] using hg⟩
 
 /-- The orbit map at `I` for the effective `PSL(2, ℝ)` action is proper. -/
-theorem isProperMap_psl_smul_I : IsProperMap fun g : PSL(2, ℝ) ↦ g • I := by
+theorem isProperMap_psl_smul_I : IsProperMap fun g : PSL(2, ℝ) ↦ g • UpperHalfPlane.I := by
   apply isProperMap_of_comp_of_surj QuotientGroup.continuous_mk (by fun_prop)
   · have hfun :
-        (fun g : PSL(2, ℝ) ↦ g • I) ∘
+        (fun g : PSL(2, ℝ) ↦ g • UpperHalfPlane.I) ∘
             (QuotientGroup.mk : SL(2, ℝ) → PSL(2, ℝ)) =
-          fun g : SL(2, ℝ) ↦ g • I := by
+          fun g : SL(2, ℝ) ↦ g • UpperHalfPlane.I := by
       funext g
-      exact UpperHalfPlane.pslMk_smul g I
+      exact UpperHalfPlane.pslMk_smul g UpperHalfPlane.I
     rw [hfun]
     exact isProperMap_smul_I
   · exact QuotientGroup.mk_surjective

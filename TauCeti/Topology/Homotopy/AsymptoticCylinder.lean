@@ -154,7 +154,7 @@ whose base point moves along `r ↦ w (log (r / (1 - r)), 0)`. -/
 noncomputable def asymptoticLoopHomotopy (hw : Continuous w) (hloop : ∀ s, w (s, 0) = w (s, 1))
     (h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))) :
-    ContinuousMap.HomotopyWith (γ₀ : C(I, X)) γ₁ fun g ↦ g 0 = g 1 where
+    ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1 where
   toFun := asymptoticLoopFun w γ₀ γ₁
   continuous_toFun := continuous_asymptoticLoopFun hw h₀ h₁
   map_zero_left t := by simp [asymptoticLoopFun]
@@ -188,7 +188,7 @@ theorem asymptoticLoopHomotopy_eq_refl {γ : Path x x} (hw : Continuous w)
     (hloop : ∀ s, w (s, 0) = w (s, 1)) (h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
     (h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (hγ : ∀ s (t : I), w (s, t) = γ t) :
     asymptoticLoopHomotopy hw hloop h₀ h₁ =
-      ContinuousMap.HomotopyWith.refl (P := fun g : C(I, X) ↦ g 0 = g 1) (γ : C(I, X))
+      ContinuousMap.HomotopyWith.refl (P := fun g : C(I, X) ↦ g 0 = g 1) γ.toContinuousMap
         (γ.source.trans γ.target.symm) := by
   ext ⟨r, t⟩
   rw [asymptoticLoopHomotopy_apply, ContinuousMap.HomotopyWith.refl_apply]

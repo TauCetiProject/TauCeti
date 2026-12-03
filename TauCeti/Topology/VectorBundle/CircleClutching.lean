@@ -201,7 +201,7 @@ theorem coe_freeLoopOrientationCharacter_circleClutchingCore_id :
       ← nonempty_vectorBundleOrientation_circleClutchingCore_iff A hι,
       VectorBundleOrientation.nonempty_iff_exists_section hι]
     exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, s.continuous, hs⟩, fun ⟨s, hs, hs'⟩ ↦ ⟨⟨s, hs⟩, hs'⟩⟩
-  exact coe_units_eq_sign_of_eq_one_iff A.det_coe_ne_zero key
+  exact (coe_units_eq_sign_iff A.det_coe_ne_zero).2 key
 
 /-- **Transport around the circle through the two charts is `A`.** For a loop at a point `p` of
 the upper half-circle that runs along a path `γ` in the circle minus `1` to a point `q` of the
@@ -231,10 +231,10 @@ theorem coe_orientationCharacter_circleClutchingCore_fromPath_trans {p q : Circl
 example :
     (VectorBundleOrientationCover.freeLoopOrientationCharacter (Fin 2 → ℝ)
       (circleClutchingCore (LinearMap.equivOfDetNeZero (Matrix.toLin' (Matrix.diagonal ![1, -1]))
-        (by simp [LinearMap.det_toLin', Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
+        (by simp [Matrix.det_mulVecLin, Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
       (ι := Fin 2) (by simp) (ContinuousMap.id Circle) : ℤ) = -1 := by
   rw [coe_freeLoopOrientationCharacter_circleClutchingCore_id]
-  simp [ContinuousLinearMap.det, LinearMap.det_toLin', Fin.prod_univ_succ]
+  simp [ContinuousLinearMap.det, Matrix.det_mulVecLin, Fin.prod_univ_succ]
 
 /-- The **rank-three clutching by `diag(1, -1, -1)`** is orientable: its orientation character is
 `1`. -/
@@ -242,9 +242,9 @@ example :
     (VectorBundleOrientationCover.freeLoopOrientationCharacter (Fin 3 → ℝ)
       (circleClutchingCore (LinearMap.equivOfDetNeZero
         (Matrix.toLin' (Matrix.diagonal ![1, -1, -1]))
-        (by simp [LinearMap.det_toLin', Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
+        (by simp [Matrix.det_mulVecLin, Fin.prod_univ_succ])).toContinuousLinearEquiv).Fiber
       (ι := Fin 3) (by simp) (ContinuousMap.id Circle) : ℤ) = 1 := by
   rw [coe_freeLoopOrientationCharacter_circleClutchingCore_id]
-  simp [ContinuousLinearMap.det, LinearMap.det_toLin', Fin.prod_univ_succ]
+  simp [ContinuousLinearMap.det, Matrix.det_mulVecLin, Fin.prod_univ_succ]
 
 end TauCeti

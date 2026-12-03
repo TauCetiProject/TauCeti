@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
+public import TauCeti.Analysis.Sobolev.Cylinder.Stabilizer
+public import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Normed.Operator.Restrict
+import TauCeti.Analysis.Sobolev.Strip.Stabilizer
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
@@ -92,7 +94,7 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 variable [CompleteSpace W] in
 /-- **Stabilized gluing, uniformly for nearby pieces.** Under the hypotheses of
-`TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`, with
+`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`, with
 right inverses `Q₁` and `Q₂` of the stabilized pieces, one neck length `R₀` serves every pair of
 measurable coefficient fields `M₁'` and `M₂'` almost everywhere within `δ` of `M₁` and `M₂`, where
 `δ (‖Q₁‖ + ‖Q₂‖) ≤ 1 / 8`, with the same stabilizers `ι₁` and `ι₂`: the stabilized operators
@@ -156,7 +158,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_ae
 
 variable [CompleteSpace V] [CompleteSpace W] in
 /-- **Index additivity under gluing, uniformly for nearby pieces.** Under the hypotheses of
-`TauCeti.CylinderSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`, there
+`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`, there
 are `ε > 0` and a neck length `R₀` with the following property, for every pair of measurable
 coefficient fields `M₁'` and `M₂'` almost everywhere within `ε` of `M₁` and `M₂`: the operators
 `D₁'` and `D₂'` of `M₁'` and `M₂'` from `W^{1,2}` to `L²` are Fredholm, of the same indices as `D₁`
@@ -188,8 +190,8 @@ theorem
           P.index = ((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).index +
             ((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).index := by
   obtain ⟨ε₀, hε₀, R₀, hR₀⟩ :=
-    exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le hM₁
-      hM₂ h₁ h₂ hD₁ hD₂
+    exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
+      ENNReal.ofNat_ne_top hM₁ hM₂ h₁ h₂ hD₁ hD₂
   obtain ⟨r₁, hr₁, hF₁⟩ := hD₁.exists_pos_isFredholm_and_index_eq_of_norm_sub_lt
   obtain ⟨r₂, hr₂, hF₂⟩ := hD₂.exists_pos_isFredholm_and_index_eq_of_norm_sub_lt
   refine ⟨min (ε₀ / 2) (min (r₁ / 2) (r₂ / 2)), by positivity, R₀,
@@ -263,12 +265,13 @@ theorem exists_eventually_forall_ge_exists_rightInverse_coprod_jetOperator_glued
   -- Stabilizers of smooth sections for the pieces at `x₀`, as in the gluing theorem at `x₀`.
   obtain ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, -, -, ⟨Q₁, hQ₁⟩, Q₂, hQ₂⟩ :=
     exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod hD₁ hD₂
+  have hι₁ :=
+    ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl
+  have hι₂ :=
+    ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη)) le_rfl
   obtain ⟨R₀, hR₀⟩ :=
     exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_ae_norm_sub_le hM₁ hM₂
-      h₁ h₂ (T := T)
-      (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl)
-      (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη))
-        le_rfl) hQ₁ hQ₂
+      h₁ h₂ (T := T) hι₁ hι₂ hQ₁ hQ₂
   -- Nearby pieces are within `δ` of the pieces at `x₀`, with `δ (‖Q₁‖ + ‖Q₂‖) ≤ 1 / 8`.
   set K := ‖Q₁‖ + ‖Q₂‖
   have hK : 0 ≤ K := by positivity
