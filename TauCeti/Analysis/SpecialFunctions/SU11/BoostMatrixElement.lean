@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric.FourierCoefficients
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -45,6 +49,8 @@ integral. Identities that need the difference of the weights to be an integer ar
 * `TauCeti.SU11.conj_boostMatrixElement`: conjugation, `conj 𝔓^τ_{mn} = 𝔓^{conj τ}_{mn}`.
 * `TauCeti.SU11.boostMatrixElement_zero_zero`: Laplace's integral
   `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`.
+* `TauCeti.SU11.boostMatrixElement_zero_zero_eq_hypergeometric`: the `₂F₁` formula at
+  `tanh(t/2)^2`, obtained by binomial expansion and Fourier convolution.
 
 ## Implementation notes
 
@@ -305,6 +311,46 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
     mul_div_cancel_left₀ π two_ne_zero, real_smul]
   push_cast
   ring
+
+/-! ### The hypergeometric form at zero weight -/
+
+/-- The zero-weight matrix element is the Gauss hypergeometric function with parameters
+`(-τ, -τ; 1)` at `tanh(t/2)^2`, multiplied by `cosh(t/2)^(2τ)`; see Vilenkin–Klimyk, §6.5.3. -/
+theorem boostMatrixElement_zero_zero_eq_hypergeometric (τ : ℂ) (t : ℝ) :
+    boostMatrixElement τ 0 0 t =
+      (Real.cosh (t / 2) : ℂ) ^ (2 * τ) * ₂F₁ (-τ) (-τ) (1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2) := by
+  let : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+  let z : ℂ := Real.tanh (t / 2)
+  have hz : ‖z‖ < 1 := by
+    simpa only [z, norm_real, Real.norm_eq_abs] using Real.abs_tanh_lt_one (t / 2)
+  have hfourier (θ : ℝ) : AddCircle.fourier 1 (θ : AddCircle (2 * π)) = exp (θ * I) := by
+    rw [AddCircle.fourier_one, coe_toCircle_coe_eq_circleMap, circleMap_zero_one]
+  -- Factor out the positive hyperbolic cosine so that principal powers split.
+  have hfactor (θ : ℝ) : boostFactor t θ = (Real.cosh (t / 2) : ℂ) * (1 + z * exp (θ * I)) := by
+    have hne : (Real.cosh (t / 2) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.cosh_pos _).ne'
+    simp only [boostFactor_def, z, Real.tanh_eq_sinh_div_cosh, ofReal_div]
+    field_simp
+  let f (θ : ℝ) := (1 + z * exp (θ * I)) ^ τ * (1 + z * exp ((-θ : ℝ) * I)) ^ τ
+  let C : ℂ := (Real.cosh (t / 2) : ℂ) ^ (2 * τ)
+  have hprod (θ : ℝ) : boostFactor t θ ^ τ * boostFactor t (-θ) ^ τ = C * f θ := by
+    rw [hfactor, hfactor]
+    simp only [ofReal_mul_cpow (Real.cosh_pos _).le, C, f, two_mul,
+      cpow_add _ _ (ofReal_ne_zero.mpr (Real.cosh_pos _).ne')]
+    ring
+  -- The remaining average is the constant Fourier coefficient of the binomial product.
+  have hcoeff : ₂F₁ (-τ) (-τ) (1 : ℂ) (z ^ 2) =
+      (1 / (2 * π) : ℝ) • ∫ θ in (0 : ℝ)..(2 * π), f θ := by
+    rw [sq, ← AddCircle.fourierCoeff_cpow_mul_cpow_neg_zero_of_norm_lt_one (T := 2 * π) τ τ hz hz,
+      AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0]
+    simp only [neg_zero, AddCircle.fourier_zero, one_smul, zero_add, ← AddCircle.coe_neg,
+      hfourier, f]
+  calc
+    boostMatrixElement τ 0 0 t = C * ((1 / (2 * π) : ℝ) • ∫ θ in (0 : ℝ)..(2 * π), f θ) := by
+      simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul,
+        exp_zero, mul_one, hprod, intervalIntegral.integral_const_mul, real_smul]
+      push_cast
+      ring
+    _ = _ := by rw [← hcoeff]
 
 /-! ### Holomorphy in the degree and analyticity in the rapidity -/
 
