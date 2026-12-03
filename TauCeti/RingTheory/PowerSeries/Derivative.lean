@@ -99,6 +99,10 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.xLogDeriv`, `PowerSeries.toAdd_xLogDeriv`: `X` times the logarithmic derivative,
   `u ↦ X * u' * u⁻¹`, as a homomorphism from the units of `R⟦X⟧` to the additive group of `R⟦X⟧`,
   over any commutative ring.
+* `PowerSeries.signedUnitDerivCoeff`: signed coefficients of `u′ * u⁻¹` for unit power series
+  over any commutative ring, without rational logarithms.
+* `PowerSeries.signedUnitDerivCoeff_mul`: additivity of these signed coefficients on products,
+  using the multiplicative law for `PowerSeries.xLogDeriv`.
 * `PowerSeries.eq_of_mul_derivative_eq_mul`: over a commutative ring with `HasUniqueDiv`, a series
   `P` solving `u * d⁄dX P = w * P` for `u` with non-zero-divisor constant coefficient is uniquely
   determined by `constantCoeff P`.
@@ -382,6 +386,32 @@ noncomputable def xLogDeriv : R⟦X⟧ˣ →* Multiplicative R⟦X⟧ where
 theorem toAdd_xLogDeriv (u : R⟦X⟧ˣ) :
     (xLogDeriv u).toAdd = X * d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧) := by
   simp only [xLogDeriv, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
+
+/-- The signed coefficient of degree `n` in the logarithmic derivative `u′ * u⁻¹` of
+a unit power series. The sign `(-1) ^ n` matches the Newton power-sum indexing, and
+the definition does not require division by integers. -/
+noncomputable def signedUnitDerivCoeff (n : ℕ) (u : R⟦X⟧ˣ) : R :=
+  (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧))
+
+/-- `signedUnitDerivCoeff` is the coefficient of `u′ * u⁻¹` multiplied by the sign
+`(-1) ^ n`. -/
+@[simp]
+theorem signedUnitDerivCoeff_apply (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedUnitDerivCoeff n u = (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧)) := by
+  rw [signedUnitDerivCoeff]
+
+/-- `signedUnitDerivCoeff` is the signed successor coefficient of `xLogDeriv`, allowing the
+coefficient and logarithmic-derivative APIs to be used interchangeably. -/
+theorem signedUnitDerivCoeff_eq_xLogDeriv (n : ℕ) (u : R⟦X⟧ˣ) :
+    (-1) ^ n * coeff (n + 1) (xLogDeriv u).toAdd = signedUnitDerivCoeff n u := by
+  rw [toAdd_xLogDeriv, mul_assoc, coeff_succ_X_mul, signedUnitDerivCoeff_apply]
+
+/-- The signed logarithmic-derivative coefficients `signedUnitDerivCoeff` turn products of
+unit power series over a commutative ring into sums. -/
+theorem signedUnitDerivCoeff_mul (n : ℕ) (u v : R⟦X⟧ˣ) :
+    signedUnitDerivCoeff n (u * v) = signedUnitDerivCoeff n u + signedUnitDerivCoeff n v := by
+  rw [← signedUnitDerivCoeff_eq_xLogDeriv, map_mul, toAdd_mul]
+  rw [map_add, mul_add, signedUnitDerivCoeff_eq_xLogDeriv, signedUnitDerivCoeff_eq_xLogDeriv]
 
 /-- Over a commutative ring with unique division by positive integers, a formal power series `P`
 solving `u * d⁄dX P = w * P`, where `constantCoeff u` is not a zero divisor, is uniquely
