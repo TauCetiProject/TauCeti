@@ -83,7 +83,7 @@ theorem integral_sq_sq_sub_sq (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst 
           (hB.integrable_pow_sub s t 3).aestronglyMeasurable]
     _ = _ := by
       rw [hB.integral_sq_eval, hB.integral_sq_sub_of_le hst, hB.integral_eval,
-        hB.integral_pow_four_sub_of_le hst]
+        hB.integral_pow_four_sub s t]
       ring
 
 /-- The mean-square increment from the left endpoint is integrable in time on each cell. -/
