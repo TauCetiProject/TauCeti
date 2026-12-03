@@ -175,31 +175,21 @@ private theorem exists_two_mul_modEq {k : ℤ} (hk : Even k) :
   have hN : (0 : ℤ) < 2 * (n + 1) := by positivity
   have hr := Int.emod_nonneg k hN.ne'
   have hrN := Int.emod_lt_of_pos k hN
-  have hdiv := Int.emod_add_mul_ediv k (2 * (n + 1))
-  -- Write `k = r + 2 (n + 1) q` with `0 ≤ r < 2 (n + 1)`; then `r` is even, as `k` is.
-  generalize hr' : k % (2 * (n + 1)) = r at hr hrN hdiv
-  generalize k / (2 * (n + 1)) = q at hdiv
-  have hq : (2 * (n + 1) * q : ℤ) = 2 * ((n + 1) * q) := by ring
-  rw [hq] at hdiv
-  generalize ((n : ℤ) + 1) * q = m at hdiv
-  obtain ⟨t, rfl⟩ := hk
-  have h2 : (((2 * (r / 2).toNat : ℕ)) : ℤ) = r := by omega
-  refine ⟨(r / 2).toNat, by omega, ?_⟩
-  rw [Int.ModEq, hr', h2, Int.emod_eq_of_lt hr hrN]
-
-/-- Two degrees at most `2 n` that are congruent modulo `2 (n + 1)` are equal. -/
-private theorem eq_of_modEq_of_le {j j' : ℕ} (hj : j ≤ 2 * n) (hj' : j' ≤ 2 * n)
-    (h : (j : ℤ) ≡ j' [ZMOD 2 * (n + 1)]) : j = j' := by
-  rw [Int.ModEq, Int.emod_eq_of_lt (by positivity) (by omega),
-    Int.emod_eq_of_lt (by positivity) (by omega)] at h
-  exact_mod_cast h
+  -- The modulus is even, so the remainder `r` of `k` is even, as `k` is.
+  have h2 := Int.emod_emod_of_dvd k (dvd_mul_right 2 ((n : ℤ) + 1))
+  have hmod := Int.mod_modEq k (2 * (n + 1))
+  rw [Int.even_iff] at hk
+  generalize k % (2 * (n + 1)) = r at hr hrN h2 hmod
+  have h : (((2 * (r / 2).toNat : ℕ)) : ℤ) = r := by omega
+  exact ⟨(r / 2).toNat, by omega, by rwa [h]⟩
 
 /-- In a residue class modulo `2 (n + 1)` containing the degree `2 i` with `i ≤ n`, every other
 degree is above `2 n`. -/
 private theorem lt_of_modEq_of_ne {k : ℤ} {i j : ℕ} (hi : i ≤ n)
     (hik : ((2 * i : ℕ) : ℤ) ≡ k [ZMOD 2 * (n + 1)]) (hjk : (j : ℤ) ≡ k [ZMOD 2 * (n + 1)])
     (hji : j ≠ 2 * i) : 2 * n < j :=
-  lt_of_not_ge fun hj ↦ hji (eq_of_modEq_of_le hj (by omega) (hjk.trans hik.symm))
+  lt_of_not_ge fun hj ↦ hji <| (Int.natCast_modEq_iff (n := 2 * (n + 1)).1
+    (by exact_mod_cast hjk.trans hik.symm)).eq_of_lt_of_lt (by omega) (by omega)
 
 /-- The inclusion of the summand `H₂ᵢ(CPⁿ; R)`, `i ≤ n`, into the coproduct over its residue class
 modulo `2 (n + 1)` is an isomorphism, since the other summands vanish. -/
@@ -237,7 +227,8 @@ theorem ι_sigmaSingularHomologyModEqIso_hom {k : ℤ} (hk : Even k) {i : ℕ} (
       (sigmaSingularHomologyModEqIso R hk).hom = (singularHomologyIso R hi).hom := by
   have hi₀ := (exists_two_mul_modEq (n := n) hk).choose_spec
   obtain rfl : i = (exists_two_mul_modEq (n := n) hk).choose := by
-    have := eq_of_modEq_of_le (n := n) (j := 2 * i) (by omega) (by omega) (hik.trans hi₀.2.symm)
+    have := (Int.natCast_modEq_iff (n := 2 * (n + 1)).1
+      (by exact_mod_cast hik.trans hi₀.2.symm)).eq_of_lt_of_lt (by omega) (by omega)
     omega
   have := isIso_ι_two_mul R hi hik
   simp [sigmaSingularHomologyModEqIso]

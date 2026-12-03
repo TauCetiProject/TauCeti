@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Chern
-public import TauCeti.Geometry.Symplectic.Floer.Examples.ComplexProjectiveSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Examples.ComplexProjectiveSpace.ConstantOrbit
+public import TauCeti.Geometry.Symplectic.Floer.Examples.ComplexProjectiveSpace.FubiniStudy
 
 /-!
 # All the capped generators of a small Morse Hamiltonian on complex projective space
@@ -65,59 +64,6 @@ variable {n : ℕ} {w : Fin (n + 2) → ℝ}
   (hc : ∀ y a, c (hurewiczIntHom (ComplexProjectiveSpace (n + 1)) y 1 a) =
     isSymplectic_fubiniStudyForm.isNondegenerate.firstChernHom y a)
 
-include hc in
-/-- On `CPⁿ⁺¹`, when `c` is the first Chern number of the Fubini–Study form, every class `B` of the
-period group has degree `2 (n + 2) k`, where `B = k ℓ` for the class `ℓ` of a line. -/
-private theorem exists_degree_eq_mul (B : SphericalPeriodGroup ω c) :
-    ∃ k : ℤ, PeriodGroup.degree _ _ B = 2 * (n + 2) * k := by
-  obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1
-    ((SphericalPeriodGroup.zmultiples_projectiveSpaceGenerator (affineUnitVector 1 0)
-      n.add_one_ne_zero).ge (AddSubgroup.mem_top B))
-  refine ⟨k, ?_⟩
-  rw [map_zsmul, PeriodGroup.degree_apply, SphericalPeriodGroup.chern_projectiveSpaceGenerator, hc,
-    firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one, smul_eq_mul]
-  ring
-
-include hc in
-/-- On `CPⁿ⁺¹`, when `c` is the first Chern number of the Fubini–Study form, the degree is
-injective on the period group, since the class of a line has first Chern number `n + 2 ≠ 0`. -/
-private theorem degree_injective :
-    Injective (PeriodGroup.degree _ _ : SphericalPeriodGroup ω c → ℤ) :=
-  PeriodGroup.degree_injective_iff.2 <| SphericalPeriodGroup.chern_injective_of_zmultiples_eq_top
-    (zmultiples_hurewiczIntHom_pi2MulEquivInt_symm (affineUnitVector 1 0) n.add_one_ne_zero) <| by
-      rw [← SphericalPeriodGroup.projectiveSpaceGenerator_def,
-        SphericalPeriodGroup.chern_projectiveSpaceGenerator, hc,
-        firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one]
-      positivity
-
-include hc in
-/-- On `CPⁿ⁺¹`, when `c` is the first Chern number of the Fubini–Study form, the degrees of the
-classes of the period group are the multiples of `2 (n + 2)`. -/
-private theorem exists_degree_eq_iff (m : ℤ) :
-    (∃ B : SphericalPeriodGroup ω c, PeriodGroup.degree _ _ B = m) ↔
-      ∃ k : ℤ, 2 * (n + 2) * k = m := by
-  constructor
-  · rintro ⟨B, rfl⟩
-    obtain ⟨k, hk⟩ := exists_degree_eq_mul hc B
-    exact ⟨k, hk.symm⟩
-  · rintro ⟨k, rfl⟩
-    refine ⟨k • SphericalPeriodGroup.projectiveSpaceGenerator ω c (affineUnitVector 1 0)
-      n.add_one_ne_zero, ?_⟩
-    rw [map_zsmul, PeriodGroup.degree_apply, SphericalPeriodGroup.chern_projectiveSpaceGenerator,
-      hc, firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one, smul_eq_mul]
-    ring
-
-/-- Every critical point of the moment function on `CPⁿ⁺¹` has index at most `2 (n + 1)`. -/
-private theorem manifoldMorseIndex_momentFunction_le (hw : Injective w)
-    {x : ComplexProjectiveSpace (n + 1)}
-    (hx : x ∈ criticalPoints 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w)) :
-    manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x ≤ 2 * (n + 1) := by
-  by_contra hlt
-  have h0 : criticalCount 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w)
-      (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x) = 0 := by
-    simp [criticalCount_momentFunction_eq_ite hw, hlt]
-  exact (criticalCount_eq_zero_iff _).1 h0 x hx rfl
-
 /-- The remainder of `i + n + 1` modulo `2 (n + 2)` is even exactly when `i + n + 1` is, and then
 it is at most `2 (n + 1)`. -/
 private theorem even_toNat_emod_and_le_iff (i : ℤ) :
@@ -126,37 +72,35 @@ private theorem even_toNat_emod_and_le_iff (i : ℤ) :
   have hNpos : (0 : ℤ) < 2 * (n + 2) := by positivity
   have hr := Int.emod_nonneg (i + (n + 1)) hNpos.ne'
   have hrN := Int.emod_lt_of_pos (i + (n + 1)) hNpos
-  have hdiv := Int.emod_add_mul_ediv (i + (n + 1)) (2 * (n + 2))
-  -- Write `i + n + 1 = r + 2 (n + 2) q`, so that `r` has the parity of `i + n + 1`.
-  generalize (i + (n + 1)) % (2 * (n + 2)) = r at hr hrN hdiv ⊢
-  generalize (i + (n + 1)) / (2 * (n + 2)) = q at hdiv
-  have hq : (2 * (n + 2) * q : ℤ) = 2 * ((n + 2) * q) := by ring
-  rw [hq] at hdiv
-  generalize ((n : ℤ) + 2) * q = m at hdiv
+  -- The modulus is even, so the remainder has the parity of `i + n + 1`.
+  have h2 := Int.emod_emod_of_dvd (i + (n + 1)) (dvd_mul_right 2 ((n : ℤ) + 2))
+  generalize (i + (n + 1)) % (2 * (n + 2)) = r at hr hrN h2 ⊢
   simp only [Int.even_iff, Nat.even_iff]
   omega
 
 include hc in
-/-- A critical point `x` of the moment function on `CPⁿ⁺¹` is the constant orbit of a capped orbit
-of grading `i` exactly when its index is the remainder of `i + n + 1` modulo `2 (n + 2)`. -/
-private theorem exists_degree_eq_iff_manifoldMorseIndex_eq (hw : Injective w) (i : ℤ)
-    {x : ComplexProjectiveSpace (n + 1)}
-    (hx : x ∈ criticalPoints 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w)) :
+/-- Some class of the period group recaps the constant orbit at `x ∈ CPⁿ⁺¹` to grading `i` exactly
+when the index of `x` for the moment function is the remainder of `i + n + 1` modulo `2 (n + 2)`.
+This uses only that the index is at most `2 (n + 1)`, the dimension of `CPⁿ⁺¹`, so it holds at
+every point `x`. -/
+private theorem exists_degree_eq_iff_manifoldMorseIndex_eq (i : ℤ)
+    (x : ComplexProjectiveSpace (n + 1)) :
     (∃ B : SphericalPeriodGroup ω c,
       (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x : ℤ) - (n + 1 : ℕ) +
         PeriodGroup.degree _ _ B = i) ↔
       manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x =
         ((i + (n + 1)) % (2 * (n + 2))).toNat := by
-  have hx₁ := manifoldMorseIndex_momentFunction_le hw hx
+  have hx₁ : manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x ≤ 2 * (n + 1) := by
+    simpa [finrank_pi_fintype, Complex.finrank_real_complex, mul_comm] using
+      manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, Fin (n + 1) → ℂ)) (f := momentFunction w) (x := x)
   have hlt : (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x : ℤ) <
       2 * (n + 2) := by omega
-  calc _ ↔ ∃ k : ℤ, 2 * (n + 2) * k =
-        i - (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x : ℤ) + (n + 1 : ℕ) :=
-        (exists_congr fun B ↦ by omega).trans (exists_degree_eq_iff hc _)
+  calc _ ↔ 2 * ((n : ℤ) + 2) ∣
+        i + (n + 1) - (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x : ℤ) :=
+        (exists_congr fun B ↦ by omega).trans
+          (SphericalPeriodGroup.exists_degree_eq_iff_projectiveSpace_of_firstChernHom hc _)
     _ ↔ (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) x : ℤ) ≡ i + (n + 1)
-        [ZMOD 2 * (n + 2)] := by
-      rw [Int.modEq_iff_add_fac]
-      exact exists_congr fun k ↦ by constructor <;> intro h <;> push_cast at h ⊢ <;> linarith
+        [ZMOD 2 * (n + 2)] := Int.modEq_iff_dvd.symm
     _ ↔ _ := by
       rw [Int.ModEq, Int.emod_eq_of_lt (by positivity) hlt, ← Int.natCast_inj,
         Int.toNat_of_nonneg (Int.emod_nonneg _ (by positivity))]
@@ -177,7 +121,8 @@ private theorem encard_criticalPoints_prod_eq_ite (hw : Injective w) (i : ℤ) :
         (manifoldMorseIndex 𝓘(ℝ, Fin (n + 1) → ℂ) (momentFunction w) q.1 : ℤ) - (n + 1 : ℕ) +
           PeriodGroup.degree _ _ q.2 = i} := by
     rintro ⟨x, B⟩ ⟨-, hB⟩ ⟨x', B'⟩ ⟨-, hB'⟩ (rfl : x = x')
-    refine Prod.ext rfl (degree_injective hc ?_)
+    refine Prod.ext rfl
+      (SphericalPeriodGroup.degree_injective_projectiveSpace_of_firstChernHom hc ?_)
     dsimp only at hB hB' ⊢
     omega
   -- The critical points that occur are those of index the remainder of `i + n + 1`.
@@ -191,9 +136,9 @@ private theorem encard_criticalPoints_prod_eq_ite (hw : Injective w) (i : ℤ) :
     ext x
     constructor
     · rintro ⟨⟨x, B⟩, ⟨hx, hB⟩, rfl⟩
-      exact ⟨hx, (exists_degree_eq_iff_manifoldMorseIndex_eq hc hw i hx).1 ⟨B, hB⟩⟩
+      exact ⟨hx, (exists_degree_eq_iff_manifoldMorseIndex_eq hc i x).1 ⟨B, hB⟩⟩
     · rintro ⟨hx, hj⟩
-      obtain ⟨B, hB⟩ := (exists_degree_eq_iff_manifoldMorseIndex_eq hc hw i hx).2 hj
+      obtain ⟨B, hB⟩ := (exists_degree_eq_iff_manifoldMorseIndex_eq hc i x).2 hj
       exact ⟨(x, B), ⟨hx, hB⟩, rfl⟩
   rw [← hinj.encard_image, himage, ← criticalCount_def, criticalCount_momentFunction_eq_ite hw]
   exact if_congr (even_toNat_emod_and_le_iff i) rfl rfl

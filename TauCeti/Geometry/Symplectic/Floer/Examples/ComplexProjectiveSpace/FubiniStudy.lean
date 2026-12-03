@@ -52,7 +52,12 @@ tangent bundle with an almost complex structure tamed by `ω_FS`
   are nonzero, the results of
   `TauCeti.Geometry.Symplectic.Floer.Examples.ComplexProjectiveSpace.Basic` for nonvanishing
   periods apply: the class map `H₂(CPᵐ; ℤ) → Γ` and the coefficient comparison are bijective, and
-  any two cap classes of a loop differ by a unique multiple of `ℓ`.
+  any two cap classes of a loop differ by a unique multiple of `ℓ`. The first Chern number of a
+  class depends only on `c`, so for every area class `ω`, when `c` is the Fubini–Study first
+  Chern number on Hurewicz classes, the degree is injective on `Γ` and its values are the
+  multiples of `2 (m + 1)`
+  (`TauCeti.Floer.SphericalPeriodGroup.degree_injective_projectiveSpace_of_firstChernHom`,
+  `TauCeti.Floer.SphericalPeriodGroup.exists_degree_eq_iff_projectiveSpace_of_firstChernHom`).
 * **Laurent coefficients.** The Floer Novikov ring is the ring of formal Laurent series in the
   variable `X = e^(-ℓ)`
   (`NovikovRing.toLaurentSeries_single_neg_zsmul_projectiveSpaceGenerator_fubiniStudyForm`),
@@ -254,6 +259,66 @@ theorem chernEquivInt_projectiveSpaceGenerator_fubiniStudyForm :
       chern_ne_zero_projectiveSpace_fubiniStudyForm ℓ = 1 :=
   chernEquivInt_projectiveSpaceGenerator _ _ _ _
     chern_projectiveSpaceGenerator_fubiniStudyForm_pos
+
+section FirstChernHom
+
+/-! ### Any area class, with the Fubini–Study first Chern number
+
+The first Chern number of a class of the period group depends only on `c`. So the statements
+below hold for every `ω` on `H₂(CPⁿ⁺¹; ℤ)`, provided `c` is the first Chern number of the
+Fubini–Study form on Hurewicz classes. -/
+
+variable {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of (ComplexProjectiveSpace (n + 1))) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of (ComplexProjectiveSpace (n + 1))) →+ ℤ}
+  (hc : ∀ y a, c (hurewiczIntHom (ComplexProjectiveSpace (n + 1)) y 1 a) =
+    isSymplectic_fubiniStudyForm.isNondegenerate.firstChernHom y a)
+
+include hc
+
+/-- When `c` is the first Chern number of the Fubini–Study form on Hurewicz classes, the generator
+of the period group of `CPⁿ⁺¹` has first Chern number `n + 2`, for every area class `ω`. -/
+theorem chern_projectiveSpaceGenerator_of_firstChernHom :
+    PeriodGroup.chern _ _
+      (projectiveSpaceGenerator ω c (affineUnitVector 1 0) n.add_one_ne_zero) = n + 2 := by
+  rw [chern_projectiveSpaceGenerator, hc,
+    firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one]
+
+/-- When `c` is the first Chern number of the Fubini–Study form on Hurewicz classes, the generator
+of the period group of `CPⁿ⁺¹` has degree `2 (n + 2)`, for every area class `ω`. -/
+theorem degree_projectiveSpaceGenerator_of_firstChernHom :
+    PeriodGroup.degree _ _
+      (projectiveSpaceGenerator ω c (affineUnitVector 1 0) n.add_one_ne_zero) = 2 * (n + 2) := by
+  rw [degree_apply, chern_projectiveSpaceGenerator_of_firstChernHom hc]
+
+/-- **The degree is injective on the period group of `CPⁿ⁺¹`** when `c` is the first Chern number
+of the Fubini–Study form on Hurewicz classes, for every area class `ω`: the generator has first
+Chern number `n + 2 ≠ 0`. -/
+theorem degree_injective_projectiveSpace_of_firstChernHom :
+    Function.Injective (PeriodGroup.degree _ _ : SphericalPeriodGroup ω c → ℤ) :=
+  PeriodGroup.degree_injective_iff.2 <| chern_injective_of_zmultiples_eq_top
+    (zmultiples_hurewiczIntHom_pi2MulEquivInt_symm (affineUnitVector 1 0) n.add_one_ne_zero) <| by
+      rw [← projectiveSpaceGenerator_def, chern_projectiveSpaceGenerator_of_firstChernHom hc]
+      positivity
+
+/-- **The degrees of the period group of `CPⁿ⁺¹` are the multiples of `2 (n + 2)`** when `c` is
+the first Chern number of the Fubini–Study form on Hurewicz classes, for every area class `ω`. -/
+theorem exists_degree_eq_iff_projectiveSpace_of_firstChernHom (m : ℤ) :
+    (∃ B : SphericalPeriodGroup ω c, PeriodGroup.degree _ _ B = m) ↔ 2 * ((n : ℤ) + 2) ∣ m := by
+  have hℓ := degree_projectiveSpaceGenerator_of_firstChernHom (ω := ω) hc
+  constructor
+  · rintro ⟨B, rfl⟩
+    obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1
+      ((zmultiples_projectiveSpaceGenerator (affineUnitVector 1 0) n.add_one_ne_zero).ge
+        (AddSubgroup.mem_top B))
+    rw [map_zsmul, hℓ, smul_eq_mul]
+    exact Dvd.intro_left k rfl
+  · rintro ⟨k, rfl⟩
+    exact ⟨k • projectiveSpaceGenerator ω c (affineUnitVector 1 0) n.add_one_ne_zero, by
+      rw [map_zsmul, hℓ, smul_eq_mul, mul_comm]⟩
+
+end FirstChernHom
 
 end SphericalPeriodGroup
 
