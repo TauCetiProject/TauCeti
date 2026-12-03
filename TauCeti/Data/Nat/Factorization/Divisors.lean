@@ -74,8 +74,8 @@ private theorem divisorOfExponents_divisorExponents (m : ℕ) (hm : m ≠ 0)
   by_cases hp : p ∈ m.primeFactors
   · exact factorization_divisorOfExponents m hm _ ⟨p, hp⟩
   · have hzero (e : m.divisors) : e.val.factorization p = 0 :=
-      Finsupp.notMem_support_iff.mp fun he ↦
-        hp (primeFactors_mono (dvd_of_mem_divisors e.property) hm he)
+      Finsupp.support_subset_iff.mp
+        (primeFactors_mono (dvd_of_mem_divisors e.property) hm) p hp
     rw [hzero, hzero]
 
 /-- Prime exponents identify the divisors of a nonzero natural number, ordered by divisibility,
@@ -96,13 +96,8 @@ def divisorsFactorizationRelIso (m : ℕ) (hm : m ≠ 0) :
       apply (factorization_le_iff_dvd
         (pos_of_mem_divisors d.property).ne'
         (pos_of_mem_divisors e.property).ne').mp
-      intro p
-      by_cases hp : p ∈ m.primeFactors
-      · exact h ⟨p, hp⟩
-      · have hd : d.val.factorization p = 0 :=
-          Finsupp.notMem_support_iff.mp fun hd ↦
-            hp (primeFactors_mono (dvd_of_mem_divisors d.property) hm hd)
-        simp [hd]
+      exact (Finsupp.le_iff' _ _
+        (primeFactors_mono (dvd_of_mem_divisors d.property) hm)).mpr fun p hp ↦ h ⟨p, hp⟩
     · intro h p
       exact (factorization_le_iff_dvd
         (pos_of_mem_divisors d.property).ne'
@@ -127,9 +122,7 @@ theorem cardFactors_eq_sum_divisorsFactorizationRelIso (m : ℕ) (hm : m ≠ 0)
   rw [ArithmeticFunction.cardFactors_eq_sum_factorization]
   simp only [divisorsFactorizationRelIso_apply, sum_coe_sort]
   apply Finsupp.sum_of_support_subset
-  · exact Finsupp.support_mono ((factorization_le_iff_dvd
-      (pos_of_mem_divisors d.property).ne' hm).mpr
-        (dvd_of_mem_divisors d.property))
+  · exact primeFactors_mono (dvd_of_mem_divisors d.property) hm
   · simp
 
 end Nat
