@@ -45,10 +45,10 @@ checked on simple functions `g ∈ Lʳ`: it then holds for every `f ∈ Lʳ`, by
 bound of a bounded linear `T` reads `‖T f‖_s ≤ M ‖f‖_r` in `eLpNorm` form
 (`ContinuousLinearMap.eLpNorm_apply_le_of_norm_le`).
 
-The same argument applies to a map `S`, not necessarily linear, from integrable functions to
-functions, once `S gₙ → S f` almost everywhere for integrable simple `gₙ → f` in `L¹`, as for a
-Fourier transform: a bound `‖S g‖_q ≤ C ‖g‖_p` on integrable simple functions then holds for every
-integrable `f` (`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`).
+The same argument applies to a map `S`, not necessarily linear, from functions in `Lʳ`, `r < ∞`,
+to functions, once `S gₙ → S f` almost everywhere for simple `gₙ → f` in `Lʳ`, as for a Fourier
+transform with `r = 1`: a bound `‖S g‖_q ≤ C ‖g‖_p` on simple functions `g ∈ Lʳ` then holds for
+every `f ∈ Lʳ` (`MeasureTheory.MemLp.eLpNorm_le_of_forall_simpleFunc`).
 -/
 
 public section
@@ -628,42 +628,56 @@ theorem eLpNorm_apply_le_of_forall_simpleFunc {T : Lp E r μ → Lp F s ν} (hT 
 
 end Continuous
 
-namespace MeasureTheory.Integrable
+namespace MeasureTheory.MemLp
 
 open Filter
-open scoped ENNReal NNReal Topology
+open scoped ENNReal Topology
 
 variable {α β E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
-  {ν : Measure β} [NormedAddCommGroup E] [NormedAddCommGroup F] {p q : ℝ≥0∞}
+  {ν : Measure β} [NormedAddCommGroup E] [SeminormedAddGroup F] {p q r : ℝ≥0∞}
 
-/-- A bound `‖S g‖_q ≤ C ‖g‖_p` on integrable simple functions passes to every integrable `f`,
-for any exponents `p` and `q`, for a map `S` that is continuous from `L¹` in the weak sense that
-`S gₙ → S f` almost everywhere whenever integrable simple `gₙ` converge to `f` in `L¹`. There are
-such `gₙ` with `‖gₙ‖_p → ‖f‖_p`, and Fatou's lemma bounds `‖S f‖_q`. -/
-theorem eLpNorm_le_of_forall_simpleFunc {f : α → E} (hf : Integrable f μ)
-    {S : (α → E) → β → F} {C : ℝ≥0}
-    (hS : ∀ g : SimpleFunc α E, Integrable g μ → eLpNorm (S g) q ν ≤ C * eLpNorm g p μ)
-    (hlim : ∀ g : ℕ → SimpleFunc α E, (∀ n, Integrable (g n) μ) →
-      Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) 1 μ) atTop (𝓝 0) →
+/-- A bound `‖S g‖_q ≤ C ‖g‖_p` on simple functions `g ∈ Lʳ`, `r < ∞`, passes to every `f ∈ Lʳ`,
+for any exponents `p` and `q` and any constant `C`, for a map `S` that is continuous from `Lʳ` in
+the weak sense that `S gₙ → S f` almost everywhere whenever simple `gₙ ∈ Lʳ` converge to `f` in
+`Lʳ`. There are such `gₙ` with `‖gₙ‖_p → ‖f‖_p`, and Fatou's lemma bounds `‖S f‖_q`. -/
+theorem eLpNorm_le_of_forall_simpleFunc {f : α → E} (hf : MemLp f r μ) (hr : r ≠ ∞)
+    {S : (α → E) → β → F} {C : ℝ≥0∞}
+    (hS : ∀ g : SimpleFunc α E, MemLp g r μ → eLpNorm (S g) q ν ≤ C * eLpNorm g p μ)
+    (hlim : ∀ g : ℕ → SimpleFunc α E, (∀ n, MemLp (g n) r μ) →
+      Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) r μ) atTop (𝓝 0) →
       ∀ᵐ y ∂ν, Tendsto (fun n ↦ S (g n) y) atTop (𝓝 (S f y))) :
     eLpNorm (S f) q ν ≤ C * eLpNorm f p μ := by
-  obtain ⟨g, hg, hgf, hgp⟩ := (memLp_one_iff_integrable.2 hf)
-    |>.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm ENNReal.one_ne_top
-  replace hg (n : ℕ) : Integrable (g n) μ := memLp_one_iff_integrable.1 (hg n)
-  have hae := hlim g hg hgf
-  -- An integrable simple function lies in `Lᵖ`, so each `S gₙ` has finite `L^q` norm and is
-  -- a.e. strongly measurable.
-  have hSm (n : ℕ) : AEStronglyMeasurable (S (g n)) ν :=
-    MemLp.aestronglyMeasurable (p := q) <| (hS _ (hg n)).trans_lt <|
-      ENNReal.mul_lt_top ENNReal.coe_lt_top (SimpleFunc.memLp_of_finite_measure_preimage p
-        (SimpleFunc.integrable_iff.1 (hg n))).eLpNorm_lt_top
+  rcases eq_or_ne (C * eLpNorm f p μ) ∞ with h | h
+  · exact h ▸ le_top
+  -- Simple `gₙ ∈ Lʳ` converging to `f` in `Lʳ` with `C ‖gₙ‖_p → C ‖f‖_p`.
+  obtain ⟨g, hg, hgf, hmul⟩ : ∃ g : ℕ → SimpleFunc α E, (∀ n, MemLp (g n) r μ) ∧
+      Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) r μ) atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ C * eLpNorm (g n) p μ) atTop (𝓝 (C * eLpNorm f p μ)) := by
+    obtain ⟨g, hg, hgf, hgp⟩ := hf.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm hr
+    by_cases hC : eLpNorm f p μ ≠ 0 ∨ C ≠ ∞
+    · exact ⟨g, hg, hgf, ENNReal.Tendsto.const_mul (hgp p) hC⟩
+    -- Otherwise `C = ∞` and `‖f‖_p = 0`, where multiplication by `C` is not continuous.
+    obtain ⟨h0, rfl⟩ : eLpNorm f p μ = 0 ∧ C = ∞ := by simpa [not_or] using hC
+    rcases eq_or_ne p 0 with rfl | hp0
+    · -- For `p = 0` every `‖gₙ‖_p` vanishes.
+      refine ⟨g, hg, hgf, ?_⟩
+      simp [eLpNorm_exponent_zero, SimpleFunc.aestronglyMeasurable, hf.aestronglyMeasurable]
+    · -- For `p ≠ 0` the function `f` vanishes almost everywhere; take `gₙ = 0`.
+      have hf0 : f =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff hp0).1 h0
+      refine ⟨fun _ ↦ 0, fun _ ↦ by simp, ?_, by simp [h0]⟩
+      simp [eLpNorm_congr_ae hf0.neg]
+  -- The bounds `C ‖gₙ‖_p` are eventually finite, so the `S gₙ` have finite `L^q` norm and are
+  -- a.e. strongly measurable from some index `N` on.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hmul.eventually (gt_mem_nhds h.lt_top))
+  have hae := hlim (fun n ↦ g (n + N)) (fun n ↦ hg _) (hgf.comp (tendsto_add_atTop_nat N))
+  have hSm (n : ℕ) : AEStronglyMeasurable (S (g (n + N))) ν :=
+    MemLp.aestronglyMeasurable (p := q) <| (hS _ (hg _)).trans_lt (hN _ (Nat.le_add_left N n))
   -- Fatou's lemma and the bound for the simple functions `gₙ`.
   calc eLpNorm (S f) q ν
-      ≤ atTop.liminf fun n ↦ eLpNorm (S (g n)) q ν :=
+      ≤ atTop.liminf fun n ↦ eLpNorm (S (g (n + N))) q ν :=
         Lp.eLpNorm_lim_le_liminf_eLpNorm hSm _ (aestronglyMeasurable_of_tendsto_ae _ hSm hae) hae
-    _ ≤ atTop.liminf fun n ↦ C * eLpNorm (g n) p μ :=
-        liminf_le_liminf (.of_forall fun n ↦ hS _ (hg n))
-    _ = C * eLpNorm f p μ :=
-        (ENNReal.Tendsto.const_mul (hgp p) (.inr ENNReal.coe_ne_top)).liminf_eq
+    _ ≤ atTop.liminf fun n ↦ C * eLpNorm (g (n + N)) p μ :=
+        liminf_le_liminf (.of_forall fun n ↦ hS _ (hg _))
+    _ = C * eLpNorm f p μ := (hmul.comp (tendsto_add_atTop_nat N)).liminf_eq
 
-end MeasureTheory.Integrable
+end MeasureTheory.MemLp
