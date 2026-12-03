@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -17,7 +18,10 @@ import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 For a finite simple graph `G` on `n` vertices, `SimpleGraph.lapEigenvalues G : Fin n → ℝ` lists
 the eigenvalues of the Laplacian `G.lapMatrix ℝ`, with multiplicity, in nonincreasing order:
 index `0` carries the largest eigenvalue `ν₁` and index `n - 1` the smallest `νₙ`. They are
-Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian.
+Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian. Their sum is twice the number of
+edges (`SimpleGraph.sum_lapEigenvalues`), by `SimpleGraph.trace_lapMatrix_eq_twice_card_edges` and
+`Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace` and
+`SimpleGraph.sum_degrees_eq_twice_card_edges`.
 
 The Laplacian is positive semidefinite, so all its eigenvalues are nonnegative. Its kernel has
 one dimension for every connected component, so its rank is `n` minus the number `c` of
@@ -81,6 +85,12 @@ noncomputable def lapEigenvalues : Fin (Fintype.card V) → ℝ :=
 
 theorem lapEigenvalues_def :
     G.lapEigenvalues = (G.isHermitian_lapMatrix ℝ).eigenvalues₀ := (rfl)
+
+/-- The sum of `G.lapEigenvalues`, counted with multiplicity, is twice the number of edges of `G`.
+See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/
+theorem sum_lapEigenvalues : ∑ i, G.lapEigenvalues i = 2 * (G.edgeFinset.card : ℝ) := by
+  rw [G.lapEigenvalues_def, (G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_eq_re_trace]
+  rw [RCLike.re_to_real, G.trace_lapMatrix_eq_twice_card_edges]
 
 /-- The Laplacian eigenvalues are listed in nonincreasing order. -/
 theorem lapEigenvalues_antitone : Antitone G.lapEigenvalues :=
