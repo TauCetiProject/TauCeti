@@ -26,7 +26,7 @@ coefficient.
 
 * `LinearMap.IsLeastSquares.mem_orthogonal_ker_iff_forall_inner_eq` characterizes the
   functionals that agree with the value at a given least-squares solution.
-* `LinearMap.mem_range_adjoint_iff_forall_inner_eq_of_isLeastSquares` characterizes estimability by
+* `LinearMap.mem_range_adjoint_iff_forall_isLeastSquares_inner_eq` characterizes estimability by
   agreement across all least-squares solutions in finite dimensions.
 * `LinearMap.IsLeastSquares.inner_adjoint_eq_inner_starProjection_right` evaluates an estimable
   functional on the fitted observation.
@@ -55,13 +55,13 @@ theorem IsLeastSquares.mem_orthogonal_ker_iff_forall_inner_eq (hb : X.IsLeastSqu
     refine (X.ker.mem_orthogonal' c).mpr fun k hk ↦ ?_
     have hbk : X.IsLeastSquares y (k + b) :=
       hb.isLeastSquares_iff_sub_mem_ker.mpr (by simpa only [add_sub_cancel_right] using hk)
-    exact add_right_cancel (by simpa only [inner_add_right, zero_add] using h (k + b) hbk)
+    simpa only [inner_add_right, add_eq_right] using h (k + b) hbk
 
 variable [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
 
 /-- A parameter functional is estimable precisely when it takes the same value at all
 least-squares solutions for a given observation. -/
-theorem mem_range_adjoint_iff_forall_inner_eq_of_isLeastSquares (X : E →ₗ[𝕜] F) (y : F) (c : E) :
+theorem mem_range_adjoint_iff_forall_isLeastSquares_inner_eq (X : E →ₗ[𝕜] F) (y : F) (c : E) :
     c ∈ X.adjoint.range ↔
       ∀ b b', X.IsLeastSquares y b → X.IsLeastSquares y b' → ⟪c, b⟫_𝕜 = ⟪c, b'⟫_𝕜 := by
   rw [← X.orthogonal_ker]
