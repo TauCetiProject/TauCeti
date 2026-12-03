@@ -53,12 +53,9 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 /-- The group adjoint action on left-invariant derivations, obtained by transporting the
 differential of conjugation across evaluation at the identity. -/
 def Ad : G →* (LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I G) :=
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (I := I) (G := G) (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  { toFun g := (e.trans (tangentAd (I := I) g)).trans e.symm
-    map_one' := LieEquiv.ext fun D ↦ by simp
-    map_mul' g h := LieEquiv.ext fun D ↦ by
-      simp only [map_mul, mul_apply_eq_comp, LieEquiv.trans_apply, LieEquiv.apply_symm_apply] }
+  (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).symm.conj.toMonoidHom.comp
+    tangentAd
 
 /-- Applying the derivation adjoint is applying the tangent adjoint through the canonical Lie
 equivalence. -/
@@ -70,8 +67,8 @@ theorem Ad_apply (g : G) (D : LeftInvariantDerivation I G) :
         (tangentAd (I := I) g
           (leftInvariantDerivationLieEquivGroupLieAlgebra
             (I := I) (G := G)
-            (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D)) :=
-  (rfl)
+            (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D)) := by
+  rw [Ad, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, LieEquiv.conj_apply, LieEquiv.symm_symm]
 
 /-- Evaluation at the identity intertwines the derivation and tangent adjoint actions. -/
 @[simp high]
