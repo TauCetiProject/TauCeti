@@ -84,17 +84,17 @@ namespace DenseGraphLimits
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- **The analytic core of one swap.** If refreshing the two distinct coordinates `a` and `b`
+/-- **The analytic core of one swap.** If refreshing the two coordinates `a` and `b`
 factors the integrand as `p z u * q z t * K u t` with `[0, 1]`-valued weights, then the integral is
 bounded by the cut norm of `K`: the inner double integral is a `[0, 1]`-test pairing, and the outer
 integral averages over a probability measure. -/
-private theorem abs_integral_le_cutNorm_of_factors (K : SymmKernel Ω μ) {a b : V} (hab : a ≠ b)
+private theorem abs_integral_le_cutNorm_of_factors (K : SymmKernel Ω μ) (a b : V)
     (f : (V → Ω) → ℝ) (hf : Integrable f (Measure.pi fun _ : V => μ))
     (p q : (V → Ω) → Ω → ℝ) (hpm : ∀ z, Measurable (p z)) (hqm : ∀ z, Measurable (q z))
     (hp1 : ∀ z u, p z u ∈ Icc (0 : ℝ) 1) (hq1 : ∀ z t, q z t ∈ Icc (0 : ℝ) 1)
     (hfac : ∀ z u t, f (update (update z a u) b t) = p z u * q z t * K u t) :
     |∫ x, f x ∂(Measure.pi fun _ : V => μ)| ≤ cutNorm μ K := by
-  rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : V => μ) hab hf]
+  rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : V => μ) a b hf]
   have hbound : ∀ z : V → Ω,
       ‖∫ w : Ω × Ω, f (update (update z a w.1) b w.2) ∂μ.prod μ‖ ≤ cutNorm μ K := by
     intro z
@@ -154,7 +154,7 @@ private theorem abs_integral_prod_mul_sub_le_aux (E : Finset (Sym2 V)) (G : Sym2
     |∫ x, (∏ e ∈ E.erase s(a, b), edgeFactor (G e) x e)
         * (U (x a) (x b) - W (x a) (x b)) ∂(Measure.pi fun _ : V => μ)|
       ≤ cutNorm μ (U.toSymmKernel - W.toSymmKernel) := by
-  refine abs_integral_le_cutNorm_of_factors (U.toSymmKernel - W.toSymmKernel) hab _ ?_
+  refine abs_integral_le_cutNorm_of_factors (U.toSymmKernel - W.toSymmKernel) a b _ ?_
     (fun z u => ∏ e ∈ (E.erase s(a, b)).filter (fun e => b ∉ e),
       edgeFactor (G e) (update z a u) e)
     (fun z t => ∏ e ∈ (E.erase s(a, b)).filter (fun e => ¬ b ∉ e),

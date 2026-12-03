@@ -33,7 +33,9 @@ basic examples.
   index `j + 1` (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_fourierInv_delta`), this says that
   `T_{e_ξ} e_ξ = 0` and that the resonant part carries the whole product
   `e_ξ · e_ξ = e_{2ξ}`, of twice the frequency
-  (`TauCeti.BesovSpace.hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta`).
+  (`TauCeti.BesovSpace.hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta`). A plane
+  wave of low frequency, `‖ξ‖ ≤ φ.rIn`, is instead its own block of index `0`
+  (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le`).
 * **The constant `1`.** The constant function `1` is its own low-frequency block `Δ₀`
   (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_volume`), so `S_m 1 = 1` for `m ≥ 1` and
   `S_0 1 = 0`. Hence, for every `v`, `T_1 v = ∑_{j > N} Δⱼ v`, every term of `T_v 1` vanishes, and
@@ -139,6 +141,18 @@ theorem block_eq_ite_of_toDistr_eq_fourierInv_delta {u : BesovSpace ℂ φ s ∞
     u.block k = if k = j + 1 then (memLp_top_fourierChar_inner ξ).toLp _ else 0 :=
   Lp.toTemperedDistribution_injective <| by
     simp only [coe_block, hu, littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le φ h₁ h₂]
+    split_ifs
+    · exact (TauCeti.toTemperedDistribution_toLp_fourierChar_inner ξ).symm
+    · simp
+
+/-- **The blocks of a plane wave of low frequency.** If the tempered distribution of
+`u ∈ B^s_{∞,q}` is the plane wave `e_ξ = 𝓕⁻ δ_ξ` with `‖ξ‖ ≤ φ.rIn`, then `Δ₀ u` is the bounded
+function `x ↦ 𝐞 ⟪x, ξ⟫` and all other blocks of `u` vanish. -/
+theorem block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le {u : BesovSpace ℂ φ s ∞ q}
+    {ξ : E} (hu : u.toDistr = 𝓕⁻ (delta ξ)) (hξ : ‖ξ‖ ≤ φ.rIn) (k : ℕ) :
+    u.block k = if k = 0 then (memLp_top_fourierChar_inner ξ).toLp _ else 0 :=
+  Lp.toTemperedDistribution_injective <| by
+    simp only [coe_block, hu, littlewoodPaleyBlock_fourierInv_delta_of_norm_le φ hξ]
     split_ifs
     · exact (TauCeti.toTemperedDistribution_toLp_fourierChar_inner ξ).symm
     · simp

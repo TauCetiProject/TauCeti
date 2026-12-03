@@ -277,7 +277,7 @@ model and a locally compact model space, the coercion `C^n⟮I, M; 𝓘(𝕜, F)
 vector-valued maps is continuous from the weak Whitney topology to the compact-open topology. -/
 theorem continuous_toContinuousMap_manifoldWeakWhitney [I.Boundaryless]
     [LocallyCompactSpace E] :
-    Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦ (f : C(M, F))) := by
+    Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦ ContinuousMap.ofClass f) := by
   refine ContinuousMap.continuous_compactOpen.2 fun K hK U hU ↦
     isOpen_iff_mem_nhds.2 fun f₀ hf₀ ↦ ?_
   -- Membership in the compact-open test `{g | MapsTo g K U}` unfolds to a pointwise statement.

@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
+
+/-!
+# Cancelling a final right adjoint in the walking adjunction
+
+Postcomposition with `g` is faithful on the mixed hom-category from `plus` to
+`minus`. Thus equations between mixed cells can be checked after appending `g`,
+in the endomorphism category at `plus`. This lets comparisons with finite-ordinal
+models reduce their mixed-cell inverse laws to equations between endocells.
+
+Every path from `plus` to `minus` ends in `f`, so it lies in the object image of
+postcomposition with `f`. The adjunction triangle splits the counit at each such
+path. Faithfulness then follows from Mathlib's criterion for a right adjoint
+with epimorphic counit components. The splitting is only componentwise; no
+natural splitting of the counit is asserted.
+
+## References
+
+* S. Schanuel and R. Street, *The free adjunction*, Cahiers de Topologie et
+  Géométrie Différentielle Catégoriques **27** (1986), 81–83.
+* E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
+  of monads*, Advances in Mathematics **286** (2016), §3.3.
+-/
+
+public section
+
+namespace TauCeti.WalkingAdjunction
+
+open CategoryTheory Bicategory
+
+/-- The hom-category counit splits at every mixed path, since that path ends in
+the left adjoint `f`. -/
+instance (p : plus ⟶ minus) :
+    IsSplitEpi ((adjunction.postcomp plus).counit.app p) := by
+  obtain ⟨q, rfl⟩ : ∃ q : plus ⟶ plus, q ≫ f = p := by
+    refine ⟨WalkingAdjunctionQuiver.plusLoop (p.length / 2), ?_⟩
+    -- The alternating normal form is a path ending in Arrow.f; composition
+    -- with the singleton f computes to that same final path constructor.
+    change (WalkingAdjunctionQuiver.plusLoop (p.length / 2)).cons
+      WalkingAdjunctionQuiver.Arrow.f = p
+    simpa only [plus, minus, WalkingAdjunctionQuiver.normalPath_plus_minus] using
+      p.walkingAdjunction_normalPath_length_div_two
+  exact IsSplitEpi.mk' {
+    section_ := (postcomp plus f).map ((adjunction.postcomp plus).unit.app q)
+    id := (adjunction.postcomp plus).left_triangle_components q }
+
+/-- Appending `g` detects equality of cells between paths from `plus` to `minus`.
+Use the standard `Functor.map_injective` API to cancel this whiskering. -/
+instance : (postcomp plus g).Faithful :=
+  (adjunction.postcomp plus).faithful_R_of_epi_counit_app
+
+end TauCeti.WalkingAdjunction

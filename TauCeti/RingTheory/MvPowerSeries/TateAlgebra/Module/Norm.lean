@@ -25,6 +25,9 @@ norm bound, so the induced map is open and is a quotient map. This extends the
 coefficient-lifting argument of
 `TauCeti.MvPowerSeries.exists_restrictedMap_eq_and_norm_coeff_le` to module coefficients.
 
+The construction `Gauss.mapLinearMap` acts coefficientwise and inherits the identity,
+composition, and injectivity laws of bounded coefficient maps.
+
 Complete coefficient groups give complete restricted families. Every restricted family is the
 unconditional sum of its single coefficients, so its finite-support truncations converge to it
 and finite-support families are dense. The construction allows arbitrary
@@ -165,7 +168,7 @@ noncomputable def ofFinsupp (c : σ → ℝ) : ((σ →₀ ℕ) →₀ E) →ₗ
 @[simp]
 theorem ofFinsupp_apply (a : (σ →₀ ℕ) →₀ E) (t : σ →₀ ℕ) :
     ofFinsupp R c a t = a t := by
-  simp only [ofFinsupp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [ofFinsupp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     toAddSubgroupLinearEquiv_symm_apply, coe_ofFinsupp]
 
 variable {R}
@@ -182,6 +185,45 @@ theorem mapLinearMap_apply {F : Type*} [SeminormedAddCommGroup F] [Module R F]
     [IsBoundedSMul R F] (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
     (a : Gauss c E) (t : σ →₀ ℕ) : mapLinearMap φ hφ a t = φ (a t) := by
   simp [mapLinearMap, IsRestrictedFamily.coe_mapLinearMap]
+
+/-- The coefficient map `LinearMap.id` with any valid bound induces the identity
+on Gauss families. -/
+@[simp]
+theorem mapLinearMap_id {C : ℝ}
+    (hC : ∀ e : E, ‖e‖ ≤ C * ‖e‖) :
+    mapLinearMap (c := c) (E := E) (LinearMap.id (R := R)) (C := C) hC =
+      LinearMap.id := by
+  apply LinearMap.ext
+  intro a
+  apply Gauss.ext
+  intro t
+  simp only [mapLinearMap_apply, LinearMap.id_apply]
+
+/-- The map on Gauss families induced by `ψ ∘ₗ φ` is the composite of the induced maps,
+for any bounds on `ψ`, `φ`, and `ψ ∘ₗ φ`. -/
+theorem mapLinearMap_comp {F G : Type*}
+    [SeminormedAddCommGroup F] [Module R F] [IsBoundedSMul R F]
+    [SeminormedAddCommGroup G] [Module R G] [IsBoundedSMul R G]
+    (ψ : F →ₗ[R] G) (φ : E →ₗ[R] F) {C₁ C₂ C₃ : ℝ}
+    (hψ : ∀ f, ‖ψ f‖ ≤ C₁ * ‖f‖) (hφ : ∀ e, ‖φ e‖ ≤ C₂ * ‖e‖)
+    (hψφ : ∀ e, ‖(ψ ∘ₗ φ) e‖ ≤ C₃ * ‖e‖) :
+    mapLinearMap (c := c) (ψ ∘ₗ φ) hψφ = (mapLinearMap ψ hψ).comp (mapLinearMap φ hφ) := by
+  apply LinearMap.ext
+  intro a
+  apply Gauss.ext
+  intro t
+  simp only [mapLinearMap_apply, LinearMap.comp_apply]
+
+/-- An injective bounded coefficient map `φ` induces an injective map on Gauss families. -/
+theorem mapLinearMap_injective {F : Type*} [SeminormedAddCommGroup F] [Module R F]
+    [IsBoundedSMul R F] {φ : E →ₗ[R] F} {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+    (hinj : Function.Injective φ) : Function.Injective (mapLinearMap (c := c) φ hφ) := by
+  intro a b hab
+  apply Gauss.ext
+  intro t
+  have ht : mapLinearMap φ hφ a t = mapLinearMap φ hφ b t :=
+    congrArg (fun s : Gauss c F ↦ s t) hab
+  exact hinj (by simpa only [mapLinearMap_apply] using ht)
 
 /-- Forgetting the Gauss topology commutes with a bounded coefficient map. -/
 theorem _root_.LinearMap.toAddSubgroup_mapGaussFamily

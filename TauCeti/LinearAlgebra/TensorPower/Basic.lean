@@ -99,7 +99,7 @@ theorem mulEquiv_comp_map {d e : ℕ} (f : Fin d → M →ₗ[R] N) (g : Fin e �
   refine TensorProduct.ext ?_
   ext x y
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
-    LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, TensorProduct.map_tmul,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, TensorProduct.map_tmul,
     PiTensorProduct.map_tprod, ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod]
   congr 1 with i
   refine Fin.addCases (fun _ ↦ ?_) (fun _ ↦ ?_) i <;> simp
@@ -193,7 +193,7 @@ theorem lid_map_algebraMap₀_symm (n : ℕ) (z : TensorPower R 0 M ⊗[R] Tenso
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a b =>
     obtain ⟨a, rfl⟩ := (algebraMap₀ (R := R) (M := M)).surjective a
-    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_coe,
+    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, LinearMap.id_apply, TensorProduct.lid_tmul,
       ← gMul_def] using (algebraMap₀_mul a b).symm
 
@@ -207,7 +207,7 @@ theorem rid_map_algebraMap₀_symm (n : ℕ) (z : TensorPower R n M ⊗[R] Tenso
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a b =>
     obtain ⟨b, rfl⟩ := (algebraMap₀ (R := R) (M := M)).surjective b
-    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_coe,
+    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, LinearMap.id_apply, TensorProduct.rid_tmul,
       ← gMul_def] using (mul_algebraMap₀ b a).symm
 
@@ -232,9 +232,9 @@ theorem mulEquiv_symm_assoc (p q r : ℕ) (x : TensorPower R (p + q + r) M) :
     | add a b ha hb => simp only [map_add, TensorProduct.add_tmul, ha, hb]
     | tmul a b =>
       simp only [LinearEquiv.symm_apply_apply, TensorProduct.map_tmul,
-        LinearEquiv.coe_coe, LinearMap.id_apply, TensorProduct.assoc_tmul]
+        LinearEquiv.coe_toLinearMap, LinearMap.id_apply, TensorProduct.assoc_tmul]
       rw [← gMul_def, ← gMul_def, mul_assoc]
       simp only [gMul_def, LinearEquiv.symm_apply_apply,
-        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe]
+        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap]
 
 end TensorPower

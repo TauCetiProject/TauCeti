@@ -48,7 +48,7 @@ noncomputable def intEquivalence : _root_.CommAlgCat.{u} (ULift.{u} ℤ) ≌ Com
     letI := ULift.algebra' ℤ B
     _root_.CommAlgCat.ofHom { toRingHom := f.hom, commutes' := fun r => by simp }
   unitIso := NatIso.ofComponents fun A ↦ _root_.CommAlgCat.isoMk <|
-    @AlgEquiv.ofRingEquiv _ _ _ _ _ _ _ (ULift.algebra' ℤ A) (.refl A) fun r ↦ by simp
+    @AlgEquiv.ofCommutes _ _ _ _ _ _ _ (ULift.algebra' ℤ A) (.refl A) fun r ↦ by simp
   counitIso := Iso.refl _
 
 /-- The underlying ring of `intEquivalence.inverse.obj A` is `A`. -/

@@ -171,12 +171,13 @@ theorem contMDiff_dual_comp [FiniteDimensional ℝ E] [T2Space X] (f : C^∞⟮I
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y))) :
     ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
-        (E := fun x ↦ ((f : C(X, Y)) *ᵖ V) x →L[ℝ] Trivial X ℝ x) x (ε (f x))) := by
-  refine (TauCeti.Manifold.contMDiff_hom_iff (V := (f : C(X, Y)) *ᵖ V) (W := Trivial X ℝ) _).2
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] Trivial X ℝ x) x (ε (f x))) := by
+  refine (TauCeti.Manifold.contMDiff_hom_iff (V := (ContinuousMap.ofClass f) *ᵖ V)
+    (W := Trivial X ℝ) _).2
     fun σ hσ ↦ Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
   -- Read in `V`, the section `σ` of `f*V` is a smooth map along `f`.
   have hσ' : ContMDiff I (J.prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F (E := V) (f x) (σ x)) :=
-    ((contMDiff_iff (f : C(X, Y)) f.contMDiff).1 hσ).2
+    ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hσ).2
   exact (Bundle.Trivial.contMDiff_mk_iff.1
     ((hε.comp f.contMDiff).clm_bundle_apply hσ')).2
 
