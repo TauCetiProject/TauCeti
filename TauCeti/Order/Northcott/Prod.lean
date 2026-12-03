@@ -19,16 +19,16 @@ import Mathlib.Data.Set.Finite.Lattice
 A function `f : α → β` is Northcott (Mathlib's `Northcott`) when each sublevel set
 `{a | f a ≤ b}` is finite. If `f : α → β` and `g : γ → β` are Northcott functions into a linearly
 ordered additive group, then so is `(a, c) ↦ f a + g c` on `α × γ` (`Northcott.prod_add`).
+This is the counting fact behind the spectrum of a sum `A ⊗ 1 + 1 ⊗ B` of two operators with
+discrete spectra: if each factor has only finitely many eigenvalues below every bound, then only
+finitely many pairs of eigenvalues have sum below every bound.
+
 When `β` is finite, the first projection `Prod.fst : α × β → α` (for `α` locally finite at the
 bottom, in particular `α = ℕ`) and any composition `p ↦ f p.1` with a Northcott function `f` are
 also Northcott (`Northcott.fst`, `Northcott.comp_fst`). For Northcott functions `f` and `g` into
 any join-semilattice, `(a, c) ↦ f a ⊔ g c` is Northcott (`Northcott.prod_sup`), and for a
 Northcott function `h` on `α × γ` with `γ` nonempty, so is the row minimum `a ↦ ⨅ c, h (a, c)`
 (`Northcott.iInf_prodMk`).
-
-This is the counting fact behind the spectrum of a sum `A ⊗ 1 + 1 ⊗ B` of two operators with
-discrete spectra: if each factor has only finitely many eigenvalues below every bound, then only
-finitely many pairs of eigenvalues have sum below every bound.
 -/
 
 public section

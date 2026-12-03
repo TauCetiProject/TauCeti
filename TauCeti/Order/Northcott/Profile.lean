@@ -44,7 +44,8 @@ This file develops the order theory of these index categories.
   (`TauCeti.ProperProfile.exists_prodAdd_le`): the halved row and column minima
   `f i = (⨅ k, h (i, k)) / 2` and `g k = (⨅ i, h (i, k)) / 2` are proper, and
   `f i + g k ≤ h (i, k)`. Hence the functor `(f, g) ↦ f.prodAdd g` between the profile
-  categories is final (`TauCeti.ProperProfile.prodAddFunctor`), so a colimit over proper profiles
+  categories, `TauCeti.ProperProfile.prodAddFunctor`, is final
+  (`TauCeti.ProperProfile.final_prodAddFunctor`), so a colimit over proper profiles
   on `ι × κ` can be computed over pairs of profiles on `ι` and on `κ`. This is the comparison of
   profile colimits used to compute tensor products of completed countable sums.
 
