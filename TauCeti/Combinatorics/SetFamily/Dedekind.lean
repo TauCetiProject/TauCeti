@@ -47,7 +47,7 @@ theorem dedekind_def (n : ℕ) :
 
 /-- A monotone Boolean function corresponds to the antichain of minimal sets where it is true.
 The inverse is true on precisely the sets containing a member of the antichain. -/
-noncomputable def dedekindAntichainEquiv (n : ℕ) :
+noncomputable def monotoneBoolEquivAntichain (n : ℕ) :
     {f : Finset (Fin n) → Bool // Monotone f} ≃
       {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))} :=
   ((monotoneBoolEquivUpperSet _).trans (upperSetEquivAntichains _)).trans
@@ -57,25 +57,25 @@ noncomputable def dedekindAntichainEquiv (n : ℕ) :
       (fun A ↦ by rw [Fintype.finsetEquivSet_apply])).symm
 
 /-- The minimal true sets are exactly the members of the corresponding antichain. -/
-@[simp] theorem mem_dedekindAntichainEquiv (n : ℕ)
+@[simp] theorem mem_monotoneBoolEquivAntichain (n : ℕ)
     (f : {f : Finset (Fin n) → Bool // Monotone f}) (s : Finset (Fin n)) :
-    s ∈ (dedekindAntichainEquiv n f).val ↔ Minimal (fun s ↦ f.val s = true) s := by
+    s ∈ (monotoneBoolEquivAntichain n f).val ↔ Minimal (fun s ↦ f.val s = true) s := by
   classical
-  simp [dedekindAntichainEquiv]
+  simp [monotoneBoolEquivAntichain]
 
 /-- The function associated to an antichain is true exactly above that antichain. -/
-@[simp] theorem dedekindAntichainEquiv_symm_apply_eq_true (n : ℕ)
+@[simp] theorem monotoneBoolEquivAntichain_symm_apply_eq_true (n : ℕ)
     (A : {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))})
     (s : Finset (Fin n)) :
-    ((dedekindAntichainEquiv n).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
+    ((monotoneBoolEquivAntichain n).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
   classical
-  simp [dedekindAntichainEquiv]
+  simp [monotoneBoolEquivAntichain]
 
 /-- Dedekind numbers count antichains of subsets. -/
 theorem dedekind_eq_card_antichains (n : ℕ) :
     dedekind n =
       Nat.card {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))} :=
-  Nat.card_congr (dedekindAntichainEquiv n)
+  Nat.card_congr (monotoneBoolEquivAntichain n)
 
 /-- Dedekind numbers count up-sets of the Boolean lattice. -/
 theorem dedekind_eq_card_upperSet (n : ℕ) :
@@ -84,7 +84,7 @@ theorem dedekind_eq_card_upperSet (n : ℕ) :
 
 /-- Every subfamily of a cardinality level gives a distinct monotone Boolean function.
 This proves the power-of-two lower bound at any level of the Boolean lattice. -/
-theorem two_pow_choose_le_dedekind_of_level (n k : ℕ) : 2 ^ n.choose k ≤ dedekind n := by
+theorem two_pow_choose_le_dedekind' (n k : ℕ) : 2 ^ n.choose k ≤ dedekind n := by
   classical
   let L := (univ : Finset (Fin n)).powersetCard k
   let e : {A : Finset (Finset (Fin n)) // A ⊆ L} →
@@ -105,7 +105,7 @@ theorem two_pow_choose_le_dedekind_of_level (n k : ℕ) : 2 ^ n.choose k ≤ ded
 /-- The lower bound in Hansel's inequality for Dedekind numbers. -/
 theorem two_pow_choose_le_dedekind (n : ℕ) :
     2 ^ n.choose (n / 2) ≤ dedekind n :=
-  two_pow_choose_le_dedekind_of_level n (n / 2)
+  two_pow_choose_le_dedekind' n (n / 2)
 
 /-- The Dedekind number on zero variables is `2`. -/
 @[simp] theorem dedekind_zero : dedekind 0 = 2 := by
