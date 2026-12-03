@@ -130,7 +130,7 @@ is a sequence of cell attachments by definition. -/
 @[expose] def cwApproximationStageIncl :
     (m : ℕ) → ((cwApproximationStage X x m).1 ⟶ (cwApproximationStage X x (m + 1)).1)
   | 0 => cellAttachmentIncl _
-  | _ + 1 => cwApproximationStepIncl _ _ _
+  | m + 1 => relCWApproximationStageIncl _ _ m
 
 /-- The inclusion of each stage into the next preserves the base points. -/
 @[simp]
@@ -146,7 +146,7 @@ lemma cwApproximationStageIncl_comp (m : ℕ) :
       (cwApproximationStage X x m).2.2 := by
   cases m with
   | zero => exact cellAttachmentIncl_lift _ _ _ _
-  | succ m => exact cwApproximationStepIncl_comp_cwApproximationStepMap _ _ _
+  | succ m => exact relCWApproximationStageIncl_comp _ _ m
 
 /-- The tower of the CW approximation of `X` built from `x`, as a functor `ℕ ⥤ TopCat`: the empty
 space, followed by the stages `TauCeti.cwApproximationStage X x` and their inclusions. The body is
@@ -242,11 +242,13 @@ instance instT2SpaceCWApproximationStage (m : ℕ) :
 @[simp]
 lemma cwApproximationStage_map_basepoint (m : ℕ) :
     (cwApproximationStage X x m).2.2 (cwApproximationStage X x m).2.1 = x := by
-  induction m with
-  | zero => exact ConcreteCategory.congr_hom (cellAttachmentCell_lift _ _ _ _ PUnit.unit) _
-  | succ m ih =>
-    rw [← cwApproximationStageIncl_basepoint, ← ConcreteCategory.comp_apply,
-      cwApproximationStageIncl_comp, ih]
+  -- The vertex is sent to `x`, and the later stages send their base points to the image of the
+  -- vertex.
+  have h : (cwApproximationVertex X x).2.2 (cwApproximationVertex X x).2.1 = x :=
+    ConcreteCategory.congr_hom (cellAttachmentCell_lift _ _ _ _ PUnit.unit) _
+  cases m with
+  | zero => exact h
+  | succ m => exact (relCWApproximationStage_map_basepoint _ _ m).trans h
 
 /-- The base point of the CW approximation `TauCeti.cwApproximation X x`: the image of the vertex
 of stage `1`. -/
@@ -313,21 +315,12 @@ theorem bijective_homotopyGroupMap_cwApproximationMap (k : ℕ) (p : cwApproxima
   -- Stage `k + 3` carries the cells of dimension at most `k + 2`, so it maps onto `πₖ₊₁` of the
   -- colimit, and its map to `X` is bijective on `πₖ₊₁`.
   rw [← colimit_ι_cwApproximationBasepoint X x (k + 2)]
-  have hsurj := (cwApproximationCWComplex X x).surjective_homotopyGroupMap_incl_app
-    (n := k + 2) (N := Fin (k + 1)) (by simp) (cwApproximationStage X x (k + 2)).2.1
-  have hcomp : HomotopyGroup.map (N := Fin (k + 1)) (cwApproximationMap X x).hom rfl ∘
-      HomotopyGroup.map (x := (cwApproximationStage X x (k + 2)).2.1)
-        (colimit.ι (cwApproximationTower X x) (k + 2 + 1)).hom rfl =
-      HomotopyGroup.map (cwApproximationStage X x (k + 2)).2.2.hom
-        (ConcreteCategory.congr_hom (colimit_ι_cwApproximationMap X x (k + 2)) _).symm :=
-    HomotopyGroup.map_comp_map_of_comp_eq
-      (congrArg TopCat.Hom.hom (colimit_ι_cwApproximationMap X x (k + 2))) _ _ _
   -- From stage `2` on, the tower is that of the relative CW approximation of the vertex.
   have : T2Space (cwApproximationVertex X x).1 := instT2SpaceCWApproximationStage X x 0
-  exact ⟨Function.Injective.of_comp_right
-      (hcomp ▸ injective_homotopyGroupMap_relCWApproximationStage _ _ k _) hsurj,
-    Function.Surjective.of_comp
-      (hcomp ▸ surjective_homotopyGroupMap_relCWApproximationStage_succ _ _ k _)⟩
+  exact (cwApproximationCWComplex X x).bijective_homotopyGroupMap_of_incl_app_comp
+    (n := k + 2) _ (colimit_ι_cwApproximationMap X x (k + 2)) (by simp) _
+    ⟨injective_homotopyGroupMap_relCWApproximationStage _ _ k _,
+      surjective_homotopyGroupMap_relCWApproximationStage_succ _ _ k _⟩
 
 /-- For `j ≥ 1`, the map `TauCeti.cwApproximationMap X x` identifies `πⱼ` of the CW approximation
 at its base point with `πⱼ(X, x)`, whether or not `X` is path-connected. -/
@@ -351,18 +344,9 @@ theorem cwApproximationHomotopyGroupMulEquiv_apply (j : ℕ) [NeZero j]
 `TauCeti.cwApproximationMap X x` from the CW complex `TauCeti.cwApproximation X x` to `X` is a weak
 homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_cwApproximationMap [PathConnectedSpace X] :
-    (cwApproximationMap X x).hom.IsWeakHomotopyEquivalence := by
-  refine (ContinuousMap.isWeakHomotopyEquivalence_iff_forall_bijective
-    (cwApproximationBasepoint X x)).2 fun j ↦ ?_
-  cases j with
-  | zero =>
-    -- Both spaces are path-connected, so both sets of path components are points.
-    have : Subsingleton (π_ 0 X (cwApproximationMap X x (cwApproximationBasepoint X x))) :=
-      HomotopyGroup.pi0EquivZerothHomotopy.subsingleton
-    have : Subsingleton (π_ 0 (cwApproximation X x) (cwApproximationBasepoint X x)) :=
-      HomotopyGroup.pi0EquivZerothHomotopy.subsingleton
-    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨⟦GenLoop.const⟧, Subsingleton.elim _ _⟩⟩
-  | succ k => exact bijective_homotopyGroupMap_cwApproximationMap X x k _
+    (cwApproximationMap X x).hom.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_of_forall_bijective_succ rfl fun k ↦
+    bijective_homotopyGroupMap_cwApproximationMap X x k (cwApproximationBasepoint X x)
 
 section Pair
 

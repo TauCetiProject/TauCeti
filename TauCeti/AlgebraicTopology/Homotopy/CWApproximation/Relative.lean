@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Step
-public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 
 /-!
@@ -51,6 +50,9 @@ subspace followed by its inclusion.
   `X`.
 * `TauCeti.relCWApproximationRelativeCWComplex f z`: the categorical relative CW structure of the
   inclusion of `Z`.
+* `TauCeti.relCWApproximationHomotopyGroupMulEquiv f z j`: for Hausdorff `Z` and `j ≥ 1`, the
+  isomorphism of `πⱼ` of the colimit at the image of `z` with `πⱼ(X, f z)` induced by the map to
+  `X`.
 
 ## Main results
 
@@ -197,6 +199,25 @@ stages are maps into this space by definition. -/
 def relCWApproximationIncl : Z ⟶ relCWApproximation f z :=
   colimit.ι (relCWApproximationTower f z) 0
 
+/-- The colimit inclusion of the second copy of `Z` in the tower is the inclusion of `Z`. -/
+@[simp]
+lemma colimit_ι_relCWApproximationTower_one :
+    colimit.ι (relCWApproximationTower f z) 1 = relCWApproximationIncl f z :=
+  -- The step from `Z` to `Z` at the start of the tower is the identity.
+  ((Category.id_comp _).symm.trans (congrArg (· ≫ colimit.ι (relCWApproximationTower f z) 1)
+    (relCWApproximationTower_map_homOfLE_zero f z)).symm).trans
+    (colimit.w (relCWApproximationTower f z) (homOfLE (Order.le_succ 0)))
+
+/-- The inclusion of `Z` factors through the first stage of the tower. -/
+@[simp, reassoc]
+lemma relCWApproximationStageZeroIncl_comp_colimit_ι :
+    relCWApproximationStageZeroIncl f z ≫ colimit.ι (relCWApproximationTower f z) 2 =
+      relCWApproximationIncl f z :=
+  (congrArg (· ≫ colimit.ι (relCWApproximationTower f z) 2)
+    (relCWApproximationTower_map_homOfLE_one f z)).symm.trans
+    ((colimit.w (relCWApproximationTower f z) (homOfLE (Order.le_succ 1))).trans
+      (colimit_ι_relCWApproximationTower_one f z))
+
 /-- The maps of the tower to `X`. -/
 private def towerToX : (m : ℕ) → ((relCWApproximationTower f z).obj m ⟶ X)
   | 0 => f
@@ -298,13 +319,7 @@ lemma colimit_ι_relCWApproximationStage_basepoint (m : ℕ) :
     colimit.ι (relCWApproximationTower f z) (m + 2) (relCWApproximationStage f z m).2.1 =
       relCWApproximationIncl f z z := by
   induction m with
-  | zero =>
-    -- The first stage receives `z` from `Z`, through the identity step at the start of the tower.
-    have h₁ := colimit.w_apply (F := relCWApproximationTower f z) (homOfLE (Order.le_succ 1)) z
-    have h₀ := colimit.w_apply (F := relCWApproximationTower f z) (homOfLE (Order.le_succ 0)) z
-    rw [relCWApproximationTower_map_homOfLE_one] at h₁
-    rw [relCWApproximationTower_map_homOfLE_zero] at h₀
-    exact h₁.trans h₀
+  | zero => exact ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp_colimit_ι f z) z
   | succ m ih =>
     have h := colimit.w_apply (F := relCWApproximationTower f z) (homOfLE (Order.le_succ (m + 2)))
       (relCWApproximationStage f z m).2.1
@@ -312,7 +327,8 @@ lemma colimit_ι_relCWApproximationStage_basepoint (m : ℕ) :
     exact h.trans ih
 
 /-- Stage `k + 1` of the tower maps onto `πₖ₊₁(X)`: stage `1` by its circles, and stage `k + 2`
-by its spheres. This holds at every point `b` of `X`, written as the image of the base point. -/
+by its spheres. Here `b` is the image of the base point of the stage, that is `f z`
+(`TauCeti.relCWApproximationStage_map_basepoint`), under any name, passed through `h`. -/
 theorem surjective_homotopyGroupMap_relCWApproximationStage (k : ℕ) {b : X}
     (h : (relCWApproximationStage f z k).2.2 (relCWApproximationStage f z k).2.1 = b) :
     Function.Surjective
@@ -362,37 +378,38 @@ theorem bijective_homotopyGroupMap_relCWApproximationMap [T2Space Z] (k : ℕ) :
   -- Stage `k + 2` carries the cells of dimension at most `k + 2`, so it maps onto `πₖ₊₁` of the
   -- colimit, and its map to `X` is bijective on `πₖ₊₁`.
   rw [← colimit_ι_relCWApproximationStage_basepoint f z (k + 1)]
-  have hsurj := (relCWApproximationRelativeCWComplex f z).surjective_homotopyGroupMap_incl_app
-    (n := k + 2) (N := Fin (k + 1)) (by simp) (relCWApproximationStage f z (k + 1)).2.1
-  have hcomp : HomotopyGroup.map (N := Fin (k + 1)) (relCWApproximationMap f z).hom rfl ∘
-      HomotopyGroup.map (x := (relCWApproximationStage f z (k + 1)).2.1)
-        (colimit.ι (relCWApproximationTower f z) (k + 1 + 2)).hom rfl =
-      HomotopyGroup.map (relCWApproximationStage f z (k + 1)).2.2.hom
-        (ConcreteCategory.congr_hom (colimit_ι_relCWApproximationMap f z (k + 1)) _).symm :=
-    HomotopyGroup.map_comp_map_of_comp_eq
-      (congrArg TopCat.Hom.hom (colimit_ι_relCWApproximationMap f z (k + 1))) _ _ _
-  exact ⟨Function.Injective.of_comp_right
-      (hcomp ▸ injective_homotopyGroupMap_relCWApproximationStage f z k _) hsurj,
-    Function.Surjective.of_comp
-      (hcomp ▸ surjective_homotopyGroupMap_relCWApproximationStage_succ f z k _)⟩
+  exact (relCWApproximationRelativeCWComplex f z).bijective_homotopyGroupMap_of_incl_app_comp
+    (n := k + 2) _ (colimit_ι_relCWApproximationMap f z (k + 1)) (by simp) _
+    ⟨injective_homotopyGroupMap_relCWApproximationStage f z k _,
+      surjective_homotopyGroupMap_relCWApproximationStage_succ f z k _⟩
+
+/-- For `j ≥ 1`, the map `TauCeti.relCWApproximationMap f z` identifies `πⱼ` of the relative CW
+approximation at the image of `z` with `πⱼ(X, f z)`, for a map out of a Hausdorff space. -/
+def relCWApproximationHomotopyGroupMulEquiv [T2Space Z] (j : ℕ) [NeZero j] :
+    π_ j (relCWApproximation f z) (relCWApproximationIncl f z z) ≃* π_ j X (f z) :=
+  MulEquiv.ofBijective (HomotopyGroup.mapHom (relCWApproximationMap f z).hom
+    (relCWApproximationMap_relCWApproximationIncl_apply f z z)) <| by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne j)
+    exact (HomotopyGroup.bijective_map_congr rfl rfl _).1
+      (bijective_homotopyGroupMap_relCWApproximationMap f z k)
+
+/-- The isomorphism `TauCeti.relCWApproximationHomotopyGroupMulEquiv f z j` is the map induced by
+`TauCeti.relCWApproximationMap f z`. -/
+@[simp]
+theorem relCWApproximationHomotopyGroupMulEquiv_apply [T2Space Z] (j : ℕ) [NeZero j]
+    (c : π_ j (relCWApproximation f z) (relCWApproximationIncl f z z)) :
+    relCWApproximationHomotopyGroupMulEquiv f z j c =
+      HomotopyGroup.map (relCWApproximationMap f z).hom
+        (relCWApproximationMap_relCWApproximationIncl_apply f z z) c :=
+  HomotopyGroup.mapHom_apply _ _ c
 
 /-- **Relative CW approximation** (Hatcher, Proposition 4.13 and Example 4.14). For a map
 `f : Z ⟶ X` from a Hausdorff, path-connected space to a path-connected space, the map
 `TauCeti.relCWApproximationMap f z` from the relative CW complex `TauCeti.relCWApproximation f z`
 over `Z` to `X`, which extends `f`, is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_relCWApproximationMap [T2Space Z] [PathConnectedSpace Z]
-    [PathConnectedSpace X] : (relCWApproximationMap f z).hom.IsWeakHomotopyEquivalence := by
-  refine (ContinuousMap.isWeakHomotopyEquivalence_iff_forall_bijective
-    (relCWApproximationIncl f z z)).2 fun j ↦ ?_
-  cases j with
-  | zero =>
-    -- Both spaces are path-connected, so both sets of path components are points.
-    have : Subsingleton
-        (π_ 0 X (relCWApproximationMap f z (relCWApproximationIncl f z z))) :=
-      HomotopyGroup.pi0EquivZerothHomotopy.subsingleton
-    have : Subsingleton (π_ 0 (relCWApproximation f z) (relCWApproximationIncl f z z)) :=
-      HomotopyGroup.pi0EquivZerothHomotopy.subsingleton
-    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨⟦GenLoop.const⟧, Subsingleton.elim _ _⟩⟩
-  | succ k => exact bijective_homotopyGroupMap_relCWApproximationMap f z k
+    [PathConnectedSpace X] : (relCWApproximationMap f z).hom.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_of_forall_bijective_succ rfl
+    (bijective_homotopyGroupMap_relCWApproximationMap f z)
 
 end TauCeti
