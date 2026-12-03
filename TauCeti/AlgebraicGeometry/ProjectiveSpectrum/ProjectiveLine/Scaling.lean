@@ -31,8 +31,8 @@ projective line.
 * `projectiveLine.scaling`: the Laurent-parameter scaling family.
 * `projectiveLine.scaling_at_unit`, `scaling_fixes_infinity`, `scaling_at_one`: its three slices.
 * `projectiveLine.torusInclusion`: the schematically dense open torus chart.
-* `projectiveLine.polynomialPoint_zero_comp_scalingBy`: a unit scaling `[x₀ : x₁] ↦ [t x₀ : x₁]`
-  divides the affine coordinate of the first chart by `t`; with
+* `projectiveLine.polynomialPoint_chartZero_comp_scalingBy`: a unit scaling
+  `[x₀ : x₁] ↦ [t x₀ : x₁]` divides the affine coordinate of the first chart by `t`; with
   `projectiveLine.polynomialPoint_comp_scalingBy` it fixes `[1 : 0]` and `[0 : 1]`
   (`projectiveLine.scalingBy_fixes_polynomialPoint_zero`).
 * `projectiveLine.scalingBy_hom_ne_id`: a scaling by a unit other than `1` is not the identity.
@@ -154,7 +154,7 @@ lemma pointCoordinates_zero_gradedMap_diagonal (f : R →+* A) (a : A) (t : Rˣ)
 
 /-- A unit scaling divides the affine coordinate in the first polynomial chart by the unit:
 `[1 : a] ↦ [t : a] = [1 : t⁻¹ a]`. -/
-lemma polynomialPoint_zero_comp_scalingBy (f : R →+* A) (a : A) (t : Rˣ) :
+lemma polynomialPoint_chartZero_comp_scalingBy (f : R →+* A) (a : A) (t : Rˣ) :
     polynomialPoint R f 0 a ≫ (scalingBy R t).hom =
       polynomialPoint R f 0 (f ↑t⁻¹ * a) := by
   rw [scalingBy, Proj.symmetricAlgebraMapIso_hom, polynomialPoint_eq_fromGlobalSections,
@@ -162,8 +162,8 @@ lemma polynomialPoint_zero_comp_scalingBy (f : R →+* A) (a : A) (t : Rˣ) :
   exact TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling _ _ _
     (Units.map ((Scheme.ΓSpecIso (.of A)).inv.hom.comp f).toMonoidHom t) (fun n x hx ↦ by
       simp only [RingHom.comp_apply, Units.coe_map, GradedRingHom.coe_toRingHom]
-      rw [pointCoordinates_zero_gradedMap_diagonal R f a t hx, map_mul, map_pow]
-      rfl) _
+      rw [pointCoordinates_zero_gradedMap_diagonal R f a t hx, map_mul, map_pow,
+        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply]) _
 
 /-- A unit scaling fixes the point with coordinate zero in either chart: `[1 : 0]` and
 `[0 : 1]`. -/
@@ -171,7 +171,7 @@ lemma polynomialPoint_zero_comp_scalingBy (f : R →+* A) (a : A) (t : Rˣ) :
 lemma scalingBy_fixes_polynomialPoint_zero (f : R →+* A) (i : Fin 2) (t : Rˣ) :
     polynomialPoint R f i 0 ≫ (scalingBy R t).hom = polynomialPoint R f i 0 := by
   fin_cases i
-  · simpa using polynomialPoint_zero_comp_scalingBy R f 0 t
+  · simpa using polynomialPoint_chartZero_comp_scalingBy R f 0 t
   · simpa using polynomialPoint_comp_scalingBy R f 0 t
 
 /-- A unit scaling fixes the infinity section `[0 : 1]`. -/
@@ -179,12 +179,6 @@ lemma scalingBy_fixes_polynomialPoint_zero (f : R →+* A) (i : Fin 2) (t : Rˣ)
 lemma infinitySection_comp_scalingBy (t : Rˣ) :
     infinitySection R ≫ (scalingBy R t).hom = infinitySection R := by
   rw [← polynomialPoint_zero, polynomialPoint_comp_scalingBy, mul_zero]
-
-/-- The point with normalized coordinate `a` in a polynomial chart determines `a`. -/
-lemma polynomialPoint_injective (f : R →+* A) (i : Fin 2) :
-    Function.Injective (polynomialPoint R f i) := fun a b h ↦ by
-  rw [polynomialPoint_def, polynomialPoint_def, cancel_mono] at h
-  simpa using congr(($(Spec.map_injective h)).hom Polynomial.X)
 
 /-- Scaling by a unit other than `1` is not the identity: it moves the point `[1 : 1]`. -/
 lemma scalingBy_hom_ne_id {t : Rˣ} (ht : (t : R) ≠ 1) : (scalingBy R t).hom ≠ 𝟙 _ := by
@@ -395,8 +389,7 @@ lemma comp_scalingBy_eq_self {R S : Type u} [CommRing R] [CommRing S] [Algebra R
     · rw [Category.assoc, hj, Category.comp_id, polynomialPoint_comp_baseChangeProjection,
         RingHom.comp_assoc, hρ, RingHom.comp_id, polynomialPoint_X]
     · rw [Category.assoc, hj', polynomialPoint_over, polynomialChartι_over_assoc,
-        ← Spec.map_comp]
-      rfl
+        ← Spec.map_comp, ← CommRingCat.ofHom_comp, Polynomial.algebraMap_eq]
   apply ext_of_isSchemeTheoreticallyDominant (polynomialChartι R 1)
     (projectiveLine S ↘ Spec (.of S))
   · simp

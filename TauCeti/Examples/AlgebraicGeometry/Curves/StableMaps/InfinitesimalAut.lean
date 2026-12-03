@@ -19,7 +19,7 @@ reduces to the identity modulo `ε`, and is not the identity. In the affine coor
 `t = x₀ / x₁` of the chart `D₊(X₁)` it is `t ↦ (1 + ε) t = t + ε · t`, the first-order flow of
 the vector field `t ∂/∂t`, which vanishes at the two markings, `t = ∞` and `t = 0`. Since every
 automorphism of the source commutes with a constant map
-(`TauCeti.AlgebraicGeometry.PrestableMap.autPullbackConstMulEquiv`), it is an infinitesimal
+(`TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv`), it is an infinitesimal
 automorphism of the constant map. This matches the dual graph of the constant map: its only
 component is contracted, of genus zero, with two special points, so the map is not stable.
 -/
@@ -69,9 +69,13 @@ def onePlusEps : (DualNumber k)ˣ where
   val_inv := by linear_combination (-1 : DualNumber k) * DualNumber.eps_mul_eps (R := k)
   inv_val := by linear_combination (-1 : DualNumber k) * DualNumber.eps_mul_eps (R := k)
 
+/-- The value of the unit `onePlusEps` is `1 + ε`. -/
+@[simp]
+theorem coe_onePlusEps : (onePlusEps k : DualNumber k) = 1 + DualNumber.eps := rfl
+
 /-- The unit `1 + ε` is not `1` over a nontrivial ring. -/
 theorem onePlusEps_ne_one [Nontrivial k] : (onePlusEps k : DualNumber k) ≠ 1 := fun h ↦ by
-  simpa [onePlusEps] using congr(TrivSqZeroExt.snd $h)
+  simpa using congr(TrivSqZeroExt.snd $h)
 
 /-- The structure morphism `Spec k[ε] ⟶ Spec k`. -/
 abbrev dualNumberBase : Spec (.of (DualNumber k)) ⟶ Spec (.of k) :=
@@ -106,11 +110,10 @@ theorem marking_deformationIso_hom (i : Fin 2) :
   apply (isPullback_baseChangeProjection k (DualNumber k)).hom_ext
   · rw [Category.assoc, deformationIso_hom_baseChangeProjection,
       polynomialPoint_comp_baseChangeProjection]
-    simp only [PointedPrestableFamily.pullback]
-    refine (Limits.pullback.lift_fst _ _ _).trans ?_
+    refine (PointedPrestableFamily.pullback_marking_fst _ _ i).trans ?_
+    -- The markings of `projectiveLineZeroInfinity k` are `zeroInfinity k` by definition.
     change dualNumberBase k ≫ zeroInfinity k i = _
-    rw [zeroInfinity_eq, SpecMap_polynomialPoint, map_zero]
-    rfl
+    rw [zeroInfinity_eq, SpecMap_polynomialPoint, map_zero, RingHom.comp_id, RingHom.id_comp]
   · rw [Category.assoc, deformationIso_hom_comp, PointedPrestableFamily.marking_comp_toBase,
       polynomialPoint_over]
     simp
@@ -143,8 +146,11 @@ theorem dualNumberDeformationι_scalingAut :
     dualNumberDeformationι (projectiveLineZeroInfinity k).toBase ≫
         (scalingAut k).asIso.hom.hom =
       dualNumberDeformationι (projectiveLineZeroInfinity k).toBase := by
+  -- The source `(projectiveLineZeroInfinity k).total` of `dualNumberDeformationι` is `ℙ¹_k` only
+  -- by definition, so `rw` and `simp` cannot match `Category.assoc` against these composites:
+  -- the reassociations below are explicit `Category.assoc` steps.
   have h := comp_scalingBy_eq_self (TrivSqZeroExt.fstHom k k k).toRingHom
-    (by ext; simp) (onePlusEps k) (by simp [onePlusEps])
+    (by ext; simp) (onePlusEps k) (by simp)
     (dualNumberDeformationι (projectiveLineZeroInfinity k).toBase ≫ (deformationIso k).hom :
       projectiveLine k ⟶ _)
     ((Category.assoc _ _ _).trans <| (congrArg _ (deformationIso_hom_baseChangeProjection k)).trans
@@ -170,7 +176,7 @@ markings. -/
 example [Nontrivial k] {V : Scheme.{u}} {q : V ⟶ Spec (.of k)} (σ : Spec (.of k) ⟶ V)
     (hσ : σ ≫ q = 𝟙 _) :
     Nontrivial (PrestableMap.const (projectiveLineZeroInfinity k) σ hσ).infinitesimalAut :=
-  ⟨⟨⟨_, (PrestableMap.autPullbackConstMulEquiv_symm_mem_infinitesimalAut_iff _ σ hσ
+  ⟨⟨⟨_, (PrestableMap.autConstMulEquiv_symm_mem_infinitesimalAut_iff _ σ hσ
       (scalingAut k)).2 (dualNumberDeformationι_scalingAut k)⟩, 1, fun h ↦ scalingAut_ne_one k
         ((MulEquiv.map_eq_one_iff _).1 congr(Subtype.val $h))⟩⟩
 
