@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -20,8 +21,11 @@ integral remainder reads
 
 `a t = a t₀ + (t - t₀) b t₀ + ∫_{t₀}^t (t - r) c r dr`
 
-(`TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul`). It follows from the
-fundamental theorem of calculus and an integration by parts against `r ↦ t - r`.
+(`TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul`). Derivatives within `[t₀, t]`
+suffice, one-sided at the endpoints
+(`TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt`): the
+difference of the two sides has zero derivative within `[t₀, t]`, so it is constant there by the
+mean value inequality.
 
 Conversely, the remainder term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a function `A` continuous on a
 compact interval `[a, b]` containing `t₀` has derivative `∫_{t₀}^τ A r dr` within `[a, b]` at
@@ -34,7 +38,9 @@ differentiable within `[a, b]` with second derivative `A`.
 ## Main declarations
 
 * `TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul`: Taylor's formula of order one
-  with integral remainder.
+  with integral remainder, and
+  `TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt`, its form
+  with derivatives within `[t₀, t]`.
 * `TauCeti.intervalIntegral.intervalIntegrable_sub_smul`: the integrand of the remainder term is
   interval integrable.
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral_sub_smul`: the derivative of the remainder
@@ -62,27 +68,6 @@ theorem intervalIntegrable_sub_smul {v : ℝ → X} {t₀ t : ℝ} (hv : Continu
 
 variable [CompleteSpace X]
 
-/-- **Taylor's formula of order one with integral remainder**: if `a' = b` and `b' = c` on
-`[t₀, t]`, with `c` continuous there, then
-`a t = a t₀ + (t - t₀) b t₀ + ∫_{t₀}^t (t - r) c r dr`. -/
-theorem eq_add_sub_smul_add_integral_sub_smul {a b c : ℝ → X} {t₀ t : ℝ}
-    (ha : ∀ τ ∈ uIcc t₀ t, HasDerivAt a (b τ) τ) (hb : ∀ τ ∈ uIcc t₀ t, HasDerivAt b (c τ) τ)
-    (hc : ContinuousOn c (uIcc t₀ t)) :
-    a t = a t₀ + (t - t₀) • b t₀ + ∫ r in t₀..t, (t - r) • c r := by
-  have hbc : ContinuousOn b (uIcc t₀ t) := fun τ hτ ↦ (hb τ hτ).continuousAt.continuousWithinAt
-  -- Integrate by parts against `r ↦ t - r`, whose derivative is `-1`.
-  have hparts := _root_.intervalIntegral.integral_smul_deriv_eq_deriv_smul_of_hasDerivAt
-    (u := fun r ↦ t - r) (u' := fun _ ↦ (-1 : ℝ)) (v := b) (v' := c)
-    (continuous_const.sub continuous_id).continuousOn hbc
-    (fun r _ ↦ by simpa using (hasDerivAt_id r).const_sub t)
-    (fun r hr ↦ hb r (Ioo_subset_Icc_self hr))
-    intervalIntegrable_const hc.intervalIntegrable
-  have hftc : ∫ r in t₀..t, b r = a t - a t₀ :=
-    _root_.intervalIntegral.integral_eq_sub_of_hasDerivAt ha hbc.intervalIntegrable
-  rw [hparts, sub_self, zero_smul, zero_sub]
-  simp only [neg_smul, one_smul, _root_.intervalIntegral.integral_neg, hftc]
-  abel
-
 /-- Within a compact interval `[a, b]` containing the base point `t₀`, the remainder term
 `σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a continuous `A` has derivative `∫_{t₀}^τ A r dr` at `τ`. -/
 theorem hasDerivWithinAt_integral_sub_smul {A : ℝ → X} {a b t₀ τ : ℝ}
@@ -102,6 +87,49 @@ theorem hasDerivWithinAt_integral_sub_smul {A : ℝ → X} {a b t₀ τ : ℝ}
     (hasDerivWithinAt_integral hrA ht₀ hτ)
   refine (h.congr hsplit (hsplit τ hτ)).congr_deriv ?_
   simp
+
+/-- **Taylor's formula of order one with one-sided derivatives**: if `a' = b` and `b' = c` within
+`[t₀, t]`, with `c` continuous there, then
+`a t = a t₀ + (t - t₀) b t₀ + ∫_{t₀}^t (t - r) c r dr`. Only derivatives within `[t₀, t]` are
+assumed, so at the endpoints they may be one-sided. -/
+theorem eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt {a b c : ℝ → X} {t₀ t : ℝ}
+    (ha : ∀ τ ∈ uIcc t₀ t, HasDerivWithinAt a (b τ) (uIcc t₀ t) τ)
+    (hb : ∀ τ ∈ uIcc t₀ t, HasDerivWithinAt b (c τ) (uIcc t₀ t) τ)
+    (hc : ContinuousOn c (uIcc t₀ t)) :
+    a t = a t₀ + (t - t₀) • b t₀ + ∫ r in t₀..t, (t - r) • c r := by
+  have ht₀ : t₀ ∈ uIcc t₀ t := left_mem_uIcc
+  -- A function with zero derivative within `[t₀, t]` is constant there.
+  have hconst {f : ℝ → X} (hf : ∀ τ ∈ uIcc t₀ t, HasDerivWithinAt f 0 (uIcc t₀ t) τ) {τ : ℝ}
+      (hτ : τ ∈ uIcc t₀ t) : f τ = f t₀ := by
+    simpa [sub_eq_zero] using Convex.norm_image_sub_le_of_norm_hasDerivWithin_le hf
+      (fun _ _ ↦ norm_zero.le) (convex_uIcc t₀ t) ht₀ hτ
+  -- So `b` is the primitive `σ ↦ b t₀ + ∫_{t₀}^σ c r dr` of `c` on `[t₀, t]`.
+  have hbc (σ : ℝ) (hσ : σ ∈ uIcc t₀ t) : b σ = b t₀ + ∫ r in t₀..σ, c r := by
+    have h := hconst (f := fun σ ↦ b σ - ∫ r in t₀..σ, c r) (fun τ hτ ↦ by
+      have hd := (hb τ hτ).sub (hasDerivWithinAt_integral hc ht₀ hτ)
+      rwa [sub_self] at hd) hσ
+    rw [_root_.intervalIntegral.integral_same, sub_zero, sub_eq_iff_eq_add'] at h
+    rw [h, add_comm]
+  -- And the difference of the two sides of the formula has zero derivative on `[t₀, t]`.
+  have h := hconst (f := fun σ ↦ a σ - ((σ - t₀) • b t₀ + ∫ r in t₀..σ, (σ - r) • c r))
+    (fun σ hσ ↦ ?_) right_mem_uIcc
+  · rw [sub_self, zero_smul, _root_.intervalIntegral.integral_same, add_zero, sub_zero,
+      sub_eq_iff_eq_add'] at h
+    rw [h]
+    abel
+  have hd := (ha σ hσ).sub ((((hasDerivWithinAt_id σ _).sub_const t₀).smul_const (b t₀)).add
+    (hasDerivWithinAt_integral_sub_smul hc ht₀ hσ))
+  rwa [one_smul, ← hbc σ hσ, sub_self] at hd
+
+/-- **Taylor's formula of order one with integral remainder**: if `a' = b` and `b' = c` on
+`[t₀, t]`, with `c` continuous there, then
+`a t = a t₀ + (t - t₀) b t₀ + ∫_{t₀}^t (t - r) c r dr`. -/
+theorem eq_add_sub_smul_add_integral_sub_smul {a b c : ℝ → X} {t₀ t : ℝ}
+    (ha : ∀ τ ∈ uIcc t₀ t, HasDerivAt a (b τ) τ) (hb : ∀ τ ∈ uIcc t₀ t, HasDerivAt b (c τ) τ)
+    (hc : ContinuousOn c (uIcc t₀ t)) :
+    a t = a t₀ + (t - t₀) • b t₀ + ∫ r in t₀..t, (t - r) • c r :=
+  eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt
+    (fun τ hτ ↦ (ha τ hτ).hasDerivWithinAt) (fun τ hτ ↦ (hb τ hτ).hasDerivWithinAt) hc
 
 end intervalIntegral
 
