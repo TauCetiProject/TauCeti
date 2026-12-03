@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -85,8 +86,6 @@ saturation of a subalgebra with totally ordered divisibility by its nonzerodivis
 * `TauCeti.PreValuationRing.of_isLocalization` and `TauCeti.ValuationRing.of_isLocalization`:
   localizations of (pre)valuation rings are (pre)valuation rings. There are instances for
   `Localization M` and for quotients `R ⧸ I`.
-* `Subalgebra.dvd_saturation_of_coe_dvd`: in a commutative semiring without zero divisors,
-  ambient divisibility descends to the saturation of a subalgebra by its nonzerodivisors.
 * `Subalgebra.preValuationRing_saturation` and `Subalgebra.valuationRing_saturation`: the
   saturation of a subalgebra with totally ordered divisibility in an ambient cancellative semiring
   (or integral domain) by its nonzerodivisors is a pre-valuation (resp. valuation) ring.
@@ -98,9 +97,8 @@ saturation of a subalgebra with totally ordered divisibility by its nonzerodivis
 
 ## Provenance
 
-`RingHom.ker_isPrime_of_dvd_total`, `Subalgebra.dvd_saturation_of_coe_dvd`,
-`Subalgebra.preValuationRing_saturation`, and `Subalgebra.valuationRing_saturation` are adapted
-from `grh-lean`
+`RingHom.ker_isPrime_of_dvd_total`, `Subalgebra.preValuationRing_saturation`, and
+`Subalgebra.valuationRing_saturation` are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`isPrime_ker_of_dvd_total`,
@@ -294,24 +292,6 @@ instance {R : Type*} [CommRing R] [PreValuationRing R] (I : Ideal R) [IsDomain (
 end ValuationRing
 
 end TauCeti
-
-/-- In a commutative semiring without zero divisors, divisibility in the ambient semiring descends
-to divisibility in the saturation of a subalgebra by its nonzerodivisors. -/
-theorem Subalgebra.dvd_saturation_of_coe_dvd {S A : Type*} [CommSemiring S] [CommSemiring A]
-    [NoZeroDivisors A] [Algebra S A] (T : Subalgebra S A)
-    {y z : T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left}
-    (hyz : (y : A) ∣ (z : A)) : y ∣ z := by
-  obtain ⟨w, hw⟩ := hyz
-  obtain rfl | hy := eq_or_ne y 0
-  · exact ⟨0, Subtype.ext (by simpa using hw)⟩
-  · obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
-    have hmem : v * (y : A) * w ∈ T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left := by
-      rw [mul_assoc, ← hw]
-      exact mul_mem (T.le_saturation hvT) z.property
-    have hwV : w ∈ T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left :=
-      T.mem_saturation_of_mul_mem_left hmem
-        ⟨hvy, mul_mem hvnzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
-    exact ⟨⟨w, hwV⟩, Subtype.ext hw⟩
 
 /-- The saturation of a subalgebra of a cancellative commutative semiring whose elements have
 totally ordered divisibility in the ambient semiring by its nonzerodivisors is a pre-valuation
