@@ -66,7 +66,8 @@ surface, and in the affine coordinate the transformation of `!![a, b; c, d]` has
 * `OnePoint.instContMDiffSMul`: the action of `GL (Fin 2) 𝕜` on `OnePoint 𝕜` is jointly analytic.
 * `OnePoint.instContMDiffConstSMul`: `GL (Fin 2) 𝕜` acts on `OnePoint 𝕜` by analytic maps.
 * `OnePoint.instContMDiffConstSMulPGL`: so does `PGL(2, 𝕜)`.
-* `OnePoint.instContinuousConstSMul`: in particular it acts by homeomorphisms.
+* `OnePoint.instContinuousConstSMul`, `OnePoint.instContinuousConstSMulPGL`: in particular
+  `GL (Fin 2) 𝕜` and `PGL(2, 𝕜)` act by homeomorphisms.
 * `OnePoint.instContMDiffConstSMulPSL`: `PSL(2, 𝕜)` acts on `OnePoint 𝕜` by analytic maps.
 * `OnePoint.instContMDiffConstSMulGLReal`, `OnePoint.instContMDiffConstSMulPSLReal`: `GL(2, ℂ)`
   and `PSL(2, ℂ)` act on the Riemann sphere by smooth maps of the underlying real surface.
@@ -288,6 +289,10 @@ instance instContMDiffConstSMulPGL : ContMDiffConstSMul 𝓘(𝕜) ω PGL(2, �
 
 /-- Möbius transformations are homeomorphisms of the projective line. -/
 instance instContinuousConstSMul : ContinuousConstSMul (GL (Fin 2) 𝕜) (OnePoint 𝕜) :=
+  ContMDiffConstSMul.continuousConstSMul (I := 𝓘(𝕜)) ω
+
+/-- The Möbius transformations of `PGL(2, 𝕜)` are homeomorphisms of the projective line. -/
+instance instContinuousConstSMulPGL : ContinuousConstSMul PGL(2, 𝕜) (OnePoint 𝕜) :=
   ContMDiffConstSMul.continuousConstSMul (I := 𝓘(𝕜)) ω
 
 /-- `PSL(2, 𝕜)` acts on the projective line by analytic maps, through representatives. -/
