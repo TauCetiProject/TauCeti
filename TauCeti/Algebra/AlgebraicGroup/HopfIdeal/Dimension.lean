@@ -11,8 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Regularity
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
-import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
 # Dimensions of closed subgroups
@@ -22,9 +20,10 @@ has strictly smaller dimension. In coordinate rings, a nonzero Hopf ideal `I` sa
 `dim (H ⧸ I) + 1 ≤ dim H`. The subgroup may be disconnected or non-smooth. Reducedness of
 the ambient group matters: a proper infinitesimal subgroup can have the same dimension.
 
-A proper smooth closed subgroup has strictly smaller Lie dimension even when the ambient
-group is non-smooth. Indeed, if the subgroup had at least the ambient Lie dimension, then its
-dimension would force equality of the ambient group dimension and Lie dimension, hence
+A proper smooth closed subgroup of a geometrically connected finite-type affine group has
+strictly smaller Lie dimension, even when the ambient group is non-smooth. If the subgroup had
+at least the ambient Lie dimension, its dimension would force equality of ambient group and Lie
+dimensions, hence
 ambient smoothness. This provides a measure for induction through proper smooth closed subgroups
 over any field.
 
@@ -51,8 +50,6 @@ namespace TauCeti.HopfIdeal
 
 universe u v
 
-open scoped TensorProduct
-
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{v} k}
   [Algebra.FiniteType k H]
 
@@ -77,8 +74,25 @@ theorem ringKrullDim_quotient_add_one_le (I : HopfIdeal k H) [IsReduced H]
     Ideal.Quotient.mk_surjective (mem_nonZeroDivisors_iff_ne_zero.mpr hx0)
     (Ideal.Quotient.eq_zero_iff_mem.mpr hx)
 
-/-- A proper smooth closed subgroup of a geometrically connected affine group has strictly
-smaller Lie dimension. The ambient group may be non-smooth and the subgroup may be disconnected. -/
+/-- A smooth closed subgroup whose Lie dimension is at least that of the ambient finite-type
+affine group forces the ambient group to be smooth. No connectedness is required. -/
+theorem smooth_of_finrank_lie_le_finrank_quotientLie {A : Type v} [CommRing A]
+    [_root_.HopfAlgebra k A] [Algebra.FiniteType k A] (I : HopfIdeal k A)
+    [Algebra.Smooth k (A ⧸ I.toIdeal)]
+    (hle : Module.finrank k (Derivation k A (Bialgebra.CounitAlgebra k A k)) ≤
+      Module.finrank k
+        (Derivation k (A ⧸ I.toIdeal) (Bialgebra.CounitAlgebra k (A ⧸ I.toIdeal) k))) :
+    Algebra.Smooth k A := by
+  rw [HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim]
+  refine le_antisymm ?_ HopfAlgebra.ringKrullDim_le_finrank_lie
+  apply le_trans _ (ringKrullDim_quotient_le I.toIdeal)
+  rw [← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp
+    (inferInstance : Algebra.Smooth k (A ⧸ I.toIdeal))]
+  exact_mod_cast hle
+
+/-- A proper smooth closed subgroup of a geometrically connected finite-type affine group
+has strictly smaller Lie dimension. The ambient group may be non-smooth and the subgroup may
+be disconnected. -/
 theorem finrank_quotientLie_lt (I : HopfIdeal k H)
     [Algebra.Smooth k (H ⧸ I.toIdeal)]
     (hH : geometricallyConnectedCommHopfAlgProperty k H) (hI : I ≠ ⊥) :
@@ -86,19 +100,7 @@ theorem finrank_quotientLie_lt (I : HopfIdeal k H)
         (Derivation k (H ⧸ I.toIdeal) (Bialgebra.CounitAlgebra k (H ⧸ I.toIdeal) k)) <
       Module.finrank k (Derivation k H (Bialgebra.CounitAlgebra k H k)) := by
   by_contra! hle
-  have hbound : ringKrullDim H ≤
-      (Module.finrank k (Derivation k H (Bialgebra.CounitAlgebra k H k)) : WithBot ℕ∞) := by
-    simpa only [finrank_lie_baseChange, ringKrullDim_tensorProduct_field_of_finiteType]
-      using (HopfAlgebra.ringKrullDim_le_finrank_lie
-        (k := AlgebraicClosure k) (H := AlgebraicClosure k ⊗[k] H))
-  have : Algebra.Smooth k H := by
-    rw [HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim]
-    refine le_antisymm ?_ hbound
-    apply le_trans _ (ringKrullDim_le_of_surjective (Ideal.Quotient.mk I.toIdeal)
-      Ideal.Quotient.mk_surjective)
-    rw [← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp
-      (inferInstance : Algebra.Smooth k (H ⧸ I.toIdeal))]
-    exact_mod_cast hle
+  have : Algebra.Smooth k H := I.smooth_of_finrank_lie_le_finrank_quotientLie hle
   let _ : IsReduced H := isReduced_of_smooth k H
   have hdim := I.ringKrullDim_quotient_add_one_le hH hI
   rw [← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp
