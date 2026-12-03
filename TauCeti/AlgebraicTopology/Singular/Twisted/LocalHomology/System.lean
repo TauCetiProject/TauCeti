@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Restriction
+public import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Topology.OpenPartialHomeomorph.Ball
 
 /-!
@@ -23,11 +24,11 @@ are the local data of fundamental classes with coefficients in `L`.
 
 As for constant coefficients (`TauCeti.localHomologySystem`), the transport is determined by
 compact convex sets of charts. Let `φ : M → E` be an open partial homeomorphism and let
-`K ⊆ φ.target` be compact and convex. For every `x` with `φ x ∈ K`, the restriction
-`Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` is an isomorphism
-(`TauCeti.LocalCoefficientSystem.isIso_twistedHomologyComplRestriction_symm_image`). The
-transport along a path inside `φ.symm '' K` is the unique map compatible with these restrictions
-at its two endpoints
+`K ⊆ φ.target` be compact. For every `x` with `φ x ∈ K` such that `K` is star-convex about
+`φ x`, the restriction `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` is an isomorphism
+(`TauCeti.LocalCoefficientSystem.isIso_twistedHomologyComplRestriction_symm_image`). If `K` is
+convex, the transport along a path inside `φ.symm '' K` is the unique map compatible with these
+restrictions at its two endpoints
 (`twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport`),
 and this property together with compatibility with composition characterizes the transport
 (`TauCeti.LocalCoefficientSystem.eq_twistedLocalHomologyTransport`). In particular it does not
@@ -42,8 +43,9 @@ isomorphism from this system to the local homology system with coefficients in `
 
 ## The proofs
 
-A thickening `V` of `K` in `φ.target` is still convex, so straight lines to `φ x` contract the
-part `U` of the source of `φ` lying over `V` onto `x`
+A thickening `V` of `K` in `φ.target` is still star-convex about `φ x`
+(`StarConvex.thickening`), so straight lines to `φ x` contract the part `U` of the source of `φ`
+lying over `V` onto `x`
 (`OpenPartialHomeomorph.starConvexHomotopy`), and the restriction of `L` to `U` is the constant
 system with fibre `L_x` (`TauCeti.LocalCoefficientSystem.pullbackIsoConstantOfHomotopy`).
 Relative homology modulo the complement of a set only sees the coefficients near its closure
@@ -65,27 +67,27 @@ noncomputable section
 
 open CategoryTheory Metric Set Topology
 
-universe u
+universe u' u
 
 namespace TauCeti.LocalCoefficientSystem
 
-variable {M : Type u} [TopologicalSpace M] [T2Space M] {R : Type u} [Ring R]
-  (L : LocalCoefficientSystem.{u, u, u} R (TopCat.of M))
+variable {M : Type u} [TopologicalSpace M] [T2Space M] {R : Type u'} [Ring R]
+  (L : LocalCoefficientSystem R (TopCat.of M))
 
 section Chart
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Twisted local homology is constant along a compact convex set in a chart.** If
-`K ⊆ φ.target` is compact and convex and `φ x ∈ K`, then for every local coefficient system `L`
-the restriction `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` is an isomorphism. -/
+/-- **Twisted local homology is constant along a compact star-convex set in a chart.** If
+`K ⊆ φ.target` is compact and star-convex about `φ x`, then for every local coefficient system
+`L` the restriction `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` is an isomorphism. -/
 theorem isIso_twistedHomologyComplRestriction_symm_image (φ : OpenPartialHomeomorph M E)
-    {K : Set E} (hK : Convex ℝ K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target) {x : M}
+    {K : Set E} {x : M} (hK : StarConvex ℝ (φ x) K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target)
     (hx : x ∈ φ.source) (hxK : φ x ∈ K) (k : ℕ) :
     IsIso (L.twistedHomologyComplRestriction
       (singleton_subset_iff.2 ⟨φ x, hxK, φ.left_inv hx⟩ : {x} ⊆ φ.symm '' K) k) := by
   have hxS : ({x} : Set M) ⊆ φ.symm '' K := singleton_subset_iff.2 ⟨φ x, hxK, φ.left_inv hx⟩
-  -- The part `U` of the source of `φ` over a convex thickening `V` of `K` inside the target.
+  -- The part `U` of the source of `φ` over a star-convex thickening `V` of `K` inside the target.
   obtain ⟨δ, hδ, hδK⟩ := hKc.exists_cthickening_subset_open φ.open_target hKφ
   have hVt : thickening δ K ⊆ φ.target := (thickening_subset_cthickening δ K).trans hδK
   let U : Set (TopCat.of M) := φ.source ∩ φ ⁻¹' thickening δ K
@@ -98,8 +100,7 @@ theorem isIso_twistedHomologyComplRestriction_symm_image (φ : OpenPartialHomeom
     exact self_subset_thickening hδ K hz
   -- On `U`, straight lines to `φ x` identify `L` with the constant system at its fibre over `x`.
   let N := L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)
-  let H := φ.starConvexHomotopy hx ((hK.thickening δ).starConvex
-      (self_subset_thickening hδ K hxK)) hVt
+  let H := φ.starConvexHomotopy hx (hK.thickening δ) hVt
     (g := (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, TopCat.of M)))
     fun z ↦ z.property
   let e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
@@ -108,13 +109,13 @@ theorem isIso_twistedHomologyComplRestriction_symm_image (φ : OpenPartialHomeom
         C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N) :=
     pullbackIsoConstantOfHomotopy H L ≪≫ (pullbackConstantIso _ N).symm
   -- So the restriction for `L` is the restriction of local homology with coefficients in `N`.
-  have hc := twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom.{u, u, u}
+  have hc := twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
     hU hKU hxS e k
-  have hcon := twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom.{u, u, u}
+  have hcon := twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom
     (X := TopCat.of M) N hxS k
   have hfac := (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) hc).trans <|
     (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) hcon
-  have hsing := isIso_localHomologyRestriction_symm_image N φ (hK.starConvex hxK) hKc hKφ hx hxK k
+  have hsing := isIso_localHomologyRestriction_symm_image N φ hK hKc hKφ hx hxK k
   rw [localHomologyRestriction_def] at hsing
   have hcomp : IsIso (L.twistedHomologyComplRestriction hxS k ≫
       (TopPair.twistedHomologyComplIsoOfRestrictIso hU ((closure_mono hxS).trans hKU) e k).hom ≫
@@ -129,7 +130,7 @@ theorem isIso_twistedHomologyComplRestriction_symm_image (φ : OpenPartialHomeom
 theorem isChartConstant_twistedLocalHomologyFunctor (k : ℕ) :
     IsChartConstant E (L.twistedLocalHomologyFunctor k) :=
   fun φ _ hK hKc hKφ _ hx hxK ↦
-    L.isIso_twistedHomologyComplRestriction_symm_image φ hK hKc hKφ hx hxK k
+    L.isIso_twistedHomologyComplRestriction_symm_image φ (hK.starConvex hxK) hKc hKφ hx hxK k
 
 variable [FiniteDimensional ℝ E] [ChartedSpace E M]
 
@@ -236,7 +237,7 @@ private lemma twistedHomologyComplRestriction_comp_twistedLocalHomologyConstantI
         (twistedLocalHomologyConstantIso N S k).hom =
       (twistedLocalHomologyConstantIso N T k).hom ≫ localHomologyRestriction N h k := by
   rw [localHomologyRestriction_def]
-  exact twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom.{u, u, u}
+  exact twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom
     (X := TopCat.of M) N h k
 
 /-- **For constant coefficients, the twisted transport is the transport of local homology.** For

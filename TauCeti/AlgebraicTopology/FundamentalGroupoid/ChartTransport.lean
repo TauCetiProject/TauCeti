@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Glue
 /-!
 # Transport along paths of a presheaf on the subsets of a manifold
 
-Let `M` be a Hausdorff space modelled on a finite-dimensional real normed space `E`, and let
+Let `M` be a topological space modelled on a finite-dimensional real normed space `E`, and let
 `F : (Set M)ᵒᵖ ⥤ A` assign to every subset `S` of `M` an object `F S` of a category `A`, with
 restriction maps `F T ⟶ F S` for `S ⊆ T`. Suppose that `F` is constant along compact convex sets
 of charts: for every open partial homeomorphism `φ : M → E` and every compact convex `K` in the
@@ -256,7 +256,7 @@ private lemma gluedSystem_obj (x : FundamentalGroupoid M) :
 
 variable (E F) in
 /-- The transport `F {x} ⟶ F {y}` along a path class from `x` to `y`, for a presheaf `F` on the
-subsets of a Hausdorff space `M` modelled on a finite-dimensional real normed space `E` which is
+subsets of a topological space `M` modelled on a finite-dimensional real normed space `E` which is
 constant along compact convex sets of charts. Along a path inside a compact convex set of a chart
 it is described by `TauCeti.map_comp_chartTransportMap`, which characterizes it
 (`TauCeti.eq_chartTransportMap`). -/
@@ -275,7 +275,7 @@ theorem chartTransportMap_comp {x y z : FundamentalGroupoid M} (f : x ⟶ y) (g 
   simp [chartTransportMap]
 
 variable (E F) in
-/-- **Transport along paths of a presheaf constant along chart sets.** For a Hausdorff space `M`
+/-- **Transport along paths of a presheaf constant along chart sets.** For a topological space `M`
 modelled on a finite-dimensional real normed space `E` and a presheaf `F` on the subsets of `M`
 which is constant along compact convex sets of charts, the values `F {x}` at the points of `M`
 form a functor out of the fundamental groupoid of `M`, with the transport maps
