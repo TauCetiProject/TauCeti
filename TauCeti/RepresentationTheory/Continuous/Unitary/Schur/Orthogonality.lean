@@ -99,14 +99,21 @@ coefficient map `ContRepresentation.coeffLp` of the square-integrable vector `v`
 noncomputable def matrixCoeffLp (v : V) : V →ₗ[𝕜] Lp 𝕜 2 μ :=
   coeffLp (h.mem_squareIntegrableVectors hπ v)
 
+/-- The coefficient map of `v` is the coefficient map `ContRepresentation.coeffLp` of `v` as a
+square-integrable vector, so the `coeffLp` API applies to it. -/
+theorem matrixCoeffLp_eq_coeffLp (v : V) :
+    h.matrixCoeffLp hπ v = coeffLp (h.mem_squareIntegrableVectors hπ v) :=
+  (rfl)
+
 /-- `h.matrixCoeffLp hπ v w` is `g ↦ ⟪π g v, w⟫` as an element of `L²(μ)`. -/
 theorem matrixCoeffLp_apply (v w : V) :
-    h.matrixCoeffLp hπ v w = (h.memLp_inner hπ v w).toLp _ :=
-  coeffLp_apply _ w
+    h.matrixCoeffLp hπ v w = (h.memLp_inner hπ v w).toLp _ := by
+  rw [matrixCoeffLp_eq_coeffLp, coeffLp_apply]
 
 /-- `h.matrixCoeffLp hπ v w` is the class of `g ↦ ⟪π g v, w⟫`. -/
-theorem coeFn_matrixCoeffLp (v w : V) : h.matrixCoeffLp hπ v w =ᵐ[μ] fun g ↦ ⟪π g v, w⟫_𝕜 :=
-  coeFn_coeffLp _ w
+theorem coeFn_matrixCoeffLp (v w : V) : h.matrixCoeffLp hπ v w =ᵐ[μ] fun g ↦ ⟪π g v, w⟫_𝕜 := by
+  rw [matrixCoeffLp_eq_coeffLp]
+  exact coeFn_coeffLp _ w
 
 /-- The coefficient map multiplies norms by `‖v‖ / √d`. -/
 @[simp]
@@ -118,8 +125,9 @@ theorem norm_matrixCoeffLp (v w : V) : ‖h.matrixCoeffLp hπ v w‖ = ‖v‖ *
 conjugate of the first coefficient with the second. -/
 theorem inner_matrixCoeffLp_matrixCoeffLp_eq_integral (v₁ v₂ w₁ w₂ : V) :
     ⟪h.matrixCoeffLp hπ v₁ w₁, h.matrixCoeffLp hπ v₂ w₂⟫_𝕜 =
-      ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ :=
-  inner_coeffLp_coeffLp_eq_integral _ _ w₁ w₂
+      ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ := by
+  rw [matrixCoeffLp_eq_coeffLp, matrixCoeffLp_eq_coeffLp]
+  exact inner_coeffLp_coeffLp_eq_integral _ _ w₁ w₂
 
 /-- **Schur orthogonality in the second vectors**, `L²` form:
 `⟪⟪π(·) v, w₁⟫, ⟪π(·) v, w₂⟫⟫ = (‖v‖² / d) ⟪w₁, w₂⟫`. -/
