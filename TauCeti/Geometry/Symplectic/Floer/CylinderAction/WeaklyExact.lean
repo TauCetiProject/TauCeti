@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.NearbyLoops
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+
+/-!
+# The energy of a Floer cylinder in a weakly exact symplectic manifold
+
+Let `ω` be a nondegenerate two-form on a Hausdorff boundaryless manifold `M` modelled on a
+finite-dimensional space, weakly exact in the sense that its integral over every sphere vanishes
+(`TauCeti.IsWeaklyExact`, the area half of symplectic asphericity), and let `H` be a `C¹`
+time-dependent Hamiltonian. The action of a contractible loop `γ` is
+
+`A_H(γ) = ∫ v^* ω - ∫₀¹ H(t, γ(t)) dt`
+
+for any cap `v` of `γ` (`TauCeti.contractibleLoopAction`). A Floer cylinder is a map
+`u : ℝ × ℝ → M`, `1`-periodic in `t`, solving `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` with the
+convention `ι_{X_H} ω = dH`, for almost complex structures tamed by `ω`. Over a rectangle
+`[a, b] × [0, 1]` its energy is the drop `A_H(u(a, ·)) - A_H(u(b, ·))` of the action
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_contractibleLoopAction_sub`).
+This file passes to the whole cylinder, as
+`TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact` does for an exact form.
+
+Suppose that the loops `u(s, ·)` converge in `C¹` to loops `x₀` as `s → -∞` and `x₁` as `s → ∞`,
+and that `x₁` has a cap. The loops `u(s, ·)` near `s = ∞` are joined to `x₁` by short cylinders
+(`TauCeti.exists_isLoopCylinder_tendsto_rectangleIntegral`), so they have caps, and through `u`
+every loop `u(s, ·)` has one; the limit `x₀` of contractible loops has a cap as well
+(`TauCeti.exists_isCap_of_tendsto`). The actions of the loops `u(s, ·)` converge to those of the
+asymptotic loops (`TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap`), which gives
+the **energy identity**
+
+`E(u) = A_H(x₀) - A_H(x₁)`
+
+(`IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub` in
+`TauCeti.SmoothTwoForm`), and the action of the output orbit is at most that of the input orbit
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_of_tendsto`). This is the
+monotonicity behind the action filtration of the Floer complex on symplectically aspherical
+targets.
+
+## Main results
+
+In the namespace `TauCeti.SmoothTwoForm`:
+
+* `IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub`: the energy of a
+  Floer cylinder is the difference of the actions of its asymptotic loops.
+* `IsNondegenerate.contractibleLoopAction_le_of_tendsto`: the action of the asymptotic loop at
+  `s = ∞` is at most that at `s = -∞`.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), §1.4 and Exercise 1.23 (the energy identity for Floer cylinders).
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §3.2.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Function Set MeasureTheory
+open scoped Manifold Topology
+
+namespace TauCeti.SmoothTwoForm
+
+variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M}
+  {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
+
+/-- The loops of a `C²` map `u`, `1`-periodic in its second coordinate, are `C²` and
+`1`-periodic, and if the loops converge in `C¹` to a loop with a cap as `s → ∞`, each of them has a
+cap. -/
+private theorem forall_exists_isCap_of_tendsto (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {x₁ : ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsCap I v x₁)
+    (hlim₁ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) (b : ℝ) :
+    ∃ w, IsCap I w fun t ↦ u (b, t) := by
+  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u (s, t)) ∧ Periodic (fun t ↦ u (s, t)) 1 :=
+    ⟨hu.comp (contDiff_const.prodMk contDiff_id).contMDiff, fun t ↦ hper (s, t)⟩
+  obtain ⟨y, hv'⟩ := isCap_iff.1 hv
+  obtain ⟨w, hw, -⟩ := exists_isLoopCylinder_tendsto_rectangleIntegral (I := I)
+    (φ := (0 : RoughForm I M ℝ 2)) (IsSmoothForm.zero 0) hv'.contMDiff_left hv'.periodic_left
+    (γ := fun s t ↦ u (s, t)) (.of_forall hloop) hlim₁
+  obtain ⟨s, hws⟩ := hw.exists
+  exact ⟨_, ((isLoopCylinder_comp_prodMap hu hper b s).trans (hws.trans hv')).isCap⟩
+
+/-- **The action decreases along a Floer cylinder for a weakly exact form.** Let `ω` be a
+nondegenerate weakly exact two-form on a Hausdorff boundaryless manifold modelled on a
+finite-dimensional space, `H` a `C¹` time-dependent Hamiltonian, and `u` a `C²` map, `1`-periodic
+in its second coordinate, solving the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on
+`ℝ × [0, 1]` for almost complex structures `J z` tamed by `ω`. Suppose that the loops `u(s, ·)`
+converge in `C¹` to a `C²`, `1`-periodic loop `x₀` as `s → -∞` and to a loop `x₁` with a cap as
+`s → ∞`: for every `t₀ ∈ [0, 1]`, the point `u(s, t)` with the velocity `∂_t u(s, t)` tends to
+`x₀(t₀)` with the velocity `x₀'(t₀)` in the tangent bundle as `s → -∞` and `t → t₀` within
+`[0, 1]`, and likewise at `∞`. Then the contractible action of `x₁` is at most that of `x₀`. -/
+theorem IsNondegenerate.contractibleLoopAction_le_of_tendsto
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    {x₀ x₁ : ℝ → M} (hx₀ : ContMDiff 𝓘(ℝ) I 2 x₀) (hx₀p : Periodic x₀ 1) {v : ℝ × ℝ → M}
+    (hv : IsCap I v x₁)
+    (hlim₀ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
+    (hlim₁ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
+    contractibleLoopAction ω.val H x₁ ≤ contractibleLoopAction ω.val H x₀ := by
+  have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
+  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u (s, t)) ∧ Periodic (fun t ↦ u (s, t)) 1 :=
+    ⟨hu.comp (contDiff_const.prodMk contDiff_id).contMDiff, fun t ↦ hper (s, t)⟩
+  have hcap := forall_exists_isCap_of_tendsto hu hper hv hlim₁
+  obtain ⟨v₀, hv₀⟩ := exists_isCap_of_tendsto (γ := fun s t ↦ u (s, t)) hx₀ hx₀p
+    (.of_forall hloop) hlim₀ (.of_forall hcap)
+  have hbot := hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv₀
+    (.of_forall hloop) hlim₀
+  have htop := hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv
+    (.of_forall hloop) hlim₁
+  have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  -- On each rectangle `[-n, n] × [0, 1]` the energy is nonnegative and is the drop of the action.
+  refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
+    fun n ↦ ?_
+  have h := (hω.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq hH
+      (hu.of_le one_le_two) J hJ hfloer n).1
+  rw [hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
+    (neg_le_self n.cast_nonneg) (hcap n).choose_spec] at h
+  simp only [comp_apply]
+  linarith
+
+/-- **The energy identity of a Floer cylinder for a weakly exact form.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_of_tendsto`, the energy of `u` is
+the drop of the contractible action `A_H(γ) = ∫ v^* ω - ∫₀¹ H(t, γ(t)) dt` between its asymptotic
+loops:
+
+`E(u) = A_H(x₀) - A_H(x₁)`.
+
+The energy is a Lebesgue integral of the nonnegative energy density, so its finiteness is part of
+the conclusion, not a hypothesis. -/
+theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    {x₀ x₁ : ℝ → M} (hx₀ : ContMDiff 𝓘(ℝ) I 2 x₀) (hx₀p : Periodic x₀ 1) {v : ℝ × ℝ → M}
+    (hv : IsCap I v x₁)
+    (hlim₀ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
+    (hlim₁ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (contractibleLoopAction ω.val H x₀ - contractibleLoopAction ω.val H x₁) := by
+  have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
+  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u (s, t)) ∧ Periodic (fun t ↦ u (s, t)) 1 :=
+    ⟨hu.comp (contDiff_const.prodMk contDiff_id).contMDiff, fun t ↦ hper (s, t)⟩
+  have hcap := forall_exists_isCap_of_tendsto hu hper hv hlim₁
+  obtain ⟨v₀, hv₀⟩ := exists_isCap_of_tendsto (γ := fun s t ↦ u (s, t)) hx₀ hx₀p
+    (.of_forall hloop) hlim₀ (.of_forall hcap)
+  set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
+  -- On each rectangle `[-n, n] × [0, 1]` the energy is the drop of the action.
+  have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (-A n - -A (-n)) := by
+    rw [(hω.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq hH
+      (hu.of_le one_le_two) J hJ hfloer n).2,
+      hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
+        (neg_le_self n.cast_nonneg) (hcap n).choose_spec]
+    congr 1
+    simp only [A]
+    ring
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE
+    (hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv₀ (.of_forall hloop)
+      hlim₀).neg
+    (hωe.tendsto_contractibleLoopAction_of_isCap hω₀ hH.continuous hv (.of_forall hloop)
+      hlim₁).neg]
+  congr 1
+  ring
+
+end TauCeti.SmoothTwoForm

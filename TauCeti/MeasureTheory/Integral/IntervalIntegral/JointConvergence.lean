@@ -54,4 +54,29 @@ theorem tendsto_intervalIntegral_of_tendsto_prod {ι E : Type*} [NormedAddCommGr
   exact (((hg t ht).tendsto.comp hsnd).prodMk_nhds (hlim t ht)).mono_right
     (nhds_le_uniformity _)
 
+/-- **Iterated integrals of a jointly converging family.** Let the functions `G i` of two
+variables be eventually continuous. If `G i z` tends to `g z₀` as `i` tends along `l` and `z`
+tends to `z₀` within the rectangle `[a, b] × [c, d]`, for every `z₀` in the rectangle, then the
+iterated integrals `∫ s in a..b, ∫ t in c..d, G i (s, t)` tend to that of `g`. -/
+theorem tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod {ι E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {l : Filter ι} [l.IsCountablyGenerated]
+    {G : ι → ℝ × ℝ → E} {g : ℝ × ℝ → E} {a b c d : ℝ} (hG : ∀ᶠ i in l, Continuous (G i))
+    (hlim : ∀ z ∈ [[a, b]] ×ˢ [[c, d]], Tendsto (fun p : ι × (ℝ × ℝ) ↦ G p.1 p.2)
+      (l ×ˢ 𝓝[[[a, b]] ×ˢ [[c, d]]] z) (𝓝 (g z))) :
+    Tendsto (fun i ↦ ∫ s in a..b, ∫ t in c..d, G i (s, t)) l
+      (𝓝 (∫ s in a..b, ∫ t in c..d, g (s, t))) := by
+  refine tendsto_intervalIntegral_of_tendsto_prod (hG.mono fun i hi ↦
+    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (μ := volume)
+      (f := fun s t ↦ G i (s, t)) hi c d).continuousOn) fun s hs ↦ ?_
+  -- The inner integrals converge jointly in the index and the outer variable.
+  refine tendsto_intervalIntegral_of_tendsto_prod (l := l ×ˢ 𝓝[[[a, b]]] s)
+    (G := fun q t ↦ G q.1 (q.2, t)) (g := fun t ↦ g (s, t))
+    (mem_of_superset (prod_mem_prod hG univ_mem) fun q hq ↦
+      (hq.1.comp (continuous_const.prodMk continuous_id)).continuousOn) fun t ht ↦ ?_
+  have hmap : Tendsto (fun q : (ι × ℝ) × ℝ ↦ (q.1.1, (q.1.2, q.2)))
+      ((l ×ˢ 𝓝[[[a, b]]] s) ×ˢ 𝓝[[[c, d]]] t) (l ×ˢ 𝓝[[[a, b]] ×ˢ [[c, d]]] (s, t)) := by
+    rw [nhdsWithin_prod_eq, ← Filter.prod_assoc]
+    exact tendsto_map
+  exact (hlim (s, t) ⟨hs, ht⟩).comp hmap
+
 end TauCeti

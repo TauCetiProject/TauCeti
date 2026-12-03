@@ -122,7 +122,7 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 /-- Along a solution of the Floer equation for almost complex structures tamed by `ω`, the Floer
 energy over `[-n, n] × [0, 1]` is nonnegative, and it is also the Lebesgue integral of the
 energy density. -/
-private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq
+theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
