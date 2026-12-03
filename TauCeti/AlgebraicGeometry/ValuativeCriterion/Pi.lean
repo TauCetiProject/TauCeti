@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.RingTheory.Localization.FractionRing
 
 import Mathlib.AlgebraicGeometry.PointsPi
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.Localization.Pi
 
@@ -102,8 +103,9 @@ theorem existsUnique_lift_isLocalization_pi (z : Spec (.of L) ⟶ X)
         have hi := congrArg (· ≫ pullback.fst f b) (congrFun hx' i)
         simp only [pointsPi, Category.assoc, pullback.lift_fst] at hi
         rw [(hsq i).w_assoc, hi, hl_left i]
+  have := (isSchemeTheoreticallyDominant_SpecMap_iff ιL).mpr (IsLocalization.injective L hM)
   exact ⟨x' ≫ pullback.fst f b, ⟨hx_z, hx_f⟩, fun y ⟨hy_z, hy_f⟩ ↦
-    ext_of_isSeparated_of_injective f (hy_f.trans hx_f.symm) ιL (IsLocalization.injective L hM)
+    TauCeti.ext_of_isSchemeTheoreticallyDominant (Spec.map ιL) f (hy_f.trans hx_f.symm)
       (hy_z.trans hx_z.symm)⟩
 
 /-- Restriction along `Spec L ⟶ Spec (Π i, V i)` is a bijection from `X`-points over `b` to

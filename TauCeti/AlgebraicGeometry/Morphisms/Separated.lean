@@ -77,10 +77,9 @@ pointwise with members of a finite group on a dense set of rational points.
 * `AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated`: morphisms from a reduced scheme
   agreeing over a separated morphism are equal if they agree on a family of morphisms with dense
   images.
-* `AlgebraicGeometry.ext_of_isSeparated_of_jointly_injective` and
-  `AlgebraicGeometry.ext_of_isSeparated_of_injective`: morphisms from an affine scheme `Spec R`
-  (not necessarily reduced) agreeing over a separated morphism are equal if they agree after a
-  jointly injective family of ring homomorphisms (or a single injective ring homomorphism).
+* `AlgebraicGeometry.ext_of_isSeparated_of_jointly_injective`: morphisms from an affine scheme
+  `Spec R` (not necessarily reduced) agreeing over a separated morphism are equal if they agree
+  after a jointly injective family of ring homomorphisms.
 * `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
   a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
 
@@ -268,14 +267,6 @@ theorem ext_of_isSeparated_of_jointly_injective (f : X ⟶ Y) [IsSeparated f]
     simp [RingEquiv.quotientBot_symm_mk]
   have : IsIso (equalizer.ι u v) := by rw [he, hmk]; infer_instance
   rw [← cancel_epi (equalizer.ι u v), equalizer.condition]
-
-/-- Morphisms `u, v : Spec R ⟶ X` agreeing over a separated `f : X ⟶ Y` are equal if they agree
-after an injective ring homomorphism `g : R ⟶ S`. -/
-theorem ext_of_isSeparated_of_injective (f : X ⟶ Y) [IsSeparated f]
-    {R S : CommRingCat.{u}} {u v : Spec R ⟶ X} (h : u ≫ f = v ≫ f) (g : R ⟶ S)
-    (hg : Function.Injective g.hom) (huv : Spec.map g ≫ u = Spec.map g ≫ v) : u = v :=
-  ext_of_isSeparated_of_jointly_injective f h (fun _ : Unit ↦ g)
-    (fun _ hr ↦ hg ((hr ()).trans (map_zero g.hom).symm)) (fun _ ↦ huv)
 
 /-- **Rigidity under a finite set of morphisms.** Let `X` be reduced and irreducible, `W` a finite
 set of morphisms `X ⟶ Y` agreeing with `f` over some separated `s : Y ⟶ Z`, and `γ i : T i ⟶ X` a
