@@ -26,8 +26,12 @@ a group with zero, integer powers of an `n`-th root of unity depend only on the 
   `n`-th roots of unity are determined by their `f`-th power for `f ≠ 0` coprime to `n`.
 * `TauCeti.zpow_eq_zpow_of_modEq`: in a group with zero, if `η ^ n = 1` and `l ≡ m [ZMOD n]`,
   then `η ^ l = η ^ m`.
+* `TauCeti.zpow_eq_pow_toNat_div`: in a group with zero, for `t ≠ 0` and `s : ℕ`,
+  `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
+* `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
+  with equal `n`-th and `(n + 1)`-st powers are equal.
 -/
 
 public section
@@ -71,6 +75,15 @@ theorem zpow_eq_zpow_of_modEq {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} {η 
   have hm : m = l + n * c := by omega
   simp [hm, zpow_add₀ h₀, zpow_mul, hη]
 
+/-- In a group with zero, an integer power `t ^ n` of `t ≠ 0` is the quotient of natural powers
+`t ^ (s + n⁺) / t ^ (s + n⁻)` for every `s : ℕ`, where `n⁺ = n.toNat` and `n⁻ = (-n).toNat`. -/
+theorem zpow_eq_pow_toNat_div {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (n : ℤ)
+    (s : ℕ) : t ^ n = t ^ (s + n.toNat) / t ^ (s + (-n).toNat) := by
+  rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ ht]
+  congr 1
+  push_cast
+  omega
+
 /-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/
 theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRightCancelMulZero M]
@@ -78,5 +91,16 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · exact mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
+
+/-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
+powers are equal. For example, two ring maps to a field agree on an element once they agree on two
+consecutive powers of it. -/
+theorem eq_of_pow_eq_of_pow_succ_eq {M : Type*} [MonoidWithZero M] [IsLeftCancelMulZero M]
+    {u v : M} {n : ℕ} (h : u ^ n = v ^ n) (h' : u ^ (n + 1) = v ^ (n + 1)) : u = v := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · rw [zero_pow n.succ_ne_zero, eq_comm, pow_eq_zero_iff n.succ_ne_zero] at h'
+    exact h'.symm
+  · rw [pow_succ, pow_succ, h] at h'
+    exact mul_left_cancel₀ (h ▸ pow_ne_zero n hu) h'
 
 end TauCeti

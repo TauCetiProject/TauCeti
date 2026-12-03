@@ -22,10 +22,10 @@ import TauCeti.Topology.Algebra.ConstMulAction
 # The fibres of a symplectic toric manifold are orbits
 
 Let a compact commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, act smoothly and
-effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
-with invariant moment map `μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.HamiltonianTorusData`), and suppose
-that `dim M = 2 dim G`. So `(M, σ, μ)` is a symplectic toric manifold. This file proves that every
-fibre of `μ` is a single orbit of `G`:
+effectively on a compact preconnected symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with invariant moment map `μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.HamiltonianTorusData`), and
+suppose that `dim M = 2 dim G`. So `(M, σ, μ)` is a symplectic toric manifold. This file proves
+that every fibre of `μ` is a single orbit of `G`:
 
 `μ(x) = μ(y)` exactly when `y = g • x` for some `g ∈ G`
 
@@ -538,10 +538,10 @@ theorem eventually_exists_smul_eq [PreconnectedSpace M] (h : σ.HamiltonianTorus
   simpa [InfinitesimalAction.fundamental_apply, trivial_lie_zero] using
     momentCocycle_eq_zero_iff.1 (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) ξ η
 
-variable [ConnectedSpace M]
+variable [PreconnectedSpace M]
 
 /-- **The fibres of a symplectic toric manifold are orbits.** Let a compact commutative Lie group
-`G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
+`G` act smoothly and effectively on a compact preconnected symplectic manifold `(M, σ)` without
 boundary, preserving `σ`, with invariant moment map `μ`, and with `dim M = 2 dim G`. Then the fibre
 of `μ` through every point `x` is the orbit of `x`. -/
 theorem preimage_singleton_eq_orbit (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
