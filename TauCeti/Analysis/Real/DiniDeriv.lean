@@ -157,7 +157,7 @@ theorem countable_setOf_upperRightDini_lt_lowerLeftDini (f : ℝ → ℝ) :
     {x | upperRightDini f x < lowerLeftDini f x}.Countable := by
   let tilt (q : ℚ) (x : ℝ) := f x - (q : ℝ) * x
   have hcount (q : ℚ) : {x | ∀ᶠ y in 𝓝[≠] x, tilt q y < tilt q x}.Countable :=
-    countable_setOf_eventually_nhdsNE_of_asymm ((· < ·) on tilt q)
+    TauCeti.countable_setOf_eventually_nhdsNE_of_asymm ((· < ·) on tilt q)
   refine (countable_iUnion hcount).mono ?_
   intro x hx
   obtain ⟨q, hqR, hqL⟩ := EReal.exists_rat_btwn_of_lt hx

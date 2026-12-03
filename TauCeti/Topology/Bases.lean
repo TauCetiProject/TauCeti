@@ -49,6 +49,8 @@ open Set Function Cardinal TopologicalSpace
 
 open scoped Topology
 
+namespace TauCeti
+
 /-- For an asymmetric relation `r` on a second-countable space, there are only countably many
 points `x` such that `r y x` holds for all sufficiently close `y ≠ x`. -/
 theorem countable_setOf_eventually_nhdsNE_of_asymm {α : Type*} [TopologicalSpace α]
@@ -67,6 +69,8 @@ theorem countable_setOf_eventually_nhdsNE_of_asymm {α : Type*} [TopologicalSpac
     (eventually_nhdsWithin_iff.mp hx).mono fun _ hy hne ↦ hy (mem_compl_singleton_iff.mpr hne)
   obtain ⟨U, hU, hxU, hsub⟩ := (isBasis_countableBasis α).mem_nhds_iff.mp hn
   exact mem_iUnion.mpr ⟨⟨U, hU⟩, hxU, fun y hy ↦ hsub hy⟩
+
+end TauCeti
 
 universe u v
 
