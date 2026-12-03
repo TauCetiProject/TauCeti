@@ -203,12 +203,12 @@ theorem _root_.Path.outerAutMulEquivOfPath_mappingClassOuterAction (σ : Path x 
   simpa only [TauCeti.mappingClassOuterAction, MappingClassGroupFull.lift_mk] using
     Path.outerAutMulEquivOfPath_homeomorphOuterAction σ f
 
-end PathConnected
-
-/-- A simply connected space has trivial fundamental group, so every mapping class acts trivially
-on it up to inner automorphisms. -/
-theorem _root_.TauCeti.mappingClassOuterAction_eq_one [SimplyConnectedSpace X] (x : X)
+/-- If the fundamental group at `x` is trivial (for instance, if `X` is simply connected), then
+every mapping class acts trivially on it up to inner automorphisms. -/
+theorem _root_.TauCeti.mappingClassOuterAction_eq_one (x : X) [Subsingleton (FundamentalGroup X x)]
     (a : MappingClassGroupFull X) : TauCeti.mappingClassOuterAction x a = 1 :=
   Subsingleton.elim _ _
+
+end PathConnected
 
 end FundamentalGroup
