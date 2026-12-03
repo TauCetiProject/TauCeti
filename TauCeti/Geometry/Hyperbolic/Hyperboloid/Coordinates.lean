@@ -11,8 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
-import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
-import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 
 /-!
@@ -234,71 +232,24 @@ theorem basePoint_mem_hyperboloid (n : ℕ) : basePoint n ∈ hyperboloid n :=
 
 /-! ### The reverse Cauchy–Schwarz inequality and the distance -/
 
-/-- On `ℍⁿ`, the Minkowski square of `coordEquiv n x` is `-1`. -/
-private theorem minkowskiForm_coordEquiv_self {n : ℕ} {x : Fin (n + 1) → ℝ}
-    (hx : x ∈ hyperboloid n) :
-    minkowskiForm (EuclideanSpace ℝ (Fin n)) (coordEquiv n x) (coordEquiv n x) = -1 := by
-  have h := (mem_hyperboloid.mp hx).1
-  rw [lorentz] at h
-  linarith
-
-/-- Points of `ℍⁿ` pair positively: `[x, y] > 0`, since `t > ‖p‖`, `s > ‖q‖` and
-`⟪p, q⟫ ≤ ‖p‖ ‖q‖` for `x = (t, p)`, `y = (s, q)`. -/
-private theorem lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
-    (hy : y ∈ hyperboloid n) : 0 < lorentz x y := by
-  have hxc := mem_futureCone.mp (hyperboloid_subset_futureCone (Set.mem_preimage.mp hx))
-  have hyc := mem_futureCone.mp (hyperboloid_subset_futureCone (Set.mem_preimage.mp hy))
-  rw [lorentz_eq_fst_mul_fst_sub_inner]
-  linarith [real_inner_le_norm (coordEquiv n x).2 (coordEquiv n y).2,
-    mul_lt_mul'' hxc hyc (norm_nonneg _) (norm_nonneg _)]
-
-/-- **The reverse Cauchy–Schwarz inequality** on `ℍⁿ`: `[x, y] ≥ 1`. It is the reverse
-Cauchy–Schwarz inequality `1 = b v v * b w w ≤ (b v w) ^ 2 = [x, y] ^ 2` of the Lorentzian form
-`b = TauCeti.minkowskiForm`, for `v`, `w` the coordinates of `x`, `y`. -/
+/-- Points of `ℍⁿ` satisfy `[x, y] ≥ 1` (reverse Cauchy–Schwarz inequality). -/
 theorem one_le_lorentz {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
-    (hy : y ∈ hyperboloid n) : 1 ≤ lorentz x y := by
-  have hv := minkowskiForm_coordEquiv_self hx
-  have h := isLorentzian_minkowskiForm.apply_mul_apply_le_sq (hv.trans_le (by norm_num))
-    (coordEquiv n y)
-  rw [hv, minkowskiForm_coordEquiv_self hy] at h
-  rw [← abs_of_pos (lorentz_pos hx hy), ← one_le_sq_iff_one_le_abs, lorentz, neg_sq]
-  linarith
+    (hy : y ∈ hyperboloid n) : 1 ≤ lorentz x y :=
+  Hyperboloid.one_le_neg_minkowskiForm (Set.mem_preimage.mp hx) (Set.mem_preimage.mp hy)
 
-/-- Equality in `[x, y] ≥ 1` holds only at `x = y`: by the equality case of the reverse
-Cauchy–Schwarz inequality, the coordinates of `y` are a multiple `c` of those of `x`, and
-`[x, y] = c [x, x] = c` forces `c = 1`. -/
+/-- On `ℍⁿ`, `[x, y] = 1` exactly when `x = y`. -/
 theorem lorentz_eq_one_iff {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hy : y ∈ hyperboloid n) : lorentz x y = 1 ↔ x = y := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ (mem_hyperboloid.mp hx).1⟩
-  have hv := minkowskiForm_coordEquiv_self hx
-  have hvw : minkowskiForm _ (coordEquiv n x) (coordEquiv n y) = -1 := by
-    rw [lorentz] at h
-    linarith
-  have hsq := (isLorentzian_minkowskiForm.apply_mul_apply_eq_sq_iff (w := coordEquiv n y)
-    (LinearMap.BilinForm.isTimelike_iff.mpr (hv.trans_lt (by norm_num)))).mp
-    (by rw [hv, minkowskiForm_coordEquiv_self hy, hvw]; norm_num)
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hsq
-  rw [← hc, map_smul, smul_eq_mul, hv] at hvw
-  rw [show c = 1 by linarith, one_smul] at hc
-  exact (coordEquiv n).injective hc
+  rw [lorentz, Hyperboloid.neg_minkowskiForm_eq_one_iff
+    (Set.mem_preimage.mp hx) (Set.mem_preimage.mp hy), (coordEquiv n).injective.eq_iff]
 
 /-- A vector `y` lies in `ℍⁿ` exactly when `[y, y] = 1` and `y` pairs positively with a given
 point `x` of `ℍⁿ`. -/
 theorem mem_hyperboloid_iff_lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ}
     (hx : x ∈ hyperboloid n) : y ∈ hyperboloid n ↔ lorentz y y = 1 ∧ 0 < lorentz x y := by
-  refine ⟨fun hy ↦ ⟨(mem_hyperboloid.mp hy).1, zero_lt_one.trans_le (one_le_lorentz hx hy)⟩,
-    fun ⟨hy, hxy⟩ ↦ mem_hyperboloid.mpr ⟨hy, ?_⟩⟩
-  -- otherwise `-y` lies in `ℍⁿ` and `[x, -y] < 0`
-  by_contra! h
-  have hs : 0 ≤ ∑ i : Fin n, y i.succ * y i.succ :=
-    Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (y i.succ)
-  have hne : y 0 ≠ 0 := fun hy0 ↦ by
-    have := hy
-    rw [lorentz_def, hy0, zero_mul, zero_sub] at this
-    linarith
-  have hneg : -y ∈ hyperboloid n :=
-    mem_hyperboloid.mpr ⟨by simp [hy], by simpa using lt_of_le_of_ne h hne⟩
-  linarith [one_le_lorentz hx hneg, lorentz_neg_right x y, hxy]
+  rw [hyperboloid, Set.mem_preimage, mem_hyperboloid_iff_neg_minkowskiForm_pos
+    (Set.mem_preimage.mp hx), lorentz_self_eq_minkowskiNormSq]
+  rfl
 
 /-- The hyperbolic distance `d(x, y) = arcosh [x, y]`. -/
 noncomputable def hyperbolicDist {n : ℕ} (x y : Fin (n + 1) → ℝ) : ℝ := Real.arcosh (lorentz x y)
@@ -494,8 +445,7 @@ theorem orbitMap_eq_orbitMap_iff {n : ℕ} {g h : lorentzGroup n} :
 
 /-! ### Transitivity -/
 
-/-- **Transitivity**: every point of `ℍⁿ` is `g o` for some `g ∈ SO₀(n, 1)`. The element is the
-product of the Lorentz reflections in `o + x` and in `o`. -/
+/-- **Transitivity**: every point of `ℍⁿ` is `g o` for some `g ∈ SO₀(n, 1)`. -/
 theorem exists_orbitMap_eq (n : ℕ) {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
     ∃ g : lorentzGroup n, orbitMap n g = x := by
   set o := basePoint n
