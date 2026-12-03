@@ -236,8 +236,7 @@ noncomputable def dirac (x : X) : CompactOpensAddContent A X where
   toFun K := if x ∈ K then 1 else 0
   map_bot' := ite_eq_right_iff.2 fun h ↦ absurd (SetLike.mem_coe.2 h) (by simp)
   map_sup' K L h := by
-    have hmem : x ∈ K ⊔ L ↔ x ∈ K ∨ x ∈ L := by
-      rw [← SetLike.mem_coe, CompactOpens.coe_sup, Set.mem_union, SetLike.mem_coe, SetLike.mem_coe]
+    have hmem : x ∈ K ⊔ L ↔ x ∈ K ∨ x ∈ L := by simp [← SetLike.mem_coe]
     by_cases hK : x ∈ K
     · have hL : x ∉ L := Set.disjoint_left.1 h hK
       simp [hmem, hK, hL]

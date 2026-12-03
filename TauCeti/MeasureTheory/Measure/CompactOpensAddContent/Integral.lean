@@ -20,8 +20,8 @@ function on the compact open subsets of `X` (`TauCeti.CompactOpensAddContent A X
 `C_c^∞(X, M)`, is a finite sum `f = ∑ 1_{K_i} • m_i` of indicators of compact open sets, and its
 integral is `∫ f dμ = ∑ μ(K_i) • m_i` (`TauCeti.CompactOpensAddContent.integral`). No topology or
 completeness is needed on `M`, and taking `M = A` gives the scalar integral on `C_c^∞(X, A)`.
-Integration against an `A`-valued Haar measure (`TauCeti.HaarMeasureWithValues.integral`) is the
-special case of a left-invariant `μ`, and integration against the Dirac function `δ_x` is
+Integration against an `A`-valued Haar measure (`TauCeti.HaarMeasureWithValues`) is the special
+case of a left-invariant `μ`, and integration against the Dirac function `δ_x` is
 evaluation at `x` (`TauCeti.CompactOpensAddContent.integral_dirac`).
 
 The integral is defined through the expansion of `f` by its nonzero fibres. The sum does not
@@ -253,6 +253,17 @@ theorem integral_eq_sum (f : compactlySupported A X M) {ι : Type*} {s : Finset 
     μ.integral f = ∑ i ∈ s, μ (K i) • v i :=
   integralAux_eq_sum μ (mem_compactlySupported.1 f.property) hK hv hKf
 
+/-- Every test function has an expansion by pairwise disjoint compact open sets adapted to it, as in
+`TauCeti.CompactOpensAddContent.integral_eq_sum`: its nonzero fibres. -/
+private theorem exists_adapted (f : compactlySupported A X M) :
+    ∃ (s : Finset M) (K : M → CompactOpens X),
+      (s : Set M).PairwiseDisjoint (fun p ↦ (K p : Set X)) ∧
+      (∀ p ∈ s, ∀ x ∈ K p, (f : LocallyConstant X M) x = p) ∧
+      ∀ x, (f : LocallyConstant X M) x ≠ 0 → ∃ p ∈ s, x ∈ K p := by
+  obtain ⟨s, K, -, hfib, hd, hsum⟩ :=
+    exists_pairwiseDisjoint_sum_indicator (mem_compactlySupported.1 f.property)
+  exact ⟨s, K, hd, adapted_of_sum_indicator hfib hsum⟩
+
 /-- The integral against the zero function vanishes. -/
 @[simp]
 theorem integral_zero_measure (f : compactlySupported A X M) :
@@ -309,23 +320,20 @@ theorem eq_integral_of_apply_compactOpenIndicator [T2Space X]
 
 /-- **Additivity in the function**: `∫ f d(μ + ν) = ∫ f dμ + ∫ f dν`. -/
 @[simp]
-theorem integral_add_measure [T2Space X] (ν : CompactOpensAddContent A X)
-    (f : compactlySupported A X M) :
+theorem integral_add_measure (ν : CompactOpensAddContent A X) (f : compactlySupported A X M) :
     (μ + ν).integral f = μ.integral f + ν.integral f := by
-  have h := eq_integral_of_apply_compactOpenIndicator (μ + ν)
-      (μ.integral + ν.integral : compactlySupported A X M →ₗ[A] M) fun K m ↦ by
-    rw [LinearMap.add_apply, integral_compactOpenIndicator, integral_compactOpenIndicator,
-      add_apply, add_smul]
-  exact (LinearMap.congr_fun h f).symm
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted f
+  rw [integral_eq_sum _ f hd hv hcov, integral_eq_sum μ f hd hv hcov,
+    integral_eq_sum ν f hd hv hcov, ← Finset.sum_add_distrib]
+  simp only [add_apply, add_smul]
 
 /-- **Integrals against a rescaled function**: `∫ f d(cμ) = c ∫ f dμ`. -/
 @[simp]
-theorem integral_smul_measure [T2Space X] (c : A) (f : compactlySupported A X M) :
+theorem integral_smul_measure (c : A) (f : compactlySupported A X M) :
     (c • μ).integral f = c • μ.integral f := by
-  have h := eq_integral_of_apply_compactOpenIndicator (c • μ)
-      (c • μ.integral : compactlySupported A X M →ₗ[A] M) fun K m ↦ by
-    rw [LinearMap.smul_apply, integral_compactOpenIndicator, smul_apply, smul_assoc]
-  exact (LinearMap.congr_fun h f).symm
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted f
+  rw [integral_eq_sum _ f hd hv hcov, integral_eq_sum μ f hd hv hcov, Finset.smul_sum]
+  simp only [smul_apply, smul_assoc]
 
 /-- **Semilinear naturality.** For a ring homomorphism `σ : A →+* B` and a `σ`-semilinear map
 `φ : M → N`, integrating `φ ∘ f` against the `B`-valued function `σ ∘ μ` gives `φ (∫ f dμ)`. -/
@@ -348,10 +356,23 @@ theorem integral_comp_comm {N : Type*} [AddCommMonoid N] [Module A N] (φ : M �
 variable (A M) in
 /-- **Integration against a Dirac function is evaluation**: `∫ f dδ_x = f(x)`. -/
 @[simp]
-theorem integral_dirac [T2Space X] (x : X) :
+theorem integral_dirac (x : X) :
     (dirac A x).integral = compactlySupported.evalₗ A M x := by
-  refine (eq_integral_of_apply_compactOpenIndicator _ _ fun K m ↦ ?_).symm
-  by_cases hx : x ∈ K <;> simp [hx]
+  ext f
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted f
+  rw [integral_eq_sum _ f hd hv hcov, compactlySupported.evalₗ_apply]
+  by_cases hf : (f : LocallyConstant X M) x = 0
+  · -- Every term vanishes: either `x ∉ K p`, or `x ∈ K p` and `p = f x = 0`.
+    rw [hf]
+    refine Finset.sum_eq_zero fun p hp ↦ ?_
+    by_cases hx : x ∈ K p
+    · rw [← hv p hp x hx, hf, smul_zero]
+    · rw [dirac_apply_of_notMem hx, zero_smul]
+  · -- Only the set `K p` containing `x` contributes, with value `p = f x`.
+    obtain ⟨p, hp, hx⟩ := hcov x hf
+    rw [Finset.sum_eq_single_of_mem p hp fun q hq hqp ↦ ?_, dirac_apply_of_mem hx, one_smul,
+      hv p hp x hx]
+    rw [dirac_apply_of_notMem fun hxq ↦ hqp (hd.elim_set hq hp x hxq hx), zero_smul]
 
 end CommSemiring
 

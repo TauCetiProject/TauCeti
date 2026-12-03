@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Integral
+import TauCeti.Topology.Sets.CompactOpens
 
 /-!
 # Distributions are finitely additive functions on compact open sets
@@ -60,11 +61,9 @@ noncomputable def equivDual :
         rw [← map_zero L]
         exact congrArg L (Subtype.ext (compactOpenIndicator_bot 1))
       map_sup' K K' h := by
-        have hKK' : Disjoint K K' := disjoint_iff.2 <| CompactOpens.ext <| by
-          rw [CompactOpens.coe_inf, CompactOpens.coe_bot, ← Set.disjoint_iff_inter_eq_empty]
-          exact h
         rw [← map_add]
-        exact congrArg L (Subtype.ext (compactOpenIndicator_sup_of_disjoint hKK' 1)) }
+        exact congrArg L (Subtype.ext (compactOpenIndicator_sup_of_disjoint
+          ((CompactOpens.disjoint_coe_iff K K').1 h) 1)) }
   left_inv μ := ext fun K ↦ by simp
   right_inv L := (eq_integral_of_apply_compactOpenIndicator _ L fun K m ↦ by
     have hm : (⟨compactOpenIndicator K m, compactOpenIndicator_mem_compactlySupported K m⟩ :
