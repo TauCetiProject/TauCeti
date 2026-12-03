@@ -37,6 +37,9 @@ degree `d`, whatever the dimension of the ambient projective space.
 * R. Hartshorne, *Algebraic Geometry*, Exercise III.4.8.
 * The Stacks Project, Lemma 30.4.2 (tag 01XD).
 * The Stacks Project, Proposition 20.20.7 (tag 02UZ), Grothendieck vanishing.
+* Adapted from QPainleve (Apache-2.0),
+  [`Cohomology/Support.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/Support.lean),
+  the vanishing theorem over an infinite field.
 -/
 
 public section

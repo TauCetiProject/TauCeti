@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 
 /-!
 # Local lengths of proper intersections on surfaces
@@ -26,24 +25,23 @@ on a locally factorial surface meet properly. Then the surface intersection numb
 `𝒪_X(C)` and `𝒪_X(D)`, defined by Euler characteristics, is computed locally:
 
 * `C · D` is the rank over `k` of the scheme-theoretic intersection `C ∩ D = V(I + J)`, which is
-  finite over `k` (`Chow.classIntersectionNumber_eq_finrank_intersection`);
+  finite over `k`
+  (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι`);
 * hence `C · D = Σ_P [κ(P) : k] · length 𝒪_{X,P} ⧸ (I_P + J_P)`, the sum of the local
   intersection lengths weighted by residue degrees
-  (`Chow.classIntersectionNumber_eq_finsum_residueDegree_mul_length`);
+  (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length`);
 * where `C` and `D` meet transversally, that is `I_P + J_P` is the maximal ideal at each common
   point `P`, `C · D = Σ_{P ∈ C ∩ D} [κ(P) : k]`
-  (`Chow.classIntersectionNumber_eq_finsum_residueDegree_of_stalkIdeal_sup_eq_maximalIdeal`);
+  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`);
 * in particular `C · D > 0` exactly when `C` and `D` meet
-  (`Chow.classIntersectionNumber_pos_iff_support_inter_nonempty`).
+  (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty`).
 
 Neither divisor need be reduced or irreducible, and `k` is arbitrary: the residue degrees
 `[κ(P) : k]` account for non-rational intersection points. On a locally factorial surface the
 formulas apply to the classes of two distinct prime divisors.
 
-The proof restricts first to `D` and then to `C ∩ D` with the exact sequences of effective
-Cartier divisors (`IsEffectiveCartier.eulerCharBelow_sub_eulerCharBelow_mul_mk`), which apply
-because `D` has dimension at most one and hence `C ∩ D` dimension zero. The local decomposition
-of the rank is Tau Ceti's `Scheme.Hom.finrank_comp_eq_finsum_of_isClosedImmersion`.
+The surface pairing is computed by the degree on `D`. The rank, local-length and positivity
+formulas then follow from the corresponding formulas for a line bundle intersecting a proper curve.
 
 ## References
 
@@ -51,13 +49,14 @@ of the rank is Tau Ceti's `Scheme.Hom.finrank_comp_eq_finsum_of_isClosedImmersio
   Theorem V.1.1.
 * [The Stacks Project, Tag 0B05](https://stacks.math.columbia.edu/tag/0B05):
   the local multiplicity formula for a Cartier divisor and a curve.
+* Adapted from QPainleve (Apache-2.0),
+  [`Chow/ProperIntersection.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Chow/ProperIntersection.lean).
 -/
 
 public section
 
 open CategoryTheory AlgebraicGeometry
 open AlgebraicGeometry.Scheme.IdealSheafData
-open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
@@ -66,26 +65,23 @@ namespace TauCeti.AlgebraicGeometry.Chow
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   {I J : X.IdealSheafData}
 
-/-- If `J` cuts out a scheme of dimension at most one on which `I` restricts to an effective
-Cartier divisor, the intersection scheme `V(I + J)` is zero-dimensional and finite over the
-field. -/
-private theorem topologicalKrullDim_cartierIntersection
-    (hJdim : topologicalKrullDim J.subscheme ≤ (1 : ℕ))
-    (hIJ : (I.comap J.subschemeι).IsEffectiveCartier) :
-    topologicalKrullDim (I.comap J.subschemeι).subscheme ≤ (0 : ℕ) ∧
-      IsFinite ((I.comap J.subschemeι).subscheme ↘ Spec (.of k)) := by
-  refine ⟨hIJ.topologicalKrullDim_subscheme_le (d := 0) (by simpa using hJdim), ?_⟩
-  have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJdim
-  have : J.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
-  rw [over_eq_subschemeι_comp]
-  exact hIJ.isFinite_subschemeι_comp
-
-/-- The intersection scheme `V(I + J)` is cut out of `X` by `I ⊔ J`. -/
-private theorem ker_cartierIntersection (I J : X.IdealSheafData) :
-    ((I.comap J.subschemeι).subschemeι ≫ J.subschemeι).ker = I ⊔ J := by
-  simp [Scheme.Hom.ker_comp]
+/-- For properly meeting effective Cartier divisors, the surface pairing agrees with the
+intersection number of `𝒪_X(C)` with the curve `D`. -/
+private theorem classIntersectionNumber_eq_intersectionNumber
+    (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
+    (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
+    [J.subscheme.IsProjectiveOver k] [RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k))] :
+    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
+        (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
+      LineBundleClass.intersectionNumber k J.subschemeι
+        (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
+  have hJdim := (relativeDimensionLE_iff_of_field (J.subscheme ↘ Spec (.of k))).mp
+    (inferInstance : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)))
+  have h := (classIntersectionNumber_comm _ _).trans
+    (classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k J hJ hJdim
+      (LineBundleClass.mk hI.toInvertibleSheaf))
+  rw [h, LineBundleClass.intersectionNumber_mk_toInvertibleSheaf k _ hI hIJ default,
+    LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf k _ hI hIJ default, neg_neg]
 
 /-- **Proper intersections as the rank of the intersection scheme.** Let `C = V(I)` and
 `D = V(J)` be effective Cartier divisors on a projective scheme over a field, with `D` of
@@ -93,43 +89,26 @@ dimension at most one (as on a surface), meeting properly in the sense that `I` 
 effective Cartier divisor on `D`. Then the intersection number `C · D` of `𝒪_X(C)` and
 `𝒪_X(D)`, the inverses of the classes of the ideals, is the rank over `k` of the intersection
 scheme `V(I + J)`, which is finite over `k`; `s` is the unique point of `Spec k`. -/
-theorem classIntersectionNumber_eq_finrank_intersection (hI : I.IsEffectiveCartier)
-    (hJ : J.IsEffectiveCartier) (hJdim : topologicalKrullDim J.subscheme ≤ (1 : ℕ))
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι
+    (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
+    (hJdim : topologicalKrullDim J.subscheme ≤ (1 : ℕ))
     (hIJ : (I.comap J.subschemeι).IsEffectiveCartier) (s : Spec (.of k)) :
     classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
         (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
       ((I.comap J.subschemeι).subscheme ↘ Spec (.of k)).finrank s := by
-  let K := I.comap J.subschemeι
-  obtain ⟨hKdim, _⟩ := topologicalKrullDim_cartierIntersection k hJdim hIJ
   have : J.subscheme.IsProjectiveOver k :=
     Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
-  -- Restrict `𝒪_X` and the ideal of `C` to `D`, then the restriction of `𝒪_D` to `C ∩ D`.
-  have h₁ := hJ.eulerCharBelow_sub_eulerCharBelow_mul_mk k
-    (hJdim.trans_lt (by decide : ((1 : ℕ) : WithBot ℕ∞) < (2 : ℕ))) 1
-  have h₂ := hJ.eulerCharBelow_sub_eulerCharBelow_mul_mk k
-    (hJdim.trans_lt (by decide : ((1 : ℕ) : WithBot ℕ∞) < (2 : ℕ)))
-    (LineBundleClass.mk hI.toInvertibleSheaf)
-  have h₃ := hIJ.eulerCharBelow_sub_eulerCharBelow_mul_mk k
-    (hKdim.trans_lt (by decide : ((0 : ℕ) : WithBot ℕ∞) < (1 : ℕ))) 1
-  simp only [one_mul, LineBundleClass.pullback_one] at h₁ h₃
-  rw [hI.pullback_mk_toInvertibleSheaf hIJ] at h₂
-  -- The structure sheaf of the finite scheme `C ∩ D` has Euler characteristic its rank.
-  have hχ : LineBundleClass.eulerCharBelow k (1 : LineBundleClass K.subscheme) 1 =
-      (K.subscheme ↘ Spec (.of k)).finrank s := by
-    let e := eqToIso (InvertibleSheaf.trivial_obj K.subscheme) ≪≫
-      TauCeti.SheafOfModules.freePUnitIsoUnit K.subscheme.ringCatSheaf
-    rw [LineBundleClass.eulerCharBelow_one, eulerCharBelow_congr k e 1]
-    exact (K.subschemeι.eulerCharBelow_pushforward k _ 1).symm.trans
-      (K.subschemeι.eulerCharBelow_pushforward_structureSheaf k s 0)
-  rw [classIntersectionNumber_eq, inv_inv, inv_inv]
-  linear_combination h₁ - h₂ + h₃ + hχ
+  have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr hJdim
+  rw [classIntersectionNumber_eq_intersectionNumber k hI hJ hIJ, over_eq_subschemeι_comp]
+  exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf k _ hI hIJ s
 
 /-- **The local-length formula for proper intersections.** For properly meeting effective
 Cartier divisors `C = V(I)` and `D = V(J)` on a projective scheme over a field `k`, with `D` of
 dimension at most one (as on a surface),
 `C · D = Σ_P [κ(P) : k] · length 𝒪_{X,P} ⧸ (I_P + J_P)`. Only the finitely many points of
 `C ∩ D` contribute. -/
-theorem classIntersectionNumber_eq_finsum_residueDegree_mul_length
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length
     (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
     (hJdim : topologicalKrullDim J.subscheme ≤ (1 : ℕ))
     (hIJ : (I.comap J.subschemeι).IsEffectiveCartier) :
@@ -138,21 +117,23 @@ theorem classIntersectionNumber_eq_finsum_residueDegree_mul_length
       ∑ᶠ x : X, ((X ↘ Spec (.of k)).residueDegree x : ℤ) *
         (Module.length (X.presheaf.stalk x)
           (X.presheaf.stalk x ⧸ (I.stalkIdeal x ⊔ J.stalkIdeal x))).toNat := by
-  let i := (I.comap J.subschemeι).subschemeι ≫ J.subschemeι
-  have hbase : (I.comap J.subschemeι).subscheme ↘ Spec (.of k) = i ≫ X ↘ Spec (.of k) := by
-    simp only [i, comp_over]
-  obtain ⟨-, hfin⟩ := topologicalKrullDim_cartierIntersection k hJdim hIJ
-  have : IsFinite (i ≫ X ↘ Spec (.of k)) := hbase ▸ hfin
-  rw [classIntersectionNumber_eq_finrank_intersection k hI hJ hJdim hIJ default, hbase,
-    i.finrank_comp_eq_finsum_of_isClosedImmersion _ _, ker_cartierIntersection I J]
-  refine ((Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective _).trans ?_
-  exact finsum_congr fun x ↦ by rw [stalkIdeal_sup]; exact Nat.cast_mul _ _
+  have : J.subscheme.IsProjectiveOver k :=
+    Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
+  have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr hJdim
+  have hf (y : J.subscheme) : (J.subscheme ↘ Spec (.of k)).residueDegree y =
+      (X ↘ Spec (.of k)).residueDegree (J.subschemeι y) := by
+    rw [over_eq_subschemeι_comp, Scheme.Hom.residueDegree_comp,
+      Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks J.subschemeι y, mul_one]
+  rw [classIntersectionNumber_eq_intersectionNumber k hI hJ hIJ,
+    LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_residueDegree_eq
+      k J.subschemeι (X ↘ Spec (.of k)) hf hI hIJ, J.ker_subschemeι]
 
 /-- **Transversal intersections.** If properly meeting effective Cartier divisors `C = V(I)` and
 `D = V(J)` on a projective scheme over `k`, with `D` of dimension at most one, meet
 transversally, so that `I_P + J_P` is the
 maximal ideal of `𝒪_{X,P}` at every common point `P`, then `C · D = Σ_{P ∈ C ∩ D} [κ(P) : k]`. -/
-theorem classIntersectionNumber_eq_finsum_residueDegree_of_stalkIdeal_sup_eq_maximalIdeal
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
     (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
     (hJdim : topologicalKrullDim J.subscheme ≤ (1 : ℕ))
     (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
@@ -161,7 +142,8 @@ theorem classIntersectionNumber_eq_finsum_residueDegree_of_stalkIdeal_sup_eq_max
     classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
         (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
       ∑ᶠ x ∈ ((I ⊔ J).support : Set X), ((X ↘ Spec (.of k)).residueDegree x : ℤ) := by
-  rw [classIntersectionNumber_eq_finsum_residueDegree_mul_length k hI hJ hJdim hIJ]
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length
+    k hI hJ hJdim hIJ]
   refine finsum_congr fun x ↦ ?_
   classical
   by_cases hx : x ∈ (I ⊔ J).support
@@ -179,22 +161,20 @@ theorem classIntersectionNumber_eq_finsum_residueDegree_of_stalkIdeal_sup_eq_max
 
 /-- Properly meeting effective Cartier divisors on a projective scheme over a field, one of
 dimension at most one, have positive intersection number exactly when they meet. -/
-theorem classIntersectionNumber_pos_iff_support_inter_nonempty
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty
     (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
     (hJdim : topologicalKrullDim J.subscheme ≤ (1 : ℕ))
     (hIJ : (I.comap J.subschemeι).IsEffectiveCartier) :
     0 < classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
       (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ ↔
         ((I.support : Set X) ∩ (J.support : Set X)).Nonempty := by
-  let i := (I.comap J.subschemeι).subschemeι ≫ J.subschemeι
-  obtain ⟨-, _⟩ := topologicalKrullDim_cartierIntersection k hJdim hIJ
-  have hrange : Set.range i = (I.support : Set X) ∩ (J.support : Set X) := by
-    rw [← TopologicalSpace.Closeds.coe_inf, ← support_sup, ← ker_cartierIntersection I J]
-    exact (i.support_ker.trans i.isClosedEmbedding.isClosed_range.closure_eq).symm
-  rw [classIntersectionNumber_eq_finrank_intersection k hI hJ hJdim hIJ default, Int.natCast_pos,
-    Nat.pos_iff_ne_zero, Ne, Scheme.Hom.finrank_eq_zero_iff_notMem_range, not_not,
-    ← hrange, Set.range_nonempty_iff_nonempty]
-  exact ⟨fun ⟨z, _⟩ ↦ ⟨z⟩, fun ⟨z⟩ ↦ ⟨z, Subsingleton.elim _ _⟩⟩
+  have : J.subscheme.IsProjectiveOver k :=
+    Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
+  have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr hJdim
+  rw [classIntersectionNumber_eq_intersectionNumber k hI hJ hIJ,
+    LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_pos_iff k _ hI hIJ]
+  exact Set.nonempty_preimage_iff.trans (by rw [J.range_subschemeι])
 
 section PrimeDivisor
 
@@ -216,7 +196,7 @@ theorem classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_le
   have hp := isEffectiveCartier_vanishingIdeal_closure_singleton p.property
   have hq := isEffectiveCartier_vanishingIdeal_closure_singleton q.property
   rw [LineBundleClass.primeDivisorClass_def, LineBundleClass.primeDivisorClass_def]
-  exact classIntersectionNumber_eq_finsum_residueDegree_mul_length k hp hq
+  exact classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length k hp hq
     (hq.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hX))
     (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 
@@ -231,7 +211,7 @@ theorem classIntersectionNumber_primeDivisorClass_pos_iff
   have hq := isEffectiveCartier_vanishingIdeal_closure_singleton q.property
   rw [LineBundleClass.primeDivisorClass_def, LineBundleClass.primeDivisorClass_def]
   simpa only [coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk] using
-    classIntersectionNumber_pos_iff_support_inter_nonempty k hp hq
+    classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty k hp hq
       (hq.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hX))
       (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 

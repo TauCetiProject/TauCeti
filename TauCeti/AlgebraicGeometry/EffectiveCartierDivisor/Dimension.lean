@@ -29,6 +29,9 @@ on a surface is a curve or empty, and one on a curve is zero-dimensional.
   nonzerodivisor; only the inequality is used here.
 * [The Stacks Project, Tag 02IZ](https://stacks.math.columbia.edu/tag/02IZ):
   the dimension of a local ring of a scheme is the codimension of its point.
+* Adapted from QPainleve (Apache-2.0),
+  [`EffectiveCartierDivisor/Dimension.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/EffectiveCartierDivisor/Dimension.lean),
+  the dimension bounds for effective Cartier divisors.
 -/
 
 public section

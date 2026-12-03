@@ -56,6 +56,9 @@ group orbits in projective and quasi-projective quotients.
 * [The Stacks Project, Tag 01ZY](https://stacks.math.columbia.edu/tag/01ZY): finite subsets of
   locally closed subschemes of `Proj` have affine neighborhoods. The homogeneous prime-avoidance
   construction here also places the neighborhood inside a prescribed open.
+* Adapted from QPainleve (Apache-2.0),
+  [`ProjectiveSpectrum/AffineCover/Basic.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/ProjectiveSpectrum/AffineCover/Basic.lean),
+  the induction on dimension in `exists_basicOpen_ι_cover_of_dim_lt`.
 -/
 
 public section
@@ -259,8 +262,8 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_to
     have : TopologicalSpace.NoetherianSpace I.subscheme :=
       i.isClosedEmbedding.isInducing.noetherianSpace
     have hrange : Set.range i = (U : Set X)ᶜ := by
-      rw [I.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
-      rfl
+      rw [I.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal,
+        TopologicalSpace.Closeds.coe_mk]
     have hn : topologicalKrullDim I.subscheme < n := by
       rw [(i.isClosedEmbedding.isEmbedding.toHomeomorph.trans
         (Homeomorph.setCongr hrange)).isHomeomorph.topologicalKrullDim_eq]
