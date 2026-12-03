@@ -7,8 +7,8 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.InformationTheory.KullbackLeibler.KLFun
 
 /-!
 # Functional entropy as a relative entropy
@@ -49,20 +49,13 @@ theorem entropy_eq_mul_toReal_klDiv {α : Type*} [MeasurableSpace α] (μ : Meas
   · have hg0 : g =ᵐ[μ] fun _ ↦ 0 := (integral_eq_zero_iff_of_nonneg_ae hg hgi).mp hm.symm
     rw [← hm, zero_mul, entropy_congr_ae μ hg0, entropy_zero]
   set m := ∫ x, g x ∂μ
-  have hpt (x : α) : m * klFun (g x / m) = g x * log (g x) - g x * log m + m - g x := by
-    have h₁ := mul_normalized_mul_log m (g x) hm.ne'
-    have h₂ : m * (m⁻¹ * g x) = g x := mul_inv_cancel_left₀ hm.ne' _
-    rw [klFun_apply, div_eq_inv_mul]
-    linear_combination h₁ - h₂
-  have hlin : Integrable (fun x ↦ g x * log (g x) - g x * log m) μ :=
-    hlog.sub (hgi.mul_const (log m))
-  have hlin' : Integrable (fun x ↦ g x * log (g x) - g x * log m + m) μ :=
-    hlin.add (integrable_const m)
+  have hmul : Integrable (fun x ↦ g x * log m) μ := hgi.mul_const (log m)
+  have hlin : Integrable (fun x ↦ g x * log (g x) - g x * log m) μ := hlog.sub hmul
+  have hlin' : Integrable (fun x ↦ g x * log (g x) - g x * log m - g x) μ := hlin.sub hgi
   rw [toReal_klDiv_withDensity_ofReal (hg.mono fun x hx ↦ div_nonneg hx hm.le) (hgi.div_const m),
-    ← integral_const_mul, integral_congr_ae (ae_of_all μ hpt),
-    integral_sub hlin' hgi, integral_add hlin (integrable_const m),
-    integral_sub hlog (hgi.mul_const _), integral_mul_const, integral_const, probReal_univ,
-    one_smul, entropy_def]
+    ← integral_const_mul]
+  simp_rw [TauCeti.mul_klFun_div hm.ne']
+  simp [integral_add, integral_sub, integral_mul_const, hmul, hlin, hlin', hlog, hgi, entropy_def]
   ring
 
 end MeasureTheory.Measure
