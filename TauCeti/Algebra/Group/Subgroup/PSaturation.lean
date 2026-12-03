@@ -32,7 +32,7 @@ the same reduction. Conversely, saturation puts the `p`-torsion into `G` and tur
 
 ## Main results
 
-* `TauCeti.Computational.pSaturated_and_independent_iff`: `G` is `p`-saturated and the classes of
+* `AddSubgroup.pSaturated_and_independent_iff`: `G` is `p`-saturated and the classes of
   the `gᵢ` are independent in `G / p G` exactly when the finite test and the torsion condition
   hold.
 
@@ -49,7 +49,7 @@ for `G = ⊥`, but the torsion condition fails.
 
 public section
 
-namespace TauCeti.Computational
+namespace AddSubgroup
 
 variable {A : Type*} [AddCommGroup A] {ι : Type*} [Fintype ι] {p : ℕ} {G : AddSubgroup A}
   {g : ι → A}
@@ -124,4 +124,4 @@ example : (∀ b : Fin 0 → Fin 2,
     ¬ ∀ Q : ZMod 2, 2 • Q = 0 → Q ∈ (⊥ : AddSubgroup (ZMod 2)) :=
   ⟨fun _ _ i ↦ i.elim0, fun h ↦ absurd (by simpa using h 1 (by decide)) (by decide)⟩
 
-end TauCeti.Computational
+end AddSubgroup
