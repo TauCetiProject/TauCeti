@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Basic facts about quadratic algebras
@@ -15,7 +16,8 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra.
+quadratic algebra. For the parameters `-1` and `1`, `omega_sq_sub_omega_add_one` gives the
+Eisenstein relation and `omega_one_pow_three` computes the cube of the generator.
 -/
 
 public section
@@ -39,5 +41,16 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- The coordinate generator `ω` for parameters `-1` and `1` satisfies `ω² - ω + 1 = 0`. -/
+theorem omega_sq_sub_omega_add_one {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 1) ^ 2 - ω + 1 = 0 := by
+  simp [omega_pow_two_eq_add]
+
+/-- The coordinate generator `ω` for parameters `-1` and `1` cubes to `-1`. -/
+theorem omega_one_pow_three {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 1) ^ 3 = -1 := by
+  linear_combination ((ω : QuadraticAlgebra R (-1) 1) + 1) *
+    (omega_sq_sub_omega_add_one (R := R))
 
 end QuadraticAlgebra

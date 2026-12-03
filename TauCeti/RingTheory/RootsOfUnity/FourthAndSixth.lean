@@ -13,11 +13,11 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Primitive fourth and sixth roots of unity
 
-In a field of characteristic zero the primitive fourth and sixth roots of unity are the roots of
-the quadratic cyclotomic polynomials `Φ₄ = X² + 1` and `Φ₆ = X² - X + 1`. So a square root of
-`-1` is a primitive fourth root of unity, and for a square root `θ` of `-3` the element
-`(1 + θ)/2` is a primitive sixth root of unity. These are the exceptional roots of unity of the
-quadratic fields `ℚ(√-1)` and `ℚ(√-3)`.
+Over a field of characteristic zero, a root of `Φ₄ = X² + 1` is a primitive fourth root of unity.
+In a domain where `6` is nonzero, the primitive sixth roots of unity are the roots of
+`Φ₆ = X² - X + 1`. Over a field of characteristic zero, for a square root `θ` of `-3` the element
+`(1 + θ)/2` is such a root. These criteria apply to the exceptional roots of unity of
+`ℚ(√-1)` and `ℚ(√-3)`.
 
 ## Main results
 
@@ -35,6 +35,8 @@ open Polynomial
 
 namespace TauCeti
 
+section Field
+
 variable {F : Type*} [Field F] [CharZero F]
 
 /-- **The exceptional fourth root of unity.** In a field of characteristic zero, a square root of
@@ -47,11 +49,21 @@ theorem isPrimitiveRoot_four_of_sq_eq_neg_one {θ : F} (h : θ ^ 2 = -1) : IsPri
     cyclotomic_prime_pow_eq_geom_sum Nat.prime_two]
   simp [Finset.sum_range_succ, h]
 
-/-- In a field of characteristic zero, the primitive sixth roots of unity are the roots of
+end Field
+
+section Domain
+
+variable {F : Type*} [CommRing F] [IsDomain F] [NeZero ((6 : ℕ) : F)]
+
+/-- In a domain in which `6` is nonzero, the primitive sixth roots of unity are the roots of
 `Φ₆ = X² - X + 1`. -/
 theorem isPrimitiveRoot_six_iff {μ : F} : IsPrimitiveRoot μ 6 ↔ μ ^ 2 - μ + 1 = 0 := by
-  rw [← isRoot_cyclotomic_iff_charZero (by norm_num), cyclotomic_six]
+  rw [← isRoot_cyclotomic_iff, cyclotomic_six]
   simp only [IsRoot.def, eval_add, eval_sub, eval_pow, eval_X, eval_one]
+
+end Domain
+
+variable {F : Type*} [Field F] [CharZero F]
 
 /-- **The exceptional sixth root of unity.** In a field of characteristic zero, if `θ² = -3`, then
 `(1 + θ)/2` is a primitive sixth root of unity: it is a root of `Φ₆ = X² - X + 1`. -/
