@@ -18,6 +18,12 @@ prime, residue degree one below a chosen prime is equivalent to its Frobenius be
 to `S`. Chebotarev realizes every conjugacy class away from any finite set. Thus, if one
 degree-one prime forces every prime in the same fibre to have degree one, `S` contains
 every conjugate of each of its elements and the field is Galois.
+
+## References
+
+* SmwYin/XYin, [Cox, Theorem 11.1, splitting criteria](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Splitting.lean#L517-L522).
+  The Frobenius interpretation of degree-one primes is also used there. The criterion for
+  normality proved here uses a fixed field in a Galois closure.
 -/
 
 public section
@@ -27,7 +33,7 @@ open scoped NumberField
 
 namespace NumberField
 
-private theorem normal_of_eventually_degreeOne_fixedField {K N : Type*} [Field K]
+private theorem normal_of_eventually_inertiaDeg_eq_one_imp_forall_fixedField {K N : Type*} [Field K]
     [Field N] [NumberField N] [Algebra K N] [IsGalois K N] (S : Subgroup Gal(N/K))
     (h : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ P ∈ v.asIdeal.primesOver (𝓞 (fixedField S)),
       ∀ P' ∈ v.asIdeal.primesOver (𝓞 (fixedField S)),
@@ -52,7 +58,7 @@ private theorem normal_of_eventually_degreeOne_fixedField {K N : Type*} [Field K
 
 /-- A number field extension is Galois if, outside finitely many base primes, having one
 degree-one prime forces all primes over that base prime to have residue degree one. -/
-theorem isGalois_of_eventually_degreeOne {K L : Type*} [Field K]
+theorem isGalois_of_eventually_inertiaDeg_eq_one_imp_forall {K L : Type*} [Field K]
     [Field L] [NumberField L] [Algebra K L]
     (h : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ P ∈ v.asIdeal.primesOver (𝓞 L),
       ∀ P' ∈ v.asIdeal.primesOver (𝓞 L), P.inertiaDeg (𝓞 K) = 1 → P'.inertiaDeg (𝓞 K) = 1) :
@@ -67,7 +73,7 @@ theorem isGalois_of_eventually_degreeOne {K L : Type*} [Field K]
     ⟨_, IsGalois.fixedField_fixingSubgroup _⟩
   let e := f.equivFieldRange.trans (equivOfEq hS.symm)
   suffices S.Normal by exact IsGalois.of_algEquiv e.symm
-  apply normal_of_eventually_degreeOne_fixedField
+  apply normal_of_eventually_inertiaDeg_eq_one_imp_forall_fixedField
   filter_upwards [h] with v hv
   intro P hP P' hP'
   let g := RingOfIntegers.mapAlgEquiv e.symm

@@ -184,6 +184,62 @@ theorem mem_ker_rayClassToPic {c : RayClassGroup O.conductorModulus} :
         ∃ β ∈ O.toRingOfIntegers, (J : Ideal (𝓞 K)) = Ideal.span {β} := by
   simp only [rayClassToPic, mem_ker_idealClassLift, picClass_eq_one_iff]
 
+/-! ### Automorphisms preserving the order -/
+
+open scoped Pointwise
+
+/-- An automorphism preserving an order also preserves its conductor. -/
+theorem smul_conductor_eq (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra) :
+    σ • O.conductor = O.conductor := by
+  have hinv (z : 𝓞 K) : σ ((σ⁻¹ • z : 𝓞 K) : K) = z := σ.apply_symm_apply z
+  ext x
+  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, mem_conductor_iff, mem_conductor_iff]
+  constructor
+  · intro h y
+    simpa only [map_mul, hinv] using
+      (hσ _).mpr (h (σ⁻¹ • y))
+  · intro h y
+    apply (hσ _).mp
+    have hy : ((σ • y : 𝓞 K) : K) = σ y := rfl
+    simpa only [map_mul, hinv, hy] using h (σ • y)
+
+/-- Automorphisms preserving the order send conductor-coprime ideals to conductor-coprime ideals. -/
+theorem smul_mem_integralIdealsPrimeTo_conductorModulus (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra)
+    (I : integralIdealsPrimeTo O.conductorModulus) :
+    σ • (I : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus := by
+  obtain ⟨hne, hcop⟩ := O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp I.property
+  apply O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr
+  refine ⟨?_, ?_⟩
+  · intro h
+    apply hne
+    simpa only [inv_smul_smul, Ideal.smul_bot] using congrArg (σ⁻¹ • ·) h
+  · rw [← O.smul_conductor_eq σ hσ, ← Ideal.smul_sup, hcop, Ideal.pointwise_smul_def, Ideal.map_top]
+
+private theorem exists_generator_smul (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, x ∈ O.toSubalgebra → σ x ∈ O.toSubalgebra)
+    {J : Ideal (𝓞 K)} (h : ∃ β ∈ O.toRingOfIntegers, J = Ideal.span {β}) :
+    ∃ β ∈ O.toRingOfIntegers, σ • J = Ideal.span {β} := by
+  obtain ⟨β, hβ, rfl⟩ := h
+  refine ⟨σ • β, O.mem_toRingOfIntegers.mpr (hσ _ (O.mem_toRingOfIntegers.mp hβ)), ?_⟩
+  rw [Ideal.pointwise_smul_def, Ideal.map_span, Set.image_singleton]
+  rfl
+
+/-- The kernel of the map from ray classes to Picard classes is invariant on integral ideal
+representatives under any rational automorphism preserving the order. -/
+theorem idealClass_smul_mem_ker_rayClassToPic_iff (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra)
+    (I : integralIdealsPrimeTo O.conductorModulus) :
+    idealClass O.conductorModulus
+        ⟨σ • (I : Ideal (𝓞 K)), O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ I⟩ ∈
+          O.rayClassToPic.ker ↔ idealClass O.conductorModulus I ∈ O.rayClassToPic.ker := by
+  have hinv (x : K) (hx : x ∈ O.toSubalgebra) : σ.symm x ∈ O.toSubalgebra :=
+    (hσ _).mp (by simpa using hx)
+  simp only [MonoidHom.mem_ker, rayClassToPic_idealClass, picClass_eq_one_iff]
+  exact ⟨fun h ↦ by simpa only [inv_smul_smul] using O.exists_generator_smul σ⁻¹ hinv h,
+    O.exists_generator_smul σ (fun x ↦ (hσ x).mpr)⟩
+
 /-- **The Picard group of an order is finite**, being a quotient of the finite ray class group of
 its conductor. -/
 instance finite_pic : Finite (Pic O) :=
