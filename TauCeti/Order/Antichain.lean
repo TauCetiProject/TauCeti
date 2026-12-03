@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Antichain
-public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Pairwise
 
 /-!
 # Decidable antichains on finite sets
@@ -21,8 +21,9 @@ namespace Finset
 
 /-- The antichain condition on a finset is decidable for a decidable relation. -/
 instance decidableIsAntichain {α : Type*} [DecidableEq α] {r : α → α → Prop}
-    [DecidableRel r] (s : Finset α) : Decidable (IsAntichain r (s : Set α)) :=
-  decidable_of_iff (∀ a ∈ s, ∀ b ∈ s, a ≠ b → ¬ r a b)
-    (by simp [IsAntichain, Set.Pairwise])
+    [DecidableRel r] (s : Finset α) : Decidable (IsAntichain r (s : Set α)) := by
+  haveI : DecidableRel rᶜ := fun a b ↦ inferInstanceAs (Decidable (¬ r a b))
+  -- `IsAntichain r` is defined as `Set.Pairwise rᶜ`, so reuse the finset pairwise instance.
+  exact inferInstanceAs (Decidable ((s : Set α).Pairwise rᶜ))
 
 end Finset

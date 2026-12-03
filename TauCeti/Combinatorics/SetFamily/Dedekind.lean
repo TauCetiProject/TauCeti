@@ -45,29 +45,30 @@ noncomputable def dedekind (n : ℕ) : ℕ :=
 theorem dedekind_def (n : ℕ) :
     dedekind n = Nat.card {f : Finset (Fin n) → Bool // Monotone f} := (rfl)
 
+open Classical in
 /-- A monotone Boolean function corresponds to the antichain of minimal sets where it is true.
 The inverse is true on precisely the sets containing a member of the antichain. -/
-noncomputable def monotoneBoolEquivAntichain (n : ℕ) :
-    {f : Finset (Fin n) → Bool // Monotone f} ≃
-      {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))} :=
+noncomputable def monotoneBoolEquivAntichain (α : Type*) [Fintype α] :
+    {f : Finset α → Bool // Monotone f} ≃
+      {A : Finset (Finset α) // IsAntichain (· ⊆ ·) (A : Set (Finset α))} :=
   ((monotoneBoolEquivUpperSet _).trans (upperSetEquivAntichains _)).trans
     (Fintype.finsetEquivSet.subtypeEquiv
-      (p := fun A : Finset (Finset (Fin n)) ↦ IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n))))
-      (q := fun A : Set (Finset (Fin n)) ↦ IsAntichain (· ⊆ ·) A)
+      (p := fun A : Finset (Finset α) ↦ IsAntichain (· ⊆ ·) (A : Set (Finset α)))
+      (q := fun A : Set (Finset α) ↦ IsAntichain (· ⊆ ·) A)
       (fun A ↦ by rw [Fintype.finsetEquivSet_apply])).symm
 
 /-- The minimal true sets are exactly the members of the corresponding antichain. -/
-@[simp] theorem mem_monotoneBoolEquivAntichain (n : ℕ)
-    (f : {f : Finset (Fin n) → Bool // Monotone f}) (s : Finset (Fin n)) :
-    s ∈ (monotoneBoolEquivAntichain n f).val ↔ Minimal (fun s ↦ f.val s = true) s := by
+@[simp] theorem mem_monotoneBoolEquivAntichain (α : Type*) [Fintype α]
+    (f : {f : Finset α → Bool // Monotone f}) (s : Finset α) :
+    s ∈ (monotoneBoolEquivAntichain α f).val ↔ Minimal (fun s ↦ f.val s = true) s := by
   classical
   simp [monotoneBoolEquivAntichain]
 
 /-- The function associated to an antichain is true exactly above that antichain. -/
-@[simp] theorem monotoneBoolEquivAntichain_symm_apply_eq_true (n : ℕ)
-    (A : {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))})
-    (s : Finset (Fin n)) :
-    ((monotoneBoolEquivAntichain n).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
+@[simp] theorem monotoneBoolEquivAntichain_symm_apply_eq_true (α : Type*) [Fintype α]
+    (A : {A : Finset (Finset α) // IsAntichain (· ⊆ ·) (A : Set (Finset α))})
+    (s : Finset α) :
+    ((monotoneBoolEquivAntichain α).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
   classical
   simp [monotoneBoolEquivAntichain]
 
@@ -75,7 +76,7 @@ noncomputable def monotoneBoolEquivAntichain (n : ℕ) :
 theorem dedekind_eq_card_antichains (n : ℕ) :
     dedekind n =
       Nat.card {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))} :=
-  Nat.card_congr (monotoneBoolEquivAntichain n)
+  Nat.card_congr (monotoneBoolEquivAntichain (Fin n))
 
 /-- Dedekind numbers count up-sets of the Boolean lattice. -/
 theorem dedekind_eq_card_upperSet (n : ℕ) :

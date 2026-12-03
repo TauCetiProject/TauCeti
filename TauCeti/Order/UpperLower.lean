@@ -29,6 +29,10 @@ and antichains. These descriptions let us count monotone functions by counting a
 
 * `IsUpperSet.biUnion_Ici_minimal`: an upper set in a preorder with `WellFoundedLT` equals
   `⋃ a ∈ {a | Minimal (· ∈ D) a}, Set.Ici a`.
+* `TauCeti.monotoneBoolEquivUpperSet`: monotone functions `α → Bool` correspond to upper sets
+  in a preorder.
+* `TauCeti.upperSetEquivAntichains`: upper sets correspond to antichains for `≤` in a partial
+  order with `WellFoundedLT`.
 * `LowerSet.mem_compl_iff_forall_le_notMem`: `a ∈ sᶜ` if and only if no `b ≤ a` lies in `s`.
 * `LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem`: `a ∈ sᶜᶜ` if and only if every
   `b ≤ a` lies above an element of `s`.
