@@ -212,19 +212,25 @@ the given path at one point. -/
 
 variable {Z : Type*} [TopologicalSpace Z] (f : Z → X)
 
-private theorem trans_apply_of_apply {a b c : X} {a' b' c' : Z} {γ : Path a b} {γ' : Path b c}
+/-- If two paths are pointwise the images under `f` of two paths, their concatenation is pointwise
+the image of the concatenation. -/
+theorem trans_apply_of_apply {a b c : X} {a' b' c' : Z} {γ : Path a b} {γ' : Path b c}
     {δ : Path a' b'} {δ' : Path b' c'} (h : ∀ t, γ t = f (δ t)) (h' : ∀ t, γ' t = f (δ' t))
     (t : I) : (γ.trans γ') t = f ((δ.trans δ') t) := by
   rw [trans_apply, trans_apply]
   split_ifs
   exacts [h _, h' _]
 
-private theorem symm_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
+/-- If a path is pointwise the image under `f` of a path, its reverse is pointwise the image of the
+reverse. -/
+theorem symm_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
     (h : ∀ t, γ t = f (δ t)) (t : I) : γ.symm t = f (δ.symm t) := by
   rw [symm_apply, symm_apply]
   exact h _
 
-private theorem refl_apply_of_apply {a : X} {a' : Z} (h : a = f a') (t : I) :
+/-- A constant path at the image under `f` of a point is pointwise the image of the constant path
+at that point. -/
+theorem refl_apply_of_apply {a : X} {a' : Z} (h : a = f a') (t : I) :
     refl a t = f (refl a' t) := by
   rw [refl_apply, refl_apply]
   exact h
@@ -253,6 +259,44 @@ private theorem delayReflLeft_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a 
     delayReflLeft θ γ t = f (delayReflLeft θ δ t) := by
   rw [delayReflLeft_apply, delayReflLeft_apply]
   exact h _
+
+/-- If a path `p` is pointwise the image under `f` of a path `p'`, the tail of `p` from time `a` is
+pointwise the image of the tail of `p'`. -/
+private theorem cast_subpath_apply_of_apply {a b c : X} {a' b' c' : Z} {p : Path a b}
+    {p' : Path a' b'} (h : ∀ t, p t = f (p' t)) (r : I) {hc : c = p 1} {hc' : c' = p' 1} (t : I) :
+    (p.subpath r 1).cast rfl hc t = f ((p'.subpath r 1).cast rfl hc' t) := by
+  simp [h]
+
+/-- If a path `p` is pointwise the image under `f` of a path `p'`, every loop of the contraction
+`Path.conjLoopContraction p` is pointwise the image of the corresponding loop for `p'`. -/
+theorem conjLoopContraction_apply_of_apply {a b : X} {a' b' : Z} {p : Path a b} {p' : Path a' b'}
+    (h : ∀ t, p t = f (p' t)) (r t : I) :
+    p.conjLoopContraction r t = f (p'.conjLoopContraction r t) := by
+  rw [conjLoopContraction_apply, conjLoopContraction_apply]
+  exact trans_apply_of_apply f (symm_apply_of_apply f (cast_subpath_apply_of_apply f h r))
+    (trans_apply_of_apply f (refl_apply_of_apply f (h r)) (cast_subpath_apply_of_apply f h r)) t
+
+/-- If a path `p` and a loop `ℓ` are pointwise the images under `f` of a path `p'` and a loop `ℓ'`,
+the conjugate of `ℓ` by `p` is pointwise the image of the conjugate of `ℓ'` by `p'`. -/
+theorem conjLoop_apply_of_apply {a b : X} {a' b' : Z} {p : Path a b} {p' : Path a' b'}
+    {ℓ : Ω X a} {ℓ' : Ω Z a'} (h : ∀ t, p t = f (p' t)) (hℓ : ∀ t, ℓ t = f (ℓ' t)) (t : I) :
+    p.conjLoop ℓ t = f (p'.conjLoop ℓ' t) := by
+  rw [conjLoop_apply, conjLoop_apply]
+  exact trans_apply_of_apply f (symm_apply_of_apply f h) (trans_apply_of_apply f hℓ h) t
+
+/-- If a free homotopy of loops `F` is pointwise the image under `f` of a free homotopy of loops
+`G`, every loop of the conjugated homotopy `F.conjLoopPath` is pointwise the image of the
+corresponding loop of `G.conjLoopPath`. -/
+theorem _root_.ContinuousMap.HomotopyWith.conjLoopPath_apply_of_apply {a b : X} {a' b' : Z}
+    {γ₀ : Ω X a} {γ₁ : Ω X b} {γ₀' : Ω Z a'} {γ₁' : Ω Z b'}
+    {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    {G : ContinuousMap.HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g => g 0 = g 1}
+    (h : ∀ q, F q = f (G q)) (r t : I) : F.conjLoopPath r t = f (G.conjLoopPath r t) := by
+  have hσ (s : I) : F.basepointPath s = f (G.basepointPath s) := by
+    simp [h]
+  rw [ContinuousMap.HomotopyWith.conjLoopPath_apply, ContinuousMap.HomotopyWith.conjLoopPath_apply]
+  exact trans_apply_of_apply f (symm_apply_of_apply f (cast_subpath_apply_of_apply f hσ r))
+    (trans_apply_of_apply f (fun t ↦ by simp [h]) (cast_subpath_apply_of_apply f hσ r)) t
 
 end Transfer
 
@@ -327,17 +371,25 @@ private theorem eq_loopMap_of_apply (p : Path x y) {ℓ : Ω X y} {m : Ω I 1}
     (h : ∀ t, ℓ t = p (m t)) : ℓ = p.toContinuousMap.loopMap p.target m :=
   Path.ext (funext fun t => (h t).trans (ContinuousMap.loopMap_apply _ _ m t).symm)
 
-/-- Two paths between the same two loops at `y` are homotopic once they are the images under `p`
-of two paths between the same two loops in `[0, 1]`. -/
-private theorem homotopic_of_apply_eq_apply (p : Path x y) {ℓ₀ ℓ₁ : Ω X y} (A B : Path ℓ₀ ℓ₁)
-    {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a, A a = p.toContinuousMap.loopMap p.target (A' a))
-    (hB : ∀ a, B a = p.toContinuousMap.loopMap p.target (B' a)) : A.Homotopic B := by
-  set Φ := p.toContinuousMap.loopMap p.target
+/-- **Images of homotopic paths are homotopic.** Two paths `A` and `B` in `Y` with common ends are
+homotopic once they are pointwise the images under a continuous map `Φ` of two homotopic paths
+`A'` and `B'` in `Z` with common ends. -/
+theorem homotopic_of_apply_of_homotopic {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    (Φ : C(Z, Y)) {ℓ₀ ℓ₁ : Y} {A B : Path ℓ₀ ℓ₁} {m₀ m₁ : Z} {A' B' : Path m₀ m₁}
+    (hA : ∀ a, A a = Φ (A' a)) (hB : ∀ a, B a = Φ (B' a)) (h : A'.Homotopic B') :
+    A.Homotopic B := by
   obtain rfl : ℓ₀ = Φ m₀ := by rw [← A.source, hA, A'.source]
   obtain rfl : ℓ₁ = Φ m₁ := by rw [← A.target, hA, A'.target]
   obtain rfl : A = A'.map Φ.continuous := Path.ext (funext hA)
   obtain rfl : B = B'.map Φ.continuous := Path.ext (funext hB)
-  exact (homotopic_of_unitInterval A' B').map Φ
+  exact h.map Φ
+
+/-- Two paths between the same two loops at `y` are homotopic once they are the images under `p`
+of two paths between the same two loops in `[0, 1]`. -/
+private theorem homotopic_of_apply_eq_apply (p : Path x y) {ℓ₀ ℓ₁ : Ω X y} (A B : Path ℓ₀ ℓ₁)
+    {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a, A a = p.toContinuousMap.loopMap p.target (A' a))
+    (hB : ∀ a, B a = p.toContinuousMap.loopMap p.target (B' a)) : A.Homotopic B :=
+  homotopic_of_apply_of_homotopic _ hA hB (homotopic_of_unitInterval A' B')
 
 /-- The constant path at `ℓ`, ending at a loop `ℓ'` equal to `ℓ`. -/
 private def constPath {Y : Type*} [TopologicalSpace Y] {ℓ ℓ' : Y} (h : ℓ = ℓ') : Path ℓ ℓ' :=
