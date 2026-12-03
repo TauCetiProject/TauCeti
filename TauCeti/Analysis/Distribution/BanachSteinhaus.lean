@@ -60,18 +60,16 @@ theorem exists_forall_norm_apply_le_of_bddAbove {B : Set 𝓓'^{n}(Ω, F)}
       ∀ M, 0 ≤ M → (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T φ‖ ≤ C * M := by
   let T' (T : B) : 𝓓^{n}_{K}(E, ℝ) →L[ℝ] F :=
     ((T : 𝓓'^{n}(Ω, F)) : 𝓓^{n}(Ω, ℝ) →L[ℝ] F).comp (ofSupportedInCLM ℝ hK)
-  let p (T : B) : Seminorm ℝ 𝓓^{n}_{K}(E, ℝ) := (normSeminorm ℝ F).comp (T' T).toLinearMap
-  have hbdd : BddAbove (range p) := by
-    rw [Seminorm.bddAbove_range_iff]
-    intro φ
-    obtain ⟨R, hR⟩ := hB (ofSupportedIn hK φ)
-    exact ⟨R, by rintro _ ⟨T, rfl⟩; exact hR ⟨T, T.property, rfl⟩⟩
-  -- Banach–Steinhaus: the supremum of the seminorms `‖T ·‖` is continuous on `𝓓^{n}_{K}(E, ℝ)`.
-  have hq : Continuous ⇑(⨆ T, p T) := by
-    rw [Seminorm.coe_iSup_eq hbdd]
-    exact Seminorm.continuous_iSup p (fun T ↦ continuous_norm.comp (T' T).continuous) hbdd
+  -- Banach–Steinhaus: the distributions in `B` are equicontinuous on `𝓓^{n}_{K}(E, ℝ)`.
+  have hT : UniformEquicontinuous ((↑) ∘ T') :=
+    (norm_withSeminorms ℝ F).banach_steinhaus fun _ φ ↦ by
+      obtain ⟨R, hR⟩ := hB (ofSupportedIn hK φ)
+      exact ⟨R, by rintro _ ⟨T, rfl⟩; exact hR ⟨T, T.property, rfl⟩⟩
+  obtain ⟨q, hq, hTq⟩ :=
+    ((norm_withSeminorms ℝ F).uniformEquicontinuous_iff_exists_continuous_seminorm
+      fun T ↦ (T' T).toLinearMap).1 hT 0
   obtain ⟨s, C, -, hC⟩ :=
-    Seminorm.bound_of_continuous (ContDiffMapSupportedIn.withSeminorms ℝ E ℝ n K) _ hq
+    Seminorm.bound_of_continuous (ContDiffMapSupportedIn.withSeminorms ℝ E ℝ n K) q hq
   -- Only the seminorms of order at most `n` are nonzero, so the orders above `n` can be dropped.
   let s' := s.filter fun i : ℕ ↦ (i : ℕ∞) ≤ n
   refine ⟨s'.sup id, C, ?_, C.property, fun T hT φ hφ M hM hφM ↦ ?_⟩
@@ -82,8 +80,11 @@ theorem exists_forall_norm_apply_le_of_bddAbove {B : Set 𝓓'^{n}(Ω, F)}
   have hψ : ofSupportedInCLM ℝ hK ψ = φ := by
     ext y
     simp [ψ]
-  calc ‖T φ‖ = p ⟨T, hT⟩ ψ := by rw [← hψ]; rfl
-    _ ≤ (⨆ T, p T) ψ := (le_ciSup hbdd ⟨T, hT⟩ : p ⟨T, hT⟩ ≤ ⨆ T, p T) ψ
+  -- `T' T ψ` is `T (ofSupportedInCLM ℝ hK ψ)` by the definitions of `T'` and of composition; the
+  -- distribution `T` is used as a continuous linear map through the type synonym `→L_c[ℝ]`, so
+  -- `ContinuousLinearMap.comp_apply` does not fire syntactically and the step is closed by `rfl`.
+  calc ‖T φ‖ = ‖T' ⟨T, hT⟩ ψ‖ := by rw [← hψ]; rfl
+    _ ≤ q ψ := by simpa using hTq ⟨T, hT⟩ ψ
     _ ≤ (C • s.sup (ContDiffMapSupportedIn.seminorm ℝ E ℝ n K)) ψ := hC ψ
     _ ≤ C * M := by
       rw [smul_apply, NNReal.smul_def, smul_eq_mul]
@@ -105,30 +106,27 @@ theorem exists_continuous_seminorm_forall_norm_complexPairing_le_of_bddAbove
       ∀ T ∈ B, ∀ φ : 𝓓^{n}_{K}(E, ℂ), ‖T.complexPairing (ofSupportedIn hK φ)‖ ≤ q φ := by
   let Λ (T : B) : 𝓓^{n}_{K}(E, ℂ) →L[ℂ] ℂ :=
     (T : 𝓓'^{n}(Ω, ℂ)).complexPairing ∘L ofSupportedInCLM ℂ hK
-  let p (T : B) : Seminorm ℂ 𝓓^{n}_{K}(E, ℂ) := (normSeminorm ℂ ℂ).comp (Λ T).toLinearMap
-  have hbdd : BddAbove (range p) := by
-    rw [Seminorm.bddAbove_range_iff]
-    intro φ
-    -- The complex-linear extension is `T (Re φ) + i T (Im φ)`.
-    obtain ⟨R₁, hR₁⟩ := hB (postcompCLM (𝕜 := ℝ) Complex.reCLM (ofSupportedIn hK φ))
-    obtain ⟨R₂, hR₂⟩ := hB (postcompCLM (𝕜 := ℝ) Complex.imCLM (ofSupportedIn hK φ))
-    refine ⟨R₁ + R₂, ?_⟩
-    rintro _ ⟨T, rfl⟩
-    have h₁ := hR₁ ⟨T, T.property, rfl⟩
-    have h₂ := hR₂ ⟨T, T.property, rfl⟩
-    calc p T φ = ‖(T : 𝓓'^{n}(Ω, ℂ)) (postcompCLM (𝕜 := ℝ) Complex.reCLM (ofSupportedIn hK φ)) +
-          Complex.I *
-            (T : 𝓓'^{n}(Ω, ℂ)) (postcompCLM (𝕜 := ℝ) Complex.imCLM (ofSupportedIn hK φ))‖ := by
-          simp [p, Λ, complexPairing_apply]
-      _ ≤ R₁ + R₂ := by
-        refine (norm_add_le _ _).trans (add_le_add h₁ ?_)
-        simpa using h₂
   -- Banach–Steinhaus on the Fréchet space of complex test functions supported in `K`.
-  refine ⟨⨆ T, p T, ?_, fun T hT φ ↦ ?_⟩
-  · rw [Seminorm.coe_iSup_eq hbdd]
-    exact Seminorm.continuous_iSup p (fun T ↦ continuous_norm.comp (Λ T).continuous) hbdd
-  rw [Seminorm.coe_iSup_eq hbdd, iSup_apply]
-  refine le_trans (le_of_eq ?_) (le_ciSup (Seminorm.bddAbove_range_iff.1 hbdd φ) (⟨T, hT⟩ : B))
-  simp [p, Λ]
+  have hΛ : UniformEquicontinuous ((↑) ∘ Λ) :=
+    (norm_withSeminorms ℂ ℂ).banach_steinhaus fun _ φ ↦ by
+      -- The complex-linear extension is `T (Re φ) + i T (Im φ)`.
+      obtain ⟨R₁, hR₁⟩ := hB (postcompCLM (𝕜 := ℝ) Complex.reCLM (ofSupportedIn hK φ))
+      obtain ⟨R₂, hR₂⟩ := hB (postcompCLM (𝕜 := ℝ) Complex.imCLM (ofSupportedIn hK φ))
+      refine ⟨R₁ + R₂, ?_⟩
+      rintro _ ⟨T, rfl⟩
+      have h₁ := hR₁ ⟨T, T.property, rfl⟩
+      have h₂ := hR₂ ⟨T, T.property, rfl⟩
+      calc normSeminorm ℂ ℂ (Λ T φ) =
+          ‖(T : 𝓓'^{n}(Ω, ℂ)) (postcompCLM (𝕜 := ℝ) Complex.reCLM (ofSupportedIn hK φ)) +
+            Complex.I *
+              (T : 𝓓'^{n}(Ω, ℂ)) (postcompCLM (𝕜 := ℝ) Complex.imCLM (ofSupportedIn hK φ))‖ := by
+            simp [Λ, complexPairing_apply]
+        _ ≤ R₁ + R₂ := by
+          refine (norm_add_le _ _).trans (add_le_add h₁ ?_)
+          simpa using h₂
+  obtain ⟨q, hq, hΛq⟩ :=
+    ((norm_withSeminorms ℂ ℂ).uniformEquicontinuous_iff_exists_continuous_seminorm
+      fun T ↦ (Λ T).toLinearMap).1 hΛ 0
+  exact ⟨q, hq, fun T hT φ ↦ by simpa [Λ] using hΛq ⟨T, hT⟩ φ⟩
 
 end Distribution

@@ -10,6 +10,7 @@ import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
+import TauCeti.Analysis.LocallyConvex.Bounded
 
 /-!
 # Compact sets of test functions
@@ -23,8 +24,9 @@ is a *regular* inductive limit of the spaces `𝓓_K` of smooth functions suppor
 This is what makes the topology of `𝓓'(Ω)`, the uniform convergence on compact sets of test
 functions, accessible to estimates in a fixed compact set: to control a distribution uniformly on
 `Q`, it is enough to control it on test functions supported in one compact set. The derivatives of
-each order of the members of `Q` are moreover bounded uniformly
-(`TestFunction.exists_forall_norm_iteratedFDeriv_le_of_isCompact`).
+each order of the members of `Q`, and more generally of any von Neumann bounded set of test
+functions, are moreover bounded uniformly
+(`TestFunction.exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded`).
 
 ## Implementation notes
 
@@ -165,27 +167,26 @@ theorem exists_compacts_forall_tsupport_subset_of_isCompact {Q : Set 𝓓^{n}(Ω
   rw [hnorm] at this
   linarith
 
-/-- **The derivatives of a compact set of test functions are uniformly bounded.** For a compact set
-`Q` of test functions on `Ω` and an order `k`, there is `M ≥ 0` with `‖D^j φ x‖ ≤ M` for every
-`φ ∈ Q`, every `j ≤ k` and every point `x`: the supremum norms of the derivatives are continuous
-seminorms of the test functions, through the inclusion into the Schwartz space. -/
-theorem exists_forall_norm_iteratedFDeriv_le_of_isCompact {Q : Set 𝓓(Ω, F)} (hQ : IsCompact Q)
-    (k : ℕ) : ∃ M, 0 ≤ M ∧ ∀ φ ∈ Q, ∀ j ≤ k, ∀ x, ‖iteratedFDeriv ℝ j φ x‖ ≤ M := by
+/-- **The derivatives of a bounded set of test functions are uniformly bounded.** For a von
+Neumann bounded set `Q` of test functions on `Ω` (for instance a compact one) and an order `k`,
+there is `M ≥ 0` with `‖D^j φ x‖ ≤ M` for every `φ ∈ Q`, every `j ≤ k` and every point `x`: the
+supremum norms of the derivatives are continuous seminorms of the test functions, through the
+inclusion into the Schwartz space. -/
+theorem exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded {Q : Set 𝓓(Ω, F)}
+    (hQ : Bornology.IsVonNBounded ℝ Q) (k : ℕ) :
+    ∃ M, 0 ≤ M ∧ ∀ φ ∈ Q, ∀ j ≤ k, ∀ x, ‖iteratedFDeriv ℝ j φ x‖ ≤ M := by
   let σ : 𝓓(Ω, F) →L[ℝ] SchwartzMap E F := toSchwartzMapCLM ℝ
   let r : Seminorm ℝ (SchwartzMap E F) := ∑ j ∈ Finset.range (k + 1), SchwartzMap.seminorm ℝ 0 j
   have hr : Continuous r := Seminorm.continuous_finsetSum fun j _ ↦
     (schwartz_withSeminorms ℝ E F).continuous_seminorm (0, j)
-  obtain ⟨M, hM⟩ := hQ.exists_bound_of_continuousOn (hr.comp σ.continuous).continuousOn
+  obtain ⟨M, hM⟩ := hQ.bddAbove_image_seminorm (p := r.comp σ.toLinearMap) (hr.comp σ.continuous)
   refine ⟨max M 0, le_max_right _ _, fun φ hφ j hj x ↦ ?_⟩
-  have hsum : r (σ φ) = ∑ i ∈ Finset.range (k + 1), SchwartzMap.seminorm ℝ 0 i (σ φ) := by
-    rw [← FunLike.coeAddMonoidHom_apply]
-    simp [r, map_sum, Finset.sum_apply]
   calc ‖iteratedFDeriv ℝ j φ x‖ = ‖iteratedFDeriv ℝ j (σ φ) x‖ := by
         rw [show (σ φ : E → F) = φ from coe_toSchwartzMapCLM φ]
     _ ≤ SchwartzMap.seminorm ℝ 0 j (σ φ) := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ _ _
     _ ≤ r (σ φ) := by
-        rw [hsum]
+        simp only [r, FunLike.coe_sum, Finset.sum_apply]
         exact Finset.single_le_sum (fun i _ ↦ apply_nonneg _ _) (Finset.mem_range.2 (by omega))
-    _ ≤ max M 0 := (Real.le_norm_self _).trans ((hM φ hφ).trans (le_max_left _ _))
+    _ ≤ max M 0 := (hM ⟨φ, hφ, rfl⟩).trans (le_max_left _ _)
 
 end TestFunction
