@@ -9,14 +9,15 @@ public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Data.Fin.Tuple.Rank
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.UniformOn
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Sort
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Restrict
-import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 
@@ -241,17 +242,22 @@ variable {α : Type*} [AddGroup α] [LinearOrder α] [TopologicalSpace α] [Orde
   [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [MeasurableNeg α]
   {n : ℕ}
 
-/-- Almost every i.i.d. sample from a finite measure with null singletons has a vector of
+/-- Almost every i.i.d. sample from a σ-finite measure with null singletons has a vector of
 absolute ranks that is a permutation shifted by one. -/
 theorem _root_.MeasureTheory.Measure.ae_exists_perm_absRank_eq (P : Measure α)
-    [IsFiniteMeasure P] [NullSingletonClass P] :
+    [SigmaFinite P] [NullSingletonClass P] :
     ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∃ σ : Equiv.Perm (Fin n),
       ∀ i, absRank x i = (σ i : ℕ) + 1 := by
-  have := P.nullSingletonClass_map_abs
-  filter_upwards [P.measurePreserving_pi_abs.quasiMeasurePreserving.ae
-    (P.map fun t ↦ |t|).ae_exists_perm_rank_eq]
-    with x hx
-  simpa only [absRank_eq_rank] using hx
+  have : NullSingletonClass P.toFinite :=
+    ⟨fun x ↦ toFinite_absolutelyContinuous P (measure_singleton x)⟩
+  have := P.toFinite.nullSingletonClass_map_abs
+  have h : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P.toFinite), ∃ σ : Equiv.Perm (Fin n),
+      ∀ i, absRank x i = (σ i : ℕ) + 1 := by
+    filter_upwards [P.toFinite.measurePreserving_pi_abs.quasiMeasurePreserving.ae
+      (P.toFinite.map fun t ↦ |t|).ae_exists_perm_rank_eq] with x hx
+    simpa only [absRank_eq_rank] using hx
+  exact h.filter_mono
+    (Measure.AbsolutelyContinuous.pi fun _ ↦ absolutelyContinuous_toFinite P).ae_le
 
 /-- Under a probability measure with null singletons the vector of absolute ranks of an i.i.d.
 sample takes each permutation, shifted by one, with probability `(n!)⁻¹`. -/

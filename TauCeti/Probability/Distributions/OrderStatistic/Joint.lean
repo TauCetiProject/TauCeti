@@ -97,10 +97,9 @@ theorem map_orderStatistics_pi :
   let ρ := Measure.pi fun _ : Fin n => μ
   let S : (Fin n → α) → (Fin n → α) := fun x i => orderStatistic i x
   let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun σ => {x | StrictMono (x ∘ σ)}
-  have hS : Measurable S := Measurable.of_eval measurable_orderStatistic
+  have hS : Measurable S := measurable_orderStatistics
   have hpart : ρ = Measure.sum fun σ => ρ.restrict (C σ) :=
-    eq_sum_restrict_setOf_strictMono_comp <| by
-      simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun _ : Fin n ↦ μ
+    eq_sum_restrict_setOf_strictMono_comp (Probability.ae_injective_pi fun _ ↦ μ)
   -- Every chamber has the same sorted image, so summing contributes the factorial.
   calc
     ρ.map S = (Measure.sum fun σ => ρ.restrict (C σ)).map S := congrArg (Measure.map S) hpart
