@@ -103,7 +103,7 @@ theorem sr_zero_mul_mul_inv_eq_pow (x : dihedralRotations 7) :
 
 /-- Over a field with a unit `u` of order `7`, the irreducibility theorem for good-dihedral primes
 applies to the dihedral representation of `D₇` attached to `i ↦ uⁱ`, with the reflection `sr 0` as
-Frobenius element at `41`; it recovers the absolute irreducibility that
+Frobenius element at `41`; it recovers the irreducibility over `F` that
 `AddChar.isIrreducible_ofGL_dihedralRep` proves directly. -/
 example {F : Type*} [Field F] (u : Fˣ) (hu : orderOf u = 7) :
     (Representation.ofGL ((GeneralLinearGroup.map (RingHom.id F)).comp
