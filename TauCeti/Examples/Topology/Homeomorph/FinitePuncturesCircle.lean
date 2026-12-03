@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Topology.Homeomorph.FinitePunctures
 
 /-!
@@ -39,17 +40,6 @@ namespace TauCeti.Examples.CircleTwoPunctures
 /-- The two punctures `1` and `-1` of the circle. -/
 abbrev P : Set Circle := {1, -1}
 
-/-- A point of the circle has imaginary part zero exactly when it is `1` or `-1`. -/
-theorem im_eq_zero_iff (z : Circle) : (z : ℂ).im = 0 ↔ z ∈ P := by
-  constructor
-  · intro h
-    have hn : (z : ℂ).re * (z : ℂ).re = 1 := by
-      simpa [normSq_apply, h] using Circle.normSq_coe z
-    rcases mul_self_eq_one_iff.mp hn with h1 | h1
-    · exact .inl (Subtype.ext (Complex.ext (by simpa using h1) (by simpa using h)))
-    · exact .inr (Subtype.ext (Complex.ext (by simpa using h1) (by simpa using h)))
-  · rintro (rfl | rfl) <;> simp
-
 /-- The reflection `z ↦ -z⁻¹ = -conj z`, which fixes the imaginary part and exchanges `1` and
 `-1`. -/
 abbrev reflect (z : Circle) : Circle := -z⁻¹
@@ -62,7 +52,8 @@ theorem im_reflect (z : Circle) : (reflect z : ℂ).im = (z : ℂ).im := by
 noncomputable def arcReversalFun (y : (Pᶜ : Set Circle)) : (Pᶜ : Set Circle) :=
   if ((y : Circle) : ℂ).im < 0 then
     ⟨reflect y, by
-      rw [mem_compl_iff, ← im_eq_zero_iff, im_reflect, im_eq_zero_iff]
+      rw [mem_compl_iff, mem_insert_iff, mem_singleton_iff, ← Circle.im_coe_eq_zero_iff,
+        im_reflect, Circle.im_coe_eq_zero_iff]
       exact y.property⟩
   else y
 
@@ -94,7 +85,7 @@ theorem isClopen_lowerArc : IsClopen {y : (Pᶜ : Set Circle) | ((y : Circle) : 
   have : {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im < 0} =
       {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im ≤ 0} := by
     ext y
-    have hne : ((y : Circle) : ℂ).im ≠ 0 := fun h ↦ y.property ((im_eq_zero_iff _).mp h)
+    have hne : ((y : Circle) : ℂ).im ≠ 0 := fun h ↦ y.property ((Circle.im_coe_eq_zero_iff _).mp h)
     simp only [Set.mem_ofPred_eq]
     exact ⟨fun h ↦ h.le, fun h ↦ lt_of_le_of_ne h hne⟩
   rw [this]
@@ -126,11 +117,10 @@ theorem not_exists_continuous_extension :
   rintro ⟨F, hF, hext⟩
   have hlim : Tendsto (fun t ↦ F (Circle.exp t)) (𝓝 0) (𝓝 (F 1)) := by
     simpa [Function.comp_def] using (hF.comp Circle.exp.continuous).tendsto 0
+  have him : ∀ t : ℝ, ((Circle.exp t : Circle) : ℂ).im = Real.sin t := fun t ↦
+    exp_ofReal_mul_I_im t
   have hmem : ∀ t : ℝ, Real.sin t ≠ 0 → Circle.exp t ∈ (Pᶜ : Set Circle) := fun t ht h ↦
-    ht (by simpa [Circle.coe_exp, exp_mul_I, ← ofReal_cos, ← ofReal_sin] using
-      (im_eq_zero_iff _).mpr h)
-  have him : ∀ t : ℝ, ((Circle.exp t : Circle) : ℂ).im = Real.sin t := fun t ↦ by
-    simp [Circle.coe_exp, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
+    ht (by rw [← him]; exact (Circle.im_coe_eq_zero_iff _).mpr h)
   -- along the upper arc
   have hup : F 1 = 1 := by
     have hev : (fun t ↦ F (Circle.exp t)) =ᶠ[𝓝[>] 0] fun t ↦ Circle.exp t := by
