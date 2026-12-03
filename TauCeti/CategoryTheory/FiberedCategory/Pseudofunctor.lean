@@ -125,8 +125,9 @@ noncomputable def pseudofunctorStrongTransCompIso :
     simp only [categoryStruct_comp_naturality_hom]
     exact Cat.rightUnitor_trans_leftUnitor_symm_trans_modification
       (Cat.Hom.isoMk (L.pullbackIso L' f.as.unop)) (Cat.Hom.isoMk (L'.pullbackIso L'' f.as.unop))
-      (Cat.Hom.isoMk (L.pullbackIso L'' f.as.unop)) fun a ↦
-        congr($(L.pullbackIso_trans L' L'' f.as.unop).hom.app a)
+      (Cat.Hom.isoMk (L.pullbackIso L'' f.as.unop)) fun a ↦ by
+        simpa only [Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans, Iso.trans_hom,
+          NatTrans.comp_app] using congr($(L.pullbackIso_trans L' L'' f.as.unop).hom.app a)
 
 @[simp]
 lemma pseudofunctorStrongTransSelfIso_hom_as_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
