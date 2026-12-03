@@ -651,6 +651,22 @@ theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedCommRing R] [IsUltram
     (f := fun _ ↦ x) (g := fun _ ↦ y) (M := fun _ ↦ r) hδ
     (fun _ _ ↦ hx) (fun _ _ ↦ hy) (fun _ _ ↦ hxy)
 
+/-- In an ultrametric seminormed ring, elements `x, y` in the closed unit ball satisfy
+`‖x ^ n - y ^ n‖ ≤ ‖x - y‖` for every `n : ℕ`. Neither commutativity nor `‖1‖ = 1` is needed. -/
+theorem norm_pow_sub_pow_le_norm_sub {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
+    {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
+    ‖x ^ n - y ^ n‖ ≤ ‖x - y‖ := by
+  induction n with
+  | zero => simp only [pow_zero, sub_self, norm_zero, norm_nonneg]
+  | succ n ih =>
+    have hsplit : x ^ (n + 1) - y ^ (n + 1) = x * (x ^ n - y ^ n) + (x - y) * y ^ n := by
+      rw [pow_succ', pow_succ', mul_sub, sub_mul, sub_add_sub_cancel]
+    rw [hsplit]
+    have h1 : ‖x * (x ^ n - y ^ n)‖ ≤ ‖x - y‖ :=
+      (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)
+    have h2 : ‖(x - y) * y ^ n‖ ≤ ‖x - y‖ := norm_mul_pow_le_of_norm_le_one (x - y) hy n
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h1 h2)
+
 /-- **Monomials in close families of a bounded subring are close.** In an ultrametric seminormed
 commutative ring, let `b` and `y` be families whose members indexed by a finset `s` lie in a
 subring `R₀` with elements of norm at most `N`, and satisfy `‖bᵢ - yᵢ‖ ≤ δ`. Then the monomials
