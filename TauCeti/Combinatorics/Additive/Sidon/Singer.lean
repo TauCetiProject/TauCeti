@@ -25,7 +25,9 @@ residues. The key is that products of two such representatives are values of pol
 of degree at most two, while the minimal polynomial of `θ` has degree three.
 
 * `TauCeti.singerSet` is the set of residues obtained from `θ`.
-* `TauCeti.singerSet_spec` gives its cardinality, Sidon property and unique differences.
+* `TauCeti.card_singerSet` and `TauCeti.isSidon_singerSet` give its cardinality and Sidon property.
+* `TauCeti.existsUnique_sub_mem_singerSet` gives its unique nonzero differences.
+* `TauCeti.singerSet_spec` combines these three properties.
 * `TauCeti.exists_perfect_difference_set` gives Singer's theorem for any finite field.
 
 ## References
@@ -217,11 +219,11 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
     have hcard : Fintype.card F = q ^ 3 := by
       rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := k),
         IntermediateField.adjoin.finrank hint, hdeg]
-    let x : F := ⟨θ, IntermediateField.subset_adjoin k {θ} (Set.mem_singleton θ)⟩
+    let x : F := IntermediateField.AdjoinSimple.gen k θ
     let y := x + algebraMap k F a
     have hy : F.val y = θ + algebraMap k L a := by
       simp only [y, map_add, AlgHom.commutes]
-      rfl
+      simp only [x, IntermediateField.coe_val, IntermediateField.AdjoinSimple.coe_gen]
     have hy0 : y ≠ 0 := by
       intro hz
       have h : θ + algebraMap k L a = 0 := hy.symm.trans (by simp [hz])
@@ -239,10 +241,17 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
 private noncomputable def singerResidue [Finite k] (hθ : orderOf θ = n) (a : Option k) : ZMod m :=
   ((singerFactor_exists_pow hθ a).choose : ℕ)
 
+private theorem singerResidue_spec [Finite k] (hθ : orderOf θ = n) (a : Option k) :
+    ∃ i < n, θ ^ i = aeval θ (singerFactor a) ∧ singerResidue hθ a = (i : ZMod m) := by
+  let hi := (singerFactor_exists_pow hθ a).choose_spec
+  exact ⟨_, hi.1, hi.2, rfl⟩
+
 /-- Any exponent of this representative determines the same residue. -/
 private theorem singerResidue_eq [Finite k] (hθ : orderOf θ = n) {a : Option k} {i : ℕ}
     (hi : θ ^ i = aeval θ (singerFactor a)) : singerResidue hθ a = (i : ZMod m) := by
-  have he := (singerFactor_exists_pow hθ a).choose_spec.2.trans hi.symm
+  obtain ⟨j, -, hj, hres⟩ := singerResidue_spec hθ a
+  rw [hres]
+  have he := hj.trans hi.symm
   have hn : m ∣ n := ⟨q - 1, singer_order_factor k⟩
   have hfin : IsOfFinOrder θ := orderOf_pos_iff.1 (hθ.symm ▸ singer_order_pos k)
   exact (ZMod.natCast_eq_natCast_iff _ _ _).2
@@ -251,10 +260,11 @@ private theorem singerResidue_eq [Finite k] (hθ : orderOf θ = n) {a : Option k
 private theorem singerResidue_injective [Finite k] (hθ : orderOf θ = n) :
     Function.Injective (singerResidue hθ) := by
   intro a b hab
-  simp only [singerResidue] at hab
+  obtain ⟨i, -, hi, hresA⟩ := singerResidue_spec hθ a
+  obtain ⟨j, -, hj, hresB⟩ := singerResidue_spec hθ b
+  rw [hresA, hresB] at hab
   obtain ⟨t, ht⟩ := singer_pow_eq_mul hθ hab
-  rw [(singerFactor_exists_pow hθ a).choose_spec.2,
-    (singerFactor_exists_pow hθ b).choose_spec.2] at ht
+  rw [hi, hj] at ht
   have h := singerFactor_eq_of_aeval_mul hθ (b := none) (d := none) (by
     simpa [singerFactor] using ht)
   rcases h with ⟨h, -⟩ | ⟨ha, hb⟩
@@ -277,47 +287,55 @@ private theorem singerSet_eq_image [Fintype k] (hθ : orderOf θ = n) :
     cases a with
     | none => exact .inl hzero
     | some a =>
-      obtain ⟨i, hi, hp⟩ := singerFactor_exists_pow hθ (some a)
+      obtain ⟨i, hi, hp, hres⟩ := singerResidue_spec hθ (some a)
       have he : θ ^ i = θ + algebraMap k L a := by simpa [singerFactor] using hp
-      exact .inr ⟨i, hi, ⟨a, by rw [he, add_sub_cancel_left]⟩, (singerResidue_eq hθ hp).symm⟩
+      exact .inr ⟨i, hi, ⟨a, by rw [he, add_sub_cancel_left]⟩, hres.symm⟩
 
-private theorem singerSet_card [Finite k] (hθ : orderOf θ = n) :
+/-- Singer's set has `q + 1` elements when `θ` has order `q³ - 1`. -/
+theorem card_singerSet [Finite k] (hθ : orderOf θ = n) :
     (singerSet k θ).card = q + 1 := by
   classical
   have : Fintype k := Fintype.ofFinite k
   rw [singerSet_eq_image hθ, card_image_of_injective _ (singerResidue_injective hθ), card_univ,
     Fintype.card_option, Nat.card_eq_fintype_card]
 
-private theorem singerSet_isSidon [Finite k] (hθ : orderOf θ = n) :
+/-- Singer's set is a Sidon set when `θ` has order `q³ - 1`. -/
+theorem isSidon_singerSet [Finite k] (hθ : orderOf θ = n) :
     (singerSet k θ).IsSidon := by
   classical
   have : Fintype k := Fintype.ofFinite k
   rw [singerSet_eq_image hθ, isSidon_iff]
   simp only [forall_mem_image, mem_univ, true_implies]
   intro a b c d h
-  let i (x : Option k) := (singerFactor_exists_pow hθ x).choose
-  have hi (x : Option k) : θ ^ i x = aeval θ (singerFactor x) :=
-    (singerFactor_exists_pow hθ x).choose_spec.2
-  obtain ⟨t, ht⟩ := singer_pow_eq_mul hθ (i := i a + i b) (j := i c + i d) (by
-    simpa only [Nat.cast_add, singerResidue] using h)
-  simp only [pow_add, hi] at ht
+  obtain ⟨i, -, hi, ha⟩ := singerResidue_spec hθ a
+  obtain ⟨j, -, hj, hb⟩ := singerResidue_spec hθ b
+  obtain ⟨r, -, hr, hc⟩ := singerResidue_spec hθ c
+  obtain ⟨s, -, hs, hd⟩ := singerResidue_spec hθ d
+  obtain ⟨t, ht⟩ := singer_pow_eq_mul hθ (i := i + j) (j := r + s) (by
+    simpa only [Nat.cast_add, ha, hb, hc, hd] using h)
+  simp only [pow_add, hi, hj, hr, hs] at ht
   rcases singerFactor_eq_of_aeval_mul hθ ht with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact .inl ⟨rfl, rfl⟩
   · exact .inr ⟨rfl, rfl⟩
+
+/-- For a generator of order `q³ - 1`, every nonzero residue modulo `q² + q + 1` is the
+difference of a unique ordered pair from Singer's set. -/
+theorem existsUnique_sub_mem_singerSet [Finite k] (hθ : orderOf θ = n)
+    {g : ZMod m} (hg : g ≠ 0) : ∃! ab : ZMod m × ZMod m,
+      ab.1 ∈ singerSet k θ ∧ ab.2 ∈ singerSet k θ ∧ ab.1 - ab.2 = g := by
+  have : NeZero m := ⟨by omega⟩
+  refine (isSidon_singerSet hθ).existsUnique_sub_of_card_mul_card_sub_one_eq ?_ hg
+  rw [card_singerSet hθ, Nat.card_zmod]
+  simp only [Nat.add_sub_cancel]
+  ring
 
 /-- For a generator of order `q³ - 1`, Singer's set has size `q + 1`, is Sidon and represents
 each nonzero residue modulo `q² + q + 1` as a unique ordered difference. -/
 theorem singerSet_spec [Finite k] (hθ : orderOf θ = n) :
     (singerSet k θ).card = q + 1 ∧ (singerSet k θ).IsSidon ∧
       ∀ g : ZMod m, g ≠ 0 → ∃! ab : ZMod m × ZMod m,
-        ab.1 ∈ singerSet k θ ∧ ab.2 ∈ singerSet k θ ∧ ab.1 - ab.2 = g := by
-  have : NeZero m := ⟨by omega⟩
-  have hc := singerSet_card hθ
-  have hs := singerSet_isSidon hθ
-  refine ⟨hc, hs, fun _ hg => hs.existsUnique_sub_of_card_mul_card_sub_one_eq ?_ hg⟩
-  rw [hc, Nat.add_sub_cancel, Nat.card_eq_fintype_card (α := ZMod m), ZMod.card,
-    Nat.add_sub_cancel]
-  ring
+        ab.1 ∈ singerSet k θ ∧ ab.2 ∈ singerSet k θ ∧ ab.1 - ab.2 = g :=
+  ⟨card_singerSet hθ, isSidon_singerSet hθ, fun _ hg => existsUnique_sub_mem_singerSet hθ hg⟩
 
 variable (k) in
 /-- **Singer's theorem.** For a finite field with `q` elements there is a Sidon set of size
