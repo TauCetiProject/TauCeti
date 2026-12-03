@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Pushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Pushforward of bundle-valued distribution densities along smooth maps
@@ -45,6 +46,14 @@ cutoff pullbacks along `f` (`TauCeti.BundleTest.Pullback.isCutoffPullback_cutoff
 the pushforward, its cutoff independence, support bounds and linearity specialize the generic
 results for `TauCeti.BundleTest.IsCutoffPullback`, shared with the scalar pushforward.
 
+The pushforward is functorial. The fibres of the pullback `id*V` along the identity are those of
+`V`, and the fibres of the iterated pullback `f*(g*V)` are those of the pullback `(g ∘ f)*V` along
+a composite, so their tests are identified (`TauCeti.BundleTest.Pullback.idTestCLM`,
+`TauCeti.BundleTest.Pullback.compTestCLM`). Through these identifications, the pushforward along the
+identity is the identity (`TauCeti.BundleTest.Pullback.pushforward_id`), and pushing forward along
+`f` and then along `g` is pushing forward along `g ∘ f`
+(`TauCeti.BundleTest.Pullback.pushforward_pushforward`).
+
 ## Main declarations
 
 * `TauCeti.BundleTest.Pullback.cutoffCompCLM`: the cutoff pullback `s ↦ χ f^*s` of tests.
@@ -55,6 +64,10 @@ results for `TauCeti.BundleTest.IsCutoffPullback`, shared with the scalar pushfo
   `TauCeti.BundleTest.Pullback.pushforward_apply_eq_cutoffCompCLM` and
   `TauCeti.BundleTest.Pullback.pushforward_eq_cutoffPushforwardCLM`.
 * `TauCeti.BundleTest.Pullback.dsupport_pushforward_subset`: `supp (f_* T) ⊆ f (supp T)`.
+* `TauCeti.BundleTest.Pullback.idTestCLM`, `TauCeti.BundleTest.Pullback.compTestCLM`: the tests of
+  `V` as tests of `id*V`, and the tests of `(g ∘ f)*V` as tests of `f*(g*V)`.
+* `TauCeti.BundleTest.Pullback.pushforward_id`,
+  `TauCeti.BundleTest.Pullback.pushforward_pushforward`: functoriality of the pushforward.
 
 ## References
 
@@ -323,6 +336,158 @@ theorem cutoffPushforwardCLM_delta (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompact
 
 end Dual
 
+/-! ### Tests of pullbacks along the identity and along composites -/
+
+section PullbackTests
+
+variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [LocallyCompactSpace E'']
+  [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z] [ChartedSpace H'' Z]
+  [IsManifold K ∞ Z]
+  {V' : Z → Type*} [∀ z, AddCommGroup (V' z)] [∀ z, Module ℝ (V' z)] [∀ z, TopologicalSpace (V' z)]
+  [TopologicalSpace (TotalSpace F V')] [FiberBundle F V'] [VectorBundle ℝ F V']
+  [ContMDiffVectorBundle ∞ F V' K]
+
+omit [∀ y, Module ℝ (V y)] [VectorBundle ℝ F V] [LocallyCompactSpace E'] [IsManifold J ∞ Y]
+  [ContMDiffVectorBundle ∞ F V J] in
+/-- The map of total spaces from `V` to its pullback `id*V` along the identity, the identity on
+every fibre `V y = (id*V) y`, is smooth. -/
+private theorem contMDiff_mk_idPullback :
+    ContMDiff (J.prod 𝓘(ℝ, F)) (J.prod 𝓘(ℝ, F)) ∞ fun p : TotalSpace F V ↦
+      TotalSpace.mk' F (E := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
+        p.proj p.snd :=
+  (Bundle.Pullback.contMDiff_iff (E := V)
+    (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) contMDiff_id).2
+    ⟨contMDiff_proj V, contMDiff_id⟩
+
+/-- The linear map underlying `TauCeti.BundleTest.Pullback.idTestCLM`. -/
+private def idTestLinearMap :
+    BundleTest J F V →ₗ[ℝ]
+      BundleTest J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) :=
+  (ofCompactlySupported J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
+    ).toLinearMap ∘ₗ
+  ContMDiffSection.mapCompactlySupported (V := V)
+    (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
+    (fun _ ↦ LinearMap.id) contMDiff_mk_idPullback ∘ₗ (ofCompactlySupported J F V).symm.toLinearMap
+
+omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [ContMDiffVectorBundle ∞ F V J] in
+private theorem idTestLinearMap_apply (s : BundleTest J F V) (y : Y) :
+    idTestLinearMap s y = s y := by
+  simp only [idTestLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    LinearEquiv.symm_apply_apply]
+  -- The fibre maps are identities between fibres which are equal by definition, so the goal is
+  -- not type-correct at the transparency `rw` uses; the equations are composed as terms instead.
+  exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
+    (ContMDiffSection.mapLinearMap_apply _ _ _ _)
+
+/-- The **tests of `V` as tests of its pullback `id*V` along the identity**: the fibre `(id*V) y`
+is `V y`, and a test `s` of `V` is the test `y ↦ s y` of `id*V`. -/
+def idTestCLM :
+    BundleTest J F V →L[ℝ]
+      BundleTest J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) where
+  toLinearMap := idTestLinearMap
+  cont := continuous_of_apply_eq_pullback (V := V)
+    (V' := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
+    ContMDiffMap.id (fun _ v ↦ v) contMDiff_id _ idTestLinearMap_apply fun K ↦
+      ⟨K, fun s hs ↦ by
+        refine (closure_mono fun y hy ↦ ?_).trans hs
+        exact mt (fun h ↦ (idTestLinearMap_apply s y).trans h) hy⟩
+
+-- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle `ofClass id *ᵖ V` in
+-- the type of the left-hand side, so tagging this theorem is a `simpNF` violation.
+/-- The test `idTestCLM s` of `id*V` has the values of the test `s` of `V`. -/
+theorem idTestCLM_apply (s : BundleTest J F V) (y : Y) : idTestCLM s y = s y :=
+  idTestLinearMap_apply s y
+
+omit [LocallyCompactSpace E] [IsManifold I ∞ X] [LocallyCompactSpace E'] [IsManifold J ∞ Y]
+  [LocallyCompactSpace E''] [IsManifold K ∞ Z] [∀ z, Module ℝ (V' z)]
+  [VectorBundle ℝ F V'] [ContMDiffVectorBundle ∞ F V' K] in
+/-- The map of total spaces from the pullback `(g ∘ f)*V'` along a composite to the iterated
+pullback `f*(g*V')`, the identity on every fibre `V' (g (f x))`, is smooth. -/
+private theorem contMDiff_mk_compPullback (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) :
+    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
+      fun p : TotalSpace F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') ↦
+        TotalSpace.mk' F (E := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
+          p.proj p.snd := by
+  refine (Bundle.Pullback.contMDiff_iff (E := (ContinuousMap.ofClass g) *ᵖ V')
+    (ContinuousMap.ofClass f) f.contMDiff).2 ⟨contMDiff_proj _, ?_⟩
+  -- Read in `g*V'`, the map is `p ↦ (f p.proj, p.snd)`, and read in `V'` it is the canonical map
+  -- of `(g ∘ f)*V'` to `V'`.
+  exact (Bundle.Pullback.contMDiff_iff (E := V') (ContinuousMap.ofClass g) g.contMDiff).2
+    ⟨f.contMDiff.comp (contMDiff_proj _), Bundle.Pullback.contMDiff_lift (E := V')
+      (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff⟩
+
+/-- The linear map underlying `TauCeti.BundleTest.Pullback.compTestCLM`. -/
+private def compTestLinearMap (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) :
+    BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') →ₗ[ℝ]
+      BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) :=
+  (ofCompactlySupported I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
+    ).toLinearMap ∘ₗ
+  ContMDiffSection.mapCompactlySupported (V := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
+    (W := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
+    (fun _ ↦ LinearMap.id) (contMDiff_mk_compPullback g f) ∘ₗ
+  (ofCompactlySupported I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')).symm.toLinearMap
+
+omit [LocallyCompactSpace E] [IsManifold I ∞ X] [LocallyCompactSpace E'] [IsManifold J ∞ Y]
+  [LocallyCompactSpace E''] [IsManifold K ∞ Z] [ContMDiffVectorBundle ∞ F V' K] in
+private theorem compTestLinearMap_apply (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+    (s : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) (x : X) :
+    compTestLinearMap g f s x = s x := by
+  simp only [compTestLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply, LinearEquiv.symm_apply_apply]
+  -- The fibre maps are identities between fibres which are equal by definition, so the goal is
+  -- not type-correct at the transparency `rw` uses; the equations are composed as terms instead.
+  exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
+    (ContMDiffSection.mapLinearMap_apply _ _ _ _)
+
+/-- The **tests of `(g ∘ f)*V'` as tests of the iterated pullback `f*(g*V')`**, for smooth maps
+`f : X → Y` and `g : Y → Z`: both fibres over `x` are `V' (g (f x))`, and a test `s` of
+`(g ∘ f)*V'` is the test `x ↦ s x` of `f*(g*V')`. -/
+def compTestCLM (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) :
+    BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') →L[ℝ]
+      BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) where
+  toLinearMap := compTestLinearMap g f
+  cont := continuous_of_apply_eq_pullback (V := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
+    (V' := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
+    ContMDiffMap.id (fun _ v ↦ v)
+    ((contMDiff_mk_compPullback g f).comp (Bundle.Pullback.contMDiff_lift
+      (E := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
+      (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮I, X; I, X⟯)) contMDiff_id))
+    _ (compTestLinearMap_apply g f) fun K ↦
+      ⟨K, fun s hs ↦ by
+        refine (closure_mono fun x hx ↦ ?_).trans hs
+        exact mt (fun h ↦ (compTestLinearMap_apply g f s x).trans h) hx⟩
+
+omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [LocallyCompactSpace E''] [IsManifold K ∞ Z] in
+-- Not `@[simp]`, for the same reason as `TauCeti.BundleTest.Pullback.idTestCLM_apply`.
+/-- The test `compTestCLM g f s` of `f*(g*V')` has the values of the test `s` of `(g ∘ f)*V'`. -/
+theorem compTestCLM_apply (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+    (s : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) (x : X) :
+    compTestCLM g f s x = s x :=
+  compTestLinearMap_apply g f s x
+
+/-- Along the identity, the cutoff pullback of a test is its product with the cutoff, read in
+`id*V`. -/
+theorem cutoffCompCLM_id (χ : C^∞⟮J, Y; ℝ⟯) (hχ : HasCompactSupport χ) (s : BundleTest J F V) :
+    cutoffCompCLM χ hχ ContMDiffMap.id s = idTestCLM (smulLeftCLM χ s) := by
+  ext y
+  rw [cutoffCompCLM_apply, idTestCLM_apply, smulLeftCLM_apply]
+  -- The two sides are `χ y • s y`, in the fibres `(id*V) y` and `V y`, equal by definition.
+  rfl
+
+/-- **Cutoff pullbacks compose**: pulling a test back along `g` with the cutoff `χ'` and then along
+`f` with the cutoff `χ` is pulling it back along `g ∘ f` with the cutoff `χ · (χ' ∘ f)`, read in the
+iterated pullback `f*(g*V')`. -/
+theorem cutoffCompCLM_cutoffCompCLM (χ' : C^∞⟮J, Y; ℝ⟯) (hχ' : HasCompactSupport χ')
+    (g : C^∞⟮J, Y; K, Z⟯) (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (s : BundleTest K F V') :
+    cutoffCompCLM χ hχ f (cutoffCompCLM χ' hχ' g s) =
+      compTestCLM g f (cutoffCompCLM (χ * χ'.comp f) hχ.mul_right (g.comp f) s) := by
+  ext x
+  rw [cutoffCompCLM_apply, cutoffCompCLM_apply, compTestCLM_apply, cutoffCompCLM_apply]
+  exact smul_smul (χ x) (χ' (f x)) (s (g (f x)))
+
+end PullbackTests
+
 variable [FiniteDimensional ℝ E]
 
 /-! ### The pushforward -/
@@ -434,5 +599,94 @@ theorem pushforward_delta (x : X) (ℓ : V (f x) →L[ℝ] W)
   rw [hχ.self_of_nhdsSet x (mem_singleton x), one_smul]
 
 end Pushforward
+
+/-! ### Functoriality -/
+
+section Functoriality
+
+variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [LocallyCompactSpace E'']
+  [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z] [ChartedSpace H'' Z]
+  [IsManifold K ∞ Z]
+  {V' : Z → Type*} [∀ z, AddCommGroup (V' z)] [∀ z, Module ℝ (V' z)] [∀ z, TopologicalSpace (V' z)]
+  [TopologicalSpace (TotalSpace F V')] [FiberBundle F V'] [VectorBundle ℝ F V']
+  [ContMDiffVectorBundle ∞ F V' K]
+
+variable [T2Space X] {W : Type*} [AddCommGroup W] [Module ℝ W]
+  [TopologicalSpace W] [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] [LocallyConvexSpace ℝ W]
+
+/-! #### The pushforward along the identity and along composites -/
+
+omit [FiniteDimensional ℝ E] [T2Space X] [LocallyConvexSpace ℝ W] [LocallyCompactSpace E']
+  [IsManifold J ∞ Y] [LocallyCompactSpace E''] [IsManifold K ∞ Z] in
+/-- The identification `TauCeti.BundleTest.Pullback.compTestCLM` of the tests of `(g ∘ f)*V'` and
+of `f*(g*V')` keeps supports, so reading a functional on the tests of `f*(g*V')` on those of
+`(g ∘ f)*V'` does not enlarge its support. -/
+theorem dsupport_precompCompactConvergenceCLM_compTestCLM_subset (g : C^∞⟮J, Y; K, Z⟯)
+    (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) →L_c[ℝ]
+      W) :
+    dsupport ⇑((compTestCLM g f).precompCompactConvergenceCLM W T) ⊆ dsupport ⇑T := by
+  have h : ⇑((compTestCLM g f).precompCompactConvergenceCLM W T) = ⇑T ∘ ⇑(compTestCLM g f) :=
+    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
+  rw [h]
+  refine dsupport_comp_subset_dsupport ⇑T fun s ↦ closure_mono fun x hx ↦ ?_
+  exact mt (fun h ↦ (compTestCLM_apply g f s x).trans h) hx
+
+
+omit [FiniteDimensional ℝ E] [T2Space X] in
+/-- **The pushforward along the identity.** Pushing a functional `T` on the tests of `id*V` forward
+along the identity of `Y` gives `T` itself, read on the tests of `V` through the identification
+`TauCeti.BundleTest.Pullback.idTestCLM` of the fibres `(id*V) y = V y`. -/
+theorem pushforward_id [FiniteDimensional ℝ E'] [T2Space Y]
+    {T : BundleTest J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) →L_c[ℝ]
+      W}
+    (hT : IsProperOnSupport ⇑T (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) :
+    pushforward T hT = idTestCLM.precompCompactConvergenceCLM W T := by
+  ext s
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  exact pushforward_apply_of_eventuallyEq hT s fun _ _ ↦
+    Eventually.of_forall fun z ↦ idTestCLM_apply s z
+
+/-- **Functoriality of the pushforward.** For smooth maps `f : X → Y` and `g : Y → Z` and a
+functional `T` on the tests of the iterated pullback `f*(g*V')`, with `f` and `g ∘ f` proper on the
+support of `T`, pushing `T` forward along `f` and then along `g` is pushing it forward along
+`g ∘ f`, `T` being read on the tests of `(g ∘ f)*V'` through the identification
+`TauCeti.BundleTest.Pullback.compTestCLM` of the fibres `(f*(g*V')) x = ((g ∘ f)*V') x`. -/
+theorem pushforward_pushforward [FiniteDimensional ℝ E'] [T2Space Y] {g : C^∞⟮J, Y; K, Z⟯}
+    {f : C^∞⟮I, X; J, Y⟯}
+    {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) →L_c[ℝ] W}
+    (hT : IsProperOnSupport ⇑T f) (hgfT : IsProperOnSupport ⇑T (g.comp f))
+    (hgT : IsProperOnSupport ⇑(pushforward T hT) g := isProperOnSupport_pushforward hT hgfT)
+    (hgfT' : IsProperOnSupport ⇑((compTestCLM g f).precompCompactConvergenceCLM W T) (g.comp f) :=
+      hgfT.mono (dsupport_precompCompactConvergenceCLM_compTestCLM_subset g f T)) :
+    pushforward (pushforward T hT) hgT =
+      pushforward ((compTestCLM g f).precompCompactConvergenceCLM W T) hgfT' := by
+  ext s
+  -- The part `L` of the support of `T` over `supp s` is compact, and so is its image in `Y`.
+  set L := dsupport ⇑T ∩ (g.comp f) ⁻¹' closure {z | s z ≠ 0}
+  have hL : IsCompact L := hgfT.isCompact s.isCompact_tsupport
+  obtain ⟨χ, hχc, hχ⟩ := hL.exists_contMDiffMap_one_nhds_hasCompactSupport I
+  obtain ⟨χ', hχc', hχ'⟩ :=
+    (hL.image f.contMDiff.continuous).exists_contMDiffMap_one_nhds_hasCompactSupport J
+  -- `f (supp T) ∩ g⁻¹(supp s)` is the image of `L`.
+  have hfL : f '' dsupport ⇑T ∩ g ⁻¹' closure {z | s z ≠ 0} = f '' L := by
+    rw [← image_inter_preimage, preimage_preimage]
+    simp_rw [L, ← ContMDiffMap.comp_apply g f]
+  -- Pull `s` back to `Y` with the cutoff `χ'`, which is one near the image of `L`.
+  have h₁ : pushforward (pushforward T hT) hgT s = pushforward T hT (cutoffCompCLM χ' hχc' g s) :=
+    pushforward_apply_of_eventuallyEq hgT s fun _ hy ↦ cutoffCompCLM_eventuallyEq hχc' g s
+      (by rwa [hfL]) (dsupport_pushforward_subset hT hy)
+  -- Pull `s` back to `X` with the cutoff `χ`, which is one near `L`.
+  have h₂ := pushforward_apply_eq_cutoffCompCLM hgfT' s hχc (hχ.filter_mono (nhdsSet_mono
+    (inter_subset_inter_left _ (dsupport_precompCompactConvergenceCLM_compTestCLM_subset g f T))))
+  rw [h₁, h₂, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  refine pushforward_apply_of_eventuallyEq hT _ fun x hx ↦ ?_
+  filter_upwards [cutoffCompCLM_eventuallyEq hχc (g.comp f) s hχ hx,
+    (f.contMDiff.continuous.tendsto x).eventually (cutoffCompCLM_eventuallyEq hχc' g s
+      (S := f '' dsupport ⇑T) (by rwa [hfL]) ⟨x, hx, rfl⟩)] with z h h'
+  -- Both sides are `s (g (f z))` near `x`.
+  exact ((compTestCLM_apply g f _ z).trans h).trans h'.symm
+
+end Functoriality
 
 end TauCeti.BundleTest.Pullback
