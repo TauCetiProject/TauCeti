@@ -50,7 +50,7 @@ manifold has an Ehresmann connection (`Manifold.IsSubmersion.exists_isEhresmannC
 
 ## Main results
 
-* `TauCeti.IsEhresmannConnection.restrict`: the horizontal distribution restricted to the
+* `TauCeti.IsEhresmannConnection.restrictPreimage`: the horizontal distribution restricted to the
   preimage of an open subset is an Ehresmann connection on the restricted map.
 * `TauCeti.IsEhresmannConnection.projection_apply_eq_horizontalLift`,
   `TauCeti.IsEhresmannConnection.projection_ker_apply`: the horizontal part of a tangent vector `v`
@@ -116,22 +116,15 @@ variable {f : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
 /-- Restricting an Ehresmann connection over an open subset `U` of the base gives an Ehresmann
 connection on `f ⁻¹' U → U`. Under the tangent-space identifications of open submanifolds, the
 horizontal spaces are unchanged and still complement the kernel of the differential. -/
-theorem restrict (hD : IsEhresmannConnection I J n f D) (U : TopologicalSpace.Opens B) :
+theorem restrictPreimage (hD : IsEhresmannConnection I J n f D) (U : TopologicalSpace.Opens B) :
     IsEhresmannConnection (P := TopologicalSpace.Opens.comap ⟨f, hD.mdifferentiable.continuous⟩ U)
       (B := U) I J n ((U : Set B).restrictPreimage f) (fun x ↦ D x) := by
   let V := TopologicalSpace.Opens.comap ⟨f, hD.mdifferentiable.continuous⟩ U
-  have hd (x : V) :
-      mfderiv (M := V) (M' := U) I J ((U : Set B).restrictPreimage f) x =
-        mfderiv I J f x :=
-    ContinuousLinearMap.ext fun v ↦ Manifold.mfderiv_restrictPreimage_apply
-      hD.mdifferentiable.continuous U v
-  have hdiff : MDifferentiable (M := V) (M' := U) I J ((U : Set B).restrictPreimage f) :=
-    fun x ↦ Manifold.mdifferentiableAt_subtype_val_comp_iff.mp
-      (Manifold.mdifferentiableAt_comp_subtype_val_iff.mpr (hD.mdifferentiable x))
-  refine ⟨hdiff, fun x ↦ ?_, fun x ↦ ?_, ?_⟩
-  · rw [hd x]
+  refine ⟨?_, fun x ↦ ?_, fun x ↦ ?_, ?_⟩
+  · exact Manifold.mdifferentiable_restrictPreimage hD.mdifferentiable U
+  · rw [Manifold.mfderiv_restrictPreimage hD.mdifferentiable.continuous U]
     exact hD.isCompl_ker x
-  · rw [hd x]
+  · rw [Manifold.mfderiv_restrictPreimage hD.mdifferentiable.continuous U]
     exact hD.surjective_mfderiv x
   · simpa only [Submodule.comap_mfderiv_subtype_val] using
       hD.isContMDiffDistribution.comap_mfderiv_subtypeVal V
