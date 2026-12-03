@@ -14,6 +14,8 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
+The trace of the Laplacian is twice the number of edges
+(`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
 -/
 

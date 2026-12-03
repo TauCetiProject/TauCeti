@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
