@@ -156,26 +156,26 @@ theorem coe_subgroupMap_symm_apply (e : G ≃ₜ* H) (K : Subgroup G)
   (rfl)
 
 /-- If a subgroup maps onto a specified subgroup under a topological group isomorphism,
-`subgroupMap` gives a topological isomorphism between them. -/
+transport `ContinuousMulEquiv.subgroupMap` along the equality of subgroups. -/
 def subgroupMapOfEq (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
-    (h : S.map ((e : G ≃* H) : G →* H) = T) : S ≃ₜ* T where
-  toMulEquiv := (e.toMulEquiv.subgroupMap S).trans (MulEquiv.subgroupCongr h)
-  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
+    (h : S.map ((e : G ≃* H) : G →* H) = T) : S ≃ₜ* T :=
+  h ▸ e.subgroupMap S
 
 /-- The forward map of `subgroupMapOfEq` applies the ambient isomorphism. -/
 @[simp]
 theorem subgroupMapOfEq_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
     (h : S.map ((e : G ≃* H) : G →* H) = T) (x : S) :
-    (e.subgroupMapOfEq S h x : H) = e x :=
-  (rfl)
+    (e.subgroupMapOfEq S h x : H) = e x := by
+  cases h
+  exact e.coe_subgroupMap_apply S x
 
 /-- The inverse map of `subgroupMapOfEq` applies the inverse ambient isomorphism. -/
 @[simp]
 theorem subgroupMapOfEq_symm_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
     (h : S.map ((e : G ≃* H) : G →* H) = T) (x : T) :
-    ((e.subgroupMapOfEq S h).symm x : G) = e.symm x :=
-  (rfl)
+    ((e.subgroupMapOfEq S h).symm x : G) = e.symm x := by
+  cases h
+  exact e.coe_subgroupMap_symm_apply S x
 
 /-- A topological group isomorphism carrying a normal subgroup onto a normal subgroup induces an
 isomorphism of the quotient topological groups.  This is `QuotientGroup.congr` together with the
