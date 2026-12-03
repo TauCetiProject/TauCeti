@@ -67,6 +67,8 @@ with no condition on the lower parameters.
   termwise differentiated series.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton` — the derivative of `₀F₁(; b; z)` is
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
+* `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
+  `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
 * `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
   `AnalyticAt.regularizedHGFun_zero_singleton`,
   `DifferentiableWithinAt.regularizedHGFun_zero_singleton`,
@@ -86,6 +88,8 @@ with no condition on the lower parameters.
 * `Complex.regularizedHGFunCoeff_one_left` — the coefficients `1 / ∏ᵢ Γ(bᵢ + n)` of
   `₁F_q(1; b; z) / ∏ᵢ Γ(bᵢ)`, with the cases `Complex.regularizedHGFunCoeff_one_singleton` (the
   Kummer function `𝐌(1, b, z) = ∑ zⁿ / Γ(b + n)`) and `Complex.regularizedHGFunCoeff_one_pair`.
+* `Complex.hasSum_regularizedHGFun_one_pair` — the series
+  `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))` of `𝐅₁₂(b₁, b₂; −z²/4)`.
 * `Complex.sum_regularizedHGFunCoeff_zero_singleton_mul` and
   `Complex.hasSum_regularizedHGFun_zero_singleton_mul` — the Cauchy product series of
   `₀F₁(; a; z) ₀F₁(; b; z)`, absolutely convergent by
@@ -429,6 +433,14 @@ theorem regularizedHGFunCoeff_one_left (b : Multiset ℂ) (n : ℕ) :
   simpa [regularizedHGFunCoeff, ascPochhammer_eval_one] using
     div_mul_cancel_left₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero) (b.map (Gamma <| · + n)).prod
 
+/-- The derivative of `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`, for all complex `b`
+and `A`. -/
+theorem hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b A z : ℂ) :
+    HasDerivAt (fun w : ℂ ↦ regularizedHGFun 0 {b} (A * w ^ 2))
+      (2 * A * z * regularizedHGFun 0 {b + 1} (A * z ^ 2)) z :=
+  ((hasDerivAt_regularizedHGFun_zero_singleton b (A * z ^ 2)).comp z
+    (((hasDerivAt_id z).pow 2).const_mul A)).congr_deriv (by simp only [id]; ring)
+
 /-- The coefficients of the Kummer function `𝐌(1, b, z) = ₁F₁(1; b; z) / Γ(b)` are
 `1 / Γ(b + n)`. -/
 @[simp]
@@ -442,6 +454,23 @@ theorem regularizedHGFunCoeff_one_singleton (b : ℂ) (n : ℕ) :
 theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {1} (b₁ ::ₘ {b₂}) n = (Gamma (b₁ + n))⁻¹ * (Gamma (b₂ + n))⁻¹ := by
   simp [regularizedHGFunCoeff_one_left, mul_comm]
+
+/-- The series of `𝐅₁₂(b₁, b₂; −z²/4) = ₁F₂(1; b₁, b₂; −z²/4) / (Γ(b₁) Γ(b₂))`:
+`∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))`, for all complex `b₁`, `b₂` and `z`.
+
+Adapted from `hasSum_regularized1F2_one` in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Struve/AngerWeber/IntegralAndSeries.lean`. -/
+theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ k * (z / 2) ^ (2 * k) / (Gamma (k + b₁) * Gamma (k + b₂)))
+      (regularizedHGFun {1} {b₁, b₂} (-z ^ 2 / 4)) := by
+  refine (hasSum_regularizedHGFun (by simp) (-z ^ 2 / 4)).congr_fun fun k => ?_
+  have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  -- Writing the argument as `(-1) * (z/2)²` turns its `k`-th power into `(-1)ᵏ (z/2)^{2k}`.
+  have harg : -z ^ 2 / 4 = -1 * (z / 2) ^ 2 := by ring
+  simp only [regularizedHGFunCoeff, Multiset.map_singleton, Multiset.prod_singleton,
+    Multiset.insert_eq_cons, Multiset.map_cons, Multiset.prod_cons, ascPochhammer_eval_one]
+  rw [harg, mul_pow, ← pow_mul, add_comm b₁, add_comm b₂]
+  field_simp
 
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
