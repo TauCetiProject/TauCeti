@@ -131,7 +131,7 @@ theorem compactInductionMap_apply_apply (φ : σ.IntertwiningMap τ)
     (f : σ.compactInduction.toSubmodule) (g : G) :
     (compactInductionMap φ f).val.val g = φ (f.val.val g) := by
   rw [compactInductionMap, IntertwiningMap.codRestrict_apply_coe, IntertwiningMap.comp_apply,
-    Subrepresentation.coe_subtype, coindMap_coe_apply_apply]
+    Subrepresentation.coe_subtype, coe_coindMap_apply_apply]
 end Representation
 
 namespace TauCeti.SmoothRep

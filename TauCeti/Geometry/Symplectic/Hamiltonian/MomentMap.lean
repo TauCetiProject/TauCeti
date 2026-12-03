@@ -81,7 +81,10 @@ tangent to the level at `x` exactly when `df_x` vanishes on every `Z_M x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mem_ker_differential_iff_of_isHamiltonianVectorField`).
 Hence the moment map is conserved along the integral curves of `X` on which `df` vanishes on every
 `Z_M`, as it does for an invariant `f`
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`). For a nondegenerate form
+and a subspace `S` of `𝔤`, the `σ_x`-orthogonal of the orbit directions `S · x` consists of the
+`v` with `dμ_x(v)` vanishing on `S`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`).
 
 The failure of a moment map to be infinitesimally equivariant is measured by its **cocycle**, the
 Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
@@ -495,6 +498,17 @@ theorem ker_differential (h : σ.IsMomentMap a μ) (x : M) :
     InfinitesimalAction.mem_orbitTangent_iff, forall_exists_index, forall_apply_eq_imp_iff,
     SmoothForm.bilinFormAt_apply, h.differential_apply_eq_eval₂, LinearMap.zero_apply]
 
+/-- A tangent vector `v` lies in the `σ_x`-orthogonal of the orbit directions `S · x` of a
+subspace `S` of `𝔤` exactly when `dμ_x(v)` vanishes on `S`: the subspace version of
+`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential`. -/
+theorem mem_orthogonal_map_eval_iff (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) {x : M}
+    {S : Submodule ℝ 𝔤} {v : TangentSpace I x} :
+    v ∈ (hσ.symplecticFormAt x).orthogonal (S.map (a.eval x)) ↔
+      ∀ Z ∈ S, h.differential x v Z = 0 := by
+  simp only [SymplecticForm.mem_orthogonal_iff, Submodule.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, IsNondegenerate.symplecticFormAt_apply,
+    InfinitesimalAction.eval_apply, h.differential_apply_eq_eval₂]
+
 /-- The differential of a moment map along a Hamiltonian vector field `X` of `f`:
 `⟨dμ_x(X x), Z⟩ = -df_x(Z_M x)`. -/
 theorem differential_apply_of_isHamiltonianVectorField (h : σ.IsMomentMap a μ) {f : M → ℝ}
@@ -598,7 +612,7 @@ theorem momentCocycle_apply (σ : SmoothTwoForm I M) (a : InfinitesimalAction �
   simp only [momentCocycle, ← LieModule.Cohomology.twoCochain_val_apply, LinearMap.compr₂_apply,
     LinearMap.sub_apply, LinearMap.compl₁₂_apply, InfinitesimalAction.eval_apply,
     SmoothForm.bilinFormAt_apply, LieHom.coe_toLinearMap, LieModule.toEnd_apply_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The cocycle of `μ` vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = μ(x)(⁅Z, Z'⁆)` for all
 `Z, Z'`: the pointwise infinitesimal-equivariance condition. -/
@@ -621,7 +635,7 @@ theorem momentCocycle_add_const (σ : SmoothTwoForm I M) (a : InfinitesimalActio
   refine DFunLike.ext _ _ fun Z ↦ LinearMap.ext fun Z' ↦ ?_
   simp only [momentCocycle_apply, LieModule.Cohomology.add_apply_apply,
     LieModule.Cohomology.d₁₂_apply_apply_ofTrivial, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [← map_neg, ← map_add]
   congr 1
   ring
@@ -764,7 +778,7 @@ private theorem eval₂_sub_lie_add (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed
     ((a.contMDiff Z x).mdifferentiableAt (by simp))
   rw [(SmoothForm.isClosed_def σ).1 hσ] at hd
   simp only [← SmoothBundleForm.eval₂_apply, h.mvfderiv_eval₂ hσ, ← h.eval₂_apply, hb,
-    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at hd
+    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, FunLike.coe_zero] at hd
   simp only [← lie_skew X Z, map_neg, Pi.neg_apply, SmoothBundleForm.eval₂_neg_left] at hd
   have hj : μ x ⁅X, ⁅Y, Z⁆⁆ + μ x ⁅Y, ⁅Z, X⁆⁆ + μ x ⁅Z, ⁅X, Y⁆⁆ = 0 := by
     rw [← map_add, ← map_add, lie_jacobi, map_zero]

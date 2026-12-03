@@ -112,7 +112,7 @@ theorem coe_integralIdealsAwayConductorToInvertible_eq_spanSingleton
   have hJ' := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.property
   have hγ : Ideal.span {γ} ∈ O.integralIdealsAwayConductor := by
     refine (O.mem_integralIdealsAwayConductor_iff).mpr ⟨fun h => hJ'.1 ?_,
-      Ideal.span_singleton_sup_comap_eq_top
+      Ideal.span_singleton_sup_comap_eq_top isMulTorsion_of_finite
       (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) (hI ▸ hJ'.2)⟩
     rw [hI, Ideal.span_singleton_eq_bot.mpr (Subtype.ext_iff.mp
       (Ideal.span_singleton_eq_bot.mp h))]

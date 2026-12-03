@@ -38,9 +38,11 @@ those chains, a resolution of the ground ring. It also cancels
 (`TauCeti.exists_differential_eq_and_add_eq_of_comp`): if the relative cycles of `g` and of
 `f ∘ g` are relative boundaries, so are those of `f`. This is the two-out-of-three property of
 quasi-isomorphisms that lets a map be compared with a known quasi-isomorphism through a
-quasi-isomorphism into its source. It cancels on the other side as well
+quasi-isomorphism into its source. It cancels on the right as well
 (`TauCeti.exists_differential_eq_and_add_eq_of_comp_right`): if the relative cycles of `f` and of
-`f ∘ g` are relative boundaries, so are those of `g`.
+`f ∘ g` are relative boundaries, so are those of `g`. This is how a map into the chains on a based
+path space is a quasi-isomorphism as soon as its augmentation is one, the path space being
+contractible.
 
 The element form only depends on the chain homotopy class of a map
 (`TauCeti.exists_differential_eq_and_add_eq_of_homotopy`): if `f₁ - f₂ = dN k + k dM` and the
@@ -58,8 +60,8 @@ that a homotopy equivalence is a quasi-isomorphism.
   of complexes are relative boundaries, so are those of their composite.
 * `TauCeti.exists_differential_eq_and_add_eq_of_comp`: if the relative cycles of `g` and of
   `f ∘ g` are relative boundaries, so are those of `f`.
-* `TauCeti.exists_differential_eq_and_add_eq_of_comp_right`: if the relative cycles of `f` and
-  of `f ∘ g` are relative boundaries, so are those of `g`.
+* `TauCeti.exists_differential_eq_and_add_eq_of_comp_right`: if the relative cycles of `f` and of
+  `f ∘ g` are relative boundaries, so are those of `g`.
 * `TauCeti.exists_differential_eq_and_add_eq_of_homotopy`: chain homotopic maps have the same
   property.
 * `TauCeti.exists_differential_eq_and_add_eq_of_homotopyInverse`: a map with a homotopy inverse
@@ -152,11 +154,11 @@ theorem exists_differential_eq_and_add_eq_of_comp_right {K : Type*} [AddCommGrou
     (u : K) (w : M) (hu : dK u = 0) (hw : g u = dM w) :
     ∃ u' w', dK u' = u ∧ g u' + dM w' = w := by
   -- `(u, f w)` is a relative cycle of the composite.
-  obtain ⟨u', y, hu', hy⟩ := hfgrel u (f w) hu (by rw [hw, hf])
-  -- Then `(w - g u', y)` is a relative cycle of `f`.
-  obtain ⟨z, y', hz, -⟩ := hfrel (w - g u') y (by rw [map_sub, ← hg, hu', hw, sub_self])
-    (by rw [map_sub, ← hy, add_sub_cancel_left])
-  exact ⟨u', z, hu', by rw [hz, add_sub_cancel]⟩
+  obtain ⟨u', v, hu', hv⟩ := hfgrel u (f w) hu (by rw [hw, hf])
+  -- Then `(w - g u', v)` is a relative cycle of `f`, and the cycle `w - g u'` is a boundary.
+  obtain ⟨w', v', hw', -⟩ := hfrel (w - g u') v (by rw [map_sub, ← hg, hu', hw, sub_self])
+    (by rw [map_sub, ← hv, add_sub_cancel_left])
+  exact ⟨u', w', hu', by rw [hw', add_sub_cancel]⟩
 
 /-- **Relative cycles only depend on the homotopy class.** Let `f₁, f₂ : M → N` be chain
 homotopic, `f₁ x - f₂ x = dN (k x) + k (dM x)`. If every relative cycle of `f₂` is a relative

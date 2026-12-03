@@ -1072,8 +1072,7 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
     rw [ClassicalSymbol.principal_map, HomogeneousSymbol.coefficient_map, hΨ,
       ClassicalSymbol.principal_properAdjoint, HomogeneousSymbol.coefficient_adjoint,
       hcE1 (c x) rfl η hη hη0]
-    simpa using ContinuousLinearMap.isInvertible_equiv
-      (f := ContinuousLinearEquiv.refl ℂ (EuclideanSpace ℂ (Fin (Module.finrank ℂ W))))
+    simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ W)
   -- Step 6. The reading `η₀` of `ξ` reads back as `ξ`, so `Q` is characteristic neither at `ξ`
   -- nor at `-ξ`.
   have hξη : (innerSL ℝ η₀).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ :=

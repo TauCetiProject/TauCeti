@@ -94,6 +94,25 @@ theorem finrank_initialPlane : finrank ℂ initialPlane = 2 := by
   rw [initialPlane_eq_span_image, ← Finset.coe_pair, finrank_span_image_single]
   rfl
 
+/-- A vector lies in `P₀` exactly when its third coordinate vanishes. -/
+@[simp]
+theorem mem_initialPlane_iff {v : EuclideanSpace ℂ (Fin 3)} : v ∈ initialPlane ↔ v 2 = 0 := by
+  rw [initialPlane, mem_span_pair]
+  refine ⟨?_, fun h ↦ ⟨v 0, v 1, ?_⟩⟩
+  · rintro ⟨x, y, rfl⟩
+    simp
+  · ext i
+    fin_cases i <;> simp [h]
+
+/-- The third diagonal entry of the projector onto a subspace of `P₀` vanishes, since the third
+basis vector is orthogonal to `P₀`. -/
+theorem projectorDiagonal_two_eq_zero_of_le_initialPlane
+    {U : Submodule ℂ (EuclideanSpace ℂ (Fin 3))} (h : U ≤ initialPlane) :
+    U.projectorDiagonal 2 = 0 := by
+  refine (projectorDiagonal_eq_zero_iff _).2 (orthogonal_le h ?_)
+  rw [← projectorDiagonal_eq_zero_iff, projectorDiagonal_initialPlane]
+  simp
+
 /-- The weighted moment map `μ(L₁, P, L) = a diag(Π_{L₁}) + b diag(Π_P) + c diag(Π_L)` of the
 diagonal torus on triples of subspaces of `ℂ³`, the diagonal of the Hermitian matrix
 `a Π_{L₁} + b Π_P + c Π_L`. -/
@@ -127,6 +146,13 @@ theorem moment_mul (r : ℝ) : moment (r * a) (r * b) (r * c) L₁ P L = r • m
   simp only [moment_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- At the weight `a = 0` the moment map forgets the first line: it is the moment map
+`b diag(Π_P) + c diag(Π_L)` of the flag `(L, P)`. -/
+@[simp]
+theorem moment_zero_left :
+    moment 0 b c L₁ P L = b • P.projectorDiagonal + c • L.projectorDiagonal := by
+  simp [moment_def]
+
 variable {L₁ P L}
 
 /-- On triples of a line, a plane and a line, the coordinates of the moment map sum to
@@ -147,11 +173,7 @@ theorem moment_mem_momentPolygon {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc
     {L₁ P L : Submodule ℂ (EuclideanSpace ℂ (Fin 3))} (hL₁ : finrank ℂ L₁ = 1)
     (hP : finrank ℂ P = 2) (hL : finrank ℂ L = 1) (h : L₁ ≤ initialPlane) :
     moment a b c L₁ P L ∈ momentPolygon a b c := by
-  -- the third basis vector is orthogonal to `P₀`, hence to `L₁`
-  have h₂ : L₁.projectorDiagonal 2 = 0 := by
-    refine (projectorDiagonal_eq_zero_iff _).2 (orthogonal_le h ?_)
-    rw [← projectorDiagonal_eq_zero_iff, projectorDiagonal_initialPlane]
-    simp
+  have h₂ := projectorDiagonal_two_eq_zero_of_le_initialPlane h
   have hsum := sum_moment a b c hL₁ hP hL
   rw [Fin.sum_univ_three] at hsum
   have h0 := fun i ↦ L₁.projectorDiagonal_nonneg i

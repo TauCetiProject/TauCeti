@@ -605,7 +605,7 @@ private theorem addBasepointChainProdEquiv_comp_twistedHatDifferential :
         (H.addBasepointGenerator r₀ y m) = 0 :=
     Finsupp.mapDomain_of_notMem_range _ _ fun ⟨z, hz⟩ =>
       hkm ((H.addBasepointGenerator_inj r₀).mp hz).2
-  simp only [addBasepointGeneratorEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [addBasepointGeneratorEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     twistedHatDifferential_sumCircleTimesSphere_single H r hr₀ hN hW]
   fin_cases i <;> refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_)
   · simp [Finsupp.mapDomain_apply_of_injective (hinj 0),
@@ -651,7 +651,7 @@ theorem twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero
       (1 + single (Multiplicative.ofAdd (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1))) 1))
   rw [H.twistedHatDifferential_sumCircleTimesSphere_eq_conj r hr₀ hN hW]
   refine LinearMap.ext fun c => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     LinearMap.zero_apply]
   rw [← LinearMap.comp_apply (LinearMap.mappingCone _ _ _), h2, LinearMap.zero_apply, map_zero]
 

@@ -73,6 +73,18 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * `PadicComplex.hasHodgeTateJumps_trivial`: when `Set.range j ∈ 𝓝 1` and `T` is a finite free
   `R`-module with eventually fixed scalars `γ r`, the trivial representation has jump `0` with
   multiplicity `Module.finrank R T`.
+* `PadicComplex.apply_eq_zero_of_mem_hodgeTateMaps_of_eventually_eq`: when `Set.range j ∈ 𝓝 1`, a
+  Hodge–Tate map of nonzero weight `u` vanishes at any vector `y` whose image is eventually fixed
+  by `ρ g` near `1`.
+* `PadicComplex.hodgeTateMaps_trivial_eq_bot`, `PadicComplex.hodgeTateJump_trivial_eq_zero`: when
+  `Set.range j ∈ 𝓝 1`, a trivial representation has no nonzero Hodge–Tate maps (and zero jump) in
+  any nonzero weight `u ≠ 0`.
+* `PadicComplex.hodgeTateMaps.pull_injective_of_trivial_quotient`,
+  `PadicComplex.hodgeTateJump_le_of_trivial_quotient`: when `Set.range j ∈ 𝓝 1`, if
+  `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂ g y - y` eventually lies in
+  `LinearMap.range i`, then pullback along `i` is injective in every nonzero weight `u ≠ 0`,
+  bounding `hodgeTateJump j ρ₂ γ u ≤ hodgeTateJump j ρ₁ γ u` whenever `hodgeTateMaps j ρ₁ γ u` is
+  finite-dimensional over `PadicAlgCl p`.
 
 ## References
 
@@ -80,14 +92,13 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §2.
 
 The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.jump`,
-`New.Period.HasJumps` (`grh/src/Lib/PadicHodge/Crystalline/Basic.lean`) and
+`New.Period.HasJumps` (`grh/src/Lib/PadicHodge/Crystalline/Basic.lean`),
 `New.Period.hodgeTateMaps.mem_span_same_weight`, `New.Period.mem_hodgeTateMaps_of_span`,
-`New.Period.hasJumps_of_basis`
-(`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`), `New.Period.jump_eq_zero_iff`, and
-`New.Period.hodgeTateMaps.pull`, and the `hasJumps_of_rows` /
+`New.Period.hasJumps_of_basis` (`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`),
+`New.Period.jump_eq_zero_iff`, `New.Period.hodgeTateMaps.pull`, the `hasJumps_of_rows` /
 `New.Period.hasJumps_of_cyclotomicGp_zpow` coordinate-form argument
-(`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`)
-of grh-lean
+(`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`), and `New.Period.jump_extensionRep_le`
+(`src/Lib/PadicHodge/BlochKato.lean`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`) of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -110,10 +121,10 @@ noncomputable def hodgeTateMaps (u : ℤ) : Submodule (PadicAlgCl p) (T →ₛ�
   zero_mem' _ := by simp
   add_mem' hf hf' x := by
     filter_upwards [hf x, hf' x] with g h h'
-    simp [h, h', mul_add]
+    simp [h, h', mul_add, algEquiv_smul_add]
   smul_mem' a f hf x := by
     filter_upwards [hf x, (mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩).comap j] with g h ha
-    simp only [LinearMap.smul_apply, Algebra.smul_def, smul_mul', h]
+    simp only [LinearMap.smul_apply, Algebra.smul_def, algEquiv_smul_mul, h]
     rw [← coe_eq, ha, mul_left_comm]
 
 variable {j ρ γ} in
@@ -136,9 +147,9 @@ theorem mem_hodgeTateMaps_of_span {s : Set T} (hs : Submodule.span R s = ⊤)
   refine Submodule.span_induction (fun y hy ↦ hf y hy) (by simp) (fun y z _ _ hy hz ↦ ?_)
     (fun r y _ hy ↦ ?_) hx
   · filter_upwards [hy, hz] with g hgy hgz
-    simp [hgy, hgz, mul_add]
+    simp [hgy, hgz, mul_add, algEquiv_smul_add]
   · filter_upwards [hy, hγ r] with g hgy hgr
-    simp only [map_smul, map_smulₛₗ, smul_eq_mul, smul_mul', hgy, hgr]
+    simp only [map_smul, map_smulₛₗ, smul_eq_mul, algEquiv_smul_mul, hgy, hgr]
     ring
 
 section Pull
@@ -168,6 +179,12 @@ theorem hodgeTateMaps.pull_apply [RingHomCompTriple φ γ γ'] (u : ℤ) (i : T'
     ((hodgeTateMaps.pull u i hi f : hodgeTateMaps j σ γ' u) : T' →ₛₗ[γ'] ℂ_[p]) =
       f.val.comp i := by
   rfl
+
+theorem hodgeTateMaps.pull_eq_zero_iff [RingHomCompTriple φ γ γ'] (u : ℤ) (i : T' →ₛₗ[φ] T)
+    (hi : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), i (σ g x) = ρ g (i x))
+    (f : hodgeTateMaps j ρ γ u) :
+    hodgeTateMaps.pull u i hi f = 0 ↔ ∀ x : T', f.val (i x) = 0 := by
+  simp [Subtype.ext_iff, LinearMap.ext_iff]
 
 @[simp]
 theorem hodgeTateMaps.pull_id (u : ℤ) :
@@ -272,9 +289,9 @@ private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j �
         twist (-k i) σ.toRingEquiv * c i) * f i x = 0 := fun x hx ↦ by
       obtain ⟨h₁, h₂⟩ := hg x hx
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, h₂,
-        Finset.smul_sum, smul_mul'] at h₁
-      rw [← smul_eq_zero_iff_eq σ, Finset.smul_sum]
-      simp only [smul_mul', smul_inv_smul]
+        algEquiv_smul_sum, algEquiv_smul_mul] at h₁
+      rw [← algEquiv_smul_eq_zero_iff σ, algEquiv_smul_sum]
+      simp only [algEquiv_smul_mul, algEquiv_smul_inv_smul]
       calc _ = twist (-u) σ.toRingEquiv * ∑ i, σ • c i * σ • f i x -
             ∑ i, c i * (twist (-k i) σ.toRingEquiv * σ • f i x) := by
             simp only [sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
@@ -282,7 +299,7 @@ private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j �
         _ = 0 := by rw [h₁]; ring
     have := Fintype.linearIndependent_iff.1 hs _ (funext fun x : s ↦ by
       simpa [L, Finset.sum_apply] using hrel x x.property) i
-    rwa [smul_eq_zero_iff_eq, sub_eq_zero] at this
+    rwa [algEquiv_smul_eq_zero_iff, sub_eq_zero] at this
   have hkey' : ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
       twist (-u) σ.toRingEquiv * σ • c i = twist (-k i) σ.toRingEquiv * c i := by
     rw [← map_comap_of_mem hj]
@@ -416,5 +433,68 @@ theorem hasHodgeTateJumps_trivial [Module.Free R T] [Module.Finite R T] [StrongR
   rw [Module.finrank_eq_card_basis b]
   simpa only [Multiset.map_const', Finset.card_val, Finset.card_univ] using
     hasHodgeTateJumps_of_basis hj e (k := fun _ ↦ 0) he_mem
+
+/-- Let the image of `j` be a neighbourhood of `1`. If `f` is a Hodge–Tate map of nonzero weight
+`u` and `f (ρ g y) = f y` for `g` near `1`, then `f y = 0`. -/
+theorem apply_eq_zero_of_mem_hodgeTateMaps_of_eventually_eq (hj : Set.range j ∈ 𝓝 1) {u : ℤ}
+    (hu : u ≠ 0) {f : T →ₛₗ[γ] ℂ_[p]} (hf : f ∈ hodgeTateMaps j ρ γ u) {y : T}
+    (hy : ∀ᶠ g in comap j (𝓝 1), f (ρ g y) = f y) :
+    f y = 0 := by
+  refine eq_zero_of_eventually_twist_mul_smul_eq (neg_ne_zero.mpr hu) ?_
+  rw [← map_comap_of_mem hj, eventually_map]
+  filter_upwards [(mem_hodgeTateMaps.mp hf) y, hy] with g hfw hfix
+  simpa only [twist_zero, one_mul, hfix] using hfw.symm
+
+/-- When `Set.range j ∈ 𝓝 1`, a trivial representation has no nonzero Hodge–Tate maps of nonzero
+weight `u`. -/
+theorem hodgeTateMaps_trivial_eq_bot (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu : u ≠ 0) :
+    hodgeTateMaps j (Representation.trivial R Γ T) γ u = ⊥ :=
+  eq_bot_iff.mpr fun _ hf ↦ LinearMap.ext fun _ ↦
+    apply_eq_zero_of_mem_hodgeTateMaps_of_eventually_eq hj hu hf
+      (Eventually.of_forall fun _ ↦ by simp)
+
+/-- When `Set.range j ∈ 𝓝 1`, every nonzero-weight Hodge–Tate jump of a trivial representation is
+zero. -/
+theorem hodgeTateJump_trivial_eq_zero (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu : u ≠ 0) :
+    hodgeTateJump j (Representation.trivial R Γ T) γ u = 0 := by
+  rw [hodgeTateJump_def, hodgeTateMaps_trivial_eq_bot hj hu, finrank_bot]
+
+/-- When `Set.range j ∈ 𝓝 1`, if `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂`
+acts trivially modulo `LinearMap.range i` near `1`, then pulling back Hodge–Tate maps along `i` is
+injective in every nonzero weight `u`. -/
+theorem hodgeTateMaps.pull_injective_of_trivial_quotient {T₁ T₂ : Type*}
+    [AddCommMonoid T₁] [Module R T₁] [AddCommGroup T₂] [Module R T₂]
+    {ρ₁ : Representation R Γ T₁} {ρ₂ : Representation R Γ T₂}
+    (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu : u ≠ 0) {i : T₁ →ₗ[R] T₂}
+    (hi : ∀ x : T₁, ∀ᶠ g in comap j (𝓝 1), i (ρ₁ g x) = ρ₂ g (i x))
+    (hquot : ∀ y : T₂, ∀ᶠ g in comap j (𝓝 1), ρ₂ g y - y ∈ LinearMap.range i) :
+    Function.Injective
+      (hodgeTateMaps.pull (j := j) (ρ := ρ₂) (σ := ρ₁) (γ := γ) (γ' := γ) u i hi) := by
+  refine (injective_iff_map_eq_zero _).mpr fun f hf ↦ Subtype.ext <| LinearMap.ext fun y ↦ ?_
+  have hvan := (hodgeTateMaps.pull_eq_zero_iff u i hi f).mp hf
+  refine apply_eq_zero_of_mem_hodgeTateMaps_of_eventually_eq hj hu f.prop ?_
+  filter_upwards [hquot y] with g ⟨t, ht⟩
+  exact sub_eq_zero.mp (by rw [← map_sub, ← ht, hvan t])
+
+/-- When `Set.range j ∈ 𝓝 1` and `hodgeTateMaps j ρ₁ γ u` is finite-dimensional over
+`PadicAlgCl p`, if `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂` acts trivially
+modulo `LinearMap.range i` near `1`, then every nonzero-weight Hodge–Tate jump of `ρ₂` is at most
+that of `ρ₁`.
+
+Adapted and generalized from `New.Period.jump_extensionRep_le` in
+`src/Lib/PadicHodge/BlochKato.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem hodgeTateJump_le_of_trivial_quotient {T₁ T₂ : Type*}
+    [AddCommMonoid T₁] [Module R T₁] [AddCommGroup T₂] [Module R T₂]
+    {ρ₁ : Representation R Γ T₁} {ρ₂ : Representation R Γ T₂}
+    (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu : u ≠ 0) {i : T₁ →ₗ[R] T₂}
+    (hi : ∀ x : T₁, ∀ᶠ g in comap j (𝓝 1), i (ρ₁ g x) = ρ₂ g (i x))
+    (hquot : ∀ y : T₂, ∀ᶠ g in comap j (𝓝 1), ρ₂ g y - y ∈ LinearMap.range i)
+    [Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ₁ γ u)] :
+    hodgeTateJump j ρ₂ γ u ≤ hodgeTateJump j ρ₁ γ u := by
+  rw [hodgeTateJump_def, hodgeTateJump_def]
+  exact LinearMap.finrank_le_finrank_of_injective
+    (hodgeTateMaps.pull_injective_of_trivial_quotient hj hu hi hquot)
 
 end PadicComplex
