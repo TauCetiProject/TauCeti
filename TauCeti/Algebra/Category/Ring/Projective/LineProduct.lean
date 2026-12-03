@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.BigOperators
 public import TauCeti.Algebra.Category.Ring.Projective.Space
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.SubtypeNeLift
 import TauCeti.LinearAlgebra.Unimodular.LineProduct
 
@@ -100,11 +101,6 @@ theorem lineProductCoords_smul_right {A : Type u} [CommRing A] [Fintype ι] (c :
   | none => simp only [lineProductCoords_none, Pi.smul_apply, smul_eq_mul]; ring
   | some i => simp only [lineProductCoords_some, Pi.smul_apply, smul_eq_mul]; ring
 
-private theorem range_fin_two {α : Type*} (u : Fin 2 → α) :
-    Set.range u = {u 0, u 1} := by
-  ext x
-  simp [Fin.exists_fin_two, eq_comm]
-
 /-- Over any commutative ring `A`, if `c : ι → A` has invertible pairwise differences and
 `v : ι → A`, `u : Fin 2 → A` are unimodular, then `lineProductCoords c v u` is unimodular. -/
 theorem span_range_lineProductCoords_eq_top {A : Type u} [CommRing A] [Fintype ι]
@@ -116,7 +112,7 @@ theorem span_range_lineProductCoords_eq_top {A : Type u} [CommRing A] [Fintype �
       insert (u 0 * ∑ i, v i) (Set.range fun i ↦ (u 1 - c i * u 0) * v i) := by
     ext x
     simp [Option.exists, lineProductCoords_none, lineProductCoords_some, eq_comm]
-  rw [range_fin_two] at hu
+  rw [Fin.range_fin_two] at hu
   rw [hrange]
   exact TauCeti.LineProduct.span_insert_mul_sum_eq_top hc hv hu
 
@@ -198,7 +194,7 @@ theorem lineProduct_eq_affinePt_none_zero_iff [Fintype ι] {A : CommRingCat.{u}}
     simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, lineProductCoords_some,
       Function.subtypeNeLift_zero, Pi.single_eq_of_ne (Option.some_ne_none i)] at hi
     exact a.isUnit.mul_right_eq_zero.mp hi
-  rw [range_fin_two] at hu
+  rw [Fin.range_fin_two] at hu
   obtain ⟨j, hj, hu0, hu1, hzero⟩ :=
     TauCeti.LineProduct.exists_isUnit_of_mul_eq_zero_of_span_eq_top hc hv hu h_mul
   refine ⟨j, ?_, ?_⟩
