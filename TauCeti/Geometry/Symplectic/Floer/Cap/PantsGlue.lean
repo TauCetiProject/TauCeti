@@ -183,8 +183,9 @@ fundamental groupoid of `Ω X z`, from the conjugate `p.conjLoop γ₀` to the c
 conjugates of `γ₁` and `γ₂` along the concatenated seams `p₁ ⬝ p` and `p₂ ⬝ p`. It is `P`
 conjugated along `p`, then the comparison `Path.conjLoopTransHom` of the conjugate of a
 concatenation with the concatenation of the conjugates, then on each input the reverse of the
-reparametrization `Path.conjLoopTransPath`. This is the pair of pants obtained by sewing `P` into
-an input of another pair of pants whose seam at that input is `p`. -/
+reparametrization `Path.conjLoopTransPath`. This is `P` re-based along `p`, the piece that enters
+the four-holed sphere when `P` is sewn into an input of another pair of pants whose seam there is
+`p` (see `TauCeti.Floer.OrbitCapClass.glue₃_eq_pantsGlue_pantsGlue_left`). -/
 def pantsConjHom (p : Path x z) {γ₀ : Ω X x} {γ₁ : Ω X y₁} {γ₂ : Ω X y₂} (p₁ : Path y₁ x)
     (p₂ : Path y₂ x)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
