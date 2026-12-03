@@ -16,8 +16,7 @@ Over a factor pair `a * d = |n|`, primitivity requires the upper-right entry mod
 coprime to `gcd a d`. The resulting divisor sum is multiplicative and equals Dedekind's ψ on
 prime powers, which determines it at every level.
 
-The divisor-sum argument is adapted from Xiangmiao Yin's proof in
-`SmwYin/XYin` (commit `4a4dad60387c`), `XYin/PhD/Cox/CoxMatrices/Cardinality.lean`.
+The divisor-sum argument is adapted from `SmwYin/XYin`, `Cox/CoxMatrices/Cardinality.lean`.
 -/
 
 public section
