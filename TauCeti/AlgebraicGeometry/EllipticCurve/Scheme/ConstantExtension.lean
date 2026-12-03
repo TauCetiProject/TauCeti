@@ -50,7 +50,15 @@ namespace WeierstrassCurve
 -- structure morphism, which is the one used by the genus theory of smooth curves.
 attribute [local instance high] Scheme.functionFieldBaseAlgebra
 
-variable {k : Type u} [Field k] (W : WeierstrassCurve k) [W.IsElliptic]
+variable {k : Type u} [Field k] (W : WeierstrassCurve k)
+
+/-- The inherited structure morphism of the projective model is geometrically integral. -/
+theorem geometricallyIntegral_over_projModel :
+    GeometricallyIntegral (W.projModel ↘ Spec (.of k)) := by
+  rw [W.over_projModel]
+  infer_instance
+
+variable [W.IsElliptic]
 variable {k' : Type u} [Field k'] [Algebra k k'] [Algebra.IsAlgebraic k k'] {F' : Type*} [Field F']
   [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
 
@@ -60,9 +68,7 @@ extension**: if `F' = k(W) · k'` for an elliptic curve `W` over `k` and an alge
 theorem genus_eq_one_of_constantCompositum_eq_top [Algebra W.toAffine.FunctionField F']
     [IsScalarTower k W.toAffine.FunctionField F']
     (h : constantCompositum W.toAffine.FunctionField k' F' = ⊤) : genus k' F' = 1 := by
-  have : GeometricallyIntegral (W.projModel ↘ Spec (.of k)) := by
-    rw [over_projModel]
-    infer_instance
+  have := W.geometricallyIntegral_over_projModel
   rw [genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv
     W.projModelFunctionFieldBaseAlgEquiv.symm h]
   exact W.toAffine.genus_functionField
