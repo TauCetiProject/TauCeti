@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
+public import TauCeti.LinearAlgebra.Determinant.Sign
 
 /-!
 # Complex orientations of real maps intertwining almost complex structures
@@ -31,7 +32,9 @@ of its kernel.
 When the kernel and cokernel of `F` are finite-dimensional, complex positive elements exist and
 any two differ by a positive factor, so they define an orientation of the determinant line of `F`
 (`TauCeti.IsComplexLinearMap.complexDetLineOrientation`). For bijective `F` it is the orientation
-given by bijectivity (`TauCeti.IsComplexLinearMap.complexDetLineOrientation_of_bijective`).
+given by bijectivity (`TauCeti.IsComplexLinearMap.complexDetLineOrientation_of_bijective`), so its
+sign `Module.Ray.detLineSign` is `1`
+(`TauCeti.IsComplexLinearMap.detLineSign_complexDetLineOrientation_of_bijective`).
 Transport along a commuting square of isomorphisms intertwining the almost complex structures
 carries the complex orientation of one map to that of the other
 (`TauCeti.IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation`).
@@ -234,7 +237,7 @@ variable [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸
 
 /-- The complex kernel and cokernel of `F`, for the complex vector space structures induced by `J`
 and `J'`, are finite-dimensional when the real ones are. -/
-private theorem IsComplexLinearMap.finiteDimensional_ker_coker (hF : IsComplexLinearMap J J' F) :
+theorem IsComplexLinearMap.finiteDimensional_ker_coker (hF : IsComplexLinearMap J J' F) :
     letI := J.complexModule
     letI := J'.complexModule
     letI := J.complexModule_isScalarTower
@@ -313,6 +316,13 @@ theorem IsComplexLinearMap.complexDetLineOrientation_of_bijective (hF : IsComple
   let := J'.complexModule_isScalarTower
   exact hF.complexDetLineOrientation_eq
     (hF.toComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfBijective_symm_one hb) _
+
+/-- **The complex orientation of a bijective map has sign `1`**: it is the orientation given by
+bijectivity, whose sign `Module.Ray.detLineSign` is `1`. -/
+theorem IsComplexLinearMap.detLineSign_complexDetLineOrientation_of_bijective
+    (hF : IsComplexLinearMap J J' F) (hb : Function.Bijective F) :
+    hF.complexDetLineOrientation.detLineSign = 1 :=
+  (Module.Ray.detLineSign_eq_one_iff hb _).2 (hF.complexDetLineOrientation_of_bijective hb)
 
 /-- **The complex orientation along kernels and cokernels.** Isomorphisms `eK` and `eC` of the
 kernels and cokernels of maps `F` and `F₁` intertwining almost complex structures, which

@@ -46,6 +46,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 
 ## Main results
 
+* `AffineEquiv.semidirectSubgroup_top`: `AffineEquiv.semidirectSubgroup W ⊤` is the preimage of
+  `W` under the linear part.
 * `AffineEquiv.apply_eq_linear_vsub_vadd`: an affine equivalence is determined by its linear part
   and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
@@ -124,6 +126,17 @@ theorem mem_semidirectSubgroup_iff {W : Subgroup (V₁ ≃ₗ[k] V₁)} {L : Add
     {hL : ∀ w ∈ W, ∀ v ∈ L, w v ∈ L} {f : V₁ ≃ᵃ[k] V₁} :
     f ∈ semidirectSubgroup W L hL ↔ f.linear ∈ W ∧ f 0 ∈ L :=
   Iff.rfl
+
+/-- When every translation part is allowed, `AffineEquiv.semidirectSubgroup W ⊤` is the group of
+affine automorphisms with linear part in `W`, the preimage of `W` under the linear part
+`AffineEquiv.linearHom`. -/
+@[simp]
+theorem semidirectSubgroup_top {W : Subgroup (V₁ ≃ₗ[k] V₁)}
+    {hL : ∀ w ∈ W, ∀ v ∈ (⊤ : AddSubgroup V₁), w v ∈ (⊤ : AddSubgroup V₁)} :
+    semidirectSubgroup W ⊤ hL = W.comap linearHom :=
+  Subgroup.ext fun f ↦ by
+    rw [mem_semidirectSubgroup_iff, Subgroup.mem_comap, linearHom_apply,
+      and_iff_left (AddSubgroup.mem_top _)]
 
 /-- An affine equivalence `g` between modules is the affine map of its linear part if and only if
 it sends `0` to `0`. -/

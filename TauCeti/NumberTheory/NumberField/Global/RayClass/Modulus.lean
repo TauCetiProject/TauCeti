@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Congruence
 public import Mathlib.RingTheory.DedekindDomain.SInteger
@@ -49,6 +50,8 @@ away from a finite set of primes.
 * `TauCeti.GlobalNumberFields.congruenceSubgroup`, `TauCeti.GlobalNumberFields.primeToSubgroup`,
   `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup`: the subgroups of `Kˣ` and `(𝓞 K)ˣ` these
   conditions define.
+* `TauCeti.GlobalNumberFields.unitsCongruenceTorsion`: the roots of unity congruent to one
+  modulo a modulus.
 * `TauCeti.GlobalNumberFields.unitsToPrimeToSubgroup`: the inclusion of `(𝓞 K)ˣ` into
   `primeToSubgroup 𝔪`.
 * `TauCeti.GlobalNumberFields.idealsPrimeTo`,
@@ -573,6 +576,39 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
     u ∈ unitsCongruenceSubgroup 𝔪 ↔
       IsCongrOne 𝔪 (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) := Iff.rfl
 
+/-- The roots of unity congruent to one modulo `𝔪`. -/
+def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
+  unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
+
+/-- The congruence torsion subgroup is the intersection of the congruence units and the roots of
+unity. -/
+theorem unitsCongruenceTorsion_def (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 = unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K := (rfl)
+
+/-- A unit belongs to `unitsCongruenceTorsion 𝔪` if it is congruent to one modulo `𝔪` and
+is a root of unity. -/
+@[simp]
+theorem mem_unitsCongruenceTorsion {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
+    u ∈ unitsCongruenceTorsion 𝔪 ↔
+      u ∈ unitsCongruenceSubgroup 𝔪 ∧ u ∈ NumberField.Units.torsion K :=
+  Iff.rfl
+
+/-- Congruence roots of unity form a subgroup of all roots of unity. -/
+theorem unitsCongruenceTorsion_le_torsion (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_right
+
+/-- Congruence roots of unity form a subgroup of the congruence units. -/
+theorem unitsCongruenceTorsion_le_unitsCongruenceSubgroup (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ unitsCongruenceSubgroup 𝔪 := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_left
+
+/-- `unitsCongruenceTorsion 𝔪` is finite, being a subgroup of the roots of unity. -/
+instance (𝔪 : Modulus K) : Finite (unitsCongruenceTorsion 𝔪) :=
+  Finite.of_injective _ (Subgroup.inclusion_injective (unitsCongruenceTorsion_le_torsion 𝔪))
+
 /-- The image of an integer unit is a unit at every finite place, hence lies in
 `primeToSubgroup 𝔪`. -/
 theorem unitsMap_mem_primeToSubgroup (𝔪 : Modulus K) (u : (𝓞 K)ˣ) :
@@ -625,6 +661,11 @@ prime divides, and its infinite part is empty. -/
 @[simp] theorem unitsCongruenceSubgroup_one :
     unitsCongruenceSubgroup (Modulus.one K) = ⊤ := by
   rw [unitsCongruenceSubgroup, congruenceSubgroup_one, Subgroup.comap_top]
+
+/-- Every root of unity is congruent to one for the trivial modulus. -/
+@[simp] theorem unitsCongruenceTorsion_one :
+    unitsCongruenceTorsion (Modulus.one K) = NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def, unitsCongruenceSubgroup_one, top_inf_eq]
 
 /-- **Congruence to one modulo the narrow modulus is total positivity.**  The finite part of
 `narrowModulus K` is the unit ideal, so only the sign conditions survive, and they are imposed at

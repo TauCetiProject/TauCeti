@@ -152,7 +152,8 @@ theorem mem_of_pow_mem_of_pow_dvd_pow (hBo : IsOpen (B : Set A))
     (hϖ : IsPseudoUniformizer (ϖ : A)) (hinj : ∀ y : B, ϖ ^ n ∣ y ^ n → ϖ ∣ y) {x : A}
     (hx : x ^ n ∈ B) : x ∈ B := by
   obtain ⟨N, hN⟩ :=
-    exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent hBo x
+    exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+      (hBo.mem_nhds B.zero_mem) x
   -- if `x ϖ ^ (N + 1) ∈ B`, then `ϖ ^ n` divides its `n`-th power, so `x ϖ ^ N ∈ B`
   induction N with
   | zero => simpa using hN

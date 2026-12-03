@@ -99,6 +99,14 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff {ι : Type w
   simp
 
 variable {R M} in
+/-- The preimage of a polynomial homogeneous of degree `n` under the polynomial equivalence induced
+by a basis is homogeneous of degree `n`. -/
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule {ι : Type w}
+    (b : Basis ι R M) {n : ℕ} {p : MvPolynomial ι R} (hp : p.IsHomogeneous n) :
+    (SymmetricAlgebra.equivMvPolynomial b).symm p ∈ homogeneousSubmodule R M n := by
+  rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R M b, AlgEquiv.apply_symm_apply]
+
+variable {R M} in
 /-- Under the polynomial equivalence induced by `b`, the basis vector `b.symmetricAlgebra d` is the
 monomial `xᵈ`. -/
 @[simp]

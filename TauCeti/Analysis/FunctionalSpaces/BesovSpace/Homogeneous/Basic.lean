@@ -435,7 +435,7 @@ theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {
   -- The bounded blocks of nonpositive index are summable in `L^∞`.
   refine exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k)) ?_
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hgf _).trans_eq ?_)
-    ((hmem.summable_two_rpow_mul_neg (fun j ↦ by positivity) hs).mul_left C)
+    ((hmem.summable_two_rpow_mul_neg hs).mul_left C)
   rw [← Real.rpow_sub_mul_mul_rpow_mul two_pos e s ((-k : ℤ) : ℝ)]
   ring
 

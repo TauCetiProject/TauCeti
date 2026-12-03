@@ -1026,7 +1026,7 @@ theorem isTopologicallyNilpotent_iff_coeff_zero {x : uniformTilt p B} :
     apply tendsto_nhds_iff.mpr
     intro n
     simp only [map_pow, coeff_zero]
-    apply IsTopologicallyNilpotent.of_pow (pow_ne_zero n hp.out.ne_zero)
+    apply (isTopologicallyNilpotent_pow_iff (pow_ne_zero n hp.out.ne_zero)).mp
     simpa only [← coeff_pow_p_pow x 0 n, zero_add] using hx
 
 end Topology

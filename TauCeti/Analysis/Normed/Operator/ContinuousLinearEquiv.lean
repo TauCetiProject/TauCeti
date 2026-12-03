@@ -16,7 +16,9 @@ import TauCeti.Analysis.Real.Sqrt
 # Normalizing continuous linear equivalences
 
 The file also bounds the inverse of a continuous linear equivalence from a quadratic lower
-bound on the equivalence itself.
+bound on the equivalence itself. `ContinuousLinearEquiv.isBounded_image_iff` shows that
+continuous semilinear equivalences over isometrically isomorphic fields preserve and reflect
+norm-bounded sets, using their Lipschitz bounds in both directions.
 
 Rescaling a continuous linear equivalence `T` between normed spaces by a nonzero scalar does not
 change `‖T‖ * ‖T⁻¹‖`. Using Mathlib's `rescale_to_shell`, every equivalence
@@ -40,6 +42,19 @@ on its coefficients.
 public section
 
 namespace ContinuousLinearEquiv
+
+/-- A continuous semilinear equivalence over isometrically isomorphic nontrivially normed fields
+preserves and reflects norm-bounded sets. -/
+@[simp]
+theorem isBounded_image_iff {K L E F : Type*} [NontriviallyNormedField K]
+    [NontriviallyNormedField L] [SeminormedAddCommGroup E] [NormedSpace K E]
+    [SeminormedAddCommGroup F] [NormedSpace L F] {σ : K →+* L} {τ : L →+* K}
+    [RingHomInvPair σ τ] [RingHomInvPair τ σ] [RingHomIsometric σ]
+    (e : E ≃SL[σ] F) {s : Set E} :
+    Bornology.IsBounded (e '' s) ↔ Bornology.IsBounded s := by
+  have : RingHomIsometric τ := RingHomIsometric.inv σ
+  refine ⟨fun h ↦ ?_, e.lipschitzWith.isBounded_image⟩
+  simpa only [e.symm_image_image] using e.symm.lipschitzWith.isBounded_image h
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]

@@ -50,6 +50,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
+  `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
   `Lagrange.neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio` and
   `Lagrange.neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio`: the sign
@@ -140,6 +142,27 @@ end Ring
 section Residues
 
 variable {ι K : Type*} [Field K] {s : Finset ι} {x : ι → K} {F : K[X]}
+
+/-- At a node distinct from the others, the second derivative of the nodal polynomial is
+twice its first derivative times the sum of the reciprocal differences from that node.
+This is the identity used in Stieltjes' electrostatic argument (Szegő,
+*Orthogonal Polynomials*, §6.7). -/
+theorem eval_derivative_derivative_nodal [DecidableEq ι] {i : ι} (hi : i ∈ s)
+    (hx : ∀ j ∈ s, j ≠ i → x i ≠ x j) :
+    (derivative (derivative (nodal s x))).eval (x i) =
+      2 * (derivative (nodal s x)).eval (x i) * ∑ j ∈ s.erase i, (x i - x j)⁻¹ := by
+  calc
+    _ = 2 * (derivative (nodal (s.erase i) x)).eval (x i) := by
+      rw [nodal_eq_mul_nodal_erase hi]
+      simp only [derivative_mul, map_add, map_sub, derivative_X, derivative_C, sub_zero, one_mul,
+        eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero, two_mul]
+    _ = _ := by
+      rw [eval_nodal_derivative_eval_node_eq hi, mul_assoc]
+      congr 1
+      rw [derivative_nodal, eval_finsetSum, mul_sum]
+      refine sum_congr rfl fun j hj ↦ ?_
+      have hne := sub_ne_zero.mpr (hx j (mem_of_mem_erase hj) (ne_of_mem_erase hj))
+      rw [eval_nodal_eq_mul_eval_nodal_erase hj, mul_right_comm, mul_inv_cancel₀ hne, one_mul]
 
 /-- For nodes `x : ι → K` injective on `s : Finset ι`, `F` with `F.degree < #s`, and `c` not a
 node in `s`, the sum of residues `F(x i) / ((x i - c) * p'(x i))` over `i ∈ s` equals

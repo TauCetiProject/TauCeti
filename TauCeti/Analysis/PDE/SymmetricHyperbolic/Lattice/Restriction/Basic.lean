@@ -24,8 +24,9 @@ outside the box `‖x‖_∞ ≤ R`, its restriction is finitely supported for `
 supported in the lattice box `|jᵢ| ≤ ⌊R/h⌋`, which has `(2⌊R/h⌋ + 1)ⁿ` points, and
 `h (2⌊R/h⌋ + 1) ≤ 2R + h`. For `0 < h ≤ 1` and `R ≥ 0` this gives the bound
 `(2R + 2)ⁿ sup_x |f x|²`, uniform in the mesh
-(`gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two`). The support bound
-`|jᵢ| ≤ ⌊R/h⌋` itself is `abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint`, in the
+(`gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two`), and the discrete norm is at
+most `√((2R + 2)ⁿ sup_x |f x|²)` (`gridNorm_ofSupportFinite_comp_gridPoint_le_sqrt`). The support
+bound `|jᵢ| ≤ ⌊R/h⌋` itself is `abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint`, in the
 form taken by the support lemmas of the difference quotients.
 -/
 
@@ -180,5 +181,17 @@ theorem gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two {h R M : �
   refine (gridNormSq_ofSupportFinite_comp_gridPoint_le hh hR hf hM).trans ?_
   gcongr
   linarith
+
+/-- **Restriction bound** for the discrete norm, for `0 < h ≤ 1` and `R ≥ 0`: if `f` vanishes
+outside the box `‖x‖_∞ ≤ R` and `|f x|² ≤ M` everywhere, the restriction of `f` to the grid has
+discrete norm at most `√((2R + 2)ⁿ M)`. -/
+theorem gridNorm_ofSupportFinite_comp_gridPoint_le_sqrt {h R M : ℝ} (hh : 0 < h)
+    (hh1 : h ≤ 1) (hR : 0 ≤ R) {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R) (hM : ∀ x, f x ⬝ᵥ f x ≤ M) :
+    gridNorm h (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)) ≤
+      √((2 * R + 2) ^ n * M) := by
+  rw [gridNorm_def]
+  exact Real.sqrt_le_sqrt
+    (gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two hh hh1 hR hf hM)
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

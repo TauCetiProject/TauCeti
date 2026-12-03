@@ -135,6 +135,35 @@ def chartRiemannianVolume
   (((Module.finBasis ℝ E).addHaar.withDensity (chartVolumeDensityData (I := I) α).toFun).comap
         ((extChartAt I α).source.domRestrict (extChartAt I α))).map Subtype.val
 
+/-- Integrability against chart volume is integrability of the density-weighted
+coordinate expression on the chart target. -/
+theorem integrable_chartRiemannianVolume_iff
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (α : M) (φ : M → F) :
+    Integrable φ (chartRiemannianVolume (I := I) α) ↔
+      IntegrableOn
+        (fun y ↦ chartVolumeDensity (I := I) α ((extChartAt I α).symm y) •
+          φ ((extChartAt I α).symm y)) (extChartAt I α).target (Module.finBasis ℝ E).addHaar := by
+  set e := extChartAt I α
+  set d := chartVolumeDensityData (I := I) α
+  have hR : MeasurableEmbedding (e.source.domRestrict e) :=
+    measurableEmbedding_extChartAt_restrict α
+  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
+    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
+  have hφ : (fun y ↦ φ (e.symm y)) ∘ e.source.domRestrict e =
+      φ ∘ (Subtype.val : e.source → M) :=
+    funext fun z ↦ congrArg φ (e.left_inv z.property)
+  -- Carry the source measure to the range of the restricted chart.
+  rw [chartRiemannianVolume, hval.integrable_map_iff, ← hφ, ← hR.integrable_map_iff,
+    hR.map_comap, Set.range_domRestrict, e.image_source_eq_target, restrict_withDensity' _ _]
+  have hd : ∀ᵐ y ∂(Module.finBasis ℝ E).addHaar.restrict e.target,
+      d.toFun y = ENNReal.ofReal (chartVolumeDensity (I := I) α (e.symm y)) :=
+    (ae_restrict_iff' (measurableSet_extChartAt_target α)).2 (.of_forall d.eq_on_target)
+  rw [integrable_withDensity_iff_integrable_smul₀' d.measurable_toFun.aemeasurable
+    (hd.mono fun y hy ↦ hy ▸ ENNReal.ofReal_lt_top)]
+  exact integrable_congr (hd.mono fun y hy ↦ by
+    simp only [hy, ENNReal.toReal_ofReal (chartVolumeDensity_nonneg _ _)])
+
 /-- **Integration in coordinates** against a chart volume measure: the integral of `φ` over a
 measurable set `s` is the coordinate integral, over the image of the part of `s` in the chart
 source, of `φ` read in the chart times the chart density. No measurability of `φ` is needed. -/

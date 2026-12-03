@@ -6,11 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import Mathlib.RingTheory.Binomial
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric.FourierCoefficients
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -45,6 +51,9 @@ integral. Identities that need the difference of the weights to be an integer ar
 * `TauCeti.SU11.conj_boostMatrixElement`: conjugation, `conj 𝔓^τ_{mn} = 𝔓^{conj τ}_{mn}`.
 * `TauCeti.SU11.boostMatrixElement_zero_zero`: Laplace's integral
   `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`.
+* `TauCeti.SU11.boostMatrixElement_add_natCast_eq_ordinaryHypergeometric`: for natural `k`,
+  `𝔓^τ_{n+k,n}(cosh t) = cosh(t/2)^{2τ} Ring.multichoose (-τ+n) k (-tanh(t/2))^k
+     ₂F₁(-τ+n+k, -τ-n; k+1; tanh(t/2)^2)`.
 
 ## Implementation notes
 
@@ -57,6 +66,8 @@ both follow from the joint analyticity of the integral in the degree and in a co
 at a real rapidity (`TauCeti.analyticAt_integral_smul`): written as a function of `w = e^{iθ}` on
 the compact unit circle, the integrand is jointly analytic there, because at a real rapidity both
 bases are values of `boostFactor` and so lie in the slit plane.
+For the `₂F₁` formula, factor out the hyperbolic cosine and use the binomial expansion
+and Fourier convolution on the remaining product.
 
 The same targets are formalized, under the same names, in lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>, `SFVK/SU11/MatrixElements.lean` and
@@ -301,10 +312,51 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
   have heven : Function.Even g := fun φ => by simp only [hg_def, Real.cos_neg]
   simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
     mul_one, hprod]
-  rw [hper.intervalIntegral_eq_two_smul_of_even heven, mul_div_cancel_left₀ π two_ne_zero,
-    real_smul]
+  rw [hper.intervalIntegral_eq_two_smul_of_even (.of_forall heven),
+    mul_div_cancel_left₀ π two_ne_zero, real_smul]
   push_cast
   ring
+
+/-! ### The hypergeometric form at nonnegative weight shift -/
+
+/-- At a natural weight shift `k`, the matrix element is `₂F₁(-τ + n + k, -τ - n; k + 1)`
+at `tanh(t/2)^2`, with the binomial and hyperbolic cosine prefactors;
+see Vilenkin–Klimyk, §6.5.3. -/
+theorem boostMatrixElement_add_natCast_eq_ordinaryHypergeometric (τ : ℂ) (n t : ℝ) (k : ℕ) :
+    boostMatrixElement τ (n + k) n t =
+      (Real.cosh (t / 2) : ℂ) ^ (2 * τ) *
+        (Ring.multichoose (-(τ - n)) k * (-(Real.tanh (t / 2) : ℂ)) ^ k *
+          ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2)) := by
+  let : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+  let z : ℂ := Real.tanh (t / 2)
+  have hz : ‖z‖ < 1 := by
+    simpa only [z, norm_real, Real.norm_eq_abs] using Real.abs_tanh_lt_one (t / 2)
+  have hfourier (θ : ℝ) : AddCircle.fourier 1 (θ : AddCircle (2 * π)) = exp (θ * I) := by
+    rw [AddCircle.fourier_one, coe_toCircle_coe_eq_circleMap, circleMap_zero_one]
+  let f (x : AddCircle (2 * π)) :=
+    (1 + z * AddCircle.fourier 1 x) ^ (τ - n) * (1 + z * AddCircle.fourier 1 (-x)) ^ (τ + n)
+  let C : ℂ := (Real.cosh (t / 2) : ℂ) ^ (2 * τ)
+  have hfactor (θ : ℝ) : boostFactor t θ = (Real.cosh (t / 2) : ℂ) * (1 + z * exp (θ * I)) := by
+    have hne : (Real.cosh (t / 2) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.cosh_pos _).ne'
+    simp only [boostFactor_def, z, Real.tanh_eq_sinh_div_cosh, ofReal_div]
+    field_simp
+  have hprod (θ : ℝ) :
+      boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n) = C * f θ := by
+    have hC : C = (Real.cosh (t / 2) : ℂ) ^ (τ + n) * (Real.cosh (t / 2) : ℂ) ^ (τ - n) := by
+      dsimp [C]
+      have hτ : 2 * τ = (τ + n) + (τ - n) := by ring
+      rw [hτ]
+      exact cpow_add _ _ (ofReal_ne_zero.mpr (Real.cosh_pos _).ne')
+    rw [hfactor, hfactor, hC]
+    simp only [ofReal_mul_cpow (Real.cosh_pos _).le, f, ← AddCircle.coe_neg, hfourier]
+    ring
+  have hcoeff : AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ f θ) k =
+      AddCircle.fourierCoeff f k := by
+    simpa only [zero_add] using (fourierCoeff_eq_fourierCoeffOn 0 f (k : ℤ)).symm
+  rw [← Int.cast_natCast, ← fourierCoeffOn_boostFactor_cpow_mul, funext hprod]
+  rw [AddCircle.fourierCoeffOn_const_mul, hcoeff, sq]
+  rw [AddCircle.fourierCoeff_one_add_mul_cpow_mul_fourier_neg_cpow_eq_ordinaryHypergeometric
+      (τ - n) (τ + n) k hz hz]
 
 /-! ### Holomorphy in the degree and analyticity in the rapidity -/
 

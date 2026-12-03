@@ -75,6 +75,9 @@ limit is a `C¹` solution of the Floer equation of the positive end with energy 
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), by the `C¹` compactness theorem in a symplectic
 chart.
 
+For compactness on the whole of `S`, the interiors of the truncations `S_{(Lₖ - 2)/2}` exhaust `S`
+as `Lₖ → ∞` (`TauCeti.Floer.exhaustion_interior_truncation`).
+
 Here the image of `Ω`, or of the translated window, is assumed to stay in one chart. On a closed
 manifold this assumption is removed in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed`. The bubbles at the points of
@@ -169,6 +172,30 @@ private theorem contMDiffOn_comp_positiveEndChart_add {n : WithTop ℕ∞} {q : 
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z ↦ u (positiveEndChart q (z + (R, 0)))) Ω :=
   hu.comp ((contDiff_positiveEndChart q n).comp
     (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z hz ↦ haU _ (hΩT z hz).1
+
+/-- **The truncations exhaust the pair of pants.** As `Lₖ → ∞`, the interiors `Uₖ` of the
+truncations `S_{(Lₖ - 2)/2}`, read in real coordinates, exhaust `S`: they are open subsets of the
+truncations, hence of `S`, they eventually contain every compact subset of `S`, and
+`2 * ((Lₖ - 2) / 2) + 2 ≤ Lₖ`. -/
+theorem exhaustion_interior_truncation {L : ℕ → ℝ} (hL : Tendsto L atTop atTop) :
+    (∀ k, IsOpen (equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)))) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
+        equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2)) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
+        thricePuncturedSphereReal) ∧
+      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ k in atTop,
+        C ⊆ equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2))) ∧
+      ∀ k, 2 * ((L k - 2) / 2) + 2 ≤ L k := by
+  refine ⟨fun _ ↦ isOpen_interior.preimage equivRealProdCLM.symm.continuous,
+    fun _ ↦ preimage_mono interior_subset,
+    fun _ ↦ (preimage_mono interior_subset).trans
+      (preimage_truncation_subset_thricePuncturedSphereReal _),
+    fun C hC hCS ↦ ?_, fun _ ↦ by linarith⟩
+  have hT : Tendsto (fun k ↦ (L k - 2) / 2) atTop atTop :=
+    (tendsto_atTop_add_const_right _ (-2) hL).atTop_div_const two_pos
+  exact (eventually_subset_interior_truncation hT
+    (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
+    fun _ ↦ image_subset_iff.1
 
 end Floer
 
@@ -417,7 +444,7 @@ theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
       (uncurry fun (w : ℝ × ℝ) x ↦ positiveEndHamiltonian H q w.2 x) :=
     ((contMDiff_uncurry_positiveEndHamiltonian hHq).comp
       ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).of_le (by norm_num)
-  exact ⟨hvC, hvfl, ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ hΩ.measurableSet
+  exact ⟨hvC, hvfl, ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ
     subset_rfl (hvC.of_le (by norm_num)) (hX contMDiff_const) (hX hH')
     (fun z hz ↦ floerEnergyDensity_nonneg (u := v) hω (hJt _ _ (huC hz)) (hvfl z hz)) hE0 hlin⟩
 

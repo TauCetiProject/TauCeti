@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.Instances.Quotient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.Orientation.Glue
 import TauCeti.Geometry.Manifold.Orientation.OpenSubset
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 
 /-!
 # Composing knot cobordisms

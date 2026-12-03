@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
+public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
-import Mathlib.Basic.ENNReal.Real
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -16,6 +16,7 @@ import Mathlib.Basic.ENNReal.Real
 A bound `L ≤ a * b` in `ℝ≥0∞` holds trivially when one factor is infinite and none vanishes.
 So when `L` vanishes whenever a factor does, it suffices to prove the bound for finite factors.
 This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g‖` with extended norms.
+The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`.
 
 ## Main declarations
 
@@ -36,6 +37,8 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
+* `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
+  nonnegative `x`, `y` and `z`.
 
 ## References
 
@@ -206,5 +209,15 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- Distribute `ENNReal.ofReal` over a scaled nonnegative affine combination `c * (x + y * z)`. -/
+theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
+    ENNReal.ofReal (c * (x + y * z)) =
+      ENNReal.ofReal c * (ENNReal.ofReal x + ENNReal.ofReal y * ENNReal.ofReal z) := by
+  by_cases hc : 0 ≤ c
+  · rw [ENNReal.ofReal_mul hc, ENNReal.ofReal_add hx (mul_nonneg hy hz), ENNReal.ofReal_mul hy]
+  · have hle : c * (x + y * z) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hc)
+      (add_nonneg hx (mul_nonneg hy hz))
+    rw [ENNReal.ofReal_of_nonpos hle, ENNReal.ofReal_of_nonpos (le_of_not_ge hc), zero_mul]
 
 end ENNReal

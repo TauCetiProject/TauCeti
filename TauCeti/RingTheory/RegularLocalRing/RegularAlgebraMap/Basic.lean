@@ -33,6 +33,7 @@ excellent rings.
 * `TauCeti.Excellence.RegularAlgebraMap.localization_base`: an algebra regular over `R` is regular
   over any localization of `R` through which its structure map factors, for instance over a ring
   isomorphic to `R`.
+* `RingHom.RegularAlgebraMap`: regularity of a ring homomorphism in its induced algebra structure.
 * `TauCeti.Excellence.RegularAlgebraMap.isRegularRing`: a Noetherian regular algebra over a regular
   ring is a regular ring.
 * `TauCeti.Excellence.RegularAlgebraMap.of_faithfullyFlat`: if `R → C` is regular and `C` is
@@ -205,3 +206,25 @@ example (k : Type u) [Field k] : ¬ RegularAlgebraMap k (TrivSqZeroExt k k) :=
     (not_geometricallyRegular_trivSqZeroExt k)
 
 end TauCeti.Excellence
+
+/-- A ring homomorphism is regular if its induced algebra is regular
+(Stacks Project, Definition 15.42.1). -/
+def RingHom.RegularAlgebraMap {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) : Prop :=
+  @TauCeti.Excellence.RegularAlgebraMap R S _ _ f.toAlgebra
+
+/-- Ring homomorphism regularity is algebra regularity for the induced algebra structure.
+This is not tagged `@[simp]`: for an arbitrary `f`, simplification should preserve the named
+predicate rather than introduce `f.toAlgebra`. The `algebraMap` case simplifies via
+`RingHom.regularAlgebraMap_algebraMap_iff`. -/
+theorem RingHom.regularAlgebraMap_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) :
+    f.RegularAlgebraMap ↔ @TauCeti.Excellence.RegularAlgebraMap R S _ _ f.toAlgebra :=
+  Iff.rfl
+
+/-- The regularity of `algebraMap R S` is regularity for the given `Algebra R S` structure. -/
+@[simp]
+theorem RingHom.regularAlgebraMap_algebraMap_iff {R : Type u} {S : Type v}
+    [CommRing R] [CommRing S] [Algebra R S] :
+    (algebraMap R S).RegularAlgebraMap ↔ TauCeti.Excellence.RegularAlgebraMap R S := by
+  rw [RingHom.RegularAlgebraMap, toAlgebra_algebraMap]

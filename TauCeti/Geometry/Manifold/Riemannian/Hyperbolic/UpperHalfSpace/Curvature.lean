@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Con
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import all TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 import all TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
@@ -47,25 +47,13 @@ omit [FiniteDimensional ℝ E] in
 private theorem mvfderiv_inv_height (x : UpperHalfSpace E) (u : P) :
     mvfderiv J (fun y : UpperHalfSpace E => (height y)⁻¹) x (constantField u x) =
       -(height x)⁻¹ ^ 2 * u.snd := by
-  have hi : HasDerivAt (fun t : ℝ => t⁻¹) (-(height x ^ 2)⁻¹)
-      ((WithLp.sndL 2 ℝ E ℝ) (coe x)) := by
-    simpa using hasDerivAt_inv (height_pos x).ne'
-  have hs : HasFDerivAt (fun p : P => p.snd⁻¹)
-      (-(height x ^ 2)⁻¹ • WithLp.sndL 2 ℝ E ℝ) (coe x) := by
-    simpa only [Function.comp_def, WithLp.sndL_apply] using
-      hi.comp_hasFDerivAt (coe x) (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
+  have hs := WithLp.hasFDerivAt_inv_snd (snd_coe_ne_zero x)
   have heq : (fun y : UpperHalfSpace E => (height y)⁻¹) =
       (fun p : P => p.snd⁻¹) ∘ coe := by
     funext y
     simp
-  rw [heq, mvfderiv_comp_apply x hs.differentiableAt.mdifferentiableAt
-    (contMDiff_coe.mdifferentiableAt (by simp))]
-  have hcoe : mfderiv J J (coe : UpperHalfSpace E → P) x =
-      ((tangentSpaceCastModel J x).trans
-        (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap :=
-    TauCeti.Manifold.mfderiv_subtype_val (I := J) (show upperHalfSpaceOpens E from x)
-  rw [hcoe, mvfderiv_eq_fderiv, hs.fderiv]
-  simp [constantField_apply, inv_pow]
+  rw [heq, constantField_apply, mvfderiv_comp_coe_apply, hs.fderiv]
+  simp [inv_pow]
 
 private def connectionNumerator (u v : P) : P :=
   inner ℝ u v • WithLp.toLp 2 (0, 1) - u.snd • v - v.snd • u
@@ -105,8 +93,8 @@ private theorem connectionNumerator_curvature (u v w : P) :
     connectionNumerator u (connectionNumerator v w) - u.snd • connectionNumerator v w -
       (connectionNumerator v (connectionNumerator u w) - v.snd • connectionNumerator u w) =
       inner ℝ u w • v - inner ℝ v w • u := by
-  have hvert (a : P) : inner ℝ a (WithLp.toLp 2 (0, (1 : ℝ)) : P) = a.snd := by simp
-  simp only [connectionNumerator, inner_sub_right, real_inner_smul_right, hvert,
+  simp only [connectionNumerator, inner_sub_right, real_inner_smul_right,
+    WithLp.inner_toLp_zero_one_right,
     WithLp.sub_snd, WithLp.smul_snd, WithLp.toLp_snd, smul_eq_mul,
     mul_one, smul_sub, smul_smul]
   rw [real_inner_comm v u]

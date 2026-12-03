@@ -44,30 +44,34 @@ theorem auxiliaryDenominatorCost_le {x x₁ b m r : ℕ} (hx₁ : 2 ≤ x₁) (h
 open PrimePadicIso
 
 /-- Bound the height of the inverse squared modulus of the scalar used to clear denominators
-of auxiliary theta-lift forms. There is one ratio product for each square of the `m × m`
-transfer grid, with at most `5 * r` factors per product. The twist-modulus factor incurs no
-height cost at embeddings whose prime is coprime to the modulus. -/
-theorem heightLe_auxiliary_inv_norm_sq {κ : Type*} {x x₁ b m r : ℕ}
+of auxiliary theta-lift forms. There are at most `m²` ratio products (for example, on a subset
+of an `m × m` transfer grid), with at most `5 * r` factors per product. The twist-modulus factor
+incurs no height cost at embeddings whose prime is coprime to the modulus. -/
+theorem heightLe_auxiliary_inv_norm_sq {α κ : Type*} {x x₁ b m r : ℕ}
     {N : PrimePadicIso → ℕ} {γ : PrimePadicIso → ℂ} (e : ℚ)
-    (B : Fin m × Fin m → Finset κ) (F : (Fin m × Fin m) → κ → PrimePadicIso → ℝ)
+    {A : Finset α} (B : α → Finset κ) (F : α → κ → PrimePadicIso → ℝ)
     (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι))
-    (hcard : ∀ a, (B a).card ≤ 5 * r)
-    (hF : ∀ a, ∀ i ∈ B a, HeightLe (fun ι ↦ (F a i ι : ℂ)⁻¹) x₁)
-    (hγ : ∀ ι, ‖γ ι‖ ^ 2 = ((N ι : ℝ) ^ (e : ℝ) * ∏ a, ∏ i ∈ B a, F a i ι) ^ 2)
+    (hA : A.card ≤ m ^ 2) (hcard : ∀ a ∈ A, (B a).card ≤ 5 * r)
+    (hF : ∀ a ∈ A, ∀ i ∈ B a, HeightLe (fun ι ↦ (F a i ι : ℂ)⁻¹) x₁)
+    (hγ : ∀ ι, ‖γ ι‖ ^ 2 = ((N ι : ℝ) ^ (e : ℝ) * ∏ a ∈ A, ∏ i ∈ B a, F a i ι) ^ 2)
     (hx₁ : 2 ≤ x₁) (hxx₁ : x ≤ x₁) (hb : x₁ ^ 14 ≤ b)
     (hm : m ^ 2 ≤ 4 * x) (hr : r ≤ 3 * x ^ 5) :
     HeightLe (fun ι ↦ (((‖γ ι‖ ^ 2)⁻¹ : ℝ) : ℂ)) b := by
   classical
-  have h := heightLe_inv_rpow_mul_prod (A := Finset.univ) (B := B) (t := 5 * r)
-    (f := fun a i ι ↦ (F a i ι : ℂ)) (c := (x₁ : ℝ)) (by positivity)
-    (fun a _ ↦ hcard a) (fun a _ ↦ hF a) hN e
+  have h := heightLe_inv_rpow_mul_prod (f := fun a i ι ↦ (F a i ι : ℂ))
+    (c := (x₁ : ℝ)) (by positivity) hcard hF hN e
   have hcost : 2 * ((m : ℝ) ^ 2 * (5 * r) * x₁) ≤ b := by
     exact_mod_cast (by simpa only [mul_assoc] using
       auxiliaryDenominatorCost_le hx₁ hxx₁ hb hm hr : 2 * (m ^ 2 * (5 * r) * x₁) ≤ b)
   refine (h.pow 2).mono ?_ (fun ι ↦ ?_)
-  · simpa [Fintype.card_prod, sq] using hcost
+  · calc
+      _ ≤ 2 * ((m : ℝ) ^ 2 * (5 * r) * x₁) := by
+        push_cast
+        gcongr
+        exact_mod_cast hA
+      _ ≤ b := hcost
   · have heq : (((‖γ ι‖ ^ 2)⁻¹ : ℝ) : ℂ) =
-        ((((N ι : ℝ) ^ (e : ℝ) : ℝ) * (∏ a, ∏ i ∈ B a, (F a i ι : ℂ)))⁻¹) ^ 2 := by
+        ((((N ι : ℝ) ^ (e : ℝ) : ℝ) * (∏ a ∈ A, ∏ i ∈ B a, (F a i ι : ℂ)))⁻¹) ^ 2 := by
       simp only [hγ ι, ← inv_pow, Complex.ofReal_pow, Complex.ofReal_inv, Complex.ofReal_mul,
         Complex.ofReal_prod]
     rw [heq, Pi.pow_apply]

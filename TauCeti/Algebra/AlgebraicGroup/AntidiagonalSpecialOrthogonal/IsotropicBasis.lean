@@ -36,6 +36,11 @@ have square length `1`.
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.exists_basis_toMatrix_eq_formMatrix_castLE_eq`: the
   extension.
+* `TauCeti.AntidiagonalSpecialOrthogonal.nondegenerate_toBilin'_formMatrix` and
+  `TauCeti.AntidiagonalSpecialOrthogonal.toBilin'_formMatrix_mulVec`: the form `x ↦ y ↦ xᵀ J_l y`
+  on `k^l` is nondegenerate, and matrices of `O_l^J` act on it by isometries.
+* `TauCeti.AntidiagonalSpecialOrthogonal.toMatrix_mem_constantForm_pointsSubgroup`: the
+  change-of-basis matrix of a basis of `k^l` with Gram matrix `J_l` lies in `O_l^J`.
 -/
 
 public section
@@ -107,5 +112,43 @@ theorem exists_basis_toMatrix_eq_formMatrix_castLE_eq [Invertible (2 : K)]
   · rw [toMatrix_apply, hb, hd]
   · rw [hb]
     simp [d]
+
+/-! ### The form `x ↦ y ↦ xᵀ J_l y` on `k^l` -/
+
+section StandardForm
+
+open scoped Matrix
+
+variable {k : Type*} [Field k] {l : ℕ}
+
+/-- The form `x ↦ y ↦ xᵀ J_l y` is nondegenerate. -/
+theorem nondegenerate_toBilin'_formMatrix :
+    (Matrix.toBilin' (formMatrix k l)).Nondegenerate :=
+  (Matrix.Nondegenerate.of_det_ne_zero isUnit_det_formMatrix.ne_zero).toBilin'
+
+/-- A matrix with `g J_l gᵀ = J_l` also satisfies `gᵀ J_l g = J_l`, so it is an isometry of the
+form `x ↦ y ↦ xᵀ J_l y` acting on column vectors. -/
+theorem toBilin'_formMatrix_mulVec {T : Type*} [CommRing T] {g : Matrix (Fin l) (Fin l) T}
+    (hg : g * formMatrix T l * gᵀ = formMatrix T l) (x y : Fin l → T) :
+    Matrix.toBilin' (formMatrix T l) (g *ᵥ x) (g *ᵥ y) =
+      Matrix.toBilin' (formMatrix T l) x y := by
+  rw [mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff] at hg
+  conv_rhs => rw [← hg, ← Matrix.toBilin'_comp]
+  simp
+
+/-- The matrix whose columns form a basis of `k^l` in which the form `x ↦ y ↦ xᵀ J_l y` has Gram
+matrix `J_l` lies in `O_l^J`. -/
+theorem toMatrix_mem_constantForm_pointsSubgroup (b : Basis (Fin l) k (Fin l → k))
+    (hb : toMatrix b (Matrix.toBilin' (formMatrix k l)) = formMatrix k l)
+    [Invertible ((Pi.basisFun k (Fin l)).toMatrix b)] :
+    unitOfInvertible ((Pi.basisFun k (Fin l)).toMatrix b) ∈
+      ConstantForm.pointsSubgroup (formMatrix k l) := by
+  have h := toMatrix_mul_basis_toMatrix (Pi.basisFun k (Fin l)) b
+    (Matrix.toBilin' (formMatrix k l))
+  rw [toMatrix_basisFun, toMatrix'_toBilin', hb,
+    transpose_mul_formMatrix_mul_eq_iff, ← mul_formMatrix_mul_transpose_eq_iff] at h
+  rwa [ConstantForm.mem_pointsSubgroup_iff, val_unitOfInvertible]
+
+end StandardForm
 
 end TauCeti.AntidiagonalSpecialOrthogonal

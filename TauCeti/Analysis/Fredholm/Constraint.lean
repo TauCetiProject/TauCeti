@@ -31,12 +31,16 @@ sequence
 ```text
 0 → ker (D.prod L) → ker D → G → (F × G) ⧸ range (D.prod L) → F ⧸ range D → 0,
 ```
-whose maps are the inclusion, the restriction `L.domRestrict D.ker` of the constraint map to the
-kernel of `D`, the map `g ↦ [(0, g)]` (`ContinuousLinearMap.constraintToCoker`), and the map
-induced by the first projection (`ContinuousLinearMap.cokerProdHom`). Exactness at the three
-inner terms is `ContinuousLinearMap.ker_domRestrict_eq_comap_ker_prod`,
+whose maps are the inclusion (`ContinuousLinearMap.kerProdToKer`), the restriction
+`L.domRestrict D.ker` of the constraint map to the kernel of `D`, the map `g ↦ [(0, g)]`
+(`ContinuousLinearMap.constraintToCoker`), and the map induced by the first projection
+(`ContinuousLinearMap.cokerProdHom`). Exactness at the three inner terms is
+`ContinuousLinearMap.exact_kerProdToKer_domRestrict` (equivalently
+`ContinuousLinearMap.ker_domRestrict_eq_comap_ker_prod`),
 `ContinuousLinearMap.exact_domRestrict_constraintToCoker` and
-`ContinuousLinearMap.exact_constraintToCoker_cokerProdHom`, with no hypotheses.
+`ContinuousLinearMap.exact_constraintToCoker_cokerProdHom`, with no hypotheses. The determinant
+line of the extended operator is read off this sequence in
+`TauCeti.Analysis.Fredholm.DeterminantLine.Constraint`.
 
 * **Regularity of the constrained problem.** `D.prod L` is onto exactly when `D` is onto and the
   constraint map is onto on the kernel of `D` (`ContinuousLinearMap.surjective_prod_iff`). For a
@@ -110,6 +114,32 @@ theorem kerProdEquiv_apply (x : (L.domRestrict D.ker).ker) :
 theorem kerProdEquiv_symm_apply (v : (D.prod L).ker) :
     (((kerProdEquiv D L).symm v : D.ker) : E) = v :=
   (rfl)
+
+/-- The inclusion `ker (D.prod L) → ker D`: a solution of the constrained linearized problem
+solves the unconstrained one. It is the first map of the exact sequence of the constraints. -/
+def kerProdToKer : (D.prod L).ker →ₗ[𝕜] D.ker :=
+  Submodule.inclusion ((ker_prod D L).trans_le inf_le_left)
+
+/-- The inclusion of kernels does not move the underlying vector. It is not a `simp` lemma, since
+`ContinuousLinearMap.coe_prod` rewrites the kernel in its type. -/
+theorem coe_kerProdToKer_apply (v : (D.prod L).ker) : (kerProdToKer D L v : E) = v :=
+  (rfl)
+
+/-- The inclusion of kernels is injective: the exact sequence of the constraints starts with `0`. -/
+theorem kerProdToKer_injective : Function.Injective (kerProdToKer D L) :=
+  Submodule.inclusion_injective _
+
+/-- Exactness of `0 → ker (D.prod L) → ker D → G` at `ker D`, in terms of the inclusion of
+kernels. -/
+theorem exact_kerProdToKer_domRestrict :
+    Function.Exact (kerProdToKer D L) (L.domRestrict D.ker) := by
+  intro x
+  constructor
+  · intro hx
+    exact ⟨kerProdEquiv D L ⟨x, hx⟩,
+      Subtype.ext <| (coe_kerProdToKer_apply D L _).trans (kerProdEquiv_apply D L _)⟩
+  · rintro ⟨v, rfl⟩
+    exact ((ker_prod D L).le v.property).2
 
 /-! ### Exactness at the constraint space -/
 

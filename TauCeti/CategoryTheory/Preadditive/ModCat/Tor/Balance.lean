@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Functor
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Balance
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
@@ -141,6 +142,15 @@ theorem torIsoHomologyRight_hom_naturality_left {G : ModCat.{w} Cᵒᵖ}
     _ = e.app F ≫ i.hom ≫ _ :=
       congrArg (e.app F ≫ ·) (P.leftDerived_app_comp_isoLeftDerivedObj_hom (tensor.flip.map f) n)
     _ = _ := (assoc _ _ _).symm
+
+/-- Compute `Tor_n(G, -)` with a projective resolution `P` of the right module `G`: the left
+module `F` goes to the homology of the complex `P ⊗_C F`, naturally in `F`. -/
+@[expose, simps! hom_app]
+def torObjIsoHomologyRight {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) (n : ℕ) :
+    (tor n).obj G ≅ ((tensor.mapHomologicalComplex _).obj P.complex).asFunctor ⋙
+      HomologicalComplex.homologyFunctor _ _ n :=
+  NatIso.ofComponents (fun F ↦ torIsoHomologyRight P F n)
+    (fun f ↦ torIsoHomologyRight_hom_naturality_left P f n)
 
 /-- A morphism of right modules acts on the right-resolution computation of Tor by the induced
 map on homology for any lift to a map of projective resolutions. -/
