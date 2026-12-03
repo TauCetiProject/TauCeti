@@ -15,8 +15,8 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Inverse estimates on finite-dimensional spaces of analytic functions
@@ -33,10 +33,13 @@ nonempty interior, `μ` is positive on open sets and finite on compact sets, `T`
 and `ν` gives it finite measure. The constant depends on `V`, the sets, the measures, the orders
 and the exponents, but not on `v`.
 
-Both sides are seminorms on `V`. If `D^m v` vanishes almost everywhere on `S`, it vanishes on an
-open ball by continuity and positivity of `μ` on open sets, hence everywhere by the identity
-principle, and so does `D^l v`. On a finite-dimensional space a seminorm dominates every seminorm
-vanishing on its kernel (`LinearMap.exists_norm_le_mul_norm_of_inf_ker_le`).
+The right-hand side may be infinite when `S` is unbounded, so the proof first replaces `S` by an
+open ball `B ⊆ S`. Both `v ↦ ‖D^l v‖_{L^q(ν, T)}` and `v ↦ ‖D^m v‖_{L^p(μ, B)}` are finite
+seminorms on `V`. If `D^m v` vanishes almost everywhere on `B`, it vanishes on `B` by continuity and
+positivity of `μ` on open sets, hence everywhere by the identity principle, and so does `D^l v`. On
+a finite-dimensional space a seminorm dominates every seminorm vanishing on its kernel
+(`LinearMap.exists_norm_le_mul_norm_of_inf_ker_le`), which gives the estimate with `B` in place of
+`S`; monotonicity of the `Lᵖ` norm in the set then extends it to `S`.
 
 With `V` the polynomials of degree at most `k` and `S = T` a reference simplex, this is the
 estimate on the reference element from which the local inverse estimates of finite element
@@ -64,38 +67,35 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : Submodule ℝ (E → F)}
 
-/-- The `l`-th derivative of a function analytic on the whole space lies in every `Lᵖ` of a measure
-restricted to a bounded set of finite measure. -/
-private theorem memLp_iteratedFDeriv_restrict {v : E → F} (hv : AnalyticOnNhd ℝ v univ) (l : ℕ)
-    {ν : Measure E} {T : Set E} (hT : Bornology.IsBounded T) (hνT : ν T ≠ ∞) (q : ℝ≥0∞) :
-    MemLp (iteratedFDeriv ℝ l v) q (ν.restrict T) :=
-  (hv.contDiff.continuous_iteratedFDeriv le_top).memLp_restrict_of_isBounded_of_measure_ne_top hT
-    hνT q
-
 /-- The `l`-th derivative of the elements of a space of analytic functions, as a linear map into
 `Lᵖ` of a measure restricted to a bounded set of finite measure. -/
 private def iteratedFDerivLp (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) (l : ℕ) {ν : Measure E}
     {T : Set E} (hT : Bornology.IsBounded T) (hνT : ν T ≠ ∞) (q : ℝ≥0∞) :
     V →ₗ[ℝ] Lp (ContinuousMultilinearMap ℝ (fun _ : Fin l ↦ E) F) q (ν.restrict T) where
-  toFun v := (memLp_iteratedFDeriv_restrict (hV v v.property) l hT hνT q).toLp _
+  toFun v :=
+    ((hV v v.property).contDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top
+      le_top hT hνT q).toLp _
   map_add' v w := by
-    have hv := memLp_iteratedFDeriv_restrict (hV v v.property) l hT hνT q
-    have hw := memLp_iteratedFDeriv_restrict (hV w w.property) l hT hνT q
-    have hvw := memLp_iteratedFDeriv_restrict (hV _ (v + w).property) l hT hνT q
-    refine (MemLp.toLp_congr hvw (hv.add hw) (.of_eq ?_)).trans (MemLp.toLp_add hv hw)
+    have h (u : V) :=
+      (hV u u.property).contDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top
+        (n := l) le_top hT hνT q
+    refine (MemLp.toLp_congr (h (v + w)) ((h v).add (h w)) (.of_eq ?_)).trans
+      (MemLp.toLp_add (h v) (h w))
     simpa using iteratedFDeriv_add (hV v v.property).contDiff (hV w w.property).contDiff
   map_smul' c v := by
-    have hv := memLp_iteratedFDeriv_restrict (hV v v.property) l hT hνT q
-    have hcv := memLp_iteratedFDeriv_restrict (hV _ (c • v).property) l hT hνT q
-    refine (MemLp.toLp_congr hcv (hv.const_smul c) (.of_eq (funext fun x ↦ ?_))).trans
-      (MemLp.toLp_const_smul c hv)
+    have h (u : V) :=
+      (hV u u.property).contDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top
+        (n := l) le_top hT hνT q
+    refine (MemLp.toLp_congr (h (c • v)) ((h v).const_smul c) (.of_eq (funext fun x ↦ ?_))).trans
+      (MemLp.toLp_const_smul c (h v))
     simpa using iteratedFDeriv_const_smul_apply (a := c) (hV v v.property).contDiff.contDiffAt
 
 private theorem iteratedFDerivLp_apply (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) (l : ℕ)
     {ν : Measure E} {T : Set E} (hT : Bornology.IsBounded T) (hνT : ν T ≠ ∞) (q : ℝ≥0∞)
     (v : V) :
     iteratedFDerivLp hV l hT hνT q v =
-      (memLp_iteratedFDeriv_restrict (hV v v.property) l hT hνT q).toLp _ :=
+      ((hV v v.property).contDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top
+        le_top hT hνT q).toLp _ :=
   (rfl)
 
 private theorem eNorm_iteratedFDerivLp (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) (l : ℕ)
