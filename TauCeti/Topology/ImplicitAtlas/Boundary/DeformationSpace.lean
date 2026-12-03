@@ -148,14 +148,8 @@ theorem mem_deformationSpace_boundaryAtlas_iff {I J B : Finset A} {hJB : J ⊆ B
     {p : ((α : B) → E α) × (B → ℝ) × 𝒜.boundary J} :
     p ∈ 𝒜.boundaryAtlas.deformationSpace I hJB ↔
       (p.1, p.2.1, (p.2.2 : T J)) ∈ 𝒜.deformationSpace I hJB := by
-  simp only [mem_deformationSpace, kuranishi_boundaryAtlas]
-  refine and_congr_right' (and_congr_right' (and_congr_right' (exists_congr fun h ↦ ?_)))
-  refine ⟨fun ⟨hx, hreg⟩ ↦ ⟨𝒜.mem_kuranishiZeroSet_boundaryAtlas.1 hx, ?_⟩,
-    fun ⟨hx, hreg⟩ ↦ ⟨𝒜.mem_kuranishiZeroSet_boundaryAtlas.2 hx, ?_⟩⟩
-  · rw [regLocus_boundaryAtlas, mem_preimage, coe_footprintMap_boundaryAtlas] at hreg
-    exact hreg
-  · rw [regLocus_boundaryAtlas, mem_preimage, coe_footprintMap_boundaryAtlas]
-    exact hreg
+  simp only [mem_deformationSpace, kuranishi_boundaryAtlas, mem_kuranishiZeroSet_boundaryAtlas,
+    regLocus_boundaryAtlas, mem_preimage, coe_footprintMap_boundaryAtlas]
 
 variable (𝒜) in
 /-- **The inclusion of the deformation spaces of the boundary atlas**
@@ -208,11 +202,6 @@ theorem isClosedEmbedding_deformationBoundaryInclusion (I : Finset A) {J B : Fin
   rw [← hcomp] at hamb
   exact IsEmbedding.subtypeVal.of_comp_iff.1 hamb
 
-/-- The inclusion `D^∂_(I,J,B) → D_(I,J,B)` is injective. -/
-theorem deformationBoundaryInclusion_injective {I J B : Finset A} {hJB : J ⊆ B} :
-    Function.Injective (𝒜.deformationBoundaryInclusion I hJB) :=
-  (𝒜.isClosedEmbedding_deformationBoundaryInclusion I hJB).injective
-
 /-- The inclusion `D^∂_(I,J,B) → D_(I,J,B)` is equivariant for `Γ_B`, which acts on `∂X_J` by the
 restriction of its action on `X_J`. -/
 theorem deformationBoundaryInclusion_deformationAction {I J B : Finset A} {hJB : J ⊆ B}
@@ -232,9 +221,8 @@ theorem deformationBoundaryInclusion_mem_deformationSupport_iff {I J B : Finset 
     𝒜.deformationBoundaryInclusion I hJB p ∈ 𝒜.deformationSupport I hJB K ↔
       p ∈ 𝒜.boundaryAtlas.deformationSupport I hJB (Subtype.val ⁻¹' K) := by
   simp only [mem_deformationSupport, val_deformationBoundaryInclusion, mem_preimage,
-    coe_baseHomeomorph_boundaryAtlas, coe_footprintMap_boundaryAtlas]
-  exact and_congr_right' ⟨fun ⟨hx, hK⟩ ↦ ⟨𝒜.mem_kuranishiZeroSet_boundaryAtlas.2 hx, hK⟩,
-    fun ⟨hx, hK⟩ ↦ ⟨𝒜.mem_kuranishiZeroSet_boundaryAtlas.1 hx, hK⟩⟩
+    coe_baseHomeomorph_boundaryAtlas, coe_footprintMap_boundaryAtlas,
+    mem_kuranishiZeroSet_boundaryAtlas]
 
 /-- **The inclusion commutes with the comparison maps**: the comparison maps of the boundary atlas
 are those of `𝒜`, restricted to the physical boundary pieces. -/

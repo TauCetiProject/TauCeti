@@ -42,9 +42,9 @@ of cochain complexes on `X`, with the interval arrows of the boundary atlas.
   (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundaryPairInclusion`), compatible with the
   restrictions in `K` and with the comparison maps of the deformation pairs.
 * **The boundary chain map.** On invariant chains it induces the map of K-presheaves
-  `N_IJ ⟶ R_IJ` from the boundary partial complex to the partial virtual complex of `𝒜` computed
-  with virtual dimension `d - 1`, that is, with the chains of `D_(I,J,B)` of dimension
-  `d + m_B - 1 - q` in cochain degree `q`
+  `N_IJ ⟶ R_IJ^(d-1)` from the boundary partial complex to the partial virtual complex
+  `R_IJ^(d-1)` of `𝒜` computed with virtual dimension `d - 1`, that is,
+  `R_IJ^(d-1)(K)^q = C_(d + m_B - 1 - q)(D_(I,J,B), D_(I,J,B) ∖ Z_K; o_(E_B)^∨)^(Γ_B)`
   (`TauCeti.ImplicitAtlasWithBoundary.boundaryPartialVirtualComplexι`). This is the pushforward
   `i_*` of chains along `∂ₓD ⊆ D`, the map from which the absolute partial complex is the cone. It
   commutes with the unweighted comparison maps and with the interval arrows, which carry the same
@@ -164,14 +164,13 @@ theorem deformationBoundaryPairInclusion_comp_deformationPairArrow {I I' J J' B 
   -- Both composites have ambient map `p ↦ (e, t, ψ_J'J(x))`.
   refine NatTrans.ext (funext fun Y ↦ TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply
     fun p ↦ ?_))
-  exact (congrArg (TopPair.Hom.fst ((𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K).app Y))
-    (𝒜.deformationBoundaryPairInclusion_app_fst_apply I hJB hK Y p)).trans
-      ((𝒜.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB K Y _).trans
-        ((deformationBoundaryInclusion_deformationMap p 0).symm.trans
-          ((congrArg (𝒜.deformationBoundaryInclusion I' (hJ'J.trans hJB))
-            (𝒜.boundaryAtlas.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB K' Y
-              p).symm).trans
-              (𝒜.deformationBoundaryPairInclusion_app_fst_apply I' (hJ'J.trans hJB) hK Y _).symm)))
+  rw [NatTrans.comp_app, NatTrans.comp_app, TopPair.Hom.fst_comp, TopPair.Hom.fst_comp,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    𝒜.deformationBoundaryPairInclusion_app_fst_apply I hJB hK Y p,
+    𝒜.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB K Y,
+    𝒜.boundaryAtlas.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB K' Y p,
+    𝒜.deformationBoundaryPairInclusion_app_fst_apply I' (hJ'J.trans hJB) hK Y]
+  exact (deformationBoundaryInclusion_deformationMap p 0).symm
 
 /-! ### The boundary partial complexes -/
 
@@ -185,15 +184,16 @@ dimension `d` (Pardon, Definition 4.2.5), for `I ⊆ J ⊆ B`: the K-presheaf of
 `X` whose value on a compact set `K` is the partial virtual complex of the boundary atlas, of
 virtual dimension `d - 1`, at `K ∩ ∂X`, namely
 `N_IJ(K)^q = C_(d + m_B - 1 - q)(∂ₓD_(I,J,B), ∂ₓD_(I,J,B) ∖ Z_K; o_(E_B)^∨)^(Γ_B)`. It is the
-pushforward along the proper inclusion `∂X ⊆ X` of the partial virtual complex of the boundary
-atlas. -/
+pushforward along the proper inclusion `∂X ⊆ X` (`TopCat.KPresheaf.pushforward`) of the partial
+virtual complex of the boundary atlas. -/
 -- The body is exposed so that the values are definitionally the partial virtual complexes of the
 -- boundary atlas: the boundary chain map, a map out of these values, typechecks only then.
 @[expose]
 def boundaryPartialVirtualComplex (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
     TopCat.KPresheaf (CochainComplex (ModuleCat.{u} k) ℤ) (TopCat.of X) :=
-  (Compacts.properPreimage_mono 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal).functor.op ⋙
-    𝒜.boundaryAtlas.partialVirtualComplex k (d - 1) I hJB
+  (TopCat.KPresheaf.pushforward (TopCat.ofHom (ContinuousMap.subtypeVal bd))
+    𝒜.isClosed_baseBoundary.isProperMap_subtypeVal).obj
+      (𝒜.boundaryAtlas.partialVirtualComplex k (d - 1) I hJB)
 
 /-- The value of the boundary partial complex on a compact set `K ⊆ X` is the partial virtual
 complex of the boundary atlas, of virtual dimension `d - 1`, on `K ∩ ∂X`. -/
@@ -203,24 +203,14 @@ theorem boundaryPartialVirtualComplex_obj (I : Finset A) {J B : Finset A} (hJB :
     (𝒜.boundaryPartialVirtualComplex k I hJB).obj K =
       (𝒜.boundaryAtlas.partialVirtualComplex k (d - 1) I hJB).obj
         (op (Compacts.properPreimage 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal K.unop)) :=
-  (rfl)
-
-/-- The restrictions of the boundary partial complex are those of the partial virtual complex of
-the boundary atlas along the compact sets `K ∩ ∂X`. -/
-theorem boundaryPartialVirtualComplex_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    {K L : (Compacts (TopCat.of X))ᵒᵖ} (h : K ⟶ L) :
-    (𝒜.boundaryPartialVirtualComplex k I hJB).map h =
-      (𝒜.boundaryAtlas.partialVirtualComplex k (d - 1) I hJB).map
-        ((Compacts.properPreimage_mono
-          𝒜.isClosed_baseBoundary.isProperMap_subtypeVal).functor.op.map h) :=
-  (rfl)
+  TopCat.KPresheaf.pushforward_obj_obj ..
 
 variable (𝒜) in
-/-- **The boundary chain map** `i_* : N_IJ ⟶ R_IJ` of an implicit atlas with boundary: the map of
-K-presheaves from the boundary partial complex to the partial virtual complex of `𝒜` computed with
-virtual dimension `d - 1`, induced on invariant chains by the inclusion of the boundary
-deformation pairs. In cochain degree `q` it pushes the chains of dimension `d + m_B - 1 - q` on
-`∂ₓD_(I,J,B)` forward to `D_(I,J,B)`. -/
+/-- **The boundary chain map** `i_* : N_IJ ⟶ R_IJ^(d-1)` of an implicit atlas with boundary: the
+map of K-presheaves from the boundary partial complex to the partial virtual complex `R_IJ^(d-1)`
+of `𝒜` computed with virtual dimension `d - 1`, induced on invariant chains by the inclusion of the
+boundary deformation pairs. In cochain degree `q` it pushes the chains of dimension
+`d + m_B - 1 - q` on `∂ₓD_(I,J,B)` forward to `D_(I,J,B)`. -/
 def boundaryPartialVirtualComplexι (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
     𝒜.boundaryPartialVirtualComplex k I hJB ⟶ 𝒜.partialVirtualComplex k (d - 1) I hJB where
   app K := (invariantChainsFunctor ρ k B _).map
@@ -282,15 +272,16 @@ theorem boundaryPartialVirtualComplexι_app_comp_partialVirtualComplexArrow_app
 variable (𝒜) in
 /-- **The interval diagram of boundary partial complexes** of a finite set `B` of indices: the
 boundary partial complex `N_IJ` on each interval `I ⊆ J` of subsets of `B`, and the weighted
-interval arrows of the boundary atlas, pushed forward to `X`. -/
+interval arrows of the boundary atlas, pushed forward to `X` (`TopCat.KPresheaf.pushforward`). -/
 -- The body is exposed so that the values are definitionally the boundary partial complexes: the
 -- statement of `boundaryPartialVirtualDiagram_obj` typechecks only then.
 @[expose]
 def boundaryPartialVirtualDiagram (B : Finset A) :
     IntervalDiagram (Set.Iic B)
       (TopCat.KPresheaf (CochainComplex (ModuleCat.{u} k) ℤ) (TopCat.of X)) :=
-  𝒜.boundaryAtlas.partialVirtualDiagram k hΓ (d - 1) B ⋙ (Functor.whiskeringLeft _ _ _).obj
-    (Compacts.properPreimage_mono 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal).functor.op
+  𝒜.boundaryAtlas.partialVirtualDiagram k hΓ (d - 1) B ⋙
+    TopCat.KPresheaf.pushforward (TopCat.ofHom (ContinuousMap.subtypeVal bd))
+      𝒜.isClosed_baseBoundary.isProperMap_subtypeVal
 
 /-- The value of the interval diagram of boundary partial complexes on an interval `I ⊆ J` of
 subsets of `B` is the boundary partial complex `N_IJ`. -/
@@ -301,19 +292,10 @@ theorem boundaryPartialVirtualDiagram_obj (B : Finset A)
       𝒜.boundaryPartialVirtualComplex k x.unop.fst.val x.unop.snd.property :=
   (rfl)
 
-/-- The arrows of the interval diagram of boundary partial complexes are the weighted interval
-arrows of the boundary atlas, at the compact sets `K ∩ ∂X`. -/
-theorem boundaryPartialVirtualDiagram_map_app (B : Finset A)
-    {x y : (NonemptyInterval (Set.Iic B))ᵒᵖ} (f : x ⟶ y) (K : (Compacts (TopCat.of X))ᵒᵖ) :
-    ((𝒜.boundaryPartialVirtualDiagram k hΓ B).map f).app K =
-      ((𝒜.boundaryAtlas.partialVirtualDiagram k hΓ (d - 1) B).map f).app
-        (op (Compacts.properPreimage 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal K.unop)) :=
-  (rfl)
-
 variable (𝒜) in
 /-- **The boundary chain maps as a map of interval diagrams**: on each interval `I ⊆ J` of
-subsets of `B`, the boundary chain map `N_IJ ⟶ R_IJ` to the partial virtual complex of virtual
-dimension `d - 1`. These commute with the interval arrows
+subsets of `B`, the boundary chain map `N_IJ ⟶ R_IJ^(d-1)` to the partial virtual complex of
+virtual dimension `d - 1`. These commute with the interval arrows
 (`boundaryPartialVirtualComplexι_app_comp_partialVirtualComplexArrow_app`). -/
 def boundaryPartialVirtualDiagramι (B : Finset A) :
     𝒜.boundaryPartialVirtualDiagram k hΓ B ⟶ 𝒜.partialVirtualDiagram k hΓ (d - 1) B where
@@ -322,7 +304,7 @@ def boundaryPartialVirtualDiagramι (B : Finset A) :
     (boundaryPartialVirtualComplexι_app_comp_partialVirtualComplexArrow_app k hΓ _ _ _ _ K).symm)
 
 /-- The component of the map of interval diagrams at an interval `I ⊆ J` is the boundary chain
-map `N_IJ ⟶ R_IJ`. -/
+map `N_IJ ⟶ R_IJ^(d-1)`. -/
 @[simp]
 theorem boundaryPartialVirtualDiagramι_app (B : Finset A)
     (x : (NonemptyInterval (Set.Iic B))ᵒᵖ) :
@@ -342,7 +324,6 @@ theorem isHomotopyKSheaf_boundaryPartialVirtualComplex [T2Space X] [LocallyCompa
     (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
     (𝒜.boundaryPartialVirtualComplex k I hJB).IsHomotopyKSheaf := by
   have : LocallyCompactSpace bd := 𝒜.isClosed_baseBoundary.locallyCompactSpace
-  -- `N_IJ` is by definition the pushforward along the inclusion `∂X ⊆ X`.
   exact TopCat.KPresheaf.IsHomotopyKSheaf.pushforward (TopCat.ofHom (ContinuousMap.subtypeVal bd))
     𝒜.isClosed_baseBoundary.isProperMap_subtypeVal
     (𝒜.boundaryAtlas.isHomotopyKSheaf_partialVirtualComplex (k := k) hΓ (d - 1) I hJB)
