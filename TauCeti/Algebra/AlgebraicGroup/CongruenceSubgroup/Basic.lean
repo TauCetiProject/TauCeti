@@ -31,8 +31,9 @@ representation theory of `p`-adic groups.
   `G(R) / G(R)_I → G(R ⧸ I)`, an isomorphism `quotientCongruenceSubgroupEquiv` when points lift
   along `R → R ⧸ I`.
 * `TauCeti.HopfAlgebra.mem_congruenceSubgroup_iff`: `x` lies in `G(R)_I` exactly when `x` and the
-  identity point agree modulo `I`; `mem_congruenceSubgroup_iff_of_adjoin_eq_top` checks this on a
-  generating set of `H`.
+  identity point agree modulo `I`, that is, when `x - 1` has values in `I` in the convolution
+  algebra (`mem_congruenceSubgroup_iff_toLinearMap_sub_one`);
+  `mem_congruenceSubgroup_iff_of_adjoin_eq_top` checks this on a generating set of `H`.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_mono`, `congruenceSubgroup_top`,
   `congruenceSubgroup_bot`, `congruenceSubgroup_inf` and `congruenceSubgroup_iInf`: the level map
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
@@ -82,6 +83,12 @@ theorem mem_congruenceSubgroup_iff {I : Ideal R} {x : WithConv (H →ₐ[k] R)} 
   refine forall_congr' fun h ↦ ?_
   rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.convOne_apply,
     ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
+
+/-- A point `x` lies in the congruence subgroup of level `I` exactly when `x - 1`, computed in the
+convolution algebra of linear maps `H → R`, has values in `I`. -/
+theorem mem_congruenceSubgroup_iff_toLinearMap_sub_one {I : Ideal R} {x : WithConv (H →ₐ[k] R)} :
+    x ∈ congruenceSubgroup k H I ↔ ∀ h, (toConv x.ofConv.toLinearMap - 1).ofConv h ∈ I := by
+  simp [mem_congruenceSubgroup_iff]
 
 /-- Membership in a congruence subgroup can be tested on a set of algebra generators of `H`. -/
 theorem mem_congruenceSubgroup_iff_of_adjoin_eq_top {s : Set H} (hs : Algebra.adjoin k s = ⊤)

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Nilpotent
-import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # The exponential of the congruence subgroups of the positive loop group
@@ -30,9 +31,9 @@ apply.
 
 The exponential is natural in `R` (`mapValue_congruenceLoopExpEquiv`), independent of `N`
 (`congruenceLoopExpEquiv_apply_of_le`), takes commuting sums to products
-(`congruenceLoopExpEquiv_add`), and has derivative the identity at `0`: `exp_N d` agrees with
-`1 + δ` modulo `t ^ (2 N)` (`X_pow_dvd_congruenceLoopExpEquiv_apply_sub`). It is not a group
-homomorphism for the additive group: the group law of `K_N(R)` corresponds to the
+(`congruenceLoopExpEquiv_add_of_commute`), and has derivative the identity at `0`: `exp_N d`
+agrees with `1 + δ` modulo `t ^ (2 N)` (`X_pow_dvd_congruenceLoopExpEquiv_apply_sub`). It is not a
+group homomorphism for the additive group: the group law of `K_N(R)` corresponds to the
 Baker–Campbell–Hausdorff law on `t ^ N 𝔤_R⟦t⟧`. Characteristic zero is needed: for `G = 𝔾ₘ` the
 exponential of the tangent vector `x ↦ t` is the unit `x ↦ ∑ tⁿ / n!`, which does not exist over
 `𝔽_p`.
@@ -76,57 +77,38 @@ variable {k H R : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] [Com
 
 section Levels
 
-/-- A power series is determined by its reductions modulo all powers of `t`. -/
-private theorem eq_of_forall_mk_span_X_pow_eq {p q : R⟦X⟧}
-    (h : ∀ M, Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}) p =
-      Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}) q) : p = q :=
-  eq_of_forall_X_pow_dvd_sub fun n => Ideal.mem_span_singleton.1 (Ideal.Quotient.eq.1 (h (n + 1)))
-
 /-- The `n`-th convolution power of a linear map with values in `(t ^ a)` has values in
 `(t ^ (a * n))`. -/
 private theorem X_pow_dvd_convPow_apply {γ : WithConv (H →ₗ[k] R⟦X⟧)} {a : ℕ}
     (hγ : ∀ h, X ^ a ∣ γ.ofConv h) (n : ℕ) (h : H) : X ^ (a * n) ∣ (γ ^ n).ofConv h := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  have hmem := LinearMap.convPow_apply_mem_pow
-    (M := (Ideal.span {(X : R⟦X⟧) ^ a}).restrictScalars k)
+  have hmem := LinearMap.convPow_apply_mem_ideal_pow
     (fun h => Ideal.mem_span_singleton.2 (hγ h)) n h
-  rwa [← Submodule.restrictScalars_pow hn.ne', Ideal.span_singleton_pow,
-    Submodule.restrictScalars_mem, Ideal.mem_span_singleton, ← pow_mul] at hmem
+  rwa [Ideal.span_singleton_pow, Ideal.mem_span_singleton, ← pow_mul] at hmem
 
 /-- The `n`-th convolution power of a linear map with values in `(t)` has values in `(t ^ n)`. -/
 private theorem X_pow_dvd_convPow_apply_of_X_dvd {γ : WithConv (H →ₗ[k] R⟦X⟧)}
     (hγ : ∀ h, X ∣ γ.ofConv h) (n : ℕ) (h : H) : X ^ n ∣ (γ ^ n).ofConv h := by
   simpa using X_pow_dvd_convPow_apply (a := 1) (by simpa using hγ) n h
 
-/-- Reduction modulo `t ^ M` kills a linear map with values in `(t ^ M)`. -/
-private theorem convPostcomp_mkₐ_eq_zero_of_X_pow_dvd {M : ℕ} {f : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hf : ∀ h, X ^ M ∣ f.ofConv h) :
-    (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp f = 0 := by
-  ext h
-  simpa [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] using hf h
-
-/-- A linear map killed by reduction modulo `t ^ M` has values in `(t ^ M)`. -/
-private theorem X_pow_dvd_of_convPostcomp_mkₐ_eq_zero {M : ℕ} {f : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hf : (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp f = 0) (h : H) :
-    X ^ M ∣ f.ofConv h := by
-  simpa [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] using
-    congrArg (fun F => F.ofConv h) hf
-
 /-- Modulo `t ^ M`, a linear map with values in `(t)` has vanishing `M`-th convolution power. -/
 private theorem convPostcomp_mkₐ_pow_eq_zero {γ : WithConv (H →ₗ[k] R⟦X⟧)}
     (hγ : ∀ h, X ∣ γ.ofConv h) (M : ℕ) :
     (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp γ ^ M = 0 := by
   rw [← map_pow]
-  exact convPostcomp_mkₐ_eq_zero_of_X_pow_dvd (X_pow_dvd_convPow_apply_of_X_dvd hγ M)
+  exact Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun h =>
+    Ideal.mem_span_singleton.2 (X_pow_dvd_convPow_apply_of_X_dvd hγ M h)
 
-/-- A linear map is determined by its reductions modulo all powers of `t`. -/
-private theorem eq_of_forall_convPostcomp_mkₐ_eq {f f' : WithConv (H →ₗ[k] R⟦X⟧)}
-    (h : ∀ M, (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp f =
-      (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp f') : f = f' := by
-  ext a : 2
-  refine eq_of_forall_mk_span_X_pow_eq fun M => ?_
-  simpa using congrArg (fun F => F.ofConv a) (h M)
+/-- Modulo `t ^ M`, a linear map with values in `(t)` is nilpotent. -/
+private theorem isNilpotent_convPostcomp_mkₐ {γ : WithConv (H →ₗ[k] R⟦X⟧)}
+    (hγ : ∀ h, X ∣ γ.ofConv h) (M : ℕ) :
+    IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp γ) :=
+  ⟨M, convPostcomp_mkₐ_pow_eq_zero hγ M⟩
+
+/-- Modulo `t ^ M`, a linear map `g` with `g - 1` valued in `(t)` is unipotent. -/
+private theorem isNilpotent_convPostcomp_mkₐ_sub_one {g : WithConv (H →ₗ[k] R⟦X⟧)}
+    (hg : ∀ h, X ∣ (g - 1).ofConv h) (M : ℕ) :
+    IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp g - 1) := by
+  simpa only [map_sub, map_one] using isNilpotent_convPostcomp_mkₐ hg M
 
 end Levels
 
@@ -163,9 +145,8 @@ private theorem coeff_convPartialSum_of_lt (c : ℕ → ℚ) {γ : WithConv (H �
   | succ M hM ih =>
     have hcoeff : coeff m ((γ ^ M).ofConv h) = 0 :=
       (X_pow_dvd_iff.1 (X_pow_dvd_convPow_apply_of_X_dvd hγ M h)) m (by omega)
-    rw [← ih (by omega), convPartialSum, convPartialSum, sum_range_succ, ofConv_add,
-      LinearMap.add_apply, map_add, ofConv_smul, LinearMap.smul_apply, coeff_smul, hcoeff,
-      smul_zero, add_zero]
+    rw [← ih (by omega)]
+    simp [convPartialSum, sum_range_succ, hcoeff]
 
 /-- **Truncation of the series.** Modulo `t ^ M`, the series `∑ cₙ γⁿ` of a linear map with
 values in `(t)` is its partial sum `∑_{n < M} cₙ γⁿ`. -/
@@ -180,7 +161,8 @@ private theorem convPostcomp_mkₐ_convSeries (c : ℕ → ℚ) {γ : WithConv (
           (convPartialSum c γ M) := by
     simp [convPartialSum, map_sum, map_rat_smul]
   rw [hsum, ← sub_eq_zero, ← map_sub]
-  refine convPostcomp_mkₐ_eq_zero_of_X_pow_dvd fun h => X_pow_dvd_iff.2 fun m hm => ?_
+  refine Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun h =>
+    Ideal.mem_span_singleton.2 (X_pow_dvd_iff.2 fun m hm => ?_)
   rw [ofConv_sub, LinearMap.sub_apply, map_sub, coeff_convSeries,
     coeff_convPartialSum_of_lt c hγ hm, sub_self]
 
@@ -198,7 +180,7 @@ private theorem X_dvd_of_mem_congruenceTangent {N : ℕ} (hN : N ≠ 0)
     (hd : d ∈ congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N})) (h : H) :
     X ∣ (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
       (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧))).ofConv h :=
-  (dvd_pow_self X hN).trans (Ideal.mem_span_singleton.1 (mem_congruenceTangent_iff.1 hd h))
+  (dvd_pow_self X hN).trans (Ideal.mem_span_singleton.1 (mem_congruenceTangent_iff_toConv.1 hd h))
 
 omit [Algebra ℚ R] in
 /-- For a point congruent to `1` modulo `t ^ N`, `N ≠ 0`, the linear map `g - 1` has values in
@@ -207,8 +189,8 @@ private theorem X_dvd_of_mem_congruenceSubgroup {N : ℕ} (hN : N ≠ 0)
     {g : WithConv (H →ₐ[k] R⟦X⟧)}
     (hg : g ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N})) (h : H) :
     X ∣ (toConv g.ofConv.toLinearMap - 1).ofConv h :=
-  (dvd_pow_self X hN).trans (Ideal.mem_span_singleton.1 (by
-    simpa using mem_congruenceSubgroup_iff.1 hg h))
+  (dvd_pow_self X hN).trans
+    (Ideal.mem_span_singleton.1 (mem_congruenceSubgroup_iff_toLinearMap_sub_one.1 hg h))
 
 omit [Algebra ℚ R] in
 /-- Reduction modulo `t ^ M` of the convolution element of a tangent vector is the convolution
@@ -268,6 +250,21 @@ private theorem convPostcomp_mkₐ_logSeries {g : WithConv (H →ₗ[k] R⟦X⟧
   rw [map_sub, map_one] at hpow
   rw [logSeries, convPostcomp_mkₐ_convSeries _ hg, IsNilpotent.log_eq_sum hpow, map_sub, map_one]
 
+/-- **The Leibniz rule for the logarithm series**, glued from the finite levels, where it is the
+Leibniz rule of the finite logarithm. -/
+private theorem toConv_logSeries_comp_mul' (g : WithConv (H →ₐ[k] R⟦X⟧))
+    (hg : ∀ h, X ∣ (toConv g.ofConv.toLinearMap - 1).ofConv h) :
+    toConv ((logSeries (toConv g.ofConv.toLinearMap - 1)).ofConv ∘ₗ LinearMap.mul' k H) =
+      mulTensor 1 (logSeries (toConv g.ofConv.toLinearMap - 1)) +
+        mulTensor (logSeries (toConv g.ofConv.toLinearMap - 1)) 1 := by
+  refine WithConv.eq_of_forall_convPostcomp_mkₐ_eq iInf_span_X_pow_eq_bot fun M => ?_
+  have h := toConv_log_comp_mul' (isNilpotent_convPostcomp_mkₐ_sub_one hg M)
+    (AlgHom.toConv_toLinearMap_comp_mul'
+      ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).comp g.ofConv))
+  rw [← convPostcomp_mkₐ_logSeries hg] at h
+  refine ofConv_injective (TensorProduct.ext' fun a b => ?_)
+  simpa using congrArg (fun F => F.ofConv (a ⊗ₜ[k] b)) h
+
 /-- The exponential of a tangent vector whose convolution element has values in `(t)`, a point
 of `G(R⟦t⟧)`. Multiplicativity and unitality hold modulo every power of `t`. -/
 private noncomputable def expLoop (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
@@ -278,20 +275,13 @@ private noncomputable def expLoop (d : Derivation k H (CounitAlgebra k H R⟦X�
     (expSeries (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
       (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))).ofConv
     (eq_of_forall_mk_span_X_pow_eq fun M => by
-      have hnil : IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-          (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-            (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) :=
-        ⟨M, convPostcomp_mkₐ_pow_eq_zero hd M⟩
-      have h := ofConv_exp_apply_one hnil (convPostcomp_toConv_algEquivSelf_comp_mul' M d)
+      have h := ofConv_exp_apply_one (isNilpotent_convPostcomp_mkₐ hd M)
+        (convPostcomp_toConv_algEquivSelf_comp_mul' M d)
       rw [← convPostcomp_mkₐ_expSeries hd] at h
       simpa using h)
     fun a b => eq_of_forall_mk_span_X_pow_eq fun M => by
-      have hnil : IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-          (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-            (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) :=
-        ⟨M, convPostcomp_mkₐ_pow_eq_zero hd M⟩
-      have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b))
-        (toConv_exp_comp_mul' hnil (convPostcomp_toConv_algEquivSelf_comp_mul' M d))
+      have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b)) (toConv_exp_comp_mul'
+        (isNilpotent_convPostcomp_mkₐ hd M) (convPostcomp_toConv_algEquivSelf_comp_mul' M d))
       rw [← convPostcomp_mkₐ_expSeries hd] at h
       simpa using h)
 
@@ -303,57 +293,18 @@ private theorem toConv_expLoop (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
         (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧))) :=
   rfl
 
-/-- The logarithm of a point `g` with `g - 1` valued in `(t)`, a tangent vector. The Leibniz rule
-holds modulo every power of `t`. -/
+/-- The logarithm of a point `g` with `g - 1` valued in `(t)`, a tangent vector. -/
 private noncomputable def logLoop (g : WithConv (H →ₐ[k] R⟦X⟧))
     (hg : ∀ h, X ∣ (toConv g.ofConv.toLinearMap - 1).ofConv h) :
     Derivation k H (CounitAlgebra k H R⟦X⟧) :=
-  have hlevel : ∀ M a b,
-      Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M})
-          ((logSeries (toConv g.ofConv.toLinearMap - 1)).ofConv (a * b)) =
-        Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M})
-          (algebraMap k R⟦X⟧ (Coalgebra.counit a) *
-              (logSeries (toConv g.ofConv.toLinearMap - 1)).ofConv b +
-            algebraMap k R⟦X⟧ (Coalgebra.counit b) *
-              (logSeries (toConv g.ofConv.toLinearMap - 1)).ofConv a) := fun M a b => by
-    have hnil : IsNilpotent
-        ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-          (toConv g.ofConv.toLinearMap) - 1) := by
-      refine ⟨M, ?_⟩
-      have := convPostcomp_mkₐ_pow_eq_zero hg M
-      rwa [map_sub, map_one] at this
-    have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b))
-      (toConv_log_comp_mul' hnil (AlgHom.toConv_toLinearMap_comp_mul'
-        ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).comp g.ofConv)))
-    rw [← convPostcomp_mkₐ_logSeries hg] at h
-    simp only [AlgHom.convPostcomp_apply_ofConv, LinearMap.comp_apply, LinearMap.mul'_apply,
-      ofConv_add, LinearMap.add_apply, mulTensor_apply_tmul, LinearMap.convOne_apply,
-      AlgHom.toLinearMap_apply] at h
-    rw [← Ideal.Quotient.mkₐ_eq_mk k, h]
-    simp only [map_add, map_mul, AlgHom.commutes]
-    ring
-  { toLinearMap := (CounitAlgebra.algEquivSelf k H R⟦X⟧).symm.toLinearMap ∘ₗ
-      (logSeries (toConv g.ofConv.toLinearMap - 1)).ofConv
-    map_one_eq_zero' := by
-      rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, EmbeddingLike.map_eq_zero_iff]
-      refine eq_of_forall_mk_span_X_pow_eq fun M => ?_
-      have h := hlevel M 1 1
-      simp only [mul_one, Bialgebra.counit_one, map_one, one_mul, map_add] at h
-      rw [map_zero]
-      linear_combination -h
-    leibniz' a b := by
-      apply (CounitAlgebra.algEquivSelf k H R⟦X⟧).injective
-      simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply, map_add,
-        CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply]
-      exact eq_of_forall_mk_span_X_pow_eq fun M => hlevel M a b }
+  Derivation.ofConvLeibniz _ (toConv_logSeries_comp_mul' g hg)
 
 private theorem toConv_logLoop (g : WithConv (H →ₐ[k] R⟦X⟧))
     (hg : ∀ h, X ∣ (toConv g.ofConv.toLinearMap - 1).ofConv h) :
     toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
         (logLoop g hg : H →ₗ[k] CounitAlgebra k H R⟦X⟧)) =
-      logSeries (toConv g.ofConv.toLinearMap - 1) := by
-  refine ofConv_injective (LinearMap.ext fun a => ?_)
-  simp only [logLoop, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply]
+      logSeries (toConv g.ofConv.toLinearMap - 1) :=
+  Derivation.toConv_algEquivSelf_comp_ofConvLeibniz _ _
 
 /-- Modulo `t ^ M`, `expLoop` is the finite exponential of the reduced tangent vector. -/
 private theorem convPostcomp_mkₐ_toConv_expLoop (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
@@ -383,8 +334,7 @@ private theorem point_eq_of_forall_convPostcomp_mkₐ_eq {g g' : WithConv (H →
         (toConv g.ofConv.toLinearMap) =
       (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
         (toConv g'.ofConv.toLinearMap)) : g = g' :=
-  ofConv_injective (AlgHom.toLinearMap_injective
-    (congrArg ofConv (eq_of_forall_convPostcomp_mkₐ_eq h)))
+  toConv_toLinearMap_injective (WithConv.eq_of_forall_convPostcomp_mkₐ_eq iInf_span_X_pow_eq_bot h)
 
 omit [Algebra ℚ R] in
 /-- A tangent vector with values in `R⟦t⟧` is determined by its reductions modulo all powers of
@@ -397,8 +347,8 @@ private theorem derivation_eq_of_forall_convPostcomp_mkₐ_eq
       (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
         (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
           (d' : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) : d = d' :=
-  Derivation.ext fun a => (CounitAlgebra.algEquivSelf k H R⟦X⟧).injective
-    (LinearMap.congr_fun (congrArg ofConv (eq_of_forall_convPostcomp_mkₐ_eq h)) a)
+  Derivation.toConv_algEquivSelf_comp_injective
+    (WithConv.eq_of_forall_convPostcomp_mkₐ_eq iInf_span_X_pow_eq_bot h)
 
 variable {N : ℕ}
 
@@ -408,15 +358,10 @@ private theorem expLoop_mem (hN : N ≠ 0) {d : Derivation k H (CounitAlgebra k 
     (hd : d ∈ congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N})) :
     expLoop d (X_dvd_of_mem_congruenceTangent hN hd) ∈
       congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) := by
-  have h0 := convPostcomp_mkₐ_eq_zero_of_X_pow_dvd (M := N) (f := toConv
-    ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))
-    fun h => Ideal.mem_span_singleton.1 (mem_congruenceTangent_iff.1 hd h)
-  refine mem_congruenceSubgroup_iff.2 fun h => Ideal.mem_span_singleton.2 ?_
-  have hdvd := X_pow_dvd_of_convPostcomp_mkₐ_eq_zero (M := N)
-    (f := toConv (expLoop d (X_dvd_of_mem_congruenceTangent hN hd)).ofConv.toLinearMap - 1) (by
-      rw [map_sub, map_one, convPostcomp_mkₐ_toConv_expLoop, h0, IsNilpotent.exp_zero,
-        sub_self]) h
-  simpa using hdvd
+  have h0 := Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 (mem_congruenceTangent_iff_toConv.1 hd)
+  refine mem_congruenceSubgroup_iff_toLinearMap_sub_one.2
+    (Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.1 ?_)
+  rw [map_sub, map_one, convPostcomp_mkₐ_toConv_expLoop, h0, IsNilpotent.exp_zero, sub_self]
 
 /-- The logarithm of a point congruent to `1` modulo `t ^ N` has values in `(t ^ N)`: modulo
 `t ^ N` the point is `1`, so its logarithm vanishes. -/
@@ -424,16 +369,11 @@ private theorem logLoop_mem (hN : N ≠ 0) {g : WithConv (H →ₐ[k] R⟦X⟧)}
     (hg : g ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N})) :
     logLoop g (X_dvd_of_mem_congruenceSubgroup hN hg) ∈
       congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N}) := by
-  have h1 := convPostcomp_mkₐ_eq_zero_of_X_pow_dvd (M := N)
-    (f := toConv g.ofConv.toLinearMap - 1) fun h => Ideal.mem_span_singleton.1 (by
-      simpa using mem_congruenceSubgroup_iff.1 hg h)
+  have h1 := Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2
+    (mem_congruenceSubgroup_iff_toLinearMap_sub_one.1 hg)
   rw [map_sub, map_one, sub_eq_zero] at h1
-  refine mem_congruenceTangent_iff.2 fun h => Ideal.mem_span_singleton.2 ?_
-  have hdvd := X_pow_dvd_of_convPostcomp_mkₐ_eq_zero (M := N) (f := toConv
-    ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-      (logLoop g (X_dvd_of_mem_congruenceSubgroup hN hg) : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))
-    (by rw [convPostcomp_mkₐ_toConv_logLoop, h1, IsNilpotent.log_one]) h
-  exact hdvd
+  refine mem_congruenceTangent_iff_toConv.2 (Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.1 ?_)
+  rw [convPostcomp_mkₐ_toConv_logLoop, h1, IsNilpotent.log_one]
 
 variable (k H R) in
 /-- **The exponential of the congruence subgroup `K_N` of the positive loop group.** For `N ≠ 0`
@@ -447,21 +387,11 @@ noncomputable def congruenceLoopExpEquiv (hN : N ≠ 0) :
   toFun d := ⟨_, expLoop_mem hN d.property⟩
   invFun g := ⟨_, logLoop_mem hN g.property⟩
   left_inv d := Subtype.ext <| derivation_eq_of_forall_convPostcomp_mkₐ_eq fun M => by
-    have hnil : IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-        (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-          ((d : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
-            H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) :=
-      ⟨M, convPostcomp_mkₐ_pow_eq_zero (X_dvd_of_mem_congruenceTangent hN d.property) M⟩
-    rw [convPostcomp_mkₐ_toConv_logLoop, convPostcomp_mkₐ_toConv_expLoop,
-      IsNilpotent.log_exp hnil]
+    rw [convPostcomp_mkₐ_toConv_logLoop, convPostcomp_mkₐ_toConv_expLoop, IsNilpotent.log_exp
+      (isNilpotent_convPostcomp_mkₐ (X_dvd_of_mem_congruenceTangent hN d.property) M)]
   right_inv g := Subtype.ext <| point_eq_of_forall_convPostcomp_mkₐ_eq fun M => by
-    have hnil : IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-        (toConv (g : WithConv (H →ₐ[k] R⟦X⟧)).ofConv.toLinearMap) - 1) := by
-      refine ⟨M, ?_⟩
-      have := convPostcomp_mkₐ_pow_eq_zero (X_dvd_of_mem_congruenceSubgroup hN g.property) M
-      rwa [map_sub, map_one] at this
-    rw [convPostcomp_mkₐ_toConv_expLoop, convPostcomp_mkₐ_toConv_logLoop,
-      IsNilpotent.exp_log hnil]
+    rw [convPostcomp_mkₐ_toConv_expLoop, convPostcomp_mkₐ_toConv_logLoop, IsNilpotent.exp_log
+      (isNilpotent_convPostcomp_mkₐ_sub_one (X_dvd_of_mem_congruenceSubgroup hN g.property) M)]
 
 /-- **The exponential series.** The `m`-th coefficient of the exponential of a congruence tangent
 vector `d` is that of the partial sum `∑_{n ≤ m} δⁿ / n!`, for `δ` the convolution element of
@@ -527,15 +457,19 @@ theorem congruenceLoopExpEquiv_apply_of_le {N' : ℕ} (hN : N ≠ 0) (hN' : N' �
 theorem congruenceLoopExpEquiv_zero (hN : N ≠ 0) :
     (congruenceLoopExpEquiv k H R hN 0 : WithConv (H →ₐ[k] R⟦X⟧)) = 1 := by
   refine point_eq_of_forall_convPostcomp_mkₐ_eq fun M => ?_
-  rw [convPostcomp_mkₐ_congruenceLoopExpEquiv_apply, AlgHom.toLinearMap_convOne, map_one,
-    ZeroMemClass.coe_zero, Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero,
-    map_zero, IsNilpotent.exp_zero]
+  simp [convPostcomp_mkₐ_congruenceLoopExpEquiv_apply, AlgHom.toLinearMap_convOne]
+
+/-- The logarithm of the identity loop is the zero tangent vector. -/
+@[simp]
+theorem congruenceLoopExpEquiv_symm_one (hN : N ≠ 0) :
+    (congruenceLoopExpEquiv k H R hN).symm 1 = 0 :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (congruenceLoopExpEquiv_zero hN).symm)
 
 /-- **The exponential takes commuting sums to products.** If the convolution elements of two
 tangent vectors in `t ^ N 𝔤_R⟦t⟧` commute, for instance when `G` is commutative or when they are
 multiples of one tangent vector, the exponential of their sum is the product of their
 exponentials. -/
-theorem congruenceLoopExpEquiv_add (hN : N ≠ 0)
+theorem congruenceLoopExpEquiv_add_of_commute (hN : N ≠ 0)
     {d d' : congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N})}
     (hdd' : Commute (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
         ((d : Derivation k H (CounitAlgebra k H R⟦X⟧)) : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))
@@ -544,12 +478,11 @@ theorem congruenceLoopExpEquiv_add (hN : N ≠ 0)
     (congruenceLoopExpEquiv k H R hN (d + d') : WithConv (H →ₐ[k] R⟦X⟧)) =
       congruenceLoopExpEquiv k H R hN d * congruenceLoopExpEquiv k H R hN d' := by
   refine point_eq_of_forall_convPostcomp_mkₐ_eq fun M => ?_
-  rw [AlgHom.toLinearMap_convMul, map_mul, convPostcomp_mkₐ_congruenceLoopExpEquiv_apply,
-    convPostcomp_mkₐ_congruenceLoopExpEquiv_apply, convPostcomp_mkₐ_congruenceLoopExpEquiv_apply,
-    Submodule.coe_add, Derivation.coe_add_linearMap, LinearMap.comp_add, toConv_add, map_add,
-    IsNilpotent.exp_add_of_commute (hdd'.map _)
-      ⟨M, convPostcomp_mkₐ_pow_eq_zero (X_dvd_of_mem_congruenceTangent hN d.property) M⟩
-      ⟨M, convPostcomp_mkₐ_pow_eq_zero (X_dvd_of_mem_congruenceTangent hN d'.property) M⟩]
+  simp only [AlgHom.toLinearMap_convMul, map_mul, convPostcomp_mkₐ_congruenceLoopExpEquiv_apply]
+  rw [← IsNilpotent.exp_add_of_commute (hdd'.map _)
+    (isNilpotent_convPostcomp_mkₐ (X_dvd_of_mem_congruenceTangent hN d.property) M)
+    (isNilpotent_convPostcomp_mkₐ (X_dvd_of_mem_congruenceTangent hN d'.property) M)]
+  simp [LinearMap.comp_add]
 
 /-- **The derivative of the exponential at `0` is the identity.** The exponential of a tangent
 vector `d ∈ t ^ N 𝔤_R⟦t⟧` agrees with `1 + δ` modulo `t ^ (2 N)`, for `δ` the convolution element
@@ -564,15 +497,15 @@ theorem X_pow_dvd_congruenceLoopExpEquiv_apply_sub (hN : N ≠ 0)
   -- Modulo `t ^ (2 N)` the square of `δ` vanishes, so the exponential is `1 + δ`.
   have hsq : (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ (2 * N)})).convPostcomp δ ^ 2 = 0 := by
     rw [← map_pow]
-    refine convPostcomp_mkₐ_eq_zero_of_X_pow_dvd fun h => ?_
+    refine Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun h => Ideal.mem_span_singleton.2 ?_
     simpa [mul_comm] using X_pow_dvd_convPow_apply (a := N)
-      (fun h => Ideal.mem_span_singleton.1 (mem_congruenceTangent_iff.1 d.property h)) 2 h
-  have hdvd := X_pow_dvd_of_convPostcomp_mkₐ_eq_zero (M := 2 * N)
+      (fun h => Ideal.mem_span_singleton.1 (mem_congruenceTangent_iff_toConv.1 d.property h)) 2 h
+  have hdvd := Ideal.mem_span_singleton.1 ((Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff
     (f := toConv (congruenceLoopExpEquiv k H R hN d : WithConv (H →ₐ[k] R⟦X⟧)).ofConv.toLinearMap -
-      1 - δ) (by
+      1 - δ)).1 (by
       rw [map_sub, map_sub, map_one, convPostcomp_mkₐ_congruenceLoopExpEquiv_apply, ← hδ,
         IsNilpotent.exp_eq_sum hsq]
-      simp [sum_range_succ]) h
+      simp [sum_range_succ]) h)
   simpa [hδ] using hdvd
 
 /-- **Naturality in the coefficients.** Along a homomorphism of `k`-algebras `f : R → S`, the
