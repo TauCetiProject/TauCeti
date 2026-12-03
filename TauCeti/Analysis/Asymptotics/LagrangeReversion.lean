@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.Analysis.Asymptotics.TranscendentalEquation
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
 
@@ -67,18 +69,18 @@ variable [Field 𝕜]
 
 /-- The reversion coefficients of DLMF 2.2.8: `F₀ = f₀` and, for `s ≥ 1`, `s F_s` is the
 coefficient of `X^{s+1}` in `(1 + f₀ X + f₁ X² + ⋯)^s`. -/
-@[expose] noncomputable def reversionCoeff (fc : ℕ → 𝕜) (s : ℕ) : 𝕜 :=
+noncomputable def reversionCoeff (fc : ℕ → 𝕜) (s : ℕ) : 𝕜 :=
   if s = 0 then fc 0 else (s : 𝕜)⁻¹ * coeff (s + 1) ((1 + X * PowerSeries.mk fc) ^ s)
 
 /-- The defining formula of `reversionCoeff`. -/
 theorem reversionCoeff_def (fc : ℕ → 𝕜) (s : ℕ) :
     reversionCoeff fc s =
       if s = 0 then fc 0 else (s : 𝕜)⁻¹ * coeff (s + 1) ((1 + X * PowerSeries.mk fc) ^ s) :=
-  rfl
+  (rfl)
 
 /-- The constant reversion coefficient is `F₀ = f₀`. -/
 @[simp]
-theorem reversionCoeff_zero (fc : ℕ → 𝕜) : reversionCoeff fc 0 = fc 0 := rfl
+theorem reversionCoeff_zero (fc : ℕ → 𝕜) : reversionCoeff fc 0 = fc 0 := (rfl)
 
 /-- For `s ≠ 0`, `F_s` is `s⁻¹` times the coefficient of `X^{s+1}` in `(1 + X ∑ fₙ Xⁿ)^s`. -/
 theorem reversionCoeff_of_ne_zero (fc : ℕ → 𝕜) {s : ℕ} (hs : s ≠ 0) :
@@ -153,8 +155,8 @@ theorem hasAsymptoticExpansion_reversion_of_tendsto {m l : Filter 𝕜} {f x : �
     have hne : ∀ᶠ z in m, z ≠ 0 := (Bornology.eventually_ne_cobounded 0).filter_mono hm
     refine (h1.congr' (hne.mono fun z hz => ?_)).congr_coeff fun n => by simp [P, Φ]
     simp only [Pi.mul_apply, Pi.inv_apply, Pi.add_apply]
-    rw [show 1 + z⁻¹ * (f z - z) = z⁻¹ * f z by field_simp; ring, mul_inv, inv_inv,
-      ← mul_assoc, inv_mul_cancel₀ hz, one_mul]
+    field_simp [hz]
+    ring
   have heq : ∀ᶠ y in l, (f (x y))⁻¹ = y⁻¹ := hxy.mono fun y hy => by rw [hy]
   have hs := hasAsymptoticExpansion_pow_substInv (w := fun y => y⁻¹) hσ hH hP0 hP1 hx heq
   have hw : Tendsto (fun y : 𝕜 => y⁻¹) l (𝓝 0) := by
@@ -177,12 +179,9 @@ theorem hasAsymptoticExpansion_reversion_of_isEquivalent {S S' : Set 𝕜} {f x 
     (hxy : ∀ᶠ y in Bornology.cobounded 𝕜 ⊓ 𝓟 S', x y ∈ S ∧ f (x y) = y) :
     HasAsymptoticExpansion (Bornology.cobounded 𝕜 ⊓ 𝓟 S') (fun n y => (y ^ n)⁻¹)
       (reversionCoeff fc) fun y => y - x y := by
-  obtain ⟨c, hc, hb⟩ := hx.isBigO_symm.exists_pos
-  have hxc : Tendsto x (Bornology.cobounded 𝕜 ⊓ 𝓟 S') (Bornology.cobounded 𝕜) := by
-    refine tendsto_norm_atTop_iff_cobounded.mp (tendsto_atTop.mpr fun R => ?_)
-    filter_upwards [hb.bound, (tendsto_norm_cobounded_atTop.mono_left inf_le_left).eventually
-      (eventually_ge_atTop (c * R))] with y hy hyR
-    exact (mul_le_mul_iff_right₀ hc).mp (hyR.trans hy)
+  have hxc := tendsto_norm_atTop_iff_cobounded.mp
+    (hx.isBigO_symm.trans_tendsto_norm_atTop
+      (tendsto_norm_cobounded_atTop.mono_left inf_le_left))
   exact hasAsymptoticExpansion_reversion_of_tendsto inf_le_left hf
     (tendsto_inf.mpr ⟨hxc, tendsto_principal.mpr (hxy.mono fun _ h => h.1)⟩)
     (hxy.mono fun _ h => h.2)
@@ -198,16 +197,8 @@ theorem hasAsymptoticExpansion_reversion {f : ℝ → ℝ} {a : ℝ} {fc : ℕ �
     (hf : HasAsymptoticExpansion atTop (fun n x => (x ^ n)⁻¹) fc fun x => f x - x)
     {x : ℝ → ℝ} (hx : ∀ y, f a < y → x y ∈ Ioi a ∧ f (x y) = y) :
     HasAsymptoticExpansion atTop (fun n y => (y ^ n)⁻¹) (reversionCoeff fc) fun y => y - x y := by
-  have hxt : Tendsto x atTop atTop := by
-    refine tendsto_atTop.mpr fun M => ?_
-    have haM : f a ≤ f (max M a) :=
-      hmono (mem_Ici.mpr le_rfl) (mem_Ici.mpr (le_max_right M a)) (le_max_right M a)
-    filter_upwards [eventually_gt_atTop (f (max M a))] with y hy
-    obtain ⟨hxa, -⟩ := hx y (haM.trans_lt hy)
-    by_contra hlt
-    have h := hmono (mem_Ici.mpr hxa.le) (mem_Ici.mpr (le_max_right M a))
-      ((not_le.mp hlt).le.trans (le_max_left M a))
-    linarith [(hx y (haM.trans_lt hy)).2]
+  have hxt := hmono.tendsto_atTop_of_eventually_apply_eq
+    ((eventually_gt_atTop (f a)).mono fun y hy => ⟨(hx y hy).1.le, (hx y hy).2⟩)
   exact hasAsymptoticExpansion_reversion_of_tendsto IsOrderBornology.atTop_le_cobounded hf hxt
     ((eventually_gt_atTop (f a)).mono fun y hy => (hx y hy).2)
 

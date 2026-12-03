@@ -27,7 +27,6 @@ so no convergence assumption enters.
 
 ## Main results
 
-* `PowerSeries.coeff_mul_subst_eq_sum_range`: a finite coefficient formula for `g * f(q)`.
 * `PowerSeries.constantCoeff_ne_zero_of_subst_X_mul_inv_eq_X`: a compositional inverse of
   `X / Φ` exists only if `Φ` has nonzero constant coefficient.
 * `PowerSeries.coeff_mul_X_mul_inv_pow_mul_pow`: the logarithmic Jacobian of `X / Φ` against the
@@ -55,23 +54,6 @@ public section
 open Finset
 
 namespace PowerSeries
-
-/-- A finite coefficient formula for a weighted substitution: if `q` has zero constant
-coefficient, then the coefficient of `Xⁿ` in `g * f(q)` only involves the first `n + 1`
-coefficients of `f`. -/
-theorem coeff_mul_subst_eq_sum_range {R : Type*} [CommRing R] (g f : R⟦X⟧) {q : R⟦X⟧}
-    (hq : constantCoeff q = 0) (n : ℕ) :
-    coeff n (g * f.subst q) = ∑ k ∈ range (n + 1), coeff k f * coeff n (g * q ^ k) := by
-  set P : R⟦X⟧ := ∑ k ∈ range (n + 1), C (coeff k f) * q ^ k
-  have hdvd : X ^ (n + 1) ∣ f.subst q - P := by
-    rw [X_pow_dvd_iff]
-    intro m hm
-    simp only [P, map_sub, coeff_subst_eq_sum_range_of_lt f hq hm, map_sum, coeff_C_mul,
-      smul_eq_mul, sub_self]
-  obtain ⟨S, hS⟩ := hdvd
-  rw [show f.subst q = P + X ^ (n + 1) * S by rw [← hS]; ring, mul_add, map_add,
-    mul_left_comm, coeff_X_pow_mul', ite_eq_right (by omega), add_zero, mul_sum, map_sum]
-  exact sum_congr rfl fun k _ => by rw [mul_left_comm, coeff_C_mul]
 
 variable {K : Type*} [Field K]
 
@@ -177,10 +159,12 @@ theorem natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow {C T : K⟦X⟧}
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   have h := coeff_succ_pow_succ_eq_coeff_pow_mul_derivative (1 + X * C) (m + 1)
   have hd : d⁄dX (1 + X * C) = C + X * d⁄dX C := by simp [mul_comm]
-  rw [pow_succ, hd, mul_add, mul_add, mul_one, map_add, map_add,
-    show (1 + X * C) ^ (m + 1) * (X * C) = X * (C * (1 + X * C) ^ (m + 1)) by ring,
-    show (1 + X * C) ^ (m + 1) * (X * d⁄dX C) = X * (d⁄dX C * (1 + X * C) ^ (m + 1)) by ring,
-    coeff_succ_X_mul, coeff_succ_X_mul, mul_comm ((1 + X * C) ^ (m + 1)) C] at h
+  have hp : (1 + X * C) ^ (m + 1 + 1) =
+      (1 + X * C) ^ (m + 1) + X * (C * (1 + X * C) ^ (m + 1)) := by ring
+  have hdprod : (1 + X * C) ^ (m + 1) * (C + X * d⁄dX C) =
+      C * (1 + X * C) ^ (m + 1) + X * (d⁄dX C * (1 + X * C) ^ (m + 1)) := by ring
+  rw [hp, hd, hdprod] at h
+  simp only [map_add, coeff_succ_X_mul] at h
   rw [Nat.add_sub_cancel]
   linear_combination -h
 
