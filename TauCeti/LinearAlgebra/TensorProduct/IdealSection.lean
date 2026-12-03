@@ -105,9 +105,9 @@ theorem idealMulEquivOfIsUnit_toLinearMap {I : Ideal R} {t : R} (ht : t ∈ I)
   simp [idealMulEquivOfIsUnit]
 
 @[simp]
-theorem idealMulEquivOfIsUnit_tmul {I : Ideal R} {t : R} (ht : t ∈ I)
-    (hu : IsUnit (algebraMap R S t)) (m : M) (x : I) :
-    idealMulEquivOfIsUnit R S M ht hu (m ⊗ₜ[R] x) = (x : R) • m := by
+theorem idealMulEquivOfIsUnit_apply {I : Ideal R} {t : R} (ht : t ∈ I)
+    (hu : IsUnit (algebraMap R S t)) (y : M ⊗[R] I) :
+    idealMulEquivOfIsUnit R S M ht hu y = idealMul R S M I y := by
   simp [idealMulEquivOfIsUnit]
 
 @[simp]
@@ -178,9 +178,10 @@ theorem lTensorIdealMulEquivOfIsUnit_toLinearMap {I : Ideal R} {t : R} (ht : t �
   simp [lTensorIdealMulEquivOfIsUnit]
 
 @[simp]
-theorem lTensorIdealMulEquivOfIsUnit_tmul {I : Ideal R} {t : R} (ht : t ∈ I)
-    (hu : IsUnit (algebraMap R K t)) (n : N) (y : M ⊗[R] I) :
-    lTensorIdealMulEquivOfIsUnit R S K M N ht hu (n ⊗ₜ[S] y) = n ⊗ₜ[S] idealMul R S M I y := by
+theorem lTensorIdealMulEquivOfIsUnit_apply {I : Ideal R} {t : R} (ht : t ∈ I)
+    (hu : IsUnit (algebraMap R K t)) (x : N ⊗[S] (M ⊗[R] I)) :
+    lTensorIdealMulEquivOfIsUnit R S K M N ht hu x =
+      AlgebraTensorModule.lTensor K N (idealMul R S M I) x := by
   simp [lTensorIdealMulEquivOfIsUnit]
 
 @[simp]
