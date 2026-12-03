@@ -84,6 +84,27 @@ noncomputable def opMapHomologicalComplexIso {A B D : Type*}
     simpa only [Functor.mapHomologicalComplex_obj_d, HomologicalComplex.op_d, Functor.comp_map,
       Functor.op_map, Quiver.Hom.unop_op, Iso.app_hom] using (e.hom.naturality (K.d j i).op).symm
 
+/-- The components of `opMapHomologicalComplexIso e K` are the components of `e`. -/
+@[simp]
+theorem opMapHomologicalComplexIso_hom_f {A B D : Type*}
+    [Category* A] [Category* B] [Category* D] [Preadditive A] [Preadditive B] [Preadditive D]
+    {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
+    [M.PreservesZeroMorphisms] [H.PreservesZeroMorphisms] [L.PreservesZeroMorphisms]
+    (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex A c) (i : ι) :
+    (opMapHomologicalComplexIso e K).hom.f i = e.hom.app (op (K.X i)) := by
+  simp only [opMapHomologicalComplexIso, Hom.isoOfComponents_hom_f, Iso.app_hom]
+
+/-- The components of the inverse of `opMapHomologicalComplexIso e K` are the components of the
+inverse of `e`. -/
+@[simp]
+theorem opMapHomologicalComplexIso_inv_f {A B D : Type*}
+    [Category* A] [Category* B] [Category* D] [Preadditive A] [Preadditive B] [Preadditive D]
+    {M : A ⥤ B} {H : Bᵒᵖ ⥤ D} {L : Aᵒᵖ ⥤ D}
+    [M.PreservesZeroMorphisms] [H.PreservesZeroMorphisms] [L.PreservesZeroMorphisms]
+    (e : M.op ⋙ H ≅ L) {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex A c) (i : ι) :
+    (opMapHomologicalComplexIso e K).inv.f i = e.inv.app (op (K.X i)) := by
+  simp only [opMapHomologicalComplexIso, Hom.isoOfComponents_inv_f, Iso.app_inv]
+
 /-- For an exact contravariant functor `H : Bᵒᵖ ⥤ D` and `e : M.op ⋙ H ≅ L`, applying `H` to the
 homology of `M(K)` computes the homology of `L(K.op)`. -/
 noncomputable def opHomologyCompIso {A B D : Type*} [Category* A] [Category* B] [Category* D]
@@ -146,9 +167,9 @@ theorem opHomologyCompIso_naturality_complex {A B D : Type*} [Category* A] [Cate
   opHomologyCompIso_naturality e e ((M.mapHomologicalComplex c).map φ)
     ((L.mapHomologicalComplex c.symm).map ((opFunctor A c).map φ.op)) (by
       ext i
-      simpa only [opMapHomologicalComplexIso, comp_f, Hom.isoOfComponents_hom_f,
+      simpa only [comp_f, opMapHomologicalComplexIso_hom_f,
         Functor.mapHomologicalComplex_map_f, opFunctor_map_f, Functor.comp_map, Functor.op_map,
-        Quiver.Hom.unop_op, Iso.app_hom] using e.hom.naturality (φ.f i).op) n
+        Quiver.Hom.unop_op] using e.hom.naturality (φ.f i).op) n
 
 /-- Naturality of `opHomologyCompIso` in compatible natural transformations of functors. -/
 theorem opHomologyCompIso_naturality_functor {A B D : Type*} [Category* A] [Category* B]
@@ -166,10 +187,10 @@ theorem opHomologyCompIso_naturality_functor {A B D : Type*} [Category* A] [Cate
   opHomologyCompIso_naturality e₁ e₂ ((NatTrans.mapHomologicalComplex τ c).app K)
     ((NatTrans.mapHomologicalComplex σ c.symm).app K.op) (by
       ext i
-      simpa only [opMapHomologicalComplexIso, comp_f, Hom.isoOfComponents_hom_f,
+      simpa only [comp_f, opMapHomologicalComplexIso_hom_f,
         Functor.mapHomologicalComplex_map_f, opFunctor_map_f, Quiver.Hom.unop_op,
         NatTrans.mapHomologicalComplex_app_f, op_X, NatTrans.comp_app, Functor.whiskerRight_app,
-        NatTrans.op_app, Iso.app_hom] using NatTrans.congr_app h (op (K.X i))) n
+        NatTrans.op_app] using NatTrans.congr_app h (op (K.X i))) n
 
 end OpHomologyComp
 
