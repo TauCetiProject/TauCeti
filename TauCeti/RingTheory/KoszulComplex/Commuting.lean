@@ -33,6 +33,11 @@ The main example is the twisted de Rham complex `(Ω^•(T), d + dφ ∧)` of a 
 written in the basis `dlog x_J` of differential forms: it is the Koszul complex of the twisted
 Euler operators `x_j ∂/∂x_j + x_j ∂φ/∂x_j` on the Laurent polynomial ring.
 
+The Koszul contraction `ι_i` (`TauCeti.koszulCochainContraction`), the interior product with
+the dual basis vector `e_i^*`, satisfies Cartan's formula `d ∘ ι_i + ι_i ∘ d = D i`
+(`TauCeti.koszulCochainDifferential_koszulCochainContraction_add`). Hence each `D i` acts on the
+Koszul complex by a map homotopic to zero, and annihilates Koszul cohomology.
+
 For a finite index type, the top-degree cochains are all cocycles, and the top cohomology is
 the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomologyEquiv`).
 
@@ -42,6 +47,7 @@ the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomol
 * `TauCeti.koszulCochainDifferential D`: the Koszul differential.
 * `TauCeti.koszulCocycles D q` and `TauCeti.koszulCoboundaries D q`: the cocycles and the
   coboundaries of degree `q`.
+* `TauCeti.koszulCochainContraction R i`: the Koszul contraction by the coordinate `i`.
 * `TauCeti.koszulCocyclesCardEquiv D`: a top-degree cocycle is its coefficient on the full
   index set.
 * `TauCeti.koszulTopCohomologyEquiv D`: the top cohomology is `M ⧸ ∑ᵢ range (D i)`.
@@ -55,6 +61,10 @@ the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomol
   the Koszul differential maps cochains with coefficients in `P` to cochains with coefficients in
   `Q`; this is how a filtration of `M` compatible with the `D j` filters the Koszul complex.
 * `TauCeti.koszulCoboundaries_le_koszulCocycles`: coboundaries are cocycles.
+* `TauCeti.koszulCochainDifferential_koszulCochainContraction_add`: Cartan's formula
+  `d ∘ ι_i + ι_i ∘ d = D i`, with no commutation hypothesis.
+* `TauCeti.comp_mem_koszulCoboundaries_of_mem_koszulCocycles`: applying `D i` to the
+  coefficients of a cocycle gives a coboundary.
 * `TauCeti.map_koszulCoboundaries_card`: the coefficients of the top-degree coboundaries on the
   full index set are exactly the elements of `∑ᵢ range (D i)`.
 
@@ -203,6 +213,116 @@ theorem koszulCoboundaries_le_koszulCocycles (hD : Pairwise fun i j ↦ Commute 
   | succ q =>
     rintro _ ⟨ω, -, rfl⟩
     exact koszulCochainDifferential_koszulCochainDifferential D hD ω
+
+/-- Composing every member of the family on the right with `E` amounts to applying `E` to the
+coefficients before the Koszul differential. -/
+theorem koszulCochainDifferential_mul_right (E : Module.End R M) (ω : Finset ι → M) :
+    koszulCochainDifferential (fun j ↦ D j * E) ω = koszulCochainDifferential D (E ∘ ω) :=
+  funext fun J ↦ by simp
+
+/-- An endomorphism commuting with every member of the family commutes with the Koszul
+differential, acting on the coefficients. -/
+theorem koszulCochainDifferential_comp_of_commute {E : Module.End R M}
+    (hE : ∀ j, Commute (D j) E) (ω : Finset ι → M) :
+    koszulCochainDifferential D (E ∘ ω) = E ∘ koszulCochainDifferential D ω := by
+  funext J
+  simp only [Function.comp_apply, koszulCochainDifferential_apply, map_sum, map_zsmul_unit]
+  exact sum_congr rfl fun j _ ↦ congrArg _ (by simpa using congr($((hE j).eq) (ω (J.erase j))))
+
+variable (R) in
+/-- The **Koszul contraction** `ι_i` by the coordinate `i`, the interior product with the dual
+basis vector `e_i^*`: the coefficient of `J` in `ι_i ω` is zero if `i ∈ J`, and otherwise the
+coefficient of `insert i J` in `ω`, with the shuffle sign of `e_i ∧ e_J`. -/
+noncomputable def koszulCochainContraction (i : ι) : Module.End R (Finset ι → M) :=
+  LinearMap.pi fun J ↦
+    if i ∈ J then 0 else basisEraseSign i (insert i J) • LinearMap.proj (insert i J)
+
+@[simp]
+theorem koszulCochainContraction_apply (i : ι) (ω : Finset ι → M) (J : Finset ι) :
+    koszulCochainContraction R i ω J =
+      if i ∈ J then 0 else basisEraseSign i (insert i J) • ω (insert i J) := by
+  by_cases hi : i ∈ J <;> simp [koszulCochainContraction, hi]
+
+/-- The Koszul contraction vanishes on index sets containing the contracted coordinate. -/
+theorem koszulCochainContraction_apply_of_mem {i : ι} {J : Finset ι} (hi : i ∈ J)
+    (ω : Finset ι → M) : koszulCochainContraction R i ω J = 0 := by
+  simp [hi]
+
+/-- The Koszul contraction lowers the degree of a cochain by one. -/
+theorem koszulCochainContraction_mem_koszulCochains (i : ι) {q : ℕ} {ω : Finset ι → M}
+    (hω : ω ∈ koszulCochains R ι M (q + 1)) :
+    koszulCochainContraction R i ω ∈ koszulCochains R ι M q := by
+  rw [mem_koszulCochains] at hω ⊢
+  intro J hJ
+  rw [koszulCochainContraction_apply]
+  split_ifs with hi
+  · rfl
+  · rw [hω _ (by rw [card_insert_of_notMem hi]; omega), smul_zero]
+
+/-- The Koszul contraction kills the cochains of degree zero. -/
+theorem koszulCochainContraction_eq_zero_of_mem_koszulCochains_zero (i : ι)
+    {ω : Finset ι → M} (hω : ω ∈ koszulCochains R ι M 0) :
+    koszulCochainContraction R i ω = 0 := by
+  funext J
+  rw [koszulCochainContraction_apply]
+  split_ifs with hi
+  · rfl
+  · rw [mem_koszulCochains.mp hω _ (by simp), smul_zero, Pi.zero_apply]
+
+/-- The Koszul contraction commutes with every linear map applied to the coefficients. -/
+theorem koszulCochainContraction_comp {N : Type*} [AddCommGroup N] [Module R N]
+    (i : ι) (f : M →ₗ[R] N) (ω : Finset ι → M) :
+    koszulCochainContraction R i (f ∘ ω) = f ∘ koszulCochainContraction R i ω := by
+  funext J
+  by_cases hi : i ∈ J <;> simp [hi]
+
+/-- **Cartan's homotopy formula for the Koszul complex**: `d ∘ ι_i + ι_i ∘ d` applies `D i` to
+every coefficient. Thus the Koszul contraction is a null-homotopy of the action of `D i` on the
+Koszul complex. No commutation hypothesis is needed. -/
+theorem koszulCochainDifferential_koszulCochainContraction_add (i : ι) (ω : Finset ι → M) :
+    koszulCochainDifferential D (koszulCochainContraction R i ω) +
+      koszulCochainContraction R i (koszulCochainDifferential D ω) = D i ∘ ω := by
+  funext J
+  simp only [Pi.add_apply, Function.comp_apply, koszulCochainDifferential_apply,
+    koszulCochainContraction_apply]
+  by_cases hi : i ∈ J
+  · -- Only the term `j = i` of the differential survives the contraction.
+    rw [ite_eq_left hi, add_zero, sum_eq_single i ?_ (fun h ↦ (h hi).elim),
+      ite_eq_right (notMem_erase i J), insert_erase hi, map_zsmul_unit, smul_smul,
+      Int.units_mul_self, one_smul]
+    intro j _ hji
+    rw [ite_eq_left (mem_erase.mpr ⟨Ne.symm hji, hi⟩), map_zero, smul_zero]
+  · -- The term `j = i` of the contracted differential gives `D i (ω J)`; the others cancel in
+    -- pairs against the terms of the differential of the contraction.
+    rw [ite_eq_right hi, sum_insert hi, erase_insert hi, smul_add, smul_smul, Int.units_mul_self,
+      one_smul, add_left_comm, smul_sum, ← sum_add_distrib, sum_eq_zero, add_zero]
+    intro j hj
+    have hji : j ≠ i := fun h ↦ hi (h ▸ hj)
+    have hsign := basisEraseSign_mul_basisEraseSign_erase (mem_insert_of_mem hj)
+      (mem_insert_self i J) hji
+    rw [erase_insert hi] at hsign
+    -- Every sign squares to one, so the relation between the four signs can be rearranged.
+    have key : basisEraseSign j J * basisEraseSign i ((insert i J).erase j) =
+        -(basisEraseSign i (insert i J) * basisEraseSign j (insert i J)) := by
+      have (a b c e : ℤˣ) (h : a * b = -(c * e)) : e * b = -(c * a) := by
+        rw [eq_inv_mul_of_mul_eq h, Int.units_inv_eq_self]
+        simp [mul_comm, mul_left_comm, Int.units_mul_self]
+      exact this _ _ _ _ hsign
+    rw [ite_eq_right (fun h ↦ hi (mem_of_mem_erase h)), ← erase_insert_of_ne hji.symm,
+      map_zsmul_unit, smul_smul, smul_smul, key, Units.neg_smul,
+      neg_add_cancel]
+
+/-- **Each member of the family annihilates Koszul cohomology**: applying `D i` to the
+coefficients of a cocycle gives a coboundary. -/
+theorem comp_mem_koszulCoboundaries_of_mem_koszulCocycles (i : ι) {q : ℕ} {ω : Finset ι → M}
+    (hω : ω ∈ koszulCocycles D q) : D i ∘ ω ∈ koszulCoboundaries D q := by
+  have hd : koszulCochainDifferential D ω = 0 := hω.2
+  rw [← koszulCochainDifferential_koszulCochainContraction_add D i ω, hd, map_zero, add_zero]
+  cases q with
+  | zero =>
+    rw [koszulCochainContraction_eq_zero_of_mem_koszulCochains_zero i hω.1, map_zero]
+    exact zero_mem _
+  | succ q => exact ⟨_, koszulCochainContraction_mem_koszulCochains i hω.1, rfl⟩
 
 section Fintype
 
