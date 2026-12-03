@@ -25,8 +25,8 @@ units and `f(x)` is associated to `x - y` (`StandardEtalePair.exists_notMem_asso
 `StandardEtalePair.exists_notMem_hasMap_and_associated`). If `x` is also a root of `f`, then `x`
 and `y` agree on a principal open neighbourhood of `m`
 (`StandardEtalePair.exists_notMem_mul_sub_eq_zero`) and in `Localization.AtPrime m`
-(`StandardEtalePair.algebraMap_localization_eq_of_aeval_f_eq_zero`). Over a local ring `S`, this
-yields a global association modulo `IsLocalRing.maximalIdeal S`
+(`StandardEtalePair.algebraMap_localization_eq_of_aeval_f_eq_zero`). Over a local ring `S`,
+`P.f(x)` is associated to `x - y` in `S` whenever `x - y ∈ IsLocalRing.maximalIdeal S`
 (`StandardEtalePair.associated_aeval_f_of_sub_mem_maximalIdeal`).
 
 ## References
