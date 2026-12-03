@@ -177,11 +177,9 @@ private noncomputable def restrictEnd (M : P.ImageModel) (L : P.centralizer) :
   M.equiv.symm.toLinearMap ∘ₗ
     ((L : Module.End ℂ S.Carrier).restrict (by
       intro w hw
-      have h : ∀ w ∈ LinearMap.range P.operator,
-          (L : Module.End ℂ S.Carrier) w ∈ LinearMap.range P.operator :=
-        Function.Semiconj.mapsTo_range (f := P.operator)
-          (fun v ↦ LinearMap.congr_fun (commute_of_mem_centralizer L.property).eq.symm v)
-      exact h w hw)) ∘ₗ
+      rw [← SetLike.mem_coe, LinearMap.coe_range] at hw ⊢
+      exact Function.Semiconj.mapsTo_range (f := P.operator)
+        (fun v ↦ LinearMap.congr_fun (commute_of_mem_centralizer L.property).eq.symm v) hw)) ∘ₗ
     M.equiv.toLinearMap
 
 private theorem embed_restrictEnd_apply (M : P.ImageModel) (L : P.centralizer)
