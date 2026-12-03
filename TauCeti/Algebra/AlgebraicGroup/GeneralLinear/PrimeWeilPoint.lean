@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PrimeWeilPoint
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Character
 
 /-!
 # Prime-Weil points of `GLₙ`
@@ -28,8 +27,6 @@ at `q` (`TauCeti.GeneralLinear.not_isPrimeWeilPoint_diagGL_natCast`).
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
-  point on the standard representation is that of its matrix.
 * `TauCeti.GeneralLinear.isPrimeWeilPoint_iff_charpoly`: the `l`-Weil point condition on `GLₙ` in
   terms of the characteristic polynomial of the matrix.
 * `TauCeti.GeneralLinear.isPrimeWeilPoint_diagGL_iff`: a diagonal matrix is an `l`-Weil point
@@ -46,20 +43,6 @@ public section
 open WithConv Polynomial TauCeti.HopfAlgebra
 
 namespace TauCeti.GeneralLinear
-
-universe u
-
-/-- A point of `GLₙ` acts on the standard representation with the characteristic polynomial of
-the invertible matrix it names. -/
-theorem charpoly_endOfPoint_standardComodule {R : Type u} [CommRing R] {n : ℕ} {A : Type*}
-    [CommRing A] [Algebra R A] (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
-    letI := standardComodule R n
-    (Comodule.endOfPoint (Fin n → R) g.ofConv).charpoly =
-      (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A).charpoly := by
-  let _ := standardComodule R n
-  rw [← Comodule.map_charpoly, Comodule.charpoly_eq_charpoly_coefficientMatrix (Pi.basisFun R _),
-    coefficientMatrix_basisFun, ← Matrix.charpoly_map,
-    ← map_genericMatrix_eq_coe_pointToGeneralLinear, AlgHom.coe_toRingHom]
 
 variable {n l : ℕ}
 

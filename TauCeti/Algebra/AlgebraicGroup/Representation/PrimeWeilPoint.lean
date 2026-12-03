@@ -51,7 +51,8 @@ statement not proved here.
   points.
 * `TauCeti.HopfAlgebra.IsPrimeWeilPoint.mapDomain`: morphisms of affine groups preserve `l`-Weil
   points.
-* `TauCeti.HopfAlgebra.isPrimeWeilPoint_mapDomain_iff`: closed immersions reflect them.
+* `TauCeti.HopfAlgebra.isPrimeWeilPoint_mapDomain_iff_of_surjective`: closed immersions reflect
+  them.
 
 ## References
 
@@ -77,6 +78,15 @@ polynomial of `γ` is an `l`-Weil number, of a weight that may depend on the roo
 def IsPrimeWeilPoint (l : ℕ) (γ : WithConv (H →ₐ[ℚ] ℚ)) : Prop :=
   ∀ (M : Type) [AddCommGroup M] [Module ℚ M] [Comodule ℚ H M] [Module.Finite ℚ M],
     ∀ α ∈ (Comodule.endOfPoint M γ.ofConv).charpoly.aroots ℂ, ∃ w : ℤ, IsPrimeWeilNumber l w α
+
+/-- The `l`-Weil point condition restated: on every finite-dimensional comodule, each complex root
+of the characteristic polynomial of `γ` is an `l`-Weil number of some weight. -/
+theorem isPrimeWeilPoint_def {γ : WithConv (H →ₐ[ℚ] ℚ)} :
+    IsPrimeWeilPoint l γ ↔
+      ∀ (M : Type) [AddCommGroup M] [Module ℚ M] [Comodule ℚ H M] [Module.Finite ℚ M],
+        ∀ α ∈ (Comodule.endOfPoint M γ.ofConv).charpoly.aroots ℂ,
+          ∃ w : ℤ, IsPrimeWeilNumber l w α :=
+  Iff.rfl
 
 /-- The complex roots of the characteristic polynomial of a rational point are the eigenvalues of
 the corresponding complex point. -/
@@ -106,7 +116,8 @@ theorem isPrimeWeilPoint_of_pow_eq_one (hl : 1 < l) {γ : WithConv (H →ₐ[ℚ
   obtain ⟨v, hv⟩ := hα.exists_hasEigenvector
   -- The action of `g` on `ℂ ⊗ M` has `k`-th power the identity, so `α ^ k = 1`.
   have hgk : (Comodule.endOfPoint M g.ofConv) ^ k = 1 := by
-    rw [← Comodule.pointsRepresentation_apply, ← map_pow, ← map_pow, hγ, map_one, map_one]
+    rw [← Comodule.endOfPoint_pow, ← map_pow, hγ, map_one, Comodule.endOfPoint_convOne,
+      Module.End.one_eq_id]
   have hv' := hv.pow_apply k
   rw [hgk, one_apply_eq_self] at hv'
   have hαk : α ^ k = 1 := by
@@ -128,9 +139,8 @@ theorem IsPrimeWeilPoint.pow {γ : WithConv (H →ₐ[ℚ] ℚ)} (hγ : IsPrimeW
   intro M _ _ _ _ α hα
   -- Over the algebraically closed field `ℂ`, the spectrum of `f ^ n` is the image of the
   -- spectrum of `f` under `x ↦ x ^ n`.
-  rw [mem_aroots_iff_hasEigenvalue, map_pow, ← Comodule.pointsRepresentation_apply, map_pow,
-    Comodule.pointsRepresentation_apply, Module.End.hasEigenvalue_iff_mem_spectrum,
-    spectrum.map_pow_of_pos _ hn] at hα
+  rw [mem_aroots_iff_hasEigenvalue, map_pow, Comodule.endOfPoint_pow,
+    Module.End.hasEigenvalue_iff_mem_spectrum, spectrum.map_pow_of_pos _ hn] at hα
   obtain ⟨ν, hν, rfl⟩ := hα
   rw [← Module.End.hasEigenvalue_iff_mem_spectrum, ← mem_aroots_iff_hasEigenvalue] at hν
   obtain ⟨w, hw⟩ := hγ M ν hν
@@ -167,7 +177,7 @@ characteristic polynomial on every representation. -/
 @[simp]
 theorem isPrimeWeilPoint_conj_iff {γ g : WithConv (H →ₐ[ℚ] ℚ)} :
     IsPrimeWeilPoint l (g * γ * g⁻¹) ↔ IsPrimeWeilPoint l γ := by
-  simp only [IsPrimeWeilPoint, Comodule.charpoly_endOfPoint_mul_mul_inv]
+  simp only [isPrimeWeilPoint_def, Comodule.charpoly_endOfPoint_mul_mul_inv]
 
 /-- A conjugate of an `l`-Weil point is an `l`-Weil point. -/
 theorem IsPrimeWeilPoint.conj {γ : WithConv (H →ₐ[ℚ] ℚ)} (hγ : IsPrimeWeilPoint l γ)
@@ -212,9 +222,9 @@ theorem isPrimeWeilPoint_iff_of_isFaithful {V : Type} [AddCommGroup V] [Module �
 
 /-- A closed immersion of affine groups of finite type, given by a surjective bialgebra map `φ`
 of coordinate algebras, preserves and reflects `l`-Weil points. -/
-theorem isPrimeWeilPoint_mapDomain_iff {H' : Type} [CommRing H'] [_root_.HopfAlgebra ℚ H']
-    [Algebra.FiniteType ℚ H'] {φ : H' →ₐc[ℚ] H} (hφ : Function.Surjective φ)
-    {γ : WithConv (H →ₐ[ℚ] ℚ)} :
+theorem isPrimeWeilPoint_mapDomain_iff_of_surjective {H' : Type} [CommRing H']
+    [_root_.HopfAlgebra ℚ H'] [Algebra.FiniteType ℚ H'] {φ : H' →ₐc[ℚ] H}
+    (hφ : Function.Surjective φ) {γ : WithConv (H →ₐ[ℚ] ℚ)} :
     IsPrimeWeilPoint l (BialgHom.mapDomain φ γ) ↔ IsPrimeWeilPoint l γ := by
   refine ⟨fun hγ ↦ ?_, fun hγ ↦ hγ.mapDomain φ⟩
   -- A faithful representation of the ambient group restricts to a faithful one of the subgroup,
