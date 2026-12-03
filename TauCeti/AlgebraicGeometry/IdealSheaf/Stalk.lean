@@ -227,6 +227,14 @@ theorem ker_stalkMap_of_isClosedImmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
   exact congrArg (fun g ↦ (RingHom.ker (f.app U).hom).map g)
     (Y.presheaf.stalk_open_algebraMap ⟨_, hxU⟩)
 
+/-- A closed immersion induces a bijection on local rings at a point precisely when the
+stalk of its kernel ideal sheaf is zero there. -/
+theorem stalkMap_bijective_iff_stalkIdeal_ker_eq_bot {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsClosedImmersion f] (x : X) :
+    Function.Bijective (f.stalkMap x).hom ↔ f.ker.stalkIdeal (f x) = ⊥ := by
+  rw [← ker_stalkMap_of_isClosedImmersion, ← RingHom.injective_iff_ker_eq_bot]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.stalkMap_surjective x⟩⟩
+
 /-- A closed immersion identifies the length of a source stalk with the length of the
 ambient local ring modulo the stalk of its kernel ideal sheaf. -/
 theorem length_stalk_of_isClosedImmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
