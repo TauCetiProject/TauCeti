@@ -26,21 +26,22 @@ reduced symplectic form lives on its orbifold charts. This file constructs those
 with their symplectic forms.
 
 **Local freeness.** At a point `z ∈ Z`, the isotropy algebra of `G_c` acting on `Z` is trivial
-exactly when the stabilizer of `z` in `G` is discrete
-(`isotropy_levelSubMulAction_eq_bot_iff`, in the namespace
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). Where `σ` is nondegenerate this is also exactly
-when `dμ_z` is surjective
-(`differential_surjective_iff_discreteTopology_stabilizer_levelSubMulAction`, in the same
-namespace), so a level on which `G_c` acts locally freely is a regular level.
+exactly when the stabilizer of `z` in `G` is discrete: the stabilizer of `z` in `G_c` is discrete
+exactly when its stabilizer in `G` is (`discreteTopology_stabilizer_levelSubMulAction_iff`, in the
+namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), and a stabilizer is discrete exactly
+when its isotropy algebra is trivial
+(`TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`).
+Where `σ` is nondegenerate this is also exactly when `dμ_z` is surjective
+(`differential_surjective_iff_discreteTopology_stabilizer_levelSubMulAction`, in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), so a level on which `G_c` acts locally freely is
+a regular level.
 
 **The null directions of the level form.** At a point `z ∈ Z` where `σ` is nondegenerate, a
 tangent vector `u ∈ T_z Z` satisfies `σ(di u, di u') = 0` for every `u' ∈ T_z Z` exactly when `u`
 lies in the orbit tangent space `Lie(G_c) · z` of `G_c`
-(`forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent`, in the same namespace). Indeed
-`T_z Z = ker dμ_z` is the `σ`-orthogonal of `𝔤 · z`, so the null directions are carried into
-`ker dμ_z ∩ 𝔤 · z = 𝔤_c · z`, and the inclusion carries `Lie(G_c) · z` onto `𝔤_c · z`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.map_mfderiv_coe_orbitTangent_levelSubMulAction`).
-This is the kernel formula `ker (i^* σ)_z = 𝔤_c · z`, with no freeness of the action.
+(`forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent`, in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). This is the kernel formula
+`ker (i^* σ)_z = 𝔤_c · z`, with no freeness of the action.
 
 **Slices.** Consequently `i^* σ` is nondegenerate on every submanifold of `Z` transverse to the
 `G_c`-orbits: if `s : S → Z` has injective differential at `v` whose image is a complement of
@@ -67,10 +68,6 @@ the chart retains it. No freeness of `G_c` on the level and no quotient manifold
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
-* `isotropy_levelSubMulAction_eq_bot_iff`: `G_c` is locally free at a point of the level exactly
-  when its stabilizer in `G` is discrete.
-* `forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent`: the null directions of the level form
-  are the orbit directions of `G_c`.
 * `eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero`: the level form is nondegenerate on a slice
   transverse to the orbits.
 * `exists_slice_isSymplectic_mpullback`: at a locally free point, a finite-isotropy slice on which
@@ -114,87 +111,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   (d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F)
 
-/-! ### Locally free points of the level -/
-
-/-- **Local freeness on the level.** At a point `z` of the regular level `μ⁻¹(c)`, the isotropy
-algebra of the coadjoint stabilizer `G_c`, with the Lie group structure `d`, acting on the level is
-trivial exactly when the stabilizer of `z` in `G` is discrete. -/
-theorem isotropy_levelSubMulAction_eq_bot_iff [T2Space M] (z : h.levelSubMulAction c) :
-    letI := d.chartedSpace
-    letI := h.levelSubMulActionChartedSpace c hreg hn
-    haveI := d.lieGroup
-    haveI := h.isManifold_levelSubMulAction hreg hn
-    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
-      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
-    (InfinitesimalAction.fundamental 𝓘(ℝ, F) ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-        𝓘(ℝ, Fin n → ℝ) (h.levelSubMulAction c)).isotropy z = ⊥ ↔
-      DiscreteTopology (MulAction.stabilizer G (z : M)) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  let := d.chartedSpace
-  have := d.lieGroup
-  let := h.levelSubMulActionChartedSpace c hreg hn
-  have := h.isManifold_levelSubMulAction hreg hn
-  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
-    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
-  rw [← h.discreteTopology_stabilizer_levelSubMulAction_iff,
-    Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓘(ℝ, F))
-      (I' := 𝓘(ℝ, Fin n → ℝ))]
-
-/-! ### The null directions of the level form -/
-
-/-- **The null directions of the level form are the stabilizer orbit directions.** At a point
-`z` of the regular level `μ⁻¹(c)` where `σ` is nondegenerate, a tangent vector `u` to the level
-satisfies `σ(di u, di u') = 0` for every tangent vector `u'` to the level exactly when `u` lies in
-the orbit tangent space of the coadjoint stabilizer `G_c`, with the Lie group structure `d`. Here
-`i` is the inclusion of the level. -/
-theorem forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent (z : h.levelSubMulAction c)
-    (hσz : (σ.bilinFormAt (z : M)).Nondegenerate) :
-    letI := d.chartedSpace
-    letI := h.levelSubMulActionChartedSpace c hreg hn
-    haveI := d.lieGroup
-    haveI := h.isManifold_levelSubMulAction hreg hn
-    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
-      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
-    ∀ u : TangentSpace 𝓘(ℝ, Fin n → ℝ) z,
-        (∀ u', SmoothBundleForm.eval₂ σ (z : M)
-            (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u)
-            (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u') = 0) ↔
-          u ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F)
-            ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
-            (h.levelSubMulAction c)).orbitTangent z := by
-  let := d.chartedSpace
-  have := d.lieGroup
-  let := h.levelSubMulActionChartedSpace c hreg hn
-  have := h.isManifold_levelSubMulAction hreg hn
-  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
-  intro u
-  have hz : μ z = c := h.mem_levelSubMulAction.1 z.property
-  set di := (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z).toLinearMap
-  have hdi : Function.Injective di := hemb.isImmersion.mfderiv_injective (by simp) z
-  have hrange := h.range_mfderiv_coe_levelSubMulAction hreg hn z
-  -- `di` carries the orbit directions of `G_c` onto `𝔤_c · z`.
-  have hmap := h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z
-  constructor
-  · intro hu
-    -- `di u` lies in `ker dμ_z` and is `σ`-orthogonal to it, and these vectors form `𝔤_c · z`.
-    have hmem : di u ∈ LinearMap.ker (h.differential z) ⊓
-        (σ.bilinFormAt (z : M)).orthogonal (LinearMap.ker (h.differential z)) := by
-      refine ⟨hrange ▸ ⟨u, rfl⟩, (LinearMap.BilinForm.mem_orthogonal_iff).2 fun w hw ↦ ?_⟩
-      obtain ⟨u', rfl⟩ := hrange ▸ hw
-      rw [SmoothForm.bilinFormAt_apply, SmoothBundleForm.eval₂_swap]
-      exact neg_eq_zero.2 (hu u')
-    rw [h.ker_differential_inf_orthogonal hσz (h.momentCocycle_eq_zero z), hz, ← hmap] at hmem
-    obtain ⟨o, ho, hou⟩ := hmem
-    exact hdi hou ▸ ho
-  · intro hu u'
-    -- `di u` lies in `𝔤_c · z ⊆ 𝔤 · z` and `di u'` in its `σ`-orthogonal `ker dμ_z`.
-    obtain ⟨η, -, hη⟩ := hmap ▸ Submodule.mem_map_of_mem (f := di) hu
-    have hu' : di u' ∈ LinearMap.ker (h.differential z) := hrange ▸ ⟨u', rfl⟩
-    rw [h.ker_differential, LinearMap.BilinForm.mem_orthogonal_iff] at hu'
-    have := hu' (di u) (hη ▸ (InfinitesimalAction.mem_orbitTangent_iff _ _).2
-      ⟨η, by rw [InfinitesimalAction.eval_apply]⟩)
-    rwa [SmoothForm.bilinFormAt_apply] at this
+/-! ### Nondegeneracy on slices -/
 
 /-- **The level form is nondegenerate on slices.** Let `s : S → μ⁻¹(c)` be a map into the regular
 level whose differential at `v` is injective with image a complement of the
@@ -320,7 +237,8 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
   have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
   have := h.properSMul_levelSubMulAction (c := c)
   have := d.finiteDimensional
-  have hiso := (h.isotropy_levelSubMulAction_eq_bot_iff hreg hn d x).2 hx
+  have hiso := (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓘(ℝ, F))
+    (I' := 𝓘(ℝ, Fin n → ℝ))).1 ((h.discreteTopology_stabilizer_levelSubMulAction_iff x).2 hx)
   obtain ⟨V, ρ, s, U, -, hρ, hU, h0U, hs0, -, hsU, hloc, hUinv, hiff⟩ :=
     ProperSMul.exists_slice_of_isotropy_eq_bot 𝓘(ℝ, F) hiso
   let U' : Opens V := ⟨U, hU⟩

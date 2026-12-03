@@ -72,6 +72,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   of the level whose fibres are the `G_c`-orbits descends to a diffeomorphism of the reduced space.
 * `map_mfderiv_coe_orbitTangent_levelSubMulAction`: the inclusion carries the orbit directions
   of `G_c` on the level onto `𝔤_c · z`.
+* `forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent`: where `σ` is nondegenerate, the null
+  directions of the level form are the orbit directions of `G_c`.
 * `ker_mfderiv_quotientMk_levelSubMulAction`: the vertical directions of the orbit projection.
 * `contMDiffSMul_orbitRelQuotient`, `contMDiffConstSMul_orbitRelQuotient`: a smooth action on the
   level commuting with `G_c`, or an action by smooth maps commuting with it, descends to one on the
@@ -476,18 +478,8 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
   set φ := ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
     𝓘(ℝ, F) I
   -- The differential of `G_c → G` maps `Lie(G_c)` onto `𝔤_c`.
-  have hφ : φ.range = (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule := by
-    rw [d.range_groupLieAlgebraMap_subtype,
-      Lie.lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
-        BoundarylessManifold.isInteriorPoint]
-    -- Pushing forward along the Lie equivalence `e` undoes pulling back along it.
-    set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint
-    ext η
-    rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
-    refine ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy, fun hη ↦ ⟨e.symm η, ?_, ?_⟩⟩
-    · rwa [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, e.apply_symm_apply]
-    · rw [LieEquiv.coe_toLieHom, e.apply_symm_apply]
+  have hφ : φ.range = (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule :=
+    Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation d
   -- The inclusion carries the generator of `ξ ∈ Lie(G_c)` to the generator of `φ ξ ∈ 𝔤`.
   have hcomm := h.mfderiv_coe_fundamentalVectorField d.contMDiff_subtypeVal hemb.contMDiff z
   ext v
@@ -504,6 +496,45 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
     rw [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
       InfinitesimalAction.fundamental_apply]
     exact hcomm ξ
+
+omit [ProperSMul G M]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+/-- **The null directions of the level form are the stabilizer orbit directions.** At a point
+`z` of the regular level `μ⁻¹(c)` where `σ` is nondegenerate, a tangent vector `u` to the level
+satisfies `σ(di u, di u') = 0` for every tangent vector `u'` to the level exactly when `u` lies in
+the orbit tangent space of the coadjoint stabilizer `G_c`, with the Lie group structure `d`. Here
+`i` is the inclusion of the level. -/
+theorem forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent (z : h.levelSubMulAction c)
+    (hσz : (σ.bilinFormAt (z : M)).Nondegenerate) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    ∀ u : TangentSpace 𝓘(ℝ, Fin n → ℝ) z,
+        (∀ u', SmoothBundleForm.eval₂ σ (z : M)
+            (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u)
+            (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u') = 0) ↔
+          u ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F)
+            ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+            (h.levelSubMulAction c)).orbitTangent z := by
+  let := d.chartedSpace
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  intro u
+  have hdi := hemb.isImmersion.mfderiv_injective (by simp) z
+  -- The kernel of `i^* σ` at `z` is the preimage of `𝔤_c · z`, which is `Lie(G_c) · z`.
+  have hker := h.toIsMomentMap.ker_bilinFormAt_mpullback hemb.contMDiff hσz
+    (h.momentCocycle_eq_zero z) (h.range_mfderiv_coe_levelSubMulAction hreg hn z)
+  rw [h.mem_levelSubMulAction.1 z.property,
+    ← h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z,
+    Submodule.comap_map_eq_of_injective hdi] at hker
+  rw [← hker, LinearMap.mem_ker, LinearMap.ext_iff]
+  simp only [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, LinearMap.zero_apply]
 
 /-- **The vertical directions of the reduced space are the stabilizer orbit directions.** At a
 point `z` of the level, a tangent vector is in the kernel of the differential of the orbit
