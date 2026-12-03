@@ -181,30 +181,6 @@ namespace IsAdaptedPseudoGradient
 
 /-! ### Cohomology -/
 
-section Cohomology
-
-variable {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
-  {𝔬 : MorseOrientation f X} {hf : IsMorse 𝓘(ℝ, E) f}
-  {R S : Type v} [CommRing R] [CommRing S]
-
-/-- For a cocycle `z` of the integral Morse cochain complex with coefficients in `R` and a ring
-homomorphism `φ : R →+* S`, the cochain `φ ∘ z` is a cocycle with coefficients in `S`. -/
-private theorem exists_iCycles_eq_toIntLinearMap_comp_iCycles
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) (φ : R →+* S)
-    {n : ℕ} (z : (hX.signedMorseCochainComplex 𝔬 hf R hsq).cycles n) :
-    ∃ z' : (hX.signedMorseCochainComplex 𝔬 hf S hsq).cycles n,
-      (hX.signedMorseCochainComplex 𝔬 hf S hsq).iCycles n z' =
-        φ.toAddMonoidHom.toIntLinearMap ∘ₗ
-          (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z := by
-  -- The coboundary of `φ ∘ z` is `φ ∘ z ∘ ∂ = φ ∘ δz = 0`.
-  have h0 := (signedMorseCochainComplex_d_apply hsq n _).symm.trans
-    ((hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_d_iCycles_apply n (n + 1) z)
-  exact ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ (n + 1) (by simp)
-    ((signedMorseCochainComplex_d_apply hsq n _).trans
-      (LinearMap.ext fun c ↦ (congrArg φ (LinearMap.congr_fun h0 c)).trans (map_zero φ)))⟩
-
-end Cohomology
-
 section CupProduct
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -230,6 +206,7 @@ product of two classes with coefficients in `R` to the cup product of their imag
 coefficients in `S`. The cup product with coefficients in `S` is taken for the chain-map identity of
 the diagonal transported along `φ`
 (`signedMorseDiagonalMap_comp_signedMorseBoundary_of_ringHom`). -/
+@[simp]
 theorem signedMorseCohomologyCoeffMap_signedMorseCohomologyCupProduct {i j n : ℕ} (hn : i + j = n)
     (x : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homology i)
     (y : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homology j) :
