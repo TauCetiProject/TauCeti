@@ -11,6 +11,7 @@ import Mathlib.Algebra.MonoidAlgebra.Support
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Nilpotent.Span
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import TauCeti.RingTheory.PolynomialLaw.Determinant.Newton
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -19,7 +20,9 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Two determinants of the same degree agree as polynomial laws if their characteristic
 polynomials agree on a set spanning the algebra as a module. In particular the polynomials
 at the individual monoid elements determine a determinant on a monoid algebra, including
-its mixed coefficients in positive characteristic.
+its mixed coefficients in positive characteristic. By the integral Newton identities
+(`TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow`), `TauCeti.Determinant.injective_trace`
+recovers a determinant from its trace when multiplication by the degree factorial is injective.
 
 At a nilpotent scalar `t`, the elements `1 + t • x` are products of elementary factors
 from the spanning set. Applying this in every truncated polynomial ring gives equality
@@ -125,5 +128,15 @@ theorem eq_of_charpoly_eq {G : Type*} [Monoid G] (D E : Determinant A (MonoidAlg
     exact Set.image_subset_range _ _
   · rintro _ ⟨g, rfl⟩
     exact h g
+
+/-- Degree-`d` determinants are determined by their trace if multiplication by `d!` in `A`
+is injective, in particular if `d!` is a unit. See Chenevier, Proposition 1.27. -/
+theorem injective_trace (hd : IsRegular (d.factorial : A)) :
+    Function.Injective (trace : Determinant A R d → R →ₗ[A] A) := by
+  intro D E htrace
+  apply D.eq_of_charpoly_eq_of_span_eq_top E (s := Set.univ) Submodule.span_univ
+  intro x _
+  exact (D.charpoly_eq_iff_charCoeff_eq E).mpr
+    (D.charCoeff_eq_of_trace_eq hd htrace x)
 
 end TauCeti.Determinant
