@@ -54,6 +54,7 @@ theorem isLinearThreshold_iff_exists_weights (f : (Fin n → Bool) → Bool) :
     simpa only [neuronOutput_eq_sum] using hθ x
   · rintro ⟨w, b, h⟩
     exact ⟨neuronParams w b, fun x ↦ by
-      simpa only [neuronOutput_neuronParams] using h x⟩
+      simpa only [neuronOutput_eq_sum, neuronParams_apply_zero, Matrix.replicateRow_apply]
+        using h x⟩
 
 end TauCeti

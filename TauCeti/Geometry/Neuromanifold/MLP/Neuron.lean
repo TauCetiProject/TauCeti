@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import TauCeti.Geometry.Neuromanifold.MLP.Composition
 
@@ -29,6 +28,12 @@ abbrev neuron (n : ℕ) : MLPSpec K 1 :=
   let widths := ![n, 1]
   { linear widths with width := widths }
 
+/-- The neuron specification is the linear specification with widths `![n, 1]`. -/
+theorem neuron_eq_linear (n : ℕ) : (neuron n : MLPSpec K 1) = linear ![n, 1] := by
+  apply MLPSpec.ext
+  · exact (linear_width ![n, 1]).symm
+  · rfl
+
 /-- The sole coordinate of the realization of `neuron n` with parameters `θ` at input `x`. -/
 def neuronOutput [NonUnitalNonAssocSemiring K]
     (θ : (neuron n : MLPSpec K 1).Parameters) (x : Fin n → K) : K :=
@@ -39,34 +44,22 @@ theorem neuronOutput_eq_realize [NonUnitalNonAssocSemiring K]
     (θ : (neuron n : MLPSpec K 1).Parameters) (x : Fin n → K) :
     neuronOutput θ x = (neuron n).realize θ x (0 : Fin 1) := (rfl)
 
-/-- A neuron's scalar output is coordinate zero of its dense affine layer. -/
-theorem neuronOutput_eq_dense [NonUnitalNonAssocSemiring K]
-    (θ : (neuron n : MLPSpec K 1).Parameters) (x : Fin n → K) :
-    neuronOutput θ x = dense (θ 0) x (0 : Fin 1) := by
-  rw [neuronOutput_eq_realize, realize_depth_one_eq_dense]
-
 /-- The single neuron computes a weighted sum of its inputs plus a bias. -/
 @[simp]
 theorem neuronOutput_eq_sum [NonUnitalNonAssocSemiring K]
     (θ : (neuron n : MLPSpec K 1).Parameters) (x : Fin n → K) :
     neuronOutput θ x = (∑ j : Fin n, (θ 0).1 (0 : Fin 1) j * x j) + (θ 0).2 (0 : Fin 1) := by
-  rw [neuronOutput_eq_dense]
+  rw [neuronOutput_eq_realize, realize_depth_one_eq_dense]
   exact dense_apply_apply (θ 0).1 (θ 0).2 x (0 : Fin 1)
 
 /-- Package weights `w` and bias `b` as the parameters of the sole layer of `neuron n`. -/
 def neuronParams (w : Fin n → K) (b : K) : (neuron n : MLPSpec K 1).Parameters :=
-  Fin.cases (Matrix.replicateRow (Fin 1) w, fun _ ↦ b) (fun i ↦ i.elim0)
+  uniqueElim (ι := Fin 1)
+    (Matrix.replicateRow (Fin 1) w, fun _ ↦ b)
 
 /-- At layer zero, the packaged parameters have constant rows `w` and constant bias `b`. -/
 @[simp]
 theorem neuronParams_apply_zero (w : Fin n → K) (b : K) :
-    neuronParams w b 0 = (Matrix.replicateRow (Fin 1) w, fun _ ↦ b) := Fin.cases_zero
-
-/-- A neuron with parameters from `w` and `b` computes their affine form. -/
-@[simp high]
-theorem neuronOutput_neuronParams [NonUnitalNonAssocSemiring K]
-    (w : Fin n → K) (b : K) (x : Fin n → K) :
-    neuronOutput (neuronParams w b) x = (∑ j, w j * x j) + b := by
-  simp only [neuronOutput_eq_sum, neuronParams_apply_zero, Matrix.replicateRow_apply]
+    neuronParams w b 0 = (Matrix.replicateRow (Fin 1) w, fun _ ↦ b) := uniqueElim_default _
 
 end TauCeti.Neuromanifold.MLPSpec
