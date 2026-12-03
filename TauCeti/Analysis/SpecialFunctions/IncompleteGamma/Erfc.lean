@@ -15,10 +15,10 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 /-!
 # The upper incomplete Gamma function at one half
 
-The nonnegative real formula `Complex.upperIncompleteGamma_half_ofReal_eq_erfc` follows from
-`Complex.partialGamma_add_upperIncompleteGamma` and
-`TauCeti.Real.erf_eq_regularizedGamma_half_sq`. The identity theorem extends it to
-`Complex.upperIncompleteGamma_half_sq_eq_erfc` (DLMF 8.4.6).
+For real `x ≥ 0`, the upper incomplete Gamma function at shape `1/2` satisfies
+`Γ(1/2, x) = √π · erfc(√x)`. For complex `z` with `Re z > 0`, it satisfies
+`Γ(1/2, z²) = √π · erfc(z)` (DLMF 8.4.6). These identities relate the complementary
+error function to the upper incomplete Gamma family.
 -/
 
 public section
