@@ -996,16 +996,15 @@ theorem injective_iff_surjective_of_length_eq (f : M →ₛₗ[σ] N) (hM : Modu
         ⟨fun x y hxy => hf (congrArg Subtype.val hxy), f.surjective_rangeRestrict⟩
     rw [← range_eq_top]
     exact Submodule.eq_of_le_of_length_eq le_top (hr ▸ hM) (by rw [← hr, h, Module.length_top])
-  · -- `M ⧸ ker f` has the length of `N`, hence of `M`, so the kernel has length zero
+  · -- `M ⧸ ker f` has the length of `N`, hence of `M`, so the quotient map is injective
     have hq : Module.length R (M ⧸ ker f) = Module.length S N :=
       ((ker f).liftQ f le_rfl).length_eq_of_bijective
         ⟨ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _ le_rfl),
           range_eq_top.1 ((Submodule.range_liftQ _ _ _).trans (range_eq_top.2 hf))⟩
-    have hlen := Module.length_eq_add_of_exact _ _ (ker f).injective_subtype
-      (ker f).mkQ_surjective (exact_subtype_mkQ (ker f))
-    rw [hq, ← h] at hlen
-    rw [← ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot, ← Module.length_eq_zero_iff (R := R)]
-    exact WithTop.add_right_cancel hM (hlen.symm.trans (zero_add _).symm)
+    have hmkQ := TauCeti.injective_of_surjective_of_length_eq (ker f).mkQ_surjective
+      (by rwa [hq, ← h]) (h.trans hq.symm)
+    rw [← ker_eq_bot, ← Submodule.ker_mkQ (ker f)]
+    exact ker_eq_bot.2 hmkQ
 
 end LinearMap
 

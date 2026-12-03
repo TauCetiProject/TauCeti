@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.DFinsupp
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basic
+public import TauCeti.LinearAlgebra.DFinsupp
 public import TauCeti.RingTheory.Length
 
 /-!
@@ -40,6 +40,8 @@ that their torsion category `MF_tor` is abelian, with strict morphisms.
 * `TauCeti.FilteredFrobeniusModule.FilColimit M`: the module `M~`, the quotient of
   `Π₀ i, Fil^i M` by `TauCeti.FilteredFrobeniusModule.filColimitRelations M`.
 * `TauCeti.FilteredFrobeniusModule.filColimitMk M i`: the map `Fil^i M → M~` from degree `i`.
+* `TauCeti.FilteredFrobeniusModule.filColimitLift g hg`: the semilinear map out of `M~` induced by
+  semilinear maps `g i` out of the steps `Fil^i M` compatible with the relations.
 * `TauCeti.FilteredFrobeniusModule.totalPhi M`: the total divided Frobenius map `φ_M : M~ → M`.
 * `TauCeti.FilteredFrobeniusModule.filColimitMap f`: the map `M~ → Ñ` induced by a morphism
   `f : M ⟶ N`.
@@ -50,6 +52,8 @@ that their torsion category `MF_tor` is abelian, with strict morphisms.
   degree `i` is the copy of `ϖ • x` in degree `i + 1`.
 * `TauCeti.FilteredFrobeniusModule.filColimit_hom_ext`: semilinear maps out of `M~` are determined
   by their compositions with the maps `filColimitMk M i`.
+* `TauCeti.FilteredFrobeniusModule.filColimitLift_filColimitMk`: `filColimitLift g hg` restricts
+  to `g i` in degree `i`.
 * `TauCeti.FilteredFrobeniusModule.totalPhi_filColimitMk`: `φ_M` restricts to `φ^i` in degree
   `i`.
 * `TauCeti.FilteredFrobeniusModule.totalPhi_filColimitMap`: `φ_M` is natural in `M`.
@@ -114,11 +118,10 @@ theorem filColimitMk_apply (i : ℤ) (x : M.fil i) :
 variable {M}
 
 /-- The copy of `x ∈ Fil^(i + 1) M` in degree `i` is the copy of `ϖ • x` in degree `i + 1`. -/
-theorem filColimitMk_succ {i : ℤ} {x : M} (hx : x ∈ M.fil (i + 1)) :
-    M.filColimitMk i ⟨x, M.fil_antitone (lt_add_one i).le hx⟩ =
-      M.filColimitMk (i + 1) ⟨ϖ • x, Submodule.smul_mem _ _ hx⟩ := by
+theorem filColimitMk_succ {i : ℤ} {x : M} (hx : x ∈ M.fil i) (hx' : x ∈ M.fil (i + 1)) :
+    M.filColimitMk i ⟨x, hx⟩ = M.filColimitMk (i + 1) ⟨ϖ • x, Submodule.smul_mem _ _ hx'⟩ := by
   rw [filColimitMk_apply, filColimitMk_apply, Submodule.Quotient.eq]
-  exact Submodule.subset_span (Set.mem_iUnion.2 ⟨i, ⟨x, hx⟩, rfl⟩)
+  exact Submodule.subset_span (Set.mem_iUnion.2 ⟨i, ⟨x, hx'⟩, rfl⟩)
 
 /-- The copies of the same element in two equal degrees agree. -/
 theorem filColimitMk_congr {i j : ℤ} (h : i = j) {x y : M} (hxy : x = y) (hx : x ∈ M.fil i)
@@ -128,14 +131,15 @@ theorem filColimitMk_congr {i j : ℤ} (h : i = j) {x y : M} (hxy : x = y) (hx :
 
 /-- The copy of `x ∈ Fil^(i + n) M` in degree `i` is the copy of `ϖ ^ n • x` in degree
 `i + n`. -/
-theorem filColimitMk_eq_pow_smul (i : ℤ) (n : ℕ) {x : M} (hx : x ∈ M.fil (i + n)) :
-    M.filColimitMk i ⟨x, M.fil_antitone (by omega) hx⟩ =
-      M.filColimitMk (i + n) ⟨ϖ ^ n • x, Submodule.smul_mem _ _ hx⟩ := by
+theorem filColimitMk_eq_pow_smul (i : ℤ) (n : ℕ) {x : M} (hx : x ∈ M.fil i)
+    (hx' : x ∈ M.fil (i + n)) :
+    M.filColimitMk i ⟨x, hx⟩ = M.filColimitMk (i + n) ⟨ϖ ^ n • x, Submodule.smul_mem _ _ hx'⟩ := by
   induction n generalizing x with
   | zero => exact filColimitMk_congr (by simp) (by simp) _ _
   | succ n ih =>
-    have hx' : x ∈ M.fil (i + n + 1) := by rwa [Nat.cast_succ, ← add_assoc] at hx
-    rw [ih (M.fil_antitone (by omega) hx), filColimitMk_succ (Submodule.smul_mem _ _ hx')]
+    have hx'' : x ∈ M.fil (i + n + 1) := by rwa [Nat.cast_succ, ← add_assoc] at hx'
+    rw [ih hx (M.fil_antitone (by omega) hx'),
+      filColimitMk_succ _ (Submodule.smul_mem _ _ hx'')]
     exact filColimitMk_congr (by push_cast; ring) (by rw [pow_succ', mul_smul]) _ _
 
 /-- The degree-`i` copies of the steps `Fil^i M` span `M~`. -/
@@ -152,6 +156,42 @@ theorem filColimit_hom_ext {R : Type*} [Ring R] {τ : W →+* R} {P : Type*} [Ad
   refine DFinsupp.addHom_ext fun i x => ?_
   exact LinearMap.congr_fun (h i) x
 
+section Lift
+
+variable {R : Type*} [Ring R] {τ : W →+* R} {P : Type*} [AddCommGroup P] [Module R P]
+
+/-- **The universal property of `M~`.** The `τ`-semilinear map `M~ → P` induced by `τ`-semilinear
+maps `g i : Fil^i M → P` compatible with the relations of `M~`: `g i x = g (i + 1) (ϖ • x)` for
+`x ∈ Fil^(i + 1) M`. -/
+def filColimitLift (g : ∀ i, M.fil i →ₛₗ[τ] P)
+    (hg : ∀ i (x : M) (hx : x ∈ M.fil (i + 1)),
+      g i ⟨x, M.fil_antitone (lt_add_one i).le hx⟩ =
+        g (i + 1) ⟨ϖ • x, Submodule.smul_mem _ _ hx⟩) :
+    M.FilColimit →ₛₗ[τ] P :=
+  M.filColimitRelations.liftQ (DFinsupp.lsumₛₗ ℕ g) <| by
+    rw [filColimitRelations, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, ⟨x, hx⟩, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, DFinsupp.lsumₛₗ_single,
+      DFinsupp.lsumₛₗ_single, SetLike.mk_smul_mk, hg i x hx, sub_self]
+
+/-- On the copy of `Fil^i M` in degree `i`, the map `filColimitLift g hg` is `g i`. -/
+@[simp]
+theorem filColimitLift_filColimitMk (g : ∀ i, M.fil i →ₛₗ[τ] P)
+    (hg : ∀ i (x : M) (hx : x ∈ M.fil (i + 1)),
+      g i ⟨x, M.fil_antitone (lt_add_one i).le hx⟩ =
+        g (i + 1) ⟨ϖ • x, Submodule.smul_mem _ _ hx⟩) (i : ℤ) (x : M.fil i) :
+    M.filColimitLift g hg (M.filColimitMk i x) = g i x := by
+  rw [filColimitMk_apply, filColimitLift, Submodule.liftQ_apply, DFinsupp.lsumₛₗ_single]
+
+theorem filColimitLift_comp_filColimitMk (g : ∀ i, M.fil i →ₛₗ[τ] P)
+    (hg : ∀ i (x : M) (hx : x ∈ M.fil (i + 1)),
+      g i ⟨x, M.fil_antitone (lt_add_one i).le hx⟩ =
+        g (i + 1) ⟨ϖ • x, Submodule.smul_mem _ _ hx⟩) (i : ℤ) :
+    M.filColimitLift g hg ∘ₛₗ M.filColimitMk i = g i :=
+  LinearMap.ext (filColimitLift_filColimitMk g hg i)
+
+end Lift
+
 end FilColimit
 
 /-! ### The total divided Frobenius map -/
@@ -160,43 +200,20 @@ section TotalPhi
 
 variable (M : FilteredFrobeniusModule.{v} σ ϖ)
 
-/-- The sum of the divided Frobenius maps, `(xᵢ)ᵢ ↦ ∑ᵢ φ^i xᵢ`, as a `σ`-semilinear map out of
-`Π₀ i, Fil^i M`. -/
-private def phiSum : (Π₀ i : ℤ, M.fil i) →ₛₗ[σ] M where
-  toFun := DFinsupp.sumAddHom fun i => (M.phi i).toAddMonoidHom
-  map_add' := map_add _
-  map_smul' c x := by
-    induction x using DFinsupp.induction with
-    | h0 => simp
-    | ha i y x _ _ ih =>
-      rw [smul_add, map_add, map_add, ih, smul_add, ← DFinsupp.single_smul,
-        DFinsupp.sumAddHom_single, DFinsupp.sumAddHom_single]
-      exact congrArg (· + _) ((M.phi i).map_smulₛₗ c y)
-
-private theorem phiSum_single (i : ℤ) (x : M.fil i) :
-    phiSum M (DFinsupp.single i x) = M.phi i x :=
-  DFinsupp.sumAddHom_single (fun i => (M.phi i).toAddMonoidHom) i x
-
-private theorem filColimitRelations_le_ker_phiSum (hϖ : σ ϖ = ϖ) :
-    M.filColimitRelations ≤ LinearMap.ker (phiSum M) := by
-  rw [filColimitRelations, Submodule.span_le]
-  rintro _ ⟨_, ⟨i, rfl⟩, ⟨x, hx⟩, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, phiSum_single, phiSum_single,
-    M.phi_succ i x hx, (M.phi (i + 1)).map_smulₛₗ, hϖ, sub_self]
-
 /-- **The total divided Frobenius map** `φ_M : M~ → M`, the `σ`-semilinear map restricting to
 `φ^i` on the copy of `Fil^i M` in degree `i`. It is well defined because `φ^i x = ϖ • φ^(i + 1) x`
 on `Fil^(i + 1) M`, provided `σ` fixes `ϖ`, as the Witt vector Frobenius fixes `p`. -/
 def totalPhi (hϖ : σ ϖ = ϖ) : M.FilColimit →ₛₗ[σ] M :=
-  M.filColimitRelations.liftQ (phiSum M) (filColimitRelations_le_ker_phiSum M hϖ)
+  M.filColimitLift M.phi fun i x hx => by
+    rw [M.phi_succ i x hx, ← SetLike.mk_smul_mk, (M.phi (i + 1)).map_smulₛₗ, hϖ]
 
 variable {M}
 
 /-- On the copy of `Fil^i M` in degree `i`, the total divided Frobenius map is `φ^i`. -/
 @[simp]
 theorem totalPhi_filColimitMk (hϖ : σ ϖ = ϖ) (i : ℤ) (x : M.fil i) :
-    M.totalPhi hϖ (M.filColimitMk i x) = M.phi i x := by
-  rw [filColimitMk_apply, totalPhi, Submodule.liftQ_apply, phiSum_single]
+    M.totalPhi hϖ (M.filColimitMk i x) = M.phi i x :=
+  filColimitLift_filColimitMk _ _ i x
 
 theorem totalPhi_comp_filColimitMk (hϖ : σ ϖ = ϖ) (i : ℤ) :
     M.totalPhi hϖ ∘ₛₗ M.filColimitMk i = M.phi i :=
@@ -225,21 +242,16 @@ variable {M N P : FilteredFrobeniusModule.{v} σ ϖ}
 
 /-- The map `M~ → Ñ` induced by a morphism `f : M ⟶ N`, applying `f` in each degree. -/
 def filColimitMap (f : M ⟶ N) : M.FilColimit →ₗ[W] N.FilColimit :=
-  M.filColimitRelations.mapQ N.filColimitRelations
-    (DFinsupp.mapRange.linearMap (R := W) (β₁ := fun i : ℤ => M.fil i)
-      (β₂ := fun i : ℤ => N.fil i) fun i => f.hom.restrict fun _ hx => f.map_fil i hx) <| by
-    rw [filColimitRelations, Submodule.span_le]
-    rintro _ ⟨_, ⟨i, rfl⟩, ⟨x, hx⟩, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, map_sub, DFinsupp.mapRange.linearMap_apply,
-      DFinsupp.mapRange.linearMap_apply, DFinsupp.mapRange_single, DFinsupp.mapRange_single]
-    refine Submodule.subset_span (Set.mem_iUnion.2 ⟨i, ⟨f.hom x, f.map_fil _ hx⟩, ?_⟩)
-    rw [map_smul, LinearMap.restrict_apply, LinearMap.restrict_apply]
+  M.filColimitLift (fun i => N.filColimitMk i ∘ₗ f.hom.restrict fun _ hx => f.map_fil i hx)
+    fun i x hx => by
+      simp only [LinearMap.comp_apply, LinearMap.restrict_apply]
+      rw [filColimitMk_succ _ (f.map_fil _ hx)]
+      exact filColimitMk_congr rfl (map_smul f.hom ϖ x).symm _ _
 
 @[simp]
 theorem filColimitMap_filColimitMk (f : M ⟶ N) (i : ℤ) (x : M.fil i) :
     filColimitMap f (M.filColimitMk i x) = N.filColimitMk i ⟨f.hom x, f.map_fil i x.property⟩ := by
-  rw [filColimitMk_apply, filColimitMk_apply, filColimitMap, Submodule.mapQ_apply,
-    DFinsupp.mapRange.linearMap_apply, DFinsupp.mapRange_single, LinearMap.restrict_apply]
+  rw [filColimitMap, filColimitLift_filColimitMk, LinearMap.comp_apply, LinearMap.restrict_apply]
 
 @[simp]
 theorem filColimitMap_id : filColimitMap (𝟙 M) = LinearMap.id :=
@@ -311,8 +323,7 @@ private theorem colimFil_eq_top {a : ℤ} (ha : M.fil a = ⊤) : colimFil (M := 
     have hxa : x ∈ M.fil (i + (a - i).toNat) := by
       rw [show i + ((a - i).toNat : ℤ) = a by omega, ha]
       exact Submodule.mem_top
-    rw [show (⟨x, hx⟩ : M.fil i) = ⟨x, M.fil_antitone (by omega) hxa⟩ from rfl,
-      filColimitMk_eq_pow_smul i _ hxa]
+    rw [filColimitMk_eq_pow_smul i _ hx hxa]
     exact filColimitMk_mem_colimFil (by omega) _
 
 /-- The degree-`i` component of the map `M~ → M ⧸ Fil^(j + 1) M` sending the copy of `x` in degree
@@ -331,23 +342,19 @@ private theorem evalComponent_of_lt {j i : ℤ} (h : j < i) (x : M.fil i) :
 /-- The map `M~ → M ⧸ Fil^(j + 1) M` with components `evalComponent j i`; its restriction to
 `M~_j` has image `Fil^j M ⧸ Fil^(j + 1) M` and kernel `M~_(j+1)`. -/
 private def colimEval (j : ℤ) : M.FilColimit →ₗ[W] M ⧸ M.fil (j + 1) :=
-  M.filColimitRelations.liftQ (DFinsupp.lsum ℕ fun i => evalComponent j i) <| by
-    rw [filColimitRelations, Submodule.span_le]
-    rintro _ ⟨_, ⟨i, rfl⟩, ⟨x, hx⟩, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, DFinsupp.lsum_single, DFinsupp.lsum_single,
-      sub_eq_zero]
+  M.filColimitLift (evalComponent j) fun i x hx => by
     rcases lt_trichotomy i j with hij | rfl | hij
     · rw [evalComponent_of_le hij.le, evalComponent_of_le (show i + 1 ≤ j by omega),
-        show (j - i).toNat = (j - (i + 1)).toNat + 1 by omega, pow_succ, mul_smul]
-      rfl
+        show (j - i).toNat = (j - (i + 1)).toNat + 1 by omega, pow_succ, mul_smul,
+        Submodule.Quotient.mk_smul]
     · rw [evalComponent_of_le le_rfl, evalComponent_of_lt (lt_add_one i), sub_self,
         Int.toNat_zero, pow_zero, one_smul]
       exact (Submodule.Quotient.mk_eq_zero _).2 hx
     · rw [evalComponent_of_lt hij, evalComponent_of_lt (by omega)]
 
 private theorem colimEval_filColimitMk (j i : ℤ) (x : M.fil i) :
-    colimEval j (M.filColimitMk i x) = evalComponent j i x := by
-  simp [colimEval, filColimitMk_def]
+    colimEval j (M.filColimitMk i x) = evalComponent j i x :=
+  filColimitLift_filColimitMk _ _ i x
 
 private theorem colimFil_succ_le_ker (j : ℤ) :
     colimFil (M := M) (j + 1) ≤ LinearMap.ker (colimEval j) :=
@@ -386,8 +393,7 @@ private theorem ker_colimEval_comp_subtype (j : ℤ) :
   refine ⟨fun h => ?_, fun h => colimFil_succ_le_ker j h⟩
   obtain ⟨⟨x, hx⟩, w, hw, rfl⟩ := exists_eq_filColimitMk_add hz
   rw [colimEval_of_eq_add hw, Submodule.Quotient.mk_eq_zero] at h
-  rw [show (⟨x, hx⟩ : M.fil j) = ⟨x, M.fil_antitone (lt_add_one j).le h⟩ from rfl,
-    filColimitMk_succ h]
+  rw [filColimitMk_succ hx h]
   exact add_mem (filColimitMk_mem_colimFil le_rfl _) hw
 
 private theorem range_colimEval_comp_subtype (j : ℤ) :
