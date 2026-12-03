@@ -173,6 +173,6 @@ theorem IsGloballyAsymptoticallyStable.isAsymptoticallyStable
     (h : IsGloballyAsymptoticallyStable f x) : IsAsymptoticallyStable f x :=
   isAsymptoticallyStable_iff.mpr
     ⟨h.isLyapunovStable, 1, zero_lt_one, fun y _ ↦
-      ⟨h.nonempty_forwardSolutions y, fun _ hγ ↦ h.tendsto hγ⟩⟩
+      (isGloballyAsymptoticallyStable_iff.mp h).2 y⟩
 
 end TauCeti
