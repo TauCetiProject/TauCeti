@@ -111,27 +111,7 @@ lemma val_congr (c : UnitCocycle f) {Y : Scheme.{u}} {i₁ i₂ : ι} {f₁ f₁
 
 end UnitCocycle
 
-/-! ### Multiplication by functions on quasi-coherent modules -/
-
-/-- Multiplication by a global function on a quasi-coherent module, as a morphism in the
-categories of the pseudofunctor `qcohPseudofunctor`. -/
-abbrev qcohSmul {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y))) (r : Γ(Y, ⊤)) :
-    M ⟶ M :=
-  ObjectProperty.homMk (globalSectionsSmul (M : QuasicoherentSheaf Y).obj r)
-
-@[reassoc]
-lemma qcohSmul_naturality {Y : Scheme.{u}} {M N : qcohPseudofunctor.obj (.mk (op Y))}
-    (φ : M ⟶ N) (r : Γ(Y, ⊤)) : qcohSmul M r ≫ φ = φ ≫ qcohSmul N r :=
-  ObjectProperty.hom_ext _ (globalSectionsSmul_naturality φ.hom r)
-
-@[simp]
-lemma qcohSmul_one {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y))) :
-    qcohSmul M 1 = 𝟙 M :=
-  ObjectProperty.hom_ext _ (globalSectionsSmul_one _)
-
-lemma qcohSmul_mul {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y))) (r s : Γ(Y, ⊤)) :
-    qcohSmul M (r * s) = qcohSmul M r ≫ qcohSmul M s :=
-  ObjectProperty.hom_ext _ ((congrArg _ (mul_comm r s)).trans (globalSectionsSmul_mul _ s r))
+/-! ### Multiplication by functions on invertible modules -/
 
 /-- On an invertible module, distinct global functions act by distinct multiplications. -/
 lemma qcohSmul_injective {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y)))
@@ -139,42 +119,13 @@ lemma qcohSmul_injective {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y)
     Function.Injective (qcohSmul M) := fun _ _ h ↦
   globalSectionsSmul_injective _ (congrArg InducedCategory.Hom.hom h :)
 
-/-- Restricting multiplication by `r` on a pullback along `g` is multiplication by `g^♯ r`. -/
-lemma pullHom_qcohSmul {X₁ Y Y' : Scheme.{u}} {M : qcohPseudofunctor.obj (.mk (op X₁))}
-    {f₁ : Y ⟶ X₁} (r : Γ(Y, ⊤)) (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (hgf₁ : g ≫ f₁ = gf₁) :
-    pullHom (qcohSmul ((qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj M) r) g gf₁ gf₁ hgf₁
-      hgf₁ = qcohSmul _ (g.appTop r) := by
-  apply ObjectProperty.hom_ext
-  rw [qcohPseudofunctor_pullHom_hom]
-  exact pullHom_globalSectionsSmul f₁ r g gf₁ hgf₁
-
-/-- Restricting `φ` composed with multiplication by `r` gives the restriction of `φ` composed with
-multiplication by the pullback of `r`. -/
-lemma pullHom_qcohSmul_comp {X₁ X₂ Y Y' : Scheme.{u}}
-    {M₁ : qcohPseudofunctor.obj (.mk (op X₁))} {M₂ : qcohPseudofunctor.obj (.mk (op X₂))}
-    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} (r : Γ(Y, ⊤))
-    (φ : (qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj M₁ ⟶
-      (qcohPseudofunctor.map f₂.op.toLoc).toFunctor.obj M₂)
-    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
-    pullHom (qcohSmul _ r ≫ φ) g gf₁ gf₂ hgf₁ hgf₂ =
-      qcohSmul _ (g.appTop r) ≫ pullHom φ g gf₁ gf₂ hgf₁ hgf₂ := by
-  apply ObjectProperty.hom_ext
-  rw [qcohPseudofunctor_pullHom_hom]
-  exact pullHom_globalSectionsSmul_comp r φ.hom g gf₁ gf₂ hgf₁ hgf₂
-
-/-- Multiplication by a function commutes with the gluing isomorphisms of a descent datum. -/
-lemma qcohSmul_eq_hom_comp (D : qcohPseudofunctor.DescentData f) {Y : Scheme.{u}} (q : Y ⟶ S)
-    {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
-    (r : Γ(Y, ⊤)) :
-    qcohSmul _ r = D.hom q f₁ f₂ hf₁ hf₂ ≫ qcohSmul _ r ≫ D.hom q f₂ f₁ hf₂ hf₁ := by
-  rw [← qcohSmul_naturality_assoc, D.hom_comp, D.hom_self q f₁ hf₁, Category.comp_id]
-
 namespace UnitCocycle
 
 /-! ### Twisting descent data -/
 
+-- Exposed, because the statement of `twist_hom` only typechecks through `(c.twist D).obj = D.obj`.
 -- Reducible, so that the objects of a twisted descent datum are syntactically those of `D` when
--- reassociating composites in the proofs below.
+-- reassociating composites in the proofs below (`twistIso`, `isoTwistOfIso`).
 /-- The twist of a descent datum of quasi-coherent modules along `f` by a unit cocycle `c`: the
 same objects, with the gluing morphisms over `Y` multiplied by `c.val f₁ f₂`. -/
 @[reducible, expose] def twist (c : UnitCocycle f) (D : qcohPseudofunctor.DescentData f) :
@@ -184,9 +135,7 @@ same objects, with the gluing morphisms over `Y` multiplied by `c.val f₁ f₂`
     qcohSmul _ (c.val f₁ f₂ (hf₁.trans hf₂.symm)) ≫ D.hom q f₁ f₂ hf₁ hf₂
   pullHom_hom Y' Y g q q' hq i₁ i₂ f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂ := by
     rw [pullHom_qcohSmul_comp, D.pullHom_hom g q q' hq f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂,
-      c.appTop_val]
-    subst hgf₁ hgf₂
-    rfl
+      c.appTop_val, c.val_congr _ hgf₁ hgf₂]
   hom_self Y q i g hg := by
     rw [D.hom_self q g hg, Category.comp_id, c.val_self, qcohSmul_one]
   hom_comp Y q i₁ i₂ i₃ f₁ f₂ f₃ hf₁ hf₂ hf₃ := by
@@ -195,13 +144,14 @@ same objects, with the gluing morphisms over `Y` multiplied by `c.val f₁ f₂`
 
 @[simp]
 lemma twist_obj (c : UnitCocycle f) (D : qcohPseudofunctor.DescentData f) (i : ι) :
-    (c.twist D).obj i = D.obj i := rfl
+    (c.twist D).obj i = D.obj i := (rfl)
 
+@[simp]
 lemma twist_hom (c : UnitCocycle f) (D : qcohPseudofunctor.DescentData f) {Y : Scheme.{u}}
     (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q)
     (hf₂ : f₂ ≫ f i₂ = q) :
     (c.twist D).hom q f₁ f₂ hf₁ hf₂ =
-      qcohSmul _ (c.val f₁ f₂ (hf₁.trans hf₂.symm)) ≫ D.hom q f₁ f₂ hf₁ hf₂ := rfl
+      qcohSmul _ (c.val f₁ f₂ (hf₁.trans hf₂.symm)) ≫ D.hom q f₁ f₂ hf₁ hf₂ := (rfl)
 
 /-- Twisting by a unit cocycle carries isomorphic descent data to isomorphic descent data. -/
 def twistIso (c : UnitCocycle f) {D D' : qcohPseudofunctor.DescentData f} (e : D ≅ D') :
@@ -221,7 +171,7 @@ variable {S' : Scheme.{u}} {p : S' ⟶ S} {ι' : Type*} {X' : ι' → Scheme.{u}
 
 /-- The pullback of a unit cocycle on `f` along a morphism of families `p' j : X' j ⟶ X (α j)`
 over `p : S' ⟶ S`: its value on `f₁`, `f₂` is the value of `c` on `f₁ ≫ p' j₁`, `f₂ ≫ p' j₂`. -/
-@[expose] def pull (c : UnitCocycle f) : UnitCocycle f' where
+def pull (c : UnitCocycle f) : UnitCocycle f' where
   val Y j₁ j₂ f₁ f₂ h := c.val (f₁ ≫ p' j₁) (f₂ ≫ p' j₂)
     (by simp only [Category.assoc, w, reassoc_of% h])
   appTop_val Y' Y g j₁ j₂ f₁ f₂ h := by
@@ -230,10 +180,11 @@ over `p : S' ⟶ S`: its value on `f₁`, `f₂` is the value of `c` on `f₁ �
   val_self Y j g := c.val_self _
   val_mul Y j₁ j₂ j₃ f₁ f₂ f₃ h₁₂ h₂₃ := c.val_mul _ _ _ _ _
 
+@[simp]
 lemma pull_val (c : UnitCocycle f) {Y : Scheme.{u}} {j₁ j₂ : ι'} (f₁ : Y ⟶ X' j₁)
     (f₂ : Y ⟶ X' j₂) (h : f₁ ≫ f' j₁ = f₂ ≫ f' j₂) :
     (c.pull w).val f₁ f₂ h = c.val (f₁ ≫ p' j₁) (f₂ ≫ p' j₂)
-      (by simp only [Category.assoc, w, reassoc_of% h]) := rfl
+      (by simp only [Category.assoc, w, reassoc_of% h]) := (rfl)
 
 /-- Pulling back a twisted descent datum is twisting the pulled back descent datum by the pulled
 back unit cocycle. -/
@@ -248,9 +199,8 @@ def pullFunctorObjTwistIso (c : UnitCocycle f) (D : qcohPseudofunctor.DescentDat
       rw [DescentData.pullFunctorObjHom_eq w (c.twist D) _ f₁ f₂ ((f₁ ≫ f' j₁) ≫ p)
           (f₁ ≫ p' j₁) (f₂ ≫ p' j₂),
         DescentData.pullFunctorObjHom_eq w D _ f₁ f₂ ((f₁ ≫ f' j₁) ≫ p) (f₁ ≫ p' j₁)
-          (f₂ ≫ p' j₂), twist_hom, qcohSmul_naturality_assoc]
+          (f₂ ≫ p' j₂), twist_hom, qcohSmul_naturality_assoc, pull_val]
       simp only [Category.assoc]
-      rfl
     -- The identity components are identities of the objects of the pulled back descent datum,
     -- which `rw` does not identify with those of the target category of the pullback functor.
     erw [Iso.refl_hom, Iso.refl_hom, CategoryTheory.Functor.map_id,
@@ -274,6 +224,20 @@ private def ofIsoEnd ⦃Y : Scheme.{u}⦄ ⦃i₁ i₂ : ι⦄ (f₁ : Y ⟶ X i
       (qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj (E'.obj i₁) :=
   (qcohPseudofunctor.map f₁.op.toLoc).toFunctor.map (τ i₁).inv ≫ E.hom _ f₁ f₂ rfl h.symm ≫
     (qcohPseudofunctor.map f₂.op.toLoc).toFunctor.map (τ i₂).hom ≫ E'.hom _ f₂ f₁ h.symm rfl
+
+/-- Restricting `ofIsoEnd` along `g` gives `ofIsoEnd` of the composites with `g`. -/
+private lemma pullHom_ofIsoEnd ⦃Y' Y : Scheme.{u}⦄ (g : Y' ⟶ Y) ⦃i₁ i₂ : ι⦄ (f₁ : Y ⟶ X i₁)
+    (f₂ : Y ⟶ X i₂) (h : f₁ ≫ f i₁ = f₂ ≫ f i₂) :
+    pullHom (ofIsoEnd E E' τ f₁ f₂ h) g (g ≫ f₁) (g ≫ f₁) rfl rfl =
+      ofIsoEnd E E' τ (g ≫ f₁) (g ≫ f₂) (by simp [h]) := by
+  -- Restrict the four factors separately: the pullbacks of `τ` restrict to pullbacks of `τ`, and
+  -- the gluing morphisms of `E` and `E'` restrict to gluing morphisms.
+  rw [ofIsoEnd, Pseudofunctor.pullHom_comp (f₂ := f₁) _ _ g _ (g ≫ f₁) _ rfl rfl,
+    Pseudofunctor.pullHom_comp (f₂ := f₂) _ _ g _ (g ≫ f₂) _ rfl rfl,
+    Pseudofunctor.pullHom_comp (f₂ := f₂) _ _ g _ (g ≫ f₂) _ rfl rfl]
+  rw [Pseudofunctor.pullHom_map, Pseudofunctor.pullHom_map,
+    E.pullHom_hom g _ _ (Category.assoc _ _ _).symm f₁ f₂ rfl h.symm _ _ rfl rfl,
+    E'.pullHom_hom g _ _ (Category.assoc _ _ _).symm f₂ f₁ h.symm rfl _ _ rfl rfl, ofIsoEnd]
 
 /-- The function by which `ofIsoEnd` multiplies. -/
 private def ofIsoVal ⦃Y : Scheme.{u}⦄ ⦃i₁ i₂ : ι⦄ (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
@@ -305,23 +269,21 @@ def ofIso : UnitCocycle f where
   appTop_val Y' Y g i₁ i₂ f₁ f₂ h := by
     refine ((ofIsoVal_eq_iff E E' τ hE' _ _ _ _).mpr ?_).symm
     rw [← pullHom_qcohSmul (M := E'.obj i₁) (f₁ := f₁) _ g (g ≫ f₁) rfl, qcohSmul_ofIsoVal,
-      ofIsoEnd, ofIsoEnd, Pseudofunctor.pullHom_comp (f₂ := f₁) _ _ g _ (g ≫ f₁) _ rfl rfl,
-      Pseudofunctor.pullHom_comp (f₂ := f₂) _ _ g _ (g ≫ f₂) _ rfl rfl,
-      Pseudofunctor.pullHom_comp (f₂ := f₂) _ _ g _ (g ≫ f₂) _ rfl rfl,
-      Pseudofunctor.pullHom_map, Pseudofunctor.pullHom_map,
-      E.pullHom_hom g (f₁ ≫ f i₁) ((g ≫ f₁) ≫ f i₁) (Category.assoc _ _ _).symm f₁ f₂ rfl
-        h.symm _ _ rfl rfl,
-      E'.pullHom_hom g (f₁ ≫ f i₁) ((g ≫ f₁) ≫ f i₁) (Category.assoc _ _ _).symm f₂ f₁ h.symm
-        rfl _ _ rfl rfl]
+      pullHom_ofIsoEnd]
   val_self Y i g := by
     rw [ofIsoVal_eq_iff, qcohSmul_one, ofIsoEnd, E.hom_self _ _ rfl, E'.hom_self _ _ rfl,
       Category.id_comp, Category.comp_id, Iso.inv_hom_id_map]
   val_mul Y i₁ i₂ i₃ f₁ f₂ f₃ h₁₂ h₂₃ := by
+    -- Multiplication by the product is `ofIsoEnd f₁ f₂` followed by `ofIsoEnd f₂ f₃`, moved from
+    -- `f₂^* (E'.obj i₂)` to `f₁^* (E'.obj i₁)` by the gluing morphisms of `E'`.
     rw [eq_comm, ofIsoVal_eq_iff, qcohSmul_mul, qcohSmul_ofIsoVal,
       qcohSmul_eq_hom_comp E' (f₁ ≫ f i₁) f₁ f₂ rfl h₁₂.symm, qcohSmul_ofIsoVal]
     simp only [ofIsoEnd, Category.assoc]
+    -- The middle gluing morphisms of `E'` and the middle `τ i₂` cancel.
     rw [DescentData.hom_comp_hom_assoc, E'.hom_self _ f₂ h₁₂.symm, Category.id_comp,
-      Iso.hom_inv_id_map_assoc, DescentData.hom_comp_hom_assoc, DescentData.hom_comp_hom,
+      Iso.hom_inv_id_map_assoc]
+    -- The remaining gluing morphisms of `E` and of `E'` compose.
+    rw [DescentData.hom_comp_hom_assoc, DescentData.hom_comp_hom,
       E'.hom_congr (f₂ ≫ f i₂) (f₁ ≫ f i₁) f₃ f₁ _ _ h₁₂.symm]
 
 /-- The defining property of `ofIso`: multiplication by its value on `f₁`, `f₂` is the composite
@@ -375,36 +337,6 @@ section Opens
 
 variable {S : Scheme.{u}} {U : ι → S.Opens}
 
-/-- The morphism to `U a ⊓ U b` of a scheme mapping compatibly to `U a` and to `U b`. -/
-def liftInf {Y : Scheme.{u}} {a b : ι} (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b)
-    (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) : Y ⟶ (U a ⊓ U b : S.Opens) :=
-  IsOpenImmersion.lift (U a ⊓ U b).ι (f₁ ≫ (U a).ι) (by
-    rintro _ ⟨y, rfl⟩
-    refine ⟨⟨(f₁ ≫ (U a).ι) y, ?_, ?_⟩, rfl⟩
-    · exact (f₁ y).property
-    · rw [h]; exact (f₂ y).property)
-
-@[reassoc (attr := simp)]
-lemma liftInf_ι {Y : Scheme.{u}} {a b : ι} (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b)
-    (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) : liftInf f₁ f₂ h ≫ (U a ⊓ U b).ι = f₁ ≫ (U a).ι :=
-  IsOpenImmersion.lift_fac _ _ _
-
-@[reassoc (attr := simp)]
-lemma liftInf_homOfLE_left {Y : Scheme.{u}} {a b : ι} (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b)
-    (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) : liftInf f₁ f₂ h ≫ S.homOfLE inf_le_left = f₁ := by
-  rw [← cancel_mono (U a).ι, Category.assoc, Scheme.homOfLE_ι, liftInf_ι]
-
-@[reassoc (attr := simp)]
-lemma liftInf_homOfLE_right {Y : Scheme.{u}} {a b : ι} (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b)
-    (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) : liftInf f₁ f₂ h ≫ S.homOfLE inf_le_right = f₂ := by
-  rw [← cancel_mono (U b).ι, Category.assoc, Scheme.homOfLE_ι, liftInf_ι, h]
-
-/-- `liftInf` is the unique morphism to `U a ⊓ U b` through which `f₁` factors. -/
-lemma eq_liftInf {Y : Scheme.{u}} {a b : ι} (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b)
-    (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) (g : Y ⟶ (U a ⊓ U b : S.Opens))
-    (hg : g ≫ (U a ⊓ U b).ι = f₁ ≫ (U a).ι) : g = liftInf f₁ f₂ h := by
-  rw [← cancel_mono (U a ⊓ U b).ι, hg, liftInf_ι]
-
 namespace UnitCocycle
 
 /-- The value of a unit cocycle on an open cover on the intersection of two members, its
@@ -415,9 +347,9 @@ def valInf (c : UnitCocycle fun a ↦ (U a).ι) (a b : ι) : Γ((U a ⊓ U b : S
 /-- A unit cocycle on an open cover is determined by its transition functions. -/
 lemma val_eq_appTop_valInf (c : UnitCocycle fun a ↦ (U a).ι) {Y : Scheme.{u}} {a b : ι}
     (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b) (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) :
-    c.val f₁ f₂ h = (liftInf f₁ f₂ h).appTop (c.valInf a b) := by
+    c.val f₁ f₂ h = ((isPullback_opens_inf (U a) (U b)).lift f₁ f₂ h).appTop (c.valInf a b) := by
   rw [valInf, c.appTop_val]
-  exact c.val_congr _ (liftInf_homOfLE_left f₁ f₂ h).symm (liftInf_homOfLE_right f₁ f₂ h).symm
+  exact c.val_congr _ (IsPullback.lift_fst _ _ _ _).symm (IsPullback.lift_snd _ _ _ _).symm
 
 lemma valInf_self (c : UnitCocycle fun a ↦ (U a).ι) (a : ι) : c.valInf a a = 1 :=
   c.val_self _
@@ -436,7 +368,7 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
 
 /-- The unit cocycle on an open cover with transition functions `g a b` on `U a ⊓ U b`, given
 `g a a = 1` and the cocycle identity on triple intersections. -/
-@[expose] def ofOpens (g : ∀ a b, Γ((U a ⊓ U b : S.Opens), ⊤)) (hg_self : ∀ a, g a a = 1)
+def ofOpens (g : ∀ a b, Γ((U a ⊓ U b : S.Opens), ⊤)) (hg_self : ∀ a, g a a = 1)
     (hg_mul : ∀ a b d,
       (S.homOfLE (le_inf (inf_le_left.trans inf_le_left) (inf_le_left.trans inf_le_right) :
         U a ⊓ U b ⊓ U d ≤ U a ⊓ U b)).appTop (g a b) *
@@ -445,40 +377,58 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
       (S.homOfLE (le_inf (inf_le_left.trans inf_le_left) inf_le_right :
         U a ⊓ U b ⊓ U d ≤ U a ⊓ U d)).appTop (g a d)) :
     UnitCocycle fun a ↦ (U a).ι where
-  val Y a b f₁ f₂ h := (liftInf f₁ f₂ h).appTop (g a b)
+  val Y a b f₁ f₂ h := ((isPullback_opens_inf (U a) (U b)).lift f₁ f₂ h).appTop (g a b)
   appTop_val Y' Y k a b f₁ f₂ h := by
     rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-      eq_liftInf (k ≫ f₁) (k ≫ f₂) (by simp [h]) (k ≫ liftInf f₁ f₂ h) (by simp)]
+      (isPullback_opens_inf (U a) (U b)).hom_ext
+        (k := k ≫ (isPullback_opens_inf _ _).lift f₁ f₂ h)
+        (l := (isPullback_opens_inf _ _).lift (k ≫ f₁) (k ≫ f₂) (by simp [h])) (by simp)
+        (by simp)]
   val_self Y a k := by rw [hg_self, map_one]
   val_mul Y a b d f₁ f₂ f₃ h₁₂ h₂₃ := by
     -- All three maps to pairwise intersections factor through the triple intersection.
-    let t : Y ⟶ (U a ⊓ U b ⊓ U d : S.Opens) := IsOpenImmersion.lift (U a ⊓ U b ⊓ U d).ι
-      (f₁ ≫ (U a).ι) (by
-        rintro _ ⟨y, rfl⟩
-        refine ⟨⟨(f₁ ≫ (U a).ι) y, ⟨(f₁ y).property, ?_⟩, ?_⟩, rfl⟩
-        · rw [h₁₂]; exact (f₂ y).property
-        · rw [h₁₂, h₂₃]; exact (f₃ y).property)
-    have ht : t ≫ (U a ⊓ U b ⊓ U d).ι = f₁ ≫ (U a).ι := IsOpenImmersion.lift_fac _ _ _
-    rw [← eq_liftInf f₁ f₂ h₁₂ (t ≫ S.homOfLE (le_inf (inf_le_left.trans inf_le_left)
-        (inf_le_left.trans inf_le_right))) (by simp [ht]),
-      ← eq_liftInf f₂ f₃ h₂₃ (t ≫ S.homOfLE (le_inf (inf_le_left.trans inf_le_right)
-        inf_le_right)) (by simp [ht, h₁₂]),
-      ← eq_liftInf f₁ f₃ (h₁₂.trans h₂₃) (t ≫ S.homOfLE (le_inf (inf_le_left.trans inf_le_left)
-        inf_le_right)) (by simp [ht]),
+    have hP := isPullback_opens_inf (U a ⊓ U b) (U d)
+    have h₁₂' : (isPullback_opens_inf (U a) (U b)).lift f₁ f₂ h₁₂ ≫ (U a ⊓ U b).ι =
+        f₃ ≫ (U d).ι := by
+      rw [← Scheme.homOfLE_ι S (inf_le_left : U a ⊓ U b ≤ U a), IsPullback.lift_fst_assoc, h₁₂,
+        h₂₃]
+    let t : Y ⟶ (U a ⊓ U b ⊓ U d : S.Opens) := hP.lift _ f₃ h₁₂'
+    have ht₁ : t ≫ S.homOfLE (inf_le_left.trans inf_le_left) = f₁ := by
+      rw [← Scheme.homOfLE_homOfLE S inf_le_left inf_le_left]
+      exact (hP.lift_fst_assoc _ f₃ h₁₂' _).trans (IsPullback.lift_fst _ _ _ _)
+    have ht₂ : t ≫ S.homOfLE (inf_le_left.trans inf_le_right) = f₂ := by
+      rw [← Scheme.homOfLE_homOfLE S inf_le_left inf_le_right]
+      exact (hP.lift_fst_assoc _ f₃ h₁₂' _).trans (IsPullback.lift_snd _ _ _ _)
+    have ht₃ : t ≫ S.homOfLE inf_le_right = f₃ := hP.lift_snd _ f₃ h₁₂'
+    rw [(isPullback_opens_inf (U a) (U b)).hom_ext
+        (k := (isPullback_opens_inf _ _).lift f₁ f₂ h₁₂)
+        (l := t ≫ S.homOfLE (le_inf (inf_le_left.trans inf_le_left)
+          (inf_le_left.trans inf_le_right))) (by simp [ht₁]) (by simp [ht₂]),
+      (isPullback_opens_inf (U b) (U d)).hom_ext
+        (k := (isPullback_opens_inf _ _).lift f₂ f₃ h₂₃)
+        (l := t ≫ S.homOfLE (le_inf (inf_le_left.trans inf_le_right) inf_le_right))
+        (by simp [ht₂]) (by simp [ht₃]),
+      (isPullback_opens_inf (U a) (U d)).hom_ext
+        (k := (isPullback_opens_inf _ _).lift f₁ f₃ (h₁₂.trans h₂₃))
+        (l := t ≫ S.homOfLE (le_inf (inf_le_left.trans inf_le_left) inf_le_right))
+        (by simp [ht₁]) (by simp [ht₃]),
       Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop,
       CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.comp_apply, ← map_mul,
       hg_mul]
 
+@[simp]
 lemma ofOpens_val (g : ∀ a b, Γ((U a ⊓ U b : S.Opens), ⊤)) (hg_self) (hg_mul)
     {Y : Scheme.{u}} {a b : ι} (f₁ : Y ⟶ U a) (f₂ : Y ⟶ U b)
     (h : f₁ ≫ (U a).ι = f₂ ≫ (U b).ι) :
-    (ofOpens g hg_self hg_mul).val f₁ f₂ h = (liftInf f₁ f₂ h).appTop (g a b) := rfl
+    (ofOpens g hg_self hg_mul).val f₁ f₂ h =
+      ((isPullback_opens_inf (U a) (U b)).lift f₁ f₂ h).appTop (g a b) := (rfl)
 
 @[simp]
 lemma valInf_ofOpens (g : ∀ a b, Γ((U a ⊓ U b : S.Opens), ⊤)) (hg_self) (hg_mul) (a b : ι) :
     (ofOpens g hg_self hg_mul).valInf a b = g a b := by
-  rw [valInf, ofOpens_val, ← eq_liftInf _ _ _ (𝟙 _) (by simp), Scheme.Hom.id_appTop]
-  rfl
+  rw [valInf, ofOpens_val, (isPullback_opens_inf (U a) (U b)).hom_ext
+    (k := (isPullback_opens_inf _ _).lift _ _ _) (l := 𝟙 _) (by simp) (by simp),
+    Scheme.Hom.id_appTop, CommRingCat.id_apply]
 
 /-- Every unit cocycle on an open cover is given by its transition functions. -/
 lemma eq_ofOpens (c : UnitCocycle fun a ↦ (U a).ι) :
