@@ -125,21 +125,6 @@ theorem cubicalChainModuleLinearMap_proj_fibrationComparison_map_mapRange
         (f' := (proj p).comp (Fiber.appendFromMap p b)) (h := Fiber.squareMap h φ hsq hb)
         (h' := MoorePathFrom.map φ hb) (fun _ _ ↦ by simp)]
 
-/- As for `TauCeti.instGradedSMulRestrictScalarsGradingLoopChain`, instance search does not find
-that the loop chains at `w` act by maps of degree zero on a DG local system at `b` restricted along
-a morphism of chain algebras of loops, so the general `TauCeti.gradedSMul_restrictScalarsGrading`
-is supplied here. -/
-private instance {M : Type*} [AddCommGroup M] [Module R M]
-    [Module (loopChainAlgebra B b R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
-    [SetLike.GradedSMul
-      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
-      ℳ]
-    (f : DGAlgHom (loopChain_isDGAlgebra W w R) (loopChain_isDGAlgebra B b R)) :
-    SetLike.GradedSMul
-      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace W w) R)).opposite.piece
-      (IsDGRightModule.restrictScalarsGrading (ℳ := ℳ) f) :=
-  gradedSMul_restrictScalarsGrading f
-
 /-- The morphism of DG local systems induced by a square, read as a morphism into the unbundled
 restriction of scalars of the DG local system of `p`. -/
 private def squareMapRestrict (φ : C(W, B)) (hb : φ w = b) {p' : C(E', W)} {p : C(E, B)}
@@ -246,19 +231,6 @@ theorem exists_coefficientDifferential_eq_and_mapRange_squareMap_add_eq
   rw [← hD, ← mapRange_linearEquiv_mapRange_squareMapRestrict, ← map_add, huv',
     LinearEquiv.apply_symm_apply]
 
-/-- Pushing chains forward along the projection `E' → E` of the Moore-path replacement, a
-homotopy equivalence, is a quasi-isomorphism, on elements. -/
-private theorem exists_cubicalChainModuleDifferential_eq_and_proj_add_eq (q : C(E, B))
-    {x : cubicalChainModule (MooreReplacement q) H R} {y : cubicalChainModule E H R}
-    (hx : cubicalChainModuleDifferential (MooreReplacement q) H R x = 0)
-    (hy : cubicalChainModuleLinearMap R (proj q) x = cubicalChainModuleDifferential E H R y) :
-    ∃ x' y', cubicalChainModuleDifferential (MooreReplacement q) H R x' = x ∧
-      cubicalChainModuleLinearMap R (proj q) x' + cubicalChainModuleDifferential E H R y' = y := by
-  have hq := (homotopyEquiv q).symm.isWeakHomotopyEquivalence
-  rw [show (homotopyEquiv q).symm.toFun = proj q from
-    ContinuousMap.ext (congrFun (coe_homotopyEquiv_symm q))] at hq
-  exact hq.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq hx hy
-
 /-- **Brown's theorem along a map of bases.** Let `φ : W → B` be a map whose Moore loop map
 `Ω_w W → Ω_b B` is a weak homotopy equivalence, `M` a Brown model at `w` and
 `p ∘ h = φ ∘ p'` a commutative square from `p' : E' → W` to `p : E → B`. Suppose that the square
@@ -290,16 +262,17 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_map_add_eq
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
       (M.map φ hb hφ).fibrationComparison p u' +
         cubicalChainModuleDifferential (MooreReplacement p) H R v' = v := by
+  have hp' := isWeakHomotopyEquivalence_proj p'
+  have hp := isWeakHomotopyEquivalence_proj p
   -- Over `W`: the comparison of `M`, followed by the projection to `E'` and by `h`.
   have h₁ := exists_differential_eq_and_comp_add_eq
     (M.fibrationComparison_coefficientDifferential p')
-    (fun x ↦ (cubicalChainModuleDifferential_linearMap (proj p') x).symm) hM
-    (fun _ _ hx hy ↦ exists_cubicalChainModuleDifferential_eq_and_proj_add_eq p' hx hy)
+    (fun x ↦ (cubicalChainModuleDifferential_linearMap (G' := H) (proj p') x).symm) hM
+    (fun _ _ hx hy ↦ hp'.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq hx hy)
   have h₂ := exists_differential_eq_and_comp_add_eq
     (g := cubicalChainModuleLinearMap (G' := H) R (proj p') ∘ₗ M.fibrationComparison p')
-    (f := cubicalChainModuleLinearMap (G' := H) R h) (fun x ↦ by
-      rw [LinearMap.comp_apply, M.fibrationComparison_coefficientDifferential,
-        ← cubicalChainModuleDifferential_linearMap, LinearMap.comp_apply])
+    (f := cubicalChainModuleLinearMap (G' := H) R h)
+    (M.proj_comp_fibrationComparison_coefficientDifferential p')
     (fun x ↦ (cubicalChainModuleDifferential_linearMap h x).symm) h₁
     (fun _ _ hx hy ↦ hh.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq hx hy)
   -- By naturality, this is the comparison of `φ_* M` after the push-forward of coefficients.
@@ -325,15 +298,13 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_map_add_eq
     (f := cubicalChainModuleLinearMap (G' := H) R (proj p) ∘ₗ
       (M.map φ hb hφ).fibrationComparison p)
     (fun x ↦ (M.coefficientDifferential_map_mapRange_squareMap φ hb hφ h hsq x).symm)
-    (fun x ↦ by
-      rw [LinearMap.comp_apply, fibrationComparison_coefficientDifferential,
-        ← cubicalChainModuleDifferential_linearMap, LinearMap.comp_apply])
+    ((M.map φ hb hφ).proj_comp_fibrationComparison_coefficientDifferential p)
     (M.exists_coefficientDifferential_eq_and_mapRange_squareMap_add_eq φ hb hφ h hsq hF) h₃
   exact exists_differential_eq_and_add_eq_of_comp_right
     ((M.map φ hb hφ).fibrationComparison_coefficientDifferential p)
-    (fun x ↦ (cubicalChainModuleDifferential_linearMap (proj p) x).symm)
-    (fun _ _ hx hy ↦ exists_cubicalChainModuleDifferential_eq_and_proj_add_eq p hx hy) h₄ u v hu
-    hv
+    (fun x ↦ (cubicalChainModuleDifferential_linearMap (G' := H) (proj p) x).symm)
+    (fun _ _ hx hy ↦ hp.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq hx hy) h₄ u v
+    hu hv
 
 end BaseChange
 
