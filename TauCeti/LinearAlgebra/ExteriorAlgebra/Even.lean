@@ -28,6 +28,8 @@ additive subgroup of `⋀ M`, it has no `ℤ`-torsion when `⋀ M` has none.
 ## Main results
 
 * `TauCeti.ExteriorAlgebra.even_le_center`: the even part of `⋀ M` is central.
+* `TauCeti.ExteriorAlgebra.exteriorPower_le_even`: the exterior powers of even degree lie in the
+  even part.
 -/
 
 public section
@@ -49,6 +51,14 @@ theorem even_le_center :
   | add x y _ _ hx hy => exact add_mem hx hy
   | ι_mul_ι_mul m₁ m₂ x _ hx =>
     exact mul_mem (mem_center_of_mem_of_even (ι_mul_ι_mem_exteriorPower_two m₁ m₂) even_two) hx
+
+/-- The exterior powers of even degree lie in the even part of the exterior algebra. -/
+theorem exteriorPower_le_even {k : ℕ} (hk : Even k) :
+    ⋀[R]^k M ≤ Subalgebra.toSubmodule (CliffordAlgebra.even (0 : QuadraticForm R M)) := by
+  rw [CliffordAlgebra.even_toSubmodule]
+  exact le_iSup (fun j : {k : ℕ // (k : ZMod 2) = 0} ↦
+    LinearMap.range (CliffordAlgebra.ι (0 : QuadraticForm R M)) ^ (j : ℕ))
+    ⟨k, (ZMod.natCast_eq_zero_iff_even).2 hk⟩
 
 /-- The even part of an exterior algebra is a commutative ring, since it is central
 (`TauCeti.ExteriorAlgebra.even_le_center`). -/
