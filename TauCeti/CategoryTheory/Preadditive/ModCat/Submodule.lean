@@ -61,7 +61,7 @@ module has a maximal proper subobject.
 
 * `TauCeti.ModCat.Submodule.nonempty_orderIsoSubobject`: the submodules and the subobjects of
   `F` form isomorphic orders.
-* `TauCeti.ModCat.Submodule.surjective_cokernel_π_app`,
+* `TauCeti.ModCat.Submodule.cokernel_π_app_surjective`,
   `TauCeti.ModCat.Submodule.cokernel_π_app_eq_zero_iff`: the quotient `F ⟶ F ⧸ S`, the cokernel
   of `S.ι`, is surjective at each object, and its kernel there is `S(X)`.
 * `IsModularLattice (ModCat.Submodule F)`; `IsModularLattice (Subobject F)` comes from the instance
@@ -530,7 +530,7 @@ private theorem shortExact_cokernel_map_evaluation (X : Cᵒᵖ) :
 
 /-- The quotient map `F ⟶ F ⧸ S` onto the cokernel of a submodule is surjective at each
 object. -/
-theorem surjective_cokernel_π_app (X : Cᵒᵖ) :
+theorem cokernel_π_app_surjective (X : Cᵒᵖ) :
     Function.Surjective ((cokernel.π S.ι).hom.app X) :=
   (AddCommGrpCat.epi_iff_surjective _).1 (S.shortExact_cokernel_map_evaluation X).epi_g
 

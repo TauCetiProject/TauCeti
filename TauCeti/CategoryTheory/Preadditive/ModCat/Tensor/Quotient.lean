@@ -202,7 +202,7 @@ variable [EssentiallySmall.{v} C]
 actions of arrows in `S`, naturally in the left module. -/
 noncomputable def cokernelYonedaTensorIso :
     tensor.obj (cokernel S.ι) ≅ yonedaTensorQuotient S :=
-  quotientTensorNatIso S (cokernel.π S.ι) (fun _ ↦ S.surjective_cokernel_π_app _)
+  quotientTensorNatIso S (cokernel.π S.ι) (fun _ ↦ S.cokernel_π_app_surjective _)
     (fun _ ↦ S.cokernel_π_app_eq_zero_iff)
 
 /-- The comparison sends the tensor of a quotient class and an element to the class of the
@@ -212,7 +212,7 @@ theorem cokernelYonedaTensorIso_hom_app_tmul (F : ModCat.{v} C) (Y : C) (f : op 
     (y : F.obj.obj (op Y)) :
     (cokernelYonedaTensorIso S).hom.app F (tmul Y ((cokernel.π S.ι).hom.app (op (op Y)) f) y) =
       QuotientAddGroup.mk' (yonedaTensorSubgroup S F) (F.obj.map f y) :=
-  quotientTensorHom_tmul S (cokernel.π S.ι) (fun _ ↦ S.surjective_cokernel_π_app _)
+  quotientTensorHom_tmul S (cokernel.π S.ι) (fun _ ↦ S.cokernel_π_app_surjective _)
     (fun _ ↦ S.cokernel_π_app_eq_zero_iff) F Y f y
 
 /-- The inverse comparison tensors with the class of the representing identity. -/

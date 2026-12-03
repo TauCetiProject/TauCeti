@@ -167,7 +167,7 @@ theorem isTNilpotent_iff_forall_exists_ne_zero_forall_map_eq_zero :
   have hQ : ¬ IsZero (cokernel R.ι) := fun hz ↦ hR.prop 0 <|
     (R.cokernel_π_app_eq_zero_iff (q 0).op).1 <| by rw [hz.eq_of_tgt (cokernel.π R.ι) 0]; rfl
   obtain ⟨X, x, hx0, hx⟩ := h _ hQ
-  obtain ⟨p, rfl⟩ := R.surjective_cokernel_π_app _ x
+  obtain ⟨p, rfl⟩ := R.cokernel_π_app_surjective _ x
   refine not_forall_map_mem_of_maximal hf hR
     (fun hp ↦ hx0 ((R.cokernel_π_app_eq_zero_iff p).2 hp)) fun Y k hk ↦ ?_
   rw [← R.cokernel_π_app_eq_zero_iff, NatTrans.naturality_apply]
