@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.Boundary.Basic
+public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Boundary
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.HomotopyKSheaf
 public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
 
@@ -21,10 +21,10 @@ partial complex: its cohomology computes the virtual cohomology of `X` relative 
 *absolute* partial complex is the mapping cone of the chains on the physical boundary of `D`
 (Pardon, Definition 4.2.5). This file constructs it.
 
-* **The physical boundary** (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundary`). The points
-  `(e, t, x)` of `D` with `x ∈ ∂X_J` form a closed (`isClosed_deformationBoundary`) subset
-  `∂ₓD ⊆ D` invariant under `Γ_B`, since the boundaries `∂X_J` are invariant. For an atlas whose
-  boundary `∂X_J` is empty, `∂ₓD` is empty (`isEmpty_deformationBoundary`).
+The physical boundary `∂ₓD ⊆ D` (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundary`), the
+closed invariant subset of the points `(e, t, x)` of `D` with `x ∈ ∂X_J`, is in
+`TauCeti.Topology.ImplicitAtlas.DeformationSpace.Boundary`.
+
 * **The boundary complexes** (`TauCeti.ImplicitAtlasWithBoundary.boundaryPartialComplex`). The
   pairs `(∂ₓD, ∂ₓD ∖ Z_K)` along the supports `Z_K ∩ ∂ₓD` form a K-presheaf of pairs with an
   action of `Γ_B` (`boundaryPairPresheaf`), and the inclusion of `∂ₓD` in `D` is an equivariant
@@ -44,7 +44,8 @@ partial complex: its cohomology computes the virtual cohomology of `X` relative 
   `R_IJ ⟶ cone (i_*) ⟶ N'_IJ⟦1⟧` of K-presheaves
   (`CategoryTheory.NatTrans.shortExact_mappingConeInrShortComplex`), whose cokernel is the boundary
   complex `N_IJ = N'_IJ⟦1⟧`. When `∂X_J` is empty the boundary complex
-  vanishes and the restriction is an isomorphism (`isIso_partialVirtualComplexToAbsolute_app`):
+  vanishes and the restriction is an isomorphism
+  (`isIso_partialVirtualComplexToAbsolute_app_of_boundary_eq_empty`):
   for an atlas without boundary the relative and absolute complexes agree.
 * **Homotopy K-sheaves.** When the orders of the isotropy groups are units of `k` and `X` is locally
   compact Hausdorff, the boundary complexes are homotopy K-sheaves
@@ -88,45 +89,10 @@ variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)
   {X : Type u} [TopologicalSpace X] {bd : Set X} {d : ℤ}
   (𝒜 : ImplicitAtlasWithBoundary Γ E ρ T act X bd d)
 
-/-! ### The physical boundary of a deformation space -/
-
-/-- **The physical boundary** `∂ₓD ⊆ D_(I,J,B)` of a deformation space of an implicit atlas with
-boundary (Pardon, Definition 4.2.1): the points `(e, t, x)` with `x` on the boundary `∂X_J` of the
-thickening, a subset invariant under `Γ_B`, since `∂X_J` is invariant under `Γ_J`. -/
-def deformationBoundary (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    SubMulAction ((α : B) → Γ α) (𝒜.deformationSpace I hJB) where
-  carrier := (fun p ↦ p.val.2.2) ⁻¹' 𝒜.boundary J
-  smul_mem' g p hp := by
-    rw [mem_preimage, deformationSpace_smul_def, val_deformationAction_apply]
-    exact 𝒜.act_mem_boundary J _ _ hp
-
-variable {𝒜} in
-/-- A point `(e, t, x)` of `D_(I,J,B)` lies on its physical boundary exactly when `x ∈ ∂X_J`. -/
-@[simp]
-theorem mem_deformationBoundary {I J B : Finset A} {hJB : J ⊆ B} {p : 𝒜.deformationSpace I hJB} :
-    p ∈ 𝒜.deformationBoundary I hJB ↔ p.val.2.2 ∈ 𝒜.boundary J :=
-  Iff.rfl
-
-/-- The physical boundary `∂ₓD` is closed in `D_(I,J,B)`, as the preimage of the closed boundary
-`∂X_J` under the projection to `X_J`. -/
-theorem isClosed_deformationBoundary (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    IsClosed (𝒜.deformationBoundary I hJB : Set (𝒜.deformationSpace I hJB)) :=
-  (𝒜.isClosed_boundary J).preimage
-    (continuous_snd.comp (continuous_snd.comp continuous_subtypeVal))
-
-/-- If the boundary `∂X_J` of the thickening is empty, as for an implicit atlas without boundary,
-the physical boundary of `D_(I,J,B)` is empty. -/
-theorem isEmpty_deformationBoundary (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    (hJ : 𝒜.boundary J = ∅) : IsEmpty (𝒜.deformationBoundary I hJB) :=
-  ⟨fun p ↦ by simpa [hJ] using (mem_deformationBoundary (𝒜 := 𝒜)).1 p.property⟩
-
 /-! ### The pairs on the physical boundary -/
 
 /-- The support `Z_K ∩ ∂ₓD ⊆ ∂ₓD` of a compact set `K ⊆ X` on the physical boundary, as a monotone
 function of `K`. -/
--- The body is exposed so that membership in it reads as membership of the underlying point in
--- `Z_K`, in the statement of `boundaryPairPresheaf`.
-@[expose]
 def boundarySupportHom (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
     Compacts (TopCat.of X) →o Set (𝒜.deformationBoundary I hJB) :=
   ⟨fun K ↦ Subtype.val ⁻¹' 𝒜.deformationSupport I hJB K,
@@ -220,6 +186,25 @@ theorem boundaryPartialComplex_def (I : Finset A) {J B : Finset A} (hJB : J ⊆ 
       invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) :=
   (rfl)
 
+/-- The value of the boundary partial complex on a compact set `K` is the complex of invariant
+relative chains of the physical boundary pair of `K`, the limit of the diagonal action of `Γ_B`, in
+cochain degrees `d + m_B - •`, in the normal form of `partialVirtualComplex_obj`. -/
+@[simp]
+theorem boundaryPartialComplex_obj (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.boundaryPartialComplex k I hJB).obj K = (limit (TopPair.diagonalChainAction
+      (partialVirtualCoefficients ρ k B) ((𝒜.boundaryPairPresheaf I hJB).obj K))).extend
+        (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) :=
+  (rfl)
+
+/-- The restrictions of the boundary partial complex are induced by the restrictions of the
+physical boundary pairs. -/
+theorem boundaryPartialComplex_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    {K L : (Compacts (TopCat.of X))ᵒᵖ} (h : K ⟶ L) :
+    (𝒜.boundaryPartialComplex k I hJB).map h =
+      (invariantChainsFunctor ρ k B _).map ((𝒜.boundaryPairPresheaf I hJB).map h) :=
+  (rfl)
+
 /-- **The inclusion of the boundary chains** `i_* : N'_IJ ⟶ R_IJ`, the map of K-presheaves of
 invariant chains induced by the inclusion of the physical boundary pairs. -/
 def boundaryPartialComplexInclusion (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
@@ -255,6 +240,17 @@ theorem absolutePartialVirtualComplex_obj (I : Finset A) {J B : Finset A} (hJB :
       CochainComplex.mappingCone ((𝒜.boundaryPartialComplexInclusion k I hJB).app K) :=
   (rfl)
 
+/-- The restrictions of the absolute partial virtual complex are the maps of mapping cones induced
+by the restrictions of the boundary and relative partial complexes, which commute with the
+inclusion of the boundary chains. -/
+theorem absolutePartialVirtualComplex_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    {K L : (Compacts (TopCat.of X))ᵒᵖ} (h : K ⟶ L) :
+    (𝒜.absolutePartialVirtualComplex k I hJB).map h =
+      CochainComplex.mappingCone.map _ _ ((𝒜.boundaryPartialComplex k I hJB).map h)
+        ((𝒜.partialVirtualComplex k d I hJB).map h)
+        ((𝒜.boundaryPartialComplexInclusion k I hJB).naturality h).symm :=
+  (rfl)
+
 /-- **The restriction from the relative to the absolute partial complex** `R_IJ ⟶ cone (i_*)`
 (Pardon, (4.2.6)): the inclusion of `R_IJ` in the mapping cone, the first map of the short exact
 sequence `R_IJ ⟶ cone (i_*) ⟶ N'_IJ⟦1⟧` of K-presheaves
@@ -273,10 +269,10 @@ theorem partialVirtualComplexToAbsolute_app (I : Finset A) {J B : Finset A} (hJB
   (rfl)
 
 /-- If the boundary `∂X_J` of the thickening is empty, the boundary partial complex vanishes. -/
-theorem isZero_boundaryPartialComplex_obj (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    (hJ : 𝒜.boundary J = ∅) (K : (Compacts (TopCat.of X))ᵒᵖ) :
+theorem isZero_boundaryPartialComplex_obj_of_boundary_eq_empty (I : Finset A) {J B : Finset A}
+    (hJB : J ⊆ B) (hJ : 𝒜.boundary J = ∅) (K : (Compacts (TopCat.of X))ᵒᵖ) :
     IsZero ((𝒜.boundaryPartialComplex k I hJB).obj K) := by
-  have := 𝒜.isEmpty_deformationBoundary I hJB hJ
+  have := 𝒜.isEmpty_deformationBoundary_of_boundary_eq_empty I hJB hJ
   have hP : Function.Surjective (TopPair.ofSubset
       (X := TopCat.of (𝒜.deformationBoundary I hJB)) (𝒜.boundarySupportHom I hJB K.unop)ᶜ).map :=
     fun p ↦ (this.false p).elim
@@ -285,13 +281,14 @@ theorem isZero_boundaryPartialComplex_obj (I : Finset A) {J B : Finset A} (hJB :
 /-- **For an empty boundary the relative and absolute complexes agree.** If the boundary `∂X_J` of
 the thickening is empty, as for an implicit atlas without boundary, the restriction from the
 relative to the absolute partial complex is an isomorphism on every compact set. -/
-theorem isIso_partialVirtualComplexToAbsolute_app (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    (hJ : 𝒜.boundary J = ∅) (K : (Compacts (TopCat.of X))ᵒᵖ) :
+theorem isIso_partialVirtualComplexToAbsolute_app_of_boundary_eq_empty (I : Finset A)
+    {J B : Finset A} (hJB : J ⊆ B) (hJ : 𝒜.boundary J = ∅) (K : (Compacts (TopCat.of X))ᵒᵖ) :
     IsIso ((𝒜.partialVirtualComplexToAbsolute k I hJB).app K) :=
   -- The cokernel `N'_IJ(K)⟦1⟧` of the restriction vanishes.
   ((NatTrans.shortExact_mappingConeInrShortComplex (𝒜.boundaryPartialComplexInclusion k I hJB)
     ).map_of_exact ((evaluation _ _).obj K)).isIso_f_iff.2
-      ((shiftFunctor _ (1 : ℤ)).map_isZero (𝒜.isZero_boundaryPartialComplex_obj k I hJB hJ K))
+      ((shiftFunctor _ (1 : ℤ)).map_isZero
+        (𝒜.isZero_boundaryPartialComplex_obj_of_boundary_eq_empty k I hJB hJ K))
 
 /-! ### Homotopy K-sheaves -/
 

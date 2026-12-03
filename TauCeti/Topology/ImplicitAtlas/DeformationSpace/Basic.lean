@@ -69,7 +69,7 @@ Pardon's conditions `I ⊆ I' ⊆ J'` are relaxed to `I ⊆ I'` and `I ⊆ J'`, 
 construction uses. Nothing here uses the local product model of the regular loci, so the
 deformation spaces of atlases with and without boundary are the same construction; the physical
 boundary piece of `D_(I,J,B)`, for atlases with boundary, is in
-`TauCeti.Topology.ImplicitAtlas.PartialComplex.Absolute`. The corner charts
+`TauCeti.Topology.ImplicitAtlas.DeformationSpace.Boundary`. The corner charts
 exhibiting `D_(I,J,B)` as a topological manifold with corners, for an atlas without boundary
 (`TauCeti.ImplicitAtlas.exists_homeomorph_deformationSpace`) and its local compactness
 (`TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace`) are in

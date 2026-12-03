@@ -106,31 +106,6 @@ variable {B : Finset A} (Y : Type u) [TopologicalSpace Y] [MulAction ((α : B) �
   [ContinuousConstSMul ((α : B) → Γ α) Y] (Z : Compacts (TopCat.of X) →o Set Y)
   (hZ : ∀ (g : (α : B) → Γ α) (K : Compacts (TopCat.of X)), MapsTo (g • ·) (Z K)ᶜ (Z K)ᶜ)
 
-/-- **The pairs along an equivariant family of supports.** For a space `Y` with a continuous action
-of `Γ_B` and a monotone family `K ↦ Z_K` of subsets of `Y`, indexed by the compact subsets of `X`,
-whose complements are invariant, the pairs `(Y, Y ∖ Z_K)` with the action of `Γ_B`, as a
-contravariant functor of `K`, whose restrictions are induced by the identity of `Y`. The
-deformation pairs of an implicit atlas are of this form
-(`TauCeti.ImplicitAtlas.Core.deformationPairPresheaf_eq_supportPairPresheaf`). -/
--- The body is exposed so that the values are definitionally the pairs `(Y, Y ∖ Z_K)`: the
--- deformation pairs agree with them definitionally only then.
-@[expose, simps]
-def supportPairPresheaf :
-    (Compacts (TopCat.of X))ᵒᵖ ⥤ (SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) where
-  obj K := TopPair.ofSubsetActionFunctor (TopCat.of Y) _ (Z K.unop)ᶜ fun g ↦ hZ g K.unop
-  map h :=
-    { app _ := TopPair.ofSubsetMap (𝟙 _) (compl_subset_compl.2 (Z.monotone (leOfHom h.unop)))
-      naturality x y g := by
-        obtain rfl : x = SingleObj.star _ := rfl
-        obtain rfl : y = SingleObj.star _ := rfl
-        rw [TopPair.ofSubsetActionFunctor_map, TopPair.ofSubsetActionFunctor_map]
-        -- Both composites have ambient map `g • ·`, as the restriction is the identity.
-        exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq
-          (h := ConcreteCategory.hom_ext _ _ fun _ ↦ rfl) .. }
-  map_id _ := NatTrans.ext (funext fun _ ↦ TopPair.ofSubsetMap_id _)
-  map_comp _ _ := NatTrans.ext (funext fun _ ↦
-    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.comp_id _)).symm)
-
 variable (k : Type u) [CommRing k]
 
 variable (ρ) in
@@ -208,34 +183,6 @@ namespace Core
 
 variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
-/-! ### The supports along the compact sets of the base -/
-
-/-- The support `Z_K ⊆ D_(I,J,B)` as a monotone function of the compact set `K ⊆ X`. -/
--- The body is exposed so that membership in `Z_K` reads as membership in `deformationSupport`
--- in the statement of `deformationPairPresheaf_eq_supportPairPresheaf`.
-@[expose]
-def deformationSupportHom (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    Compacts (TopCat.of X) →o Set (𝒜.deformationSpace I hJB) :=
-  ⟨fun K ↦ 𝒜.deformationSupport I hJB K, fun _ _ h ↦ deformationSupport_mono h⟩
-
-@[simp]
-theorem deformationSupportHom_apply (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    (K : Compacts (TopCat.of X)) :
-    𝒜.deformationSupportHom I hJB K = 𝒜.deformationSupport I hJB K :=
-  (rfl)
-
-/-- The deformation pairs `(D_(I,J,B), D_(I,J,B) ∖ Z_K)` are the pairs along the equivariant
-family of supports `K ↦ Z_K` of the deformation space. -/
-theorem deformationPairPresheaf_eq_supportPairPresheaf (I : Finset A) {J B : Finset A}
-    (hJB : J ⊆ B) :
-    𝒜.deformationPairPresheaf I hJB = supportPairPresheaf (𝒜.deformationSpace I hJB)
-      (𝒜.deformationSupportHom I hJB)
-      (fun g _ p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp) := by
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) fun K L h ↦ NatTrans.ext (funext fun Y ↦ ?_)
-  -- Both restrictions are the maps of pairs induced by the identity of `D_(I,J,B)`.
-  simp only [deformationPairPresheaf_map, deformationPairRestriction_app]
-  rfl
-
 /-! ### The partial virtual complexes are homotopy K-sheaves -/
 
 section Complexes
@@ -252,9 +199,8 @@ supports `Z_K`, which form one by Pardon's Lemma A.6.3. -/
 theorem isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor [T2Space X]
     [LocallyCompactSpace X] (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n : ℤ) :
     TopCat.KPresheaf.IsHomotopyKSheaf
-      (𝒜.deformationPairPresheaf I hJB ⋙ invariantChainsFunctor ρ k B n) := by
-  rw [deformationPairPresheaf_eq_supportPairPresheaf]
-  exact isHomotopyKSheaf_supportPairPresheaf_comp_invariantChainsFunctor _ _ _ hΓ
+      (𝒜.deformationPairPresheaf I hJB ⋙ invariantChainsFunctor ρ k B n) :=
+  isHomotopyKSheaf_supportPairPresheaf_comp_invariantChainsFunctor _ _ _ hΓ
     deformationSupport_empty (fun K L ↦ (deformationSupport_union (K : Set X) L).subset)
     (fun K L ↦ (deformationSupport_inter (K : Set X) L).superset)
     (fun K ↦ isClosed_deformationSupport K.isCompact.isClosed)
