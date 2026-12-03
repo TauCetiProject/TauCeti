@@ -85,7 +85,7 @@ theorem map_stabilizeChainEquiv_epsilonSummand (c : H.EpsilonClass) :
       ← Set.image_comp]
     congr 1
     ext w
-    simp only [Set.mem_image, Set.mem_ofPred_eq, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [Set.mem_image, Set.mem_ofPred_eq, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       stabilizeChainEquiv_single, stabilizeEpsilonClassEquiv_epsilonClass]
     constructor
     · rintro ⟨x, hx, rfl⟩

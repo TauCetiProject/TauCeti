@@ -22,10 +22,14 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.restrictCLM`: the restriction `T|_{Ω'}`, with `Distribution.restrictCLM_apply`.
 * `Distribution.restrictCLM_self`, `Distribution.restrictCLM_restrictCLM`: restriction to `Ω`
   itself is the identity, and restrictions compose.
+* `Distribution.restrictCLM_smul`: restriction commutes with scalars acting on the values, such
+  as complex scalars on complex-valued distributions.
 * `Distribution.restrictCLM_smulLeftCLM`, `Distribution.restrictCLM_smulLeftCLMOfContDiffOn`,
   `Distribution.mapCLM_restrictCLM`: restriction commutes with multiplication by smooth functions,
   also by functions smooth on `Ω` only, and with continuous linear maps of the values.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
+* `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
+  restricts to zero on a neighbourhood of each point outside its support.
 
 ## References
 
@@ -73,6 +77,14 @@ theorem restrictCLM_restrictCLM (h₁ : Ω'' ≤ Ω') (h₂ : Ω' ≤ Ω) (T : �
   ext x
   simp [h₁, h₂, h₁.trans h₂]
 
+/-- Restriction commutes with multiplication by scalars acting on the values. -/
+@[simp]
+theorem restrictCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [ContinuousConstSMul 𝕜 F] (c : 𝕜) (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (c • T) : 𝓓'^{n}(Ω', F)) = c • restrictCLM T := by
+  ext φ
+  simp
+
 /-- Restriction commutes with multiplication by a smooth function. -/
 @[simp]
 theorem restrictCLM_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
@@ -108,5 +120,18 @@ theorem complexPairing_restrictCLM (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω', 
     ext x
     by_cases h : Ω' ≤ Ω <;> simp [h]
   simp [complexPairing_apply, hpart]
+
+/-- A distribution restricts to zero on an open neighbourhood `Ω' ≤ Ω` of each point of `Ω`
+outside its support. -/
+theorem exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport {T : 𝓓'^{n}(Ω, F)} {x : E}
+    (hx : x ∈ Ω) (hxT : x ∉ dsupport T) :
+    ∃ Ω' ≤ Ω, x ∈ Ω' ∧ (restrictCLM T : 𝓓'^{n}(Ω', F)) = 0 := by
+  obtain ⟨U, hTU, hU, hxU⟩ := (notMem_dsupport_iff x).1 hxT
+  refine ⟨⟨U, hU⟩ ⊓ Ω, inf_le_right, ⟨hxU, hx⟩, ?_⟩
+  ext φ
+  rw [restrictCLM_apply, zero_apply]
+  refine hTU _ ?_
+  rw [TestFunction.coe_monoCLM_of_le le_rfl inf_le_right]
+  exact φ.tsupport_subset.trans inf_le_left
 
 end Distribution

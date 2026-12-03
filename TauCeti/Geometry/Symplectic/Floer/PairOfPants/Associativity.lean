@@ -56,9 +56,15 @@ stated, and `N`, `N'` are the neck data of the two compositions
   (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`);
 * for `L > 4` it is `C^n` jointly in the neck length `L`, `τ`, the domain point and the target
   point, away from the three moving input punctures
-  (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, and
+  (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
+  `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply` for its components jointly
+  in `τ`, the domain point in real coordinates and the target point,
+  `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their differentiability in
+  the domain point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
-  space target, in real coordinates on the domain);
+  space target, in real coordinates on the domain, with
+  `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation_comp` jointly in a smooth family of
+  parameters);
 * for `L > 4` its integrated curvature along any map is bounded uniformly in `τ` and `L`, by
   `∑ i, B i + Bout + 2 (BG + BG')` for bounds `B i`, `Bout`, `BG`, `BG'` of the Hamiltonians
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_associativityPerturbation_le`,
@@ -561,6 +567,52 @@ theorem contMDiffAt_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic
   simp only [associativityPerturbation_def]
   exact (hS.add hN).add hN'
 
+/-- For `L > 4`, a component of the associativity family, read in the real coordinates of the
+domain, is `C^n` jointly in the parameter `τ`, the domain point off the input punctures of the
+configuration at `τ` and the target point. -/
+theorem contMDiffAt_uncurry_associativityPerturbation_apply {n : ℕ∞}
+    (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry G')) (hL : 4 < L) (v : ℂ)
+    {q : ℝ × (ℝ × ℝ)}
+    (hq : ∀ i, Complex.equivRealProdCLM.symm q.2 ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) (x : M) :
+    ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) n
+      (uncurry fun (q : ℝ × (ℝ × ℝ)) x ↦
+        associativityPerturbation H Hout G G' L q.1 (Complex.equivRealProdCLM.symm q.2) x v)
+      (q, x) := by
+  -- The coordinates `((τ, z), x) ↦ ((L, τ), (z, x))` of the family are smooth.
+  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod I)) n
+      (fun p : (ℝ × (ℝ × ℝ)) × M ↦ ((L, p.1.1), (Complex.equivRealProdCLM.symm p.1.2, p.2)))
+      (q, x) :=
+    (contMDiffAt_const.prodMk_space
+      (contDiff_fst.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk
+      ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _
+        (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
+  exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
+    (q, x) hφ).clm_apply contMDiffAt_const
+
+/-- For `L > 4`, off the input punctures of the configuration at `τ`, a component of the
+associativity family, read in the real coordinates of the domain, is differentiable in the domain
+point. -/
+theorem differentiableAt_associativityPerturbation_domain (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (x : M) (v : ℂ) :
+    DifferentiableAt ℝ (fun z' ↦ associativityPerturbation H Hout G G' L τ
+      (Complex.equivRealProdCLM.symm z') x v) z := by
+  have h := contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout hHouts hG
+    hGs hG' hG's hL v (q := (τ, z)) hz x
+  have hg : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 1
+      (fun z' : ℝ × ℝ ↦ ((τ, z'), x)) z :=
+    (contMDiffAt_const.prodMk_space contMDiffAt_id).prodMk contMDiffAt_const
+  exact ((h.comp z hg).mdifferentiableAt one_ne_zero).differentiableAt
+
 end Manifold
 
 section SmoothProd
@@ -596,6 +648,40 @@ theorem contDiffAt_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, P
   exact (hp.comp (f := fun p : (ℝ × ℝ) × V ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x)
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
+
+/-- Along a family of parameters `τ p`, `C^n` in `p` from a normed space, the components of the
+associativity family on a normed space are `C^n` jointly in `p`, the domain point, in real
+coordinates, and the target point, off the three input punctures of the configuration at `τ p`,
+for period-one `C^n` Hamiltonians and neck length `L > 4`. -/
+theorem contDiffAt_uncurry_associativityPerturbation_comp {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ n (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ n (uncurry G')) (hL : 4 < L) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {τ : P → ℝ} {p : P} (hτ : ContDiffAt ℝ n τ p)
+    {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ p) i) (x : V) (v : ℂ) :
+    ContDiffAt ℝ n
+      (uncurry fun (r : P × (ℝ × ℝ)) x ↦
+        associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) x v)
+      ((p, z), x) := by
+  -- The family is jointly smooth in the neck length, the parameter, the domain point and the
+  -- target point.
+  have h := contMDiffAt_associativityPerturbation (I := 𝓘(ℝ, V)) hH
+    (fun i ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs i).contMDiff) hHout
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hHouts.contMDiff) hG
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hGs.contMDiff) hG'
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hG's.contMDiff) hL hz x
+  -- The coordinates `((p, z), x) ↦ ((L, τ p), (z, x))` are smooth into the product of the models.
+  have hg : ContMDiffAt 𝓘(ℝ, (P × (ℝ × ℝ)) × V) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
+      (fun r : (P × (ℝ × ℝ)) × V ↦ ((L, τ r.1.1), (Complex.equivRealProdCLM.symm r.1.2, r.2)))
+      ((p, z), x) :=
+    (contMDiffAt_const.prodMk_space (hτ.comp _ contDiffAt_fst.fst).contMDiffAt).prodMk
+      ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst.snd).contMDiff.contMDiffAt.prodMk
+        contDiff_snd.contMDiff.contMDiffAt)
+  exact ((h.comp (f := fun r : (P × (ℝ × ℝ)) × V ↦
+    ((L, τ r.1.1), (Complex.equivRealProdCLM.symm r.1.2, r.2))) ((p, z), x)
+      hg).contDiffAt).clm_apply contDiffAt_const
 
 end SmoothProd
 

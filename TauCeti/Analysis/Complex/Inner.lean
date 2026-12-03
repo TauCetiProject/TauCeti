@@ -41,8 +41,8 @@ variable {ζ : ℂ}
 
 /-- Multiplication by a unit complex number `ζ` preserves the real inner product. -/
 theorem inner_mul_mul_of_norm_eq_one (hζ : ‖ζ‖ = 1) (a b : ℂ) :
-    inner ℝ (ζ * a) (ζ * b) = inner ℝ a b := by
-  simpa only [smul_eq_mul, hζ, one_pow, one_mul] using TauCeti.real_inner_smul_smul ζ a b
+    inner ℝ (ζ * a) (ζ * b) = inner ℝ a b :=
+  TauCeti.real_inner_smul_smul_of_norm_eq_one hζ a b
 
 /-- The real inner product of a unit complex number `ζ` with `ζ * w` is the real part of `w`. -/
 theorem inner_mul_left_of_norm_eq_one (hζ : ‖ζ‖ = 1) (w : ℂ) : inner ℝ ζ (ζ * w) = w.re := by

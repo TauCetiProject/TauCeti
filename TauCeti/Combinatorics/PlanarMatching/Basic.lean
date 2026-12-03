@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ChordDiagram
+public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
+public import TauCeti.Combinatorics.NoncrossingPartition.Reverse
+public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -48,6 +51,12 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
   `reflect k * rotate k * reflect k = (rotate k)⁻¹`, and its form
   `TauCeti.PlanarMatching.reflect_mul_rotate_pow_mul_reflect` for powers of the rotation.
+* `TauCeti.PerfectMatching.noncrossingPairingEquiv_rotate`: the equivalence with noncrossing
+  pair partitions intertwines `PlanarMatching.rotate` and `NoncrossingPartition.rotate`, which
+  preserves the pair condition by `TauCeti.NoncrossingPartition.isPairing_rotate`.
+* `TauCeti.PerfectMatching.noncrossingPairingEquiv_reflect`: the same equivalence intertwines
+  `PlanarMatching.reflect` and `NoncrossingPartition.reverse`, using
+  `NoncrossingPartition.isPairing_reverse_iff` to stay in the pairing subtype.
 
 ## References
 
@@ -339,5 +348,37 @@ example (x : PlanarMatching 4) (hx : x.val.val = swap 0 3 * swap 1 2) :
     (PlanarMatching.rotate 4 x).val.val = swap 0 1 * swap 2 3 := by
   rw [PlanarMatching.coe_rotate_apply, PerfectMatching.congr_val, hx]
   decide
+
+namespace PerfectMatching
+
+/-- The equivalence `noncrossingPairingEquiv` takes rotation of a planar matching to rotation
+of its noncrossing pair partition. -/
+@[simp]
+theorem noncrossingPairingEquiv_rotate {k : ℕ} (D : PlanarMatching k) :
+    noncrossingPairingEquiv (PlanarMatching.rotate k D) =
+      ⟨NoncrossingPartition.rotate k (noncrossingPairingEquiv D).val,
+        NoncrossingPartition.isPairing_rotate (noncrossingPairingEquiv D).prop⟩ := by
+  apply Subtype.ext
+  apply Subtype.ext
+  rw [noncrossingPairingEquiv_apply_coe, PlanarMatching.coe_rotate_apply, toFinpartition_congr]
+  apply Finpartition.ext
+  simp only [Finpartition.parts_comap_copy_equiv, NoncrossingPartition.parts_rotate,
+    noncrossingPairingEquiv_apply_coe, Equiv.symm_symm]
+
+/-- The equivalence `noncrossingPairingEquiv` takes reflection of a planar matching to
+`NoncrossingPartition.reverse` of its noncrossing pair partition. -/
+@[simp]
+theorem noncrossingPairingEquiv_reflect {k : ℕ} (D : PlanarMatching k) :
+    noncrossingPairingEquiv (PlanarMatching.reflect k D) =
+      ⟨NoncrossingPartition.reverse k (noncrossingPairingEquiv D).val,
+        NoncrossingPartition.isPairing_reverse_iff.mpr (noncrossingPairingEquiv D).prop⟩ := by
+  apply Subtype.ext
+  apply Subtype.ext
+  rw [noncrossingPairingEquiv_apply_coe, PlanarMatching.coe_reflect_apply, toFinpartition_congr]
+  apply Finpartition.ext
+  simp only [Finpartition.parts_comap_copy_equiv, NoncrossingPartition.parts_reverse,
+    noncrossingPairingEquiv_apply_coe, Equiv.symm_symm]
+
+end PerfectMatching
 
 end TauCeti

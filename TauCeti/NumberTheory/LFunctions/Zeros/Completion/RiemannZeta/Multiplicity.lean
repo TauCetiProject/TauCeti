@@ -39,15 +39,23 @@ are summable over `ℂ`.
 
 * `TauCeti.LFunctions.zetaZeroMult_eq_analyticOrderNatAt`: it is the order of vanishing of
   `zetaEntireCompletion`.
+* `TauCeti.LFunctions.meromorphicOrderAt_completedRiemannZeta_eq_zetaZeroMult`: it is the
+  meromorphic order of `completedRiemannZeta` away from the two poles.
 * `TauCeti.LFunctions.zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero`: the points of positive
   multiplicity are the zeros of `riemannZeta` other than the trivial zeros and the pole `1`.
 * `TauCeti.LFunctions.zetaZeroMult_one_sub`, `TauCeti.LFunctions.zetaZeroMult_conj`,
   `TauCeti.LFunctions.zetaZeroMult_one_sub_conj`: the symmetries of the zero multiset.
 * `TauCeti.LFunctions.re_mem_Ioo_of_zetaZeroMult_ne_zero`: the zeros lie in `0 < Re ρ < 1`.
 * `Bornology.IsBounded.finite_inter_support_zetaZeroMult`: finitely many zeros in a bounded set.
+* `TauCeti.LFunctions.zetaZerosWithinHeight`: the distinct zeros in a closed ordinate window.
+* `TauCeti.LFunctions.sum_zetaZerosWithinHeight_eq_finsum`: the multiplicity-weighted sum over
+  those zeros is the finite-support sum over the corresponding rectangle.
 * `TauCeti.LFunctions.summable_zetaZeroMult_div_one_add_norm_sq`,
   `TauCeti.LFunctions.summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq`: summability
   of the zeros.
+* `TauCeti.LFunctions.riemannZeta_zeros_summable_ordinate`: the weights
+  `1 / (1 + (Im ρ) ^ 2)` are summable over the zeros of `completedRiemannZeta`, counted with
+  multiplicity.
 * `TauCeti.LFunctions.riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero`: the Riemann
   hypothesis in terms of the zero multiset.
 
@@ -89,6 +97,15 @@ theorem zetaZeroMult_eq_analyticOrderNatAt (ρ : ℂ) :
   simpa only [riemannZetaData_entireCompletion, riemannZetaData_completed] using
     (riemannZetaData_hasMeromorphicContinuation
       |>.analyticOrderNatAt_entireCompletion_eq_toNat_divisor_completed ρ).symm
+
+/-- Away from the poles at `0` and `1`, the meromorphic order of the completed zeta function
+is its zero multiplicity. -/
+theorem meromorphicOrderAt_completedRiemannZeta_eq_zetaZeroMult {s : ℂ} (h₀ : s ≠ 0) (h₁ : s ≠ 1) :
+    meromorphicOrderAt completedRiemannZeta s = ((zetaZeroMult s : ℤ) : WithTop ℤ) := by
+  have hnonneg := (analyticAt_completedRiemannZeta h₀ h₁).meromorphicOrderAt_nonneg
+  rw [zetaZeroMult_def, meromorphic_completedRiemannZeta.meromorphicOn.divisor_apply (mem_univ s),
+    Int.toNat_of_nonneg (WithTop.untop₀_nonneg.mpr hnonneg)]
+  exact (WithTop.coe_untop₀_of_ne_top (meromorphicOrderAt_completedRiemannZeta_ne_top s)).symm
 
 /-- A point has positive zero multiplicity exactly where the divisor of `completedRiemannZeta` is
 positive. -/
@@ -133,6 +150,34 @@ theorem zetaZeroMult_one : zetaZeroMult 1 = 0 := by
 theorem zetaZeroMult_neg_two_mul_nat_add_one (n : ℕ) : zetaZeroMult (-2 * (n + 1)) = 0 := by
   by_contra h
   exact (zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.1 h).2.1 ⟨n, rfl⟩
+
+open Filter in
+open scoped Topology in
+/-- Off the poles of the real gamma factor, the completed zeta multiplicity is the analytic order
+of `riemannZeta`. At `1` both sides are zero, with the analytic order taking its default value. -/
+theorem zetaZeroMult_eq_analyticOrderNatAt_riemannZeta {z : ℂ} (hg : Gammaℝ z ≠ 0) :
+    zetaZeroMult z = analyticOrderNatAt riemannZeta z := by
+  rcases eq_or_ne z 1 with rfl | h₁
+  · simp [analyticOrderNatAt, analyticOrderAt_eq_zero.mpr (.inr riemannZeta_one_ne_zero)]
+  have h₀ : z ≠ 0 := by
+    rintro rfl
+    exact hg (Gammaℝ_eq_zero_iff.mpr ⟨0, by simp⟩)
+  have hG := differentiable_Gammaℝ_inv.analyticAt z
+  have hord := hG.analyticOrderAt_eq_zero.2 (inv_ne_zero hg)
+  have heq : riemannZeta =ᶠ[𝓝 z] completedRiemannZeta * (fun s ↦ (Gammaℝ s)⁻¹) := by
+    filter_upwards [eventually_ne_nhds h₀] with s hs
+    simpa only [Pi.mul_apply, div_eq_mul_inv] using riemannZeta_def_of_ne_zero hs
+  have hΛ := analyticAt_completedRiemannZeta h₀ h₁
+  have hΛord : zetaZeroMult z = analyticOrderNatAt completedRiemannZeta z := by
+    simp only [zetaZeroMult_def,
+      meromorphic_completedRiemannZeta.meromorphicOn.divisor_eq_analyticOrderNatAt hΛ (mem_univ z),
+      Int.toNat_natCast]
+  have hζord : analyticOrderAt riemannZeta z = analyticOrderAt completedRiemannZeta z := by
+    calc
+      _ = analyticOrderAt (completedRiemannZeta * (fun s ↦ (Gammaℝ s)⁻¹)) z :=
+        analyticOrderAt_congr heq
+      _ = _ := by simp only [analyticOrderAt_mul hΛ hG, hord, add_zero]
+  simpa only [analyticOrderNatAt, hζord] using hΛord
 
 /-- Every point of positive zero multiplicity lies in the open critical strip `0 < Re ρ < 1`. -/
 theorem re_mem_Ioo_of_zetaZeroMult_ne_zero {ρ : ℂ} (hρ : zetaZeroMult ρ ≠ 0) :
@@ -214,6 +259,26 @@ theorem summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq :
   rw [abs_of_pos h0]
   linarith
 
+/-- The zeros of `completedRiemannZeta`, counted with multiplicity, have summable weights
+`1 / (1 + (Im ρ) ^ 2)`. -/
+theorem riemannZeta_zeros_summable_ordinate :
+    Summable fun ρ : ℂ ↦
+      ((MeromorphicOn.divisor completedRiemannZeta Set.univ ρ).toNat : ℝ) / (1 + ρ.im ^ 2) := by
+  simp only [← zetaZeroMult_def]
+  refine (summable_zetaZeroMult_div_one_add_norm_sq.mul_left 4).of_nonneg_of_le
+    (fun ρ ↦ by positivity) fun ρ ↦ ?_
+  rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
+  · simp [hρ]
+  obtain ⟨hre₀, hre₁⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
+  have hre : ρ.re ^ 2 ≤ 1 := pow_le_one₀ hre₀.le hre₁.le
+  have hden : (1 + ‖ρ‖) ^ 2 ≤ 4 * (1 + ρ.im ^ 2) := by
+    nlinarith only [Complex.sq_norm_sub_sq_im ρ, hre, sq_nonneg (‖ρ‖ - 1), sq_nonneg ρ.im]
+  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+  calc
+    (zetaZeroMult ρ : ℝ) * (1 + ‖ρ‖) ^ 2 ≤
+        (zetaZeroMult ρ : ℝ) * (4 * (1 + ρ.im ^ 2)) := by gcongr
+    _ = _ := by ring
+
 end TauCeti.LFunctions
 
 open TauCeti.LFunctions in
@@ -224,4 +289,38 @@ theorem Bornology.IsBounded.finite_inter_support_zetaZeroMult {S : Set ℂ}
     (subset_univ _)).subset ?_
   rintro ρ ⟨hρS, hρ⟩
   exact ⟨hρS, (zetaZeroMult_ne_zero_iff.1 hρ).ne'⟩
+
+namespace TauCeti.LFunctions
+
+/-- The nontrivial zeros in the closed ordinate window `[-T, T]`, without repetitions.
+Use `zetaZeroMult` to weight sums over this set. -/
+noncomputable def zetaZerosWithinHeight (T : ℝ) : Finset ℂ :=
+  have h : IsCompact (Icc (0 : ℝ) 1 ×ℂ Icc (-T) T) := isCompact_Icc.reProdIm isCompact_Icc
+  h.isBounded.finite_inter_support_zetaZeroMult.toFinset
+
+/-- Membership in the closed ordinate window is tested by the multiplicity and absolute height. -/
+@[simp] theorem mem_zetaZerosWithinHeight {T : ℝ} {s : ℂ} :
+    s ∈ zetaZerosWithinHeight T ↔ zetaZeroMult s ≠ 0 ∧ |s.im| ≤ T := by
+  simp only [zetaZerosWithinHeight, Set.Finite.mem_toFinset, mem_inter_iff, mem_reProdIm,
+    mem_Icc, Function.mem_support, ← abs_le]
+  exact ⟨fun ⟨⟨_, h⟩, hz⟩ ↦ ⟨hz, h⟩,
+    fun ⟨hz, h⟩ ↦ ⟨⟨⟨(re_mem_Ioo_of_zetaZeroMult_ne_zero hz).1.le,
+      (re_mem_Ioo_of_zetaZeroMult_ne_zero hz).2.le⟩, h⟩, hz⟩⟩
+
+/-- A multiplicity-weighted sum over the closed zero window is the finite-support sum over the
+corresponding rectangle in the critical strip. -/
+theorem sum_zetaZerosWithinHeight_eq_finsum {A : Type*} [AddCommMonoid A] (T : ℝ) (f : ℂ → A) :
+    ∑ z ∈ zetaZerosWithinHeight T, zetaZeroMult z • f z =
+      ∑ᶠ z ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-T) T, zetaZeroMult z • f z := by
+  symm
+  refine finsum_mem_eq_sum_of_subset _ ?_ ?_
+  · intro z hz
+    refine mem_zetaZerosWithinHeight.mpr ⟨?_, abs_le.mpr hz.1.2⟩
+    exact fun h ↦ hz.2 (by simp [h])
+  · intro z hz
+    obtain ⟨hm, hT⟩ := mem_zetaZerosWithinHeight.mp hz
+    exact ⟨⟨(re_mem_Ioo_of_zetaZeroMult_ne_zero hm).1.le,
+      (re_mem_Ioo_of_zetaZeroMult_ne_zero hm).2.le⟩, abs_le.mp hT⟩
+
+end TauCeti.LFunctions
 

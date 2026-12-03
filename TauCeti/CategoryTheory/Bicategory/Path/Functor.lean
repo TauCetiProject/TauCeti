@@ -42,8 +42,8 @@ variable (B : Type u) [Bicategory.{w, v} B]
 
 /-- Evaluation of paths as a pseudofunctor. Its composition comparison is
 `Quiver.Path.evalComp`, and its action on 2-cells is the identity. -/
--- The object and arrow maps must compute in the types of mapped 2-cells.
-@[expose]
+-- The object and arrow maps must compute in dependent types during simplification.
+@[expose, implicit_reducible]
 def evaluation : Paths B ⥤ᵖ B where
   obj a := a.as
   map p := p.eval

@@ -36,7 +36,9 @@ This file connects the general right-action theory of
   between `GroupLieAlgebra IG G` and the vertical tangent space `(mfderiv proj x).ker`.
 * **Fibre coordinates**: over the base set of a trivialization, the fibre coordinate carries `ξ♯`
   to the left-invariant vector field of `ξ`
-  (`TauCeti.PrincipalBundle.mfderiv_fiberCoord_rightFundamentalVectorField`).
+  (`TauCeti.PrincipalBundle.mfderiv_fiberCoord_rightFundamentalVectorField`), as does every map
+  to the group which turns the right action into right multiplication
+  (`TauCeti.PrincipalBundle.mfderiv_rightFundamentalVectorField_of_apply_op_smul`).
 * **Naturality under bundle maps and trivial-bundle formula**: equivariant principal-bundle
   diffeomorphisms (`diffeomorphOfEquivariant`) and canonical pullback lifts (`Pullback.lift`)
   intertwine fundamental vector fields, and under the product diffeomorphism
@@ -137,6 +139,20 @@ theorem mfderiv_op_smul_rightFundamentalVectorField [LieGroup IG 1 G]
     (mdifferentiableAt_orbit (n := 1) one_ne_zero x 1)
     (mdifferentiableAt_orbit (n := 1) one_ne_zero (op g • x) 1) ξ
 
+/-- A map `f` from the total space to the group which turns the right action on the orbit of `x`
+into right multiplication, `f (x · g) = f x * g`, carries the fundamental vector field of `ξ` at `x`
+to the left-invariant vector field of `ξ`. -/
+theorem mfderiv_rightFundamentalVectorField_of_apply_op_smul [ContMDiffMul IG 1 G]
+    {f : ManifoldTotalSpace G P → G}
+    {x : ManifoldTotalSpace G P} (hf : MDifferentiableAt (IB.prod IG) IG f x)
+    (hfx : ∀ g : G, f (op g • x) = f x * g) (ξ : GroupLieAlgebra IG G) :
+    mfderiv (IB.prod IG) IG f x (rightFundamentalVectorField (IB.prod IG) ξ x) =
+      mulInvariantVectorField ξ (f x) := by
+  have hfun : f ∘ (fun g : G ↦ op g • x) = (f x * ·) := funext hfx
+  rw [rightFundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : G) hf
+    (mdifferentiableAt_orbit one_ne_zero x 1) (by simp), hfun,
+    GroupLieAlgebra.mulInvariantVectorField_apply]
+
 open TauCeti.ManifoldTotalSpace (fiberCoord contMDiffAt_fiberCoord) in
 /-- Over the base set of its trivialization, the fibre coordinate
 `TauCeti.ManifoldTotalSpace.fiberCoord` carries the fundamental vector field of `ξ` to the
@@ -146,13 +162,9 @@ theorem mfderiv_fiberCoord_rightFundamentalVectorField [ContMDiffMul IG 1 G]
     (hx : ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ (trivializationAt G P b₀).baseSet)
     (ξ : GroupLieAlgebra IG G) :
     mfderiv (IB.prod IG) IG (fiberCoord G P b₀) x (rightFundamentalVectorField (IB.prod IG) ξ x) =
-      mulInvariantVectorField ξ (fiberCoord G P b₀ x) := by
-  have hfun : fiberCoord G P b₀ ∘ (fun g : G ↦ op g • x) = (fiberCoord G P b₀ x * ·) :=
-    funext fun g ↦ fiberCoord_op_smul hx g
-  rw [rightFundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : G)
-    ((contMDiffAt_fiberCoord hx).mdifferentiableAt one_ne_zero)
-    (mdifferentiableAt_orbit one_ne_zero x 1) (by simp), hfun,
-    GroupLieAlgebra.mulInvariantVectorField_apply]
+      mulInvariantVectorField ξ (fiberCoord G P b₀ x) :=
+  mfderiv_rightFundamentalVectorField_of_apply_op_smul
+    ((contMDiffAt_fiberCoord hx).mdifferentiableAt one_ne_zero) (fiberCoord_op_smul hx) ξ
 
 /-- **Lie bracket homomorphism on a principal bundle.** On a `C²` principal `G`-bundle with a `C³`
 Lie group `G`, `[ξ♯, η♯] = ⁅ξ, η⁆♯`. -/
@@ -344,7 +356,7 @@ theorem mfderiv_diffeomorphOfEquivariant_rightFundamentalVectorField {Q : B → 
     [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q] [LieGroup IG n G] (hn : n ≠ 0)
     (e : ∀ b, P b ≃ Q b) (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
     (hf : ContMDiff (IB.prod IG) (IB.prod IG) n
-      (ManifoldTotalSpace.fiberwiseMap (F := G) fun b => e b))
+      (ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) fun b => e b))
     (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) :
     mfderiv (IB.prod IG) (IB.prod IG) (diffeomorphOfEquivariant G e he hf) x
         (rightFundamentalVectorField (IB.prod IG) ξ x) =
@@ -376,11 +388,9 @@ theorem mfderiv_pullbackLift_rightFundamentalVectorField
         ManifoldTotalSpace.homeomorph G P
           (Pullback.lift f ((ManifoldTotalSpace.homeomorph G ((f : B' → B) *ᵖ P)).symm w))) z :=
     (ManifoldTotalSpace.contMDiff_pullbackLift n IG f f.contMDiff z).mdifferentiableAt hn
-  refine mfderiv_rightFundamentalVectorField_of_map_op_smul hlift
-    (mdifferentiableAt_orbit (n := n) hn z 1) (fun g => ?_) ξ
-  obtain ⟨⟨b', p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G ((f : B' → B) *ᵖ P)).surjective z
-  simp only [ManifoldTotalSpace.smul_homeomorph, Homeomorph.symm_apply_apply]
-  rfl
+  exact mfderiv_rightFundamentalVectorField_of_map_op_smul hlift
+    (mdifferentiableAt_orbit (n := n) hn z 1)
+    (fun g => ManifoldTotalSpace.pullbackLift_smul f (op g) z) ξ
 
 /-- **Fundamental vector fields on the trivial principal bundle `B × G`.** Under
 `ManifoldTotalSpace.diffeomorphProd`, the fundamental vector field of `ξ : GroupLieAlgebra IG G` at

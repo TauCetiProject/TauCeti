@@ -265,6 +265,15 @@ lemma isIso_abutmentFiltrationι_of_isZero_EInfty {a b n : ℤ} (hab : a ≤ b)
   rw [← X.abutmentFiltrationMapOfLE_ι a b n hab]
   infer_instance
 
+/-- The abutment in degree `n` vanishes when its filtration vanishes at `a` and is the whole
+abutment at some `b ≤ a`: `F_b H^n ≅ H^n` is then a subobject of `F_a H^n = 0`. -/
+lemma isZero_abutment_of_isZero_abutmentFiltration {a b n : ℤ} (hba : b ≤ a)
+    (ha : IsZero (X.abutmentFiltration a n)) (hb : IsIso (X.abutmentFiltrationι b n)) :
+    IsZero (X.abutment n) :=
+  have := hb
+  (ha.of_mono (X.abutmentFiltrationMapOfLE b a n hba)).of_iso
+    (asIso (X.abutmentFiltrationι b n)).symm
+
 /-- The abutment in degree `n` vanishes when `H^n(⊥ ≤ a)` and `H^n(b ≤ ⊤)` vanish for some
 `b ≤ a`: the filtration then starts above where it ends. -/
 lemma isZero_abutment_of_le {a b n : ℤ} (hba : b ≤ a)

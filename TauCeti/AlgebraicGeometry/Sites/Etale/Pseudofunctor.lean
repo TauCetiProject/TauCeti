@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Pseudofunctorial coherence and square comparisons for small étale base change
@@ -32,11 +34,19 @@ Any commutative square `gX ≫ f = f' ≫ g` induces a natural isomorphism
 functors (specializing to `f.smallEtaleBaseChangePullback g` on a canonical fibre product),
 compatible with identities, transposition, and pasting of squares.
 
+For a Cartesian square `f' ≫ j = g' ≫ p` with `j` étale, base change along `f'` followed by
+postcomposition with `g'` agrees with postcomposition with `j` followed by base change along `p`
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCompMapIso`). Its mate under the adjunctions
+`smallEtaleMapBaseChangeAdj` is the comparison `smallEtaleBaseChangeCommSq` of the square
+(`AlgebraicGeometry.Scheme.Hom.mateEquiv_smallEtaleBaseChangeCompMapIso_hom`).
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq` and
   `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangePullback`: base-change comparison isomorphisms
   for a commutative square and for a canonical pullback square.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCompMapIso`: the Beck–Chevalley isomorphism
+  between base change and étale postcomposition across a Cartesian square.
 * `TauCeti.AlgebraicGeometry.Scheme.smallEtalePseudofunctor`: the contravariant pseudofunctor
   `LocallyDiscrete Scheme.{u}ᵒᵖ ⥤ᵖ Cat.{u, u + 1}` sending `X` to `X.Etale` and `f.op` to
   `f.smallEtaleBaseChange`.
@@ -48,8 +58,9 @@ compatible with identities, transposition, and pasting of squares.
   `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChange_comp_id`: pseudofunctorial coherence of
   `smallEtaleBaseChangeComp` and `smallEtaleBaseChangeId`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_symm`,
-  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_id_hom_app`, and
-  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_paste`: compatibility of
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_id_hom_app`,
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_paste`, and
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_vert_comp_hom_app`: compatibility of
   `smallEtaleBaseChangeCommSq` with transposition, identity squares, and pasting.
 
 ## References
@@ -369,6 +380,27 @@ theorem smallEtaleBaseChangeCommSq_paste {X'' X' X Y'' Y' Y : Scheme.{u}}
     s₁₂ ≫ pullback.fst (pullback.snd v (g' ≫ g)) f'' ≫ pullback.fst v (g' ≫ g)
   simp [hs₁₂, reassoc_of% hm₂, hci, reassoc_of% hs₂, reassoc_of% hm₁, hs₁, reassoc_of% hc₁]
 
+/-- For the vertical pasting of two commutative squares (`X'' ⟶ X' ⟶ X` over
+`Y'' ⟶ Y' ⟶ Y`), the forward component of `smallEtaleBaseChangeCommSq` factors through those of
+the two smaller squares and the composition comparisons `smallEtaleBaseChangeComp`. This is the
+transposed, inverted form of `smallEtaleBaseChangeCommSq_paste`. -/
+theorem smallEtaleBaseChangeCommSq_vert_comp_hom_app {X'' X' X Y'' Y' Y : Scheme.{u}}
+    {gX' : X'' ⟶ X'} {gX : X' ⟶ X} {f'' : X'' ⟶ Y''} {f' : X' ⟶ Y'} {f : X ⟶ Y}
+    {g' : Y'' ⟶ Y'} {g : Y' ⟶ Y} (w₁ : f' ≫ g = gX ≫ f) (w₂ : f'' ≫ g' = gX' ≫ f')
+    (V : Y.Etale) :
+    (smallEtaleBaseChangeCommSq ((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w).hom.app V =
+      f''.smallEtaleBaseChange.map ((g'.smallEtaleBaseChangeComp g).hom.app V) ≫
+        (smallEtaleBaseChangeCommSq w₂).hom.app (g.smallEtaleBaseChange.obj V) ≫
+        gX'.smallEtaleBaseChange.map ((smallEtaleBaseChangeCommSq w₁).hom.app V) ≫
+        (gX'.smallEtaleBaseChangeComp gX).inv.app (f.smallEtaleBaseChange.obj V) := by
+  rw [← smallEtaleBaseChangeCommSq_symm w₁.symm, ← smallEtaleBaseChangeCommSq_symm w₂.symm,
+    ← smallEtaleBaseChangeCommSq_symm (((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w.symm)]
+  simp only [Iso.symm_hom]
+  rw [← Iso.app_inv]
+  apply Iso.inv_ext
+  rw [Iso.app_hom, ← smallEtaleBaseChangeCommSq_paste w₁.symm w₂.symm V]
+  simp [← Functor.map_comp_assoc]
+
 /-- Base-change comparison across the canonical pullback square of `f : X ⟶ Y` and `g : Y' ⟶ Y`:
 pulling an étale `Y`-scheme back along `f` and then `pullback.fst f g` is canonically isomorphic to
 pulling it back along `g` and then `pullback.snd f g`. -/
@@ -377,6 +409,84 @@ noncomputable abbrev smallEtaleBaseChangePullback {X Y' Y : Scheme.{u}}
     f.smallEtaleBaseChange ⋙ smallEtaleBaseChange (pullback.fst f g) ≅
       g.smallEtaleBaseChange ⋙ smallEtaleBaseChange (pullback.snd f g) :=
   smallEtaleBaseChangeCommSq pullback.condition
+
+/-! ### Postcomposition and base change across Cartesian squares -/
+
+section CompMap
+
+variable {X' X Y' Y : Scheme.{u}} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {j : Y' ⟶ Y} {p : X ⟶ Y}
+
+/-- For a Cartesian square `f' ≫ j = g' ≫ p` with `j` étale, base change along `f'` followed by
+postcomposition with `g'` is canonically isomorphic to postcomposition with `j` followed by base
+change along `p`. This is the Beck–Chevalley isomorphism `IsPullback.overPullbackCompMapIso` of
+the square, lifted through the fully faithful forgetful functor `Etale.forget X`. -/
+noncomputable def smallEtaleBaseChangeCompMapIso (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] :
+    f'.smallEtaleBaseChange ⋙ g'.smallEtaleMap ≅ j.smallEtaleMap ⋙ p.smallEtaleBaseChange :=
+  ((Etale.forgetFullyFaithful X).whiskeringRight _).preimageIso
+    (Functor.isoWhiskerLeft (Etale.forget Y') sq.overPullbackCompMapIso)
+
+/-- On underlying schemes, `smallEtaleBaseChangeCompMapIso sq` is the Beck–Chevalley
+isomorphism of the slice categories. -/
+theorem smallEtaleBaseChangeCompMapIso_hom_app_left (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (V : Y'.Etale) :
+    ((smallEtaleBaseChangeCompMapIso sq).hom.app V).left =
+      (sq.overPullbackCompMapIso.hom.app ((Etale.forget Y').obj V)).left :=
+  (rfl)
+
+/-- The first projection of the forward component of `smallEtaleBaseChangeCompMapIso sq`. -/
+@[simp]
+theorem smallEtaleBaseChangeCompMapIso_hom_app_left_fst (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (V : Y'.Etale) :
+    ((smallEtaleBaseChangeCompMapIso sq).hom.app V).left ≫ pullback.fst (V.hom ≫ j) p =
+      pullback.fst V.hom f' :=
+  sq.overPullbackCompMapIso_hom_app_left_fst ((Etale.forget Y').obj V)
+
+/-- The second projection of the forward component of `smallEtaleBaseChangeCompMapIso sq`. -/
+@[simp]
+theorem smallEtaleBaseChangeCompMapIso_hom_app_left_snd (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (V : Y'.Etale) :
+    ((smallEtaleBaseChangeCompMapIso sq).hom.app V).left ≫ pullback.snd (V.hom ≫ j) p =
+      pullback.snd V.hom f' ≫ g' :=
+  sq.overPullbackCompMapIso_hom_app_left_snd ((Etale.forget Y').obj V)
+
+/-- The mate of the postcomposition and base-change comparison of a Cartesian square is the
+comparison `smallEtaleBaseChangeCommSq` between its two iterated base changes. -/
+theorem mateEquiv_smallEtaleBaseChangeCompMapIso_hom (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] :
+    mateEquiv j.smallEtaleMapBaseChangeAdj g'.smallEtaleMapBaseChangeAdj
+        (smallEtaleBaseChangeCompMapIso sq).hom =
+      (smallEtaleBaseChangeCommSq sq.w).hom := by
+  ext V : 2
+  apply (g'.smallEtaleMapBaseChangeAdj.homEquiv _ _).symm.injective
+  simp only [Adjunction.homEquiv_counit, mateEquiv_counit]
+  apply MorphismProperty.Over.Hom.ext
+  rw [Etale.comp_left, Etale.comp_left, smallEtaleMap_map_left,
+    smallEtaleMapBaseChangeAdj_counit_app_left]
+  let W := j.smallEtaleBaseChange.obj V
+  let t := j.smallEtaleMapBaseChangeAdj.counit.app V
+  let β := (smallEtaleBaseChangeCommSq sq.w).hom.app V
+  let e := ((smallEtaleBaseChangeCompMapIso sq).hom.app W).left
+  let m := (p.smallEtaleBaseChange.map t).left
+  -- The projection lemmas are composed by hand: the targets of `e` and `m` only reduce to
+  -- `pullback` objects after unfolding the site functors, so `simp` cannot reassociate them.
+  apply pullback.hom_ext (f := V.hom) (g := p)
+  · have h₁ := (Category.assoc e m (pullback.fst V.hom p)).trans
+        (congrArg (e ≫ ·) (p.smallEtaleBaseChange_map_left_fst t))
+    have h₂ : e ≫ pullback.fst (W.hom ≫ j) p ≫ t.left =
+        pullback.fst W.hom f' ≫ pullback.fst V.hom j :=
+      (Category.assoc _ _ _).symm.trans
+        ((congrArg (· ≫ t.left) (smallEtaleBaseChangeCompMapIso_hom_app_left_fst sq W)).trans
+          (congrArg (_ ≫ ·) (j.smallEtaleMapBaseChangeAdj_counit_app_left V)))
+    exact h₁.trans (h₂.trans ((smallEtaleBaseChangeCommSq_hom_app_left_fst_fst sq.w V).symm.trans
+      (Category.assoc β.left _ _).symm))
+  · have h₁ := (Category.assoc e m (pullback.snd V.hom p)).trans
+        (congrArg (e ≫ ·) (p.smallEtaleBaseChange_map_left_snd t))
+    exact h₁.trans ((smallEtaleBaseChangeCompMapIso_hom_app_left_snd sq W).trans
+      ((smallEtaleBaseChangeCommSq_hom_app_left_fst_snd sq.w V).symm.trans
+        (Category.assoc β.left _ _).symm))
+
+end CompMap
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -456,3 +566,50 @@ theorem smallEtalePseudofunctor_mapComp_inv_toNatTrans_app {X Y Z : LocallyDiscr
   rfl
 
 end TauCeti.AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Scheme
+
+variable {X Y Z : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z) (d : X ⟶ Z) (h : a ≫ b = d)
+
+/-- The étale composition comparison is the slice pullback comparison after forgetting. -/
+theorem smallEtaleBaseChangeComp_forget_app (U : Z.Etale) :
+    (Etale.forget X).mapIso ((a.smallEtaleBaseChangeComp b d h.symm).app U) =
+      ((Over.pullbackCompIsoOfEq h).symm.app ((Etale.forget Z).obj U)) := by
+  apply Iso.ext
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · apply pullback.hom_ext
+    · exact (a.smallEtaleBaseChangeComp_hom_app_left_fst_fst b d h.symm U).trans
+        (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst h ((Etale.forget Z).obj U)).symm
+    · exact (a.smallEtaleBaseChangeComp_hom_app_left_fst_snd b d h.symm U).trans (by
+        erw [Category.assoc, pullback.condition, ← Category.assoc,
+          Over.pullbackCompIsoOfEq_inv_app_left_snd h ((Etale.forget Z).obj U)]
+        rfl)
+  · exact (a.smallEtaleBaseChangeComp_hom_app_left_snd b d h.symm U).trans
+      (Over.pullbackCompIsoOfEq_inv_app_left_snd h ((Etale.forget Z).obj U)).symm
+
+private lemma smallEtalePseudofunctor_mapComp'_eq :
+    smallEtalePseudofunctor.mapComp' b.op.toLoc a.op.toLoc d.op.toLoc
+      (by subst d; rfl) = Cat.Hom.isoMk (a.smallEtaleBaseChangeComp b d h.symm) := by
+  subst d
+  erw [Pseudofunctor.mapComp'_eq_mapComp]
+  rfl
+
+/-- Forgetting the étale property turns coherent pullback of maps into the comparison
+used for pullbacks in the scheme over-category. -/
+theorem smallEtalePullHom_forget_eq {U V : Z.Etale}
+    (φ : b.smallEtaleBaseChange.obj U ⟶ b.smallEtaleBaseChange.obj V) :
+    (Etale.forget X).map (pullHom (F := smallEtalePseudofunctor) φ a d d h h) =
+      (Over.pullbackCompIsoOfEq h).inv.app ((Etale.forget Z).obj U) ≫
+        (Over.pullback a).map ((Etale.forget Y).map φ) ≫
+        (Over.pullbackCompIsoOfEq h).hom.app ((Etale.forget Z).obj V) := by
+  unfold pullHom
+  erw [smallEtalePseudofunctor_mapComp'_eq a b d h,
+    Functor.map_comp, Functor.map_comp]
+  exact congrArg₂ (· ≫ ·)
+    (congrArg Iso.hom (smallEtaleBaseChangeComp_forget_app a b d h U))
+    (congrArg (_ ≫ ·) (congrArg Iso.inv (smallEtaleBaseChangeComp_forget_app a b d h V)))
+
+end AlgebraicGeometry.Scheme.Hom
