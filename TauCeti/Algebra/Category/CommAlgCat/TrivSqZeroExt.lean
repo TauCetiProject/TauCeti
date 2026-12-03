@@ -126,6 +126,15 @@ def sqZeroExtMapₛₗLinear (φ : A ⟶ A') (g : M →+ M')
     simp only [AddMonoidHom.toFun_eq_coe, RingHom.id_apply]
     rw [← algebraMap_smul A r m, hg, AlgHom.commutes, algebraMap_smul]
 
+omit [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [IsScalarTower R Aᵐᵒᵖ M] [Module A'ᵐᵒᵖ M']
+  [IsCentralScalar A' M'] [IsScalarTower R A'ᵐᵒᵖ M'] in
+/-- `sqZeroExtMapₛₗLinear φ g hg` is `g` on elements. -/
+@[simp]
+lemma sqZeroExtMapₛₗLinear_apply (φ : A ⟶ A') (g : M →+ M')
+    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) (m : M) :
+    sqZeroExtMapₛₗLinear φ g hg m = g m :=
+  (rfl)
+
 /-- The morphism `A ⊕ M → A' ⊕ M'`, `(a, m) ↦ (φ a, g m)`, induced by an algebra map
 `φ : A ⟶ A'` and an additive map `g : M → M'` with `g (a • m) = φ a • g m`: Mathlib's
 `TrivSqZeroExt.lift` of `inl ∘ φ` and `inr ∘ g`. -/
@@ -134,8 +143,8 @@ noncomputable def sqZeroExtMapₛₗ (φ : A ⟶ A') (g : M →+ M')
   CommAlgCat.ofHom <| TrivSqZeroExt.lift ((inlAlgHom R A' M').comp φ.hom)
     ((inrHom A' M').restrictScalars R ∘ₗ sqZeroExtMapₛₗLinear φ g hg)
     (fun _ _ ↦ inr_mul_inr A' _ _)
-    (fun a m ↦ by simp [sqZeroExtMapₛₗLinear, hg, inl_mul_inr])
-    (fun a m ↦ by simp [sqZeroExtMapₛₗLinear, hg, inr_mul_inl, op_smul_eq_smul])
+    (fun a m ↦ by simp [hg, inl_mul_inr])
+    (fun a m ↦ by simp [hg, inr_mul_inl, op_smul_eq_smul])
 
 -- `simp` does not fire this lemma in goals produced by `CommAlgCat.hom_ext`, where the argument
 -- has type `↑(sqZeroExt A M)` and the morphism's domain is elaborated through a different path;
