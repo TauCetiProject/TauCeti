@@ -92,11 +92,18 @@ noncomputable def quotientCenterEquivRangeConj (G : Type*) [Group G] :
   (QuotientGroup.quotientMulEquivOfEq ker_conj.symm).trans
     (QuotientGroup.quotientKerEquivRange conj)
 
-/-- The isomorphism `quotientCenterEquivRangeConj` sends the class of `g` to conjugation by `g`. -/
+/-- The isomorphism `quotientCenterEquivRangeConj` sends the class of `g` to conjugation by `g`
+as an element of the inner automorphism subgroup. -/
 @[simp] theorem quotientCenterEquivRangeConj_apply_mk (g : G) :
-    (quotientCenterEquivRangeConj G (QuotientGroup.mk g) : MulAut G) = conj g := by
+    quotientCenterEquivRangeConj G (QuotientGroup.mk g) = conj.rangeRestrict g := by
   rw [quotientCenterEquivRangeConj, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
     TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk]
+  rfl
+
+/-- The inverse of `quotientCenterEquivRangeConj` sends conjugation by `g` to the class of `g`. -/
+@[simp] theorem quotientCenterEquivRangeConj_symm_apply (g : G) :
+    (quotientCenterEquivRangeConj G).symm (conj.rangeRestrict g) = QuotientGroup.mk g :=
+  (quotientCenterEquivRangeConj G).symm_apply_eq.mpr (quotientCenterEquivRangeConj_apply_mk g)
 
 /-- Every inner automorphism is trivial exactly when `G` is commutative. -/
 theorem range_conj_eq_bot_iff : (conj : G →* MulAut G).range = ⊥ ↔ IsMulCommutative G := by
