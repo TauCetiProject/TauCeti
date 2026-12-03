@@ -491,6 +491,25 @@ theorem target_subset_inter_preimage_baseSet :
   rw [← c.right_inv hy, hcα _ hx]
   exact (extChartAt I α).map_source (by rw [extChartAt_source]; exact h.1)
 
+omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
+variable (α) in
+/-- Where the readings at `α` are defined lies in the target of the preferred chart at `α`
+restricted to the base set of the preferred frame of the dual-density bundle. This is the converse
+of `TauCeti.target_subset_inter_preimage_baseSet` for this chart. -/
+theorem inter_preimage_baseSet_subset_baseSetChart_target [I.Boundaryless] :
+    (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet ⊆
+      (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).target := by
+  rintro y ⟨hy, hyb⟩
+  have hx := (extChartAt I α).map_target hy
+  rw [extChartAt_source] at hx
+  have hxd : (extChartAt I α).symm y ∈
+      (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).source := by
+    rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
+      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+    exact ⟨hx, hyb, hx⟩
+  rw [← (extChartAt I α).right_inv hy, ← eqOn_baseSetChart_extChartAt _ α hxd]
+  exact (baseSetChart _ I _ α).map_source hxd
+
 omit [ContMDiffVectorBundle ∞ G W I] [T2Space M] in
 include hct hcα in
 /-- The reading at `α` of a locally integrable section is locally integrable on the target of a

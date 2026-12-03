@@ -94,44 +94,6 @@ theorem continuousOn_localRep_baseSetChart_target
   rw [FirstJetBundle.localRep_apply, ← symm_eq_extChartAt_symm d hdt hdα hy,
     Function.comp_apply]
 
-/-- The native distributional section determines a continuous section pointwise. -/
-theorem BundleDistribution.ofSection_injective_of_continuous {v : (x : M) → W x}
-    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x))
-    (hv : Continuous fun x ↦ TotalSpace.mk' G x (v x))
-    (h : BundleDistribution.ofSection I G u = BundleDistribution.ofSection I G v) : u = v := by
-  funext x
-  let V := fun y ↦ W y →L[ℝ] DensityBundle I M y
-  let d := baseSetChart (G →L[ℝ] ℝ) I V x
-  have hd : ContMDiffOn I 𝓘(ℝ, E) ∞ d d.source := contMDiffOn_baseSetChart V x
-  have hdt := baseSetChart_source_subset (F := G →L[ℝ] ℝ) (I := I) V x
-  have hdα := eqOn_baseSetChart_extChartAt (F := G →L[ℝ] ℝ) (I := I) V x
-  have hx : x ∈ d.source := mem_baseSetChart_source V x
-  let b := Module.finBasis ℝ G
-  let τ := trivializationAt G W x
-  let τx := τ.continuousLinearEquivAt ℝ x (FiberBundle.mem_baseSet_trivializationAt' x)
-  apply τx.injective
-  apply b.repr.injective
-  ext j
-  let a : G →L[ℝ] ℝ := (b.coord j).toContinuousLinearMap
-  have heq := congrArg (fun T ↦ (trivializationAt (G →L[ℝ] ℝ) V x).chartComponent
-    d hd hdt T a) h
-  rw [chartComponent_ofSection d hd hdt hdα (hu.locallyIntegrableSection I),
-    chartComponent_ofSection d hd hdt hdα (hv.locallyIntegrableSection I)] at heq
-  have hcu := (Complex.ofRealCLM.comp a).continuous.continuousOn.comp
-    (continuousOn_localRep_baseSetChart_target (I := I) hu x) (mapsTo_univ _ _)
-  have hcv := (Complex.ofRealCLM.comp a).continuous.continuousOn.comp
-    (continuousOn_localRep_baseSetChart_target (I := I) hv x) (mapsTo_univ _ _)
-  have hae := Distribution.ofFun_injective (hcu.locallyIntegrableOn d.open_target.measurableSet)
-    (hcv.locallyIntegrableOn d.open_target.measurableSet) heq
-  have hy := Measure.eqOn_open_of_ae_eq hae d.open_target hcu hcv (d.map_source hx)
-  have hread (w : (y : M) → W y) :
-      a (FirstJetBundle.localRep I G w x (d x)) = b.repr (τx (w x)) j := by
-    rw [hdα hx, FirstJetBundle.localRep_extChartAt I G w (mem_chart_source H x)]
-    simp [a, τx, τ, Trivialization.continuousLinearEquivAt_apply]
-  rw [← hread u, ← hread v]
-  apply Complex.ofReal_injective
-  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply] using hy
-
 /-- **A locally integrable section is determined almost everywhere by its distributional
 section.** If two locally integrable sections `u` and `v` have the same distributional section,
 their readings in the preferred chart and trivialization at every point `α` agree almost
@@ -166,20 +128,34 @@ theorem BundleDistribution.localRep_ae_eq_of_ofSection_eq {v : (x : M) → W x}
         (hu.locallyIntegrableOn_target d hdt hdα))
       ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
         (hv.locallyIntegrableOn_target d hdt hdα)) heq
-  -- The readings at `α` are defined inside the target of `d`.
-  have hsub : (extChartAt I α).target ∩
-      (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet ⊆ d.target := by
-    rintro y ⟨hy, hyb⟩
-    have hx := (extChartAt I α).map_target hy
-    rw [extChartAt_source] at hx
-    have hxd : (extChartAt I α).symm y ∈ d.source := by
-      rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-        Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
-      exact ⟨hx, hyb, hx⟩
-    rw [← (extChartAt I α).right_inv hy, ← hdα hxd]
-    exact d.map_source hxd
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub (ae_all_iff.2 hcoord)] with y hy
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset
+    (inter_preimage_baseSet_subset_baseSetChart_target α) (ae_all_iff.2 hcoord)] with y hy
   exact b.ext_elem fun j ↦ Complex.ofReal_injective (hy j)
+
+/-- The native distributional section determines a continuous section pointwise. -/
+theorem BundleDistribution.ofSection_injective_of_continuous {v : (x : M) → W x}
+    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x))
+    (hv : Continuous fun x ↦ TotalSpace.mk' G x (v x))
+    (h : BundleDistribution.ofSection I G u = BundleDistribution.ofSection I G v) : u = v := by
+  funext x
+  let V := fun y ↦ W y →L[ℝ] DensityBundle I M y
+  let d := baseSetChart (G →L[ℝ] ℝ) I V x
+  have hdα := eqOn_baseSetChart_extChartAt (F := G →L[ℝ] ℝ) (I := I) V x
+  have hx : x ∈ d.source := mem_baseSetChart_source V x
+  -- The readings at `x` agree almost everywhere, hence everywhere on the open target of `d`, being
+  -- continuous there.
+  have hae := ae_restrict_of_ae_restrict_of_subset
+    (target_subset_inter_preimage_baseSet d (baseSetChart_source_subset _ x) hdα)
+    (BundleDistribution.localRep_ae_eq_of_ofSection_eq (hu.locallyIntegrableSection I)
+      (hv.locallyIntegrableSection I) h x)
+  have hy := Measure.eqOn_open_of_ae_eq hae d.open_target
+    (continuousOn_localRep_baseSetChart_target hu x)
+    (continuousOn_localRep_baseSetChart_target hv x) (d.map_source hx)
+  rw [hdα hx, FirstJetBundle.localRep_extChartAt I G u (mem_chart_source H x),
+    FirstJetBundle.localRep_extChartAt I G v (mem_chart_source H x)] at hy
+  exact ((trivializationAt G W x).continuousLinearEquivAt ℝ x
+    (FiberBundle.mem_baseSet_trivializationAt' x)).injective
+    (by simpa only [Trivialization.continuousLinearEquivAt_apply] using hy)
 
 /-- **Distributional sections of locally integrable sections.** Two locally integrable sections
 have the same distributional section exactly when their readings in every preferred chart and

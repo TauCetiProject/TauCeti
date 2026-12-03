@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Algebra
-import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 
 /-!
 # Continuous multiplication of `H^{k,p}` sections for `k p > n`
@@ -43,8 +41,9 @@ atlas of `V₁` whose charts also serve `V₂`
 (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`), gives the continuous bilinear map
 on `H^{k,p}`. To identify its distributional sections, the chart data of the `W^{k,p}` section
 corresponding to an element of `H^{k,p}` given by a locally integrable section `φ` are read off
-from `φ`, because a distributional section determines a locally integrable section almost
-everywhere (`TauCeti.BundleDistribution.localRep_ae_eq_of_ofSection_eq`).
+from `φ` (`TauCeti.SobolevSection.represents_of_toBundleDistribution_eq`), because a
+distributional section determines a locally integrable section almost everywhere
+(`TauCeti.BundleDistribution.localRep_ae_eq_of_ofSection_eq`).
 
 ## References
 
@@ -62,47 +61,6 @@ open Bundle MeasureTheory Module Set
 open scoped ENNReal Manifold ContDiff
 
 namespace TauCeti
-
-namespace SobolevSection
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  {A : FiniteBundleAtlas E M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
-
-/-- If the distributional section of `w ∈ W^{k,p}(V)` is that of a locally integrable section `t`,
-then `t` represents `w`: the chart data of `w` are the readings of `t` almost everywhere. -/
-private theorem represents_of_toBundleDistribution_eq_ofSection [SigmaCompactSpace M]
-    {w : SobolevSection A volume p k} {t : ∀ x, V x} (ht : LocallyIntegrableSection 𝓘(ℝ, E) F t)
-    (h : toBundleDistribution A volume p k w = BundleDistribution.ofSection 𝓘(ℝ, E) F t) :
-    w.Represents t := fun (i : Fin A.n) ↦ by
-  -- The chart count of `A.sectionChartData` is `A.n` by definition
-  -- (`TauCeti.FiniteBundleAtlas.sectionChartData`), so `i` indexes a chart of `A`.
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  -- The section `s` read off from the chart data of `w` has the distributional section of `t`.
-  have hst := BundleDistribution.localRep_ae_eq_of_ofSection_eq (locallyIntegrableSection hs) ht
-    ((toBundleDistribution_eq_ofSection hs).symm.trans h) (A.center i)
-  rw [A.localRep_center (𝕜 := ℝ), A.localRep_center (𝕜 := ℝ)] at hst
-  -- The chart image lies where the readings at the centre of the chart are defined.
-  have hsub : (A.image i : Set E) ⊆ (extChartAt 𝓘(ℝ, E) (A.center i)).target ∩
-      (extChartAt 𝓘(ℝ, E) (A.center i)).symm ⁻¹' (trivializationAt F V (A.center i)).baseSet := by
-    rw [← A.image_extChartAt_center (𝕜 := ℝ) i]
-    rintro _ ⟨x, hx, rfl⟩
-    have hx' := (FirstJetBundle.mem_baseSet_iff F V).1 (A.dom_subset_firstJetBaseSet i hx)
-    have hxs : x ∈ (extChartAt 𝓘(ℝ, E) (A.center i)).source := by
-      rw [extChartAt_source]
-      exact hx'.2
-    exact ⟨(extChartAt _ _).map_source hxs, by
-      rw [mem_preimage, (extChartAt _ _).left_inv hxs]
-      exact hx'.1⟩
-  exact (hs i).trans (((Measure.absolutelyContinuous_isAddHaarMeasure volume
-    (finBasis ℝ E).addHaar).restrict _).ae_le (ae_restrict_of_ae_restrict_of_subset hsub hst))
-
-end SobolevSection
 
 namespace SquareChartPartition
 
@@ -163,10 +121,10 @@ private theorem besselPotentialToDistribution_besselPotentialHomMulOfAtlas [Sigm
       α ξ) = ofSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) := by
   -- The chart data of the `W^{k,p}` sections corresponding to `α` and `ξ` are the readings of
   -- `φ` and `σ`.
-  have hφ' := represents_of_toBundleDistribution_eq_ofSection hφ
+  have hφ' := represents_of_toBundleDistribution_eq hφ
     ((toBundleDistribution_toBesselPotentialSpaceEquiv_symm (A := A.hom (𝕜 := ℝ) h) P₁ hp hp_top
       α).trans hα)
-  have hσ' := represents_of_toBundleDistribution_eq_ofSection hσ
+  have hσ' := represents_of_toBundleDistribution_eq hσ
     ((toBundleDistribution_toBesselPotentialSpaceEquiv_symm (A := A) P₂ hp hp_top ξ).trans hξ)
   simp only [besselPotentialHomMulOfAtlas, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.bilinearComp_apply,
