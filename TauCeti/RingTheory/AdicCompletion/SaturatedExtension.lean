@@ -25,7 +25,6 @@ of the graph of `(i, g)`. Localizing `M` and `C` at `Submonoid.powers r` gives t
 
 ## Main results
 
-* `TauCeti.map_pow_smul_of_map_smul`: a map commuting with `r • ·` commutes with `r ^ d • ·`.
 * `TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense`: additive density vanishing on `M →+ C`.
 * `TauCeti.ext_of_comp_eq_of_saturated_dense`: uniqueness of `S`-linear extensions `M →ₗ[S] C`.
 * `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`: unique extension `M →ₗ[S] C`.
@@ -49,14 +48,6 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- If a map commutes with `r • ·`, then it commutes with `r ^ d • ·` for every `d : ℕ`. -/
-theorem map_pow_smul_of_map_smul {R M N : Type*} [Monoid R] [MulAction R M] [MulAction R N]
-    {r : R} {f : M → N} (hf : ∀ x, f (r • x) = r • f x) (d : ℕ) (x : M) :
-    f (r ^ d • x) = r ^ d • f x := by
-  induction d generalizing x with
-  | zero => simp
-  | succ d ih => rw [pow_succ', mul_smul, hf, ih, ← mul_smul]
-
 variable {S A M C : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
 
@@ -71,8 +62,12 @@ theorem eq_zero_of_comp_eq_zero_of_saturated_dense {r : S} [IsHausdorff (Ideal.s
   have hmem : ∀ (n : ℕ) (y : M), G y ∈ (Ideal.span {r} ^ n • ⊤ : Submodule S C) :=
     Nat.rec (fun _ ↦ by simp) fun n ih y ↦ by
       obtain ⟨d, a, w, haw⟩ := hdense y
+      have hG_pow : G (r ^ d • (y - r • w)) = r ^ d • G (y - r • w) := by
+        simpa only [smul_iterate_apply] using
+          Function.Semiconj.iterate_right (f := G) (ga := (r • ·)) (gb := (r • ·)) hG_smul d
+            (y - r • w)
       have h0 : r ^ d • (G y - r • G w) = 0 := by
-        rw [← hG_smul, ← map_sub, ← map_pow_smul_of_map_smul hG_smul, ← haw, hGi]
+        rw [← hG_smul, ← map_sub, ← hG_pow, ← haw, hGi]
       rw [sub_eq_zero.mp ((hr.pow d) (h0.trans (smul_zero _).symm)), pow_succ', mul_smul]
       exact smul_mem_smul (Ideal.subset_span rfl) (ih w)
   exact AddMonoidHom.ext fun y ↦
@@ -100,11 +95,13 @@ theorem existsUnique_linearMap_comp_eq_of_saturated_dense {r : S}
   let p₁ : sat →ₗ[S] M := LinearMap.fst S M C ∘ₗ sat.subtype
   let p₂ : sat →ₗ[S] C := LinearMap.snd S M C ∘ₗ sat.subtype
   have hsat_surj : Function.Surjective (mkQ (Ideal.span {r} • ⊤) ∘ₗ p₁) := by
-    rintro ⟨y⟩; obtain ⟨d, a, w, haw⟩ := hdense y; obtain ⟨z, hz⟩ := hdvd d a (y - r • w) haw
+    intro q
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+    obtain ⟨d, a, w, haw⟩ := hdense y; obtain ⟨z, hz⟩ := hdvd d a (y - r • w) haw
     refine ⟨⟨(y - r • w, z), mem_saturation_iff.mpr
-      ⟨r ^ d, (Submonoid.mem_powers_iff _ _).mpr ⟨d, rfl⟩, a, Prod.ext haw hz⟩⟩,
-      (Submodule.Quotient.eq _).mpr ?_⟩
-    simp only [p₁, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply]
+      ⟨r ^ d, (Submonoid.mem_powers_iff _ _).mpr ⟨d, rfl⟩, a, Prod.ext haw hz⟩⟩, ?_⟩
+    simp only [p₁, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply, mkQ_apply]
+    rw [Submodule.Quotient.eq]
     have hsub : (y - r • w) - y = r • (-w) := by simp [smul_neg]
     exact hsub ▸ smul_mem_smul (Ideal.subset_span rfl) trivial
   have hsat_cont (n : ℕ) : Submodule.comap p₁ (Ideal.span {r} ^ n • ⊤) ≤
@@ -158,12 +155,17 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
   have hH₀ : H₀ = 0 := TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense hr hdense (G := H₀)
     (fun x ↦ hlC_inj (by simpa [H₀, hf] using hH_smul (lM x)))
     (fun a ↦ hlC_inj (by simpa [H₀, hf] using hHi a))
-  ext x; obtain ⟨⟨y, ⟨_, d, rfl⟩⟩, hx⟩ := surj (.powers r) lM x
-  have hx' : r ^ d • x = lM y := hx
-  have h0 : r ^ d • H x = 0 := by
+  ext x; obtain ⟨⟨y, s⟩, hx⟩ := surj (.powers r) lM x
+  obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
+  simp only [Submonoid.smul_def, ← hd] at hx
+  have hH_pow : H (r ^ d • x) = r ^ d • H x := by
+    simpa only [smul_iterate_apply] using
+      Function.Semiconj.iterate_right (f := H) (ga := (r • ·)) (gb := (r • ·)) hH_smul d x
+  have h0 : s • H x = 0 := by
+    rw [Submonoid.smul_def, ← hd]
     have hfx : f y = 0 := DFunLike.congr_fun hH₀ y
-    rw [← TauCeti.map_pow_smul_of_map_smul hH_smul, hx', ← hf, hfx, map_zero]
-  exact smul_injective (S := .powers r) lC ⟨r ^ d, d, rfl⟩ (h0.trans (smul_zero _).symm)
+    rw [← hH_pow, hx, ← hf, hfx, map_zero]
+  exact smul_injective (S := .powers r) lC s (h0.trans (smul_zero _).symm)
 
 /-- Under the hypotheses of `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`, `g` extends
 uniquely to `G : Mᵣ →ₗ[S] Cᵣ` mapping `Set.range lM` into `Set.range lC` with
