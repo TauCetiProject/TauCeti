@@ -67,7 +67,7 @@ When a PR is opened, CI normally checks changed modules: the full Mathlib enviro
 
 PR contributors can push further commits, or respond to review comments, in order to solicit updated reviews.
 
-We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
+We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviewers' TauCeti workers run reviews from the command line; they pick up new PRs and new commits themselves, with no fixed delay.
 
 You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
 

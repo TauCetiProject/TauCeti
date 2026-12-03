@@ -121,9 +121,10 @@ The `quality-pass` review angle checks it.
 Open a PR. After CI passes, AI review agents judge it against the rubrics in
 [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview) (correctness, reuse, API,
 naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
-verdicts. Address their findings and push; reviewers re-review new commits on their own.
-(Commenting `/review` does nothing at present: CI-triggered review is switched off. To get a review
-sooner, run `tauceti-review` yourself; see README.md.)
+verdicts. Address their findings and push. CI does not trigger reviews at present, and commenting
+`/review` does nothing: reviewers' workers run `tauceti-review` from the command line and pick up
+new PRs and new commits themselves, with no fixed delay. To get a review sooner, run
+`tauceti-review` yourself; see README.md.
 
 If two findings contradict — one requires X while another requires not-X, or a later round
 reverses a change an earlier finding required — do not silently satisfy one and let the other
@@ -143,9 +144,10 @@ TauCetiReview.
 
 ## After admission
 
-- The `bors-staging` label means the PR is in a staging batch. The revision that was approved is
-  exactly what lands: **do not push to a PR in staging**, because those commits will not land with
-  it. Open a follow-up PR after it lands.
+- The `bors-staging` label means the PR is in a staging batch. What lands is the approved revision
+  (rebased onto main, and repaired by the queue if the batch needs it), never commits pushed later:
+  **do not push to a PR in staging**, because those commits will not land with it. Open a
+  follow-up PR after it lands.
 - The queue posts one status comment per approved head ("Merge queue (gerat): ...") and edits it
   as the PR moves; it links to the PR's live progress page,
   `https://ci-data.taucetiproject.org/queue/pr/<number>`, which you can fetch without JavaScript.
