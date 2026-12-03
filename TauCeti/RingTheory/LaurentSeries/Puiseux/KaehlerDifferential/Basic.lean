@@ -221,13 +221,15 @@ variable [T2Space M] [ContinuousAdd M] (K M)
 /-- **Universal property of continuous differentials.** Composition with `d` is a
 `P`-linear equivalence between `P`-linear maps `Ω¹_cont(P/K) → M` and continuous
 `K`-derivations `P → M`, for `M` Hausdorff with continuous addition and scalar
-multiplication. The inverse sends `δ` to the map induced by its Kähler lift. -/
+multiplication. The inverse sends `δ` to the map induced by its Kähler lift. This is the
+continuous analogue of Mathlib's `KaehlerDifferential.linearMapEquivDerivation`, in the shape of
+`TauCeti.Huber.ContinuousKaehlerDifferential.continuousLinearMapEquivDerivation` for Huber
+pairs. -/
 noncomputable def linearMapEquivContinuousDerivation :
     (ContinuousKaehlerDifferential K →ₗ[puiseuxField K] M) ≃ₗ[puiseuxField K]
       continuousDerivationSubmodule K (puiseuxField K) M where
-  toFun ℓ := ⟨ℓ.compDer (D K), mem_continuousDerivationSubmodule.mpr (continuous_compDer ℓ)⟩
-  map_add' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ rfl
-  map_smul' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ rfl
+  __ := (Derivation.llcomp.flip (D K)).codRestrict (continuousDerivationSubmodule K _ M)
+    fun ℓ ↦ mem_continuousDerivationSubmodule.mpr (continuous_compDer ℓ)
   invFun δ := Submodule.liftQ _ δ.val.liftKaehlerDifferential fun ω hω ↦ by
     have h : δ.val.liftKaehlerDifferential =
         LinearMap.toSpanSingleton (puiseuxField K) M (δ.val (single K 1 1)) ∘ₗ
@@ -235,7 +237,12 @@ noncomputable def linearMapEquivContinuousDerivation :
       ext x
       simp [δ.val.apply_eq_puiseuxFieldDerivation_smul
         (mem_continuousDerivationSubmodule.mp δ.property) x]
-    rw [LinearMap.mem_ker, h, LinearMap.comp_apply, LinearMap.mem_ker.mp hω, map_zero]
+    rw [h]
+    exact LinearMap.ker_le_ker_comp _ _ hω
+  -- Both inverse laws hold by `Derivation.liftKaehlerDifferential_comp_D`, once `D K = mk K ∘ d`
+  -- (`D_apply`), `mk K = Submodule.mkQ _` and `Submodule.liftQ_apply` are unfolded
+  -- definitionally; `rw [Submodule.mkQ_apply]` does not fire on the type synonym
+  -- `ContinuousKaehlerDifferential K`.
   left_inv ℓ := hom_ext <| (ℓ.compDer (D K)).liftKaehlerDifferential_comp_D (single K 1 1)
   right_inv δ := Subtype.ext <| Derivation.ext δ.val.liftKaehlerDifferential_comp_D
 
@@ -259,8 +266,9 @@ theorem linearMapEquivContinuousDerivation_symm_apply_mk
 theorem linearMapEquivContinuousDerivation_symm_apply_D
     (δ : continuousDerivationSubmodule K (puiseuxField K) M) (x : puiseuxField K) :
     (linearMapEquivContinuousDerivation K M).symm δ (D K x) =
-      (δ : Derivation K (puiseuxField K) M) x :=
-  δ.val.liftKaehlerDifferential_comp_D x
+      (δ : Derivation K (puiseuxField K) M) x := by
+  rw [D_apply, linearMapEquivContinuousDerivation_symm_apply_mk,
+    Derivation.liftKaehlerDifferential_comp_D]
 
 end Hausdorff
 
