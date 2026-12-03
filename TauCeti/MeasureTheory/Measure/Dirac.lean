@@ -362,6 +362,12 @@ theorem finiteBoltzmannMeasure_const {S : Set α} (hS : S.Finite) {c : ℝ} (hc 
   rw [Finset.sum_const, nsmul_eq_mul, div_mul_cancel_right₀ hc,
     ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω, hω⟩)), ENNReal.ofReal_natCast]
 
+/-- **The finite Boltzmann measure is unchanged when the weight is scaled** by a nonzero constant,
+which cancels between each mass and the normalising sum. -/
+theorem finiteBoltzmannMeasure_const_mul {S : Set α} (hS : S.Finite) (f : α → ℝ) {c : ℝ}
+    (hc : c ≠ 0) : finiteBoltzmannMeasure hS (fun ω => c * f ω) = finiteBoltzmannMeasure hS f := by
+  simp_rw [finiteBoltzmannMeasure_def, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
+
 /-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the masses
 of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set `A` when
 singletons are measurable. -/
