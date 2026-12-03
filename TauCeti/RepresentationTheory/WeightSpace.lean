@@ -245,11 +245,10 @@ theorem _root_.Subrepresentation.coe_weightSpaceInclusion {H : Type*} [Monoid H]
 weight space is injective. -/
 theorem _root_.Subrepresentation.weightSpaceInclusion_injective {H : Type*} [Monoid H]
     {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k) :
-    Function.Injective (S.weightSpaceInclusion f c) := by
-  intro x y h
-  have hval := congrArg Subtype.val h
-  simp only [Subrepresentation.coe_weightSpaceInclusion] at hval
-  exact Subtype.ext (S.toSubmodule.injective_subtype hval)
+    Function.Injective (S.weightSpaceInclusion f c) :=
+  (Set.MapsTo.restrict_inj (f := S.toSubmodule.subtype)
+    (fun _ hx ↦ Subrepresentation.mem_weightSpace_toRepresentation_iff.mp hx)).mpr
+    S.toSubmodule.injective_subtype.injOn
 
 /-- A restricted weight space of a subrepresentation is noetherian whenever the ambient restricted
 weight space is noetherian. -/
