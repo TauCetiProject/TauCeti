@@ -62,7 +62,8 @@ test function at every time, then the solutions are those for `f = 0`.
   represents `div F`.
 * `TauCeti.SolenoidalW1p.gelfandDual_toLpL_solenoidalProjection_apply`: as a functional on
   `H¹_σ(E)`, the Leray projection `ℙf` is `v ↦ ⟪f, v⟫`.
-* `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system.
+* `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system, which depend
+  linearly on the data (`TauCeti.IsLinearStokesSolution.sub`).
 * `TauCeti.exists_isLinearStokesSolution`: **existence** for every initial value `u₀ ∈ L²_σ(E)`.
 * `TauCeti.IsLinearStokesSolution.exists_continuousOn_ae_eq`: every weak solution has a
   representative `w` continuous on `[a, b]` with values in `L²_σ(E)`.
@@ -279,6 +280,18 @@ theorem congr_lerayProjection (h : IsLinearStokesSolution ν f F a b u)
       lerayProjection_eq_self_iff.2 (toLpL E 2 μ v).property
     filter_upwards [hfg] with t ht
     rw [← hv, ← inner_lerayProjection_left_eq_right, ht, inner_lerayProjection_left_eq_right]
+
+/-- **The linear Stokes system is linear.** The difference of weak solutions for the data
+`(f₁, F₁)` and `(f₂, F₂)` is a weak solution for the data `(f₁ - f₂, F₁ - F₂)`. -/
+theorem sub {f₁ f₂ : ℝ → Lp E 2 μ} {F₁ F₂ : ℝ → Lp (E →L[ℝ] E) 2 μ}
+    (h₁ : IsLinearStokesSolution ν f₁ F₁ a b u₁) (h₂ : IsLinearStokesSolution ν f₂ F₂ a b u₂) :
+    IsLinearStokesSolution ν (f₁ - f₂) (F₁ - F₂) a b (u₁ - u₂) where
+  memLp := h₁.memLp.sub h₂.memLp
+  hasWeakLineDerivOn v := by
+    convert (h₁.hasWeakLineDerivOn v).sub (h₂.hasWeakLineDerivOn v) using 1 <;> ext t
+    · simp [inner_sub_left]
+    · simp only [Pi.sub_apply, inner_sub_left, map_sub, sub_apply]
+      ring
 
 /-- The part `div F - ν A u` of the time derivative of a weak solution is square integrable. -/
 private theorem memLp_dual (h : IsLinearStokesSolution ν f F a b u)
