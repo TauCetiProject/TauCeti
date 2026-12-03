@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Pullback
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Positive.Resolvent
 import TauCeti.Analysis.Normed.Operator.CompactFamily
-import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Geometry.Manifold.Diffeomorph.InnerProductSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -53,7 +53,8 @@ order.
   `C ‖r‖ ⟨ξ⟩ ^ d' / (1 + ‖r‖ ⟨ξ⟩ ^ d)`. At large frequencies this is at most `C ⟨ξ⟩ ^ (d' - d)`,
   small since `d' < d`. On the remaining bounded set of frequencies it is at most a constant times
   `‖r‖`. So for small `r` it is at most `1 / 2`, and the Neumann series inverts `1 - r (p + q)`
-  with twice the bound (`NormedRing.isUnit_add_and_norm_inverse_le`). The
+  with twice the bound
+  (`ContinuousLinearMap.IsInvertible.norm_inverse_le_of_mul_norm_sub_lt`). The
   restriction to large `‖λ‖` cannot be removed: for `d > 0` the scalar symbol `p = ⟨ξ⟩ ^ d` is
   parameter-elliptic on the negative real axis, while for `q(x, ξ) = -2 χ(x)` of order `0`, with a
   cutoff `χ` equal to `1` at `0`, the value `1 - r (p + q)` vanishes at `x = 0`, `ξ = 0` and
@@ -319,16 +320,16 @@ theorem IsParameterElliptic.exists_pos_add_inclusion {p : Symbol n V V d}
       _ = (max C₀ 0 * B * (‖r‖ * (1 + ‖ξ‖ ^ 2) ^ (d' / 2))) / w := by ring
       _ ≤ (w / 2) / w := by gcongr
       _ = 1 / 2 := by field_simp [show w ≠ 0 by positivity]
-  have hsum : 1 - r • (P + Q) = (1 - r • P) + -(r • Q) := by
+  have hsub : 1 - r • (P + Q) - (1 - r • P) = -(r • Q) := by
     rw [smul_add]
     abel
-  obtain ⟨hunit, hnorm⟩ := NormedRing.isUnit_add_and_norm_inverse_le (M := M)
-    (d := -(r • Q)) (ContinuousLinearMap.isInvertible_iff_isUnit.1 hinv)
-    (by rw [hMdef, ContinuousLinearMap.ringInverse_eq_inverse]) (by linarith)
-  rw [← hsum] at hnorm
-  refine ⟨ContinuousLinearMap.isInvertible_iff_isUnit.2 (hsum ▸ hunit), ?_⟩
-  rw [← ContinuousLinearMap.ringInverse_eq_inverse]
-  calc w * ‖Ring.inverse (1 - r • (P + Q))‖ ≤ w * (M / (1 - M * ‖-(r • Q)‖)) := by gcongr
+  have hlt : M * ‖1 - r • (P + Q) - (1 - r • P)‖ < 1 := by
+    rw [hsub]
+    linarith
+  have hnorm := hinv.norm_inverse_le_of_mul_norm_sub_lt hMdef.ge hlt
+  rw [hsub] at hnorm
+  refine ⟨hinv.of_mul_norm_sub_lt hMdef.ge hlt, ?_⟩
+  calc w * ‖(1 - r • (P + Q)).inverse‖ ≤ w * (M / (1 - M * ‖-(r • Q)‖)) := by gcongr
     _ ≤ w * (M / (1 / 2)) := by gcongr; linarith
     _ = 2 * (w * M) := by ring
     _ ≤ 2 * C₀ := by gcongr
