@@ -202,7 +202,7 @@ open Classical in
 indicator of containing a fixed element recovers the multiplicity of that element: the double
 cosets in the support are pairwise disjoint, each contributing its (constant) multiplicity, and
 elements outside every double coset of the support have multiplicity zero. -/
-lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTriple Δ H₃ H₄]
+private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTriple Δ H₃ H₄]
     (g₂ g₃ : Δ) (x : G) :
     ∑ F ∈ Finset.univ.image (mulMap H₂ H₃ H₄ g₂ g₃),
         (if x ∈ doubleCoset (F.rep : G) H₂ H₄ then
