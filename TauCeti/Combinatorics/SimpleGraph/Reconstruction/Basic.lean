@@ -9,28 +9,20 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Fintype.Card
 
 /-!
-# Hypomorphic and reconstructible graphs
+# Vertex reconstruction of simple graphs
 
-Deleting a vertex `v` from a simple graph `G` on `V` leaves the induced graph `G.induce {v}ᶜ` on
-the other vertices, the *vertex-deleted subgraph* `G − v`. The reconstruction problem asks whether
-a graph is determined, up to isomorphism, by its vertex-deleted subgraphs.
+`SimpleGraph.IsHypomorphic` compares the induced subgraphs obtained by deleting the same
+vertex from two graphs. `SimpleGraph.IsReconstructible` asks whether these comparisons
+determine a graph up to isomorphism. The definitions use Mathlib’s `SimpleGraph.induce`
+and `SimpleGraph.Iso`.
 
-Two graphs `G` and `H` on the same vertex type are *hypomorphic* when `G − v` and `H − v` are
-isomorphic for every vertex `v`: their decks are matched by the identity of `V`. A graph is
-*reconstructible* when it is isomorphic to every graph hypomorphic to it. Since the condition ranges
-over all graphs on `V`, this is the same as asking it of every graph whose deck agrees with that of
-`G` up to a relabelling of the vertices, as in Bondy and Murty.
+See Bondy and Murty, *Graph Theory*, §2.7 for the finite graph reconstruction problem.
+The predicates themselves do not require finiteness.
 
 The two-vertex graphs show that the reconstruction conjecture needs at least three vertices: the
 complete graph `K₂` and the edgeless graph on two vertices are hypomorphic, both decks consisting
 of two one-vertex graphs, and they are not isomorphic. On at least three vertices the complete
 graph is reconstructible.
-
-## Main definitions
-
-* `SimpleGraph.IsHypomorphic G H`: `G.induce {v}ᶜ` and `H.induce {v}ᶜ` are isomorphic for every
-  vertex `v`.
-* `SimpleGraph.IsReconstructible G`: every graph hypomorphic to `G` is isomorphic to `G`.
 
 ## Main results
 
@@ -46,52 +38,73 @@ graph is reconstructible.
 
 * J. A. Bondy, U. S. R. Murty, *Graph Theory*, Graduate Texts in Mathematics 244, Springer, 2008,
   §2.7.
-* P. J. Kelly, *A congruence theorem for trees*, Pacific J. Math. 7 (1957) 961–968.
 -/
 
 public section
 
 namespace SimpleGraph
 
-variable {V : Type*} {G H K : SimpleGraph V}
+variable {V : Type*}
 
-/-- Two graphs on the same vertex type are *hypomorphic* when, for every vertex `v`, the graphs
-`G.induce {v}ᶜ` and `H.induce {v}ᶜ` obtained by deleting `v` are isomorphic. -/
+/-- Graphs `G` and `H` on the same vertex type are vertex-hypomorphic if, for every
+vertex `v`, their induced subgraphs on the complement of `{v}` are isomorphic. -/
 def IsHypomorphic (G H : SimpleGraph V) : Prop :=
-  ∀ v, Nonempty (G.induce {v}ᶜ ≃g H.induce {v}ᶜ)
+  ∀ v : V, Nonempty (G.induce ({v}ᶜ : Set V) ≃g H.induce ({v}ᶜ : Set V))
 
-theorem isHypomorphic_iff : G.IsHypomorphic H ↔ ∀ v, Nonempty (G.induce {v}ᶜ ≃g H.induce {v}ᶜ) :=
+/-- `G.IsHypomorphic H` holds exactly when each pair of vertex-deleted subgraphs is isomorphic.
+This equivalence is not a simp rule, so simplification preserves the predicate rather than
+expanding it into a universal quantifier. -/
+theorem isHypomorphic_iff {G H : SimpleGraph V} :
+    G.IsHypomorphic H ↔
+      ∀ v : V, Nonempty (G.induce ({v}ᶜ : Set V) ≃g H.induce ({v}ᶜ : Set V)) :=
   Iff.rfl
 
-@[refl]
-theorem IsHypomorphic.refl (G : SimpleGraph V) : G.IsHypomorphic G := fun _ => ⟨Iso.refl⟩
+/-- Every graph is vertex-hypomorphic to itself. -/
+@[refl] theorem IsHypomorphic.refl (G : SimpleGraph V) : G.IsHypomorphic G :=
+  isHypomorphic_iff.mpr fun _ ↦ ⟨Iso.refl⟩
 
-theorem IsHypomorphic.rfl : G.IsHypomorphic G := IsHypomorphic.refl G
+/-- Every graph is vertex-hypomorphic to itself, with the graph implicit. -/
+theorem IsHypomorphic.rfl {G : SimpleGraph V} : G.IsHypomorphic G := IsHypomorphic.refl G
 
-@[symm]
-theorem IsHypomorphic.symm (h : G.IsHypomorphic H) : H.IsHypomorphic G :=
-  fun v => (h v).map Iso.symm
+/-- If `G` is vertex-hypomorphic to `H`, then `H` is vertex-hypomorphic to `G`. -/
+@[symm] theorem IsHypomorphic.symm {G H : SimpleGraph V} (h : G.IsHypomorphic H) :
+    H.IsHypomorphic G :=
+  isHypomorphic_iff.mpr fun v ↦ (isHypomorphic_iff.mp h v).map Iso.symm
 
-theorem isHypomorphic_comm : G.IsHypomorphic H ↔ H.IsHypomorphic G :=
+/-- Vertex hypomorphism is transitive, by composing the isomorphisms after each deletion. -/
+@[trans] theorem IsHypomorphic.trans {G H K : SimpleGraph V}
+    (hGH : G.IsHypomorphic H) (hHK : H.IsHypomorphic K) : G.IsHypomorphic K := by
+  apply isHypomorphic_iff.mpr
+  intro v
+  obtain ⟨eGH⟩ := isHypomorphic_iff.mp hGH v
+  obtain ⟨eHK⟩ := isHypomorphic_iff.mp hHK v
+  exact ⟨eGH.trans eHK⟩
+
+/-- Vertex hypomorphism is unchanged by swapping the two graphs. -/
+theorem isHypomorphic_comm {G H : SimpleGraph V} : G.IsHypomorphic H ↔ H.IsHypomorphic G :=
   ⟨IsHypomorphic.symm, IsHypomorphic.symm⟩
 
-@[trans]
-theorem IsHypomorphic.trans (hGH : G.IsHypomorphic H) (hHK : H.IsHypomorphic K) :
-    G.IsHypomorphic K :=
-  fun v => (hGH v).map fun e => e.trans (hHK v).some
-
-/-- A graph is *reconstructible* when every graph on the same vertex type that is hypomorphic to it
-is isomorphic to it. -/
+/-- A graph `G` is vertex-reconstructible if every graph `H` on the same vertex type
+with `G.IsHypomorphic H` is isomorphic to `G`. -/
 def IsReconstructible (G : SimpleGraph V) : Prop :=
   ∀ H : SimpleGraph V, G.IsHypomorphic H → Nonempty (G ≃g H)
 
-theorem isReconstructible_iff :
+/-- `G.IsReconstructible` is equivalent to having an isomorphism to every hypomorphic graph.
+This equivalence is not a simp rule, so simplification does not introduce a quantifier over
+all graphs on the vertex type. -/
+theorem isReconstructible_iff {G : SimpleGraph V} :
     G.IsReconstructible ↔ ∀ H : SimpleGraph V, G.IsHypomorphic H → Nonempty (G ≃g H) :=
   Iff.rfl
 
-theorem IsReconstructible.nonempty_iso (hG : G.IsReconstructible) (h : G.IsHypomorphic H) :
-    Nonempty (G ≃g H) :=
-  hG H h
+/-- A vertex-reconstructible graph is isomorphic to any graph vertex-hypomorphic to it. -/
+theorem IsReconstructible.nonempty_iso {G H : SimpleGraph V}
+    (hG : G.IsReconstructible) (hH : G.IsHypomorphic H) : Nonempty (G ≃g H) :=
+  isReconstructible_iff.mp hG H hH
+
+/-- A graph is vertex-reconstructible if it is isomorphic to every vertex-hypomorphic graph. -/
+theorem IsReconstructible.of_forall {G : SimpleGraph V}
+    (h : ∀ H : SimpleGraph V, G.IsHypomorphic H → Nonempty (G ≃g H)) : G.IsReconstructible :=
+  isReconstructible_iff.mpr h
 
 /-- Deleting either vertex of `K₂`, or of the edgeless graph on two vertices, leaves a single
 vertex, so the two graphs are hypomorphic. -/
@@ -125,7 +138,7 @@ theorem isReconstructible_top [Fintype V] (hV : 3 ≤ Fintype.card V) :
   obtain ⟨v, hv, hvw⟩ := (Finset.univ.erase u).exists_mem_ne
     (by rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ]; lia) w
   have hvu : v ≠ u := Finset.ne_of_mem_erase hv
-  obtain ⟨e⟩ := h v
+  obtain ⟨e⟩ := isHypomorphic_iff.mp h v
   have hne : e.symm ⟨u, hvu.symm⟩ ≠ e.symm ⟨w, hvw.symm⟩ :=
     e.symm.injective.ne (Subtype.coe_ne_coe.1 huw)
   simpa using e.map_adj_iff.2 ((top_adj _ _).2 (Subtype.coe_ne_coe.2 hne))

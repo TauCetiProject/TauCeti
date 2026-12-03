@@ -42,9 +42,13 @@ and points containing `C × S₀`, and not only on `C × S₀`; this holds for t
 `TauCeti.SmoothTwoForm.Compatible.cappingAlmostComplex` of the family, which are tame for every
 neck length.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
-at infinity for manifold targets, which is not proved here, and neither are the Floer cylinders
-breaking off along the two ends or the long-neck end `L → ∞`.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. The Floer cylinders breaking
+off along the two ends and the long-neck end `L → ∞` are not treated here.
 
 ## References
 
@@ -216,7 +220,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
   -- The open set of neck lengths `L > 4` and points of `S₀` in `W`, on which the data are defined.
   set W' := W ∩ Ioi 4 ×ˢ S₀
   have hW' : IsOpen W' := hW.inter (isOpen_Ioi.prod hS₀)
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping hω hHb hHbs
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 2) hω hHb hHbs
   -- The energy theorem, whose tameness hypotheses on `C × S₀` are those on `W`.
   obtain ⟨δ, hδ, hacc⟩ :=
     hω.exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_ne_zero
@@ -235,7 +239,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
       (fun α ↦ ((hJ α).of_le one_le_two).mono (prod_mono inter_subset_left subset_rfl))
       (fun α ↦ ((hX 1 α).of_le one_le_two).mono (prod_mono inter_subset_right subset_rfl))
       (fun α ↦ ((hX Complex.I α).of_le one_le_two).mono (prod_mono inter_subset_right subset_rfl))
-      (fun q hq ↦ hJt q hq.1) (fun q hq ↦ hJ₀ q hq.1)
+      (fun q hq ↦ hJt q hq.1) subset_rfl (fun q hq ↦ hJ₀ q hq.1)
       (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
       (fun D hD hDW ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb hHbs hD
         (hDW.trans inter_subset_right) he) he he_inj

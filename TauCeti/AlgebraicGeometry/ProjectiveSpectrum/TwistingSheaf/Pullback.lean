@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 
@@ -256,3 +257,33 @@ instance isIso_pullbackTwistingSheafMap (f : homogeneousSubmodule R M →+*ᵍ �
     (ι_mem_homogeneousSubmodule R M) (iSup_basicOpen_ι_eq_top R M id (by simp)) n
 
 end TauCeti.SymmetricAlgebra
+
+namespace AlgebraicGeometry.Proj
+
+open TauCeti.SymmetricAlgebra TauCeti.GradedAlgebra
+
+variable (R S M : Type u) [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommMonoid M] [Module R M]
+
+/-- Pulling a twist back to the projective spectrum of the scalar-extended symmetric algebra
+gives the twist of the same degree. -/
+def pullbackTwistingSheafSymmetricBaseChangeIso (m : ℤ) :
+    (Scheme.Modules.pullback ((symmetricAlgebraScalarTensorIso R S M).hom ≫
+      baseChangeProjection (homogeneousSubmodule R M) S)).obj
+      (twistingSheaf (homogeneousSubmodule R M) m) ≅
+    twistingSheaf (homogeneousSubmodule S (S ⊗[R] M)) m :=
+  (Scheme.Modules.pullbackCongr
+    (symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection R S M)).app _ ≪≫
+      asIso (pullbackTwistingSheafMap _ _ m)
+
+/-- The base-change isomorphism acts by the twisting-sheaf comparison for the coefficient map,
+after transport along the projective coordinate comparison. -/
+@[simp]
+theorem pullbackTwistingSheafSymmetricBaseChangeIso_hom (m : ℤ) :
+    (pullbackTwistingSheafSymmetricBaseChangeIso R S M m).hom =
+      (Scheme.Modules.pullbackCongr
+        (symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection R S M)).hom.app
+        (twistingSheaf (homogeneousSubmodule R M) m) ≫ pullbackTwistingSheafMap _ _ m := by
+  simp [pullbackTwistingSheafSymmetricBaseChangeIso]
+
+end AlgebraicGeometry.Proj
