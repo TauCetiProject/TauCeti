@@ -440,7 +440,7 @@ open DirectSum in
 variable (I) in
 /-- The degree-`n` summand of `gr_I R`, as an `R ⧸ I`-submodule. These submodules form the
 internal grading `Ideal.AssociatedGraded.instGradedAlgebraGrade` of `gr_I R` over `R ⧸ I`. -/
-@[expose] noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
+noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
   __ := (summand R I.GradedPiece n).toAddSubmonoid
   smul_mem' := by
     intro c x hx
@@ -470,16 +470,18 @@ theorem grade_toAddSubmonoid (n : ℕ) :
 /-- **The internal grading of the associated graded ring over `R ⧸ I`.** The degree-`n`
 summands `Ideal.AssociatedGraded.grade I n` grade `gr_I R` as an `R ⧸ I`-algebra, so that
 constructions taking an internal grading, such as the projective spectrum, apply to `gr_I R`. -/
-noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) :=
+@[no_expose] noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) :=
   -- The underlying additive submonoids are definitionally those of the direct-sum grading.
   { (inferInstance : GradedAlgebra (DirectSum.summand R I.GradedPiece)) with }
 
 /-- `R ⧸ I`-submodules of `gr_I R` form additive subgroups of the associated graded ring.
-Provided explicitly so constructions such as `AlgebraicGeometry.Proj` find `AddSubgroupClass`
-for the quotient grading `Ideal.AssociatedGraded.grade` directly. -/
+This instance lets constructions such as `AlgebraicGeometry.Proj` use the quotient grading. -/
 instance instAddSubgroupClassSubmoduleQuotient :
     @AddSubgroupClass (Submodule (R ⧸ I) I.AssociatedGraded) I.AssociatedGraded
       (DirectSum.commRing I.GradedPiece).toSubNegMonoid _ :=
+  -- For the additive structure fixed by Proj, search via Submodule.addSubgroupClass fails
+  -- to infer the family of additive groups on the quotients I.GradedPiece i. Use the
+  -- additive group from DirectSum.commRing and the module from instAlgebraQuotient.
   @Submodule.addSubgroupClass (R ⧸ I) I.AssociatedGraded
     (Ideal.Quotient.commRing I).toRing (DirectSum.commRing I.GradedPiece).toAddCommGroup
     Algebra.toModule
@@ -489,8 +491,8 @@ coordinate of the external direct sum. -/
 @[simp]
 theorem coe_decompose_grade (x : I.AssociatedGraded) (n : ℕ) :
     (DirectSum.decompose (grade I) x n : I.AssociatedGraded) =
-      DirectSum.of I.GradedPiece n (x n) :=
-  DirectSum.coe_decompose_summand (R := R) x n
+      DirectSum.of I.GradedPiece n (x n) := by
+  exact DirectSum.coe_decompose_summand (R := R) x n
 
 end AssociatedGraded
 
