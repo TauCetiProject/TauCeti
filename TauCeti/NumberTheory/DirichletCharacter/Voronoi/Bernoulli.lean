@@ -36,7 +36,8 @@ open scoped MonoidAlgebra
 namespace DirichletCharacter
 
 /-- Before cancellation, the two expressions scaled by `m` agree modulo `m²`. -/
-private theorem sq_dvd_mul_bernoulli_sub_floor_sum {R : Type*} [CommRing R] {N m c : ℕ} [NeZero N]
+private theorem sq_dvd_mul_sum_primorialBernoulli_sub_floor_sum
+    {R : Type*} [CommRing R] {N m c : ℕ} [NeZero N]
     (χ : DirichletCharacter R N) (hc : c.Coprime (N * m)) (e : ℕ) :
     (m : R) ^ 2 ∣ (m : R) *
       ((χ c * c ^ (e + 1) - 1) * (((e + 2)! / primorial (e + 2) : ℕ) : R) *
@@ -70,7 +71,8 @@ private theorem sq_dvd_mul_bernoulli_sub_floor_sum {R : Type*} [CommRing R] {N m
 `∑ᵤ χ(u) (e+2)! N^(e+1) B_(e+1)(⟨u⟩/N)` times `χ(c)c^(e+1) − 1` is congruent modulo `m` to
 `(e+2)! (e+1) χ(c)c^e N` times the floor sum `∑_{t < N*m} χ(t)t^e ⌊ct/(Nm)⌋`. Both sums
 use the original character at level `N`. No torsion-freeness of the coefficient ring is needed. -/
-theorem dvd_mul_bernoulli_sub_floor_sum {R : Type*} [CommRing R] {N m c : ℕ} [NeZero N]
+theorem dvd_mul_sum_primorialBernoulli_sub_floor_sum
+    {R : Type*} [CommRing R] {N m c : ℕ} [NeZero N]
     (χ : DirichletCharacter R N) (hc : c.Coprime (N * m)) (e : ℕ) :
     (m : R) ∣
       (χ c * c ^ (e + 1) - 1) * (((e + 2)! / primorial (e + 2) : ℕ) : R) *
@@ -90,7 +92,7 @@ theorem dvd_mul_bernoulli_sub_floor_sum {R : Type*} [CommRing R] {N m c : ℕ} [
       simpa only [ψ, f, MulChar.ofUnitHom_coe, MonoidHom.coe_toHomUnits, MonoidAlgebra.lift_of]
         using MulChar.coe_comp_coeHom_apply χ u
     · simp [MulChar.map_nonunit _ hx]
-  obtain ⟨z, hz⟩ := sq_dvd_mul_bernoulli_sub_floor_sum ψ hc e
+  obtain ⟨z, hz⟩ := sq_dvd_mul_sum_primorialBernoulli_sub_floor_sum ψ hc e
   -- Cancel `m` before specializing to a ring where its image might be a zero divisor.
   refine ⟨f z, ?_⟩
   rw [pow_two, mul_assoc (m : ℤ[U]) (m : ℤ[U]) z] at hz
