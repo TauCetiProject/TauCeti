@@ -102,6 +102,16 @@ theorem straightCircleHom_injective {u : Fin 2 → ℤ} (hu : IsCoprime (u 0) (u
     _ = a • (u 0 • g) + b • (u 1 • g) := by rw [add_smul, mul_smul, mul_smul]
     _ = 0 := by rw [h0, h1, smul_zero, smul_zero, add_zero]
 
+/-- The straight circle of direction `(1, 0)` consists of the points with vanishing second
+coordinate. -/
+theorem mem_straightCircle_one_zero_iff {x : Fin 2 → G} :
+    x ∈ straightCircle G ![1, 0] ↔ x 1 = 0 := by
+  refine ⟨?_, fun h ↦ ⟨x 0, ?_⟩⟩
+  · rintro ⟨g, rfl⟩
+    simp
+  · ext i
+    fin_cases i <;> simp [h]
+
 /-! ### Intersections of two straight circles -/
 
 section Inf

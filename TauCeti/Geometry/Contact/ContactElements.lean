@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Contact.Pullback
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 

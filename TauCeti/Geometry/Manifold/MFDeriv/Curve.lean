@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -294,6 +295,16 @@ theorem curveVelocityWithin_map
   rw [curveVelocityWithin_apply, curveVelocityWithin_apply]
   rw [mfderiv_comp_mfderivWithin t hf hγ hs.uniqueMDiffWithinAt]
   rfl
+
+/-- The velocity of the image of a curve under a differentiable map is the differential of the
+map applied to the velocity of the curve: the `s = Set.univ` case of `curveVelocityWithin_map`. -/
+theorem curveVelocity_map
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
+    (hf : MDifferentiableAt I J f (γ t)) (hγ : MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) :
+    curveVelocity J (f ∘ γ) t = mfderiv I J f (γ t) (curveVelocity I γ t) := by
+  simpa only [curveVelocityWithin_univ] using
+    curveVelocityWithin_map hf uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt
 
 /-- A continuous linear map out of the scalar model is determined by its value at `1`; this is the
 shape in which Mathlib's integral-curve API presents the velocity of a curve. -/
@@ -630,6 +641,23 @@ theorem curveVelocity_comp_add_right (γ : 𝕜 → M) (t c : 𝕜) :
   rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hshift,
     mfderiv_zero_of_not_mdifferentiableAt hγ]
   exact (zero_apply _).trans (zero_apply _).symm
+
+variable (I) in
+/-- Dividing the parameter by `c` scales the velocity by `c⁻¹`, also at nondifferentiable
+points and when `c = 0`. -/
+theorem curveVelocity_comp_div (γ : 𝕜 → M) (c t : 𝕜) :
+    curveVelocity I (fun s ↦ γ (s / c)) t = c⁻¹ • curveVelocity I γ (t / c) := by
+  have harg (s : 𝕜) : 0 + c⁻¹ • s = s / c := by
+    rw [zero_add, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  have hcurve : (fun s : 𝕜 ↦ γ (0 + c⁻¹ • s)) = fun s ↦ γ (s / c) :=
+    funext fun s ↦ congrArg γ (harg s)
+  -- Both tangent fibres are definitionally the model space, so the curve rewrite
+  -- can use a fixed target type.
+  change (curveVelocity I (fun s ↦ γ (s / c)) t : E) =
+    (c⁻¹ • curveVelocity I γ (t / c) : E)
+  rw [← hcurve, ← harg t]
+  simpa only [curveVelocity_apply] using
+    (mfderiv_comp_const_add_smul_apply (I := I) γ 0 t c⁻¹ (1 : 𝕜))
 
 /-- Reflecting the parameter negates the velocity, including at nondifferentiable points. -/
 theorem curveVelocity_comp_const_sub (γ : 𝕜 → M) (d t : 𝕜) :

@@ -15,7 +15,11 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 ## Main results
 
 * `SimpleGraph.Subgraph.encard_edgeSet_map`: mapping a subgraph along an injective graph
-  homomorphism preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`.
+  homomorphism preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
+  `SimpleGraph.Subgraph.ncard_edgeSet_map` its `Set.ncard`.
+* `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
+  of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
+  preserves their numbers of edges.
 -/
 
 public section
@@ -31,4 +35,44 @@ theorem encard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H
     (M.map f).edgeSet.encard = M.edgeSet.encard := by
   rw [Subgraph.edgeSet_map, (Sym2.map.injective hf).encard_image]
 
+/-- Mapping a subgraph along an injective graph homomorphism preserves the `Set.ncard` of its edge
+set. -/
+theorem ncard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (hf : Function.Injective f) (M : G.Subgraph) :
+    (M.map f).edgeSet.ncard = M.edgeSet.ncard := by
+  rw [Subgraph.edgeSet_map, Set.ncard_image_of_injective _ (Sym2.map.injective hf)]
+
 end SimpleGraph.Subgraph
+
+namespace SimpleGraph
+
+variable {V W : Type*}
+
+/-- Subgraphs of the induced graph `G.induce s` correspond to the subgraphs of `G` whose vertices
+lie in `s`, by mapping along the inclusion `G.induce s ↪g G`. -/
+@[expose, simps]
+def subgraphInduceEquiv (G : SimpleGraph V) (s : Set V) :
+    (G.induce s).Subgraph ≃ {M : G.Subgraph // M.verts ⊆ s} where
+  toFun M := ⟨M.map (Embedding.induce s).toHom, by rintro _ ⟨v, -, rfl⟩; exact v.property⟩
+  invFun M := M.val.comap (Embedding.induce s).toHom
+  left_inv M := by
+    ext v
+    · simp
+    · simpa [Relation.Map] using fun h ↦ M.adj_sub h
+  right_inv M := by
+    ext v w
+    · simpa using fun h ↦ M.property h
+    · simp only [Subgraph.map_adj, Subgraph.comap_adj, Relation.Map]
+      refine ⟨?_, fun h ↦ ⟨⟨v, M.property (M.val.edge_vert h)⟩,
+        ⟨w, M.property (M.val.edge_vert h.symm)⟩, ⟨M.val.adj_sub h, h⟩, rfl, rfl⟩⟩
+      rintro ⟨_, _, ⟨-, h⟩, rfl, rfl⟩
+      exact h
+
+/-- The subgraph of `G` corresponding to a subgraph `M` of `G.induce s` has as many edges as `M`. -/
+theorem ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
+    (M : (G.induce s).Subgraph) :
+    (G.subgraphInduceEquiv s M).val.edgeSet.ncard = M.edgeSet.ncard := by
+  rw [subgraphInduceEquiv_apply_coe]
+  exact Subgraph.ncard_edgeSet_map _ (Embedding.induce (G := G) s).injective M
+
+end SimpleGraph

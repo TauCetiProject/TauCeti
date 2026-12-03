@@ -1085,7 +1085,7 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible (ω : Sympl
       contDiffAt_hamiltonianS := hcyl.contDiffAt_hamiltonianS
       contDiffAt_hamiltonianT := hcyl.contDiffAt_hamiltonianT }
   have h₀ := ω.isFredholm_floerSobolevOperator_of_cylindrical hω hcyl₀ hu.continuous hXm hHm
-    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp
+    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp le_rfl ENNReal.ofNat_ne_top
   -- Deforming the almost complex structures from `i` to `J` keeps the operator Fredholm.
   exact (isFredholm_floerSobolevOperator_iff_of_cylindrical_data ω hcyl₀ hcyl contDiff_const hKs
     hKt hJ hKs hKt (fun _ _ ↦ ω.compatible_ofComplexModule_of_forall_eq_im_inner hω) hJc hu hXm
@@ -1174,6 +1174,7 @@ private theorem isFredholm_floerSobolevOperator_and_index_eq_zero
     rw [sliceDefect_comp_snd_eq_zero hx]
     exact tendstoUniformlyOn_const (0 : ℝ → F) l (Icc 0 1)
   have hinv := isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt ω hX hH hHp hx hxp hω hnd
+    le_rfl ENNReal.ofNat_ne_top
   have hcyl := Floer.isCylindricalNearEnds_comp_snd
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R := 0) contDiff_const hH₂
     (fun w : ℝ × ℝ ↦ x w.2)

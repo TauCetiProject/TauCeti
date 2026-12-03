@@ -125,7 +125,7 @@ module. -/
 theorem coe_decompose_submodule (p : ι) (x : U) :
     ((decompose (G.submodule U hU).piece x p : U) : M) = decompose G.piece (x : M) p :=
   DirectSum.map_decompose_restrict G.piece (G.submodule U hU).piece (U.subtype.restrictScalars R)
-    (fun _ _ ↦ Iff.rfl) p x
+    (fun _ _ ↦ id) p x
 
 /-- The inclusion of a homogeneous submodule has degree zero. -/
 theorem isHomogeneous_subtype [AddMonoid ι] :

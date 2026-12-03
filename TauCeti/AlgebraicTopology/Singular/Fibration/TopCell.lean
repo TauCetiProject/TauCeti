@@ -145,10 +145,10 @@ lemma preimageSkeletonPairToComplFiber_fst (n : ℕ) {b : B} (hb : b ∉ (skelet
     TopPair.Hom.fst (preimageSkeletonPairToComplFiber p C n hb) = 𝟙 _ :=
   (rfl)
 
-/-- The identity of `E` sends the part over `skeletonLT C n` off the fibre over the centre of an
-`n`-cell: this is the condition for it to be a map of pairs `(E, p⁻¹(Xⁿ⁻¹)) ⟶ (E, E ∖ p⁻¹(b))`. -/
-lemma mapsTo_preimage_skeletonLT_compl_fiber (n : ℕ) (j : cell C n) :
-    MapsTo (𝟙 E) (p ⁻¹' (skeletonLT C n : Set B)) (p ⁻¹' {map n j 0})ᶜ :=
+/-- The part of `E` over `skeletonLT C n` misses the fibre over the centre of an `n`-cell: this is
+the condition for the identity of `E` to be a map of pairs `(E, p⁻¹(Xⁿ⁻¹)) ⟶ (E, E ∖ p⁻¹(b))`. -/
+lemma preimage_skeletonLT_subset_compl_fiber (n : ℕ) (j : cell C n) :
+    p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ :=
   fun _ hx h ↦ map_zero_notMem_skeletonLT j (mem_singleton_iff.1 h ▸ hx)
 
 variable (p C) in
@@ -157,7 +157,7 @@ centre `χⱼ(0)` of an `n`-cell `j`. -/
 abbrev preimageSkeletonLTToComplFiber (n : ℕ) (j : cell C n) :
     TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B)) ⟶
       TopPair.ofSubset (p ⁻¹' {map n j 0})ᶜ :=
-  TopPair.ofSubsetMap (𝟙 E) (mapsTo_preimage_skeletonLT_compl_fiber n j)
+  TopPair.ofSubsetMap (𝟙 E) (preimage_skeletonLT_subset_compl_fiber n j)
 
 end Pairs
 
@@ -458,7 +458,7 @@ variable [T2Space B] {n : ℕ}
 
 /-- Over the `n`-skeleton, the complement of the fibre over the centre of the `n`-cell `j` is the
 part over the punctured skeleton. -/
-private lemma preimage_skeletonDiffCenter_eq {j : cell C n}
+lemma preimage_skeletonDiffCenter_eq {j : cell C n}
     (hB : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ) :
     p ⁻¹' skeletonDiffCenter j = (p ⁻¹' {map n j 0})ᶜ := by
   ext x
@@ -549,8 +549,7 @@ complex `C ⊆ B` whose `n`-skeleton `Xⁿ = skeletonLT C (n + 1)` is all of `B`
 module `M`. -/
 theorem isIso_singularHomologyMap_preimageSkeletonLTToComplFiber (k : ℕ) :
     IsIso (TopPair.singularHomologyMap (preimageSkeletonLTToComplFiber p C n j) M k) := by
-  have hsub : p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ :=
-    mapsTo_preimage_skeletonLT_compl_fiber n j
+  have hsub := preimage_skeletonLT_subset_compl_fiber (p := p) n j
   have hz (m : ℕ) := (TopPair.isZero_singularHomology_ofInclusion_congr M
     (preimage_mono (f := p) (skeletonLT_subset_skeletonDiffCenter j)) hsub
     (preimage_skeletonDiffCenter_eq hB) rfl m).1
@@ -578,7 +577,7 @@ theorem livesOverFundamentalClass_iff_singularHomologyπ_ne_zero {k : ℕ}
         (((TopPair.ofSubset (p ⁻¹' (skeletonLT C n : Set B))).singularHomologyπ M k).hom α) =
       (fiberLocalization M p (map n j 0) k).hom α :=
     congrArg (fun g ↦ g.hom α) (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id M
-      (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j) k)
+      (preimage_skeletonLT_subset_compl_fiber (p := p) n j) k)
   rw [livesOverFundamentalClass_iff, ← h', not_iff_not]
   exact ((ModuleCat.mono_iff_injective _).1 inferInstance).eq_iff' (map_zero _)
 

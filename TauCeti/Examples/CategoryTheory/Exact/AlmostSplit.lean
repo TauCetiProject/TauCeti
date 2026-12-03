@@ -10,10 +10,10 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.ZMod.LocalRing
+public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
 public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.RingTheory.LocalRing.Module
-import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.CategoryTheory.Exact.Abelian
 import TauCeti.Data.ZMod.Nilpotent
@@ -99,6 +99,12 @@ instance : IsLocalRing (End (residueFG R)) := by
   -- `(residueFG R).obj` is `ModuleCat.of R (R ⧸ maximalIdeal R)`, whose carrier is
   -- `R ⧸ maximalIdeal R` by definition.
   exact FGModuleCat.isLocalRing_end_iff.mpr ‹IsLocalRing (Module.End R (R ⧸ maximalIdeal R))›
+
+variable (R) in
+/-- The residue field of a local ring is indecomposable in `mod R`: its endomorphism ring is
+local. -/
+theorem indecomposable_residueFG : Indecomposable (residueFG R) :=
+  indecomposable_of_isLocalRing_end
 
 /-- The sequence `0 ⟶ R/𝔪 ⟶ R ⟶ R/𝔪 ⟶ 0` of finitely generated modules, whose first map is
 multiplication by a generator `ε` of the maximal ideal with `ε * ε = 0` and whose second map is the

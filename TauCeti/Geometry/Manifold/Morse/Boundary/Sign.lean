@@ -516,24 +516,8 @@ theorem continuousWithinAt_trajectoryComparison (hf : IsMorse 𝓘(ℝ, E) f) {y
   have h₁ := (hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf
     (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) hy₀.1).mono
     (inter_subset_left (t := hX.flow.stableSet q))
-  -- Near `y₀` on `W^s(q)`, the normal coordinates are, at one time `T` of linear forward flow,
-  -- `e^{-T}` times the coordinates of negative weight of the derivative of `h = φq ∘ Φ_T`.
-  obtain ⟨T, hT⟩ := hX.exists_eventually_mem_linearForwardTimes hφq hy₀.2
-  have hT₀ : T ∈ hX.linearForwardTimes φq y₀ := hT.self_of_nhds hy₀.2
-  have hCh : ContinuousWithinAt
-      (fun y ↦ (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord).comp
-        ((mvfderiv 𝓘(ℝ, E) (φq.toChart ∘ hX.flow T) y).comp (hX.unstableFrame φp y)))
-      (hX.flow.unstableSet p ∩ hX.flow.stableSet q) y₀ :=
-    continuousWithinAt_const.clm_comp
-      ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf
-        ((contMDiffAt_toChart_comp_flow ((hX.mem_linearForwardTimes φq).1 hT₀).1).of_le
-          (by norm_cast)) hy₀.1).mono
-        (inter_subset_left (t := hX.flow.stableSet q)))
-  have h₂ : ContinuousWithinAt (fun y ↦ (hX.stableNormal φq y).comp (hX.unstableFrame φp y))
-      (hX.flow.unstableSet p ∩ hX.flow.stableSet q) y₀ := by
-    refine hCh.congr_of_eventuallyEq_of_mem ?_ hy₀
-    filter_upwards [nhdsWithin_le_nhds hT, self_mem_nhdsWithin] with y hyT hy
-    rw [stableNormal_eq_comp_mvfderiv hφq (hyT hy.2), ContinuousLinearMap.comp_assoc]
+  -- The normal coordinates of `W^s(q)` along the unstable frame.
+  have h₂ := hX.continuousWithinAt_stableNormal_comp_unstableFrame hφp hφq hf hy₀
   rw [trajectoryComparison_eq_prodL]
   exact (ContinuousLinearMap.prodL ℝ).continuous.continuousAt.comp_continuousWithinAt
     (h₁.prodMk h₂)

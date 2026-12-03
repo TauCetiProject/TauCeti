@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -377,6 +377,19 @@ theorem planarTwoFormCoeff_inj {U : Opens ℂ} {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {η₁ η₂ : RoughForm 𝓘(ℝ, ℂ) U F 2} :
     planarTwoFormCoeff η₁ = planarTwoFormCoeff η₂ ↔ η₁ = η₂ :=
   planarTwoFormCoeff_injective.eq_iff
+
+/-- A planar alternating two-form vanishes at a point exactly when its coefficient
+in the real coordinate frame does. -/
+@[simp]
+theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
+    planarTwoFormCoeff η z = 0 ↔ η z = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · conv_lhs => rw [roughForm_two_eq_wedgeWith_complexDx_wedge_complexDy η]
+    ext v
+    rw [RoughForm.wedgeWith_ofFunction_mpullback_apply, h]
+    simp
+  · simp only [planarTwoFormCoeff_apply, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
 
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]

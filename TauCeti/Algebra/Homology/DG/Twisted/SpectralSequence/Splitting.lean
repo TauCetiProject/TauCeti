@@ -48,6 +48,8 @@ differential of the homogeneous component of that element one degree lower.
 * `TauCeti.shiftedModuleComplexHomologyEquiv_homologyπ`: the identification sends the class of a
   cycle to its class in `H(ℳ)`, and `TauCeti.shiftedModuleComplexHomologyEquiv_symm_mk`: its
   inverse sends the class of a homogeneous cycle of `ℳ` to the class of the corresponding cycle.
+* `TauCeti.isZero_shiftedModuleComplex_homology_iff`: the cohomology of the shifted complex
+  vanishes in degree `n` exactly when `H^{n + p}(ℳ)` does.
 
 ## References
 
@@ -535,6 +537,14 @@ theorem shiftedModuleComplexHomologyEquiv_symm_mk (p n : ℤ) (z : hM.cycles)
   apply Subtype.ext
   rw [shiftedModuleComplexHomologyEquiv_homologyπ]
   exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
+
+/-- The cohomology of `shiftedModuleComplex hM p` vanishes in degree `n` exactly when the piece
+`H^{n + p}(ℳ)` of the cohomology of `ℳ` does. -/
+theorem isZero_shiftedModuleComplex_homology_iff (p n : ℤ) :
+    IsZero ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology n) ↔
+      hM.cohomologyGrading (n + p) = ⊥ := by
+  rw [ModuleCat.isZero_iff_subsingleton, ← Submodule.subsingleton_iff_eq_bot]
+  exact (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n).toEquiv.subsingleton_congr
 
 end Cohomology
 

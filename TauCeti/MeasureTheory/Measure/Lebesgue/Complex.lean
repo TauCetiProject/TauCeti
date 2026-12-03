@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.Coordinates
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -51,6 +52,8 @@ nonnegative function over the disc is at most its integral over any square `‖z
 (`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`).
 Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
 (`Complex.integral_comp_mul_left_of_norm_eq_one`).
+Reflection across the imaginary axis transports integrability and integrals along preimages
+(`Complex.integrableOn_comp_negConj_preimage`, `Complex.setIntegral_preimage_negConj`).
 -/
 
 public section
@@ -65,6 +68,23 @@ theorem MeasurableSet.reProdIm {s t : Set ℝ} (hs : MeasurableSet s) (ht : Meas
   exact (Complex.continuous_re.measurable hs).inter (Complex.continuous_im.measurable ht)
 
 namespace Complex
+
+/-- Reflection across the imaginary axis preserves integrability on the preimage of a set. -/
+theorem integrableOn_comp_negConj_preimage {E : Type*} [NormedAddCommGroup E]
+    (g : ℂ → E) (s : Set ℂ) :
+    IntegrableOn (fun z ↦ g (-starRingEnd ℂ z)) ((negConjLIE : ℂ → ℂ) ⁻¹' s) ↔
+      IntegrableOn g s := by
+  simpa only [Function.comp_def, negConjLIE_apply] using
+    negConjLIE.measurePreserving.integrableOn_comp_preimage
+      negConjLIE.toHomeomorph.measurableEmbedding (f := g) (s := s)
+
+/-- A set integral over the reflected preimage of a set equals the original set integral. -/
+theorem setIntegral_preimage_negConj {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℂ → E) (s : Set ℂ) :
+    ∫ z in (negConjLIE : ℂ → ℂ) ⁻¹' s, g (-starRingEnd ℂ z) = ∫ z in s, g z := by
+  simpa only [Function.comp_def, negConjLIE_apply] using
+    negConjLIE.measurePreserving.setIntegral_preimage_emb
+      negConjLIE.toHomeomorph.measurableEmbedding g s
 
 /-- Mathlib's measurable equivalence `ℂ ≃ᵐ ℝ × ℝ`, along which `volume` is preserved, is the map
 `equivRealProdCLM`. -/
@@ -313,5 +333,37 @@ theorem volume_preserving_complexToRealPi {ι : Type*} [Fintype ι] :
     (volume_preserving_complexToRealEuclidean (ι := ι)) using 1
   ext z k
   simp
+
+/-- The real coordinates `(x, y) ↦ (xᵢ + yᵢ i)ᵢ` of `ℂⁿ`, from the product of two real Euclidean
+spaces. -/
+noncomputable def euclideanReImEquiv (n : ℕ) :
+    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃L[ℝ] (Fin n → ℂ) :=
+  ((EuclideanSpace.equiv (Fin n) ℝ).prodCongr (EuclideanSpace.equiv (Fin n) ℝ)).trans
+    ((show ((Fin n → ℝ) × (Fin n → ℝ)) ≃ₗ[ℝ] (Fin n → ℝ × ℝ) from
+      { (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm.toEquiv with
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }).toContinuousLinearEquiv.trans
+      (ContinuousLinearEquiv.piCongrRight fun _ ↦ Complex.equivRealProdCLM.symm))
+
+@[simp]
+theorem euclideanReImEquiv_apply (n : ℕ)
+    (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    euclideanReImEquiv n p i = ⟨p.1 i, p.2 i⟩ := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_fst (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).1 i = (z i).re := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_snd (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).2 i = (z i).im := (rfl)
+
+/-- The real coordinates `TauCeti.euclideanReImEquiv` preserve volume. -/
+theorem measurePreserving_euclideanReImEquiv (n : ℕ) :
+    MeasurePreserving (euclideanReImEquiv n) volume volume := by
+  have h₁ := (PiLp.volume_preserving_ofLp (Fin n)).prod (PiLp.volume_preserving_ofLp (Fin n))
+  have h₂ := (volume_measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm
+  have h₃ := volume_preserving_pi fun _ : Fin n ↦ Complex.measurePreserving_equivRealProdCLM_symm
+  exact h₃.comp (h₂.comp h₁)
 
 end TauCeti

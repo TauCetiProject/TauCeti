@@ -40,6 +40,9 @@ pro-`p` group by a free pro-`p` group, the transgression is an isomorphism, and 
 * `TauCeti.ContCohomology.mem_H1ConjInvariants_iff_of_smul_eq_self`: for trivial coefficients, a
   class in `H¹(N, M)` is conjugation-invariant exactly when the continuous homomorphism `N → M` it
   represents is constant on the conjugacy classes of `G` in `N`.
+* `TauCeti.ContCohomology.mem_range_explicitResConj1_iff_exists_extension`: an invariant
+  character of `N` is a restriction from `H¹(G, M)` exactly when it extends to a continuous
+  character of `G`.
 * `TauCeti.ContCohomology.H1ConjInvariantsEquivOfSmulEqSelf`: for trivial `T1Space` coefficients
   killed by `p` and a normal subgroup `N`, `H¹(N, M)^G` is the group of continuous homomorphisms
   `N ⧸ Nᵖ[N, G] → M`.
@@ -91,6 +94,25 @@ theorem mem_H1ConjInvariants_iff_of_smul_eq_self {x : H1 N M} :
   | _ c =>
     rw [mk_mem_H1ConjInvariants_iff_of_smul_eq_self htriv]
     simp only [H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply, EmbeddingLike.apply_eq_iff_eq]
+
+/-- **Restrictions are the extendable characters.** For trivial coefficients, a
+conjugation-invariant class of `H¹(N, M)`, that is an invariant continuous character
+`χ : N → M`, is a restriction from `H¹(G, M)` exactly when `χ` is the restriction of a continuous
+character `G → M`. -/
+theorem mem_range_explicitResConj1_iff_exists_extension (y : H1ConjInvariants G M N) :
+    y ∈ (explicitResConj1 G M N).range ↔
+      ∃ ψ : G →ₜ* Multiplicative M, ψ.comp (ContinuousMonoidHom.subgroupSubtype N) =
+        Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)) := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨Additive.toMul (H1EquivOfSmulEqSelf htriv x), by
+      rw [coe_explicitResConj1, H1EquivOfSmulEqSelf_explicitRes1 htriv]⟩
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨(H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul ψ), Subtype.ext ?_⟩
+    apply (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).injective
+    apply Additive.toMul.injective
+    rw [coe_explicitResConj1, H1EquivOfSmulEqSelf_explicitRes1 htriv, AddEquiv.apply_symm_apply]
+    exact hψ
 
 /-! ### Coefficients killed by `p`: characters of `N ⧸ Nᵖ[N, G]` -/
 

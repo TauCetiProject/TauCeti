@@ -54,6 +54,7 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   group into a commutative monoid to `Nat.card G` yields the trivial homomorphism.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
+* `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
 * `IsOfFinOrder.dvd_orderOf_pow_iff`, and its additive counterpart: divisibility of the order of
   a power as non-divisibility of its exponent by a prime power at each prime of `f`.
 * `IsConj.orderOf_eq`, and its additive counterpart: conjugate elements of a monoid have the same
@@ -85,6 +86,9 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   `x ^ n = 1` is determined by its powers `x ^ ordCompl[ℓ] n` at the primes `ℓ ∣ n`.
 * `TauCeti.exists_forall_pow_ne_of_not_isOfFinOrder`, and its additive counterpart: an element `H`
   of infinite order has `H ^ k ≠ a` for all large `k`.
+* `TauCeti.zpow_injOn_Ico_orderOf`, and its additive counterpart: integer exponents in
+  `[0, orderOf x)` give distinct powers of `x`, the integer-exponent form of Mathlib's
+  `pow_injOn_Iio_orderOf`.
 * `TauCeti.mul_pow_eq_of_sq_eq_one`: in a commutative monoid, exponents of elements squaring to
   `1` only matter modulo `2`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
@@ -129,6 +133,16 @@ theorem orderOf_eq_of_isRegular {M : Type*} [Monoid M] {a x y : M}
   · exact ha.left (by simpa [hy] using (h.pow_right k).eq)
 
 end SemiconjBy
+
+/-- If the order of `x` divides a power of a prime `p`, and `x ^ (p ^ k) ≠ 1`, then
+`p ^ (k + 1)` divides the order of `x`. -/
+theorem Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one {M : Type*} [Monoid M] {p n k : ℕ}
+    (hp : p.Prime) {x : M} (horder : orderOf x ∣ p ^ n) (hne : x ^ (p ^ k) ≠ 1) :
+    p ^ (k + 1) ∣ orderOf x := by
+  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp).mp horder
+  rw [ne_eq, ← orderOf_dvd_iff_pow_eq_one, hj, Nat.pow_dvd_pow_iff_le_right hp.one_lt] at hne
+  rw [hj]
+  exact pow_dvd_pow p (by omega)
 
 namespace IsOfFinOrder
 
@@ -350,6 +364,17 @@ theorem exists_forall_pow_ne_of_not_isOfFinOrder {G : Type*} [LeftCancelMonoid G
   exact Filter.eventually_atTop.1 (Nat.cofinite_eq_atTop ▸
     (injective_pow_iff_not_isOfFinOrder.2 hH).tendsto_cofinite.eventually
       (Filter.eventually_cofinite_ne a))
+
+/-- Integer exponents in `[0, orderOf x)` give distinct powers of `x`. This is Mathlib's
+`pow_injOn_Iio_orderOf` for integer exponents. -/
+@[to_additive /-- Integer coefficients in `[0, addOrderOf x)` give distinct multiples of `x`.
+This is Mathlib's `nsmul_injOn_Iio_addOrderOf` for integer coefficients. -/]
+theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
+    (Set.Ico 0 (orderOf x : ℤ)).InjOn (x ^ ·) := by
+  intro s hs t ht heq
+  rw [Set.mem_Ico] at hs ht
+  exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
+    (by rw [abs_lt]; omega))).symm
 
 /-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
 whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/

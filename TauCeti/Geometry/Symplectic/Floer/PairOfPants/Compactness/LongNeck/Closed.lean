@@ -68,6 +68,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift`,
   `integral_floerEnergyDensity_image_endShift`: the Floer equation and the energy on the cap of a
   PSS plane piece, read through the translation by the neck length.
+* `isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation`: the Floer
+  equation on the truncation `S_T` of the pair of pants is that of the pair-of-pants perturbation.
+* `Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex`: the capped structures of a
+  fixed neck length are `C²` in the charts of `M`.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -84,7 +88,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 In each case the parameters `Rₖ` need not be bounded. The cylindrical ends of the PSS planes below
 their caps, the bubbles at the bubbling points, the Floer cylinders that break off along the three
-necks and the pole `∞` are not treated here.
+necks and the pole `∞` are not treated here. For smooth solutions, the limits are Floer solutions of
+the limit data and the convergence holds in `C¹`, by
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Regularity`.
 
 ## References
 
@@ -190,25 +196,43 @@ theorem integral_floerEnergyDensity_image_endShift (ω : SmoothTwoForm I M)
   · rw [perturbationPullback_cappedComparisonPerturbation_endShift (hH q) hR (hΩ w hw),
       equivRealProdCLM_symm_stdComplexLineImag]
 
-end TauCeti.SmoothTwoForm
+/-- **The Floer equation on the pair-of-pants piece.** For `R ≥ 2` and `T ≤ R + 1`, at a point `z`
+of the truncation `S_T` of the pair of pants, if `u : ℝ × ℝ → M` solves the Floer equation of the
+comparison family at `z`, then it solves there the Floer equation of the pair-of-pants
+perturbation `TauCeti.Floer.pairOfPantsPerturbation H` for the capped structure
+`TauCeti.SmoothTwoForm.Compatible.cappedAlmostComplex h₀ J hJ 1 T` with neck length `T`, which is
+the pair-of-pants structure on `S_T`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation
+    (ω : SmoothTwoForm I M) {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} {hJ : ∀ q t, ω.Tames (J q t)}
+    {R T : ℝ} (hR : 2 ≤ R) (hRT : T ≤ R + 1) {z : ℝ × ℝ}
+    (hz : equivRealProdCLM.symm z ∈ truncation T) {u : ℝ × ℝ → M}
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedComparisonAlmostComplex J hJ R
+        (equivRealProdCLM.symm z)).almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedAlmostComplex J hJ 1 T (equivRealProdCLM.symm z)).almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap := by
+  have hK := cappedComparisonPerturbation_eq_pairOfPantsPerturbation_of_mem_truncation H hR hRT hz
+  rwa [h₀.cappedComparisonAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ hR hRT hz,
+    ω.perturbedMFDeriv_congr_perturbation u
+      (Ks' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+      (by rw [hK]) (by rw [hK])] at h
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
-
-open Floer
-
-variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
-  {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
-  {e : M → F}
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The capped structures with cutoff parameter `1` and a fixed neck length, read in the chart at
-every point of `M`, are `C²` on the whole plane chart `ℝ × ℝ`, for period-one end structures which
-are `C²` on `ℝ × M`. -/
-private theorem contDiffOn_almostComplexInChartAt_cappedAlmostComplex (h₀ : ω.Compatible J₀)
-    (hJ : ∀ q t, ω.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
+/-- **The capped structures are `C²` in the charts of `M`.** The capped structures with cutoff
+parameter `1` and a fixed neck length `L`, read in the chart at every point of `M`, are `C²` on the
+whole plane chart `ℝ × ℝ`, for period-one end structures which are `C²` on `ℝ × M`. -/
+theorem Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex {ω : SmoothTwoForm I M}
+    {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
     (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
@@ -221,6 +245,19 @@ private theorem contDiffOn_almostComplexInChartAt_cappedAlmostComplex (h₀ : ω
     (J := fun z ↦ h₀.cappedAlmostComplex J hJ 1 L (equivRealProdCLM.symm z))
     (fun z _ x ↦ (h₀.contMDiff_cappedAlmostComplex J hJ hJp hJs contMDiff_const contMDiff_const
       ((equivRealProdCLM.symm.contDiff.contMDiff).comp contMDiff_fst) contMDiff_snd) (z, x)) α
+
+end TauCeti.SmoothTwoForm
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
+
+open Floer
+
+variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
+  {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+  {e : M → F}
 
 /-- **Solutions of the comparison family in a closed manifold converge on the pair of pants,
 uniformly along the long necks.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let
@@ -306,7 +343,7 @@ theorem
       (h₀.cappedAlmostComplex J hJ 1 T (equivRealProdCLM.symm z)).almostComplexStructureAt)
     he he_inj isOpen_thricePuncturedSphereReal hD
     (hDT.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
-    (fun α ↦ (contDiffOn_almostComplexInChartAt_cappedAlmostComplex h₀ hJ hJp hJs T α).mono
+    (fun α ↦ (h₀.contDiffOn_almostComplexInChartAt_cappedAlmostComplex hJ hJp hJs T α).mono
       (prod_mono (subset_univ _) subset_rfl))
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun z hz x ↦
       (contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x 1).of_le (by norm_num))
@@ -335,14 +372,8 @@ theorem
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
       (hfl k) (hint k) (hcurv k) (harea k) Ω
   exact hconv hΩ hΩT (fun k ↦ (hu k).contMDiffOn)
-    (fun k z hz ↦ by
-      have h := hfl k z
-      rwa [h₀.cappedComparisonAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ (hR2 k)
-          (hRT k) (hDT (hΩT hz)),
-        ω.perturbedMFDeriv_congr_perturbation _
-          (Ks' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
-          (hKb k hz 1) (hKb k hz Complex.I)] at h)
+    (fun k z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation
+      h₀ (hR2 k) (hRT k) (hDT (hΩT hz)) (hfl k z))
     (fun k ↦ (hint k).integrableOn.congr_fun (fun z hz ↦
       ω.floerEnergyDensity_congr_perturbation _
         (Ks' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
@@ -443,7 +474,7 @@ theorem
     (J := fun z ↦
       (h₀.cappedAlmostComplex J hJ 1 0 (equivRealProdCLM.symm z)).almostComplexStructureAt)
     he he_inj isOpen_univ hD (subset_univ D)
-    (contDiffOn_almostComplexInChartAt_cappedAlmostComplex h₀ hJ hJp hJs 0)
+    (h₀.contDiffOn_almostComplexInChartAt_cappedAlmostComplex hJ hJp hJs 0)
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1))
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I))
     (fun z _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _) x)

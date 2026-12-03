@@ -7,8 +7,7 @@ module
 
 public import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta
-public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight
+public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -122,7 +121,7 @@ theorem sum_mul_LSeries_rayClassCoeff [Fintype (RayClassGroup 𝔪)] (χ : RayCl
   congr 1
   -- regroup the class expansion of the weight by norm, fibre by fibre
   funext n
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, normCoeff_eq_sum_normFiber,
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, normCoeff_eq_sum_absNormFiber,
     Finset.mul_sum, ← sum_smul_rayClassCoeff χ]
   exact Finset.sum_comm
 

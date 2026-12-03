@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Group.Hom.Conj
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat
 public import TauCeti.Topology.CWComplex.Classical.CWType
-public import TauCeti.Topology.Homotopy.Extension.Basic
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
@@ -36,21 +35,27 @@ base point along `γ`, is `φ`
 This is the existence half of Hatcher's Proposition 1B.9 before the base point is moved; `x` is an
 arbitrary point, and `X` and `Y` lie in independent universes.
 
-When `{x}` is closed and has the homotopy extension property in `X` — as holds at every point of a
-Hausdorff CW complex (`TauCeti.hasHomotopyExtensionProperty_singleton`) — extending a homotopy of
-`f` with trace `γ` at `x` produces a basepoint-preserving map `(X, x) → (Y, y)` inducing `φ` on the
-nose (`TauCeti.HasHomotopyExtensionProperty.exists_mapOfEq_of_subsingleton_homotopyGroup`,
-`TauCeti.exists_mapOfEq`, `TauCeti.exists_mapOfEq_of_cwComplex`). Combined with pointed uniqueness
-(`TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`), this establishes Hatcher's Proposition 1B.9 in
-full generality and its unbased consequence via basepoint change
+At every point `d` of a Hausdorff CW complex `D`, `{d}` is closed and has the homotopy extension
+property (`TauCeti.hasHomotopyExtensionProperty_singleton`), so extending a homotopy with trace
+`γ` at `d` yields a basepoint-preserving map `(D, d) → (Y, y)` realizing `φ` on the nose
+(`TauCeti.exists_mapOfEq`). Precomposing with an unbased homotopy equivalence `X ≃ₕ D` then extends
+pointed realization to any base point `x : X` of an arbitrary path-connected space `X` of CW type,
+with no cofibrancy or separation hypothesis on `X` (`TauCeti.exists_mapOfEq_of_cwType`).
+
+When the source is a path-connected Hausdorff CW complex `C` (or `X` with `[T2Space X]` and
+`[CWComplex (univ : Set X)]`), combining pointed realization with pointed uniqueness
+(`TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`) establishes Hatcher's Proposition 1B.9 and its
+unbased consequence via basepoint change
 (`TauCeti.homotopic_iff_exists_path_fundamentalGroupMulEquivOfPath_of_cwComplex`):
 
-* Pointed homotopy classes `[(X, x₀), (Y, y₀)]_*` correspond bijectively to homomorphisms
-  `π₁(X, x₀) →* π₁(Y, y₀)` (`TauCeti.pointedHomotopyEquivMonoidHom`,
+* For a path-connected Hausdorff CW complex `C` (or `X` with `[CWComplex (univ : Set X)]`) with
+  base point `x₀`, pointed homotopy classes `[(C, x₀), (Y, y₀)]_*` correspond bijectively to
+  homomorphisms `π₁(C, x₀) →* π₁(Y, y₀)` (`TauCeti.pointedHomotopyEquivMonoidHom`,
   `TauCeti.pointedHomotopyEquivMonoidHomOfCWComplex`, and categorically
   `TauCeti.fundamentalGroupFunctor_map_bijective_of_cwComplex`, Hatcher's Proposition 1B.9).
-* Deduced from this when `Y` is path connected, free homotopy classes `[X, Y]` correspond
-  bijectively to conjugacy classes of homomorphisms `π₁(X, x₀) →* π₁(Y, y₀)`
+* Deduced from this when `Y` is path connected, for a path-connected Hausdorff CW complex `C` (or
+  `X` with `[CWComplex (univ : Set X)]`) with base point `x₀`, free homotopy classes `[C, Y]`
+  correspond bijectively to conjugacy classes of homomorphisms `π₁(C, x₀) →* π₁(Y, y₀)`
   (`TauCeti.monoidHomConjSetoid`) via `TauCeti.homotopicQuotientEquivMonoidHomConjQuotient` and
   `TauCeti.homotopicQuotientEquivMonoidHomConjQuotientOfCWComplex`.
 
@@ -81,8 +86,7 @@ cellular model, `X'` and `Y` are lifted to a common universe with `ULift`; `X` i
 * `exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsingleton_homotopyGroup`: every
   homomorphism from `π₁(X, x)` to the fundamental group of a space with vanishing higher
   homotopy groups is induced by a map, up to a change of base point in the target.
-* `TauCeti.HasHomotopyExtensionProperty.exists_mapOfEq_of_subsingleton_homotopyGroup`,
-  `TauCeti.exists_mapOfEq`, `TauCeti.exists_mapOfEq_of_cwComplex`: pointed realization of
+* `TauCeti.exists_mapOfEq` and `TauCeti.exists_mapOfEq_of_cwType`: pointed realization of
   homomorphisms `π₁(X, x₀) →* π₁(Y, y₀)` (Hatcher, Proposition 1B.9, existence).
 * `TauCeti.fundamentalGroupFunctor_map_bijective_of_cwComplex`: in `PointedHomotopyCat`,
   `PointedHomotopyCat.fundamentalGroupFunctor.map` is bijective out of any path-connected Hausdorff
@@ -188,27 +192,7 @@ theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsinglet
 
 /-! ### Pointed existence and classification (Hatcher, Proposition 1B.9) -/
 
-/-- **Pointed maps out of a cofibrantly based CW space realize every `π₁`-homomorphism.** If `X`
-is path connected of CW type, `{x}` is closed with the homotopy extension property in `X`, and
-`πₙ(Y, y) = 0` for `n ≥ 2` (with `X` and `Y` in independent universes and without assuming `Y` is
-path connected), then every homomorphism `φ : π₁(X, x) →* π₁(Y, y)` is induced by a pointed map
-`(X, x) → (Y, y)`. -/
-theorem HasHomotopyExtensionProperty.exists_mapOfEq_of_subsingleton_homotopyGroup
-    {X : Type u} [TopologicalSpace X] [CWType X] [PathConnectedSpace X] {x : X}
-    (hx : HasHomotopyExtensionProperty ({x} : Set X)) (hxc : IsClosed ({x} : Set X))
-    {Y : Type v} [TopologicalSpace Y] {y : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y))
-    (φ : FundamentalGroup X x →* FundamentalGroup Y y) :
-    ∃ (f : C(X, Y)) (hf : f x = y), mapOfEq f hf = φ := by
-  obtain ⟨f₀, γ, hγ⟩ :=
-    exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsingleton_homotopyGroup
-      (fun k hk ↦ by
-        obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hk
-        exact hY n) x φ
-  obtain ⟨f, hf, -, -, hfπ⟩ :=
-    hx.exists_mapOfEq_eq_fundamentalGroupMulEquivOfPath_map hxc f₀ γ
-  exact ⟨f, hf, MonoidHom.ext fun a ↦ (hfπ a).trans (hγ a)⟩
-
-section CW
+section
 
 variable {X : Type u} [TopologicalSpace X] [T2Space X]
 variable {Y : Type v} [TopologicalSpace Y]
@@ -221,18 +205,42 @@ assuming `Y` is path connected) with `πₙ(Y, y₀) = 0` for all `n ≥ 2`. Eve
 theorem exists_mapOfEq {C : Set X} [CWComplex C] [PathConnectedSpace C] {x₀ : C} {y₀ : Y}
     (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
     (φ : FundamentalGroup C x₀ →* FundamentalGroup Y y₀) :
-    ∃ (f : C(C, Y)) (hf : f x₀ = y₀), mapOfEq f hf = φ :=
-  (hasHomotopyExtensionProperty_singleton
-    (notMem_empty _)).exists_mapOfEq_of_subsingleton_homotopyGroup isClosed_singleton hY φ
+    ∃ (f : C(C, Y)) (hf : f x₀ = y₀), mapOfEq f hf = φ := by
+  obtain ⟨f₀, γ, hγ⟩ :=
+    exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsingleton_homotopyGroup
+      (fun k hk ↦ by
+        obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hk
+        exact hY n) x₀ φ
+  obtain ⟨f, hf, -, -, hfπ⟩ :=
+    (hasHomotopyExtensionProperty_singleton
+      (notMem_empty _)).exists_mapOfEq_eq_fundamentalGroupMulEquivOfPath_map isClosed_singleton f₀ γ
+  exact ⟨f, hf, MonoidHom.ext fun a ↦ (hfπ a).trans (hγ a)⟩
 
-/-- **Pointed maps out of a path-connected Hausdorff space with a CW structure on `univ` realize
-every `π₁`-homomorphism (Hatcher, Proposition 1B.9, existence).** -/
-theorem exists_mapOfEq_of_cwComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
-    {x₀ : X} {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
-    (φ : FundamentalGroup X x₀ →* FundamentalGroup Y y₀) :
-    ∃ (f : C(X, Y)) (hf : f x₀ = y₀), mapOfEq f hf = φ :=
-  (hasHomotopyExtensionProperty_singleton_of_cwComplex
-    x₀).exists_mapOfEq_of_subsingleton_homotopyGroup isClosed_singleton hY φ
+end
+
+/-- **Pointed maps out of a path-connected CW space realize every `π₁`-homomorphism.** If `X` is
+path connected of CW type with base point `x`, and `πₙ(Y, y) = 0` for `n ≥ 2` (with `X` and `Y` in
+independent universes and without assuming `Y` is path connected), then every homomorphism
+`φ : π₁(X, x) →* π₁(Y, y)` is induced by a pointed map `(X, x) → (Y, y)`. -/
+theorem exists_mapOfEq_of_cwType
+    {X : Type u} [TopologicalSpace X] [CWType X] [PathConnectedSpace X] {x : X}
+    {Y : Type v} [TopologicalSpace Y] {y : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y))
+    (φ : FundamentalGroup X x →* FundamentalGroup Y y) :
+    ∃ (f : C(X, Y)) (hf : f x = y), mapOfEq f hf = φ := by
+  obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
+  have : PathConnectedSpace D := e.isWeakHomotopyEquivalence.pathConnectedSpace_iff.1 inferInstance
+  let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
+    MulEquiv.ofBijective (mapOfEq e.toFun rfl)
+      (e.isWeakHomotopyEquivalence.mapOfEq_bijective rfl)
+  obtain ⟨f, hf, hfπ⟩ := exists_mapOfEq hY (φ.comp eπ.symm.toMonoidHom)
+  refine ⟨f.comp e.toFun, by rw [ContinuousMap.comp_apply, hf], MonoidHom.ext fun a ↦ ?_⟩
+  rw [← mapOfEq_comp f e.toFun rfl hf a, hfπ, MonoidHom.comp_apply]
+  exact congrArg φ (eπ.symm_apply_apply a)
+
+section CW
+
+variable {X : Type u} [TopologicalSpace X] [T2Space X]
+variable {Y : Type v} [TopologicalSpace Y]
 
 /-- **Pointed homotopy classification of maps out of a CW complex on `univ` (Hatcher, Proposition
 1B.9, pointed form).** -/
@@ -248,7 +256,7 @@ def pointedHomotopyEquivMonoidHomOfCWComplex [CWComplex (univ : Set X)] [PathCon
         (pointedHomotopySetoid_iff.2
           (homotopicRel_of_mapOfEq_eq_of_cwComplex hY f.property g.property hfg)),
       fun φ ↦ by
-        obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwComplex hY φ
+        obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwType hY φ
         exact ⟨⟦⟨f, hf⟩⟧, hfφ⟩⟩
 
 @[simp]
@@ -306,7 +314,7 @@ theorem fundamentalGroupFunctor_map_bijective_of_cwComplex
           exact h'))
   · let φ : FundamentalGroup X.carrier X.basepoint →* FundamentalGroup Y.carrier Y.basepoint :=
       ψ.hom
-    obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwComplex (x₀ := X.basepoint) hY φ
+    obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwType (x := X.basepoint) hY φ
     exact ⟨PointedHomotopyCat.quotient.map ⟨f, hf⟩, GrpCat.hom_ext <|
       (congrArg GrpCat.Hom.hom
         (PointedHomotopyCat.fundamentalGroupFunctor_map_quotient_map _)).trans
@@ -402,7 +410,7 @@ def homotopicQuotientEquivMonoidHomConjQuotientOfCWComplex [CWComplex (univ : Se
           ((monoidHomConjSetoid_unbasedInducedMonoidHom_iff_of_cwComplex x₀ hY f g).1
             (Quotient.exact h))),
       Quotient.ind fun ψ ↦ by
-        obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwComplex hY ψ
+        obtain ⟨f, hf, hfψ⟩ := exists_mapOfEq_of_cwType hY ψ
         refine ⟨Quotient.mk (homotopicSetoid X Y) f, Quotient.sound ?_⟩
         rcases hf with rfl
         have hψ :

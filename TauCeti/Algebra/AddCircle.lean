@@ -87,6 +87,7 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.nsmul_coe_period_div` and `AddCircle.nsmul_coe_period_div_of_mul_eq`: scaling the
   class of `p / n` by a divisor `d` of `n` gives the class of `p / (n / d)`; when `n` is nonzero
   in `𝕜` these are the canonical generators of the `n`- and the `n / d`-torsion.
+* `AddCircle.coe_neg_period_div_two`: the points `-(p / 2)` and `p / 2` of `AddCircle p` agree.
 * `AddCircle.natCard_eq_of_injective_of_range_eq_torsionBy`,
   `AddCircle.existsUnique_apply_eq_coe_period_div`,
   `AddCircle.exists_zsmul_eq_of_apply_eq_coe_period_div`,
@@ -551,6 +552,14 @@ theorem nsmul_coe_period_div_of_mul_eq {a b d : ℕ} (h : a * d = b) (hd : 0 < d
     d • ((p / b : 𝕜) : AddCircle p) = ((p / a : 𝕜) : AddCircle p) := by
   rw [nsmul_coe_period_div p (Dvd.intro_left _ h), ← h, Nat.mul_div_cancel _ hd]
 
+/-- The points `-(p / 2)` and `p / 2` of `AddCircle p` agree: they differ by the period. When `2`
+vanishes in `𝕜`, both sides are `0`. -/
+theorem coe_neg_period_div_two : ((-(p / 2) : 𝕜) : AddCircle p) = ((p / 2 : 𝕜) : AddCircle p) := by
+  rcases eq_or_ne (2 : 𝕜) 0 with h2 | h2
+  · rw [h2, div_zero, neg_zero]
+  · have : NeZero (2 : 𝕜) := ⟨h2⟩
+    rw [← coe_add_period, neg_add_eq_sub, sub_half]
+
 end PeriodDiv
 
 section InvariantMap
@@ -737,6 +746,11 @@ theorem toRatAddCircle_intCast (k : ℤ) :
 theorem toRatAddCircle_natCast (k : ℕ) :
     toRatAddCircle n (k : ZMod n) = ((k / n : ℚ) : AddCircle (1 : ℚ)) := by
   simpa using toRatAddCircle_intCast n (k : ℤ)
+
+/-- The residue class of `1` maps to the class of `1 / n` in the rational circle. -/
+@[simp]
+theorem toRatAddCircle_one : toRatAddCircle n 1 = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa only [Nat.cast_one] using toRatAddCircle_natCast n 1
 
 /-- The value of `ZMod.toRatAddCircle` on the canonical representative of a residue class. -/
 theorem toRatAddCircle_apply (x : ZMod n) :

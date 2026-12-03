@@ -11,6 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Tight
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.TightNormed
 import Mathlib.Topology.MetricSpace.Equicontinuity
@@ -37,6 +40,10 @@ pointwise convergence of the transforms on the imaginary axis to a function `g` 
 sequence is a probability measure, whose transform is the limit of the transforms; Stieltjes
 inversion (`Measure.ext_of_resolventTransform`) then identifies it with `μ`.
 
+For a tight family along a nontrivial filter, convergence of the transforms on a set with an
+accumulation point in the upper half-plane gives a unique weak limit by the analytic identity
+theorem.
+
 The transforms of probability measures are uniformly Lipschitz on each half-plane
 `Im z ≥ c > 0`, so convergence on any subset `D` whose closure contains the upper half-plane
 already suffices; `D` can be taken countable. Through this countable determining set, convergence
@@ -49,6 +56,9 @@ are proved.
 * `MeasureTheory.measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform`: the tail bound.
 * `MeasureTheory.isTightMeasureSet_range_of_tendsto_resolventTransform`: tightness from
   convergence of the transforms on the imaginary axis.
+* `ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform`:
+  existence and uniqueness of a weak limit for a tight family from transform convergence on a
+  set with an upper-half-plane accumulation point.
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform`: weak convergence is
   convergence of the transforms on the upper half-plane.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_resolventTransform_of_subset_closure`:
@@ -62,8 +72,8 @@ are proved.
 
 The identification of cluster points follows the ultrafilter argument of Mathlib's
 `MeasureTheory.ProbabilityMeasure.tendsto_of_tight_of_separatesPoints`, with Stieltjes inversion
-in place of a separating algebra of test functions. Tightness of a range is only available for
-sequences, so the general statements assume a countably generated filter and reduce to sequences.
+in place of a separating algebra of test functions. To infer tightness from transform convergence,
+the criteria for countably generated filters reduce to sequences.
 
 ## References
 
@@ -81,31 +91,19 @@ namespace MeasureTheory
 
 variable {ι : Type*} {l : Filter ι}
 
-/-- **Tail bound from the resolvent transform.** For a finite measure `ν` on `ℝ` and `y > 0`,
+/-- **Tail bound from the resolvent transform.** For a finite measure `ν` on `ℝ` and `y ≥ 0`,
 `ν {x | y ≤ |x|} ≤ 2 (ν(ℝ) - y Im m_ν(iy))`. -/
 theorem measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform {ν : Measure ℝ}
-    [IsFiniteMeasure ν] {y : ℝ} (hy : 0 < y) :
+    [IsFiniteMeasure ν] {y : ℝ} (hy : 0 ≤ y) :
     ν.real {x | y ≤ |x|} ≤ 2 * (ν.real univ - y * (resolventTransform ν (y * I)).im) := by
+  rcases hy.eq_or_lt with rfl | hy
+  · simp [two_mul]
   have hpos (x : ℝ) : 0 < x ^ 2 + y ^ 2 := by positivity
   have hx : Integrable (fun x : ℝ ↦ x ^ 2 / (x ^ 2 + y ^ 2)) ν := by
     refine (integrable_const (1 : ℝ)).mono' (by fun_prop : Measurable _).aestronglyMeasurable
       (ae_of_all _ fun x ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_le_one (hpos x)]
     nlinarith
-  have hy' : Integrable (fun x : ℝ ↦ y ^ 2 / (x ^ 2 + y ^ 2)) ν := by
-    refine (integrable_const (1 : ℝ)).mono' (by fun_prop : Measurable _).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_le_one (hpos x)]
-    nlinarith
-  -- `y Im m_ν(iy) = ∫ y² / (x² + y²) dν`, and the two kernels add up to `1`.
-  have him : y * (resolventTransform ν (y * I)).im = ∫ x, y ^ 2 / (x ^ 2 + y ^ 2) ∂ν := by
-    simpa using mul_im_resolventTransform (μ := ν) (a := 0) (η := y)
-  have htot : ∫ x, x ^ 2 / (x ^ 2 + y ^ 2) ∂ν + ∫ x, y ^ 2 / (x ^ 2 + y ^ 2) ∂ν =
-      ν.real univ := by
-    have h1 : (fun x : ℝ ↦ x ^ 2 / (x ^ 2 + y ^ 2) + y ^ 2 / (x ^ 2 + y ^ 2)) = fun _ ↦ 1 := by
-      ext1 x
-      rw [← add_div, div_self (hpos x).ne']
-    rw [← integral_add hx hy', h1, integral_const, smul_eq_mul, mul_one]
   -- Markov's inequality at level `1 / 2`, since `x² / (x² + y²) ≥ 1 / 2` when `y ≤ |x|`.
   have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x ↦ by positivity) hx
     (1 / 2)
@@ -114,6 +112,7 @@ theorem measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform {ν : Measur
     simp only [mem_ofPred_eq] at hxy ⊢
     rw [le_div_iff₀ (hpos x)]
     nlinarith [mul_le_mul hxy hxy hy.le (abs_nonneg x), sq_abs x]
+  rw [integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform hy.ne'] at hmarkov
   linarith [measureReal_mono hsub (μ := ν)]
 
 /-- **Tightness from resolvent transforms.** If the resolvent transforms of a sequence of
@@ -144,7 +143,7 @@ theorem isTightMeasureSet_range_of_tendsto_resolventTransform {μ : ℕ → Meas
     calc (μ n).real {x | y < ‖x‖} ≤ (μ n).real {x | y ≤ |x|} :=
           measureReal_mono fun x hx ↦ le_of_lt (by simpa using hx)
       _ ≤ 2 * ((μ n).real univ - y * (resolventTransform (μ n) (y * I)).im) :=
-          measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform hy
+          measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform hy.le
       _ = 2 * (1 - y * (resolventTransform (μ n) (y * I)).im) := by simp
   refine isTightMeasureSet_range_of_tendsto_limsup_measure_norm_gt ?_
   have hR : Tendsto (fun y : ℝ ↦ ENNReal.ofReal (2 * (1 - y * (g (y * I)).im))) atTop (𝓝 0) := by
@@ -192,6 +191,40 @@ theorem tendsto_resolventTransform_of_tendsto {μs : ι → ProbabilityMeasure �
     h (BoundedContinuousFunction.ofNormedAddCommGroup _ (Complex.continuous_resolvent_real hz) _
       (Complex.norm_resolvent_real_le z · hz))
 
+/-- If the resolvent transforms of a tight family of probability measures on `ℝ` converge on
+a set with an accumulation point in the upper half-plane, the family has a unique weak limit.
+The limiting transform values need only be specified on that set. -/
+theorem existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform [l.NeBot]
+    {μs : ι → ProbabilityMeasure ℝ} {D : Set ℂ} {z₀ : ℂ} {f : ℂ → ℂ}
+    (h_tight : IsTightMeasureSet {(μs i : Measure ℝ) | i})
+    (hz₀ : 0 < z₀.im) (hacc : z₀ ∈ closure (D \ {z₀}))
+    (h : ∀ z ∈ D, Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) z) l (𝓝 (f z))) :
+    ∃! μ : ProbabilityMeasure ℝ, Tendsto μs l (𝓝 μ) := by
+  have hcompact : IsCompact (closure (range μs)) :=
+    isCompact_closure_of_isTightMeasureSet (by simpa using h_tight)
+  have hmem : ∀ᶠ i in l, μs i ∈ closure (range μs) :=
+    .of_forall fun i ↦ subset_closure (mem_range_self i)
+  obtain ⟨μ, -, hμ⟩ := hcompact.exists_mapClusterPt_of_frequently hmem.frequently
+  have hagrees {ν : ProbabilityMeasure ℝ} (hν : MapClusterPt ν l μs)
+      {z : ℂ} (hz : z ∈ D) (hzim : 0 < z.im) :
+      resolventTransform (ν : Measure ℝ) z = f z := by
+    obtain ⟨U, hU, hνU⟩ := mapClusterPt_iff_ultrafilter.mp hν
+    exact tendsto_nhds_unique (tendsto_resolventTransform_of_tendsto hνU hzim.ne')
+      ((h z hz).mono_left hU)
+  have htend : Tendsto μs l (𝓝 μ) := by
+    refine hcompact.tendsto_nhds_of_unique_mapClusterPt hmem fun ν _ hν ↦ ?_
+    apply toMeasure_injective
+    apply Measure.ext_of_resolventTransform
+    apply AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+      (analyticOnNhd_resolventTransform_setOf_im_pos (μ := (ν : Measure ℝ)))
+      (analyticOnNhd_resolventTransform_setOf_im_pos (μ := (μ : Measure ℝ)))
+      (convex_halfSpace_im_gt 0).isPreconnected hz₀
+    have hpos : ∀ᶠ z in 𝓝[≠] z₀, 0 < z.im :=
+      eventually_nhdsWithin_of_eventually_nhds ((isOpen_im_gt 0).mem_nhds hz₀)
+    exact ((mem_closure_ne_iff_frequently_within.mp hacc).and_eventually hpos).mono
+      fun _ ⟨hz, hzim⟩ ↦ (hagrees hν hz hzim).trans (hagrees hμ hz hzim).symm
+  exact ⟨μ, htend, fun _ hν ↦ tendsto_nhds_unique hν htend⟩
+
 /-- A tight family of probability measures on `ℝ` whose resolvent transforms converge on the
 upper half-plane to the transform of a probability measure `μ` converges weakly to `μ`. -/
 theorem tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
@@ -200,15 +233,17 @@ theorem tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
     (h : ∀ z : ℂ, 0 < z.im → Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) z) l
       (𝓝 (resolventTransform (μ : Measure ℝ) z))) :
     Tendsto μs l (𝓝 μ) := by
-  refine (tendsto_iff_ultrafilter _ _ _).2 fun U hU ↦ ?_
-  have h_compact : IsCompact (closure {μs i | i}) :=
-    isCompact_closure_of_isTightMeasureSet (by simpa using h_tight)
-  obtain ⟨μ', -, hμ' : Tendsto _ _ _⟩ := h_compact.ultrafilter_le_nhds (U.map μs)
-    (.trans (by simp) (monotone_principal subset_closure))
-  -- The cluster point `μ'` has the limiting transforms, so it is `μ` by Stieltjes inversion.
-  obtain rfl : μ' = μ := toMeasure_injective <| Measure.ext_of_resolventTransform fun z hz ↦
-    tendsto_nhds_unique (tendsto_resolventTransform_of_tendsto hμ' hz.ne') ((h z hz).comp hU)
-  exact hμ'
+  obtain rfl | hl := l.eq_or_neBot
+  · exact tendsto_bot
+  have hI : 0 < I.im := by simp
+  have hacc : I ∈ closure ({z : ℂ | 0 < z.im} \ {I}) :=
+    mem_closure_ne_iff_frequently_within.mpr
+      (eventually_nhdsWithin_of_eventually_nhds ((isOpen_im_gt 0).mem_nhds hI)).frequently
+  obtain ⟨ν, hν, -⟩ := existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
+    (f := resolventTransform (μ : Measure ℝ)) h_tight hI hacc h
+  obtain rfl : ν = μ := toMeasure_injective <| Measure.ext_of_resolventTransform fun z hz ↦
+    tendsto_nhds_unique (tendsto_resolventTransform_of_tendsto hν hz.ne') (h z hz)
+  exact hν
 
 /-- **Weak convergence from resolvent transforms on a determining set.** Along a countably
 generated filter, if the resolvent transforms of probability measures `μᵢ` on `ℝ` converge to

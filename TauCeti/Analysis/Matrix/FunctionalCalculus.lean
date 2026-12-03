@@ -258,6 +258,16 @@ theorem IsHermitian.trace_cfc_eq_sum_eigenvalues₀ (hA : A.IsHermitian) (f : �
   rw [hA.trace_cfc]
   exact hA.sum_comp_eigenvalues fun x ↦ (f x : 𝕜)
 
+/-- The entrywise spectral expansion of the functional calculus of a Hermitian matrix: with
+`U = hA.eigenvectorUnitary` and `λ = hA.eigenvalues`,
+`cfc f A i j = ∑ k, U i k * f (λ k) * conj (U j k)`. -/
+theorem IsHermitian.cfc_apply (hA : A.IsHermitian) (f : ℝ → ℝ) (i j : n) :
+    cfc f A i j =
+      ∑ k, (hA.eigenvectorUnitary : Matrix n n 𝕜) i k * (f (hA.eigenvalues k) : 𝕜) *
+        star ((hA.eigenvectorUnitary : Matrix n n 𝕜) j k) := by
+  rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, Matrix.mul_apply]
+  simp [mul_diagonal]
+
 /-- The entries of `U⋆ V`, for the eigenvector unitaries `U` of `A` and `V` of `B`, are the inner
 products of the eigenvectors of `A` with those of `B`. -/
 theorem IsHermitian.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply {B : Matrix n n 𝕜}

@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 For a finite-index subgroup `S ≤ G`, identify the coinvariant carrier of `Ind_S^G A`
 with `G ⧸ S →₀ A`. The coordinate at `g⁻¹S` is the right-coset coordinate at `Sg`;
 the representatives are therefore the inverses of those used by
-`TauCeti.Rep.indSubtypeEquivPi`. This convention matters because Mathlib's induced
+`Representation.indVEquivPi`. This convention matters because Mathlib's induced
 action sends `⟦h ⊗ a⟧` to `⟦h g⁻¹ ⊗ a⟧`.
 
 The action formula expresses the usual permutation of left cosets with a correction
@@ -27,7 +27,7 @@ the group is needed.
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, §7.1.
 * Mathlib's finite-index comparison `Rep.indCoindIso` and Tau Ceti's
-  right-coset model `TauCeti.Rep.indSubtypeEquivPi` supply the underlying maps.
+  right-coset model `Representation.indVEquivPi` supply the underlying maps.
 -/
 
 public section
@@ -47,7 +47,7 @@ variable {S : Subgroup G} [S.FiniteIndex]
 right-coset coordinates into left-coset coordinates. -/
 noncomputable def indLeftCosetCoinvariantEquiv (A : Rep.{max w u} k S) :
     ind S.subtype A ≃ₗ[k] (G ⧸ S →₀ A) :=
-  (indSubtypeEquivPi A).trans
+  (Representation.indVEquivPi A.ρ).trans
     ((LinearEquiv.funCongrLeft k A
       (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm).trans
         (Finsupp.linearEquivFunOnFinite k A (G ⧸ S)).symm)
@@ -57,7 +57,7 @@ noncomputable def indLeftCosetCoinvariantEquiv (A : Rep.{max w u} k S) :
 theorem indLeftCosetCoinvariantEquiv_apply (A : Rep.{max w u} k S)
     (x : ind S.subtype A) (q : G ⧸ S) :
     indLeftCosetCoinvariantEquiv A x q =
-      indSubtypeEquivPi A x
+      Representation.indVEquivPi A.ρ x
         ((QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm q) :=
   (rfl)
 
@@ -69,13 +69,13 @@ theorem indLeftCosetCoinvariantEquiv_ρ_apply (A : Rep.{max w u} k S) (g : G)
       A.ρ (rightCosetFactor (S := S)
         (((QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm q).out * g))
         (indLeftCosetCoinvariantEquiv A x (g⁻¹ • q)) := by
-  rw [indLeftCosetCoinvariantEquiv_apply, indSubtypeEquivPi_ρ_apply,
+  rw [indLeftCosetCoinvariantEquiv_apply, Representation.indVEquivPi_ind_apply,
     indLeftCosetCoinvariantEquiv_apply]
   let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel S
   have hq : q = (((e.symm q).out⁻¹ : G) : G ⧸ S) := by
     rw [← QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply, e.apply_symm_apply]
   congr 2
-  apply congrArg (indSubtypeEquivPi A x)
+  apply congrArg (Representation.indVEquivPi A.ρ x)
   conv_rhs => rw [hq]
   rw [MulAction.Quotient.smul_coe, smul_eq_mul,
     QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk, mul_inv_rev, inv_inv, inv_inv]
@@ -86,7 +86,7 @@ theorem indLeftCosetCoinvariantEquiv_indMap {A B : Rep.{max w u} k S} (f : A ⟶
     indLeftCosetCoinvariantEquiv B ((indMap S.subtype f).hom x) q =
       f.hom (indLeftCosetCoinvariantEquiv A x q) := by
   rw [indLeftCosetCoinvariantEquiv_apply, indLeftCosetCoinvariantEquiv_apply,
-    indSubtypeEquivPi_indMap]
+    indVEquivPi_indMap]
 
 -- Normalize the induced carrier and generator so simp can match them in importing modules.
 /-- An arbitrary coinvariant generator becomes a single vector at `g⁻¹S`; its value is corrected
@@ -101,7 +101,7 @@ theorem indLeftCosetCoinvariantEquiv_mk (A : Rep.{max w u} k S) (g : G) (a : A) 
   obtain ⟨p, rfl⟩ := (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).surjective p
   rw [indLeftCosetCoinvariantEquiv_apply, Equiv.symm_apply_apply]
   let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  have hmodel := indSubtypeEquivPi_mk A g a p
+  have hmodel := Representation.indVEquivPi_mk A.ρ g a p
   dsimp only [Representation.IndV.mk, LinearMap.comp_apply, TensorProduct.mk_apply] at hmodel
   rw [hmodel]
   by_cases hp : p = Quotient.mk'' g

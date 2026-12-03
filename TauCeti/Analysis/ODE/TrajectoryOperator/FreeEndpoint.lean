@@ -39,13 +39,13 @@ As in `TauCeti.Analysis.ODE.EnergyEstimate.Weighted`, multiplication by `exp w` 
 weighted spaces with the unweighted ones and conjugates `D_A` to `D_{A - w'}`. In these
 coordinates a free variable `v` at an end with cutoff `χ` contributes the *end tail*
 
-`TauCeti.endTail w χ A v = exp w • (χ' • v + χ • A v)`,
+`TauCeti.endTail w χ (.id ℝ F) A v = exp w • (χ' • v + χ • A v)`,
 
 the weighted image of `χ • v` under `D_A`. For a finite family of ends `i` with cutoffs `χ i` and
 spaces of free variables `K i`, `TauCeti.WeakDerivStep.endTailL` sends `(v i)ᵢ` to the class of
-`∑ i, endTail w (χ i) A (v i)` in `Lᵖ`, and the extended operator is
+`∑ i, endTail w (χ i) (.id ℝ F) A (v i)` in `Lᵖ`, and the extended operator is
 
-`(trajectoryOperator AL).coprod (endTailL w χ A hmem)`,
+`(trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)`,
 
 with `AL` the class of `A - w' • id`. The results are:
 
@@ -93,6 +93,13 @@ adds `dim C + dim D`, and the extended operator has index `λ_C - λ_D + dim C`
 before dividing by the translations of time. When `C` and `D` are critical points, the free
 variables are zero and it is the Morse count `λ_C - λ_D`.
 
+**Common domains.** The end tail, the free-variable map and its index are defined more generally
+for a family `A(s) : D →L[ℝ] H` of operators on a Banach space `D` embedded into `H` by
+`ι : D →L[ℝ] H`, as `TauCeti.endTail w χ ι A v = exp w • (χ' • ι v + χ • A v)`, the weighted image
+of `χ • v` under `u ↦ (ι ∘ u)' + A u`; the case above is `ι = id`. The weighted-tail condition and
+`TauCeti.WeakDerivStep.index_coprod_endTailL` hold in that generality. The extended operator over a
+common domain is developed in `TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint`.
+
 For the constant trajectory at a critical manifold filling `E`, the coefficient is `A = 0`. With
 the weight `log cosh` the weighted operator is `d/ds - tanh s`, of index `-dim E`, and the two end
 variables raise the index to `dim E`, the dimension of the critical manifold
@@ -119,34 +126,37 @@ namespace TauCeti
 
 section EndTail
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {w χ : ℝ → ℝ}
-  {A : ℝ → F →L[ℝ] F}
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
+  [NormedSpace ℝ H] {w χ : ℝ → ℝ} {ι : D →L[ℝ] H} {A : ℝ → D →L[ℝ] H}
 
-/-- The **end tail** of a free endpoint variable `v`: the image `χ' • v + χ • A v` of its cutoff
-extension `χ • v` under the trajectory operator `u ↦ u' + A u`, multiplied by the weight
-`exp w`. -/
-def endTail (w χ : ℝ → ℝ) (A : ℝ → F →L[ℝ] F) (v : F) (s : ℝ) : F :=
-  Real.exp (w s) • (deriv χ s • v + χ s • A s v)
+/-- The **end tail** of a free endpoint variable `v ∈ D`, for a family `A(s) : D →L[ℝ] H` over a
+common domain `D` embedded by `ι`: the image `χ' • ι v + χ • A v` of its cutoff extension `χ • v`
+under the trajectory operator `u ↦ (ι ∘ u)' + A u`, multiplied by the weight `exp w`. For
+`D = H = F` and `ι = id` it is the image `χ' • v + χ • A v` under `u ↦ u' + A u`. -/
+def endTail (w χ : ℝ → ℝ) (ι : D →L[ℝ] H) (A : ℝ → D →L[ℝ] H) (v : D) (s : ℝ) : H :=
+  Real.exp (w s) • (deriv χ s • ι v + χ s • A s v)
 
-theorem endTail_apply (v : F) (s : ℝ) :
-    endTail w χ A v s = Real.exp (w s) • (deriv χ s • v + χ s • A s v) := (rfl)
+theorem endTail_apply (v : D) (s : ℝ) :
+    endTail w χ ι A v s = Real.exp (w s) • (deriv χ s • ι v + χ s • A s v) := (rfl)
 
 @[simp]
-theorem endTail_zero : endTail w χ A (0 : F) = 0 := by
+theorem endTail_zero : endTail w χ ι A (0 : D) = 0 := by
   ext s
   simp [endTail_apply]
 
-theorem endTail_add (v v' : F) : endTail w χ A (v + v') = endTail w χ A v + endTail w χ A v' := by
+theorem endTail_add (v v' : D) :
+    endTail w χ ι A (v + v') = endTail w χ ι A v + endTail w χ ι A v' := by
   ext s
   simp only [endTail_apply, Pi.add_apply, map_add, smul_add]
   abel
 
-theorem endTail_smul (c : ℝ) (v : F) : endTail w χ A (c • v) = c • endTail w χ A v := by
+theorem endTail_smul (c : ℝ) (v : D) :
+    endTail w χ ι A (c • v) = c • endTail w χ ι A v := by
   ext s
   simp only [endTail_apply, Pi.smul_apply, map_smul, smul_add, smul_comm c]
 
-theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : Continuous A) (v : F) :
-    Continuous (endTail w χ A v) :=
+theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : Continuous A)
+    (v : D) : Continuous (endTail w χ ι A v) :=
   hw.rexp.smul (((hχ.continuous_deriv le_rfl).smul continuous_const).add
     (hχ.continuous.smul (hA.clm_apply continuous_const)))
 
@@ -154,12 +164,12 @@ theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : C
 the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
 two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
 theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : F →L[ℝ] F} {v : F}
+    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
     (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
     (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
-    MemLp (endTail w χ A v) p := by
+    MemLp (endTail w χ ι A v) p := by
   -- The derivative of the cutoff contributes a compactly supported continuous term.
-  have h₁ : MemLp (fun s ↦ (Real.exp (w s) * deriv χ s) • v) p :=
+  have h₁ : MemLp (fun s ↦ (Real.exp (w s) * deriv χ s) • ι v) p :=
     ((hw.rexp.mul (hχ.continuous_deriv le_rfl)).smul continuous_const).memLp_of_hasCompactSupport
       (hχ'.mul_left.smul_right)
   -- The cutoff itself contributes a term dominated by the two-sided exponential.
@@ -187,8 +197,10 @@ theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
 `χ` with `|χ| ≤ 1`, the weight grows at most like `δ |s| + c` and `‖A - A₀‖` decays like
 `C exp (-κ |s|)`, then `exp w * |χ| * ‖A - A₀‖` is bounded by the two-sided exponential
-`C exp c exp (-(κ - δ) |s|)`, which decays when `δ < κ`. -/
-theorem exp_mul_abs_mul_norm_sub_le (hχ : ∀ s, |χ s| ≤ 1) {A₀ : F →L[ℝ] F} {C c δ κ : ℝ}
+`C exp c exp (-(κ - δ) |s|)`, which decays when `δ < κ`. Only the norm of `A - A₀` enters, so
+`A` may take values in any seminormed group, such as operators `D →L[ℝ] H` between two spaces. -/
+theorem exp_mul_abs_mul_norm_sub_le {G : Type*} [SeminormedAddCommGroup G] {A : ℝ → G}
+    (hχ : ∀ s, |χ s| ≤ 1) {A₀ : G} {C c δ κ : ℝ}
     (hC : 0 ≤ C) (hw : ∀ s ∈ Function.support χ, w s ≤ δ * |s| + c)
     (hA : ∀ s ∈ Function.support χ, ‖A s - A₀‖ ≤ C * Real.exp (-(κ * |s|))) (s : ℝ) :
     Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp c * Real.exp (-((κ - δ) * |s|)) := by
@@ -212,8 +224,8 @@ theorem exp_mul_abs_mul_norm_sub_le (hχ : ∀ s, |χ s| ≤ 1) {A₀ : F →L[�
 /-- For the zero coefficient and any continuous weight `w`, the end tail `exp w • χ' • v` of every
 free variable lies in `Lᵖ`, whatever the cutoff, as long as its derivative has compact support. -/
 theorem memLp_endTail_zero {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) (v : F) :
-    MemLp (endTail w χ (fun _ ↦ 0) v) p :=
+    (hχ' : HasCompactSupport (deriv χ)) (v : D) :
+    MemLp (endTail w χ ι (fun _ ↦ 0) v) p :=
   memLp_endTail (A₀ := 0) (C := 0) hw hχ hχ' continuous_const rfl one_pos fun s ↦ by simp
 
 end EndTail
@@ -262,24 +274,31 @@ end WeightedAsymptoticSolutions
 
 namespace WeakDerivStep
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {w : ℝ → ℝ}
-  {A : ℝ → F →L[ℝ] F} {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {χ : ι → ℝ → ℝ}
-  {K : ι → Submodule ℝ F} [∀ i, FiniteDimensional ℝ (K i)]
+section EndTailL
+
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
+  [NormedSpace ℝ H] {w : ℝ → ℝ} {ι : D →L[ℝ] H} {A : ℝ → D →L[ℝ] H} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {κ : Type*} [Fintype κ] {χ : κ → ℝ → ℝ} {K : κ → Submodule ℝ D}
+  [∀ i, FiniteDimensional ℝ (K i)]
+
+local notation "μ⊤" => volume.restrict ((⊤ : Opens ℝ) : Set ℝ)
 
 omit [Fact (1 ≤ p)] [∀ i, FiniteDimensional ℝ (K i)] in
 /-- The sum of the end tails of a family of free variables lies in `Lᵖ`. -/
-private theorem memLp_sum_endTail (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-    (v : Π i, K i) :
-    MemLp (fun s ↦ ∑ i, endTail w (χ i) A (v i) s) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
+private theorem memLp_sum_endTail
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p) (v : Π i, K i) :
+    MemLp (fun s ↦ ∑ i, endTail w (χ i) ι A (v i) s) p μ⊤ :=
   (memLp_finsetSum _ fun i _ ↦ hmem i (v i) (v i).property).restrict _
 
 /-- The **free endpoint variables** of a finite family of ends: the map sending `(v i)ᵢ`, with
-`v i` in the space `K i` of free variables at the end `i` with cutoff `χ i`, to the class in `Lᵖ`
-of the sum of their end tails. Adjoining it to the weighted trajectory operator gives the extended
-operator `(trajectoryOperator AL).coprod (endTailL w χ A hmem)`. -/
-def endTailL (w : ℝ → ℝ) (χ : ι → ℝ → ℝ) (A : ℝ → F →L[ℝ] F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p) :
-    (Π i, K i) →L[ℝ] Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
+`v i` in the space `K i ⊆ D` of free variables at the end `i` with cutoff `χ i`, to the class in
+`Lᵖ(ℝ, H)` of the sum of their end tails. Adjoining it to the weighted trajectory operator gives
+the extended operator, `(trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)` for
+`D = H = F`, and `(familyDomainTrajectoryOperator ι AL).coprod (endTailL w χ ι A hmem)` over a
+common domain. -/
+def endTailL (w : ℝ → ℝ) (χ : κ → ℝ → ℝ) (ι : D →L[ℝ] H) (A : ℝ → D →L[ℝ] H)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p) :
+    (Π i, K i) →L[ℝ] Lp H p μ⊤ :=
   LinearMap.toContinuousLinearMap
     { toFun v := (memLp_sum_endTail hmem v).toLp _
       map_add' v v' := by
@@ -291,19 +310,36 @@ def endTailL (w : ℝ → ℝ) (χ : ι → ℝ → ℝ) (A : ℝ → F →L[ℝ
         refine MemLp.toLp_congr _ _ (.of_forall fun s ↦ ?_)
         simp [endTail_smul, Finset.smul_sum] }
 
-theorem endTailL_apply_ae (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
+theorem endTailL_apply_ae (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p)
     (v : Π i, K i) :
-    endTailL w χ A hmem v =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun s ↦ ∑ i, endTail w (χ i) A (v i) s :=
+    endTailL w χ ι A hmem v =ᵐ[μ⊤] fun s ↦ ∑ i, endTail w (χ i) ι A (v i) s :=
   MemLp.coeFn_toLp (memLp_sum_endTail hmem v)
 
-omit [∀ i, FiniteDimensional ℝ (K i)] in
+omit [Fact (1 ≤ p)] [∀ i, FiniteDimensional ℝ (K i)] in
 /-- The end tails of a family of free variables add up to the weighted image
-`exp w • (S' + A S)` of `S = ∑ i, χ i • v i` under `u ↦ u' + A u`. -/
-private theorem sum_endTail_apply (v : Π i, K i) (s : ℝ) :
-    ∑ i, endTail w (χ i) A (v i) s = Real.exp (w s) •
-      (∑ i, deriv (χ i) s • (v i : F) + A s (∑ i, χ i s • (v i : F))) := by
+`exp w • (S' + A S)` of `S = ∑ i, χ i • v i` under `u ↦ (ι ∘ u)' + A u`, where
+`S' = ∑ i, χ i' • ι v i`. -/
+theorem sum_endTail_apply (v : Π i, K i) (s : ℝ) :
+    ∑ i, endTail w (χ i) ι A (v i) s = Real.exp (w s) •
+      (∑ i, deriv (χ i) s • ι (v i) + A s (∑ i, χ i s • (v i : D))) := by
   simp [endTail_apply, Finset.smul_sum, Finset.sum_add_distrib, map_sum]
+
+/-- **The index of the extended operator.** If an operator `T` into `Lᵖ(ℝ, H)`, such as the
+weighted trajectory operator, is Fredholm, adjoining the free endpoint variables raises its index
+by their number of dimensions. -/
+theorem index_coprod_endTailL {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {T : E →L[ℝ] Lp H p μ⊤} (hT : T.IsFredholm)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p) :
+    (T.coprod (endTailL w χ ι A hmem)).index = T.index + ∑ i, (Module.finrank ℝ (K i) : ℤ) := by
+  have := hT.finite_ker
+  have := hT.finite_coker
+  rw [ContinuousLinearMap.index_coprod, Module.finrank_pi_fintype, Nat.cast_sum]
+
+end EndTailL
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {w : ℝ → ℝ}
+  {A : ℝ → F →L[ℝ] F} {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {χ : ι → ℝ → ℝ}
+  {K : ι → Submodule ℝ F} [∀ i, FiniteDimensional ℝ (K i)]
 
 /-- The extended operator vanishes at `(ξ, v)` exactly when the weak derivative of `ξ` is,
 almost everywhere, the right-hand side `w' ξ - A ξ - exp w • (S' + A S)` of the weighted
@@ -312,17 +348,17 @@ private theorem coprod_endTailL_eq_zero_iff_ae [CompleteSpace F] (hp : p ≠ ∞
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
     (ξ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))
     (v : Π i, K i) :
-    (trajectoryOperator AL).coprod (endTailL w χ A hmem) (ξ, v) = 0 ↔
+    (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) (ξ, v) = 0 ↔
       (fun s ↦ weakFDeriv _ ξ s 1) =ᵐ[volume] fun s ↦
         w' s • toZeroAtInfty hp ξ s - A s (toZeroAtInfty hp ξ s) -
           Real.exp (w s) • (∑ i, deriv (χ i) s • (v i : F) + A s (∑ i, χ i s • (v i : F))) := by
   have hD := trajectoryOperator_apply_ae (p := p) AL ξ
   have hE := endTailL_apply_ae hmem v
-  have hsum := Lp.coeFn_add (trajectoryOperator (p := p) AL ξ) (endTailL w χ A hmem v)
+  have hsum := Lp.coeFn_add (trajectoryOperator (p := p) AL ξ) (endTailL w χ (.id ℝ F) A hmem v)
   have hprev := ae_restrict_of_ae (s := ((⊤ : Opens ℝ) : Set ℝ)) (prev_ae_eq_toZeroAtInfty hp ξ)
   rw [ContinuousLinearMap.coprod_apply, Lp.eq_zero_iff_ae_eq_zero,
     ← Measure.ae_restrict_coe_opens_top (volume : Measure ℝ)]
@@ -350,11 +386,11 @@ theorem coprod_endTailL_eq_zero_iff [CompleteSpace F] (hp : p ≠ ∞) {w' : ℝ
     (hA : Continuous A) {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
     (ξ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))
     (v : Π i, K i) :
-    (trajectoryOperator AL).coprod (endTailL w χ A hmem) (ξ, v) = 0 ↔
+    (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) (ξ, v) = 0 ↔
       ∀ s, HasDerivAt
         (fun s ↦ Real.exp (-w s) • toZeroAtInfty hp ξ s + ∑ i, χ i s • (v i : F))
         (-A s (Real.exp (-w s) • toZeroAtInfty hp ξ s + ∑ i, χ i s • (v i : F))) s := by
@@ -401,18 +437,6 @@ theorem tendsto_exp_neg_smul_toZeroAtInfty_add_sum [CompleteSpace F] (hp : p ≠
   simpa using (hbdd.smul_tendsto_zero ((zero_at_infty (toZeroAtInfty hp ξ)).mono_left hl)).add
     (tendsto_finsetSum _ fun i _ ↦ (hχ i).smul_const (v i : F))
 
-/-- **The index of the extended operator.** If the weighted trajectory operator is Fredholm,
-adjoining the free endpoint variables raises its index by their number of dimensions. -/
-theorem index_coprod_endTailL [CompleteSpace F]
-    {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
-    (hD : (trajectoryOperator (p := p) AL).IsFredholm)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p) :
-    ((trajectoryOperator (p := p) AL).coprod (endTailL w χ A hmem)).index =
-      (trajectoryOperator (p := p) AL).index + ∑ i, (Module.finrank ℝ (K i) : ℤ) := by
-  have := hD.finite_ker
-  let : FiniteDimensional ℝ (_ ⧸ (trajectoryOperator (p := p) AL).range) := hD.finite_coker
-  rw [ContinuousLinearMap.index_coprod, Module.finrank_pi_fintype, Nat.cast_sum]
-
 /-- **Solutions with weighted asymptotics come from the kernel.** Let `AL` be the class of
 `A - w' • id`. If `u` solves `u' + A u = 0` and its weighted difference
 `exp w • (u - ∑ i, χ i • v i)` from the free endpoint variables `v` lies in `Lᵖ`, then that
@@ -423,15 +447,15 @@ theorem exists_coprod_endTailL_eq_zero_of_hasDerivAt [CompleteSpace F] {w' : ℝ
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
     {u : ℝ → F} (hu : ∀ s, HasDerivAt u (-A s (u s)) s) (v : Π i, K i)
     (hv : MemLp (fun s ↦ Real.exp (w s) • (u s - ∑ i, χ i s • (v i : F))) p) :
-    ∃ ξ, (trajectoryOperator AL).coprod (endTailL w χ A hmem) (ξ, v) = 0 ∧
+    ∃ ξ, (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) (ξ, v) = 0 ∧
       ⇑(prev (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) ξ)
         =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
           fun s ↦ Real.exp (w s) • (u s - ∑ i, χ i s • (v i : F)) := by
   set ψ : ℝ → F := fun s ↦ Real.exp (w s) • (u s - ∑ i, χ i s • (v i : F))
-  set g : ℝ → F := fun s ↦ -∑ i, endTail w (χ i) A (v i) s
+  set g : ℝ → F := fun s ↦ -∑ i, endTail w (χ i) (.id ℝ F) A (v i) s
   have hS (s : ℝ) : HasDerivAt (fun s ↦ ∑ i, χ i s • (v i : F))
       (∑ i, deriv (χ i) s • (v i : F)) s :=
     HasDerivAt.fun_sum fun i _ ↦ ((hχ i) s).hasDerivAt.smul_const (v i : F)
@@ -448,7 +472,7 @@ theorem exists_coprod_endTailL_eq_zero_of_hasDerivAt [CompleteSpace F] {w' : ℝ
   obtain ⟨ξ, hξ, hξψ⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt hAL hψ hv hg
   refine ⟨ξ, ?_, hξψ⟩
   rw [ContinuousLinearMap.coprod_apply, Lp.eq_zero_iff_ae_eq_zero]
-  filter_upwards [Lp.coeFn_add (trajectoryOperator AL ξ) (endTailL w χ A hmem v), hξ,
+  filter_upwards [Lp.coeFn_add (trajectoryOperator AL ξ) (endTailL w χ (.id ℝ F) A hmem v), hξ,
     endTailL_apply_ae hmem v] with s hs h1 h2
   rw [hs, Pi.add_apply, h1, h2, neg_add_cancel, Pi.zero_apply]
 
@@ -458,7 +482,7 @@ section Kernel
 
 variable [CompleteSpace F] {w' : ℝ → ℝ}
   {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
-  {hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) 2}
+  {hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) 2}
 
 omit [∀ i, FiniteDimensional ℝ (K i)] in
 variable (w χ) in
@@ -500,7 +524,7 @@ private theorem freeEndpointEval_mem (hA : Continuous A) (hw : ∀ s, HasDerivAt
     {q : WeakDerivStep volume ⊤ 2
         (ContinuousLinearMap.id ℝ (Lp F 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) ×
       Π i, K i}
-    (h0 : (trajectoryOperator AL).coprod (endTailL w χ A hmem) q = 0) :
+    (h0 : (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) q = 0) :
     freeEndpointEval w χ q ∈ weightedAsymptoticSolutions A w K χ := by
   obtain ⟨ξ, v⟩ := q
   refine ⟨fun s ↦ Real.exp (-w s) • toZeroAtInfty ENNReal.ofNat_ne_top ξ s +
@@ -524,7 +548,7 @@ private theorem eq_zero_of_freeEndpointEval_eq_zero (hA : Continuous A)
     {q : WeakDerivStep volume ⊤ 2
         (ContinuousLinearMap.id ℝ (Lp F 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) ×
       Π i, K i}
-    (h0 : (trajectoryOperator AL).coprod (endTailL w χ A hmem) q = 0)
+    (h0 : (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) q = 0)
     (he : freeEndpointEval w χ q = 0) : q = 0 := by
   obtain ⟨ξ, v⟩ := q
   have hu := (coprod_endTailL_eq_zero_iff ENNReal.ofNat_ne_top hw hw' hχ hA hAL hmem ξ v).1 h0
@@ -545,17 +569,17 @@ private def kerFreeEndpointEval (hA : Continuous A) (hw : ∀ s, HasDerivAt w (w
     (hw' : Continuous w') (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker →ₗ[ℝ]
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker →ₗ[ℝ]
       weightedAsymptoticSolutions A w K χ :=
   ((freeEndpointEval w χ).domRestrict
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker).codRestrict _
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker).codRestrict _
     fun q ↦ freeEndpointEval_mem hA hw hw' hχ hAL q.property
 
 private theorem kerFreeEndpointEval_apply (hA : Continuous A)
     (hw : ∀ s, HasDerivAt w (w' s) s) (hw' : Continuous w') (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F)
-    (q : ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker) :
+    (q : ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker) :
     (kerFreeEndpointEval hA hw hw' hχ hAL q : F × Π i, K i) = freeEndpointEval w χ q := by
   unfold kerFreeEndpointEval
   exact (LinearMap.codRestrict_apply _ _ q).trans (LinearMap.domRestrict_apply _ _ _)
@@ -602,7 +626,7 @@ def kerCoprodEndTailLEquiv (hA : Continuous A) (hw : ∀ s, HasDerivAt w (w' s) 
     (hw' : Continuous w') (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker ≃ₗ[ℝ]
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker ≃ₗ[ℝ]
       weightedAsymptoticSolutions A w K χ :=
   LinearEquiv.ofBijective _ (bijective_kerFreeEndpointEval hA hw hw' hχ hAL)
 
@@ -613,7 +637,7 @@ theorem kerCoprodEndTailLEquiv_apply (hA : Continuous A) (hw : ∀ s, HasDerivAt
     (hw' : Continuous w') (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F)
-    (q : ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker) :
+    (q : ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker) :
     (kerCoprodEndTailLEquiv hA hw hw' hχ hAL q : F × Π i, K i) =
       (Real.exp (-w 0) • toZeroAtInfty ENNReal.ofNat_ne_top q.val.1 0 +
         ∑ i, χ i 0 • (q.val.2 i : F), q.val.2) := by
@@ -626,7 +650,7 @@ theorem kerCoprodEndTailLEquiv_apply_snd (hA : Continuous A) (hw : ∀ s, HasDer
     (hw' : Continuous w') (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F)
-    (q : ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker) :
+    (q : ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker) :
     (kerCoprodEndTailLEquiv hA hw hw' hχ hAL q : F × Π i, K i).2 = q.val.2 := by
   rw [kerCoprodEndTailLEquiv_apply]
 
@@ -668,7 +692,7 @@ theorem finrank_ker_coprod_endTailL (hA : Continuous A) (hw : ∀ s, HasDerivAt 
     (hw' : Continuous w') (hχ : ∀ i, ContDiff ℝ 1 (χ i))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ F) :
-    Module.finrank ℝ ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker =
+    Module.finrank ℝ ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker =
       Module.finrank ℝ (weightedAsymptoticSolutions A w K χ) :=
   (kerCoprodEndTailLEquiv hA hw hw' hχ hAL).finrank_eq
 
@@ -691,8 +715,8 @@ theorem isFredholm_coprod_endTailL_of_hasLyapunovForm {E : Type*} [NormedAddComm
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - w' s • ContinuousLinearMap.id ℝ E)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) 2) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).IsFredholm :=
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ E) A v) 2) :
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ E) A hmem)).IsFredholm :=
   (isFredholm_trajectoryOperator_of_hasLyapunovForm (hA.sub (hw'.smul continuous_const)) hminus
     hplus (hbot.sub (hw'bot.smul tendsto_const_nhds)) (htop.sub (hw'top.smul tendsto_const_nhds))
     AL hAL).coprod_of_finiteDimensional _
@@ -723,11 +747,11 @@ theorem index_coprod_endTailL_eq_finrank_pointSpectralSubspace_sub_finrank_add
     (hδminus : ¬Module.End.HasEigenvalue (Aminus : E →ₗ[ℝ] E) δminus)
     (hδplus : ¬Module.End.HasEigenvalue (Aplus : E →ₗ[ℝ] E) δplus)
     {w : ℝ → ℝ} {χ : ι → ℝ → ℝ} {K : ι → Submodule ℝ E}
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) 2)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ E) A v) 2)
     (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - c s • ContinuousLinearMap.id ℝ E) :
-    ((trajectoryOperator (p := 2) AL).coprod (endTailL w χ A hmem)).index =
+    ((trajectoryOperator (p := 2) AL).coprod (endTailL w χ (.id ℝ E) A hmem)).index =
       (Module.finrank ℝ (Module.End.pointSpectralSubspace (Aminus : E →ₗ[ℝ] E) (Iio δminus)) : ℤ) -
         Module.finrank ℝ (Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Iio δplus)) +
         ∑ i, (Module.finrank ℝ (K i) : ℤ) := by
@@ -762,11 +786,11 @@ theorem index_coprod_endTailL_ker_eq_finrank_pointSpectralSubspace_sub_finrank_a
     (hgapplus : ∀ μ ∈ Ioc 0 δplus, ¬Module.End.HasEigenvalue (Aplus : E →ₗ[ℝ] E) μ)
     {w : ℝ → ℝ} {χ : Fin 2 → ℝ → ℝ}
     (hmem : ∀ i, ∀ v ∈ ![LinearMap.ker (Aminus : E →ₗ[ℝ] E), LinearMap.ker (Aplus : E →ₗ[ℝ] E)] i,
-      MemLp (endTail w (χ i) A v) 2)
+      MemLp (endTail w (χ i) (.id ℝ E) A v) 2)
     (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - c s • ContinuousLinearMap.id ℝ E) :
-    ((trajectoryOperator (p := 2) AL).coprod (endTailL w χ A hmem)).index =
+    ((trajectoryOperator (p := 2) AL).coprod (endTailL w χ (.id ℝ E) A hmem)).index =
       (Module.finrank ℝ (Module.End.pointSpectralSubspace (Aminus : E →ₗ[ℝ] E) (Iio 0)) : ℤ) -
         Module.finrank ℝ (Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Iio 0)) +
         Module.finrank ℝ (LinearMap.ker (Aminus : E →ₗ[ℝ] E)) := by
@@ -801,7 +825,7 @@ theorem index_coprod_endTailL_neg_tanh_smul_id {χ : ι → ℝ → ℝ} (hχ : 
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ (-Real.tanh s) • ContinuousLinearMap.id ℝ E) :
     ((trajectoryOperator (p := 2) AL).coprod (endTailL (K := fun _ ↦ ⊤)
-      (fun s ↦ Real.log (Real.cosh s)) χ (fun _ ↦ 0)
+      (fun s ↦ Real.log (Real.cosh s)) χ (.id ℝ E) (fun _ ↦ 0)
       fun i v _ ↦ TauCeti.memLp_endTail_zero
         (Real.continuous_cosh.log fun s ↦ (Real.cosh_pos s).ne') (hχ i) (hχ' i) v)).index =
       (Fintype.card ι - 1 : ℤ) * Module.finrank ℝ E := by

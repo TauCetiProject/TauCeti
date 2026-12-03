@@ -232,6 +232,13 @@ theorem coe_prodBlockSucc (cB : unitary α × unitaryGroup (Fin m) α) :
         (fromBlocks (diagonal fun _ ↦ (cB.1 : α)) 0 0 (cB.2 : Matrix _ _ α)) :=
   (rfl)
 
+/-- The determinant of `diag(c, B)` is `c * det B`. -/
+@[simp]
+theorem det_prodBlockSucc (cB : unitary α × unitaryGroup (Fin m) α) :
+    (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α).det =
+      cB.1 * (cB.2 : Matrix (Fin m) (Fin m) α).det := by
+  rw [coe_prodBlockSucc, det_reindex_self, det_fromBlocks_zero₂₁, det_diagonal, Fin.prod_univ_one]
+
 @[simp]
 theorem prodBlockSucc_apply_zero_zero (cB : unitary α × unitaryGroup (Fin m) α) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) 0 0 = cB.1 := by

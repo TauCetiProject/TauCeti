@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
 # Traces and determinant pencils under rectangular congruence
@@ -36,6 +38,11 @@ one factor after the other.
   `Matrix.one_add_vecMulVec_single_add_single_mul_mul_transpose_apply` — the determinant and
   entries of congruence under the basis substitution `r ↦ r + a + b`.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
+* `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
+  change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.transpose_map_transpose_map_mul_mul` — for an involutive non-unital ring endomorphism `σ`
+  of a commutative non-unital semiring, the twisted transpose of `(X ^ σ)ᵀ J Y` is
+  `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`.
 * `Matrix.mul_mul_transpose_apply` — entrywise expansion of `(P * M * Qᵀ) i j` as a double sum.
 * `Matrix.mul_mul_mul_transpose_sub_mul_smul` and
   `Matrix.mul_mul_transpose_sub_smul_of_mul_eq_one`: the similitude defect
@@ -43,6 +50,11 @@ one factor after the other.
   similitude groups under multiplication and inversion.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
   a similitude `M J Mᵀ = r J` with unit multiplier satisfies `Mᵀ J M = r J`.
+* `Matrix.smul_transpose_map_mul_mul_mul_eq` and
+  `Matrix.smul_transpose_map_mul_mul_eq_of_mul_eq_one`: twisted similitudes
+  `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
+  and a right inverse of one is one in the opposite direction; for `Q = Q'` they are closed under
+  products and right inverses.
 * `Matrix.map_map_algebraMap`, `Matrix.map_transpose_mul_mul_sub_smul` and
   `Matrix.map_transpose_mul_mul_sub`: a matrix over `R` read in an `R`-algebra, and the defect
   `gᵀ M g - c M`, under an algebra morphism.
@@ -96,8 +108,7 @@ theorem submatrix_one_mul_mul_submatrix_one {m n R : Type*} [Fintype n] [Decidab
     [NonAssocSemiring R] (f : m → n) (A : Matrix n n R) :
     (1 : Matrix n n R).submatrix f id * A * (1 : Matrix n n R).submatrix id f =
       A.submatrix f f := by
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply, Finset.sum_ite_eq, Finset.sum_ite_eq']
+  rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
 
 /-- **Congruence from a double expansion of the weights.** Pushing a matrix `M` through both
 indices of a doubly indexed family `T` in a module turns the weight matrix `A` into the congruate
@@ -125,6 +136,25 @@ theorem transpose_map_mul_mul_mul {l m n R : Type*} [Fintype l] [Fintype m] [Com
     ((M * N).map σ)ᵀ * Q * (M * N) = (N.map σ)ᵀ * ((M.map σ)ᵀ * Q * M) * N := by
   rw [Matrix.map_mul, transpose_mul]
   simp only [Matrix.mul_assoc]
+
+/-- **Change of basis in a twisted Gram determinant.** For a ring endomorphism `σ` of a commutative
+ring and a square matrix `C`, `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+-/
+theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    [CommRing R] [FunLike S R R] [RingHomClass S R R] (σ : S) (J : Matrix m m R)
+    (k : Matrix m n R) (C : Matrix n n R) :
+    det (((k * C).map σ)ᵀ * J * (k * C)) = σ C.det * det ((k.map σ)ᵀ * J * k) * C.det := by
+  rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
+    RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- For an involutive non-unital ring endomorphism `σ` of a commutative non-unital semiring, the
+`σ`-twisted transpose of `(X ^ σ)ᵀ J Y` is `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`; so `(X ^ σ)ᵀ J X` is
+`σ`-hermitian when `J` is. -/
+theorem transpose_map_transpose_map_mul_mul {l m n p R S : Type*} [Fintype l] [Fintype n]
+    [NonUnitalCommSemiring R] [FunLike S R R] [NonUnitalRingHomClass S R R] {σ : S}
+    (hσ : Function.Involutive σ) (J : Matrix l n R) (X : Matrix l m R) (Y : Matrix n p R) :
+    ((((X.map σ)ᵀ * J * Y).map σ)ᵀ) = (Y.map σ)ᵀ * (J.map σ)ᵀ * X := by
+  rw [transpose_map_mul, transpose_map_mul, transpose_map_transpose_map hσ, Matrix.mul_assoc]
 
 /-- Entrywise expansion of a bilinear congruence `(P * M * Qᵀ) i j` as a double sum over the
 inner indices. -/
@@ -183,6 +213,37 @@ theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
         simp only [← Matrix.mul_assoc, hJ, Matrix.neg_mul, Matrix.one_mul, neg_neg]
     _ = (r : R) • J := by
         rw [hJM, Matrix.mul_smul, Matrix.mul_one, neg_smul, neg_neg]
+
+section Twisted
+
+variable {S : Type*} [CommSemiring S] (σ : S →+* S) {l m p : Type*} [Fintype l] [Fintype m]
+
+/-- **Twisted similitudes compose**: for forms `Q`, `Q'`, `Q''` on `l`, `m`, `p`, if
+`a • σ(g)ᵀ Q g = e • Q'` and `b • σ(h)ᵀ Q' h = f • Q''`, then
+`(a b) • σ(g h)ᵀ Q (g h) = (e f) • Q''`, where `σ(g)` applies `σ` to every entry. -/
+theorem smul_transpose_map_mul_mul_mul_eq {Q : Matrix l l S} {Q' : Matrix m m S}
+    {Q'' : Matrix p p S} {a b e f : S} {g : Matrix l m S} {h : Matrix m p S}
+    (hg : a • ((g.map σ)ᵀ * Q * g) = e • Q') (hh : b • ((h.map σ)ᵀ * Q' * h) = f • Q'') :
+    (a * b) • (((g * h).map σ)ᵀ * Q * (g * h)) = (e * f) • Q'' := by
+  calc (a * b) • (((g * h).map σ)ᵀ * Q * (g * h))
+      = b • ((h.map σ)ᵀ * (a • ((g.map σ)ᵀ * Q * g)) * h) := by
+        rw [transpose_map_mul_mul_mul, mul_comm, mul_smul, Matrix.mul_smul, Matrix.smul_mul]
+    _ = (e * f) • Q'' := by
+        rw [hg, Matrix.mul_smul, Matrix.smul_mul, smul_comm, hh, smul_smul]
+
+/-- **A right inverse of a twisted similitude is a similitude**: for forms `Q` on `l` and `Q'` on
+`m`, if `g g' = 1` and `a • σ(g)ᵀ Q g = e • Q'`, then `e • σ(g')ᵀ Q' g' = a • Q`. -/
+theorem smul_transpose_map_mul_mul_eq_of_mul_eq_one [DecidableEq l] {Q : Matrix l l S}
+    {Q' : Matrix m m S} {a e : S} {g : Matrix l m S} {g' : Matrix m l S} (hgg' : g * g' = 1)
+    (hg : a • ((g.map σ)ᵀ * Q * g) = e • Q') :
+    e • ((g'.map σ)ᵀ * Q' * g') = a • Q := by
+  calc e • ((g'.map σ)ᵀ * Q' * g') = (g'.map σ)ᵀ * (a • ((g.map σ)ᵀ * Q * g)) * g' := by
+        rw [hg, Matrix.mul_smul, Matrix.smul_mul]
+    _ = a • Q := by
+        rw [Matrix.mul_smul, Matrix.smul_mul, ← transpose_map_mul_mul_mul, hgg',
+          Matrix.map_one _ (map_zero σ) (map_one σ), transpose_one, Matrix.one_mul, Matrix.mul_one]
+
+end Twisted
 
 end Similitude
 

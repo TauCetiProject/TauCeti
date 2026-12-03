@@ -14,6 +14,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # `Lᵖ` functions as tempered distributions
@@ -56,6 +57,8 @@ function by a function of temperate growth multiplies the function pointwise
   against `μ`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
+* `MeasureTheory.Lp.norm_toTemperedDistribution_apply_le`: Hölder's inequality
+  `‖∫ φ • u‖ ≤ ‖u‖_p ‖φ‖_q` for the pairing with a Schwartz function, `q` the conjugate exponent.
 * `MeasureTheory.Lp.toTemperedDistribution_eq_toTemperedDistribution_iff`,
   `MeasureTheory.Lp.toTemperedDistribution_add_toTemperedDistribution_eq_iff`: functions in `Lᵖ`
   spaces for different exponents have the same tempered distribution, or tempered distributions
@@ -197,6 +200,17 @@ theorem integrable_schwartzMap_smul {μ : Measure E} [μ.HasTemperateGrowth] {p 
     [hp : Fact (1 ≤ p)] (φ : 𝓢(E, ℂ)) (u : Lp F p μ) : Integrable (fun x ↦ φ x • u x) μ :=
   have : (1 - p⁻¹)⁻¹.HolderConjugate p := (ENNReal.HolderConjugate.inv_one_sub_inv' hp.out).symm
   memLp_one_iff_integrable.1 ((φ.memLp (1 - p⁻¹)⁻¹ (μ := μ)).smul (Lp.memLp u))
+
+omit [FiniteDimensional ℝ E] in
+/-- **Hölder's inequality for the pairing of an `Lᵖ` function with a Schwartz function.** For a
+Hölder conjugate exponent `q` of `p`, `‖∫ φ • u‖ ≤ ‖u‖_p ‖φ‖_q`. -/
+theorem norm_toTemperedDistribution_apply_le {μ : Measure E} [μ.HasTemperateGrowth]
+    {p q : ENNReal} [Fact (1 ≤ p)] (hpq : q.HolderConjugate p) (u : Lp F p μ) (φ : 𝓢(E, ℂ)) :
+    ‖(u : 𝓢'(E, F)) φ‖ ≤ ‖u‖ * ‖φ.toLp q μ‖ := by
+  rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
+    ← ENNReal.toReal_mul, ← toReal_eNorm]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp q μ).eLpNorm_ne_top
+    (Lp.memLp _).eLpNorm_ne_top) (TauCeti.enorm_integral_smul_le (p := q) (q := p))
 
 /-- Two functions of `Lᵖ` and of `L^q`, for possibly different exponents, have the same tempered
 distribution exactly when they agree almost everywhere. -/

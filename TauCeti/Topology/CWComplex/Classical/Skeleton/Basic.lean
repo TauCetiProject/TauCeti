@@ -134,6 +134,20 @@ lemma skeletonLT_one_eq_insert [Unique (cell C 0)] :
   ext y
   simp [openCell_zero_eq_singleton, Unique.exists_iff, eq_comm]
 
+/-- If there is a single `0`-cell and no cells in the dimensions `1, …, n`, the stage
+`skeletonLT C (n + 1)` is the base together with the point of that cell. -/
+lemma skeletonLT_eq_insert_of_isEmpty_cell [Unique (cell C 0)] (n : ℕ)
+    (hn : ∀ m, 0 < m → m ≤ n → IsEmpty (cell C m)) :
+    (skeletonLT C ((n : ℕ∞) + 1) : Set X) = insert (map (C := C) 0 default 0) D := by
+  induction n with
+  | zero => simpa using skeletonLT_one_eq_insert C
+  | succ n ih =>
+    have := hn (n + 1) n.succ_pos le_rfl
+    -- There are no `(n + 1)`-cells, so `skeletonLT C (n + 2)` is `skeletonLT C (n + 1)`.
+    rw [← ih fun m hm hmn ↦ hn m hm (by omega),
+      ← skeletonLT_union_iUnion_closedCell_eq_skeletonLT_succ (C := C) (n + 1), iUnion_of_empty,
+      union_empty, Nat.cast_succ]
+
 variable {C}
 
 /-- The characteristic map of an `n`-cell sends the open unit ball into its open cell, which is
@@ -346,6 +360,13 @@ lemma preimageSkeleton_natCast (f : E → X) (n : ℕ) :
 lemma preimageSkeleton_natCast_sub_one (f : E → X) (n : ℕ) :
     preimageSkeleton C f ((n : ℤ) - 1) = f ⁻¹' skeletonLT C n := by
   rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1).toNat = n by lia]
+
+/-- When the `n`-skeleton `skeletonLT C (n + 1)` of `C` is all of `X`, the stage `n` of the skeletal
+filtration, indexed as `(n - 1) + 1`, is all of `E`. -/
+lemma preimageSkeleton_natCast_sub_one_add_one_eq_univ (f : E → X) {n : ℕ}
+    (hC : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) = univ) :
+    preimageSkeleton C f ((n : ℤ) - 1 + 1) = univ := by
+  rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1 + 1).toNat = n + 1 by lia, hC, preimage_univ]
 
 /-- The stage `0` of the skeletal filtration is the preimage of the `0`-skeleton. -/
 @[simp]

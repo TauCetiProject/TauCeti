@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.EulerClass
+public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 
 /-!
 # Thom pairs and Euler classes under fibrewise isomorphisms
@@ -20,7 +21,18 @@ On the fibre over `b'` it is the isomorphism of fibre pairs induced by `φ b'`
 (`TauCeti.thomPairMapOfFiberwise_fst_comp_thomPairProj`), and it carries the zero section over
 `g` to the zero section (`TauCeti.zeroSectionHom_comp_thomPairMapOfFiberwise_fst`). Composed with
 the map of pairs `(X, X ∖ S) ⟶ (E', E'₀)` of a map `f` nonzero off `S`, it is the map of pairs of
-`φ ∘ f` (`TauCeti.thomPairMapOfNeZero_comp_thomPairMapOfFiberwise_of_comp_eq`).
+`φ ∘ f` (`TauCeti.thomPairMapOfNeZero_comp_thomPairMapOfFiberwise_of_comp_eq`). Over the identity
+of the base, when the total-space map of the inverses `(φ b)⁻¹` is continuous as well, the two maps
+of Thom pairs are mutually inverse
+(`TauCeti.thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm`,
+`TauCeti.thomPairMapOfFiberwise_symm_comp_thomPairMapOfFiberwise`), so they form an isomorphism of
+Thom pairs `(E', E'₀) ≅ (E, E₀)` (`TauCeti.thomPairIsoOfFiberwise`).
+
+If `φ` carries a function `ρ'` on `E'` to a function `ρ` on `E`, `ρ (φ v) = ρ' v`, it maps the
+disc-sphere pair `(D_{ρ'}(E'), S_{ρ'}(E'))` into `(D_ρ(E), S_ρ(E))`
+(`TauCeti.gaugeDiscSpherePairMapOfFiberwise`). For fibre gauges `ρ` and `ρ'`, followed by the
+inclusion of `(D_ρ(E), S_ρ(E))` into the Thom pair, this is the inclusion for `E'` followed by the
+map of Thom pairs (`TauCeti.gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap`).
 
 Hence it pulls Thom classes of `E` back to Thom classes of `E'`
 (`TauCeti.IsThomClass.thomPairMapOfFiberwise`), and it intertwines the Euler class maps
@@ -122,6 +134,124 @@ theorem thomPairMapOfFiberwise_fst_comp_thomPairProj
       (congrArg g (thomPairProj_apply F' E' v).symm)
 
 end Map
+
+section Iso
+
+variable {B : Type w} [TopologicalSpace B] {F : Type*} {E : B → Type w}
+  [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] {F' : Type*} {E' : B → Type w}
+  [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
+  [∀ b, TopologicalSpace (E' b)] {φ : ∀ b, E' b ≃L[ℝ] E b}
+
+/-- The maps of Thom pairs of a fibrewise isomorphism `φ` over the identity of `B` and of its
+inverses compose to the identity of `(E', E'₀)`. -/
+@[reassoc (attr := simp)]
+theorem thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ ≫
+      thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ' = 𝟙 _ :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ by
+    simp only [TopPair.Hom.fst_comp, TopPair.Hom.fst_id, CategoryTheory.comp_apply,
+      CategoryTheory.id_apply]
+    refine ((congrArg _ (thomPairMapOfFiberwise_fst_apply hφ v)).trans
+      (thomPairMapOfFiberwise_fst_apply hφ' _)).trans ?_
+    exact congrArg (TotalSpace.mk v.proj) ((φ v.proj).symm_apply_apply v.snd))
+
+/-- The maps of Thom pairs of the inverses of a fibrewise isomorphism `φ` over the identity of `B`
+and of `φ` compose to the identity of `(E, E₀)`. -/
+@[reassoc (attr := simp)]
+theorem thomPairMapOfFiberwise_symm_comp_thomPairMapOfFiberwise
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ' ≫
+      thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ = 𝟙 _ := by
+  -- The inverses of the inverses are the original isomorphisms.
+  have := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
+    (φ := fun b ↦ (φ b).symm) hφ' (by simpa using hφ)
+  simpa using this
+
+/-- **The isomorphism of Thom pairs of a fibrewise isomorphism.** A family of continuous linear
+equivalences `φ b : E'_b ≃ E_b` of the fibres of two vector bundles over `B`, whose total-space map
+and that of its inverse are both continuous, is an isomorphism of Thom pairs
+`(E', E'₀) ≅ (E, E₀)`. Its components are the maps of Thom pairs of `φ` and of the inverses
+`(φ b)⁻¹` (`TauCeti.thomPairMapOfFiberwise`). -/
+def thomPairIsoOfFiberwise
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    thomPair F' E' ≅ thomPair F E where
+  hom := thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ
+  inv := thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ'
+  hom_inv_id := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm hφ hφ'
+  inv_hom_id := thomPairMapOfFiberwise_symm_comp_thomPairMapOfFiberwise hφ hφ'
+
+@[simp]
+theorem thomPairIsoOfFiberwise_hom
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    (thomPairIsoOfFiberwise hφ hφ').hom = thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ :=
+  (rfl)
+
+@[simp]
+theorem thomPairIsoOfFiberwise_inv
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    (thomPairIsoOfFiberwise hφ hφ').inv =
+      thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ' :=
+  (rfl)
+
+end Iso
+
+section DiscSpherePair
+
+variable {B : Type w} {F : Type*} {E : B → Type w} [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+  {B' : Type w} {F' : Type*} {E' : B' → Type w} [∀ b, AddCommGroup (E' b)]
+  [∀ b, Module ℝ (E' b)] [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F' E')]
+  [TopologicalSpace B] [TopologicalSpace B'] {g : C(B', B)} {φ : ∀ b', E' b' ≃L[ℝ] E (g b')}
+  (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (g v.proj) (φ v.proj v.snd))
+  {ρ : TotalSpace F E → ℝ} {ρ' : TotalSpace F' E' → ℝ}
+  (hρ : ∀ v : TotalSpace F' E', ρ (TotalSpace.mk' F (g v.proj) (φ v.proj v.snd)) = ρ' v)
+
+/-- **The map of disc-sphere pairs of a bundle isomorphism.** A family of continuous linear
+equivalences `φ b' : E'_{b'} ≃ E_{g b'}` over a continuous map `g : B' → B`, whose total-space map
+`v ↦ (g (π v), φ (π v) v)` is continuous and carries the function `ρ'` on `E'` to the function `ρ`
+on `E`, `ρ (φ v) = ρ' v`, as a map of pairs
+`(D_{ρ'}(E'), S_{ρ'}(E')) ⟶ (D_ρ(E), S_ρ(E))` of the disc-sphere pairs `{ρ ≤ 1} ⊇ {ρ = 1}`. -/
+def gaugeDiscSpherePairMapOfFiberwise : gaugeDiscSpherePair ρ' ⟶ gaugeDiscSpherePair ρ :=
+  TopPair.ofInclusionMap _ _
+    ⟨fun v ↦ ⟨TotalSpace.mk' F (g v.val.proj) (φ v.val.proj v.val.snd),
+        mem_gaugeDiscBundle.2 ((hρ v.val).trans_le (mem_gaugeDiscBundle.1 v.property))⟩,
+      (hφ.comp continuous_subtypeVal).subtype_mk _⟩
+    fun v hv ↦ mem_gaugeSphereBundle.2 ((hρ v.val).trans (mem_gaugeSphereBundle.1 hv))
+
+@[simp]
+theorem coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (v : gaugeDiscBundle ρ') :
+    (TopPair.Hom.fst (gaugeDiscSpherePairMapOfFiberwise hφ hρ) v).val =
+      TotalSpace.mk' F (g v.val.proj) (φ v.val.proj v.val.snd) := by
+  simp [gaugeDiscSpherePairMapOfFiberwise]
+
+@[simp]
+theorem coe_gaugeDiscSpherePairMapOfFiberwise_snd_apply (v : gaugeSphereBundle ρ') :
+    (TopPair.Hom.snd (gaugeDiscSpherePairMapOfFiberwise hφ hρ) v).val =
+      TotalSpace.mk' F (g v.val.proj) (φ v.val.proj v.val.snd) := by
+  simp [gaugeDiscSpherePairMapOfFiberwise]
+
+/-- The map of disc-sphere pairs of a bundle isomorphism `φ` preserving the fibre gauges, followed
+by the inclusion of the disc-sphere pair of `E` into its Thom pair, is the inclusion for `E'`
+followed by the map of Thom pairs of `φ`. -/
+@[reassoc]
+theorem gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap (hρE : IsFiberGauge ρ)
+    (hρE' : IsFiberGauge ρ') :
+    gaugeDiscSpherePairMapOfFiberwise hφ hρ ≫ gaugeDiscSpherePairMap hρE =
+      gaugeDiscSpherePairMap hρE' ≫ thomPairMapOfFiberwise hφ := by
+  refine TopPair.hom_ext_of_fst _ (TopCat.ext fun (v : gaugeDiscBundle ρ') ↦ ?_)
+  exact ((gaugeDiscSpherePairMap_fst_apply hρE _).trans
+    (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply hφ hρ v)).trans
+      ((thomPairMapOfFiberwise_fst_apply hφ v.val).symm.trans
+        (congrArg _ (gaugeDiscSpherePairMap_fst_apply hρE' v).symm))
+
+end DiscSpherePair
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
   {k : Type*} [Ring k] [Linear k C] {M : C}

@@ -64,6 +64,8 @@ continuous.
   with inversion and composition (`TauCeti.HolderSection.atlasEquiv_symm`,
   `TauCeti.HolderSection.atlasEquiv_trans`).
 * `TauCeti.HolderSection.exists_norm_atlasEquiv_le`: the norms of the two atlases are equivalent.
+* `TauCeti.FiniteBundleAtlas.exists_eq_coord_of_forall_mem_closure`: local `C^k` and Hölder bounds
+  of a reading near every point of the closure of a chart image glue into a `C^{k,α}` reading.
 
 ## References
 
@@ -149,7 +151,7 @@ omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V
 /-- **Gluing local Hölder bounds.** If near every point of the compact closure of the image of
 chart `j` the reading of a section is `C^k` on an open neighbourhood with `k`-th derivative
 `α`-Hölder on a ball, then this reading is `C^{k,α}` on the image of chart `j`. -/
-private theorem exists_eq_coord_of_forall_mem_closure {s : ∀ x, V x} (j : Fin B.n)
+theorem exists_eq_coord_of_forall_mem_closure {s : ∀ x, V x} (j : Fin B.n)
     (h : ∀ y ∈ closure (B.image j : Set E), ∃ N : Set E, IsOpen N ∧ y ∈ N ∧
       ContDiffOn ℝ k (B.coord j s) N ∧ ∃ r > 0, ∃ L : ℝ≥0,
         HolderOnWith L α (iteratedFDeriv ℝ k (B.coord j s)) (Metric.ball y r)) :

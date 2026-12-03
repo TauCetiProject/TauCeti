@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
+import TauCeti.Topology.Algebra.Field
 
 /-!
 # The normed-algebra exponential
@@ -33,6 +36,8 @@ Baker--Campbell--Hausdorff expansion.
   exponential of its real part.
 * `IsIdempotentElem.exp_mul`: for an idempotent `P` commuting with `a`,
   `exp (P * a) = P * exp a + 1 - P`.
+* `IsIdempotentElem.exp_smul`: for an idempotent `e`, `exp (z • e) = exp z • e + (1 - e)`; in
+  particular `exp (2πi • e) = 1` (`IsIdempotentElem.exp_two_pi_I_smul`).
 * `NormedSpace.exp_real_smul_one`: the exponential of a real scalar multiple of the unit.
 * `NormedSpace.contDiff_exp`: the exponential is smooth of every order, including analytic.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
@@ -42,6 +47,7 @@ Baker--Campbell--Hausdorff expansion.
   origin.
 * `NormedSpace.hasSum_exp_sub_one`: `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`.
 * `NormedSpace.exp_add_smul`: `exp` is multiplicative on scalar multiples of a fixed element.
+* `NormedSpace.exp_add_real_smul_one`: `exp (a + c • 1) = Real.exp c • exp a` for real `c`.
 * `TauCeti.norm_exp_le_mul_exp_of_norm_pow_le`: if `‖x ^ n‖ ≤ M * r ^ n` for every `n`, then
   `‖exp x‖ ≤ M * Real.exp r`; in particular `‖exp x‖ ≤ Real.exp ‖x‖` when `‖1‖ ≤ 1`
   (`TauCeti.norm_exp_le_exp_norm`, with the scalar-multiple form `TauCeti.norm_exp_smul_le`), and
@@ -106,21 +112,24 @@ theorem _root_.RCLike.norm_exp {𝕜 : Type*} [RCLike 𝕜] (w : 𝕜) :
   exact (pow_left_inj₀ (norm_nonneg _) (Real.exp_pos _).le two_ne_zero).1 h
 
 variable (𝕂 : Type*) {A : Type*} [NontriviallyNormedField 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A]
-  [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] [CompleteSpace A]
+  [ContinuousSMul ℚ 𝕂] [CompleteSpace A]
 
 /-- The exponential on a complete normed algebra is smooth of every order, including analytic. -/
-theorem contDiff_exp {k : ℕ∞ω} : ContDiff 𝕂 k (exp : A → A) :=
-  AnalyticOnNhd.contDiff fun x _ ↦ exp_analytic x
+theorem contDiff_exp {k : ℕ∞ω} : ContDiff 𝕂 k (exp : A → A) := by
+  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
+  exact AnalyticOnNhd.contDiff fun x _ ↦ exp_analytic x
 
 include 𝕂 in
 /-- The exponential on a complete normed algebra is continuous at `0`, with value `1`. -/
 theorem tendsto_exp_nhds_zero_nhds_one : Tendsto (exp : A → A) (𝓝 (0 : A)) (𝓝 (1 : A)) := by
+  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa only [exp_zero] using (exp_analytic (𝕂 := 𝕂) (0 : A)).continuousAt.tendsto
 
 /-- **The quadratic Taylor estimate for the exponential.**  In a complete normed algebra,
 `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` as `x → 0`. -/
 theorem isBigO_exp_sub_quadratic :
     (fun x : A ↦ exp x - (1 + x + (2⁻¹ : 𝕂) • x ^ 2)) =O[𝓝 (0 : A)] fun x ↦ ‖x‖ ^ 3 := by
+  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa only [zero_add, expSeries_partialSum_three] using
     (exp_hasFPowerSeriesAt_zero (𝕂 := 𝕂) (𝔸 := A)).isBigO_sub_partialSum_pow 3
 
@@ -128,6 +137,7 @@ theorem isBigO_exp_sub_quadratic :
 `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`, the form a power series without constant term takes. -/
 theorem hasSum_exp_sub_one (x : A) :
     HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • x ^ (n + 1)) (exp x - 1) := by
+  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa using (hasSum_nat_add_iff' 1).2 (exp_series_hasSum_exp' (𝕂 := 𝕂) x)
 
 /-! ### Additivity and cancellation in a complete normed algebra -/
@@ -145,6 +155,14 @@ theorem exp_add_smul (a : A) (s t : 𝕂) :
   rw [add_smul, exp_add_of_commute (((Commute.refl a).smul_left _).smul_right _)]
 
 end Normed
+
+/-- Adding a real scalar multiple of the unit scales the exponential by the real exponential:
+`exp (a + c • 1) = Real.exp c • exp a`. -/
+theorem exp_add_real_smul_one {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+    (a : A) (c : ℝ) : exp (a + c • (1 : A)) = Real.exp c • exp a := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℝ A
+  rw [exp_add_of_commute ((Commute.one_right a).smul_right c), exp_real_smul_one, mul_smul_comm,
+    mul_one]
 
 end NormedSpace
 
@@ -173,6 +191,23 @@ theorem _root_.IsIdempotentElem.exp_mul [NormedAlgebra ℚ 𝔸] [CompleteSpace 
   rw [(exp_series_hasSum_exp' (𝕂 := ℚ) (P * a)).unique h]
   simp only [Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul, mul_one]
   abel
+
+/-- The exponential of a scalar multiple of an idempotent `e` is the scalar exponential on the
+range of `e` and the identity on the range of `1 - e`: `exp (z • e) = exp z • e + (1 - e)`. -/
+theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [RCLike 𝕂] [NormedAlgebra 𝕂 𝔸]
+    [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (z : 𝕂) :
+    exp (z • e) = exp z • e + (1 - e) := by
+  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ 𝕂 𝔸
+  calc exp (z • e) = exp (e * algebraMap 𝕂 𝔸 z) := by rw [Algebra.smul_def, Algebra.commutes]
+    _ = e * exp (algebraMap 𝕂 𝔸 z) + 1 - e := he.exp_mul (Algebra.commutes z e).symm
+    _ = exp z • e + (1 - e) := by
+      rw [← algebraMap_exp_comm, Algebra.smul_def, Algebra.commutes]
+      abel
+
+/-- The exponential of `2πi` times an idempotent is `1`. -/
+theorem _root_.IsIdempotentElem.exp_two_pi_I_smul [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] {e : 𝔸}
+    (he : IsIdempotentElem e) : exp ((2 * Real.pi * Complex.I) • e) = 1 := by
+  rw [he.exp_smul, ← Complex.exp_eq_exp_ℂ, Complex.exp_two_pi_mul_I, one_smul, add_sub_cancel]
 
 /-! ### Norm bounds by a scalar exponential -/
 

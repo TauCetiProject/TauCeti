@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.Wkp.Translation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -39,6 +40,8 @@ lies in the closed subspace `W^{1,p}_0(H)`.
 
 * `TauCeti.W1p.restrictL_mem_w1p0Submodule_normalHalfSpace`: a function in `W^{1,p}(ℝ × E)`
   vanishing off `H` restricts to a function in `W^{1,p}_0(H)`.
+* `TauCeti.W1p.normalReflectionOddPart`: the odd part of a whole-space Sobolev function
+  with respect to reflection at the boundary hyperplane.
 * `TauCeti.W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd`: a function in
   `W^{1,p}(ℝ × E)` that is odd with respect to the reflection in the boundary hyperplane restricts
   to a function in `W^{1,p}_0(H)`.
@@ -142,6 +145,41 @@ theorem W1p.restrictL_mem_w1p0Submodule_normalHalfSpace (hp : p ≠ (∞ : ℝ�
   exact (w1p0Submodule volume (normalHalfSpace (E := E) a) p).isClosed.mem_of_tendsto htend
     (eventually_nhdsWithin_of_forall fun s hs =>
       restrictL_normalTranslate_mem_w1p0Submodule hp hs w hw)
+
+/-- The odd part of a whole-space Sobolev function under reflection in `{a} × E`. -/
+def W1p.normalReflectionOddPart (a : ℝ) (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
+    W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p :=
+  (2⁻¹ : ℝ) • (u - W1p.compAffineIsometryEquivL (normalReflection E a) (by simp) u)
+
+/-- The odd part has the expected almost-everywhere values. -/
+theorem W1p.value_normalReflectionOddPart_ae (a : ℝ)
+    (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
+    W1p.value (W1p.normalReflectionOddPart a u) =ᵐ[volume]
+      fun x => (W1p.value u x - W1p.value u (normalReflection E a x)) / 2 := by
+  let v : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p :=
+    W1p.compAffineIsometryEquivL (normalReflection E a) (by simp) u
+  have hv : W1p.value v =ᵐ[volume] fun x => W1p.value u (normalReflection E a x) := by
+    simpa only [v, Opens.coe_top, Measure.restrict_univ] using
+      W1p.value_compAffineIsometryEquivL_ae (normalReflection E a) (U := ⊤) (by simp) u
+  have hs := W1p.value_smul_ae (2⁻¹ : ℝ) (u - v)
+  have hd := W1p.value_sub_ae u v
+  rw [Measure.ae_restrict_coe_opens_top] at hs hd
+  unfold W1p.normalReflectionOddPart
+  filter_upwards [hs, hd, hv] with x hsmul hsub hval
+  rw [hsmul, Pi.smul_apply, hsub, Pi.sub_apply, hval, smul_eq_mul]
+  ring
+
+/-- The value of the odd part changes sign under normal reflection almost everywhere. -/
+theorem W1p.value_normalReflectionOddPart_normalReflection_ae (a : ℝ)
+    (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
+    ∀ᵐ x ∂volume, W1p.value (W1p.normalReflectionOddPart a u) (normalReflection E a x) =
+      -W1p.value (W1p.normalReflectionOddPart a u) x := by
+  have hv := W1p.value_normalReflectionOddPart_ae a u
+  have hcomp := (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hv
+  filter_upwards [hv, hcomp] with x hx hρx
+  simp only [Function.comp_apply, normalReflection_normalReflection] at hρx
+  rw [hx, hρx]
+  ring
 
 /-- **An odd whole-space Sobolev function has zero boundary values on the half-space.** Let
 `ρ` be the reflection in the boundary hyperplane `{a} × E` of `H = {x | a < x.fst}`. If

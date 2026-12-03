@@ -37,6 +37,8 @@ where flatness of the cokernel is its torsion-freeness.
 * `LinearMap.ker_baseChange_of_flat_quotient_range`: the same for a map with flat cokernel.
 * `Submodule.ker_baseChange_mkQ_prod_mkQ`: the kernel of `A ⊗ M → A ⊗ (M ⧸ M₁ × M ⧸ M₂)` is the
   intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
+* `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
+  with intersections of submodules.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
   the kernel of a surjection is finite if the extended source is finite and the extended target is
   finitely presented.
@@ -120,5 +122,12 @@ theorem ker_baseChange_mkQ_prod_mkQ :
   rw [← LinearEquiv.ker_comp (TensorProduct.prodRight R A A (M ⧸ M₁) (M ⧸ M₂)), h,
     LinearMap.ker_prod, LinearMap.ker_baseChange_of_surjective A _ M₁.mkQ_surjective,
     LinearMap.ker_baseChange_of_surjective A _ M₂.mkQ_surjective, ker_mkQ, ker_mkQ]
+
+/-- Over a flat coefficient algebra, extension of scalars commutes with intersections of
+submodules: `A ⊗ (M₁ ⊓ M₂) = A ⊗ M₁ ⊓ A ⊗ M₂` inside `A ⊗[R] M`. -/
+theorem baseChange_inf_of_flat [Module.Flat R A] :
+    (M₁ ⊓ M₂).baseChange A = M₁.baseChange A ⊓ M₂.baseChange A := by
+  rw [← ker_baseChange_mkQ_prod_mkQ, LinearMap.ker_baseChange_of_flat, LinearMap.ker_prod,
+    ker_mkQ, ker_mkQ]
 
 end Submodule

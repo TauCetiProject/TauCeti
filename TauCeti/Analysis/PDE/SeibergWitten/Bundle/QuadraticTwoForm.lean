@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Naturality
-public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
+public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -39,7 +39,8 @@ this pair (`Orientation.HalfSpinModel.cliffordRestriction_map_toPositiveHalfSpin
 `Orientation.HalfSpinModel.quadraticTwoForm_toPositiveHalfSpinors_smul`), because `[s, z]` acts
 on the whole Clifford module by the unitary `z ρ(s)`, which intertwines Clifford multiplication
 with the rotation of `s` (`TauCeti.SeibergWitten.cliffordRestriction_map`,
-`TauCeti.SeibergWitten.quadraticTwoForm_positiveHalfSpinorsEquiv`).
+`TauCeti.SeibergWitten.quadraticTwoForm_positiveHalfSpinorsEquiv`). So is the real polarization
+`q'` of `q` (`Orientation.HalfSpinModel.quadraticTwoFormPolar_toPositiveHalfSpinors_smul`).
 
 The pointwise algebra of `C` and `q` then holds on every fibre: `C_x(q_x(ψ)) = Q₀(ψ)`, so
 `C_x(q_x(ψ)) ψ = (‖ψ‖² / 2) ψ`; `q_x(c ψ) = |c|² q_x(ψ)`, so `q_x` is invariant under unit
@@ -48,8 +49,18 @@ phases, which is the invariance `q(u ψ) = q(ψ)` under gauge transformations `u
 orthogonal vectors `C_x(a ∧ b) = i c(a) c(b)` is a product of Clifford multiplications
 (`TauCeti.SpinCStructure.cliffordMul`).
 
-The self-dual subbundle of `⋀² E` for the orientation chosen by `s`, and the smoothness of `C_x`
-and `q_x` along smooth sections, are not constructed here.
+Both maps are natural for equivalences `φ : s ≃ t` of `Spinᶜ` structures on `E`, which keep the
+frames of `E`: the isomorphism `[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles satisfies
+`C_x(α) (φ ψ) = φ (C_x(α) ψ)` and `q_x(φ ψ) = q_x(ψ)`
+(`TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
+`TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`). So the
+quadratic term `q(ψ)` of the curvature equation `F_A⁺ = q(ψ) + η` is the same two-form in two
+equivalent `Spinᶜ` structures.
+
+The self-dual subbundle of `⋀² E` for the orientation chosen by `s` is not constructed here. The
+smoothness of `C_x` and `q_x` along smooth sections is in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap` and
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothQuadraticTwoForm`.
 
 ## Main definitions
 
@@ -69,6 +80,9 @@ and `q_x` along smooth sections, are not constructed here.
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
+* `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
+  `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`:
+  equivalences of `Spinᶜ` structures intertwine `C_x` and preserve `q_x`.
 
 ## References
 
@@ -95,6 +109,10 @@ local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
 
 namespace Orientation.HalfSpinModel
 
+open TauCeti.SpinCStructure (vectorRepresentation vectorRepresentation_apply
+  vectorRepresentationIsometryEquiv coe_vectorRepresentationIsometryEquiv
+  vectorRepresentationIsometryEquiv_toLinearMap orientation_map_vectorRepresentationIsometryEquiv)
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
   {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
@@ -108,11 +126,6 @@ local instance : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
 
 /-- The dimension of `V`, in the form taken by the Hodge star of two-forms. -/
 local notation "hkl" => (Eq.symm (Fact.out : finrank ℝ V = 4) : 2 + 2 = finrank ℝ V)
-
-/-- The rotation of `V` by `g ∈ Spinᶜ(4)`, read through the orthonormal basis `b`: the rotation
-of the corresponding element of the `Spinᶜ` group of `Q`. -/
-local notation "rot" g => ((spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
-  (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g) : V ≃ₗ[ℝ] V))
 
 variable (o hQ b ρ hρ) in
 /-- The model positive half-spinors `S⁺` as the positive half-spinors of the model Clifford
@@ -133,20 +146,18 @@ private theorem exists_intertwiner (g : SpinC) :
     ∃ (f : V ≃ₗᵢ[ℝ] V) (U : W ≃ₗᵢ[ℂ] W) (ho : o.map (Fin 4) f.toLinearEquiv = o)
       (hU : ∀ v, U.toLinearEquiv.toLinearMap ∘ₗ ρ (ι Q v) =
         ρ (ι Q (f v)) ∘ₗ U.toLinearEquiv.toLinearMap),
-      f.toLinearEquiv = (rot g) ∧
+      f.toLinearMap = vectorRepresentation hQ b g ∧
       ∀ ψ : o.HalfSpinModel hQ b ρ hρ 1, toPositiveHalfSpinors o hQ b ρ hρ (g • ψ) =
         positiveHalfSpinorsEquiv o ρ o ρ U.toLinearEquiv (comp_chirality_eq_chirality_comp ho hU)
           (toPositiveHalfSpinors o hQ b ρ hρ ψ) := by
   obtain ⟨⟨s, z⟩, hx⟩ := spinCGroup.mk_surjective Q (b.ne_zero_of_neg_norm_sq hQ)
     (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g)
-  -- The rotation of `g` is the vector action of `s`; it preserves `Q`, hence the norm.
-  have hA (v : V) : (rot g) v = spinVectorAction Q s v := by
-    rw [← hx, spinCGroup.toSpecialOrthogonal_mk, coe_spinToSpecialOrthogonal_apply]
-  have hAnorm (v : V) : ‖(rot g) v‖ = ‖v‖ := by
-    have h := spinVectorAction_map_app Q s v
-    rw [← hA, hQ, hQ, neg_inj] at h
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
-  let f : V ≃ₗᵢ[ℝ] V := { (rot g) with norm_map' := hAnorm }
+  let f := vectorRepresentationIsometryEquiv hQ b g
+  -- The rotation of `g` is the vector action of `s`.
+  have hA (v : V) : f v = spinVectorAction Q s v := by
+    simp only [f, coe_vectorRepresentationIsometryEquiv, vectorRepresentation_apply,
+      LinearEquiv.coe_coe, ← hx, spinCGroup.toSpecialOrthogonal_mk,
+      coe_spinToSpecialOrthogonal_apply]
   -- `ρ(s)` is unitary, since `s* s = 1`.
   have hs (w : W) : ‖ρ s w‖ = ‖w‖ := by
     rw [@norm_eq_sqrt_re_inner ℂ, @norm_eq_sqrt_re_inner ℂ,
@@ -155,21 +166,17 @@ private theorem exists_intertwiner (g : SpinC) :
     { toLinearMap := (z : ℂ) • ρ s
       norm_map' w := by rw [LinearMap.smul_apply, norm_smul, Circle.norm_coe, one_mul, hs] }
   let U : W ≃ₗᵢ[ℂ] W := li.toLinearIsometryEquiv rfl
-  have ho : o.map (Fin 4) f.toLinearEquiv = o := by
-    -- `f` is special orthogonal, so it has determinant one.
-    rw [Orientation.map_eq_iff_det_pos _ _
-      (by rw [Fintype.card_fin]; exact (Fact.out : finrank ℝ V = 4).symm), ← LinearEquiv.coe_det]
-    have h := QuadraticMap.det_coe_specialOrthogonalGroup (spinCGroup.toSpecialOrthogonal Q
-      (b.ne_zero_of_neg_norm_sq hQ) (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g))
-    simp [f, h]
+  have ho : o.map (Fin 4) f.toLinearEquiv = o :=
+    orientation_map_vectorRepresentationIsometryEquiv hQ b o g
   have hU (v : V) : U.toLinearEquiv.toLinearMap ∘ₗ ρ (ι Q v) =
       ρ (ι Q (f v)) ∘ₗ U.toLinearEquiv.toLinearMap := by
     -- `ι (s v) s = s ι v` in the Clifford algebra.
     ext w
     have h := LinearMap.congr_fun (congrArg ρ (ι_spinVectorAction_apply_mul Q s v)) w
     rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp] at h
-    simp [U, li, f, hA, h, -ι_spinVectorAction_apply]
-  refine ⟨f, U, ho, hU, rfl, fun ψ ↦ Subtype.ext ?_⟩
+    simp [U, li, hA, h, -ι_spinVectorAction_apply]
+  refine ⟨f, U, ho, hU, vectorRepresentationIsometryEquiv_toLinearMap hQ b g,
+    fun ψ ↦ Subtype.ext ?_⟩
   rw [coe_toPositiveHalfSpinors, toEigenspace_smul, realSpinCHalfSpinSmoothHom_apply o hQ b ρ 1
     (b.ne_zero_of_neg_norm_sq hQ), ← hx]
   simp [U, li]
@@ -179,7 +186,7 @@ intertwines `C(iα)` with `C(i ⋀²π(g) α)`, where `π(g)` is its rotation of
 `C(i ⋀²π(g) α) (g • ψ) = g • (C(iα) ψ)`. -/
 theorem cliffordRestriction_map_toPositiveHalfSpinors_smul (g : SpinC) (α : ⋀[ℝ]^2 V)
     (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
-    SeibergWitten.cliffordRestriction o ρ (exteriorPower.map 2 (rot g).toLinearMap α)
+    SeibergWitten.cliffordRestriction o ρ (exteriorPower.map 2 (vectorRepresentation hQ b g) α)
         (toPositiveHalfSpinors o hQ b ρ hρ (g • ψ)) =
       toPositiveHalfSpinors o hQ b ρ hρ (g • (toPositiveHalfSpinors o hQ b ρ hρ).symm
         (SeibergWitten.cliffordRestriction o ρ α (toPositiveHalfSpinors o hQ b ρ hρ ψ))) := by
@@ -195,13 +202,29 @@ theorem quadraticTwoForm_toPositiveHalfSpinors_smul (g : SpinC)
     (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
     (SeibergWitten.quadraticTwoForm o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ (g • ψ)) :
         ⋀[ℝ]^2 V) =
-      exteriorPower.map 2 (rot g).toLinearMap
+      exteriorPower.map 2 (vectorRepresentation hQ b g)
         (SeibergWitten.quadraticTwoForm o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ ψ)) := by
   obtain ⟨f, U, ho, hU, hf, he⟩ := exists_intertwiner (o := o) (hρ := hρ) g
   have h := SeibergWitten.quadraticTwoForm_positiveHalfSpinorsEquiv ho hU hkl hkl
     (toPositiveHalfSpinors o hQ b ρ hρ ψ)
   rw [hf] at h
   rw [he, h]
+
+/-- **`Spinᶜ` equivariance of the polarization of the quadratic two-form on the model
+half-spinors**: `q'(g • ψ, g • φ) = ⋀²π(g) q'(ψ, φ)`, where `π(g)` is the rotation of `V` by
+`g ∈ Spinᶜ(4)`. -/
+theorem quadraticTwoFormPolar_toPositiveHalfSpinors_smul (g : SpinC)
+    (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    (SeibergWitten.quadraticTwoFormPolar o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ (g • ψ))
+        (toPositiveHalfSpinors o hQ b ρ hρ (g • φ)) : ⋀[ℝ]^2 V) =
+      exteriorPower.map 2 (vectorRepresentation hQ b g)
+        (SeibergWitten.quadraticTwoFormPolar o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ ψ)
+          (toPositiveHalfSpinors o hQ b ρ hρ φ)) := by
+  obtain ⟨f, U, ho, hU, hf, he⟩ := exists_intertwiner (o := o) (hρ := hρ) g
+  have h := SeibergWitten.quadraticTwoFormPolar_positiveHalfSpinorsEquiv ho hU hkl hkl
+    (toPositiveHalfSpinors o hQ b ρ hρ ψ) (toPositiveHalfSpinors o hQ b ρ hρ φ)
+  rw [hf] at h
+  rw [he, he, h]
 
 end Orientation.HalfSpinModel
 
@@ -227,21 +250,6 @@ local instance : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
 
 /-- The dimension of `V`, in the form taken by the Hodge star of two-forms. -/
 local notation "hkl" => (Eq.symm (Fact.out : finrank ℝ V = 4) : 2 + 2 = finrank ℝ V)
-
-/-- The rotation of `V` by `g ∈ Spinᶜ(4)`, read through the orthonormal basis `b`. -/
-local notation "rot" g => ((spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
-  (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g) : V ≃ₗ[ℝ] V))
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- The two-form frame `⋀² κ_p` of `p • g` is that of `p` followed by `⋀² π(g)⁻¹`. -/
-private theorem map_vectorFrame_eq (s : SpinCStructure F E 4) {x : X} (p : s.P x) (g : SpinC) :
-    exteriorPower.map 2 (s.vectorFrame b p).toLinearMap =
-      exteriorPower.map 2 (rot g).toLinearMap ∘ₗ
-        exteriorPower.map 2 (s.vectorFrame b (op g • p)).toLinearMap := by
-  rw [← exteriorPower.map_comp]
-  congr 1
-  ext v
-  exact vectorFrame_eq_toSpecialOrthogonal_vectorFrame_smul s p g v
 
 variable (o hQ b ρ hρ) in
 /-- **The Clifford map** `C_x : ⋀² (E x) → End_ℂ (W⁺_x)` on the positive half-spinors of a
@@ -280,7 +288,7 @@ theorem cliffordRestriction_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x) (�
   rw [AssociatedBundle.mkLinearIsometryEquiv_symm_apply_mk]
   obtain ⟨g, hg⟩ : ∃ g, PrincipalBundle.division SpinC p₀ p = g := ⟨_, rfl⟩
   obtain rfl : op g • p₀ = p := hg ▸ PrincipalBundle.smul_division p₀ p
-  rw [hg, map_vectorFrame_eq s p₀ g, LinearMap.comp_apply,
+  rw [hg, map_vectorFrame_eq_comp hQ s p₀ g, LinearMap.comp_apply,
     cliffordRestriction_map_toPositiveHalfSpinors_smul, LinearIsometryEquiv.symm_apply_apply,
     AssociatedBundle.mk_smul]
 
@@ -332,7 +340,8 @@ theorem quadraticTwoForm_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   congr 2
   ext v
   -- `κ_{p₀}⁻¹ ∘ π(g) = κ_{p₀ • g}⁻¹`, since `κ_{p₀} = π(g) ∘ κ_{p₀ • g}`.
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [LinearMap.comp_apply, vectorRepresentation_apply, LinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toLinearEquiv]
   rw [LinearIsometryEquiv.symm_apply_eq, vectorFrame_eq_toSpecialOrthogonal_vectorFrame_smul s p₀ g,
     LinearIsometryEquiv.apply_symm_apply]
 
@@ -458,3 +467,50 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
   simp [map_mul]
 
 end TauCeti.SpinCStructure
+
+/-! ### Equivalences of `Spinᶜ` structures -/
+
+namespace TauCeti.OrthonormalFrameLift.Equiv
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
+  {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {s t : SpinCStructure F E 4}
+
+/-- **Equivalences of `Spinᶜ` structures intertwine the Clifford maps**: the isomorphism
+`[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles induced by an equivalence `φ : s ≃ t`
+(`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`) satisfies
+`C_x(α) (φ ψ) = φ (C_x(α) ψ)` for every `α ∈ ⋀² (E x)`. -/
+@[simp]
+theorem cliffordRestriction_associatedContinuousLinearEquiv (φ : s.Equiv t) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    t.cliffordRestriction o hQ b ρ hρ x α
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x ψ) =
+      φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x
+        (s.cliffordRestriction o hQ b ρ hρ x α ψ) := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.cliffordRestriction_mk, SpinCStructure.cliffordRestriction_mk,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, vectorFrame_toEquiv]
+
+/-- **Equivalences of `Spinᶜ` structures preserve the quadratic two-form**: for the isomorphism
+`[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles induced by an equivalence `φ : s ≃ t`,
+`q_x(φ ψ) = q_x(ψ)` in `⋀² (E x)`. -/
+@[simp]
+theorem quadraticTwoForm_associatedContinuousLinearEquiv (φ : s.Equiv t) {x : X}
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    t.quadraticTwoForm o hQ b ρ hρ x
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x ψ) =
+      s.quadraticTwoForm o hQ b ρ hρ x ψ := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.quadraticTwoForm_mk, SpinCStructure.quadraticTwoForm_mk, vectorFrame_toEquiv]
+
+end TauCeti.OrthonormalFrameLift.Equiv

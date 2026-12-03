@@ -21,13 +21,17 @@ formulas, have at least the valuation of `x`. For an additive valuation which is
 the whole ring, such as the valuation of a discrete valuation ring, units have valuation zero and
 valuations increase along divisibility. It also records that an additive valuation taking integer
 values on nonzero elements, such as a discrete valuation normalised at a uniformiser, is infinite
-only at zero.
+only at zero. Finally, it unfolds the order of the multiplicative form of an additive valuation,
+and the equivalence of two additive valuations as the agreement of the orders they induce on the
+ring.
 
 ## Main results
 
-* `AddValuation.map_prod`: `v (∏ i ∈ s, f i) = ∑ i ∈ s, v (f i)`.
+* `AddValuation.map_prod`, `AddValuation.map_multiset_prod`: finite and multiset products
+  become sums of valuations.
 * `AddValuation.map_prod_castLE`: the valuation of the product of the first `k` entries of a
   tuple is the prefix sum of their valuations.
+* `AddValuation.map_eq_zero_of_pow_eq_one`: roots of unity of nonzero order have valuation zero.
 * `AddValuation.map_neg_one_pow`: `v ((-1) ^ k) = 0`.
 * `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
@@ -35,6 +39,10 @@ only at zero.
   valuation.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
   values on nonzero elements is infinite only at zero.
+* `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
+  reverses the order of its values.
+* `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
+  agreement of their orders, in the orientation of the value monoids.
 -/
 
 public section
@@ -53,6 +61,14 @@ theorem map_prod {ι : Type*} (s : Finset ι) (f : ι → R) :
   | empty => simp [v.map_one]
   | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, v.map_mul, ih]
 
+/-- An additive valuation of a multiset product is the sum of the valuations. -/
+@[simp]
+theorem map_multiset_prod (s : Multiset R) : v s.prod = (s.map v).sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih => simp only [Multiset.prod_cons, v.map_mul, ih, Multiset.map_cons,
+      Multiset.sum_cons]
+
 /-- The valuation of the product of the first `k` entries of `s : Fin n → R` is the prefix sum of
 length `k` of their valuations. -/
 theorem map_prod_castLE {n k : ℕ} (hk : k ≤ n) (s : Fin n → R) :
@@ -65,6 +81,15 @@ section Ring
 theorem map_neg_one_pow {R : Type*} [Ring R] (v : AddValuation R Γ₀) (k : ℕ) :
     v ((-1) ^ k) = 0 := by
   rw [v.map_pow, v.map_neg, v.map_one, smul_zero]
+
+/-- A root of unity of nonzero order has additive valuation zero. -/
+theorem map_eq_zero_of_pow_eq_one {R : Type*} [Ring R] (v : AddValuation R Γ₀)
+    {x : R} {n : ℕ} (hn : n ≠ 0) (hx : x ^ n = 1) : v x = 0 := by
+  have H : n • v x = 0 := by rw [← v.map_pow, hx, v.map_one]
+  rcases lt_trichotomy (v x) 0 with h | h | h
+  · exact ((nsmul_neg h hn).ne H).elim
+  · exact h
+  · exact ((nsmul_pos h hn).ne' H).elim
 
 /-- A natural multiple `n • x` has at least the valuation of `x`. -/
 theorem le_map_nsmul {R : Type*} [Ring R] (v : AddValuation R Γ₀) (n : ℕ) (x : R) :
@@ -102,5 +127,19 @@ theorem eq_zero_of_eq_top_of_forall_ne_zero
   exact WithTop.coe_ne_top (hn.symm.trans hx)
 
 end Ring
+
+/-- The multiplicative form `AddValuation.toValuation v` of an additive valuation reverses the order
+of its values. -/
+theorem toValuation_le_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R} :
+    toValuation v x ≤ toValuation v y ↔ v y ≤ v x := by
+  rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
+
+/-- Two additive valuations are equivalent exactly when they order the elements of the ring in the
+same way, read in their value monoids. -/
+theorem isEquiv_iff_val_le_val {R Γ'₀ : Type*} [Ring R] [LinearOrderedAddCommMonoidWithTop Γ'₀]
+    {v : AddValuation R Γ₀} {w : AddValuation R Γ'₀} :
+    v.IsEquiv w ↔ ∀ {x y : R}, v x ≤ v y ↔ w x ≤ w y :=
+  -- `AddValuation.IsEquiv` is `Valuation.IsEquiv` in the order dual of the value monoids.
+  ⟨fun h x y ↦ h y x, fun h _ _ ↦ h⟩
 
 end AddValuation

@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Category.Grp.Colimits
 import Mathlib.Algebra.Category.Grp.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
-public import Mathlib.CategoryTheory.Functor.EpiMono
-public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.Topology.Sheaves.Abelian
 
 /-!
@@ -28,11 +26,10 @@ instance a higher direct image computed from an injective resolution: it suffice
 complexes of sections are exact over a basis, where they compute sheaf cohomology.
 
 In the other direction, an epimorphism of sheaves is only locally surjective on sections: a section
-of the target lifts near every point, on a member of any set of opens which contains a basis inside
-each of its members (`TopCat.Sheaf.exists_mem_lift_of_epi`). For sheaves valued in any category
-with zero morphisms, whenever restriction to the over site of `V` preserves epimorphisms, any
-morphism intertwined under an epimorphism with a morphism vanishing on all opens inside `V` also
-vanishes on all opens inside `V` (`TopCat.Sheaf.app_eq_zero_of_epi_comp`).
+of the target over an open `Y` lifts near every point, on a member of any set of opens which
+contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
+sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
+`CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
 
 ## References
 
@@ -43,7 +40,7 @@ public section
 
 open CategoryTheory Limits Opposite TopologicalSpace
 
-universe u
+universe u u' v' w
 
 namespace TopCat.Sheaf
 
@@ -81,49 +78,39 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
   refine ⟨Presheaf.germ S.X₁.obj W x hxW t, ?_⟩
   rw [Presheaf.stalkFunctor_map_germ_apply, ht, Presheaf.germ_res_apply]
 
-/-- Let `B` be a set of opens containing, inside each of its members, a basis of the topology of
-that member. Along an epimorphism of sheaves `π : F ⟶ G`, a section of `G` over a member `Y` of `B`
-lifts, near every point of `Y`, on a member of `B` contained in `Y`. -/
-theorem exists_mem_lift_of_epi
-    (hbasis : ∀ U ∈ B, ∀ V : Opens X, V ≤ U → ∀ x ∈ V, ∃ W ∈ B, x ∈ W ∧ W ≤ V)
-    {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}} (π : F ⟶ G)
-    [Epi π]
-    {Y : Opens X} (hY : Y ∈ B) (s : G.obj.obj (op Y)) (x : X) (hx : x ∈ Y) :
-    ∃ V ∈ B, x ∈ V ∧ ∃ h : V ≤ Y, ∃ t : F.obj.obj (op V),
+end Abelian
+
+section ConcreteCategory
+
+variable {X : TopCat.{u}} {B : Set (Opens X)}
+  {A : Type u'} [Category.{v'} A] {FA : A → A → Type*} {CA : A → Type w}
+  [∀ a b, FunLike (FA a b) (CA a) (CA b)] [ConcreteCategory.{w} A FA]
+  [ConcreteCategory.HasFunctorialSurjectiveInjectiveFactorization A]
+  [(Opens.grothendieckTopology X).WEqualsLocallyBijective A]
+  [HasSheafify (Opens.grothendieckTopology X) A]
+  [(Opens.grothendieckTopology X).HasSheafCompose (CategoryTheory.forget A)]
+  [Balanced (CategoryTheory.Sheaf (Opens.grothendieckTopology X) A)]
+
+/-- Let `B` be a set of opens containing a basis of the topology of an open `Y`. Along an
+epimorphism of sheaves `π : F ⟶ G` valued in a concrete category `A` satisfying the hypotheses of
+`CategoryTheory.Sheaf.isLocallySurjective_iff_epi'` (for instance sets, abelian groups or modules),
+a section of `G` over `Y` lifts, near every point of `Y`, on a member of `B` contained in `Y`. -/
+theorem exists_mem_lift_of_epi {Y : Opens X}
+    (hbasis : ∀ V : Opens X, V ≤ Y → ∀ x ∈ V, ∃ W ∈ B, x ∈ W ∧ W ≤ V)
+    {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G) [Epi π]
+    (s : ToType (G.obj.obj (op Y))) (x : X) (hx : x ∈ Y) :
+    ∃ V ∈ B, x ∈ V ∧ ∃ h : V ≤ Y, ∃ t : ToType (F.obj.obj (op V)),
       π.hom.app (op V) t = G.obj.map (homOfLE h).op s := by
   have : CategoryTheory.Sheaf.IsLocallySurjective π :=
     (CategoryTheory.Sheaf.isLocallySurjective_iff_epi' _ π).2 inferInstance
   obtain ⟨V, f, ⟨t, ht⟩, hxV⟩ :=
     CategoryTheory.Presheaf.imageSieve_mem (Opens.grothendieckTopology X) π.hom s x hx
-  obtain ⟨W, hW, hxW, hWV⟩ := hbasis Y hY V f.le x hxV
+  obtain ⟨W, hW, hxW, hWV⟩ := hbasis V f.le x hxV
   refine ⟨W, hW, hxW, hWV.trans f.le, F.obj.map (homOfLE hWV).op t, ?_⟩
   rw [← ConcreteCategory.comp_apply, π.hom.naturality, ConcreteCategory.comp_apply, ht,
     ← ConcreteCategory.comp_apply, ← G.obj.map_comp]
   rfl
 
-end Abelian
-
-section ZeroMorphisms
-
-/-- If `π₁ : G₁ ⟶ Z₁` is an epimorphism of sheaves valued in a category with zero morphisms,
-restriction to the over site of `V` preserves epimorphisms, and `π₁ ≫ ζ = φ ≫ π₂`, where
-`φ : G₁ ⟶ G₂` vanishes on all opens inside `V`, then `ζ : Z₁ ⟶ Z₂` also vanishes on all opens
-inside `V`. -/
-theorem app_eq_zero_of_epi_comp {C : Type*} [Category* C] [HasZeroMorphisms C]
-    {X : TopCat} {G₁ G₂ Z₁ Z₂ : X.Sheaf C}
-    (π₁ : G₁ ⟶ Z₁) [Epi π₁] (π₂ : G₂ ⟶ Z₂) (φ : G₁ ⟶ G₂) (ζ : Z₁ ⟶ Z₂)
-    (hcomm : π₁ ≫ ζ = φ ≫ π₂) {V : Opens X}
-    [((Opens.grothendieckTopology X).overPullback C V).PreservesEpimorphisms]
-    (hφ : ∀ ⦃W : Opens X⦄, W ≤ V → φ.hom.app (op W) = 0) ⦃W : Opens X⦄ (hW : W ≤ V) :
-    ζ.hom.app (op W) = 0 := by
-  let P := (Opens.grothendieckTopology X).overPullback C V
-  have hPφ : P.map φ = 0 := by
-    ext U
-    exact hφ (leOfHom U.unop.hom)
-  have hPζ : P.map ζ = 0 := by
-    rw [← cancel_epi (P.map π₁), ← P.map_comp, hcomm, P.map_comp, hPφ, zero_comp, comp_zero]
-  exact congrArg (fun α : P.obj Z₁ ⟶ P.obj Z₂ ↦ α.hom.app (op (Over.mk (homOfLE hW)))) hPζ
-
-end ZeroMorphisms
+end ConcreteCategory
 
 end TopCat.Sheaf
