@@ -7,9 +7,8 @@ module
 
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.LocalRing.HilbertSamuel
-public import TauCeti.RingTheory.MvPolynomial.SamuelJet.Basic
+public import TauCeti.RingTheory.MvPolynomial.LocalOrder
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.MvPolynomial.LocalOrder
 
 /-!
 # The Hilbert–Samuel function at a rational point in Taylor jets

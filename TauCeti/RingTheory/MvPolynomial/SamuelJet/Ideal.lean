@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.FittingIdeal.Matrix
-public import TauCeti.RingTheory.MvPolynomial.SamuelJet.HilbertSamuel
+public import TauCeti.RingTheory.MvPolynomial.HilbertSamuel
+public import TauCeti.RingTheory.MvPolynomial.SamuelJet.Basic
 import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
