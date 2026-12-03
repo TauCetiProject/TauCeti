@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Algebra.Polynomial.Cubic.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The twisted action of `GL₂` on binary cubic forms
@@ -240,6 +237,11 @@ theorem smul_c : (g • P).c = ↑(GeneralLinearGroup.det g)⁻¹ *
 theorem smul_d : (g • P).d = ↑(GeneralLinearGroup.det g)⁻¹ *
     (P.a * g 1 0 ^ 3 + P.b * g 1 0 ^ 2 * g 1 1 + P.c * g 1 0 * g 1 1 ^ 2 + P.d * g 1 1 ^ 3) :=
   rfl
+
+/-- Every acting matrix fixes the zero binary cubic. -/
+@[simp] theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by
+  suffices hfix : g • (⟨0, 0, 0, 0⟩ : Cubic R) = ⟨0, 0, 0, 0⟩ from hfix
+  ext <;> simp only [smul_a, smul_b, smul_c, smul_d, zero_mul, mul_zero, add_zero]
 
 end Coefficients
 
