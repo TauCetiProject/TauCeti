@@ -14,9 +14,8 @@ Examples for the sign condition of
 `TauCeti.Multiquadratic.hasDirichletDensity_setOf_jacobiSym_eq_of_signCondition`.
 
 * `2`, `3` and `6` are never simultaneously nonresidues: `(6/n) = (2/n)(3/n)`. Their product is the
-  square `36`, so the signs `(-1, -1, -1)` violate the sign condition, and only finitely many primes
-  could have them by `TauCeti.Multiquadratic.finite_setOf_jacobiSym_eq_of_not_signCondition`; the
-  direct computation shows there are none.
+  square `36`, so the signs `(-1, -1, -1)` violate the sign condition, and no `n` has them by
+  `TauCeti.Multiquadratic.signCondition_of_jacobiSym_eq`; the direct computation confirms this.
 * `2` and `8` have square product `16` and are simultaneously nonresidues at every prime
   `p ≡ ±3 mod 8`, since `(8/p) = (2/p) ^ 3 = (2/p)` and `(2/p) = -1` exactly for `p ≡ ±3 mod 8`.
 * For no integers at all (`r = 0`) the sign condition is empty and every prime qualifies.
@@ -42,7 +41,7 @@ integers is the square `36`. -/
 theorem not_signCondition_two_three_six :
     ¬ SignCondition ![(2 : ℤ), 3, 6] (fun _ ↦ -1) := by
   intro h
-  have := h Finset.univ ⟨6, by simp [Fin.prod_univ_three]; norm_num⟩
+  have := h.prod_eq_one (S := Finset.univ) ⟨6, by simp [Fin.prod_univ_three]; norm_num⟩
   exact absurd this (by decide)
 
 /-- **`2` and `8` are simultaneously nonresidues at every prime `p ≡ ±3 mod 8`.** -/
@@ -60,7 +59,7 @@ theorem jacobiSym_two_eight_eq_neg_one {p : ℕ} (hp : p % 8 = 3 ∨ p % 8 = 5) 
 /-- `2` and `8` with signs `(-1, -1)` satisfy the sign condition: the only nonempty subproduct
 that is a square is `2 · 8 = 16`, with sign product `1`. -/
 theorem signCondition_two_eight : SignCondition ![(2 : ℤ), 8] (fun _ ↦ -1) := by
-  intro S hS
+  refine signCondition_iff.2 fun S hS ↦ ?_
   have h2 : ¬ IsSquare (2 : ℚ) := by
     rw [show (2 : ℚ) = ((2 : ℤ) : ℚ) by norm_num, Rat.isSquare_intCast_iff]
     decide +kernel
@@ -83,7 +82,7 @@ example : SignCondition (Fin.elim0 : Fin 0 → ℤ) Fin.elim0 ∧
     {𝔭 : HeightOneSpectrum (𝓞 ℚ) |
       ∀ i, jacobiSym ((Fin.elim0 : Fin 0 → ℤ) i) (Ideal.absNorm 𝔭.asIdeal) =
         (Fin.elim0 : Fin 0 → ℤˣ) i} = Set.univ :=
-  ⟨fun S _ ↦ by simp [Subsingleton.elim S ∅], by
+  ⟨signCondition_of_isEmpty _ _, by
     ext 𝔭; simp⟩
 
 end TauCeti.Examples.Multiquadratic.SignCondition
