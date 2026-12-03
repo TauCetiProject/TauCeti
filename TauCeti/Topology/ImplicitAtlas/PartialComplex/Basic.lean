@@ -89,7 +89,8 @@ The complexes are built from the core of an atlas (`TauCeti.ImplicitAtlas.Core`)
 dimension `d` as a parameter. For an implicit atlas without boundary the relative and absolute
 partial complexes of Pardon coincide. For an atlas with boundary
 (`TauCeti.ImplicitAtlasWithBoundary`) these are the relative partial complexes; the absolute
-ones, cones over the physical boundary pieces of the deformation spaces, are not treated here.
+ones, cones over the physical boundary pieces of the deformation spaces, are in
+`TauCeti.Topology.ImplicitAtlas.PartialComplex.Absolute`.
 
 ## References
 
@@ -350,6 +351,23 @@ instance isStrictlySupported_invariantChainsFunctor_obj (B : Finset A) (n : ℤ)
   rw [invariantChainsFunctor_obj]
   infer_instance
 
+variable (ρ) in
+omit [DecidableEq A] [∀ α, Finite (Γ α)] in
+/-- **The invariant chains of a pair whose subspace is everything vanish.** If the inclusion of the
+subspace of a pair `P` with an action of `Γ_B` is onto, as for the pair `(Y, Y)` or a pair of empty
+spaces, the relative chains of `P` vanish, and so do its invariant chains. -/
+theorem isZero_invariantChainsFunctor_obj_of_surjective (B : Finset A) (n : ℤ)
+    {P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}}
+    (hP : Function.Surjective (P.obj (SingleObj.star _)).map) :
+    IsZero ((invariantChainsFunctor ρ k B n).obj P) := by
+  have hlim : IsZero (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) :=
+    (IsZero.iff_id_eq_zero _).2 <| limit.hom_ext fun j ↦ IsZero.eq_of_tgt (by
+      obtain rfl : j = SingleObj.star _ := rfl
+      rw [TopPair.diagonalChainAction_obj, TopPair.singularChainComplexFunctor_obj_obj]
+      exact TopPair.isZero_singularChainComplex_of_surjective_map _ _ hP) _ _
+  rw [invariantChainsFunctor_obj]
+  exact (ComplexShape.embeddingUpIntLE n).extendFunctor _ |>.map_isZero hlim
+
 /-! ### Reindexing the invariant chains -/
 
 section Reindex
@@ -535,15 +553,7 @@ theorem isZero_partialVirtualComplex_obj_of_coe_eq_empty (hJB : J ⊆ B)
       (X := TopCat.of (𝒜.deformationSpace I hJB)) (𝒜.deformationSupport I hJB K.unop)ᶜ).map := by
     rw [← Set.range_eq_univ, TopPair.range_ofSubset_map, hZ]
     exact Set.compl_empty
-  have hlim : IsZero (limit (TopPair.diagonalChainAction
-      ((Representation.externalPi fun α : B ↦ ρ α).dualOrientationLine k)
-      (𝒜.deformationPairFunctor I hJB K.unop))) :=
-    (IsZero.iff_id_eq_zero _).2 <| limit.hom_ext fun _ ↦ IsZero.eq_of_tgt (by
-      rw [TopPair.diagonalChainAction_obj, deformationPairFunctor_obj,
-        TopPair.singularChainComplexFunctor_obj_obj]
-      exact TopPair.isZero_singularChainComplex_of_surjective_map _ _ hP) _ _
-  rw [partialVirtualComplex_obj]
-  exact (ComplexShape.embeddingUpIntLE _).extendFunctor _ |>.map_isZero hlim
+  exact isZero_invariantChainsFunctor_obj_of_surjective ρ k B _ hP
 
 end Complexes
 
