@@ -18,7 +18,7 @@ the adjoint kernel (`TauCeti.adjointKernel`):
 
 * `Tr (E₀₁ E₁₀) = 1 = k_{E₀₁} (0, 1) k_{E₁₀} (1, 0)`
   (`TauCeti.Examples.trace_integralOperatorL2_matrixUnitKernel_comp`);
-* the adjoint kernel of `E₀₁` is that of `E₁₀`
+* the adjoint kernel of `E₀₁` is the kernel `1_{(1, 0)}` of `E₁₀`
   (`TauCeti.Examples.adjointKernel_matrixUnitKernel`), and the Hilbert–Schmidt pairing
   `Tr (E₀₁† E₁₀)` is `0`
   (`TauCeti.Examples.trace_adjoint_integralOperatorL2_matrixUnitKernel_comp`): the bilinear
