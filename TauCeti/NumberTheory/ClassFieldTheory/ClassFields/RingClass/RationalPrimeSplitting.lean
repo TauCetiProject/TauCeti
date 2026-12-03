@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.QuadraticGalois
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.NumberTheory.NumberField.Global.Orders.AwayConductor.CoprimeIndex
+import TauCeti.NumberTheory.NumberField.Global.Orders.AwayConductor.Basic
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 
@@ -54,9 +54,7 @@ theorem exists_natAbs_norm_eq_of_ncard_primesOver_ringClassField_eq_finrank
   obtain ⟨P, hP, hPp, _⟩ := TauCeti.exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank hs
   let q := P.under (𝓞 K)
   let J : integralIdealsPrimeTo O.conductorModulus :=
-    ⟨q, O.mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
-      (Fact.out : p.Prime).ne_zero ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hc) <| by
-        simpa using (q.mem_of_liesOver (span {(p : ℤ)}) (p : ℤ)).mp (mem_span_singleton_self _)⟩
+    ⟨q, O.mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime hc q⟩
   have hf := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
     (span {(p : ℤ)}) P (by rwa [NumberField.RingOfIntegers.rank])).2
   obtain ⟨hq, hrel⟩ := mul_eq_one.mp ((inertiaDeg_tower q P).symm.trans hf)
@@ -82,14 +80,10 @@ theorem
   let q : Ideal (𝓞 K) := span {α}
   have hq : q.absNorm = p := (absNorm_span_singleton _).trans hN
   have hprime : q.IsPrime := isPrime_of_irreducible_absNorm (hq ▸ (Fact.out : p.Prime))
-  have hmax : (span {(p : ℤ)} : Ideal ℤ).IsMaximal := Int.ideal_span_isMaximal_of_prime _
-  have : q.LiesOver (span {(p : ℤ)}) := by
-    refine ⟨hmax.eq_of_le (Ideal.comap_ne_top _ hprime.ne_top) ?_⟩
-    simpa [span_singleton_le_iff_mem, mem_comap, under_def, ← hq] using absNorm_mem q
+  have : q.LiesOver (span {(p : ℤ)}) :=
+    ⟨by simpa [hq, Ideal.under_def] using Ideal.span_singleton_absNorm (I := q) (hq ▸ Fact.out)⟩
   let J : integralIdealsPrimeTo O.conductorModulus :=
-    ⟨q, O.mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
-      (Fact.out : p.Prime).ne_zero ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hc)
-      (hq ▸ absNorm_mem q)⟩
+    ⟨q, O.mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime hc q⟩
   have : q.IsMaximal := IsMaximal.of_liesOver_isMaximal q (span {(p : ℤ)})
   obtain ⟨⟨P, hP, hPq⟩⟩ := nonempty_primesOver (S := 𝓞 (ringClassField O)) q
   have : P.LiesOver (span {(p : ℤ)}) := LiesOver.trans P q _
@@ -117,9 +111,7 @@ theorem ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm_of_isGalois
     rw [ramificationIdxIn_eq_ramificationIdx _ P (Gal(ringClassField O/ℚ))]
     let q := P.under (𝓞 K)
     obtain ⟨hne, hcop⟩ := O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp
-      (O.mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
-        (Fact.out : p.Prime).ne_zero ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hc) <| by
-          simpa using (q.mem_of_liesOver (span {(p : ℤ)}) (p : ℤ)).mp (mem_span_singleton_self _))
+      (O.mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime hc q)
     let v : IsDedekindDomain.HeightOneSpectrum (𝓞 K) := ⟨q, inferInstance, hne⟩
     have hvc : ¬ v.asIdeal ∣ O.conductor := fun h ↦
       (inferInstance : q.IsPrime).ne_top ((sup_eq_left.mpr (Ideal.dvd_iff_le.mp h)).symm.trans hcop)
@@ -145,17 +137,28 @@ theorem ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm [IsTotallyCom
   exact ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm_of_isGalois O hc hd
 
 /-- For all but finitely many rational primes, complete splitting in the ring class field
-of an imaginary quadratic order is equivalent to representation by its element norm. -/
-theorem eventually_ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm [IsTotallyComplex K]
-    (hK : finrank ℚ K = 2) :
+of an order in a totally complex field is equivalent to representation by its element norm,
+provided the ring class field is Galois over the rationals. -/
+theorem eventually_ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm_of_isGalois
+    [IsTotallyComplex K] [IsGalois ℚ (ringClassField O)] :
     ∀ᶠ p : ℕ in cofinite, p.Prime →
       (((span {(p : ℤ)}).primesOver (𝓞 (ringClassField O))).ncard = finrank ℚ (ringClassField O) ↔
         ∃ α ∈ O.toRingOfIntegers, Algebra.norm ℤ α = (p : ℤ)) := by
   filter_upwards [O.index.divisors.finite_toSet.compl_mem_cofinite,
     (NumberField.finite_ramifiedPrimes (K := K)).compl_mem_cofinite] with p hindex hunr hp
   have : Fact p.Prime := ⟨hp⟩
-  apply ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm O hK
+  apply ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm_of_isGalois O
   · exact fun hd ↦ hindex (Nat.mem_divisors.mpr ⟨hd, O.index_ne_zero⟩)
   · exact fun hd ↦ hunr ((NumberField.mem_ramifiedPrimes_iff_dvd_discr hp).mpr hd)
+
+/-- For all but finitely many rational primes, complete splitting in the ring class field
+of an imaginary quadratic order is equivalent to representation by its element norm. -/
+theorem eventually_ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm [IsTotallyComplex K]
+    (hK : finrank ℚ K = 2) :
+    ∀ᶠ p : ℕ in cofinite, p.Prime →
+      (((span {(p : ℤ)}).primesOver (𝓞 (ringClassField O))).ncard = finrank ℚ (ringClassField O) ↔
+        ∃ α ∈ O.toRingOfIntegers, Algebra.norm ℤ α = (p : ℤ)) := by
+  let := isGalois_ringClassField_of_finrank_eq_two O hK
+  exact eventually_ncard_primesOver_ringClassField_eq_finrank_iff_exists_norm_of_isGalois O
 
 end TauCeti.ClassFieldTheory
