@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 import Mathlib.MeasureTheory.Group.LIntegral
+import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
 /-!
 # Empirical measures of finite families and sequences
@@ -43,7 +45,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal Function NNReal
 
 namespace TauCeti
 
@@ -422,6 +424,17 @@ theorem empiricalMeasure_toMeasure (x : ℕ → α) (n : ℕ) : (empiricalMeasur
   simp only [Fintype.card_fin]
   exact Fin.sum_univ_eq_sum_range
     (fun i => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ • Measure.dirac (x i)) (n + 1)
+
+/-- The measure underlying the sequence empirical measure of the first `n + 1` iterates of
+`f` at `x` equals Mathlib's dynamical empirical measure. -/
+@[simp high]
+theorem empiricalMeasure_iterate_toMeasure (f : α → α) (x : α) (n : ℕ) :
+    (empiricalMeasure (fun i ↦ f^[i] x) n : Measure α) =
+      MeasureTheory.empiricalMeasure f x n := by
+  rw [empiricalMeasure_toMeasure, MeasureTheory.empiricalMeasure,
+    birkhoffAverage, birkhoffSum, Finset.smul_sum]
+  have hn : ((n + 1 : ℕ) : NNReal) ≠ 0 := by positivity
+  simp only [ENNReal.smul_def, ENNReal.coe_inv hn, ENNReal.coe_natCast]
 
 /-- An empirical measure is concentrated on a finite set. -/
 theorem exists_finset_ae_mem_empiricalMeasure [MeasurableSingletonClass α]
