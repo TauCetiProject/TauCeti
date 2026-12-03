@@ -47,6 +47,8 @@ computed from its maximal minors (`Submodule.relativeSubspaceHeight`).
 * `Matrix.mulHeight_le_prod_mulHeight₁`: the entry height is bounded by the product of the
   scalar heights of the entries, via `Height.mulHeight_le_mulHeightAff` and
   `Height.mulHeightAff_le_prod_mulHeight₁`.
+* `Matrix.logHeight_le_sum_logHeight₁`: the logarithmic entry height is bounded by the sum of
+  the scalar logarithmic heights of the entries.
 * `Matrix.mulHeight_mul_le` and `Matrix.logHeight_mul_le`: the entry height of a product.
 * `Matrix.mulHeight_map_algebraMap`: over number fields, the entry height in an extension
   `L / K` is the `[L : K]`-th power of the entry height over `K`.
@@ -207,6 +209,15 @@ theorem mulHeight_le_prod_mulHeight₁ {m n : Type*} [Fintype m] [Fintype n] (A 
   calc
     _ ≤ Height.mulHeightAff (fun q : m × n ↦ A q.1 q.2) := Height.mulHeight_le_mulHeightAff _
     _ ≤ _ := Height.mulHeightAff_le_prod_mulHeight₁ _
+
+/-- The projective logarithmic entry height `A.logHeight` is at most the sum of the scalar
+logarithmic heights `Height.logHeight₁ (A i j)` of the entries. -/
+theorem logHeight_le_sum_logHeight₁ {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n K) :
+    A.logHeight ≤ ∑ i, ∑ j, Height.logHeight₁ (A i j) := by
+  rw [logHeight_def, ← Fintype.sum_prod_type' (fun i j ↦ Height.logHeight₁ (A i j))]
+  calc
+    _ ≤ Height.logHeightAff (fun q : m × n ↦ A q.1 q.2) := Height.logHeight_le_logHeightAff _
+    _ ≤ _ := Height.logHeightAff_le_sum_logHeight₁ _
 
 /-- The identity matrix has entry height one: its nonzero entries all equal `1`. -/
 @[simp]
