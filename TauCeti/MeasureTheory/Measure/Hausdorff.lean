@@ -20,7 +20,7 @@ control on a set gives a lower image-measure bound. Lipschitz and inverse-Lipsch
 transport a.e. assertions forward and backward respectively, giving null-set and a.e.
 equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension. A map that
 multiplies all distances by the same factor `K ≠ 0`, a similarity of ratio `K`, multiplies
-`μH[d]` by `K ^ d`.
+`μH[d]` by `K ^ d` for `d ≥ 0`.
 No measurability of the parameter set or its image is required for these transport results.
 
 ## Zero-dimensional Hausdorff measure
@@ -63,7 +63,7 @@ diameter at most `2 r`.
 * `LipschitzOnWith.hausdorffMeasure_image_lt_top`: a Lipschitz image of a bounded subset of a
   finite-dimensional real normed space `E` has finite `μH[dim E]`.
 * `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
-  `μH[d]` by `K ^ d`.
+  `μH[d]` by `K ^ d` for `d ≥ 0`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
