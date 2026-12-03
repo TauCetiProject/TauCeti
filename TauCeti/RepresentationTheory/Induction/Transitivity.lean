@@ -222,9 +222,10 @@ lemma Rep.conjugateEquiv_indFunctorCompIso_inv (φ : G →* H) (ψ : H →* K) :
         (Rep.resFunctorCompIso φ ψ).hom :=
   Adjunction.conjugateEquiv_leftAdjointCompIso_inv _ _ _ _
 
+-- Evaluate the unit before `simp` reduces the functor objects in its implicit carrier types.
 /-- The unit of Mathlib's induction--restriction adjunction is the generator map
 `a ↦ ⟦1 ⊗ₜ a⟧` of the induced representation. -/
-@[simp]
+@[simp↓]
 theorem Rep.indResAdjunction_unit_app_hom_apply (φ : G →* H) (A : Rep.{max u w t} k G)
     (a : A) :
     ((Rep.indResAdjunction.{t} k φ).unit.app A).hom a =
