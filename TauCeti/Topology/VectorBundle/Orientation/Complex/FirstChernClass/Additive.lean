@@ -52,8 +52,8 @@ the lines `det E₁` and `det E₂`.
 
 These are the identities by which the first Chern classes of the bundles built from line bundles
 by tensor products and direct sums are computed, such as the determinant line `K⁻¹ ⊗ E ⊗ E` of a
-`Spinᶜ` structure twisted by a line `E`, or the line `K ⊗ E⁻¹` of its charge conjugate, together
-with the sign `c₁(L*) = -c₁(L)` of the dual line.
+`Spinᶜ` structure twisted by a line `E`, or the line `K ⊗ E⁻¹` of its charge conjugate. Those
+computations also need the sign `c₁(L*) = -c₁(L)` of a dual line, which is not yet proved here.
 
 ## Main results
 
