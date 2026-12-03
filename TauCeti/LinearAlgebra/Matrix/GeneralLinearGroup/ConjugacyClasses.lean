@@ -17,7 +17,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 -- A semisimple matrix with the characteristic polynomial of a scalar matrix is scalar.
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple.Scalar
 -- In size two, equality of characteristic polynomials gives equal trace and determinant.
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 -- `ConjClasses` occurs in the statements below.
