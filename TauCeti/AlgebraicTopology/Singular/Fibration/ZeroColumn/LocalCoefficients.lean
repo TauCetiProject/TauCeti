@@ -149,7 +149,7 @@ theorem fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom
     fiberHomologyToPreimageSkeletonZero p C R q y.property ≫
         (serreZeroChainsIso C R hp q).hom =
       fiberHomologyToTwistedZeroChains C R hp q y := by
-  rcases mem_skeletonLT_or_exists_map (n := 0) y.property with h | ⟨k, z, -, hz⟩
+  rcases (mem_skeletonLT_succ_iff (n := 0)).1 y.property with h | ⟨k, z, -, hz⟩
   · rw [fiberHomologyToPreimageSkeletonZero_eq_zero R q y.property h, zero_comp,
       fiberHomologyToTwistedZeroChains_eq_zero R hp q y h]
   · obtain rfl : y = zeroCellCenter C k :=
