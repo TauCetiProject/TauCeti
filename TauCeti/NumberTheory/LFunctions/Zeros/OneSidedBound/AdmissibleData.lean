@@ -129,6 +129,12 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
 
+/-- The separation of the admissible cutoffs implies their weak ordering. -/
+theorem AdmissibleData.x_le_x₁_and_x₁_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : x ≤ D.x₁ ∧ D.x₁ ≤ D.b :=
+  ⟨(Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁,
+    (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b⟩
+
 /-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
 theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by
