@@ -37,8 +37,10 @@ semilinear `B_dR⁺`-representations of a `p`-adic Galois group are defined.
   `e : R ≃+* S`.
 * `BDeRhamPlus.instMulSemiringAction`: a monoid `G` acting on `R` by ring endomorphisms acts on
   `BDeRhamPlus R p`, `g` acting by `BDeRhamPlus.map p g` (`BDeRhamPlus.smul_def`).
+* `BDeRham.mapEquiv p e : BDeRham R p ≃+* BDeRham S p`: the isomorphism induced by `e : R ≃+* S`.
 * `BDeRham.instMulSemiringAction`: a group `G` acting on `R` by ring automorphisms acts on
-  `BDeRham R p`.
+  `BDeRham R p`, `g` acting by `BDeRham.mapEquiv` of its action on `R`
+  (`BDeRham.smul_eq_mapEquiv`).
 
 ## Main results
 
@@ -47,6 +49,9 @@ semilinear `B_dR⁺`-representations of a `p`-adic Galois group are defined.
 * `TauCeti.fontaineThetaBDeRhamPlus_map`: naturality of `θ : B_dR⁺(R) → R[1/p]`.
 * `TauCeti.bDeRhamPlusResidue_map` and `TauCeti.bDeRhamPlusResidue_smul`: naturality and
   Galois equivariance of the residue map `B_dR⁺(O) → C`.
+* `BDeRham.map_bDeRhamDenominators`: a ring isomorphism `R ≃+* S` carries the denominators of
+  `B_dR(R)` onto those of `B_dR(S)`; `BDeRham.mapEquiv_algebraMap`: `BDeRham.mapEquiv p e`
+  extends `BDeRhamPlus.map p e`.
 * `BDeRham.isUnit_algebraMap_smul`: a group action on `R` preserves the denominators of `B_dR(R)`.
 * `BDeRham.smul_algebraMap`: the map `B_dR⁺(R) → B_dR(R)` is equivariant.
 
@@ -67,6 +72,15 @@ private theorem powers_le_comap (p : ℕ) {A B : Type*} [CommRing A] [CommRing B
     Submonoid.powers (p : A) ≤ (Submonoid.powers (p : B)).comap f := by
   simpa using Submonoid.powers_le_comap_powers f (p : A)
 
+/-- The map `A[1/p] → B[1/p]` induced by a ring homomorphism `f : A →+* B`. -/
+private noncomputable def invertPMap (p : ℕ) {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) : Localization.Away (p : A) →+* Localization.Away (p : B) :=
+  IsLocalization.map _ f (powers_le_comap p f)
+
+private theorem invertPMap_algebraMap (p : ℕ) {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) (a : A) : invertPMap p f (algebraMap A _ a) = algebraMap B _ (f a) :=
+  IsLocalization.map_eq _ _
+
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
@@ -84,10 +98,6 @@ private theorem ainfMap_algebraMap (f : R →+* S) (w : WittVector p (PreTilt R 
       algebraMap (WittVector p (PreTilt S p)) _ (WittVector.map (p := p) (PreTilt.map p f) w) := by
   rw [ainfMap, IsLocalization.map_eq]
 
-private theorem fontaineThetaInvertP_algebraMap (w : WittVector p (PreTilt R p)) :
-    fontaineThetaInvertP R p (algebraMap _ _ w) = algebraMap R _ (fontaineTheta R p w) := by
-  simp [fontaineThetaInvertP, Localization.awayLift]
-
 /-- Fontaine's map inverting `p` is natural: `θ_S ∘ ainfMap f = f ∘ θ_R` after inverting `p`. -/
 private theorem fontaineThetaInvertP_ainfMap (f : R →+* S)
     (F : Localization.Away (p : R) →+* Localization.Away (p : S))
@@ -97,15 +107,14 @@ private theorem fontaineThetaInvertP_ainfMap (f : R →+* S)
   have h : (fontaineThetaInvertP S p).comp (ainfMap p f) = F.comp (fontaineThetaInvertP R p) :=
     IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p))) <|
       RingHom.ext fun w ↦ by
-        simp [ainfMap_algebraMap, fontaineThetaInvertP_algebraMap, hF]
+        simp [ainfMap_algebraMap, hF]
   exact congr($h x)
 
 private theorem ker_le_comap_ainfMap (f : R →+* S) :
     RingHom.ker (fontaineThetaInvertP R p) ≤
       (RingHom.ker (fontaineThetaInvertP S p)).comap (ainfMap p f) := fun x hx ↦ by
   rw [mem_comap, RingHom.mem_ker,
-    fontaineThetaInvertP_ainfMap p f (IsLocalization.map (M := Submonoid.powers (p : R))
-      (T := Submonoid.powers (p : S)) _ f (powers_le_comap p f)) (IsLocalization.map_eq _)]
+    fontaineThetaInvertP_ainfMap p f (invertPMap p f) (invertPMap_algebraMap p f)]
   rw [RingHom.mem_ker] at hx
   rw [hx, map_zero]
 
@@ -148,6 +157,8 @@ private noncomputable def evalOne :
       RingHom.ker (fontaineThetaInvertP R p) :=
   (AdicCompletion.evalOneₐ _).toRingHom
 
+-- `AdicCompletion.evalOneₐ_of` restated across the synonym `BDeRhamPlus R p` of the adic
+-- completion: `rw` with it fails at instance transparency, which does not unfold `BDeRhamPlus`.
 private theorem evalOne_algebraMap (y : Localization.Away (p : WittVector p (PreTilt R p))) :
     evalOne p R (algebraMap _ (BDeRhamPlus R p) y) = Ideal.Quotient.mk _ y :=
   AdicCompletion.evalOneₐ_of _ y
@@ -169,14 +180,8 @@ private theorem evalOne_map (f : R →+* S) (x : BDeRhamPlus R p) :
 /-- `θ` on `B_dR⁺(R)` factors through the first truncation. -/
 private theorem fontaineThetaBDeRhamPlus_eq_kerLift (x : BDeRhamPlus R p) :
     TauCeti.fontaineThetaBDeRhamPlus R p x =
-      (fontaineThetaInvertP R p).kerLift (evalOne p R x) := by
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalOne p R x)
-  have hθ : TauCeti.fontaineThetaBDeRhamPlus R p (algebraMap _ (BDeRhamPlus R p) y) =
-      fontaineThetaInvertP R p y :=
-    TauCeti.fontaineThetaBDeRhamPlus_of R p y
-  have h := sub_algebraMap_mem_ker p hy
-  rw [RingHom.mem_ker, map_sub, sub_eq_zero, hθ] at h
-  rw [h, ← hy, RingHom.kerLift_mk]
+      (fontaineThetaInvertP R p).kerLift (evalOne p R x) :=
+  TauCeti.fontaineThetaBDeRhamPlus_apply R p x
 
 /-- On the image of `A_inf(R) = W(R♭)`, the map of de Rham period rings is the map of Witt vectors
 of the tilts induced by `f`. -/
@@ -242,8 +247,7 @@ theorem map_mem_ker_fontaineThetaBDeRhamPlus (f : R →+* S) {x : BDeRhamPlus R 
     (hx : x ∈ RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p)) :
     map p f x ∈ RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus S p) := by
   rw [RingHom.mem_ker] at hx ⊢
-  rw [TauCeti.fontaineThetaBDeRhamPlus_map p f (IsLocalization.map (M := Submonoid.powers (p : R))
-    (T := Submonoid.powers (p : S)) _ f (powers_le_comap p f)) (IsLocalization.map_eq _), hx,
+  rw [TauCeti.fontaineThetaBDeRhamPlus_map p f (invertPMap p f) (invertPMap_algebraMap p f), hx,
     map_zero]
 
 section Action
@@ -300,6 +304,8 @@ variable {C C' : Type*} [Field C] [CharZero C] [Field C'] [CharZero C']
   [Fact ¬IsUnit (p : O)] [IsAdicComplete (span {(p : O)}) O]
   [Fact ¬IsUnit (p : O')] [IsAdicComplete (span {(p : O')}) O']
 
+-- `TauCeti.bDeRhamPlusResidue_of` restated across the synonym `BDeRhamPlus O p` of the adic
+-- completion: `rw` with it fails at instance transparency, which does not unfold `BDeRhamPlus`.
 omit [IsAdicComplete (span {(p : O')}) O'] [Fact ¬IsUnit (p : O')] in
 private theorem residue_algebraMap (w : WittVector p (PreTilt O p)) :
     TauCeti.bDeRhamPlusResidue p C O
@@ -358,40 +364,63 @@ end BDeRhamPlus
 
 namespace BDeRham
 
-open BDeRhamPlus
+open BDeRhamPlus TauCeti
 
-variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R]
+variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+  [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
+
+/-- A ring isomorphism `e : R ≃+* S` permutes the generators of `ker θ`, so `B_dR⁺(R) ≃+* B_dR⁺(S)`
+carries the denominators of `B_dR(R)` into those of `B_dR(S)`. -/
+private theorem bDeRhamDenominators_le_comap (e : R ≃+* S) :
+    bDeRhamDenominators R p ≤
+      (bDeRhamDenominators S p).comap (BDeRhamPlus.mapEquiv p e).toMonoidHom := by
+  unfold bDeRhamDenominators
+  refine Submonoid.closure_le.mpr ?_
+  rintro _ ⟨a, ha, rfl⟩
+  rw [Set.mem_ofPred_eq] at ha
+  refine Submonoid.subset_closure ⟨ainfMap p (e : R →+* S) a, ?_,
+    (AdicCompletion.mapₐ_of (ainfAlgHom p _) (ker_le_comap_ainfMap p _) a).symm⟩
+  rw [Set.mem_ofPred_eq, ker_fontaineThetaInvertP_eq_map p e, ha, Ideal.map_span,
+    Set.image_singleton]
+
+/-- The isomorphism `B_dR⁺(R) ≃+* B_dR⁺(S)` induced by `e : R ≃+* S` carries the denominators of
+`B_dR(R)` onto those of `B_dR(S)`. -/
+theorem map_bDeRhamDenominators (e : R ≃+* S) :
+    (bDeRhamDenominators R p).map (BDeRhamPlus.mapEquiv p e).toMonoidHom =
+      bDeRhamDenominators S p :=
+  le_antisymm (Submonoid.map_le_iff_le_comap.mpr (bDeRhamDenominators_le_comap p e)) fun s hs ↦
+    ⟨BDeRhamPlus.mapEquiv p e.symm s, bDeRhamDenominators_le_comap p e.symm hs,
+      (BDeRhamPlus.mapEquiv p e).apply_symm_apply s⟩
+
+/-- The isomorphism of de Rham period rings `B_dR(R) ≃+* B_dR(S)` induced by `e : R ≃+* S`. -/
+noncomputable def mapEquiv (e : R ≃+* S) : BDeRham R p ≃+* BDeRham S p :=
+  IsLocalization.ringEquivOfRingEquiv (BDeRham R p) (BDeRham S p) (BDeRhamPlus.mapEquiv p e)
+    (map_bDeRhamDenominators p e)
+
+/-- `BDeRham.mapEquiv p e` extends `BDeRhamPlus.map p e` along `B_dR⁺ → B_dR`. -/
+@[simp]
+theorem mapEquiv_algebraMap (e : R ≃+* S) (x : BDeRhamPlus R p) :
+    mapEquiv p e (algebraMap (BDeRhamPlus R p) (BDeRham R p) x) =
+      algebraMap _ (BDeRham S p) (BDeRhamPlus.map p (e : R →+* S) x) :=
+  IsLocalization.ringEquivOfRingEquiv_eq _ x
+
+@[simp]
+theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv p e).symm = mapEquiv p e.symm :=
+  (rfl)
 
 /-- **The Galois action preserves the denominators of `B_dR`.** For a group `G` acting on `R` by
 ring automorphisms, `g • s` is invertible in `B_dR(R)` for every element `s` of the submonoid of
 `B_dR⁺(R)` generated by the generators of `ker θ`, which `B_dR(R)` inverts. -/
 theorem isUnit_algebraMap_smul (G : Type*) [Group G] [MulSemiringAction G R] (g : G)
-    (s : Submonoid.closure (M := BDeRhamPlus R p)
-      (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ''
-        {a | RingHom.ker (fontaineThetaInvertP R p) = span {a}})) :
+    (s : bDeRhamDenominators R p) :
     IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) (g • (s : BDeRhamPlus R p))) := by
   have he : ((MulSemiringAction.toRingEquiv G R g : R ≃+* R) : R →+* R) =
       MulSemiringAction.toRingHom G R g :=
     RingHom.ext fun _ ↦ by simp
-  -- The action of `g` permutes the generators of `ker θ`, hence preserves the submonoid.
-  have hle : Submonoid.closure (M := BDeRhamPlus R p)
-      (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ''
-        {a | RingHom.ker (fontaineThetaInvertP R p) = span {a}}) ≤
-      (Submonoid.closure (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ''
-        {a | RingHom.ker (fontaineThetaInvertP R p) = span {a}})).comap
-          (MulSemiringAction.toRingHom G (BDeRhamPlus R p) g).toMonoidHom := by
-    refine Submonoid.closure_le.mpr ?_
-    rintro _ ⟨a, ha, rfl⟩
-    refine Submonoid.subset_closure ⟨ainfMap p (MulSemiringAction.toRingHom G R g) a, ?_,
-      (AdicCompletion.mapₐ_of (ainfAlgHom p _) (ker_le_comap_ainfMap p _) a).symm⟩
-    have hker := ker_fontaineThetaInvertP_eq_map p (MulSemiringAction.toRingEquiv G R g)
-    have ha' : RingHom.ker (fontaineThetaInvertP R p) = span {a} := ha
-    rw [he] at hker
-    rw [Set.mem_ofPred_eq, hker, ha', Ideal.map_span, Set.image_singleton]
-  exact IsLocalization.map_units (M := Submonoid.closure (M := BDeRhamPlus R p)
-    (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ''
-      {a | RingHom.ker (fontaineThetaInvertP R p) = span {a}})) (BDeRham R p) ⟨_, hle s.property⟩
+  rw [smul_def, ← he]
+  exact IsLocalization.map_units (M := bDeRhamDenominators R p) (BDeRham R p)
+    ⟨_, bDeRhamDenominators_le_comap p (MulSemiringAction.toRingEquiv G R g) s.property⟩
 
 section Action
 
@@ -410,6 +439,18 @@ variable {G}
 theorem smul_algebraMap (g : G) (x : BDeRhamPlus R p) :
     g • algebraMap (BDeRhamPlus R p) (BDeRham R p) x = algebraMap _ _ (g • x) :=
   TauCeti.IsLocalization.localizationRingEnd_algebraMap _ _ g x
+
+/-- An element `g` of `G` acts on `B_dR(R)` by the isomorphism induced by its action on `R`. -/
+theorem smul_eq_mapEquiv (g : G) (x : BDeRham R p) :
+    g • x = mapEquiv p (MulSemiringAction.toRingEquiv G R g) x := by
+  have he : ((MulSemiringAction.toRingEquiv G R g : R ≃+* R) : R →+* R) =
+      MulSemiringAction.toRingHom G R g :=
+    RingHom.ext fun _ ↦ by simp
+  refine congr($(IsLocalization.ringHom_ext (bDeRhamDenominators R p)
+    (j := MulSemiringAction.toRingHom G (BDeRham R p) g)
+    (k := (mapEquiv p (MulSemiringAction.toRingEquiv G R g)).toRingHom) <|
+      RingHom.ext fun y ↦ ?_) x)
+  simp [smul_def, ← he]
 
 end Action
 
