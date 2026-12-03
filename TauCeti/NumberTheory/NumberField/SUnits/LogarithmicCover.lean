@@ -131,6 +131,8 @@ private theorem exists_logPattern_cover {Γ : Subgroup (SUnitTuple S (n := n))} 
   let L := localLogHom S Γ
   let N := LinearMap.range L.toIntLinearMap
   let V := Submodule.span ℝ (N : Set (LogVector S (n := n)))
+  have norm_eq_sum_abs (z : V) : ‖z‖ = ∑ i : Fin n, ∑ v, |(z : LogVector S) (i, v)| := by
+    simp only [← Submodule.norm_coe, PiLp.norm_eq_of_L1, Fintype.sum_prod_type, Real.norm_eq_abs]
   have hV : Module.rank ℝ V ≤ r := by
     simpa using (Cardinal.lift_le.2 (Submodule.rank_span_le_rank (K := ℝ) N)).trans
       ((lift_rank_range_le L.toIntLinearMap).trans (Cardinal.lift_le.2 hr))
@@ -142,9 +144,8 @@ private theorem exists_logPattern_cover {Γ : Subgroup (SUnitTuple S (n := n))} 
   let A : Set V := direction '' {x : Γ | 0 < tupleHeight S x.val}
   have hA : A ⊆ Metric.closedBall (0 : V) (2 * (n : ℝ)) := by
     rintro _ ⟨x, hx, rfl⟩
-    rw [Metric.mem_closedBall, dist_zero_right, ← Submodule.norm_coe, PiLp.norm_eq_of_L1,
-      Fintype.sum_prod_type]
-    simpa only [Real.norm_eq_abs, hdir] using sum_abs_logPattern_le S x.val hx
+    rw [Metric.mem_closedBall, dist_zero_right, norm_eq_sum_abs]
+    simpa only [hdir] using sum_abs_logPattern_le S x.val hx
   obtain ⟨C, hCA, hcover, hcard⟩ := exists_finset_isCover_of_subset_closedBall
     (r := 2 * (n : ℝ≥0)) hε (by simpa only [NNReal.coe_mul, NNReal.coe_two, NNReal.coe_natCast]
       using hA)
@@ -166,9 +167,8 @@ private theorem exists_logPattern_cover {Γ : Subgroup (SUnitTuple S (n := n))} 
       (hcover.subset_iUnion_closedBall (Set.mem_image_of_mem direction hx))
     refine ⟨table z, Finset.mem_image_of_mem _ hz, ?_⟩
     have hdist := Metric.mem_closedBall.1 hd
-    rw [dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub, PiLp.norm_eq_of_L1,
-      Fintype.sum_prod_type] at hdist
-    simpa only [Real.norm_eq_abs, PiLp.sub_apply, hdir, table] using hdist
+    rw [dist_eq_norm, norm_eq_sum_abs] at hdist
+    simpa only [Submodule.coe_sub, PiLp.sub_apply, hdir, table] using hdist
 
 /-- For a group of `n`-tuples of S-units of rank at most `r` with `n > 0`, there are at most
 `(1 + 8n²)^r` local logarithmic patterns. Each coordinate is balanced over the places, the
