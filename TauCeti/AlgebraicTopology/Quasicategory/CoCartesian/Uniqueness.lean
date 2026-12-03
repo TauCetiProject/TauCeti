@@ -187,8 +187,9 @@ private lemma exists_lift_homotopies [InnerFibration p] (T T' : CoCartesianTrans
   have hface₀₂ : (fiber p s : SSet) ◁ horn₂₀.ι₀₂ ≫ uncurry σ = T'.homotopy := by
     rw [← uncurry_natural_left, hσ₀₂, uncurry_curry]
   -- Its initial edges are the coCartesian edges of `T`.
-  obtain ⟨l, hl, hlp⟩ := exists_lift_tensor_horn_zero p _ (uncurry σ)
-    (by rw [← uncurry_natural_right, hσp, uncurry_curry]) fun z ↦ by
+  obtain ⟨l, hl, hlp⟩ := exists_lift_tensor_horn_zero p (snd _ _ ≫ yonedaEquiv.symm (S.σ 1 e.edge))
+    (uncurry σ)
+    (by rw [← uncurry_natural_right, hσp, uncurry_curry, whiskerLeft_snd_assoc]) fun z ↦ by
       refine (T.isCoCartesian z).of_edge_eq ?_
       rw [Edge.mk'_edge, Edge.mk'_edge, horn.edge_two_zero_eq_ι_app,
         ← Category.id_comp (lift (const z) (𝟙 Δ[1])), Category.assoc, yonedaEquiv_comp]

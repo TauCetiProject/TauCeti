@@ -219,6 +219,14 @@ lemma curry_braiding_comp_app {Y : SSet.{u}} (v : ((ihom X).obj Y) _⦋0⦌) :
   rw [← (ihomObj₀Equiv X Y).symm_apply_apply v,
     curry_braiding_comp_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply]
 
+/-- Internal postcomposition `Fun(Y, Z) ⟶ Fun(Fun(X, Y), Fun(X, Z))` sends the vertex corresponding
+to `f : Y ⟶ Z` to the vertex corresponding to the postcomposition map `(ihom X).map f`. -/
+lemma curry_comp_app_ihomObj₀Equiv_symm {Y : SSet.{u}} (f : Y ⟶ Z) :
+    (curry (MonoidalClosed.comp X Y Z)).app _ ((ihomObj₀Equiv Y Z).symm f) =
+      (ihomObj₀Equiv _ _).symm ((ihom X).map f) := by
+  rw [ihomObj₀Equiv_symm_eq_unitHomEquiv, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
+    curry'_comp_curry_comp]
+
 /-- Restricting the homotopy defined by a `1`-simplex `s` of `Fun(X, Z)` to an end of the cylinder
 gives the map corresponding to the matching face of `s`. -/
 lemma whiskerLeft_δ_uncurry_yonedaEquiv_symm (s : ((ihom X).obj Z) _⦋1⦌) (i : Fin 2) :

@@ -338,12 +338,10 @@ of equivalences `SSet.isom Y`. -/
 private lemma range_componentMap_le [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquivalence) :
     Subcomplex.range (componentMap α) ≤ isom Y := by
   refine (range_le_isom_iff _).2 fun x ↦ ?_
-  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
-    ext i
-    fin_cases i <;> rfl
   refine (Edge.isEquivalence_iff_of_edge_eq (e' := α.map (evalAt x Y)) ?_).2
     ((Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt α).1 hα x)
-  rw [Edge.mk'_edge, ihomObj₀Equiv_componentMap_app, h, ← yonedaEquiv_comp, Category.id_comp,
+  rw [Edge.mk'_edge, ihomObj₀Equiv_componentMap_app, stdSimplex.edge_one_zero_one,
+    ← yonedaEquiv_comp, Category.id_comp,
     yonedaEquiv_comp, Equiv.apply_symm_apply, Edge.map_edge]
 
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory whose

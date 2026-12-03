@@ -449,6 +449,12 @@ instance boundary.isConnected (n : ℕ) : (∂Δ[n + 2] : SSet.{u}).IsConnected 
       (Subtype.ext (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl))
       (Subtype.ext (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)))).symm
 
+/-- The nondegenerate edge `0 ⟶ 1` of `Δ[1]` is its fundamental simplex. -/
+lemma stdSimplex.edge_one_zero_one :
+    stdSimplex.edge.{u} 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+  ext i
+  fin_cases i <;> rfl
+
 /-- The degenerate edge at vertex `0` of the boundary of a positive-dimensional simplex. -/
 noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1⦌ :=
   (∂Δ[n + 1] : SSet.{u}).σ 0

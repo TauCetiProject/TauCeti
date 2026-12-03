@@ -46,14 +46,16 @@ the full faithfulness of `f`.
 * `SSet.QCat.homotopyCategoryFunctor X Y`: the functor from the hom-category `X ⟶ Y` of the
   bicategory of quasicategories to `ho X ⥤ ho Y`, which sends `f` to `mapHomotopyCategory f.hom`.
 * `SSet.QCat.nonempty_iso_homMk_pre_app`: an invertible `2`-morphism `h ≅ h'` gives an invertible
-  `2`-morphism between the precomposition maps `Fun(Y, E) ⟶ Fun(X, E)`.
+  `2`-morphism between the precomposition maps `Fun(Y, E) ⟶ Fun(X, E)`; for postcomposition
+  `Fun(K, X) ⟶ Fun(K, Y)`, this is `SSet.QCat.nonempty_iso_homMk_ihom_map`.
 * `SSet.QCat.IsCategoricalEquivalence`: categorical equivalences of quasicategories, with
   `SSet.QCat.isCategoricalEquivalence_iff_exists_equivalence` identifying them with the
   `1`-morphisms underlying equivalences in the bicategory. They contain the isomorphisms, are
   closed under composition, are invariant under invertible `2`-morphisms and satisfy two out of
   three.
 * `SSet.QCat.IsCategoricalEquivalence.pre_app`: precomposition `Fun(Y, E) ⟶ Fun(X, E)` with a
-  categorical equivalence `X ⟶ Y` is a categorical equivalence.
+  categorical equivalence `X ⟶ Y` is a categorical equivalence, and so is postcomposition
+  `Fun(K, X) ⟶ Fun(K, Y)` with it (`SSet.QCat.IsCategoricalEquivalence.ihom_map`).
 * `SSet.QCat.IsCategoricalEquivalence.of_rlp_monomorphisms`: a trivial fibration between
   quasicategories is a categorical equivalence.
 * `SSet.QCat.IsCategoricalEquivalence.isEquivalence_mapHomotopyCategory`: a categorical
@@ -211,6 +213,30 @@ lemma nonempty_iso_homMk_pre_app {h h' : X ⟶ Y} (α : h ≅ h') (E : SSet.{u})
     (mapHomotopyCategory (curry ((β_ _ _).hom ≫ comp X.obj Y.obj E))).mapIso
       (CatEnrichedOrdinary.isoEquiv α) ≪≫ eqToIso (hk h'))⟩
 
+/-- An invertible `2`-morphism `h ≅ h'` between maps `X ⟶ Y` of quasicategories gives an
+invertible `2`-morphism between the postcomposition maps `Fun(K, X) ⟶ Fun(K, Y)`: it is the image of
+`h ≅ h'` under postcomposition as a map `Fun(X, Y) ⟶ Fun(Fun(K, X), Fun(K, Y))`, which sends the
+vertex of `k` to the vertex of `(ihom K).map k` (`SSet.curry_comp_app_ihomObj₀Equiv_symm`). -/
+lemma nonempty_iso_homMk_ihom_map {h h' : X ⟶ Y} (α : h ≅ h') (K : SSet.{u}) :
+    have := X.property
+    have := Y.property
+    Nonempty ((ObjectProperty.homMk ((ihom K).map h.hom) :
+        (⟨(ihom K).obj X.obj, inferInstance⟩ : QCat.{u}) ⟶ ⟨(ihom K).obj Y.obj, inferInstance⟩) ≅
+      ObjectProperty.homMk ((ihom K).map h'.hom)) := by
+  have := X.property
+  have := Y.property
+  have hk (k : X ⟶ Y) :
+      (mapHomotopyCategory (curry (comp K X.obj Y.obj))).obj (CatEnrichedOrdinary.homEquiv k) =
+        CatEnrichedOrdinary.homEquiv (ObjectProperty.homMk ((ihom K).map k.hom) :
+          (⟨(ihom K).obj X.obj, inferInstance⟩ : QCat.{u}) ⟶
+            ⟨(ihom K).obj Y.obj, inferInstance⟩) := by
+    rw [homEquiv_eq_mk, homEquiv_eq_mk, mapHomotopyCategory_obj_mk,
+      curry_comp_app_ihomObj₀Equiv_symm]
+    simp only [ObjectProperty.homMk_hom]
+  exact ⟨CatEnrichedOrdinary.isoEquiv.symm (eqToIso (hk h).symm ≪≫
+    (mapHomotopyCategory (curry (comp K X.obj Y.obj))).mapIso
+      (CatEnrichedOrdinary.isoEquiv α) ≪≫ eqToIso (hk h'))⟩
+
 /-- A map of quasicategories is a categorical equivalence when it is an equivalence in the
 bicategory of quasicategories: it admits a quasi-inverse together with invertible natural
 transformations relating the two composites with the identities. -/
@@ -318,6 +344,27 @@ lemma pre_app {g : X ⟶ Y} (hg : IsCategoricalEquivalence g) (E : SSet.{u}) [Qu
   · exact NatTrans.congr_app (pre_map e.inv.hom e.hom.hom) E
   · exact (NatTrans.congr_app (pre_map e.hom.hom e.inv.hom) E).symm
   · exact NatTrans.congr_app (pre_id X.obj) E
+
+/-- Postcomposition `Fun(K, X) ⟶ Fun(K, Y)` with a categorical equivalence `f : X ⟶ Y` is a
+categorical equivalence, with quasi-inverse the postcomposition with a quasi-inverse of `f`. -/
+lemma ihom_map {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) (K : SSet.{u}) :
+    have := X.property
+    have := Y.property
+    IsCategoricalEquivalence (X := ⟨(ihom K).obj X.obj, inferInstance⟩)
+      (Y := ⟨(ihom K).obj Y.obj, inferInstance⟩) (ObjectProperty.homMk ((ihom K).map f.hom)) := by
+  have := X.property
+  have := Y.property
+  obtain ⟨g, ⟨η⟩, ⟨ε⟩⟩ := hf
+  obtain ⟨α⟩ := nonempty_iso_homMk_ihom_map η K
+  obtain ⟨β⟩ := nonempty_iso_homMk_ihom_map ε K
+  refine ⟨ObjectProperty.homMk ((ihom K).map g.hom), ⟨eqToIso ?_ ≪≫ α ≪≫ eqToIso ?_⟩,
+    ⟨eqToIso ?_ ≪≫ β ≪≫ eqToIso ?_⟩⟩
+  all_goals ext1
+  -- The `1`-morphisms of the bicategory of quasicategories compose as maps of simplicial sets.
+  · exact ((ihom K).map_id X.obj).symm
+  · exact (ihom K).map_comp f.hom g.hom
+  · exact ((ihom K).map_comp g.hom f.hom).symm
+  · exact (ihom K).map_id Y.obj
 
 /-- A map of quasicategories joined to a categorical equivalence by an equivalence of the functor
 quasicategory `Fun(X, Y)` is a categorical equivalence. -/
