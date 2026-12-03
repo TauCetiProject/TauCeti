@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
 # Quotients of Lie groups by closed normal subgroups
@@ -35,7 +36,8 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
 * **The first isomorphism theorem.** A surjective smooth homomorphism `φ : G → G'` of
   finite-dimensional Lie groups with surjective Lie map induces a diffeomorphism `G ⧸ ker φ ≃ G'`
   (`Subgroup.quotientKerDiffeomorph`), since the Lie map of the descended homomorphism is injective
-  (`Subgroup.injective_lieMap_quotientLiftSmoothHom`).
+  (`Subgroup.injective_lieMap_quotientLiftSmoothHom`). In particular `φ` is a submersion
+  (`ContMDiffMonoidMorphism.isSubmersion_of_surjective`).
 * **The Lie algebra.** The Lie map of `π`, its differential at the identity read on
   left-invariant derivations, is surjective
   (`Subgroup.surjective_lieMap_quotientMkSmoothHom`), and its kernel is the Lie algebra
@@ -407,6 +409,27 @@ theorem quotientKerDiffeomorph_symm_apply [N.Normal] (hN : IsClosed (N : Set G))
     (quotientKerDiffeomorph I hN φ hφ hsurj hlie).symm (φ g) = (g : G ⧸ N) := by
   let _ := quotientChartedSpaceOfIsClosed I hN
   rw [← quotientKerDiffeomorph_mk hN φ hφ hsurj hlie, Diffeomorph.symm_apply_apply]
+
+/-- **A surjective homomorphism of Lie groups with surjective Lie map is a submersion.** It is the
+projection `G → G ⧸ ker φ`, a submersion, followed by the diffeomorphism `G ⧸ ker φ ≃ G'` of the
+first isomorphism theorem (`Subgroup.quotientKerDiffeomorph`). -/
+theorem _root_.ContMDiffMonoidMorphism.isSubmersion_of_surjective
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hsurj : Surjective φ)
+    (hlie : Surjective (lieMap φ)) : IsSubmersion I I' ∞ φ := by
+  have : T2Space G' := I'.t2Space_of_lieGroup ∞
+  have hφs : ContMDiff I I' ∞ φ := φ.contMDiff_toFun
+  have hN : IsClosed (φ.toMonoidHom.ker : Set G) := isClosed_singleton.preimage hφs.continuous
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  have := lieGroup_quotientOfIsClosed (I := I) hN
+  set Ψ := quotientKerDiffeomorph I hN φ rfl hsurj hlie
+  have hφ : ⇑φ = Ψ ∘ QuotientGroup.mk :=
+    funext fun g ↦ (quotientKerDiffeomorph_mk hN φ rfl hsurj hlie g).symm
+  have hmk := isSubmersion_quotientMk (I := I) hN
+  refine (hφs.isSubmersionOfComplement_of_surjective_mfderiv (by simp) fun g ↦ ?_).isSubmersion
+  rw [hφ, mfderiv_comp g (Ψ.contMDiff.mdifferentiableAt (by simp))
+    (hmk.contMDiff.mdifferentiableAt (by simp))]
+  exact (Ψ.isInvertible_mfderiv (by simp)).surjective.comp
+    ((hmk.isSubmersionAt g).surjective_mfderiv (by simp))
 
 end FirstIsomorphism
 
