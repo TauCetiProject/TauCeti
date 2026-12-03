@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 
 /-!
 # Bottom-preserving ordinal maps from mixed walking-adjunction cells
@@ -131,7 +132,7 @@ theorem botOrdinal_map_whiskerRight_f {p q : plus ⟶ plus} (α : p ⟶ q) :
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [botOrdinal_map]
-  exact ordinalInterpretation_map₂_whiskerRight_app_heq α f adjoinBot
+  exact ordinalInterpretation.map₂_whiskerRight_app_heq α f adjoinBot
     (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_f) .star
 
 /-- Whiskering a mixed cell by `g` forgets bottom preservation of its ordinal map. -/
@@ -141,7 +142,7 @@ theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [plusOrdinal_map]
-  exact ordinalInterpretation_map₂_whiskerRight_app_heq α g forgetBot
+  exact ordinalInterpretation.map₂_whiskerRight_app_heq α g forgetBot
     (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_g) .star
 
 /-- The unit whiskered by `f` inserts a vertex above the bottom vertex. -/
