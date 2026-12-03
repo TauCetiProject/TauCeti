@@ -152,18 +152,11 @@ private theorem homotopyBidualComparison_hom_app (K : CochainComplex (ModuleCat.
     (homotopyBidualComparison R).hom.app ((q).obj K) =
       (G).map (derivedCoefficientDualQhObjIso R K).inv.op ≫
         (derivedCoefficientDualQhObjIso R (CochainComplex.linearDual R K)).hom := by
-  have hDual : (F).obj (op ((q).obj K)) = (q).obj (CochainComplex.linearDual R K) :=
-    linearHomComplexHomotopyFunctor_obj_obj R K S
-  have hApp : HEq ((homotopyDualComparison R).hom.app (op ((F).obj (op ((q).obj K)))))
-      (derivedCoefficientDualQhObjIso R (CochainComplex.linearDual R K)).hom := by
-    rw [hDual, derivedCoefficientDualQhObjIso, Iso.app_hom]
-    exact HEq.rfl
-  -- The associators have identity components. Whiskering evaluates the second comparison
-  -- at the homotopy dual of the quotient object.
+  -- The associators have identity components, and the homotopy dual of the quotient
+  -- of K is definitionally the quotient of its linear dual.
   change 𝟙 _ ≫ (G).map (derivedCoefficientDualQhObjIso R K).inv.op ≫ 𝟙 _ ≫
-    (homotopyDualComparison R).hom.app (op ((F).obj (op ((q).obj K)))) = _
-  simp only [eq_of_heq hApp, Category.id_comp]
-  exact congrArg (_ ≫ ·) (Category.id_comp _)
+    (derivedCoefficientDualQhObjIso R (CochainComplex.linearDual R K)).hom = _
+  simp only [Category.id_comp]
 
 private def homotopyBidual : Qh ⟶ (F).rightOp ⋙ (F ⋙ Qh) where
   app K := Qh.map ((q).map (CochainComplex.bidualHom K.as))
