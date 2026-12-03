@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Toric.Delzant.Interval
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Labeled polytopes
@@ -37,6 +38,15 @@ Labels `m j` enter through the *labeled normals* `m j • u j`.
   out the same polyhedron (`TauCeti.Toric.facetPolyhedron_nsmul`) with the same active constraints
   at every point (`TauCeti.Toric.activeSet_nsmul`), both in
   `TauCeti.Geometry.Toric.Delzant.Basic`.
+* **The real normals.** The real normals `i (u j)` of a rational simple presentation span `V`,
+  since the active normals at any vertex do
+  (`TauCeti.Toric.IsRationalSimple.surjective_linearCombination_real`), and rescaling the normals
+  by positive labels does not change whether they span `V`
+  (`TauCeti.Toric.surjective_linearCombination_real_nsmul_iff`). In an integral lattice the real
+  labeled normals of the constraints active at a point are linearly independent
+  (`TauCeti.Toric.IsRationalSimple.linearIndepOn_real_activeSet_nsmul`). These are the hypotheses
+  under which the level set of Delzant's construction for the labeled presentation is a regular
+  level set, in `TauCeti.Geometry.Toric.Delzant.Level`.
 * **Isotropy.** At a point `x`, the labeled normals of the active constraints span the sublattice
   `TauCeti.Toric.labeledActiveLattice`. For a vertex `x` of a labeled polytope, the quotient
   `N ⧸ labeledActiveLattice` is the orbifold structure group over `x` of the toric orbifold that
@@ -83,6 +93,12 @@ infinite quotient `ℤ`, of cardinality `0` in `Nat.card`.
 
 ## Main results
 
+* `TauCeti.Toric.surjective_linearCombination_real_nsmul_iff`: labels do not change whether the
+  real normals span `V`.
+* `TauCeti.Toric.IsRationalSimple.surjective_linearCombination_real`: the real normals of a
+  rational simple presentation span `V`.
+* `TauCeti.Toric.IsRationalSimple.linearIndepOn_real_activeSet_nsmul`: in an integral lattice, the
+  real labeled normals of the constraints active at a point are linearly independent.
 * `TauCeti.Toric.card_quotient_labeledActiveLattice`: when finitely many active normals are
   linearly independent, the `Nat.card` of the quotient of `N` by the labeled lattice; at a vertex
   of a labeled polytope this quotient is the structure group.
@@ -118,6 +134,35 @@ namespace TauCeti.Toric
 
 variable {ι N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
+
+/-! ### Labels and the span of the real normals -/
+
+section Normals
+
+variable {m : ι → ℕ}
+
+/-- Labelling the normals by nonzero `m j` does not change whether the real normals `i (u j)`
+span `V`, that is, whether `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`, is surjective. -/
+theorem surjective_linearCombination_real_nsmul_iff [Fintype ι] (hm : ∀ j, m j ≠ 0) :
+    Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (m j • u j)) ↔
+      Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  -- The labeled map is the unlabeled one precomposed with the invertible scaling by the labels.
+  have h (t : ι → ℝ) : Fintype.linearCombination ℝ (fun j ↦ i (m j • u j)) t =
+      Fintype.linearCombination ℝ (fun j ↦ i (u j)) fun j ↦ m j * t j := by
+    simp only [Fintype.linearCombination_apply, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+      mul_comm]
+  refine ⟨fun hs w ↦ ?_, fun hs w ↦ ?_⟩
+  · obtain ⟨t, rfl⟩ := hs w
+    exact ⟨fun j ↦ m j * t j, (h t).symm⟩
+  · obtain ⟨t, rfl⟩ := hs w
+    refine ⟨fun j ↦ t j / m j, ?_⟩
+    rw [h]
+    congr 1
+    funext j
+    have : (m j : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hm j)
+    field_simp
+
+end Normals
 
 /-! ### The isotropy lattice of a labeled vertex -/
 
@@ -303,6 +348,23 @@ theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → �
         Submodule.span ℤ (u '' activeSet (facetPairing i u) c x) = ⊤ := by
   rw [TauCeti.Toric.isDelzant_nsmul_iff hm, isDelzant_iff_isRationalSimple, and_iff_right hΔ]
 
+/-- **The real normals of a rational simple polytope span `V`**: `β_ℝ : ℝ^ι → V`,
+`t ↦ Σ_j t_j i(u_j)`, is surjective, since the normals active at any vertex already span `V`. -/
+theorem surjective_linearCombination_real [Fintype ι] [FiniteDimensional ℝ V] :
+    Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  -- The polytope is nonempty: by irredundancy if there is a constraint, and as all of `V*`
+  -- otherwise. Being compact, it has a vertex.
+  have hne : (facetPolyhedron i u c).Nonempty := by
+    rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+    · exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
+    · obtain ⟨x, hx, -⟩ := hΔ.irredundant j
+      exact ⟨x, hx⟩
+  obtain ⟨v, hv⟩ :=
+    (isCompact_facetPolyhedron_of_isBounded hΔ.isBounded).extremePoints_nonempty hne
+  rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, eq_top_iff,
+    ← (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2]
+  exact Submodule.span_mono (image_subset_range _ _)
+
 variable [Finite ι]
 
 /-- **Rational simple polytopes are simple.** At a point of a rational simple polytope in an
@@ -324,6 +386,18 @@ theorem linearIndepOn_real_activeSet (hi : IsIntegralLattice i) {x : StrongDual 
   have := hi.finiteDimensional
   exact (linearIndependent_comp_iff_of_liftBaseChange_injective
     hi.isBaseChange.liftBaseChange_injective).2 (hΔ.linearIndepOn_activeSet hi hx)
+
+/-- At a point of a rational simple polytope in an integral lattice, with positive labels `m j`, the
+real vectors `i (m j • u j)` given by the labeled normals of the active constraints of the labeled
+presentation `(m j • u j, m j * c j)` are linearly independent over `ℝ`. -/
+theorem linearIndepOn_real_activeSet_nsmul (hi : IsIntegralLattice i) {m : ι → ℕ}
+    (hm : ∀ j, m j ≠ 0) {x : StrongDual ℝ V}
+    (hx : x ∈ facetPolyhedron i (fun j ↦ m j • u j) (fun j ↦ m j * c j)) :
+    LinearIndepOn ℝ (fun j ↦ i (m j • u j))
+      (activeSet (facetPairing i fun j ↦ m j • u j) (fun j ↦ m j * c j) x) := by
+  rw [facetPolyhedron_nsmul hm] at hx
+  rw [activeSet_nsmul hm]
+  simpa only [map_nsmul] using (hΔ.linearIndepOn_real_activeSet hi hx).nsmul fun j _ ↦ hm j
 
 /-- **Finite isotropy.** At a vertex `x` of a rational simple polytope in an integral lattice, if
 the labels of the constraints active at `x` are positive, then the structure group
