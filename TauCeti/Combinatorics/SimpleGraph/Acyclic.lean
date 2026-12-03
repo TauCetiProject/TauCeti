@@ -37,6 +37,22 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
+* `SimpleGraph.IsAcyclic.dist_eq_length_of_isPath`: in an acyclic graph a path is a shortest
+  walk.
+* `SimpleGraph.IsTree.existsUnique_adj_dist_lt`,
+  `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a tree every vertex other than a
+  root has exactly one neighbour closer to the root.
+* `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
+  tree is at its distance from a root.
+* `SimpleGraph.IsAcyclic.dist_induce`: in an acyclic graph, an induced subgraph measures the
+  distance of two vertices it connects correctly.
+* `SimpleGraph.IsTree.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one more
+  than distances from its neighbour.
+* `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+
+The distance lemmas for trees are adapted from the file
+`ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
 -/
 
 public section
@@ -225,5 +241,93 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
       (List.perm_cons_erase hs).symm, hel.append_singleton fun x hx y hy hsx hsy ↦ ?_⟩
     exact congrArg Subtype.val <| Finset.card_le_one.mp hdeg ⟨x, hsub (hS.subset hx)⟩
       (by simpa using hsx) ⟨y, hsub (hS.subset hy)⟩ (by simpa using hsy)
+
+
+/-! ### Distances in trees -/
+
+/-- In an acyclic graph every path is a shortest walk: its length is the distance between its
+ends. -/
+theorem IsAcyclic.dist_eq_length_of_isPath {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {a b : V} {p : G.Walk a b} (hp : p.IsPath) : G.dist a b = p.length := by
+  obtain ⟨q, hq, hqdist⟩ := p.reachable.exists_path_of_dist
+  have := (hG.subsingleton_path a b).elim ⟨q, hq⟩ ⟨p, hp⟩
+  rw [← hqdist, congrArg (fun r : G.Path a b ↦ r.val.length) this]
+
+/-- In a tree, every vertex `x` other than a root `r` has exactly one neighbour closer to `r`. -/
+theorem IsTree.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
+    {r x : V} (hxr : x ≠ r) : ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
+  classical
+  obtain ⟨p, hp, hpdist⟩ := hG.connected.exists_path_of_dist x r
+  have hshort {y : V} (hxy : G.Adj x y) (hy : G.dist r y < G.dist r x) :
+      ∃ q : G.Walk y r, (Walk.cons hxy q).IsPath := by
+    obtain ⟨q, hq, hqdist⟩ := hG.connected.exists_path_of_dist y r
+    refine ⟨q, hq.cons fun hxq ↦ ?_⟩
+    have hxq' : G.dist x r ≤ q.length :=
+      (G.dist_le (q.dropUntil x hxq)).trans (q.length_dropUntil_le_length hxq)
+    rw [hqdist, dist_comm (u := x) (v := r), dist_comm (u := y) (v := r)] at hxq'
+    exact (not_le_of_gt hy) hxq'
+  cases p with
+  | nil => exact (hxr rfl).elim
+  | @cons _ a _ hxa p =>
+    have hlt : G.dist r a < G.dist r x := by
+      rw [dist_comm (u := r) (v := a), dist_comm (u := r) (v := x), ← hpdist, Walk.length_cons]
+      exact lt_of_le_of_lt (G.dist_le p) (Nat.lt_succ_self _)
+    refine ⟨a, ⟨hxa, hlt⟩, fun y hy ↦ ?_⟩
+    obtain ⟨q, hq⟩ := hshort hy.1 hy.2
+    simpa only [Walk.snd_cons] using congrArg Walk.snd ((hG.existsUnique_path x r).unique hq hp)
+
+open Finset in
+/-- In a finite tree, a root `r` has no neighbour closer to `r`, and every other vertex has
+exactly one. -/
+theorem IsTree.card_filter_neighborFinset_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableEq V] [DecidableRel G.Adj] (hG : G.IsTree) (r x : V) :
+    #{y ∈ G.neighborFinset x | G.dist r y < G.dist r x} = if x = r then 0 else 1 := by
+  split_ifs with hxr
+  · subst hxr
+    simp
+  obtain ⟨y, hy, hunique⟩ := hG.existsUnique_adj_dist_lt hxr
+  refine card_eq_one.2 ⟨y, ext fun z ↦ ?_⟩
+  simp only [mem_filter, mem_neighborFinset, mem_singleton]
+  exact ⟨fun hz ↦ hunique z hz, fun hz ↦ hz ▸ hy⟩
+
+/-- The degrees of a finite tree sum to `2 (n - 1)`, twice its number of edges. -/
+theorem IsTree.sum_degrees_eq {V : Type*} {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
+    (hG : G.IsTree) : ∑ x, G.degree x = 2 * (Fintype.card V - 1) := by
+  classical
+  have := hG.card_edgeFinset
+  rw [sum_degrees_eq_twice_card_edges]
+  omega
+
+open Finset in
+/-- In a finite tree, the neighbours of `x` split into those closer to a root `r` and those
+farther from `r`: no neighbour is at the same distance. -/
+theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : SimpleGraph V}
+    [Fintype V] [DecidableRel G.Adj] (hG : G.IsTree) (r x : V) :
+    #{y ∈ G.neighborFinset x | G.dist r y < G.dist r x} +
+      #{y ∈ G.neighborFinset x | G.dist r x < G.dist r y} = G.degree x := by
+  rw [← card_neighborFinset_eq_degree, ← card_filter_add_card_filter_not
+    (s := G.neighborFinset x) (fun y ↦ G.dist r y < G.dist r x)]
+  congr 2
+  refine filter_congr fun y hy ↦ ?_
+  have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
+  omega
+
+/-- In an acyclic graph, the distance between two vertices of an induced subgraph in which they
+are reachable from each other is their distance in the whole graph. -/
+theorem IsAcyclic.dist_induce {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {U : Set V}
+    {a b : U} (h : (G.induce U).Reachable a b) : G.dist a b = (G.induce U).dist a b := by
+  obtain ⟨p, hp, hlen⟩ := h.exists_path_of_dist
+  rw [← hlen, ← p.length_map (Embedding.induce U).toHom]
+  exact hG.dist_eq_length_of_isPath (hp.map Subtype.val_injective)
+
+/-- In a tree, if `y` is the only neighbour of `x`, then every vertex `b ≠ x` is one step farther
+from `x` than from `y`. -/
+theorem IsTree.dist_eq_dist_add_one_of_forall_adj_eq {V : Type*} {G : SimpleGraph V}
+    (hG : G.IsTree) {x y b : V} (hx : ∀ z, G.Adj x z → z = y) (hb : b ≠ x) :
+    G.dist x b = G.dist y b + 1 := by
+  obtain ⟨z, ⟨hxz, hz⟩, -⟩ := hG.existsUnique_adj_dist_lt hb.symm
+  obtain rfl := hx z hxz
+  rw [dist_comm, dist_comm (u := z)]
+  rcases hG.dist_eq_dist_add_one_of_adj b hxz with h | h <;> omega
 
 end SimpleGraph
