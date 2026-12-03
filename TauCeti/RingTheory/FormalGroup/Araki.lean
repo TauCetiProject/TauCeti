@@ -101,8 +101,9 @@ theorem coeff_nsmulSeries_eq_sum_arakiCoeff (hF : F.IsPTypical p)
     coeff k (F.nsmulSeries p) = coeff k
       (∑ j ∈ range n, F.monomialCurve (p ^ j) (pow_ne_zero j hp.ne_zero)
         (F.arakiCoeff hp j)).toPowerSeries := by
+  have hγ := nsmul_mem ((F.mem_pTypicalCurveSubgroup p _).mpr hF.tautologicalCurve) p
   simp only [arakiCoeff_eq_pTypicalCoeff,
-    ← (hF.tautologicalCurve.nsmul p).coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hk,
+    ← ((F.mem_pTypicalCurveSubgroup p _).mp hγ).coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hk,
     Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
 
 /-- **Araki's logarithm recursion.** Writing `ℓ_i` for the degree-`p ^ i` coefficient
