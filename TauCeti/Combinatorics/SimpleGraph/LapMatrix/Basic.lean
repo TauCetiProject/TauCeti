@@ -26,11 +26,13 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The trace of the Laplacian is twice the number of edges, by the graph degree-sum identity. -/
-theorem trace_lapMatrix_eq_twice_card_edges (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (G.lapMatrix ℝ).trace = 2 * (G.edgeFinset.card : ℝ) := by
+theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    (G.lapMatrix R).trace = 2 * (G.edgeFinset.card : R) := by
   rw [lapMatrix, trace_sub, trace_adjMatrix, sub_zero]
   rw [degMatrix, trace_diagonal, ← Nat.cast_sum]
-  exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+    congrArg (fun n : ℕ => (n : R)) G.sum_degrees_eq_twice_card_edges
 
 /-- The Laplacians of a graph and its complement sum to the vertex count times the identity
 minus the all-ones matrix. -/

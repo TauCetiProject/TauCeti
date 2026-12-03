@@ -90,7 +90,7 @@ theorem lapEigenvalues_def :
 See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/
 theorem sum_lapEigenvalues : ∑ i, G.lapEigenvalues i = 2 * (G.edgeFinset.card : ℝ) := by
   rw [G.lapEigenvalues_def, (G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_eq_re_trace]
-  rw [RCLike.re_to_real, G.trace_lapMatrix_eq_twice_card_edges]
+  rw [RCLike.re_to_real, G.trace_lapMatrix_eq_twice_card_edges (R := ℝ)]
 
 /-- The Laplacian eigenvalues are listed in nonincreasing order. -/
 theorem lapEigenvalues_antitone : Antitone G.lapEigenvalues :=
