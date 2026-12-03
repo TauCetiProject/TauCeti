@@ -24,7 +24,9 @@ closure inside the source of the preferred manifold chart and the base set of th
 trivialization at a point `center i`. Every compact Hausdorff manifold modelled on a locally
 compact space has one (`TauCeti.FiniteBundleAtlas.nonempty`), even one whose chart domains have
 closures inside any prescribed open neighbourhoods of their centres
-(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`), and the chart domains of a finite bundle
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`), or, for a model space in which closed
+balls are compact, one whose chart images are open balls
+(`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`), and the chart domains of a finite bundle
 atlas of a Hausdorff manifold, or of any subfamily of charts still covering it, have a shrinking
 (`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`). Such atlases are the finite chart
 data from which function spaces of sections, such as Sobolev spaces, are built chartwise.
@@ -67,6 +69,8 @@ closed upper half-plane are read in `ℂ` in
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.nonempty`: compact Hausdorff manifolds have finite bundle atlases.
+* `TauCeti.FiniteBundleAtlas.exists_dom_eq`: on a compact manifold, finitely many of any family of
+  admissible neighbourhoods of the points are the chart domains of a finite bundle atlas.
 * `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`,
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`: existence of atlases subordinate
   to given neighbourhoods, and of joint atlases.
@@ -142,6 +146,22 @@ variable {E M F V}
 
 namespace FiniteBundleAtlas
 
+/-- **Atlases with prescribed chart domains.** On a compact manifold, let `D x` be an open
+neighbourhood of each point `x` whose closure is compact and lies in the source of the preferred
+manifold chart and the base set of the preferred bundle trivialization at `x`. Then finitely many
+of the sets `D x` are the chart domains of a finite bundle atlas, `A.dom i = D (A.center i)`. -/
+theorem exists_dom_eq [CompactSpace M] (D : M → Set M) (hD : ∀ x, IsOpen (D x))
+    (hxD : ∀ x, x ∈ D x) (hDc : ∀ x, IsCompact (closure (D x)))
+    (hDs : ∀ x, closure (D x) ⊆ (chartAt E x).source)
+    (hDb : ∀ x, closure (D x) ⊆ (trivializationAt F V x).baseSet) :
+    ∃ A : FiniteBundleAtlas E M F V, ∀ i, A.dom i = D (A.center i) := by
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover D hD fun x _ ↦ mem_iUnion.2 ⟨x, hxD x⟩
+  let c : Fin t.card → M := fun i ↦ (t.equivFin.symm i).val
+  refine ⟨⟨t.card, c, fun i ↦ D (c i), fun i ↦ hD _, fun i ↦ hDc _, fun i ↦ hDs _, fun i ↦ hDb _,
+    eq_univ_of_forall fun x ↦ ?_⟩, fun i ↦ rfl⟩
+  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
+  exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
+
 /-- **Atlases subordinate to given neighbourhoods.** On a compact Hausdorff manifold modelled on a
 locally compact space, for every family of open neighbourhoods `U x ∋ x` there is a finite bundle
 atlas whose chart domains have closures inside the neighbourhood of their centre. -/
@@ -158,16 +178,11 @@ theorem exists_closure_dom_subset [LocallyCompactSpace E] [CompactSpace M] [T2Sp
   choose K hK hxK hKW using fun x ↦ exists_compact_subset (hW x) (hxW x)
   have hcl (x : M) : closure (interior (K x)) ⊆ W x :=
     (closure_mono interior_subset).trans ((hK x).isClosed.closure_subset.trans (hKW x))
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ interior (K x))
-    (fun x ↦ isOpen_interior) fun x _ ↦ mem_iUnion.2 ⟨x, hxK x⟩
-  let c : Fin t.card → M := fun i ↦ (t.equivFin.symm i).val
-  refine ⟨⟨t.card, c, fun i ↦ interior (K (c i)), fun i ↦ isOpen_interior,
-    fun i ↦ (hK _).closure_of_subset interior_subset,
-    fun i ↦ (hcl _).trans (inter_subset_right.trans inter_subset_left),
-    fun i ↦ (hcl _).trans (inter_subset_right.trans inter_subset_right),
-    eq_univ_of_forall fun x ↦ ?_⟩, fun i ↦ (hcl _).trans inter_subset_left⟩
-  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
-  exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
+  obtain ⟨A, hA⟩ := exists_dom_eq (F := F) (V := V) (fun x ↦ interior (K x))
+    (fun _ ↦ isOpen_interior) hxK (fun x ↦ (hK x).closure_of_subset interior_subset)
+    (fun x ↦ (hcl x).trans (inter_subset_right.trans inter_subset_left))
+    fun x ↦ (hcl x).trans (inter_subset_right.trans inter_subset_right)
+  exact ⟨A, fun i ↦ by rw [hA i]; exact (hcl _).trans inter_subset_left⟩
 
 /-- A compact Hausdorff manifold modelled on a locally compact space has a finite bundle atlas. -/
 theorem nonempty [LocallyCompactSpace E] [CompactSpace M] [T2Space M] :
@@ -485,6 +500,12 @@ theorem chart_ofBaseSet (i : Fin A.n) : (A.ofBaseSet h).chart i = A.chart i :=
 theorem image_ofBaseSet (i : Fin A.n) : (A.ofBaseSet h).image i = A.image i :=
   SetLike.ext fun _ ↦ (mem_image (A := A.ofBaseSet h) (i := i)).trans (mem_image (A := A)).symm
 
+variable (A h) in
+/-- The chart images of `A`, as an atlas of another bundle, lie in those of `A`. -/
+theorem image_ofBaseSet_subset (i : Fin A.n) :
+    ((A.ofBaseSet h).image i : Set E) ⊆ A.image i :=
+  SetLike.coe_subset_coe.2 (image_ofBaseSet i).le
+
 @[simp]
 theorem overlap_ofBaseSet (i i' : Fin A.n) : (A.ofBaseSet h).overlap i i' = A.overlap i i' :=
   Set.ext fun _ ↦ (mem_overlap (A := A.ofBaseSet h) (i := i) (i' := i')).trans
@@ -738,6 +759,55 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [To
 
 namespace FiniteBundleAtlas
 
+omit [NormedSpace ℝ E] in
+/-- **Atlases with round chart images.** A compact Hausdorff manifold modelled on a proper normed
+space, such as a finite-dimensional one, has a finite bundle atlas whose chart images
+`chart i '' dom i` are open balls around the images of the centres, so in particular convex. -/
+theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
+    ∃ A : FiniteBundleAtlas E M F V,
+      ∀ i, ∃ r, (A.image i : Set E) = Metric.ball (A.chart i (A.center i)) r := by
+  -- Around the image of each point, a closed ball inside the chart target whose preimage lies in
+  -- the base set of the preferred trivialization.
+  have hW (x : M) : ∃ r > 0, Metric.closedBall (chartAt E x x) r ⊆
+      (chartAt E x).target ∩ (chartAt E x).symm ⁻¹' (trivializationAt F V x).baseSet := by
+    refine Metric.nhds_basis_closedBall.mem_iff.1 <| IsOpen.mem_nhds
+      ((chartAt E x).isOpen_inter_preimage_symm (trivializationAt F V x).open_baseSet)
+      ⟨mem_chart_target E x, ?_⟩
+    rw [mem_preimage, (chartAt E x).left_inv (mem_chart_source E x)]
+    exact mem_baseSet_trivializationAt F V x
+  choose r hr hrW using hW
+  let D (x : M) : Set M :=
+    (chartAt E x).source ∩ chartAt E x ⁻¹' Metric.ball (chartAt E x x) (r x)
+  have hDo (x : M) : IsOpen (D x) := (chartAt E x).isOpen_inter_preimage Metric.isOpen_ball
+  have hxD (x : M) : x ∈ D x := ⟨mem_chart_source E x, Metric.mem_ball_self (hr x)⟩
+  have hK (x : M) : IsCompact ((chartAt E x).symm '' Metric.closedBall (chartAt E x x) (r x)) :=
+    (isCompact_closedBall _ _).image_of_continuousOn
+      ((chartAt E x).continuousOn_symm.mono fun _ hy ↦ (hrW x hy).1)
+  have hcl (x : M) :
+      closure (D x) ⊆ (chartAt E x).symm '' Metric.closedBall (chartAt E x x) (r x) :=
+    (hK x).isClosed.closure_subset_iff.2 fun y hy ↦
+      ⟨chartAt E x y, Metric.ball_subset_closedBall hy.2, (chartAt E x).left_inv hy.1⟩
+  have hs (x : M) : closure (D x) ⊆ (chartAt E x).source := by
+    refine (hcl x).trans ?_
+    rintro _ ⟨y, hy, rfl⟩
+    exact (chartAt E x).map_target (hrW _ hy).1
+  have hb (x : M) : closure (D x) ⊆ (trivializationAt F V x).baseSet := by
+    refine (hcl x).trans ?_
+    rintro _ ⟨y, hy, rfl⟩
+    exact (hrW _ hy).2
+  obtain ⟨A, hA⟩ := exists_dom_eq D hDo hxD
+    (fun x ↦ (hK x).of_isClosed_subset isClosed_closure (hcl x)) hs hb
+  refine ⟨A, fun i ↦ ⟨r (A.center i), ?_⟩⟩
+  ext y
+  rw [SetLike.mem_coe, mem_image, hA i]
+  refine ⟨?_, fun hy ↦ ?_⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact hz.2
+  · have hyt := (hrW _ (Metric.ball_subset_closedBall hy)).1
+    refine ⟨(A.chart i).symm y, ⟨(A.chart i).map_target hyt, ?_⟩, (A.chart i).right_inv hyt⟩
+    rw [mem_preimage, (A.chart i).right_inv hyt]
+    exact hy
+
 variable (A : FiniteBundleAtlas E M F V)
 
 /-- Chart transitions of a `Cⁿ` manifold are `Cⁿ` on the overlap of the chart domains. -/
@@ -849,6 +919,14 @@ theorem coord_add (i : Fin A.n) (s t : ∀ x, V x) {y : E} (hy : y ∈ A.image i
   have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
   simp only [coord, Pi.add_apply, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h,
     map_add]
+
+/-- On the image of chart `i`, the reading of `s - t` is the difference of the readings of `s` and
+`t`, because the bundle chart is fibrewise linear. -/
+theorem coord_sub (i : Fin A.n) (s t : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
+    A.coord i (s - t) y = A.coord i s y - A.coord i t y := by
+  have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
+  simp only [coord, Pi.sub_apply, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h,
+    map_sub]
 
 /-- The chart coordinates of `x ↦ φ x • s x` are those of `s` multiplied by `φ` read in the
 chart, because the bundle chart is fibrewise linear. -/

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.IntegralDomain
@@ -64,6 +65,8 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   subring into the fixed subring.
 * `TauCeti.mem_frobeniusFixedSubring_iff_mem_roots`: in a domain of characteristic `p` and for
   `n ≠ 0`, the fixed elements are the roots of `X ^ p ^ n - X`.
+* `TauCeti.perfectRing_frobeniusFixedSubring`: in characteristic `p` and for `n ≠ 0`, the fixed
+  subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
   of characteristic `p` and for `n ≠ 0` the fixed subring is finite, and it is a field.
 * `TauCeti.natCard_frobeniusFixedSubring_of_splits`: if moreover `X ^ p ^ n - X` splits over the
@@ -180,6 +183,18 @@ theorem map_le_frobeniusFixedSubring (φ : A →+* B) :
   exact map_mem_frobeniusFixedSubring φ ha
 
 end Ring
+
+/-- For `n ≠ 0`, the subring fixed by the `p ^ n`-power Frobenius in a commutative ring of
+exponential characteristic `p` is a perfect ring: `x ↦ x ^ p ^ (n - 1)` is a two-sided inverse to
+Frobenius. -/
+theorem perfectRing_frobeniusFixedSubring (A : Type*) [CommRing A] (p n : ℕ) [ExpChar A p]
+    (hn : n ≠ 0) : PerfectRing ↥(frobeniusFixedSubring A p n) p := by
+  have hpow (x : frobeniusFixedSubring A p n) : x ^ p ^ n = x :=
+    Subtype.ext (by rw [Subring.coe_pow]; exact mem_frobeniusFixedSubring.mp x.property)
+  have hne : n - 1 + 1 = n := Nat.sub_add_cancel (Nat.pos_of_ne_zero hn)
+  exact ⟨Function.bijective_iff_has_inverse.mpr ⟨fun x ↦ x ^ p ^ (n - 1),
+    fun x ↦ by dsimp only; rw [← pow_mul, ← pow_succ', hne, hpow],
+    fun x ↦ by dsimp only; rw [← pow_mul, ← pow_succ, hne, hpow]⟩⟩
 
 section Domain
 

@@ -34,7 +34,9 @@ It is functorial (`TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom_id`,
 analytic local inverses gives an open immersion
 (`TauCeti.holomorphicStructureSheaf.isOpenImmersion_locallyRingedSpaceHom`), because the
 local inverses invert its pullbacks of germs
-(`TauCeti.holomorphicStructureSheaf.stalkPullback_bijective`).
+(`TauCeti.holomorphicStructureSheaf.stalkPullback_bijective`). In particular, inclusions of open
+subsets give open immersions
+(`TauCeti.holomorphicStructureSheaf.isOpenImmersion_locallyRingedSpaceHom_inclusion`).
 -/
 
 public noncomputable section
@@ -153,6 +155,24 @@ theorem isOpenImmersion_locallyRingedSpaceHom (f : X → Y) (hf : ContMDiff I J 
     funext (stalkMap_locallyRingedSpaceHom_apply f hf x)
   rw [h, ← stalkPullback_eq_stalkPrecomp]
   exact stalkPullback_bijective _ hg hgf hfg
+
+/-- **Inclusions of open subsets are open immersions.** For open subsets `U ≤ V` of `X`, the
+inclusion `U → V` gives an open immersion of holomorphic locally ringed spaces. -/
+instance isOpenImmersion_locallyRingedSpaceHom_inclusion {U V : Opens X} (hUV : U ≤ V) :
+    LocallyRingedSpace.IsOpenImmersion (locallyRingedSpaceHom (I := I) (J := I)
+      (Opens.inclusion hUV) (contMDiff_inclusion hUV)) := by
+  classical
+  refine isOpenImmersion_locallyRingedSpaceHom _ _ (Opens.isOpenEmbedding_of_le hUV) fun x ↦
+    ⟨fun y ↦ if hy : (y : X) ∈ U then ⟨y, hy⟩ else x, ?_,
+      Eventually.of_forall fun x' ↦ by simp [x'.property]⟩
+  -- Near a point of `U`, the inverse is the inclusion `V → X` read in the open subset `U`.
+  have hU : ∀ᶠ y : V in 𝓝 (Opens.inclusion hUV x), (y : X) ∈ U :=
+    (U.isOpen.preimage continuous_subtypeVal).mem_nhds x.property
+  filter_upwards [hU.eventually_nhds] with y hy
+  refine (TauCeti.ContMDiffAt.subtypeVal_comp_iff U _ y).mp ?_
+  refine contMDiff_subtypeVal.contMDiffAt.congr_of_eventuallyEq ?_
+  filter_upwards [hy] with y' hy'
+  simp [hy']
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}

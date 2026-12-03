@@ -173,6 +173,14 @@ theorem edgeSet_bridgeForest : E(G.bridgeForest) = G.bridgeSet := by
   · obtain ⟨x, y, h⟩ := exists_isLink_of_mem_edgeSet (IsBridge.mem_edgeSet (mem_bridgeSet.mp he))
     exact (IsBridge.isLink_bridgeForest (mem_bridgeSet.mp he) h).edge_mem
 
+/-- The empty multigraph has the empty bridge forest. -/
+@[simp]
+theorem bridgeForest_bot : (⊥ : Graph α β).bridgeForest = ⊥ := by
+  rw [← Graph.vertexSet_eq_empty_iff, vertexSet_bridgeForest, Set.univ_eq_empty_iff]
+  let _ : IsEmpty V((⊥ : Graph α β).deleteEdges (⊥ : Graph α β).bridgeSet) :=
+    Set.isEmpty_coe_sort.mpr (by rw [vertexSet_deleteEdges, vertexSet_bot])
+  infer_instance
+
 /-! ### Projection of walks -/
 
 /-- Project a walk to the bridge forest by omitting each traversal of a non-bridge edge.
