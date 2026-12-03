@@ -38,9 +38,9 @@ Over an algebraically closed field the converses hold: a nonzero unobservable su
   eigenvector conditions characterize observability and controllability.
 * `Matrix.isControllable_iff_forall_rank_fromCols`: controllability is equivalent to full row
   rank of `[c I − A, B]` for every scalar `c` in an algebraically closed extension.
-* `Matrix.isObservable_iff_forall_rank_fromRows`: over an algebraically closed field, observability
-  is equivalent to full column rank of the vertical block with entries `c I − A` and `C` for
-  every scalar `c`.
+* `Matrix.isObservable_iff_forall_rank_fromRows`: observability is equivalent to full column rank
+  of the vertical block with entries `c I − A` and `C` for every scalar `c` in an algebraically
+  closed extension.
 
 ## References
 
@@ -147,7 +147,7 @@ theorem isControllable_iff_forall_rank_fromCols_of_isAlgClosed [Fintype m] {B : 
 /-- **Hautus rank test for observability.** Over an algebraically closed field, `(A, C)` is
 observable if and only if the vertical block with entries `c I − A` and `C` has full column
 rank for every scalar `c`. -/
-theorem isObservable_iff_forall_rank_fromRows {C : Matrix p n K} :
+theorem isObservable_iff_forall_rank_fromRows_of_isAlgClosed {C : Matrix p n K} :
     IsObservable A C ↔ ∀ c : K, (fromRows (c • 1 - A) C).rank = Fintype.card n := by
   rw [isObservable_iff_forall_mulVec_eq_smul]
   simp_rw [rank_eq_card_iff_mulVec_injective, ← coe_mulVecLin, ← LinearMap.ker_eq_bot,
@@ -175,6 +175,19 @@ theorem isControllable_iff_forall_rank_fromCols [Fintype m] {B : Matrix n m K} :
     ext i ⟨k, j⟩
     simp only [ctrbMatrix_apply, Matrix.map_apply, ← Matrix.map_pow, ← Matrix.map_mul]
   rw [isControllable_iff_rank_ctrbMatrix, isControllable_iff_rank_ctrbMatrix, ← hmap, rank_map]
+
+/-- **Hautus rank test for observability.** A pair `(A, C)` over `K` is observable if and
+only if the vertical block with entries `c I − A` and `C` has full column rank for every `c` in an
+algebraically closed extension `L`, with entries mapped along `algebraMap K L`. -/
+theorem isObservable_iff_forall_rank_fromRows [Finite p] {C : Matrix p n K} :
+    IsObservable A C ↔ ∀ c : L,
+      (fromRows (c • 1 - A.map (algebraMap K L)) (C.map (algebraMap K L))).rank =
+        Fintype.card n := by
+  let := Fintype.ofFinite p
+  rw [isObservable_iff_isControllable_transpose, isControllable_iff_forall_rank_fromCols (L := L)]
+  refine forall_congr' fun c => ?_
+  conv_rhs => rw [← rank_transpose]
+  simp only [transpose_fromRows, transpose_sub, transpose_smul, transpose_one, transpose_map]
 
 end Field
 
