@@ -7,19 +7,18 @@ module
 
 public import Mathlib.NumberTheory.RamificationInertia.Inertia
 public import TauCeti.RingTheory.Ideal.FiniteQuotient
+public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import Mathlib.Data.ZMod.QuotientRing
 
 /-!
 # Residue-field Frobenius order and inertia degree
 
 Let `p` be a rational prime and `P` a maximal ideal of a commutative ring `R` containing `p`.
-When `R` is generated as a `ℤ`-algebra by `s` and `CharP (R ⧸ P) p`, the `n`-th iterate of
-Frobenius fixes `R ⧸ P` iff it fixes `s` (`Ideal.forall_mk_pow_eq_iff_of_adjoin_eq_top`,
-`Ideal.forall_pow_sub_mem_iff_of_adjoin_eq_top`). For any maximal `P` containing `p`, the
-inertia degree `P.inertiaDeg ℤ` equals `Module.finrank (ZMod p) (R ⧸ P)`
+The inertia degree `P.inertiaDeg ℤ` equals `Module.finrank (ZMod p) (R ⧸ P)`
 (`Ideal.inertiaDeg_eq_finrank_zmod`); when `R ⧸ P` is finite, combining this with
 `Ideal.finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq` (from `FiniteField.orderOf_frobeniusAlgHom`)
-characterizes `P.inertiaDeg ℤ ∣ n` via Frobenius congruences on `R` or on `ℤ`-algebra generators.
+characterizes `P.inertiaDeg ℤ ∣ n` via Frobenius congruences on `R` or, through the generator
+reduction `Ideal.forall_pow_sub_mem_iff_of_adjoin_eq_top`, on `ℤ`-algebra generators.
 For an infinite Dedekind domain `R` finite over `ℤ` (e.g. `𝓞 K`), this yields the degree-one norm
 criterion `P.absNorm = p ↔ ∀ x, x ^ p - x ∈ P`.
 
@@ -34,43 +33,16 @@ public section
 
 namespace Ideal
 
-section QuotientFrobenius
-
-variable {R : Type*} [CommRing R] {P : Ideal R} {p : ℕ} [hp : Fact p.Prime]
-
-/-- When `R` is generated as a `ℤ`-algebra by `s` and `R ⧸ P` has prime characteristic `p`, the
-`n`-th iterate of Frobenius fixes all of `R ⧸ P` iff it fixes every generator in `s`. -/
-theorem forall_mk_pow_eq_iff_of_adjoin_eq_top [CharP (R ⧸ P) p] {s : Set R}
-    (hs : Algebra.adjoin ℤ s = ⊤) (n : ℕ) :
-    (∀ x : R, Ideal.Quotient.mk P x ^ p ^ n = Ideal.Quotient.mk P x) ↔
-      ∀ x ∈ s, Ideal.Quotient.mk P x ^ p ^ n = Ideal.Quotient.mk P x := by
-  refine ⟨fun h x _ ↦ h x, fun h ↦ ?_⟩
-  have heq : ((iterateFrobenius (R ⧸ P) p n).comp (Ideal.Quotient.mk P)).toIntAlgHom =
-      (Ideal.Quotient.mk P).toIntAlgHom :=
-    AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦ by
-      simpa [iterateFrobenius_def] using h x hx
-  intro x
-  simpa [iterateFrobenius_def] using AlgHom.congr_fun heq x
-
-/-- Ideal-membership form of `Ideal.forall_mk_pow_eq_iff_of_adjoin_eq_top`: when
-`Algebra.adjoin ℤ s = ⊤` and `CharP (R ⧸ P) p`, `x ^ p ^ n - x ∈ P` for all `x : R` iff for all
-`x ∈ s`. -/
-theorem forall_pow_sub_mem_iff_of_adjoin_eq_top [CharP (R ⧸ P) p] {s : Set R}
-    (hs : Algebra.adjoin ℤ s = ⊤) (n : ℕ) :
-    (∀ x : R, x ^ p ^ n - x ∈ P) ↔ ∀ x ∈ s, x ^ p ^ n - x ∈ P := by
-  simpa only [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow, sub_eq_zero] using
-    forall_mk_pow_eq_iff_of_adjoin_eq_top (P := P) (p := p) hs n
-
-end QuotientFrobenius
-
 section InertiaDeg
 
 variable {R : Type*} [CommRing R] {P : Ideal R} [hPmax : P.IsMaximal] {p : ℕ} [hp : Fact p.Prime]
 
-/-- For a maximal ideal `P` containing a rational prime `p`, `P.inertiaDeg ℤ` equals the
-`ZMod p`-dimension of `R ⧸ P`. -/
-theorem inertiaDeg_eq_finrank_zmod [Algebra (ZMod p) (R ⧸ P)] (hP : (p : R) ∈ P) :
+/-- For a maximal ideal `P` whose residue field `R ⧸ P` is a `ZMod p`-algebra for a rational prime
+`p` (so `p ∈ P`), `P.inertiaDeg ℤ` equals the `ZMod p`-dimension of `R ⧸ P`. -/
+theorem inertiaDeg_eq_finrank_zmod [Algebra (ZMod p) (R ⧸ P)] :
     P.inertiaDeg ℤ = Module.finrank (ZMod p) (R ⧸ P) := by
+  have hP : (p : R) ∈ P := Ideal.Quotient.eq_zero_iff_mem.1 <| by
+    rw [map_natCast, ← map_natCast (algebraMap (ZMod p) (R ⧸ P)), ZMod.natCast_self, map_zero]
   have _ : P.LiesOver (Ideal.span {(p : ℤ)}) :=
     (Ideal.liesOver_span_iff hPmax.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hP)
   have _ : (Ideal.span {(p : ℤ)}).IsMaximal :=
@@ -87,7 +59,7 @@ theorem inertiaDeg_dvd_iff_forall_mk_pow_eq [Finite (R ⧸ P)] (hP : (p : R) ∈
   have _ : CharP (R ⧸ P) p :=
     (CharP.charP_iff_prime_eq_zero hp.out).2 (Ideal.Quotient.eq_zero_iff_mem.2 hP)
   let _ : Algebra (ZMod p) (R ⧸ P) := ZMod.algebra (R ⧸ P) p
-  rw [inertiaDeg_eq_finrank_zmod hP]
+  rw [inertiaDeg_eq_finrank_zmod (P := P) (p := p)]
   exact finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq (P := P) (p := p) n
 
 /-- Ideal-membership form of `Ideal.inertiaDeg_dvd_iff_forall_mk_pow_eq`. -/
