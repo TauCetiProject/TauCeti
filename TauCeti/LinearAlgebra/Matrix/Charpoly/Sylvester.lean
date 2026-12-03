@@ -74,7 +74,7 @@ theorem isUnit_mulLeft_sub_mulRight_of_isCoprime (h : IsCoprime X.charpoly Y.cha
 
 /-- If the characteristic polynomials of `X` and `Y` are coprime, `Λ ↦ Y * Λ - Λ * X` is
 injective. -/
-theorem injective_mul_sub_mul_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly) :
+theorem mul_sub_mul_injective_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly) :
     Function.Injective fun Λ ↦ Y * Λ - Λ * X := fun _ _ hab ↦
   ((Module.End.isUnit_iff _).1 (isUnit_mulLeft_sub_mulRight_of_isCoprime h)).1 (by simpa using hab)
 
@@ -136,7 +136,7 @@ theorem eq_and_eq_of_charmatrix_mul_charmatrix_eq {S' T' : Matrix n n R}
     (hc : IsCoprime T'.charpoly S.charpoly) : S = S' ∧ T = T' :=
   eq_and_eq_of_X_sub_C_mul_X_sub_C_eq
     (X_sub_C_mul_X_sub_C_eq_iff.2 (charmatrix_mul_charmatrix_eq_iff.1 h))
-    (injective_mul_sub_mul_of_isCoprime hc)
+    (mul_sub_mul_injective_of_isCoprime hc)
 
 /-- **Existence of a reordering.** Let the characteristic polynomials of `X` and `Y` be coprime
 and let `Y * Λ - Λ * X = 1`. Then `(z I - X) (z I - Y) = (z I - S) (z I - T)` for some `S` with
@@ -148,7 +148,7 @@ theorem exists_charmatrix_mul_charmatrix_eq_iff_isUnit {Λ : Matrix n n R}
   refine ⟨fun ⟨S, T, hS, hT, hST⟩ ↦ ?_, fun ⟨Λ', hΛ'⟩ ↦ ?_⟩
   · have hinv := mul_sub_eq_one_and_sub_mul_eq_one_of_X_sub_C_mul_X_sub_C_eq hΛ
       (X_sub_C_mul_X_sub_C_eq_iff.2 (charmatrix_mul_charmatrix_eq_iff.1 hST))
-      (injective_mul_sub_mul_of_isCoprime (hT ▸ hc)) (injective_mul_sub_mul_of_isCoprime (hS ▸ hc))
+      (mul_sub_mul_injective_of_isCoprime (hT ▸ hc)) (mul_sub_mul_injective_of_isCoprime (hS ▸ hc))
     exact ⟨⟨Λ, S - X, hinv.1, hinv.2⟩, rfl⟩
   · subst hΛ'
     exact ⟨_, _, charpoly_add_inv hΛ, charpoly_sub_inv hΛ, charmatrix_mul_charmatrix_eq_add_inv hΛ⟩

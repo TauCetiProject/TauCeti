@@ -147,12 +147,8 @@ theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : R} :
     (X - C a) * (X - C b) = (X - C c) * (X - C d) ↔ a + b = c + d ∧ a * b = c * d := by
   refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ by rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C, h₁, h₂]⟩
   rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C] at h
-  have h₁ := congrArg (fun q ↦ q.coeff 1) h
-  have h₀ := congrArg (fun q ↦ q.coeff 0) h
-  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C] at h₁ h₀
-  simp only [one_ne_zero, OfNat.one_ne_ofNat, zero_ne_one, OfNat.zero_ne_ofNat, ite_false,
-    ite_true, zero_sub, sub_zero, add_zero, zero_add, neg_inj] at h₁ h₀
-  exact ⟨h₁, h₀⟩
+  exact ⟨by simpa [coeff_X_pow, coeff_C, -neg_add_rev] using congrArg (·.coeff 1) h,
+    by simpa [coeff_X_pow, coeff_C] using congrArg (·.coeff 0) h⟩
 
 /-- A polynomial of degree at most one has the root `x` if and only if it is a left scalar
 multiple of `X - C x`, over any ring. -/
