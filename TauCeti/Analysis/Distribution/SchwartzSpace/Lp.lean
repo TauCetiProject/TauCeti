@@ -38,6 +38,9 @@ approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the `L²` inner product
 `⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`).
 
+Every classical derivative of a Schwartz function lies in `Lᵖ(μ)`
+(`SchwartzMap.memLp_iteratedFDeriv`), by the decay bounds of the Schwartz seminorms.
+
 ## Main declarations
 
 * `SchwartzMap.toLp_zero`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
@@ -52,6 +55,7 @@ In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ 
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
   `h ∈ L²` is the `L²` inner product.
+* `SchwartzMap.memLp_iteratedFDeriv`: the derivatives of a Schwartz function are in `Lᵖ`.
 
 ## References
 
@@ -220,5 +224,48 @@ product `⟪χ, h⟫`. -/
 theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
     ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
   (L2.toLp_inner_of_ae_eq (χ.memLp 2 μ) (EventuallyEq.refl _ _)).symm
+
+end SchwartzMap
+
+/-! ### Derivatives of Schwartz functions in `Lᵖ` -/
+
+namespace SchwartzMap
+
+section IteratedFDeriv
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [SecondCountableTopology E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **The derivatives of a Schwartz function are in `Lᵖ`.** Every classical derivative of a
+Schwartz function lies in `Lᵖ(μ)` for every `p` and every measure `μ` of temperate growth. -/
+theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
+    [hμ : μ.HasTemperateGrowth] :
+    MemLp (iteratedFDeriv ℝ i u) p μ := by
+  -- As for `SchwartzMap.eLpNorm_le_seminorm`, write `Dⁱ u = (1 + ‖x‖) ^ (-k) • (1 + ‖x‖) ^ k Dⁱ u`
+  -- with `(1 + ‖x‖) ^ (-k)` in `Lᵖ(μ)` and the second factor bounded.
+  obtain ⟨k, hk⟩ := hμ.exists_eLpNorm_lt_top p
+  have h_one_add (x : E) : 0 < 1 + ‖x‖ := lt_add_of_pos_of_le zero_lt_one (norm_nonneg x)
+  have hc : Continuous (iteratedFDeriv ℝ i u) :=
+    (u.smooth ⊤).continuous_iteratedFDeriv (by exact_mod_cast le_top)
+  have hf' : AEStronglyMeasurable (fun x : E ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) μ :=
+    ((continuous_const.add continuous_norm).pow k).smul hc |>.aestronglyMeasurable
+  refine memLp_iff.2 ?_
+  calc eLpNorm (iteratedFDeriv ℝ i u) p μ
+      = eLpNorm ((fun x : E ↦ (1 + ‖x‖) ^ (-k : ℝ)) •
+          fun x ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) p μ := by
+        refine congrArg (eLpNorm · p μ) (funext fun x ↦ ?_)
+        simp [(h_one_add x).ne']
+    _ ≤ eLpNorm (fun x ↦ (1 + ‖x‖) ^ (-k : ℝ)) p μ *
+          eLpNorm (fun x ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) ⊤ μ :=
+        eLpNorm_smul_le_eLpNorm_mul_eLpNorm_top p hf'
+    _ < ⊤ := by
+        refine ENNReal.mul_lt_top hk ?_
+        refine (memLp_top_of_bound hf' (2 ^ k *
+          (Finset.Iic (k, i)).sup (fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) u)
+          (ae_of_all μ fun x ↦ ?_)).eLpNorm_lt_top
+        rw [norm_smul, norm_pow, Real.norm_of_nonneg (h_one_add x).le]
+        exact one_add_le_sup_seminorm_apply (m := (k, i)) le_rfl le_rfl u x
+
+end IteratedFDeriv
 
 end SchwartzMap
