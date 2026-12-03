@@ -36,7 +36,7 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
   cotangent dual when the cotangent space is finite projective.
 * `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
-  morphisms (`BialgHom.cotangentSpaceMap_id`, `BialgHom.cotangentSpaceMap_comp`).
+  morphisms (`TauCeti.Bialgebra.cotangentSpaceMap_id`, `TauCeti.Bialgebra.cotangentSpaceMap_comp`).
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
   `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
@@ -173,8 +173,7 @@ lemma cotangentSpaceMap_cotangentMap (φ : A →ₐc[R] A') (a : A) :
 
 /-- `BialgHom.id` induces `LinearMap.id` on the augmentation cotangent space. -/
 @[simp]
-lemma _root_.BialgHom.cotangentSpaceMap_id :
-    cotangentSpaceMap (BialgHom.id R A) = LinearMap.id := by
+lemma cotangentSpaceMap_id : cotangentSpaceMap (BialgHom.id R A) = LinearMap.id := by
   apply LinearMap.ext
   intro x
   obtain ⟨a, rfl⟩ := cotangentMap_surjective R A x
@@ -182,7 +181,7 @@ lemma _root_.BialgHom.cotangentSpaceMap_id :
 
 /-- `cotangentSpaceMap` preserves composition `ψ.comp φ` of bialgebra homomorphisms,
 so it reverses composition of the corresponding affine group scheme morphisms. -/
-lemma _root_.BialgHom.cotangentSpaceMap_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
+lemma cotangentSpaceMap_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
     (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
     cotangentSpaceMap (ψ.comp φ) = cotangentSpaceMap ψ ∘ₗ cotangentSpaceMap φ := by
   apply LinearMap.ext
@@ -406,12 +405,12 @@ lemma dualCotangentMap_cotangentLinearEquiv_symm (φ : A →ₐc[R] A')
 /-- The differential of the identity is the identity. -/
 @[simp]
 lemma dualCotangentMap_id : dualCotangentMap (BialgHom.id R A) = LinearMap.id := by
-  rw [dualCotangentMap, _root_.BialgHom.cotangentSpaceMap_id, LinearMap.dualMap_id]
+  rw [dualCotangentMap, TauCeti.Bialgebra.cotangentSpaceMap_id, LinearMap.dualMap_id]
 
 /-- The differential is contravariantly functorial. -/
 lemma dualCotangentMap_comp (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
     dualCotangentMap (ψ.comp φ) = dualCotangentMap φ ∘ₗ dualCotangentMap ψ := by
-  exact (congrArg LinearMap.dualMap (_root_.BialgHom.cotangentSpaceMap_comp ψ φ)).trans
+  exact (congrArg LinearMap.dualMap (TauCeti.Bialgebra.cotangentSpaceMap_comp ψ φ)).trans
     (LinearMap.dualMap_comp_dualMap _ _).symm
 
 /-- The differential of a bialgebra equivalence, as a linear equivalence of Lie algebras written
