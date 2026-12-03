@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
+import Mathlib.Algebra.Notation.Indicator
 
 /-!
 # Step cocharacters and adjacent-gap peeling for dominant diagonal tori
@@ -45,16 +45,53 @@ section Basic
 
 variable {m G : Type*} [Preorder m]
 
-/-- The step torus tuple with entry `u` at all indices strictly below `j` and `1` elsewhere,
-defined as the multiplicative indicator of `Set.Iio j` with constant value `u`. -/
-noncomputable abbrev stepTorus [One G] (u : G) (j : m) : m → G :=
+/-- The step torus tuple with entry `u` at all indices strictly below `j` and `1` elsewhere. -/
+noncomputable def stepTorus [One G] (u : G) (j : m) : m → G :=
   (Set.Iio j).mulIndicator (Function.const m u)
+
+/-- Evaluating `stepTorus u j` at `a` yields `u` if `a < j` and `1` otherwise. -/
+@[simp]
+theorem stepTorus_apply [One G] (u : G) (j a : m) [Decidable (a < j)] :
+    stepTorus u j a = if a < j then u else 1 := by
+  split_ifs with h
+  · exact Set.mulIndicator_of_mem h (Function.const m u)
+  · exact Set.mulIndicator_of_notMem h (Function.const m u)
+
+/-- Evaluating `stepTorus u j` at an index `a < j` gives `u`. -/
+@[simp]
+theorem stepTorus_of_lt [One G] (u : G) {j a : m} (h : a < j) :
+    stepTorus u j a = u :=
+  Set.mulIndicator_of_mem h (Function.const m u)
+
+/-- Evaluating `stepTorus u j` at an index `¬ a < j` gives `1`. -/
+@[simp]
+theorem stepTorus_of_not_lt [One G] (u : G) {j a : m} (h : ¬ a < j) :
+    stepTorus u j a = 1 :=
+  Set.mulIndicator_of_notMem h (Function.const m u)
+
+/-- The step torus tuple for `1` is the constant `1` tuple. -/
+@[simp]
+theorem stepTorus_one [One G] (j : m) : stepTorus (1 : G) j = 1 := by
+  ext a
+  by_cases h : a < j <;> simp [h]
+
+/-- The step torus tuple is multiplicative in its entry `u`. -/
+theorem stepTorus_mul [MulOneClass G] (u v : G) (j : m) :
+    stepTorus (u * v) j = stepTorus u j * stepTorus v j := by
+  ext a
+  by_cases h : a < j <;> simp [h]
+
+/-- Inverting the entry `u` inverts the step torus tuple pointwise. -/
+theorem stepTorus_inv [InvOneClass G] (u : G) (j : m) :
+    stepTorus u⁻¹ j = (stepTorus u j)⁻¹ := by
+  ext a
+  by_cases h : a < j <;> simp [h]
 
 /-- Raising a step torus tuple to a natural power raises its entry `u` to that power. -/
 theorem stepTorus_pow [Monoid G] (u : G) (j : m) (k : ℕ) :
     stepTorus (u ^ k) j = stepTorus u j ^ k := by
   ext a
-  by_cases h : a < j <;> simp [stepTorus, h]
+  by_cases h : a < j <;> simp [h]
 
 end Basic
 
