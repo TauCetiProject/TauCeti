@@ -180,26 +180,6 @@ end LinearAlgebra
 variable {C D : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
   {c : ∀ i, Basis (Fin (n i)) F (C.X i)} {e : ∀ i, Basis (Fin (n i)) F (D.X i)}
 
-/-- At a degree `j` of a two-periodic complex with neighbouring degree `k`, if the spaces of
-`C` and `D` in degree `j` have bases of the same length and the differentials of `D` into and out
-of `j` have ranges of the dimensions of those of `C` out of and into `j`, then `D` is exact at `j`
-exactly when `C` is. -/
-private theorem exactAt_iff_of_finrank_range_eq {j k : ZMod 2} {m : ℕ}
-    (cj : Basis (Fin m) F (C.X j)) (ej : Basis (Fin m) F (D.X j))
-    (hjk : (ComplexShape.up (ZMod 2)).Rel j k) (hkj : (ComplexShape.up (ZMod 2)).Rel k j)
-    (hin : finrank F (LinearMap.range (D.d k j).hom) =
-      finrank F (LinearMap.range (C.d j k).hom))
-    (hout : finrank F (LinearMap.range (D.d j k).hom) =
-      finrank F (LinearMap.range (C.d k j).hom)) :
-    D.ExactAt j ↔ C.ExactAt j := by
-  have : Module.Finite F (C.X j) := .of_basis cj
-  have : Module.Finite F (D.X j) := .of_basis ej
-  rw [exactAt_iff_finrank_add_finrank D (ComplexShape.prev_eq' _ hkj)
-      (ComplexShape.next_eq' _ hjk),
-    exactAt_iff_finrank_add_finrank C (ComplexShape.prev_eq' _ hkj)
-      (ComplexShape.next_eq' _ hjk),
-    hin, hout, finrank_eq_card_basis cj, finrank_eq_card_basis ej, add_comm]
-
 /-- A based two-periodic complex `D` whose differentials have, in the bases `e`, the transposes
 of the matrices of the differentials of `C` in the bases `c` is acyclic exactly when `C` is. -/
 theorem acyclic_iff_of_toMatrix_eq_transpose
@@ -213,10 +193,19 @@ theorem acyclic_iff_of_toMatrix_eq_transpose
   have hrk₁₀ := LinearMap.finrank_range_eq_of_toMatrix_eq_transpose h₁₀
   have hr₁₀ : (ComplexShape.up (ZMod 2)).Rel 1 0 := CharTwo.add_self_eq_zero 1
   have hr₀₁ : (ComplexShape.up (ZMod 2)).Rel 0 1 := zero_add 1
+  have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
+  have : ∀ i, Module.Finite F (D.X i) := fun i ↦ .of_basis (e i)
+  have hX (i) : finrank F (D.X i) = finrank F (C.X i) :=
+    (finrank_eq_card_basis (e i)).trans (finrank_eq_card_basis (c i)).symm
+  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 :=
+    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₁₀)
+      (ComplexShape.next_eq' _ hr₀₁) (hX 0) (by rw [hrk₁₀, hrk₀₁, add_comm])
+  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 :=
+    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₀₁)
+      (ComplexShape.next_eq' _ hr₁₀) (hX 1) (by rw [hrk₀₁, hrk₁₀, add_comm])
   refine forall_congr' fun j ↦ ?_
   fin_cases j
-  exacts [exactAt_iff_of_finrank_range_eq (c 0) (e 0) hr₀₁ hr₁₀ hrk₁₀ hrk₀₁,
-    exactAt_iff_of_finrank_range_eq (c 1) (e 1) hr₁₀ hr₀₁ hrk₀₁ hrk₁₀]
+  exacts [h₀, h₁]
 
 /-- An acyclic based two-periodic complex `C` has bases `U₀` of `C₀` and `U₁` of `C₁`, made of
 bases of the boundaries followed by lifts, in which the torsion is the ratio of the

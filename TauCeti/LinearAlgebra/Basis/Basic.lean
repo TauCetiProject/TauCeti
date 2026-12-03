@@ -164,6 +164,7 @@ theorem coord_map_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Modu
 /-- The coordinates in a basis `b'` of the image of `x` under the linear equivalence `b.equiv b'`,
 which sends the basis `b` to the basis `b'` with the same index type, are the coordinates of `x`
 in `b`. -/
+@[simp]
 theorem repr_equiv_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (b' : Module.Basis ι R M') (x : M) :
     b'.repr (b.equiv b' (Equiv.refl ι) x) = b.repr x := by

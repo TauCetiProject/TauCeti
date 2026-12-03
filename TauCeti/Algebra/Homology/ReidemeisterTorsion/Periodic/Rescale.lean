@@ -77,7 +77,7 @@ private theorem d_zero_one_comp_basisEquiv
   refine (c 0).ext fun k ↦ (e 1).ext_elem fun r ↦ ?_
   have h := congrFun (congrFun h₀₁ r) k
   rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply] at h
-  simpa [Basis.repr_equiv_apply] using h
+  simpa using h
 
 /-- The odd-to-even differential of `D` sends the odd basis vector `e₁ j` to `w j` times the image
 of `c₁ j` under that of `C`, read through the coordinate isomorphism. -/
@@ -90,7 +90,7 @@ private theorem d_one_zero_basis
   refine (e 0).ext_elem fun r ↦ ?_
   have h := congrFun (congrFun h₁₀ r) j
   rw [Matrix.mul_diagonal, LinearMap.toMatrix_apply, LinearMap.toMatrix_apply] at h
-  simp [Basis.repr_equiv_apply, h, mul_comm]
+  simp [h, mul_comm]
 
 /-- The odd boundaries of `D` are those of `C`, read through the coordinate isomorphism. -/
 private theorem range_d_zero_one
@@ -136,18 +136,14 @@ theorem acyclic_iff_of_toMatrix_eq_mul_diagonal
   have hr₀₁ : (ComplexShape.up (ZMod 2)).Rel 0 1 := zero_add 1
   have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
   have : ∀ i, Module.Finite F (D.X i) := fun i ↦ .of_basis (e i)
-  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 := by
-    rw [exactAt_iff_finrank_add_finrank D (ComplexShape.prev_eq' _ hr₁₀)
-        (ComplexShape.next_eq' _ hr₀₁),
-      exactAt_iff_finrank_add_finrank C (ComplexShape.prev_eq' _ hr₁₀)
-        (ComplexShape.next_eq' _ hr₀₁),
-      hR₀, hR₁, finrank_eq_card_basis (c 0), finrank_eq_card_basis (e 0)]
-  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 := by
-    rw [exactAt_iff_finrank_add_finrank D (ComplexShape.prev_eq' _ hr₀₁)
-        (ComplexShape.next_eq' _ hr₁₀),
-      exactAt_iff_finrank_add_finrank C (ComplexShape.prev_eq' _ hr₀₁)
-        (ComplexShape.next_eq' _ hr₁₀),
-      hR₀, hR₁, finrank_eq_card_basis (c 1), finrank_eq_card_basis (e 1)]
+  have hX (i) : finrank F (D.X i) = finrank F (C.X i) :=
+    (finrank_eq_card_basis (e i)).trans (finrank_eq_card_basis (c i)).symm
+  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 :=
+    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₁₀)
+      (ComplexShape.next_eq' _ hr₀₁) (hX 0) (by rw [hR₀, hR₁])
+  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 :=
+    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₀₁)
+      (ComplexShape.next_eq' _ hr₁₀) (hX 1) (by rw [hR₀, hR₁])
   refine forall_congr' fun j ↦ ?_
   fin_cases j
   exacts [h₀, h₁]
