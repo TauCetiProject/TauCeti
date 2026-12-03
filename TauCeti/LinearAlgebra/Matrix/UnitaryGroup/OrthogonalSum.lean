@@ -46,6 +46,8 @@ remaining off-diagonal block is killed by `D` (respectively `A`) in the form-pre
 
 * `Matrix.fromBlocksGL_mem_unitaryGroupOf_iff`: `diag(g, h)` preserves `diag(A, D)` exactly when
   `g` preserves `A` and `h` preserves `D`.
+* `Matrix.mem_unitaryGroupOf_fromBlocks_iff`: an element of `GL (m ⊕ n) R` preserves `diag(A, D)`
+  exactly when the four blocks of the form-preservation equation hold.
 * `Matrix.unitaryGroupOf.mem_range_fromBlocksHom_iff`: the image of `fromBlocksHom` consists of
   the elements whose off-diagonal blocks vanish.
 * `Matrix.unitaryGroupOf.mem_range_fromBlocksInl_iff`: for left-regular `D`, the image of
@@ -81,6 +83,27 @@ theorem fromBlocksGL_mem_unitaryGroupOf_iff {g : GL m R} {h : GL n R} :
       g ∈ unitaryGroupOf A ∧ h ∈ unitaryGroupOf D := by
   simp only [mem_unitaryGroupOf_iff, coe_fromBlocksGL, star_eq_conjTranspose,
     conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks, fromBlocks_inj, true_and]
+
+/-- **Blockwise form preservation for an orthogonal sum**: `g ∈ U(diag(A, D))` exactly when the four
+blocks of `gᴴ * diag(A, D) * g`, computed from the blocks of `g`, are those of `diag(A, D)`. -/
+theorem mem_unitaryGroupOf_fromBlocks_iff {g : GL (m ⊕ n) R} :
+    g ∈ unitaryGroupOf (fromBlocks A 0 0 D) ↔
+      (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = A ∧
+        (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ = 0 ∧
+        (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 ∧
+        (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ = D := by
+  rw [mem_unitaryGroupOf_iff]
+  conv_lhs => rw [star_eq_conjTranspose, ← fromBlocks_toBlocks (g : Matrix (m ⊕ n) (m ⊕ n) R),
+    fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_inj]
+  simp only [Matrix.mul_zero, add_zero, zero_add]
 
 namespace unitaryGroupOf
 
@@ -127,13 +150,11 @@ theorem coe_fromBlocksInr (h : unitaryGroupOf D) :
     (fromBlocksInr A D h : GL (m ⊕ n) R) = fromBlocksGL (1, h) :=
   (rfl)
 
-@[simp]
 theorem toBlocks₁₁_fromBlocksHom (a : unitaryGroupOf A) (d : unitaryGroupOf D) :
     ((fromBlocksHom A D (a, d) : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ =
       ((a : GL m R) : Matrix m m R) := by
   simp
 
-@[simp]
 theorem toBlocks₂₂_fromBlocksHom (a : unitaryGroupOf A) (d : unitaryGroupOf D) :
     ((fromBlocksHom A D (a, d) : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ =
       ((d : GL n R) : Matrix n n R) := by
@@ -182,32 +203,20 @@ its lower-left block `toBlocks₂₁`. -/
 theorem mul_toBlocks₂₁_eq_zero_of_toCols₂_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
     (hcols : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = fromRows 0 1) :
     D * ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 := by
-  set M : Matrix (m ⊕ n) (m ⊕ n) R := ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)
-  have hblocks : M.toBlocks₁₂ = 0 ∧ M.toBlocks₂₂ = 1 := by
-    rw [← fromBlocks_toBlocks M, ← fromCols_fromRows_eq_fromBlocks, toCols₂_fromCols] at hcols
-    exact fromRows_inj hcols
-  have hprop : Mᴴ * fromBlocks A 0 0 D * M = fromBlocks A 0 0 D := by
-    simpa [M, star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property
-  rw [← fromBlocks_toBlocks M, hblocks.1, hblocks.2, fromBlocks_conjTranspose, conjTranspose_zero,
-    conjTranspose_one, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_inj] at hprop
-  simpa only [Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one, add_zero,
-    zero_add] using hprop.2.2.1
+  obtain ⟨h₁₂, h₂₂⟩ := toCols₂_eq_fromRows_iff.1 hcols
+  have h := (mem_unitaryGroupOf_fromBlocks_iff.1 g.property).2.2.1
+  rwa [h₁₂, h₂₂, conjTranspose_zero, conjTranspose_one, Matrix.zero_mul, Matrix.zero_mul, zero_add,
+    Matrix.one_mul] at h
 
 /-- If `g ∈ U(fromBlocks A 0 0 D)` has first column block equal to that of `1`, then `A` kills
 its upper-right block `toBlocks₁₂`. -/
 theorem mul_toBlocks₁₂_eq_zero_of_toCols₁_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
     (hcols : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows 1 0) :
     A * ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ = 0 := by
-  set M : Matrix (m ⊕ n) (m ⊕ n) R := ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)
-  have hblocks : M.toBlocks₁₁ = 1 ∧ M.toBlocks₂₁ = 0 := by
-    rw [← fromBlocks_toBlocks M, ← fromCols_fromRows_eq_fromBlocks, toCols₁_fromCols] at hcols
-    exact fromRows_inj hcols
-  have hprop : Mᴴ * fromBlocks A 0 0 D * M = fromBlocks A 0 0 D := by
-    simpa [M, star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property
-  rw [← fromBlocks_toBlocks M, hblocks.1, hblocks.2, fromBlocks_conjTranspose, conjTranspose_zero,
-    conjTranspose_one, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_inj] at hprop
-  simpa only [Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one, add_zero,
-    zero_add] using hprop.2.1
+  obtain ⟨h₁₁, h₂₁⟩ := toCols₁_eq_fromRows_iff.1 hcols
+  have h := (mem_unitaryGroupOf_fromBlocks_iff.1 g.property).2.1
+  rwa [h₁₁, h₂₁, conjTranspose_zero, conjTranspose_one, Matrix.zero_mul, Matrix.zero_mul, add_zero,
+    Matrix.one_mul] at h
 
 /-- If `D` is left-regular, an element of `U(fromBlocks A 0 0 D)` lies in the image of
 `fromBlocksInl A D` (`g ↦ diag(g, 1)`) if and only if its second block of columns is that of
@@ -219,13 +228,7 @@ theorem mem_range_fromBlocksInl_iff (hD : IsLeftRegular D)
   refine ⟨?_, fun hcols ↦ ?_⟩
   · rintro ⟨a, rfl⟩
     simp [← fromCols_fromRows_eq_fromBlocks]
-  have hblocks :
-      ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ = 0 ∧
-        ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ = 1 := by
-    have h := hcols
-    rw [← fromBlocks_toBlocks ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R),
-      ← fromCols_fromRows_eq_fromBlocks, toCols₂_fromCols] at h
-    exact fromRows_inj h
+  have hblocks := toCols₂_eq_fromRows_iff.1 hcols
   have h₂₁ := Matrix.mul_left_cancel_of_mulVec_injective
     (Matrix.isLeftRegular_iff_mulVec_injective.mp hD)
     ((mul_toBlocks₂₁_eq_zero_of_toCols₂_eq hcols).trans (Matrix.mul_zero D).symm)
@@ -244,13 +247,7 @@ theorem mem_range_fromBlocksInr_iff (hA : IsLeftRegular A)
   refine ⟨?_, fun hcols ↦ ?_⟩
   · rintro ⟨d, rfl⟩
     simp [← fromCols_fromRows_eq_fromBlocks]
-  have hblocks :
-      ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ = 1 ∧
-        ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 := by
-    have h := hcols
-    rw [← fromBlocks_toBlocks ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R),
-      ← fromCols_fromRows_eq_fromBlocks, toCols₁_fromCols] at h
-    exact fromRows_inj h
+  have hblocks := toCols₁_eq_fromRows_iff.1 hcols
   have h₁₂ := Matrix.mul_left_cancel_of_mulVec_injective
     (Matrix.isLeftRegular_iff_mulVec_injective.mp hA)
     ((mul_toBlocks₁₂_eq_zero_of_toCols₁_eq hcols).trans (Matrix.mul_zero A).symm)
