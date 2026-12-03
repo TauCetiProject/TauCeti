@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # Singular systems and the Picard criterion
@@ -76,15 +77,13 @@ structure IsSingularSystem (K : X →L[𝕜] Y) (σ : ι → ℝ) (e : ι → X)
   adjoint_apply_g : ∀ i, ContinuousLinearMap.adjoint K (g i) = (σ i : 𝕜) • e i
   apply_eq_zero : ∀ x, (∀ i, ⟪e i, x⟫_𝕜 = 0) → K x = 0
 
-/-- Every vector `K x` of the range of `K` is orthogonal to the kernel of `K*`. -/
-private theorem apply_mem_orthogonal_ker_adjoint (K : X →L[𝕜] Y) (x : X) :
-    K x ∈ (LinearMap.ker (ContinuousLinearMap.adjoint K : Y →ₗ[𝕜] X))ᗮ := by
-  rw [← ContinuousLinearMap.orthogonal_range]
-  exact Submodule.le_orthogonal_orthogonal _ (LinearMap.mem_range_self _ x)
-
 namespace IsSingularSystem
 
 variable {K : X →L[𝕜] Y} {σ : ι → ℝ} {e : ι → X} {g : ι → Y}
+
+/-- A singular value is nonzero as a scalar of `𝕜`. -/
+theorem ofReal_ne_zero (h : IsSingularSystem K σ e g) (i : ι) : (σ i : 𝕜) ≠ 0 :=
+  RCLike.ofReal_ne_zero.2 (h.pos i).ne'
 
 /-- Scaling by a singular value scales the norm: `‖σᵢ c‖ = σᵢ ‖c‖`. -/
 private theorem norm_ofReal_mul (h : IsSingularSystem K σ e g) (i : ι) (c : 𝕜) :
@@ -109,10 +108,9 @@ theorem e_mem_orthogonal_ker (h : IsSingularSystem K σ e g) (i : ι) :
   rw [Submodule.mem_orthogonal]
   intro x hx
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
-  have hσ : (σ i : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (h.pos i).ne'
   have := h.inner_g_apply i x
   rw [hx, inner_zero_right, eq_comm, mul_eq_zero] at this
-  rw [← inner_conj_symm, this.resolve_left hσ, map_zero]
+  rw [← inner_conj_symm, this.resolve_left (h.ofReal_ne_zero i), map_zero]
 
 /-- The kernel of `K` is the orthogonal complement of the span of the `eᵢ`. -/
 theorem ker_eq_orthogonal_span (h : IsSingularSystem K σ e g) :
@@ -184,10 +182,7 @@ protected theorem adjoint (h : IsSingularSystem K σ e g) :
   apply_eq_zero y hy := by
     -- `K* y` is orthogonal to the kernel of `K`, so it is the sum of its expansion along `e`,
     -- whose coefficients `σᵢ ⟪gᵢ, y⟫` vanish.
-    have hy' : ContinuousLinearMap.adjoint K y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-      rw [ContinuousLinearMap.orthogonal_ker]
-      exact Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ y)
-    refine (h.hasSum_inner_smul hy').unique ?_
+    refine (h.hasSum_inner_smul (K.adjoint_apply_mem_orthogonal_ker y)).unique ?_
     simp [h.inner_e_adjoint_apply, hy]
 
 /-- `(σ², e, e)` is a singular system of the Gram operator `K* K`. -/
@@ -212,7 +207,7 @@ theorem g_mem_range (h : IsSingularSystem K σ e g) (i : ι) :
     g i ∈ LinearMap.range (K : X →ₗ[𝕜] Y) :=
   ⟨(σ i : 𝕜)⁻¹ • e i, by
     rw [ContinuousLinearMap.coe_coe, map_smul, h.apply_e, smul_smul,
-      inv_mul_cancel₀ (RCLike.ofReal_ne_zero.2 (h.pos i).ne'), one_smul]⟩
+      inv_mul_cancel₀ (h.ofReal_ne_zero i), one_smul]⟩
 
 /-- **Finite rank**: the range of `K` is finite-dimensional exactly when the singular system is
 finite. -/
@@ -244,7 +239,6 @@ private theorem exists_hasSum_picard_of_summable (h : IsSingularSystem K σ e g)
     (hsum : Summable fun i ↦ ‖⟪g i, y⟫_𝕜‖ ^ 2 / σ i ^ 2) :
     ∃ x, HasSum (fun i ↦ ((σ i : 𝕜)⁻¹ * ⟪g i, y⟫_𝕜) • e i) x ∧ K x = y ∧
       x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-  have hσ (i : ι) : (σ i : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (h.pos i).ne'
   obtain ⟨x, hx⟩ : Summable fun i ↦ ((σ i : 𝕜)⁻¹ * ⟪g i, y⟫_𝕜) • e i := by
     refine (h.orthonormal_e.orthogonalFamily.summable_iff_norm_sq_summable
       fun i ↦ (σ i : 𝕜)⁻¹ * ⟪g i, y⟫_𝕜).2 ?_
@@ -253,12 +247,14 @@ private theorem exists_hasSum_picard_of_summable (h : IsSingularSystem K σ e g)
   -- `K x = ∑ ⟪gᵢ, y⟫ gᵢ`, and `y` minus this sum is in `ker K* ∩ (ker K*)ᗮ = 0`.
   have hKx : HasSum (fun i ↦ ⟪g i, y⟫_𝕜 • g i) (K x) := by
     convert hx.mapL K using 2 with i
-    rw [map_smul, h.apply_e, smul_smul, mul_comm, ← mul_assoc, mul_inv_cancel₀ (hσ i), one_mul]
+    rw [map_smul, h.apply_e, smul_smul, mul_comm, ← mul_assoc, mul_inv_cancel₀ (h.ofReal_ne_zero i),
+      one_mul]
   have hdiff : y - K x ∈ LinearMap.ker (ContinuousLinearMap.adjoint K : Y →ₗ[𝕜] X) ⊓
       (LinearMap.ker (ContinuousLinearMap.adjoint K : Y →ₗ[𝕜] X))ᗮ := by
     refine ⟨h.adjoint.apply_eq_zero _ fun i ↦ ?_, Submodule.sub_mem _ hy ?_⟩
     · rw [inner_sub_right, h.orthonormal_g.inner_eq_of_hasSum hKx, sub_self]
-    · exact apply_mem_orthogonal_ker_adjoint K x
+    · simpa only [ContinuousLinearMap.adjoint_adjoint] using
+        (ContinuousLinearMap.adjoint K).adjoint_apply_mem_orthogonal_ker x
   rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at hdiff
   exact hdiff.symm
 
@@ -270,7 +266,8 @@ theorem exists_eq_image_iff_picard (h : IsSingularSystem K σ e g) (y : Y) :
   refine ⟨?_, fun ⟨hy, hsum⟩ ↦ (h.exists_hasSum_picard_of_summable hy hsum).imp
     fun x hx ↦ hx.2.1⟩
   rintro ⟨x, rfl⟩
-  refine ⟨apply_mem_orthogonal_ker_adjoint K x, ?_⟩
+  refine ⟨by simpa only [ContinuousLinearMap.adjoint_adjoint] using
+    (ContinuousLinearMap.adjoint K).adjoint_apply_mem_orthogonal_ker x, ?_⟩
   -- `|⟪gᵢ, K x⟫|² / σᵢ² = |⟪eᵢ, x⟫|²`, which is summable by Bessel's inequality.
   convert h.orthonormal_e.inner_products_summable x using 2 with i
   rw [h.inner_g_apply, h.norm_ofReal_mul, mul_pow,
@@ -309,7 +306,7 @@ private theorem isSingularSystem_of_pairwise {K : X →L[𝕜] Y} {t : Set X} (b
       inv_mul_cancel₀ (norm_ne_zero_iff.2 v.property.2)]
   · have : ⟪K v, K w⟫_𝕜 = 0 := by
       simpa [hb] using hT (i := ⟨v, v.property.1⟩) (j := ⟨w, w.property.1⟩) fun h ↦
-        hvw (Subtype.ext (congrArg Subtype.val h :))
+        hvw (Subtype.ext (Subtype.mk.inj h))
     simp [inner_smul_left, inner_smul_right, this]
   · -- `v` is an eigenvector of `K* K` with eigenvalue `‖K v‖²`.
     have hKK : ContinuousLinearMap.adjoint K (K v) = ((‖K v‖ ^ 2 : ℝ) : 𝕜) • (v : X) := by
