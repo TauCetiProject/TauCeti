@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import Mathlib.MeasureTheory.Function.JacobianOneDim
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Jacobian.OneDim
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 
 /-!
 # Integrals against the weight `(1 − t²)^s` on `[0, 1]`
@@ -27,7 +26,8 @@ These are the integrals behind Poisson's integrals for Bessel-type functions (wi
 
 * `intervalIntegral.integral_zero_one_eq_integral_mul_comp_sq`,
   `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`: the substitutions `x = t²`
-  and `t = cos θ` on `[0, 1]`, for any function to a complex normed space.
+  and `t = cos θ` on `[0, 1]`, for any function to a real normed space (see
+  `TauCeti.MeasureTheory.Function.Jacobian.OneDim`).
 * `Complex.intervalIntegrable_one_sub_sq_cpow`: integrability of `(1 − t²)^s` on `[0, 1]`.
 * `Complex.integral_one_sub_sq_cpow_mul_pow`, `Complex.integral_one_sub_sq_cpow_mul_pow_odd`:
   the moments, through `Complex.betaIntegral`.
@@ -46,63 +46,6 @@ noncomputable section
 
 open MeasureTheory Set Filter
 open scoped Nat Real Interval
-
-namespace intervalIntegral
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The substitution `x = t²` on `[0, 1]`: `∫₀¹ g(x) dx = ∫₀¹ 2t g(t²) dt`. -/
-theorem integral_zero_one_eq_integral_mul_comp_sq (g : ℝ → E) :
-    ∫ x in (0 : ℝ)..1, g x = ∫ t in (0 : ℝ)..1, (2 * t) • g (t ^ 2) := by
-  rw [integral_of_le zero_le_one, integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-    integral_Ioc_eq_integral_Ioo]
-  have himg : (fun t : ℝ => t ^ 2) '' Ioo 0 1 = Ioo 0 1 := by
-    ext x
-    constructor
-    · rintro ⟨t, ⟨h0, h1⟩, rfl⟩
-      exact ⟨by positivity, by nlinarith⟩
-    · rintro ⟨h0, h1⟩
-      refine ⟨√x, ⟨Real.sqrt_pos.2 h0, ?_⟩, Real.sq_sqrt h0.le⟩
-      rw [Real.sqrt_lt' one_pos]
-      simpa using h1
-  have h := integral_image_eq_integral_abs_deriv_smul (f := fun t : ℝ => t ^ 2)
-    (f' := fun t => 2 * t) (s := Ioo (0 : ℝ) 1) measurableSet_Ioo
-    (fun t _ => by simpa using (hasDerivAt_pow 2 t).hasDerivWithinAt)
-    (fun a ha b hb hab => by
-      simp only at hab
-      nlinarith [ha.1, hb.1, sq_nonneg (a - b), sq_nonneg (a + b)]) g
-  rw [himg] at h
-  rw [h]
-  refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
-  simp only [abs_of_pos (by linarith [ht.1] : (0 : ℝ) < 2 * t)]
-
-/-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
-theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → E) :
-    ∫ t in (0 : ℝ)..1, g t = ∫ θ in (0 : ℝ)..π / 2, Real.sin θ • g (Real.cos θ) := by
-  rw [integral_of_le zero_le_one, integral_of_le (by positivity), integral_Ioc_eq_integral_Ioo,
-    integral_Ioc_eq_integral_Ioo]
-  have himg : Real.cos '' Ioo 0 (π / 2) = Ioo 0 1 := by
-    ext x
-    constructor
-    · rintro ⟨t, ⟨h0, h1⟩, rfl⟩
-      refine ⟨Real.cos_pos_of_mem_Ioo ⟨by linarith, h1⟩, ?_⟩
-      rw [← Real.cos_zero]
-      exact Real.cos_lt_cos_of_nonneg_of_le_pi_div_two le_rfl h1.le h0
-    · rintro ⟨h0, h1⟩
-      exact ⟨Real.arccos x, ⟨Real.arccos_pos.2 h1, Real.arccos_lt_pi_div_two.2 h0⟩,
-        Real.cos_arccos (by linarith) h1.le⟩
-  have h := integral_image_eq_integral_abs_deriv_smul (f := Real.cos)
-    (f' := fun t => -Real.sin t) (s := Ioo (0 : ℝ) (π / 2)) measurableSet_Ioo
-    (fun t _ => (Real.hasDerivAt_cos t).hasDerivWithinAt)
-    (Real.injOn_cos.mono fun t (ht : t ∈ Ioo (0 : ℝ) (π / 2)) =>
-      (⟨ht.1.le, by linarith [ht.2, Real.pi_pos]⟩ : t ∈ Icc 0 π)) g
-  rw [himg] at h
-  rw [h]
-  refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
-  have hs : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [ht.2, Real.pi_pos])
-  simp only [abs_neg, abs_of_pos hs]
-
-end intervalIntegral
 
 namespace Complex
 
@@ -173,30 +116,9 @@ theorem hasSum_integral_one_sub_sq_cpow_mul {s : ℂ} (hs : -1 < s.re) {c : ℕ 
     (hf : ∀ t ∈ Icc (0 : ℝ) 1, HasSum (fun k => c k * (t : ℂ) ^ p k) (f t)) :
     HasSum (fun k => c k * ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ s * (t : ℂ) ^ p k)
       (∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ s * f t) := by
-  have hw := intervalIntegrable_one_sub_sq_cpow hs
-  have hc : Summable fun k => ‖c k‖ :=
-    summable_norm_iff.2 (by simpa using (hf 1 ⟨zero_le_one, le_rfl⟩).summable)
-  have hmem : ∀ t ∈ Ι (0 : ℝ) 1, t ∈ Icc (0 : ℝ) 1 := fun t ht => by
-    rw [uIoc_of_le zero_le_one] at ht
-    exact ⟨ht.1.le, ht.2⟩
-  simp_rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.hasSum_integral_of_dominated_convergence
-    (fun k t => ‖(1 - (t : ℂ) ^ 2) ^ s‖ * ‖c k‖) (fun k => ?_) (fun k => ?_) ?_ ?_ ?_
-  · have hp : Continuous fun t : ℝ => (t : ℂ) ^ p k := by fun_prop
-    exact ((hw.mul_continuousOn hp.continuousOn).const_mul (c k)).def'.aestronglyMeasurable
-  · refine Eventually.of_forall fun t ht => ?_
-    have ht' := hmem t ht
-    rw [norm_mul, norm_mul, norm_pow, norm_real, Real.norm_of_nonneg ht'.1]
-    have hle : t ^ p k ≤ 1 := pow_le_one₀ ht'.1 ht'.2
-    have h0 := norm_nonneg ((1 - (t : ℂ) ^ 2) ^ s)
-    have h1 := norm_nonneg (c k)
-    nlinarith [mul_nonneg h0 h1]
-  · exact Eventually.of_forall fun t _ => hc.mul_left _
-  · simp_rw [tsum_mul_left]
-    exact hw.norm.mul_const _
-  · refine Eventually.of_forall fun t ht => ?_
-    refine ((hf t (hmem t ht)).mul_left ((1 - (t : ℂ) ^ 2) ^ s)).congr_fun fun k => ?_
-    ring
+  simpa only [mul_comm, id_eq] using
+    (intervalIntegrable_one_sub_sq_cpow hs).hasSum_integral_pow_mul
+      continuousOn_id p (by simpa only [uIcc_of_le zero_le_one, id_eq] using hf)
 
 /-- The trigonometric form of an integral against the weight `(1 − t²)^s` (the substitution
 `t = cos θ`): `∫₀¹ (1 − t²)^s f(t) dt = ∫₀^{π/2} f(cos θ) (sin θ)^{2s+1} dθ`. -/
