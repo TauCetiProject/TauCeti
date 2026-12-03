@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Star
+import TauCeti.Basic.NNReal.Pointwise
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
@@ -76,6 +77,10 @@ The definition, its name and the statements of the lemmas follow the successive-
 proposal for Mathlib by Kevin H. Wilson, `Mathlib/MeasureTheory/Group/GeometryOfNumbers.lean` at
 <https://github.com/khwilson/mathlib4/blob/8423d1c878e50d8504a230ffd9b6ec76ce6a08eb/Mathlib/MeasureTheory/Group/GeometryOfNumbers.lean>
 (Apache 2.0, by Alex J. Best, Yaël Dillies and Kevin H. Wilson).
+
+`MeasureTheory.successiveMin_smul` extends the scaling law in J.-H. Evertse,
+*Diophantine approximation, Chapter 2: Geometry of numbers*, lecture notes, Leiden University,
+2023, §2.3, Lemma 2.8: <https://pub.math.leidenuniv.nl/~evertsejh/dio19-2.pdf>.
 -/
 
 public section
@@ -128,12 +133,8 @@ theorem successiveMin_smul {c : ℝ≥0} : successiveMin L (c • s) i = success
       ext r
       simp only [Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hc.ne'), inv_inv,
         Set.mem_ofPred_eq, smul_eq_mul, smul_smul, mul_comm r c]
-    rw [successiveMin_def, successiveMin_def, hset, div_eq_mul_inv]
-    set t : Set ℝ≥0 := {r : ℝ≥0 | i < Set.finrank ℝ (r • s ∩ L)}
-    rcases t.eq_empty_or_nonempty with ht | ht
-    · simp only [ht, Set.smul_set_empty, NNReal.sInf_empty, zero_mul]
-    simpa only [OrderIso.mulRight₀_apply, ← Set.image_smul, smul_eq_mul, mul_comm c⁻¹] using
-      ((OrderIso.mulRight₀ c⁻¹ (inv_pos.mpr hc)).map_csInf' ht (OrderBot.bddBelow t)).symm
+    simp only [successiveMin_def]
+    rw [hset, NNReal.sInf_smul, smul_eq_mul, div_eq_inv_mul]
 
 /-- The successive minima vanish at every index at least the dimension of a finite-dimensional
 ambient space. -/
