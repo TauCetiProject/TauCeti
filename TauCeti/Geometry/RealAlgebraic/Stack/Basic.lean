@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Connected.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
+import Mathlib.Algebra.Order.Interval.Set.Monoid
 
 /-!
 # Sections and sectors of a stack

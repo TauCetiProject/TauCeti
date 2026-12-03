@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Classical
+public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Topology
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
@@ -29,6 +30,18 @@ on the support of `ζₖ` (`IsOpen.exists_contDiff_decomposition_cutoff`). The c
 `ℝⁿ`. Then `b = ∑ₖ ζₖ Bₖ` is an asymptotic sum on `U`: near every position of `U` only finitely
 many `ζₖ` are nonzero, and there `b - ∑_{j < N} aⱼ = ∑ₖ ζₖ (Bₖ - ∑_{j < N} χₖ aⱼ)` is a finite sum
 of symbols of order `m_N` (`TauCeti.LocalSymbol.ofEventuallyEq`).
+
+The construction also works for continuous families `aⱼ : T → S^{mⱼ}(U)` over a compact space `T`,
+continuity being for the topology of the symbols on `U`
+(`TauCeti.LocalSymbol.instTopologicalSpace`): there is a continuous family `b` whose remainders
+`b(τ) - ∑_{j < N} aⱼ(τ)` are continuous families of symbols of order `m_N` on `U`
+(`TauCeti.LocalSymbol.exists_continuous_asymptoticSum`). The
+asymptotic sums `Bₖ(τ)` on `ℝⁿ` are then chosen continuous in `τ`
+(`TauCeti.Symbol.exists_continuous_asymptoticSum`). A cutoff `ψ` with compact support in `U` meets
+only finitely many `ζₖ`, so `ψ (b(τ) - ∑_{j < N} aⱼ(τ))` is a finite sum of the continuous families
+`ψ ζₖ (Bₖ(τ) - ∑_{j < N} χₖ aⱼ(τ))`, and this is continuity on `U`
+(`TauCeti.LocalSymbol.continuous_iff_forall_continuous_extend`). Such families arise from
+homotopies of symbols read in a chart.
 
 Asymptotic sums commute with restriction to smaller open sets
 (`TauCeti.LocalSymbol.IsAsymptoticSum.restrict`), with restriction of symbols on `ℝⁿ`
@@ -132,6 +145,26 @@ private def gluedSum {m : ℝ} (ζ : ℕ → CoordinateSpace n → ℝ) (B : ℕ
     (p : CoordinateSpace n × CoordinateSpace n) : V →L[ℂ] W :=
   ∑ᶠ k, ζ k p.1 • (B k).coefficient p
 
+/-- At a position `y` where only the first `M` weights `ζₖ` are nonzero and they sum to `1`, each
+`ζₖ` being supported where the cutoff `χₖ` equals `1`, the glued sum of symbols `Bₖ` differs from
+`∑_{j < N} aⱼ` by `∑_{k < M} ζₖ(y) (Bₖ - ∑_{j < N} χₖ(y) aⱼ)`. -/
+private theorem gluedSum_sub_eq_sum {μ : ℝ} {m : ℕ → ℝ} {a : ∀ j, LocalSymbol U V W (m j)}
+    {ζ χ : ℕ → CoordinateSpace n → ℝ} (hζχ : ∀ k y, ζ k y * χ k y = ζ k y)
+    (B : ℕ → Symbol n V W μ) {y : CoordinateSpace n} {M : ℕ} (hzero : ∀ k, M ≤ k → ζ k y = 0)
+    (hone : ∑ k ∈ Finset.range M, ζ k y = 1) (N : ℕ) (η : CoordinateSpace n) :
+    gluedSum ζ B (y, η) - ∑ j ∈ Finset.range N, (a j).coefficient (y, η) =
+      ∑ k ∈ Finset.range M, ζ k y • ((B k).coefficient (y, η) -
+        ∑ j ∈ Finset.range N, χ k y • (a j).coefficient (y, η)) := by
+  have hglued : gluedSum ζ B (y, η) =
+      ∑ k ∈ Finset.range M, ζ k y • (B k).coefficient (y, η) :=
+    finsum_eq_sum_of_support_subset _ fun k hk => Finset.mem_coe.2 <| Finset.mem_range.2 <|
+      not_le.1 fun hMk => hk (by simp [hzero k hMk])
+  have ha : ∑ j ∈ Finset.range N, (a j).coefficient (y, η) =
+      ∑ k ∈ Finset.range M, ζ k y • ∑ j ∈ Finset.range N, χ k y • (a j).coefficient (y, η) := by
+    simp_rw [Finset.smul_sum, smul_smul, hζχ, ← Finset.smul_sum, ← Finset.sum_smul, hone,
+      one_smul]
+  simp only [hglued, ha, ← Finset.sum_sub_distrib, smul_sub]
+
 /-- If the weights `ζₖ` sum to `1` near a position `x` of `U` and only the first `M` of them are
 nonzero there, and each `ζₖ` is supported where the cutoff `χₖ` equals `1`, then near `x` the
 glued sum of asymptotic sums `Bₖ` of the cut-off symbols `χₖ aⱼ` differs from `∑_{j < N} aⱼ` by a
@@ -149,23 +182,115 @@ private theorem exists_eventually_eq_gluedSum_sub {m : ℕ → ℝ} {a : ∀ j, 
   choose r hr using fun k => Symbol.isAsymptoticSum_iff.1 (hB k) N
   refine ⟨∑ k ∈ Finset.range M, extend (ζ k) (hζ k).1 (hζ k).2.2 ((r k).restrict U), ?_⟩
   filter_upwards [hM] with y ⟨hzero, hone⟩ η
-  -- Only the first `M` weights contribute near `x`, and they sum to `1`.
-  have hglued : gluedSum ζ B (y, η) =
-      ∑ k ∈ Finset.range M, ζ k y • (B k).coefficient (y, η) :=
-    finsum_eq_sum_of_support_subset _ fun k hk => Finset.mem_coe.2 <| Finset.mem_range.2 <|
-      not_le.1 fun hMk => hk (by simp [hzero k hMk])
-  have ha : ∑ j ∈ Finset.range N, (a j).coefficient (y, η) =
-      ∑ k ∈ Finset.range M, ζ k y • ∑ j ∈ Finset.range N, χ k y • (a j).coefficient (y, η) := by
-    simp_rw [Finset.smul_sum, smul_smul, hζχ, ← Finset.smul_sum, ← Finset.sum_smul, hone,
-      one_smul]
   have hrk : ∀ k, (r k).coefficient (y, η) = (B k).coefficient (y, η) -
       ∑ j ∈ Finset.range N, χ k y • (a j).coefficient (y, η) := fun k => by
     simpa [Finset.sum_apply] using (congrFun (hr k) (y, η)).symm
   by_cases hy : y ∈ U
-  · simp [hy, hglued, ha, hrk, smul_sub]
+  · simp [hy, gluedSum_sub_eq_sum hζχ B hzero hone, hrk]
   · have hζy : ∀ k, ζ k y = 0 := fun k =>
       image_eq_zero_of_notMem_tsupport fun h => hy ((hζ k).2.2 h)
-    simp [hζy, hglued, (a _).coefficient_of_notMem y hy η]
+    simp [hζy, gluedSum, (a _).coefficient_of_notMem y hy η]
+
+/-- If near every position of `U` only finitely many of the weights `ζₖ` are nonzero and they sum
+to `1`, then on every compact subset `K` of `U` the weights `ζₖ` with `k ≥ M` vanish and the first
+`M` of them sum to `1`, for one `M`. -/
+private theorem exists_forall_mem_weights {ζ : ℕ → CoordinateSpace n → ℝ}
+    (hloc : ∀ x ∈ U, ∃ M, ∀ᶠ y in 𝓝 x,
+      (∀ k, M ≤ k → ζ k y = 0) ∧ ∀ M', M ≤ M' → ∑ k ∈ Finset.range M', ζ k y = 1)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ M, ∀ y ∈ K, (∀ k, M ≤ k → ζ k y = 0) ∧ ∑ k ∈ Finset.range M, ζ k y = 1 := by
+  let P : ℕ → Set (CoordinateSpace n) := fun M =>
+    {y | (∀ k, M ≤ k → ζ k y = 0) ∧ ∀ M', M ≤ M' → ∑ k ∈ Finset.range M', ζ k y = 1}
+  obtain ⟨M, hM⟩ := hK.elim_directed_cover (fun M => interior (P M)) (fun _ => isOpen_interior)
+    (fun x hx => mem_iUnion.2 ((hloc x (hKU hx)).imp fun _ hM => mem_interior_iff_mem_nhds.2 hM))
+    (Monotone.directed_le fun M M' hMM' => interior_mono fun y hy =>
+      ⟨fun k hk => hy.1 k (hMM'.trans hk), fun N hN => hy.2 N (hMM'.trans hN)⟩)
+  exact ⟨M, fun y hy => (interior_subset (hM hy)).imp_right fun h => h M le_rfl⟩
+
+/-- Let `r` be the glued sum of symbols `Bₖ` minus `∑_{j < N} aⱼ`, where `Bₖ - ∑_{j < N} χₖ aⱼ` is
+the symbol `Rₖ`. If the weights `ζₖ` with `k ≥ M` vanish on the support of a cutoff `ψ` and the
+first `M` of them sum to `1` there, then the cut-off extension `ψ r` is the finite sum of the
+products `ψ ζₖ Rₖ`. -/
+private theorem extend_eq_sum_extend {μ : ℝ} {m : ℕ → ℝ} {a : ∀ j, LocalSymbol U V W (m j)}
+    {ζ χ : ℕ → CoordinateSpace n → ℝ} (hζ : ∀ k, ContDiff ℝ ∞ (ζ k))
+    (hχ : ∀ k, ContDiff ℝ ∞ (χ k) ∧ HasCompactSupport (χ k) ∧ tsupport (χ k) ⊆ U)
+    (hζχ : ∀ k y, ζ k y * χ k y = ζ k y) {B : ℕ → Symbol n V W μ} {N : ℕ}
+    {R : ℕ → Symbol n V W (m N)} (hR : ∀ k, (B k).coefficient -
+      ∑ j ∈ Finset.range N, (extend (χ k) (hχ k).1 (hχ k).2.2 (a j)).coefficient =
+        (R k).coefficient)
+    {r : LocalSymbol U V W (m N)}
+    (hr : r.coefficient = gluedSum ζ B - ∑ j ∈ Finset.range N, (a j).coefficient)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψU : tsupport ψ ⊆ U) {M : ℕ}
+    (hM : ∀ y ∈ tsupport ψ, (∀ k, M ≤ k → ζ k y = 0) ∧ ∑ k ∈ Finset.range M, ζ k y = 1) :
+    extend ψ hψ hψU r = ∑ k ∈ Finset.range M, extend (fun x => ψ x * ζ k x) (hψ.mul (hζ k))
+      (tsupport_mul_subset_left.trans hψU) ((R k).restrict U) := by
+  refine Symbol.ext <| funext fun ⟨x, ξ⟩ => ?_
+  have hRk : ∀ k, (R k).coefficient (x, ξ) = (B k).coefficient (x, ξ) -
+      ∑ j ∈ Finset.range N, χ k x • (a j).coefficient (x, ξ) := fun k => by
+    simpa [Finset.sum_apply] using (congrFun (hR k) (x, ξ)).symm
+  by_cases hx : x ∈ tsupport ψ
+  · simp only [coefficient_extend, hr, Pi.sub_apply, Finset.sum_apply, Symbol.coefficient_sum,
+      Symbol.coefficient_restrict_of_mem _ (hψU hx), gluedSum_sub_eq_sum hζχ _ (hM x hx).1
+        (hM x hx).2, hRk, Finset.smul_sum, smul_smul]
+  · simp [image_eq_zero_of_notMem_tsupport hx, Symbol.coefficient_sum]
+
+/-- **Asymptotic summation with parameters on an open set** (Borel). Let `m₀ ≥ m₁ ≥ ⋯` be real
+orders tending to `-∞`, let `T` be a compact space, and let `aⱼ : T → S^{mⱼ}(U)` be continuous
+families of symbols on the open set `U`. Then there is a continuous family `b : T → S^{m₀}(U)` such
+that for every `N` the remainders `b(τ) - ∑_{j < N} aⱼ(τ)` form a continuous family of symbols of
+order `m_N` on `U`. -/
+theorem exists_continuous_asymptoticSum {T : Type*} [TopologicalSpace T] [CompactSpace T]
+    {m : ℕ → ℝ} (hm : Antitone m) (hm' : Tendsto m atTop atBot)
+    {a : ∀ j, T → LocalSymbol U V W (m j)} (ha : ∀ j, Continuous (a j)) :
+    ∃ b : T → LocalSymbol U V W (m 0), Continuous b ∧ ∀ N, ∃ r : T → LocalSymbol U V W (m N),
+      Continuous r ∧ ∀ τ, (b τ).coefficient - ∑ j ∈ Finset.range N, (a j τ).coefficient =
+        (r τ).coefficient := by
+  obtain ⟨ζ, χ, hζ, -, -, hχ, hχζ, hloc⟩ := U.isOpen.exists_contDiff_decomposition_cutoff
+  have hζχ : ∀ k y, ζ k y * χ k y = ζ k y := fun k y => by
+    by_cases hy : y ∈ tsupport (ζ k)
+    · rw [hχζ k hy, Pi.one_apply, mul_one]
+    · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
+  -- On the `k`-th piece, a continuous asymptotic sum `Bₖ` on `ℝⁿ` of the cut-off families
+  -- `χₖ aⱼ`, with continuous remainders `Rₖ,N`.
+  choose B _ R hRc hR using fun k => Symbol.exists_continuous_asymptoticSum hm hm'
+    (a := fun j τ => extend (χ k) (hχ k).1 (hχ k).2.2 (a j τ))
+    fun j => (continuous_extend _ _).comp (ha j)
+  -- Near every position of `U` only finitely many weights `ζₖ` are nonzero, and they sum to `1`.
+  have hfin : ∀ x ∈ U, ∃ M, ∀ᶠ y in 𝓝 x,
+      (∀ k, M ≤ k → ζ k y = 0) ∧ ∀ M', M ≤ M' → ∑ k ∈ Finset.range M', ζ k y = 1 :=
+    fun x hx => (hloc x hx).imp fun _ hM => hM.mono fun y hy =>
+      ⟨fun k hk => by rw [← hζχ k y, hy.1 k hk, mul_zero], hy.2⟩
+  have hrem : ∀ τ N, ∀ x ∈ U, ∃ s : Symbol n V W (m N), ∀ᶠ y in 𝓝 x, ∀ η,
+      s.coefficient (y, η) = gluedSum ζ (fun k => B k τ) (y, η) -
+        ∑ j ∈ Finset.range N, (a j τ).coefficient (y, η) :=
+    fun τ N x hx => (hfin x hx).elim fun M hM =>
+      exists_eventually_eq_gluedSum_sub hζ hχ hζχ
+        (fun k => Symbol.isAsymptoticSum_iff.2 fun N => ⟨R k N τ, hR k N τ⟩)
+        (hM.mono fun _ hy => ⟨hy.1, hy.2 M le_rfl⟩) N
+  -- Outside `U` all weights vanish, and so does the glued sum.
+  have hout : ∀ τ N, ∀ x ∉ U, ∀ ξ, (gluedSum ζ (fun k => B k τ) -
+      ∑ j ∈ Finset.range N, (a j τ).coefficient) (x, ξ) = 0 := fun τ N x hx ξ => by
+    have hζx : ∀ k, ζ k x = 0 := fun k =>
+      image_eq_zero_of_notMem_tsupport fun h => hx ((hζ k).2.2 h)
+    simp [gluedSum, hζx, Finset.sum_apply, (a _ τ).coefficient_of_notMem x hx ξ]
+  let r : ∀ N, T → LocalSymbol U V W (m N) := fun N τ =>
+    ofEventuallyEq (gluedSum ζ (fun k => B k τ) - ∑ j ∈ Finset.range N, (a j τ).coefficient)
+      (hout τ N) fun x hx => (hrem τ N x hx).imp fun _ hs => hs.mono fun y hy η => by
+        rw [hy η, Pi.sub_apply, Finset.sum_apply]
+  -- Cut off by `ψ`, the family `r N` is the finite sum of the continuous families `ψ ζₖ Rₖ,N`.
+  have hrc : ∀ N, Continuous (r N) := fun N => continuous_iff_forall_continuous_extend.2
+    fun ψ hψ hψU hψc => by
+      obtain ⟨M, hM⟩ := exists_forall_mem_weights hfin hψc.isCompact hψU
+      have heq : ∀ τ, extend ψ hψ hψU (r N τ) = ∑ k ∈ Finset.range M,
+          extend (fun x => ψ x * ζ k x) (hψ.mul (hζ k).1) (tsupport_mul_subset_left.trans hψU)
+            ((R k N τ).restrict U) := fun τ =>
+        extend_eq_sum_extend (fun k => (hζ k).1) hχ hζχ (fun k => hR k N τ)
+          (coefficient_ofEventuallyEq _ _ _) hψ hψU hM
+      simp_rw [heq]
+      exact continuous_finsetSum _ fun k _ =>
+        (continuous_extend _ _).comp ((Symbol.continuous_restrict U).comp (hRc k N))
+  refine ⟨r 0, hrc 0, fun N => ⟨r N, hrc N, fun τ => ?_⟩⟩
+  simp [r]
 
 /-- **Asymptotic summation on an open set** (Borel). Let `m₀ ≥ m₁ ≥ ⋯` be real orders tending to
 `-∞`, and let `aⱼ` be symbols of order `mⱼ` on the open set `U`. Then there is a symbol `b` of order
@@ -173,37 +298,11 @@ private theorem exists_eventually_eq_gluedSum_sub {m : ℕ → ℝ} {a : ∀ j, 
 `U`. -/
 theorem exists_asymptoticSum {m : ℕ → ℝ} (hm : Antitone m) (hm' : Tendsto m atTop atBot)
     (a : ∀ j, LocalSymbol U V W (m j)) : ∃ b : LocalSymbol U V W (m 0), b.IsAsymptoticSum a := by
-  obtain ⟨ζ, χ, hζ, -, -, hχ, hχζ, hloc⟩ := U.isOpen.exists_contDiff_decomposition_cutoff
-  have hζχ : ∀ k y, ζ k y * χ k y = ζ k y := fun k y => by
-    by_cases hy : y ∈ tsupport (ζ k)
-    · rw [hχζ k hy, Pi.one_apply, mul_one]
-    · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
-  -- On the `k`-th piece, an asymptotic sum on `ℝⁿ` of the cut-off symbols `χₖ aⱼ`.
-  choose B hB using fun k => Symbol.exists_asymptoticSum hm hm'
-    fun j => extend (χ k) (hχ k).1 (hχ k).2.2 (a j)
-  -- Near every position of `U` only finitely many weights `ζₖ` are nonzero, and they sum to `1`.
-  have hfin : ∀ x ∈ U, ∃ M : ℕ, ∀ᶠ y in 𝓝 x,
-      (∀ k, M ≤ k → ζ k y = 0) ∧ ∑ k ∈ Finset.range M, ζ k y = 1 := fun x hx => by
-    obtain ⟨M, hM⟩ := hloc x hx
-    refine ⟨M, hM.mono fun y hy => ⟨fun k hk => ?_, hy.2 M le_rfl⟩⟩
-    rw [← hζχ k y, hy.1 k hk, mul_zero]
-  have hrem : ∀ N, ∀ x ∈ U, ∃ s : Symbol n V W (m N), ∀ᶠ y in 𝓝 x, ∀ η,
-      s.coefficient (y, η) =
-        gluedSum ζ B (y, η) - ∑ j ∈ Finset.range N, (a j).coefficient (y, η) :=
-    fun N x hx => (hfin x hx).elim fun _ hM =>
-      exists_eventually_eq_gluedSum_sub hζ hχ hζχ hB hM N
-  -- Outside `U` all weights vanish, and so does the glued sum.
-  have hout : ∀ N, ∀ x ∉ U, ∀ ξ,
-      (gluedSum ζ B - ∑ j ∈ Finset.range N, (a j).coefficient) (x, ξ) = 0 := fun N x hx ξ => by
-    have hζx : ∀ k, ζ k x = 0 := fun k =>
-      image_eq_zero_of_notMem_tsupport fun h => hx ((hζ k).2.2 h)
-    simp [gluedSum, hζx, Finset.sum_apply, (a _).coefficient_of_notMem x hx ξ]
-  let r : ∀ N, LocalSymbol U V W (m N) := fun N =>
-    ofEventuallyEq (gluedSum ζ B - ∑ j ∈ Finset.range N, (a j).coefficient) (hout N)
-      fun x hx => (hrem N x hx).imp fun _ hs => hs.mono fun y hy η => by
-        rw [hy η, Pi.sub_apply, Finset.sum_apply]
-  refine ⟨r 0, fun N => ⟨r N, ?_⟩⟩
-  simp [r]
+  obtain ⟨b, -, hb⟩ := exists_continuous_asymptoticSum (T := Unit) hm hm' (a := fun j _ => a j)
+    fun _ => continuous_const
+  refine ⟨b (), fun N => ?_⟩
+  obtain ⟨r, -, hr⟩ := hb N
+  exact ⟨r (), hr ()⟩
 
 end LocalSymbol
 

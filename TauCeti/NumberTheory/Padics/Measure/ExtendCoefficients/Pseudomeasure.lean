@@ -143,7 +143,7 @@ theorem continuous_extendedPseudoCharacterEval {S : Type*} [TopologicalSpace S]
     {κ : S → G →ₜ* K} (hκ : Continuous κ)
     (z : pseudomeasures (diracHom (G := G) (R := O)) Q) :
     Continuous fun s : {s // κ s ≠ 1} ↦ (κ s).extendedPseudoCharacterEval j hj Q s.property z := by
-  have hκ' : Continuous fun s ↦ (κ s : C(G, K)) :=
+  have hκ' : Continuous fun s ↦ (κ s).toContinuousMap :=
     (ContinuousMonoidHom.isInducing_toContinuousMap _ _).continuous.comp hκ
   rw [continuous_iff_continuousAt]
   rintro ⟨s₀, hs₀⟩

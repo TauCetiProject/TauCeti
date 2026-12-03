@@ -220,11 +220,11 @@ end SkewDerivative
 abbrev HalfSerre := FreeAlgebra K I ⧸ halfSerreIdeal D q
 
 /-- The canonical algebra map from the free algebra onto `T / I_S`. -/
-def halfSerreMk : FreeAlgebra K I →ₐ[K] HalfSerre D q :=
+@[expose] def halfSerreMk : FreeAlgebra K I →ₐ[K] HalfSerre D q :=
   Ideal.Quotient.mkₐ K (halfSerreIdeal D q)
 
 /-- A simple generator `θᵢ` of `T / I_S`. -/
-def halfSerreGenerator (i : I) : HalfSerre D q := halfSerreMk D q (ι K i)
+@[expose] def halfSerreGenerator (i : I) : HalfSerre D q := halfSerreMk D q (ι K i)
 
 /-- The quotient map sends a free generator to the corresponding simple generator. -/
 @[simp]

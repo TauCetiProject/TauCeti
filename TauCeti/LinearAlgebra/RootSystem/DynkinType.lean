@@ -17,7 +17,9 @@ system is described by one of a short list of combinatorial types. This file int
 as a plain enumeration `TauCeti.DynkinType`, equips it with a rank, a validity predicate carving out
 the rank ranges in which the types are pairwise distinct and irreducible, and attaches to each type
 its standard integer Cartan matrix, taken from Mathlib's `CartanMatrix` family and numbered by
-Bourbaki's node labels, with node `i` at index `i - 1`. The predicate
+Bourbaki's node labels, with node `i` at index `i - 1`, except in type `D`, which follows the
+numbering of Mathlib's `CartanMatrix.D`: the reverse of Bourbaki's, with node `i` at index
+`n - i`, so that the fork nodes are `0` and `1` and the branch node is `2`. The predicate
 `TauCeti.HasCartanType` then says that the Cartan matrix of a base agrees with the standard matrix
 of a given type under a single simultaneous relabelling of rows and columns.
 
@@ -209,7 +211,9 @@ instance : DecidablePred IsSimplyLaced := fun t ↦
 /-- The standard integer Cartan matrix of a Dynkin type, indexed by `Fin t.rank` in the Bourbaki
 node numbering, so that `cartanMatrix t i j = ⟨αᵢ, αⱼ^∨⟩` for Bourbaki node `i + 1` at index `i`.
 The classical families and the exceptional matrices are Mathlib's `CartanMatrix.A`, `.B`, `.C`,
-`.D`, `.E₆`, `.E₇`, `.E₈` and `.F₄`, whose conventions agree with Bourbaki's plates.
+`.D`, `.E₆`, `.E₇`, `.E₈` and `.F₄`, whose conventions agree with Bourbaki's plates, except that
+Mathlib numbers the nodes of `CartanMatrix.D` in the reverse of Bourbaki's order, Bourbaki node `i`
+of `Dₙ` being at index `n - i`. Type `D` keeps Mathlib's numbering.
 
 Type `G₂` is the one place where they do not. Mathlib's `CartanMatrix.G₂` is documented as the
 transpose of Bourbaki's plate IX matrix, so the Bourbaki numbering — node `1` short, node `2` long,

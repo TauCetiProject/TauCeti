@@ -417,6 +417,19 @@ theorem coversTop_over_iff {C : Type u} [Category.{v} C] (J : GrothendieckTopolo
   -- `(Over.mk (𝟙 S)).left` is `S` by definition.
   exact Iff.rfl
 
+/-- Every covering sieve of an object `Y` of `Over U` for the induced topology `J.over U` is
+maximal if and only if every covering sieve of `Y.left` for `J` is maximal. -/
+theorem forall_mem_over_eq_top_iff {C : Type u} [Category.{v} C]
+    (J : GrothendieckTopology C) {U : C} (Y : Over U) :
+    (∀ S ∈ (J.over U) Y, S = ⊤) ↔ ∀ S ∈ J Y.left, S = ⊤ := by
+  refine ⟨fun h S hS ↦ ?_, fun h S hS ↦ ?_⟩
+  · have hS' : (Sieve.overEquiv Y).symm S ∈ (J.over U) Y := by
+      rw [mem_over_iff, OrderIso.apply_symm_apply]
+      exact hS
+    rw [← (Sieve.overEquiv Y).apply_symm_apply S, h _ hS']
+    exact (Sieve.overEquiv _).map_top
+  · exact (Sieve.overEquiv _).injective ((h _ hS).trans (Sieve.overEquiv Y).map_top.symm)
+
 /-- For topologies `J ≤ K` on `C`, the induced topologies on the slice category `Over X` satisfy
 `J.over X ≤ K.over X`. -/
 theorem over_mono {C : Type u} [Category.{v} C] {J K : GrothendieckTopology C} (h : J ≤ K)

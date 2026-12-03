@@ -284,7 +284,7 @@ example [Nontrivial R] (hg : g ∈ automorphismGroup R (Octonion R)) :
   set u : Octonion R := ⟨0, 0, Pi.single 0 1, 0⟩
   set v : Octonion R := ⟨0, 0, 0, Pi.single 0 1⟩
   have h := map_mul_of_mem_automorphismGroup hg u v
-  simp only [← LinearEquiv.coe_coe, hconj, conj_mul] at h
+  simp only [← LinearEquiv.coe_toLinearMap, hconj, conj_mul] at h
   have ha := congrArg Octonion.a h
   simp [u, v] at ha
 

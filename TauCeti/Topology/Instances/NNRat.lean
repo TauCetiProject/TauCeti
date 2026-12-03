@@ -54,8 +54,8 @@ theorem dist_cast_nnreal (x y : ℚ≥0) : dist (x : ℝ≥0) (y : ℝ≥0) = di
 /-- Nonnegative distance in `ℝ≥0` between coerced nonnegative rationals equals their `nndist` in
 `ℚ≥0`. -/
 @[norm_cast, simp]
-theorem nndist_cast_nnreal (x y : ℚ≥0) : nndist (x : ℝ≥0) (y : ℝ≥0) = nndist x y :=
-  isometry_cast_nnreal.nndist_eq x y
+theorem nndist_cast_nnreal (x y : ℚ≥0) : nnDist (x : ℝ≥0) (y : ℝ≥0) = nnDist x y :=
+  isometry_cast_nnreal.nnDist_eq x y
 
 /-- Extended distance in `ℝ≥0` between coerced nonnegative rationals equals their `edist` in
 `ℚ≥0`. -/
@@ -71,8 +71,8 @@ theorem dist_cast_real (x y : ℚ≥0) : dist (x : ℝ) (y : ℝ) = dist x y :=
 /-- Nonnegative distance in `ℝ` between coerced nonnegative rationals equals their `nndist` in
 `ℚ≥0`. -/
 @[norm_cast, simp]
-theorem nndist_cast_real (x y : ℚ≥0) : nndist (x : ℝ) (y : ℝ) = nndist x y :=
-  isometry_cast_real.nndist_eq x y
+theorem nndist_cast_real (x y : ℚ≥0) : nnDist (x : ℝ) (y : ℝ) = nnDist x y :=
+  isometry_cast_real.nnDist_eq x y
 
 /-- Extended distance in `ℝ` between coerced nonnegative rationals equals their `edist` in
 `ℚ≥0`. -/
