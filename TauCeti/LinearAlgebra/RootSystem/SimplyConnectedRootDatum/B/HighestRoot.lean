@@ -58,14 +58,6 @@ private lemma signedWeight_dotProduct_twoRhoCheck (u : Fin (2 * n)) :
     signedWeight u ⬝ᵥ twoRhoCheck n = sgn u * (2 * ((n : ℤ) - axis u)) := by
   rw [signedWeight_def, smul_dotProduct, weight_dotProduct_twoRhoCheck (axis_lt u), smul_eq_mul]
 
-/-- The `i`-th simple root is `e_i - e_{i+1}`, the second term vanishing at the last node. -/
-private lemma root_typeBSimpleIndex_eq_sub (i : Fin n) :
-    (P).root (typeBSimpleIndex n i) = weight n i - weight n ((i : ℕ) + 1) := by
-  rw [root_typeBSimpleIndex]
-  funext k
-  simp only [weight_apply, Pi.sub_apply, CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]
-  split_ifs <;> omega
-
 /-- Twice the height of a root of the pinned type `Bₙ` datum is its pairing with `2ρ^∨`. -/
 private lemma two_mul_height (j : Fin (2 * n ^ 2)) :
     2 * (b).height j = (P).root j ⬝ᵥ twoRhoCheck n := by
@@ -126,6 +118,7 @@ private lemma exists_height_eq [NeZero n] : ∃ j, (b).height j = 2 * (n : ℤ) 
 
 /-- **The highest root of type `Bₙ` has height `2n - 1`**, in the pinned integral datum, for every
 positive rank `n` (including rank one, where it is the short root `e₀`). -/
+@[simp]
 theorem height_highestRoot_typeBSimplyConnectedBase [NeZero n] :
     (b).height (b).highestRoot = 2 * (n : ℤ) - 1 := by
   obtain ⟨j, hj⟩ := exists_height_eq (n := n)

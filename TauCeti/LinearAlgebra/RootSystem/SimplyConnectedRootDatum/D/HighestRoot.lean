@@ -62,15 +62,6 @@ private lemma typeDSimpleRoot_dotProduct_twoRho (i : Fin n) :
     simp only [*]
     norm_num
 
-/-- Pairing a root of the pinned datum with the simple-coroot coordinates of `2ρ` is the classical
-pairing of the corresponding classical root with `2ρ`. -/
-private lemma root_dotProduct_twoRhoCheck (k : Fin (2 * n * (n - 1))) :
-    (P).root k ⬝ᵥ typeDSimpleRootCoordinates n (by omega) (twoRho n) =
-      (typeDRootEquiv n hn k).val ⬝ᵥ twoRho n := by
-  conv_rhs => rw [← sum_smul_typeDSimpleRootCoordinates (by omega) even_sum_twoRho]
-  simp only [dotProduct_sum, dotProduct_smul, smul_eq_mul]
-  simp only [dotProduct, root_typeDSimplyConnectedRootDatum, mul_comm]
-
 /-- Twice the height of a root of the pinned type `Dₙ` datum is the pairing of the corresponding
 classical root with `2ρ`. -/
 private lemma two_mul_height (k : Fin (2 * n * (n - 1))) :
@@ -79,13 +70,13 @@ private lemma two_mul_height (k : Fin (2 * n * (n - 1))) :
     ((P).toLinearMap.flip (typeDSimpleRootCoordinates n (by omega) (twoRho n))) (c := 2)
     (fun j hj ↦ ?_) k
   · rw [LinearMap.flip_apply, toLinearMap_typeDSimplyConnectedRootDatum,
-      root_dotProduct_twoRhoCheck, smul_eq_mul] at h
+      root_dotProduct_typeDSimpleRootCoordinates hn _ even_sum_twoRho, smul_eq_mul] at h
     rw [h, mul_comm]
   obtain ⟨i, rfl⟩ : ∃ i : Fin n, typeDSimpleIndex n hn i = j :=
     ⟨⟨j, (mem_typeDSimplyConnectedBase_support hn).mp hj⟩, Fin.ext (by simp)⟩
   rw [LinearMap.flip_apply, toLinearMap_typeDSimplyConnectedRootDatum,
-    root_dotProduct_twoRhoCheck, typeDRootEquiv_apply_typeDSimpleIndex,
-    typeDSimpleRoot_dotProduct_twoRho hn]
+    root_dotProduct_typeDSimpleRootCoordinates hn _ even_sum_twoRho,
+    typeDRootEquiv_apply_typeDSimpleIndex, typeDSimpleRoot_dotProduct_twoRho hn]
 
 /-- Every root of the pinned type `Dₙ` datum has height at most `2n - 3`. -/
 private lemma height_le (k : Fin (2 * n * (n - 1))) : (b).height k ≤ 2 * (n : ℤ) - 3 := by
@@ -112,6 +103,7 @@ private lemma exists_height_eq : ∃ k, (b).height k = 2 * (n : ℤ) - 3 := by
 
 /-- **The highest root of type `Dₙ` has height `2n - 3`**, in the pinned integral datum. The root
 indices are nonempty for `n ≥ 4`; the instance argument only makes the highest root definable. -/
+@[simp]
 theorem height_highestRoot_typeDSimplyConnectedBase [Nonempty (Fin (2 * n * (n - 1)))] :
     (b).height (b).highestRoot = 2 * (n : ℤ) - 3 := by
   obtain ⟨k, hk⟩ := exists_height_eq hn
