@@ -40,6 +40,9 @@ def pathTree : SimpleGraph (Σ v, G.Path u v) :=
 /-- The root of the path tree, represented by the zero-length path. -/
 def pathTreeRoot : Σ v, G.Path u v := ⟨u, Path.nil⟩
 
+/-- The root is the vertex represented by the zero-length path at `u`. -/
+theorem pathTreeRoot_def : G.pathTreeRoot u = ⟨u, Path.nil⟩ := (rfl)
+
 variable {G u}
 
 /-- Adjacency in the path tree is extension by one edge, in either direction. -/
@@ -71,19 +74,10 @@ theorem pathTree_adj_length {p q : Σ v, G.Path u v} (h : (G.pathTree u).Adj p q
   · exact Or.inl (by simpa using congrArg Walk.length he)
   · exact Or.inr (by simpa using congrArg Walk.length he)
 
-/-- A path has at most one predecessor obtained by removing its last edge. -/
-theorem pathTree_eq_of_adj_of_length_le {p q r : Σ v, G.Path u v}
-    (hq : (G.pathTree u).Adj p q) (hr : (G.pathTree u).Adj p r)
-    (hlq : q.2.val.length ≤ p.2.val.length) (hlr : r.2.val.length ≤ p.2.val.length) :
-    q = r := by
-  rcases pathTree_adj.1 hq with ⟨h, he⟩ | ⟨h, he⟩
-  · have := congrArg Walk.length he
-    simp only [Walk.length_concat] at this
-    omega
-  rcases pathTree_adj.1 hr with ⟨k, hk⟩ | ⟨k, hk⟩
-  · have := congrArg Walk.length hk
-    simp only [Walk.length_concat] at this
-    omega
+/-- Vertices whose paths extend to the same path by one edge are equal. -/
+theorem pathTree_eq_of_concat_eq {p q r : Σ v, G.Path u v}
+    {h : G.Adj q.1 p.1} {k : G.Adj r.1 p.1}
+    (he : q.2.val.concat h = p.2.val) (hk : r.2.val.concat k = p.2.val) : q = r := by
   obtain ⟨q, ⟨q, hq⟩⟩ := q
   obtain ⟨r, ⟨r, hr⟩⟩ := r
   dsimp only at *
@@ -91,6 +85,23 @@ theorem pathTree_eq_of_adj_of_length_le {p q r : Σ v, G.Path u v}
   have heq : q = r := by simpa using hqr
   subst r
   rfl
+
+/-- A path has at most one predecessor obtained by removing its last edge. -/
+theorem pathTree_eq_of_adj_of_length_le {p q r : Σ v, G.Path u v}
+    (hq : (G.pathTree u).Adj p q) (hr : (G.pathTree u).Adj p r)
+    (hlq : q.2.val.length ≤ p.2.val.length) (hlr : r.2.val.length ≤ p.2.val.length) :
+    q = r := by
+  have predecessor {q : Σ v, G.Path u v} (hq : (G.pathTree u).Adj p q)
+      (hlq : q.2.val.length ≤ p.2.val.length) :
+      ∃ h : G.Adj q.1 p.1, q.2.val.concat h = p.2.val := by
+    rcases pathTree_adj.1 hq with ⟨h, he⟩ | h
+    · have := congrArg Walk.length he
+      simp only [Walk.length_concat] at this
+      omega
+    · exact h
+  obtain ⟨h, he⟩ := predecessor hq hlq
+  obtain ⟨k, hk⟩ := predecessor hr hlr
+  exact pathTree_eq_of_concat_eq he hk
 
 /-- Every path-tree vertex can be reached from the root by its successive prefixes. -/
 theorem pathTree_reachable_root (G : SimpleGraph V) (u : V) (p : Σ v, G.Path u v) :
@@ -120,6 +131,19 @@ theorem pathTreeRoot_fst (G : SimpleGraph V) (u : V) : (G.pathTreeRoot u).1 = u 
 theorem length_pathTreeRoot (G : SimpleGraph V) (u : V) :
     (G.pathTreeRoot u).2.val.length = 0 := (rfl)
 
+/-- A path-tree vertex is the root exactly when its path has length zero. -/
+@[simp]
+theorem eq_pathTreeRoot_iff {p : Σ v, G.Path u v} :
+    p = G.pathTreeRoot u ↔ p.2.val.length = 0 := by
+  constructor
+  · rintro rfl
+    exact length_pathTreeRoot G u
+  · intro h
+    obtain ⟨v, p, hp⟩ := p
+    cases p with
+    | nil => rfl
+    | cons h' p => simp at h
+
 /-- The neighbours of the root are precisely the one-edge paths starting at `u`. -/
 @[simp↓]
 theorem pathTree_adj_root {p : Σ v, G.Path u v} :
@@ -129,35 +153,33 @@ theorem pathTree_adj_root {p : Σ v, G.Path u v} :
     Walk.concat_ne_nil, exists_false, or_false]
   exact exists_congr fun _ ↦ eq_comm
 
+private theorem pathTree_ne_end_of_concat_of_concat {p q r : Σ v, G.Path u v}
+    {h : G.Adj p.1 q.1} {k : G.Adj r.1 p.1}
+    (heq : p.2.val.concat h = q.2.val) (her : r.2.val.concat k = p.2.val) :
+    q.1 ≠ r.1 := by
+  intro he
+  have hn := (Walk.isPath_concat h).1 (heq.symm ▸ q.2.property)
+  apply hn.2
+  rw [he, ← her, Walk.support_concat]
+  simp
+
 /-- Distinct neighbours of a path-tree vertex have distinct endpoints in `G`. -/
 theorem pathTree_neighbor_end_injective (G : SimpleGraph V) (u : V) (p : Σ v, G.Path u v) :
     Function.Injective (fun q : (G.pathTree u).neighborSet p ↦ q.val.1) := by
-  rintro ⟨⟨v, q, hq⟩, hpq⟩ ⟨⟨w, r, hr⟩, hpr⟩ he
-  dsimp only at he
-  subst w
+  intro q r he
   apply Subtype.ext
-  rcases pathTree_adj.1 hpq with ⟨h, heq⟩ | ⟨h, heq⟩ <;>
-    rcases pathTree_adj.1 hpr with ⟨k, her⟩ | ⟨k, her⟩
-  · have hqr : q = r := heq.symm.trans her
+  rcases pathTree_adj.1 q.property with ⟨h, heq⟩ | ⟨h, heq⟩ <;>
+    rcases pathTree_adj.1 r.property with ⟨k, her⟩ | ⟨k, her⟩
+  · obtain ⟨⟨v, q, hq⟩, hpq⟩ := q
+    obtain ⟨⟨w, r, hr⟩, hpr⟩ := r
+    dsimp only at he
+    subst w
+    have hqr : q = r := heq.symm.trans her
     subst r
     rfl
-  · dsimp only at heq her
-    have hn := (Walk.isPath_concat h).1 (heq.symm ▸ hq)
-    have hm : v ∈ p.2.val.support := by
-      rw [← her, Walk.support_concat]
-      simp
-    exact (hn.2 hm).elim
-  · dsimp only at heq her
-    have hn := (Walk.isPath_concat k).1 (her.symm ▸ hr)
-    have hm : v ∈ p.2.val.support := by
-      rw [← heq, Walk.support_concat]
-      simp
-    exact (hn.2 hm).elim
-  · have hqr : q = r := by
-      obtain ⟨_, hqr⟩ := Walk.concat_inj (heq.trans her.symm)
-      simpa using hqr
-    subst r
-    rfl
+  · exact (pathTree_ne_end_of_concat_of_concat heq her he).elim
+  · exact (pathTree_ne_end_of_concat_of_concat her heq he.symm).elim
+  · exact pathTree_eq_of_concat_eq heq her
 
 /-- A path-tree vertex has degree at most the degree of its endpoint in `G`.
 Only the two neighbour sets need to be finite. -/
