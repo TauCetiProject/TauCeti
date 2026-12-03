@@ -40,6 +40,8 @@ its cylinder masses are.
   form a measurable set;
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
+* `SimpleGraph.measurable_compl` — taking the complement is measurable;
+* `SimpleGraph.measurable_mem_edgeSet` — reading the edge indicators of all pairs is measurable;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
   `SimpleGraph.generateFrom_restrictFinCylinders` — the window cylinders are a π-system
   generating the sigma-algebra on `SimpleGraph ℕ`;
@@ -98,6 +100,20 @@ theorem measurable_restrictFin (n : ℕ) :
   measurable_iff_adj.2 fun u v => by
     simp only [restrictFin_adj]
     exact measurable_iff_adj.1 measurable_id (u : ℕ) v
+
+/-- Taking the complement of a simple graph is measurable: each adjacency coordinate of the
+complement is the negation of the same coordinate, away from the diagonal. -/
+@[fun_prop]
+theorem measurable_compl : Measurable (compl : SimpleGraph V → SimpleGraph V) :=
+  measurable_iff_adj.2 fun v w => by
+    simp only [compl_adj]
+    exact measurable_const.and (measurable_iff_adj.1 measurable_id v w).not
+
+/-- Reading the membership of every pair in the edge set is measurable. -/
+@[fun_prop]
+theorem measurable_mem_edgeSet :
+    Measurable fun (G : SimpleGraph V) (e : Sym2 V) => e ∈ G.edgeSet :=
+  measurable_pi_iff.2 fun e => (measurable_set_mem e).comp measurable_edgeSet
 
 open Classical in
 /-- Reading a graph as its adjacency array is measurable. -/
