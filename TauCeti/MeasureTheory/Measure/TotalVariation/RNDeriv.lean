@@ -108,11 +108,7 @@ theorem integral_min_rnDeriv_eq_one_sub_tvDist_div_two [IsProbabilityMeasure P]
   have hpi : Integrable (fun x ↦ (P.rnDeriv μ x).toReal) μ := Measure.integrable_toReal_rnDeriv
   have hqi : Integrable (fun x ↦ (Q.rnDeriv μ x).toReal) μ := Measure.integrable_toReal_rnDeriv
   have hmin (a b : ℝ) : min a b = (a + b - |a - b|) / 2 := by
-    rcases le_total a b with hab | hab
-    · rw [min_eq_left hab, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hab)]
-      ring
-    · rw [min_eq_right hab, abs_of_nonneg (sub_nonneg.2 hab)]
-      ring
+    linarith [min_add_max a b, max_sub_min_eq_abs' a b]
   have hsum : Integrable (fun x ↦ (P.rnDeriv μ x).toReal + (Q.rnDeriv μ x).toReal) μ :=
     hpi.add hqi
   have habs : Integrable (fun x ↦ |(P.rnDeriv μ x).toReal - (Q.rnDeriv μ x).toReal|) μ :=

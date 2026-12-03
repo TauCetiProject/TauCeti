@@ -81,6 +81,7 @@ theorem exp_neg_toReal_klDiv_div_two_le_hellingerAffinity (h : klDiv P Q ≠ ∞
   -- Changing the measure to `P`, it is the `P`-mean of `exp (-llr P Q / 2)`.
   have hchange : (fun x ↦ r x • exp (-llr P Q x / 2)) = fun x ↦ √(r x) := by
     ext x
+    rw [smul_eq_mul, llr_def]
     exact mul_exp_neg_log_div_two ENNReal.toReal_nonneg
   have hint : Integrable (fun x ↦ exp (-llr P Q x / 2)) P := by
     rw [← integrable_rnDeriv_smul_iff hPQ, hchange]
