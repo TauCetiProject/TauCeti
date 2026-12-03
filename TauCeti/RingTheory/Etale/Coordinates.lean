@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.Kaehler.FormallyEtale
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # Infinitesimal lifting criterion for étale coordinates
@@ -60,28 +61,12 @@ private theorem liftToMvPolynomial_apply {B : Type*} [CommRing B] [Algebra k B]
     liftToMvPolynomial (x := x) u hu r = u r :=
   rfl
 
-private noncomputable def shiftEquiv (c : ι → k) : MvPolynomial ι k ≃ₐ[k] MvPolynomial ι k :=
-  AlgEquiv.ofAlgHom (aeval fun i ↦ X i + C (c i)) (aeval fun i ↦ X i - C (c i))
-    (MvPolynomial.algHom_ext fun i ↦ by simp) (MvPolynomial.algHom_ext fun i ↦ by simp)
-
 private theorem aeval_add_algebraMap_eq_comp (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom =
-      (aeval (R := k) x).toRingHom.comp (shiftEquiv c).toRingHom :=
+      (aeval (R := k) x).toRingHom.comp (taylor c).toRingHom :=
   congrArg AlgHom.toRingHom <|
-    MvPolynomial.algHom_ext (g := (aeval (R := k) x).comp (shiftEquiv c).toAlgHom)
-      fun i ↦ by simp [shiftEquiv]
-
-private theorem etale_formallyEtale {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B}
-    (hf : f.Etale) : f.FormallyEtale := by
-  algebraize [f]
-  exact formallyEtale_algebraMap.2 (etale_algebraMap.1 hf).formallyEtale
-
-private theorem etale_comp {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
-    {f : A →+* B} {g : B →+* C} (hf : f.Etale) (hg : g.Etale) : (g.comp f).Etale := by
-  algebraize [f, g, g.comp f]
-  have : Algebra.Etale A B := etale_algebraMap.1 hf
-  have : Algebra.Etale B C := etale_algebraMap.1 hg
-  exact etale_algebraMap.2 (Algebra.Etale.comp A B C)
+    MvPolynomial.algHom_ext (g := (aeval (R := k) x).comp (taylor c))
+      fun i ↦ by simp [taylor_X]
 
 /-- If `MvPolynomial.aeval x` is formally unramified, two `k`-algebra maps `R →ₐ[k] B` agreeing
 modulo a nilpotent kernel and on every `x i` are equal. -/
@@ -167,7 +152,7 @@ theorem TauCeti.etale_aeval_iff [Algebra.FinitePresentation k R] :
           ∃! s : R →ₐ[k] B, π.comp s = ζ ∧ ∀ i : ι, s (x i) = b i := by
   algebraize [(aeval (R := k) x).toRingHom]
   rw [← TauCeti.formallyEtale_aeval_iff]
-  refine ⟨etale_formallyEtale, fun hx ↦ ?_⟩
+  refine ⟨fun hx ↦ formallyEtale_algebraMap.2 (etale_algebraMap.1 hx).formallyEtale, fun hx ↦ ?_⟩
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
   have := TauCeti.finitePresentation_mvPolynomial_of_basis <|
     ((KaehlerDifferential.mvPolynomialBasis k ι).baseChange R).map
@@ -180,13 +165,24 @@ theorem RingHom.FormallyEtale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.FormallyEtale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.FormallyEtale := by
   rw [aeval_add_algebraMap_eq_comp]
-  exact (etale_formallyEtale (RingHom.Etale.of_bijective (shiftEquiv c).bijective)).comp hx
+  have hbij : Function.Bijective (taylor c).toRingHom :=
+    ⟨taylor_injective c, fun p ↦ ⟨taylor (-c) p, by simp [taylor_taylor]⟩⟩
+  have he : (taylor c).toRingHom.FormallyEtale :=
+    (@Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth _ _ _ _
+      (taylor c).toRingHom.toAlgebra).2
+      ⟨(RingHom.Etale.of_bijective hbij).formallyUnramified,
+        RingHom.FormallySmooth.of_bijective hbij⟩
+  exact he.comp hx
 
 /-- Shifting étale coordinates `x : ι → R` by scalars `c : ι → k` yields étale coordinates. -/
 theorem RingHom.Etale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.Etale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.Etale := by
-  rw [aeval_add_algebraMap_eq_comp]
-  exact etale_comp (RingHom.Etale.of_bijective (shiftEquiv c).bijective) hx
+  rw [aeval_add_algebraMap_eq_comp, etale_iff_formallyUnramified_and_smooth]
+  rw [etale_iff_formallyUnramified_and_smooth] at hx
+  have hbij : Function.Bijective (taylor c).toRingHom :=
+    ⟨taylor_injective c, fun p ↦ ⟨taylor (-c) p, by simp [taylor_taylor]⟩⟩
+  exact ⟨(RingHom.Etale.of_bijective hbij).formallyUnramified.comp hx.1,
+    (RingHom.Smooth.of_bijective hbij).comp hx.2⟩
 
 end Coordinates
