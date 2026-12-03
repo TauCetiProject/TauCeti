@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+public import TauCeti.Algebra.Coalgebra.Comodule.Algebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.HopfAlgebra.TensorShear
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
@@ -108,6 +109,39 @@ class ComoduleAlgebra (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [S
   /-- The coaction is multiplicative. -/
   coact_mul (a b : A) : coact (a * b) = coact a * coact b
 
+section
+
+variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [Semiring H]
+  [Bialgebra R H] [Semiring A] [Algebra R A]
+
+/-- Bundle a fixed unital and multiplicative coaction over a bialgebra as a comodule algebra. -/
+@[instance_reducible]
+def IsRightComoduleAlgebra.toComoduleAlgebra {ρ : Comodule R H A} (h : IsRightComoduleAlgebra ρ) :
+    ComoduleAlgebra R H A where
+  toComodule := ρ
+  coact_one := h.coact_one
+  coact_mul := h.coact_mul
+
+/-- Bundling the laws does not change the underlying comodule. -/
+@[simp]
+theorem IsRightComoduleAlgebra.toComoduleAlgebra_toComodule {ρ : Comodule R H A}
+    (h : IsRightComoduleAlgebra ρ) : h.toComoduleAlgebra.toComodule = ρ := by
+  rfl
+
+/-- The coaction of a bundled comodule algebra satisfies the fixed-coaction predicate. -/
+theorem ComoduleAlgebra.isRightComoduleAlgebra [ComoduleAlgebra R H A] :
+    IsRightComoduleAlgebra (ComoduleAlgebra.toComodule (R := R) (H := H) (A := A)) :=
+  ⟨ComoduleAlgebra.coact_one, ComoduleAlgebra.coact_mul⟩
+
+/-- The comodule algebra on `A` whose coaction sends `a` to `a ⊗ₜ[R] 1`.
+Its underlying comodule reduces to `Comodule.trivial`; use
+`IsRightComoduleAlgebra.toComoduleAlgebra_toComodule` for the general projection rule. -/
+@[instance_reducible]
+def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
+  Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
+
+end
+
 namespace ComoduleAlgebra
 
 attribute [simp] coact_one coact_mul
@@ -119,18 +153,18 @@ variable (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H] [B
 
 /-- The coaction of a comodule algebra, as a homomorphism of `R`-algebras `A →ₐ[R] A ⊗[R] H`. -/
 noncomputable def coactAlgHom : A →ₐ[R] A ⊗[R] H :=
-  AlgHom.ofLinearMap (Comodule.coact (R := R) (C := H) (M := A)) coact_one coact_mul
+  (isRightComoduleAlgebra (R := R) (H := H) (A := A)).coactAlgHom
 
 variable {R H A} in
 @[simp]
 theorem coactAlgHom_apply (a : A) :
     coactAlgHom R H A a = Comodule.coact (R := R) (C := H) a :=
-  (rfl)
+  (isRightComoduleAlgebra (R := R) (H := H) (A := A)).coactAlgHom_apply a
 
 @[simp]
 theorem toLinearMap_coactAlgHom :
     (coactAlgHom R H A).toLinearMap = Comodule.coact (R := R) (C := H) (M := A) :=
-  (rfl)
+  (isRightComoduleAlgebra (R := R) (H := H) (A := A)).toLinearMap_coactAlgHom
 
 /-- The coaction sends a scalar `r` to `r ⊗ 1`. -/
 @[simp]
@@ -237,7 +271,7 @@ instance instSelf : ComoduleAlgebra R H H where
 
 @[simp]
 theorem coactAlgHom_self : coactAlgHom R H H = Bialgebra.comulAlgHom R H :=
-  AlgHom.ext fun _ ↦ (rfl)
+  AlgHom.ext fun a ↦ coactAlgHom_apply a
 
 end Semiring
 
@@ -280,7 +314,7 @@ noncomputable def coactAlgHomOver (hB : ∀ b : B, algebraMap B A b ∈ coinvari
 @[simp]
 theorem coactAlgHomOver_apply (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (a : A) :
     coactAlgHomOver B hB a = Comodule.coact (R := R) (C := H) a :=
-  (rfl)
+  coactAlgHom_apply a
 
 /-- The **Galois map** `A ⊗[B] A → A ⊗[R] H`, `a ⊗ a' ↦ (a ⊗ 1) coact(a')`, of a comodule
 algebra `A` over an algebra `B` acting by coinvariants. It is the coordinate map of
