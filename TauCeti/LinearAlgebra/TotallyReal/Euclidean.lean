@@ -53,7 +53,12 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
 * `Matrix.GeneralLinearGroup.realImage_ofEuclideanCLE`: the image of `ℝⁿ` under the matrix of a
   continuous linear automorphism of `ℂⁿ` is its image under the automorphism.
 * `TauCeti.im_inner_eq_zero_of_mem_realImage`: the subspace `U ℝⁿ` is isotropic for
-  `Im ⟪·, ·⟫` when `U` is unitary.
+  `Im ⟪·, ·⟫` when `U` is unitary; in matrix form, the columns of a unitary `U` are orthonormal
+  for `Re ⟪·, ·⟫` and orthogonal for `Im ⟪·, ·⟫`
+  (`Matrix.map_re_conjTranspose_mul_self_of_mem_unitaryGroup`,
+  `Matrix.map_im_conjTranspose_mul_self_of_mem_unitaryGroup`).
+* `Matrix.det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero`: a frame whose columns are
+  real-linearly independent and orthogonal for `Im ⟪·, ·⟫` is invertible.
 * `Matrix.lagrangianChartFrame`: the complex matrix `S + i` of a real matrix `S`, invertible for
   symmetric `S` (`Matrix.det_lagrangianChartFrame_ne_zero`).
 * `Matrix.lagrangianChart`: the subspace `{S y + i y | y ∈ ℝⁿ}`, with its membership criterion
@@ -249,9 +254,9 @@ theorem det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero {M : Matrix n n ℂ
       simp [dotProduct]
     rw [this, Complex.ofReal_im]
   have hb : b = 0 := by
-    rw [hab, star_neg, neg_dotProduct, Complex.neg_im, star_smul, smul_dotProduct] at him
     have hsum : ∑ k, ‖b k‖ ^ 2 = 0 := by
-      simpa [dotProduct, Complex.conj_mul', ← Complex.ofReal_pow] using him
+      simpa [hab, smul_dotProduct, dotProduct, Complex.sq_norm, Complex.normSq_apply, add_comm]
+        using him
     ext k
     simpa using (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg ‖b k‖).1 hsum k
       (Finset.mem_univ k)
@@ -262,6 +267,19 @@ theorem det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero {M : Matrix n n ℂ
     apply Complex.ext
     · simpa [x] using congrFun hx k
     · simpa [y] using congrFun hy k)
+
+/-- The columns of a unitary matrix are orthonormal for `Re ⟪·, ·⟫`. -/
+theorem map_re_conjTranspose_mul_self_of_mem_unitaryGroup {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) : (Uᴴ * U).map Complex.re = 1 := by
+  rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hU,
+    Matrix.map_one _ Complex.zero_re Complex.one_re]
+
+/-- The columns of a unitary matrix are orthogonal for the symplectic form `Im ⟪·, ·⟫`. -/
+theorem map_im_conjTranspose_mul_self_of_mem_unitaryGroup {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) : (Uᴴ * U).map Complex.im = 0 := by
+  rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hU]
+  ext i j
+  by_cases h : i = j <;> simp [h]
 
 /-- A real matrix maps `ℝⁿ` into itself. -/
 theorem realImage_map_ofReal_le (N : Matrix n n ℝ) :

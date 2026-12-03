@@ -107,6 +107,7 @@ theorem complexToRealPi_symm_apply (a : ι ⊕ ι → ℝ) (i : ι) :
 pairing. -/
 theorem complexToRealPi_dotProduct_complexToRealPi (z w : ι → ℂ) :
     complexToRealPi ι z ⬝ᵥ complexToRealPi ι w = (star z ⬝ᵥ w).re := by
-  simp [dotProduct, Fintype.sum_sum_type, Complex.mul_re, Finset.sum_add_distrib]
+  simpa [EuclideanSpace.inner_eq_star_dotProduct, ofLp_complexToRealEuclidean, dotProduct_comm]
+    using inner_complexToRealEuclidean ι z w
 
 end TauCeti
