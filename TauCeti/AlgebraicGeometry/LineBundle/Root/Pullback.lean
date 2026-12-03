@@ -71,7 +71,7 @@ def pullback (f : X ⟶ Y) (L : InvertibleSheaf Y) (n : ℕ) :
 
 @[simp]
 lemma pullback_obj_lineBundle (f : X ⟶ Y) {L : InvertibleSheaf Y} {n : ℕ} (R : Root L n) :
-    ((pullback f L n).obj R).lineBundle = (InvertibleSheaf.pullback f).obj R.lineBundle := (rfl)
+    ((pullback f L n).obj R).lineBundle = (InvertibleSheaf.pullback f).obj R.lineBundle := rfl
 
 @[simp]
 lemma pullback_obj_powerIso (f : X ⟶ Y) {L : InvertibleSheaf Y} {n : ℕ} (R : Root L n) :
@@ -88,29 +88,15 @@ lemma pullback_map_left_iso (f : X ⟶ Y) {L : InvertibleSheaf Y} {n : ℕ} {R S
     (a : R ⟶ S) :
     ((pullback f L n).map a).left.iso = (InvertibleSheaf.pullback f).mapIso a.left.iso := (rfl)
 
-/-- The composite of two pullbacks of a root has the composite power isomorphism. -/
-private lemma pullback_obj_pullback_obj_powerIso (f : X ⟶ Y) (g : Y ⟶ Z) {L : InvertibleSheaf Z}
-    {n : ℕ} (R : Root L n) :
-    ((pullback f _ n).obj ((pullback g L n).obj R)).powerIso =
-      ((InvertibleSheaf.pullback g ⋙ InvertibleSheaf.pullback f).mapTensorPowIso
-          R.lineBundle n).symm ≪≫
-        (InvertibleSheaf.pullback g ⋙ InvertibleSheaf.pullback f).mapIso R.powerIso := by
-  refine (pullback_obj_powerIso f _).trans ((congrArg
-    (((InvertibleSheaf.pullback f).mapTensorPowIso ((InvertibleSheaf.pullback g).obj R.lineBundle)
-      n).symm ≪≫ (InvertibleSheaf.pullback f).mapIso ·) (pullback_obj_powerIso g R)).trans ?_)
-  rw [Functor.mapTensorPowIso_comp, Iso.trans_symm, Functor.mapIso_trans, Iso.trans_assoc]
-  -- `mapIso` of a composite functor is the composite of the two `mapIso`.
-  rfl
-
 /-- The comparison `(𝟙 X)^*M ≅ M` carries the power isomorphism of a root to that of its pullback
 along the identity. -/
 private lemma tensorPowMapIso_pullbackId {L : InvertibleSheaf X} {n : ℕ} (R : Root L n) :
     TauCeti.tensorPowMapIso ((InvertibleSheaf.pullbackId X).app R.lineBundle) n ≪≫ R.powerIso =
       ((pullback (𝟙 X) L n).obj R).powerIso ≪≫ (InvertibleSheaf.pullbackId X).app L := by
   have h := NatIso.tensorPowMapIso_app_trans_mapIso (InvertibleSheaf.pullbackId X) R.powerIso
-  rw [Functor.mapTensorPowIso_id, ← Iso.trans_assoc (Iso.symm _)] at h
-  exact h.trans (congrArg (· ≪≫ (InvertibleSheaf.pullbackId X).app L)
-    (pullback_obj_powerIso (𝟙 X) R).symm)
+  simp only [pullback_obj_powerIso, pullback_obj_lineBundle]
+  ext1
+  simpa using congrArg Iso.hom h
 
 /-- Pullback of roots along the identity morphism is the identity functor, after identifying the
 target `(𝟙 X)^*L` with `L`. -/
@@ -141,9 +127,10 @@ private lemma tensorPowMapIso_pullbackComp (f : X ⟶ Y) (g : Y ⟶ Z) {L : Inve
         ((pullback (f ≫ g) L n).obj R).powerIso =
       ((pullback f _ n).obj ((pullback g L n).obj R)).powerIso ≪≫
         (InvertibleSheaf.pullbackComp f g).app L := by
-  rw [pullback_obj_powerIso, pullback_obj_pullback_obj_powerIso]
-  exact (NatIso.tensorPowMapIso_app_trans_mapIso (InvertibleSheaf.pullbackComp f g)
-    R.powerIso).trans (Iso.trans_assoc _ _ _).symm
+  simp only [pullback_obj_powerIso, pullback_obj_lineBundle,
+    NatIso.tensorPowMapIso_app_trans_mapIso, Functor.mapTensorPowIso_comp]
+  ext1
+  simp
 
 /-- Successive pullbacks of roots along `g` and `f` are the pullback along `f ≫ g`, after
 identifying the target `f^*g^*L` with `(f ≫ g)^*L`. -/
@@ -175,10 +162,9 @@ private lemma pullback_obj_mapIso_powerIso (f : X ⟶ Y) {L K : InvertibleSheaf 
     (R : Root L n) :
     ((pullback f K n).obj ((mapIso e n).functor.obj R)).powerIso =
       ((pullback f L n).obj R).powerIso ≪≫ (InvertibleSheaf.pullback f).mapIso e := by
-  refine (pullback_obj_powerIso f _).trans (Eq.trans ?_ (congrArg
-    (· ≪≫ (InvertibleSheaf.pullback f).mapIso e) (pullback_obj_powerIso f R).symm))
-  rw [mapIso_powerIso, Functor.mapIso_trans]
-  exact (Iso.trans_assoc _ _ _).symm
+  simp only [pullback_obj_powerIso, pullback_obj_lineBundle, mapIso_powerIso, mapIso_lineBundle]
+  ext1
+  simp
 
 /-- Pullback of roots commutes with the equivalences of root groupoids induced by an isomorphism
 `e : L ≅ K` and by its pullback `f^*e`. -/
@@ -186,10 +172,10 @@ def mapIsoCompPullback (f : X ⟶ Y) {L K : InvertibleSheaf Y} (e : L ≅ K) (n 
     (mapIso e n).functor ⋙ pullback f K n ≅
       pullback f L n ⋙ (mapIso ((InvertibleSheaf.pullback f).mapIso e) n).functor :=
   natIsoMk (fun R ↦ Iso.refl ((InvertibleSheaf.pullback f).obj R.lineBundle))
-    (fun R ↦ (congrArg (· ≪≫ ((pullback f L n).obj R).powerIso ≪≫
-      (InvertibleSheaf.pullback f).mapIso e) (TauCeti.tensorPowMapIso_refl _ n)).trans
-        ((Iso.refl_trans _).trans (pullback_obj_mapIso_powerIso f e R).symm))
-    (fun _ _ _ ↦ (Iso.trans_refl _).trans (Iso.refl_trans _).symm)
+    (fun R ↦ by
+      simp only [Functor.comp_obj, mapIso_powerIso, pullback_obj_mapIso_powerIso,
+        TauCeti.tensorPowMapIso_refl, pullback_obj_lineBundle, mapIso_lineBundle, Iso.refl_trans])
+    (fun _ _ _ ↦ by ext1; simp)
 
 @[simp]
 lemma mapIsoCompPullback_hom_app_left_iso (f : X ⟶ Y) {L K : InvertibleSheaf Y} (e : L ≅ K) (n : ℕ)
@@ -211,12 +197,10 @@ def pullbackTrivialIso (f : X ⟶ Y) (n : ℕ) :
     (mapIso (InvertibleSheaf.pullbackTrivialIso f) n).functor.obj
       ((pullback f _ n).obj (trivial Y n)) ≅ trivial X n :=
   isoMk (InvertibleSheaf.pullbackTrivialIso f) (by
-    refine Eq.trans ?_ (congrArg (· ≪≫ InvertibleSheaf.pullbackTrivialIso f)
-      (pullback_obj_powerIso f (trivial Y n)).symm)
-    refine Eq.trans ?_ (Iso.trans_assoc _ _ _).symm
-    rw [powerIso_mk, powerIso_mk,
-      ← InvertibleSheaf.mapTensorPowIso_trivial_trans_tensorPowTrivialIso]
-    exact (Iso.symm_self_id_assoc _ _).symm)
+    simp only [mapIso_powerIso, pullback_obj_powerIso, pullback_obj_lineBundle, powerIso_mk,
+      lineBundle_mk]
+    rw [Iso.trans_assoc, ← InvertibleSheaf.mapTensorPowIso_trivial_trans_tensorPowTrivialIso]
+    simp)
 
 @[simp]
 lemma pullbackTrivialIso_hom_left_iso (f : X ⟶ Y) (n : ℕ) :
@@ -240,9 +224,10 @@ abbrev restriction {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) (
 def restrictionId (g : X ⟶ Y) (L : InvertibleSheaf Y) (n : ℕ) :
     restriction (Category.id_comp g) L n ≅ 𝟭 _ :=
   natIsoMk (fun R ↦ (InvertibleSheaf.pullbackId X).app R.lineBundle)
-    (fun R ↦ (tensorPowMapIso_pullbackId R).trans (congrArg
-      (((pullback (𝟙 X) _ n).obj R).powerIso ≪≫ ·)
-      (InvertibleSheaf.pullbackCompIsoOfEq_id g L).symm))
+    (fun R ↦ by
+      simpa only [Functor.comp_obj, Functor.id_obj, mapIso_powerIso, mapIso_lineBundle,
+        pullback_obj_lineBundle, InvertibleSheaf.pullbackCompIsoOfEq_id] using
+          tensorPowMapIso_pullbackId R)
     (fun _ _ a ↦ Iso.ext ((InvertibleSheaf.pullbackId X).hom.naturality a.left.iso.hom))
 
 @[simp]
@@ -259,6 +244,21 @@ lemma restrictionId_inv_app_left_iso (g : X ⟶ Y) (L : InvertibleSheaf Y) (n : 
       ((InvertibleSheaf.pullbackId X).app R.lineBundle).symm :=
   natIsoMk_inv_app_left_iso ..
 
+/-- The comparison `f^*g^*M ≅ (f ≫ g)^*M` identifies the power isomorphisms of the two-step
+restriction of a root and of its restriction along `f ≫ g`. -/
+private lemma tensorPowMapIso_restrictionComp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : X ⟶ Z}
+    {l : W ⟶ Z} (w : g ≫ h = k) (w' : f ≫ k = l) {L : InvertibleSheaf Z} {n : ℕ}
+    (R : Root ((InvertibleSheaf.pullback h).obj L) n) :
+    TauCeti.tensorPowMapIso ((InvertibleSheaf.pullbackComp f g).app R.lineBundle) n ≪≫
+        ((restriction (by rw [Category.assoc, w, w'] : (f ≫ g) ≫ h = l) L n).obj R).powerIso =
+      ((restriction w' L n).obj ((restriction w L n).obj R)).powerIso := by
+  have H := tensorPowMapIso_pullbackComp f g R
+  simp only [Functor.comp_obj, mapIso_powerIso, mapIso_lineBundle, pullback_obj_powerIso,
+    pullback_obj_lineBundle] at H ⊢
+  rw [← Iso.trans_assoc, H, Iso.trans_assoc, ← InvertibleSheaf.pullbackCompIsoOfEq_comp w w' L]
+  ext1
+  simp
+
 /-- Successive restrictions of roots along `g` and `f` are the restriction along `f ≫ g`, by the
 comparison `f^*g^*M ≅ (f ≫ g)^*M` of line bundles. -/
 def restrictionComp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : X ⟶ Z} {l : W ⟶ Z}
@@ -266,25 +266,7 @@ def restrictionComp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : X ⟶ Z} {l :
     restriction w L n ⋙ restriction w' L n ≅
       restriction (by rw [Category.assoc, w, w'] : (f ≫ g) ≫ h = l) L n :=
   natIsoMk (fun R ↦ (InvertibleSheaf.pullbackComp f g).app R.lineBundle)
-    (fun R ↦
-      have w'' : (f ≫ g) ≫ h = l := by rw [Category.assoc, w, w']
-      calc
-      _ = (((pullback f _ n).obj ((pullback g _ n).obj R)).powerIso ≪≫
-            (InvertibleSheaf.pullbackComp f g).app _) ≪≫
-              (InvertibleSheaf.pullbackCompIsoOfEq w'').app L :=
-        (Iso.trans_assoc _ _ _).symm.trans (congrArg
-          (· ≪≫ (InvertibleSheaf.pullbackCompIsoOfEq w'').app L)
-          (tensorPowMapIso_pullbackComp f g R))
-      _ = ((pullback f _ n).obj ((pullback g _ n).obj R)).powerIso ≪≫
-            (InvertibleSheaf.pullback f).mapIso ((InvertibleSheaf.pullbackCompIsoOfEq w).app L) ≪≫
-              (InvertibleSheaf.pullbackCompIsoOfEq w').app L :=
-        (Iso.trans_assoc _ _ _).trans (congrArg
-          (((pullback f _ n).obj ((pullback g _ n).obj R)).powerIso ≪≫ ·)
-          (InvertibleSheaf.pullbackCompIsoOfEq_comp w w' L).symm)
-      _ = _ := (Iso.trans_assoc _ _ _).symm.trans (congrArg
-        (· ≪≫ (InvertibleSheaf.pullbackCompIsoOfEq w').app L)
-        (pullback_obj_mapIso_powerIso f ((InvertibleSheaf.pullbackCompIsoOfEq w).app L)
-          ((pullback g _ n).obj R)).symm))
+    (fun R ↦ tensorPowMapIso_restrictionComp w w' R)
     (fun _ _ a ↦ Iso.ext ((InvertibleSheaf.pullbackComp f g).hom.naturality a.left.iso.hom))
 
 @[simp]
@@ -353,6 +335,8 @@ theorem restrictionComp_id_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f
 
 /-- The groupoids of `n`-th roots of the pullbacks of `L` to the schemes over `X`, with the
 restriction functors `Root.restriction`, as a pseudofunctor. -/
+-- The body is exposed since the statements of `pseudofunctor_map`, `pseudofunctor_mapId` and
+-- `pseudofunctor_mapComp` typecheck only when its values on objects and arrows unfold.
 @[expose]
 def pseudofunctor (L : InvertibleSheaf X) (n : ℕ) :
     LocallyDiscrete (Over X)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=

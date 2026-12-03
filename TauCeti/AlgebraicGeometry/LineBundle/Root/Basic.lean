@@ -70,7 +70,7 @@ abbrev mk (M : InvertibleSheaf X) (φ : TauCeti.tensorPow M n ≅ L) : Root L n 
 
 @[simp]
 lemma lineBundle_mk (M : InvertibleSheaf X) (φ : TauCeti.tensorPow M n ≅ L) :
-    (mk M φ).lineBundle = M := (rfl)
+    (mk M φ).lineBundle = M := rfl
 
 @[simp]
 lemma powerIso_mk (M : InvertibleSheaf X) (φ : TauCeti.tensorPow M n ≅ L) :
@@ -174,7 +174,7 @@ abbrev mapIso (e : L ≅ K) (n : ℕ) : Root L n ≌ Root K n :=
 
 @[simp]
 lemma mapIso_lineBundle (e : L ≅ K) (n : ℕ) (R : Root L n) :
-    ((mapIso e n).functor.obj R).lineBundle = R.lineBundle := (rfl)
+    ((mapIso e n).functor.obj R).lineBundle = R.lineBundle := rfl
 
 @[simp]
 lemma mapIso_powerIso (e : L ≅ K) (n : ℕ) (R : Root L n) :

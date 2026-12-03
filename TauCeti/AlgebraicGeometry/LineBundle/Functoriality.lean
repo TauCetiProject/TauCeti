@@ -211,20 +211,44 @@ def pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g =
     pullback g ⋙ pullback f ≅ pullback h :=
   pullbackComp f g ≪≫ eqToIso (congrArg pullback w)
 
+/-- Defining formula of `pullbackCompIsoOfEq`. -/
+theorem pullbackCompIsoOfEq_def {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) :
+    pullbackCompIsoOfEq w = pullbackComp f g ≪≫ eqToIso (congrArg pullback w) :=
+  (rfl)
+
+/-- The components of `pullbackCompIsoOfEq` are those of `pullbackComp`, followed by the transport
+along `f ≫ g = h`. -/
+@[simp]
+theorem pullbackCompIsoOfEq_hom_app {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (L : InvertibleSheaf Z) :
+    (pullbackCompIsoOfEq w).hom.app L =
+      (pullbackComp f g).hom.app L ≫ eqToHom (by rw [w]) := by
+  simp [pullbackCompIsoOfEq_def, eqToHom_app]
+
+/-- The inverse components of `pullbackCompIsoOfEq` are the transport along `f ≫ g = h`, followed
+by those of the inverse of `pullbackComp`. -/
+@[simp]
+theorem pullbackCompIsoOfEq_inv_app {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (L : InvertibleSheaf Z) :
+    (pullbackCompIsoOfEq w).inv.app L =
+      eqToHom (by rw [w]) ≫ (pullbackComp f g).inv.app L := by
+  simp [pullbackCompIsoOfEq_def, eqToHom_app]
+
 /-- For the triangle `f ≫ g = f ≫ g`, the comparison `pullbackCompIsoOfEq` is `pullbackComp`. -/
 @[simp]
 theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
-  simp [pullbackCompIsoOfEq]
+  simp [pullbackCompIsoOfEq_def]
 
 /-- For the triangle `𝟙 X ≫ g = g`, the comparison `pullbackCompIsoOfEq` is the identity
 comparison `pullbackId`. -/
+@[simp]
 theorem pullbackCompIsoOfEq_id (g : X ⟶ Y) (L : InvertibleSheaf Y) :
     (pullbackCompIsoOfEq (Category.id_comp g)).app L = (pullbackId X).app ((pullback g).obj L) := by
   ext1
   rw [← cancel_epi ((pullbackComp (𝟙 X) g).inv.app L), Iso.app_hom, Iso.app_hom,
     pullbackComp_id_comp]
-  simp [pullbackCompIsoOfEq, eqToHom_app]
+  simp
 
 /-- The comparisons `pullbackCompIsoOfEq` of two adjacent commutative triangles compose: comparing
 `f^*g^*h^*L` with the pullback along the composite `l` in two steps through `k = g ≫ h` agrees with
@@ -236,8 +260,8 @@ theorem pullbackCompIsoOfEq_comp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : 
         (pullbackCompIsoOfEq (by rw [Category.assoc, w, w'] : (f ≫ g) ≫ h = l)).app L := by
   subst w w'
   ext1
-  simp [pullbackCompIsoOfEq, ← cancel_epi ((pullback f).map ((pullbackComp g h).inv.app L)),
-    ← cancel_epi ((pullbackComp f (g ≫ h)).inv.app L), pullbackComp_assoc_assoc, eqToHom_app,
+  simp [← cancel_epi ((pullback f).map ((pullbackComp g h).inv.app L)),
+    ← cancel_epi ((pullbackComp f (g ≫ h)).inv.app L), pullbackComp_assoc_assoc,
     ← Functor.map_comp_assoc]
 
 /-- **Pullback commutes with tensor products of line bundles**: `f^*(L ⊗ K) ≅ f^*L ⊗ f^*K`. On
@@ -587,6 +611,7 @@ theorem pullbackTrivialIso_hom_hom (f : X ⟶ Y) :
   congr 2
 
 /-- Along the identity, `pullbackTrivialIso` is the identity comparison `pullbackId`. -/
+@[simp]
 theorem pullbackTrivialIso_id (X : Scheme.{u}) :
     pullbackTrivialIso (𝟙 X) = (pullbackId X).app (trivial X) := by
   have h : η (pullback (𝟙 X)) = (pullbackId X).hom.app (𝟙_ _) := by
