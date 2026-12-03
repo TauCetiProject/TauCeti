@@ -79,18 +79,21 @@ theorem one_lt_map_of_one_lt {R : Type*} [FunLike R L L] [RingHomClass R L L] (h
 
 end Valuation
 
-namespace TauCeti
+namespace Valuation
 
-/-- If a ring endomorphism `σ` of `Ω` satisfies the Frobenius congruence
-`A.valuation (σ x - x ^ q) < 1` on a valuation subring `A` and `A.valuation m = 1`, then
-`σ ζ = ζ ^ q` for every `m`-th root of unity `ζ`. -/
-theorem eq_pow_of_valuation_sub_pow_lt_one {Ω S : Type*} [Field Ω] [FunLike S Ω Ω]
-    [RingHomClass S Ω Ω] {A : ValuationSubring Ω} {σ : S} {m q : ℕ} {ζ : Ω}
-    (hm : A.valuation m = 1) (hζ : ζ ^ m = 1)
-    (hfrob : ∀ x ∈ A, A.valuation (σ x - x ^ q) < 1) : σ ζ = ζ ^ q := by
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
-  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← map_pow, hζ, map_one])
+/-- If a ring endomorphism `σ` of a commutative ring without zero divisors satisfies the Frobenius
+congruence `v (σ x - x ^ q) < 1` for all `x` with `v x ≤ 1` and `v m = 1`, then `σ ζ = ζ ^ q` for
+every `m`-th root of unity `ζ`. -/
+theorem eq_pow_of_valuation_sub_pow_lt_one {R Γ₀ S : Type*} [CommRing R] [NoZeroDivisors R]
+    [LinearOrderedCommMonoidWithZero Γ₀] [FunLike S R R] [RingHomClass S R R]
+    (v : Valuation R Γ₀) {σ : S} {m q : ℕ} {ζ : R} (hm : v m = 1) (hζ : ζ ^ m = 1)
+    (hfrob : ∀ x, v x ≤ 1 → v (σ x - x ^ q) < 1) : σ ζ = ζ ^ q := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    simp only [Nat.cast_zero, map_zero] at hm
+    exact (zero_le.trans_lt (hfrob 0 (by simp))).ne hm
+  exact v.eq_of_pow_eq_one_of_sub_lt_one (by rw [← map_pow, hζ, map_one])
     (by rw [pow_right_comm, hζ, one_pow]) hm
-    (hfrob ζ ((A.valuation_le_one_iff _).1 (A.valuation.map_eq_one_of_pow_eq_one hm0 hζ).le))
+    (hfrob ζ (v.map_eq_one_of_pow_eq_one hm0 hζ).le)
 
-end TauCeti
+end Valuation
