@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
-public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.FiberedCategory.Cleavage
 
 /-!
@@ -47,48 +47,39 @@ variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.
 
 /-- The pseudofunctor `𝒮ᵒᵖ ⥤ Cat` determined by a cleavage of a fibred functor `p`: it sends `S`
 to the fibre `Fiber p S`, a morphism `f` to the pullback functor `L.pullback f`, and its identity
-and composition isomorphisms are `L.pullbackId` and `L.pullbackComp`. -/
+and composition isomorphisms are `L.pullbackId` and `L.pullbackComp'`. -/
+-- The body is exposed so that the fibres and pullback functors are definitionally `Fiber p S`
+-- and `L.pullback f`, as needed to state the formulas for `pseudofunctorStrongTrans`.
 @[expose, simps! obj map mapId mapComp]
 noncomputable def pseudofunctor : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.{v₂, u₂} :=
-  LocallyDiscrete.mkPseudofunctor
-    (fun S ↦ Cat.of (Fiber p S.unop))
-    (fun f ↦ (L.pullback f.unop).toCatHom)
-    (fun S ↦ Cat.Hom.isoMk (L.pullbackId S.unop))
-    (fun f g ↦ Cat.Hom.isoMk (L.pullbackComp g.unop f.unop))
-    (fun _ _ _ ↦ by ext a; exact L.hom_ext (by simp))
-    (fun _ ↦ by ext a; exact L.hom_ext (by simp))
-    (fun _ ↦ by ext a; exact L.hom_ext (by simp))
+  LocallyDiscrete.mkCatPseudofunctor (obj := fun S ↦ Cat.of (Fiber p S.unop))
+    (fun f ↦ L.pullback f.unop) (fun S ↦ L.pullbackId S.unop)
+    (fun f g fg h ↦ L.pullbackComp' g.unop f.unop fg.unop (by rw [← h]; rfl))
+    (fun _ _ _ _ _ _ _ _ _ _ a ↦ L.pullbackComp'_hom_app_map_pullbackComp'_hom_app _ _ _ _ _ _
+      _ _ _ a)
+    (fun _ _ a ↦ L.pullbackComp'_hom_app_map_pullbackId_hom_app _ _ a)
+    (fun _ _ a ↦ L.pullbackComp'_hom_app_pullbackId_hom_app _ _ a)
 
 variable (L' : p.Cleavage)
 
 /-- The strong transformation between the pseudofunctors of two cleavages `L` and `L'`. Its
-components are identity functors and its naturality isomorphisms are `L.pullbackIso L'`. -/
+components are identity functors and its naturality isomorphisms are given by
+`L.pullbackIso L'`. -/
+-- The body is exposed so that the naturality isomorphisms can be stated with the identity
+-- components as endpoints.
 @[expose, simps app naturality]
 noncomputable def pseudofunctorStrongTrans :
     Pseudofunctor.StrongTrans L.pseudofunctor L'.pseudofunctor where
-  app S := 𝟙 _
-  naturality f := Cat.Hom.isoMk (L.pullbackIso L' f.as.unop)
-  -- The fibres of `L.pseudofunctor` and `L'.pseudofunctor` agree only after unfolding
-  -- `pseudofunctor`, so the bicategorical simp lemmas for `Cat` do not fire on the goals below.
-  -- In `Cat`, components of whiskerings are components or images under the functor, and the
-  -- unitors and associators have identity components, so each `change` restates the goal
-  -- componentwise with these identities made explicit.
-  naturality_naturality η := by
-    obtain rfl := LocallyDiscrete.eq_of_hom η
-    obtain rfl := Subsingleton.elim η (𝟙 _)
-    ext a
-    change 𝟙 _ ≫ (L.pullbackIso L' _).hom.app a = (L.pullbackIso L' _).hom.app a ≫ 𝟙 _
-    simp
-  naturality_id S := by
-    ext a
-    change (L.pullbackIso L' _).hom.app a ≫ (L'.pullbackId _).hom.app a =
-      (L.pullbackId _).hom.app a ≫ 𝟙 _ ≫ 𝟙 _
-    simpa using L.pullbackIso_hom_app_pullbackId_hom_app L' _ a
-  naturality_comp f g := by
-    ext a
-    change (L.pullbackIso L' _).hom.app a ≫ (L'.pullbackComp _ _).hom.app a =
-      (L.pullbackComp _ _).hom.app a ≫ 𝟙 _ ≫ (L.pullbackIso L' _).hom.app _ ≫ 𝟙 _ ≫
-        (L'.pullback _).map ((L.pullbackIso L' _).hom.app a) ≫ 𝟙 _
-    simpa using L.pullbackIso_hom_app_pullbackComp'_hom_app L' _ _ _ rfl a
+  app _ := 𝟙 _
+  naturality f := ρ_ _ ≪≫ Cat.Hom.isoMk (L.pullbackIso L' f.as.unop) ≪≫ (λ_ _).symm
+  naturality_naturality η :=
+    Pseudofunctor.naturality_naturality_of_locallyDiscrete L.pseudofunctor L'.pseudofunctor
+      (fun _ ↦ 𝟙 _) (fun f ↦ ρ_ _ ≪≫ Cat.Hom.isoMk (L.pullbackIso L' f.as.unop) ≪≫ (λ_ _).symm) η
+  naturality_id S :=
+    Cat.rightUnitor_trans_leftUnitor_symm_naturality_id _ _ _
+      (L.pullbackIso_hom_app_pullbackId_hom_app L' S.as.unop)
+  naturality_comp f g :=
+    Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp _ _ _ _ _
+      (L.pullbackIso_hom_app_pullbackComp'_hom_app L' g.as.unop f.as.unop _ _)
 
 end CategoryTheory.Functor.Cleavage
