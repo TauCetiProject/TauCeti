@@ -200,9 +200,9 @@ theorem TendstoInOuterDistribution.limsup_measure_preimage_le [HasOuterApproxClo
     refine ENNReal.ofReal_le_ofReal (outerIntegral_mono (fun ω ↦ ?_)
       ⟨fun _ ↦ 1, measurable_const, integrable_const 1, fun ω ↦ ?_⟩
       ⟨0, integrable_zero _ _ _, .of_forall fun ω ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) ω⟩)
-    · by_cases hω : ω ∈ X i ⁻¹' F
-      · simp [hω, hg, HasOuterApproxClosed.apprSeq_apply_eq_one hF n hω]
-      · simp [hω, hg]
+    · simpa only [hg, NNReal.coe_indicator, NNReal.coe_one, ← indicator_comp_right,
+        Function.comp_def, Pi.one_def] using
+        (NNReal.coe_le_coe.mpr (HasOuterApproxClosed.indicator_le_apprSeq hF n (X i ω)))
     · simpa [hg] using HasOuterApproxClosed.apprSeq_apply_le_one hF n (X i ω)
   have hlim := (ENNReal.continuous_ofReal.tendsto _).comp (h g)
   calc limsup (fun i ↦ μ i (X i ⁻¹' F)) l
