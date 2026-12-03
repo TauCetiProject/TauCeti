@@ -274,13 +274,9 @@ private theorem denseRange_subtype_liftSubmodule_of_admissible (hE : 0 < Module.
     (hqr₁ : 2 * (q₁⁻¹).toReal + Module.finrank ℝ E * (r₁⁻¹).toReal = Module.finrank ℝ E / 2) :
     DenseRange (liftSubmodule E p₁ r₁' I).subtype := by
   refine denseRange_subtype_liftSubmodule ((ENNReal.HolderConjugate.ne_top_iff_ne_one p₁ q₁).2 ?_)
-    ((ENNReal.HolderConjugate.ne_top_iff_ne_one r₁' r₁).2 ?_)
-  · rintro rfl
-    norm_num at hq₁
-  · intro h
-    have := two_le_of_admissible_of_finrank_pos hE (ENNReal.HolderConjugate.ne_zero r₁ r₁') hqr₁
-    rw [h] at this
-    norm_num at this
+    (ne_top_of_admissible hE hqr₁)
+  rintro rfl
+  norm_num at hq₁
 
 /-- The energy bound `sup_t ‖∫_{s < t} S(t - s) (1_I F)(s) ds‖₂ ≤ C ‖F‖_{L^{p₁}(I; L^{r₁'})}` on
 the forcings with an integrable `L²`-valued representative. -/
@@ -418,12 +414,8 @@ theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_le {q r : ℝ≥0∞}
           C * ‖Φ‖ₑ := by
   rcases eq_or_ne r 0 with rfl | hr0
   · exact ⟨0, fun _ _ ↦ by simp [eLpNorm_exponent_zero (Lp.aestronglyMeasurable _)]⟩
-  have hr2 := two_le_of_admissible_of_finrank_pos hE hr0 hqr
   -- Test against `L^p_t L^{r'}_x` with `p` and `r'` the Hölder conjugates of `q` and `r`.
-  have hq' := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hq)
-  have hr' := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
-  have := hq'.symm
-  have := hr'.symm
+  obtain ⟨_, _⟩ := holderConjugate_inv_one_sub_inv_of_admissible hE hq hr0 hqr
   obtain ⟨C, hC⟩ :=
     exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le_of_integrable
       (p := (1 - q⁻¹)⁻¹) (r' := (1 - r⁻¹)⁻¹) (p₁ := p₁) (r₁' := r₁') hE hq hn hqr hq₁ hn₁ hqr₁
@@ -529,7 +521,8 @@ The constant does not depend on `I`. For `I ⊆ [0, ∞)`, `u` is the solution o
 `u(0) = f`, on `[0, ∞)`, given by Duhamel's formula for forcings with an integrable `L²`-valued
 representative (`TauCeti.schrodingerDuhamel_eq_sub_smul_schrodingerRetardedL`); so with
 `I = [0, T]` this bounds `‖u‖_{L^q([0, T]; L^r)}` uniformly in `T`, and with `I = [0, ∞)` it bounds
-`‖u‖_{L^q([0, ∞); L^r)}`. For forcings with an integrable `L²`-valued representative it is
+`‖u‖_{L^q([0, ∞); L^r)}`. With the time norm restricted to an interval `I ⊆ [0, ∞)` containing `0`,
+for forcings with an integrable `L²`-valued representative, it recovers
 `TauCeti.exists_eLpNorm_eLpNorm_schrodingerDuhamel_le`. -/
 theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_sub_smul_schrodingerRetardedL_le
     {q r : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E) (hq : 2 ≤ q)

@@ -49,6 +49,10 @@ pair, is in `TauCeti.Analysis.PDE.Schrodinger.Endpoint`.
   homogeneous estimate on the line at `(4, ∞)`, in weak form.
 * `TauCeti.two_le_of_admissible`, `TauCeti.ne_top_of_admissible`: an admissible pair has `2 ≤ r`,
   so the Hölder conjugate `r'` is finite.
+* `TauCeti.holderConjugate_inv_one_sub_inv_of_admissible`: the Hölder conjugates of the exponents
+  of an admissible pair.
+* `TauCeti.one_lt_half_finrank_of_eq_two`: the endpoint condition `n ≥ 3` as the decay rate
+  `n / 2 > 1` of the dispersive estimate.
 * `TauCeti.exists_enorm_integral_schrodingerPropagator_neg_le`: the dual estimate in every
   dimension.
 * `TauCeti.exists_enorm_integral_inner_schrodingerPropagator_le`: the homogeneous estimate in
@@ -187,16 +191,37 @@ theorem two_le_of_admissible (hq : 0 < q) (hr0 : r ≠ 0)
     (by simpa [div_eq_mul_inv] using hqr)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The Hölder conjugate `r'` of the space exponent of an admissible pair `2 / q + n / r = n / 2`
-with `0 < q` is finite, since `2 ≤ r`. -/
-theorem ne_top_of_admissible (hq : 0 < q)
-    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+/-- In dimension `n ≥ 1`, the Hölder conjugate `r'` of the space exponent of an admissible pair
+`2 / q + n / r = n / 2`, with any time exponent `q`, including `q = ∞`, is finite, since
+`2 ≤ r`. -/
+theorem ne_top_of_admissible {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
     r' ≠ ∞ :=
   (ENNReal.HolderConjugate.ne_top_iff_ne_one r' r).2 fun h ↦ by
-    have := two_le_of_admissible (E := E) hq
-      (ENNReal.HolderConjugate.ne_zero r r') hqr
+    have := two_le_of_admissible_of_finrank_pos hE (ENNReal.HolderConjugate.ne_zero r r') hqr
     rw [h] at this
     norm_num at this
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension `n ≥ 1`, the exponents of an admissible pair `(q, r)` with `r ≠ 0` are at least
+`1`, so `(1 - q⁻¹)⁻¹` and `(1 - r⁻¹)⁻¹` are their Hölder conjugates: the exponents of the dual
+Strichartz space `L^{q'}_t L^{r'}_x`. -/
+theorem holderConjugate_inv_one_sub_inv_of_admissible {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hq : 2 ≤ q) (hr0 : r ≠ 0)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    ((1 - q⁻¹)⁻¹).HolderConjugate q ∧ ((1 - r⁻¹)⁻¹).HolderConjugate r :=
+  ⟨(ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hq)).symm,
+    (ENNReal.HolderConjugate.inv_one_sub_inv'
+      (one_le_two.trans (two_le_of_admissible_of_finrank_pos hE hr0 hqr))).symm⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The endpoint condition `n ≥ 3` of an admissible pair with time exponent `q = 2`, in terms of the
+decay rate `n / 2` of the dispersive estimate, as the abstract Strichartz theorems take it. -/
+theorem one_lt_half_finrank_of_eq_two {q : ℝ≥0∞} (hn : q = 2 → 2 < Module.finrank ℝ E) :
+    q = 2 → 1 < (Module.finrank ℝ E : ℝ) / 2 :=
+  fun h ↦ by
+    have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn h
+    linarith
 
 /-- In every dimension `n`, the time pairings `S(s) S(t)* = S(s - t)` of the Schrödinger
 propagator decay from `L^{r'}` to `L^r` like `|s - t| ^ (-2 / q)` along an admissible pair
