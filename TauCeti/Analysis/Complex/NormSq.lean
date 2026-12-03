@@ -17,7 +17,8 @@ on the real line, the set of points with the same power with respect to both, is
 when the centres are distinct, and it contains every intersection point of the two circles. This
 file also records on which side of a second circle the points of such a circle lie, and that a
 real point of a circle centred at a real point `m` lies on the sphere of the same centre and
-radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
+radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the square of the
+extended norm `‖w‖ₑ` through `normSq` (`Complex.enorm_sq_eq_ofReal_normSq`).
 
 ## Main results
 
@@ -38,6 +39,7 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
   `2 |re z| / R`.
 * `Complex.sqrt_sq_add_sq_le_norm_add_mul_I`: a lower bound from a nonnegative real-coordinate
   margin at a fixed imaginary height.
+* `Complex.enorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
 -/
 
 public section
@@ -144,6 +146,10 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
   apply (Real.sqrt_le_left (norm_nonneg _)).mpr
   rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   nlinarith only [ha, hac, sq_abs c]
+
+/-- The square of the extended norm of a complex number is its squared norm, in `ℝ≥0∞`. -/
+theorem enorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), normSq_eq_norm_sq]
 
 end Complex
 

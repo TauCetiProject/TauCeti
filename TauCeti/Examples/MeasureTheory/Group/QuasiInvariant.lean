@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Checks for quasi-invariant measures
@@ -75,15 +76,14 @@ def z₀ : UpperHalfPlane :=
 `z₀ = 0.4 + 1.3 i` is `|2 - z₀|⁻⁴ = 16/289`. -/
 theorem density_specialLinearGroup_example :
     (‖(g₀ 0 0 : ℂ) - g₀ 1 0 * z₀‖ₑ ^ 4)⁻¹ = ENNReal.ofReal (16 / 289) := by
-  rw [Complex.inv_enorm_pow_four (by norm_num [g₀, z₀, Complex.ext_iff])]
-  norm_num [g₀, z₀, Complex.normSq_apply]
+  rw [(by norm_num : 4 = 2 * 2), pow_mul, Complex.enorm_sq_eq_ofReal_normSq]
+  norm_num [g₀, z₀, Complex.normSq_apply, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_inv_of_pos]
 
 /-- Negative control: the Jacobian factor `|c z + d|⁻⁴` of `g₀` itself, instead of `g₀⁻¹`, is not
 the density at `z₀`. -/
 theorem density_specialLinearGroup_example_ne :
     (‖(g₀ 1 0 : ℂ) * z₀ + g₀ 1 1‖ₑ ^ 4)⁻¹ ≠ ENNReal.ofReal (16 / 289) := by
-  rw [Complex.inv_enorm_pow_four (by norm_num [g₀, z₀, Complex.ext_iff]), Ne,
-    ENNReal.ofReal_eq_ofReal_iff (by positivity) (by norm_num)]
-  norm_num [g₀, z₀, Complex.normSq_apply]
+  rw [(by norm_num : 4 = 2 * 2), pow_mul, Complex.enorm_sq_eq_ofReal_normSq]
+  norm_num [g₀, z₀, Complex.normSq_apply, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_inv_of_pos]
 
 end TauCeti.QuasiInvariantChecks
