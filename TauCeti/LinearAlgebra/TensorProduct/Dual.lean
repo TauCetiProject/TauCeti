@@ -62,6 +62,32 @@ theorem cupProduct_apply {M N₁ N₂ : Type*} [AddCommMonoid M] [Module R M] [A
   rw [cupProduct, compr₂_apply, TensorProduct.mk_apply, comp_apply, h, dualMap_apply',
     comp_assoc]
 
+/-- **The cup product with a linear form on the left.** For a linear form `ε` on `N₁`, the cup
+product `ε ∪ b` along `Δ` is `b` composed with `(ε ⊗ 1) ∘ Δ : M → R ⊗ N₂ ≃ N₂`. In particular `ε`
+is a left unit for the cup product when `(ε ⊗ 1) ∘ Δ` is the identity, a left counit law for
+`Δ`. -/
+theorem cupProduct_apply_eq_comp_lid_rTensor {M N₁ N₂ : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂] (Δ : M →ₗ[R] N₁ ⊗[R] N₂)
+    (ε : N₁ →ₗ[R] R) (b : N₂ →ₗ[R] R) :
+    Δ.cupProduct ε b = b ∘ₗ (TensorProduct.lid R N₂).toLinearMap ∘ₗ ε.rTensor N₂ ∘ₗ Δ := by
+  have h : mul' R R ∘ₗ TensorProduct.map ε b =
+      b ∘ₗ (TensorProduct.lid R N₂).toLinearMap ∘ₗ ε.rTensor N₂ :=
+    TensorProduct.ext' fun _ _ ↦ by simp
+  rw [cupProduct_apply, ← comp_assoc, h, comp_assoc, comp_assoc]
+
+/-- **The cup product with a linear form on the right.** For a linear form `ε` on `N₂`, the cup
+product `a ∪ ε` along `Δ` is `a` composed with `(1 ⊗ ε) ∘ Δ : M → N₁ ⊗ R ≃ N₁`. In particular `ε`
+is a right unit for the cup product when `(1 ⊗ ε) ∘ Δ` is the identity, a right counit law for
+`Δ`. -/
+theorem cupProduct_apply_eq_comp_rid_lTensor {M N₁ N₂ : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂] (Δ : M →ₗ[R] N₁ ⊗[R] N₂)
+    (a : N₁ →ₗ[R] R) (ε : N₂ →ₗ[R] R) :
+    Δ.cupProduct a ε = a ∘ₗ (TensorProduct.rid R N₁).toLinearMap ∘ₗ ε.lTensor N₁ ∘ₗ Δ := by
+  have h : mul' R R ∘ₗ TensorProduct.map a ε =
+      a ∘ₗ (TensorProduct.rid R N₁).toLinearMap ∘ₗ ε.lTensor N₁ :=
+    TensorProduct.ext' fun _ _ ↦ by simp [mul_comm]
+  rw [cupProduct_apply, ← comp_assoc, h, comp_assoc, comp_assoc]
+
 end LinearMap
 
 namespace TensorProduct
@@ -85,7 +111,7 @@ theorem dualDistribEquiv_map_symm_dualMap_apply (α : E ≃ₗ[R] E') (β : F �
       dualDistribEquiv R E F ψ ((congr α β).symm.toLinearMap t) := by
   have hα : α.symm.dualMap.toLinearMap = α.symm.toLinearMap.dualMap := by ext; simp
   have hβ : β.symm.dualMap.toLinearMap = β.symm.toLinearMap.dualMap := by ext; simp
-  simpa only [← toLinearMap_dualDistribEquiv, LinearEquiv.coe_coe, LinearMap.comp_apply,
+  simpa only [← toLinearMap_dualDistribEquiv, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
     LinearMap.dualMap_apply, congr_symm, toLinearMap_congr, hα, hβ] using
     congr($(LinearMap.dualDistrib_comp_map_dualMap α.symm.toLinearMap β.symm.toLinearMap) ψ t)
 

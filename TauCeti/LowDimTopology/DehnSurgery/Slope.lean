@@ -328,6 +328,13 @@ theorem slopeEquivStd_apply (s : Slope (ℤ × ℤ)) : slopeEquivStd s = Slope.v
 @[simp]
 theorem slopeEquivStd_symm_apply (x : OnePoint ℚ) : slopeEquivStd.symm x = slopeOfValue x := (rfl)
 
+/-- Two primitive classes of `ℤ × ℤ` have the same value in `ℚ ∪ {∞}` exactly when they agree up
+to sign. -/
+theorem slopeValue_eq_slopeValue_iff {v w : ℤ × ℤ} (hv : IsPrimitive v) (hw : IsPrimitive w) :
+    slopeValue v = slopeValue w ↔ v = w ∨ v = -w := by
+  rw [← Slope.value_mk v hv, ← Slope.value_mk w hw, ← slopeEquivStd_apply, ← slopeEquivStd_apply,
+    slopeEquivStd.apply_eq_iff_eq, Slope.mk_eq_mk_iff]
+
 /-! ### Change of basis
 
 `GL₂(ℤ)` acts on the classes `(p, q)` of `ℤ × ℤ` as on column vectors, and through its image in

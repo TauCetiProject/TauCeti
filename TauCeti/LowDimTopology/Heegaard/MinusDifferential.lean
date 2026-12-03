@@ -142,6 +142,14 @@ theorem mapRange_toLaurent_mem_minusLattice (d : H.Generator →₀ (ZMod 2)[X])
     Finsupp.mapRange toLaurent (map_zero _) d ∈ H.minusLattice :=
   mem_minusLattice_iff_exists.mpr ⟨d, rfl⟩
 
+/-- Replacing the basepoints of the diagram does not change `CF⁻` inside `CF^∞`: the lattice only
+depends on the generators. -/
+@[simp]
+theorem minusLattice_withBasepoints {B : Type*} (b : B → Region) :
+    (H.withBasepoints b).minusLattice = H.minusLattice := by
+  ext c
+  rw [mem_minusLattice_iff, mem_minusLattice_iff]
+
 end Lattice
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
@@ -383,6 +391,11 @@ exactly when the minus differential vanishes (`minusDifferential_eq_zero_iff`). 
 theorem infinityDifferential_eq_zero_iff :
     H.infinityDifferential χ = 0 ↔ ∀ x y, H.minusCoefficient χ x y = 0 :=
   Finsupp.linearCombination_equivFunOnFinite_symm_eq_zero_iff.trans (by simp)
+
+/-- When the minus differential vanishes, so does the infinity differential. -/
+theorem infinityDifferential_eq_zero_of_minusDifferential_eq_zero
+    (h : H.minusDifferential χ = 0) : H.infinityDifferential χ = 0 :=
+  infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h)
 
 /-- On chains with polynomial coefficients the infinity differential is the minus differential:
 including `CF⁻` into `CF^∞` intertwines the two differentials. -/

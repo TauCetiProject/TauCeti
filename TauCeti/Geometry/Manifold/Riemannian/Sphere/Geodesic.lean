@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Immersion
@@ -20,7 +21,8 @@ For orthogonal unit vectors `p, q`, the curve `cos(t) p + sin(t) q` is a unit-sp
 geodesic for the native round metric. Its ambient acceleration is minus its position,
 so the Gauss formula makes its intrinsic acceleration zero. Uniqueness identifies these
 curves with the Riemannian exponential map, without a completeness assumption or a change
-from the sphere's native manifold structure.
+from the sphere's native manifold structure. In dimension two every point of the unit circle
+lies on the great circle through any orthonormal pair (`exists_mem_Ioc_sphereGreatCircle_eq`).
 
 Consequently every maximal geodesic is defined on all of `ℝ` (`geodesicInterval_sphere`), the
 exponential domain is the whole tangent space (`expDomain_sphere`), and for every tangent vector
@@ -73,6 +75,35 @@ def sphereGreatCircle (p q : sphere (0 : E) 1) (hpq : inner ℝ (p : E) (q : E) 
     sphereGreatCircle p q hpq (Real.pi / 2) = q := by
   ext
   simp
+
+/-- The inner product of a point of a great circle with its first defining vector. -/
+theorem inner_sphereGreatCircle_left (p q : sphere (0 : E) 1)
+    (hpq : inner ℝ (p : E) (q : E) = 0) (θ : ℝ) :
+    inner ℝ (sphereGreatCircle p q hpq θ : E) (p : E) = Real.cos θ := by
+  rw [real_inner_comm]
+  simp [inner_add_right, real_inner_smul_right, hpq]
+
+/-- On a two-dimensional inner product space, every point of the unit circle lies on the great
+circle through orthogonal unit vectors `p` and `q`, at an angle in `(-π, π]`. -/
+theorem exists_mem_Ioc_sphereGreatCircle_eq (hE : finrank ℝ E = 2)
+    (p q : sphere (0 : E) 1) (hpq : inner ℝ (p : E) (q : E) = 0) (x : sphere (0 : E) 1) :
+    ∃ θ ∈ Ioc (-Real.pi) Real.pi, sphereGreatCircle p q hpq θ = x := by
+  have hon : Orthonormal ℝ ![(p : E), (q : E)] := by
+    rw [orthonormal_iff_ite]
+    intro i j
+    fin_cases i <;> fin_cases j <;>
+      simp [norm_eq_of_mem_sphere, hpq, real_inner_comm]
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  -- The complex coordinate `z` of `x` in the orthonormal basis `(p, q)` has norm `1`.
+  let b := OrthonormalBasis.mk hon
+    (hon.linearIndependent.span_eq_top_of_card_eq_finrank' (by simp [hE])).ge
+  let e := Complex.isometryOfOrthonormal b
+  have hz : ‖e.symm x‖ = 1 := by rw [e.symm.norm_map, norm_eq_of_mem_sphere]
+  refine ⟨(e.symm x).arg, Complex.arg_mem_Ioc _, ?_⟩
+  ext
+  conv_rhs => rw [← e.apply_symm_apply (x : E), Complex.isometryOfOrthonormal_apply,
+    ← Complex.norm_mul_cos_arg, ← Complex.norm_mul_sin_arg, hz, one_mul, one_mul]
+  simp [b]
 
 /-- Great circles are analytic in their angle parameter. -/
 theorem contMDiff_sphereGreatCircle (p q : sphere (0 : E) 1)

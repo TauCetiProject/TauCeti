@@ -66,13 +66,15 @@ theorem exists_pos_cfc_indicator_Icc_eq_starProjection_ker_of_isFredholm
           Module.finrank 𝕜 (cfc ((Icc (-a) a).indicator (1 : ℝ → ℝ)) S).range =
             Module.finrank 𝕜 T.ker := by
   obtain ⟨c₀, hc₀, hgap₀⟩ :=
-    hT.exists_pos_spectrum_inter_Ioo_subset_of_isClosed_range hF.isClosed_range
-  rw [spectrum.preimage_algebraMap] at hgap₀
+    hT.isStarNormal.exists_pos_spectrum_inter_ball_subset_of_isClosed_range hF.isClosed_range
   -- Shrinking the gap below `ε` keeps it a gap.
   set c := min c₀ ε
   have hc : 0 < c := lt_min hc₀ hε
-  have hgap : spectrum ℝ T ∩ Ioo (-c) c ⊆ {0} := fun r hr ↦
-    hgap₀ ⟨hr.1, by linarith [hr.2.1, min_le_left c₀ ε], by linarith [hr.2.2, min_le_left c₀ ε]⟩
+  have hgap : spectrum ℝ T ∩ Ioo (-c) c ⊆ {0} := fun r hr ↦ by
+    have hr₀ : ‖algebraMap ℝ 𝕜 r‖ < c₀ := by
+      rw [RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, abs_lt]
+      exact ⟨by linarith [hr.2.1, min_le_left c₀ ε], by linarith [hr.2.2, min_le_left c₀ ε]⟩
+    simpa using hgap₀ ⟨spectrum.algebraMap_mem 𝕜 hr.1, mem_ball_zero_iff.2 hr₀⟩
   refine ⟨c / 2, by positivity, by linarith [min_le_right c₀ ε], ?_⟩
   have hfr : frontier (Icc (-(c / 2)) (c / 2)) = {-(c / 2), c / 2} := frontier_Icc (by linarith)
   have hsub : spectrum ℝ T ∩ Icc (-(c / 2)) (c / 2) ⊆ {0} := fun r hr ↦
