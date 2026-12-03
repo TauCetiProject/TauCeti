@@ -11,8 +11,8 @@ public import TauCeti.GroupTheory.DoubleCoset.Basic
 /-!
 # Twisted conjugation and double cosets
 
-`MonoidHom.twistedConjugate_mul_mem_doubleCoset_iff` shows that the twisted conjugates
-by `g * i` and `g` belong to the same `I`-double coset if both `i` and `σ i` lie in `I`.
+When `i ∈ H` and `σ i ∈ K`, `MonoidHom.twistedConjugate_mul_mem_doubleCoset_iff`
+shows that twisted conjugation by `g * i` and by `g` gives the same membership test in `H w K`.
 -/
 
 public section
@@ -21,13 +21,14 @@ namespace MonoidHom
 
 variable {G : Type*} [Group G]
 
-/-- Right multiplication of the conjugating element by `i ∈ I` preserves membership
-in any `I`-double coset when `σ i` also lies in `I`. -/
-theorem twistedConjugate_mul_mem_doubleCoset_iff {σ : G →* G} {I : Subgroup G}
-    {i : G} (hi : i ∈ I) (hσi : σ i ∈ I) (b w g : G) :
-    σ.twistedConjugate b (g * i) ∈ DoubleCoset.doubleCoset w I I ↔
-      σ.twistedConjugate b g ∈ DoubleCoset.doubleCoset w I I := by
+/-- Right multiplication of the conjugating element by `i ∈ H` preserves membership
+in the double coset `H w K` when `σ i ∈ K`. This is not a simp lemma:
+use it explicitly with the two subgroup membership proofs. -/
+theorem twistedConjugate_mul_mem_doubleCoset_iff {σ : G →* G} {H K : Subgroup G}
+    {i : G} (hi : i ∈ H) (hσi : σ i ∈ K) (b w g : G) :
+    σ.twistedConjugate b (g * i) ∈ DoubleCoset.doubleCoset w H K ↔
+      σ.twistedConjugate b g ∈ DoubleCoset.doubleCoset w H K := by
   rw [twistedConjugate_mul, DoubleCoset.mul_mem_doubleCoset_iff_right hσi,
-    DoubleCoset.mul_mem_doubleCoset_iff (I.inv_mem hi)]
+    DoubleCoset.mul_mem_doubleCoset_iff (H.inv_mem hi)]
 
 end MonoidHom
