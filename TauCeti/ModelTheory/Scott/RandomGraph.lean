@@ -128,9 +128,7 @@ theorem nonempty_iso [Countable V] [Countable W] (hG : G.HasExtensionProperty)
     (hH : H.HasExtensionProperty) : Nonempty (G ≃g H) := by
   let := G.structure
   let := H.structure
-  obtain ⟨e⟩ := countable_potentialIso_iff_iso.mp (hG.potentialIso hH)
-  -- In `SimpleGraph.structure` the adjacency symbol on `![a, b]` is interpreted as `Adj a b`.
-  exact ⟨⟨e.toEquiv, fun {a b} => e.map_rel Language.adj ![a, b]⟩⟩
+  exact nonempty_languageEquiv_iff.mp (countable_potentialIso_iff_iso.mp (hG.potentialIso hH))
 
 /-- Every graph with the extension property, of any cardinality, has internal Scott rank one. -/
 theorem internalScottRank_eq_one (hG : G.HasExtensionProperty) :

@@ -129,12 +129,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The covariant derivative -/
 
+/-- **The Leibniz rule for the covariant derivative**: for a function `α` and a spinor field `u`,
+both differentiable at `x`, `∇_v (α u) = (∇_a α)(v) u + α dᵥu`, where `α` carries the connection
+and `u` is differentiated with the trivial connection. -/
+theorem covariantDeriv_smul {α : V → ℂ} {u : V → W} (hα : DifferentiableAt ℝ α x)
+    (hu : DifferentiableAt ℝ u x) (v : V) :
+    covariantDeriv b (fun y ↦ α y • u y) x v =
+      covariantDeriv b α x v • u x + α x • fderiv ℝ u x v := by
+  rw [covariantDeriv_apply, fderiv_fun_smul hα hu, covariantDeriv_apply]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  abel
+
 /-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
 theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W)
     (v : V) :
     covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
-  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
-  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  simpa using covariantDeriv_smul (b := b) hα (differentiableAt_const u₀) v
 
 /-! ### Second covariant derivatives and the curvature -/
 
