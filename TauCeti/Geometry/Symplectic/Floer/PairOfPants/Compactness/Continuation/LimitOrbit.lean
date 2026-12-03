@@ -45,9 +45,10 @@ each whole end: the end loops `t ↦ v(φ_q(±s, t))` converge to a single orbit
 (`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_pantsContinuation`). So
 these orbits are the asymptotic orbits of the limit configuration, independent of the sequence of
 heights. The Hamiltonian vector fields of the components of `K_L` are then `C³` in the charts
-(`TauCeti.Floer.contMDiffAt_pairOfPantsContinuationPerturbation_prod`), so by elliptic regularity
-the `C¹` limit is `C³` off `Z`, and a `C³` finite-energy Floer solution with cylindrical data on a
-closed manifold converges along each end
+(`contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`), so by elliptic regularity the `C¹` limit is `C³` off
+`Z`, and a `C³` finite-energy Floer solution with cylindrical data on a closed manifold converges
+along each end
 (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed`). Unlike the sequence version, this
 uses the inner Hamiltonians `G_q`: elliptic regularity on the necks needs them `C⁴`.
