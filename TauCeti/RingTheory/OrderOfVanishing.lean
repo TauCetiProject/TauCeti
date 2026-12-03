@@ -32,6 +32,8 @@ point".
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
   orders;
+* `TauCeti.length_quotient_span_pow_eq`: `R ⧸ (x ^ n)` has `n` times the length of `R ⧸ (x)` for a
+  non-zero-divisor `x`;
 * `TauCeti.Ring.isUnit_iff_ordFrac_one`: `x` is a unit exactly when `Ring.ordFrac R x = 1`; this
   extends Mathlib's `Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing` to Noetherian domains
   of dimension at most one.
@@ -144,6 +146,13 @@ theorem support_ord_subset {B : Type*} [CommRing B] (b : B) :
   intro m hm
   by_contra hbm
   exact hm (Ring.ord_of_isUnit ((IsLocalization.AtPrime.isUnit_to_map_iff _ _ b).2 hbm))
+
+/-- For a non-zero-divisor `x`, the quotient `R ⧸ (x ^ n)` has `n` times the length of `R ⧸ (x)`:
+`Ring.ord_pow` read through the definition of `Ring.ord`. -/
+theorem length_quotient_span_pow_eq {R : Type*} [CommRing R] {x : R}
+    (hx : x ∈ nonZeroDivisors R) (n : ℕ) :
+    Module.length R (R ⧸ Ideal.span {x ^ n}) = n * Module.length R (R ⧸ Ideal.span {x}) := by
+  rw [← Ring.ord, Ring.ord_pow hx, nsmul_eq_mul, Ring.ord]
 
 section LocalLengthDecomposition
 

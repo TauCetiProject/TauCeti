@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Determinant
+import TauCeti.RingTheory.OrderOfVanishing
 
 /-!
 # Colength bounds and lengths
@@ -146,8 +147,8 @@ theorem _root_.Module.End.IsOntoUpToColength.exists_length_quotient_le {p : O} {
     ∃ l : ℕ, l ≤ c ∧ Module.length O (M ⧸ (M.map y ⊔ p ^ n • M).comap M.subtype) ≤
       l * Module.length O (O ⧸ Ideal.span {p}) := by
   obtain ⟨-, l, hl, hl_dvd⟩ := Module.End.isOntoUpToColength_iff.1 h_onto
-  refine ⟨l, hl, (hl_dvd.length_quotient_le (pow_ne_zero l hp)).trans_eq ?_⟩
-  rw [← Ring.ord, Ring.ord_pow (mem_nonZeroDivisors_of_ne_zero hp), nsmul_eq_mul, Ring.ord]
+  exact ⟨l, hl, (hl_dvd.length_quotient_le (pow_ne_zero l hp)).trans_eq
+    (TauCeti.length_quotient_span_pow_eq (mem_nonZeroDivisors_of_ne_zero hp) l)⟩
 
 end KrullDimLE
 
@@ -181,7 +182,7 @@ theorem colengthDvd_of_length_quotient_le
         = Module.length O (LinearMap.range g) := g.quotKerEquivRange.length_eq
       _ ≤ Module.length O (M ⧸ N.comap M.subtype) :=
           Module.length_le_of_injective _ (injective_subtype _)
-      _ ≤ addVal O z := by rwa [← Ring.ord, Ring.ord_eq_addVal] at h
+      _ ≤ addVal O z := length_quotient_span_singleton_eq_addVal z ▸ h
   obtain ⟨m, hm⟩ := exists_matrix_span_range_row_eq (LinearMap.ker g)
     (ne_top_of_le_ne_top (mt addVal_eq_top_iff.1 hz) hlen)
   refine ⟨m, ?_, fun i ↦ ?_⟩
@@ -191,13 +192,14 @@ theorem colengthDvd_of_length_quotient_le
 
 /-- **Colength and length.** Over a discrete valuation ring, the colength of `N` in `M` divides
 `z` exactly when `M / (M ∩ N)` has length at most that of `O / (z)`, that is, at most the
-valuation of `z` (`Ring.ord_eq_addVal`). For `z = 0` both sides hold. -/
+valuation of `z` (`IsDiscreteValuationRing.length_quotient_span_singleton_eq_addVal`). For
+`z = 0` both sides hold. -/
 theorem colengthDvd_iff_length_quotient_le :
     M.ColengthDvd N z ↔
       Module.length O (M ⧸ N.comap M.subtype) ≤ Module.length O (O ⧸ Ideal.span {z}) := by
   refine ⟨fun h ↦ ?_, colengthDvd_of_length_quotient_le⟩
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [← Ring.ord, Ring.ord_eq_addVal, addVal_zero]
+  · rw [length_quotient_span_singleton_eq_addVal, addVal_zero]
     exact le_top
   · exact h.length_quotient_le hz
 
@@ -221,11 +223,8 @@ theorem isOntoUpToColength_iff_length_quotient_le {p : O} {n : ℕ} {c : ℝ} (h
     y.IsOntoUpToColength M p n c ↔ M.map y ≤ M ∧
       Module.length O (M ⧸ (M.map y ⊔ p ^ n • M).comap M.subtype) ≤
         ⌊c⌋₊ * Module.length O (O ⧸ Ideal.span {p}) := by
-  have hlen (l : ℕ) : Module.length O (O ⧸ Ideal.span {p ^ l}) =
-      l * Module.length O (O ⧸ Ideal.span {p}) := by
-    rw [← Ring.ord, ← Ring.ord, Ring.ord_eq_addVal, Ring.ord_eq_addVal, AddValuation.map_pow,
-      nsmul_eq_mul]
-  simp only [isOntoUpToColength_iff, colengthDvd_iff_length_quotient_le, hlen]
+  simp only [isOntoUpToColength_iff, colengthDvd_iff_length_quotient_le,
+    IsDiscreteValuationRing.length_quotient_span_pow_eq]
   refine and_congr_right fun _ ↦ ⟨fun ⟨l, hl, h⟩ ↦ h.trans ?_, fun h ↦ ⟨⌊c⌋₊, Nat.floor_le hc, h⟩⟩
   gcongr
   exact_mod_cast Nat.le_floor hl
