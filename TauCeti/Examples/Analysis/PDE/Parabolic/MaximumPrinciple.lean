@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Trigonometric
 
 /-!
-# The parabolic maximum principle on `e^{-t} sin x` and on `u = t`
+# The parabolic maximum principle on `e^{-t} sin x`, on `u = t` and on `t sin x`
 
 This file runs the weak maximum and minimum principles for the heat operator `∂ₜ - Δ`
 (`TauCeti.le_of_deriv_le_laplacian_le_parabolicBoundary`,
-`TauCeti.ge_of_laplacian_le_deriv_ge_parabolicBoundary`) on two explicit functions on the cylinder
+`TauCeti.ge_of_laplacian_le_deriv_ge_parabolicBoundary`) on three explicit functions on the cylinder
 `[0, T] × [0, π]`. Its parabolic boundary is the bottom `{0} × [0, π]` together with the lateral
 side `[0, T] × {0, π}`; the top `{T} × (0, π)` is not part of it.
 
@@ -172,8 +171,7 @@ theorem not_forall_le_of_laplacian_le_deriv_le_parabolicBoundary {T : ℝ} (hT :
     (fun t ht x hx => by
       rw [interior_Icc] at hx
       have hs := Real.sin_pos_of_pos_of_lt_pi hx.1 hx.2
-      have hΔ := laplacian_const_mul_sin_const_mul t 1 x
-      simp only [one_mul, one_pow, neg_one_mul] at hΔ
+      have hΔ : Δ (fun y => t * Real.sin y) x = -(t * Real.sin x) := by simp
       rw [hΔ]
       simp only [deriv_mul_const_field', deriv_id'', one_mul]
       nlinarith [ht.1])
