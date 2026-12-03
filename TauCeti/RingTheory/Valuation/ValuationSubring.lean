@@ -45,6 +45,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
   dominating it.
+* `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
+  is maximal among proper subrings, by Mathlib’s `ValuationSubring.ofLE` and
+  `ValuationSubring.eq_of_lt`; `ValuationSubring.toSubring_ofLE` identifies the underlying overring.
 * `ValuationSubring.isLocalHom_restrict`: a valuation subring dominates its pullback.
 * `ValuationSubring.comap_eq_of_map_maximalIdeal_le`: a valuation subring `W` of `L` pulls back to
   a valuation subring `V` of `K` when `V` maps through a ring `S` into `W`, with its maximal ideal
@@ -148,6 +151,21 @@ every nonunit of `A` is a nonunit of `B`, then `A = B`. -/
 theorem eq_of_le_of_nonunits_le {A B : ValuationSubring K} (h : A ≤ B)
     (h' : A.nonunits ≤ B.nonunits) : A = B :=
   nonunits_injective (le_antisymm h' (nonunits_le_nonunits.mpr h))
+
+/-- The subring underlying the valuation subring obtained by extending `R` to `S`. -/
+@[simp] theorem toSubring_ofLE (R : ValuationSubring K) (S : Subring K) (h : R.toSubring ≤ S) :
+    (R.ofLE S h).toSubring = S := rfl
+
+/-- A proper valuation subring of Krull dimension at most one is maximal among proper subrings
+of the ambient field. -/
+theorem isCoatom_toSubring (A : ValuationSubring K) [Ring.KrullDimLE 1 A] (hA : A ≠ ⊤) :
+    IsCoatom A.toSubring := by
+  refine ⟨fun h ↦ hA (toSubring_injective (h.trans toSubring_top.symm)), fun S hS ↦ ?_⟩
+  have hsub : A.toSubring < (A.ofLE S hS.le).toSubring := by
+    rwa [toSubring_ofLE]
+  have hlt : A < A.ofLE S hS.le :=
+    SetLike.coe_ssubset_coe.mp (SetLike.coe_ssubset_coe.mpr hsub)
+  rw [← toSubring_ofLE A S hS.le, A.eq_of_lt hlt, toSubring_top]
 
 /-- The inclusion of a pulled-back valuation subring `A.comap f` into `A` is a local
 homomorphism: a valuation subring dominates its pullback. -/
