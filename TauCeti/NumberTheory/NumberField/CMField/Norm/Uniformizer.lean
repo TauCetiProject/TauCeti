@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
@@ -56,11 +56,8 @@ theorem exists_mul_ringOfIntegersComplexConj_eq {E : Type*} [Field E]
     [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ζ₇ : E} (h₇ : IsPrimitiveRoot ζ₇ 7)
     (b : ℤ) :
     ∃ z : 𝓞 E, z * ringOfIntegersComplexConj E z = ((1 + b * (2 + 8 * b) : ℤ) : 𝓞 E) := by
-  let η : 𝓞 E := ⟨ζ₇, h₇.isIntegral (by decide)⟩
-  have hη_val : algebraMap (𝓞 E) E η = ζ₇ := RingOfIntegers.map_mk _ _
-  have hη : IsPrimitiveRoot η 7 :=
-    IsPrimitiveRoot.of_map_of_injective (f := algebraMap (𝓞 E) E)
-      (hη_val.symm ▸ h₇) Subtype.val_injective
+  let η : 𝓞 E := h₇.toInteger
+  have hη : IsPrimitiveRoot η 7 := h₇.toInteger_isPrimitiveRoot
   obtain ⟨hadd, hmul⟩ := add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven hη
   refine ⟨1 + 2 * (b : 𝓞 E) * -(η + η ^ 2 + η ^ 4), ?_⟩
   rw [map_add, map_one, map_mul, map_mul, map_ofNat, map_intCast]
