@@ -58,9 +58,11 @@ from the Hodge star, and the frame formula is the local model of the Witten Lapl
 critical point where the metric is Euclidean. The computation has the same shape as the frame
 formula `TauCeti.euclideanWittenLaplacian_apply` for the coordinate operators acting on
 coefficient families; here the operators are those of the Hodge star and act on the forms
-themselves. The proof expands `δ_t d_t` and `d_t δ_t` as double sums over the frame and uses the
-anticommutation relation `ι_{eⱼ} ε_{eᵢ} + ε_{eᵢ} ι_{eⱼ} = ⟪eⱼ, eᵢ⟫`
-(`TauCeti.curryLeftFlipL_wedgeCovector_add`) together with the symmetry of second derivatives.
+themselves. The two versions are identified, in the coordinates of an orthonormal frame, in
+`TauCeti.Analysis.Calculus.WittenLaplacian.Coordinates`. The proof expands `δ_t d_t` and `d_t δ_t`
+as double sums over the frame and uses the anticommutation relation
+`ι_{eⱼ} ε_{eᵢ} + ε_{eᵢ} ι_{eⱼ} = ⟪eⱼ, eᵢ⟫` (`TauCeti.curryLeftFlipL_wedgeCovector_add`) together
+with the symmetry of second derivatives.
 
 ## References
 

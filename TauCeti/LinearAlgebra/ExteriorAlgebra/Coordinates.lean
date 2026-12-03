@@ -26,7 +26,13 @@ coordinate vectors:
 In coordinates `εᵢ` moves the coefficient of `s` to `insert i s` and `ιᵢ` moves the coefficient of
 `s` to `s.erase i`, each with the shuffle sign `TauCeti.ExteriorAlgebra.basisEraseSign` that moves
 `i` to the front (`Module.Basis.exteriorCreation_apply`, `Module.Basis.exteriorContraction_apply`).
-They satisfy the canonical anticommutation relation `εᵢ ιⱼ + ιⱼ εᵢ = δᵢⱼ`
+So they depend only on the index type of the basis, not on the basis itself
+(`Module.Basis.exteriorCreation_eq_exteriorCreation`,
+`Module.Basis.exteriorContraction_eq_exteriorContraction`). The coordinates of an element of `⋀ⁿ M`
+are its coordinates in the basis `b.exteriorPower n` at the index sets of cardinality `n`, and
+vanish at the others (`Module.Basis.exteriorAlgebra_repr_coe`,
+`Module.Basis.exteriorAlgebra_repr_coe_of_card_ne`).
+The operators satisfy the canonical anticommutation relation `εᵢ ιⱼ + ιⱼ εᵢ = δᵢⱼ`
 (`Module.Basis.exteriorCreation_mul_exteriorContraction_add_swap`), creations anticommute among
 themselves (`Module.Basis.exteriorCreation_mul_exteriorCreation_add_swap`), so a double sum
 `∑ⱼ ∑ᵢ εⱼ εᵢ Xⱼᵢ` with symmetric coefficients vanishes
@@ -146,6 +152,49 @@ theorem exteriorContraction_apply (i : I) (φ : Finset I → R) (s : Finset I) :
         simp [this]
       · rfl
     · simp
+
+/-- **Exterior creation in coordinates does not depend on the basis**: it only moves coefficients
+between index sets, with shuffle signs (`Module.Basis.exteriorCreation_apply`). -/
+theorem exteriorCreation_eq_exteriorCreation {M' : Type*} [AddCommGroup M'] [Module R M']
+    (b' : Module.Basis I R M') (i : I) : b.exteriorCreation i = b'.exteriorCreation i :=
+  LinearMap.ext fun φ ↦ funext fun s ↦ by simp only [exteriorCreation_apply]
+
+/-- **Exterior contraction in coordinates does not depend on the basis**: it only moves
+coefficients between index sets, with shuffle signs (`Module.Basis.exteriorContraction_apply`). -/
+theorem exteriorContraction_eq_exteriorContraction {M' : Type*} [AddCommGroup M'] [Module R M']
+    (b' : Module.Basis I R M') (i : I) : b.exteriorContraction i = b'.exteriorContraction i :=
+  LinearMap.ext fun φ ↦ funext fun s ↦ by simp only [exteriorContraction_apply]
+
+omit [Fintype I] in
+/-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** at an index set of cardinality `n`
+are its coordinates in the basis `b.exteriorPower n` of `⋀ⁿ M`. -/
+theorem exteriorAlgebra_repr_coe {n : ℕ} (x : ⋀[R]^n M) (s : Set.powersetCard I n) :
+    b.ExteriorAlgebra.repr x s = (b.exteriorPower n).repr x s := by
+  classical
+  have h := (b.exteriorPower n).ext
+    (f₁ := Finsupp.lapply (s : Finset I) ∘ₗ b.ExteriorAlgebra.repr.toLinearMap ∘ₗ
+      (⋀[R]^n M).subtype)
+    (f₂ := Finsupp.lapply s ∘ₗ (b.exteriorPower n).repr.toLinearMap) fun t ↦ by
+      simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+        Finsupp.lapply_apply, ← ExteriorAlgebra.basis_eq_coe_basis, Basis.repr_self,
+        Finsupp.single_apply, Subtype.val_inj]
+  exact LinearMap.congr_fun h x
+
+omit [Fintype I] in
+/-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** vanish at every index set whose
+cardinality is not `n`. -/
+theorem exteriorAlgebra_repr_coe_of_card_ne {n : ℕ} (x : ⋀[R]^n M) {s : Finset I}
+    (hs : s.card ≠ n) : b.ExteriorAlgebra.repr x s = 0 := by
+  classical
+  have h := (b.exteriorPower n).ext
+    (f₁ := Finsupp.lapply s ∘ₗ b.ExteriorAlgebra.repr.toLinearMap ∘ₗ (⋀[R]^n M).subtype)
+    (f₂ := 0) fun t ↦ by
+      have hts : (t : Finset I) ≠ s := fun h ↦ hs (h ▸ t.property)
+      simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+        Finsupp.lapply_apply, ← ExteriorAlgebra.basis_eq_coe_basis, Basis.repr_self,
+        Finsupp.single_apply, ite_eq_right hts,
+        LinearMap.zero_apply]
+  exact LinearMap.congr_fun h x
 
 /-- **The canonical anticommutation relation**: `εᵢ ιⱼ + ιⱼ εᵢ` is the identity when `i = j` and
 zero otherwise. -/
