@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Limits of towers of rings
@@ -20,16 +21,17 @@ receives a unique ring homomorphism from every ring with compatible homomorphism
 (`TauCeti.IsRingTowerLimit.liftRingHom`), so two limits of one tower are isomorphic
 (`TauCeti.IsRingTowerLimit.ringEquiv`).
 
-The main result is unit reflection. Suppose every transition is surjective and its kernel consists
-of nilpotent elements; the kernels need not be nilpotent ideals. Then an element of the limit is a
-unit as soon as its image in some `Aₙ`, for instance in `A₀`, is one
+The main result is unit reflection. Suppose every transition reflects units (`IsLocalHom`). Then
+an element of the limit is a unit as soon as its image in some `Aₙ`, for instance in `A₀`, is one
 (`TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`). Hence every projection `R → Aₙ` is a local
 homomorphism and its kernel lies in the Jacobson radical of `R`
-(`TauCeti.IsRingTowerLimit.ker_le_jacobson`). In particular every maximal left ideal of `R`
-contains the kernel of `R → A₀` (`Ring.jacobson_le_of_isMaximal`), so every residue field of a
-commutative limit is reached through `A₀`. This is what lets a bound on the residue fibres of a
-complex over `A₀` control the residue fibres of a complex over the limit, in the effectivity of
-compatible systems of perfect complexes.
+(`TauCeti.IsRingTowerLimit.ker_le_jacobson`). This applies when every transition is surjective and
+its kernel consists of nilpotent elements; the kernels need not be nilpotent ideals
+(`TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π_of_isNilpotent_ker`). In particular every maximal
+left ideal of `R` contains the kernel of `R → A₀` (`Ring.jacobson_le_of_isMaximal`), so every
+residue field of a commutative limit is reached through `A₀`. This is what lets a bound on the
+residue fibres of a complex over `A₀` control the residue fibres of a complex over the limit, in
+the effectivity of compatible systems of perfect complexes.
 
 The hypothesis must include the first transition `A₁ → A₀`. For a field `k` the tower
 `k[t] ⧸ (tⁿ)` has limit `k[[t]]` and first term `A₀ = 0`; the kernel of `A₁ = k → A₀` contains
@@ -48,10 +50,13 @@ the non-nilpotent `1`, and `t` maps to a unit of `A₀` without being a unit of 
 ## Main results
 
 * `TauCeti.isRingTowerLimit_ringTowerLimit`: the compatible sequences form a limit.
-* `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`: in a tower of surjections with kernels of
-  nilpotent elements, an element of the limit is a unit exactly when its image in `Aₙ` is.
+* `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`: in a tower whose transitions reflect units, an
+  element of the limit is a unit exactly when its image in `Aₙ` is.
 * `TauCeti.IsRingTowerLimit.isLocalHom`: the projections of such a limit are local homomorphisms.
 * `TauCeti.IsRingTowerLimit.ker_le_jacobson`: their kernels lie in the Jacobson radical.
+* `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π_of_isNilpotent_ker`,
+  `TauCeti.IsRingTowerLimit.ker_le_jacobson_of_isNilpotent_ker`: the same for a tower of
+  surjections whose kernels consist of nilpotent elements.
 
 ## References
 
@@ -85,6 +90,7 @@ def ringTowerLimit : Subring (∀ n, A n) where
   neg_mem' hx n := by simp [hx n]
 
 variable {τ} in
+@[simp]
 theorem mem_ringTowerLimit {x : ∀ n, A n} :
     x ∈ ringTowerLimit τ ↔ ∀ n, τ n (x (n + 1)) = x n :=
   Iff.rfl
@@ -184,27 +190,23 @@ theorem π_ringEquiv_symm {R' : Type*} [Ring R'] {π' : ∀ n, R' →+* A n}
 
 section Units
 
-variable (hsurj : ∀ n, Function.Surjective (τ n))
-  (hnil : ∀ n, ∀ x ∈ RingHom.ker (τ n), IsNilpotent x)
-include hsurj hnil
+variable (hloc : ∀ n, IsLocalHom (τ n))
+include hloc
 
-/-- In a tower of surjections with kernels of nilpotent elements, an element of the limit has a
-unit image in `Aₙ` exactly when it has a unit image in `A₀`. -/
+/-- In a tower whose transitions reflect units, an element of the limit has a unit image in `Aₙ`
+exactly when it has a unit image in `A₀`. -/
 theorem isUnit_π_iff_isUnit_π_zero (n : ℕ) (r : R) : IsUnit (π n r) ↔ IsUnit (π 0 r) := by
   induction n with
   | zero => rfl
-  | succ n ih =>
-    have := Ring.isLocalHom_of_ker_isNilpotent (hsurj n) (hnil n)
-    rw [← ih, ← h.τ_π n r, isUnit_map_iff (τ n)]
+  | succ n ih => rw [← ih, ← h.τ_π n r, isUnit_map_iff (τ n)]
 
-/-- **Unit reflection**: in a tower of surjections with kernels of nilpotent elements, an element
-of the limit is a unit exactly when its image in `Aₙ` is a unit, for any single `n`. The kernels
-need not be nilpotent ideals. -/
+/-- **Unit reflection**: in a tower whose transitions reflect units, an element of the limit is a
+unit exactly when its image in `Aₙ` is a unit, for any single `n`. The transitions need not be
+surjective. -/
 theorem isUnit_iff_isUnit_π (n : ℕ) (r : R) : IsUnit r ↔ IsUnit (π n r) := by
   refine ⟨fun hr => hr.map (π n), fun hr => ?_⟩
   have hu (m : ℕ) : IsUnit (π m r) :=
-    (h.isUnit_π_iff_isUnit_π_zero hsurj hnil m r).2
-      ((h.isUnit_π_iff_isUnit_π_zero hsurj hnil n r).1 hr)
+    (h.isUnit_π_iff_isUnit_π_zero hloc m r).2 ((h.isUnit_π_iff_isUnit_π_zero hloc n r).1 hr)
   -- The inverses of the coordinates `π m r` are compatible, so they are the coordinates of an
   -- element `s`, which is then a two-sided inverse of `r`.
   have hinv (m : ℕ) : τ m ↑(hu (m + 1)).unit⁻¹ = ↑(hu m).unit⁻¹ := by
@@ -215,18 +217,38 @@ theorem isUnit_iff_isUnit_π (n : ℕ) (r : R) : IsUnit r ↔ IsUnit (π n r) :=
   · rw [map_mul, π_lift, IsUnit.mul_val_inv, map_one]
   · rw [map_mul, π_lift, IsUnit.val_inv_mul, map_one]
 
-/-- The projections of the limit of a tower of surjections with kernels of nilpotent elements are
-local homomorphisms. -/
+/-- The projections of the limit of a tower whose transitions reflect units are local
+homomorphisms. -/
 theorem isLocalHom (n : ℕ) : IsLocalHom (π n) where
-  map_nonunit r := (h.isUnit_iff_isUnit_π hsurj hnil n r).2
+  map_nonunit r := (h.isUnit_iff_isUnit_π hloc n r).2
 
-/-- The kernel of each projection of the limit of a tower of surjections with kernels of nilpotent
-elements lies in the Jacobson radical of the limit. -/
+/-- The kernel of each projection of the limit of a tower whose transitions reflect units lies in
+the Jacobson radical of the limit. -/
 theorem ker_le_jacobson (n : ℕ) : RingHom.ker (π n) ≤ Ring.jacobson R := fun x hx =>
   Ring.mem_jacobson_iff_isUnit_one_add_mul_left.2 fun y =>
-    (h.isUnit_iff_isUnit_π hsurj hnil n _).2 (by simp [(RingHom.mem_ker).1 hx])
+    (h.isUnit_iff_isUnit_π hloc n _).2 (by simp [(RingHom.mem_ker).1 hx])
 
 end Units
+
+section IsNilpotentKer
+
+variable (hsurj : ∀ n, Function.Surjective (τ n)) (hnil : ∀ n x, τ n x = 0 → IsNilpotent x)
+include hsurj hnil
+
+/-- **Unit reflection** in a tower of surjections whose kernels consist of nilpotent elements: an
+element of the limit is a unit exactly when its image in `Aₙ` is a unit. The kernels need not be
+nilpotent ideals. -/
+theorem isUnit_iff_isUnit_π_of_isNilpotent_ker (n : ℕ) (r : R) : IsUnit r ↔ IsUnit (π n r) :=
+  h.isUnit_iff_isUnit_π
+    (fun m => (τ m).isLocalHom_of_surjective_of_isNilpotent_ker (hsurj m) (hnil m)) n r
+
+/-- In a tower of surjections whose kernels consist of nilpotent elements, the kernel of each
+projection of the limit lies in the Jacobson radical of the limit. -/
+theorem ker_le_jacobson_of_isNilpotent_ker (n : ℕ) : RingHom.ker (π n) ≤ Ring.jacobson R :=
+  h.ker_le_jacobson
+    (fun m => (τ m).isLocalHom_of_surjective_of_isNilpotent_ker (hsurj m) (hnil m)) n
+
+end IsNilpotentKer
 
 end IsRingTowerLimit
 

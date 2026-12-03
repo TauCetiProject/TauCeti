@@ -36,8 +36,7 @@ mechanism behind the left-right symmetry of the radical, proved in
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_of_ker_le_jacobson`: a surjective ring homomorphism whose kernel lies
-  in the Jacobson radical is local; `TauCeti.Ring.isLocalHom_of_ker_isNilpotent` is the case
-  of a kernel of nilpotent elements.
+  in the Jacobson radical is local.
 * `TauCeti.Ring.isLocalHom_mk_jacobson`: units lift modulo the Jacobson radical.
 * `TauCeti.Ring.instNontrivialQuotientJacobson`: the quotient of a nontrivial ring by its Jacobson
   radical is nontrivial.
@@ -156,13 +155,6 @@ theorem isLocalHom_of_ker_le_jacobson {S : Type*} [Ring S] {f : R →+* S}
     have hr : a * (b * ↑u⁻¹) = 1 := by rw [← mul_assoc, ← hu, Units.mul_inv]
     have hl : (↑v⁻¹ * b) * a = 1 := by rw [mul_assoc, ← hv, Units.inv_mul]
     exact isUnit_iff_exists_and_exists.mpr ⟨⟨_, hr⟩, ⟨_, hl⟩⟩
-
-/-- A surjective ring homomorphism whose kernel consists of nilpotent elements is local: the kernel
-is a two-sided ideal of nilpotent elements, hence lies in the Jacobson radical. -/
-theorem isLocalHom_of_ker_isNilpotent {S : Type*} [Ring S] {f : R →+* S}
-    (hf : Function.Surjective f) (h : ∀ x ∈ RingHom.ker f, IsNilpotent x) : IsLocalHom f :=
-  isLocalHom_of_ker_le_jacobson hf fun _ hx =>
-    mem_jacobson_of_forall_isNilpotent_mul fun y => h _ (Ideal.mul_mem_left _ y hx)
 
 variable (R) in
 /-- **Units lift modulo the Jacobson radical**: the quotient map `R → R ⧸ J(R)` is a local
