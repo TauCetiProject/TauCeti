@@ -31,8 +31,9 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
-valuation, have valuation `1` and are closed under products, inverses, quotients and powers. A
-root of unity of order `m` with `v m = 1` is congruent to `1` only if it is `1`:
+valuation, have valuation `1` and are closed under products, inverses, quotients and powers. Two
+roots of unity of order `m` with `v m = 1` are congruent modulo the maximal ideal only if they are
+equal (in particular, one is congruent to `1` only if it is `1`):
 
 * `Valuation.map_eq_one_of_sub_one_lt_one`: if `v (x - 1) < 1`, then `v x = 1`.
 * `Valuation.map_mul_sub_one_lt_one`, `Valuation.map_inv_sub_one_lt_one`,
@@ -40,6 +41,8 @@ root of unity of order `m` with `v m = 1` is congruent to `1` only if it is `1`:
   inverses, quotients and powers.
 * `Valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one`: in a ring without zero divisors, if
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
+* `Valuation.eq_of_pow_eq_one_of_sub_lt_one`: in a commutative ring without zero divisors, two
+  `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 -/
 
 public section
