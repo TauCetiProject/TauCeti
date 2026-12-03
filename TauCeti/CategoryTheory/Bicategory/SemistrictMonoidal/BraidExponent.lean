@@ -19,9 +19,11 @@ has exponent `g * f`, its inverse exponent `-(g * f)`, and
 soon as both strand bundles are nonempty.
 
 Replacing each strand by `k` parallel strands and multiplying every exponent by an integer `c`
-is a strict 2-functor `TauCeti.BraidExponent.scale k c` commuting with tensoring by the object.
-It preserves the tensorator, and so is a structure-preserving map of semistrict monoidal
-2-categories, exactly when `c = k ^ 2`
+is a strict 2-functor `TauCeti.BraidExponent.scale k c`. For every `c` it commutes with left and
+right tensoring by the object (`TauCeti.BraidExponent.tensorLeft_comp_scale` and
+`TauCeti.BraidExponent.tensorRight_comp_scale`), and with a single object it preserves the tensor
+product of objects and its unit. It preserves the tensorator, and so is a structure-preserving
+map of semistrict monoidal 2-categories, exactly when `c = k ^ 2`
 (`TauCeti.BraidExponent.exists_toStrictPseudofunctor_eq_scale_iff`): `m` strands crossing `n`
 strands become `k * m` strands crossing `k * n`. The structure-preserving map for `c = k ^ 2` is
 the `k`-cabling `TauCeti.BraidExponent.cable k`, in which each crossing becomes `k ^ 2` crossings.
@@ -65,22 +67,6 @@ theorem tensorator_hom_ne_eqToHom (f : a ⟶ b) (g : c ⟶ d) (hf : BraidExponen
 
 section Cabling
 
-variable {f g f' g' : a ⟶ b}
-
-/-- 2-morphisms of the one-object bicategory of braids modulo exponent sum with equal endpoints
-are heterogeneously equal when their exponents agree. -/
-theorem heq_of_exponent_eq (hf : f = f') (hg : g = g') {η : f ⟶ g} {η' : f' ⟶ g'}
-    (h : Hom.exponent η = Hom.exponent η') : η ≍ η' := by
-  subst hf hg
-  exact heq_of_eq (hom_ext h)
-
-/-- Heterogeneously equal 2-morphisms of the one-object bicategory of braids modulo exponent sum
-with equal endpoints have the same exponent. -/
-theorem exponent_eq_of_heq (hf : f = f') (hg : g = g') {η : f ⟶ g} {η' : f' ⟶ g'}
-    (h : η ≍ η') : Hom.exponent η = Hom.exponent η' := by
-  subst hf hg
-  rw [eq_of_heq h]
-
 /-- The strict 2-functor replacing each strand by `k` parallel strands and multiplying the
 exponent of every braid by `c`. -/
 def scale (k : ℕ) (c : ℤ) :
@@ -105,6 +91,32 @@ theorem scale_map₂_exponent (k : ℕ) (c : ℤ) {a b : MonoidalSingleObj Braid
     {f g : a ⟶ b} (η : f ⟶ g) : Hom.exponent ((scale k c).map₂ η) = c * Hom.exponent η :=
   (rfl)
 
+/-- For every `c`, `scale k c` intertwines left tensoring by `s` with left tensoring by its
+image: tensoring by an object is the identity of the one-object bicategory. -/
+theorem tensorLeft_comp_scale (k : ℕ) (c : ℤ) (s : MonoidalSingleObj BraidExponent) :
+    (tensorLeft s).comp (scale k c) = (scale k c).comp (tensorLeft ((scale k c).obj s)) :=
+  StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+
+/-- For every `c`, `scale k c` intertwines right tensoring by `t` with right tensoring by its
+image: tensoring by an object is the identity of the one-object bicategory. -/
+theorem tensorRight_comp_scale (k : ℕ) (c : ℤ) (t : MonoidalSingleObj BraidExponent) :
+    (tensorRight t).comp (scale k c) = (scale k c).comp (tensorRight ((scale k c).obj t)) :=
+  StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+
+/-- `scale k c` preserves the tensorator of `f` and `g` exactly when multiplying its exponent by
+`c` agrees with multiplying it by `k ^ 2`, the effect of scaling both strand bundles by `k`. -/
+theorem scale_map₂_tensorator_hom_heq_iff (k : ℕ) (c : ℤ)
+    {a b a' b' : MonoidalSingleObj BraidExponent} (f : a ⟶ b) (g : a' ⟶ b') :
+    (scale k c).map₂ (tensorator f g).hom ≍
+        (tensorator ((scale k c).map f) ((scale k c).map g)).hom ↔
+      c * (BraidExponent.strands g * BraidExponent.strands f) =
+        (k : ℤ) ^ 2 * (BraidExponent.strands g * BraidExponent.strands f) := by
+  refine (heq_iff_exponent_eq (BraidExponent.ext (Nat.mul_add k _ _))
+    (BraidExponent.ext (Nat.mul_add k _ _))).trans ?_
+  simp only [scale_map₂_exponent, tensorator_hom_exponent, scale_map_strands]
+  push_cast
+  rw [mul_mul_mul_comm, ← sq]
+
 /-- The `k`-cabling of braids modulo exponent sum, replacing each strand by `k` parallel strands,
 as a structure-preserving map of semistrict monoidal 2-categories. Each crossing becomes `k ^ 2`
 crossings. -/
@@ -118,20 +130,16 @@ def cable (k : ℕ) :
   map_tensorRightMap _ _ := HEq.rfl
   map₂_tensorLeftMap₂ _ _ _ _ _ _ := HEq.rfl
   map₂_tensorRightMap₂ _ _ := HEq.rfl
-  map₂_tensorator_hom f g := heq_of_exponent_eq (BraidExponent.ext (Nat.mul_add k _ _))
-    (BraidExponent.ext (Nat.mul_add k _ _)) (by
-      rw [scale_map₂_exponent, tensorator_hom_exponent, tensorator_hom_exponent, scale_map_strands,
-        scale_map_strands]
-      push_cast
-      ring)
+  map₂_tensorator_hom f g := (scale_map₂_tensorator_hom_heq_iff k _ f g).2 rfl
 
 @[simp]
 theorem cable_toStrictPseudofunctor (k : ℕ) : (cable k).toStrictPseudofunctor = scale k (k ^ 2) :=
   (rfl)
 
 /-- Scaling strands by `k` and exponents by `c` underlies a structure-preserving map of
-semistrict monoidal 2-categories exactly when `c = k ^ 2`. For other `c` it commutes with
-tensoring by objects but not with the tensorator. -/
+semistrict monoidal 2-categories exactly when `c = k ^ 2`. For other `c` it still commutes with
+tensoring by objects (`tensorLeft_comp_scale` and `tensorRight_comp_scale`), but not with the
+tensorator. -/
 theorem exists_toStrictPseudofunctor_eq_scale_iff (k : ℕ) (c : ℤ) :
     (∃ F : SemistrictMonoidalFunctor (MonoidalSingleObj BraidExponent)
       (MonoidalSingleObj BraidExponent), F.toStrictPseudofunctor = scale k c) ↔
@@ -141,12 +149,8 @@ theorem exists_toStrictPseudofunctor_eq_scale_iff (k : ℕ) (c : ℤ) :
   let e : MonoidalSingleObj.star BraidExponent ⟶ MonoidalSingleObj.star BraidExponent :=
     (⟨1⟩ : BraidExponent)
   have h := F.map₂_tensorator_hom e e
-  rw [hF] at h
-  have := exponent_eq_of_heq (BraidExponent.ext (Nat.mul_add k _ _))
-    (BraidExponent.ext (Nat.mul_add k _ _)) h
-  rw [scale_map₂_exponent, tensorator_hom_exponent, tensorator_hom_exponent, scale_map_strands]
-    at this
-  simpa [e, sq] using this
+  rw [hF, scale_map₂_tensorator_hom_heq_iff] at h
+  simpa [e] using h
 
 end Cabling
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Basic
+public import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Structure-preserving maps of semistrict monoidal 2-categories
@@ -17,9 +18,9 @@ its unit, left and right tensoring of 1- and 2-morphisms by objects, and the ten
 `F (s ⊠ t) = F s ⊠ F t`, `F (s ⊠ g) = F s ⊠ F g`, `F (f ⊠ t) = F f ⊠ F t`, the same on
 2-morphisms, and `F (tensorator f g) = tensorator (F f) (F g)`.
 
-Since tensoring in `C` is strictly associative only up to the equality `F (s ⊠ t) = F s ⊠ F t`
-of objects, the equations for 1- and 2-morphisms are heterogeneous equalities, as in the
-definition of `TauCeti.SemistrictMonoidal`. They are assembled into equalities of strict
+Since `F (s ⊠ t) = F s ⊠ F t` holds only as a propositional equality of objects, the equations
+for 1- and 2-morphisms are heterogeneous equalities, as in the definition of
+`TauCeti.SemistrictMonoidal`. They are assembled into equalities of strict
 2-functors: `F` intertwines left and right tensoring by `s` with left and right tensoring by
 `F s` (`TauCeti.SemistrictMonoidalFunctor.tensorLeft_comp` and
 `TauCeti.SemistrictMonoidalFunctor.tensorRight_comp`).
@@ -28,7 +29,8 @@ Structure-preserving maps contain the identity and are closed under composition,
 associative and unital. Preservation of the tensorator is not implied by the other conditions:
 in the one-object semistrict monoidal 2-category of braids modulo exponent sum, scaling the
 exponents by an integer other than the square of the scaling of the strands commutes with
-tensoring but not with the tensorator
+tensoring (`TauCeti.BraidExponent.tensorLeft_comp_scale` and
+`TauCeti.BraidExponent.tensorRight_comp_scale`) but underlies no structure-preserving map
 (`TauCeti.BraidExponent.exists_toStrictPseudofunctor_eq_scale_iff`).
 
 ## Main definitions

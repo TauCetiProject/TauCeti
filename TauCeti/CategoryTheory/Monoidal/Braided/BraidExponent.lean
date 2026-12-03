@@ -224,6 +224,14 @@ theorem whiskerRight_exponent_monoidalSingleObj {a b c : MonoidalSingleObj Braid
     Hom.exponent (Bicategory.whiskerRight η h) = Hom.exponent η :=
   (rfl)
 
+/-- 2-morphisms of the one-object bicategory with equal endpoints are heterogeneously equal
+exactly when their exponents agree. -/
+theorem heq_iff_exponent_eq {a b : MonoidalSingleObj BraidExponent} {f g f' g' : a ⟶ b}
+    (hf : f = f') (hg : g = g') {η : f ⟶ g} {η' : f' ⟶ g'} :
+    η ≍ η' ↔ Hom.exponent η = Hom.exponent η' := by
+  subst hf hg
+  exact heq_iff_eq.trans ⟨congrArg Hom.exponent, hom_ext⟩
+
 private theorem iso_eqToIso_of_exponent_eq_zero
     {a b : MonoidalSingleObj BraidExponent} {f g : a ⟶ b} (e : f ≅ g) (h : f = g)
     (he : Hom.exponent e.hom = 0) : e = eqToIso h :=

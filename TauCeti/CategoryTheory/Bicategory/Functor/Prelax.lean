@@ -14,9 +14,9 @@ These formulas lift Mathlib's identity and composition formulas for `map₂` to
 `PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
 the hom functor or its isomorphism construction.
 
-The congruences `PrelaxFunctor.map_congr_heq` and `PrelaxFunctor.map₂_congr_heq` map
-heterogeneously equal 1- and 2-morphisms, whose endpoints agree only up to equalities of objects,
-to heterogeneously equal 1- and 2-morphisms.
+The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
+endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
+2-morphisms.
 -/
 
 public section
@@ -46,16 +46,15 @@ theorem comp_map₂Iso (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
   simp only [map₂Iso_hom]
   exact PrelaxFunctorStruct.comp_map₂ F.toPrelaxFunctorStruct G.toPrelaxFunctorStruct η.hom
 
-/-- A prelax functor maps heterogeneously equal 1-morphisms with equal endpoints to
-heterogeneously equal 1-morphisms. -/
-theorem map_congr_heq (F : PrelaxFunctor B C) {a b a' b' : B} (ha : a = a') (hb : b = b')
-    {f : a ⟶ b} {f' : a' ⟶ b'} (h : f ≍ f') : F.map f ≍ F.map f' := by
-  subst ha hb
-  rw [eq_of_heq h]
+end CategoryTheory.PrelaxFunctor
+
+namespace CategoryTheory.PrelaxFunctorStruct
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
 /-- A prelax functor maps heterogeneously equal 2-morphisms with heterogeneously equal
 endpoints to heterogeneously equal 2-morphisms. -/
-theorem map₂_congr_heq (F : PrelaxFunctor B C) {a b a' b' : B} (ha : a = a') (hb : b = b')
+theorem map₂_congr_heq (F : PrelaxFunctorStruct B C) {a b a' b' : B} (ha : a = a') (hb : b = b')
     {f g : a ⟶ b} {f' g' : a' ⟶ b'} (hf : f ≍ f') (hg : g ≍ g') {η : f ⟶ g} {η' : f' ⟶ g'}
     (h : η ≍ η') : F.map₂ η ≍ F.map₂ η' := by
   subst ha hb
@@ -63,4 +62,4 @@ theorem map₂_congr_heq (F : PrelaxFunctor B C) {a b a' b' : B} (ha : a = a') (
   obtain rfl := eq_of_heq hg
   rw [eq_of_heq h]
 
-end CategoryTheory.PrelaxFunctor
+end CategoryTheory.PrelaxFunctorStruct
