@@ -503,7 +503,7 @@ private theorem floerJetCoeff_comp_add_eq (ω : SymplecticForm V) (J : ℝ → V
 
 /-- For the datum `K = H_t dt`, the coefficient field along the translate `w(· - R, ·)` at `(s, t)`
 is that along `w` at `(s - R, t)`. -/
-private theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
     (H : ℝ → V → ℝ) (w : ℝ × ℝ → V) (R s t : ℝ) :
     ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ w (p - (R, 0)))
         (s, t) =

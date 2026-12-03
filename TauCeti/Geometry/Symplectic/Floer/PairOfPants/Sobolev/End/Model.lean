@@ -40,7 +40,11 @@ to a parametrix of `D_u` spliced from inverses of its end models.
   `r = 2π |φ'_q(ζ) - c_q|` is the conformal scale of the chart. Since `φ'_q` is holomorphic,
   `D_end (ξ ∘ φ'_q) = (a - b J) (D_u ξ) ∘ φ'_q`, and `(a - b J)⁻¹ = (a + b J) / r²`; the factor `r`
   of the `L²` isometry `TauCeti.Floer.positiveEndChartLp` leaves `(a + b J) / r`, a rotation by the
-  structure `J`.
+  structure `J`. Where `u` does not solve the Floer equation, the two sides differ by at most
+  `(1 + ‖J‖)² ‖dJ‖` times the Floer operator of the end datum along `u ∘ φ'_q`
+  (`SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff_sub_le`).
+  The jet coefficient of the transfer with the cutoff `1` is invertible, with an inverse of norm at
+  most `2` (`TauCeti.Floer.norm_le_two_mul_norm_comp_endTransferCoeff_one`).
 * **The end model.** For loops `J_t` and `S_t`, the end model `TauCeti.Floer.endModelCoeff` is the
   coefficient field `r⁻¹ (a + b J_t) ∘ M(t)` of the stationary cylinder operator
   `∂s + J_t (∂t - S_t)` followed by the rotation `TauCeti.Floer.endModelRotation`. If the loops of
@@ -61,7 +65,10 @@ to a parametrix of `D_u` spliced from inverses of its end models.
   uniformly continuous in `exp (2π i t)`
   (`TauCeti.Floer.exists_pos_forall_norm_endModelCoeff_sub_lt`).
 * **Invertibility.** Since `a² + b² = r²` and `J_t² = -1`, the rotation is invertible with inverse
-  `r⁻¹ (a - b J_t)` (`TauCeti.Floer.isInvertible_endModelRotation`, from
+  `r⁻¹ (a - b J_t)` (`TauCeti.Floer.isInvertible_endModelRotation`,
+  `TauCeti.Floer.endModelRotation_comp_sub`; it has norm at most `1 + ‖J_t‖` and depends
+  `1`-Lipschitz on `J_t`, `TauCeti.Floer.norm_endModelRotation_le`,
+  `TauCeti.Floer.norm_endModelRotation_sub_le`; from
   `TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`), and for continuous loops it
   depends continuously on `t` alone. Multiplication by it is therefore an isomorphism of
   `L²(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`). The
@@ -208,6 +215,73 @@ theorem norm_endTransferCoeff_one_sub_le (q : Puncture) (ζ ζ' : ℝ × ℝ) :
     simp only [one_mul] at this
     simpa only [Prod.fst_sub, Prod.snd_sub, add_comm] using this
 
+omit [FiniteDimensional ℝ V] in
+/-- The jet coefficient of the transfer along an end chart with the cutoff `1` is invertible, with
+an inverse of norm at most `2`: an operator on jets has at most twice the norm of its composite with
+the transfer. The value component is scaled by `r √ρ ≥ 2π`, and the two derivative components are
+rotated by the unit tangent of the chart. -/
+theorem norm_le_two_mul_norm_comp_endTransferCoeff_one {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (q : Puncture) (ζ : ℝ × ℝ) (A : V × V × V →L[ℝ] W) :
+    ‖A‖ ≤ 2 * ‖A.comp (endTransferCoeff q (fun _ ↦ 1) ζ)‖ := by
+  set r := positiveEndChartScale q ζ
+  set ρ := √(cylindricalWeight (positiveEndChart q ζ))
+  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
+  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
+  set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖
+  have hr : 0 < r := positiveEndChartScale_pos q ζ
+  have hdet : r ^ 2 = a ^ 2 + b ^ 2 := sq_positiveEndChartScale_eq_sq_add_sq q ζ
+  have ha : |a| ≤ r := abs_fst_fderiv_positiveEndChart_le q ζ
+  have hb : |b| ≤ r := abs_snd_fderiv_positiveEndChart_le q ζ
+  have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2
+    (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
+  -- `r √ρ ≥ 2π ≥ 1`, since `√ρ ≥ 1 / |w - c_q|` and `r = 2π |w - c_q|`.
+  have hρd : d⁻¹ ≤ ρ := by
+    rw [← Real.sqrt_sq (inv_nonneg.2 hd.le), inv_pow]
+    exact Real.sqrt_le_sqrt (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _)
+  have hrρ : 1 ≤ r * ρ := by
+    have hrd : r = 2 * π * d := positiveEndChartScale_apply q ζ
+    calc (1 : ℝ) ≤ 2 * π * d * d⁻¹ := by
+          rw [mul_assoc, mul_inv_cancel₀ hd.ne', mul_one]; linarith [Real.two_le_pi]
+      _ ≤ r * ρ := by rw [hrd]; gcongr
+  have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
+    rw [div_pow, div_pow, ← add_div, ← hdet, div_self (pow_ne_zero 2 hr.ne')]
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  set v' : V × V × V := ((r * ρ)⁻¹ • v.1, (a / r) • v.2.1 + (b / r) • v.2.2,
+    (a / r) • v.2.2 - (b / r) • v.2.1)
+  have hT : endTransferCoeff q (fun _ ↦ 1) ζ v' = v := by
+    simp only [endTransferCoeff_apply, fderiv_const_apply, zero_apply, mul_zero, zero_smul,
+      zero_add, mul_one, one_mul, v']
+    refine Prod.ext ?_ (Prod.ext ?_ ?_)
+    · rw [smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
+    · linear_combination (norm := module) hab • v.2.1
+    · linear_combination (norm := module) hab • v.2.2
+  have hv' : ‖v'‖ ≤ 2 * ‖v‖ := by
+    have hv1 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
+    have hv2 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
+    have hv3 : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
+    have har : |a / r| ≤ 1 := by rw [abs_div, abs_of_pos hr]; exact (div_le_one hr).2 ha
+    have hbr : |b / r| ≤ 1 := by rw [abs_div, abs_of_pos hr]; exact (div_le_one hr).2 hb
+    have key (x y : V) (c c' : ℝ) (hc : |c| ≤ 1) (hc' : |c'| ≤ 1) (hx : ‖x‖ ≤ ‖v‖)
+        (hy : ‖y‖ ≤ ‖v‖) : ‖c • x + c' • y‖ ≤ 2 * ‖v‖ := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+      nlinarith [abs_nonneg c, abs_nonneg c', norm_nonneg x, norm_nonneg y]
+    refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨key _ _ _ _ har hbr hv2 hv3, ?_⟩⟩
+    · rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity)]
+      calc (r * ρ)⁻¹ * ‖v.1‖ ≤ 1 * ‖v‖ := by
+            gcongr
+            exact inv_le_one_of_one_le₀ hrρ
+        _ ≤ 2 * ‖v‖ := by linarith [norm_nonneg v]
+    · have h3 : v'.2.2 = (a / r) • v.2.2 + (-(b / r)) • v.2.1 := by
+        simp only [v', neg_smul, sub_eq_add_neg]
+      rw [h3]
+      exact key _ _ _ _ har (by rwa [abs_neg]) hv3 hv2
+  calc ‖A v‖ = ‖A.comp (endTransferCoeff q (fun _ ↦ 1) ζ) v'‖ := by
+        rw [ContinuousLinearMap.comp_apply, hT]
+    _ ≤ ‖A.comp (endTransferCoeff q (fun _ ↦ 1) ζ)‖ * ‖v'‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ ‖A.comp (endTransferCoeff q (fun _ ↦ 1) ζ)‖ * (2 * ‖v‖) := by gcongr
+    _ = 2 * ‖A.comp (endTransferCoeff q (fun _ ↦ 1) ζ)‖ * ‖v‖ := by ring
+
 /-- The **rotation of the end model** of the end `q` at `ζ = (s, t)`, for a loop `J_t` of almost
 complex structures: `r⁻¹ (a + b J_t)`, where `(a, b) = dφ'_q (1, 0)` is the image of the unit
 longitudinal vector under the positive end chart `φ'_q` and `r` is the conformal scale of the chart
@@ -267,6 +341,40 @@ theorem memLp_endModelRotation (q : Puncture) {J : ℝ → AlmostComplexStructur
     MemLp (endModelRotation q J) ∞ stripMeasure :=
   memLp_top_of_eq_comp_snd ((continuous_endModelRotation q hJ).comp
     (continuous_const.prodMk continuous_id)) fun _ ↦ endModelRotation_eq_of_snd_eq q J rfl
+
+/-- The rotation of the end model has norm at most `1 + ‖J_t‖`. -/
+theorem norm_endModelRotation_le (q : Puncture) (J : ℝ → AlmostComplexStructure V)
+    (ζ : ℝ × ℝ) :
+    ‖endModelRotation q J ζ‖ ≤ 1 + ‖(J ζ.2).toLinearMap.toContinuousLinearMap‖ := by
+  rw [endModelRotation_eq]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
+  · exact (mul_le_mul (abs_fst_endUnitTangent_le_one q ζ) ContinuousLinearMap.norm_id_le
+      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  · exact mul_le_of_le_one_left (norm_nonneg _) (abs_snd_endUnitTangent_le_one q ζ)
+
+/-- The rotations of the end model of two loops `J_t`, `J'_t` differ by at most `‖J_t - J'_t‖`. -/
+theorem norm_endModelRotation_sub_le (q : Puncture) (J J' : ℝ → AlmostComplexStructure V)
+    (ζ : ℝ × ℝ) :
+    ‖endModelRotation q J ζ - endModelRotation q J' ζ‖ ≤
+      ‖(J ζ.2).toLinearMap.toContinuousLinearMap -
+        (J' ζ.2).toLinearMap.toContinuousLinearMap‖ := by
+  rw [endModelRotation_eq, endModelRotation_eq, add_sub_add_left_eq_sub, ← smul_sub, norm_smul,
+    Real.norm_eq_abs]
+  exact mul_le_of_le_one_left (norm_nonneg _) (abs_snd_endUnitTangent_le_one q ζ)
+
+/-- The rotation `a' + b' J_t` of the end model has the right inverse `a' - b' J_t`, for the unit
+tangent `(a', b')` of the end chart (`TauCeti.Floer.endUnitTangent`). -/
+theorem endModelRotation_comp_sub (q : Puncture) (J : ℝ → AlmostComplexStructure V)
+    (ζ : ℝ × ℝ) :
+    (endModelRotation q J ζ).comp ((endUnitTangent q ζ).1 • ContinuousLinearMap.id ℝ V -
+      (endUnitTangent q ζ).2 • (J ζ.2).toLinearMap.toContinuousLinearMap) =
+      ContinuousLinearMap.id ℝ V := by
+  have h := fst_endUnitTangent_sq_add_snd_sq q ζ
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply, sub_apply, smul_apply,
+    ContinuousLinearMap.id_apply, LinearMap.coe_toContinuousLinearMap', map_sub, map_smul,
+    (J ζ.2).apply_apply]
+  linear_combination (norm := module) h • v
 
 /-- The **coefficient field of the end model** of the end `q`, for loops `J_t` of almost complex
 structures and `S_t` of endomorphisms: at `ζ = (s, t)`, the coefficient field of the stationary
@@ -471,6 +579,136 @@ theorem floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff (ω : Symp
   congr 1
   simp only [map_add, map_smul, L.apply_apply]
   module
+
+/-- **The linearized operator of a pair of pants along an end chart, off solutions.** Let `u` be
+differentiable at the point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`, where the
+perturbation is the pair-of-pants perturbation of period-one `C²` Hamiltonians `H_q`, and let the
+cutoff `β` be `1` with vanishing derivative at `w`. The coefficient field on conformal jets at
+`w`, composed with the jet coefficient of the transfer along `φ'_q`, differs from
+`r⁻¹ (a + b J)` composed with the coefficient field on jets at `ζ` of the linearized operator
+along `u ∘ φ'_q` of the end datum `H'_q(t) dt` by at most `(1 + ‖J‖)² ‖dJ‖ ‖F_end‖`, where
+`J = J(w, u w)`, `dJ` is the target derivative of `J(w, ·)` at `u w`, `F_end` is the Floer
+operator of the end datum along `u ∘ φ'_q` at `ζ`, `(a, b) = dφ'_q (1, 0)` and `r` is the
+conformal scale of the chart. Where `u` solves the Floer equation the two agree
+(`TauCeti.SymplecticForm.floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff`). -/
+theorem norm_floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff_sub_le
+    (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) {q : Puncture}
+    (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {u : ℝ × ℝ → V} {β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
+    (hβ : β (positiveEndChart q ζ) = 1) (hdβ : fderiv ℝ β (positiveEndChart q ζ) = 0) :
+    ‖(ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (positiveEndChart q ζ)).comp (endTransferCoeff q β ζ) -
+        ((positiveEndChartScale q ζ)⁻¹ •
+            ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
+              (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J (positiveEndChart q ζ)
+                (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap)).comp
+          (ω.floerJetCoeff
+            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
+            ζ)‖ ≤
+      (1 + ‖(J (positiveEndChart q ζ)
+          (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) ^ 2 *
+        ‖fderiv ℝ (fun y ↦ (J (positiveEndChart q ζ) y).toLinearMap.toContinuousLinearMap)
+          (u (positiveEndChart q ζ))‖ *
+        ‖ω.floerOperator
+          (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
+          ζ‖ := by
+  have hr := positiveEndChartScale_pos q ζ
+  have hρ := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
+  have hdet := sq_positiveEndChartScale_eq_sq_add_sq q ζ
+  have ha := abs_fst_fderiv_positiveEndChart_le q ζ
+  have hb := abs_snd_fderiv_positiveEndChart_le q ζ
+  have hCe := ω.floerLinearizationCoeff_comp_positiveEndChart_eq_sub (J := J) hH hHs hζ hu
+  have hFe := ω.floerOperator_comp_positiveEndChart (J := J) hH hHs hζ hu
+  rw [stdComplexLineReal] at hCe hFe
+  set L := J (positiveEndChart q ζ) (u (positiveEndChart q ζ)) with hL_def
+  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 with ha_def
+  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 with hb_def
+  set r := positiveEndChartScale q ζ with hr_def
+  set ρ := √(cylindricalWeight (positiveEndChart q ζ)) with hρ_def
+  set C := ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+    (positiveEndChart q ζ)
+  set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+    (positiveEndChart q ζ)
+  set Fe := ω.floerOperator
+    (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+    (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ
+  set dJ := fderiv ℝ (fun y ↦ (J (positiveEndChart q ζ) y).toLinearMap.toContinuousLinearMap)
+    (u (positiveEndChart q ζ))
+  set ℓ := ‖L.toLinearMap.toContinuousLinearMap‖
+  -- Off solutions the difference is `r⁻¹ b (a + b J) (dJ(·) F)`, since `(a + b J) (a - b J) = r²`.
+  have hD (v : V × V × V) :
+      ((ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (positiveEndChart q ζ)).comp (endTransferCoeff q β ζ) -
+        (r⁻¹ • (a • ContinuousLinearMap.id ℝ V + b • L.toLinearMap.toContinuousLinearMap)).comp
+          (ω.floerJetCoeff
+            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
+            ζ)) v = (r⁻¹ * b) • (a • dJ v.1 F + b • L (dJ v.1 F)) := by
+    have hCv := congrArg (fun A : V →L[ℝ] V ↦ A v.1) hCe
+    simp only [sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.flip_apply, LinearMap.coe_toContinuousLinearMap'] at hCv
+    simp only [sub_apply, ContinuousLinearMap.comp_apply, floerConformalJetCoeff_apply,
+      endTransferCoeff_apply, floerJetCoeff_apply, hβ, hdβ, Function.comp_apply, smul_apply,
+      add_apply, ContinuousLinearMap.id_apply, zero_apply, mul_zero, zero_smul, zero_add,
+      one_mul, mul_one, LinearMap.coe_toContinuousLinearMap', hCv, map_add, map_sub, map_smul]
+    simp only [← hL_def, ← ha_def, ← hb_def, ← hr_def, ← hρ_def, L.apply_apply, smul_smul]
+    -- The weight factor cancels, and `r⁻¹ (a² + b²) = r`.
+    rw [show ρ⁻¹ * (r * ρ) = r⁻¹ * (a ^ 2 + b ^ 2) by rw [← hdet]; field_simp]
+    module
+  -- The Floer operator in the coordinate of `ℂ` is `r⁻² (a + b J) F_end`.
+  have hF : r * ‖F‖ ≤ (1 + ℓ) * ‖Fe‖ := by
+    have h : (a ^ 2 + b ^ 2) • F = a • Fe + b • L Fe := by
+      rw [hFe, map_sub, map_smul, map_smul, L.apply_apply]
+      module
+    rw [← hdet] at h
+    have hn : r ^ 2 * ‖F‖ ≤ r * (1 + ℓ) * ‖Fe‖ := by
+      calc r ^ 2 * ‖F‖ = ‖a • Fe + b • L Fe‖ := by
+            rw [← h, norm_smul, Real.norm_of_nonneg (sq_nonneg r)]
+        _ ≤ |a| * ‖Fe‖ + |b| * (ℓ * ‖Fe‖) := by
+            refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
+            rw [norm_smul, Real.norm_eq_abs]
+            gcongr
+            exact L.toLinearMap.toContinuousLinearMap.le_opNorm Fe
+        _ ≤ r * ‖Fe‖ + r * (ℓ * ‖Fe‖) := by gcongr
+        _ = r * (1 + ℓ) * ‖Fe‖ := by ring
+    nlinarith [norm_nonneg F]
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rw [hD]
+  have hX : ‖dJ v.1 F‖ ≤ ‖dJ‖ * ‖F‖ * ‖v‖ := by
+    calc ‖dJ v.1 F‖ ≤ ‖dJ v.1‖ * ‖F‖ := (dJ v.1).le_opNorm F
+      _ ≤ ‖dJ‖ * ‖v.1‖ * ‖F‖ := by gcongr; exact dJ.le_opNorm v.1
+      _ ≤ ‖dJ‖ * ‖v‖ * ‖F‖ := by gcongr; exact norm_fst_le v
+      _ = ‖dJ‖ * ‖F‖ * ‖v‖ := by ring
+  have hLX : ‖L (dJ v.1 F)‖ ≤ ℓ * ‖dJ v.1 F‖ :=
+    L.toLinearMap.toContinuousLinearMap.le_opNorm _
+  calc ‖(r⁻¹ * b) • (a • dJ v.1 F + b • L (dJ v.1 F))‖
+      ≤ (r⁻¹ * |b|) * (|a| * ‖dJ v.1 F‖ + |b| * (ℓ * ‖dJ v.1 F‖)) := by
+        rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hr]
+        gcongr
+        refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
+        rw [norm_smul, Real.norm_eq_abs]
+        gcongr
+    _ ≤ (r⁻¹ * r) * (r * ‖dJ v.1 F‖ + r * (ℓ * ‖dJ v.1 F‖)) := by gcongr
+    _ = (1 + ℓ) * (r * ‖dJ v.1 F‖) := by field_simp
+    _ ≤ (1 + ℓ) * (‖dJ‖ * (r * ‖F‖) * ‖v‖) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        calc r * ‖dJ v.1 F‖ ≤ r * (‖dJ‖ * ‖F‖ * ‖v‖) := by gcongr
+          _ = ‖dJ‖ * (r * ‖F‖) * ‖v‖ := by ring
+    _ ≤ (1 + ℓ) * (‖dJ‖ * ((1 + ℓ) * ‖Fe‖) * ‖v‖) := by gcongr
+    _ = (1 + ℓ) ^ 2 * ‖dJ‖ * ‖Fe‖ * ‖v‖ := by ring
 
 /-- **Pointwise comparison with an end model.** Let the Floer data at the point `w = φ'_q(ζ)` of the
 end `q`, with `ζ = (s, t)` and `s ≥ 2`, be the structures `J_q(t)` and the pair-of-pants
