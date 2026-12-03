@@ -30,58 +30,11 @@ open Finset Module
 
 namespace TauCeti.FrobeniusCycle
 
-/-- The sum of one coordinate exponent over all monomials of degree `n` in each letter is
-`n` times the number of monomials divided by the number of rows. The identity is stated
-without division. -/
-theorem Exponent.mul_sum_apply_eq {N k n : ℕ} {b : Fin k} {s : ZMod N} :
-    k * (∑ β : Exponent N k n, β.val (b, s)) = n * Fintype.card (Exponent N k n) := by
-  classical
-  have hrow (c : Fin k) :
-      ∑ β : Exponent N k n, β.val (c, s) = ∑ β : Exponent N k n, β.val (b, s) := by
-    let e := Equiv.swap b c
-    let f (β : Exponent N k n) : Exponent N k n :=
-      ⟨Finsupp.equivMapDomain (e.symm.prodCongr (Equiv.refl _)) β.val, fun t ↦ by
-        simpa [Finsupp.equivMapDomain_apply] using
-          (Equiv.sum_comp e (fun i ↦ β.val (i, t))).trans (β.property t)⟩
-    have hf (β : Exponent N k n) (x : Fin k × ZMod N) : (f β).val x = β.val (e x.1, x.2) := by
-      rcases x with ⟨i, t⟩
-      simp [f, Finsupp.equivMapDomain_apply]
-    have hinv : Function.Involutive f := fun β ↦ Exponent.ext fun x ↦ by simp [hf, e]
-    simpa [hf, e] using (Equiv.sum_comp hinv.toPerm (fun β ↦ β.val (b, s)))
-  calc
-    _ = ∑ c : Fin k, ∑ β : Exponent N k n, β.val (c, s) := by simp [hrow]
-    _ = ∑ β : Exponent N k n, ∑ c, β.val (c, s) := sum_comm
-    _ = ∑ _β : Exponent N k n, n := sum_congr rfl fun β _ ↦ β.property s
-    _ = _ := by simp [mul_comm]
-
-/-- The sum of weighted degrees of all monomials of degree `n` in each letter is the sum of
-the variable weights multiplied by the number of monomials and by `n / k`. -/
-theorem Exponent.sum_weight_eq {N k n : ℕ} [NeZero N] (w : Fin k × ZMod N → ℝ) :
-    ∑ β : Exponent N k n, Finsupp.weight w β.val =
-      (n / (k : ℝ)) * Fintype.card (Exponent N k n) * ∑ x, w x := by
-  classical
-  have h (x : Fin k × ZMod N) : ∑ β : Exponent N k n, (β.val x : ℝ) =
-      (n / (k : ℝ)) * Fintype.card (Exponent N k n) := by
-    have hk : (0 : ℝ) < k := by exact_mod_cast (Nat.zero_lt_of_lt x.1.isLt)
-    have hh := Exponent.mul_sum_apply_eq (n := n) (b := x.1) (s := x.2)
-    rw [div_mul_eq_mul_div, eq_div_iff hk.ne', mul_comm (∑ β : Exponent N k n, (β.val x : ℝ))]
-    exact_mod_cast hh
-  calc
-    _ = ∑ β : Exponent N k n, ∑ x, (β.val x : ℝ) * w x := by
-      simp [Finsupp.weight_apply, Finsupp.sum_fintype, nsmul_eq_mul]
-    _ = _ := by rw [sum_comm, mul_sum]; simp_rw [← sum_mul, h]
-
 variable {W K : Type*} [CommRing W] [IsLocalRing W] {N : ℕ}
 
 section CommRing
 
 variable [CommRing K]
-
-private noncomputable def deepVariableWeight (T : FrobeniusCycle W K N) (r : ℕ)
-    (x : Fin k × ZMod N) : ℝ :=
-  if T.IsDeep r x then
-    if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹
-  else 0
 
 private theorem card_deep_rows_lt_twice (T : FrobeniusCycle W K N) (r : ℕ) (s : ZMod N) :
     #{b : Fin k | T.IsDeep r (b, s) ∧ (b : ℕ) < 2 * r} ≤ r := by
@@ -117,15 +70,9 @@ private theorem sum_deepVariableWeight_le (T : FrobeniusCycle W K N) (r : ℕ) (
   have hq : 0 ≤ q := by dsimp [q]; positivity
   have h (b : Fin k) : T.deepVariableWeight r (b, s) ≤
       p + if T.IsDeep r (b, s) ∧ (b : ℕ) < 2 * r then q else 0 := by
-    unfold deepVariableWeight
-    by_cases hd : T.IsDeep r (b, s)
-    · rw [ite_eq_left hd]
-      by_cases hb : (b : ℕ) < 2 * r
-      · rw [ite_eq_right (not_le_of_gt hb), ite_eq_left ⟨hd, hb⟩]
-        exact le_add_of_nonneg_left hp
-      · rw [ite_eq_left (le_of_not_gt hb), ite_eq_right (fun h ↦ hb h.2), add_zero]
-    · rw [ite_eq_right hd, ite_eq_right (fun h ↦ hd h.1), add_zero]
-      exact hp
+    rw [deepVariableWeight_def]
+    change (if T.IsDeep r (b, s) then if 2 * r ≤ (b : ℕ) then p else q else 0) ≤ _
+    split_ifs <;> grind
   calc
     _ ≤ ∑ b : Fin k, (p + if T.IsDeep r (b, s) ∧ (b : ℕ) < 2 * r then q else 0) :=
       sum_le_sum fun b _ ↦ h b
@@ -167,7 +114,7 @@ end CommRing
 /-- The total dimension of the spaces of degree-`n` forms whose translates all have depth
 at least `d`, summed over `1 ≤ d ≤ M`, is bounded by the divisor constant times the number
 of monomials. The bound is uniform in `M`. -/
-theorem sum_finrank_deep_forms_le [Field K] (T : FrobeniusCycle W K N) [CharP K T.p] {k n r : ℕ}
+theorem sum_finrank_deepForms_le [Field K] (T : FrobeniusCycle W K N) [CharP K T.p] {k n r : ℕ}
     (hk : 2 * r ≤ k) (M : ℕ) :
     (∑ d ∈ range M, (finrank K (T.deepForms k n r (d + 1)) : ℝ)) ≤
       T.divisorConstant k n r * Fintype.card (Exponent N k n) := by
@@ -176,10 +123,7 @@ theorem sum_finrank_deep_forms_le [Field K] (T : FrobeniusCycle W K N) [CharP K 
     (fun d ↦ T.deepForms k n r d) (fun β ↦ ⌊w β⌋₊) M (by
       intro d _ F hF hne
       obtain ⟨β, hβ, hb⟩ := T.exists_le_weight_of_mem_deepForms hk hF hne
-      have hcost : ((d + 1 : ℕ) : ℝ) ≤ w β := by
-        dsimp only [w, deepVariableWeight]
-        exact hb
-      exact ⟨β, hβ, (Nat.le_floor_iff' (Nat.succ_ne_zero d)).mpr hcost⟩)
+      exact ⟨β, hβ, (Nat.le_floor_iff' (Nat.succ_ne_zero d)).mpr hb⟩)
   calc
     _ ≤ ∑ β, (⌊w β⌋₊ : ℝ) := by exact_mod_cast hrank
     _ ≤ ∑ β, w β := sum_le_sum fun β _ ↦ Nat.floor_le (by
@@ -187,7 +131,7 @@ theorem sum_finrank_deep_forms_le [Field K] (T : FrobeniusCycle W K N) [CharP K 
       dsimp only [w]
       rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]
       refine sum_nonneg fun x _ ↦ nsmul_nonneg ?_ _
-      rw [deepVariableWeight]
+      rw [deepVariableWeight_def]
       split_ifs <;> positivity)
     _ ≤ _ := T.sum_deep_weight_le r
 
