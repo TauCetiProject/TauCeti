@@ -21,6 +21,8 @@ proves open-immersion Picard excision for `LineBundleClass.pullback j : Pic(X) �
 `TauCeti.AlgebraicGeometry.CartierDivisor.Factorial`:
 
 * `LineBundleClass.primeDivisorClass`: `[𝒪_X(closure {η})] = [ℐ_{closure {η}}]⁻¹`.
+* `LineBundleClass.pullback_weilToLineBundleClassHom`: `Pic(X) → Pic(U)` sends the class of a
+  Weil divisor to the class of its restriction to `U`.
 * `LineBundleClass.pullback_surjective_of_isOpenImmersion`: `Pic(X) → Pic(U)` is surjective.
 * `LineBundleClass.pullback_eq_one_iff_mem_closure_of_isOpenImmersion` and
   `LineBundleClass.pullback_eq_one_iff_exists_prod_of_isOpenImmersion`: `ker(Pic(X) → Pic(U))` is
@@ -132,8 +134,9 @@ theorem weilToLineBundleClassHom_eq_sum (D : SchemeWeilDivisor X) :
   simp only [toMul_zsmul, toMul_ofMul]
 
 /-- `LineBundleClass.pullback j` intertwines `weilToLineBundleClassHom` with `WeilDivisor.pullback`
-along a nonempty open immersion `j : U ⟶ X`. -/
-private lemma pullback_weilToLineBundleClassHom [Nonempty U] (D : SchemeWeilDivisor X) :
+along a nonempty open immersion `j : U ⟶ X`: the restriction to `U` of the class of a Weil divisor
+`D` is the class of the restriction of `D`, whose components are those of `D` meeting `U`. -/
+theorem pullback_weilToLineBundleClassHom [Nonempty U] (D : SchemeWeilDivisor X) :
     letI : IsIntegral U := isIntegral_of_isOpenImmersion j
     letI : IsNoetherian U := isNoetherian_of_finiteType j
     letI := j.uniqueFactorizationMonoid_stalk_of_isOpenImmersion

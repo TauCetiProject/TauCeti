@@ -247,6 +247,12 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
     coeff (pullback hf D) x = coeff D (f x) :=
   Finsupp.comapDomain_apply f D hf.injOn x
 
+/-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
+support of the divisor. -/
+lemma mem_support_pullback {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} {x : X} :
+    x ∈ (pullback hf D).support ↔ f x ∈ D.support := by
+  simp only [mem_support_iff, coeff_pullback]
+
 @[simp]
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
     pullback hf (pushforward f D) = D := by
