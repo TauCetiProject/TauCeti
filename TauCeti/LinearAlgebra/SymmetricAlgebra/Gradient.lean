@@ -188,7 +188,7 @@ end CommSemiring
 
 section CommRing
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
 @[simp]
 theorem gradient_intCast (z : ℤ) (ξ : Module.Dual R M) :

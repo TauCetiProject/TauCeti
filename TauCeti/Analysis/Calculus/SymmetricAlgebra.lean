@@ -43,7 +43,7 @@ namespace SymmetricAlgebra
 
 section AffineLineDeriv
 
-variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup M] [Module 𝕜 M]
+variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [AddCommMonoid M] [Module 𝕜 M]
 
 /-- **Directional derivative along an affine line of linear forms.** The derivative at `t₀` of
 `t ↦ SymmetricAlgebra.lift (ξ + t • η) p` is `η` paired with `gradient (ξ + t₀ • η) p`. -/
