@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+import Mathlib.GroupTheory.Complement
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
@@ -42,18 +43,9 @@ theorem lintegral_cutoffMeasure_tsum_cosets {r : Γ ⧸ Λ → Γ}
     (hk : ∀ γ, Measurable (k γ)) (hcov : ∀ γ (δ : Λ) x, k (γ * δ) x = k γ (δ • x)) :
     ∫⁻ x, ∑' γ, k γ x ∂(count : Measure Λ).cutoffMeasure μ =
       ∑' c : Γ ⧸ Λ, ∫⁻ x, k (r c) x ∂μ := by
-  have hmk (c : Γ ⧸ Λ) (δ : Λ) : QuotientGroup.mk (r c * δ) = c :=
-    (QuotientGroup.mk_mul_of_mem (r c) δ.property).trans (hr c)
-  let e : (Γ ⧸ Λ) × Λ ≃ Γ := Equiv.ofBijective (fun p ↦ r p.1 * p.2) (by
-    constructor
-    · rintro ⟨c, δ⟩ ⟨c', δ'⟩ h
-      have hc : c = c' := (hmk c δ).symm.trans ((congrArg QuotientGroup.mk h).trans (hmk c' δ'))
-      subst c'
-      exact congrArg (Prod.mk c) (Subtype.ext (mul_left_cancel h))
-    · intro γ
-      let c : Γ ⧸ Λ := QuotientGroup.mk γ
-      have hm : (r c)⁻¹ * γ ∈ Λ := QuotientGroup.eq.mp (hr c)
-      exact ⟨(c, ⟨_, hm⟩), mul_inv_cancel_left _ _⟩)
+  let e : (Γ ⧸ Λ) × Λ ≃ Γ :=
+    ((Equiv.ofInjective r hr.injective).prodCongr (Equiv.refl _)).trans
+      (Subgroup.isComplement_range_left hr).equiv.symm
   have hsum (x : X) : ∑' γ, k γ x = ∑' c : Γ ⧸ Λ, ∑' δ : Λ, k (r c) (δ • x) := by
     rw [← e.tsum_eq, tsum_prod']
     exact tsum_congr fun c ↦ tsum_congr fun δ ↦ hcov (r c) δ x
