@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
 public import TauCeti.Topology.KTheory.Basic
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import Mathlib.Topology.UnitInterval
 
 /-!
@@ -45,8 +44,6 @@ morphisms over `X × [0, 1]` that stays bijective over `Y`.
 
 ## Main definitions
 
-* `CategoryTheory.Iso.FiniteRankAtlasHomotopic`: homotopy of bundle isomorphisms through
-  isomorphisms.
 * `TauCeti.RelativeTopologicalKZero 𝕜 X Y`: the relative group `K(X, Y)`, with the class
   `TauCeti.RelativeTopologicalKZero.of` of a triple.
 * `TauCeti.RelativeTopologicalKZero.lift`: the universal property, for homotopy-invariant
@@ -83,117 +80,6 @@ namespace TauCeti
 universe u v
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [TopologicalSpace X]
-
-/-- Two isomorphisms `σ₀ σ₁ : A ≅ D` of bundle atlases over `X` are *homotopic through
-isomorphisms* when they are the two ends of a continuous path of isomorphisms: an isomorphism of
-the pullbacks of `A` and `D` to `X × [0, 1]` whose fibre maps over `(x, 0)` and `(x, 1)` are
-those of `σ₀` and `σ₁`. -/
-def _root_.CategoryTheory.Iso.FiniteRankAtlasHomotopic {A D : FiniteRankAtlas 𝕜 X} (σ₀ σ₁ : A ≅ D) :
-    Prop :=
-  ∃ σ : A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ≅ D.pullback ContinuousMap.fst,
-    ∀ x, σ.hom.fiberMap (x, 0) = σ₀.hom.fiberMap x ∧ σ.hom.fiberMap (x, 1) = σ₁.hom.fiberMap x
-
-/-- Every isomorphism is homotopic to itself through the constant path. -/
-theorem _root_.CategoryTheory.Iso.FiniteRankAtlasHomotopic.refl {A D : FiniteRankAtlas 𝕜 X}
-    (σ : A ≅ D) : σ.FiniteRankAtlasHomotopic σ :=
-  ⟨(FiniteRankAtlas.pullbackFunctor 𝕜 ContinuousMap.fst).mapIso σ, fun x ↦
-    ⟨FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 0),
-      FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 1)⟩⟩
-
-namespace FiniteRankAtlas
-
-variable (𝕜 X) in
-/-- The restriction of bundle atlases over `X` to a subset `Y`, the pullback along the inclusion
-`Y → X`. Its relative Grothendieck group, quotiented by homotopy, is `K(X, Y)`. -/
-abbrev restrictFunctor (Y : Set X) : FiniteRankAtlas 𝕜 X ⥤ FiniteRankAtlas 𝕜 Y :=
-  pullbackFunctor 𝕜 (ContinuousMap.subtypeVal Y)
-
-section PullbackIso
-
-variable {X' : Type*} [TopologicalSpace X'] (f : C(X', X)) {A D : FiniteRankAtlas 𝕜 X}
-
-/-- A pulled-back bundle morphism is an isomorphism exactly when the original morphism is
-bijective on every fibre over the image of the map. -/
-theorem isIso_pullbackMap_iff (g : A ⟶ D) :
-    IsIso (pullbackMap f g) ↔ ∀ x', Function.Bijective (g.fiberMap (f x')) := by
-  simp only [isIso_iff_bijective, fiberMap_pullbackMap]
-  exact Iff.rfl
-
-/-- The isomorphism `A.pullback f ≅ D.pullback f` given by a bundle morphism `g : A ⟶ D` that is
-bijective on every fibre over the image of `f`. -/
-noncomputable def pullbackIsoOfBijective (g : A ⟶ D)
-    (hg : ∀ x', Function.Bijective (g.fiberMap (f x'))) : A.pullback f ≅ D.pullback f :=
-  haveI := (isIso_pullbackMap_iff f g).2 hg
-  asIso (pullbackMap f g)
-
-@[simp]
-theorem pullbackIsoOfBijective_hom (g : A ⟶ D)
-    (hg : ∀ x', Function.Bijective (g.fiberMap (f x'))) :
-    (pullbackIsoOfBijective f g hg).hom = pullbackMap f g := (rfl)
-
-theorem fiberMap_pullbackIsoOfBijective_hom (g : A ⟶ D)
-    (hg : ∀ x', Function.Bijective (g.fiberMap (f x'))) (x' : X') :
-    (pullbackIsoOfBijective f g hg).hom.fiberMap x' = g.fiberMap (f x') := by
-  rw [pullbackIsoOfBijective_hom, fiberMap_pullbackMap]
-
-end PullbackIso
-
-variable (𝕜 X) in
-/-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the
-restriction of the morphism over `X` with the same fibre maps. -/
-noncomputable def fullyFaithfulRestrictFunctorUniv :
-    (restrictFunctor 𝕜 X Set.univ).FullyFaithful where
-  preimage {A D} g :=
-    { fiberMap x := g.fiberMap ⟨x, Set.mem_univ x⟩
-      continuous_totalSpaceMap := by
-        have hj : Continuous fun p : TotalSpace Unit A.Fiber ↦
-            (⟨⟨p.proj, Set.mem_univ _⟩, p.snd⟩ :
-              TotalSpace Unit (A.pullback (ContinuousMap.subtypeVal Set.univ)).Fiber) :=
-          (A.continuous_totalSpace_pullback_iff _).2 ⟨A.continuous_proj.subtype_mk _,
-            continuous_id.congr fun ⟨x, v⟩ ↦
-              (A.pullbackLift_mk (ContinuousMap.subtypeVal Set.univ) ⟨x, Set.mem_univ x⟩ v).symm⟩
-        refine ((D.continuous_pullbackLift _).comp (g.totalSpaceMap.continuous.comp hj)).congr ?_
-        rintro ⟨x, v⟩
-        exact (congrArg (D.pullbackLift _) (g.totalSpaceMap_mk ⟨x, Set.mem_univ x⟩ v)).trans
-          (D.pullbackLift_mk _ _ _) }
-  map_preimage g := hom_ext fun y ↦ fiberMap_pullbackMap (ContinuousMap.subtypeVal Set.univ) _ y
-  preimage_map f := hom_ext fun x ↦ fiberMap_pullbackMap (ContinuousMap.subtypeVal Set.univ) f
-    (⟨x, Set.mem_univ x⟩ : (Set.univ : Set X))
-
-/-- The restriction to `Y × [0, 1]` of a bundle morphism over `X × [0, 1]` between pullbacks of
-atlases over `X`, as a morphism between the pullbacks to `Y × [0, 1]` of their restrictions to
-`Y`; it has the same fibre maps. -/
-private noncomputable def restrictHomotopy {Y : Set X} {A D : FiniteRankAtlas 𝕜 X}
-    (F : A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ D.pullback ContinuousMap.fst) :
-    (A.pullback (ContinuousMap.subtypeVal Y)).pullback (ContinuousMap.fst : C(Y × unitInterval, Y))
-      ⟶ (D.pullback (ContinuousMap.subtypeVal Y)).pullback ContinuousMap.fst where
-  fiberMap p := F.fiberMap ((p.1 : X), p.2)
-  continuous_totalSpaceMap := by
-    -- The inclusion of the total space over `Y × [0, 1]` into the one over `X × [0, 1]`.
-    have hj : Continuous fun q : TotalSpace Unit ((A.pullback (ContinuousMap.subtypeVal Y)).pullback
-        (ContinuousMap.fst : C(Y × unitInterval, Y))).Fiber ↦
-          (⟨((q.proj.1 : X), q.proj.2), q.snd⟩ :
-            TotalSpace Unit (A.pullback (ContinuousMap.fst : C(X × unitInterval, X))).Fiber) := by
-      have hp := ((A.pullback (ContinuousMap.subtypeVal Y)).pullback
-        (ContinuousMap.fst : C(Y × unitInterval, Y))).continuous_proj
-      refine (A.continuous_totalSpace_pullback_iff _).2
-        ⟨((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd).comp hp, ?_⟩
-      refine ((A.continuous_pullbackLift _).comp
-        ((A.pullback _).continuous_pullbackLift _)).congr ?_
-      rintro ⟨⟨y, t⟩, v⟩
-      exact (congrArg (A.pullbackLift _)
-        ((A.pullback _).pullbackLift_mk ContinuousMap.fst (y, t) v)).trans <|
-          (A.pullbackLift_mk _ _ v).trans (A.pullbackLift_mk ContinuousMap.fst ((y : X), t) v).symm
-    have hp := ((A.pullback (ContinuousMap.subtypeVal Y)).pullback
-      (ContinuousMap.fst : C(Y × unitInterval, Y))).continuous_proj
-    refine ((D.pullback _).continuous_mk_pullback_iff _ hp _).2 ?_
-    refine (D.continuous_mk_pullback_iff _ (continuous_fst.comp hp) _).2 ?_
-    refine ((D.continuous_pullbackLift _).comp (F.totalSpaceMap.continuous.comp hj)).congr ?_
-    rintro ⟨⟨y, t⟩, v⟩
-    exact (congrArg (D.pullbackLift _) (F.totalSpaceMap_mk ((y : X), t) v)).trans
-      (D.pullbackLift_mk _ _ _)
-
-end FiniteRankAtlas
 
 open FiniteRankAtlas
 
@@ -238,6 +124,7 @@ noncomputable def of (x : (restrictFunctor 𝕜 X Y) ⊡ (restrictFunctor 𝕜 X
     RelativeTopologicalKZero 𝕜 X Y :=
   mk (RelativeK0.of x)
 
+@[simp]
 theorem mk_of (x : (restrictFunctor 𝕜 X Y) ⊡ (restrictFunctor 𝕜 X Y)) :
     mk (RelativeK0.of x) = of x := (rfl)
 
@@ -266,6 +153,7 @@ theorem of_refl (A : FiniteRankAtlas 𝕜 X) :
   rw [of, RelativeK0.of_refl, map_zero]
 
 /-- The inverse triple has the opposite class: `[F, E, σ⁻¹] = -[E, F, σ]`. -/
+@[simp]
 theorem of_symm {A D : FiniteRankAtlas 𝕜 X}
     (σ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D) :
     of ⟨D, A, σ.symm⟩ = -of ⟨A, D, σ⟩ := by
@@ -334,6 +222,15 @@ theorem lift_of {G : Type*} [AddCommGroup G]
     (x : (restrictFunctor 𝕜 X Y) ⊡ (restrictFunctor 𝕜 X Y)) : lift a ha (of x) = a.obj x :=
   RelativeK0.lift_of a x
 
+@[simp]
+theorem lift_mk {G : Type*} [AddCommGroup G]
+    (a : RelativeK0.AdditiveInvariant (restrictFunctor 𝕜 X Y) G)
+    (ha : ∀ (A D : FiniteRankAtlas 𝕜 X)
+      (σ₀ σ₁ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D),
+        σ₀.FiniteRankAtlasHomotopic σ₁ → a.obj ⟨A, D, σ₀⟩ = a.obj ⟨A, D, σ₁⟩)
+    (z : RelativeK0.{max u v} (restrictFunctor 𝕜 X Y)) : lift a ha (mk z) = RelativeK0.lift a z :=
+  (rfl)
+
 /-! ### The difference map to `K⁰(X)` -/
 
 variable (𝕜 X Y) in
@@ -350,6 +247,7 @@ theorem toTopologicalKZero_of (x : (restrictFunctor 𝕜 X Y) ⊡ (restrictFunct
     toTopologicalKZero 𝕜 X Y (of x) = SplitK0.of x.fst - SplitK0.of x.snd :=
   RelativeK0.toSplitK0_of x
 
+@[simp]
 theorem toTopologicalKZero_mk (z : RelativeK0.{max u v} (restrictFunctor 𝕜 X Y)) :
     toTopologicalKZero 𝕜 X Y (mk z) = RelativeK0.toSplitK0 _ z := (rfl)
 
@@ -434,14 +332,16 @@ theorem ofHom_eq_of_homotopy {A D : FiniteRankAtlas 𝕜 X} {f₀ f₁ : A ⟶ D
     (hf₁ : ∀ y ∈ Y, Function.Bijective (f₁.fiberMap y)) :
     ofHom f₀ hf₀ = ofHom f₁ hf₁ := by
   rw [ofHom_def, ofHom_def]
-  have : IsIso (restrictHomotopy (Y := Y) F) :=
-    (FiniteRankAtlas.isIso_iff_bijective _).2 fun p ↦ hF p.1 p.1.property p.2
-  -- The instance is passed explicitly: the goal writes the restricted atlases through
-  -- `restrictFunctor`, which instance search does not unfold to `pullback`.
-  refine of_eq_of_finiteRankAtlasHomotopic
-    ⟨@asIso _ _ _ _ (restrictHomotopy (Y := Y) F) this, fun y ↦ ⟨?_, ?_⟩⟩
-  · exact (h₀ y).trans (fiberMap_pullbackIsoOfBijective_hom (.subtypeVal Y) f₀ _ y).symm
-  · exact (h₁ y).trans (fiberMap_pullbackIsoOfBijective_hom (.subtypeVal Y) f₁ _ y).symm
+  -- Pulling `F` back along `Y × [0, 1] → X × [0, 1]` gives an isomorphism between the pullbacks
+  -- along `subtypeVal ∘ fst`, which are literally the pullbacks to `Y × [0, 1]` of the
+  -- restrictions to `Y` (`pullback_comp`).
+  refine of_eq_of_finiteRankAtlasHomotopic ⟨pullbackIsoOfBijective
+    ((ContinuousMap.subtypeVal Y).prodMap (ContinuousMap.id unitInterval)) F
+      fun p ↦ hF p.1 p.1.property p.2, fun y ↦ ⟨?_, ?_⟩⟩
+  · exact (fiberMap_pullbackIsoOfBijective_hom _ F _ (y, 0)).trans <|
+      (h₀ y).trans (fiberMap_pullbackIsoOfBijective_hom (.subtypeVal Y) f₀ _ y).symm
+  · exact (fiberMap_pullbackIsoOfBijective_hom _ F _ (y, 1)).trans <|
+      (h₁ y).trans (fiberMap_pullbackIsoOfBijective_hom (.subtypeVal Y) f₁ _ y).symm
 
 end RelativeTopologicalKZero
 
