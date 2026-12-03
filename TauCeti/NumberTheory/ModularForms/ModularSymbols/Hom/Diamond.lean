@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Diamond operators on modular symbols
@@ -30,8 +31,9 @@ For `Γ₁(N) ⊴ Γ₀(N)` the quotient is `(ℤ/N)ˣ` through the lower-right 
 of `Γ₀(N)` and `d ∈ (ℤ/N)ˣ`, `⟨d⟩ φ = φ ∣ σ_d`, that is `(⟨d⟩ φ)(D) = ρ(σ_d)⁻¹ φ(σ_d D)`, for any
 `σ_d ∈ Γ₀(N)` with lower-right entry `d` modulo `N`. Two choices of `σ_d` differ by an element of
 `Γ₁(N)`, which fixes every `Γ₁(N)`-symbol. This is the identification of `Γ₀(N)/Γ₁(N)` by the
-lower-right entry used for the diamond operators `TauCeti.diamondOp` on modular forms. Only an
-action of `Γ₀(N)` on the coefficients is needed.
+lower-right entry used for the diamond operators `TauCeti.diamondOp` on modular forms, and the
+descent is `Representation.gamma0Diamond`. Only an action of `Γ₀(N)` on the coefficients is
+needed.
 
 ## Main definitions
 
@@ -132,8 +134,7 @@ theorem mem_bsymb_iff_forall_cuspFunRep_eq {ψ : OnePoint ℚ → V} :
     rw [cuspFunRep_apply, ← Subgroup.coe_inv, apply_mapGL_smul hψ, self_inv_apply]
   · calc ψ (mapGL ℚ (γ : SL(2, ℤ)) • c)
         = cuspFunRep ρ γ ψ (mapGL ℚ (γ : SL(2, ℤ)) • c) := by rw [h γ]
-      _ = ρ γ (ψ c) := by rw [cuspFunRep_apply, ← mul_smul, ← map_mul, inv_mul_cancel, map_one,
-          one_smul]
+      _ = ρ γ (ψ c) := by simp [← mul_smul]
 
 /-- The action on additive maps on `Δ₀` of the restriction of `ρ` to `Γ' ≤ Γ` is the restriction
 of the action of `Γ`. -/
@@ -185,26 +186,13 @@ variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {Γ Γ' : Sub
   (ρ : Representation R Γ V) (h : Γ' ≤ Γ) (hn : Γ ≤ Subgroup.normalizer (Γ' : Set SL(2, ℤ)))
 
 include hn in
-/-- If `Γ` normalises `Γ'`, then `γ ∈ Γ` maps the vectors fixed by `Γ'` to vectors fixed by `Γ'`:
-`η γ x = γ (γ⁻¹ η γ) x` with `γ⁻¹ η γ ∈ Γ'`. -/
-private theorem apply_inclusion_apply_of_forall {M : Type*} [AddCommMonoid M] [Module R M]
-    (σ : Representation R Γ M) (γ : Γ) {x : M}
-    (hx : ∀ η : Γ', σ (Subgroup.inclusion h η) x = x) (η : Γ') :
-    σ (Subgroup.inclusion h η) (σ γ x) = σ γ x := by
-  have hc : (γ : SL(2, ℤ))⁻¹ * η * γ ∈ Γ' :=
-    (Subgroup.mem_normalizer_iff''.1 (hn γ.property) η).1 η.property
-  have hη : Subgroup.inclusion h η * γ = γ * Subgroup.inclusion h ⟨_, hc⟩ :=
-    Subtype.ext <| by simp [mul_assoc]
-  rw [← mul_apply_eq_comp, ← map_mul, hη, map_mul, mul_apply_eq_comp, hx]
-
-include hn in
 /-- If `Γ` normalises `Γ' ≤ Γ`, the action of `Γ` on additive maps on `Δ₀` preserves the
 modular symbols for `Γ'`. -/
 theorem homRep_mem_symb_comp_inclusion (γ : Γ) {φ : degreeZero ℤ →+ V}
     (hφ : φ ∈ symb (ρ.comp (Subgroup.inclusion h))) :
     homRep ρ γ φ ∈ symb (ρ.comp (Subgroup.inclusion h)) := by
   rw [mem_symb_iff_forall_homRep_eq, homRep_comp_inclusion] at hφ ⊢
-  exact apply_inclusion_apply_of_forall h hn (homRep ρ) γ hφ
+  exact (homRep ρ).apply_inclusion_apply_of_mem_normalizer h (hn γ.property) hφ
 
 include hn in
 /-- If `Γ` normalises `Γ' ≤ Γ`, the action of `Γ` on functions on the cusps preserves the
@@ -213,7 +201,7 @@ theorem cuspFunRep_mem_bsymb_comp_inclusion (γ : Γ) {ψ : OnePoint ℚ → V}
     (hψ : ψ ∈ bsymb (ρ.comp (Subgroup.inclusion h))) :
     cuspFunRep ρ γ ψ ∈ bsymb (ρ.comp (Subgroup.inclusion h)) := by
   rw [mem_bsymb_iff_forall_cuspFunRep_eq, cuspFunRep_comp_inclusion] at hψ ⊢
-  exact apply_inclusion_apply_of_forall h hn (cuspFunRep ρ) γ hψ
+  exact (cuspFunRep ρ).apply_inclusion_apply_of_mem_normalizer h (hn γ.property) hψ
 
 /-- **The action of a normalising group on modular symbols.** If `Γ` normalises `Γ' ≤ Γ`, then
 `Γ` acts on `Symb_{Γ'}(V)` by `(γ • φ)(D) = ρ(γ) φ(γ⁻¹ D)`. The subgroup `Γ'` acts trivially
@@ -303,27 +291,6 @@ section Diamond
 
 variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {N : ℕ}
 
-/-- A representation `σ` of `Γ₀(N)` that is trivial on `Γ₁(N)`, read as the right action
-`d ↦ σ(g)⁻¹` of `(ℤ/N)ˣ`, where `g ∈ Γ₀(N)` is any lift of `d` (`diamondLift_apply`). Since
-`(ℤ/N)ˣ` is commutative, a right action is again a monoid homomorphism. -/
-private noncomputable def diamondLift {M : Type*} [AddCommMonoid M] [Module R M]
-    (σ : Representation R (Gamma0 N) M)
-    (hσ : ∀ g : Gamma0 N, (g : SL(2, ℤ)) ∈ Gamma1 N → σ g = 1) :
-    Representation R (ZMod N)ˣ M :=
-  (Units.coeHom _).comp
-    (((Gamma0Map N).toHomUnits.liftOfSurjective Gamma0Map_toHomUnits_surjective
-      ⟨σ.toHomUnits, fun g hg ↦ Units.ext <| by
-        simpa using hσ g ((mem_Gamma1_iff_toHomUnits_eq_one g).2 hg)⟩).comp invMonoidHom)
-
-private theorem diamondLift_apply {M : Type*} [AddCommMonoid M] [Module R M]
-    (σ : Representation R (Gamma0 N) M)
-    (hσ : ∀ g : Gamma0 N, (g : SL(2, ℤ)) ∈ Gamma1 N → σ g = 1) {d : (ZMod N)ˣ}
-    (g : Gamma0 N) (hg : (Gamma0Map N).toHomUnits g = d) :
-    diamondLift σ hσ d = σ g⁻¹ := by
-  subst hg
-  rw [diamondLift, MonoidHom.comp_apply, MonoidHom.comp_apply, invMonoidHom_apply, ← map_inv,
-    MonoidHom.liftOfRightInverse_comp_apply, Units.coeHom_apply, MonoidHom.coe_toHomUnits]
-
 variable (ρ : Representation R (Gamma0 N) V)
 
 /-- **The diamond operators on modular symbols.** For a representation `ρ` of `Γ₀(N)` on `V`, the
@@ -332,14 +299,15 @@ unit `d ∈ (ℤ/N)ˣ` acts on the modular symbols `Symb_{Γ₁(N)}(V)` for the 
 lower-right entry is `d` modulo `N` (`TauCeti.ModularSymbol.coe_diamondSymb_apply`). -/
 noncomputable def diamondSymb :
     Representation R (ZMod N)ˣ (symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :=
-  diamondLift (symbNormalizerRep ρ (Gamma1_le_Gamma0 N) (Gamma0_le_normalizer_Gamma1 N))
+  (symbNormalizerRep ρ (Gamma1_le_Gamma0 N) (Gamma0_le_normalizer_Gamma1 N)).gamma0Diamond
     fun g hg ↦ symbNormalizerRep_inclusion ρ _ _ ⟨g, hg⟩
 
 /-- `⟨d⟩` is the action of the inverse of any lift `g ∈ Γ₀(N)` of `d`. -/
-theorem diamondSymb_eq {d : (ZMod N)ˣ} (g : Gamma0 N) (hg : (Gamma0Map N).toHomUnits g = d) :
+theorem diamondSymb_eq_symbNormalizerRep {d : (ZMod N)ˣ} (g : Gamma0 N)
+    (hg : (Gamma0Map N).toHomUnits g = d) :
     diamondSymb ρ d =
       symbNormalizerRep ρ (Gamma1_le_Gamma0 N) (Gamma0_le_normalizer_Gamma1 N) g⁻¹ :=
-  diamondLift_apply _ _ g hg
+  gamma0Diamond_apply _ _ g hg
 
 /-- **Evaluation of the diamond operators**: `(⟨d⟩ φ)(D) = ρ(g)⁻¹ φ(g D)` for any `g ∈ Γ₀(N)`
 whose lower-right entry is `d` modulo `N`. -/
@@ -348,7 +316,8 @@ theorem coe_diamondSymb_apply {d : (ZMod N)ˣ} (g : Gamma0 N)
     (φ : symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) (D : degreeZero ℤ) :
     (diamondSymb ρ d φ : degreeZero ℤ →+ V) D =
       ρ g⁻¹ ((φ : degreeZero ℤ →+ V) (degreeZeroRep ℤ (g : SL(2, ℤ)) D)) := by
-  rw [diamondSymb_eq ρ g hg, coe_symbNormalizerRep_apply, homRep_apply, Subgroup.coe_inv, inv_inv]
+  rw [diamondSymb_eq_symbNormalizerRep ρ g hg, coe_symbNormalizerRep_apply, homRep_apply,
+    Subgroup.coe_inv, inv_inv]
 
 /-- **The diamond-fixed symbols are the `Γ₀(N)`-symbols**: a modular symbol for `Γ₁(N)` is a
 modular symbol for `Γ₀(N)` exactly when every diamond operator fixes it. -/
@@ -358,8 +327,8 @@ theorem coe_mem_symb_iff_forall_diamondSymb_eq
   rw [coe_mem_symb_iff_forall_symbNormalizerRep_eq _ _ (Gamma0_le_normalizer_Gamma1 N)]
   refine ⟨fun h d ↦ ?_, fun h g ↦ ?_⟩
   · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-    rw [diamondSymb_eq ρ g hg, h]
-  · rw [← inv_inv g, ← diamondSymb_eq ρ g⁻¹ rfl, h]
+    rw [diamondSymb_eq_symbNormalizerRep ρ g hg, h]
+  · rw [← inv_inv g, ← diamondSymb_eq_symbNormalizerRep ρ g⁻¹ rfl, h]
 
 /-- **`⟨-1⟩` acts through `ρ(-1)`.** The central element `-1 ∈ Γ₀(N)` fixes every cusp, so the
 diamond operator `⟨-1⟩` is `φ ↦ ρ(-1) ∘ φ`. -/
@@ -381,14 +350,15 @@ to `Γ₁(N)` by `(⟨d⟩ ψ)(c) = ρ(g)⁻¹ ψ(g c)`, for any `g ∈ Γ₀(N)
 modulo `N` (`TauCeti.ModularSymbol.coe_diamondBSymb_apply`). -/
 noncomputable def diamondBSymb :
     Representation R (ZMod N)ˣ (bsymb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :=
-  diamondLift (bsymbNormalizerRep ρ (Gamma1_le_Gamma0 N) (Gamma0_le_normalizer_Gamma1 N))
+  (bsymbNormalizerRep ρ (Gamma1_le_Gamma0 N) (Gamma0_le_normalizer_Gamma1 N)).gamma0Diamond
     fun g hg ↦ bsymbNormalizerRep_inclusion ρ _ _ ⟨g, hg⟩
 
 /-- `⟨d⟩` on boundary symbols is the action of the inverse of any lift `g ∈ Γ₀(N)` of `d`. -/
-theorem diamondBSymb_eq {d : (ZMod N)ˣ} (g : Gamma0 N) (hg : (Gamma0Map N).toHomUnits g = d) :
+theorem diamondBSymb_eq_bsymbNormalizerRep {d : (ZMod N)ˣ} (g : Gamma0 N)
+    (hg : (Gamma0Map N).toHomUnits g = d) :
     diamondBSymb ρ d =
       bsymbNormalizerRep ρ (Gamma1_le_Gamma0 N) (Gamma0_le_normalizer_Gamma1 N) g⁻¹ :=
-  diamondLift_apply _ _ g hg
+  gamma0Diamond_apply _ _ g hg
 
 /-- **Evaluation of the diamond operators on boundary symbols**: `(⟨d⟩ ψ)(c) = ρ(g)⁻¹ ψ(g c)` for
 any `g ∈ Γ₀(N)` whose lower-right entry is `d` modulo `N`. -/
@@ -397,8 +367,8 @@ theorem coe_diamondBSymb_apply {d : (ZMod N)ˣ} (g : Gamma0 N)
     (ψ : bsymb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) (c : OnePoint ℚ) :
     (diamondBSymb ρ d ψ : OnePoint ℚ → V) c =
       ρ g⁻¹ ((ψ : OnePoint ℚ → V) (mapGL ℚ (g : SL(2, ℤ)) • c)) := by
-  rw [diamondBSymb_eq ρ g hg, coe_bsymbNormalizerRep_apply, cuspFunRep_apply, Subgroup.coe_inv,
-    inv_inv]
+  rw [diamondBSymb_eq_bsymbNormalizerRep ρ g hg, coe_bsymbNormalizerRep_apply, cuspFunRep_apply,
+    Subgroup.coe_inv, inv_inv]
 
 /-- A boundary symbol for `Γ₁(N)` is a boundary symbol for `Γ₀(N)` exactly when every diamond
 operator fixes it. -/
@@ -408,8 +378,8 @@ theorem coe_mem_bsymb_iff_forall_diamondBSymb_eq
   rw [coe_mem_bsymb_iff_forall_bsymbNormalizerRep_eq _ _ (Gamma0_le_normalizer_Gamma1 N)]
   refine ⟨fun h d ↦ ?_, fun h g ↦ ?_⟩
   · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-    rw [diamondBSymb_eq ρ g hg, h]
-  · rw [← inv_inv g, ← diamondBSymb_eq ρ g⁻¹ rfl, h]
+    rw [diamondBSymb_eq_bsymbNormalizerRep ρ g hg, h]
+  · rw [← inv_inv g, ← diamondBSymb_eq_bsymbNormalizerRep ρ g⁻¹ rfl, h]
 
 end Diamond
 
@@ -424,7 +394,8 @@ theorem bsymbRes_comp_diamondBSymb (d : (ZMod N)ˣ) :
     bsymbRes (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N))) ∘ₗ diamondBSymb ρ d =
       diamondSymb ρ d ∘ₗ bsymbRes (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N))) := by
   obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-  rw [diamondBSymb_eq ρ g hg, diamondSymb_eq ρ g hg, bsymbRes_comp_bsymbNormalizerRep]
+  rw [diamondBSymb_eq_bsymbNormalizerRep ρ g hg, diamondSymb_eq_symbNormalizerRep ρ g hg,
+    bsymbRes_comp_bsymbNormalizerRep]
 
 /-- **The diamond operators preserve the Eisenstein symbols** `Eis_{Γ₁(N)}(V)`. -/
 theorem coe_diamondSymb_mem_eis (d : (ZMod N)ˣ)
@@ -433,7 +404,7 @@ theorem coe_diamondSymb_mem_eis (d : (ZMod N)ˣ)
     (diamondSymb ρ d φ : degreeZero ℤ →+ V) ∈
       eis (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N))) := by
   obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-  rw [diamondSymb_eq ρ g hg, coe_symbNormalizerRep_apply]
+  rw [diamondSymb_eq_symbNormalizerRep ρ g hg, coe_symbNormalizerRep_apply]
   exact homRep_mem_eis_comp_inclusion ρ _ (Gamma0_le_normalizer_Gamma1 N) _ hφ
 
 end DiamondRestriction
