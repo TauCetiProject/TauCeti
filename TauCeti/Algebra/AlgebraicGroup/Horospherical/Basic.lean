@@ -46,9 +46,9 @@ theorem isStandardHorospherical_iff :
     IsStandardHorospherical G B H ↔ H ≤ G.quotientUnipotentRadicalDefiningIdeal B :=
   Iff.rfl
 
--- Not a simp rule: keep the named predicate rather than expanding it to an existential.
 /-- Horosphericality is reverse inclusion in the defining ideal of some rational conjugate
-of the unipotent radical. -/
+of the unipotent radical. This is not a simp rule: it would replace the named predicate
+with an existential. -/
 theorem isHorospherical_iff :
     IsHorospherical G B H ↔
       ∃ g : WithConv (G.obj →ₐ[k] k), H ≤ (G.quotientUnipotentRadicalDefiningIdeal B).conjugate g :=
@@ -64,6 +64,19 @@ theorem IsStandardHorospherical.isHorospherical (h : IsStandardHorospherical G B
     IsHorospherical G B H := by
   apply IsHorospherical.of_le_conjugate (g := 1)
   simpa only [HopfIdeal.conjugate_one] using isStandardHorospherical_iff.mp h
+
+/-- Standard horosphericality relative to `B` is preserved when the subgroup is enlarged. -/
+theorem IsStandardHorospherical.mono {H' : HopfIdeal k G}
+    (h : IsStandardHorospherical G B H) (hle : H' ≤ H) :
+    IsStandardHorospherical G B H' := by
+  apply isStandardHorospherical_iff.mpr
+  exact le_trans hle (isStandardHorospherical_iff.mp h)
+
+/-- Horosphericality is preserved when the subgroup is enlarged. -/
+theorem IsHorospherical.mono {H' : HopfIdeal k G}
+    (h : IsHorospherical G B H) (hle : H' ≤ H) : IsHorospherical G B H' := by
+  obtain ⟨g, hg⟩ := isHorospherical_iff.mp h
+  exact IsHorospherical.of_le_conjugate (le_trans hle hg)
 
 /-- A closed subgroup contains its own unipotent radical. -/
 theorem isStandardHorospherical_self : IsStandardHorospherical G B B :=

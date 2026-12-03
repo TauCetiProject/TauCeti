@@ -99,6 +99,7 @@ theorem mem_quotientUnipotentRadicalDefiningIdeal_iff
   rw [quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective, HopfIdeal.mem_comapOfSurjective]
 
 /-- The subgroup defined by `B` contains its own unipotent radical. -/
+@[simp]
 theorem le_quotientUnipotentRadicalDefiningIdeal
     (G : FiniteTypeCommHopfAlgCat.{u, u} k) (B : HopfIdeal k G) :
     B ≤ G.quotientUnipotentRadicalDefiningIdeal B := by
