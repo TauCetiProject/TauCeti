@@ -110,6 +110,7 @@ theorem positiveGraph_weightMatrix (hw : ∀ e ∈ G.edgeSet, 0 < w e) :
   · simp [h]
 
 /-- The weighted degree of a vertex is the sum of the weights of the edges at it. -/
+@[simp]
 theorem degree_weightMatrix [Fintype V] (w : Sym2 V → ℝ) (x : V) :
     WeightedGraph.degree (G.weightMatrix w) x = ∑ y ∈ G.neighborFinset x, w s(x, y) := by
   simp [degree_def, weightMatrix_apply, neighborFinset_eq_filter, sum_filter]

@@ -103,6 +103,7 @@ theorem IsTree.edgeFinset_mem_spanningTrees {T : SimpleGraph V} [Fintype T.edgeS
   exact ⟨edgeFinset_subset_edgeFinset.2 hTG, hT⟩
 
 /-- **Single roots.** The forests rooted at a single vertex are the spanning trees. -/
+@[simp]
 theorem rootedForests_singleton (q : V) : G.rootedForests {q} = G.spanningTrees := by
   ext F
   simp only [mem_rootedForests, mem_spanningTrees, and_congr_right_iff]
