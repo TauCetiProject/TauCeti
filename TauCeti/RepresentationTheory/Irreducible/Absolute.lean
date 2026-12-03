@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Central.End
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Irreducible
-import Mathlib.LinearAlgebra.FreeModule.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -35,6 +35,8 @@ is scalar.
 public section
 
 namespace Representation
+
+section Field
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 
@@ -71,9 +73,14 @@ theorem IsAbsolutelyIrreducible.isIrreducible {ρ : Representation k G V}
     exact hρ.span_range_eq_top
   exact isIrreducible_of_asAlgebraHom_surjective ρ hsurj
 
-/-- An endomorphism `f` commuting with a representation `ρ` whose image spans `Module.End` is a
+end Field
+
+/-- If `Module.End k V` is a central `k`-algebra (for example, when `V` is free), an
+endomorphism `f` commuting with a representation `ρ` whose image spans `Module.End k V` is a
 scalar multiple of the identity. -/
-theorem exists_smul_eq_of_commute_of_span_range_eq_top {ρ : Representation k G V}
+theorem exists_smul_eq_of_commute_of_span_range_eq_top
+    {k G V : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+    [Algebra.IsCentral k (Module.End k V)] {ρ : Representation k G V}
     (hρ : Submodule.span k (Set.range ρ) = ⊤) {f : Module.End k V}
     (hf : ∀ g, Commute f (ρ g)) :
     ∃ c : k, c • (1 : Module.End k V) = f := by
@@ -81,12 +88,9 @@ theorem exists_smul_eq_of_commute_of_span_range_eq_top {ρ : Representation k G 
     apply Commute.span_left
     rintro T ⟨g, hg⟩
     exact hg ▸ (hf g).symm
-  have hcenter : f ∈ Set.center (Module.End k V) := by
-    rw [Semigroup.mem_center_iff]
-    intro T
-    exact hcomm T (hρ ▸ Submodule.mem_top)
-  obtain ⟨c, hc, rfl⟩ := Module.End.mem_center_iff.mp hcenter
-  refine ⟨c, LinearMap.ext fun v => ?_⟩
-  simp only [LinearMap.smul_apply, one_apply_eq_self, Module.End.smulLeft_apply]
+  have hcenter : f ∈ Subalgebra.center k (Module.End k V) :=
+    Subalgebra.mem_center_iff.mpr fun T => (hcomm T (hρ ▸ Submodule.mem_top)).eq
+  obtain ⟨c, rfl⟩ := (Algebra.IsCentral.mem_center_iff k).mp hcenter
+  exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm⟩
 
 end Representation
