@@ -402,7 +402,7 @@ theorem IsMatching.deleteVerts_of_adj {M : G.Subgraph} (hM : M.IsMatching)
 
 /-- An edge of a matching and the matching left after removing its endpoints recover the original
 matching. -/
-theorem IsMatching.sup_subgraphOfAdj_deleteVerts_eq_self {M : G.Subgraph} (hM : M.IsMatching)
+theorem IsMatching.deleteVerts_sup_subgraphOfAdj_eq_self {M : G.Subgraph} (hM : M.IsMatching)
     (huv : M.Adj u v) : M.deleteVerts {u, v} ⊔ G.subgraphOfAdj (M.adj_sub huv) = M := by
   ext x y
   · simp only [verts_sup, deleteVerts_verts, subgraphOfAdj_verts, Set.mem_union,
@@ -440,6 +440,27 @@ theorem IsMatching.sup_subgraphOfAdj {M : G.Subgraph} (hM : M.IsMatching)
   rw [hM.support_eq_verts, (IsMatching.subgraphOfAdj huv).support_eq_verts,
     subgraphOfAdj_verts, Set.disjoint_left]
   exact fun _ hx hy ↦ havoid hx hy
+
+open Classical in
+/-- A weight attached to a matching splits into the case where a vertex is unmatched and the
+cases indexed by its unique matching neighbour. -/
+theorem IsMatching.eq_ite_add_sum {A : Type*} [AddCommMonoid A] {M : G.Subgraph}
+    (hM : M.IsMatching) (u : V) [Fintype (G.neighborSet u)] (a : A) :
+    a = (if u ∉ M.verts then a else 0) +
+      ∑ w : G.neighborSet u, if M.Adj u w then a else 0 := by
+  classical
+  by_cases hu : u ∉ M.verts
+  · simp only [hu, not_false_eq_true, ↓reduceIte]
+    have hn (w : G.neighborSet u) : ¬M.Adj u w := fun h ↦ hu h.fst_mem
+    simp [hn]
+  · obtain ⟨w, huw, hw⟩ := hM (not_not.1 hu)
+    let w' : G.neighborSet u := ⟨w, M.adj_sub huw⟩
+    rw [ite_eq_right hu, zero_add, Finset.sum_eq_single w']
+    · simp [w', huw]
+    · intro b _ hb
+      rw [ite_eq_right]
+      exact fun h ↦ hb (Subtype.ext (hw b h))
+    · simp
 
 end Subgraph
 
@@ -529,9 +550,14 @@ def matchingContainingEdgeEquiv {u v : V} (huv : G.Adj u v) :
     Subgraph.sup_adj.2 (.inr (subgraphOfAdj_adj_self huv))⟩
   invFun M := ⟨⟨M.val.val.deleteVerts {u, v},
     M.val.property.deleteVerts_of_adj M.property⟩, fun _ hx ↦ hx.2⟩
-  left_inv M := Subtype.ext (Subtype.ext (Subgraph.deleteVerts_sup_subgraphOfAdj huv M.property))
+  left_inv M := by
+    have hdisj : Disjoint M.val.val.verts (G.subgraphOfAdj huv).verts := by
+      rw [subgraphOfAdj_verts, Set.disjoint_left]
+      exact fun _ hx hy ↦ M.property hx hy
+    exact Subtype.ext (Subtype.ext (by
+      simpa only [subgraphOfAdj_verts] using Subgraph.deleteVerts_sup_eq_left hdisj))
   right_inv M := Subtype.ext (Subtype.ext
-    (M.val.property.sup_subgraphOfAdj_deleteVerts_eq_self M.property))
+    (M.val.property.deleteVerts_sup_subgraphOfAdj_eq_self M.property))
 
 /-- The forward direction adjoins the specified edge. -/
 @[simp]

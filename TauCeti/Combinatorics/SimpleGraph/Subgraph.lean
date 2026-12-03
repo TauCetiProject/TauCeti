@@ -112,19 +112,19 @@ theorem spanningCoe_symmDiffEdges (M N : G.Subgraph) :
 
 end symmDiffEdges
 
-/-- Deleting the endpoints of a newly adjoined disjoint edge recovers the original subgraph. -/
-theorem deleteVerts_sup_subgraphOfAdj {G : SimpleGraph V} {u v : V} {M : G.Subgraph}
-    (huv : G.Adj u v) (havoid : M.verts ⊆ ({u, v} : Set V)ᶜ) :
-    (M ⊔ G.subgraphOfAdj huv).deleteVerts {u, v} = M := by
+/-- Deleting the vertices of one of two vertex-disjoint subgraphs from their union recovers the
+other subgraph. -/
+theorem deleteVerts_sup_eq_left {G : SimpleGraph V} {M N : G.Subgraph}
+    (hdisj : Disjoint M.verts N.verts) : (M ⊔ N).deleteVerts N.verts = M := by
+  have havoid := Set.disjoint_left.1 hdisj
   ext x y
-  · simp only [deleteVerts_verts, verts_sup, subgraphOfAdj_verts, Set.mem_sdiff,
-      Set.mem_union]
+  · simp only [deleteVerts_verts, verts_sup, Set.mem_sdiff, Set.mem_union]
     exact ⟨fun h ↦ h.1.resolve_right h.2, fun hx ↦ ⟨Or.inl hx, havoid hx⟩⟩
-  · simp only [deleteVerts_adj, verts_sup, subgraphOfAdj_verts, sup_adj]
+  · simp only [deleteVerts_adj, verts_sup, sup_adj]
     constructor
     · rintro ⟨-, hx, -, _, h | h⟩
       · exact h
-      · exact False.elim (hx (by simpa using h.fst_mem))
+      · exact False.elim (hx h.fst_mem)
     · intro h
       exact ⟨Or.inl h.fst_mem, havoid h.fst_mem, Or.inl h.snd_mem,
         havoid h.snd_mem, Or.inl h⟩
