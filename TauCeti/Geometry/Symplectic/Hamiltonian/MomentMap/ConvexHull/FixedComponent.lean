@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
-import TauCeti.Geometry.Lie.Adjoint.Basic
+import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Components
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Submanifold
 import TauCeti.Geometry.Symplectic.Manifold.Invariants.FixedLocus
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 /-!
 # Torus moment images of the fixed components of a subgroup
@@ -49,8 +46,9 @@ support-function criterion `IsCompact.mem_convexHull_image_of_dense` concludes.
 
 When `S` is the closure `T_β` of the one-parameter subgroup of some `β ∈ 𝔤`, the field `β_M`
 vanishes on `M^{T_β}`, so the component `μ^β` has zero differential there and is constant on `Z`
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`, which needs
-neither commutativity nor nondegeneracy). In that case the convex hull above lies in the affine
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints`, which needs neither commutativity
+nor nondegeneracy). In that case the convex hull above lies in the affine
 hyperplane `{ν | ν β = μ(x) β}`. This is the form in which the statement enters Kirwan's
 description of the critical values of `‖μ‖²`.
 
@@ -59,11 +57,6 @@ description of the critical values of `‖μ‖²`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_convexHull_image_connectedComponentIn_inter_fixedPoints`:
   `μ(x) ∈ conv μ(Z ∩ M^G)` for the connected component `Z` of the fixed set of a subgroup through
   `x`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`: `μ^β` is
-  constant on each connected component of the fixed set of `T_β`.
-* `TauCeti.fundamentalVectorField_mem_fixedTangentSubspace`: for a commutative group, the
-  fundamental vector fields at a point fixed by a subgroup `S` are fixed by the differentials of
-  `S`.
 
 ## References
 
@@ -80,35 +73,7 @@ noncomputable section
 open Set
 open scoped ContDiff Manifold
 
-namespace TauCeti
-
-section FundamentalVectorField
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [IsMulCommutative G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- **Fundamental vector fields of a commutative group at fixed points of a subgroup.** For a smooth
-action of a commutative Lie group `G` and a point `x` fixed by a subgroup `S`, every fundamental
-vector field `ξ_M` takes at `x` a value fixed by the differentials at `x` of the elements of `S`. -/
-theorem fundamentalVectorField_mem_fixedTangentSubspace (S : Subgroup G) {x : M}
-    (hx : x ∈ MulAction.fixedPoints S M) (ξ : GroupLieAlgebra I G) :
-    fundamentalVectorField I' ξ x ∈ fixedTangentSubspace I' S x := by
-  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
-  refine (mem_fixedTangentSubspace_iff_of_mem_fixedPoints hx).2 fun k ↦ ?_
-  have hkx : (k : G) • x = x := hx k
-  have := mfderiv_smul_fundamentalVectorField (I := I) (I' := I') (k : G) ξ x
-  rwa [Lie.adjointContinuousLinearMap_eq_id, ContinuousLinearMap.id_apply, hkx] at this
-
-end FundamentalVectorField
-
-namespace SmoothTwoForm.IsMomentMap
+namespace TauCeti.SmoothTwoForm.IsMomentMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -122,30 +87,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
-
-/-- **A moment map component is constant on the fixed components of its one-parameter
-subgroup.** For `β` in the Lie algebra, the component `μ^β` takes the same value at all points of a
-connected component of the fixed set of the closure `T_β` of `{exp (t β) | t ∈ ℝ}`, when `G` is
-compact and `M` is σ-compact. -/
-theorem apply_eq_of_mem_connectedComponentIn_fixedPoints [CompactSpace G] [SigmaCompactSpace M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (β : GroupLieAlgebra I G)
-    {x z : M}
-    (hx : x ∈ MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M)
-    (hz : z ∈ connectedComponentIn (MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M) x) :
-    μ z β = μ x β := by
-  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
-  refine of_forall_riemannianBundle_inner_mfderiv (I := I') (M := M) I G fun hG ↦ ?_
-  -- At a point of `M^{T_β}` the field `β_M` vanishes, so `dμ^β = ι_{β_M} σ` does too, and `μ^β` is
-  -- locally constant on `M^{T_β}`.
-  have hlc := isLocallyConstant_domRestrict_fixedPoints (K := Lie.closedOneParameterSubgroup β)
-    (fun k ↦ hG k) (f := fun y ↦ μ y β) fun y hy ↦ by
-      have hβ : InfinitesimalAction.fundamental I G I' M β y = 0 :=
-        (InfinitesimalAction.mem_isotropy_iff _ _).1
-          (Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le.2 fun g hg ↦ hy ⟨g, hg⟩)
-      have hc := mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.mem_criticalPoints_of_eq_zero hβ)
-      simpa [hc] using (h.mdifferentiableAt β y).hasMFDerivAt
-  exact hlc.apply_eq_of_isPreconnected_of_subset isPreconnected_connectedComponentIn
-    (connectedComponentIn_subset _ _) hz (mem_connectedComponentIn hx)
 
 variable [IsMulCommutative G] [CompactSpace G] [PreconnectedSpace G] [CompactSpace M]
 
@@ -207,6 +148,4 @@ theorem mem_convexHull_image_connectedComponentIn_inter_fixedPoints
   rw [IsNondegenerate.symplecticFormAt_apply]
   exact hzero w hw
 
-end SmoothTwoForm.IsMomentMap
-
-end TauCeti
+end TauCeti.SmoothTwoForm.IsMomentMap

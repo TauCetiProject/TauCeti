@@ -32,8 +32,9 @@ convex hulls, so:
 * when `K` is positive definite, the point of least norm of a convex set is unique, so `μ` takes
   only finitely many values on the critical set of `‖μ‖²`
   (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`). These values,
-  read in `𝔤` through `K`, form Kirwan's finite set `B` indexing the critical sets
-  `Z_β ∩ μ⁻¹(β)` and the strata of the norm-square stratification.
+  read in `𝔤` through `K`, lie in Kirwan's finite set `B` of closest points to `0` of the convex
+  hulls of subsets of `μ(M^G)`, which indexes the critical sets `Z_β ∩ μ⁻¹(β)` and the strata of
+  the norm-square stratification.
 
 The proof starts from the critical points of `‖μ‖²`
 (`TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_momentNormSq_eq_iUnion_fixedPoints`): with
@@ -56,7 +57,8 @@ hull of `S`.
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `exists_subset_image_fixedPoints_isMinOn_convexHull`: at a critical point `x` of `‖μ‖²`, `μ(x)`
-  minimizes `‖·‖²` on the convex hull of a set of values of `μ` on `M^G` containing it.
+  minimizes `‖·‖²` on the convex hull of some set of values of `μ` on `M^G`; `μ(x)` lies in that
+  hull.
 * `finite_image_momentNormSq_criticalPoints`: `‖μ‖²` has finitely many critical values.
 * `finite_image_criticalPoints_momentNormSq`: for positive definite `K`, `μ` takes finitely many
   values on the critical set of `‖μ‖²`.
@@ -93,6 +95,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
+/-- **A positive definite quadratic form has at most one minimum point on a convex set.** For a
+symmetric linear map `K : V* → V` with `ν (K ν) > 0` for `ν ≠ 0` and a convex set `C ⊆ V*`, the
+function `ν ↦ ν (K ν)` has at most one minimum point on `C`: at the midpoint `m` of two minimum
+points `a` and `b`, `‖m‖² = ‖a‖² - ‖a - b‖² / 4`. -/
+private theorem subsingleton_isMinOn_of_posDef {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {K : Module.Dual ℝ V →ₗ[ℝ] V} (hK : ∀ ν ν' : Module.Dual ℝ V, ν (K ν') = ν' (K ν))
+    (hKpos : ∀ ν : Module.Dual ℝ V, ν ≠ 0 → 0 < ν (K ν)) {C : Set (Module.Dual ℝ V)}
+    (hC : Convex ℝ C) : {a ∈ C | IsMinOn (fun ν ↦ ν (K ν)) C a}.Subsingleton := by
+  rintro a ⟨ha, hamin⟩ b ⟨hb, hbmin⟩
+  have hmid : (1 / 2 : ℝ) • (a + b) ∈ C := by
+    simpa [smul_add] using
+      hC ha hb (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  have hma := hamin hmid
+  have hab := hamin hb
+  have hba := hbmin ha
+  simp only [mem_ofPred_eq, map_smul, map_add, LinearMap.smul_apply, LinearMap.add_apply,
+    smul_eq_mul, hK b a] at hma hab hba
+  by_contra hne
+  have hpos := hKpos (a - b) (sub_ne_zero.2 hne)
+  simp only [map_sub, LinearMap.sub_apply, hK b a] at hpos
+  nlinarith
+
 /-- **Kirwan's description of the critical points of the norm square.** Let a compact connected
 commutative Lie group `G` act smoothly on a compact boundaryless manifold, preserving a
 nondegenerate two-form `σ`, with moment map `μ`, and let `K : 𝔤* → 𝔤` be symmetric and positive
@@ -112,7 +136,8 @@ theorem exists_subset_image_fixedPoints_isMinOn_convexHull
   have hxβ : x ∈ MulAction.fixedPoints (Lie.closedOneParameterSubgroup (K (μ x))) M := by
     rw [h.criticalPoints_momentNormSq_eq_iUnion_fixedPoints hK hσ] at hx
     obtain ⟨ν, hν, hfix⟩ := mem_iUnion.1 hx
-    rwa [show μ x = ν from hν]
+    rw [mem_preimage, mem_singleton_iff] at hν
+    rwa [hν]
   set Z := connectedComponentIn
     (MulAction.fixedPoints (Lie.closedOneParameterSubgroup (K (μ x))) M) x
   refine ⟨μ '' (Z ∩ MulAction.fixedPoints G M), image_mono inter_subset_right,
@@ -121,11 +146,13 @@ theorem exists_subset_image_fixedPoints_isMinOn_convexHull
   -- The component `μ^β` is constant on `Z`, so the convex hull lies in the hyperplane
   -- `⟨ν, β⟩ = ⟨μ x, β⟩`.
   have hhyp : convexHull ℝ (μ '' (Z ∩ MulAction.fixedPoints G M)) ⊆
-      {ν | Module.Dual.eval ℝ _ (K (μ x)) ν = μ x (K (μ x))} := by
-    refine convexHull_min ?_ (convex_hyperplane (LinearMap.isLinear _) _)
+      Module.Dual.eval ℝ _ (K (μ x)) ⁻¹' {μ x (K (μ x))} := by
+    refine convexHull_min ?_ ((convex_singleton _).linear_preimage _)
     rintro _ ⟨z, ⟨hzZ, -⟩, rfl⟩
+    rw [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff]
     exact h.apply_eq_of_mem_connectedComponentIn_fixedPoints _ hxβ hzZ
-  have hνβ : ν (K (μ x)) = μ x (K (μ x)) := hhyp hν
+  have hνβ : ν (K (μ x)) = μ x (K (μ x)) := by
+    simpa only [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff] using hhyp hν
   -- On that hyperplane `‖ν‖² - ‖μ x‖² = ‖ν - μ x‖² ≥ 0`.
   have hsub := hKpos (ν - μ x)
   simp only [map_sub, LinearMap.sub_apply, hK (μ x) ν] at hsub
@@ -172,25 +199,8 @@ theorem finite_image_criticalPoints_momentNormSq
     rcases eq_or_ne ν 0 with rfl | hν
     · simp
     · exact (hKpos ν hν).le
-  -- A positive definite quadratic form has at most one minimum point on a convex set: at the
-  -- midpoint `m` of two minimum points `a` and `b`, `‖m‖² = ‖a‖² - ‖a - b‖² / 4`.
-  have hsub (s : Set (Module.Dual ℝ (GroupLieAlgebra I G))) :
-      {a | a ∈ convexHull ℝ s ∧ IsMinOn (fun ν ↦ ν (K ν)) (convexHull ℝ s) a}.Subsingleton := by
-    rintro a ⟨ha, hamin⟩ b ⟨hb, hbmin⟩
-    have hmid : (1 / 2 : ℝ) • (a + b) ∈ convexHull ℝ s := by
-      simpa [smul_add] using
-        convex_convexHull ℝ s ha hb (by norm_num : (0 : ℝ) ≤ 1 / 2)
-          (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have hma := hamin hmid
-    have hab := hamin hb
-    have hba := hbmin ha
-    simp only [mem_ofPred_eq, map_smul, map_add, LinearMap.smul_apply, LinearMap.add_apply,
-      smul_eq_mul, hK b a] at hma hab hba
-    by_contra hne
-    have hpos := hKpos (a - b) (sub_ne_zero.2 hne)
-    simp only [map_sub, LinearMap.sub_apply, hK b a] at hpos
-    nlinarith
-  refine (h.finite_image_fixedPoints.finite_subsets.biUnion fun s _ ↦ (hsub s).finite).subset ?_
+  refine (h.finite_image_fixedPoints.finite_subsets.biUnion fun s _ ↦
+    (subsingleton_isMinOn_of_posDef hK hKpos (convex_convexHull ℝ s)).finite).subset ?_
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨s, hs, hxs, hmin⟩ :=
     h.exists_subset_image_fixedPoints_isMinOn_convexHull hσ hσG hK hKnn hx
