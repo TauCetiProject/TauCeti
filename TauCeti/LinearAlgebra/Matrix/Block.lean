@@ -109,6 +109,8 @@ identity matrices.
   along matching row and column indices are identity matrices.
 * `Matrix.eq_diagonal_of_blockTriangular`: a matrix that is both block upper and block lower
   triangular for an injective ranking is diagonal.
+* `Matrix.det_toSquareBlock_diagonal_mulSingle`: the determinant of a square block of the diagonal
+  matrix with a single entry different from `1`.
 
 ## References
 
@@ -496,5 +498,20 @@ public theorem eq_diagonal_of_blockTriangular {m α R : Type*} [DecidableEq m] [
     · exact hD₁ (OrderDual.toDual_lt_toDual.mpr hlt)
     · exact hD hgt
   exact hDiag.diagonal_diag.symm
+
+/-- A square block of the diagonal matrix with one entry `v` at `a` and `1` elsewhere has
+determinant `v` if `a` lies in the block, and `1` otherwise. -/
+public theorem det_toSquareBlock_diagonal_mulSingle {m β R : Type*} [Fintype m] [DecidableEq m]
+    [DecidableEq β] [CommRing R] (b : m → β) (k : β) (a : m) (v : R) :
+    ((diagonal (Pi.mulSingle a v)).toSquareBlock b k).det = if b a = k then v else 1 := by
+  rw [toSquareBlock_def, toBlock_diagonal_self, det_diagonal]
+  split_ifs with ha
+  · rw [Fintype.prod_eq_single ⟨a, ha⟩ fun i hi ↦ ?_]
+    · simp
+    · have : i.val ≠ a := fun h ↦ hi (Subtype.ext h)
+      simp [this]
+  · refine Fintype.prod_eq_one _ fun i ↦ ?_
+    have : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
+    simp [this]
 
 end Matrix

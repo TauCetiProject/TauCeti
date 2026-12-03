@@ -171,6 +171,16 @@ theorem shiftToKer_mul {g : H} {d : ℤ} (hd : ψ g ∣ d) {a : NovikovSeries R 
   conv_lhs => rw [← hx]
   rw [comap_subtype_algebraMap_mul]
 
+/-- **Multiplicativity for every degree.** If `ψ g` divides every index, moving to degree `0` and
+restricting to `ker ψ` is multiplicative on a homogeneous series `a` of any degree `d`: when
+`ψ g` does not divide `d`, the series `a` is zero. -/
+theorem shiftToKer_mul_of_mem_gradeBy {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ}
+    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) (d' : ℤ) (b : NovikovSeries R H N) :
+    shiftToKer ψ g (d + d') (a * b) = shiftToKer ψ g d a * shiftToKer ψ g d' b := by
+  by_cases hd : ψ g ∣ d
+  · exact shiftToKer_mul hd ha d' b
+  · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg hd ha]
+
 /-- **Reconstruction.** A homogeneous series `a` of degree `d`, with `ψ g ∣ d`, is recovered from
 its shift to `ker ψ` by moving it back with the deck monomial `e^((d / ψ g) g)`. -/
 theorem single_mul_algebraMap_shiftToKer {g : H} {d : ℤ} (hd : ψ g ∣ d)
