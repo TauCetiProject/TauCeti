@@ -45,10 +45,10 @@ def botOrdinal : (plus ⟶ minus) ⥤ BotPreserving where
   map α := (ordinalInterpretation.map₂ α).toNatTrans.app .star
   map_id p := by
     rw [ordinalInterpretation.map₂_id]
-    rfl
+    exact Cat.Hom₂.id_app _ _
   map_comp α β := by
     rw [ordinalInterpretation.map₂_comp]
-    rfl
+    exact Cat.Hom₂.comp_app _ _ _
 
 /-- The mixed ordinal is the interpreted path functor evaluated at the empty ordinal. -/
 theorem botOrdinal_obj (p : plus ⟶ minus) :
@@ -112,9 +112,8 @@ theorem botOrdinal_obj_bijective : Function.Bijective botOrdinal.obj := by
     have hlen := congrArg (fun X : BotPreserving ↦ X.obj.len) h
     rw [botOrdinal_obj_eq, botOrdinal_obj_eq] at hlen
     apply (WalkingAdjunctionQuiver.pathEquiv _ _).injective
-    erw [Quiver.Path.walkingAdjunction_pathEquiv_apply,
-      Quiver.Path.walkingAdjunction_pathEquiv_apply]
-    exact hlen
+    exact p.walkingAdjunction_pathEquiv_apply.trans
+      (hlen.trans q.walkingAdjunction_pathEquiv_apply.symm)
   · intro X
     exact ⟨_, botOrdinal_obj_loopPow_comp_f_obj X⟩
 
@@ -132,13 +131,8 @@ theorem botOrdinal_map_whiskerRight_f {p q : plus ⟶ plus} (α : p ⟶ q) :
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [botOrdinal_map]
-  -- Unfold the endpoint categories so the evaluation lemma can match.
-  erw [ordinalInterpretation_map₂_whiskerRight_app]
-  erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  erw [ordinalInterpretation_map_f, ← plusOrdinal_map]
-  -- Cat packages the same underlying functor; remove that wrapper explicitly.
-  simp only [Functor.toCatHom_toFunctor]
-  rfl
+  exact ordinalInterpretation_map₂_whiskerRight_app_heq α f adjoinBot
+    (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_f) .star
 
 /-- Whiskering a mixed cell by `g` forgets bottom preservation of its ordinal map. -/
 theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
@@ -147,13 +141,8 @@ theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [plusOrdinal_map]
-  -- Unfold the endpoint categories so the evaluation lemma can match.
-  erw [ordinalInterpretation_map₂_whiskerRight_app]
-  erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  erw [ordinalInterpretation_map_g, ← botOrdinal_map]
-  -- Cat packages the same underlying functor; remove that wrapper explicitly.
-  simp only [Functor.toCatHom_toFunctor]
-  rfl
+  exact ordinalInterpretation_map₂_whiskerRight_app_heq α g forgetBot
+    (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_g) .star
 
 /-- The unit whiskered by `f` inserts a vertex above the bottom vertex. -/
 @[simp]

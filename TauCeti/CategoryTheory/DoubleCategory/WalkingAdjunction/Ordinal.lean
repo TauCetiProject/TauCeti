@@ -67,20 +67,20 @@ theorem ordinalInterpretation_map_g :
     ordinalInterpretation.map g = forgetBot.toCatHom :=
   adjoinBotAdjunction.toCat.walkingExtension_map_g
 
-/-- Evaluation of right whiskering transports the image of the cell along the
-strict interpretation's composition equalities. -/
-theorem ordinalInterpretation_map₂_whiskerRight_app
+/-- Evaluation of right whiskering is the action of the interpreted functor on the
+cell component, up to the strict interpretation's boundary equalities. -/
+theorem ordinalInterpretation_map₂_whiskerRight_app_heq
     {a b c : WalkingAdjunction} {p q : a ⟶ b} (α : p ⟶ q) (h : b ⟶ c)
+    (F : ordinalInterpretation.obj b ⥤ ordinalInterpretation.obj c)
+    (hF : (ordinalInterpretation.map h).toFunctor = F)
     (x : ordinalInterpretation.obj a) :
-    (ordinalInterpretation.map₂ (α ▷ h)).toNatTrans.app x =
-      eqToHom (congrArg (fun F : ordinalInterpretation.obj a ⟶ ordinalInterpretation.obj c ↦
-        F.toFunctor.obj x) (ordinalInterpretation.map_comp p h)) ≫
-      (ordinalInterpretation.map h).toFunctor.map
-        ((ordinalInterpretation.map₂ α).toNatTrans.app x) ≫
-      eqToHom (congrArg (fun F : ordinalInterpretation.obj a ⟶ ordinalInterpretation.obj c ↦
-        F.toFunctor.obj x) (ordinalInterpretation.map_comp q h)).symm := by
+    HEq ((ordinalInterpretation.map₂ (α ▷ h)).toNatTrans.app x)
+      (F.map ((ordinalInterpretation.map₂ α).toNatTrans.app x)) := by
   simp only [Pseudofunctor.map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.whiskerRight_app]
+    eqToIso.hom, eqToIso.inv, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.whiskerRight_app,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  subst F
+  exact HEq.rfl
 
 /-- Interpretation recovers both the unit and counit of the finite-ordinal adjunction. -/
 @[simp]
