@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
+import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
 # Bubbles at the bubbling points of Floer cylinders in a closed manifold
@@ -20,12 +23,13 @@ let `H` be a Hamiltonian and let `J_t(x)` be almost complex structures on the ta
 break off along the ends of pairs of pants and of PSS planes. Gromov–Floer compactness for Floer
 cylinders of bounded energy gives a subsequence converging off the translates `Z + (0, n)` of a
 finite set `Z` of bubbling points in the strip `ℝ × [0, 1)`, at each of which energy at least a
-fixed `δ > 0` concentrates (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`, in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed`). This file proves that every
-bubbling point carries a bubble: a smooth plane in `M`, holomorphic for the structure `J_t`
+fixed `δ > 0` concentrates and a mass `m z ≥ δ` is lost (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_cylindrical`,
+in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity`). This file proves that
+every bubbling point carries a bubble: a smooth plane in `M`, holomorphic for the structure `J_t`
 frozen at the time `t` of the bubbling point, whose area is at least a quantum fixed before the
-sequence.
+sequence and at most the mass lost at the bubbling point.
 
 * **A bubble at every energy concentration point** (in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -37,9 +41,14 @@ sequence.
   `κ z₀ > 0` and, for every `r > 0`, at most the lower limit of the energies of the solutions over
   the disc of radius `r` about `z₀`. Neither periodicity in `t` nor a bound on the energy is used.
 * **Compactness with bubbles** (in the same namespace,
-  `exists_pos_forall_exists_rescale_subseq_off_finset_translates_cylindrical`). In the
-  compactness theorem for Floer cylinders, every bubbling point `z ∈ Z` carries such a bubble
-  along a further subsequence.
+  `exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_translates_cylindrical`).
+  In the compactness theorem with masses for Floer cylinders, every bubbling point `z ∈ Z`
+  carries such a bubble along a further subsequence, and its area is at most the mass `m z`.
+  The energies of the solutions over small discs about `z` converge to `m z` plus the energy of
+  the limit on the punctured disc, which tends to `0` with the radius, so the lower limits
+  bounding the area tend to `m z` (`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`). The energy
+  densities are integrable on a disc about `z` because they have period one in `t` and are
+  integrable on the strip.
 
 The cylinder `ℝ × ℝ` is not compact, so the bubble at `z₀` comes from the quanta and bubbles on
 closed discs of an open domain
@@ -54,10 +63,11 @@ The quantum `κ z₀` comes from energy quantization for the frozen structure `J
 manifold `M`, so it is chosen before the sequence. The Hausdorff property of `M`, which the
 rescaling theorem uses, follows from the injectivity of `e`.
 
-The area of a bubble is bounded here by the energies concentrating at its bubbling point, not by
-the mass lost there, which needs the energy of the limit cylinder. The bubbles are planes;
-extending them to spheres of `M`, iterating to sphere trees and the breaking of Floer cylinders
-along the ends are not treated here.
+The bubbles are planes. Their extension to spheres of `M` by the removal of the singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`), the iteration to sphere trees and the
+breaking of Floer cylinders along the ends are not treated here.
 
 ## References
 
@@ -165,16 +175,16 @@ normed space, such as the Whitney embedding. There are a threshold `δ > 0` and 
 with the following property. Let `uₖ : ℝ × ℝ → M` be smooth solutions of the Floer equation
 `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`, of period one in `t`, with integrable Floer energy density
 over the strip `ℝ × [0, 1)` and Floer energy over it at most `E₀`. Then the subsequence `φ`, the
-finite set `Z` of bubbling points in the strip and the limit `v` of the compactness theorem for
-Floer cylinders (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`) can
-be chosen so that, besides its conclusions, every bubbling point `z = (s, t) ∈ Z` carries a
+finite set `Z` of bubbling points in the strip, the limit `v` and the masses `m` of the
+compactness theorem with masses for Floer cylinders (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_cylindrical`)
+can be chosen so that, besides its conclusions, every bubbling point `z = (s, t) ∈ Z` carries a
 bubble: there are a further subsequence `ψ`, centres `cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and
 a smooth plane `w : ℝ × ℝ → M`, holomorphic for the frozen structure `J_t`, such that the rescaled
 maps `y ↦ u_{φ (ψ n)}(cₙ + εₙ y)` converge to `w` locally uniformly through `e`, and the area
-`∫ ω(∂ₛw, ∂ₜw)` of `w` is at least `κ z` and, for every `r > 0`, at most the lower limit of the
-energies of the `u_{φ (ψ n)}` over the disc of radius `r` about `z`. -/
-theorem exists_pos_forall_exists_rescale_subseq_off_finset_translates_cylindrical
+`∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ z` and the mass `m z` lost at `z`. -/
+theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_translates_cylindrical
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
     (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
@@ -191,19 +201,34 @@ theorem exists_pos_forall_exists_rescale_subseq_off_finset_translates_cylindrica
         (univ ×ˢ Ico 0 1)) →
       (∀ k, ∫ z in univ ×ˢ Ico 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀) →
-      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ E₀ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤
           ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y) ∧
         (∀ C, IsCompact C → C ⊆ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} →
           ∃ A, ∀ n, ∀ y ∈ C,
             ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y ≤ A) ∧
-        ContinuousOn v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         (∀ s t, v (s, t + 1) = v (s, t)) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         (∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop
+          ({y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) v y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v)
+          (univ ×ˢ Ico 0 1) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z},
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y))) ∧
+        (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) +
+          ∑ z ∈ Z, m z ≤ E₀ ∧
         ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y))) (e ∘ w) atTop ∧
@@ -213,22 +238,40 @@ theorem exists_pos_forall_exists_rescale_subseq_off_finset_translates_cylindrica
           ENNReal.ofReal (κ z) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
-          ∀ r > 0, ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
-            liminf (fun n ↦ ∫⁻ y in ball z r, ENNReal.ofReal (ω.floerEnergyDensity
-              (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ (ψ n))) y)) atTop := by
-  obtain ⟨δ, hδ, hcomp⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical
-      hH hHper hJ hJper hJt he he_inj
+          ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m z) := by
+  obtain ⟨δ, hδ, hacc⟩ :=
+    exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_cylindrical
+      hω hH hHper hJ hJper hJt he he_inj
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_cylindrical
       (hH.of_le (by norm_num)) (fun α ↦ (hJ α).of_le one_le_two) hJt hJ₀ he he_inj
   refine ⟨δ, hδ, κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
-  obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt⟩ :=
-    hcomp (fun k ↦ (hu k).of_le (by norm_cast)) hper hfl hint hE
-  -- Energy at least `δ` concentrates at every bubbling point along `φ`.
-  exact ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt,
-    fun z hz ↦ hbub hδ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (hconc z hz)⟩
+  obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl, hint_v, hδm,
+    hm, hmE⟩ := hacc hu hper hfl hint hE
+  refine ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl, hint_v, hδm,
+    hm, hmE, fun z hz ↦ ?_⟩
+  -- Energy at least `δ` concentrates at `z` along `φ`, so `z` carries a bubble.
+  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩ :=
+    hbub hδ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (hconc z hz)
+  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
+  -- The area of the bubble is at most the mass lost at `z`, measured on the disc of radius `1 / 2`
+  -- about `z`. That disc lies in a band of height one, on which the energy densities, of period
+  -- one in `t`, are integrable as they are on the strip.
+  have hband : ball z (1 / 2) ⊆ univ ×ˢ Ico (z.2 - 1 / 2) (z.2 - 1 / 2 + 1) := fun y hy ↦ by
+    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt] at hy
+    exact ⟨mem_univ _, by linarith [hy.2.1], by linarith [hy.2.2]⟩
+  have hint_band {g : ℝ × ℝ → M} (hg : ∀ s t, g (s, t + 1) = g (s, t))
+      (hgint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) g)
+        (univ ×ˢ Ico 0 1)) :
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) g) (ball z (1 / 2)) :=
+    ((integrableOn_prod_Ico_iff_of_periodic (μ := volume) one_pos
+      (ω.floerEnergyDensity_add_one hHper hg) _).2 hgint).mono_set hband
+  exact le_ofReal_of_tendsto_setIntegral_ball isOpen_ball (mem_ball_self one_half_pos)
+    one_half_pos ((hint_band hvper hint_v).mono_set sdiff_subset)
+    (fun n ↦ hint_band (hper _) (hint _))
+    (fun n y _ ↦ floerEnergyDensity_nonneg hω (hJt _ _) (hfl _ y))
+    ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

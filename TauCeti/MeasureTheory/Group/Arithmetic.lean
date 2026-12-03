@@ -37,6 +37,8 @@ measurable constant scalar multiplications. An action on configurations `I → S
   action on a `SubMulAction` / `SubAddAction`.
 * `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
   product of spaces with measurable constant scalar multiplications.
+* `Units.instDiscreteMeasurableSpace`, `AddUnits.instDiscreteMeasurableSpace`: the units of a
+  monoid with the discrete σ-algebra have the discrete σ-algebra.
 * `TauCeti.measurableAdd_of_measurableSub`: on an additive group, separately measurable
   subtraction gives separately measurable addition.
 * `TauCeti.measurableAdd₂_of_measurableSub₂`: on an additive group, jointly measurable subtraction
@@ -87,6 +89,16 @@ instance Prod.instMeasurableConstSMul {M X Y : Type*} [SMul M X] [SMul M Y] [Mea
     [MeasurableSpace Y] [MeasurableConstSMul M X] [MeasurableConstSMul M Y] :
     MeasurableConstSMul M (X × Y) :=
   ⟨fun c ↦ (measurable_fst.const_smul c).prodMk (measurable_snd.const_smul c)⟩
+
+/-- The units of a monoid with the discrete σ-algebra have the discrete σ-algebra: since
+`Units.val` is injective, every set of units is the preimage of its image. With a discrete
+topology the units are then a Borel space, as for the reflection group `ℤˣ = {±1}`. -/
+@[to_additive /-- The additive units of an additive monoid with the discrete σ-algebra have the
+discrete σ-algebra: since `AddUnits.val` is injective, every set of additive units is the preimage
+of its image. -/]
+instance Units.instDiscreteMeasurableSpace {M : Type*} [Monoid M] [MeasurableSpace M]
+    [DiscreteMeasurableSpace M] : DiscreteMeasurableSpace Mˣ where
+  forall_measurableSet s := ⟨Units.val '' s, .of_discrete, Units.val_injective.preimage_image s⟩
 
 namespace TauCeti
 

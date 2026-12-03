@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Sites.Sheaf
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Topology.Sheaves.Presheaf
-import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.ReImTopology
 import Mathlib.Topology.Separation.Regular
 
 /-!
@@ -178,7 +178,7 @@ theorem mem_nonRealOpen_iff {z : ℂ} : z ∈ nonRealOpen ↔ z.im ≠ 0 :=
 
 /-- The non-real complex numbers are dense in `ℂ`. -/
 theorem dense_nonRealOpen : Dense (nonRealOpen : Set ℂ) :=
-  (dense_compl_singleton (0 : ℝ)).preimage Complex.isOpenMap_im
+  Complex.dense_setOf_im_ne_zero
 
 /-- The open set `W(U) = ℂ ∖ (ℝ ∖ U)` attached to an open set `U ⊆ ℝ`: the non-real complex
 numbers together with the points of `U`. -/

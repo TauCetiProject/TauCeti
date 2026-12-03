@@ -259,16 +259,10 @@ theorem range_spaXWindowChart_base :
   have hl (x) : (l.base x).val = (g.base x).val :=
     (spaYInclusion_apply_val ϖ _).symm.trans (congrArg (fun φ ↦ (φ.base x).val)
       (PreAdicSpace.IsOpenImmersion.lift_fac ι g _))
-  -- on points the projection is `quotientMap`
-  have hq (y : spaY p ϖ) : (quotientPreAdicHom P hI hY).base y = quotientMap hI y := by
-    have : (quotientPreAdicHom P hI hY).toHom.base y = quotientMap hI y := by
-      rw [quotientPreAdicHom_toHom]
-      rfl
-    exact this
   ext z
   constructor
   · rintro ⟨w, rfl⟩
-    refine ⟨l.base (i.inv.base w), ?_, (hq _).symm⟩
+    refine ⟨l.base (i.inv.base w), ?_, (quotientPreAdicHom_base_eq_quotientMap hY _).symm⟩
     have hw := val_ofRestrict_window_base_mem hv hϖ hϖ' hρ₁ hρ₂ hI P hden h₁ (i.inv.base w)
     rw [← hl] at hw
     exact hw
@@ -279,7 +273,7 @@ theorem range_spaXWindowChart_base :
     -- `i.inv.base (i.hom.base x) = x`, as the base of `i.hom ≫ i.inv = 𝟙` at `x`
     have hix : i.inv.base (i.hom.base x) = x := congrArg (fun φ ↦ φ.base x) i.hom_inv_id
     refine ⟨i.hom.base x, ?_⟩
-    rw [← hq, ← hxy]
+    rw [← quotientPreAdicHom_base_eq_quotientMap hY y, ← hxy]
     -- the chart is `i.inv ≫ l ≫ q`, and its base is the composite of the bases
     exact congrArg (fun z ↦ (quotientPreAdicHom P hI hY).base (l.base z)) hix
 

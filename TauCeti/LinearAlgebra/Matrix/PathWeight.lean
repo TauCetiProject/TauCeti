@@ -17,9 +17,14 @@ Summing the path weights of the words starting at `i` gives the `i`-th row sum `
 of `M ^ n`: prepending `i` to a word starting at `j` multiplies its weight by `M i j`, which is the
 recursion `M ^ (n + 1) *ᵥ 1 = M *ᵥ (M ^ n *ᵥ 1)`.
 
+The additive version `M.walkWeight w = ∑ k, M (w k) (w (k + 1))` is the weight of the walk `w` in
+the weighted digraph with an arc `i → j` of weight `M i j`; over `WithBot R` it is the weight that
+max-plus matrix powers maximize.
+
 ## Main definitions
 
 * `Matrix.pathWeight M w`: the product `∏ k, M (w k) (w (k + 1))` along a word `w`.
+* `Matrix.walkWeight M w`: the sum `∑ k, M (w k) (w (k + 1))` along a word `w`.
 
 ## Main results
 
@@ -42,23 +47,36 @@ variable [CommMonoid R]
 
 /-- The product `∏ k, M (w k) (w (k + 1))` of the entries of `M` along a word `w` of length
 `n + 1`. -/
+@[to_additive walkWeight /-- The sum `∑ k, M (w k) (w (k + 1))` of the entries of `M` along a
+word `w` of length `n + 1`: the weight of the walk `w 0 → w 1 → ⋯ → w n` of length `n` when
+`M i j` is the weight of the arc `i → j`. -/]
 def pathWeight (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) : R :=
   ∏ k : Fin n, M (w k.castSucc) (w k.succ)
 
+@[to_additive walkWeight_def]
 theorem pathWeight_def (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) :
     M.pathWeight w = ∏ k : Fin n, M (w k.castSucc) (w k.succ) :=
   (rfl)
 
 /-- A word of length `1` has no transitions, so its path weight is the empty product `1`. -/
-@[simp]
+@[to_additive (attr := simp) walkWeight_fin_one
+/-- A word of length `1` has no transitions, so its walk weight is the empty sum `0`. -/]
 theorem pathWeight_fin_one (M : Matrix α α R) (w : Fin 1 → α) : M.pathWeight w = 1 := by
   simp [pathWeight_def]
 
-@[simp]
+@[to_additive (attr := simp) walkWeight_cons]
 theorem pathWeight_cons (M : Matrix α α R) {n : ℕ} (i : α) (w : Fin (n + 1) → α) :
     M.pathWeight (Fin.cons i w : Fin (n + 2) → α) = M i (w 0) * M.pathWeight w := by
   simp only [pathWeight_def, Fin.prod_univ_succ, Fin.castSucc_zero, Fin.cons_zero,
     Fin.castSucc_succ, Fin.cons_succ]
+
+/-- Appending `j` to a word multiplies its path weight by the entry from its last letter to `j`. -/
+@[to_additive (attr := simp) walkWeight_snoc
+/-- Appending `j` to a word adds to its walk weight the entry from its last letter to `j`. -/]
+theorem pathWeight_snoc (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) (j : α) :
+    M.pathWeight (Fin.snoc w j : Fin (n + 2) → α) = M.pathWeight w * M (w (Fin.last n)) j := by
+  simp only [pathWeight_def, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_castSucc,
+    Fin.succ_last, Fin.snoc_last]
 
 end CommMonoid
 

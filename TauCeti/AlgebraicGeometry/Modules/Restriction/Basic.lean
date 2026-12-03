@@ -29,6 +29,8 @@ A module sheaf is zero exactly when its restrictions to the members of an open c
 (`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`), and two morphisms of module sheaves
 agree when their restrictions to the members of an open cover agree
 (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top`), both by the sheaf condition.
+Restriction along an open immersion factors through restriction to its open image
+(`AlgebraicGeometry.Scheme.Modules.restrictFunctorOpensRangeIso`).
 Restriction to an open `U` only sees sections over opens contained in `U`: a morphism that is an
 isomorphism on those sections restricts to an isomorphism
 (`AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_of_isIso_app`), and over them the
@@ -187,6 +189,34 @@ lemma restrictEquivalence_inverse {X Y : Scheme.{u}} (e : X ≅ Y) :
     (restrictEquivalence e).inverse = restrictFunctor e.inv :=
   (rfl)
 
+/-- Restriction along an open immersion `f` is restriction to its open image followed by
+restriction along the isomorphism of the source with the image. -/
+noncomputable def restrictFunctorOpensRangeIso {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] :
+    restrictFunctor f.opensRange.ι ⋙ restrictFunctor f.isoOpensRange.hom ≅ restrictFunctor f :=
+  (restrictFunctorComp f.isoOpensRange.hom f.opensRange.ι).symm ≪≫
+    restrictFunctorCongr f.isoOpensRange_hom_ι
+
+@[simp]
+lemma restrictFunctorOpensRangeIso_hom_app_app {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (M : Y.Modules) (U : X.Opens) :
+    ((restrictFunctorOpensRangeIso f).hom.app M).app U =
+      M.presheaf.map (eqToHom (show f ''ᵁ U = f.opensRange.ι ''ᵁ (f.isoOpensRange.hom ''ᵁ U) by
+        simp [← Scheme.Hom.comp_image])).op := by
+  simp only [restrictFunctorOpensRangeIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Hom.comp_app, restrictFunctorComp_inv_app_app, restrictFunctorCongr_hom_app_app]
+  exact (M.presheaf.map_comp _ _).symm
+
+@[simp]
+lemma restrictFunctorOpensRangeIso_inv_app_app {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (M : Y.Modules) (U : X.Opens) :
+    ((restrictFunctorOpensRangeIso f).inv.app M).app U =
+      M.presheaf.map (eqToHom (show f.opensRange.ι ''ᵁ (f.isoOpensRange.hom ''ᵁ U) = f ''ᵁ U by
+        simp [← Scheme.Hom.comp_image])).op := by
+  simp only [restrictFunctorOpensRangeIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    Hom.comp_app, restrictFunctorComp_hom_app_app, restrictFunctorCongr_inv_app_app]
+  exact (M.presheaf.map_comp _ _).symm
+
 /-- Restriction to an open subscheme preserves injective module sheaves. In particular,
 restricting the terms of an injective resolution gives injective terms. -/
 private instance restrictFunctorPreservesInjectiveObjectsInclusion {X : Scheme.{u}} (U : X.Opens) :
@@ -206,10 +236,7 @@ instance (priority := low) restrictFunctorPreservesInjectiveObjects {X Y : Schem
     let e := f.isoOpensRange
     have : (restrictFunctor e.hom).PreservesInjectiveObjects :=
       inferInstanceAs (restrictEquivalence e).functor.PreservesInjectiveObjects
-    let i : restrictFunctor f ≅ restrictFunctor f.opensRange.ι ⋙ restrictFunctor e.hom :=
-      restrictFunctorCongr f.isoOpensRange_hom_ι.symm ≪≫
-        restrictFunctorComp e.hom f.opensRange.ι
-    exact Injective.of_iso (i.app M).symm
+    exact Injective.of_iso ((restrictFunctorOpensRangeIso f).app M)
       ((restrictFunctor e.hom).injective_obj_of_injective
         ((restrictFunctor f.opensRange.ι).injective_obj_of_injective hM))
 
@@ -412,9 +439,7 @@ theorem isIso_restrictFunctor_map_iff_opensRange {X U : Scheme.{u}} (j : U ⟶ X
     [IsOpenImmersion j] {M N : X.Modules} (φ : M ⟶ N) :
     IsIso ((restrictFunctor j).map φ) ↔ IsIso ((restrictFunctor j.opensRange.ι).map φ) := by
   -- `j` is the isomorphism onto its image followed by the inclusion of the image.
-  have e := (NatIso.isIso_map_iff (restrictFunctorCongr j.isoOpensRange_hom_ι) φ).symm.trans
-    (NatIso.isIso_map_iff (restrictFunctorComp j.isoOpensRange.hom j.opensRange.ι) φ)
-  rw [e, CategoryTheory.Functor.comp_map]
+  rw [← NatIso.isIso_map_iff (restrictFunctorOpensRangeIso j) φ, CategoryTheory.Functor.comp_map]
   refine ⟨fun h ↦ isIso_of_isIso_restrictFunctor_map j.isoOpensRange.hom _, fun h ↦ ?_⟩
   infer_instance
 

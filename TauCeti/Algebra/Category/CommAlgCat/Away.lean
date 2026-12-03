@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
 # Principal localizations of bundled commutative algebras
@@ -26,6 +27,9 @@ For a commutative `R`-algebra `A` and `f : A`, this file packages the localizati
 * `CommAlgCat.awayToAwayRight`, `CommAlgCat.awayToAwayLeft`: the maps `A[1/f] ⟶ A[1/(f g)]` and
   `A[1/g] ⟶ A[1/(f g)]`, forming a pushout square
   (`CommAlgCat.isPushout_awayToAwayRight_awayToAwayLeft`).
+* `TauCeti.CommAlgCat.existsUnique_comp_principalLocalizationMap_eq`: algebra maps into the
+  localizations `A[1/fᵢ]` at a family generating the unit ideal that agree on the overlaps glue to
+  a unique algebra map into `A`.
 * `CommAlgCat.exists_principalLocalizationMap_comp_comp_eq`: an iterated principal localization
   is dominated by a single principal localization.
 -/
@@ -227,3 +231,50 @@ theorem exists_principalLocalizationMap_comp_comp_eq {A : CommAlgCat.{u} R} {f h
   rw [principalLocalizationMap_awayLift, principalLocalizationMap_awayLift]
 
 end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
+
+variable {R : Type u} [CommRing R]
+
+/-- **Gluing of algebra maps.** If `(fᵢ)` generates the unit ideal of `A`, algebra maps
+`gᵢ : B ⟶ A[1/fᵢ]` that agree in every `A[1/(fᵢ fⱼ)]` factor through a unique algebra map
+`B ⟶ A`. -/
+theorem existsUnique_comp_principalLocalizationMap_eq {A B : CommAlgCat.{u} R} {ι : Type*}
+    {f : ι → A} (hf : Ideal.span (Set.range f) = ⊤) (g : ∀ i, B ⟶ of R (Localization.Away (f i)))
+    (hg : ∀ i j, g i ≫ awayToAwayRight (f i) (f j) = g j ≫ awayToAwayLeft (f j) (f i)) :
+    ∃! t : B ⟶ A, ∀ i, t ≫ principalLocalizationMap A (f i) = g i := by
+  -- Elements of `A` glue uniquely from compatible elements of the `A[1/fᵢ]`.
+  have glue (x : ∀ i, Localization.Away (f i))
+      (hx : ∀ i j, awayToAwayRight (f i) (f j) (x i) = awayToAwayLeft (f j) (f i) (x j)) :
+      ∃! a : A, ∀ i, algebraMap A (Localization.Away (f i)) a = x i :=
+    IsLocalization.Away.existsUnique_algebraMap_eq_of_span_eq_top
+      (Bi := fun i ↦ Localization.Away (f i)) (Bij := fun i j ↦ Localization.Away (f i * f j))
+      (ρl := fun i j ↦ (awayToAwayRight (f i) (f j)).hom.toRingHom)
+      (ρr := fun i j ↦ (awayToAwayLeft (f j) (f i)).hom.toRingHom)
+      (fun _ _ _ ↦ awayToAwayRight_algebraMap _ _ _)
+      (fun _ _ _ ↦ awayToAwayLeft_algebraMap _ _ _) hf x hx
+  have hinj (a a' : A) (h : ∀ i, algebraMap A (Localization.Away (f i)) a =
+      algebraMap A (Localization.Away (f i)) a') : a = a' :=
+    (glue _ fun i j ↦ (awayToAwayRight_algebraMap _ _ a).trans
+      (awayToAwayLeft_algebraMap _ _ a).symm).unique (fun _ ↦ rfl) fun i ↦ (h i).symm
+  choose t ht using fun b ↦ (glue (fun i ↦ g i b) fun i j ↦ congr($(hg i j) b)).exists
+  -- The glued map is an algebra map, since its images in every `A[1/fᵢ]` are.
+  let T : B →ₐ[R] A :=
+    { toFun := t
+      map_one' := hinj _ _ fun i ↦ by simp [ht]
+      map_mul' x y := hinj _ _ fun i ↦ by simp [ht]
+      map_zero' := hinj _ _ fun i ↦ by simp [ht]
+      map_add' x y := hinj _ _ fun i ↦ by simp [ht]
+      commutes' r := hinj _ _ fun i ↦ by simp [ht, ← IsScalarTower.algebraMap_apply] }
+  refine ⟨ofHom T, fun i ↦ ?_, fun t' ht' ↦ ?_⟩
+  · ext b
+    rw [CommAlgCat.comp_apply, principalLocalizationMap_apply]
+    exact ht b i
+  · ext b
+    refine hinj _ _ fun i ↦ ?_
+    rw [← principalLocalizationMap_apply, ← CommAlgCat.comp_apply, ht' i]
+    exact (ht b i).symm
+
+end TauCeti.CommAlgCat

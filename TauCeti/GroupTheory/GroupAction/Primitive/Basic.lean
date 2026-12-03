@@ -54,6 +54,8 @@ plus one divides the degree.
 * `MulAction.IsBlock.orbit_stabilizer_subset`,
   `MulAction.IsBlock.orbit_inf_stabilizer_subset`: a block containing a point contains every
   orbit of its point stabilizer that it meets, also for an acting subgroup.
+* `MulAction.isBlock_pair_inv`: for a monoid acting on a group by endomorphisms, an element
+  together with its inverse is a block.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
 * `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a faithful
@@ -134,6 +136,20 @@ theorem _root_.MulAction.IsBlock.setOf_stabilizer_eq_of_normal {N : Subgroup G} 
   (IsBlock.singleton (a := stabilizer N a)).preimage
     (⟨stabilizer N, stabilizer_smul_eq_conjNormal_smul⟩ :
       X →ₑ[(MulAut.conjNormal : G → MulAut N)] Subgroup N)
+
+/-- For a monoid `M` acting on a group `N` by endomorphisms (`MulDistribMulAction M N`), an element
+of `N` together with its inverse is a block. -/
+theorem _root_.MulAction.isBlock_pair_inv {M N : Type*} [Monoid M] [Group N]
+    [MulDistribMulAction M N] (n : N) : IsBlock M ({n, n⁻¹} : Set N) := by
+  -- The translates are the sets `{g • n, (g • n)⁻¹}`, and two such sets that meet are equal.
+  refine isBlock_iff_smul_eq_smul_of_nonempty.mpr fun g₁ g₂ ⟨z, hz₁, hz₂⟩ ↦ ?_
+  simp only [Set.smul_set_insert, Set.smul_set_singleton, smul_inv', Set.mem_insert_iff,
+    Set.mem_singleton_iff] at hz₁ hz₂ ⊢
+  rcases hz₁ with rfl | rfl <;> rcases hz₂ with h | h
+  · rw [h]
+  · rw [h, inv_inv, Set.pair_comm]
+  · rw [← h, inv_inv, Set.pair_comm]
+  · rw [inv_inj.mp h]
 
 end Blocks
 
