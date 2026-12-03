@@ -148,24 +148,23 @@ lemma relativeCoordinates_symm_mem_range_d_iff (p q r : ℤ)
 
 /-- A map of pairs acts componentwise in relative coordinates. This includes restriction
 and coefficient morphisms whenever they commute with the original map of complexes. -/
--- Rewrite before `shiftFunctor_map_f'` simplifies the argument.
-@[simp↓]
+@[simp]
 lemma relativeCoordinates_map {K' L' : CochainComplex (ModuleCat.{v} R) ℤ}
     (f' : K' ⟶ L') (a : K ⟶ K') (b : L ⟶ L') (comm : f ≫ b = a ≫ f')
     (p q : ℤ) (hpq : p + -1 = q) (x : (mappingCocone f).X p) :
     relativeCoordinates f' p q hpq
-        (((mappingCone.map f f' a b comm)⟦(-1 : ℤ)⟧').f p x) =
+        ((map f f' a b comm).f p x) =
       (a.f p (relativeCoordinates f p q hpq x).1,
         b.f q (relativeCoordinates f p q hpq x).2) := by
   subst hpq
   rw [relativeCoordinates_apply f' p (p + -1) rfl
-    (((mappingCone.map f f' a b comm)⟦(-1 : ℤ)⟧').f p x), relativeCoordinates_apply]
+    ((map f f' a b comm).f p x), relativeCoordinates_apply]
   apply Prod.ext
   · exact congrArg (fun g : (mappingCocone f).X p ⟶ K'.X p ↦ g x)
       (HomologicalComplex.congr_hom
-        (shiftFunctor_map_mappingCone_map_comp_fst f f' a b comm) p)
+        (map_fst f f' a b comm) p)
   · have h := congrArg (fun g : (mappingCocone f).X p ⟶ L'.X (p + -1) ↦ g x)
-      (shiftFunctor_map_mappingCone_map_f_snd_v f f' a b comm p)
+      (map_f_snd_v f f' a b comm p)
     simp only [ModuleCat.comp_apply] at h
     exact (congrArg Neg.neg h).trans (map_neg _ _).symm
 

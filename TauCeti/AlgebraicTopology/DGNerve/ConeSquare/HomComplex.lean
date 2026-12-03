@@ -92,6 +92,28 @@ private lemma eq_fst {e : dgCycles R (mappingCocone f) X}
   rw [δ_two_mappingCoconeTriangle] at he
   rw [← DGNerve.Simplex.edge_injective he, cochainHomLinearEquivDGCycles_apply_coe]
 
+-- The Koszul signs of `dgComp_linearHomComplex` in the degrees of the edges and the filling
+-- cochains.
+private lemma dgComp_degree_zero_right {F G K : CochainComplex C ℤ} {n : ℤ} (z : DGHom R n F G)
+    (e : DGHom R 0 G K) :
+    dgComp R z e (add_zero n) = Cochain.comp z e (add_zero n) := by
+  simp
+
+private lemma dgComp_degree_zero_left {F G K : CochainComplex C ℤ} {n : ℤ} (e : DGHom R 0 F G)
+    (z : DGHom R n G K) :
+    dgComp R e z (zero_add n) = Cochain.comp e z (zero_add n) := by
+  simp
+
+private lemma dgComp_degree_neg_one_right {F G K : CochainComplex C ℤ} {n m : ℤ}
+    (z : DGHom R n F G) (γ : DGHom R (-1) G K) (h : n + -1 = m) :
+    dgComp R z γ h = (n.negOnePow • Cochain.comp z γ h : Cochain F K m) := by
+  simp
+
+private lemma dgComp_degree_neg_one_left {F G K : CochainComplex C ℤ} {n m : ℤ}
+    (γ : DGHom R (-1) F G) (z : DGHom R n G K) (h : -1 + n = m) :
+    dgComp R γ z h = (n.negOnePow • Cochain.comp γ z h : Cochain F K m) := by
+  simp
+
 /-! ### The Hom complex into the mapping cone -/
 
 /-- On the shifted `Hom(Z, X)` summand, the comparison for the Hom complex into the mapping cone is,
@@ -103,8 +125,7 @@ theorem linearHomComplexMappingConeIso_hom_f_inl_eq_dgComp {γ : DGHom R (-1) X 
         (((mappingCone.inl (linearHomComplexPostcomp R Z f)).v m n hm).hom a) =
       m.negOnePow • dgComp R a γ hm := by
   obtain rfl : m = n + 1 := by omega
-  rw [eq_inl hγ, dgComp_linearHomComplex, smul_smul, mul_neg_one, Int.negOnePow_neg,
-    Int.units_mul_self, one_smul]
+  rw [eq_inl hγ, dgComp_degree_neg_one_right, smul_smul, Int.units_mul_self, one_smul]
   exact linearHomComplexMappingConeIso_hom_f_inl R f Z n a
 
 /-- On the `Hom(Z, Y)` summand, the comparison for the Hom complex into the mapping cone is
@@ -115,7 +136,7 @@ theorem linearHomComplexMappingConeIso_hom_f_inr_eq_dgComp {e : dgCycles R Y (ma
     ((linearHomComplexMappingConeIso R f Z).hom.f n).hom
         (((mappingCone.inr (linearHomComplexPostcomp R Z f)).f n).hom b) =
       dgComp R b e.val (add_zero n) := by
-  rw [eq_inr he, dgComp_linearHomComplex, mul_zero, Int.negOnePow_zero, one_smul]
+  rw [eq_inr he, dgComp_degree_zero_right]
   exact (congrArg (fun g ↦ (g.f n).hom b) (linearHomComplexMappingConeIso_inr_hom R f Z)).trans
     (linearHomComplexPostcomp_f_apply Z (mappingCone.inr f) n b)
 
@@ -130,7 +151,7 @@ theorem linearHomComplexMappingConePrecompIso_hom_f_fst_eq_dgComp
     ((mappingCocone.fst (linearHomComplexPrecomp R f Z)).f n).hom
         (((linearHomComplexMappingConePrecompIso R f Z).hom.f n).hom z) =
       dgComp R e.val z (zero_add n) := by
-  rw [eq_inr he, dgComp_linearHomComplex, zero_mul, Int.negOnePow_zero, one_smul]
+  rw [eq_inr he, dgComp_degree_zero_left]
   exact linearHomComplexMappingConePrecompIso_hom_f_fst R f Z n z
 
 /-- The second coordinate of a cochain out of the mapping cone is minus its composition with the
@@ -142,9 +163,9 @@ theorem linearHomComplexMappingConePrecompIso_hom_f_snd_eq_neg_dgComp
     ((mappingCocone.snd (linearHomComplexPrecomp R f Z)).v n m hm).hom
         (((linearHomComplexMappingConePrecompIso R f Z).hom.f n).hom z) =
       -dgComp R γ z (by omega) := by
-  rw [eq_inl hγ, dgComp_linearHomComplex, neg_one_mul, Int.negOnePow_neg, ← Units.neg_smul,
-    ← Int.negOnePow_succ]
-  exact linearHomComplexMappingConePrecompIso_hom_f_snd R f Z n m hm z
+  rw [eq_inl hγ, dgComp_degree_neg_one_left]
+  exact (linearHomComplexMappingConePrecompIso_hom_f_snd R f Z n m hm z).trans
+    (by simp [Int.negOnePow_succ])
 
 /-! ### The Hom complex into the mapping cocone -/
 
@@ -157,7 +178,7 @@ theorem dgComp_linearHomComplexMappingCoconeIso_hom_f_edge {e : dgCycles R (mapp
     dgComp R (((linearHomComplexMappingCoconeIso R f Z).hom.f n).hom z : DGHom R n Z _) e.val
         (add_zero n) =
       ((mappingCocone.fst (linearHomComplexPostcomp R Z f)).f n).hom z := by
-  rw [eq_fst he, dgComp_linearHomComplex, mul_zero, Int.negOnePow_zero, one_smul]
+  rw [eq_fst he, dgComp_degree_zero_right]
   exact (linearHomComplexPostcomp_f_apply Z (mappingCocone.fst f) n _).symm.trans
     (congrArg (fun g ↦ (g.f n).hom z) (linearHomComplexMappingCoconeIso_hom_fst R f Z))
 
@@ -169,9 +190,9 @@ theorem dgComp_linearHomComplexMappingCoconeIso_hom_f_coh {γ : DGHom R (-1) (ma
     dgComp R (((linearHomComplexMappingCoconeIso R f Z).hom.f n).hom z : DGHom R n Z _) γ hm =
       m.negOnePow • ((mappingCocone.snd (linearHomComplexPostcomp R Z f)).v n m hm).hom z := by
   obtain rfl : n = m + 1 := by omega
-  rw [eq_neg_snd hγ, dgComp_linearHomComplex, mul_neg_one, Int.negOnePow_neg, Int.negOnePow_succ,
-    Cochain.comp_neg, Units.neg_smul, smul_neg, neg_neg]
-  exact congrArg (m.negOnePow • ·) (linearHomComplexMappingCoconeIso_hom_f_comp_snd R f Z _ m hm z)
+  rw [eq_neg_snd hγ, dgComp_degree_neg_one_right, Cochain.comp_neg,
+    linearHomComplexMappingCoconeIso_hom_f_comp_snd]
+  simp [Int.negOnePow_succ]
 
 /-! ### The Hom complex out of the mapping cocone -/
 
@@ -184,7 +205,7 @@ theorem linearHomComplexMappingCoconePrecompIso_inv_f_inr_eq_dgComp
     ((linearHomComplexMappingCoconePrecompIso R f Z).inv.f n).hom
         (((mappingCone.inr (linearHomComplexPrecomp R f Z)).f n).hom a) =
       dgComp R e.val a (zero_add n) := by
-  rw [eq_fst he, dgComp_linearHomComplex, zero_mul, Int.negOnePow_zero, one_smul]
+  rw [eq_fst he, dgComp_degree_zero_left]
   have h := (Iso.eq_comp_inv _).2
     (linearHomComplexPrecomp_fst_comp_linearHomComplexMappingCoconePrecompIso_hom R f Z)
   exact (congrArg (fun g ↦ (g.f n).hom a) h.symm).trans
@@ -201,9 +222,9 @@ theorem linearHomComplexMappingCoconePrecompIso_inv_f_inl_eq_dgComp
         (((mappingCone.inl (linearHomComplexPrecomp R f Z)).v m n hm).hom b) =
       dgComp R γ b (by omega) := by
   obtain rfl : m = n + 1 := by omega
-  rw [eq_neg_snd hγ, dgComp_linearHomComplex, neg_one_mul, Int.negOnePow_neg, Int.negOnePow_succ,
-    Cochain.neg_comp, Units.neg_smul, smul_neg, neg_neg]
-  exact linearHomComplexMappingCoconePrecompIso_inv_f_inl R f Z n _ hm b
+  rw [eq_neg_snd hγ, dgComp_degree_neg_one_left]
+  exact (linearHomComplexMappingCoconePrecompIso_inv_f_inl R f Z n _ hm b).trans
+    (by simp [Int.negOnePow_succ])
 
 /-! ### Naturality in strictly commuting squares -/
 
@@ -224,8 +245,7 @@ theorem dgComp_edge_mappingCone_map {e₁ : dgCycles R Y₁ (mappingCone f₁)}
         (add_zero 0) =
       dgComp R (cochainHomLinearEquivDGCycles R _ _ b).val e₂.val (zero_add 0) := by
   rw [eq_inr he₁, eq_inr he₂]
-  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero,
-    Int.negOnePow_zero, one_smul]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right]
   refine Cochain.ext₀ _ _ fun p ↦ ?_
   simp
 
@@ -239,8 +259,8 @@ theorem dgComp_coh_mappingCone_map {γ₁ : DGHom R (-1) X₁ (mappingCone f₁)
         (add_zero (-1)) =
       dgComp R (cochainHomLinearEquivDGCycles R _ _ a).val γ₂ (zero_add (-1)) := by
   rw [eq_inl hγ₁, eq_inl hγ₂]
-  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero, zero_mul,
-    Int.negOnePow_zero, one_smul]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right,
+    dgComp_degree_zero_left]
   refine Cochain.ext _ _ fun p q hpq ↦ ?_
   simp
 
@@ -252,20 +272,12 @@ theorem dgComp_mappingCocone_map_edge {e₁ : dgCycles R (mappingCocone f₁) X�
       DGNerve.Simplex.edge e₁)
     (he₂ : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f₂) =
       DGNerve.Simplex.edge e₂) :
-    dgComp R (cochainHomLinearEquivDGCycles R (mappingCocone f₁) (mappingCocone f₂)
-          ((mappingCone.map f₁ f₂ a b comm)⟦(-1 : ℤ)⟧')).val e₂.val (zero_add 0) =
+    dgComp R (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.map f₁ f₂ a b comm)).val e₂.val
+        (zero_add 0) =
       dgComp R e₁.val (cochainHomLinearEquivDGCycles R _ _ a).val (add_zero 0) := by
-  -- The shifted cone map is typed between shifted cones, which are the mapping cocones only up to
-  -- unfolding; `ψ` is typed between mapping cocones.
-  have key (ψ : mappingCocone f₁ ⟶ mappingCocone f₂)
-      (h : ψ ≫ mappingCocone.fst f₂ = mappingCocone.fst f₁ ≫ a) :
-      dgComp R (cochainHomLinearEquivDGCycles R _ _ ψ).val e₂.val (zero_add 0) =
-        dgComp R e₁.val (cochainHomLinearEquivDGCycles R _ _ a).val (add_zero 0) := by
-    rw [eq_fst he₁, eq_fst he₂]
-    simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero,
-      Int.negOnePow_zero, one_smul]
-    rw [← Cochain.ofHom_comp, ← Cochain.ofHom_comp, h]
-  exact key _ (mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst f₁ f₂ a b comm)
+  rw [eq_fst he₁, eq_fst he₂]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right]
+  rw [← Cochain.ofHom_comp, ← Cochain.ofHom_comp, mappingCocone.map_fst]
 
 /-- The filling cochains of the cocone triangles commute with the map of mapping cocones induced by
 a commuting square. -/
@@ -273,19 +285,12 @@ theorem dgComp_mappingCocone_map_coh {γ₁ : DGHom R (-1) (mappingCocone f₁) 
     {γ₂ : DGHom R (-1) (mappingCocone f₂) Y₂}
     (hγ₁ : (mappingCoconeTriangle R f₁).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ₁)
     (hγ₂ : (mappingCoconeTriangle R f₂).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ₂) :
-    dgComp R (cochainHomLinearEquivDGCycles R (mappingCocone f₁) (mappingCocone f₂)
-          ((mappingCone.map f₁ f₂ a b comm)⟦(-1 : ℤ)⟧')).val γ₂ (zero_add (-1)) =
+    dgComp R (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.map f₁ f₂ a b comm)).val γ₂
+        (zero_add (-1)) =
       dgComp R γ₁ (cochainHomLinearEquivDGCycles R _ _ b).val (add_zero (-1)) := by
-  -- As in `dgComp_mappingCocone_map_edge`, `ψ` is typed between mapping cocones.
-  have key (ψ : mappingCocone f₁ ⟶ mappingCocone f₂)
-      (h : (Cochain.ofHom ψ).comp (mappingCocone.snd f₂) (zero_add (-1)) =
-        (mappingCocone.snd f₁).comp (Cochain.ofHom b) (add_zero (-1))) :
-      dgComp R (cochainHomLinearEquivDGCycles R _ _ ψ).val γ₂ (zero_add (-1)) =
-        dgComp R γ₁ (cochainHomLinearEquivDGCycles R _ _ b).val (add_zero (-1)) := by
-    rw [eq_neg_snd hγ₁, eq_neg_snd hγ₂]
-    simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero, zero_mul,
-      Int.negOnePow_zero, one_smul, Cochain.comp_neg, Cochain.neg_comp, h]
-  exact key _ (mappingCocone.ofHom_shiftFunctor_map_mappingCone_map_comp_snd f₁ f₂ a b comm)
+  rw [eq_neg_snd hγ₁, eq_neg_snd hγ₂]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right,
+    dgComp_degree_zero_left, Cochain.comp_neg, Cochain.neg_comp, mappingCocone.ofHom_map_comp_snd]
 
 end Naturality
 
@@ -344,8 +349,7 @@ theorem dgComp_coh_triangle_mor₃ {K L : CochainComplex C ℤ} {g : K ⟶ L}
     dgComp R γ (cochainHomLinearEquivDGCycles R _ _ (mappingCone.triangle g).mor₃).val
         (add_zero (-1)) =
       -(Cochain.ofHom (𝟙 K)).rightShift 1 (-1) (by omega) := by
-  rw [eq_inl hγ, cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero,
-    Int.negOnePow_zero, one_smul]
+  rw [eq_inl hγ, cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right]
   exact mappingCone.inl_comp_triangle_mor₃ g
 
 end Checks

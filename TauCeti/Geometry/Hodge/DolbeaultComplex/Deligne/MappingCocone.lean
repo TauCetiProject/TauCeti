@@ -34,7 +34,7 @@ Through this isomorphism the Deligne cone, and hence the small Deligne complex `
 homotopy equivalent to it, inherits the distinguished triangles of Mathlib's mapping cones. The
 isomorphism is natural in morphisms of real Dolbeault complexes: a morphism induces a commutative
 square of Deligne arrows, and the isomorphism carries the induced map of Deligne cones
-`TauCeti.Hodge.DolbeaultComplex.deligneConeMap` to the shifted mapping cone map of that square.
+`TauCeti.Hodge.DolbeaultComplex.deligneConeMap` to the map of mapping cocones of that square.
 
 ## Main definitions
 
@@ -376,17 +376,16 @@ theorem Hom.deligneArrow_comp_totalMap (f : Hom X Y) (p : ℤ) :
 
 /-- The isomorphism of the Deligne cone with the mapping cocone of the Deligne arrow is natural:
 it carries the map of Deligne cones induced by a morphism of real Dolbeault complexes to the
-shifted mapping cone map of the commutative square of Deligne arrows. -/
+map of mapping cocones of the commutative square of Deligne arrows. -/
 @[reassoc]
 theorem deligneConeMap_comp_deligneConeIsoMappingCocone_hom (f : Hom X Y) (p : ℤ) :
     deligneConeMap f p ≫ (Y.deligneConeIsoMappingCocone p).hom =
       (X.deligneConeIsoMappingCocone p).hom ≫
-        (mappingCone.map _ _ (biprod.map (f.twistMap p) (f.hodgeFiltrationMap p)) f.totalMap
-          (f.deligneArrow_comp_totalMap p))⟦(-1 : ℤ)⟧' := by
+        mappingCocone.map _ _ (biprod.map (f.twistMap p) (f.hodgeFiltrationMap p)) f.totalMap
+          (f.deligneArrow_comp_totalMap p) := by
   ext n x
   apply (relativeCoordinates (Y.deligneArrow p) n (n + -1) rfl).injective
-  -- The mapping cocone is only definitionally the shifted mapping cone, so both composites are
-  -- evaluated componentwise through the value lemmas rather than by rewriting.
+  -- Both composites are evaluated componentwise through the value lemmas.
   refine ((relativeCoordinates_hom_f Y p n (n + -1) rfl _).trans ?_).trans
     (CochainComplex.mappingCocone.relativeCoordinates_map (X.deligneArrow p) (Y.deligneArrow p)
       _ _ (f.deligneArrow_comp_totalMap p) n (n + -1) rfl

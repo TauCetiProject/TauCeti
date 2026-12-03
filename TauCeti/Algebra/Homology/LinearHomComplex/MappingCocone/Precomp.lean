@@ -252,31 +252,17 @@ lemma linearHomComplexMappingCoconePrecompIso_hom_map :
         mappingCone.map (linearHomComplexPrecomp R f₂ Z) (linearHomComplexPrecomp R f₁ Z)
           (linearHomComplexPrecomp R b Z) (linearHomComplexPrecomp R a Z)
           (by simp only [← linearHomComplexPrecomp_comp, comm]) =
-      linearHomComplexPrecomp R ((mappingCone.map f₁ f₂ a b comm)⟦(-1 : ℤ)⟧' :
-          mappingCocone f₁ ⟶ mappingCocone f₂) Z ≫
+      linearHomComplexPrecomp R (mappingCocone.map f₁ f₂ a b comm) Z ≫
         (linearHomComplexMappingCoconePrecompIso R f₁ Z).hom := by
-  have comm' : linearHomComplexPrecomp R f₂ Z ≫ linearHomComplexPrecomp R a Z =
-      linearHomComplexPrecomp R b Z ≫ linearHomComplexPrecomp R f₁ Z := by
-    simp only [← linearHomComplexPrecomp_comp, comm]
-  -- The shifted cone map is typed between shifted cones, which are the mapping cocones only up to
-  -- unfolding; `ψ` is typed between mapping cocones.
-  have key (ψ : mappingCocone f₁ ⟶ mappingCocone f₂)
-      (h₁ : (mappingCocone.inl f₁).comp (Cochain.ofHom ψ) (add_zero 0) =
-        (Cochain.ofHom a).comp (mappingCocone.inl f₂) (zero_add 0))
-      (h₂ : (mappingCocone.inr f₁).val.comp (Cochain.ofHom ψ) (add_zero 1) =
-        (Cochain.ofHom b).comp (mappingCocone.inr f₂).val (zero_add 1)) :=
-    linearHomComplexMappingCoconePrecompIso_hom_map_of_components R f₂ Z f₁ _ _ comm'
-      (linearHomComplexPrecomp R ψ Z)
-      (fun n z ↦ by
-        simp only [linearHomComplexPrecomp_f_apply]
-        rw [← Cochain.comp_assoc_of_first_is_zero_cochain, h₁,
-          Cochain.comp_assoc_of_first_is_zero_cochain])
-      (fun n z ↦ by
-        simp only [linearHomComplexPrecomp_f_apply]
-        rw [← Cochain.comp_assoc_of_second_is_zero_cochain, h₂,
-          Cochain.comp_assoc_of_first_is_zero_cochain])
-  exact key _ (mappingCocone.inl_comp_ofHom_shiftFunctor_map_mappingCone_map f₁ f₂ a b comm)
-    (mappingCocone.inr_comp_ofHom_shiftFunctor_map_mappingCone_map f₁ f₂ a b comm)
+  apply linearHomComplexMappingCoconePrecompIso_hom_map_of_components
+  · intro n z
+    simp only [linearHomComplexPrecomp_f_apply]
+    rw [← Cochain.comp_assoc_of_first_is_zero_cochain, mappingCocone.inl_comp_ofHom_map,
+      Cochain.comp_assoc_of_first_is_zero_cochain]
+  · intro n z
+    simp only [linearHomComplexPrecomp_f_apply]
+    rw [← Cochain.comp_assoc_of_second_is_zero_cochain, mappingCocone.inr_comp_ofHom_map,
+      Cochain.comp_assoc_of_first_is_zero_cochain]
 
 end Squares
 

@@ -180,56 +180,49 @@ lemma linearHomComplexMappingCoconeIso_hom_f_inr (n m : ℤ) (hm : m + 1 = n) (b
   apply (mappingCocone.ext_cochain_to_iff f n (n + -1) rfl).2
   constructor <;> simp
 
--- Both naturality squares follow from compatibility with the two projections. The maps of mapping
--- cocones induced by commutative squares are shifts of maps of mapping cones, typed between shifted
--- cones, which are the mapping cocones only up to unfolding; `φ` is typed between mapping cocones.
+-- Both naturality squares follow from compatibility with the two projections.
 private lemma linearHomComplexMappingCoconeIso_hom_naturality
     {X' Y' Z' : CochainComplex C ℤ} (f' : X' ⟶ Y') [HasHomotopyCofiber f']
     (a : linearHomComplex R Z X ⟶ linearHomComplex R Z' X')
     (b : linearHomComplex R Z Y ⟶ linearHomComplex R Z' Y')
-    (φ : mappingCocone (linearHomComplexPostcomp R Z f) ⟶
-      mappingCocone (linearHomComplexPostcomp R Z' f'))
-    (hφ₁ : φ ≫ mappingCocone.fst _ = mappingCocone.fst _ ≫ a)
-    (hφ₂ : ∀ n, φ.f n ≫ (mappingCocone.snd _).v n (n + -1) rfl =
-      (mappingCocone.snd _).v n (n + -1) rfl ≫ b.f (n + -1))
+    (comm : linearHomComplexPostcomp R Z f ≫ b = a ≫ linearHomComplexPostcomp R Z' f')
     (ψ : linearHomComplex R Z (mappingCocone f) ⟶ linearHomComplex R Z' (mappingCocone f'))
     (hfst : ψ ≫ linearHomComplexPostcomp R Z' (mappingCocone.fst f') =
       linearHomComplexPostcomp R Z (mappingCocone.fst f) ≫ a)
     (hsnd : dsimp% only [linearHomComplex_X] (∀ (n : ℤ) (z : Cochain Z (mappingCocone f) n),
       Cochain.comp ((ψ.f n).hom z) (mappingCocone.snd f') rfl =
         (b.f (n + -1)).hom (z.comp (mappingCocone.snd f) rfl))) :
-    φ ≫ (linearHomComplexMappingCoconeIso R f' Z').hom =
+    mappingCocone.map _ _ a b comm ≫ (linearHomComplexMappingCoconeIso R f' Z').hom =
       (linearHomComplexMappingCoconeIso R f Z).hom ≫ ψ := by
   ext n z
   apply (mappingCocone.ext_cochain_to_iff f' n (n + -1) rfl).2
   constructor
-  · have h : (φ ≫ (linearHomComplexMappingCoconeIso R f' Z').hom) ≫
+  · have h : (mappingCocone.map _ _ a b comm ≫ (linearHomComplexMappingCoconeIso R f' Z').hom) ≫
           linearHomComplexPostcomp R Z' (mappingCocone.fst f') =
         ((linearHomComplexMappingCoconeIso R f Z).hom ≫ ψ) ≫
           linearHomComplexPostcomp R Z' (mappingCocone.fst f') := by
-      rw [Category.assoc, Category.assoc, linearHomComplexMappingCoconeIso_hom_fst, hfst, hφ₁,
-        linearHomComplexMappingCoconeIso_hom_fst_assoc]
+      rw [Category.assoc, Category.assoc, linearHomComplexMappingCoconeIso_hom_fst, hfst,
+        mappingCocone.map_fst, linearHomComplexMappingCoconeIso_hom_fst_assoc]
     have hn := congrArg (fun g ↦ g.hom z) (HomologicalComplex.congr_hom h n)
     simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply] at hn ⊢
     rwa [linearHomComplexPostcomp_f_apply, linearHomComplexPostcomp_f_apply] at hn
   · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.comp_apply,
       ModuleCat.comp_apply, linearHomComplexMappingCoconeIso_hom_f_comp_snd, hsnd,
       linearHomComplexMappingCoconeIso_hom_f_comp_snd]
-    simpa only [ModuleCat.hom_comp, LinearMap.comp_apply] using congrArg (fun g ↦ g.hom z) (hφ₂ n)
+    simpa only [ModuleCat.hom_comp, LinearMap.comp_apply] using congrArg (fun g ↦ g.hom z)
+      (mappingCocone.map_f_snd_v _ _ a b comm n)
 
 /-- Naturality of the comparison in the contravariant argument of the Hom complex. -/
 @[reassoc]
 lemma linearHomComplexMappingCoconeIso_hom_naturality_source
     {Z' : CochainComplex C ℤ} (a : Z' ⟶ Z) :
-    (mappingCone.map (linearHomComplexPostcomp R Z f) (linearHomComplexPostcomp R Z' f)
+    mappingCocone.map (linearHomComplexPostcomp R Z f) (linearHomComplexPostcomp R Z' f)
         (linearHomComplexPrecomp R a X) (linearHomComplexPrecomp R a Y)
-        (linearHomComplexPrecomp_postcomp_comm R a f).symm)⟦(-1 : ℤ)⟧' ≫
+        (linearHomComplexPrecomp_postcomp_comm R a f).symm ≫
       (linearHomComplexMappingCoconeIso R f Z').hom =
     (linearHomComplexMappingCoconeIso R f Z).hom ≫
       linearHomComplexPrecomp R a (mappingCocone f) := by
-  refine linearHomComplexMappingCoconeIso_hom_naturality R f Z f _ _ _
-    (mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _)
-    (mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ _) _ ?_ ?_
+  refine linearHomComplexMappingCoconeIso_hom_naturality R f Z f _ _ _ _ ?_ ?_
   · exact linearHomComplexPrecomp_postcomp_comm R a _
   · intro n z
     simp only [linearHomComplexPrecomp_f_apply, Cochain.comp_assoc_of_first_is_zero_cochain]
@@ -240,30 +233,17 @@ lemma linearHomComplexMappingCoconeIso_hom_naturality_target
     (f : X ⟶ Y) (Z : CochainComplex C ℤ) [HasBinaryBiproducts C]
     {X' Y' : CochainComplex C ℤ} (g : X' ⟶ Y') (a : X ⟶ X') (b : Y ⟶ Y')
     (h : f ≫ b = a ≫ g) :
-    (mappingCone.map (linearHomComplexPostcomp R Z f) (linearHomComplexPostcomp R Z g)
+    mappingCocone.map (linearHomComplexPostcomp R Z f) (linearHomComplexPostcomp R Z g)
         (linearHomComplexPostcomp R Z a) (linearHomComplexPostcomp R Z b)
-        (by rw [← linearHomComplexPostcomp_comp, ← linearHomComplexPostcomp_comp, h]))⟦(-1 : ℤ)⟧' ≫
+        (by rw [← linearHomComplexPostcomp_comp, ← linearHomComplexPostcomp_comp, h]) ≫
       (linearHomComplexMappingCoconeIso R g Z).hom =
     (linearHomComplexMappingCoconeIso R f Z).hom ≫
-      linearHomComplexPostcomp R Z ((mappingCone.map f g a b h)⟦(-1 : ℤ)⟧' :
-        mappingCocone f ⟶ mappingCocone g) := by
-  have comm : linearHomComplexPostcomp R Z f ≫ linearHomComplexPostcomp R Z b =
-      linearHomComplexPostcomp R Z a ≫ linearHomComplexPostcomp R Z g := by
-    rw [← linearHomComplexPostcomp_comp, ← linearHomComplexPostcomp_comp, h]
-  have key (ψ : mappingCocone f ⟶ mappingCocone g)
-      (h₁ : ψ ≫ mappingCocone.fst g = mappingCocone.fst f ≫ a)
-      (h₂ : (Cochain.ofHom ψ).comp (mappingCocone.snd g) (zero_add (-1)) =
-        (mappingCocone.snd f).comp (Cochain.ofHom b) (add_zero (-1))) :=
-    linearHomComplexMappingCoconeIso_hom_naturality R f Z g _ _ _
-      (mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ comm)
-      (mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ comm)
-      (linearHomComplexPostcomp R Z ψ)
-      (by rw [← linearHomComplexPostcomp_comp, ← linearHomComplexPostcomp_comp, h₁])
-      (fun n z ↦ by
-        simp only [linearHomComplexPostcomp_f_apply]
-        rw [Cochain.comp_assoc_of_second_is_zero_cochain, h₂,
-          Cochain.comp_assoc_of_third_is_zero_cochain])
-  exact key _ (mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst f g a b h)
-    (mappingCocone.ofHom_shiftFunctor_map_mappingCone_map_comp_snd f g a b h)
+      linearHomComplexPostcomp R Z (mappingCocone.map f g a b h) := by
+  refine linearHomComplexMappingCoconeIso_hom_naturality R f Z g _ _ _ _ ?_ ?_
+  · rw [← linearHomComplexPostcomp_comp, ← linearHomComplexPostcomp_comp, mappingCocone.map_fst]
+  · intro n z
+    simp only [linearHomComplexPostcomp_f_apply]
+    rw [Cochain.comp_assoc_of_second_is_zero_cochain, mappingCocone.ofHom_map_comp_snd,
+      Cochain.comp_assoc_of_third_is_zero_cochain]
 
 end TauCeti

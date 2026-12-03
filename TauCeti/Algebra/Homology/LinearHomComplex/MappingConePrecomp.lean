@@ -189,38 +189,23 @@ private lemma linearHomComplexMappingConePrecompIso_inv_map_of_components
     (hsnd : dsimp% only [linearHomComplex_X] (∀ (n : ℤ) (z : Cochain (mappingCone f) Z n),
       (n + 1).negOnePow • (mappingCone.inl f').comp ((ψ.f n).hom z) (by omega) =
         (b.f (n + -1)).hom ((n + 1).negOnePow • (mappingCone.inl f).comp z (by omega)))) :
-    (mappingCone.map (linearHomComplexPrecomp R f Z) (linearHomComplexPrecomp R f' Z')
-        a b comm)⟦(-1 : ℤ)⟧' ≫ (linearHomComplexMappingConePrecompIso R f' Z').inv =
+    mappingCocone.map (linearHomComplexPrecomp R f Z) (linearHomComplexPrecomp R f' Z')
+        a b comm ≫ (linearHomComplexMappingConePrecompIso R f' Z').inv =
       (linearHomComplexMappingConePrecompIso R f Z).inv ≫ ψ := by
-  let φ : mappingCocone (linearHomComplexPrecomp R f Z) ⟶
-      mappingCocone (linearHomComplexPrecomp R f' Z') :=
-    (mappingCone.map (linearHomComplexPrecomp R f Z) (linearHomComplexPrecomp R f' Z')
-      a b comm)⟦(-1 : ℤ)⟧'
-  -- The shifted cone map has source and target expressed as shifts, whereas the isomorphisms
-  -- use mappingCocone. A dependent rewrite cannot replace those objects inside composition;
-  -- the typed map φ puts every composition in the same cocone objects before cancellation.
-  change φ ≫ (linearHomComplexMappingConePrecompIso R f' Z').inv =
-    (linearHomComplexMappingConePrecompIso R f Z).inv ≫ ψ
   apply (Iso.comp_inv_eq _).2
   apply (cancel_epi (linearHomComplexMappingConePrecompIso R f Z).hom).1
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
   ext n : 1
   simp only [HomologicalComplex.comp_f]
   apply mappingCocone.ext_to (linearHomComplexPrecomp R f' Z') n (n + -1) rfl
-  · have hφ : φ ≫ mappingCocone.fst (linearHomComplexPrecomp R f' Z') =
-        mappingCocone.fst (linearHomComplexPrecomp R f Z) ≫ a :=
-      mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ comm
-    rw [Category.assoc, ← HomologicalComplex.comp_f, hφ, HomologicalComplex.comp_f]
+  · rw [Category.assoc, ← HomologicalComplex.comp_f, mappingCocone.map_fst,
+      HomologicalComplex.comp_f]
     apply ModuleCat.hom_ext
     apply LinearMap.ext
     intro z
     simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, linearHomComplex_X,
       linearHomComplexMappingConePrecompIso_hom_f_fst] using (hfst n z).symm
-  · have hφ : φ.f n ≫ (mappingCocone.snd (linearHomComplexPrecomp R f' Z')).v
-        n (n + -1) rfl =
-      (mappingCocone.snd (linearHomComplexPrecomp R f Z)).v n (n + -1) rfl ≫ b.f (n + -1) :=
-        mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ comm n
-    rw [Category.assoc, hφ]
+  · rw [Category.assoc, mappingCocone.map_f_snd_v]
     apply ModuleCat.hom_ext
     apply LinearMap.ext
     intro z
@@ -231,9 +216,9 @@ private lemma linearHomComplexMappingConePrecompIso_inv_map_of_components
 @[reassoc]
 lemma linearHomComplexMappingConePrecompIso_inv_naturality
     {Z' : CochainComplex C ℤ} (g : Z ⟶ Z') :
-    (mappingCone.map (linearHomComplexPrecomp R f Z) (linearHomComplexPrecomp R f Z')
+    mappingCocone.map (linearHomComplexPrecomp R f Z) (linearHomComplexPrecomp R f Z')
         (linearHomComplexPostcomp R Y g) (linearHomComplexPostcomp R X g)
-        (linearHomComplexPrecomp_postcomp_comm R f g))⟦(-1 : ℤ)⟧' ≫
+        (linearHomComplexPrecomp_postcomp_comm R f g) ≫
       (linearHomComplexMappingConePrecompIso R f Z').inv =
     (linearHomComplexMappingConePrecompIso R f Z).inv ≫
       linearHomComplexPostcomp R (mappingCone f) g := by
@@ -255,9 +240,9 @@ variable [HasBinaryBiproducts C] {X₁ Y₁ X₂ Y₂ : CochainComplex C ℤ}
 Hom-cone comparisons. -/
 @[reassoc]
 lemma linearHomComplexMappingConePrecompIso_inv_map :
-    (mappingCone.map (linearHomComplexPrecomp R f₂ Z) (linearHomComplexPrecomp R f₁ Z)
+    mappingCocone.map (linearHomComplexPrecomp R f₂ Z) (linearHomComplexPrecomp R f₁ Z)
         (linearHomComplexPrecomp R b Z) (linearHomComplexPrecomp R a Z)
-        (by simp only [← linearHomComplexPrecomp_comp, comm]))⟦(-1 : ℤ)⟧' ≫
+        (by simp only [← linearHomComplexPrecomp_comp, comm]) ≫
       (linearHomComplexMappingConePrecompIso R f₁ Z).inv =
     (linearHomComplexMappingConePrecompIso R f₂ Z).inv ≫
       linearHomComplexPrecomp R (mappingCone.map f₁ f₂ a b comm) Z := by
