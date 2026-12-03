@@ -24,7 +24,7 @@ public section
 
 open scoped ENNReal
 
-namespace TauCeti.Probability
+namespace TauCeti.NumericalAnalysis
 
 variable {n s : ℕ}
 
@@ -39,7 +39,7 @@ open Classical in
 /-- The defining formula for `localDiscrepancy P x` as the fraction of indices in
 `Set.Icc 0 x` minus the coordinate product of `x`. This is not a simp rule: it would expand
 every occurrence of `localDiscrepancy` into a classical count. -/
-theorem localDiscrepancy_def (P : Fin n → Fin s → ℝ) (x : Fin s → ℝ) :
+theorem localDiscrepancy_eq_card_div_sub_prod (P : Fin n → Fin s → ℝ) (x : Fin s → ℝ) :
     localDiscrepancy P x =
       ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j :=
   (rfl)
@@ -76,7 +76,7 @@ theorem starDiscrepancy_le (P : Fin n → Fin s → ℝ) {c : ℝ≥0∞}
 theorem starDiscrepancy_le_one (P : Fin n → Fin s → ℝ) : starDiscrepancy P ≤ 1 := by
   classical
   refine starDiscrepancy_le P fun x hx ↦ ENNReal.ofReal_le_one.mpr ?_
-  rw [localDiscrepancy_def]
+  rw [localDiscrepancy_eq_card_div_sub_prod]
   set count := (Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card with hcount_def
   have hcount : count ≤ n := by
     rw [hcount_def]
@@ -107,4 +107,4 @@ theorem abs_localDiscrepancy_le_starDiscrepancy_toReal (P : Fin n → Fin s → 
   apply (ENNReal.ofReal_le_iff_le_toReal (starDiscrepancy_ne_top P)).mp
   exact ofReal_abs_localDiscrepancy_le_starDiscrepancy P hx
 
-end TauCeti.Probability
+end TauCeti.NumericalAnalysis
