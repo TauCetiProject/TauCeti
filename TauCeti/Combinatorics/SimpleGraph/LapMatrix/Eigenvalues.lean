@@ -29,10 +29,11 @@ eigenvalue at index `i` vanishes exactly when `n ≤ i + c`
 (`SimpleGraph.card_lapEigenvalues_eq_zero`). In particular the smallest eigenvalue is `0`.
 
 The largest eigenvalue `SimpleGraph.largestLapEigenvalue` is the entry at index `0` on a nonempty
-vertex type. The algebraic connectivity `SimpleGraph.algebraicConnectivity` is the second smallest
-eigenvalue `νₙ₋₁`, at index `n - 2`, and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is
-positive exactly when the graph is connected
-(`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
+vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
+(`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
+`SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
+and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
+connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
 
 ## References
 
@@ -54,8 +55,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 vertices: the kernel of the Laplacian has one dimension for every connected component. -/
 theorem rank_lapMatrix_add_card_connectedComponent :
     (G.lapMatrix ℝ).rank + Fintype.card G.ConnectedComponent = Fintype.card V := by
-  rw [card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix, ← finrank_range_mulVecLin,
-    ← toLin'_apply', LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
+  rw [card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix, ← finrank_range_mulVecLin,
+    LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 
 /-- The rank of the Laplacian is at most the number of edges. -/
 theorem rank_lapMatrix_le_card_edgeFinset : (G.lapMatrix ℝ).rank ≤ #G.edgeFinset := by
@@ -135,6 +136,13 @@ theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.ca
 
 theorem largestLapEigenvalue_nonneg [Nonempty V] : 0 ≤ G.largestLapEigenvalue :=
   G.lapEigenvalues_nonneg _
+
+/-- **The variational upper bound for the largest Laplacian eigenvalue.** For every real vector
+`x`, the quadratic form `xᵀLx` is at most `ν₁ · xᵀx`. -/
+theorem dotProduct_mulVec_lapMatrix_le [Nonempty V] (x : V → ℝ) :
+    x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ G.largestLapEigenvalue * (x ⬝ᵥ x) := by
+  simpa [largestLapEigenvalue_def, lapEigenvalues_def] using
+    ((G.isHermitian_lapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
 /-! ### The algebraic connectivity -/
 

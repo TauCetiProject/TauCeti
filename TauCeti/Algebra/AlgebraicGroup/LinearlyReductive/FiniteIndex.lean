@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.RepresentationTheory.RelativeNorm
 
 /-!
@@ -119,16 +118,11 @@ theorem Comodule.isCompletelyReducible_of_corestrict_finiteIndex
   have hP : LinearMap.IsProj W.toSubmodule P :=
     Representation.isProj_inv_index_smul_relNorm_linHom ρ (fun g _ ↦ hW_stable g)
       ⟨hπ_mem, fun _ ↦ hπ_left⟩ hindex'
-  have hker_stable : ∀ (g : H₁ →ₐ[k] k) {m : M}, m ∈ LinearMap.ker P →
-      Comodule.endOfPoint M g ((1 : k) ⊗ₜ[k] m) ∈ (LinearMap.ker P).baseChange k := by
-    intro g m hm
-    rw [Comodule.endOfPoint_tmul, one_smul,
-      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    refine Submodule.tmul_mem_baseChange_of_mem _ ?_
-    have hcomm_g := hP_comm (toConv g) m
-    rw [LinearMap.mem_ker, hcomm_g, LinearMap.mem_ker.mp hm, map_zero]
-  refine ⟨Subcomodule.ofEndOfPointStable (K := k) (LinearMap.ker P) hker_stable, ?_⟩
-  rw [Subcomodule.ofEndOfPointStable_toSubmodule]
+  have hker_stable (g : WithConv (H₁ →ₐ[k] k)) {m : M} (hm : m ∈ LinearMap.ker P) :
+      ρ g m ∈ LinearMap.ker P := by
+    rw [LinearMap.mem_ker, hP_comm, LinearMap.mem_ker.mp hm, map_zero]
+  refine ⟨Subcomodule.ofBasePointsStable (LinearMap.ker P) hker_stable, ?_⟩
+  rw [Subcomodule.ofBasePointsStable_toSubmodule]
   exact hP.isCompl
 
 /-- **Finite-index lifting of linear reductivity.** Over an algebraically closed field `k`, if a

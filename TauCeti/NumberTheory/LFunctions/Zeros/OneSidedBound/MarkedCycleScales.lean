@@ -15,9 +15,9 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
 The edge Hecke estimate uses a lower bound on the residue size of a Frobenius cycle and an
 upper bound on the product of its interpolation and logarithmic costs. On admissible data
-both bounds follow from the two cutoffs, the dyadic and ternary ranks, and the degree of the
-actual cyclotomic host. Only the prime range and the bounds on the cycle length and step
-remain as inputs.
+both bounds follow from the two cutoffs, the dyadic and ternary ranks, and the number of
+infinite places of the actual cyclotomic host. Only the prime range and the bounds on the
+cycle length, step exponent and number of letters remain as inputs.
 
 The numerical conditions are those of `New.Data.isLargeDegree_of_le_card` in
 `New/UpperBound/Divisibility/MarkOperator.lean` of

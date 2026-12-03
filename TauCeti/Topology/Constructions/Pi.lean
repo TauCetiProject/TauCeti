@@ -9,6 +9,7 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Data.Finset.Pi
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
@@ -28,9 +29,12 @@ basic move in Baire category constructions of perfect sets of independent points
 proof of Mycielski's theorem.
 
 In a Hausdorff space the injective tuples indexed by a finite type form an open subset of the
-product, such as the ordered triples of distinct points of the Riemann sphere.
+product, such as the ordered triples of distinct points of the Riemann sphere. The tuples
+`(z₁, …, zₙ)` of pairwise distinct points form the open set `TauCeti.injectiveTupleOpens X n`.
 
-Repeating the first entry of a finite tuple, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding.
+Repeating the first entry of a finite tuple, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding,
+and contracting two adjacent entries of a tuple by a jointly continuous binary operation
+(`Fin.contractNth`) is continuous.
 
 Density in a product only has to be checked on finitely many coordinates at a time, which is how
 approximation theorems at finitely many places give density in a product of completions.
@@ -43,9 +47,14 @@ approximation theorems at finitely many places give density in a product of comp
   injective tuples for finitely many dense open sets at once.
 * `TauCeti.isOpen_setOf_injective`: in a Hausdorff space, the injective finite tuples form an open
   set.
+* `TauCeti.injectiveTupleOpens`, `TauCeti.mem_injectiveTupleOpens`,
+  `TauCeti.coe_injectiveTupleOpens`: the open set of tuples of pairwise distinct points.
 * `TauCeti.continuous_extend_subtypeVal`: extending functions on a subset along `Subtype.val`,
   with a fixed fallback, is continuous.
 * `TauCeti.isEmbedding_cons_apply_zero`: repeating the first entry of a tuple is an embedding.
+* `Continuous.finContractNth`: contracting two adjacent entries of a continuous tuple-valued
+  function by a jointly continuous binary operation (`Fin.contractNth`) gives a continuous
+  function.
 * `TauCeti.denseRange_pi_subtype_of_forall_finset`: a map into a product over a set `T` has dense
   range if it hits finitely many nonempty open sets at finitely many coordinates in `T`.
 * `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
@@ -91,6 +100,23 @@ theorem isOpen_setOf_injective [T2Space X] {κ : Type*} [Finite κ] :
   rw [this]
   exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
     isOpen_iInter_of_finite fun _ ↦ isOpen_ne_fun (continuous_apply i) (continuous_apply j)
+
+/-- The open set of tuples `(z₁, …, zₙ)` of pairwise distinct points of a Hausdorff space `X`. -/
+def injectiveTupleOpens (X : Type*) [TopologicalSpace X] [T2Space X] (n : ℕ) :
+    TopologicalSpace.Opens (Fin n → X) :=
+  ⟨{p | Injective p}, isOpen_setOf_injective⟩
+
+/-- A tuple lies in `injectiveTupleOpens X n` exactly when its points are pairwise distinct. -/
+@[simp]
+theorem mem_injectiveTupleOpens [T2Space X] {n : ℕ} {p : Fin n → X} :
+    p ∈ injectiveTupleOpens X n ↔ Injective p :=
+  Iff.rfl
+
+/-- The underlying set of `injectiveTupleOpens X n` is the set of injective tuples. -/
+@[simp]
+theorem coe_injectiveTupleOpens [T2Space X] (n : ℕ) :
+    (injectiveTupleOpens X n : Set (Fin n → X)) = {p | Injective p} :=
+  (rfl)
 
 /-- Repeating the first entry, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding of tuples:
 forgetting the first entry is a continuous left inverse. -/
@@ -210,6 +236,20 @@ theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
   exact ⟨s, fun y hy ↦ hs fun i hi ↦ (hy i hi).symm ▸ mem_of_mem_nhds (hV i)⟩
 
 end TauCeti
+
+/-- **Contracting adjacent entries of a continuous tuple is continuous.** Combining the entries
+`j` and `j + 1` of a continuous tuple-valued function by a jointly continuous binary operation
+`op`, as `Fin.contractNth j op` does, gives a continuous function. -/
+theorem Continuous.finContractNth {Y M : Type*} [TopologicalSpace Y] [TopologicalSpace M] {n : ℕ}
+    {f : Y → Fin (n + 1) → M} (hf : Continuous f) {op : M → M → M}
+    (hop : Continuous fun p : M × M ↦ op p.1 p.2) (j : Fin (n + 1)) :
+    Continuous fun y ↦ Fin.contractNth j op (f y) := by
+  refine continuous_pi fun i ↦ ?_
+  simp only [Fin.contractNth]
+  split_ifs
+  · fun_prop
+  · exact hop.comp (((continuous_apply _).comp hf).prodMk ((continuous_apply _).comp hf))
+  · fun_prop
 
 /-- Extension by zero of dependent functions on a finite set `s` to a finite set `t` is continuous
 for the product topologies. -/

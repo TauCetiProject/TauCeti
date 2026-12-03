@@ -92,7 +92,7 @@ theorem adjoint_adjoint_eq_topologicalClosure [CompleteSpace E] [CompleteSpace F
     rw [← SetLike.mem_coe, topologicalClosure_coe]
     simpa using (WithLp.prod_continuous_ofLp 2 E F).closure_preimage_subset _ hmem
   · -- A submodule adjoint is closed: it is the preimage of an orthogonal complement.
-    rw [Submodule.adjoint, map_coe, LinearEquiv.coe_coe, LinearEquiv.image_eq_preimage_symm]
+    rw [Submodule.adjoint, map_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.image_eq_preimage_symm]
     exact (isClosed_orthogonal _).preimage (WithLp.prod_continuous_toLp _ _ _)
 
 /-- **Involutivity of the submodule adjoint on complete submodules.**

@@ -37,6 +37,10 @@ theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^
   apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
   exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
+/-- The dyadic chain length is at most the target rank. -/
+theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
+  D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
+
 /-- The uniform row allowance, the square of the half-gap, costs at most `b` in total
 at any stage up to and including the last stage of the definite chain. -/
 theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j : ℕ}
@@ -101,8 +105,7 @@ theorem rowLen_liftDiagram_le_row_budget (D : AdmissibleData P vacuumBound x)
       _ ≤ r := D.rank_mem.1
       _ ≤ g := Nat.le_self_pow (by decide) r
   let n := k + j * (5 * r + 1)
-  have hxr : x ≤ r := (Nat.le_self_pow (by decide) x).trans D.rank_mem.1
-  have hm := D.chainLength_le_cutoff
+  have hm : 2 ^ D.e ≤ r := D.chainLength_le_rank
   have hk : 0 < k := by dsimp only [k]; omega
   have hn : 0 < n := hk.trans_le (Nat.le_add_right _ _)
   have hgb : g ^ 2 ≤ D.b := (Nat.le_mul_of_pos_left _ hn).trans

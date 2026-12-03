@@ -200,10 +200,33 @@ section IteratedFDeriv
 
 variable [CompleteSpace F] {μ : Measure ℝ} {a b : ℝ} {u : ℝ → E → F}
 
+omit [CompleteSpace F] in
+/-- If `F` is not complete, then `x ↦ ∫ s in a..b, D^m (u s) x` has derivative
+`∫ s in a..b, D^(m+1) (u s) x`, curried, without any hypothesis on `u`: both integrals vanish,
+except over a trivial `E`, where every function is constant and the derivative space is trivial. -/
+private theorem hasFDerivAt_intervalIntegral_iteratedFDeriv_of_not_completeSpace
+    (hF : ¬ CompleteSpace F) (m : ℕ) (x : E) :
+    HasFDerivAt (fun x ↦ ∫ s in a..b, iteratedFDeriv ℝ m (u s) x ∂μ)
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
+        (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ)) x := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact (hasFDerivAt_of_subsingleton _ x).congr_fderiv (Subsingleton.elim _ _)
+  · obtain ⟨x₀, hx₀⟩ := exists_ne (0 : E)
+    have h₀ (k : ℕ) (v : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
+        ∫ s in a..b, v s ∂μ = 0 := by
+      simp [intervalIntegral, integral_of_not_completeSpace fun h ↦
+        hF (haveI := h; SeparatingDual.completeSpace_of_completeSpace_continuousMultilinearMap ℝ F
+          (m := fun _ : Fin k ↦ x₀) fun _ ↦ hx₀)]
+    simp only [h₀ m, h₀ (m + 1)]
+    exact hasFDerivAt_const 0 x
+
+omit [CompleteSpace F] in
 /-- **Differentiating an iterated derivative under an interval integral.** Let `u s` be `C^(m+1)`
 for almost every `s ∈ Ι a b`, with `m`-th and `(m+1)`-st derivatives measurable in `s` and bounded
 uniformly in `x` by integrable functions of `s`. Then `x ↦ ∫ s in a..b, D^m (u s) x` has derivative
-`∫ s in a..b, D^(m+1) (u s) x`, curried in its first variable. -/
+`∫ s in a..b, D^(m+1) (u s) x`, curried in its first variable. Completeness of `F` is not needed:
+if `F` is not complete, both integrals vanish, unless `E` is trivial, where every function is
+constant. -/
 theorem hasFDerivAt_intervalIntegral_iteratedFDeriv {m : ℕ}
     (hu : ∀ᵐ s ∂μ.restrict (Ι a b), ContDiff ℝ (m + 1) (u s))
     (hmeas₀ : ∀ x,
@@ -218,6 +241,9 @@ theorem hasFDerivAt_intervalIntegral_iteratedFDeriv {m : ℕ}
     HasFDerivAt (fun x ↦ ∫ s in a..b, iteratedFDeriv ℝ m (u s) x ∂μ)
       (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
         (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ)) x := by
+  by_cases hF : CompleteSpace F
+  swap
+  · exact hasFDerivAt_intervalIntegral_iteratedFDeriv_of_not_completeSpace hF m x
   set e := continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
   have hcomm : e (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ) =
       ∫ s in a..b, e (iteratedFDeriv ℝ (m + 1) (u s) x) ∂μ := by
@@ -258,6 +284,7 @@ theorem continuous_intervalIntegral_iteratedFDeriv {k : ℕ}
   · filter_upwards [hub] with s hs hsI using hs hsI x
   · filter_upwards [hu] with s hs hsI using (hs hsI).continuous_iteratedFDeriv le_rfl
 
+omit [CompleteSpace F] in
 /-- **Iterated derivatives under an interval integral.** If, for almost every `s ∈ Ι a b`, `u s`
 is `C^N` and each derivative `D^k (u s) x` with `k ≤ N` is measurable in `s` and bounded uniformly
 in `x` by an integrable function of `s`, then for `k ≤ N` the `k`-th derivative of
@@ -275,8 +302,11 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
   | zero =>
     funext x
     simp_rw [iteratedFDeriv_zero_eq_comp, Function.comp_apply]
-    exact ((continuousMultilinearCurryFin0 ℝ E F).symm.toLinearIsometry.intervalIntegral_comp_comm
-      _).symm
+    have hcomm (ν : Measure ℝ) :=
+      (continuousMultilinearCurryFin0 ℝ E F).symm.toContinuousLinearEquiv.integral_comp_comm
+        (μ := ν) (fun s ↦ u s x)
+    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
+    simp only [intervalIntegral, map_sub, ← hcomm]
   | succ k ih =>
     funext x
     have hu' : ∀ᵐ s ∂μ.restrict (Ι a b), ContDiff ℝ (k + 1) (u s) :=
@@ -286,6 +316,7 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
         (hb k (by omega)) (hb (k + 1) hk) (hub k (by omega)) (hub (k + 1) hk) x).fderiv,
       LinearIsometryEquiv.symm_apply_apply]
 
+omit [CompleteSpace F] in
 /-- **Smoothness of an interval integral of a smooth family.** If, for almost every `s ∈ Ι a b`,
 `u s` is `C^N` and each derivative `D^k (u s) x` with `k ≤ N` is measurable in `s` and bounded
 uniformly in `x` by an integrable function of `s`, then `x ↦ ∫ s in a..b, u s x` is `C^N`. The
