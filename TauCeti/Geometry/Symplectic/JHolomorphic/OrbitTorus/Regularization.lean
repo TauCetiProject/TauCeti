@@ -32,8 +32,8 @@ is again a `C¹` kernel element with the same twists. Its `s`-derivative is, aft
 by parts, the average of `u` against `ρ'`, a `C¹` map; and the equation
 `J₀ ∂t u_ρ = -∂s u_ρ - S(t) u_ρ` with `J₀⁻¹ = -J₀` shows that its `t`-derivative is `C¹` as well.
 So `u_ρ` is `C²`. If every such average vanished, `u` would vanish by the fundamental lemma of the
-calculus of variations (`ae_eq_zero_of_integral_contDiff_smul_eq_zero`). No regularity in `t`
-beyond `C¹` is gained or needed: the twists and the equation in `t` are inherited, not smoothed.
+calculus of variations (`ae_eq_zero_of_integral_contDiff_smul_eq_zero`). Averaging smooths only
+in `s`: the extra regularity in `t` comes from the equation above, and the twists are inherited.
 
 ## Main results
 
