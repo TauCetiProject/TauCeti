@@ -40,21 +40,26 @@ namespace TauCeti.ClassFieldTheory
 variable (hd : Squarefree (3 : ℤ))
 
 -- Supply the canonical base actions directly: generic intermediate-field instance search
--- otherwise explores actions of the compositum on the separable closure of its base.
+-- otherwise explores actions of the compositum on the separable closure of its base. They are
+-- named explicitly so they do not clash with the analogous shortcuts in other examples.
 /-- The canonical action of the quadratic base on its separable closure. -/
-local instance : Algebra (candidateGenusFieldBase hd)
+local instance instAlgebraSqrtThreeSeparableClosure : Algebra (candidateGenusFieldBase hd)
     (SeparableClosure (candidateGenusFieldBase hd)) :=
   (separableClosure (candidateGenusFieldBase hd)
     (AlgebraicClosure (candidateGenusFieldBase hd))).toSubalgebra.algebra
 
 /-- The canonical base action on subfields of the separable closure. -/
-local instance (F : IntermediateField (candidateGenusFieldBase hd)
-    (SeparableClosure (candidateGenusFieldBase hd))) : Algebra (candidateGenusFieldBase hd) F :=
+local instance instAlgebraSqrtThreeIntermediateField
+    (F : IntermediateField (candidateGenusFieldBase hd)
+      (SeparableClosure (candidateGenusFieldBase hd))) :
+    Algebra (candidateGenusFieldBase hd) F :=
   F.toSubalgebra.algebra
 
 /-- The module structure from the canonical base action. -/
-local instance (F : IntermediateField (candidateGenusFieldBase hd)
-    (SeparableClosure (candidateGenusFieldBase hd))) : Module (candidateGenusFieldBase hd) F :=
+local instance instModuleSqrtThreeIntermediateField
+    (F : IntermediateField (candidateGenusFieldBase hd)
+      (SeparableClosure (candidateGenusFieldBase hd))) :
+    Module (candidateGenusFieldBase hd) F :=
   Algebra.toModule
 
 /-- **The ordinary Hilbert class field of `ℚ(√3)` is trivial.** Every ideal class of the base
