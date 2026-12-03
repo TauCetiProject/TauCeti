@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 public import TauCeti.Analysis.Normed.Operator.Basic
+import Mathlib.Topology.UniformSpace.Ascoli
 
 /-!
 # Bounded composition in the strong operator topology
@@ -17,6 +18,8 @@ public import TauCeti.Analysis.Normed.Operator.Basic
 Composition preserves pointwise convergence when the outer operators are uniformly bounded
 in operator norm. Only that family needs a bound, and neither space needs completeness.
 For sequences on a Banach space the bound follows automatically from Banach–Steinhaus.
+With such a bound, strong convergence is uniform on compact sets, by Ascoli's theorem
+(`ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise_of_norm_le`).
 The operator norm is lower semicontinuous under strong convergence, `‖T₀‖ ≤ liminf ‖T_i‖`
 (`ContinuousLinearMap.enorm_le_liminf_enorm_of_tendsto`).
 
@@ -98,6 +101,20 @@ theorem tendsto_comp_apply_of_tendsto_pointwise [CompleteSpace F]
     Tendsto (fun n => (S n).comp (T n) x) atTop (𝓝 (S₀.comp T₀ x)) := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_tendsto_pointwise hS
   exact tendsto_comp_apply_of_eventually_norm_le hS hT (Eventually.of_forall hC) x
+
+/-- **Strong convergence is uniform on compact sets.** If `T i x → T₀ x` for every `x` and the
+operators `T i` are bounded in norm by a common constant, then `T i x → T₀ x` uniformly for `x`
+in any compact set: the family is equicontinuous, so Ascoli's theorem applies. -/
+theorem tendstoUniformlyOn_of_tendsto_pointwise_of_norm_le {l : Filter ι}
+    {T : ι → E →L[𝕜] F} {T₀ : E →L[𝕜] F} {C : ℝ}
+    (hT : ∀ x, Tendsto (fun i => T i x) l (𝓝 (T₀ x))) (hC : ∀ i, ‖T i‖ ≤ C) {K : Set E}
+    (hK : IsCompact K) : TendstoUniformlyOn (fun i x => T i x) T₀ l K := by
+  have heq : Equicontinuous ((↑) ∘ T : ι → E → F) :=
+    ((NormedSpace.equicontinuous_tfae T).out 2 6).2 (by exact ⟨C, hC⟩)
+  have h := (EquicontinuousOn.tendsto_uniformOnFun_iff_pi' (𝔖 := {K}) (by simpa using hK)
+    (by simpa using heq.equicontinuousOn K) l T₀).2
+    (by simpa [tendsto_pi_nhds] using fun x _ => hT x)
+  exact UniformOnFun.tendsto_iff_tendstoUniformlyOn.1 h K rfl
 
 /-- **The operator norm under strong convergence.** If `T_i` converges strongly to `T₀`, then
 `‖T₀‖ ≤ liminf_i ‖T_i‖`. -/
