@@ -91,22 +91,6 @@ variable {𝕜₀ 𝕜 B G F F' : Type*} [NontriviallyNormedField 𝕜₀] [Nont
   [DistribMulAction G F'] [SMulCommClass G 𝕜 F'] [ContinuousSMul G F']
   {n : ℕ} {k : ℕ∞ω}
 
-/-- The base set of the chart of `det (P ×_G F)` at `a` is that of the preferred chart of
-`P ×_G F` at `a`. -/
-private theorem mem_baseSet_of_mem_baseSet_trivializationAt_detBundle {a x : B}
-    (hx : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F (AssociatedBundle G P F)) a).baseSet) :
-    x ∈ (trivializationAt F (AssociatedBundle G P F) a).baseSet := by
-  rwa [DetBundle.trivializationAt_eq, DetBundle.trivialization_baseSet] at hx
-
-/-- The chart coordinate of the determinant line at `a` is the coordinate
-`TauCeti.DetBundle.chartCoord` of the preferred chart of `P ×_G F` at `a`. -/
-private theorem trivializationAt_detBundle_snd {a x : B}
-    (hx : x ∈ (trivializationAt F (AssociatedBundle G P F) a).baseSet)
-    (w : DetBundle 𝕜 F (AssociatedBundle G P F) x) :
-    (trivializationAt 𝕜 (DetBundle 𝕜 F (AssociatedBundle G P F)) a ⟨x, w⟩).2 =
-      DetBundle.chartCoord (trivializationAt F (AssociatedBundle G P F) a) hx w := by
-  rw [DetBundle.trivializationAt_eq, DetBundle.trivialization_apply_mk _ hx]
-
 /-- **The determinant map is smooth.** For an equivariant `η`, the fibre maps
 `TauCeti.AssociatedBundle.detMap` form a `C^k` map from the total space of the determinant line
 `det (P ×_G F)` to the total space of `P ×_G F'`, for every `k`: in the charts at `a` they are
@@ -120,8 +104,9 @@ theorem contMDiff_detMap (hn : finrank 𝕜 F = n) {η : F [⋀^Fin n]→ₗ[�
     ((ContinuousLinearMap.toSpanSingleton 𝕜
       (η fun i ↦ finBasis 𝕜 F (Fin.cast hn.symm i))).restrictScalars 𝕜₀)
     fun _ _ hx w ↦ by
-      have hx' := mem_baseSet_of_mem_baseSet_trivializationAt_detBundle hx.1
-      rw [trivializationAt_detMap_snd hn hη hx', trivializationAt_detBundle_snd hx',
+      have hx' := hx.1
+      rw [DetBundle.trivializationAt_baseSet] at hx'
+      rw [trivializationAt_detMap_snd hn hη hx', DetBundle.trivializationAt_apply_mk hx',
         ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply]
 
 /-- **The inverse of the determinant line isomorphism is smooth.** If `F'` is a line and `η` is a
@@ -146,11 +131,12 @@ theorem contMDiff_detEquiv_symm (hn : finrank 𝕜 F = n) (hF' : finrank 𝕜 F'
   refine contMDiff_bundleMap_of_constant_coordinates
     (fun x ↦ (detEquiv G P hn hF' hη₀ x).symm)
     ((LinearMap.toContinuousLinearMap f).restrictScalars 𝕜₀) fun _ x hx z ↦ ?_
-  have hx' := mem_baseSet_of_mem_baseSet_trivializationAt_detBundle hx.2
+  have hx' := hx.2
+  rw [DetBundle.trivializationAt_baseSet] at hx'
   -- The image of the preimage `w` of `z` has chart coordinate `chartCoord w • η (b₀, …, bₙ₋₁)`.
   have h := trivializationAt_detMap_snd (P := P) hn hη hx' ((detEquiv G P hn hF' hη₀ x).symm z)
   rw [← detEquiv_apply hn hF' hη₀, LinearEquiv.apply_symm_apply] at h
-  rw [trivializationAt_detBundle_snd hx', ContinuousLinearMap.coe_restrictScalars',
+  rw [DetBundle.trivializationAt_apply_mk hx', ContinuousLinearMap.coe_restrictScalars',
     LinearMap.coe_toContinuousLinearMap', h, map_smul, hf, smul_eq_mul, mul_one]
 
 variable (G P k) in

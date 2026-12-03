@@ -401,6 +401,19 @@ theorem trivialization_symm_apply (e : Trivialization F (π F E)) [MemTrivializa
     (trivialization e).symm x c = (chartCoord e h).symm c :=
   pretrivialization_symm_apply e h c
 
+/-- The base set of the preferred trivialization of the determinant line at `a` is that of the
+preferred trivialization of `E` at `a`. -/
+@[simp]
+theorem trivializationAt_baseSet (a : B) :
+    (trivializationAt 𝕜 (DetBundle 𝕜 F E) a).baseSet = (trivializationAt F E a).baseSet := (rfl)
+
+/-- Over its base set, the preferred trivialization of the determinant line at `a` reads the
+determinant line in the chart coordinate of the preferred trivialization of `E` at `a`. -/
+theorem trivializationAt_apply_mk {a : B} (hx : x ∈ (trivializationAt F E a).baseSet)
+    (v : DetBundle 𝕜 F E x) :
+    trivializationAt 𝕜 (DetBundle 𝕜 F E) a ⟨x, v⟩ = (x, chartCoord _ hx v) :=
+  trivialization_apply_mk _ hx v
+
 omit [CompleteSpace 𝕜] in
 variable (𝕜 F E) in
 /-- The fibres of the determinant line are lines. -/
