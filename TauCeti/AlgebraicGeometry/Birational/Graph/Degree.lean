@@ -87,28 +87,37 @@ private theorem topologicalDegree_toGraph_mul_topologicalDegree_graphFst :
     topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureFst ..)),
     IsOpenImmersion.topologicalDegree_toRationalMap]
 
-/-- **The first projection has topological degree one**: `π_1^* : K(X) → K(Γ_f)` is an
-isomorphism. The factorization `V → Γ_f` of `γ_f` through the graph is dominant, as `V` is
-reduced, and followed by `π_1` it is the inclusion of the domain `V` of the representative of `f`,
-which has topological degree one. -/
+/-- **The first projection has topological degree one.** For a rational map `f : X ⤏ Y` out of an
+integral scheme, the first projection `π_1 : Γ_f → X` has topological degree one:
+`π_1^* : K(X) → K(Γ_f)` is an isomorphism. -/
 @[simp]
 theorem topologicalDegree_graphFst : (graphFst f).toRationalMap.topologicalDegree = 1 :=
   (mul_eq_one.mp (topologicalDegree_toGraph_mul_topologicalDegree_graphFst f)).2
 
 /-- **The topological degree of the second projection.** For a dominant rational map `f : X ⤏ Y` of
-integral schemes, the second projection `π_2 : Γ_f → Y` has topological degree `e(f)`. The
-factorization `V → Γ_f` of `γ_f` has topological degree one, and followed by `π_2` it is the
-representative of `f` on its domain `V`. -/
+integral schemes, the second projection `π_2 : Γ_f → Y` has topological degree `e(f)`. -/
 @[simp]
 theorem topologicalDegree_graphSnd [IsIntegral Y] [f.IsDominant] :
     (graphSnd f).toRationalMap.topologicalDegree = f.topologicalDegree := by
-  have h := Hom.topologicalDegree_comp (toGraph f) (graphSnd f)
-  rw [(mul_eq_one.mp (topologicalDegree_toGraph_mul_topologicalDegree_graphFst f)).1, one_mul,
-    topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureSnd ..)),
-    ← topologicalDegree_congr f.representative.domain_ι_toRationalMap_comp, topologicalDegree_comp,
-    IsOpenImmersion.topologicalDegree_toRationalMap, one_mul,
-    topologicalDegree_congr f.toRationalMap_representative] at h
-  exact h.symm
+  have htoGraph : (toGraph f).toRationalMap.topologicalDegree = 1 :=
+    (mul_eq_one.mp (topologicalDegree_toGraph_mul_topologicalDegree_graphFst f)).1
+  calc (graphSnd f).toRationalMap.topologicalDegree
+      = (toGraph f).toRationalMap.topologicalDegree *
+          (graphSnd f).toRationalMap.topologicalDegree := by rw [htoGraph, one_mul]
+    _ = (toGraph f ≫ graphSnd f).toRationalMap.topologicalDegree :=
+        (Hom.topologicalDegree_comp (toGraph f) (graphSnd f)).symm
+    _ = f.representative.hom.toRationalMap.topologicalDegree :=
+        topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureSnd ..))
+    _ = (f.representative.domain.ι.toRationalMap.comp
+          f.representative.toRationalMap).topologicalDegree :=
+        (topologicalDegree_congr f.representative.domain_ι_toRationalMap_comp).symm
+    _ = f.representative.domain.ι.toRationalMap.topologicalDegree *
+          f.representative.toRationalMap.topologicalDegree :=
+        topologicalDegree_comp _ _
+    _ = f.representative.toRationalMap.topologicalDegree := by
+        rw [IsOpenImmersion.topologicalDegree_toRationalMap, one_mul]
+    _ = f.topologicalDegree :=
+        topologicalDegree_congr f.toRationalMap_representative
 
 end Integral
 

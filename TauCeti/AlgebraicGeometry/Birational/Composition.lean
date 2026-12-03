@@ -134,16 +134,22 @@ variable {X Y : Scheme.{u}} [IrreducibleSpace X]
 partial map of `F.hom : F.domain ⟶ Y`. -/
 theorem PartialMap.domain_ι_toPartialMap_comp (F : X.PartialMap Y) :
     F.domain.ι.toPartialMap.comp F = F.hom.toPartialMap := by
-  -- the domain of the composite is the preimage of `F.domain` under its own inclusion: all of it
-  have hdom : (F.domain.ι.toPartialMap.comp F).domain = F.hom.toPartialMap.domain :=
-    eq_top_iff.mpr fun x _ ↦ ⟨⟨x, trivial⟩, x.property, rfl⟩
+  have hdom : (F.domain.ι.toPartialMap.comp F).domain = F.hom.toPartialMap.domain := by
+    rw [comp_domain, Hom.toPartialMap_domain F.hom, eq_top_iff]
+    intro x _
+    -- `F.domain.ι.toPartialMap.domain` unfolds to `⊤` and `.hom` to `topIso.hom ≫ F.domain.ι`
+    exact ⟨⟨x, trivial⟩, x.property, rfl⟩
   refine PartialMap.ext _ _ hdom ?_
   have key : compDomainRestrict F.domain.ι.toPartialMap F =
-      (F.domain.toScheme.isoOfEq hdom).hom ≫ F.domain.toScheme.topIso.hom :=
-    (cancel_mono F.domain.ι).1 <| (compDomainRestrict_ι _ _).trans <|
-      (homOfLE_ι_assoc _ _ _).trans <| (isoOfEq_hom_ι_assoc _ hdom _).symm.trans <|
-        (Category.assoc _ _ _).symm
+      (F.domain.toScheme.isoOfEq hdom).hom ≫ F.domain.toScheme.topIso.hom := by
+    rw [← cancel_mono F.domain.ι, compDomainRestrict_ι]
+    simp only [Hom.toPartialMap_hom, Scheme.topIso_hom]
+    -- `F.domain.ι.toPartialMap.domain` and `F.hom.toPartialMap.domain` unfold definitionally to
+    -- `⊤`, so `homOfLE_ι_assoc` and `isoOfEq_hom_ι` match `⊤.ι` only as terms
+    exact (homOfLE_ι_assoc _ _ _).trans (congrArg (· ≫ F.domain.ι) (isoOfEq_hom_ι _ hdom)).symm
   rw [← compDomainRestrict_hom, key]
+  -- `F.hom.toPartialMap.hom` is `topIso.hom ≫ F.hom` only up to unfolding
+  -- `F.hom.toPartialMap.domain` to `⊤`, so a `Category.assoc` rewrite is ill-typed: apply as a term
   exact Category.assoc _ _ _
 
 /-- **A partial map restricted to its domain, as rational maps**: for a partial map `F : X ⇀ Y`
