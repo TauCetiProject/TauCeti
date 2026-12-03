@@ -7,24 +7,26 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import TauCeti.Analysis.SpecialFunctions.ZonalPolynomial
+public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Zonal
 import TauCeti.Analysis.MvPolynomial.Laplacian
 
 /-!
 # The zonal harmonics of `ℝⁿ`
 
-For a vector `η` of `ℝⁿ` the zonal harmonic `Z_{l,η}(x) = |x|ˡ ω_{n,l}(⟪η, x⟫ / |x|)` is the
-homogenization of the zonal polynomial `ω_{n,l}` (`TauCeti.zonalPolynomial`) in the linear form
-`⟪η, x⟫` and the squared norm `|x|²`: the polynomial `∑_j c_j ⟪η, x⟫ʲ |x|^{l-j}` over
-`j ≡ l (mod 2)`, where `c_j` are the coefficients of `ω_{n,l}`. For `n ≥ 2` and a unit vector `η`
-it is a harmonic homogeneous polynomial of degree `l`, its restriction to the unit sphere is
-`x ↦ ω_{n,l}(⟪η, x⟫)`, and it is invariant under the stabilizer of `η` in `SO(n)`
+For a vector `η` of `ℝⁿ` the zonal harmonic `Z_{l,η}` is the parity-restricted
+homogenization of the zonal polynomial `ω_{n,l}` (`TauCeti.zonalPolynomial`): the polynomial
+`∑_j c_j ⟪η, x⟫ʲ |x|^{l-j}` over `j ≤ l` with `j ≡ l (mod 2)`, where `c_j` are the
+coefficients of `ω_{n,l}`. For `n ≥ 2` and `x ≠ 0`, its value is
+`|x|ˡ ω_{n,l}(⟪η, x⟫ / |x|)`. For `n ≥ 2` and a unit vector `η` it is a harmonic homogeneous
+polynomial of degree `l`, its restriction to the unit sphere is `x ↦ ω_{n,l}(⟪η, x⟫)`, and it is
+invariant under the stabilizer of `η` in `SO(n)`
 (Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2, §9.2.3 (3), p. 30
 and §10.2.1, p. 173; Wawrzyńczyk, *Group Representations and Special Functions*,
 (9.2.10)–(9.2.11), p. 330; Dieudonné, *Special Functions and Linear Representations of Lie
@@ -62,7 +64,7 @@ public section
 
 open Polynomial
 
-open scoped InnerProductSpace Topology
+open scoped InnerProductSpace Topology Matrix.UnitaryGroup
 
 namespace TauCeti
 
@@ -87,9 +89,10 @@ theorem isHomogeneous_linearForm {n : ℕ} (η : EuclideanSpace ℝ (Fin n)) :
   MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ ↦
     (MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X ℝ j)
 
-/-- The **zonal harmonic** `Z_{l,η}(x) = |x|ˡ ω_{n,l}(⟪η, x⟫ / |x|)`: the homogenization of
-`ω_{n,l}` in `⟪η, x⟫` and `|x|²`. Only the coefficients of the parity of `l` enter, and for
-`n ≥ 2` these are all of them (`TauCeti.coeff_zonalPolynomial_eq_zero_of_not_even`). -/
+/-- The **zonal harmonic** `Z_{l,η}` is the parity-restricted homogenization
+`∑_{j ≤ l, j ≡ l (mod 2)} c_j ⟪η, x⟫ʲ |x|^{l-j}` of `ω_{n,l}` in `⟪η, x⟫` and `|x|²`.
+For `n ≥ 2` and `x ≠ 0`, it equals `|x|ˡ ω_{n,l}(⟪η, x⟫ / |x|)`
+(`TauCeti.eval_zonalHarmonic_of_ne_zero`). -/
 noncomputable def zonalHarmonic (n l : ℕ) (η : EuclideanSpace ℝ (Fin n)) :
     MvPolynomial (Fin n) ℝ :=
   ∑ j ∈ Finset.range (l + 1),
@@ -199,6 +202,17 @@ theorem eval_zonalHarmonic {n : ℕ} (hn : 2 ≤ n) (l : ℕ) (η : EuclideanSpa
   rw [eval_zonalHarmonic_of_ne_zero hn l η (norm_ne_zero_iff.mp (by rw [hx]; norm_num)), hx]
   simp
 
+/-- The value of a zonal harmonic depends only on the inner product with its axis and the
+norm of the evaluation point. -/
+theorem eval_zonalHarmonic_eq_of_inner_eq {n : ℕ} (l : ℕ)
+    (η : EuclideanSpace ℝ (Fin n)) {x y : EuclideanSpace ℝ (Fin n)}
+    (hinner : ⟪η, y⟫_ℝ = ⟪η, x⟫_ℝ) (hnorm : ‖y‖ = ‖x‖) :
+    MvPolynomial.eval (fun i ↦ y i) (zonalHarmonic n l η) =
+      MvPolynomial.eval (fun i ↦ x i) (zonalHarmonic n l η) := by
+  simp only [zonalHarmonic_def, map_sum, apply_ite (MvPolynomial.eval _), map_zero, map_mul,
+    map_pow, MvPolynomial.eval_C, eval_linearForm, MvPolynomial.eval_normSq,
+    ← EuclideanSpace.real_norm_sq_eq, hinner, hnorm]
+
 /-- **Invariance.** The zonal harmonic is invariant under every rotation `k ∈ SO(n)` fixing
 `η`: `Z_{l,η}(k x) = Z_{l,η}(x)`. -/
 theorem eval_smul_zonalHarmonic {n : ℕ} (l : ℕ) (η : EuclideanSpace ℝ (Fin n))
@@ -207,24 +221,8 @@ theorem eval_smul_zonalHarmonic {n : ℕ} (l : ℕ) (η : EuclideanSpace ℝ (Fi
     (x : EuclideanSpace ℝ (Fin n)) :
     MvPolynomial.eval (fun i ↦ (k • x) i) (zonalHarmonic n l η) =
       MvPolynomial.eval (fun i ↦ x i) (zonalHarmonic n l η) := by
-  -- an orthogonal matrix preserves the inner product
-  have hinner (u v : EuclideanSpace ℝ (Fin n)) : ⟪k • u, k • v⟫_ℝ = ⟪u, v⟫_ℝ := by
-    have hkk : star (k : Matrix (Fin n) (Fin n) ℝ) * k = 1 :=
-      Matrix.mem_unitaryGroup_iff'.mp (Matrix.mem_specialOrthogonalGroup_iff.mp k.property).1
-    -- the action of `k` is `Matrix.toEuclideanLin k`, whose adjoint is that of `kᴴ`
-    change ⟪(k : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin u,
-      (k : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin v⟫_ℝ = _
-    calc _ = ⟪u, (star (k : Matrix (Fin n) (Fin n) ℝ) * k).toEuclideanLin v⟫_ℝ := by
-          rw [← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint]
-          simp only [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, LinearMap.comp_apply,
-            Matrix.star_eq_conjTranspose]
-      _ = _ := by simp [hkk]
-  have hη : ⟪η, k • x⟫_ℝ = ⟪η, x⟫_ℝ := by
-    rw [← hinner η x, MulAction.mem_stabilizer_iff.mp hk]
-  have hnorm : ∑ i, (k • x) i ^ 2 = ∑ i, x i ^ 2 := by
-    rw [← EuclideanSpace.real_norm_sq_eq, ← EuclideanSpace.real_norm_sq_eq,
-      ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hinner]
-  simp only [zonalHarmonic_def, map_sum, apply_ite (MvPolynomial.eval _), map_zero, map_mul,
-    map_pow, MvPolynomial.eval_C, eval_linearForm, MvPolynomial.eval_normSq, hη, hnorm]
+  apply eval_zonalHarmonic_eq_of_inner_eq
+  · rw [← inner_smul_smul_of_isIsometricSMul k η x, MulAction.mem_stabilizer_iff.mp hk]
+  · exact (isometry_smul _ k).norm_map_of_map_zero (smul_zero k) x
 
 end TauCeti

@@ -239,7 +239,7 @@ theorem derivative_zonalPolynomial (n l : ℕ) :
 /-- **Differential equation.** For `n ≠ 1`,
 `(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0`: Gauss's hypergeometric equation in the
 variable `s = (1 - t)/2`. For `n = 1` the lower parameter `(n - 1)/2` vanishes and the equation
-fails. -/
+can fail: for `l = 2`, `ω_{1,2} = 1` and the left side is `2`. -/
 theorem zonalPolynomial_ode {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
     (1 - X ^ 2) * derivative (derivative (zonalPolynomial n l)) -
         C ((n : ℝ) - 1) * X * derivative (zonalPolynomial n l) +
