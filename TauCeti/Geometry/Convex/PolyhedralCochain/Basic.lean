@@ -455,12 +455,12 @@ theorem mapEquiv_refl :
   simp
 
 /-- Changing coefficients by a composite equivalence is the composite of the changes. -/
-theorem mapEquiv_trans (e : E ≃ₗ[R] E') (f : E' ≃ₗ[R] E'') :
+theorem _root_.LinearEquiv.polyhedralCochain_mapEquiv_trans
+    (e : E ≃ₗ[R] E') (f : E' ≃ₗ[R] E'') :
     mapEquiv (h := h) (k := k) (e.trans f) = (mapEquiv e).trans (mapEquiv f) := by
   ext x
-  simp only [mapEquiv_apply, LinearEquiv.trans_apply]
-  change map (f.toLinearMap ∘ₗ e.toLinearMap) x = _
-  rw [map_comp, LinearMap.comp_apply]
+  simp only [LinearEquiv.trans_apply, mapEquiv_apply, LinearEquiv.coe_trans, map_comp,
+    LinearMap.comp_apply]
 
 end map
 
