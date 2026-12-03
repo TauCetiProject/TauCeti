@@ -37,6 +37,8 @@ involution of `SL₂` with twisted real form `SU(2)` and fixed group `SO(2)`.
 
 * `TauCeti.SpecialLinear.toGL_pointsMulEquiv_comp_inverseTransposeCoordinateIso`: on
   algebra-valued points it is inverse transpose of matrices.
+* `TauCeti.SpecialLinear.pointsMulEquiv_comp_inverseTransposeCoordinateIso`: the same statement
+  inside `SLₙ`, with Mathlib's transpose `Matrix.SpecialLinearGroup.transpose`.
 * `TauCeti.SpecialLinear.comp_inverseTransposeCoordinateIso_eq_self_iff`: its fixed points are the
   special orthogonal matrices.
 * `TauCeti.SpecialLinear.mem_twistedRealPoints_inverseTransposeCoordinateIso_iff`: its twisted
@@ -162,6 +164,22 @@ theorem toGL_pointsMulEquiv_comp_inverseTransposeCoordinateIso
     AlgHom.ext fun x ↦ congrArg φ (inverseTransposeCoordinateIso_hom_mk x)
   rw [toGL_pointsMulEquiv, toGL_pointsMulEquiv, ofConv_toConv, hcomp,
     ← GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, ofConv_toConv]
+
+/-- **Inverse transpose on `SLₙ`, on points, inside `SLₙ`.** Precomposing an algebra-valued point
+of `SLₙ` with the inverse-transpose coordinate automorphism replaces its element `g` of `SLₙ(A)` by
+`(g⁻¹)ᵀ`. -/
+@[simp]
+theorem pointsMulEquiv_comp_inverseTransposeCoordinateIso
+    (φ : coordinateHopfAlgebra R n →ₐ[R] A) :
+    pointsMulEquiv (R := R) (A := A) n
+        (toConv (φ.comp ((inverseTransposeCoordinateIso R n).hom.hom :
+          coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n))) =
+      Matrix.SpecialLinearGroup.transpose (pointsMulEquiv (R := R) (A := A) n (toConv φ))⁻¹ := by
+  apply Matrix.SpecialLinearGroup.toGL_injective
+  rw [toGL_pointsMulEquiv_comp_inverseTransposeCoordinateIso]
+  apply Units.ext
+  rw [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv Matrix.SpecialLinearGroup.toGL]
+  simp only [Matrix.SpecialLinearGroup.coe_GL_coe_matrix, Matrix.SpecialLinearGroup.coe_transpose]
 
 /-- **The fixed points of inverse transpose on `SLₙ` are the special orthogonal matrices.** A point
 of `SLₙ` is fixed by inverse transpose exactly when its matrix is special orthogonal; over `ℝ`
