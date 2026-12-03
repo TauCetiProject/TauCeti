@@ -37,17 +37,13 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
-* `SimpleGraph.IsAcyclic.dist_eq_length_of_isPath`: in an acyclic graph a path is a shortest
-  walk.
 * `SimpleGraph.IsTree.existsUnique_adj_dist_lt`,
   `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a tree every vertex other than a
   root has exactly one neighbour closer to the root.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
-* `SimpleGraph.IsAcyclic.dist_induce`: in an acyclic graph, an induced subgraph measures the
-  distance of two vertices it connects correctly.
-* `SimpleGraph.IsTree.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one more
-  than distances from its neighbour.
+* `SimpleGraph.Reachable.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one
+  more than distances from its neighbour.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
 
 The distance lemmas for trees are adapted from the file
@@ -245,14 +241,6 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
 
 /-! ### Distances in trees -/
 
-/-- In an acyclic graph every path is a shortest walk: its length is the distance between its
-ends. -/
-theorem IsAcyclic.dist_eq_length_of_isPath {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
-    {a b : V} {p : G.Walk a b} (hp : p.IsPath) : G.dist a b = p.length := by
-  obtain ⟨q, hq, hqdist⟩ := p.reachable.exists_path_of_dist
-  have := (hG.subsingleton_path a b).elim ⟨q, hq⟩ ⟨p, hp⟩
-  rw [← hqdist, congrArg (fun r : G.Path a b ↦ r.val.length) this]
-
 /-- In a tree, every vertex `x` other than a root `r` has exactly one neighbour closer to `r`. -/
 theorem IsTree.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
     {r x : V} (hxr : x ≠ r) : ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
@@ -312,22 +300,20 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
 
-/-- In an acyclic graph, the distance between two vertices of an induced subgraph in which they
-are reachable from each other is their distance in the whole graph. -/
-theorem IsAcyclic.dist_induce {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {U : Set V}
-    {a b : U} (h : (G.induce U).Reachable a b) : G.dist a b = (G.induce U).dist a b := by
-  obtain ⟨p, hp, hlen⟩ := h.exists_path_of_dist
-  rw [← hlen, ← p.length_map (Embedding.induce U).toHom]
-  exact hG.dist_eq_length_of_isPath (hp.map Subtype.val_injective)
-
-/-- In a tree, if `y` is the only neighbour of `x`, then every vertex `b ≠ x` is one step farther
-from `x` than from `y`. -/
-theorem IsTree.dist_eq_dist_add_one_of_forall_adj_eq {V : Type*} {G : SimpleGraph V}
-    (hG : G.IsTree) {x y b : V} (hx : ∀ z, G.Adj x z → z = y) (hb : b ≠ x) :
+/-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
+farther from `x` than from `y`. -/
+theorem Reachable.dist_eq_dist_add_one_of_forall_adj_eq {V : Type*} {G : SimpleGraph V}
+    {x y b : V} (h : G.Reachable x b) (hx : ∀ z, G.Adj x z → z = y) (hb : b ≠ x) :
     G.dist x b = G.dist y b + 1 := by
-  obtain ⟨z, ⟨hxz, hz⟩, -⟩ := hG.existsUnique_adj_dist_lt hb.symm
-  obtain rfl := hx z hxz
-  rw [dist_comm, dist_comm (u := z)]
-  rcases hG.dist_eq_dist_add_one_of_adj b hxz with h | h <;> omega
+  obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
+  cases p with
+  | nil => exact absurd rfl hb
+  | cons hxz q =>
+    obtain rfl := hx _ hxz
+    obtain ⟨r, hr⟩ := q.reachable.exists_walk_length_eq_dist
+    have h₁ := G.dist_le q
+    have h₂ := G.dist_le (Walk.cons hxz r)
+    rw [Walk.length_cons] at hp h₂
+    omega
 
 end SimpleGraph

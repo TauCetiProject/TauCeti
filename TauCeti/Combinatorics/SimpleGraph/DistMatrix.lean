@@ -299,7 +299,7 @@ theorem IsTree.inertia_distMatrix (hG : G.IsTree) (h : 2 ≤ Fintype.card V) :
   rw [hpos, hneg, card_singleton, card_univ] at hc
   omega
 
-private theorem det_distMatrix_eq_det_border (hG : G.IsTree) {x y : V} (hxy : G.Adj x y)
+private theorem det_distMatrix_eq_det_border (hG : G.Preconnected) {x y : V} (hxy : G.Adj x y)
     (hx : G.degree x = 1) :
     G.distMatrix.det =
       (fromBlocks (Matrix.of fun _ _ : {z : V // z = x} ↦ (-2 : ℝ))
@@ -308,13 +308,22 @@ private theorem det_distMatrix_eq_det_border (hG : G.IsTree) {x y : V} (hxy : G.
   let U := ({x}ᶜ : Set V)
   let H := G.induce U
   let D := G.distMatrix
-  have hH : H.Connected := hG.connected.induce_compl_singleton_of_degree_eq_one hx
-  have hval (a b : U) : G.dist a.val b.val = H.dist a b := hG.isAcyclic.dist_induce (hH a b)
   have hx' : ∀ z, G.Adj x z → z = y := by
     obtain ⟨y', -, hy'⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
     exact fun z hz ↦ (hy' z hz).trans (hy' y hxy).symm
+  -- a shortest path avoids the leaf `x`, so removing it keeps the distances
+  have hval (a b : U) : G.dist a.val b.val = H.dist a b := by
+    obtain ⟨p, hp, hlen⟩ := (hG a.val b.val).exists_path_of_dist
+    have hsub : ∀ w ∈ p.support, w ∈ U := fun w hw hwx ↦
+      hp.isTrail.notMem_support_of_subsingleton_neighborSet (fun h ↦ a.property h.symm)
+        (fun h ↦ b.property h.symm) (fun z hz w hw ↦ (hx' z hz).trans (hx' w hw).symm)
+        (Set.mem_singleton_iff.1 hwx ▸ hw)
+    obtain ⟨r, hr⟩ := (p.induce U hsub).reachable.exists_walk_length_eq_dist
+    refine le_antisymm ?_ ?_
+    · exact (G.dist_le (r.map (Embedding.induce U).toHom)).trans_eq ((r.length_map _).trans hr)
+    · exact (H.dist_le (p.induce U hsub)).trans_eq ((Walk.length_induce hsub).trans hlen)
   have hleaf (b : U) : G.dist x b.val = G.dist y b.val + 1 :=
-    hG.dist_eq_dist_add_one_of_forall_adj_eq hx' b.property
+    (hG x b.val).dist_eq_dist_add_one_of_forall_adj_eq hx' b.property
   let D₁ := D.updateRow x (D x + (-1 : ℝ) • D y)
   let D₂ := D₁.updateCol x fun i ↦ D₁ i x + (-1 : ℝ) • D₁ i y
   have h₁ : D₁.det = D.det := det_updateRow_add_smul_self D hxy.ne (-1)
@@ -456,7 +465,7 @@ theorem IsTree.det_distMatrix (hG : G.IsTree) :
     have hborder : H.distMatrix.det =
         (fromBlocks (Matrix.of fun _ _ : S ↦ (-2 : ℝ))
           (replicateRow S 1) (replicateCol S 1) H'.distMatrix).det :=
-      det_distMatrix_eq_det_border H ht hxy hx
+      det_distMatrix_eq_det_border H ht.connected.preconnected hxy hx
     rw [hborder]
     by_cases hm : m = 1
     · rw [det_border_distMatrix_of_card_eq_one H' hm, show n = 2 by omega]
