@@ -80,13 +80,18 @@ theorem isRightApproximation_op_iff {M X : C} (f : M ⟶ X) :
     P.op.IsRightApproximation f.op ↔ P.IsLeftApproximation f := by
   constructor
   · intro hf
-    refine IsLeftApproximation.mk hf.prop fun Y hY g ↦ ?_
-    obtain ⟨h, hh⟩ := hf.factors (show P.op (Opposite.op Y) from hY) g.op
-    exact ⟨h.unop, congrArg Quiver.Hom.unop hh⟩
+    refine IsLeftApproximation.mk (by simpa only [ObjectProperty.op_iff, Opposite.unop_op]
+      using hf.prop) fun Y hY g ↦ ?_
+    have hYop : P.op (Opposite.op Y) := by rwa [ObjectProperty.op_iff, Opposite.unop_op]
+    obtain ⟨h, hh⟩ := hf.factors hYop g.op
+    refine ⟨h.unop, ?_⟩
+    simpa only [unop_comp, Quiver.Hom.unop_op] using congrArg Quiver.Hom.unop hh
   · intro hf
-    refine IsRightApproximation.mk hf.prop fun Y hY g ↦ ?_
-    obtain ⟨h, hh⟩ := hf.factors (show P Y.unop from hY) g.unop
-    exact ⟨h.op, congrArg Quiver.Hom.op hh⟩
+    refine IsRightApproximation.mk (by simpa only [ObjectProperty.op_iff, Opposite.unop_op]
+      using hf.prop) fun Y hY g ↦ ?_
+    obtain ⟨h, hh⟩ := hf.factors ((ObjectProperty.op_iff P Y).mp hY) g.unop
+    refine ⟨h.op, ?_⟩
+    simpa only [op_comp, Quiver.Hom.op_unop] using congrArg Quiver.Hom.op hh
 
 /-- A morphism with source in `P` is a right approximation if a right approximation factors
 through it. -/

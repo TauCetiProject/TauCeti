@@ -69,11 +69,11 @@ theorem isRightMinimal_op_iff {M X : C} (f : M ⟶ X) :
     IsRightMinimal f.op ↔ IsLeftMinimal f := by
   constructor
   · intro hf
-    exact IsLeftMinimal.mk fun a ha ↦ (isIso_op_iff a).mp
-      (hf.isIso a.op (congrArg Quiver.Hom.op ha))
+    refine IsLeftMinimal.mk fun a ha ↦ (isIso_op_iff a).mp (hf.isIso a.op ?_)
+    simpa only [op_comp] using congrArg Quiver.Hom.op ha
   · intro hf
-    exact IsRightMinimal.mk fun a ha ↦ (isIso_unop_iff a).mp
-      (hf.isIso a.unop (congrArg Quiver.Hom.unop ha))
+    refine IsRightMinimal.mk fun a ha ↦ (isIso_unop_iff a).mp (hf.isIso a.unop ?_)
+    simpa only [unop_comp, Quiver.Hom.unop_op] using congrArg Quiver.Hom.unop ha
 
 /-- Precomposing a right minimal morphism with an isomorphism preserves right minimality. -/
 @[to_dual (reorder := X Y M) comp_iso
