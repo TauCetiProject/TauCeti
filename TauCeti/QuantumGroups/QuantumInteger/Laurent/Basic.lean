@@ -199,6 +199,22 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
 
+variable {K}
+
+/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
+theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
+    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)
+    {x : B} (hx : x ∈ S) : laurentParameter K ^ n • x ∈ S := by
+  rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+  exact S.smul_mem hx _
+
+/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `(v^d)^n`. -/
+theorem laurentParameter_pow_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
+    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (d : ℕ)
+    (n : ℤ) {x : B} (hx : x ∈ S) : (laurentParameter K ^ d) ^ n • x ∈ S := by
+  rw [← zpow_natCast, ← zpow_mul]
+  exact laurentParameter_zpow_smul_mem _ hx
+
 end Parameter
 
 end TauCeti

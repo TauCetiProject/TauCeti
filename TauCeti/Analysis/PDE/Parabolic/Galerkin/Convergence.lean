@@ -170,7 +170,7 @@ theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin [NormedAddCom
     filter_upwards [hae, haeW] with s hs hsW
     simp [S', hPQ, hs, hsW]
   have hest := he.norm_sq_add_mul_integral_le_of_gelfandDual ((P.comp_memLp' hu).sub huW)
-    ((R.comp_memLp' hu').sub huW') hF hα hβ hAW heqe
+    ((R.comp_memLp' hu').sub huW') hF hα hβ hAW (heqe.mono fun s hs ↦ by rw [← add_apply, hs])
     ((Q.continuous.comp_continuousOn hw).sub hwW) haee ht
   -- On `(a, t)`, `∫ ‖F‖² ≤ Λ² ∫ ‖u - S P u‖²`.
   have hsub : volume.restrict (Ioo a t) ≤ μ :=

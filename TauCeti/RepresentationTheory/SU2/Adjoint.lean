@@ -74,6 +74,7 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.toSO3_eq_one_iff`: the kernel of `SU(2) → SO(3)` is `{1, -1}`.
 * `TauCeti.SU2.ker_toSO3`: the kernel of `SU(2) → SO(3)` is the center of `SU(2)`.
 * `TauCeti.SU2.mem_center_iff`: the center of `SU(2)` is `{1, -1}`.
+* `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
 * `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
   the axis `(0, 0, 1)`.
@@ -351,6 +352,21 @@ theorem mem_center_iff {g : SU2} :
     g ∈ Subgroup.center SU2 ↔
       (g : Matrix (Fin 2) (Fin 2) ℂ) = 1 ∨ (g : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [← ker_toSO3, MonoidHom.mem_ker, toSO3_eq_one_iff]
+
+/-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`
+(`TauCeti.SU2.mem_center_iff`). -/
+theorem sq_eq_one_iff_mem_center {g : SU2} : g ^ 2 = 1 ↔ g ∈ Subgroup.center SU2 := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · have hstar : star (g : Matrix (Fin 2) (Fin 2) ℂ) = g := by
+      rw [← specialUnitaryGroup.coe_star, star_eq_inv, inv_eq_of_mul_eq_one_right (by rwa [← sq])]
+    -- So `g = (tr g / 2) • 1` is a scalar matrix, and commutes with everything.
+    have hscalar : (g : Matrix (Fin 2) (Fin 2) ℂ) =
+        ((2 : ℂ)⁻¹ * trace (g : Matrix (Fin 2) (Fin 2) ℂ)) • 1 := by
+      rw [mul_smul, ← coe_add_star, hstar]
+      module
+    refine Subgroup.mem_center_iff.mpr fun h ↦ Subtype.ext ?_
+    rw [Submonoid.coe_mul, Submonoid.coe_mul, hscalar, mul_smul_one, smul_one_mul]
+  · rcases mem_center_iff.mp hg with h | h <;> exact Subtype.ext (by simp [sq, h])
 
 /-- Conjugation by the torus element `diag (z, z⁻¹)` acts on `ℝ³` by the rotation about the axis
 `(0, 0, 1)` by the angle `-2 arg z`. -/
