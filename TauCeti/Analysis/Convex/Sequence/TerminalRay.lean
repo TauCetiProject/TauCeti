@@ -13,8 +13,9 @@ import Mathlib.Tactic.Ring
 # Terminal rays of height sequences
 
 `EqAffineFrom` records agreement with a finite affine ray from a given index, without
-requiring the index to be the least one. `eqAffineFrom_iff_finite_and_unitSlope_eq`
-characterizes this agreement using `unitSlope`, and `EqAffineFrom.eventually_unitSlope_eq`
+requiring the index to be the least one. `eqAffineFrom_iff` and `EqAffineFrom.eq` give the
+height equation. `eqAffineFrom_iff_finite_and_unitSlope_eq` characterizes agreement using
+`unitSlope`, and `EqAffineFrom.eventually_unitSlope_eq`
 identifies the eventual slope. `exists_eqAffineFrom_iff_not_bddAbove_and_eventuallyConst_unitSlope`
 characterizes the existence of an affine tail for an order-connected finite domain.
 -/
@@ -30,22 +31,35 @@ through the height at `q`. The index `q` need not be the first index of agreemen
 def EqAffineFrom (h : ℕ → WithTop ℝ) (q : ℕ) (σ : ℝ) : Prop :=
   ∀ n ≥ q, h n = (((h q).untop₀ + σ * ((n : ℝ) - q) : ℝ) : WithTop ℝ)
 
+/-- Agreement with the affine ray from `q` is equivalent to the height equation at every
+index at least `q`. This is not a simp lemma: automatic rewriting would erase the named
+predicate even when callers want to use the slope and persistence API. -/
+theorem eqAffineFrom_iff {h : ℕ → WithTop ℝ} {q : ℕ} {σ : ℝ} :
+    EqAffineFrom h q σ ↔
+      ∀ n ≥ q, h n = (((h q).untop₀ + σ * ((n : ℝ) - q) : ℝ) : WithTop ℝ) := Iff.rfl
+
+/-- If `h` agrees with its affine ray from `q`, its height at any `n ≥ q` is given by the
+ray of slope `σ` through the height at `q`. -/
+theorem EqAffineFrom.eq {h : ℕ → WithTop ℝ} {q n : ℕ} {σ : ℝ}
+    (haff : EqAffineFrom h q σ) (hn : q ≤ n) :
+    h n = (((h q).untop₀ + σ * ((n : ℝ) - q) : ℝ) : WithTop ℝ) :=
+  eqAffineFrom_iff.mp haff n hn
+
 /-- A ray of slope `σ` starts at `q` exactly when the heights from `q` onward are
 finite and their unit slopes equal `σ`. This does not require convexity. -/
 theorem eqAffineFrom_iff_finite_and_unitSlope_eq {h : ℕ → WithTop ℝ} {q : ℕ} {σ : ℝ} :
     EqAffineFrom h q σ ↔ (∀ n ≥ q, h n ≠ ⊤) ∧ (∀ n ≥ q, unitSlope h n = σ) := by
   constructor
   · intro hray
-    rw [EqAffineFrom] at hray
     refine ⟨fun n hn => ?_, fun n hn => ?_⟩
-    · rw [hray n hn]
+    · rw [hray.eq hn]
       exact WithTop.coe_ne_top
     · have hnext : q ≤ n + 1 := hn.trans n.le_succ
-      rw [unitSlope_def, hray (n + 1) hnext, hray n hn]
+      rw [unitSlope_def, hray.eq hnext, hray.eq hn]
       simp only [WithTop.untop₀_coe, Nat.cast_add, Nat.cast_one]
       ring
   · rintro ⟨hfinite, hslope⟩
-    intro n hn
+    refine eqAffineFrom_iff.mpr fun n hn => ?_
     have hsum : ∑ i ∈ Finset.Ico q n, unitSlope h i = σ * ((n : ℝ) - q) := calc
       _ = ∑ _i ∈ Finset.Ico q n, σ :=
         Finset.sum_congr rfl fun i hi => hslope i (Finset.mem_Ico.mp hi).1
