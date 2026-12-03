@@ -74,6 +74,15 @@ open KaehlerDifferential
 
 namespace TauCeti
 
+/-- A ring with a fraction field `K` of prime exponential characteristic `p` is a domain of
+characteristic `p`. -/
+private theorem isDomain_and_charP_of_isFractionRing (p : ℕ) [Fact p.Prime] (R K : Type*)
+    [CommRing R] [Field K] [ExpChar K p] [Algebra R K] [IsFractionRing R K] :
+    IsDomain R ∧ CharP R p :=
+  have : CharP K p := (expChar_prime_iff (R := K) Fact.out).mp ‹_›
+  ⟨(IsFractionRing.isDomain_iff_isField (R := R) (K := K)).mpr (Field.toIsField K),
+    (algebraMap R K).charP (IsFractionRing.injective R K) p⟩
+
 variable {p : ℕ} [Fact p.Prime] {k R K : Type*} [CommRing k] [CommRing R] [Algebra k R]
   [IsIntegrallyClosed R] [Field K] [ExpChar K p] [Algebra R K] [IsFractionRing R K]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {x : ι → R} {δ : ι → Derivation k R R}
@@ -89,10 +98,7 @@ theorem sum_pow_mul_pMonomial_surjective (hδ : ∀ i j, δ i (x j) = if i = j t
       (Set.range (algebraMap R K ∘ x)) = ⊤) :
     Function.Surjective fun r : (ι →₀ Fin p) → R ↦ ∑ α, r α ^ p * pMonomial p x α := by
   have hinj := IsFractionRing.injective R K
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).mpr
-    (Field.toIsField K)
-  have : CharP K p := (expChar_prime_iff (R := K) Fact.out).mp ‹_›
-  have : CharP R p := (algebraMap R K).charP hinj p
+  obtain ⟨_, _⟩ := isDomain_and_charP_of_isFractionRing p R K
   obtain ⟨φ, hφ, hpow⟩ := exists_pMonomialOperators (p := p) hδ
   intro f
   -- Write `f = ∑_α b_α ^ p x^α` with `b_α ∈ K`, as the `p`-monomials span `K` over `K ^ p`.
@@ -105,7 +111,7 @@ theorem sum_pow_mul_pMonomial_surjective (hδ : ∀ i j, δ i (x j) = if i = j t
   replace hc : ∑ α, b α ^ p * algebraMap R K (pMonomial p x α) = algebraMap R K f := by
     rw [← hc]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [Subfield.smul_def, ← hb, frobenius_def, map_pMonomial, smul_eq_mul]
+    simp [Subfield.smul_def, ← hb, frobenius_def]
   -- Clear denominators: `s b_α = a_α` with `s` a nonzero divisor and `a_α ∈ R`, so
   -- `s ^ p f = ∑_α a_α ^ p x^α`.
   obtain ⟨s, hsb⟩ := IsLocalization.exist_integer_multiples (nonZeroDivisors R) Finset.univ b
@@ -122,8 +128,7 @@ theorem sum_pow_mul_pMonomial_surjective (hδ : ∀ i j, δ i (x j) = if i = j t
     have hφf : (s : R) ^ p * φ γ f = a γ ^ p := by
       rw [← hpow, hsum]
       simp [map_sum, hpow, hφ]
-    refine mul_left_cancel₀ hs0 ?_
-    rw [← mul_pow, ← Algebra.smul_def, ← ha γ, ← map_pow, ← hφf, map_mul, map_pow]
+    simpa [ha, Algebra.smul_def, mul_pow, hs0] using congrArg (algebraMap R K) hφf.symm
   -- So each `b_γ` is integral over `R`, hence in `R`.
   have hint (α : ι →₀ Fin p) : ∃ r : R, algebraMap R K r = b α :=
     IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow (expChar_pos K p)
@@ -138,12 +143,9 @@ of `TauCeti.sum_pow_mul_pMonomial_surjective`, every `f ∈ R` is uniquely `∑_
 theorem sum_pow_mul_pMonomial_bijective (hδ : ∀ i j, δ i (x j) = if i = j then 1 else 0)
     (hx : IntermediateField.adjoin (frobenius K p).fieldRange
       (Set.range (algebraMap R K ∘ x)) = ⊤) :
-    Function.Bijective fun r : (ι →₀ Fin p) → R ↦ ∑ α, r α ^ p * pMonomial p x α :=
-  have : CharP K p := (expChar_prime_iff (R := K) Fact.out).mp ‹_›
-  have : CharP R p := (algebraMap R K).charP (IsFractionRing.injective R K) p
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).mpr
-    (Field.toIsField K)
-  ⟨sum_pow_mul_pMonomial_injective hδ, sum_pow_mul_pMonomial_surjective hδ hx⟩
+    Function.Bijective fun r : (ι →₀ Fin p) → R ↦ ∑ α, r α ^ p * pMonomial p x α := by
+  obtain ⟨_, _⟩ := isDomain_and_charP_of_isFractionRing p R K
+  exact ⟨sum_pow_mul_pMonomial_injective hδ, sum_pow_mul_pMonomial_surjective hδ hx⟩
 
 /-- **Freeness of the Frobenius pushforward from differentials.** Let `R` be an integrally closed
 domain with fraction field `K` of prime characteristic `p`, let `k` be a perfect ring with
