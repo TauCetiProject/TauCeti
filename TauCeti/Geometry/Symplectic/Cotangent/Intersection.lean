@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Graph
 public import TauCeti.Analysis.Calculus.Morse.Basic
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Intersections of the zero section with differential graphs
@@ -53,51 +54,24 @@ is injective. This is the tangent-space part of transverse intersection. -/
 theorem disjoint_strongDualCotangentZeroSection_graph_iff
     (A : V →ₗ[ℝ] StrongDual ℝ V) :
     Disjoint strongDualCotangentZeroSection A.graph ↔ Function.Injective A := by
-  rw [disjoint_iff_inf_le]
-  constructor
-  · intro h u v huv
-    have hker : A (u - v) = 0 := by simpa using sub_eq_zero.mpr huv
-    have hp : (u - v, (0 : StrongDual ℝ V)) ∈
-        strongDualCotangentZeroSection ⊓ A.graph := by
-      simp [hker]
-    have hz := h hp
-    have : u - v = 0 := congrArg Prod.fst ((Submodule.mem_bot ℝ).mp hz)
-    exact sub_eq_zero.mp this
-  · intro h z hz
-    have hA : A z.1 = 0 := by
-      have hz0 := (mem_strongDualCotangentZeroSection_iff z).mp hz.1
-      exact hz.2.symm.trans hz0
-    have hz1 : z.1 = 0 := h (by simpa using hA)
-    exact (Submodule.mem_bot ℝ).mpr (Prod.ext hz1
-      ((mem_strongDualCotangentZeroSection_iff z).mp hz.1))
+  rw [strongDualCotangentZeroSection_eq_range_inl]
+  exact LinearMap.disjoint_range_inl_graph_iff A
 
 /-- The zero section and the graph of a linear map span the cotangent space exactly when the map
 is surjective. -/
 theorem codisjoint_strongDualCotangentZeroSection_graph_iff
     (A : V →ₗ[ℝ] StrongDual ℝ V) :
     Codisjoint strongDualCotangentZeroSection A.graph ↔ Function.Surjective A := by
-  rw [Submodule.codisjoint_iff_exists_add_eq]
-  constructor
-  · intro h φ
-    obtain ⟨u, v, hu, hv, heq⟩ := h (0, φ)
-    refine ⟨v.1, ?_⟩
-    have hu0 : u.2 = 0 := (mem_strongDualCotangentZeroSection_iff u).mp hu
-    have hvA : v.2 = A v.1 := (LinearMap.mem_graph_iff A v).mp hv
-    have hφ : u.2 + v.2 = φ := congrArg Prod.snd heq
-    simpa [hu0, hvA] using hφ
-  · intro h z
-    obtain ⟨v, hv⟩ := h z.2
-    refine ⟨(z.1 - v, 0), (v, A v), by simp, by simp, ?_⟩
-    ext <;> simp [hv]
+  rw [strongDualCotangentZeroSection_eq_range_inl]
+  exact LinearMap.codisjoint_range_inl_graph_iff A
 
 /-- The zero section and the graph of a linear map are complementary exactly when that map is
 bijective. This statement also applies to infinite-dimensional normed spaces. -/
 theorem isCompl_strongDualCotangentZeroSection_graph_iff
     (A : V →ₗ[ℝ] StrongDual ℝ V) :
     IsCompl strongDualCotangentZeroSection A.graph ↔ Function.Bijective A := by
-  rw [isCompl_iff, disjoint_strongDualCotangentZeroSection_graph_iff,
-    codisjoint_strongDualCotangentZeroSection_graph_iff]
-  rfl
+  rw [strongDualCotangentZeroSection_eq_range_inl]
+  exact LinearMap.isCompl_range_inl_graph_iff A
 
 /-- When `df` is differentiable at `x`, the zero section is transverse to the tangent of the graph
 of `df` exactly when the Hessian is invertible. The second derivative is viewed as a map into the
