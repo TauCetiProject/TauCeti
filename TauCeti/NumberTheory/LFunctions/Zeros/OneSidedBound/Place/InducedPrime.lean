@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Data.ZMod.Pow
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
 import TauCeti.RingTheory.Frobenius
@@ -78,12 +78,11 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
     have hlabel := P.val_placeOfInt_of_isUnit s ((P.isUnit_intCast_q₁_iff s a).mp hunit)
     dsimp only [σ, E]
     rw [autEquivPow_apply_of_pow_eq_one _ (P.irreducible_cyclotomic_baseField s) _
-      (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, ← zpow_natCast]
-    have hmod := (ZMod.intCast_eq_intCast_iff
-      ((P.placeOfInt s a : ZMod (P.q₁ s)).val : ℤ) a (P.q₁ s)).mp
-      (by simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using hlabel)
-    simpa only [a, zpow_neg, zpow_natCast] using
-      TauCeti.zpow_eq_zpow_of_modEq (P.isPrimitiveRoot_hostRoot s).pow_eq_one hmod
+      (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, hlabel]
+    dsimp only [a]
+    rw [Int.cast_neg, Int.cast_natCast,
+      TauCeti.pow_val_neg (P.isPrimitiveRoot_hostRoot s).pow_eq_one,
+      TauCeti.pow_val_natCast (P.isPrimitiveRoot_hostRoot s).pow_eq_one]
   -- The Frobenius congruence makes the signed step followed by conjugation preserve `Q`.
   have hpQ : (p : 𝓞 E) ∈ Q := by
     dsimp only [Q, hostPadicPrime_def]
@@ -101,6 +100,8 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
       _ = _ := by rw [mul_smul, inv_smul_smul]
   apply asIdeal_injective
   rw [asIdeal_smul]
+  -- Fold the signed integer into `a`, restricted conjugation into `c`, and the ideal into `Q`
+  -- to use the equality `hpartner` proved for these abbreviations.
   change (P.hostPadicPrime s p ι (u * P.placeOfInt s a)).asIdeal = c • Q
   rw [← hpartner]
   ext z
