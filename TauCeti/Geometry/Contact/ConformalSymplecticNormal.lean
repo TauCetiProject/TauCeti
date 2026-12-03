@@ -33,8 +33,10 @@ applies to contact structures which are not the kernel of any global one-form.
 * For an isotropic map with injective differential at `y`, the space has dimension
   `2 (m - dim N)`: `dim + 2 dim N + 1 = dim M`
   (`TauCeti.IsHorizontalMap.finrank_conformalSymplecticNormal_add`).
-* It vanishes for Legendrian immersions, and a smooth isotropic immersion from a nonempty manifold
-  is Legendrian exactly when all its conformal symplectic normal spaces vanish
+* It vanishes at such a point when `dim N = m`
+  (`TauCeti.IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_two_mul_finrank_add_one`),
+  in particular for Legendrian immersions, and a smooth isotropic immersion from a nonempty
+  manifold is Legendrian exactly when all its conformal symplectic normal spaces vanish
   (`TauCeti.isLegendrianImmersion_iff_forall_subsingleton_conformalSymplecticNormal`).
 * At the other extreme, if the tangent image `df_y(T_y N)` meets `ξ_(f y)` only in zero, as it
   does when `N` is a point (`TauCeti.disjoint_range_mfderiv_of_subsingleton`) or `f` is a curve
@@ -750,15 +752,26 @@ theorem IsHorizontalMap.finrank_leviOrthogonal_add [IsManifold I (n + 1) M]
       finrank ℝ (Wt.orthogonalBilin B ⧸ Wt.comap (Wt.orthogonalBilin B).subtype) := rfl
   omega
 
+/-- **Isotropic maps of maximal dimension have zero conformal symplectic normal spaces.** Let `D`
+be a `C^n` contact structure, with `1 ≤ n`, on a manifold of dimension `2 m + 1`, and let `f` be
+horizontal for `D` from a manifold of dimension `m`. If `f` is of class `C²` at `y` with injective
+differential at `y`, its conformal symplectic normal space at `y` is zero. -/
+theorem IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_two_mul_finrank_add_one
+    [IsManifold I (n + 1) M] (hD : IsContactDistribution I n D) (hn : 1 ≤ n)
+    (hf : IsHorizontalMap J D f) (hfy : ContMDiffAt J I 2 f y)
+    (hinj : Injective (mfderiv J I f y)) (hdim : 2 * finrank ℝ E' + 1 = finrank ℝ E) :
+    Subsingleton (ConformalSymplecticNormal J D f y) := by
+  have := hf.finrank_conformalSymplecticNormal_add hD hn hfy hinj
+  exact finrank_zero_iff (R := ℝ) |>.1 (by omega)
+
 /-- **Legendrian immersions have zero conformal symplectic normal spaces.** -/
 theorem IsLegendrianImmersion.subsingleton_conformalSymplecticNormal
     (h : IsLegendrianImmersion J D f) (y : N) :
-    Subsingleton (ConformalSymplecticNormal J D f y) := by
+    Subsingleton (ConformalSymplecticNormal J D f y) :=
   have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
-  have := h.isHorizontalMap.finrank_conformalSymplecticNormal_add h.isContactDistribution le_rfl
-    ((h.isImmersion.contMDiff y).of_le (by simp)) (h.isImmersion.mfderiv_injective (by simp) y)
-  have h2 := h.two_mul_finrank_add_one
-  exact finrank_zero_iff (R := ℝ) |>.1 (by omega)
+  h.isHorizontalMap.subsingleton_conformalSymplecticNormal_of_two_mul_finrank_add_one
+    h.isContactDistribution le_rfl ((h.isImmersion.contMDiff y).of_le (by simp))
+    (h.isImmersion.mfderiv_injective (by simp) y) h.two_mul_finrank_add_one
 
 /-- **Legendrian immersions are the isotropic immersions with zero conformal symplectic normal
 spaces.** A smooth immersion from a nonempty manifold, horizontal for a contact structure `D`, is a

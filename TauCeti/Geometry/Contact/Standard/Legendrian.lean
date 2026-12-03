@@ -297,10 +297,9 @@ theorem IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_standardContac
     {f : N → ℝ × ℝ × ℝ} (hf : IsHorizontalMap J standardContactForm.kerDistribution f) {y : N}
     (hfy : ContMDiffAt J 𝓘(ℝ, ℝ × ℝ × ℝ) 2 f y)
     (hinj : Injective (mfderiv J 𝓘(ℝ, ℝ × ℝ × ℝ) f y)) (hN : finrank ℝ E' = 1) :
-    Subsingleton (ConformalSymplecticNormal J standardContactForm.kerDistribution f y) := by
-  have h := hf.finrank_conformalSymplecticNormal_add (n := 1)
+    Subsingleton (ConformalSymplecticNormal J standardContactForm.kerDistribution f y) :=
+  hf.subsingleton_conformalSymplecticNormal_of_two_mul_finrank_add_one (n := 1)
     isContactForm_standardContactForm.isContactDistribution_kerDistribution le_rfl hfy hinj
-  simp only [Module.finrank_prod, Module.finrank_self, hN] at h
-  exact finrank_zero_iff (R := ℝ) |>.1 (by omega)
+    (by simp [hN])
 
 end TauCeti
