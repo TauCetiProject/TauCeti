@@ -53,7 +53,13 @@ map, so this follows from the convexity theorem for `T`.
 
 The global statements follow from the local-to-global principle of Condevaux–Dazord–Molino and
 Hilgert–Neeb–Plank (`IsProperMap.convex_range_of_isConvexChart`) once every point of `M` lies in a
-convexity chart of `μ` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`). Such a chart
+convexity chart of `μ` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`). Since these
+charts exist on every symplectic manifold, compact or not, the same conclusions hold on a
+preconnected noncompact `M` whenever `μ` takes its values in a convex open set `W ⊆ 𝔤*` and is
+proper as a map to `W`
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_toContinuousLinearMap_of_codRestrict`), by the
+local-to-global principle for maps proper into a convex open set
+(`IsProperMap.convex_range_of_codRestrict_of_isConvexChart`). Such a chart
 comes from the local normal form of `μ` near the orbit of a point `x`. The stabilizer `G_x` is a
 compact commutative Lie group, by the closed-subgroup theorem, whose Lie algebra is the isotropy
 algebra `𝔤_x`. The weight normal form of `G_x` at its fixed point `x`
@@ -114,6 +120,10 @@ All declarations except `TauCeti.localCone` and its membership lemmas are in the
   preconnected manifold is convex and its fibres are connected;
   `convex_range_toContinuousLinearMap` and `isPreconnected_preimage_singleton_toContinuousLinearMap`
   are the same facts read in the continuous dual.
+* `convex_range_toContinuousLinearMap_of_codRestrict`,
+  `isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict`: on a preconnected, not
+  necessarily compact, manifold, a moment map that is proper into a convex open subset of `𝔤*` has
+  convex image and connected fibres.
 * `isConnected_preimage`: the preimage of a connected subset of the image is connected.
 * `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
   a global minimum.
@@ -832,6 +842,48 @@ theorem range_eq_convexHull_image_fixedPoints [PreconnectedSpace G]
     (convexHull_min (image_subset_range μ _) (h.convex_range hσ hG))
 
 end Global
+
+/-! ### Moment maps proper into a convex open set -/
+
+section ProperGlobal
+
+variable [CompactSpace G] [T2Space M] [PreconnectedSpace M] {W : Set (StrongDual ℝ E)}
+
+/-- **Convexity of torus moment maps proper into a convex open set.** Let a compact commutative Lie
+group `G` act smoothly on a preconnected symplectic manifold `(M, σ)` without boundary, not
+necessarily compact, preserving `σ`, with moment map `μ`. If `μ`, read in the continuous dual `𝔤*`,
+takes values in a convex open set `W` and is proper as a map to `W`, then its image is convex. -/
+theorem convex_range_toContinuousLinearMap_of_codRestrict
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hW : IsOpen W) (hWc : Convex ℝ W)
+    {hμW : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W}
+    (hμ : IsProperMap (W.codRestrict
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) hμW)) :
+    Convex ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
+  hμ.convex_range_of_codRestrict_of_isConvexChart hW hWc (h.exists_isConvexChart hσ hG)
+
+/-- **Connectedness of the fibres of torus moment maps proper into a convex open set.** Let a
+compact commutative Lie group `G` act smoothly on a preconnected symplectic manifold `(M, σ)`
+without boundary, not necessarily compact, preserving `σ`, with moment map `μ`. If `μ`, read in the
+continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map to `W`, then
+every fibre of `μ` is preconnected, so connected when nonempty. -/
+theorem isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hW : IsOpen W) (hWc : Convex ℝ W)
+    {hμW : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W}
+    (hμ : IsProperMap (W.codRestrict
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) hμW))
+    (ν : StrongDual ℝ E) :
+    IsPreconnected
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' {ν}) :=
+  hμ.isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart hW hWc
+    (h.exists_isConvexChart hσ hG) ν
+
+end ProperGlobal
 
 /-! ### Restriction to a compact commutative subgroup -/
 
