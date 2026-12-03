@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
@@ -42,7 +42,10 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
-private theorem exists_basis_traceCoords_sq_le_of_minima
+/-- A full lattice `L` in a definite Hermitian space contains a basis over the CM field with each
+squared trace length at most `B`, for any bound `B` on the squares of all successive minima of the
+trace-coordinate lattice of `L`. The vectors need not form a basis over the ring of integers. -/
+theorem exists_basis_traceCoords_sq_le_of_minima
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
     [(L.restrictScalars ℤ).IsFullLattice ℚ] {B : ℝ}
     (hB : ∀ i, ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
@@ -83,38 +86,29 @@ private theorem exists_basis_traceCoords_sq_le_of_degree_rank_one
   let A := (L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)
   let K := ConvexBody.closedUnitBall W
   have hn : finrank ℝ W = 2 := by rw [V.finrank_euclideanSpace_eq_finrank_mul_card, hd, hk, mul_one]
-  have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   let i : Fin (finrank ℝ W) := ⟨0, by omega⟩
   let q : ℝ := (discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup
   have hq : 0 < q := mul_pos
     (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
     (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
-  have hball : volume.real (K : Set W) = Real.pi := by
-    rw [ConvexBody.coe_closedUnitBall, measureReal_def,
-      InnerProductSpace.volume_closedBall_of_dim_even (k := 1) (by omega)]
-    simp [Real.pi_pos.le]
-  have hm (M : Submodule ℤ W) [DiscreteTopology M] [IsZLattice ℝ M] :
-      ZLattice.successiveMin M K i ^ 2 ≤ 2 * ZLattice.covolume M := by
-    have h := ZLattice.successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume M volume
-      (K := K) (fun x hx ↦ by
-        simpa only [K, ← SetLike.mem_coe, ConvexBody.coe_closedUnitBall,
-          Metric.mem_closedBall, dist_zero_right, norm_neg] using hx)
-      (by omega)
-    rw [hball] at h
-    norm_num [hn] at h
-    nlinarith [Real.two_le_pi, sq_nonneg (ZLattice.successiveMin M K i)]
   let r := q ^ ((finrank ℚ E : ℝ)⁻¹)
   have hr : 0 < r := Real.rpow_pos_of_pos hq _
+  -- Every nonzero vector of the Euclidean dual of `A` has squared length at least `2 / r`.
   have hdual : √(2 * r⁻¹) ≤ ZLattice.successiveMin (ZLattice.dual A) K i :=
     ZLattice.le_firstMinimum_of_forall_le_norm _ i.isLt fun u hu hu₀ ↦
       (Real.sqrt_le_left (norm_nonneg u)).mpr (by
         have h := V.finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual L
           (Submodule.IsFullLattice.span_eq_top (M := L.restrictScalars ℤ)) hu₀ hu
         simpa only [r, ← Real.rpow_neg hq.le, q, hd, Nat.cast_ofNat] using h)
-  have h := (pow_le_pow_left₀ (Real.sqrt_nonneg _) hdual 2).trans (hm (ZLattice.dual A))
+  -- Minkowski's first theorem for the dual lattice, of covolume `(covolume A)⁻¹`, turns this
+  -- lower bound into `covolume A ≤ r`.
+  have h := (pow_le_pow_left₀ (Real.sqrt_nonneg _) hdual 2).trans
+    (ZLattice.successiveMin_sq_le_two_mul_covolume_of_finrank_eq_two (ZLattice.dual A) hn)
   rw [Real.sq_sqrt (by positivity), ZLattice.covolume_dual] at h
   have hc := (inv_le_inv₀ hr (ZLattice.covolume_pos A volume)).mp
     (le_of_mul_le_mul_left h (by norm_num))
+  -- A vector `x ∈ L` realizing the first minimum of `A` is nonzero and has squared trace length
+  -- at most `2 * covolume A ≤ 2 * r`; it spans `ι → E` since `ι` has one element.
   obtain ⟨a, ha, hag, -, -⟩ := ZLattice.exists_basis_gauge_eq_successiveMin A
     (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall)
   obtain ⟨x, hx, hxa⟩ := Submodule.mem_map.mp (ha i)
@@ -127,7 +121,8 @@ private theorem exists_basis_traceCoords_sq_le_of_degree_rank_one
   refine ⟨FiniteDimensional.basisSingleton ι ((Module.finrank_fintype_fun_eq_card E).trans hk)
     x hx₀, fun j ↦ ?_⟩
   rw [FiniteDimensional.basisSingleton_apply]
-  exact ⟨hx, hnorm.symm ▸ (hm A).trans (by gcongr)⟩
+  exact ⟨hx, hnorm.symm ▸
+    (ZLattice.successiveMin_sq_le_two_mul_covolume_of_finrank_eq_two A hn).trans (by gcongr)⟩
 
 /-- A full lattice in a definite Hermitian space contains a basis over the CM field with each
 squared trace length at most `[E : ℚ] * k² * (|disc E|² * q) ^ (1 / [E : ℚ])`, where `k` is the
