@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.List.Basic
+public import Mathlib.Data.List.PeriodicityLemma
 public import Mathlib.Logic.Function.Iterate
 
 /-!
@@ -17,6 +18,8 @@ are suffixes. The failure function of `w` is `fun k ↦ (w.take k).borderLength`
 For nonempty `w`, `List.take_suffix_iff_exists_iterate` identifies the proper border
 lengths with the values reached after one or more failure links from `w.length`.
 This characterization underlies the computation of the Knuth–Morris–Pratt failure table.
+`List.hasPeriod_iff_exists_take_suffix` connects these lengths to Mathlib’s
+`List.HasPeriod` from `Mathlib.Data.List.PeriodicityLemma`.
 -/
 
 public section
@@ -137,5 +140,23 @@ theorem take_suffix_iff_exists_iterate (w : List α) (hw : 0 < w.length) (i : �
     have hb : w.borderLength < w.length := borderLength_lt_length w hw
     obtain ⟨hi, hs⟩ := (take_suffix_take_iff_exists_iterate w hb.le).mpr ⟨c, heq⟩
     exact ⟨hi.trans_lt hb, hs.trans (take_borderLength_suffix w)⟩
+
+/-- A positive offset `p` at most the length of `w` is a period exactly when its
+complement is the length of a proper prefix of `w` that is also a suffix. -/
+theorem hasPeriod_iff_exists_take_suffix (w : List α) {p : ℕ}
+    (hp : 0 < p) (hle : p ≤ w.length) :
+    w.HasPeriod p ↔ ∃ i < w.length, w.take i <:+ w ∧ p = w.length - i := by
+  constructor
+  · intro h
+    have hprefix : w.drop p <+: w := h.drop_prefix p
+    have heq : w.drop p = w.take (w.length - p) := by
+      simpa only [length_drop] using prefix_iff_eq_take.mp hprefix
+    exact ⟨w.length - p, by omega, heq ▸ drop_suffix p w, by omega⟩
+  · rintro ⟨i, hi, hs, rfl⟩
+    have heq : w.take i = w.drop (w.length - i) := by
+      simpa only [length_take, Nat.min_eq_left hi.le] using suffix_iff_eq_drop.mp hs
+    have hprefix : w.drop (w.length - i) <+: w := heq ▸ take_prefix i w
+    have happ := (prefix_append_right_inj (w.take (w.length - i))).mpr hprefix
+    simpa only [HasPeriod, take_append_drop] using happ
 
 end List
