@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.Flat
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Geometry.Manifold.Distribution.Complement
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.TwoForm.Kernel
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -450,7 +449,6 @@ theorem exists_diffeomorph_coisotropicModelForm_zero :
   let := hD.annihilatorVectorBundle hk
   let := hD.annihilatorContMDiffVectorBundle hk
   set ι := annihilatorInclusion I (fun _ : Q ↦ ⊥) (Fin (finrank ℝ E) → ℝ)
-  set hι := hD.contMDiff_annihilatorInclusion hk
   have hemb := hD.isSmoothEmbedding_annihilatorInclusion hk
   -- Every covector annihilates the zero subspace, so `ι` is onto.
   have hsurj : Function.Surjective ι := by
@@ -462,10 +460,7 @@ theorem exists_diffeomorph_coisotropicModelForm_zero :
   have hdim : finrank ℝ (E × (Fin (finrank ℝ E) → ℝ)) = finrank ℝ (E × (E →L[ℝ] ℝ)) := by
     simp [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
   have hloc : IsLocalDiffeomorph (I.prod 𝓘(ℝ, Fin (finrank ℝ E) → ℝ))
-      (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ι := fun z ↦
-    isLocalDiffeomorphAt_of_injective_mfderiv hι.contMDiffOn isOpen_univ (Set.mem_univ z)
-      BoundarylessManifold.isInteriorPoint (by simp)
-      (hemb.isImmersion.mfderiv_injective (by simp) z) hdim
+      (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ι := hemb.isImmersion.isLocalDiffeomorph hdim (by simp)
   refine ⟨hloc.diffeomorphOfBijective ⟨annihilatorInclusion_injective I _ _, hsurj⟩,
     IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _, ?_⟩
   rw [coisotropicModelForm, map_zero, zero_add]
