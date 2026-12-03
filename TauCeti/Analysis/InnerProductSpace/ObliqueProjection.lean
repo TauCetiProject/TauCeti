@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
-import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Norms of oblique projections
