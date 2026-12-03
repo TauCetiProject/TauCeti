@@ -25,7 +25,8 @@ point (`AlgebraicGeometry.Scheme.Hom.subsingleton_of_isAffine_of_universallyClos
 functions are integral over the field (`AlgebraicGeometry.isIntegral_appTop_of_universallyClosed`),
 and two distinct points would be separated by a clopen set pulled back from the discrete spectrum
 of a finite-dimensional subalgebra. So a connected scheme of positive dimension that is proper over
-a field, such as a proper curve, is not affine.
+a field, such as a proper curve, is not affine, and none of its affine opens is the whole scheme
+(`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`).
 
 A preimmersion `f : X ⟶ Y` into a separated scheme over `S` is a closed immersion when the
 composite `X ⟶ S` is universally closed
@@ -110,6 +111,17 @@ theorem Scheme.Hom.subsingleton_of_isAffine_of_universallyClosed {K : Type u} [F
       r ∈ (g z).asIdeal ↔ (⟨r, Algebra.self_mem_adjoin_singleton K r⟩ : A) ∈ (h z).asIdeal := by
     simp [h, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
   exact (key x).trans (hxy ▸ (key y).symm)
+
+/-- In a preconnected scheme with more than one point that is universally closed over a field, no
+affine open is the whole scheme. -/
+theorem IsAffineOpen.ne_top_of_universallyClosed {K : Type u} [Field K] {X : Scheme.{u}}
+    {U : X.Opens} (hU : IsAffineOpen U) (f : X ⟶ Spec (.of K)) [PreconnectedSpace X]
+    [UniversallyClosed f] [Nontrivial X] : U ≠ ⊤ := by
+  rintro rfl
+  -- `IsAffineOpen ⊤` is by definition `IsAffine ↑⊤`.
+  have : IsAffine (⊤ : X.Opens) := hU
+  have : IsAffine X := IsAffine.of_isIso X.topIso.inv
+  exact not_subsingleton X f.subsingleton_of_isAffine_of_universallyClosed
 
 /-- For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral. This is Mathlib's `isIntegral_appTop_of_universallyClosed`
