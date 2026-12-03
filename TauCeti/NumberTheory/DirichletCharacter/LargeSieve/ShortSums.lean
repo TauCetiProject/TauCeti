@@ -28,7 +28,7 @@ namespace Finset
 weighted by `q / φ(q)`. If the reduced fractions of the selected moduli are `δ`-separated on
 the circle, the sieve constant uses the logarithmic window length
 `⌈N (1 - exp (-4πr))⌉` and the separation term `2/δ`. -/
-theorem integral_sum_norm_sq_primitive_multiplicative_short_sums_le
+theorem integral_sum_div_totient_mul_sum_isPrimitive_norm_sum_logWindow_sq_le
     {ι : Type*} (P : Finset ι) (q : ι → ℕ) [∀ i, NeZero (q i)]
     [∀ i, DecidablePred fun χ : DirichletCharacter ℂ (q i) ↦ χ.IsPrimitive]
     (S : Finset ℕ) {N : ℕ} (hS : ∀ n ∈ S, 0 < n ∧ n ≤ N) (a : ℕ → ℂ)
@@ -46,7 +46,7 @@ theorem integral_sum_norm_sq_primitive_multiplicative_short_sums_le
   let x (u : Σ i, (ZMod (q i))ˣ) : ℝ := ((u.2 : ZMod (q u.1)).val : ℝ) / q u.1
   let U := P.sigma fun i ↦ (univ : Finset (ZMod (q i))ˣ)
   let T := P.sigma fun i ↦ (univ : Finset (DirichletCharacter ℂ (q i))).filter (·.IsPrimitive)
-  have h (y : ℝ) := U.sum_norm_sq_multiplicative_short_sums_le S hS a x y r hδ hsep
+  have h (y : ℝ) := U.sum_norm_sum_logWindow_fourierChar_sq_le S hS a x y r hδ hsep
   simpa only [T, sum_sigma, ← mul_sum] using
     T.integral_sum_mul_norm_sum_filter_mem_Ico_sq_le S
       (fun u ↦ (q u.1 : ℝ) / (q u.1).totient)
