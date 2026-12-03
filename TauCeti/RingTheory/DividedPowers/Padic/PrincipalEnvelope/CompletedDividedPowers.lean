@@ -146,4 +146,14 @@ theorem closedXiIdealDividedPowers_dpow_algebraMap_of_mem {x : D}
     dividedPowers_dpow_algebraMap_of_mem p A ξ (periodPDEnvelope.xiIdeal_le_pdIdeal p A ξ hx),
     periodPDEnvelope.xiIdealDividedPowers_dpow p A ξ n hx]
 
+/-- The divided powers of `ξ` in the closed distinguished ideal are the images of `ξ^n/n!`. -/
+@[simp]
+theorem closedXiIdealDividedPowers_dpow_algebraMap (n : ℕ) :
+    (closedXiIdealDividedPowers p A ξ).dpow n (algebraMap A Dhat ξ) =
+      ι (periodPDEnvelope.dp p A ξ n) := by
+  rw [IsScalarTower.algebraMap_apply A D Dhat,
+    closedXiIdealDividedPowers_dpow_algebraMap_of_mem p A ξ
+      (periodPDEnvelope.algebraMap_mem_xiIdeal p A ξ),
+    periodPDEnvelope.xiIdealDividedPowers_dpow_algebraMap]
+
 end TauCeti.periodPDEnvelopeCompletion
