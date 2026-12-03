@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The arithmetic Frobenius on roots of unity
@@ -181,6 +183,42 @@ theorem isArithFrobAt_iff_autToPow_eq_absNorm
       (Units.ext (hσ.trans (hτ.autToPow_eq_absNorm hζ 𝔭 hm Q).symm))
     exact heq ▸ hτ
 
+end TauCeti.NumberField
+
+namespace IsArithFrobAt
+
+open Ideal NumberField
+
+/-- For a proper ideal over `(p)` with `p` coprime to `n`, an arithmetic Frobenius acts on
+`n`-th roots of unity by the unit `p mod n`. The roots need not generate the extension. -/
+theorem autToPow_eq_unitOfCoprime {F : Type*} [Field F] [CharZero F] {p : ℕ}
+    {Q : Ideal (𝓞 F)} [Q.LiesOver (Ideal.span {(p : ℤ)})]
+    {σ : F ≃ₐ[ℚ] F} (hσ : IsArithFrobAt ℤ σ Q) (hQ : Q ≠ ⊤)
+    {n : ℕ} [NeZero n] {ζ : F} (hζ : IsPrimitiveRoot ζ n) (hn : p.Coprime n) :
+    hζ.autToPow ℚ σ = ZMod.unitOfCoprime p hn := by
+  have hm : (n : 𝓞 F) ∉ Q := by
+    intro hmem
+    have hdvd : p ∣ n := by
+      exact Int.natCast_dvd_natCast.mp
+        ((Q.algebraMap_mem_iff_dvd_of_liesOver (n : ℤ)).mp (by simpa using hmem))
+    have hp1 := hn.eq_one_of_dvd hdvd
+    have hover := Q.over_def (Ideal.span {(p : ℤ)})
+    rw [hp1, Nat.cast_one, Ideal.span_singleton_one] at hover
+    exact hQ (Ideal.comap_eq_top_iff.mp hover.symm)
+  have hi := hσ.apply_of_pow_eq_one hζ.toInteger_isPrimitiveRoot.pow_eq_one hm
+  rw [Q.natCard_quotient_under_of_liesOver (n := p)] at hi
+  have hpow : σ ζ = ζ ^ p := by
+    simpa only [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, map_pow,
+      ← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger] using
+        congrArg (algebraMap (𝓞 F) F) hi
+  exact Units.ext ((hζ.coe_autToPow_eq_natCast_iff.2 hpow).trans (ZMod.coe_unitOfCoprime p hn).symm)
+
+end IsArithFrobAt
+
+namespace TauCeti.NumberField
+
+open Ideal IsCyclotomicExtension
+
 variable {n : ℕ} [NeZero n] {F : Type*} [Field F] [NumberField F]
   [IsCyclotomicExtension {n} ℚ F]
 
@@ -213,23 +251,19 @@ theorem isArithFrobAt_iff_galEquivZMod_eq_unitOfCoprime
       Rat.galEquivZMod n F σ = ZMod.unitOfCoprime p hp := by
   have hQ : Q ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot
     (p := Ideal.span {(p : ℤ)}) (by simpa using (Fact.out : p.Prime).ne_zero) Q
-  let 𝔭 : HeightOneSpectrum (𝓞 ℚ) :=
-    ⟨Q.under (𝓞 ℚ), inferInstance, Ideal.IsIntegral.under_ne_bot (𝓞 ℚ) hQ⟩
-  let _ : Q.LiesOver 𝔭.asIdeal := Ideal.over_under Q
-  have hnorm : Ideal.absNorm 𝔭.asIdeal = p := by
-    rw [Ideal.absNorm_under_ringOfIntegers_rat, ← Q.over_def (Ideal.span {(p : ℤ)}),
-      Ideal.absNorm_span_singleton]
-    simp
-  have hnmem : (n : 𝓞 ℚ) ∉ 𝔭.asIdeal := by
-    rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, hnorm]
-    exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp hp
-  rw [← Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ Q,
-    isArithFrobAt_iff_galEquivZMod_eq_absNorm 𝔭 hnmem Q σ, hnorm]
-  constructor
-  · intro h
-    exact Units.ext (h.trans (ZMod.coe_unitOfCoprime p hp).symm)
-  · intro h
-    exact congrArg Units.val h |>.trans (ZMod.coe_unitOfCoprime p hp)
+  let _ : Finite (𝓞 F ⧸ Q) := Ring.HasFiniteQuotients.finiteQuotient hQ
+  have : IsGalois ℚ F := IsCyclotomicExtension.isGalois {n} ℚ F
+  let τ := arithFrobAt ℤ (F ≃ₐ[ℚ] F) Q
+  have hτ : IsArithFrobAt ℤ τ Q := IsArithFrobAt.arithFrobAt _ _ _
+  have hcoord (g : F ≃ₐ[ℚ] F) : (zeta_spec n ℚ F).autToPow ℚ g = Rat.galEquivZMod n F g := by
+    rw [(zeta_spec n ℚ F).autToPow_eq_unitsMap_galEquivZMod dvd_rfl, ZMod.unitsMap_self,
+      MonoidHom.id_apply]
+  have hval : Rat.galEquivZMod n F τ = ZMod.unitOfCoprime p hp :=
+    hcoord τ ▸ hτ.autToPow_eq_unitOfCoprime Ideal.IsPrime.ne_top' (zeta_spec n ℚ F) hp
+  refine ⟨fun h ↦ hcoord σ ▸ h.autToPow_eq_unitOfCoprime Ideal.IsPrime.ne_top' (zeta_spec n ℚ F) hp,
+    ?_⟩
+  intro h
+  exact ((Rat.galEquivZMod n F).injective (h.trans hval.symm)).symm ▸ hτ
 
 /-- Mathlib's chosen arithmetic Frobenius at a prime above `p` in a rational cyclotomic
 extension corresponds to the unit `p mod n`. -/

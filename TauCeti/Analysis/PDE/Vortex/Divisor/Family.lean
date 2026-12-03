@@ -67,6 +67,8 @@ the coefficients is proved in `TauCeti.Analysis.PDE.Vortex.Divisor.Smooth`.
 
 * `TauCeti.Vortex.isZeroMultiplicity_sectionValue_polynomialVortex`: the zero divisor of the vortex
   of a nonzero polynomial is its multiset of roots.
+* `TauCeti.Vortex.polynomialVortex_spec`: the vortex of a monic polynomial of positive degree is a
+  `C¹` vortex with `|α| → 1` and `∇₁ α → 0` at infinity.
 * `TauCeti.Vortex.exists_norm_polynomialVortex_le`: the vortex of a polynomial is bounded.
 * `TauCeti.Vortex.tendstoUniformly_polynomialVortex`,
   `TauCeti.Vortex.continuous_polynomialVortexLp`: continuity of the vortex in the coefficients.
@@ -245,6 +247,20 @@ private theorem tendsto_normSq_polynomialVortex :
       (cocompact ℂ) (𝓝 1) :=
   tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow (tendsto_sectionValue_polynomialVortex hP hm)
 
+/-- **The vortex of a monic polynomial satisfies the vortex hypotheses.** At a monic polynomial of
+positive degree, the vortex is `C¹`, solves the vortex equations, and has `|α| → 1` and
+`∇₁ α → 0` at infinity: the hypotheses under which the realizations at a vortex are analysed. -/
+theorem polynomialVortex_spec :
+    ContDiff ℝ 1 (polynomialVortex P) ∧ (∀ z, equation (polynomialVortex P) z = 0) ∧
+      Tendsto (fun z ↦ 4 * (polynomialVortex P z 2 ^ 2 + polynomialVortex P z 3 ^ 2))
+        (cocompact ℂ) (𝓝 1) ∧
+      Tendsto (fun z ↦ covariantDerivative (polynomialVortex P) z 1) (cocompact ℂ) (𝓝 0) := by
+  have hx := contDiff_polynomialVortex P
+  exact ⟨hx.of_le (by simp), equation_polynomialVortex hP hm, tendsto_normSq_polynomialVortex hP hm,
+    tendsto_covariantDerivative_cocompact (contDiff_euclidean.1 hx 0).continuous
+      ((contDiff_euclidean.1 hx 2).of_le (by simp)) ((contDiff_euclidean.1 hx 3).of_le (by simp))
+      (equation_polynomialVortex hP hm) (tendsto_normSq_polynomialVortex hP hm) 1⟩
+
 /-- **The realization at a vortex is onto.** At the vortex of a monic polynomial of positive
 degree, `L_P : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` is surjective. -/
 theorem sobolevGaugeFixedOperator_polynomialVortexLp_surjective :
@@ -257,12 +273,8 @@ theorem sobolevGaugeFixedOperator_polynomialVortexLp_surjective :
 `L_P : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` is finite-dimensional. -/
 theorem finiteDimensional_ker_sobolevGaugeFixedOperator_polynomialVortexLp :
     FiniteDimensional ℝ (sobolevGaugeFixedOperator (polynomialVortexLp P)).ker := by
-  have hx := contDiff_polynomialVortex P
-  exact finiteDimensional_ker_sobolevGaugeFixedOperator (hx.of_le (by simp))
-    (equation_polynomialVortex hP hm) (tendsto_normSq_polynomialVortex hP hm)
-    (tendsto_covariantDerivative_cocompact (contDiff_euclidean.1 hx 0).continuous
-      ((contDiff_euclidean.1 hx 2).of_le (by simp)) ((contDiff_euclidean.1 hx 3).of_le (by simp))
-      (equation_polynomialVortex hP hm) (tendsto_normSq_polynomialVortex hP hm) 1)
+  obtain ⟨hx, hsol, hlim, hcov⟩ := polynomialVortex_spec hP hm
+  exact finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov
     (polynomialVortexLp_ae_eq P)
 
 end Realization

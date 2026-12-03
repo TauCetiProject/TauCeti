@@ -202,7 +202,7 @@ private theorem exists_mem_forall_mem_le_mul [Finite G] (hB : ∀ v, v ≠ 0 →
   have hcc : 0 < B c c := hB c fun h0 ↦ by simp [h0] at hc
   -- Reflecting `ρ h x` in `ker α i` would raise the height.
   have hle := hmax (g * h) (H.mul_mem hgH hH)
-  simp only [map_mul, mul_apply_eq_comp, hg, LinearEquiv.coe_coe,
+  simp only [map_mul, mul_apply_eq_comp, hg, LinearEquiv.coe_toLinearMap,
     Module.bilinForm_apply_reflection_right hc horth] at hle
   nlinarith [mul_pos (neg_pos.2 hneg) hcc]
 
@@ -238,7 +238,7 @@ theorem apply_ne_zero_of_forall_apply_ne_zero
     simpa [mul_assoc, inv_mul_eq_one] using this
   -- But the reflection sends the coroot `c ≠ 0` to `-c`.
   have hc' := congrArg (· c) hs
-  simp only [hs1, map_one, one_apply_eq_self, LinearEquiv.coe_coe,
+  simp only [hs1, map_one, one_apply_eq_self, LinearEquiv.coe_toLinearMap,
     Module.reflection_apply_self] at hc'
   have h2 := congrArg (α i) hc'
   rw [map_neg, hc] at h2

@@ -55,6 +55,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 * `Polynomial.ncard_monicSquarefreePolysOfDegree`: over a finite field,
   `s_n = q ^ n - q ^ (n - 1)` for `n ≥ 2`; `Polynomial.ncard_monicSquarefreePolysOfDegree_one`
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
+* `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
+  squarefree polynomials of degree `n`, monic or not.
 -/
 
 public section
@@ -224,6 +226,38 @@ theorem ncard_monicSquarefreePolysOfDegree {n : ℕ} (hn : 2 ≤ n) :
   rw [htail, pow_zero, one_mul, Nat.mul_zero, Nat.sub_zero] at h
   rw [show m + 2 - 1 = m + 1 by omega]
   omega
+
+omit [Finite K] in
+/-- **Count of squarefree polynomials of a given degree.** A squarefree polynomial of degree `n`
+over a field is a unique nonzero constant times a monic squarefree one. Over a finite field with
+`q` elements there are therefore `(q - 1) s_n` of them, where `s_n` counts the monic ones. -/
+theorem ncard_setOf_squarefree_natDegree_eq (n : ℕ) :
+    {g : K[X] | Squarefree g ∧ g.natDegree = n}.ncard =
+      (Nat.card K - 1) * (monicSquarefreePolysOfDegree K n).ncard := by
+  rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_prod]
+  refine Nat.card_congr
+    { toFun := fun ⟨g, hg, hdeg⟩ ↦
+        have hc : g.leadingCoeff⁻¹ ≠ 0 := inv_ne_zero (leadingCoeff_ne_zero.mpr hg.ne_zero)
+        (Units.mk0 _ (leadingCoeff_ne_zero.mpr hg.ne_zero),
+          ⟨C g.leadingCoeff⁻¹ * g,
+            monic_C_mul_of_mul_leadingCoeff_eq_one
+              (inv_mul_cancel₀ (leadingCoeff_ne_zero.mpr hg.ne_zero)),
+            (associated_unit_mul_right _ _ (isUnit_C.mpr hc.isUnit)).squarefree_iff.mp hg,
+            (natDegree_C_mul hc).trans hdeg⟩)
+      invFun := fun ⟨u, h, _, hh, hdeg⟩ ↦ ⟨C (u : K) * h,
+        (associated_unit_mul_right _ _ (isUnit_C.mpr u.isUnit)).squarefree_iff.mp hh,
+        (natDegree_C_mul u.ne_zero).trans hdeg⟩
+      left_inv := by
+        rintro ⟨g, hg, -⟩
+        ext1
+        simp [← mul_assoc, ← C_mul, leadingCoeff_ne_zero.mpr hg.ne_zero]
+      right_inv := by
+        rintro ⟨u, h, hm, -, -⟩
+        ext1
+        · ext1
+          simp [hm.leadingCoeff]
+        · ext1
+          simp [hm.leadingCoeff, ← mul_assoc, ← C_mul] }
 
 end FiniteField
 
