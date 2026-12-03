@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.GroupAction.Defs
