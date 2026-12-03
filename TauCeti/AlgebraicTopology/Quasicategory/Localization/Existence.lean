@@ -91,14 +91,15 @@ theorem rlp_monomorphisms_precomp (E : SSet.{u}) [Quasicategory E] :
       intro x
       -- The component at `x` is the image of `w` under the functor `b x`, which inverts `W`.
       have hx : ihomObj₀Equiv C E (b.app _ x).val = ihomSwapEquiv C L E b' ≫ evalAt x E := by
-        rw [← ihomObj₀Equiv_ihomSwapEquiv_app, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+        rw [ihomSwapEquiv_evalAt]
         simp [b', Subfunctor.ι_app]
       have hb := (ihomObj₀Equiv_symm_mem_functorsInverting_iff W
         (ihomObj₀Equiv C E (b.app _ x).val)).1 (by
           rw [Equiv.symm_apply_apply]
           exact (b.app _ x).property) w.val w.property
       rw [hx] at hb
-      exact (Edge.isEquivalence_iff_of_edge_eq (by simp)).1 hb
+      exact (Edge.isEquivalence_iff_of_edge_eq (by
+        simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app, types_comp_apply])).1 hb
   refine ⟨⟨{ l := (ihomSwapEquiv _ L E).symm l, fac_left := ?_, fac_right := ?_ }⟩⟩
   · apply (ihomSwapEquiv _ K E).injective
     rw [ihomSwapEquiv_comp, Equiv.apply_symm_apply, hlp]

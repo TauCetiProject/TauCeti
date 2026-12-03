@@ -329,7 +329,7 @@ private lemma exists_map_eq [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquiva
   let H := ihomSwapEquiv X Δ[1] Y (yonedaEquiv.symm α.edge)
   have hH (v : Δ[1] _⦋0⦌) :
       H ≫ evalAt v Y = ihomObj₀Equiv X Y ((yonedaEquiv.symm α.edge).app _ v) := by
-    rw [← ihomObj₀Equiv_ihomSwapEquiv_app, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+    exact ihomSwapEquiv_evalAt _ v
   have hr : Subcomplex.range H ≤ isom Y := by
     rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
     exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
