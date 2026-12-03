@@ -26,12 +26,13 @@ descends it to homology and cohomology.
 ## Main results
 
 * `Rep.groupCohomologyKronecker` is the bilinear pairing.
-* `Rep.groupCohomologyKronecker_naturality` and `Rep.groupCohomologyKronecker_map` give its
-  naturality for group, representation and target-module maps.
-* `Rep.groupCohomologyKronecker_d` gives the adjointness of the bar differentials.
-* `Rep.groupCohomologyKronecker_π` evaluates the pairing on inhomogeneous representatives.
+* `Rep.groupCohomologyKronecker_naturality` gives naturality for group and representation maps.
+* `Rep.groupCohomologyKronecker_coefficient_naturality` gives naturality in the target module.
+* `Rep.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d` gives the adjointness of the bar
+  differentials.
+* `Rep.groupCohomologyKronecker_π_π` evaluates the pairing on inhomogeneous representatives.
 * `Rep.groupCohomologyKronecker_resolution_π` evaluates it in any projective resolution.
-* `Rep.groupCohomologyKronecker_zero` computes it on invariants and coinvariants.
+* `Rep.groupCohomologyKronecker_H0Iso_inv_H0π` computes it on invariants and coinvariants.
 
 ## References
 
@@ -97,9 +98,8 @@ private theorem kronecker_naturality_of_resolution {H : Type u} [Group H]
     ConcreteCategory.congr_hom (f.groupHomologyIso_hom_naturality φ P Q α hα n) y
   have he := ConcreteCategory.congr_hom (TauCeti.ChainComplex.kronecker_naturality t n x')
     ((groupHomologyIso A n P).hom y)
-  exact (congrArg (fun z ↦ TauCeti.ChainComplex.kronecker k C (ModuleCat.of k N) n z
-    ((groupHomologyIso A n P).hom y)) hco).trans
-    (he.trans (congrArg (TauCeti.ChainComplex.kronecker k D (ModuleCat.of k N) n x') hho.symm))
+  rw [hco, hho]
+  exact he
 
 variable (A) in
 /-- Pulling a class back along a group homomorphism and a compatible coefficient map is
@@ -116,7 +116,8 @@ theorem groupCohomologyKronecker_naturality {H : Type u} [Group H] {B : Rep.{u} 
 
 variable (A) in
 /-- A linear map on the target module commutes with the group cohomology pairing. -/
-theorem groupCohomologyKronecker_map {N' : Type u} [AddCommGroup N'] [Module k N']
+theorem groupCohomologyKronecker_coefficient_naturality {N' : Type u}
+    [AddCommGroup N'] [Module k N']
     (g : N →ₗ[k] N') (n : ℕ) (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n)
     (y : groupHomology A n) :
     A.groupCohomologyKronecker N' n
@@ -132,7 +133,7 @@ theorem groupCohomologyKronecker_map {N' : Type u} [AddCommGroup N'] [Module k N
   -- Apply the coefficient square to the transported cohomology class.
   dsimp only [groupCohomologyKronecker, LinearMap.comp_apply, Linear.leftComp_apply]
   rw [hx, TauCeti.ChainComplex.kronecker_coefficient_naturality]
-  rfl
+  exact ModuleCat.comp_apply _ _ _
 
 private theorem kronecker_eq_resolution (n : ℕ)
     (P : ProjectiveResolution (Rep.trivial k G k))
@@ -210,7 +211,7 @@ private theorem barCochainIso_hom_f_apply (n : ℕ)
           ((Rep.ihom A).obj (Rep.trivial k G N))).hom.f n κ).hom basisElt = κ g := by
       -- The bar cochain comparison extends a function from the free generators equivariantly.
       exact (Representation.freeLift_single_single _ g (1 : G) (1 : k) κ).trans
-        (by rw [one_smul, map_one]; rfl)
+        (by rw [one_smul, map_one, one_apply_eq_self])
     simp only [LinearMap.comp_apply, Finsupp.lsum_single]
     rw [hchain]
     -- The component of the composite is the inverse tensor-coinvariants adjunction.
@@ -240,14 +241,13 @@ private theorem barCochainIso_homologyMap_hom (n : ℕ) :
       (homologyMapIso (barCochainIso (A := A) (N := N)) n).inv :=
     (groupCohomologyIhomIso_inv A N n (barResolution k G)).trans
       ((congrArg (homologyMap adj.hom n ≫ ·) h).trans (homologyMap_comp adj.hom e.inv n).symm)
-  exact congrArg Iso.inv (Iso.ext h'.symm :
-    (homologyMapIso (barCochainIso (A := A) (N := N)) n).symm =
-      (groupCohomologyIhomIso A N n (barResolution k G)).symm)
+  exact (Iso.inv_eq_inv _ _).mp h'.symm
 
 variable (A) in
 /-- On inhomogeneous representatives the pairing is the sum of evaluations of the cocycle
 at each tuple in the cycle, applied to the coefficient carried by that tuple. -/
-theorem groupCohomologyKronecker_π (n : ℕ)
+@[simp↓]
+theorem groupCohomologyKronecker_π_π (n : ℕ)
     (κ : groupCohomology.cocycles ((Rep.ihom A).obj (Rep.trivial k G N)) n)
     (c : groupHomology.cycles A n) :
     A.groupCohomologyKronecker N n (groupCohomology.π _ n κ) (groupHomology.π A n c) =
@@ -255,22 +255,13 @@ theorem groupCohomologyKronecker_π (n : ℕ)
         (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (groupCohomology.iCocycles _ n κ g) a) := by
   let ψ := (barCochainIso (A := A) (N := N)).hom
   let t := (groupHomology.inhomogeneousChainsIso A).hom
-  have hbar : (groupHomologyIso A n (barResolution k G)).hom = homologyMap t n := by
-    let X : ChainComplex (Rep.{u} k G) ℕ := barComplex k G
-    have h₀ : HomologicalComplex.Hom.f (𝟙 X) 0 ≫ (barResolution k G).π.f 0 =
-        (barResolution k G).π.f 0 := Category.id_comp _
-    have hid := (((coinvariantsTensor k G).obj A).mapHomologicalComplex
-      (ComplexShape.down ℕ)).map_id X
-    exact (groupHomologyIso_hom_eq_homologyMap A (barResolution k G) (𝟙 X) h₀ n).trans
-      ((congrArg (fun f ↦ homologyMap (t ≫ f) n) hid).trans
-        (congrArg (homologyMap · n) (Category.comp_id t)))
   have hκ := ConcreteCategory.congr_hom (homologyπ_naturality ψ n) κ
   have hc := ConcreteCategory.congr_hom (homologyπ_naturality t n) c
   simp only [ConcreteCategory.comp_apply] at hκ hc
   -- The cycle classes are the homology projections in the inhomogeneous complexes.
   have evaluate := TauCeti.ChainComplex.kronecker_homologyπ_homologyπ n
     (cyclesMap ψ n κ) (cyclesMap t n c)
-  rw [← hκ, ← hc, barCochainIso_homologyMap_hom, ← hbar] at evaluate
+  rw [← hκ, ← hc, barCochainIso_homologyMap_hom, ← groupHomologyIso_barResolution_hom] at evaluate
   have hκ' := ConcreteCategory.congr_hom (cyclesMap_i ψ n) κ
   have hc' := ConcreteCategory.congr_hom (cyclesMap_i t n) c
   simp only [ConcreteCategory.comp_apply] at hκ' hc'
@@ -280,7 +271,7 @@ theorem groupCohomologyKronecker_π (n : ℕ)
 variable (A) in
 /-- The inhomogeneous coboundary and boundary are adjoint under evaluation.
 Consequently boundaries pair to zero with cocycles, and coboundaries with cycles. -/
-theorem groupCohomologyKronecker_d (n : ℕ)
+theorem sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (n : ℕ)
     (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N))
     (c : (Fin (n + 1) → G) →₀ A) :
     c.sum (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N)
@@ -301,7 +292,8 @@ variable (A) in
 /-- In degree zero an invariant functional evaluates on the image of an element in the
 coinvariants by applying the functional to that element. -/
 @[simp↓]
-theorem groupCohomologyKronecker_zero (x : ((Rep.ihom A).obj (Rep.trivial k G N)).ρ.invariants)
+theorem groupCohomologyKronecker_H0Iso_inv_H0π
+    (x : ((Rep.ihom A).obj (Rep.trivial k G N)).ρ.invariants)
     (a : A) :
     A.groupCohomologyKronecker N 0 ((groupCohomology.H0Iso _).inv x) (groupHomology.H0π A a) =
       DFunLike.coe (F := A →ₗ[k] N) x.val a := by
@@ -315,7 +307,7 @@ theorem groupCohomologyKronecker_zero (x : ((Rep.ihom A).obj (Rep.trivial k G N)
   have hho := groupHomology.cyclesIso₀_inv_comp_iCycles_apply A a
   rw [← hκ]
   -- The homology class of `c` is the canonical quotient map, and its chain is a singleton.
-  exact (A.groupCohomologyKronecker_π 0 κ c).trans (by
+  exact (A.groupCohomologyKronecker_π_π 0 κ c).trans (by
     rw [hco, hho]
     exact Finsupp.lsum_single (S := k) (fun _ : Fin 0 → G ↦ (x.val : A →ₗ[k] N)) default a)
 
