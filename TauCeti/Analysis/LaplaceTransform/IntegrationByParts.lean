@@ -45,8 +45,8 @@ hypothesis holds with that `M`; it also assumes `q` to be `C^∞`.
 
 * `TauCeti.integral_cexp_neg_mul_smul_eq_sum_add`: `n` integrations by parts in a Laplace
   integral, `L[q](s) = ∑_{k<n} s^{-k-1} q^{(k)}(0) + s^{-n} L[q^{(n)}](s)`, when the Laplace
-  integrals of `q, q', …, q^{(n)}` converge at `s ≠ 0` and `q^{(k)}` for `k < n` is right
-  continuous at `0` and differentiable on `(0, ∞)`.
+  integrands `t ↦ e^{-st} q^{(k)}(t)`, `k ≤ n`, are integrable on `(0, ∞)` at `s ≠ 0` and
+  `q^{(k)}` for `k < n` is right continuous at `0` and differentiable on `(0, ∞)`.
 * `Asymptotics.hasAsymptoticExpansion_laplace_of_contDiffWithinAt`: the expansion (DLMF 2.3.2).
 * `Asymptotics.norm_integral_cexp_neg_mul_smul_sub_sum_le`: the error bound (DLMF 2.3.3).
 
