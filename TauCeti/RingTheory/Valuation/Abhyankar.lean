@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.Valuation.Extension
+import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 
 /-!
 # The Abhyankar inequality
@@ -79,18 +80,6 @@ private lemma ne_zero_of_forall_map_prod_ne
   apply hx (Finsupp.single i 1) (by simp) 0
   simp [h]
 
-/-- A monomial with integer exponents `α - β` times the monomial with exponents `β` is the
-monomial with exponents `α`, when every `x_i` is nonzero. -/
-private lemma prod_zpow_sub_mul_prod_pow (hx : ∀ i, x i ≠ 0) (α β : ι →₀ ℕ) :
-    ((α.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero - β.mapRange Nat.cast Nat.cast_zero).prod
-      fun i k ↦ x i ^ k) * (β.prod fun i k ↦ x i ^ k) = α.prod fun i k ↦ x i ^ k := by
-  have hnat (γ : ι →₀ ℕ) : ((γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero).prod
-      fun i k ↦ x i ^ k) = γ.prod fun i k ↦ x i ^ k := by
-    rw [Finsupp.prod_mapRange_index fun _ ↦ zpow_zero _]
-    simp
-  rw [← hnat β, ← Finsupp.prod_add_index' (fun _ ↦ zpow_zero _)
-    (fun i _ _ ↦ zpow_add₀ (hx i) _ _), sub_add_cancel, hnat]
-
 /-- If the values of the `x_i` are independent modulo the value group of `K`, then two terms
 `a · x^α` and `b · x^β` with `a, b ∈ K` and `a ≠ 0` of the same value have the same exponent. -/
 private lemma eq_of_map_mul_prod_eq
@@ -107,7 +96,7 @@ private lemma eq_of_map_mul_prod_eq
   refine hx (α.mapRange Nat.cast Nat.cast_zero - β.mapRange Nat.cast Nat.cast_zero)
     (sub_ne_zero.2 fun h' ↦ hne (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective h'))
     (b / a) ?_
-  rw [← prod_zpow_sub_mul_prod_pow hx0 α β, ← mul_assoc, map_mul, map_mul, map_mul] at h
+  rw [← Finsupp.prod_zpow_sub_mul_prod_pow hx0 α β, ← mul_assoc, map_mul, map_mul, map_mul] at h
   rw [map_div₀, map_div₀, eq_div_iff ha', mul_comm]
   exact mul_right_cancel₀ hβ h
 
@@ -140,8 +129,8 @@ private lemma map_sum_algebraMap_mul_prod_eq_one {κ σ : Type*} {y : κ → L�
     rintro h
     simp [h] at hcoeff
   have hres : residue L₀ r = aeval (fun j ↦ residue L₀ (y j)) q := by
-    simp only [r, q, map_sum, map_mul, aeval_monomial, map_finsuppProd, map_pow]
-    rfl
+    simp only [r, q, map_sum, map_mul, aeval_monomial, map_finsuppProd, map_pow,
+      ResidueField.algebraMap_residue]
   rw [← hr]
   refine le_antisymm r.property (not_lt.1 fun hlt ↦ hq (hy.eq_zero_of_aeval_eq_zero q ?_))
   rw [← hres, residue_eq_zero_iff]
@@ -259,7 +248,8 @@ private lemma map_prod_ne_of_linearIndependent {ι : Type*}
   have hmem : (n.prod fun i k ↦ g i ^ k) ∈
       (vL.comap (algebraMap K L)).valueGroup.subgroupOf vL.valueGroup := by
     rw [Subgroup.mem_subgroupOf]
-    exact MonoidWithZeroHom.mem_valueGroup _ ⟨a, by rw [← hval, h]; rfl⟩
+    exact MonoidWithZeroHom.mem_valueGroup _
+      ⟨a, by rw [coe_toMonoidWithZeroHom, comap_apply, ← h, hval]⟩
   rw [← QuotientGroup.eq_one_iff] at hmem
   simp only [Finsupp.prod, QuotientGroup.mk_prod, QuotientGroup.mk_zpow] at hmem
   simpa only [Finsupp.linearCombination_apply, Finsupp.sum, ← hg, ofMul_prod, ofMul_zpow,
