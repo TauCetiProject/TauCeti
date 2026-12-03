@@ -29,6 +29,10 @@ A morphism `φ : X ⟶ Y` of spectral objects maps the terminal presentation of 
 that of `Y.EInfty q n` through the morphism of initial pages, over `EMap φ`
 (`terminalPresentation_mapsTo`); in particular it maps terminal cycles and boundaries into
 terminal cycles and boundaries (`terminalCycles_le_pullback`, `terminalBoundaries_le_pullback`).
+Where the infinite cycles and boundaries are the terminal ones, the comparison
+`limitPageIsoEInfty` of the limit page with `X.EInfty q n` is the isomorphism between two
+presentations by the same subobjects (`limitPageIsoEInfty_eq_isoOfEq`), so it intertwines the map
+of limit pages induced by `φ` with `EMap φ` (`limitPageMap_comp_limitPageIsoEInfty_hom`).
 
 See the Stacks Project, Tags 012Q and 012V, for filtered complexes.
 -/
@@ -403,6 +407,37 @@ theorem terminalCyclesInLimitPage_arrow_limitPageIsoEInfty_hom
   have := (X.isIso_terminalCyclesInLimitPage_arrow_iff pq).2 hZ
   simp [limitPageIsoEInfty]
 
+/-- The comparison of the limit page with the terminal term is the isomorphism between two
+presentations by the same subobjects of the initial page. -/
+theorem limitPageIsoEInfty_eq_isoOfEq
+    (hZ : X.terminalCycles pq = (X.spectralSequence E₂).infiniteCycles pq)
+    (hB : X.terminalBoundaries pq = (X.spectralSequence E₂).infiniteBoundaries pq) :
+    X.limitPageIsoEInfty pq hZ hB = (P).isoOfEq Q
+      (by rw [SpectralSequence.limitPagePresentation_B, terminalPresentation_B, hB])
+      (by rw [SpectralSequence.limitPagePresentation_Z, terminalPresentation_Z, hZ]) := by
+  have := (X.isIso_terminalCyclesInLimitPage_arrow_iff pq).2 hZ
+  ext
+  rw [← cancel_epi (X.terminalCyclesInLimitPage pq).arrow,
+    terminalCyclesInLimitPage_arrow_limitPageIsoEInfty_hom,
+    ← cancel_epi ((P).preimageπ (X.terminalCyclesInLimitPage pq)),
+    TauCeti.SubquotientPresentation.preimageπ_arrow_assoc,
+    TauCeti.SubquotientPresentation.π_isoOfEq_hom,
+    ofLE_comp_ofLE_assoc, terminalCyclesToEInfty_eq_cokernel_π_comp]
+  dsimp only [terminalQuotientIsoEInfty]
+  -- The projection of the presentation `subquotient` is `preimageπ` followed by the cokernel.
+  have hle := X.terminalBoundariesInLimitPage_le_terminalCyclesInLimitPage pq
+  have hπ : ((P).subquotient _ _ hle).π = (P).preimageπ _ ≫ cokernel.π (ofLE _ _ hle) := by
+    dsimp only [TauCeti.SubquotientPresentation.subquotient]
+    rw [TauCeti.SubquotientPresentation.π_trans, TauCeti.SubquotientPresentation.π_quotient]
+    rfl
+  have h := ((P).subquotient _ _ hle).π_isoOfEq_hom Q
+    (((P).subquotient_B _ _ hle).trans ((P).preimage_image (X.limit_B_le_terminal_B pq)
+      ((Q).le.trans (X.terminal_Z_le_limit_Z pq))))
+    (((P).subquotient_Z _ _ hle).trans ((P).preimage_image
+      ((X.limit_B_le_terminal_B pq).trans (Q).le) (X.terminal_Z_le_limit_Z pq)))
+  rw [hπ] at h
+  simpa only [Category.assoc, TauCeti.SubquotientPresentation.subquotient_Z] using h
+
 end Comparison
 
 section Naturality
@@ -482,6 +517,34 @@ theorem terminalBoundaries_le_pullback :
       (Subobject.pullback (spectralSequencePageXMap E₂ φ 2 le_rfl pq)).obj
         (Y.terminalBoundaries pq) :=
   by simpa using (terminalPresentation_mapsTo φ pq).B_le_pullback
+
+/-- **Naturality of the comparison with the terminal term.** Where both limit pages are the
+terminal terms, the comparisons `limitPageIsoEInfty` intertwine the map of limit pages induced by
+`φ` with the map `EMap φ` of terminal terms. -/
+@[reassoc]
+theorem limitPageMap_comp_limitPageIsoEInfty_hom [(X.spectralSequence E₂).HasLimitPageAt pq]
+    [(Y.spectralSequence E₂).HasLimitPageAt pq]
+    (hZX : X.terminalCycles pq = (X.spectralSequence E₂).infiniteCycles pq)
+    (hBX : X.terminalBoundaries pq = (X.spectralSequence E₂).infiniteBoundaries pq)
+    (hZY : Y.terminalCycles pq = (Y.spectralSequence E₂).infiniteCycles pq)
+    (hBY : Y.terminalBoundaries pq = (Y.spectralSequence E₂).infiniteBoundaries pq) :
+    (spectralSequenceMap E₂ φ).limitPageMap pq ≫ (Y.limitPageIsoEInfty pq hZY hBY).hom =
+      (X.limitPageIsoEInfty pq hZX hBX).hom ≫
+        EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2)) (homOfLE (coe_le_coe_add_one pq.2))
+          (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) (pq.1 + pq.2 - 1) (pq.1 + pq.2)
+          (pq.1 + pq.2 + 1) (by lia) (by lia) := by
+  rw [limitPageIsoEInfty_eq_isoOfEq, limitPageIsoEInfty_eq_isoOfEq,
+    TauCeti.SubquotientPresentation.mapInduced_unique _ _ _ _
+      (by simpa only [SpectralSequence.limitPagePresentation_B] using
+        (spectralSequenceMap E₂ φ).exists_infiniteBoundaries_le pq)
+      (SpectralSequence.π_limitPageMap (spectralSequenceMap E₂ φ) pq),
+    TauCeti.SubquotientPresentation.mapInduced_comp_isoOfEq_hom
+      (Q := X.terminalPresentation pq) (hB := by
+      rw [SpectralSequence.limitPagePresentation_B, terminalPresentation_B, hBX]) (hZ := by
+      rw [SpectralSequence.limitPagePresentation_Z, terminalPresentation_Z, hZX])]
+  congr 1
+  simp only [spectralSequenceMap_hom, spectralSequencePageMap_f]
+  exact (terminalPresentation_mapsTo φ pq).mapInduced_eq _ _
 
 end Naturality
 
