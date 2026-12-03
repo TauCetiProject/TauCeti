@@ -347,11 +347,9 @@ theorem relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne [OrderBot m]
           (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
         ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
       Nat.card (IsLocalRing.ResidueField A) ^ (Fintype.card m - 1) := by
-  have heq : Pi.mulSingle (⊥ : m) ϖ = fun i : m ↦ if i = ⊥ then ϖ else 1 := by
-    ext i
-    by_cases hi : i = ⊥ <;> simp [hi, Pi.mulSingle_eq_of_ne]
-  rw [heq, relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne A hϖ_lt hϖ_max (· = ⊥)
-    (fun _ _ hab hb ↦ le_bot_iff.mp (hb ▸ hab))]
+  rw [funext (Pi.mulSingle_apply (⊥ : m) ϖ),
+    relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne A hϖ_lt hϖ_max (· = ⊥)
+      (fun _ _ hab hb ↦ le_bot_iff.mp (hb ▸ hab))]
   simp [Fintype.card_subtype_compl]
 
 end Uniformizer
