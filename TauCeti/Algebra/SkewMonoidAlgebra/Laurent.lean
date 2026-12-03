@@ -22,7 +22,9 @@ In particular, the relation for negative powers is a consequence, not additional
 For a ring automorphism `σ`, supply the action
 `MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)` explicitly. This realizes
 `R[Φ, Φ⁻¹; σ]` without a second carrier or a competing multiplication. The nonnegative
-operators embed by the inclusion of natural exponents in integer exponents.
+operators embed by the inclusion of natural exponents in integer exponents. To use this
+`SkewPolynomial` API downstream, enable the restricted action with
+`attribute [local instance] TauCeti.skewLaurentNatAction`.
 
 The construction uses Mathlib's `SkewMonoidAlgebra.liftNCRingHom` and its native
 `SkewPolynomial` carrier.
@@ -34,11 +36,20 @@ noncomputable section
 
 open Multiplicative
 
-/-- The natural-number shift action obtained by restricting the integer action. It is installed
-only locally, so an independently supplied action on skew polynomials is not overridden. -/
-local instance TauCeti.skewLaurentNatAction (R : Type*) [Semiring R]
+/-- The natural-number shift action obtained by restricting the integer action.
+Enable it with `attribute [local instance] TauCeti.skewLaurentNatAction` before using
+`SkewPolynomial.toLaurent` or `RingHom.skewLaurentExtend`. -/
+@[instance_reducible]
+def TauCeti.skewLaurentNatAction (R : Type*) [Semiring R]
     [MulSemiringAction (Multiplicative ℤ) R] : MulSemiringAction (Multiplicative ℕ) R :=
   MulSemiringAction.compHom R (Nat.castAddMonoidHom ℤ).toMultiplicative
+
+attribute [local instance] TauCeti.skewLaurentNatAction
+
+/-- The restricted natural-number action agrees with the integer action. -/
+theorem TauCeti.skewLaurentNatAction_smul {R : Type*} [Semiring R]
+    [MulSemiringAction (Multiplicative ℤ) R] (n : ℕ) (r : R) :
+    (ofAdd n : Multiplicative ℕ) • r = ofAdd (n : ℤ) • r := (rfl)
 
 namespace SkewMonoidAlgebra
 
@@ -81,6 +92,18 @@ namespace RingHom
 variable {R B : Type*} [Semiring R] [Semiring B]
   [MulSemiringAction (Multiplicative ℤ) R]
 
+/-- The skew relation for an invertible shift implies the relation for its inverse. -/
+theorem map_smul_mul_inv (f : R →+* B) (u : Bˣ)
+    (h : ∀ r, f (ofAdd (1 : ℤ) • r) * u = u * f r) (r : R) :
+    f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹ = ↑u⁻¹ * f r := by
+  have hs := h (ofAdd (-1 : ℤ) • r)
+  simp only [smul_smul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_smul] at hs
+  calc
+    f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹ =
+        ↑u⁻¹ * (↑u * f (ofAdd (-1 : ℤ) • r)) * ↑u⁻¹ := by simp
+    _ = ↑u⁻¹ * (f r * ↑u) * ↑u⁻¹ := by rw [← hs]
+    _ = ↑u⁻¹ * f r := by simp [mul_assoc]
+
 /-- The skew relation for one invertible shift implies the relation for every integer power. -/
 theorem map_smul_mul_zpow (f : R →+* B) (u : Bˣ)
     (h : ∀ r, f (ofAdd (1 : ℤ) • r) * u = u * f r) (n : ℤ) (r : R) :
@@ -88,19 +111,17 @@ theorem map_smul_mul_zpow (f : R →+* B) (u : Bˣ)
   induction n using Int.induction_on generalizing r with
   | zero => simp
   | succ n ih =>
-    rw [zpow_add, Units.val_mul, zpow_one, ofAdd_add, mul_smul,
-      ← mul_assoc, ih, mul_assoc, h, mul_assoc]
+    simp only [zpow_add, Units.val_mul, zpow_one, ofAdd_add, mul_smul]
+    calc
+      _ = ↑(u ^ (n : ℤ)) * (f (ofAdd (1 : ℤ) • r) * ↑u) := by
+        rw [← mul_assoc, ih, mul_assoc]
+      _ = _ := by simp only [h, mul_assoc]
   | pred n ih =>
-    have hinv (s : R) : f (ofAdd (-1 : ℤ) • s) * ↑u⁻¹ = ↑u⁻¹ * f s := by
-      have hs := h (ofAdd (-1 : ℤ) • s)
-      simp only [smul_smul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_smul] at hs
-      calc
-        f (ofAdd (-1 : ℤ) • s) * ↑u⁻¹ =
-            ↑u⁻¹ * (↑u * f (ofAdd (-1 : ℤ) • s)) * ↑u⁻¹ := by simp
-        _ = ↑u⁻¹ * (f s * ↑u) * ↑u⁻¹ := by rw [← hs]
-        _ = ↑u⁻¹ * f s := by simp [mul_assoc]
-    rw [sub_eq_add_neg, zpow_add, Units.val_mul, zpow_neg_one, ofAdd_add, mul_smul,
-      ← mul_assoc, ih, mul_assoc, hinv, mul_assoc]
+    simp only [sub_eq_add_neg, zpow_add, Units.val_mul, zpow_neg_one, ofAdd_add, mul_smul]
+    calc
+      _ = ↑(u ^ (-(n : ℤ))) * (f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹) := by
+        rw [← mul_assoc, ih, mul_assoc]
+      _ = _ := by simp only [f.map_smul_mul_inv u h, mul_assoc]
 
 /-- Extend a coefficient homomorphism to skew Laurent operators by sending the shift to `u`.
 Only the skew relation for the generator is required. -/
@@ -147,16 +168,7 @@ theorem laurent_ringHom_ext {f g : SkewMonoidAlgebra R (Multiplicative ℤ) →+
     have hh := congrArg (fun v : Bˣ ↦ (↑(v ^ n) : B)) hu
     simp only [← map_zpow, Units.coe_map, coe_shiftUnit_zpow] at hh
     exact hh
-  apply RingHom.toAddMonoidHom_injective
-  apply addHom_ext
-  intro n r
-  have hs : single n r = single 1 r * single n (1 : R) := by
-    simp [single_mul_single]
-  -- The additive projections of the ring homomorphisms have the same evaluation function.
-  calc
-    f (single n r) = f (single 1 r) * f (single n 1) := by rw [hs, map_mul]
-    _ = g (single 1 r) * g (single n 1) := congrArg₂ (· * ·) (hC r) (hn n.toAdd)
-    _ = g (single n r) := by rw [← map_mul, ← hs]
+  exact ringHom_ext_of hC (fun n ↦ hn n.toAdd)
 
 end SkewMonoidAlgebra
 
@@ -197,17 +209,20 @@ variable {R}
 
 @[simp]
 theorem toLaurent_monomial (n : ℕ) (r : R) :
-    toLaurent R (monomial n r) = SkewMonoidAlgebra.single (ofAdd (n : ℤ)) r :=
-  SkewMonoidAlgebra.mapDomain_single
+    toLaurent R (monomial n r) = SkewMonoidAlgebra.single (ofAdd (n : ℤ)) r := by
+  rw [monomial_def]
+  exact SkewMonoidAlgebra.mapDomain_single
 
 @[simp]
 theorem toLaurent_C (r : R) :
-    toLaurent R (C r) = SkewMonoidAlgebra.singleOneRingHom r :=
-  toLaurent_monomial 0 r
+    toLaurent R (C r) = SkewMonoidAlgebra.singleOneRingHom r := by
+  rw [← monomial_zero_left, toLaurent_monomial]
+  simp [SkewMonoidAlgebra.singleOneRingHom]
 
 @[simp]
-theorem toLaurent_X : toLaurent R X = SkewMonoidAlgebra.shiftUnit R :=
-  toLaurent_monomial 1 1
+theorem toLaurent_X : toLaurent R X = SkewMonoidAlgebra.shiftUnit R := by
+  rw [← monomial_one_one_eq_X, toLaurent_monomial, SkewMonoidAlgebra.coe_shiftUnit]
+  rfl
 
 /-- The inclusion of skew polynomials into skew Laurent operators is injective. -/
 theorem toLaurent_injective : Function.Injective (toLaurent R) := by
@@ -226,46 +241,52 @@ open SkewPolynomial
 variable {R B : Type*} [Semiring R] [Semiring B]
   [MulSemiringAction (Multiplicative ℤ) R]
 
+/-- Extend a skew-polynomial homomorphism to Laurent operators, sending the shift to `u`. -/
+def skewLaurentExtend (f : SkewPolynomial R →+* B) (u : Bˣ) (hu : f X = u) :
+    SkewMonoidAlgebra R (Multiplicative ℤ) →+* B :=
+  (f.comp CRingHom).skewLaurentLift u (by
+    intro r
+    have hrel : X * C r = C (ofAdd (1 : ℤ) • r) * X := by
+      simp only [← monomial_zero_left, X_mul_monomial, monomial_mul_X,
+        MulSemiringAction.toRingHom_apply, TauCeti.skewLaurentNatAction_smul, Nat.cast_one]
+    simpa only [RingHom.comp_apply, CRingHom_eq_C, map_mul, hu] using
+      (congrArg f hrel).symm)
+
+@[simp]
+theorem skewLaurentExtend_comp_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ)
+    (hu : f X = u) : (f.skewLaurentExtend u hu).comp (toLaurent R) = f := by
+  have hm (n : ℕ) (r : R) :
+      f.skewLaurentExtend u hu (toLaurent R (monomial n r)) = f (monomial n r) := by
+    rw [← C_mul_X_pow_eq_monomial]
+    simp [skewLaurentExtend, ← hu, CRingHom_eq_C, C_1]
+  apply RingHom.toAddMonoidHom_injective
+  apply SkewMonoidAlgebra.addHom_ext
+  intro n r
+  -- Identify native monomials using the public skew-polynomial API.
+  simpa only [monomial_def, ofAdd_toAdd, RingHom.comp_apply,
+    AddMonoidHom.coe_ofClass] using hm n.toAdd r
+
+@[simp]
+theorem skewLaurentExtend_toLaurent (f : SkewPolynomial R →+* B) (u : Bˣ)
+    (hu : f X = u) (p : SkewPolynomial R) :
+    f.skewLaurentExtend u hu (toLaurent R p) = f p :=
+  RingHom.congr_fun (f.skewLaurentExtend_comp_toLaurent u hu) p
+
 /-- A homomorphism on skew polynomials extends uniquely to skew Laurent operators if its
 value on `X` is a unit. This is the universal property of adjoining the inverse shift. -/
 theorem existsUnique_skewLaurent_extension (f : SkewPolynomial R →+* B) (u : Bˣ)
     (hu : f X = u) :
     ∃! F : SkewMonoidAlgebra R (Multiplicative ℤ) →+* B,
       F.comp (toLaurent R) = f := by
-  let c : R →+* B := f.comp CRingHom
-  have hc : ∀ r, c (ofAdd (1 : ℤ) • r) * u = u * c r := by
-    intro r
-    have hrel : X * C r = C (ofAdd (1 : ℤ) • r) * X := by
-      rw [X, monomial_mul_C]
-      have hφ : φ r = ofAdd (1 : ℤ) • r := rfl
-      simpa only [one_mul, Function.iterate_one, hφ, X] using
-        (C_mul_X_eq_monomial (a := ofAdd (1 : ℤ) • r)).symm
-    -- The restricted natural-number action agrees with the integer action at the generator.
-    simpa only [map_mul, hu, c, RingHom.comp_apply, CRingHom_eq_C] using
-      (congrArg f hrel).symm
-  obtain ⟨F, hF, huniq⟩ := RingHom.existsUnique_skewLaurentLift c u hc
-  have hext : F.comp (toLaurent R) = f := by
-    apply RingHom.toAddMonoidHom_injective
-    apply SkewMonoidAlgebra.addHom_ext
-    intro n r
-    have hmon := C_mul_X_pow_eq_monomial (R := R) (a := r) (n := n.toAdd)
-    -- Monomials in the two native presentations have the same carrier by definition.
-    calc
-      F (toLaurent R (monomial n.toAdd r)) =
-          F (toLaurent R (C r * X ^ n.toAdd)) := congrArg (F ∘ toLaurent R) hmon.symm
-      _ = f (C r * X ^ n.toAdd) := by
-        simp only [map_mul, map_pow, toLaurent_C, toLaurent_X, hF.1, hF.2,
-          c, RingHom.comp_apply, CRingHom_eq_C, hu]
-      _ = f (monomial n.toAdd r) := congrArg f hmon
-  refine ⟨F, hext, ?_⟩
+  refine ⟨f.skewLaurentExtend u hu, f.skewLaurentExtend_comp_toLaurent u hu, ?_⟩
   intro G hG
-  apply huniq
-  constructor
+  have heq := hG.trans (f.skewLaurentExtend_comp_toLaurent u hu).symm
+  apply SkewMonoidAlgebra.laurent_ringHom_ext
   · intro r
-    have h := RingHom.congr_fun hG (C r)
-    simpa only [RingHom.comp_apply, toLaurent_C, c, CRingHom_eq_C] using h
-  · have h := RingHom.congr_fun hG X
-    simpa [hu] using h
+    have h := RingHom.congr_fun heq (C r)
+    simp only [RingHom.comp_apply, toLaurent_C] at h
+    exact h
+  · simpa only [RingHom.comp_apply, toLaurent_X] using RingHom.congr_fun heq X
 
 /-- A skew-polynomial homomorphism extends to Laurent operators exactly when the shift has
 invertible image. -/
@@ -275,7 +296,8 @@ theorem exists_skewLaurent_extension_iff (f : SkewPolynomial R →+* B) :
   constructor
   · rintro ⟨F, hF⟩
     have h := (SkewMonoidAlgebra.shiftUnit R).isUnit.map F
-    simpa only [← toLaurent_X, ← RingHom.comp_apply, hF] using h
+    rw [← hF, RingHom.comp_apply, toLaurent_X]
+    exact h
   · rintro ⟨u, hu⟩
     exact (existsUnique_skewLaurent_extension f u hu.symm).exists
 
