@@ -54,12 +54,12 @@ theorem contMDiffHolderAt_iff_of_mem_maximalAtlas (hα : α ≤ 1)
       simpa only [Function.comp_apply, e.left_inv hx] using hout
     have hf' : ContMDiffHolderAt I J k α f (e.symm (e x)) := by
       simpa only [e.left_inv hx] using hf
-    exact hf'.comp_contMDiffAt_of_succ hα hout' hinv
+    exact hout'.comp_contMDiffHolderAt hα (hf'.comp_contMDiffAt hα hinv)
   · rintro ⟨hc, hf⟩
     have houtv' : ContMDiffAt J J (k + 1 : ℕ) e'.symm (((e' ∘ f ∘ e.symm) ∘ e) x) := by
       simpa only [Function.comp_apply, e.left_inv hx] using houtv
     have hcomp : ContMDiffHolderAt I J k α (e'.symm ∘ ((e' ∘ f ∘ e.symm) ∘ e)) x :=
-      hf.comp_contMDiffAt_of_succ hα houtv' hin
+      houtv'.comp_contMDiffHolderAt hα (hf.comp_contMDiffAt hα hin)
     apply hcomp.congr_of_eventuallyEq
     have htarget : ∀ᶠ y in 𝓝 x, e'.symm (e' (f y)) = f y :=
       hc (e'.eventually_left_inverse hfx)

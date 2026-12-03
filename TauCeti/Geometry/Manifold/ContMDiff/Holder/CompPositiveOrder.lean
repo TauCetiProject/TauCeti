@@ -20,11 +20,10 @@ small relative ball, which is convex; the Euclidean Hölder chain rule
 `TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_convex` then bounds the `k`th derivative
 of the composite near the base point. Boundary and corners are allowed.
 
-Since a `C^{k+1}` map is `C^{k,1}`, pre- and postcomposition with `C^{k+1}` maps, in particular with
-smooth maps, preserve `C^{k,α}` for `1 ≤ k` and `α ≤ 1`
-(`ContMDiffAt.comp_contMDiffHolderAt`, `TauCeti.ContMDiffHolderAt.comp_contMDiffAt`).
-For `α ≤ 1`, simultaneous pre- and postcomposition with `C^{k+1}` maps preserves pointwise
-`C^{k,α}` regularity also at order zero (`TauCeti.ContMDiffHolderAt.comp_contMDiffAt_of_succ`).
+For `α ≤ 1` at any order `k`, pre- and postcomposition with `C^{k+1}` maps preserve
+`C^{k,α}` regularity (`ContMDiffAt.comp_contMDiffHolderAt`,
+`TauCeti.ContMDiffHolderAt.comp_contMDiffAt`). The order-zero case uses the order-zero
+composition lemmas.
 -/
 
 public section
@@ -104,50 +103,36 @@ theorem ContMDiffHolder.comp (hk : 1 ≤ k) (hα : α ≤ 1) (hg : ContMDiffHold
   contMDiffHolder_iff.2 fun x ↦
     (contMDiffHolder_iff.1 hg (f x)).comp hk hα (contMDiffHolder_iff.1 hf x)
 
-/-- Postcomposition with a `C^{k+1}` map preserves `C^{k,α}` at a point, for `1 ≤ k` and
-`α ≤ 1`. -/
-theorem _root_.ContMDiffAt.comp_contMDiffHolderAt (hk : 1 ≤ k) (hα : α ≤ 1)
+/-- Postcomposition with a `C^{k+1}` map preserves `C^{k,α}` at a point for `α ≤ 1`. -/
+theorem _root_.ContMDiffAt.comp_contMDiffHolderAt (hα : α ≤ 1)
     (hg : ContMDiffAt J K (k + 1 : ℕ) g (f x)) (hf : ContMDiffHolderAt I J k α f x) :
-    ContMDiffHolderAt I K k α (g ∘ f) x :=
-  (hg.contMDiffHolderAt_one.of_exponent_le hα).comp hk hα hf
-
-/-- Precomposition with a `C^{k+1}` map preserves `C^{k,α}` at a point, for `1 ≤ k` and
-`α ≤ 1`. -/
-theorem ContMDiffHolderAt.comp_contMDiffAt (hk : 1 ≤ k) (hα : α ≤ 1)
-    (hg : ContMDiffHolderAt J K k α g (f x)) (hf : ContMDiffAt I J (k + 1 : ℕ) f x) :
-    ContMDiffHolderAt I K k α (g ∘ f) x :=
-  hg.comp hk hα (hf.contMDiffHolderAt_one.of_exponent_le hα)
-
-/-- For `α ≤ 1` and any order `k`, pre- and postcomposition with `C^{k+1}` maps preserves
-pointwise `C^{k,α}` regularity. -/
-theorem ContMDiffHolderAt.comp_contMDiffAt_of_succ
-    {E₀ H₀ L : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
-    [TopologicalSpace H₀] [TopologicalSpace L] [ChartedSpace H₀ L]
-    {I₀ : ModelWithCorners ℝ E₀ H₀} {h : L → M} {y : L}
-    (hf : ContMDiffHolderAt I J k α f (h y)) (hα : α ≤ 1)
-    (hg : ContMDiffAt J K (k + 1 : ℕ) g (f (h y)))
-    (hh : ContMDiffAt I₀ I (k + 1 : ℕ) h y) :
-    ContMDiffHolderAt I₀ K k α (g ∘ f ∘ h) y := by
+    ContMDiffHolderAt I K k α (g ∘ f) x := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp only [zero_add, Nat.cast_one] at hg hh
-    exact ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left hg
-      (hf.comp_of_order_zero_of_contMDiffAt_right hh)
-  · exact hg.comp_contMDiffHolderAt hk hα (hf.comp_contMDiffAt hk hα hh)
+  · simp only [zero_add, Nat.cast_one] at hg
+    exact ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left hg hf
+  · exact (hg.contMDiffHolderAt_one.of_exponent_le hα).comp hk hα hf
 
-/-- Postcomposition with a `C^{k+1}` map, for instance a smooth map, preserves `C^{k,α}`, for
-`1 ≤ k` and `α ≤ 1`. -/
-theorem _root_.ContMDiff.comp_contMDiffHolder (hk : 1 ≤ k) (hα : α ≤ 1)
+/-- Precomposition with a `C^{k+1}` map preserves `C^{k,α}` at a point for `α ≤ 1`. -/
+theorem ContMDiffHolderAt.comp_contMDiffAt (hα : α ≤ 1)
+    (hg : ContMDiffHolderAt J K k α g (f x)) (hf : ContMDiffAt I J (k + 1 : ℕ) f x) :
+    ContMDiffHolderAt I K k α (g ∘ f) x := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp only [zero_add, Nat.cast_one] at hf
+    exact hg.comp_of_order_zero_of_contMDiffAt_right hf
+  · exact hg.comp hk hα (hf.contMDiffHolderAt_one.of_exponent_le hα)
+
+/-- Postcomposition with a `C^{k+1}` map preserves `C^{k,α}` for `α ≤ 1`. -/
+theorem _root_.ContMDiff.comp_contMDiffHolder (hα : α ≤ 1)
     (hg : ContMDiff J K (k + 1 : ℕ) g) (hf : ContMDiffHolder I J k α f) :
     ContMDiffHolder I K k α (g ∘ f) :=
   contMDiffHolder_iff.2 fun x ↦
-    (hg (f x)).comp_contMDiffHolderAt hk hα (contMDiffHolder_iff.1 hf x)
+    (hg (f x)).comp_contMDiffHolderAt hα (contMDiffHolder_iff.1 hf x)
 
-/-- Precomposition with a `C^{k+1}` map, for instance a smooth map, preserves `C^{k,α}`, for
-`1 ≤ k` and `α ≤ 1`. -/
-theorem ContMDiffHolder.comp_contMDiff (hk : 1 ≤ k) (hα : α ≤ 1)
+/-- Precomposition with a `C^{k+1}` map preserves `C^{k,α}` for `α ≤ 1`. -/
+theorem ContMDiffHolder.comp_contMDiff (hα : α ≤ 1)
     (hg : ContMDiffHolder J K k α g) (hf : ContMDiff I J (k + 1 : ℕ) f) :
     ContMDiffHolder I K k α (g ∘ f) :=
   contMDiffHolder_iff.2 fun x ↦
-    (contMDiffHolder_iff.1 hg (f x)).comp_contMDiffAt hk hα (hf x)
+    (contMDiffHolder_iff.1 hg (f x)).comp_contMDiffAt hα (hf x)
 
 end TauCeti
