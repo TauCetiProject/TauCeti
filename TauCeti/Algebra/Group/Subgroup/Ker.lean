@@ -238,10 +238,10 @@ noncomputable def equivRangeOfSurjective (hf : Function.Surjective f) (h : f.ker
 @[to_additive (attr := simp)]
 theorem equivRangeOfSurjective_apply (hf : Function.Surjective f) (h : f.ker = g.ker) (c : C) :
     equivRangeOfSurjective hf h (f c) = g.rangeRestrict c := by
-  rw [equivRangeOfSurjective, MulEquiv.trans_apply, ← rangeEquivRange_rangeRestrict h]
-  refine congrArg (rangeEquivRange f g h) (Subtype.ext ?_)
-  rw [MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, Subgroup.topEquiv_symm_apply_coe,
-    coe_rangeRestrict]
+  rw [← rangeEquivRange_rangeRestrict h, equivRangeOfSurjective, MulEquiv.trans_apply]
+  apply congrArg
+  ext
+  simp
 
 @[to_additive (attr := simp)]
 theorem equivRangeOfSurjective_symm_rangeRestrict (hf : Function.Surjective f)
