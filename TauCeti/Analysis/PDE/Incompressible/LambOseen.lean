@@ -9,8 +9,10 @@ public import TauCeti.Analysis.PDE.Incompressible.CircularFlow
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
+import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The Lamb–Oseen vortex
@@ -46,6 +48,9 @@ filled by `dslope exp 0`. This file proves:
 * `Orientation.hasDerivAt_mul_heatKernel_mul`: the vorticity solves the vorticity equation
   `∂ₜω + u · ∇ω = νΔω`, in which `u · ∇ω = 0` because `ω` is radial and `u` is tangential
   (`Orientation.fderiv_heatKernel_apply_circularFlow`).
+* `TauCeti.setIntegral_ball_heatKernel_of_finrank_eq_two`: the heat kernel has mass
+  `1 - exp (-R² / (4τ))` in the disc of radius `R`, so `Γ` times this mass is the circulation
+  `2π R² ρ(R²)` of the vortex around the circle of radius `R`.
 * `Orientation.tendsto_norm_mul_norm_lambOseenVelocity`,
   `Orientation.not_memLp_lambOseenVelocity`: the velocity decays exactly like
   `|Γ| / (2π ‖x‖)`, so for `Γ ≠ 0` it is not square integrable. Thus the Lamb–Oseen vortex is a
@@ -143,6 +148,48 @@ theorem hasGradientAt_lambOseenPressure {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] (Γ τ : ℝ) (x : E) :
     HasGradientAt (lambOseenPressure Γ τ) (lambOseenProfile Γ τ (‖x‖ ^ 2) ^ 2 • x) x :=
   hasGradientAt_circularPressure (contDiff_lambOseenProfile Γ τ (n := 0)).continuous x
+
+/-- **The heat kernel mass of a disc.** In the plane, the heat kernel `K_τ` has mass
+`1 - exp (-R² / (4τ))` in the disc of radius `R ≥ 0` about the origin. This is meaningful for
+`τ > 0`; the identity of the defining formulas holds for every `τ`. So the Lamb–Oseen vortex of
+circulation `Γ` has circulation `Γ (1 - exp (-R² / (4τ))) = 2π R² ρ(R²)` around the circle of
+radius `R` (`TauCeti.mul_lambOseenProfile`). -/
+theorem setIntegral_ball_heatKernel_of_finrank_eq_two {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hE : Module.finrank ℝ E = 2) (τ : ℝ) {R : ℝ} (hR : 0 ≤ R) :
+    ∫ y in ball (0 : E) R, heatKernel τ y = 1 - exp (-R ^ 2 / (4 * τ)) := by
+  -- At `τ = 0` both sides vanish, through division by zero.
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simp [heatKernel_apply_of_finrank_eq_two hE]
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
+  set g : ℝ → ℝ := (Iio R).indicator fun r ↦ exp (-r ^ 2 / (4 * τ)) / (4 * π * τ)
+  have hind : (ball (0 : E) R).indicator (heatKernel τ) = fun y ↦ g ‖y‖ := by
+    ext y
+    simp only [g]
+    by_cases h : ‖y‖ < R
+    · rw [indicator_of_mem (mem_ball_zero_iff.2 h), indicator_of_mem h,
+        heatKernel_apply_of_finrank_eq_two hE]
+    · rw [indicator_of_notMem (mt mem_ball_zero_iff.1 h), indicator_of_notMem h]
+  -- The antiderivative of the radial density `2π r K_τ(r) = (r / (2τ)) exp (-r² / (4τ))`.
+  have hderiv (r : ℝ) : HasDerivAt (fun r ↦ -exp (-r ^ 2 / (4 * τ)))
+      (2 * π * (r * (exp (-r ^ 2 / (4 * τ)) / (4 * π * τ)))) r := by
+    convert ((((hasDerivAt_pow 2 r).fun_neg.div_const (4 * τ)).exp).fun_neg) using 1
+    field_simp
+    ring
+  rw [← integral_indicator measurableSet_ball, hind]
+  beta_reduce
+  rw [integral_fun_norm_addHaar, hE, volume_real_ball_of_finrank_eq_two hE 0 zero_le_one]
+  have hrad : ∫ r in Ioi 0, r ^ (2 - 1) • g r =
+      ∫ r in (0 : ℝ)..R, r * (exp (-r ^ 2 / (4 * τ)) / (4 * π * τ)) := by
+    rw [intervalIntegral.integral_of_le hR, integral_Ioc_eq_integral_Ioo, ← Ioi_inter_Iio,
+      ← setIntegral_indicator measurableSet_Iio]
+    refine integral_congr_ae (ae_of_all _ fun r ↦ ?_)
+    by_cases h : r < R <;> simp [g, h]
+  rw [hrad, nsmul_eq_mul, smul_eq_mul, ← mul_assoc, ← intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ by simpa using hderiv r)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp
+  ring
 
 end TauCeti
 

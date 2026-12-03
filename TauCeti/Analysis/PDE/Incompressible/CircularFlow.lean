@@ -10,8 +10,11 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+public import TauCeti.Dynamics.Flow.Interval
 import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 
@@ -41,6 +44,8 @@ The differential calculus of such a field is governed by the function `B(s) = s 
   `(u · ∇) u + ∇p = 0`. So every circular flow with a continuous profile `ρ` that is
   differentiable at `‖x‖²` satisfies the stationary Euler equations at `x`.
 * `Orientation.laplacian_circularFlow`: its vector Laplacian is `Δu(x) = 4 B''(‖x‖²) J x`.
+* `Orientation.isFlowOn_circularFlow`: its flow is a differential rotation, turning `x` by the
+  angle `t ρ(‖x‖²)` in time `t`. This needs no regularity of `ρ`.
 
 All identities are pointwise. The identities for the velocity field use the regularity of `ρ`
 only at `‖x‖²`; the pressure identities instead assume `ρ` continuous everywhere, since
@@ -252,5 +257,26 @@ theorem laplacian_circularFlow {ρ : ℝ → ℝ} {x : E} (hρ : ContDiffAt ℝ 
   congr 1
   push_cast
   ring
+
+/-- **The flow of a circular flow is a differential rotation.** Each circle `‖x‖ = r` about the
+origin turns rigidly at the angular velocity `ρ(r²)`: the flow map from time `a` to time `t` is the
+rotation of `x` by the angle `(t - a) ρ(‖x‖²)`. No regularity of `ρ` is needed. -/
+theorem isFlowOn_circularFlow (ρ : ℝ → ℝ) (a b : ℝ) :
+    IsFlowOn (fun _ ↦ o.circularFlow ρ)
+      (fun t x ↦ o.rotation (((t - a) * ρ (‖x‖ ^ 2) : ℝ) : Real.Angle) x) a b where
+  initial x := by simp
+  isIntegralCurveOn x t _ := by
+    obtain ⟨c, hcρ⟩ : ∃ c, ρ (‖x‖ ^ 2) = c := ⟨_, rfl⟩
+    have hc : HasDerivAt (fun t : ℝ ↦ (t - a) * c) c t := by
+      simpa using ((hasDerivAt_id t).sub_const a).mul_const c
+    simp only [hcρ, rotation_apply, Real.Angle.cos_coe, Real.Angle.sin_coe]
+    refine ((((Real.hasDerivAt_cos _).comp t hc).smul_const x).add
+      (((Real.hasDerivAt_sin _).comp t hc).smul_const (J x))).hasDerivWithinAt.congr_deriv ?_
+    have hnorm : ‖Real.cos ((t - a) * c) • x + Real.sin ((t - a) * c) • J x‖ = ‖x‖ := by
+      simpa only [rotation_apply, Real.Angle.cos_coe, Real.Angle.sin_coe] using
+        (o.rotation (((t - a) * c : ℝ) : Real.Angle)).norm_map x
+    rw [circularFlow_apply, hnorm, hcρ, map_add, map_smul, map_smul,
+      rightAngleRotation_rightAngleRotation]
+    module
 
 end Orientation
