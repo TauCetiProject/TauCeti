@@ -249,6 +249,26 @@ end SimplexCategory
 
 namespace AugmentedSimplexCategory
 
+/-- The right summand inclusion shifts a vertex by the cardinality of the left summand. -/
+@[simp]
+lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :
+    (toOrderHom (inr X Y) i).val = X.card + i.val := by
+  cases Y with
+  | star => exact i.elim0
+  | of Y =>
+    cases X with
+    | star =>
+      simp only [inr, MonoidalCategoryStruct.whiskerRight,
+        MonoidalCategoryStruct.leftUnitor, tensorHom, leftUnitor, Iso.refl_inv]
+      erw [Category.id_comp, toOrderHom_id]
+      simp only [card_star, Nat.zero_add]
+      erw [OrderHom.id_coe]
+      rfl
+    | of X =>
+      -- The augmented inclusion is Mathlib's nonempty simplex inclusion.
+      erw [toOrderHom_of, inr'_eval]
+      rfl
+
 /-- Left ordinal sum with a sum is the composite of the two left-sum functors,
 with the right summand applied first. This is an equality of functors. -/
 lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
