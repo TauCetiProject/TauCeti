@@ -375,9 +375,9 @@ theorem map_comp_apply (g : B →+* C) (f : A →+* B) (z : refinedPreBloch A) :
 /-- The three coefficients of the refined five-term relation at an admissible pair have
 augmentation `1`. -/
 private theorem augmentation_fiveTerm_coeff {x y : A} (h : IsFiveTermAdmissible x y) :
-    Bialgebra.counitAlgHom ℤ _ (unitSquareClass A x) = 1 ∧
-      Bialgebra.counitAlgHom ℤ _ (unitSquareClass A (x⁻¹ʳ - 1)) = 1 ∧
-      Bialgebra.counitAlgHom ℤ _ (unitSquareClass A (1 - x)) = 1 :=
+    Coalgebra.counit (R := ℤ) (unitSquareClass A x) = 1 ∧
+      Coalgebra.counit (R := ℤ) (unitSquareClass A (x⁻¹ʳ - 1)) = 1 ∧
+      Coalgebra.counit (R := ℤ) (unitSquareClass A (1 - x)) = 1 :=
   ⟨counit_unitSquareClass (mem_exceptionalUnits.1 h.left_mem).1,
     counit_unitSquareClass (isUnit_ringInverse_sub_one h.left_mem),
     counit_unitSquareClass (mem_exceptionalUnits.1 h.left_mem).2⟩
@@ -391,7 +391,7 @@ noncomputable def forget :
   lift _ preBlochSymbol (fun _ => preBlochSymbol_eq_zero_of_notMem_exceptionalUnits)
     fun x y h => by
       obtain ⟨h₁, h₂, h₃⟩ := augmentation_fiveTerm_coeff h
-      rw [RingHom.coe_coe, h₁, h₂, h₃, one_smul, one_smul, one_smul]
+      simp only [RingHom.coe_coe, Bialgebra.counitAlgHom_apply, h₁, h₂, h₃, one_smul]
       exact preBlochSymbol_fiveTerm h
 
 @[simp]
@@ -419,7 +419,7 @@ noncomputable def augmentationSubmodule :
     Submodule (ElementaryTwoQuotientGroupRing Aˣ) (refinedPreBloch A) :=
   RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ)) • ⊤
 
-/-- In the coinvariants, a coefficient acts through its augmentation. -/
+/-- A coefficient of augmentation zero sends `RP(A)` into `I_A·RP(A)`. -/
 theorem smul_mem_augmentationSubmodule {r : ElementaryTwoQuotientGroupRing Aˣ}
     (hr : Bialgebra.counitAlgHom ℤ _ r = 0) (z : refinedPreBloch A) :
     r • z ∈ augmentationSubmodule A := by
@@ -434,14 +434,16 @@ theorem augmentationSubmodule_le_ker_forget :
 
 /-- On the coinvariants of the refined pre-Bloch module, scalar multiplication by a coefficient
 acts as multiplication by its integer augmentation. -/
-theorem mk_smul_augmentationSubmodule (c : ElementaryTwoQuotientGroupRing Aˣ)
+@[simp]
+theorem smul_mk_augmentationSubmodule (c : ElementaryTwoQuotientGroupRing Aˣ)
     (z : refinedPreBloch A) :
-    (Submodule.Quotient.mk (c • z) : refinedPreBloch A ⧸ augmentationSubmodule A) =
-      Bialgebra.counitAlgHom ℤ _ c • Submodule.Quotient.mk z := by
-  rw [← Submodule.mkQ_apply, ← Submodule.mkQ_apply, ← map_zsmul,
+    c • (Submodule.Quotient.mk z : refinedPreBloch A ⧸ augmentationSubmodule A) =
+      Coalgebra.counit (R := ℤ) c • Submodule.Quotient.mk z := by
+  rw [← Submodule.Quotient.mk_smul, ← Submodule.mkQ_apply, ← Submodule.mkQ_apply, ← map_zsmul,
     ← Int.cast_smul_eq_zsmul (ElementaryTwoQuotientGroupRing Aˣ), ← sub_eq_zero,
     ← map_sub, ← sub_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  exact smul_mem_augmentationSubmodule (by rw [map_sub, map_intCast, Int.cast_id, sub_self]) z
+  exact smul_mem_augmentationSubmodule
+    (by rw [map_sub, map_intCast, Int.cast_id, Bialgebra.counitAlgHom_apply, sub_self]) z
 
 /-- The map from the pre-Bloch group to the coinvariants of the refined pre-Bloch module,
 `[x] ↦ [x]`. -/
@@ -452,8 +454,8 @@ private noncomputable def ofCoinvariants :
     fun x y h => by
       have := congrArg (augmentationSubmodule A).mkQ (refinedPreBlochSymbol_fiveTerm h)
       obtain ⟨h₁, h₂, h₃⟩ := augmentation_fiveTerm_coeff h
-      simpa only [map_add, map_sub, Submodule.mkQ_apply, mk_smul_augmentationSubmodule,
-        h₁, h₂, h₃, one_smul, map_zero] using this
+      simpa only [map_add, map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_smul,
+        smul_mk_augmentationSubmodule, h₁, h₂, h₃, one_smul, map_zero] using this
 
 private theorem ofCoinvariants_preBlochSymbol (x : A) :
     ofCoinvariants (preBlochSymbol x) = (augmentationSubmodule A).mkQ (refinedPreBlochSymbol x) :=
@@ -467,7 +469,8 @@ private theorem ofCoinvariants_forget (z : refinedPreBloch A) :
   | add z w hz hw => rw [map_add, map_add, hz, hw, map_add]
   | smul r z hz =>
     rw [LinearMap.map_smulₛₗ, map_zsmul, hz]
-    simp only [Submodule.mkQ_apply, mk_smul_augmentationSubmodule, RingHom.coe_coe]
+    simp only [Submodule.mkQ_apply, Submodule.Quotient.mk_smul, smul_mk_augmentationSubmodule,
+      RingHom.coe_coe, Bialgebra.counitAlgHom_apply]
 
 variable (A) in
 /-- The forgetful map identifies the coinvariants `RP(A)/I_A·RP(A)` of the refined pre-Bloch module
