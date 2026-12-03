@@ -38,8 +38,9 @@ ordered chains.
   by the sign of the permutation.
 * `TauCeti.OrderedSimplicialChain.boundary_tupleChain`: the boundary of the chain of a tuple is
   the alternating sum of the chains of its deleted-entry tuples.
-* `TauCeti.OrderedSimplicialComplexCat.chains`: functoriality of the induced chain maps, as a
-  functor on `TauCeti.OrderedSimplicialComplexCat`.
+* `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
+  functoriality of the induced chain maps, packaged as the functor
+  `TauCeti.OrderedSimplicialComplexCat.chains` on `TauCeti.OrderedSimplicialComplexCat`.
 
 ## Implementation notes
 
@@ -397,6 +398,24 @@ theorem orderedSimplicialChainComplexMap_f (n : ℕ) :
   (orderedSimplicialChainComplexHomOfLinear_f R _ _ n).trans
     (orderedSimplicialChainComplexXHomOfLinearMap_def R _)
 
+/-- The identity simplicial map induces the identity chain map. -/
+@[simp]
+theorem orderedSimplicialChainComplexMap_id :
+    orderedSimplicialChainComplexMap R
+        (PreAbstractSimplicialComplex.SimplicialMap.id K.toPreAbstractSimplicialComplex) =
+      𝟙 _ := by
+  ext n : 1
+  simp [OrderedSimplicialChain.map_id]
+
+/-- Composing simplicial maps composes their induced chain maps. -/
+theorem orderedSimplicialChainComplexMap_comp
+    (g : PreAbstractSimplicialComplex.SimplicialMap
+      L.toPreAbstractSimplicialComplex P.toPreAbstractSimplicialComplex) :
+    orderedSimplicialChainComplexMap R (g.comp f) =
+      orderedSimplicialChainComplexMap R f ≫ orderedSimplicialChainComplexMap R g := by
+  simp only [orderedSimplicialChainComplexMap_def, orderedSimplicialChainComplexHomOfLinear_comp,
+    ← OrderedSimplicialChain.map_comp]
+
 namespace OrderedSimplicialComplexCat
 
 /-- Ordered simplicial chains as a functor on simplicial complexes with ordered vertices. A
@@ -406,12 +425,8 @@ vertex orders. -/
 def chains : OrderedSimplicialComplexCat.{u} ⥤ ChainComplex (ModuleCat.{max u v} R) ℕ where
   obj X := orderedSimplicialChainComplex X.complex R
   map f := orderedSimplicialChainComplexMap R f.hom
-  map_id X := by
-    ext n : 1
-    simp [OrderedSimplicialChain.map_id]
-  map_comp f g := by
-    simp only [hom_comp, orderedSimplicialChainComplexMap_def,
-      orderedSimplicialChainComplexHomOfLinear_comp, ← OrderedSimplicialChain.map_comp]
+  map_id _ := orderedSimplicialChainComplexMap_id R
+  map_comp f g := orderedSimplicialChainComplexMap_comp R f.hom g.hom
 
 /-- The chains functor sends a complex to its ordered simplicial chain complex. -/
 @[simp]

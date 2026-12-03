@@ -362,31 +362,15 @@ theorem iteratedSubdivisionHomotopyEquiv_inv (r : ℕ) :
     (iteratedSubdivisionHomotopyEquiv K R r).inv =
       orderedSimplicialChainComplexMap R (iteratedLastVertexMap K r) := by
   induction r with
-  | zero =>
-    have h : (HomotopyEquiv.refl (orderedSimplicialChainComplex K R)).inv =
-        orderedSimplicialChainComplexMap R
-          (PreAbstractSimplicialComplex.SimplicialMap.id K.toPreAbstractSimplicialComplex) := by
-      simpa only [HomotopyEquiv.refl_inv, OrderedSimplicialComplexCat.chains_obj,
-        OrderedSimplicialComplexCat.chains_map, OrderedSimplicialComplexCat.hom_id] using
-        ((OrderedSimplicialComplexCat.chains R).map_id (.of K)).symm
-    exact h
+  | zero => exact (orderedSimplicialChainComplexMap_id R).symm
   | succ r ih =>
     -- State the step on the unfolded complexes, where the rewrites typecheck.
     have h : ((iteratedSubdivisionHomotopyEquiv K R r).trans
         (subdivisionHomotopyEquiv (K.orderedIteratedBarycentricSubdivision r).2 R)).inv =
         orderedSimplicialChainComplexMap R ((iteratedLastVertexMap K r).comp
           (lastVertexMap (K.orderedIteratedBarycentricSubdivision r).2)) := by
-      rw [HomotopyEquiv.trans_inv, ih, subdivisionHomotopyEquiv_inv]
-      simpa only [OrderedSimplicialComplexCat.chains_obj, OrderedSimplicialComplexCat.chains_map,
-        OrderedSimplicialComplexCat.hom_comp, OrderedSimplicialComplexCat.hom_ofHom] using
-        ((OrderedSimplicialComplexCat.chains R).map_comp
-          (OrderedSimplicialComplexCat.ofHom
-            (X := .of (orderedBarycentricSubdivision (K.orderedIteratedBarycentricSubdivision r).2))
-            (Y := .of (K.orderedIteratedBarycentricSubdivision r).2)
-            (lastVertexMap (K.orderedIteratedBarycentricSubdivision r).2))
-          (OrderedSimplicialComplexCat.ofHom
-            (X := .of (K.orderedIteratedBarycentricSubdivision r).2) (Y := .of K)
-            (iteratedLastVertexMap K r))).symm
+      rw [HomotopyEquiv.trans_inv, ih, subdivisionHomotopyEquiv_inv,
+        orderedSimplicialChainComplexMap_comp]
     exact h
 
 /-- The iterated subdivision chain map is inverted on the left by `λ_r#` on the nose:

@@ -39,10 +39,9 @@ the chain map `a_# ∘ S` induces `φ_*`
 `orderedSimplicialHomologyIsoSingularHomology_hom_naturality_comp`).
 Only the strict identity `λ_# ∘ S = 1` is used, not the chain homotopy `S ∘ λ_# ≃ 1`: the
 homeomorphism `h` supplies the inverse on homology. The hypotheses are preserved by composition
-(`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.comp` and the
-functoriality of `TauCeti.OrderedSimplicialComplexCat.chains`), so they also hold for the ordered
-iterated subdivision `sd^r K`
-(`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivision`), with `S`
+(`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.comp`,
+`TauCeti.orderedSimplicialChainComplexMap_comp`), so they also hold for the ordered iterated
+subdivision `sd^r K` (`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivision`), with `S`
 the composite `Sd^r` of the subdivision operators, `λ` the composite of the last-vertex maps and
 `h` that of the subdivision homeomorphisms: `Sd^r` induces `(b_r⁻¹)_*`
 (`TauCeti.`
