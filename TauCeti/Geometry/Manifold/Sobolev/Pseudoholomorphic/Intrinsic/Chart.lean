@@ -155,7 +155,7 @@ private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
   obtain ⟨hu, du, hdu, heq⟩ := isWeakPseudoholomorphicOnGroupoid_iff.1 h
   rw [ψ.coe_extendTrans_refl]
   apply isWeakCauchyRiemannOn_iff_forall_hasWeakFDerivOn.2
-  refine ⟨φ.continuousOn_extend_comp_symm ψ hu.continuousOn Subset.rfl,
+  refine ⟨hu.continuousOn.extend_comp_extend_symm φ ψ,
     hu.memWkpLoc_chart hφ hψ, fun D hD ↦ ?_⟩
   have ha := Manifold.ae_extend_of_ae (isCauchyRiemannEquationAEOn_iff.1 heq).compl_mem_ae hφ₁
     volume

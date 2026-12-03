@@ -52,9 +52,10 @@ finitely many compact pieces, each in the overlap with one of a given family of 
 the manifold. On an open subset, extended chart targets lie in the ambient chart targets, and
 inverse charts agree through inclusion on the smaller target; on an open subset of a normed space
 all charts coincide and the inverse charts fix the points of the subset. Near a chart point the
-inverse charts of nested open subsets likewise differ only by the inclusion. Over `ℝ`, every chart
-point has a convex neighbourhood within the model range, inside the chart target, on which flat
-calculus applies even when the manifold has boundary.
+inverse charts of nested open subsets likewise differ only by the inclusion. When the model vector
+space is also a real normed space, every chart point has a neighbourhood within the model range,
+inside the chart target, that is convex over `ℝ` and has unique derivatives over the field of the
+model, so that flat calculus applies even when the manifold has boundary.
 
 For a boundaryless model `I`, a chart `c` read in the model vector space and then moved by a
 homeomorphism `Ψ` is again a chart, `OpenPartialHomeomorph.extendTrans`. When the charts lie in the
@@ -115,9 +116,9 @@ smooth; such charts are recorded by `OpenPartialHomeomorph.IsExtendTransChart`.
   on a locally compact space.
 * `TauCeti.exists_locallyFinite_compact_extChartAt_cover`: a locally finite compact coordinate
   cover of a locally compact, sigma-compact Hausdorff manifold.
-* `Topology.IsInducing.exists_isOpen_extChartAt_zero_mem`: along an inducing map out of a
-  manifold, an open set cutting the source of the chart at `x₀` down to points whose chart image
-  stays in a given neighbourhood of the chart point.
+* `Topology.IsInducing.exists_isOpen_extChartAt_prodMk_mem`: along an inducing map out of a
+  manifold, an open set cutting the source of the chart at `x₀` down to points whose chart image,
+  paired with a fixed point `v`, stays in a given neighbourhood of `(chart point, v)`.
 * `TauCeti.exists_ball_inter_range_subset_extChartAt`: a small ball about the chart point,
   intersected with the model range, lies in the chart target and over a given neighbourhood;
   `TauCeti.convex_uniqueDiffOn_ball_inter_range_extChartAt`: such a set is convex, has unique
@@ -127,9 +128,10 @@ smooth; such charts are recorded by `OpenPartialHomeomorph.IsExtendTransChart`.
   interior accumulating at the chart point;
   `TauCeti.exists_convex_subset_mem_nhdsWithin_extChartAt_target` gives a convex neighbourhood
   within the target of any point of a chart target.
-* `TauCeti.exists_contDiffBump_extChartAt_subset`: on a boundaryless manifold, a bump function in
-  the chart at a point of an open set `U`, with closed outer ball in the chart target and image
-  in `U`; `TauCeti.isCompact_extChartAt_symm_image_closedBall` shows such images are compact.
+* `TauCeti.exists_contDiffBump_extChartAt_subset`: a bump function in the chart at an interior
+  point `x` of a manifold, with closed outer ball in the chart target and image in a given
+  neighbourhood of `x`; `TauCeti.isCompact_extChartAt_symm_image_closedBall` shows that the image
+  of any closed ball in a chart target is compact.
 * `OpenPartialHomeomorph.extendTrans` and `OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm`:
   charts read in the model vector space and moved by a homeomorphism, and their smooth transition
   maps; `OpenPartialHomeomorph.coe_extendTrans` and
@@ -140,10 +142,9 @@ smooth; such charts are recorded by `OpenPartialHomeomorph.IsExtendTransChart`.
   `OpenPartialHomeomorph.isExtendTransChart_extendTrans` and its smooth transition maps
   `OpenPartialHomeomorph.IsExtendTransChart.contDiffOn_comp_symm`.
 * `OpenPartialHomeomorph.extend_modelWithCornersSelf`,
-  `OpenPartialHomeomorph.isOpen_extend_target_inter_preimage`,
-  `OpenPartialHomeomorph.mem_interior_extend_target_inter_preimage`, and
-  `OpenPartialHomeomorph.continuousOn_extend_comp_symm`: topological properties of extended
-  charts and coordinate expressions.
+  `OpenPartialHomeomorph.isOpen_extend_target_inter_preimage` and
+  `OpenPartialHomeomorph.mem_interior_extend_target_inter_preimage`: topological properties of
+  extended charts.
 -/
 
 public section
@@ -418,7 +419,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- A point of an open subset lies in its inherited extended chart source if and only if its
 ambient point lies in the ambient extended chart source. -/
-theorem extChartAt_source_eq (U : Opens M) (x y : U) :
+theorem mem_extChartAt_source_iff (U : Opens M) (x y : U) :
     y ∈ (extChartAt I x).source ↔ (y : M) ∈ (extChartAt I (x : M)).source := by
   simp only [extChartAt_source, chartAt_eq, OpenPartialHomeomorph.subtypeRestr_source,
     Set.mem_preimage]
@@ -532,7 +533,7 @@ theorem exists_open_extChartAt_overlap {U₁ U₂ : TopologicalSpace.Opens M} (x
   · rintro _ ⟨z, hzP, rfl⟩
     obtain ⟨hy₂, hy⟩ := hoverlap z hzP
     have hysrc : ((extChartAt I x₁).symm z : M) ∈ (extChartAt I (x₂ : M)).source :=
-      (U₂.extChartAt_source_eq x₂ _).mp hy
+      (U₂.mem_extChartAt_source_iff x₂ _).mp hy
     have hzV₂ : (extChartAt I (x₁ : M)).symm z ∈ V₂ := by
       rw [← U₁.coe_extChartAt_symm_apply x₁ z.property]
       exact ⟨hy₂, hysrc⟩
@@ -569,23 +570,22 @@ theorem extChartAt_inclusion_symm_eventuallyEq {U V : TopologicalSpace.Opens M} 
   exact (TopologicalSpace.Opens.chartAt_inclusion_symm_eventuallyEq h).comp_tendsto hc
 
 open Set in
-/-- **Shrinking along an embedding.** For an inducing map `ι : M → X` and an open set
-`V ⊆ E × E` containing `(φ x₀, 0)`, with `φ` the extended chart at `x₀`, there is an open
-`O ∋ ι x₀` such that a point `z` with `ι z ∈ O` lies in the source of `φ` with `(φ z, 0) ∈ V`. -/
-theorem _root_.Topology.IsInducing.exists_isOpen_extChartAt_zero_mem {X : Type*}
-    [TopologicalSpace X] {ι : M → X} (hι : Topology.IsInducing ι) {V : Set (E × E)}
-    (hV : IsOpen V) {x₀ : M} (hx₀ : (extChartAt I x₀ x₀, (0 : E)) ∈ V) :
+/-- **Shrinking along an embedding.** For an inducing map `ι : M → X`, a point `v` of a
+topological space `F` and a neighbourhood `V ⊆ E × F` of `(φ x₀, v)`, with `φ` the extended chart
+at `x₀`, there is an open `O ∋ ι x₀` such that a point `z` with `ι z ∈ O` lies in the source of
+`φ` with `(φ z, v) ∈ V`. -/
+theorem _root_.Topology.IsInducing.exists_isOpen_extChartAt_prodMk_mem {X F : Type*}
+    [TopologicalSpace X] [TopologicalSpace F] {ι : M → X} (hι : Topology.IsInducing ι)
+    {x₀ : M} {v : F} {V : Set (E × F)} (hV : V ∈ 𝓝 (extChartAt I x₀ x₀, v)) :
     ∃ O : Set X, IsOpen O ∧ ι x₀ ∈ O ∧
-      ∀ z, ι z ∈ O → z ∈ (extChartAt I x₀).source ∧ (extChartAt I x₀ z, (0 : E)) ∈ V := by
-  have hS : IsOpen ((extChartAt I x₀).source ∩ (fun z ↦ (extChartAt I x₀ z, (0 : E))) ⁻¹' V) :=
-    ((continuousOn_extChartAt x₀).prodMk continuousOn_const).isOpen_inter_preimage
-      (isOpen_extChartAt_source x₀) hV
-  obtain ⟨O, hO, hOS⟩ := hι.isOpen_iff.mp hS
-  refine ⟨O, hO, ?_, fun z hz ↦ ?_⟩
-  · rw [← mem_preimage, hOS]
-    exact ⟨mem_extChartAt_source x₀, hx₀⟩
-  · rw [← mem_preimage, hOS] at hz
-    exact hz
+      ∀ z, ι z ∈ O → z ∈ (extChartAt I x₀).source ∧ (extChartAt I x₀ z, v) ∈ V := by
+  have hS : (extChartAt I x₀).source ∩ (fun z ↦ (extChartAt I x₀ z, v)) ⁻¹' V ∈ 𝓝 x₀ :=
+    Filter.inter_mem (extChartAt_source_mem_nhds x₀)
+      (((continuousAt_extChartAt x₀).prodMk continuousAt_const).preimage_mem_nhds hV)
+  rw [hι.nhds_eq_comap, Filter.mem_comap] at hS
+  obtain ⟨t, ht, hts⟩ := hS
+  obtain ⟨O, hOt, hO, hx₀O⟩ := mem_nhds_iff.1 ht
+  exact ⟨O, hO, hx₀O, fun z hz ↦ hts (hOt hz)⟩
 
 namespace Manifold
 
@@ -958,7 +958,7 @@ theorem exists_finite_compact_chart_cover_of_opens_cover [CompactSpace M] [Local
   choose K hK using fun i ↦ exists_compacts_extChartAt_target_of_precompact (I := I) (x := c i)
     (u := Subtype.val ⁻¹' u i) (b := b i)
     ((h i).2.1.preimage continuous_subtypeVal)
-    (fun q hq ↦ ((U (r i)).extChartAt_source_eq (c i) q).mpr ((h i).2.2.2.1 hq))
+    (fun q hq ↦ ((U (r i)).mem_extChartAt_source_iff (c i) q).mpr ((h i).2.2.2.1 hq))
     (h i).2.2.2.2.1
     (fun z hz ↦ by
       rw [(U (r i)).extChartAt_target_eq (c i)]
@@ -1120,17 +1120,14 @@ theorem extChartAt_source_zeroDim {𝕜 E H M : Type*} [NontriviallyNormedField 
     {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] (x : M) :
     (extChartAt I x).source = {x} := by
   ext y
-  constructor
-  · intro hy
-    exact (extChartAt I x).injOn hy (mem_extChartAt_source x)
-      (Subsingleton.elim _ _)
-  · rintro rfl
-    exact mem_extChartAt_source y
+  refine ⟨fun hy ↦ (extChartAt I x).injOn hy (mem_extChartAt_source x) (Subsingleton.elim _ _), ?_⟩
+  rintro rfl
+  exact mem_extChartAt_source y
 
 section BallInterRange
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- A small ball about the chart point of `x`, intersected with the model range, lies in the chart
 target and over any prescribed neighbourhood of `x`. -/
@@ -1143,10 +1140,12 @@ theorem exists_ball_inter_range_subset_extChartAt {x : M} {S : Set M} (hS : S �
   exact hS
 
 /-- A ball of positive radius about the chart point of `x`, intersected with the model range, is
-convex, has unique derivatives and contains the chart point. -/
-theorem convex_uniqueDiffOn_ball_inter_range_extChartAt (x : M) {ε : ℝ} (hε : 0 < ε) :
+convex over `ℝ`, has unique derivatives over the field of the model and contains the chart
+point. -/
+theorem convex_uniqueDiffOn_ball_inter_range_extChartAt [NormedSpace ℝ E] (x : M) {ε : ℝ}
+    (hε : 0 < ε) :
     Convex ℝ (Metric.ball (extChartAt I x x) ε ∩ Set.range I) ∧
-      UniqueDiffOn ℝ (Metric.ball (extChartAt I x x) ε ∩ Set.range I) ∧
+      UniqueDiffOn 𝕜 (Metric.ball (extChartAt I x x) ε ∩ Set.range I) ∧
       extChartAt I x x ∈ Metric.ball (extChartAt I x x) ε ∩ Set.range I := by
   refine ⟨(convex_ball _ _).inter I.convex_range, ?_, Metric.mem_ball_self hε,
     extChartAt_target_subset_range x (mem_extChartAt_target x)⟩
@@ -1165,13 +1164,14 @@ protected theorem _root_.ModelWithCorners.discreteTopology {𝕜 E H : Type*}
     extChartAt_source_zeroDim (I := I) x ▸ isOpen_extChartAt_source (I := I) x
 
 /-- A neighbourhood of the chart point within the model range on which flat arguments in a
-chart apply: it lies in the chart target, is convex with unique derivatives, and its interior
-accumulates at the chart point. It is the intersection of a small ball with `range I`, so it
-need not be open when `M` has boundary or corners. -/
-theorem exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt {E H M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] (x₀ : M) :
-    ∃ s : Set E, s ⊆ (extChartAt I x₀).target ∧ UniqueDiffOn ℝ s ∧ Convex ℝ s ∧
+chart apply: it lies in the chart target, is convex over `ℝ` with unique derivatives over the
+field of the model, and its interior accumulates at the chart point. It is the intersection of a
+small ball with `range I`, so it need not be open when `M` has boundary or corners. -/
+theorem exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt {𝕜 E H M : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+    (x₀ : M) :
+    ∃ s : Set E, s ⊆ (extChartAt I x₀).target ∧ UniqueDiffOn 𝕜 s ∧ Convex ℝ s ∧
       s ∈ 𝓝[Set.range I] extChartAt I x₀ x₀ ∧ extChartAt I x₀ x₀ ∈ s ∧
       extChartAt I x₀ x₀ ∈ closure (interior s) := by
   obtain ⟨ε, hε, hsub⟩ : ∃ ε > 0, Metric.ball (extChartAt I x₀ x₀) ε ∩ Set.range I ⊆
@@ -1202,22 +1202,22 @@ section ClosedBall
 
 open Metric Set
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {x : M}
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  {x : M}
 
-/-- Around a point `x` of an open set `U` of a boundaryless manifold, some bump function in the
-chart at `x` has its closed outer ball inside the chart target, with image under the inverse chart
-inside `U`. -/
-theorem exists_contDiffBump_extChartAt_subset [BoundarylessManifold I M] {U : Set M}
-    (hU : IsOpen U) (hx : x ∈ U) :
+/-- Around an interior point `x` of a manifold, some bump function in the chart at `x` has its
+closed outer ball inside the chart target, with image under the inverse chart inside a given
+neighbourhood `U` of `x`. -/
+theorem exists_contDiffBump_extChartAt_subset (hx : I.IsInteriorPoint x) {U : Set M}
+    (hU : U ∈ 𝓝 x) :
     ∃ ρ : ContDiffBump (extChartAt I x x),
       closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target ∧
         (extChartAt I x).symm '' closedBall (extChartAt I x x) ρ.rOut ⊆ U := by
   have hU' : (extChartAt I x).symm ⁻¹' U ∈ 𝓝 (extChartAt I x x) :=
-    (continuousAt_extChartAt_symm x).preimage_mem_nhds
-      (by rw [extChartAt_to_inv]; exact hU.mem_nhds hx)
+    (continuousAt_extChartAt_symm x).preimage_mem_nhds (by rwa [extChartAt_to_inv])
   have ht : (extChartAt I x).target ∈ 𝓝 (extChartAt I x x) :=
-    mem_interior_iff_mem_nhds.1 ((I.isInteriorPoint_iff).1 BoundarylessManifold.isInteriorPoint)
+    mem_interior_iff_mem_nhds.1 ((I.isInteriorPoint_iff).1 hx)
   obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem ht hU')
   have hball : closedBall (extChartAt I x x) (r / 2) ⊆
       (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U :=
@@ -1227,9 +1227,9 @@ theorem exists_contDiffBump_extChartAt_subset [BoundarylessManifold I M] {U : Se
   exact (hball hp).2
 
 /-- The image under the inverse chart of a closed ball in the chart target is compact. -/
-theorem isCompact_extChartAt_symm_image_closedBall [FiniteDimensional ℝ E] {r : ℝ}
-    (hr : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target) :
-    IsCompact ((extChartAt I x).symm '' closedBall (extChartAt I x x) r) :=
+theorem isCompact_extChartAt_symm_image_closedBall [ProperSpace E] {c : E} {r : ℝ}
+    (hr : closedBall c r ⊆ (extChartAt I x).target) :
+    IsCompact ((extChartAt I x).symm '' closedBall c r) :=
   (isCompact_closedBall _ _).image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hr)
 
 end ClosedBall
@@ -1351,18 +1351,6 @@ theorem isOpen_extend_target_inter_preimage [I.Boundaryless] (φ : OpenPartialHo
     IsOpen ((φ.extend I).target ∩ (φ.extend I).symm ⁻¹' U) :=
   (φ.continuousOn_extend_symm (I := I)).isOpen_inter_preimage (φ.isOpen_extend_target (I := I)) hU
 
-/-- Continuity of `ψ.extend I' ∘ u ∘ (φ.extend I).symm` on subsets of the chart overlap domain. -/
-theorem continuousOn_extend_comp_symm {𝕜' E' H' N : Type*} [NontriviallyNormedField 𝕜']
-    [NormedAddCommGroup E'] [NormedSpace 𝕜' E'] [TopologicalSpace H']
-    {I' : ModelWithCorners 𝕜' E' H'} [TopologicalSpace N]
-    (φ : OpenPartialHomeomorph M H) (ψ : OpenPartialHomeomorph N H') {u : M → N} {s : Set M}
-    (hc : ContinuousOn u s)
-    {W : Set E} (hW : W ⊆ (φ.extend I).target ∩ (φ.extend I).symm ⁻¹' (s ∩ u ⁻¹' ψ.source)) :
-    ContinuousOn (ψ.extend I' ∘ u ∘ (φ.extend I).symm) W :=
-  ((ψ.continuousOn_extend (I := I')).mono ψ.extend_source.ge).comp
-    (hc.comp ((φ.continuousOn_extend_symm (I := I)).mono (hW.trans Set.inter_subset_left))
-      fun _ hw ↦ (hW hw).2.1) fun _ hw ↦ (hW hw).2.2
-
 end Extend
 
 section ExtendTrans
@@ -1426,10 +1414,8 @@ theorem coe_symm_extendTrans_refl :
 is the chart itself. -/
 @[simp]
 theorem extendTrans_modelWithCornersSelf_refl (e : OpenPartialHomeomorph M E) :
-    e.extendTrans 𝓘(𝕜, E) (Homeomorph.refl E) = e := by
-  refine OpenPartialHomeomorph.ext _ _ (fun w ↦ ?_) (fun v ↦ ?_) (extendTrans_source _ _ _)
-  · simp
-  · simp
+    e.extendTrans 𝓘(𝕜, E) (Homeomorph.refl E) = e :=
+  OpenPartialHomeomorph.ext _ _ (fun _ ↦ by simp) (fun _ ↦ by simp) (extendTrans_source _ _ _)
 
 /-- The transition map between two charts `c.extendTrans I Ψ` is `C^m` when `c` runs over the
 maximal atlas of `M` and `Ψ` over homeomorphisms that are `C^m` with `C^m` inverses. -/
