@@ -582,12 +582,12 @@ noncomputable def gradedOppositeStrictHom (h : IsDGAlgebra G.piece d) :
     rw [AInfinityAlgebra.op_grading, IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading,
       InternalGrading.ofDecomposition_piece] at ha
     rw [IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece,
-      LinearEquiv.coe_coe, GradedOpposite.opLinearEquiv_apply]
+      LinearEquiv.coe_toLinearMap, GradedOpposite.opLinearEquiv_apply]
     exact (GradedOpposite.op_mem_piece_iff G p a).2 ha
   map_m' n := by
     refine InternalGrading.multilinearMap_ext (fun _ : Fin n ↦ G) fun e x hx ↦ ?_
     rw [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply]
-    simp only [LinearEquiv.coe_coe, GradedOpposite.opLinearEquiv_apply]
+    simp only [LinearEquiv.coe_toLinearMap, GradedOpposite.opLinearEquiv_apply]
     rcases n with _ | _ | _ | n
     · simp
     · rw [AInfinityAlgebra.op_m_one, IsNonUnitalDGAlgebra.toAInfinityAlgebra_m_one_apply,
@@ -613,7 +613,7 @@ noncomputable def gradedOppositeStrictHom (h : IsDGAlgebra G.piece d) :
 @[simp]
 theorem gradedOppositeStrictHom_apply (h : IsDGAlgebra G.piece d) (a : A) :
     h.gradedOppositeStrictHom a = GradedOpposite.op G a := by
-  rw [gradedOppositeStrictHom, AInfinityStrictHom.coe_mk, LinearEquiv.coe_coe,
+  rw [gradedOppositeStrictHom, AInfinityStrictHom.coe_mk, LinearEquiv.coe_toLinearMap,
     GradedOpposite.opLinearEquiv_apply]
 
 /-- The strict morphism `gradedOppositeStrictHom` is bijective, so it is an isomorphism of `A∞`

@@ -7,10 +7,14 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ApproximateIdentity
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
+import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # Compactly supported higher-order Sobolev functions
@@ -26,6 +30,13 @@ expanding smooth cutoffs approximates it in `W^{k,p}(Ω)` by elements vanishing 
 `Ω` outside compact subsets of `E`. Combined with Meyers–Serrin smooth density on `Ω`, such
 bounded-support elements are dense in `W^{k,p}(Ω)` without any boundedness or boundary regularity
 assumption on `Ω` (`TauCeti.Wkp.dense_exists_isCompact_value_ae_eq_zero`).
+
+Away from the boundary every element of `W^{k,p}(Ω)` is a whole-space Sobolev function: on an open
+set `Q` with compact closure inside `Ω` it agrees with an element of `W^{k,p}(E)`, its product with
+a smooth cutoff extended by zero (`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`). This
+extension is bounded from `W^{k,p}(Ω)` to `W^{k,p}(E)`, by the closed graph estimate
+`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`. Since the cutoff takes values in
+`[0, 1]`, it keeps every almost-everywhere bound `|u| ≤ R` on `Ω` with `R ≥ 0`.
 
 ## References
 
@@ -210,6 +221,66 @@ theorem dense_exists_isCompact_value_ae_eq_zero (hp : p ≠ ∞) (k : ℕ) :
   have hcl := closure_minimal hsub isClosed_closure
   rw [(dense_contDiffOn_representatives (mu := mu) (Omega := Omega) hp k).closure_eq] at hcl
   exact hcl (mem_univ u)
+
+/-- **Localization away from the boundary.** Let `Q` be open with compact closure inside `Ω`. Every
+element `u` of `W^{k,p}(Ω)` agrees on `Q` with an element `g` of `W^{k,p}(E)`: the product of `u`
+with a smooth cutoff equal to `1` near `closure Q`, extended by zero. No regularity of `∂Ω` is
+assumed. The extension is bounded: `‖g‖ ≤ C ‖u‖` for a constant `C ≥ 0` independent of `u`. The
+cutoff takes values in `[0, 1]`, so `|g| ≤ R` almost everywhere on `E` whenever `|u| ≤ R` almost
+everywhere on `Ω` and `R ≥ 0`. -/
+theorem exists_value_ae_eq_of_isCompact_closure {Q : Opens E}
+    (hQc : IsCompact (closure (Q : Set E))) (hQΩ : closure (Q : Set E) ⊆ Omega) (k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : Wkp mu Omega p k, ∃ g : Wkp mu ⊤ p k,
+      (value k g : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] value k u ∧ ‖g‖ ≤ C * ‖u‖ ∧
+      ∀ R : ℝ, 0 ≤ R → (∀ᵐ x ∂mu.restrict Omega, ‖value k u x‖ ≤ R) →
+        ∀ᵐ x ∂mu, ‖value k g x‖ ≤ R := by
+  obtain ⟨ψ, hψ, hψr, hψ1, hψc, hψΩ⟩ :=
+    hQc.exists_contDiff_cutoff_eventuallyEq_one Omega.isOpen hQΩ
+  have hψn (x : E) : ‖ψ x‖ ≤ 1 := by
+    obtain ⟨h₀, h₁⟩ := hψr (mem_range_self x)
+    rwa [Real.norm_of_nonneg h₀]
+  have hΩ : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
+  have hind {f f' : E → ℝ} (h : f =ᵐ[mu.restrict Omega] f') : (Omega : Set E).indicator f =ᵐ[
+      mu.restrict ((⊤ : Opens E) : Set E)] (Omega : Set E).indicator f' := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using
+      (ae_eq_restrict_iff_indicator_ae_eq hΩ).1 h
+  -- Each `1_Ω ψ u` is the value of an element of `W^{k,p}(E)`.
+  have hext (u : Wkp mu Omega p k) : ∃ g : Wkp mu ⊤ p k, (value k g : E → ℝ) =ᵐ[
+      mu.restrict ((⊤ : Opens E) : Set E)] (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    obtain ⟨u', hu'⟩ := exists_value_ae_eq_mul_of_hasCompactSupport k hψ hψc u
+    obtain ⟨g, hg⟩ := exists_value_ae_eq_indicator_of_isClosed (V := ⊤) (isClosed_tsupport ψ)
+      (inter_subset_right.trans hψΩ) k u' (by
+        filter_upwards [hu'] with x hx hxK
+        rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
+    exact ⟨g, hg.trans (hind hu')⟩
+  -- The map `u ↦ 1_Ω ψ u` is continuous `W^{k,p}(Ω) → Lᵖ(E)`: take the value, multiply by the
+  -- bounded function `ψ` and extend by zero. So the closed graph estimate applies.
+  let T : Wkp mu Omega p k →L[ℝ] Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E)) :=
+    (extendByZeroLpₗᵢ ℝ mu hΩ.nullMeasurableSet (subset_univ _)).toContinuousLinearMap.comp
+      ((Lp.multiplicationOperator (linftyOfContinuousOn mu hψ.continuous.continuousOn hΩ
+        ⟨1, fun x _ ↦ hψn x⟩)).comp (valueL k))
+  have hT (u : Wkp mu Omega p k) : (T u : E → ℝ) =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
+      (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    refine (coeFn_extendByZeroLpₗᵢ ℝ _ _ _).trans (hind <|
+      (Lp.multiplicationOperator_linftyOfContinuousOn_ae _ _ _ (valueL k u)).trans ?_)
+    simp only [valueL_apply, smul_eq_mul, EventuallyEq.rfl]
+  obtain ⟨C, hC⟩ := exists_norm_le_of_forall_exists_value_ae_eq _ fun u ↦
+    (hext u).imp fun _ hg ↦ hg.trans (hT u).symm
+  refine ⟨max C 0, le_max_right _ _, fun u ↦ ?_⟩
+  obtain ⟨g, hg, hgC⟩ := hC u
+  have hg' : value k g =ᵐ[mu] (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hg.trans (hT u)
+  have hQ : (Q : Set E) ⊆ Omega := subset_closure.trans hQΩ
+  refine ⟨g, ?_, hgC.trans (by gcongr; exact le_max_left _ _), fun R hR0 hR ↦ ?_⟩
+  · filter_upwards [ae_restrict_of_ae hg', ae_restrict_mem Q.isOpen.measurableSet] with x h₁ hxQ
+    rw [h₁, indicator_of_mem (hQ hxQ), (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
+  -- Off `Ω` the extension vanishes; on `Ω` its value is `ψ u` with `|ψ| ≤ 1`.
+  filter_upwards [hg', (ae_restrict_iff' hΩ).1 hR] with x h₁ h₂
+  rw [h₁]
+  by_cases hx : x ∈ (Omega : Set E)
+  · rw [indicator_of_mem hx, norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hψn x)).trans (h₂ hx)
+  · rwa [indicator_of_notMem hx, norm_zero]
 
 end TauCeti.Wkp
 

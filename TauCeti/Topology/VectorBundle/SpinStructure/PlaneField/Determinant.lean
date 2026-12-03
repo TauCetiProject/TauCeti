@@ -222,7 +222,7 @@ private theorem planeFieldDetLinearMap_mk {x : X} (p : (planeFieldFrameLift s o 
     planeFieldDetLinearMap s o hR hR₁ hF x (AssociatedBundle.mk _ p w) =
       p.val.frame (axisPlaneInclusion (SpinCStructure.LiftDeterminantModel.toComplex w)) := by
   refine AssociatedBundle.descendLinearMap_mk (fun q g w ↦ ?_) p w
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe]
   rw [toComplex_smul_axisSpinCLiftContinuousMonoidHom, frame_smul_axisPlaneInclusion]
 

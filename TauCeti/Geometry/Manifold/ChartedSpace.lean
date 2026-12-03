@@ -19,8 +19,9 @@ representatives transform: under a change of chart, under composition with a con
 between charted spaces, and how punctured neighbourhoods are carried by the inverse chart. These
 are the facts needed to read a local notion of one variable (meromorphy, orders, ...) on a
 charted space in its preferred charts and to check that it is well behaved. Some global properties
-of the model space also pass to the charted space: having no isolated points, being Hausdorff
-locally, and, for a Lindelöf charted space, second countability and smallness.
+of the model space also pass to the charted space: having no isolated points, having no countable
+set with nonempty interior, being Hausdorff locally, and, for a Lindelöf charted space, second
+countability and smallness.
 
 ## Main results
 
@@ -36,6 +37,8 @@ locally, and, for a Lindelöf charted space, second countability and smallness.
   isolated points.
 * `ChartedSpace.isEmpty_of_discreteTopology`: so a nonempty discrete space has no atlas modelled on
   such a space.
+* `ChartedSpace.dense_compl_of_countable`: countable sets have dense complements in a charted
+  space over a model space where they do.
 * `ChartedSpace.exists_opens_mem_t2Space`: a charted space over a Hausdorff model space is locally
   Hausdorff.
 * `ChartedSpace.secondCountable_of_lindelof`: a Lindelöf charted space over a second-countable
@@ -112,6 +115,21 @@ end TauCeti
 theorem ChartedSpace.perfectSpace {H X : Type*} [TopologicalSpace H] [PerfectSpace H]
     [TopologicalSpace X] [ChartedSpace H X] : PerfectSpace X :=
   perfectSpace_iff_forall_not_isolated.2 fun x ↦ (chartAt H x).nhdsNE_neBot (mem_chart_source H x)
+
+/-- Countable sets have dense complements in a charted space whose model space has this property,
+such as a nontrivial real vector space (`Set.Countable.dense_compl`): a nonempty open set read in
+a chart is a nonempty open set of the model space, so it is not covered by the image of a
+countable set. -/
+theorem ChartedSpace.dense_compl_of_countable {H X : Type*} [TopologicalSpace H]
+    [TopologicalSpace X] [ChartedSpace H X] (hH : ∀ t : Set H, t.Countable → Dense tᶜ)
+    {s : Set X} (hs : s.Countable) : Dense sᶜ := by
+  refine dense_iff_inter_open.2 fun U hU ⟨x, hx⟩ ↦ ?_
+  set e := chartAt H x
+  have hxe : x ∈ e.source := mem_chart_source H x
+  obtain ⟨y, ⟨hyt, hyU⟩, hys⟩ := (hH _ (hs.image e)).inter_open_nonempty
+    (e.target ∩ e.symm ⁻¹' U) (e.isOpen_inter_preimage_symm hU)
+    ⟨e x, e.map_source hxe, by simpa [e.left_inv hxe] using hx⟩
+  exact ⟨e.symm y, hyU, fun h ↦ hys ⟨e.symm y, h, e.right_inv hyt⟩⟩
 
 /-- A nonempty discrete space has no atlas modelled on a space without isolated points: every point
 of a charted space over such a space is a limit of other points (`ChartedSpace.perfectSpace`). -/

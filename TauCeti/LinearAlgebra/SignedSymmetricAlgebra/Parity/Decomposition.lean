@@ -829,7 +829,7 @@ theorem map_parityGrading_toSymTensorExterior (k : ZMod 2) :
     (SetLike.one_mem_graded
       (parityGrading (TauCeti.ExteriorAlgebra.integerGrading R (parityGrading G.piece 1))))⟩
   have : SetLike.GradedMul ℬ := ⟨fun _ _ _ _ hu hv =>
-    ((Submodule.map₂_tmul_mul_le _ _ _ _).trans
+    ((Submodule.map₂_mk_mul_map₂_mk _ _ _ _).le.trans
       (Submodule.map₂_le_map₂ le_top (coarsenGrading_mul_le _ _ _ _)))
       (Submodule.mul_mem_mul hu hv)⟩
   have : SetLike.GradedMonoid ℬ := {}
