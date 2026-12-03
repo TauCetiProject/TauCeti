@@ -7,11 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Finiteness.Cardinality
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 
 /-!
-# Density of a finite module in its scalar extensions
+# Density of modules in their scalar extensions
 
 Let `R` be a commutative semiring and `(A i)` a family of topological `R`-algebras, not
 necessarily commutative, such that the diagonal image of `R` is dense in `∏ i, A i`. Then for
@@ -32,6 +33,8 @@ coordinatewise, and the base change of the surjection is a continuous surjection
 
 * `DenseRange.pi_one_tmul`: if `R` is dense in `∏ i, A i`, a finite `R`-module `M` is dense in
   `∏ i, A i ⊗[R] M`.
+* `IsBaseChange.denseRange`: a scalar extension along a dense algebra map has dense range
+  when translations and scalar orbit maps are continuous on the target.
 
 ## References
 
@@ -44,6 +47,8 @@ coordinatewise, and the base change of the surjection is a continuous surjection
 public section
 
 open scoped TensorProduct
+
+section
 
 variable {R : Type*} [CommSemiring R] {ι : Type*} {A : ι → Type*}
   [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] [∀ i, TopologicalSpace (A i)]
@@ -91,3 +96,30 @@ theorem DenseRange.pi_one_tmul (h : DenseRange fun r : R ↦ fun i ↦ algebraMa
     rw [hr, LinearMap.baseChange_tmul]
   rw [DenseRange, ← hπ.range_comp, ← DenseRange, heq]
   exact hdense
+
+end
+
+/-- A base-change map along a dense algebra map has dense range when translations and
+scalar orbit maps are continuous on the target. -/
+theorem IsBaseChange.denseRange {R S V W : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [TopologicalSpace S] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] [Module S W] [IsScalarTower R S W]
+    [TopologicalSpace W] [SeparatelyContinuousAdd W]
+    {f : V →ₗ[R] W} (hf : IsBaseChange S f) (h : DenseRange (algebraMap R S))
+    (hsmul : ∀ w : W, Continuous (fun s : S => s • w)) : DenseRange f := by
+  let C := (AddMonoidHom.mrange f.toAddMonoidHom).topologicalClosure
+  intro w
+  obtain ⟨z, rfl⟩ := hf.equiv.surjective w
+  have hz : hf.equiv z ∈ C := by
+    induction z using TensorProduct.inductionOn with
+    | tmul s v =>
+      rw [hf.equiv_tmul]
+      have hmaps : Set.MapsTo (fun a : S => a • f v) (Set.range (algebraMap R S))
+          (Set.range f) := by
+        rintro _ ⟨r, rfl⟩
+        exact ⟨r • v, by simp only [map_smul, algebraMap_smul]⟩
+      exact hmaps.closure (hsmul (f v)) (h s)
+    | add x y hx hy =>
+      rw [map_add]
+      exact C.add_mem hx hy
+  exact hz
