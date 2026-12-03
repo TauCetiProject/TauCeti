@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -19,6 +20,9 @@ import TauCeti.Data.ENNReal.Inv
 A series in `ℝ≥0∞` with a finite sum has a convergent real-valued series obtained by applying
 `ENNReal.toReal` termwise. The real sum is the `toReal` of the original sum. This converts
 nonnegative mass series into real probability formulas without repeating the finiteness argument.
+In particular, the `ℓ¹` distance `∑' i, |(f i).toReal - (g i).toReal|` of two families of finite
+terms is the `toReal` of `∑' i, (f i - g i + (g i - f i))`, a sum of nonnegative terms that needs
+no summability bookkeeping and is finite when `f` and `g` have finite sums.
 
 Summing the indicator of a set `s` with value one counts its elements: the sum is `s.encard`.
 This is the indicator form of `ENNReal.tsum_set_one`.
@@ -44,6 +48,8 @@ bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
+* `ENNReal.tsum_sub_add_sub_ne_top`, `ENNReal.toReal_tsum_sub_add_sub`: the `ℓ¹` distance of two
+  families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
@@ -67,6 +73,26 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   have hfin : ∑' i, f i ≠ ∞ := by rwa [h.tsum_eq]
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
+
+/-- The sum of the two truncated differences `f i - g i` and `g i - f i` over all `i` is finite
+when `f` and `g` have finite sums. -/
+@[simp]
+theorem ENNReal.tsum_sub_add_sub_ne_top {ι : Type*} {f g : ι → ℝ≥0∞} (hf : ∑' i, f i ≠ ∞)
+    (hg : ∑' i, g i ≠ ∞) : ∑' i, (f i - g i + (g i - f i)) ≠ ∞ := by
+  rw [_root_.tsum_add]
+  exact ENNReal.add_ne_top.2
+    ⟨ne_top_of_le_ne_top hf (_root_.tsum_le_tsum fun _ ↦ tsub_le_self),
+      ne_top_of_le_ne_top hg (_root_.tsum_le_tsum fun _ ↦ tsub_le_self)⟩
+
+/-- For families of finite terms, the sum in `ℝ≥0∞` of the two truncated differences
+`f i - g i` and `g i - f i`, read in `ℝ`, is the `ℓ¹` distance
+`∑' i, |(f i).toReal - (g i).toReal|`. Both sides vanish when the sum is infinite. -/
+theorem ENNReal.toReal_tsum_sub_add_sub {ι : Type*} {f g : ι → ℝ≥0∞} (hf : ∀ i, f i ≠ ∞)
+    (hg : ∀ i, g i ≠ ∞) :
+    (∑' i, (f i - g i + (g i - f i))).toReal = ∑' i, |(f i).toReal - (g i).toReal| := by
+  rw [ENNReal.tsum_toReal_eq fun i ↦
+    ENNReal.add_ne_top.2 ⟨ENNReal.sub_ne_top (hf i), ENNReal.sub_ne_top (hg i)⟩]
+  exact tsum_congr fun i ↦ ENNReal.toReal_sub_add_sub_eq_abs (hf i) (hg i)
 
 /-- A family of finite extended nonnegative reals has finite sum if, outside a finite set of
 indices, it is bounded by a family with finite sum. -/
