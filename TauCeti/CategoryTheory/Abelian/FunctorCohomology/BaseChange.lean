@@ -37,20 +37,20 @@ namespace CategoryTheory.Functor
 
 variable {C : Type u} [Category.{v} C]
 
-/-- The natural `S`-action on the underlying abelian-group functor of `Φ : C ⥤ ModuleCat S`. -/
+/-- The natural `S`-action on the underlying abelian-group functor of `Φ : C ⥤ ModuleCat S`,
+obtained by whiskering `ModuleCat.smulNatTrans S` with `Φ`. -/
 def moduleScalarAction {S : Type*} [Ring S] (Φ : C ⥤ ModuleCat.{w} S) :
     S →+* End (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}) where
-  toFun s := End.of
-    { app c := AddCommGrpCat.ofHom (DistribSMul.toAddMonoidHom (Φ.obj c) s)
-      naturality _ _ f := by ext x; exact ((Φ.map f).hom.map_smul s x).symm }
-  map_one' := End.ext <| by ext c (x : Φ.obj c); exact one_smul S x
-  map_mul' _ _ := End.ext <| by ext c (x : Φ.obj c); exact mul_smul _ _ x
-  map_zero' := End.ext <| by ext c (x : Φ.obj c); exact zero_smul S x
-  map_add' _ _ := End.ext <| by ext c (x : Φ.obj c); exact add_smul _ _ x
+  toFun s := End.of (Φ.whiskerLeft (ModuleCat.smulNatTrans S s).asHom)
+  map_one' := End.ext <| by simp
+  map_mul' _ _ := End.ext <| by simp
+  map_zero' := End.ext <| by ext c; simp
+  map_add' _ _ := End.ext <| by ext c; simp
 
-/-- Evaluation of `moduleScalarAction` on an object and element is scalar multiplication. -/
-theorem moduleScalarAction_app {S : Type*} [Ring S] (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C)
-    (x : Φ.obj c) : (moduleScalarAction Φ s).asHom.app c x = s • x := by rfl
+/-- Evaluation of `moduleScalarAction` on an object is `ModuleCat.smul`. -/
+@[simp]
+theorem moduleScalarAction_app {S : Type*} [Ring S] (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) :
+    (moduleScalarAction Φ s).asHom.app c = ((Φ.obj c).smul s).asHom := by rfl
 
 variable {S : Type w} [CommRing S]
 
@@ -64,16 +64,12 @@ noncomputable def tensorLeftMk {M : Type w} [AddCommGroup M] [Module S M] (m : M
     ext (x : Φ.obj _)
     exact (ModuleCat.MonoidalCategory.whiskerLeft_apply (ModuleCat.of S M) (Φ.map f) m x).symm
 
-/-- Evaluation of `tensorLeftMk` on an object and element is `m ⊗ₜ[S] x`. -/
+/-- Evaluation of `tensorLeftMk` on an object is `y ↦ m ⊗ₜ[S] y`. -/
+@[simp]
 theorem tensorLeftMk_app {M : Type w} [AddCommGroup M] [Module S M] (m : M)
-    (Φ : C ⥤ ModuleCat.{w} S) (c : C) (x : Φ.obj c) :
-    (tensorLeftMk m Φ).app c x = m ⊗ₜ[S] x := by rfl
-
-private theorem freeHomAddEquiv_symm_comp {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
-    {F G : C ⥤ AddCommGrpCat.{w}} (g : F ⟶ G) (x : F.obj A) :
-    (e.freeHomAddEquiv F).symm x ≫ g = (e.freeHomAddEquiv G).symm (g.app A x) :=
-  (e.freeHomAddEquiv G).injective <| by
-    rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+    (Φ : C ⥤ ModuleCat.{w} S) (c : C) :
+    (tensorLeftMk m Φ).app c =
+      AddCommGrpCat.ofHom (TensorProduct.mk S M (Φ.obj c) m).toAddMonoidHom := by rfl
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 
@@ -130,9 +126,8 @@ private noncomputable def freeExtEquiv {Y : C ⥤ Type w} {A : C} (e : Y.Corepre
     (((e.freeHomAddEquiv (Φ ⋙ forget₂ _ _)).symm.trans Ext.addEquiv₀.symm).trans
       (ExtWithAction.toExt _).symm)
     fun s y ↦ (ExtWithAction.toExt _).injective <| by
-      simp only [AddEquiv.trans_apply, AddEquiv.apply_symm_apply, Ext.addEquiv₀_symm_apply,
-        ExtWithAction.toExt_smul, Ext.mk₀_comp_mk₀,
-        freeHomAddEquiv_symm_comp e (moduleScalarAction Φ s).asHom y, moduleScalarAction_app]
+      simp [Ext.addEquiv₀_symm_apply, ExtWithAction.toExt_smul, Ext.mk₀_comp_mk₀,
+        e.freeHomAddEquiv_symm_comp, ModuleCat.smul]
 
 private theorem toExt_freeExtEquiv {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
     (Φ : C ⥤ ModuleCat.{w} S) (x : Φ.obj A) :
@@ -153,21 +148,19 @@ theorem bijective_extBaseChange_free {Y : C ⥤ Type w} [Y.IsCorepresentable]
     have hsq : (extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0).comp
         (e₁.lTensor M).toLinearMap = e₂.toLinearMap := by
       refine TensorProduct.ext' fun m y ↦ (ExtWithAction.toExt _).injective ?_
-      let z : (Φ ⋙ tensorLeft (ModuleCat.of S M)).obj A := m ⊗ₜ[S] y
-      have h : ExtWithAction.toExt _ (extBaseChange.{t} M _ Φ 0 (m ⊗ₜ[S] e₁ y)) =
-          ExtWithAction.toExt _ (e₂ z) := by
-        rw [extBaseChange_tmul, toExt_freeExtEquiv, toExt_freeExtEquiv, Ext.mk₀_comp_mk₀,
-          freeHomAddEquiv_symm_comp e (tensorLeftMk m Φ) y]
-        exact congrArg (Ext.mk₀ ∘ (e.freeHomAddEquiv _).symm) (tensorLeftMk_app m Φ A y)
-      exact h
-    have hsq' : extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0 ∘ e₁.lTensor M = e₂ :=
-      congrArg DFunLike.coe hsq
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.lTensor_tmul, extBaseChange_tmul, toExt_freeExtEquiv,
+        toExt_freeExtEquiv e (Φ ⋙ tensorLeft (ModuleCat.of S M)) (m ⊗ₜ[S] y),
+        Ext.mk₀_comp_mk₀, e.freeHomAddEquiv_symm_comp (tensorLeftMk m Φ) y]
+      simp [tensorLeftMk_app]
+    have hsq' : extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0 ∘ e₁.lTensor M = e₂ := by
+      rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, hsq, LinearEquiv.coe_toLinearMap]
     exact ((e₁.lTensor M).bijective.of_comp_iff _).mp (hsq' ▸ e₂.bijective)
   | succ n =>
     have hsub (Ψ : C ⥤ ModuleCat.{w} S) :
         Subsingleton (ExtWithAction (moduleScalarAction Ψ) (Y ⋙ AddCommGrpCat.free) (n + 1)) :=
-      ⟨fun _ _ ↦ (ExtWithAction.toExt _).injective <|
-        (Ext.eq_zero_of_projective _).trans (Ext.eq_zero_of_projective _).symm⟩
+      have := Ext.subsingleton_of_projective (Y ⋙ AddCommGrpCat.free) (Ψ ⋙ forget₂ _ _) n
+      (ExtWithAction.toExt _).toEquiv.subsingleton
     have := hsub Φ; have := hsub (Φ ⋙ tensorLeft (ModuleCat.of S M))
     exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
 
