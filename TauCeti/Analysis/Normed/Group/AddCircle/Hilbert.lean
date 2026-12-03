@@ -30,7 +30,7 @@ namespace TauCeti
 /-- The scaled cosecant forms tend to the real-line Hilbert form as the scale tends to zero
 from above. With division totalized at zero, no distinctness hypothesis is needed for this
 limit: a repeated frequency gives zero in both forms. -/
-theorem tendsto_sum_pi_mul_div_sin {ι : Type*} (s : Finset ι) (freq : ι → ℝ) (u : ι → ℂ) :
+theorem tendsto_pi_mul_sum_div_sin {ι : Type*} (s : Finset ι) (freq : ι → ℝ) (u : ι → ℂ) :
     Tendsto (fun t : ℝ ↦ (↑(π * t) : ℂ) *
       ∑ i ∈ s, ∑ j ∈ s, u i * star (u j) / (↑(Real.sin (π * (t * freq i - t * freq j))) : ℂ))
       (𝓝[>] 0) (𝓝 (∑ i ∈ s, ∑ j ∈ s, u i * star (u j) / (↑(freq i - freq j) : ℂ))) := by
@@ -69,7 +69,7 @@ theorem norm_sum_div_sub_le_of_cosecant {ι : Type*} (s : Finset ι) {C : ℝ} (
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ |freq i - freq j|) :
     ‖∑ i ∈ s, ∑ j ∈ s, u i * star (u j) / (↑(freq i - freq j) : ℂ)‖ ≤
       (π * C) * ∑ i ∈ s, ‖u i‖ ^ 2 / δ i := by
-  refine le_of_tendsto (tendsto_sum_pi_mul_div_sin s freq u).norm ?_
+  refine le_of_tendsto (tendsto_pi_mul_sum_div_sin s freq u).norm ?_
   have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ i ∈ s, ∀ j ∈ s, |t * freq i - t * freq j| < 1 / 2 := by
     refine (s.eventually_all.mpr fun i _ ↦ s.eventually_all.mpr fun j _ ↦ ?_)
     have hcont : Continuous fun t : ℝ ↦ |t * freq i - t * freq j| := by fun_prop
