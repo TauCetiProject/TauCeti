@@ -30,26 +30,12 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
 
-private theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
-  have hL : 64 ≤ log (D.b : ℝ) := (le_max_left _ _).trans
-    ((P.max_le_constantBound vacuumBound).trans (P.constantBound_le_log vacuumBound D.constant_le))
-  have h : (3 : ℝ) ^ 8 ≤ x := calc
-    _ ≤ (64 : ℝ) ^ 3 := by norm_num
-    _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
-    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
-  exact_mod_cast h
-
 /-- At admissible scales the dyadic chain length is bounded by the short cutoff. -/
 theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ x := by
   have hx := D.three_pow_eight_le_cutoff
   have hx₄ : 4 ≤ x := by omega
-  have h₄ : (4 : ℝ) ≤ x := by exact_mod_cast hx₄
-  have h : (2 : ℝ) ^ D.e ≤ x := D.length_mem.2.trans (by
-    apply le_of_pow_le_pow_left₀ two_ne_zero (Nat.cast_nonneg x)
-    rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]
-    nlinarith only [mul_le_mul_of_nonneg_right h₄ (Nat.cast_nonneg x)])
-  exact_mod_cast h
+  apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
+  exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
 /-- The dyadic chain length is at most the target rank. -/
 theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
