@@ -48,6 +48,8 @@ for `Nat.card`.
 * `Subgroup.sum_card_quotToDoubleCoset`: the sizes of the double cosets add up to `|G|`.
 * `Subgroup.sum_card_quotToDoubleCoset_div_card_eq_index`: the numbers `|HgK| / |H|` add up
   to the index of `H`.
+* `Subgroup.natCard_doubleCosetQuotient_bot`: `H \ G / ⊥` has as many elements as the index
+  of `H`.
 * `Subgroup.card_filter_mul_eq_natCard_inf`: each fibre of `(h, k) ↦ h * k` on `H × K` over its
   image has `|H ⊓ K|` elements.
 * `Subgroup.sum_sum_mul_eq_natCard_inf_nsmul_sum`: the weighted form of the size formula for the
@@ -229,6 +231,13 @@ theorem sum_card_quotToDoubleCoset_div_card_eq_index [Finite G] (H K : Subgroup 
   simp only [mul_inv_rev, inv_coe_set, ← mul_assoc]
   rw [Subgroup.card_mul_eq_card_subgroup_mul_card_quotient]
   exact dvd_mul_right _ _
+
+/-- **Double cosets with a trivial right subgroup are right cosets**: the double cosets
+`H \ G / ⊥` are the right cosets of `H`, so there are as many as the index of `H`. -/
+theorem natCard_doubleCosetQuotient_bot (H : Subgroup G) :
+    Nat.card (DoubleCoset.Quotient (H : Set G) ((⊥ : Subgroup G) : Set G)) = H.index := by
+  rw [DoubleCoset.right_bot_eq_right_quot, Subgroup.index,
+    Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel H)]
 
 /-- **Fibres of multiplication on a product of two subgroups.** The pairs `(h, k) ∈ H × K` with
 `h * k = h₀ * k₀` are the `(h₀ * c, c⁻¹ * k₀)` with `c ∈ H ⊓ K`, so there are `|H ⊓ K|` of
