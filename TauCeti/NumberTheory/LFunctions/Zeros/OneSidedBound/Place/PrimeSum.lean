@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeSumBounds
 
 /-!
 # Capped prime sums at cyclotomic places
@@ -21,6 +24,14 @@ sum with a single cutoff. A common lower bound on the weights shows when enlargi
 the ambient cutoff does not change the sum. This lets the same finite sum be used
 at the full order and at smaller derivative orders.
 
+The sum is nonnegative for arbitrary real orders and caps.
+`Parameters.placePrimeSum_mem_Icc` applies `sum_prime_weight_mul_max_mem_Icc` to bound
+both the full order and smaller nonnegative derivative orders by the order times the scale.
+For admissible data, `Parameters.primeSum` uses the full cutoff `x * b`.
+The two-cutoff estimate `sum_primeWeight_mul_max_mem_Icc_of_two_cutoffs` gives
+`Parameters.primeSum_le_log_bound`, and `AdmissibleData.four_mul_log_x₁_le_log_b`
+compares the two logarithmic scales in the admissible-data module.
+
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC) at revision `72fead1`.
@@ -29,6 +40,7 @@ The convention is that of `New.Data.primeSum` in
 public section
 
 open Finset
+open scoped NNReal
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -44,7 +56,6 @@ theorem placePrimeSum_def (P : Parameters) (s N : ℕ)
     P.placePrimeSum s N κ y τ =
       ∑ n ∈ Icc 1 N, primeWeight P.d 1 n * max (y / n - κ (P.placeOfInt s (-(n : ℤ)) * τ)) 0 :=
   (rfl)
-
 /-- At order zero, nonnegative cap weights give no contribution. -/
 @[simp] theorem placePrimeSum_zero (P : Parameters) {s : ℕ} (N : ℕ)
     {κ : (ZMod (P.q₁ s))ˣ → ℝ} (hκ : ∀ τ, 0 ≤ κ τ) (τ : (ZMod (P.q₁ s))ˣ) :
@@ -98,5 +109,61 @@ theorem placePrimeSum_eq_of_le_cutoff (P : Parameters) {s N M : ℕ}
     rw [mul_comm c]
     exact hy.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hN) hc)
   rw [max_eq_right (sub_nonpos.mpr (hc'.trans (hκ _))), mul_zero]
+
+/-- If the caps limit contributing prime powers to `X` and the scale `c` dominates
+`4 * Real.log X`, the sum at nonnegative order `y` lies in `[0, y * c]`.
+This is the place-wise estimate of `New.Data.primeSum_mem_Icc` in
+[grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem placePrimeSum_mem_Icc (P : Parameters) {s N : ℕ}
+    {κ : (ZMod (P.q₁ s))ˣ → ℝ} {y X c : ℝ} (τ : (ZMod (P.q₁ s))ˣ)
+    (hy : 0 ≤ y) (hX : 1 ≤ X) (hc : 4 * Real.log X ≤ c)
+    (hcap : ∀ n ∈ Icc 1 N, y ≤ X * κ (P.placeOfInt s (-(n : ℤ)) * τ)) :
+    P.placePrimeSum s N κ y τ ∈ Set.Icc 0 (y * c) := by
+  have hI : Icc (1 : ℕ) N = Ioc 0 N := by
+    rw [← Icc_add_one_left_eq_Ioc, zero_add]
+  rw [placePrimeSum_def, hI]
+  have hbound := sum_prime_weight_mul_max_mem_Icc hy hX
+    (fun n _ ↦ ⟨primeWeight_nonneg P.d 1 n, primeWeight_le_two_mul_vonMangoldt P.d 1 n⟩)
+    (fun n hn ↦ hcap n (hI.symm ▸ hn))
+  refine ⟨hbound.1, hbound.2.trans ?_⟩
+  calc
+    4 * y * Real.log X = y * (4 * Real.log X) := by ring
+    _ ≤ y * c := mul_le_mul_of_nonneg_left hc hy
+
+/-- The finite prime sum at order `y` for admissible data, with cutoff `x * b`.
+The cap is `b` on the sparse places and `(x * b) / x₁` elsewhere. -/
+noncomputable def primeSum (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℝ :=
+  P.placePrimeSum (22 * D.e) (x * D.b)
+    (fun σ ↦ ↑(if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ)) y τ
+
+/-- Express the admissible-data sum as a capped place prime sum. -/
+theorem primeSum_def (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    P.primeSum D y τ = P.placePrimeSum (22 * D.e) (x * D.b)
+      (fun σ ↦ ↑(if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ)) y τ := (rfl)
+
+/-- The finite prime sum for admissible data is nonnegative, even without restricting `y`. -/
+@[simp] theorem primeSum_nonneg (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    0 ≤ P.primeSum D y τ :=
+  P.placePrimeSum_nonneg _ _ _ _
+
+/-- For admissible data and orders `0 ≤ y ≤ x * b`, the finite prime sum is bounded by
+`4 * y * Real.log x₁`. -/
+theorem primeSum_le_log_bound (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {y : ℝ} (τ : (ZMod (P.q₁ (22 * D.e)))ˣ)
+    (hy : 0 ≤ y) (hyA : y ≤ (x : ℝ) * D.b) :
+    P.primeSum D y τ ≤ 4 * y * Real.log D.x₁ := by
+  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hdiv : D.x₁ ∣ x * D.b :=
+    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+  have hyA' : y ≤ ((x * D.b : ℕ) : ℝ) := by simpa only [Nat.cast_mul] using hyA
+  have hbound := sum_primeWeight_mul_max_mem_Icc_of_two_cutoffs P.d D.bPlaces
+    (fun n σ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * σ) τ hxx₁ hdiv hy hyA'
+  have hI : Icc (1 : ℕ) (x * D.b) = Ioc 0 (x * D.b) := by
+    rw [← Icc_add_one_left_eq_Ioc, zero_add]
+  rw [primeSum_def, placePrimeSum_def, hI]
+  exact hbound.2
 
 end TauCeti.OneSidedBound.Parameters

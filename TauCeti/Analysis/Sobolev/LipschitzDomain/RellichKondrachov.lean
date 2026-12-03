@@ -44,7 +44,8 @@ finite `q`. For `q ≤ p` the inclusion factors through `Lᵖ(Ω)`, as `Ω` has 
 `1/q = (1 - θ)/p + θ/s` with `0 ≤ θ < 1`, so the interpolation inequality
 `‖u‖_{L^q} ≤ ‖u‖_{Lᵖ} ^ (1 - θ) ‖u‖_{L^s} ^ θ` transfers compactness from `Lᵖ(Ω)` to `L^q(Ω)`
 (`IsCompactOperator.of_forall_ae_eq_of_interpolation`). The inequality `1/p - 1/q < 1/n` is
-strict: at `q = p⋆` the inclusion is bounded but not compact.
+strict: at `q = p⋆` the inclusion is bounded but not compact
+(`TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq`).
 
 ## Main declarations
 
@@ -217,8 +218,7 @@ theorem W1p.isCompactOperator_valueL_ball {F : Type*} [NormedAddCommGroup F]
   -- A linear isometry onto `ℝ × (ℝ ∙ ν)ᗮ` for a unit vector `ν` carries the ball onto a ball,
   -- which is a bounded Lipschitz domain.
   obtain ⟨ν, hν⟩ := exists_norm_eq F zero_le_one
-  let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ) :=
-    (orthogonalLineIsometry ν hν).symm.trans (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _)
+  let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ) := (lineOrthogonalIsometry ν hν).symm
   exact W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (Ω := ⟨Metric.ball (e c) r, Metric.isOpen_ball⟩) (isLipschitzDomainWith_ball (e c) hr one_pos)
     Metric.isBounded_ball e.toAffineIsometryEquiv

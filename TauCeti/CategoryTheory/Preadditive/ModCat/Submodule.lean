@@ -11,6 +11,11 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
+import Mathlib.CategoryTheory.Preadditive.Biproducts
+import Mathlib.Order.Bounds.OrderIso
+import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Subobject.Limits
+
 /-!
 # Submodules of a module over a preadditive category
 
@@ -59,6 +64,8 @@ module has a maximal proper subobject.
   for abelian categories (`CategoryTheory.Subobject.isModularLattice`).
 * `TauCeti.ModCat.Submodule.isCompactElement_top`: if `M` is a quotient of a finite sum of
   representable functors, then `⊤` is compact in the submodule lattice of `M`.
+* `TauCeti.ModCat.Submodule.isCoatomic_of_isFinitelyGeneratedFunctor`: the submodule lattice of a
+  finitely generated module is coatomic.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
 
@@ -172,6 +179,11 @@ theorem carrier_sSup (s : Set (Submodule F)) (X : Cᵒᵖ) :
   rfl
 
 @[simp]
+theorem carrier_iSup {ι : Sort*} (S : ι → Submodule F) (X : Cᵒᵖ) :
+    (⨆ i, S i).carrier X = ⨆ i, (S i).carrier X := by
+  rw [iSup, carrier_sSup, iSup_range]
+
+@[simp]
 theorem carrier_sInf (s : Set (Submodule F)) (X : Cᵒᵖ) :
     (sInf s).carrier X = ⨅ S ∈ s, S.carrier X :=
   rfl
@@ -184,11 +196,29 @@ theorem carrier_top (X : Cᵒᵖ) : (⊤ : Submodule F).carrier X = ⊤ :=
 theorem carrier_bot (X : Cᵒᵖ) : (⊥ : Submodule F).carrier X = ⊥ :=
   rfl
 
+/-- Every element lies in the largest submodule. -/
+theorem mem_top {X : Cᵒᵖ} (x : F.obj.obj X) : x ∈ (⊤ : Submodule F).carrier X :=
+  AddSubgroup.mem_top x
+
+/-- An element of the join of two submodules is a sum of an element of each. -/
+theorem mem_sup {S T : Submodule F} {X : Cᵒᵖ} {x : F.obj.obj X} :
+    x ∈ (S ⊔ T).carrier X ↔ ∃ y ∈ S.carrier X, ∃ z ∈ T.carrier X, y + z = x :=
+  AddSubgroup.mem_sup
+
 /-- The submodules of `F` form a complete lattice, with infima and suprema computed pointwise. -/
 instance : CompleteLattice (Submodule F) :=
   carrier_injective.completeLattice _ .rfl .rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun s ↦ funext fun X ↦ by simp [iSup_apply]) (fun s ↦ funext fun X ↦ by simp [iInf_apply])
     rfl rfl
+
+/-- A nonzero submodule has a nonzero element at some object. -/
+theorem exists_ne_zero_of_ne_bot (S : Submodule F) (hS : S ≠ ⊥) :
+    ∃ (X : Cᵒᵖ) (x : S.carrier X), x.val ≠ 0 := by
+  rw [ne_eq, eq_bot_iff, le_def, not_forall] at hS
+  obtain ⟨X, hX⟩ := hS
+  obtain ⟨x, hx⟩ := AddSubgroup.ne_bot_iff_exists_ne_zero.1
+    (by simpa only [carrier_bot, le_bot_iff] using hX)
+  exact ⟨X, x, Subtype.val_injective.ne hx⟩
 
 /-- The submodules of `F` form a modular lattice, since the subgroups of each `F(X)` do. -/
 instance : IsModularLattice (Submodule F) :=
@@ -306,6 +336,13 @@ def ι : S.toModCat ⟶ F :=
 theorem ι_hom_app_apply (X : Cᵒᵖ) (x : S.carrier X) : S.ι.hom.app X x = x :=
   (rfl)
 
+/-- A module map composed with a submodule inclusion acts on the underlying element. -/
+theorem ι_comp_hom_app_apply {G : ModCat.{w} C} (p : F ⟶ G) (X : Cᵒᵖ)
+    (x : S.toModCat.obj.obj X) : (S.ι ≫ p).hom.app X x = p.hom.app X x.val := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
+  exact (ConcreteCategory.comp_apply _ _ x).trans
+    (congrArg (p.hom.app X) (S.ι_hom_app_apply X x))
+
 instance : Mono S.ι := by
   have (X : Cᵒᵖ) : Mono (S.ι.hom.app X) :=
     ConcreteCategory.mono_of_injective _ fun _ _ h ↦ Subtype.ext h
@@ -399,20 +436,19 @@ theorem range_mk_ι_arrow : range (Subobject.mk S.ι).arrow = S := by
   conv_lhs => rw [← S.range_ι, ← Subobject.underlyingIso_arrow S.ι]
   exact range_comp_le _ _
 
-/-- A monomorphism `φ` into `F` and the inclusion of its image are the same subobject of `F`:
-`φ` corestricts to a pointwise bijection onto its image, an isomorphism since `ModCat C` is
-abelian. -/
+/-- The inclusion of the pointwise range represents the categorical image subobject. -/
+theorem mk_range_ι_eq_imageSubobject {A : ModCat.{w} C} (p : A ⟶ F) :
+    Subobject.mk (range p).ι = imageSubobject p := by
+  let e := (range p).lift p le_rfl
+  have h : e ≫ (range p).ι = p := (range p).lift_ι p le_rfl
+  have : Epi e := ((range p).range_comp_ι_eq_iff e).1 (by rw [h])
+  have := strongEpi_of_epi e
+  exact Subobject.mk_eq_imageSubobject_of_mono e _ h
+
+/-- A monomorphism and the inclusion of its pointwise image give the same subobject. -/
 theorem mk_range_ι {A : ModCat.{w} C} (φ : A ⟶ F) [Mono φ] :
-    Subobject.mk (range φ).ι = Subobject.mk φ := by
-  let g := (range φ).lift φ le_rfl
-  have : Mono g := mono_of_mono_fac ((range φ).lift_ι φ le_rfl)
-  have (X : Cᵒᵖ) : Epi (g.hom.app X) := (AddCommGrpCat.epi_iff_surjective _).2 <| by
-    rintro ⟨_, a, rfl⟩
-    exact ⟨a, rfl⟩
-  have : Epi g.hom := NatTrans.epi_of_epi_app _
-  have : Epi g := (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι.epi_of_epi_map this
-  have : IsIso g := isIso_of_mono_of_epi g
-  exact (Subobject.mk_eq_mk_of_comm _ _ (asIso g) ((range φ).lift_ι φ le_rfl)).symm
+    Subobject.mk (range φ).ι = Subobject.mk φ :=
+  (mk_range_ι_eq_imageSubobject φ).trans (imageSubobject_mono φ)
 
 variable (F) in
 /-- The submodules of `F` correspond to the subobjects of `F`: a submodule `S` gives the
@@ -433,7 +469,88 @@ theorem orderIsoSubobject_symm_apply (P : Subobject F) :
     (orderIsoSubobject F).symm P = range P.arrow :=
   (rfl)
 
-variable (F) in
+/-- The pointwise range represents the categorical image subobject. -/
+theorem orderIsoSubobject_range {A : ModCat.{w} C} (p : A ⟶ F) :
+    orderIsoSubobject F (range p) = imageSubobject p :=
+  mk_range_ι_eq_imageSubobject p
+
+/-- If `S ⊔ N = ⊤` and an epimorphism `p` kills `N`, then `p` maps `S` onto its target. -/
+theorem range_ι_comp_eq_top_of_sup_eq_top {S N : Submodule F} (h : S ⊔ N = ⊤)
+    {G : ModCat.{w} C} (p : F ⟶ G) [Epi p] (hp : N.ι ≫ p = 0) : range (S.ι ≫ p) = ⊤ := by
+  rw [range_eq_top_iff, epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top,
+    imageSubobject_mono, ← orderIsoSubobject_apply, eq_top_iff]
+  have hN : orderIsoSubobject F N ≤ kernelSubobject p := le_kernelSubobject _ _ (by
+    rw [orderIsoSubobject_apply, ← Subobject.underlyingIso_hom_comp_eq_mk, Category.assoc, hp,
+      comp_zero])
+  calc ⊤ = orderIsoSubobject F (S ⊔ N) := by rw [h, map_top]
+    _ ≤ _ := by rw [map_sup, sup_comm]; exact sup_le_sup_right hN _
+
+/-- The range of a module map is zero exactly when the map is zero. -/
+@[simp]
+theorem range_eq_bot_iff {A : ModCat.{w} C} (p : A ⟶ F) : range p = ⊥ ↔ p = 0 := by
+  rw [← (orderIsoSubobject F).injective.eq_iff, OrderIso.map_bot, orderIsoSubobject_range,
+    imageSubobject_eq_bot_iff]
+
+/-- For a colimiting cofan, the range of a map from its vertex is the supremum of the ranges of
+its composites with the injections. -/
+theorem range_cofan {ι : Type*} {B : ι → ModCat.{w} C} {c : Cofan B}
+    (hc : IsColimit c) (p : c.pt ⟶ F) :
+    range p = ⨆ i, range (c.inj i ≫ p) := by
+  let e := orderIsoSubobject F
+  have h : IsLUB (e '' Set.range (fun i ↦ range (c.inj i ≫ p))) (e (range p)) := by
+    simpa only [← Set.range_comp', e, orderIsoSubobject_range] using
+      Subobject.isLUB_imageSubobject_cofan hc p
+  exact ((e.isLUB_image').1 h).iSup_eq.symm
+
+/-- The image of a map from a coproduct is generated by the images of its restrictions. -/
+theorem range_sigma {ι : Type*} (B : ι → ModCat.{w} C) [HasCoproduct B] (p : ∐ B ⟶ F) :
+    range p = ⨆ i, range (Sigma.ι B i ≫ p) :=
+  range_cofan (colimit.isColimit (Discrete.functor B)) p
+
+/-- The images of the coproduct inclusions generate the entire module. -/
+@[simp]
+theorem iSup_range_sigma_ι_eq_top {ι : Type*} (B : ι → ModCat.{w} C) [HasCoproduct B] :
+    (⨆ i, range (Sigma.ι B i)) = ⊤ := by
+  simpa only [Category.comp_id] using
+    (range_sigma B (𝟙 (∐ B))).symm.trans ((range_eq_top_iff _).2 inferInstance)
+
+end Submodule
+
+/-- An element of an evaluated module coproduct is zero if all its projections are zero. -/
+theorem eq_zero_of_sigma_π_app_eq_zero {ι : Type*} [DecidableEq ι]
+    (B : ι → ModCat.{w} C) [HasCoproduct B] (X : Cᵒᵖ) (z : (∐ B).obj.obj X)
+    (hz : ∀ i, (Sigma.π B i).hom.app X z = 0) : z = 0 := by
+  let s := DFinsupp.sumAddHom fun i ↦ ((Sigma.ι B i).hom.app X).hom
+  have htop : (⨆ i, (Submodule.range (Sigma.ι B i)).carrier X) = ⊤ := by
+    rw [← Submodule.carrier_iSup, Submodule.iSup_range_sigma_ι_eq_top, Submodule.carrier_top]
+  have hs : Function.Surjective s := by
+    rw [← AddMonoidHom.range_eq_top, eq_top_iff, ← htop]
+    refine iSup_le fun i x hx ↦ ?_
+    obtain ⟨y, rfl⟩ := (Submodule.mem_range (Sigma.ι B i)).1 hx
+    exact ⟨DFinsupp.single i y, DFinsupp.sumAddHom_single _ _ _⟩
+  obtain ⟨y, rfl⟩ := hs z
+  have he (i : ι) :
+      ((Sigma.π B i).hom.app X).hom.comp s = DFinsupp.evalAddMonoidHom i := by
+    dsimp only [s]
+    rw [DFinsupp.comp_sumAddHom]
+    have h : (fun j ↦ ((Sigma.π B i).hom.app X).hom.comp ((Sigma.ι B j).hom.app X).hom) =
+        Pi.single i (AddMonoidHom.id _) := by
+      funext j
+      rw [← AddCommGrpCat.hom_comp, ← NatTrans.comp_app,
+        ← ObjectProperty.FullSubcategory.comp_hom]
+      by_cases hij : j = i
+      · subst j
+        simp [Pi.single_eq_same]
+      · simp [Sigma.ι_π_of_ne _ hij, Pi.single_eq_of_ne hij]
+    rw [h, DFinsupp.sumAddHom_piSingle, AddMonoidHom.id_comp]
+  have hy (i : ι) : y i = 0 := by
+    have hproj : (Sigma.π B i).hom.app X (s y) = y i := DFunLike.congr_fun (he i) y
+    exact hproj.symm.trans (hz i)
+  rw [show y = 0 from DFinsupp.ext hy, map_zero]
+
+namespace Submodule
+
+variable (F : ModCat.{w} C) in
 /-- **The submodules of `F` and the subobjects of `F` form isomorphic orders**, with no change of
 universe. -/
 theorem nonempty_orderIsoSubobject : Nonempty (Submodule F ≃o Subobject F) :=
@@ -464,25 +581,145 @@ theorem range_sigma_preadditiveYoneda {J : Type*} (Y : J → C)
     (q : (⟨∐ fun i ↦ preadditiveYoneda.obj (Y i), (additiveFunctor_iff _).2 inferInstance⟩ :
       ModCat.{v} C) ⟶ M) :
     range q = ⨆ i, spanSingleton ((Sigma.ι _ i ≫ q.hom).app (op (Y i)) (𝟙 (Y i))) := by
-  let T : Submodule M := ⨆ i, spanSingleton ((Sigma.ι _ i ≫ q.hom).app (op (Y i)) (𝟙 (Y i)))
-  refine le_antisymm (le_def.2 ?_) (iSup_le fun i ↦ spanSingleton_le_iff.2 ?_)
-  · let r := Sigma.desc fun i ↦ T.liftHom (Sigma.ι _ i ≫ q.hom) fun X g ↦ by
-      rw [preadditiveYoneda_obj_hom_app_apply _ (X := X.unop) g]
-      exact le_def.1 (le_iSup (fun j ↦ spanSingleton
-        ((Sigma.ι _ j ≫ q.hom).app (op (Y j)) (𝟙 (Y j)))) i) X (mem_spanSingleton.2 ⟨g.op, rfl⟩)
-    have hr : r ≫ T.ι.hom = q.hom := Sigma.hom_ext _ _ fun i ↦ by simp [r]
-    intro X y hy
-    obtain ⟨a, rfl⟩ := (mem_range _).1 hy
-    have h : (r.app X a).val = q.hom.app X a := by
-      rw [← T.ι_hom_app_apply X (r.app X a), ← CategoryTheory.comp_apply, ← NatTrans.comp_app, hr]
-    exact h ▸ (r.app X a).property
-  · refine (mem_range _).2 ⟨(Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j)) i).app _ (𝟙 _), ?_⟩
-    rw [NatTrans.comp_app]
-    exact (CategoryTheory.comp_apply _ _ _).symm
+  let B := fun i ↦ (ModCat.yoneda C).obj (Y i)
+  let K := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
+  let Q : ModCat.{v} C := ⟨∐ fun i ↦ preadditiveYoneda.obj (Y i),
+    (additiveFunctor_iff _).2 inferInstance⟩
+  let c : Cofan B :=
+    Cofan.mk Q (fun i ↦ ObjectProperty.homMk (Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j)) i))
+  have hc : IsColimit c :=
+    isColimitOfReflects K <| (Cofan.isColimitMapCoconeEquiv K B c).symm
+      (colimit.isColimit (Discrete.functor fun i ↦ preadditiveYoneda.obj (Y i)))
+  rw [range_cofan hc q]
+  refine iSup_congr fun i ↦ (range_yoneda (c.inj i ≫ q)).trans ?_
+  simp only [yonedaHomEquiv_apply, c, cofan_mk_inj, ObjectProperty.FullSubcategory.comp_hom,
+    ObjectProperty.homMk_hom]
 
 end
 
 end Submodule
+
+/-! ### Submodules generated by finite rows of arrows -/
+
+/-- The submodule of a representable generated by a finite family of morphisms into its
+representing object. -/
+noncomputable def yonedaSpan {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X) :
+    Subobject ((yoneda C).obj X) :=
+  imageSubobject (biproduct.desc fun j ↦ (yoneda C).map (β j))
+
+/-- The submodule of the right representable at `X` generated by the arrows `β j` out of `X`. -/
+noncomputable def coyonedaSpan {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j) :
+    Subobject ((yoneda Cᵒᵖ).obj (op X)) :=
+  yonedaSpan (C := Cᵒᵖ) (Y := fun j ↦ op (Y j)) fun j ↦ (β j).op
+
+/-- The span is the image of the map from the biproduct of the generating representables. -/
+theorem yonedaSpan_eq {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X) :
+    yonedaSpan β = imageSubobject (biproduct.desc fun j ↦ (yoneda C).map (β j)) :=
+  (rfl)
+
+/-- The span of arrows out of an object is the Yoneda span of their opposites. -/
+theorem coyonedaSpan_eq {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j) :
+    coyonedaSpan β = yonedaSpan (C := Cᵒᵖ) (Y := fun j ↦ op (Y j)) (fun j ↦ (β j).op) :=
+  (rfl)
+
+/-- A map from a representable factors through the span exactly when its representing morphism
+is a sum of composites through the generators. -/
+theorem factors_yonedaSpan_iff {X Z : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X)
+    (f : (yoneda C).obj Z ⟶ (yoneda C).obj X) :
+    (yonedaSpan β).Factors f ↔ ∃ g : ∀ j, Z ⟶ Y j, f = (yoneda C).map (∑ j, g j ≫ β j) := by
+  rw [yonedaSpan_eq]
+  let b := biproduct.desc (fun j ↦ (yoneda C).map (β j))
+  have hsum (g : ∀ j, Z ⟶ Y j) : biproduct.lift (fun j ↦ (yoneda C).map (g j)) ≫ b =
+      (yoneda C).map (∑ j, g j ≫ β j) := by
+    simp only [b, biproduct.lift_desc, Functor.map_sum, Functor.map_comp]
+  constructor
+  · intro hf
+    obtain ⟨k, hk⟩ := Projective.factors ((imageSubobject b).factorThru f hf)
+      (factorThruImageSubobject b)
+    have hkb : k ≫ b = f := by
+      rw [← imageSubobject_arrow_comp b, ← Category.assoc, hk, Subobject.factorThru_arrow]
+    let g (j : Fin n) := (yoneda C).preimage (k ≫ biproduct.π (fun i ↦ (yoneda C).obj (Y i)) j)
+    have hLift : biproduct.lift (fun j ↦ (yoneda C).map (g j)) = k := by
+      apply biproduct.hom_ext
+      intro j
+      rw [biproduct.lift_π]
+      exact (yoneda C).map_preimage _
+    refine ⟨g, ?_⟩
+    rw [← hsum g, hLift, hkb]
+  · rintro ⟨g, rfl⟩
+    rw [← hsum g]
+    exact imageSubobject_factors_comp_self _ _
+
+/-- Each generator factors through the submodule it generates together with the other arrows. -/
+theorem factors_yonedaSpan_map {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X)
+    (j : Fin n) : (yonedaSpan β).Factors ((yoneda C).map (β j)) := by
+  rw [yonedaSpan_eq]
+  simpa only [biproduct.ι_desc] using imageSubobject_factors_comp_self
+    (biproduct.desc fun i ↦ (yoneda C).map (β i)) (biproduct.ι _ j)
+
+/-- The span is the least subobject through which each generating map factors. -/
+theorem yonedaSpan_le_iff {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X)
+    {S : Subobject ((yoneda C).obj X)} :
+    yonedaSpan β ≤ S ↔ ∀ j, S.Factors ((yoneda C).map (β j)) := by
+  refine ⟨fun h j ↦ Subobject.factors_of_le _ h (factors_yonedaSpan_map β j), fun h ↦ ?_⟩
+  rw [yonedaSpan_eq]
+  refine imageSubobject_le _ (biproduct.desc fun j ↦ S.factorThru _ (h j)) ?_
+  apply biproduct.hom_ext'
+  intro j
+  simp
+
+/-- The span corresponds to the supremum of the cyclic submodules generated by the arrows. -/
+theorem range_yonedaSpan_arrow {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X) :
+    Submodule.range (yonedaSpan β).arrow =
+      ⨆ j, Submodule.spanSingleton (yonedaHomEquiv ((yoneda C).map (β j))) := by
+  let S : Submodule ((yoneda C).obj X) :=
+    ⨆ j, Submodule.spanSingleton (yonedaHomEquiv ((yoneda C).map (β j)))
+  apply le_antisymm
+  · apply (S.le_mk_ι_iff _).mp
+    apply (yonedaSpan_le_iff β).mpr
+    intro j
+    have hj : Submodule.range ((yoneda C).map (β j)) ≤ S := by
+      rw [Submodule.range_yoneda]
+      exact le_iSup (fun i ↦ Submodule.spanSingleton (yonedaHomEquiv ((yoneda C).map (β i)))) j
+    exact (Subobject.mk_factors_iff _ _).mpr ⟨S.lift _ hj, S.lift_ι _ _⟩
+  · apply iSup_le
+    intro j
+    rw [← Submodule.range_yoneda, ← Subobject.factorThru_arrow _ _ (factors_yonedaSpan_map β j)]
+    exact Submodule.range_comp_le _ _
+
+/-- A map between right representables factors through the span exactly when its representing
+morphism is a sum of composites starting with the generators. -/
+theorem factors_coyonedaSpan_iff {X Z : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j)
+    (f : (yoneda Cᵒᵖ).obj (op Z) ⟶ (yoneda Cᵒᵖ).obj (op X)) :
+    (coyonedaSpan β).Factors f ↔
+      ∃ g : ∀ j, Y j ⟶ Z, f = (yoneda Cᵒᵖ).map (∑ j, β j ≫ g j).op := by
+  rw [coyonedaSpan_eq, factors_yonedaSpan_iff]
+  constructor
+  · rintro ⟨g, hg⟩
+    exact ⟨fun j ↦ (g j).unop, by simpa only [op_sum, op_comp, Quiver.Hom.op_unop] using hg⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨fun j ↦ (g j).op, by simpa only [op_sum, op_comp] using hg⟩
+
+/-- Each generating arrow induces a map of right representables that factors through the span. -/
+theorem factors_coyonedaSpan_map {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j)
+    (j : Fin n) : (coyonedaSpan β).Factors ((yoneda Cᵒᵖ).map (β j).op) := by
+  rw [coyonedaSpan_eq]
+  exact factors_yonedaSpan_map (C := Cᵒᵖ) (Y := fun j ↦ op (Y j)) (fun j ↦ (β j).op) j
+
+/-- The span of a row out of `X` is the least subobject of the right representable through
+which all the generating maps factor. -/
+theorem coyonedaSpan_le_iff {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j)
+    {S : Subobject ((yoneda Cᵒᵖ).obj (op X))} :
+    coyonedaSpan β ≤ S ↔ ∀ j, S.Factors ((yoneda Cᵒᵖ).map (β j).op) := by
+  rw [coyonedaSpan_eq, yonedaSpan_le_iff]
+
+/-- The span of a row out of `X` corresponds to the supremum of the cyclic submodules of the
+right representable generated by the arrows. -/
+theorem range_coyonedaSpan_arrow {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j) :
+    Submodule.range (coyonedaSpan β).arrow =
+      ⨆ j, Submodule.spanSingleton (yonedaHomEquiv ((yoneda Cᵒᵖ).map (β j).op)) := by
+  rw [coyonedaSpan_eq]
+  exact range_yonedaSpan_arrow (C := Cᵒᵖ) (Y := fun j ↦ op (Y j)) fun j ↦ (β j).op
 
 /-- The subobjects of a `C`-module form a modular lattice, by the instance for any abelian
 category (`CategoryTheory.Subobject.isModularLattice`). -/
@@ -514,16 +751,23 @@ theorem isCompactElement_top [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.ob
   rw [← (range_eq_top_iff q).2 this]
   exact isCompactElement_range_sigma_preadditiveYoneda q
 
+/-- **The submodule lattice of a finitely generated module is coatomic**: `⊤` is compact
+(`Submodule.isCompactElement_top`), so Zorn's lemma applies through
+`CompleteLattice.coatomic_of_top_compact`. -/
+theorem isCoatomic_of_isFinitelyGeneratedFunctor (hM : IsFinitelyGeneratedFunctor M.obj) :
+    IsCoatomic (Submodule M) := by
+  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
+  exact CompleteLattice.coatomic_of_top_compact (isCompactElement_top p)
+
 end Submodule
 
 /-- **A nonzero finitely generated module has a maximal proper subobject.** Its submodule lattice
-is coatomic since `⊤` is compact (`Submodule.isCompactElement_top`, then Zorn's lemma through
-`CompleteLattice.coatomic_of_top_compact`), and `⊥ ≠ ⊤` as the module is nonzero. -/
+is coatomic (`Submodule.isCoatomic_of_isFinitelyGeneratedFunctor`), and `⊥ ≠ ⊤` as the module is
+nonzero. -/
 theorem exists_isCoatom_of_isFinitelyGeneratedFunctor (M : ModCat.{v} C)
     (hM : IsFinitelyGeneratedFunctor M.obj) (h0 : ¬ IsZero M) :
     ∃ N : Subobject M, IsCoatom N := by
-  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
-  have := CompleteLattice.coatomic_of_top_compact (Submodule.isCompactElement_top p)
+  have := Submodule.isCoatomic_of_isFinitelyGeneratedFunctor hM
   obtain h | ⟨N, hN, -⟩ := eq_top_or_exists_le_coatom (⊥ : Submodule M)
   · have : Nontrivial (Subobject M) := Subobject.nontrivial_of_not_isZero h0
     have : Nontrivial (Submodule M) := (Submodule.orderIsoSubobject M).toEquiv.nontrivial

@@ -42,15 +42,22 @@ theorem preimagePairMap_fst :
   rw [preimagePairMap]
   exact TopPair.ofSubsetMap_fst (X := TopCat.of E) _ _
 
+/-- The composite `Φ⁻¹ ∘ Φ` on `E` is homotopic to the identity through maps preserving the
+preimage of any base subset, since the homotopy stays over the base. -/
+theorem invFun_comp_toFun_homotopicWith_mapsTo_preimage :
+    (Φ.invFun.comp Φ.toFun).HomotopicWith (.id E) fun k ↦ Set.MapsTo k (p ⁻¹' S) (p ⁻¹' S) :=
+  let H := Φ.left_inv.some
+  have hS (t : unitInterval) (x : E) (hx : x ∈ p ⁻¹' S) : H (t, x) ∈ p ⁻¹' S := by
+    simpa only [Set.mem_preimage, apply_homotopyWith H t x] using hx
+  ⟨{ H.toHomotopy with prop' := hS }⟩
+
 /-- The composite of the induced pair maps is homotopic to the identity as a map of pairs.
 The homotopy is chosen from the fibre homotopy equivalence, so it preserves the preimage
 of every base subset at every time. -/
 def preimagePairCompHomotopy :
     TopPair.Homotopy (Φ.preimagePairMap S ≫ Φ.symm.preimagePairMap S) (𝟙 _) := by
-  let H := Φ.left_inv.some
-  have hS (t : unitInterval) (x : E) (hx : x ∈ p ⁻¹' S) :
-      H (t, x) ∈ p ⁻¹' S := by
-    simpa only [Set.mem_preimage, apply_homotopyWith H t x] using hx
+  let H := (Φ.invFun_comp_toFun_homotopicWith_mapsTo_preimage S).some
+  have hS (t : unitInterval) (x : E) (hx : x ∈ p ⁻¹' S) : H (t, x) ∈ p ⁻¹' S := H.prop t hx
   have hstart (h : Set.MapsTo (TopCat.ofHom (Φ.invFun.comp Φ.toFun))
       (p ⁻¹' S) (p ⁻¹' S)) :
       Φ.preimagePairMap S ≫ Φ.symm.preimagePairMap S =

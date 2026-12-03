@@ -23,12 +23,18 @@ public import Mathlib.Data.Set.Function
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
+* `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
   containing `K`.
 * `Function.Injective.apply_notMem_pair`: an injective map sends a point other than `b` and `c`
   outside the pair `{f b, f c}`.
+* `Function.eq_of_comp_eq_of_eqOn_compl`: two functions agreeing after precomposition with `f`
+  and outside `Set.range f` are equal.
+* `Function.Injective.extend_mem_of_notMem_image`: extending `f` along an injective map `e`
+  with a fallback taking values in `V` outside `Set.range e` lands in `V` off `e '' K` whenever
+  `Kᶜ ⊆ f ⁻¹' V`.
 * `Function.Injective.val_mem_of_subset_insert`: an injective map into a set `T ⊆ insert z₀ S`
   sends every point other than a preimage of `z₀` into `S`.
 * `Function.Injective.eq_of_apply_eq_of_range_inter_subset_singleton`: if `f` is injective,
@@ -88,11 +94,40 @@ theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
     (hf : Function.Injective f) : f ⁻¹' t = s := by
   rw [← h.image_eq, preimage_image_eq _ hf]
 
+/-- Functions that agree on `s` and both vanish off `s` are equal. -/
+theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
+    (hg : ∀ x ∉ s, g x = 0) : f = g :=
+  funext fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact hfg hx
+    · rw [hf x hx, hg x hx]
+
 end Set
 
 open Set
 
-namespace Function.Injective
+namespace Function
+
+/-- Two functions agreeing after precomposition with `f` and outside `Set.range f` are equal. -/
+theorem eq_of_comp_eq_of_eqOn_compl {ι : Sort*} {α β : Type*} (f : ι → α) {g₁ g₂ : α → β}
+    (h₁ : g₁ ∘ f = g₂ ∘ f) (h₂ : EqOn g₁ g₂ (range f)ᶜ) : g₁ = g₂ :=
+  (eqOn_univ g₁ g₂).mp <| union_compl_self (range f) ▸ (eqOn_range.mpr h₁).union h₂
+
+namespace Injective
+
+/-- Extending `f : α → γ` along an injective map `e : α → β` with fallback `g' : β → γ` lands in
+`V` at every `z ∉ e '' K` provided `Kᶜ ⊆ f ⁻¹' V` and `g'` takes values in `V` outside
+`Set.range e`. -/
+theorem extend_mem_of_notMem_image {α β γ : Type*} {e : α → β} (he : Injective e)
+    (f : α → γ) (g' : β → γ) {V : Set γ} {K : Set α} {z : β}
+    (hKV : Kᶜ ⊆ f ⁻¹' V) (hg' : ∀ y ∉ range e, g' y ∈ V) (hz : z ∉ e '' K) :
+    extend e f g' z ∈ V := by
+  by_cases hze : z ∈ range e
+  · obtain ⟨x, rfl⟩ := hze
+    rw [he.extend_apply]
+    exact hKV fun hx => hz (mem_image_of_mem e hx)
+  · rw [extend_apply' f g' z hze]
+    exact hg' z hze
 
 /-- An injective map fixing every point outside `K` maps `K` into itself. -/
 theorem mapsTo_of_eq_self {α : Type*} {f : α → α} (hf : Injective f) {K : Set α}

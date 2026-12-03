@@ -17,7 +17,9 @@ set under the continuous inverse chart, inside the open chart target. This is th
 counterpart of `MeasurableSet.image_extChartAt`. Likewise the part of the chart target that the
 inverse chart maps into an open set is open (`isOpen_extChartAt_target_inter_preimage`), so
 iterated derivatives within it agree with those within the whole chart target
-(`iteratedFDerivWithin_extChartAt_target_inter_preimage`).
+(`iteratedFDerivWithin_extChartAt_target_inter_preimage`). For any model, in a Hausdorff manifold
+the image under the inverse chart of a compact subset of the chart target is closed
+(`IsCompact.isClosed_extChartAt_symm_image`).
 -/
 
 public section
@@ -52,3 +54,10 @@ theorem iteratedFDerivWithin_extChartAt_target_inter_preimage {F : Type*} [Norme
       iteratedFDerivWithin 𝕜 n g ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) y := by
   rw [iteratedFDerivWithin_of_isOpen n (isOpen_extChartAt_target x) hy.1,
     iteratedFDerivWithin_of_isOpen n (isOpen_extChartAt_target_inter_preimage hU x) hy]
+
+omit [I.Boundaryless] in
+/-- In a Hausdorff manifold, the image under the inverse extended chart at `x` of a compact subset
+`K` of the chart target is closed. -/
+theorem IsCompact.isClosed_extChartAt_symm_image [T2Space M] {K : Set E} (hK : IsCompact K)
+    (x : M) (hKt : K ⊆ (extChartAt I x).target) : IsClosed ((extChartAt I x).symm '' K) :=
+  (hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKt)).isClosed

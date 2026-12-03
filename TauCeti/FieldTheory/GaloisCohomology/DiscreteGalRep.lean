@@ -163,7 +163,7 @@ theorem galRepOfModuleH1Equiv_apply (x : H1 (AbsoluteGaloisGroup F) M) :
     galRepOfModuleH1Equiv R F M x =
       (galRepOfModule R F M).explicitH1AddEquivContinuousCohomologyOfDiscrete
         (explicitMap1 (AbsoluteGaloisGroup F) M (Field.absoluteGaloisGroup F)
-          (galRepOfModule R F M).V (absoluteGaloisGroupRestrictEquiv F)
+          (galRepOfModule R F M).V (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom
           (galRepOfModuleEquiv R F M).toAddMonoidHom continuous_of_discreteTopology
           (fun g m ↦ (galRepOfModuleEquiv_smul R F M g m).trans
             (TopRep.distribMulAction_smul _ g _).symm) x) := by
@@ -188,7 +188,7 @@ theorem galRepOfModuleH2Equiv_apply (x : H2 (AbsoluteGaloisGroup F) M) :
     galRepOfModuleH2Equiv R F M x =
       (galRepOfModule R F M).explicitH2AddEquivContinuousCohomologyOfDiscrete
         (explicitMap2 (AbsoluteGaloisGroup F) M (Field.absoluteGaloisGroup F)
-          (galRepOfModule R F M).V (absoluteGaloisGroupRestrictEquiv F)
+          (galRepOfModule R F M).V (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom
           (galRepOfModuleEquiv R F M).toAddMonoidHom continuous_of_discreteTopology
           (fun g m ↦ (galRepOfModuleEquiv_smul R F M g m).trans
             (TopRep.distribMulAction_smul _ g _).symm) x) := by

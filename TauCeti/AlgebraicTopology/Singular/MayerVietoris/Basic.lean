@@ -54,6 +54,8 @@ of `X`.
 * `TopCat.isIso_biprodDesc_singularHomologyFunctor_map_of_disjoint`: for a cover by two disjoint
   open sets, `Hₙ(U) ⊞ Hₙ(V) ≅ Hₙ(X)`.
 * `TopCat.mayerVietorisδ_naturality`: naturality of the connecting morphism.
+* `TopCat.mayerVietorisδ_coefficient_naturality`: naturality of the connecting morphism in the
+  coefficients.
 
 ## References
 
@@ -397,3 +399,23 @@ lemma mayerVietorisδ_naturality (n m : ℕ) (h : m + 1 = n := by lia) :
   · exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap _ _ f id hf _ _ hfV
 
 end TopCat
+
+/-- **The Mayer–Vietoris connecting morphism `Hₙ(X) ⟶ Hₘ(U ∩ V)` of an open cover is natural in
+the coefficients.** -/
+@[reassoc]
+lemma TopCat.mayerVietorisδ_coefficient_naturality {C : Type u} [Category.{v} C]
+    [HasCoproducts.{w} C] [Abelian C] {R R' : C} (φ : R ⟶ R') {X : TopCat.{w}} {U V : Set X}
+    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ) (n m : ℕ) (h : m + 1 = n) :
+    mayerVietorisδ R hU hV hUV n m h ≫ HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor C).map φ).app (toSSet.obj (of ↥(U ∩ V)))) m =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor C).map φ).app (toSSet.obj X)) n ≫
+        mayerVietorisδ R' hU hV hUV n m h := by
+  -- Both sides are determined on the homology of the singular simplices lying in `U` or in `V`.
+  rw [← cancel_epi (TauCeti.smallSingularHomologyIso R ![U, V] (hU.vecCons hV)
+    ((U.iUnion_vecCons_pair V).trans hUV) n).hom, TauCeti.smallSingularHomologyIso_hom]
+  have hι := congrArg (HomologicalComplex.homologyMap · n)
+    (((SSet.chainComplexFunctor C).map φ).naturality (X.smallSingularSubcomplex ![U, V]).ι)
+  simp only [HomologicalComplex.homologyMap_comp] at hι
+  rw [homologyMap_ι_comp_mayerVietorisδ_assoc R hU hV hUV n m h, reassoc_of% hι,
+    homologyMap_ι_comp_mayerVietorisδ R' hU hV hUV n m h]
+  exact SSet.mayerVietorisδ_coefficient_naturality φ _ n m h

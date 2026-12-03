@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -25,7 +25,8 @@ When `V` carries its module topology, so does `V^ss`
 hence carries the module topology (`IsModuleTopology.instSubmodule`), and quotients and
 finite products preserve it. Then equivalences of the underlying representations are
 automatically continuous, and the statements about `V^ss` transfer to continuous representations:
-`V^ss ≅ V` exactly when `V` is semisimple, and `(V^ss)^ss ≅ V^ss`. Brauer–Nesbitt for
+`V^ss ≅ V` exactly when `V` is semisimple, `(V^ss)^ss ≅ V^ss`, `V^ss ≅ W^ss ⊕ (V/W)^ss` for an
+invariant subspace `W`, and `V^ss` has the determinants of `V`. Brauer–Nesbitt for
 semisimplifications of continuous representations is in
 `TauCeti.RepresentationTheory.Continuous.BrauerNesbitt`.
 
@@ -43,9 +44,22 @@ semisimplifications of continuous representations is in
   when `V` is.
 * `TauCeti.ContinuousRep.charpoly_semisimplification_apply`: `V^ss` and `V` have the same
   characteristic polynomials.
+* `TauCeti.ContinuousRep.trace_semisimplification_apply`: `V^ss` and `V` have the same traces,
+  using `Representation.trace_semisimplification_apply`. Equality of their underlying characters
+  follows by simp using `TauCeti.ContinuousRep.toRepresentation_semisimplification` and
+  `Representation.char_semisimplification`.
 * `TauCeti.ContinuousRep.nonempty_iso_semisimplification_iff`: `V^ss ≅ V` exactly when the
   underlying representation is semisimple.
 * `TauCeti.ContinuousRep.nonempty_iso_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
+* `TauCeti.ContinuousRep.det_semisimplification_apply`: `V^ss` and `V` have the same
+  determinants.
+* `TauCeti.ContinuousRep.nonempty_iso_semisimplification_of_isIrreducible`: an irreducible `V`
+  has `V^ss ≅ V`.
+* `TauCeti.ContinuousRep.nonempty_iso_semisimplification_of_iso`: isomorphic representations have
+  isomorphic semisimplifications.
+* `TauCeti.ContinuousRep.nonempty_iso_semisimplification_prod_of_exact`,
+  `TauCeti.ContinuousRep.nonempty_iso_semisimplification_prod_quotient`: `V^ss ≅ U^ss ⊕ X^ss` for
+  a short exact sequence `0 → U → V → X → 0`, in particular `V^ss ≅ W^ss ⊕ (V/W)^ss`.
 -/
 
 public section
@@ -158,6 +172,19 @@ theorem charpoly_semisimplification_apply (ρ : ContinuousRep Γ k V) (g : Γ) :
     (ρ.semisimplification g).charpoly = (ρ g).charpoly :=
   ρ.toRepresentation.charpoly_semisimplification_apply g
 
+/-- For every `g`, the trace of the action of `g` on `ρ.semisimplification` equals its trace on
+`ρ`. -/
+@[simp]
+theorem trace_semisimplification_apply (ρ : ContinuousRep Γ k V) (g : Γ) :
+    LinearMap.trace k _ (ρ.semisimplification g) = LinearMap.trace k _ (ρ g) :=
+  ρ.toRepresentation.trace_semisimplification_apply g
+
+/-- The semisimplification has the determinants of `ρ`. -/
+@[simp]
+theorem det_semisimplification_apply (ρ : ContinuousRep Γ k V) (g : Γ) :
+    LinearMap.det (ρ.semisimplification g) = LinearMap.det (ρ g) :=
+  ρ.toRepresentation.det_semisimplification_apply g
+
 /-- The underlying representation of the semisimplification is semisimple. -/
 instance isSemisimpleRepresentation_semisimplification (ρ : ContinuousRep Γ k V) :
     ρ.semisimplification.toRepresentation.IsSemisimpleRepresentation :=
@@ -173,6 +200,34 @@ theorem nonempty_iso_semisimplification_iff (ρ : ContinuousRep Γ k V) :
       ⟨e.toRepresentationEquiv⟩,
     fun h ↦ (ρ.toRepresentation.nonempty_equiv_semisimplification_iff.2 h).map Iso.ofEquiv⟩
 
+/-- An irreducible continuous representation is isomorphic to its semisimplification. -/
+theorem nonempty_iso_semisimplification_of_isIrreducible (ρ : ContinuousRep Γ k V)
+    [ρ.toRepresentation.IsIrreducible] : Nonempty (Iso ρ.semisimplification ρ) :=
+  (nonempty_iso_semisimplification_iff ρ).2 inferInstance
+
+variable {U X : Type*} [AddCommGroup U] [Module k U] [FiniteDimensional k U] [TopologicalSpace U]
+  [ContinuousAdd U] [IsModuleTopology k U] [AddCommGroup X] [Module k X]
+  [FiniteDimensional k X] [TopologicalSpace X] [ContinuousAdd X] [IsModuleTopology k X]
+
+/-- **Isomorphic continuous representations have isomorphic semisimplifications.** -/
+theorem nonempty_iso_semisimplification_of_iso {ρ : ContinuousRep Γ k V}
+    {σ : ContinuousRep Γ k U} (e : Iso ρ σ) :
+    Nonempty (Iso ρ.semisimplification σ.semisimplification) :=
+  (Representation.nonempty_equiv_semisimplification_of_equiv e.toRepresentationEquiv).map
+    Iso.ofEquiv
+
+/-- **Semisimplification is additive in short exact sequences of continuous representations**:
+for morphisms `f : U → V` injective and `g : V → X` surjective with `range f = ker g`,
+`V^ss ≅ U^ss ⊕ X^ss`. -/
+theorem nonempty_iso_semisimplification_prod_of_exact {ρ : ContinuousRep Γ k V}
+    {σ : ContinuousRep Γ k U} {τ : ContinuousRep Γ k X} (f : Hom σ ρ) (g : Hom ρ τ)
+    (hf : Function.Injective f) (hg : Function.Surjective g) (hfg : Function.Exact f g) :
+    Nonempty (Iso ρ.semisimplification (σ.semisimplification.prod τ.semisimplification)) := by
+  obtain ⟨e⟩ := Representation.nonempty_equiv_semisimplification_prod_of_exact
+    f.toIntertwiningMap g.toIntertwiningMap hf hg hfg
+  refine ⟨Iso.ofEquiv ?_⟩
+  simpa only [toRepresentation_prod, toRepresentation_semisimplification] using e
+
 end ContinuousAdd
 
 variable [IsTopologicalAddGroup V] [TopologicalSpace k] [IsModuleTopology k V]
@@ -182,6 +237,24 @@ theorem nonempty_iso_semisimplification_semisimplification
     (ρ : ContinuousRep Γ k V) :
     Nonempty (Iso ρ.semisimplification.semisimplification ρ.semisimplification) :=
   (nonempty_iso_semisimplification_iff _).2 inferInstance
+
+/-- **`V^ss ≅ W^ss ⊕ (V/W)^ss`** for an invariant subspace `W` of a continuous representation `V`,
+with the subspace and quotient topologies. -/
+theorem nonempty_iso_semisimplification_prod_quotient (ρ : ContinuousRep Γ k V)
+    (W : Submodule k V) (hW : ∀ g, ∀ x ∈ W, ρ g x ∈ W) :
+    Nonempty (Iso ρ.semisimplification
+      ((ρ.subrepresentation W hW).semisimplification.prod
+        (ρ.quotient W hW).semisimplification)) := by
+  obtain ⟨e⟩ := Subrepresentation.nonempty_equiv_semisimplification_prod_quotient
+    (⟨W, hW⟩ : Subrepresentation ρ.toRepresentation)
+  refine ⟨Iso.ofEquiv ?_⟩
+  simp only [toRepresentation_prod, toRepresentation_semisimplification]
+  -- `simp` cannot rewrite the representations inside the dependent `semisimplification`, so the
+  -- subrepresentation and quotient are unfolded with `rw`. Mathlib's
+  -- `Representation.subrepresentation` and `Subrepresentation.toRepresentation` (and likewise the
+  -- quotients) are the same structure, so `e` then closes the goal up to unfolding.
+  rw [toRepresentation_subrepresentation, toRepresentation_quotient]
+  exact e
 
 end ContinuousRep
 

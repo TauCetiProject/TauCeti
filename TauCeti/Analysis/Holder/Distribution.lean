@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local.ChangeOfVariables
 public import TauCeti.Analysis.Holder.Zygmund.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.ComplexPairing
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -15,6 +17,7 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Multiplication
 import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.Inclusion
 import TauCeti.Analysis.Holder.Localization
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Distributions that are `C^{k,α}` near a point
@@ -55,17 +58,36 @@ The argument for the identification:
   `Distribution.isOpen_setOf_isLocallyCkHolderAt`; every bounded `C^{k,α}` function is one
   (`Distribution.isLocallyCkHolderAt_ofFun`), and for `α ≤ 1` it suffices that `T` is a `C^{k,α}`
   function on an open convex neighbourhood `s ⊆ Ω` of `x`
-  (`Distribution.IsLocallyCkHolderAt.of_contDiffOn`). The notion is
+  (`Distribution.IsLocallyCkHolderAt.of_contDiffOn`, through the bump cutoff
+  `Distribution.exists_bump_smul_ckHolderSpace_of_contDiffOn`). The notion is
   stable under the linear operations (`Distribution.isLocallyCkHolderAt_zero_iff`,
   `Distribution.IsLocallyCkHolderAt.smul`, `Distribution.IsLocallyCkHolderAt.add`,
   `Distribution.IsLocallyCkHolderAt.sub`), smooth multipliers for `α ≤ 1`
   (`Distribution.IsLocallyCkHolderAt.smulLeftCLM`) and lowering the regularity
   (`Distribution.IsLocallyCkHolderAt.mono_exponent`, and `Distribution.IsLocallyCkHolderAt.mono`
   for a target exponent `β ≤ 1`).
+* `Distribution.apply_eq_integral_toCkHolderSpace_of_memBesov_cutoffTempered` and
+  `Distribution.cutoffTempered_eq_smulLeftCLM_toLpTop`: the two steps of the identification below.
+  A cut-off `χ T ∈ 𝒞^{k+α}` represents `T` where `χ = 1`, and if `T` is a `C^{k,α}` function `f`
+  on `U`, then `χ T = χ f` for `χ` supported in `U`.
 * `Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt`: for `0 < α < 1`, being `C^{k,α}`
   near `x` is being `B^{k+α}_{∞,∞}` near `x`. The direction
   `Distribution.IsLocallyCkHolderAt.isLocallyMemBesovAt` holds for every `α`, and
   `Distribution.IsLocallyMemBesovAt.isLocallyCkHolderAt` is the converse.
+* `Distribution.isLocalRegularity_isLocallyCkHolderAt`,
+  `Distribution.isInvariantLocalRegularity_isLocallyCkHolderAt`: being `C^{k,α}` near a point is a
+  notion of local regularity (`Distribution.IsLocalRegularity`), invariant for `0 < α < 1`
+  (`Distribution.IsInvariantLocalRegularity`) through the identification with `B^{k+α}_{∞,∞}`. In
+  particular it is invariant under smooth changes of variables
+  (`Distribution.isLocallyCkHolderAt_compCLMOfOpenPartialHomeomorph_iff`), so it can be read chart
+  by chart on manifolds.
+* `Distribution.exists_ball_eqOn_sum_reCLM_smulRight`: a function whose components in a basis
+  are, near `x`, integration against continuous functions is their recombination near `x`.
+* `Distribution.forall_isLocallyCkHolderAt_ofFun_iff`: a function with values in a
+  finite-dimensional space, continuous near `x`, has all its real components `C^{k,α}` near `x`,
+  as distributions, exactly when it is `C^k` near `x` with `α`-Hölder `k`-th derivative there.
+  This reads distributional Hölder regularity off the function itself, as needed for sections of
+  vector bundles read in charts.
 
 ## References
 
@@ -183,15 +205,20 @@ theorem IsLocallyCkHolderAt.mono (h : T.IsLocallyCkHolderAt k α x) {j : ℕ} {�
     (fun i hi ↦ ⟨‖f‖, f.norm_iteratedFDeriv_apply_le (hi.trans hj)⟩)
     (f.holderWith_iteratedFDeriv_of_le hβ1 hj).memHolder, fun ψ hψ ↦ by simpa using hT ψ hψ⟩
 
-/-- **Local data suffice.** Let `s ⊆ Ω` be an open convex neighbourhood of `x` and `α ≤ 1`. If `T`
-is integration on `s` against a function `f` that is `C^k` on `s`, with derivatives through order
-`k` bounded on `s` and `α`-Hölder `k`-th derivative on `s`, then `T` is `C^{k,α}` near `x`. -/
-theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ≥0} (hs : IsOpen s)
-    (hc : Convex ℝ s) (hxs : x ∈ s) (hsΩ : s ⊆ Ω) (hα : α ≤ 1) (hf : ContDiffOn ℝ k f s)
+/-- **Cutting off local data by a bump.** Let `s` be an open convex neighbourhood of `x` and
+`α ≤ 1`, and let `T` be integration on `s` against a function `f` that is `C^k` on `s`, with
+derivatives through order `k` bounded on `s` and `α`-Hölder `k`-th derivative on `s`. Then there
+are `r > 0` with `ball x r ⊆ s`, a bump `χ` around `x` with support `closedBall x (r / 2)` and an
+element `g = χ f` of `C_b^{k,α}` such that `T` is integration against `g` on `ball x (r / 4)`. -/
+theorem exists_bump_smul_ckHolderSpace_of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ≥0}
+    (hs : IsOpen s) (hc : Convex ℝ s) (hxs : x ∈ s) (hα : α ≤ 1) (hf : ContDiffOn ℝ k f s)
     (hfb : ∀ i ≤ k, ∀ y ∈ s, ‖iteratedFDeriv ℝ i f y‖ ≤ M)
     (hfH : HolderOnWith H α (iteratedFDeriv ℝ k f) s)
     (hT : ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ s → T ψ = ∫ y, ψ y • f y) :
-    T.IsLocallyCkHolderAt k α x := by
+    ∃ r > 0, Metric.ball x r ⊆ s ∧ ∃ χ : ContDiffBump x,
+      tsupport χ = Metric.closedBall x (r / 2) ∧ ∃ g : CkHolderSpace k α E ℂ,
+        (∀ y, g y = χ y • f y) ∧
+          ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ Metric.ball x (r / 4) → T ψ = ∫ y, ψ y • g y := by
   -- A bump `χ` equal to one on `ball x (r / 4)` and supported in `s` turns `f` into
   -- `χ f ∈ C_b^{k,α}`, which agrees with `f` on `ball x (r / 4)`.
   obtain ⟨r, hr, hrs⟩ := Metric.isOpen_iff.1 hs x hxs
@@ -205,8 +232,7 @@ theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ
   let g := CkHolderSpace.cutoff hf χ.contDiff hs hc hχs hα hfb hχb hfH
   have hg (y : E) : g y = χ y • f y :=
     CkHolderSpace.cutoff_apply hf χ.contDiff hs hc hχs hα hfb hχb hfH y
-  refine ⟨Metric.ball x (r / 4), Metric.ball_mem_nhds x (by positivity),
-    (Metric.ball_subset_ball (by linarith)).trans (hrs.trans hsΩ), g, fun ψ hψ ↦ ?_⟩
+  refine ⟨r, hr, hrs, χ, χ.tsupport_eq, g, hg, fun ψ hψ ↦ ?_⟩
   rw [hT ψ (hψ.trans ((Metric.ball_subset_ball (by linarith)).trans hrs))]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
@@ -214,6 +240,20 @@ theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ
   by_cases hy : y ∈ tsupport ψ
   · simp [χ.one_of_mem_closedBall (Metric.ball_subset_closedBall (hψ hy))]
   · simp [image_eq_zero_of_notMem_tsupport hy]
+
+/-- **Local data suffice.** Let `s ⊆ Ω` be an open convex neighbourhood of `x` and `α ≤ 1`. If `T`
+is integration on `s` against a function `f` that is `C^k` on `s`, with derivatives through order
+`k` bounded on `s` and `α`-Hölder `k`-th derivative on `s`, then `T` is `C^{k,α}` near `x`. -/
+theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ≥0} (hs : IsOpen s)
+    (hc : Convex ℝ s) (hxs : x ∈ s) (hsΩ : s ⊆ Ω) (hα : α ≤ 1) (hf : ContDiffOn ℝ k f s)
+    (hfb : ∀ i ≤ k, ∀ y ∈ s, ‖iteratedFDeriv ℝ i f y‖ ≤ M)
+    (hfH : HolderOnWith H α (iteratedFDeriv ℝ k f) s)
+    (hT : ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ s → T ψ = ∫ y, ψ y • f y) :
+    T.IsLocallyCkHolderAt k α x := by
+  obtain ⟨r, hr, hrs, -, -, g, -, hgT⟩ :=
+    exists_bump_smul_ckHolderSpace_of_contDiffOn hs hc hxs hα hf hfb hfH hT
+  exact ⟨Metric.ball x (r / 4), Metric.ball_mem_nhds x (by positivity),
+    (Metric.ball_subset_ball (by linarith)).trans (hrs.trans hsΩ), g, hgT⟩
 
 /-- A smooth multiple `g T` of a distribution `C^{k,α}` near `x` is `C^{k,α}` near `x`, for
 `α ≤ 1`. -/
@@ -243,6 +283,30 @@ theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα 
     ring
   · simp [image_eq_zero_of_notMem_tsupport hy]
 
+/-- **A cut-off distribution in `𝒞^{k+α}` represents the distribution where the cutoff is one.**
+For `0 < α < 1`, let `χ T ∈ 𝒞^{k+α} = B^{k+α}_{∞,∞}` for a test function `χ`. Then on every real
+test function supported in the set where `χ = 1`, `T` is integration against the `C^{k,α}`
+representative of `χ T` (`TauCeti.BesovSpace.toCkHolderSpace`). -/
+theorem apply_eq_integral_toCkHolderSpace_of_memBesov_cutoffTempered {φ : ContDiffBump (0 : E)}
+    (hα0 : 0 < α) (hα1 : α < 1) {χ : 𝓓(Ω, ℂ)}
+    (hχT : (T.cutoffTempered χ).MemBesov φ (k + α) ∞ ∞) {ψ : 𝓓(Ω, ℝ)}
+    (hψ : tsupport ψ ⊆ {y | χ y = 1}) :
+    T ψ = ∫ y, ψ y • BesovSpace.toCkHolderSpace ℂ φ k hα0 hα1 hχT.toBesovSpace y := by
+  set f := BesovSpace.toCkHolderSpace ℂ φ k hα0 hα1 hχT.toBesovSpace
+  have hf : (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, ℂ)) =
+      T.cutoffTempered χ := by
+    rw [BesovSpace.toLpTop_toCkHolderSpace, hχT.toDistr_toBesovSpace]
+  let ψS : 𝓢(E, ℂ) := HasCompactSupport.toSchwartzMap (f := fun y ↦ (ψ y : ℂ))
+    (ψ.hasCompactSupport.comp_left ofReal_zero) (ofRealCLM.contDiff.comp ψ.contDiff)
+  have hψS (y : E) : ψS y = ψ y := HasCompactSupport.toSchwartzMap_toFun _ _ y
+  have hψχ (y : E) : TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM ψ y = χ y * ψS y := by
+    by_cases hy : y ∈ tsupport ψ
+    · simp [hψS, (hψ hy).out]
+    · simp [hψS, image_eq_zero_of_notMem_tsupport hy]
+  rw [← complexPairing_postcompCLM_ofRealCLM, ← cutoffTempered_apply T χ hψχ, ← hf,
+    toTemperedDistribution_toLpTop_apply]
+  simp [hψS, Complex.real_smul]
+
 /-- **Local Hölder–Zygmund regularity gives local Hölder regularity.** For `0 < α < 1`, a complex
 distribution that is `B^{k+α}_{∞,∞}` near `x`, that is locally in the Hölder–Zygmund space
 `𝒞^{k+α}`, is a `C^{k,α}` function near `x`. -/
@@ -250,22 +314,34 @@ theorem IsLocallyMemBesovAt.isLocallyCkHolderAt {φ : ContDiffBump (0 : E)} (hα
     (hα1 : α < 1) (h : T.IsLocallyMemBesovAt φ (k + α) ∞ ∞ x) : T.IsLocallyCkHolderAt k α x := by
   -- `χ T ∈ 𝒞^{k+α}` is a `C^{k,α}` function `f`, and `T = χ T` where `χ = 1`.
   obtain ⟨χ, hχ, hχT⟩ := isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.1 h
-  set f := BesovSpace.toCkHolderSpace ℂ φ k hα0 hα1 hχT.toBesovSpace
-  have hf : (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, ℂ)) =
-      T.cutoffTempered χ := by
-    rw [BesovSpace.toLpTop_toCkHolderSpace, hχT.toDistr_toBesovSpace]
-  refine ⟨{y | χ y = 1} ∩ Ω, inter_mem hχ (Ω.isOpen.mem_nhds h.mem), inter_subset_right, f,
-    fun ψ hψ ↦ ?_⟩
-  let ψS : 𝓢(E, ℂ) := HasCompactSupport.toSchwartzMap (f := fun y ↦ (ψ y : ℂ))
-    (ψ.hasCompactSupport.comp_left ofReal_zero) (ofRealCLM.contDiff.comp ψ.contDiff)
-  have hψS (y : E) : ψS y = ψ y := HasCompactSupport.toSchwartzMap_toFun _ _ y
-  have hψχ (y : E) : TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM ψ y = χ y * ψS y := by
-    by_cases hy : y ∈ tsupport ψ
-    · simp [hψS, (hψ hy).1.out]
-    · simp [hψS, image_eq_zero_of_notMem_tsupport hy]
-  rw [← complexPairing_postcompCLM_ofRealCLM, ← cutoffTempered_apply T χ hψχ, ← hf,
-    toTemperedDistribution_toLpTop_apply]
-  simp [hψS, Complex.real_smul]
+  exact ⟨{y | χ y = 1} ∩ Ω, inter_mem hχ (Ω.isOpen.mem_nhds h.mem), inter_subset_right, _,
+    fun ψ hψ ↦ apply_eq_integral_toCkHolderSpace_of_memBesov_cutoffTempered hα0 hα1 hχT
+      (hψ.trans inter_subset_left)⟩
+
+/-- **Cutting off a distribution that is a `C^{k,α}` function.** If `T` is integration against
+`f ∈ C_b^{k,α}` on the test functions supported in `U`, then for a test function `χ` supported in
+`U` the cut-off distribution `χ T` is the tempered distribution of `χ f`. -/
+theorem cutoffTempered_eq_smulLeftCLM_toLpTop {U : Set E} {f : CkHolderSpace k α E ℂ}
+    (hT : ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ U → T ψ = ∫ y, ψ y • f y) {χ : 𝓓(Ω, ℂ)}
+    (hχU : tsupport χ ⊆ U) :
+    T.cutoffTempered χ = TemperedDistribution.smulLeftCLM ℂ (χ : E → ℂ)
+      (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, ℂ)) := by
+  set χS := TestFunction.toSchwartzMapCLM ℂ χ
+  have hχS : (χS : E → ℂ) = χ := TestFunction.coe_toSchwartzMapCLM χ
+  rw [← hχS]
+  ext g
+  have hsupp : tsupport (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ)
+      (g.smooth ⊤) χ) ⊆ U := by
+    simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.mul_apply']
+    exact tsupport_mul_subset_left.trans hχU
+  rw [smulLeftCLM_apply_apply, toTemperedDistribution_toLpTop_apply, cutoffTempered_def,
+    complexPairing_eq_integral (f.contDiff.continuous.locallyIntegrable.locallyIntegrableOn U)
+      hT hsupp]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [SchwartzMap.smulLeftCLM_apply_apply (SchwartzMap.hasTemperateGrowth χS), hχS]
+  simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.mul_apply', smul_eq_mul,
+    CkHolderSpace.coe_toBoundedContinuousFunction]
 
 /-- **Local Hölder regularity gives local Hölder–Zygmund regularity.** A complex distribution that
 is a `C^{k,α}` function near `x` is `B^{k+α}_{∞,∞}` near `x`, that is locally in the
@@ -278,27 +354,12 @@ theorem IsLocallyCkHolderAt.isLocallyMemBesovAt (φ : ContDiffBump (0 : E))
     isCompact_singleton isOpen_interior
     (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hU)) (interior_subset.trans hUΩ)
   rw [nhdsSet_singleton] at hχ1
-  set χS := TestFunction.toSchwartzMapCLM ℂ χ
-  have hχS : (χS : E → ℂ) = χ := TestFunction.coe_toSchwartzMapCLM χ
-  have heq : T.cutoffTempered χ = TemperedDistribution.smulLeftCLM ℂ (χS : E → ℂ)
-      (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, ℂ)) := by
-    ext g
-    have hsupp : tsupport (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ)
-        (g.smooth ⊤) χ) ⊆ U := by
-      simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.mul_apply']
-      exact tsupport_mul_subset_left.trans (hχU.trans interior_subset)
-    rw [smulLeftCLM_apply_apply, toTemperedDistribution_toLpTop_apply, cutoffTempered_def,
-      complexPairing_eq_integral (f.contDiff.continuous.locallyIntegrable.locallyIntegrableOn U)
-        hT hsupp]
-    refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-    dsimp only
-    rw [SchwartzMap.smulLeftCLM_apply_apply (SchwartzMap.hasTemperateGrowth χS), hχS]
-    simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.mul_apply', smul_eq_mul,
-      CkHolderSpace.coe_toBoundedContinuousFunction]
-  refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨χ, hχ1, heq ▸ ?_⟩
-  exact (BesovSpace.toDistr_ofCkHolderSpace φ k f ▸
-    (BesovSpace.ofCkHolderSpace ℂ φ k α f).memBesov_toDistr).smulLeftCLM
-      fun n _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ n⟩
+  refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨χ, hχ1, ?_⟩
+  have hχS : (TestFunction.toSchwartzMapCLM ℂ χ : E → ℂ) = χ := TestFunction.coe_toSchwartzMapCLM χ
+  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT (hχU.trans interior_subset), ← hχS,
+    ← BesovSpace.toDistr_ofCkHolderSpace φ k f]
+  exact (BesovSpace.ofCkHolderSpace ℂ φ k α f).memBesov_toDistr.smulLeftCLM
+    fun n _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ n⟩
 
 /-- **Local Hölder–Zygmund regularity is local Hölder regularity.** For `0 < α < 1`, a complex
 distribution is `B^{k+α}_{∞,∞}` near `x`, that is locally in the Hölder–Zygmund space
@@ -306,5 +367,122 @@ distribution is `B^{k+α}_{∞,∞}` near `x`, that is locally in the Hölder–
 theorem isLocallyMemBesovAt_iff_isLocallyCkHolderAt (φ : ContDiffBump (0 : E)) (hα0 : 0 < α)
     (hα1 : α < 1) : T.IsLocallyMemBesovAt φ (k + α) ∞ ∞ x ↔ T.IsLocallyCkHolderAt k α x :=
   ⟨IsLocallyMemBesovAt.isLocallyCkHolderAt hα0 hα1, IsLocallyCkHolderAt.isLocallyMemBesovAt φ⟩
+
+variable (k α) in
+/-- Being `C^{k,α}` near a point is a notion of local regularity: it is open and linear. -/
+theorem isLocalRegularity_isLocallyCkHolderAt :
+    IsLocalRegularity fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x ↦ T.IsLocallyCkHolderAt k α x where
+  isOpen_setOf _ T := isOpen_setOf_isLocallyCkHolderAt k α T
+  zero hx := isLocallyCkHolderAt_zero_iff.2 hx
+  add hS hT := hS.add hT
+  smul c hT := hT.smul c
+
+variable (k) in
+/-- For `0 < α < 1`, being `C^{k,α}` near a point is an invariant notion of local regularity: it is
+open, linear, preserved by smooth multiples and pullback along smooth changes of variables, and
+unchanged by restriction to smaller open sets. It is being `B^{k+α}_{∞,∞}` near that point
+(`Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt`), which is invariant
+(`Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt`). -/
+theorem isInvariantLocalRegularity_isLocallyCkHolderAt (hα0 : 0 < α) (hα1 : α < 1) :
+    IsInvariantLocalRegularity
+      fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x ↦ T.IsLocallyCkHolderAt k α x := by
+  have h : (fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x ↦ T.IsLocallyCkHolderAt k α x) =
+      fun Ω T x ↦ T.IsLocallyMemBesovAt (default : ContDiffBump (0 : E)) (k + α) ∞ ∞ x :=
+    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦
+      propext (isLocallyMemBesovAt_iff_isLocallyCkHolderAt _ hα0 hα1).symm
+  exact h ▸ isInvariantLocalRegularity_isLocallyMemBesovAt _ ∞ ∞ _
+
+/-- **Local Hölder regularity is invariant under changes of variables.** For `0 < α < 1`, the
+pullback `e^* T` of a distribution `T` along a smooth change of variables `e` with smooth inverse is
+`C^{k,α}` near `x` exactly when `T` is `C^{k,α}` near `e x`. -/
+theorem isLocallyCkHolderAt_compCLMOfOpenPartialHomeomorph_iff (hα0 : 0 < α) (hα1 : α < 1)
+    {e : OpenPartialHomeomorph E E} {U : Opens E} {he : ContDiffOn ℝ (⊤ : ℕ∞) e e.source}
+    {he' : ContDiffOn ℝ (⊤ : ℕ∞) e.symm e.target} {hU : (U : Set E) ⊆ e.source}
+    {hUΩ : MapsTo e U Ω} (hx : x ∈ U) :
+    (compCLMOfOpenPartialHomeomorph e he he' hU hUΩ T).IsLocallyCkHolderAt k α x ↔
+      T.IsLocallyCkHolderAt k α (e x) :=
+  (isInvariantLocalRegularity_isLocallyCkHolderAt k hα0 hα1).compCLMOfOpenPartialHomeomorph_iff hx
+
+/-! ### Vector-valued functions read through their components -/
+
+section Components
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Reassembling a function from its components.** Let `g` be a function with values in a
+finite-dimensional space `F`, locally integrable on `Ω` and continuous on a neighbourhood of
+`x ∈ Ω`, and let `b = Module.finBasis ℝ F`. If, near `x`, each component `y ↦ b.coord j (g y)` is,
+as a distribution on `Ω`, integration against a continuous function `f j`, then on a ball around
+`x` the function `g` is `y ↦ ∑ j, Re (f j y) • b j`. -/
+theorem exists_ball_eqOn_sum_reCLM_smulRight [FiniteDimensional ℝ F] {g : E → F}
+    (hg : LocallyIntegrableOn g Ω) {U : Set E} (hU : U ∈ 𝓝 x) (hgU : ContinuousOn g U)
+    (hx : x ∈ Ω) {V : Fin (Module.finrank ℝ F) → Set E} (hV : ∀ j, V j ∈ 𝓝 x)
+    {f : Fin (Module.finrank ℝ F) → E → ℂ} (hfc : ∀ j, Continuous (f j))
+    (hf : ∀ j, ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ V j →
+      ofFun Ω (fun y ↦ (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j) (g y) :
+        ℂ)) volume ⊤ ψ = ∫ y, ψ y • f j y) :
+    ∃ r > 0, EqOn g (fun y ↦ ∑ j, reCLM.smulRight (Module.finBasis ℝ F j) (f j y))
+      (Metric.ball x r) := by
+  set b := Module.finBasis ℝ F
+  obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.1
+    (inter_mem (inter_mem hU (Ω.isOpen.mem_nhds hx)) (iInter_mem.2 hV))
+  have hcomp (j) : EqOn (fun y ↦ (b.coord j (g y) : ℂ)) (f j) (Metric.ball x r) := by
+    set T : F →L[ℝ] ℂ := ofRealCLM.comp (LinearMap.toContinuousLinearMap (b.coord j))
+    exact Metric.isOpen_ball.eqOn_of_integral_smul_eq (μ := volume) (fun y hy ↦ (hrV hy).1.2)
+      (T.continuous.comp_continuousOn (hgU.mono fun y hy ↦ (hrV hy).1.1))
+      (hfc j).continuousOn fun ψ hψ ↦
+        (ofFun_apply (T.locallyIntegrableOn_comp hg)).symm.trans
+          (hf j ψ (hψ.trans fun y hy ↦ mem_iInter.1 (hrV hy).2 j))
+  refine ⟨r, hr, fun y hy ↦ ?_⟩
+  conv_lhs => rw [← b.sum_repr (g y)]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp [← hcomp j hy]
+
+/-- **Local `C^{k,α}` regularity through the components.** Let `g` be a function with values in
+a finite-dimensional space `F`, locally integrable on `Ω` and continuous on a neighbourhood of
+`x ∈ Ω`, and let `α ≤ 1`. Every real component `y ↦ v (g y)` of `g`, as a complex distribution on
+`Ω`, is `C^{k,α}` near `x` exactly when `g` is `C^k` on a neighbourhood of `x` on which its `k`-th
+derivative is `α`-Hölder. -/
+theorem forall_isLocallyCkHolderAt_ofFun_iff [FiniteDimensional ℝ F] {g : E → F}
+    (hg : LocallyIntegrableOn g Ω) {U : Set E} (hU : U ∈ 𝓝 x) (hgU : ContinuousOn g U)
+    (hx : x ∈ Ω) (hα : α ≤ 1) :
+    (∀ v : F →L[ℝ] ℝ, (ofFun Ω (fun y ↦ (v (g y) : ℂ)) volume ⊤).IsLocallyCkHolderAt k α x) ↔
+      ∃ N ∈ 𝓝 x, ContDiffOn ℝ k g N ∧ ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDeriv ℝ k g) N := by
+  constructor
+  · intro h
+    -- The components `y ↦ b.coord j (g y)` in a basis `b` agree near `x` with functions
+    -- `f j ∈ C_b^{k,α}`, so near `x` the map `g` is `∑ j, Re (f j y) • b j`.
+    choose V hV _ f hf using fun j ↦
+      h (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))
+    obtain ⟨r, hr, heq⟩ := exists_ball_eqOn_sum_reCLM_smulRight hg hU hgU hx hV
+      (fun j ↦ (f j).contDiff.continuous) hf
+    set A : Fin (Module.finrank ℝ F) → ℂ →L[ℝ] F := fun j ↦ reCLM.smulRight (Module.finBasis ℝ F j)
+    have hcd : ContDiff ℝ k fun y ↦ ∑ j, A j (f j y) :=
+      ContDiff.sum fun j _ ↦ (A j).contDiff.comp (f j).contDiff
+    refine ⟨Metric.ball x r, Metric.ball_mem_nhds x hr, hcd.contDiffOn.congr heq, _,
+      (holderOnWith_iteratedFDeriv_sum_comp_left A (fun j z _ ↦ (f j).contDiff.contDiffAt)
+        fun j ↦ (f j).memHolder_iteratedFDeriv.holderWith.holderOnWith _).congr fun z hz ↦ ?_⟩
+    exact (((heq.eventuallyEq_of_mem (Metric.isOpen_ball.mem_nhds hz)).iteratedFDeriv ℝ
+      k).eq_of_nhds).symm
+  · rintro ⟨N, hN, hgN, L, hL⟩ v
+    -- On a small ball around `x`, the component `v ∘ g` has bounded derivatives and an
+    -- `α`-Hölder `k`-th derivative.
+    set T : F →L[ℝ] ℂ := ofRealCLM.comp v
+    obtain ⟨r, hr, C, hC⟩ :=
+      ((hgN.contDiffAt hN).continuousLinearMap_comp T).exists_ball_bound_iteratedFDeriv
+    obtain ⟨ρ, hρ, hρN⟩ := Metric.mem_nhds_iff.1
+      (inter_mem (inter_mem hN (Ω.isOpen.mem_nhds hx)) (Metric.ball_mem_nhds x hr))
+    refine IsLocallyCkHolderAt.of_contDiffOn (f := fun y ↦ T (g y)) (M := C.toNNReal)
+      Metric.isOpen_ball (convex_ball x ρ) (Metric.mem_ball_self hρ)
+      (fun y hy ↦ (hρN hy).1.2) hα (T.contDiff.comp_contDiffOn (hgN.mono fun y hy ↦ (hρN hy).1.1))
+      (fun i hi y hy ↦ (hC i hi y (hρN hy).2).trans (Real.le_coe_toNNReal C))
+      (T.holderOnWith_iteratedFDeriv_comp_left Metric.isOpen_ball
+        (hgN.mono fun y hy ↦ (hρN hy).1.1) (hL.mono fun y hy ↦ (hρN hy).1.1)) fun ψ _ ↦ ?_
+    have hTg : LocallyIntegrableOn (fun y ↦ (v (g y) : ℂ)) Ω :=
+      T.locallyIntegrableOn_comp hg
+    rw [ofFun_apply hTg]
+    simp [T]
+
+end Components
 
 end Distribution

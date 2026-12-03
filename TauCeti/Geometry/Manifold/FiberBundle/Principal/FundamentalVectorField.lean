@@ -388,11 +388,9 @@ theorem mfderiv_pullbackLift_rightFundamentalVectorField
         ManifoldTotalSpace.homeomorph G P
           (Pullback.lift f ((ManifoldTotalSpace.homeomorph G ((f : B' → B) *ᵖ P)).symm w))) z :=
     (ManifoldTotalSpace.contMDiff_pullbackLift n IG f f.contMDiff z).mdifferentiableAt hn
-  refine mfderiv_rightFundamentalVectorField_of_map_op_smul hlift
-    (mdifferentiableAt_orbit (n := n) hn z 1) (fun g => ?_) ξ
-  obtain ⟨⟨b', p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G ((f : B' → B) *ᵖ P)).surjective z
-  simp only [ManifoldTotalSpace.smul_homeomorph, Homeomorph.symm_apply_apply]
-  rfl
+  exact mfderiv_rightFundamentalVectorField_of_map_op_smul hlift
+    (mdifferentiableAt_orbit (n := n) hn z 1)
+    (fun g => ManifoldTotalSpace.pullbackLift_smul f (op g) z) ξ
 
 /-- **Fundamental vector fields on the trivial principal bundle `B × G`.** Under
 `ManifoldTotalSpace.diffeomorphProd`, the fundamental vector field of `ξ : GroupLieAlgebra IG G` at

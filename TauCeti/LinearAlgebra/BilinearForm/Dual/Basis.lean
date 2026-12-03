@@ -27,6 +27,8 @@ No symmetry of `B` is assumed: the dual basis always sits in the first argument 
 
 * `LinearMap.BilinForm.repr_apply_eq_apply_dualBasis`: coordinates in `b` are pairings against the
   dual basis.
+* `LinearMap.BilinForm.apply_flip_dualBasis_of_transpose`: a map `τ` with `B (τ x) y = B y x`
+  carries the `B.flip`-dual basis of `b` to its `B`-dual basis.
 * `LinearMap.BilinForm.sum_apply_dualBasis_smul`, `LinearMap.BilinForm.sum_apply_smul_dualBasis`:
   expansion of a vector in `b` and in its dual basis.
 * `LinearMap.BilinForm.sum_apply_dualBasis_eq_trace`: contraction against the dual basis computes
@@ -55,6 +57,14 @@ theorem repr_apply_eq_apply_dualBasis [Finite ι] (b : Basis ι K V) (v : V) (i 
     b.repr v i = B (B.dualBasis hB b i) v := by
   have h := B.flip.dualBasis_repr_apply hB.flip (B.dualBasis hB b) v i
   rwa [dualBasis_flip_dualBasis, flip_apply] at h
+
+/-- **The transpose carries `B.flip`-dual bases to `B`-dual bases**: if `τ` satisfies
+`B (τ x) y = B y x`, then `τ` maps the `B.flip`-dual basis of `b` to the `B`-dual basis of `b`. -/
+theorem apply_flip_dualBasis_of_transpose [Finite ι] {τ : V →ₗ[K] V}
+    (hτ : ∀ x y, B (τ x) y = B y x) (b : Basis ι K V) (i : ι) :
+    τ (B.flip.dualBasis hB.flip b i) = B.dualBasis hB b i :=
+  congrFun ((B.dualBasis_eq_iff hB b fun i ↦ τ (B.flip.dualBasis hB.flip b i)).2 fun i j ↦ by
+    rw [hτ]; exact apply_dualBasis_left (B := B.flip) hB.flip b i j).symm i
 
 variable [Fintype ι]
 

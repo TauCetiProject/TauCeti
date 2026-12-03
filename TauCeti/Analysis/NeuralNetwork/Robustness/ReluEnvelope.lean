@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -30,9 +29,10 @@ times this affine function is at most `a` times ReLU on `[l, u]`, if `α ∈ [0,
 
 ## Main declarations
 
-* `TauCeti.crownRelax`: the CROWN relaxation of one neuron, with the four case lemmas
-  `TauCeti.crownRelax_of_nonneg`, `TauCeti.crownRelax_of_neg_of_nonpos`,
-  `TauCeti.crownRelax_of_neg_of_pos_of_nonneg` and `TauCeti.crownRelax_of_neg_of_pos_of_neg`.
+* `TauCeti.crownRelax`: the CROWN relaxation of one neuron, with the equation
+  `TauCeti.crownRelax_def` and the four case lemmas `TauCeti.crownRelax_of_nonneg`,
+  `TauCeti.crownRelax_of_neg_of_nonpos`, `TauCeti.crownRelax_of_neg_of_pos_of_nonneg` and
+  `TauCeti.crownRelax_of_neg_of_pos_of_neg`.
 * `TauCeti.mul_crownRelax_le`: the soundness of the relaxation of one neuron.
 
 ## References
@@ -63,6 +63,16 @@ def crownRelax (a l u α : 𝕜) : 𝕜 × 𝕜 :=
   else if u ≤ 0 then (0, 0)
   else if 0 ≤ a then (α, 0)
   else (u / (u - l), -(u / (u - l)) * l)
+
+/-- The CROWN relaxation of one neuron as a nested case distinction on the signs of `l`, `u`
+and `a`. Use this lemma to rewrite `crownRelax` when the signs are not known. -/
+theorem crownRelax_def (a l u α : 𝕜) :
+    crownRelax a l u α =
+      if 0 ≤ l then (1, 0)
+      else if u ≤ 0 then (0, 0)
+      else if 0 ≤ a then (α, 0)
+      else (u / (u - l), -(u / (u - l)) * l) :=
+  (rfl)
 
 /-- The CROWN relaxation of a neuron with `0 ≤ l` is the identity. -/
 @[simp]
