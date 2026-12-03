@@ -11,9 +11,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
-import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import Mathlib.RingTheory.KrullDimension.Polynomial
 
 /-!
 # Krull dimension of schemes and extension of the base field

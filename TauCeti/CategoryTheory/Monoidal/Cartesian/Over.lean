@@ -77,18 +77,6 @@ variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
 
 open scoped Obj
 
-/-- The base change of a section projects to the original section after the base map. -/
-@[reassoc (attr := simp)]
-theorem baseChange_section_left_fst {S' : C} (f : S' ⟶ S) {G : Over S} (g : 𝟙_ (Over S) ⟶ G) :
-    (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map g).left ≫
-      pullback.fst G.hom f = f ≫ g.left := by
-  rw [Over.comp_left, Category.assoc, (Over.isPullback_pullback_map_left f g).w]
-  rw [ε_pullback_left, ← Category.assoc]
-  congr 1
-  apply (cancel_epi (pullback.snd (𝟙 S) f)).mp
-  simpa only [IsIso.hom_inv_id_assoc, Category.comp_id, tensorUnit_hom, tensorUnit_left] using
-    (pullback.condition (f := 𝟙 S) (g := f))
-
 /-- The transpose along `Over.map p ⊣ Over.pullback p` of `g • y`, for points `g` and `y` of the
 base changes of `M` and `Y`, is the action of the transpose of `g` on the transpose of `y`. -/
 lemma mapPullbackAdj_homEquiv_symm_smul
@@ -175,6 +163,18 @@ theorem inv_left_comp_of_mul_left_comp [GrpObj G] [GrpObj G']
   simpa [Hom.inv_def] using congr($(eq_inv_of_mul_eq_one_right (h.symm.trans h1)).left)
 
 end MulLeftComp
+
+/-- The base change of a section projects to the original section after the base map. -/
+@[reassoc (attr := simp)]
+theorem baseChange_section_left_fst {S' : C} (f : S' ⟶ S) {G : Over S} (g : 𝟙_ (Over S) ⟶ G) :
+    (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map g).left ≫
+      pullback.fst G.hom f = f ≫ g.left := by
+  rw [Over.comp_left, Category.assoc, (Over.isPullback_pullback_map_left f g).w]
+  rw [ε_pullback_left, ← Category.assoc]
+  congr 1
+  apply (cancel_epi (pullback.snd (𝟙 S) f)).mp
+  simpa only [IsIso.hom_inv_id_assoc, Category.comp_id, tensorUnit_hom, tensorUnit_left] using
+    (pullback.condition (f := 𝟙 S) (g := f))
 
 /-- If the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
 projection in `Over R`, then the restriction of `f.left` to the pullback of
