@@ -67,7 +67,8 @@ All of these are specializations of the abstract principles in a Gelfand triple
 `TauCeti.HasWeakLineDerivOn.ae_neg_le_of_gelfandDual`), for a family of operators
 `A(t) : V → V*` with `A(t)(v)((v - k)⁺) ≥ -β ‖(v - k)⁺‖²_{L²}` for some constant `β`. With lateral
 values the triple is `H¹₀(Ω) ⊆ H¹(Ω) ↪ L²(Ω)`, with the orthogonal projection onto `H¹₀(Ω)`
-(`TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual_comp`), and the boundary bound places the
+(`TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual_comp`,
+`TauCeti.HasWeakLineDerivOn.ae_neg_le_of_gelfandDual_comp`), and the boundary bound places the
 truncation in `H¹₀(Ω)`.
 
 ## The argument
@@ -112,6 +113,29 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 variable {a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
   {b : ℝ → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : ℝ → EuclideanSpace ℝ ι → ℝ}
   {t₀ t₁ lam Lam beta gamma : ℝ}
+
+/-- The orthogonal projection onto `H¹₀(Ω)` fixes its elements. -/
+private theorem subtypeL_orthogonalProjectionOnto_of_mem {v : W1p mu Omega 2}
+    (hv : v ∈ w1p0Submodule mu Omega 2) :
+    (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
+      ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto v) = v := by
+  rw [Submodule.subtypeL_apply, ← Submodule.starProjection_apply]
+  exact Submodule.starProjection_eq_self_iff.2 hv
+
+/-- A truncation `(v - k)⁺` of `v ∈ H¹(Ω)` below an element of `H¹₀(Ω)` lies in `H¹₀(Ω)`, so the
+orthogonal projection onto `H¹₀(Ω)` fixes it. -/
+private theorem subtypeL_orthogonalProjectionOnto_posPartAbove_of_le {k : ℝ} (hk : 0 ≤ k)
+    (v : W1p mu Omega 2) (v₀ : (w1p0Submodule mu Omega 2).toSubmodule)
+    (hle : W1p.valueL (W1p.posPartAbove (by norm_num) hk v) ≤
+      W1p.valueL ((w1p0Submodule mu Omega 2).toSubmodule.subtypeL v₀)) :
+    (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
+        ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto
+          (W1p.posPartAbove (by norm_num) hk v)) =
+      W1p.posPartAbove (by norm_num) hk v := by
+  simp only [W1p.valueL_apply, Submodule.subtypeL_apply] at hle
+  exact subtypeL_orthogonalProjectionOnto_of_mem
+    (W1p.mem_w1p0Submodule_of_nonneg_of_le (by norm_num) v₀.property
+      (W1p.value_posPartAbove_nonneg_ae _ hk v) ((Lp.coeFn_le _ _).2 hle))
 
 section StandingHypotheses
 
@@ -245,18 +269,26 @@ theorem le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     hw₂ hae₂ h₀ ht
 
 /-- Under the standing hypotheses, if moreover `c ≥ 0` and `k ≥ 0`, the energy forms of `L(t)`
-satisfy `-K ‖(v - k)⁺‖²_{L²} ≤ a_t(v, (v - k)⁺)` for every `v ∈ H¹(Ω)` and almost every `t`, with
-the Gårding constant `K = λ/2 + |γ| + β²/(2λ)`. -/
+satisfy `-K ‖(v - k)⁺‖²_{L²} ≤ a_t(v, (v - k)⁺)` for every `v ∈ H¹(Ω)` with `(v - k)⁺ ∈ H¹₀(Ω)`
+and almost every `t`, with the Gårding constant `K = λ/2 + |γ| + β²/(2λ)`. This is the lower bound
+of `TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual_comp` for `H¹₀(Ω) ⊆ H¹(Ω)`. -/
 private theorem ae_neg_mul_le_energyFormH1_posPartAbove
     (hc_nonneg : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c t x)
     {k : ℝ} (hk : 0 ≤ k) :
     ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p mu Omega 2,
+      (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
+          ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto
+            (W1p.posPartAbove (by norm_num) hk v)) = W1p.posPartAbove (by norm_num) hk v →
       -(lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) *
-          ‖W1p.value (W1p.posPartAbove (by norm_num) hk v)‖ ^ 2 ≤
-        energyFormH1 (a t) (b t) (c t) v (W1p.posPartAbove (by norm_num) hk v) := by
+          ‖W1p.valueL (W1p.posPartAbove (by norm_num) hk v)‖ ^ 2 ≤
+        energyFormH1 (a t) (b t) (c t) v
+          ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto
+            (W1p.posPartAbove (by norm_num) hk v) : W1p mu Omega 2) := by
   filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound,
     ae_memLp_energyIntegrand ha hb hc hell hb_bound hc_bound, hc_nonneg]
-    with t hat hbt hct hellt hbt' hct' hint hcnt v
+    with t hat hbt hct hellt hbt' hct' hint hcnt v hv
+  rw [Submodule.subtypeL_apply] at hv
+  rw [hv, W1p.valueL_apply]
   -- `a_t((v - k)⁺, (v - k)⁺) ≤ a_t(v, (v - k)⁺)` since `c ≥ 0` and `k ≥ 0`, and Gårding's
   -- inequality on `H¹(Ω)` bounds the left side below.
   have hg := hellt.garding_energyFormH1_self_norm_of_norm_le hat hbt hct hbt'
@@ -294,32 +326,18 @@ theorem ae_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_posPartAbove_mem
     (hae : (fun t => W1p.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w)
     (h₀ : ∀ᵐ x ∂mu.restrict Omega, w t₀ x ≤ k) {t : ℝ} (ht : t ∈ Icc t₀ t₁) :
     ∀ᵐ x ∂mu.restrict Omega, w t x ≤ k := by
-  -- The orthogonal projection onto `H¹₀(Ω)` fixes its elements.
-  have hfix : ∀ v ∈ w1p0Submodule mu Omega 2,
-      (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
-        ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto v) = v := fun v hv => by
-    rw [Submodule.subtypeL_apply, ← Submodule.starProjection_apply]
-    exact Submodule.starProjection_eq_self_iff.2 hv
   -- `H¹₀(Ω) ⊆ H¹(Ω)` with the orthogonal projection, and the truncation `(v - k)⁺` on `H¹(Ω)`.
   refine HasWeakLineDerivOn.ae_le_of_gelfandDual_comp (ι := W1p.valueL)
     (j := (w1p0Submodule mu Omega 2).toSubmodule.subtypeL)
     (π := (w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto)
     (A := fun t v v₀ => energyFormH1 (a t) (b t) (c t) v (v₀ : W1p mu Omega 2))
+    (P := W1p.posPartAbove (by norm_num) hk)
     (β := lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) hk (W1p.continuous_posPartAbove _ hk)
     (W1p.norm_posPartAbove_le _ hk) (fun v => by simp [W1p.value_posPartAbove]) ?_
-    (by rwa [← W1p0.valueL_eq_comp]) hu hu'
-    (hbdry.mono fun r hr => hfix _ hr) ?_ ?_
-    hw hae h₀ ht
-  · -- A function between `0` and an element of `H¹₀(Ω)` lies in `H¹₀(Ω)`.
-    intro v v₀ hle
-    simp only [W1p.valueL_apply, Submodule.subtypeL_apply] at hle
-    exact hfix _
-      (W1p.mem_w1p0Submodule_of_nonneg_of_le (by norm_num) v₀.property
-        (W1p.value_posPartAbove_nonneg_ae _ hk v) ((Lp.coeFn_le _ _).2 hle))
-  · filter_upwards [ae_neg_mul_le_energyFormH1_posPartAbove ha hb hc hell hb_bound hc_bound
-      hc_nonneg hk] with r hr v hv
-    rw [Submodule.subtypeL_apply] at hv
-    simpa only [hv, W1p.valueL_apply] using hr v
+    (by rwa [← W1p0.valueL_eq_comp]) hu hu' ?_ ?_ ?_ hw hae h₀ ht
+  · exact subtypeL_orthogonalProjectionOnto_posPartAbove_of_le hk
+  · exact hbdry.mono fun r hr => subtypeL_orthogonalProjectionOnto_of_mem hr
+  · exact ae_neg_mul_le_energyFormH1_posPartAbove ha hb hc hell hb_bound hc_bound hc_nonneg hk
   · filter_upwards [hsub] with r hr v₀ hv₀
     exact hr v₀ (by simpa using hv₀)
 
@@ -350,45 +368,21 @@ theorem ae_neg_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_posPartAbove
     (hae : (fun t => W1p.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w)
     (h₀ : ∀ᵐ x ∂mu.restrict Omega, -k ≤ w t₀ x) {t : ℝ} (ht : t ∈ Icc t₀ t₁) :
     ∀ᵐ x ∂mu.restrict Omega, -k ≤ w t x := by
-  -- `-u` is a weak subsolution with `-u ≤ k` on the parabolic boundary.
-  have hneg : HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
-      (fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
-        (W1p.valueL ((-u) t))) (-u') 1 := by
-    have e : (fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
-        (W1p.valueL ((-u) t))) =
-        -fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
-          (W1p.valueL (u t)) := by
-      ext1 t
-      simp only [Pi.neg_apply, map_neg]
-    rw [e]
-    exact h.neg
-  have hsub : ∀ᵐ r ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2, 0 ≤ W1p0.valueL v →
-      (-u') r v + energyFormH1 (a r) (b r) (c r) ((-u) r) (v : W1p mu Omega 2) ≤ 0 := by
-    filter_upwards [hsup] with r hr v hv
-    simp only [Pi.neg_apply, energyFormH1_neg_left, neg_apply]
-    linarith [hr v hv]
-  have hnegae : (fun t => W1p.valueL ((-u) t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] -w := by
-    filter_upwards [hae] with r hr
-    simp only [Pi.neg_apply, map_neg, hr]
-  have h₀' : ∀ᵐ x ∂mu.restrict Omega, (-w) t₀ x ≤ k := by
-    filter_upwards [h₀, Lp.coeFn_neg (w t₀)] with x hx hx'
-    rw [Pi.neg_apply, hx', Pi.neg_apply]
-    linarith
-  have hbdry' : ∀ᵐ r ∂volume.restrict (Ioo t₀ t₁),
-      W1p.posPartAbove (by norm_num) hk ((-u) r) ∈ w1p0Submodule mu Omega 2 := by
-    simpa only [Pi.neg_apply] using hbdry
-  have hun : MemLp (-u) 2 (volume.restrict (Ioo t₀ t₁)) := hu.neg
-  have hun' : MemLp (-u') 2 (volume.restrict (Ioo t₀ t₁)) :=
-    letI := W1p0.instStrongDualNormedAddCommGroup (mu := mu) (Omega := Omega) (p := 2)
-    hu'.neg
-  have hle : ∀ᵐ x ∂mu.restrict Omega, (-w) t x ≤ k :=
-    ae_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_posPartAbove_mem
-    (a := a) (b := b) (c := c) (lam := lam) (Lam := Lam) (beta := beta) (gamma := gamma)
-    ha hb hc hell hb_bound hc_bound hc_nonneg hk (u := -u) (u' := -u') (w := -w) hneg hun
-    hun' hbdry' hsub hw.neg hnegae h₀' ht
-  filter_upwards [hle, Lp.coeFn_neg (w t)] with x hx hx'
-  rw [Pi.neg_apply, hx', Pi.neg_apply] at hx
-  linarith
+  -- `H¹₀(Ω) ⊆ H¹(Ω)` with the orthogonal projection, and the truncation `(v - k)⁺` on `H¹(Ω)`.
+  refine HasWeakLineDerivOn.ae_neg_le_of_gelfandDual_comp (ι := W1p.valueL)
+    (j := (w1p0Submodule mu Omega 2).toSubmodule.subtypeL)
+    (π := (w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto)
+    (A := fun t v v₀ => energyFormH1 (a t) (b t) (c t) v (v₀ : W1p mu Omega 2))
+    (P := W1p.posPartAbove (by norm_num) hk)
+    (β := lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) hk (W1p.continuous_posPartAbove _ hk)
+    (W1p.norm_posPartAbove_le _ hk) (fun v => by simp [W1p.value_posPartAbove]) ?_
+    (by rwa [← W1p0.valueL_eq_comp]) hu hu' ?_ (fun t v v₀ => energyFormH1_neg_left _ _ _ v _) ?_
+    ?_ hw hae h₀ ht
+  · exact subtypeL_orthogonalProjectionOnto_posPartAbove_of_le hk
+  · exact hbdry.mono fun r hr => subtypeL_orthogonalProjectionOnto_of_mem hr
+  · exact ae_neg_mul_le_energyFormH1_posPartAbove ha hb hc hell hb_bound hc_bound hc_nonneg hk
+  · filter_upwards [hsup] with r hr v₀ hv₀
+    exact hr v₀ (by simpa using hv₀)
 
 /-- **The weak maximum principle for the parabolic Dirichlet problem at a level `k ≥ 0`.** Under
 the standing hypotheses on the coefficients of

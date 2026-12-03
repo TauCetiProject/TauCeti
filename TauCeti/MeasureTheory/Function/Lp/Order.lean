@@ -179,10 +179,8 @@ theorem posPartAbove_eq_zero_iff {k : ℝ} (hk : 0 ≤ k) {f : Lp ℝ p μ} :
 
 /-- Truncation above a nonnegative level does not increase the `Lᵖ` norm. -/
 theorem norm_posPartAbove_le {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ p μ) :
-    ‖posPartAbove hk f‖ ≤ ‖f‖ :=
-  Lp.norm_le_norm_of_ae_le <| (coeFn_posPartAbove hk f).mono fun x hx ↦ by
-    rw [hx, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-    exact max_le (by linarith [le_abs_self (f x)]) (abs_nonneg _)
+    ‖posPartAbove hk f‖ ≤ ‖f‖ := by
+  simpa [posPartAbove] using (TauCeti.lipschitzWith_max_sub_const_zero k).norm_compLp_le _ f
 
 /-- **Jensen's inequality for truncation.** For an integrable family `F` of real `Lᵖ` classes,
 `1 ≤ p`, a probability measure `ν` on its parameters and a level `k ≥ 0`,

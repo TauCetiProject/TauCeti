@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -91,7 +92,7 @@ subdomains, and the weak derivative passes to the limit.
 public section
 
 open MeasureTheory Filter Set TopologicalSpace
-open scoped Convolution ContDiff ENNReal NNReal Topology InnerProductSpace
+open scoped Convolution ContDiff ENNReal Topology InnerProductSpace
 
 namespace TauCeti
 
@@ -184,70 +185,54 @@ private theorem retraction_posPartAbove_convolution_eq (hk : 0 ≤ k) (hP : Cont
     (ρ : ContDiffBump (0 : E)) (x : E) :
     j (π (P ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U) x))) =
       P ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U) x) := by
-  -- Integrals against the probability measure `m = ρ μ` are mollifications at `x`.
-  set f : E → ℝ≥0 := fun t ↦ (ρ.normed μ t).toNNReal
-  have hf (t : E) : (f t : ℝ) = ρ.normed μ t := Real.coe_toNNReal _ (ρ.nonneg_normed t)
-  have hfm : Measurable f := ρ.continuous_normed.measurable.real_toNNReal
-  set m := μ.withDensity fun t ↦ (f t : ℝ≥0∞)
-  have hfi : Integrable (fun t ↦ (f t : ℝ)) μ := by simpa only [hf] using ρ.integrable_normed
-  have : IsProbabilityMeasure m := ⟨by
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      lintegral_coe_eq_integral _ hfi]
-    simp only [hf, ρ.integral_normed, ENNReal.ofReal_one]⟩
-  have hint {G : E → V} (hG : LocallyIntegrable G μ) : Integrable (fun t ↦ G (x - t)) m := by
-    refine (integrable_withDensity_iff_integrable_smul hfm).2 ?_
-    simpa only [NNReal.smul_def, hf, ContinuousLinearMap.lsmul_apply] using
+  -- Integrals against the probability measure `ρ.normedMeasure μ` are mollifications at `x`.
+  have hint {G : E → V} (hG : LocallyIntegrable G μ) :
+      Integrable (fun t ↦ G (x - t)) (ρ.normedMeasure μ) := by
+    simpa only [ρ.integrable_normedMeasure_iff, ContinuousLinearMap.lsmul_apply] using
       (ρ.hasCompactSupport_normed.convolutionExists_left (ContinuousLinearMap.lsmul ℝ ℝ)
         ρ.continuous_normed hG x).integrable
-  have hconv : (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U) x = ∫ t, U (x - t) ∂m := by
-    rw [convolution_lsmul, integral_withDensity_eq_integral_smul hfm]
-    simp only [NNReal.smul_def, hf]
+  have hconv : (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U) x =
+      ∫ t, U (x - t) ∂ρ.normedMeasure μ := by
+    rw [convolution_lsmul, ρ.integral_normedMeasure]
   have hPU : LocallyIntegrable (fun y ↦ P (U y)) μ :=
     hU.mono (hP.comp_aestronglyMeasurable hU.aestronglyMeasurable)
       (Eventually.of_forall fun y ↦ hPb (U y))
-  -- Almost every value `P (U (x - t))` lies in the image of `j`, for `m` as for `μ`.
-  have hUj' : ∀ᵐ t ∂m, j (π (P (U (x - t)))) = P (U (x - t)) :=
-    (withDensity_absolutelyContinuous μ _).ae_le
-      ((quasiMeasurePreserving_sub_left_of_right_invariant μ x).ae hUj)
-  refine hPj _ (π (∫ t, P (U (x - t)) ∂m)) ?_
+  refine hPj _ (π (∫ t, P (U (x - t)) ∂ρ.normedMeasure μ)) ?_
   rw [hιP, hconv, ← ι.integral_comp_comm (hint hU)]
   refine (Lp.posPartAbove_integral_le hk (ι.integrable_comp (hint hU))).trans_eq ?_
   rw [← ContinuousLinearMap.comp_apply j π, ← (j.comp π).integral_comp_comm (hint hPU),
-    ← ι.integral_comp_comm
-    ((j.comp π).integrable_comp (hint hPU))]
+    ← ι.integral_comp_comm ((j.comp π).integrable_comp (hint hPU)), ρ.integral_normedMeasure,
+    ρ.integral_normedMeasure]
+  -- Almost every value `P (U (x - t))` lies in the image of `j`.
   refine integral_congr_ae ?_
-  filter_upwards [hUj'] with t ht
+  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ x).ae hUj] with t ht
   rw [ContinuousLinearMap.comp_apply, ht, hιP]
 
-/-- **The mollified chain rule passes to the limit on a relatively compact subdomain.** Let `U` and
-`U'` be the extensions by zero of `u` and `u'` from `Ω'`, with `P (U y)` in the image of `j` for
-almost every `y`. On every open `W` with compact closure in `Ω'`, the mollified chain rules converge
-to the chain rule for `u`. -/
+/-- **The mollified chain rule passes to the limit on a relatively compact subdomain.** Let
+`U ∈ L²(E; V)` and `U' ∈ L²(E; V₀*)`, let the image of `U` in `V₀*` have weak derivative `U'` on
+`Ω'`, and let `P (U y)` lie in the image of `j` for almost every `y`. On every open `W` with compact
+closure in `Ω'`, the mollified chain rules converge to the chain rule for `U`. -/
 private theorem hasWeakLineDerivOn_norm_posPartAbove_sq_of_isCompact_closure (hk : 0 ≤ k)
     (hP : Continuous P) (hPb : ∀ w, ‖P w‖ ≤ ‖w‖) (hιP : ∀ w, ι (P w) = Lp.posPartAbove hk (ι w))
-    (hPj : ∀ w w₀, ι (P w) ≤ ι (j w₀) → j (π (P w)) = P w) {u : E → V}
-    {u' : E → StrongDual ℝ V₀}
-    (hU : MemLp ((Ω : Set E).indicator u) 2 μ) (hU' : MemLp ((Ω : Set E).indicator u') 2 μ)
-    (hind : HasWeakLineDerivOn μ Ω
-      (fun x ↦ (ι.comp j).gelfandDual (ι ((Ω : Set E).indicator u x))) ((Ω : Set E).indicator u') v)
-    (hUj : ∀ᵐ y ∂μ, j (π (P ((Ω : Set E).indicator u y))) = P ((Ω : Set E).indicator u y))
-    (hPU : MemLp ((Ω : Set E).indicator fun x ↦ P (u x)) 2 μ)
-    (hPU_eq : (fun x ↦ P ((Ω : Set E).indicator u x)) = (Ω : Set E).indicator fun x ↦ P (u x))
-    (hlim : IntegrableOn (fun x ↦ ‖Lp.posPartAbove hk (ι (u x))‖ ^ 2) Ω μ)
-    (hlim' : IntegrableOn (fun x ↦ 2 * u' x (π (P (u x)))) Ω μ) {W : Opens E}
+    (hPj : ∀ w w₀, ι (P w) ≤ ι (j w₀) → j (π (P w)) = P w) {U : E → V}
+    {U' : E → StrongDual ℝ V₀} (hU : MemLp U 2 μ) (hU' : MemLp U' 2 μ)
+    (hind : HasWeakLineDerivOn μ Ω (fun x ↦ (ι.comp j).gelfandDual (ι (U x))) U' v)
+    (hUj : ∀ᵐ y ∂μ, j (π (P (U y))) = P (U y)) {W : Opens E}
     (hWc : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
-    HasWeakLineDerivOn μ W (fun x ↦ ‖Lp.posPartAbove hk (ι (u x))‖ ^ 2)
-      (fun x ↦ 2 * u' x (π (P (u x)))) v := by
-  set U : E → V := (Ω : Set E).indicator u
-  set U' : E → StrongDual ℝ V₀ := (Ω : Set E).indicator u'
+    HasWeakLineDerivOn μ W (fun x ↦ ‖Lp.posPartAbove hk (ι (U x))‖ ^ 2)
+      (fun x ↦ 2 * U' x (π (P (U x)))) v := by
   have hUloc : LocallyIntegrable U μ := hU.locallyIntegrable one_le_two
   have hU'loc : LocallyIntegrable U' μ := hU'.locallyIntegrable one_le_two
-  -- `B ℓ w = ℓ (π w)` pairs `V₀*` with `V`.
-  set B : StrongDual ℝ V₀ →L[ℝ] StrongDual ℝ V := (ContinuousLinearMap.compL ℝ V V₀ ℝ).flip π
-  have hB (ℓ : StrongDual ℝ V₀) (w : V) : B ℓ w = ℓ (π w) := rfl
-  have hWΩ' : (W : Set E) ⊆ Ω := subset_closure.trans hWΩ
-  have hWμ : μ (W : Set E) < ⊤ := lt_of_le_of_lt (measure_mono subset_closure)
-    hWc.measure_lt_top
+  have hPU : MemLp (fun x ↦ P (U x)) 2 μ :=
+    hU.mono (hP.comp_aestronglyMeasurable hU.aestronglyMeasurable) (.of_forall fun x ↦ hPb (U x))
+  -- The limits are integrable.
+  have hlim : Integrable (fun x ↦ ‖Lp.posPartAbove hk (ι (U x))‖ ^ 2) μ := by
+    simpa only [← norm_posPartAbove_sq_eq_gelfandDual hk hιP, memLp_one_iff_integrable] using
+      (ι.gelfandDual.comp ι).memLp_of_bilin 1 hPU hPU
+  have hlim' : Integrable (fun x ↦ 2 * U' x (π (P (U x)))) μ :=
+    (memLp_one_iff_integrable.1 ((ContinuousLinearMap.id ℝ (StrongDual ℝ V₀)).memLp_of_bilin 1
+      hU' (π.comp_memLp' hPU))).const_mul 2
+  have hWμ : μ (W : Set E) < ⊤ := (measure_mono subset_closure).trans_lt hWc.measure_lt_top
   obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
   set g : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
   set g' : ℕ → E → StrongDual ℝ V₀ := fun n ↦
@@ -264,28 +249,27 @@ private theorem hasWeakLineDerivOn_norm_posPartAbove_sq_of_isCompact_closure (hk
     normedBumpLp_ae_eq_convolution ENNReal.ofNat_ne_top (φ n) hU'
   have hg't := tendsto_normedBumpLp (mu := μ) ENNReal.ofNat_ne_top hφ (hU'.toLp U')
   have hgmem (n : ℕ) : MemLp (g n) 2 μ := (Lp.memLp _).ae_eq (hgLp n)
-  have hgconv : Tendsto (fun n ↦ eLpNorm (g n - U) 2 μ) atTop (𝓝 0) :=
-    tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top hφ hU
   have hPgmem (n : ℕ) : MemLp (fun x ↦ P (g n x)) 2 μ :=
     (hgmem n).mono (hP.comp_aestronglyMeasurable (hgmem n).aestronglyMeasurable)
-      (Eventually.of_forall fun x ↦ hPb (g n x))
+      (.of_forall fun x ↦ hPb (g n x))
   have hPgt : Tendsto (fun n ↦ (hPgmem n).toLp fun x ↦ P (g n x)) atTop
-      (𝓝 (hPU.toLp ((Ω : Set E).indicator fun x ↦ P (u x)))) := by
-    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hPgmem _ hPU).2 ?_
-    rw [← hPU_eq]
-    exact tendsto_eLpNorm_comp_sub_comp_of_tendsto one_le_two ENNReal.ofNat_ne_top hP hPb hgmem hU
-      hgconv
-  have hPext := hPU.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'
-  have hext' := hU'.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'
+      (𝓝 (hPU.toLp fun x ↦ P (U x))) :=
+    (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hPgmem _ hPU).2
+      (tendsto_eLpNorm_comp_sub_comp_of_tendsto one_le_two ENNReal.ofNat_ne_top hP hPb hgmem hU
+        (tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top hφ hU))
+  have hPext := ae_restrict_of_ae (s := (W : Set E)) hPU.coeFn_toLp
   -- Both sides of the mollified chain rule are bilinear in `P g` and `g'`, so they converge.
   refine hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop)
-    (hlim.mono_set hWΩ').locallyIntegrableOn (hlim'.mono_set hWΩ').locallyIntegrableOn hweak ?_ ?_
+    hlim.integrableOn.locallyIntegrableOn hlim'.integrableOn.locallyIntegrableOn hweak ?_ ?_
   · simpa only [norm_posPartAbove_sq_eq_gelfandDual hk hιP] using
       tendsto_setLIntegral_enorm_bilin_sub (r := 1) (ι.gelfandDual.comp ι) hWμ hPgt hPgt
         (fun n ↦ (hPgmem n).coeFn_toLp) hPext (fun n ↦ (hPgmem n).coeFn_toLp) hPext
-  · refine (tendsto_setLIntegral_enorm_bilin_sub (r := 1) ((2 : ℝ) • B) hWμ hg't hPgt hg'Lp hext'
-      (fun n ↦ (hPgmem n).coeFn_toLp) hPext).congr fun n ↦ ?_
-    simp [hB]
+  · -- `(compL ℝ V V₀ ℝ).flip π` pairs `ℓ ∈ V₀*` with `w ∈ V` as `ℓ (π w)`.
+    refine (tendsto_setLIntegral_enorm_bilin_sub (r := 1)
+      ((2 : ℝ) • (ContinuousLinearMap.compL ℝ V V₀ ℝ).flip π) hWμ hg't hPgt hg'Lp
+      (ae_restrict_of_ae hU'.coeFn_toLp) (fun n ↦ (hPgmem n).coeFn_toLp) hPext).congr fun n ↦ ?_
+    simp only [smul_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
+      ContinuousLinearMap.comp_apply, smul_eq_mul]
 
 /-- **The weak chain rule for truncation, with derivatives tested on a subspace.** Let
 `ι : V →L[ℝ] L²(ν)`, let `k ≥ 0`, and let `P : V → V` be continuous with `‖P w‖ ≤ ‖w‖` and
@@ -324,27 +308,13 @@ theorem HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual_comp (hk : 0 ≤ 
     by_cases hyΩ : y ∈ (Ω : Set E)
     · simpa [U, hyΩ] using hy hyΩ
     · simp [U, hyΩ, hP0]
-  -- `P ∘ u` is square integrable on `Ω`, and `P ∘ U` is its extension by zero.
-  have hPu : MemLp (fun x ↦ P (u x)) 2 (μ.restrict Ω) :=
-    hu.mono (hP.comp_aestronglyMeasurable hu.aestronglyMeasurable)
-      (Eventually.of_forall fun x ↦ hPb (u x))
-  have hPU_eq : (fun x ↦ P (U x)) = (Ω : Set E).indicator fun x ↦ P (u x) := by
-    ext1 x
-    by_cases hx : x ∈ (Ω : Set E) <;> simp [U, hx, hP0]
-  have hPU : MemLp ((Ω : Set E).indicator fun x ↦ P (u x)) 2 μ :=
-    (memLp_indicator_iff_restrict hΩm).2 hPu
-  -- The limits are integrable on `Ω`; `B ℓ w = ℓ (π w)` pairs `V₀*` with `V`.
-  set B : StrongDual ℝ V₀ →L[ℝ] StrongDual ℝ V := (ContinuousLinearMap.compL ℝ V V₀ ℝ).flip π
-  have hlim : IntegrableOn (fun x ↦ ‖Lp.posPartAbove hk (ι (u x))‖ ^ 2) Ω μ := by
-    have := memLp_one_iff_integrable.1 ((ι.gelfandDual.comp ι).memLp_of_bilin 1 hPu hPu)
-    simp only [← norm_posPartAbove_sq_eq_gelfandDual hk hιP] at this
-    exact this
-  have hlim' : IntegrableOn (fun x ↦ 2 * u' x (π (P (u x)))) Ω μ :=
-    (memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hu' hPu)).const_mul 2
+  -- On `W ⊆ Ω` the extensions agree with `u` and `u'`.
   rw [hasWeakLineDerivOn_iff_forall_isCompact_closure]
   intro W hWc hWΩ
-  exact hasWeakLineDerivOn_norm_posPartAbove_sq_of_isCompact_closure hk hP hPb hιP hPj hU hU' hind
-    hUj hPU hPU_eq hlim hlim' hWc hWΩ
+  refine ((hasWeakLineDerivOn_norm_posPartAbove_sq_of_isCompact_closure hk hP hPb hιP hPj hU hU'
+    hind hUj hWc hWΩ).congr_ae ?_).congr_ae_deriv ?_ <;>
+  · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with x hx
+    simp [U, U', subset_closure.trans hWΩ hx]
 
 /-- **The weak chain rule for truncation in a Gelfand triple over `L²`.** Let
 `ι : V →L[ℝ] L²(ν)`, let `k ≥ 0`, and let `P : V → V` be continuous with `‖P w‖ ≤ ‖w‖` and

@@ -41,12 +41,15 @@ is instead a truncation compatible with `f ↦ (f - k)⁺` (`MeasureTheory.Lp.po
 divergence form this lower bound at a positive level needs a nonnegative zeroth-order coefficient;
 see `TauCeti.PDE.ae_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`.
 
-The principle at a level allows nonzero values on the lateral boundary
-(`TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual_comp`). There `u(t)` lies in `V`, the equation is
-tested only against a subspace `V₀`, embedded by `j : V₀ →L[ℝ] V` with `π : V →L[ℝ] V₀` such that
-`P v` lies in the image of `j` whenever `ι (P v) ≤ ι (j v₀)` for some `v₀`, and the boundary bound
-is that `P (u(t))` lies in the image of `j` for almost every `t`. The model is `V = H¹(Ω)`,
-`V₀ = H¹₀(Ω)` and the bound `(u(t) - k)⁺ ∈ H¹₀(Ω)`, which says `u ≤ k` on the lateral boundary; see
+The principles at a level allow nonzero values on the lateral boundary
+(`TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual_comp`,
+`TauCeti.HasWeakLineDerivOn.ae_neg_le_of_gelfandDual_comp`). There `u(t)` lies in `V`, the
+equation is tested only against a subspace `V₀`, embedded by `j : V₀ →L[ℝ] V` with
+`π : V →L[ℝ] V₀` such that `P v` lies in the image of `j` whenever `ι (P v) ≤ ι (j v₀)` for some
+`v₀`, and the boundary bound is that `P (u(t))` lies in the image of `j` for almost every `t`. The
+minimum principle needs `A(t)` to be odd in `u(t)` and bounds `P (-u(t))` instead. The model is
+`V = H¹(Ω)`, `V₀ = H¹₀(Ω)` and the bound `(u(t) - k)⁺ ∈ H¹₀(Ω)`, which says `u ≤ k` on the lateral
+boundary; see
 `TauCeti.PDE.ae_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_posPartAbove_mem`.
 
 ## The argument
@@ -54,10 +57,11 @@ is that `P (u(t))` lies in the image of `j` for almost every `t`. The model is `
 Test the inequality with the truncation `v = P (u(t))`, which is `j (π (P (u(t))))` when the
 equation is tested on `V₀`. The chain rule for truncations
 (`TauCeti.HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual_comp`) gives
-`d/dt ‖(ι u(t) - k)⁺‖² = 2 u'(t)(P u(t)) ≤ -2 A(t)(u(t))(P u(t)) ≤ 2 β ‖(ι u(t) - k)⁺‖²`, where
-`β ≥ 0` may be assumed. Hence `‖(w(t) - k)⁺‖² ≤ 2 β ∫ₐᵗ ‖(w - k)⁺‖²`, and Grönwall's inequality
-with `(w(a) - k)⁺ = 0` forces `(w(t) - k)⁺ = 0`. The case `k = 0` is the positive part.
-Comparison follows by applying the maximum principle to the difference.
+`d/dt ‖(ι u(t) - k)⁺‖² = 2 u'(t)(π (P u(t))) ≤ -2 A(t)(u(t))(π (P u(t))) ≤ 2 β ‖(ι u(t) - k)⁺‖²`,
+where `β ≥ 0` may be assumed. Hence `‖(w(t) - k)⁺‖² ≤ 2 β ∫ₐᵗ ‖(w - k)⁺‖²`, and Grönwall's
+inequality with `(w(a) - k)⁺ = 0` forces `(w(t) - k)⁺ = 0`. The case `k = 0` is the positive part.
+The minimum principle applies the maximum principle to `-u`, and comparison applies it to the
+difference.
 
 ## References
 
@@ -182,6 +186,61 @@ theorem HasWeakLineDerivOn.ae_le_of_gelfandDual {k : ℝ} (hk : 0 ≤ k) (hP : C
     (A := fun t v v₀ ↦ A t v v₀) hk hP hPb hιP (fun _ _ _ ↦ rfl) hu hu'
     (Eventually.of_forall fun _ ↦ rfl) (hA.mono fun _ hr v _ ↦ hr v) hsub hw hae h₀ ht
 
+/-- **The weak minimum principle at a level `-k ≤ 0` with derivatives tested on a subspace.** Under
+the hypotheses on `ι`, `P`, `j`, `π` and `A` of
+`TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual_comp`, let moreover `A(t)(-v) = -A(t)(v)`. Let
+`u ∈ L²(a, b; V)` be such that `t ↦ (ι ∘ j).gelfandDual (ι (u t))` has weak derivative
+`u' ∈ L²(a, b; V₀*)`, let `P (-u t)` lie in the image of `j` for almost every `t`, and let `u` be a
+weak supersolution of `u' + A(t) u = 0`: `0 ≤ u'(t)(v₀) + A(t)(u t)(v₀)` whenever `ι (j v₀) ≥ 0`,
+for almost every `t`. If `w` is continuous on `[a, b]`, equal to `ι ∘ u` almost everywhere on
+`(a, b)`, and `-k ≤ w a` almost everywhere, then `-k ≤ w t` almost everywhere for every
+`t ∈ [a, b]`.
+
+For `V = H¹(Ω)` and `V₀ = H¹₀(Ω)` the condition on `P (-u t)` is the boundary bound `-k ≤ u(t)` on
+`∂Ω`, in the form `(-u(t) - k)⁺ ∈ H¹₀(Ω)`. -/
+theorem HasWeakLineDerivOn.ae_neg_le_of_gelfandDual_comp {V₀ : Type*} [NormedAddCommGroup V₀]
+    [NormedSpace ℝ V₀] {j : V₀ →L[ℝ] V} {π : V →L[ℝ] V₀} {A : ℝ → V → V₀ → ℝ} {k : ℝ}
+    (hk : 0 ≤ k) (hP : Continuous P) (hPb : ∀ v, ‖P v‖ ≤ ‖v‖)
+    (hιP : ∀ v, ι (P v) = Lp.posPartAbove hk (ι v))
+    (hPj : ∀ v v₀, ι (P v) ≤ ι (j v₀) → j (π (P v)) = P v) {u : ℝ → V}
+    {u' : ℝ → StrongDual ℝ V₀} {w : ℝ → Lp ℝ 2 ν}
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ (ι.comp j).gelfandDual (ι (u t))) u' 1)
+    (hu : MemLp u 2 (volume.restrict (Ioo a b))) (hu' : MemLp u' 2 (volume.restrict (Ioo a b)))
+    (huj : ∀ᵐ t ∂volume.restrict (Ioo a b), j (π (P (-u t))) = P (-u t))
+    (hAneg : ∀ t v v₀, A t (-v) v₀ = -A t v v₀)
+    (hA : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, j (π (P v)) = P v →
+      -β * ‖ι (P v)‖ ^ 2 ≤ A t v (π (P v)))
+    (hsup : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v₀, 0 ≤ ι (j v₀) → 0 ≤ u' t v₀ + A t (u t) v₀)
+    (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    (h₀ : ∀ᵐ x ∂ν, -k ≤ w a x) {t : ℝ} (ht : t ∈ Icc a b) :
+    ∀ᵐ x ∂ν, -k ≤ w t x := by
+  -- `-u` is a weak subsolution, and `-w a ≤ k`.
+  have hneg : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ (ι.comp j).gelfandDual (ι ((-u) t))) (-u') 1 := by
+    have e : (fun t ↦ (ι.comp j).gelfandDual (ι ((-u) t))) =
+        -fun t ↦ (ι.comp j).gelfandDual (ι (u t)) := by
+      ext1 t
+      simp only [Pi.neg_apply, map_neg]
+    rw [e]
+    exact h.neg
+  have hsub : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v₀, 0 ≤ ι (j v₀) →
+      (-u') t v₀ + A t ((-u) t) v₀ ≤ 0 := by
+    filter_upwards [hsup] with r hr v₀ hv₀
+    simp only [Pi.neg_apply, hAneg, neg_apply]
+    linarith [hr v₀ hv₀]
+  have hnegae : (fun t ↦ ι ((-u) t)) =ᵐ[volume.restrict (Ioo a b)] -w := by
+    filter_upwards [hae] with r hr
+    simp only [Pi.neg_apply, map_neg, hr]
+  have h₀' : ∀ᵐ x ∂ν, (-w) a x ≤ k := by
+    filter_upwards [h₀, Lp.coeFn_neg (w a)] with x hx hx'
+    rw [Pi.neg_apply, hx', Pi.neg_apply]
+    linarith
+  filter_upwards [hneg.ae_le_of_gelfandDual_comp hk hP hPb hιP hPj hu.neg hu'.neg huj hA hsub
+    hw.neg hnegae h₀' ht, Lp.coeFn_neg (w t)] with x hx hx'
+  rw [Pi.neg_apply, hx', Pi.neg_apply] at hx
+  linarith
+
 /-- **The weak minimum principle at a level `-k ≤ 0` in a Gelfand triple over `L²`.** Under the
 hypotheses on `ι`, `P` and `A` of `TauCeti.HasWeakLineDerivOn.ae_le_of_gelfandDual`, let `u` be a
 weak supersolution of `u' + A(t) u = 0`: `0 ≤ u'(t)(v) + A(t)(u t)(v)` whenever `ι v ≥ 0`, for
@@ -197,30 +256,13 @@ theorem HasWeakLineDerivOn.ae_neg_le_of_gelfandDual {k : ℝ} (hk : 0 ≤ k) (hP
     (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
     (h₀ : ∀ᵐ x ∂ν, -k ≤ w a x) {t : ℝ} (ht : t ∈ Icc a b) :
     ∀ᵐ x ∂ν, -k ≤ w t x := by
-  -- `-u` is a weak subsolution, and `-w a ≤ k`.
-  have hneg : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (fun t ↦ ι.gelfandDual (ι ((-u) t))) (-u') 1 := by
-    have e : (fun t ↦ ι.gelfandDual (ι ((-u) t))) = -fun t ↦ ι.gelfandDual (ι (u t)) := by
-      ext1 t
-      simp only [Pi.neg_apply, map_neg]
-    rw [e]
-    exact h.neg
-  have hsub : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, 0 ≤ ι v →
-      (-u') t v + A t ((-u) t) v ≤ 0 := by
-    filter_upwards [hsup] with r hr v hv
-    simp only [Pi.neg_apply, map_neg, neg_apply]
-    linarith [hr v hv]
-  have hnegae : (fun t ↦ ι ((-u) t)) =ᵐ[volume.restrict (Ioo a b)] -w := by
-    filter_upwards [hae] with r hr
-    simp only [Pi.neg_apply, map_neg, hr]
-  have h₀' : ∀ᵐ x ∂ν, (-w) a x ≤ k := by
-    filter_upwards [h₀, Lp.coeFn_neg (w a)] with x hx hx'
-    rw [Pi.neg_apply, hx', Pi.neg_apply]
-    linarith
-  filter_upwards [hneg.ae_le_of_gelfandDual hk hP hPb hιP hu.neg hu'.neg hA hsub hw.neg hnegae h₀'
-    ht, Lp.coeFn_neg (w t)] with x hx hx'
-  rw [Pi.neg_apply, hx', Pi.neg_apply] at hx
-  linarith
+  have hcomp : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (ι (u t))) u' 1 := by
+    simpa only [ContinuousLinearMap.comp_id] using h
+  exact hcomp.ae_neg_le_of_gelfandDual_comp (π := ContinuousLinearMap.id ℝ V)
+    (A := fun t v v₀ ↦ A t v v₀) hk hP hPb hιP (fun _ _ _ ↦ rfl) hu hu'
+    (Eventually.of_forall fun _ ↦ rfl) (fun t v v₀ ↦ by simp) (hA.mono fun _ hr v _ ↦ hr v) hsup
+    hw hae h₀ ht
 
 /-- **The weak maximum principle in a Gelfand triple over `L²`.** Let `ι : V →L[ℝ] L²(ν)`, and let
 `P : V → V` be continuous with `‖P v‖ ≤ ‖v‖` and `ι (P v) = (ι v)⁺`. Let `A(t)` satisfy
