@@ -13,6 +13,8 @@ public import TauCeti.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.ProdLp
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -55,8 +57,13 @@ For bounded operators between finite-dimensional spaces the same block matrix is
   `LinearPMap.hermitianDilation_apply_hermitianDilation`: `D_T² = T†T ⊕ TT†`, with domain
   `dom (T†T) × dom (TT†)`.
 * `LinearPMap.hasCore_hermitianDilation`: cores of `T` and of `T†` give a core of `D_T`.
+* `ContinuousLinearMap.withLpProdMap_id_neg_mul_self`,
+  `ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg`: the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is
+  a self-adjoint involution.
 * `LinearPMap.withLpProdMap_id_neg_mem_graph_hermitianDilation`: `D_T` anticommutes with the
-  grading `Γ = 1 ⊕ -1`, so it exchanges the even summand `E` and the odd summand `F`.
+  grading `Γ = 1 ⊕ -1`, so it exchanges the even summand `E` and the odd summand `F`;
+  `LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero`: so `Γ` only connects eigenvectors of
+  `D_T` with opposite eigenvalues.
 * `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_one`,
   `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_neg_one`: the even and odd parts of
   `ker D_T` have the dimensions of `ker T` and `ker T†`, so their difference is the index of `T`
@@ -365,6 +372,19 @@ theorem hasCore_hermitianDilation (hT : T.IsClosed) (hd : Dense (T.domain : Set 
 
 /-! ### The grading `1 ⊕ -1` -/
 
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- The grading `Γ = 1 ⊕ -1` of `E ⊕ F` is an involution: `Γ * Γ = 1`. -/
+theorem _root_.ContinuousLinearMap.withLpProdMap_id_neg_mul_self :
+    (ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) *
+      (ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) = 1 :=
+  ContinuousLinearMap.ext fun _ ↦ WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+
+/-- The grading `Γ = 1 ⊕ -1` of `E ⊕ F` is self-adjoint. -/
+theorem _root_.ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg :
+    IsSelfAdjoint ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F)) :=
+  (ContinuousLinearMap.isSelfAdjoint_withLpProdMap_iff _ _).2
+    ⟨IsSelfAdjoint.one _, (IsSelfAdjoint.one _).neg⟩
+
 omit [CompleteSpace F] in
 /-- **The Hermitian dilation is odd.** `D_T` anticommutes with the grading `Γ = 1 ⊕ -1` of
 `E ⊕ F`, `Γ (x, y) = (x, -y)`: if `D_T u = w` then `D_T (Γ u) = -Γ w`. So `D_T` maps the even
@@ -378,6 +398,30 @@ theorem withLpProdMap_id_neg_mem_graph_hermitianDilation {u w : WithLp 2 (E × F
   refine ⟨by simpa using h.1, ?_⟩
   simpa using T†.graph.neg_mem h.2
 
+omit [CompleteSpace F] in
+/-- In a family of eigenvectors `b i` of the Hermitian dilation `D_T` of a densely defined operator,
+with real eigenvalues `λ i`, the grading `Γ = 1 ⊕ -1` only connects eigenvectors with opposite
+eigenvalues: `Γ` maps eigenvectors for `λ` to eigenvectors for `-λ`, since `D_T` anticommutes with
+it, and eigenvectors of the symmetric operator `D_T` for different eigenvalues are orthogonal. -/
+theorem eq_neg_of_inner_withLpProdMap_id_neg_ne_zero (hT : Dense (T.domain : Set E)) {ι : Type*}
+    {lam : ι → ℝ} {b : ι → WithLp 2 (E × F)}
+    (hb : ∀ i, ∃ hi : b i ∈ T.hermitianDilation.domain,
+      T.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i) (i k : ι)
+    (h : ⟪b k, (ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F)
+      (b i)⟫_𝕜 ≠ 0) :
+    lam k = -lam i := by
+  set Γ := (ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F)
+  obtain ⟨hi, hbi⟩ := hb i
+  obtain ⟨hk, hbk⟩ := hb k
+  have hΓ := withLpProdMap_id_neg_mem_graph_hermitianDilation ((image_iff hi).1 hbi.symm)
+  have hΓi : Γ (b i) ∈ T.hermitianDilation.domain := mem_domain_of_mem_graph hΓ
+  have hΓbi : T.hermitianDilation ⟨Γ (b i), hΓi⟩ = ((-lam i : ℝ) : 𝕜) • Γ (b i) := by
+    rw [← (image_iff hΓi).2 hΓ, _root_.map_smul, RCLike.ofReal_neg, _root_.neg_smul]
+  by_contra hne
+  exact h ((isFormalAdjoint_hermitianDilation hT).inner_eq_zero_of_apply_eq_smul
+    (x := ⟨b k, hk⟩) (y := ⟨Γ (b i), hΓi⟩) hbk hΓbi
+    (fun heq ↦ hne (RCLike.ofReal_injective heq)))
+
 variable (T)
 
 omit [CompleteSpace F] in
@@ -388,30 +432,24 @@ theorem finrank_ker_hermitianDilation_inf_eigenspace_one :
         ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
           Module.End 𝕜 (WithLp 2 (E × F))) 1) =
       Module.finrank 𝕜 T.ker := by
-  let ι : E →ₗ[𝕜] WithLp 2 (E × F) :=
-    (WithLp.linearEquiv 2 𝕜 (E × F)).symm.toLinearMap ∘ₗ LinearMap.inl 𝕜 E F
-  have hι : Function.Injective ι := fun x y h ↦ by simpa [ι] using congrArg WithLp.fst h
-  have hmap : T.ker.map ι = T.hermitianDilation.ker ⊓ Module.End.eigenspace
-      ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
-        Module.End 𝕜 (WithLp 2 (E × F))) 1 := by
+  have := HasUniqueDiv.of_isTorsionFree 𝕜 F
+  have hmap : T.ker.map (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) =
+      T.hermitianDilation.ker ⊓ Module.End.eigenspace
+        ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
+          Module.End 𝕜 (WithLp 2 (E × F))) 1 := by
     ext u
     simp only [Submodule.mem_map, Submodule.mem_inf, mem_ker_hermitianDilation,
       Module.End.mem_eigenspace_iff]
     constructor
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨⟨by simpa [ι] using hx, by simp [ι]⟩,
-        WithLp.ofLp_injective 2 (Prod.ext (by simp [ι]) (by simp [ι]))⟩
+      exact ⟨⟨by simpa using hx, by simp⟩, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))⟩
     · rintro ⟨⟨hx, -⟩, hΓ⟩
-      have hsnd : u.snd = 0 := by
-        have h : u.snd = -u.snd := by simpa using (congrArg WithLp.snd hΓ).symm
-        have h2 : (2 : 𝕜) • u.snd = 0 := by
-          rw [two_smul]
-          nth_rw 1 [h]
-          exact neg_add_cancel _
-        exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
-      exact ⟨u.fst, hx, WithLp.ofLp_injective 2 (Prod.ext (by simp [ι]) (by simp [ι, hsnd]))⟩
+      -- The grading negates the second component, which is therefore `0`.
+      have hsnd : u.snd = 0 := self_eq_neg.1 (by simpa using (congrArg WithLp.snd hΓ).symm)
+      exact ⟨u.fst, hx, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp [hsnd]))⟩
   rw [← hmap]
-  exact (Submodule.equivMapOfInjective ι hι _).finrank_eq.symm
+  exact (Submodule.equivMapOfInjective _
+    (fun x y h ↦ by simpa using congrArg WithLp.fst h) _).finrank_eq.symm
 
 omit [CompleteSpace F] in
 /-- **The odd part of the kernel of the Hermitian dilation** is `ker T†`: the vectors `(0, y)` of
@@ -421,29 +459,23 @@ theorem finrank_ker_hermitianDilation_inf_eigenspace_neg_one :
         ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
           Module.End 𝕜 (WithLp 2 (E × F))) (-1)) =
       Module.finrank 𝕜 T†.ker := by
-  let ι : F →ₗ[𝕜] WithLp 2 (E × F) :=
-    (WithLp.linearEquiv 2 𝕜 (E × F)).symm.toLinearMap ∘ₗ LinearMap.inr 𝕜 E F
-  have hι : Function.Injective ι := fun x y h ↦ by simpa [ι] using congrArg WithLp.snd h
-  have hmap : T†.ker.map ι = T.hermitianDilation.ker ⊓ Module.End.eigenspace
-      ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
-        Module.End 𝕜 (WithLp 2 (E × F))) (-1) := by
+  have := HasUniqueDiv.of_isTorsionFree 𝕜 E
+  have hmap : T†.ker.map (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) =
+      T.hermitianDilation.ker ⊓ Module.End.eigenspace
+        ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
+          Module.End 𝕜 (WithLp 2 (E × F))) (-1) := by
     ext u
     simp only [Submodule.mem_map, Submodule.mem_inf, mem_ker_hermitianDilation,
       Module.End.mem_eigenspace_iff]
     constructor
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨⟨by simp [ι], by simpa [ι] using hy⟩,
-        WithLp.ofLp_injective 2 (Prod.ext (by simp [ι]) (by simp [ι]))⟩
+      exact ⟨⟨by simp, by simpa using hy⟩, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))⟩
     · rintro ⟨⟨-, hy⟩, hΓ⟩
-      have hfst : u.fst = 0 := by
-        have h : u.fst = -u.fst := by simpa using congrArg WithLp.fst hΓ
-        have h2 : (2 : 𝕜) • u.fst = 0 := by
-          rw [two_smul]
-          nth_rw 1 [h]
-          exact neg_add_cancel _
-        exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
-      exact ⟨u.snd, hy, WithLp.ofLp_injective 2 (Prod.ext (by simp [ι, hfst]) (by simp [ι]))⟩
+      -- The grading fixes the first component, which is therefore `0`.
+      have hfst : u.fst = 0 := self_eq_neg.1 (by simpa using congrArg WithLp.fst hΓ)
+      exact ⟨u.snd, hy, WithLp.ofLp_injective 2 (Prod.ext (by simp [hfst]) (by simp))⟩
   rw [← hmap]
-  exact (Submodule.equivMapOfInjective ι hι _).finrank_eq.symm
+  exact (Submodule.equivMapOfInjective _
+    (fun x y h ↦ by simpa using congrArg WithLp.snd h) _).finrank_eq.symm
 
 end LinearPMap

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
-import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 
@@ -115,11 +114,13 @@ theorem mapLCompletion_mem_graph_gradedTensorSum
     ((LinearPMap.image_iff hu).2 h).trans (b.gradedTensorSum_apply c lam mu Γ ⟨u, hu⟩)
   -- `Γ ⊗ Γ'` anticommutes with `S ⊗ 1` and with `1 ⊗ T`, and commutes with `Γ ⊗ 1`.
   have hGa := (b.tensorProduct c).map_neg_mem_graph_diagonalPMap (mapLCompletion Γ Γ')
-    (e := fun p ↦ lam p.1)
-    (fun _ _ hpq ↦ (eq_neg_of_inner_tensorProduct_mapLCompletion_ne_zero hΓb hΓ'c hpq).1) ha
+    (fun _ _ hpq ↦ by
+      rw [(eq_neg_of_inner_tensorProduct_mapLCompletion_ne_zero hΓb hΓ'c hpq).1,
+        RCLike.ofReal_neg]) ha
   have hGβ := (b.tensorProduct c).map_neg_mem_graph_diagonalPMap (mapLCompletion Γ Γ')
-    (e := fun p ↦ mu p.2)
-    (fun _ _ hpq ↦ (eq_neg_of_inner_tensorProduct_mapLCompletion_ne_zero hΓb hΓ'c hpq).2) hβ
+    (fun _ _ hpq ↦ by
+      rw [(eq_neg_of_inner_tensorProduct_mapLCompletion_ne_zero hΓb hΓ'c hpq).2,
+        RCLike.ofReal_neg]) hβ
   -- `Γ ⊗ Γ'` commutes with `Γ ⊗ 1`: both products are `Γ² ⊗ Γ'`.
   have hcomm : mapLCompletion Γ Γ' ∘L Γ.rTensorCompletion F =
       Γ.rTensorCompletion F ∘L mapLCompletion Γ Γ' := by
@@ -139,17 +140,12 @@ theorem mapLCompletion_mem_ker_gradedTensorSum
   rw [LinearPMap.mem_ker_iff_mem_graph] at hu ⊢
   simpa using mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c hu
 
-/-- A grading `Γ` that only connects basis vectors with opposite eigenvalues preserves the kernel
-of `S = b.diagonalPMap λ`. -/
-private theorem apply_mem_ker_diagonalPMap_of_eq_neg
-    (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i) {x : E}
-    (hx : x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker) :
-    Γ x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker :=
-  apply_mem_ker_diagonalPMap Γ (fun i j h hj ↦ by
-    rw [RCLike.ofReal_eq_zero] at hj ⊢
-    rw [hΓb j i h, hj, neg_zero]) hx
-
 /-! ### The graded dimension of the kernel -/
+
+/-- A continuous linear map `f` with `f * f = 1` is involutive. -/
+private theorem involutive_of_mul_self_eq_one {R G : Type*} [Semiring R] [TopologicalSpace G]
+    [AddCommMonoid G] [Module R G] {f : G →L[R] G} (h : f * f = 1) : Function.Involutive f :=
+  fun x ↦ by simpa using DFunLike.congr_fun h x
 
 variable [CompleteSpace E]
 
@@ -197,12 +193,8 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
       G u ∈ (d.diagonalPMap fun p ↦ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
     rw [← hker] at hu ⊢
     exact mapLCompletion_mem_ker_gradedTensorSum hΓb hΓ'c hu
-  have hset : {p : ι × κ | ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜) = 0} =
-      ↑(s ×ˢ t) := Set.ext fun p ↦ by simp only [Set.mem_ofPred_eq, Finset.mem_coe, hst]
-  have : FiniteDimensional 𝕜 (d.diagonalPMap fun p ↦
-      ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
-    rw [ker_diagonalPMap_eq_span _ _ (hset ▸ (s ×ˢ t).finite_toSet), hset]
-    exact FiniteDimensional.span_of_finite 𝕜 ((s ×ˢ t).finite_toSet.image _)
+  have := d.finiteDimensional_ker_diagonalPMap_of_finite _
+    ((s ×ˢ t).finite_toSet.subset fun p hp ↦ (hst p).2 hp)
   have hGG : G * G = 1 := by
     rw [← mapLCompletion_mul, hΓ2, hΓ'2]
     exact mapLCompletion_id
@@ -211,13 +203,13 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
   push_cast
   rw [hker,
     ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (fun u ↦ by simpa using ContinuousLinearMap.ext_iff.1 hGG u) hD,
+      two_ne_zero (involutive_of_mul_self_eq_one hGG) hD,
     ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (fun x ↦ by simpa using ContinuousLinearMap.ext_iff.1 hΓ2 x)
-      fun _ ↦ apply_mem_ker_diagonalPMap_of_eq_neg hΓb,
+      two_ne_zero (involutive_of_mul_self_eq_one hΓ2) fun _ ↦
+        apply_mem_ker_diagonalPMap_of_eq_neg Γ fun i k h ↦ by rw [hΓb k i h, RCLike.ofReal_neg],
     ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (fun y ↦ by simpa using ContinuousLinearMap.ext_iff.1 hΓ'2 y)
-      fun _ ↦ apply_mem_ker_diagonalPMap_of_eq_neg hΓ'c,
+      two_ne_zero (involutive_of_mul_self_eq_one hΓ'2) fun _ ↦
+        apply_mem_ker_diagonalPMap_of_eq_neg Γ' fun j l h ↦ by rw [hΓ'c l j h, RCLike.ofReal_neg],
     trace_restrict_ker_diagonalPMap hst, trace_restrict_ker_diagonalPMap hs,
     trace_restrict_ker_diagonalPMap ht, Finset.sum_mul_sum, Finset.sum_product]
   -- The diagonal coefficients of `Γ ⊗ Γ'` are the products of those of `Γ` and `Γ'`.
@@ -233,31 +225,6 @@ variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSp
   [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀] [CompleteSpace W₀]
   [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁] [CompleteSpace W₁]
   {A : V₀ →ₗ.[𝕜] V₁} {B : W₀ →ₗ.[𝕜] W₁}
-
-omit [CompleteSpace V₁] in
-/-- In a Hilbert basis of eigenvectors of the Hermitian dilation `D_A` of a densely defined
-operator, the grading `Γ = 1 ⊕ -1` only connects basis vectors with opposite eigenvalues: `Γ`
-maps eigenvectors for `λ` to eigenvectors for `-λ`, since `D_A` anticommutes with it, and
-eigenvectors of the symmetric operator `D_A` for different eigenvalues are orthogonal. -/
-private theorem eq_neg_of_inner_withLpProdMap_id_neg_ne_zero (hA : Dense (A.domain : Set V₀))
-    {b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁))}
-    (hb : ∀ i, ∃ hi : b i ∈ A.hermitianDilation.domain,
-      A.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i) (i k : ι)
-    (h : ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁)
-      (b i)⟫_𝕜 ≠ 0) :
-    lam k = -lam i := by
-  set Γ := (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁)
-  obtain ⟨hi, hbi⟩ := hb i
-  obtain ⟨hk, hbk⟩ := hb k
-  have hΓ := withLpProdMap_id_neg_mem_graph_hermitianDilation
-    ((image_iff hi).1 hbi.symm)
-  have hΓi : Γ (b i) ∈ A.hermitianDilation.domain := mem_domain_of_mem_graph hΓ
-  have hΓbi : A.hermitianDilation ⟨Γ (b i), hΓi⟩ = ((-lam i : ℝ) : 𝕜) • Γ (b i) := by
-    rw [← (image_iff hΓi).2 hΓ, _root_.map_smul, RCLike.ofReal_neg, _root_.neg_smul]
-  by_contra hne
-  exact h ((isFormalAdjoint_hermitianDilation hA).inner_eq_zero_of_apply_eq_smul
-    (x := ⟨b k, hk⟩) (y := ⟨Γ (b i), hΓi⟩) hbk hΓbi
-    (fun heq ↦ hne (RCLike.ofReal_injective heq)))
 
 /-- **The product formula for the graded tensor sum of two Hermitian dilations.** Let `A` and `B`
 be closed densely defined operators whose Hermitian dilations `D_A = [[0, A†], [A, 0]]` and
@@ -296,19 +263,11 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub_of_hermitianDilation
   have hSB := (isSelfAdjoint_hermitianDilation hB hBd).eq_diagonalPMap hc
   have : FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := hSA ▸ inferInstance
   have : FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := hSB ▸ inferInstance
-  -- The grading `1 ⊕ -1` is a self-adjoint involution.
-  have hΓ : IsSelfAdjoint
-      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁)) :=
-    (ContinuousLinearMap.isSelfAdjoint_withLpProdMap_iff _ _).2
-      ⟨IsSelfAdjoint.one _, (IsSelfAdjoint.one _).neg⟩
-  have hΓ2 : (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁) *
-      (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁) = 1 :=
-    ContinuousLinearMap.ext fun u ↦ WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
-  have hΓ'2 : (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁) *
-      (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁) = 1 :=
-    ContinuousLinearMap.ext fun u ↦ WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
-  rw [finrank_ker_gradedTensorSum_inf_eigenspace_sub hΓ hΓ2
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb) hΓ'2
+  rw [finrank_ker_gradedTensorSum_inf_eigenspace_sub
+    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc), ← hSA,
     ← hSB, finrank_ker_hermitianDilation_inf_eigenspace_one,
     finrank_ker_hermitianDilation_inf_eigenspace_neg_one,

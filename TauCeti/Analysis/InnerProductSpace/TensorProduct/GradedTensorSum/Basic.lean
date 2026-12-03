@@ -265,8 +265,8 @@ theorem rTensorCompletion_mem_graph_fst
     (h : (u, a) ∈ ((b.tensorProduct c).diagonalPMap fun p ↦ (lam p.1 : 𝕜)).graph) :
     (Γ.rTensorCompletion F u, -Γ.rTensorCompletion F a) ∈
       ((b.tensorProduct c).diagonalPMap fun p ↦ (lam p.1 : 𝕜)).graph :=
-  (b.tensorProduct c).map_neg_mem_graph_diagonalPMap _ (e := fun p ↦ lam p.1)
-    (fun _ _ hpq ↦ (eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).1) h
+  (b.tensorProduct c).map_neg_mem_graph_diagonalPMap _ (fun _ _ hpq ↦ by
+    rw [(eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).1, RCLike.ofReal_neg]) h
 
 /-- `Γ ⊗ 1` is an involution when `Γ` is: `(Γ ⊗ 1) ((Γ ⊗ 1) x) = x` if `Γ * Γ = 1`. -/
 private theorem rTensorCompletion_rTensorCompletion_apply (hΓ2 : Γ * Γ = 1)
