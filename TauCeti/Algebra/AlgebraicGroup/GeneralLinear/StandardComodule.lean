@@ -165,6 +165,19 @@ theorem rid_lTensor_comp_standardCoact (f : coordinateHopfAlgebra R n →ₗ[R] 
   ext i
   simp [Matrix.mulVec, dotProduct, Pi.single_apply, Finset.sum_ite_eq']
 
+/-- An algebra-valued point fixing every vector in the base-changed standard comodule is
+the convolution identity `1`. -/
+theorem point_eq_one_of_standardComodule_pointsAction_eq_self
+    {A : Type*} [CommRing A] [Algebra R A]
+    {g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)}
+    (hg : ∀ x : A ⊗[R] (Fin n → R), Comodule.pointsAction (Fin n → R) g x = x) :
+    g = 1 := by
+  have haction : Comodule.pointsAction (Fin n → R) g = 1 :=
+    LinearEquiv.ext hg
+  apply Comodule.pointsAction_injective_of_isFaithful (isFaithful_standardComodule R n)
+  rw [map_one]
+  exact haction
+
 /-- A base-valued point acts on the standard comodule by multiplication with its matrix. -/
 @[simp]
 theorem basePointsRepresentation_eq_mulVec
