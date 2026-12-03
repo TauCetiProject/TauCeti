@@ -492,7 +492,7 @@ private theorem energyFormH1_cylindricalMeyersCoefficient_ofTestFunctionₗ_eq_z
   have hd : ∀ x i, (∇ (φ : EuclideanSpace ℝ (Fin (n + 2)) → ℝ) x) i =
       lineDeriv ℝ (φ : EuclideanSpace ℝ (Fin (n + 2)) → ℝ) x (EuclideanSpace.single i (1 : ℝ)) := by
     intro x i
-    rw [gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv]
+    rw [gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv _ le_top]
   -- The two integrands `∂₀φ ∂₁R_{e₁}` and `∂₁φ ∂₀R_{e₁}`, integrable on `Ω`.
   set A : EuclideanSpace ℝ (Fin (n + 2)) → ℝ := fun x =>
     lineDeriv ℝ (φ : EuclideanSpace ℝ (Fin (n + 2)) → ℝ) x (EuclideanSpace.single 0 1) •
