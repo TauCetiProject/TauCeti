@@ -31,6 +31,8 @@ action (`TauCeti.IsFactorMapSMul.map_smul_relativeIndependentJoining`), so it is
 Over a one-point factor the relative product of probability measures is the ordinary product
 (`TauCeti.relativeIndependentJoining_const`), and over the identity factor the relative
 self-product is the diagonal coupling `μ.diagonalCoupling` (`TauCeti.relativeSelfJoining_id`).
+For any factor `π` carrying `μ` to `ρ`, the map `π × π` carries the relative self-product to the
+diagonal coupling `ρ.diagonalCoupling` (`TauCeti.map_prodMap_relativeSelfJoining`).
 
 ## Main definitions
 
@@ -156,6 +158,25 @@ theorem relativeSelfJoining_id : relativeSelfJoining (id : X → X) μ = μ.diag
     Measure.deterministic_comp_eq_map, (Measure.measurePreserving_diagonal μ).map_eq]
   filter_upwards [factorDisintegration_id_ae_eq (μ := μ)] with x hx
   rw [Kernel.prod_apply, hx, Kernel.id_apply, Measure.dirac_prod_dirac, Kernel.deterministic_apply]
+
+/-- **The factor in both coordinates carries the relative self-product to the diagonal.** If `π`
+carries `μ` to `ρ`, then `π × π` carries the relative self-product of `μ` over `π` to the diagonal
+coupling `ρ.diagonalCoupling`. -/
+theorem map_prodMap_relativeSelfJoining [MeasurableEq Z] (hπ : MeasurePreserving π μ ρ) :
+    (relativeSelfJoining π μ).map (Prod.map π π) = ρ.diagonalCoupling := by
+  have hm : Measurable (Prod.map π π) := hπ.measurable.prodMap hπ.measurable
+  -- Each fibre measure over `z` is carried by `π` to the Dirac mass at `z`.
+  have hfib : ∀ᵐ z ∂ρ, (factorDisintegration π μ z).map π = Measure.dirac z := by
+    filter_upwards [ae_ae_factorDisintegration hπ] with z hz
+    rw [Measure.map_congr hz, Measure.map_const, measure_univ, one_smul]
+  rw [relativeSelfJoining_def, relativeIndependentJoining_eq_comp hπ, Measure.map_comp _ _ hm,
+    Measure.comp_congr (κ := (factorDisintegration π μ ×ₖ factorDisintegration π μ).map
+      (Prod.map π π))
+      (η := Kernel.deterministic (fun z : Z ↦ (z, z)) (measurable_id.prodMk measurable_id)) ?_,
+    Measure.deterministic_comp_eq_map, (Measure.measurePreserving_diagonal ρ).map_eq]
+  filter_upwards [hfib] with z hz
+  rw [Kernel.map_apply _ hm, Kernel.prod_apply, ← Measure.map_prod_map _ _ hπ.measurable
+    hπ.measurable, hz, Measure.dirac_prod_dirac, Kernel.deterministic_apply]
 
 section Action
 
