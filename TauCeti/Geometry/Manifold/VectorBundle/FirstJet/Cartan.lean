@@ -173,7 +173,7 @@ theorem mvfderiv_coordChangeL_apply {b b₀ : M} (hb : b ∈ baseSet (H := H) F 
     hasMFDerivWithinAt_iff_hasFDerivWithinAt.2 (hasFDerivWithinAt_fiberCoordChange hbb hb)
   have hcomp := (hf.comp b (hasMFDerivAt_extChartAt (I := I) hsrc).hasMFDerivWithinAt
     fun x _ ↦ mem_range_self _).hasMFDerivAt (s := univ) univ_mem
-  rw [hev.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hcomp.mfderiv,
+  rw [hev.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hcomp.mfderiv,
     ← mfderiv_chartAt_eq_tangentCoordChange hsrc]
   -- This is `ContinuousLinearMap.comp_apply`, which does not rewrite here because the tangent
   -- spaces are type synonyms of the model spaces `E` and `F →L[𝕜] F`.
@@ -224,7 +224,8 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
     (ContinuousLinearMap.fst 𝕜 F (E →L[𝕜] F)).mdifferentiableAt.comp j he
   -- In the chart at `j`, the value coordinate at `b` has derivative the value component.
   have hde₁ : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun z ↦ (e z).2.1) j v = v.2.1 := by
-    rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
+    rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply,
       Bundle.TotalSpace.mfderiv_trivializationAt_snd]
     exact congrArg Prod.fst
       (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) v)
@@ -394,7 +395,8 @@ theorem mfderiv_jet_mem_cartanDistribution {s : Π x, V x} {x : M}
   -- The value component of the fibre derivative is the derivative coordinate of `j¹s(x)`.
   have hval : (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (jet I F s x).2 u :=
     calc (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (mvfderiv I φ x u).1 :=
-          congrArg Prod.fst (mvfderiv_apply_eq_mfderiv_apply φ x u).symm
+          congrArg Prod.fst ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply φ x u).trans
+            (NormedSpace.fromTangentSpace_symm_apply _ _))
       _ = mvfderiv I (fun y ↦ (φ y).1) x u := (hφ.mvfderiv_fst_apply u).symm
       _ = (jet I F s x).2 u := by
           rw [hev.mvfderiv_eq]

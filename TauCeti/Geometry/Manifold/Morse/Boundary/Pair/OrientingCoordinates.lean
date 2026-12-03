@@ -293,7 +293,8 @@ private theorem exists_orientingCoordinate (h : IsMorseSmalePair hX₀ hX₁)
     ℓ.contDiff.contMDiff.contMDiffAt.comp x
       ((contMDiffAt_of_mem_maximalAtlas hq hxq).of_le (by simp))
   have hpos : 0 < mvfderiv 𝓘(ℝ, E) (ℓ ∘ q) x τ := by
-    rw [ℓ.mvfderiv_comp_apply hqd τ, mvfderiv_apply_eq_mfderiv_apply, hu, hℓ]
+    rw [ℓ.mvfderiv_comp_apply hqd τ, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, hu, hℓ]
     exact one_pos
   obtain ⟨V, hV, hxV, hVS⟩ := mem_nhdsWithin.1
     (eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos hφp hφr hf₀ op or hk hx hC₀ hg b₀

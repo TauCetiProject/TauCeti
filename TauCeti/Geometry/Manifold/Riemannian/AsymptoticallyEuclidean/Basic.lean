@@ -190,8 +190,8 @@ theorem pullbackMetricCoeff_eq_gram_fderiv {G : Type*} [NormedAddCommGroup G]
   ext i j
   rw [pullbackMetricCoeff_apply, Matrix.gram_apply, Manifold.inner_tangentSpace_vectorSpace]
   -- Read each partial derivative in `G` as the vector-valued derivative, then as `fderiv`.
-  congr 1 <;> exact (NormedSpace.fromTangentSpace_apply _ _).trans
-    ((mvfderiv_apply_eq_mfderiv_apply _ _ _).symm.trans (mvfderiv_eq_fderiv_apply _ _ _))
+  congr 1 <;> exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).symm.trans
+    (mvfderiv_eq_fderiv_apply _ _ _)
 
 /-- For the flat metric of Euclidean space, the coefficients pulled back along the identity are
 the identity matrix. -/

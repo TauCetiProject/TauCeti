@@ -85,7 +85,8 @@ theorem abs_meanZeroPrimitive_apply_le (α : exactForms I M 1) {C D : ℝ≥0}
   set f := meanZeroPrimitive I μ α
   -- The differential of `f` is `α`, so it is bounded by `C`.
   have hdf : ∀ z (v : TangentSpace I z), ‖mvfderiv I f z v‖ ≤ C * ‖v‖ := fun z v ↦ by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← mextDeriv_ofFunction_apply,
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      ← mextDeriv_ofFunction_apply,
       mextDeriv_ofFunction_meanZeroPrimitive, Real.norm_eq_abs]
     exact hα z v
   -- Hence `f` oscillates by at most `C D` on the connected component `K` of `x`.

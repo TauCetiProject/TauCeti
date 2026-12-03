@@ -106,8 +106,10 @@ private theorem mfderiv_coords_apply (h : σ.IsMomentMap a μ) (x : M) (v : Tang
   funext i
   have hd := (h.contMDiff_coords x).mdifferentiableAt (by simp)
   have := congrArg (fun L ↦ L v) (mvfderiv_apply hd i)
-  simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply] at this
-  rw [h.differential_apply, mvfderiv_apply_eq_mfderiv_apply]
+  simp only [ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at this
+  rw [h.differential_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact this.symm
 
 private theorem mfderiv_coords_eq (h : σ.IsMomentMap a μ) (x : M) :

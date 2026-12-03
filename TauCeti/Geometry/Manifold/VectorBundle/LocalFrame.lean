@@ -124,7 +124,7 @@ theorem mvfderiv_localFrameCoeff_apply {σ : Π x : M, V x} {g : M → 𝕜}
     (hcoeff : (fun z ↦ e.localFrameCoeff I b i z (σ z)) =ᶠ[𝓝 x] g) (v : TangentSpace I x) :
     mvfderiv I (LinearMap.piApply (e.localFrameCoeff I b i) σ) x v = A v := by
   have h := (hg.congr_of_eventuallyEq hcoeff).mfderiv
-  rw [mvfderiv_apply_eq_mfderiv_apply, LinearMap.piApply_apply, h]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, LinearMap.piApply_apply, h]
   -- `tangentSpaceCast` and `fromTangentSpace` are the identity of the model space `𝕜`, so the
   -- two sides are definitionally equal.
   rfl

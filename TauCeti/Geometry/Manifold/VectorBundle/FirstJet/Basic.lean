@@ -866,7 +866,8 @@ theorem jet_snd_eq_mvfderiv (s : ∀ x, V x) (x : M) :
     (jet I F s x).2 = mvfderiv I (fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x := by
   ext v
   rw [jet_snd_eq_mfderiv]
-  exact (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+  exact (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply _ x v).trans
+    (NormedSpace.fromTangentSpace_symm_apply _ _)
 
 /-- The value of a first jet, the fibre of the projection `J¹V → V`. -/
 def value (x : M) : FirstJetBundle I F V x →L[𝕜] V x :=

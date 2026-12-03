@@ -132,13 +132,10 @@ theorem norm_tangentSpace_Icc (x : Icc a b) (v : TangentSpace (𝓡∂ 1) x) :
 
 /-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, sends the unit tangent
 vector `1` to `1 ∈ ℝ`. -/
--- Priority `high` so that `simp` evaluates this before reading `mvfderiv` as `mfderiv`
--- (`mvfderiv_apply_eq_mfderiv_apply`), whose value `1` lies in a tangent space of `ℝ` rather than
--- in `ℝ`.
-@[simp high]
+@[simp]
 theorem mvfderiv_subtypeVal_Icc_one (x : Icc a b) :
     mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x 1 = 1 := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_subtypeVal_Icc_one]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_subtypeVal_Icc_one]
   -- The tangent space `TangentSpace 𝓘(ℝ, ℝ) _` is `ℝ` by definition, and its `1` is `1 : ℝ`.
   rfl
 

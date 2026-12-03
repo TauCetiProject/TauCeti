@@ -133,7 +133,8 @@ theorem orthogonal_span_hamiltonianVectorField (hF : MDifferentiableAt I 𝓘(�
   simp only [SymplecticForm.mem_orthogonal_span_iff, Set.forall_mem_range,
     symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, mvfderiv_apply hF,
     ContinuousLinearMap.comp_apply, LinearMap.mem_ker,
-    ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact funext_iff.symm
 
 /-- **The symplectic complement of `ker dF_x`** is spanned by the Hamiltonian vectors
@@ -157,7 +158,7 @@ theorem _root_.TauCeti.SmoothTwoForm.hamiltonianVectorField_mem_ker_mfderiv_iff
       rw [← flat_apply, hamiltonianVectorField_def, hinv.self_apply_inverse]
     simp only [poissonBracket_def, hev, mvfderiv_apply hF, LinearMap.mem_ker,
       ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      mvfderiv_apply_eq_mfderiv_apply]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact funext_iff
   · simp [poissonBracket_eq_zero_of_not_isInvertible_flat hinv,
       hamiltonianVectorField_eq_zero_of_not_isInvertible_flat hinv]
@@ -208,9 +209,12 @@ theorem linearIndependent_hamiltonianVectorField (hreg : IsRegularPoint I 𝓘(�
   -- Pair the relation with a tangent vector `v` on which `dF_x` takes the value `e_j`: since
   -- `σ(X_{F_i}, v) = dF_i(v)`, this extracts the coefficient `c j`.
   obtain ⟨v, hv⟩ := isRegularPoint_iff.1 hreg (Pi.single j 1)
+  have hv' : mvfderiv I F x v = Pi.single j 1 :=
+    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply F x v).trans
+      ((NormedSpace.fromTangentSpace_apply _ _).trans hv)
   have hσc := congrArg (fun u ↦ SmoothForm.bilinFormAt σ x u v) hc
   simpa [SmoothForm.bilinFormAt_apply, hσ.apply_hamiltonianVectorField,
-    mvfderiv_apply hreg.mdifferentiableAt, hv, Pi.single_apply] using hσc
+    mvfderiv_apply hreg.mdifferentiableAt, hv', Pi.single_apply] using hσc
 
 /-- The span of the Hamiltonian vectors `X_{F_i}(x)` at a regular point of `F` has dimension the
 number of functions. -/

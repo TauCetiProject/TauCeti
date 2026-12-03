@@ -68,9 +68,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
   `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
-* `mvfderiv_apply_eq_mfderiv_apply`: evaluating `mvfderiv` agrees with evaluating `mfderiv`.
-* `Submodule.map_mvfderiv_eq_map_mfderiv`: both derivatives have the same image of a tangent
-  submodule.
+* `Submodule.map_mvfderiv`: the image of a tangent submodule under `mvfderiv` is the image under
+  the canonical tangent-space identification of its image under `mfderiv`.
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
 * `TauCeti.mvfderiv_const_smul_field`: the same for a scalar in a division semiring, without a
   differentiability hypothesis.
@@ -174,21 +173,17 @@ theorem _root_.mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
     (f : M → F) (x : M) (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, F) f x v = (NormedSpace.fromTangentSpace (f x)).symm (mvfderiv I f x v) := rfl
 
-/-- For a normed vector-space target, evaluating `mvfderiv` agrees with evaluating
-`mfderiv` under the canonical tangent-space identification. -/
-@[simp] theorem _root_.mvfderiv_apply_eq_mfderiv_apply
-    (f : M → F) (x : M) (v : TangentSpace I x) :
-    mvfderiv I f x v = mfderiv I 𝓘(𝕜, F) f x v := by
-  rw [mvfderiv, ContinuousLinearMap.comp_apply]
-  exact NormedSpace.fromTangentSpace_apply _ _
-
-/-- The image of a tangent submodule under the vector-valued derivative agrees with its image
-under the manifold derivative into the self model of the target. -/
-@[simp] theorem _root_.Submodule.map_mvfderiv_eq_map_mfderiv {x : M}
-    (S : Submodule 𝕜 (TangentSpace I x)) (f : M → F) :
-    S.map (mvfderiv I f x).toLinearMap = S.map (mfderiv I 𝓘(𝕜, F) f x).toLinearMap := by
-  exact congrArg (fun A : TangentSpace I x →ₗ[𝕜] F ↦ S.map A)
-    (LinearMap.ext fun v ↦ mvfderiv_apply_eq_mfderiv_apply f x v)
+/-- The image of a tangent submodule under the vector-valued derivative is the image of its image
+under the manifold derivative, under the canonical identification of the target tangent space with
+its model. -/
+theorem _root_.Submodule.map_mvfderiv {x : M} (S : Submodule 𝕜 (TangentSpace I x)) (f : M → F) :
+    S.map (mvfderiv I f x).toLinearMap =
+      (S.map (mfderiv I 𝓘(𝕜, F) f x).toLinearMap).map
+        (NormedSpace.fromTangentSpace (f x)).toLinearMap := by
+  have h : (mvfderiv I f x).toLinearMap =
+      (NormedSpace.fromTangentSpace (f x)).toLinearMap ∘ₗ (mfderiv I 𝓘(𝕜, F) f x).toLinearMap :=
+    LinearMap.ext (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x)
+  rw [h, Submodule.map_comp]
 
 /-- The derivative at `x` of a vector-valued function, read in the target space, depends only on
 the germ of the function at `x`. -/
@@ -683,8 +678,12 @@ theorem range_mvfderiv_eq_top_of_mfderiv_ne_zero {g : M → 𝕜} {x : M}
 if its manifold derivative is. -/
 theorem injective_mvfderiv_iff {g : M → F} {x : M} :
     Function.Injective (mvfderiv I g x) ↔ Function.Injective (mfderiv I 𝓘(𝕜, F) g x) := by
-  exact ⟨fun h v w hvw ↦ h (congrArg (NormedSpace.fromTangentSpace (g x)) hvw),
-    fun h v w hvw ↦ h ((NormedSpace.fromTangentSpace (g x)).injective hvw)⟩
+  refine ⟨fun h v w hvw ↦ h ?_,
+    fun h v w hvw ↦ h ((NormedSpace.fromTangentSpace (g x)).injective ?_)⟩
+  · rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hvw]
+  · rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hvw
 
 /-- A vector-valued function whose derivative does not vanish on some tangent vector is
 differentiable there. -/

@@ -95,8 +95,7 @@ theorem sphereRoundMetricOfRadius_inner_eq_inner_mvfderiv_smul (hr : 0 < r)
   have h (u : TangentSpace (𝓡 n) p) :
       mvfderiv (𝓡 n) (fun q : sphere (0 : E) 1 ↦ r • (q : E)) p u =
         r • mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) p u := by
-    simp [mvfderiv_fun_smul mdifferentiableAt_const hι, mvfderiv_const,
-      -mvfderiv_apply_eq_mfderiv_apply]
+    simp [mvfderiv_fun_smul mdifferentiableAt_const hι, mvfderiv_const]
   rw [h, h, real_inner_smul_left, real_inner_smul_right, sphereRoundMetricOfRadius_inner,
     inner_tangentSpace_sphere, ← mul_assoc, sq]
 

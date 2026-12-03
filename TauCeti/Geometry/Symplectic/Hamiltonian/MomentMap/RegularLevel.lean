@@ -69,7 +69,8 @@ theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : Basis ι ℝ �
     mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x v i = h.differential x v (b i) := by
   have := congrArg (fun L ↦ L v) (mvfderiv_apply (h.mdifferentiableAt_components b x) i)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply] at this
-  rw [h.differential_apply, this, mvfderiv_apply_eq_mfderiv_apply]
+  rw [h.differential_apply, this, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 /-- The components of a moment map in a basis `b` of `𝔤` have a regular point at `x` exactly when
 the differential `dμ_x` is surjective: their derivative is `dμ_x` read in the dual basis. -/

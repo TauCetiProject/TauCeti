@@ -89,10 +89,11 @@ theorem mvfderiv_extChartAt_proj_apply [IsManifold IB 1 B] {b₀ : B} {x : Total
   refine (mvfderiv_comp_apply (g := extChartAt IB b₀) (f := π F V) x
     (mdifferentiableAt_extChartAt hx) (mdifferentiableAt_proj V) v).trans ?_
   rw [Bundle.mfderiv_proj_apply]
-  refine (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ?_
+  refine (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans ?_
   rw [(hasMFDerivAt_extChartAt hx).mfderiv, mfderiv_chartAt_eq_tangentCoordChange hx]
-  -- The two sides differ only in the type ascription of `v.1`, in `TangentSpace IB x.proj` on the
-  -- left and in the model `EB` on the right, which are the same type by definition.
+  -- The two sides differ only by the identification of the tangent space of `EB` with `EB`, which
+  -- is the identity, and in the type ascription of `v.1`, in `TangentSpace IB x.proj` on the left
+  -- and in the model `EB` on the right, which are the same type by definition.
   rfl
 
 section General

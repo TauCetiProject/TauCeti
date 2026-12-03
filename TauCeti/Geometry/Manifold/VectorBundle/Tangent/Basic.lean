@@ -422,15 +422,17 @@ theorem mvfderiv_extend_eventuallyEq (f : M → F) (hx : I.IsInteriorPoint x)
     (continuousAt_extChartAt x).preimage_mem_nhds (isOpen_interior.mem_nhds hx)
   filter_upwards [chart_source_mem_nhds H x, hint] with y hy hyi
   have hy' : y ∈ (extChartAt I x).source := by simpa using hy
-  rw [Function.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [Function.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   by_cases hdy : DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y)
   · rw [TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy' hdy]
-    exact congrArg _ (mfderiv_extChartAt_extend w hy)
+    exact (NormedSpace.fromTangentSpace_apply _ _).trans
+      (congrArg _ (mfderiv_extChartAt_extend w hy))
   · have hmd : ¬ MDifferentiableAt I 𝓘(𝕜, F) f y := fun hm ↦ hdy <| by
       have h := (mdifferentiableAt_iff_source_of_mem_source hy).1 hm
       rw [mdifferentiableWithinAt_iff_differentiableWithinAt] at h
       exact h.differentiableAt (mem_interior_iff_mem_nhds.mp hyi)
     rw [mfderiv_zero_of_not_mdifferentiableAt hmd, fderiv_zero_of_not_differentiableAt hdy]
+    -- Both sides are zero, read through the tangent-space identification, which is the identity.
     rfl
 
 end Extend
@@ -1044,7 +1046,8 @@ theorem tangentSpaceOpenEquiv_mfderiv_inclusion_apply {U V : Opens M} (h : U ≤
 maps each tangent vector to itself. -/
 theorem mvfderiv_subtype_val_apply {U : Opens E} (x : U) (v : TangentSpace 𝓘(𝕜, E) x) :
     mvfderiv 𝓘(𝕜, E) (Subtype.val : U → E) x v = v := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_subtype_val]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_subtype_val]
   exact tangentSpaceOpenEquiv_apply x v
 
 /-- The derivative of the inclusion of an open subset of a normed space, read in the normed space,

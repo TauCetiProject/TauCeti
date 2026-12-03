@@ -989,7 +989,7 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N
       B (σ.hamiltonianVectorField (F · i) (φ y)) w = mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i := by
     rw [hB, SmoothForm.bilinFormAt_apply, hσ.isNondegenerate.eval₂_hamiltonianVectorField,
       mvfderiv_apply (hFd _) i]
-    simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
+    simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     -- The tangent space of the model space `ι → ℝ` is `ι → ℝ` by definition, so `proj i` reads
     -- off the `i`-th coordinate of the derivative.
     rfl

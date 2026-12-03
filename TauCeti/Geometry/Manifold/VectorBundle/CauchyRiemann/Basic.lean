@@ -213,8 +213,7 @@ theorem isZeroOneForm_dbarSMulRight (g : M → ℝ) (σ : Π x : M, V x) (x : M)
       (j.toEndomorphism x).toLinearMap (DistribSMul.toLinearMap ℝ (V x) Complex.I)
       ((d% g x).smulRight (σ x)).toLinearMap := by
     ext v
-    simp [dbarSMulRight_apply, complexAntilinearPart_apply,
-      -mvfderiv_apply_eq_mfderiv_apply]
+    simp [dbarSMulRight_apply, complexAntilinearPart_apply]
   rw [isZeroOneForm_iff_isComplexAntilinear, h]
   exact isComplexAntilinear_complexAntilinearPart (toEndomorphism_comp_toEndomorphism x)
     Complex.toLinearMap_I_comp_toLinearMap_I _

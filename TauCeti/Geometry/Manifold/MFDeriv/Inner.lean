@@ -71,7 +71,8 @@ theorem mvfderiv_inner_apply {g g' : M → F} {x : M} (hg : MDiffAt g x) (hg' : 
       (mvfderiv I g x).prod (mvfderiv I g' x) := by
     apply ContinuousLinearMap.ext
     intro w
-    rw [mvfderiv_apply_eq_mfderiv_apply (fun y ↦ (g y, g' y)) x w, hpair.mfderiv]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (fun y ↦ (g y, g' y)) x w,
+      NormedSpace.fromTangentSpace_apply, hpair.mfderiv]
     exact ContinuousLinearMap.prod_apply _ _ _
   rw [← Function.comp_def (fun p : F × F ↦ inner 𝕜 p.1 p.2) fun y ↦ (g y, g' y),
     TauCeti.mvfderiv_comp_apply_of_differentiableAt

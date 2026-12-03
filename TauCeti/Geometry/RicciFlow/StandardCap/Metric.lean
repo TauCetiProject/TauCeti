@@ -333,8 +333,10 @@ theorem metric_inner_mfderiv_coneParametrization (p : radiusDomain × sphere (0 
     rw [real_inner_comm]
     exact hξ v
   rw [hf.metric_inner_of_ne_zero hx, hnorm, NormedSpace.fromTangentSpace_apply,
-    NormedSpace.fromTangentSpace_apply, ← mvfderiv_apply_eq_mfderiv_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, Cone.mvfderiv_parametrization_apply hι,
+    NormedSpace.fromTangentSpace_apply, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply,
+    Cone.mvfderiv_parametrization_apply hι,
     Cone.mvfderiv_parametrization_apply hι, puncturedMetric_inner,
     ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner,
     ContMDiffRiemannianMetric.ofLE_inner, ContMDiffRiemannianMetric.ofLE_inner,

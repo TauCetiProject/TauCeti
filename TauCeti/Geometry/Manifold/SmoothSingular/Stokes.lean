@@ -201,7 +201,7 @@ private theorem mpullbackWithin_mextDeriv_ofFunction_apply (σ : SmoothSimplex I
   refine (mpullbackWithin_apply σ.extension (fullSimplex p)
     (mextDeriv (RoughForm.ofFunction I f)) x v).trans ?_
   rw [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- `ContinuousLinearMap.comp_apply` is definitional; `DFunLike.congr_fun` avoids `rw`'s
   -- `implicit`-transparency check on `TangentSpace (𝓡 p) x`.
   exact DFunLike.congr_fun

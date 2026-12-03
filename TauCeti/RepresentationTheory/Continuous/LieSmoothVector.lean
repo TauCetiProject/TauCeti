@@ -197,7 +197,7 @@ theorem IsLieSmoothVector.hasDerivAt_apply_mul_lieExp_smul {v : V}
         BoundarylessManifold.isInteriorPoint X) := by
     rw [lieExp_eq_mulInvariantExp, map_smul]
   simp only [hexp]
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hf.hasDerivAt_comp_mul_mulInvariantExp_smul_zero _
 
 /-- On a smooth vector, the derived action is the derivative of the orbit along the exponential

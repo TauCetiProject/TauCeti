@@ -95,7 +95,8 @@ theorem hasMFDerivAt_coe (x : 𝕔𝔻) :
 /-- Manifold differentiation of the inclusion reads the vector in the ambient complex plane. -/
 theorem mvfderiv_coe_apply (x : 𝕔𝔻) (v : TangentSpace ID x) :
     mvfderiv ID ((↑) : 𝕔𝔻 → ℂ) x v = ambientTangentEquiv x v := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, (hasMFDerivAt_coe x).mfderiv]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    (hasMFDerivAt_coe x).mfderiv]
   exact ContinuousLinearEquiv.restrictScalars_apply ℝ (ambientTangentEquiv x) (v : ℂ)
 
 /-- The tangent reading intertwines the intrinsic almost complex structure and ambient

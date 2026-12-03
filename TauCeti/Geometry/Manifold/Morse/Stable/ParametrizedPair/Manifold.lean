@@ -303,7 +303,7 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
       (P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap :=
     LinearMap.ext fun v ↦ by
-      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
+      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hg.mfderiv]
       -- Both sides apply `P` to `dψ (dΦ v)`. The composites typecheck only through the
       -- identification of the tangent spaces of `E` with `E`, which blocks rewriting with
       -- `comp_apply`, so `exact` applies them.

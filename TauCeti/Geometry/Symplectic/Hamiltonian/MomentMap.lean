@@ -295,12 +295,14 @@ theorem mfderiv_sub_comp_eq_zero (h : σ.IsMomentMap a μ) {V : Type*} [NormedAd
   have hQf : MDifferentiableAt I 𝓘(ℝ) (Q ∘ f) x := hQ.comp_mdifferentiableAt hf
   refine ⟨(h.mdifferentiableAt Z x).sub hQf, ContinuousLinearMap.ext fun v ↦ ?_⟩
   have hμv : mvfderiv I (fun y ↦ μ y Z) x v = ω₀ X (mvfderiv I f x v) := by
-    rw [← h.eval₂_apply, hform, mvfderiv_apply_eq_mfderiv_apply f x (a Z x), hgen]
+    rw [← h.eval₂_apply, hform, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (a Z x),
+      NormedSpace.fromTangentSpace_apply, hgen]
   have hQv : mvfderiv I (Q ∘ f) x v = ω₀ X (mvfderiv I f x v) := by
     rw [mvfderiv_comp_apply_of_differentiableAt hQ hf, hdQ]
   have hsub := DFunLike.congr_fun (mvfderiv_sub (h.mdifferentiableAt Z x) hQf) v
   rw [sub_apply, hμv, hQv, sub_self] at hsub
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply]
   exact hsub
 
 /-- **Uniqueness of moment maps up to constants.** On a preconnected manifold, the moment maps of

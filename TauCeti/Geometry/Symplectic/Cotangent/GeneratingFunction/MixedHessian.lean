@@ -258,10 +258,12 @@ theorem mixedHessian_eq_cotangentMixedHessian_extChartAt
         (extChartAt I x.1 x.1, extChartAt J x.2 x.2) := by
   -- The derivatives of the preferred charts at their centres are the identity.
   have hv (v : TangentSpace I x.1) : mvfderiv I ((chartAt H x.1).extend I) x.1 v = v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← extChartAt, mfderiv_extChartAt_self]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      ← extChartAt, mfderiv_extChartAt_self]
     rfl
   have hw (w : TangentSpace J x.2) : mvfderiv J ((chartAt H' x.2).extend J) x.2 w = w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← extChartAt, mfderiv_extChartAt_self]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      ← extChartAt, mfderiv_extChartAt_self]
     rfl
   ext w (v : TangentSpace I x.1)
   have h := mixedHessian_apply_eq_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x.1)
@@ -294,8 +296,10 @@ theorem isInvertible_mixedHessian_iff_of_mem_maximalAtlas {e : OpenPartialHomeom
         cotangentMixedHessian (S ∘ Prod.map (e.extend I).symm (e'.extend J).symm)
           (e.extend I x.1, e'.extend J x.2) ∘L (B' : TangentSpace J x.2 →L[ℝ] E') := by
     ext w (v : TangentSpace I x.1)
-    rw [mixedHessian_apply_eq_of_mem_maximalAtlas he he' hx hx' hS, mvfderiv_apply_eq_mfderiv_apply,
-      mvfderiv_apply_eq_mfderiv_apply, ← hA, ← hB]
+    rw [mixedHessian_apply_eq_of_mem_maximalAtlas he he' hx hx' hS,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hA,
+      ← hB]
     rfl
   rw [h, isInvertible_equiv_comp, isInvertible_comp_equiv]
 

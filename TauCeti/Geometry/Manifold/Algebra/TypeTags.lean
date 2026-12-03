@@ -112,7 +112,9 @@ ordinary derivative of `f ∘ ofAdd` at `g.toAdd`. -/
 theorem mvfderiv_apply_eq_smul_deriv (f : Multiplicative 𝕜 → F) (g : Multiplicative 𝕜)
     (v : TangentSpace 𝓘(𝕜) g) :
     mvfderiv 𝓘(𝕜) f g v = @id 𝕜 v • deriv (fun x : 𝕜 ↦ f (ofAdd x)) g.toAdd := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_apply_eq_fderiv_apply, fderiv_eq_smul_deriv]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_apply_eq_fderiv_apply,
+    fderiv_eq_smul_deriv]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 end Deriv
 

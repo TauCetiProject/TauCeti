@@ -162,10 +162,11 @@ theorem mvfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c
       (fun θ ↦ torusRotation θ z) ∘ Multiplicative.toAdd :=
     funext fun g ↦ by
       rw [Function.comp_apply, Function.comp_apply, ← toAdd_vadd, coe_vadd_delzantLevel]
-  rw [mvfderiv_apply_eq_mfderiv_apply, fundamentalVectorField_apply
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, fundamentalVectorField_apply
       (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G := Multiplicative (ι → AddCircle (2 * π))) ξ z,
     ← mfderiv_comp_apply_of_eq 1 hcoe horbit (one_smul _ z) ξ, hcomp,
     mfderiv_comp_apply_of_eq 1 hrot htoAdd toAdd_one ξ, hdtoAdd, mfderiv_torusRotation_zero]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- **The fundamental vector fields on the Delzant quotient** are the images under the projection
 `π : Z → M_Δ` of those on the level: `ξ_M([z]) = dπ (ξ_Z(z))`, since `π` is equivariant. -/
@@ -237,8 +238,10 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
     (((contDiff_delzantMomentMap c (n := ∞)).clm_apply contDiff_const).contMDiff.mdifferentiableAt
       (by simp))
     (((hΔ.contMDiff_reducedMomentMap hi hβ).clm_apply contMDiff_const).mdifferentiableAt (by simp))
-    ((mvfderiv_apply_eq_mfderiv_apply (F := EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) _ _
-      _).symm.trans (hΔ.mvfderiv_coe_fundamentalVectorField_delzantLevel hi z ξ)) w
+    (((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
+      (F := EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) _ _ _).trans
+        (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
+          (hΔ.mvfderiv_coe_fundamentalVectorField_delzantLevel hi z ξ)) w
 
 /-- **The moment map of the torus action on the Delzant quotient.** For the action of the torus
 `(ℝ / 2πℤ)^ι` on `(M_Δ, ω_Δ)`, the reduced moment map composed with `β_ℝ : ℝ^ι → V`,

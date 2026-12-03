@@ -75,8 +75,9 @@ theorem IsIntegralManifold.eventually_sub_mem_of_flatChart
     isHorizontalMap_iff_range_mfderiv_le.mpr fun z ↦ (hf.range_mfderiv z).le
   have hDp (z : M) (hz : z ∈ Φ.source) :
       (D z).map (mvfderiv I Φ z).toLinearMap ≤ W := by
-    rw [(D z).map_mvfderiv_eq_map_mfderiv (I := I) (x := z) Φ]
-    exact (hflat z hz).le
+    rw [(D z).map_mvfderiv Φ, hflat z hz]
+    -- The identification of the tangent space of `E` with `E` is the identity map.
+    exact (Submodule.map_id W).le
   exact hhor.eventually_sub_mem (hf.contMDiff.mdifferentiable hn0).mdifferentiableOn
     isOpen_univ (hΦsmooth.mdifferentiableOn hn0) hΦopen W.isClosed_of_finiteDimensional
     hDp (mem_univ x) hx

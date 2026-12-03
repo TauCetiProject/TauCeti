@@ -127,7 +127,9 @@ private theorem mfderiv_symm_apply_eq_I_smul
     mvfderiv I φ.symm y (J y b) = Complex.I • mvfderiv I φ.symm y b := by
   subst hxy
   obtain ⟨a, rfl⟩ := (φ.isInvertible_mfderiv (by simp) (hball hx)).surjective b
-  rw [← hJ x hx a, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+  rw [← hJ x hx a, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     φ.mfderiv_symm_apply_mfderiv_apply (by simp) (hball hx)]
   exact φ.mfderiv_symm_apply_mfderiv_apply (by simp) (hball hx) _
 
@@ -144,8 +146,9 @@ private theorem eval₂_apply_eq_norm_mvfderiv_symm_sq
   subst hxy
   obtain ⟨a, rfl⟩ : ∃ a : E, mfderiv 𝓘(ℝ, E) I φ x a = b :=
     (φ.isInvertible_mfderiv (by simp) (hball hx)).surjective b
-  rw [← hJ x hx a, hσ x hx, mvfderiv_apply_eq_mfderiv_apply,
-    φ.mfderiv_symm_apply_mfderiv_apply (by simp) (hball hx) a, inner_smul_right,
+  rw [← hJ x hx a, hσ x hx, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, φ.mfderiv_symm_apply_mfderiv_apply (by simp) (hball hx) a,
+    inner_smul_right,
     inner_self_eq_norm_sq_to_K]
   simp [← Complex.ofReal_pow]
 

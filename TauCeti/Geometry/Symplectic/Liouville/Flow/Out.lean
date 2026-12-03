@@ -140,7 +140,7 @@ theorem isTransverseAlong (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interi
   -- `f ∘ ι` is constant, so `df (Z (ι s)) = df (dι w) = d(f ∘ ι) w` vanishes.
   have hfι : f ∘ ι = fun _ ↦ c := funext hιW
   have h0 : mvfderiv I f (ι s) (Z (ι s)) = 0 := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hw, ← mfderiv_comp_apply (I' := I) s
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hw, ← mfderiv_comp_apply (I' := I) s
       (((hfc _ (hιW s)).1).mdifferentiableAt (by simp)) (hι s) w,
       hfι, mfderiv_const]
     -- The zero map applied to `w`, read in the tangent space of `ℝ` at `c`.

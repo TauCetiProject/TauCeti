@@ -93,7 +93,7 @@ private theorem exists_contMDiffAt_and_mvfderiv_eq {ι : Type*} [Fintype ι] (p 
       ((Manifold.mvfderiv_extend_subtype_val (J := 𝓘(ℝ, Fin 2 → ℝ)) _ _ (⟨b, hb⟩ : U)).trans
         (ContinuousLinearMap.ext fun v ↦ ?_))
     rw [(φ j).mvfderiv_comp_apply ((ha.mdifferentiable one_ne_zero) _),
-      mvfderiv_apply_eq_mfderiv_apply]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     -- Both sides are `p • (daⱼ v)`; the tangent spaces of `ι → ℝ` are `ι → ℝ` itself.
     rfl
 

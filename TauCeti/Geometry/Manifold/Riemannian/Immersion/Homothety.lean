@@ -95,8 +95,8 @@ theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M} {c : �
   have hWx : W x = w := FiberBundle.extend_apply_self E w
   -- The field `y ↦ df_y (W y)` along `f`, and its version for `c • f`.
   have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_mfderiv_apply] using
-      mdifferentiableAt_mvfderiv_apply hf le_rfl hW
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
   have heq : (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) =ᶠ[𝓝 x]
       fun y ↦ c • (mfderiv I 𝓘(ℝ, F) f y (W y) : F) :=
     Filter.Eventually.of_forall fun y ↦

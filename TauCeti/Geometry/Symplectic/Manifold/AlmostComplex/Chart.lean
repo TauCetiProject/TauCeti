@@ -291,8 +291,9 @@ theorem chartPushforward_symm_trans_comp_fderiv {G' : Type*} [NormedAddCommGroup
   rw [chartPushforward_apply, chartPushforward_apply, ← hsymm, hy]
   have h := DFunLike.congr_fun (ψ₁.mvfderiv_eq_fderiv_symm_trans_comp hw hψ₁ hΘ)
     (J (ψ₁.symm w) (mfderiv 𝓘(ℝ, G) I ψ₁.symm w v))
-  rw [mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearMap.comp_apply,
-    mvfderiv_apply_eq_mfderiv_apply] at h
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
   exact h
 
 /-- **The Cauchy–Riemann equation within a set, read in a chart.** For a map `g` from the plane

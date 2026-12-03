@@ -75,7 +75,8 @@ theorem mfderiv_Ad_apply_one (X Y : LeftInvariantDerivation I G) :
     eIso.symm.toContinuousLinearEquiv.contDiff.contMDiff
   -- Factor the adjoint orbit as the inverse model isometry after the tangent adjoint orbit, then
   -- apply the chain rule and identify the tangent differential and transported bracket.
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply]
   -- Rewrite the function in `mvfderiv` form: unlike `mfderiv`, its result type is not indexed by
   -- the function's value at the base point.
   rw [hEq]
@@ -85,7 +86,7 @@ theorem mfderiv_Ad_apply_one (X Y : LeftInvariantDerivation I G) :
     (I := I) (G := G) BoundarylessManifold.isInteriorPoint X]
   rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_apply
     (I := I) (G := G) BoundarylessManifold.isInteriorPoint X]
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   rw [mfderiv_comp_apply (1 : G)
     (hL.mdifferentiable (by simp) (T 1))
     (hT.mdifferentiable (by simp) 1) (eLie X)]
@@ -95,7 +96,8 @@ theorem mfderiv_Ad_apply_one (X Y : LeftInvariantDerivation I G) :
   simp only [L, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
   have hTangent := mvfderiv_tangentAd_apply_one (I := I) (G := G) (eLie X)
     ((eIso Y : E) : GroupLieAlgebra I G)
-  rw [mvfderiv_apply_eq_mfderiv_apply] at hTangent
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+    at hTangent
   rw [hTangent]
   simp only [LieAlgebra.ad_apply]
   -- `GroupLieAlgebra I G` is definitionally `E`; this ascription exposes the tangent bracket to

@@ -496,7 +496,9 @@ theorem eval₂_delzantQuotientSymplecticForm_eq_vertexDarbouxChart {q : Delzant
       𝓘(ℝ, EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
         EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) (vertexChart hv hi hvP) q b)
   rw [hinv, hinv, (vertexChart hv hi hvP).left_inv hq] at h
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, coe_vertexDarbouxChart]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    coe_vertexDarbouxChart]
   exact h
 
 end IsDelzant
