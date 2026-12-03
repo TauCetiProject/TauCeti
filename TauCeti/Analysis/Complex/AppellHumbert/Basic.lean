@@ -80,7 +80,11 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 
 * `TauCeti.AppellHumbertData`: Appell–Humbert data for a subgroup `L`.
 * `ContinuousLinearMap.riemannForm`: the Riemann form `E` of a continuous `(ℝ, ℂ)`-bilinear form,
-  additive in the form (`ContinuousLinearMap.riemannFormHom`).
+  additive in the form (`ContinuousLinearMap.riemannFormHom`) and bounded by
+  `‖B‖ ‖u‖ ‖v‖ / π` (`ContinuousLinearMap.abs_riemannForm_le`).
+* `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
+  continuous complex linear endomorphism `g`, whose Riemann form is the pull-back of `E`
+  (`ContinuousLinearMap.riemannForm_pullbackForm`).
 * `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
@@ -170,6 +174,18 @@ theorem riemannForm_swap (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B.riemannForm v u = -B.riemannForm u v := by
   simp only [riemannForm_apply, ← neg_div, ← Complex.neg_im, neg_sub]
 
+/-- The Riemann form is bounded by the operator norm: `|E (u, v)| ≤ ‖B‖ ‖u‖ ‖v‖ / π`. -/
+theorem abs_riemannForm_le (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    |B.riemannForm u v| ≤ ‖B‖ * ‖u‖ * ‖v‖ / π := by
+  rw [riemannForm_apply, abs_div, abs_of_pos Real.two_pi_pos, div_le_div_iff₀ Real.two_pi_pos
+    Real.pi_pos]
+  have h1 : ‖B v u‖ ≤ ‖B‖ * ‖u‖ * ‖v‖ := by
+    rw [mul_right_comm]
+    exact (B v).le_of_opNorm_le (B.le_opNorm v) u
+  have h2 : ‖B u v‖ ≤ ‖B‖ * ‖u‖ * ‖v‖ := (B u).le_of_opNorm_le (B.le_opNorm u) v
+  have h3 := (Complex.abs_im_le_norm (B v u - B u v)).trans (norm_sub_le _ _)
+  nlinarith [Real.pi_pos]
+
 /-- The Riemann form as an additive homomorphism in the continuous `(ℝ, ℂ)`-bilinear form. -/
 noncomputable def riemannFormHom : (V →L[ℝ] V →L[ℂ] ℂ) →+ LinearMap.BilinForm ℝ V where
   toFun := riemannForm
@@ -218,6 +234,25 @@ theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
 theorem riemannForm_zsmul (n : ℤ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
     (n • B).riemannForm = n • B.riemannForm :=
   map_zsmul riemannFormHom n B
+
+/-! ### Pull-back of a continuous `(ℝ, ℂ)`-bilinear form -/
+
+/-- The **pull-back** `(u, w) ↦ B (g u, g w)` of a continuous `(ℝ, ℂ)`-bilinear form `B` along a
+continuous complex linear endomorphism `g` of `V`. -/
+noncomputable def pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) : V →L[ℝ] V →L[ℂ] ℂ :=
+  (((ContinuousLinearMap.compL ℂ V V ℂ).flip g).restrictScalars ℝ).comp
+    (B.comp (g.restrictScalars ℝ))
+
+/-- The defining formula of the pull-back of a form. -/
+@[simp]
+theorem pullbackForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+    B.pullbackForm g u w = B (g u) (g w) := (rfl)
+
+/-- The Riemann form of the pull-back of a form is the pull-back of its Riemann form. -/
+@[simp]
+theorem riemannForm_pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+    (B.pullbackForm g).riemannForm u w = B.riemannForm (g u) (g w) := by
+  simp only [riemannForm_apply, pullbackForm_apply]
 
 end ContinuousLinearMap
 
