@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.NonUnitalSubalgebra
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
+public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Module
 
 /-!
@@ -31,7 +32,8 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
   `evenPart_add_oddPart`, `eq_zero_of_mem_even_of_mem_odd`, the direct-sum decomposition
   `isCompl_even_odd` and its uniqueness `evenPart_eq_of_add`, `oddPart_eq_of_add`.
 * `TauCeti.StarGrading.ofSelfAdjointUnitary`: the inner grading `a ↦ u a u` of a self-adjoint
-  unitary `u`.
+  unitary `u`; its even elements commute with `u` (`mem_even_ofSelfAdjointUnitary_iff`) and its
+  odd elements anticommute with `u` (`mem_odd_ofSelfAdjointUnitary_iff`).
 * `TauCeti.StarGrading.IsGradedHom`: star homomorphisms commuting with the gradings, with
   `isGradedHom_iff`, `IsGradedHom.map_apply`, `IsGradedHom.map_mem_even`, `map_mem_odd`,
   `IsGradedHom.id`, `IsGradedHom.comp`.
@@ -109,9 +111,11 @@ def odd : Submodule ℂ A :=
 
 variable {γ}
 
-@[simp] theorem mem_even {a : A} : a ∈ γ.even ↔ γ a = a := Iff.rfl
+@[simp] theorem mem_even {a : A} : a ∈ γ.even ↔ γ a = a := by
+  simp [even, NonUnitalStarAlgHom.mem_equalizer]
 
-@[simp] theorem mem_odd {a : A} : a ∈ γ.odd ↔ γ a = -a := Iff.rfl
+@[simp] theorem mem_odd {a : A} : a ∈ γ.odd ↔ γ a = -a := by
+  simp [odd, LinearMap.mem_eqLocus]
 
 /-- The product of two odd elements is even. -/
 theorem mul_mem_even_of_mem_odd {a b : A} (ha : a ∈ γ.odd) (hb : b ∈ γ.odd) : a * b ∈ γ.even := by
@@ -134,8 +138,7 @@ theorem star_mem_odd {a : A} (ha : a ∈ γ.odd) : star a ∈ γ.odd := by
 /-- An element both even and odd vanishes. -/
 theorem eq_zero_of_mem_even_of_mem_odd {a : A} (he : a ∈ γ.even) (ho : a ∈ γ.odd) : a = 0 := by
   have h : a = -a := (mem_even.mp he).symm.trans (mem_odd.mp ho)
-  have h2 : (2 : ℂ) • a = 0 := by
-    rw [two_smul]; nth_rewrite 2 [h]; exact add_neg_cancel a
+  have h2 : (2 : ℂ) • a = 0 := by linear_combination (norm := module) h
   simpa using h2
 
 theorem mem_even_trivial (a : A) : a ∈ (trivial A).even := mem_even.mpr (trivial_apply a)
@@ -160,29 +163,33 @@ theorem evenPart_apply (a : A) : γ.evenPart a = (2 : ℂ)⁻¹ • (a + γ a) :
 
 theorem oddPart_apply (a : A) : γ.oddPart a = (2 : ℂ)⁻¹ • (a - γ a) := (rfl)
 
-theorem evenPart_mem_even (a : A) : γ.evenPart a ∈ γ.even := by
+@[simp] theorem map_evenPart (a : A) : γ (γ.evenPart a) = γ.evenPart a := by
   simp [evenPart_apply, add_comm]
 
-theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd := by
+@[simp] theorem map_oddPart (a : A) : γ (γ.oddPart a) = -γ.oddPart a := by
   simp [oddPart_apply, ← smul_neg]
+
+theorem evenPart_mem_even (a : A) : γ.evenPart a ∈ γ.even := mem_even.mpr (γ.map_evenPart a)
+
+theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd := mem_odd.mpr (γ.map_oddPart a)
 
 /-- Every element is the sum of its even and odd parts. -/
 @[simp] theorem evenPart_add_oddPart (a : A) : γ.evenPart a + γ.oddPart a = a := by
   rw [evenPart_apply, oddPart_apply]
   module
 
-theorem evenPart_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a := by
+theorem evenPart_eq_self_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a := by
   rw [evenPart_apply, mem_even.mp ha]
   module
 
-theorem oddPart_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a := by
+theorem oddPart_eq_self_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a := by
   rw [oddPart_apply, mem_odd.mp ha]
   module
 
-theorem evenPart_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 := by
+theorem evenPart_eq_zero_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 := by
   rw [evenPart_apply, mem_odd.mp ha, add_neg_cancel, smul_zero]
 
-theorem oddPart_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 := by
+theorem oddPart_eq_zero_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 := by
   rw [oddPart_apply, mem_even.mp ha, sub_self, smul_zero]
 
 /-- The even and odd parts of a grading are complementary subspaces. -/
@@ -195,12 +202,12 @@ theorem isCompl_even_odd : IsCompl γ.even.toSubmodule γ.odd where
 /-- The even/odd decomposition is unique: the even summand is the even part. -/
 theorem evenPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :
     γ.evenPart a = e := by
-  rw [← h, map_add, γ.evenPart_of_mem_even he, γ.evenPart_of_mem_odd ho, add_zero]
+  rw [← h, map_add, γ.evenPart_eq_self_of_mem_even he, γ.evenPart_eq_zero_of_mem_odd ho, add_zero]
 
 /-- The even/odd decomposition is unique: the odd summand is the odd part. -/
 theorem oddPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :
     γ.oddPart a = o := by
-  rw [← h, map_add, γ.oddPart_of_mem_even he, γ.oddPart_of_mem_odd ho, zero_add]
+  rw [← h, map_add, γ.oddPart_eq_zero_of_mem_even he, γ.oddPart_eq_self_of_mem_odd ho, zero_add]
 
 /-! ### Inner gradings -/
 
@@ -208,11 +215,17 @@ section Inner
 
 variable {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A]
 
+omit [Algebra ℂ A] in
+/-- A self-adjoint unitary squares to one. -/
+private theorem mul_self_of_isSelfAdjoint (u : unitary A) (hu : IsSelfAdjoint (u : A)) :
+    (u : A) * u = 1 := by
+  simpa [hu.star_eq] using Unitary.star_mul_self_of_mem u.property
+
 /-- The inner grading `a ↦ u a u` given by a self-adjoint unitary `u`. -/
 def ofSelfAdjointUnitary (u : unitary A) (hu : IsSelfAdjoint (u : A)) : StarGrading A where
   toStarAlgEquiv := Unitary.conjStarAlgAut ℂ A u
   apply_apply' a := by
-    have h : (u : A) * u = 1 := by simpa [hu.star_eq] using Unitary.star_mul_self_of_mem u.property
+    have h := mul_self_of_isSelfAdjoint u hu
     simp only [Unitary.conjStarAlgAut_apply, hu.star_eq]
     -- `u (u a u) u = (u u) a (u u)`, and `u u = 1`.
     simp only [← mul_assoc, h, one_mul]
@@ -220,7 +233,32 @@ def ofSelfAdjointUnitary (u : unitary A) (hu : IsSelfAdjoint (u : A)) : StarGrad
 
 @[simp] theorem ofSelfAdjointUnitary_apply (u : unitary A) (hu : IsSelfAdjoint (u : A)) (a : A) :
     ofSelfAdjointUnitary u hu a = u * a * u := by
-  simp [ofSelfAdjointUnitary, ← coe_toStarAlgEquiv, hu.star_eq]
+  rw [← coe_toStarAlgEquiv]
+  simp [ofSelfAdjointUnitary, hu.star_eq]
+
+/-- For an inner grading by `u`, an element is even exactly when it commutes with `u`. -/
+theorem mem_even_ofSelfAdjointUnitary_iff (u : unitary A) (hu : IsSelfAdjoint (u : A)) {a : A} :
+    a ∈ (ofSelfAdjointUnitary u hu).even ↔ (u : A) * a = a * u := by
+  have h := mul_self_of_isSelfAdjoint u hu
+  rw [mem_even, ofSelfAdjointUnitary_apply]
+  constructor <;> intro ha
+  · conv_lhs => rw [← ha]
+    rw [← mul_assoc, ← mul_assoc, h, one_mul]
+  · rw [ha, mul_assoc, h, mul_one]
+
+/-- For an inner grading by `u`, an element is odd exactly when it anticommutes with `u`. -/
+theorem mem_odd_ofSelfAdjointUnitary_iff (u : unitary A) (hu : IsSelfAdjoint (u : A)) {a : A} :
+    a ∈ (ofSelfAdjointUnitary u hu).odd ↔ (u : A) * a = -(a * u) := by
+  have h := mul_self_of_isSelfAdjoint u hu
+  rw [mem_odd, ofSelfAdjointUnitary_apply]
+  constructor <;> intro ha
+  · rw [← mul_one ((u : A) * a), ← h, ← mul_assoc, ha, neg_mul]
+  · rw [ha, neg_mul, mul_assoc, h, mul_one]
+
+/-- The unitary defining an inner grading is even. -/
+theorem coe_mem_even_ofSelfAdjointUnitary (u : unitary A) (hu : IsSelfAdjoint (u : A)) :
+    (u : A) ∈ (ofSelfAdjointUnitary u hu).even :=
+  (mem_even_ofSelfAdjointUnitary_iff u hu).mpr rfl
 
 end Inner
 

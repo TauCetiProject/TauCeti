@@ -29,16 +29,13 @@ namespace TauCeti.Clifford₂
 /-- The even-to-odd block of `s e₂ + t e₁` is `t - i s = -i (s + i t)`. -/
 example (s t : ℂ) : (s • e₂ + t • e₁) 1 0 = t - I * s ∧ t - I * s = -I * (s + I * t) := by
   refine ⟨?_, by linear_combination t * I_mul_I⟩
-  simp only [e₁, e₂, smul_of, smul_cons, smul_eq_mul, mul_zero, mul_one, mul_neg, smul_empty,
-    Matrix.add_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one]
+  simp [e₁_def, e₂_def]
   ring
 
 /-- The even-to-odd block of `s e₁ + t e₂` is `s - i t`, the conjugate of `s + i t` for real
 `s, t`. -/
 example (s t : ℝ) : ((s : ℂ) • e₁ + (t : ℂ) • e₂) 1 0 = starRingEnd ℂ (s + I * t) := by
-  simp only [e₁, e₂, smul_of, smul_cons, smul_eq_mul, mul_zero, mul_one, mul_neg, smul_empty,
-    Matrix.add_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one, map_add,
-    map_mul, conj_ofReal, conj_I]
+  simp [e₁_def, e₂_def, conj_ofReal, conj_I]
   ring
 
 /-- In `ZMod 2`, `p q + (p + q) r = q r + p (q + r)`: the two ways of collecting the sign
