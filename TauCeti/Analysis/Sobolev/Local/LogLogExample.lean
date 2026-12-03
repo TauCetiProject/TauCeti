@@ -27,6 +27,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -212,23 +213,13 @@ although not essentially bounded near the origin, lies in `Lᵖ` of the disc `ba
 `R < 4` and every finite exponent `p`. -/
 theorem memLp_logLogInterior {R : ℝ} (hR : R < 4) {p : ℝ≥0∞} (hp : p ≠ (∞ : ℝ≥0∞)) :
     MemLp logLogInterior p (volume.restrict (ball (0 : ℂ) R)) := by
-  have : IsFiniteMeasure (volume.restrict (ball (0 : ℂ) R)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hp
-  have hn0 : 2 * n ≠ 0 := by
-    rintro h
-    simp [show n = 0 by omega] at hn
-  -- The even power `u ^ (2 n)` is integrable on the disc, by its radial profile.
-  have hint : IntegrableOn (fun z : ℂ => logLogInterior z ^ (2 * n)) (ball (0 : ℂ) R) := by
+  -- Every power `u ^ k` is integrable on the disc, by its radial profile.
+  have hint (k : ℕ) :
+      Integrable (fun z : ℂ => logLogInterior z ^ k) (volume.restrict (ball (0 : ℂ) R)) := by
     refine (integrableOn_fun_norm_addHaar volume
-      (f := fun r => Real.log (Real.log (4 / r)) ^ (2 * n))).2 ?_
-    simpa [Complex.finrank_real_complex] using integrableOn_mul_log_log_const_div_pow (2 * n) hR
-  refine MemLp.mono_exponent (q := ((2 * n : ℕ) : ℝ≥0∞)) ?_ ?_
-  · refine (integrable_norm_rpow_iff measurable_logLogInterior.aestronglyMeasurable
-      (by exact_mod_cast hn0) (ENNReal.natCast_ne_top _)).1 (hint.congr (ae_of_all _ fun z => ?_))
-    dsimp only
-    rw [ENNReal.toReal_natCast, Real.rpow_natCast, Real.norm_eq_abs, (even_two_mul n).pow_abs]
-  · exact hn.le.trans (by exact_mod_cast Nat.le_mul_of_pos_left n two_pos)
+      (f := fun r => Real.log (Real.log (4 / r)) ^ k)).2 ?_
+    simpa [Complex.finrank_real_complex] using integrableOn_mul_log_log_const_div_pow k hR
+  simpa using memLp_pow_of_forall_integrable_pow (fun x _ _ => norm_pow x _) hp hint 1
 
 /-- The classical derivative of `u(z) = log log (4 / ‖z‖)` is square integrable on the disc
 `ball 0 R` for every `R < 4`, although it is unbounded near the origin. -/
