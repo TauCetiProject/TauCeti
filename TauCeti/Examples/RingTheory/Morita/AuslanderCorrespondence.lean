@@ -10,17 +10,15 @@ public import TauCeti.Algebra.Category.FGModuleCat.Residue.AdditiveGenerator
 import Mathlib.LinearAlgebra.Matrix.Module
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Generator.Cogenerator
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
-import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Module.Injective.LocalRing
-import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveGenerator
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.RingTheory.Morita.Auslander.Basic
 import TauCeti.RingTheory.Morita.Auslander.Correspondence
 import TauCeti.RingTheory.Morita.EndomorphismRing
-import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 /-!
@@ -40,7 +38,7 @@ Morita-Tachikawa and Auslander correspondences on the dual numbers `B = k[ε]` o
   `k ⟶ B` is killed by `ε`.
 * The Auslander correspondence sends the class of `B` to the class of `End_B(B ⊕ k)`, so the
   converse construction recovers `B` up to Morita equivalence.
-* `B` is self-injective, so it has dominant dimension `⊤`, and so does `End_B(B) ≅ Bᵐᵒᵖ`. But `B`
+* `B` is self-injective, so `End_B(B) ≅ Bᵐᵒᵖ` has dominant dimension `⊤`, like `B` itself. But `B`
   has infinite global dimension, so dominant dimension alone does not make an Auslander algebra.
 * Over a field `k`, the additive generators `k` and `k ⊕ k` of `mod k` have Morita equivalent
   endomorphism algebras `k` and `Mat₂(k)`, as the Auslander correspondence requires, and the
@@ -120,19 +118,17 @@ example : ¬ IsSeparator (residueFG B) := by
         Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mul_mem_right y _ hε), map_zero])
   exact DualNumber.eps_ne_zero (R := k) (by simpa using congr(($h0).hom.hom (1 : B)))
 
-/-- *dominantDimension_end_self_dualNumber*: `B` is self-injective, so `B` and
-`End_B(B) ≅ Bᵐᵒᵖ` have dominant dimension `⊤`; but `B` has infinite global dimension. -/
-example : dominantDimension B = ⊤ ∧ dominantDimension (Module.End B B) = ⊤ ∧
-    globalDimension.{u} B = ⊤ := by
+/-- *dominantDimension_end_self_dualNumber*: `B` is self-injective, so `End_B(B) ≅ Bᵐᵒᵖ` has
+dominant dimension `⊤`. Together with the checks that `B` itself has dominant dimension `⊤`
+(`Examples/RingTheory/DominantDimension.lean`) but infinite global dimension
+(`Examples/RingTheory/GlobalDimension.lean`), this shows that dominant dimension alone does not
+make an Auslander algebra. -/
+example : dominantDimension (Module.End B B) = ⊤ := by
   have := IsLocalRing.moduleInjective_self_of_isNilpotent
     DualNumber.maximalIdeal_eq_span_singleton_eps
     ⟨2, (sq _).trans (DualNumber.eps_mul_eps (R := k))⟩
-  refine ⟨dominantDimension_eq_top_of_injective B, ?_, ?_⟩
-  · rw [((RingEquiv.moduleEndSelf B).symm.trans (RingEquiv.toOpposite B).symm).dominantDimension_eq]
-    exact dominantDimension_eq_top_of_injective B
-  · have hreg : ¬ IsRegularLocalRing B := fun _ ↦ by
-      exact DualNumber.eps_ne_zero (R := k) (mul_self_eq_zero.mp DualNumber.eps_mul_eps)
-    exact not_lt_top_iff.mp (hreg ∘ isRegularLocalRing_iff_globalDimension_lt_top.mpr)
+  rw [((RingEquiv.moduleEndSelf B).symm.trans (RingEquiv.toOpposite B).symm).dominantDimension_eq]
+  exact dominantDimension_eq_top_of_injective B
 
 open scoped ModuleCat.Algebra in
 /-- *auslanderCorrespondence_dualNumber*: the Auslander correspondence sends the Morita class of
@@ -178,25 +174,13 @@ section Field
 
 variable (k : Type u) [Field k]
 
-/-- Over a field `k`, the regular module is an additive generator of `mod k`: this is the case
-`ε = 0` of the classification, where the residue field is `k` itself. -/
-private theorem isAdditiveGenerator_field : IsAdditiveGenerator (FGModuleCat.of k k) := by
-  have hm : maximalIdeal k = .span {0} := by rw [maximalIdeal_eq_bot, Ideal.span_singleton_zero]
-  let e : residueFG k ≅ FGModuleCat.of k k :=
-    (Submodule.quotEquivOfEqBot _ maximalIdeal_eq_bot).toFGModuleCatIso
-  refine isAdditiveGenerator_iff_forall_indecomposable.2 fun X hX ↦ ?_
-  rcases (indecomposable_iff_nonempty_iso_regular_or_residueFG hm (mul_zero 0) X).1 hX with
-    ⟨⟨e'⟩⟩ | ⟨⟨e'⟩⟩
-  · exact ⟨Retract.ofIso e'⟩
-  · exact ⟨Retract.ofIso (e' ≪≫ e)⟩
-
 /-- *isMoritaEquivalent_end_field*: for `A = k`, the additive generators `k` and `k ⊕ k` of
 `mod k` give the endomorphism algebras `k` and `Mat₂(k)`, which are Morita equivalent, as the
 Auslander correspondence requires. -/
 example : IsMoritaEquivalent k (Module.End k (FGModuleCat.of k k).obj)
     (Module.End k (FGModuleCat.of k k ⊞ FGModuleCat.of k k).obj) :=
-  (isAdditiveGenerator_field k).isMoritaEquivalent_moduleEnd k
-    (isAdditiveGenerator_field k).biprod_left
+  have hk := FGModuleCat.isAdditiveGenerator_of_nontrivial (FGModuleCat.of k k)
+  hk.isMoritaEquivalent_moduleEnd k hk.biprod_left
 
 /-- *globalDimension_end_field*: for a nonzero semisimple algebra, here `k` with the additive
 generator `k`, the endomorphism algebra is semisimple, of global dimension `0`. -/
@@ -228,7 +212,8 @@ example (A : {A : AlgCat.{u} k // Module.Finite k A ∧ IsRepresentationFinite.{
   obtain ⟨A, hA'⟩ := A
   obtain ⟨Γ, hΓ'⟩ := Γ
   subst hA hΓ
-  exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _ (isAdditiveGenerator_field k)).2
+  exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _
+    (FGModuleCat.isAdditiveGenerator_of_nontrivial (FGModuleCat.of k k))).2
     (.of_algEquiv k ((AlgEquiv.moduleEndSelf (R := k) (A := k)).symm.trans
       (AlgEquiv.toOpposite k k).symm))
 
