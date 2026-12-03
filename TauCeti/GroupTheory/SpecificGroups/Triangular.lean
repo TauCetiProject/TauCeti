@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 -- Private: `fin_cases` is used only inside proofs.
 import Mathlib.Tactic.FinCases
@@ -140,6 +141,23 @@ theorem toMatrix_mul :
     · exact congrFun (congrFun heq 1) 2
     · exact Real.exp_injective (congrFun (congrFun heq 1) 1)
 
+/-- The matrix realization preserves multiplication. -/
+@[simp] theorem toMatrix_mul_apply (g h : TriangularGroup) :
+    toMatrix (g * h) = toMatrix g * toMatrix h :=
+  toMatrix_mul.1 g h
+
+/-- The matrix realization is injective. -/
+theorem toMatrix_injective : Function.Injective toMatrix :=
+  toMatrix_mul.2
+
+/-- The matrix realization sends the group identity to the identity matrix. -/
+@[simp] theorem toMatrix_one : toMatrix 1 = 1 := by
+  ext i j : 2
+  fin_cases i <;> fin_cases j <;> simp [toMatrix_def]
+
+-- The generated coordinate lemmas have definitional-equality proofs, so `simps` requires
+-- these six definitions to be exposed.
+
 /-- The translation `g₊(t) = (t, 0, 0, 0)`. -/
 @[expose, simps]
 def translationElement (t : ℝ) : TriangularGroup := ⟨t, 0, 0, 0⟩
@@ -164,6 +182,64 @@ def equalTranslationModulation (t : ℝ) : TriangularGroup := ⟨t, t ^ 2 / 2, t
 `[[1, -t, -t²/2], [0, 1, t], [0, 0, 1]]`. -/
 @[expose, simps]
 def oppositeTranslationModulation (t : ℝ) : TriangularGroup := ⟨-t, -(t ^ 2 / 2), t, 0⟩
+
+/-- Translations send zero to the identity. -/
+@[simp] theorem translationElement_zero : translationElement 0 = 1 := by
+  ext <;> simp
+
+/-- Translations send addition to multiplication. -/
+@[simp] theorem translationElement_add (s t : ℝ) :
+    translationElement (s + t) = translationElement s * translationElement t := by
+  ext <;> simp [add_comm]
+
+/-- Modulations send zero to the identity. -/
+@[simp] theorem modulationElement_zero : modulationElement 0 = 1 := by
+  ext <;> simp
+
+/-- Modulations send addition to multiplication. -/
+@[simp] theorem modulationElement_add (s t : ℝ) :
+    modulationElement (s + t) = modulationElement s * modulationElement t := by
+  ext <;> simp
+
+/-- Central elements send zero to the identity. -/
+@[simp] theorem centralElement_zero : centralElement 0 = 1 := by
+  ext <;> simp
+
+/-- Central elements send addition to multiplication. -/
+@[simp] theorem centralElement_add (s t : ℝ) :
+    centralElement (s + t) = centralElement s * centralElement t := by
+  ext <;> simp
+
+/-- Dilations send zero to the identity. -/
+@[simp] theorem dilation_zero : dilation 0 = 1 := by
+  ext <;> simp
+
+/-- Dilations send addition to multiplication. -/
+@[simp] theorem dilation_add (s t : ℝ) :
+    dilation (s + t) = dilation s * dilation t := by
+  ext <;> simp
+
+/-- The subgroup `g₁` sends zero to the identity. -/
+@[simp] theorem equalTranslationModulation_zero : equalTranslationModulation 0 = 1 := by
+  ext <;> simp
+
+/-- The subgroup `g₁` sends addition to multiplication. -/
+@[simp] theorem equalTranslationModulation_add (s t : ℝ) :
+    equalTranslationModulation (s + t) =
+      equalTranslationModulation s * equalTranslationModulation t := by
+  ext <;> simp [add_comm]
+  ring
+
+/-- The subgroup `g₂` sends zero to the identity. -/
+@[simp] theorem oppositeTranslationModulation_zero : oppositeTranslationModulation 0 = 1 := by
+  ext <;> simp
+
+/-- The subgroup `g₂` sends addition to multiplication. -/
+@[simp] theorem oppositeTranslationModulation_add (s t : ℝ) :
+    oppositeTranslationModulation (s + t) =
+      oppositeTranslationModulation s * oppositeTranslationModulation t := by
+  ext <;> simp
+  ring
 
 /-- **Centre**: the centre of the triangular group is the subgroup of the central elements
 `z(t) = (0, t, 0, 0)`. -/
@@ -227,24 +303,22 @@ theorem factorizations :
     linear_combination -hα'
   · simp
 
-/-- The triangular group acts on `ℝ` by `g • x = e^{-τ}(x - a)`, so that `g⁻¹ • x = e^τ x + a`. -/
-instance : MulAction TriangularGroup ℝ where
-  smul g x := Real.exp (-g.τ) * (x - g.a)
-  one_smul x := by
-    -- unfold the action of the identity `(0, 0, 0, 0)`
-    change Real.exp (-0) * (x - 0) = x
-    simp
-  mul_smul g h x := by
-    -- unfold the action of a product
-    change Real.exp (-(g.τ + h.τ)) * (x - (h.a + g.a * Real.exp h.τ)) =
-      Real.exp (-g.τ) * (Real.exp (-h.τ) * (x - h.a) - g.a)
-    rw [neg_add, Real.exp_add]
-    have : Real.exp (-h.τ) * Real.exp h.τ = 1 := by rw [← Real.exp_add]; simp
-    linear_combination (-(Real.exp (-g.τ) * g.a)) * this
+/-- The triangular group acts on `ℝ` by `g • x = e^{-τ}(x - a)`. -/
+instance : SMul TriangularGroup ℝ :=
+  ⟨fun g x ↦ Real.exp (-g.τ) * (x - g.a)⟩
 
 /-- The action of the triangular group on `ℝ`: `g • x = e^{-τ}(x - a)`. -/
 theorem smul_def (g : TriangularGroup) (x : ℝ) : g • x = Real.exp (-g.τ) * (x - g.a) :=
-  rfl
+  (rfl)
+
+/-- The triangular group acts on `ℝ` by `g • x = e^{-τ}(x - a)`, so that `g⁻¹ • x = e^τ x + a`. -/
+instance : MulAction TriangularGroup ℝ where
+  one_smul x := by simp [smul_def]
+  mul_smul g h x := by
+    simp only [smul_def, mul_a, mul_τ]
+    rw [neg_add, Real.exp_add]
+    have : Real.exp (-h.τ) * Real.exp h.τ = 1 := by rw [← Real.exp_add]; simp
+    linear_combination (-(Real.exp (-g.τ) * g.a)) * this
 
 end TriangularGroup
 
