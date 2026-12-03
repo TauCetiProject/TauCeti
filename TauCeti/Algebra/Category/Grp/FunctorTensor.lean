@@ -19,7 +19,9 @@ action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_m
 `CategoryTheory.objectwiseTensor.map_app_app_tmul`, and it commutes with restriction along a
 functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
-`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`).
+`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`). Given a compatible family of global
+sections `ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the natural transformation
+`S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
 
 A functor *has flat values* (`CategoryTheory.Functor.HasFlatValues`) if all its values are flat
 `ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction, and tensoring
@@ -166,6 +168,29 @@ instance (N : C ⥤ AddCommGrpCat.{w}) : ((objectwiseTensor C).flip.obj N).Addit
     simp [add_tmul]⟩
 
 end objectwiseTensor
+
+/-- Given a compatible family of global sections `ε c ∈ T.obj c` of `T : C ⥤ AddCommGrpCat.{w}`,
+the natural transformation `S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`. -/
+noncomputable def tensorSectionNatTrans {T : C ⥤ AddCommGrpCat.{w}}
+    (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d) :
+    𝟭 (C ⥤ AddCommGrpCat.{w}) ⟶ (objectwiseTensor C).flip.obj T where
+  app S :=
+    { app c := AddCommGrpCat.ofHom
+        ((TensorProduct.mk ℤ (S.obj c) (T.obj c)).flip (ε c)).toAddMonoidHom
+      naturality _ _ f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun s ↦
+        (congrArg ((S.map f s) ⊗ₜ[ℤ] ·) (hε f)).symm }
+  naturality _ _ _ := NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
+    AddMonoidHom.ext fun _ ↦ rfl
+
+/-- Evaluation of `tensorSectionNatTrans` on an element `s : S.obj c`. -/
+@[simp]
+theorem tensorSectionNatTrans_app_app_apply {T : C ⥤ AddCommGrpCat.{w}}
+    (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d)
+    (S : C ⥤ AddCommGrpCat.{w}) (c : C) (s : S.obj c) :
+    (show S.obj c ⟶ (((objectwiseTensor C).obj S).obj T).obj c from
+      ((tensorSectionNatTrans ε hε).app S).app c) s =
+      (s ⊗ₜ[ℤ] ε c : S.obj c ⊗[ℤ] T.obj c) :=
+  (rfl)
 
 /-- A functor to abelian groups *has flat values* if each of its values is a flat `ℤ`-module. -/
 class Functor.HasFlatValues (F : C ⥤ AddCommGrpCat.{w}) : Prop where

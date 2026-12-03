@@ -18,18 +18,24 @@ import TauCeti.RingTheory.RootsOfUnity.Rat
 /-!
 # Tensoring torsion functors with a cyclotomic section of the Tate module
 
-For any functor `T : C ⥤ AddCommGrpCat.{w}` and any compatible family of global sections
-`ε : ∀ c, T.obj c`, `CategoryTheory.tensorSectionNatTrans ε hε` is the natural transformation
-`S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
+For an `n`-torsion functor `S : C ⥤ AddCommGrpCat.{w}` and a compatible cyclotomic section `ε` of
+the integral Tate module `𝕋 = (ι ⋙ CommRingCat.additiveUnits).tateFunctor`, the injectivity and
+Zariski-local surjectivity results in this file show that `s ↦ s ⊗ₜ[ℤ] ε` is a Zariski-local
+isomorphism `S ⟶ S ⊗ 𝕋`. For coefficient functors satisfying Zariski descent, this yields an
+`Ext`-equivalence used to identify Tate twists of torsion coefficients.
 
-For `ι : C ⥤ CommRingCat.{w}`, `T = (ι ⋙ CommRingCat.additiveUnits).tateFunctor`, and a compatible
-family `ε c : Multiplicative ℚ →* (ι.obj c)ˣ` whose value at `(n : ℚ)⁻¹` is a root of `Φ_n`:
+## Main definitions and results
 
-* `CategoryTheory.tateSectionOfCyclotomic`: packages `ε` as a compatible section of `T`.
-* `CategoryTheory.injective_tensorSection_app`: if `S.obj c` is killed by `n` and `ι.obj c` maps
-  to a domain `K` with `(n : K) ≠ 0`, then `s ↦ s ⊗ₜ[ℤ] ε c` is injective at `c`.
-* `CategoryTheory.exists_notMem_mem_range_tensorSection`: Zariski-local surjectivity at any
-  prime ideal `m` of `ι.obj c` whose localization is a domain with `n ≠ 0`.
+* `CategoryTheory.tateFunctorAdditiveUnitsEquiv`: identifies
+  `(ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c` with compatible systems of units
+  `Multiplicative ℚ →* (ι.obj c)ˣ` sending `ofAdd 1` to `1`.
+* `CategoryTheory.tateSectionOfCyclotomic`: packages a compatible family `ε` of cyclotomic systems
+  of roots of unity as a compatible section of `(ι ⋙ CommRingCat.additiveUnits).tateFunctor`.
+* `CategoryTheory.tensorSectionNatTrans_app_app_injective`: if `S.obj c` is killed by `n` and
+  `ι.obj c` maps to a domain `K` with `(n : K) ≠ 0`, then `s ↦ s ⊗ₜ[ℤ] ε c` is injective at `c`.
+* `CategoryTheory.exists_mem_submonoid_mem_range_tensorSectionNatTrans_app_app`: local surjectivity
+  at any submonoid `M` of `ι.obj c` whose localization is a domain with `n ≠ 0` (and its
+  prime-ideal specialization `exists_notMem_mem_range_tensorSectionNatTrans_app_app`).
 * `CategoryTheory.exists_cyclotomicTateSection`: constructs `ε` from an absolutely integrally
   closed base ring `A` and a natural transformation `(Functor.const C).obj A ⟶ ι`.
 
@@ -51,24 +57,48 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-/-- Given a compatible family of global sections `ε c ∈ T.obj c` of `T : C ⥤ AddCommGrpCat.{w}`,
-the natural transformation `S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`. -/
-@[expose] noncomputable def tensorSectionNatTrans {T : C ⥤ AddCommGrpCat.{w}}
-    (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d) :
-    𝟭 (C ⥤ AddCommGrpCat.{w}) ⟶ (objectwiseTensor C).flip.obj T where
-  app S :=
-    { app c := AddCommGrpCat.ofHom
-        ((TensorProduct.mk ℤ (S.obj c) (T.obj c)).flip (ε c)).toAddMonoidHom
-      naturality _ _ f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun s ↦
-        (congrArg ((S.map f s) ⊗ₜ[ℤ] ·) (hε f)).symm }
-  naturality _ _ _ := NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
-    AddMonoidHom.ext fun _ ↦ rfl
+/-- Equivalence identifying elements of the Tate module functor
+`(ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c` with compatible systems of units
+`Multiplicative ℚ →* (ι.obj c)ˣ` sending `ofAdd 1` to `1`. -/
+def tateFunctorAdditiveUnitsEquiv (ι : C ⥤ CommRingCat.{w}) (c : C) :
+    (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c ≃+
+      Additive (MonoidHom.eval (ofAdd (1 : ℚ)) :
+        (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker where
+  toFun χ := Additive.ofMul ⟨χ.val.toMultiplicative,
+    MonoidHom.mem_ker.mpr (congrArg Additive.toMul (AddMonoidHom.mem_ker.mp χ.property))⟩
+  invFun χ := ⟨χ.toMul.val.toAdditive,
+    AddMonoidHom.mem_ker.mpr (congrArg Additive.ofMul χ.toMul.property)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
 
-/-- Evaluation of `tensorSectionNatTrans` on an element `s : S.obj c`. -/
-theorem tensorSectionNatTrans_app_app_apply {T : C ⥤ AddCommGrpCat.{w}}
-    (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d)
-    (S : C ⥤ AddCommGrpCat.{w}) (c : C) (s : S.obj c) :
-    ((tensorSectionNatTrans ε hε).app S).app c s = (s ⊗ₜ[ℤ] ε c : S.obj c ⊗[ℤ] T.obj c) :=
+/-- The underlying homomorphism of `tateFunctorAdditiveUnitsEquiv ι c χ` is
+`χ.val.toMultiplicative`. -/
+@[simp]
+theorem tateFunctorAdditiveUnitsEquiv_apply_val (ι : C ⥤ CommRingCat.{w}) (c : C)
+    (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (tateFunctorAdditiveUnitsEquiv ι c χ).toMul.val = χ.val.toMultiplicative :=
+  (rfl)
+
+/-- The underlying homomorphism of `(tateFunctorAdditiveUnitsEquiv ι c).symm χ` is
+`χ.toMul.val.toAdditive`. -/
+@[simp]
+theorem tateFunctorAdditiveUnitsEquiv_symm_apply_val (ι : C ⥤ CommRingCat.{w}) (c : C)
+    (χ : Additive (MonoidHom.eval (ofAdd (1 : ℚ)) :
+      (Multiplicative ℚ →* (ι.obj c)ˣ) →* (ι.obj c)ˣ).ker) :
+    ((tateFunctorAdditiveUnitsEquiv ι c).symm χ).val = χ.toMul.val.toAdditive :=
+  (rfl)
+
+/-- Naturality of `tateFunctorAdditiveUnitsEquiv` along morphisms `f : c ⟶ d`. -/
+theorem tateFunctorAdditiveUnitsEquiv_map_val (ι : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d)
+    (χ : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c) :
+    (tateFunctorAdditiveUnitsEquiv ι d
+      ((ι ⋙ CommRingCat.additiveUnits).tateFunctor.map f χ)).toMul.val =
+      (Units.map (ι.map f).hom.toMonoidHom).comp
+        (tateFunctorAdditiveUnitsEquiv ι c χ).toMul.val := by
+  refine MonoidHom.ext fun q ↦ ?_
+  rw [tateFunctorAdditiveUnitsEquiv_apply_val, MonoidHom.comp_apply,
+    tateFunctorAdditiveUnitsEquiv_apply_val, Functor.tateFunctor_map_apply_val]
   rfl
 
 section CyclotomicTate
@@ -83,90 +113,119 @@ variable (ι : C ⥤ CommRingCat.{w}) {n : ℕ}
 /-- A compatible family of cyclotomic systems of roots of unity in `ι` yields a section of the
 integral Tate module functor `(ι ⋙ CommRingCat.additiveUnits).tateFunctor`. -/
 def tateSectionOfCyclotomic (c : C) : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c :=
-  ⟨(ε c).toAdditive, AddMonoidHom.mem_ker.mpr <|
-    congrArg Additive.ofMul (TauCeti.apply_ofAdd_one_eq_one_of_isRoot_cyclotomic (hε_root c))⟩
+  (tateFunctorAdditiveUnitsEquiv ι c).symm
+    (Additive.ofMul ⟨ε c, TauCeti.apply_ofAdd_one_eq_one_of_isRoot_cyclotomic (hε_root c)⟩)
+
+/-- The underlying additive homomorphism of `tateSectionOfCyclotomic ι ε hε_root c` is
+`(ε c).toAdditive`. -/
+@[simp]
+theorem tateSectionOfCyclotomic_val (c : C) :
+    (tateSectionOfCyclotomic ι ε hε_root c).val = (ε c).toAdditive :=
+  (rfl)
+
+/-- Applying `tateFunctorAdditiveUnitsEquiv` to `tateSectionOfCyclotomic` recovers `ε c`. -/
+theorem tateFunctorAdditiveUnitsEquiv_tateSectionOfCyclotomic_val (c : C) :
+    (tateFunctorAdditiveUnitsEquiv ι c (tateSectionOfCyclotomic ι ε hε_root c)).toMul.val =
+      ε c :=
+  (rfl)
 
 include hε_nat in
+/-- If `ε` is compatible along `ι` (`hε_nat`), then `tateSectionOfCyclotomic` is a compatible
+family of sections of the Tate module functor. -/
 theorem tateSectionOfCyclotomic_naturality {c d : C} (f : c ⟶ d) :
     (ι ⋙ CommRingCat.additiveUnits).tateFunctor.map f
-      (tateSectionOfCyclotomic ι ε hε_root c) = tateSectionOfCyclotomic ι ε hε_root d :=
-  Subtype.ext <| AddMonoidHom.ext fun q ↦
-    congrArg (fun g : Multiplicative ℚ →* (ι.obj d)ˣ ↦ Additive.ofMul (g (ofAdd q))) (hε_nat f)
+      (tateSectionOfCyclotomic ι ε hε_root c) = tateSectionOfCyclotomic ι ε hε_root d := by
+  refine (tateFunctorAdditiveUnitsEquiv ι d).injective <| Additive.toMul.injective <| Subtype.ext ?_
+  rw [tateFunctorAdditiveUnitsEquiv_map_val,
+    tateFunctorAdditiveUnitsEquiv_tateSectionOfCyclotomic_val,
+    tateFunctorAdditiveUnitsEquiv_tateSectionOfCyclotomic_val, hε_nat f]
 
 /-- If `S.obj c` is killed by `n` and `ι.obj c` admits a ring homomorphism `ψ` to a domain `K` with
 `(n : K) ≠ 0`, then `s ↦ s ⊗ₜ[ℤ] ε c` is injective at `c`. -/
-theorem injective_tensorSection_app {S : C ⥤ AddCommGrpCat.{w}} {c : C}
+theorem tensorSectionNatTrans_app_app_injective {S : C ⥤ AddCommGrpCat.{w}} {c : C}
     (hS : ∀ s : S.obj c, n • s = 0) {K : Type*} [CommRing K] [IsDomain K] [NeZero (n : K)]
     (ψ : ι.obj c →+* K) :
     Function.Injective (((tensorSectionNatTrans (tateSectionOfCyclotomic ι ε hε_root)
       (tateSectionOfCyclotomic_naturality ι ε hε_nat hε_root)).app S).app c) := by
-  have : NeZero n := ⟨fun h ↦ NeZero.ne (n : K) (by simp [h])⟩
+  have : NeZero n := .of_neZero_natCast K
   let : Module (ZMod n) (S.obj c) := AddCommGroup.zmodModule hS
   let logMap : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c →+ ZMod n :=
-    (ψ.ratRootLog (ε c) (hε_root c)).comp
-      (AddMonoidHom.mk' (fun χ ↦ Additive.ofMul ⟨χ.val.toMultiplicative,
-        MonoidHom.mem_ker.mpr (congrArg Additive.toMul (AddMonoidHom.mem_ker.mp χ.property))⟩)
-        fun _ _ ↦ rfl)
+    (ψ.ratRootLog (ε c) (hε_root c)).comp (tateFunctorAdditiveUnitsEquiv ι c).toAddMonoidHom
   let pairing : S.obj c →ₗ[ℤ]
       (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj c →ₗ[ℤ] S.obj c :=
     (logMap.toIntLinearMap.smulRight (1 : S.obj c →ₗ[ℤ] S.obj c)).flip
   refine Function.LeftInverse.injective (g := TensorProduct.lift pairing) fun s ↦ ?_
-  have hself : logMap (tateSectionOfCyclotomic ι ε hε_root c) = 1 :=
-    ψ.ratRootLog_self (ε c) (hε_root c)
+  have hself : logMap (tateSectionOfCyclotomic ι ε hε_root c) = 1 := by
+    have h : tateFunctorAdditiveUnitsEquiv ι c (tateSectionOfCyclotomic ι ε hε_root c) =
+        Additive.ofMul ⟨ε c, TauCeti.apply_ofAdd_one_eq_one_of_isRoot_cyclotomic (hε_root c)⟩ :=
+      Additive.toMul.injective <| Subtype.ext <|
+        tateFunctorAdditiveUnitsEquiv_tateSectionOfCyclotomic_val ι ε hε_root c
+    rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, h, ψ.ratRootLog_self]
   rw [tensorSectionNatTrans_app_app_apply, TensorProduct.lift.tmul]
   simp [pairing, hself]
 
-/-- Zariski-local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S` is killed by `n` and `m` is a
-prime ideal of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of
-`(S ⊗ 𝕋).obj c` lands in the image of `S ⟶ S ⊗ 𝕋` along every morphism inverting some `a ∉ m`. -/
-theorem exists_notMem_mem_range_tensorSection {S : C ⥤ AddCommGrpCat.{w}}
+/-- Local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S` is killed by `n` and `M` is a submonoid
+of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of `(S ⊗ 𝕋).obj c`
+lands in the image of `S ⟶ S ⊗ 𝕋` along every morphism inverting some `a ∈ M`. -/
+theorem exists_mem_submonoid_mem_range_tensorSectionNatTrans_app_app {S : C ⥤ AddCommGrpCat.{w}}
     (hS : ∀ (d : C) (s : S.obj d), n • s = 0) {c : C}
     (x : (((objectwiseTensor C).obj S).obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj c)
-    (m : Ideal (ι.obj c)) [hm : m.IsPrime]
-    [IsDomain (Localization.AtPrime m)] [NeZero (n : Localization.AtPrime m)] :
-    ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) →
+    (M : Submonoid (ι.obj c)) [IsDomain (Localization M)] [NeZero (n : Localization M)] :
+    ∃ a ∈ M, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) →
       (((objectwiseTensor C).obj S).obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).map f x ∈
         Set.range (((tensorSectionNatTrans (tateSectionOfCyclotomic ι ε hε_root)
           (tateSectionOfCyclotomic_naturality ι ε hε_nat hε_root)).app S).app d) := by
   induction x using TensorProduct.inductionOn with
   | tmul s t =>
-    let tM : Multiplicative ℚ →* (ι.obj c)ˣ := t.val.toMultiplicative
-    have ht₁ : tM (ofAdd 1) = 1 := congrArg Additive.toMul (AddMonoidHom.mem_ker.mp t.property)
-    obtain ⟨i, a, ha, hpow⟩ := m.primeCompl.exists_mem_submonoid_and_exists_pow_eq (hε_root c) ht₁
+    let tM := (tateFunctorAdditiveUnitsEquiv ι c t).toMul
+    have ht₁ : tM.val (ofAdd 1) = 1 := by
+      have h := tM.property
+      rw [MonoidHom.mem_ker] at h
+      exact h
+    obtain ⟨i, a, ha, hpow⟩ := M.exists_mem_submonoid_and_exists_pow_eq (hε_root c) ht₁
     refine ⟨a, ha, fun d f hfa ↦ ?_⟩
     obtain ⟨τ, hτ₁, hτ_pow⟩ := hpow (ι.map f).hom hfa
     let τ' : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.obj d :=
-      ⟨τ.toAdditive, AddMonoidHom.mem_ker.mpr (congrArg Additive.ofMul hτ₁)⟩
-    have hdiff : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.map f
-        (t - i • tateSectionOfCyclotomic ι ε hε_root c) = n • τ' := by
-      rw [map_sub, map_zsmul]
-      refine Subtype.ext <| AddMonoidHom.ext fun q ↦ ?_
-      have hq : Additive.ofMul
-            (((Units.map (ι.map f).hom.toMonoidHom).comp (tM * (ε c ^ i)⁻¹)) (ofAdd q)) =
-          Additive.ofMul ((τ ^ n) (ofAdd q)) :=
-        congrArg (fun g : Multiplicative ℚ →* (ι.obj d)ˣ ↦ Additive.ofMul (g (ofAdd q)))
-          hτ_pow.symm
+      (tateFunctorAdditiveUnitsEquiv ι d).symm (Additive.ofMul ⟨τ, MonoidHom.mem_ker.mpr hτ₁⟩)
+    have hdiff : (ι ⋙ CommRingCat.additiveUnits).tateFunctor.map f t =
+        i • tateSectionOfCyclotomic ι ε hε_root d + n • τ' := by
+      refine (tateFunctorAdditiveUnitsEquiv ι d).injective <| Additive.toMul.injective <|
+        Subtype.ext <| MonoidHom.ext fun q ↦ ?_
+      have hq := congrArg (fun g : Multiplicative ℚ →* (ι.obj d)ˣ ↦ g q) hτ_pow.symm
+      have hεq := congrArg (fun g : Multiplicative ℚ →* (ι.obj d)ˣ ↦ g q) (hε_nat f)
       simp only [MonoidHom.comp_apply, MonoidHom.mul_apply, MonoidHom.inv_apply,
-        MonoidHom.zpow_apply, MonoidHom.pow_apply, map_mul, map_inv, map_zpow, ofMul_mul,
-        ofMul_inv, ofMul_zpow, ofMul_pow, ← sub_eq_add_neg] at hq
-      exact hq
+        MonoidHom.zpow_apply, MonoidHom.pow_apply, map_mul, map_inv, map_zpow] at hq hεq
+      rw [hεq, mul_inv_eq_iff_eq_mul, mul_comm] at hq
+      simpa [-tateFunctorAdditiveUnitsEquiv_apply_val, tateFunctorAdditiveUnitsEquiv_map_val,
+        tateFunctorAdditiveUnitsEquiv_tateSectionOfCyclotomic_val, τ', tM] using hq
     refine ⟨i • S.map f s, ?_⟩
-    have hsub : (i • S.map f s) ⊗ₜ[ℤ] tateSectionOfCyclotomic ι ε hε_root d =
-        S.map f s ⊗ₜ[ℤ] ((ι ⋙ CommRingCat.additiveUnits).tateFunctor.map f t) := by
-      rw [← sub_eq_zero, TensorProduct.smul_tmul,
-        ← tateSectionOfCyclotomic_naturality ι ε hε_nat hε_root f, ← map_zsmul,
-        ← TensorProduct.tmul_sub, ← neg_sub, TensorProduct.tmul_neg, neg_eq_zero, ← map_sub,
-        hdiff, ← TensorProduct.smul_tmul, hS d, TensorProduct.zero_tmul]
-    exact hsub
+    rw [tensorSectionNatTrans_app_app_apply, objectwiseTensor.obj_obj_map_tmul, hdiff,
+      TensorProduct.tmul_add, TensorProduct.smul_tmul, ← natCast_zsmul τ' n,
+      ← TensorProduct.smul_tmul (r := (n : ℤ)), natCast_zsmul, hS d, TensorProduct.zero_tmul,
+      add_zero]
   | add x y ihx ihy =>
     obtain ⟨a, ha, hax⟩ := ihx
     obtain ⟨b, hb, hby⟩ := ihy
-    refine ⟨a * b, fun h ↦ (hm.mem_or_mem h).elim ha hb, fun d f hfab ↦ ?_⟩
+    refine ⟨a * b, M.mul_mem ha hb, fun d f hfab ↦ ?_⟩
     rw [map_mul] at hfab
     obtain ⟨sx, hsx⟩ := hax d f (isUnit_of_mul_isUnit_left hfab)
     obtain ⟨sy, hsy⟩ := hby d f (isUnit_of_mul_isUnit_right hfab)
     exact ⟨sx + sy,
       (map_add _ sx sy).trans ((congrArg₂ (· + ·) hsx hsy).trans (map_add _ x y).symm)⟩
+
+/-- Zariski-local surjectivity of `S ⟶ S ⊗ 𝕋` along `ε`: if `S` is killed by `n` and `m` is a
+prime ideal of `ι.obj c` whose localization is a domain with `n ≠ 0`, then every element `x` of
+`(S ⊗ 𝕋).obj c` lands in the image of `S ⟶ S ⊗ 𝕋` along every morphism inverting some `a ∉ m`. -/
+theorem exists_notMem_mem_range_tensorSectionNatTrans_app_app {S : C ⥤ AddCommGrpCat.{w}}
+    (hS : ∀ (d : C) (s : S.obj d), n • s = 0) {c : C}
+    (x : (((objectwiseTensor C).obj S).obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj c)
+    (m : Ideal (ι.obj c)) [m.IsPrime]
+    [IsDomain (Localization.AtPrime m)] [NeZero (n : Localization.AtPrime m)] :
+    ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) →
+      (((objectwiseTensor C).obj S).obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).map f x ∈
+        Set.range (((tensorSectionNatTrans (tateSectionOfCyclotomic ι ε hε_root)
+          (tateSectionOfCyclotomic_naturality ι ε hε_nat hε_root)).app S).app d) :=
+  exists_mem_submonoid_mem_range_tensorSectionNatTrans_app_app ι ε hε_nat hε_root hS x m.primeCompl
 
 end CyclotomicTate
 
