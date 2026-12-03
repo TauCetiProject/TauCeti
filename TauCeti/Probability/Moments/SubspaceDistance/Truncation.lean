@@ -49,9 +49,10 @@ last distance is at most the distance from `u + a • x` to `U`
   `σ` describe the conditional law `μ[|S]`. For fixed `0 < ε < 1` and fixed `b / σ` the second
   term is exponentially small in `d`.
 * `ProbabilityTheory.measureReal_pi_infDist_lt_le`: the same bound for the real-valued measure.
-* `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`: the distance of a
-  shifted and rescaled random vector `u + a • Y` with i.i.d. coordinates to a fixed subspace `U`,
-  with `d` at most `codim U - 1`.
+* `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`: for a shifted and
+  rescaled random vector `u + a • Y` with i.i.d. coordinates, a fixed subspace `U` and any
+  `d' ≤ codim U - 1`, the probability that the distance to `U` is strictly less than
+  `‖a‖ (1 - ε) σ √(d' - (M + 1))` is at most the bound above with `d' - (M + 1)` in place of `d`.
 
 ## References
 
