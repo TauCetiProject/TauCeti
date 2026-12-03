@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 
@@ -31,10 +30,21 @@ embedded submanifold of `M` of dimension `dim M - dim 𝔤`, and identifies its 
 the null directions of the restricted form. This is the manifold `Z` of Marsden–Weinstein–Meyer
 reduction, on which the stabilizer of `c` acts and whose quotient carries the reduced form.
 
+* `TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace`: the shared construction. For a
+  finite family `b : ι → 𝔤` and an open set `U`, the points of `U` where the components
+  `x ↦ (μ x (b i))ᵢ` take a given value `w` and have a regular point form a level of those
+  components on the open submanifold `U`. The dual space `𝔤*` carries no norm, so the atlas is the
+  regular-level atlas `TauCeti.regularLevelChartedSpace` of the components, transported along the
+  identity of points. For it the level is a smooth manifold
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isManifold_componentsLevel`), its inclusion is a smooth
+  embedding (`TauCeti.SmoothTwoForm.IsMomentMap.isSmoothEmbedding_coe_componentsLevel`), and its
+  tangent space is the kernel of the derivative of the components
+  (`TauCeti.SmoothTwoForm.IsMomentMap.range_mfderiv_coe_componentsLevel`). The symplectic
+  cross-sections of
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Submanifold` are built on it too.
 * `TauCeti.SmoothTwoForm.IsMomentMap.levelChartedSpace`: the atlas of the level, modelled on
-  `Fin n → ℝ` for `n = dim M - dim 𝔤`. The dual space `𝔤*` carries no norm, so the atlas is the
-  regular-level atlas `TauCeti.regularLevelChartedSpace` of the coordinates `x ↦ (μ x (b i))ᵢ` of
-  `μ` in the basis `Module.finBasis ℝ 𝔤`, transported to `μ⁻¹(c)` along the identity of points.
+  `Fin n → ℝ` for `n = dim M - dim 𝔤`: the atlas of the shared construction for the coordinates of
+  `μ` in the basis `Module.finBasis ℝ 𝔤`, on all of `M`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.isManifold_level` and
   `TauCeti.SmoothTwoForm.IsMomentMap.isSmoothEmbedding_coe_level`: the level is a smooth manifold
   and its inclusion `i` is a smooth embedding.
@@ -82,143 +92,222 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M} {a : InfinitesimalAction 𝔤 I M} {μ : M → Module.Dual ℝ 𝔤}
   {c : Module.Dual ℝ 𝔤} {n : ℕ}
 
-/-! ### Coordinates of a moment map -/
+/-! ### Levels of the components of a moment map on an open set -/
 
-variable (μ) in
-/-- The coordinates `x ↦ (μ x (b i))ᵢ` of `μ` in the basis `b = Module.finBasis ℝ 𝔤`. -/
-private def coords (x : M) : Fin (finrank ℝ 𝔤) → ℝ :=
-  fun i ↦ μ x (Module.finBasis ℝ 𝔤 i)
+section ComponentsLevel
 
-omit [TopologicalSpace M] in
-/-- A functional is determined by its coordinates in a basis. -/
-private theorem coords_eq_iff {x : M} :
-    coords μ x = (fun i ↦ c (Module.finBasis ℝ 𝔤 i)) ↔ μ x = c :=
-  ⟨fun h ↦ (Module.finBasis ℝ 𝔤).ext fun i ↦ congrFun h i, fun h ↦ h ▸ rfl⟩
+omit [FiniteDimensional ℝ 𝔤]
 
-private theorem contMDiff_coords (h : σ.IsMomentMap a μ) :
-    ContMDiff I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ) ∞ (coords μ) :=
-  h.contMDiff_components (Module.finBasis ℝ 𝔤)
+variable {ι : Type*} [Fintype ι] {b : ι → 𝔤} {w : ι → ℝ} {U : TopologicalSpace.Opens M}
+  {p : M → Prop}
 
-/-- The derivative of the coordinates of `μ` is the differential `dμ_x` read in the dual basis. -/
-private theorem mfderiv_coords_apply (h : σ.IsMomentMap a μ) (x : M) (v : TangentSpace I x) :
-    mfderiv I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ) (coords μ) x v =
-      fun i ↦ h.differential x v (Module.finBasis ℝ 𝔤 i) := by
-  funext i
-  have hd := (h.contMDiff_coords x).mdifferentiableAt (by simp)
-  have := congrArg (fun L ↦ L v) (mvfderiv_apply hd i)
-  simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply] at this
-  rw [h.differential_apply, mvfderiv_apply_eq_mfderiv_apply]
-  exact this.symm
+/-- A set cut out in `U` by the components of `μ` along `b` is the level of those components on the
+open submanifold `U`, with the same points. -/
+private def componentsLevelHomeomorph (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ x (b i) = w i) :
+    {x : M // p x} ≃ₜ {x : U // (fun i ↦ μ x (b i)) = w} where
+  toFun x := ⟨⟨x.val, ((hp x).1 x.property).1⟩, funext ((hp x).1 x.property).2⟩
+  invFun y := ⟨y.val.val, (hp y.val).2 ⟨y.val.property, congrFun y.property⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
 
-private theorem mfderiv_coords_eq (h : σ.IsMomentMap a μ) (x : M) :
-    ⇑(mfderiv I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ) (coords μ) x) =
-      ⇑(Module.finBasis ℝ 𝔤).dualBasis.equivFun ∘ ⇑(h.differential x) := by
-  funext v
-  rw [h.mfderiv_coords_apply]
-  funext i
-  rw [Function.comp_apply, Basis.dualBasis_equivFun]
+private theorem contMDiffAt_components_restrict (h : σ.IsMomentMap a μ) (x : U) :
+    ContMDiffAt I 𝓘(ℝ, ι → ℝ) ∞ (fun x : U ↦ fun i ↦ μ x (b i)) x :=
+  ((h.contMDiff_components b).comp contMDiff_subtypeVal) x
 
-private theorem ker_mfderiv_coords (h : σ.IsMomentMap a μ) (x : M) :
-    LinearMap.ker (mfderiv I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ) (coords μ) x).toLinearMap =
-      LinearMap.ker (h.differential x) := by
-  ext v
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    congrFun (h.mfderiv_coords_eq x) v, Function.comp_apply]
-  exact (Module.finBasis ℝ 𝔤).dualBasis.equivFun.map_eq_zero_iff
+omit [IsManifold I ∞ M] in
+private theorem isRegularValue_components_restrict
+    (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ x (b i) = w i)
+    (hreg : ∀ x, p x → IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x) :
+    IsRegularValue I 𝓘(ℝ, ι → ℝ) (fun x : U ↦ fun i ↦ μ x (b i)) w :=
+  isRegularValue_iff.2 fun x hx ↦
+    (hreg x ((hp x).2 ⟨x.property, congrFun hx⟩)).comp (isRegularPoint_subtype_val x)
 
-private theorem isRegularValue_coords (h : σ.IsMomentMap a μ)
-    (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x)) :
-    IsRegularValue I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ) (coords μ)
-      (fun i ↦ c (Module.finBasis ℝ 𝔤 i)) := by
-  refine isRegularValue_iff.2 fun x hx ↦ ?_
-  rw [isRegularPoint_iff, h.mfderiv_coords_eq]
-  exact (EquivLike.comp_surjective _ _).2 (hreg x (coords_eq_iff.1 hx))
-
-/-- The level of `μ` is the level of its coordinates, with the same points. -/
-private def levelHomeomorph (μ : M → Module.Dual ℝ 𝔤) (c : Module.Dual ℝ 𝔤) :
-    {x : M // μ x = c} ≃ₜ {x : M // coords μ x = fun i ↦ c (Module.finBasis ℝ 𝔤 i)} :=
-  (Homeomorph.refl M).subtype fun _ ↦ coords_eq_iff.symm
-
-private theorem coe_levelHomeomorph (x : {x : M // μ x = c}) :
-    (levelHomeomorph μ c x : M) = x :=
-  (rfl)
-
-omit [FiniteDimensional ℝ 𝔤] in
-private theorem finrank_sub_finrank_coords (hn : finrank ℝ E - finrank ℝ 𝔤 = n) :
-    finrank ℝ E - finrank ℝ (Fin (finrank ℝ 𝔤) → ℝ) = n := by
-  rwa [finrank_fin_fun]
-
-/-! ### The atlas of a regular level -/
+private theorem finrank_sub_finrank_components (hn : finrank ℝ E - Fintype.card ι = n) :
+    finrank ℝ E - finrank ℝ (ι → ℝ) = n := by
+  rwa [finrank_fintype_fun_eq_card]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
-/-- The regular-level atlas of the level of the coordinates of `μ`. -/
+/-- The regular-level atlas of the level of the components of `μ` along `b` on `U`. -/
 @[instance_reducible]
-private def coordsChartedSpace (h : σ.IsMomentMap a μ)
-    (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
-    (hn : finrank ℝ E - finrank ℝ 𝔤 = n) :
-    ChartedSpace (Fin n → ℝ) {x : M // coords μ x = fun i ↦ c (Module.finBasis ℝ 𝔤 i)} :=
-  regularLevelChartedSpace (fun x _ ↦ (h.contMDiff_coords x).of_le (by simp))
-    (h.isRegularValue_coords hreg) (finrank_sub_finrank_coords hn)
+private def componentsLevelOpensChartedSpace (h : σ.IsMomentMap a μ)
+    (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ x (b i) = w i)
+    (hreg : ∀ x, p x → IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x)
+    (hn : finrank ℝ E - Fintype.card ι = n) :
+    ChartedSpace (Fin n → ℝ) {x : U // (fun i ↦ μ x (b i)) = w} :=
+  regularLevelChartedSpace (f := fun x : U ↦ fun i ↦ μ x (b i))
+    (fun x _ ↦ (h.contMDiffAt_components_restrict x).of_le (by simp))
+    (isRegularValue_components_restrict hp hreg) (finrank_sub_finrank_components hn)
+
+/-- The **atlas of a level of the components of a moment map** on an open set. Let `b : ι → 𝔤` be
+a finite family, `U` an open subset of `M` and `p` a predicate cutting out the points `x ∈ U` with
+`μ x (b i) = w i` for every `i`, at which the components `x ↦ (μ x (b i))ᵢ` have a regular point.
+This is the regular-level atlas `TauCeti.regularLevelChartedSpace` of those components on the open
+submanifold `U`, carried to `{x : M // p x}` along the identity of points, and modelled on
+`Fin n → ℝ` for `n = dim M - #ι`. -/
+@[instance_reducible]
+def componentsLevelChartedSpace (h : σ.IsMomentMap a μ)
+    (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ x (b i) = w i)
+    (hreg : ∀ x, p x → IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x)
+    (hn : finrank ℝ E - Fintype.card ι = n) :
+    ChartedSpace (Fin n → ℝ) {x : M // p x} :=
+  letI := h.componentsLevelOpensChartedSpace hp hreg hn
+  (componentsLevelHomeomorph hp).pullbackChartedSpace
+
+variable (h : σ.IsMomentMap a μ) (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ x (b i) = w i)
+  (hreg : ∀ x, p x → IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x)
+  (hn : finrank ℝ E - Fintype.card ι = n)
+
+private theorem isManifold_componentsLevelOpens :
+    letI := h.componentsLevelOpensChartedSpace hp hreg hn
+    IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ {x : U // (fun i ↦ μ x (b i)) = w} :=
+  isManifold_regularLevel (n := n) (m := ∞) (f := fun x : U ↦ fun i ↦ μ x (b i)) (by simp)
+    (fun x _ ↦ h.contMDiffAt_components_restrict x) (isRegularValue_components_restrict hp hreg)
+    (finrank_sub_finrank_components hn)
+
+/-- The level of the components of `μ` on `U` is diffeomorphic to `{x : M // p x}` by the identity
+of points. -/
+private def componentsLevelDiffeomorph :
+    letI := h.componentsLevelChartedSpace hp hreg hn
+    letI := h.componentsLevelOpensChartedSpace hp hreg hn
+    {x : M // p x} ≃ₘ⟮𝓘(ℝ, Fin n → ℝ), 𝓘(ℝ, Fin n → ℝ)⟯ {x : U // (fun i ↦ μ x (b i)) = w} :=
+  letI := h.componentsLevelOpensChartedSpace hp hreg hn
+  (componentsLevelHomeomorph hp).pullbackDiffeomorph _ _
+
+/-- The inclusion of `{x : M // p x}` is the inclusion of the level of the components in `U`,
+followed by the inclusion of `U`, after the identification of the two levels. -/
+private theorem coe_comp_componentsLevelDiffeomorph :
+    letI := h.componentsLevelChartedSpace hp hreg hn
+    letI := h.componentsLevelOpensChartedSpace hp hreg hn
+    (Subtype.val ∘ Subtype.val) ∘ h.componentsLevelDiffeomorph hp hreg hn =
+      (Subtype.val : {x : M // p x} → M) := by
+  let := h.componentsLevelChartedSpace hp hreg hn
+  let := h.componentsLevelOpensChartedSpace hp hreg hn
+  funext x
+  rw [Function.comp_apply, componentsLevelDiffeomorph, Homeomorph.coe_pullbackDiffeomorph]
+  rfl
+
+/-- **A level of the components of a moment map is a smooth manifold** of dimension `dim M - #ι`,
+for the atlas `TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace`. -/
+theorem isManifold_componentsLevel :
+    letI := h.componentsLevelChartedSpace hp hreg hn
+    IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ {x : M // p x} :=
+  letI := h.componentsLevelOpensChartedSpace hp hreg hn
+  letI := h.isManifold_componentsLevelOpens hp hreg hn
+  (componentsLevelHomeomorph hp).pullback_isManifold _ _
+
+/-- **A level of the components of a moment map is an embedded submanifold**: for the atlas
+`TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace`, the inclusion of `{x : M // p x}`
+into `M` is a smooth embedding. -/
+theorem isSmoothEmbedding_coe_componentsLevel :
+    letI := h.componentsLevelChartedSpace hp hreg hn
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I ∞ (Subtype.val : {x : M // p x} → M) := by
+  let := h.componentsLevelChartedSpace hp hreg hn
+  let := h.componentsLevelOpensChartedSpace hp hreg hn
+  have := h.isManifold_componentsLevel hp hreg hn
+  have := h.isManifold_componentsLevelOpens hp hreg hn
+  rw [← h.coe_comp_componentsLevelDiffeomorph hp hreg hn]
+  exact isSmoothEmbedding_comp_diffeomorph _ <| isSmoothEmbedding_subtypeVal_comp_iff.2 <|
+    isSmoothEmbedding_coe_regularLevel (m := ∞) (f := fun x : U ↦ fun i ↦ μ x (b i)) (by simp)
+      (fun x _ ↦ h.contMDiffAt_components_restrict x) (isRegularValue_components_restrict hp hreg)
+      (finrank_sub_finrank_components hn)
+
+/-- The inclusion of a level of the components of a moment map is smooth. -/
+theorem contMDiff_coe_componentsLevel :
+    letI := h.componentsLevelChartedSpace hp hreg hn
+    ContMDiff 𝓘(ℝ, Fin n → ℝ) I ∞ (Subtype.val : {x : M // p x} → M) :=
+  letI := h.componentsLevelChartedSpace hp hreg hn
+  (h.isSmoothEmbedding_coe_componentsLevel hp hreg hn).contMDiff
+
+/-- **The tangent space of a level of the components of a moment map.** At a point `z` of
+`{x : M // p x}`, the differential of the inclusion has range the kernel of the derivative of the
+components `x ↦ (μ x (b i))ᵢ`, that is, the tangent vectors `v` with `dμ_z(v)(b i) = 0` for every
+`i` (`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_components_apply`). -/
+theorem range_mfderiv_coe_componentsLevel (z : {x : M // p x}) :
+    letI := h.componentsLevelChartedSpace hp hreg hn
+    LinearMap.range
+        (mfderiv 𝓘(ℝ, Fin n → ℝ) I (Subtype.val : {x : M // p x} → M) z).toLinearMap =
+      LinearMap.ker (mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) z).toLinearMap := by
+  let := h.componentsLevelChartedSpace hp hreg hn
+  have := h.isManifold_componentsLevel hp hreg hn
+  have hz := hreg z z.property
+  -- `{x : M // p x}` lies in the level of the components, has injective differential and has the
+  -- dimension of that level, so its tangent space is the kernel of the components.
+  exact hz.range_mfderiv_eq_ker_mfderiv (.of_forall fun q ↦ funext ((hp q).1 q.property).2)
+    ((h.isSmoothEmbedding_coe_componentsLevel hp hreg hn).isImmersion.mfderiv_injective
+      (by simp) z)
+    (by
+      have := hz.finrank_ker_mfderiv_add_finrank
+      simp only [finrank_fintype_fun_eq_card, Fintype.card_fin] at this ⊢
+      omega)
+
+end ComponentsLevel
+
+/-! ### The atlas of a regular level -/
+
+omit [ChartedSpace H M] [IsManifold I ∞ M] in
+/-- A functional is determined by its coordinates in a basis. -/
+private theorem eq_iff_forall_finBasis {x : M} :
+    μ x = c ↔ x ∈ (⊤ : TopologicalSpace.Opens M) ∧
+      ∀ i, μ x (Module.finBasis ℝ 𝔤 i) = c (Module.finBasis ℝ 𝔤 i) :=
+  ⟨fun h ↦ ⟨trivial, fun _ ↦ by rw [h]⟩, fun h ↦ (Module.finBasis ℝ 𝔤).ext h.2⟩
+
+private theorem isRegularPoint_components_finBasis (h : σ.IsMomentMap a μ)
+    (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x)) (x : M) (hx : μ x = c) :
+    IsRegularPoint I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ) (fun y i ↦ μ y (Module.finBasis ℝ 𝔤 i)) x :=
+  (h.isRegularPoint_components_iff _).2 (hreg x hx)
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem finrank_sub_card_fin (hn : finrank ℝ E - finrank ℝ 𝔤 = n) :
+    finrank ℝ E - Fintype.card (Fin (finrank ℝ 𝔤)) = n := by
+  rwa [Fintype.card_fin]
+
+/-- The derivative of the coordinates of `μ` in a basis has the kernel of `dμ_x`. -/
+private theorem ker_mfderiv_components_finBasis (h : σ.IsMomentMap a μ) (x : M) :
+    LinearMap.ker (mfderiv I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ)
+        (fun y i ↦ μ y (Module.finBasis ℝ 𝔤 i)) x).toLinearMap =
+      LinearMap.ker (h.differential x) := by
+  ext v
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  refine ⟨fun hv ↦ (Module.finBasis ℝ 𝔤).ext fun i ↦ ?_, fun hv ↦ funext fun i ↦ ?_⟩
+  · exact (h.mfderiv_components_apply _ x v i).symm.trans (congrFun hv i)
+  · rw [h.mfderiv_components_apply, hv, LinearMap.zero_apply]
+    rfl
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 /-- The **atlas of a regular level** `μ⁻¹(c)` of a moment map, modelled on `Fin n → ℝ` for
-`n = dim M - dim 𝔤`: the regular-level atlas of the coordinates of `μ` in the basis
-`Module.finBasis ℝ 𝔤`, carried to the level `{x // μ x = c}` along the identity of points. -/
+`n = dim M - dim 𝔤`: the atlas `TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace` of
+the level of the coordinates of `μ` in the basis `Module.finBasis ℝ 𝔤`, on all of `M`. -/
 @[instance_reducible]
 def levelChartedSpace (h : σ.IsMomentMap a μ)
     (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
     (hn : finrank ℝ E - finrank ℝ 𝔤 = n) :
     ChartedSpace (Fin n → ℝ) {x : M // μ x = c} :=
-  letI := h.coordsChartedSpace hreg hn
-  (levelHomeomorph μ c).pullbackChartedSpace
+  h.componentsLevelChartedSpace (fun _ ↦ eq_iff_forall_finBasis)
+    (h.isRegularPoint_components_finBasis hreg) (finrank_sub_card_fin hn)
 
 variable (h : σ.IsMomentMap a μ) (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
   (hn : finrank ℝ E - finrank ℝ 𝔤 = n)
-
-/-- The level of `μ` is diffeomorphic to the level of its coordinates by the identity of points. -/
-private def levelDiffeomorph :
-    letI := h.levelChartedSpace hreg hn
-    letI := h.coordsChartedSpace hreg hn
-    {x : M // μ x = c} ≃ₘ⟮𝓘(ℝ, Fin n → ℝ), 𝓘(ℝ, Fin n → ℝ)⟯
-      {x : M // coords μ x = fun i ↦ c (Module.finBasis ℝ 𝔤 i)} :=
-  letI := h.coordsChartedSpace hreg hn
-  (levelHomeomorph μ c).pullbackDiffeomorph _ _
-
-/-- The inclusion of the level of `μ` is the inclusion of the level of its coordinates after the
-identification of the two levels. -/
-private theorem coe_comp_levelDiffeomorph :
-    letI := h.levelChartedSpace hreg hn
-    letI := h.coordsChartedSpace hreg hn
-    Subtype.val ∘ h.levelDiffeomorph hreg hn = (Subtype.val : {x : M // μ x = c} → M) := by
-  let := h.levelChartedSpace hreg hn
-  let := h.coordsChartedSpace hreg hn
-  funext x
-  rw [Function.comp_apply, levelDiffeomorph, Homeomorph.coe_pullbackDiffeomorph,
-    coe_levelHomeomorph]
 
 /-- **A regular level of a moment map is a smooth manifold** of dimension `dim M - dim 𝔤`, for the
 atlas `TauCeti.SmoothTwoForm.IsMomentMap.levelChartedSpace`. -/
 theorem isManifold_level :
     letI := h.levelChartedSpace hreg hn
     IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ {x : M // μ x = c} :=
-  letI := h.coordsChartedSpace hreg hn
-  letI := isManifold_regularLevel (n := n) (m := ∞) (by simp) (fun x _ ↦ h.contMDiff_coords x)
-    (h.isRegularValue_coords hreg) (finrank_sub_finrank_coords hn)
-  (levelHomeomorph μ c).pullback_isManifold _ _
+  h.isManifold_componentsLevel (fun _ ↦ eq_iff_forall_finBasis)
+    (h.isRegularPoint_components_finBasis hreg) (finrank_sub_card_fin hn)
 
 /-- **A regular level of a moment map is an embedded submanifold**: for the atlas
 `TauCeti.SmoothTwoForm.IsMomentMap.levelChartedSpace`, the inclusion `μ⁻¹(c) → M` is a smooth
 embedding. -/
 theorem isSmoothEmbedding_coe_level :
     letI := h.levelChartedSpace hreg hn
-    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I ∞ (Subtype.val : {x : M // μ x = c} → M) := by
-  let := h.levelChartedSpace hreg hn
-  let := h.coordsChartedSpace hreg hn
-  have := h.isManifold_level hreg hn
-  rw [← h.coe_comp_levelDiffeomorph hreg hn]
-  exact isSmoothEmbedding_comp_diffeomorph _
-    (isSmoothEmbedding_coe_regularLevel (m := ∞) (by simp) (fun x _ ↦ h.contMDiff_coords x)
-      (h.isRegularValue_coords hreg) (finrank_sub_finrank_coords hn))
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I ∞ (Subtype.val : {x : M // μ x = c} → M) :=
+  h.isSmoothEmbedding_coe_componentsLevel (fun _ ↦ eq_iff_forall_finBasis)
+    (h.isRegularPoint_components_finBasis hreg) (finrank_sub_card_fin hn)
 
 /-- The inclusion of a regular level of a moment map is smooth. -/
 theorem contMDiff_coe_level :
@@ -233,16 +322,10 @@ theorem range_mfderiv_coe_level (z : {x : M // μ x = c}) :
     letI := h.levelChartedSpace hreg hn
     LinearMap.range
         (mfderiv 𝓘(ℝ, Fin n → ℝ) I (Subtype.val : {x : M // μ x = c} → M) z).toLinearMap =
-      LinearMap.ker (h.differential z) := by
-  let := h.levelChartedSpace hreg hn
-  let := h.coordsChartedSpace hreg hn
-  rw [← h.coe_comp_levelDiffeomorph hreg hn,
-    Diffeomorph.range_mfderiv_comp_diffeomorph _ (by simp)]
-  have := range_mfderiv_coe_regularLevel (fun x _ ↦ (h.contMDiff_coords x).of_le (by simp))
-    (h.isRegularValue_coords hreg) (finrank_sub_finrank_coords hn)
-    (h.levelDiffeomorph hreg hn z)
-  rw [← h.ker_mfderiv_coords]
-  exact this
+      LinearMap.ker (h.differential z) :=
+  (h.range_mfderiv_coe_componentsLevel (fun _ ↦ eq_iff_forall_finBasis)
+    (h.isRegularPoint_components_finBasis hreg) (finrank_sub_card_fin hn) z).trans
+    (h.ker_mfderiv_components_finBasis z)
 
 /-- **The tangent space of a regular level is the symplectic complement of the orbit.** At a point
 `z` of a regular level `μ⁻¹(c)`, the differential of the inclusion has range the `σ_z`-orthogonal
