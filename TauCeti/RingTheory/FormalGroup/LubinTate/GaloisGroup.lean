@@ -252,8 +252,8 @@ def autAdjoinEquivUnits : Gal(K⟮t⟯/K) ≃* (O ⧸ maximalIdeal O ^ m)ˣ :=
     obtain _ | n := m
     · exact absurd ht ht'
     have hq : Nat.card (ResidueField O) ≠ 0 := hf.isLubinTateSeries.exponent_ne_zero
-    have : Finite (O ⧸ maximalIdeal O ^ (n + 1)) := Nat.finite_of_card_ne_zero <| by
-      simp [TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow, hq]
+    have : Finite (O ⧸ maximalIdeal O ^ (n + 1)) :=
+      hπ.span_pow_eq_maximalIdeal_pow (n + 1) ▸ finite_quotient_span_pow hπ hf (n + 1)
     have := isSplittingField_adjoin K hπ hf ht ht'
     have := isGalois_adjoin K hπ hf ht ht'
     have := IsSplittingField.finiteDimensional K⟮t⟯ ((f.comp^[n + 1] X).map (algebraMap O K))
@@ -264,8 +264,11 @@ def autAdjoinEquivUnits : Gal(K⟮t⟯/K) ≃* (O ⧸ maximalIdeal O ^ m)ˣ :=
       apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hq)
       have h := Ideal.card_units_quotient_pow_mul_card_quotient
         (maximalIdeal O) (e := n + 1) n.succ_ne_zero
-      rw [TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow] at h
-      simpa only [ResidueField, pow_succ, mul_assoc, mul_comm, mul_left_comm] using h
+      -- `ResidueField O` is defined as `O ⧸ maximalIdeal O`.
+      have hres : Nat.card (O ⧸ maximalIdeal O) = Nat.card (ResidueField O) := rfl
+      rw [TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow, hres] at h
+      rw [h, pow_succ]
+      ring
     rw [hcard, IsGalois.card_aut_eq_finrank, hf.finrank_adjoin_eq hπ ht ht', Nat.add_sub_cancel]
 
 /-- The underlying residue class of the isomorphism is the chosen exponent. -/
