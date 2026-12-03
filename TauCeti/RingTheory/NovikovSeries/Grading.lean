@@ -460,12 +460,13 @@ end Internal
 
 section Units
 
-variable [AddMonoid H] {N : H →+ ℝ} [AddGroup ι] [DecidableEq ι] (f : H →+ ι)
+variable [AddMonoid H] {N : H →+ ℝ}
 
 /-- For an additive degree function, the homogeneous component of degree `i + j` of `a * b`, with
 `a` homogeneous of degree `i`, is `a` times the homogeneous component of degree `j` of `b`. -/
-theorem gradeProj_add_mul_of_mem_gradeBy {i : ι} {a : NovikovSeries R H N}
-    (ha : a ∈ gradeBy R N f i) (j : ι) (b : NovikovSeries R H N) :
+theorem gradeProj_add_mul_of_mem_gradeBy [AddLeftCancelMonoid ι] [DecidableEq ι] (f : H →+ ι)
+    {i : ι} {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N f i) (j : ι)
+    (b : NovikovSeries R H N) :
     gradeProj R N f (i + j) (a * b) = a * gradeProj R N f j b := by
   ext h
   -- Both coefficients are sums over the pairs `(u, v)` of support exponents of `a` and `b`.
@@ -473,22 +474,24 @@ theorem gradeProj_add_mul_of_mem_gradeBy {i : ι} {a : NovikovSeries R H N}
     coeff_mul_eq_sum (b := gradeProj R N f j b) (s := (finite_setOf_add_eq a b h).toFinset)
       (fun p hp ↦ ((finite_setOf_add_eq a b h).mem_toFinset.1 hp).1) fun u v huv hu hv ↦
       (finite_setOf_add_eq a b h).mem_toFinset.2 ⟨huv, hu, fun hb ↦ hv (by simp [hb])⟩]
+  -- In each pair `(u, v)` either `a.coeff u = 0`, or `u` has degree `i` and so `h = u + v` has
+  -- degree `i + f v`.
+  have key : ∀ p ∈ (finite_setOf_add_eq a b h).toFinset, a.coeff p.1 = 0 ∨ f h = i + f p.2 :=
+    fun p hp ↦ (em _).imp_right fun hu ↦ by
+      rw [← ((finite_setOf_add_eq a b h).mem_toFinset.1 hp).1, map_add,
+        mem_gradeBy_iff.1 ha (mem_support.2 hu)]
   split_ifs with hh
   · refine Finset.sum_congr rfl fun p hp ↦ ?_
-    obtain ⟨hp, -⟩ := (finite_setOf_add_eq a b h).mem_toFinset.1 hp
-    by_cases hu : a.coeff p.1 = 0
+    rcases key p hp with hu | hu
     · simp [hu]
-    · have hi : f p.1 = i := mem_gradeBy_iff.1 ha (mem_support.2 hu)
-      rw [← hp, map_add, hi] at hh
-      rw [coeff_gradeProj, ite_eq_left (add_left_cancel hh)]
+    · rw [coeff_gradeProj, ite_eq_left (add_left_cancel (hu.symm.trans hh))]
   · refine (Finset.sum_eq_zero fun p hp ↦ ?_).symm
-    obtain ⟨hp, -⟩ := (finite_setOf_add_eq a b h).mem_toFinset.1 hp
-    by_cases hu : a.coeff p.1 = 0
+    rcases key p hp with hu | hu
     · simp [hu]
-    · have hi : f p.1 = i := mem_gradeBy_iff.1 ha (mem_support.2 hu)
-      rw [coeff_gradeProj, ite_eq_right fun hj ↦ hh (by rw [← hp, map_add, hi, hj]), mul_zero]
+    · rw [coeff_gradeProj, ite_eq_right fun hj ↦ hh (by rw [hu, hj]), mul_zero]
 
-omit [DecidableEq ι] in
+variable [AddGroup ι] (f : H →+ ι)
+
 /-- **The inverse of a homogeneous series is homogeneous.** For an additive degree function, the
 inverse of a homogeneous unit of degree `i` is homogeneous of degree `-i`; the inverse
 `Ring.inverse` of a series that is not a unit is `0`, of every degree. -/

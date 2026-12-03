@@ -24,8 +24,8 @@ to `q` and has positive period, so `a` is a unit of the Novikov ring.
 When `a` is a homogeneous unit, its inverse is homogeneous
 (`TauCeti.NovikovSeries.inverse_mem_gradeBy`), so the Schur complement is again index-graded
 (`TauCeti.NovikovSeries.mem_gradeBy_cancelPair`), and it squares to zero
-(`Matrix.cancelPair_mul_self`). Moving to the kernel of `ψ` commutes with cancelling: the parity
-matrix of the Schur complement is the Schur complement of the parity matrix
+(`Matrix.cancelPair_mul_self_eq_zero`). Moving to the kernel of `ψ` commutes with cancelling: the
+parity matrix of the Schur complement is the Schur complement of the parity matrix
 (`TauCeti.NovikovSeries.parityMatrix_cancelPair`). So the parity complex after the death is
 obtained from the one before by cancelling a pair of generators, and its torsion changes by the
 entry `a` read in the kernel of `ψ`, inverted when `p` is odd:
@@ -40,8 +40,9 @@ is the Schur complement. Since `ε` and `a` are units, the two torsions vanish i
 components: a death or a birth does not change which components are acyclic. For an odd `p` and
 `a = 1 + b` this is the identity `τ₊ = (1 + b) τ₋` up to sign, with `τ₋ = τ(D)` before the death
 and `τ₊ = τ(S)` after it; at a birth the two sides exchange their roles. The sign `ε` is not a
-global sign in general: in each field component where the complexes are acyclic it is `(-1) ^ r`
-for a rank `r` computed in that component, which can differ between components.
+global sign in general: in each field component where the complexes are acyclic it is `(-1) ^ r`,
+for a rank `r` computed in that component, which can differ between components, times a global
+sign fixed by the enumerations of the generators.
 
 ## Main results
 
@@ -125,7 +126,7 @@ theorem exists_parityComplexTorsion_eq_of_cancel_odd (ha : IsUnit (D p q)) (hp :
     ∃ ε : Q, ε * ε = 1 ∧ parityComplexTorsion ψ g deg D hg hψ hD hDD Q =
       ε * algebraMap _ Q (Ring.inverse (parityMatrix ψ g deg D p q)) *
         parityComplexTorsion ψ g (deg ∘ Subtype.val) (D.cancelPair p q) hg hψ
-          (mem_gradeBy_cancelPair hD) (cancelPair_mul_self hDD ha) Q := by
+          (mem_gradeBy_cancelPair hD) (cancelPair_mul_self_eq_zero hDD ha) Q := by
   rw [parityComplexTorsion_def, parityComplexTorsion_def]
   exact exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
     (fun _ ↦ Fintype.equivFin _) (fun _ ↦ Fintype.equivFin _) _
@@ -141,7 +142,7 @@ theorem exists_parityComplexTorsion_eq_of_cancel_even (ha : IsUnit (D p q)) (hp 
     ∃ ε : Q, ε * ε = 1 ∧ parityComplexTorsion ψ g deg D hg hψ hD hDD Q =
       ε * algebraMap _ Q (parityMatrix ψ g deg D p q) *
         parityComplexTorsion ψ g (deg ∘ Subtype.val) (D.cancelPair p q) hg hψ
-          (mem_gradeBy_cancelPair hD) (cancelPair_mul_self hDD ha) Q := by
+          (mem_gradeBy_cancelPair hD) (cancelPair_mul_self_eq_zero hDD ha) Q := by
   rw [parityComplexTorsion_def, parityComplexTorsion_def]
   exact exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
     (fun _ ↦ Fintype.equivFin _) (fun _ ↦ Fintype.equivFin _) _

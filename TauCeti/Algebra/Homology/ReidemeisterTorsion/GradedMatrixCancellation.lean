@@ -8,49 +8,33 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Cancellation
 
-import Mathlib.Tactic.NoncommRing
-
 /-!
-# Cancelling a pair of generators of a graded matrix complex
+# The torsion after cancelling a pair of generators of a graded matrix complex
 
-Let `D : Matrix ι ι R` be a square matrix over a ring, read by rows as the differential of a
-complex of free modules on the generators `ι` when the ring is commutative
+Let `D : Matrix ι ι R` be a square matrix over a commutative ring, read by rows as the
+differential of a complex of free modules on the generators `ι` graded by `ZMod 2`
 (`TauCeti.gradedMatrixComplex`), and let `p`, `q` be two generators whose entry `a = D p q` is a
-unit. Writing `D` in the block form
-`[[a, v], [w, N]]` with respect to the pair `(p, q)`, Gaussian elimination cancels the pair: the
-**Schur complement** `N - w a⁻¹ v` (`Matrix.cancelPair`), on the remaining generators
-`{j // j ≠ p ∧ j ≠ q}`, has entries
+unit. Gaussian elimination cancels the pair: the complex of the Schur complement
+`Matrix.cancelPair D p q` on the remaining generators maps to the complex of `D` by the chain map
+`TauCeti.gradedMatrixComplexCancelPairHom`, which sends each remaining generator `j` to
+`j - D j q a⁻¹ p`.
 
-`D j l - D j q * a⁻¹ * D p l`.
-
-It squares to zero when `D` does (`Matrix.cancelPair_mul_self`), and it raises degrees by one
-when `D` does (`TauCeti.gradedMatrix_degree_cancelPair`), so it is again the differential of a
-complex of free modules. The matrix sending each remaining generator `j` to `j - D j q a⁻¹ p`
-gives a chain map from that complex to the complex of `D`, which is how the two complexes are
-compared.
-
-For complexes graded by `ZMod 2` this is the elementary change of a two-periodic Floer–Novikov
-or Morse–Novikov complex when two generators are born or die in a one-parameter family, the entry
-`a` collecting the trajectories between them. The componentwise torsions of the two complexes, in
-any enumerations of their generators, differ by `a⁻¹` when `p` is odd and by `a` when `p` is even,
-up to an element `ε` with `ε * ε = 1`
+This is the elementary change of a two-periodic Floer–Novikov or Morse–Novikov complex when two
+generators are born or die in a one-parameter family, the entry `a` collecting the trajectories
+between them. The componentwise torsions of the two complexes, in any enumerations of their
+generators, differ by `a⁻¹` when `p` is odd and by `a` when `p` is even, up to an element `ε` with
+`ε * ε = 1`
 (`TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd`,
 `TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even`). This follows
 from the cancellation theorems for based two-periodic complexes
 (`HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_one_zero`,
 `HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_zero_one`), applied in the
 bases of generators enumerated with the cancelled generator first; changing to any other
-enumeration multiplies the torsion by a sign.
-
-## Main definitions
-
-* `Matrix.cancelPair D p q`: the Schur complement of the entry `D p q`, on the generators other
-  than `p` and `q`.
+enumeration multiplies the torsion by a sign
+(`HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign`).
 
 ## Main results
 
-* `Matrix.cancelPair_mul_self`: the Schur complement squares to zero.
-* `TauCeti.gradedMatrix_degree_cancelPair`: it raises degrees by one.
 * `TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd`,
   `TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even`: the
   componentwise torsions before and after cancelling a pair.
@@ -67,89 +51,9 @@ public section
 
 noncomputable section
 
-open CategoryTheory Module
-
-namespace Matrix
-
-variable {ι R : Type*} [Ring R]
-
-/-- **Cancelling a pair of generators.** The Schur complement `N - w a⁻¹ v` of the entry
-`a = D p q` of a square matrix `D`, in the block form `[[a, v], [w, N]]` with respect to the pair
-`(p, q)`: the matrix on the generators other than `p` and `q` with entries
-`D j l - D j q * a⁻¹ * D p l`, the inverse being `Ring.inverse`. -/
-def cancelPair (D : Matrix ι ι R) (p q : ι) :
-    Matrix {j // j ≠ p ∧ j ≠ q} {j // j ≠ p ∧ j ≠ q} R :=
-  of fun j l ↦ D j l - D j q * Ring.inverse (D p q) * D p l
-
-/-- The entries of the Schur complement of `D p q`. -/
-@[simp]
-theorem cancelPair_apply (D : Matrix ι ι R) (p q : ι) (j l : {j // j ≠ p ∧ j ≠ q}) :
-    D.cancelPair p q j l = D j l - D j q * Ring.inverse (D p q) * D p l :=
-  (rfl)
-
-variable [Fintype ι] [DecidableEq ι] {D : Matrix ι ι R} {p q : ι}
-
-/-- A sum over the generators other than `p` and `q` of a function vanishing at `p` and `q` is
-the sum over all generators. -/
-private theorem sum_subtype_ne_ne {F : ι → R} (hp : F p = 0) (hq : F q = 0) :
-    ∑ j : {j // j ≠ p ∧ j ≠ q}, F j = ∑ j, F j := by
-  rw [← Finset.sum_subtype (Finset.univ.filter fun j ↦ j ≠ p ∧ j ≠ q) (by simp) F,
-    Finset.sum_filter_of_ne]
-  rintro j - hj
-  exact ⟨fun h ↦ hj (h ▸ hp), fun h ↦ hj (h ▸ hq)⟩
-
-/-- **The Schur complement of a differential is a differential.** If `D * D = 0` and the entry
-`D p q` is a unit, then the Schur complement of `D p q` squares to zero. -/
-theorem cancelPair_mul_self (hDD : D * D = 0) (ha : IsUnit (D p q)) :
-    D.cancelPair p q * D.cancelPair p q = 0 := by
-  ext j l
-  have hD (x y : ι) : ∑ m, D x m * D m y = 0 := by
-    simpa [Matrix.mul_apply] using congrFun (congrFun hDD x) y
-  set u := Ring.inverse (D p q)
-  have hu : D p q * u = 1 := Ring.mul_inverse_cancel _ ha
-  have hu' : u * D p q = 1 := Ring.inverse_mul_cancel _ ha
-  -- Each term is a function of the generator `m`, which vanishes at `p` and at `q`.
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  simp only [cancelPair_apply]
-  rw [sum_subtype_ne_ne (F := fun m ↦ (D j m - D j q * u * D p m) * (D m l - D m q * u * D p l))
-    (by rw [hu, one_mul, sub_self, mul_zero])
-    (by rw [mul_assoc (D j q), hu', mul_one, sub_self, zero_mul])]
-  calc ∑ m, (D j m - D j q * u * D p m) * (D m l - D m q * u * D p l)
-      = ∑ m, D j m * D m l - D j q * u * ∑ m, D p m * D m l - (∑ m, D j m * D m q) * u * D p l +
-          D j q * u * (∑ m, D p m * D m q) * u * D p l := by
-        simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
-          ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun m _ ↦ by noncomm_ring
-    _ = 0 := by simp [hD]
-
-end Matrix
+open CategoryTheory Matrix Module
 
 namespace TauCeti
-
-open Matrix
-
-section Degree
-
-variable {ι R A : Type*} [Ring R] [AddRightCancelSemigroup A] [One A] {e : ι → A}
-  {D : Matrix ι ι R} {p q : ι}
-
-/-- If `D` raises degrees by one, then so does the Schur complement of its entry `D p q`: this is
-the degree hypothesis of `TauCeti.gradedMatrixComplex` for the cancelled matrix. -/
-theorem gradedMatrix_degree_cancelPair (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1)
-    (j l : {j // j ≠ p ∧ j ≠ q}) (h : D.cancelPair p q j l ≠ 0) : e l = e j + 1 := by
-  by_cases hjl : D j l = 0
-  · have : Nontrivial R := nontrivial_of_ne _ _ h
-    rw [cancelPair_apply, hjl, zero_sub, neg_ne_zero] at h
-    -- The entry is `-(D j q * a⁻¹ * D p l)`, so `D j q`, `a⁻¹` and `D p l` are all nonzero; in
-    -- particular `a` is a unit, since `Ring.inverse` vanishes on the other elements.
-    have hq := hD j q (left_ne_zero_of_mul (left_ne_zero_of_mul h))
-    have hl := hD p l (right_ne_zero_of_mul h)
-    have ha : IsUnit (D p q) := by_contra fun ha ↦
-      right_ne_zero_of_mul (left_ne_zero_of_mul h) (Ring.inverse_non_unit _ ha)
-    rw [hl, add_right_cancel (hq.symm.trans (hD p q ha.ne_zero))]
-  · exact hD j l hjl
-
-end Degree
 
 section Torsion
 
@@ -169,77 +73,6 @@ private theorem eq_or_eq_add_one_of_ne {a b : ZMod 2} (h : b ≠ a) : b = a + 1 
 private theorem ne_add_one_self (a : ZMod 2) : a ≠ a + 1 := by
   revert a
   decide
-
-/-- The matrix of the comparison map: it sends each generator `j` other than `p` and `q` to
-`j - D j q a⁻¹ p`. -/
-private def cancelPairInclusion (D : Matrix ι ι R) (p q : ι) :
-    Matrix {j // j ≠ p ∧ j ≠ q} ι R :=
-  of fun j k ↦ (if (j : ι) = k then 1 else 0) - if k = p then D j q * Ring.inverse (D p q) else 0
-
-omit [Fintype ι] in
-/-- The comparison map preserves degrees. -/
-private theorem cancelPairInclusion_degree (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1)
-    (ha : IsUnit (D p q)) (j : {j // j ≠ p ∧ j ≠ q}) (k : ι)
-    (h : cancelPairInclusion D p q j k ≠ 0) : e k = e j := by
-  by_cases hjk : (j : ι) = k
-  · rw [hjk]
-  · by_cases hk : k = p
-    · subst hk
-      have : Nontrivial R := nontrivial_of_ne _ _ h
-      simp only [cancelPairInclusion, of_apply, hjk, ite_false, ite_true, zero_sub,
-        neg_ne_zero] at h
-      exact add_right_cancel ((hD k q ha.ne_zero).symm.trans (hD j q (left_ne_zero_of_mul h)))
-    · simp [cancelPairInclusion, hjk, hk] at h
-
-/-- The comparison map is a chain map: `cancelPair D p q * Φ = Φ * D`. -/
-private theorem cancelPair_mul_cancelPairInclusion (hDD : D * D = 0) (ha : IsUnit (D p q)) :
-    D.cancelPair p q * cancelPairInclusion D p q = cancelPairInclusion D p q * D := by
-  ext j k
-  have hD (x y : ι) : ∑ m, D x m * D m y = 0 := by
-    simpa [Matrix.mul_apply] using congrFun (congrFun hDD x) y
-  rw [Matrix.mul_apply, Matrix.mul_apply]
-  simp only [cancelPair_apply, cancelPairInclusion, of_apply]
-  set u := Ring.inverse (D p q)
-  have hu : D p q * u = 1 := Ring.mul_inverse_cancel _ ha
-  have hu' : u * D p q = 1 := Ring.inverse_mul_cancel _ ha
-  -- Each term on the left is a function of the generator `m`, which vanishes at `p` and at `q`.
-  rw [Matrix.sum_subtype_ne_ne
-    (F := fun m ↦ (D j m - D j q * u * D p m) *
-      ((if m = k then 1 else 0) - if k = p then D m q * u else 0))
-    (by
-      by_cases hk : k = p
-      · subst hk; simp [hu]
-      · simp [hk, Ne.symm hk])
-    (by rw [mul_assoc (D j q), hu', mul_one, sub_self, zero_mul])]
-  -- The column `q` of `D * D` vanishes, so the correction by `D m q a⁻¹` contributes nothing.
-  have hq : ∑ m, (D j m - D j q * u * D p m) * (if k = p then D m q * u else 0) = 0 := by
-    split_ifs
-    · rw [Finset.sum_congr rfl fun m _ ↦ (show (D j m - D j q * u * D p m) * (D m q * u) =
-          D j m * D m q * u - D j q * u * (D p m * D m q) * u by ring),
-        Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_mul, ← Finset.mul_sum, hD, hD]
-      ring
-    · simp
-  rw [Finset.sum_congr rfl fun m _ ↦ mul_sub _ _ _, Finset.sum_sub_distrib, hq, sub_zero]
-  conv_rhs => rw [Finset.sum_congr rfl fun m _ ↦ sub_mul _ _ _, Finset.sum_sub_distrib]
-  simp only [mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
-/-- Enumerating the generators of each degree in another order multiplies the componentwise torsion
-by an element whose square is `1`. -/
-private theorem exists_componentwiseParityTorsion_reindex
-    {C : HomologicalComplex (ModuleCat R) (ComplexShape.up (ZMod 2))} {κ : ZMod 2 → Type*}
-    {n : ZMod 2 → ℕ} (b : ∀ k, Basis (κ k) R (C.X k)) (σ σ' : ∀ k, κ k ≃ Fin (n k)) {Q : Type*}
-    [CommRing Q] [IsArtinianRing Q] [IsReduced Q] (f : R →+* Q) :
-    ∃ s : Q, s * s = 1 ∧ C.componentwiseParityTorsion (fun k ↦ (b k).reindex (σ k)) f =
-      C.componentwiseParityTorsion (fun k ↦ (b k).reindex (σ' k)) f * s := by
-  have h : (fun k ↦ (b k).reindex (σ k)) =
-      fun k ↦ ((b k).reindex (σ' k)).reindex ((σ' k).symm.trans (σ k)) :=
-    funext fun k ↦ Basis.eq_of_apply_eq fun i ↦ by simp
-  refine ⟨(((Equiv.Perm.sign ((σ' 0).symm.trans (σ 0)) *
-    Equiv.Perm.sign ((σ' 1).symm.trans (σ 1)) : ℤˣ) : ℤ) : Q), ?_, ?_⟩
-  · rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
-  · rw [h]
-    exact HomologicalComplex.componentwiseParityTorsion_reindex fun k ↦ (σ' k).symm.trans (σ k)
 
 variable (e p q) in
 /-- The one of `p` and `q` that has degree `k`, when `q` has the degree following that of `p`. -/
@@ -302,25 +135,15 @@ private theorem pivotEnum_symm_succ (hpq : e q = e p + 1) (k : ZMod 2)
         ((Fintype.equivFin _).symm l).property⟩ := by
   simp [pivotEnum, pivotEquiv, ← Equiv.optionCongr_symm]
 
-variable (hD hDD) in
-/-- The comparison chain map from the complex of the Schur complement to the complex of `D`,
-sending each remaining generator `j` to `j - D j q a⁻¹ p`. -/
-private def cancelPairHom (ha : IsUnit (D p q)) :
-    gradedMatrixComplex (e ∘ Subtype.val) (D.cancelPair p q)
-        (gradedMatrix_degree_cancelPair hD) (cancelPair_mul_self hDD ha) ⟶
-      gradedMatrixComplex e D hD hDD :=
-  gradedMatrixComplexHom (cancelPairInclusion D p q) (cancelPairInclusion_degree hD ha)
-    (cancelPair_mul_cancelPairInclusion hDD ha)
-
 /-- The comparison map sends a remaining generator `j` to `j` minus a multiple of `p`. -/
 private theorem cancelPairHom_f_basis (ha : IsUnit (D p q)) (k : ZMod 2)
     (j : {j : {j // j ≠ p ∧ j ≠ q} // e j = k}) :
-    ((cancelPairHom hD hDD ha).f k).hom (gradedMatrixComplexBasis _ _ _ _ k j) -
+    ((gradedMatrixComplexCancelPairHom hD hDD ha).f k).hom (gradedMatrixComplexBasis _ _ _ _ k j) -
         gradedMatrixComplexBasis e D hD hDD k ⟨j.val, j.property⟩ =
       -∑ m : {m // e m = k}, (if (m : ι) = p then D j q * Ring.inverse (D p q) else 0) •
         gradedMatrixComplexBasis e D hD hDD k m := by
-  rw [cancelPairHom, gradedMatrixComplexHom_f_basis]
-  simp only [cancelPairInclusion, of_apply, sub_smul, Finset.sum_sub_distrib]
+  rw [gradedMatrixComplexCancelPairHom_f_basis]
+  simp only [cancelPairInclusion_apply, sub_smul, Finset.sum_sub_distrib]
   rw [Finset.sum_eq_single (⟨j.val, j.property⟩ : {m // e m = k}) (fun m _ hm ↦ by
     rw [ite_eq_right fun h ↦ hm (Subtype.ext h.symm), zero_smul]) (by simp)]
   simp
@@ -329,7 +152,7 @@ private theorem cancelPairHom_f_basis (ha : IsUnit (D p q)) (k : ZMod 2)
 multiple of `p`. -/
 private theorem cancelPairHom_f_basis_sub_mem (ha : IsUnit (D p q)) (hpq : e q = e p + 1)
     {k : ZMod 2} (hk : e p = k) (j : {j : {j // j ≠ p ∧ j ≠ q} // e j = k}) :
-    ((cancelPairHom hD hDD ha).f k).hom (gradedMatrixComplexBasis _ _ _ _ k j) -
+    ((gradedMatrixComplexCancelPairHom hD hDD ha).f k).hom (gradedMatrixComplexBasis _ _ _ _ k j) -
         gradedMatrixComplexBasis e D hD hDD k ⟨j.val, j.property⟩ ∈
       R ∙ gradedMatrixComplexBasis e D hD hDD k ⟨pivot e p q k, degree_pivot hpq k⟩ := by
   rw [cancelPairHom_f_basis]
@@ -345,7 +168,7 @@ private theorem cancelPairHom_f_basis_sub_mem (ha : IsUnit (D p q)) (hpq : e q =
 /-- In the degree of `q`, the comparison map sends a remaining generator `j` to `j`. -/
 private theorem cancelPairHom_f_basis_sub_eq_zero (ha : IsUnit (D p q)) {k : ZMod 2}
     (hk : e p ≠ k) (j : {j : {j // j ≠ p ∧ j ≠ q} // e j = k}) :
-    ((cancelPairHom hD hDD ha).f k).hom (gradedMatrixComplexBasis _ _ _ _ k j) -
+    ((gradedMatrixComplexCancelPairHom hD hDD ha).f k).hom (gradedMatrixComplexBasis _ _ _ _ k j) -
         gradedMatrixComplexBasis e D hD hDD k ⟨j.val, j.property⟩ = 0 := by
   rw [cancelPairHom_f_basis, neg_eq_zero]
   refine Finset.sum_eq_zero fun m _ ↦ ?_
@@ -364,8 +187,8 @@ private theorem repr_d_basis_pivot (hpq : e q = e p + 1) {k k' : ZMod 2} (hk : e
     Subtype.ext (pivot_eq_left hk)
   have hq : (⟨pivot e p q k', degree_pivot hpq k'⟩ : {i // e i = k'}) = ⟨q, hk'⟩ :=
     Subtype.ext (pivot_eq_right fun h ↦ ne_add_one_self _ (h.trans (hk'.symm.trans hpq)))
-  rw [hp, hq, ← LinearMap.toMatrix_apply, toMatrix_gradedMatrixComplex_d]
-  rfl
+  rw [hp, hq, ← LinearMap.toMatrix_apply, toMatrix_gradedMatrixComplex_d, transpose_apply,
+    submatrix_apply]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Over the zero ring every torsion identity holds. -/
@@ -399,14 +222,18 @@ private theorem exists_componentwiseParityTorsion_eq_of_pivot (hpq : e q = e p +
     funext fun k ↦ by simpa using Fintype.card_congr ((σ k).symm.trans (pivotEnum hpq k))
   obtain rfl : n' = fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k} :=
     funext fun k ↦ by simpa using (Fintype.card_congr (τ k)).symm
-  obtain ⟨s, hs, hsC⟩ := exists_componentwiseParityTorsion_reindex _ σ (pivotEnum hpq) f
-  obtain ⟨s', hs', hsS⟩ := exists_componentwiseParityTorsion_reindex _
-    (fun k ↦ Fintype.equivFin {i // (e ∘ Subtype.val) i = k}) τ f
-  refine ⟨ε * s * s', ?_, ?_⟩
-  · rw [show ε * s * s' * (ε * s * s') = ε * ε * (s * s) * (s' * s') by ring, hε, hs, hs',
-      one_mul, one_mul]
-  · rw [hsC, h, hsS]
-    ring
+  rw [HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign _ σ (pivotEnum hpq),
+    h, HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign _
+      (fun k ↦ Fintype.equivFin {i // (e ∘ Subtype.val) i = k}) τ]
+  -- Both reorderings contribute the image in `Q` of a unit of `ℤ`, whose square is `1`.
+  suffices key : ∀ (s s' : ℤˣ) (y : Q), ∃ ε' : Q, ε' * ε' = 1 ∧
+      ε * x * (y * ((s' : ℤ) : Q)) * ((s : ℤ) : Q) = ε' * x * y from key _ _ _
+  intro s s' y
+  have hsq (u : ℤˣ) : ((u : ℤ) : Q) * u = 1 := by
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+  refine ⟨ε * s * s', ?_, by ring⟩
+  rw [show ε * s * s' * (ε * s * s') = ε * ε * (s * s) * (s' * s') by ring, hε, hsq, hsq,
+    one_mul, one_mul]
 
 omit [DecidableEq ι] in
 /-- The hypotheses of the cancellation theorems for based two-periodic complexes, in the bases
@@ -415,14 +242,16 @@ a multiple of `p` in the degree `k` of `p`, and exactly to itself in the degree 
 coordinate along `q` of the differential of `p` is `D p q`. -/
 private theorem cancelPairHom_hypotheses [DecidableEq ι] (ha : IsUnit (D p q))
     (hpq : e q = e p + 1) {k k' : ZMod 2} (hk : e p = k) (hk' : e q = k') :
-    (∀ l, ((cancelPairHom hD hDD ha).f k).hom ((gradedMatrixComplexBasis (e ∘ Subtype.val)
-        (D.cancelPair p q) (gradedMatrix_degree_cancelPair hD) (cancelPair_mul_self hDD ha)
-          k).reindex (Fintype.equivFin _) l) -
+    (∀ l, ((gradedMatrixComplexCancelPairHom hD hDD ha).f k).hom
+        ((gradedMatrixComplexBasis (e ∘ Subtype.val) (D.cancelPair p q)
+          (gradedMatrix_degree_cancelPair hD) (cancelPair_mul_self_eq_zero hDD ha) k).reindex
+            (Fintype.equivFin _) l) -
         (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k) l.succ ∈
       R ∙ (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k) 0) ∧
-    (∀ l, ((cancelPairHom hD hDD ha).f k').hom ((gradedMatrixComplexBasis (e ∘ Subtype.val)
-        (D.cancelPair p q) (gradedMatrix_degree_cancelPair hD) (cancelPair_mul_self hDD ha)
-          k').reindex (Fintype.equivFin _) l) -
+    (∀ l, ((gradedMatrixComplexCancelPairHom hD hDD ha).f k').hom
+        ((gradedMatrixComplexBasis (e ∘ Subtype.val) (D.cancelPair p q)
+          (gradedMatrix_degree_cancelPair hD) (cancelPair_mul_self_eq_zero hDD ha) k').reindex
+            (Fintype.equivFin _) l) -
         (gradedMatrixComplexBasis e D hD hDD k').reindex (pivotEnum hpq k') l.succ ∈
       R ∙ ((gradedMatrixComplex e D hD hDD).d k k').hom
         ((gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k) 0)) ∧
@@ -462,7 +291,7 @@ theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
     (n := fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k})
     (c := fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k))
     (e := fun k ↦ (gradedMatrixComplexBasis _ _ hS hSS k).reindex (Fintype.equivFin _))
-    (φ := cancelPairHom hD hDD ha) h₁ h₀ f (by rw [hrepr]; exact ha.map f)
+    (φ := gradedMatrixComplexCancelPairHom hD hDD ha) h₁ h₀ f (by rw [hrepr]; exact ha.map f)
   refine ⟨ε, hε, h.trans ?_⟩
   congr 2
   refine (Units.eq_inv_of_mul_eq_one_left ?_).symm
@@ -491,7 +320,7 @@ theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
     (n := fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k})
     (c := fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k))
     (e := fun k ↦ (gradedMatrixComplexBasis _ _ hS hSS k).reindex (Fintype.equivFin _))
-    (φ := cancelPairHom hD hDD ha) h₀ h₁ f (by rw [hrepr]; exact ha.map f)
+    (φ := gradedMatrixComplexCancelPairHom hD hDD ha) h₀ h₁ f (by rw [hrepr]; exact ha.map f)
   rw [hrepr] at h
   exact ⟨ε, hε, h⟩
 
