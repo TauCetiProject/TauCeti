@@ -10,15 +10,18 @@ public import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 
 /-!
-# Prime-product containment for ideals of Noetherian rings
+# Prime-product containment and zero loci of finite intersections
 
 Strengthens Mathlib's `PrimeSpectrum.exists_primeSpectrum_prod_le` so that every prime factor in
-the product contains the given ideal `α`.
+the product contains the given ideal `α`, and extends Mathlib's `PrimeSpectrum.zeroLocus_inf`
+from two ideals to finitely many.
 
 ## Main results
 
 * `PrimeSpectrum.exists_primeSpectrum_prod_le_and_le`: every ideal of a Noetherian commutative ring
   contains a product of finitely many primes each containing it.
+* `PrimeSpectrum.zeroLocus_sInf_of_finite`: the zero locus of the intersection of finitely many
+  ideals is the union of their zero loci.
 
 ## Provenance
 
@@ -48,5 +51,13 @@ theorem exists_primeSpectrum_prod_le_and_le (T : Type*) [CommRing T] [IsNoetheri
     refine (map_multiset_prod (Ideal.mapHom f) _).trans_le ?_
     rw [Multiset.map_map]
     exact Multiset.prod_map_le_prod_map _ _ (fun q _ ↦ Ideal.map_comap_le)
+
+/-- The zero locus of the intersection of finitely many ideals is the union of their zero loci:
+a prime contains the intersection exactly when it contains one of them. -/
+theorem zeroLocus_sInf_of_finite {R : Type*} [CommSemiring R] {C : Set (Ideal R)}
+    (hC : C.Finite) : zeroLocus ((sInf C : Ideal R) : Set R) = ⋃ I ∈ C, zeroLocus (I : Set R) := by
+  induction C, hC using Set.Finite.induction_on with
+  | empty => simp
+  | insert _ _ ih => rw [sInf_insert, zeroLocus_inf, ih, Set.biUnion_insert]
 
 end PrimeSpectrum

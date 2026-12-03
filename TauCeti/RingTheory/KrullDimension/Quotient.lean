@@ -151,6 +151,14 @@ theorem ringKrullDim_quotient_nilradical :
 
 variable {R}
 
+/-- The Krull dimension of `R ⧸ I` is at most that of `R ⧸ J` whenever `V(I) ⊆ V(J)`, that is,
+whenever `J ≤ √I`. -/
+theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radical) :
+    ringKrullDim (R ⧸ I) ≤ ringKrullDim (R ⧸ J) := by
+  rw [ringKrullDim_quotient, ringKrullDim_quotient]
+  exact Order.krullDim_le_of_strictMono
+    (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h)) fun _ _ ↦ id
+
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
 theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
