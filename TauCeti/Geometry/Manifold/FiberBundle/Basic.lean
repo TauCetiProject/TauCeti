@@ -74,6 +74,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   `TauCeti.ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm`: the local section of
   the preferred trivialization with any constant fibre coordinate is `C^n` at its centre, using
   either the total-space inverse or the fibre-valued inverse followed by `TotalSpace.mk`.
+  `TauCeti.contMDiffAt_totalSpaceMk_trivializationAt_symm` is the same statement in Mathlib's
+  total-space charts for a normed fibre, with no smoothness assumption on coordinate changes.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_comp_proj_iff` and `contMDiffAt_comp_proj_iff`: a
   map out of the base is `C^n` at the base point of `x` exactly when its composite with the
   projection is `C^n` at `x`.
@@ -834,6 +836,18 @@ theorem contMDiff_homeomorph_symm :
     contMDiffAt_trivializationAt_snd n IB 𝓘(𝕜, F) x⟩
 
 end ManifoldTotalSpace
+
+/-- The preferred trivialization with fixed fibre coordinate gives a local section smooth at
+its centre in Mathlib's total-space charts. Unlike the `ManifoldTotalSpace` version, no smooth
+coordinate-change assumption is needed. Nonempty fibres are needed to define the fibre-valued
+inverse `Trivialization.symm`. -/
+theorem contMDiffAt_totalSpaceMk_trivializationAt_symm [∀ b, Nonempty (E b)] (b₀ : B)
+    (v : F) : ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) n
+      (fun b ↦ TotalSpace.mk' F b ((trivializationAt F E b₀).symm b v)) b₀ :=
+  (Bundle.contMDiffAt_section_iff b₀).2 <| contMDiffAt_const.congr_of_eventuallyEq <| by
+    filter_upwards [(trivializationAt F E b₀).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt F E b₀)] with b hb
+    rw [Trivialization.apply_mk_symm _ hb]
 
 end NormedFiber
 
