@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.SelfAdjoint
-public import Mathlib.Topology.Algebra.Star
 public import Mathlib.Topology.ApproximateUnit
 
 /-!
@@ -28,11 +26,9 @@ vanish: `TauCeti.faithfulSMul_of_tendsto_mul_left` (if `x * c = y * c` for every
 every `c`, then `x = y`). This nondegeneracy is what makes double centralizers of an algebra with
 an approximate unit behave like multipliers.
 
-Taking adjoints along an eventually self-adjoint family turns a right approximate unit for `z`
-into a left approximate unit for `star z`, and conversely:
-`TauCeti.tendsto_mul_star_iff_tendsto_mul`.
-Pushing a filter forward along `MulOpposite.op` exchanges left and right approximate units:
-`TauCeti.tendsto_mul_right_map_op_iff` and `TauCeti.tendsto_mul_left_map_op_iff`.
+Pushing a filter forward along `MulOpposite.op` exchanges right and left multiplication, so it
+exchanges left and right approximate units: `TauCeti.tendsto_mul_right_map_op_iff` and
+`TauCeti.tendsto_mul_left_map_op_iff`.
 -/
 
 public section
@@ -101,32 +97,24 @@ theorem faithfulSMul_mulOpposite_of_tendsto_mul_right (hl : ∀ a, Tendsto (· *
 
 end Faithful
 
-/-- Along `l.map MulOpposite.op`, right multiplication by `a` tends to `a` if and only if left
-multiplication by `a.unop` tends to `a.unop` along `l`: a right approximate identity on `α`
-pushes forward along `MulOpposite.op` to a left approximate identity on `αᵐᵒᵖ`. -/
-theorem tendsto_mul_right_map_op_iff {a : αᵐᵒᵖ} :
-    Tendsto (· * a) (l.map MulOpposite.op) (𝓝 a) ↔ Tendsto (a.unop * ·) l (𝓝 a.unop) := by
+/-- Right multiplication by `a` tends to `b` along `l.map MulOpposite.op` if and only if
+left multiplication by `a.unop` tends to `b.unop` along `l`. In particular, a right
+approximate identity on `α` pushes forward along `MulOpposite.op` to a left approximate
+identity on `αᵐᵒᵖ`. -/
+theorem tendsto_mul_right_map_op_iff {a b : αᵐᵒᵖ} :
+    Tendsto (· * a) (l.map MulOpposite.op) (𝓝 b) ↔ Tendsto (a.unop * ·) l (𝓝 b.unop) := by
   rw [tendsto_map'_iff, MulOpposite.opHomeomorph.symm.isInducing.tendsto_nhds_iff]
   simp [Function.comp_def]
 
-/-- Along `l.map MulOpposite.op`, left multiplication by `a` tends to `a` if and only if right
-multiplication by `a.unop` tends to `a.unop` along `l`: a left approximate identity on `α`
-pushes forward along `MulOpposite.op` to a right approximate identity on `αᵐᵒᵖ`. -/
-theorem tendsto_mul_left_map_op_iff {a : αᵐᵒᵖ} :
-    Tendsto (a * ·) (l.map MulOpposite.op) (𝓝 a) ↔ Tendsto (· * a.unop) l (𝓝 a.unop) := by
+/-- Left multiplication by `a` tends to `b` along `l.map MulOpposite.op` if and only if
+right multiplication by `a.unop` tends to `b.unop` along `l`. In particular, a left
+approximate identity on `α` pushes forward along `MulOpposite.op` to a right approximate
+identity on `αᵐᵒᵖ`. -/
+theorem tendsto_mul_left_map_op_iff {a b : αᵐᵒᵖ} :
+    Tendsto (a * ·) (l.map MulOpposite.op) (𝓝 b) ↔ Tendsto (· * a.unop) l (𝓝 b.unop) := by
   rw [tendsto_map'_iff, MulOpposite.opHomeomorph.symm.isInducing.tendsto_nhds_iff]
   simp [Function.comp_def]
 
 end Mul
-
-/-- For a family `e` that is eventually self-adjoint along a filter, `e i * star z → star w` if
-and only if `z * e i → w`. -/
-theorem tendsto_mul_star_iff_tendsto_mul {ι R : Type*} [Mul R] [StarMul R] [TopologicalSpace R]
-    [ContinuousStar R] {l : Filter ι} {e : ι → R} {z w : R}
-    (he : ∀ᶠ i in l, IsSelfAdjoint (e i)) :
-    Tendsto (fun i ↦ e i * star z) l (𝓝 (star w)) ↔ Tendsto (fun i ↦ z * e i) l (𝓝 w) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.star.congr' (he.mono fun _ he ↦ by rw [star_mul, he.star_eq])⟩
-  simpa only [star_star] using
-    h.star.congr' (he.mono fun _ he ↦ by rw [star_mul, star_star, he.star_eq])
 
 end TauCeti

@@ -17,6 +17,7 @@ import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.Normed.Module.CohenFactorization.Bimodule
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
 # Hereditary C⋆-subalgebras, closed left ideals, and hereditary cones

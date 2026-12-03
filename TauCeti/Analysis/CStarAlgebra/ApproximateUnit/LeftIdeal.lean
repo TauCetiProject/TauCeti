@@ -11,7 +11,7 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Algebra.Star.Submodule
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Topology.ApproximateUnit
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
 # Approximate identities in algebraic left ideals of C⋆-algebras
