@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
-import TauCeti.Algebra.MonoidAlgebra.LocalRing
-import TauCeti.RingTheory.SimpleModule.Basic
+public import Mathlib.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -27,16 +26,16 @@ the `p`-regular classes of `C_p`, instances of the count
 * `k[C_p]` is commutative, so its commutator submodule is zero and `k[C_p] / [A, A]` has dimension
   `p`: the `p`-power commutator subspace is much larger than `[A, A]`, and the count is not the
   number of conjugacy classes.
-* `k[C_p]` has exactly one simple module up to isomorphism, the trivial module
-  `k[C_p] ⧸ ker ε` of the augmentation `ε`, matching the single `p`-regular class: `k[C_p]` is a
-  local ring, so its augmentation is a local homomorphism.
+* `k[C_p]` has exactly one simple module up to isomorphism, the trivial line, matching the single
+  `p`-regular class. This specializes `TauCeti.nonempty_linearEquiv_trivial_of_isPGroup`, since
+  `C_p` is a `p`-group.
 -/
 
 public section
 
 namespace TauCeti.PRegularClassesExamples
 
-open _root_.Module
+open Module
 
 variable (p : ℕ) [hp : Fact p.Prime] (k : Type*) [Field k] [CharP k p]
 
@@ -85,30 +84,24 @@ theorem finrank_quotient_commutatorSubmodule_multiplicative_zmod :
     (MonoidAlgebra.coeffLinearEquiv k).finrank_eq, finrank_finsupp_self,
     Fintype.card_multiplicative, ZMod.card]
 
-/-- The trivial `k[C_p]`-module `k[C_p] ⧸ ker ε`, the quotient by the kernel of the
-augmentation. -/
-noncomputable abbrev trivialQuotient : Type _ :=
-  MonoidAlgebra k (Multiplicative (ZMod p)) ⧸
-    RingHom.ker (MonoidAlgebra.augmentation k (Multiplicative (ZMod p)))
-
-omit [CharP k p] in
-/-- **The trivial `k[C_p]`-module is simple.** -/
-theorem isSimpleModule_trivialQuotient :
-    IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) (trivialQuotient p k) :=
-  RingHom.isSimpleModule_quotient_ker _
-    (MonoidAlgebra.augmentation_surjective k (Multiplicative (ZMod p)))
-
 /-- **`k[C_p]` has a single simple module**, matching its single `p`-regular class
 (`card_pRegularConjClasses_multiplicative_zmod`): over a field of characteristic `p`, every simple
-`k[C_p]`-module is isomorphic to the trivial module. -/
-theorem nonempty_linearEquiv_trivialQuotient (M : Type*) [AddCommGroup M]
+`k[C_p]`-module is isomorphic to the trivial line. -/
+theorem nonempty_linearEquiv_trivial_multiplicative_zmod (M : Type*) [AddCommGroup M]
     [Module (MonoidAlgebra k (Multiplicative (ZMod p))) M]
     [IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) M] :
-    Nonempty (M ≃ₗ[MonoidAlgebra k (Multiplicative (ZMod p))] trivialQuotient p k) := by
-  have : NeZero p := ⟨hp.out.ne_zero⟩
-  have hpG : IsPGroup p (Multiplicative (ZMod p)) := IsPGroup.of_card (n := 1) (by simp)
-  have := TauCeti.MonoidAlgebra.isLocalHom_augmentation_of_isPGroup (R := k) (by simp) hpG
-  exact RingHom.nonempty_linearEquiv_quotient_ker_of_isLocalHom _
-    (MonoidAlgebra.augmentation_surjective k (Multiplicative (ZMod p))) M
+    Nonempty (M ≃ₗ[MonoidAlgebra k (Multiplicative (ZMod p))]
+      (Representation.trivial k (Multiplicative (ZMod p)) k).asModule) :=
+  nonempty_linearEquiv_trivial_of_isPGroup p (IsPGroup.of_card (n := 1) (by simp)) M
+
+/-- **The trivial line is a simple `k[C_p]`-module.** -/
+theorem isSimpleModule_trivial_multiplicative_zmod :
+    IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p)))
+      (Representation.trivial k (Multiplicative (ZMod p)) k).asModule := by
+  obtain ⟨I, hI⟩ := Ideal.exists_maximal (MonoidAlgebra k (Multiplicative (ZMod p)))
+  have := isSimpleModule_iff_isCoatom.2 hI.out
+  obtain ⟨e⟩ := nonempty_linearEquiv_trivial_multiplicative_zmod p k
+    (MonoidAlgebra k (Multiplicative (ZMod p)) ⧸ I)
+  exact IsSimpleModule.congr e.symm
 
 end TauCeti.PRegularClassesExamples

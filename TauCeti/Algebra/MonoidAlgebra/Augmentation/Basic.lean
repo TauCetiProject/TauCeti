@@ -29,8 +29,7 @@ in `TauCeti.Algebra.MonoidAlgebra.Exactness`.
 * `MonoidAlgebra.augmentation_mapRingHom`: naturality in the coefficients.
 * `MonoidAlgebra.augmentationLinearMap`: the coefficient-sum linear map.
 * `MonoidAlgebra.augmentation_smul`: the augmentation is `R`-linear.
-* `MonoidAlgebra.augmentationLinearMap_surjective` and `MonoidAlgebra.augmentation_surjective`:
-  surjectivity over any semiring.
+* `MonoidAlgebra.augmentationLinearMap_surjective`: surjectivity over any semiring.
 * `MonoidAlgebra.ker_augmentationLinearMap`: the linear kernel is the augmentation ideal.
 * `MonoidAlgebra.augmentation_eq_sum_coeff` and
   `MonoidAlgebra.augmentation_eq_sum_coeff_of_fintype`: support-sum and finite-monoid
@@ -136,10 +135,6 @@ theorem augmentation_smul (r : R) (x : MonoidAlgebra R K) :
 theorem augmentationLinearMap_surjective :
     Function.Surjective (augmentationLinearMap R K) :=
   fun r ↦ ⟨single 1 r, by simp⟩
-
-/-- Over any semiring, the coefficient-sum augmentation is surjective. -/
-theorem augmentation_surjective : Function.Surjective (augmentation R K) :=
-  fun r ↦ ⟨single 1 r, augmentation_single R 1 r⟩
 
 /-- The kernel of the linear augmentation is the augmentation ideal, with scalars restricted. -/
 theorem ker_augmentationLinearMap :
