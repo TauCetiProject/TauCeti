@@ -11,7 +11,11 @@ public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+import Mathlib.Probability.Independence.Integration
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.Net
 
 /-!
@@ -23,6 +27,10 @@ Consequently all source singular values lie within `C * c * (sqrt (card n) + t)`
 `sqrt (card m)`, except on a set of probability at most `2 * exp (-t²)`. Here `c` is the
 variance proxy, so `c = K²` in the usual sub-Gaussian norm convention. Independence of the
 coordinates within a row and identical distribution of the rows are not required.
+
+A matrix whose entries are independent, sub-Gaussian with variance proxy `K²` and of second
+moment `1` has such rows, with proxy `K²`
+(`ProbabilityTheory.iIndepFun.measureReal_gram_sub_smul_one_gt_le_of_entries`).
 
 The matrix norms in this file are Euclidean operator norms. Singular values include zero
 values when the matrix has fewer rows than columns; a negative lower bound does not imply
@@ -290,5 +298,49 @@ theorem measureReal_exists_abs_singularValues_sub_sqrt_gt_le
     (s := √(Fintype.card n) + t) (by positivity)
   exact (measureReal_mono hbad (measure_ne_top _ _)).trans
     (hindep.measureReal_gram_sub_smul_one_gt_le hsub hiso ht)
+
+omit [IsProbabilityMeasure P] in
+/-- Concentration of the unnormalized Gram matrix of a matrix whose entries are independent,
+have variance proxy `K²` and second moment `1`. Such a matrix has independent isotropic rows whose
+unit linear forms have proxy `K²`, so `measureReal_gram_sub_smul_one_gt_le` applies. -/
+theorem measureReal_gram_sub_smul_one_gt_le_of_entries {K : ℝ≥0}
+    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P)
+    (hsub : ∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) (K ^ 2) P)
+    (hvar : ∀ i j, ∫ ω, A ω i j ^ 2 ∂P = 1) {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω | 12288 * (K : ℝ) ^ 2 *
+      (√(Fintype.card m) * (√(Fintype.card n) + t) + (√(Fintype.card n) + t) ^ 2) <
+        ‖(A ω)ᵀ * A ω - (Fintype.card m : ℝ) • 1‖} ≤ 2 * exp (-(t ^ 2)) := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  -- The entries of each row are independent, and so are the rows.
+  have hrow (i : m) : iIndepFun (fun j ω ↦ A ω i j) P :=
+    hindep.precomp (g := fun j : n ↦ (i, j)) fun _ _ h ↦ congrArg Prod.snd h
+  have hrows : iIndepFun (fun i ω ↦ A ω i) P := by
+    simpa only [Matrix.row_def] using hindep.matrix_row fun i j ↦ (hsub i j).aemeasurable
+  -- Every unit linear form of a row has variance proxy `K²` and second moment `1`.
+  have hnorm (x : EuclideanSpace ℝ n) (hx : ‖x‖ = 1) : ∑ j, ‖x j‖₊ ^ 2 = 1 := by
+    have h : ‖x‖₊ = 1 := by ext; simpa using hx
+    rw [EuclideanSpace.nnNorm_eq, NNReal.sqrt_eq_one] at h
+    exact h
+  have hform (i : m) (x : EuclideanSpace ℝ n) (hx : ‖x‖ = 1) :
+      HasSubgaussianMGF (fun ω ↦ A ω i ⬝ᵥ x) (K ^ 2) P := by
+    have h := (hrow i).hasSubgaussianMGF_dotProduct (fun j ↦ hsub i j) x
+    rwa [← Finset.sum_mul, hnorm x hx, one_mul] at h
+  have hiso (i : m) (x : EuclideanSpace ℝ n) (hx : ‖x‖ = 1) :
+      ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = 1 := by
+    have hsq := TauCeti.integral_sq_sum_of_pairwise_integral_mul_eq_zero (s := Finset.univ)
+      (X := fun j ω ↦ A ω i j * x j) (fun j _ ↦ ((hsub i j).memLp 2).mul_const (x j))
+      (fun j _ k _ hjk ↦ by
+        dsimp only
+        have h := ((hrow i).indepFun hjk).integral_fun_mul_eq_mul_integral
+          (hsub i j).aestronglyMeasurable (hsub i k).aestronglyMeasurable
+        simp_rw [show ∀ ω, A ω i j * x j * (A ω i k * x k) =
+          x j * x k * (A ω i j * A ω i k) from fun ω ↦ by ring]
+        rw [integral_const_mul, h, (hsub i j).integral_eq_zero]
+        ring)
+    simp only [dotProduct, mul_pow, integral_mul_const, hvar, one_mul] at hsq ⊢
+    rw [hsq]
+    have h := congrArg (fun r : ℝ≥0 ↦ (r : ℝ)) (hnorm x hx)
+    simpa [Real.norm_eq_abs, sq_abs] using h
+  simpa only [NNReal.coe_pow] using hrows.measureReal_gram_sub_smul_one_gt_le hform hiso ht
 
 end ProbabilityTheory.iIndepFun

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -37,6 +39,12 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
 * `Matrix.HasRIP.one_sub_mul_norm_le`: under the restricted isometry property of order `s + t`,
   if `u + ∑ₖ wₖ` is in the kernel, with `u` `s`-sparse, the `wₖ` `t`-sparse and `u` orthogonal
   to every `wₖ`, then `(1 - δ) ‖u‖ ≤ δ ∑ₖ ‖wₖ‖`.
+* `Matrix.abs_norm_toEuclideanLin_sq_sub_norm_sq_le`: for `x` vanishing off `T`,
+  `|‖A x‖² - ‖x‖²| ≤ ‖A_Tᵀ A_T - 1‖ ‖x‖²`, where `A_T` is the column submatrix on `T` and the
+  matrix norm is the Euclidean operator norm.
+* `Matrix.hasRIP_of_forall_norm_transpose_mul_sub_one_le`: if `‖A_Tᵀ A_T - 1‖ ≤ δ` for every set
+  `T` of at most `s` columns, then `A` has the restricted isometry property of order `s` with
+  constant `δ` (Foucart–Rauhut, §6.1).
 
 ## References
 
@@ -55,7 +63,7 @@ public section
 
 noncomputable section
 
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace Matrix.Norms.L2Operator
 
 namespace Matrix
 
@@ -217,5 +225,55 @@ theorem one_sub_mul_norm_le {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ)
   · nlinarith
 
 end HasRIP
+
+/-- For `x` vanishing off `T`, `‖A x‖²` differs from `‖x‖²` by at most `‖A_Tᵀ A_T - 1‖ ‖x‖²`, where
+`A_T` is the column submatrix of `A` on `T` and the norm is the Euclidean operator norm. -/
+theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Finset ι)
+    {x : EuclideanSpace ℝ ι} (hx : ∀ j ∉ T, x j = 0) :
+    |‖toEuclideanLin A x‖ ^ 2 - ‖x‖ ^ 2| ≤
+      ‖(A.submatrix id (Subtype.val : T → ι))ᵀ * A.submatrix id (Subtype.val : T → ι) - 1‖ *
+        ‖x‖ ^ 2 := by
+  classical
+  set B := A.submatrix id (Subtype.val : T → ι)
+  -- `x` is the extension by zero of its restriction `z` to `T`, and `A x = A_T z`.
+  set z : EuclideanSpace ℝ T := WithLp.toLp 2 fun j ↦ x j
+  have hsum (f : ι → ℝ) : ∑ j : T, f j * x j = ∑ j, f j * x j := by
+    rw [Finset.sum_coe_sort T (fun j ↦ f j * x j)]
+    exact Finset.sum_subset (Finset.subset_univ T) fun j _ hj ↦ by simp [hx j hj]
+  have hBz : toEuclideanLin B z = toEuclideanLin A x := by
+    ext i
+    simpa [B, z, Matrix.mulVec, dotProduct] using hsum (A i)
+  have hz : ‖z‖ ^ 2 = ‖x‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
+    simpa [z, sq] using hsum fun j ↦ x j
+  -- `‖A_T z‖² - ‖z‖²` is the quadratic form of `A_Tᵀ A_T - 1` at `z`.
+  have hone : toEuclideanLin (1 : Matrix T T ℝ) z = z := by simp
+  have hquad : ‖toEuclideanLin B z‖ ^ 2 - ‖z‖ ^ 2 = ⟪z, toEuclideanLin (Bᵀ * B - 1) z⟫ := by
+    have h := inner_toEuclideanLin_toEuclideanLin B 1 z
+    rw [Matrix.mul_one, conjTranspose_eq_transpose_of_trivial,
+      show toEuclideanLin (1 : Matrix m m ℝ) (toEuclideanLin B z) = toEuclideanLin B z by simp,
+      real_inner_self_eq_norm_sq] at h
+    rw [map_sub, LinearMap.sub_apply, inner_sub_right, ← h, hone, real_inner_self_eq_norm_sq]
+  have hM : ‖toEuclideanLin (Bᵀ * B - 1) z‖ ≤ ‖Bᵀ * B - 1‖ * ‖z‖ :=
+    (Bᵀ * B - 1).l2_opNorm_mulVec z
+  rw [← hBz, ← hz, hquad]
+  calc |⟪z, toEuclideanLin (Bᵀ * B - 1) z⟫|
+      ≤ ‖z‖ * ‖toEuclideanLin (Bᵀ * B - 1) z‖ := abs_real_inner_le_norm _ _
+    _ ≤ ‖z‖ * (‖Bᵀ * B - 1‖ * ‖z‖) := mul_le_mul_of_nonneg_left hM (norm_nonneg _)
+    _ = ‖Bᵀ * B - 1‖ * ‖z‖ ^ 2 := by ring
+
+/-- If the Gram matrix `A_Tᵀ A_T` of every column submatrix on at most `s` columns is within `δ`
+of the identity in the Euclidean operator norm, then `A` has the restricted isometry property of
+order `s` with constant `δ` (Foucart–Rauhut, §6.1). -/
+theorem hasRIP_of_forall_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+    (h : ∀ T : Finset ι, T.card ≤ s →
+      ‖(A.submatrix id (Subtype.val : T → ι))ᵀ * A.submatrix id (Subtype.val : T → ι) - 1‖ ≤ δ) :
+    A.HasRIP s δ := by
+  intro x hx
+  have hT := h _ hx
+  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le _
+    (x := x) fun j hj ↦ by simpa using hj).trans (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
+  rw [abs_le] at hle
+  constructor <;> linarith [hle.1, hle.2]
 
 end Matrix
