@@ -59,13 +59,11 @@ theorem plusSimplex_map_adjoinBot_unit (X : AugmentedSimplexCategory) :
   | of X =>
     obtain ⟨n⟩ := X
     rw [adjoinBotAdjunction_unit_app_of]
+    -- The nonempty ordinal and opposite-path wrappers compute to the
+    -- resolution boundaries used by the coface formula.
     erw [plusSimplex_map_δ,
       CategoryTheory.Comonad.resolutionFace_zero_app]
-    -- At a nonempty ordinal, plusSimplex.obj is the resolution stage itself,
-    -- with its opposite path wrapper removed.
-    erw [plusComonad_ε_app,
-      CategoryTheory.Bicategory.Adjunction.postcomp_unit_app, adjunction_unit]
-    rfl
+    exact heq_of_eq (plusComonad_ε_app_eq_unit _)
 
 /-- Realization carries collapse of the two newly adjoined bottom vertices to
 multiplication of the postcomposition monad. The source comparison applies the
@@ -94,15 +92,15 @@ theorem plusSimplex_map_adjoinBot_mul (X : AugmentedSimplexCategory) :
   cases X with
   | star =>
     rw [plusSimplex_obj_star]
+    -- The postcomposition functor object is the empty path followed by f;
+    -- erw crosses that object-map wrapper before expanding the counit.
     erw [CategoryTheory.Bicategory.Adjunction.postcomp_counit_app, adjunction_counit]
     exact heq_of_eq plusSimplex_map_counit
   | of X =>
     obtain ⟨n⟩ := X
     -- The augmented cardinality and inclusion wrappers reduce to the nonempty
     -- codegeneracy boundaries, allowing the resolution operator formula.
-    erw [plusSimplex_map_σ, CategoryTheory.Comonad.resolutionDegeneracy_zero_app,
-      plusComonad_δ_app,
-      CategoryTheory.Bicategory.Adjunction.postcomp_counit_app, adjunction_counit]
-    rfl
+    erw [plusSimplex_map_σ, CategoryTheory.Comonad.resolutionDegeneracy_zero_app]
+    exact heq_of_eq (plusComonad_δ_app_eq_counit _)
 
 end TauCeti.WalkingAdjunction
