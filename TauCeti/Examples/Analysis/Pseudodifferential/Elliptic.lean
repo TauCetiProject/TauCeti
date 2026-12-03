@@ -62,7 +62,8 @@ four-dimensional manifold and `D f = Q(f, f)` with `f ∈ W^{1,3}`, the bootstra
 * The Sobolev embedding `H^{1,3}(ℝ⁴) ⊆ L^{12} = H^{0,12}`, since `1 / 12 = 1 / 3 - 1 / 4`, is
   `TemperedDistribution.MemSobolev.zero_twelve_of_one_three` in that file.
 * Hölder's inequality for bilinear maps, `L^{12} × L^{12} → L^6`, since `1 / 6 = 1 / 12 + 1 / 12`,
-  is `ContinuousLinearMap.memLp_six_of_memLp_twelve` in that file.
+  is Mathlib's `ContinuousLinearMap.memLp_of_bilin` with the instance
+  `ENNReal.HolderTriple.instTwelveTwelveSix`, as used in that file.
 * The Hölder embedding `W^{1,6}(ℝ⁴) ⊆ C^{0,1/3}`, of margin `1 - 4 / 6 = 1 / 3 > 0`
   (`exists_continuousLinearMap_wkp_one_six_ckHolderSpace_zero_one_third`). By contrast
   `W^{1,3}(ℝ⁴)` has the negative margin `1 - 4 / 3`, so it does not meet the hypothesis

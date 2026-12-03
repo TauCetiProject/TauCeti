@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Holder
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.SobolevEmbedding
+import TauCeti.Data.ENNReal.Holder
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -46,8 +47,8 @@ priori only an `L^{3/2}` function. It is still subcritical for this equation (th
 * the Sobolev embedding `H^{1,3}(ℝ⁴) ⊆ L^{12}` (`1 / 12 = 1 / 3 - 1 / 4`,
   `TemperedDistribution.MemSobolev.zero_twelve_of_one_three`, an instance of
   `TemperedDistribution.MemSobolev.of_add_of_inv_eq`) puts `χ Q (f, f)` in `L^6`
-  (`1 / 6 = 1 / 12 + 1 / 12`, `ContinuousLinearMap.memLp_six_of_memLp_twelve`) for every compactly
-  supported cutoff `χ`;
+  (`1 / 6 = 1 / 12 + 1 / 12`, `ENNReal.HolderTriple.instTwelveTwelveSix` with
+  `ContinuousLinearMap.memLp_of_bilin`) for every compactly supported cutoff `χ`;
 * interior elliptic regularity on `H^{s,6}`
   (`IsEllipticAbove.memSobolev_smulLeftCLM_of_memSobolev_quantizeUniformBesselPotentialSpace` in
   the namespace `TauCeti.Symbol`)
@@ -101,19 +102,6 @@ theorem _root_.TemperedDistribution.MemSobolev.zero_twelve_of_one_three {F : Typ
   simp only [finrank_euclideanSpace, Fintype.card_fin]
   norm_num
 
-/-- **Hölder's inequality `L^{12} × L^{12} → L^6`** of the bootstrap, for a continuous bilinear
-map, since `1 / 6 = 1 / 12 + 1 / 12`. -/
-theorem _root_.ContinuousLinearMap.memLp_six_of_memLp_twelve {α 𝕜 E₁ E₂ E₃ : Type*}
-    {m : MeasurableSpace α} {μ : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E₁]
-    [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup E₃]
-    [NormedSpace 𝕜 E₃] (B : E₁ →L[𝕜] E₂ →L[𝕜] E₃) {f : α → E₁} {g : α → E₂}
-    (hf : MemLp f (12 : ℝ≥0) μ) (hg : MemLp g (12 : ℝ≥0) μ) :
-    MemLp (fun x ↦ B (f x) (g x)) (6 : ℝ≥0) μ := by
-  have h : ((12 : ℝ≥0)⁻¹ + 12⁻¹ : ℝ≥0) = 6⁻¹ := by norm_num
-  have : ENNReal.HolderTriple ((12 : ℝ≥0) : ℝ≥0∞) ((12 : ℝ≥0) : ℝ≥0∞) ((6 : ℝ≥0) : ℝ≥0∞) :=
-    ⟨by exact_mod_cast h⟩
-  exact B.memLp_of_bilin _ hf hg
-
 omit [FiniteDimensional ℂ V] in
 /-- The Sobolev exponents of the bootstrap: `H^{1,3}(ℝ⁴) ⊆ L^{12}` and `H^{1,3}(ℝ⁴) ⊆ L^6`. -/
 private theorem memSobolev_zero_twelve_and_six {f : 𝓢'(CoordinateSpace 4, V)}
@@ -142,7 +130,7 @@ private theorem exists_lp_six_ae_eq (hQ : ContDiff ℝ ∞ Q)
   obtain ⟨g, hg⟩ := memSobolev_zero_iff.1 (memSobolev_zero_twelve_and_six hf).1
   have hfg : f =ᵐ[volume] g := Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hg
   have hg2 : MemLp (fun x ↦ ‖g x‖ * ‖g x‖) ((6 : ℝ≥0) : ℝ≥0∞) volume :=
-    (ContinuousLinearMap.mul ℝ ℝ).memLp_six_of_memLp_twelve (Lp.memLp g).norm (Lp.memLp g).norm
+    (ContinuousLinearMap.mul ℝ ℝ).memLp_of_bilin _ (Lp.memLp g).norm (Lp.memLp g).norm
   -- `χ Q` is bounded by `M`.
   obtain ⟨C, hC⟩ := hχ.isCompact.exists_bound_of_continuousOn (f := Q) hQ.continuous.continuousOn
   set M := SchwartzMap.seminorm ℝ 0 0 χ * max C 0
