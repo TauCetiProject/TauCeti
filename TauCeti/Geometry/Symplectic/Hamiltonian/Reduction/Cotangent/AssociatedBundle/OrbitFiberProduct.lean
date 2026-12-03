@@ -180,6 +180,7 @@ def orbitFiberProductReducedSpaceDiffeomorph :
 /-- The diffeomorphism `W_O ⧸ G ≃ T*(Q ⧸ G) ×_{Q ⧸ G} (Q ×_G O)` sends the orbit of `p ∈ W_O` to
 the image under the associated-bundle diffeomorphism of the point `q_W p = [g⁻¹ • z]` of
 `μ⁻¹(c) ⧸ G_c`, for `p = (z, g G_c)`. -/
+@[simp]
 theorem orbitFiberProductReducedSpaceDiffeomorph_quotientMk
     (p : OrbitFiberProduct (momentMap IG G : CotangentBundle I Q → _) c b) :
     haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
@@ -241,7 +242,6 @@ theorem orbitFiberProductReducedSpaceDiffeomorph_mk (x : CotangentBundle I Q) (g
 orbit of `(z, o) ∈ W_O` goes to a point over `[π z, o] ∈ Q ×_G O`, where `π z` is the base point of
 the covector `z`: the coadjoint-orbit coordinate of the orbit fibre product becomes the fibre
 coordinate of the associated coadjoint-orbit bundle. -/
-@[simp]
 theorem proj_orbitFiberProductReducedSpaceDiffeomorph_quotientMk
     (p : OrbitFiberProduct (momentMap IG G : CotangentBundle I Q → _) c b) :
     haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
@@ -258,7 +258,7 @@ theorem proj_orbitFiberProductReducedSpaceDiffeomorph_quotientMk
   obtain ⟨⟨x, o⟩, hp⟩ := p
   induction o using QuotientGroup.induction_on with | H g => ?_
   let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  simp [orbitFiberProductReducedSpaceDiffeomorph_mk]
+  simp
 
 /-- Pulling a form back along `[·] ∘ π_W` and the diffeomorphism of this file is pulling it back
 along the associated-bundle diffeomorphism and the orbit projection `q_W : W_O → μ⁻¹(c) ⧸ G_c`. -/
