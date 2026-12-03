@@ -37,6 +37,8 @@ the root-system case is irreducibility, which Mathlib packages as
 
 * `TauCeti.diagramGraph_submatrix`: the diagram of a principal submatrix is the pullback of the
   diagram along the reindexing.
+* `TauCeti.isIndecomposable_of_preconnected_diagramGraph`: a finite-indexed integer matrix with
+  preconnected diagram is indecomposable.
 * `TauCeti.DynkinType.diagramGraph_cartanMatrix_A` and
   `TauCeti.DynkinType.diagramGraph_cartanMatrix_of_not_isSimplyLaced`: the type `Aₙ` diagram and
   the unweighted diagram of every multiply-laced `DynkinType` (`Bₙ`, `Cₙ`, `F₄`, `G₂`) equal the
@@ -52,6 +54,8 @@ the root-system case is irreducibility, which Mathlib packages as
 * `TauCeti.IsFiniteType.isTree_diagramGraph` and
   `TauCeti.IsFiniteType.card_edgeFinset_add_one_eq_card`: a connected finite-type diagram is a tree,
   and so has one fewer edge than it has vertices.
+* `TauCeti.isFiniteType_cartanMatrix_of_isIrreducible`: **the Cartan matrix of an irreducible
+  finite crystallographic root pairing is of finite type**, without requiring `Nonempty ι`.
 * `TauCeti.isTree_diagramGraph_cartanMatrix` and
   `TauCeti.card_edgeFinset_add_one_eq_card_support`: **the Dynkin diagram of an irreducible reduced
   crystallographic finite root system is a tree**, whose edges number one fewer than its simple
@@ -114,6 +118,17 @@ theorem diagramGraph_submatrix {C : Type*} {f : C → B} (hf : Function.Injectiv
   ext i j
   rw [diagramGraph_adj, SimpleGraph.comap_adj, diagramGraph_adj, Matrix.submatrix_apply,
     Matrix.submatrix_apply, hf.ne_iff]
+
+/-- If the diagram of an integer matrix on a finite index type is preconnected, then the matrix is
+indecomposable. -/
+theorem isIndecomposable_of_preconnected_diagramGraph [Finite B]
+    (hconn : (diagramGraph A).Preconnected) : A.IsIndecomposable :=
+  (Matrix.isIndecomposable_iff_reflTransGen A).2 fun i j ↦ by
+    obtain ⟨w⟩ := hconn i j
+    induction w with
+    | nil => exact .refl
+    | @cons _ _ _ hadj _ ih =>
+      exact Relation.ReflTransGen.head (diagramGraph_adj.mp hadj).2.1 ih
 
 namespace DynkinType
 
@@ -297,6 +312,21 @@ section RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
+
+/-- **The Cartan matrix of a base of an irreducible finite crystallographic root pairing is of
+finite type**, without requiring `Nonempty ι` (for empty `ι`, the support is empty so finite type
+holds vacuously). -/
+theorem isFiniteType_cartanMatrix_of_isIrreducible [P.IsIrreducible] (b : P.Base) :
+    IsFiniteType b.cartanMatrix := by
+  by_cases hne : Nonempty ι
+  · have : NeZero (2 : R) := ⟨by norm_num⟩
+    exact isFiniteType_cartanMatrix b
+  · have : IsEmpty ι := not_nonempty_iff.mp hne
+    have : IsEmpty b.support := ⟨fun i ↦ IsEmpty.false i.val⟩
+    exact isFiniteType_of (fun i ↦ (IsEmpty.false i).elim)
+      (fun i _ _ ↦ (IsEmpty.false i).elim) (d := fun _ ↦ 1) (fun i ↦ (IsEmpty.false i).elim)
+      ⟨Matrix.ext fun i _ ↦ (IsEmpty.false i).elim,
+        fun _ hx ↦ (hx (Finsupp.ext fun i ↦ (IsEmpty.false i).elim)).elim⟩
 
 /-- **The Dynkin diagram of an irreducible root system is connected.** Irreducibility of a root
 pairing says that the roots do not split into two mutually orthogonal families, and Mathlib records

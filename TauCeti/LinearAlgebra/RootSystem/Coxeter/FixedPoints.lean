@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.LinearAlgebra.Reflection
-import TauCeti.LinearAlgebra.RootSystem.Positive
+public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
+import TauCeti.LinearAlgebra.Reflection
+import TauCeti.LinearAlgebra.RootSystem.CorootEval
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Fixed vectors of Coxeter elements of a Weyl group
@@ -26,9 +28,10 @@ order. Its fixed vectors are the vectors killed by every simple coroot, hence by
 these are exactly the vectors fixed by the whole Weyl group. For a root system the coroots separate
 the vectors, so a Coxeter element fixes no nonzero vector: `1` is not an eigenvalue of a Coxeter
 element on the reflection representation. This holds for every ordering of the simple
-reflections, with no finiteness, crystallographic or reducedness hypothesis. For a finite Weyl
-group, where a Coxeter element has finite order `h` and so its eigenvalues have the form
-`exp (2πi e / h)` with `0 ≤ e < h`, it excludes `e = 0`.
+reflections, with no finiteness, crystallographic or reducedness hypothesis. Even without root
+spanning, when `P` is crystallographic over a characteristic-zero ring and `b.cartanMatrix.det ≠ 0`,
+a Coxeter element fixes no nonzero vector in the integral root span
+(`RootPairing.Base.eq_zero_of_mem_span_root_of_wordProd_smul_eq_self`).
 
 ## Main results
 
@@ -39,6 +42,10 @@ group, where a Coxeter element has finite order `h` and so its eigenvalues have 
   every coroot vanishes on `x`, that is, exactly when the whole Weyl group fixes `x`.
 * `TauCeti.wordProd_smul_eq_self_iff_eq_zero` and `TauCeti.not_hasEigenvalue_one_wordProd`: for a
   root system, a Coxeter element fixes no nonzero vector, so `1` is not one of its eigenvalues.
+* `RootPairing.Base.eq_zero_of_mem_span_root_of_wordProd_smul_eq_self` and
+  `RootPairing.Base.eq_zero_of_mem_span_root_of_smul_eq_self`: without assuming `[P.IsRootSystem]`,
+  when `b.cartanMatrix.det ≠ 0` over a characteristic-zero ring, a Coxeter element fixes no
+  nonzero vector in the integral root span.
 
 ## References
 
@@ -116,5 +123,38 @@ theorem not_hasEigenvalue_one_wordProd [P.IsRootSystem] {l : List b.support} (hl
   rw [Module.End.mem_eigenspace_iff, one_smul, weylGroupRootRep,
     Representation.ofDistribMulAction_apply_apply, wordProd_smul_eq_self_iff_eq_zero b hl hl'] at hy
   exact (mem_bot R).mpr hy
+
+/-- **A Coxeter element fixes no nonzero vector in the integral root span** when
+`b.cartanMatrix.det ≠ 0` (without assuming root spanning). -/
+theorem _root_.RootPairing.Base.eq_zero_of_mem_span_root_of_wordProd_smul_eq_self
+    [DecidableEq b.support] [CharZero R] [P.IsCrystallographic] (hdet : b.cartanMatrix.det ≠ 0)
+    {l : List b.support} (hnd : l.Nodup) (hall : ∀ i, i ∈ l) {y : M}
+    (hy : y ∈ Submodule.span ℤ (Set.range P.root)) (hfix : wordProd P b l • y = y) :
+    y = 0 := by
+  rw [← b.span_int_root_support, Submodule.mem_span_image_finset_iff_exists_fun] at hy
+  obtain ⟨c, hc⟩ := hy
+  have hcor : ∀ k : b.support, P.coroot' (k : ι) y = 0 := fun k ↦
+    (wordProd_smul_eq_self_iff_forall_coroot'_eq_zero b hnd hall).mp hfix k
+  have hdet' : (b.cartanMatrix.map (Int.castRingHom ℤ)).det ∈ nonZeroDivisors ℤ := by
+    simpa [mem_nonZeroDivisors_iff_ne_zero] using hdet
+  have hc0 : c = 0 := b.corootEval_coe_support_injective ℤ hdet' <| funext fun k ↦
+    Int.cast_injective (α := R) <| by
+      have hk := hcor k
+      rw [← hc] at hk
+      simp_rw [← Int.cast_smul_eq_zsmul R, ← Int.coe_castRingHom] at hk
+      rw [b.coroot'_sum_map_smul_root] at hk
+      simpa using hk
+  rw [← hc, hc0]
+  simp
+
+/-- **A Coxeter element fixes no nonzero vector in the integral root span** when
+`b.cartanMatrix.det ≠ 0` (element-level form). -/
+theorem _root_.RootPairing.Base.eq_zero_of_mem_span_root_of_smul_eq_self
+    [DecidableEq b.support] [CharZero R] [P.IsCrystallographic] (hdet : b.cartanMatrix.det ≠ 0)
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c) {y : M}
+    (hy : y ∈ Submodule.span ℤ (Set.range P.root)) (hfix : c • y = y) :
+    y = 0 := by
+  obtain ⟨l, hnd, hall, rfl⟩ := (b.isCoxeterElement_iff c).mp hc
+  exact b.eq_zero_of_mem_span_root_of_wordProd_smul_eq_self hdet hnd hall hy hfix
 
 end TauCeti

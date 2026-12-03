@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.CoxeterElement
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Conjugacy of the Coxeter elements of a Weyl group
@@ -28,6 +29,9 @@ reflection representation depend only on `b`.
 * `RootPairing.orderOf_wordProd_eq_of_perm`: all Coxeter elements of `b` have the same order.
 * `RootPairing.orderOf_bipartiteCoxeterElement_eq_orderOf_wordProd`: the bipartite Coxeter element
   of `b` has the order of every Coxeter element of `b`.
+* `RootPairing.isConj_bipartiteCoxeterElement_of_isAcyclic`: every Coxeter element of `b` is
+  conjugate to the bipartite Coxeter element of any two-colouring when the Dynkin diagram is
+  acyclic.
 
 ## References
 
@@ -60,9 +64,8 @@ theorem isConj_wordProd_of_perm [P.IsRootSystem] [P.IsReduced] {l l' : List b.su
 crystallographic root system, rearranging a word in the simple reflections with no repeated letter
 does not change the order of the element it spells. -/
 theorem orderOf_wordProd_eq_of_perm [P.IsRootSystem] [P.IsReduced] {l l' : List b.support}
-    (hl : l.Nodup) (h : l.Perm l') : orderOf (wordProd P b l) = orderOf (wordProd P b l') := by
-  obtain ⟨u, hu⟩ := P.isConj_wordProd_of_perm b hl h
-  exact hu.orderOf_eq _
+    (hl : l.Nodup) (h : l.Perm l') : orderOf (wordProd P b l) = orderOf (wordProd P b l') :=
+  (P.isConj_wordProd_of_perm b hl h).orderOf_eq
 
 /-- **The bipartite Coxeter element has the order of every Coxeter element.** For a base of a
 finite reduced crystallographic root system and any colouring of its Dynkin diagram, the bipartite
@@ -77,5 +80,16 @@ theorem orderOf_bipartiteCoxeterElement_eq_orderOf_wordProd [P.IsRootSystem] [P.
   rw [← hw, weylCoxeterSystem_wordProd]
   exact P.orderOf_wordProd_eq_of_perm b hnd
     ((List.perm_ext_iff_of_nodup hnd hl).mpr fun i ↦ iff_of_true (hall i) (hl' i))
+
+/-- When the Dynkin diagram of `b` is acyclic, every Coxeter element is conjugate to the bipartite
+Coxeter element of any two-colouring of the diagram. -/
+theorem isConj_bipartiteCoxeterElement_of_isAcyclic [P.IsReduced]
+    (hacyc : (coxeterMatrixOfBase P b).graph.IsAcyclic)
+    (col : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c) :
+    IsConj c ((weylCoxeterSystem P b).bipartiteCoxeterElement col) := by
+  obtain ⟨l, hnd, hall, rfl⟩ := (b.isCoxeterElement_iff c).mp hc
+  rw [← weylCoxeterSystem_wordProd]
+  exact (weylCoxeterSystem P b).isConj_wordProd_bipartiteCoxeterElement hacyc col hnd hall
 
 end RootPairing

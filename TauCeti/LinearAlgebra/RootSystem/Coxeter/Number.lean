@@ -9,6 +9,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Classical
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Eigen
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.DynkinType
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Exponents
 import TauCeti.RingTheory.Polynomial.Vieta
@@ -28,10 +32,16 @@ reduced crystallographic finite root systems:
 * **Order of any Coxeter element**:
   `orderOf (wordProd P b l) = (classifiedDynkinType b).coxeterNumber`, independent of both the base
   `b` and the ordering `l` of its simple reflections.
-* **Root-count and exponent-sum formulas**: `Nat.card ι = b.support.card * orderOf (wordProd P b l)`
-  (`orderOf (wordProd P b l) = Nat.card ι / b.support.card`),
-  `2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l)`, and
-  `(classifiedDynkinType b).exponents.sum = (posRoots P b).ncard`.
+* **Root-count and exponent-sum formulas**:
+  `TauCeti.HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd`,
+  `TauCeti.HasCartanType.orderOf_wordProd_eq_natCard_div_card_support`,
+  `TauCeti.HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd`, and
+  `(classifiedDynkinType b).exponents.sum = (posRoots P b).ncard`, alongside the `HasCartanType`
+  identities using `coxeterNumber` and `degrees` (the unconditional `RootPairing.Base`
+  element-level formulas `natCard_eq_card_support_mul_orderOf`,
+  `orderOf_eq_natCard_div_card_support`, and
+  `two_mul_ncard_posRoots_eq_card_support_mul_orderOf`, used via `isCoxeterElement_wordProd`,
+  live in `TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit`).
 * **Eigenvalues with multiplicity**: over `ℂ`, the root multiset of
   `(P.weylGroupRootRep (wordProd P b l)).charpoly` consists of `exp (2πi e / h)` as `e` runs over
   `(classifiedDynkinType b).exponents`.
@@ -58,6 +68,7 @@ reduced crystallographic finite root systems:
   `h - 1 ∈ exponents`.
 * `TauCeti.HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd`,
   `TauCeti.HasCartanType.orderOf_wordProd_eq_natCard_div_card_support`,
+  `TauCeti.HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd`,
   `TauCeti.HasCartanType.sum_exponents_eq_ncard_posRoots`,
   `TauCeti.HasCartanType.sum_degrees_eq_ncard_posRoots_add_card_support`,
   `TauCeti.HasCartanType.natCard_eq_card_support_mul_coxeterNumber`, and
@@ -73,8 +84,6 @@ reduced crystallographic finite root systems:
   Coxeter matrices and `ActsBy` matrices.
 * `RootPairing.Base.orderOf_wordProd_eq_orderOf_wordProd`,
   `RootPairing.Base.two_le_orderOf_wordProd`,
-  `RootPairing.Base.natCard_eq_card_support_mul_orderOf_wordProd`,
-  `RootPairing.Base.orderOf_wordProd_eq_natCard_div_card_support`,
   `RootPairing.Base.sum_exponents_eq_ncard_posRoots`,
   `RootPairing.Base.sum_degrees_classifiedDynkinType_eq_ncard_posRoots_add_card_support`,
   `RootPairing.Base.coxeterNumber_classifiedDynkinType_eq_natCard_div_card_support`,
@@ -404,18 +413,21 @@ theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [
     [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
     (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
     (hall : ∀ i, i ∈ l) :
-    Nat.card ι = b.support.card * orderOf (wordProd P b l) := by
-  rw [h.orderOf_wordProd ht hnd hall]
-  exact h.natCard_eq_card_support_mul_coxeterNumber ht
+    Nat.card ι = b.support.card * orderOf (wordProd P b l) :=
+  b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
 theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [CharZero R]
     [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
     (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
     (hall : ∀ i, i ∈ l) :
-    orderOf (wordProd P b l) = Nat.card ι / b.support.card := by
-  rw [h.orderOf_wordProd ht hnd hall]
-  exact h.coxeterNumber_eq_natCard_div_card_support ht
+    orderOf (wordProd P b l) = Nat.card ι / b.support.card :=
+  have : Nonempty ι := ⟨(h.connected_diagramGraph_cartanMatrix ht).nonempty.some.val⟩
+  b.orderOf_eq_natCard_div_card_support_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **Positive-root count `2 * |Φ⁺| = r * h`** for a base of valid Cartan type `t`. -/
 theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd [Finite ι]
@@ -423,7 +435,9 @@ theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordPro
     (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
     (hall : ∀ i, i ∈ l) :
     2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
-  (two_mul_ncard_posRoots P b).trans (h.natCard_eq_card_support_mul_orderOf_wordProd ht hnd hall)
+  b.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **The exponents of a base of valid Cartan type `t` sum to its number of positive roots**:
 `∑ mᵢ = |Φ⁺|`. -/
@@ -624,30 +638,6 @@ theorem orderOf_wordProd_eq_orderOf_wordProd (b b' : P.Base) {l : List b.support
   rw [orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType b hnd hall,
     orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType b' hnd' hall',
     b.classifiedDynkinType_eq_classifiedDynkinType b']
-
-/-- **The root-count identity `|Φ| = r * h`** for an irreducible reduced crystallographic finite
-root system: the number of roots equals the rank times the order of any Coxeter element. -/
-theorem natCard_eq_card_support_mul_orderOf_wordProd (b : P.Base) {l : List b.support}
-    (hnd : l.Nodup) (hall : ∀ i, i ∈ l) :
-    Nat.card ι = b.support.card * orderOf (wordProd P b l) :=
-  (hasCartanType_classifiedDynkinType b).natCard_eq_card_support_mul_orderOf_wordProd
-    (valid_classifiedDynkinType b) hnd hall
-
-/-- **The order of any Coxeter element of an irreducible reduced crystallographic finite root system
-equals `|Φ| / r`.** -/
-theorem orderOf_wordProd_eq_natCard_div_card_support (b : P.Base) {l : List b.support}
-    (hnd : l.Nodup) (hall : ∀ i, i ∈ l) :
-    orderOf (wordProd P b l) = Nat.card ι / b.support.card :=
-  (hasCartanType_classifiedDynkinType b).orderOf_wordProd_eq_natCard_div_card_support
-    (valid_classifiedDynkinType b) hnd hall
-
-/-- **The positive-root count `2 * |Φ⁺| = r * h`** for an irreducible reduced crystallographic
-finite root system. -/
-theorem two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd (b : P.Base)
-    {l : List b.support} (hnd : l.Nodup) (hall : ∀ i, i ∈ l) :
-    2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
-  (hasCartanType_classifiedDynkinType b).two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd
-    (valid_classifiedDynkinType b) hnd hall
 
 /-- **The exponents of an irreducible reduced crystallographic finite root system sum to its number
 of positive roots**: `∑ mᵢ = |Φ⁺|`. -/
