@@ -651,18 +651,22 @@ theorem exists_qExpansion_slash_eq_map (f : CuspForm (Gamma N) k) {σ : ℂ ≃+
       hG'.periodic_twelve_mul hG'.meromorphicAt_twelve_mul
       (orderTop_laurentQExpansion_slash_nonneg G γ)
     rwa [hγ γ γ' h, HahnSeries.coeff_mapRingHom, h₀, map_zero] at ht
-  refine ⟨{ toSlashInvariantForm := G.toSlashInvariantForm
-            holo' := G.holo'
-            zero_at_cusps' := fun {c} hc ↦ ?_ }, fun γ γ' h ↦ ?_⟩
-  · rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
-    exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ
-  · obtain ⟨γ'', h'', hslash⟩ := htwist γ γ' h
-    rw [← hslash (ModularFormClass.isWeakForm f)]
-    exact qExpansion_eq_map_of_laurentQExpansion_eq _
-      ((ModularFormClass.isWeakForm f).slash_of_normal γ'')
-      (ModularFormClass.bdd_at_infty_slash f γ'')
-      ((ModularFormClass.isWeakForm G).slash_of_normal γ) (ModularFormClass.bdd_at_infty_slash G γ)
-      (hγ γ γ'' h'')
+  let g : CuspForm (Gamma N) k :=
+    { toSlashInvariantForm := G.toSlashInvariantForm
+      holo' := G.holo'
+      zero_at_cusps' := fun {c} hc ↦ by
+        rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
+        exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ }
+  -- `g` and `G` share their underlying slash-invariant form, so they have the same coercion
+  have hg : ⇑g = ⇑G := ModularForm.toSlashInvariantForm_coe G
+  refine ⟨g, fun γ γ' h ↦ ?_⟩
+  obtain ⟨γ'', h'', hslash⟩ := htwist γ γ' h
+  rw [hg, ← hslash (ModularFormClass.isWeakForm f)]
+  exact qExpansion_eq_map_of_laurentQExpansion_eq _
+    ((ModularFormClass.isWeakForm f).slash_of_normal γ'')
+    (ModularFormClass.bdd_at_infty_slash f γ'')
+    ((ModularFormClass.isWeakForm G).slash_of_normal γ) (ModularFormClass.bdd_at_infty_slash G γ)
+    (hγ γ γ'' h'')
 
 /-- **Galois conjugates of cusp forms of level `N`.** For a cusp form `f` of weight `k` on `Γ(N)`
 and an automorphism `σ` of `ℂ`, which need not be continuous, there is a cusp form of weight `k`
