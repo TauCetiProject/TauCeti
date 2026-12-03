@@ -30,9 +30,10 @@ point** (`TauCeti.BundleDistribution.NoOppositeCovectors`). Then they have a pro
 The product is characterized by contraction with tensor products of covector fields. Smooth
 sections `α` of `V* = Hom(V, ℝ)` and `β` of `W*` give the covector field `α ⊗ β` of `V ⊗ W`,
 `v ⊗ w ↦ α v * β w` (`TauCeti.bundleTensorCovector`, smooth by
-`TauCeti.contMDiff_bundleTensorCovector`), and contract `S` and `T` to scalar distributions
-`⟨S, α⟩` and `⟨T, β⟩` (`TauCeti.BundleDistribution.mapCLM`) which again have no opposite
-covectors (`TauCeti.BundleDistribution.NoOppositeCovectors.mapCLM_mapCLM`). Then
+`TauCeti.contMDiff_bundleTensorCovector`), which contracts the pure tensor `e ⊗ f` of two smooth
+sections to the product of the contractions (`TauCeti.contractSection_tmul`). They contract `S` and
+`T` to scalar distributions `⟨S, α⟩` and `⟨T, β⟩` (`TauCeti.BundleDistribution.mapCLM`) which again
+have no opposite covectors (`TauCeti.BundleDistribution.NoOppositeCovectors.mapCLM_mapCLM`). Then
 
 `⟨S T, α ⊗ β⟩ = ⟨S, α⟩ ⟨T, β⟩`
 
@@ -40,9 +41,12 @@ for all such `α` and `β`
 (`TauCeti.BundleDistribution.mapCLM_bundleTensorCovector_bundleProduct`), and this determines
 `S T` (`TauCeti.BundleDistribution.eq_bundleProduct_iff`). The product is bilinear
 (`TauCeti.BundleDistribution.bundleProduct_add_left`,
-`TauCeti.BundleDistribution.bundleProduct_smul_left` and their mirrors), its product with a smooth
-section `u` of `V` is `u ⊗ T` (`TauCeti.BundleDistribution.ofSection_bundleProduct`), and its wave
-front set obeys Hörmander's pointwise bound
+`TauCeti.BundleDistribution.bundleProduct_smul_left`,
+`TauCeti.BundleDistribution.bundleProduct_zero_left`,
+`TauCeti.BundleDistribution.bundleProduct_sum_left` and their mirrors). Its product with a smooth
+section `u` of `V` is `u ⊗ T` (`TauCeti.BundleDistribution.ofSection_bundleProduct`), and with a
+smooth section `u` of `W` it is `S ⊗ u` (`TauCeti.BundleDistribution.bundleProduct_ofSection`). Its
+wave front set obeys Hörmander's pointwise bound
 
 `WF(S T) ⊆ {(x, ξ + η) | ξ ∈ Σ_x(S) ∪ {0}, η ∈ Σ_x(T) ∪ {0}}`,
 
@@ -83,8 +87,9 @@ since contractions do not enlarge wave front sets.
   characterizes `S T`.
 * `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset`: Hörmander's bound for the wave
   front set of the product.
-* `TauCeti.BundleDistribution.ofSection_bundleProduct`: the product with a smooth section `u` is
-  `u ⊗ T`.
+* `TauCeti.BundleDistribution.ofSection_bundleProduct`,
+  `TauCeti.BundleDistribution.bundleProduct_ofSection`: the products with a smooth section `u` are
+  `u ⊗ T` and `S ⊗ u`.
 
 ## References
 
@@ -119,6 +124,24 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W I]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
 
+/-! ### Contraction of pure tensors -/
+
+omit [I.Boundaryless] [LindelofSpace M] in
+/-- The contraction of the pure tensor `e ⊗ f` of two sections with `ε ⊗ φ` is the product of the
+contractions. -/
+@[simp]
+theorem contractSection_tmul
+    {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x} {φ : ∀ x, W x →L[ℝ] Trivial M ℝ x}
+    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
+    (hφ : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (φ x)))
+    (e : Cₛ^∞⟮I; F, V⟯) (f : Cₛ^∞⟮I; F', W⟯) :
+    contractSection (contMDiff_bundleTensorCovector hε hφ) (ContMDiffSection.tmul e f) =
+      contractSection hε e * contractSection hφ f := by
+  ext x
+  simp
+
 /-! ### Hörmander's condition for contractions -/
 
 namespace BundleDistribution
@@ -145,36 +168,6 @@ theorem NoOppositeCovectors.mapCLM_mapCLM (h : NoOppositeCovectors S T)
 
 /-! ### The product over the domain of a pair of cut-off frames -/
 
-/-- The cut-off frame `eᵢ = ψ t⁻¹ bᵢ` of a frame cutoff. -/
-private def _root_.TauCeti.FrameCutoff.frame (d : FrameCutoff I F V)
-    (i : Fin (Module.finrank ℝ F)) :
-    Cₛ^∞⟮I; F, V⟯ :=
-  (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
-    (Module.finBasis ℝ F i)
-
-/-- The cut-off dual frame `εⁱ = ψ bᵢ* ∘ t` of a frame cutoff. -/
-private def _root_.TauCeti.FrameCutoff.dualFrame (d : FrameCutoff I F V)
-    (i : Fin (Module.finrank ℝ F)) (x : M) : V x →L[ℝ] Trivial M ℝ x :=
-  (trivializationAt F V d.base).cutoffDualFrame d.cutoff
-    (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord i)) x
-
-omit [I.Boundaryless] [LindelofSpace M] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] in
-private theorem _root_.TauCeti.FrameCutoff.contMDiff_dualFrame (d : FrameCutoff I F V)
-    (i : Fin (Module.finrank ℝ F)) :
-    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x
-        (d.dualFrame i x)) :=
-  (trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset _
-
-omit [I.Boundaryless] [LindelofSpace M] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-private theorem _root_.TauCeti.FrameCutoff.sum_dualFrame_smul_frame (d : FrameCutoff I F V)
-    (x : M) (v : V x) :
-    ∑ i, d.dualFrame i x v • d.frame i x = d.cutoff x ^ 2 • v :=
-  (trivializationAt F V d.base).sum_cutoffDualFrame_smul_cutoffFrameSection
-    (Module.finBasis ℝ F) d.tsupport_subset x v
-
 variable [MeasurableSpace E] [BorelSpace E] (h : NoOppositeCovectors S T)
 
 /-- The product over the domain of a pair `(d, d')` of cut-off frames of `V` and `W`:
@@ -185,21 +178,6 @@ private def localProduct (d : FrameCutoff I F V × FrameCutoff I F' W) :
       (ContMDiffSection.tmul (d.1.frame i) (d.2.frame j)))
     ((mapCLM (d.1.contMDiff_dualFrame i) S).product (mapCLM (d.2.contMDiff_dualFrame j) T)
       (h.mapCLM_mapCLM _ _))
-
-omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace M] in
-/-- The contraction of the pure tensor `e ⊗ f` of two sections with `ε ⊗ φ` is the product of the
-contractions. -/
-private theorem contractSection_tmul
-    {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x} {φ : ∀ x, W x →L[ℝ] Trivial M ℝ x}
-    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (hφ : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (φ x)))
-    (e : Cₛ^∞⟮I; F, V⟯) (f : Cₛ^∞⟮I; F', W⟯) :
-    contractSection (contMDiff_bundleTensorCovector hε hφ) (ContMDiffSection.tmul e f) =
-      contractSection hε e * contractSection hφ f := by
-  ext x
-  simp
 
 omit [LindelofSpace M] [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M]
   [FiniteDimensional ℝ E] [IsManifold I ∞ M] [∀ x, IsTopologicalAddGroup (V x)]
@@ -276,13 +254,7 @@ private theorem localProduct_precompCLM (d : FrameCutoff I F V × FrameCutoff I 
         rw [product_sum_right _ _ (hAB i), _root_.sum_apply]
     _ = (BundleTest.smulLeftDualCLM (d.1.cutoff * d.1.cutoff * (d.2.cutoff * d.2.cutoff))
           ((mapCLM hα S).product (mapCLM hβ T) (h.mapCLM_mapCLM hα hβ))) φ := by
-        -- Replace the two sums, on which the proof of Hörmander's condition depends.
-        have hP (P Q : BundleDistribution I M ℝ (Trivial M ℝ)) (hP : ∑ i, A i = P)
-            (hQ : ∑ j, B j = Q) (hPQ : NoOppositeCovectors (∑ i, A i) (∑ j, B j)) :
-            product (∑ i, A i) (∑ j, B j) hPQ = product P Q (hP ▸ hQ ▸ hPQ) := by
-          subst hP hQ
-          rfl
-        rw [hP _ _ hA hB,
+        rw [product_congr hA hB,
           smulLeftDualCLM_product _ ((h.mapCLM_mapCLM hα hβ).smulLeftDualCLM_right _),
           product_smulLeftDualCLM _ (h.mapCLM_mapCLM hα hβ),
           BundleTest.smulLeftDualCLM_smulLeftDualCLM]
@@ -411,6 +383,7 @@ def bundleProduct :
 /-- **The product contracted with a tensor product of covector fields.** For smooth covector fields
 `α` of `V` and `β` of `W`, the contraction of `S T` with `α ⊗ β` is the product of the
 contractions `⟨S, α⟩` and `⟨T, β⟩`. -/
+@[simp]
 theorem mapCLM_bundleTensorCovector_bundleProduct {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     {β : ∀ x, W x →L[ℝ] Trivial M ℝ x}
     (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -486,6 +459,48 @@ theorem bundleProduct_smul_right (a : ℝ) :
   refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
   rw [map_smul, mapCLM_bundleTensorCovector_bundleProduct,
     product_congr rfl (map_smul (mapCLM hβ) a T), product_smul_right a (h.mapCLM_mapCLM hα hβ)]
+
+omit h in
+/-- The product with zero on the left vanishes. -/
+@[simp]
+theorem bundleProduct_zero_left (h : NoOppositeCovectors (0 : BundleDistribution I M F V) T) :
+    bundleProduct 0 T h = 0 := by
+  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
+  rw [map_zero, product_congr (map_zero (mapCLM hα)) rfl, product_zero_left]
+
+omit h in
+/-- The product with zero on the right vanishes. -/
+@[simp]
+theorem bundleProduct_zero_right (h : NoOppositeCovectors S (0 : BundleDistribution I M F' W)) :
+    S.bundleProduct 0 h = 0 := by
+  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
+  rw [map_zero, product_congr rfl (map_zero (mapCLM hβ)), product_zero_right]
+
+omit h in
+/-- The product is additive over finite sums in the first factor. -/
+theorem bundleProduct_sum_left {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution I M F V)
+    (h : ∀ i, NoOppositeCovectors (S i) T) :
+    (∑ i ∈ s, S i).bundleProduct T (NoOppositeCovectors.sum_left s h) =
+      ∑ i ∈ s, (S i).bundleProduct T (h i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    rw [bundleProduct_add_left (h a) (NoOppositeCovectors.sum_left s h), ih]
+
+omit h in
+/-- The product is additive over finite sums in the second factor. -/
+theorem bundleProduct_sum_right {ι : Type*} (s : Finset ι) (T : ι → BundleDistribution I M F' W)
+    (h : ∀ i, NoOppositeCovectors S (T i)) :
+    S.bundleProduct (∑ i ∈ s, T i) (NoOppositeCovectors.sum_right s h) =
+      ∑ i ∈ s, S.bundleProduct (T i) (h i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    rw [bundleProduct_add_right (h a) (NoOppositeCovectors.sum_right s h), ih]
 
 /-! ### The wave front set of the product -/
 
@@ -567,10 +582,12 @@ variable [SigmaCompactSpace M]
 /-- **The product with a smooth section.** The product of a smooth section `u` of `V`, viewed as a
 distributional section, with a distributional section `T` of `W` is `u ⊗ T`, the image of `T`
 under the bundle map `w ↦ u x ⊗ w`. -/
+@[simp]
 theorem ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯) (T : BundleDistribution I M F' W)
     (h : NoOppositeCovectors (ofSection I F u) T) :
     (ofSection I F u).bundleProduct T h =
-      mapCLM (contMDiff_bundleTmul_apply u.contMDiff) T := by
+      mapCLM ((contMDiff_bundleTmul (IB := I) (n := ∞) (E₁ := V) (E₂ := W)).clm_bundle_apply
+        u.contMDiff) T := by
   refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
   have hαu : ofSection I ℝ (W := Trivial M ℝ) (fun x ↦ α x (u x)) =
       ofSection I ℝ (W := Trivial M ℝ) (contractSection hα u) :=
@@ -581,6 +598,26 @@ theorem ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯) (T : BundleDistribut
   · simp
   · refine ContinuousLinearMap.ext fun w ↦ ?_
     simp [bundleTmul_apply]
+
+/-- **The product with a smooth section, on the right.** The product of a distributional section
+`S` of `V` with a smooth section `u` of `W`, viewed as a distributional section, is `S ⊗ u`, the
+image of `S` under the bundle map `v ↦ v ⊗ u x`. -/
+@[simp]
+theorem bundleProduct_ofSection (S : BundleDistribution I M F V) (u : Cₛ^∞⟮I; F', W⟯)
+    (h : NoOppositeCovectors S (ofSection I F' u)) :
+    S.bundleProduct (ofSection I F' u) h =
+      mapCLM ((Manifold.contMDiff_hom_iff fun x ↦ bundleTmulRight F (E₁ := V) x (u x)).2
+        fun _ hs ↦ (hs.tmul_section u.contMDiff).congr fun x ↦ by simp) S := by
+  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
+  have hβu : ofSection I ℝ (W := Trivial M ℝ) (fun x ↦ β x (u x)) =
+      ofSection I ℝ (W := Trivial M ℝ) (contractSection hβ u) :=
+    congrArg _ (funext fun x ↦ (contractSection_apply hβ u x).symm)
+  rw [mapCLM_comp, mapCLM_eq_sum_smulLeftDualCLM _ (Finset.univ : Finset Unit)
+      (fun _ ↦ contractSection hβ u) (fun _ ↦ hα) fun x ↦ ?_,
+    product_congr rfl ((mapCLM_ofSection hβ u.contMDiff.continuous).trans hβu), product_ofSection]
+  · simp
+  · refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp [mul_comm]
 
 end OfSection
 

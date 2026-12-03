@@ -179,12 +179,8 @@ private theorem waveFrontSet_mapCLM_cond {ε : ∀ y, V y →L[ℝ] Trivial Y �
 frame `eⱼ` and dual frame `εʲ` of the cutoff `ψ`. -/
 private def localPullback (d : FrameCutoff J F V) :
     BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) :=
-  ∑ j, mapCLM (contMDiff_toSpanSingletonSection
-      (((trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
-        (Module.finBasis ℝ F j)).pullback f))
-    ((mapCLM ((trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset
-        (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))) T).pullback f
-      (waveFrontSet_mapCLM_cond f h _))
+  ∑ j, mapCLM (contMDiff_toSpanSingletonSection ((d.frame j).pullback f))
+    ((mapCLM (d.contMDiff_dualFrame j) T).pullback f (waveFrontSet_mapCLM_cond f h _))
 
 omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [LindelofSpace Y] in
@@ -199,15 +195,11 @@ private theorem precompCLM_toSpanSingletonSection_precompCLM {ε : ∀ y, V y �
         (BundleTest.precompCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
           (Pullback.contMDiff_dual_comp f hε) φ) =
       BundleTest.smulLeftCLM ((contractSection hε s).comp f) φ := by
-  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun r ↦ ?_
-  simp only [BundleTest.precompCLM_apply, BundleTest.smulLeftCLM_apply,
-    toSpanSingletonSection_apply, ContinuousLinearMap.comp_apply, map_smul, _root_.smul_apply]
-  rw [precompCLM_dual_comp_apply f hε, pullback_apply_of_contMDiffMap, ContMDiffMap.comp_apply,
-    contractSection_apply]
-  -- A linear map on the real line satisfies `a • L b = b • L a`.
-  have key (L : ℝ →L[ℝ] DensityBundle I X x) (a b : ℝ) : a • L b = b • L a := by
-    rw [← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
-  exact key _ r _
+  refine (BundleTest.precompCLM_toSpanSingletonSection_precompCLM
+    (W := (ContinuousMap.ofClass f) *ᵖ V) (Pullback.contMDiff_dual_comp f hε) (s.pullback f)
+    φ).trans (congrArg (fun g ↦ BundleTest.smulLeftCLM g φ) (ContMDiffMap.ext fun x ↦ ?_))
+  rw [ContMDiffMap.comp_apply, contractSection_apply hε, ← pullback_apply_of_contMDiffMap f s]
+  exact contractSection_apply _ _ x
 
 omit [MeasurableSpace E'] [BorelSpace E'] [∀ y, IsTopologicalAddGroup (V y)]
   [∀ y, ContinuousSMul ℝ (V y)] in
@@ -254,17 +246,16 @@ private theorem localPullback_precompCLM (d : FrameCutoff J F V) {ε : ∀ y, V 
     localPullback f h d (BundleTest.precompCLM (V := (ContinuousMap.ofClass f) *ᵖ V)
         (W := Trivial X ℝ) (Pullback.contMDiff_dual_comp f hε) φ) =
       (mapCLM hε T).pullback f (waveFrontSet_mapCLM_cond f h hε) φ := by
-  set t := trivializationAt F V d.base
-  set e := fun j ↦ t.cutoffFrameSection d.cutoff d.tsupport_subset (Module.finBasis ℝ F j)
-  set S := fun j ↦ BundleTest.smulLeftDualCLM (contractSection hε (e j))
-    (mapCLM (t.contMDiff_cutoffDualFrame d.tsupport_subset
-      (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))) T)
+  set S := fun j ↦ BundleTest.smulLeftDualCLM (contractSection hε (d.frame j))
+    (mapCLM (d.contMDiff_dualFrame j) T)
   have hS (j) : ∀ p ∈ BundleTest.waveFrontSet J (S j), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦
     waveFrontSet_mapCLM_cond f h _ p (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1
   have hψ : ∀ p ∈ BundleTest.waveFrontSet J (BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff)
       (mapCLM hε T)), ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦
     waveFrontSet_mapCLM_cond f h hε p (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1
+  have hsum : ∑ j, S j = BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T) :=
+    sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.tsupport_subset hε T
   calc _ = ∑ j, BundleDistribution.pullback (S j) f (hS j) φ := by
         simp only [localPullback, _root_.sum_apply, mapCLM_apply]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -276,8 +267,7 @@ private theorem localPullback_precompCLM (d : FrameCutoff J F V) {ε : ∀ y, V 
         rw [pullback_sum _ _ hS, _root_.sum_apply]
     _ = BundleDistribution.pullback
           (BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T)) f hψ φ := by
-        rw [pullback_congr (f := f)
-          (sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.tsupport_subset hε T)]
+        rw [pullback_congr (f := f) hsum]
     _ = _ := by
         rw [pullback_smulLeftDualCLM _ (waveFrontSet_mapCLM_cond f h hε),
           BundleTest.smulLeftDualCLM_apply]
@@ -297,36 +287,24 @@ private theorem sum_precompCLM_dual_comp_toSpanSingletonSection (d : FrameCutoff
     (τ : DualDensityTest I X F ((ContinuousMap.ofClass f) *ᵖ V))
     (hτ : ∀ x, τ x ≠ 0 → d.cutoff (f x) = 1) :
     ∑ j, BundleTest.precompCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
-        (Pullback.contMDiff_dual_comp f
-          ((trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset
-            (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))))
+        (Pullback.contMDiff_dual_comp f (d.contMDiff_dualFrame j))
         (BundleTest.precompCLM
           (contMDiff_toSpanSingletonSection (W := (ContinuousMap.ofClass f) *ᵖ V)
-            (((trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
-              (Module.finBasis ℝ F j)).pullback f)) τ) = τ := by
+            ((d.frame j).pullback f)) τ) = τ := by
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
   rw [BundleTest.sum_apply, FunLike.coe_sum, Finset.sum_apply]
-  calc _ = ∑ j, τ x ((trivializationAt F V d.base).cutoffDualFrame d.cutoff
-          (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)) (f x) v •
-          (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
-            (Module.finBasis ℝ F j) (f x)) :=
+  calc _ = ∑ j, τ x (d.dualFrame j (f x) v • d.frame j (f x)) :=
         Finset.sum_congr rfl fun j _ ↦ by
-          rw [precompCLM_dual_comp_apply f
-              ((trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset _),
+          rw [precompCLM_dual_comp_apply f (d.contMDiff_dualFrame j),
             BundleTest.precompCLM_apply, ContinuousLinearMap.comp_apply,
             toSpanSingletonSection_apply, pullback_apply_of_contMDiffMap]
           -- The two sides differ only in the type of the real scalar: the fibre `Trivial X ℝ x`
           -- of the line bundle over `X` on the left, `Trivial Y ℝ (f x)` on the right. Both are
           -- `ℝ` by the definition of `Bundle.Trivial`.
           rfl
-    _ = τ x (∑ j, (trivializationAt F V d.base).cutoffDualFrame d.cutoff
-          (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)) (f x) v •
-          (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
-            (Module.finBasis ℝ F j) (f x)) :=
+    _ = τ x (∑ j, d.dualFrame j (f x) v • d.frame j (f x)) :=
         (map_sum (τ x) _ _).symm
-    _ = τ x (d.cutoff (f x) ^ 2 • v) := congrArg (τ x)
-        ((trivializationAt F V d.base).sum_cutoffDualFrame_smul_cutoffFrameSection
-          (Module.finBasis ℝ F) d.tsupport_subset (f x) v)
+    _ = τ x (d.cutoff (f x) ^ 2 • v) := congrArg (τ x) (d.sum_dualFrame_smul_frame (f x) v)
     _ = τ x v := by
         by_cases hx : τ x = 0
         · rw [hx, zero_apply, zero_apply]
@@ -430,12 +408,10 @@ theorem eq_bundlePullback_iff {S : BundleDistribution I X F ((ContinuousMap.ofCl
     eq_one_of_tsupport_subset f hτ hx]
   rw [map_sum, localPullback, _root_.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hε := (trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset
-    (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))
+  have hε := d.contMDiff_dualFrame j
   have hSj := congrArg (fun L : BundleDistribution I X ℝ (Trivial X ℝ) ↦
     L (BundleTest.precompCLM (contMDiff_toSpanSingletonSection (W := (ContinuousMap.ofClass f) *ᵖ V)
-      (((trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
-        (Module.finBasis ℝ F j)).pullback f)) τ)) (hS _ hε)
+      ((d.frame j).pullback f)) τ)) (hS _ hε)
   rw [mapCLM_dual_comp_apply f hε] at hSj
   rw [hSj, mapCLM_apply]
 

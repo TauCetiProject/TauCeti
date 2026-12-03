@@ -193,15 +193,11 @@ theorem noOppositeCovectors_of_waveFrontSet_eq_empty_right (hT : BundleTest.wave
     (S : BundleDistribution I M F V) : NoOppositeCovectors S T :=
   (noOppositeCovectors_of_waveFrontSet_eq_empty_left hT S).symm
 
-end Condition
-
-variable {S S' T T' : BundleDistribution I M ℝ (Trivial M ℝ)}
-
 variable [I.Boundaryless]
 
 /-- Hörmander's condition passes to finite sums in the first factor. -/
 theorem NoOppositeCovectors.sum_left {ι : Type*} (s : Finset ι)
-    {S : ι → BundleDistribution I M ℝ (Trivial M ℝ)} (h : ∀ i, NoOppositeCovectors (S i) T) :
+    {S : ι → BundleDistribution I M F V} (h : ∀ i, NoOppositeCovectors (S i) T) :
     NoOppositeCovectors (∑ i ∈ s, S i) T :=
   fun x ξ hξ ↦ by
     obtain ⟨i, -, hi⟩ := mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hξ)
@@ -209,9 +205,26 @@ theorem NoOppositeCovectors.sum_left {ι : Type*} (s : Finset ι)
 
 /-- Hörmander's condition passes to finite sums in the second factor. -/
 theorem NoOppositeCovectors.sum_right {ι : Type*} (s : Finset ι)
-    {T : ι → BundleDistribution I M ℝ (Trivial M ℝ)} (h : ∀ i, NoOppositeCovectors S (T i)) :
+    {T : ι → BundleDistribution I M F' W} (h : ∀ i, NoOppositeCovectors S (T i)) :
     NoOppositeCovectors S (∑ i ∈ s, T i) :=
   (NoOppositeCovectors.sum_left s fun i ↦ (h i).symm).symm
+
+/-- Multiplying the first factor by a smooth function keeps Hörmander's condition, since
+`WF(g S) ⊆ WF(S)`. -/
+theorem NoOppositeCovectors.smulLeftDualCLM_left (h : NoOppositeCovectors S T)
+    (g : C^∞⟮I, M; ℝ⟯) : NoOppositeCovectors (BundleTest.smulLeftDualCLM g S) T :=
+  h.mono (fun _ hp ↦ (BundleTest.waveFrontSet_smulLeftDualCLM_subset g S hp).1) subset_rfl
+
+/-- Multiplying the second factor by a smooth function keeps Hörmander's condition. -/
+theorem NoOppositeCovectors.smulLeftDualCLM_right (h : NoOppositeCovectors S T)
+    (g : C^∞⟮I, M; ℝ⟯) : NoOppositeCovectors S (BundleTest.smulLeftDualCLM g T) :=
+  (h.symm.smulLeftDualCLM_left g).symm
+
+end Condition
+
+variable {S S' T T' : BundleDistribution I M ℝ (Trivial M ℝ)}
+
+variable [I.Boundaryless]
 
 /-- **Hörmander's condition in charts.** If `S` and `T` have no opposite covectors, then at every
 point the readings of `S` and `T` in the preferred chart at `α` have no opposite covectors. -/
@@ -415,19 +428,6 @@ theorem product_sum_right {ι : Type*} (s : Finset ι)
 theorem product_comm (h : NoOppositeCovectors S T) : T.product S h.symm = S.product T h := by
   refine (eq_product_iff _).2 fun α ↦ ?_
   rw [chartReading_product, Distribution.product_comm]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Multiplying the first factor by a smooth function keeps Hörmander's condition, since
-`WF(g S) ⊆ WF(S)`. -/
-theorem NoOppositeCovectors.smulLeftDualCLM_left (h : NoOppositeCovectors S T)
-    (g : C^∞⟮I, M; ℝ⟯) : NoOppositeCovectors (BundleTest.smulLeftDualCLM g S) T :=
-  h.mono (fun _ hp ↦ (BundleTest.waveFrontSet_smulLeftDualCLM_subset g S hp).1) subset_rfl
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Multiplying the second factor by a smooth function keeps Hörmander's condition. -/
-theorem NoOppositeCovectors.smulLeftDualCLM_right (h : NoOppositeCovectors S T)
-    (g : C^∞⟮I, M; ℝ⟯) : NoOppositeCovectors S (BundleTest.smulLeftDualCLM g T) :=
-  (h.symm.smulLeftDualCLM_left g).symm
 
 /-- **The product with a smooth multiple, on the left.** Multiplying the first factor by a smooth
 function `g` multiplies the product by `g`: `(g S) T = g (S T)`. -/

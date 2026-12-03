@@ -104,6 +104,13 @@ coefficients and fibre norms are comparable. Over the compact support of `ρ`, t
 (`Bundle.Trivialization.exists_eLpNorm_cutoffFrameCoeff_le`). Conversely, on a compact manifold
 the `Lᵖ(μ)` norm of the fibre norm of a section is bounded by those of finitely many of its cut-off
 frame coefficients (`TauCeti.exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff`).
+
+Constructions made with one cut-off frame near each point are glued along frame cutoffs. A frame
+cutoff (`TauCeti.FrameCutoff`) packages a point with a smooth cutoff supported in the base set of
+the preferred trivialization of `V` there, and the sets where these cutoffs equal `1` cover `M`
+(`TauCeti.FrameCutoff.exists_mem_interior`). Each frame cutoff has its cut-off frame
+(`TauCeti.FrameCutoff.frame`) and dual frame (`TauCeti.FrameCutoff.dualFrame`), which reproduce
+vectors up to the square of the cutoff (`TauCeti.FrameCutoff.sum_dualFrame_smul_frame`).
 -/
 
 public section
@@ -950,6 +957,41 @@ theorem FrameCutoff.exists_mem_interior [FiniteDimensional ℝ EM] [IsManifold I
   have hψ : ⇑ψ = ρ := ContMDiffMap.coeFn_mk _ _
   refine ⟨⟨x, ψ, hψ ▸ hρ⟩, mem_interior_iff_mem_nhds.2 (ρ.eventuallyEq_one.mono fun y hy ↦ ?_)⟩
   simpa [hψ] using hy
+
+namespace FrameCutoff
+
+variable [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+
+/-- The cut-off frame `eᵢ = ψ t⁻¹ bᵢ` of a frame cutoff, for the basis `(bᵢ)` of the model fibre
+given by `Module.finBasis`. -/
+@[expose] def frame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) : Cₛ^∞⟮I; F, V⟯ :=
+  (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
+    (Module.finBasis ℝ F i)
+
+/-- The cut-off dual frame `εⁱ = ψ bᵢ* ∘ t` of a frame cutoff, for the basis `(bᵢ)` of the model
+fibre given by `Module.finBasis`. -/
+@[expose] def dualFrame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) (x : M) :
+    V x →L[ℝ] Trivial M ℝ x :=
+  (trivializationAt F V d.base).cutoffDualFrame d.cutoff
+    (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord i)) x
+
+/-- The cut-off dual frame of a frame cutoff is a smooth section of the dual bundle. -/
+theorem contMDiff_dualFrame [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M]
+    (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x
+        (d.dualFrame i x)) :=
+  (trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset _
+
+/-- The cut-off frame and dual frame of a frame cutoff `ψ` reproduce a vector up to the factor
+`ψ²`: `∑ᵢ εⁱ(v) eᵢ = ψ² v`. -/
+theorem sum_dualFrame_smul_frame (d : FrameCutoff I F V) (x : M) (v : V x) :
+    ∑ i, d.dualFrame i x v • d.frame i x = d.cutoff x ^ 2 • v :=
+  (trivializationAt F V d.base).sum_cutoffDualFrame_smul_cutoffFrameSection
+    (Module.finBasis ℝ F) d.tsupport_subset x v
+
+end FrameCutoff
 
 end FrameCutoff
 

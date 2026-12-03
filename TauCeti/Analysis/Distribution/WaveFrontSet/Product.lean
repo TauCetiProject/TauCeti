@@ -1235,13 +1235,13 @@ theorem NoOppositeCovectorsOn.smulLeftCLMOfContDiffOn_left {g : E → ℝ}
   fun x hx y hy ξ hξ ↦ h x hx y hy ξ (waveFrontSet_smulLeftCLMOfContDiffOn_subset S hg hξ).1
 
 /-- **The product with a multiple.** Multiplying the first factor by a function `g`, real and
-smooth on `Ω`, multiplies the product by `g`: `(g S) T = g (S T)`. Near each point the cut-off
-products differ by moving the multiplier `g` from `S` to the test function
-(`Distribution.NoOppositeCovectorsOn.integral_localFourier_mul_localFourier_neg_eq`). -/
+smooth on `Ω`, multiplies the product by `g`: `(g S) T = g (S T)`. -/
 theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
     (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
     (smulLeftCLMOfContDiffOn hg S).product T (fun x ↦ (h x).smulLeftCLMOfContDiffOn_left hg) =
       smulLeftCLMOfContDiffOn hg (S.product T h) := by
+  -- Near each point the cut-off products differ by moving the multiplier `g` from `S` to the test
+  -- function (`NoOppositeCovectorsOn.integral_localFourier_mul_localFourier_neg_eq`).
   refine ((eq_product_iff _).2 fun x hx ↦ ?_).symm
   obtain ⟨φ, hφ, U, hU, hxU, hφU, hPU⟩ := (eq_product_iff h).1 rfl x hx
   refine ⟨φ, hφ.smulLeftCLMOfContDiffOn_left hg, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩

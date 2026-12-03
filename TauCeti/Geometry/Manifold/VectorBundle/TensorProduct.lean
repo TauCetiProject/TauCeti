@@ -200,15 +200,6 @@ theorem TauCeti.contMDiff_bundleTmul :
     fun a x hx₁ hx₂ ↦ TauCeti.bundleTmul_inCoordinates a x hx₁
       (by rw [hom_trivializationAt_baseSet] at hx₂; exact hx₂.1)
 
-/-- For a `C^n` section `v` of `E₁`, the maps `w ↦ v x ⊗ w` form a `C^n` section of the Hom bundle
-`E₂ →L (E₁ ⊗ E₂)`. -/
-theorem TauCeti.contMDiff_bundleTmul_apply {v : ∀ x, E₁ x}
-    (hv : ContMDiff IB (IB.prod 𝓘(𝕜, F₁)) n (fun x ↦ TotalSpace.mk' F₁ x (v x))) :
-    ContMDiff IB (IB.prod 𝓘(𝕜, F₂ →L[𝕜] PF₁F₂)) n
-      (fun x ↦ TotalSpace.mk' (F₂ →L[𝕜] PF₁F₂) (E := fun y ↦ E₂ y →L[𝕜] TE₁E₂ y) x
-        (TauCeti.bundleTmul F₁ F₂ x (v x))) :=
-  TauCeti.contMDiff_bundleTmul.clm_bundle_apply hv
-
 variable {b : M → B} {v : ∀ m, E₁ (b m)} {w : ∀ m, E₂ (b m)} {s : Set M} {x : M}
 
 /-- The pointwise pure tensor of two sections along `b` that are `C^n` within `s` at `x` is `C^n`
